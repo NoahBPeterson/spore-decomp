@@ -247,3 +247,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?UpdateRepair@cAgentAction@@QAEXXZ  00be3ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?Activate@cSPPlanetNoun@@QAEXPAV1@H@Z  00be1340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be5dd0@cRaidBeh@S00be5740@@QAEXXZ  00be5dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?LaunchICBMs@S@@QAEXXZ  00be41b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

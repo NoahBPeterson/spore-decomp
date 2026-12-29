@@ -1807,7 +1807,8 @@ bool cPropertyManager::HandleMessage(uint32_t msg, void* data)
         f.key = (unsigned long long)(unsigned)v[6] | ((unsigned long long)(unsigned)v[4] << 32);
         HMap* lists = (HMap*)&mPropertyLists;
         lists->Find2(&f.iter, &f.key);
-        if (f.iter.node != lists->mpBuckets[lists->mnBucketCount]) {
+        void** buckets = lists->mpBuckets;
+        if (f.iter.node != buckets[((const volatile HMap*)lists)->mnBucketCount]) {
             SP::cPropertyList* list = (SP::cPropertyList*)static_cast<HNode*>(f.iter.node)->mpValue;
             if (list)
                 ((cPropertyManagerOps*)this)->ApplyParentProperty(list);

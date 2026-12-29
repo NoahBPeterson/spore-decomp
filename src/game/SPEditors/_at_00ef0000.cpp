@@ -3457,8 +3457,17 @@ bool FUN_00ef00d0()
     return gGameMode != 4;
 }
 
+// The stores go through a volatile view: retail finishes them before it reads the owner's instance again.
+static __forceinline void StoreDirection(volatile RayVector3& to, const RayVector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
 // @ 0x00ef00e0
-bool FUN_00ef00e0(RaySource* s)
+// Keeps a picked model unless it is a creature that cannot be picked or whose animated parts the ray misses.
+bool FilterPickedObjectCallback(RaySource* s)
 {
     RayA* a = s->mpA;
     RayB* b = a->mpB;
@@ -3474,9 +3483,9 @@ bool FUN_00ef00e0(RaySource* s)
                 RayVector3 dir;
                 dir = s->mEnd - s->mStart;
                 RayVector3 result;
-                dir = *(RayVector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&result,
-                                                        (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
-                void* world = owner->mpField17c;
+                StoreDirection(dir, *(RayVector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&result,
+                                                                      (rw::math::fpu::Vector3Template<float, 0> const*)&dir));
+                void* world = *(void* volatile*)&owner->mpField17c;
                 return RayCastParts(&origin.x, &dir.x, world, &index, 0, 0, 0, 0);
             }
         }
@@ -4129,7 +4138,7 @@ void __thiscall Strategy::FUN_00ef0de0(u32 a)
 }
 
 namespace port_00d39010 { struct Window_s00d39010; void SetWindowEnabled(Window_s00d39010* window, bool enabled); }   // 0x00d39010
-bool FUN_00ef00e0(struct RaySource* s);
+bool FilterPickedObjectCallback(struct RaySource* s);
 extern "C" char g_00ebb801[];
 extern "C" char g_011966ed[];
 void* __fastcall SimSingleton_ctor(void* self);   // 0x00f30bc0
@@ -4291,7 +4300,7 @@ void __thiscall Strategy::FUN_00ef0ee0()
     t1117 = (int)(t1114);
     ((SScenario*)(t1117))->C2E4E0();
     ((SScenario_s00b3_3ce0*)FUN_00b3d240())->B33CE0((int)&port_00d39010::SetWindowEnabled);
-    ((SScenario_s00b3_3cf0*)FUN_00b3d240())->B33CF0((int)&::FUN_00ef00e0);
+    ((SScenario_s00b3_3cf0*)FUN_00b3d240())->B33CF0((int)&::FilterPickedObjectCallback);
     t1135 = (int)::SP::App();
     t1139 = (int)(t1135);
     t1141 = (int)((il2c_vc3_s00ef0ee0*)(t1139))->s20();

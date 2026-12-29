@@ -4613,13 +4613,19 @@ struct cTexBox006e9b { cTexVec006e9b lower, upper; cTexBox006e9b() {
         upper = cTexVec006e9b(-c, -c, -c);
     } };
 struct cTexColor006e9b { float r, g, b; cTexColor006e9b() {} cTexColor006e9b(float a, float c, float d) : r(a), g(c), b(d) {} };
-struct cTextureParticleSet006e9b {
-    uint mStreamer;
-    unsigned __int64 mResource;                // +0x08
+struct cDrawInfo006e9b {
+    unsigned __int64 mResource;
     uchar mFormat, mDrawMode, mDrawFlags, mBuffer;
     ushort mLayer;
     float mSortOffset;
-    unsigned __int64 mResource2;               // +0x20
+    unsigned __int64 mResource2;               // +0x18
+    cDrawInfo006e9b()
+        : mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
+          mResource2((unsigned __int64)-1) {}
+};
+struct cTextureParticleSet006e9b {
+    uint mStreamer;
+    cDrawInfo006e9b mDrawInfo;
     cTexPtr006e9b mTexture1;
     cTexPtr006e9b mTexture2;
     cTexBox006e9b mBounds;
@@ -4632,10 +4638,9 @@ struct cTextureParticleSet006e9b {
 };
 // @ 0x006e9b00
 cTextureParticleSet006e9b::cTextureParticleSet006e9b()
-    : mStreamer(0), mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
-      mResource2((unsigned __int64)-1), mTexture1(0), mTexture2(0), mBounds(),
+    : mStreamer(0), mBounds(),
       mActive(0), mInActiveList(0), mColor(1.0f, 1.0f, 1.0f), mAlpha(1.0f),
-      mMaterial(0), mMaterialInfo(0), mCodeSetParams(0), mLightingInfo(0), mStaticBuffer(0)
+      mMaterial(0), mMaterialInfo(0), mCodeSetParams(0), mLightingInfo(0)
 {
 }
 
@@ -4650,16 +4655,6 @@ template <> inline int EA::RefCountTemplate<int>::Release()
     delete this;
     return 0;
 }
-struct cDrawInfo006e9b {
-    unsigned __int64 mResource;
-    uchar mFormat, mDrawMode, mDrawFlags, mBuffer;
-    ushort mLayer;
-    float mSortOffset;
-    unsigned __int64 mResource2;               // +0x18
-    cDrawInfo006e9b()
-        : mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
-          mResource2((unsigned __int64)-1) {}
-};
 struct cModelParticleSet006e9b {
     uint mStreamer;
     cDrawInfo006e9b mDrawInfo;                 // +0x08

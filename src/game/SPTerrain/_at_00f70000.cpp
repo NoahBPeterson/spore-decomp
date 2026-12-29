@@ -3182,7 +3182,6 @@ extern "C" unsigned char g_016c9b24[];    // 0x016c9b24 sin/cos inverse step
 extern "C" unsigned char g_016c9b9c[];    // 0x016c9b9c degrees-to-radians
 extern "C" void __cdecl FUN_00a9aff0(float, unsigned int, unsigned int, unsigned int);
 extern "C" void __cdecl FUN_00f74b40(...);
-extern "C" void __cdecl FUN_00f76000(...);
 
 // @ 0x00f74fe0
 bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* desc, cParticlesEffectOld* effect)

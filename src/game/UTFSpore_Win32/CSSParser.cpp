@@ -2246,19 +2246,19 @@ bool CSSParser::ParsePropertyByID(int propID, wchar_t* pSource, cStackAllocator*
     CSSParser parser;
     parser.mpSourceURI = 0;
     parser.mReader.Init(pSource);
-    parser.mTokenValue.mpBegin = gEmptyString16;
-    parser.mTokenValue.mpEnd = gEmptyString16;
-    parser.mTokenValue.mpCapacity = &g_1667bae;
-    parser.mConvertedText.mpBegin = gEmptyString16;
-    parser.mConvertedText.mpEnd = gEmptyString16;
-    parser.mConvertedText.mpCapacity = &g_1667bae;
-    parser.mDefaultUnits = units;
     parser.mToken = 0;
     parser.mTokenLine = 0;
     parser.mTokenLineStart = 0;
     parser.mTokenPos = 0;
+    parser.mTokenValue.mpBegin = gEmptyString16;
+    parser.mTokenValue.mpEnd = gEmptyString16;
+    parser.mTokenValue.mpCapacity = &g_1667bae;
     parser.mAllocator = pAllocator;
+    parser.mConvertedText.mpBegin = gEmptyString16;
+    parser.mConvertedText.mpEnd = gEmptyString16;
+    parser.mConvertedText.mpCapacity = &g_1667bae;
     parser.mpErrorListener = pErrorListener;
+    parser.mDefaultUnits = units;
     parser.Advance();
     bool result = parser.ParsePropertyValue(propID, pList);
     Fn8e2ed0(&parser);
@@ -2559,11 +2559,7 @@ struct RuleNode5 {
 };
 } namespace EA { namespace XHTML { namespace Style { struct Stylesheet5 { void AppendNode(void* pNode); }; }}} namespace s008f55f0 { using ::EA::XHTML::Style::Stylesheet5;
 
-__forceinline Property5* CreatePropertyFunc_f5(StackAllocator5* a0, Setter5 a1, float a2)
-{
-    typedef Property5* ByValue(StackAllocator5*, Setter5, float);
-    return SameLayout<ByValue>(&EA::XHTML::Style::CreatePropertyFunc_float)(a0, a1, a2);
-}
+Property5* CreatePropertyFunc_f5(StackAllocator5* a, Setter5 setter, float value);     // 0x008f3020
 template <class T> __forceinline Property5* CreatePropertyFunc_f5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T), float v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), float);
@@ -2574,11 +2570,7 @@ template <class T, class U> __forceinline Property5* CreatePropertyFunc_f5(Stack
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), float);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_float)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-__forceinline Property5* CreatePropertyFunc_u5(StackAllocator5* a0, Setter5 a1, unsigned a2)
-{
-    typedef Property5* ByValue(StackAllocator5*, Setter5, unsigned);
-    return SameLayout<ByValue>(&EA::XHTML::Style::CreatePropertyFunc_uint)(a0, a1, a2);
-}
+Property5* CreatePropertyFunc_u5(StackAllocator5* a, Setter5 setter, unsigned value);  // 0x008f33a0
 template <class T> __forceinline Property5* CreatePropertyFunc_u5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T), unsigned v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), unsigned);
@@ -2589,11 +2581,7 @@ template <class T, class U> __forceinline Property5* CreatePropertyFunc_u5(Stack
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), unsigned);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_uint)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-__forceinline Property5* CreatePropertyFunc_L5(StackAllocator5* a0, Setter5 a1, Length5 a2)
-{
-    typedef Property5* ByValue(StackAllocator5*, Setter5, Length5);
-    return SameLayout<ByValue>(&EA::XHTML::Style::CreatePropertyFunc_Length)(a0, a1, a2);
-}
+Property5* CreatePropertyFunc_L5(StackAllocator5* a, Setter5 setter, Length5 value);   // 0x008f3090
 template <class T> __forceinline Property5* CreatePropertyFunc_L5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T), Length5 v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), Length5);
@@ -2604,11 +2592,7 @@ template <class T, class U> __forceinline Property5* CreatePropertyFunc_L5(Stack
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), Length5);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_Length)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-__forceinline Property5* CreatePropertyFunc_v5(StackAllocator5* a0, Setter5 a1)
-{
-    typedef Property5* ByValue(StackAllocator5*, Setter5);
-    return SameLayout<ByValue>(&EA::XHTML::Style::CreatePropertyFunc_0)(a0, a1);
-}
+Property5* CreatePropertyFunc_v5(StackAllocator5* a, Setter5 setter);                  // 0x008f2550
 template <class T> __forceinline Property5* CreatePropertyFunc_v5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T))
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T));
@@ -2824,19 +2808,20 @@ void* Parser55::ParseSelectorList(Stylesheet5* pSheet)
     }
 }
 
-// @ 0x008f6420  (source in match/slices/s008f55f0/s008f55f0.cpp)
+// @ 0x008f6420
 bool Parser55::ParseFontWeight(PropertyList5* pList)
 {
     float weight;
     if (mToken == 4) {
-        weight = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+        const wchar_t* text = mReader.mMatchText.mpBegin;
+        weight = (float)wcstod(text, 0);
         Advance();
-        pList->Add(CreatePropertyFunc_f5(mAllocator, Setter5(0x8f2740), weight));
+        pList->Add(CreatePropertyFunc_f5(mAllocator, Setter5(EA::XHTML::Style::SetterAddr<float>(&EA::XHTML::Style::StyleState::SetFontWeight)), weight));
         return true;
     }
     if (MatchSymbolWeight(gFontWeightTable, (unsigned*)&weight)) {
         unsigned bits = *(const unsigned*)&weight;
-        pList->Add(CreatePropertyFunc_u5(mAllocator, Setter5(0x8f2760), bits));
+        pList->Add(CreatePropertyFunc_u5(mAllocator, Setter5(EA::XHTML::Style::SetterAddr<int>(&EA::XHTML::Style::StyleState::SetFontWeight)), bits));
         return true;
     }
     return false;
@@ -2985,7 +2970,7 @@ struct Reader2 {
 
 typedef void (EA::XHTML::Style::StyleState::*UintSetter)(unsigned);
 struct PropertyFuncUint2 : Property2 {
-    PropertyFuncUint2(UintSetter setter, unsigned arg) : mSetter(setter), mArg(arg) {}
+    PropertyFuncUint2(UintSetter setter, const unsigned& arg) : mSetter(setter), mArg(arg) {}
     UintSetter mSetter;
     unsigned mArg;
 };
@@ -3015,7 +3000,7 @@ public:
     __forceinline char SkipSpace() { return SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipSpace(); }
     __forceinline char MatchKeyword(const wchar_t* pKeyword) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchIdent(pKeyword); }
     __forceinline void Error(unsigned int code) { SameLayout<EA::XHTML::Style::CSSParser>(this)->Error(AsPointer(code)); }
-    __forceinline bool MatchColor(unsigned* pColor) { return SameLayout<s008f55f0::Parser55>(this)->MatchColor(pColor); }
+    __declspec(noalias) bool MatchColor(unsigned* pColor);  // 0x008f55f0: keeps no pointer to the colour
     __declspec(noalias) bool MatchLength(Length2* pLength);
     __forceinline bool MatchSymbolBgRepeat(const void* pTable, float* pValue) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchSymbolBackgroundRepeat(SameLayout<const EA::XHTML::Style::SymbolEntry>(pTable), pValue); }
     bool MatchSymbolVAlign(const void* pTable, unsigned* pValue);

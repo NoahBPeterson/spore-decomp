@@ -1,23 +1,23 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortKeyGT@@YAXPAH0@Z  006de3a0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortKeyLT@@YAXPAH0@Z  006de440  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortKeyGT@@YAXPAH0USortKeyGreater@@@Z  006de3a0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortKeyLT@@YAXPAH0USortKeyLess@@@Z  006de440  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?AdjustHeapKeyGT@@YAXPAPAUSortKeyObj@@HHHPAU1@USortKeyGreater@@@Z  006de980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?AdjustHeapKeyLT@@YAXPAPAUSortKeyObj@@HHHPAU1@USortKeyLess@@@Z  006de9f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FillElem16@@YAXPAUcEltArrayRef_s0047c400@@0PBU1@@Z  006defe0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionKeyGT@@YAPAPAUSortKeyObj@@PAPAU1@0PAU1@USortKeyGreater@@@Z  006df420  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionKeyLT@@YAPAPAUSortKeyObj@@PAPAU1@0PAU1@ABUSortKeyLess@@@Z  006df4e0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionKeyLT@@YAPAPAUSortKeyObj@@PAPAU1@0PAU1@USortKeyLess@@@Z  006df4e0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?DestroyRange58@@YGXPAUElem58@@0@Z  006df9d0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortCR@@YAXPAUcClusterRect_s006d_eee0@SP@@0UcRectAreaSort@@@Z  006dfd00  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplKeyGT@@YAXPAPAUSortKeyObj@@0HUSortKeyGreater@@@Z  006df770  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplKeyLT@@YAXPAPAUSortKeyObj@@0HABUSortKeyLess@@@Z  006df830  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplKeyLT@@YAXPAPAUSortKeyObj@@0HUSortKeyLess@@@Z  006df830  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?CopyElem16@@YAPAUcEltArrayRef_s0047c400@@PAU1@00@Z  006df2d0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _CopyRefPtr  006df700  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?CopyBackwardElem16@@YAPAUcEltArrayRef_s0047c400@@PAU1@00@Z  006df340  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _ChartUninitCopy  006de850  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _ChartFillN  006de8f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?Elem16VecEraseRange@Elem16Vector@@QAEHHH@Z  006dfca0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortSimpleKeyGT@@YAXPAH0@Z  006de3f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortSimpleKeyLT@@YAXPAH0@Z  006de490  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortSimpleKeyGT@@YAXPAH0USortKeyGreater@@@Z  006de3f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortSimpleKeyLT@@YAXPAH0USortKeyLess@@@Z  006de490  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionByArea@@YAPAUcClusterRect_s006d_eee0@SP@@PAU12@0U12@UcRectAreaSort@@@Z  006df8f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?AddCluster@ClusterMapAdder@@QAEXPAH@Z  006dfc30  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortSimpleCR@@YAXPAUcClusterRect_s006d_eee0@SP@@0ABUcRectAreaSort@@@Z  006deee0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -41,3 +41,5 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?PopHeapCR@@YAXPAUcClusterRect_s006d_eee0@SP@@0UClusterAreaLess@@@Z  006deb70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?ScaleCluster@ChartSet@@QAEXPAUCluster@@M@Z  006dec60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?BuildSpans@ChartSet@@QAE_NPAUCluster@@@Z  006e0030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  _QuickSortKeyGT  006dfa00  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  _QuickSortKeyLT  006dfa80  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

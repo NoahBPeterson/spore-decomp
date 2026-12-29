@@ -4371,7 +4371,7 @@ struct S {
   void*   mp590;                                  // +0x590
   void  FUN_00be4a10(void* civ);                 // 0xbe4a10
   void  FUN_00be4b30(void* civ);                 // 0xbe4b30
-  void  FUN_00be41b0();                          // 0xbe41b0
+  void  LaunchICBMs();                          // 0xbe41b0
   void  FUN_00be4400();                          // 0xbe4400
   char  FUN_00be4000(int* pOther, char bSameOwner); // 0xbe4000
 };
@@ -14800,24 +14800,31 @@ struct CrVec {
 }
 
 // @ 0x00be41b0
-void S::FUN_00be41b0()
+// The ICBM superweapon: a missile from this city to every city of another civilization.
+void S::LaunchICBMs()
 {
   using namespace port_00be4400_fix;
   const int nKind = ((const SP::cGameData*)this)->GetPoliticalID();
-  int* const v = (int*)((GameData*)SP::NounManager())->GetData(
+  GameData* const nouns = (GameData*)SP::NounManager();
+  int* v = (int*)nouns->GetData(
       (void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
       (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, (void*)0x18c43e8);
-  const CrVec& cities = *(CrVec*)((char*)v + 4);
+  const CrVec* const cityList = (const CrVec*)((char*)v + 4);
+  const CrVec& cities = *cityList;
   const int n = (int)cities.size();
-  int* const tool = (int*)(void*)((CivStub_s00bf_1780*)mp590)->FUN_00bf1780(2);
+  CivStub_s00bf_1780* const civilization = (CivStub_s00bf_1780*)mp590;
+  int* const tool = (int*)(void*)civilization->FUN_00bf1780(2);
   int count = 0;
   for (int i = 0; i < n; ++i) {
     int* const elem = cities[i];
     if (((const SP::cGameData*)elem)->GetPoliticalID() != nKind) {
       const SP::cSpatialObject* const sub = (const SP::cSpatialObject*)((char*)elem + 0x120);
       const V3& pos = *(const V3*)&sub->GetPosition();
-      const V3 sum =  Normalize(pos) * 10.0f + *(const V3*)&sub->GetPosition();
-      const V3 target(sum.x, sum.y, sum.z);
+      const V3 sum = Normalize(pos) * 10.0f + *(const V3*)&sub->GetPosition();
+      V3 target;
+      target.x = sum.x;
+      target.y = sum.y;
+      target.z = sum.z;
       char* const t = mp320 ? mp320 + 0x34 : 0;
       ((ToolMgrStub*)SP::ToolManager())->UseToolStart(tool, t, (float*)&target, -1, 0, 0, 1);
       ++count;
@@ -15959,7 +15966,7 @@ struct cRaidBeh {
   __forceinline u8    FUN_00be2070(void* noun, u32 flag) { return (((::ns00be2070::C2X*)this)->*(u8 (::ns00be2070::C2X::*)(void*, u32))&::ns00be2070::C2X::FUN_00be2070)(noun, flag); }
   __forceinline void FUN_00be53b0(u32 a, u32 b) { ((void* (__thiscall*)(void*, unsigned int, unsigned int))&::S00be4c00::FUN_00be53b0)(this, a, b); }
   __forceinline void  FUN_00bdc1a0(u32 a, u32 b) { ((::CStub*)this)->FUN_00bdc1a0((int)a, *(const cSPVector3*)b); }
-  __forceinline void FUN_00be41b0() { ((::S*)this)->FUN_00be41b0(); }
+  __forceinline void LaunchICBMs() { ((::S*)this)->LaunchICBMs(); }
   __forceinline void FUN_00bdc350() { ::FUN_00bdc350((::SelfB*)this); }
   __forceinline void FUN_00be4400() { ((::S*)this)->FUN_00be4400(); }
 
@@ -16266,7 +16273,7 @@ void City_s00be_5be0::SetStage(int stage, int argument)
         ((::CStub*)this)->FUN_00bdc1a0(stage, *(const cSPVector3*)argument);
         break;
         case 2:
-        ((::S*)this)->FUN_00be41b0();
+        ((::S*)this)->LaunchICBMs();
         break;
         case 5:
         ::FUN_00bdc350((::SelfB*)this);

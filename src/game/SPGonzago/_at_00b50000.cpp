@@ -988,12 +988,28 @@ extern "C" void  __cdecl FUN_00b4d5d0(void* dst, int shape, float s, int kind, i
 extern "C" void  __cdecl FUN_01081bb0(float s);                // 0x01081bb0 (hkMatrix3::mul)
 extern "C" float DAT_01481064 = 1.9286893e+31f;                                 // 0.5f
 struct EastlFixedPool {     // eastl::fixed_hashtable_allocator
-    void*    mpHead;        // +0x00
+    struct Link { Link* mpNext; };
+    Link*    mpHead;        // +0x00
     uint32_t mn04;          // +0x04
     void*    mpPoolBegin;   // +0x08
     void*    mpPoolEnd;     // +0x0c
     uint32_t mnNodeSize;    // +0x10
     void*    mpBucketBuffer; // +0x14
+    void deallocate(void* p)
+    {
+        if (p != mpBucketBuffer) {
+            if (p >= mpPoolBegin && p < mpPoolEnd) {
+                ((Link*)p)->mpNext = mpHead;
+                mpHead = (Link*)p;
+            } else
+                operator delete[](p);
+        }
+    }
+};
+struct PoolHashNode {        // hash_node<pair<uint32_t, 4-byte value> >
+    uint32_t      mKey;      // +0x00
+    uint32_t      mValue;    // +0x04
+    PoolHashNode* mpNext;    // +0x08
 };
 struct PoolScratch {         // eastl::prime_rehash_policy
     union { uint32_t mfMaxLoadFactor; float mfMaxLoadFactorF; };
@@ -1002,18 +1018,25 @@ struct PoolScratch {         // eastl::prime_rehash_policy
 };
 class cPoolHolderA {
 public:
-    uint32_t pad00[2];                  // +0x00
-    uint32_t mnCapacity;                // +0x08
-    void*    mpBucketList;              // +0x0c
+    uint32_t pad00;                     // +0x00
+    PoolHashNode** mpBuckets;           // +0x04
+    uint32_t mnBucketCount;             // +0x08
+    uint32_t mnElementCount;            // +0x0c
     PoolScratch mRehash;                // +0x10
-    uint8_t  pad1c[0x34 - 0x1c];        // +0x1c
+    EastlFixedPool mAllocator;          // +0x1c
     uint32_t mArenaHead;                // +0x34
     uint8_t  pad38[0x43c - 0x38];       // +0x38
     uint8_t  mPoolBuf[0xc00];           // +0x43c
     uint32_t mArenaEnd;                 // +0x103c
     cPoolHolderA* Init(int a2, int a3);                 // thiscall, ret 8
     void* RegisterPool(void* p, int a2, const int* r1, const int* r2, int v, const int* r3, EastlFixedPool* pool); // 0x00b516d0
+    PoolHashNode** AllocateBuckets(uint32_t bucketCount); // 0x00b5d1b0
     void Resize(uint32_t n);                            // 0x00b5d220
+    void FreeBuckets(PoolHashNode** buckets, uint32_t count)
+    {
+        if (count > 1)
+            mAllocator.deallocate(buckets);
+    }
 };
 class cPoolHolderB {
 public:
@@ -4459,8 +4482,8 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
     scratch.mfGrowthFactorF = DAT_01470f1c;
     scratch.mnNextResize = 0;
     mRehash = scratch;
-    uint32_t n = ((PoolRehashPolicy*)&scratch)->GetBucketCount((int)mpBucketList);
-    if (n > mnCapacity)
+    uint32_t n = ((PoolRehashPolicy*)&scratch)->GetBucketCount(mnElementCount);
+    if (n > mnBucketCount)
         Resize(n);
     }
     return this;
@@ -7816,7 +7839,6 @@ namespace EA { eastl::string8* ConvertToString8(eastl::string8* out, const eastl
 struct BasicString { BasicString* assign(const char* first, const char* last); };   // 0x00454cb0
 extern "C" bool  IsMouseButtonDown(unsigned code) throw(...);
 extern "C" float g_1686b00, g_1686b04, g_1686b08;
-void* __fastcall FUN_b5d1b0(void*, void*, unsigned);
 bool  __fastcall GetEditorName_5805e0(void*, void*, void*);
 void  __fastcall SetAvatarSpecies_4df310(void*, void*, void*);
 void* __fastcall FlushTelemetry_7ebce0(void*, void*, unsigned);
@@ -8351,41 +8373,19 @@ cGonzagoMode::cGonzagoMode()
 // @ 0x00b5d220
 void cPoolHolderA::Resize(uint32_t n)
 {
-    void* self = this;
-    void* nb = FUN_b5d1b0(self, 0, n);
-    int count = *(int*)((char*)self + 8);
-    for (int i = 0; i < count; ++i)
-    {
-        void** buckets = *(void***)((char*)self + 4);
-        void* node = buckets[i];
-        while (node)
-        {
-            unsigned key = *(unsigned*)node;
-            void* next = *(void**)((char*)node + 8);
-            buckets[i] = next;
-            unsigned r = key % n;
-            *(void**)((char*)node + 8) = ((void**)nb)[r];
-            ((void**)nb)[r] = node;
-            node = buckets[i];
+    PoolHashNode** const newBuckets = AllocateBuckets(n);
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        PoolHashNode* node;
+        while ((node = mpBuckets[i]) != 0) {
+            const uint32_t index = node->mKey % n;
+            mpBuckets[i] = node->mpNext;
+            node->mpNext = newBuckets[index];
+            newBuckets[index] = node;
         }
     }
-
-    unsigned old = *(unsigned*)((char*)self + 4);
-    if (count > 1 && old != *(unsigned*)((char*)self + 0x30))
-    {
-        if (old >= *(unsigned*)((char*)self + 0x24) &&
-            old <  *(unsigned*)((char*)self + 0x28))
-        {
-            *(unsigned*)old = *(unsigned*)((char*)self + 0x1c);
-            *(unsigned*)((char*)self + 0x1c) = old;
-        }
-        else
-        {
-            operator delete[]((void*)old);
-        }
-    }
-    *(void**)((char*)self + 4) = nb;
-    *(int*)((char*)self + 8) = (int)n;
+    FreeBuckets(mpBuckets, mnBucketCount);
+    mnBucketCount = n;
+    mpBuckets = newBuckets;
 }
 
 // EA::Variant::Construct is protected in the header; this thin subclass only gives the call site access

@@ -413,7 +413,6 @@ struct MusicStorage {
     ResMusic* limit;
     unsigned allocator[2];
     void Reserve(unsigned int n);                                                   // 0x00eb0d60
-    void Destroy();                                                                 // 0x00ead660
     __declspec(noinline) void* Erase(char* first, char* last);                      // 0x00eb0810
     __declspec(noinline) void InsertN(char* pos, unsigned int count, void* value);  // 0x00eb0870
 };
@@ -1047,7 +1046,6 @@ void  __fastcall FUN_00eb0290(void* self, int, u32 n, u32* value);
 void  __fastcall FUN_00eb0460(void* self);
 void  __fastcall FUN_00eb05a0(void* self);
 void  __fastcall FUN_00ead660(void* self);                                                   // 0xead660 cResourceCityMusic vector dtor
-void  __fastcall FUN_00eb0d60(void* vec, int, u32 n);
 void  __fastcall FUN_00eb0c30(void* self);
 void  __fastcall FUN_00eb0c70(void* self);
 // eastl::vector<float>, with clear() and push_back() inlined; reserve and the grow-at-end insert are its
@@ -3525,23 +3523,17 @@ cRingIter cMusicRing::erase(cRingIter aFirst, cRingIter aLast)
 
 // byte-exact source lifted from match/slices/s00eb0d60/s00eb0d60.cpp
 
+// eastl::ring_buffer<cResourceCityMusic>
 struct MusicBuffer {
     MusicStorage entries;
     ResMusic* first;
     ResMusic* last;
     u32 size;
+    void reserve(u32 n);
 };
-
-struct MusicCursorArg {
-    MusicBuffer* owner;
-    ResMusic* position;
-    MusicCursorArg(MusicBuffer* b, ResMusic* p) : owner(b), position(p) {}
-    MusicCursorArg(const MusicCursorArg& it) : owner(it.owner), position(it.position) {}
-};
-ResMusic* CopyMusicEntries(MusicCursorArg, MusicCursorArg, ResMusic*); // 0x00eaffc0
 
 // @ 0x00eb0d60
-void __fastcall FUN_00eb0d60(char* self, int edx_unused, int a4)
+void MusicStorage::Reserve(unsigned int n)
 {
     int t1004;
     int t1005;
@@ -3563,13 +3555,13 @@ void __fastcall FUN_00eb0d60(char* self, int edx_unused, int a4)
     int t1045;
     int t1046;
     int t1047;
-    t1004 = (int)((int)(self));
+    t1004 = (int)this;
     t1005 = (int)(*(int*)((char*)(t1004) + 4));
     t1006 = (int)(*(int*)((char*)(t1004)));
     t1007 = (int)(t1005);
     t1008 = (int)(t1007 - t1006);
     t1017 = (int)(t1008 / (int)108);
-    t1016 = (int)((int)(a4));
+    t1016 = (int)n;
     if ((unsigned int)(t1016) > (unsigned int)(t1017)) {
         t1018 = (int)((int)&v_l108);
         t1021 = (int)new ((void*)t1018) cResourceCityMusic;
@@ -3591,32 +3583,45 @@ void __fastcall FUN_00eb0d60(char* self, int edx_unused, int a4)
     return;
 }
 
-// @ 0x00eb0df0
-void __fastcall FUN_00eb0df0(void* self_, int, u32 n)
+static __forceinline void SwapPointers(ResMusic*& a, ResMusic*& b)
 {
-    MusicBuffer* ring = (MusicBuffer*)self_;
-    MusicStorage& entries = ring->entries;
-    if (n > (u32)(entries.end - entries.begin) - 1) {
-        MusicStorage local;
-        local.begin = 0;
-        local.end = 0;
-        local.limit = 0;
-        local.Reserve(n + 1);
-        ResMusic* data = local.begin;
-        CopyMusicEntries(MusicCursorArg(ring, ring->first), MusicCursorArg(ring, ring->last), data);
-        ResMusic* old = entries.begin;
-        entries.begin = data;
-        local.begin = old;
-        old = entries.end;
-        entries.end = local.end;
-        local.end = old;
-        old = entries.limit;
-        entries.limit = local.limit;
-        local.limit = old;
-        ring->first = entries.begin;
-        ring->last = entries.begin;
-        ring->last += ring->size;
-        local.Destroy();
+    ResMusic* const old = a;
+    a = b;
+    b = old;
+}
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+// @ 0x00eb0df0
+// eastl::ring_buffer::reserve: copies the entries into a larger vector and takes that over.
+void MusicBuffer::reserve(u32 n)
+{
+    MusicStorage& c = entries;
+    if (n > (u32)(c.end - c.begin) - 1) {
+        MusicStorage temp;
+        temp.begin = 0;
+        temp.end = 0;
+        temp.limit = 0;
+        temp.Reserve(n + 1);
+        ResMusic* const data = temp.begin;
+        _ReadWriteBarrier();   // the new block is read before the ring's two positions
+        {
+            const MusicRingCursor finish((char**)this, (char*)last);
+            const MusicRingCursor start((char**)this, (char*)first);
+            FUN_00eaffc0(start, finish, (char*)data);
+        }
+        ResMusic* const old = c.begin;
+        c.begin = data;
+        temp.begin = old;
+        SwapPointers(c.end, temp.end);
+        SwapPointers(c.limit, temp.limit);
+        // retail reads the new begin back, and adds to the end in memory
+        ResMusic* const front = *(ResMusic* volatile*)&c.begin;
+        first = front;
+        last = front;
+        ResMusic* volatile& tail = (ResMusic* volatile&)last;
+        tail += size;
+        ((cMusicVec*)&temp)->FUN_00ead660();
     }
 }
 
@@ -3641,15 +3646,13 @@ extern "C" unsigned char g_01488444[];
 extern "C" unsigned char g_0149c618[];
 extern "C" unsigned char g_01667bac[];
 extern "C" unsigned char g_01667bae[];
-struct RingResize_s00eb0ea0 {};
 struct il2c_m1_s00eb0ea0 {
     __forceinline void f(int t1004, int t1006) {
         int t1017;
         *(int*)((char*)((int)this)) = (int)(t1006);
         *(int*)((char*)((int)this) + 4) = (int)(t1006);
         *(int*)((char*)((int)this) + 8) = (int)(t1006);
-        union { void (__fastcall* f)(char*, int, int); void (RingResize_s00eb0ea0::*m)(int); } u = { (void (__fastcall*)(char*, int, int))&FUN_00eb0d60 };
-        (((RingResize_s00eb0ea0*)this)->*u.m)(1);
+        ((MusicStorage*)this)->Reserve(1);
         t1017 = (int)(*(int*)((char*)((int)this)));
         *(int*)((char*)((int)this) + 20) = (int)(t1017);
         *(int*)((char*)((int)this) + 24) = (int)(t1017);
@@ -3830,13 +3833,12 @@ cPlayerCityMusic_s00eb_0ea0* cPlayerCityMusic_s00eb_0ea0::Construct()
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-struct C_00eb0df0_s00eb10d0 { void FUN_00eb0df0(unsigned int); };
 // @ 0x00eb10d0
 void cPlayerCityMusic_s00eb_0ea0::ResetUndoBuffer()
 {
     int t1006 = (int)this + 216;
     if ((unsigned int)(((int)((*(int*)((char*)this + 220) - *(int*)((char*)this + 216)) / 108)) + (-1)) < 1) {
-        ((C_00eb0df0_s00eb10d0*)t1006)->FUN_00eb0df0(1);
+        ((MusicBuffer*)t1006)->reserve(1);
     }
     int t1018 = *(int*)t1006;
     *(int*)((char*)t1006 + 20) = t1018;
