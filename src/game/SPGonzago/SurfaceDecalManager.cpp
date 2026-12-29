@@ -36,6 +36,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
 #include "cSPMatrix3.h"
+#include "EA/Swarm/SwarmMath.h"
 #include "cSPVector3.h"
 #include "SPGonzago/VectorOperators.h"
 #include <float.h>
@@ -73,7 +74,6 @@ struct cSlotVec {  // defined in SPGonzago/SPFormationUtilities.cpp
 };
 cSPVector3 FUN_00afa510(const cSPVector3& direction, float altitude);  // 0x00afa510
 void ShuffleSlots(int*, int*, void*);  // 0x00afb8a0
-extern "C" void SquareToCircle(float*, float, float) throw(...);  // 0x00a7c630
 #pragma intrinsic(sqrt)
 
 
@@ -95,7 +95,7 @@ float g_1567354 = 3.14159274f;               // pi, the density scale of emitter
 extern const float DAT_01471064 = 0.5f;      // 0.5f
 extern const float g_01470f1c;      // emitter 3 spacing scale  // 0x01470f1c
 float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
-float gSurfaceDefaultUp[3];            // default up x/y/z (0x167aef4)
+float gSurfaceDefaultUp[3];            // the zero 2-D vector a Halton sequence starts from (0x167aef4)
 float gSurfaceAltUp[3];                // alternative up x/y/z (0x167af18)
 extern "C" void FUN_00afc500() throw(...);   // 0x00afc500  quicksort pass setup
 extern "C" void FUN_00afc4b0(void* self, void* key) throw(...);   // 0x00afc4b0
@@ -111,7 +111,6 @@ struct ArrayVT
 	void  __thiscall assignMatrix(const void* src);    // 0x0041cb40
 	void  __thiscall eraseRange(void* first, void* last, int n, float x, float y, float z);  // 0x00afc500
 };
-struct ScatterRng { float m_v; float m_w; u32 m_i; u32 m_j; };
 static void decalAppend(char* self, float x, float y, float z)
 {
 	ArrayVT* vec = (ArrayVT*)(self + 0x50);
@@ -264,131 +263,80 @@ static inline cSPVector3& operator*=(cSPVector3& v, float s)
     return v;
 }
 
-// @ 0x00afdfe0
-void cSurfaceDecal::EmitRing(float root)
+typedef rw::math::fpu::Matrix33Template<float, 0> SurfaceRotation;
+extern const SurfaceRotation gSurfaceIdentity;            // 0x0167af30
+// A 2-D point of the unit square or circle, passed and returned by value.
+struct SurfacePoint {
+    float x, y;
+    SurfacePoint() {}
+    SurfacePoint(float fx, float fy) : x(fx), y(fy) {}
+    SurfacePoint(const SurfacePoint& p) : x(p.x), y(p.y) {}
+};
+extern "C" SurfacePoint SquareToCircle(SurfacePoint p) throw(...);  // 0x00a7c630
+struct SurfaceHalton : EA::Swarm::cHaltonSequence2 {
+    SurfaceHalton()
+    {
+        mPoint.x = gSurfaceDefaultUp[0];
+        mPoint.y = gSurfaceDefaultUp[1];
+        mBase2 = 0;
+        const_cast<uint32_t&>(mBase3) = 0;
+    }
+};
+// Retail inlines both constructors here: of the transform only the copy of the identity into mRotation is left.
+inline cSPMatrix3::cSPMatrix3(const rw::math::fpu::Matrix33Template<float, 0>& m) { Assign(m); }
+inline cSPTransform::cSPTransform() : mRotation(gSurfaceIdentity) {}
+static inline SurfacePoint SurfaceTimes(const SurfacePoint& v, float s)
 {
-	char* self = (char*)this;
-	float* f = (float*)self;
-	ArrayVT* decals = (ArrayVT*)(self + 0x50);
+    return SurfacePoint(v.x * s, v.y * s);
+}
+static inline SurfaceVector SurfaceRotate(const SurfaceRotation& m, const cSPVector3& v)
+{
+    SurfaceVector r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z;
+    return r;
+}
+static inline cSPVector3 SurfaceSum(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
 
-	*(u32*)(self + 0x24) = 3;
-	((cSlotVec*)decals)->EraseRange((tSlot*)(*(void**)(self + 0x54)), (tSlot*)(*(void**)(self + 0x50)));
-
+// @ 0x00afdfe0
+void cSurfaceDecal::EmitRing(float size)
+{
+	SP::cActionCircle& circle = *(SP::cActionCircle*)this;
+	circle.mPacking = SP::cActionCircle::kNoisyPacking;
+	tSlotVector& slots = (tSlotVector&)circle.mSlots;
+	slots.clear();
 	if (SP::PlanetModel() == 0)
 		return;
 
-	char alt = *(char*)(self + 0x28);
+	const cSPVector3 center = circle.mbRelative ? *(const cSPVector3*)gSurfaceOrigin : circle.mCenter;
+	const cSPVector3 up = circle.mbRelative ? *(const cSPVector3*)gSurfaceAltUp : SurfaceNormalize(circle.mCenter);
 
-	// origin
-	float ox, oy, oz;
-	if (alt) { ox = gSurfaceOrigin[0]; oy = gSurfaceOrigin[1]; oz = gSurfaceOrigin[2]; }
-	else     { ox = f[5];         oy = f[6];         oz = f[7];         }
-
-	// frame row 0 (at +0x14/+0x18/+0x1c)
-	float a0, a1, a2;
-	if (alt) {
-		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
-	} else {
-		float e0 = f[5], e1 = f[6], e2 = f[7];
-		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + g_13ec4b8);
-		a0 = e0 * inv; a1 = e1 * inv; a2 = e2 * inv;
+	{
+		// retail sets up a transform here and never reads it
+		cSPTransform unused;
 	}
+	SurfaceRotation basis;
+	basis.xAxis = cSPVector3(circle.mFacing.y * up.z - circle.mFacing.z * up.y,
+	                         circle.mFacing.z * up.x - circle.mFacing.x * up.z,
+	                         circle.mFacing.x * up.y - circle.mFacing.y * up.x);
+	basis.yAxis = circle.mFacing;
+	basis.zAxis = up;
 
-	// unit up (at +0x44/+0x48/+0x4c)
-	float u0 = gSurfaceDefaultUp[0], u1 = gSurfaceDefaultUp[1], u2 = gSurfaceDefaultUp[2];
-
-	// surface row used by the sweep at +0x1c/+0x20/+0x24
-	float s0 = f[0], s1 = f[1], s2 = f[2];
-	float rad = f[3];
-
-	// radial field at +0x2c/+0x30/+0x34
-	float r0 = s1 * a2 - s2 * a1;
-	float r1 = s2 * a0 - s0 * a2;
-	float r2 = s0 * a1 - s1 * a0;
-
-	// second row = up x (surface row) at +0x2c/+0x30/+0x34 (reused slots)
-	float b0 = u1 * r2 - u2 * r1;
-	float b1 = u2 * r0 - u0 * r2;
-	float b2 = u0 * r1 - u1 * r0;
-
-	// direction row at +0x6c/+0x70/+0x74, built again from the local frame
-	float d0 = b1 * r2 - b2 * r1;
-	float d1 = b2 * r0 - b0 * r2;
-	float d2 = b0 * r1 - b1 * r0;
-
-	// sample count: (rad*rad * K) / (K*root*root) * 0.5
-	float num = rad * rad;
-	num *= g_1567354;
-	float den = g_1567354 * root;
-	den *= root;
-	float ratio = num / den;
-	ratio *= DAT_01471064;
-	int count = (int)ratio;
-	if (count <= 0)
-		return;
-
-	ScatterRng rng;
-	rng.m_v = 0.0f;
-	rng.m_w = u0;
-	rng.m_i = 0;
-	rng.m_j = 0;
-
-	u32 seed = SP::sMathRandom.RandomUint32Uniform(0x2ee0);
-	(void)seed;
-
-	float start0 = ox - a0 * d0;
-	float start1 = oy - a1 * d1;
-	float start2 = oz - a2 * d2;
-
-	do {
-		float k = (float)count;
-		float p0 = start0 + r0 * k * DAT_01471064;
-		float p1 = start1 + r1 * k * DAT_01471064;
-		float p2 = start2 + r2 * k * DAT_01471064;
-
-		float c0 = d0 * k * DAT_01471064;
-		float c1 = d1 * k * DAT_01471064;
-		float c2 = d2 * k * DAT_01471064;
-		(void)c0; (void)c1; (void)c2;
-
-		float uv[2];
-		SquareToCircle(uv, 0.0f, 0.0f);
-
-		float q0 = uv[0] * (rad - root);
-		float q1 = uv[1] * (rad - root);
-
-		// rotated into the local frame, then offset by the origin
-		float w0 = (q0 * b0 + q1 * d0) + ox;
-		float w1 = (q0 * b1 + q1 * d1) + oy;
-		float w2 = (q0 * b2 + q1 * d2) + oz;
-
-		if (*(char*)(self + 0x28) == 0) {
-			const cSPVector3& surface = FUN_00afa510((const cSPVector3&)p0, rad);
-			w0 = surface.x; w1 = surface.y; w2 = surface.z;
-		}
-
-		DecalRec rec;
-		rec.m_hdr = 0;
-		rec.m_ptr = 0;
-		rec.m_pad1 = 0;
-		rec.m_x = w0; rec.m_y = w1; rec.m_z = w2;
-
-		void* end = *(void**)(self + 0x54);
-		if (end < *(void**)(self + 0x58)) {
-			*(void**)(self + 0x54) = (char*)end + 0x18;
-			if (end) *(DecalRec*)end = rec;
-		} else {
-			decals->constructAt(end, &rec);
-			if (rec.m_ptr) {
-				void** vt = *(void***)rec.m_ptr;
-				((void(__thiscall*)(void*))vt[1])(rec.m_ptr);
-			}
-		}
-
-		(void)p0; (void)p1; (void)p2;
-		(void)w0; (void)w1; (void)w2;
-		(void)rng;
-	} while (--count != 0);
+	// half as many slots as the area of the circle holds, spread by a Halton sequence with a random start
+	const int count = (int)(circle.mRadius * circle.mRadius * g_1567354 / (g_1567354 * size * size) * 0.5f);
+	SurfaceHalton sequence;
+	sequence.set(SP::sMathRandom.RandomUint32Uniform(12000));
+	for (int i = 0; i < count; ++i) {
+		const SurfacePoint point = SurfaceTimes(SquareToCircle((const SurfacePoint&)sequence.mPoint), circle.mRadius - size);
+		const cSPVector3 local(point.x, point.y, 0.0f);
+		const cSPVector3 pos = SurfaceSum(SurfaceRotate(basis, local), center);
+		slots.push_back(tSlot(circle.mbRelative ? pos : FUN_00afa510(pos, circle.mAltitude)));
+		sequence.inc();
+	}
 }
 
 // @ 0x00afe3a0

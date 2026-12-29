@@ -5,4 +5,3 @@
 # movss/mulss for the vector maths; built with the default non-Havok flags /O2 /MD /Gy /EHsc /TP.
 # Diff counts are the byte difference against the correctly resolved symbol
 # (tools/matching/chk.py, default flags).  Equiv verdicts from tools/difftest/equiv.py default inputs.
-00afdfe0  1018  cSurfaceDecalManager mode-3 emitter (green-theorem radial ring): complete.  Our reconstruction inlines the shared decalAppend as a call while the original inlines the record store at every site, and the ring sweep / x87 length normalisation is scheduled differently; size 1066 vs 955.  Equiv UNSUPPORTED (RandomUint32Uniform reference unresolved in the harness).
