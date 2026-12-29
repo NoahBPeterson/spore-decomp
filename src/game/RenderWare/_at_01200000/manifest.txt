@@ -114,3 +114,4 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?lerp2Ha@hkSweptTransformUtil@@SAXABUhkSweptTransform@@MMAAUhkTransform_s01209f50@@@Z  01209f50  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?setInvert@hkMatrix6@@QAEXABV1@@Z  0120b310  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?FUN_012023f0@@YAXPBUSPMeshFrame@@IPBU__m128@@PAUSegVolume@@@Z  012023f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?FUN_01201c70@@YAHPBU__m128@@00PAU1@PAM20@Z  01201c70  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

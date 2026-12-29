@@ -752,191 +752,142 @@ int __cdecl FUN_01201a20(VolumeCastResult* out, const __m128* from, const __m128
     return 0;
 }
 
-// Closest point on triangle (V0, V1, V2) to point P; returns the Voronoi-region code (0..6) and writes the
-// barycentric weights to *outS / *outT and V0 + s*(V1-V0) + t*(V2-V0) to outVec[0..3].
-// Retail passes V0/V1/V2 in ecx/eax/edx (a register convention); this form takes all seven pointers as
-// ordinary arguments in that same logical order.
+extern float gVolumeCastEpsilon;        // 0x0171e520 (.bss, set at runtime)
+
+// Closest point on a triangle and its barycentric weights. The result identifies
+// the nearest vertex (0..2), edge (3..5) or the face interior (6).
+// Internal linkage lets VC71 pass the three vertices in registers.
 // @ 0x01201c70
-int __cdecl FUN_01201c70(float *v0, float *v1, float *v2,
-                         float *outVec, float *outS, float *outT, float *P)
+static __declspec(noinline) int FUN_01201c70(const __m128* v0, const __m128* v1, const __m128* v2,
+                                           __m128* outVec, float* outS, float* outT, const __m128* point)
 {
-    float v00 = v0[0], v01 = v0[1], v02 = v0[2], v03 = v0[3];
-    float v10 = v1[0], v11 = v1[1], v12 = v1[2], v13 = v1[3];
-    float v20 = v2[0], v21 = v2[1], v22 = v2[2], v23 = v2[3];
+    __m128 edge1 = _mm_sub_ps(*v1, *v0);
+    __m128 edge2 = _mm_sub_ps(*v2, *v0);
+    __m128 delta = _mm_sub_ps(*v0, *point);
+    __m128 edge1Squared = DotSeg_sv(edge1, edge1);
+    float b = Get0_sv(DotSeg_sv(edge1, edge2));
+    float c = Get0_sv(DotSeg_sv(edge2, edge2));
+    float d = Get0_sv(DotSeg_sv(edge1, delta));
+    float e = Get0_sv(DotSeg_sv(edge2, delta));
 
-    float d1x = v10 - v00, d1y = v11 - v01, d1z = v12 - v02;
-    float d2x = v20 - v00, d2y = v21 - v01, d2z = v22 - v02;
-    float px = v00 - P[0], py = v01 - P[1], pz = v02 - P[2];
-
-    float a = d1x * d1x + (d1y * d1y + d1z * d1z);
-    float b = d1x * d2x + (d1y * d2y + d1z * d2z);
-    float c = d2x * d2x + (d2y * d2y + d2z * d2z);
-    float d = d1x * px + (d1y * py + d1z * pz);
-    float e = d2x * px + (d2y * py + d2z * pz);
-
-    float det = c * a - b * b;
+    float det = c * edge1Squared.m128_f32[0] - b * b;
     float sdet = e * b - d * c;
-    float tdet = d * b - e * a;
+    float tdet = d * b - e * edge1Squared.m128_f32[0];
 
-    float s = 0.0f, t = 0.0f;
-    unsigned code;
-
-    // The decision tree picks the Voronoi region; `break` leaves it once the code is known.
-    do
+    // Choose an edge for the constrained solve, or use the interior solution.
+    int code;
+    if (det < gVolumeCastEpsilon)
     {
-        if (det >= 0.37547844648361206f)
-        {
-            if (tdet + sdet <= det)
-            {
-                if (0.0f <= sdet)
-                {
-                    if (0.0f <= tdet)
-                    {
-                        code = 3;
-                        break;
-                    }
-                    if (0.0f < 0.0f - d)
-                    {
-                        code = 0;
-                        break;
-                    }
-                }
-                else if (0.0f - e <= 0.0f)
-                {
-                    code = 0;
-                    break;
-                }
-                code = 1;
-            }
-            else
-            {
-                if (0.0f <= sdet)
-                {
-                    if (tdet < 0.0f)
-                    {
-                        if (e + b <= d + a)
-                        {
-                            code = 2;
-                            break;
-                        }
-                        code = 0;
-                        break;
-                    }
-                }
-                else
-                {
-                    if (e + c < d + b)
-                    {
-                        code = 1;
-                        break;
-                    }
-                }
-                code = 2;
-            }
-        }
+        // For a degenerate triangle, project onto its longest edge.
+        float v = edge1Squared.m128_f32[0] - b * 2.0f + c;
+        if (edge1Squared.m128_f32[0] > c)
+            code = edge1Squared.m128_f32[0] > v ? 0 : 2;
         else
-        {
-            float v = (a - b * 2.0f) + c;
-            if (a <= c)
-            {
-                if (c <= v)
-                {
-                    code = 2;
-                    break;
-                }
-                code = 1;
-            }
-            else
-            {
-                if (a <= v)
-                {
-                    code = 2;
-                    break;
-                }
-                code = 0;
-            }
-        }
-    } while (0);
-
-    if (code == 0)
-    {
-        if (d < 0.0f)
-        {
-            if (a <= 0.0f - d)
-            {
-                s = 1.0f;
-                code = 1;
-            }
-            else
-            {
-                s = 0.0f - d / a;
-                code = 3;
-            }
-        }
-        else
-        {
-            code = 0;
-        }
-        t = 0.0f;
+            code = c > v ? 1 : 2;
     }
-    else if (code == 1)
+    else if (tdet + sdet > det)
     {
-        if (0.0f <= e)
-        {
-            code = 0;
-            t = 0.0f;
-        }
-        else if (0.0f - e < c)
-        {
-            t = 0.0f - e / c;
-            code = 4;
-        }
+        if (sdet < 0.0f)
+            code = e + c < d + b ? 1 : 2;
+        else if (tdet < 0.0f)
+            code = d + edge1Squared.m128_f32[0] < e + b ? 0 : 2;
         else
+            code = 2;
+    }
+    else if (sdet < 0.0f)
+        code = 0.0f - e > 0.0f ? 1 : 0;
+    else if (tdet < 0.0f)
+        code = 0.0f - d > 0.0f ? 0 : 1;
+    else
+        code = 3;
+
+    float s, t;
+    switch (code)
+    {
+    default:
+    {
+        // Refine the reciprocal twice before solving for the two weights.
+        __m128 det4 = Splat_sv(det);
+        __m128 estimate = _mm_rcp_ps(det4);
+        __m128 two = Splat_sv(2.0f);
+        estimate = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(estimate, det4)), estimate);
+        estimate = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(estimate, det4)), estimate);
+        float inv = Get0_sv(estimate);
+        s = inv * sdet;
+        t = inv * tdet;
+        code = 6;
+        break;
+    }
+    case 2:
+    {
+        // On the opposite edge the weights sum to one.
+        float x = e + c - b - d;
+        if (x <= 0.0f)
         {
+            s = 0.0f;
             t = 1.0f;
             code = 2;
         }
-    }
-    else if (code == 2)
-    {
-        float x = ((e + c) - b) - d;
-        if (0.0f < x)
+        else
         {
-            float v = (a - b * 2.0f) + c;
-            if (x < v)
-            {
-                s = x / v;
-                t = 1.0f - s;
-                code = 5;
-            }
-            else
+            float v = edge1Squared.m128_f32[0] - b * 2.0f + c;
+            if (x >= v)
             {
                 s = 1.0f;
                 t = 0.0f;
                 code = 1;
             }
+            else
+            {
+                s = x / v;
+                t = 1.0f - s;
+                code = 5;
+            }
         }
-        else
+        break;
+    }
+    case 1:
+        s = 0.0f;
+        if (e >= 0.0f)
+        {
+            t = 0.0f;
+            code = 0;
+        }
+        else if (0.0f - e >= c)
         {
             t = 1.0f;
             code = 2;
         }
-    }
-    else
-    {
-        float r = Get0_sv(Rcp2_sv(_mm_set1_ps(det)));
-        s = r * sdet;
-        t = r * tdet;
-        code = 6;
+        else
+        {
+            t = 0.0f - e / c;
+            code = 4;
+        }
+        break;
+    case 0:
+        if (d >= 0.0f)
+        {
+            s = 0.0f;
+            code = 0;
+        }
+        else if (0.0f - d >= edge1Squared.m128_f32[0])
+        {
+            s = 1.0f;
+            code = 1;
+        }
+        else
+        {
+            s = 0.0f - d / edge1Squared.m128_f32[0];
+            code = 3;
+        }
+        t = 0.0f;
+        break;
     }
 
     *outS = s;
     *outT = t;
-    outVec[0] = (v0[0] + d1x * s) + d2x * t;
-    outVec[1] = (v0[1] + d1y * s) + d2y * t;
-    outVec[2] = (v0[2] + d1z * s) + d2z * t;
-    outVec[3] = (v03 + (v13 - v03) * s) + (v23 - v03) * t;
-    return (int)code;
+    *outVec = _mm_add_ps(_mm_add_ps(*v0, _mm_mul_ps(edge1, Splat_sv(s))), _mm_mul_ps(edge2, Splat_sv(t)));
+    return code;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1489,7 +1440,6 @@ static __declspec(noinline) float AbsSum3(const __m128& v)
 // vertices, 3 = v0v1, 4 = v0v2, 5 = v1v2, 6 = face.  out: +0x10 position, +0x20 normal, +0x30 feature
 // coordinates, +0x40 fraction.
 
-extern float gVolumeCastEpsilon;        // 0x0171e520 (.bss, set at runtime)
 
 struct Real {           // float passed by value as a 4-byte struct (integer push)
     float f;
@@ -1651,7 +1601,7 @@ static int SphereTriangleLinearCast(const __m128& from, VolumeCastResult* out, c
     __m128 pos = _mm_add_ps(start, v0);
     __m128 closest;
     float cu, cv;
-    int feature = FUN_01201c70((float*)&v0, (float*)&v1, (float*)&v2, (float*)&closest, &cu, &cv, (float*)&pos);
+    int feature = FUN_01201c70(&v0, &v1, &v2, &closest, &cu, &cv, &pos);
     __m128 d = _mm_sub_ps(pos, closest);
     float penetration = radius * radius - Get_sl(Dot3_sl(d, d), 0);
     if (penetration > 0.0f) {
