@@ -3704,40 +3704,39 @@ template SP::cRetailLightingConfig* eastl::copy_impl::do_copy<SP::cRetailLightin
 template SP::cRetailLightingConfig* eastl::copy_backward_impl::do_copy<SP::cRetailLightingConfig>(SP::cRetailLightingConfig*, SP::cRetailLightingConfig*, SP::cRetailLightingConfig*);
 
 // ---- helpers of slice s00708f40 (ApplyGlobalState), kept as local stand-ins ----
-struct RGB3_s0070_8f40 { float r, g, b; };
-struct LoopState_s0070_8f40 { unsigned off; unsigned i; };
 extern unsigned g_softDirty_s0070_8f40;            // 0x016f9528
+struct RGB3_s0070_8f40 { float r, g, b; };
 extern float   g_gsAmbient_s0070_8f40[3];          // 0x016f9598
 extern void*   g_gsLights_s0070_8f40[8];           // 0x016f9574
 extern const float g_kOrigin_s0070_8f40[3];        // 0x01629858
-extern const float g_kIdentity_s0070_8f40[9];      // 0x016299ac
+struct Matrix9_s0070_8f40 {
+    float m[9];
+    void Assign(const Matrix9_s0070_8f40& other) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((const rw::math::fpu::Matrix33Template<float, 0>&)other); }   // 0x0041cb40
+};
+extern const Matrix9_s0070_8f40 g_kIdentity_s0070_8f40;   // 0x016299ac
 void __cdecl SetShaderData_s0070_8f40(unsigned short id, const void* data, char force);   // 0x00777ae0
 void __cdecl EAFreeLw_s0070_8f40(void* p);                                               // 0x00f47380
 void __cdecl RemoveNormalizationConstants_s0070_8f40(int n, float* coeffs);              // 0x00783830
 void __cdecl ApplyNormalizationConstants_s0070_8f40(int n, float* coeffs);               // 0x00783590
-void __cdecl ConvolveCoefficients_s0070_8f40(float* a, int n, float* b, float* out);     // 0x00795eb0
+void __cdecl ConvolveCoefficients_s0070_8f40(const float* a, int n, float* b, float* out);     // 0x00795eb0
 bool __cdecl Mat33NotEqual_s0070_8f40(const float* a, const float* b);                   // 0x0041dd90
-struct Mat33_s0070_8f40 {
-    float m[9];
-    Mat33_s0070_8f40(const float* src);
-};
+struct Point3_s0070_8f40 { float x, y, z; };
 struct Xform_s0070_8f40 {
     uint16_t mFlags;        // +0x00 (bit 1: rotation present, bit 2: position)
     uint16_t mVersion;      // +0x02
-    float mPos[3];          // +0x04
+    Point3_s0070_8f40 mPos; // +0x04
     float mScale;           // +0x10
-    Mat33_s0070_8f40 mRot;  // +0x14
-    Xform_s0070_8f40() : mRot(g_kIdentity_s0070_8f40)
-    {
-        mVersion = 0;
-        mPos[0] = g_kOrigin_s0070_8f40[0];
-        mPos[1] = g_kOrigin_s0070_8f40[1];
-        mFlags = 0;
-        mPos[2] = g_kOrigin_s0070_8f40[2];
-        mScale = 1.0f;
-    }
+    Matrix9_s0070_8f40 mRot;  // +0x14
     Xform_s0070_8f40& operator=(const Xform_s0070_8f40& o);
 };
+static __forceinline float ScaleOf(const Xform_s0070_8f40& t) { return t.mScale; }
+static __forceinline const Vec3& PositionOf(const Xform_s0070_8f40& t) { return *(const Vec3*)&t.mPos; }
+static __forceinline bool HasRotation(const Xform_s0070_8f40& t) { return (t.mFlags & 2) != 0; }
+static __forceinline const float* RotationOf(const Xform_s0070_8f40& t) { return t.mRot.m; }
+static __forceinline bool Differs(const Xform_s0070_8f40& a, const Xform_s0070_8f40& b)
+{
+    return ScaleOf(a) != ScaleOf(b) || a.mPos.x != b.mPos.x || a.mPos.y != b.mPos.y || a.mPos.z != b.mPos.z || Mat33NotEqual_s0070_8f40(a.mRot.m, b.mRot.m);
+}
 struct XformSource_s0070_8f40 {
     void GetTransform(Xform_s0070_8f40* out);   // 0x007c40f0
 };
@@ -3757,132 +3756,116 @@ struct ScratchCoeffs_s0070_8f40 {
     ScratchCoeffs_s0070_8f40(const Vector4_s0070_8f40* first, const Vector4_s0070_8f40* last);  // 0x00708df0
     ~ScratchCoeffs_s0070_8f40() { if (mpBegin && mpBegin != mpPoolBegin) EAFreeLw_s0070_8f40(mpBegin); }
 };
+static __forceinline const Vector4_s0070_8f40* First(const Config& config) { return config.mAddBegin; }
+static __forceinline int Count(const Config& config) { return (int)(config.mAddEnd - config.mAddBegin); }
 struct IConfigOwner_s0070_8f40 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
-    virtual void Query(uint32_t id, void* out);   // +0x24
+    virtual bool Query(uint32_t id, void* out);   // +0x24
 };
+static __forceinline Vec3 Rotated(const Vec3& p, const float* m)
+{
+    const Vec3 v(p);
+    return Vec3((m[6] * v.z + m[3] * v.y) + m[0] * v.x, (m[1] * v.x + m[7] * v.z) + m[4] * v.y, (m[2] * v.x + m[8] * v.z) + m[5] * v.y);
+}
+static __forceinline Vec3 TransformPoint(const Xform_s0070_8f40& t, Vec3 v)
+{
+    if (t.mFlags & 2)
+        v = Rotated(v, t.mRot.m);
+    v = v * ScaleOf(t);
+    return PositionOf(t) + v;
+}
+static __forceinline Vector4_s0070_8f40 ToVector4(const Vec3& v) { return Vector4_s0070_8f40(v.x, v.y, v.z, v.x); }
+static __forceinline void SetGlobalLight(int index, void* light)
+{
+    g_softDirty_s0070_8f40 |= 1 << (index + 6);
+    g_gsLights_s0070_8f40[index] = light;
+}
 
 // @ 0x00708f40
-void cLightingWorld_s0070_8f40::ApplyGlobalState(void* state)
+// Makes this world's lights current: follows the camera, turns the spherical harmonics and the lights with the world's
+// transform when it has moved, and hands the lights to the shaders.
+void cLightingWorld_s0070_8f40::ApplyGlobalState(void* viewer)
 {
-    XformSource_s0070_8f40* src = (XformSource_s0070_8f40*)state;
-    LoopState_s0070_8f40 st;
-    RGB3_s0070_8f40 amb;
-    amb.r = mAmbient[0];
-    amb.g = mAmbient[1];
-    amb.b = mAmbient[2];
+    RGB3_s0070_8f40 ambient;
+    ambient.r = mAmbient[0];
+    ambient.g = mAmbient[1];
+    ambient.b = mAmbient[2];
     g_softDirty_s0070_8f40 |= 0x20;
-    *(RGB3_s0070_8f40*)g_gsAmbient_s0070_8f40 = amb;
+    *(RGB3_s0070_8f40*)g_gsAmbient_s0070_8f40 = ambient;
 
-    Xform_s0070_8f40 t;
-    src->GetTransform(&t);
-    *(float*)((char*)this + 0xd4) = t.mPos[0];
-    *(float*)((char*)this + 0xd8) = t.mPos[1];
-    *(float*)((char*)this + 0xdc) = t.mPos[2];
+    Xform_s0070_8f40 camera;
+    camera.mFlags = 0;
+    camera.mVersion = 0;
+    camera.mPos.x = g_kOrigin_s0070_8f40[0];
+    camera.mPos.y = g_kOrigin_s0070_8f40[1];
+    camera.mPos.z = g_kOrigin_s0070_8f40[2];
+    camera.mScale = 1.0f;
+    camera.mRot.Assign(g_kIdentity_s0070_8f40);
+    ((XformSource_s0070_8f40*)viewer)->GetTransform(&camera);
+    *(Point3_s0070_8f40*)((char*)this + 0xd4) = camera.mPos;
 
-    Config* cfg = mCfg;
-    if (cfg) {
-        if (*(bool*)((char*)cfg + 0xa4))
-            *(Xform_s0070_8f40*)((char*)this + 0x64) = t;
-        Xform_s0070_8f40* xf = (Xform_s0070_8f40*)((char*)this + 0x64);
-        Xform_s0070_8f40& prev = *(Xform_s0070_8f40*)((char*)this + 0x9c);
-        if (prev.mScale != xf->mScale || prev.mPos[0] != xf->mPos[0] || prev.mPos[1] != xf->mPos[1] ||
-            prev.mPos[2] != xf->mPos[2] || Mat33NotEqual_s0070_8f40(prev.mRot.m, xf->mRot.m)) {
-            if (mInfo.mNumBands != 0 && !mEnabled) {
-                Config* c = mCfg;
-                ScratchCoeffs_s0070_8f40 coeffs(c->mAddBegin, c->mAddBegin + (c->mAddEnd - c->mAddBegin));
-                int n = *(int*)((char*)this + 0x34);
-                RemoveNormalizationConstants_s0070_8f40(n, coeffs.mpBegin);
-                ConvolveCoefficients_s0070_8f40(xf->mRot.m, n, coeffs.mpBegin, &mInfo.mCoeffs[0].x);
-                ApplyNormalizationConstants_s0070_8f40(n, &mInfo.mCoeffs[0].x);
+    if (mCfg) {
+        if (*(const bool*)mCfg->padA4)
+            *(Xform_s0070_8f40*)&mFlags = camera;
+        Xform_s0070_8f40& current = *(Xform_s0070_8f40*)&mFlags;
+        Xform_s0070_8f40& last = *(Xform_s0070_8f40*)pad9c;
+        if (Differs(last, current)) {
+            if (mInfo.mNumBands > 0 && !mEnabled) {
+                ScratchCoeffs_s0070_8f40 coeffs(First(*mCfg), First(*mCfg) + Count(*mCfg));
+                RemoveNormalizationConstants_s0070_8f40(*(const int*)(pad1c + 0x18), coeffs.mpBegin);
+                ConvolveCoefficients_s0070_8f40(m, *(const int*)(pad1c + 0x18), coeffs.mpBegin, &mInfo.mCoeffs[0].x);
+                ApplyNormalizationConstants_s0070_8f40(*(const int*)(pad1c + 0x18), &mInfo.mCoeffs[0].x);
             }
-            cfg = mCfg;
-            if (Bit(cfg->mFlags, 5)) {
-                float vx = cfg->vx, vy = cfg->vy, vz = cfg->vz;
-                float ox = vx, oy = vy, oz = vz;
-                if (xf->mFlags & 2) {
-                    ox = (xf->mRot.m[6] * vz + xf->mRot.m[3] * vy) + xf->mRot.m[0] * vx;
-                    oy = (xf->mRot.m[1] * vx + xf->mRot.m[7] * vz) + xf->mRot.m[4] * vy;
-                    oz = (xf->mRot.m[2] * vx + xf->mRot.m[8] * vz) + xf->mRot.m[5] * vy;
-                }
-                float s = xf->mScale;
-                float px = xf->mPos[0] + ox * s;
-                float py = xf->mPos[1] + oy * s;
-                float pz = xf->mPos[2] + oz * s;
-                ((Light_s0070_8f40*)mSunLight)->mPos = Vector4_s0070_8f40(px, py, pz, px);
+            const Config* const config = mCfg;
+            if (Bit(config->mFlags, 5)) {
+                ((Light_s0070_8f40*)mSunLight)->mPos = ToVector4(TransformPoint(current, *(const Vec3*)&config->vx));
             }
-            {
-                st.off = 0;
-                st.i = 0;
-                unsigned mask = 1;
-                for (int off = 0; off < 0x70; off += 0x1c, st.i++, mask = (mask << 1) | (mask >> 31)) {
-                    if (st.i < 7 && FlagSet(mCfg->mFlags, mask)) {
-                        Config* c = mCfg;
-                        float n1 = -*(float*)((char*)c + off + 0x18);
-                        float n2 = -*(float*)((char*)c + off + 0x1c);
-                        float n3 = -*(float*)((char*)c + off + 0x20);
-                        float ox = n1, oy = n2, oz = n3;
-                        if (xf->mFlags & 2) {
-                            ox = (xf->mRot.m[6] * n3 + xf->mRot.m[3] * n2) + n1 * xf->mRot.m[0];
-                            oy = (xf->mRot.m[1] * n1 + xf->mRot.m[7] * n3) + xf->mRot.m[4] * n2;
-                            oz = (xf->mRot.m[2] * n1 + xf->mRot.m[8] * n3) + xf->mRot.m[5] * n2;
-                        }
-                        Light_s0070_8f40* l = *(Light_s0070_8f40**)((char*)mDirLights.mpBegin + st.off);
-                        st.off += 4;
-                        l->mDir = Vector4_s0070_8f40(ox, oy, oz, ox);
-                    }
+            for (int i = 0, n = 0; i < 4; ++i) {
+                if (((const LightFlags*)&mCfg->mFlags)->test(i)) {
+                    const Vec3 v = -*(const Vec3*)&mCfg->mLights[i].dx;
+                    Vec3 direction(v);
+                    if (current.mFlags & 2)
+                        direction = Rotated(v, current.mRot.m);
+                    Light_s0070_8f40* const light = (Light_s0070_8f40*)mDirLights.mpBegin[n];
+                    light->mDir = ToVector4(direction);
+                    ++n;
                 }
             }
-            *(Xform_s0070_8f40*)((char*)this + 0x9c) = *xf;
+            last = current;
         }
     }
 
-    int count = (int)(mDirLights.mpEnd - mDirLights.mpBegin);
-    unsigned mask = 1;
     int n = 0;
-    for (int i = 0; i < count; i++) {
-        void* l = (void*)mDirLights.mpBegin[i];
-        g_softDirty_s0070_8f40 |= _rotl(mask, 6);
-        g_gsLights_s0070_8f40[i] = l;
-        mask = _rotl(mask, 1);
-        n = count;
-    }
+    const int count = (int)(mDirLights.mpEnd - mDirLights.mpBegin);
+    for (int i = 0; i < count; ++i)
+        SetGlobalLight(n++, (void*)mDirLights.mpBegin[i]);
     if (mSunLight) {
-        g_gsLights_s0070_8f40[n] = (void*)mSunLight;
-        g_softDirty_s0070_8f40 |= 1 << ((n + 6) & 31);
-        n++;
+        SetGlobalLight(n, (void*)mSunLight);
+        ++n;
     }
-    unsigned bit = _rotl(1, n);
-    if (n < 8) {
-        int rest = 8 - n;
-        for (int k = 0; k < rest; k++)
-            g_gsLights_s0070_8f40[n + k] = 0;
-        do {
-            g_softDirty_s0070_8f40 |= _rotl(bit, 6);
-            bit = _rotl(bit, 1);
-            rest--;
-        } while (rest != 0);
-    }
+    for (; n < 8; ++n)
+        SetGlobalLight(n, 0);
 
-    cfg = mCfg;
-    if (!cfg) {
+    if (mCfg) {
+        SetShaderData_s0070_8f40(0x300, 0, 0);
+        if (mInfo.mNumBands > 0)
+            SetShaderData_s0070_8f40(0x219, &mInfo, 1);
+        else
+            SetShaderData_s0070_8f40(0x219, 0, 0);
+        if (mEnabled) {
+            void* value;
+            IConfigOwner_s0070_8f40* const properties = *(IConfigOwner_s0070_8f40**)mCfg;
+            if (properties)
+                properties->Query(0x2478ee4, &value);
+            SetShaderData_s0070_8f40(0x224, *(char**)(pad00 + 0xc) + 0xf8, 1);
+        } else {
+            SetShaderData_s0070_8f40(0x224, 0, 0);
+        }
+    } else {
         SetShaderData_s0070_8f40(0x219, 0, 0);
         SetShaderData_s0070_8f40(0x224, 0, 0);
-        return;
     }
-    SetShaderData_s0070_8f40(0x300, 0, 0);
-    if (mInfo.mNumBands != 0)
-        SetShaderData_s0070_8f40(0x219, &mInfo, 1);
-    else
-        SetShaderData_s0070_8f40(0x219, 0, 0);
-    if (!mEnabled) {
-        SetShaderData_s0070_8f40(0x224, 0, 0);
-        return;
-    }
-    if (*(void**)cfg)
-        ((IConfigOwner_s0070_8f40*)*(void**)cfg)->Query(0x2478ee4, &st);
-    SetShaderData_s0070_8f40(0x224, *(char**)((char*)this + 0xc) + 0xf8, 1);
 }
 
 // @ 0x007094c0
