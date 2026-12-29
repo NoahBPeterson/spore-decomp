@@ -10381,6 +10381,14 @@ static __forceinline float RandomUpTo(float fMaximum)
     return (float)value;
 }
 
+static inline cSPVector3 VelocityOf(CCitizen* pCitizen) { return pCitizen->FUN_00d20610(); }
+static inline cSPVector3 Accelerated(cSPVector3 velocity, const cSPVector3& change)
+{
+    velocity.x += change.x;
+    velocity.y += change.y;
+    velocity.z += change.z;
+    return velocity;
+}
 static inline cSPVector3 Sum(cSPVector3 a, cSPVector3 b)
 {
     a.x += b.x;
@@ -10450,9 +10458,8 @@ void cAbandonedCitizenVisualizer::EjectCitizens(int iMinToEject, int iMaxToEject
         pCitizen->TakeHit(fDamage, politicalID, 0, direction, 0);
         pCitizen->mbSupported = false;
 
-        cSPVector3 currentVelocity = pCitizen->FUN_00d20610();
-        cSPVector3 velocity = Sum(currentVelocity, addedVelocity);
-        pCitizen->FUN_00c41d60(velocity);
+        cSPVector3 currentVelocity = VelocityOf(pCitizen);
+        pCitizen->FUN_00c41d60(Accelerated(addedVelocity, currentVelocity));
         ((cSPCreatureBase_s00c1_2310*)pCitizen)->InterruptAnimation(0x493840c, -1, 0);
     }
 }
