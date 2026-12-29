@@ -143,4 +143,5 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?ModelUpdatePass@@YA_NPAEPAUSampledModel_s73a110@@PAUMeshBuffers_s73a110@@@Z  0073a110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  __unwindfunclet$?FUN_00733a50@s00733a50@@YAXPAX@Z$0  01211360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0Chart68Copy@@QAE@ABU0@@Z  00721d80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00735470@@YA_NPAUcSectionMesh_0073a4b0@@_N@Z  00735470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_0072f9b0@@YAXPAURWResource@palette@@PAU?$vector@U?$intrusive_ptr@UMesh@palette@@@palette@@@2@@Z  0072f9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
