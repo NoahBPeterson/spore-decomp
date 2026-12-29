@@ -495,15 +495,7 @@ struct StringAlloc {
         *mpEnd = 0;
     }
 };
-struct cDamageDisplay;
-struct cGameNounManager_s00b1_fd50 {
-    char pad[0x10c];
-    cDamageDisplay* mDamageDisplay;  // +0x10c
-    char* mListHead;                 // +0x110
-    void* CreateNoun(unsigned id);   // 0xb20c60
-    void  PostRemove(void* n);       // 0xb20d30
-    void* CreateDebugNoun(unsigned a, void* b);  // 0xb20e40
-};
+#include "SPGameNounManagerCallees.h"
 struct MgrHook { void Mark(void* p); };            // 0x00b201a0
 // ---- items of slice s00b1fd50 end
 

@@ -18,7 +18,6 @@
 # va  diff-bytes  reason
 01211010 607  complete EH cleanup funclet chain (eastl::VectorBase dtors + SetSerializer); compiler-generated; difftest UNSUPPORTED (0/400 valid, fault(read))
 01211270 206  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
-01211400 110  complete EH cleanup funclet (operator_delete__ chain); compiler-generated; difftest UNSUPPORTED
 01211600 124  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
 01211750 109  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
 01211a70 152  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED

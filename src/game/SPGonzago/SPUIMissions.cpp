@@ -3330,7 +3330,14 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
       bg = a->GetArea();
     }
   }
-  y = (bg.bottom - bg.top) + bg.top;
+  // MSVC counts these stores before merging the arms. This keeps the
+  // running position in the first stack slot (docs/codegen.md, section 20.8).
+  if ((unsigned)card & 0x100)
+    y = (bg.bottom - bg.top) + bg.top;
+  else if ((unsigned)card & 0x200)
+    y = (bg.bottom - bg.top) + bg.top;
+  else
+    y = (bg.bottom - bg.top) + bg.top;
   if (p2c && p2c->GetCaption()) {
     IWindow_s00e1_2f80* dw = p2c;
     dw->SetLayoutLocation(dw->GetArea().left, y);
