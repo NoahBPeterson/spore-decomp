@@ -16022,130 +16022,166 @@ __forceinline void FUN_010212a0_stub() { ::SP::GetActivePlanetRecord(); }
 __forceinline void FUN_00ff2810(u32 a, u32 b) { ((void (__cdecl*)(u32, u32))(void (__fastcall*)(cCityData_s00ff_21d0*, void*, cCity*, int))&::FUN_00ff2810)(a, b); }
 __forceinline void FUN_00d5aae0(void* a, void* b, void* c) { ((void (__cdecl*)(void*, void*, void*))(int (__cdecl*)(RefPtrVector*, const RefPtr*))&EraseRefValue)(a, b, c); }
 
+// The city and its owner as the function below sees them.
+struct Owner_00be5740 {
+    char  mPad000[0x8a];
+    bool  mFlag8a;                     // +0x08a
+    char  mPad08b[0x4ac - 0x8b];
+    float mMoney;                      // +0x4ac
+};
+struct Agents_00be5740 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct City_00be5740 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual unsigned int GetPoliticalID();   // +0x4c
+    char mPad004[0x354 - 0x4];
+    Agents_00be5740 mAgents;           // +0x354
+    char mPad360[0x540 - 0x360];
+    int mSpecialty;                    // +0x540
+    char mPad544[0x590 - 0x544];
+    Owner_00be5740* mpOwner;           // +0x590
+    char mPad594[0x6e8 - 0x594];
+    char mTimer[0x760 - 0x6e8];        // +0x6e8, an SP::cSPTimer
+    bool mFlag760;                     // +0x760
+};
+static __forceinline int TechLevel_00be5740() { return ((::cTerrainSphere_s00c7_5420*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetIndex(); }
+static __forceinline bool IsUnderEvent_00be5740(City_00be5740* city)
+{
+    if (((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(city, 0))
+        return true;
+    return ((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(city, 1);
+}
+static __forceinline int CountWanted_00be5740(City_00be5740* city) { return ((int (__thiscall*)(void*))&::FUN_00bd8b10)(city); }
+static __forceinline int CountAllowed_00be5740(Owner_00be5740* owner, int specialty) { return ((::cSPSimulatorSpaceGame_s00bf_1ba0*)owner)->SpaceTelemetry_Add(specialty); }
+static __forceinline bool IsSame_00be5740(unsigned int a, unsigned int b) { return a == b; }
+static __forceinline int* Build_00be5740(City_00be5740* city, int specialty, int which, const ::Key3& key, bool inSpace)
+{
+    return (((::CCity*)city)->*(int* (::CCity::*)(int, int, ::Key3, bool))&::CCity::FUN_00bddda0)(specialty, which, key, inSpace);
+}
+static __forceinline unsigned int VehicleKind_00be5740(int i)
+{
+    unsigned int kind;
+    switch (i) {
+    case 1: kind = 0x1a56aba; break;
+    case 2: kind = 0x18ea2cc; break;
+    default: kind = 0x18eb106; break;
+    }
+    return kind;
+}
+
 // @ 0x00be5740
+// Decides what this city buys next, when its owner has at least 1,000 to spend: another vehicle for its agents, the
+// building it is allowed to add, or the kind of vehicle it can best make. The better the owner's technology, the shorter
+// the wait between purchases.
 void cRaidBeh::FUN_00be5740()
 {
-  cSPSimulatorSpaceGame_s00be5740* sim = (cSPSimulatorSpaceGame_s00be5740*)p590;
-  if (kThousand <= sim->fTimer4ac)
-    return;
+    City_00be5740* const city = (City_00be5740*)this;
+    Owner_00be5740* owner = city->mpOwner;
+    if (::kThousand > owner->mMoney)
+        return;
 
-  s32 interval;
-  switch (FUN_00c75420()) {
-  case 0:  interval = 0x30d40; break;
-  case 1:  interval = 0x186a0; break;
-  default: interval = 0xc350;  break;
-  }
-  if (sim->b8a != 0)
-    interval = interval * 2;
+    int wait;   // retail leaves it unset for any other level
+    switch (TechLevel_00be5740()) {
+    case 0: wait = 200000; break;
+    case 1: wait = 100000; break;
+    case 2: wait = 50000; break;
+    }
+    if (owner->mFlag8a)
+        wait *= 2;
 
-  if (FUN_00c004c0(0) != 0 || FUN_00c004c0(1) != 0) {
-    if (FUN_00c75420() >= 1) {
-      u64 elapsed = timer6e8.GetElapsedTime();
-      if ((u64)(s64)interval < elapsed) {
-        if (FUN_00bd8b10() > (s32)(slot354End - slot354Begin)) {
-          if ((s32)(slot354End - slot354Begin) < (s32)((sim->b8a == 0) + 1)) {
-            float step = g_f169c1b0;
-            if (sim->fTimer4ac >= step) {
-              FUN_00be3850();
-              sim->fTimer4ac = sim->fTimer4ac - (float)(s32)step;
-            }
-          }
+    if (IsUnderEvent_00be5740(city) && TechLevel_00be5740() >= 1 && ((::SP::cSPTimer*)city->mTimer)->GetElapsedTime() > wait
+        && city->mAgents.size() < CountWanted_00be5740(city) && city->mAgents.size() < (!owner->mFlag8a) + 1) {
+        float price = ::g_f169c1b0;
+        if (owner->mMoney >= price) {
+            ((::cAgentAction*)city)->FaceTarget();
+            owner->mMoney = owner->mMoney - (int)price;
         }
-      }
     }
-  }
-
-  if (FUN_00c004c0(0) != 0)
-    return;
-  if (FUN_00c004c0(1) != 0)
-    return;
-
-  if (mFlag760 == 0) {
-    if (FUN_00bf2100_sim(sim, *(u32*)&p2c) > 0) {
-      u32 id = *(u32*)&p2c;
-      if (FUN_00bdb930(id, 0)) {
-        u32 key = FUN_00c9e6d0(id, 0);
-        void* modelType = FUN_00bf9770((void*)key, 0);
-        u32 mode = GetCurrentGameMode();
-        FUN_00bddda0((void*)id, 0, ((void**)modelType)[0],
-                     (u32)((u32*)modelType)[1], ((u32*)modelType)[2],
-                     mode == 0x01654c05);
-        mFlag760 = 1;
+    if (((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(city, 0) || ((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(city, 1))
         return;
-      }
+
+    if (city->mFlag760 == 0 && CountAllowed_00be5740(owner, city->mSpecialty) > 0) {
+        const int specialty = city->mSpecialty;
+        if (((::CStub*)city)->FUN_00bdb930(specialty, 0) != 0) {
+            const ::Key3& key = (((::ModelHolder_s00bf_9770*)owner)->*(const ::Key3& (::ModelHolder_s00bf_9770::*)(unsigned int))&::ModelHolder_s00bf_9770::GetModelTypeKey)(::RadiusTableValue(specialty, 0));
+            Build_00be5740(city, specialty, 0, key, IsSame_00be5740(::SP::GetCurrentGameMode(), 0x1654c05));
+            city->mFlag760 = true;
+            return;
+        }
     }
-  }
 
-  s32 stage;
-  switch (FUN_00c75420()) {
-  case 0:  stage = 5; break;
-  case 1:  stage = 4; break;
-  default: stage = 3; break;
-  }
-
-  if (::SP::sMathRandom.RandomUint32Uniform((u32)(stage * 8)) != 0 ||
-      FUN_00bd8b80() != 0) {
-  } else {
-    s32 bestIndex = -1;
-    s32 bestValue = 0;
-    for (s32 i = 0; i < 3; i++) {
-      u32 key;
-      if (i == 1)      key = 0x1a56aba;
-      else if (i == 2) key = 0x18ea2cc;
-      else             key = 0x18eb106;
-      s32 val = 0;
-      if ((s32)FUN_00bdb590(key, (u32)&val) != 0 && val > bestValue) {
-        bestValue = val;
-        bestIndex = i;
-      }
+    int chance = 1;
+    switch (TechLevel_00be5740()) {
+    case 0: chance = 5; break;
+    case 1: chance = 4; break;
+    case 2: chance = 3; break;
     }
-    if (bestIndex != -1) {
-      if (bestIndex == 1)
-        FUN_00bcdea0((void*)((cNoun_s00be5740*)this)->v4c());
-      else if (bestIndex == 2)
-        FUN_00bcde40((void*)((cNoun_s00be5740*)this)->v4c());
-      else
-        FUN_00bcde70((void*)((cNoun_s00be5740*)this)->v4c());
-
-      if (0.0f <= sim->fTimer4ac) {
-        u32 key2, tag2;
-        if (bestIndex == 1)      { key2 = 0x1a56aba; tag2 = 0x1a55e4d; }
-        else if (bestIndex == 2) { key2 = 0x18ea2cc; tag2 = 0xecade42; }
-        else                     { key2 = 0x18eb106; tag2 = 0xff10521; }
-        FUN_00be53b0(key2, tag2);
-        sim->fTimer4ac = sim->fTimer4ac - (float)(s32)g_f169c1b0;
-        return;
-      }
+    if (::SP::sMathRandom.RandomUint32Uniform(chance * 8) == 0 || ((int (__thiscall*)(void*))&::FUN_00bd8b80)(city) == 0) {
+        int best = -1;
+        int most = 0;
+        for (int i = 0; i < 3; i++) {
+            unsigned int kind = VehicleKind_00be5740(i);
+            int count;
+            if (((::CStub*)city)->FUN_00bdb590((int*)kind, &count) && count > most) {
+                most = count;
+                best = i;
+            }
+        }
+        if (best != -1) {
+            float cost;
+            switch (best) {
+            case 1: cost = ::FUN_00bcdea0(city->GetPoliticalID()); break;
+            case 2: cost = ::FUN_00bcde40(city->GetPoliticalID()); break;
+            default: cost = ::FUN_00bcde70(city->GetPoliticalID()); break;
+            }
+            if (owner->mMoney >= cost) {
+                unsigned int tag;
+                switch (best) {
+                case 1: tag = 0x1a55e4d; break;
+                case 2: tag = 0xecade42; break;
+                default: tag = 0xff10521; break;
+                }
+                unsigned int kind;
+                switch (best) {
+                case 1: kind = 0x1a56aba; break;
+                case 2: kind = 0x18ea2cc; break;
+                default: kind = 0x18eb106; break;
+                }
+                ((void* (__thiscall*)(void*, unsigned int, unsigned int))&::S00be4c00::FUN_00be53b0)(city, kind, tag);
+                owner->mMoney -= (int)cost;
+                return;
+            }
+        }
     }
-  }
 
-  if (::SP::sMathRandom.RandomUint32Uniform((u32)(stage * 10)) != 0)
-    return;
-  u64 elapsed = timer6e8.GetElapsedTime();
-  if ((u64)(s64)interval >= elapsed)
-    return;
-
-  s32 count = FUN_00bd8b10() * 4;
-  s32 base = FUN_00c75420();
-  if (base == 1) {
-    count = count * 3 / 5;
-  } else if (base == 0) {
-    count = count * 2 / 5;
-  }
-  if ((s32)(slot354End - slot354Begin) >= count)
-    return;
-
-  if (sim->b8a == 0)
-    count = (FUN_00bd9bb0() + 1) / 2;
-  else
-    count = 1;
-
-  if ((s32)(slot354End - slot354Begin) >= count)
-    return;
-  if (sim->fTimer4ac >= g_f169c1b0) {
-    FUN_00be3850();
-    sim->fTimer4ac = sim->fTimer4ac - (float)(s32)g_f169c1b0;
-  }
+    if (::SP::sMathRandom.RandomUint32Uniform(chance * 10) == 0 && ((::SP::cSPTimer*)city->mTimer)->GetElapsedTime() > wait) {
+        int count = CountWanted_00be5740(city);
+        switch (TechLevel_00be5740()) {
+        case 0: count = count * 2 / 5; break;
+        case 1: count = count * 3 / 5; break;
+        case 2: count = count * 4 / 5; break;
+        }
+        if (city->mAgents.size() < count) {
+            int limit;
+            if (owner->mFlag8a)
+                limit = 1;
+            else
+                limit = (((::cCity_s00bd_91e0*)city)->CountEmptyBuildings() + 1) / 2;
+            if (city->mAgents.size() < limit) {
+                float price = ::g_f169c1b0;
+                if (owner->mMoney >= price) {
+                    ((::cAgentAction*)city)->FaceTarget();
+                    owner->mMoney = owner->mMoney - (int)price;
+                }
+            }
+        }
+    }
 }
 
 struct Vec3_s00be_5be0 {
