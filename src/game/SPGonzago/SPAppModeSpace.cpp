@@ -171,13 +171,13 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     void SetAvatarProfile(SP::cSpeciesProfile_s004d_f2d0*);  // 0x004df3e0
     void SetAvatarSpecies(EA::ResourceMan::Key const&);  // 0x004df310
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
-    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+    __declspec(noinline) SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
 struct ICiv;
 namespace SP {
 struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void CalcMaxTravelDistance();  // 0x00ffc6d0
-    void SetPlanetDestination(float* dest, unsigned char a, unsigned char b, unsigned char c, unsigned char d);  // 0x00ffc350
+    __declspec(noinline) void SetPlanetDestination(float* dest, unsigned char a, unsigned char b, unsigned char c, unsigned char d);  // 0x00ffc350
     bool CanReach(::ICiv* civ);  // 0x00ffc8d0
 }; }
 struct Behavior {  // defined in SPGonzago/_at_01030000.cpp
@@ -264,7 +264,7 @@ struct cTerrainSphere_s00c7_5770 {  // defined in SPGonzago/SmallFunctions.cpp
     int* GetPropertyListKey();  // 0x00c75770
 };
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* GetCommContext();  // 0x00ce6950
+    __declspec(noinline) void* GetCommContext();  // 0x00ce6950
 };
 struct CommunityEditor_s00d0_9660 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsActive();  // 0x00d09660
@@ -1707,7 +1707,7 @@ struct Transform {
     cSPVector3 mOffset;
     float mfScale;
     Matrix3 mRotation;
-    Transform();                            // 0x00434040
+    __forceinline Transform() { ((XformMsg*)this)->XformMsg::XformMsg(); }  // 0x00434040
     void SetOffset(const cSPVector3& v) { mnFlags |= 4; mnTransformCount++; mOffset = v; }
     void SetRotation(const Matrix3& m) { mRotation = m; mnFlags |= 2; mnTransformCount++; }
 };
@@ -1843,7 +1843,7 @@ virtual void v7c();
     virtual cCommunity_s00fe_2ec0* GetCommunity();     // +0x84
 };
 struct cCreatureLike {
-    cCommunity_s00fe_2ec0* GetCommunity();             // 0xbce5c0
+    __declspec(noinline) cCommunity_s00fe_2ec0* GetCommunity();             // 0xbce5c0
 };
 struct cEnemyLike {
     char pad[0x714];
@@ -1878,7 +1878,7 @@ struct cEmpire_s00fe_2ec0 {
     uint32 mPoliticalID;                    // +0x84
     bool IsDestroyed();                     // 0xc30910
     void Fn930() { cEmpireFUN_00c30930((cEmpire*)this); }  // 0xc30930
-    void Fn9b0(int);                        // 0xc309b0
+    __declspec(noinline) void Fn9b0(int);                        // 0xc309b0
     bool IsAlly() { return cEmpireIsPlayerCurrentStar(this); }  // 0xc308b0
     struct cPlanetRecord_s00fe_2ec0* GetHomePlanet() { return (struct cPlanetRecord_s00fe_2ec0*)cEmpireGetHomePlanet(this); }  // 0xc31730
 };
@@ -1887,31 +1887,30 @@ struct cPlanetRecord_s00fe_2ec0 {
 struct cPlanet_s00fe_2ec0 {
     char pad[0x13c];
     cPlanetRecord_s00fe_2ec0* mRecord;                 // +0x13c
-    void Fn430(int, int);                   // 0xc71430
+    __declspec(noinline) void Fn430(int, int);                   // 0xc71430
 };
 struct cTerrainSphere_s00fe_2ec0 {
 };
 struct cNounManager {
-    cTerrainSphere_s00fe_2ec0* GetCurrentTerrainSphere(); // 0xf67d90
-    void* GetFn2c0();                       // 0xace2c0
+    __declspec(noinline) cTerrainSphere_s00fe_2ec0* GetCurrentTerrainSphere(); // 0xf67d90
+    __declspec(noinline) void* GetFn2c0();                       // 0xace2c0
 };
 struct cRelationshipManager_s00fe_2ec0 {
-    bool IsAtWar(cEmpire_s00fe_2ec0* e, int b);        // 0xd01ff0
-    float GetEvent(uint32 a, uint32 b, uint32 ev); // 0xd01b80
-    float RecordEvent(uint32 a, uint32 b, uint32 ev, float f); // 0xd06240
+    __declspec(noinline) bool IsAtWar(cEmpire_s00fe_2ec0* e, int b);        // 0xd01ff0
+    __declspec(noinline) float GetEvent(uint32 a, uint32 b, uint32 ev); // 0xd01b80
+    __declspec(noinline) float RecordEvent(uint32 a, uint32 b, uint32 ev, float f); // 0xd06240
 };
 struct cEventLog {
-    void PostFeedbackEvent(uint32 a, uint32 b, int c, int d, int e, int f); // 0xdd8640
+    __declspec(noinline) void PostFeedbackEvent(uint32 a, uint32 b, int c, int d, int e, int f); // 0xdd8640
 };
 struct cTribeLike {
 };
 struct cGameNounManager_s00fe_2ec0 {
     char pad[0x50];
-    uint32 mbFlag0 : 1;                     // +0x50 bitfield
-    uint32 mbSpaceMission : 1;
-    uint32 mbFlag2 : 1;
-    uint32 mbFlag3 : 1;
-    uint32 mbTutorialMission : 1;
+    union {                                 // +0x50
+        struct { bool mbFlag0 : 1; bool mbSpaceMission : 1; };
+        struct { uint32 mFlags0to3 : 4; uint32 mbTutorialMission : 1; };
+    };
 };
 struct cSpeciesManager {
     void* GetProfile(const KeyTriple& key) { return ((SP::cSPEditorSpeciesManager_s004d_f2d0*)this)->GetProfile((const EA::ResourceMan::Key&)key); } // 0x4df550
@@ -2172,7 +2171,7 @@ struct KeyList {
     ListIter begin() { return ListIter(mNode.mpNext); }
     ListIter end() { return ListIter(&mNode); }
     bool empty() const { return mNode.mpNext == &mNode; }
-    ListIter erase(ListIter it);            // 0xfdc4b0
+    __declspec(noinline) ListIter erase(ListIter it);            // 0xfdc4b0
 };
 ListIter FindKey(ListIter first, ListIter last, const KeyTriple& value); // 0xfdb230
 struct cIModeStrategy_s00fe_2ec0 { virtual void ms00(); };
@@ -3909,7 +3908,6 @@ __forceinline float cRelationshipManager_s00fe_2ec0::RecordEvent(uint32 a, uint3
 __forceinline void cEventLog::PostFeedbackEvent(uint32 a, uint32 b, int c, int d, int e, int f) { ((SP::cSPUIEventLog*)this)->PostFeedbackEvent(a, b, (const float*)c, d != 0, e, (void*)f); }
 __forceinline void SP::cAppModeSpace_s00fe_2ec0::SetDefaultPickPriority() { ((cAppModeSpace_s00fd_dba0*)this)->SetDefaultPickPriority(); }
 __forceinline void cAppModeSpace_s00fe_2ab0::SetDefaultPickPriority() { ((cAppModeSpace_s00fd_dba0*)this)->SetDefaultPickPriority(); }
-__forceinline void SP::cAppModeSpace_s00fe_2ec0::Fndfa0() { ::FUN_00fddfa0(); }
 __forceinline void SP::cAppModeSpace_s00fe_2ec0::HandleMessage2() { ((SP::cAppModeSpace_s00fd_f9f0*)this)->HandleMessage(); }
 __forceinline cSolarSystem* cStar::GetSolarSystem() { return (cSolarSystem*)((S_00c8b770*)this)->Get(); }
 __forceinline cSolarSystem_s00fd_eac0* cStar_s00fd_eac0::GetSolarSystem() { return (cSolarSystem_s00fd_eac0*)((S_00c8b770*)this)->Get(); }
@@ -8975,6 +8973,7 @@ void cAppModeSpace_s00fe_2ab0::PostGameModeTransition(int32_t oldMode, int32_t n
     EndPostGameModeTransition();
 }
 
+__forceinline void SP::cAppModeSpace_s00fe_2ec0::Fndfa0() { ((void(__fastcall*)(void*))::FUN_00fddfa0)(this); }  // callers pass the mode in ecx
 // @ 0x00fe2ec0
 namespace SP {
 bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
@@ -9015,18 +9014,18 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
                 float f = ((cRelationshipManager_s00fe_2ec0*)SP::RelationshipManager())->RecordEvent(community->GetOwnerID(), GetPlayerEmpireID(), 0x526e53c, 1.0f);
                 SP_DoCommunityReaction(community, f, combatant->GetSelf()->GetID());
             }
-            return true;
-        }
-        cEnemyLike* enemy = FUN_00ae3370(combatant);
-        if (attacker == ((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()) && enemy) {
-            if (FUN_0102aa50((Planet*)enemy, (Planet*)(((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())), IsHostileToAll(GetActivePlanet_s00fe_2ec0())))
-                SetGlobalProperty(SPIDFromName("spg_war_enemy_death"), 1.0f);
-        }
-        cPlayerInventory_s00fe_2ec0* inv = ((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-        if (attacker == inv && enemy && enemy->mState == 6) {
-            cCommunity_s00fe_2ec0* community = FUN_00ac9dd0(((cNounManager*)SP::NounManager())->GetFn2c0(), inv->GetSelf()->GetID());
-            if (community && !community->m120.IsDestroyed())
-                ((CStub*)community)->FUN_00bdbf10();
+        } else {
+            cEnemyLike* enemy = FUN_00ae3370(combatant);
+            if (attacker == ((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()) && enemy) {
+                if (FUN_0102aa50((Planet*)enemy, (Planet*)(((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())), IsHostileToAll(GetActivePlanet_s00fe_2ec0())))
+                    SetGlobalProperty(SPIDFromName("spg_war_enemy_death"), 1.0f);
+            }
+            cPlayerInventory_s00fe_2ec0* inv = ((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
+            if (attacker == inv && enemy && enemy->mState == 6) {
+                cCommunity_s00fe_2ec0* community = FUN_00ac9dd0(((cNounManager*)SP::NounManager())->GetFn2c0(), inv->GetSelf()->GetID());
+                if (community && !community->m120.IsDestroyed())
+                    ((CStub*)community)->FUN_00bdbf10();
+            }
         }
         return true;
     }
@@ -9036,7 +9035,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         SP::eGameMode mode = SP::GetCurrentGameMode();
         if (!empire || mode == 0x1654c10)
             return false;
-        ((SP::cEmpire_s00c3_2980*)empire)->SetSpecies(((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(KeyTriple(msg->p10, msg->p8, msg->p18)));
+        ((SP::cEmpire_s00c3_2980*)empire)->SetSpecies(((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((const EA::ResourceMan::Key&)(const KeyTriple&)KeyTriple(msg->p10, msg->p8, msg->p18)));
         ((IMessageServer*)SP::MessageServer())->PostMSG(0x490d429, 0, 0, 0);
         return false;
     }
@@ -9054,8 +9053,9 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
                 ((SP::cPlayer_s00c7_7380*)((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x5f1f0cb);
                 cRelationshipManager_s00fe_2ec0* rm = (cRelationshipManager_s00fe_2ec0*)SP::RelationshipManager();
                 uint32 a = empire->mPoliticalID;
-                if (rm->GetEvent(a, player->mPoliticalID, 0x5b6cf09) == 0.0f && rm->GetEvent(a, player->mPoliticalID, 0x5f62736) == 0.0f)
-                    rm->RecordEvent(a, player->mPoliticalID, 0x5b6cf09, 1.0f);
+                uint32 b = player->mPoliticalID;
+                if (rm->GetEvent(a, b, 0x5b6cf09) == 0.0f && rm->GetEvent(a, b, 0x5f62736) == 0.0f)
+                    rm->RecordEvent(a, b, 0x5b6cf09, 1.0f);
                 cGameNounManager_s00fe_2ec0* gnm = mpGameNounManager;
                 if (gnm) {
                     cTribeLike* tribe = ((cTribeLike*)((SP::cGameNounManager*)gnm)->GetPlayerTribe());
@@ -9068,7 +9068,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
                             uint32 id = 0xaff54daa;
                             if (empire->IsAlly())
                                 id = 0xf31ed5f3;
-                            CommEvent(id, empire, ResKey(), ResKey(), ((cStarRecordRef_s00ce_6950*)planet)->GetCommContext(), 0, ResKey(), ResKey());
+                            ::FUN_00e39ab0(id, empire, (int*)&(const KeyTriple&)KeyTriple(0, 0, 0), (::uint32_t*)&(const KeyTriple&)KeyTriple(0, 0, 0), (int)((cStarRecordRef_s00ce_6950*)planet)->GetCommContext(), 0, (::uint32_t*)&(const KeyTriple&)KeyTriple(0, 0, 0), (int*)&(const KeyTriple&)KeyTriple(0, 0, 0));
                         }
                     }
                 }
@@ -9161,7 +9161,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         ((EA::Stopwatch*)&mWarpTimer)->Restart();
         cSPVector3 pos;
         ((IPosSource*)SP::GameViewManager())->GetPosition(pos, 1, ((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()));
-        GetUFOSimulator()->SetPlanetDestination(&pos, 0, 1, 0, 0);
+        ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)GetUFOSimulator())->SetPlanetDestination((float*)&pos, 0, 1, 0, 0);
         ((cSPSimPlanetHighLOD*)GetUFOSimulator())->FUN_00ffc030();
         AutoRefCount<IVisualEffect> effect;
         if (((IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x384e54a4, 0, effect.AsPPTypeParam())) {
@@ -9169,7 +9169,8 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
             xf.SetOffset(pos);
             const cSPVector3& up = normalized_safe(pos);
             const cSPVector3& facing = normalized_safe(OrthogonalVector(up));
-            xf.SetRotation(Matrix3FromFacingAndUp(facing, up));
+            Matrix3 rotation;
+            xf.SetRotation(*(const Matrix3*)Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, (const rw::math::fpu::Vector3Template<float, 0>&)facing, (const rw::math::fpu::Vector3Template<float, 0>&)up));
             effect->SetTransform(xf);
             effect->Start(0);
         }
@@ -9184,7 +9185,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
             return false;
         if (!(GameTimeManager()->mCachedPauseState & 1)) {
             if (((EA::Stopwatch*)&mWarpTimer)->GetElapsedTime() > 250)
-                GetUFOSimulator()->SetPlanetDestination(((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())->m34.GetDestination(), 1, 0, 1, 0);
+                ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)GetUFOSimulator())->SetPlanetDestination((float*)((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())->m34.GetDestination(), 1, 0, 1, 0);
         }
         mWarpTimer.Reset();
         return false;
@@ -9233,10 +9234,10 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
 
     case 0x695e243:
         if (mpGameNounManager->mbSpaceMission || mpGameNounManager->mbTutorialMission) {
-            KeyTriple key;
-            key.a = msg->p8;
-            key.b = msg->p18;
-            key.c = msg->p10;
+            const uint32 instanceID = msg->p8;
+            const uint32 groupID = msg->p10;
+            const uint32 typeID = msg->p18;
+            KeyTriple key(instanceID, typeID, groupID);
             ListIter it = FindKey(mMissions.begin(), mMissions.end(), key);
             if (it.mpNode != &mMissions.mNode)
                 mMissions.erase(it);
