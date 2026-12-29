@@ -42,6 +42,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include <string.h>
 #include "cSPVector3.h"
 #include "SP/cCellUI.h"
+#include "SP/cHealthUI.h"
 #define STANDIN_CELLMISSION
 #include "SPGonzago/StandInCallees.h"
 #include "SP/cCollectableItems.h"
@@ -6525,125 +6526,132 @@ void FUN_00e57fd0(int param_1)
   SP::sSetFadeOrVisible(g2, *(float*)(param_1 + 0x18));
 }
 
-// @ 0x00e582c0
-void FUN_00e582c0(int param_1, float param_2)
+namespace HealthDisplay {
+inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+inline cSPVector3 Sum(const cSPVector3& a, cSPVector3 b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline rw::math::fpu::Vector3Template<float, 0> Scaled(const cSPVector3& v, float scale)
 {
-  float d, en, cap, cur, g, a0, a1, a2, o0, o1, v;
-  float* ph;
-  float* pe;
-  char* cell;
-  bool enUp, gPos;
-  EA::UTFWin::IWindow* w;
+    rw::math::fpu::Vector3Template<float, 0> scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+}
 
-  if (*(char*)(gCellGame + 0x5169) == 1) {
-    SP::sDestroyHealthUI(param_1);
-    return;
-  }
-
-  d = param_2 * SP::kFlFour;                 // param_2 * 4.0
-  ph = (float*)(param_1 + 0x2c);           // blinking-threshold slot
-  *ph = *ph - d;
-  if (*ph < kf1485378) *ph = kf1485378;    // clamp threshold to [0,1]
-  if (*ph > kf1485720) *ph = kf1485720;
-
-  cell = (char*)((CellPool*)&gspCellGame->mCells)->Get(*(unsigned int*)(param_1 + 4));
-  if (cell == 0) {
-    pe = (float*)(param_1 + 0x20);         // energy slot
-    *pe = *pe - d;
-    if (*(char*)(param_1 + 0x30) != 0) {
-      if (!(*ph > *pe)) ph = pe;
-      *pe = *ph;
+// Moves a cell's health bar towards its health, fades its damage and healing parts, and places it on the screen. The
+// display goes away with its cell or once it has faded out.
+// @ 0x00e582c0
+void FUN_00e582c0(SP::cHealthUI* ui, float dt)
+{
+    if (*(char*)(gCellGame + 0x5169) == 1) {
+        SP::sDestroyHealthUI((int)ui);
+        return;
     }
-    FUN_00e57fd0(param_1);
-    if (!(*pe > kf1485378)) SP::sDestroyHealthUI(param_1);
-    return;
-  }
+    char* cell;
+    {
+        const float step = dt * 4.0f;
+        ui->showName -= step;
+        ui->showName = SseClamp01(ui->showName);
+        cell = (char*)((CellPool*)&gspCellGame->mCells)->Get(ui->idCell);
+        if (!cell) {
+            ui->fade -= step;
+            if (ui->hasName)
+                ui->fade = HealthDisplay::Larger(ui->showName, ui->fade);
+            FUN_00e57fd0((int)ui);
+            if (0.0f >= ui->fade)
+                SP::sDestroyHealthUI((int)ui);
+            return;
+        }
 
-  cap = (float)*(int*)(cell + 0x244) * gCellSixth;   // capacity = max * 1/6
-  cur = *(float*)(param_1 + 8);
-  *(float*)(param_1 + 0xc) = cap;
-  if (cur < cap) {
-    *(float*)(param_1 + 0x14) = cap;
-    *(float*)(param_1 + 0x1c) = cap;
-  }
-  if (*(float*)(param_1 + 0x28) > kf1485378) {      // death timer counts down
-    *(float*)(param_1 + 0x28) = *(float*)(param_1 + 0x28) - param_2;
-  } else {
-    en = *(float*)(param_1 + 0x20);
-    pe = (float*)(param_1 + 0x20);
-    enUp = (kf1485720 > en && cur != cap);
-    if (!enUp) {
-      if (cur < cap) {
-        if (*(float*)(param_1 + 0x10) > kf1485378)
-          *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) - d);
-        if (*(float*)(param_1 + 0x18) >= kf1485720) {
-          v = param_2 * SP::kFlTwo + *(float*)(param_1 + 8);
-          *(float*)(param_1 + 8) = v;
-          if (*(float*)(param_1 + 0xc) <= v) *(float*)(param_1 + 8) = *(float*)(param_1 + 0xc);
-        } else {
-          *(float*)(param_1 + 0x18) = FUN_005a6e00(*(float*)(param_1 + 0x18) + d);
+        const float target = (float)*(int*)(cell + 0x244) * gCellSixth;
+        ui->target = target;
+        if (target > ui->current) {
+            ui->damage = target;
+            ui->healing = target;
         }
-      } else if (cur == cap) {
-        if (*(float*)(param_1 + 0x18) > kf1485378 && *(float*)(param_1 + 0x1c) > cur) {
-          *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) - param_2);
-        } else if (*(float*)(param_1 + 0x24) > kf1485378) {
-          if (kf1485720 > en) {
-            enUp = true;
-          } else {
-            *(float*)(param_1 + 0x24) = *(float*)(param_1 + 0x24) - param_2;
-          }
-        } else {
-          *pe = en - d;
-          if (*(char*)(param_1 + 0x30) != 0) {
-            if (!(*ph > *pe)) ph = pe;
-            *pe = *ph;
-          }
-          if (!(*pe > kf1485378)) { SP::sDestroyHealthUI(param_1); return; }
+        if (ui->prehold > 0.0f) {
+            ui->prehold -= dt;
+        } else if (1.0f > ui->fade && ui->current != ui->target) {
+            ui->fade += step;
+            ui->fade = FUN_005a6e00(ui->fade);
+            if (ui->hasName)
+                ui->fade = HealthDisplay::Larger(ui->showName, ui->fade);
+        } else if (ui->target > ui->current) {
+            if (ui->fadeDamage > 0.0f) {
+                ui->fadeDamage -= step;
+                ui->fadeDamage = FUN_005a6e00(ui->fadeDamage);
+            }
+            if (1.0f > ui->fadeHealing) {
+                ui->fadeHealing += step;
+                ui->fadeHealing = FUN_005a6e00(ui->fadeHealing);
+            } else {
+                ui->current += dt * 2.0f;
+                if (ui->current >= ui->target)
+                    ui->current = ui->target;
+            }
+        } else if (ui->current > ui->target) {
+            bool healingFaded = true;
+            if (ui->fadeHealing > 0.0f) {
+                ui->fadeHealing -= step;
+                ui->fadeHealing = FUN_005a6e00(ui->fadeHealing);
+                healingFaded = false;
+            }
+            if (1.0f > ui->fadeDamage && ui->damage > ui->current) {
+                ui->fadeDamage += step;
+                ui->fadeDamage = FUN_005a6e00(ui->fadeDamage);
+            } else {
+                ui->fadeDamage = 1.0f;
+                if (healingFaded) {
+                    ui->current -= dt * 2.0f;
+                    if (ui->target >= ui->current)
+                        ui->current = ui->target;
+                }
+            }
+        } else if (ui->current == ui->target) {
+            if (ui->fadeHealing > 0.0f && ui->healing > ui->current) {
+                ui->fadeDamage -= dt;
+                ui->fadeDamage = FUN_005a6e00(ui->fadeDamage);
+            } else if (ui->hold > 0.0f) {
+                if (1.0f > ui->fade) {
+                    ui->fade += step;
+                    ui->fade = FUN_005a6e00(ui->fadeHealing);  // fadeHealing, not fade: the original does this
+                    if (ui->hasName)
+                        ui->fade = HealthDisplay::Larger(ui->showName, ui->fade);
+                } else {
+                    ui->hold -= dt;
+                }
+            } else {
+                ui->fade -= step;
+                if (ui->hasName)
+                    ui->fade = HealthDisplay::Larger(ui->showName, ui->fade);
+                if (0.0f >= ui->fade) {
+                    SP::sDestroyHealthUI((int)ui);
+                    return;
+                }
+            }
         }
-      } else {                                   // cur > cap
-        g = *(float*)(param_1 + 0x18);
-        gPos = false;
-        if (g > kf1485378) {
-          *(float*)(param_1 + 0x18) = FUN_005a6e00(g - d);
-          gPos = true;
-        }
-        if (*(float*)(param_1 + 0x10) >= kf1485720 || *(float*)(param_1 + 0x14) <= cur) {
-          *(float*)(param_1 + 0x10) = kf1485720;
-          if (!gPos) {
-            v = *(float*)(param_1 + 8) - param_2 * SP::kFlTwo;
-            *(float*)(param_1 + 8) = v;
-            if (v <= *(float*)(param_1 + 0xc)) *(float*)(param_1 + 8) = *(float*)(param_1 + 0xc);
-          }
-        } else {
-          *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) + d);
-        }
-      }
     }
-    if (enUp) {
-      // energy rises toward 1.0 (clamped)
-      *pe = en + d;
-      *pe = FUN_005a6e00(*pe);
-      if (*(char*)(param_1 + 0x30) != 0) {
-        if (!(*ph > *pe)) ph = pe;
-        *pe = *ph;
-      }
+    {
+        const cSPTransform& transform = ((const SP::cSPCell*)cell)->mTransform;
+        cSPVector3 position;
+        if (SP::sGetSizeRatioToScreen((int)cell) == 4) {
+            position = transform.mTranslation;
+        } else {
+            const float scale = transform.mScale;
+            const float axisX = gCellAxisY[0], axisY = gCellAxisY[1], axisZ = gCellAxisY[2];
+            const cSPVector3 up(scale * axisX, scale * axisY, scale * axisZ);
+            const cSPVector3 offset(HealthDisplay::Scaled(up, 0.8f));
+            const cSPVector3 above(HealthDisplay::Sum(transform.mTranslation, offset));
+            position.x = above.x;
+            position.y = above.y;
+            position.z = above.z;
+        }
+        float x, y;
+        SP::sGetScreenPosition(&position.x, &x, &y);
+        ((cSPUILayout_s00e5_77a0*)ui->layout)->FindWindowByID(0x93310e4a, 1)->SetPosition(x, y);
+        FUN_00e57fd0((int)ui);
     }
-  }
-
-  if (SP::sGetSizeRatioToScreen((int)cell) == 4) {
-    a0 = *(float*)(cell + 0x4c);
-    a1 = *(float*)(cell + 0x50);
-    a2 = *(float*)(cell + 0x54);
-  } else {
-    v = *(float*)(cell + 0x58);
-    a0 = *(float*)(cell + 0x4c) + (gCellAxisY[0] * v) * gkSettleTime;
-    a1 = *(float*)(cell + 0x50) + (gCellAxisY[1] * v) * gkSettleTime;
-    a2 = *(float*)(cell + 0x54) + (gCellAxisY[2] * v) * gkSettleTime;
-  }
-  SP::sGetScreenPosition(&a0, &o0, &o1);
-  w = ((cSPUILayout_s00e5_77a0*)*(cSPUILayout_s00e5_77a0**)(param_1 + 0x34))->FindWindowByID(0x93310e4a, 1);
-  w->SetPosition(o0, o1);
-  FUN_00e57fd0(param_1);
 }
 
 extern "C" float k1440f84;                // 0x01440f84  1/6
@@ -6683,7 +6691,7 @@ void sUpdateHealthUIs(float dt)
   int it = HealthUIs_s00e58730().Begin();
   char* c = (char*)HealthUIs_s00e58730().Next(&it);
   while (c != 0) {
-    FUN_00e582c0((int)c, dt);
+    FUN_00e582c0((SP::cHealthUI*)c, dt);
     c = (char*)HealthUIs_s00e58730().Next(&it);
   }
 }

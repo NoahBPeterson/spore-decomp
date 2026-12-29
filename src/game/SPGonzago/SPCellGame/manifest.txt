@@ -547,3 +547,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?StepCell@@YAXPAUCell_s00e6_e8c0@@MMMIH@Z  00e6eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e52060@@YAXPAUcCellStats@@HPBUcPart@@_N@Z  00e52060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e6b5d0@@YA?AUcSPVector3@@ABU1@PAUcSPCell@SP@@@Z  00e6b5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e582c0@@YAXPAUcHealthUI@SP@@M@Z  00e582c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
