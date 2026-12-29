@@ -7362,15 +7362,34 @@ void cGraphEditor_s00b86500::RemoveEdge(uint32_t a, uint32_t b)
 
 // ===================== migrated from match/slices/s00b86500/s00b86500.cpp (cont.) =====================
 namespace Ribbon_s00b86500 {
-struct PathVector { Vec3* mpBegin; Vec3* mpEnd; };
-struct RibbonVertex { Vec3 pos; Vec3 miter; uint32_t color; float u; float v; };
+struct PathVector {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct TexCoord : RibbonUV {
+    __forceinline TexCoord& operator=(const RibbonUV& src) { u = src.u; v = src.v; return *this; }
+};
+struct RibbonVertex { cSPVector3 pos; cSPVector3 miter; uint32_t color; TexCoord uv; };
 struct VertexVector {
     RibbonVertex* mpBegin;
     RibbonVertex* mpEnd;
     RibbonVertex* mpCapacity;
     uint32_t mAllocatorPad;
     RibbonVertex* mpPool;
-    RibbonVertex mStorage[128];
+    uint32_t mPoolPad;
+    char mStorage[128 * sizeof(RibbonVertex)];
+    __forceinline VertexVector() : mpPool((RibbonVertex*)mStorage)
+    {
+        mpBegin = mpEnd = (RibbonVertex*)mStorage;
+        mpCapacity = (RibbonVertex*)(mStorage + sizeof(mStorage));
+    }
+    __forceinline ~VertexVector()
+    {
+        if (mpBegin && mpBegin != mpPool)
+            ::operator delete[](mpBegin);                            // 0x00f47380
+    }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
     void resize(unsigned n);                                         // 0x00b86910
 };
 struct cTerrainParams { char pad[0x34]; float f34, f38, f3c; };
@@ -7381,9 +7400,75 @@ struct cTerrainSource {
 };
 struct cPlanetModel { uint32_t pad[9]; cTerrainSource* mpTerrain; };  // +0x24
 __forceinline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }   // 0x00b3d350
-struct cStaticBuffer { __forceinline int GetVertexBuffer(int c, RibbonVertex** v, int* p) { return ((::cStaticBuffer*)this)->GetVertexBuffer(c, (::u32*)v, (::u32*)p); } __forceinline void Unlock() { ((::cStaticBuffer*)this)->SnapshotPending(); } };
-struct cStaticBufferDraw_s00b86500 { cStaticBuffer* mpBuffer; };
-inline void __cdecl EASTL_allocator_deallocate_ribbon(void* p) { ::operator delete[](p); }   // 0x00f47380
+struct cStaticBufferDraw_s00b86500 { ::cStaticBuffer* mpBuffer; };
+
+static __forceinline RwVector3 Add(const RwVector3& a, const RwVector3& b)
+{
+    const cSPVector3 r(a.x + b.x, a.y + b.y, a.z + b.z);
+    return r;
+}
+static __forceinline RwVector3 Subtract(const RwVector3& a, const RwVector3& b)
+{
+    const cSPVector3 r(a.x - b.x, a.y - b.y, a.z - b.z);
+    return r;
+}
+static __forceinline RwVector3 Multiply(const RwVector3& a, float s)
+{
+    const cSPVector3 r(a.x * s, a.y * s, a.z * s);
+    return r;
+}
+static __forceinline RwVector3 Offset(const RwVector3& to, const RwVector3& from)
+{
+    RwVector3 r;
+    r.x = to.x - from.x;
+    r.y = to.y - from.y;
+    r.z = to.z - from.z;
+    return r;
+}
+static __forceinline RwVector3 Scaled(const RwVector3& a, float s)
+{
+    RwVector3 r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+static __forceinline RwVector3 Cross(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+static __forceinline void Store(cSPVector3& dst, const RwVector3& src)
+{
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+}
+// The dot products differ only in the order retail adds the three terms.
+static __forceinline float Dot(RwVector3 a, RwVector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float DotXZY(RwVector3 a, RwVector3 b) { const float t = a.x * b.x + a.z * b.z; return t + a.y * b.y; }
+static __forceinline float DotYZX(RwVector3 a, RwVector3 b) { const float t = a.y * b.y + a.z * b.z; return t + a.x * b.x; }
+static __forceinline float LengthXZY(const cSPVector3& a) { return (float)sqrt(DotXZY(a, a)); }
+static __forceinline float LengthYZX(const cSPVector3& a) { return (float)sqrt(DotYZX(a, a)); }
+static __forceinline float DistanceDot(const RwVector3& a, const RwVector3& b) { const float t = a.y * b.y + a.z * b.z; return t + a.x * b.x; }
+static __forceinline float Distance(cSPVector3 a) { return (float)sqrt(DistanceDot(a, a)); }
+static __forceinline cSPVector3 UnitNormalXZY(const cSPVector3& a)
+{
+    const float r = 1.0f / (float)sqrt(DotXZY(a, a) + 1e-08f);
+    return Scaled(a, r);
+}
+static __forceinline cSPVector3 UnitNormalYZX(const cSPVector3& a)
+{
+    const float r = 1.0f / (float)sqrt(DotYZX(a, a) + 1e-08f);
+    return Scaled(a, r);
+}
+static __forceinline RwVector3 Normalized(const RwVector3& a)
+{
+    return Scaled(a, 1.0f / (float)sqrt(a.x * a.x + a.y * a.y + a.z * a.z));
+}
 }
 
 namespace RB = Ribbon_s00b86500;
@@ -7391,148 +7476,89 @@ namespace RB = Ribbon_s00b86500;
 // @ 0x00b86a10
 void __stdcall BuildPathRibbonOnShell(RB::PathVector* path, unsigned color)
 {
-    if ((unsigned)(path->mpEnd - path->mpBegin) < 2)
+    if ((unsigned)path->size() < 2u)
         return;
 
     RB::cStaticBufferDraw_s00b86500* draw = (RB::cStaticBufferDraw_s00b86500*)::gStaticBufferDraw;
-    uint32_t col = color | 0xff000000;
+    color |= 0xff000000;
 
     float radius;
     RB::cPlanetModel* planet = RB::PlanetModel();
     if (planet->mpTerrain != 0) {
-        RB::cTerrainParams* tp = planet->mpTerrain->GetParams();
-        radius = tp->f3c * tp->f38 + tp->f34;
+        RB::cTerrainParams* params = planet->mpTerrain->GetParams();
+        radius = params->f3c * params->f38 + params->f34;
     } else {
         radius = 0.0f;
     }
 
     RB::VertexVector verts;
-    verts.mpBegin = verts.mStorage;
-    verts.mpEnd = verts.mStorage;
-    verts.mpCapacity = verts.mStorage + 128;
-    verts.mpPool = verts.mStorage;
-    verts.resize((unsigned)(path->mpEnd - path->mpBegin) * 4 - 4);
+    verts.resize((unsigned)(path->size() * 4 - 4));
 
     RB::RibbonVertex* out = verts.mpBegin;
-    Vec3 prevM, prevS;
     float length = 0.0f;
-    int n = (int)(path->mpEnd - path->mpBegin);
+    cSPVector3 prevPos, prevMiter;
+    const int count = path->size();
 
-    for (int i = 0; i < n; i++) {
-        const Vec3* P = path->mpBegin + i;
-        const Vec3* Q = P;
-        if (i != 0)
-            Q = P - 1;
-        const Vec3* R = P;
-        if (i != n - 1)
-            R = P + 1;
+    for (int i = 0; i < count; ++i) {
+        const cSPVector3* point = path->mpBegin + i;
+        const cSPVector3* prev = i == 0 ? point : point - 1;
+        const cSPVector3* next = i == count - 1 ? point : point + 1;
 
-        float c1x = P->z * Q->y - P->y * Q->z;
-        float c1y = P->x * Q->z - P->z * Q->x;
-        float c1z = P->y * Q->x - P->x * Q->y;
-        float r1 = 1.0f / sqrtf((c1x * c1x + c1z * c1z + c1y * c1y) + 1e-08f);
-        Vec3 m1;
-        m1.x = c1x * r1;
-        m1.y = c1y * r1;
-        m1.z = c1z * r1;
+        const RwVector3 sideIn = RB::UnitNormalXZY(RB::Cross(*prev, *point));
+        const RwVector3 sideOut = RB::UnitNormalYZX(RB::Cross(*point, *next));
 
-        float c2x = P->y * R->z - P->z * R->y;
-        float c2y = P->z * R->x - P->x * R->z;
-        float c2z = P->x * R->y - P->y * R->x;
-        float r2 = 1.0f / sqrtf((c2z * c2z + c2y * c2y + c2x * c2x) + 1e-08f);
-        Vec3 m2;
-        m2.x = c2x * r2;
-        m2.y = c2y * r2;
-        m2.z = c2z * r2;
-
-        float cosv;
-        if (i == 0 || i == n - 1) {
-            cosv = -1.0f;
+        float cosine;
+        if (i != 0 && i != count - 1) {
+            const cSPVector3 toNext = RB::Offset(*next, *point);
+            const cSPVector3 toPrev = RB::Offset(*prev, *point);
+            const float ratio = RB::Dot(toNext, toPrev) /
+                (RB::LengthXZY(RB::Offset(*prev, *point)) * RB::LengthYZX(RB::Offset(*next, *point)));
+            cosine = Clamp(ratio, -1.0f, 0.999f);
         } else {
-            float d1x = R->x - P->x;
-            float d1y = R->y - P->y;
-            float d1z = R->z - P->z;
-            float d0x = Q->x - P->x;
-            float d0y = Q->y - P->y;
-            float d0z = Q->z - P->z;
-            float dot = (d0z * d1z + d0y * d1y) + d0x * d1x;
-            float l1 = sqrtf((d1z * d1z + d1y * d1y) + d1x * d1x);
-            float l0 = sqrtf((d0x * d0x + d0z * d0z) + d0y * d0y);
-            cosv = SseClamp(dot / (l1 * l0), -1.0f, 0.999f);
+            cosine = -1.0f;
         }
 
-        float px = P->x;
-        float inv = 1.0f / sqrtf(((P->y * P->y + P->z * P->z) + px * px));
-        Vec3 S;
-        S.x = (px * inv) * (radius + 2.0f);
-        S.y = (inv * P->y) * (radius + 2.0f);
-        S.z = (inv * P->z) * (radius + 2.0f);
-
-        float sx = m2.x + m1.x;
-        float sy = m2.y + m1.y;
-        float sz = m2.z + m1.z;
-        float scale = sqrtf(2.0f / (1.0f - cosv));
-        float rs = 1.0f / sqrtf((sx * sx + sz * sz) + sy * sy);
-        Vec3 M;
-        M.x = (rs * sx) * scale;
-        M.y = (sy * rs) * scale;
-        M.z = (sz * rs) * scale;
+        const cSPVector3 pos = RB::Multiply(RB::Normalized(*point), radius + 2.0f);
+        const cSPVector3 side = RB::Add(sideIn, sideOut);
+        const float scale = sqrtf(2.0f / (1.0f - cosine));
+        const cSPVector3 miter = RB::Multiply(RB::Normalized(side), scale);
 
         if (i > 0) {
-            out[0].pos.x = prevS.x - prevM.x;
-            out[0].pos.y = prevS.y - prevM.y;
-            out[0].pos.z = prevS.z - prevM.z;
-            out[0].miter = prevM;
-            out[0].color = col;
-            out[0].u = 0.0f;
-            out[0].v = length;
+            RB::Store(out->pos, RB::Subtract(prevPos, prevMiter));
+            out->miter = prevMiter;
+            out->color = color;
+            out->uv = RibbonUV(0.0f, length);
+            ++out;
+            RB::Store(out->pos, RB::Add(prevPos, prevMiter));
+            out->miter = prevMiter;
+            out->color = color;
+            out->uv = RibbonUV(1.0f, length);
+            ++out;
 
-            out[1].pos.x = prevM.x + prevS.x;
-            out[1].pos.y = prevM.y + prevS.y;
-            out[1].pos.z = prevM.z + prevS.z;
-            out[1].miter = prevM;
-            out[1].color = col;
-            out[1].u = 1.0f;
-            out[1].v = length;
+            length += RB::Distance(RB::Subtract(pos, prevPos));
 
-            length = sqrtf(((S.z - prevS.z) * (S.z - prevS.z) + (S.y - prevS.y) * (S.y - prevS.y)) +
-                           (S.x - prevS.x) * (S.x - prevS.x)) + length;
-
-            out[2].pos.x = S.x + M.x;
-            out[2].pos.y = S.y + M.y;
-            out[2].pos.z = S.z + M.z;
-            out[2].miter = M;
-            out[2].color = col;
-            out[2].u = 1.0f;
-            out[2].v = length;
-
-            out[3].pos.x = S.x - M.x;
-            out[3].pos.y = S.y - M.y;
-            out[3].pos.z = S.z - M.z;
-            out[3].miter = M;
-            out[3].color = col;
-            out[3].u = 0.0f;
-            out[3].v = length;
-            out += 4;
+            RB::Store(out->pos, RB::Add(pos, miter));
+            out->miter = miter;
+            out->color = color;
+            out->uv = RibbonUV(1.0f, length);
+            ++out;
+            RB::Store(out->pos, RB::Subtract(pos, miter));
+            out->miter = miter;
+            out->color = color;
+            out->uv = RibbonUV(0.0f, length);
+            ++out;
         }
-        prevM = M;
-        prevS = S;
+        prevPos = pos;
+        prevMiter = miter;
     }
 
-    int total = (int)(verts.mpEnd - verts.mpBegin);
-    int done = 0;
-    while (done < total) {
-        Ribbon_s00b86500::RibbonVertex* dst;
+    for (int done = 0; done < verts.size();) {
         int extra;
-        int got = draw->mpBuffer->GetVertexBuffer(total - done, &dst, &extra);
-        memcpy(dst, verts.mpBegin + done, got * sizeof(Ribbon_s00b86500::RibbonVertex));
-        draw->mpBuffer->Unlock();
-        total = (int)(verts.mpEnd - verts.mpBegin);
+        const int got = draw->mpBuffer->GetVertexBuffer(verts.size() - done, (::u32*)&out, (::u32*)&extra);
+        memcpy(out, verts.mpBegin + done, got * sizeof(RB::RibbonVertex));
+        draw->mpBuffer->SnapshotPending();
         done += got;
     }
-
-    if (verts.mpBegin != 0 && verts.mpBegin != verts.mpPool)
-        Ribbon_s00b86500::EASTL_allocator_deallocate_ribbon(verts.mpBegin);
 }
 
 // ===================== migrated from match/slices/s00b872c0/s00b872c0.cpp =====================
