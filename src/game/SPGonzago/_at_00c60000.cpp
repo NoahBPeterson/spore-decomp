@@ -2020,40 +2020,62 @@ int Mission::FUN_00c62710()
     return result;
 }
 
+struct CollectKey_s00c62750 {
+    int mInstance, mType, mGroup;
+    __forceinline bool operator==(const CollectKey_s00c62750& k) const { return mInstance == k.mInstance && mType == k.mType && mGroup == k.mGroup; }
+};
+struct KeyVector_s00c62750 {
+    CollectKey_s00c62750* mpBegin; CollectKey_s00c62750* mpEnd; CollectKey_s00c62750* mpCapacity; int mAllocator[2];
+    __forceinline int size() const { return mpEnd - mpBegin; }
+    __forceinline CollectKey_s00c62750& operator[](int i) { return mpBegin[i]; }
+};
+struct FlagVector_s00c62750 {
+    bool* mpBegin; bool* mpEnd;
+    __forceinline bool& operator[](int i) { return mpBegin[i]; }
+};
+struct KeyMessage_s00c62750 { int mUnknown0, mUnknown4; const CollectKey_s00c62750* mpKey; };
+struct CollectMission_s00c62750 {                     // the mission, from its base at +0
+    char mUnknown0[0x1f0];
+    int mState;                                       // +0x1f0
+};
+struct CollectHandler_s00c62750 {                     // the mission from its message handler base (+0x34) on
+    char mUnknown0[0x1bc];
+    int mState;                                       // mission +0x1f0
+    KeyVector_s00c62750 mKeys;                        // mission +0x1f4
+    FlagVector_s00c62750 mbCollected;                 // mission +0x208
+    __forceinline bool AllCollected() {
+        for (int i = 0, count = mKeys.size(); i < count; ++i)
+            if (!mbCollected[i])
+                return false;
+        return true;
+    }
+};
+
+// Something was collected: ticks it off, and ends the mission once nothing is missing.
 // @ 0x00c62750
 void Mission::FUN_00c62750(int msg, int arg)
 {
-    if (msg == 0x056690bb && *(int*)((char*)this + 0x1bc) == 0) {
-        int* rec = *(int**)(arg + 8);
-        int n = (*(int*)((char*)this + 0x1c4) - *(int*)((char*)this + 0x1c0)) / 12;
-        char found = 0;
-        int i;
-        for (i = 0; i < n; i++) {
-            int* p = (int*)(*(int*)((char*)this + 0x1c0) + i * 12);
-            if (p[0] == rec[0] && p[1] == rec[1] && p[2] == rec[2]) {
-                *(uint8*)(*(int*)((char*)this + 0x1d4) + i) = 1;
-                found = 1;
+    CollectHandler_s00c62750* const handler = (CollectHandler_s00c62750*)this;
+    if (msg == 0x056690bb && handler->mState == 0) {
+        const CollectKey_s00c62750* const key = ((KeyMessage_s00c62750*)arg)->mpKey;
+        bool found = false;
+        for (int i = 0, count = handler->mKeys.size(); i < count; ++i) {
+            if (handler->mKeys[i] == *key) {
+                handler->mbCollected[i] = true;
+                found = true;
             }
         }
         if (found) {
-            Mission* m = (Mission*)((char*)this - 0x34);
-            m->FUN_00c47d80();
-            n = (*(int*)((char*)this + 0x1c4) - *(int*)((char*)this + 0x1c0)) / 12;
-            bool allDone = true;
-            for (i = 0; i < n; i++) {
-                if (*(uint8*)(*(int*)((char*)this + 0x1d4) + i) == 0) {
-                    allDone = false;
-                    break;
+            Mission* const mission = (Mission*)((char*)this - 0x34);
+            mission->FUN_00c47d80();
+            if (handler->AllCollected() && ((CollectMission_s00c62750*)mission)->mState == 0) {
+                VTV(mission, 0x6c);
+                if (((CollectMission_s00c62750*)mission)->mState != 1) {
+                    ((CollectMission_s00c62750*)mission)->mState = 1;
+                    mission->FUN_00c47d80();
                 }
-            }
-            if (allDone && *(int*)((char*)m + 0x1f0) == 0) {
-                VTV(m, 0x6c);
-                if (*(int*)((char*)m + 0x1f0) != 1) {
-                    *(int*)((char*)m + 0x1f0) = 1;
-                    m->FUN_00c47d80();
-                }
-                m->FUN_00c472e0();
-                m->FUN_00c471c0();
+                mission->FUN_00c472e0();
+                mission->FUN_00c471c0();
             }
         }
     }

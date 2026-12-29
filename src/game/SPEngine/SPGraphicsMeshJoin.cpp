@@ -11414,3 +11414,6 @@ __declspec(noinline) void SP::PushIndices(SP::cMeshData* a4)
     }
     return;
 }
+
+// @ 0x01211360 __unwindfunclet$?FUN_00733a50@s00733a50@@YAXPAX@Z$0
+// Cleans up the temporary allocations used to convert packed vertex elements to floats.

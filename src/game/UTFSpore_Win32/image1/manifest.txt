@@ -5,3 +5,4 @@
 ../src/game/UTFSpore_Win32/image1.cpp  ??0ImageDrawableCtor@Cr@@QAE@XZ  0097d8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/image1.cpp  ?DestroyScalar@ImageDrawable@@QAEPAU1@E@Z  0097d950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/image1.cpp  ?ImageDrawable_RefreshDropShadow@@YAXPAX@Z  0097d1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/image1.cpp  ?CreateRenderables@ImageDrawable@UTFWinControls@EA@@UAEXAAVRenderContext@UTFWin@3@ABV?$RectT@M@3@ABUDrawParams@53@@Z  0097d270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

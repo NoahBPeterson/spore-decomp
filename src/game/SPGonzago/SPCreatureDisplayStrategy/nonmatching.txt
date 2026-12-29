@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d2d7d0 18 not reconstructed: SP::cSPDramaManager::OnTick is a 1359-byte drama state machine (noun/scenario queries, camera and float math, deferred action queue); only a two-field stub is present; not byte-exact; size 20 vs 1359; equiv: FAIL (5/5 valid inputs; first: esp); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -400,11 +400,34 @@ public:
 };
 class cListNode {
 public:
-    uint8_t mPad000[0x04];                      // 0x000
+    uint32_t mKey;                              // 0x000
     cRefCounted* mpValue;                       // 0x004
     cListNode* mpNext;                          // 0x008
 };
-struct EraseIter_d2c9f0 { cListNode* mpNode; cListNode** mpBucket; };
+struct EraseIter_d2c9f0 {                       // eastl::hashtable_iterator
+    cListNode* mpNode;
+    cListNode** mpBucket;
+    EraseIter_d2c9f0() {}
+    EraseIter_d2c9f0(const EraseIter_d2c9f0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    EraseIter_d2c9f0(cListNode* node, cListNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit EraseIter_d2c9f0(cListNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    EraseIter_d2c9f0& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    bool operator==(const EraseIter_d2c9f0& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const EraseIter_d2c9f0& x) const { return mpNode != x.mpNode; }
+};
 struct PoolLink_d2c9f0 { PoolLink_d2c9f0* mpNext; };
 struct Pool_d2c9f0 {
     PoolLink_d2c9f0* mpHead;
@@ -601,7 +624,6 @@ struct cCreatureDisplayStrategy_s00d2_cea0 {
 
     cCreatureDisplayStrategy_s00d2_cea0* Init();
     void Deactivate();
-    void UpdateDrama();
     void Destroy();                                          // 0x00d2d3d0
 };
 }
@@ -916,7 +938,7 @@ class cCreatureDisplayStrategy_s00d2_dd20 {
 public:
     void DrawLayer(unsigned int param_2, unsigned int tick);   // 0x00d2dd20  (this file)
 
-    void FUN_00d2d7d0(void* sub, float value);        // 0x00d2d7d0
+    void FadeCreaturesInTheWay(void* fadedCreatures, float elapsed);   // 0x00d2d7d0
     void FUN_010829f0(void* param);                   // 0x010829f0
 
     unsigned char  mPad00[0x4c];
@@ -2670,7 +2692,8 @@ void cRoundedQueue::Tick(unsigned int)
 }  // namespace SP
 
 // eastl::fixed_hashtable_allocator, and the fixed hash table cCreatureDisplayStrategy keeps at +0x190
-struct PoolRehashPolicy { int GetBucketCount(int elementCount); };   // UTFSpore_Win32/_at_00920000.cpp
+struct PoolRehashPolicy { int GetBucketCount(int elementCount); int GetNextBucketCount(unsigned int bucketCount); };   // UTFSpore_Win32/_at_00920000.cpp
+namespace eastl { extern void* gpEmptyBucketArray[]; }                    // 0x0154df28
 
 namespace SP {
 struct cFixedTableAllocator : cFixedPoolHead {
@@ -2863,6 +2886,11 @@ void cRoundedQueue::Append(float value)
 }  // namespace SP
 
 namespace SP {
+struct cRectTableHash { cRectTableHash() {} };               // the table's empty function objects
+struct cRectTableEqual { cRectTableEqual() {} };
+struct cRectTableH1 { cRectTableH1() {} };
+struct cRectTableH2 { cRectTableH2() {} };
+struct cRectTableExtractKey { cRectTableExtractKey() {} };
 struct cRectTable {                                          // the same table over 16 buckets, 12-byte nodes
     uint32_t      mPad00;                                    // +0x00
     void**        mpBuckets;                                 // +0x04
@@ -2873,15 +2901,46 @@ struct cRectTable {                                          // the same table o
     void*         mBuckets[0x12];                            // +0x34
     uint8_t       mNodes[0xc0];                              // +0x7c
 
-    cRectTable* Construct(const void* hash, const void* equal);
-    cRectTable* Base(uint32_t bucketCount, const void* hash, const void* h1, const void* h2, const void* equal,
-                     const void* extract, cFixedTableAllocator* allocator);    // 0x00b5d6b0
+    cRectTable* Construct(const cRectTableHash& hash, const cRectTableEqual& equal);
+    __declspec(noinline)
+    cRectTable* Base(uint32_t bucketCount, const cRectTableHash&, const cRectTableH1&, const cRectTableH2&, const cRectTableEqual&,
+                     const cRectTableExtractKey&, const cFixedTableAllocator& allocator);
     void Rehash(uint32_t bucketCount);                       // 0x00b5d220
+    void** AllocateBuckets(uint32_t bucketCount);            // 0x00b5d1b0
 };
+// eastl::hashtable's constructor for this table (retail keeps one copy, at 0x00b5d6b0). Its body is here so that the
+// compiler sees that it does not look at the empty function objects.
+cRectTable* cRectTable::Base(uint32_t bucketCount, const cRectTableHash&, const cRectTableH1&, const cRectTableH2&, const cRectTableEqual&,
+                             const cRectTableExtractKey&, const cFixedTableAllocator& allocator)
+{
+    mnBucketCount = 0;
+    mnElementCount = 0;
+    mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mRehashPolicy.mnNextResize = 0;
+    cFixedTableAllocator& pool = (cFixedTableAllocator&)mPool;
+    void* const nodes = allocator.mpHead;
+    pool.mpHead = 0;
+    ((FixedPool*)&pool)->init((unsigned char*)nodes, sizeof(mNodes), 0xc, 4, 0);
+    pool.mpPoolBegin = nodes;
+    pool.mpPoolEnd = (char*)nodes + sizeof(mNodes);
+    pool.mnNodeSize = 0xc;
+    pool.mpBucketBuffer = allocator.mpBucketBuffer;
+    if (bucketCount < 2) {
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+        mnBucketCount = 1;
+        mpBuckets = eastl::gpEmptyBucketArray;
+    } else {
+        mnBucketCount = ((::PoolRehashPolicy*)&mRehashPolicy)->GetNextBucketCount(bucketCount);
+        mpBuckets = AllocateBuckets(mnBucketCount);
+    }
+    return this;
+}
 }
 
 // @ 0x00d2d5c0
-SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
+SP::cRectTable* SP::cRectTable::Construct(const cRectTableHash& hash, const cRectTableEqual& equal)
 {
   {
     cFixedTableAllocator allocator;
@@ -2894,7 +2953,7 @@ SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
     allocator.mnNodeSize = 0xc;
     allocator.mpBucketBuffer = mBuckets;
     uint32_t bucketCount = (uint32_t)FixedHash::GetPrevBucketCount(0x11);
-    Base(bucketCount, hash, &equal, &(&hash)[1], equal, &equal, &allocator);
+    Base(bucketCount, hash, cRectTableH1(), cRectTableH2(), equal, cRectTableExtractKey(), allocator);
   }
   {
     cRehashPolicy scratch;
@@ -2980,17 +3039,226 @@ cCreatureDisplayStrategy_s00d2_cea0* cCreatureDisplayStrategy_s00d2_cea0::Init()
 }
 }  // namespace SP
 
-// @ 0x00d2d7d0
+#include "SP/cViewer.h"
+// ---- creatures that stand between the camera and the avatar fade out, and come back once they are out of the way
+extern float g_01582884;                                                       // 0x01582884  3: how near the line of sight counts as in the way
+extern float g_01582880;                                                       // 0x01582880  15: how fast a creature fades out
+extern float g_0158287c;                                                       // 0x0158287c  15: how fast it comes back
+extern "C" const float g_0169df7c[3];                                          // 0x0169df7c  the camera position before it is known
+namespace SP { class cIApp; cIApp* App(); }                   // 0x0067dd10
+bool FUN_00d9a9c0(void* object, void* avatar);                                 // 0x00d9a9c0
+struct Obj_s00a2_4e10;
+struct ARC { ARC& assign(Obj_s00a2_4e10* object); };                           // 0x00b5f950
+struct MR; struct RefVal;
+__declspec(noalias) RefVal** __fastcall FUN_00b76460(MR* map, int, const int& key);   // 0x00b76460
+
 namespace SP {
-void cCreatureDisplayStrategy_s00d2_cea0::UpdateDrama()
+namespace CreatureFading_00d2d7d0 {
+struct Position : cSPVector3 {
+    Position() {}
+    Position(float px, float py, float pz) { x = px; y = py; z = pz; }
+    Position(const Position& other) { x = other.x; y = other.y; z = other.z; }
+};
+struct Bounds { Position mMin, mMax; };
+struct Model { char mHeader[0x80]; float mfAlpha; };                           // +0x80
+struct Spatial : VirtualSlots<26> {
+    virtual const Bounds& GetBounds(Bounds& result);                           // +0x6c
+    virtual void w70();
+    virtual float GetRadius();                                                 // +0x74
+};
+struct Creature {
+    virtual int AddRef();
+    virtual int Release();
+    char    mPad004[0x24 - 0x04];
+    uint32_t mID;                                                              // +0x24
+    char    mPad028[0xc0 - 0x28];
+    Spatial mSpatial;                                                          // +0xc0
+    char    mPad0c4[0xb54 - 0xc4];
+    Model*  mpModel;                                                           // +0xb54
+    uint32_t mFlags;                                                           // +0xb58
+};
+enum { kFaded = 0x800 };                                                       // Creature::mFlags
+struct ViewObject : VirtualSlots<45> {
+    virtual Creature* Cast(uint32_t type);                                     // +0xb8
+    virtual int AddRef();
+    virtual int Release();                                                     // +0xc0
+};
+struct ViewObjectRef {
+    ViewObject* mpObject;
+    __forceinline ~ViewObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct ViewObjects {                                                           // eastl::fixed_vector<ViewObjectRef, 8>
+    ViewObjectRef* mpBegin;
+    ViewObjectRef* mpEnd;
+    ViewObjectRef* mpCapacity;
+    uint32_t       mAllocator[2];
+    uint32_t       mPoolMark;                                                  // 0: the elements are not from the heap
+    ViewObject*    mBuffer[8];
+    __forceinline ViewObjects()
+    {
+        mPoolMark = 0;
+        mpBegin = (ViewObjectRef*)mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = (ViewObjectRef*)(mBuffer + 8);
+    }
+    __forceinline ~ViewObjects()
+    {
+        for (ViewObjectRef *it = mpBegin, *last = mpEnd; it < last; ++it)
+            it->~ViewObjectRef();
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct Viewport : VirtualSlots<6> { virtual cViewer* GetViewer(); };            // +0x1c
+struct Application : VirtualSlots<19> { virtual Viewport* GetViewport(); };     // +0x50
+struct ViewManager : VirtualSlots<17> {
+    virtual bool FindObjects(const Position& position, float radius, ViewObjects* result, int, bool (*filter)(void*, void*), void* argument);   // +0x48
+};
+struct CreatureRef {
+    Creature* mpObject;
+    __forceinline void Assign(Creature* creature)
+    {
+        if (creature != mpObject) {
+            Creature* const old = mpObject;
+            if (creature)
+                creature->AddRef();
+            mpObject = creature;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct CreatureMap {                                                           // eastl::hash_map<uint32_t, CreatureRef>
+    typedef cListNode CreatureNode;
+    typedef EraseIter_d2c9f0 iterator;
+    uint32_t mFunctors; CreatureNode** mpBucketArray; uint32_t mnBucketCount, mnElementCount;
+    iterator begin() { iterator i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    CreatureNode* DoFindNode(CreatureNode* node, const uint32_t& key)
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->mKey)
+                return node;
+        return 0;
+    }
+    __forceinline iterator find(const uint32_t& key)
+    {
+        const uint32_t n = key % mnBucketCount;
+        CreatureNode* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? iterator(node, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    __forceinline CreatureRef& operator[](const uint32_t& key) { return *(CreatureRef*)((RefVal** (__thiscall*)(void*, const uint32_t&))FUN_00b76460)(this, key); }
+};
+struct FixedCreatureMap : CreatureMap {                                        // the same over cRectTable, 16 nodes
+    uint32_t mRehashPolicy[3];
+    void*    mpFreeNode;                                                       // +0x1c
+    uint32_t mPad20;
+    char*    mpPoolBegin;                                                      // +0x24
+    char*    mpPoolEnd;                                                        // +0x28
+    uint32_t mnNodeSize;
+    void*    mpBucketBuffer;                                                   // +0x30
+    void*    mBuckets[0x12];                                                   // +0x34
+    char     mNodes[0xc0];                                                     // +0x7c
+    char     mOverflow[12 + 0x12 * 4];                                         // +0x13c, never used here
+    __forceinline FixedCreatureMap(const cRectTableHash& hash, const cRectTableEqual& equal) { ((cRectTable*)this)->Construct(hash, equal); }
+    __forceinline ~FixedCreatureMap()
+    {
+        ((::PHTable*)this)->FreeBuckets((::PHNode**)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1 && (void*)mpBucketArray != mpBucketBuffer) {
+            if ((char*)mpBucketArray >= mpPoolBegin && (char*)mpBucketArray < mpPoolEnd) {
+                *(void**)mpBucketArray = mpFreeNode;
+                mpFreeNode = mpBucketArray;
+            } else {
+                operator delete[](mpBucketArray);
+            }
+        }
+    }
+};
+static __forceinline Position Sum(const Position& a, const Position& b) { Position r; r.x = b.x + a.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline Position Scaled(const Position& a, float scale) { Position r; r.x = a.x * scale; r.y = a.y * scale; r.z = a.z * scale; return r; }
+static __forceinline Position MiddleOf(const Bounds& bounds) { return Scaled(Sum(bounds.mMax, bounds.mMin), 0.5f); }
+static __forceinline Position Difference(const Position& a, const Position& b) { return Position(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float LengthSquared(const Position& v)
 {
-    // 1359-byte drama tick: not reconstructed in this pass.
-    if (mpList == 0)
-        return;
-    if (mState == 0)
-        mState = 1;
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sum;
 }
+static __forceinline float Mixed(float from, float to, float keep) { return to * (1.0f - keep) + from * keep; }
+static __forceinline bool HasModel(Creature* creature) { return creature && creature->mpModel; }
+static __forceinline float Decay(float rate, float elapsed) { return powf(0.1f, rate * elapsed); }
+}  // namespace CreatureFading_00d2d7d0
 }  // namespace SP
+
+// @ 0x00d2d7d0
+// Fades the creatures between the camera and the avatar, and brings back those that no longer are.
+void cCreatureDisplayStrategy_s00d2_dd20::FadeCreaturesInTheWay(void* fadedCreatures, float elapsed)
+{
+    using namespace SP::CreatureFading_00d2d7d0;
+    CreatureMap& faded = *(CreatureMap*)fadedCreatures;
+    FixedCreatureMap inTheWay((SP::cRectTableHash()), (SP::cRectTableEqual()));
+    SP::cViewer* const viewer = ((Application*)SP::App())->GetViewport()->GetViewer();
+    if (viewer) {
+        const Position& start = (const Position&)g_0169df7c;
+        Position camera(start);
+        viewer->GetCameraLocationInfo(&camera, 0, 0, 0);
+        ViewObjects objects;
+        const bool any = ((ViewManager*)SP::GameViewManager())->FindObjects(camera, g_01582884 * 3.0f, &objects, 0, FUN_00d9a9c0, SP::NounManager()->GetAvatar());
+        if (any) {
+            for (uint32_t i = 0, count = objects.size(); i < count; ++i) {
+                ViewObject* const object = objects.mpBegin[i].mpObject;
+                if (object) {
+                    Creature* const creature = object->Cast(0xd0036e08);
+                    if (creature && creature->mpModel) {
+                        Spatial& spatial = creature->mSpatial;
+                        const float radius = spatial.GetRadius();
+                        const Bounds& bounds = spatial.GetBounds(Bounds());
+                        const Position center = MiddleOf(bounds);
+                        float distance = LengthSquared(Difference(camera, center)) - radius * radius;
+                        distance = SseMaxZero(distance);
+                        if (distance <= g_01582884 * g_01582884) {
+                            const float keep = Decay(g_01582880, elapsed);
+                            creature->mpModel->mfAlpha = creature->mpModel->mfAlpha * keep + (1.0f - keep) * 0.1f;
+                            creature->mFlags |= kFaded;
+                            const uint32_t id = creature->mID;
+                            ((ARC&)inTheWay[id]).assign((Obj_s00a2_4e10*)creature);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    CreatureMap::iterator it = faded.begin();
+    while (it != faded.end()) {
+        if (inTheWay.find(it.mpNode->mKey) == inTheWay.end()) {
+            Creature* const creature = (Creature*)it.mpNode->mpValue;
+            if (HasModel(creature)) {
+                Model* const model = creature->mpModel;
+                model->mfAlpha = Mixed(model->mfAlpha, 1.0f, Decay(g_0158287c, elapsed));
+                creature->mFlags |= kFaded;
+                if (fabsf(creature->mpModel->mfAlpha - 1.0f) < kInv100) {
+                    creature->mpModel->mfAlpha = 1.0f;
+                    creature->mFlags &= ~kFaded;
+                    it = CreatureMap::iterator(((cNodeList&)faded).DoErase(it));
+                    continue;
+                }
+            } else {
+                it = CreatureMap::iterator(((cNodeList&)faded).DoErase(it));
+                continue;
+            }
+        }
+        ++it;
+    }
+    for (CreatureMap::iterator creature = inTheWay.begin(); creature != inTheWay.end(); ++creature) {
+        const uint32_t id = creature.mpNode->mKey;
+        Creature* const object = (Creature*)creature.mpNode->mpValue;
+        faded[id].Assign(object);
+    }
+}
 
 typedef rw::math::fpu::Vector3Template<float, 0> DisplayVector;
 struct XformMsg {
@@ -3039,7 +3307,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, unsign
     cAvatar_s00d2_dd20* const avatar = (cAvatar_s00d2_dd20*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
     ((cCreatureDisplayStrategyC_s00d2aec0*)this)->UpdateTimerVisibility((cTimerVisTarget_s00d2aec0*)avatar);
     const float elapsed = tick * 0.0001f;
-    FUN_00d2d7d0(&mSub190, elapsed);
+    FadeCreaturesInTheWay(&mSub190, elapsed);
     if (!mbDisplayEnabled)
         return;
 

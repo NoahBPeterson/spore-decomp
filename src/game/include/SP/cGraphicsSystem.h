@@ -139,12 +139,12 @@ class cGraphicsSystem : public SP::cIGraphicsSystem /* +0x0 */, public EA::RefCo
   virtual void GetShadowOverrideDir(cSPVector3 &) const;                 // slot 58, 0x007a5ec0
   virtual void GetShadowLookAtDir(cSPVector3 &) const;                   // slot 59, 0x007a4f50
   virtual void SetShadowOverride(bool);                                  // slot 60, 0x007a4a60
-  virtual void SetShadowDarkness(float);                                 // slot 61, 0x007a4ac0
+  virtual void SetModeDistances(float, float, float, float);             // slot 61, 0x007a4ac0
   virtual void SetEnvDarkness(float);                                    // slot 62, 0x007a4b00
   virtual float GetShadowDarkness() const;                               // slot 63, 0x00a6ca00
-  virtual float GetEnvDarkness() const;                                  // slot 64, 0x007a4a70
+  virtual void SetInGameMode(bool);                                      // slot 64, 0x007a4a70
   virtual void SetBakeTextureSize(unsigned short);                       // slot 65, 0x007a4a80
-  virtual void RegisterEditorShadowLayers();                             // slot 66, 0x007a4ab0
+  virtual void SetInUniverse(int);                                       // slot 66, 0x007a4ab0
   virtual void UnRegisterEditorShadowLayers();                           // slot 67, 0x005723d0
 
   // vtable retail address unknown ({for `EA::RefCountVTemplate<int>'} (retail vtable not located)): 4 retail slots, 4 dev slots

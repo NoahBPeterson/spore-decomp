@@ -1,4 +1,2 @@
 # <va>  <diff-bytes>  <reason>   (nonmatching: complete + behaviourally equivalent, but not byte-exact)
-00978df0 1364 complete WinGridView::SortRowsByColumn (collect column cells, merge_sort, erase+reinsert with new rows, remap selection, invalidate); regalloc/block layout differ; difftest UNSUPPORTED (0/400 valid inputs: needs a real matrix)
-00979440 1529 complete WinGridView::SortColumnsByRow (transposed); same; difftest UNSUPPORTED (0/1500 valid)
 00973c30  0  other: restored from match/slices/s00972e30/s00972e30.cpp; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

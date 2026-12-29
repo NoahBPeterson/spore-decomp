@@ -1,7 +1,7 @@
 // rw::audio::core slice s011549c0 -- the Mixer's input-plugin pump (ProcessInputPlugIns),
 // the per-voice Execute mixer, the Mixer ctor/global-list init, the two timer-manager
 // inits (timeGetTime + rdtsc), the Profiler ctor/End pair, the f32->i16 / f32->i32
-// conversion kernels, the SSE float clamp, the channel-interleave kernel and the
+// conversion kernels, the SSE float clamp and the
 // resonance-coefficient / volume-setup helpers.
 //
 // Flags: /vc71 /O2 /MD /Gy /TP /arch:SSE  (RenderWare 4 core: VC .NET 2003 + scalar SSE;
@@ -611,54 +611,6 @@ void FUN_011552a0(f32* ptr, f32 lo, f32 hi, s32 count)
         ++ptr;
         --count;
     } while (count != 0);
-}
-
-// ---------------------------------------------------------------------------------------
-// 0x01155330 -- channel-interleave kernel: gather `count` frames from planar channels
-// into an interleaved destination (6/4/2/1 channels).
-// ---------------------------------------------------------------------------------------
-// @ 0x01155330
-void FUN_01155330(f32* dst, SampleBuffer* src, s32 format, s32 count)
-{
-    if (format == 6) {
-        u32 stride = src->mMaxSamples;
-        f32* base = (f32*)src->mpStorage;
-        f32* c0 = base;
-        f32* c1 = base + stride;
-        f32* c2 = base + stride * 2;
-        f32* c3 = base + stride * 3;
-        f32* c4 = base + stride * 4;
-        f32* c5 = base + stride * 5;
-        for (s32 i = 0; i < count; ++i) {
-            dst[0] = c0[i];
-            dst[1] = c1[i];
-            dst[2] = c2[i];
-            dst[3] = c3[i];
-            dst[4] = c4[i];
-            dst[5] = c5[i];
-            dst += 6;
-        }
-    } else if (format == 4) {
-        u32 stride = src->mMaxSamples;
-        f32* base = (f32*)src->mpStorage;
-        for (s32 i = 0; i < count; ++i) {
-            dst[0] = base[i];
-            dst[1] = base[stride + i];
-            dst[2] = base[stride * 2 + i];
-            dst[3] = base[stride * 3 + i];
-            dst += 4;
-        }
-    } else if (format == 2) {
-        u32 stride = src->mMaxSamples;
-        f32* base = (f32*)src->mpStorage;
-        for (s32 i = 0; i < count; ++i) {
-            dst[0] = base[i];
-            dst[1] = base[stride + i];
-            dst += 2;
-        }
-    } else if (format == 1) {
-        eastl_vector_insert(dst, src->mpStorage, (u32)count * 4);
-    }
 }
 
 // ---------------------------------------------------------------------------------------
