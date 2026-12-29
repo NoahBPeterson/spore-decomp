@@ -12,6 +12,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <intrin.h>
 #include <new>
 #include "hkThreadMemory.h"
+#include "clock_helpers.h"
 struct hkAgentNnEntry;
 struct hkProcessCollisionInput;
 struct ProcessCollisionInput;
@@ -85,26 +86,24 @@ bool g_hkSolverKeycodeValid = false;                                            
 #define HK_REAL_MAX 3.40282e+38f      // 0x7f7fffee in this build (not FLT_MAX)
 template <typename T> class hkArray_s010f_3460 { public: T* m_data; int32_t m_size; int32_t m_capacityAndFlags; };
 struct hkMonitorStreamListRecord { const char* m_name; uint32_t m_time; uint32_t m_pad; const char* m_nameOfFirstSplit; };
-static inline void hkMonitorStamp(const char* name)
+static __forceinline void hkMonitorStamp(const char* name)
 {
-    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if (cur < end) {
+    void* const end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
         hkMonitorStreamRecord* r = (hkMonitorStreamRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         r->m_name = name;
-        r->m_time = (uint32_t)__rdtsc();
+        READ_CPU_TICKS32(r->m_time);
         TlsSetValue(g_hkMonitorStreamCurrentTls, r + 1);
     }
 }
-static inline void hkMonitorStampList(const char* listName, const char* firstSplit)
+static __forceinline void hkMonitorStampList(const char* listName, const char* firstSplit)
 {
-    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if (cur < end) {
+    void* const end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
         hkMonitorStreamListRecord* r = (hkMonitorStreamListRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         r->m_name = listName;
         r->m_nameOfFirstSplit = firstSplit;
-        r->m_time = (uint32_t)__rdtsc();
+        READ_CPU_TICKS32(r->m_time);
         TlsSetValue(g_hkMonitorStreamCurrentTls, r + 1);
     }
 }
@@ -526,8 +525,9 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s00ae_f610* world, const
 
     world->m_dynamicsStepInfoStepInfo = stepInfo;
     world->m_collisionInput->m_stepInfo = stepInfo;
-    world->m_dynamicsStepInfoSolverInfo.m_deltaTime = world->m_dynamicsStepInfoSolverInfo.m_invNumSteps * stepInfo.m_deltaTime;
-    world->m_dynamicsStepInfoSolverInfo.m_invDeltaTime = (float)world->m_dynamicsStepInfoSolverInfo.m_numSteps * stepInfo.m_invDeltaTime;
+    hkSolverInfo_s010f_3460& solverInfo = world->m_dynamicsStepInfoSolverInfo;
+    solverInfo.m_deltaTime = solverInfo.m_invNumSteps * stepInfo.m_deltaTime;
+    solverInfo.m_invDeltaTime = (float)solverInfo.m_numSteps * stepInfo.m_invDeltaTime;
 
     world->lockCriticalOperations();
 
@@ -547,7 +547,7 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s00ae_f610* world, const
     world->lockCriticalOperations();
     for (int i = 0; i < world->m_activeSimulationIslands.m_size; ++i) {
         hkSimulationIsland_s0109_e8e0* island = world->m_activeSimulationIslands.m_data[i];
-        ((::ContinuousSim*)this)->collideIsland((SimIsland*)(island), (ProcessCollisionInput*)&(*world->m_collisionInput));
+        ((::ContinuousSim*)this)->collideIsland((SimIsland*)island, (ProcessCollisionInput*)world->m_collisionInput);
         if (hkMemory::s_instance->m_memoryState == 1) {
             world->unlockAndAttemptToExecutePendingOperations();
             hkMonitorStamp("Et");
