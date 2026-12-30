@@ -8946,48 +8946,59 @@ cSurfaceOrientation cTS143::BuildSurfaceOrientationV(const cSPVector3& position,
     return orientation;
 }
 
-static __forceinline cSPVector3 PitchedSumOf(const cSPVector3& a, cSPVector3 b)
+// `a` moved by `distance` along `direction`.
+static __forceinline RwVector3 PitchedOffset(const cSPVector3& a, const cSPVector3& direction, float distance)
 {
-    cSPVector3 r;
-    r.x = a.x + b.x;
-    r.y = a.y + b.y;
-    r.z = a.z + b.z;
+    cSPVector3 r(direction);
+    r.x *= distance;
+    r.y *= distance;
+    r.z *= distance;
+    r.x += a.x;
+    r.y += a.y;
+    r.z += a.z;
     return r;
 }
 
-static __forceinline RwVector3 PitchedDifferenceOf(cSPVector3 a, const RwVector3& b)
+static __forceinline RwVector3 PitchedDifferenceOf(const RwVector3& a, const RwVector3& b)
 {
-    RwVector3 r;
-    r.x = a.x - b.x;
-    r.y = a.y - b.y;
-    r.z = a.z - b.z;
-    return r;
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
 static __forceinline cSPVector3 PitchedScaledBy(const RwVector3& a, float b)
 {
-    return cSPVector3(b * a.x, b * a.y, b * a.z);
+    cSPVector3 r;
+    r.x = b * a.x;
+    r.y = b * a.y;
+    r.z = b * a.z;
+    return r;
 }
 
-static __forceinline float PitchedSquaredLength(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 static __forceinline float PitchedSquaredLength(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
-static __forceinline cSPVector3 PitchedSafeUnitOf(const cSPVector3& v) { return Divide(v, sqrtf(PitchedSquaredLength(v) + 1e-08f)); }
-static __forceinline RwVector3 PitchedRaisedTo(const RwVector3& v, float h) { const RwVector3 u(PitchedSafeUnitOf(v)); return PitchedScaledBy(u, h); }
+// The point at height `h` in the direction of `v`.
+static __forceinline RwVector3 PitchedRaisedTo(const RwVector3& v, float h)
+{
+    float squared = v.y * v.y;
+    squared += v.z * v.z;
+    squared += v.x * v.x;
+    const float scale = 1.0f / sqrtf(squared + 1e-08f);
+    const RwVector3 unit(cSPVector3(v.x * scale, v.y * scale, v.z * scale));
+    return PitchedScaledBy(unit, h);
+}
 static __forceinline RwVector3 PitchedDirectionOf(const RwVector3& v) { return Divide(v, sqrtf(PitchedSquaredLength(v))); }
-static __forceinline cSPVector3 PitchedCrossOf(cSPVector3 a, const RwVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+static __forceinline RwVector3 PitchedCrossOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 
 // @ 0x00f9cc50
 cSurfaceOrientation cTS143::BuildPitchedSurfaceOrientation(const cSPVector3& position, const cSurfaceOrientation& reference, float pitch)
 {
     RwMatrix33 basis;
     ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
-    cSPVector3 ahead(PitchedSumOf(position, PitchedScaledBy(basis.yAxis, pitch)));
-    cSPVector3 side(PitchedSumOf(position, PitchedScaledBy(basis.xAxis, pitch)));
+    cSPVector3 ahead(PitchedOffset(position, basis.yAxis, pitch));
+    cSPVector3 side(PitchedOffset(position, basis.xAxis, pitch));
     const float height = (*(cTerrainMapSet_s00f9_c470**)((uint8_t*)this + 0x2c))->GetHeightAt((const Vec3*)&ahead);
     cSPVector3 ground(PitchedRaisedTo(ahead, height));
     cSPVector3 forward(PitchedDifferenceOf(ground, position));
     RwVector3 across(PitchedDifferenceOf(side, position));
-    cSPVector3 up(PitchedCrossOf(across, forward));
+    RwVector3 up(PitchedCrossOf(across, forward));
     const float upLength = PitchedSquaredLength(up);
     if (upLength < kEps)
         return reference;
