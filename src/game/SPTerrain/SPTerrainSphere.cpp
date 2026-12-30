@@ -9015,7 +9015,7 @@ static __forceinline RwVector3 SurfaceSumOf(const RwVector3& a, const RwVector3&
     return r;
 }
 
-static __forceinline RwVector3 SurfaceDifferenceOf(const RwVector3& a, const RwVector3& b)
+static __forceinline RwVector3 SurfaceDifferenceOf(const RwVector3& a, RwVector3 b)
 {
     RwVector3 r;
     r.x = a.x - b.x;
@@ -9026,18 +9026,31 @@ static __forceinline RwVector3 SurfaceDifferenceOf(const RwVector3& a, const RwV
 
 static __forceinline RwVector3 SurfaceScaledBy(const RwVector3& a, float b)
 {
-    RwVector3 r;
-    r.x = a.x * b;
-    r.y = a.y * b;
-    r.z = a.z * b;
-    return r;
+    const float x = a.x * b;
+    const float y = a.y * b;
+    const float z = a.z * b;
+    return cSPVector3(x, y, z);
 }
 
 static __forceinline float SurfaceSquaredLength(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
-static __forceinline RwVector3 SurfaceSafeUnitOf(const RwVector3& v) { return SurfaceScaledBy(v, 1.0f / sqrtf(SurfaceSquaredLength(v) + 1e-08f)); }
+static __forceinline RwVector3 SurfaceSafeUnitOf(const RwVector3& v) { return Divide(v, sqrtf(SurfaceSquaredLength(v) + 1e-08f)); }
 static __forceinline RwVector3 SurfaceRaisedTo(const cSPVector3& v, float h) { const cSPVector3 u(SurfaceSafeUnitOf(v)); return SurfaceScaledBy(u, h); }
 static __forceinline RwVector3 SurfaceDirectionOf(const RwVector3& v) { return Divide(v, sqrtf(SurfaceSquaredLength(v))); }
 static __forceinline RwVector3 SurfaceCrossOf(const cSPVector3& a, const cSPVector3& b) { RwVector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
+
+// The point at height `h` in the direction of `v`: normalized, then raised, component by component.
+static __forceinline RwVector3 SurfacePointOf(const cSPVector3& v, float h)
+{
+    const float scale = 1.0f / sqrtf(SurfaceSquaredLength(v) + 1e-08f);
+    cSPVector3 point(v);
+    point.x = point.x * scale;
+    point.y = v.y * scale;
+    point.z = v.z * scale;
+    point.x = point.x * h;
+    point.y = point.y * h;
+    point.z = point.z * h;
+    return point;
+}
 
 // @ 0x00f9d080
 namespace SP {
@@ -9048,7 +9061,7 @@ cSurfaceOrientation cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(con
     RwMatrix33 basis;
     ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
     const float height = mpMapSet->GetHeightAt(pos);
-    cSPVector3 ground(SurfaceRaisedTo(position, height));
+    cSPVector3 ground(SurfacePointOf(position, height));
     cSPVector3 ahead(SurfaceSumOf(ground, SurfaceScaledBy(basis.yAxis, pitch)));
     cSPVector3 side(SurfaceSumOf(ground, SurfaceScaledBy(basis.xAxis, pitch)));
     const float aheadHeight = mpMapSet->GetHeightAt((const Vector3&)ahead);
