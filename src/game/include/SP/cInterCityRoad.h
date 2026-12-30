@@ -21,7 +21,7 @@ namespace SP { class cCity; class cIModelWorld; class cIObjectDatabaseIStream; c
 
 namespace SP {
 
-// dev size 0xe4 -> retail size 0xe8 (re-laid from the PDB, unverified in retail)
+// dev size 0xe4 -> retail size 0x140: members from the constructor 0x00c40f10 (overrides/SP/cInterCityRoad.json)
 #pragma pack(push, 4)
 class cInterCityRoad : public SP::cGameData /* +0x0 */, public SP::cSpatialObject /* +0x2c */ {
  public:
@@ -109,16 +109,17 @@ class cInterCityRoad : public SP::cGameData /* +0x0 */, public SP::cSpatialObjec
   void Init(SP::cCity *, SP::cCity *, SP::cInterCityRoad::eInterCityRoadType); // dev only
 
  public:  // data (retail offsets)
-  SP::tInterCityRoadViewDescriptor mDescriptor;                // 0x0b0 relaid
-  bool mHasMoved;                                              // 0x0c0 relaid
-  EA::AutoRefCount<SP::cCity> mpCity1;                         // 0x0c4 relaid
-  EA::AutoRefCount<SP::cCity> mpCity2;                         // 0x0c8 relaid
-  SP::cInterCityRoad::eInterCityRoadType mRoadType;            // 0x0cc relaid
-  eastl::vector<cSPVector3,eastl::sp_vector_allocator> mPathData; // 0x0d0 relaid
-  float mWidth;                                                // 0x0e4 (dev 0x0e0) relaid
+  unsigned char mRetailSpatialTail[0x50];                      // 0x0b8 retail SP::cSpatialObject members this header set lacks
+  SP::tInterCityRoadViewDescriptor mDescriptor;                // 0x108 exact:00c40f10
+  bool mHasMoved;                                              // 0x118 exact:00c40f10
+  EA::AutoRefCount<SP::cCity> mpCity1;                         // 0x11c exact:00c40f10
+  EA::AutoRefCount<SP::cCity> mpCity2;                         // 0x120 exact:00c40f10
+  SP::cInterCityRoad::eInterCityRoadType mRoadType;            // 0x124 exact:00c40f10
+  eastl::vector<cSPVector3,eastl::sp_vector_allocator> mPathData; // 0x128 exact:00c40f10
+  float mWidth;                                                // 0x13c exact:00c40f10
 };
 #pragma pack(pop)
-// sizeof(cInterCityRoad) expected 0xe8 (unverified)
+// sizeof(cInterCityRoad) expected 0x140
 
 }  // namespace SP
 

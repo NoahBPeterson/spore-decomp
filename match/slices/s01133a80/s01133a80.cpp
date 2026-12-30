@@ -731,69 +731,7 @@ void __cdecl FUN_01134740(int a, int b, uint16_t* s, float* out, int stride)
 		out[i] = (float)SwapSample(*s) * (1.0f / 32768.0f);
 }
 
-// ---------------------------------------------------------------------------
-// @ 0x01134880  unrolled big-endian 16-bit -> float
-// ---------------------------------------------------------------------------
-void __cdecl FUN_01134880(int count, uint16_t* s, float* out, int stride)
-{
-	uint16_t* s0 = s;
-	float* o0 = out;
-	int i = count;
-	for (; i >= 8; i -= 8)
-	{
-		out[0] = (float)(int)(int16_t)(uint16_t)((s[0] >> 8) | (s[0] << 8)) * kPcmScale;
-		out[1] = (float)(int)(int16_t)(uint16_t)((s[stride] >> 8) | (s[stride] << 8)) * kPcmScale;
-		out[2] = (float)(int)(int16_t)(uint16_t)((s[stride * 2] >> 8) | (s[stride * 2] << 8)) * kPcmScale;
-		out[3] = (float)(int)(int16_t)(uint16_t)((s[stride * 3] >> 8) | (s[stride * 3] << 8)) * kPcmScale;
-		out[4] = (float)(int)(int16_t)(uint16_t)((s[stride * 4] >> 8) | (s[stride * 4] << 8)) * kPcmScale;
-		out[5] = (float)(int)(int16_t)(uint16_t)((s[stride * 5] >> 8) | (s[stride * 5] << 8)) * kPcmScale;
-		out[6] = (float)(int)(int16_t)(uint16_t)((s[stride * 6] >> 8) | (s[stride * 6] << 8)) * kPcmScale;
-		out[7] = (float)(int)(int16_t)(uint16_t)((s[stride * 7] >> 8) | (s[stride * 7] << 8)) * kPcmScale;
-		s += stride * 8;
-		out += 8;
-	}
-	FUN_01134740(count - i, count, s0 + (count - i) * stride, o0, stride);
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x011349a0  Pcm16Big decode block
-// ---------------------------------------------------------------------------
-void __cdecl FUN_011349a0(int c, int param_2, int param_3)
-{
-	if (*(int*)(c + 0x38) < 1)
-	{
-		int* blk = (int*)(*(int*)(c + 0x24) + (uint32_t)*(uint8_t*)(c + 0x30) * 0x14 + c);
-		if (blk[3] == 0)
-		{
-			blk = 0;
-		}
-		else
-		{
-			(*(uint8_t*)(c + 0x30))++;
-			if (*(uint8_t*)(c + 0x32) <= *(uint8_t*)(c + 0x30))
-				*(uint8_t*)(c + 0x30) = 0;
-		}
-		if (*(char*)((char*)blk + 0x10) == 0)
-		{
-			*(int*)(c + 0x34) = 0;
-			*(int*)(c + 0x38) = 0;
-		}
-		*(int*)(c + 0x34) = blk[0];
-		int len = blk[3];
-		*(int*)(c + 0x38) = len;
-		if (blk[2] != 0)
-		{
-			*(int*)(c + 0x38) = len - blk[2];
-			*(int*)(c + 0x34) += (uint32_t)*(uint8_t*)(c + 0x2e) * blk[2] * 2;
-		}
-	}
-	uint32_t nch = *(uint8_t*)(c + 0x2e);
-	for (uint32_t ch = 0; ch < nch; ch++)
-		FUN_01134880(param_3, (uint16_t*)(*(int*)(c + 0x34) + ch * 2),
-		             (float*)(*(int*)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * ch * 4), nch);
-	*(int*)(c + 0x38) -= param_3;
-	*(int*)(c + 0x34) += nch * param_3 * 2;
-}
+// 0x01134880 and 0x011349a0: source in src/game/cmn/_at_01133a80_b.cpp
 
 // ---------------------------------------------------------------------------
 // @ 0x01134a60  read param_2 bits from the bit reader

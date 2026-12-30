@@ -22,7 +22,7 @@ public:
     void AddRef();                  // 0x00a02c30
     void Release();                 // 0x00a05270
     bool IsSomething(int a);        // 0x00a02b20
-    void FUN_00a047d0(int a);       // 0x00a047d0
+    void Teleport(int a);       // 0x00a047d0
 };
 
 struct CsVector3 { float x, y, z; };

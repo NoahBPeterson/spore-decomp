@@ -95,7 +95,7 @@ struct SimCivObject_c7;
 struct WorldObject_c7;
 bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag);   // 0x00c70150
 struct cPlanet_s00c8_30f0 {
-    bool FUN_00c70b20(int a, int b);                                      // 0x00c70b20
+    bool HasColony(int a, int b);                                      // 0x00c70b20
     int  FUN_00c710c0();                                                  // 0x00c710c0
 };
 struct cPlanet_s00c7_1000 { char* GetItems(); };                          // 0x00c71000
@@ -296,7 +296,7 @@ int WarMission::Mission::Update(unsigned int nDelta)
             if (!bTurretLeft)
                 ReturnForRewards();
         } else {
-            if (!((cPlanet_s00c8_30f0*)((SP::cSPMission*)this)->GetTargetPlanet())->FUN_00c70b20((int)((::cSPMission*)this)->GetEmpire(), 0))
+            if (!((cPlanet_s00c8_30f0*)((SP::cSPMission*)this)->GetTargetPlanet())->HasColony((int)((::cSPMission*)this)->GetEmpire(), 0))
                 ReturnForRewards();
         }
     }

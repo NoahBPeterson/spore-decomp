@@ -1,0 +1,5 @@
+{
+  "hkLinearCastInput": {
+    "evidence": "aligned to 16 because of its hkVector4: the stack frame of 0x00b52690 gives it 0x20 bytes at a 16-byte boundary"
+  }
+}

@@ -3,7 +3,7 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c226c0@cLocomotiveObject@@QAEXD@Z  00c226c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?GetBaseMaxHitPoints@cSPCreatureBase@@QAEMXZ  00c22720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?IsDefaultSpecies@cSPCreatureBase@@QAEDXZ  00c22750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c227c0@cSPCreatureBase@@QAEXXZ  00c227c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?ResetGateIndex@cSPCreatureBase@@QAEXXZ  00c227c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c227f0@cSPCreatureBase@@QAEXHHH@Z  00c227f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c22830@cSPCreatureBase@@QAEHH@Z  00c22830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c22870@cSPCreatureBase@@QAEXXZ  00c22870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -41,7 +41,7 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?ApplyOrder@cSPCreatureCitizen@SP@@QAE_NI_N@Z  00c25480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c25f80@cSPCreatureCitizen_s00c2_5a50@@QAEXXZ  00c25f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c26120@cSPCreatureCitizen_s00c2_5a50@@QAEHXZ  00c26120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c26310@cSPCreatureCitizen_s00c2_5a50@@QAEXPAX@Z  00c26310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetCurrentToolEffectFromSpecializedTool@cSPCreatureCitizen_s00c2_5a50@@QAEXPAX@Z  00c26310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?IsWaitingForTool@cSPCreatureCitizen_s00c2_5a50@@QAE_NH@Z  00c26380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetToolOnAnimEvent@cSPCreatureCitizen@SP@@QAEXW4eTribeToolType@2@@Z  00c263e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c26730@cOrderData@@QAEPAV1@PBV1@@Z  00c26730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

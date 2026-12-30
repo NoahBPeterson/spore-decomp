@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/TribeToolPosition.cpp  ?UpdateToolPosition@cTribe@SP@@QAEXW4eTribeToolType@2@@Z  00c987b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

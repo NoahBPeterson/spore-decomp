@@ -5,3 +5,4 @@
 ../src/game/cmn/_at_01133a80_b.cpp  ?FUN_01133b60@@YIPAVListDNode@core@audio@rw@@PAVCollection@234@@Z  01133b60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01133a80_b.cpp  ?FUN_01133f40@@YIXPAUDecoder_s01133f40@@@Z  01133f40  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01133a80_b.cpp  ?FUN_011343b0@@YAHPAUXas1Decoder_011343b0@@PAUSampleBuffer_011343b0@@@Z  011343b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include /fp:fast
+../src/game/cmn/_at_01133a80_b.cpp  ?DecodePcm16BigBlock@@YAHPAUXas1Decoder_011343b0@@PAUSampleBuffer_011343b0@@H@Z  011349a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

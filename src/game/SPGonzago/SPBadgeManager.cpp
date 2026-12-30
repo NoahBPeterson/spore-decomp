@@ -84,7 +84,7 @@ struct cDepthCounter {  // defined in SPGonzago/SPPlayer.cpp
 };
 namespace SP {
 struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
-    void CalcMaxTravelDistance();  // 0x00ffc6d0
+    void FindInterstellarDrive();  // 0x00ffc6d0
 }; }
 namespace SP {
 class cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
@@ -1687,7 +1687,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
         const wchar_t* message = text.c_str();
         SP::EventLog()->ModifyEventText(evt, message);
     }
-    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)GetUFOSimulator())->CalcMaxTravelDistance();
+    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)GetUFOSimulator())->FindInterstellarDrive();
 
     BadgeMsg msg;
     msg.mData[0].mUint32 = badge;

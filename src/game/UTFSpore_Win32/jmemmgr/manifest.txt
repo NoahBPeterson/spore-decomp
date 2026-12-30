@@ -13,3 +13,4 @@
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  ?AccessVirtSarray@@YAPAPAXPAUJpegCommon@@PAUJpegVirtArray@@IIH@Z  00863770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  ?AccessVirtBarray@@YAPAPAXPAUJpegCommon@@PAUJpegVirtArray@@IIH@Z  00863620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  _ReadGimexApp0Marker  00863c50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jmemmgr.cpp  _ReadCommentMarker  00863d50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

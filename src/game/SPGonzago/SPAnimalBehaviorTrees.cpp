@@ -156,8 +156,8 @@ class cSPCreatureBase_s00c1_2310 { public: unsigned int InterruptAnimation(unsig
 class cSPCreatureBase_s00c1_5310 { public: unsigned char FUN_00c159c0(unsigned int a, unsigned int b, unsigned char c); void* FUN_00c15bd0(unsigned int a, unsigned char b, unsigned int c); unsigned char FUN_00c15d50(unsigned int a, unsigned int b, unsigned int c); };
 class cSPCreatureBase_s00c1_8b40 { public: unsigned int FUN_00c196a0(unsigned int a, bool b, bool c); void FUN_00c19940(bool b); };
 class cSPCreatureBase_s00c1_bad0 { public: void MoveToPointAtSpeed(void* target, Vec3f* pos, float a, float b); void MoveToPointAndFacingAtSpeed(void* owner, Vec3f* pos, Vec3f* facing, float a, float b); };
-class cSPCreatureBase_s00c1_c9f0 { public: cVObj* FUN_00c1d290(unsigned int a); cVObj* FUN_00c1d460(unsigned int a, unsigned int b); int FUN_00c1d5e0(char a, unsigned int b, unsigned int c); };
-struct cEmpire_s00c3_13c0 { bool IsMilitaryEmpire(); };
+class cSPCreatureBase_s00c1_c9f0 { public: cVObj* FUN_00c1d290(unsigned int a); cVObj* FUN_00c1d460(unsigned int a, unsigned int b); int ConditionalOverheadEffect(char a, unsigned int b, unsigned int c); };
+struct cEmpire_s00c3_13c0 { bool GetOpenToTrades(); };
 namespace SP { class cInteractiveOrnament { public: bool SetNextDestructedState(); void SetLifetime(float lifetime, bool flag); }; }
 extern "C" void* __fastcall cEmpireGetHomePlanet(void* self) throw(...);
 extern "C" int __fastcall cEmpireGetWeaponryLevel(void* self) throw(...);
@@ -861,7 +861,7 @@ virtual void* vcc();
                                    int32_t nB, int32_t nC) { return ((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(nEvent, (unsigned int*)pnOut, nA, nB, nC) != 0; }         // 0x00c14ef0
     __forceinline void FUN_00c1d460(uint32_t nKeyA, uint32_t nKeyB) { ((::cSPCreatureBase_s00c1_c9f0*)this)->FUN_00c1d460(nKeyA, nKeyB); }   // 0x00c1d460
     __forceinline int32_t PlayAnimation(uint32_t nAnim, int32_t nA, int32_t nB) { return ((::CreatureBase*)this)->PlayAnimation(nAnim, nA, nB); }   // 0x00c12190
-    __forceinline void FUN_00c1d5e0(int32_t nA, uint32_t nKeyA, uint32_t nKeyB) { ((::cSPCreatureBase_s00c1_c9f0*)this)->FUN_00c1d5e0(nA, nKeyA, nKeyB); }   // 0x00c1d5e0
+    __forceinline void ConditionalOverheadEffect(int32_t nA, uint32_t nKeyA, uint32_t nKeyB) { ((::cSPCreatureBase_s00c1_c9f0*)this)->ConditionalOverheadEffect(nA, nKeyA, nKeyB); }   // 0x00c1d5e0
     void     FUN_00c17350(uint32_t nKey, int32_t nFlag);            // 0x00c17350
     void     FUN_00c14750(bool bFlag);                              // 0x00c14750
     __forceinline void FUN_00c0ba10() { ::FUN_00c0ba10(this); }                                        // 0x00c0ba10
@@ -4949,7 +4949,7 @@ struct cEmpire {
     StarRef*    mpStar;              // +0x84
     __forceinline cPlanetRef* GetHomePlanet() { return (cPlanetRef*)::cEmpireGetHomePlanet(this); }   // 0x00c31730
     int         GetMoney();              // 0x00c30cb0
-    __forceinline bool IsMilitaryEmpire() { return ((::cEmpire_s00c3_13c0*)this)->IsMilitaryEmpire(); }   // 0x00c313c0
+    __forceinline bool GetOpenToTrades() { return ((::cEmpire_s00c3_13c0*)this)->GetOpenToTrades(); }   // 0x00c313c0
     __forceinline uint GetWeaponryLevel() { return ::cEmpireGetWeaponryLevel(this); }   // 0x00c317a0
 };
 struct cSPMissionObj204 {            // object returned by cSPMission::Cast(0x422227c)
@@ -7216,7 +7216,7 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
             }
         }
         ::RelBook* rm2 = (::RelBook*)::SP::RelationshipManager();
-        if (a->IsMilitaryEmpire()) {
+        if (a->GetOpenToTrades()) {
             if (a == player) {
                 out[1] |= 0x20;
             } else {
@@ -9150,7 +9150,7 @@ void __cdecl FUN_00d7baf0(cSPCreatureBase* pCreature)
 // @ 0x00d7bb20
 bool __cdecl FUN_00d7bb20(cSPCreatureBase* pCreature)
 {
-    pCreature->FUN_00c1d5e0(1, 0x6f623ffa, 0x12007c9a);
+    pCreature->ConditionalOverheadEffect(1, 0x6f623ffa, 0x12007c9a);
     return pCreature->AnimationFinished(0x52314083) ? false : true;
 }
 
@@ -11934,7 +11934,7 @@ extern "C" bool __cdecl FUN_00d81480(int creature, int, int, int, int, ActionMem
             return false;
         }
     } else {
-        ((cSPCreatureBase_s00c1_c9f0*)pCreature)->FUN_00c1d5e0(1, -944347755, 302021776);
+        ((cSPCreatureBase_s00c1_c9f0*)pCreature)->ConditionalOverheadEffect(1, -944347755, 302021776);
         float range = FUN_00d38a30(1, pCreature);
         float arg = FUN_00d38a30(2, pCreature);
         if (!((SP::cSPCreatureBase*)pCreature)->CanHear((SP::cSPCreatureBase*)pTarget, range, 0.0f)) {

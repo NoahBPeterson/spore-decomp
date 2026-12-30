@@ -2933,6 +2933,42 @@ struct Node {
     SP::cMaterialInternal material;
     Node* next;
 };
+// eastl::hash_map's iterator over the materials.
+struct MaterialIterator {
+    Node* node;
+    Node** bucket;
+    explicit MaterialIterator(Node** first) : node(*first), bucket(first) {}
+    __forceinline void IncrementBucket()
+    {
+        ++bucket;
+        while (!*bucket) ++bucket;
+        node = *bucket;
+    }
+    void Increment()
+    {
+        node = node->next;
+        while (!node) node = *++bucket;
+    }
+};
+// The part of eastl::hash_map that iterates.
+struct IterableMaterialMap {
+    Node** buckets;
+    unsigned bucketCount;
+    __forceinline MaterialIterator begin()
+    {
+        MaterialIterator it(buckets);
+        if (!it.node) it.IncrementBucket();
+        return it;
+    }
+    __forceinline MaterialIterator end() { return MaterialIterator(buckets + bucketCount); }
+};
+struct ManagerView {
+    char mReserved000[0x174];
+    unsigned mMaterialsHash;        // +0x174, the map's empty functors
+    IterableMaterialMap mMaterials; // +0x178
+    char mReserved180[0x80];
+    int mCurrentShaderPath;         // +0x200
+};
 // The retail texture manager returns the key through slot 11.
 struct TextureLookup {
     virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
@@ -2940,24 +2976,32 @@ struct TextureLookup {
     virtual void f8(); virtual void f9(); virtual void f10();
     virtual EA::ResourceMan::Key GetKeyFromTexture(SP::cTextureInstance const*);
 };
+// The header of an eastl::fixed_vector.
 template<class T> struct Storage {
     T *first, *last, *limit;
     unsigned allocator;
     T* local;
-    unsigned alignment;  // fixed buffer starts after the 24-byte vector header
-    Storage(T* buffer, unsigned n) : first(buffer), last(buffer), limit(buffer+n), local(buffer) {}
-    ~Storage() { if (first && first != local) ::operator delete[](first); }
+    unsigned alignment;  // the fixed buffer starts after the 24-byte header
+    __forceinline ~Storage() { if (first && first != local) ::operator delete[](first); }
 };
-struct Types : Storage<unsigned> {
-    unsigned buffer[8];
-    Types() : Storage<unsigned>(buffer,8) { *last++ = 0x2000b; }
-};
-struct Objects : Storage<Object> {
-    unsigned char buffer[sizeof(Object)*32];
-    Objects() : Storage<Object>(reinterpret_cast<Object*>(buffer),32) {}
-    __forceinline ~Objects() { for (Object *p = first, *end = last; p < end; ++p) p->~Object(); }
-    void Append(const Object& object) {
-        if (last < limit) new (last++) Object(object);
+template<class T, int N> struct FixedVector : Storage<T> {
+    char buffer[N * sizeof(T)];
+    FixedVector()
+    {
+        local = reinterpret_cast<T*>(buffer);
+        first = last = local;
+        limit = first + N;
+    }
+    __forceinline ~FixedVector()
+    {
+        T* const end = last;
+        for (T* p = first; p < end; ++p) p->~T();
+    }
+    int size() const { return last - first; }
+    T& operator[](int i) { return first[i]; }
+    void push_back(const T& object)
+    {
+        if (last < limit) new (last++) T(object);
         else reinterpret_cast<FixedVec38*>(this)->DoInsertValue(
             reinterpret_cast<Elem38*>(last), reinterpret_cast<const Elem38&>(object));
     }
@@ -2968,11 +3012,6 @@ struct Asset {
     virtual void Release();
     unsigned refs;
     EA::ResourceMan::Key key;
-};
-struct AssetRef {
-    Asset* ptr;
-    AssetRef() : ptr(0) {}
-    ~AssetRef() { if (ptr) ptr->Release(); }
 };
 }
 inline rw::core::arena::ArenaExportedObject::ArenaExportedObject(unsigned id, void* p, rw::Resource const& data, rw::ResourceDescriptor const& desc)
@@ -2985,80 +3024,61 @@ void RegisterKDTreeAsset(void*, void*, void*, int, int, int, const char*);
 bool SP::cMaterialManager::WriteMaterials(EA::ResourceMan::Database* database)
 {
     using namespace MaterialExport;
-    ShaderManagerView& self = *reinterpret_cast<ShaderManagerView*>(this);
-    MaterialManagerBig& materials = *reinterpret_cast<MaterialManagerBig*>(this);
+    ManagerView& self = *reinterpret_cast<ManagerView*>(this);
     const EA::ResourceMan::Key key(self.mCurrentShaderPath, 0x469a3f7, gGroupMaterialsB);
-    ShaderRecordRef record;
-    if (!reinterpret_cast<IShaderDatabase*>(database)->OpenRecord(key, &record.mpObject, 2, 6, 1, 0))
+    EA::AutoRefCount<IShaderRecord> record;
+    if (!reinterpret_cast<IShaderDatabase*>(database)->OpenRecord(key, record.AsPPTypeParam(), 2, 6, 1, 0))
         return false;
     EA::IO::IStream* stream = record->GetStream();
     WriteDword(stream, 0);
-    Types types;
-    Objects objects;
+    FixedVector<unsigned, 8> types;
+    types.last = types.first + 1;
+    types[0] = 0x2000b;
+    FixedVector<Object, 32> objects;
     TextureLookup* lookup = reinterpret_cast<TextureLookup*>(SP::TextureManager());
-    {
-        Node** slot = reinterpret_cast<Node**>(materials.mpBucketArray);
-        Node* node = *slot;
-        if (!node) {
-            do { ++slot; } while (!*slot);
-            node = *slot;
-        }
-        Node* end = reinterpret_cast<Node**>(materials.mpBucketArray)[materials.mnBucketCount];
-        while (node != end) {
-            SP::cMaterialInternal& mat = node->material;
-            if (!mat.mArenaResource) {
-                WriteDword(stream, mat.mID);
-                WriteByte(stream, mat.mNumPasses);
-                WriteByte(stream, mat.mTextures.mpEnd - mat.mTextures.mpBegin);
-                for (int j = 0, n = mat.mTextures.mpEnd - mat.mTextures.mpBegin; j < n; ++j) {
-                    if (mat.mTextures.mpBegin[j].get()) {
-                        EA::ResourceMan::Key k = lookup->GetKeyFromTexture(mat.mTextures.mpBegin[j].get());
-                        WriteDword(stream, k.mInstance);
-                        WriteDword(stream, k.mGroup);
-                    } else {
-                        WriteDword(stream, ~0u);
-                        WriteDword(stream, ~0u);
-                    }
-                }
-                if (mat.mNumPasses)
-                    for (int j = 0, n = mat.mTextures.mpEnd - mat.mTextures.mpBegin; j < n; ++j)
-                        reinterpret_cast<rw::graphics::EmbeddedState*>(mat.mStates[0])->SetRaster(j, 0);
-                for (int j = 0; j < mat.mNumPasses; ++j) {
-                    FixedArrayMaker* state = reinterpret_cast<FixedArrayMaker*>(mat.mStates[j]);
-                    objects.Append(MaterialExport::Object(0x2000b, mat.mStates[j], rw::Resource(state),
-                        reinterpret_cast<const rw::ResourceDescriptor&>(static_cast<const ResDesc4&>(state->MakeFixedArray()))));
+    for (MaterialIterator it = self.mMaterials.begin(), end = self.mMaterials.end(); it.node != end.node; it.Increment()) {
+        SP::cMaterialInternal& mat = it.node->material;
+        if (!mat.mArenaResource) {
+            WriteDword(stream, mat.mID);
+            WriteByte(stream, mat.mNumPasses);
+            WriteByte(stream, mat.mTextures.size());
+            for (int j = 0, n = mat.mTextures.size(); j < n; ++j) {
+                if (mat.mTextures.mpBegin[j].get()) {
+                    EA::ResourceMan::Key k = lookup->GetKeyFromTexture(mat.mTextures.mpBegin[j].get());
+                    WriteDword(stream, k.mInstance);
+                    WriteDword(stream, k.mGroup);
+                } else {
+                    WriteDword(stream, ~0u);
+                    WriteDword(stream, ~0u);
                 }
             }
-            node = node->next;
-            while (!node) node = *++slot;
+            if (mat.mNumPasses > 0)
+                for (int j = 0, n = mat.mTextures.size(); j < n; ++j)
+                    reinterpret_cast<rw::graphics::EmbeddedState*>(mat.mStates[0])->SetRaster(j, 0);
+            for (int j = 0; j < mat.mNumPasses; ++j) {
+                FixedArrayMaker* state = reinterpret_cast<FixedArrayMaker*>(mat.mStates[j]);
+                objects.push_back(Object(0x2000b, mat.mStates[j], rw::Resource(state),
+                    reinterpret_cast<const rw::ResourceDescriptor&>(static_cast<const ResDesc4&>(state->MakeFixedArray()))));
+            }
         }
     }
     WriteDword(stream, ~0u);
     record->Close();
-    AssetRef asset;
-    RegisterKDTreeAsset(&asset.ptr, 0, objects.first, objects.last - objects.first,
-        reinterpret_cast<int>(types.first), types.last - types.first, g_140c8a0);
-    asset.ptr->key = EA::ResourceMan::Key(self.mCurrentShaderPath, 0x2f4e681b, gGroupMaterialsA);
-    SetCachingType(2, asset.ptr);
-    SP_SaveResource(asset.ptr, reinterpret_cast<uint32_t>(database), 0);
-    {
-        Node** slot = reinterpret_cast<Node**>(materials.mpBucketArray);
-        Node* node = *slot;
-        if (!node) {
-            do { ++slot; } while (!*slot);
-            node = *slot;
-        }
-        Node* end = reinterpret_cast<Node**>(materials.mpBucketArray)[materials.mnBucketCount];
-        while (node != end) {
-            SP::cMaterialInternal& mat = node->material;
-            if (!mat.mArenaResource)
-                for (int j = 0, n = mat.mTextures.mpEnd - mat.mTextures.mpBegin; j < n; ++j) {
-                    SP::cTextureInstance* tex = mat.mTextures.mpBegin[j].get();
-                    if (tex) reinterpret_cast<rw::graphics::EmbeddedState*>(mat.mStates[0])->SetRaster(j, tex->mRaster);
+    EA::AutoRefCount<Asset> asset;
+    RegisterKDTreeAsset(asset.AsPPTypeParam(), 0, objects.first, objects.size(), reinterpret_cast<int>(types.first), types.size(), g_140c8a0);
+    asset->key = EA::ResourceMan::Key(self.mCurrentShaderPath, 0x2f4e681b, gGroupMaterialsA);
+    SetCachingType(2, asset.get());
+    SP_SaveResource(asset.get(), reinterpret_cast<uint32_t>(database), 0);
+    for (MaterialIterator it = self.mMaterials.begin(), end = self.mMaterials.end(); it.node != end.node; it.Increment()) {
+        SP::cMaterialInternal& mat = it.node->material;
+        if (!mat.mArenaResource)
+            for (int j = 0, n = mat.mTextures.size(); j < n; ++j) {
+                SP::cTextureInstance* tex = mat.mTextures.mpBegin[j].get();
+                if (tex) {
+                    rw::graphics::Raster* const raster = tex->mRaster;
+                    reinterpret_cast<rw::graphics::EmbeddedState*>(mat.mStates[0])->SetRaster(j, raster);
                 }
-            node = node->next;
-            while (!node) node = *++slot;
-        }
+            }
     }
     return true;
 }
