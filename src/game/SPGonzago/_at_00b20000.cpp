@@ -5403,20 +5403,18 @@ struct NounMap_b2c830 {
     ((void(__thiscall*)(NounMap_b2c830*, RBNode**, const NounValue_b2c830&, EqualKeys_b2c830))&FUN_00b2bf90)(this, &inserted, value, tag);
     return inserted;
   }
-  int count(const long long& key) {
+  __forceinline int count(const long long& key) {
     NounRange_b2c830 range;
     equal_range(&range, key);
-    RBNode* const begin = range.first;
+    RBNode* it = range.first;
     _ReadWriteBarrier();
-    RBNode* const end = range.second;
-    _ReadWriteBarrier();
-    return Distance(begin, end);
-  }
-  static int Distance(RBNode* first, RBNode* last) {
+    RBNode* const last = range.second;
     int n = 0;
-    while (first != last) {
-      first = ::RBTreeIncrement(first);
+    while (it != last) {
+      RBNode* next = ::RBTreeIncrement(it);
+      _ReadWriteBarrier();
       ++n;
+      it = next;
     }
     return n;
   }
