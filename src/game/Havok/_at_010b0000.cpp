@@ -1572,7 +1572,7 @@ static HK_FORCE_INLINE int compareGreaterThan4(const hkVector4& v, float s)
 }
 
 // Per-substep integration of the accumulated velocities (shared by both accumulator types).
-static HK_FORCE_INLINE void integrateAccumulator(hkVelocityAccumulator_s010b8b30& acc, float integrateFactor,
+static HK_FORCE_INLINE void integrateAccumulator(hkVelocityAccumulator_s010b8b30& acc, const float& integrateFactor,
                                         const hkVector4& gravity, bool lastStep, float finalScale)
 {
 	HK_ALIGNED_VECTOR4 dLin;
@@ -1660,13 +1660,16 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 			switch (acc->m_type)
 			{
 			case hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY:
-				setZero(acc->m_sumLinearVel);
-				setZero(acc->m_sumAngularVel);
-				acc->m_linearVel.x = gravity.x + acc->m_linearVel.x;
-				acc->m_linearVel.y = gravity.y + acc->m_linearVel.y;
-				acc->m_linearVel.z = gravity.z + acc->m_linearVel.z;
-				acc->m_linearVel.w = gravity.w + acc->m_linearVel.w;
-				acc++;
+				do
+				{
+					setZero(acc->m_sumLinearVel);
+					setZero(acc->m_sumAngularVel);
+					acc->m_linearVel.x = gravity.x + acc->m_linearVel.x;
+					acc->m_linearVel.y = gravity.y + acc->m_linearVel.y;
+					acc->m_linearVel.z = gravity.z + acc->m_linearVel.z;
+					acc->m_linearVel.w = gravity.w + acc->m_linearVel.w;
+					acc++;
+				} while (acc->m_type == hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY);
 				continue;
 			case hkVelocityAccumulator_s010b8b30::HK_KEYFRAMED_RIGID_BODY:
 				setZero(acc->m_sumLinearVel);
@@ -2108,7 +2111,9 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 		}
 
 		{
-			const bool lastStep = (step == info.m_numSteps - 1);
+			bool lastStep = false;
+			if (step == info.m_numSteps - 1)
+				lastStep = true;
 			hkVelocityAccumulator_s010b8b30* acc = accumulators;
 			for (;;)
 			{
@@ -2119,9 +2124,12 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 					acc++;
 					continue;
 				case hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY:
-					checkDeactivation(info, *acc);
-					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, gravity, lastStep, finalScale);
-					acc++;
+					do
+					{
+						checkDeactivation(info, *acc);
+						integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, gravity, lastStep, finalScale);
+						acc++;
+					} while (acc->m_type == hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY);
 					continue;
 				case hkVelocityAccumulator_s010b8b30::HK_END:
 					break;
