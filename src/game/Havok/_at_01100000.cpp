@@ -140,7 +140,7 @@ struct hkTransform_s0110_1c00 {
     float     m_col2[4];      // 0x20
     hkVector4_s0110_1c00 m_translation;  // 0x30
 };
-struct __declspec(align(16)) hkMoppObbState {
+struct hkMoppObbState {
     int m_hi[3];       // 0x00  (m_hi >> 16) + 1 per axis
     int m_pad0c;       // 0x0c  unused
     int m_lo[3];       // 0x10  m_lo >> 16 per axis
@@ -148,7 +148,7 @@ struct __declspec(align(16)) hkMoppObbState {
     int m_org[3];      // 0x20  quantized origin, starts at 0
     int m_primOffset;  // 0x2c  starts at 0
     int m_shift;       // 0x30  starts at 0
-    int m_reg[3];      // 0x34  scratch (only m_reg[0] is initialized)
+    int m_reg;         // 0x34  scratch register, starts at 0
 };
 static __forceinline int ToInt(float f)
 {
@@ -1644,6 +1644,9 @@ int __cdecl FUN_01100cf0(hkCollisionDispatcher_s010cca60* dispatcher, int typeA,
 
 static __forceinline void hkSetMul_s0110(hkVector4_s0110_1c00& o, const float* a, float s) { o.x = s * a[0]; o.y = s * a[1]; o.z = s * a[2]; o.w = s * a[3]; }
 static __forceinline void hkSetAbs_s0110(hkVector4_s0110_1c00& o, const hkVector4_s0110_1c00& a) { o.x = fabsf(a.x); o.y = fabsf(a.y); o.z = fabsf(a.z); o.w = fabsf(a.w); }
+static __forceinline void hkSetAdd_s0110(hkVector4_s0110_1c00& o, const hkVector4_s0110_1c00& a, const hkVector4_s0110_1c00& b) { o.x = a.x + b.x; o.y = a.y + b.y; o.z = a.z + b.z; }
+static __forceinline void hkAdd_s0110(hkVector4_s0110_1c00& o, const hkVector4_s0110_1c00& a) { o.x += a.x; o.y += a.y; o.z += a.z; }
+static __forceinline void hkSetNeg_s0110(hkVector4_s0110_1c00& o, const hkVector4_s0110_1c00& a) { o.x = -a.x; o.y = -a.y; o.z = -a.z; }
 // @ 0x01101c00
 void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const hkTransform_s0110_1c00& transform, const hkVector4_s0110_1c00& extent, float radius, hkArray<hkMoppPrimitiveInfo>* primitives)
 {
@@ -1657,12 +1660,10 @@ void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const 
         hkSetMul_s0110(halfX, transform.m_col0, ex);
         hkSetMul_s0110(halfY, transform.m_col1, ey);
         hkSetMul_s0110(halfZ, transform.m_col2, ez);
-        hkSetAbs_s0110(halfY, halfY);
         hkSetAbs_s0110(halfX, halfX);
+        hkSetAbs_s0110(halfY, halfY);
         hkSetAbs_s0110(halfZ, halfZ);
-        maximum.x = halfY.x + halfX.x;
-        maximum.y = halfY.y + halfX.y;
-        maximum.z = halfY.z + halfX.z;
+        hkSetAdd_s0110(maximum, halfX, halfY);
         maximum.x += halfZ.x;
         maximum.y += halfZ.y;
         maximum.z += halfZ.z;
@@ -1670,15 +1671,9 @@ void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const 
         maximum.y += radius;
         maximum.z += radius;
     }
-    minimum.x = -maximum.x;
-    minimum.y = -maximum.y;
-    minimum.z = -maximum.z;
-    maximum.x += transform.m_translation.x;
-    maximum.y += transform.m_translation.y;
-    maximum.z += transform.m_translation.z;
-    minimum.x += transform.m_translation.x;
-    minimum.y += transform.m_translation.y;
-    minimum.z += transform.m_translation.z;
+    hkSetNeg_s0110(minimum, maximum);
+    hkAdd_s0110(maximum, transform.m_translation);
+    hkAdd_s0110(minimum, transform.m_translation);
     m_lo[0] = ToInt((minimum.x - m_code->m_offsetX) * m_code->m_scale) - 1;
     m_hi[0] = ToInt((maximum.x - m_code->m_offsetX) * m_code->m_scale) + 1;
     m_lo[1] = ToInt((minimum.y - m_code->m_offsetY) * m_code->m_scale) - 1;
@@ -1686,7 +1681,7 @@ void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const 
     m_lo[2] = ToInt((minimum.z - m_code->m_offsetZ) * m_code->m_scale) - 1;
     m_hi[2] = ToInt((maximum.z - m_code->m_offsetZ) * m_code->m_scale) + 1;
 
-    hkMoppObbState state;
+    __declspec(align(16)) hkMoppObbState state;
     state.m_lo[0] = m_lo[0] >> 16;
     state.m_hi[0] = (m_hi[0] >> 16) + 1;
     state.m_lo[1] = m_lo[1] >> 16;
@@ -1698,7 +1693,7 @@ void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const 
     state.m_org[2] = 0;
     state.m_primOffset = 0;
     state.m_shift = 0;
-    state.m_reg[0] = 0;
+    state.m_reg = 0;
     queryObbRecurse(&state, m_code->m_data);
 }
 
@@ -1715,7 +1710,7 @@ void hkMoppObbVirtualMachine::queryAabb(const hkMoppCode_s0110_1c00* code, const
     m_lo[2] = ToInt((aabb.m_min.z - m_code->m_offsetZ) * m_code->m_scale) - 1;
     m_hi[2] = ToInt((aabb.m_max.z - m_code->m_offsetZ) * m_code->m_scale) + 1;
 
-    hkMoppObbState state;
+    __declspec(align(16)) hkMoppObbState state;
     state.m_lo[0] = m_lo[0] >> 16;
     state.m_hi[0] = (m_hi[0] >> 16) + 1;
     state.m_lo[1] = m_lo[1] >> 16;
@@ -1727,7 +1722,7 @@ void hkMoppObbVirtualMachine::queryAabb(const hkMoppCode_s0110_1c00* code, const
     state.m_org[2] = 0;
     state.m_primOffset = 0;
     state.m_shift = 0;
-    state.m_reg[0] = 0;
+    state.m_reg = 0;
     queryObbRecurse(&state, m_code->m_data);
 }
 
