@@ -8,9 +8,11 @@
 #include <string.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 
 // ---- definitions elsewhere that the stand-ins below forward to ----
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 #include "cSPTransform.h"
 #include "SP/cViewer.h"
 #include "SP/SlotMessage.h"
@@ -36,7 +38,7 @@ namespace SP {
     cGameNounManager* NounManager();
     void* Adjectives();
     void* TribeRelationshipManager();
-    class cTerrainCameraController { public: void ClampSpread(); float InterpByAngle(); void RunCameraScript(float, float, float, float, float); };
+    class cTerrainCameraController { public: float InterpByAngle(); void RunCameraScript(float, float, float, float, float); };
 }
 namespace s00ad8b10 { struct Self { void FUN_00ad8f90(); }; }
 namespace ns00b318d0 { struct cGameTimeManager_s00b318d0 { bool TogglePauseGate(unsigned int id); }; }
@@ -335,7 +337,12 @@ struct cTerrainCameraController_b137d0 {
     Vec3_b137d0 cameraDir;
     uint32_t pad_b8[(0x10c - 0xb8) / 4];
     float distCurrent;
-    uint32_t pad_110[(0x168 - 0x110) / 4];
+    uint32_t pad_110[(0x150 - 0x110) / 4];
+    float yawStart;                          // +0x150
+    float yawCurrent;
+    float yawEnd;
+    float yawTarget;                         // +0x15c
+    uint32_t pad_160[(0x168 - 0x160) / 4];
     bool  noOrientUpdate;
     uint8_t pad_169[(0x180 - 0x169)];
     float* keysBegin;
@@ -344,7 +351,9 @@ struct cTerrainCameraController_b137d0 {
     float dt;
     uint32_t pad_260[(0x274 - 0x260) / 4];
     float heightAboveWater;
-    uint32_t pad_278[(0x2b4 - 0x278) / 4];
+    uint32_t pad_278[(0x28c - 0x278) / 4];
+    float yaw28c;                            // +0x28c, kept within the same turn as the yaw
+    uint32_t pad_290[(0x2b4 - 0x290) / 4];
     float minHeight;
     uint32_t pad_2b8[(0x2cc - 0x2b8) / 4];
     union {
@@ -368,7 +377,7 @@ struct cTerrainCameraController_b137d0 {
 
     __forceinline void FUN_00b134a0() { ((cTerrainCameraController_b12890*)this)->FUN_00b134a0(); }
     void FUN_00b10a90(float dt);             // 0x00b10a90
-    __forceinline void ClampSpread() { ((SP::cTerrainCameraController*)this)->ClampSpread(); }                      // 0x00b0f770
+    void ClampSpread();                      // 0x00b0f770
     void UpdateInterpolation(float dt);      // 0x00b119f0
     void UpdateCurrentHeight();              // 0x00b102c0
     __forceinline float InterpByAngle() { return ((SP::cTerrainCameraController*)this)->InterpByAngle(); }                   // 0x00b0f880
@@ -1569,40 +1578,93 @@ static __forceinline uint32_t GetCurrentGameMode() { return SP::GetCurrentGameMo
 Quat_b137d0 kDirB = { 0.0f, 0.0f, 0.0f };                          // 0x0167bd50
 extern const float kFifteenHundred;                // 0x013fec70
 
+extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];          // 0x013eb844
+// The object of SP/SlotMessage.h (0x40 bytes) with its constructors inlined.
 struct SlotMessage_b13c50 {
-    virtual void vf0();
-    volatile long mRef;
-    float mSlot[10];
-    uint32_t m30;
-    uint32_t m34;
-    uint32_t mMask;
-    SlotMessage_b13c50() : mRef(0) {}
-    __forceinline ~SlotMessage_b13c50() { ((SlotMessage*)this)->Destruct(); }  // 0x00421cf0
+    struct Slot { float value; uint32_t pad; };
+    const void* vptr;                        // +0x00
+    volatile long mRef;                      // +0x04
+    Slot mSlots[5];                          // +0x08
+    uint32_t mArg;                           // +0x30
+    uint32_t pad34;
+    uint32_t mMask;                          // +0x38
+    uint32_t pad3c;
+    __forceinline SlotMessage_b13c50() : mArg(0) { vptr = vtbl_UI_BehaviorMessage; _InterlockedExchange(&mRef, 0); }
+    __forceinline ~SlotMessage_b13c50() { ((SlotMessage*)this)->Destruct(); }
 };
 struct SlotMessageBasic_b13c50 : public SlotMessage_b13c50 {
-    virtual void vf0();
-    SlotMessageBasic_b13c50(float a, float b) : SlotMessage_b13c50() {
-        m30 = 0;
-        mMask = 0;
-        mSlot[0] = a;
-        mSlot[2] = b;
-    }
+    __forceinline SlotMessageBasic_b13c50() : SlotMessage_b13c50() { vptr = vtbl_SlotMessage; mMask = 0; }
 };
+
+// ---- vector helpers for the camera's per-frame update ----
+static __forceinline cSPVector3 Sum_b13c50(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Difference_b13c50(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Scaled_b13c50(const cSPVector3& v, float s) { return cSPVector3(s * v.x, v.y * s, v.z * s); }
+// The same with the factor in a local, which makes it a symbol of its own (it decides the operand order of the x product).
+static __forceinline cSPVector3 ScaledByCopy_b13c50(const cSPVector3& v, float s) { const float f = s; return cSPVector3(f * v.x, v.y * f, v.z * f); }
+static __forceinline void Scale_b13c50(cSPVector3& v, float s) { v.x = s * v.x; v.y = v.y * s; v.z = v.z * s; }
+static __forceinline float Length_b13c50(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cSPVector3 Rotated_b13c50(const cSPVector3& v, const cSPMatrix3& m)
+{
+    return cSPVector3((m.zAxis.x * v.z + m.yAxis.x * v.y) + m.xAxis.x * v.x,
+                      (m.zAxis.y * v.z + m.yAxis.y * v.y) + m.xAxis.y * v.x,
+                      (m.zAxis.z * v.z + m.yAxis.z * v.y) + m.xAxis.z * v.x);
+}
+// cSPTransform::TransformVector, inlined.
+static __forceinline void TransformVector_b13c50(const cSPTransform& t, const cSPVector3& v, cSPVector3& r)
+{
+    r.x = v.x; r.y = v.y; r.z = v.z;
+    if ((t.mFlags & cSPTransform::kHasRotation) != 0) {
+        const cSPVector3 rotated = Rotated_b13c50(v, t.mRotation);
+        r.x = rotated.x; r.y = rotated.y; r.z = rotated.z;
+    }
+    Scale_b13c50(r, t.mScale);
+}
+
+// 0x00b0f770, which keeps the yaw values within one turn.  Its matched copy is in SPTerrain/SPTerrainCameraController.cpp.
+// The camera update below keeps ecx over the call to it, so the compiler must see the body in this file.
+extern float g_kClamp;                       // 0x0167bd10, two pi
+static __forceinline const float& Smaller_b13c50(const float& a, const float& b) { return a > b ? b : a; }
+static __forceinline const float& Larger_b13c50(const float& a, const float& b) { return a > b ? a : b; }
+__declspec(noinline) void cTerrainCameraController_b137d0::ClampSpread()
+{
+    if (Smaller_b13c50(Smaller_b13c50(yawCurrent, yawTarget), yaw28c) > g_kClamp) {
+        const float turn = g_kClamp;
+        yawCurrent -= turn;
+        yawTarget -= turn;
+        yawStart -= turn;
+        yawEnd -= turn;
+        yaw28c -= turn;
+    } else if (Larger_b13c50(yaw28c, Larger_b13c50(yawTarget, yawCurrent)) < -g_kClamp) {
+        const float turn = g_kClamp;
+        yawCurrent += turn;
+        yawTarget += turn;
+        yawStart += turn;
+        yawEnd += turn;
+        yaw28c += turn;
+    }
+}
 
 // @ 0x00b13c50
 void cTerrainCameraController_b137d0::Update(uint32_t ms, CameraObj* cam)
 {
+
     if (HasModalUI())
         return;
 
+    struct L {
+        static __forceinline const float& MinRef(const float& a, const float& b) { return (a < b) ? a : b; }
+    };
+
     float dtRaw = (float)ms * 0.001f;
     float dtMax = 0.1f;
-    float dt = dtRaw < dtMax ? dtRaw : dtMax;
+    float dt = L::MinRef(dtRaw, dtMax);
 
     float tx, ty;
     cam->GetFov(&tx, &ty);
-    float tanA = tanf(atan2f(tx, 1.0f) * 2.0f);
-    float tanB = tanf(atan2f(ty, 1.0f) * 2.0f);
+    float tanA = tanf(atanf(tx) * 2.0f);
+    float tanB = tanf(atanf(ty) * 2.0f);
 
     FUN_00b10a90(dt);
     ClampSpread();
@@ -1626,61 +1688,51 @@ void cTerrainCameraController_b137d0::Update(uint32_t ms, CameraObj* cam)
     }
 
     if (sphere) {
-        Vec3_b137d0 p(pos.x, pos.y, pos.z);
-        float groundP = sphere->GetTerrainMap()->GetHeightAt((const float*)&p);
+        const cSPVector3 p(pos.x, pos.y, pos.z);
+        float groundP = ((const SP::cTerrainMapSet*)sphere->GetTerrainMap())->GetHeightAt(p);
         float radius = sphere->GetRadius();
 
-        float ax = kDirA.x, ay = kDirA.y, az = kDirA.z;
-        if (xflagsLo & 2) {
-            ax = (basis[6] * kDirA.z + basis[3] * kDirA.y) + basis[0] * kDirA.x;
-            ay = (basis[7] * kDirA.z + basis[4] * kDirA.y) + basis[1] * kDirA.x;
-            az = (basis[8] * kDirA.z + basis[5] * kDirA.y) + basis[2] * kDirA.x;
-        }
-        float s = scale;
-        float bx = kDirB.x, by = kDirB.y, bz = kDirB.z;
-        if (xflagsLo & 2) {
-            bx = (basis[6] * kDirB.z + basis[3] * kDirB.y) + basis[0] * kDirB.x;
-            by = (basis[7] * kDirB.z + basis[4] * kDirB.y) + basis[1] * kDirB.x;
-            bz = (basis[8] * kDirB.z + basis[5] * kDirB.y) + basis[2] * kDirB.x;
-        }
+        cSPVector3 forward;
+        TransformVector_b13c50((const cSPTransform&)xflags, (const cSPVector3&)kDirA, forward);
+        cSPVector3 right;
+        TransformVector_b13c50((const cSPTransform&)xflags, (const cSPVector3&)kDirB, right);
+        const float& nearDistance = nearClip;
+        const cSPVector3 centre = Sum_b13c50(ScaledByCopy_b13c50(forward, nearClip), p);
+        const cSPVector3 c = centre;
+        const float halfWidth = nearDistance * tanA;
+        const cSPVector3 side = Scaled_b13c50(right, halfWidth);
+        const cSPVector3 corner1 = Sum_b13c50(centre, side);
+        const cSPVector3 corner2 = Difference_b13c50(centre, side);
+        const cSPVector3 q1 = corner1;
+        const cSPVector3 q2 = corner2;
 
-        float nc = nearClip;
-        Vec3_b137d0 c(nc * (s * ax) + p.x, (ay * s) * nc + p.y, (az * s) * nc + p.z);
-        float w = nearClip * tanA;
-        float dx = (s * bx) * w;
-        float dy = (by * s) * w;
-        float dz = (bz * s) * w;
-        Vec3_b137d0 q1(dx + c.x, dy + c.y, dz + c.z);
-        Vec3_b137d0 q2(c.x - dx, c.y - dy, c.z - dz);
-
-        float hC = sphere->GetTerrainMap()->GetHeightAt((const float*)&c);
+        float hC = ((const SP::cTerrainMapSet*)sphere->GetTerrainMap())->GetHeightAt(c);
         if (hC < radius) hC = radius;
-        float h1 = sphere->GetTerrainMap()->GetHeightAt((const float*)&q1);
+        float h1 = ((const SP::cTerrainMapSet*)sphere->GetTerrainMap())->GetHeightAt(q1);
         if (h1 < radius) h1 = radius;
-        float h2 = sphere->GetTerrainMap()->GetHeightAt((const float*)&q2);
+        float h2 = ((const SP::cTerrainMapSet*)sphere->GetTerrainMap())->GetHeightAt(q2);
         if (h2 < radius) h2 = radius;
 
         const float& hQ = MaxRef(h1, h2);
         const float& hB = MaxRef(groundP, hC);
-        float target = (nearClip * tanB + minHeight) + MaxRef(hB, hQ);
+        float target = (nearDistance * tanB + minHeight) + MaxRef(hB, hQ);
 
-        float lenP = (float)sqrt((double)p.x * p.x + ((double)p.y * p.y + (double)p.z * p.z));
+        float lenP = Length_b13c50(p);
         if (lenP < target) {
             xflags |= 4;
             xcount++;
-            float inv = 1.0f / lenP;
-            float nx = (inv * p.x) * target;
-            float ny = (p.y * inv) * target;
-            float nz = (p.z * inv) * target;
-            pos.x = nx;
-            pos.y = ny;
-            pos.z = nz;
+            cSPVector3 up = Scaled_b13c50(p, 1.0f / Length_b13c50(p));
+            Scale_b13c50(up, target);
+            const cSPVector3 np = up;
+            pos = *(const Vec3_b137d0*)&np;
             if (GetCurrentGameMode() == 0x1654c06) {
                 float delta = target - lenP;
                 if (targetTime > currentTime) {
                     int n = (int)(keysEnd - keysBegin);
-                    for (int i = 0; i < n; i++)
+                    for (int i = 0; i < n; i++) {
+                        _ReadWriteBarrier();
                         keysBegin[i] += delta;
+                    }
                     current += delta;
                     end += delta;
                     this->target += delta;
@@ -1707,7 +1759,9 @@ void cTerrainCameraController_b137d0::Update(uint32_t ms, CameraObj* cam)
 
     IServer_s00b181d0* ms2 = MessageServer();
     if (ms2) {
-        SlotMessageBasic_b13c50 msg(distCurrent, kFifteenHundred);
+        SlotMessageBasic_b13c50 msg;
+        msg.mSlots[0].value = distCurrent;
+        msg.mSlots[1].value = kFifteenHundred;
         ms2->Post5(0x60e4e46e, (int)&msg, 0);
     }
 }
@@ -1753,26 +1807,55 @@ void cTerrainCameraController_b137d0::FUN_00b14520(const Vec3_b137d0* dir, const
 }
 
 // ---- helpers for 0x00b146a0 ----
-struct SubRecv_b146a0 {
-    __forceinline void b13bb0(void* a, int b) { ((cTerrainCameraController_b137d0*)this)->FUN_00b13bb0((Quat_b137d0*)a, b); }   // 0x00b13bb0
-    void b0fa70(void* vec, int c);                   // 0x00b0fa70
-    float f987f0();                                  // 0x00f987f0
-    __forceinline float f927c0(const float* pos) { return ((const SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)pos); }  // 0x00f927c0
-    __forceinline void b0fae0(void* vec, int c) { ((Spring3f*)this)->b0fae0(*(const SpringVec3*)vec, c != 0); }   // 0x00b0fae0
-    float* f9c660(float* outQuat, const float* a, const float* b);  // 0x00f9c660
-    void f4ff00(void* vec, int c);                   // 0x00f4ff00
-    __forceinline void b118a0() { ((cTerrainCameraController_b11160*)this)->ResetState(); }   // 0x00b118a0
+// ---- the terrain camera's values: a spring per float, direction and orientation (SPTerrain/SPTerrainCameraController.cpp) ----
+typedef rw::math::fpu::Vector3Template<float, 0> CameraVector;
+namespace SP { struct Spring1f { __declspec(noalias) void Set(const float& v, bool force); void Reset(float v); }; }   // 0x00b0fa70, 0x00b0fbe0
+struct cSurfaceOrientation {
+    float x, y, z, w;
+    cSurfaceOrientation() {}
+    cSurfaceOrientation(const cSurfaceOrientation& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
 };
-struct IObject_b146a0 {
-    virtual void m0(); virtual void m1(); virtual void m2(); virtual void* m3();
+struct cTS143 {   // the terrain sphere, SPTerrain/SPTerrainSphere.cpp
+    cSurfaceOrientation BuildSurfaceOrientation(const cSPVector3& position, const cSPVector3& direction);            // 0x00f9c660
+    cSurfaceOrientation BuildSurfaceOrientationV(const cSPVector3& position, const cSurfaceOrientation& reference);  // 0x00f9c960
 };
-static inline void safeNormalise3_b146a0(const float* v, float* out)
+struct cMat4 { void SetRow(const float* src, char flag); };   // 0x00f4ff00: the orientation spring's Set
+struct ICameraSphere { virtual void s00(); virtual void s04(); virtual void s08(); virtual SP::cTerrainMapSet* GetMapSet(); };   // +0x0c
+
+static __forceinline CameraVector CameraScaled(const CameraVector& v, float s)
 {
-    float inv = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f);
-    out[0] = v[0] * inv;
-    out[1] = v[1] * inv;
-    out[2] = v[2] * inv;
+    CameraVector r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
 }
+static __forceinline CameraVector CameraDivided(const CameraVector& v, float divisor)
+{
+    const float inverse = 1.0f / divisor;
+    CameraVector r;
+    r.x = v.x * inverse;
+    r.y = v.y * inverse;
+    r.z = v.z * inverse;
+    return r;
+}
+static __forceinline CameraVector CameraNormalizedSafe(const CameraVector& v)
+{
+    return CameraDivided(v, sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
+}
+static __forceinline CameraVector CameraNormalized(const CameraVector& v)
+{
+    return CameraDivided(v, sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
+}
+static __forceinline CameraVector CameraDifference(const CameraVector& a, const CameraVector& b)
+{
+    CameraVector r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
 struct SubObject_b146a0 {
     void FUN_00b146a0_s00b146a0(float* arg1, bool arg2, int arg3);  // 0x00b146a0
 };
@@ -1781,49 +1864,38 @@ struct SubObject_b146a0 {
 void SubObject_b146a0::FUN_00b146a0_s00b146a0(float* arg1, bool arg2, int arg3)
 {
     u8* self = (u8*)this;
-    SubRecv_b146a0* r = (SubRecv_b146a0*)self;
+    const bool force = *(const bool*)&arg3;
 
     if (self[0x390])
         return;
 
-    if (!self[0x12] && (arg3 & 0xff) == 0) {
-        r->b13bb0(arg1, 0);
+    if (!self[0x12] && !force) {
+        ((cTerrainCameraController_b137d0*)this)->FUN_00b13bb0((Quat_b137d0*)arg1, 0);
         return;
     }
 
-    if (arg2) {
-        float t = 0.0f;
-        ((SubRecv_b146a0*)(self + 0x144))->b0fa70(&t, arg3);
+    if (arg2)
+        ((SP::Spring1f*)(self + 0x144))->Set(0.0f, force);
+
+    SP::cTerrainSphere* sphere = SP::ActiveTerrainSphere();
+    if (sphere) {
+        // The camera looks at the ground or the water, whichever is higher, from a minimum height above it.
+        const float& highest = MaxRef(((SP::cTerrainMapSet*)((ICameraSphere*)sphere)->GetMapSet())->GetHeightAt(*(const cSPVector3*)arg1), ((cTerrainSphere_b12890*)sphere)->GetRadius());
+        const float radius = *(float*)(self + 0x2b4) + highest;
+        const CameraVector direction = CameraNormalizedSafe(*(const cSPVector3*)arg1);
+        {
+            const cSPVector3 target(direction);
+            ((SP::Spring1f*)(self + 0x18))->Set(radius, force);
+            ((Spring3f*)(self + 0x3c))->b0fae0((const SpringVec3&)target, force);
+        }
+        const cSPVector3 surface(CameraScaled(direction, radius));
+        const cSPVector3 down(0.0f, 0.0f, -1.0f);
+        cSurfaceOrientation orientation = ((cTS143*)sphere)->BuildSurfaceOrientation(surface, CameraDifference(CameraNormalized(surface), down));
+        ((cMat4*)(self + 0x90))->SetRow(&orientation.x, force);
     }
 
-    IObject_b146a0* obj = (IObject_b146a0*)SP::ActiveTerrainSphere();
-    if (obj) {
-        float a = ((SubRecv_b146a0*)obj)->f987f0();
-        float b = ((SubRecv_b146a0*)obj->m3())->f927c0(arg1);
-        float s = *(float*)(self + 0x2b4) + (a > b ? a : b);
-
-        float dir[3];
-        safeNormalise3_b146a0(arg1, dir);
-
-        ((SubRecv_b146a0*)(self + 0x18))->b0fa70(dir, arg3);
-        ((SubRecv_b146a0*)(self + 0x3c))->b0fae0(dir, arg3);
-
-        float scaled[3];
-        scaled[0] = dir[0] * s;
-        scaled[1] = dir[1] * s;
-        scaled[2] = dir[2] * s;
-
-        float v[3];
-        safeNormalise3_b146a0(scaled, v);
-        v[2] = v[2] + 1.0f;
-
-        float q[4];
-        ((SubRecv_b146a0*)obj)->f9c660(q, scaled, v);
-        ((SubRecv_b146a0*)(self + 0x90))->f4ff00(q, arg3);
-    }
-
-    if (arg3 & 0xff) {
-        r->b118a0();
+    if (force) {
+        ((cTerrainCameraController_b11160*)this)->ResetState();
         self[0x304] = 1;
     }
 }
@@ -1867,17 +1939,9 @@ struct IConfig_b148c0 { virtual void v0(); virtual void v1(); virtual void v2();
 struct IInputDevice_b148c0 { char pad[0x10]; u8 mb10; };
 struct IWindowMgr_b148c0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                            virtual void v4(); virtual void v5(); virtual void v6(); virtual IInputDevice_b148c0* GetDevice(); };
-struct IMapSet_b148c0 { __forceinline float GetHeightAt(const Vec3_b148c0* pos) { return ((const SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)pos); } };  // 0x00f927c0
-struct IDistGrid_b148c0 {
-    virtual void v0(); virtual void v1(); virtual void v2();
-    virtual IMapSet_b148c0* GetMapSet();                          // vtable +0xc
-    float GetBaseHeight();                                        // 0x00f987f0
-    void  BuildSurfaceOrientation(Quat_b148c0* out, const Vec3_b148c0* pos, const Quat_b148c0* ref);  // 0x00f9c660
-    void  BuildSurfaceOrientationDir(Quat_b148c0* out, const Vec3_b148c0* pos, const Vec3_b148c0* dir);  // 0x00f9c960
-};
 struct VarMap_b148c0 { float GetVar(const char* name); };   // 0x007f2590
 struct SlotMessage_b148c0 {
-    u32 d[4];
+    u32 d[16];   // 0x40 bytes, SP/SlotMessage.h: reference count +0x04, 8-byte slots, argument +0x30, listener mask +0x38
     __forceinline SlotMessage_b148c0(int arg) { ((SlotMessage*)this)->Construct(arg); }  // 0x00421c80
     __forceinline ~SlotMessage_b148c0() { ((SlotMessage*)this)->Destruct(); }            // 0x00421cf0
 };
@@ -1904,7 +1968,6 @@ extern "C" void* __cdecl Renderer_0067dd50() throw(...);
 static __forceinline IWindowMgr_b148c0* FUN_0067dd50() { return (IWindowMgr_b148c0*)Renderer_0067dd50(); }       // 0x0067dd50
 namespace SP { class cIConfigManager; cIConfigManager* ConfigManager(); }
 static __forceinline IConfig_b148c0* ConfigManager() { return (IConfig_b148c0*)SP::ConfigManager(); }      // 0x0067dd30
-static __forceinline IDistGrid_b148c0* DebugDrawGrid() { return (IDistGrid_b148c0*)SP::ActiveTerrainSphere(); }  // 0x00f48aa0
 float __cdecl FUN_00b0f060(float lo, float hi, float x);
 extern "C" float VectorLength(const cSPVector3* v) throw(...);           // 0x0040ae50
 float* __cdecl FUN_005ce2a0(float* out, const float* in);   // 0x005ce2a0
@@ -1914,12 +1977,6 @@ Vec3_b148c0* __cdecl QuatRotate(Vec3_b148c0* out, const Vec3_b148c0* v, const Qu
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* in); }
 static __forceinline void normalized_safe(Vec3_b148c0* out, const Vec3_b148c0* in) { SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (const rw::math::fpu::Vector3Template<float, 0>*)in); }  // 0x00449c20
 extern "C" double acos(double);
-
-static __forceinline float ClampF_b148c0(float v, float lo, float hi)
-{
-    __m128 r = _mm_min_ss(_mm_max_ss(_mm_set_ss(v), _mm_set_ss(lo)), _mm_set_ss(hi));
-    return _mm_cvtss_f32(r);
-}
 
 struct cTerrainCameraController_b148c0 {
     char  pad00[0x10];
@@ -1981,14 +2038,135 @@ struct cTerrainCameraController_b148c0 {
     void   FUN_00b16270();               // 0x00b16270
 };
 
-static inline void SetYawTarget_b148c0(FloatBlock_b148c0& b, float t)
+// ---- helpers for the camera update below ----
+static __forceinline bool SameValue_b148c0(const Vec3_b148c0& a, const Vec3_b148c0& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static __forceinline bool SameValue_b148c0(const Quat_b148c0& a, const Quat_b148c0& b) { return a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w; }
+// The springs' setters (0x00b0fa70, 0x00b0fae0, 0x00f4ff00), inlined: a new target starts a movement from the current
+// value; with `force` every position jumps there and the rates are zeroed.
+static __forceinline void SetTarget_b148c0(FloatBlock_b148c0& b, const float& value, bool force = false)
 {
-    if (t != b.target) {
-        b.target = t;
+    if (force) {
+        b.start = b.current = b.end = b.target = value;
+        const float rate = value * 0.0f;
+        b.velocity = rate;
+        b.targetVelocity = rate;
+        b.targetChanged = false;
+        b.targetMoving = false;
+        return;
+    }
+    if (value != b.target) {
         b.start = b.current;
+        b.target = value;
         b.targetChanged = true;
     }
 }
+static __forceinline void SetTarget_b148c0(DirBlock_b148c0& b, const Vec3_b148c0& value, bool force = false)
+{
+    if (force) {
+        b.target = value;
+        b.end = value;
+        b.current = value;
+        b.start = value;
+        const Vec3_b148c0 scaled = value;
+        b.velocity.x = scaled.x * 0.0f;
+        b.velocity.y = scaled.y * 0.0f;
+        b.velocity.z = scaled.z * 0.0f;
+        b.targetVelocity = b.velocity;
+        b.targetChanged = false;
+        b.targetMoving = false;
+    } else if (!SameValue_b148c0(value, b.target)) {
+        b.start = b.current;
+        b.target = value;
+        b.targetChanged = true;
+    }
+}
+static __forceinline void SetTarget_b148c0(OrientBlock_b148c0& b, const Quat_b148c0& value, bool force = false)
+{
+    if (force) {
+        b.target = value;
+        b.end = value;
+        b.current = value;
+        b.start = value;
+        b.velocity.x = value.x * 0.0f;
+        b.velocity.y = value.y * 0.0f;
+        b.velocity.z = value.z * 0.0f;
+        b.velocity.w = value.w * 0.0f;
+        const Quat_b148c0 rate = b.velocity;
+        b.targetVelocity.x = rate.x;
+        b.targetVelocity.y = rate.y;
+        b.targetVelocity.z = rate.z;
+        b.targetVelocity.w = rate.w;
+        b.targetChanged = false;
+        b.targetMoving = false;
+        return;
+    }
+    if (!SameValue_b148c0(value, b.target)) {
+        b.start = b.current;
+        b.target = value;
+        b.targetChanged = true;
+    }
+}
+// The float spring's version of 0x00b0fbe0, inlined.
+static __forceinline void Reset_b148c0(FloatBlock_b148c0& b, float duration)
+{
+    b.targetTime = duration;
+    b.targetVelocity *= 0.0f;
+    b.end = b.target;
+    b.currentTime = 0.0f;
+    b.targetChanged = false;
+}
+struct Vec2_b148c0 {
+    float x, y;
+    Vec2_b148c0() {}
+    Vec2_b148c0(float x, float y) : x(x), y(y) {}
+    Vec2_b148c0(const Vec2_b148c0& v) : x(v.x), y(v.y) {}
+};
+
+// 0x00b10200, the camera's position (direction times radius).  Its matched copy is in SPTerrain/SPTerrainCameraController.cpp;
+// The camera update below keeps xmm4-xmm6 and ecx over calls to it, so the compiler must see the body in this file.
+extern "C" unsigned char g_0167bd60[];
+extern "C" unsigned char g_0167bd64[];
+extern "C" unsigned char g_0167bd68[];
+extern "C" unsigned char g_0167bd6c[];
+__declspec(noinline) float* cTerrainCameraController_b148c0::GetAnchorDirection0()
+{
+    Vec3_b148c0 direction;
+    if ((unsigned char)((unsigned char)(*(unsigned char*)g_0167bd6c) & (unsigned char)1) == (unsigned char)0)
+        *(int*)g_0167bd6c = *(int*)g_0167bd6c | 1;
+    float distance = radius.current;
+    direction.x = dir.current.x;
+    direction.y = dir.current.y;
+    direction.z = dir.current.z;
+    *(float*)g_0167bd60 = direction.x * distance;
+    *(float*)g_0167bd64 = direction.y * distance;
+    *(float*)g_0167bd68 = direction.z * distance;
+    return (float*)g_0167bd60;
+}
+
+static __forceinline cSPVector3 CameraScaledPoint(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
+static __forceinline float CameraGroundLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y); }
+// a times b.  b is copied first, so `out` may be the same object.
+static __forceinline const Quat_b148c0* CameraQuatMul(Quat_b148c0* out, const Quat_b148c0& a, const Quat_b148c0* __restrict b)
+{
+    const Quat_b148c0 second = *b;
+    return QuatMul(out, &a, &second);
+}
+// A step on the ground, turned by the heading and the anchor's orientation.
+static __forceinline cSPVector3 CameraStepRotated(const cSPVector3& step, const Quat_b148c0& orientation, float yaw)
+{
+    cSurfaceOrientation turn;
+    return *(const cSPVector3*)QuatRotate((Vec3_b148c0*)&cSPVector3(), (const Vec3_b148c0*)&step,
+        CameraQuatMul((Quat_b148c0*)&turn, orientation, FUN_0059b060((Quat_b148c0*)&turn, (const Vec3_b148c0*)&gYawUpAxis, yaw)));
+}
+
+// How far a key held for `time` seconds has ramped up.
+static __forceinline float CameraKeyRamp(float& time, const float& dt, const float& rampTime)
+{
+    time = time + dt;
+    return FUN_00b0f060(0.0f, rampTime, time);
+}
+static __forceinline bool CameraKeyDown(IInput_b148c0* in, bool enabled, int key) { return enabled && in->IsDown(key); }
 
 // @ 0x00b148c0
 void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, float pitchDelta, float zoom, float dt)
@@ -2001,32 +2179,15 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
     float stepX = 0.0f;
     float stepY = 0.0f;
 
-    if (0.0f < fabsf(yawDelta)) {
-        float t = yaw.target + yawDelta;
-        if (t != yaw.target) {
-            yaw.target = t;
-            yaw.start = yaw.current;
-            yaw.targetChanged = true;
-        }
-    }
-    if (0.0f < fabsf(pitchDelta)) {
-        float t = pitch.target + pitchDelta;
-        t = ClampF_b148c0(t, mMinPitch, mMaxPitch);
-        if (t != pitch.target) {
-            pitch.target = t;
-            pitch.start = pitch.current;
-            pitch.targetChanged = true;
-        }
-    }
+    if (fabsf(yawDelta) > 0.0f)
+        SetTarget_b148c0(yaw, yaw.target + yawDelta);
+    if (fabsf(pitchDelta) > 0.0f)
+        SetTarget_b148c0(pitch, SseClamp(pitch.target + pitchDelta, mMinPitch, mMaxPitch));
 
-    if ((mButtons >> 0x11) & 1)
+    if (((unsigned char)(mButtons >> 0x11)) & 1)
         return;
 
-    if (mKey5 == 0 || mBallisticMotion) {
-        g_bbf0 = 0;
-        g_bbf4 = 0;
-        return;
-    }
+    if (mKey5 != 0 && !mBallisticMotion) {
 
     float rot = 0.0f;
     IInput_b148c0* in = GameInputManager();
@@ -2035,61 +2196,55 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
     bool rotFlag = false;
 
     if (mKeyboardFlags == 0) {
-        if (mbKeyboard && in->IsDown(1)) {
-            g_ballistA = g_ballistA + dt;
-            float e = FUN_00b0f060(0.0f, mKeyRampTime, g_ballistA);
+        if (CameraKeyDown(in, mbKeyboard, 1)) {
+            float e = CameraKeyRamp(g_ballistA, dt, mKeyRampTime);
             movedFlag = true;
             stepY = -(e * mKeyMoveScale);
         } else {
             g_ballistA = 0.0f;
         }
-        if (mbKeyboard && in->IsDown(2)) {
-            g_ballistB = g_ballistB + dt;
-            float e = FUN_00b0f060(0.0f, mKeyRampTime, g_ballistB);
+        if (CameraKeyDown(in, mbKeyboard, 2)) {
+            float e = CameraKeyRamp(g_ballistB, dt, mKeyRampTime);
             movedFlag = true;
             stepY = e * mKeyMoveScale + stepY;
         } else {
             g_ballistB = 0.0f;
         }
-        if (mbKeyboard && in->IsDown(4)) {
-            g_ballistC = g_ballistC + dt;
-            float e = FUN_00b0f060(0.0f, mKeyRampTime, g_ballistC);
+        if (CameraKeyDown(in, mbKeyboard, 4)) {
+            float e = CameraKeyRamp(g_ballistC, dt, mKeyRampTime);
             movedFlag = true;
             stepX = -(e * mKeyMoveScale);
         } else {
             g_ballistC = 0.0f;
         }
-        if (mbKeyboard && in->IsDown(3)) {
-            g_ballistD = g_ballistD + dt;
-            float e = FUN_00b0f060(0.0f, mKeyRampTime, g_ballistD);
+        if (CameraKeyDown(in, mbKeyboard, 3)) {
+            float e = CameraKeyRamp(g_ballistD, dt, mKeyRampTime);
             movedFlag = true;
             stepX = e * mKeyMoveScale + stepX;
         } else {
             g_ballistD = 0.0f;
         }
-        if (mUIZoomOut || (mbKeyboard && in->IsDown(9))) {
+        if (mUIZoomOut || CameraKeyDown(in, mbKeyboard, 9)) {
             zoom = mZoomStep;
             mUIZoomIn = true;
             zoomFlag = true;
         }
-        if (mUIRotateR || (mbKeyboard && in->IsDown(0x10))) {
+        if (mUIRotateR || CameraKeyDown(in, mbKeyboard, 0x10)) {
             zoom = -mZoomStep;
             mUIZoomIn = true;
             zoomFlag = true;
         }
     }
 
-    if (mUIRotateL || (mbKeyboard && in->IsDown(0x12))) {
-        g_rotL = g_rotL + dt;
-        float e = FUN_00b0f060(0.0f, mKeyRampTime, g_rotL);
+    if (mUIRotateL || CameraKeyDown(in, mbKeyboard, 0x12)) {
+        float e = CameraKeyRamp(g_rotL, dt, mKeyRampTime);
         rotFlag = true;
         rot = e * mKeyRotScale;
     } else {
         g_rotL = 0.0f;
     }
-    if (mb17 || (mbKeyboard && in->IsDown(0x11))) {
-        g_rotR = g_rotR + dt;
-        float e = FUN_00b0f060(0.0f, mKeyRampTime, g_rotR);
+    if (mb17 || CameraKeyDown(in, mbKeyboard, 0x11)) {
+        float e = CameraKeyRamp(g_rotR, dt, mKeyRampTime);
         rotFlag = true;
         rot = rot - e * mKeyRotScale;
     } else {
@@ -2099,9 +2254,7 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
     float altThreshold = g_varMap.GetVar("alt_zoom_threshold");
 
     if (mPlayerPreferredPhi > 0.0f) {
-        float t = mPlayerPreferredPhi - dt;
-        float z = 0.0f;
-        mPlayerPreferredPhi = MaxRef(t, z);
+        mPlayerPreferredPhi = MaxRef(mPlayerPreferredPhi - dt, 0.0f);
     }
     if (zoom > 0.0f && !mAltZoomMode && altThreshold >= mDistance.current) {
         if (mPlayerPreferredPhi == 0.0f) {
@@ -2123,30 +2276,17 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
     mScrollSens = g_varMap.GetVar("mouse_scroll_sensitivity");
 
     {
-        float d = g_varMap.GetVar("distance");
-        float lo = 0.1f;
-        float t = MaxRef(d, lo);
-        if (fabsf(mDistance.target - t) > 1.5258789e-05f && t != mDistance.target) {
-            mDistance.start = mDistance.current;
-            mDistance.target = t;
-            mDistance.targetChanged = true;
-        }
+        const float distance = MaxRef(0.1f, g_varMap.GetVar("distance"));
+        if (fabsf(mDistance.target - distance) > 1.5258789e-05f)
+            SetTarget_b148c0(mDistance, distance);
     }
-    {
-        float h = g_varMap.GetVar("min_height");
-        float lo = 0.1f;
-        mMinHeight = MaxRef(h, lo);
-    }
+    mMinHeight = MaxRef(0.1f, g_varMap.GetVar("min_height"));
     mMaxPitch = g_varMap.GetVar("max_pitch") * kDegToRad;
     mMinPitch = g_varMap.GetVar("min_pitch") * kDegToRad;
     {
-        float p = g_varMap.GetVar("pitch") * kDegToRad;
-        p = ClampF_b148c0(p, mMinPitch, mMaxPitch);
-        if (fabsf(pitch.target - p) > 1.5258789e-05f && p != pitch.target) {
-            pitch.start = pitch.current;
-            pitch.target = p;
-            pitch.targetChanged = true;
-        }
+        const float p = SseClamp(g_varMap.GetVar("pitch") * kDegToRad, mMinPitch, mMaxPitch);
+        if (fabsf(pitch.target - p) > 1.5258789e-05f)
+            SetTarget_b148c0(pitch, p);
     }
 
     if (mMouseScrollIsActive) {
@@ -2154,10 +2294,10 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
         IViewer_b148c0* w2 = w->GetRectOwner();
         int rect[4];
         w2->GetViewport(rect);
-        int cy2 = (rect[3] + rect[1]) / 2;
-        int cx2 = (rect[2] + rect[0]) / 2;
-        float nx = ClampF_b148c0((mMouseX - mWinOffsetX) / (float)cx2, -1.0f, 1.0f);
-        float ny = ClampF_b148c0((mMouseY - mWinOffsetY) / (float)cy2, -1.0f, 1.0f);
+        int cy2 = (rect[1] + rect[3]) / 2;
+        int cx2 = (rect[0] + rect[2]) / 2;
+        float nx = SseClamp((mMouseX - mWinOffsetX) / (float)cx2, -1.0f, 1.0f);
+        float ny = SseClamp((mMouseY - mWinOffsetY) / (float)cy2, -1.0f, 1.0f);
         stepX = fabsf(nx) * nx * mScrollSens + stepX;
         stepY = stepY - fabsf(ny) * ny * mScrollSens;
     } else {
@@ -2169,18 +2309,15 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
             edgeOk = true;
         int cfg = ConfigManager()->Lookup(0x636ec26);
         if (cfg != 0 && mDoEdgeScroll && edgeOk) {
-            float ty = g_varMap.GetVar("yaw") * kDegToRad;
-            if (fabsf(yaw.target - ty) > 0.0f && ty != yaw.target) {
-                yaw.target = ty;
-                yaw.start = yaw.current;
-                yaw.targetChanged = true;
-            }
-            float ax = -g_varMap.GetVar("anchor_delta_x");
-            float ay = -g_varMap.GetVar("anchor_delta_y");
-            if (ax != 0.0f || ay != 0.0f) {
-                float s = mEdgeScrollSens;
-                stepX = ax * s * dt + stepX;
-                stepY = stepY - ay * s * dt;
+            const float heading = g_varMap.GetVar("yaw") * kDegToRad;
+            if (fabsf(yaw.target - heading) > 0.0f)
+                SetTarget_b148c0(yaw, heading);
+            cSPVector3 delta;
+            delta.x = -g_varMap.GetVar("anchor_delta_x");
+            delta.y = -g_varMap.GetVar("anchor_delta_y");
+            if (delta.x != 0.0f || delta.y != 0.0f) {
+                stepX += delta.x * mEdgeScrollSens * dt;
+                stepY -= delta.y * mEdgeScrollSens * dt;
                 if (GetCurrentGameMode() == 0x1654c02 || GetCurrentGameMode() == 0x1654c04) {
                     IServer_s00b181d0* ms = MessageServer();
                     if (ms) {
@@ -2193,161 +2330,96 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
     }
 
     {
-        float kr = g_varMap.GetVar("keyboard_rotate") * kDegToRad;
-        if (0.0f < fabsf(kr)) {
-            float t = yaw.target + kr;
-            if (t != yaw.target) {
-                yaw.target = t;
-                yaw.start = yaw.current;
-                yaw.targetChanged = true;
-            }
-        }
+        const float turn = g_varMap.GetVar("keyboard_rotate") * kDegToRad;
+        if (fabsf(turn) > 0.0f)
+            SetTarget_b148c0(yaw, yaw.target + turn);
     }
 
     bool moving = (stepX != 0.0f || stepY != 0.0f);
     bool decel = !moving && g_wasMoving != 0;
-    static float s_speed = mDecelSpeed;
     g_wasMoving = moving;
+    static float s_speed = mDecelSpeed;
 
     if (decel) {
         float len = VectorLength((const cSPVector3*)&dir.velocity) * s_speed * 250.0f;
-        float in2[2];
-        in2[0] = g_lastDeltaX;
-        in2[1] = g_lastDeltaY;
-        float out[2];
-        float* r = FUN_005ce2a0(out, in2);
-        stepX = r[0] * len;
-        stepY = r[1] * len;
+        const Vec2_b148c0 last(g_lastDeltaX, g_lastDeltaY);
+        const Vec2_b148c0 direction(*(const Vec2_b148c0*)FUN_005ce2a0((float*)&Vec2_b148c0(), &last.x));
+        stepX = direction.x * len;
+        stepY = direction.y * len;
     }
 
     if (moving || decel) {
-        g_lastDeltaX = stepX;
-        g_lastDeltaY = stepY;
-        if (!mStopCameraTarget) {
-            Vec3_b148c0 v;
-            v.x = -stepX;
-            v.y = -stepY;
-            v.z = 0.0f;
-            Quat_b148c0 qt;
-            Quat_b148c0 q0 = *FUN_0059b060(&qt, (const Vec3_b148c0*)&gYawUpAxis, yaw.current);
-            Quat_b148c0 qm;
-            Quat_b148c0* qp = QuatMul(&qm, &orient.current, &q0);
-            Vec3_b148c0 rv;
-            Vec3_b148c0* rp = QuatRotate(&rv, &v, qp);
-            float rx = rp->x, ry = rp->y, rz = rp->z;
-            float* p = GetAnchorDirection0();
-            Vec3_b148c0 d;
-            d.x = p[0] - rx;
-            d.y = p[1] - ry;
-            d.z = p[2] - rz;
-            Vec3_b148c0 n;
-            normalized_safe(&n, &d);
-            dir.Set(&n, 0);
-            IDistGrid_b148c0* dg = DebugDrawGrid();
-            if (dg) {
-                float h = dg->GetMapSet()->GetHeightAt(&n);
-                float h0 = dg->GetBaseHeight();
-                const float* pm = (h0 > h) ? &h0 : &h;
-                float rr = mMinHeight + *pm;
-                if (rr != radius.target) {
-                    radius.start = radius.current;
-                    radius.target = rr;
-                    radius.targetChanged = true;
-                }
-                Quat_b148c0 q;
-                dg->BuildSurfaceOrientation(&q, &n, &orient.current);
-                orient.Set(&q, 0);
-            }
-        } else {
-            float* p = GetAnchorDirection0();
-            float x = p[0];
-            float y = p[1];
-            float r = radius.current;
-            float hyp = sqrtf(y * y + x * x);
-            float ang = (float)acos((double)(x / hyp));
-            float* p2 = GetAnchorDirection0();
-            float az = fabsf(p2[2]);
-            float t3 = az * 3.0f;
-            float k = (t3 + r) / (r * 6.0f);
-            float f2 = (r * 2.0f + t3) / r;
-            if (0.0f > p[1])
-                ang = -ang;
-            Vec3_b148c0 pos;
-            pos.x = x;
-            pos.y = y;
-            pos.z = 0.0f;
+        // both arms store the step first: retail tests the flag before the two stores
+        if (mStopCameraTarget) {
+            g_lastDeltaX = stepX;
+            g_lastDeltaY = stepY;
+            const cSPVector3& anchor = *(const cSPVector3*)GetAnchorDirection0();
+            cSPVector3 pos(anchor.x, anchor.y, 0.0f);
+            const float r = radius.current;
+            const float across = CameraGroundLength(pos);
+            float angle = (float)acos((double)(anchor.x / across));
+            const cSPVector3& axis = *(const cSPVector3*)GetAnchorDirection0();
+            const float height = fabsf(axis.z);
+            const float turnRange = r * 6.0f;
+            const float turnReach = height * 3.0f + r;
+            const float turnScale = turnReach / turnRange;
+            const float riseRange = r * 2.0f + height * 3.0f;
+            const float riseScale = riseRange / r;
+            if (anchor.y < 0.0f)
+                angle = -angle;
             if (stepX != 0.0f) {
-                float a = k / stepX + ang;
-                pos.x = cosf(a) * hyp;
-                pos.y = sinf(a) * hyp;
+                const float turn = turnScale / stepX;
+                const float a = turn + angle;
+                pos.x = cosf(a) * across;
+                pos.y = sinf(a) * across;
             }
-            pos.z = p[2];
+            pos.z = anchor.z;
             if (stepY != 0.0f) {
-                float z = f2 * stepY + p[2];
-                pos.z = z;
-                if (z > r)
+                pos.z += riseScale * stepY;
+                if (pos.z > r)
                     pos.z = r;
-                else if (-r > z)
+                else if (pos.z < -r)
                     pos.z = -r;
             }
             if (!mb390) {
                 if (!mStopCameraTarget) {
-                    FUN_00b13bb0(&pos, 0);
+                    FUN_00b13bb0((Vec3_b148c0*)&pos, 0);
                 } else {
-                    if (yaw.target != 0.0f) {
-                        yaw.start = yaw.current;
-                        yaw.target = 0.0f;
-                        yaw.targetChanged = true;
-                    }
-                    IDistGrid_b148c0* dg = DebugDrawGrid();
-                    if (dg) {
-                        float h0 = dg->GetBaseHeight();
-                        float h = dg->GetMapSet()->GetHeightAt(&pos);
-                        const float* pm = (h0 > h) ? &h0 : &h;
-                        float rr = mMinHeight + *pm;
-                        float inv = 1.0f / sqrtf((pos.z * pos.z + (pos.y * pos.y + pos.x * pos.x)) + 1e-08f);
-                        Vec3_b148c0 dn;
-                        dn.x = inv * pos.x;
-                        dn.y = inv * pos.y;
-                        dn.z = inv * pos.z;
-                        if (rr != radius.target) {
-                            radius.start = radius.current;
-                            radius.target = rr;
-                            radius.targetChanged = true;
-                        }
-                        if (dn.x != dir.target.x || dn.y != dir.target.y || dn.z != dir.target.z) {
-                            dir.start = dir.current;
-                            dir.target = dn;
-                            dir.targetChanged = true;
-                        }
-                        Vec3_b148c0 sp;
-                        sp.z = dn.z * rr;
-                        sp.y = dn.y * rr;
-                        sp.x = dn.x * rr;
-                        float inv2 = 1.0f / sqrtf(sp.z * sp.z + sp.y * sp.y + sp.x * sp.x);
-                        Vec3_b148c0 dd;
-                        dd.x = inv2 * sp.x;
-                        dd.y = sp.y * inv2;
-                        dd.z = sp.z * inv2 - -1.0f;
-                        Quat_b148c0 q;
-                        dg->BuildSurfaceOrientationDir(&q, &sp, &dd);
-                        if (q.x != orient.target.x || q.y != orient.target.y ||
-                            q.z != orient.target.z || q.w != orient.target.w) {
-                            orient.start = orient.current;
-                            orient.target = q;
-                            orient.targetChanged = true;
-                        }
+                    SetTarget_b148c0(yaw, 0.0f);
+                    SP::cTerrainSphere* sphere = SP::ActiveTerrainSphere();
+                    if (sphere) {
+                        const float& highest = MaxRef(((SP::cTerrainMapSet*)((ICameraSphere*)sphere)->GetMapSet())->GetHeightAt(pos), ((cTerrainSphere_b12890*)sphere)->GetRadius());
+                        const float groundRadius = mMinHeight + highest;
+                        const cSPVector3 direction(CameraNormalizedSafe(pos));
+                        SetTarget_b148c0(radius, groundRadius);
+                        SetTarget_b148c0(dir, (const Vec3_b148c0&)direction);
+                        const cSPVector3 surface((const CameraVector&)CameraScaledPoint(direction, groundRadius));
+                        const cSPVector3 down(0.0f, 0.0f, -1.0f);
+                        cSurfaceOrientation orientation = ((cTS143*)sphere)->BuildSurfaceOrientation(surface, CameraDifference(CameraNormalized(surface), down));
+                        SetTarget_b148c0(orient, (const Quat_b148c0&)orientation);
                     }
                 }
+            }
+        } else {
+            g_lastDeltaX = stepX;
+            g_lastDeltaY = stepY;
+            const cSPVector3 turned(CameraStepRotated(cSPVector3(-stepX, -stepY, 0.0f), orient.current, yaw.current));
+
+            Vec3_b148c0 direction;
+            normalized_safe(&direction, (const Vec3_b148c0*)&cSPVector3(CameraDifference(*(const CameraVector*)GetAnchorDirection0(), turned)));
+            dir.Set(&direction, 0);
+            SP::cTerrainSphere* sphere = SP::ActiveTerrainSphere();
+            if (sphere) {
+                const float ground = ((SP::cTerrainMapSet*)((ICameraSphere*)sphere)->GetMapSet())->GetHeightAt((const cSPVector3&)direction);
+                const float water = ((cTerrainSphere_b12890*)sphere)->GetRadius();
+                SetTarget_b148c0(radius, mMinHeight + MaxRef(ground, water));
+                const cSurfaceOrientation orientation = ((cTS143*)sphere)->BuildSurfaceOrientationV((const cSPVector3&)direction, (const cSurfaceOrientation&)orient.current);
+                orient.Set((const Quat_b148c0*)&orientation, 0);
             }
         }
         if (decel) {
             dir.Reset(s_speed);
-            radius.end = radius.target;
-            radius.targetTime = s_speed;
-            radius.targetVelocity = radius.targetVelocity * 0.0f;
-            radius.currentTime = 0.0f;
-            radius.targetChanged = false;
+            Reset_b148c0(radius, s_speed);
             orient.Reset(s_speed);
         }
     }
@@ -2359,6 +2431,7 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
     if (rotFlag)
         MessageServer()->Post5(0x7bb7347, 0, 0);
 
+    }
     g_bbf0 = 0;
     g_bbf4 = 0;
 }
@@ -2751,88 +2824,128 @@ static inline void PushHit_b172b0(HitReport_b172b0* o, void* ref, const float* l
   o->acc[2] += loc[2];
 }
 
+// The order of the squares in a length differs from one use to the next in retail, hence the four spellings.
+static __forceinline cSPVector3 ReachDifference_b17810(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float ReachLength_b17810(const cSPVector3& v)
+{
+    float fSum = v.z * v.z;
+    fSum += v.y * v.y;
+    fSum += v.x * v.x;
+    return sqrtf(fSum);
+}
+static __forceinline bool ReachHit_b17810(void* pShape, const void* a, const void* b, float* pOut) { return FUN_00b16520(pShape, (void*)a, (void*)b, g_1567e1c, pOut) != 0; }
+static __forceinline float ReachLengthOf_b17810(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float ReachLengthXYZ_b17810(const cSPVector3& v)
+{
+    float fSum = v.x * v.x;
+    fSum += v.y * v.y;
+    fSum += v.z * v.z;
+    return sqrtf(fSum);
+}
+static __forceinline float ReachLengthXZY_b17810(const cSPVector3& v)
+{
+    float fSum = v.x * v.x;
+    fSum += v.z * v.z;
+    fSum += v.y * v.y;
+    return sqrtf(fSum);
+}
+struct ReachTarget_b17810 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual const cSPVector3* GetPosition();            // +0x2c
+};
+struct ReachShape_b17810 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25();
+    virtual void Update();                              // +0x68
+    char  mPad004[0x258 - 0x34 - 4];
+    float mfInner;                                      // +0x224 (+0x258 of the city)
+    float mfOuter;                                      // +0x228
+};
+struct ReachWall_b17810 {
+    char              mPad000[0x34];
+    ReachShape_b17810 mShape;                           // +0x34
+};
+struct ReachCity_b17810 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26();
+    virtual ReachWall_b17810* GetWall();                // +0x6c
+};
+static __forceinline bool ReachInside_b17810(float fLength, float fInner, float fOuter) { return fLength < fOuter && fLength > fInner; }
+
+// Whether a tool's shape touches the wall of the city next to it, and where.
 // @ 0x00b17810
 char __cdecl FUN_00b17810(ToolShape* t, HitResult_b172b0* out)
 {
-  float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
-  cPlanetModel* pm = PlanetModel();
-  float bound = pm->GetRadiusAt((const Vec3_b181d0*)t) + cfg;
+    const cSPVector3& position = *(const cSPVector3*)t;
+    const float fHeight = *(float*)((char*)FUN_00bcebc0() + 8);
+    const float fLimit = PlanetModel()->GetRadiusAt((const Vec3_b181d0*)t) + fHeight;
+    if (ReachLengthOf_b17810(position) < fLimit) {
+        if (t->vec.begin == t->vec.end)
+            t->FUN_00b172b0();
+        t->radius = ReachLengthXYZ_b17810(ReachDifference_b17810((const cSPVector3&)t->vec.begin[0], (const cSPVector3&)t->vec.begin[8])) * 0.5f;
+        if (t->obj1 == 0 && t->obj0 == 0)
+            FUN_00b175e0(t, (Vec3_b172b0*)t);
+        if (t->obj1 != 0) {
+            const cSPVector3& center = *((ReachTarget_b17810*)((char*)t->obj1 + 0x120))->GetPosition();
+            ReachWall_b17810* const pWall = ((ReachCity_b17810*)t->obj1)->GetWall();
+            const unsigned nFlags = *(const unsigned*)((const char*)pWall + 0x84);
+            if ((nFlags & 0x10) == 0 || (nFlags & 0x20) != 0) {
+                const float fInner = pWall->mShape.mfInner;
+                const float fOuter = pWall->mShape.mfOuter;
+                ReachShape_b17810* const pShape = &pWall->mShape;
+                pShape->Update();
 
-  double dx = (double)t->f[0];
-  double dy = (double)t->f[1];
-  double dz = (double)t->f[2];
-  if (sqrt(dx * dx + dy * dy + dz * dz) >= (double)bound)
-    return 0;
+                const float fFirst = ReachLengthXZY_b17810(ReachDifference_b17810((const cSPVector3&)t->vec.begin[6], center));
+                const float fSecond = ReachLength_b17810(ReachDifference_b17810((const cSPVector3&)t->vec.begin[8], center));
+                const bool bFirst = ReachInside_b17810(fFirst, fInner, fOuter);
+                const bool bSecond = ReachInside_b17810(fSecond, fInner, fOuter);
+                if (bFirst || bSecond) {
+                    Vec3_b172b0 contact;
+                    if (ReachHit_b17810(pShape, &t->vec.begin[6], &t->vec.begin[8], &contact.x)) {
+                        if (out) {
+                            out->p = contact;
+                            out->type = 1;
+                        }
+                        return 1;
+                    }
+                    if (ReachHit_b17810(pShape, &t->vec.begin[8], &t->vec.begin[6], &contact.x)) {
+                        if (out) {
+                            out->p = contact;
+                            out->type = 2;
+                        }
+                        return 1;
+                    }
+                    if (ReachHit_b17810(pShape, t, &t->vec.begin[7], &contact.x)) {
+                        if (out) {
+                            out->p = contact;
+                            out->type = 4;
+                        }
+                        return 1;
+                    }
 
-  if (t->vec.begin == t->vec.end)
-    t->FUN_00b172b0();
-
-  Vec3_b172b0* v = t->vec.begin;
-  double ax = (double)v[0].x - (double)v[8].x;
-  double az = (double)v[0].z - (double)v[8].z;
-  double ay = (double)v[0].y - (double)v[8].y;
-  t->radius = (float)(sqrt(ax * ax + az * az + ay * ay) * 0.5f);
-
-  if (t->obj1 == 0 && t->obj0 == 0)
-    FUN_00b175e0(t, (Vec3_b172b0*)t);
-
-  if (t->obj1 == 0)
-    return 0;
-
-  int obj = t->obj1;
-  Vec3_b172b0* o = (Vec3_b172b0*)VtP_b175e0((char*)obj + 0x120, 0x2c)((char*)obj + 0x120);
-  ShapeSubObj_b172b0* sub = (ShapeSubObj_b172b0*)VtP_b175e0((void*)obj, 0x6c)((void*)obj);
-
-  unsigned fl = sub->flags;
-  if ((fl & 0x10) != 0 && (fl & 0x20) == 0)
-    return 0;
-
-  float f3 = sub->f258;
-  float f2 = sub->f25c;
-  void* edi = (char*)sub + 0x34;
-  VtV_b172b0(edi, 0x68)(edi);
-
-  Vec3_b172b0* e = t->vec.begin;
-  float lax = e[6].x - o->x, lay = e[6].y - o->y, laz = e[6].z - o->z;
-  float lbx = e[8].x - o->x, lby = e[8].y - o->y, lbz = e[8].z - o->z;
-  double len1 = sqrt((double)lay * lay + ((double)laz * laz + (double)lax * lax));
-  double len2 = sqrt((double)lbx * lbx + ((double)lby * lby + (double)lbz * lbz));
-
-  bool hitA = ((double)f2 > len1) && ((float)len1 > f3);
-  bool hitB = ((double)f2 > len2) && ((float)len2 > f3);
-
-  if (hitA || hitB) {
-    float contact[3];
-    if (FUN_00b16520(edi, &e[6], &e[8], g_1567e1c, contact)) {
-      if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 1; }
-      return 1;
-    }
-    if (FUN_00b16520(edi, &e[8], &e[6], g_1567e1c, contact)) {
-      if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 2; }
-      return 1;
-    }
-    if (FUN_00b16520(edi, t, &e[7], g_1567e1c, contact)) {
-      if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 4; }
-      return 1;
-    }
-
-    float ox = o->x - t->f[0], oy = o->y - t->f[1], oz = o->z - t->f[2];
-    double dist = sqrt((double)ox * ox + ((double)oy * oy + (double)oz * oz));
-    if (dist < (double)f2 && (double)f3 < dist) {
-      float scaled[3];
-      scaled[0] = t->f[0] * g_13ef54c;
-      scaled[1] = t->f[1] * g_13ef54c;
-      scaled[2] = t->f[2] * g_13ef54c;
-      if (FUN_00b16520(edi, scaled, t, g_1567e1c, contact)) {
-        if (FUN_00b16520(edi, o, t, g_1567e1c, contact)) {
-          if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 3; }
-          return 1;
+                    const float fDistance = ReachLength_b17810(ReachDifference_b17810(center, position));
+                    if (ReachInside_b17810(fDistance, fInner, fOuter)) {
+                        const cSPVector3 above(position.x * 1.1f, position.y * 1.1f, position.z * 1.1f);
+                        if (ReachHit_b17810(pShape, (void*)&above, t, &contact.x) && ReachHit_b17810(pShape, (void*)&center, t, &contact.x)) {
+                            if (out) {
+                                out->p = contact;
+                                out->type = 3;
+                            }
+                            return 1;
+                        }
+                    }
+                }
+            }
         }
-      }
     }
-  }
-
-  return 0;
+    return 0;
 }
 
 // @ 0x00b17c10

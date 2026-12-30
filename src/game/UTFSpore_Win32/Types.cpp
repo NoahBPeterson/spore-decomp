@@ -73,68 +73,63 @@ inline float FUN_0095e040(const float* m)
          - m00*m12*m21 - m01*m10*m22 - m02*m11*m20;
 }
 
+// The determinant of a 3x3 matrix, by its first row.
+static __forceinline float Det3(float a1, float a2, float a3, float b1, float b2, float b3, float c1, float c2, float c3)
+{
+    return a1 * (b2 * c3 - b3 * c2) + a2 * (b3 * c1 - b1 * c3) + a3 * (b1 * c2 - b2 * c1);
+}
 // @ 0x0095e0b0
+// Inverts a 4x4 matrix by its cofactors; false when the determinant is too small.
 extern "C" char __cdecl MatInvertFull(void* pv, void* ov)
 {
-    const float* p = (const float*)pv;
-    float* o = (float*)ov;
-    float fVar1 = p[10];
-    float fVar2 = p[0xb];
-    float fVar3 = p[0xe];
-    float fVar4 = p[9];
-    float fVar5 = p[5];
-    float fVar6 = p[4];
-    float fVar7 = p[6];
-    float fVar8 = p[7];
-    float fVar9 = p[8];
-    float fVar10 = p[0xc];
-    float fVar29 = p[0xd];
-    float fVar11 = p[0xf];
-    float fVar21 = fVar11 * fVar1 - fVar3 * fVar2;
-    float fVar17 = fVar29 * fVar2 - fVar11 * fVar4;
-    float fVar12 = fVar11 * fVar4 - fVar29 * fVar2;
-    float fVar27 = fVar3 * fVar4 - fVar29 * fVar1;
-    float fVar28 = (fVar27 * fVar8 + fVar17 * fVar7) + fVar21 * fVar5;
-    float fVar24 = fVar10 * fVar2 - fVar11 * fVar9;
-    float fVar18 = fVar3 * fVar9 - fVar10 * fVar1;
-    float fVar19 = -((fVar18 * fVar8 + fVar24 * fVar7) + fVar21 * fVar6);
-    float fVar13 = fVar10 * fVar1 - fVar3 * fVar9;
-    float fVar22 = fVar29 * fVar9 - fVar10 * fVar4;
-    float fVar25 = (fVar22 * fVar8 + fVar12 * fVar6) + fVar24 * fVar5;
-    float fVar14 = -((fVar13 * fVar5 + fVar22 * fVar7) + fVar27 * fVar6);
-    float fVar15 = ((fVar14 * p[3] + fVar25 * p[2]) + fVar19 * p[1]) + fVar28 * p[0];
-    if (fabsf(fVar15) < 1e-06f) {
+    const float* const m = (const float*)pv;
+    float* const out = (float*)ov;
+    float m00 = m[0];
+    float m01 = m[1];
+    float m02 = m[2];
+    float m03 = m[3];
+    float m10 = m[4];
+    float m11 = m[5];
+    float m12 = m[6];
+    float m13 = m[7];
+    float m20 = m[8];
+    float m21 = m[9];
+    float m22 = m[10];
+    float m23 = m[11];
+    float m30 = m[12];
+    float m31 = m[13];
+    float m32 = m[14];
+    float m33 = m[15];
+    const float c0 = Det3(m11, m12, m13, m21, m22, m23, m31, m32, m33);
+    const float c1 = -Det3(m10, m12, m13, m20, m22, m23, m30, m32, m33);
+    const float c2 = Det3(m10, m11, m13, m20, m21, m23, m30, m31, m33);
+    const float c3 = -Det3(m10, m11, m12, m20, m21, m22, m30, m31, m32);
+    const float det = m00 * c0 + m01 * c1 + m02 * c2 + m03 * c3;
+    if (fabsf(det) < 1e-06f)
         return false;
-    }
-    fVar15 = 1.0f / fVar15;
-    float fVar16 = fVar15 * p[0];
-    float fVar20 = fVar15 * p[1];
-    float fVar23 = fVar15 * p[2];
-    float fVar26 = fVar15 * p[3];
-    o[0] = fVar15 * fVar28;
-    o[1] = -((fVar27 * fVar26 + fVar17 * fVar23) + fVar21 * fVar20);
-    fVar28 = fVar11 * fVar7 - fVar3 * fVar8;
-    float fVar30 = fVar3 * fVar5 - fVar29 * fVar7;
-    o[2] = ((fVar29 * fVar8 - fVar11 * fVar5) * fVar23 + fVar30 * fVar26) + fVar28 * fVar20;
-    float fVar31 = fVar2 * fVar7 - fVar1 * fVar8;
-    fVar17 = fVar1 * fVar5 - fVar4 * fVar7;
-    o[3] = -(((fVar4 * fVar8 - fVar2 * fVar5) * fVar23 + fVar17 * fVar26) + fVar31 * fVar20);
-    o[4] = fVar15 * fVar19;
-    o[5] = (fVar18 * fVar26 + fVar24 * fVar23) + fVar21 * fVar16;
-    fVar18 = fVar10 * fVar8 - fVar11 * fVar6;
-    o[6] = -(((fVar3 * fVar6 - fVar10 * fVar7) * fVar26 + fVar18 * fVar23) + fVar28 * fVar16);
-    fVar19 = fVar9 * fVar8 - fVar2 * fVar6;
-    o[7] = ((fVar1 * fVar6 - fVar9 * fVar7) * fVar26 + fVar19 * fVar23) + fVar31 * fVar16;
-    o[8] = fVar15 * fVar25;
-    o[9] = -((fVar22 * fVar26 + fVar12 * fVar16) + fVar24 * fVar20);
-    fVar12 = fVar29 * fVar6 - fVar10 * fVar5;
-    o[10] = ((fVar11 * fVar5 - fVar29 * fVar8) * fVar16 + fVar12 * fVar26) + fVar18 * fVar20;
-    fVar29 = fVar4 * fVar6 - fVar9 * fVar5;
-    o[0xb] = -(((fVar2 * fVar5 - fVar4 * fVar8) * fVar16 + fVar29 * fVar26) + fVar19 * fVar20);
-    o[0xc] = fVar15 * fVar14;
-    o[0xd] = (fVar13 * fVar20 + fVar22 * fVar23) + fVar27 * fVar16;
-    o[0xe] = -(((fVar10 * fVar7 - fVar3 * fVar6) * fVar20 + fVar12 * fVar23) + fVar30 * fVar16);
-    o[0xf] = ((fVar9 * fVar7 - fVar1 * fVar6) * fVar20 + fVar29 * fVar23) + fVar17 * fVar16;
+    const float inverse = 1.0f / det;
+    // the other columns of the inverse take the first row divided by the determinant
+    m00 *= inverse;
+    m01 *= inverse;
+    m02 *= inverse;
+    m03 *= inverse;
+    out[0] = c0 * inverse;
+    out[1] = -Det3(m01, m02, m03, m21, m22, m23, m31, m32, m33);
+    out[2] = Det3(m01, m02, m03, m11, m12, m13, m31, m32, m33);
+    out[3] = -Det3(m01, m02, m03, m11, m12, m13, m21, m22, m23);
+    out[4] = c1 * inverse;
+    out[5] = Det3(m00, m02, m03, m20, m22, m23, m30, m32, m33);
+    out[6] = -Det3(m00, m02, m03, m10, m12, m13, m30, m32, m33);
+    out[7] = Det3(m00, m02, m03, m10, m12, m13, m20, m22, m23);
+    out[8] = c2 * inverse;
+    out[9] = -Det3(m00, m01, m03, m20, m21, m23, m30, m31, m33);
+    out[10] = Det3(m00, m01, m03, m10, m11, m13, m30, m31, m33);
+    out[11] = -Det3(m00, m01, m03, m10, m11, m13, m20, m21, m23);
+    float* const last = out + 12;
+    last[0] = c3 * inverse;
+    last[1] = Det3(m00, m01, m02, m20, m21, m22, m30, m31, m32);
+    last[2] = -Det3(m00, m01, m02, m10, m11, m12, m30, m31, m32);
+    last[3] = Det3(m00, m01, m02, m10, m11, m12, m20, m21, m22);
     return true;
 }
 

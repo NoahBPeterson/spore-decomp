@@ -127,9 +127,9 @@ struct cEffectsWorld {
     int mUpdatedCount;           // 0x90
 
     void UpdateView();                                  // 0x00a6ff50
-    void SetEffectLod(Effect* e, int lod, int mode);    // 0x00a71a00
-    void AddPendingEffects(int flag);                   // 0x00a711c0
-    void FinishUpdate();                                // 0x00a70a40
+    void UpdateVisualEffect(Effect* e, int lod, int mode);    // 0x00a71a00
+    void ActivateNewVisualEffects(int flag);                   // 0x00a711c0
+    void DeactivateUnusedVisualEffects();                                // 0x00a70a40
 
     __forceinline int TransitionMode(Effect* e) {
         uint32_t f = e->mpDesc->mFlags;
@@ -167,109 +167,156 @@ void cEffectsWorld::Update(float t1, float t2, int* count) {
     else
         UpdateView();
 
+    struct BendHelper {
+        static __forceinline void Apply(cEffectsWorld* w, int k, const Vector3& base, Effect* e, Vector3& d, Vector3& t) {
+            float inv = 0.0f;
+            d.x = w->mpView->mLights[k].mPos.x - e->mPosition.x;
+            d.y = w->mpView->mLights[k].mPos.y - e->mPosition.y;
+            d.z = w->mpView->mLights[k].mPos.z - e->mPosition.z;
+            t = d;
+            inv = 1.0f / (float)sqrt(d.x * d.x + d.z * d.z + d.y * d.y + 1e-8f);
+            Vector3 r = base + (t * inv) * w->mpView->mLights[k].mBend;
+            w->mpView->mLights[k].mDir = r;
+        }
+    };
+
+    struct Early { static __forceinline void X(Vector3& d) { d.x = 0.0f; } };
+    Vector3 d0, d1, d2, dir;
+    Early::X(d0);
+    Early::X(d1);
+    Early::X(d2);
     uint32_t changed = mpSettings->mGroupsVersion ^ mGroupsVersion;
     if (changed) {
         for (int* it = mActiveBegin; it != mActiveEnd; ++it) {
-            Effect* e = mpEffects[*it];
-            EffectDesc* d = e->mpDesc;
-            if (d && (d->mGroupMask & changed))
-                SetEffectLod(e, e->mLod, TransitionMode(e));
+            Effect** pe = &mpEffects[*it];
+            if ((*pe)->mpDesc && ((*pe)->mpDesc->mGroupMask & changed)) {
+                EffectDesc* d = (*pe)->mpDesc;
+                Effect* e = mpEffects[*it];
+                uint32_t f = d->mFlags;
+                if ((bool)((f >> 20) & 1))
+                    UpdateVisualEffect(e, e->mLod, 1);
+                else if ((bool)((f >> 21) & 1))
+                    UpdateVisualEffect(e, e->mLod, 0);
+                else
+                    UpdateVisualEffect(e, e->mLod, mpSettings->mTransitionMode);
+            }
         }
         mGroupsVersion = mpSettings->mGroupsVersion;
     }
     if (mPendingBegin != mPendingEnd)
-        AddPendingEffects(0);
+        ActivateNewVisualEffects(0);
 
     float t = (mTimeSource == 1) ? t1 : t2;
     float globalBlend = mGlobalLodPos - (float)mGlobalLod;
+    int i;
     int start = 0;
-    int n = ActiveCount();
+    int n = (int)(mActiveEnd - mActiveBegin);
+    int maxE = mpView->mMaxEffects;
+    if (maxE > 0 && n > maxE) n = maxE;
     while (start < n) {
-        for (int i = start; i < n; i++) {
+        for (i = start; i < n; i++) {
             Effect* e = mpEffects[mActiveBegin[i]];
             if (!e->mpDesc)
                 continue;
-            if (e->mFlags & 4)
+            if ((bool)((e->mFlags >> 2) & 1))
                 e->UpdateTransforms();
-            if (!(e->mFlags & 0x800)) {
-                if (mGlobalLod != e->mLod)
-                    SetEffectLod(e, mGlobalLod, LodTransitionMode(e));
-                e->mLodBlend = globalBlend;
-                continue;
-            }
-            EffectDesc* desc = e->mpDesc;
-            float score;
-            if (!(desc->mFlags & 0x80000)) {
-                score = (mpView->mCameraPos - e->mPosition).Length();
+            if ((bool)((e->mFlags >> 11) & 1)) {
+                EffectDesc* desc = e->mpDesc;
+            float v;
+            if (!(bool)((desc->mFlags >> 19) & 1)) {
+                v = (mpView->mCameraPos - e->mPosition).Length();
             } else {
-                Vector3 d = mpView->mCameraPos - e->mPosition;
-                float len2 = d.x * d.x + d.z * d.z + d.y * d.y;
+                Vector3 delta = mpView->mCameraPos - e->mPosition;
+                float len2 = delta.Dot(delta);
                 float inv = 1.0f / ((float)sqrt(len2) + 1e-6f);
-                float view = (mpView->mViewDir.z * d.z + mpView->mViewDir.y * d.y + d.x * mpView->mViewDir.x);
-                float facing = (e->mDirection.z * d.z + e->mDirection.y * d.y + e->mDirection.x * d.x);
-                score = desc->mDistWeight * (inv * len2) +
-                        desc->mFacingWeight * (0.5f - facing * inv * 0.5f) +
-                        (view * inv + 1.0f) * 0.5f * desc->mViewWeight;
+                Vector3 terms((delta.Dot(mpView->mViewDir) * inv + 1.0f) * 0.5f,
+                              0.5f - delta.Dot(e->mDirection) * inv * 0.5f,
+                              inv * len2);
+                v = terms.Dot(*(const Vector3*)&desc->mViewWeight);
             }
-            float v = mpSettings->mLodScale * e->mLodBias * score;
+            v = mpSettings->mLodScale * e->mLodBias * v;
             if (v >= e->mLodMin && v < e->mLodMax) {
-                e->mLodBlend = Clamp((v - e->mLodMin) / (e->mLodMax - e->mLodMin), 0.0f, 1.0f);
+                e->mLodBlend = SseClamp((v - e->mLodMin) / (e->mLodMax - e->mLodMin), 0.0f, 1.0f);
             } else {
                 float* lods = desc->mLodBegin;
-                int last = (int)(desc->mLodEnd - lods) - 1;
+                int last = (int)(e->mpDesc->mLodEnd - lods) - 1;
                 int lod = 1;
                 for (; lod < last; lod++)
-                    if (lods[lod] > v)
+                    if (desc->mLodBegin[lod] > v)
                         break;
-                if (lod != e->mLod)
-                    SetEffectLod(e, lod, LodTransitionMode(e));
-                lods = desc->mLodBegin;
-                e->mLodBlend = Clamp((v - lods[lod - 1]) / (lods[lod] - lods[lod - 1]), 0.0f, 1.0f);
+                if (lod != e->mLod) {
+                    if (e->mLod == 0)
+                        UpdateVisualEffect(e, lod, e->mStartMode);
+                    else {
+                        uint32_t f = desc->mFlags;
+                        if ((bool)((f >> 20) & 1))
+                            UpdateVisualEffect(e, lod, 1);
+                        else if ((bool)((f >> 21) & 1))
+                            UpdateVisualEffect(e, lod, 0);
+                        else
+                            UpdateVisualEffect(e, lod, mpSettings->mTransitionMode);
+                    }
+                }
+                e->mLodBlend = SseClamp((v - desc->mLodBegin[lod - 1]) / (desc->mLodBegin[lod] - desc->mLodBegin[lod - 1]), 0.0f, 1.0f);
                 e->mLodMin = desc->mLodBegin[lod - 1];
                 e->mLodMax = desc->mLodBegin[lod];
             }
             if (IsNaN(e->mLodBlend))
                 e->mLodBlend = 0.0f;
+            } else {
+                if (mGlobalLod != e->mLod) {
+                    if (e->mLod == 0)
+                        UpdateVisualEffect(e, mGlobalLod, e->mStartMode);
+                    else {
+                        uint32_t f = e->mpDesc->mFlags;
+                        if ((bool)((f >> 20) & 1))
+                            UpdateVisualEffect(e, mGlobalLod, 1);
+                        else if ((bool)((f >> 21) & 1))
+                            UpdateVisualEffect(e, mGlobalLod, 0);
+                        else
+                            UpdateVisualEffect(e, mGlobalLod, mpSettings->mTransitionMode);
+                    }
+                }
+                e->mLodBlend = globalBlend;
+            }
         }
 
         Vector3 saved0 = mpView->mLights[0].mDir;
         Vector3 saved1 = mpView->mLights[1].mDir;
         Vector3 saved2 = mpView->mLights[2].mDir;
-        for (int i = start; i < n; i++) {
+        for (i = start; i < n; i++) {
             Effect* e = mpEffects[mActiveBegin[i]];
-            if (!e->mpDesc || (e->mFlags & 0x20) || !e->IsVisible())
+            if (!e->mpDesc || (bool)((e->mFlags >> 5) & 1) || !e->IsVisible())
                 continue;
-            float et;
             if (!(e->mFlags & 1)) {
-                BendLight(mpView->mLights[0], saved0, e->mPosition);
-                BendLight(mpView->mLights[1], saved1, e->mPosition);
-                BendLight(mpView->mLights[2], saved2, e->mPosition);
-                if (mpView->mbLit && (e->mpDesc->mFlags & 0x100))
+                BendHelper::Apply(this, 0, saved0, e, d0, dir);
+                BendHelper::Apply(this, 1, saved1, e, d1, dir);
+                BendHelper::Apply(this, 2, saved2, e, d2, dir);
+                if (mpView->mbLit && (bool)((e->mpDesc->mFlags >> 8) & 1))
                     e->SetParameter(0xb, (char*)mpView + 0x98, 2);
                 uint32_t f = e->mpDesc->mFlags;
-                if (f & 0x1000)
-                    et = t1;
-                else if (f & 0x2000)
-                    et = t2;
+                if ((bool)((f >> 12) & 1))
+                    e->mUpdater.Update(t1, 0.0f, count);
+                else if ((bool)((f >> 13) & 1))
+                    e->mUpdater.Update(t2, 0.0f, count);
                 else
-                    et = t;
-            } else if (e->mFlags & 0x100) {
-                et = 0.0f;
-            } else {
-                continue;
+                    e->mUpdater.Update(t, 0.0f, count);
+            } else if ((bool)((e->mFlags >> 8) & 1)) {
+                e->mUpdater.Update(0.0f, 0.0f, count);
             }
-            e->mUpdater.Update(et, 0.0f, count);
         }
         mpView->mLights[0].mDir = saved0;
         mpView->mLights[1].mDir = saved1;
         mpView->mLights[2].mDir = saved2;
 
         if (mPendingBegin != mPendingEnd)
-            AddPendingEffects(0);
+            ActivateNewVisualEffects(0);
         start = n;
-        n = ActiveCount();
+        maxE = mpView->mMaxEffects;
+        n = (int)(mActiveEnd - mActiveBegin);
+        if (maxE > 0 && n > maxE) n = maxE;
     }
-    FinishUpdate();
+    DeactivateUnusedVisualEffects();
     *count += mUpdatedCount;
 }
 

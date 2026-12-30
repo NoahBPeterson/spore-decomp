@@ -59,3 +59,4 @@
 ../src/game/SPGonzago/_at_00e30000.cpp  ?InitSwatch@cSPSwatchView@@QAEXABUViewRecord@@0III@Z  00e34540  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?AccumulateBounds@@YAPAUUIRectangleF@@PAU1@PAVIWindow@UTFWin@EA@@_N2@Z  00e36670  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?Update@cSPUIAssetDiscoveryManager@@QAEXII@Z  00e30230  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ??0cSPUITooltipPanel@@QAE@MPAVcSPUILayout_s00e3_6150@@UcRenderTargetRectID@SP@@@Z  00e36150  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

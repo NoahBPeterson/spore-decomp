@@ -161,3 +161,4 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?ActivateInvitation@cVehicleGroupOrder@vehicle_group_order@@QAEXPAUcVehicle@2@@Z  00dcc350  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?AttackTarget_Tick@port_00dcb8e0@@YA_NPAUcVehicle@1@HHHHPAUAttackMemory@1@HM@Z  00dcb8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?DefendCityOrder_Tick@@YA_NPAUcVehicle@@HHHHPAMPAUcCity@@M@Z  00dc6a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc5d40@@YADPAUObj_s57a0@@HHHHPAMPAXM@Z  00dc5d40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

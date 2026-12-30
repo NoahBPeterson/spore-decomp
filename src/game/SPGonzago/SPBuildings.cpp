@@ -988,9 +988,11 @@ virtual void s0c();
 virtual void s10();
 virtual void s14();
     virtual void TakeDamage(float damage, uint attackerID, int damageType, const RwVector3& pos, Combatant* src);   // 0x18
-    char pad[0x238 - 0x20];
-    Timer mAttackTimer;                  // +0x238
+    char pad[0x238 - 8];
+    SP::cSPTimer mAttackTimer;                  // +0x238
     __forceinline void TakeDamageBase(float damage, uint attackerID, int damageType, const RwVector3& pos, Combatant* src);   // 0x00bcece0 (ret 0x14)
+    Building* GetBuilding() { return (Building*)((char*)this - 0x120); }
+    Spatial* GetSpatial() { return (Spatial*)((char*)this - 0xec); }
     void SpawnTurretHitEffect();
 };
 // ---- items of slice s00bcf6f0 end
@@ -3730,30 +3732,35 @@ void cBuilding_s00bcf530::FUN_00bcf530(void* owner)
 
 static __forceinline EffectsMgr* EffectsManagerView() { return (EffectsMgr*)::SP::EffectsManager(); }
 static __forceinline RelMgr* RelationshipManagerView() { return (RelMgr*)::SP::RelationshipManager(); }
+namespace port_00bd0510 {
+static inline cSPVector3 Scaled(const RwVector3& v, const float& s);
+static inline cSPVector3 Sum(const RwVector3& a, const RwVector3& b);
+}
+typedef void (__cdecl *ApplyCityDamage)(PlanetRec*, City*, int, uint, float, int, bool);
+typedef void (__thiscall *ExtendCityTimer)(void*, int);
+
 // @ 0x00bcf6f0
-void BldCombatant::TakeDamage(float damage, uint att, int type, const RwVector3& v, Combatant* src)
+void BldCombatant::TakeDamage(float damage, uint attackerID, int type, const RwVector3& v, Combatant* src)
 {
-    Building* b = (Building*)((char*)this - 0x120);
-    Spatial* sp = (Spatial*)((char*)this - 0xec);
-    if (b->IsDestroyed())
+    const uint spaceMode = 0x1654c05;
+    const uint civMode = 0x1654c04;
+    const uint ignoredSource = 0x436f315;
+    const uint attackEvent = 0x526e501;
+    const uint attackEffect = 0x69a49c25;
+    const uint timerEffect = 0xa14e0379;
+    const uint cooldownMs = 5000;
+    Building* building = GetBuilding();
+    if (building->IsDestroyed())
         return;
 
-    bool flag;
-    if (type == 0xc || type == 0xa || type == 0x10 || type == 4) {
-        flag = false;
-    } else {
-        flag = true;
-        if (type == 0xf)
-            flag = false;
-    }
-
+    bool countable = type != 0xc && type != 0xa && type != 0x10 && type != 4 && type != 0xf;
     if (type == 0xb) {
-        b->GetOwnerCity()->mTimer230.Restart();
+        ((SP::cSPTimer*)&building->GetOwnerCity()->mTimer230)->Restart();
         return;
     }
     if (type == 0xc) {
-        if ((int)att != (int)b->GetPoliticalID()) {
-            b->GetOwnerCity()->F00be2bb0(damage, att);
+        if ((int)attackerID != (int)building->GetPoliticalID()) {
+            building->GetOwnerCity()->F00be2bb0(damage, attackerID);
             return;
         }
     } else if (type == 0x10) {
@@ -3764,133 +3771,143 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const RwVector3&
             eff = 0;
             o->Release();
         }
-        if (mgr->CreateEffect(0xa14e0379, 0, &eff)) {
+        if (mgr->CreateEffect(timerEffect, 0, &eff)) {
             XformMsg msg;
-            float h = sp->GetLocalExtents().hi.z + 0.2f;
-            RwVector3 n = SP::normalized_safe(sp->GetPosition());
-            RwVector3 off;
-            off.x = h * n.x;
-            off.y = n.y * h;
-            off.z = n.z * h;
-            const RwVector3& p0 = sp->GetPosition();
-            RwVector3 p;
-            p.x = p0.x + off.x;
-            p.y = p0.y + off.y;
-            p.z = p0.z + off.z;
-            msg.SetPos(p);
-            Matrix3 m0;
-            RwVector3 dir = sp->GetDirection();
-            msg.SetRot(*SP::Matrix3FromFacingAndUp(&m0, &dir, &sp->GetPosition()));
+            const RwVector3& extentsMax = GetSpatial()->GetLocalExtents().hi;
+            float height = extentsMax.z + 0.2f;
+            cSPVector3 pos;
+            {
+                cSPVector3 tmp;
+                const RwVector3& normal = *::SP::normalized_safe(&tmp, &GetSpatial()->GetPosition());
+                cSPVector3 offset = port_00bd0510::Scaled(normal, height);
+                const RwVector3& p = GetSpatial()->GetPosition();
+                pos.x = p.x + offset.x;
+                pos.y = p.y + offset.y;
+                pos.z = p.z + offset.z;
+            }
+            msg.SetPos(pos);
+            Mat33_t rot;
+            msg.SetRot(*(const Matrix3*)::SP::Matrix3FromFacingAndUp(
+                &rot, GetSpatial()->GetDirection(), GetSpatial()->GetPosition()));
             msg.SetScale(4.0f);
             eff->SetTransform(&msg);
             eff->Start(0);
         }
-        int dmg = (int)damage;
-        b->GetOwnerCity()->F00bd8300(dmg);
-        b->GetOwnerCity()->GetCivilization()->mCounter += dmg;
+        int duration = (int)damage;
+        ((ExtendCityTimer)::FUN_00bd8300)(building->GetOwnerCity(), duration);
+        Civ* civ = building->GetOwnerCity()->GetCivilization();
+        civ->mCounter += duration;
         if (eff)
             eff->Release();
         return;
     }
 
-    if (src && src->Cast(0x436f315))
+    if (src && src->Cast(ignoredSource))
         return;
-    if (SP::GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == spaceMode) {
         ShipInfo* si = F00ae3370(src);
         if (si && si->mKind == 3)
-            att = SP::GetPlayerEmpireID();
+            attackerID = SP::GetPlayerEmpireID();
     }
-    if (!flag) {
-        TakeDamageBase(damage, att, type, v, src);
-        return;
-    }
+    if (countable) {
+        if (attackerID == (uint)SP::GetPlayerEmpireID())
+            building->GetOwnerCity()->F00bdbf10();
 
-    if (att == (uint)SP::GetPlayerEmpireID())
-        b->GetOwnerCity()->F00bdbf10();
-
-    if (SP::GetCurrentGameMode() == 0x1654c05) {
-        Inventory* inv = SP::GetUFOSimulator()->GetPlayerInventory();
-        Combatant* pc = inv ? (Combatant*)((char*)inv + 0x508) : 0;
-        if (src == pc) {
-            if ((int)b->GetPoliticalID() != SP::GetPlayerEmpireID())
-                SP::GetUFOSimulator()->F00ffd830(b->GetOwnerCity());
+        if (SP::GetCurrentGameMode() == spaceMode) {
+            Inventory* inv = SP::GetUFOSimulator()->GetPlayerInventory();
+            Combatant* pc = inv ? (Combatant*)((char*)inv + 0x508) : 0;
+            if (src == pc) {
+                if ((int)building->GetPoliticalID() != SP::GetPlayerEmpireID())
+                    ((::cSPSimulatorPlayerUFO_s00ff_d220*)SP::GetUFOSimulator())->FUN_00ffd830(building->GetOwnerCity());
+            }
         }
-    }
 
-    if (SP::GetCurrentGameMode() == 0x1654c05) {
-        if (((Planet*)SP::GetActivePlanet())->F00c70e00() != 4 || (int)att == SP::GetPlayerEmpireID()) {
-            City* city = b->GetOwnerCity();
+        bool captureMode = false;
+        if (SP::GetCurrentGameMode() == spaceMode) {
+            if (((Planet*)SP::GetActivePlanet())->F00c70e00() != 4 || (int)attackerID == SP::GetPlayerEmpireID())
+                captureMode = true;
+        }
+        if (!captureMode) {
+            if ((int)attackerID != -1 && SP::GetCurrentGameMode() == civMode && 0.0f < damage
+                && (int)building->GetPoliticalID() != (int)attackerID) {
+                ((::SP::cRelationshipManager*)::SP::RelationshipManager())->RecordFoughtEnemyEvent(
+                    building->GetPoliticalID(), attackerID, (::SP::eRelationshipEvents)attackEvent, 1.0f);
+                if ((int)attackerID == SP::NounManager()->GetPlayerPoliticalID()) {
+                    bool skip = false;
+                    if (mAttackTimer.IsRunning()) {
+                        uint64 el = mAttackTimer.GetElapsedTime();
+                        if (el <= cooldownMs)
+                            skip = true;
+                    }
+                    if (!skip && GetSpatial()->IsOnView()) {
+                        EffectRef ref;
+                        ref.p = 0;
+                        if (EffectsManagerView()->CreateEffect(attackEffect, 0, ref.AsPPTypeParam())) {
+                            XformMsg msg;
+                            const RwVector3& extentsMax = GetSpatial()->GetLocalExtents().hi;
+                            float height = extentsMax.z + 2.0f;
+                            cSPVector3 pos;
+                            {
+                                cSPVector3 tmp;
+                                const RwVector3& normal = *::SP::normalized_safe(&tmp, &GetSpatial()->GetPosition());
+                                cSPVector3 offset(normal.x * height, normal.y * height, normal.z * height);
+                                pos = port_00bd0510::Sum(GetSpatial()->GetPosition(), offset);
+                            }
+                            msg.SetPos(pos);
+                            Mat33_t rot;
+                            msg.SetRot(*(const Matrix3*)::SP::Matrix3FromFacingAndUp(
+                                &rot, GetSpatial()->GetDirection(), GetSpatial()->GetPosition()));
+                            msg.SetScale(4.0f);
+                            ref.p->SetTransform(&msg);
+                            ref.p->Start(0);
+                        }
+                        mAttackTimer.Restart();
+                    }
+                }
+            }
+
+            if (!building->GetOwnerCity()->F00bd9d20() && type != 0xd)
+                return;
+            building->PossiblyEjectCitizensFromBuilding(false, type);
+            ((ApplyCityDamage)FUN_00be9b20)((PlanetRec*)SP::GetActivePlanetRecord(),
+                building->GetOwnerCity(), (int)((Any_s00bd_81f0*)building->GetOwnerCity())->Bd81f0(),
+                building->GetOwnerCity()->GetPoliticalID(), damage, attackerID, type == 0xd);
+            return;
+        } else {
+            City* city = building->GetOwnerCity();
             int player = SP::GetPlayerEmpireID();
-            bool ordinaryDamage =
-                (SP::GetCurrentGameMode() == 0x1654c05 && ((Planet*)SP::GetActivePlanet())->F00c70e00() == 4 && (int)att == player)
-                || (city->mField74c == (int)att && !(city->mField748 < 100.0f))
-                || !FUN_01029a10(att, ((PlanetRec*)SP::GetActivePlanetRecord()));
-            if (!ordinaryDamage) {
-                if ((int)b->GetPoliticalID() == player)
-                    ordinaryDamage = ((int)att == player);
-                else if ((int)att == player)
-                    ordinaryDamage = !((Flag44*)::SP::GetActiveStarID())->mFlag;
+            bool ordinaryDamage = false;
+            if (SP::GetCurrentGameMode() == spaceMode &&
+                ((Planet*)SP::GetActivePlanet())->F00c70e00() == 4 && (int)attackerID == player) {
+                TakeDamageBase(damage, attackerID, type, v, src);
+                return;
+            }
+            if ((city->mField74c == (int)attackerID && !(city->mField748 < 100.0f)) ||
+                !FUN_01029a10(attackerID, (PlanetRec*)SP::GetActivePlanetRecord())) {
+                ordinaryDamage = true;
+            } else if ((int)building->GetPoliticalID() == player) {
+                if ((int)attackerID == player)
+                    ordinaryDamage = true;
+            } else if ((int)attackerID == player && !((Flag44*)::SP::GetActiveStarID())->mFlag) {
+                ordinaryDamage = true;
             }
             if (ordinaryDamage) {
-                TakeDamageBase(damage, att, type, v, src);
+                TakeDamageBase(damage, attackerID, type, v, src);
                 return;
             }
             float n = (float)city->F00bd9bb0() * 0.083333336f;
-            float lo = SP::GetSpaceCombatTuning()->F0102a4f0();
-            float hi = SP::GetSpaceCombatTuning()->F0102a540();
+            float lo = ((Tuning*)::GetSpaceCombatTuning())->F0102a4f0();
+            float hi = ((Tuning*)::GetSpaceCombatTuning())->F0102a540();
             float t = (hi - lo) * n + lo;
-            city->F00c00b00(0, att);
-            F00be9b20(((PlanetRec*)SP::GetActivePlanetRecord()), city, city->F00bd81f0(), city->GetPoliticalID(),
-                      SP::GetSpaceCombatTuning()->GetCityCaptureFactor() * t * damage, att, false);
+            city->F00c00b00(0, attackerID);
+            ((ApplyCityDamage)FUN_00be9b20)((PlanetRec*)SP::GetActivePlanetRecord(),
+                city, (int)((Any_s00bd_81f0*)city)->Bd81f0(), city->GetPoliticalID(),
+                ((Tuning*)::GetSpaceCombatTuning())->GetCityCaptureFactor() * t * damage, attackerID, false);
             return;
         }
+    } else {
+        TakeDamageBase(damage, attackerID, type, v, src);
     }
-
-    if ((int)att != -1 && SP::GetCurrentGameMode() == 0x1654c04 && 0.0f < damage
-        && (int)b->GetPoliticalID() != (int)att) {
-        RelationshipManagerView()->RecordFoughtEnemyEvent(b->GetPoliticalID(), att, 0x526e501, 1.0f);
-        if ((int)att == SP::NounManager()->GetPlayerPoliticalID()) {
-            Timer* t = &mAttackTimer;
-            bool skip = false;
-            if (t->IsRunning()) {
-                uint64 el = t->GetElapsedTime();
-                if (el <= 0x1388)
-                    skip = true;
-            }
-            if (!skip && sp->IsOnView()) {
-                EffectRef ref;
-                ref.p = 0;
-                if (EffectsManagerView()->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
-                    XformMsg msg;
-                    float h = sp->GetLocalExtents().hi.z + 2.0f;
-                    RwVector3 n = SP::normalized_safe(sp->GetPosition());
-                    RwVector3 off;
-                    off.x = n.x * h;
-                    off.y = n.y * h;
-                    off.z = n.z * h;
-                    const RwVector3& p0 = sp->GetPosition();
-                    RwVector3 p;
-                    p.x = p0.x + off.x;
-                    p.y = p0.y + off.y;
-                    p.z = p0.z + off.z;
-                    msg.SetPos(p);
-                    Matrix3 m0;
-                    RwVector3 dir = sp->GetDirection();
-                    msg.SetRot(*SP::Matrix3FromFacingAndUp(&m0, &dir, &sp->GetPosition()));
-                    msg.SetScale(4.0f);
-                    ref.p->SetTransform(&msg);
-                    ref.p->Start(0);
-                }
-                t->Restart();
-            }
-        }
-    }
-
-    if (!b->GetOwnerCity()->F00bd9d20() && type != 0xd)
-        return;
-    b->PossiblyEjectCitizensFromBuilding(false, type);
-    F00be9b20(((PlanetRec*)SP::GetActivePlanetRecord()), b->GetOwnerCity(), b->GetOwnerCity()->F00bd81f0(),
-              b->GetOwnerCity()->GetPoliticalID(), damage, att, type == 0xd);
 }
 
 // ---- items of slice s00bcf6f0/ufoinit.cpp begin
@@ -6155,3 +6172,210 @@ SpecialtyRow_s00bd0000 g_specialtyA;   // 0x0168b624
 SpecialtyRow_s00bd0000 g_specialtyB;   // 0x0168b630
 SpecialtyRow_s00bd0000 g_specialtyC;   // 0x0168b63c
 unsigned int g_specialtyInit;   // 0x0168b648
+
+#include "SP/SlotMessage.h"
+#include "SP/cSPUIEventLog.h"
+#include "SP/cGameTimeManager.h"
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { Server* GetServer(); } }
+void RecordEvent2(unsigned int, unsigned int);
+struct VObj;
+extern "C" void* FUN_00ae3350(VObj*) throw(...);
+#include "CommunityInternal.h"
+struct CommodityNode { void FUN_00bff2d0(int owner, int attacker); };
+
+namespace MineDamage {
+struct AttackMessage {
+    const void* vptr;
+    long refs;
+    struct Slot { union { unsigned value; Building* mine; }; unsigned high; } args[5];
+    unsigned id;
+    unsigned extra[3];
+    AttackMessage() { ((SlotMessage*)this)->Construct(0); }
+    ~AttackMessage() { ((SlotMessage*)this)->Destruct(); }
+};
+
+struct Attacker {
+    char pad[0x34];
+    Spatial spatial;
+};
+struct OwnerColor {
+    char pad[0xc4];
+    RwVector3 color;
+};
+struct FeedbackColor {
+    float r,g,b,a;
+    FeedbackColor(const RwVector3& color) : r(color.x), g(color.y), b(color.z), a(1.0f) {}
+};
+struct MineCombatant {
+    char pad00[0x3c];
+    int mLastAttacker;
+    char pad40[0xdf-0x40];
+    bool mActive, mReady, mChangingOwner;
+    char padE2[0x110-0xe2];
+    int mContender;
+    int mConverter;
+    int mOther;
+    float mCapture;
+    float mConversion;
+    char pad124[0x158-0x124];
+    unsigned __int64 mLastAttack;
+    SP::cSPTimer mAttackTimer;
+
+    Building* Mine() { return (Building*)((char*)this - 0x108); }
+    Spatial* GetSpatial() { return (Spatial*)((char*)this - 0xd4); }
+    void TakeDamage(float amount, int id, int kind, const RwVector3& impact, Combatant* source);
+    __forceinline void PlayEffect(unsigned effect, Attacker* attacker);
+};
+
+__forceinline void MineCombatant::PlayEffect(unsigned effect, Attacker* attacker)
+{
+    if (attacker && GetSpatial()->IsOnView()) {
+        EffectRef ref;
+        ref.p = 0;
+        if (EffectsManagerView()->CreateEffect(effect, 0, ref.AsPPTypeParam())) {
+            XformMsg msg;
+            cSPVector3 position;
+            {
+                const RwVector3& origin = GetSpatial()->GetPosition();
+                const RwVector3& target = attacker->spatial.GetPosition();
+                cSPVector3 delta(target.x - origin.x, target.y - origin.y, target.z - origin.z);
+                cSPVector3 offset = port_00bd0510::Scaled(delta, 0.0625f);
+                cSPVector3 tmp;
+                position = port_00bd0510::Sum(port_00bd0510::Sum(GetSpatial()->GetPosition(),
+                    port_00bd0510::Scaled(*::SP::normalized_safe(&tmp, &GetSpatial()->GetPosition()), 4.0f)), offset);
+            }
+            msg.SetPos(position);
+            Mat33_t rot;
+            msg.SetRot(*(const Matrix3*)::SP::Matrix3FromFacingAndUp(
+                &rot, GetSpatial()->GetDirection(), GetSpatial()->GetPosition()));
+            ref.p->SetTransform(&msg);
+            ref.p->Start(0);
+        }
+    }
+}
+
+// @ 0x00bffad0
+void MineCombatant::TakeDamage(float amount, int id, int kind, const RwVector3& impact, Combatant* source)
+{
+    if (source && source->Cast(0xd0036e08))
+        return;
+    if (Mine()->GetPoliticalID() == id)
+        return;
+    bool countable = false;
+    if (kind != 0xc && kind != 0xa && kind != 0x10 && kind != 4 && kind != 0xf)
+        countable = true;
+    Attacker* attacker = source ? (Attacker*)source->Cast(0x137e8e0) : 0;
+    if (!countable)
+        return;
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        if (((Planet*)SP::GetActivePlanet())->F00c70e00() != 4 || id == SP::GetPlayerEmpireID())
+            return;
+    }
+    if (id == Mine()->GetPoliticalID())
+        return;
+    if (SP::GetCurrentGameMode() == 0x1654c04) {
+        if (id != -1) {
+            if (kind == 3) {
+                ((SP::cRelationshipManager*)SP::RelationshipManager())->RecordFoughtEnemyEvent(
+                    Mine()->GetPoliticalID(), id, (SP::eRelationshipEvents)0x526e504, 1.0f);
+                PlayEffect(0xb817df5c, attacker);
+            } else {
+                ((SP::cRelationshipManager*)SP::RelationshipManager())->RecordFoughtEnemyEvent(
+                    Mine()->GetPoliticalID(), id, (SP::eRelationshipEvents)0x526e501, 1.0f);
+            }
+            if (id == SP::NounManager()->GetPlayerPoliticalID()) {
+                bool skip = false;
+                if (mAttackTimer.IsRunning() && mAttackTimer.GetElapsedTime() <= 5000)
+                    skip = true;
+                if (!skip && GetSpatial()->IsOnView()) {
+                    EffectRef ref;
+                    ref.p = 0;
+                    if (EffectsManagerView()->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
+                        XformMsg msg;
+                        const RwVector3& max = GetSpatial()->GetLocalExtents().hi;
+                        float height = max.z + 0.5f;
+                        cSPVector3 pos;
+                        {
+                            cSPVector3 tmp;
+                            const RwVector3& normal = *::SP::normalized_safe(&tmp, &GetSpatial()->GetPosition());
+                            cSPVector3 offset = port_00bd0510::Scaled(normal, height);
+                            const RwVector3& origin = GetSpatial()->GetPosition();
+                            const float& x = offset.x;
+                            pos.x = x + origin.x;
+                            pos.y = offset.y + origin.y;
+                            pos.z = offset.z + origin.z;
+                        }
+                        msg.SetPos(pos);
+                        Mat33_t rot;
+                        msg.SetRot(*(const Matrix3*)::SP::Matrix3FromFacingAndUp(
+                            &rot, GetSpatial()->GetDirection(), GetSpatial()->GetPosition()));
+                        msg.SetScale(4.0f);
+                        ref.p->SetTransform(&msg);
+                        ref.p->Start(0);
+                    }
+                    mAttackTimer.Restart();
+                }
+            }
+        }
+        if (id != mLastAttacker) {
+            mLastAttacker = id;
+            AttackMessage message;
+            message.id = 0x55d55d9;
+            message.args[0].mine = Mine();
+            message.args[1].value = 0xffff0000;
+            message.args[2].value = id;
+            EA::Messaging::GetServer()->MessageSend(message.id, &message, 0);
+            if (Mine()->GetPoliticalID() == SP::NounManager()->GetPlayerPoliticalID()) {
+                mLastAttack = SP::GameTimeManager()->GetTimeAtStartOfFrame();
+                RecordEvent2(0xb3f166fd, 0x387cfa0);
+                FeedbackColor color(((OwnerColor*)SP::NounManager()->GetPlayerCivilization())->color);
+                typedef unsigned int (SP::cSPUIEventLog::*PostWithColor)(unsigned, unsigned, const RwVector3*, const FeedbackColor*, int, void*);
+                (SP::EventLog()->*(PostWithColor)&SP::cSPUIEventLog::PostFeedbackEvent)(
+                    0x5250888e, 0xaa9a8ed7, &GetSpatial()->GetPosition(), &color, 0, 0);
+            }
+        }
+    }
+    float damage = kind == 3 ? amount : amount * 0.125f;
+    if (kind == 3) {
+        if (mConverter == -1)
+            mConverter = id;
+        float progress = mConversion;
+        if (mConverter == id)
+            progress += amount;
+        else
+            progress -= amount;
+        mConversion = progress;
+        if (progress < 0.0f) {
+            mConverter = id;
+            mConversion = -progress;
+        } else if (progress > 100.0f) {
+            ((CommodityNode*)Mine())->FUN_00bff2d0(mConverter, 2);
+            PlayEffect(0x69311c8a, attacker);
+        }
+        return;
+    }
+
+    if (mContender == -1)
+        mContender = id;
+    const float& capture = mCapture;
+    if (mContender == id)
+        mCapture = capture + damage;
+    else
+        mCapture = capture - damage;
+    if (mCapture < 0.0f) {
+        mContender = id;
+        mCapture = -mCapture;
+    } else if (mCapture >= 100.0f) {
+        RefObj* object = (RefObj*)FUN_00ae3350((VObj*)source);
+        if (object) {
+            mActive = false;
+            mReady = false;
+            mChangingOwner = true;
+            ((cCommunity_s00bf_d9f0*)Mine())->Activate(mContender, object);
+        } else {
+            ((CommodityNode*)Mine())->FUN_00bff2d0(mContender, 1);
+        }
+    }
+}
+}

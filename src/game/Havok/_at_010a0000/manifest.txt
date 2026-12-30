@@ -103,3 +103,6 @@
 ../src/game/Havok/_at_010a0000.cpp  ?buildJacobian@hkSimpleContactConstraintData@@UAEXABVhkConstraintQueryIn_s010a_3ed0@@AAUhkConstraintQueryOut_s010a_3ed0@@@Z  010a3ed0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?FUN_010a8b90@@YAXPAUCtx@@@Z  010a8b90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?freeContactPoint@hkSimpleContactConstraintData@@QAEXG@Z  010a4420  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?buildJacobian@hkMassChangerConstraintData@@UAEXABVhkConstraintQueryIn@@AAUhkConstraintQueryOut@@@Z  010a3c90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?f010a9d30@@YAXPAM0@Z  010a9d30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?internalMergeTwoIslands@hkWorldOperationUtil@@SAPAVhkSimulationIsland_s0109_e8e0@@PAVhkWorld_s0109_f870@@PAV2@1@Z  010a0410  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

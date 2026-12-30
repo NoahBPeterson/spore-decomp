@@ -1,6 +1,7 @@
 // Slice s01103c40: hkAgent1nMachine_Weld (Havok 3.1 hkAgent1nMachine.cpp).
 // Flags: /vc71 /O2 /MD /Gy /TP (VC .NET 2003, x87, no EH).  Stub layouts follow match/slices/s011048d0 (same TU).
 #include "types.h"
+#include "clock_helpers.h"
 
 typedef float hkReal;
 typedef uint32_t hkShapeKey;
@@ -81,7 +82,7 @@ struct hkAgent3Funcs {                        // 0x34 bytes
     hkAgent3EntryFunc m_removePointFunc;      // +0x0c
     hkAgent3EntryFunc m_commitPotentialFunc;  // +0x10
     hkAgent3EntryFunc m_createZombieFunc;     // +0x14
-    void* m_other[6];
+    void* m_other[7];
 };
 class hkCollisionDispatcher { public:
     uint8_t m_pad0[0x10c];
@@ -138,12 +139,7 @@ inline void hkMonitorTimer(const char* command)
     if ((char*)TlsGetValue(g_hkMonitorStreamTls) < end) {
         hkMonitorTimerCommand* h = (hkMonitorTimerCommand*)TlsGetValue(g_hkMonitorStreamTls);
         h->m_commandAndMonitor = command;
-        uint32_t ticks;
-        __asm {
-            rdtsc
-            mov ticks, eax
-        }
-        h->m_time0 = ticks;
+        READ_CPU_TICKS32(h->m_time0);
         TlsSetValue(g_hkMonitorStreamTls, h + 1);
     }
 }
@@ -152,71 +148,83 @@ inline void hkMonitorTimer(const char* command)
 extern "C" void __cdecl hkAgent1nMachine_Weld(hkAgent3Input& input, const hkShapeCollection* collection,
                                               hkProcessCollisionOutput& output)
 {
+    struct Body {
+        static __forceinline void setShape(hkCdBody& body, const hkShape* shape, hkShapeKey key) { body.m_shape = shape; body.m_shapeKey = key; }
+    };
+    struct Elem {
+        static __forceinline hkReal& at(hkVector4& v, int n) { return (&v.x)[n]; }
+    };
+    struct FlagByte {
+        char m_bool;
+        FlagByte(bool b) { m_bool = (char)b; }
+        FlagByte& operator=(bool b) { m_bool = (char)b; return *this; }
+        operator bool() const { return m_bool != 0; }
+    };
     hkPotentialInfo* pi = output.m_potentialContacts;
-    const hkConvexShape* shapeA = (const hkConvexShape*)input.m_bodyA->m_shape;
 
-    hkShapeBuffer bufB;
     hkContactPointId contactIds[256];       // per potential contact: id returned by the contact manager
     hkShapeBuffer bufA;
     uint16_t conflicts[256];                // indices of potentials that conflict with a representative
     int numConflicts = 0;
+    const hkConvexShape* shapeA = (const hkConvexShape*)input.m_bodyA->m_shape;
 
     // Phase 1: add every potential contact to the manager unless it is covered by a representative.
-    int i = 0;
-    hkContactRef* p = pi->m_potentialContacts;
-    if (p < pi->m_firstFreePotentialContact) {
-        do {
+    {
+        int i;
+        hkContactRef* p;
+        for (p = pi->m_potentialContacts, i = 0; p < pi->m_firstFreePotentialContact; i++, p++) {
             hkProcessCdPoint* cp = p->m_contactPoint;
             contactIds[i] = 0xffff;
-            bool conflict = false;
+            FlagByte conflict = false;
+            bool skip = false;
             for (hkProcessCdPoint** rep = pi->m_representativeContacts; rep < pi->m_firstFreeRepresentativeContact; ++rep) {
                 hkProcessCdPoint* other = *rep;
                 if (cp == other) continue;
-                hkReal radius = shapeA->m_radius;
-                hkCollisionAgentConfig* config = input.m_input->m_config;
                 hkReal dx = other->m_contact.m_position.x - cp->m_contact.m_position.x;
                 hkReal dy = other->m_contact.m_position.y - cp->m_contact.m_position.y;
                 hkReal dz = other->m_contact.m_position.z - cp->m_contact.m_position.z;
                 const hkVector4& cn = cp->m_contact.m_separatingNormal;
                 const hkVector4& on = other->m_contact.m_separatingNormal;
-                hkReal dotDCn = dz * cn.z + dy * cn.y + dx * cn.x;
-                hkReal dotDOn = dz * on.z + dy * on.y + dx * on.x;
+                hkReal radius = shapeA->m_radius;
+                hkCollisionAgentConfig* config = input.m_input->m_config;
+                hkVector4 dots;
+                Elem::at(dots, 0) = dz * cn.z + dy * cn.y + dx * cn.x;
+                Elem::at(dots, 1) = dz * on.z + dy * on.y + dx * on.x;
                 hkReal dotNN = on.z * cn.z + on.y * cn.y + on.x * cn.x;
                 hkReal e = (dotNN - 1.0f) * radius;
-                hkReal f = -dotDOn + e;
-                hkReal g = dotDCn + e;
+                hkReal f = -Elem::at(dots, 1);
+                f += e;
+                hkReal g = Elem::at(dots, 0) + e;
                 if (f > radius) continue;
                 if (dotNN > 0.9999f && other->m_contactPointId == 0xffff) continue;
-                if (other->m_contactPointId == 0xffff
-                    && dotNN < 0.8f
-                    && g + f < 0.1f
-                    && cn.w + on.w < radius * -2.0f) {
-                    conflict = true;
-                    continue;
+                switch (0) {
+                default:
+                    if (other->m_contactPointId == 0xffff
+                        && dotNN < 0.8f
+                        && g + f < 0.1f
+                        && cn.w + on.w < radius * -2.0f)
+                        break;
+                    hkReal tol = 0.0f;
+                    if (other->m_contactPointId != 0xffff) tol = config->m_weldFactor * 0.05f;
+                    if (cn.w <= on.w - tol) continue;
+                    skip = true;
                 }
-                hkReal tol = 0.0f;
-                if (other->m_contactPointId != 0xffff) tol = config->m_weldFactor * 0.05f;
-                if (cn.w <= on.w - tol) continue;
-                goto skipPotential;
+                if (skip) break;
+                conflict = true;
             }
-            if (conflict) {
-                conflicts[numConflicts] = (uint16_t)i;
-                numConflicts++;
-            }
-            {
-                hkShapeKey key = p->m_agentEntry->m_shapeKey;
-                const hkShape* child = collection->getChildShape(key, bufA);
+            if (!skip) {
+                if (conflict) {
+                    conflicts[numConflicts] = (uint16_t)i;
+                    numConflicts++;
+                }
+                hkAgent1nMachineEntry* entry = pi->m_potentialContacts[i].m_agentEntry;
+                const hkShape* child = collection->getChildShape(entry->m_shapeKey, bufA);
                 hkCdBody childBody(input.m_bodyB);
-                childBody.m_shape = child;
-                childBody.m_shapeKey = key;
-                hkContactPointId id = input.m_contactMgr->addContactPoint(*input.m_bodyA, childBody, *input.m_input, p->m_contactPoint);
-                contactIds[i] = id;
-                if (id != 0xffff) input.m_contactMgr->reserveContactPoints(-1);
+                Body::setShape(childBody, child, entry->m_shapeKey);
+                contactIds[i] = input.m_contactMgr->addContactPoint(*input.m_bodyA, childBody, *input.m_input, pi->m_potentialContacts[i].m_contactPoint);
+                if (contactIds[i] != 0xffff) input.m_contactMgr->reserveContactPoints(-1);
             }
-        skipPotential:
-            i++;
-            p++;
-        } while (p < pi->m_firstFreePotentialContact);
+        }
     }
 
     // Phase 2: every conflicting potential becomes a zombie.
@@ -233,66 +241,77 @@ extern "C" void __cdecl hkAgent1nMachine_Weld(hkAgent3Input& input, const hkShap
         int bestI = 0;
         int bestJ = 1;
         for (int i = 0; i < numConflicts; i++) {
-            const hkReal* n1 = &pi->m_potentialContacts[conflicts[i]].m_contactPoint->m_contact.m_separatingNormal.x;
+            const hkVector4& n1 = pi->m_potentialContacts[conflicts[i]].m_contactPoint->m_contact.m_separatingNormal;
             for (int j = i + 1; j < numConflicts; j++) {
-                const hkReal* n2 = &pi->m_potentialContacts[conflicts[j]].m_contactPoint->m_contact.m_separatingNormal.x;
-                hkReal d = n2[2] * n1[2] + n2[1] * n1[1] + n2[0] * n1[0];
+                const hkVector4& n2 = pi->m_potentialContacts[conflicts[j]].m_contactPoint->m_contact.m_separatingNormal;
+                hkReal d = n2.z * n1.z + n2.y * n1.y + n2.x * n1.x;
                 if (d < best) { bestI = i; best = d; bestJ = j; }
             }
         }
-        uint16_t* pa = &conflicts[bestI];
-        uint16_t* pb = &conflicts[bestJ];
-        hkContactRef& ra = pi->m_potentialContacts[*pa];
-        hkContactRef& rb = pi->m_potentialContacts[*pb];
-        hkAgent1nMachineEntry* entryA = ra.m_agentEntry;
-        hkAgent1nMachineEntry* entryB = rb.m_agentEntry;
+        {
+            hkShapeBuffer bufB;
+            uint16_t* pa = &conflicts[bestI];
+            uint16_t* pb = &conflicts[bestJ];
+            hkContactRef& ra = pi->m_potentialContacts[*pa];
+            hkContactRef& rb = pi->m_potentialContacts[*pb];
+            hkAgent1nMachineEntry* entryA = ra.m_agentEntry;
+            hkAgent1nMachineEntry* entryB = rb.m_agentEntry;
 
-        const hkConvexShape* bodyShape = (const hkConvexShape*)input.m_bodyA->m_shape;
-        const hkCollisionDispatcher* disp = input.m_input->m_dispatcher;
-        if (!((disp->m_shapeTypeFlags[bodyShape->getType()] >> 1) & 1)) break;
-        const hkShape* sA = collection->getChildShape(entryA->m_shapeKey, bufA);
-        if (!((disp->m_shapeTypeFlags[sA->getType()] >> 1) & 1)) break;
-        const hkShape* sB = collection->getChildShape(entryB->m_shapeKey, bufB);
-        if (!((disp->m_shapeTypeFlags[sB->getType()] >> 1) & 1)) break;
+            const hkConvexShape* bodyShape = (const hkConvexShape*)input.m_bodyA->m_shape;
+            if (!((uint8_t)(input.m_input->m_dispatcher->m_shapeTypeFlags[bodyShape->getType()] >> 1) & 1)) break;
+            const hkShape* sA = collection->getChildShape(entryA->m_shapeKey, bufA);
+            if (!((uint8_t)(input.m_input->m_dispatcher->m_shapeTypeFlags[sA->getType()] >> 1) & 1)) break;
+            const hkShape* sB = collection->getChildShape(entryB->m_shapeKey, bufB);
+            if (!((uint8_t)(input.m_input->m_dispatcher->m_shapeTypeFlags[sB->getType()] >> 1) & 1)) break;
 
-        const hkConvexShape* shapes[2];
-        shapes[0] = (const hkConvexShape*)sA;
-        shapes[1] = (const hkConvexShape*)sB;
-        hkContactPoint* contacts[2];
-        contacts[0] = &ra.m_contactPoint->m_contact;
-        contacts[1] = &rb.m_contactPoint->m_contact;
-        hkCalcMultiPenetrationDepth(input.m_bodyA->m_motion->m_transform, bodyShape, shapes, 2, input.m_aTb, contacts);
+            const hkConvexShape* shapes[2];
+            shapes[0] = (const hkConvexShape*)sA;
+            shapes[1] = (const hkConvexShape*)sB;
+            hkContactPoint* contacts[2];
+            contacts[0] = &ra.m_contactPoint->m_contact;
+            contacts[1] = &rb.m_contactPoint->m_contact;
+            hkCalcMultiPenetrationDepth(input.m_bodyA->m_motion->m_transform, bodyShape, shapes, 2, input.m_aTb, contacts);
 
-        *pb = conflicts[numConflicts - 1];
-        *pa = conflicts[numConflicts - 2];
-        numConflicts -= 2;
+            conflicts[bestJ] = conflicts[--numConflicts];
+            conflicts[bestI] = conflicts[--numConflicts];
+        }
         hkMonitorTimer("Et");
     }
 
     // Phase 4: a lone remaining conflict keeps nothing in the manager.
     if (numConflicts != 0) {
-        hkContactPointId* pid = &contactIds[conflicts[0]];
-        hkContactPointId id = *pid;
-        if (id != 0xffff) {
-            input.m_contactMgr->removeContactPoint(id);
-            *pid = 0xffff;
+        if (contactIds[conflicts[0]] != 0xffff) {
+            input.m_contactMgr->removeContactPoint(contactIds[conflicts[0]]);
+            contactIds[conflicts[0]] = 0xffff;
             input.m_contactMgr->reserveContactPoints(1);
         }
     }
 
     // Phase 5: commit the accepted potentials, drop and swap-remove the rejected ones (back to front).
     const hkCollisionDispatcher* disp2 = input.m_input->m_dispatcher;
+    hkContactRef* r = pi->m_firstFreePotentialContact;
     for (int k = (int)(pi->m_firstFreePotentialContact - pi->m_potentialContacts) - 1; k >= 0; k--) {
-        hkContactRef* r = &pi->m_potentialContacts[k];
-        hkContactPointId id = contactIds[k];
-        if (id == 0xffff) {
+        r--;
+        if (contactIds[k] != 0xffff) {
+            disp2->m_agent3Func[r->m_agentEntry->m_agentType].m_commitPotentialFunc(r->m_agentEntry, r->m_agentData, contactIds[k]);
+            r->m_contactPoint->m_contactPointId = contactIds[k];
+        } else {
             input.m_contactMgr->reserveContactPoints(-1);
             disp2->m_agent3Func[r->m_agentEntry->m_agentType].m_removePointFunc(r->m_agentEntry, r->m_agentData, 0xffff);
             output.m_firstFreeContactPoint--;
-            *r->m_contactPoint = *output.m_firstFreeContactPoint;
-        } else {
-            disp2->m_agent3Func[r->m_agentEntry->m_agentType].m_commitPotentialFunc(r->m_agentEntry, r->m_agentData, id);
-            r->m_contactPoint->m_contactPointId = id;
+            hkProcessCdPoint* dst = r->m_contactPoint;
+            hkProcessCdPoint* src = output.m_firstFreeContactPoint;
+            dst->m_contact.m_position.x = src->m_contact.m_position.x;
+            dst->m_contact.m_position.y = src->m_contact.m_position.y;
+            dst->m_contact.m_position.z = src->m_contact.m_position.z;
+            dst->m_contact.m_position.w = src->m_contact.m_position.w;
+            dst->m_contact.m_separatingNormal.x = src->m_contact.m_separatingNormal.x;
+            dst->m_contact.m_separatingNormal.y = src->m_contact.m_separatingNormal.y;
+            dst->m_contact.m_separatingNormal.z = src->m_contact.m_separatingNormal.z;
+            dst->m_contact.m_separatingNormal.w = src->m_contact.m_separatingNormal.w;
+            dst->m_contactPointId = src->m_contactPointId;
+            for (int b = 0; b < 14; b++)
+                dst->m_pad[b] = src->m_pad[b];
         }
     }
 }

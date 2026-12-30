@@ -4,8 +4,9 @@
 // anchor, and then fades the materials of every occluding object found by the sweep: objects found
 // now fade towards 0.1 and are remembered in the camera's set, objects that are no longer
 // occluding fade back to 1.1 and are dropped from the set once they reach 1.0.
-// Built /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast (MSVC 2008 SP1).
+// Built /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- (MSVC 2008 SP1).
 #include <math.h>
+#include "sse_helpers.h"
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -189,7 +190,13 @@ struct cOccluderSet {
 bool FindOccluders(const void* ctx, const Vec3* scale, cOccluderSet* out); // 0x00d299f0 (cdecl)
 
 // ---- spatial query used by the occluder tests ------------------------------------------------------
-extern const float kPowBase;      // 0x01447a10 (double 0.1f)
+// Promote the single-precision base before calling the double overload of pow.
+static __forceinline double FadeDecay(float dt)
+{
+    const double base = 0.1f;
+    const double exponent = dt * 15.0f;
+    return pow(base, exponent);
+}
 
 class cCreatureCamera {
 public:
@@ -210,37 +217,22 @@ public:
     cOccluderSet mFaded;          // +0x318
 };
 
-// The module's SSE clamp helper (maxss/minss).
-__forceinline float Clamp(float x, float lo, float hi)
-{
-    __asm {
-        movss xmm0, x
-        maxss xmm0, lo
-        minss xmm0, hi
-        movss x, xmm0
-    }
-    return x;
-}
-
 // Is `dir` (from `from`) free of occluders?  Cheap line test first, then the swept-volume test.
 static __forceinline bool CanSee(const Vec3* pFrom, const Vec3& dir)
 {
     if (LineTest(pFrom, &dir, 0))
         return true;
     cSweepVolume vol(App()->GetSub()->GetKey());
-    Vec3 a = *pFrom;
-    float inv = 1.0f / sqrtf(a.x * a.x + a.y * a.y + a.z * a.z + 1e-8f);
+    const Vec3 a = *pFrom;
+    const Vec3 an = Normalized(a);
     vol.mStart = *pFrom;
     vol.mDir = dir;
-    Vec3 an(a.x * inv, a.y * inv, a.z * inv);
     float cx = an.z * dir.y - an.y * dir.z;
     float cy = dir.z * an.x - an.z * dir.x;
     float cz = an.y * dir.x - dir.y * an.x;
     vol.mAxis = an;
     float inv2 = 1.0f / sqrtf(cx * cx + cz * cz + cy * cy + 1e-8f);
-    vol.mEnd.x = a.x + dir.x;
-    vol.mEnd.y = a.y + dir.y;
-    vol.mEnd.z = a.z + dir.z;
+    vol.mEnd = a + dir;
     vol.mSide = Vec3(cx * inv2, cy * inv2, cz * inv2);
     return SweepTest(&vol, 0);
 }
@@ -258,15 +250,12 @@ void cCreatureCamera::UpdateOccluderFade()
     bool visible = CanSee(&mAnchor, dir);
     const Vec3* from = mbFading ? &mSmoothAnchor : &mAnchor;
     if (!visible) {
-        gFade = Clamp(mDt + gFade, 0.0f, 1.0f);
-    } else if (gFade > 0.0f) {
-        if (!CanSee(from, dir))
-            goto skip;
-        gFade = Clamp(gFade - mDt * 3.0f, 0.0f, 1.0f);
+        gFade = SseClamp(mDt + gFade, 0.0f, 1.0f);
+    } else if (gFade > 0.0f && CanSee(from, dir)) {
+        gFade = SseClamp(gFade - mDt * 3.0f, 0.0f, 1.0f);
     }
-skip:
     mbFading = gFade < 1.0f;
-    if (gFade < 1.0f) {
+    if (mbFading) {
         cAvatarComp* comp = &avatar->mComp;
         const float* bounds = comp->GetBounds();
         float h = (bounds[5] - bounds[2]) * 0.7f;
@@ -286,7 +275,7 @@ skip:
             if (m) {
                 m->mFlags |= 2;
                 float old = m->mAlpha;
-                m->mAlpha = (1.0f - (float)pow((double)kPowBase, (double)(mDt * 15.0f))) * (0.1f - old) + old;
+                m->mAlpha = (1.0f - static_cast<float>(FadeDecay(mDt))) * (0.1f - old) + old;
             }
         }
     }
@@ -301,9 +290,9 @@ skip:
             o->Release();
             if (notFound) {
                 float old = m->mAlpha;
-                float a = (1.0f - (float)pow((double)kPowBase, (double)(mDt * 15.0f))) * (1.1f - old) + old;
+                float a = (1.0f - static_cast<float>(FadeDecay(mDt))) * (1.1f - old) + old;
                 m->mAlpha = a;
-                if (!(a < 1.0f)) {
+                if (a >= 1.0f) {
                     m->mAlpha = 1.0f;
                     m->mFlags &= ~2u;
                     --mFaded.mTree.mnSize;

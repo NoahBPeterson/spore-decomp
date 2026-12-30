@@ -3642,6 +3642,7 @@ struct Vec8 {
     P8* mpEndCap;
     void insert(P8* pos, uint32_t n, const P8& value);
     void insert(P8* pos, const P8& value);
+    P8* insertAt(P8* pos, const P8& value);
     void resize(unsigned int n);                                // 0x007cf630
 };
 
@@ -3888,17 +3889,7 @@ void V16::clear()
 Big2::~Big2()
 {}
 
-// ---- MapX insert / find-or-insert and MapY insert-pair (0x007cf570 - 0x007cf760) ----
-struct AutoRef_s007cf570 {
-    void* p;
-    AutoRef_s007cf570() {}
-    AutoRef_s007cf570(const AutoRef_s007cf570& o) {
-        p = o.p;
-        if (p)
-            _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1);
-    }
-};
-struct MapElem_s007cf570 { unsigned ka, kb; AutoRef_s007cf570 ref; unsigned d; };   // 16-byte map element
+// ---- Vec8 insert, MapX find-or-insert and MapY insert-pair (0x007cf570 - 0x007cf760) ----
 struct RefField { void* p; void ctor(const RefField& src); };
 extern "C" void* __cdecl FUN_007cde30(void*, void*, void*);   // uninitialized copy (ret dst)
 void* DestructRange_7cede0(PropPair* begin, PropPair* end, char* out);  // 0x007cede0
@@ -3911,32 +3902,20 @@ struct MapX {
     bool   mb14;      // +0x14
     char   pad15[0x18 - 0x15];
     void*  mpRoot;    // +0x18
-    Pair8* insertAt(void* pos, Pair8* kv);
     Pair8* findOrInsert(char* out, Pair8* kv);
 };
 // @ 0x007cf570
-Pair8* MapX::insertAt(void* pos, Pair8* kv)
+P8* Vec8::insertAt(P8* pos, const P8& value)
 {
-    unsigned cap = (unsigned)((char*)mpBegin - (char*)mpTree) >> 4;
-    unsigned want = cap == 0 ? 1 : cap * 2;
-    void* nb = want ? operator new[](want * 0x10, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
-    void* a = FUN_007cde30(mpTree, pos, nb);
-    FUN_007cede0(mpTree, pos, nb);
-    if (a) {
-        MapElem_s007cf570* d = (MapElem_s007cf570*)a;
-        MapElem_s007cf570* s = (MapElem_s007cf570*)kv;
-        d->ka = s->ka;
-        d->kb = s->kb;
-        new (&d->ref) AutoRef_s007cf570(s->ref);
+    int offset = pos - mpBegin;
+    if (pos == mpEnd && mpEnd != mpEndCap) {
+        P8* p = mpEnd;
+        mpEnd = p + 1;
+        ::new ((void*)p) P8(value);
+    } else {
+        insert(pos, value);
     }
-    void* e = FUN_007cde30(pos, mpBegin, (char*)a + 0x10);
-    FUN_007cede0(pos, mpBegin, (char*)a + 0x10);
-    if (mpTree)
-        operator delete[](mpTree);
-    mpTree = nb;
-    mpBegin = e;
-    mpRoot = (char*)nb + want * 0x10;
-    return (Pair8*)0;
+    return mpBegin + offset;
 }
 
 // @ 0x007cf690
@@ -3945,7 +3924,7 @@ Pair8* MapX::findOrInsert(char* out, Pair8* kv)
     void* end = mpBegin;
     Pair8* r = (Pair8*)FUN_00ec4ac0(mpTree, end, kv, mb14);
     if ((void*)r == end || *(uint64_t*)kv < *(uint64_t*)r) {
-        Pair8* ins = this->insertAt(r, kv);
+        Pair8* ins = (Pair8*)((Vec8*)this)->insertAt((P8*)r, *(const P8*)kv);
         *(Pair8**)out = ins;
         out[4] = 1;
         return (Pair8*)out;

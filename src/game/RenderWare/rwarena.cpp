@@ -1309,7 +1309,6 @@ extern "C" int __cdecl atexit(void(__cdecl*)(void));                         // 
 
 struct ArenaHdr7 { unsigned int v[7]; };
 extern ArenaHdr7 g_14f6450;                                                 // 0x014f6450 (arena file header template)
-void* rw_ArenaTypeRegistry_Find(void* pRegistry, int id);                    // 0x011eb0a0
 
 // The arena manager owns the registry the arena file's type ids resolve through.
 extern unsigned int g_ArenaManagerS10;   // 0x016f49a0
@@ -1322,51 +1321,6 @@ struct ArenaManager {
     virtual void* Data();  // slot 1, +0x4
     virtual void* get();   // slot 2, +0x8
 };
-
-// @ 0x011e3c70  rwArena::FixupStart
-int __cdecl FUN_011e3c70(rwArena* pArena, ArenaStream* pIt,
-                         const unsigned int* pDesc, unsigned int* pResult)
-{
-    pIt->mpArena = pArena;
-    pIt->mnOrigOffset = (unsigned int)pArena->m_base38;
-    pIt->mnOffset = (unsigned int)pArena->m_base38;
-    pIt->mnDictEntry = 0;
-    pIt->mpResult = pResult;
-    *pResult = 1;
-    int nBase = pArena->m_base38;
-    if ((int)pArena != nBase) {
-        pArena->mpDict = (ArenaDictEntry_s011e2b30*)((char*)pArena->mpDict + ((char*)pArena - (char*)nBase));
-        pArena->m_base38 = (int)pArena;
-        unsigned int nReloc[8];
-        nReloc[0] = pDesc[0];
-        nReloc[1] = pDesc[1];
-        nReloc[2] = pDesc[2];
-        nReloc[3] = pDesc[3];
-        nReloc[4] = 0;
-        nReloc[5] = 0;
-        nReloc[6] = 0;
-        nReloc[7] = 0;
-        for (unsigned int i = 0; i < pArena->mnNumUsed; ++i) {
-            int* pEntry = (int*)((char*)pArena->mpDict + i * 0x18);
-            unsigned int nType = *(unsigned int*)((char*)pEntry + 0x14);
-            int nValue = pEntry[0];
-            pEntry[1] = nValue;
-            if (nType < 0x10030 || nType > 0x1003f)
-                pEntry[0] = (nValue - nBase) + (int)pArena;
-            else
-                pEntry[0] = (int)nReloc[nType - 0x1002f] + nValue;
-        }
-    }
-    pIt->mnOffset = 0x98;
-    int* pManifest = (int*)((char*)pArena + (int)pArena->mpSections);
-    pArena->mpSections = (ArenaSectionManifest_s011e2b30*)pManifest;
-    int nTypeId = *pManifest;
-    ArenaManager mgr;
-    void* pRegistry = *(void**)mgr.Data();
-    *pManifest = (int)rw_ArenaTypeRegistry_Find(pRegistry, nTypeId);
-    rw_ArenaSectionManifest_Fixup((ArenaSection_s011e4a20 *)pManifest, (Arena_s011e4a20 *)pIt);
-    return 1;
-}
 
 // The arena dictionary the manager stores in its registration slot.
 struct ArenaField {
@@ -1558,6 +1512,60 @@ inline unsigned int* ArenaMgrData()
     ArenaManagerRef mgr;
     mgr.vftable = &g_arenaMgrVtbl;
     return (mgr.*g_arenaMgrData)();
+}
+
+__forceinline BaseResources_s011e2b30 GetBaseResources(const rwArena* pArena)
+{
+    BaseResources_s011e2b30 resources;
+    for (int i = 0; i < 4; ++i)
+        resources.m_slots[i] = (void*)pArena->mResource[i];
+    return resources;
+}
+
+// @ 0x011e3c70  rwArena::FixupStart
+// Rebases the dictionary to where the arena was loaded, then fixes up the section manifest.
+int __cdecl FUN_011e3c70(rwArena* pArena, ArenaStream* pIt,
+                         const unsigned int* pDesc, unsigned int* pResult)
+{
+    for (int i = 0; i < 4; ++i)
+        pArena->mResource[i] = pDesc[i];
+    pIt->mpArena = pArena;
+    pIt->mnOrigOffset = (unsigned int)pArena->m_base38;
+    pIt->mnOffset = (unsigned int)pArena->m_base38;
+    pIt->mnDictEntry = 0;
+    pIt->mpResult = pResult;
+    *pResult = 1;
+    const int nBase = pArena->m_base38;
+    if ((int)pArena != nBase)
+    {
+        pArena->mpDict = (ArenaDictEntry_s011e2b30*)((char*)pArena->mpDict + ((int)pArena - nBase));
+        pArena->m_base38 = pArena->m_base38 - nBase + (int)pArena;
+        for (unsigned int i = 0; i < pArena->mnNumUsed; ++i)
+        {
+            ArenaDictEntry_s011e2b30* pEntry = &pArena->mpDict[i];
+            pEntry->mpReloc = pEntry->mpBase;
+            if (!IsBaseResourceType(pEntry->mnTypeId))
+                pEntry->mpBase = (char*)pEntry->mpBase - nBase + (int)pArena;
+            else
+            {
+                const unsigned int nIndex = BaseResourceIndex(pEntry->mnTypeId);
+                pEntry->mpBase = (char*)pEntry->mpBase + (unsigned int)GetBaseResources(pArena).m_slots[nIndex];
+            }
+        }
+    }
+    pIt->mnOffset = 0x98;
+    pArena->mpSections = (ArenaSectionManifest_s011e2b30*)((char*)pArena->mpSections + (int)pArena);
+    const int type = (int)pArena->mpSections->mpType;
+    unsigned int* pData;
+    {
+        ArenaManagerRef mgr;
+        mgr.vftable = &g_arenaMgrVtbl;
+        pData = (mgr.*g_arenaMgrData)();
+        mgr.vftable = &g_arenaMgrVtbl;
+    }
+    pArena->mpSections->mpType = (ArenaSectionManifestType*)((ArenaTypeRegistryRef*)pData[0])->Find(type);
+    rw_ArenaSectionManifest_Fixup((ArenaSection_s011e4a20*)pArena->mpSections, (Arena_s011e4a20*)pIt);
+    return 1;
 }
 
 inline void RegisterBaseType(int id)

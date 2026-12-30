@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
 007c2730 78 other: retail is hand-written assembly: own prologue order, the masked value 0xc used directly as a byte offset, dec ecx loop flags: /O2 /MD /Gy /EHsc /TP
-007c3410 1030 complete WriteAnimatedCSAGIF (SEH, string, GIF writer, message post); frame/layout differences; difftest WEAK (149 valid, 14% coverage: the bitmap path needs the FileStream ctor, which calls the unemulated MultiByteToWideChar; GetSaveArea key 0x011ac198 is now passed as a value)

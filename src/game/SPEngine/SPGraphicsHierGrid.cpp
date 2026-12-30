@@ -178,7 +178,7 @@ struct CellMapTemp : public CellTable_00702a10 {
 
 struct cGridAccess : public SP::cGrid {
     void Destroy() throw();                                                               // 0x00702ff0
-    cGridAccess* CopyConstruct(const SP::cGrid& src);                                     // 0x00703050
+    __declspec(noinline) cGridAccess* CopyConstruct(const SP::cGrid& src);               // 0x00703050
 };
 
 struct GridVector : public eastl::vector<SP::cGrid, eastl::sp_vector_allocator> {
@@ -1523,12 +1523,11 @@ inline void operator delete(void*, GridV*) {}
 struct GridIter {
     GridV* mIterator;
     explicit GridIter(GridV* p) : mIterator(p) {}
-    GridIter(const GridIter& x) : mIterator(x.mIterator) {}
     GridV& operator*() const { return *mIterator; }
     GridIter& operator++() { ++mIterator; return *this; }
 };
 inline bool operator!=(const GridIter& a, const GridIter& b) { return a.mIterator != b.mIterator; }
-struct GridNotTrivialTag {};
+struct GridNotTrivialTag { GridNotTrivialTag() {} };
 inline GridIter GridAt(SP::cGrid* p) { return GridIter(reinterpret_cast<GridV*>(p)); }
 
 // @ 0x007030a0
@@ -1846,47 +1845,55 @@ SP::cGrid* __thiscall GridVector::Erase(SP::cGrid* first, SP::cGrid* last)
     return first;
 }
 
+// eastl::uninitialized_move_ptr: copies the range, then destroys the old one
+inline SP::cGrid* GridUninitMove(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst)
+{
+    SP::cGrid* const result = GridCopyConstructRange(first, last, dst);
+    GridDestroyRange(first, last, dst);
+    return result;
+}
+
+// A cGrid on the stack: its copy constructor and destructor are the out-of-line ones.
+struct GridTemporary {
+    int mStorage[sizeof(SP::cGrid) / 4];
+    GridTemporary(const SP::cGrid& value) { AsGridAccess(Get())->CopyConstruct(value); }
+    ~GridTemporary() { AsGridAccess(Get())->Destroy(); }
+    SP::cGrid* Get() { return reinterpret_cast<SP::cGrid*>(mStorage); }
+};
+
 // @ 0x00703df0
 void __thiscall GridVector::Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* value)
 {
     if (n <= static_cast<unsigned>(mpCapacity - mpEnd)) {
-        if (n != 0) {
+        if (n > 0) {
             // The value may live inside this vector, so work from a copy of it.
-            __declspec(align(4)) char tmpStorage[sizeof(SP::cGrid)];
-            SP::cGrid* tmp = reinterpret_cast<SP::cGrid*>(tmpStorage);
-            AsGridAccess(tmp)->CopyConstruct(*value);
-            unsigned tail = static_cast<unsigned>(mpEnd - pos);
-            SP::cGrid* oldEnd = mpEnd;
+            GridTemporary copy(*value);
+            const unsigned tail = static_cast<unsigned>(mpEnd - pos);
+            SP::cGrid* const oldEnd = mpEnd;
             if (n < tail) {
                 GridUninitCopy(GridAt(oldEnd - n), GridAt(oldEnd),
                                GridAt(oldEnd), GridNotTrivialTag());
                 mpEnd += n;
                 GridAssignBackward(pos, oldEnd - n, oldEnd);
-                GridAssignFill(pos, pos + n, tmp);
+                GridAssignFill(pos, pos + n, copy.Get());
             } else {
-                GridFillN(GridAt(oldEnd), n - tail, *GridAt(tmp), GridNotTrivialTag());
+                GridFillN(GridAt(oldEnd), n - tail, *GridAt(copy.Get()), GridNotTrivialTag());
                 mpEnd += n - tail;
                 GridUninitCopy(GridAt(pos), GridAt(oldEnd),
                                GridAt(mpEnd), GridNotTrivialTag());
                 mpEnd += tail;
-                GridAssignFill(pos, oldEnd, tmp);
+                GridAssignFill(pos, oldEnd, copy.Get());
             }
-            AsGridAccess(tmp)->Destroy();
         }
     } else {
         unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
         unsigned doubled = have > 0 ? have * 2 : 1;
-        unsigned newCap = have + n;
-        if (doubled > newCap)
-            newCap = doubled;
-        SP::cGrid* newBegin = 0;
-        if (newCap != 0)
-            newBegin = static_cast<SP::cGrid*>(operator new(newCap * sizeof(SP::cGrid), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
-        SP::cGrid* p = GridCopyConstructRange(mpBegin, pos, newBegin);
-        GridDestroyRange(mpBegin, pos, newBegin);
+        const unsigned newCap = doubled > have + n ? doubled : have + n;
+        SP::cGrid* const newBegin = newCap != 0
+            ? static_cast<SP::cGrid*>(operator new(newCap * sizeof(SP::cGrid), "Graphics", 0, 0, kEastlAllocFile, 0xd1)) : 0;
+        SP::cGrid* p = GridUninitMove(mpBegin, pos, newBegin);
         GridFillN(GridAt(p), n, *GridAt(const_cast<SP::cGrid*>(value)), GridNotTrivialTag());
-        SP::cGrid* q = GridCopyConstructRange(pos, mpEnd, p + n);
-        GridDestroyRange(pos, mpEnd, p + n);
+        SP::cGrid* q = GridUninitMove(pos, mpEnd, p + n);
         if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
             operator delete[](mpBegin);
         mpBegin = newBegin;

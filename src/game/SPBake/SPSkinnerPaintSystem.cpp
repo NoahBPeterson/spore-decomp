@@ -1854,79 +1854,40 @@ bool nSPSkinner::cPaintSystem::HandleMessage(unsigned int id, void* msg)
     return true;
 }
 
-// The 1.0f constant at 0x01485720 must be read as a relocation here (kOne is a compile-time constant).
 struct D_00506590 { void FUN_00506590(int); };      // 0x00506590 (thiscall)
-#pragma pack(push, 1)
-struct il2c_pi_4_int_8919c3cc_s0052_1ba0 { char pad[4]; int x; __forceinline int f() { return (int)((int)x++ + 1); } };
-#pragma pack(pop)
-template<class T> __forceinline T il2c_k_s0052_1ba0(T v) { return v; }
+
+// Property names from SporeModder FX's list.
+static const unsigned int kSkinpaintPhongMultiplier = 0x75cd84e9;
+static const unsigned int kSkinpaintGlossMultiplier = 0xeaf2bc95;
+
+inline unsigned int EA::Random::RandomLinearCongruential::GetSeed() const { return mnSeed; }
 
 // @ 0x00521ba0
 void nSPSkinner::cPaintSystem::Update(unsigned int dt)
 {
-    int v_l36_c;
-    int v_l32_p;
-    int v_l28_g;
-    int v_l24;
-    int v_l20_q;
-    int v_l16_i;
-    float v_l12_40;
-    float v_l8;
-    int dead_0[6];
-    int v_l72_e;
-    int v_l68_6;
-    int v_l64;
-    int v_l92_c;
-    int v_l88;
-    int v_l84_i;
-    int v_l80_d;
-    int v_l76;
-    int v_l112;
-    int v_l108_38;
-    int dead_1[3];
-    v_l24 = (int)mCurrentRequest.mpObject;
-    if (v_l24 != 0) {
-        v_l16_i = (int)&sRandom;
-        v_l20_q = *(int*)v_l16_i;
-        ((EA::Random::RandomLinearCongruential*)v_l16_i)->SetSeed((unsigned int)mSwarmSeed);
-        v_l28_g = (int)mpMaterial.mpObject;
-        if (*(int*)((char*)v_l28_g + 16) == 0) {
-            v_l32_p = (int)mCurrentRequest.mpObject;
-            v_l36_c = (int)mpMaterial.mpObject;
-            ((D_00506590*)v_l36_c)->FUN_00506590((unsigned int)*(int*)((char*)v_l32_p + 92));
-        }
+    if (mCurrentRequest) {
+        // The paint uses its own random sequence: the global one is put back at the end.
+        EA::Random::RandomLinearCongruential& random = sRandom;
+        const unsigned int originalSeed = random.GetSeed();
+        random.SetSeed(mSwarmSeed);
+        if (!mpMaterial->mComponents[0])
+            ((D_00506590*)mpMaterial.get())->FUN_00506590(mCurrentRequest->mTextureSize);
         HandleUpdateMessage(dt);
-        v_l12_40 = kOne;
-        v_l8 = kOne;
-        SP::GetFloatProperty(gAppProperties.mpObject, (unsigned int)1976403177, v_l12_40);
-        SP::GetFloatProperty(gAppProperties.mpObject, (unsigned int)-353190763, v_l8);
-        v_l64 = (int)mpMaterial.mpObject;
-        v_l68_6 = (int)mCurrentRequest.mpObject;
-        *(float*)((char*)v_l68_6 + 112) = *(float*)((char*)v_l64 + 40);
-        v_l72_e = (int)mpMaterial.mpObject;
-        v_l76 = (int)mCurrentRequest.mpObject;
-        *(float*)((char*)v_l76 + 116) = (float)(*(float*)((char*)v_l72_e + 36) * v_l12_40);
-        v_l80_d = (int)mpMaterial.mpObject;
-        v_l84_i = (int)mCurrentRequest.mpObject;
-        *(float*)((char*)v_l84_i + 120) = (float)(*(float*)((char*)v_l80_d + 32) * v_l8);
-        if ((int)(unsigned char)IsRunning() == 0) {
-            v_l88 = (int)mCurrentRequest.mpObject;
-            *(unsigned char*)((char*)v_l88 + 108) = (unsigned char)1;
+        float phongFactorMultiplier = 1.0f;
+        float glossFactorMultiplier = 1.0f;
+        SP::GetFloatProperty(gAppProperties.mpObject, kSkinpaintPhongMultiplier, phongFactorMultiplier);
+        SP::GetFloatProperty(gAppProperties.mpObject, kSkinpaintGlossMultiplier, glossFactorMultiplier);
+        ScratchSlots<6>();
+        mCurrentRequest->mPhongExponent = mpMaterial->mPhongExponent;
+        mCurrentRequest->mPhongFactor = mpMaterial->mPhongFactor * phongFactorMultiplier;
+        mCurrentRequest->mGlossFactor = mpMaterial->mGlossFactor * glossFactorMultiplier;
+        if (!IsRunning()) {
+            mCurrentRequest->mComplete = true;
             SetCreatureSkin(0, false);
-            v_l108_38 = (int)this + 28;
-            if (*(int*)v_l108_38 != 0) {
-                v_l92_c = *(int*)v_l108_38;
-                if (il2c_k_s0052_1ba0(0) != 0) {
-                    ((il2c_pi_4_int_8919c3cc_s0052_1ba0*)(il2c_k_s0052_1ba0((char*)0)))->f();
-                }
-                *(int*)v_l108_38 = 0;
-                if (v_l92_c != 0)
-                    ((cRefCountedThiscall_ec70*)v_l92_c)->Release();
-            }
+            SetRefCounted_ec70(*(EA::AutoRefCount<cRefCountedThiscall_ec70>*)&mCurrentRequest, (cRefCountedThiscall_ec70*)0);
         }
-        v_l112 = *(int*)v_l16_i;
-        *(int*)((char*)(int)this + 88) = v_l112;
-        ((EA::Random::RandomLinearCongruential*)v_l16_i)->SetSeed((unsigned int)v_l20_q);
+        mSwarmSeed = random.GetSeed();
+        random.SetSeed(originalSeed);
     }
 }
 

@@ -6,3 +6,4 @@
 ../src/game/ealayer30/helper_lbmpeg.cpp.cpp  ?OpenLayer@CMpegBase@@QAEHXZ  011704d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/ealayer30/helper_lbmpeg.cpp.cpp  ?Open@CMpegBase@@QAEHHH@Z  011705b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/ealayer30/helper_lbmpeg.cpp.cpp  ?ProcessHeader@CMpegBase@@QAEHI@Z  011702c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/ealayer30/helper_lbmpeg.cpp.cpp  ?CpuHasSSE@@YA_NXZ  01170140  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

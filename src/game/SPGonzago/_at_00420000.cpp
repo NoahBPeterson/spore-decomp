@@ -369,19 +369,11 @@ struct Key16 {
     unsigned int w[4];
     Key16(const Key16& o);
 };
-struct Slot {
-    Key16 Lookup_00425600(Key16 key);
-};
-struct SlotIter {
-    int p;
-    void Advance();                          // 0x004258f0
-};
 struct RangeIter {
     int mpBucket;
     Key16 mKey;
     int mA;
     int mB;
-    RangeIter(const SlotIter& it, const Key16& key, int a, int b) : mpBucket(it.p), mKey(key), mA(a), mB(b) {}
     RangeIter(const void* a, const void* b, const void* c, int n);   // 0x004258b0
 };
 struct Scratch16 { unsigned int w[4]; };   // 0x00503630
@@ -389,7 +381,7 @@ struct HashSet {
     char pad[0x160];
     RangeIter MakeEnd();                     // 0x00420350
     RangeIter EndCV();                    // 0x004202f0
-    RangeIter Build(SlotIter it, Key16 key, int a, int b);  // 0x00420390
+    EditorSlotIterator erase(EditorSlotIterator it);  // 0x00420390
 };
 struct AtomicRefVector {
     intrusive_ptr<AtomicRefCounted>* mpBegin;
@@ -1644,14 +1636,17 @@ RangeIter HashSet::MakeEnd()
     return RangeIter(pad + 0x160, this, pad + 0x160, size);
 }
 
+static inline mig_s00425240::DequeIter& PositionIn(EditorSlotIterator& it) { return (mig_s00425240::DequeIter&)it.sub; }
+
 // @ 0x00420390
-RangeIter HashSet::Build(SlotIter it, Key16 key, int a, int b)
+// Removes one record and returns the position after it, in the next slot that has records if need be.
+EditorSlotIterator HashSet::erase(EditorSlotIterator it)
 {
-    if (it.p == b)
-        return RangeIter(it, key, a, b);
-    key = ((Slot*)it.p)->Lookup_00425600(key);
+    if (it.cur == it.last)
+        return it;
+    (mig_s00425240::DequeIter&)it.sub = ((mig_s00425240::DequeElem48*)it.cur)->erase(PositionIn(it));
     ((mig_s00425240::SegIter*)&it)->Normalize();
-    return RangeIter(it, key, a, b);
+    return it;
 }
 
 // @ 0x00420440

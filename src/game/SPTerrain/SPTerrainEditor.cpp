@@ -340,8 +340,9 @@ virtual void v11();
     virtual void v14();                                           // +0x38
     virtual void Reset();                                         // +0x3c
     virtual void v17();
+    virtual void v18();
     virtual void Notify(int flag);                                // +0x48
-    void Relevel(float a, int b);                                 // 0x00FA43E0 (thiscall, ret 8)
+    void Relevel(void* a, int b);                                 // 0x00FA43E0 (thiscall, ret 8)
     void MarkFaceDirty(int face, const EA::RectT<float>* r);      // 0x00F99AC0 (thiscall, ret 8)
 };
 }
@@ -374,7 +375,7 @@ struct cTerrainEditor {
     char pad158[0x168 - 0x158];
     U32Vector mTemp;                    // +0x168
 
-    bool ReadTile(int face, const int* rect, float a);            // 0x00F69F50 (thiscall, ret 0xc)
+    bool ReadTile(int face, const int* rect, void* a);            // 0x00F69F50 (thiscall, ret 0xc)
     bool UpdateCPUFromGPU(float elapsed);
     void ResetEditor();                                           // 0x00F6BC10
 };
@@ -1118,7 +1119,7 @@ class cTerrainEditor_s00fc1d0 { public:
     RasterDesc mRasterDesc[6]; // +0x38: six 8-byte raster descriptors
     u32        mHandle68;      // +0x68
     char       pad6c[0x80 - 0x6c];
-    float      mDirty[24];     // +0x80
+    EA::RectT<float> mDirty[6];  // +0x80
     char       padE0[0x164 - 0xE0];
     float      mF164;          // +0x164
     char       pad168[0x1d0 - 0x168];
@@ -1347,7 +1348,7 @@ struct cTerrainEditor_s00f6_9a30 : public cEditorInterface, public cEditorHandle
 
     void Init();                                                      // 0x00f69a30
     bool HandleMessage(u32 id, void* data);                            // 0x00f69e50
-    bool ReadTile(int face, const int* rect, float elapsed);          // 0x00f69f50
+    bool ReadTile(int face, const int* rect, void* context);          // 0x00f69f50
     bool DrawBrushLayer(u32 param);                                   // 0x00f6a3a0
     virtual int AddRef();
     virtual int Release();
@@ -1370,7 +1371,7 @@ struct cTerrainEditor_s00f6_9a30 : public cEditorInterface, public cEditorHandle
     void PairClear() { ((TempExtract*)this)->Destroy(); }             // 0x00f674c0
     void ApplyRaster(int idx, void* p) { ((cTerrainEditorObj*)this)->Draw(idx, p); }   // 0x00f67810
 };
-inline bool TE::cTerrainEditor::ReadTile(int face, const int* rect, float a) { return ((cTerrainEditor_s00f6_9a30*)this)->ReadTile(face, rect, a); }   // 0x00f69f50
+inline bool TE::cTerrainEditor::ReadTile(int face, const int* rect, void* a) { return ((cTerrainEditor_s00f6_9a30*)this)->ReadTile(face, rect, a); }   // 0x00f69f50
 // ---- items of slice s00f69a30 end
 
 // ---- items of slice s00f6df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3263,9 +3264,12 @@ void cTerrainEditor_s00fc1d0::Init()
     ((cViewer_s00f6_7e70*)mViewer)->Clear(0);
     Refresh();
 
-    const float zero = 0.0f;
-    for (int i = 0; i < 24; ++i)
-        mDirty[i] = zero;
+    ClearRect(mDirty[0]);
+    ClearRect(mDirty[1]);
+    ClearRect(mDirty[2]);
+    ClearRect(mDirty[3]);
+    ClearRect(mDirty[4]);
+    ClearRect(mDirty[5]);
 }
 }
 
@@ -4056,7 +4060,7 @@ struct TileVertex_00f69f50 {
 };
 
 // @ 0x00f69f50
-bool cTerrainEditor_s00f6_9a30::ReadTile(int face, const int* rect, float elapsed)
+bool cTerrainEditor_s00f6_9a30::ReadTile(int face, const int* rect, void* context)
 {
     const u32 shader = CubemapState()->s50->id;
     TileVertex_00f69f50* vertices;
@@ -4089,7 +4093,7 @@ bool cTerrainEditor_s00f6_9a30::ReadTile(int face, const int* rect, float elapse
     if (mRTTCamera->BeginUpdate()) {
         Binding_s00f6_7e70 texture;
         texture.Init(shader, 0, (u32)raster);
-        if (!mBatch->Apply(shader, *(void**)&elapsed)) {
+        if (!mBatch->Apply(shader, context)) {
             texture.Done();
             return false;
         }
@@ -4825,121 +4829,121 @@ void ListHead::PushFront(const void* arg)
 
 // @ 0x00f6bd70
 namespace TE {
+inline const uint16_t& SmallerOf(const uint16_t& a, const uint16_t& b) { return b < a ? b : a; }
+inline const uint16_t& LargerOf(const uint16_t& a, const uint16_t& b) { return a < b ? b : a; }
 bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
 {
-    cTerrainSphere* sphere = mpSphere;
+    cTerrainSphere* const sphere = mpSphere;
     if (sphere == 0 || (void*)g_gateList.mpNext != (void*)&g_gateList)
         return false;
 
-    const float eps = 0.001953125f;
     bool dirty = false;
-    for (int i = 0; i < 6; i++) {
-        EA::RectT<float>& r = mDirty[i];
-        if (r.mLeft != r.mRight && r.mTop != r.mBottom) {
-            _ReadWriteBarrier();
-            if (RectWidth(r) < eps || RectHeight(r) < eps)
+    for (int i = 0; i < 6; ++i) {
+        if (mDirty[i].mLeft != mDirty[i].mRight && mDirty[i].mTop != mDirty[i].mBottom) {
+            EA::RectT<float>& r = mDirty[i];
+            if (RectWidth(r) < 0.001953125f || RectHeight(r) < 0.001953125f)
                 ClearRect(r);
             else
                 dirty = true;
         }
     }
-    if (!dirty)
+    if (!dirty) {
         return true;
-    sphere->Relevel(elapsed, 0);
+    }
+    sphere->Relevel(*(void**)&elapsed, 0);
 
-    {
-        rw::graphics::Raster* raster = mHeightRaster[0];
-        const uint32_t width = raster->m_width;
-        const uint32_t height = raster->m_height;
-        const uint32_t bytesPerPixel = raster->m_depth >> 3;
-        HeightData* heights = mpSphere->GetHeightMap()->mpData;
-        bool anyUpdated = false;
-        uint16_t* minMax = &mMinMax[0][0];
+    rw::graphics::Raster* const raster = mHeightRaster[0];
+    const uint32_t width = raster->m_width;
+    const uint32_t height = raster->m_height;
+    const uint32_t bytesPerPixel = raster->m_depth >> 3;
+    HeightData* const heights = mpSphere->GetHeightMap()->mpData;
+    bool anyUpdated = false;
 
-        for (int face = 0; face < 6; face++, minMax += 2) {
+    for (int face = 0; face < 6; ++face) {
+        if (mDirty[face].mLeft != mDirty[face].mRight && mDirty[face].mTop != mDirty[face].mBottom) {
             EA::RectT<float>& r = mDirty[face];
-            if (r.mLeft != r.mRight && r.mTop != r.mBottom) {
-                static float sFullFraction = kMinTileFraction;
-                uint16_t mn = 0xffff;
-                uint16_t mx = 0;
-                uint16_t* src = heights->mSamples + heights->mSide * heights->mSide * face;
-                _ReadWriteBarrier();
-                const bool wFull = RectWidth(r) >= sFullFraction;
-                _ReadWriteBarrier();
-                const bool hFull = RectHeight(r) >= sFullFraction;
-                if (wFull || hFull) {
-                    // large dirty area: read the whole face back
-                    const uint32_t count = height * width;
-                    mTemp.resize(count);
-                    uint32_t* buf = mTemp.mpBegin;
-                    ((void(__thiscall*)(rw::graphics::Raster*, uint32_t*, uint32_t, int))0x011F0440)(
-                        mHeightRaster[face], buf, bytesPerPixel * height * width, 0);
-                    anyUpdated = true;
-                    uint16_t* dst = src;
-                    for (uint32_t i = 0; i < count; i++) {
-                        const uint16_t v = (uint16_t)(buf[i] >> 8);
-                        dst[i] = v;
-                        if (v < mn) mn = v;
-                        if (mx < v) mx = v;
-                    }
-                } else {
-                    // small dirty area: read it back in 64x64 tiles
-                    const float fh = (float)height;
-                    const float fw = (float)width;
-                    const int row1 = (int)(r.mBottom * fh);
-                    const int col1 = (int)(r.mRight * fw);
-                    const int row0 = (int)(r.mTop * fh);
-                    const int col0 = (int)(r.mLeft * fw);
-                    const int nrows = (((uint32_t)(row1 - row0) - 1) >> 6) + 1;
-                    const int ncols = (((uint32_t)(col1 - col0) - 1) >> 6) + 1;
-                    int y = row0;
-                    for (int rb = 0; rb < nrows; rb++, y += 0x40) {
-                        int x = col0;
-                        for (int cb = 0; cb < ncols; cb++, x += 0x40) {
-                            int tile[4];
-                            tile[0] = x;
-                            tile[1] = y;
-                            tile[2] = x + 0x40;
-                            tile[3] = y + 0x40;
-                            if (!ReadTile(face, tile, elapsed))
-                                return false;
-                        }
-                    }
-                    anyUpdated = true;
-                    const uint32_t count = height * width;
-                    for (uint32_t i = 0; i < count; i++) {
-                        const uint16_t v = src[i];
-                        if (v < mn) mn = v;
-                        if (mx < v) mx = v;
+            uint16_t mn;
+            uint16_t mx;
+            const float h = RectHeight(r);
+            const float w = RectWidth(r);
+            static float sFullFraction = kMinTileFraction;
+            if (w < sFullFraction && h < sFullFraction) {
+                // small dirty area: read it back in 64x64 tiles
+                const int row1 = SseTruncToInt(mDirty[face].mBottom * height);
+                const int col1 = SseTruncToInt(mDirty[face].mRight * width);
+                const int row0 = SseTruncToInt(mDirty[face].mTop * height);
+                const int col0 = SseTruncToInt(mDirty[face].mLeft * width);
+                const int nrows = ((uint32_t)(row1 - row0 - 1) >> 6) + 1;
+                const int ncols = ((uint32_t)(col1 - col0 - 1) >> 6) + 1;
+                for (int rb = 0; rb < nrows; ++rb) {
+                    for (int cb = 0; cb < ncols; ++cb) {
+                        const int x = col0 + cb * 0x40;
+                        const int y = row0 + rb * 0x40;
+                        int tile[4];
+                        tile[0] = x;
+                        tile[1] = y;
+                        tile[2] = x + 0x40;
+                        tile[3] = y + 0x40;
+                        if (!ReadTile(face, tile, *(void**)&elapsed))
+                            return false;
                     }
                 }
-                minMax[0] = mn;
-                minMax[1] = mx;
-                mpSphere->MarkFaceDirty(face, &r);
-                mpSphere->Notify(1);
+                const uint16_t* const src = heights->mSamples + heights->mSide * heights->mSide * face;
+                const uint32_t count = height * width;
+                anyUpdated = true;
+                mn = 0xffff;
+                mx = 0;
+                for (uint32_t i = 0; i < count; ++i) {
+                    const uint16_t v = src[i];
+                    if (v < mn)
+                        mn = v;
+                    if (v > mx)
+                        mx = v;
+                }
+            } else {
+                // large dirty area: read the whole face back
+                const uint32_t count = height * width;
+                anyUpdated = true;
+                mTemp.resize(count);
+                uint32_t* const buf = mTemp.mpBegin;
+                ((void(__thiscall*)(rw::graphics::Raster*, uint32_t*, uint32_t, int))FUN_011f0440)(
+                    mHeightRaster[face], buf, bytesPerPixel * height * width, 0);
+                uint16_t* const dst = heights->mSamples + heights->mSide * heights->mSide * face;
+                mn = 0xffff;
+                mx = 0;
+                for (uint32_t i = 0; i < count; ++i) {
+                    const uint16_t v = (uint16_t)(buf[i] >> 8);
+                    dst[i] = v;
+                    if (v < mn)
+                        mn = v;
+                    if (v > mx)
+                        mx = v;
+                }
             }
+            mMinMax[face][0] = mn;
+            mMinMax[face][1] = mx;
+            mpSphere->MarkFaceDirty(face, &r);
+            mpSphere->Notify(1);
         }
-
-        for (int i = 0; i < 6; i++)
-            ClearRect(mDirty[i]);
-
-        if (anyUpdated) {
-            uint16_t lo = 0xffff;
-            uint16_t hi = 0;
-            lo = Min(lo, mMinMax[0][0]); hi = Max(hi, mMinMax[0][1]);
-            lo = Min(lo, mMinMax[1][0]); hi = Max(hi, mMinMax[1][1]);
-            lo = Min(lo, mMinMax[2][0]); hi = Max(hi, mMinMax[2][1]);
-            lo = Min(lo, mMinMax[3][0]); hi = Max(hi, mMinMax[3][1]);
-            lo = Min(lo, mMinMax[4][0]); hi = Max(hi, mMinMax[4][1]);
-            lo = Min(lo, mMinMax[5][0]); hi = Max(hi, mMinMax[5][1]);
-            MinMax range;
-            range.mn = (float)((int)lo - 0x8000) * kHeightUnit;
-            range.mx = (float)((int)hi - 0x8000) * kHeightUnit;
-            mpSphere->GetHeightMap()->SetRange((const unsigned int *)&range);
-        }
-        mpSphere->GetHeightMap()->mpData->mVersion++;
-        SP::MessageServer()->MessageSend(0x44448ed, 0, 0);
     }
+
+    for (int i = 0; i < 6; ++i)
+        ClearRect(mDirty[i]);
+
+    if (anyUpdated) {
+        uint16_t lo = 0xffff;
+        uint16_t hi = 0;
+        for (int i = 0; i < 6; ++i) {
+            lo = SmallerOf(lo, mMinMax[i][0]);
+            hi = LargerOf(hi, mMinMax[i][1]);
+        }
+        MinMax range;
+        range.mn = (float)((int)lo - 0x8000) * kHeightUnit;
+        range.mx = (float)((int)hi - 0x8000) * kHeightUnit;
+        mpSphere->GetHeightMap()->SetRange((const unsigned int *)&range);
+    }
+    mpSphere->GetHeightMap()->mpData->mVersion++;
+    SP::MessageServer()->MessageSend(0x44448ed, 0, 0);
     return true;
 }
 }  // namespace TE
@@ -5194,11 +5198,12 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
 
     SP::cRibbonBrushPoly out;
     SP::cBrushVertex verts[16];
-    for (int p = 0; p < numPolys; p++, polys++) {
+    for (int p = 0; p < numPolys; p++) {
         for (int face = 0; face < 6; face++) {
-            int numVerts = polys->mNumVertices;
+            const SP::cRibbonBrushPoly& poly = polys[p];
+            int numVerts = poly.mNumVertices;
             for (int k = 0; k < numVerts; k++)
-                verts[k] = polys->mVertices[k];
+                verts[k] = poly.mVertices[k];
             int plane;
             for (plane = 0; plane < 4; plane++) {
                 if (numVerts == 0)
@@ -5215,24 +5220,21 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             signs[0] = sign;
             signs[1] = 1.0f;
             signs[2] = sign;
-            int i0 = axes[0], i1 = axes[1], i2 = axes[2];
-            float s0 = signs[i0];
-            float s1 = signs[i1];
-            float s2 = signs[i2];
+            float s0 = signs[axes[0]];
+            float s1 = signs[axes[1]];
+            float s2 = signs[axes[2]];
+            float tmp[3];
             for (int v = 0; v < numVerts; v++) {
-                const SP::cBrushVertex& src = verts[v];
-                float tmp[3];
-                tmp[i0] = src.mPosition.x * s0;
-                tmp[i1] = s1 * src.mPosition.y;
-                tmp[i2] = src.mPosition.z * s2;
+                tmp[axes[0]] = verts[v].mPosition.x * s0;
+                tmp[axes[1]] = s1 * verts[v].mPosition.y;
+                tmp[axes[2]] = verts[v].mPosition.z * s2;
                 float inv = 1.0f / tmp[2];
-                float u = (tmp[0] * inv + 1.0f) * 0.5f;
-                float w = (tmp[1] * inv + 1.0f) * 0.5f;
-                bounds[face].Extend(cSPVector3(u, w, 0.0f));
+                const cSPVector3 at((tmp[0] * inv + 1.0f) * 0.5f, (tmp[1] * inv + 1.0f) * 0.5f, 0.0f);
+                bounds[face].Extend(at);
                 SP::cBrushVertex& dst = out.mVertices[v];
-                dst.mPosition = cSPVector3((float)target->mWidth * u, (float)target->mHeight * w, 0.0f);
-                dst.mUV = src.mUV;
-                dst.mIntensity = src.mIntensity;
+                dst.mPosition = cSPVector3((float)target->mWidth * at.x, (float)target->mHeight * at.y, 0.0f);
+                dst.mUV = verts[v].mUV;
+                dst.mIntensity = verts[v].mIntensity;
             }
             // faces[face].push_back(out), with the poly copied inline, vertex by vertex, as retail does here
             // (cRibbonBrushPoly's copy constructor copies the vertices through VectorCopyCtorIterator, as
@@ -5241,18 +5243,20 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             if (polysOnFace.mpEnd < polysOnFace.mpCapacity) {
                 SP::cRibbonBrushPoly* p = polysOnFace.mpEnd++;
                 if (p != 0) {   // the null test of placement new
-                    p->mNumVertices = out.mNumVertices;
+                    const int count = out.mNumVertices;
+                    SP::cBrushVertex* const to = p->mVertices;
+                    const SP::cBrushVertex* const from = out.mVertices;
                     for (int i = 0; i < 16; i++) {
-                        SP::cBrushVertex& d = p->mVertices[i];
-                        const SP::cBrushVertex& v = out.mVertices[i];
-                        d.mPosition.x = v.mPosition.x;
-                        d.mPosition.y = v.mPosition.y;
-                        d.mPosition.z = v.mPosition.z;
-                        d.mUV.x = v.mUV.x;
-                        d.mUV.y = v.mUV.y;
-                        d.mIntensity = v.mIntensity;
-                        d.mSize = v.mSize;
+                        SP::cBrushVertex& d = to[i];
+                        d.mPosition.x = from[i].mPosition.x;
+                        d.mPosition.y = from[i].mPosition.y;
+                        d.mPosition.z = from[i].mPosition.z;
+                        d.mUV.x = from[i].mUV.x;
+                        d.mUV.y = from[i].mUV.y;
+                        d.mIntensity = from[i].mIntensity;
+                        d.mSize = from[i].mSize;
                     }
+                    p->mNumVertices = count;
                 }
             } else {
                 polysOnFace.DoInsertValue(polysOnFace.mpEnd, out);

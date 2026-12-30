@@ -306,7 +306,7 @@ struct Fn00bfc860 { void BaseWriteAsText(RefObj4* q); };                        
 struct VtObj { void GameDataCenter(rw::math::fpu::Vector3Template<float, 0>* out); };   // 0x00bfc8a0
 void NoOp();                                                                            // 0x00c2e4e0
 void* __fastcall FUN_00c6f3d0(void* self, void* edx);                                  // 0x00c6f3d0
-void __cdecl FUN_00c64ad0(float* out, float* in);                                       // 0x00c64ad0
+float* __cdecl FUN_00c64ad0(float* out, float* in);                                      // 0x00c64ad0
 int __fastcall FUN_00c41ed0(cRoad* self, float a, float b);                             // 0x00c41ed0
 int* __fastcall GetApproachPoint(cRoad* self);                                          // 0x00c421f0
 int* __fastcall FUN_00c423c0(cRoadTail* tail);                                          // 0x00c423c0
@@ -1623,54 +1623,84 @@ static inline Vector3_s00ca_4f90 RejectFrom(const Vector3_s00ca_4f90& v, const V
 // ---- items of slice s00ca4f90 end
 
 // ---- items of slice s00ca5b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00ca_5b10 {
+// The game's vector and quaternion derive from a math-library base; the operations live in and return the base.
+struct Vector3Base_s00ca_5b10 {
     float x, y, z;
-    Vector3_s00ca_5b10() {}
-    Vector3_s00ca_5b10(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3_s00ca_5b10(const Vector3_s00ca_5b10& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3_s00ca_5b10& operator=(const Vector3_s00ca_5b10& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    Vector3_s00ca_5b10 Cross(const Vector3_s00ca_5b10& b) const
+    Vector3Base_s00ca_5b10() {}
+    Vector3Base_s00ca_5b10(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vector3Base_s00ca_5b10(const Vector3Base_s00ca_5b10& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3Base_s00ca_5b10& operator=(const Vector3Base_s00ca_5b10& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vector3Base_s00ca_5b10 Cross(const Vector3Base_s00ca_5b10& b) const
     {
-        return Vector3_s00ca_5b10(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
+        return Vector3Base_s00ca_5b10(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
     }
-    float Dot(const Vector3_s00ca_5b10& b) const { return x * b.x + y * b.y + z * b.z; }
-    Vector3_s00ca_5b10 operator+(const Vector3_s00ca_5b10& b) const { return Vector3_s00ca_5b10(x + b.x, y + b.y, z + b.z); }
+    Vector3Base_s00ca_5b10 Normalized() const
+    {
+        float inv = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
+        return Vector3Base_s00ca_5b10(x * inv, y * inv, z * inv);
+    }
+    float Dot(const Vector3Base_s00ca_5b10& b) const { return x * b.x + y * b.y + z * b.z; }
+    Vector3Base_s00ca_5b10 operator-(const Vector3Base_s00ca_5b10& b) const { return Vector3Base_s00ca_5b10(x - b.x, y - b.y, z - b.z); }
+    Vector3Base_s00ca_5b10 operator+(const Vector3Base_s00ca_5b10& b) const { Vector3Base_s00ca_5b10 r(*this); r.x += b.x; r.y += b.y; r.z += b.z; return r; }
 };
-inline Vector3_s00ca_5b10 operator*(float s, const Vector3_s00ca_5b10& v) { return Vector3_s00ca_5b10(s * v.x, s * v.y, s * v.z); }
-struct Quaternion_s00ca_5b10 {
+inline Vector3Base_s00ca_5b10 operator*(float s, const Vector3Base_s00ca_5b10& v) { return Vector3Base_s00ca_5b10(s * v.x, s * v.y, s * v.z); }
+struct Vector3_s00ca_5b10 : Vector3Base_s00ca_5b10 {
+    Vector3_s00ca_5b10() {}
+    Vector3_s00ca_5b10(float _x, float _y, float _z) : Vector3Base_s00ca_5b10(_x, _y, _z) {}
+    Vector3_s00ca_5b10(const Vector3_s00ca_5b10& v) : Vector3Base_s00ca_5b10(v) {}
+    Vector3_s00ca_5b10(const Vector3Base_s00ca_5b10& v) : Vector3Base_s00ca_5b10(v) {}
+    Vector3_s00ca_5b10& operator=(const Vector3_s00ca_5b10& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+struct QuaternionBase_s00ca_5b10 {
     float x, y, z, w;
-    Quaternion_s00ca_5b10() {}
-    Quaternion_s00ca_5b10(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
-    Quaternion_s00ca_5b10(const Quaternion_s00ca_5b10& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    QuaternionBase_s00ca_5b10() {}
+    QuaternionBase_s00ca_5b10(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
+    QuaternionBase_s00ca_5b10(const QuaternionBase_s00ca_5b10& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
 
-    Quaternion_s00ca_5b10 operator*(const Quaternion_s00ca_5b10& b) const
+    QuaternionBase_s00ca_5b10 operator*(const QuaternionBase_s00ca_5b10& b) const
     {
-        Vector3_s00ca_5b10 av(x, y, z);
-        Vector3_s00ca_5b10 bv(b.x, b.y, b.z);
-        Vector3_s00ca_5b10 v = w * bv + b.w * av + av.Cross(bv);
-        return Quaternion_s00ca_5b10(v.x, v.y, v.z, w * b.w - av.Dot(bv));
+        Vector3Base_s00ca_5b10 av(x, y, z);
+        Vector3Base_s00ca_5b10 bv(b.x, b.y, b.z);
+        Vector3Base_s00ca_5b10 v;
+        v = w * bv + b.w * av + av.Cross(bv);
+        QuaternionBase_s00ca_5b10 r;
+        r.x = v.x; r.y = v.y; r.z = v.z; r.w = w * b.w - av.Dot(bv);
+        return r;
     }
-    __forceinline Quaternion_s00ca_5b10& operator*=(const Quaternion_s00ca_5b10& b)
+    QuaternionBase_s00ca_5b10 Normalized() const
     {
-        Quaternion_s00ca_5b10 r = *this * b;
+        float inv = 1.0f / sqrtf(w * w + z * z + y * y + x * x);
+        QuaternionBase_s00ca_5b10 r;
+        r.x = x * inv; r.y = y * inv; r.z = z * inv; r.w = w * inv;
+        return r;
+    }
+};
+struct Quaternion_s00ca_5b10 : QuaternionBase_s00ca_5b10 {
+    Quaternion_s00ca_5b10() {}
+    Quaternion_s00ca_5b10(float _x, float _y, float _z, float _w) : QuaternionBase_s00ca_5b10(_x, _y, _z, _w) {}
+    Quaternion_s00ca_5b10(const Quaternion_s00ca_5b10& q) : QuaternionBase_s00ca_5b10(q) {}
+    Quaternion_s00ca_5b10(const QuaternionBase_s00ca_5b10& q) : QuaternionBase_s00ca_5b10(q) {}
+    __forceinline Quaternion_s00ca_5b10& operator*=(const QuaternionBase_s00ca_5b10& b)
+    {
+        QuaternionBase_s00ca_5b10 r = *this * b;
         x = r.x; y = r.y; z = r.z; w = r.w;
         return *this;
     }
-    Quaternion_s00ca_5b10 Normalized() const
-    {
-        float inv = 1.0f / sqrtf(w * w + z * z + y * y + x * x);
-        return Quaternion_s00ca_5b10(x * inv, y * inv, z * inv, w * inv);
-    }
 };
-inline Quaternion_s00ca_5b10 AxisAngle_s00ca_5b10(const Vector3_s00ca_5b10& axis, float angle)
+inline QuaternionBase_s00ca_5b10 AxisAngle_s00ca_5b10(const Vector3_s00ca_5b10& axis, float angle)
 {
     float h = angle * 0.5f;
     float s = sinf(h);
     float c = cosf(h);
-    return Quaternion_s00ca_5b10(axis.x * s, axis.y * s, axis.z * s, c);
+    QuaternionBase_s00ca_5b10 r;
+    r.x = axis.x * s;
+    r.y = axis.y * s;
+    r.z = axis.z * s;
+    r.w = c;
+    return r;
 }
 Vector3_s00ca_5b10 RotateByQuaternion(const Vector3_s00ca_5b10& v, const Quaternion_s00ca_5b10& q);                    // 0x0059aed0
-__forceinline float SignedAngleNormalized(const Vector3_s00ca_5b10& a, const Vector3_s00ca_5b10& b, const Vector3_s00ca_5b10& axis)  // 0x0069b760
+__forceinline float SignedAngleNormalized(const Vector3Base_s00ca_5b10& a, const Vector3Base_s00ca_5b10& b, const Vector3Base_s00ca_5b10& axis)  // 0x0069b760
 { return SignedAngleNormalized(AsRwVector3(&a), AsRwVector3(&b), AsRwVector3(&axis)); }
 #define kAxisRoll_s00ca_5b10 (*(const Vector3_s00ca_5b10*)&g_AxisYaw)
 #define kAxisPitch_s00ca_5b10 (*(const Vector3_s00ca_5b10*)&g_AxisPitch)
@@ -1718,8 +1748,7 @@ static inline float WrapAngle_s00ca_5b10(float x)
 }
 static inline Vector3_s00ca_5b10 RejectFrom_s00ca_5b10(const Vector3_s00ca_5b10& v, const Vector3_s00ca_5b10& n)
 {
-    float d = v.Dot(n);
-    return Vector3_s00ca_5b10(v.x - d * n.x, v.y - n.y * d, v.z - n.z * d);
+    return v - v.Dot(n) * n;
 }
 // ---- items of slice s00ca5b10 end
 
@@ -6452,11 +6481,9 @@ void cPathLocomotion_s00ca_5b10::Turn(Vector3_s00ca_5b10 dir, float dt)
     static float sTurnRate = gVehicleTwoPi * 2.0f;   // 0x01699ac0 (guard 0x01699ac4)
 
     Vector3_s00ca_5b10 facing = mpOwner->mLocomotion.GetFacing();
-    const Vector3_s00ca_5b10& pos = mpOwner->mLocomotion.GetPosition();
-    float inv = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + 1e-8f);
-    Vector3_s00ca_5b10 up(pos.x * inv, inv * pos.y, inv * pos.z);
-    Vector3_s00ca_5b10 right = facing.Cross(up);
-    Vector3_s00ca_5b10 forward = up.Cross(right);
+    Vector3_s00ca_5b10 up = mpOwner->mLocomotion.GetPosition().Normalized();
+    Vector3Base_s00ca_5b10 right = facing.Cross(up);
+    Vector3Base_s00ca_5b10 forward = up.Cross(right);
 
     Vector3_s00ca_5b10 heading;
     heading = RotateByQuaternion(kAxisPitch_s00ca_5b10, mpOwner->mLocomotion.GetOrientation());
@@ -6464,21 +6491,29 @@ void cPathLocomotion_s00ca_5b10::Turn(Vector3_s00ca_5b10 dir, float dt)
     float roll = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(right, RejectFrom_s00ca_5b10(heading, forward), forward));
     float turn = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, facing, up));
 
-    Vector3_s00ca_5b10 pathPos, pathDir;
-    ((PathSolver*)this)->Evaluate((PathSegment*)((PathSegment*)mPath), mT + 16.0f, (RwVector3*)((RwVector3*)&pathPos), (RwVector3*)((RwVector3*)&pathDir));
-    float targetTurn = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, RejectFrom_s00ca_5b10(pathDir, up), up));
+    Vector3_s00ca_5b10 pathPos;
+    float targetTurn;
+    {
+        Vector3_s00ca_5b10 pathDirInPlane;
+        {
+            Vector3_s00ca_5b10 pathDir;
+            ((PathSolver*)this)->Evaluate((PathSegment*)mPath, mT + 16.0f, (RwVector3*)&pathPos, (RwVector3*)&pathDir);
+            pathDirInPlane = RejectFrom_s00ca_5b10(pathDir, up);
+        }
+        targetTurn = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, Vector3_s00ca_5b10(pathDirInPlane), up));
+    }
 
-    pitch = WrapAngle_s00ca_5b10(AngleStepToward(pitch, 0.0f, gPitchRate * dt) - pitch);
-    roll = WrapAngle_s00ca_5b10(AngleStepToward(roll, 0.0f, gRollRate * dt) - roll);
-    turn = WrapAngle_s00ca_5b10(AngleStepToward(turn, targetTurn, sTurnRate * dt) - turn);
+    float pitchStep = WrapAngle_s00ca_5b10(AngleStepToward(pitch, 0.0f, gPitchRate * dt) - pitch);
+    float rollStep = WrapAngle_s00ca_5b10(AngleStepToward(roll, 0.0f, gRollRate * dt) - roll);
+    float turnStep = WrapAngle_s00ca_5b10(AngleStepToward(turn, targetTurn, sTurnRate * dt) - turn);
 
     Quaternion_s00ca_5b10 q = mpOwner->mLocomotion.GetOrientation();
-    if (turn != 0.0f)
-        q *= AxisAngle_s00ca_5b10(kAxisTurn_s00ca_5b10, turn);
-    if (pitch != 0.0f)
-        q *= AxisAngle_s00ca_5b10(kAxisPitch_s00ca_5b10, pitch);
-    if (roll != 0.0f)
-        q *= AxisAngle_s00ca_5b10(kAxisRoll_s00ca_5b10, roll);
+    if (turnStep != 0.0f)
+        q *= AxisAngle_s00ca_5b10(kAxisTurn_s00ca_5b10, turnStep);
+    if (pitchStep != 0.0f)
+        q *= AxisAngle_s00ca_5b10(kAxisPitch_s00ca_5b10, pitchStep);
+    if (rollStep != 0.0f)
+        q *= AxisAngle_s00ca_5b10(kAxisRoll_s00ca_5b10, rollStep);
     q = q.Normalized();
     mpOwner->mLocomotion.SetOrientation(q);
 }
@@ -7868,6 +7903,37 @@ void UpdateClosest(RefCounted** slot, RefCounted** begin, RefCounted** end, Vec4
 // @ 0x00ca8b10
 void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
 {
+    struct Math {
+        static __forceinline float Length(const Vector3_s00ca_8710& v)
+        {
+            return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+        }
+        static __forceinline Vector3_s00ca_8710 Divide(const Vector3_s00ca_8710& v, float f)
+        {
+            float inv = 1.0f / f;
+            return Vector3_s00ca_8710(v.x * inv, v.y * inv, v.z * inv);
+        }
+        static __forceinline void Set(Vector3_s00ca_8710& out, float x, float y, float z)
+        {
+            out.x = x;
+            out.y = y;
+            out.z = z;
+        }
+        static __forceinline void Scale(float& x, float& y, float& z, float dx, float dy, float dz, float f)
+        {
+            x = dx * f;
+            y = dy * f;
+            z = dz * f;
+        }
+        static __forceinline Vector3_s00ca_8710 Scale(const Vector3_s00ca_8710& v, float f)
+        {
+            return Vector3_s00ca_8710(v.x * f, v.y * f, v.z * f);
+        }
+        static __forceinline Vector3_s00ca_8710 Subtract(const Vector3_s00ca_8710& a, const Vector3_s00ca_8710& b)
+        {
+            return Vector3_s00ca_8710(a.x - b.x, a.y - b.y, a.z - b.z);
+        }
+    };
     LocoGoal* goal = ((LocoGoal*)((Spatial*)&mpOwner->mLocomotion)->GetContext());
     if (mMode == 1 && ((cPlanetModel_s00ca_8710*)SP::PlanetModel())->mbF0)
         return;
@@ -7891,7 +7957,8 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
                 mbWaiting = true;
             } else if (!NextSegment()) {
                 mpOwner->mLocomotion.OnPathFailed();
-                mpOwner->mFlags |= 8;
+                uint32_t f = mpOwner->mFlags;
+                mpOwner->mFlags = f | 8;
                 active = false;
             }
         } else {
@@ -7903,25 +7970,18 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
     if (!active) {
         mSpeed = 0.0f;
         params->mVelocity = kZeroVector;
-        mpOwner->mbStopped = active;
+        mpOwner->mbStopped = false;
         if (mMode == 2) {
             Vector3_s00ca_8710 pos = mpOwner->mLocomotion.GetPosition();
-            float len = sqrtf(pos.z * pos.z + pos.y * pos.y + pos.x * pos.x + 1e-8f);
-            float inv = 1.0f / len;
-            float nx = inv * pos.x;
-            float ny = pos.y * inv;
-            float nz = pos.z * inv;
+            __assume(pos.x == pos.x);
+            Vector3_s00ca_8710 n = Math::Divide(pos, Math::Length(pos));
             float radius, other;
             mpOwner->GetOrbit(&pos, &radius, &other);
+            Vector3_s00ca_8710 d = Math::Subtract(Math::Scale(n, radius), pos);
             float invDt = 1.0f / params->mDeltaTime;
-            params->mVelocity.x = (nx * radius - pos.x) * invDt;
-            params->mVelocity.y = (ny * radius - pos.y) * invDt;
-            params->mVelocity.z = (nz * radius - pos.z) * invDt;
-            Vector3_s00ca_8710 n(nx, ny, nz);
-            Vector3_s00ca_8710 a = mpOwner->mLocomotion.GetFacing().Cross(n);
-            Vector3_s00ca_8710 b = n.Cross(a);
-            float s = 1.0f / sqrtf(b.x * b.x + b.y * b.y + b.z * b.z + 1e-8f);
-            Steer(Vector3_s00ca_8710(s * b.x, s * b.y, s * b.z), params->mDeltaTime, 0.0f, 0);
+            Math::Set(params->mVelocity, d.x * invDt, d.y * invDt, d.z * invDt);
+            Vector3_s00ca_8710 b = n.Cross(mpOwner->mLocomotion.GetFacing().Cross(n));
+            Steer(Math::Divide(b, Math::Length(b)), params->mDeltaTime, 0.0f, 0);
         }
         return;
     }
@@ -7934,17 +7994,18 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
         mbWaiting = false;
         if (!NextSegment()) {
             mpOwner->mLocomotion.OnPathFailed();
-            mpOwner->mFlags |= 8;
+            uint32_t f = mpOwner->mFlags;
+            mpOwner->mFlags = f | 8;
         }
     }
 
     float remaining = params->mDeltaTime;
     Vector3_s00ca_8710 pos = kZeroVector;
     Vector3_s00ca_8710 dir = kDefaultFacing;
+    float targetSpeed;
     float accel = mpOwner->mLocomotion.GetMaxAcceleration();
     int accelSign = 0;
     float t = mT;
-    float targetSpeed;
     if (mTurnInfo.arc0 > t || t > mTurnInfo.straight + mTurnInfo.arc0)
         targetSpeed = mTurnInfo.curveSpeed;
     else
@@ -7958,7 +8019,7 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
         else
             brakeDist = accel * 0.25f;
         if (brakeDist > distLeft) {
-            float speed = Clamp(distLeft / brakeDist, 0.0f, 1.0f) * targetSpeed;
+            float speed = SseClamp(distLeft / brakeDist, 0.0f, 1.0f) * targetSpeed;
             if (!mpOwner->mbAFC) {
                 float lo, hi;
                 if (targetSpeed > 5.0f) {
@@ -7968,9 +8029,10 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
                     lo = targetSpeed;
                     hi = 5.0f;
                 }
-                speed = Clamp(speed, lo, hi);
+                targetSpeed = SseClamp(speed, lo, hi);
+            } else {
+                targetSpeed = speed;
             }
-            targetSpeed = speed;
         }
     }
 
@@ -7980,44 +8042,52 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
 
     float speed = mSpeed;
     if (targetSpeed > speed) {
-        float next = params->mDeltaTime * accel + speed;
+        float dt = params->mDeltaTime;
+        float next = speed + dt * accel;
         mSpeed = Min(next, targetSpeed);
         accelSign = 1;
     } else if (speed > targetSpeed) {
-        float next = speed - params->mDeltaTime * accel;
+        float dt = params->mDeltaTime;
+        float next = speed - dt * accel;
         mSpeed = Max(next, targetSpeed);
         accelSign = -1;
     }
 
-    while (remaining > 0.0f) {
-        float end = mTurnInfo.total;
-        float nextT = params->mDeltaTime * mSpeed + mT;
-        if (end > nextT) {
-            ((PathSolver*)this)->Evaluate((PathSegment*)&mTurnInfo, nextT, (RwVector3*)&pos, (RwVector3*)&dir);
-            mT = nextT;
-            break;
-        }
-        remaining -= (end - mT) / mTurnInfo.straightSpeed;
-        mT = end;
-        ((PathSolver*)this)->Evaluate((PathSegment*)&mTurnInfo, end, (RwVector3*)&pos, (RwVector3*)&dir);
-        if (goal->mpBegin == goal->mpEnd) {
-            mpOwner->mLocomotion.OnPathFailed();
-            break;
-        }
-        Waypoint* first = goal->mpBegin;
-        goal->mCurrent = *first;
-        goal->erase(first);
-        if (!NextSegment()) {
-            mpOwner->mLocomotion.OnPathFailed();
-            break;
-        }
+    if (remaining > 0.0f) {
+        do {
+            float nextT = mT + params->mDeltaTime * mSpeed;
+            float end = mTurnInfo.total;
+            if (end > nextT) {
+                ((PathSolver*)this)->Evaluate((PathSegment*)&mTurnInfo, nextT, (RwVector3*)&pos, (RwVector3*)&dir);
+                mT = nextT;
+                break;
+            }
+            remaining -= (end - mT) / mTurnInfo.straightSpeed;
+            mT = end;
+            ((PathSolver*)this)->Evaluate((PathSegment*)&mTurnInfo, end, (RwVector3*)&pos, (RwVector3*)&dir);
+            if (goal->mpBegin == goal->mpEnd) {
+                mpOwner->mLocomotion.OnPathFailed();
+                break;
+            }
+            Waypoint* first = goal->mpBegin;
+            goal->mCurrent = *first;
+            goal->erase(first);
+            if (!NextSegment()) {
+                mpOwner->mLocomotion.OnPathFailed();
+                break;
+            }
+        } while (remaining > 0.0f);
     }
 
     const Vector3_s00ca_8710& cur = mpOwner->mLocomotion.GetPosition();
     float dt = params->mDeltaTime;
+    float dx = pos.x - cur.x;
+    float dy = pos.y - cur.y;
+    float dz = pos.z - cur.z;
     float invDt = 1.0f / dt;
-    Vector3_s00ca_8710 velocity(invDt * (pos.x - cur.x), invDt * (pos.y - cur.y), invDt * (pos.z - cur.z));
-    params->mVelocity = velocity;
+    float vx, vy, vz;
+    Math::Scale(vx, vy, vz, dx, dy, dz, invDt);
+    Math::Set(params->mVelocity, vx, vy, vz);
 
     switch (mMode) {
     case 0:
@@ -8032,7 +8102,8 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
             Vector3_s00ca_8710 side = forward.Cross(up);
             forward = up.Cross(side);
             Quaternion q;
-            Matrix33ToQuaternion((float*)&q, (const float*)&FUN_00afa0c0(forward, up, side));
+            Matrix3 m;
+            Matrix33ToQuaternion((float*)&q, (const float*)((Matrix3* (__cdecl*)(Matrix3*, const Vector3_s00ca_8710&, const Vector3_s00ca_8710&, const Vector3_s00ca_8710&))FUN_00afa0c0)(&m, forward, up, side));
             q = NormalizedQuaternion(q);
             mpOwner->mLocomotion.SetOrientation(q);
             return;
@@ -8044,7 +8115,7 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
         return;
     case 2:
         Steer(dir, dt,
-              sqrtf(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z),
+              sqrtf(vx * vx + vy * vy + vz * vz),
               accelSign);
         return;
     }
@@ -11975,141 +12046,170 @@ unsigned __cdecl UpdatePathAhead_s00cb2770(Creature_s00cb2770* self, const Vec3_
 }
 // ---- items of slice s00cb2480 end
 
+// ---- 0x00cb2f70
+struct Point_00cb2f70 {
+    float x, y, z;
+    Point_00cb2f70() {}
+    __forceinline Point_00cb2f70(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline Point_00cb2f70(const Point_00cb2f70& p) : x(p.x), y(p.y), z(p.z) {}
+};
+struct Leg_00cb2f70 {                       // one stretch of a path, 0x3c bytes
+    float mPoint[3];
+    float mRest[12];
+};
+struct Path_00cb2f70 {
+    Leg_00cb2f70* mpBegin;
+    Leg_00cb2f70* mpEnd;
+    char mPad08[0x14 - 0x08];
+    Leg_00cb2f70 mCurrent;                  // +0x14 (the tolerance at +0x20, the flags at +0x4c)
+    char mPad50[0x5c - 0x50];
+    int mActive;                            // +0x5c
+    char mPad60[0x68 - 0x60];
+    float mDistance;                        // +0x68
+    float mTimeStuck;                       // +0x6c
+};
+struct Request_00cb2f70 {                   // a cLocomotionRequest, 0x74 bytes
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int mAllocator[2];
+    Point_00cb2f70 mPosition;               // +0x14
+    float mTolerance;                       // +0x20
+    int mField24;
+    char mPad28[0x4c - 0x28];
+    bool mField4c;
+    float mField50, mField54, mField58;
+    int mField5c;
+    float mSpeed;                           // +0x60
+    float mTurn;                            // +0x64
+    float mRange;                           // +0x68
+    float mField6c;
+    int mField70;
+    __forceinline Request_00cb2f70(const Point_00cb2f70& position)
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mPosition(position), mTolerance(1.0f), mField24(0), mField4c(false), mField50(0.0f), mField54(0.0f),
+          mField58(0.0f), mField5c(1), mSpeed(2.0f), mTurn(0.9f), mRange(3.402823466e+38f), mField6c(0.0f), mField70(0) {}
+    Request_00cb2f70();                     // 0x00ac9850
+    __forceinline ~Request_00cb2f70() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+struct Mover_00cb2f70 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual const Point_00cb2f70& GetPosition();              // +0x2c
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
+    virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void GetDirection(Point_00cb2f70* out);           // +0x5c
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
+    virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44();
+    virtual void v45();
+    virtual SimWorld* AsInterface(unsigned int id);           // +0xb8
+    virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53();
+    virtual void v54();
+    virtual void Move(const Request_00cb2f70& request);       // +0xdc
+    char mPad004[0x1a0 - 4];
+    float mTimeBlocked;                     // +0x1a0
+    __forceinline Path_00cb2f70* Path() { return (Path_00cb2f70*)((Spatial*)this)->GetContext(); }
+    __forceinline bool IsNearGoal() { return ((RawLoco*)this)->IsNearGoal(); }
+    __forceinline bool HasArrived(float distance, float tolerance) { return ((bool (__thiscall*)(void*, float, float))::FUN_00c41ed0)(this, distance * distance, tolerance); }
+};
+static __forceinline Mover_00cb2f70* MoverOf_00cb2f70(SimWorld* vehicle) { return (Mover_00cb2f70*)&vehicle->mSub; }
+static __forceinline PathSlot* Trace_00cb2f70(SimWorld* vehicle) { return ((PathSlot* (__cdecl*)(SimWorld*))(TraceCache* (*)(unsigned))FUN_00cb1210)(vehicle); }
+static __forceinline Point_00cb2f70 Minus_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return Point_00cb2f70(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Point_00cb2f70 Scaled_00cb2f70(const Point_00cb2f70& v, float s) { return Point_00cb2f70(v.x * s, v.y * s, v.z * s); }
+static __forceinline float Dot_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline const float& Larger_00cb2f70(const float& a, const float& b) { return a < b ? b : a; }
+
 // @ 0x00cb2f70
+// One step of a vehicle along its path: looks for a new stretch when it has reached or passed the current one, checks that the way
+// ahead is clear, and keeps the distance that is left.
 void __cdecl FUN_00cb2f70(NavObj* obj)
 {
-    RawLoco* raw = obj->mp14;
-    SimWorld* world;
-    if (raw != 0)
-        world = (SimWorld*)((FnVp1i)((VObj*)raw)->vt[0xb8 / 4])(raw, 0x137e8e0);
-    else
-        world = 0;
+    Mover_00cb2f70* const mover = (Mover_00cb2f70*)obj->mp14;
+    SimWorld* const vehicle = mover ? mover->AsInterface(0x137e8e0) : 0;
+    const Point_00cb2f70& position = mover->GetPosition();
+    Point_00cb2f70 heading;
+    MoverOf_00cb2f70(vehicle)->GetDirection(&heading);
 
-    float* pos = ((FnVp0p)((VObj*)raw)->vt[0x2c / 4])(raw);
-    float mtx[12];
-    ((FnVp1v)((VObj*)&world->mSub)->vt[0x5c / 4])(&world->mSub, mtx);
+    Path_00cb2f70* const path = mover->Path();
+    const bool hasPath = path->mActive != 0;
+    const bool nearGoal = mover->IsNearGoal();
 
-    PathSlot* p = ((PathSlot*)((Spatial*)raw)->GetContext());
-    int hasRoute = p->mCount5c;
-    bool nearGoal = raw->IsNearGoal();
+    const Point_00cb2f70& goal = *(const Point_00cb2f70*)path->mCurrent.mPoint;
+    const Point_00cb2f70 here = position;
+    const Point_00cb2f70 offset = Minus_00cb2f70(goal, here);
+    const float distanceSquared = Dot_00cb2f70(offset, offset);
+    const float timeBlocked = mover->mTimeBlocked;
+    float distance = sqrtf(distanceSquared);
 
-    float dz = p->mPos[2] - pos[2];
-    float dy = p->mPos[1] - pos[1];
-    float dx = p->mPos[0] - pos[0];
-    float dist2 = (dz * dz + dy * dy) + dx * dx;
-    float dist = sqrtf(dist2);
+    const bool isNew = timeBlocked == 0.0f;
+    bool checks = isNew;
+    if (timeBlocked > g_157d340)
+        checks = true;
+    if (vehicle->mbcd || (here.x == gVehiclePathInvalidPosition.x && here.y == gVehiclePathInvalidPosition.y && here.z == gVehiclePathInvalidPosition.z)
+        || !hasPath || nearGoal)
+        checks = false;
 
-    bool noPath = (raw->mf1a0 == 0.0f);
-    bool flag = (raw->mf1a0 > g_157d340) || noPath;
-    if (world->mbcd != 0
-        || ((pos[0] == gVehiclePathInvalidPosition.x && pos[1] == gVehiclePathInvalidPosition.y && pos[2] == gVehiclePathInvalidPosition.z)
-            || (hasRoute == 0 || nearGoal))) {
-        flag = false;
-    }
-
-    FloatBytes4 arg;
-    arg.f = 1.0f;
-
-    if (hasRoute != 0) {
-        if (noPath) {
-            void* u = ((PathSlot* (__cdecl*)(SimWorld*))(TraceCache* (*)(unsigned))FUN_00cb1210)(world);
-            SimPanelReset((SimPanel*)u);
-            world->mFlags2a4 &= 0xfffffff4u;
-            if (!SimTrySpawn((SimSpawnOut*)obj, (SimObjA*)world, (RwVector3 const*)pos, (SimSpawnSrc*)p))
+    if (hasPath) {
+        if (isNew) {
+            SimPanelReset((SimPanel*)Trace_00cb2f70(vehicle));
+            vehicle->mFlags2a4 &= ~0xbu;
+            if (!SimTrySpawn((SimSpawnOut*)obj, (SimObjA*)vehicle, (const RwVector3*)&position, (SimSpawnSrc*)path))
                 return;
         }
 
-        float ratio = ((CStub_s00c9_ef20*)world)->FUN_00c9f380() / world->mf21c;
-        float sel = (ratio > 1.0f) ? ratio : 1.0f;
-        arg.f = (p->mBegin == p->mEnd) ? p->mf20 : (sel * 2.0f);
-
-        arg.bytes[0] = raw->FUN_00c41ed0(dist * dist, arg.f);
-        FUN_00cadd50(obj, world, p, arg.f, dist);
-        float inv;
-        if ((dz > dist
-             && (inv = 1.0f / sqrtf(dist2 + 1e-08f),
-                 0.9f > (mtx[1] * (dz * inv) + mtx[2] * (dy * inv)
-                         + (inv * dx) * mtx[0])))
-            || arg.bytes[0] != 0) {
-            float* e = (float*)p->mBegin;
-            if (e == (float*)p->mEnd) {
-                LocoSub34* sub = &world->mSub;
-                LocoRequestLocal req;
-                void* r = req.ctor();
-                ((FnVp1v)((VObj*)sub)->vt[0xdc / 4])(sub, r);
-                int* rp = (int*)req.mData;
-                if (rp != 0 && rp[-1] != 0)
-                    operator delete[](rp);
-                flag = false;
-            }
-            else {
-                if (p->mFlag4c & 1)
-                    flag = true;
-                float* dst = p->mPos;
-                for (int i = 0; i < 0xf; ++i)
-                    dst[i] = e[i];
-                FUN_00b47520(e);
-                float ndx = p->mPos[0] - pos[0];
-                dist = sqrtf((p->mPos[1] - pos[1]) * (p->mPos[1] - pos[1])
-                             + ((p->mPos[2] - pos[2]) * (p->mPos[2] - pos[2])
-                                + ndx * ndx));
+        const float turnRate = ((cCreatureFlyer_s00cb_02f0*)vehicle)->mTurnRate;
+        const float ratio = ((cCreatureFlyer_s00cb_02f0*)vehicle)->GetMaxSpeed() / turnRate;
+        float slowness = 1.0f;
+        slowness = Larger_00cb2f70(slowness, ratio);
+        float tolerance;
+        if (path->mpBegin == path->mpEnd)
+            tolerance = path->mCurrent.mRest[0];
+        else
+            tolerance = slowness * 2.0f;
+        const bool hasArrived = ((Mover_00cb2f70*)obj->mp14)->HasArrived(distance, tolerance);
+        SimPathUpdate((SimStepProvider*)obj, (SimObjA*)vehicle, (SimObjB*)path, hasArrived, distance);
+        if ((slowness > distance && 0.9f > Dot_00cb2f70(heading, Scaled_00cb2f70(offset, 1.0f / sqrtf(distanceSquared + 1e-08f)))) || hasArrived) {
+            if (path->mpBegin == path->mpEnd) {
+                Mover_00cb2f70* const self = MoverOf_00cb2f70(vehicle);
+                self->Move(Request_00cb2f70());
+                checks = false;
+            } else {
+                if (((unsigned char*)path)[0x4c] & 1)
+                    checks = true;
+                path->mCurrent = *path->mpBegin;
+                ((void (__thiscall*)(void*, void*))::FUN_00b47520)(path, path->mpBegin);
+                const Point_00cb2f70 left = Minus_00cb2f70(*(const Point_00cb2f70*)path->mCurrent.mPoint, position);
+                distance = sqrtf(left.y * left.y + left.z * left.z + left.x * left.x);
             }
         }
     }
 
-    float f1c;
-    if (!flag || noPath || !(p->mFlag4c & 1)) {
-        arg.f = 1.0f;
-        PathSlot* q = ((PathSlot* (__cdecl*)(SimWorld*))(TraceCache* (*)(unsigned))FUN_00cb1210)(world);
-        if (q->mEnd != 0 && q->mf08 < 1.0f)
-            f1c = q->mf08;
+    {
+    float clearance = 1.0f;
+    Mover_00cb2f70* blocker;
+    float width;
+    if (checks && !isNew && (((unsigned char*)path)[0x4c] & 1)) {
+        checks = IsPathAheadClear((Creature_s00cb_2480*)vehicle, (WaypointPath*)path, (const Vec3*)&heading, &clearance, (int*)&blocker);
+    } else {
+        PathSlot* const trace = Trace_00cb2f70(vehicle);
+        const float known = trace->mf08;
+        if (trace->mEnd && 1.0f > known)
+            clearance = known;
     }
-    else {
-        flag = IsPathAheadClear((Creature_s00cb_2480*)world, (WaypointPath*)p, (Vec3 const*)&dz, &f1c, (int*)((void**)&pos));
+    if (checks && FUN_00cb2770(vehicle, (float*)&heading, (PathSlot*)path, &width, &distance, &clearance, (void**)&blocker) >= 3)
+        mover->mTimeBlocked = 0.0f;
     }
 
-    if (flag
-        && FUN_00cb2770(world, &dz, p, &arg.f, &dist, &f1c, (void**)&pos) > 2) {
-        raw->mf1a0 = 0.0f;
-    }
-
-    uint32_t flags = world->mFlags2a4;
+    const unsigned int flags = vehicle->mFlags2a4;
     if (flags & 0xb) {
-        LocoSub34* sub = &world->mSub;
-        PathSlot* st = ((PathSlot*)((Spatial*)sub)->GetContext());
-        if (((flags & 2) == 0) || st->mf6c <= 2.0f) {
-            if (st->mf6c <= 30.0f) {
-                float* pp = ((FnVp0p)((VObj*)sub)->vt[0x2c / 4])(sub);
-                LocoRequest req;
-                req.m00 = 0;
-                req.m04 = 0;
-                req.m08 = 0;
-                req.mPos[0] = pp[0];
-                req.mPos[1] = pp[1];
-                req.mPos[2] = pp[2];
-                req.mf20 = 1.0f;
-                req.m28 = 0;
-                req.m50 = 0;
-                req.mf54 = 0.0f;
-                req.mf58 = 0.0f;
-                req.mf5c = 0.0f;
-                req.m60 = 1;
-                req.mf64 = 2.0f;
-                req.mf6c = g_147510c;
-                req.mf70 = 0.0f;
-                req.m74 = 0;
-                ((FnVp1v)((VObj*)sub)->vt[0xdc / 4])(sub, &req);
-                int* data = *(int**)&req;
-                if (data != 0 && data[-1] != 0)
-                    operator delete[](data);
-            }
-        }
-        else {
-            world->mFlags2a4 = flags & 0xfffffffdu;
-        }
+        Mover_00cb2f70* const self = MoverOf_00cb2f70(vehicle);
+        Path_00cb2f70* const own = self->Path();
+        if ((flags & 2) && own->mTimeStuck > 2.0f)
+            vehicle->mFlags2a4 = flags & ~2u;
+        else if (!(own->mTimeStuck > 30.0f))
+            self->Move(Request_00cb2f70(self->GetPosition()));
     }
-
-    p->mf68 = dist;
+    path->mDistance = distance;
 }
 
 struct GroundPoint : RwVector3 {

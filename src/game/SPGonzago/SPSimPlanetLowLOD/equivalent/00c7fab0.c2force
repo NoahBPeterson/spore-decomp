@@ -1,4 +1,0 @@
-# 0x00c7fab0: c2's choices that make cl 15.00 build retail's bytes from SPSimPlanetLowLOD.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-slot ?FUN_00c7fab0@cSimPlanetLowLOD_s00c8_30f0@SP@@QAEXI@Z $T42716 -32
-slot ?FUN_00c7fab0@cSimPlanetLowLOD_s00c8_30f0@SP@@QAEXI@Z _range$38573 -16

@@ -1,1 +1,0 @@
-007c3410  1062  complete WriteAnimatedCSAGIF (SEH, string, GIF writer, message post); frame/layout differences; difftest WEAK (149 valid, 14% coverage: the bitmap path needs the FileStream ctor, which calls the unemulated MultiByteToWideChar; GetSaveArea key 0x011ac198 is now passed as a value)

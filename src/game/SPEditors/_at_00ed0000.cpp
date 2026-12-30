@@ -34,6 +34,8 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "EA/UTFWin/IWindowMgr.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "SPEditors/EditorHelpers.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
 int ResourceKeyToIcon(int*);
 extern "C" void* g_14426a0[];
 struct VObj; extern "C" void* __cdecl FUN_00b18e00(void*) throw(...); namespace Simulator { __forceinline void* SpatialObjectCast(VObj* object) { return ((void* (__cdecl*)(void*))FUN_00b18e00)(object); } }
@@ -2076,81 +2078,95 @@ void* __cdecl FUN_00ed9040(int id, float* pos)
     return found;
 }
 
+struct Vec12 { void DoAssignValues(rw::math::fpu::Vector3Template<float, 0>* position, const rw::math::fpu::Vector3Template<float, 0>& value); };   // 0x00ac4720
+struct Points_00ed9150 {                    // eastl::fixed_vector<cSPVector3, 128>
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    int mOverflowAllocator;
+    void* mpPoolBegin;                      // +0x10
+    int mField14;
+    char mBuffer[128 * sizeof(cSPVector3)]; // +0x18
+    __forceinline Points_00ed9150() { mpBegin = mpEnd = (cSPVector3*)(mpPoolBegin = mBuffer); mpCapacity = mpBegin + 128; }
+    __forceinline ~Points_00ed9150() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+    __forceinline void push_back(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSPVector3(value);
+        else
+            ((Vec12*)this)->DoAssignValues((rw::math::fpu::Vector3Template<float, 0>*)mpEnd, value);
+    }
+    __forceinline void Append(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSPVector3(value.x, value.y, value.z);
+        else
+            ((Vec12*)this)->DoAssignValues((rw::math::fpu::Vector3Template<float, 0>*)mpEnd, value);
+    }
+    __forceinline int size() const { return mpEnd - mpBegin; }
+    __forceinline cSPVector3& back() { return *(mpEnd - 1); }
+};
+static __forceinline bool Same_00ed9150(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static __forceinline cSPVector3 Minus_00ed9150(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Plus_00ed9150(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Scaled_00ed9150(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Unit_00ed9150(const cSPVector3& v)
+{
+    float p0 = 0.0f, p1 = 0.0f, p2 = 0.0f, p3 = 0.0f, p4 = 0.0f, p5 = 0.0f;
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return Scaled_00ed9150(v, inverse);
+}
+
 // @ 0x00ed9150
+// Lays the points of a dotted line effect evenly between two places, and restarts the effect when their number changes.
 void __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f)
 {
-    const float* pA = pos;
-    const float* pB = (const float*)objPos;
-    float dx = pB[0] - pA[0];
-    float dy = pB[1] - pA[1];
-    float dz = pB[2] - pA[2];
-    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect>& line = *(EA::AutoRefCount<EA::Swarm::cIVisualEffect>*)out;
+    const cSPVector3& from = *(const cSPVector3*)pos;
+    const cSPVector3& to = *(const cSPVector3*)objPos;
 
-    int count = 3;
-    float scale = f;
+    float dx = 0.0f, dz = 0.0f, dy = 0.0f;
+    dx = to.x - from.x;
+    dy = to.y - from.y;
+    dz = to.z - from.z;
+    const float distance = sqrtf(dx * dx + dy * dy + dz * dz);
+    unsigned int count = 3;
     if (f <= 0.0f) {
-        scale = dist * (1.0f / 3.0f);
-    } else if (f * 3.0f > dist) {
-        scale = dist * (1.0f / 3.0f);
-    } else if (dist > f * 128.0f) {
-        scale = dist * (1.0f / 128.0f);
+        f = distance * (1.0f / 3.0f);
+    } else if (f * 3.0f > distance) {
+        f = distance * (1.0f / 3.0f);
+        count = 3;
+    } else if (distance > f * 128.0f) {
         count = 128;
+        f = distance * (1.0f / 128.0f);
     } else {
-        count = (int)(dist / f) + 1;
+        count = (unsigned int)(distance / f) + 1;
     }
 
-    void* cursor = *(void**)out;
     int oldCount = 0;
-    float* oldPts = (float*)((void* (__thiscall*)(void*, int, int*))(*(void***)cursor)[0x50 / 4])(cursor, 13, &oldCount);
-    if (oldCount == count &&
-        oldPts[0] == pA[0] && oldPts[1] == pA[1] && oldPts[2] == pA[2] &&
-        oldPts[(oldCount - 1) * 3 + 0] == pB[0] &&
-        oldPts[(oldCount - 1) * 3 + 1] == pB[1] &&
-        oldPts[(oldCount - 1) * 3 + 2] == pB[2])
+    const cSPVector3* const old = (const cSPVector3*)line->GetVectorParams(EA::Swarm::cIVisualEffect::kParamPath, &oldCount);
+    if (oldCount == (int)count && Same_00ed9150(old[0], from) && Same_00ed9150(old[oldCount - 1], to))
         return;
 
-    float len = sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
-    float inv = 1.0f / len;
-    float sx = dx * inv * scale;
-    float sy = dy * inv * scale;
-    float sz = dz * inv * scale;
+    const cSPVector3 step = Scaled_00ed9150(Unit_00ed9150(Minus_00ed9150(to, from)), f);
+    Points_00ed9150 points;
+    for (unsigned int i = 0; i < count; ++i)
+        points.Append(Plus_00ed9150(from, Scaled_00ed9150(step, (float)i)));
+    if (!Same_00ed9150(points.back(), to))
+        points.push_back(to);
 
-    float pts[130 * 3];
-    int n = 0;
-    for (int i = 0; i < count; i++) {
-        float t = (float)i;
-        pts[n * 3 + 0] = pA[0] + sx * t;
-        pts[n * 3 + 1] = pA[1] + sy * t;
-        pts[n * 3 + 2] = pA[2] + sz * t;
-        n++;
+    if (oldCount != points.size()) {
+        const bool isRunning = line->IsRunning();
+        if (isRunning)
+            line->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+        EA::Swarm::cIVisualEffect* const effect = line;
+        EA::Swarm::cIEffectsManager* const manager = SP::EffectsManager();
+        EA::Swarm::cIVisualEffect** const slot = line.AsPPTypeParam();
+        ((bool (__thiscall*)(EA::Swarm::cIEffectsManager*, unsigned __int64, EA::Swarm::cIVisualEffect**))(*(void***)manager)[0x2c / 4])(manager, effect->GetEffectID(), slot);
+        if (isRunning)
+            line->Start(EA::Swarm::cIVisualEffect::kHardTransition);
     }
-    int last = n - 1;
-    if (!(pts[last * 3 + 0] == pB[0] && pts[last * 3 + 1] == pB[1] && pts[last * 3 + 2] == pB[2])) {
-        pts[n * 3 + 0] = pB[0];
-        pts[n * 3 + 1] = pB[1];
-        pts[n * 3 + 2] = pB[2];
-        n++;
-    }
-
-    if (n != oldCount) {
-        void* cur = *(void**)out;
-        char b = (char)((FV_r0)(*(void***)cur)[0x10 / 4])(cur);
-        if (b)
-            ((FV_i_s00ed_9150)(*(void***)cur)[0xc / 4])(cur, 1);
-        void* old = *(void**)out;
-        void* fx = SP::EffectsManager();
-        if (old != 0) {
-            *(void**)out = 0;
-            ((FV_v_s00ed_9150)(*(void***)old)[4 / 4])(old);
-        }
-        unsigned __int64 h = ((unsigned __int64 (__thiscall*)(void*, void*))(*(void***)old)[0x60 / 4])(old, out);
-        ((void (__thiscall*)(void*, unsigned __int64))(*(void***)fx)[0x2c / 4])(fx, h);
-        if (b)
-            ((FV_i_s00ed_9150)(*(void***)(*(void**)out))[8 / 4])(*(void**)out, 1);
-    }
-
-    void* cur2 = *(void**)out;
-    ((void (__thiscall*)(void*, int, void*, int))(*(void***)cur2)[0x40 / 4])(cur2, 13, pts, n);
+    line->SetVectorParams(EA::Swarm::cIVisualEffect::kParamPath, points.mpBegin, points.size());
 }
 
 // @ 0x00ed9560
@@ -4069,7 +4085,7 @@ struct TabBar_s00edc0e0 {
 // @ 0x00edc0e0
 void TabBar_s00edc0e0::Update(int selected)
 {
-    IWindow_s00edc0e0* container = (IWindow_s00edc0e0 *)(mLayout->FindWindowByID(0x743b980, 1));
+    IWindow_s00edc0e0* container = FindTabWindow_s00edc0e0(mLayout, 0x743b980);
     uint32_t ids[11] = { 0x7bd2d40, 0x743b8e1, 0x743b8e2, 0x743b8e3, 0x743b8e4, 0x743b8e5,
                          0x743b8e6, 0x743b8e7, 0x743b8e8, 0x7bd2dd0, 0x7bd2db8 };
     for (int j = 8; j > selected + 1; --j) {
@@ -4078,7 +4094,13 @@ void TabBar_s00edc0e0::Update(int selected)
 
     EntryVec_s00edc0e0 vec;
     for (unsigned i = 0; i < 11; ++i) {
-        vec.push_back(Entry_s00edc0e0(FindTabWindow_s00edc0e0(mLayout, ids[i])));
+        const Entry_s00edc0e0& entry = Entry_s00edc0e0(FindTabWindow_s00edc0e0(mLayout, ids[i]));
+        if (vec.mpEnd < vec.mpCap) {
+            Entry_s00edc0e0* __restrict slot = vec.mpEnd++;
+            ::new((void*)slot) Entry_s00edc0e0(entry);
+        } else {
+            vec.DoInsertValue(vec.mpEnd, entry);
+        }
     }
 
     float cw = RectW_s00edc0e0(container->GetArea());
@@ -4088,13 +4110,9 @@ void TabBar_s00edc0e0::Update(int selected)
     cur->end = RectW_s00edc0e0(cur->win->GetArea()) + cur->pos;
     float x = cur->end;
 
-    IWindow_s00edc0e0* sel = (IWindow_s00edc0e0 *)(mLayout->FindWindowByID(0x7bd2dc0, 1));
+    IWindow_s00edc0e0* sel = FindTabWindow_s00edc0e0(mLayout, 0x7bd2dc0);
     sel->SetFlag(1, false);
-    {
-        ISub_s00edc0e0* q = (ISub_s00edc0e0*)sel->QueryInterface(0x8ed27e7a);
-        WinX_s00edc0e0* wx = static_cast<WinX_s00edc0e0*>(q);
-        wx->SetState(4, false);
-    }
+    (sel ? static_cast<WinX_s00edc0e0*>((ISub_s00edc0e0*)sel->QueryInterface(0x8ed27e7a)) : 0)->SetState(4, false);
 
     for (int i = 0; i < 8; ++i) {
         ++cur;
@@ -4113,29 +4131,25 @@ void TabBar_s00edc0e0::Update(int selected)
         if (i == selected) {
             Image_s00edc0e0* img = (Image_s00edc0e0 *)(GetWindowDrawableImage((UIWindowInterface *)(w->FindChild(0x7428d90, 0)), 0));
             sel->SetFlag(1, true);
-            {
-                ISub_s00edc0e0* q = (ISub_s00edc0e0*)sel->QueryInterface(0x8ed27e7a);
-                WinX_s00edc0e0* wx = static_cast<WinX_s00edc0e0*>(q);
-                wx->SetState(4, true);
-            }
+            (sel ? static_cast<WinX_s00edc0e0*>((ISub_s00edc0e0*)sel->QueryInterface(0x8ed27e7a)) : 0)->SetState(4, true);
             if (cur->win->IsFocusedChild(0))
                 SP::WindowManager()->SetFocus(0, (EA::UTFWin::IWindow *)sel);
             cur->win->SetFlag(1, false);
             cur->win = sel;
             IWindow_s00edc0e0* picture = sel->FindChild(0x7428d90, 0);
             SetWindowDrawableImage((UIWindowInterface *)picture, img, 0);
-            {
-                Rect_s00edc0e0 r = *picture->GetArea();
-                float dh = ((float)img->mHeight - (r.b - r.t)) * 0.5f;
-                r.t = r.t - dh;
-                r.r = (((float)img->mWidth - (r.r - r.l)) * 0.5f) * 2.0f + r.r;
-                r.b = r.b + dh;
-                picture->SetArea(&r);
-            }
+            Rect_s00edc0e0 r = *picture->GetArea();
+            int height = img->mHeight;
+            int width = img->mWidth;
+            float dh = ((float)height - (r.b - r.t)) * 0.5f;
+            r.t = r.t - dh;
+            r.r = (((float)width - (r.r - r.l)) * 0.5f) * 2.0f + r.r;
+            r.b = r.b + dh;
+            picture->SetArea(&r);
             TabInfo_s00edc0e0* info = (*(TabBarHost_s00edc0e0**)&gpGlobalUI)->mpMgr->GetTab(i);
             {
                 CStr_s00edc0e0 label(0xefdb68ec, 0x760b0f8, 0);
-                cur->win->FindChild(0x7959d08, 1)->SetText(label.GetText());
+                cur->win->FindChild(0x7959d08, 1)->SetText(label.c_str());
                 IWindow_s00edc0e0* nameWin = cur->win->FindChild(0x743b978, 1);
                 const wchar_t* nameText = info->mName.GetText();
                 if (nameWin) {
@@ -4154,7 +4168,7 @@ void TabBar_s00edc0e0::Update(int selected)
                         ts->SetText(descText, 0);
                     }
                 }
-                cur->win->FindChild(0x743bc38, 1)->SetFlag(1, (*(TabBarHost_s00edc0e0**)&gpGlobalUI)->mpMgr->GetCount() > 1);
+                cur->win->FindChild(0x743bc38, 1)->SetFlag(1, ((s00f3b0c0::CardLayout*)(*(TabBarHost_s00edc0e0**)&gpGlobalUI)->mpMgr)->FUN_00f3be30() > 1);
                 bool hasIcon = info->mIcon != -1;
                 IWindow_s00edc0e0* w1 = (IWindow_s00edc0e0 *)(mLayout->FindWindowByID(0x7462210, 1));
                 if (w1) {
@@ -4200,11 +4214,7 @@ void TabBar_s00edc0e0::Update(int selected)
                 }
             }
             } else {
-            if (w) {
-                ISub_s00edc0e0* q = (ISub_s00edc0e0*)w->QueryInterface(0x8ed27e7a);
-                WinX_s00edc0e0* wx = static_cast<WinX_s00edc0e0*>(q);
-                wx->SetState(4, false);
-            }
+            (w ? static_cast<WinX_s00edc0e0*>((ISub_s00edc0e0*)w->QueryInterface(0x8ed27e7a)) : 0)->SetState(4, false);
         }
     }
 
@@ -4223,19 +4233,18 @@ void TabBar_s00edc0e0::Update(int selected)
         }
     }
 
+    float spare = (cw - x) + (shown - 1.0f) * 4.0f;
     float run = 4.0f;
-    float spare = (shown - 1.0f) * 4.0f + (cw - x);
     uint32_t selId = selected + 0x743b8e1;
     for (unsigned k = 0; k < (unsigned)(vec.mpEnd - vec.mpBegin); ++k) {
         Entry_s00edc0e0* e = &vec.mpBegin[k];
         if (e->vis) {
             float width = e->end - e->pos;
-            run -= 4.0f;
-            e->pos = run;
+            e->pos = run - 4.0f;
             if (ids[k] == selId)
                 width += spare;
-            run += width;
-            e->end = run;
+            e->end = e->pos + width;
+            run = e->end;
         }
     }
 
@@ -5884,7 +5893,7 @@ void Sub14::f00edddc0(int* param_2)
 
 // 0x00edde30: C++ lifted from retail's machine code by vs2005-cpp lift2il (the lifter alone, or with il2c_lift); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
-class cSPUIPieMenu { public: void SetItemEnabled(unsigned int id, int enabled); };   // 0x008181e0
+class cSPUIPieMenu { public: void SetItemEnabled(unsigned int id, bool enabled); };   // 0x008181e0
 struct C_008181e0_s00edde30 { void FUN_008181e0(unsigned int, unsigned char); };
 
 // @ 0x00edde30
@@ -5922,7 +5931,7 @@ void C::f00edde90()
         unsigned i = 0;
         do {
             int idx = *(int*)((char*)DAT_0148a518 + i);
-            ((cSPUIPieMenu*)*(void**)(t + 0xbc))->SetItemEnabled(DAT_0148a544[idx], 1);
+            ((cSPUIPieMenu*)*(void**)(t + 0xbc))->SetItemEnabled(DAT_0148a544[idx], true);
             i += 4;
         } while (i < 0x2c);
     }

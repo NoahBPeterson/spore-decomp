@@ -171,7 +171,6 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7b710@@YA_NPAVcSPCreatureBase@@IIIIPAVtAnimCtx@@@Z  00d7b710  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7afb0@@YAMPAUCB@@@Z  00d7afb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7ba20@@YA_NPAVcSPCreatureBase@@IIIIPAVtAnimCtx@@IM@Z  00d7ba20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7bcb0@@YGHPAVtFindTable@@H@Z  00d7bcb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7c820@@YA_NPAVcCreatureBase@@HHHHPAM@Z  00d7c820  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7ca90@@YAXPAVcCreatureBase@@@Z  00d7ca90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?HIT_SELF_WITH_ITEM_Activate@SP@@YA_NPAVcSPCreatureBase_s00d8_9430@1@HHHHPAUHitSelfWithItemBlock@1@@Z  00d89ac0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -296,3 +295,9 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00aee290@RelationBuilder@@QAE_NPAUSubEntryVec@@PAIPAX2PAVcString@SP@@2@Z  00aee290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?OFFER_ITEM_Activate@SP@@YA_NPAVcSPCreatureBase_s00d8_9430@1@HHHHPAUOfferItemBlock@1@@Z  00d89c50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8e8d0@@YA_NPAUcCreature_s00d8_e8d0@@IIIIPAUTickStatePlay@@@Z  00d8e8d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FindPartner@LOUNGE_memory_block@@QAEHPAVtFindTable@@H@Z  00d7bcb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?LOUNGE_Tick@SP@@YA_NPAUcSPCreatureBase_s00d8_dcc0@@IIIIPAULOUNGE_memory_block_s00d8_dcc0@@@Z  00d8dcc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?BuildPlanetFlags@@YGPAIPAIPAUcEmpire@@1PAUcPlanetRef@@PAUcSPMission@@@Z  00aed700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?Decide@@YAMPAUcCreature_s00d8_bd30@@HHI@Z  00d8bd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?LOUNGE_Activate@SP@@YA_NPAUcSPCreatureBase_s00d8_d820@@PAX11HPAULOUNGE_memory_block@@PAPAULoungeGroup@@@Z  00d8db70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?MOVE_WITHIN_RANGE_Tick@@YA_NPAXNIIPAUbehavior_memory_block_s00d8_0a50@nSPBehaviorTree@@1M@Z  00d80a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

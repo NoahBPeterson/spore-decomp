@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00930480 1 other: FullPath has two overloads. The slice symbol selects the base-folder overload at 00930670. Put ?FullPath@IO@EA@@YAPA_WPA_WPB_WIH@Z after the address in the marker to check the unsigned third argument. The wrapper then has the correct size and call targets. The second nonzero test on c1 folds away with != 0. Rereading path[1] changes the comparison. Using c1 > 0 keeps the test but changes its branch. flags: /O2 /MD /Gy /TP /GS-

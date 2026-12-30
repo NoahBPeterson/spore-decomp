@@ -2922,14 +2922,145 @@ int32_t MaterialManagerBig::GetExternalReferences(int32_t n, uint32_t* ids, void
     return found;
 }
 
-// @ 0x00710a50
-bool SP::cMaterialManager::WriteMaterials(EA::ResourceMan::Database * out)
-{
-    // Large serialization routine; only the entry guard is reconstructed here.
-    if (out) {
-        (void)out;
+struct Elem38;
+struct FixedVec38 {
+    void DoInsertValue(Elem38* pos, const Elem38& value); // 0x006c13f0
+};
+namespace MaterialExport {
+typedef rw::core::arena::ArenaExportedObject Object;
+struct Node {
+    unsigned key;
+    SP::cMaterialInternal material;
+    Node* next;
+};
+// The retail texture manager returns the key through slot 11.
+struct TextureLookup {
+    virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
+    virtual void f4(); virtual void f5(); virtual void f6(); virtual void f7();
+    virtual void f8(); virtual void f9(); virtual void f10();
+    virtual EA::ResourceMan::Key GetKeyFromTexture(SP::cTextureInstance const*);
+};
+template<class T> struct Storage {
+    T *first, *last, *limit;
+    unsigned allocator;
+    T* local;
+    unsigned alignment;  // fixed buffer starts after the 24-byte vector header
+    Storage(T* buffer, unsigned n) : first(buffer), last(buffer), limit(buffer+n), local(buffer) {}
+    ~Storage() { if (first && first != local) ::operator delete[](first); }
+};
+struct Types : Storage<unsigned> {
+    unsigned buffer[8];
+    Types() : Storage<unsigned>(buffer,8) { *last++ = 0x2000b; }
+};
+struct Objects : Storage<Object> {
+    unsigned char buffer[sizeof(Object)*32];
+    Objects() : Storage<Object>(reinterpret_cast<Object*>(buffer),32) {}
+    __forceinline ~Objects() { for (Object *p = first, *end = last; p < end; ++p) p->~Object(); }
+    void Append(const Object& object) {
+        if (last < limit) new (last++) Object(object);
+        else reinterpret_cast<FixedVec38*>(this)->DoInsertValue(
+            reinterpret_cast<Elem38*>(last), reinterpret_cast<const Elem38&>(object));
     }
-    return false;
+};
+// Serialized arena resource, with its key immediately after the reference count.
+struct Asset {
+    virtual void AddRef();
+    virtual void Release();
+    unsigned refs;
+    EA::ResourceMan::Key key;
+};
+struct AssetRef {
+    Asset* ptr;
+    AssetRef() : ptr(0) {}
+    ~AssetRef() { if (ptr) ptr->Release(); }
+};
+}
+inline rw::core::arena::ArenaExportedObject::ArenaExportedObject(unsigned id, void* p, rw::Resource const& data, rw::ResourceDescriptor const& desc)
+    : typeId(id), ptr(p), resource(data), resourceDescriptor(desc) {}
+extern "C" const char g_140c8a0[];
+extern "C" void SP_SaveResource(void*, uint32_t, char) throw(...);
+void RegisterKDTreeAsset(void*, void*, void*, int, int, int, const char*);
+
+// @ 0x00710a50
+bool SP::cMaterialManager::WriteMaterials(EA::ResourceMan::Database* database)
+{
+    using namespace MaterialExport;
+    ShaderManagerView& self = *reinterpret_cast<ShaderManagerView*>(this);
+    MaterialManagerBig& materials = *reinterpret_cast<MaterialManagerBig*>(this);
+    const EA::ResourceMan::Key key(self.mCurrentShaderPath, 0x469a3f7, gGroupMaterialsB);
+    ShaderRecordRef record;
+    if (!reinterpret_cast<IShaderDatabase*>(database)->OpenRecord(key, &record.mpObject, 2, 6, 1, 0))
+        return false;
+    EA::IO::IStream* stream = record->GetStream();
+    WriteDword(stream, 0);
+    Types types;
+    Objects objects;
+    TextureLookup* lookup = reinterpret_cast<TextureLookup*>(SP::TextureManager());
+    {
+        Node** slot = reinterpret_cast<Node**>(materials.mpBucketArray);
+        Node* node = *slot;
+        if (!node) {
+            do { ++slot; } while (!*slot);
+            node = *slot;
+        }
+        Node* end = reinterpret_cast<Node**>(materials.mpBucketArray)[materials.mnBucketCount];
+        while (node != end) {
+            SP::cMaterialInternal& mat = node->material;
+            if (!mat.mArenaResource) {
+                WriteDword(stream, mat.mID);
+                WriteByte(stream, mat.mNumPasses);
+                WriteByte(stream, mat.mTextures.mpEnd - mat.mTextures.mpBegin);
+                for (int j = 0, n = mat.mTextures.mpEnd - mat.mTextures.mpBegin; j < n; ++j) {
+                    if (mat.mTextures.mpBegin[j].get()) {
+                        EA::ResourceMan::Key k = lookup->GetKeyFromTexture(mat.mTextures.mpBegin[j].get());
+                        WriteDword(stream, k.mInstance);
+                        WriteDword(stream, k.mGroup);
+                    } else {
+                        WriteDword(stream, ~0u);
+                        WriteDword(stream, ~0u);
+                    }
+                }
+                if (mat.mNumPasses)
+                    for (int j = 0, n = mat.mTextures.mpEnd - mat.mTextures.mpBegin; j < n; ++j)
+                        reinterpret_cast<rw::graphics::EmbeddedState*>(mat.mStates[0])->SetRaster(j, 0);
+                for (int j = 0; j < mat.mNumPasses; ++j) {
+                    FixedArrayMaker* state = reinterpret_cast<FixedArrayMaker*>(mat.mStates[j]);
+                    objects.Append(MaterialExport::Object(0x2000b, mat.mStates[j], rw::Resource(state),
+                        reinterpret_cast<const rw::ResourceDescriptor&>(static_cast<const ResDesc4&>(state->MakeFixedArray()))));
+                }
+            }
+            node = node->next;
+            while (!node) node = *++slot;
+        }
+    }
+    WriteDword(stream, ~0u);
+    record->Close();
+    AssetRef asset;
+    RegisterKDTreeAsset(&asset.ptr, 0, objects.first, objects.last - objects.first,
+        reinterpret_cast<int>(types.first), types.last - types.first, g_140c8a0);
+    asset.ptr->key = EA::ResourceMan::Key(self.mCurrentShaderPath, 0x2f4e681b, gGroupMaterialsA);
+    SetCachingType(2, asset.ptr);
+    SP_SaveResource(asset.ptr, reinterpret_cast<uint32_t>(database), 0);
+    {
+        Node** slot = reinterpret_cast<Node**>(materials.mpBucketArray);
+        Node* node = *slot;
+        if (!node) {
+            do { ++slot; } while (!*slot);
+            node = *slot;
+        }
+        Node* end = reinterpret_cast<Node**>(materials.mpBucketArray)[materials.mnBucketCount];
+        while (node != end) {
+            SP::cMaterialInternal& mat = node->material;
+            if (!mat.mArenaResource)
+                for (int j = 0, n = mat.mTextures.mpEnd - mat.mTextures.mpBegin; j < n; ++j) {
+                    SP::cTextureInstance* tex = mat.mTextures.mpBegin[j].get();
+                    if (tex) reinterpret_cast<rw::graphics::EmbeddedState*>(mat.mStates[0])->SetRaster(j, tex->mRaster);
+                }
+            node = node->next;
+            while (!node) node = *++slot;
+        }
+    }
+    return true;
 }
 
 // @ 0x00711070
@@ -4031,3 +4162,6 @@ MaterialManager_00713a80::MaterialManager_00713a80()
       mnNextMaterialId(0x200)
 {
 }
+
+// @ 0x0120fe00 __unwindfunclet$?WriteMaterials@cMaterialManager@SP@@UAE_NPAVDatabase@ResourceMan@EA@@@Z$0
+// MSVC emits the exception cleanups for the record, export vectors and arena resource in WriteMaterials.

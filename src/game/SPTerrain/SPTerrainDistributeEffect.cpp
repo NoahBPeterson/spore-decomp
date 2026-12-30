@@ -7,6 +7,7 @@
 #include <intrin.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
 #include "cSPTransform.h"
 
 // ---------------------------------------------------------------- external data
@@ -391,6 +392,8 @@ class cDistGrid { public:
     void ReleaseSlots();
     void SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effect, const cCell& cell,
                      int level, int face, int x, int y);
+    void SetupDistributeParams(const cCellEffectInfo& info, cIVisualEffect_s* effect, const cCell& cell,
+                               int levelSize, int face, int x, int y);   // inlined into SetupEffect
     void Stop();
     void RefreshCell(cCell* cell, int level, int face, int x, int y, int z);
     __declspec(noinline) void UpdateTypesUp(int level, int face, int x0, int y0, int x1, int y1);
@@ -571,19 +574,7 @@ __declspec(noinline) bool EffectParamsRetail::IntStore(int index, const int* dat
     return true;
 }
 
-// ================================================================= 0x00f63e10
-// @ 0x00f63e10
-double SP_AngleToCos(float a)
-{
-    float s = (float)sqrt((double)(1.0f - a * a));
-    float abs_a = fabsf(a);
-    double k1 = g_quarterPi;
-    float f = (s - abs_a) / (abs_a + s + 1e-10f);
-    f = (0.9817f - f * f * 0.1963f) * f;
-    if (a >= 0.0f)
-        return k1 + f;
-    return k1 * g_angleThree - f;
-}
+double SP_AngleToCos(float a);   // 0x00f63e10
 
 // ================================================================= 0x00f63eb0
 // @ 0x00f63eb0
@@ -673,37 +664,20 @@ void cTerrainDistributeEffect::SetIsVisible(char visible)
 }
 
 // ================================================================= 0x00f64290
-// @ 0x00f64290
-void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effect, const cCell& cell,
-                            int level, int face, int x, int y)
+// Source of the subdivision transform, handed to the effect as kParamSubdivOwner.
+class cSubdivOwner_s : public COM::IUnknown32_s00f65070, public RefCountBase_s { public:
+    cSubdivOwner_s(int type, cTransform_s* t) : mSourceType(type), mSourceTransform(t) {}
+    virtual ~cSubdivOwner_s() {}
+    virtual int AddRef() { return ++mRefCount; }
+    virtual int Release() { if (--mRefCount > 0) return mRefCount; delete this; return 0; }
+    virtual void* AsInterface(uint32_t) { return 0; }
+    int mSourceType;
+    cTransform_s* mSourceTransform;
+};
+
+__forceinline void cDistGrid::SetupDistributeParams(const cCellEffectInfo& info, cIVisualEffect_s* effect,
+                                                    const cCell& cell, int levelSize, int face, int x, int y)
 {
-    int levelSize = 1 << level;
-    float invLevelSize = 1.0f / (float)levelSize;
-    float cellSize = invLevelSize * 2.0f;
-
-    cTransform_s transform;
-    float height = (float)cell.mMaxHeight * mHeightRange16 + mHeightBase;
-    transform.SetTranslation(cell.mDirection * height);
-    transform.SetScale(transform.GetScale() * invLevelSize);
-    effect->SetSourceTransform(transform);
-
-    struct cSubdivWindow { Vector3 mOffset; Vector3 mScale; } window;
-    float center = (float)(levelSize - 1) * 0.5f;
-    window.mOffset.x = ((float)x - center) * cellSize;
-    window.mOffset.y = ((float)y - center) * cellSize;
-    window.mOffset.z = (float)face;
-    window.mScale.x = invLevelSize;
-    window.mScale.y = invLevelSize;
-    window.mScale.z = invLevelSize;
-    effect->SetFloatParams(cIVisualEffect_s::kParamSubdivWindow, (const float*)&window, 6);
-
-    struct cSubdivOwner_s : cRefCounted_s {
-        int mSourceType; cTransform_s* mSourceTransform;
-        cSubdivOwner_s(int type, cTransform_s* t) : mSourceType(type), mSourceTransform(t) {}
-    };
-    effect->SetUnknownParam(cIVisualEffect_s::kParamSubdivOwner,
-        new ("Swarm", 0, 0, 0, 0) cSubdivOwner_s(6, &mSourceTransform));
-
     int distID[2];
     int cellsPerFace = levelSize * levelSize;
     distID[0] = face * cellsPerFace + x + y * levelSize;
@@ -809,21 +783,27 @@ void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effec
 
     int type = 0;
     for (int row = 0; row < 3; row++) {
-        int slot = row;
+        int count = 0;
         for (int i = 0; i < 3; i++, type++) {
             if (cell.mTypeMask & (1 << type)) {
                 const cTerrainDistributeInfo_s::cTypeInfo& typeInfo = mDistInfo->mTypeInfo[type];
+                const int slot = row + count * 3;
+                count++;
                 for (int j = 0; j < kNumResourceTypes; j++) {
-                    overrides->mOverrides[slot * kNumResourceTypes + j].mID = typeInfo.mResourceIDs[j];
-                    overrides->mOverrides[slot * kNumResourceTypes + j].mSet = (slot + 1) * 10 + j;
+                    EA::Swarm::cResourceOverride_s00f64290& entry = overrides->mOverrides[slot * kNumResourceTypes + j];
+                    entry.mID = typeInfo.mResourceIDs[j];
+                    entry.mSet = (slot + 1) * 10 + j;
                 }
                 sizes[slot][0][0] = typeInfo.mSpriteScale;
                 sizes[slot][1][0] = typeInfo.mSpriteScale;
-                for (int j = 0; j < 4; j++) {
-                    heights[slot][j][0] = typeInfo.mMinEmitMap;
-                    heights[slot][j][1] = typeInfo.mMaxEmitMap;
-                }
-                slot += 3;
+                heights[slot][0][0] = typeInfo.mMinEmitMap;
+                heights[slot][0][1] = typeInfo.mMaxEmitMap;
+                heights[slot][1][0] = typeInfo.mMinEmitMap;
+                heights[slot][1][1] = typeInfo.mMaxEmitMap;
+                heights[slot][2][0] = typeInfo.mMinEmitMap;
+                heights[slot][2][1] = typeInfo.mMaxEmitMap;
+                heights[slot][3][0] = typeInfo.mMinEmitMap;
+                heights[slot][3][1] = typeInfo.mMaxEmitMap;
             }
         }
     }
@@ -831,6 +811,36 @@ void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effec
     effect->SetUnknownParam(cIVisualEffect_s::kParamResourceOverrides, overrides);
     effect->SetFloatParams(cIVisualEffect_s::kParamHeightRange, &heights[0][0][0], 9 * 4 * 3);
     effect->SetFloatParams(cIVisualEffect_s::kParamDistributeSizeScale, &sizes[0][0][0], 9 * 2 * 2);
+}
+
+// @ 0x00f64290
+void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effect, const cCell& cell,
+                            int level, int face, int x, int y)
+{
+    int levelSize = 1 << level;
+    float invLevelSize = 1.0f / (float)levelSize;
+    float cellSize = invLevelSize * 2.0f;
+
+    cTransform_s transform;
+    float height = (float)cell.mMaxHeight * mHeightRange16 + mHeightBase;
+    transform.SetTranslation(cell.mDirection * height);
+    transform.SetScale(transform.GetScale() * invLevelSize);
+    effect->SetSourceTransform(transform);
+
+    struct cSubdivWindow { Vector3 mOffset; Vector3 mScale; } window;
+    float center = (float)(levelSize - 1) * 0.5f;
+    window.mOffset.x = ((float)x - center) * cellSize;
+    window.mOffset.y = ((float)y - center) * cellSize;
+    window.mOffset.z = (float)face;
+    window.mScale.x = invLevelSize;
+    window.mScale.y = invLevelSize;
+    window.mScale.z = invLevelSize;
+    effect->SetFloatParams(cIVisualEffect_s::kParamSubdivWindow, (const float*)&window, 6);
+
+    effect->SetUnknownParam(cIVisualEffect_s::kParamSubdivOwner,
+        new ("Swarm", 0, 0, 0, 0) cSubdivOwner_s(6, &mSourceTransform));
+
+    SetupDistributeParams(info, effect, cell, levelSize, face, x, y);
 }
 
 // ================================================================= 0x00f65070
@@ -1352,77 +1362,71 @@ void cTerrainDistributeEffect::Shutdown()
 }
 
 // ================================================================= 0x00f667e0
+// Vector maths of the grid's update.
+static __forceinline Vector3 Minus(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline double DotD(Vector3 a, const Vector3& b) { return (double)a.x * b.x + (double)a.y * b.y + (double)a.z * b.z; }
+static __forceinline unsigned int SwizzleU(unsigned int x, unsigned int y) { return ((g_swizzle[x >> 4] | (g_swizzle[y >> 4] << 1)) << 7 | g_swizzle[y & 0xf]) << 1 | g_swizzle[x & 0xf]; }
+
 // @ 0x00f667e0
+// Turns a cell and the finer cells below it on or off for the camera's place. Returns how many of them are on.
 int cDistGrid::UpdateCell(int level, int face, unsigned x, unsigned y)
 {
-    cLevelInfo* pLevel = mLevelInfo + level;
-    int index = CellIndex(level, face, (unsigned char)x, (unsigned char)y);
-    cCell* cell = mCellData + index;
-    cTerrainMapSet_s00f66050* mapset = (cTerrainMapSet_s00f66050*)mTerrainMapSet;
-    cHeightCell* range = ((cHeightCell*)mapset->mHeightRanges->mCellData) + index;
+    cLevelInfo* const info = &mLevelInfo[level];
+    const int index = SwizzleU((uint8_t)x, (uint8_t)y) + mFaceSize * face + mLevelOffsets[level];
+    cCell* const cell = &mCellData[index];
+    const cHeightCell& range = ((cHeightCell*)((cTerrainMapSet_s00f66050*)mTerrainMapSet)->mHeightRanges->mCellData)[index];
 
-    bool changed;
-    if (cell->mMinHeight == range->mMinHeight && cell->mMaxHeight == range->mMaxHeight) {
-        changed = false;
-    } else {
-        cell->mMinHeight = range->mMinHeight;
-        changed = true;
-        cell->mMaxHeight = range->mMaxHeight;
+    bool heightsChanged;
+    if (range.mMinHeight == cell->mMinHeight && range.mMaxHeight == cell->mMaxHeight)
+        heightsChanged = false;
+    else {
+        cell->mMinHeight = range.mMinHeight;
+        heightsChanged = true;
+        cell->mMaxHeight = range.mMaxHeight;
     }
 
-    float minHeight = (float)cell->mMinHeight * mHeightRange16 + mHeightBase;
-    float maxHeight = (float)cell->mMaxHeight * mHeightRange16 + mHeightBase;
-    float height = MaxF(mCameraH, minHeight);
-    height = MinF(height, maxHeight);
+    const float minHeight = cell->mMinHeight * mHeightRange16 + mHeightBase;
+    const float maxHeight = cell->mMaxHeight * mHeightRange16 + mHeightBase;
+    const float height = SseClamp(mCameraH, minHeight, maxHeight);
 
-    float dx = mCameraPos.x - cell->mDirection.x * height;
-    float dy = mCameraPos.y - cell->mDirection.y * height;
-    float dz = mCameraPos.z - cell->mDirection.z * height;
-    float distSq = dz * dz + dy * dy + dx * dx;
-    float facingDist = (mCameraH - height) * pLevel->mActiveFacing;
+    const Vector3 toCamera = Minus(mCameraPos, cell->mDirection * height);
+    const float distance2 = toCamera.x * toCamera.x + toCamera.y * toCamera.y + toCamera.z * toCamera.z;
+    const float heightDistance = (mCameraH - height) * info->mActiveFacing;
 
-    float dot = cell->mDirection.z * mCameraDir.z +
-                cell->mDirection.y * mCameraDir.y +
-                cell->mDirection.x * mCameraDir.x;
+    const float cosAngle = Dot(mCameraDir, cell->mDirection);
+    float angle = (float)(SP_AngleToCos(cosAngle) - sqrt(2.0) * (1.0 / (double)(1 << level)) * g_quarterPi);
+    angle = SseMaxZero(angle);
+    const float arc = height * angle;
+    const float childDistance = (float)sqrt((double)(arc * arc + heightDistance * heightDistance));
 
-    double angle = SP_AngleToCos(dot);
-    float cone = (float)(angle - g_two_d * (1.0 / (double)(1 << level)) * g_quarterPi);
-    if (cone < 0.0f)
-        cone = 0.0f;
-    float facing = g_one - dot / (float)(sqrt(distSq) + g_angleEpsilon) * g_one;
+    const double inverse = 1.0 / (sqrt((double)distance2) + g_angleEpsilon);
+    const float facing = g_one - g_one * (float)(DotD(cell->mDirection, toCamera) * inverse);
 
-    bool active;
-    bool slotActive = cell->mActiveSlot >= 0;
-    if (pLevel->mActiveDist * pLevel->mActiveDist < distSq ||
-        pLevel->mChildActiveFacing < facing) {
-        active = false;
-        if (slotActive)
-            DeactivateCell(cell);
-    } else {
-        active = true;
-        if (!slotActive)
-            ActivateCell(cell, level, minHeight, maxHeight, face, x, y);
-        else if (changed)
-            RefreshCell(cell, level, face, x, y, 2);
-    }
+    const bool wasActive = cell->mActiveSlot >= 0;
+    const bool active = info->mActiveDist * info->mActiveDist >= distance2 && info->mChildActiveFacing >= facing;
+    if (active && !wasActive)
+        ActivateCell(cell, level, minHeight, maxHeight, face, x, y);
+    else if (!active && wasActive)
+        DeactivateCell(cell);
+    else if (heightsChanged && wasActive)
+        RefreshCell(cell, level, face, x, y, 2);
 
-    float width = height * cone;
-    float childDist = (float)sqrt(width * width + facingDist * facingDist);
-
-    if (cell->mActiveChildren > 0 ||
-        (pLevel->mChildActiveDist >= childDist && pLevel->mExtra >= facing)) {
-        if (level + 1 < 5) {
-            unsigned x2 = x * 2;
-            unsigned y2 = y * 2;
+    if (cell->mActiveChildren > 0 || (info->mChildActiveDist >= childDistance && info->mExtra >= facing)) {
+        ++level;
+        if (level < 5) {
             cell->mActiveChildren = 0;
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2, y2);
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2 + 1, y2);
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2, y2 + 1);
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2 + 1, y2 + 1);
+            y *= 2;
+            x *= 2;
+            cell->mActiveChildren += UpdateCell(level, face, x, y);
+            cell->mActiveChildren += UpdateCell(level, face, x + 1, y);
+            cell->mActiveChildren += UpdateCell(level, face, x, y + 1);
+            cell->mActiveChildren += UpdateCell(level, face, x + 1, y + 1);
         }
     }
-    return cell->mActiveChildren + (active ? 1 : 0);
+    return active ? cell->mActiveChildren + 1 : cell->mActiveChildren;
 }
+
 
 // ================================================================= 0x00f66ba0
 inline float Sq(float v) { return v * v; }

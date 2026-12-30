@@ -30,6 +30,11 @@ inline void* operator new(size_t, void* p) { return p; }
 // eastl::basic_string<wchar_t> (16 bytes incl. allocator)
 extern wchar_t gEmptyString16[2];       // 0x01667BAC (EASTL gEmptyString)
 
+inline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+{
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+}
 struct string16
 {
     wchar_t* mpBegin;
@@ -37,28 +42,32 @@ struct string16
     wchar_t* mpCapacity;
     uint32_t mAllocator;
 
-    string16() { mpBegin = mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+    string16() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     string16(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(p); }
     string16(const string16& x) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(x.mpBegin, x.mpEnd); }
     string16(const wchar_t* p, int n) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(p, p + n); }
+    struct CtorDoNotInitialize {};
+    string16(CtorDoNotInitialize, int n) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; AllocateSelf(n + 1); *mpEnd = 0; }
     int length() const { return (int)(mpEnd - mpBegin); }
     ~string16() { DeallocateSelf(); }
 
     void RangeInitialize(const wchar_t* p);                         // 0x00579A90
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
     {
-        const int n = (int)(pEnd - pBegin);
+        const unsigned int n = (unsigned int)(pEnd - pBegin);
         AllocateSelf(n + 1);
-        memcpy(mpBegin, pBegin, n * sizeof(wchar_t));
-        mpEnd = mpBegin + n;
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     void AllocateSelf(int n);                                       // 0x00429760
     void assign(const wchar_t* pBegin, const wchar_t* pEnd);        // 0x00423650
+    void append(const wchar_t* pBegin, const wchar_t* pEnd);        // 0x00429580
+    void erase(wchar_t* pBegin, wchar_t* pEnd);                     // 0x0042E2F0
+    static void DoFree(wchar_t* p, unsigned int) { if (p) operator delete[](p); }
     void DeallocateSelf()
     {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator delete[](mpBegin);
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
     }
     string16& operator=(const string16& x)
     {
@@ -77,15 +86,98 @@ struct string16
     const wchar_t* c_str() const { return mpBegin; }
 };
 
-// A separate, out-of-line copy constructor instance (0x0056E2D0).
+// The string template's out-of-line members, written after eastl/wide_string.h. With their bodies visible cl knows that
+// they do not keep a string's address, and holds its pointers in registers across later calls, as retail does. Only
+// 0x00579A90 and 0x0057CBA0 compile to retail's bytes; the others do the same work, but retail's copies are unoptimised.
+void* operator new[](size_t n, const char* name, int, unsigned, const char*, int); // 0x00F473A0
+__declspec(noinline) inline void string16::AllocateSelf(int n)
+{
+    if ((unsigned)n > 1) {
+        mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), "Editor", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    } else {
+        mpBegin = mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+}
+__declspec(noinline) inline void string16::RangeInitialize(const wchar_t* p)
+{
+    const wchar_t* pCurrent = p;
+    while (*pCurrent)
+        ++pCurrent;
+    RangeInitialize(p, p + (pCurrent - p));
+}
+__declspec(noinline) inline void string16::erase(wchar_t* pBegin, wchar_t* pEnd)
+{
+    if (pBegin != pEnd) {
+        memmove(pBegin, pEnd, (mpEnd - pEnd + 1) * sizeof(wchar_t));
+        mpEnd -= pEnd - pBegin;
+    }
+}
+__declspec(noinline) inline void string16::append(const wchar_t* pBegin, const wchar_t* pEnd)
+{
+    if (pBegin != pEnd) {
+        const uint32_t size = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t n = (uint32_t)(pEnd - pBegin);
+        const uint32_t capacity = (uint32_t)(mpCapacity - mpBegin) - 1;
+        if (size + n > capacity) {
+            const uint32_t doubled = capacity > 8 ? capacity * 2 : 8;
+            const uint32_t length = (doubled > size + n ? doubled : size + n) + 1;
+            wchar_t* const pNew = (wchar_t*)operator new[](length * sizeof(wchar_t), "Editor", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            memcpy(pNew, mpBegin, size * sizeof(wchar_t));
+            memcpy(pNew + size, pBegin, n * sizeof(wchar_t));
+            pNew[size + n] = 0;
+            DeallocateSelf();
+            mpBegin = pNew;
+            mpEnd = pNew + size + n;
+            mpCapacity = pNew + length;
+        } else {
+            memcpy(mpEnd, pBegin, n * sizeof(wchar_t));
+            mpEnd += n;
+            *mpEnd = 0;
+        }
+    }
+}
+__declspec(noinline) inline void string16::assign(const wchar_t* pBegin, const wchar_t* pEnd)
+{
+    const uint32_t n = (uint32_t)(pEnd - pBegin);
+    if (n <= (uint32_t)(mpEnd - mpBegin)) {
+        memcpy(mpBegin, pBegin, n * sizeof(wchar_t));
+        erase(mpBegin + n, mpEnd);
+    } else {
+        memcpy(mpBegin, pBegin, (mpEnd - mpBegin) * sizeof(wchar_t));
+        append(pBegin + (mpEnd - mpBegin), pEnd);
+    }
+}
+
+// The out-of-line copy constructor instance (0x0056E2D0).
 struct string16Copy : string16
 {
-    string16Copy(const string16& x);                                // 0x0056E2D0
+    __declspec(noinline) string16Copy(const string16& x) : string16(x) {}   // 0x0056E2D0
     using string16::operator=;
 };
 
-string16 operator+(const string16& a, const wchar_t* b);           // 0x0057CBA0
-string16 operator+(const string16& a, const string16& b);          // 0x00688F00
+__declspec(noinline) inline string16 operator+(const string16& a, const wchar_t* b)    // 0x0057CBA0
+{
+    const wchar_t* pCurrent = b;
+    while (*pCurrent)
+        ++pCurrent;
+    const int n = (int)(pCurrent - b);
+    string16 result(string16::CtorDoNotInitialize(), a.length() + n);
+    result.append(a.mpBegin, a.mpEnd);
+    result.append(b, b + n);
+    return result;
+}
+__declspec(noinline) inline string16 operator+(const string16& a, const string16& b)   // 0x00688F00
+{
+    string16 result(string16::CtorDoNotInitialize(), a.length() + b.length());
+    result.append(a.mpBegin, a.mpEnd);
+    result.append(b.mpBegin, b.mpEnd);
+    return result;
+}
 
 namespace EA {
     string16 ConvertToString16(const char* p, int n);               // 0x0093C5A0
@@ -109,7 +201,7 @@ const wchar_t* GetDataDir();                                        // 0x00688CB
 struct IScriptFolders {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18();
-    virtual int HasFolder(const wchar_t* name);                     // +0x1C
+    virtual bool HasFolder(const wchar_t* name);                     // +0x1C
 };
 IScriptFolders* GetScriptFolders();                                 // 0x00F48A80
 
@@ -119,7 +211,6 @@ struct RefObject {
     virtual int Release();
 };
 
-template<class T> inline void Unused(const T& x) { (void)x; }
 
 struct ZoneObject {
     static void* operator new(size_t n, const char* name, int, unsigned, const char*, int); // 0x00926020
@@ -171,7 +262,7 @@ template<class T> struct AutoRefCount
 {
     T* mpObject;
     AutoRefCount() : mpObject(0) {}
-    AutoRefCount(T* p) : mpObject(p) { if (p) p->AddRef(); }
+    AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     AutoRefCount& operator=(T* p)
@@ -212,7 +303,6 @@ struct cDatabaseStream {
     uint32_t field_0;
     uint32_t field_4;
     void* mpStream;                                                 // +0x08
-    uint32_t field_c;
 };
 
 // SP::cVarListSerializer (0xA14 bytes)
@@ -289,9 +379,11 @@ struct StarRequestFilter {
     float maxDistance;
     float field_14;
     int field_18;
+    StarRequestFilter()
+        : starTypes(0x1fff), techLevels(0x3f), flags(0), minDistance(-1.0f), maxDistance(-1.0f),
+          field_14(-1.0f), field_18(0) {}
 };
-struct GalaxyPoint { uint32_t v; };
-void ToGalaxyPoint(float x, float y, GalaxyPoint* pOut);            // 0x01065A50
+void BuildBakeOffset(float radius, float angle, float* out);        // 0x01065A50, writes three floats
 
 struct cPlanetRecord {
     const ResourceKey* GetPropListKey();                            // 0x00B8D8E0
@@ -329,7 +421,8 @@ struct StarRecordPtrVec {
     AutoRefCount<cStarRecord>* mpCapacity;
     uint32_t mAllocator;
     uint32_t field_10;
-    void DoInsertValue(AutoRefCount<cStarRecord>* pos, const AutoRefCount<cStarRecord>& v); // 0x00AEA5D0
+    __declspec(noalias) void DoInsertValue(AutoRefCount<cStarRecord>* pos, const AutoRefCount<cStarRecord>& v); // 0x00AEA5D0
+    bool empty() const { return mpBegin == mpEnd; }
     void push_back(const AutoRefCount<cStarRecord>& v)
     {
         if (mpEnd < mpCapacity)
@@ -387,7 +480,7 @@ struct cStarManager
     void GenerateStars(bool b);                         // 0x00BAC620
     void GeneratePass2();                               // 0x00BB7820
     void GeneratePass3();                               // 0x00BB2A50
-    void AddSeedPoint(const GalaxyPoint& p);            // 0x00BB28C0
+    void AddSeedPoint(const Vector3& p);                // 0x00BB28C0
     void GeneratePass4();                               // 0x00BB80F0
     void GeneratePass5();                               // 0x00BAAC30
     void PostLoad();                                    // 0x00BB6040
@@ -424,8 +517,7 @@ bool cStarManager::LoadStarDatabase()
     EA::IO::File::Remove(readCompletedPath.c_str());
 
     ResetGalaxy();
-    bool hasPlanetScripts = 0 != GetScriptFolders()->HasFolder(L"PlanetScripts");
-    Unused(hasPlanetScripts);
+    bool hasPlanetScripts = GetScriptFolders()->HasFolder(L"PlanetScripts") != false;
     mStarRecordGrid.resize(0x1000);
 
     string16 starsDbName(L"stars.db");
@@ -503,8 +595,8 @@ bool cStarManager::LoadStarDatabase()
             float* pValues;
             if (GetPropertyAsFloatArray(pPropList, 0x61341E4, count, pValues)) {
                 for (int i = 0; i < count; i += 2) {
-                    GalaxyPoint point;
-                    ToGalaxyPoint(pValues[i], pValues[i + 1], &point);
+                    Vector3 point;
+                    BuildBakeOffset(pValues[i], pValues[i + 1], &point.x);
                     AddSeedPoint(point);
                 }
             }
@@ -517,8 +609,8 @@ bool cStarManager::LoadStarDatabase()
     mpPlanetRecordsTempDatabase->Initialize();
     string16 tempPath(dir);
     tempPath = tempPath + L"planetRecords.pkt";
-    EA::IO::File::Remove(tempPath.c_str());
-    mpPlanetRecordsTempDatabase->SetLocation(tempPath.c_str());
+    EA::IO::File::Remove(tempPath.mpBegin);
+    mpPlanetRecordsTempDatabase->SetLocation(tempPath.mpBegin);
     mpPlanetRecordsTempDatabase->Open(3, 6, false);
     GetResourceManager()->RegisterDatabase(true, mpPlanetRecordsTempDatabase, 1000);
 
@@ -526,13 +618,13 @@ bool cStarManager::LoadStarDatabase()
     mpPlanetRecordsDatabase->Initialize();
     string16 permPath(dir);
     permPath = permPath + L"planetRecords.pkp";
-    mpPlanetRecordsDatabase->SetLocation(permPath.c_str());
+    mpPlanetRecordsDatabase->SetLocation(permPath.mpBegin);
     mpPlanetRecordsDatabase->Open(access, 6, false);
     GetResourceManager()->RegisterDatabase(true, mpPlanetRecordsDatabase, 0);
 
     PostLoad();
 
-    if (mPossibleStartLocations.mpBegin == mPossibleStartLocations.mpEnd) {
+    if (mPossibleStartLocations.empty()) {
         for (int i = 0; i < 50; i++) {
             Vector3 pos;
             pos.x = 0.0f;
@@ -551,13 +643,8 @@ bool cStarManager::LoadStarDatabase()
             pos.z = (float)(pos.z * dist);
 
             StarRequestFilter filter;
-            filter.starTypes = 0x1FFF;
-            filter.techLevels = 2;
-            filter.flags = 0;
-            filter.minDistance = -1.0f;
             filter.maxDistance = 5.0f;
-            filter.field_14 = -1.0f;
-            filter.field_18 = 0;
+            filter.techLevels = 2;
             AutoRefCount<cStarRecord> pStar(FindClosestStar(pos, filter));
             mPossibleStartLocations.push_back(pStar);
         }
@@ -566,7 +653,8 @@ bool cStarManager::LoadStarDatabase()
     unsigned count = (unsigned)(field_3C_end - field_3C_begin);
     for (unsigned i = 0; i < count; i++) {
         cPlanet*& pPlanet = field_3C_begin[i];
-        field_20[pPlanet->GetCiv()] = (uint32_t)pPlanet;
+        uint32_t& value = field_20[pPlanet->GetCiv()];
+        value = (uint32_t)pPlanet;
     }
 
     if (!mpGlobalCLGItems) {
@@ -602,7 +690,7 @@ bool cStarManager::LoadStarDatabase()
     }
 
     EA::IO::File::Create(readCompletedPath.c_str(), true);
-    return isNew;
+    return hasPlanetScripts;
 }
 
 #pragma pack(pop)

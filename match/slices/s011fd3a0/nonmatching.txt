@@ -25,7 +25,6 @@
                 byte2==0) is 3 compares in both, registers differ
                 ten field stores use different registers than the prebuilt object
 # 011fdd40 and 011fe0d0 are now byte-exact (manifest.txt).
-011fdd70  389  ControllerEvaluate: complete (largest function in the slice); both track loops,
                 the clamped/unclamped branch, the two indirect emitters (s+0x2c KeyOf-style
                 and s+0x38 keyfit) and the (u8)(ctrl+0x1c)&1 flags computation differ.
                 Behaviorally clean under eqiv.py (WEAK, no mismatch) after the xmm1 fix.

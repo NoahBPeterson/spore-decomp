@@ -8,10 +8,7 @@
 #include <string.h>
 #include <math.h>
 #include "nSPCreatureAnim/creature_body_passes.h"
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
-    void FUN_009b9090();  // 0x009b9090
-}; }
+#include "nSPCreatureAnim/CreatureInstanceCallees.h"
 struct AnimGoal_s009f_fa00 {  // defined in SPCreatureAnim/_at_009f0000.cpp
     void Stop(char, char);  // 0x00a00670
     void Reset();  // 0x00a00490
@@ -196,7 +193,7 @@ struct QueuedBlender_s00a0_0980 {
     void Deactivate(uint idx);                   // 00a00f10
     void FUN_00a00f90(AnimCommand* cmd, uint x); // 00a00f90
     void FUN_00a01050(uint x);                   // 00a01050
-    void UpdateCreatureBodies(uint a2, float a3, float a4, uint a5,
+    void UpdateCreatureBodies(uint a2, float a3, float a4, bool a5,
                               uint a6, uint a7, float a8); // 00a010c0
 };
 struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
@@ -464,9 +461,9 @@ void QueuedBlender_s00a0_0980::FUN_00a00c40(uint param)
 }
 
 // @ 0x00a010c0
-void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4, uint a5, uint a6, uint a7, float a8)
+void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4, bool a5, uint a6, uint a7, float a8)
 {
-    bool bl = (a5 & 0xff) != 0;
+    bool bl = a5;
     if (mFlagFac && !bl) {
         if (DAT_015509dc)
             FUN_009f9b40(mCreature);

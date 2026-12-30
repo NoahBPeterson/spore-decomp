@@ -1,3 +1,0 @@
-# 0x00d31a70: c2's choices that make cl 15.00 build retail's bytes from SPCreatureInputStrategy.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?UpdateAvatarGoal@cCreatureModeInputStrategy_s00d3_1a70@SP@@QAE_N_N0@Z 27 9 < 18 < 7 < 15

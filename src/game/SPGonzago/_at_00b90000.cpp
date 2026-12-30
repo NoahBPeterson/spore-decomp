@@ -47,6 +47,7 @@ extern "C" void* __cdecl FUN_00b1f9c0(void* item);                              
 #include "SP/cSpatialObject.h"
 #include "SP/cCity.h"
 #include "SPGonzago/ColonyCallees.h"
+#include "SPGonzago/VectorOperators.h"
 #include "SP/cCivilizationViews.h"
 #include "SP/cEmpireViews.h"
 #include "SP/cSpeciesProfile.h"
@@ -193,7 +194,7 @@ namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int a, int b, int c)
 extern "C" void* FUN_00ae2ed0(void* self, char* triple) throw(...);                        // 0x00ae2ed0
 struct RefObj3;
 namespace Ns00ae3ed0 { struct tMarkerNode_s00ae3ed0 { tMarkerNode_s00ae3ed0* InitMarkerNode(); }; }  // 0x00ae4230
-struct cStarRecordVector_s00ae_6970 { void Destroy(); };                                   // 0x00ae6970
+struct cStarRecordVector_s00ae_6970 { __declspec(noalias) void Destroy(); };                          // 0x00ae6970
 struct Quat_b137d0;
 struct cTerrainCameraController_b137d0 { void FUN_00b13bb0(Quat_b137d0* out, int blend); };// 0x00b13bb0
 struct Global16Record; struct Global16Key_s00b97280; struct Global16Compare;
@@ -325,8 +326,9 @@ struct Region {
 struct Cell {
   Region* owner;    // +0
   unsigned int flags;  // +4
-  int pad;
+  float mDistance;     // +8  distance between terrain and nearest marked cell, negative until measured
 };
+struct CellCoord { int x, y, face; };
 class cCubeGrid {
 public:
   char pad0[8];
@@ -349,23 +351,29 @@ public:
   Cell* GetCell(int face, int x, int y);              // @ 0xb90750
   bool CheckCell(int face, int x, int y);
   void MarkSphere(const Vec3* dir, float radius, unsigned int flag);
-  void GrowRegion(const int* seed, Region* r);
+  void MarkSpheres(const Vec3* dir, float radius0, float radius1, float radius2);
+  void GrowRegion(const CellCoord* seed, Region* r);
   float GetHeight(const int* p);
   bool GetCellDir(unsigned int mask, int face, int x, int y, Vec3* out);
+  bool ContinentLargerThan(unsigned int position, unsigned int limit);   // @ 0xb92280
+  float DistanceToCell(const int* cell, const cSPVector3& position);
+  bool IsCellInRange(unsigned int mask, const int* cell, float minDistance, float maxDistance, unsigned int minContinent);   // @ 0xb95900
 
-  // wrap (face,x,y) onto the cube and return the cell
-  Cell& CellAt(int f, int x, int y) {
-    int a = f, b = x, c = y;
+  // wrap (face,x,y) onto the cube
+  static __forceinline void WrapCell(int n, int& face, int& x, int& y) {
     do {
-    } while (SP_WrapCubeFace(mN, (unsigned int*)&a, (unsigned int*)&b, &c, 0, 0));
-    return mCells[(a * mN + c) * mN + b];
+    } while (SP_WrapCubeFace(n, (unsigned int*)&face, (unsigned int*)&x, &y, 0, 0));
   }
-  bool Owned(int f, int x, int y) { return CellAt(f, x, y).owner != 0; }
-  bool Open(int f, int x, int y) {
-    int a = f, b = x, c = y;
-    do {
-    } while (SP_WrapCubeFace(mN, (unsigned int*)&a, (unsigned int*)&b, &c, 0, 0));
-    return IsCellFree((a * mN + c) * mN + b, a, b, c);
+  __forceinline unsigned int CellsPerEdge() const { return mN; }
+  __forceinline int CellIndex(int face, int x, int y) const { return (face * CellsPerEdge() + y) * CellsPerEdge() + x; }
+  __forceinline Cell& CellAt(int face, int x, int y) {
+    WrapCell(mN, face, x, y);
+    return mCells[CellIndex(face, x, y)];
+  }
+  __forceinline bool Owned(int face, int x, int y) { return CellAt(face, x, y).owner != 0; }
+  __forceinline bool Open(int face, int x, int y) {
+    WrapCell(mN, face, x, y);
+    return IsCellFree(CellIndex(face, x, y), face, x, y);
   }
 };
 extern cCubeGrid gPlanetGrid;   // 0x0156c060
@@ -574,14 +582,6 @@ typedef void  (__thiscall *FnVoidP)(void*, void*);
 static inline FnVoid   VtV(void* o, int off) { return *(FnVoid*)  (*(char**)o + off); }
 static inline FnPtr    VtP(void* o, int off) { return *(FnPtr*)   (*(char**)o + off); }
 static inline FnVoidP  VtVP(void* o, int off){ return *(FnVoidP*) (*(char**)o + off); }
-static double RandomRange(double lo, double hi) {
-  double range = hi - lo;
-  double r = sMathRandom.RandomDoubleUniform();
-  double v = r * range + lo;
-  if (v > hi) v = hi;
-  else if (v < lo) v = lo;
-  return v;
-}
 struct VBaseA {
   virtual ~VBaseA() {}
   int m4;
@@ -591,7 +591,7 @@ struct CA : VBaseA {
   float mLo;              // +0x08
   float mHi;              // +0x0c
   CA(float lo, float hi);
-  void funcAC0(int param2, unsigned short* param3, void* param4);                 // 0xb94ac0
+  void funcAC0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second); // 0xb94ac0
   void funcBE0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second); // 0xb94be0
   void funcDE0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second); // 0xb94de0
 };
@@ -709,7 +709,6 @@ struct TerrainGrid {
     char  pad2[0x14];
     float m_cellScale;    // +0x4c
 
-    __forceinline float SampleFaceUV(int* cell) { return ((cCubeGrid*)this)->GetHeight(cell); }   // 0xb917b0
     bool  RingSearch(unsigned int mask, int face, int x0, int x1, int y0, int y1,
                      int maxR, int lim, float* dir); // 0xb95630
     bool  MarkSphere(unsigned int mask, int face, int x, int y, float* dir); // 0xb920b0
@@ -722,9 +721,6 @@ struct TerrainGrid {
         } while (SP_WrapCubeFace(n, (unsigned int*)&a, (unsigned int*)&b, &c, 0, 0));
         return ((unsigned int*)((char*)m_faces + 4))[((a * m_res + c) * m_res + b) * 3] & mask;
     }
-    int   CheckAngle(float* dir, int limit);                              // 0xb92280
-    int   FaceDistance(int* cell, float rmin, float rmax, float f2, float f3,
-                       float f4, int lim, unsigned int mask, int a, int b);// 0xb95900
 };
 // ---- items of slice s00b95160 end
 
@@ -1273,8 +1269,7 @@ struct Vec3_b137d0 {
     Vec3_b137d0 operator-(const Vec3_b137d0& b) const { return Vec3_b137d0(x - b.x, y - b.y, z - b.z); }
     Vec3_b137d0 operator*(float f) const { return Vec3_b137d0(x * f, y * f, z * f); }
     Vec3_b137d0 Normalized() const {
-        float inv = (float)(1.0f / sqrt(x * x + y * y + z * z + 1e-08f));
-        return Vec3_b137d0(x * inv, y * inv, z * inv);
+        return *this * (float)(1.0f / sqrt(x * x + y * y + z * z + 1e-08f));
     }
 };
 template<class T> struct RefPtr {
@@ -1396,27 +1391,79 @@ struct tGameDataVector {
 };
 struct SpatialPtr {
     cSpatialObject* mp;
-    __forceinline SpatialPtr(cSpatialObject* p) : mp(p) { if (mp) mp->AddRef(); }
+    __forceinline SpatialPtr(cSpatialObject* p) : mp(p) { if (p) p->AddRef(); }
     __forceinline SpatialPtr(const SpatialPtr& x) : mp(x.mp) { if (mp) mp->AddRef(); }
     __forceinline ~SpatialPtr() { if (mp) mp->Release(); }
+    __forceinline SpatialPtr& operator=(const SpatialPtr& x)
+    {
+        cSpatialObject* const pNew = x.mp;
+        cSpatialObject* const pOld = mp;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mp = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
     __forceinline cSpatialObject* operator->() const { return mp; }
 };
+struct S_00ad8220; extern "C" S_00ad8220** FUN_00ad8220(S_00ad8220**, S_00ad8220**, S_00ad8220**) throw();   // eastl::copy_backward, 0x00ad8220
+template <class T> __forceinline void DestructRange_s00b9_caa0(T* first, T* last)   // eastl::destruct
+{
+    for (; first < last; ++first)
+        first->~T();
+}
 struct SpatialPtrVector {
     SpatialPtr* mpBegin;
     SpatialPtr* mpEnd;
     SpatialPtr* mpCapacity;
-    uint32_t    mAllocator;
+    uint32_t    mAllocator[2];
 
     __forceinline SpatialPtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __forceinline ~SpatialPtrVector()
     {
-        for (SpatialPtr* p = mpBegin; p < mpEnd; ++p)
-            p->~SpatialPtr();
+        DestructRange_s00b9_caa0(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
     __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    void reserve(uint32_t n);                                    // 0x00d01790
-    void DoInsertValue(SpatialPtr* pos, const SpatialPtr& value);  // 0x00bab900
+    __declspec(noinline) void reserve(uint32_t n)                // 0x00d01790
+    {
+        if (n > (uint32_t)(mpCapacity - mpBegin)) {
+            SpatialPtr* const pNewData = Allocate(n);
+            memcpy(pNewData, mpBegin, (char*)mpEnd - (char*)mpBegin);
+            if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+            SpatialPtr* const pNewEnd = pNewData + (mpEnd - mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + n;
+        }
+    }
+    __declspec(noinline) void DoInsertValue(SpatialPtr* pos, const SpatialPtr& value)  // 0x00bab900
+    {
+        if (mpEnd != mpCapacity) {
+            const SpatialPtr* pValue = &value;
+            if (pValue >= pos && pValue < mpEnd) ++pValue;
+            if (mpEnd) new(mpEnd) SpatialPtr(*(mpEnd - 1));
+            FUN_00ad8220((S_00ad8220**)pos, (S_00ad8220**)(mpEnd - 1), (S_00ad8220**)mpEnd);
+            *pos = *pValue;
+            ++mpEnd;
+        } else {
+            const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+            const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            SpatialPtr* const pNewData = Allocate(nNewSize);
+            int nBytes = (char*)pos - (char*)mpBegin;
+            SpatialPtr* pNewEnd = (SpatialPtr*)memcpy(pNewData, mpBegin, nBytes) + (nBytes >> 2);
+            if (pNewEnd) new(pNewEnd) SpatialPtr(value);
+            ++pNewEnd;
+            nBytes = (char*)mpEnd - (char*)pos;
+            pNewEnd = (SpatialPtr*)memcpy(pNewEnd, pos, nBytes) + (nBytes >> 2);
+            if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    static __forceinline SpatialPtr* Allocate(uint32_t n) { return n ? (SpatialPtr*)operator new[](n * sizeof(SpatialPtr), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1) : 0; }
     __forceinline void PushDefault(const SpatialPtr& value)
     {
         if (mpEnd < mpCapacity) {
@@ -1439,10 +1486,14 @@ struct GridNodeVector {
     GridNode* mpBegin;
     GridNode* mpEnd;
     GridNode* mpCapacity;
-    uint32_t  mAllocator;
+    uint32_t  mAllocator[2];
 
     __forceinline GridNodeVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    __forceinline ~GridNodeVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline ~GridNodeVector()
+    {
+        DestructRange_s00b9_caa0(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+    }
     __forceinline int size() const { return (int)(mpEnd - mpBegin); }
     GridNode* erase(GridNode* first, GridNode* last);   // 0x00ac4570
     __forceinline void clear() { erase(mpBegin, mpEnd); }
@@ -1596,7 +1647,7 @@ namespace eastl {
 }
 namespace eastl {
 struct fixed_set_uint8 : RbtreeMap {
-    uint32_t mBuffer[0x28];            // +0x2c (8 nodes of 0x14 bytes)
+    uint32_t mBuffer[0x2d];            // +0x2c (8 nodes of 0x14 bytes, and 0x13 bytes to align the first)
     __forceinline fixed_set_uint8() : RbtreeMap(fixed_node_allocator(mBuffer)) {}
 };
 }
@@ -2882,191 +2933,150 @@ bool FUN_00b90d70(const CubeCell_b90d70* cell, int cells, float latitude)
     return true;
 }
 
-struct CellRange { int c0; int bc; int face; };
-struct Model90EA0 { void F(float* param_2, float param_3, float param_4, float param_5); };
-// @ 0x00b90ea0
-void Model90EA0::F(float* param_2, float param_3, float param_4, float param_5)
-{
-    int param_1 = (int)this;
-    float local_b0 = param_2[0];
-    float local_ac = param_2[1];
-    float local_a8 = param_2[2];
-    float fVar9 = (float)sqrt((double)((local_a8 * local_a8 + local_ac * local_ac) + local_b0 * local_b0));
-    if (1.5258789e-05f < fVar9) {
-        fVar9 = 1.0f / fVar9;
-        local_b0 = local_b0 * fVar9;
-        local_ac = local_ac * fVar9;
-        local_a8 = local_a8 * fVar9;
-        float* pfVar5 = &param_4;
-        if (param_4 <= param_3)
-            pfVar5 = &param_3;
-        if (*pfVar5 <= param_5 && param_5 != *pfVar5)
-            pfVar5 = &param_5;
-        float local_b4 = *pfVar5;
-        int iVar6 = *(int*)(param_1 + 0x24);
-        float local_a0 = fabsf(local_b0);
-        float fVar12 = fabsf(local_ac);
-        float local_9c = (fVar9 * param_3) * (fVar9 * param_3);
-        float local_a4 = fabsf(local_a8);
-        float local_94 = (fVar9 * param_4) * (fVar9 * param_4);
-        float local_90 = (fVar9 * param_5) * (fVar9 * param_5);
-        float fVar10 = (float)iVar6 * 0.5f;
-        CellRange rng;
-        if ((local_a4 < local_a0) || (local_a4 < fVar12)) {
-            if (fVar12 < local_a0) {
-                rng.c0 = (int)((local_ac / local_b0 + 1.0f) * fVar10);
-                rng.bc = (int)((local_a8 / local_a0 + 1.0f) * fVar10);
-                rng.face = 2;
-                if (local_b0 < 0.0f)
-                    rng.face = 3;
-            } else {
-                rng.c0 = (int)((local_a8 / local_ac + 1.0f) * fVar10);
-                rng.bc = (int)((local_b0 / fVar12 + 1.0f) * fVar10);
-                if (local_ac < 0.0f)
-                    rng.face = 5;
-                else
-                    rng.face = 4;
-            }
-        } else {
-            rng.c0 = (int)((local_b0 / local_a8 + 1.0f) * fVar10);
-            rng.bc = (int)((local_ac / local_a4 + 1.0f) * fVar10);
-            if (local_a8 < 0.0f)
-                rng.face = 1;
-            else
-                rng.face = 0;
-        }
-        if (rng.c0 == iVar6)
-            rng.c0 = rng.c0 - 1;
-        if (rng.bc == iVar6)
-            rng.bc = rng.bc - 1;
-        float local_8c0 = ((float)iVar6 * fVar9) * local_b4;
-        int iVar6b = SseCeilToInt(local_8c0);
-        int local_7c = param_1;
-        int local_74[28];
-        int local_c4 = ((int (__cdecl*)(int, int*, int, void*))&::FUN_00685450)(*(int*)(param_1 + 0x24), (int*)&rng, iVar6b, local_74);
-        if (0 < local_c4) {
-            int* piVar7 = local_74 + 1;
-            do {
-                if (piVar7[1] < piVar7[3]) {
-                    int iVar6c = piVar7[1];
-                    uint uVar2 = (uint)piVar7[-1];
-                    do {
-                        int iVar8 = *piVar7;
-                        if (iVar8 < piVar7[2]) {
-                            do {
-                                int iVar3 = *(int*)(local_7c + 0x24);
-                                uint* puVar1 = (uint*)(*(int*)(local_7c + 0x34) + 4 +
-                                    ((iVar3 * (int)uVar2 + iVar6c) * iVar3 + iVar8) * 0xc);
-                                uint uVar4 = *puVar1;
-                                if ((uVar4 & 7) == 0) {
-                                    float fVar11 = (((float)iVar6c + 0.5f) * (1.0f / (float)iVar3)) * 2.0f - 1.0f;
-                                    fVar10 = (((float)iVar8 + 0.5f) * (1.0f / (float)iVar3)) * 2.0f - 1.0f;
-                                    const unsigned char* basis3 = &::g_cubeAxes[((int)uVar2 >> 1) * 4];
-                                    fVar9 = 1.0f / (float)sqrt((double)((fVar10 * fVar10 + fVar11 * fVar11) + 1.0f));
-                                    fVar12 = fVar9;
-                                    if ((uVar2 & 1) != 0)
-                                        fVar12 = -fVar9;
-                                    float local_8c[4];
-                                    local_8c[basis3[0]] = fVar12 * fVar10;
-                                    local_8c[basis3[1]] = fVar9 * fVar11;
-                                    local_8c[basis3[2]] = fVar12;
-                                    fVar9 = ((local_8c[2] - local_a8) * (local_8c[2] - local_a8) +
-                                             (local_8c[1] - local_ac) * (local_8c[1] - local_ac)) +
-                                            (local_8c[0] - local_b0) * (local_8c[0] - local_b0);
-                                    if ((fVar9 <= local_9c) && (0.0f < local_9c))
-                                        *puVar1 = uVar4 | 0x10;
-                                    if ((fVar9 <= local_94) && (0.0f < local_94))
-                                        *puVar1 = *puVar1 | 0x20;
-                                    if ((fVar9 <= local_90) && (0.0f < local_90))
-                                        *puVar1 = *puVar1 | 0x40;
-                                }
-                                iVar8 = iVar8 + 1;
-                            } while (iVar8 < piVar7[2]);
-                        }
-                        iVar6c = iVar6c + 1;
-                    } while (iVar6c < piVar7[3]);
-                }
-                piVar7 = piVar7 + 5;
-                local_c4 = local_c4 - 1;
-            } while (local_c4 != 0);
-        }
-    }
-}
-
 } // namespace mig_s00b90480
 __forceinline Cell* cCubeGrid::GetCell(int face, int x, int y) { return (Cell*)((mig_s00b90480::Cell90750_s00b90480*)this)->F(face, x, y); }   // 0x00b90750
 __forceinline bool cCubeGrid::IsCellFree(int idx, int face, int x, int y) { return ((mig_s00b90480::Cell907F0_s00b90480*)this)->F(idx, face, x, y); }   // 0x00b907f0
-__forceinline void cCubeGrid_s00b9_caa0::FUN_00b90ea0(const Vec3_b137d0* pos, float a, float b, float c) { ((mig_s00b90480::Model90EA0*)this)->F((float*)pos, a, b, c); }   // 0x00b90ea0
+__forceinline void cCubeGrid_s00b9_caa0::FUN_00b90ea0(const Vec3_b137d0* pos, float a, float b, float c) { ((cCubeGrid*)this)->MarkSpheres((const Vec3*)pos, a, b, c); }   // 0x00b90ea0
+
+struct ScaledVec3 : Vec3 {
+  ScaledVec3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+  ScaledVec3(const ScaledVec3& v) { x = v.x; y = v.y; z = v.z; }
+  ScaledVec3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+struct CubeCell { int x, y, face; };
+struct CubeRect { int face, x0, y0, x1, y1; };
+
+// Cube face and cell a direction points at.
+static __forceinline void DirectionToCell(const Vec3& dir, int size, CubeCell& cell)
+{
+    const float half = (float)size * 0.5f;
+    const float ax = (float)fabs(dir.x);
+    const float ay = (float)fabs(dir.y);
+    const float az = (float)fabs(dir.z);
+    if (az >= ax && az >= ay) {
+        cell.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+        cell.face = dir.z >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        cell.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+        cell.face = dir.y >= 0.0f ? 4 : 5;
+    } else {
+        cell.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+        cell.face = dir.x >= 0.0f ? 2 : 3;
+    }
+    if (cell.x == size) --cell.x;
+    if (cell.y == size) --cell.y;
+}
+
+// Direction through the middle of a cell.
+static __forceinline void CellToDirection(int face, int x, int y, int size, float* dir)
+{
+    const float scale = 1.0f / (float)size;
+    const float u = ((float)x + 0.5f) * scale * 2.0f - 1.0f;
+    const float v = ((float)y + 0.5f) * scale * 2.0f - 1.0f;
+    const unsigned char* const axes = &g_cubeAxes[(face >> 1) * 4];
+    const float length = 1.0f / (float)sqrt(v * v + u * u + 1.0f);
+    const float w = (face & 1) ? -length : length;
+    dir[axes[0]] = w * u;
+    dir[axes[1]] = length * v;
+    dir[axes[2]] = w;
+}
+
+template <class T> static __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+// The copy and the order of the sum decide the order retail squares the components in.
+static __forceinline float LengthOfCopy(Vec3 v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    return (float)sqrt(square);
+}
+
+// @ 0x00b90ea0
+// Flags every cell within each of the three radii with that radius' own bit.
+void cCubeGrid::MarkSpheres(const Vec3* dir, float radius0, float radius1, float radius2)
+{
+    ScaledVec3 center(*dir);
+    const float length = LengthOfCopy(center);
+    if (!(1.5258789e-05f >= length)) {
+        const float scale = 1.0f / length;
+        center *= scale;
+        const float widest = LargerOf(LargerOf(radius0, radius1), radius2);
+        const float square0 = (scale * radius0) * (scale * radius0);
+        const float square1 = (scale * radius1) * (scale * radius1);
+        const float square2 = (scale * radius2) * (scale * radius2);
+        CubeCell cell;
+        const float cellsPerUnit = (float)mN * scale;
+        DirectionToCell(center, mN, cell);
+        const int range = SseCeilToInt(cellsPerUnit * widest);
+        CubeRect rects[5];
+        const int count = ((int (__cdecl*)(int, int*, int, void*))&::FUN_00685450)(mN, &cell.x, range, rects);
+        for (int i = 0; i < count; ++i) {
+            const CubeRect& rect = rects[i];
+            const int face = rect.face;
+            for (int y = rect.y0; y < rect.y1; ++y) {
+                for (int x = rect.x0; x < rect.x1; ++x) {
+                    const int size = mN;
+                    unsigned int& flags = mCells[(size * face + y) * size + x].flags;
+                    if ((flags & 7) == 0) {
+                        float at[3];
+                        CellToDirection(face, x, y, size, at);
+                        const float dx = at[0] - center.x;
+                        const float dy = at[1] - center.y;
+                        const float dz = at[2] - center.z;
+                        const float d = dz * dz + dy * dy + dx * dx;
+                        if (square0 >= d && square0 > 0.0f) flags |= 0x10;
+                        if (square1 >= d && square1 > 0.0f) flags |= 0x20;
+                        if (square2 >= d && square2 > 0.0f) flags |= 0x40;
+                    }
+                }
+            }
+        }
+    }
+}
 
 // @ 0x00b91320
 void cCubeGrid::MarkSphere(const Vec3* dir, float radius, unsigned int flag)
 {
-  Vec3 v = *dir;
-  float len = (float)sqrt((v.z * v.z + v.y * v.y) + v.x * v.x);
-  if (len > 1.5258789e-05f && radius >= 1.5258789e-05f) {
-    int n = mN;
-    float inv = 1.0f / len;
-    v.x = v.x * inv;
-    float ax = (float)fabs(v.x);
-    v.y = v.y * inv;
-    v.z = v.z * inv;
-    float ay = (float)fabs(v.y);
-    float r2 = (inv * radius) * (inv * radius);
-    float az = (float)fabs(v.z);
-    float half = (float)n * 0.5f;
-    float x = v.x, y = v.y, z = v.z;
-    int seed[3];  // x, y, face
-    if (az < ax || az < ay) {
-      if (ay < ax) {
-        seed[0] = (int)((y / x + 1.0f) * half);
-        seed[1] = (int)((z / ax + 1.0f) * half);
-        seed[2] = (x < 0.0f) ? 3 : 2;
-      } else {
-        seed[0] = (int)((z / y + 1.0f) * half);
-        seed[1] = (int)((x / ay + 1.0f) * half);
-        seed[2] = (y < 0.0f) ? 5 : 4;
-      }
-    } else {
-      seed[0] = (int)((x / z + 1.0f) * half);
-      seed[1] = (int)((y / az + 1.0f) * half);
-      seed[2] = (z < 0.0f) ? 1 : 0;
-    }
-    if (seed[0] == n) seed[0]--;
-    if (seed[1] == n) seed[1]--;
-    float span = ((float)n * inv) * radius;
-    int ispan = _mm_cvtss_si32(_mm_set_ss(span));
-    if ((float)ispan < span) ispan++;
-    struct Rect { int face, a0, b0, a1, b1; } rects[6];
-    int count = ((int (__cdecl*)(int, int*, int, void*))&::FUN_00685450)(mN, (int*)seed, ispan, rects);
-    unsigned int mask = flag | 7;
-    for (int i = 0; i < count; i++) {
-      unsigned int face = rects[i].face;
-      for (int b = rects[i].b0; b < rects[i].b1; b++) {
-        for (int a = rects[i].a0; a < rects[i].a1; a++) {
-          unsigned int* pf = &mCells[(mN * face + b) * mN + a].flags;
-          unsigned int f = *pf;
-          if ((mask & f) == 0) {
-            float fb = (((float)b + 0.5f) * (1.0f / (float)mN)) * 2.0f - 1.0f;
-            float fa = (((float)a + 0.5f) * (1.0f / (float)mN)) * 2.0f - 1.0f;
-            const unsigned char* t = &g_cubeAxes[((int)face >> 1) * 4];
-            float nrm = 1.0f / (float)sqrt((fa * fa + fb * fb) + 1.0f);
-            float s = nrm;
-            if (face & 1) s = -nrm;
-            float v[3];
-            v[t[0]] = s * fa;
-            v[t[1]] = nrm * fb;
-            v[t[2]] = s;
-            if (((v[2] - z) * (v[2] - z) + (v[1] - y) * (v[1] - y)) + (v[0] - x) * (v[0] - x) <= r2)
-              *pf = f | flag;
-          }
+    ScaledVec3 center(*dir);
+    const float length = LengthOfCopy(center);
+    if (!(1.5258789e-05f >= length) && !(1.5258789e-05f > radius)) {
+        const float scale = 1.0f / length;
+        center *= scale;
+        const float radius2 = (scale * radius) * (scale * radius);
+        CubeCell cell;
+        const float cellsPerUnit = (float)mN * scale;
+        DirectionToCell(center, mN, cell);
+        const int range = SseCeilToInt(cellsPerUnit * radius);
+        CubeRect rects[5];
+        const int count = ((int (__cdecl*)(int, int*, int, void*))&::FUN_00685450)(mN, &cell.x, range, rects);
+        const unsigned int mask = flag | 7;
+        for (int i = 0; i < count; ++i) {
+            const CubeRect& rect = rects[i];
+            const int face = rect.face;
+            for (int y = rect.y0; y < rect.y1; ++y) {
+                for (int x = rect.x0; x < rect.x1; ++x) {
+                    const int size = mN;
+                    unsigned int& flags = mCells[(size * face + y) * size + x].flags;
+                    if ((flags & mask) == 0) {
+                        float at[3];
+                        CellToDirection(face, x, y, size, at);
+                        const float dx = at[0] - center.x;
+                        const float dy = at[1] - center.y;
+                        const float dz = at[2] - center.z;
+                        if (radius2 >= dz * dz + dy * dy + dx * dx)
+                            flags |= flag;
+                    }
+                }
+            }
         }
-      }
     }
-  }
 }
 
 // @ 0x00b91750
-bool cCubeGrid::CheckCell(int face, int x, int y)
+__declspec(noinline) bool cCubeGrid::CheckCell(int face, int x, int y)
 {
   int n = mN;
   do {
@@ -3087,126 +3097,68 @@ __declspec(noinline) float cCubeGrid::GetHeight(const int* p)
 }
 
 // @ 0x00b91810
-void cCubeGrid::GrowRegion(const int* seed, Region* r)
+// Grow a rectangle of free cells around the seed and claim its cells for the region.
+void cCubeGrid::GrowRegion(const CellCoord* seed, Region* r)
 {
-  int x0 = seed[0], y0 = seed[1], face = seed[2];
-  int n = mN;
-  int cur, cand;
+  const CellCoord start = *seed;
+  const int minX = seed->x - 4 * mN, maxX = seed->x + 4 * mN;
+  const int minY = seed->y - 4 * mN, maxY = seed->y + 4 * mN;
 
-  cur = x0;
-  for (;;) {
-    cand = cur - 1;
-    if (Owned(face, cand, y0)) break;
-    if (!Open(face, cand, y0) || cand <= x0 - 4 * n) break;
-    cur = cand;
-  }
-  int xl = cur;
+  // Middle of the free run through the seed along x, then of the free run through that point along y.
+  CellCoord cell = *seed;
+  cell.x = seed->x - 1;
+  while (!Owned(cell.face, cell.x, cell.y) && Open(cell.face, cell.x, cell.y) && cell.x > minX)
+    --cell.x;
+  const int left = cell.x + 1;
+  cell.x = seed->x + 1;
+  while (!Owned(cell.face, cell.x, cell.y) && Open(cell.face, cell.x, cell.y) && cell.x < maxX)
+    ++cell.x;
+  --cell.x;
+  const int halfWidth = (cell.x - left) / 2;
+  cell.y = seed->y - 1;
+  while (!Owned(cell.face, left + halfWidth, cell.y) && Open(cell.face, left + halfWidth, cell.y) && cell.y > minY)
+    --cell.y;
+  const int top = cell.y + 1;
+  cell.y = seed->y + 1;
+  while (!Owned(cell.face, left + halfWidth, cell.y) && Open(cell.face, left + halfWidth, cell.y) && cell.y < maxY)
+    ++cell.y;
 
-  cur = x0;
-  for (;;) {
-    cand = cur + 1;
-    if (Owned(face, cand, y0)) break;
-    if (!Open(face, cand, y0) || x0 + 4 * n <= cand) break;
-    cur = cand;
-  }
-  int xm = (cur - xl) / 2 + xl;
-
-  cur = y0;
-  for (;;) {
-    cand = cur - 1;
-    if (Owned(face, xm, cand)) break;
-    if (!Open(face, xm, cand) || cand <= y0 - 4 * n) break;
-    cur = cand;
-  }
-  int yl = cur;
-
-  cand = y0;
-  for (;;) {
-    cand = cand + 1;
-    if (Owned(face, xm, cand)) break;
-    if (!Open(face, xm, cand) || y0 + 4 * n <= cand) break;
-  }
-  int ym = ((cand - yl) - 1) / 2 + yl;
-
-  bool L = true, R = true, T = true, B = true;
-  int xlo = xm, xhi = xm, ylo = ym, yhi = ym;
-  int iy = ym;
-  int top, bot, ix;
-
-  for (;;) {
-    if (L || R) {
-      if (iy <= yhi) {
-        bool ok;
-        if (L) {
-          ok = !Owned(face, xlo - 1, iy) && CheckCell(face, xlo - 1, iy);
-        } else {
-          ok = false;
-        }
-        L = L & ok;
-        if (R) {
-          if (!Owned(face, xhi + 1, iy) && CheckCell(face, xhi + 1, iy)) {
-            iy++;
-            continue;
-          }
-        }
-        R = false;
-        iy++;
-        continue;
-      }
-      if (L) xlo--;
-      if (R) xhi++;
+  // Push the four edges outwards in turn; an edge that meets a cell it cannot take stops for good.
+  int y0 = (cell.y - 1 - top) / 2 + top;
+  int y1 = y0, x0 = left + halfWidth, x1 = left + halfWidth;
+  bool growY0 = true, growY1 = true, growX0 = true, growX1 = true;
+  do {
+    for (int y = y0; (growX0 || growX1) && y <= y1; ++y) {
+      growX0 &= growX0 && !Owned(start.face, x0 - 1, y) && CheckCell(start.face, x0 - 1, y);
+      growX1 &= growX1 && !Owned(start.face, x1 + 1, y) && CheckCell(start.face, x1 + 1, y);
     }
-
-    top = ylo - 1;
-    bot = yhi + 1;
-    ix = xlo;
-    bool finished = false;
-    for (;;) {
-      if (!T && !B) { finished = true; break; }
-      if (xhi < ix) break;
-      bool ok;
-      if (T) {
-        ok = !Owned(face, ix, top) && Open(face, ix, top);
-      } else {
-        ok = false;
-      }
-      T = T & ok;
-      if (B) {
-        ok = !Owned(face, ix, bot) && Open(face, ix, bot);
-      } else {
-        ok = false;
-      }
-      B = B & ok;
-      ix++;
+    if (growX0) --x0;
+    if (growX1) ++x1;
+    const int above = y0 - 1, below = y1 + 1;
+    for (int x = x0; (growY0 || growY1) && x <= x1; ++x) {
+      growY0 &= growY0 && !Owned(start.face, x, above) && Open(start.face, x, above);
+      growY1 &= growY1 && !Owned(start.face, x, below) && Open(start.face, x, below);
     }
-    if (finished) break;
-    if (T) ylo = top;
-    if (B) yhi = bot;
-    iy = ylo;
-    if ((!T || (!L && !R)) && (!B || (!L && !R))) break;
-  }
+    if (growY0) y0 = above;
+    if (growY1) y1 = below;
+  } while ((growY0 && (growX0 || growX1)) || (growY1 && (growX0 || growX1)));
 
-  r->face = (char)face;
-  r->x0 = (short)xlo;
+  r->face = (char)start.face;
+  r->y1 = (short)y1;
+  r->y0 = (short)y0;
+  r->x0 = (short)x0;
+  r->x1 = (short)x1;
   r->valid = 1;
-  r->y0 = (short)ylo;
-  r->x1 = (short)xhi;
-  r->y1 = (short)yhi;
-  for (int y = ylo; y <= yhi; y++) {
-    for (int x = xlo; x <= xhi; x++) {
-      CellAt(face, x, y);           // the original wraps the coordinates twice per cell
-      CellAt(face, x, y).owner = r;
+  for (int y = y0; y <= y1; ++y) {
+    for (int x = x0; x <= x1; ++x) {
+      CellAt(start.face, x, y);     // the original wraps the coordinates twice per cell
+      CellAt(start.face, x, y).owner = r;
     }
   }
-  r->area = ((int)r->x1 - (int)r->x0 + 1) * ((int)r->y1 - (int)r->y0 + 1);
+  r->area = (r->x1 - r->x0 + 1) * (r->y1 - r->y0 + 1);
 }
 
 // The vector scale retail inlines here: operator* copies its operand and multiplies the copy in place.
-struct ScaledVec3 : Vec3 {
-  ScaledVec3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
-  ScaledVec3(const ScaledVec3& v) { x = v.x; y = v.y; z = v.z; }
-  ScaledVec3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
-};
 static inline ScaledVec3 operator*(const Vec3& v, float s) { return ScaledVec3(v) *= s; }
 
 // @ 0x00b920b0
@@ -3236,7 +3188,7 @@ bool cCubeGrid::GetCellDir(unsigned int mask, int face, int x, int y, Vec3* out)
 }
 
 // @ 0x00b92280
-bool __stdcall PlanetModelIndexInRange(unsigned int a, unsigned int limit)
+bool cCubeGrid::ContinentLargerThan(unsigned int a, unsigned int limit)
 {
   bool r = false;
   PlanetModel* pm = GetPlanetModel();
@@ -4274,107 +4226,87 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
   return bl;
 }
 
-// @ 0x00b94670
-bool __cdecl FUN_00b94670(void* self, float* pos, float r1, float r2, float r3, float r4, float r5)
+static __forceinline cSPVector3 SpotOffset_s00b94670(const cSPVector3& a, const cSPVector3& b)
 {
-  cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
+  cSPVector3 offset;
+  offset.x = a.x - b.x;
+  offset.y = a.y - b.y;
+  offset.z = a.z - b.z;
+  return offset;
+}
+static __forceinline float LengthSquared_s00b94670(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float DistanceSquared_s00b94670(const float* a, const float* b)
+{
+  return LengthSquared_s00b94670(SpotOffset_s00b94670(*(const cSPVector3*)a, *(const cSPVector3*)b));
+}
+static __forceinline bool IsPlaced_s00b94670(const float* position)
+{
+  return position[0] != g_starPos.x || position[1] != g_starPos.y || position[2] != g_starPos.z;
+}
+
+// Is this a free spot: far enough from every city and tribe, but near one of each?
+// @ 0x00b94670
+bool __cdecl FUN_00b94670(void* self, float* pos, float minCityDistance, float maxCityDistance, float minTribeDistance, float maxTribeDistance, float maxHeight)
+{
   float local[3];
-  float* p = pm->FUN_00b7ee70(local, pos);
+  float* p = ((cPlanetModel*)::SP::PlanetModel())->FUN_00b7ee70(local, pos);
   float len = (float)sqrt((double)p[0] * (double)p[0] +
                           (double)p[1] * (double)p[1] +
                           (double)p[2] * (double)p[2]);
+  bool isFree = len < maxHeight;
 
-  char result = (len < r5) ? 1 : 0;
-
-  Range arr;
-  ((ListProvider*)self)->GetList(&arr);
-  int n = (int)(((char*)arr.end - (char*)arr.begin) >> 2);
-  if (n > 0) {
-    for (int i = 0; i < n; i++) {
-      if (!result)
-        break;
-      float* pf = (float*)((UintArray*)arr.begin[i])->Self();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        if (dx * dx + dy * dy + dz * dz <= r1 * r1)
-          result = 0;
-        else
-          result = 1;
-      }
+  OwnedPlanetCityVector cities;
+  ((ListProvider*)self)->GetList(&cities);
+  int count = (int)cities.size();
+  for (int i = 0; i < count && isFree; ++i) {
+    const float* city = (const float*)cities[i]->Self();
+    if (IsPlaced_s00b94670(city)) {
+      const float dx = pos[0] - city[0];
+      const float dy = pos[1] - city[1];
+      const float dz = pos[2] - city[2];
+      isFree = dx * dx + dy * dy + dz * dz > minCityDistance * minCityDistance;
     }
   }
 
-  char hasAny = 0;
-  char outside = 0;
-  if (n > 0) {
-    for (int i = 0; i < n; i++) {
-      if (!result)
-        break;
-      float* pf = (float*)((UintArray*)arr.begin[i])->Self();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        hasAny = 1;
-        if (dx * dx + dy * dy + dz * dz >= r2 * r2)
-          outside = 0;
-        else
-          outside = 1;
-      }
+  bool isNearCity = false, hasCity = false;
+  count = (int)cities.size();
+  for (int i = 0; i < count && isFree; ++i) {
+    const float* city = (const float*)cities[i]->Self();
+    if (IsPlaced_s00b94670(city)) {
+      const float dx = pos[0] - city[0];
+      const float dy = pos[1] - city[1];
+      const float dz = pos[2] - city[2];
+      hasCity = true;
+      isNearCity = dy * dy + (dx * dx + dz * dz) < maxCityDistance * maxCityDistance;
     }
-    if (hasAny && result && !outside)
-      result = 0;
+  }
+  if (hasCity)
+    isFree = isFree && isNearCity;
+
+  typedef eastl::vector<cGameData_s006e_64f0*, eastl::sp_vector_allocator> TribeVector;
+  TribeVector& tribes = *(TribeVector*)((ListProvider*)self)->GetPtrList();
+  count = (int)tribes.size();
+  for (int i = 0; i < count && isFree; ++i) {
+    const float* tribe = tribes[i]->GetPos();
+    if (IsPlaced_s00b94670(tribe))
+      isFree = DistanceSquared_s00b94670(pos, tribe) > minTribeDistance * minTribeDistance;
   }
 
-  Range* arr2 = (Range*)((ListProvider*)self)->GetPtrList();
-  int n2 = (int)(((char*)arr2->end - (char*)arr2->begin) >> 2);
-  if (n2 > 0) {
-    for (int i = 0; i < n2; i++) {
-      if (!result)
-        break;
-      float* pf = ((cGameData_s006e_64f0*)arr2->begin[i])->GetPos();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        if (dx * dx + dy * dy + dz * dz <= r3 * r3)
-          result = 0;
-      }
+  bool isNearTribe = false, hasTribe = false;
+  count = (int)tribes.size();
+  for (int i = 0; i < count && isFree && !isNearTribe; ++i) {
+    const float* tribe = tribes[i]->GetPos();
+    if (IsPlaced_s00b94670(tribe)) {
+      hasTribe = true;
+      isNearTribe = DistanceSquared_s00b94670(pos, tribe) < maxTribeDistance * maxTribeDistance;
     }
   }
 
-  char hasAny2 = 0;
-  char outside2 = 0;
-  if (n2 > 0) {
-    for (int i = 0; i < n2; i++) {
-      if (!result || hasAny2)
-        break;
-      float* pf = ((cGameData_s006e_64f0*)arr2->begin[i])->GetPos();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        hasAny2 = 1;
-        if (dx * dx + dy * dy + dz * dz >= r4 * r4)
-          outside2 = 0;
-        else
-          outside2 = 1;
-      }
-    }
-  }
-
-  if (FUN_00b90cb0(pos, 20.0f))
-    result = 0;
-
-  if (hasAny2 && result && !outside2)
-    result = 0;
-
-  if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)
-    operator_delete_(arr.begin);
-
-  return result != 0;
+  if (FUN_00b90cb0(pos, g_1465968))
+    isFree = false;
+  if (hasTribe)
+    isFree = isFree && isNearTribe;
+  return isFree;
 }
 
 // ---- support for the CA transform/orientation emitters migrated from this slice ----
@@ -4388,32 +4320,6 @@ struct Matrix33_s00b94150 { float m[9]; };
 // @ 0x00b94a90
 CA::CA(float lo, float hi)
 : mLo(lo), mHi(hi) {}
-
-// @ 0x00b94ac0
-void CA::funcAC0(int param2, unsigned short* param3, void* param4)
-{
-  float f = (float)RandomRange(mLo, mHi);
-  float zero = 0.0f;
-
-  float q[4];
-  float* qp = (float*)rw::math::fpu::QuaternionFromMatrix33((rw::math::fpu::QuaternionTemplate<float, 0>*)q, (const rw::math::fpu::Matrix33Template<float, 0>*)((char*)param2 + 0x14), zero);
-
-  float v[3] = { 0.0f, f, 0.0f };
-  float out[3];
-  float* op = (float*)Rotate(out, v, qp);
-
-  float x = op[0] + *(float*)(param2 + 4);
-  float y = *(float*)(param2 + 8) + op[1];
-  float z = *(float*)(param2 + 0xc) + op[2];
-
-  param3[0] |= 4;
-  param3[1]++;
-  *(float*)(param3 + 2) = x;
-  *(float*)(param3 + 4) = y;
-  *(float*)(param3 + 6) = z;
-
-  *(::cSPTransform*)param4 = *(const ::cSPTransform*)param3;
-}
 
 struct cRadiusQuaternion : rw::math::fpu::QuaternionTemplate<float, 0> {
   cRadiusQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
@@ -4482,6 +4388,17 @@ __forceinline void CopyQ(tEmitterQuaternion& a, const tEmitterQuaternion& b) { a
 static __forceinline cSPVector3 ScaledAxis(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
 static __forceinline cEmitterQuaternion AxisAngle(const cSPVector3& axis, float angle) { const float half = angle * g_fHalf; const cSPVector3 v = ScaledAxis(axis, sinf(half)); cEmitterQuaternion r; r.x = v.x; r.y = v.y; r.z = v.z; r.w = cosf(half); return r; }
 typedef tEmitterVector3* (__cdecl* tRotate)(tEmitterVector3*, const void*, const void*);
+// @ 0x00b94ac0
+void CA::funcAC0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second)
+{
+  cSPVector3 offset(0.0f, (float)RandomInRange(mLo, mHi), 0.0f);
+  const cSPVector3 rotated = RotateM(offset, source.mRotation);
+  cSPVector3 position;
+  Copy(position, TranslateBy(source.mTranslation, rotated));
+  first.SetTranslation(position);
+  second = first;
+}
+
 // @ 0x00b94de0
 void CA::funcDE0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second)
 {
@@ -4746,54 +4663,67 @@ bool TerrainGrid::RingSearch(unsigned int mask, int face, int x0, int x1, int y0
     return false;
 }
 
-// @ 0x00b95900
-int TerrainGrid::FaceDistance(int* cell, float rmin, float rmax, float f2, float f3, float f4, int lim, unsigned int mask, int a, int b)
+// Distance between the terrain at the centre of a cell (x, y, face) and a position.
+__forceinline float cCubeGrid::DistanceToCell(const int* cell, const cSPVector3& position)
 {
-    void* rec = SP_CellRecord(cell[2], cell[0], cell[1]);
-    float d = *(float*)((char*)rec + 8);
-    if (d < 0.0f) {
-        float dir[4];
-        dir[0] = 0.0f; dir[1] = 0.0f; dir[2] = 0.0f; dir[3] = 0.0f;
-        if ((mask & *(unsigned int*)((char*)rec + 4)) == 0) {
-            float scale = (float)m_res / m_cellScale;
-            int cx = (int)((float)cell[0] * 1.0f);
-            int cy = (int)((float)cell[1] * 1.0f);
-            int hit = RingSearch(mask, cell[2], cell[0], cell[0], cell[1], cell[1], cx, cy, dir);
-            if (rmax > 0.0f && hit) {
-                float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
-                float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
-                float uv2 = ((float)cell[2] + 0.5f) * scale * 2.0f - 1.0f;
-                float t = SampleFaceUV(cell);
-                dir[0] = uv0 * t - dir[0];
-                dir[1] = uv1 * t - dir[1];
-                dir[2] = uv2 * t - dir[2];
-                float dist = dir[0] * dir[0] + (dir[1] * dir[1] + dir[2] * dir[2]);
-                *(float*)((char*)rec + 8) = dist;
-                if (dist < rmin) return 0;
-                return 1;
+    const float inverseSize = 1.0f / (float)mN;
+    const float fa = (((float)cell[0] + 0.5f) * inverseSize) * 2.0f - 1.0f;
+    const float fb = (((float)cell[1] + 0.5f) * inverseSize) * 2.0f - 1.0f;
+    const unsigned char* const axes = &g_cubeAxes[(cell[2] >> 1) * 4];
+    const float scale = 1.0f / (float)sqrt((fa * fa + fb * fb) + 1.0f);
+    const float side = (cell[2] & 1) ? -scale : scale;
+    cSPVector3 offset;
+    (&offset.x)[axes[0]] = side * fa;
+    (&offset.x)[axes[1]] = scale * fb;
+    (&offset.x)[axes[2]] = side;
+
+    const float height = GetHeight(cell);
+    offset.x *= height;
+    offset.y *= height;
+    offset.z *= height;
+    offset.x -= position.x;
+    offset.y -= position.y;
+    offset.z -= position.z;
+    return (float)sqrt(offset.z * offset.z + offset.y * offset.y + offset.x * offset.x);
+}
+
+// Whether the nearest cell with one of the mask's flags lies between the two distances. A maximum of zero or
+// less means no upper limit. The measured distance is kept in the cell.
+// @ 0x00b95900
+bool cCubeGrid::IsCellInRange(unsigned int mask, const int* cell, float minDistance, float maxDistance, unsigned int minContinent)
+{
+    Cell* const record = GetCell(cell[2], cell[0], cell[1]);
+    float distance = record->mDistance;
+    if (distance >= 0.0f)
+        return distance != 3.402823466e+38f && distance >= minDistance && (maxDistance <= 0.0f || distance <= maxDistance);
+
+    const unsigned int flags = record->flags;
+    cSPVector3 nearest = g_starPos;
+    bool found;
+    if (mask & flags) {
+        found = GetCellDir(mask, cell[2], cell[0], cell[1], (Vec3*)&nearest);
+    } else {
+        const float cellsPerUnit = (float)mN / mBias;
+        const int minRing = SseCeilToInt(cellsPerUnit * minDistance);
+        const int maxRing = SseCeilToInt(cellsPerUnit * maxDistance);
+        found = ((TerrainGrid*)this)->RingSearch(mask, cell[2], cell[0], cell[0], cell[1], cell[1], minRing, maxRing, &nearest.x);
+        if (maxDistance <= 0.0f) {
+            if (found && nearest != g_starPos) {
+                distance = DistanceToCell(cell, nearest);
+                record->mDistance = distance;
+                return distance >= minDistance;
             }
-        } else {
-            if (MarkSphere(mask, cell[2], cell[0], cell[1], dir) == 0) return 0;
-            float scale = (float)m_res / m_cellScale;
-            float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
-            float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
-            float uv2 = ((float)cell[2] + 0.5f) * scale * 2.0f - 1.0f;
-            float t = SampleFaceUV(cell);
-            dir[0] = uv0 * t - dir[0];
-            dir[1] = uv1 * t - dir[1];
-            dir[2] = uv2 * t - dir[2];
-            float dist = dir[0] * dir[0] + (dir[1] * dir[1] + dir[2] * dir[2]);
-            *(float*)((char*)rec + 8) = dist;
-            if (lim != 0 && CheckAngle(dir, lim) == 0) return 0;
+            return found;
         }
-    } else if (d == 3.4028235e+38) {
-        return 0;
     }
-    if (rmin <= d) {
-        if (rmax <= 0.0f || d <= rmax) return 1;
+    if (found) {
+        distance = DistanceToCell(cell, nearest);
+        record->mDistance = distance;
+        if (minContinent > 0 && !ContinentLargerThan((unsigned int)&nearest, minContinent))
+            return false;
+        return distance >= minDistance && (maxDistance <= 0.0f || distance <= maxDistance);
     }
-    (void)f2; (void)f3; (void)f4; (void)a; (void)b;
-    return 0;
+    return false;
 }
 
 
@@ -5753,13 +5683,58 @@ static __forceinline void CellDirection_s00b97280(int face, int x, int y, Vec3_s
     float fa = (((float)x + 0.5f) * inv) * 2.0f - 1.0f;
     float fb = (((float)y + 0.5f) * inv) * 2.0f - 1.0f;
     const unsigned char* t = &::g_cubeAxes[(face >> 1) * 4];
-    float nrm = 1.0f / (float)sqrt((fb * fb + fa * fa) + 1.0f);
-    float s = nrm;
-    if (face & 1) s = -nrm;
+    const float nrm = 1.0f / sqrtf(fb * fb + fa * fa + 1.0f);
+    const float s = (face & 1) ? -nrm : nrm;
     float* v = &out.x;
-    v[t[0]] = s * fa;
-    v[t[1]] = nrm * fb;
-    v[t[2]] = s;
+    const int ia = t[0], ib = t[1], ic = t[2];
+    v[ia] = s * fa;
+    v[ib] = nrm * fb;
+    v[ic] = s;
+}
+static __forceinline void WrapCell_s00b97280(CubeCell_s00b97280& c, int n)
+{
+    do {
+    } while (WrapCubeFace_s00b97280(n, &c.face, &c.x, &c.y, 0, 0));
+}
+
+static __forceinline int CellIndexOf_s00b97280(const CubeCell_s00b97280& c, int n) { return (c.face * n + c.y) * n + c.x; }
+static __forceinline float SquaredDistance_s00b97280(const Vec3_s00b97280& a, const Vec3_s00b97280& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
+
+static __forceinline void SetCell_s00b97280(CubeCell_s00b97280& c, int x, int y, int face) { c.x = x; c.y = y; c.face = face; }
+static __forceinline void SetVector_s00b97280(Vec3_s00b97280& o, const Vec3_s00b97280& a) { o.x = a.x; o.y = a.y; o.z = a.z; }
+static __forceinline void ScaleInPlace_s00b97280(Vec3_s00b97280& a, float s) { a.x *= s; a.y *= s; a.z *= s; }
+static __forceinline float CellHeight_s00b97280(const CubeCell_s00b97280& c) {
+    const unsigned int a = (unsigned int)(gPlanetGrid.mStrideA * c.x) / (unsigned int)gPlanetGrid.mN;
+    const unsigned int b = (unsigned int)(gPlanetGrid.mStrideB * c.y) / (unsigned int)gPlanetGrid.mN;
+    const int h = (int)gPlanetGrid.mHeights[a + b + gPlanetGrid.mStrideB * c.face + gPlanetGrid.mBase] - 0x8000;
+    return ((float)h * gPlanetGrid.mScale) * 3.051851e-05f + gPlanetGrid.mBias;
+}
+static __forceinline void PositionToCell_s00b97280(const Vec3_s00b97280& p, int size, CubeCell_s00b97280& out) {
+    float ax = (float)fabs(p.x);
+    float ay = (float)fabs(p.y);
+    float az = (float)fabs(p.z);
+    float half = (float)size * 0.5f;
+    if (az >= ax && az >= ay) {
+        out.x = SseTruncToInt((p.x / p.z + 1.0f) * half);
+        out.y = SseTruncToInt((p.y / az + 1.0f) * half);
+        out.face = (p.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        out.x = SseTruncToInt((p.z / p.y + 1.0f) * half);
+        out.y = SseTruncToInt((p.x / ay + 1.0f) * half);
+        out.face = (p.y >= 0.0f) ? 4 : 5;
+    } else {
+        out.x = SseTruncToInt((p.y / p.x + 1.0f) * half);
+        out.y = SseTruncToInt((p.z / ax + 1.0f) * half);
+        out.face = (p.x >= 0.0f) ? 2 : 3;
+    }
+    if (out.x == size) out.x--;
+    if (out.y == size) out.y--;
 }
 
 // @ 0x00b97720
@@ -5775,37 +5750,20 @@ __declspec(noinline) bool FUN_00b97720(Vec3_s00b97280* out, const Vec3_s00b97280
 
     if (usePos) {
         Vec3_s00b97280 n;
-        float inv = 1.0f / (float)sqrt(((pos->x * pos->x + pos->y * pos->y) + pos->z * pos->z) + 1e-08f);
+        float inv = 1.0f / sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z + 1e-08f);
         n.x = pos->x * inv;
         n.y = pos->y * inv;
         n.z = pos->z * inv;
-        float ax = (float)fabs(pos->x);
-        float ay = (float)fabs(pos->y);
-        float az = (float)fabs(pos->z);
-        float half = (float)gPlanetGrid.mN * 0.5f;
         CubeCell_s00b97280 center;
-        if (az >= ax && az >= ay) {
-            center.x = SseTruncToInt((pos->x / pos->z + 1.0f) * half);
-            center.y = SseTruncToInt((pos->y / az + 1.0f) * half);
-            center.face = (pos->z >= 0.0f) ? 0 : 1;
-        } else if (ay >= ax) {
-            center.x = SseTruncToInt((pos->z / pos->y + 1.0f) * half);
-            center.y = SseTruncToInt((pos->x / ay + 1.0f) * half);
-            center.face = (pos->y >= 0.0f) ? 4 : 5;
-        } else {
-            center.x = SseTruncToInt((pos->y / pos->x + 1.0f) * half);
-            center.y = SseTruncToInt((pos->z / ax + 1.0f) * half);
-            center.face = (pos->x >= 0.0f) ? 2 : 3;
-        }
-        if (center.x == gPlanetGrid.mN) center.x--;
-        if (center.y == gPlanetGrid.mN) center.y--;
-
+        PositionToCell_s00b97280(*pos, gPlanetGrid.mN, center);
         int continent = pm->GetContinent(*pos);
         float invHeight = 1.0f / gPlanetGrid.GetHeight(&center.x);
         float minR = invHeight * minDist;
         float minRSq = minR * minR;
         float maxR = invHeight * maxDist;
         float maxRSq = maxR * maxR;
+        // Retail computes this lower bound too and never reads it.
+        int minSpan = SseCeilToInt(invCell * minDist * 0.5f);
         int span = SseCeilToInt(invCell * maxDist * 0.5f);
         int xStart = center.x - span;
         int xEnd = center.x + span;
@@ -5822,19 +5780,18 @@ __declspec(noinline) bool FUN_00b97720(Vec3_s00b97280* out, const Vec3_s00b97280
                 c.x = x;
                 c.y = y;
                 c.face = center.face;
-                do {
-                } while (WrapCubeFace_s00b97280(gPlanetGrid.mN, &c.face, &c.x, &c.y, 0, 0));
-                int idx = (c.face * gPlanetGrid.mN + c.y) * gPlanetGrid.mN + c.x;
+                WrapCell_s00b97280(c, gPlanetGrid.mN);
+                const int idx = CellIndexOf_s00b97280(c, gPlanetGrid.mN);
                 Region_s00b97280* r = (Region_s00b97280*)gPlanetGrid.mCells[idx].owner;
                 if ((r && (float)r->area >= minCells) ||
                     (!::g_bFillRegions && gPlanetGrid.IsCellFree(idx, c.face, c.x, c.y))) {
                     if (maxSlope < 1.5258789e-05f || CellPassesSlope(&c, gPlanetGrid.mN, maxSlope, a40)) {
                         Vec3_s00b97280 v;
                         CellDirection_s00b97280(c.face, c.x, c.y, v);
-                        float d2 = ((v.z - n.z) * (v.z - n.z) + (v.y - n.y) * (v.y - n.y)) + (v.x - n.x) * (v.x - n.x);
+                        float d2 = SquaredDistance_s00b97280(v, n);
                         if (d2 <= maxRSq && d2 >= minRSq &&
                             (allowCenter || c.x != center.x || c.y != center.y || c.face != center.face) &&
-                            (!sameContinent || pm->GetContinent(v) == continent) &&
+                            (!sameContinent || continent == pm->GetContinent(v)) &&
                             CellPassesFilters(&c, a1c, a20, a28, a2c, a30, a34, a3c, a40, a44)) {
                             sCandidates.PushDefault(c);
                         }
@@ -5845,43 +5802,36 @@ __declspec(noinline) bool FUN_00b97720(Vec3_s00b97280* out, const Vec3_s00b97280
 
         int count = (int)(sCandidates.mpEnd - sCandidates.mpBegin);
         if (count > 0) {
-            int i = (int)(*(RandomLCG_s00b97280*)&gCityRandom).RandomUint32Uniform(count);
+            const int i = (int)(*(RandomLCG_s00b97280*)&gCityRandom).RandomUint32Uniform(count);
             const CubeCell_s00b97280& c = sCandidates.mpBegin[i];
-            int face = c.face;
-            int cx = c.x;
-            int cy = c.y;
-            CellDirection_s00b97280(face, cx, cy, n);
-            unsigned int a0 = (unsigned int)(gPlanetGrid.mStrideA * cx) / (unsigned int)gPlanetGrid.mN;
-            unsigned int b0 = (unsigned int)(gPlanetGrid.mStrideB * cy) / (unsigned int)gPlanetGrid.mN;
-            int hidx = a0 + b0 + gPlanetGrid.mStrideB * face + gPlanetGrid.mBase;
-            int h = (int)gPlanetGrid.mHeights[hidx] - 0x8000;
-            float height = ((float)h * gPlanetGrid.mScale) * 3.051851e-05f + gPlanetGrid.mBias;
-            out->x = n.x * height;
-            out->y = n.y * height;
-            out->z = n.z * height;
+            const float height = CellHeight_s00b97280(c);
+            Vec3_s00b97280 d;
+            CellDirection_s00b97280(c.face, c.x, c.y, d);
+            ScaleInPlace_s00b97280(d, height);
+            SetVector_s00b97280(*out, d);
             return true;
         }
     } else {
-        Region_s00b97280** end = (Region_s00b97280**)gPlanetGrid.mRegionsEnd;
-        for (Region_s00b97280** it = (Region_s00b97280**)gPlanetGrid.mRegionsBegin; it != end; ++it) {
-            Region_s00b97280* r = *it;
-            CubeCell_s00b97280 c;
-            c.x = (r->x1 - r->x0) / 2 + r->x0;
-            c.y = (r->y1 - r->y0) / 2 + r->y0;
-            c.face = r->face;
+        Region_s00b97280** const first = (Region_s00b97280**)gPlanetGrid.mRegionsBegin;
+        Region_s00b97280** const end = (Region_s00b97280**)gPlanetGrid.mRegionsEnd;
+        Region_s00b97280** it = first;
+        if (first != end) {
             do {
-            } while (WrapCubeFace_s00b97280(gPlanetGrid.mN, &c.face, &c.x, &c.y, 0, 0));
-            if ((float)r->area > minCells &&
-                CellPassesSlope(&c, gPlanetGrid.mN, maxSlope, a40) &&
-                CellPassesFilters(&c, a1c, a20, a28, a2c, a30, a34, a3c, a40, a44)) {
-                float height = gPlanetGrid.GetHeight(&c.x);
-                Vec3_s00b97280 v;
-                CellDirection_s00b97280(c.face, c.x, c.y, v);
-                out->x = v.x * height;
-                out->y = v.y * height;
-                out->z = v.z * height;
-                return true;
-            }
+                Region_s00b97280* r = *it;
+                CubeCell_s00b97280 c;
+                SetCell_s00b97280(c, (r->x1 - r->x0) / 2 + r->x0, (r->y1 - r->y0) / 2 + r->y0, r->face);
+                WrapCell_s00b97280(c, gPlanetGrid.mN);
+                if ((float)r->area > minCells &&
+                    CellPassesSlope(&c, gPlanetGrid.mN, maxSlope, a40) &&
+                    CellPassesFilters(&c, a1c, a20, a28, a2c, a30, a34, a3c, a40, a44)) {
+                    float height = gPlanetGrid.GetHeight(&c.x);
+                    Vec3_s00b97280 d;
+                    CellDirection_s00b97280(c.face, c.x, c.y, d);
+                    ScaleInPlace_s00b97280(d, height);
+                    SetVector_s00b97280(*out, d);
+                    return true;
+                }
+            } while (++it != end);
         }
     }
     return false;
@@ -7542,7 +7492,7 @@ __declspec(noinline) void FUN_00b9aa10(const void* context, u32* ids, u32 count,
                 }
                 SseRoundToInt(::mig_s00b90480::FUN_00b906a0(a->mfSpacing[0], a->mfSpacing[1]));
                 ((void (__cdecl*)(Vector3_s00b9aa10*, Archetype*, u32, u32, u32))&::FUN_00b93f40)(&pos, a, id, seed, extra);
-                ((::mig_s00b90480::Model90EA0*)&::gPlanetGrid)->F((float*)&pos, a->mfAdjust[0], a->mfAdjust[1], a->mfAdjust[2]);
+                ::gPlanetGrid.MarkSpheres((const ::Vec3*)&pos, a->mfAdjust[0], a->mfAdjust[1], a->mfAdjust[2]);
                 int defCount = 0;
                 u32* defs = 0;
                 if (GetPropertyAsUint32Array(a->GetProps(), 0xdb9bfc2c, &defCount, &defs) && defCount > 0)
@@ -7698,7 +7648,7 @@ public:
 };
 class cSpotGrid {
 public:
-    __forceinline void AdjustPosition(Vector3_s00b9b090& pos, float a, float b, float c) { ((::mig_s00b90480::Model90EA0*)this)->F((float*)&pos, a, b, c); }   // 0x00b90ea0
+    __forceinline void AdjustPosition(Vector3_s00b9b090& pos, float a, float b, float c) { ((::cCubeGrid*)this)->MarkSpheres((const ::Vec3*)&pos, a, b, c); }   // 0x00b90ea0
 };
 
 __forceinline IPropManager* PropertyManager() { return ((IPropManager* (__cdecl*)())&::SP::PropertyManager)(); }   // 0x0067de30
@@ -8503,7 +8453,8 @@ void FUN_00b9caa0(void)
     NounManager_s00b9_caa0();
     IPropManager* pm = (IPropManager*)SP::PropertyManager();
     PropertyListPtr list;
-    uint32_t listID = g_TribeSetupLists[((cTerrainInfo*)((SP::cTerrainEditor*)NounManager_s00b9_caa0())->GetCurrentTerrainSphere())->GetIndex() + 3];
+    int listIdx = ((cTerrainInfo*)((SP::cTerrainEditor*)NounManager_s00b9_caa0())->GetCurrentTerrainSphere())->GetIndex() + 3;
+    uint32_t listID = g_TribeSetupLists[listIdx];
     if (GetPropList(pm, listID, 0x0302a1c9, list)) {
     cPlanetModel_s00b9_caa0* planet = PlanetModel_s00b9_caa0();
     Vec3_b137d0 pos;
@@ -8529,7 +8480,8 @@ void FUN_00b9caa0(void)
         pos = planet->FUN_00b81720();
     }
 
-    SP::CreatePlayerTribe(&pos, g_GameModeState.Get17c(), g_GameModeState.Get178(), 0);
+    uint32_t g178 = g_GameModeState.Get178();
+    SP::CreatePlayerTribe(&pos, g_GameModeState.Get17c(), g178, 0);
 
     uint32_t placed = 0;
     uint32_t effects[4] = { 0xe45c5bbb, 0x631674df, 0xf2659f20, 0x99945d8d };
@@ -8560,14 +8512,16 @@ void FUN_00b9caa0(void)
                                                         (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                         0x036be27e)->mData;
         for (cGameData** it = data.mpBegin, **itEnd = data.mpEnd; it != itEnd; ++it) {
-            cGameData* gd = *it;
-            if (gd->mDefinitionID == 0x57f09e5e)
-                sites.PushDefault(SpatialPtr(&gd->mSpatial));
+            if ((*it)->mDefinitionID == 0x57f09e5e) {
+                SpatialPtr sp(&(*it)->mSpatial);
+                sites.PushDefault(sp);
+            }
         }
 
+        DistanceLess less(pos);
         uint32_t numSites = sites.size();
         uint32_t n = eastl::min(numSites, maxPaths);
-        ((void (__cdecl*)(SpatialPtr*, SpatialPtr*, SpatialPtr*, DistanceLess))&::PartialSort_b95fe0)(sites.mpBegin, sites.mpBegin + n, sites.mpEnd, DistanceLess(pos));
+        ((void (__cdecl*)(SpatialPtr*, SpatialPtr*, SpatialPtr*, DistanceLess))&::PartialSort_b95fe0)(sites.mpBegin, sites.mpBegin + n, sites.mpEnd, less);
 
         cTribeModeStrategy* strategy = cTribeModeStrategy::Instance();
         strategy->mPaths.clear();
@@ -8576,20 +8530,28 @@ void FUN_00b9caa0(void)
         GridNodeVector gridPath;
         for (uint32_t i = 0; i < n; i++) {
             const Vec3_b137d0* p = sites.mpBegin[i]->GetPosition();
-            Vec3_b137d0 d = pos - *p;
-            if (!((d.x * d.x + d.z * d.z) + d.y * d.y < rangeSq))
+            float dy = pos.y;
+            float dz = pos.z;
+            float dx = pos.x;
+            dx -= p->x;
+            dy -= p->y;
+            dz -= p->z;
+            if (!((dx * dx + dz * dz) + dy * dy < rangeSq))
                 break;
             gridPath.clear();
-            Vec3_b137d0 off = (*p - pos).Normalized() * step;
-            Vec3_b137d0 start = planet->DirectionToSurfacePosition(pos + off);
-            Vec3_b137d0 end = planet->DirectionToSurfacePosition(*p - off);
+            Vec3_b137d0 dir = (*p - pos).Normalized();
+            Vec3_b137d0 start = planet->DirectionToSurfacePosition(pos + dir * step);
+            Vec3_b137d0 target = *p - dir * step;
+            Vec3_b137d0 end = planet->DirectionToSurfacePosition(Vec3_b137d0(target));
             if (SP::GamePathManager()->findPath(g_1565b18, start, end, &gridPath, 0.0f, 1.0f)) {
                 strategy->mPaths.PushDefault();
                 TribePath& path = strategy->mPaths.back();
                 path.mPoints.reserve(gridPath.size() + 1);
                 path.mPoints.PushDefault(start);
-                for (GridNode* g = gridPath.mpBegin, *gEnd = gridPath.mpEnd; g != gEnd; ++g)
-                    path.mPoints.PushDefault(planet->DirectionToSurfacePosition(g->mPos));
+                for (GridNode* g = gridPath.mpBegin, *gEnd = gridPath.mpEnd; g != gEnd; ++g) {
+                    Vec3_b137d0 gp = planet->DirectionToSurfacePosition(g->mPos);
+                    path.mPoints.PushDefault(gp);
+                }
                 FUN_00b922c0(&path, halfWidth);
             }
         }
@@ -8611,8 +8573,10 @@ void FUN_00b9caa0(void)
     FUN_00b9c830(list.get(), &pos, radiusSq, 0x204e6edd, 0x73cc6df5);
 
     eastl::fixed_set_uint8 continents;
-    uint32_t continent = planet->GetContinent(pos);
-    continents.insert(continent);
+    {
+        uint32_t continent = planet->GetContinent(pos);
+        continents.insert(continent);
+    }
     GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                                 (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                                 0x036be27e)->mData;
@@ -8621,7 +8585,7 @@ void FUN_00b9caa0(void)
         if (gd->mDefinitionID == 0x91fe517b &&
             (gd->mSubType == 0xaed08dd4 || gd->mSubType == 0xd8c67022)) {
             const Vec3_b137d0* p = gd->mSpatial.GetPosition();
-            continent = planet->GetContinent(*p);
+            uint32_t continent = planet->GetContinent(*p);
             if (continents.find(continent) == continents.end()) {
                 continents.insert(continent);
                 FUN_00b9c830(list.get(), p, 3.402823466e+38F, 0x84f2454a, 0x242811c2);
@@ -8855,7 +8819,7 @@ struct cPlanetModelRenderer {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
-    int CreateModel(const cSPTransform_s00b9d820& t, PropertyList* list);  // 0x54
+    virtual int CreateModel(const cSPTransform_s00b9d820& t, PropertyList* list);  // 0x54
 };
 struct cPlanetModel {
     u32 pad00[9];
@@ -8903,7 +8867,7 @@ struct CityInfo {
 };
 struct CityInfoVector {
     CityInfo* mpBegin; CityInfo* mpEnd; CityInfo* mpCapacity;
-    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline int size() const { return mpEnd - mpBegin; }
     CityInfo* erase(CityInfo* first, CityInfo* last);           // 0x00ae5d10
     void DoInsertValue(CityInfo* pos, const CityInfo& value);   // 0x00ae5d60
     __forceinline void clear() { erase(mpBegin, mpEnd); }
@@ -8919,12 +8883,15 @@ struct SimSingleton {
     u32 pad20[0x23];
     int mNumPlacedCities;   // +0xac
     int mLastCityIndex;     // +0xb0
-    SimSingleton();   // 0x00ae5c30
-    __forceinline void ReseedTimers(const Vec3_b137d0* pos) { ((::Ns00ae2e20::Sim*)this)->ReseedTimers((float *)pos); }
+    __forceinline void ReseedTimers(Vec3_b137d0* pos) { ((::Ns00ae2e20::Sim*)this)->ReseedTimers(&pos->x); }
     struct Spawned { u32 pad[0xd]; CityObject* mpCity; }*
         FUN_00ae49d0(void* cb, int empire, const Vec3_b137d0* pos, int kind, u32 type,
                      CityInfo* info, const Quaternion_s00b9d820* orient, int flag);  // 0x00ae49d0
-    __forceinline static SimSingleton* Get() { if (!::g_SimSingleton) ::g_SimSingleton = (::SimSingleton*)new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton(); return (SimSingleton*)::g_SimSingleton; }
+    __forceinline static SimSingleton* Get() {
+        if (!::g_SimSingleton)
+            ::g_SimSingleton = new ("Simulator/SimSingleton", 0, 0, 0, 0) ::SimSingleton();
+        return reinterpret_cast<SimSingleton*>(::g_SimSingleton);
+    }
 };
 
 struct NotOnContinent {
@@ -8953,9 +8920,9 @@ __forceinline cGameData** RemoveIf(cGameData** first, cGameData** last, NotNearW
     return first;
 }
 __forceinline void CubeFaceCoords(const Vec3_b137d0& p, float half, int& u, int& v) {
-    float ax = p.x < 0 ? -p.x : p.x;
-    float ay = p.y < 0 ? -p.y : p.y;
-    float az = p.z < 0 ? -p.z : p.z;
+    float ax = fabsf(p.x);
+    float ay = fabsf(p.y);
+    float az = fabsf(p.z);
     if (az >= ax && az >= ay) {
         u = SseTruncToInt((p.x / p.z + 1.0f) * half);
         v = SseTruncToInt((p.y / az + 1.0f) * half);
@@ -9005,10 +8972,10 @@ void FUN_00b9d820(void)
     cPlanetModel* planet = PlanetModel();
     program.SetVar("water_fraction", planet->FUN_ec50());
     program.Run();
-    int numCities = (int)program.GetVar("num_cities");
-    int numNpcCities = (int)program.GetVar("num_npc_cities_on_player_continent");
-    g_PopulationMin = (int)program.GetVar("population_min");
-    g_PopulationMax = (int)program.GetVar("population_max");
+    int numCities = SseTruncToInt(program.GetVar("num_cities"));
+    int numNpcCities = SseTruncToInt(program.GetVar("num_npc_cities_on_player_continent"));
+    g_PopulationMin = SseTruncToInt(program.GetVar("population_min"));
+    g_PopulationMax = SseTruncToInt(program.GetVar("population_max"));
     g_WealthMin = program.GetVar("wealth_min");
     g_WealthMax = program.GetVar("wealth_max");
 
@@ -9407,7 +9374,7 @@ void FUN_00b9f9b0(SimCtx_f9b0* p)
 
 struct cArithmeticaProgram_fa40
 {
-    int   mStorage[0x24];
+    int   mStorage[0x25];
     void  Destroy();                           // 0x007f1d90
     void  ArithReset();                        // 0x007f2500
     __forceinline void SetVar(const char* name, float v) { ((::VarMap_s00b2f870*)this)->SetVar((char const *)name, v); }   // 0x007f25c0
@@ -9462,14 +9429,6 @@ struct StarRec_fa40
     int            mPad10C;     // +0x10c
     int            mSubType;    // +0x110
 };
-struct StarList_fa40                                // 12-byte eastl vector of StarRec*
-{
-    StarRec_fa40** mpBegin;
-    StarRec_fa40** mpEnd;
-    StarRec_fa40** mpCap;
-    __forceinline void build(int count, void** src) { ((::V_00b93c60*)this)->init((size_t)count, (int)src); }   // 0x00b93c60
-    __forceinline void destroy() { ((::cStarRecordVector_s00ae_6970*)this)->Destroy(); }   // 0x00ae6970
-};
 struct GameData_fa40
 {
     int       mPad0;
@@ -9489,7 +9448,6 @@ struct iRefCounted_fa40
     virtual void  Release();                   // slot 0x04
 };
 
-__forceinline void FUN_00829110_fa40(StarRec_fa40*** pOutEnd, StarRec_fa40** begin, StarRec_fa40** end, StarRec_fa40** all, int numCities) { ((void (__cdecl*)(StarRec_fa40***, StarRec_fa40**, StarRec_fa40**, StarRec_fa40**, int))&::UninitCopyRefs_00829110)(pOutEnd, begin, end, all, numCities); }   // 0x00829110
 __forceinline void FUN_00b96130_fa40(StarRec_fa40** a, StarRec_fa40** b, void* pos) { ((void (__cdecl*)(StarRec_fa40**, StarRec_fa40**, void*))&::Shuffle4)(a, b, pos); } // 0x00b96130
 struct TileGrid_fa40
 {
@@ -9508,10 +9466,66 @@ __forceinline void __cdecl FUN_00b94090_fa40(float* pos, unsigned shape, unsigne
 {
     ((void (__cdecl*)(float*, unsigned, unsigned, unsigned, int, float*, int))&::FUN_00b94090)(pos, shape, a, b, c, dist, flag);
 } // 0x00b94090
-__forceinline int FUN_00b9d640_fa40(int* slot, unsigned* tag, int* counter, int flag) { return ((int (__cdecl*)(int*, unsigned*, int*, int))&::FUN_00b9d640)(slot, tag, counter, flag); } // 0x00b9d640
+__forceinline int FUN_00b9d640_fa40(int* slot, const unsigned* key, int* counter, int flag) { return ((int (__cdecl*)(int*, const unsigned*, int*, int))&::FUN_00b9d640)(slot, key, counter, flag); } // 0x00b9d640
 
 extern int*  g_citySlots_fa40;        // 0x016888ec  array of potential city slots
 
+// The placeholder list copied from the noun manager. It is released by hand, because the two exits do it differently.
+struct PlaceholderCopy : mig_s00b99070::PlaceholderVectorBase
+{
+    __forceinline PlaceholderCopy(const mig_s00b99070::PlaceholderVector& other)
+        : PlaceholderVectorBase((u32)(other.mpEnd - other.mpBegin), other.mAllocator)
+    {
+        typedef mig_s00b99070::PlaceholderIterator Iterator;
+        mig_s00b99070::PlaceholderCopyTag tag;
+        const Iterator copied(mig_s00b99070::FUN_00829110(Iterator(other.mpBegin), Iterator(other.mpEnd), Iterator(mpBegin), tag));
+        mpEnd = copied.mIterator;
+    }
+    __forceinline void ReleaseAll()
+    {
+        for (mig_s00b99070::NounData** p = mpBegin; p < mpEnd; ++p)
+            if (*p)
+                ((mig_s00b99070::Ref*)*p)->Release();
+        if (mpBegin && ((mig_s00b99070::SimAllocHeader*)mpBegin)[-1].mSize)
+            operator delete[](mpBegin);
+    }
+    __forceinline void Destroy() { ((::cStarRecordVector_s00ae_6970*)this)->Destroy(); }   // 0x00ae6970
+};
+
+// Finds the cube face a position projects to, and its tile on that face.
+static __forceinline void PositionToCubeTile(const ::Vec3& p, int tilesPerEdge, int& i, int& j, int& face)
+{
+    const float x = p.x;
+    const float ax = (float)fabs(x);
+    const float half = (float)tilesPerEdge * 0.5f;
+    const float y = p.y;
+    const float ay = (float)fabs(y);
+    const float z = p.z;
+    const float az = (float)fabs(z);
+    if (az >= ax && az >= ay) {
+        i = SseTruncToInt((x / z + 1.0f) * half);
+        j = SseTruncToInt((p.y / az + 1.0f) * half);
+        face = p.z >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        i = SseTruncToInt((z / y + 1.0f) * half);
+        j = SseTruncToInt((p.x / ay + 1.0f) * half);
+        face = p.y >= 0.0f ? 4 : 5;
+    } else {
+        i = SseTruncToInt((y / x + 1.0f) * half);
+        j = SseTruncToInt((p.z / ax + 1.0f) * half);
+        face = p.x >= 0.0f ? 2 : 3;
+    }
+    if (i == tilesPerEdge) --i;
+    if (j == tilesPerEdge) --j;
+}
+static __forceinline int CityTileObstacles(const ::Vec3& position)
+{
+    int i, j, face;
+    PositionToCubeTile(position, ::gPlanetGrid.mN, i, j, face);
+    return ((TileGrid_fa40*)&::gPlanetGrid)->FUN_00b907a0(face, i, j) & 0x77;
+}
+
+// Places the planet's cities: first on the city placeholders, then, if none was used, from the city slots.
 // @ 0x00b9fa40
 void FUN_00b9fa40()
 {
@@ -9519,159 +9533,84 @@ void FUN_00b9fa40()
     if (planet == 0)
         return;
 
+    ::Vec3 closestWater;
     cArithmeticaProgram_fa40 arith;
     new (&arith) ::cArithmeticaProgram;
     LoadArithmeticaFile_fa40(0x18657795, 0x24a4f5a, &arith);
     arith.SetVar("water_fraction", planet->water_fraction());
     arith.ArithReset();
+    const int numCities = SseTruncToInt(arith.GetVar("num_cities"));
+    const int numNearWater = SseTruncToInt(arith.GetVar("num_cities_near_water"));
+    const int numDry = numCities - numNearWater;
 
-    float fCities    = arith.GetVar("num_cities");
-    int numCities    = SseTruncToInt(fCities);
-    float fNear      = arith.GetVar("num_cities_near_water");
-    int numNearWater = SseTruncToInt(fNear);
-    int numDry        = numCities - numNearWater;
-
-    int placedDry     = 0;
-    int placedWater   = 0;
-    int placed        = 0;
-
+    int placed = 0;
+    int placedWater = 0;
+    int placedDry = 0;
     FUN_00b992c0();
-
     bool wantWater = numNearWater > 0;
-    bool wantDry   = numDry > 0;
+    bool wantDry = numDry > 0;
 
-    cGameNounManager_fa40* nouns =
-        (cGameNounManager_fa40*)SP_NounManager();
-    GameData_fa40* game = nouns->GetGameDataVector(0xcd7d10, 0xd3d420, 0xace070,
-                                                  0xb1e500, 0x36be27e);
+    GameData_fa40* game = ((cGameNounManager_fa40*)SP_NounManager())->GetGameDataVector(
+        (int)&::CreateGameDataVector, (int)&::Fn_00d3d420, (int)&::FUN_00ace070, (int)&::FUN_00b1e500, 0x36be27e);
+    PlaceholderCopy placeholders(*(const mig_s00b99070::PlaceholderVector*)&game->mpBegin);
+    FUN_00b96130_fa40((StarRec_fa40**)placeholders.mpBegin, (StarRec_fa40**)placeholders.mpEnd, &gCityRandom);
 
-    StarList_fa40 stars;
-    stars.build((int)(game->mpEnd - game->mpBegin), &game->mpExtra);
-
-    StarRec_fa40** starsEnd;
-    FUN_00829110_fa40(&starsEnd, game->mpBegin, game->mpEnd, stars.mpBegin, numCities);
-    FUN_00b96130_fa40(stars.mpBegin, starsEnd, &gCityRandom);
-
-    for (StarRec_fa40** pp = stars.mpBegin; pp != starsEnd; ++pp)
-    {
+    for (StarRec_fa40** it = (StarRec_fa40**)placeholders.mpBegin; it != (StarRec_fa40**)placeholders.mpEnd; ++it) {
         if (!wantWater && !wantDry)
             break;
-
-        StarRec_fa40* star = *pp;
-        if (star->mType != (int)0x91fe517b)
-            continue;
-        if (star->mSubType != (int)0xd8c67022 && star->mSubType != (int)0xaed08dd4)
-            continue;
-
-        float* pos = star->mShape.GetPosition();
-        unsigned shape = star->mShape.GetSurfaceID();
-
-        float x = pos[0];
-        float y = pos[1];
-        float z = pos[2];
-        float ax = fabsf(x);
-        float ay = fabsf(y);
-        float az = fabsf(z);
-        float half = ::gPlanetGrid.mN * 0.5f;
-
-        int i;
-        int j;
-        int region;
-
-        if (az < ax || az < ay)
-        {
-            if (ay < ax)
-            {
-                i = (int)((y / x + 1.0f) * half);
-                j = (int)((z / ax + 1.0f) * half);
-                region = x < 0.0f ? 3 : 2;
+        StarRec_fa40* placeholder = *it;
+        if (placeholder->mType == (int)0x91fe517b &&
+            (placeholder->mSubType == (int)0xd8c67022 || placeholder->mSubType == (int)0xaed08dd4)) {
+            iSurfaceShape_fa40& locator = placeholder->mShape;
+            float* pos = locator.GetPosition();
+            unsigned orientation = locator.GetSurfaceID();
+            if (CityTileObstacles(*(const ::Vec3*)pos) == 0) {
+                int made = 0;
+                int* counter;
+                if (planet->FindClosestWater(pos, 70.0f, &closestWater)) {
+                    if (!wantWater)
+                        continue;
+                    FUN_00b94090_fa40(pos, orientation, 0x36be27e, 0xd18d25cd, 0, (float*)&made, 1);
+                    counter = &placedWater;
+                } else {
+                    if (!wantDry)
+                        continue;
+                    FUN_00b94090_fa40(pos, orientation, 0x36be27e, 0xd18d25cd, 0, (float*)&made, 1);
+                    counter = &placedDry;
+                }
+                if (made != 0) {
+                    ++*counter;
+                    ++placed;
+                    wantWater = numNearWater > placedWater;
+                    wantDry = numDry > placedDry;
+                }
             }
-            else
-            {
-                i = (int)((z / y + 1.0f) * half);
-                j = (int)((x / ay + 1.0f) * half);
-                region = y < 0.0f ? 5 : 4;
-            }
-        }
-        else
-        {
-            i = (int)((x / z + 1.0f) * half);
-            j = (int)((y / az + 1.0f) * half);
-            region = z < 0.0f ? 1 : 0;
-        }
-
-        if (i == ::gPlanetGrid.mN)
-            i--;
-        if (j == ::gPlanetGrid.mN)
-            j--;
-
-        if ((((TileGrid_fa40*)&::gPlanetGrid)->FUN_00b907a0(region, i, j) & 0x77) != 0)
-            continue;
-
-        float dist = 0.0f;
-        float closest;
-        int   which = -1;                       // 0: near water, 1: dry
-        if (planet->FindClosestWater(pos, 70.0f, &closest))
-        {
-            if (wantWater)
-            {
-                FUN_00b94090_fa40(pos, shape, 0x36be27e, 0xd18d25cd, 0, &dist, 1);
-                which = 0;
-            }
-        }
-        else if (wantDry)
-        {
-            FUN_00b94090_fa40(pos, shape, 0x36be27e, 0xd18d25cd, 0, &dist, 1);
-            which = 1;
-        }
-
-        if (which >= 0 && reinterpret_cast<int&>(dist) != 0)
-        {
-            if (which == 0)
-                placedWater++;
-            else
-                placedDry++;
-            placed++;
-            wantWater = placedWater < numNearWater;
-            wantDry   = placedDry < numDry;
         }
     }
 
-    if (placedDry > 0 || placedWater > 0)
-    {
-        for (StarRec_fa40** pp = stars.mpBegin; pp < starsEnd; ++pp)
-            if (*pp != 0)
-                ((iRefCounted_fa40*)*pp)->Release();
-        if (stars.mpBegin != 0 && ((int*)stars.mpBegin)[-1] != 0)
-            operator delete[](stars.mpBegin);
+    if (placedDry > 0 || placedWater > 0) {
+        placeholders.ReleaseAll();
         arith.Destroy();
         return;
     }
+    placeholders.Destroy();
 
-    stars.destroy();
-
-    // Fill the remaining city budget from the global list of candidate slots.
-    unsigned tag[2];
-    tag[0] = 0xf24e652e;
-    tag[1] = 0xa3d74ba7;
-
-    void* node = g_156c044_fa40.mBegin;
-    while (node != &g_156c044_fa40 && placed < numCities)
     {
-        unsigned* entry = (unsigned*)node;
-        if (*((char*)entry[4] + planet->mEmpireIndex) != 0)
-        {
-            int* slot = (int*)((char*)g_citySlots_fa40 + entry[5] * 0x34);
-            if (placedWater < numNearWater &&
-                FUN_00b9d640_fa40(slot, tag, &placed, 0) != 0)
-                placedWater++;
-            else if (placedDry < numDry &&
-                     FUN_00b9d640_fa40(slot, tag, &placed, 0) != 0)
-                placedDry++;
+        const unsigned nearWaterKey = 0xf24e652e;
+        const unsigned dryKey = 0xa3d74ba7;
+        void* node = g_156c044_fa40.mBegin;
+        while (node != &g_156c044_fa40 && placed < numCities) {
+            unsigned* entry = (unsigned*)node;
+            if (*((char*)entry[4] + planet->mEmpireIndex) != 0) {
+                const int slot = entry[5];
+                if (placedWater < numNearWater && FUN_00b9d640_fa40((int*)((char*)g_citySlots_fa40 + slot * 0x34), &nearWaterKey, &placed, 0) != 0)
+                    ++placedWater;
+                else if (placedDry < numDry && FUN_00b9d640_fa40((int*)((char*)g_citySlots_fa40 + slot * 0x34), &dryKey, &placed, 0) != 0)
+                    ++placedDry;
+            }
+            node = RBTreeIncrement((RBNode*)node);
         }
-        node = RBTreeIncrement((RBNode *)node);
     }
-
     arith.Destroy();
 }
 

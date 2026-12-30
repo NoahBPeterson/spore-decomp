@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00f667e0  817  cDistGrid::UpdateCell complete (level/facing/dist math with AngleToCos cone test, active/inactive decision, child recursion limit 5); the float cone/facing expressions keep extra x87 spills and the recursive call block is scheduled differently from retail (906 vs 951 bytes).

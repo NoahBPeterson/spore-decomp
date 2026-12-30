@@ -1268,6 +1268,41 @@ CreatureEffect::~CreatureEffect()
 }
 }  // namespace nSPCreatureAnim
 
+// ---- helpers of UpdateEffect (0x009c9910)
+// A quaternion that is copied component by component.
+struct EffectQuat : Quat4f {
+  EffectQuat() {}
+  EffectQuat(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+  __forceinline EffectQuat(const EffectQuat& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+  __forceinline EffectQuat& operator=(const EffectQuat& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+};
+__forceinline EffectQuat EffectQuatProduct(const Quat4f& a, const Quat4f& b) {
+  const float x = ((b.x * a.w + b.w * a.x) - a.z * b.y) + a.y * b.z;
+  const float y = ((a.z * b.x + b.y * a.w) + a.y * b.w) - b.z * a.x;
+  const float z = ((a.z * b.w - a.y * b.x) + b.z * a.w) + b.y * a.x;
+  const float w = ((b.w * a.w - b.x * a.x) - a.y * b.y) - b.z * a.z;
+  return EffectQuat(x, y, z, w);
+}
+__forceinline void ConjugateInto(Quat4f& out, const Quat4f& q) { out.x = -q.x; out.y = -q.y; out.z = -q.z; out.w = q.w; }
+// The creature's bone vector, begin and end.
+struct EffectBoneList {
+  nSPCreatureAnim::RetailCreatureBone* mpBegin;
+  nSPCreatureAnim::RetailCreatureBone* mpEnd;
+  uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+  nSPCreatureAnim::RetailCreatureBone& operator[](uint32_t n) { return mpBegin[n]; }
+};
+// The two callees write their result through the hidden first argument; these keep it in a named variable.
+__forceinline const Vec3f& RotateInto(Vec3f& out, const Quat4f& q, const Vec3f& v) { return *QuaternionVectorTransform(&out, &q, &v); }
+__forceinline void MatrixInto(Mat33f& out, const Quat4f& q) {
+  ((void(__cdecl*)(Mat33f*, const Quat4f*))(Mat33f(__cdecl*)(const Quat4f&))QuaternionToMatrix)(&out, &q);
+}
+__forceinline float LengthSquaredYZX(const Vec3f& v) {
+  float sum = v.y * v.y;
+  sum += v.z * v.z;
+  sum += v.x * v.x;
+  return sum;
+}
+
 // @ 0x009c9910
 namespace nSPCreatureAnim {
 bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
@@ -1286,9 +1321,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
             result = false;
         if (eff->ref78.mpObject && !eff->ref78.mpObject->mbReady) {
             result = false;
-            return result;
-        }
-        if (result) {
+        } else if (result) {
             float scalar = 1.0f;
             float alpha = 1.0f;
             bool bUsePos2;
@@ -1331,16 +1364,19 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                     ((IVisualEffectXform*)eff->effect.mpObject)->GetXform(&msg);
                     if (eff->event_flags & 0x800)
                         msg.SetPos(pos);
-                    if (eff->event_flags & 0x4000) {
+                    uint32_t currentFlags = eff->event_flags;
+                    if (currentFlags & 0x4000) {
                         Quat4f conj;
                         conj.x = -quat.x;
                         conj.y = -quat.y;
                         conj.z = -quat.z;
                         conj.w = quat.w;
-                        Mat33f rotMatrix = QuaternionToMatrix(conj);
+                        Mat33f rotMatrix;
+                        MatrixInto(rotMatrix, conj);
+                        currentFlags = eff->event_flags;
                         msg.SetRot(rotMatrix);
                     }
-                    if (eff->event_flags & 0x100000)
+                    if (currentFlags & 0x100000)
                         msg.SetScale(scalar);
                     ((IVisualEffectXform*)eff->effect.mpObject)->SetXform(&msg);
                 }
@@ -1362,63 +1398,65 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                     eff->last_sound_pos.z = pos.z;
                 }
                 uint32_t evFlags = eff->event_flags;
-                if ((evFlags & 0x400) && eff->source_pos_bidx < BoneCount()) {
-                    RetailCreatureBone& b = mBonesBegin[eff->source_pos_bidx];
+                if ((evFlags & 0x400) && eff->source_pos_bidx < ((EffectBoneList&)mBonesBegin).size()) {
+                    RetailCreatureBone& b = ((EffectBoneList&)mBonesBegin)[eff->source_pos_bidx];
                     if (b.mpStatic->caps.flags1 & 0x20) {
                         float weight = 1.0f;
                         if ((evFlags & 0x300) == 0x200)
                             weight = eff->event_data.f;
-                        b.mAnimState.SetFloatParam(0x4d5bf589, 1, AudioQueryC(eff->sound_id), weight);
+                        const float level = AudioQueryC(eff->sound_id);
+                        b.mAnimState.SetFloatParam(0x4d5bf589, 1, level, weight);
                     }
                 }
             }
         }
     } else {
-        Quat4f q;
-        if (eff->bidx < BoneCount()) {
-            RetailCreatureBone& b = mBonesBegin[eff->bidx];
+        Vec3f tmp;
+        EffectQuat q;
+        if (eff->bidx < ((EffectBoneList&)mBonesBegin).size()) {
+            RetailCreatureBone& b = ((EffectBoneList&)mBonesBegin)[eff->bidx];
             pos.x = eff->local_pos.x;
             pos.y = eff->local_pos.y;
             pos.z = eff->local_pos.z;
             if (eff->scale_with_creature) {
-                pos.x *= scale;
-                pos.y *= scale;
-                pos.z *= scale;
+                pos.x = scale * pos.x;
+                pos.y = scale * pos.y;
+                pos.z = pos.z * scale;
             }
-            Vec3f rr = QuaternionVectorTransformVal(b.rot, pos);
-            Vec3f local;
-            local.x = b.pos.x + rr.x;
-            local.y = b.pos.y + rr.y;
-            local.z = b.pos.z + rr.z;
-            rr = QuaternionVectorTransformVal(rot, local);
-            pos.x = rr.x + this->pos.x;
-            pos.y = rr.y + this->pos.y;
-            pos.z = rr.z + this->pos.z;
-            Quat4f t;
-            t.x = ((b.rot.x * rot.w + b.rot.w * rot.x) - rot.z * b.rot.y) + rot.y * b.rot.z;
-            t.y = ((rot.y * b.rot.w + rot.z * b.rot.x) + b.rot.y * rot.w) - b.rot.z * rot.x;
-            t.z = ((rot.z * b.rot.w - rot.y * b.rot.x) + b.rot.z * rot.w) + b.rot.y * rot.x;
-            t.w = ((b.rot.w * rot.w - b.rot.x * rot.x) - rot.y * b.rot.y) - rot.z * b.rot.z;
-            q.x = ((eff->local_rot.x * t.w + eff->local_rot.w * t.x) - t.z * eff->local_rot.y) + t.y * eff->local_rot.z;
-            q.y = ((t.y * eff->local_rot.w + t.z * eff->local_rot.x) + eff->local_rot.y * t.w) - eff->local_rot.z * t.x;
-            q.z = ((t.z * eff->local_rot.w - t.y * eff->local_rot.x) + eff->local_rot.z * t.w) + eff->local_rot.y * t.x;
-            q.w = ((eff->local_rot.w * t.w - eff->local_rot.x * t.x) - t.y * eff->local_rot.y) - t.z * eff->local_rot.z;
+            Vec3f tmp2;
+            Vec3f inBody;                       // from the bone to the creature, then to the world
+            {
+                const Vec3f& rr = RotateInto(tmp, b.rot, pos);
+                inBody.x = b.pos.x + rr.x;
+                inBody.y = rr.y + b.pos.y;
+                inBody.z = rr.z + b.pos.z;
+            }
+            {
+                const Vec3f& rr = RotateInto(tmp2, rot, inBody);
+                const float x = rr.x + this->pos.x;
+                const float y = rr.y + this->pos.y;
+                const float z = rr.z + this->pos.z;
+                pos.z = z;
+                pos.y = y;
+                pos.x = x;
+            }
+            q = EffectQuatProduct(EffectQuatProduct(rot, b.rot), eff->local_rot);
         } else {
-            Vec3f rr = QuaternionVectorTransformVal(rot, eff->local_pos);
-            pos.x = this->pos.x + rr.x;
-            pos.y = this->pos.y + rr.y;
-            pos.z = this->pos.z + rr.z;
-            q.x = ((eff->local_rot.x * rot.w + eff->local_rot.w * rot.x) - rot.z * eff->local_rot.y) + rot.y * eff->local_rot.z;
-            q.y = ((rot.y * eff->local_rot.w + rot.z * eff->local_rot.x) + eff->local_rot.y * rot.w) - eff->local_rot.z * rot.x;
-            q.z = ((rot.z * eff->local_rot.w - rot.y * eff->local_rot.x) + eff->local_rot.z * rot.w) + eff->local_rot.y * rot.x;
-            q.w = ((eff->local_rot.w * rot.w - eff->local_rot.x * rot.x) - rot.y * eff->local_rot.y) - rot.z * eff->local_rot.z;
+            const Vec3f& rr = RotateInto(tmp, rot, eff->local_pos);
+            const float x = this->pos.x + rr.x;
+            const float y = this->pos.y + rr.y;
+            const float z = this->pos.z + rr.z;
+            pos.z = z;
+            pos.y = y;
+            pos.x = x;
+            q = EffectQuatProduct(rot, eff->local_rot);
         }
-        Quat4f conj;
-        conj.x = -q.x;
-        conj.y = -q.y;
-        conj.z = -q.z;
-        conj.w = q.w;
-        Mat33f rotMatrix = QuaternionToMatrix(conj);
+        Mat33f rotMatrix;
+        {
+            EffectQuat conj;
+            ConjugateInto(conj, q);
+            MatrixInto(rotMatrix, conj);
+        }
 
         if (eff->effect.mpObject && ((IVisualEffectXform*)eff->effect.mpObject)->IsPlaying()) {
             result = true;
@@ -1435,9 +1473,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
             result = true;
         if (eff->sound_id && AudioQueryA(eff->sound_id)) {
             result = true;
-            if ((pos.x - eff->last_sound_pos.x) * (pos.x - eff->last_sound_pos.x) +
-                (pos.y - eff->last_sound_pos.y) * (pos.y - eff->last_sound_pos.y) +
-                (pos.z - eff->last_sound_pos.z) * (pos.z - eff->last_sound_pos.z) >= 0.25f) {
+            if (LengthSquaredYZX(Difference(pos, eff->last_sound_pos)) >= 0.25f) {
                 AudioSetListener3v(eff->sound_id, (float*)&pos);
                 eff->last_sound_pos.x = pos.x;
                 eff->last_sound_pos.y = pos.y;
@@ -1445,10 +1481,9 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
             }
         }
         if (eff->model.mpObject) {
-            EffectTransformHost* target = (EffectTransformHost*)eff->model.mpObject;
-            target->msg.SetPos(pos);
-            target->msg.SetRot(rotMatrix);
             result = true;
+            ((EffectTransformHost*)eff->model.mpObject)->msg.SetPos(pos);
+            ((EffectTransformHost*)eff->model.mpObject)->msg.SetRot(rotMatrix);
         }
     }
     return result;

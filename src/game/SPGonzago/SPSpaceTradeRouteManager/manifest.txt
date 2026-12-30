@@ -24,3 +24,4 @@
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?WritePairMap@PairMapWriter@@YAXPAUDatabaseStream@1@PAUPairMap@1@@Z  01037fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??_GcSpaceTradeRouteManager@SP@@UAEPAXI@Z  010390a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?InsertNode@cTradeRouteTree@@QAEPAPAUcRouteNode@@PAPAU2@PAUcRBNodeBase@@PBVcTradeRoutePair@@E@Z  010380f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetOrInsertDefault@TradeRouteMap_s01038410@@QAEPAUcTradeRouteData_s01038410@@ABUTradeKey_s01038410@@@Z  010392f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

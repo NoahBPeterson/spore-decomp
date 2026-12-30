@@ -76,21 +76,14 @@ public:
     char pad5d[3];
     uint32_t mDanceEventIDs[6];                                         // +0x60
 };
+// One dance button: note the animation and the sound event of the dance, and light its button.
 #define DANCE_CASE(ID, N) \
-    case ID: { \
+    case ID: \
         KILL_SETI_AT(); \
-        int guid = mDanceMovesGUID[N]; \
-        int evt = mDanceEventIDs[N]; \
+        guid = mDanceMovesGUID[N]; \
+        evt = mDanceEventIDs[N]; \
         mEditorBaseMode->OnLayout(1, N); \
-        if (guid != (uint32_t)-1) { \
-            mPlayMode->WakeupCreature(); \
-            mPlayMode->ClearMomStates(); \
-            mAnim->PlayAnimation(*(uint32_t*)((char*)mEditorBaseMode + 0x364), guid, 1, 1, 0); \
-            if (evt != (uint32_t)-1) \
-                mEditorBaseMode->EmitEmotion(evt, -1, 1.0f, 0.0f); \
-        } \
-        return true; \
-    }
+        break;
 // ---- items of slice s0063aa90 end
 
 // @ 0x0063b290
@@ -123,6 +116,8 @@ void cSPPlayModeSubModeDance::Init(void* params)
 // @ 0x0063b330
 bool cSPPlayModeSubModeDance::HandleButton(uint32_t id)
 {
+    uint32_t guid = (uint32_t)-1;
+    uint32_t evt = (uint32_t)-1;
     if (id - 0x3e830f4 > 0x7c)
         return true;
     switch (id) {
@@ -135,6 +130,14 @@ bool cSPPlayModeSubModeDance::HandleButton(uint32_t id)
     default:
         return true;
     }
+    if (guid != (uint32_t)-1) {
+        mPlayMode->WakeupCreature();
+        mPlayMode->ClearMomStates();
+        mAnim->PlayAnimation(*(uint32_t*)((char*)mEditorBaseMode + 0x364), guid, 1, 1, 0);
+        if (evt != (uint32_t)-1)
+            mEditorBaseMode->EmitEmotion(evt, -1, 1.0f, 0.0f);
+    }
+    return true;
 }
 
 // @ 0x0063b570

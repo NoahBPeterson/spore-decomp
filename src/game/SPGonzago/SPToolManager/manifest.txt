@@ -57,3 +57,6 @@
 ../src/game/SPGonzago/SPToolManager.cpp  ?CreateToolFromToolID@cSPToolManager@@QAE_NPBUKey@@PAPAVcSPSpaceToolData_s0104_e060@@@Z  0104e340  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?SelectTool@cSPToolManager@@SAXPAUIToolOwner_s0104_e570@@PBUKey@@PAHH@Z  0104e570  /O2 /Ob2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104ff10@@YIHPAUCToolObject@@@Z  0104ff10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?GetRandomDiscoverableTool@cSPToolManager_s0105_0bb0@@QAEPAUKey3@@PAU2@@Z  010513a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?UpdateTuning@cSPSpaceToolData@@QAEXXZ  0104cf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?HandleMessage@cToolManager@@UAE_NIPAX@Z  01051850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -188,6 +188,16 @@ struct FixedSmallVector {
     }
 };
 
+// A FixedSmallVector that runs its elements' destructors, as EASTL's vector does.
+template <typename T, int N>
+struct FixedObjectVector : FixedSmallVector<T, N> {
+    explicit FixedObjectVector(int n) : FixedSmallVector<T, N>(n) {}
+    ~FixedObjectVector() {
+        for (T* p = this->mpBegin; p < this->mpEnd; ++p)
+            p->~T();
+    }
+};
+
 template<> __declspec(noalias) void FixedSmallVector<uint32_t, 16>::DoInsertValue(uint32_t* position, const uint32_t& value);
 
 struct IRefObject {
@@ -205,11 +215,11 @@ struct DataAccessor {
     DataAccessor() : mCount(0), mpData(0), mFormat(4), mStride(4), mpOwner(0) {}
     ~DataAccessor() { if (mpOwner) mpOwner->Release(); }
     __forceinline DataAccessor& operator=(const DataAccessor& x) {
-        IRefObject* p = x.mpOwner;
         mCount = x.mCount;
         mpData = x.mpData;
         mFormat = x.mFormat;
         mStride = x.mStride;
+        IRefObject* p = x.mpOwner;
         if (p != mpOwner) {
             if (p) p->AddRef();
             IRefObject* old = mpOwner;
@@ -311,8 +321,6 @@ __forceinline IMaterialManager* GetMaterialManager() { return (IMaterialManager*
 
 struct ShaderMapEntry { int key; ShaderDataItem* value; };
 struct ShaderMap { ShaderMapEntry* mpBegin; ShaderMapEntry* mpEnd; };
-struct DrawStats { int mVerts; int mBatches; };
-
 struct VertexBuffer {
     VertexDescription* mpDesc;                                  // +0x00
     void* mpD3dVB;                                              // +0x04
@@ -619,7 +627,47 @@ static inline void ExpandPoint(Box6& box, const float* pt)
     }
 }
 
-struct Box { float mn[3]; float mx[3]; Box() {} Box(const Box& o) { mn[0]=o.mn[0]; mn[1]=o.mn[1]; mn[2]=o.mn[2]; mx[0]=o.mx[0]; mx[1]=o.mx[1]; mx[2]=o.mx[2]; } };
+// A corner or size of a bounding box; the file indexes it by axis and by member.
+struct BoxPoint {
+    float x, y, z;
+    BoxPoint() {}
+    BoxPoint(float a, float b, float c) : x(a), y(b), z(c) {}
+    BoxPoint(const BoxPoint& o) : x(o.x), y(o.y), z(o.z) {}
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+inline BoxPoint operator+(const BoxPoint& a, const BoxPoint& b) { return BoxPoint(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline BoxPoint operator-(const BoxPoint& a, const BoxPoint& b) { return BoxPoint(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline BoxPoint operator*(const BoxPoint& a, float k) { return BoxPoint(a.x * k, a.y * k, a.z * k); }
+struct Box {
+    BoxPoint mn;
+    BoxPoint mx;
+    Box() {}
+    Box(const Box& o) : mn(o.mn), mx(o.mx) {}
+    Box(const BoxPoint& lo, const BoxPoint& hi) : mn(lo), mx(hi) {}
+    Box& operator=(const Box& o) { mx = o.mx; mn = o.mn; return *this; }
+    bool IsEmpty() const { return mn.x > mx.x; }
+    void Expand(const Box& e) {
+        if (IsEmpty()) {
+            mn = e.mn;
+            mx = e.mx;
+        } else {
+            if (mn.x > e.mn.x) mn.x = e.mn.x;
+            if (e.mx.x > mx.x) mx.x = e.mx.x;
+            if (mn.y > e.mn.y) mn.y = e.mn.y;
+            if (e.mx.y > mx.y) mx.y = e.mx.y;
+            if (mn.z > e.mn.z) mn.z = e.mn.z;
+            if (e.mx.z > mx.z) mx.z = e.mx.z;
+        }
+    }
+    float Area() const {
+        const BoxPoint d = mx - mn;
+        const float xy = d.x * d.y;
+        const float yz = d.y * d.z;
+        const float zx = d.z * d.x;
+        return (xy + yz + zx) * 2.0f;
+    }
+};
 struct SplitNode {
     int axis;
     float pos;
@@ -1564,8 +1612,8 @@ __declspec(noinline) SplitNode* __fastcall ResetSplitNodeBounds(SplitNode* self)
         static void Reset(Box& b) {
             const float kMax =  3.402823466e+38F;
             const float kMin = -3.402823466e+38F;
-            *(V3*)b.mn = V3(kMax);
-            *(V3*)b.mx = V3(kMin);
+            *(V3*)&b.mn = V3(kMax);
+            *(V3*)&b.mx = V3(kMin);
         }
     };
     BoxReset::Reset(self->left);
@@ -1603,94 +1651,73 @@ bool EvaluateSplitAxis(SplitNode* out, const Box* box, Box* const* items, unsign
 {
     SplitNode best;
     ResetSplitNodeBounds(&best);
-
-    Box b;
-    {
-        const Box& e0 = (*items)[idx[0]];
-        b.mn[0] = e0.mn[0]; b.mn[1] = e0.mn[1]; b.mn[2] = e0.mn[2];
-        b.mx[0] = e0.mx[0]; b.mx[1] = e0.mx[1]; b.mx[2] = e0.mx[2];
-    }
-    for (unsigned i = 1; i < n; ++i) {
-        const Box& e = (*items)[idx[i]];
-        if (!(b.mn[0] > b.mx[0])) {
-            if (e.mn[0] < b.mn[0]) b.mn[0] = e.mn[0];
-            if (b.mx[0] < e.mx[0]) b.mx[0] = e.mx[0];
-            if (e.mn[1] < b.mn[1]) b.mn[1] = e.mn[1];
-            if (b.mx[1] < e.mx[1]) b.mx[1] = e.mx[1];
-            if (e.mn[2] < b.mn[2]) b.mn[2] = e.mn[2];
-            if (b.mx[2] < e.mx[2]) b.mx[2] = e.mx[2];
-        } else {
-            b = e;
-        }
-    }
+    Box b((*items)[idx[0]]);
+    for (unsigned i = 1; i < n; i++)
+        b.Expand((*items)[idx[i]]);
 
     float parentArea;
     {
-        float dy = box->mx[1] - box->mn[1];
-        float dz = box->mx[2] - box->mn[2];
-        float dx = box->mx[0] - box->mn[0];
-        parentArea = ((dz * dx) + (dy * dx) + (dz * dy)) * 2.0f;
+        const BoxPoint d = box->mx - box->mn;
+        const float xy = d.x * d.y;
+        const float zx = d.z * d.x;
+        const float yz = d.y * d.z;
+        const float sides = xy + zx;
+        parentArea = (sides + yz) * 2.0f;
     }
     float bestCost = parentArea;
-    unsigned a = 0;
-    do {
-        Box c;
-        memcpy(&c, box, sizeof(Box));
-        c.mx[a] = b.mx[a];
-        float cost = SurfaceArea(c);
-        if (cost < bestCost) {
-            best.axis = (int)a;
-            best.pos = b.mx[a];
-            best.nLeft = n;
-            best.nRight = 0;
-            memcpy(&best.left, &b, sizeof(Box));
-            Box inv;
-            inv.mn[0] = box->mx[0]; inv.mn[1] = box->mx[1]; inv.mn[2] = box->mx[2];
-            inv.mx[0] = box->mn[0]; inv.mx[1] = box->mn[1]; inv.mx[2] = box->mn[2];
-            memcpy(&best.right, &inv, sizeof(Box));
-            bestCost = cost;
+    Box c;
+    for (unsigned axis = 0; axis < 3; axis++) {
+        {
+            c = *box;
+            c.mx[axis] = b.mx[axis];
+            const float cost = c.Area();
+            if (cost < bestCost) {
+                bestCost = cost;
+                best.axis = axis;
+                best.pos = b.mx[axis];
+                best.nLeft = n;
+                best.nRight = 0;
+                best.left = b;
+                best.right = Box(box->mx, box->mn);
+            }
         }
-        memcpy(&c, box, sizeof(Box));
-        c.mn[a] = b.mn[a];
-        cost = SurfaceArea(c);
-        if (cost < bestCost) {
-            best.axis = (int)a;
-            best.pos = b.mn[a];
-            best.nLeft = 0;
-            best.nRight = n;
-            Box inv;
-            inv.mn[0] = box->mx[0]; inv.mn[1] = box->mx[1]; inv.mn[2] = box->mx[2];
-            inv.mx[0] = box->mn[0]; inv.mx[1] = box->mn[1]; inv.mx[2] = box->mn[2];
-            memcpy(&best.left, &inv, sizeof(Box));
-            memcpy(&best.right, &b, sizeof(Box));
-            bestCost = cost;
+        {
+            c = *box;
+            c.mn[axis] = b.mn[axis];
+            const float cost = c.Area();
+            if (cost < bestCost) {
+                bestCost = cost;
+                best.axis = axis;
+                best.pos = b.mn[axis];
+                best.nLeft = 0;
+                best.nRight = n;
+                best.left = Box(box->mx, box->mn);
+                best.right = b;
+            }
         }
-        ++a;
-    } while (a < 3);
-
-    if (parentArea * 0.6f > bestCost) {
+    }
+    if (bestCost < parentArea * 0.6f) {
         *out = best;
         return true;
     }
 
-    b.mn[0] = (b.mx[0] + b.mn[0]) * 0.5f;
-    b.mn[1] = (b.mx[1] + b.mn[1]) * 0.5f;
-    b.mn[2] = (b.mx[2] + b.mn[2]) * 0.5f;
+    BoxPoint center = (b.mx + b.mn) * 0.5f;
     float bestSplit = 1.0f;
-    for (unsigned a = 0; a < 3; ++a) {
-        best.axis = (int)a;
-        best.pos = b.mn[a];
+    for (unsigned axis = 0; axis < 3; axis++) {
+        best.axis = axis;
+        best.pos = center[axis];
         PartitionSplitNode(&best, box, items, idx, (int)n);
-        float cost = (float)ComputeSplitCost((float*)box, (int)&best);
-        if (best.nLeft != 0 && best.nRight != 0 && cost < bestSplit) {
-            *out = best;
+        const float cost = (float)ComputeSplitCost((float*)box, (int)&best);
+        if (best.nLeft > 0 && best.nRight > 0 && cost < bestSplit) {
             bestSplit = cost;
+            *out = best;
         }
     }
-    if (!(bestSplit < 0.95f))
-        return false;
-    PartitionSplitNode(out, box, items, idx, (int)n);
-    return true;
+    if (bestSplit < 0.95f) {
+        PartitionSplitNode(out, box, items, idx, (int)n);
+        return true;
+    }
+    return false;
 }
 
 
@@ -1849,55 +1876,94 @@ RefObjView::RefObjView(int arg)
     mField20 = 0;
 }
 
+// The counters StreamMeshToRw adds to.
+struct StreamStats {
+    char mPad00[0x20];
+    int mVerts;                                                 // +0x20
+    int mPad24;
+    int mBatches;                                               // +0x28
+};
+
+struct ShaderMapRange { ShaderMapEntry* first; ShaderMapEntry* second; };
+
+static __forceinline ShaderMapEntry* LowerBound(ShaderMapEntry* first, ShaderMapEntry* last, const int& key)
+{
+    int n = last - first;
+    while (n > 0) {
+        const int half = n >> 1;
+        ShaderMapEntry* const middle = first + half;
+        if (middle->key < key) {
+            first = middle + 1;
+            n -= half + 1;
+        } else {
+            n = half;
+        }
+    }
+    return first;
+}
+
+static __forceinline ShaderMapRange EqualRange(const ShaderMap& map, const int& key)
+{
+    ShaderMapRange range;
+    ShaderMapEntry* const lower = LowerBound(map.mpBegin, map.mpEnd, key);
+    range.first = lower;
+    range.second = (lower == map.mpEnd || key < lower->key) ? lower : lower + 1;
+    return range;
+}
+
+static __forceinline ShaderMapEntry* FindShader(const ShaderMap& map, const int& key)
+{
+    const ShaderMapRange range = EqualRange(map, key);
+    return range.first != range.second ? range.first : map.mpEnd;
+}
+
+static __forceinline bool HasData(const DataAccessor& a) { return a.mpData != 0; }
+static __forceinline const int& Smaller(const int& a, const int& b) { return b < a ? b : a; }
+
 // @ 0x0072ace0
 namespace SP {
-void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPush, ShaderMap* shaderMap, int materialId, EmbeddedState* state)
+void StreamMeshToRw(SourceMesh* mesh, StreamStats* stats, ShaderDataItem* extraPush, ShaderMap* shaderMap, int materialId, EmbeddedState* state)
 {
-    DataAccessor materials;
     EmbeddedState* defaultState = 0;
+    DataAccessor materials;
     if (state) {
         defaultState = state;
     } else if (materialId) {
         defaultState = GetMaterialManager()->GetMaterial(materialId)->mpState;
     } else {
-        bool lookup = true;
         int idx = FindElement(mesh, 0x15, 0, 6, 0xe);
-        if (idx >= 0) {
+        if (idx >= 0)
             materials = mesh->mpElements[idx].mData;
-            if (materials.mpData)
-                lookup = false;
-        }
-        if (lookup)
+        if (!HasData(materials))
             defaultState = GetMaterialManager()->GetMaterial((uint32_t)0x9f84a565)->mpState;
     }
 
-    int numSubMeshes = mesh->mSubMeshes.size();
-    for (int subIdx = 0; subIdx < numSubMeshes; ++subIdx) {
-        SubMesh* sub = &mesh->mSubMeshes.mpBegin[subIdx];
-        FixedSmallVector<int, 16> rwDecls;
-        FixedSmallVector<int, 16> d3dTypes;
-        FixedSmallVector<ElementRef, 16> refs;
+    for (int i = 0, numSubMeshes = mesh->mSubMeshes.size(); i < numSubMeshes; ++i) {
+        const SubMesh& sub = mesh->mSubMeshes[i];
+        FixedObjectVector<uint32_t, 16> rwDecls(0);
+        FixedObjectVector<uint32_t, 16> d3dTypes(0);
+        FixedObjectVector<ElementRef, 16> refs(0);
 
-        int numRefs = sub->mElements.size();
+        int numRefs = mesh->mSubMeshes[i].mElements.size();
         for (int j = 0; j < numRefs; ++j) {
-            MeshElement* e = &mesh->mpElements[sub->mElements.mpBegin[j].mElement];
-            int d3d = ToD3DDeclType(e->mDataType);
-            int rw = ToRwDecl(e->mSemantic, e->mSemanticIndex);
-            if (rw != -1 && d3d != -1 && e->mStream < 4) {
+            const MeshElement& e = mesh->mpElements[mesh->mSubMeshes[i].mElements[j].mElement];
+            uint32_t d3d = ToD3DDeclType(e.mDataType);
+            uint32_t rw = ToRwDecl(e.mSemantic, e.mSemanticIndex);
+            if (rw != (uint32_t)-1 && d3d != (uint32_t)-1 && e.mStream < 4) {
                 rwDecls.push_back(rw);
                 d3dTypes.push_back(d3d);
-                refs.push_back(sub->mElements.mpBegin[j]);
+                refs.push_back(mesh->mSubMeshes[i].mElements[j]);
             }
         }
         if (rwDecls.empty())
             continue;
 
-        int numElems = rwDecls.size();
-        VertexDescription* vd = (VertexDescription*)VectorDescr(numElems);
+        VertexDescription* vd = (VertexDescription*)VectorDescr(rwDecls.size());
         vd->lockFlags |= 2;
-        for (int k = 0; k < numElems; ++k) {
-            vd->elements[k].rwDecl = rwDecls.mpBegin[k];
-            vd->elements[k].type = (uint8_t)d3dTypes.mpBegin[k];
+        int numDecls = rwDecls.size();
+        for (int k = 0; k < numDecls; ++k) {
+            vd->elements[k].rwDecl = rwDecls[k];
+            vd->elements[k].type = (uint8_t)d3dTypes[k];
         }
         vd->Finalize();
         BuildState* bs = CreateVertexBuffer(0x80000002, 0);
@@ -1907,37 +1973,26 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
         DestroyBuildState(bs);
 
         int numPrims = mesh->mPrims.size();
-        for (int pi = 0; pi < numPrims; ++pi) {
-            PrimitiveGroup* prim = &mesh->mPrims.mpBegin[pi];
-            if (prim->mSubMesh != subIdx)
+        for (int p = 0; p < numPrims; ++p) {
+            if (mesh->mPrims[p].mSubMesh != i)
                 continue;
+            const PrimitiveGroup* const pPrim = &mesh->mPrims[p];
+            const PrimitiveGroup& prim = *pPrim;
             EmbeddedState* mat = defaultState;
             if (materials.mpData)
-                mat = GetMaterialManager()->GetMaterial(*(uint32_t*)(materials.mpData + materials.mStride * prim->mMaterial))->mpState;
-            int primType = kRwPrimTypes[prim->mPrimType];
+                mat = GetMaterialManager()->GetMaterial(*materials.At<uint32_t>(prim.mMaterial))->mpState;
+            int primType = kRwPrimTypes[prim.mPrimType];
             int scratch;
             CompiledStateBegin(compiled, &scratch);
             pushShaderDataNull();
             SetShaderData(mat);
             mat->Dispatch();
             if (shaderMap && mat && (mat->mSoftStateDirty & 8)) {
-                int* data = mat->D3D9GetShaderData(0x20f);
+                const int* data = mat->D3D9GetShaderData(0x20f);
                 if (data) {
-                    ShaderMapEntry* first = shaderMap->mpBegin;
-                    ShaderMapEntry* last = shaderMap->mpEnd;
-                    int n = (int)(last - first);
-                    while (n > 0) {
-                        int half = n >> 1;
-                        if (first[half].key < *data) {
-                            first += half + 1;
-                            n -= half + 1;
-                        } else
-                            n = half;
-                    }
-                    if (first == last || *data < first->key || first == first + 1)
-                        first = last;
-                    if (first != last && first->value)
-                        first->value->Push();
+                    ShaderMapEntry* const entry = FindShader(*shaderMap, *data);
+                    if (entry != shaderMap->mpEnd && entry->value)
+                        entry->value->Push();
                 }
             }
             if (extraPush)
@@ -1951,33 +2006,37 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
             GlobalState_D3D9Sync();
 
             int maxChunk = 0x8000 / vd->stride;
-            int remaining = prim->mEnd - prim->mStart;
-            int cur = prim->mStart;
+            int remaining = prim.mEnd - prim.mStart;
+            int cur = prim.mStart;
             while (remaining > 0) {
-                int chunk = ((remaining < maxChunk ? remaining : maxChunk) / 3) * 3;
-                char* dst = (char*)StateCacheBegin((void*)chunk);
-                if (dst) {
-                    int end = cur + chunk;
-                    if (sub->mIndexTables.mpBegin == sub->mIndexTables.mpEnd) {
-                        for (int k = cur; k < end; ++k) {
-                            uint32_t idx = sub->mIndices.Index(k);
+                int chunk = (Smaller(maxChunk, remaining) / 3) * 3;
+                void* const data = StateCacheBegin((void*)chunk);
+                if (data) {
+                    char* dst = (char*)data;
+                    if (sub.mIndexTables.mpBegin != sub.mIndexTables.mpEnd) {
+                        const int last = cur + chunk;
+                        for (int k = cur; k < last; ++k) {
+                            uint32_t idx = sub.mIndices.Index(k);
                             int nref = refs.size();
                             for (int j = 0; j < nref; ++j) {
-                                MeshElement* e = &mesh->mpElements[refs.mpBegin[j].mElement];
-                                int size = e->mData.mFormat;
-                                memcpy(dst, e->mData.mpData + e->mData.mStride * idx, size);
+                                const DataAccessor& src = mesh->mpElements[refs[j].mElement].mData;
+                                uint32_t row = sub.mIndexTables[refs[j].mIndexTable].Index(idx);
+                                const char* const source = src.At<char>(row);
+                                int size = src.mFormat;
+                                memcpy(dst, source, size);
                                 dst += size;
                             }
                         }
                     } else {
-                        for (int k = cur; k < end; ++k) {
-                            uint32_t idx = sub->mIndices.Index(k);
+                        const int last = cur + chunk;
+                        for (int k = cur; k < last; ++k) {
+                            uint32_t idx = sub.mIndices.Index(k);
                             int nref = refs.size();
                             for (int j = 0; j < nref; ++j) {
-                                MeshElement* e = &mesh->mpElements[refs.mpBegin[j].mElement];
-                                uint32_t tidx = sub->mIndexTables.mpBegin[refs.mpBegin[j].mIndexTable].Index(idx);
-                                int size = e->mData.mFormat;
-                                memcpy(dst, e->mData.mpData + e->mData.mStride * tidx, size);
+                                const DataAccessor& src = mesh->mpElements[refs[j].mElement].mData;
+                                const char* const source = src.At<char>(idx);
+                                int size = src.mFormat;
+                                memcpy(dst, source, size);
                                 dst += size;
                             }
                         }
@@ -1986,8 +2045,8 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
                 }
                 stats->mVerts += chunk;
                 stats->mBatches++;
-                remaining -= chunk;
                 cur += chunk;
+                remaining -= chunk;
             }
             FUN_00777c10();
             StateCacheClearCount();

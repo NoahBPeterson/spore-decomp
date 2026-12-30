@@ -454,7 +454,7 @@ struct NounMgr {
     VecP* GetAll();                          // 0x00ace2c0
 };
 struct CommMgr {
-    void AddEntry(int empire, int ctx, int text, uint32_t key, void* obj, int a, int b); // 0x00aeb160
+    void AddEntry(int empire, int ctx, int text, uint32_t key, void* obj, int a, int b); // 0x00aeb7a0
 };
 struct StarRec {
 };
@@ -1670,8 +1670,9 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         if (F<uint32_t>(0x44) == 0x809ab04a)
             ((cSPMission_s00c4_7a10*)Mis())->TriggerUIUpdate();
         break;
-    case 0x248975f:
-        if (F<uint32_t>(0x1c0) == 0x19ec2c8b) {
+    case 0x248975f: {
+        switch (F<uint32_t>(0x1c0)) {
+        case 0x19ec2c8b:
             if (F<int>(0x1bc) == 0) {
                 Mission* mi = Mis();
                 void* target = m->f10;
@@ -1698,10 +1699,13 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                 }
             }
             break;
+        case 0x7ecbe6f5:
+            if (F<uint32_t>(0x44) == 0x809ab04a)
+                ((cSPMission_s00c4_7a10*)Mis())->TriggerUIUpdate();
+            break;
         }
-        if (F<uint32_t>(0x44) == 0x809ab04a)
-            ((cSPMission_s00c4_7a10*)Mis())->TriggerUIUpdate();
         break;
+    }
     case 0x2e9977e:
         if (F<uint32_t>(0x1c0) == 0x6d5c48c) {
             uint8_t* src = m->src;
@@ -1718,33 +1722,38 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         }
         break;
     case 0x3029f12: {
-        Mission* mi = Mis();
-        void* model = ((SP::cSPMission*)mi)->GetSourcePlanet();
+        void* model = ((SP::cSPMission*)Mis())->GetSourcePlanet();
         if (SP::GetActivePlanet() != model) break;
         if (!F<uint8_t>(0x214)) break;
-        bool hasTarget = m->f10 != 0;
         uint8_t* src = m->src;
+        bool hasTarget = m->f10 != 0;
         if (!src) break;
-        PosProv* pp = 0;
+        Vec3 pos;
+        bool ok = false;
         switch ((int)F<uint32_t>(0x1c0)) {
         case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
             AnimItem* a = FUN_00c4bbe0(src);
-            if (a && FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8)))
-                pp = (PosProv*)((char*)a + 0xc0);
+            if (a && FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8))) {
+                pos = *((PosProv*)((char*)a + 0xc0))->GetPos();
+                ok = true;
+            }
             break;
         }
         case (int)0xbfb44ccc: {
             ArtItem* a = FUN_00c52220(src);
             if (a && *(int*)((char*)a + 0x658) == 4 &&
-                FUN_004eb930(a->GetKey(&f12art1), &F<Key_s00c5_4110>(0x1f4)))
-                pp = (PosProv*)((char*)a + 0x34);
+                FUN_004eb930(a->GetKey(&f12art1), &F<Key_s00c5_4110>(0x1f4))) {
+                pos = *((PosProv*)((char*)a + 0x34))->GetPos();
+                ok = true;
+            }
             break;
         }
         case 0x19ec2c8b: {
             ArtItem* a = FUN_00c52220(src);
             if (a && FUN_004eb930(a->GetKey(&f12art2), &F<Key_s00c5_4110>(0x1c4))) {
-                pp = (PosProv*)((char*)a + 0x34);
-                F<Vec3>(0x1d0) = *pp->GetPos();
+                pos = *((PosProv*)((char*)a + 0x34))->GetPos();
+                F<Vec3>(0x1d0) = pos;
+                ok = true;
             }
             break;
         }
@@ -1752,14 +1761,18 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             Key_s00c5_4110* kp = &F<Key_s00c5_4110>(0x1dc);
             if (KeyNe(kp, kInvalidItemID)) {
                 PlantItem* a = FUN_00c52240(src);
-                if (a && FUN_004eb930(a->GetKey(&f12plant), kp))
-                    pp = (PosProv*)((char*)a + 0x34);
+                if (a && FUN_004eb930(a->GetKey(&f12plant), kp)) {
+                    pos = *((PosProv*)((char*)a + 0x34))->GetPos();
+                    ok = true;
+                }
             } else {
                 kp = &F<Key_s00c5_4110>(0x1e8);
                 if (KeyNe(kp, kInvalidItemID)) {
                     AnimItem* a = FUN_00c52260(src);
-                    if (a && FUN_004eb930(a->GetKey(), kp))
-                        pp = (PosProv*)((char*)a + 0xc0);
+                    if (a && FUN_004eb930(a->GetKey(), kp)) {
+                        pos = *((PosProv*)((char*)a + 0xc0))->GetPos();
+                        ok = true;
+                    }
                 }
             }
             break;
@@ -1767,57 +1780,53 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         default:
             break;
         }
-        if (!pp) break;
-        Vec3 pos = *pp->GetPos();
-        if (!hasTarget) break;
-        bool completed = false;
-        {
+        if (ok && hasTarget) {
+            struct FetchTargetPos { char pad[0x120]; PosProv position; };
+            bool completed = false;
             float r = F<float>(0x218);
             float r2 = r * r;
             VecP* list = ((NounMgr*)SP::NounManager())->GetAll();
-            for (uint8_t** it = list->b; it != list->e; ++it) {
-                PosProv* o = (PosProv*)(*it + 0x120);
-                Vec3* p = o->GetPos();
-                float dz = p->z - pos.z, dy = p->y - pos.y, dx = p->x - pos.x;
-                if (r2 > dz * dz + dy * dy + dx * dx) {
-                    ((cSPMissionFetch*)mi)->EnterStateTwo();
+            for (uint8_t** it = list->b, **end = list->e; it != end; ++it) {
+                Vec3* p = ((FetchTargetPos*)*it)->position.GetPos();
+                float dx = p->x - pos.x;
+                float dy = p->y - pos.y;
+                float dz = p->z - pos.z;
+                if (r2 > dx * dx + dy * dy + dz * dz) {
+                    ((cSPMissionFetch*)Mis())->EnterStateTwo();
                     completed = true;
                     break;
                 }
             }
-        }
-        if (!completed) {
-            WStr text;
-            ((::cSPMission_s00c4_7a10*)mi)->GetText(0x959d4317, &text);
-            void* ev = (void *)(SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0));
-            ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText((unsigned int)(ev), (wchar_t const*)(text.mpBegin));
-            ((::O_00c48e50*)mi)->push((unsigned int)(ev));
+            if (!completed) {
+                WStr text;
+                ((::cSPMission_s00c4_7a10*)Mis())->GetText(0x959d4317, &text);
+                void* ev = (void *)(SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0));
+                ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText((unsigned int)(ev), (wchar_t const*)(text.mpBegin));
+                ((::O_00c48e50*)Mis())->push((unsigned int)(ev));
+            }
         }
         break;
     }
     case 0x3029f11: {
         Mission* mi = Mis();
-        void* tp = ((SP::cSPMission*)mi)->GetTargetPlanet();
         bool proceed = false;
-        if (tp == 0) {
-            if (F<uint32_t>(0x1c0) == 0x7ecbe6f5) {
-                ArtItem* a = FUN_00c52220(m->src);
-                if (a) proceed = SP::IsItemARare((unsigned int*)(a->GetKey(&f11rare)));
-            }
-        } else {
-            void* tp2 = ((SP::cSPMission*)mi)->GetTargetPlanet();
-            uint8_t* src = m->src;
-            if (SP::GetActivePlanet() == tp2 && src) {
+        uint8_t* item = m->src;
+        if (((SP::cSPMission*)mi)->GetTargetPlanet() != 0) {
+            if (SP::GetActivePlanet() == ((SP::cSPMission*)mi)->GetTargetPlanet()) {
+                uint8_t* src = m->src;
+                if (src) {
                 switch ((int)F<uint32_t>(0x1c0)) {
                 case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
                     AnimItem* a = FUN_00c4bbe0(src);
-                    if (a) proceed = FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
+                    if (a && FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8)))
+                        proceed = true;
                     break;
                 }
                 case (int)0xbfb44ccc: {
                     ArtItem* a = FUN_00c52220(src);
-                    if (a && *(int*)((char*)a + 0x658) == 4)
-                        proceed = FUN_004eb930(a->GetKey(&f11art1), &F<Key_s00c5_4110>(0x1f4));
+                    if (a && *(int*)((char*)a + 0x658) == 4 &&
+                        FUN_004eb930(a->GetKey(&f11art1), &F<Key_s00c5_4110>(0x1f4)))
+                        proceed = true;
                     break;
                 }
                 case 0x19ec2c8b: {
@@ -1831,39 +1840,51 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                 case 0x2dc69129: case 0x6d5c48c: case 0x736c417f: {
                     if (KeyNe(&F<Key_s00c5_4110>(0x1dc), kInvalidItemID)) {
                         PlantItem* a = FUN_00c52240(src);
-                        if (a) proceed = FUN_004eb930(a->GetKey(&f11plant), &F<Key_s00c5_4110>(0x1dc));
+                        if (a && FUN_004eb930(a->GetKey(&f11plant), &F<Key_s00c5_4110>(0x1dc)))
+                            proceed = true;
                     } else if (KeyNe(&F<Key_s00c5_4110>(0x1e8), kInvalidItemID)) {
                         AnimItem* a = FUN_00c52260(src);
-                        if (a) proceed = FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
+                        if (a && FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8)))
+                            proceed = true;
                     }
                     break;
                 }
                 default:
                     break;
                 }
+                }
+            }
+        } else {
+            if (F<uint32_t>(0x1c0) == 0x7ecbe6f5) {
+                ArtItem* a = FUN_00c52220(item);
+                if (a && SP::IsItemARare((unsigned int*)(a->GetKey(&f11rare))))
+                    proceed = true;
             }
         }
-        if (!proceed) break;
-        if (F<uint8_t>(0x214)) {
-            if (F<uint32_t>(0x44) != 0xbb448992) break;
-            if (F<int>(0x1bc) != 0) break;
-            mi->FUN_00c5ed90(1);
-            void* obj = F<void*>(0x148);
-            if (!obj) obj = mi;
-            int owner = *(int*)((char*)((SP::cSPMission*)mi)->GetSourcePlanet() + 0x13c);
-            int empire = *(int*)((char*)((SP::cSPMission*)mi)->GetOwnerEmpire() + 0x84);
-            int text = SlotId(mi);
-            int ctx = ((int)((::cStarRecordRef_s00ce_6950*)owner)->GetCommContext());
-            ((CommMgr*)SP::GetCommManager())->AddEntry(empire, ctx, text, 0x932a66fe, obj, 0, 0);
-        } else {
-            void* pl = SP::GetActivePlanet();
-            if (pl) ((SP::cSPMission_s00c4_6ab0*)mi)->FUN_00c47180((unsigned int)(*(void**)((char*)pl + 0x13c)));
-            ((cSPMissionFetch*)mi)->EnterStateTwo();
+        if (proceed) {
+            if (F<uint8_t>(0x214)) {
+                if (F<uint32_t>(0x44) == 0xbb448992 && F<int>(0x1bc) == 0) {
+                    mi->FUN_00c5ed90(1);
+                    struct Empire {
+                        char pad[0x84]; int mPoliticalID;
+                        int GetPoliticalID() const { return mPoliticalID; }
+                    };
+                    ((CommMgr*)SP::GetCommManager())->AddEntry(
+                        ((Empire*)((SP::cSPMission*)mi)->GetOwnerEmpire())->GetPoliticalID(),
+                        (int)((::cStarRecordRef_s00ce_6950*)PlanetRecord(((SP::cSPMission*)mi)->GetSourcePlanet()))->GetCommContext(),
+                        ((int(__thiscall*)(Mission*))(*(void***)mi)[0xa4 / 4])(mi),
+                        0x932a66fe, F<void*>(0x148) ? F<void*>(0x148) : mi, 0, 0);
+                }
+            } else {
+                void* pl = SP::GetActivePlanet();
+                if (pl) ((SP::cSPMission_s00c4_6ab0*)mi)->FUN_00c47180((unsigned int)(*(void**)((char*)pl + 0x13c)));
+                ((cSPMissionFetch*)mi)->EnterStateTwo();
+            }
         }
         break;
     }
     }
-    BaseHandleMessage(msg, m);
+    ((SP::cSPMission*)Mis())->SP::cSPMission::HandleMessage(msg, m);
 }
 
 int FindNearestNoun(Key_s00c5_4110* pKey, void* out);   // 0x00c54e50, SPGonzago/_at_00c54e50.cpp

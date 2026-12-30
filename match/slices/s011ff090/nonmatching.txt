@@ -1,9 +1,1 @@
 # va  diff-bytes  reason
-# RenderWare 4 core (VC .NET 2003, /GL+/LTCG).  The three array/interpolation kernels cannot
-# reproduce the original single-object bytes: the original was built with /GL+/LTCG and its
-# register allocation spans the inlined slerp/lerp call boundaries, so no source shape emits the
-# same instruction selection/frame.  They are complete behavioural reconstructions and pass the
-# equivalence check.  The eight small helpers are behaviourally exact but still differ in
-# branch layout / leaf code shape, so they are byte-inexact too.
-# flags: /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE   (equivalence verdict in parentheses)
-011ff090  1514  BlendQuatArray (1083 vs 1514 bytes): complete behavioural reconstruction of the 2-D quat/scalar blend; /GL+/LTCG caller -- inline slerp path, frame layout and loop bodies differ (equiv PASS)

@@ -17,7 +17,6 @@
 ../src/game/Havok/_at_01090000.cpp  ??1hkPoweredHingeConstraintData@@UAE@XZ  01092d80  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?getConstraintInfo@hkPoweredChainData@@UBEXAAUhkConstraintInfo@@@Z  01093660  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?getRuntimeInfo@hkPoweredChainData@@UBEXVhkBool_s0109_2e10@@AAURuntimeInfo@hkConstraintData_s0109_2e10@@@Z  010936a0  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?quaternionError@@YAXABVhkQuaternion_s0109_2e10@@0AAVhkVector4_s0109_2e10@@@Z  010936c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?AdjustCost@cSPToolStrategy@SP@@QAEHH@Z  010937e0  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ??1hkPoweredChainData@@UAE@XZ  01093810  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?calcMotorData@hkPositionConstraintMotor@@UAEXABVhkConstraintMotorInput_s0109_38e0__motors@@AAVhkConstraintMotorOutput_s0109_38e0__motors@@@Z  01094210  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -96,3 +95,6 @@
 ../src/game/Havok/_at_01090000.cpp  ??0hkBoxMotion_s0109_8140@@QAE@ABUhkVector4_s00ae_f610@@0@Z  01098140  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?calcStatistics@hkCachingShapePhantom_s0109_7170@@UBEXPAVhkStatisticsCollector_s0109_7170@@@Z  010979d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?setPositionAndLinearCast@hkCachingShapePhantom_s0109_7170@@UAEXABVhkVector4_s0109_7170@@ABUhkLinearCastInput_s0109_7170@@AAVhkCdPointCollector_s0109_7170@@PAV4@@Z  010973e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?stepCollide@hkDiscreteSimulation_s0109a200@@QAEXPAVhkWorld_s00ae_f610@@ABUhkStepInfo_s0109a200@@@Z  0109a200  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?applyForcesAndBuildAccumulator@hkFixedRigidMotion_s0109_7170@@UAEPAVhkVelocityAccumulator_s0109_7170@@ABVhkStepInfo_s0109_7170@@PAV2@@Z  01097170  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?executeAllPending@hkWorldOperationQueue_s0109_b490@@QAEXXZ  0109b490  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -18,6 +18,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cViewer.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cHerd.h"
+#include "SP/cNounDefinition.h"
+#include "SP/cSpeciesArchetype.h"
+#include <new>
 #include "SP/cSpeciesProfile.h"
 #include "SP/cSPCreatureAnimal.h"
 #include "SP/cPlanetModel.h"
@@ -27,6 +30,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cEgg.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+#include <stddef.h>
 #include "sse_helpers.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/cSpatialObject.h"
@@ -354,7 +358,9 @@ class cNest_s00c6_a550
 
     unsigned char pad000[0x2c];
     RefObj* mpOwner2c;                          // 0x2c
-    unsigned char pad030[0xd0 - 0x30];
+    unsigned char pad030[0xa9 - 0x30];
+    bool mbEnabled;                             // 0xa9
+    unsigned char pad0aa[0xd0 - 0xaa];
     void* mp0d0;                                // 0xd0
     unsigned char pad0d4[0x120 - 0xd4];
     u8 mbShowPlacement;                         // 0x120
@@ -519,12 +525,12 @@ extern "C" bool  __cdecl FUN_00c8a550(void* so, void* modelWorld) throw(...);   
 
 // ---- items of slice s00c6e710 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef          int   s32;
-void* __cdecl FUN_00b20e40(void* self, void*, void*); // 0x00b20e40 cGameNounManager::CreateDebugNoun
-void* __cdecl FUN_00b5f950(void* self, void*);    // 0x00b5f950 AutoRefCount::operator=<IWinText>
-
+#include "SPGameNounManagerCallees.h"
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template<> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*); // 0x00b5f950
+SP::cSpeciesProfile_s004d_f2d0* FUN_00b9a750(unsigned group, unsigned archetype, unsigned generation, int previous, bool* found);
 float __cdecl PickScaledValue(float x);           // 0x00c6a180 herd-scale helper
-void* __cdecl FUN_00b9a750(u32 id, void* a, int b, int c, void* out); // 0x00b9a750 create-object helper
-void* __cdecl FUN_00c6e200(void* self, void*, int); // 0x00c6e200 cHerd::UpdateFromArchetype
 extern const u8 kAxisPermutations[24] = {0,1,2,0, 1,2,0,0, 2,0,1,0, 0,1,2,0, 2,0,1,0, 1,2,0,0};   // 0x014718b8 component order per dominant axis
 // ---- items of slice s00c6e710 end
 
@@ -997,7 +1003,8 @@ namespace Simulator {
 typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-typedef void  (*ReadTextFunction_t)(const string8_s0134_d380&, void*);
+typedef void (*ReadTextFunction_t)(eastl::basic_string<char, eastl::allocator>&, void*);
+typedef void (*HerdWriteTextFunction_t)(eastl::basic_string<char, eastl::allocator>&, void*);
 }
 namespace Simulator {
 typedef void  (*WriteTextFunction_t)(char*, void*);
@@ -1035,9 +1042,10 @@ extern "C" bool FUN_00ae3310_00ae3310(ProfileParent*, void*) throw(...);   // 0x
 namespace Simulator {
 struct Attribute
 {
+    Attribute() {}
     Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
               ReadFunction_t pRead, WriteFunction_t pWrite,
-              ReadTextFunction_t pReadText, WriteTextFunction_t pWriteText,
+              ReadTextFunction_t pReadText, HerdWriteTextFunction_t pWriteText,
               ValidateFunction_t pValidate, ToXmlFunction_t pToXml,
               SetDefaultFunction_t pSetDefault = 0)
     {
@@ -1067,19 +1075,16 @@ struct Attribute
     /* 24h */ ReadFunction_t readFunction;
     /* 28h */ WriteFunction_t writeFunction;
     /* 2Ch */ ReadTextFunction_t readTextFunction;
-    /* 30h */ WriteTextFunction_t writeTextFunction;
+    /* 30h */ HerdWriteTextFunction_t writeTextFunction;
     /* 34h */ ValidateFunction_t validateFunction;
     /* 38h */ ToXmlFunction_t toXmlFunction;
 };
 }
 namespace Simulator {
-struct Vec3Default { float x, y, z; };
-}
-namespace Simulator {
 float sDNAEvolutionThresholdDefault = 0.0f;   // 0x01693e3c
 }
 namespace Simulator {
-float sHerdDefaultVec3[3];             // 0x01693e40
+cSPVector3 sHerdDefaultVec3;             // 0x01693e40
 }
 namespace Simulator {
 unsigned int sHerdDefaultVec3Guard = 0;   // 0x01693e4c
@@ -1223,10 +1228,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-struct AttrStorage { char data[sizeof(Attribute)]; };
-}
-namespace Simulator {
-AttrStorage cHerd_sAttributes[43];   // 0x01577bc8
+Attribute cHerd_sAttributes[43];   // 0x01577bc8
 }
 // ---- items of slice s0134d380 end
 
@@ -1540,7 +1542,7 @@ namespace Simulator {
 template<typename T> void ReadTextInt(const string8_s0134_7830& text, void* pData);
 }
 namespace Simulator {
-template<typename T> bool AlwaysValid();
+template<typename T> bool AlwaysValid() { return true; }
 }
 namespace Simulator {
 bool Read_00ac8750_s0134_7830(ISerializerReadStream* pStream, void* pData);
@@ -3518,161 +3520,107 @@ void SP::cHerd::SetupEggs(int count)
     }
 }
 
-// @ 0x00c6e8f0
-u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, char* owner)
+// Herd-specific fields of the noun construction data.
+struct HerdInitData {
+    unsigned group;
+    unsigned reserved[2];
+    int size, personality;
+    unsigned skipNest;
+    float scale, hitpoints, damage, radius;
+    int activateLevel, deactivateLevel;
+};
+
+static __forceinline void AppendSpeciesKey(SP::HerdKeyList& keys, const EA::ResourceMan::Key& key)
 {
-  char* p = (char*)self;
-  float p0, p1, p2;
-  float* src = (float*)((owner != 0) ? owner : (p + 0x34));
-  p0 = src[0]; p1 = src[1]; p2 = src[2];
-  float a0 = (p0 < 0.0f) ? -p0 : p0;
-  float a1 = (p1 < 0.0f) ? -p1 : p1;
-  float a2 = (p2 < 0.0f) ? -p2 : p2;
-
-  // Choose the dominant axis and quantise the other two into [0,127].
-  s32 q0, q1; u32 axis;
-  if (a0 >= a2 && a1 >= a2) {
-    q0 = (s32)((p0 / p2 + 1.0f) * 64.0f);
-    q1 = (s32)((p1 / p2 + 1.0f) * 64.0f);
-    axis = (p2 < 0.0f) ? 1u : 0u;
-  } else if (a0 >= a1) {
-    q0 = (s32)((p2 / p1 + 1.0f) * 64.0f);
-    q1 = (s32)((p0 / a1 + 1.0f) * 64.0f);
-    axis = (p1 < 0.0f) ? 5u : 4u;
-  } else {
-    q0 = (s32)((p1 / p0 + 1.0f) * 64.0f);
-    q1 = (s32)((p2 / a0 + 1.0f) * 64.0f);
-    axis = (p0 < 0.0f) ? 3u : 2u;
-  }
-  if (q0 == 0x80) q0 = 0x7f;
-  if (q1 == 0x80) q1 = 0x7f;
-
-  // Turn the quantised pair back into a unit direction on the chosen axis.
-  u32 off = (axis >> 1) * 4;
-  const u8* perm = kAxisPermutations + off;
-  float c0 = (float)q0;
-  float c1 = (float)q1;
-  float v = (c0 + 0.5f) * 0.015625f - 1.0f;
-  float w = (c1 + 0.5f) * 0.015625f - 1.0f;
-  float inv = 1.0f / (float)sqrtf(v * v + w * w + 1.0f);
-  float sgn = (axis & 1) ? -v : v;
-  float dir[4];
-  dir[perm[0]] = sgn * inv;
-  dir[perm[1]] = w * inv;
-  dir[perm[2]] = sgn;
-  (void)sgn;
-  // Re-normalise the two quantised components by the unit length.
-  dir[0] = v * inv;
-  dir[1] = w * inv;
-
-  // Scale the orientation vector by the planet radius at that direction.
-  float local[3];
-  local[0] = dir[0];
-  local[1] = dir[1];
-  local[2] = dir[2];
-  void* pm = SP::PlanetModel();
-  float radius = ((cPlanetModel_s00b7_ea80*)pm)->GetRadiusAt((unsigned int)local);
-  local[0] = local[0] * radius;
-  local[1] = local[1] * radius;
-  local[2] = local[2] * radius;
-
-  u8 ok = ((SP::cGameData_s00b1_81d0*)self)->Init(def, (int)keys, (int)local);
-  if (ok == 0) return ok;
-
-  void* defv = def;
-  *(float*)(p + 0x34) = local[0];
-  *(float*)(p + 0x38) = local[1];
-  *(float*)(p + 0x3c) = local[2];
-  *(u32*)(p + 0x8c) = 0;
-  *(u32*)(p + 0xf0) = 0;
-
-  char* k = (char*)keys;
-  if (k != 0) {
-    *(u32*)(p + 0xf4) = *(u32*)(k + 0xc);
-    *(u32*)(p + 0x15c) = *(u32*)(k + 0x10);
-    if (*(u32*)(k + 0x14) == 0 && defv != 0) {
-      void* nm = SP::NounManager();
-      void* dbg = FUN_00b20e40(nm, defv, local);
-      FUN_00b5f950(p + 0x160, dbg);
+    EA::ResourceMan::Key* end = (EA::ResourceMan::Key*)keys.mpEnd;
+    if (end < (EA::ResourceMan::Key*)keys.mpCapacity) {
+        ++keys.mpEnd;
+        new (end) EA::ResourceMan::Key(key);
+    } else {
+        ((KeyVector*)&keys)->DoInsertValue(end, key);
     }
-    *(u32*)(p + 0x8c) = *(u32*)k;
-    if (*(float*)(k + 0x18) > 0.0f) *(float*)(p + 0x150) = *(float*)(k + 0x18);
-    if (*(float*)(k + 0x1c) > 0.0f) *(float*)(p + 0x154) = *(float*)(k + 0x1c);
-    if (*(float*)(k + 0x20) > 0.0f) *(float*)(p + 0x158) = *(float*)(k + 0x20);
-    if (*(float*)(k + 0x24) > 0.0f) *(float*)(p + 0x108) = *(float*)(k + 0x24);
-    u32 v0 = *(u32*)(k + 0x28);
-    u32 v1 = *(u32*)(k + 0x2c);
-    *(u32*)(p + 0x120) = v0;
-    *(u32*)(p + 0x124) = v1;
-    if (v0 == 0 && v1 == 0) *(u32*)(p + 0x124) = 5;
-  }
+}
 
-  // Build the object from the definition view.
-  u32 defArg = *(u32*)((char*)def + 8);
-  u32 idA = *(u32*)(p + 0x8c);
-  u8 localFlag = 0;
-  void* obj = FUN_00b9a750(idA, (void*)defArg, 0, 0, &localFlag);
-  *(void**)(p + 0xa4) = obj;
-  void* arch = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(defArg, 0);
-  FUN_00c6e200(self, arch, 0);
-  if (*(void**)(p + 0xa4) == 0) return 0;
+// @ 0x00c6e8f0
+bool SP::cHerd::InitFromDefinition(cNounDefinition* def, cNounConstructionData* construction, const cSPVector3* pos)
+{
+    // Snap to the centre of the herd's cube-map cell before creating the nest.
+    const cSPVector3* source = pos ? pos : &mInitialPosition;
+    Vec3 position;
+    position.x = source->x;
+    position.y = source->y;
+    position.z = source->z;
+    HerdCubeCell cell;
+    DirectionToCubeCell(cell, position, 128, 64.0f);
+    Vec3 dir;
+    CubeFaceDirection(cell.face, CubeCellCenter(cell.x), CubeCellCenter(cell.y), &dir.x);
+    position = dir;
+    const float radius = ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)&position);
+    position.x *= radius;
+    position.y *= radius;
+    position.z *= radius;
 
-  char* o = *(char**)(p + 0xa4);
-  *(u32*)(p + 0x98) = *(u32*)(o + 0x504);
-  *(u32*)(p + 0x9c) = *(u32*)(o + 0x508);
-  *(u32*)(p + 0xa0) = *(u32*)(o + 0x50c);
-  *(u32*)(p + 0x88) = *(u32*)((char*)def + 8);
-  ((void(__thiscall*)(void*))(*(void***)p)[0x54 / 4])(p);
-  void* dbg = *(void**)(p + 0x160);
-  *(u8*)(p + 0x218) = 0;
-  if (dbg != 0) *(u8*)((char*)dbg + 0xa9) = 0;
-
-  // Append the archetype key list to the mKeys vector at +0xa8.
-  char* src2 = *(char**)(p + 0xa4);
-  u32* beg = *(u32**)(p + 0xa8);
-  u32* end = *(u32**)(p + 0xac);
-  src2 += 0x504;
-  if ((u32)end < *(u32*)(p + 0xb0)) {
-    *(u32*)(p + 0xac) = (u32)(end + 3);
-    if (end != 0) {
-      end[0] = *(u32*)(src2 + 0);
-      end[1] = *(u32*)(src2 + 4);
-      end[2] = *(u32*)(src2 + 8);
-    }
-  } else {
-    ((KeyVector*)(p + 0xa8))->DoInsertValue((EA::ResourceMan::Key*)end, *(const EA::ResourceMan::Key*)src2);
-  }
-  (void)beg;
-
-  char* keyList = (char*)keys;
-  u32 n = (u32)((*(u32**)(keyList + 0x3c8) - *(u32**)(keyList + 0x3c4)) >> 2);
-  u32 idx = 0;
-  if (n > 0) {
-    do {
-      u32 kA = *(u32*)(p + 0x88);
-      u32 kB = *(u32*)(p + 0x8c);
-      u8 flag2 = 0;
-      void* obj2 = FUN_00b9a750(kB, (void*)kA, (int)(idx + 1), *(u32*)(p + 0xa4), &flag2);
-      if (obj2 == 0) {
-        *(u8*)(p + 0x85) = 0;
-        break;
-      }
-      u32* e2 = *(u32**)(p + 0xac);
-      char* s3 = (char*)obj2 + 0x504;
-      if ((u32)e2 < *(u32*)(p + 0xb0)) {
-        *(u32*)(p + 0xac) = (u32)(e2 + 3);
-        if (e2 != 0) {
-          e2[0] = *(u32*)(s3 + 0);
-          e2[1] = *(u32*)(s3 + 4);
-          e2[2] = *(u32*)(s3 + 8);
+    if (((cGameData_s00b1_81d0*)this)->Init(def, (int)construction, (int)&position)) {
+        mArchetypeGroup = 0;
+        mGeneration = 0;
+        mInitialPosition = (const cSPVector3&)position;
+        const HerdInitData* data = (const HerdInitData*)construction;
+        if (data) {
+            mTargetHerdSize = data->size;
+            mCreaturePersonality = (eCreaturePersonality)data->personality;
+            if (!data->skipNest && pos) {
+                // The out-of-line refcount assignment is shared across specializations.
+                typedef EA::UTFWinControls::IWinText SharedObject;
+                (EA::AutoRefCount<SharedObject>&)mpNest = (SharedObject*)
+                    ((::cGameNounManager_s00b1_fd50*)SP::NounManager())->CreateDebugNoun((unsigned)&position, this);
+            }
+            mArchetypeGroup = data->group;
+            if (data->scale > 0) mScaleMultiplier = data->scale;
+            if (data->hitpoints > 0) mHitpointOverride = data->hitpoints;
+            if (data->damage > 0) mDamageMultiplier = data->damage;
+            if (data->radius > 0) mTerritoryRadius = data->radius;
+            mActivateBrainLevel = data->activateLevel;
+            mDeactivateBrainLevel = data->deactivateLevel;
+            if (!mActivateBrainLevel && !mDeactivateBrainLevel)
+                mDeactivateBrainLevel = 5;
         }
-      } else {
-        ((KeyVector*)(p + 0xa8))->DoInsertValue((EA::ResourceMan::Key*)e2, *(const EA::ResourceMan::Key*)s3);
-      }
-      idx++;
-    } while (idx < n);
-  }
-  return 1;
+
+        bool found = false;
+        mpOwnerSpecies = (cSpeciesProfile*)FUN_00b9a750(mArchetypeGroup, def->mResourceID, 0, 0, &found);
+        cSpeciesArchetype* arch = (cSpeciesArchetype*)((cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance())
+            ->GetSpeciesArchetype(def->mResourceID, mGeneration);
+        UpdateFromArchetype(arch, false);
+        if (mpOwnerSpecies) {
+            mOwnerSpeciesKey = mpOwnerSpecies->animatedCreatureKey;
+            mArchetype = def->mResourceID;
+            // The equal arms keep def in a register until the archetype ID is
+            // copied. MSVC merges them after allocation (codegen.md, 20.8).
+            if ((unsigned)def & 0x100)
+                ((HerdNoun*)this)->Slot54();
+            else
+                ((HerdNoun*)this)->Slot54();
+            mbEnabled = false;
+            if (mpNest)
+                ((cNest_s00c6_a550*)mpNest.get())->mbEnabled = false;
+
+            // Each generation is derived from the preceding species profile.
+            HerdKeyList& keys = (HerdKeyList&)mEvolvedSpeciesProfileKeys;
+            AppendSpeciesKey(keys, mpOwnerSpecies->animatedCreatureKey);
+            const unsigned count = arch->archetypeGenerations.size();
+            cSpeciesProfile* profile = mpOwnerSpecies;
+            for (unsigned i = 0; i < count; ++i) {
+                bool evolved = false;
+                profile = (cSpeciesProfile*)FUN_00b9a750(mArchetypeGroup, mArchetype, i + 1, (int)profile, &evolved);
+                if (!profile) {
+                    mbShouldEvolve = false;
+                    break;
+                }
+                AppendSpeciesKey(keys, profile->animatedCreatureKey);
+            }
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x0134cf40
@@ -3688,276 +3636,307 @@ void InitEggAttributes()
 }
 }  // namespace Simulator
 
+namespace Simulator {
+// Separate callback instances for the attribute types. The linker folds
+// identical implementations only after the table initializer is compiled.
+template<typename T>
+bool Read4(ISerializerReadStream* stream, void* value)
+{
+    return ReadInt32(stream, value);
+}
+
+template<typename T>
+bool Write4(ISerializerWriteStream* stream, void* value)
+{
+    return WriteUint32Value(reinterpret_cast<ISerializer*>(stream), static_cast<const unsigned int*>(value));
+}
+
+inline void FormatHerdCount(eastl::basic_string<char, eastl::allocator>& text, void* value)
+{
+    FormatUInt32(text, value);
+}
+
+inline void ParseHerdFlag(eastl::basic_string<char, eastl::allocator>& text, void* value)
+{
+    ParseULong(text, value);
+}
+
+inline bool ReadHerdFlag(ISerializerReadStream* stream, void* value)
+{
+    return FUN_00ac8750(stream, value);
+}
+}
+
 // @ 0x0134d380
 namespace Simulator {
 void InitHerdAttributes()
 {
     {
-        Attribute a("mHerd", 0x021e6db2, 0x040,
-                  Read_00acdf10, FUN_00aca730, (ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+        Attribute a("mHerd", 0x021e6db2, offsetof(SP::cHerd, mHerd),
+                  Read_00acdf10, FUN_00aca730, (ReadTextFunction_t)&NoOp, ClearBuffer,
                   (ValidateFunction_t)&Simulator::Valid_00b6f860, (ToXmlFunction_t)&FUN_00c6c390);
-        *(Attribute*)&cHerd_sAttributes[0] = a;
+        cHerd_sAttributes[0] = a;
     }
     {
-        Attribute a("mEggs", 0x52689e83, 0x054,
-                  Read_00c6cd50, FUN_00aca730, (ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+        Attribute a("mEggs", 0x52689e83, offsetof(SP::cHerd, mEggs),
+                  Read_00c6cd50, FUN_00aca730, (ReadTextFunction_t)&NoOp, ClearBuffer,
                   (ValidateFunction_t)&Simulator::Valid_00b6f860, (ToXmlFunction_t)&FUN_00c6c390);
-        *(Attribute*)&cHerd_sAttributes[1] = a;
+        cHerd_sAttributes[1] = a;
     }
     {
-        Attribute a("mOwnedByAvatar", 0x021e6dae, 0x084,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[2] = a;
+        Attribute a("mOwnedByAvatar", 0x021e6dae, offsetof(SP::cHerd, mOwnedByAvatar),
+                  FUN_00ac8750, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[2] = a;
     }
     {
-        Attribute a("mArchetype", 0x030bbb5d, 0x088,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
-        *(Attribute*)&cHerd_sAttributes[3] = a;
+        Attribute a("mArchetype", 0x030bbb5d, offsetof(SP::cHerd, mArchetype),
+                  Simulator::ReadInt32, Write4<unsigned int>, ParseULong, FormatInt32,
+                  AlwaysValid<unsigned int>, Simulator::ToXmlUint32);
+        cHerd_sAttributes[3] = a;
     }
     {
-        Attribute a("mArchetypeGroup", 0x04894af5, 0x08c,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
-        *(Attribute*)&cHerd_sAttributes[4] = a;
+        Attribute a("mArchetypeGroup", 0x04894af5, offsetof(SP::cHerd, mArchetypeGroup),
+                  Simulator::ReadInt32, Write4<unsigned int>, ParseULong, FormatInt32,
+                  AlwaysValid<unsigned int>, Simulator::ToXmlUint32);
+        cHerd_sAttributes[4] = a;
     }
     {
-        Attribute a("mScheduleIndex", 0x04ea45ca, 0x090,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
-        *(Attribute*)&cHerd_sAttributes[5] = a;
+        Attribute a("mScheduleIndex", 0x04ea45ca, offsetof(SP::cHerd, mScheduleIndex),
+                  Simulator::ReadInt32, Write4<unsigned int>, ParseULong, FormatInt32,
+                  AlwaysValid<unsigned int>, Simulator::ToXmlUint32);
+        cHerd_sAttributes[5] = a;
     }
     {
-        Attribute a("mOwnerSpeciesKey", 0x03f64453, 0x098,
-                  ReadKey_00ae3430, Simulator::WriteKey, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB,
-                  SP::AlwaysTrue, Simulator::ToXmlResourceKey);
-        *(Attribute*)&cHerd_sAttributes[6] = a;
+        Attribute a("mOwnerSpeciesKey", 0x03f64453, offsetof(SP::cHerd, mOwnerSpeciesKey),
+                  ReadKey_00ae3430, Simulator::WriteKey, ParseColorRGB, FormatColorRGB,
+                  AlwaysValid<EA::ResourceMan::Key>, Simulator::ToXmlResourceKey);
+        cHerd_sAttributes[6] = a;
     }
     {
-        Attribute a("mGeneration", 0x039a2b58, 0x0f0,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
-        *(Attribute*)&cHerd_sAttributes[7] = a;
+        Attribute a("mGeneration", 0x039a2b58, offsetof(SP::cHerd, mGeneration),
+                  Simulator::ReadInt32, Write4<unsigned int>, ParseULong, FormatInt32,
+                  AlwaysValid<unsigned int>, Simulator::ToXmlUint32);
+        cHerd_sAttributes[7] = a;
     }
     {
-        Attribute a("mEvolvedSpeciesProfileKeys", 0x9493bd27, 0x0a8,
-                  Read_00c95780, (WriteFunction_t)&FUN_00c6adc0, (ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  SP::AlwaysTrue, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::KeyType> > >);
-        *(Attribute*)&cHerd_sAttributes[8] = a;
+        Attribute a("mEvolvedSpeciesProfileKeys", 0x9493bd27, offsetof(SP::cHerd, mEvolvedSpeciesProfileKeys),
+                  Read_00c95780, (WriteFunction_t)&FUN_00c6adc0, (ReadTextFunction_t)&NoOp, ClearBuffer,
+                  AlwaysValid<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::KeyType> > >, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::KeyType> > >);
+        cHerd_sAttributes[8] = a;
     }
     {
-        Attribute a("mInitialShortfall", 0x03fe8d35, 0x0f8,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
-        *(Attribute*)&cHerd_sAttributes[9] = a;
+        Attribute a("mInitialShortfall", 0x03fe8d35, offsetof(SP::cHerd, mInitialShortfall),
+                  Read4<int>, Write4<int>, ParseLong, FormatUInt32,
+                  AlwaysValid<int>, Simulator::ToXmlInt32);
+        cHerd_sAttributes[9] = a;
     }
     {
-        Attribute a("mScaleMultiplier", 0x03fe8d8b, 0x150,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat);
-        *(Attribute*)&cHerd_sAttributes[10] = a;
+        Attribute a("mScaleMultiplier", 0x03fe8d8b, offsetof(SP::cHerd, mScaleMultiplier),
+                  Read4<float>, FUN_00ac88f0, ParseFloat, FormatFloat,
+                  AlwaysValid<float>, Simulator::ToXmlFloat);
+        cHerd_sAttributes[10] = a;
     }
     {
-        Attribute a("mHitpointOverride", 0x03fe8e9c, 0x154,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat);
-        *(Attribute*)&cHerd_sAttributes[11] = a;
+        Attribute a("mHitpointOverride", 0x03fe8e9c, offsetof(SP::cHerd, mHitpointOverride),
+                  Read4<float>, FUN_00ac88f0, ParseFloat, FormatFloat,
+                  AlwaysValid<float>, Simulator::ToXmlFloat);
+        cHerd_sAttributes[11] = a;
     }
     {
-        Attribute a("mDamageMultiplier", 0x03fe8eb3, 0x158,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat);
-        *(Attribute*)&cHerd_sAttributes[12] = a;
+        Attribute a("mDamageMultiplier", 0x03fe8eb3, offsetof(SP::cHerd, mDamageMultiplier),
+                  Read4<float>, FUN_00ac88f0, ParseFloat, FormatFloat,
+                  AlwaysValid<float>, Simulator::ToXmlFloat);
+        cHerd_sAttributes[12] = a;
     }
     {
-        Attribute a("mTargetHerdSize", 0x021e6db0, 0x0f4,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
-        *(Attribute*)&cHerd_sAttributes[13] = a;
+        Attribute a("mTargetHerdSize", 0x021e6db0, offsetof(SP::cHerd, mTargetHerdSize),
+                  Read4<int>, Write4<int>, ParseLong, FormatUInt32,
+                  AlwaysValid<int>, Simulator::ToXmlInt32);
+        cHerd_sAttributes[13] = a;
     }
     {
-        Attribute a("mbEggStatusChanged", 0x021e6dad, 0x0fc,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[14] = a;
+        Attribute a("mbEggStatusChanged", 0x021e6dad, offsetof(SP::cHerd, mbEggStatusChanged),
+                  FUN_00ac8750, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[14] = a;
     }
     {
-        Attribute a("mNumGuards", 0x12689e6f, 0x100,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
-        *(Attribute*)&cHerd_sAttributes[15] = a;
+        Attribute a("mNumGuards", 0x12689e6f, offsetof(SP::cHerd, mNumGuards),
+                  Simulator::ReadInt32, Write4<unsigned int>, ParseULong, FormatInt32,
+                  AlwaysValid<unsigned int>, Simulator::ToXmlUint32);
+        cHerd_sAttributes[15] = a;
     }
     {
-        Attribute a("mRespawnRate", 0x0320d9e2, 0x11c,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
-        *(Attribute*)&cHerd_sAttributes[16] = a;
+        Attribute a("mRespawnRate", 0x0320d9e2, offsetof(SP::cHerd, mRespawnRate),
+                  Simulator::ReadInt32, Write4<unsigned int>, ParseULong, FormatInt32,
+                  AlwaysValid<unsigned int>, Simulator::ToXmlUint32);
+        cHerd_sAttributes[16] = a;
     }
     {
-        Attribute a("mCreaturePersonality", 0x52ae4e7b, 0x15c,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
-        *(Attribute*)&cHerd_sAttributes[17] = a;
+        Attribute a("mCreaturePersonality", 0x52ae4e7b, offsetof(SP::cHerd, mCreaturePersonality),
+                  Read4<int>, Write4<int>, ParseLong, FormatUInt32,
+                  AlwaysValid<int>, Simulator::ToXmlInt32);
+        cHerd_sAttributes[17] = a;
     }
     {
-        Attribute a("mpNest", 0xd2aa6604, 0x160,
-                  (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00c6bce0, FUN_00bca960, (ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+        Attribute a("mpNest", 0xd2aa6604, offsetof(SP::cHerd, mpNest),
+                  (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00c6bce0, FUN_00bca960, (ReadTextFunction_t)&NoOp, ClearBuffer,
                   (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr);
-        *(Attribute*)&cHerd_sAttributes[18] = a;
+        cHerd_sAttributes[18] = a;
     }
     {
-        Attribute a("mpEggLayer", 0x12ae4eca, 0x194,
-                  Read_00b20510, FUN_00bca960, (ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+        Attribute a("mpEggLayer", 0x12ae4eca, offsetof(SP::cHerd, mpEggLayer),
+                  Read_00b20510, FUN_00bca960, (ReadTextFunction_t)&NoOp, ClearBuffer,
                   (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr);
-        *(Attribute*)&cHerd_sAttributes[19] = a;
+        cHerd_sAttributes[19] = a;
     }
     {
-        Attribute a("mpHerdMom", 0x73d72126, 0x164,
-                  Read_00b20510, FUN_00bca960, (ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+        Attribute a("mpHerdMom", 0x73d72126, offsetof(SP::cHerd, mpHerdMom),
+                  Read_00b20510, FUN_00bca960, (ReadTextFunction_t)&NoOp, ClearBuffer,
                   (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr);
-        *(Attribute*)&cHerd_sAttributes[20] = a;
+        cHerd_sAttributes[20] = a;
     }
     {
-        Attribute a("mbEggsInNest", 0x021e6db1, 0x198,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[21] = a;
+        Attribute a("mbEggsInNest", 0x021e6db1, offsetof(SP::cHerd, mbEggsInNest),
+                  FUN_00ac8750, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[21] = a;
     }
     {
-        Attribute a("mValidLocations", 0x32689ec8, 0x1e0,
-                  (ReadFunction_t)&FUN_00c6ce30, Write_00c46470, (ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  SP::AlwaysTrue, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::Unwritten<ContainerWriter::Record<4> > > >);
-        *(Attribute*)&cHerd_sAttributes[22] = a;
+        Attribute a("mValidLocations", 0x32689ec8, offsetof(SP::cHerd, mValidLocations),
+                  (ReadFunction_t)&FUN_00c6ce30, Write_00c46470, (ReadTextFunction_t)&NoOp, ClearBuffer,
+                  AlwaysValid<eastl::vector<SP::cHerd::eTriState, eastl::sp_vector_allocator> >, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::Unwritten<ContainerWriter::Record<4> > > >);
+        cHerd_sAttributes[22] = a;
     }
     {
-        Attribute a("mbEnabled", 0xd2ae8fdc, 0x218,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[23] = a;
+        Attribute a("mbEnabled", 0xd2ae8fdc, offsetof(SP::cHerd, mbEnabled),
+                  FUN_00ac8750, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[23] = a;
     }
     {
-        Attribute a("mTerritoryRadius", 0x0403e2b1, 0x108,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat);
-        *(Attribute*)&cHerd_sAttributes[24] = a;
+        Attribute a("mTerritoryRadius", 0x0403e2b1, offsetof(SP::cHerd, mTerritoryRadius),
+                  Read4<float>, FUN_00ac88f0, ParseFloat, FormatFloat,
+                  AlwaysValid<float>, Simulator::ToXmlFloat);
+        cHerd_sAttributes[24] = a;
     }
     {
-        Attribute a("mActivateBrainLevel", 0x0403e2b2, 0x120,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
-        *(Attribute*)&cHerd_sAttributes[25] = a;
+        Attribute a("mActivateBrainLevel", 0x0403e2b2, offsetof(SP::cHerd, mActivateBrainLevel),
+                  Read4<int>, Write4<int>, ParseLong, FormatUInt32,
+                  AlwaysValid<int>, Simulator::ToXmlInt32);
+        cHerd_sAttributes[25] = a;
     }
     {
-        Attribute a("mDeactivateBrainLevel", 0x0403e2b3, 0x124,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
-        *(Attribute*)&cHerd_sAttributes[26] = a;
+        Attribute a("mDeactivateBrainLevel", 0x0403e2b3, offsetof(SP::cHerd, mDeactivateBrainLevel),
+                  Read4<int>, Write4<int>, ParseLong, FormatUInt32,
+                  AlwaysValid<int>, Simulator::ToXmlInt32);
+        cHerd_sAttributes[26] = a;
     }
     {
-        Attribute a("mbCheckedForWateringHole", 0x04cfbbf9, 0x208,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[27] = a;
+        Attribute a("mbCheckedForWateringHole", 0x04cfbbf9, offsetof(SP::cHerd, mbCheckedForWateringHole),
+                  FUN_00ac8750, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[27] = a;
     }
     {
-        Attribute a("mWateringHolePosition", 0x041fa3ba, 0x20c,
-                  Simulator::ReadInt32x3, Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32x3);
-        *(Attribute*)&cHerd_sAttributes[28] = a;
+        Attribute a("mWateringHolePosition", 0x041fa3ba, offsetof(SP::cHerd, mWateringHolePosition),
+                  Simulator::ReadInt32x3, Simulator::WriteInt32x3, ParseVector3, FormatVector3,
+                  AlwaysValid<cSPVector3>, Simulator::ToXmlInt32x3);
+        cHerd_sAttributes[28] = a;
     }
     {
-        Attribute a("mbCheckedForForests", 0x04cfcaee, 0x07c,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[29] = a;
+        Attribute a("mbCheckedForForests", 0x04cfcaee, offsetof(SP::cHerd, mbCheckedForForests),
+                  FUN_00ac8750, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[29] = a;
     }
     {
-        Attribute a("mCurrentFeedingGrounds", 0x04cfe14e, 0x080,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
-        *(Attribute*)&cHerd_sAttributes[30] = a;
+        Attribute a("mCurrentFeedingGrounds", 0x04cfe14e, offsetof(SP::cHerd, mCurrentFeedingGrounds),
+                  Simulator::ReadInt32, Write4<unsigned int>, ParseULong, FormatInt32,
+                  AlwaysValid<unsigned int>, Simulator::ToXmlUint32);
+        cHerd_sAttributes[30] = a;
     }
     {
-        Attribute a("mChangeFeedingGroundsTimer", 0x04cfe1f5, 0x1c0,
-                  Simulator::ReadTimer, Simulator::WriteTimer, (ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+        Attribute a("mChangeFeedingGroundsTimer", 0x04cfe1f5, offsetof(SP::cHerd, mChangeFeedingGroundsTimer),
+                  Simulator::ReadTimer, Simulator::WriteTimer, (ReadTextFunction_t)&NoOp, ClearBuffer,
                   (ValidateFunction_t)&FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr);
-        *(Attribute*)&cHerd_sAttributes[31] = a;
+        cHerd_sAttributes[31] = a;
     }
     {
-        Attribute a("mFeedingGrounds", 0x04cfcaf6, 0x068,
-                  (ReadFunction_t)&::Read_00c41210, FUN_00c40e80, (ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  SP::AlwaysTrue, ToXml_00c41b00);
-        *(Attribute*)&cHerd_sAttributes[32] = a;
+        Attribute a("mFeedingGrounds", 0x04cfcaf6, offsetof(SP::cHerd, mFeedingGrounds),
+                  (ReadFunction_t)&::Read_00c41210, FUN_00c40e80, (ReadTextFunction_t)&NoOp, ClearBuffer,
+                  AlwaysValid<eastl::vector<cSPVector3, eastl::sp_vector_allocator> >, ToXml_00c41b00);
+        cHerd_sAttributes[32] = a;
     }
     {
-        Attribute a("mNumGuardLocations", 0x04447955, 0x10c,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
-        *(Attribute*)&cHerd_sAttributes[33] = a;
+        Attribute a("mNumGuardLocations", 0x04447955, offsetof(SP::cHerd, mNumGuardLocations),
+                  Read4<int>, (WriteFunction_t)&WriteUint32Value, ParseLong, FormatHerdCount,
+                  AlwaysValid<int>, Simulator::ToXmlInt32);
+        cHerd_sAttributes[33] = a;
     }
     {
-        Attribute a("mNumGuardsPerLocation", 0x04447959, 0x110,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
-        *(Attribute*)&cHerd_sAttributes[34] = a;
+        Attribute a("mNumGuardsPerLocation", 0x04447959, offsetof(SP::cHerd, mNumGuardsPerLocation),
+                  Read4<int>, (WriteFunction_t)&WriteUint32Value, ParseLong, FormatHerdCount,
+                  AlwaysValid<int>, Simulator::ToXmlInt32);
+        cHerd_sAttributes[34] = a;
     }
     {
-        Attribute a("mGuardMinMaxRadius", 0x04447971, 0x114,
-                  (ReadFunction_t)&FUN_00c6a080, (WriteFunction_t)&FUN_00c6a0b0, ParseVector2_006930d0, (void (__cdecl*)(char*, void*))&FormatVector2,
+        Attribute a("mGuardMinMaxRadius", 0x04447971, offsetof(SP::cHerd, mGuardMinMaxRadius),
+                  (ReadFunction_t)&FUN_00c6a080, (WriteFunction_t)&FUN_00c6a0b0, (ReadTextFunction_t)&ParseVector2_006930d0, FormatVector2,
                   SP::AlwaysTrue, ToXml_00c6c0f0);
-        *(Attribute*)&cHerd_sAttributes[35] = a;
+        cHerd_sAttributes[35] = a;
     }
     {
-        Attribute a("mEggIndex", 0x1368374c, 0x12c,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
-        *(Attribute*)&cHerd_sAttributes[36] = a;
+        Attribute a("mEggIndex", 0x1368374c, offsetof(SP::cHerd, mEggIndex),
+                  Read4<int>, (WriteFunction_t)&WriteUint32Value, ParseLong, FormatHerdCount,
+                  AlwaysValid<int>, Simulator::ToXmlInt32);
+        cHerd_sAttributes[36] = a;
     }
     {
-        Vec3Default tmp = { 0.0f, 0.0f, 0.0f };
-        sHerdDefaultVec3[0] = tmp.x;
-        sHerdDefaultVec3[1] = tmp.y;
-        sHerdDefaultVec3[2] = tmp.z;
-        if (!(sHerdDefaultVec3Guard & 1))
-            sHerdDefaultVec3Guard |= 1;
-        Attribute a("mInitialPosition", 0x1368374d, 0x034,
-                  Simulator::ReadInt32x3, Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32x3,
+        cSPVector3 tmp(0.0f, 0.0f, 0.0f);
+        Attribute a("mInitialPosition", 0x1368374d, 0,
+                  Simulator::ReadInt32x3, Simulator::WriteInt32x3, ParseVector3, FormatVector3,
+                  AlwaysValid<cSPVector3>, Simulator::ToXmlInt32x3,
                   (SetDefaultFunction_t)&FUN_00c6ae30);
-        *(Attribute*)&cHerd_sAttributes[37] = a;
+        const unsigned int initialized = 1;
+        if (!(sHerdDefaultVec3Guard & initialized))
+            sHerdDefaultVec3Guard |= initialized;
+        sHerdDefaultVec3 = tmp;
+        a.offset = offsetof(SP::cHerd, mInitialPosition);
+        cHerd_sAttributes[37] = a;
     }
     {
         sDNAEvolutionThresholdDefault = 3.402823466e+38f;
-        Attribute a("mDNAEvolutionThreshold", 0x0517a7b0, 0x094,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat,
+        Attribute a("mDNAEvolutionThreshold", 0x0517a7b0, offsetof(SP::cHerd, mDNAEvolutionThreshold),
+                  Read4<float>, FUN_00ac88f0, ParseFloat, FormatFloat,
+                  AlwaysValid<float>, Simulator::ToXmlFloat,
                   SetDefault_00c6a0e0);
-        *(Attribute*)&cHerd_sAttributes[38] = a;
+        cHerd_sAttributes[38] = a;
     }
     {
-        Attribute a("mbShouldEvolve", 0x0517ad97, 0x085,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[39] = a;
+        Attribute a("mbShouldEvolve", 0x0517ad97, offsetof(SP::cHerd, mbShouldEvolve),
+                  ReadHerdFlag, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[39] = a;
     }
     {
-        Attribute a("mbBestFriends", 0x342dfbf3, 0x191,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[40] = a;
+        Attribute a("mbBestFriends", 0x342dfbf3, offsetof(SP::cHerd, mbBestFriends),
+                  ReadHerdFlag, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[40] = a;
     }
     {
-        Attribute a("mbExtinction", 0xf42dfbf4, 0x190,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[41] = a;
+        Attribute a("mbExtinction", 0xf42dfbf4, offsetof(SP::cHerd, mbExtinction),
+                  ReadHerdFlag, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[41] = a;
     }
     {
-        Attribute a("mbTransientHerd", 0x05c82085, 0x192,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0134_d380&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
-        *(Attribute*)&cHerd_sAttributes[42] = a;
+        Attribute a("mbTransientHerd", 0x05c82085, offsetof(SP::cHerd, mbTransientHerd),
+                  ReadHerdFlag, FUN_00ac8780, ParseHerdFlag, FormatBool8,
+                  AlwaysValid<bool>, Simulator::ToXmlBool);
+        cHerd_sAttributes[42] = a;
     }
 }
 }  // namespace Simulator

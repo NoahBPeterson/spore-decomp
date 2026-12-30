@@ -1798,6 +1798,7 @@ struct cSPGameDataUFO_s00c3_ae70 {
     void* mp80c;                           // +0x80c
     int md810;                             // +0x810
     int md814;                             // +0x814
+    __forceinline bool HasFixedScale() const { return (mFlags7dc >> 9) & 1; }
 };
 struct FieldVec;
 struct VarListSerializer { int GetFields(FieldVec& out); };   // defined in SPEngine/SPLoadSaveHelp.cpp, 0x00695960
@@ -1831,8 +1832,6 @@ virtual void v3c();
 // extra declarations used by the remaining s00c3ae70 methods (GetScale,
 // ClearAttack/ClearDefenseBehaviorTarget, Destroy, SetHeading)
 struct Fn801920_s00c3ae70  { void*  __thiscall f(); };       // 0x00801920 field getter
-struct FnC375B0_s00c3ae70  { void*  __thiscall f(); };       // 0x00c375b0 interface_cast
-struct FnB81630_s00c3ae70  { void   __thiscall f(cSPVector3*, cSPVector3*); }; // 0x00b81630
 struct FnAC0520_s00c3ae70  { void   __thiscall f(); };       // 0x00ac0520
 struct FnBFCD00_s00c3ae70  { void   __thiscall f(); };       // 0x00bfcd00
 struct FnB184C0_s00c3ae70  { void   __thiscall f(); };       // 0x00b184c0
@@ -1852,12 +1851,15 @@ struct cCameraController_s00c3ae70 {
     virtual float GetDistance();                            // +0x5c
 };
 struct cCameraManager_s00c3ae70 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34();
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual cViewer_s00c3ae70* GetViewer();                 // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
     virtual cCameraController_s00c3ae70* GetActiveCamera(); // +0x38
-    virtual cViewer_s00c3ae70* GetViewer();                 // +0x3c
+};
+cCameraController_s00c3ae70* FUN_00c375b0(cCameraController_s00c3ae70* camera);   // 0x00c375b0 the solar system camera, or 0
+struct SpaceModeState {
+    char pad00[0x2c];
+    int mMode;                                            // +0x2c
 };
 struct cAppBase_s00c3ae70 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -1867,8 +1869,6 @@ struct cAppBase_s00c3ae70 {
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual cCameraManager_s00c3ae70* GetCameraManager();   // +0x50
 };
-static __forceinline void* GetAppCameraManager_s00c3ae70()
-{ return ((cAppBase_s00c3ae70*)::SP::App())->GetCameraManager(); }
 struct DestParam_s00c3ae70 {
     void* mpArray;      // +0x00
     U32   d004, d008, d00c, d010;  // +0x04..
@@ -2262,6 +2262,8 @@ struct cPlanetModel_s0105_c8d0 {
     float FUN_b7e4d0();                                 // 0x00b7e4d0
 };
 struct cSPSpacePlanetCameraController {
+    u8 pad000[0x140];
+    bool mIsZoomedIn;                             // +0x140
     float FUN_01017e80();                         // 0x01017e80
     float FUN_01017bb0();                         // 0x01017bb0
 };
@@ -2894,10 +2896,8 @@ struct cSPGameDataUFO_s00c37a90 {
     bool WarpToDestination();
     void SetOffset(const Vector3_s00c37a90& offset);
     void DeactivateBehaviorTree();
-    bool TestFlag(U32m flag);
     void SetFlag(U32m flag, bool value);
     void SetupAI();
-    bool TickUFOBehaviorTree(float dt, double time);
     float GetStandardSpeedForAltitude();
     float GetMaxSpeedForAltitude();
     void ExitToSpace();
@@ -2987,7 +2987,7 @@ struct cActivePlanet { U32m pad000[0x13c / 4]; U32m mp13c; };
 struct PtrVector { U32m* mpBegin; U32m* mpEnd; };
 struct Vector3Val_00c38900 { float x, y, z; Vector3Val_00c38900(const Vector3_s00c37a90& o) : x(o.x), y(o.y), z(o.z) {} Vector3Val_00c38900(const Vector3Val_00c38900& o) : x(o.x), y(o.y), z(o.z) {} };
 void __fastcall FUN_00f924e0(void* pThis, float f);
-float PlanetDistanceScale(Vector3_s00c37a90 v);
+float PlanetDistanceScale(cSPVector3 v);
 float PlanetDistanceScale(Vector3Val_00c38900 v);
 
 struct C_00b8d970 { int FUN_00b8d970(); };
@@ -3277,20 +3277,24 @@ __declspec(noinline) void cSPGameDataUFO_s00c37a90::SetupAI()
     }
 }
 
+} // namespace mig_s00c37a90
 // @ 0x00c38740
-bool cSPGameDataUFO_s00c37a90::TickUFOBehaviorTree(float dt, double time)
+bool SP::cSPGameDataUFO::TickUFOBehaviorTree(float dt, double time)
 {
-    if (mpBehaviorTreeData == 0 || mpBehaviorTreeData->mInt000 == 0) return false;
-    U32m nFlags = mpBehaviorTreeData->mFlags5fc;
-    U32m nResult = FUN_00bc9980((char*)mpBehaviorTreeData + 8, dt);
-    cBehaviorTreeData_s00c37a90* tree = mpBehaviorTreeData;
+    using namespace mig_s00c37a90;
+    cSPGameDataUFO_s00c37a90* const self = (cSPGameDataUFO_s00c37a90*)this;
+    if (self->mpBehaviorTreeData == 0 || self->mpBehaviorTreeData->mInt000 == 0) return false;
+    U32m nFlags = self->mpBehaviorTreeData->mFlags5fc;
+    U32m nResult = mig_s00c37a90::FUN_00bc9980((char*)self->mpBehaviorTreeData + 8, dt);
+    cBehaviorTreeData_s00c37a90* tree = self->mpBehaviorTreeData;
     U32m treeValue = tree->mInt5e8;
     void* motion = &tree->mMotion1d0;
-    return FUN_00bc8ff0(dt, time, tree->mInt000, this, motion, treeValue, nFlags, nResult);
+    return mig_s00c37a90::FUN_00bc8ff0(dt, time, tree->mInt000, self, motion, treeValue, nFlags, nResult);
 }
+namespace mig_s00c37a90 {
 
 // @ 0x00c387b0
-float PlanetDistanceScale(Vector3_s00c37a90 v)
+float PlanetDistanceScale(cSPVector3 v)
 {
     float fDist = (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
     float fRaw = fDist - ((const ::SP::cPlanetModel*)PlanetModel())->GetMinAltitude();
@@ -3330,16 +3334,19 @@ float cSPGameDataUFO_s00c37a90::GetMaxSpeedForAltitude()
     return fBase * mf6b8;
 }
 
+} // namespace mig_s00c37a90
 // @ 0x00c38990
-bool cSPGameDataUFO_s00c37a90::TestFlag(U32m flag)
+bool SP::cSPGameDataUFO::TestFlag(SP::cSPGameDataUFO::eFlags eFlag) const
 {
+    const unsigned int flag = eFlag;
     if (flag <= 10) {
         if (flag >= 10)
             return false;
-        return (mFlags7dc & (1u << (flag & 0x1f))) ? true : false;
+        return (((const mig_s00c37a90::cSPGameDataUFO_s00c37a90*)this)->mFlags7dc & (1u << (flag & 0x1f))) ? true : false;
     }
     return false;
 }
+namespace mig_s00c37a90 {
 
 // @ 0x00c389c0
 void cSPGameDataUFO_s00c37a90::SetFlag(U32m flag, bool value)
@@ -3710,8 +3717,8 @@ struct Fn005766e0 { __forceinline void f(void* p) { *(::cRefCountedPtr*)this = *
 struct Fn00c37740 { void* __thiscall f(void*); }; // 0x00c37740
 struct Fn00bfc860 { __forceinline void f(void* p) { ((::Fn00bfc860*)this)->BaseWriteAsText((::RefObj4*)p); } };  // 0x00bfc860 cGameData::WriteAsText
 // FUN_00b4c850: declared above
-static const int kPropMineState01 = 0xb033b403;
-static const int kPropMineState02 = 0x137e8e0;
+static const int kTypeGameDataUFO = 0xb033b403;
+static const int kTypeVehicle = 0x137e8e0;
 static void HolderAssign(IRefObject_s00c3a180** ppDst, IRefObject_s00c3a180* pSrc)
 {
     IRefObject_s00c3a180* pOld = *ppDst;
@@ -4176,8 +4183,8 @@ void cSPGameDataUFO_s00c3a180::SetNPCToolIndexed(void* pTool, int index)
     if (pOld != 0)
         vcall_addref4(pOld);
     if (pTool != 0 && this->mUFOType != 7) {
-        vcall_5c((IRefObject_s00c3a180*)pTool, kPropMineState01);
-        vcall_5c((IRefObject_s00c3a180*)pTool, kPropMineState02);
+        vcall_5c((IRefObject_s00c3a180*)pTool, kTypeGameDataUFO);
+        vcall_5c((IRefObject_s00c3a180*)pTool, kTypeVehicle);
         switch (index) {
         case 1: ((Fn005766e0*)ppSlot)->f(&this->mp798); break;
         case 2: ((Fn005766e0*)ppSlot)->f(&this->mp79c); break;
@@ -4323,120 +4330,131 @@ char cSPGameDataUFO_s00c3_a180::vtableSlot40Wrapper(int arg)
     return ok;
 }
 
+static __forceinline cCameraManager_s00c3ae70* CameraManager()
+{
+    return ((cAppBase_s00c3ae70*)::SP::App())->GetCameraManager();
+}
+static __forceinline cSPSpacePlanetCameraController* PlanetCamera(cCameraController_s00c3ae70* camera)
+{
+    return camera ? (cSPSpacePlanetCameraController*)camera->QueryInterface(0x303154cd) : 0;
+}
+static __forceinline cCameraController_s00c3ae70* SolarCamera(cCameraController_s00c3ae70* camera)
+{
+    return camera ? (cCameraController_s00c3ae70*)camera->QueryInterface(0x303154cc) : 0;
+}
+// where v lies between lo and hi, from 0 to 1
+static __forceinline float ClampedFraction(float v, float lo, float hi)
+{
+    return SseClamp((v - lo) / (hi - lo), 0.0f, 1.0f);
+}
+static __forceinline float Blend(float a, float b, float t) { return (b - a) * t + a; }
+static __forceinline float DistanceToOrigin(const cSPVector3& v)
+{
+    return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z));
+}
+static __forceinline const float& MaxOf(const float& a, const float& b) { return a > b ? a : b; }
+static __forceinline const float& MinOf(const float& a, const float& b) { return a < b ? a : b; }
+static __forceinline float ZoomedInScale(const LocoF* tuning, int type) { return type == 0 ? tuning->f144 : tuning->f14c; }
+
+// The size the ship is drawn with: it grows with the camera's distance in the solar system and galaxy views.
 // @ 0x00c3ae70
 float cSPGameDataUFO_s00c3_ae70::GetScale()
 {
-    cUFOKinestheticsTuning_s00c3_ae70* pTuning = *(cUFOKinestheticsTuning_s00c3_ae70**)0x168df68;
-    float result = kRealOne;
-    int state = *(int*)((char*)::SP::TribeRelationshipManager() + 0x2c);
-    bool bGameMode = (state == 1 || state == 2);
-    int context = (int)::GetUniverseContext();
-    switch (context) {
-    case 0: {
-        if (bGameMode) return pTuning->m2MinExtent;
-        if ((mFlags7dc >> 9) & 1) return kRealOne;
-        void* pCam = 0;
-        void* pActive = GetAppCameraManager_s00c3ae70();
-        cCameraController_s00c3ae70* pActive2 = ((cCameraManager_s00c3ae70*)pActive)->GetActiveCamera();
-        if (pActive2 != 0) {
-            pCam = pActive2->QueryInterface(0x303154cd);
-            if (pCam != 0 && *(char*)((char*)pCam + 0x140) != 0)
-                return pTuning->mAllyVelocityFactor;
+    cUFOKinestheticsTuning_s00c3_ae70* const tuning = g_168df68_s00c3_ae70;
+    LocoF* const scales = (LocoF*)tuning;
+    float scale = 1.0f;
+    const int mode = ((const SpaceModeState*)::SP::TribeRelationshipManager())->mMode;
+    const bool isEditing = mode == 1 || mode == 2;
+    switch ((int)::GetUniverseContext()) {
+    case 2: {   // galaxy
+        if (isEditing)
+            return tuning->m2BomberScale;
+        if (HasFixedScale()) {
+            const float fixedScale = ZoomedInScale(scales, mUFOType);
+            return fixedScale;
         }
-        float local = 0.0f;
-        if (pCam != 0) {
-            local = ((::cSPSpacePlanetCameraController*)pCam)->FUN_01017bb0();
+        const float tunedNear = tuning->m2HitTerrainDamage;
+        const float cameraNear = FUN_01017030(2);
+        const float nearDistance = MaxOf(tunedNear, cameraNear);
+        const float tunedFar = tuning->m2MinAltitude;
+        const float cameraFar = FUN_01017070(2);
+        const float farDistance = MinOf(tunedFar, cameraFar);
+        cCameraController_s00c3ae70* const camera = SolarCamera(CameraManager()->GetActiveCamera());
+        if (camera) {
+            const float t = ClampedFraction(camera->GetDistance(), nearDistance, farDistance);
+            scale = Blend(scales->FUN_00c37550(mUFOType), scales->FUN_00c37570(mUFOType), t);
         } else {
-            cViewer_s00c3ae70* pViewer = ((cCameraManager_s00c3ae70*)GetAppCameraManager_s00c3ae70())->GetViewer();
-            if (pViewer != 0) {
-                cSPVector3 camPos;
-                pViewer->GetCameraLocationInfo(&camPos, 0, 0, 0);
-                float camLen = (float)sqrtf(camPos.x * camPos.x + camPos.y * camPos.y + camPos.z * camPos.z);
-                if (camLen > kRealOne) {
-                    cSPVector3 out;
-                    ((FnB81630_s00c3ae70*)::SP::PlanetModel())->f(&out, &camPos);
-                    local = camLen - (float)sqrtf(out.x * out.x + out.y * out.y + out.z * out.z);
+            scale = scales->FUN_00c37550(mUFOType);
+        }
+        break;
+    }
+    case 1: {   // solar system
+        if (isEditing)
+            return tuning->m2MinExtent;
+        if (HasFixedScale())
+            return tuning->mMaxUFODamagePush;
+        void* const mission = IsArchivedState_s00c3ae70();
+        if (mission && !c8b520((int)((Fn801920_s00c3ae70*)mission)->f())) {
+            scale = tuning->mUFODamageVelocityDecayRate;
+            break;
+        }
+        const float tunedNear = tuning->mAltMaxAltitude;
+        const float cameraNear = FUN_01017030(1);
+        const float nearDistance = MaxOf(tunedNear, cameraNear);
+        const float tunedFar = tuning->mAltPlumpDistance;
+        const float cameraFar = FUN_01017070(1);
+        const float farDistance = MinOf(tunedFar, cameraFar);
+        cCameraController_s00c3ae70* const camera = FUN_00c375b0(CameraManager()->GetActiveCamera());
+        if (camera) {
+            const float t = ClampedFraction(camera->GetDistance(), nearDistance, farDistance);
+            scale = Blend(tuning->mMaxUFODamagePush, tuning->mUFODamageVelocityDecayRate, t);
+        } else {
+            cViewer_s00c3ae70* const viewer = CameraManager()->GetViewer();
+            cSPVector3 cameraPos;
+            viewer->GetCameraLocationInfo(&cameraPos, 0, 0, 0);
+            const float dx = cameraPos.x - mf718;
+            const float dy = cameraPos.y - mf71c;
+            const float dz = cameraPos.z - mf720;
+            const float t = ClampedFraction(sqrtf(dx * dx + dy * dy + dz * dz), nearDistance, farDistance);
+            scale = Blend(tuning->mMaxUFODamagePush, tuning->mUFODamageVelocityDecayRate, t);
+        }
+        break;
+    }
+    case 0: {   // on a planet
+        if (isEditing)
+            return tuning->m2HitSphereActiveDistance;
+        if (HasFixedScale())
+            return 1.0f;
+        cSPSpacePlanetCameraController* const camera = PlanetCamera(CameraManager()->GetActiveCamera());
+        if (camera && camera->mIsZoomedIn) {
+            scale = tuning->mAllyVelocityFactor;
+            break;
+        }
+        float altitude = 0.0f;
+        if (camera) {
+            altitude = camera->FUN_01017bb0();
+        } else {
+            cViewer_s00c3ae70* const viewer = CameraManager()->GetViewer();
+            if (viewer) {
+                cSPVector3 cameraPos;
+                viewer->GetCameraLocationInfo(&cameraPos, 0, 0, 0);
+                const float cameraDistance = DistanceToOrigin(cameraPos);
+                if (cameraDistance > 1.0f) {
+                    const cSPVector3 surface = ::SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(cameraPos);
+                    altitude = cameraDistance - DistanceToOrigin(surface);
                 }
             }
         }
-        if (local > pTuning->mFighterVelocityFactor) {
-            if (mUFOType != 0) return pTuning->mKeyboardMovementSpeedZoomedOut;
-            return pTuning->mUberTurretVelocityFactor;
+        if (altitude > tuning->mFighterVelocityFactor) {
+            if (mUFOType)
+                scale = tuning->mKeyboardMovementSpeedZoomedOut;
+            else
+                scale = tuning->mUberTurretVelocityFactor;
         }
-        return result;
+        break;
     }
-    case 1: {
-        if (bGameMode) return pTuning->m2HitSphereActiveDistance;
-        if ((mFlags7dc >> 9) & 1) return pTuning->mMaxUFODamagePush;
-        void* arch = IsArchivedState_s00c3ae70();
-        if (arch != 0) {
-            int v = (int)FUN_00c8b520(((Fn801920_s00c3ae70*)arch)->f());
-            if (v == 0) return pTuning->mUFODamageVelocityDecayRate;
-        }
-        float lo = pTuning->mAltMaxAltitude;
-        float lo2 = FUN_01017030(1);
-        if (lo2 > lo) lo = lo2;
-        float hi = pTuning->mAltPlumpDistance;
-        float hi2 = FUN_01017070(1);
-        if (hi2 < hi) hi = hi2;
-        cCameraController_s00c3ae70* pActive = ((cCameraManager_s00c3ae70*)GetAppCameraManager_s00c3ae70())->GetActiveCamera();
-        void* pCam = ((FnC375B0_s00c3ae70*)&pActive)->f();
-        if (pCam != 0) {
-            float d = ((cCameraController_s00c3ae70*)pCam)->GetDistance();
-            float t = (d - lo) / (hi - lo);
-            if (t <= 0.0f) t = 0.0f;
-            if (t >= 1.0f) t = 1.0f;
-            float a = ((::LocoF*)pTuning)->FUN_00c37550(mUFOType);
-            float b = ((::LocoF*)pTuning)->FUN_00c37570(mUFOType);
-            return (b - a) * t + a;
-        }
-        cViewer_s00c3ae70* pViewer = ((cCameraManager_s00c3ae70*)GetAppCameraManager_s00c3ae70())->GetViewer();
-        cSPVector3 camPos;
-        pViewer->GetCameraLocationInfo(&camPos, 0, 0, 0);
-        float dx = camPos.x - mf718;
-        float dy = camPos.y - mf71c;
-        float dz = camPos.z - mf720;
-        float dist = (float)sqrtf(dx * dx + dy * dy + dz * dz);
-        float t = (dist - lo) / (hi - lo);
-        if (t <= 0.0f) t = 0.0f;
-        if (t >= 1.0f) t = 1.0f;
-        {
-            float a = pTuning->mMaxUFODamagePush;
-            float b = pTuning->mUFODamageVelocityDecayRate;
-            return (b - a) * t + a;
-        }
     }
-    case 2: {
-        if (bGameMode) return pTuning->m2BomberScale;
-        if ((mFlags7dc >> 9) & 1) {
-            if (mUFOType == 0) return pTuning->mExtra144;
-            return pTuning->mExtra14c;
-        }
-        float lo = pTuning->m2MinAltitude;
-        float lo2 = FUN_01017030(2);
-        if (lo2 > lo) lo = lo2;
-        float hi = pTuning->mGalaxyNearOffset;
-        float hi2 = FUN_01017070(2);
-        if (hi2 < hi) hi = hi2;
-        cCameraController_s00c3ae70* pActive = ((cCameraManager_s00c3ae70*)GetAppCameraManager_s00c3ae70())->GetActiveCamera();
-        void* pCam = 0;
-        if (pActive != 0) {
-            pCam = pActive->QueryInterface(0x303154cc);
-            if (pCam != 0) {
-                float d = ((cCameraController_s00c3ae70*)pCam)->GetDistance();
-                float t = (d - lo) / (hi - lo);
-                if (t <= 0.0f) t = 0.0f;
-                if (t >= 1.0f) t = 1.0f;
-                float a = ((::LocoF*)pTuning)->FUN_00c37550(mUFOType);
-                float b = ((::LocoF*)pTuning)->FUN_00c37570(mUFOType);
-                return (b - a) * t + a;
-            }
-        }
-        return ((::LocoF*)pTuning)->FUN_00c37550(mUFOType);
-    }
-    default:
-        return result;
-    }
+    return scale;
 }
 
 // @ 0x00c3b3f0
@@ -6014,9 +6032,26 @@ void __stdcall GetMaxHeight(cSPGameDataUFO_s0105_c8d0* o)
     pos.z *= ratio;
 }
 
+namespace mig_s0105d790 {
+struct Vector3_s0105d790;
+struct cQueryObject_s0105d790;
+struct cSteered_s0105d790;
+class cSpatialObject_s0105d790;
+class cSpaceToolUFO_s0105d790;
+class cUFOLocomotion_s0105d790 {
+public:
+    void ApplyPush(cSteered_s0105d790*, const Vector3_s0105d790&, const Vector3_s0105d790&, int); // 0x0105c9d0
+    void CollideWithObject(cSpaceToolUFO_s0105d790*, cQueryObject_s0105d790*);                     // 0x0105dc60
+    void KeepInsideObject(cSteered_s0105d790*, cSpatialObject_s0105d790*, int);                    // 0x0105d790
+};
+}
+
 // @ 0x0105c9d0
-void __stdcall FUN_0105c9d0(cSteered* o, const cSPVector3* a2, const cSPVector3* a3, float a4)
+void mig_s0105d790::cUFOLocomotion_s0105d790::ApplyPush(cSteered_s0105d790* pSteered, const Vector3_s0105d790& push, const Vector3_s0105d790& direction, int reason)
 {
+    cSteered* o = (cSteered*)pSteered;
+    const cSPVector3* a2 = (const cSPVector3*)&push;
+    const cSPVector3* a3 = (const cSPVector3*)&direction;
     const cSPVector3* c = o->mAnchor.GetPosition();
     cSPVector3 pos = o->mPos;
     float iu = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + 1e-8f);
@@ -6100,9 +6135,10 @@ void __stdcall FUN_0105c9d0(cSteered* o, const cSPVector3* a2, const cSPVector3*
     }
     ((SP::cSPTimer*)&o->mTimerB)->Restart();
     float f = o->GetFollowDist();
-    float ia = 1.0f / sqrtf(a2->z * a2->z + (a2->y * a2->y + a2->x * a2->x) + 1e-8f);
-    cSPVector3 np(o->mPos.x - (a2->x * ia) * f, o->mPos.y - (a2->y * ia) * f, o->mPos.z - (a2->z * ia) * f);
-    o->SetFollow(a4, &np);
+    const cSPVector3 offset(*a2);
+    float ia = 1.0f / sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z + 1e-8f);
+    cSPVector3 np(o->mPos.x - (offset.x * ia) * f, o->mPos.y - (offset.y * ia) * f, o->mPos.z - (offset.z * ia) * f);
+    ((UFO*)o)->func3db50((void*)reason, &np);
 }
 
 // @ 0x0105d180
@@ -6325,20 +6361,13 @@ __forceinline Vector3_s0105d790* normalized_safe(Vector3_s0105d790* out, const V
 { return (Vector3_s0105d790*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)out, (const ::rw::math::fpu::Vector3Template<float, 0>*)v); }
 __forceinline bool RayBoxHit(const Vector3_s0105d790* o, const Vector3_s0105d790* d, const float* box, float* t)   // 0x00698880
 { return ::SP::RayIntersectsBox(*(const ::rw::math::fpu::Vector3Template<float, 0>*)o, *(const ::rw::math::fpu::Vector3Template<float, 0>*)d, *(const cSPBoundingBox*)box, t); }
-extern const float kMinSpeed_s0105d790;                                                                               // 0x015b8df8
+extern const float kMinSpeed_015b8df8;                                                                               // 0x015b8df8
 static __forceinline Vector3_s0105d790 Unit(const Vector3_s0105d790& v)
 {
     const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
     return Vector3_s0105d790(v.x * s, v.y * s, v.z * s);
 }
 inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
-
-class cUFOLocomotion_s0105d790 {
-public:
-    void ApplyPush(cSteered_s0105d790*, const Vector3_s0105d790&, const Vector3_s0105d790&, int); // 0x0105c9d0
-    void CollideWithObject(cSpaceToolUFO_s0105d790*, cQueryObject_s0105d790*);                     // 0x0105dc60
-    void KeepInsideObject(cSteered_s0105d790*, cSpatialObject_s0105d790*, int);                    // 0x0105d790
-};
 
 static __forceinline void Set(RwVector3& to, const RwVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
 static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
@@ -6423,78 +6452,85 @@ void cUFOLocomotion_s0105d790::KeepInsideObject(cSteered_s0105d790* pSteered, cS
 // @ 0x0105dc60
 void cUFOLocomotion_s0105d790::CollideWithObject(cSpaceToolUFO_s0105d790* pUFO, cQueryObject_s0105d790* pObject)
 {
-    const Vector3_s0105d790& pos = pUFO->mPos;
-    Vector3_s0105d790 dir = Unit(pos);
-    Vector3_s0105d790 t = dir;
-    const float ufoRadius = pUFO->GetRadius();
-    const cBoundingBox_s0105d790* const pBox = pUFO->mSpatial.GetBoundingBox();
-    float halfHeight, halfWidth;
-    {
-        const Vector3_s0105d790 size = pBox->mMax - pBox->mMin;
-        halfHeight = size.z * 0.5f;
-        halfWidth = Larger(size.y, size.x) * 0.5f;
-    }
-    const Vector3_s0105d790& seg = pObject->mSegment;
-    int kind = 1;
-    const float extent = seg.Length() + pObject->mfExtend;
-    const Vector3_s0105d790 end = seg.Normalized() * extent;
-    const Vector3_s0105d790 mid = (seg + end) * 0.5f;
-    const float reachA = pObject->mfRadiusB + ufoRadius;
-    const float dist = PointSegmentDistanceKind(&pos, &mid, &end, &kind);
-    float depth;
-    if (reachA > dist) {
-        if (kind == 2) {
-            if (!(halfHeight > dist)) return;
-            depth = halfHeight - dist;
-            Vector3_s0105d790 offset;
-            offset = pos - end;
-            Vector3_s0105d790 axis;
-            *(RawVec_s0105d790*)&dir = *(const RawVec_s0105d790*)normalized_safe(&axis, &offset);
-        } else {
-            const float reachB = pObject->mfRadiusB + halfWidth;
-            if (!(reachB > dist)) return;
-            const float d = (end.x - pos.x) * dir.x + ((end.y - pos.y) * dir.y + (end.z - pos.z) * dir.z) + halfHeight;
-            if (d > 0.0f && d < reachB - dist) {
-                dir = t;
-                depth = d;
-            } else {
-                depth = reachB - dist;
-                const Vector3_s0105d790 offset = pos - mid;
-                const float k = offset.x * dir.x + offset.z * dir.z + offset.y * dir.y;
-                const Vector3_s0105d790 level = offset - dir * k;
-                Vector3_s0105d790 axis;
-                *(RawVec_s0105d790*)&dir = *(const RawVec_s0105d790*)normalized_safe(&axis, &level);
-            }
-        }
+  typedef cSPVector3 V;
+  struct H {
+    static __forceinline RwVector3 SubR(const RwVector3& a, const RwVector3& b) { return V(a.x - b.x, a.y - b.y, a.z - b.z); }
+    static __forceinline V Unit(const RwVector3& v) { const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); return V(v.x * s, v.y * s, v.z * s); }
+    static __forceinline V UnitP(const RwVector3& v) { const float xx = v.x * v.x; const float yy = v.y * v.y; const float zz = v.z * v.z; const float s = 1.0f / sqrtf(xx + yy + zz); return V(v.x * s, v.y * s, v.z * s); }
+    static __forceinline V Add(const RwVector3& a, const RwVector3& b) { return V(a.x + b.x, a.y + b.y, a.z + b.z); }
+    static __forceinline V Sub(const RwVector3& a, const RwVector3& b) { return V(a.x - b.x, a.y - b.y, a.z - b.z); }
+    static __forceinline V Mul(const RwVector3& a, float s) { return V(a.x * s, a.y * s, a.z * s); }
+    static __forceinline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.z * b.z + a.y * b.y; }
+    static __forceinline float Len(const RwVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+    static __forceinline RwVector3 Norm(const RwVector3& v) { return Mul(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+    static __forceinline void Set(RwVector3& to, const RwVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+    static __forceinline V MulV(const RwVector3& a, float s) { return V(a.x * s, a.y * s, a.z * s); }
+    static __forceinline float Dist(const RwVector3& p, const RwVector3& a, const RwVector3& b, int& k) { return ::SP::DistanceToLine(p, a, b, k); }
+    static __forceinline float Dist(const RwVector3& p, const RwVector3& a, const RwVector3& b) { return ::SP::DistanceToLine(p, a, b); }
+  };
+  V dir(H::UnitP((const V&)pUFO->mPos));
+  const V t(dir);
+  const float ufoRadius = pUFO->GetRadius();
+  const cBoundingBox_s0105d790* const pBox = pUFO->mSpatial.GetBoundingBox();
+  const V size(H::Sub((const V&)pBox->mMax, (const V&)pBox->mMin));
+  const V& pos = (const V&)pUFO->mPos;
+  const float halfHeight = size.z * 0.5f;
+  const float halfWidth = Larger(size.y, size.x) * 0.5f;
+  const float& radiusB = pObject->mfRadiusB;
+  const V& seg = (const V&)pObject->mSegment;
+  int kind = 1;
+  const float extent = H::Len(seg) + pObject->mfExtend;
+  const V end(H::Mul(H::Unit(seg), extent));
+  const V mid(H::Mul(H::Add(seg, end), 0.5f));
+  const float reachA = radiusB + ufoRadius;
+  const float dist = H::Dist(pos, mid, end, kind);
+  float depth;
+  if (reachA > dist) {
+    if (kind == 2) {
+      if (!(halfHeight > dist)) return;
+      depth = halfHeight - dist;
+      const V offset(H::SubR(pos, end));
+      V axis;
+      dir = *(const V*)::SP::normalized_safe(&axis, &offset);
     } else {
-        const float reachC = pObject->mfRadiusA + halfWidth;
-        const float d2 = PointSegmentDistance(&pos, &seg, &mid);
-        if (!(reachC > d2)) return;
-        const Vector3_s0105d790 offset = pos - seg;
-        depth = reachC - d2;
-        const float k = offset.z * dir.z + offset.x * dir.x + offset.y * dir.y;
-        Vector3_s0105d790 w;
-        w.x = offset.x - dir.x * k;
-        w.y = offset.y - dir.y * k;
-        w.z = offset.z - dir.z * k;
-        const float inv = 1.0f / sqrtf(w.x * w.x + (w.y * w.y + w.z * w.z) + 1e-8f);
-        w.x *= inv;
-        w.y *= inv;
-        w.z *= inv;
-        *(RawVec_s0105d790*)&dir = *(const RawVec_s0105d790*)&w;
+      const float reachB = radiusB + halfWidth;
+      if (!(reachB > dist)) return;
+      const float d = halfHeight + H::Dot(H::Sub(end, pos), dir);
+      if (d > 0.0f && d < reachB - dist) {
+        depth = d;
+        dir = t;
+      } else {
+        depth = reachB - dist;
+        V offset(H::Sub(pos, mid));
+        H::Set(offset, H::Sub(offset, H::Mul(dir, H::Dot(offset, dir))));
+        V axis;
+        dir = *(const V*)::SP::normalized_safe(&axis, &offset);
+      }
     }
-    if (pObject->mnPushMode == 0) {
-        if (pUFO->mVel.Length() > kMinSpeed_s0105d790) {
-            const Vector3_s0105d790 push = dir * depth;
-            Vector3_s0105d790 target = push;
-            const Vector3_s0105d790* n = normalized_safe(&dir, &target);
-            target = (push + pos) - *n * ufoRadius;
-            pUFO->QueueMove(2, &target);
-        }
-    } else {
-        const Vector3_s0105d790 push = dir * depth;
-        ApplyPush(pUFO, push, dir, 3);
+  } else {
+    const float reachC = pObject->mfRadiusA + halfWidth;
+    const float d2 = H::Dist(pos, seg, mid);
+    if (!(reachC > d2)) return;
+    depth = reachC - d2;
+    const V offset(H::Sub(pos, seg));
+    dir = V(H::Norm(H::Sub(offset, H::Mul(dir, H::Dot(offset, dir)))));
+  }
+  if (pObject->mnPushMode == 0) {
+    if (pUFO->mVel.Length() > kMinSpeed_015b8df8) {
+      const V push(H::MulV(dir, depth));
+      V moved;
+      {
+        V target(push);
+        V axis;
+        H::Set(moved, H::Sub(H::Add(push, pos), H::MulV(*::SP::normalized_safe(&axis, &target), ufoRadius)));
+      }
+      pUFO->QueueMove(2, (const Vector3_s0105d790*)&moved);
     }
+  } else {
+    V push;
+    H::Set(push, H::MulV(dir, depth));
+    ApplyPush(pUFO, (const Vector3_s0105d790&)push, (const Vector3_s0105d790&)dir, 3);
+  }
 }
 
 } // namespace mig_s0105d790

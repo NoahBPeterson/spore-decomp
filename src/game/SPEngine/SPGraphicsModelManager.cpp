@@ -124,7 +124,7 @@ struct S_0073aba0 { int Count() const; };  // 0x0073aba0
 struct AutoRefVector { void Resize4F(unsigned int); };  // 0x004afc80
 struct FixedVec4 { void DoInsertValue(unsigned int*, const unsigned int&); };  // 0x006c1570
 struct S8 { void m4a0(int*, int*); };  // 0x006ec4a0
-extern "C" void FUN_00747340(int) throw(...);  // 0x00747340
+extern "C" void InitializeModelAnimations(int) throw(...);  // 0x00747340
 namespace port_00702500 { struct OwnedVector { ~OwnedVector(); }; }  // 0x00702500
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&); }  // 0x0069b1c0
 struct PickSrc {                                 // cSPTransform layout with the inline copy this file needs
@@ -875,7 +875,7 @@ struct QNode {
     unsigned char pad4[0x0c - 4];
     uint32_t mFlags;                     // 0x0c
     unsigned char pad10[0x4c - 0x10];
-    unsigned __int64 mMask;              // 0x4c
+    struct { uint32_t lo, hi; } mMask;   // 0x4c (4-byte aligned, no padding)
     unsigned char pad54[0x65 - 0x54];
     unsigned char mLod;                  // 0x65
     unsigned char pad66[0x74 - 0x66];
@@ -899,8 +899,10 @@ __forceinline void ConsiderModel(QNode* m, int a, int b, QueryArg* q, float& bes
 {
     QXform local;
     if (!(m->mFlags & 1)) return;
-    if (!(q->incMask == 0 || (m->mMask & q->incMask) != 0)) return;
-    if ((m->mMask & q->excMask) != 0) return;
+    unsigned __int64 inc = q->incMask;
+    if (inc != 0 && ((m->mMask.lo & (uint32_t)inc) | (m->mMask.hi & (uint32_t)(inc >> 32))) == 0) return;
+    unsigned __int64 exc = q->excMask;
+    if (((m->mMask.lo & (uint32_t)exc) | (m->mMask.hi & (uint32_t)(exc >> 32))) != 0) return;
     if (q->filter != 0 && !q->filter((char*)m + 8)) return;
     int lod;
     if ((q->qflags & 1) && BitOf(m->mFlags, 8))
@@ -1036,7 +1038,6 @@ struct cModelWorld_s0074_b170 {
     void AddAttachments(ListNode_s0074_b170* n);  // 0x0074ac80 (SP::cModelWorld::AddAttachments)
     void ShutdownModel(ListNode_s0074_b170* n);  // 0x00746b90 (SP::cModelWorld::ShutdownModel)
     void SetInWorld(ListNodeTail_s0074_b170* n, bool b);
-    void UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused);  // 0x0074b760 (SP::cModelWorld::UpdateFromPropList)
 };
 }
 namespace SP {
@@ -1158,117 +1159,6 @@ struct ModelRec {                               // model record passed to Update
 };
 static __forceinline float Len3(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 static __forceinline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
-__forceinline const float* ValFloat(Property* p);  // (defined below; used by a stub's inline body)
-void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused)
-{
-    ModelRec* m = (ModelRec*)mdl;
-    XForm* t = &m->mXform;
-    BBoxMember* box = &m->mBox;
-    t->mRot = (*(const Mat3f*)gIdentity3);
-    t->mScale = 1.0f;
-    t->mOffset = (*(const Vector3*)gModelOrigin);
-    t->mFlags = 0;
-    t->mCount = 0;
-    box->mMin.x = -1.0f; box->mMin.y = -1.0f; box->mMin.z = -1.0f;
-    box->mMax.x = 1.0f; box->mMax.y = 1.0f; box->mMax.z = 1.0f;
-    m->mRadius = 1.0f;
-
-    Property* prop = 0;
-    bool hasBBox = false;
-
-    if (pl->Get(0xfba611, &prop)) {
-        t->mScale = *ValFloat(prop);
-        t->mCount++;
-    }
-    if (pl->Get(0xfba610, &prop)) {
-        V3 v(*(const V3*)ValVec3(prop));
-        t->mFlags |= 4;
-        t->mCount++;
-        t->mOffset = *(Vector3*)&v;
-    }
-    if (pl->Get(0xfba613, &prop)) {
-        const Vector3* d = ValVec3(prop);
-        float dx = d->x, dy = d->y, dz = d->z;
-        V3 e(dx * 0.017453292f, dy * 0.017453292f, dz * 0.017453292f);
-        RwMat33 rot(Matrix33FromEulerXYZ(e));
-        t->mFlags |= 2;
-        t->mCount++;
-        *(RwMat33*)&t->mRot = rot;
-    }
-    if (pl->Get(0x3704e55, &prop) && !*ValBool(prop))
-        m->mFlags |= 0x40000;
-    else
-        m->mFlags &= 0xfffbffff;
-
-    if (m->f9c == 0 && m->fac == 0) {
-        if (pl->Get(0x31d2791, &prop)) {
-            hasBBox = true;
-            BBoxf* b = prop->GetBBox();
-            box->mMax = b->mMax;
-            box->mMin = b->mMin;
-            if (t->mScale != 1.0f || (t->mFlags & 6))
-                box->TransformBy(t);
-        }
-        if (pl->Get(0x31d2792, &prop)) {
-            hasBBox = false;
-            m->mRadius = *prop->GetFloat();
-            if (t->mScale != 1.0f || (t->mFlags & 6)) {
-                float r = m->mRadius.v * t->mScale;
-                m->mRadius.v = r;
-                m->mRadius.v = Len3(t->mOffset) + r;
-            }
-        }
-    }
-    m->mFlags &= 0xfffcffff;
-
-    if (pl->Get(0xf9efba, &prop)) {
-        hasBBox = true;
-        const BBoxf* b = ValBBox(prop);
-        box->mMax = b->mMax;
-        box->mMin = b->mMin;
-        if (t->mScale != 1.0f || (t->mFlags & 6))
-            box->TransformBy(t);
-        m->mFlags |= 0x10000;
-        m->mFlags |= 0x20000;
-    }
-    if (pl->Get(0xf9efb9, &prop)) {
-        m->mRadius = *ValFloat(prop);
-        if (t->mScale != 1.0f || (t->mFlags & 6)) {
-            float r = t->mScale * m->mRadius.v;
-            m->mRadius.v = r;
-            m->mRadius.v = Len3(t->mOffset) + r;
-        }
-        m->mFlags |= 0x20000;
-    } else if (hasBBox) {
-        Vector3 n;
-        n.x = -box->mMin.x;
-        n.y = -box->mMin.y;
-        n.z = -box->mMin.z;
-        const Vector3& mx = m->mBox.mMax;
-        const float& cz = MaxF(n.z, mx.z);
-        const float& cy = MaxF(n.y, mx.y);
-        const float& cx = MaxF(n.x, mx.x);
-        m->mRadius.v = sqrtf(cz * cz + cy * cy + cx * cx);
-    }
-    if (!(flags & 0x10000000)) {
-        int count;
-        if (GetPropertyAsFloatArray(pl, 0x2e33a81, &count, &m->mpArr)) {
-            if (count > 0)
-                m->mCount129 = (uint8_t)count;
-            else
-                m->mpArr = 0;
-        }
-    }
-    if (pl->Get(0xfba612, &prop)) {
-        const float* q = ValVec4(prop);
-        float a = q[0], b2 = q[1], c = q[2];
-        float d = q[3];
-        m->mQuat[0] = a; m->mQuat[1] = b2; m->mQuat[2] = c; m->mQuat[3] = d;
-        m->mFlags |= 2;
-    }
-    AddAttachments((ListNode_s0074_b170*)m);
-    m->mUpdateCount++;
-}
 // ---- hand-kept items of s0074b170 end
 
 // ---- items of slice s0074c260 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2415,7 +2305,7 @@ struct NodeRunThunk {
 // ---- hand-kept items of s00753270 end
 
 // ---- items of slice s00745ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int FUN_007760a0(void* instance, SP::cGameModelResource** resource, EA::ResourceMan::Key key, const Xf_s0074_9370& transform) throw(...);   // 0x007760a0
+extern "C" int BuildRuntimeModelFromKey(void* instance, SP::cGameModelResource** resource, EA::ResourceMan::Key key, const Xf_s0074_9370& transform) throw(...);   // 0x007760a0
 struct AutoRefSlot {
     void* p;
     void* Release();   // 0x007454f0
@@ -2509,7 +2399,7 @@ extern "C" float DAT_01485720;  // 0x01485720
 extern "C" void __cdecl FUN_006a0c30(void* list, unsigned key, int* count, void* out) throw(...);  // 0x6a0c30
 __forceinline void* __cdecl GfxAlloc(unsigned int size, const char* name, int flags, int dbg, const char* file, int line) { return operator new[](size, name, flags, (unsigned int)dbg, file, line); }
 __forceinline bool __cdecl CreateModelInstance(unsigned id, unsigned idx, void** out, unsigned flags) { return SP::CreateModelInstance(id, idx, (SP::cModelInstance**)out, flags); } // 0x754ba0
-__forceinline extern void __cdecl Sub7340(void* obj) { FUN_00747340((int)obj); }                              // 0x747340
+__forceinline extern void __cdecl Sub7340(void* obj) { InitializeModelAnimations((int)obj); }                              // 0x747340
 extern "C" float __cdecl sqrtf(float);
 __forceinline void* EffectsManager() { return SP::EffectsManager(); }     // 0x67ddd0
 extern bool __cdecl PropReserve(void* list, unsigned key, int* count, void* out);     // 0x6a0ae0
@@ -2635,7 +2525,6 @@ class cModelWorld_s0074_b170_s0074_b170 { public:
     void AddAttachments(ListNode_s0074_b170_s0074_b170* n);      // @ 0x74ac80
     void ShutdownModel(ListNode_s0074_b170_s0074_b170* n);       // @ 0x746b90
     void SetInWorld(ListNodeTail* n, bool b);
-    void UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused);
 };
 }
 __forceinline void SP::cModelWorld_s0074_b170_s0074_b170::AddAttachments(ListNode_s0074_b170_s0074_b170* n) { ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)n); }  // 0x0074ac80
@@ -4661,7 +4550,7 @@ int cModelWorld::GetRuntimeModel(Model* model, SP::cGameModelResource** resource
     if (m->mpField9c) {
         Xf_s0074_9370 transform;
         void* instance = m->mpField9c;
-        return FUN_007760a0(instance, resource, key, transform);
+        return BuildRuntimeModelFromKey(instance, resource, key, transform);
     }
     return 3;
 }
@@ -5210,6 +5099,8 @@ static __forceinline void SetAnimData_00747340(SP::cMWModelInternal* model, int 
     reinterpret_cast<CtrlHolder*>(model->mModelInstance[index].get())->SetController(reinterpret_cast<CtrlObj*>(object));
 }
 // Gives the model instances the animation data that the property names: entry i is the instance whose data instance i shares.
+void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+
 static __forceinline bool ShareAnimData_00747340(SP::cMWModelInternal* model)
 {
     int count = 0;
@@ -5248,7 +5139,7 @@ static __forceinline bool ShareAnimData_00747340(SP::cMWModelInternal* model)
                 SetAnimData_00747340(model, i, AnimDataAt_00747340(model, slot));
             } else {
                 AnimDataRef_00747340 still;
-                still = reinterpret_cast<AnimDataBase_00747340*>(new ("Graphics/ModelManager/StaticAnimations", 0, 0, 0, 0) SP::cModelAnimData());
+                still = reinterpret_cast<AnimDataBase_00747340*>(new ("Graphics/ModelManager/StaticAnimations", 0, 0u, 0, 0) SP::cModelAnimData());
                 reinterpret_cast<FlagObj*>(still.get())->SetFlags(true, false);
                 reinterpret_cast<SP::cModelAnimData*>(still.get())->SetAnimationResource(0);
                 SetAnimData_00747340(model, i, still);
@@ -5259,7 +5150,7 @@ static __forceinline bool ShareAnimData_00747340(SP::cMWModelInternal* model)
     return true;
 }
 // @ 0x00747340
-__declspec(noinline) extern "C" void FUN_00747340(int param_1) throw(...)
+__declspec(noinline) extern "C" void InitializeModelAnimations(int param_1) throw(...)
 {
     SP::cMWModelInternal* const model = (SP::cMWModelInternal*)param_1;
     if (ShareAnimData_00747340(model))
@@ -5973,30 +5864,82 @@ bool FUN_00748ad0(const float* p0, const float* p1, const PickSrc* xf, const cBB
 // @ 0x00748c30
 void* cModelWorld_s0074_8800::FindClosest(int a, int b, float* outDist, QueryArg* q)
 {
-    QNode* bestM = 0;
+    struct PickTransform {
+        unsigned short mFlags, mCount;
+        Vector3 mTranslation;
+        float mScale;
+        float mRot[9];
+        __forceinline PickTransform() {
+            mFlags = 0;
+            mCount = 0;
+            mTranslation.x = gModelOrigin[0];
+            mTranslation.y = gModelOrigin[1];
+            mTranslation.z = gModelOrigin[2];
+            mScale = g_f1485720;
+            cSPVector3* const rows = (cSPVector3*)mRot;
+            rows[0] = cSPVector3(gIdentity3[0], gIdentity3[1], gIdentity3[2]);
+            rows[1] = cSPVector3(gIdentity3[3], gIdentity3[4], gIdentity3[5]);
+            rows[2] = cSPVector3(gIdentity3[6], gIdentity3[7], gIdentity3[8]);
+        }
+    };
+    typedef bool (__cdecl* TransformedBoxHitFn)(const cSPVector3& start, const cSPVector3& end, const PickTransform& transform, const cSPBoundingBox& box, float* distance);
+    struct Pick {
+        static __forceinline bool Against(const ::cSPVector3& start, const ::cSPVector3& end, const SP::cMWModelInternal* model, float* distance, const SP::cMWPickInfo& info) {
+            int level;
+            PickTransform transform;
+            char world[sizeof(::cSPTransform)];
+            if (!GetPickSetup(model, info, level, (Xf_s0074_9370&)transform))
+                return false;
+            const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+            const float radius = model->mBoundingRadius * transform.mScale;
+            if (!SegmentIntersectsSphere(start, end, center, radius, distance))
+                return false;
+            if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[0].mpObject;
+                if (!instance->PickLineWithHit(&start.x, &end.x, (::cTransformData*)world, distance))
+                    return false;
+            } else if (level >= 2 && model->mModelInstance[4].mpObject && *(int*)((char*)model->mModelInstance[4].mpObject + 0xcc)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[4].mpObject;
+                if (!instance->PickLineWithHit(&start.x, &end.x, (::cTransformData*)world, distance))
+                    return false;
+            } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+                if (!((TransformedBoxHitFn)TransformTwo)(start, end, transform, model->mBoundingBox, distance))
+                    return false;
+            }
+            return true;
+        }
+        static __forceinline void Nearest(const SP::cMWModelInternal* model, const ::cSPVector3& start, const ::cSPVector3& end, const SP::cMWPickInfo& info, float& best, const SP::cMWModelInternal*& bestModel) {
+            float distance;
+            if (Against(start, end, model, &distance, info) && distance < best) {
+                best = distance;
+                bestModel = model;
+            }
+        }
+    };
+
+    const ::cSPVector3& start = *(const ::cSPVector3*)a;
+    const ::cSPVector3& end = *(const ::cSPVector3*)b;
+    const SP::cMWPickInfo& info = *(const SP::cMWPickInfo*)q;
+    const SP::cMWModelInternal* bestModel = 0;
     float best = g_f140d674_s0074_8800;
     if (mCountA == mCountB ||
-        *(int*)(*(int*)((int)SP::sAppProperties + 0x3c) + 0x2c) < 2) {
+        *(int*)(*(int*)((int)SP::sAppProperties + 0x3c) + 0x2c) <= 1) {
         QNode* anchor = &mList;
-        QNode* n = mList.mNext;
-        if (n == anchor) return 0;
-        do {
-            ConsiderModel(n, a, b, q, best, bestM);
-            n = n->mNext;
-        } while (n != anchor);
+        for (QNode* n = mList.mNext; n != anchor; n = n->mNext)
+            Pick::Nearest((const SP::cMWModelInternal*)n, start, end, info, best, bestModel);
     } else {
         QNode* list[0x400];
         int cnt = mTree.Query(a, b, 0.0f, 0x400, list);
-        if (cnt < 1) return 0;
-        int i = 0;
-        do {
-            ConsiderModel(list[i], a, b, q, best, bestM);
-            ++i;
-        } while (i < cnt);
+        for (int i = 0; i < cnt; ++i)
+            Pick::Nearest((const SP::cMWModelInternal*)list[i], start, end, info, best, bestModel);
     }
-    if (bestM == 0) return 0;
-    if (outDist) *outDist = best;
-    return (char*)bestM + 8;
+    if (bestModel != 0) {
+        if (outDist) *outDist = best;
+        return (char*)bestModel + 8;
+    }
+    return 0;
 }
 
 typedef bool (__cdecl* TransformedBoxHitFn)(const cSPVector3& start, const cSPVector3& end, const Xf_s0074_9370& transform, const cSPBoundingBox& box, float* distance);
@@ -6846,46 +6789,60 @@ void SP::cModelWorld_s0074_b170_s0074_b170::SetInWorld(ListNodeTail* n, bool b)
         return;
     ListNode_s0074_b170_s0074_b170* node = (ListNode_s0074_b170_s0074_b170*)((char*)n - 8);
     ListLink* pLink = &node->mLink;
-    ListLink* prev = pLink->mPrev;
-    ListLink* next = pLink->mNext;
-    next->mPrev = prev;
-    prev->mNext = next;
-    pLink->mPrev = 0;
-    pLink->mNext = 0;
     if (b) {
-        pLink->mNext = mListA.mNext;
-        pLink->mPrev = &mListA;
-        mListA.mNext = pLink;
+        ListLink* next = pLink->mNext;
+        ListLink* prev = pLink->mPrev;
+        next->mPrev = prev;
+        prev->mNext = next;
+        pLink->mPrev = 0;
+        pLink->mNext = 0;
+        ListLink* head = &mListA;
+        pLink->mNext = head->mNext;
+        pLink->mPrev = head;
+        head->mNext = pLink;
         pLink->mNext->mPrev = pLink;
         AddAttachments(node);
-        n->mFlags |= 0x8000;
     } else {
-        pLink->mNext = mListB.mNext;
-        pLink->mPrev = &mListB;
-        mListB.mNext = pLink;
+        ListLink* next = pLink->mNext;
+        ListLink* prev = pLink->mPrev;
+        next->mPrev = prev;
+        prev->mNext = next;
+        pLink->mPrev = 0;
+        pLink->mNext = 0;
+        ListLink* head = &mListB;
+        pLink->mNext = head->mNext;
+        pLink->mPrev = head;
+        head->mNext = pLink;
         pLink->mNext->mPrev = pLink;
         ShutdownModel(node);
-        n->mFlags &= 0xffff7fff;
     }
+    _ReadWriteBarrier();
+    if (b)
+        node->mFlags |= 0x8000;
+    else
+        node->mFlags &= 0xffff7fff;
 }
 
-// @ 0x0074b760
-void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused)
-{
-    ModelRec* m = (ModelRec*)mdl;
-    XForm* t = &m->mXform;
-    BBoxMember* box = &m->mBox;
-    t->mRot = (*(const Mat3f*)gIdentity3);
-    t->mScale = 1.0f;
-    t->mOffset = (*(const Vector3*)gModelOrigin);
-    t->mFlags = 0;
-    t->mCount = 0;
-    box->mMin.x = -1.0f; box->mMin.y = -1.0f; box->mMin.z = -1.0f;
-    box->mMax.x = 1.0f; box->mMax.y = 1.0f; box->mMax.z = 1.0f;
-    m->mRadius = 1.0f;
+// eastl::bitset<32>::set on a flag word
+static __forceinline void SetBit(uint32_t (&words)[1], int bit) { words[bit >> 5] |= 1u << (bit & 31); }
+// a vector built from references, as the inlined vector operators build it
+struct V3Ref : V3 { __forceinline V3Ref(const float& a, const float& b, const float& c) { x = a; y = b; z = c; } };
+static __forceinline V3 Scaled(const Vector3& v, const float& s) { return V3Ref(v.x * s, v.y * s, v.z * s); }
 
+// @ 0x0074b760
+void SP::cModelWorld::UpdateFromPropList(SP::cPropertyList* propList, SP::cMWModelInternal& model, unsigned int flags, int)
+{
+    IPropList* const pl = (IPropList*)propList;
+    ModelRec* m = (ModelRec*)&model;
+    BBoxMember* box = &m->mBox;
     Property* prop = 0;
     bool hasBBox = false;
+    int count;
+    MakeIdentity_s0074a290((::cSPTransform&)m->mXform);
+    XForm* t = &m->mXform;
+    box->mMin.x = -1.0f; box->mMin.y = -1.0f; box->mMin.z = -1.0f;
+    box->mMax.x = 1.0f; box->mMax.y = 1.0f; box->mMax.z = 1.0f;
+    m->mRadius.v = 1.0f;
 
     if (pl->Get(0xfba611, &prop)) {
         t->mScale = *ValFloat_s0074_b170(prop);
@@ -6899,32 +6856,38 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
     }
     if (pl->Get(0xfba613, &prop)) {
         const Vector3* d = ValVec3(prop);
-        float dx = d->x, dy = d->y, dz = d->z;
-        V3 e(dx * 0.017453292f, dy * 0.017453292f, dz * 0.017453292f);
+        const V3 e(Scaled(*d, 0.017453292f));
         RwMat33 rot(Matrix33FromEulerXYZ(e));
         t->mFlags |= 2;
         t->mCount++;
         *(RwMat33*)&t->mRot = rot;
     }
-    if (pl->Get(0x3704e55, &prop) && !*ValBool(prop))
-        m->mFlags |= 0x40000;
-    else
+    if (pl->Get(0x3704e55, &prop)) {
+        if (!*ValBool(prop))
+            m->mFlags |= 0x40000;
+        else
+            m->mFlags &= 0xfffbffff;
+    } else {
         m->mFlags &= 0xfffbffff;
+    }
 
     if (m->f9c == 0 && m->fac == 0) {
+        float scale;
         if (pl->Get(0x31d2791, &prop)) {
             hasBBox = true;
             BBoxf* b = prop->GetBBox();
             box->mMax = b->mMax;
             box->mMin = b->mMin;
-            if (t->mScale != 1.0f || (t->mFlags & 6))
+            scale = t->mScale;
+            if (scale != 1.0f || (t->mFlags & 6))
                 box->TransformBy(t);
         }
         if (pl->Get(0x31d2792, &prop)) {
             hasBBox = false;
             m->mRadius = *prop->GetFloat();
-            if (t->mScale != 1.0f || (t->mFlags & 6)) {
-                float r = m->mRadius.v * t->mScale;
+            scale = t->mScale;
+            if (scale != 1.0f || (t->mFlags & 6)) {
+                float r = m->mRadius.v * scale;
                 m->mRadius.v = r;
                 m->mRadius.v = Len3(t->mOffset) + r;
             }
@@ -6939,8 +6902,8 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
         box->mMin = b->mMin;
         if (t->mScale != 1.0f || (t->mFlags & 6))
             box->TransformBy(t);
-        m->mFlags |= 0x10000;
-        m->mFlags |= 0x20000;
+        SetBit((uint32_t (&)[1])m->mFlags, 16);   // the box is the property list's own
+        SetBit((uint32_t (&)[1])m->mFlags, 17);   // so is the radius
     }
     if (pl->Get(0xf9efb9, &prop)) {
         m->mRadius = *ValFloat_s0074_b170(prop);
@@ -6956,28 +6919,25 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
         n.y = -box->mMin.y;
         n.z = -box->mMin.z;
         const Vector3& mx = m->mBox.mMax;
-        const float& cz = MaxF(n.z, mx.z);
-        const float& cy = MaxF(n.y, mx.y);
-        const float& cx = MaxF(n.x, mx.x);
-        m->mRadius.v = sqrtf(cz * cz + cy * cy + cx * cx);
+        m->mRadius.v = Len3((const Vector3&)V3Ref(MaxF(n.x, mx.x), MaxF(n.y, mx.y), MaxF(n.z, mx.z)));
     }
     if (!(flags & 0x10000000)) {
-        int count;
         if (GetPropertyAsFloatArray(pl, 0x2e33a81, &count, &m->mpArr)) {
-            if (count > 0)
-                m->mCount129 = (uint8_t)count;
-            else
+            if (count <= 0)
                 m->mpArr = 0;
+            else
+                m->mCount129 = (uint8_t)count;
         }
     }
     if (pl->Get(0xfba612, &prop)) {
         const float* q = ValVec4(prop);
-        float a = q[0], b2 = q[1], c = q[2];
-        float d = q[3];
-        m->mQuat[0] = a; m->mQuat[1] = b2; m->mQuat[2] = c; m->mQuat[3] = d;
-        m->mFlags |= 2;
+        const V3 color(q[0], q[1], q[2]);
+        const float alpha = q[3];
+        *(Vector3*)m->mQuat = *(const Vector3*)&color;
+        m->mQuat[3] = alpha;
+        SetBit((uint32_t (&)[1])m->mFlags, 1);
     }
-    AddAttachments((ListNode_s0074_b170_s0074_b170*)m);
+    ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)&model);
     m->mUpdateCount++;
 }
 
@@ -7644,8 +7604,109 @@ static __forceinline void SweepNode_s0074_d990(cModelNode* n, const float* p0, c
 bool cModelWorld_s0074_d4b0::CollectSweep(const float* p0, const float* p1, PtrVec* out,
                                           const cModelFilter* f, float radius)
 {
+  struct BoxArg {
+    cSPVector3 mMin, mMax;
+    BoxArg(const cSPBoundingBox& box) : mMin(box.mMin), mMax(box.mMax) {}
+    BoxArg(const BoxArg& box) : mMin(box.mMin), mMax(box.mMax) {}
+  };
+  typedef bool (__cdecl* TransformedBoxSweepFn)(const cSPVector3& start, const cSPVector3& end, const PickSrc& transform, BoxArg box, float* distance, float radius);
+  struct Sweep {
+    static __forceinline bool TestFlag(const uint32_t* words, unsigned int index)
+    {
+      bool result;
+      if (index < SP::cMWModel::kMaxFlags)
+      {
+        const uint32_t word = words[index / 32];
+        result = (word & (1u << (index % 32))) != 0;
+      }
+      else
+        result = false;
+      return result;
+    }
+    static __forceinline bool Setup(const SP::cMWModelInternal& model, const SP::cMWPickInfo& info, int& level, PickSrc& transform)
+    {
+      const uint32_t* const flags = (const uint32_t*)model.mFlags;
+      const PickGroups& groups = *(const PickGroups*)model.mGroups;
+      const PickGroups& included = *(const PickGroups*)info.mIncludedGroups;
+      if (!TestFlag(flags, SP::cMWModel::kFlagVisible))
+        return false;
+      if (included.any() && !(groups & included).any())
+        return false;
+      if ((groups & *(const PickGroups*)info.mExcludedGroups).any())
+        return false;
+      if (info.mFilter) {
+        SP::cMWModel* const base = (SP::cMWModel*)((char*)&model + 8);
+        if (!info.mFilter(base))
+          return false;
+      }
+      if ((info.mFlags & SP::cMWPickInfo::kFlagModelDependent) && TestFlag(flags, SP::cMWModel::kFlagCustomPickLevel))
+        level = model.mCustomPickLevel;
+      else
+        level = info.mLevel;
+      (::cSPTransform&)transform = model.mTransform;
+      if (TestFlag(flags, SP::cMWModel::kFlagVisualScale) || (info.mFlags & SP::cMWPickInfo::kFlagVisualScale)) {
+        transform.mModificationCount++;
+        transform.mScale = 1.0f;
+      }
+      return true;
+    }
+    static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+    static __forceinline float Length(const cSPVector3& v)
+    {
+      float sum = v.x * v.x;
+      sum += v.y * v.y;
+      sum += v.z * v.z;
+      return sqrtf(sum);
+    }
+    static __forceinline bool HitsSphere(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& center, const float& size, const float& scale, float margin)
+    {
+      const float scaled = size * scale;
+      const cSPVector3 offset(p0.x - center.x, p0.y - center.y, p0.z - center.z);
+      const float radius = scaled + margin;
+      const cSPVector3 direction(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z);
+      const float a = Dot(direction, direction);
+      const float b = Dot(direction, offset);
+      const float c = Dot(offset, offset) - radius * radius;
+      const float discriminant = b * b - c * a;
+      if (discriminant < 0.0f)
+        return false;
+      const float root = sqrtf(discriminant);
+      const float t0 = -b - root;
+      const float t1 = root - b;
+      if (t1 < 0.0f)
+        return false;
+      if (t0 > a)
+        return false;
+      return true;
+    }
+    static __forceinline bool HitsModel(const cSPVector3& p0, const cSPVector3& p1, cModelNode* node, const SP::cMWPickInfo& info, float radius,
+                                        PickSrc& transform, const cSPBoundingBox& box, const float* rot)
+    {
+      const SP::cMWModelInternal* const model = (const SP::cMWModelInternal*)node;
+      int level;
+      if (!Setup(*model, info, level, transform))
+        return false;
+      if (!HitsSphere(p0, p1, transform.mTranslation, model->mBoundingRadius, transform.mScale, radius))
+        return false;
+      if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+        if (!FUN_00748ad0(&p0.x, &p1.x, &transform, (const cBBoxPOD*)&box, rot, node, 0, 0, radius))
+          return false;
+      } else if (level >= 2 && model->mModelInstance[4].mpObject && *(int*)((char*)model->mModelInstance[4].mpObject + 0xcc)) {
+        if (!FUN_00748ad0(&p0.x, &p1.x, &transform, (const cBBoxPOD*)&box, rot, node, 4, 0, radius))
+          return false;
+      } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        if (!((TransformedBoxSweepFn)TransformTwoOffset)(p0, p1, transform, model->mBoundingBox, 0, radius))
+          return false;
+      }
+      return true;
+    }
+  };
+
   out->clear();
 
+  const cSPVector3& start = *(const cSPVector3*)p0;
+  const cSPVector3& end = *(const cSPVector3*)p1;
+  const SP::cMWPickInfo& info = *(const SP::cMWPickInfo*)f;
   cSPTransform_s0074_d990 xf;
   xf.mFlags = 0;
   xf.mModCount = 0;
@@ -7653,42 +7714,46 @@ bool cModelWorld_s0074_d4b0::CollectSweep(const float* p0, const float* p1, PtrV
   xf.mScale = g_f1485720;
   xf.mRot.FUN_0041cb40((*(const Mat3_s0074_d990*)gIdentity3));
 
-  cBBox_s0074_d990 box;
-  box.mn[0] = box.mn[1] = box.mn[2] = gFltMax;
-  box.mx[0] = box.mx[1] = box.mx[2] = gNegFltMax;
+  cSPBoundingBox box;
+  box.mMin = cSPVector3(gFltMax, gFltMax, gFltMax);
+  box.mMax = cSPVector3(gNegFltMax, gNegFltMax, gNegFltMax);
   float rot[9];
 
-  if (0.0f < radius) {
-    float d[3];
-    d[0] = p1[0] - p0[0];
-    d[1] = p1[1] - p0[1];
-    d[2] = p1[2] - p0[2];
-    float len = sqrtf((d[0] * d[0] + d[1] * d[1]) + d[2] * d[2]);
-    float up[3];
-    up[0] = 0.0f; up[1] = 0.0f; up[2] = g_f1485720;
-    float inv = g_f1485720 / (len + gEps_s0074_d990);
-    float dir[3];
-    dir[0] = inv * d[0];
-    dir[1] = inv * d[1];
-    dir[2] = inv * d[2];
+  if (radius > 0.0f) {
+    const float dx = end.x - start.x;
+    const float dy = end.y - start.y;
+    const float dz = end.z - start.z;
+    float sum = dx * dx;
+    sum += dy * dy;
+    sum += dz * dz;
+    const float length = sqrtf(sum);
+    const float denominator = length + 1e-10f;
+    const float inv = g_f1485720 / denominator;
+    const cSPVector3 dir(inv * dx, inv * dy, inv * dz);
+    const cSPVector3 up(0.0f, 0.0f, g_f1485720);
     float tmp[9];
-    const float* m = FUN_0069b1c0_s0074_d990(tmp, dir, up);
-    for (int i = 0; i < 9; ++i) rot[i] = m[i];
-    box.mn[0] = box.mn[1] = box.mn[2] = -radius;
-    box.mx[0] = radius;
-    box.mx[1] = radius;
-    box.mx[2] = len + radius;
+    *(Mat3_s0074_d990*)rot = *(const Mat3_s0074_d990*)FUN_0069b1c0_s0074_d990(tmp, &dir.x, &up.x);
+    cSPBoundingBox bounds;
+    bounds.mMin.x = -radius; bounds.mMin.y = -radius; bounds.mMin.z = -radius;
+    bounds.mMax.x = radius; bounds.mMax.y = radius; bounds.mMax.z = length + radius;
+    box.mMax = bounds.mMax;
+    box.mMin = bounds.mMin;
   }
 
-  if (mpIndexBegin == mpIndexEnd || ((cGlobalA*)SP::sAppProperties)->sub->f2c < 2) {
-    cModelNode* end = ListAEnd();
-    for (cModelNode* n = mListA_next; n != end; n = n->mpNext)
-      SweepNode_s0074_d990(n, p0, p1, out, f, radius, xf, box, rot);
+  if (mpIndexBegin == mpIndexEnd || ((cGlobalA*)SP::sAppProperties)->sub->f2c <= 1) {
+    cModelNode* last = ListAEnd();
+    for (cModelNode* n = mListA_next; n != last; n = n->mpNext) {
+      if (Sweep::HitsModel(start, end, n, info, radius, (PickSrc&)xf, box, rot))
+        out->PushObj(n->Obj());
+    }
   } else {
     cModelNode* hits[0x400];
     int count = mQuery.FUN_00702860(p0, p1, radius, 0x400, hits);
-    for (int i = 0; i < count; ++i)
-      SweepNode_s0074_d990(hits[i], p0, p1, out, f, radius, xf, box, rot);
+    for (int i = 0; i < count; ++i) {
+      cModelNode* const n = hits[i];
+      if (Sweep::HitsModel(start, end, n, info, radius, (PickSrc&)xf, box, rot))
+        out->PushObj(n->Obj());
+    }
   }
   return out->mpBegin != out->mpEnd;
 }
@@ -10177,3 +10242,6 @@ template void eastl::sort<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelI
 
 // @ 0x01211c60 __unwindfunclet$??1cModelEntry@@QAE@XZ$0
 // (the unwind funclet the compiler emits for the function at 0x00746fc0)
+
+// @ 0x01211d00 __unwindfunclet$_InitializeModelAnimations$0
+// Releases animation references and frees the allocation if the static animation constructor throws.

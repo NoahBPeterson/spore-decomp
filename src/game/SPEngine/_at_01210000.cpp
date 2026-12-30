@@ -169,20 +169,6 @@ void* __cdecl s01211270_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x01211360
-void* __cdecl s01211360_cleanup(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x54), g_013eb8a4);
-    return 0;
-}
-
-// @ 0x01211400
-void* __cdecl s01211400_cleanup(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x4c), g_013eb8a4);
-    return 0;
-}
-
 // @ 0x012114d0
 struct D_004e1bf0 { unsigned int d[5]; D_004e1bf0(); ~D_004e1bf0() { ((C_004e1bf0*)this)->FUN_004e1bf0(); } }; // 0x004e1bf0
 struct D_00a21bf0 { unsigned int d[4]; D_00a21bf0(); ~D_00a21bf0() { ((NodeDtor_s00a2_1bf0*)this)->D(); } }; // 0x00a21bf0
@@ -289,13 +275,6 @@ void* __cdecl s01211c30_cleanup(Frame fp)
 }
 
 // @ 0x01211c60 (source in src/game/SPEngine/SPGraphicsModelManager.cpp)
-
-// @ 0x01211d00
-void* __cdecl s01211d00_cleanup(Frame fp)
-{
-    eh_vector_destructor_iterator((char*)fp - 0x24, 4, 6, (void (*)(void*))0x0073a820);
-    return 0;
-}
 
 // @ 0x01211d60
 struct Alloc_01211d60;
@@ -443,14 +422,6 @@ static void __forceinline release_ref_01214320(void* fp, int off)
     if (p) p->release();
 }
 
-// @ 0x01214320
-void Unwind_01214320(Frame fp)
-{
-    ((T_7a9610*)((char*)fp + 0x0c))->d();
-    ((T_7a9610*)((char*)fp + 0x0c))->d();
-    cleanup_delete(Slot(fp, 0x10), g_013eb8a4);
-}
-
 // @ 0x01214420
 void Unwind_01214420(Frame fp)
 {
@@ -526,14 +497,6 @@ void Unwind_01214970(Frame fp)
 
 // @ 0x01214c90 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
-// @ 0x01214cc0
-void Unwind_01214cc0(Frame fp)
-{
-    release_ref_01214320(fp, -0x194);
-    ((T_7c4000*)((char*)fp - 0x180))->d();
-    cleanup_delete(Slot(fp, -0x20), g_013eb8a4);
-}
-
 // @ 0x01214d30 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 void Unwind_01214d30(Frame fp)
 {
@@ -576,12 +539,6 @@ void Unwind_012150f0(Frame fp)
     ((T_421230*)((char*)fp + 0x4c))->d();
     ((T_7a9610*)((char*)fp + 0x60))->d();
     ((T_41e090*)((char*)fp + 0x7c))->d();
-}
-
-// @ 0x01215150
-void Unwind_01215150(Frame fp)
-{
-    for (int i = 0; i < 9; ++i) cleanup_delete(Slot(fp, -0x10), g_013eb8a4);
 }
 
 // @ 0x01215230 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)

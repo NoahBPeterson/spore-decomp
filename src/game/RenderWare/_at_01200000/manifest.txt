@@ -20,7 +20,6 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?FUN_01202960@@YAXPBM0PAI@Z  01202960  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?FUN_01202af0@@YAXPBM0I0@Z  01202af0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?Build3@SegSrc@@QAEIIIPAUSegBlock@@@Z  01202fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?AbsSum3@@YAMABT__m128@@@Z  012030c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?m01203fc0@Tree@@QAEHHPBX0HD@Z  01203fc0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?PickQueryStage3_540@@YAPAXPAHHH@Z  01204180  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?m01204380@Tree@@QAEHPAI@Z  01204380  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -93,7 +92,7 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?Init@SegVolume@@QAEPAU1@H@Z  01201980  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?SetCross@SegVolume@@QAEXPBU__m128@@@Z  01201810  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ??0SPSegment@@QAE@ABU__m128@@0@Z  012016f0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?GetWorldNormal@TriangleVolume_s0120_1810@@QBEXPAU__m128@@PBX@Z  01202020  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?GetWorldNormal@cPickQueryItem_540@@QBEXPAU__m128@@PBX@Z  01202020  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?BuildSwept@AABB@@QAEXPBM000@Z  01204890  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?GetBBox@BoxVolume@@QBEHPBVMatrix44Affine@vpu@math@rw@@PBXPAUAABB@@@Z  01209060  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?GetBBox@AggregateVolume@@QAEHPBVMatrix44Affine@vpu@math@rw@@PBXPAUAABB@@@Z  01207180  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -107,8 +106,12 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?FUN_012057a0@@YAHXZ  012057a0    /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?CapsuleQueryInterval@@YAXPAM00@Z  01205820    /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?BuildSegment@OrientedBox@@QAEHHHPAUFeatureOut@@@Z  012059b0    /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?LinearCast@cPickQueryItem_540@@QBEHPBU__m128@@0PBXPAUVolumeCastResult@@@Z  01203ee0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?Transform@AABB@@QAEPAU1@PAU1@PBVMatrix44Affine@vpu@math@rw@@@Z  01204780  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?LineSegIntersect@SphereVolume@@QAEHPBU__m128@@0PBVMatrix44Affine@vpu@math@rw@@PAX@Z  01206e50  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?lerp2@hkSweptTransformUtil@@SAXABUhkSweptTransform@@MAAUhkTransform_s01209f50@@@Z  01209c50  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?lerp2Ha@hkSweptTransformUtil@@SAXABUhkSweptTransform@@MMAAUhkTransform_s01209f50@@@Z  01209f50  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?setInvert@hkMatrix6@@QAEXABV1@@Z  0120b310  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?FUN_012023f0@@YAXPBUSPMeshFrame@@IPBU__m128@@PAUSegVolume@@@Z  012023f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?BuildFrame@cPickQueryItem_540@@QBEXPAUSPMeshFrame@@PBX@Z  01202ca0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?BuildBoxContactFeature@@YAXPBUObbFrame@@HPBU__m128@@PAUFeatureOut@@@Z  01207630  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?addEdge@hkUnionFind@@QAEXHH@Z  01209540  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include

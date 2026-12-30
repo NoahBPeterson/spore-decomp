@@ -14,6 +14,10 @@
 #include "SP/cObstacleManager.h"
 #include "cSPUILayout.h"
 #include "SP/cSpatialObject.h"
+#include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "sse_helpers.h"
+#include <new>
 #include <stdlib.h>
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
@@ -39,7 +43,7 @@ struct Ht64Owner {  // defined in SPGonzago/_at_00b20fb0.cpp
     void* FUN_00b21000(int, int);  // 0x00b21000
 };
 struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
-    void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
+    __declspec(noalias) void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
 };
 struct cGameNounManager_s00b2_30b0 {  // defined in SPGonzago/SPGameNounManager.cpp
     cNoun_s00b2_30b0* FUN_00b23650(void*, void*, void*, void*, void*);  // 0x00b23650
@@ -148,9 +152,8 @@ extern u16*  g15826ac;                 // 0x015826ac (sLastLoadedScenario begin)
 extern u16*  g15826b0;                 // 0x015826b0 (sLastLoadedScenario end)
 u32 g169dd74 = 0;                 // 0x0169dd74
 u32 g169dd70 = 0;                 // 0x0169dd70
-f32 g169dcac;                 // 0x0169dcac
-f32 g169dcb0;                 // 0x0169dcb0
-f32 g169dcb4;                 // 0x0169dcb4
+cSPVector3 g169dcac;          // 0x0169dcac, the zero vector
+cSPMatrix3 g169dd3c;          // 0x0169dd3c, the identity
 f32 g169dd64;                 // 0x0169dd64
 f32 g169dd68;                 // 0x0169dd68
 f32 g169dd6c;                 // 0x0169dd6c
@@ -226,6 +229,7 @@ struct cGameEditModeStrategy {
     ~cGameEditModeStrategy();                                 // 0x00d1c200
 
     void FUN_00d1c010();                                      // 0x00d1c010
+    void HandleSimulationUpdate(float seconds, float realSeconds);   // 0x00d1cdf0
     void FUN_00d1c0a0(f32 a, f32 b, int c);                   // 0x00d1c0a0
     void FUN_00d1c0d0(int a, f32 b, f32 c, int d);            // 0x00d1c0d0
     bool OnKeyUp(unsigned key, unsigned state);                                           // 0x00d1c090
@@ -251,9 +255,6 @@ struct cGameEditModeStrategyGz {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00d1cdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float gDefVec_169dd88 = 0.0f;    // 0x0169dd88  default (1,0,0)-ish vector
-float gDefVec_169dd8c = 0.0f;    // 0x0169dd8c
-float gDefVec_169dd90 = 0.0f;    // 0x0169dd90
 extern "C" void Fn_00d3d420() throw(...);      // 0x00d3d420
 extern "C" void FUN_00b1e500();      // 0x00b1e500
 struct cGameNounManager_s00d1_cdf0 {
@@ -262,35 +263,24 @@ struct cGameNounManager_s00d1_cdf0 {
         return ((void*(__thiscall*)(void*, void*, void*, void*, void*, int))FUN_00b21340)(this, pCreate, pFnB, pFnC, pFnD, nId);
     }
 };
-struct cEditorSvcA_s00d1_cdf0 {
+struct SpaceTool {                                // defined in SPGonzago/_at_00b20000.cpp
     void FUN_00b2ed10();                          // 0x00b2ed10
     void FUN_00b2f140();                          // 0x00b2f140
-    void FUN_00b2ec80(int a);                     // 0x00b2ec80 (ret 4)
-    void FUN_00b2f350(void* p);                   // 0x00b2f350 (ret 4)
+    void FUN_00b2ec80(char param_2);              // 0x00b2ec80
+    void FUN_00b2f350(int mode);                  // 0x00b2f350
 };
-struct PaintMgr {
-    void LoadGameModeProperties(SP::eGameMode mode);      // 0x00b01db0
+struct PaintMgr {                                 // defined in SPGonzago/SPPlanet.cpp
+    void LoadGameModeProperties(SP::eGameMode mode);  // 0x00b01db0
 };
-struct cObstacleSvc_s00d1_cdf0 {
-    void FUN_00b781d0();                          // 0x00b781d0
-    void FUN_00b76d20(float* pOut, float f, int a, int b, int c);   // 0x00b76d20 (ret 20)
-};
-struct cInputSvc_s00d1_cdf0 {
-};
-struct cWorldSvc_s00d1_cdf0 {
-    void UpdateWorldVisibility(int nMs);          // 0x00b5e9a0 (ret 4)
-};
-struct cSpVecObj_s00d1_cdf0 {
-};
+void __fastcall FUN_00b781d0(void* param_1);                               // 0x00b781d0
+void __fastcall FUN_00b76d20(char* self, int, float* p, float a3, int a4, char a5, char a6);   // 0x00b76d20
+void __stdcall UpdateWorldVisibility(int unused);                          // 0x00b5e9a0
+typedef void (__thiscall *tMarkArea_00b76d20)(void* manager, float* position, float radius, int a4, char a5, char a6);
+typedef void (__thiscall *tUpdateVisibility_00b5e9a0)(void* world, int milliseconds);   // reads no `this`, but its callers pass one
 extern "C" int GetCurrentGameModeAlt();                             // 0x00b5b820
 extern "C" void* Instance() throw(...);                             // 0x00bc30b0
-extern void  FUN_00bc40f0(void*);
 extern "C" void  FUN_00c83c90(void*, void*, void*) throw(...);
 extern void* SP_PlanetModel(void);
-float gDefVec_169dd94[3];         // 0x0169dd94
-float gCached_169dd78;            // 0x0169dd78
-float gCached_169dd7c;            // 0x0169dd7c
-float gCached_169dd80;            // 0x0169dd80
 extern void* sLastLoadedScenario;
 extern "C" void* PlanetGenerator(void) throw(...);                 // 0x00f48a80
 extern "C" void* Renderer_0067dd50(void) throw(...);
@@ -303,18 +293,6 @@ typedef void*  (__thiscall *VFnR1)(void*, void*);
 typedef void   (__thiscall *VFn2) (void*, void*, void*);
 typedef int    (__thiscall *VFnI) (void*);
 #define VSLOT(o, off) (*(void**)((char*)(*(void**)(o)) + (off)))
-struct cGameEditModeStrategy_s00d1_cdf0 {
-    u8    mPad_00[0x24];
-    void* mp_24;                  // +0x24  input strategy
-    void* mp_28;                  // +0x28
-    u8    mPad_2c[0x14];
-    void** mpVec_40;              // +0x40
-    void** mpVecEnd_44;           // +0x44
-    void** mpVecCap_48;           // +0x48
-    void HandleSimulationUpdate(float dtUnused, float dt);
-};
-uint  gCachedFlag_169dd84;        // 0x0169dd84
-void __cdecl matrix33_ctor(void* out, const void* up);
 static void* inner_24(void* p) { return *(void**)((char*)p + 0x24); }
 // ---- items of slice s00d1cdf0 end
 
@@ -827,9 +805,9 @@ u8 SP::cGameEditModeStrategy::FUN_00d1c400(int a, f32 b, f32 c, int d)
     if ((g169dd74 & 1) == 0)
         g169dd74 |= 1;
     void* mgr = SP::GameViewManager();
-    f32 vx = g169dcac;
-    f32 vy = g169dcb0;
-    f32 vz = g169dcb4;
+    f32 vx = g169dcac.x;
+    f32 vy = g169dcac.y;
+    f32 vz = g169dcac.z;
     f32 out[3];
     out[0] = 0.0f;
     out[1] = 0.0f;
@@ -1187,7 +1165,7 @@ extern "C" __declspec(noinline) bool FUN_00d1c610(uint32_t planetID, bool bSpawn
             parser->AddCommand(kGameplayMarkerCommand, command ? ((cCommandGameplayMarker*)command)->Init() : 0);
             MarkerScriptCheats* const cheats = (MarkerScriptCheats*)SP::CheatManager();
             MarkerScriptScope* const scope = cheats->GetParser();
-            const ScriptParserVtable* const vtable = *(const ScriptParserVtable* const*)parser;
+            const ScriptParserVtable* const& vtable = *(const ScriptParserVtable* const*)parser;
             vtable->SetScope(parser, scope->GetScope());
             parser->Run(scriptStream);
             EraseEntry((void*)script);
@@ -1215,113 +1193,270 @@ extern "C" __declspec(noinline) bool FUN_00d1c610(uint32_t planetID, bool bSpawn
     return bLoaded;
 }
 
+struct tNoun_00d1cdf0 {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c() = 0;
+    virtual void v20() = 0;
+    virtual void v24() = 0;
+    virtual void v28() = 0;
+    virtual bool IsDead() = 0;   // +0x2c
+};
+struct tMember_00d1cdf0 {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c() = 0;
+    virtual void v20() = 0;
+    virtual void v24() = 0;
+    virtual void v28() = 0;
+    virtual void v2c() = 0;
+    virtual void v30() = 0;
+    virtual void v34() = 0;
+    virtual void v38() = 0;
+    virtual void v3c() = 0;
+    virtual void v40() = 0;
+    virtual void v44() = 0;
+    virtual void v48() = 0;
+    virtual void v4c() = 0;
+    virtual void v50() = 0;
+    virtual void v54() = 0;
+    virtual void v58() = 0;
+    virtual void v5c() = 0;
+    virtual void v60() = 0;
+    virtual void v64() = 0;
+    virtual void v68() = 0;
+    virtual void v6c() = 0;
+    virtual void v70() = 0;
+    virtual void v74() = 0;
+    virtual void v78() = 0;
+    virtual void v7c() = 0;
+    virtual void v80() = 0;
+    virtual void v84() = 0;
+    virtual void v88() = 0;
+    virtual void v8c() = 0;
+    virtual void v90() = 0;
+    virtual void v94() = 0;
+    virtual void v98() = 0;
+    virtual void v9c() = 0;
+    virtual void va0() = 0;
+    virtual void va4() = 0;
+    virtual void va8() = 0;
+    virtual void vac() = 0;
+    virtual void vb0() = 0;
+    virtual void vb4() = 0;
+    virtual void* Cast(uint32_t type) = 0;   // +0xb8
+    virtual void AddRef() = 0;   // +0xbc
+    virtual void Release() = 0;   // +0xc0
+};
+struct tMarker_00d1cdf0 : tNoun_00d1cdf0 { char mPad04[0x30]; };
+struct tMarkerData_00d1cdf0 : tMarker_00d1cdf0, tMember_00d1cdf0 {};
+struct tMemberPtr_00d1cdf0 {                         // AutoRefCount
+    tMember_00d1cdf0* mpObject;
+    __forceinline tMemberPtr_00d1cdf0(tMember_00d1cdf0* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    __forceinline tMemberPtr_00d1cdf0(const tMemberPtr_00d1cdf0& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~tMemberPtr_00d1cdf0() { if (mpObject) mpObject->Release(); }
+};
+struct tMembers_00d1cdf0 {                           // eastl::vector<AutoRefCount, sp_vector_allocator>
+    tMemberPtr_00d1cdf0* mpBegin;
+    tMemberPtr_00d1cdf0* mpEnd;
+    tMemberPtr_00d1cdf0* mpCapacity;
+    __forceinline tMemberPtr_00d1cdf0* begin() { return mpBegin; }
+    __forceinline tMemberPtr_00d1cdf0* end() { return mpEnd; }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline void push_back(const tMemberPtr_00d1cdf0& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) tMemberPtr_00d1cdf0(value);
+        else
+            ((V_00bab900*)this)->f((IP_00bab900*)mpEnd, (const IP_00bab900&)value);
+    }
+    __forceinline tMemberPtr_00d1cdf0* erase(tMemberPtr_00d1cdf0* position)
+    {
+        if (position + 1 < mpEnd)
+            FUN_00c83c90(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~tMemberPtr_00d1cdf0();
+        return position;
+    }
+};
+struct tMarkers_00d1cdf0 {
+    tMarkerData_00d1cdf0** mpBegin;
+    tMarkerData_00d1cdf0** mpEnd;
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct tRecord_00d1cdf0 { char mPad00[8]; EA::ResourceMan::Key mKey; };
+struct tSphere_00d1cdf0 {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual tRecord_00d1cdf0* GetRecord() = 0;   // +0x8
+};
+struct tInput_00d1cdf0 {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void Update(int milliseconds, int unused) = 0;   // +0x8
+};
+struct tDisplay_00d1cdf0 {
+    virtual void v00() = 0;
+    virtual void Update(int unused) = 0;   // +0x4
+};
+#include "SP/cViewer.h"
+struct tApp_00d1cdf0 {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c() = 0;
+    virtual void v20() = 0;
+    virtual void v24() = 0;
+    virtual void v28() = 0;
+    virtual void v2c() = 0;
+    virtual void v30() = 0;
+    virtual void v34() = 0;
+    virtual void v38() = 0;
+    virtual void v3c() = 0;
+    virtual void v40() = 0;
+    virtual void v44() = 0;
+    virtual void v48() = 0;
+    virtual void v4c() = 0;
+    virtual void v50() = 0;
+    virtual void v54() = 0;
+    virtual SP::cViewer* GetViewer() = 0;   // +0x58
+};
+struct tView_00d1cdf0 {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c() = 0;
+    virtual void v20() = 0;
+    virtual void v24() = 0;
+    virtual void v28() = 0;
+    virtual void v2c() = 0;
+    virtual void v30() = 0;
+    virtual void v34() = 0;
+    virtual void v38() = 0;
+    virtual void v3c() = 0;
+    virtual void v40() = 0;
+    virtual cSPVector3 GetCursorPosition(int which) = 0;   // +0x44
+};
+struct tSystem_00d1cdf0 {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c() = 0;
+    virtual void v20() = 0;
+    virtual void v24() = 0;
+    virtual void v28() = 0;
+    virtual void PreUpdate(int milliseconds) = 0;   // +0x2c
+    virtual void PostUpdate(int milliseconds) = 0;   // +0x30
+};
+struct tMarkerList_00d1cdf0 { void* mpVftable; tMarkers_00d1cdf0 mMarkers; };
+struct tTransform_00d1cdf0 {                         // cSPTransform, its default constructor inline
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    cSPVector3 mTranslation;
+    float mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    __forceinline tTransform_00d1cdf0() : mFlags(0), mModificationCount(0), mTranslation(g169dcac), mScale(1.0f) { mRotation.Assign(g169dd3c); }
+};
+static __forceinline bool Wanted_00d1cdf0(AutoRefVec& members, tMarkerData_00d1cdf0* key) { return key && !key->IsDead() && !FUN_00dc6640((PtrVec_s00dc6640*)&members, (Obj**)&key); }
+static __forceinline bool Same_00d1cdf0(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
 // @ 0x00d1cdf0
-void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, float dt)
+// Keeps the list of selectable markers in step with the game data, runs the editor's restart steps, moves the sun to the
+// camera and updates the editor's strategies.
+void SP::cGameEditModeStrategy::HandleSimulationUpdate(float seconds, float realSeconds)
 {
-    float q2[3];
-    int ms = (int)(dt * 1000.0f);
-    void* list = ((cGameNounManager_s00d1_cdf0*)SP::NounManager())->GetGameDataVector((void*)&CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e);
-    void** begin = *(void***)((char*)list + 4);
-    void** end   = *(void***)((char*)list + 8);
-    if ((((char*)mpVecEnd_44 - (char*)mpVec_40) ^ ((char*)end - (char*)begin)) & ~3u) {
-        for (void** it = begin; it != end; ++it) {
-            void* obj = *it;
-            if (obj && !(*(VFnI)VSLOT(obj, 0x2c))(obj)
-                && !FUN_00dc6640((PtrVec_s00dc6640*)&mpVec_40, (Obj**)&obj)) {
-                void* sp = (void*)((char*)obj + 0x34);
-                if (sp) (*(VFn0)VSLOT(sp, 0xbc))(sp);
-                void** e = mpVecEnd_44;
-                if (e < mpVecCap_48) {
-                    mpVecEnd_44 = e + 1;
-                    if (e) {
-                        *e = sp;
-                        if (sp) (*(VFn0)VSLOT(sp, 0xbc))(sp);
-                    }
-                } else {
-                    ((::V_00bab900*)&mpVec_40)->f((IP_00bab900*)(e), (*(IP_00bab900 const*)(&sp)));
-                }
-                if (sp) (*(VFn0)VSLOT(sp, 0xc0))(sp);
-            }
+    const int realMilliseconds = SseRoundToInt(realSeconds * 1000.0f);
+    SseRoundToInt(seconds * 1000.0f);
+
+    tMarkers_00d1cdf0& markers = ((tMarkerList_00d1cdf0*)((cGameNounManager_s00d1_cdf0*)SP::NounManager())->GetGameDataVector((void*)&CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e))->mMarkers;
+    if (((tMembers_00d1cdf0&)mSelectableMembers).size() != markers.size()) {
+        for (tMarkerData_00d1cdf0** it = markers.mpBegin, **end = markers.mpEnd; it != end; ++it) {
+            tMarkerData_00d1cdf0* const marker = *it;
+            if (Wanted_00d1cdf0(mSelectableMembers, marker))
+                ((tMembers_00d1cdf0&)mSelectableMembers).push_back(tMemberPtr_00d1cdf0(marker));
         }
     }
-    void** it = mpVec_40;
-    if (it != mpVecEnd_44) {
-        void** nx = it + 1;
-        do {
-            void* o = *it;
-            void* t = 0;
-            if (o) t = (void*)(*(VFnR1)VSLOT(o, 0xb8))(o, (void*)0x17f243b);
-            if (!o || !t || (*(VFnI)VSLOT(t, 0x2c))(t)) {
-                if (nx < mpVecEnd_44) FUN_00c83c90(nx, mpVecEnd_44, it);
-                mpVecEnd_44 = (void**)((char*)mpVecEnd_44 - 4);
-                void* last = *mpVecEnd_44;
-                if (last) (*(VFn0)VSLOT(last, 0xc0))(last);
-            } else {
-                ++it; ++nx;
-            }
-        } while (it != mpVecEnd_44);
+    for (tMemberPtr_00d1cdf0* it = ((tMembers_00d1cdf0&)mSelectableMembers).begin(); it != ((tMembers_00d1cdf0&)mSelectableMembers).end();) {
+        tNoun_00d1cdf0* const noun = it->mpObject ? (tNoun_00d1cdf0*)it->mpObject->Cast(0x17f243b) : 0;
+        if (noun && !noun->IsDead())
+            ++it;
+        else
+            it = ((tMembers_00d1cdf0&)mSelectableMembers).erase(it);
     }
-    if (gLevelEditorActive == 1) {
-        ((cEditorSvcA_s00d1_cdf0*)SP::GamePlantManager())->FUN_00b2ed10();
-        ((cEditorSvcA_s00d1_cdf0*)SP::GamePlantManager())->FUN_00b2f140();
+
+    switch (gLevelEditorActive) {
+    case 1:
+        ((SpaceTool*)SP::GamePlantManager())->FUN_00b2ed10();
+        ((SpaceTool*)SP::GamePlantManager())->FUN_00b2f140();
         ((cPlanetManager*)SP::FruitManager())->Unload(true);
-        ((cObstacleSvc_s00d1_cdf0*)SP::ObstacleManager())->FUN_00b781d0();
+        FUN_00b781d0(SP::ObstacleManager());
         gLevelEditorActive = 2;
-    } else if (gLevelEditorActive == 2) {
+        break;
+    case 2:
         gLevelEditorActive = 3;
-    } else if (gLevelEditorActive == 3) {
-        void* input = mp_24;
-        void* planet = SP_PlanetModel();
-        if (input && *(void**)((char*)planet + 0x24) != 0) {
-            void* pm = (*(VFnR)VSLOT(*(void**)((char*)planet + 0x24), 8))(*(void**)((char*)planet + 0x24));
-            if (*(int*)((char*)pm + 0xc) != 0)
-                ((::cGameEditInputStrategy*)input)->SetPlanet((cVec3i const*)((char*)pm + 8));
+        break;
+    case 3: {
+        cGameEditInputStrategy* const input = (cGameEditInputStrategy*)mpInputStrategy;
+        SP::cPlanetModel* const model = (SP::cPlanetModel*)SP_PlanetModel();
+        void* const terrain = model->mpISphere;
+        if (input && terrain) {
+            const EA::ResourceMan::Key& planet = ((tSphere_00d1cdf0*)terrain)->GetRecord()->mKey;
+            if (planet.mType)
+                ((::cGameEditInputStrategy*)input)->SetPlanet((const cVec3i*)&planet);
         }
-        ((cEditorSvcA_s00d1_cdf0*)SP::GamePlantManager())->FUN_00b2ec80(0);
-        void* m = (void*)GetCurrentGameModeAlt();
-        ((cEditorSvcA_s00d1_cdf0*)SP::GamePlantManager())->FUN_00b2f350(m);
-        SP::eGameMode gm = SP::GetCurrentGameMode();
-        ((PaintMgr*)SP::FruitManager())->LoadGameModeProperties(gm);
+        ((SpaceTool*)SP::GamePlantManager())->FUN_00b2ec80(0);
+        ((SpaceTool*)SP::GamePlantManager())->FUN_00b2f350(GetCurrentGameModeAlt());
+        ((PaintMgr*)SP::FruitManager())->LoadGameModeProperties(SP::GetCurrentGameMode());
         ((BeamMgr2*)SP::FruitManager())->Init();
-        ((cObstacleManager*)SP::ObstacleManager())->Destroy();
+        SP::ObstacleManager()->Destroy();
         gLevelEditorActive = 0;
-        SetupPlanetSpots((unsigned)GetCurrentGameModeAlt(), true);
+        SetupPlanetSpots(GetCurrentGameModeAlt(), true);
+        break;
     }
-    int have = (int)Instance();
-    if (have != 0) {
-        if (((PlanetModel_s00b7_ec40*)SP_PlanetModel())->GetIsPlanetLoaded()) {
-            float f34 = gDefVec_169dd88;
-            float f30 = gDefVec_169dd8c;
-            float f2c = gDefVec_169dd90;
-            float q[4];
-            q[0] = 0.0f; q[1] = f34; q[2] = 0.0f; q[3] = f30;
-            float tmp = 0.0f;
-            matrix33_ctor(&tmp, gDefVec_169dd94);
-            FUN_00bc40f0(q);
-            float vec[3]; vec[0] = f34; vec[1] = f30; vec[2] = f2c;
-            if ((gCachedFlag_169dd84 & 1) == 0) {
-                gCachedFlag_169dd84 |= 1;
-                gCached_169dd78 = f34; gCached_169dd7c = f30; gCached_169dd80 = f2c;
-            }
-            if ((f34 != gDefVec_169dd88 || f30 != gDefVec_169dd8c || f2c != gDefVec_169dd90)
-                && (f34 != gCached_169dd78 || f30 != gCached_169dd7c || f2c != gCached_169dd80)) {
-                gCached_169dd78 = f34; gCached_169dd7c = f30; gCached_169dd80 = f2c;
-                void* b = Instance();
-                float half = *(float*)((char*)b + 0x24) * 0.5f;
-                ((cTimeOfDay*)b)->FUN_00bc2f00(half, &tmp);
-            }
+    }
+
+    cTimeOfDay* const timeOfDay = (cTimeOfDay*)Instance();
+    if (timeOfDay && ((PlanetModel_s00b7_ec40*)SP_PlanetModel())->GetIsPlanetLoaded()) {
+        tTransform_00d1cdf0 transform;
+        ((tApp_00d1cdf0*)SP::App())->GetViewer()->GetTransform((cSPTransform*)&transform);
+        const cSPVector3 position = transform.mTranslation;
+        static cSPVector3 sLastPosition = g169dcac;
+        if (!Same_00d1cdf0(position, g169dcac) && !Same_00d1cdf0(position, sLastPosition)) {
+            sLastPosition = position;
+            const float length = *(float*)((char*)Instance() + 0x24);
+            timeOfDay->FUN_00bc2f00(length * SseClamp(0.5f, 0.0f, 1.0f), (void*)&position);
         }
     }
-    void** app = (void**)SP::GameViewManager();
-    (*(VFn2)VSLOT(app, 0x44))(app, q2, (void*)1);
-    ((cObstacleSvc_s00d1_cdf0*)SP::ObstacleManager())->FUN_00b76d20(q2, 1.0f, 7, 0, 1);
-    void* x = SP::GonzagoSystem();
-    (*(VFn1)VSLOT(x, 0x2c))(x, (void*)ms);
-    (*(VFn1)VSLOT(mp_28, 4))(mp_28, 0);
-    (*(VFn2)VSLOT(mp_24, 8))(mp_24, (void*)ms, 0);
-    void* y = SP::GonzagoSystem();
-    (*(VFn1)VSLOT(y, 0x30))(y, (void*)ms);
-    ((cWorldSvc_s00d1_cdf0*)SP::GonzagoSystem())->UpdateWorldVisibility(ms);
+
+    const cSPVector3 cursor = ((tView_00d1cdf0*)SP::GameViewManager())->GetCursorPosition(1);
+    ((tMarkArea_00b76d20)&FUN_00b76d20)(SP::ObstacleManager(), (float*)&cursor, 1.0f, 7, 0, 1);
+    ((tSystem_00d1cdf0*)SP::GonzagoSystem())->PreUpdate(realMilliseconds);
+    ((tDisplay_00d1cdf0*)mpDisplayStrategy)->Update(0);
+    ((tInput_00d1cdf0*)mpInputStrategy)->Update(realMilliseconds, 0);
+    ((tSystem_00d1cdf0*)SP::GonzagoSystem())->PostUpdate(realMilliseconds);
+    ((tUpdateVisibility_00b5e9a0)&UpdateWorldVisibility)(SP::GonzagoSystem(), realMilliseconds);
 }
 
 // The scenario message's contents, as far as this strategy reads them.

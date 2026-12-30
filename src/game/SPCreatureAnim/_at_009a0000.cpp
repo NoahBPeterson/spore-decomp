@@ -42,6 +42,7 @@ void AccumulateAnimationMotion(float, CreatureInstance*, AnimSet*, bool, bool, b
 }
 struct CreatureInstance;
 struct AnimSet;
+#include "nSPCreatureAnim/CreatureInstanceCallees.h"
 namespace nSPCreatureAnim {
 struct goal_pos_rot;
 struct Mgr_s009b1d80;
@@ -1747,8 +1748,28 @@ void TreeQ::DoNuke(Node* n)
 
 // ---- Obj / frame builder ----
 struct Elem { char pad[700]; };
-struct Obj { char pad[0x2e4]; Elem* begin; Elem* end; };
-bool FUN_009aa440(int o, int* e);
+struct ElemVector {                    // eastl::vector<creature_body_instance_data>
+    Elem* mpBegin;
+    Elem* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct Obj { char pad[0x2e4]; ElemVector mBodies; };
+// The parts of a body (creature_body_instance_data, 700 bytes) and of its static data that FUN_009aa440 reads.
+struct BodyLink_s009aa440 {
+    char     pad000[0x1f8];
+    uint32_t mBodyIndex;               // +0x1f8
+    char     pad1fc[0x440 - 0x1fc];
+    uint32_t mLimbLink;                // +0x440  index of the body the limb hangs on
+};
+struct Body_s009aa440 {
+    const BodyLink_s009aa440* mpLink;  // +0x000
+    char    pad004[0x1ac - 0x004];
+    uint8_t mKindBits;                 // +0x1ac  the low three bits are the kind
+    char    pad1ad[0x238 - 0x1ad];
+    int     m238;                      // +0x238
+    unsigned Kind() const { return mKindBits & 7; }
+};
+bool FUN_009aa440(const Obj* o, const Body_s009aa440* body);
 
 // @ 0x009AA950
 void __cdecl CollectBits(Obj* o, int* outCount, uint32_t* bits)
@@ -1756,11 +1777,11 @@ void __cdecl CollectBits(Obj* o, int* outCount, uint32_t* bits)
     memset(bits, 0, 32);
     uint32_t i = 0;
     *outCount = 0;
-    int n = (int)((char*)o->end - (char*)o->begin) / 700;
+    int n = (int)((char*)o->mBodies.mpEnd - (char*)o->mBodies.mpBegin) / 700;
     if (n > 0) {
         int off = 0;
         do {
-            if (FUN_009aa440((int)o, (int*)((char*)o->begin + off))) {
+            if (FUN_009aa440(o, (const Body_s009aa440*)((char*)o->mBodies.mpBegin + off))) {
                 if (i < 0xff)
                     bits[i >> 5] |= 1u << (i & 0x1f);
                 ++*outCount;
@@ -2632,31 +2653,46 @@ static __forceinline void InitSlot(CreatureAnim* c, BoneSlot* s) {
 
 // @ 0x009a9c00
 void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t) {
+  struct V3 { float x, y, z; V3() {} __forceinline V3(float a, float b, float c) : x(a), y(b), z(c) {} __forceinline V3(const V3& o) { x = o.x; y = o.y; z = o.z; } __forceinline V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; } };
+  struct Q4 { float x, y, z, w; Q4() {} __forceinline Q4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} __forceinline Q4(const Q4& o) { x = o.x; y = o.y; z = o.z; w = o.w; } __forceinline Q4& operator=(const Q4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; } };
+  struct H {
+    static __forceinline void Clear(AnimBlock* g) { *(V3*)g->pos = V3(0.0f, 0.0f, 0.0f); g->pos[3] = 0.0f; *(Q4*)g->rot = Q4(0.0f, 0.0f, 0.0f, 0.0f); g->rot[4] = 0.0f; }
+    static __forceinline V3 Scale(const V3& p, const float& s) { return V3(p.x * s, p.y * s, p.z * s); }
+    static __forceinline V3 Add(const V3& p, const V3& q) { return V3(p.x + q.x, p.y + q.y, p.z + q.z); }
+    static __forceinline Q4 Mul(const Q4& q, const Q4& p) {
+      return Q4(((p.x * q.w + q.x * p.w) - p.y * q.z) + p.z * q.y,
+        ((q.z * p.x + p.y * q.w) + q.y * p.w) - p.z * q.x,
+        ((q.z * p.w - q.y * p.x) + p.z * q.w) + p.y * q.x,
+        ((q.w * p.w - p.x * q.x) - q.y * p.y) - p.z * q.z);
+    }
+  };
   float speed = a->desc->tint.y;
   FUN_009a1d90((int)a, t, 1, 0);
-  if ((a->info->flags & 1) && (a->info->flags & 2)) FUN_009be260(c);
+  const uint32_t flags = a->info->flags;
+  if ((flags & 1) && (flags & 2)) FUN_009be260(c);
   nSPCreatureAnim::ResetBodies((nSPCreatureAnim::creature_instance_data*)c);
   nSPCreatureAnim::FUN_009b3bc0((int)c);
-  ClearBlock(&a->blockA);
-  ClearBlock(&a->blockB);
+  H::Clear(&a->blockA);
+  H::Clear(&a->blockB);
   e110::AccumulateAnimationMotion(1.0f, (e110::CreatureInstance*)c, (e110::AnimSet*)a, false, true, true);
   nSPCreatureAnim::Unitize((nSPCreatureAnim::goal_pos_rot*)&a->blockA);
   nSPCreatureAnim::Unitize((nSPCreatureAnim::goal_pos_rot*)&a->blockB);
-  float tmp[3];
-  const float* r = QuaternionVectorTransform(tmp, a->blockB.rot, a->blockA.pos);
-  c->outPos[0] = r[0] + a->blockB.pos[0];
-  c->outPos[1] = r[1] + a->blockB.pos[1];
-  c->outPos[2] = r[2] + a->blockB.pos[2];
-  c->outRot[0] = ((a->blockA.rot[0] * a->blockB.rot[3] + a->blockB.rot[0] * a->blockA.rot[3]) - a->blockA.rot[1] * a->blockB.rot[2]) + a->blockA.rot[2] * a->blockB.rot[1];
-  c->outRot[1] = ((a->blockB.rot[2] * a->blockA.rot[0] + a->blockA.rot[1] * a->blockB.rot[3]) + a->blockB.rot[1] * a->blockA.rot[3]) - a->blockA.rot[2] * a->blockB.rot[0];
-  c->outRot[2] = ((a->blockB.rot[2] * a->blockA.rot[3] - a->blockB.rot[1] * a->blockA.rot[0]) + a->blockA.rot[2] * a->blockB.rot[3]) + a->blockA.rot[1] * a->blockB.rot[0];
-  c->outRot[3] = ((a->blockB.rot[3] * a->blockA.rot[3] - a->blockA.rot[0] * a->blockB.rot[0]) - a->blockB.rot[1] * a->blockA.rot[1]) - a->blockA.rot[2] * a->blockB.rot[2];
+  *(V3*)c->outPos = H::Add(*(const V3*)a->blockB.pos, *(const V3*)&nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)a->blockB.rot, *(const cSPVector3*)a->blockA.pos));
+  *(Q4*)c->outRot = H::Mul(*(const Q4*)a->blockB.rot, *(const Q4*)a->blockA.rot);
   nSPCreatureAnim::FUN_009bc580((nSPCreatureAnim::creature_instance_data_s009b_c580*)c, speed);
   nSPCreatureAnim::EvaluateAnimationBodyState(1.0f, (CreatureInstance*)c, (AnimSet*)a, 1.0f);
-  int n = (int)(c->slotsEnd - c->slotsBegin);
-  for (int i = 0; i < n; i++) InitSlot(c, &c->slotsBegin[i]);
+  for (size_t i = 0, n = (size_t)(c->slotsEnd - c->slotsBegin); i < n; i++) {
+    BoneSlot* s = &c->slotsBegin[i];
+    if ((s->desc->flags & 4) && s->f64 == 0.0f && s->f78 == 0.0f && s->f88 == 0.0f && s->f9c == 0.0f) {
+      *(V3*)&s->f7c = H::Scale(*(const V3*)&s->desc->scaleX, c->timeScale);
+      s->f88 = 1.0f;
+      const Q4& q = *(const Q4*)&s->desc->tint;
+      *(Q4*)&s->v8c = q;
+      s->f9c = 1.0f;
+    }
+  }
   if (g_15509f0 && !c->desc->flag3f5 && c->flag168c) ((nSPCreatureAnim::creature_instance_data_s009b_fc20*)c)->UpdateGoalGrounds();
-  if (!c->desc->flag3f5) c->RefreshDirty(1.0f);
+  if (!c->desc->flag3f5) ((nSPCreatureAnim::creature_instance_data_s009b_8720*)c)->FUN_009b8f40(1.0f);
   if (g_015509dc) FUN_009f9b40(c);
   nSPCreatureAnim::BlendBodyPoses(speed, 0.0f, (nSPCreatureAnim::creature_instance_data*)c, false);
 }
@@ -2706,18 +2742,19 @@ __declspec(noinline) void __cdecl F9aa3a0(void* o, void* p2, nSPCreatureAnim::ba
   ((BoneFrameCacheOps*)b)->StoreFrame((int)n, frac, (BonePose*)o, (const BoneSource*)p2);
 }
 
+static inline bool CountsAsBody(const Body_s009aa440* body) { return !(body->Kind() == 4 && body->m238 == 0); }
+static inline bool HasBody(const Obj* o, uint32_t index) { return index < o->mBodies.size(); }
+
 // @ 0x009aa440
-bool FUN_009aa440(int param_1, int* param_2) {
-  bool bVar3;
-  if (((*(unsigned char*)((char*)param_2 + 0x1ac) & 7) == 4) && param_2[0x8e] == 0)
-    bVar3 = false;
-  else
-    bVar3 = true;
-  int iVar1 = *param_2;
-  int iVar5 = *(int*)(param_1 + 0x2e8) - *(int*)(param_1 + 0x2e4);
-  unsigned uVar2 = *(unsigned*)(iVar1 + 0x440);
-  bool al = uVar2 < (unsigned)(iVar5 / 700);
-  return ((bVar3 && !al) || (al && *(unsigned*)(iVar1 + 0x1f8) == uVar2) || (*(int*)(iVar1 + 0x1f8) == 0)) ? true : false;
+bool FUN_009aa440(const Obj* o, const Body_s009aa440* body)
+{
+    const bool counts = CountsAsBody(body);
+    const bool linked = HasBody(o, body->mpLink->mLimbLink);
+    if (counts && !linked)
+        return true;
+    if ((linked && body->mpLink->mBodyIndex == body->mpLink->mLimbLink) || body->mpLink->mBodyIndex == 0)
+        return true;
+    return false;
 }
 
 // @ 0x009aa4c0

@@ -55,7 +55,7 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbcb10@TObj@@QAEXPAX0@Z  00bbcb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbd0e0@TObj@@QAEPAHPAHHPAPAH@Z  00bbd0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbd180@@YAXPAHHHHHP6A_NHH@Z@Z  00bbd180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbd6c0@@YGXPAH@Z  00bbd6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?ClearAreas@PlantMask_s00bbd6c0@@QAEXPAH@Z  00bbd6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?check_requirements@TerraformingManager@@QAE_NH@Z  00bbe370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?has_unlocks@TerraformingManager@@QAE_NH@Z  00bbe5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbe8c0@SimAllocHelper@@QAEPAXPBUNode18@@@Z  00bbe8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -150,3 +150,4 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbdff0@@YGXPAMM@Z  00bbdff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbdbf0@@YGXPAMM@Z  00bbdbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GeneratePlanets@cStarManager@Simulator@n00bb2a50@@QAEXPAVcStarRecord@23@PBUPlanetSpec@23@_N@Z  00bb4100  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?GeneratePass4@cStarManager_s00bb80f0@n00bb80f0@@QAEXXZ  00bb80f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

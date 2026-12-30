@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkBreakableConstraintData.cpp  ?buildJacobian@hkBreakableConstraintData@@QBEXABVhkConstraintQueryIn@@AAUhkConstraintQueryOut@@@Z  01097d90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

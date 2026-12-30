@@ -2,3 +2,4 @@
 016c9058 ZERO
 016c9064 ZERO
 016c7488 kScenarioEditIconLayout
+015a93f0 sLerpEaseScale

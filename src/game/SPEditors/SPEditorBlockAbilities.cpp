@@ -1394,17 +1394,62 @@ namespace EditorUtils { bool IsDietCategory(eVerbIconCategory category); }  // 0
 bool FUN_006a0ae0(cPropertyList_s005e_5470* list, uint32_t id, int* count, ResourceKey** keys);  // 0x006a0ae0 (cdecl)
 extern const uint32_t gAbilityIds[95];  // 0x013f6748
 
-static inline int GetIntProperty_s0059_fc60(cPropertyList_s005e_5470* list, uint32_t id)
+// Leaves `value` alone unless the list has an integer property `id`.
+static __forceinline bool GetIntProperty_s0059_fc60(cPropertyList_s005e_5470* list, uint32_t id, int& value)
 {
-    int value = 0;
     Property* prop;
     if (list && list->GetProperty(id, prop) && prop->mnType == 9) {
-        Property* p = prop;
-        if (prop->mnFlags & 0x30)
-            p = (Property*)prop->mpData;
-        value = *(int*)p;
+        value = *(int*)((prop->mnFlags & 0x30) ? prop->mpData : prop);
+        return true;
     }
-    return value;
+    return false;
+}
+
+// The entries for a block without abilities of its own: the keyed list of icons, or Speed/Defense/Power.
+static __forceinline void AddFallbackAbilities(VerbIconVec* out, AutoRefCount<cPropertyList_s005e_5470>& props, uint32_t listId)
+{
+    if (listId == 0)
+        listId = 0x4ecf38a;
+    int count = 0;
+    ResourceKey* keys;
+    if (FUN_006a0ae0(props.mpObject, listId, &count, &keys)) {
+        for (int i = 0; i < count; i++) {
+            AutoRefCount<cPropertyList_s005e_5470> icon;
+            if (SP::PropertyManager()->GetPropertyList(keys[i].instanceID, keys[i].groupID, (SP::cPropertyList **)icon.GetAddress())
+                || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0x1b68db4, (SP::cPropertyList **)icon.GetAddress())
+                || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0xdd91ac58, (SP::cPropertyList **)icon.GetAddress())
+                || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0xc85c1f8b, (SP::cPropertyList **)icon.GetAddress())) {
+                cSPEditorVerbIconData_s005e_4db0 d;
+                d.Init(icon.mpObject);
+                out->push_back(d);
+            }
+        }
+    } else {
+        int speed = 0;
+        int defense = 0;
+        int power = 0;
+        GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a70, speed);
+        GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a71, defense);
+        GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a72, power);
+        if (speed > 0) {
+            cSPEditorVerbIconData_s005e_4db0 d;
+            d.mName = cString(0xd1726890, 0x4bf5d41, L"Speed");
+            d.mLevel = (float)speed;
+            out->push_back(d);
+        }
+        if (defense > 0) {
+            cSPEditorVerbIconData_s005e_4db0 d;
+            d.mName = cString(0xd1726890, 0x4bf5d42, L"Defense");
+            d.mLevel = (float)defense;
+            out->push_back(d);
+        }
+        if (power > 0) {
+            cSPEditorVerbIconData_s005e_4db0 d;
+            d.mName = cString(0xd1726890, 0x4bf5d43, L"Power");
+            d.mLevel = (float)power;
+            out->push_back(d);
+        }
+    }
 }
 
 // Fills `out` with one verb-icon entry per ability found in the block's property list
@@ -1413,13 +1458,17 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
 {
     AutoRefCount<cPropertyList_s005e_5470> props;
     SP::PropertyManager()->GetPropertyList(key->instanceID, key->groupID, (SP::cPropertyList **)props.GetAddress());
-    out->EraseRange(out->mpBegin, out->mpEnd);
-    bool bA = false, bB = false, bC = false, bD = false;
     bool bAnyAdded = false;
+    out->EraseRange(out->mpBegin, out->mpEnd);
+    bool bC = false;
+    bool bA = false;
+    bool bD = false;
+    bool bB = false;
     Property* prop;
     for (int i = 0; i < 95; i++) {
         if (props.mpObject->HasProperty(gAbilityIds[i])) {
-            int level = GetIntProperty_s0059_fc60(props.mpObject, gAbilityIds[i]);
+            int level = 0;
+            GetIntProperty_s0059_fc60(props.mpObject, gAbilityIds[i], level);
             uint32_t propId = CapabilityManager::GetPropIDForAbility(gAbilityIds[i], level);
             if (propId != 0) {
                 AutoRefCount<cPropertyList_s005e_5470> icon;
@@ -1452,49 +1501,8 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
         }
     }
     bool bBoth = bD || (bC && bA);
-    if (!bBoth && !bC && !bA) {
-      if (!bAnyAdded) {
-        if (listId == 0)
-            listId = 0x4ecf38a;
-        int count = 0;
-        ResourceKey* keys;
-        if (FUN_006a0ae0(props.mpObject, listId, &count, &keys)) {
-            for (int i = 0; i < count; i++) {
-                AutoRefCount<cPropertyList_s005e_5470> icon;
-                if (SP::PropertyManager()->GetPropertyList(keys[i].instanceID, keys[i].groupID, (SP::cPropertyList **)icon.GetAddress())
-                    || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0x1b68db4, (SP::cPropertyList **)icon.GetAddress())
-                    || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0xdd91ac58, (SP::cPropertyList **)icon.GetAddress())
-                    || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0xc85c1f8b, (SP::cPropertyList **)icon.GetAddress())) {
-                    cSPEditorVerbIconData_s005e_4db0 d;
-                    d.Init(icon.mpObject);
-                    out->push_back(d);
-                }
-            }
-        } else {
-            int speed = GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a70);
-            int defense = GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a71);
-            int power = GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a72);
-            if (speed > 0) {
-                cSPEditorVerbIconData_s005e_4db0 d;
-                d.mName = cString(0xd1726890, 0x4bf5d41, L"Speed");
-                d.mLevel = (float)speed;
-                out->push_back(d);
-            }
-            if (defense > 0) {
-                cSPEditorVerbIconData_s005e_4db0 d;
-                d.mName = cString(0xd1726890, 0x4bf5d42, L"Defense");
-                d.mLevel = (float)defense;
-                out->push_back(d);
-            }
-            if (power > 0) {
-                cSPEditorVerbIconData_s005e_4db0 d;
-                d.mName = cString(0xd1726890, 0x4bf5d43, L"Power");
-                d.mLevel = (float)power;
-                out->push_back(d);
-            }
-        }
-      }
-    } else {
+    const bool bHasDiet = bBoth || bC || bA;
+    if (bHasDiet) {
         uint32_t grp = bB ? 0xdd91ac58 : 0x1b68db4;
         uint32_t id;
         if (bBoth)
@@ -1503,8 +1511,6 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
             id = bB ? CapabilityManager::GetPropIDForAbility(0x22e7847, 0) : CapabilityManager::GetPropIDForAbility(0x4d192a1, 0);
         else if (bC)
             id = bB ? CapabilityManager::GetPropIDForAbility(0x22e785c, 0) : CapabilityManager::GetPropIDForAbility(0x4d192a2, 0);
-        else
-            id = (uint32_t)prop;
         AutoRefCount<cPropertyList_s005e_5470> icon;
         SP::PropertyManager()->GetPropertyList(id, grp, (SP::cPropertyList **)icon.GetAddress());
         cSPEditorVerbIconData_s005e_4db0 d;
@@ -1512,6 +1518,8 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
         d.mLevel = 0.0f;
         d.mShowLevel = false;
         out->push_back(d);
+    } else if (!bAnyAdded) {
+        AddFallbackAbilities(out, props, listId);
     }
 }
 }  // namespace SP

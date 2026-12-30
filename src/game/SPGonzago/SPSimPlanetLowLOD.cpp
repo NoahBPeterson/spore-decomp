@@ -220,7 +220,6 @@ public:
     cSimPlanetLowLOD_s00c7_ff90();
     void FUN_00c80180();
     void FUN_00c805b0();
-    void FUN_00c80680();
     bool AddPlantSpecies(tSpeciesKey* pKey);  // 0x00c809d0 (SP::cSimPlanetLowLOD::AddPlantSpecies)
 
     uint8_t            pad000[0x4c];                     // +0x000 .. +0x04b
@@ -389,6 +388,7 @@ struct CubeElem {                       // 0x54 bytes (face grid element, ctor)
     uint32_t mVec1[0x20 / 4];           // 0x34
 };
 struct CS {
+    void FUN_00c80680(int flag, int* key);
     union {
         struct {
             uint32_t pad00[0x18 / 4];   // 0x00
@@ -1642,8 +1642,6 @@ struct BullseyeRecord_00c7fab0 {
   float mWater;                    // +0xb8
 };
 struct BullseyeVector_00c7fab0 { float mTemperature, mAtmosphere; };
-// Retail gives both of these results a 16-byte place on the stack, of which it uses the first half.
-struct BullseyeResult_00c7fab0 : BullseyeVector_00c7fab0 { float mUnused[2]; };
 typedef void* (SimPlanet_c7f5b0::*TerraformForces_00c7fab0)(BullseyeVector_00c7fab0* force, BullseyeRecord_00c7fab0* record, const BullseyeVector_00c7fab0& position);
 
 // @ 0x00c7fab0
@@ -1655,7 +1653,7 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(uint32_t dt)
   const float t = tuning->GetBullseyeTimeScale() * dt * 0.001f;
   const float inverseMass = 1.0f / tuning->GetBullseyeMarbleMass();
 
-  BullseyeResult_00c7fab0 force;
+  BullseyeVector_00c7fab0 force;
   {
     const BullseyeVector_00c7fab0 position = { record->mTemperature, record->mAtmosphere };
     (((SimPlanet_c7f5b0*)this)->*(TerraformForces_00c7fab0)&SimPlanet_c7f5b0::CalculateTerraformForces)(&force, record, position);
@@ -1682,7 +1680,7 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(uint32_t dt)
   record->mAtmosphere = SseClamp(record->mAtmosphere, 0.0f, 1.0f);
   record->mTemperature = SseClamp(record->mTemperature, 0.0f, 1.0f);
   if (record->mWater >= 0.0f) {
-    BullseyeResult_00c7fab0 range;
+    BullseyeVector_00c7fab0 range;
     TerraBlend(&range.mTemperature, record->mAtmosphere, record->mTemperature);
     record->mWater = SseClamp(record->mWater, range.mTemperature, range.mAtmosphere);
   }
@@ -1843,7 +1841,7 @@ void __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::FUN_00c805b0()
 }
 
 // @ 0x00c80680
-void __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::FUN_00c80680()
+void CS::FUN_00c80680(int, int*)
 {
 }
 

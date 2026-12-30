@@ -1,0 +1,2 @@
+../src/game/ealayer30/SynthesisFilter.cpp  ?Dct32@@YAXPAM0PBM@Z  01169f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/SynthesisFilter.cpp  ?FilterTransform@Reader@@QAEXIPAMPBM@Z  0116b1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

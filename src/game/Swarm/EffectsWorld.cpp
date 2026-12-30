@@ -125,13 +125,20 @@ struct SpUIntVector : public eastl::VectorBase<int, eastl::sp_vector_allocator> 
     }
 };
 
+// eastl::copy over plain words, as retail inlines it.
+template <class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* destination)
+{
+    return (T*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
 struct IntVecView : public eastl::vector<int, eastl::sp_vector_allocator> {
     void CtorGrow(int count, const void* alloc);                                // 0x4aa350
     void CopyFrom(const eastl::vector<int, eastl::sp_vector_allocator>& other)
     {
-        CtorGrow(static_cast<int>(other.mpEnd - other.mpBegin), &other.mAllocatorSlot);
-        unsigned int bytes = (char*)other.mpEnd - (char*)other.mpBegin;
-        mpEnd = (int*)((void* (__cdecl *)(void* dst, const void* src, unsigned n))&memcpy)(mpBegin, other.mpBegin, bytes) + ((int)bytes >> 2);
+        const int count = other.mpEnd - other.mpBegin;
+        CtorGrow(count, &other.mAllocatorSlot);
+        int* const end = CopyWords(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
     }
 };
 
@@ -145,9 +152,10 @@ struct FloatVecOps : public eastl::vector<float, eastl::sp_vector_allocator> {
     void CtorGrow(int count, const void* alloc);                                // 0x4aa350
     void CopyFrom(const eastl::vector<float, eastl::sp_vector_allocator>& other)
     {
-        CtorGrow(static_cast<int>(other.mpEnd - other.mpBegin), &other.mAllocatorSlot);
-        unsigned int bytes = (char*)other.mpEnd - (char*)other.mpBegin;
-        mpEnd = (float*)((void* (__cdecl *)(void* dst, const void* src, unsigned n))&memcpy)(mpBegin, other.mpBegin, bytes) + ((int)bytes >> 2);
+        const int count = other.mpEnd - other.mpBegin;
+        CtorGrow(count, &other.mAllocatorSlot);
+        float* const end = CopyWords(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
     }
 };
 

@@ -287,3 +287,6 @@
 ../src/game/SPAudio/AudioSystem.cpp  ??1SystemDtor@@QAE@XZ  00a32550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?PreloadConfigurations@System@Audio@EA@@QAEXXZ  00a30940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Create@MgrBase@@QAE_NIIPAXPAMPAPAX@Z  00a2e650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?ReadTuningValues@Sys_s00a2_90b0@@QAE_NPBUKey12@@@Z  00a29be0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?ShutdownAT@cSystem@@QAE_NXZ  00a31800  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Rehash@HTable28@@QAEXI@Z  00a22220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

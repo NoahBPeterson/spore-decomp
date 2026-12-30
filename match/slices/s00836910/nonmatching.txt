@@ -1,1 +1,0 @@
-00837360  951  cSPUIXHTMLDataURIHandler::PackDataIntoURIString - complete; percent/base64 encoder implemented, SSO/temp shape differs; equiv: WEAK 287 valid, 12.9% cov

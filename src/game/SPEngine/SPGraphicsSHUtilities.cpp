@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cImageData32.h"
 #include "rw/math/vpu/Vector4.h"
 
@@ -201,36 +202,12 @@ static const float kSH_Y_41  = sqrt( 45.0f / (kPi *  32.0f));  // 0x016340b8
 static const float kSH_Y_42  = sqrt( 45.0f / (kPi *  64.0f));  // 0x016341f0
 static const float kSH_Y_43  = sqrt(315.0f / (kPi *  32.0f));  // 0x0163412c
 static const float kSH_Y_44  = sqrt(315.0f / (kPi * 256.0f));  // 0x01634110
-static inline const float* zhVec(const __m128* base, int idx)
+
+static __forceinline int zhBandIndex(signed char tri)
 {
-    return reinterpret_cast<const float*>(base + idx);
+    return SseFloorToInt((float)sqrt((double)tri));
 }
-static inline float* zhVecOut(__m128* base, int idx)
-{
-    return reinterpret_cast<float*>(base + idx);
-}
-static inline int zhBandIndex(signed char tri)
-{
-    float f = (float)sqrt((double)tri);
-    int n = (int)f;
-    if (f < (float)n)
-        --n;
-    return n;
-}
-static inline void zhAddDiagonal(__m128* out, const float* a, const __m128* basis,
-                                 int acc, int idx, float w)
-{
-    __m128 v = _mm_mul_ps(_mm_set1_ps(a[idx] * w), _mm_load_ps(zhVec(basis, idx)));
-    _mm_store_ps(zhVecOut(out, acc), _mm_add_ps(v, _mm_load_ps(zhVecOut(out, acc))));
-}
-static inline void zhAddCross(__m128* out, const float* a, const __m128* basis,
-                              int acc, int x, int y, float w)
-{
-    __m128 v = _mm_mul_ps(_mm_set1_ps(a[y]), _mm_load_ps(zhVec(basis, x)));
-    v = _mm_add_ps(v, _mm_mul_ps(_mm_set1_ps(a[x]), _mm_load_ps(zhVec(basis, y))));
-    v = _mm_mul_ps(v, _mm_set1_ps(w));
-    _mm_store_ps(zhVecOut(out, acc), _mm_add_ps(v, _mm_load_ps(zhVecOut(out, acc))));
-}
+
 static inline void shAcc(__m128 c, float* dst, float k, __m128 p)
 {
     __m128 v = _mm_mul_ps(_mm_mul_ps(_mm_set1_ps(k), c), p);
@@ -570,371 +547,243 @@ extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const
         ((__m128*)sh)[i] = _mm_add_ps(((__m128*)sh)[i], ((__m128*)basis)[i]);
 }
 
-// @ 0x00784560
-extern "C" void SHEvalBands(const float* dir, int bands, const __m128* c, __m128* out) throw(...)
+static __forceinline void ScaleBand(const float* sh, int n, const __m128& zr, __m128* out)
 {
-  float A[16];
-  float B[16];
-  float x, y, z;
-  __m128 cv;
-  int oi;
-  out[0] = c[0];
-  if (1 < bands) {
-    y = dir[1];
-    z = dir[2];
-    x = dir[0];
-    cv = c[1];
-    out[1] = _mm_mul_ps(_mm_set1_ps(y), cv);
-    out[2] = _mm_mul_ps(_mm_set1_ps(z), cv);
-    out[3] = _mm_mul_ps(_mm_set1_ps(x), cv);
-    if (2 < bands) {
-      A[0] = ((x * y) * 2.0f) * k104;
-      A[1] = ((z * y) * 2.0f) * k104;
-      A[2] = z * z - (y * y + x * x) * k0dc;
-      oi = 4;
-      A[3] = ((x * z) * 2.0f) * k104;
-      A[4] = (x * x - y * y) * k104;
-      cv = c[2];
-      for (int i = 0; i < 5; i++)
-        out[oi + i] = _mm_mul_ps(_mm_set1_ps(A[i]), cv);
-      if (3 < bands) {
-        B[0] = (A[4] * y + A[0] * x) * k078;
-        B[1] = ((A[1] * x + A[3] * y) + A[0] * z) * k0cc;
-        B[2] = ((k1e0 * A[1]) * z -
-                      (A[0] * x - A[4] * y) * k1b0) +
-                      (k150 * A[2]) * y;
-        B[3] = A[2] * z -
-                      (A[1] * y + A[3] * x) * k0b0;
-        B[4] = ((k150 * A[2]) * x -
-                      (A[0] * y + A[4] * x) * k1b0) +
-                      (k1e0 * A[3]) * z;
-        B[5] = ((A[3] * x - A[1] * y) + A[4] * z) * k0cc;
-        B[6] = (A[4] * x - A[0] * y) * k078;
-        oi = 9;
-        cv = c[3];
-        for (int i = 0; i < 7; i++)
-          out[oi + i] = _mm_mul_ps(_mm_set1_ps(B[i]), cv);
-        if (4 < bands) {
-          A[0] = (B[6] * y + B[0] * x) * k0fc;
-          A[1] = (B[5] * y + B[1] * x) * k09c +
-                         (k1dc * B[0]) * z;
-          A[2] = ((B[2] * x + B[4] * y) * k0d4 -
-                         (B[0] * x - B[6] * y) * k130) +
-                         (k104 * B[1]) * z;
-          A[3] = ((k0e8 * B[2]) * z -
-                         (B[1] * x - B[5] * y) * k074) +
-                         (k0ec * B[3]) * y;
-          A[4] = B[3] * z -
-                         (B[2] * y + B[4] * x) * k0f8;
-          A[5] = ((k0ec * B[3]) * x -
-                         (B[1] * y + B[5] * x) * k074) +
-                         (k0e8 * B[4]) * z;
-          oi = 16;
-          A[6] = ((B[4] * x - B[2] * y) * k0d4 -
-                         (B[0] * y + B[6] * x) * k130) +
-                         (k104 * B[5]) * z;
-          A[7] = (B[5] * x - B[1] * y) * k09c +
-                         (k1dc * B[6]) * z;
-          cv = c[4];
-          A[8] = (B[6] * x - B[0] * y) * k0fc;
-          for (int i = 0; i < 9; i++)
-            out[oi + i] = _mm_mul_ps(_mm_set1_ps(A[i]), cv);
-          if (5 < bands) {
-            oi = 25;
-            B[0] = (A[8] * y + A[0] * x) * sqrt(9.0/10.0);
-            B[1] = (z * A[0]) * sqrt(9.0/25.0) +
-                          (A[7] * y + A[1] * x) * k134;
-            B[2] = (A[1] * z) * sqrt(16.0/25.0) +
-                          ((A[6] * y + A[2] * x) * k10c -
-                          (A[0] * x - A[8] * y) * k168);
-            B[3] = (A[2] * z) * sqrt(21.0/25.0) +
-                          ((A[5] * y + A[3] * x) * k0e4 -
-                          (A[1] * x - A[7] * y) * k0a8);
-            B[4] = (A[3] * z) * sqrt(24.0/25.0) +
-                          ((A[4] * k064) * y -
-                          (A[2] * x - A[6] * y) * k05c);
-            B[5] = A[4] * z -
-                          (A[3] * y + A[5] * x) * sqrt(2.0/5.0);
-            B[6] = (A[5] * z) * sqrt(24.0/25.0) +
-                          ((A[4] * k064) * x -
-                          (A[2] * y + A[6] * x) * k05c);
-            B[7] = (A[6] * z) * sqrt(21.0/25.0) +
-                          ((A[5] * x - A[3] * y) * k0e4 -
-                          (A[1] * y + A[7] * x) * k0a8);
-            B[8] = (A[7] * z) * sqrt(16.0/25.0) +
-                          ((A[6] * x - A[2] * y) * k10c -
-                          (A[0] * y + A[8] * x) * k168);
-            cv = c[5];
-            B[9] = (A[8] * z) * sqrt(9.0/25.0) +
-                          (A[7] * x - A[1] * y) * k134;
-            B[10] = (A[8] * x - A[0] * y) * sqrt(9.0/10.0);
-            for (int i = 0; i < 11; i++)
-              out[oi + i] = _mm_mul_ps(_mm_set1_ps(B[i]), cv);
-            if (bands < 7) {
-              return;
-            }
-            oi = 36;
-            A[0] = (B[0] * x + B[10] * y) * sqrt(11.0/12.0);
-            A[1] = (B[0] * z) * sqrt(11.0/36.0) +
-                           (B[9] * y + B[1] * x) * sqrt(55.0/72.0);
-            A[2] = ((B[1] * k0cc) * z +
-                           (B[8] * y + B[2] * x) * k0ec) -
-                           (B[0] * x - B[10] * y) * sqrt(1.0/72.0);
-            A[3] = (B[2] * k104) * z +
-                           ((B[3] * x + B[7] * y) * sqrt(1.0/2.0) -
-                           (B[1] * x - B[9] * y) * sqrt(1.0/24.0));
-            A[4] = (B[3] * k1e0) * z +
-                           ((B[6] * y + B[4] * x) * sqrt(7.0/18.0) -
-                           (B[2] * x - B[8] * y) * k07c);
-            A[5] = y * (B[5] * sqrt(7.0/12.0)) +
-                           ((B[4] * z) * sqrt(35.0/36.0) -
-                           (B[3] * x - B[7] * y) * sqrt(5.0/36.0));
-            A[6] = B[5] * z -
-                           (B[4] * y + B[6] * x) * sqrt(5.0/12.0);
-            A[7] = (B[6] * z) * sqrt(35.0/36.0) +
-                           (x * (B[5] * sqrt(7.0/12.0)) -
-                           (B[3] * y + B[7] * x) * sqrt(5.0/36.0));
-            cv = c[6];
-            A[8] = (B[7] * k1e0) * z +
-                           ((B[6] * x - B[4] * y) * sqrt(7.0/18.0) -
-                           (B[2] * y + B[8] * x) * k07c);
-            A[9] = (B[8] * k104) * z +
-                           ((B[7] * x - B[3] * y) * sqrt(1.0/2.0) -
-                           (B[1] * y + B[9] * x) * sqrt(1.0/24.0));
-            A[10] =
-                 ((B[9] * k0cc) * z +
-                 (B[8] * x - B[2] * y) * k0ec) -
-                 (B[0] * y + B[10] * x) * sqrt(1.0/72.0);
-            A[0xb] =
-                 (B[10] * z) * sqrt(11.0/36.0) +
-                 (B[9] * x - B[1] * y) * sqrt(55.0/72.0);
-            A[0xc] = (B[10] * x - B[0] * y) * sqrt(11.0/12.0);
-            for (int i = 0; i < 13; i++)
-              out[oi + i] = _mm_mul_ps(_mm_set1_ps(A[i]), cv);
-            if (7 < bands) {
-              oi = 49;
-              B[0] = (A[0] * x + A[0xc] * y) * sqrt(13.0/14.0);
-              B[1] = (A[0] * z) * sqrt(13.0/49.0) +
-                            (A[1] * x + A[0xb] * y) * sqrt(39.0/49.0);
-              B[2] = (A[1] * z) * sqrt(24.0/49.0) +
-                            ((A[2] * x + A[10] * y) * sqrt(33.0/49.0) -
-                            (A[0] * x - A[0xc] * y) * sqrt(1.0/98.0));
-              B[3] = (A[2] * z) * sqrt(33.0/49.0) +
-                            ((A[3] * x + A[9] * y) * sqrt(55.0/98.0) -
-                            (A[1] * x - A[0xb] * y) * sqrt(3.0/98.0));
-              B[4] = (A[3] * z) * sqrt(40.0/49.0) +
-                            ((A[4] * x + A[8] * y) * sqrt(45.0/98.0) -
-                            (A[2] * x - A[10] * y) * sqrt(3.0/49.0));
-              B[5] = (A[4] * z) * sqrt(45.0/49.0) +
-                            ((A[7] * y + A[5] * x) * sqrt(18.0/49.0) -
-                            (A[3] * x - A[9] * y) * sqrt(5.0/49.0));
-              B[6] = y * (A[6] * sqrt(4.0/7.0)) +
-                            ((A[5] * z) * sqrt(48.0/49.0) -
-                            (A[4] * x - A[8] * y) * sqrt(15.0/98.0));
-              B[7] = A[6] * z -
-                            (A[5] * y + A[7] * x) * sqrt(3.0/7.0);
-              B[8] = (A[7] * z) * sqrt(48.0/49.0) +
-                            (x * (A[6] * sqrt(4.0/7.0)) -
-                            (A[4] * y + A[8] * x) * sqrt(15.0/98.0));
-              B[9] = (z * A[8]) * sqrt(45.0/49.0) +
-                            ((A[7] * x - A[5] * y) * sqrt(18.0/49.0) -
-                            (A[3] * y + A[9] * x) * sqrt(5.0/49.0));
-              B[10] = (A[9] * z) * sqrt(40.0/49.0) +
-                             ((A[8] * x - A[4] * y) * sqrt(45.0/98.0) -
-                             (A[2] * y + A[10] * x) * sqrt(3.0/49.0));
-              cv = c[7];
-              B[0xb] =
-                   (z * A[10]) * sqrt(33.0/49.0) +
-                   ((A[9] * x - A[3] * y) * sqrt(55.0/98.0) -
-                   (A[1] * y + A[0xb] * x) * sqrt(3.0/98.0));
-              B[0xc] =
-                   (A[0xb] * z) * sqrt(24.0/49.0) +
-                   ((A[10] * x - A[2] * y) * sqrt(33.0/49.0) -
-                   (A[0] * y + A[0xc] * x) * sqrt(1.0/98.0));
-              B[0xd] =
-                   (A[0xc] * z) * sqrt(13.0/49.0) +
-                   (A[0xb] * x - A[1] * y) * sqrt(39.0/49.0);
-              B[0xe] = (A[0xc] * x - A[0] * y) * sqrt(13.0/14.0);
-              for (int i = 0; i < 15; i++)
- out[oi + i] = _mm_mul_ps(_mm_set1_ps(B[i]), cv);
-              return;
-            }
-          }
-        }
-      }
-    }
-  }
-
+    const __m128 z = zr;
+    for (int i = 0; i < n; i++)
+        out[i] = _mm_mul_ps(_mm_set1_ps(sh[i]), z);
 }
 
-// @ 0x00785500
-extern "C" float* SP_RotateZHToSHAdd(float* P, int order, float* in, float* out) throw(...)
+// @ 0x00784560
+extern "C" void SHEvalBands(const float* dir, int bands, const __m128* c, __m128* __restrict out) throw(...)
 {
-    out[0] += in[0];
-    out[1] += in[1];
-    out[2] += in[2];
-    out[3] += in[3];
-    if (order < 2) return out;
+    out[0] = c[0];
+    if (bands < 2)
+        return;
 
-    const float b = P[1];
-    const float c = P[2];
-    const float a = P[0];
+    ++out;
+    float sh1[3] = { dir[1], dir[2], dir[0] };
+    out[0] = _mm_mul_ps(_mm_set1_ps(sh1[0]), c[1]);
+    out[1] = _mm_mul_ps(_mm_set1_ps(sh1[1]), c[1]);
+    out[2] = _mm_mul_ps(_mm_set1_ps(sh1[2]), c[1]);
+    if (bands < 3)
+        return;
 
-    // band 1
-    {
-        const float w[3] = { b, c, a };
-        for (int i = 0; i < 3; ++i) {
-            out[4 + i * 4 + 0] += w[i] * in[4];
-            out[4 + i * 4 + 1] += w[i] * in[5];
-            out[4 + i * 4 + 2] += w[i] * in[6];
-            out[4 + i * 4 + 3] += w[i] * in[7];
-        }
-    }
-    if (order < 3) return out + 4;
+    out += 3;
+    float sh2[5];
+    sh2[0] = ((sh1[2] * sh1[0]) * 2.0f) * k104;
+    sh2[1] = ((sh1[1] * sh1[0]) * 2.0f) * k104;
+    sh2[2] = sh1[1] * sh1[1] - (sh1[0] * sh1[0] + sh1[2] * sh1[2]) * k0dc;
+    sh2[3] = ((sh1[2] * sh1[1]) * 2.0f) * k104;
+    sh2[4] = (sh1[2] * sh1[2] - sh1[0] * sh1[0]) * k104;
+    ScaleBand(sh2, 5, c[2], out);
+    if (bands < 4)
+        return;
 
-    // band 2
-    float t[5];
-    t[0] = ((a * b) * 2.0f) * k104;
-    t[1] = ((c * b) * 2.0f) * k104;
-    t[2] = c * c - (b * b + a * a) * k0dc;
-    t[3] = ((a * c) * 2.0f) * k104;
-    t[4] = (a * a - b * b) * k104;
-    {
-        float* o = out + 0x10;
-        for (int i = 0; i < 5; ++i, o += 4) {
-            const float v = t[i];
-            o[0] += v * in[8];
-            o[1] += v * in[9];
-            o[2] += v * in[10];
-            o[3] += v * in[11];
-        }
-    }
-    if (order < 4) return out + 16;
+    out += 5;
+    float sh3[7];
+    sh3[0] = (sh2[4] * sh1[0] + sh2[0] * sh1[2]) * k078;
+    sh3[1] = ((sh2[1] * sh1[2] + sh2[3] * sh1[0]) + sh2[0] * sh1[1]) * k0cc;
+    sh3[2] = ((k1e0 * sh2[1]) * sh1[1] - (sh2[0] * sh1[2] - sh2[4] * sh1[0]) * k1b0) + (k150 * sh2[2]) * sh1[0];
+    sh3[3] = sh2[2] * sh1[1] - (sh2[1] * sh1[0] + sh2[3] * sh1[2]) * k0b0;
+    sh3[4] = ((k150 * sh2[2]) * sh1[2] - (sh2[0] * sh1[0] + sh2[4] * sh1[2]) * k1b0) + (k1e0 * sh2[3]) * sh1[1];
+    sh3[5] = ((sh2[3] * sh1[2] - sh2[1] * sh1[0]) + sh2[4] * sh1[1]) * k0cc;
+    sh3[6] = (sh2[4] * sh1[2] - sh2[0] * sh1[0]) * k078;
+    ScaleBand(sh3, 7, c[3], out);
+    if (bands < 5)
+        return;
 
-    // band 3
-    float s[7];
-    s[0] = (t[4] * b + t[0] * a) * k078;
-    s[1] = ((t[1] * a + t[3] * b) + t[0] * c) * k0cc;
-    s[2] = ((k1e0 * t[1]) * c - (t[0] * a - t[4] * b) * k1b0) + (k150 * t[2]) * b;
-    s[3] = t[2] * c - (t[1] * b + t[3] * a) * k0b0;
-    s[4] = ((k150 * t[2]) * a - (t[0] * b + t[4] * a) * k1b0) + (k1e0 * t[3]) * c;
-    s[5] = ((t[3] * a - t[1] * b) + t[4] * c) * k0cc;
-    s[6] = (t[4] * a - t[0] * b) * k078;
-    {
-        float* o = out + 0x24;
-        for (int i = 0; i < 7; ++i, o += 4) {
-            const float v = s[i];
-            o[0] = v * in[12];
-            o[1] = v * in[13];
-            o[2] = v * in[14];
-            o[3] = v * in[15];
-        }
-    }
-    if (order < 5) return out + 36;
+    out += 7;
+    float sh4[9];
+    sh4[0] = (sh3[6] * sh1[0] + sh3[0] * sh1[2]) * k0fc;
+    sh4[1] = (sh3[5] * sh1[0] + sh3[1] * sh1[2]) * k09c + (k1dc * sh3[0]) * sh1[1];
+    sh4[2] = ((sh3[2] * sh1[2] + sh3[4] * sh1[0]) * k0d4 - (sh3[0] * sh1[2] - sh3[6] * sh1[0]) * k130) + (k104 * sh3[1]) * sh1[1];
+    sh4[3] = ((k0e8 * sh3[2]) * sh1[1] - (sh3[1] * sh1[2] - sh3[5] * sh1[0]) * k074) + (k0ec * sh3[3]) * sh1[0];
+    sh4[4] = sh3[3] * sh1[1] - (sh3[2] * sh1[0] + sh3[4] * sh1[2]) * k0f8;
+    sh4[5] = ((k0ec * sh3[3]) * sh1[2] - (sh3[1] * sh1[0] + sh3[5] * sh1[2]) * k074) + (k0e8 * sh3[4]) * sh1[1];
+    sh4[6] = ((sh3[4] * sh1[2] - sh3[2] * sh1[0]) * k0d4 - (sh3[0] * sh1[0] + sh3[6] * sh1[2]) * k130) + (k104 * sh3[5]) * sh1[1];
+    sh4[7] = (sh3[5] * sh1[2] - sh3[1] * sh1[0]) * k09c + (k1dc * sh3[6]) * sh1[1];
+    sh4[8] = (sh3[6] * sh1[2] - sh3[0] * sh1[0]) * k0fc;
+    const __m128& z4 = c[4];
+    ScaleBand(sh4, 9, z4, out);
+    if (bands < 6)
+        return;
 
-    // band 4
-    float q[9];
-    q[0] = (s[6] * b + s[0] * a) * k0fc;
-    q[1] = (s[5] * b + s[1] * a) * k09c + (k1dc * s[0]) * c;
-    q[2] = ((s[2] * a + s[4] * b) * k0d4 - (s[0] * a - s[6] * b) * k130) + (k104 * s[1]) * c;
-    q[3] = ((k0e8 * s[2]) * c - (s[1] * a - s[5] * b) * k074) + (k0ec * s[3]) * b;
-    q[4] = s[3] * c - (s[2] * b + s[4] * a) * k0f8;
-    q[5] = ((k0ec * s[3]) * a - (s[1] * b + s[5] * a) * k074) + (k0e8 * s[4]) * c;
-    q[6] = ((s[4] * a - s[2] * b) * k0d4 - (s[0] * b + s[6] * a) * k130) + (k104 * s[5]) * c;
-    q[7] = (s[5] * a - s[1] * b) * k09c + (k1dc * s[6]) * c;
-    q[8] = (s[6] * a - s[0] * b) * k0fc;
-    {
-        float* o = out + 0x40;
-        for (int i = 0; i < 9; ++i, o += 4) {
-            const float v = q[i];
-            o[0] = v * in[16];
-            o[1] = v * in[17];
-            o[2] = v * in[18];
-            o[3] = v * in[19];
-        }
-    }
-    if (order < 6) return out + 64;
+    out += 9;
+    float sh5[11];
+    sh5[0] = sqrt(9.0/10.0) * (sh4[0] * sh1[2] + sh4[8] * sh1[0]);
+    sh5[1] = sqrt(9.0/25.0) * sh4[0] * sh1[1] + k134 * (sh4[1] * sh1[2] + sh4[7] * sh1[0]);
+    sh5[2] = sqrt(16.0/25.0) * sh4[1] * sh1[1] + (k10c * (sh4[2] * sh1[2] + sh4[6] * sh1[0]) - k168 * (sh4[0] * sh1[2] - sh4[8] * sh1[0]));
+    sh5[3] = sqrt(21.0/25.0) * sh4[2] * sh1[1] + (k0e4 * (sh4[3] * sh1[2] + sh4[5] * sh1[0]) - k0a8 * (sh4[1] * sh1[2] - sh4[7] * sh1[0]));
+    sh5[4] = sqrt(24.0/25.0) * sh4[3] * sh1[1] + (k064 * sh4[4] * sh1[0] - k05c * (sh4[2] * sh1[2] - sh4[6] * sh1[0]));
+    sh5[5] = sh4[4] * sh1[1] - sqrt(2.0/5.0) * (sh4[5] * sh1[2] + sh4[3] * sh1[0]);
+    sh5[6] = sqrt(24.0/25.0) * sh4[5] * sh1[1] + (k064 * sh4[4] * sh1[2] - k05c * (sh4[6] * sh1[2] + sh4[2] * sh1[0]));
+    sh5[7] = sqrt(21.0/25.0) * sh4[6] * sh1[1] + (k0e4 * (sh4[5] * sh1[2] - sh4[3] * sh1[0]) - k0a8 * (sh4[7] * sh1[2] + sh4[1] * sh1[0]));
+    sh5[8] = sqrt(16.0/25.0) * sh4[7] * sh1[1] + (k10c * (sh4[6] * sh1[2] - sh4[2] * sh1[0]) - k168 * (sh4[8] * sh1[2] + sh4[0] * sh1[0]));
+    sh5[9] = sqrt(9.0/25.0) * sh4[8] * sh1[1] + k134 * (sh4[7] * sh1[2] - sh4[1] * sh1[0]);
+    sh5[10] = sqrt(9.0/10.0) * (sh4[8] * sh1[2] - sh4[0] * sh1[0]);
+    ScaleBand(sh5, 11, c[5], out);
+    if (bands < 7)
+        return;
 
-    // band 5
-    float r[11];
-    r[0] = (q[8] * b + q[0] * a) * S(0.9);
-    r[1] = (c * q[0]) * S(0.36) + (q[7] * b + q[1] * a) * k134;
-    r[2] = (q[1] * c) * S(0.64) + ((q[6] * b + q[2] * a) * k10c - (q[0] * a - q[8] * b) * k168);
-    r[3] = (q[2] * c) * S(0.84) + ((q[5] * b + q[3] * a) * k0e4 - (q[1] * a - q[7] * b) * k0a8);
-    r[4] = (q[3] * c) * S(0.96) + ((q[4] * k064) * b - (q[2] * a - q[6] * b) * k05c);
-    r[5] = q[4] * c - (q[3] * b + q[5] * a) * S(0.4);
-    r[6] = (q[5] * c) * S(0.96) + ((q[4] * k064) * a - (q[2] * b + q[6] * a) * k05c);
-    r[7] = (q[6] * c) * S(0.84) + ((q[5] * a - q[3] * b) * k0e4 - (q[1] * b + q[7] * a) * k0a8);
-    r[8] = (q[7] * c) * S(0.64) + ((q[6] * a - q[2] * b) * k10c - (q[0] * b + q[8] * a) * k168);
-    r[9] = (q[8] * c) * S(0.36) + (q[7] * a - q[1] * b) * k134;
-    r[10] = (q[8] * a - q[0] * b) * S(0.9);
-    {
-        float* o = out + 0x64;
-        for (int i = 0; i < 11; ++i, o += 4) {
-            const float v = r[i];
-            o[0] = v * in[20];
-            o[1] = v * in[21];
-            o[2] = v * in[22];
-            o[3] = v * in[23];
-        }
-    }
-    if (order < 7) return out + 100;
+    out += 11;
+    float sh6[13];
+    sh6[0] = sqrt(11.0/12.0) * (sh5[0] * sh1[2] + sh5[10] * sh1[0]);
+    sh6[1] = sqrt(11.0/36.0) * sh5[0] * sh1[1] + sqrt(55.0/72.0) * (sh5[1] * sh1[2] + sh5[9] * sh1[0]);
+    sh6[2] = k0cc * sh5[1] * sh1[1] + k0ec * (sh5[2] * sh1[2] + sh5[8] * sh1[0]) - sqrt(1.0/72.0) * (sh5[0] * sh1[2] - sh5[10] * sh1[0]);
+    sh6[3] = k104 * sh5[2] * sh1[1] + (sqrt(1.0/2.0) * (sh5[3] * sh1[2] + sh5[7] * sh1[0]) - sqrt(1.0/24.0) * (sh5[1] * sh1[2] - sh5[9] * sh1[0]));
+    sh6[4] = k1e0 * sh5[3] * sh1[1] + (sqrt(7.0/18.0) * (sh5[4] * sh1[2] + sh5[6] * sh1[0]) - k07c * (sh5[2] * sh1[2] - sh5[8] * sh1[0]));
+    sh6[5] = sqrt(7.0/12.0) * sh5[5] * sh1[0] + (sqrt(35.0/36.0) * sh5[4] * sh1[1] - sqrt(5.0/36.0) * (sh5[3] * sh1[2] - sh5[7] * sh1[0]));
+    sh6[6] = sh5[5] * sh1[1] - sqrt(5.0/12.0) * (sh5[6] * sh1[2] + sh5[4] * sh1[0]);
+    sh6[7] = sqrt(35.0/36.0) * sh5[6] * sh1[1] + (sqrt(7.0/12.0) * sh5[5] * sh1[2] - sqrt(5.0/36.0) * (sh5[7] * sh1[2] + sh5[3] * sh1[0]));
+    sh6[8] = k1e0 * sh5[7] * sh1[1] + (sqrt(7.0/18.0) * (sh5[6] * sh1[2] - sh5[4] * sh1[0]) - k07c * (sh5[8] * sh1[2] + sh5[2] * sh1[0]));
+    sh6[9] = k104 * sh5[8] * sh1[1] + (sqrt(1.0/2.0) * (sh5[7] * sh1[2] - sh5[3] * sh1[0]) - sqrt(1.0/24.0) * (sh5[9] * sh1[2] + sh5[1] * sh1[0]));
+    sh6[10] = k0cc * sh5[9] * sh1[1] + k0ec * (sh5[8] * sh1[2] - sh5[2] * sh1[0]) - sqrt(1.0/72.0) * (sh5[10] * sh1[2] + sh5[0] * sh1[0]);
+    sh6[11] = sqrt(11.0/36.0) * sh5[10] * sh1[1] + sqrt(55.0/72.0) * (sh5[9] * sh1[2] - sh5[1] * sh1[0]);
+    sh6[12] = sqrt(11.0/12.0) * (sh5[10] * sh1[2] - sh5[0] * sh1[0]);
+    ScaleBand(sh6, 13, c[6], out);
+    if (bands < 8)
+        return;
 
-    // band 6
-    float u[13];
-    u[0] = (r[0] * a + r[10] * b) * S(0.9166666666666666);
-    u[1] = (r[0] * c) * S(0.3055555555555556) + (r[9] * b + r[1] * a) * S(0.7638888888888888);
-    u[2] = ((r[1] * k0cc) * c + (r[8] * b + r[2] * a) * k0ec) - (r[0] * a - r[10] * b) * S(0.013888888888888888);
-    u[3] = (r[2] * k104) * c + ((r[3] * a + r[7] * b) * S(0.5) - (r[1] * a - r[9] * b) * S(0.041666666666666664));
-    u[4] = (r[3] * k1e0) * c + ((r[6] * b + r[4] * a) * S(0.3888888888888889) - (r[2] * a - r[8] * b) * k07c);
-    u[5] = b * (r[5] * S(0.5833333333333334)) + ((r[4] * c) * S(0.9722222222222222) - (r[3] * a - r[7] * b) * S(0.1388888888888889));
-    u[6] = r[5] * c - (r[4] * b + r[6] * a) * S(0.4166666666666667);
-    u[7] = (r[6] * c) * S(0.9722222222222222) + (a * (r[5] * S(0.5833333333333334)) - (r[3] * b + r[7] * a) * S(0.1388888888888889));
-    u[8] = (r[7] * k1e0) * c + ((r[6] * a - r[4] * b) * S(0.3888888888888889) - (r[2] * b + r[8] * a) * k07c);
-    u[9] = (r[8] * k104) * c + ((r[7] * a - r[3] * b) * S(0.5) - (r[1] * b + r[9] * a) * S(0.041666666666666664));
-    u[10] = ((r[9] * k0cc) * c + (r[8] * a - r[2] * b) * k0ec) - (r[0] * b + r[10] * a) * S(0.013888888888888888);
-    u[11] = (r[10] * c) * S(0.3055555555555556) + (r[9] * a - r[1] * b) * S(0.7638888888888888);
-    u[12] = (r[10] * a - r[0] * b) * S(0.9166666666666666);
-    {
-        float* o = out + 0x90;
-        for (int i = 0; i < 13; ++i, o += 4) {
-            const float v = u[i];
-            o[0] = v * in[24];
-            o[1] = v * in[25];
-            o[2] = v * in[26];
-            o[3] = v * in[27];
-        }
-    }
-    if (order < 8) return out + 144;
+    out += 13;
+    float sh7[15];
+    sh7[0] = sqrt(13.0/14.0) * (sh6[0] * sh1[2] + sh6[12] * sh1[0]);
+    sh7[1] = sqrt(13.0/49.0) * sh6[0] * sh1[1] + sqrt(39.0/49.0) * (sh6[1] * sh1[2] + sh6[11] * sh1[0]);
+    sh7[2] = sqrt(24.0/49.0) * sh6[1] * sh1[1] + (sqrt(33.0/49.0) * (sh6[2] * sh1[2] + sh6[10] * sh1[0]) - sqrt(1.0/98.0) * (sh6[0] * sh1[2] - sh6[12] * sh1[0]));
+    sh7[3] = sqrt(33.0/49.0) * sh6[2] * sh1[1] + (sqrt(55.0/98.0) * (sh6[3] * sh1[2] + sh6[9] * sh1[0]) - sqrt(3.0/98.0) * (sh6[1] * sh1[2] - sh6[11] * sh1[0]));
+    sh7[4] = sqrt(40.0/49.0) * sh6[3] * sh1[1] + (sqrt(45.0/98.0) * (sh6[4] * sh1[2] + sh6[8] * sh1[0]) - sqrt(3.0/49.0) * (sh6[2] * sh1[2] - sh6[10] * sh1[0]));
+    sh7[5] = sqrt(45.0/49.0) * sh6[4] * sh1[1] + (sqrt(18.0/49.0) * (sh6[5] * sh1[2] + sh6[7] * sh1[0]) - sqrt(5.0/49.0) * (sh6[3] * sh1[2] - sh6[9] * sh1[0]));
+    sh7[6] = sqrt(4.0/7.0) * sh6[6] * sh1[0] + (sqrt(48.0/49.0) * sh6[5] * sh1[1] - sqrt(15.0/98.0) * (sh6[4] * sh1[2] - sh6[8] * sh1[0]));
+    sh7[7] = sh6[6] * sh1[1] - sqrt(3.0/7.0) * (sh6[7] * sh1[2] + sh6[5] * sh1[0]);
+    sh7[8] = sqrt(48.0/49.0) * sh6[7] * sh1[1] + (sqrt(4.0/7.0) * sh6[6] * sh1[2] - sqrt(15.0/98.0) * (sh6[8] * sh1[2] + sh6[4] * sh1[0]));
+    sh7[9] = sqrt(45.0/49.0) * sh6[8] * sh1[1] + (sqrt(18.0/49.0) * (sh6[7] * sh1[2] - sh6[5] * sh1[0]) - sqrt(5.0/49.0) * (sh6[9] * sh1[2] + sh6[3] * sh1[0]));
+    sh7[10] = sqrt(40.0/49.0) * sh6[9] * sh1[1] + (sqrt(45.0/98.0) * (sh6[8] * sh1[2] - sh6[4] * sh1[0]) - sqrt(3.0/49.0) * (sh6[10] * sh1[2] + sh6[2] * sh1[0]));
+    sh7[11] = sqrt(33.0/49.0) * sh6[10] * sh1[1] + (sqrt(55.0/98.0) * (sh6[9] * sh1[2] - sh6[3] * sh1[0]) - sqrt(3.0/98.0) * (sh6[11] * sh1[2] + sh6[1] * sh1[0]));
+    sh7[12] = sqrt(24.0/49.0) * sh6[11] * sh1[1] + (sqrt(33.0/49.0) * (sh6[10] * sh1[2] - sh6[2] * sh1[0]) - sqrt(1.0/98.0) * (sh6[12] * sh1[2] + sh6[0] * sh1[0]));
+    sh7[13] = sqrt(13.0/49.0) * sh6[12] * sh1[1] + sqrt(39.0/49.0) * (sh6[11] * sh1[2] - sh6[1] * sh1[0]);
+    sh7[14] = sqrt(13.0/14.0) * (sh6[12] * sh1[2] - sh6[0] * sh1[0]);
+    ScaleBand(sh7, 15, c[7], out);
+}
 
-    // band 7
-    float w[15];
-    w[0] = (u[0] * a + u[12] * b) * S(0.9285714285714286);
-    w[1] = (u[0] * c) * S(0.2653061224489796) + (u[1] * a + u[11] * b) * S(0.7959183673469388);
-    w[2] = (u[1] * c) * S(0.4897959183673469) + ((u[2] * a + u[10] * b) * S(0.673469387755102) - (u[0] * a - u[12] * b) * S(0.01020408163265306));
-    w[3] = (u[2] * c) * S(0.673469387755102) + ((u[3] * a + u[9] * b) * S(0.5612244897959183) - (u[1] * a - u[11] * b) * S(0.030612244897959183));
-    w[4] = (u[3] * c) * S(0.8163265306122449) + ((u[4] * a + u[8] * b) * S(0.45918367346938777) - (u[2] * a - u[10] * b) * S(0.061224489795918366));
-    w[5] = (u[4] * c) * S(0.9183673469387755) + ((u[7] * b + u[5] * a) * S(0.3673469387755102) - (u[3] * a - u[9] * b) * S(0.10204081632653061));
-    w[6] = b * (u[6] * S(0.5714285714285714)) + ((u[5] * c) * S(0.9795918367346939) - (u[4] * a - u[8] * b) * S(0.15306122448979592));
-    w[7] = u[6] * c - (u[5] * b + u[7] * a) * S(0.42857142857142855);
-    w[8] = (u[7] * c) * S(0.9795918367346939) + (a * (u[6] * S(0.5714285714285714)) - (u[4] * b + u[8] * a) * S(0.15306122448979592));
-    w[9] = (c * u[8]) * S(0.9183673469387755) + ((u[7] * a - u[5] * b) * S(0.3673469387755102) - (u[3] * b + u[9] * a) * S(0.10204081632653061));
-    w[10] = (u[9] * c) * S(0.8163265306122449) + ((u[8] * a - u[4] * b) * S(0.45918367346938777) - (u[2] * b + u[10] * a) * S(0.061224489795918366));
-    w[11] = (c * u[10]) * S(0.673469387755102) + ((u[9] * a - u[3] * b) * S(0.5612244897959183) - (u[1] * b + u[11] * a) * S(0.030612244897959183));
-    w[12] = (u[11] * c) * S(0.4897959183673469) + ((u[10] * a - u[2] * b) * S(0.673469387755102) - (u[0] * b + u[12] * a) * S(0.01020408163265306));
-    w[13] = (u[12] * c) * S(0.2653061224489796) + (u[11] * a - u[1] * b) * S(0.7959183673469388);
-    w[14] = (u[12] * a - u[0] * b) * S(0.9285714285714286);
-    {
-        float* o = out + 0xc4;
-        for (int i = 0; i < 15; ++i, o += 4) {
-            const float v = w[i];
-            o[0] = v * in[28];
-            o[1] = v * in[29];
-            o[2] = v * in[30];
-            o[3] = v * in[31];
-        }
-    }
-    return out + 256;
+static __forceinline __m128 Add(const __m128& a, const __m128& b) { return _mm_add_ps(a, b); }
+static __forceinline __m128 AddScaled(float k, const __m128& z, const __m128& b) { return _mm_add_ps(_mm_mul_ps(_mm_set1_ps(k), z), b); }
+static __forceinline void AddScaledTo(__m128& out, float k, const __m128& z) { out = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(k), z), out); }
+
+static __forceinline void AddScaledBand(const float* sh, int n, const __m128& zr, __m128* out)
+{
+    for (int i = 0; i < n; i++)
+        out[i] = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(sh[i]), zr), out[i]);
+}
+
+// @ 0x00785500  add a zonal light turned towards dir to an SH expansion (bands 3 and up overwrite, as shipped)
+extern "C" void SP_RotateZHToSHAdd(const float* dir, int bands, const __m128* c, __m128* out) throw(...)
+{
+    out[0] = Add(c[0], out[0]);
+    if (bands < 2)
+        return;
+
+    __m128* __restrict band = out + 1;
+    float sh1[3] = { dir[1], dir[2], dir[0] };
+    band[0] = AddScaled(sh1[0], c[1], band[0]);
+    AddScaledTo(band[1], sh1[1], c[1]);
+    band[2] = Add(_mm_mul_ps(_mm_set1_ps(sh1[2]), c[1]), band[2]);
+    if (bands < 3)
+        return;
+
+    band += 3;
+    float sh2[5];
+    sh2[0] = ((sh1[2] * sh1[0]) * 2.0f) * k104;
+    sh2[1] = ((sh1[1] * sh1[0]) * 2.0f) * k104;
+    sh2[2] = sh1[1] * sh1[1] - (sh1[0] * sh1[0] + sh1[2] * sh1[2]) * k0dc;
+    sh2[3] = ((sh1[2] * sh1[1]) * 2.0f) * k104;
+    sh2[4] = (sh1[2] * sh1[2] - sh1[0] * sh1[0]) * k104;
+    AddScaledBand(sh2, 5, c[2], band);
+    if (bands < 4)
+        return;
+
+    band += 5;
+    float sh3[7];
+    sh3[0] = (sh2[4] * sh1[0] + sh2[0] * sh1[2]) * k078;
+    sh3[1] = ((sh2[1] * sh1[2] + sh2[3] * sh1[0]) + sh2[0] * sh1[1]) * k0cc;
+    sh3[2] = ((k1e0 * sh2[1]) * sh1[1] - (sh2[0] * sh1[2] - sh2[4] * sh1[0]) * k1b0) + (k150 * sh2[2]) * sh1[0];
+    sh3[3] = sh2[2] * sh1[1] - (sh2[1] * sh1[0] + sh2[3] * sh1[2]) * k0b0;
+    sh3[4] = ((k150 * sh2[2]) * sh1[2] - (sh2[0] * sh1[0] + sh2[4] * sh1[2]) * k1b0) + (k1e0 * sh2[3]) * sh1[1];
+    sh3[5] = ((sh2[3] * sh1[2] - sh2[1] * sh1[0]) + sh2[4] * sh1[1]) * k0cc;
+    sh3[6] = (sh2[4] * sh1[2] - sh2[0] * sh1[0]) * k078;
+    ScaleBand(sh3, 7, c[3], band);
+    if (bands < 5)
+        return;
+
+    band += 7;
+    float sh4[9];
+    sh4[0] = (sh3[6] * sh1[0] + sh3[0] * sh1[2]) * k0fc;
+    sh4[1] = (sh3[5] * sh1[0] + sh3[1] * sh1[2]) * k09c + (k1dc * sh3[0]) * sh1[1];
+    sh4[2] = ((sh3[2] * sh1[2] + sh3[4] * sh1[0]) * k0d4 - (sh3[0] * sh1[2] - sh3[6] * sh1[0]) * k130) + (k104 * sh3[1]) * sh1[1];
+    sh4[3] = ((k0e8 * sh3[2]) * sh1[1] - (sh3[1] * sh1[2] - sh3[5] * sh1[0]) * k074) + (k0ec * sh3[3]) * sh1[0];
+    sh4[4] = sh3[3] * sh1[1] - (sh3[2] * sh1[0] + sh3[4] * sh1[2]) * k0f8;
+    sh4[5] = ((k0ec * sh3[3]) * sh1[2] - (sh3[1] * sh1[0] + sh3[5] * sh1[2]) * k074) + (k0e8 * sh3[4]) * sh1[1];
+    sh4[6] = ((sh3[4] * sh1[2] - sh3[2] * sh1[0]) * k0d4 - (sh3[0] * sh1[0] + sh3[6] * sh1[2]) * k130) + (k104 * sh3[5]) * sh1[1];
+    sh4[7] = (sh3[5] * sh1[2] - sh3[1] * sh1[0]) * k09c + (k1dc * sh3[6]) * sh1[1];
+    sh4[8] = (sh3[6] * sh1[2] - sh3[0] * sh1[0]) * k0fc;
+    const __m128& z4 = c[4];
+    ScaleBand(sh4, 9, z4, band);
+    if (bands < 6)
+        return;
+
+    band += 9;
+    float sh5[11];
+    sh5[0] = sqrt(9.0/10.0) * (sh4[0] * sh1[2] + sh4[8] * sh1[0]);
+    sh5[1] = sqrt(9.0/25.0) * sh4[0] * sh1[1] + k134 * (sh4[1] * sh1[2] + sh4[7] * sh1[0]);
+    sh5[2] = sqrt(16.0/25.0) * sh4[1] * sh1[1] + (k10c * (sh4[2] * sh1[2] + sh4[6] * sh1[0]) - k168 * (sh4[0] * sh1[2] - sh4[8] * sh1[0]));
+    sh5[3] = sqrt(21.0/25.0) * sh4[2] * sh1[1] + (k0e4 * (sh4[3] * sh1[2] + sh4[5] * sh1[0]) - k0a8 * (sh4[1] * sh1[2] - sh4[7] * sh1[0]));
+    sh5[4] = sqrt(24.0/25.0) * sh4[3] * sh1[1] + (k064 * sh4[4] * sh1[0] - k05c * (sh4[2] * sh1[2] - sh4[6] * sh1[0]));
+    sh5[5] = sh4[4] * sh1[1] - sqrt(2.0/5.0) * (sh4[5] * sh1[2] + sh4[3] * sh1[0]);
+    sh5[6] = sqrt(24.0/25.0) * sh4[5] * sh1[1] + (k064 * sh4[4] * sh1[2] - k05c * (sh4[6] * sh1[2] + sh4[2] * sh1[0]));
+    sh5[7] = sqrt(21.0/25.0) * sh4[6] * sh1[1] + (k0e4 * (sh4[5] * sh1[2] - sh4[3] * sh1[0]) - k0a8 * (sh4[7] * sh1[2] + sh4[1] * sh1[0]));
+    sh5[8] = sqrt(16.0/25.0) * sh4[7] * sh1[1] + (k10c * (sh4[6] * sh1[2] - sh4[2] * sh1[0]) - k168 * (sh4[8] * sh1[2] + sh4[0] * sh1[0]));
+    sh5[9] = sqrt(9.0/25.0) * sh4[8] * sh1[1] + k134 * (sh4[7] * sh1[2] - sh4[1] * sh1[0]);
+    sh5[10] = sqrt(9.0/10.0) * (sh4[8] * sh1[2] - sh4[0] * sh1[0]);
+    ScaleBand(sh5, 11, c[5], band);
+    if (bands < 7)
+        return;
+
+    band += 11;
+    float sh6[13];
+    sh6[0] = sqrt(11.0/12.0) * (sh5[0] * sh1[2] + sh5[10] * sh1[0]);
+    sh6[1] = sqrt(11.0/36.0) * sh5[0] * sh1[1] + sqrt(55.0/72.0) * (sh5[1] * sh1[2] + sh5[9] * sh1[0]);
+    sh6[2] = k0cc * sh5[1] * sh1[1] + k0ec * (sh5[2] * sh1[2] + sh5[8] * sh1[0]) - sqrt(1.0/72.0) * (sh5[0] * sh1[2] - sh5[10] * sh1[0]);
+    sh6[3] = k104 * sh5[2] * sh1[1] + (sqrt(1.0/2.0) * (sh5[3] * sh1[2] + sh5[7] * sh1[0]) - sqrt(1.0/24.0) * (sh5[1] * sh1[2] - sh5[9] * sh1[0]));
+    sh6[4] = k1e0 * sh5[3] * sh1[1] + (sqrt(7.0/18.0) * (sh5[4] * sh1[2] + sh5[6] * sh1[0]) - k07c * (sh5[2] * sh1[2] - sh5[8] * sh1[0]));
+    sh6[5] = sqrt(7.0/12.0) * sh5[5] * sh1[0] + (sqrt(35.0/36.0) * sh5[4] * sh1[1] - sqrt(5.0/36.0) * (sh5[3] * sh1[2] - sh5[7] * sh1[0]));
+    sh6[6] = sh5[5] * sh1[1] - sqrt(5.0/12.0) * (sh5[6] * sh1[2] + sh5[4] * sh1[0]);
+    sh6[7] = sqrt(35.0/36.0) * sh5[6] * sh1[1] + (sqrt(7.0/12.0) * sh5[5] * sh1[2] - sqrt(5.0/36.0) * (sh5[7] * sh1[2] + sh5[3] * sh1[0]));
+    sh6[8] = k1e0 * sh5[7] * sh1[1] + (sqrt(7.0/18.0) * (sh5[6] * sh1[2] - sh5[4] * sh1[0]) - k07c * (sh5[8] * sh1[2] + sh5[2] * sh1[0]));
+    sh6[9] = k104 * sh5[8] * sh1[1] + (sqrt(1.0/2.0) * (sh5[7] * sh1[2] - sh5[3] * sh1[0]) - sqrt(1.0/24.0) * (sh5[9] * sh1[2] + sh5[1] * sh1[0]));
+    sh6[10] = k0cc * sh5[9] * sh1[1] + k0ec * (sh5[8] * sh1[2] - sh5[2] * sh1[0]) - sqrt(1.0/72.0) * (sh5[10] * sh1[2] + sh5[0] * sh1[0]);
+    sh6[11] = sqrt(11.0/36.0) * sh5[10] * sh1[1] + sqrt(55.0/72.0) * (sh5[9] * sh1[2] - sh5[1] * sh1[0]);
+    sh6[12] = sqrt(11.0/12.0) * (sh5[10] * sh1[2] - sh5[0] * sh1[0]);
+    ScaleBand(sh6, 13, c[6], band);
+    if (bands < 8)
+        return;
+
+    band += 13;
+    float sh7[15];
+    sh7[0] = sqrt(13.0/14.0) * (sh6[0] * sh1[2] + sh6[12] * sh1[0]);
+    sh7[1] = sqrt(13.0/49.0) * sh6[0] * sh1[1] + sqrt(39.0/49.0) * (sh6[1] * sh1[2] + sh6[11] * sh1[0]);
+    sh7[2] = sqrt(24.0/49.0) * sh6[1] * sh1[1] + (sqrt(33.0/49.0) * (sh6[2] * sh1[2] + sh6[10] * sh1[0]) - sqrt(1.0/98.0) * (sh6[0] * sh1[2] - sh6[12] * sh1[0]));
+    sh7[3] = sqrt(33.0/49.0) * sh6[2] * sh1[1] + (sqrt(55.0/98.0) * (sh6[3] * sh1[2] + sh6[9] * sh1[0]) - sqrt(3.0/98.0) * (sh6[1] * sh1[2] - sh6[11] * sh1[0]));
+    sh7[4] = sqrt(40.0/49.0) * sh6[3] * sh1[1] + (sqrt(45.0/98.0) * (sh6[4] * sh1[2] + sh6[8] * sh1[0]) - sqrt(3.0/49.0) * (sh6[2] * sh1[2] - sh6[10] * sh1[0]));
+    sh7[5] = sqrt(45.0/49.0) * sh6[4] * sh1[1] + (sqrt(18.0/49.0) * (sh6[5] * sh1[2] + sh6[7] * sh1[0]) - sqrt(5.0/49.0) * (sh6[3] * sh1[2] - sh6[9] * sh1[0]));
+    sh7[6] = sqrt(4.0/7.0) * sh6[6] * sh1[0] + (sqrt(48.0/49.0) * sh6[5] * sh1[1] - sqrt(15.0/98.0) * (sh6[4] * sh1[2] - sh6[8] * sh1[0]));
+    sh7[7] = sh6[6] * sh1[1] - sqrt(3.0/7.0) * (sh6[7] * sh1[2] + sh6[5] * sh1[0]);
+    sh7[8] = sqrt(48.0/49.0) * sh6[7] * sh1[1] + (sqrt(4.0/7.0) * sh6[6] * sh1[2] - sqrt(15.0/98.0) * (sh6[8] * sh1[2] + sh6[4] * sh1[0]));
+    sh7[9] = sqrt(45.0/49.0) * sh6[8] * sh1[1] + (sqrt(18.0/49.0) * (sh6[7] * sh1[2] - sh6[5] * sh1[0]) - sqrt(5.0/49.0) * (sh6[9] * sh1[2] + sh6[3] * sh1[0]));
+    sh7[10] = sqrt(40.0/49.0) * sh6[9] * sh1[1] + (sqrt(45.0/98.0) * (sh6[8] * sh1[2] - sh6[4] * sh1[0]) - sqrt(3.0/49.0) * (sh6[10] * sh1[2] + sh6[2] * sh1[0]));
+    sh7[11] = sqrt(33.0/49.0) * sh6[10] * sh1[1] + (sqrt(55.0/98.0) * (sh6[9] * sh1[2] - sh6[3] * sh1[0]) - sqrt(3.0/98.0) * (sh6[11] * sh1[2] + sh6[1] * sh1[0]));
+    sh7[12] = sqrt(24.0/49.0) * sh6[11] * sh1[1] + (sqrt(33.0/49.0) * (sh6[10] * sh1[2] - sh6[2] * sh1[0]) - sqrt(1.0/98.0) * (sh6[12] * sh1[2] + sh6[0] * sh1[0]));
+    sh7[13] = sqrt(13.0/49.0) * sh6[12] * sh1[1] + sqrt(39.0/49.0) * (sh6[11] * sh1[2] - sh6[1] * sh1[0]);
+    sh7[14] = sqrt(13.0/14.0) * (sh6[12] * sh1[2] - sh6[0] * sh1[0]);
+    ScaleBand(sh7, 15, c[7], band);
 }
 
 // @ 0x007864c0
@@ -1859,32 +1708,39 @@ template void RotateSH<rw::math::vpu::Vector4>(const cSPMatrix3&, int, const rw:
 // @ 0x00794610
 void SP_MultiplyZH(int count, const float* a, const void* b, void* out, const SHTriple* triples)
 {
-    const __m128* pb = static_cast<const __m128*>(b);
-    __m128* po = static_cast<__m128*>(out);
-    memset(po, 0, count * sizeof(__m128));
-    for (const SHTriple* t = triples; t->i >= 0; ++t) {
-        int i = zhBandIndex(t->i);
-        int j = zhBandIndex(t->j);
-        int k = zhBandIndex(t->k);
-        if ((i + 1) * i != (int)t->i)
+    using rw::math::vpu::Vector4;
+    const Vector4* pb = static_cast<const Vector4*>(b);
+    Vector4* po = static_cast<Vector4*>(out);
+    memset(po, 0, count * sizeof(Vector4));
+    for (; triples->i >= 0; ++triples) {
+        // The zonal term of band l is at index l * (l + 1).
+        int i = zhBandIndex(triples->i);
+        int j = zhBandIndex(triples->j);
+        int k = zhBandIndex(triples->k);
+        if ((i + 1) * i != (int)triples->i)
             continue;
-        if ((j + 1) * j != (int)t->j)
+        if ((j + 1) * j != (int)triples->j)
             continue;
-        if ((k + 1) * k != (int)t->k)
+        if ((k + 1) * k != (int)triples->k)
             continue;
-        float w = t->w;
+        const SHTriple& t = *triples;
+        float w = t.w;
         if (i == j) {
-            zhAddDiagonal(po, a, pb, k, i, w);
+            const float& coefficient = a[i];
+            po[k] += Scaled(pb[i], (coefficient * w));
             if (i == k)
                 continue;
-            zhAddCross(po, a, pb, i, i, k, w);
+            po[i] += Scaled((Scaled(pb[i], a[k]) + Scaled(pb[k], coefficient)), w);
         } else if (j == k) {
-            zhAddDiagonal(po, a, pb, i, j, w);
-            zhAddCross(po, a, pb, j, j, i, w);
+            Vector4& diagonal = po[i];
+            diagonal += Scaled(pb[j], (a[j] * w));
+            po[j] += Scaled((Scaled(pb[j], a[i]) + Scaled(pb[i], a[j])), w);
         } else {
-            zhAddCross(po, a, pb, i, j, k, w);
-            zhAddCross(po, a, pb, j, i, k, w);
-            zhAddCross(po, a, pb, k, j, i, w);
+            const float& valueI = a[i];
+            const float& valueK = a[k];
+            po[i] += Scaled((Scaled(pb[j], valueK) + Scaled(pb[k], a[j])), w);
+            po[j] += Scaled((Scaled(pb[i], valueK) + Scaled(pb[k], valueI)), w);
+            po[k] += Scaled((Scaled(pb[j], valueI) + Scaled(pb[i], a[j])), w);
         }
     }
 }
@@ -2348,13 +2204,13 @@ extern "C" void AddSphereLighting(cSPVector3 position, float fade, int count, co
             zh[1] = Scaled(colour, (((1.0f - cosSq) * (2.0f * kPi * kSphereBand1)) * strength) * 0.5f);
             zh[2] = Scaled(colour, (((1.0f - cosSq) * (2.0f * kPi * kSphereBand2)) * strength) * cosAngle);
             zh[3] = Scaled(colour, ((((6.0f - cosSq * 5.0f) * cosSq - 1.0f) * (2.0f * kPi * kSphereBand3)) * strength) * 0.25f);
-            SP_RotateZHToSHAdd(&dir.x, 4, (float*)zh, coeffs);
+            SP_RotateZHToSHAdd(&dir.x, 4, &zh[0].mV, (__m128*)coeffs);
         }
     }
 }
 
 // @ 0x00796420
-void CalcAtmosphereZH(int count, const float* entries, int order, void* out)
+void CalcAtmosphereZH(int count, const float* entries, int order, void* band)
 {
     rw::math::vpu::Vector4 zh[7];
 
@@ -2376,9 +2232,132 @@ void CalcAtmosphereZH(int count, const float* entries, int order, void* out)
     transfer[5] = kAtmosZH5;
     transfer[6] = kAtmosZH6;
     switch (order) {
-    case 3: SP_MultiplyZH(3, transfer, zh, out, kBasisTriples3); break;
-    case 4: SP_MultiplyZH(4, transfer, zh, out, kBasisTriples4); break;
-    case 5: SP_MultiplyZH(5, transfer, zh, out, kBasisTriples5); break;
+    case 3: SP_MultiplyZH(3, transfer, zh, band, kBasisTriples3); break;
+    case 4: SP_MultiplyZH(4, transfer, zh, band, kBasisTriples4); break;
+    case 5: SP_MultiplyZH(5, transfer, zh, band, kBasisTriples5); break;
+    }
+}
+
+// Constants of the zonal harmonics below, with the values the game starts with.
+float kSHBand2Scale = 0.109375f;         // 0x0140ebbc
+float kSHBand3Scale = 0.04296875f;         // 0x0140ebb8
+float kSHInvFourPi = 3.1415927f;          // 0x0153ae10
+int gHemiZHInitFlags = 0;      // 0x01633e68
+float kConeZHC0 = 0.0f;             // 0x016340e0
+float kConeZHC1 = 0.0f;             // 0x016341d8
+float kConeZHC2 = 0.0f;             // 0x01634090
+float kConeZHC3 = 0.0f;             // 0x01634068
+float kConeZHC4 = 0.0f;             // 0x016340d8
+float kConeZHC5 = 0.0f;             // 0x01634108
+float kConeZHC6 = 0.0f;             // 0x016340a0
+float kSHBand1Scale = 0.75f;  // 0x01485544
+float gHemiZH0 = 0.0f;  // 0x01633e4c
+float gHemiZH1 = 0.0f;  // 0x01633e50
+float gHemiZH2 = 0.0f;  // 0x01633e54
+float gHemiZH3 = 0.0f;  // 0x01633e58
+float gHemiZH4 = 0.0f;  // 0x01633e5c
+float gHemiZH5 = 0.0f;  // 0x01633e60
+float gHemiZH6 = 0.0f;  // 0x01633e64
+
+// @ 0x007831d0
+void CalcConeZH(float x, float* out)
+{
+    float* __restrict outp = out;
+    float x2 = x * x;
+    float x3 = x2 * x;
+    float x4 = x2 * x2;
+    float x5 = x3 * x2;
+    // Bump SYM.key(omx2) above SYM.key(kConeZHC1) so OptLeftWeightTree keeps omx2 * kConeZHC1.
+    int d0=0,d1=0,d2=0,d3=0,d4=0,d5=0,d6=0,d7=0,d8=0,d9=0;
+    int d10=0,d11=0,d12=0,d13=0,d14=0,d15=0,d16=0,d17=0,d18=0,d19=0;
+    int d20=0,d21=0,d22=0,d23=0,d24=0,d25=0,d26=0,d27=0,d28=0,d29=0;
+    float omx2 = 1.0f - x2;
+    outp[0] = (((1.0f - x) * kConeZHC0) * kSHInvFourPi) * 2.0f;
+    float f6 = omx2 * kConeZHC1;
+    double f4p = 0.5 - (x2 * 7.5 + ((x3 * x3) * 10.5f - x4 * 17.5f));
+    float f4 = static_cast<float>(f4p) * kConeZHC2;
+    outp[1] = (omx2 * kConeZHC3) * kSHInvFourPi;
+    outp[5] = (f4 * kSHInvFourPi) * 2.0f;
+    outp[2] = ((f6 * kSHInvFourPi) * x) * 2.0f;
+    float f3 = ((x3 * 10.0f - x5 * 7.0f) - x * 3.0f) * kConeZHC4;
+    outp[3] = ((((6.0f - x2 * 5.0f) * x2 - 1.0f) * kConeZHC5) * kSHInvFourPi) * 0.5f;
+    outp[4] = (f3 * kSHInvFourPi) * 2.0f;
+    outp[6] = ((static_cast<float>(-((x3 * 35.0f + ((x4 * x3) * 33.0f - x5 * 63.0)) - x * 5.0f)) * kConeZHC6) * kSHInvFourPi) * 2.0f;
+}
+
+// @ 0x00783380
+void CalcHemisphereZH(float* out)
+{
+    if ((gHemiZHInitFlags & 1) == 0) {
+        gHemiZHInitFlags |= 1;
+        gHemiZH0 = static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi)));
+        gHemiZH2 = 0;
+        gHemiZH4 = 0;
+        gHemiZH6 = 0;
+        gHemiZH1 = static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi * kSHBand1Scale)));
+        gHemiZH3 = -static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi * kSHBand2Scale)));
+        gHemiZH5 = static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi * kSHBand3Scale)));
+    }
+    struct SH7 { float v[7]; };
+    *reinterpret_cast<SH7*>(out) = *reinterpret_cast<SH7*>(&gHemiZH0);
+}
+
+static __forceinline __m128 SplatFloat(float f) { return _mm_set_ps1(f); }
+
+// Turns the coefficient pair (lo, hi) = (-m, +m) of a band; c and s are the cosine and sine of m times the angle.
+static __forceinline void RotatePair(__m128& lo, __m128& hi, float c, float s)
+{
+    __m128 newLo = _mm_mul_ps(lo, SplatFloat(c));
+    newLo = _mm_add_ps(newLo, _mm_mul_ps(hi, SplatFloat(s)));
+    __m128 newHi = _mm_mul_ps(hi, SplatFloat(c));
+    newHi = _mm_sub_ps(newHi, _mm_mul_ps(lo, SplatFloat(s)));
+    hi = newHi;
+    lo = newLo;
+}
+
+// The same rotation, with the cosine and sine read from the table at each use.
+static __forceinline void RotateTablePair(__m128& lo, __m128& hi, const float& c, const float& s)
+{
+    __m128 newHi = _mm_mul_ps(SplatFloat(c), hi);
+    const __m128 loSine = _mm_mul_ps(SplatFloat(s), lo);
+    __m128 newLo = _mm_mul_ps(SplatFloat(s), hi);
+    const __m128 loCosine = _mm_mul_ps(SplatFloat(c), lo);
+    newHi = _mm_sub_ps(newHi, loSine);
+    newLo = _mm_add_ps(newLo, loCosine);
+    hi = newHi;
+    lo = newLo;
+}
+
+// Rotates the spherical-harmonics coefficients v (n bands of four-component vectors) by angle around the z axis.
+// @ 0x00783410
+void RotateSHAroundZ(float angle, int n, float* v)
+{
+    if (n < 2)
+        return;
+    __m128* __restrict band = reinterpret_cast<__m128*>(v) + 1;
+    __m128& first = band[0];
+    __m128& last = band[2];
+    const float cosine = cosf(angle);
+    const float sine = sinf(angle);
+    RotatePair(first, last, cosine, sine);
+    if (n < 3)
+        return;
+
+    float table[256];   // cosine and sine of 1, 2, 3.. times the angle
+    table[0] = cosine;
+    table[1] = sine;
+    int next = 2;
+    for (int i = 2; i < n; ++i) {
+        table[next] = table[next - 2] * cosine - table[next - 1] * sine;
+        table[next + 1] = table[next - 2] * sine + table[next - 1] * cosine;
+        band += 2 * i - 1;
+        next += 2;
+        for (int k = 0; k < i; ++k) {
+            const float* const multiple = &table[2 * (i - k - 1)];
+            __m128& hi = band[2 * i - k];
+            __m128& lo = band[k];
+            RotateTablePair(lo, hi, multiple[0], multiple[1]);
+        }
     }
 }
 

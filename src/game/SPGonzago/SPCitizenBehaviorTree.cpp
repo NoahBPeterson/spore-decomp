@@ -4984,6 +4984,35 @@ bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, Policeman
 }
 }}  // namespace SP::CitizenTree
 
+// Vector arithmetic of 0x00d96da0.
+struct RouteVec : Vector3 {
+    RouteVec() {}
+    RouteVec(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+static __forceinline RouteVec RouteDelta(const Vector3& a, const Vector3& b) { return RouteVec(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline RouteVec RouteSum(const Vector3& a, const Vector3& b) { return RouteVec(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline RouteVec RouteScaled(const Vector3& a, float s) { return RouteVec(a.x * s, a.y * s, a.z * s); }
+static __forceinline float RouteSquare(float v) { return v * v; }
+// Scales through a copy: that keeps retail's register use for the x component.
+static __forceinline RouteVec RouteScaledCopy(const Vector3& a, float s)
+{
+    struct { float x, y, z; } v = { a.x, a.y, a.z };
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return RouteVec(v.x, v.y, v.z);
+}
+static __forceinline RouteVec RouteUnit(const RouteVec& d)
+{
+    return RouteScaledCopy(d, 1.0f / sqrtf(RouteSquare(d.x) + RouteSquare(d.z) + RouteSquare(d.y) + 1e-8f));
+}
+// Waypoint three units past a point, along a direction.
+static __forceinline Waypoint Beyond(const Vector3& direction, const Vector3& point)
+{
+    const RouteVec v = RouteSum(RouteScaled(direction, 3.0f), point);
+    return Waypoint(v.x, v.y, v.z);
+}
+
 // @ 0x00d96da0
 namespace SP { namespace CitizenTree {
 bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int a5, RouteChoice* out)
@@ -4996,17 +5025,8 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
 
     Vector3 S, E, dS, dE;
     float p1, p2, p3;
-    if (0.5f <= SP::sMathRandom.RandomDoubleUniform())
-    {
-        S = seg->pointV;
-        dS = seg->dirV;
-        E = seg->pointU;
-        dE = seg->dirU;
-        p1 = seg->probsB[0];
-        p2 = seg->probsB[1];
-        p3 = seg->probsB[2];
-    }
-    else
+    const float pick = (float)SP::sMathRandom.RandomDoubleUniform();
+    if (0.5f > pick)
     {
         S = seg->pointU;
         dS = seg->dirU;
@@ -5015,6 +5035,16 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
         p1 = seg->probsA[0];
         p2 = seg->probsA[1];
         p3 = seg->probsA[2];
+    }
+    else
+    {
+        S = seg->pointV;
+        dS = seg->dirV;
+        E = seg->pointU;
+        dE = seg->dirU;
+        p1 = seg->probsB[0];
+        p2 = seg->probsB[1];
+        p3 = seg->probsB[2];
     }
 
     float r = (float)SP::sMathRandom.RandomDoubleUniform();
@@ -5046,39 +5076,31 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
     out->end = E;
 
     WaypointVector path;
-    RouteLocomotion* loco = &c->mLoco;
     if (flags & 1)
     {
         float t = (float)SP::sMathRandom.RandomDoubleUniform();
-        Vector3 P;
-        P.x = (E.x - S.x) * t + S.x;
-        P.y = (E.y - S.y) * t + S.y;
-        P.z = (E.z - S.z) * t + S.z;
-        loco->SetPosition(&P);
-        Vector3 d;
-        d.x = E.x - S.x;
-        d.y = E.y - S.y;
-        d.z = E.z - S.z;
-        float inv = 1.0f / sqrtf(((d.x * d.x + d.z * d.z) + d.y * d.y) + 1e-8f);
-        Vector3 u;
-        u.x = inv * d.x;
-        u.y = d.y * inv;
-        u.z = d.z * inv;
-        Quaternion q;
-        loco->SetOrientation(PolicePlanet()->BuildSurfaceOrientation(&q, &S, &u));
-        path.push_back(Waypoint(dE.x * 3.0f + E.x, dE.y * 3.0f + E.y, dE.z * 3.0f + E.z));
+        {
+            RouteVec P = RouteSum(RouteScaled(RouteDelta(E, S), t), S);
+            c->mLoco.SetPosition(&P);
+        }
+        {
+            const RouteVec d = RouteUnit(RouteDelta(E, S));
+            Quaternion q;
+            c->mLoco.SetOrientation(((PlanetModel_s00d9_64a0*)::SP::PlanetModel())->BuildSurfaceOrientation(&q, &S, &d));
+        }
+        path.push_back(Beyond(dE, E));
         path.push_back(Waypoint(E.x, E.y, E.z));
     }
     else
     {
-        loco->SetPosition(&S);
+        c->mLoco.SetPosition(&S);
         Quaternion q;
-        loco->SetOrientation(PolicePlanet()->BuildSurfaceOrientation(&q, &S, &dS));
-        path.push_back(Waypoint(dS.x * 3.0f + S.x, dS.y * 3.0f + S.y, dS.z * 3.0f + S.z));
-        path.push_back(Waypoint(dE.x * 3.0f + E.x, dE.y * 3.0f + E.y, dE.z * 3.0f + E.z));
+        c->mLoco.SetOrientation(((PlanetModel_s00d9_64a0*)::SP::PlanetModel())->BuildSurfaceOrientation(&q, &S, &dS));
+        path.push_back(Beyond(dS, S));
+        path.push_back(Beyond(dE, E));
         path.push_back(Waypoint(E.x, E.y, E.z));
     }
-    loco->SetPath(PathRequest(path));
+    c->mLoco.SetPath(PathRequest(path));
     c->SetMoveState(2);
     c->mField330 = 0;
     c->mpOwner->mCounter++;
@@ -5399,24 +5421,37 @@ void __cdecl CultureAttack_Deactivate(void* pAgent, double, uint32_t nDecisionFl
 }
 
 // ---- items of slice s00d98140 begin (stand-ins for the stream effect)
-struct cSPVector3_s00d98140 {
+struct Vector3T_s00d98140 {                                // rw::math::fpu::Vector3Template<float,0>
     float x, y, z;
-    cSPVector3_s00d98140() {}
-    cSPVector3_s00d98140(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    cSPVector3_s00d98140(const cSPVector3_s00d98140& v) { x = v.x; y = v.y; z = v.z; }
-    cSPVector3_s00d98140& operator+=(const cSPVector3_s00d98140& v) { x += v.x; y += v.y; z += v.z; return *this; }
-    float Length() const { return sqrtf(x * x + y * y + z * z); }
-    cSPVector3_s00d98140 Normalized() const
-    {
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
-        return cSPVector3_s00d98140(inv * x, y * inv, z * inv);
-    }
+    Vector3T_s00d98140() {}
+    Vector3T_s00d98140(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3T_s00d98140(const Vector3T_s00d98140& v) : x(v.x), y(v.y), z(v.z) {}
 };
-inline cSPVector3_s00d98140 operator+(const cSPVector3_s00d98140& a, const cSPVector3_s00d98140& b) { return cSPVector3_s00d98140(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline cSPVector3_s00d98140 operator-(const cSPVector3_s00d98140& a, const cSPVector3_s00d98140& b) { return cSPVector3_s00d98140(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline cSPVector3_s00d98140 operator*(const cSPVector3_s00d98140& a, float s) { return cSPVector3_s00d98140(a.x * s, a.y * s, a.z * s); }
-struct cSPMatrix3_s00d98140 { float m[9]; };
-struct Transform_s00d98140 {
+inline Vector3T_s00d98140 operator+(const Vector3T_s00d98140& a, const Vector3T_s00d98140& b) { return Vector3T_s00d98140(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3T_s00d98140 operator-(const Vector3T_s00d98140& a, const Vector3T_s00d98140& b) { return Vector3T_s00d98140(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3T_s00d98140 operator*(const Vector3T_s00d98140& a, float s) { return Vector3T_s00d98140(a.x * s, a.y * s, a.z * s); }
+inline float Magnitude(const Vector3T_s00d98140& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+struct cSPVector3_s00d98140 : Vector3T_s00d98140 {
+    cSPVector3_s00d98140() {}
+    cSPVector3_s00d98140(float ax, float ay, float az) : Vector3T_s00d98140(ax, ay, az) {}
+    cSPVector3_s00d98140(const cSPVector3_s00d98140& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s00d98140(const Vector3T_s00d98140& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s00d98140& operator=(const Vector3T_s00d98140& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    cSPVector3_s00d98140& operator+=(const cSPVector3_s00d98140& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+inline cSPVector3_s00d98140 NormalizedSafe(const cSPVector3_s00d98140& v) { return v * (1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+struct cSPMatrix3_s00d98140 {                             // rw::math::fpu::Matrix33Template<float,0>
+    cSPMatrix3_s00d98140() {}
+    cSPMatrix3_s00d98140(const Vector3T_s00d98140& x, const Vector3T_s00d98140& y, const Vector3T_s00d98140& z) : xAxis(x), yAxis(y), zAxis(z) {}
+    cSPMatrix3_s00d98140(const cSPMatrix3_s00d98140& o)
+    {
+        xAxis = Vector3T_s00d98140(o.xAxis);
+        yAxis = Vector3T_s00d98140(o.yAxis);
+        zAxis = Vector3T_s00d98140(o.zAxis);
+    }
+    Vector3T_s00d98140 xAxis, yAxis, zAxis;
+};
+struct XformMsg {
     enum { kFlagScale = 1, kFlagRotation = 2, kFlagOffset = 4 };
     int16_t mnFlags;
     int16_t mnTransformCount;
@@ -5424,20 +5459,22 @@ struct Transform_s00d98140 {
     float mfScale;
     cSPMatrix3_s00d98140 mRotation;
     struct InlineInit {};
-    Transform_s00d98140(InlineInit);
+    XformMsg();                                              // 0x00434040 (SPGonzago/SPUISpace.cpp)
+    XformMsg(InlineInit);
     void SetOffset(const cSPVector3_s00d98140& v) { mOffset = v; mnFlags |= kFlagOffset; ++mnTransformCount; }
     void SetRotation(const cSPMatrix3_s00d98140& m) { mRotation = m; mnFlags |= kFlagRotation; ++mnTransformCount; }
 };
+typedef XformMsg Transform_s00d98140;
 cSPVector3_s00d98140 sZeroVector_s00d98140;  // 0x0169f28c (zero-initialized global)
-cSPMatrix3_s00d98140 sIdentityMatrix_s00d98140 = {{ 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f }};  // 0x0169f268
+cSPMatrix3_s00d98140 sIdentityMatrix_s00d98140(Vector3T_s00d98140(1.0f, 0.0f, 0.0f), Vector3T_s00d98140(0.0f, 1.0f, 0.0f), Vector3T_s00d98140(0.0f, 0.0f, 1.0f));  // 0x0169f268
 inline cSPMatrix3_s00d98140 LoadMatrix3_s00d98140(const cSPMatrix3_s00d98140& s)
 {
-    cSPMatrix3_s00d98140 r;
-    for (int i = 0; i < 9; ++i) r.m[i] = s.m[i];
-    return r;
+    return s;
 }
-inline Transform_s00d98140::Transform_s00d98140(InlineInit)
-    : mnFlags(0), mnTransformCount(0), mOffset(sZeroVector_s00d98140), mfScale(1.0f), mRotation(LoadMatrix3_s00d98140(sIdentityMatrix_s00d98140)) {}
+inline XformMsg::XformMsg(InlineInit)
+    : mnFlags(0), mnTransformCount(0), mOffset(sZeroVector_s00d98140), mfScale(1.0f), mRotation(sIdentityMatrix_s00d98140)
+{
+}
 cSPMatrix3_s00d98140 RotationFromTo_s00d98140(const cSPVector3_s00d98140& from, const cSPVector3_s00d98140& to);  // 0x0069b1c0
 
 struct IVisualEffect_s00d98140 {
@@ -5455,8 +5492,7 @@ template <class T> struct AutoRefCount_s00d98140 {
     T* mpObject;
     void reset()
     {
-        if (mpObject) {
-            T* const pTemp = mpObject;
+        if (T* const pTemp = mpObject) {
             mpObject = 0;
             pTemp->Release();
         }
@@ -5539,19 +5575,23 @@ void UpdateStream(CitizenStream_s00d98140* s, float dt)
         if (s->mpModel != 0) {
             IEffectsManager_s00d98140* mgr = Effects();
             s->mpStream.reset();
-            if (mgr->CreateVisualEffect(0xc31f1a6c, 0, &s->mpStream)) {
-                Transform_s00d98140 xf((Transform_s00d98140::InlineInit()));
-                s->mpModel->GetTransform(xf);
-                s->mpStream->SetTransform(xf);
-                s->mpStream->Start(0);
-                s->mOrigin = xf.mOffset;
+            bool started = mgr->CreateVisualEffect(0xc31f1a6c, 0, &s->mpStream);
+            if (started) {
+                Transform_s00d98140 xf;
+                cModel_s00d98140* model = s->mpModel;
+                model->GetTransform(xf);
+                s->mpStream.mpObject->SetTransform(xf);
+                s->mpStream.mpObject->Start(0);
+                cSPVector3_s00d98140& origin = s->mOrigin;
+                origin.x = xf.mOffset.x; origin.y = xf.mOffset.y; origin.z = xf.mOffset.z;
                 s->mPoints.resize(kNumPoints_s00d98140);
                 s->mTargets.resize(kNumPoints_s00d98140);
                 created = true;
             }
             IEffectsManager_s00d98140* mgr2 = Effects();
             s->mpEnd.reset();
-            if (mgr2->CreateVisualEffect(0xbc1d5221, 0, &s->mpEnd))
+            bool endStarted = mgr2->CreateVisualEffect(0xbc1d5221, 0, &s->mpEnd);
+            if (endStarted)
                 s->mpEnd->Start(0);
         }
         if (s->mpStream.mpObject == 0)
@@ -5562,29 +5602,36 @@ void UpdateStream(CitizenStream_s00d98140* s, float dt)
     if (s->mTimer <= 0.0f) {
         cCitizenOwner_s00d98140* owner = s->mpOwner;
         if (owner->mPointsBegin == owner->mPointsEnd) {
-            s->mTarget = owner->GetPosition() + owner->mOffsetSource.GetOffset();
+            cOffsetSource_s00d98140& source = owner->mOffsetSource;
+            cSpatialObject_s00d98140& object = *owner;
+            s->mTarget = object.GetPosition() + source.GetOffset();
         } else {
-            uint32_t idx = SP::sMathRandom.RandomUint32Uniform((uint32_t)(owner->mPointsEnd - owner->mPointsBegin));
+            uint32_t count = (uint32_t)(owner->mPointsEnd - owner->mPointsBegin);
+            uint32_t idx = SP::sMathRandom.RandomUint32Uniform(count);
             s->mTarget = owner->mPointsBegin[idx].mPosition;
         }
         ((cGroundSnapper_s00d98140*)::SP::GameViewManager())->SnapToGround(s->mpOwner, s->mOrigin, s->mTarget, s->mTarget);
 
         cSPVector3_s00d98140 from = ((cPlanetModel_s00d98140*)::SP::PlanetModel())->DirectionToSurfacePosition(s->mOrigin);
         cSPVector3_s00d98140 to = ((cPlanetModel_s00d98140*)::SP::PlanetModel())->DirectionToSurfacePosition(s->mTarget);
-        cSPVector3_s00d98140 delta = to - from;
-        float len = delta.Length();
+        float len = Magnitude(to - from);
         float halfSpan = len * 0.9f;
-        float height = (s->mTarget - to).Length() * 1.1f;
-        cSPVector3_s00d98140 dir = delta.Normalized();
-        float step = len * 0.03125f;
-        cSPVector3_s00d98140 mid = from + dir * halfSpan;
-        float t = -halfSpan;
-        cSPVector3_s00d98140 up = from.Normalized();
-        float r = sqrtf(height) / halfSpan;
+        float height = Magnitude(s->mTarget - to) * 1.1f;
+        cSPVector3_s00d98140 dir = NormalizedSafe(to - from);
+        cSPVector3_s00d98140 up = NormalizedSafe(from);
+        float root = sqrtf(height);
+        float r = root / halfSpan;
         float k = -(r * r);
+        float step = len * 0.03125f;
+        float t = -halfSpan;
+        cSPVector3_s00d98140 mid = from + dir * halfSpan;
         for (int i = 0; i < kNumPoints_s00d98140; ++i) {
-            float h = t * t * k + height;
-            s->mTargets[i] = (dir * t + mid) + up * h;
+            float h = (t * t) * k + height;
+            cSPVector3_s00d98140 tmp = (dir * t + mid) + up * h;
+            cSPVector3_s00d98140& dst = s->mTargets[i];
+            dst.x = tmp.x;
+            dst.y = tmp.y;
+            dst.z = tmp.z;
             if (created)
                 s->mPoints[i] = s->mTargets[i];
             t += step;
@@ -5593,19 +5640,15 @@ void UpdateStream(CitizenStream_s00d98140* s, float dt)
     }
 
     for (int i = 0; i < kNumPoints_s00d98140; ++i) {
-        cSPVector3_s00d98140& cur = s->mPoints[i];
-        const cSPVector3_s00d98140& tgt = s->mTargets[i];
-        double dx = (double)tgt.x - cur.x;
-        double dy = (double)tgt.y - cur.y;
-        double dz = (double)tgt.z - cur.z;
-        cSPVector3_s00d98140 d((float)dx, (float)dy, (float)dz);
-        float dist = (float)sqrt((dx * dx + dz * dz) + dy * dy);
+        cSPVector3_s00d98140 d = s->mTargets[i] - s->mPoints[i];
+        float dist = Magnitude(d);
         if (dist > 0.0f) {
             float maxMove = ((float)i * 0.1f) * (dt * 2.0f);
             if (maxMove >= dist) {
-                cur = tgt;
+                s->mPoints[i] = s->mTargets[i];
             } else {
                 float f = maxMove / dist;
+                cSPVector3_s00d98140& cur = s->mPoints[i];
                 cur += d * f;
             }
         }
@@ -5614,11 +5657,10 @@ void UpdateStream(CitizenStream_s00d98140* s, float dt)
 
     if (s->mpEnd.mpObject != 0) {
         Transform_s00d98140 xf2((Transform_s00d98140::InlineInit()));
-        const cSPVector3_s00d98140& last = s->mPoints[kNumPoints_s00d98140 - 1];
+        cSPVector3_s00d98140 last = s->mPoints[kNumPoints_s00d98140 - 1];
         xf2.SetOffset(last);
-        cSPVector3_s00d98140 fwd = (last - s->mPoints[kNumPoints_s00d98140 - 2]).Normalized();
-        cSPVector3_s00d98140 upDir = last.Normalized();
-        xf2.SetRotation(RotationFromTo_s00d98140(upDir, fwd));
+        cSPVector3_s00d98140 fwd = NormalizedSafe(last - s->mPoints[kNumPoints_s00d98140 - 2]);
+        xf2.SetRotation(RotationFromTo_s00d98140(NormalizedSafe(last), fwd));
         s->mpEnd->SetTransform(xf2);
     }
 }
