@@ -315,6 +315,8 @@ public:
     void FUN_00d24550();                                     // 0x00d24550
     void UpdateCamera_StandardControl(float dt);             // 0x00d2a630
     void SetTransform(float dt);                             // 0x00d2a980
+    void ManageAutoCameraMovement(float dt);                 // 0x00d22300
+    void UpdateOccluderFade();                               // 0x00d29ca0
 
     bool mbEnableInput;                       // +0x10
     bool mbSkipInit;                          // +0x11
@@ -4015,6 +4017,65 @@ void cCreatureCamera::SetTransform(float dt)
         ((cFreeCamera*)this)->Update(dt);
         break;
     }
+}
+
+extern "C" cSPVector3 RotateTowards_00b0fd00(const cSPVector3& from, const cSPVector3& to, float t) throw(...);  // 0x00b0fd00
+
+// Unit vector from the components read once each; the epsilon keeps a zero vector from dividing by zero.
+static __forceinline cSPVector3 NormalizedCopy(const Vector3& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    float sum = x * x;
+    sum += y * y;
+    sum += z * z;
+    const float s = 1.0f / sqrtf(sum + 1e-8f);
+    cSPVector3 n;
+    n.x = x * s;
+    n.y = y * s;
+    n.z = z * s;
+    return n;
+}
+
+// @ 0x00d2a630
+// The standard camera's frame: keeps the reference heading level, applies the player's requests and places the eye.
+void cCreatureCamera::UpdateCamera_StandardControl(float dt)
+{
+    mDt = dt;
+    ((cCamView*)this)->ReadAvatar();
+    ManageAutoCameraMovement(dt);
+    FUN_00d24550();
+    ((tCamCtrl*)this)->FUN_00d209b0();
+
+    if (mI1EC == 0) {
+        mReferenceHeading = Normalized(LevelPart(mReferenceHeading, NormalizedCopy(mV114)));
+    } else if (mI1EC == 1) {
+        const cSPVector3 turned = RotateTowards_00b0fd00(static_cast<const cSPVector3&>(mReferenceHeading),
+                                                         static_cast<const cSPVector3&>(mVb8),
+                                                         SseClamp(Smaller(1.0f, g_15827b0 * dt), 0.0f, 1.0f));
+        mReferenceHeading = Normalized(turned);
+    }
+
+    ((cCamView*)this)->FUN_00d26790();
+    if (SP::NounManager()->GetAvatar())
+        ((tCamCtrl*)this)->EnsureAvatarVisibility();
+    ((SP::cCreatureCamera_s00d2_5ac0*)this)->AvoidTerrainOcclusion();
+    ((SP::cCreatureCamera_s00d2_7a70*)this)->ApplyPlayerDeltas(true);
+
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+        ((cCreatureCamera_s00d2_8900*)this)->UpdateDesiredLookAt();
+    else if (SP::GetCurrentGameMode() == 0x1654c10)
+        UpdateOccluderFade();
+    else
+        mb164 = false;
+
+    mV48 = mV13C;
+    mV54 = mV148;
+    ((tCamCtrl*)this)->FUN_00d20c70();
+    ((cCreatureCamera_s00d2_2f30*)this)->FUN_00d22f30();
+    ((cCamView*)this)->AimTowardsTarget(false);
+    mQ60 = mQ154;
+    mOscillationTime += mDt;
+    ((cCreatureCamera_s00d2_2f30*)this)->FUN_00d23840();
 }
 
 // Data defined here (retail .data / .bss); initial values are retail's.
