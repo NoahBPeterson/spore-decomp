@@ -87,13 +87,13 @@ void hkMoppSphereVirtualMachine::querySphere(const hkMoppCode* code, const hkSph
     const unsigned char* data = code->m_data;
     m_primitives = primitives;
 
-    float f = (sphere.x - code->m_offset[0]) * code->m_scale;
+    float f = (sphere.x - code->m_offset.x) * code->m_offset.w;
     m_center[0] = (int)f - 1;
-    f = (sphere.y - code->m_offset[1]) * code->m_scale;
+    f = (sphere.y - code->m_offset.y) * code->m_offset.w;
     m_center[1] = (int)f - 1;
-    f = (sphere.z - code->m_offset[2]) * code->m_scale;
+    f = (sphere.z - code->m_offset.z) * code->m_offset.w;
     m_center[2] = (int)f - 1;
-    f = sphere.radius * code->m_scale;
+    f = sphere.radius * code->m_offset.w;
     int span = (int)f + 2;
     m_radius = span;
 

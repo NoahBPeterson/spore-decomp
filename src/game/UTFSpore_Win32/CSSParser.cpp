@@ -1848,6 +1848,12 @@ static __forceinline bool MatchReaderChar(CSSTokenReader* r, wchar_t c)
     return false;
 }
 
+static __forceinline bool IsURLCharacter(const wchar_t* pos)
+{
+    const int ch = *pos;
+    return iswctype(ch, 0x157) != 0;
+}
+
 // @ 0x008f43f0
 bool CSSParser::MatchURL()
 {
@@ -1883,7 +1889,7 @@ bool CSSParser::MatchURL()
                         bool esc = r->MatchEscape() != 0;
                         _ReadWriteBarrier();
                         if (!esc) {
-                            if (r->mpScanPos >= r->mpScanEnd || iswctype(*r->mpScanPos, 0x157) == 0) {
+                            if (r->mpScanPos >= r->mpScanEnd || !IsURLCharacter(r->mpScanPos)) {
                                 ErrorCode(0x23b0000);
                                 break;
                             }
@@ -1908,7 +1914,7 @@ bool CSSParser::MatchURL()
                     bool esc = r->MatchEscape() != 0;
                     _ReadWriteBarrier();
                     if (!esc) {
-                        if (r->mpScanPos >= r->mpScanEnd || iswctype(*r->mpScanPos, 0x157) == 0) {
+                        if (r->mpScanPos >= r->mpScanEnd || !IsURLCharacter(r->mpScanPos)) {
                             ErrorCode(0x23b0000);
                             break;
                         }

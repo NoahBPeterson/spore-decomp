@@ -1,4 +1,4 @@
 # 0x00f73260: c2's choices that make cl 15.00 build retail's bytes from SPTerrainMap.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-corder ?SampleHeight@TerrainHeightSampler@@QAE_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@1PAV?$QuaternionTemplate@M$0A@@345@PBUXform@@H@Z _az$65432 < _length$ < _ay$65431
+corder ?SampleHeight@TerrainHeightSampler@@QAE_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@1PAV?$QuaternionTemplate@M$0A@@345@PBUXform@@H@Z _az$ < _length$ < _ay$
 swap ?SampleHeight@TerrainHeightSampler@@QAE_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@1PAV?$QuaternionTemplate@M$0A@@345@PBUXform@@H@Z 232

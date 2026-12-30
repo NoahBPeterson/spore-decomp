@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPTerrain/CubeMapSampling.cpp  ?GetFloat@?$cTerrainMap@G@SP@@QAEMPBUcCubeMapCoord@2@@Z  00f8d620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/CubeMapSampling.cpp  ?GetFloat@?$cTerrainMap@I@SP@@QAEMPBUcCubeMapCoord@2@@Z  00f88650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/CubeMapSampling.cpp  ?SampleBilinear@cCubeImage@@QAEMPBUcCubeMapCoord@SP@@@Z  00f8de70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

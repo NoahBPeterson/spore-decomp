@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 01003df0  2718  complete interceptor-UFO update (both universe contexts, leave/abandon path, timed orbit around the player, nearest-attacker targeting); frame 0x9c vs 0xc0, register allocation and SSE
-0100a960 28 regalloc: c2force-equivalent; esi and edi are swapped in the erase at the end, and the two stores into the second type filter come later than retail's
 01008910 62 regalloc: complete, c2force-equivalent with one directive: in the search for a ship of the same star, retail keeps the end of the list in edx, cl in ecx here.
