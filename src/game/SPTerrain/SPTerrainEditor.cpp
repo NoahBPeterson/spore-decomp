@@ -4829,12 +4829,15 @@ void ListHead::PushFront(const void* arg)
 
 // @ 0x00f6bd70
 namespace TE {
+inline bool HasArea(const EA::RectT<float>& r) { return r.mLeft != r.mRight && r.mTop != r.mBottom; }
 inline const uint16_t& SmallerOf(const uint16_t& a, const uint16_t& b) { return b < a ? b : a; }
 inline const uint16_t& LargerOf(const uint16_t& a, const uint16_t& b) { return a < b ? b : a; }
 bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
 {
     cTerrainSphere* const sphere = mpSphere;
-    if (sphere == 0 || (void*)g_gateList.mpNext != (void*)&g_gateList)
+    if (sphere == 0)
+        return false;
+    if ((void*)g_gateList.mpNext != (void*)&g_gateList)
         return false;
 
     bool dirty = false;
@@ -4860,30 +4863,24 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
     bool anyUpdated = false;
 
     for (int face = 0; face < 6; ++face) {
-        if (mDirty[face].mLeft != mDirty[face].mRight && mDirty[face].mTop != mDirty[face].mBottom) {
+        if (HasArea(mDirty[face])) {
             EA::RectT<float>& r = mDirty[face];
             uint16_t mn;
             uint16_t mx;
-            const float h = RectHeight(r);
-            const float w = RectWidth(r);
+            const float h = mDirty[face].mBottom - mDirty[face].mTop;
+            const float w = mDirty[face].mRight - mDirty[face].mLeft;
             static float sFullFraction = kMinTileFraction;
             if (w < sFullFraction && h < sFullFraction) {
                 // small dirty area: read it back in 64x64 tiles
-                const int row1 = SseTruncToInt(mDirty[face].mBottom * height);
-                const int col1 = SseTruncToInt(mDirty[face].mRight * width);
-                const int row0 = SseTruncToInt(mDirty[face].mTop * height);
-                const int col0 = SseTruncToInt(mDirty[face].mLeft * width);
+                const uint32_t row1 = SseTruncToInt(mDirty[face].mBottom * height);
+                const uint32_t col1 = SseTruncToInt(mDirty[face].mRight * width);
+                const uint32_t row0 = SseTruncToInt(mDirty[face].mTop * height);
+                const uint32_t col0 = SseTruncToInt(mDirty[face].mLeft * width);
                 const int nrows = ((uint32_t)(row1 - row0 - 1) >> 6) + 1;
                 const int ncols = ((uint32_t)(col1 - col0 - 1) >> 6) + 1;
                 for (int rb = 0; rb < nrows; ++rb) {
                     for (int cb = 0; cb < ncols; ++cb) {
-                        const int x = col0 + cb * 0x40;
-                        const int y = row0 + rb * 0x40;
-                        int tile[4];
-                        tile[0] = x;
-                        tile[1] = y;
-                        tile[2] = x + 0x40;
-                        tile[3] = y + 0x40;
+                        const int tile[4] = { col0 + cb * 0x40, row0 + rb * 0x40, col0 + cb * 0x40 + 0x40, row0 + rb * 0x40 + 0x40 };
                         if (!ReadTile(face, tile, *(void**)&elapsed))
                             return false;
                     }
@@ -4927,8 +4924,12 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
         }
     }
 
-    for (int i = 0; i < 6; ++i)
-        ClearRect(mDirty[i]);
+    ClearRect(mDirty[0]);
+    ClearRect(mDirty[1]);
+    ClearRect(mDirty[2]);
+    ClearRect(mDirty[3]);
+    ClearRect(mDirty[4]);
+    ClearRect(mDirty[5]);
 
     if (anyUpdated) {
         uint16_t lo = 0xffff;
