@@ -1,0 +1,86 @@
+# After each merge: does main still compile and match, and which open pull requests has it made out of date?
+#
+# A pull request's check builds it on the main of that moment, so two green ones can break each other: #2496 renamed a
+# function, #2517, checked before that, called it by the old name, and SPTribeBehaviorTrees.cpp stopped compiling on
+# main (2026-12-30). `stale` re-runs the check of each open pull request that shares files with the merge, which blocks
+# it until it passes on the new main; `compile` finds what still gets through.
+#
+# Runs main's own code only. Pull requests' files are read as text by `stale`, never built or run here.
+name: Main still compiles
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/game/**
+      - match/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stale:
+    name: Re-run the checks this merge made out of date
+    if: github.repository == 'NoahBPeterson/spore-decomp' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: write        # re-run a check
+      checks: read
+      contents: read
+      pull-requests: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Python packages
+        run: python3 -m pip install --quiet --break-system-packages pefile capstone
+      - name: Re-run them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 tools/ci/stale_prs.py "$BEFORE" "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"; exit ${PIPESTATUS[0]}
+
+  compile:
+    name: Compile what changed and compare it against the fingerprints
+    if: github.repository == 'NoahBPeterson/spore-decomp'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      actions: read         # find the last green run
+      contents: read
+    # one at a time; a run waiting here is replaced by a newer one, which covers its merge too (see below)
+    concurrency:
+      group: main-compiles
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Python packages
+        run: python3 -m pip install --quiet --break-system-packages pefile capstone
+      # everything since the last green run, not just this push: it stays red until main is fixed, and a merge whose
+      # own run was replaced is still checked
+      - name: Find the manifests the merges can affect
+        id: affected
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/main-check.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || true)
+          git merge-base --is-ancestor "${base:-none}" HEAD 2> /dev/null || base=${BEFORE:-HEAD^}
+          echo "Changes since $base:" | tee -a "$GITHUB_STEP_SUMMARY"
+          git log --first-parent --format='- %h %s' "$base..HEAD" | tee -a "$GITHUB_STEP_SUMMARY"
+          git diff --name-only --no-renames "$base" HEAD -- src/game match > "$RUNNER_TEMP/changed.txt"
+          python3 tools/ci/affected.py --from-file "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/manifests.txt"
+          echo "count=$(wc -l < "$RUNNER_TEMP/manifests.txt")" | tee -a "$GITHUB_OUTPUT"
+      - name: Wine, the compilers and the open-source library sources
+        if: steps.affected.outputs.count != '0'
+        uses: ./.github/actions/toolchain
+      - name: Compile them and check each function's bytes
+        if: steps.affected.outputs.count != '0'
+        run: python3 tools/ci/gate.py $(cat "$RUNNER_TEMP/manifests.txt") --jobs 4 --summary "$GITHUB_STEP_SUMMARY"
