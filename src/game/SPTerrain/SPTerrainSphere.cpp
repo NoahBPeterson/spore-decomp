@@ -9471,13 +9471,13 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 
     const int side = face;
     bool flipX = false, flipY = false, alt = false;
-    switch (side) {
-    case 0: flipX = true; alt = false; flipY = true; break;
-    case 1:
-    case 2:
+    switch (side) {   // cases 1 to 3 are written out: the stack slots depend on how often each flag is used
+    case 0: flipX = true; flipY = true; alt = false; break;
+    case 1: flipX = false; flipY = false; alt = false; break;
+    case 2: flipX = false; flipY = false; alt = false; break;
     case 3: flipX = false; flipY = false; alt = false; break;
     case 4: flipX = true; flipY = false; alt = true; break;
-    case 5: flipX = false; alt = true; flipY = true; break;
+    case 5: flipX = false; flipY = true; alt = true; break;
     }
 
     const uint8_t* ax = &g_1490418[(side >> 1) * 4];
@@ -9489,7 +9489,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     const Vec3f p = MkV(sv[i0], sv[i1], sv[i2]);
     const Vec3f& range = *(const Vec3f*)&tp->a;
     ScatterVec4 q;
-    q.z = tp->c;
+    q.z = range.z;
     q.x = range.x;
     q.y = range.y;
     ScatterVertex* verts;
