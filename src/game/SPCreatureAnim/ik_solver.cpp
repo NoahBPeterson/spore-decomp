@@ -4850,6 +4850,9 @@ class vector_3_s009f_3390
 {
 public:
     float x, y, z;
+    vector_3_s009f_3390() {}
+    vector_3_s009f_3390(const vector_3_s009f_3390& o) : x(o.x), y(o.y), z(o.z) {}
+    vector_3_s009f_3390(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     float GetX() const { return x; }
     float GetY() const { return y; }
     float GetZ() const { return z; }
@@ -4986,8 +4989,6 @@ __forceinline void IKSolveSoftDistance(ik_constraint_s009f_3390* c, int iteratio
 void IKEnforceAltitudesClash(ik_constraint_s009f_3390* c, int iteration);             // 0x009e7510 (unused)
 __forceinline void IKComputeBodyParticles(creature_instance_data_s009f_3390* c, int zero)          // 0x009f1730
 { ((::IKContext*)c)->ComputeBodyParticles((::Body*)zero); }
-__forceinline void IKWriteParticles(void* handle, creature_instance_data_s009f_3390* c)            // 0x009f2970
-{ ::IKContext_WriteParticles((::IKContext*)handle, (::BodyStatic**)c); }
 void* IKGetParticleContext(int unused);                                    // 0x009ed560
 __forceinline void IKSolveParticles(void* ctx, void* particles)                         // 0x009f2a00
 { ::IKSolveParticles((::IKContext*)ctx, (::Body*)particles); }
@@ -5018,26 +5019,54 @@ inline const float& MinOf(const float& a, const float& b) { return a < b ? a : b
 // v turned by the unit quaternion q.
 inline vector_3_s009f_3390 Rotate(const vector_4_s009f_3390& q, const vector_3_s009f_3390& v)
 {
-    const float xw = q.x * q.w, yw = q.y * q.w, zw = q.z * q.w;
-    const float xx = -(q.x * q.x), yy = -(q.y * q.y), zz = -(q.z * q.z);
-    const float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
-    return make_v3(((yy + zz) * v.x + (xy - zw) * v.y + (xz + yw) * v.z) * 2.0f + v.x,
-                   ((xy + zw) * v.x + (xx + zz) * v.y + (yz - xw) * v.z) * 2.0f + v.y,
-                   ((xz - yw) * v.x + (yz + xw) * v.y + (xx + yy) * v.z) * 2.0f + v.z);
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return vector_3_s009f_3390(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                               2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                               2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
 }
+
+// The context IKContext_WriteParticles works on: the creature and (the address of) the orientation of its root.
+struct IKSolveContext
+{
+    creature_instance_data_s009f_3390* creature;
+    int rootOrientation;
+
+    IKSolveContext(creature_instance_data_s009f_3390* c, int q) : creature(c), rootOrientation(q) {}
+};
+
+inline bool ReachedDebugLimit(int& count)
+{
+    return g_IKDebugConstraintLimit >= 0 && count++ >= g_IKDebugConstraintLimit;
+}
+
+inline void WriteParticles(const IKSolveContext& context, creature_body_instance_data_s009f_3390* root)
+{
+    ::IKContext_WriteParticles((::IKContext*)&context, (::BodyStatic**)root);
+}
+
+inline float MaxF(float a, float b) { return a > b ? a : b; }
+inline float MinF(float a, float b) { return a > b ? b : a; }
 
 // ---------------------------------------------------------------------------
 // Spine alpha relaxation + distance/inherit solve. `creature` arrives in eax.
 // ---------------------------------------------------------------------------
 // @ 0x009f3390
-__declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* creature, int unused)
+__declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* creature, int rootOrientation)
 {
-    const int numBodies      = (int)(creature->Bodies.mpEnd - creature->Bodies.mpBegin);
-    const int numConstraints = (int)(creature->ik_constraints.mpEnd - creature->ik_constraints.mpBegin);
-    ik_constraint_s009f_3390* const constraints = creature->ik_constraints.mpBegin;
-    int debugCount = 0;
+    const int numBodies = creature->Bodies.size();
+    const int numConstraints = creature->ik_constraints.size();
+    creature_body_instance_data_s009f_3390* const root = creature->Bodies.mpBegin;
 
-    bool debugStop = false;
+    int count = 0;
+    bool stop = false;
     for (int iteration = 0; iteration < g_IKSpineIterations; ++iteration)
     {
         if (g_IKDebugSplines != 0 && creature == g_IKDebugCreature)
@@ -5049,50 +5078,49 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
             // Scale the soft bounds / rest masses of every constraint by the spine alpha.
             for (int i = 0; i < numConstraints; ++i)
             {
-                ik_constraint_s009f_3390* c = &constraints[i];
-                if ((c->Flags & 0x100) != 0)
+                ik_constraint_s009f_3390& c = creature->ik_constraints[i];
+                if ((c.Flags & 0x100) != 0)
                 {
-                    if (c->soft_s_min != 0.0f)
-                        c->soft_s_min = (1.0f - creature->ik_spine_rest_alpha) * g_IKSpineSoftAlphaScale;
+                    if (c.soft_s_min != 0.0f)
+                        c.soft_s_min = (1.0f - creature->ik_spine_rest_alpha) * g_IKSpineSoftAlphaScale;
                 }
-                else if ((c->Flags & 8) != 0)
-                    c->soft_s_max = creature->ik_spine_rest_alpha;
-                else if ((c->Flags & 0x10) != 0)
-                    c->soft_s_max = 1.0f - creature->ik_spine_rest_alpha;
+                else if ((c.Flags & 8) != 0)
+                    c.soft_s_max = creature->ik_spine_rest_alpha;
+                else if ((c.Flags & 0x10) != 0)
+                    c.soft_s_max = 1.0f - creature->ik_spine_rest_alpha;
             }
         }
 
         // Every distance constraint without flag 0x200, last to first if
         // g_IKOrderConstraintsBackward is set.
-        int first, last, step;
+        int i, last, step;
         if (g_IKOrderConstraintsBackward)
         {
-            first = numConstraints - 1;
+            i     = numConstraints - 1;
             last  = -1;
             step  = -1;
         }
         else
         {
+            i     = 0;
             last  = numConstraints;
             step  = 1;
-            first = 0;
-        }
-        for (int i = first; i != last; i += step)
-        {
-            ik_constraint_s009f_3390* c = &creature->ik_constraints.mpBegin[i];
-            if ((c->Flags & 0x200) != 0)
-                continue;
-            if (g_IKDebugConstraintLimit >= 0)
-            {
-                const int solved = debugCount;
-                ++debugCount;
-                if (solved >= g_IKDebugConstraintLimit)
-                    { debugStop = true; break; }
-            }
-            IKSolveSoftDistance(c, iteration, 1.0f);
         }
 
-        if (debugStop)
+        for (; i != last; i += step)
+        {
+            ik_constraint_s009f_3390& c = creature->ik_constraints[i];
+            if ((c.Flags & 0x200) != 0)
+                continue;
+            if (ReachedDebugLimit(count))
+            {
+                stop = true;
+                break;
+            }
+            IKSolveSoftDistance(&c, iteration, 1.0f);
+        }
+
+        if (stop)
             break;
 
         // The smallest cosine between a body's own spine chord and the chord of its end
@@ -5100,7 +5128,7 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
         float blend = 1.0f;
         for (int i = 0; i < numBodies; ++i)
         {
-            creature_body_instance_data_s009f_3390* b = &creature->Bodies.mpBegin[i];
+            creature_body_instance_data_s009f_3390* b = &creature->Bodies[i];
             const ik_constraint_s009f_3390* c = b->ik_own_spine_constraint;
             if (c == 0 || (c->Flags & 0x800) != 0)
                 continue;
@@ -5110,17 +5138,21 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
             {
                 if ((e->Flags & 0x800) != 0)
                     continue;
-                const float cosine = Dot(c->chord, e->chord) * e->inv_chord_length * c->inv_chord_length;
+                const vector_3_s009f_3390 chord = c->chord;
+                const vector_3_s009f_3390 endChord = b->ik_end_spine_constraint->chord;
+                const float cosine = Dot(chord, endChord) * b->ik_end_spine_constraint->inv_chord_length
+                                     * c->inv_chord_length;
                 blend = MinOf(cosine, blend);
             }
             else
             {
                 if (c->b_i->parent->parent != 0)
                     continue;
-                const ik_constraint_s009f_3390* own = b->ik_own_spine_constraint;
-                const vector_3_s009f_3390 tangent =
-                    Rotate(own->b_i->parent->ik_goal_orientation, own->spine_spline_i.tangent);
-                const float cosine = -(Dot(tangent, own->chord) * own->inv_chord_length);
+                const vector_3_s009f_3390 chord = b->ik_own_spine_constraint->chord;
+                const float cosine = -(Dot(Rotate(b->ik_own_spine_constraint->b_i->parent->ik_goal_orientation,
+                                                  b->ik_own_spine_constraint->spine_spline_i.tangent),
+                                           chord)
+                                       * b->ik_own_spine_constraint->inv_chord_length);
                 blend = MinOf(cosine, blend);
             }
         }
@@ -5128,20 +5160,15 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
 
         if (g_IKRelaxSpineAlphas != 0)
         {
-            float a = (1.0f - (blend - g_IKInheritGoalsBias) * g_IKInheritGoalsRate)
-                      * creature->ik_spine_rest_alpha;
-            if (a <= g_IKInheritGoalsMin)
-                a = g_IKInheritGoalsMin;
-            if (a > 1.0f)
-                a = 1.0f;
-            creature->ik_spine_rest_alpha = a;
+            creature->ik_spine_rest_alpha *= 1.0f - (blend - g_IKInheritGoalsBias) * g_IKInheritGoalsRate;
+            creature->ik_spine_rest_alpha = MinF(MaxF(creature->ik_spine_rest_alpha, g_IKInheritGoalsMin), 1.0f);
         }
     }
 
     if (g_IKDebugSplines != 0 && creature == g_IKDebugCreature)
         fprintf((FILE*)((char*)__iob_func() + 0x40), "\n");
 
-    IKWriteParticles(0, creature);
+    WriteParticles(IKSolveContext(creature, rootOrientation), root);
 }
 
 // What ComputeBodyParticles reads of its context: only the creature.
@@ -5158,11 +5185,6 @@ template <typename T> inline void swap_s009f_3390(T& a, T& b)
     T tmp(a);
     a = b;
     b = tmp;
-}
-
-inline bool ReachedDebugLimit(int& count)
-{
-    return g_IKDebugConstraintLimit >= 0 && count++ >= g_IKDebugConstraintLimit;
 }
 
 // One pass over the constraints per iteration, then the altitude limits from the last constraint to the first. Stops when
