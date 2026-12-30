@@ -1,2 +1,0 @@
-# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005df470@EUI@@QAEXIH@Z  005df470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
