@@ -17,6 +17,7 @@ extern "C" char g_1565550[];
 #include "EA/ArgScript/cArguments.h"
 extern float const kOne;
 #include "cSPTransform.h"
+#include "SP/TransformCallees.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/cVisualEffect.h"
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new; the one in <new> brings a placement delete, which adds unwinding code to 0x00aa1d70
@@ -4025,8 +4026,8 @@ struct cTransform_s00aaf700 {
     Vector3_s00aaf700 mTranslation;
     float mScale;
     Matrix3_s00aaf700 mRotation;
-    __declspec(noalias) void RotateZ(float angle);
-    __declspec(noalias) void PostTransformBy(const cTransform_s00aaf700& parent);
+    __forceinline void RotateZ(float angle) { ((::SP::cTransform*)this)->RotateZ(angle); }
+    __forceinline void PostTransformBy(const cTransform_s00aaf700& parent) { ((::EA::Swarm::cTransform*)this)->PostTransformBy(*(const ::EA::Swarm::cTransform*)&parent); }
 };
 
 void __cdecl BuildBasisMode2_s00aaf700(const Vector3_s00aaf700* dir, Matrix3_s00aaf700* out);
