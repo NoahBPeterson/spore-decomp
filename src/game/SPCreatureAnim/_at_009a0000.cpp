@@ -42,6 +42,7 @@ void AccumulateAnimationMotion(float, CreatureInstance*, AnimSet*, bool, bool, b
 }
 struct CreatureInstance;
 struct AnimSet;
+#include "nSPCreatureAnim/CreatureInstanceCallees.h"
 namespace nSPCreatureAnim {
 struct goal_pos_rot;
 struct Mgr_s009b1d80;
@@ -50,7 +51,6 @@ struct Msg_s009b1d80;
 struct creature_instance_data;
 struct creature_instance_data_s009b_c580;
 struct creature_instance_data_s009b_fc20 { void UpdateGoalGrounds(); };
-struct creature_instance_data_s009b_8720 { void FUN_009b8f40(float); };  // 0x009b8f40, defined in creature.cpp
 struct creature_static_data_s009c_1f60 { int Release(); };
 cSPVector3 QuatRotate(const cSPQuaternion&, const cSPVector3&);          // 0x0099C1A0
 cSPVector3 QuatRotateInverse(const cSPQuaternion&, const cSPVector3&);   // 0x0099C310

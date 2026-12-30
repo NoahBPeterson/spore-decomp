@@ -982,8 +982,7 @@ struct hkWorldOperation_s0109_afe0;
 // ---- support for hkWorldOperationQueue::executeAllPending (0x0109b490) --------------------------
 enum { HK_MEMORY_CLASS_UNKNOWN4_s0109b490 = 4, HK_MEMORY_CLASS_AABB_s0109b490 = 0x24 };
 typedef int hkBool_s0109_b490;
-class hkBool_s00ae_f610 { public: char m_bool; hkBool_s00ae_f610() {} hkBool_s00ae_f610(bool b) : m_bool(b) {} operator bool() const { return m_bool != 0; } };
-class hkBool_s0108_69e0 { public: char m_bool; hkBool_s0108_69e0() {} hkBool_s0108_69e0(bool b) : m_bool(b) {} operator bool() const { return m_bool != 0; } };
+#include "Havok/hkWorldResults.h"
 enum hkEntityActivation_s0109_b490 { HK_ENTITY_ACTIVATION_DO_NOT_ACTIVATE = 0, HK_ENTITY_ACTIVATION_DO_ACTIVATE = 1 };
 template <typename T> class hkArray_s0109_b490 {
 public:

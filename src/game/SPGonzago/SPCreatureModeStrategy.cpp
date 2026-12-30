@@ -72,10 +72,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/MissionMgr.h"
 #include "SP/cSPEditorPaintTheme.h"
 #include "SP/DirtyState.h"
-struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
-    void SnapshotPending();  // 0x007a4650
-    unsigned int GetVertexBuffer(unsigned int numVertices, unsigned int* outVertices, unsigned int* outStride);  // 0x007a47c0
-};
+#include "SPEngine/StaticBufferCallees.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/EastlStandIns.h"
 #include "SP/Accessor.h"

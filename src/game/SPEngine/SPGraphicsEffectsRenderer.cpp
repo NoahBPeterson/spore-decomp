@@ -54,11 +54,7 @@ extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 #include "EA/Swarm/cBoundingBox.h"
 using EA::AutoRefCount;
 void operator delete[](void*);  // 0x00f47380
-struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
-    void Flush();  // 0x007a4710
-    void SnapshotPending();  // 0x007a4650
-    unsigned int GetVertexBuffer(unsigned int, unsigned int*, unsigned int*);  // 0x007a47c0
-};
+#include "SPEngine/StaticBufferCallees.h"
 namespace SP {
 struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
     void Build(void const*);  // 0x006ffe00

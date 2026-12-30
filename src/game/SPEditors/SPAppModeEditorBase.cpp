@@ -22099,19 +22099,12 @@ public:
     volatile long mnRefCount;   // +04
     cBehaviorMessage_s0058_e6d0() { _InterlockedExchange(&mnRefCount, 0); }
 };
-struct cMessageHeader_s0058_e6d0 {
-    uint32_t mModeID;        // +08
-    uint32_t field_C[9];
-    uint32_t mMessageID;     // +30
-    uint32_t field_34;
-    cMessageHeader_s0058_e6d0(uint32_t id) : mMessageID(id) {}
-};
-class cEditorActivatedMessage : public cMessageHeader_s0058_e6d0, public cBehaviorMessage_s0058_e6d0 {
+class cEditorActivatedMessage : public cMessageHeader, public cBehaviorMessage_s0058_e6d0 {
 public:
     void* mpData;            // +38
     uint32_t field_3C;
 
-    cEditorActivatedMessage() : cMessageHeader_s0058_e6d0(0x60c8707), mpData(0) {}
+    cEditorActivatedMessage() : cMessageHeader(0x60c8707), mpData(0) {}
     virtual void _v00();
     ~cEditorActivatedMessage();   // 0x00421cf0
 };
