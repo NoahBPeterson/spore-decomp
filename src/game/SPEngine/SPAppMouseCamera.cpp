@@ -65,6 +65,8 @@ struct cMouseCamConfigRef {   // counted pointer to the configuration
     cPropertyList* operator->() const { return mpObject; }
     operator cPropertyList*() const { return mpObject; }
 };
+struct cTransform;
+struct tLerpScalar { float mCurrent; float mTarget; int mSteps; float mMinChange; };
 struct cMouseCameraController : cMouseCamController, cMouseCamRefCount {   // size 0x124
     virtual int AddRef() { return ++mRefCount; }
     virtual int Release() { return --mRefCount; }
@@ -91,7 +93,7 @@ struct cMouseCameraController : cMouseCamController, cMouseCamRefCount {   // si
     tLerpAngle  mCameraRoll;              // +0x68
     rw::math::fpu::Matrix33Template<float, 0>  mCameraBaseOrientation;   // +0x78
     tLerpVector mSubjectPosition;         // +0x9c
-    tLerpAngle  mFieldOfView;             // +0xbc
+    tLerpScalar mFieldOfView;             // +0xbc
     tLerpVector mCamOffset;               // +0xcc
     float  mStartCameraTheta;             // +0xec
     float  mStartCameraPhi;               // +0xf0
@@ -106,13 +108,18 @@ struct cMouseCameraController : cMouseCamController, cMouseCamRefCount {   // si
     float  mNearClip;                     // +0x11c
     float  mFarClip;                      // +0x120
 
+    void ApplyMotion(int mode, float a, float b);      // 0x007da2d0
+    void BuildTransform(cTransform* out);              // 0x007da5f0
+    bool ProcessInput(float x, float y, int modifier); // 0x007da800
+    bool StartDrag(int a, int b, int c, int d);        // 0x007da910
+    void Update(int a, void* ed);                      // 0x007da9f0
     void ConfigUpdated();                                 // 0x007d9460
     bool SetConfigValue(unsigned id, const void* value);  // 0x007d9c40
     bool Begin(int unused, float anchorX, float anchorY, int unused2); // 0x007d9bd0
     cMouseCameraController(cPropertyList* config);          // 0x007d9fb0
 };
 extern "C" const float kDefaultFloatValue;   // 0x015d1168: the value of a property that holds no float
-static const float kDegToRad = 0.017453292f;
+static const float kCameraRadiansPerDegree = 0.017453292f;
 
 // Where the variant keeps its value: behind a pointer for arrays and raw pointers, else in place (null when undefined).
 static inline const void* VariantStorage(const EA::Variant& value)
@@ -164,94 +171,21 @@ class Matrix33Template_s007d_a2d0 { public:
 }
 }
 }
-typedef cSPVector3 cSPVector3_s007d_a2d0;
-namespace SP {
-struct tLerpAngle_s007d_a2d0 {
-    float mCurrent;     // +0x0
-    float mTarget;      // +0x4
-    uint32_t mSteps;    // +0x8
-    float mMinChange;   // +0xc
-};
-}
-namespace SP {
-struct tLerpScalar {
-    float mCurrent;     // +0x0
-    float mTarget;      // +0x4
-    uint32_t mSteps;    // +0x8
-    float mMinChange;   // +0xc
-};
-}
-namespace SP {
-struct tLerpVector3 {
-    cSPVector3_s007d_a2d0 mCurrent;    // +0x0
-    cSPVector3_s007d_a2d0 mTarget;     // +0xc
-    uint32_t mSteps;        // +0x18
-    float mMinChange;       // +0x1c
-};
-}
-struct cSPMatrix3_s007d_a2d0 : rw::math::fpu::Matrix33Template_s007d_a2d0 {};   // size 0x24
 // The same transform as cSPTransform, under the names that the files defining its other methods give it.
 struct Matrix3_s005b_5110;
 struct MatX { void Rotate(float angle); };         // 0x006b9050, _at_006b0000.cpp
 struct cTransform {
     uint16_t mFlags;                 // +0x0
     uint16_t mModificationCount;     // +0x2
-    cSPVector3_s007d_a2d0 mTranslation;         // +0x4
+    cSPVector3 mTranslation;         // +0x4
     float mScale;                    // +0x10
     rw::math::fpu::Matrix33Template_s007d_a2d0 mRotation;  // +0x14
     cTransform();                            // 0x00409930
     void PreRotate(const Matrix3_s005b_5110&);          // 0x005b51b0
     void PreRotateX(float);                  // 0x005a2d90
     void PreTranslateBy(const cSPVector3& v);           // in this transform's space
-    void PostTranslateBy(const cSPVector3& v);
+    void PostTranslateBy(const Vec3& v);
 };
-namespace SP {
-class cMouseCameraController_s007d_a2d0 {
-public:
-    char mBase[0x10];                        // +0x0  (cICameraController + RefCount)
-    bool mIsMayaStyle;                       // +0x10
-    bool mExponential;                       // +0x11
-    bool mPanSubjectPos;                     // +0x12
-    char mPad13;                             // +0x13
-    int mPrevModIndex;                       // +0x14
-    uint32_t mPreviousModifiers[3];          // +0x18
-    void* mConfig;                           // +0x24
-    float mZoomScale;                        // +0x28
-    float mWheelZoomScale;                   // +0x2c
-    float mTranslateScale;                   // +0x30
-    float mExponentialPanScale;              // +0x34
-    float mRotateScale;                      // +0x38
-    float mAnchorX;                          // +0x3c
-    float mAnchorY;                          // +0x40
-    bool mZUp;                               // +0x44
-    char mPad45[3];                          // +0x45
-    tLerpAngle_s007d_a2d0 mCameraTheta;                 // +0x48
-    tLerpAngle_s007d_a2d0 mCameraPhi;                   // +0x58
-    tLerpAngle_s007d_a2d0 mCameraRoll;                  // +0x68
-    cSPMatrix3_s007d_a2d0 mCameraBaseOrientation;       // +0x78
-    tLerpVector3 mSubjectPosition;           // +0x9c
-    tLerpScalar mFieldOfView;                // +0xbc
-    tLerpVector3 mCamOffset;                 // +0xcc
-    float mStartCameraTheta;                 // +0xec
-    float mStartCameraPhi;                   // +0xf0
-    float mStartCameraDistance;              // +0xf4
-    float mStartCameraOffsetX;               // +0xf8
-    float mStartCameraOffsetY;               // +0xfc
-    cSPVector3_s007d_a2d0 mStartSubjectPosition;        // +0x100
-    float mCameraMinZoomDistance;            // +0x10c
-    float mCameraMaxZoomDistance;            // +0x110
-    float mCameraMinPitch;                   // +0x114
-    float mCameraMaxPitch;                   // +0x118
-    float mNearClip;                         // +0x11c
-    float mFarClip;                          // +0x120
-
-    void ApplyMotion(int mode, float a, float b);      // 0x007da2d0
-    void BuildTransform(cTransform* out);              // 0x007da5f0
-    bool ProcessInput(float x, float y, int modifier); // 0x007da800
-    bool StartDrag(int a, int b, int c, int d);        // 0x007da910
-    void Update(int a, void* ed);                      // 0x007da9f0
-};  // namespace SP
-}
 static const float kPi      = 3.1415927410125732f;
 static const float kNegFour = -4.0f;
 static const float k0025    = 0.0024999999441206455f;
@@ -307,9 +241,9 @@ void cMouseCameraController::ConfigUpdated()
     if (mConfig->HasProperty(0xc7c4fb))
         mCamOffset.mTarget.z = mCamOffset.mCurrent.z = VariantAsFloat(mConfig->GetProperty(0xc7c4fb));
     if (mConfig->HasProperty(0xc7c4fc))
-        mCameraPhi.mTarget = mCameraPhi.mCurrent = VariantAsFloat(mConfig->GetProperty(0xc7c4fc)) * kDegToRad;
+        mCameraPhi.mTarget = mCameraPhi.mCurrent = VariantAsFloat(mConfig->GetProperty(0xc7c4fc)) * kCameraRadiansPerDegree;
     if (mConfig->HasProperty(0xc7c4fd))
-        mCameraTheta.mTarget = mCameraTheta.mCurrent = VariantAsFloat(mConfig->GetProperty(0xc7c4fd)) * kDegToRad;
+        mCameraTheta.mTarget = mCameraTheta.mCurrent = VariantAsFloat(mConfig->GetProperty(0xc7c4fd)) * kCameraRadiansPerDegree;
     if (mConfig->HasProperty(0x6fda2e1c))
         mCamOffset.mTarget.x = mCamOffset.mCurrent.x = VariantAsFloat(mConfig->GetProperty(0x6fda2e1c));
     if (mConfig->HasProperty(0x8fda2e23)) {
@@ -317,9 +251,9 @@ void cMouseCameraController::ConfigUpdated()
         mCamOffset.mTarget.y = mCamOffset.mCurrent.x;
     }
     if (mConfig->HasProperty(0xfe243b))
-        mCameraMinPitch = VariantAsFloat(mConfig->GetProperty(0xfe243b)) * kDegToRad;
+        mCameraMinPitch = VariantAsFloat(mConfig->GetProperty(0xfe243b)) * kCameraRadiansPerDegree;
     if (mConfig->HasProperty(0xfe243f))
-        mCameraMaxPitch = VariantAsFloat(mConfig->GetProperty(0xfe243f)) * kDegToRad;
+        mCameraMaxPitch = VariantAsFloat(mConfig->GetProperty(0xfe243f)) * kCameraRadiansPerDegree;
 
     ReadFloat(mConfig, 0x1102b20, mNearClip);
     ReadFloat(mConfig, 0x1102b2f, mFarClip);
@@ -544,13 +478,13 @@ static inline cSPVector3 ScaledRow(const float* row, float scale)
 {
     return cSPVector3(row[0] * scale, row[1] * scale, row[2] * scale);
 }
-static inline void AddTo(cSPVector3& v, const cSPVector3& other)
+static inline void AddTo(Vec3& v, const Vec3& other)
 {
     v.x += other.x;
     v.y += other.y;
     v.z += other.z;
 }
-static inline void SetTo(cSPVector3& v, float x, float y, float z)
+static inline void SetTo(Vec3& v, float x, float y, float z)
 {
     v.x = x;
     v.y = y;
@@ -568,7 +502,7 @@ inline void cTransform::PreTranslateBy(const cSPVector3& v)
     mFlags |= 4;
     mModificationCount += 1;
 }
-inline void cTransform::PostTranslateBy(const cSPVector3& v)
+inline void cTransform::PostTranslateBy(const Vec3& v)
 {
     const Vec3& delta = v;
     Vec3& position = mTranslation;
@@ -584,7 +518,7 @@ inline void cTransform::PostTranslateBy(const cSPVector3& v)
 
 // Applies mouse travel since the start of the drag: 0 turns, 1 pans, 2 to 4 zoom.
 // @ 0x007da2d0
-void SP::cMouseCameraController_s007d_a2d0::ApplyMotion(int mode, float a, float b)
+void cMouseCameraController::ApplyMotion(int mode, float a, float b)
 {
     switch (mode) {
     case 1: {
@@ -652,7 +586,7 @@ void SP::cMouseCameraController_s007d_a2d0::ApplyMotion(int mode, float a, float
 
 // The camera's transform: turned around the subject, then moved back from it by the camera offset.
 // @ 0x007da5f0
-void SP::cMouseCameraController_s007d_a2d0::BuildTransform(cTransform* out)
+void cMouseCameraController::BuildTransform(cTransform* out)
 {
     if (mCameraMinZoomDistance > mCamOffset.mCurrent.z)
         mCamOffset.mCurrent.z = mCameraMinZoomDistance;
@@ -670,7 +604,7 @@ void SP::cMouseCameraController_s007d_a2d0::BuildTransform(cTransform* out)
 
 // Turns a modifier combination into a camera motion (scaled mouse travel) and remembers the last three modifiers.
 // @ 0x007da800
-bool SP::cMouseCameraController_s007d_a2d0::ProcessInput(float x, float y, int modifier)
+bool cMouseCameraController::ProcessInput(float x, float y, int modifier)
 {
     if (modifier != 0) {
         int motion;
@@ -723,7 +657,7 @@ bool SP::cMouseCameraController_s007d_a2d0::ProcessInput(float x, float y, int m
 }
 
 // @ 0x007da910
-bool SP::cMouseCameraController_s007d_a2d0::StartDrag(int a, int b, int c, int d)
+bool cMouseCameraController::StartDrag(int a, int b, int c, int d)
 {
     mStartCameraTheta    = mCameraTheta.mCurrent;
     mStartCameraPhi      = mCameraPhi.mCurrent;
@@ -757,7 +691,7 @@ __forceinline EA::Swarm::cTransform::cTransform()
 // One step of the camera's smoothing: every animated value moves the fraction t towards its target.
 static float sPi = 3.1415927410125732f;   // 0x0153e5c0
 
-__forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline cSPVector3 Difference(const Vec3& a, const Vec3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 __forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
 
 __forceinline float WrapToRange(float v, float lo, float hi)
@@ -772,17 +706,17 @@ __forceinline float WrapToRange(float v, float lo, float hi)
     return v;
 }
 
-__forceinline void StepTowards(SP::tLerpAngle_s007d_a2d0& angle, float t)
+__forceinline void StepTowards(tLerpAngle& angle, float t)
 {
     angle.mCurrent = angle.mCurrent + WrapToRange(angle.mTarget - angle.mCurrent, -sPi, sPi) * t;
 }
 
-__forceinline void StepTowards(SP::tLerpVector3& v, float t)
+__forceinline void StepTowards(tLerpVector& v, float t)
 {
     AddTo(v.mCurrent, Scaled(Difference(v.mTarget, v.mCurrent), t));
 }
 
-__forceinline void StepTowards(SP::tLerpScalar& s, float t)
+__forceinline void StepTowards(tLerpScalar& s, float t)
 {
     const float d = s.mTarget - s.mCurrent;
     if (fabsf(d) < s.mMinChange)
@@ -792,7 +726,7 @@ __forceinline void StepTowards(SP::tLerpScalar& s, float t)
 }
 
 // @ 0x007da9f0
-void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
+void cMouseCameraController::Update(int a, void* ed)
 {
     SP::cViewer* const viewer = (SP::cViewer*)ed;
     if (mFieldOfView.mCurrent > 0.0f)

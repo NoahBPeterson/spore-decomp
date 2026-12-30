@@ -17,7 +17,7 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce2ba0@@YAPAUcTribePlanData_s00ce_2330@@PBU1@0PAU1@@Z  00ce2ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce2c10@@YAPAUPlannerGroup@@PAU1@00@Z  00ce2c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce2c70@@YGXPAUPlannerGroup@@0@Z  00ce2c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPTribePlanner.cpp  ?GetConfiguration@cTribePlanData_s00ce_2330@@QAEPAUcTribePlanConfiguration_s00ce_2330@@XZ  00ce2ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?GetConfiguration@cTribePlanData_s00ce_2330@@QAEPAUcTribePlanConfiguration@SP@@XZ  00ce2ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce30d0@@YAMPAUcTribePlannerContext_s00ce_2330@@IIIPAUbehavior_stimuli@@PAE@Z  00ce30d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3120@@YAMPAUcTribePlannerContext_s00ce_2330@@IIIPAUbehavior_stimuli@@PAE@Z  00ce3120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3170@@YAMPAUcTribePlannerContext_s00ce_2330@@IIIPAUbehavior_stimuli@@PAE@Z  00ce3170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -70,7 +70,7 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_HUNTING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUHuntState@@PAUWorkerFilter@@M@Z  00ce1c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?CopyPlannerGroups@@YA?AU?$EntryIterator@PAUEntry@port_00ce4e10_fix@@U12@@port_00ce4e10_fix@@U?$EntryIterator@PBUEntry@port_00ce4e10_fix@@$$CBU12@@2@0U12@UTag@2@@Z  00ce4ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  _FillPlannerGroups  00ce4d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribePlanner.cpp  ?GetTribePlanConfiguration@SP@@YAPAUcTribePlanConfiguration_s00ce_2330@@I@Z  00ce2d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?GetTribePlanConfiguration@SP@@YAPAUcTribePlanConfiguration@1@I@Z  00ce2d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?Read@cTribePlannerSerializable_s00ce63f0@@QAE_NPAH@Z  00ce63f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce2930@@YAPAUcTribePlanData_s00ce_2330@@PAU1@00@Z  00ce2930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FindFirstEligiblePlanStep@@YAIPAUcTribePlannerContext_s00ce_2330@@ID@Z  00ce2f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -84,5 +84,5 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_EQUIP_WORKERS_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAM@Z  00ce4380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3b60@@YA_NPAUPlannerContext_s00ce3b60@@HHHHPAUBuildToolState_s00ce3b60@@HM@Z  00ce3b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_EQUIP_WORKERS_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAMPAUWorkerFilter@@M@Z  00ce3eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribePlanner.cpp  ?LoadTuning@@YIXPAUcTribePlanConfiguration_s00cd_fea0@@@Z  00ce0150  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?LoadTuning@@YIXPAUcTribePlanConfiguration@SP@@@Z  00ce0150  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce2ab0@@YAXPAUcTribePlanData_s00ce_2330@@IPBU1@@Z  00ce2ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
