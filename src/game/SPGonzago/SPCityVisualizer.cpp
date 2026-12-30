@@ -10212,7 +10212,11 @@ __forceinline cSPVector3 DividedBy(const cSPVector3& v, const float& length)
     const float inverse = 1.0f / length;
     return cSPVector3(inverse * v.x, inverse * v.y, inverse * v.z);
 }
-__forceinline cSPVector3 Direction(const cSPVector3& v) { return DividedBy(v, (float)sqrt(SquaredLength(v) + 1e-8f)); }
+__forceinline cSPVector3 Direction(const cSPVector3& v)
+{
+    const cSPVector3 unit = DividedBy(v, (float)sqrt(SquaredLength(v) + 1e-8f));
+    return cSPVector3(unit.x, unit.y, unit.z);
+}
 __forceinline cSPVector3 UpAt(const cSPVector3& v)
 {
     const float scale = 1.0f / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f);
