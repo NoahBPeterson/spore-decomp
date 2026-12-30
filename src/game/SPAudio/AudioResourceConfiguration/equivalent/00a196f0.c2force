@@ -1,3 +1,0 @@
-# 0x00a196f0: c2's choices that make cl 15.00 build retail's bytes from AudioResourceConfiguration.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?ReadVariant@ResourceConfiguration@Audio@EA@@QAE_NPAVIStream@IO@3@AAUVariant@3@@Z 68
