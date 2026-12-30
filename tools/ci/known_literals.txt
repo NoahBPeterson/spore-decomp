@@ -1,48 +1,15 @@
 # Byte-exact functions that used a wrong string, number or table when tools/ci/literals.py landed (#2009).
 # function  address of retail's data  (ours, on 2026-12-30)  The list only shrinks: fix one, and a maintainer drops its line.
-004da440 01485378  1 (float) / 0x3f800000
-004e0400 01485378  1 (float) / 0x3f800000
-0055a550 013f431c  32 bytes: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00...
-0055a9d0 013f433c  24 bytes: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00...
-0055beb0 013f4890  "\n-get_key_params <SPID key name>\n   dump otdb parameters associated with the giv"
-005e89f0 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e92c0 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9440 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e94c0 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9930 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9a00 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9d50 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9f50 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005ea200 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-00608ff0 01486114  30 (float) / 0x41f00000
-0060a150 013ebb38  "EASTL/allocator.h"
-0060a600 013ebb38  "EASTL/allocator.h"
 006bbe50 0140a088  "App"
 00763490 0140e00c  36 bytes: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00...
-007de7d0 01412ad0  20 bytes: 00 00 20 42 00 00 34 42 00 00 48 42 00 00 5c 42...
 00843650 0141c5b0  """
 00888ef0 01427be0  702 bytes: 04 04 04 04 04 04 04 04 04 04 04 04 04 04 04 04...
-0089a6b0 013ebb38  "allocator"
-0090aed0 0143ac78  "xml=http://www.w3.org/XML/1998/namespace"
-0090af20 0143ac78  "xml=http://www.w3.org/XML/1998/namespace"
-00acf4c0 0145a28c  0.392156869 (float) / 0x3ec8c8c9
 00b324f0 014604c4  L"^p"
-00b6c2d0 01464c00  L"Simulator/HealthBar"
-00b76160 014650a4  -0.349065989 (float) / 0xbeb2b8c7
-00bf8a70 014692d8  96 bytes: a1 d6 db 2c 00 00 00 00 d0 26 82 00 00 00 00 00...
 00d51b60 01470f1c  5 (float) / 0x40a00000
-00e9e4f0 013ebb38  "Vector12"
-00e9e4f0 013f09b4  "vector.cpp"
-00eaefa0 013ebb38  "allocator.h"
 00fa3c10 015b1190  2 (float) / 0x40000000
-00ff1650 013f09b4  "EASTL"
-00ff18a0 013f09b4  "EASTL"
 01018810 01495948  1.6231561899185181 (double) / 0x3ff9f872a0000000
-010c44d0 014a3c30  "TriangleShp"
-010cdd30 0143cd94  0 (float) / 0x0
 011399e0 013ec4b0  216 bytes: 00 00 00 00 00 00 48 41 00 00 c8 41 00 00 16 42...
 01139fe0 013ec4b0  216 bytes: 00 00 00 00 00 00 48 41 00 00 c8 41 00 00 16 42...
-01173770 014ce5c8  1.52587891e-05 (float) / 0x37800000
 011a9db0 014e9cc8  "eng_lib.c"
 # generated matches (match/synth, match/clones.txt): placeholder text by design, until real source replaces them
 0056ec30 013f4680  "T_0056ec30"
