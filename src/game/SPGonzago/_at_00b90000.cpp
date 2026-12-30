@@ -5813,10 +5813,9 @@ __declspec(noinline) bool FUN_00b97720(Vec3_s00b97280* out, const Vec3_s00b97280
             return true;
         }
     } else {
-        Region_s00b97280** const first = (Region_s00b97280**)gPlanetGrid.mRegionsBegin;
+        Region_s00b97280** it = (Region_s00b97280**)gPlanetGrid.mRegionsBegin;
         Region_s00b97280** const end = (Region_s00b97280**)gPlanetGrid.mRegionsEnd;
-        Region_s00b97280** it = first;
-        if (first != end) {
+        if (gPlanetGrid.mRegionsBegin != gPlanetGrid.mRegionsEnd) {
             do {
                 Region_s00b97280* r = *it;
                 CubeCell_s00b97280 c;
