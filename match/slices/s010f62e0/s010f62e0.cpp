@@ -10,6 +10,7 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <stddef.h>
+#include "x87_helpers.h"
 #pragma intrinsic(__rdtsc)
 
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -430,18 +431,6 @@ void hk3AxisSweep::querySingleAabb(const hkAabb& aabb, hkArray<hkBroadPhaseHandl
 }
 
 // ---- shift all objects ---------------------------------------------------------------------------------------------
-// Rounds like the x87 fistp the original uses (round to nearest, ties to even).
-static __forceinline int hkFloatToInt(hkReal f)
-{
-	int i;
-	__asm
-	{
-		fld f
-		fistp i
-	}
-	return i;
-}
-
 // @ 0x010f6ce0
 void hk3AxisSweep::shiftAllObjects(const hkVector4& delta, hkVector4& newDelta,
                                    hkArray<hkBroadPhaseHandle*>& changedHandles)
@@ -454,11 +443,8 @@ void hk3AxisSweep::shiftAllObjects(const hkVector4& delta, hkVector4& newDelta,
 	local.w = delta.w;
 	for (int i = 0; i < 3; i++)
 	{
-		hkReal* d = &local.x + i;
-		const hkReal* s = &m_scale.x + i;
-		const hkUint32 u = hkUint32(hkFloatToInt(*d * *s)) & 0xfffffffeu;
-		offsets[i] = u;
-		*d = hkReal(int(u)) / *s;
+		offsets[i] = X87RoundToInt((&local.x)[i] * (&m_scale.x)[i]) & ~1;
+		(&local.x)[i] = hkReal(int(offsets[i])) / (&m_scale.x)[i];
 	}
 	newDelta.x = local.x;
 	newDelta.y = local.y;
@@ -475,21 +461,18 @@ void hk3AxisSweep::shiftAllObjects(const hkVector4& delta, hkVector4& newDelta,
 			const hkUint32 v = ep.m_value;
 			if ((int)v <= 1 || (int)v >= 0xfffc)
 				continue;
-			const int nv = (int)offset + (int)v;
+			int nv = (int)offset + (int)v;
 			if (nv < 0)
 			{
+				nv = v & 1;
 				changedHandles.pushBack(m_nodes.m_data[ep.m_nodeIndex].m_handle);
-				ep.m_value = BpInt(v & 1);
 			}
 			else if (nv >= 0xfffc)
 			{
+				nv = (v & 1) | 0xfffc;
 				changedHandles.pushBack(m_nodes.m_data[ep.m_nodeIndex].m_handle);
-				ep.m_value = BpInt((v & 1) | 0xfffc);
 			}
-			else
-			{
-				ep.m_value = BpInt(nv);
-			}
+			ep.m_value = BpInt(nv);
 		}
 	}
 }
