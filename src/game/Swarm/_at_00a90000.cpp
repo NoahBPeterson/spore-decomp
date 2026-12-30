@@ -3336,8 +3336,10 @@ static __forceinline void MoveNode(cParticleNode_s00a9_6cb0* node, const cEmitte
     Vector3& velocity = (Vector3&)node->mVelX;
     const cSpawnVector old(velocity.x, velocity.y, velocity.z);
     AddTo(velocity, Times((const Vector3&)emitter.mVelX, dt));
-    const float damping = 1.0f - emitter.mDesc->mField108 * dt;
-    ScaleBy(velocity, damping);
+    const cEmitterDesc* const desc = emitter.mDesc;
+    const float drag = desc->mField108;
+    const float loss = drag * dt;
+    ScaleBy(velocity, 1.0f - loss);
     const float half = Half(dt);
     cSpawnVector step = Sum(velocity, old);
     ScaleBy(step, half);
@@ -3365,7 +3367,8 @@ void SwarmCtrl::Update(float dt, float blend, UpdateCtx* ctx)
             dt = left;
     }
     const cSpawnVector origin(mOrigin.x, mOrigin.y, mOrigin.z);
-    if (LengthSquared(Difference(origin, mLastOrigin)) > g_fTeleportThreshold)
+    const float movedSquared = LengthSquared(Difference(origin, mLastOrigin));
+    if (movedSquared > g_fTeleportThreshold)
         mLastOrigin = origin;
     mRate = Blend(*(const EmitterRange*)mRateRange, blend) * mRateMul;
     const float size = Blend(*(const EmitterRange*)mSizeRange, blend) * mSizeMul;
@@ -3374,10 +3377,12 @@ void SwarmCtrl::Update(float dt, float blend, UpdateCtx* ctx)
     mSize = size;
     const u32 flags = mDesc->mFlags;
     if (HasBit(flags, 0) || HasBit(flags, 1)) {
-        if (mDesc->mpCurve[0] > mGlobals->mn08)
-            mRate *= mGlobals->mRate;
+        const EmitterForces* const globals = mGlobals;
+        if (mDesc->mpCurve[0] > globals->mn08)
+            mRate *= globals->mRate;
     } else {
-        mRate *= mGlobals->mRate;
+        const EmitterForces* const globals = mGlobals;
+        mRate *= globals->mRate;
     }
     mTime += dt;
     const float weightA = mDesc->mFieldF4;

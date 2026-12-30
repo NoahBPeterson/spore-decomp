@@ -1,7 +1,0 @@
-# 0x00a978d0: c2's choices that make cl 15.00 build retail's bytes from _at_00a90000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?Update@SwarmCtrl@@QAEXMMPAUUpdateCtx@@@Z 397
-swap ?Update@SwarmCtrl@@QAEXMMPAUUpdateCtx@@@Z 395
-swap ?Update@SwarmCtrl@@QAEXMMPAUUpdateCtx@@@Z 329
-swap ?Update@SwarmCtrl@@QAEXMMPAUUpdateCtx@@@Z 360
-swap ?Update@SwarmCtrl@@QAEXMMPAUUpdateCtx@@@Z 325
