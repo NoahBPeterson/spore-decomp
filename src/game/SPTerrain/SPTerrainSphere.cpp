@@ -14548,10 +14548,9 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
                 pU = verts[j].mPosition.x * s0;
                 pV = s1 * verts[j].mPosition.y;
                 pW = verts[j].mPosition.z * s2;
-                const float inv = 1.0f / p[2];
                 cSPVector2_s00fa_b2b0& to = poly[j].mPos;
-                to.x = (inv * p[0] + 1.0f) * 0.5f;
-                to.y = (inv * p[1] + 1.0f) * 0.5f;
+                to.x = (p[0] / p[2] + 1.0f) * 0.5f;
+                to.y = (p[1] / p[2] + 1.0f) * 0.5f;
                 poly[j].mTC = verts[j].mUV;
                 poly[j].mAlpha = verts[j].mIntensity;
             }
