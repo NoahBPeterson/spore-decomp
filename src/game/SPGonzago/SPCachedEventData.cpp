@@ -64,6 +64,9 @@ struct Vec {                    // eastl vector header; erased through the real 
     EA::AutoRefCount<EA::Trace::ILogReporter>* mCapacity;  // +0x08
     uint32_t mPad0c;            // +0x0c
     uint32_t mPad10;            // +0x10
+
+    typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> tRefVector;
+    __forceinline void clear() { ((tRefVector*)this)->erase(mBegin, mEnd); }
 };
 struct EmpireFlagsView {
     char     mPad[0x50];        // cEmpire.h lays mFlags at +0x4d due to unsigned char[4]; retail eastl::bitset<10> is 4-byte aligned at +0x50
@@ -74,7 +77,7 @@ struct EmpireMapNode {
     void*        mpLeft;        // +0x04
     void*        mpParent;      // +0x08
     uint32_t     mColor;        // +0x0c
-    void*        mId;           // +0x10
+    uint32_t     mId;           // +0x10, the empire id
     SP::cEmpire* mpEmpire;      // +0x14
 };
 struct EmpirePtrList {
@@ -104,14 +107,32 @@ struct Rbtree {                 // eastl set header
     uint32_t mField00;          // +0x00
     void*    mNode;             // +0x04  (self-referential anchor)
     void*    mNode2;            // +0x08
-    void*    mRoot;             // +0x0c
+    eastl::rbtree_node_base* mRoot;  // +0x0c
     union {
         uint32_t mSize;         // +0x10
         uint8_t  mSizeByte;     // +0x10
     };
     uint32_t mField14;          // +0x14
     uint32_t mField18;          // +0x18
-    void Nuke() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mRoot); }
+    void Nuke() { ((WorldMapStorage*)this)->DoNukeSubtree(mRoot); }
+    __forceinline void clear()
+    {
+        Nuke();
+        mNode     = &mNode;
+        mNode2    = &mNode;
+        mRoot     = 0;
+        mSizeByte = 0;
+        mField14  = 0;
+    }
+};
+
+// The space game messages this object listens for (names from the dev build).
+enum eCachedEventMessage {
+    kColonizedPlanetsChange  = 0x043f2583,
+    kPlayerAllyPlanetsChange = 0x043f2585,
+    kHomeWorldStarsChange    = 0x043f2586,
+    kGrobPlanetsChange       = 0x043f2591,
+    kNearbyEmpireStarsChange = 0x055bd8f7,
 };
 
 struct cCachedEventData {
@@ -189,12 +210,7 @@ void cCachedEventData::InsertRange(RbIter first, RbIter last)
 void cCachedEventData::RebuildInactivePlayersCache()
 {
     Rbtree* s = &mInactivePlayers;
-    ((WorldMapStorage*)s)->DoNukeSubtree((eastl::rbtree_node_base*)s->mRoot);
-    s->mNode  = &s->mNode;
-    s->mNode2 = &s->mNode;
-    s->mRoot  = 0;
-    s->mSizeByte = 0;
-    s->mField14 = 0;
+    s->clear();
 
     SP::cEmpire* playerEmpire = SP::GetPlayerEmpire();
     SP::cStarManager* starMgr = SP::StarManager();
@@ -204,15 +220,12 @@ void cCachedEventData::RebuildInactivePlayersCache()
     EmpireMapNode* end = (EmpireMapNode*)&allEmpires->mNode;
     while (it != end) {
         SP::cEmpire* empire = it->mpEmpire;
-        void* id = it->mId;
+        const uint32_t id = it->mId;
         if (empire != playerEmpire) {
             uint32_t flags = ((EmpireFlagsView*)empire)->mFlags;
             bool inactive = ((flags >> SP::cEmpire::kIsPlayerControlled) & 1) != 0;
             if (inactive) {
-                char result[8];
-                Rec1021230::InsertTag tag;
-                tag.c = 0;
-                ((Rec1021230*)s)->f_00a17a70(result, &id, tag);
+                s->insert(id);
             }
         }
         it = (EmpireMapNode*)RBTreeIncrement((RBNode*)it);
@@ -255,28 +268,23 @@ static __forceinline bool GetFloatProperty(const SP::cPropertyList* pList, uint3
     }
     return false;
 }
+static const uint32_t kNearbyEmpiresSearchRadius = 0x3f10658;  // tuning property, 30 by default
 struct cUniverseTuning { char pad00[0x10]; SP::cPropertyList* mpProperties; };   // what gSimUniverse holds at +0x10
 // @ 0x00fe6bc0
 void cCachedEventData::RebuildNearbyEmpireStarsCache()
 {
-    typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> tRefVector;
     Vec* const pStars = &mNearbyEmpireStars;
-    ((tRefVector*)pStars)->erase(pStars->mBegin, pStars->mEnd);
+    pStars->clear();
     Vec* const pKnownStars = &mNearbyKnownEmpireStars;
-    ((tRefVector*)pKnownStars)->erase(pKnownStars->mBegin, pKnownStars->mEnd);
+    pKnownStars->clear();
     Rbtree* const s = &mNearbyEmpires;
-    s->Nuke();
-    s->mNode  = &s->mNode;
-    s->mNode2 = &s->mNode;
-    s->mRoot  = 0;
-    s->mSizeByte = 0;
-    s->mField14 = 0;
+    s->clear();
 
     Rec1021230* const pActiveStar = (Rec1021230*)SP::GetActiveStarID();
     if (pActiveStar != 0) {
         SP::StarManager();
         float fRadius = 30.0f;
-        GetFloatProperty(((cUniverseTuning*)gSimUniverse)->mpProperties, 0x3f10658, fRadius);
+        GetFloatProperty(((cUniverseTuning*)gSimUniverse)->mpProperties, kNearbyEmpiresSearchRadius, fRadius);
 
         SP::cStarManager::tStarSearchCriteria criteria;
         criteria.acceptableStarTypes = 0x1fff;
@@ -305,7 +313,7 @@ void cCachedEventData::RebuildNearbyEmpireStarsCache()
 void cCachedEventData::RebuildAllyColonyPlanetCache()
 {
     Vec* v = &mPlayerAllyColonyPlanets;
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
+    v->clear();
 
     SP::cEmpire* empire = SP::GetPlayerEmpire();
     if (empire == 0)
@@ -329,24 +337,18 @@ void cCachedEventData::RebuildPlayerColonyPlanetCache()
 {
     SP::cEmpire* playerEmpire = SP::GetPlayerEmpire();
     if (playerEmpire != 0) {
-        typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> tRefVector;
         Vec* const pColonies = &mColonizedPlanetList;
-        ((tRefVector*)pColonies)->erase(pColonies->mBegin, mColonizedPlanetList.mEnd);
+        pColonies->clear();
         ((SP::cEmpire_s00c3_3ab0*)playerEmpire)->CollectColonizable_344f0((EVec*)pColonies, 0);
 
         Rbtree* const pLocalEmpires = &mLocalEmpires;
-        pLocalEmpires->Nuke();
-        pLocalEmpires->mNode = &pLocalEmpires->mNode;
-        pLocalEmpires->mNode2 = &pLocalEmpires->mNode;
-        pLocalEmpires->mRoot = 0;
-        pLocalEmpires->mSizeByte = 0;
-        pLocalEmpires->mField14 = 0;
+        pLocalEmpires->clear();
 
         SP::StarManager();
         SP::cPropertyList* pProperties = ((cUniverseTuning*)gSimUniverse)->mpProperties;
         if (pProperties != 0) {
             const EA::Variant* pProp;
-            pProperties->GetProperty(0x03f10658, &pProp);
+            pProperties->GetProperty(kNearbyEmpiresSearchRadius, &pProp);
         }
 
         mLoyaltyBoostedPlanetCount = 0;
@@ -384,18 +386,18 @@ bool cCachedEventData::HandleMessage(unsigned int msg, void* arg)
 {
     (void)arg;
     switch (msg) {
-    case 0x043f2586u: {
+    case kHomeWorldStarsChange: {
         Vec* v = &mHomeworldStarsList;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
+        v->clear();
         FUN_00fe3b90((tBadgeVec*)&mHomeworldStarsList);
         return true;
     }
-    case 0x043f2583u:
-    case 0x055bd8f7u:
+    case kColonizedPlanetsChange:
+    case kNearbyEmpireStarsChange:
         RebuildNearbyEmpireStarsCache();
         RebuildPlayerColonyPlanetCache();
         return true;
-    case 0x043f2585u:
+    case kPlayerAllyPlanetsChange:
         RebuildAllyColonyPlanetCache();
         return true;
     default:
@@ -406,57 +408,15 @@ bool cCachedEventData::HandleMessage(unsigned int msg, void* arg)
 // @ 0x00fe7020
 void cCachedEventData::Flush()
 {
-    {
-        Vec* v = &mColonizedPlanetList;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    }
-    {
-        Vec* v = &mPlayerAllyColonyPlanets;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    }
-    {
-        Vec* v = &mHomeworldStarsList;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    }
-    {
-        Vec* v = &mGrobPlanetList;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    }
-    {
-        Vec* v = &mNearbyEmpireStars;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    }
-    {
-        Vec* v = &mNearbyKnownEmpireStars;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    }
-    {
-        Rbtree* s = &mNearbyEmpires;
-        ((WorldMapStorage*)s)->DoNukeSubtree((eastl::rbtree_node_base*)s->mRoot);
-        s->mNode  = &s->mNode;
-        s->mNode2 = &s->mNode;
-        s->mRoot  = 0;
-        s->mSizeByte = 0;
-        s->mField14 = 0;
-    }
-    {
-        Rbtree* s = &mLocalEmpires;
-        ((WorldMapStorage*)s)->DoNukeSubtree((eastl::rbtree_node_base*)s->mRoot);
-        s->mNode  = &s->mNode;
-        s->mNode2 = &s->mNode;
-        s->mRoot  = 0;
-        s->mSizeByte = 0;
-        s->mField14 = 0;
-    }
-    {
-        Rbtree* s = &mInactivePlayers;
-        ((WorldMapStorage*)s)->DoNukeSubtree((eastl::rbtree_node_base*)s->mRoot);
-        s->mNode  = &s->mNode;
-        s->mNode2 = &s->mNode;
-        s->mRoot  = 0;
-        s->mSizeByte = 0;
-        s->mField14 = 0;
-    }
+    mColonizedPlanetList.clear();
+    mPlayerAllyColonyPlanets.clear();
+    mHomeworldStarsList.clear();
+    mGrobPlanetList.clear();
+    mNearbyEmpireStars.clear();
+    mNearbyKnownEmpireStars.clear();
+    mNearbyEmpires.clear();
+    mLocalEmpires.clear();
+    mInactivePlayers.clear();
 }
 
 // @ 0x00fe7100
@@ -466,10 +426,7 @@ void cCachedEventData::Prime()
     RebuildPlayerColonyPlanetCache();
     RebuildAllyColonyPlanetCache();
 
-    {
-        Vec* v = &mGrobPlanetList;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    }
+    mGrobPlanetList.clear();
 
     void* sm = SP::StarManager();
     void* o  = ((cStarManager_s00ba_8830*)sm)->GetByFieldID();
