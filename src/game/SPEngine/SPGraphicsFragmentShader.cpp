@@ -20,6 +20,7 @@ extern char  g_1619530;   // 0x1619530
 #include <ctype.h>
 #include <stdio.h>
 void operator delete[](void*);  // 0x00f47380
+#include "SP/EastlStandIns.h"
 
 // ---- items of slice s006fc540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IO;
@@ -43,8 +44,11 @@ struct ShaderSlot {          // 0x14 bytes
   FragRec* mpCap;            // +0x08
   uint32_t mField0C;         // +0x0c
   uint32_t mField10;         // +0x10
-  ShaderSlot();              // 0x006e5790 (zeroes +0x0c and +0x10) - the iterator's ctor argument
-  ~ShaderSlot();             // 0x007a41a0 (empty) - the iterator's dtor argument
+  ShaderSlot();              // 0x006e5790 (zeroes the three pointers)
+  ~ShaderSlot() {            // 0x007a41a0, free only an owned buffer
+      if (mpBegin)
+          vp_e770::VectorAllocator().deallocate(mpBegin, (mpCap - mpBegin) * sizeof(FragRec));
+  }
 };
 struct cFragmentShader {
   cFragmentShader();           // 0x006fd280: zeroes +0x38..+0x44, then constructs both slot arrays
@@ -119,10 +123,16 @@ bool cFragmentShader::Write(EA::IO::IStream* io)
     return true;
 }
 
+#ifdef SP_FRAGMENT_UNWIND
+#pragma code_seg(push, ".text$fragment")
+#endif
 // @ 0x006fd1b0
 cFragmentShader::~cFragmentShader()
 {
 }
+#ifdef SP_FRAGMENT_UNWIND
+#pragma code_seg(pop)
+#endif
 
 // @ 0x006fd280
 cFragmentShader::cFragmentShader()

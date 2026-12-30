@@ -12,7 +12,7 @@
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ResetVertexShaderCache@@YAXXZ  006fefa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ClearVertexFragmentInfo@@YAXH@Z  006ff680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?InitVertexFragmentInfo@@YIPAXPAUcVertexFragmentInfo@?A0xaf7a7439@@@Z  006fe7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?DestroyVertexFragmentInfo@@YIXPAUcVertexFragmentInfo@?A0xaf7a7439@@@Z  006fe830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ??1cVertexFragmentInfo@?A0xaf7a7439@@QAE@XZ  006fe830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?UpdateShaderConstants@@YAXID@Z  006fe230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ClearVsParams@@YAXXZ  006fe890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?SelectVertexShader@@YA_NPAXPBD@Z  006feee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -25,3 +25,4 @@
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?FindOrCreateVertexShader@@YAHPAX0@Z  006fec40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?FUN_006ff170@@YAXPAVIStream@IO@EA@@@Z  006ff170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ReadVSFragments@@YAXPAX@Z  006ff3f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  __unwindfunclet$??1cFragmentShader@@QAE@XZ$0  0120f790  /Ob2 /Oi /Oy /MD /EHsc /TP /arch:SSE /GS- /Isrc/game/include /DSP_FRAGMENT_UNWIND /fp:fast
