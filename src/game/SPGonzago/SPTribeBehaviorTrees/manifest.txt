@@ -259,3 +259,4 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?EquipToolTick@@YA_NPAUcAttacker@nTribeAttack@@HHHHPAUEquipToolState@@@Z  00dab510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?Rehash@HTable2_s00dae980@@QAEXI@Z  00daee00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?RemoveEntity@cGroupMovement_s00db_6e60@@QAEXPAVcLocomotiveObject_s00db_6e60@@@Z  00db6fa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_GATHER_FOOD_Tick@@YA_NPAUcGatherer@nTribeGather@@HHHHPAUcGatherState@2@HM@Z  00dbd4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
