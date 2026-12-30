@@ -8563,8 +8563,8 @@ struct Player_00bf8a70 {
 __forceinline Player_00bf8a70* GetPlayer_00bf8a70() { return (Player_00bf8a70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization(); }
 struct SuperweaponImage { uint32_t mImage; int mPad04; };
 extern const SuperweaponImage kSuperweaponImages[12] = {              // 0x014692d8
-    { 0x2cdbd6a1, 0 }, { 0x008226d0, 0 }, { 0x36213c6a, 0 }, { 0x045cdf1a, 4 }, { 0xfd05ab6d, -1 }, { 0x81299805, -1 },
-    { 0x3221e759, 1 }, { 0x08a91f1e, 0 }, { 0xfc716a94, -1 }, { 0xc0617b2f, -1 }, { 0x0756d422, 0 }, { 0x4a78672c, 0 },
+    { 0x2cdbd6a1, 0 }, { 0x008226d0, 0 }, { 0x36213c6a, 0 }, { 0x045cdf1a, 0 }, { 0xfd05ab6d, -1 }, { 0x81299805, -1 },
+    { 0x3221e759, 0 }, { 0x08a91f1e, 0 }, { 0xfc716a94, -1 }, { 0xc0617b2f, -1 }, { 0x0756d422, 0 }, { 0x4a78672c, 0 },
 };
 struct cCivilization_s00bf8a70 {
     u8    pad00[0x89];
