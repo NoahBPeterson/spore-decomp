@@ -34,7 +34,6 @@ static __forceinline void FUN_01160300(int dst, int src, float a, float b, int n
 static __forceinline void FUN_01160300(float* dst, const float* src, float from, float step, int count) { FUN_01160300(dst, (float*)src, from, step, count); }
 void __cdecl FUN_011600e0(float* src, float* dst, float a, float b, int n);           // 0x011600e0
 static __forceinline void FUN_011600e0(void* dst, int src, float a, float b, unsigned int n) { FUN_011600e0((float*)dst, (float*)src, a, b, (int)n); }
-void __fastcall FUN_01151ec0(int self);                                                  // 0x01151ec0
 void eastl_insert(void* vec, void* pos, int value);                                      // 0x011e0744
 void* FUN_01143430(int a, int b, int c, void* name, void* obj, void* sys);                // 0x01143430
 void  FUN_01168580(void* p);                                                             // 0x01168580
@@ -1086,101 +1085,8 @@ void cRibbonEmitter::ComputeCurve()
 // ---------------------------------------------------------------------------
 // Typesetter glyph-run helpers (0x01151ec0 .. 0x01152b50)
 // ---------------------------------------------------------------------------
-// @ 0x01151ec0
-void __fastcall FUN_01151ec0(int param_1)
-{
-	float fVar1 = *(float*)(param_1 + 0x30);
-	float fVar8 = *(float*)(param_1 + 0x28) * 0.017453292f;
-	char  cVar5 = *(char*)(param_1 + 0x21);
-	float fVar2 = *(float*)(param_1 + 0x38);
-	float fVar3 = *(float*)(param_1 + 0x40);
-
-	if (cVar5 != 2) {
-		float fVar10 = *(float*)(param_1 + 0x6c);
-		float fVar9  = (fVar10 + fVar8) * 0.15915494f;
-		fVar8 = sqrtf(1.0f - fVar1 * fVar1);
-		*(float*)(param_1 + 0xd4) = *(float*)(param_1 + 0xbc) * fVar8;
-		*(float*)(param_1 + 0xd8) = *(float*)(param_1 + 0xc0) * fVar8;
-		*(float*)(param_1 + 0xdc) = *(float*)(param_1 + 0xc4) * fVar8;
-		*(float*)(param_1 + 0xe0) = *(float*)(param_1 + 0xc8) * fVar8;
-		*(float*)(param_1 + 0xe4) = fVar8 * *(float*)(param_1 + 0xcc);
-		*(int*)(param_1 + 0xe8)   = *(int*)(param_1 + 0x48);
-
-		double dVar11 = iat_floor((double)fVar9);
-		float fVar6 = (float)(((double)fVar9 - dVar11) * 6.2831855 - (double)fVar10);
-		float fVar4;
-		{
-			float s = (float)sin((double)fVar6);
-			fVar9 = s;
-			float c = (float)cos((double)fVar6);
-			fVar4 = c;
-		}
-		if (fVar10 <= fVar6) {
-			if (*(float*)(param_1 + 0x70) <= fVar6) {
-				if (6.2831855f - *(float*)(param_1 + 0x70) <= fVar6) {
-					fVar8  = *(float*)(param_1 + 0xb0) * fVar4 + *(float*)(param_1 + 0xac) * fVar9;
-					fVar10 = *(float*)(param_1 + 0xb8) * fVar4 + *(float*)(param_1 + 0xb4) * fVar9;
-					fVar2 = 1.0f / sqrtf(fVar8 * fVar8 + fVar10 * fVar10);
-					*(float*)(param_1 + 0xdc) = (fVar8 * fVar2) * fVar1 + *(float*)(param_1 + 0xdc);
-					*(float*)(param_1 + 0xd4) = (fVar10 * fVar2) * fVar1 + *(float*)(param_1 + 0xd4);
-				} else {
-					fVar8  = *(float*)(param_1 + 0xa0) * fVar4 + *(float*)(param_1 + 0x9c) * fVar9;
-					fVar10 = *(float*)(param_1 + 0xa8) * fVar4 + *(float*)(param_1 + 0xa4) * fVar9;
-					fVar2 = 1.0f / sqrtf(fVar8 * fVar8 + fVar10 * fVar10);
-					*(float*)(param_1 + 0xe0) = (fVar8 * fVar2) * fVar1 + *(float*)(param_1 + 0xe0);
-					*(float*)(param_1 + 0xdc) = (fVar10 * fVar2) * fVar1 + *(float*)(param_1 + 0xdc);
-				}
-			} else {
-				fVar8  = *(float*)(param_1 + 0x90) * fVar4 + *(float*)(param_1 + 0x8c) * fVar9;
-				fVar10 = *(float*)(param_1 + 0x98) * fVar4 + *(float*)(param_1 + 0x94) * fVar9;
-				fVar2 = 1.0f / sqrtf(fVar8 * fVar8 + fVar10 * fVar10);
-				*(float*)(param_1 + 0xd8) = (fVar8 * fVar2) * fVar1 + *(float*)(param_1 + 0xd8);
-				*(float*)(param_1 + 0xe0) = (fVar10 * fVar2) * fVar1 + *(float*)(param_1 + 0xe0);
-			}
-		} else {
-			float local_14 = *(float*)(param_1 + 0x80) * fVar4 + *(float*)(param_1 + 0x7c) * fVar9;
-			float local_10 = *(float*)(param_1 + 0x88) * fVar4 + *(float*)(param_1 + 0x84) * fVar9;
-			float local_c  = 0.0f;
-			if (cVar5 == 6) {
-				local_c = local_10;
-				if (local_14 < local_10) {
-					local_c = local_14;
-				}
-				local_c = local_c * fVar2;
-				local_14 = local_14 - local_c;
-				local_10 = local_10 - local_c;
-				local_c = *(float*)(param_1 + 0x74) * local_c;
-			}
-			fVar2 = 1.0f / sqrtf(local_14 * local_14 + (local_10 * local_10 + local_c * local_c));
-			*(float*)(param_1 + 0xd4) = (local_14 * fVar2) * fVar1 + *(float*)(param_1 + 0xd4);
-			*(float*)(param_1 + 0xd8) = (local_10 * fVar2) * fVar1 + *(float*)(param_1 + 0xd8);
-			*(float*)(param_1 + 0xe4) = fVar1 * (fVar2 * local_c) + *(float*)(param_1 + 0xe4);
-		}
-
-		fVar1  = *(float*)(param_1 + 0xe0);
-		fVar9  = *(float*)(param_1 + 0xe4);
-		fVar2  = *(float*)(param_1 + 0xd8);
-		fVar8  = *(float*)(param_1 + 0xd4);
-		fVar10 = *(float*)(param_1 + 0xdc);
-		fVar3 = (1.0f / sqrtf(fVar10 * fVar10 +
-		                      (fVar8 * fVar8 + (fVar2 * fVar2 + (fVar9 * fVar9 + fVar1 * fVar1))))) *
-		        fVar3;
-		*(float*)(param_1 + 0xe4) = fVar3 * fVar9;
-		*(float*)(param_1 + 0xd4) = fVar8 * fVar3;
-		*(float*)(param_1 + 0xd8) = fVar2 * fVar3;
-		*(float*)(param_1 + 0xdc) = fVar10 * fVar3;
-		*(float*)(param_1 + 0xe0) = fVar1 * fVar3;
-		return;
-	}
-
-	float s = (float)sin((double)fVar8);
-	float c = (s + 1.0f) * 0.5f;
-	float fVar7 = fVar3;
-	*(float*)(param_1 + 0xd4) = sqrtf(1.0f - c) * fVar7;
-	*(float*)(param_1 + 0xd8) = sqrtf(c) * fVar7;
-}
-
 struct TS {
+	void UpdateWeights();   // 0x01151ec0
 	void FUN_011523c0(cVertexBuffer* pSrc, cVertexBuffer* pDst, float* previous);
 	int  FUN_011529d0(int param_2);
 	u8     mPad00[0x21];
@@ -1201,9 +1107,91 @@ struct TS {
 	float  mLast38;
 	float  mLast40;
 	float  mLast48;
-	u8     mPad64[0xd4 - 0x64];
+	u8     mPad64[0x6c - 0x64];
+	float  mFrontAngle;      // +0x6c, half the angle between the front speakers
+	float  mSideAngle;       // +0x70
+	float  mCentreScale;     // +0x74
+	u8     mPad78[4];
+	float  mFrontPair[2][2]; // +0x7c, the inverse matrix of each pair of neighbouring speakers
+	float  mRightPair[2][2]; // +0x8c
+	float  mRearPair[2][2];  // +0x9c
+	float  mLeftPair[2][2];  // +0xac
+	float  mAmbient[5];      // +0xbc, the weights of sound without a direction
+	u8     mPadd0[4];
 	float  mWeights[6];      // +0xd4
 };
+
+#pragma intrinsic(sin, cos, sqrt)
+// The weight of the voice in each speaker: the part with a direction goes to the two speakers around the angle.
+// @ 0x01151ec0
+void TS::UpdateWeights()
+{
+	float angle = mAngle * 0.017453292f;
+	const float focus = mParam30;
+	const int channels = mChannels;
+	const float centre = mParam38;
+	const float gain = mParam40;
+	if (channels == 2) {
+		const float t = (sinf(angle) + 1.0f) * 0.5f;
+		mWeights[0] = sqrtf(1.0f - t) * gain;
+		mWeights[1] = sqrtf(t) * gain;
+		return;
+	}
+	const float ambient = sqrtf(1.0f - focus * focus);
+	mWeights[0] = mAmbient[0] * ambient;
+	mWeights[1] = mAmbient[1] * ambient;
+	mWeights[2] = mAmbient[2] * ambient;
+	mWeights[3] = mAmbient[3] * ambient;
+	mWeights[4] = mAmbient[4] * ambient;
+	const float front = mFrontAngle;
+	angle = (angle + front) * 0.15915494f;
+	mWeights[5] = mParam48;
+	angle = (angle - (float)iat_floor(angle)) * 6.2831855f - front;
+	float k = 0.0f;
+	const float s = sinf(angle);
+	const float c = cosf(angle);
+	if (angle < front) {
+		float a = mFrontPair[0][1] * c + mFrontPair[0][0] * s;
+		float b = mFrontPair[1][1] * c + mFrontPair[1][0] * s;
+		float d = 0.0f;
+		if (channels == 6) {
+			const float m = ((a < b) ? a : b) * centre;
+			a -= m;
+			b -= m;
+			d = mCentreScale * m;
+		}
+		k = 1.0f / sqrtf(a * a + b * b + d * d);
+		mWeights[0] += a * k * focus;
+		mWeights[1] += b * k * focus;
+		mWeights[4] += d * k * focus;
+	} else if (angle < mSideAngle) {
+		const float a = mRightPair[0][1] * c + mRightPair[0][0] * s;
+		const float b = mRightPair[1][1] * c + mRightPair[1][0] * s;
+		k = 1.0f / sqrtf(a * a + b * b);
+		mWeights[1] += a * k * focus;
+		mWeights[3] += b * k * focus;
+	} else if (angle < 6.2831855f - mSideAngle) {
+		const float a = mRearPair[0][1] * c + mRearPair[0][0] * s;
+		const float b = mRearPair[1][1] * c + mRearPair[1][0] * s;
+		k = 1.0f / sqrtf(a * a + b * b);
+		mWeights[3] += a * k * focus;
+		mWeights[2] += b * k * focus;
+	} else {
+		const float a = mLeftPair[0][1] * c + mLeftPair[0][0] * s;
+		const float b = mLeftPair[1][1] * c + mLeftPair[1][0] * s;
+		k = 1.0f / sqrtf(a * a + b * b);
+		mWeights[2] += a * k * focus;
+		mWeights[0] += b * k * focus;
+	}
+	k = 1.0f / sqrtf(mWeights[3] * mWeights[3] + mWeights[4] * mWeights[4] + mWeights[1] * mWeights[1] + mWeights[0] * mWeights[0] + mWeights[2] * mWeights[2]);
+	k = k * gain;
+	mWeights[0] *= k;
+	mWeights[1] *= k;
+	mWeights[2] *= k;
+	mWeights[3] *= k;
+	mWeights[4] *= k;
+}
+#pragma function(sin, cos, sqrt)
 
 // @ 0x011523c0
 void TS::FUN_011523c0(cVertexBuffer* pSrc, cVertexBuffer* pDst, float* previous)
@@ -1238,7 +1226,7 @@ int __cdecl FUN_011526a0(int param_1, int param_2, char param_3)
 	TS* const self = (TS*)param_1;
 	if (param_3 != 0) {
 		((cRibbonEmitter*)self)->ComputeCurve();
-		FUN_01151ec0(param_1);
+		self->UpdateWeights();
 	}
 	float angle = self->mAngle * 0.017453292f;
 	float f30 = self->mParam30, f38 = self->mParam38, f40 = self->mParam40, f48 = self->mParam48;
@@ -1270,7 +1258,7 @@ int __cdecl FUN_011526a0(int param_1, int param_2, char param_3)
 			((cRibbonEmitter*)self)->ComputeCurve();
 		for (u32 i = 0; i < channels; i++)
 			previous[i] = self->mWeights[i];
-		FUN_01151ec0(param_1);
+		self->UpdateWeights();
 		self->mLastAngle = angle;
 		self->mLast30 = f30;
 		self->mLast38 = f38;
