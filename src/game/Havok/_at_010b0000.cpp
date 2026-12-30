@@ -1531,54 +1531,24 @@ static HK_FORCE_INLINE float clampFrictionImpulse(hkJacobianFrictionSchema_s010b
 	return impulse;
 }
 
-// Per-substep integration of the accumulated velocities (shared by both accumulator types).
-static HK_FORCE_INLINE void integrateAccumulator(hkVelocityAccumulator_s010b8b30& acc, float integrateFactor,
-                                        const hkVector4& gravity, bool lastStep, float finalScale)
+static HK_FORCE_INLINE void vSub4(hkVector4& r, const hkVector4& a, const hkVector4& b)
 {
-	hkVector4 dLin, dAng;
-	dLin.x = acc.m_linearVel.x - acc.m_sumLinearVel.x;
-	dLin.y = acc.m_linearVel.y - acc.m_sumLinearVel.y;
-	dLin.z = acc.m_linearVel.z - acc.m_sumLinearVel.z;
-	dLin.w = acc.m_linearVel.w - acc.m_sumLinearVel.w;
-	dAng.x = acc.m_angularVel.x - acc.m_sumAngularVel.x;
-	dAng.y = acc.m_angularVel.y - acc.m_sumAngularVel.y;
-	dAng.z = acc.m_angularVel.z - acc.m_sumAngularVel.z;
-	dAng.w = acc.m_angularVel.w - acc.m_sumAngularVel.w;
+	r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w;
+}
 
-	acc.m_sumLinearVel.x = dLin.x * integrateFactor + acc.m_sumLinearVel.x;
-	acc.m_sumLinearVel.y = dLin.y * integrateFactor + acc.m_sumLinearVel.y;
-	acc.m_sumLinearVel.z = dLin.z * integrateFactor + acc.m_sumLinearVel.z;
-	acc.m_sumLinearVel.w = dLin.w * integrateFactor + acc.m_sumLinearVel.w;
-	acc.m_sumAngularVel.x = dAng.x * integrateFactor + acc.m_sumAngularVel.x;
-	acc.m_sumAngularVel.y = dAng.y * integrateFactor + acc.m_sumAngularVel.y;
-	acc.m_sumAngularVel.z = dAng.z * integrateFactor + acc.m_sumAngularVel.z;
-	acc.m_sumAngularVel.w = dAng.w * integrateFactor + acc.m_sumAngularVel.w;
+static HK_FORCE_INLINE void vAddTo4(hkVector4& r, const hkVector4& a)
+{
+	r.x = r.x + a.x; r.y = r.y + a.y; r.z = r.z + a.z; r.w = r.w + a.w;
+}
 
-	if (lastStep)
-	{
-		// Final substep: scale the summed velocities; the velocities keep only the last delta.
-		acc.m_sumLinearVel.x *= finalScale;
-		acc.m_sumLinearVel.y *= finalScale;
-		acc.m_sumLinearVel.z *= finalScale;
-		acc.m_sumLinearVel.w *= finalScale;
-		acc.m_sumAngularVel.x *= finalScale;
-		acc.m_sumAngularVel.y *= finalScale;
-		acc.m_sumAngularVel.z *= finalScale;
-		acc.m_sumAngularVel.w *= finalScale;
-	}
-	else
-	{
-		dAng.x = dAng.x + acc.m_sumAngularVel.x;
-		dAng.y = dAng.y + acc.m_sumAngularVel.y;
-		dAng.z = dAng.z + acc.m_sumAngularVel.z;
-		dAng.w = dAng.w + acc.m_sumAngularVel.w;
-		dLin.x = (dLin.x + acc.m_sumLinearVel.x) + gravity.x;
-		dLin.y = (dLin.y + acc.m_sumLinearVel.y) + gravity.y;
-		dLin.z = (dLin.z + acc.m_sumLinearVel.z) + gravity.z;
-		dLin.w = (dLin.w + acc.m_sumLinearVel.w) + gravity.w;
-	}
-	acc.m_linearVel = dLin;
-	acc.m_angularVel = dAng;
+static HK_FORCE_INLINE void vAddMul4(hkVector4& r, const hkVector4& a, float s)
+{
+	r.x = a.x * s + r.x; r.y = a.y * s + r.y; r.z = a.z * s + r.z; r.w = a.w * s + r.w;
+}
+
+static HK_FORCE_INLINE void vAbs4(hkVector4& r, const hkVector4& a)
+{
+	r.x = fabsf(a.x); r.y = fabsf(a.y); r.z = fabsf(a.z); r.w = fabsf(a.w);
 }
 
 static HK_FORCE_INLINE void scaleVector(hkVector4& v, float s)
@@ -1588,25 +1558,70 @@ static HK_FORCE_INLINE void scaleVector(hkVector4& v, float s)
 
 static HK_FORCE_INLINE void setZero(hkVector4& v)
 {
-	v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; v.w = 0.0f;
+	v.x = v.y = v.z = v.w = 0.0f;
+}
+
+// Bit 3 = x, bit 2 = y, bit 1 = z, bit 0 = w: set where the component is greater than s.
+static HK_FORCE_INLINE int compareGreaterThan4(const hkVector4& v, float s)
+{
+	const bool x = s < v.x;
+	const bool y = s < v.y;
+	const bool z = s < v.z;
+	const bool w = s < v.w;
+	return (x << 3) | (y << 2) | (z << 1) | (int)w;
+}
+
+// Per-substep integration of the accumulated velocities (shared by both accumulator types).
+static HK_FORCE_INLINE void integrateAccumulator(hkVelocityAccumulator_s010b8b30& acc, float integrateFactor,
+                                        const hkVector4& gravity, bool lastStep, float finalScale)
+{
+	HK_ALIGNED_VECTOR4 dLin;
+	HK_ALIGNED_VECTOR4 dAng;
+	vSub4(dLin, acc.m_linearVel, acc.m_sumLinearVel);
+	vSub4(dAng, acc.m_angularVel, acc.m_sumAngularVel);
+
+	vAddMul4(acc.m_sumLinearVel, dLin, integrateFactor);
+	vAddMul4(acc.m_sumAngularVel, dAng, integrateFactor);
+
+	if (lastStep)
+	{
+		// Final substep: scale the summed velocities; the velocities keep only the last delta.
+		scaleVector(acc.m_sumLinearVel, finalScale);
+		scaleVector(acc.m_sumAngularVel, finalScale);
+	}
+	else
+	{
+		vAddTo4(dLin, acc.m_sumLinearVel);
+		vAddTo4(dAng, acc.m_sumAngularVel);
+		vAddTo4(dLin, gravity);
+	}
+	acc.m_linearVel = dLin;
+	acc.m_angularVel = dAng;
 }
 
 // Deactivation check of a dynamic body before integration.
 static HK_FORCE_INLINE void checkDeactivation(const hkSolverInfo_s010b8b30& info, hkVelocityAccumulator_s010b8b30& acc)
 {
-	const hkSolverInfo_s010b8b30::DeactivationInfo_s010b8b30& d = info.m_deactivationInfo[acc.m_deactivationClass];
-	float vx = d.m_angularVelocityThresholdInv * fabsf(acc.m_angularVel.x) + d.m_linearVelocityThresholdInv * fabsf(acc.m_linearVel.x);
-	float vy = d.m_angularVelocityThresholdInv * fabsf(acc.m_angularVel.y) + d.m_linearVelocityThresholdInv * fabsf(acc.m_linearVel.y);
-	float vz = d.m_angularVelocityThresholdInv * fabsf(acc.m_angularVel.z) + d.m_linearVelocityThresholdInv * fabsf(acc.m_linearVel.z);
+	HK_ALIGNED_VECTOR4 absLin;
+	HK_ALIGNED_VECTOR4 absAng;
+	vAbs4(absLin, acc.m_linearVel);
+	vAbs4(absAng, acc.m_angularVel);
 
-	float one = info.m_one;
-	if (one < vz || one < vy || one < vx)
+	const hkSolverInfo_s010b8b30::DeactivationInfo_s010b8b30& d = info.m_deactivationInfo[acc.m_deactivationClass];
+	const float linThreshold = d.m_linearVelocityThresholdInv;
+	const float angThreshold = d.m_angularVelocityThresholdInv;
+	HK_ALIGNED_VECTOR4 v;
+	HK_ALIGNED_VECTOR4 vAng;
+	vScaled4(v, absLin, linThreshold);
+	vScaled4(vAng, absAng, angThreshold);
+	vAddTo4(v, vAng);
+
+	if (compareGreaterThan4(v, info.m_one) & 0xe)
 	{
 		acc.m_deactivationCounter = d.m_stepsToDeactivate;     // clearly moving
 		return;
 	}
-	float t = d.m_relativeSleepVelocityThreshold;
-	if (t < vz || t < vy || t < vx)
+	if (compareGreaterThan4(v, d.m_relativeSleepVelocityThreshold) & 0xe)
 	{
 		// slow: damp the velocities
 		scaleVector(acc.m_angularVel, d.m_slowObjectVelocityMultiplier);
@@ -2097,23 +2112,24 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 			hkVelocityAccumulator_s010b8b30* acc = accumulators;
 			for (;;)
 			{
-				hkUint8 type = acc->m_type;
-				if (type == hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY)
+				switch (acc->m_type)
 				{
+				case hkVelocityAccumulator_s010b8b30::HK_KEYFRAMED_RIGID_BODY:
+					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, hkVector4_zero, lastStep, finalScale);
+					acc++;
+					continue;
+				case hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY:
 					checkDeactivation(info, *acc);
 					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, gravity, lastStep, finalScale);
 					acc++;
-				}
-				else if (type == hkVelocityAccumulator_s010b8b30::HK_KEYFRAMED_RIGID_BODY)
-				{
-					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, hkVector4_zero, lastStep, finalScale);
-					acc++;
-				}
-				else if (type == hkVelocityAccumulator_s010b8b30::HK_END)
-				{
+					continue;
+				case hkVelocityAccumulator_s010b8b30::HK_END:
 					break;
+				default:
+					// any other type: the original spins re-reading the same entry
+					continue;
 				}
-				// any other type: the original spins re-reading the same entry
+				break;
 			}
 		}
 		step++;
