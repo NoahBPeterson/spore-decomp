@@ -1,1 +1,2 @@
 slices/s010a5c20/s010a5c20.cpp  ?finishAddAndGetNextJob@hkJobQueue@@QAEHHHHAAUhkJobQueueEntry@@H@Z  010a6110  /vc71 /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s010a5c20/s010a5c20.cpp  ?finishJobAndGetNextJob@hkJobQueue@@QAEHHPBUhkJobQueueEntry@@AAU2@PAXH@Z  010a5c20  /vc71 /O2 /MD /Gy /TP /arch:SSE /fp:fast
