@@ -64,21 +64,36 @@ def report(before, after):
                                        " and %d more" % (len(vas) - 60) if len(vas) > 60 else ""))
 
 
-def findings(commit, prs, cache, tmp):
-    """the audit on `commit`, with these tools"""
-    tree, out, listing = (os.path.join(tmp, n) for n in ("tree", "findings.json", "prs.json"))
-    with open(listing, "w") as f:
-        json.dump(prs, f)
-    git("worktree", "add", "-q", "--detach", tree, commit)
+def findings(jobs, cache, tmp):
+    """the audit, with these tools, on each (commit, pull requests) of `jobs`, all at once: each reads the whole
+    history of main and takes about a minute. Every audit has its own checkout and its own copy of the cache."""
+    trees, procs, outs = [], [], []
     try:
-        shutil.rmtree(os.path.join(tree, "tools"))
-        shutil.copytree(TOOLS, os.path.join(tree, "tools"), ignore=shutil.ignore_patterns("__pycache__"))
-        subprocess.run([sys.executable, os.path.join(tree, "tools", "site", "credit_check.py"), "--audit", listing,
-                        cache, out], check=True)
-        with open(out) as f:
-            return json.load(f)
+        for i, (commit, prs) in enumerate(jobs):
+            tree, facts, out, listing = (os.path.join(tmp, "%s%d" % (n, i)) for n in ("tree", "facts", "out", "prs"))
+            with open(listing, "w") as f:
+                json.dump(prs, f)
+            if cache and os.path.exists(cache):
+                shutil.copy(cache, facts)
+            git("worktree", "add", "-q", "--detach", tree, commit)
+            trees.append(tree)
+            shutil.rmtree(os.path.join(tree, "tools"))
+            shutil.copytree(TOOLS, os.path.join(tree, "tools"), ignore=shutil.ignore_patterns("__pycache__"))
+            outs.append(out)
+            procs.append(subprocess.Popen([sys.executable, os.path.join(tree, "tools", "site", "credit_check.py"),
+                                           "--audit", listing, facts, out]))
+        # wait for all of them before looking at any: a checkout is removed below, and none may still be read
+        failed = [p.args for p in procs if p.wait()]
+        if failed:
+            raise SystemExit("credit check: %d of %d audits did not finish (above)" % (len(failed), len(procs)))
+        return [json.load(open(out)) for out in outs]
     finally:
-        git("worktree", "remove", "--force", tree)
+        for p in procs:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+        for tree in trees:
+            git("worktree", "remove", "--force", tree)
 
 
 def main():
@@ -119,16 +134,17 @@ def main():
                      dict(ours, GIT_AUTHOR_NAME=name, GIT_AUTHOR_EMAIL=mail)))
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
-        cache = os.path.abspath(a.cache) if a.cache else os.path.join(tmp, "facts.json")
-        print("Auditing the base branch...", flush=True)
-        before = findings(a.base, prs, cache, tmp)
-        known = {row[0] for row in before["findings"]}
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        for way, parents, subject, env in ways:
+        jobs = [(a.base, prs)]
+        for _way, parents, subject, env in ways:
             commit = git("commit-tree", tree, *parents, "-m", subject, env=env)
-            merged = [dict(p, mergeCommit={"oid": commit}, mergedAt=now) if p is this else p for p in prs]
-            print("\nAuditing the pull request merged as %s..." % way, flush=True)
-            after = findings(commit, merged, cache, tmp)
+            jobs.append((commit, [dict(p, mergeCommit={"oid": commit}, mergedAt=now) if p is this else p for p in prs]))
+        print("Auditing the base branch, and the pull request merged as %s..." % " and as ".join(w[0] for w in ways),
+              flush=True)
+        before, *results = findings(jobs, a.cache, tmp)
+        known = {row[0] for row in before["findings"]}
+        for (way, *_rest), after in zip(ways, results):
+            print("\nThe pull request merged as %s:" % way)
             report(before, after)
             new = [row for row in after["findings"] if row[0] not in known]
             print("credit check, merged as %s: %d function(s) newly miscredited" % (way, len(new)))
