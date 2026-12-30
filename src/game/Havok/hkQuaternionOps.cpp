@@ -9,11 +9,6 @@
 #include <stddef.h>
 
 // ---- items of slice s01091a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int vtbl_014a1aa8;
-extern int vtbl_013ef094;
-extern "C" double __cdecl fabs(double);
-extern const float hk_identityBasis[12];                       // 0x015b9b20
-extern const float hk_zero;                                    // 0x01485378
 // ---- items of slice s01091a60 end
 
 // ---- items of slice s01092e10 begin (TODO(rewrite): local stubs, replace by canonical classes)

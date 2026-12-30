@@ -433,7 +433,6 @@ static int Strlen8(const char* s) {
     while (*p) ++p;
     return (int)(p - s);
 }
-#define IsNeg_s0093_70d0(x) ((*((const uint32_t*)&(x) + 1) & 0x80000000u) != 0)
 // ---- items of slice s009370d0 end
 
 // @ 0x00937720
