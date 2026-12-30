@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourceGameModel_Main@cGraphicsResourceFactory@SP@@QAE_NPAVIStream@IO@EA@@PAVResource@ResourceMan@5@ABVKey@75@I@Z  00769310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

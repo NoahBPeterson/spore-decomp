@@ -1,3 +1,0 @@
-# Slice s00be4c00 nonmatching functions (compiled; not byte-exact).
-# Format: <va> <difftest-verdict> <reason>
-00be4c00 UNSUPPORTED size 1259 vs 1322, 1074 bytes differ: full behaviour teardown reconstructed from the Ghidra decompile (block/target/agent pop loops, message broadcasts, universe teardown); 2 unresolved references (?MessageServer, ~MessageBasicRC<5>) so difftest builds no valid inputs

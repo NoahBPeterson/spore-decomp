@@ -52,7 +52,7 @@ struct cPlanet_s00c8_30f0 {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c70a00(float);  // 0x00c70a00
     float GetTemperatureScore();  // 0x00c70a20
     void FUN_00c70a50(float);  // 0x00c70a50
-    bool FUN_00c70d10(unsigned int*);  // 0x00c70d10
+    bool HasAnimalSpecies(unsigned int*);  // 0x00c70d10
 };
 struct VPlanet {  // defined in SPGonzago/SPPlanet.cpp
     int FUN_00c70c90();  // 0x00c70c90
@@ -1352,7 +1352,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
         }
         switch (mState_1f0) {
         case kPhaseNone: {
-            if (!((::cPlanet_s00c8_30f0*)mission->GetTargetPlanet())->FUN_00c70d10(&mUnk170_170))
+            if (!((::cPlanet_s00c8_30f0*)mission->GetTargetPlanet())->HasAnimalSpecies(&mUnk170_170))
                 return FailCurrentPhase();
             if (mCount_20c - mCount_210 <= 0) {
                 UpdateEventLog(0, 0xc4deccc8);

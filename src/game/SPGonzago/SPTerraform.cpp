@@ -41,7 +41,7 @@ struct cPlanet_s00c8_30f0 {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c70a50(float);  // 0x00c70a50
 };
 struct CPlanet {  // defined in SPGonzago/_at_00c71bf0_b.cpp
-    void FUN_00c71da0(float);  // 0x00c71da0
+    void SetWaterScore(float);  // 0x00c71da0
 };
 class cGameData_s00b2_5c30;
 struct cSPPlayerInventory;
@@ -428,7 +428,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		float f = mParser->GetFloat(opt[0]);
 		cPlanet* planet = GetActivePlanet();
 		if (planet)
-			((::CPlanet*)planet)->FUN_00c71da0(f);
+			((::CPlanet*)planet)->SetWaterScore(f);
 	}
 
 	if (args->HasFlag("stopcheats"))

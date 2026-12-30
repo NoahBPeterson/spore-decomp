@@ -100,7 +100,7 @@ public:
     char pad170[0x17c - 0x170];
     int Release();                  // 0x00a05270
     bool IsSomething(int a);        // 0x00a02b20
-    void FUN_00a047d0(int a);       // 0x00a047d0
+    void Teleport(int a);       // 0x00a047d0
 };
 }
 namespace Simulator {

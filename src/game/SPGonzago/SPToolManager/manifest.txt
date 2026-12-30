@@ -8,7 +8,7 @@
 ../src/game/SPGonzago/SPToolManager.cpp  ?Dispatch@cScanValues_1057bd0@SP@@QAEPAXIIPAPAXI@Z  0104c510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ??1cSPSpaceToolData_s0104_bcc0@SP@@QAE@XZ  0104c910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104cbd0@cSPSpaceToolData_s0104_bcc0@SP@@QAEXH@Z  0104cbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104cc00@cSPSpaceToolData_s0104_bcc0@SP@@QAEXH@Z  0104cc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?DecrementCurrentAmmoCount@cSPSpaceToolData_s0104_bcc0@SP@@QAEXH@Z  0104cc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104cc90@cSPSpaceToolData_s0104_bcc0@SP@@QAEEXZ  0104cc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?FreeEffectBuffers@cSPSpaceToolData_s0104_e060@@QAEXXZ  0104e6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?Find@CStrategyMap@@QAEPAUCPropertyList@@I@Z  0104f850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

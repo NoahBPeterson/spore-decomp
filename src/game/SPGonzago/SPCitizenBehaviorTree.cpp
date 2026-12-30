@@ -1709,7 +1709,7 @@ struct StimOwner_s00d91210 {
     Stimuli mQueue;
 };
 struct cCityVisualizer_s00d91210 {
-    char FUN_00d5c470(void* a, bool b);   // 0x00d5c470
+    char AuditionForVignette(void* a, bool b);   // 0x00d5c470
 };
 struct Creature_s00d91210 {
     char pad[0xb4c];
@@ -1722,7 +1722,7 @@ struct Creature_s00d91210 {
 char __cdecl FUN_00d91210(Creature_s00d91210* pCreature, int, int, unsigned int flags)
 {
     pCreature->mpStim->mQueue.ClearAll(0x2000, 0);
-    return pCreature->mpVisualizer->FUN_00d5c470(pCreature, (flags & 0x801) != 0);
+    return pCreature->mpVisualizer->AuditionForVignette(pCreature, (flags & 0x801) != 0);
 }
 namespace SP { class cPlanetModel; }
 namespace SP { SP::cPlanetModel * PlanetModel(); }

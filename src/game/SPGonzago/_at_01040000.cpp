@@ -655,7 +655,7 @@ struct cSPSpaceToolData_s0104_bcc0 {
     bool func48h();                                            // 0x0104ca20
     bool IsInContext();                                        // 0x0104cb70
     void FUN_0104cbd0(i32 delta);                              // 0x0104cbd0
-    void FUN_0104cc00(i32 amount);                             // 0x0104cc00
+    void DecrementCurrentAmmoCount(i32 amount);                             // 0x0104cc00
     u32  IsDeselectedAfterUse();                               // 0x0104cc40
     u8   FUN_0104cc90();                                       // 0x0104cc90
     u8   FUN_0104cdb0(cIface* target);                         // 0x0104cdb0
