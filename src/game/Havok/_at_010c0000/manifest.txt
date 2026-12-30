@@ -206,3 +206,4 @@
 ../src/game/Havok/_at_010c0000.cpp  ?getChildShape@hkTriSampledHeightFieldCollection@@UBEPBVhkShape_s010c_44d0@@IAAY0CAA@D@Z  010c4a40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?hkFpuRoundingProbe@@YAMXZ  010c9050  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?addSubpart@hkStorageMeshShape_s010c54b0@@QAEXABUhkMeshShapeSubpart_s010c54b0@@@Z  010c5f50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?processCollision@hkBvTreeStreamAgent_s010cdd30@@UAEXABVhkCdBody_s010cbaa0@@0ABUhkProcessCollisionInput_s010cdd30@@AAUhkProcessCollisionOutput_s010cdd30@@@Z  010cdd30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -1885,7 +1885,6 @@ struct Vector3 {
     bool operator==(const Vector3& v) const { return x == v.x && y == v.y && z == v.z; }
     bool operator!=(const Vector3& v) const { return x != v.x || y != v.y || z != v.z; }
 };
-extern const Vector3 kZeroVector;                                  // 0x016db418
 extern "C" const EA::ResourceMan::Key kPlayerColorKey;                          // 0x01572b54
 struct string16 {
     char16* mpBegin;
@@ -1933,7 +1932,7 @@ template <typename T> struct sp_vector {
 template <typename T> inline const T& min_ref(const T& a, const T& b) { return (b < a) ? b : a; }
 struct cBuildingData {                   // 0x38
     Vector3 mPosition;                   // +00
-    Quaternion mOrientation;             // +0c
+    cSPQuaternion mOrientation;          // +0c
     float mHealthPoints;                 // +1c
     int mDamageState;                    // +20
     bool mConnected;                     // +24
@@ -1946,7 +1945,7 @@ struct cBuildingData {                   // 0x38
 };
 struct cOrnamentData {                   // 0x34
     Vector3 mPosition;                   // +00
-    Quaternion mOrientation;             // +0c
+    cSPQuaternion mOrientation;          // +0c
     float mHealthPoints;                 // +1c
     int mDamageState;                    // +20
     EA::ResourceMan::Key mModelKey;               // +24
@@ -1974,7 +1973,7 @@ struct cCityData {
     const string16& GetName();           // 0x00ff0390
     const uint32_t& GetBuildingLinks();  // 0x00ff03a0
     int GetMaxSize();                    // 0x00ff35d0
-    const Quaternion& GetOrientation();  // 0x008dc790
+    const cSPQuaternion& GetOrientation();  // 0x008dc790
     uint8_t GetTurretLocations();        // 0x00ffc0c0
     void RestoreWalls(struct cCity_s00ff_6a50* city, int planetType);      // 0x00ff2810
     void RestoreCityWalls(int size, int planetType);            // 0x00ff1da0
@@ -2005,7 +2004,7 @@ virtual void _v28();
 virtual void _v30();
 virtual void _v34();
     virtual void SetPosition(const Vector3& v);              // 38
-    virtual void SetOrientation(const Quaternion& q);        // 3c
+    virtual void SetOrientation(const cSPQuaternion& q);        // 3c
 virtual void _v40();
 virtual void _v44();
 virtual void _v48();
@@ -2909,21 +2908,60 @@ __declspec(noinline) void __cdecl FUN_00ff6a00(u32* begin, u32* end)
 // @ 0x00ff6a50
 void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
 {
-    cGameNounManager_s00ff_6a50* nounManager = NounManager_s00ff_6a50();
+    struct SpeciesNameString {
+        char16* mpBegin;
+        char16* mpEnd;
+        char16* mpCapacity;
+        uint32_t mAllocator;
+        __forceinline SpeciesNameString() : mpBegin((char16*)gEmptyString16), mpEnd((char16*)gEmptyString16), mpCapacity((char16*)gEmptyString16 + 1) { }
+        __forceinline ~SpeciesNameString() {
+            if ((mpCapacity - mpBegin) > 1 && mpBegin)
+                operator delete[](mpBegin);
+        }
+    };
+    struct CityNameString {
+        char16* mpBegin;
+        char16* mpEnd;
+        char16* mpCapacity;
+        uint32_t mAllocator;
+        __forceinline CityNameString() : mpBegin((char16*)gEmptyString16), mpEnd((char16*)gEmptyString16), mpCapacity((char16*)gEmptyString16 + 1) { }
+        __forceinline ~CityNameString() {
+            const int bytes = ((char*)mpCapacity - (char*)mpBegin) & ~1;
+            if (bytes > 2 && mpBegin) {
+                if (bytes & 0x100)
+                    operator delete[](mpBegin);
+                else if (bytes & 0x200)
+                    operator delete[](mpBegin);
+                else
+                    operator delete[](mpBegin);
+            }
+        }
+        __forceinline const char16* c_str() const { return mpBegin; }
+        __forceinline void operator=(const string16& x) {
+            if ((const CityNameString*)&x != this)
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((wchar_t const*)x.mpBegin, (wchar_t const*)x.mpEnd);
+        }
+        __forceinline void operator=(const char16* p) {
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((wchar_t const*)p, (wchar_t const*)(p + string16::CharStrlen(p)));
+        }
+    };
+
+    cGameNounManager_s00ff_6a50* nounManager = (cGameNounManager_s00ff_6a50*)SP::NounManager();
     int politicalID = civ->GetPoliticalID();
     int playerID = SP::GetPlayerEmpireID();
     if (nounManager == 0)
         return;
 
-    cPlanet* planet = GetActivePlanet_s00ff_6a50();
+    cPlanet* planet = (cPlanet*)SP::GetActivePlanet();
     cTribeInfo* tribe = ((cTribeInfo*)((CPlanet*)planet)->FUN_00c71e30());
     cCivilization_s00ff_6a50* civilization = ((cCivilization_s00ff_6a50*)((SP::cGameNounManager*)nounManager)->GetCivilizationById(politicalID));
     if (civilization == 0) {
-        civilization = object_cast<cCivilization_s00ff_6a50>(nounManager->CreateNoun(0x18c816a), 0x901f1362);
+        cGameData* obj = nounManager->CreateNoun(0x18c816a);
+        civilization = obj ? (cCivilization_s00ff_6a50*)obj->Cast(0x901f1362) : 0;
         ((cCivilization_s00bf_78d0*)civilization)->FUN_00bf8170(politicalID, politicalID == playerID, ((SP::cCivData*)civ)->GetColorID(), 0);
         if (tribe)
             civilization->mField40 = tribe->mID;
-        string16 name;
+        SpeciesNameString name;
         ((SP::cSpeciesProfile*)planet->GetSpecies())->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)&(name)));
         ((::cColorSet*)&civilization->mName)->LoadNames((wstr*)&(name));
         ((CStub*)civilization)->FUN_00befd80(((cCivData_s00fd_9410*)civ)->GetWealth(), 0);
@@ -2937,24 +2975,24 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
     else
         civ->DefaultModelKeys(&civilization->mModelKeys);
 
-    int starPlayerID = ((C_00885c90*)StarManager_s00ff_6a50())->Get();
+    int starPlayerID = ((C_00885c90*)SP::StarManager())->Get();
     if (civ->GetPoliticalID() == starPlayerID)
         ((::cCivilization_s00be_f8f0*)civilization)->SetColor((*(V3_ const*)(&kPlayerColorKey)));
     else
         ((::cCivilization_s00be_f8f0*)civilization)->SetColor((*(V3_ const*)(GetColorKey(((SP::cCivData*)civ)->GetColorID()))));
     ((::ICivilization_s00be_bdd0*)civilization)->Fn_00bebdd0((*(V3_ const*)(&host->mTribeData)));
-    GetActivePlanet_s00ff_6a50();
+    SP::GetActivePlanet();
 
-    int cityCount = (int)civ->GetCities().size();
-    for (int i = 0; i < cityCount; i++) {
-        cCityData* data = civ->GetCities()[i];
+    for (int i = 0, cityCount = (int)civ->GetCities().size(); i < cityCount; i++) {
+        cCityData* data = civ->GetCities().mpBegin[i];
         const Vector3& pos = data->GetPosition();
-        if (pos != kZeroVector) {
-            string16 cityName;
-            if (data->GetName().empty())
-                cityName = ((cLocaleManager*)SP::NameGenerator())->GetText(0x58f4c251).c_str();
-            else
+        if (pos != *(const Vector3*)g_defaultVector) {
+            CityNameString cityName;
+            const string16& storedName = data->GetName();
+            if (storedName.mpBegin != storedName.mpEnd)
                 cityName = data->GetName();
+            else
+                cityName = ((cLocaleManager*)SP::NameGenerator())->GetText(0x58f4c251).c_str();
 
             cCity_s00ff_6a50* city = CreateCity(&pos, cityName.c_str());
             city->mOwner.SetOwner(data->GetBuildingLinks());
@@ -2967,7 +3005,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
             ((::Sim*)city)->FUN_00bd7d10((int)((SP::cCityData*)data)->GetCaptureID(), ((cBuilding_s00b7_e0a0*)data)->GetValue());
             ((cCommunityEditor*)civilization)->ReduceCitiesOnPlanet((cCity_s00bf_4170*)city);
 
-            if (data->mBuildings.empty()) {
+            if (data->mBuildings.mpBegin == data->mBuildings.mpEnd) {
                 int a = 0, b = 0, c = 0, d = 0, e = 0;
                 int cityMax = city->GetMaxSize();
                 int dataMax = data->GetMaxSize();
@@ -2978,18 +3016,20 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
                              data->mLayout, 0, 0, 1);
                 data->RestoreWalls(city, planet->mType);
             } else {
-                city->mSpatial.SetPosition(PlanetModel_s00ff_6a50()->DirectionToSurfacePosition(pos));
+                city->mSpatial.SetPosition(((cPlanetModel_s00ff_6a50*)SP::PlanetModel())->DirectionToSurfacePosition(pos));
                 city->mSpatial.SetOrientation(data->GetOrientation());
                 city->Initialize(data->mLayout, 0, 0, 1);
                 city->GetState()->mbRestored = true;
                 city->SetIsPlayer(politicalID == playerID);
-                data->RestoreCityWalls(city->GetMaxSize(), planet->mType);
+                int cityMax = city->GetMaxSize();
+                data->RestoreCityWalls(cityMax, planet->mType);
                 ((cAgentAction*)city)->IncrementCounterBy(0);
                 city->GetCityHall()->SetCity(city);
 
                 for (unsigned int j = 0; j < data->mBuildings.size(); j++) {
-                    cBuildingData* bd = &data->mBuildings[j];
-                    if (bd->mClassId == 0x18ea1eb) {
+                    cBuildingData* bd = data->mBuildings.mpBegin + j;
+                    uint32_t classId = bd->mClassId;
+                    if (classId == 0x18ea1eb) {
                         cBuilding* hall = city->GetCityHall();
                         hall->mSpatial.SetPosition(bd->mPosition);
                         hall->mSpatial.SetOrientation(bd->mOrientation);
@@ -3000,7 +3040,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
                         hall->mEffectiveness = bd->mEffectiveness;
                         ((cTribeTool*)hall)->bcc760(bd->mFreezeCount);
                     } else {
-                        cBuilding* building = (cBuilding*)NounManager_s00ff_6a50()->CreateNoun(bd->mClassId);
+                        cBuilding* building = (cBuilding*)SP::NounManager()->CreateNoun((EA::COM::ClassId)classId);
                         if (building) {
                             building->SetCity(city);
                             building->mSpatial.SetPosition(bd->mPosition);
@@ -3023,10 +3063,10 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
                 }
 
                 for (unsigned int j = 0; j < data->mOrnaments.size(); j++) {
-                    cOrnamentData* od = &data->mOrnaments[j];
-                    cOrnament* ornament = (cOrnament*)NounManager_s00ff_6a50()->CreateNoun(od->mClassId);
+                    cOrnamentData* od = data->mOrnaments.mpBegin + j;
+                    cOrnament* ornament = (cOrnament*)SP::NounManager()->CreateNoun((EA::COM::ClassId)od->mClassId);
                     if (ornament) {
-                        ((::SimOrnament*)ornament)->SetStyleModel(0x2ae5ba7, (void*)(civ->GetPoliticalID()), od->mModelKey.mInstance);
+                        ((::SimOrnament*)ornament)->SetStyleModel(0x2ae5ba7, (void*)civ->GetPoliticalID(), od->mModelKey.mInstance);
                         ornament->mSpatial.SetPosition(od->mPosition);
                         ornament->mSpatial.SetOrientation(od->mOrientation);
                         ((cSPPlanetNoun*)city)->PushVec308(ornament);
@@ -3045,21 +3085,20 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
             ((ILaneObject*)((ILaneObject*)city))->UpdateZone(0);
             cSimMessage* msg = new ("Simulator", 0, 0, 0, 0) cSimMessage();
             msg->mpData0 = city;
-            MessageServer()->MessagePost(0x56e50f1, (EA::Messaging::IMessageRC*)msg, 0, 0);
+            SP::MessageServer()->MessagePost(0x56e50f1, (EA::Messaging::IMessageRC*)msg, 0, 0);
         }
     }
 
     const sp_vector<cVehicleData*>& vehicles = civ->GetVehicles();
-    int vehicleCount = (int)vehicles.size();
-    for (int i = 0; i < vehicleCount; i++) {
-        cVehicleData* vd = vehicles[i];
+    for (int i = 0, vehicleCount = (int)(vehicles.mpEnd - vehicles.mpBegin); i < vehicleCount; i++) {
+        cVehicleData* vd = vehicles.mpBegin[i];
         Vector3 pos = vd->GetPosition();
-        if (pos == kZeroVector) {
+        if (pos == *(const Vector3*)g_defaultVector) {
             cSimMessage* msg = new ("Simulator", 0, 0, 0, 0) cSimMessage();
             msg->mpData0 = civilization->GetCities()->mpBegin[0];
             msg->mpData1 = vd;
             msg->mpData2 = civ;
-            MessageServer()->MessagePost(0x5416d55, (EA::Messaging::IMessageRC*)msg, 0, 0);
+            SP::MessageServer()->MessagePost(0x5416d55, (EA::Messaging::IMessageRC*)msg, 0, 0);
         } else {
             cVehicle* vehicle = object_cast<cVehicle>(nounManager->CreateNoun(0x18c6de8), 0x137e8e0);
             if (vehicle)
@@ -3077,7 +3116,11 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
             vehicle->mSpatial.SetPosition(pos);
             if (((::VPlanet*)planet)->FUN_00c70e00() == 5)
                 vehicle->SetJustEyeCandy(true);
-            BehaviorManager()->Register(&vehicle->mBehavior);
+            // cInteractionAgent is a base of the vehicle at +5d0 in retail (SP/cVehicle.h lays it out at +4f8).
+            struct VehicleHead { uint32_t pad00[0x5d0 / 4]; };
+            struct InteractionAgent { uint32_t mVtable; };
+            struct VehicleWithAgent : VehicleHead, InteractionAgent { };
+            ((IBehaviorManager*)SP::BehaviorManager())->Register((uint32_t*)&static_cast<InteractionAgent&>(*(VehicleWithAgent*)vehicle));
             vehicle->Release();
         }
     }
@@ -4843,7 +4886,7 @@ void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
         uint32_t index = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomUint32Uniform(rec->mSavedKeys.size());
         Vector3 pos;
         PlanetModel_s00ff9800()->GetRandomPosition(&pos);
-        if (pos != kZeroVector)
+        if (pos != *(const Vector3*)g_defaultVector)
             MarkerManager_s00ff9800()->AddMarker(&rec->mSavedKeys[index], &pos);
     }
 

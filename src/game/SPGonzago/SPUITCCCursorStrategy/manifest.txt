@@ -4,3 +4,4 @@
 ../src/game/SPGonzago/SPUITCCCursorStrategy.cpp  ?ShowRelationship@cAssetView@@QAEXHH_N@Z  00e35290  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITCCCursorStrategy.cpp  ?HideCityRollover@cSPUITCCCursorStrategy@@QAEXXZ  00e352c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITCCCursorStrategy.cpp  ?HideRollovers@cSPUITCCCursorStrategy@@QAEXXZ  00e35350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITCCCursorStrategy.cpp  ?UpdateCursorStrategy@cSPUITCCCursorStrategy@@QAE_NI@Z  00e35370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

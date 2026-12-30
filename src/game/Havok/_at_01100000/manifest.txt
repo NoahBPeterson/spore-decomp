@@ -49,3 +49,4 @@
 ../src/game/Havok/_at_01100000.cpp  ?vertexIdFromNormal@@YAGABVhkVector4_s00b6_5b10@@M@Z  011088b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?findClosestPoint@hkBoxBoxCollisionDetection_s0110_b3a0@@QBEHAAVhkBoxBoxManifold_s0110_b3a0@@AAVhkFeatureContactPoint_s0110_b3a0@@AAUhkFeaturePointCache@1@@Z  0110ad70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?queryAabb@hkMoppObbVirtualMachine@@QAEXPBUhkMoppCode_s0110_1c00@@ABUhkAabb_s0110_1c00@@PAU?$hkArray@UhkMoppPrimitiveInfo@@@@@Z  01101e90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?hkGsk_getClosestPointFromSimplex@@YAXPBVhkVector4_s0110_cec0@@0HHABV1@AAV1@2@Z  0110d1d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

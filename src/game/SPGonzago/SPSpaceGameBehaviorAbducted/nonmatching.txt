@@ -1,2 +1,1 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not yet byte-exact)
-01032bc0 3630 complete (SP::cSPSpaceGameBehaviorAbducted::Action: per-tick abduction beam state machine, states 0/1/2, all QI interface paths, artifact kind 2/4/5/7 switch); flags /O2 /MD /Gy /EHsc /T

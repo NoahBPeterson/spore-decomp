@@ -4085,7 +4085,7 @@ struct TabBar_s00edc0e0 {
 // @ 0x00edc0e0
 void TabBar_s00edc0e0::Update(int selected)
 {
-    IWindow_s00edc0e0* container = (IWindow_s00edc0e0 *)(mLayout->FindWindowByID(0x743b980, 1));
+    IWindow_s00edc0e0* container = FindTabWindow_s00edc0e0(mLayout, 0x743b980);
     uint32_t ids[11] = { 0x7bd2d40, 0x743b8e1, 0x743b8e2, 0x743b8e3, 0x743b8e4, 0x743b8e5,
                          0x743b8e6, 0x743b8e7, 0x743b8e8, 0x7bd2dd0, 0x7bd2db8 };
     for (int j = 8; j > selected + 1; --j) {
@@ -4094,7 +4094,13 @@ void TabBar_s00edc0e0::Update(int selected)
 
     EntryVec_s00edc0e0 vec;
     for (unsigned i = 0; i < 11; ++i) {
-        vec.push_back(Entry_s00edc0e0(FindTabWindow_s00edc0e0(mLayout, ids[i])));
+        const Entry_s00edc0e0& entry = Entry_s00edc0e0(FindTabWindow_s00edc0e0(mLayout, ids[i]));
+        if (vec.mpEnd < vec.mpCap) {
+            Entry_s00edc0e0* __restrict slot = vec.mpEnd++;
+            ::new((void*)slot) Entry_s00edc0e0(entry);
+        } else {
+            vec.DoInsertValue(vec.mpEnd, entry);
+        }
     }
 
     float cw = RectW_s00edc0e0(container->GetArea());
@@ -4104,13 +4110,9 @@ void TabBar_s00edc0e0::Update(int selected)
     cur->end = RectW_s00edc0e0(cur->win->GetArea()) + cur->pos;
     float x = cur->end;
 
-    IWindow_s00edc0e0* sel = (IWindow_s00edc0e0 *)(mLayout->FindWindowByID(0x7bd2dc0, 1));
+    IWindow_s00edc0e0* sel = FindTabWindow_s00edc0e0(mLayout, 0x7bd2dc0);
     sel->SetFlag(1, false);
-    {
-        ISub_s00edc0e0* q = (ISub_s00edc0e0*)sel->QueryInterface(0x8ed27e7a);
-        WinX_s00edc0e0* wx = static_cast<WinX_s00edc0e0*>(q);
-        wx->SetState(4, false);
-    }
+    (sel ? static_cast<WinX_s00edc0e0*>((ISub_s00edc0e0*)sel->QueryInterface(0x8ed27e7a)) : 0)->SetState(4, false);
 
     for (int i = 0; i < 8; ++i) {
         ++cur;
@@ -4129,29 +4131,25 @@ void TabBar_s00edc0e0::Update(int selected)
         if (i == selected) {
             Image_s00edc0e0* img = (Image_s00edc0e0 *)(GetWindowDrawableImage((UIWindowInterface *)(w->FindChild(0x7428d90, 0)), 0));
             sel->SetFlag(1, true);
-            {
-                ISub_s00edc0e0* q = (ISub_s00edc0e0*)sel->QueryInterface(0x8ed27e7a);
-                WinX_s00edc0e0* wx = static_cast<WinX_s00edc0e0*>(q);
-                wx->SetState(4, true);
-            }
+            (sel ? static_cast<WinX_s00edc0e0*>((ISub_s00edc0e0*)sel->QueryInterface(0x8ed27e7a)) : 0)->SetState(4, true);
             if (cur->win->IsFocusedChild(0))
                 SP::WindowManager()->SetFocus(0, (EA::UTFWin::IWindow *)sel);
             cur->win->SetFlag(1, false);
             cur->win = sel;
             IWindow_s00edc0e0* picture = sel->FindChild(0x7428d90, 0);
             SetWindowDrawableImage((UIWindowInterface *)picture, img, 0);
-            {
-                Rect_s00edc0e0 r = *picture->GetArea();
-                float dh = ((float)img->mHeight - (r.b - r.t)) * 0.5f;
-                r.t = r.t - dh;
-                r.r = (((float)img->mWidth - (r.r - r.l)) * 0.5f) * 2.0f + r.r;
-                r.b = r.b + dh;
-                picture->SetArea(&r);
-            }
+            Rect_s00edc0e0 r = *picture->GetArea();
+            int height = img->mHeight;
+            int width = img->mWidth;
+            float dh = ((float)height - (r.b - r.t)) * 0.5f;
+            r.t = r.t - dh;
+            r.r = (((float)width - (r.r - r.l)) * 0.5f) * 2.0f + r.r;
+            r.b = r.b + dh;
+            picture->SetArea(&r);
             TabInfo_s00edc0e0* info = (*(TabBarHost_s00edc0e0**)&gpGlobalUI)->mpMgr->GetTab(i);
             {
                 CStr_s00edc0e0 label(0xefdb68ec, 0x760b0f8, 0);
-                cur->win->FindChild(0x7959d08, 1)->SetText(label.GetText());
+                cur->win->FindChild(0x7959d08, 1)->SetText(label.c_str());
                 IWindow_s00edc0e0* nameWin = cur->win->FindChild(0x743b978, 1);
                 const wchar_t* nameText = info->mName.GetText();
                 if (nameWin) {
@@ -4170,7 +4168,7 @@ void TabBar_s00edc0e0::Update(int selected)
                         ts->SetText(descText, 0);
                     }
                 }
-                cur->win->FindChild(0x743bc38, 1)->SetFlag(1, (*(TabBarHost_s00edc0e0**)&gpGlobalUI)->mpMgr->GetCount() > 1);
+                cur->win->FindChild(0x743bc38, 1)->SetFlag(1, ((s00f3b0c0::CardLayout*)(*(TabBarHost_s00edc0e0**)&gpGlobalUI)->mpMgr)->FUN_00f3be30() > 1);
                 bool hasIcon = info->mIcon != -1;
                 IWindow_s00edc0e0* w1 = (IWindow_s00edc0e0 *)(mLayout->FindWindowByID(0x7462210, 1));
                 if (w1) {
@@ -4216,11 +4214,7 @@ void TabBar_s00edc0e0::Update(int selected)
                 }
             }
             } else {
-            if (w) {
-                ISub_s00edc0e0* q = (ISub_s00edc0e0*)w->QueryInterface(0x8ed27e7a);
-                WinX_s00edc0e0* wx = static_cast<WinX_s00edc0e0*>(q);
-                wx->SetState(4, false);
-            }
+            (w ? static_cast<WinX_s00edc0e0*>((ISub_s00edc0e0*)w->QueryInterface(0x8ed27e7a)) : 0)->SetState(4, false);
         }
     }
 
@@ -4239,19 +4233,18 @@ void TabBar_s00edc0e0::Update(int selected)
         }
     }
 
+    float spare = (cw - x) + (shown - 1.0f) * 4.0f;
     float run = 4.0f;
-    float spare = (shown - 1.0f) * 4.0f + (cw - x);
     uint32_t selId = selected + 0x743b8e1;
     for (unsigned k = 0; k < (unsigned)(vec.mpEnd - vec.mpBegin); ++k) {
         Entry_s00edc0e0* e = &vec.mpBegin[k];
         if (e->vis) {
             float width = e->end - e->pos;
-            run -= 4.0f;
-            e->pos = run;
+            e->pos = run - 4.0f;
             if (ids[k] == selId)
                 width += spare;
-            run += width;
-            e->end = run;
+            e->end = e->pos + width;
+            run = e->end;
         }
     }
 

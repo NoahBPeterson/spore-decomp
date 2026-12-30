@@ -4520,83 +4520,101 @@ cExtents_s00e5fb50 sRandomExtents(const cExtents_s00e5fb50& bounds, float size) 
 // @ 0x00e52060
 static void FUN_00e52060(cCellStats* self, int count, const cPart* parts, bool skipCurves)
 {
-    FUN_00e11e073e(self->counts, 0, 0x34);
+    int* __restrict counts = self->counts;
+    FUN_00e11e073e(counts, 0, 0x34);
     self->center = g_16b3c28;
     self->maxDist = 0.0f;
 
-    float minY = self->center.y;
-    float maxY = self->center.y;
-    Vec3 minPt = self->center;
-    Vec3 maxPt = self->center;
     float nearestY = 10000.0f;
-    int idxA = -1, idxB = -1, idxC = -1, idxD = -1;
+    struct Box {
+        Vec3 minPt, maxPt;
+        static __forceinline float Dist(const Vec3& a, const Vec3& b) {
+            float dx = a.x - b.x;
+            float dy = a.y - b.y;
+            float dz = a.z - b.z;
+            float dx2 = dx * dx;
+            float r2 = (dx2 + dz * dz) + dy * dy;
+            return sqrtf(r2);
+        }
+        static __forceinline void Set(Vec3& d, float& y, const Vec3& o) { d.x = o.x; y = o.y; d.z = o.z; }
+    } box;
+    float maxY, minY;
+    Box::Set(box.maxPt, maxY, self->center);
+    int idxD = -1, idxB = -1, idxA = -1, idxC = -1;
+    Box::Set(box.minPt, minY, self->center);
     self->nearestIdx = -1;
     int i = 0;
     for (i = 0; i < count; ++i) {
-        const cPart& p = parts[i];
-        if (p.active == 1) {
-            float r = p.radius;
-            if (p.pos.y + r > maxY) {
-                maxPt = p.pos;
-                maxY = r + maxPt.y;
-            } else if (p.pos.y - r < minY) {
-                minPt = p.pos;
-                minY = minPt.y - r;
+        if (parts[i].active == 1) {
+            const float* rp = &parts[i].radius;
+            if (parts[i].pos.y + *rp > maxY) {
+                box.maxPt = parts[i].pos;
+                maxY = *rp + box.maxPt.y;
+            } else if (parts[i].pos.y - *rp < minY) {
+                box.minPt = parts[i].pos;
+                minY = box.minPt.y - *rp;
             }
         }
-        if (p.type == 12 && p.pos.y < nearestY) {
-            nearestY = p.pos.y;
+        if (parts[i].type == 12 && parts[i].pos.y < nearestY) {
+            nearestY = parts[i].pos.y;
             self->nearestIdx = i;
         }
     }
-    self->center.x = (minPt.x + maxPt.x) * 0.5f;
-    self->center.y = (minY + maxY) * 0.5f;
-    self->center.z = (minPt.z + maxPt.z) * 0.5f;
+    Vec3 mid;
+    mid.x = box.maxPt.x + box.minPt.x;
+    mid.y = minY + maxY;
+    mid.z = box.maxPt.z + box.minPt.z;
+    self->center.x = mid.x * 0.5f;
+    self->center.y = mid.y * 0.5f;
+    self->center.z = mid.z * 0.5f;
 
     int negType = 0;
     for (i = 0; i < count; ++i) {
         const cPart& p = parts[i];
-        int* counter = &self->counts[p.type];
+        const int& type = p.type;
+        int* counter = &self->counts[type];
         if (p.active == 1) {
             *counter += 2;
-            if (p.pos.y < 0.0f) negType = p.type;
-            if (p.type == 5) {
+            if (p.pos.y < 0.0f) negType = type;
+            if (type == 5) {
                 if (p.pos.y > 0.0f) idxB = i;
                 else idxD = i;
             }
         } else {
             *counter += 1;
-            if (!(p.pos.y > 1000.0f) && p.type == 5) {
+            if (p.pos.y <= 1000.0f && type == 5) {
                 if (p.pos.x > 0.0f) idxA = i;
                 else idxC = i;
             }
         }
-        float dx = self->center.x - p.pos.x;
-        float dy = self->center.y - p.pos.y;
-        float dz = self->center.z - p.pos.z;
-        float d = sqrtf(dy * dy + (dz * dz + dx * dx)) + p.radius;
+        float d = Box::Dist(self->center, p.pos) + p.radius;
         self->maxDist = MaxF(self->maxDist, d);
     }
 
     self->numPicks = 0;
-    if (idxB != -1) self->picks[self->numPicks++] = idxB;
-    if (idxA != -1) self->picks[self->numPicks++] = idxA;
-    if (idxC != -1) self->picks[self->numPicks++] = idxC;
-    if (self->numPicks == 0 && idxD != -1) self->picks[self->numPicks++] = idxD;
+    if (idxC != -1 || idxA != -1 || idxB != -1) {
+        if (idxB != -1) self->picks[self->numPicks++] = idxB;
+        if (idxA != -1) self->picks[self->numPicks++] = idxA;
+        if (idxC != -1) self->picks[self->numPicks++] = idxC;
+    } else if (idxD != -1) {
+        self->picks[self->numPicks++] = idxD;
+    }
 
     int s = self->counts[10] / 2 * 2 + self->counts[9] / 2 / 2 + self->counts[8] / 2;
     self->val1284 = MinI(s, 10);
-    int t = 0;
-    if ((negType == 2 || negType == 4 || negType == 7) && self->val1284 != 0) {
-        int u = self->counts[6] / 2 * 2 + self->counts[7] / 2 + self->counts[5] / 2 + 1;
-        t = MinI(u, 10);
+    int t;
+    if (negType == 2 || negType == 4 || negType == 7) {
+        if (self->val1284 == 0) t = 0;
+        else t = MinI(self->counts[6] / 2 * 2 + self->counts[7] / 2 + self->counts[5] / 2 + 1, 10);
+    } else {
+        t = 0;
     }
     self->val1288 = t;
 
     if (skipCurves) return;
 
-    self->flag1250 = (self->counts[2] > 0 || self->counts[4] > 0);
-    self->flag1251 = (self->counts[3] > 0 || self->counts[4] > 0);
+    self->flag1250 = (self->counts[2] > 0 || self->counts[4] > 0) ? 1 : 0;
+    self->flag1251 = (self->counts[3] > 0 || self->counts[4] > 0) ? 1 : 0;
     self->flag1248 = self->counts[7] > 0;
     self->val124c = SP::GetCellTableProperty(0x77540c34, (float)self->counts[11]);
 
@@ -4615,8 +4633,7 @@ static void FUN_00e52060(cCellStats* self, int count, const cPart* parts, bool s
     } else {
         self->val1258 = 0.0f;
     }
-    self->mask1254 = (self->counts[10] > 0 ? 4 : 0) | (self->counts[8] > 0 ? 2 : 0) |
-                     (self->counts[9] > 0 ? 1 : 0);
+    self->mask1254 = (self->counts[10] > 0 ? 4 : 0) | (self->counts[8] > 0 ? 2 : 0) | (self->counts[9] > 0 ? 1 : 0);
     if (self->mask1254 == 0) {
         self->mask1254 = 1;
         cGuard16 g2;
@@ -12509,27 +12526,67 @@ __declspec(noinline) void CellStartTurn(Cell_s00e6_e8c0* self)
 // @ 0x00e6eec0
 static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsigned flags, int mode)
 {
+    struct VOps {
+        static __forceinline void ScaleInPlace(Vector3& v, float s) {
+            float vx = *(const volatile float*)&v.x;
+            double sd = s;
+            v.x = (float)(vx * sd);
+            v.y = (float)(v.y * sd);
+            v.z = (float)(v.z * sd);
+        }
+        static __forceinline float ScaleAndLen(Vector3& v, float s) {
+            float vx = v.x;
+            double sd = s;
+            _ReadWriteBarrier();
+            double nx = vx * sd;
+            v.x = (float)nx;
+            double ny = v.y * sd;
+            v.y = (float)ny;
+            double nz = v.z * sd;
+            v.z = (float)nz;
+            double nx2 = nx * nx;
+            _ReadWriteBarrier();
+            return sqrtf((float)((nx2 + nz * nz) + ny * ny));
+        }
+        static __forceinline void ScaleCopy(Vector3& v, float s) {
+            const float ox = v.x;
+            const float oy = v.y;
+            const float oz = v.z;
+            _ReadWriteBarrier();
+            v.x = ox * s;
+            v.y = oy * s;
+            v.z = oz * s;
+        }
+        static __forceinline void AddInPlace(Vector3& a, Vector3 b) { a.x = a.x + b.x; a.y = b.y + a.y; a.z = b.z + a.z; }
+        static __forceinline float DivF(float a, float b) {
+            return (float)((double)a / (double)b);
+        }
+    };
+    typedef bool (__cdecl* SteerBFn)(const Vector3*, const Vector3*, Vector3*, const Vector3*,
+                                     float, float, float, bool, float, Vector3*);
     Vector3 v;                       // per-step delta; later reused as the steering vector
     CellDelta(&v, self);
-    self->mAccum.x = self->mAccum.x + v.x;
-    self->mAccum.y = v.y + self->mAccum.y;
-    self->mAccum.z = v.z + self->mAccum.z;
+    VOps::AddInPlace(self->mAccum, v);
+    _ReadWriteBarrier();
     if (self->mDone)
         return;
 
-    const Vector3* pos = &self->mPos;
     const Vector3* target = &self->mTarget;
+    const Vector3* pos = &self->mPos;
     double ddx = (double)pos->x - target->x;
     double ddy = (double)pos->y - target->y;
     double ddz = (double)pos->z - target->z;
-    double dist = sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
-    if (dist < 0.5f) {
+    double ddx2 = ddx * ddx;
+    _ReadWriteBarrier();
+    double dist = sqrt((ddx2 + ddz * ddz) + ddy * ddy);
+    if ((float)dist < 0.5f) {
         self->mDone = 1;
         return;
     }
 
     float speed = CellSpeedFactor(self, flags, (float)dist);
-    a2 = (self->mHasPath ? 1.0f : 0.5f) * (float)((double)a2 / CellLevelRatio((int)self));
+    a2 = (float)((double)a2 / CellLevelRatio((int)self));
+    a2 = (!self->mHasPath ? 0.5f : 1.0f) * a2;
     if (self->mIndex != gspCellGame_s00e6_e8c0->mAvatarCellIndex) {
         cHandleRef h;
         CellScales* sc = GetCellScales(&h);
@@ -12543,7 +12600,8 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
         else if (flags & 4)
             speed = sc->f4c * speed;
         int src = SP_sGetSourceLevel(0, gspCellGame_s00e6_e8c0->mpLevelInfo->mLevel);
-        speed = CellScaleById(0x1106a9e2, kLevelSize[self->mLevel] / kLevelSize[src]) * speed;
+        float ratio = VOps::DivF(kLevelSize[self->mLevel], kLevelSize[src]);
+        speed = CellScaleById(0x1106a9e2, ratio) * speed;
     }
     speed = speed * a3;
 
@@ -12581,56 +12639,50 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
     }
     if (pickMode) {
         switch (mode) {
-        case 0: self->mState = CellCanTurn(self, a1) ? 0x30 : 0x12; break;
-        case 1: self->mState = 0x14; break;
-        case 2: self->mState = 0x13; break;
         case 3: self->mState = 0x32; break;
         case 4: self->mState = 0x33; break;
+        case 1: self->mState = 0x14; break;
+        case 2: self->mState = 0x13; break;
+        case 0: self->mState = CellCanTurn(self, a1) ? 0x30 : 0x12; break;
         }
     }
 
     float scale = CellTurnLimit((SomeObj*)self);
-    Vector3 n1, n2;
+    struct { Vector3 a, b; } tmp;
     if (flags & 8) {
         CellSteerA(target, &self->mHeading, pos, a2, a1, &v);
-        const Vector3* p = NormalizedSafe(&n1, &v);
-        const Vector3* q = CellFacing(&n2, self);
-        float dot = q->z * p->z + (q->y * p->y + q->x * p->x);
+        const Vector3* p = SP::normalized_safe(&tmp.a, &v);
+        const Vector3* q = CellFacing(&tmp.b, self);
+        float dot = q->z * p->z + q->y * p->y + q->x * p->x;
         if ((float)fabs(dot) < 0.9f)
             v = kFallbackDir;
-        v = Scaled(v, scale);
-        self->mTurnDistance = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+        self->mTurnDistance = VOps::ScaleAndLen(v, scale);
     } else if (flags & 4) {
         float s = CellSteerRateB((int)self);
-        bool ok = CellSteerB(CellFacing(&n2, self), target, &self->mHeading, pos, a2, s, a3,
-                             (flags & 2) == 2, a1, &v);
-        if (!ok) {
+        if (!((SteerBFn)&CellSteerB)(CellFacing(&tmp.b, self), target, &self->mHeading, pos, a2, s, a3,
+                                     (flags & 2) == 2, a1, &v)) {
             int st = self->mState;
             if (st == 0x13 || st == 0x14 || st == 0x12 || st == 0x30)
                 self->mState = 0;
         }
-        v = Scaled(v, scale);
-        const Vector3* p = NormalizedSafe(&n1, &v);
-        const Vector3* h = NormalizedSafe(&n2, &self->mHeading);
-        float dot = Dot3(h, p);
-        self->mTurnRateB = (float)(sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z)) * dot
-                                   + 1.5258789e-05f);
-    } else if (flags & 1) {
-        CellSteerC(CellFacing(&n2, self), target, &self->mHeading, pos, a2, 1.0f, a3, 0, a1, &v);
-        v = Scaled(v, scale);
-        self->mTurnDistance = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z)
-                              + 1.5258789e-05f;
-    } else if (flags & 2) {
-        float s = CellSteerRateC(self);
-        CellSteerC(CellFacing(&n2, self), target, &self->mHeading, pos, a2, s, a3, 1, a1, &v);
-        v = Scaled(v, scale);
-        self->mTurnRateC = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z)
+        VOps::ScaleInPlace(v, scale);
+        float dot = Dot3(SP::normalized_safe(&tmp.a, &self->mHeading), SP::normalized_safe(&tmp.b, &v));
+        double vx2 = (double)v.x * v.x;
+        _ReadWriteBarrier();
+        self->mTurnRateB = (float)(sqrt((vx2 + (double)v.z * v.z) + (double)v.y * v.y) * dot)
                            + 1.5258789e-05f;
+    } else if ((flags & 1) == 0) {
+        if (flags & 2) {
+            CellSteerC(CellFacing(&tmp.b, self), target, &self->mHeading, pos, a2, CellSteerRateC(self), a3, 1, a1, &v);
+            self->mTurnRateC = VOps::ScaleAndLen(v, scale) + 1.5258789e-05f;
+        }
+    } else {
+        CellSteerC(CellFacing(&tmp.b, self), target, &self->mHeading, pos, a2, 1.0f, a3, 0, a1, &v);
+        self->mTurnDistance = VOps::ScaleAndLen(v, scale) + 1.5258789e-05f;
     }
 
-    v = Scaled(v, self->mVelocityScale);
-    CellMove(self, &v);
-}
+    VOps::ScaleCopy(v, self->mVelocityScale);
+    CellMove(self, &v);}
 
 namespace SP {
 struct cCellRangeGame_00e5f8c0 {                                            // the cell game, by the members the range test uses

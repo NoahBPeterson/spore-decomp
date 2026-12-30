@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00bc08d0  2473  complete (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast, no EH); identical ordered call/vtable-slot/constant sequence (46 calls), size 2959 vs 2931; register allocation (original keeps ebp=
 00bc4630 11 complete (Big ctor of 7 fixed_vectors + fixed_string); one store order swap at +0x768 flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00bc4df0 463 complete; fixed_vector<Elem98,8>::insert(pos, n, val) grow path (0x00bc4d90 alloc+copy-construct, 0x00bc3ec0 free-range, 0x00bc4280 fill-n, 0x00bc4310 copy-construct tail) and in-place path (0x00bc4060 copy-back shift, 0x00bc4590 fill); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (165 valid, 13.3% cov) Behaviour fix: copy-back in the n<tail path ends at the old end (retail passes the saved end), not the updated mpEnd.
 00bc5250  0  other: moved from match/slices/s00bc4730/s00bc4730.cpp

@@ -1,8 +1,6 @@
 # va  diff-bytes  reason
-00748c30 1265 cModelWorld closest-model query: complete (list and spatial-query paths, inlined candidate test x2); register/schedule differs; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 0074a8c0  0  other: moved from match/slices/s0074a290/s0074a290.cpp
 0074d4b0 867 SP::cModelWorld::CreateModel: complete (needs /GS-); EH state stores and node-alloc loop layout differ. flags: /O2 /MD /Gy /EHsc /TP
-0074d990  2553  SP::cModelWorld sphere sweep collect (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): complete; node-visit body inlined twice via __forceinline, scheduling/float codegen differs; diff
 0074f5d0 418 complete (vector<cModelInfo>::DoInsertValues); original reuses the n argument slot as the end-n pointer
 007507e0 2528 (flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast) complete SP::cModelWorld per-draw-set visibility pass (2888 B vs 3441 B, same 18 direct calls in order, same vcall slots 0x24/0, same strides/magic divisors); difftest WEAK no mismatch (958 valid, 28% coverage); not byte-exact: frame layout, register allocation, x87 stack scheduling (diff count unavailable, chk size filter)
 00753880 69 complete behaviourally (cLoadQueue ctor: m0=0, EH-vector-construct 8 cLoadingModel array entries, zero the 10-dword deque, DequeInit(0), m2b0=0); same EH frame and CRT iterator call, differ in the order cl schedules the m0 store and in the deque-zero base register. flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 [equiv: UNSUPPORTED (element ctor/dtor symbols not resolvable)]

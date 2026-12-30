@@ -874,7 +874,7 @@ struct QNode {
     unsigned char pad4[0x0c - 4];
     uint32_t mFlags;                     // 0x0c
     unsigned char pad10[0x4c - 0x10];
-    unsigned __int64 mMask;              // 0x4c
+    struct { uint32_t lo, hi; } mMask;   // 0x4c (4-byte aligned, no padding)
     unsigned char pad54[0x65 - 0x54];
     unsigned char mLod;                  // 0x65
     unsigned char pad66[0x74 - 0x66];
@@ -898,8 +898,10 @@ __forceinline void ConsiderModel(QNode* m, int a, int b, QueryArg* q, float& bes
 {
     QXform local;
     if (!(m->mFlags & 1)) return;
-    if (!(q->incMask == 0 || (m->mMask & q->incMask) != 0)) return;
-    if ((m->mMask & q->excMask) != 0) return;
+    unsigned __int64 inc = q->incMask;
+    if (inc != 0 && ((m->mMask.lo & (uint32_t)inc) | (m->mMask.hi & (uint32_t)(inc >> 32))) == 0) return;
+    unsigned __int64 exc = q->excMask;
+    if (((m->mMask.lo & (uint32_t)exc) | (m->mMask.hi & (uint32_t)(exc >> 32))) != 0) return;
     if (q->filter != 0 && !q->filter((char*)m + 8)) return;
     int lod;
     if ((q->qflags & 1) && BitOf(m->mFlags, 8))
@@ -6139,30 +6141,82 @@ bool FUN_00748ad0(const float* p0, const float* p1, const PickSrc* xf, const cBB
 // @ 0x00748c30
 void* cModelWorld_s0074_8800::FindClosest(int a, int b, float* outDist, QueryArg* q)
 {
-    QNode* bestM = 0;
+    struct PickTransform {
+        unsigned short mFlags, mCount;
+        Vector3 mTranslation;
+        float mScale;
+        float mRot[9];
+        __forceinline PickTransform() {
+            mFlags = 0;
+            mCount = 0;
+            mTranslation.x = gModelOrigin[0];
+            mTranslation.y = gModelOrigin[1];
+            mTranslation.z = gModelOrigin[2];
+            mScale = g_f1485720;
+            cSPVector3* const rows = (cSPVector3*)mRot;
+            rows[0] = cSPVector3(gIdentity3[0], gIdentity3[1], gIdentity3[2]);
+            rows[1] = cSPVector3(gIdentity3[3], gIdentity3[4], gIdentity3[5]);
+            rows[2] = cSPVector3(gIdentity3[6], gIdentity3[7], gIdentity3[8]);
+        }
+    };
+    typedef bool (__cdecl* TransformedBoxHitFn)(const cSPVector3& start, const cSPVector3& end, const PickTransform& transform, const cSPBoundingBox& box, float* distance);
+    struct Pick {
+        static __forceinline bool Against(const ::cSPVector3& start, const ::cSPVector3& end, const SP::cMWModelInternal* model, float* distance, const SP::cMWPickInfo& info) {
+            int level;
+            PickTransform transform;
+            char world[sizeof(::cSPTransform)];
+            if (!GetPickSetup(model, info, level, (Xf_s0074_9370&)transform))
+                return false;
+            const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+            const float radius = model->mBoundingRadius * transform.mScale;
+            if (!SegmentIntersectsSphere(start, end, center, radius, distance))
+                return false;
+            if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[0].mpObject;
+                if (!instance->PickLineWithHit(&start.x, &end.x, (::cTransformData*)world, distance))
+                    return false;
+            } else if (level >= 2 && model->mModelInstance[4].mpObject && *(int*)((char*)model->mModelInstance[4].mpObject + 0xcc)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[4].mpObject;
+                if (!instance->PickLineWithHit(&start.x, &end.x, (::cTransformData*)world, distance))
+                    return false;
+            } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+                if (!((TransformedBoxHitFn)TransformTwo)(start, end, transform, model->mBoundingBox, distance))
+                    return false;
+            }
+            return true;
+        }
+        static __forceinline void Nearest(const SP::cMWModelInternal* model, const ::cSPVector3& start, const ::cSPVector3& end, const SP::cMWPickInfo& info, float& best, const SP::cMWModelInternal*& bestModel) {
+            float distance;
+            if (Against(start, end, model, &distance, info) && distance < best) {
+                best = distance;
+                bestModel = model;
+            }
+        }
+    };
+
+    const ::cSPVector3& start = *(const ::cSPVector3*)a;
+    const ::cSPVector3& end = *(const ::cSPVector3*)b;
+    const SP::cMWPickInfo& info = *(const SP::cMWPickInfo*)q;
+    const SP::cMWModelInternal* bestModel = 0;
     float best = g_f140d674_s0074_8800;
     if (mCountA == mCountB ||
-        *(int*)(*(int*)((int)SP::sAppProperties + 0x3c) + 0x2c) < 2) {
+        *(int*)(*(int*)((int)SP::sAppProperties + 0x3c) + 0x2c) <= 1) {
         QNode* anchor = &mList;
-        QNode* n = mList.mNext;
-        if (n == anchor) return 0;
-        do {
-            ConsiderModel(n, a, b, q, best, bestM);
-            n = n->mNext;
-        } while (n != anchor);
+        for (QNode* n = mList.mNext; n != anchor; n = n->mNext)
+            Pick::Nearest((const SP::cMWModelInternal*)n, start, end, info, best, bestModel);
     } else {
         QNode* list[0x400];
         int cnt = mTree.Query(a, b, 0.0f, 0x400, list);
-        if (cnt < 1) return 0;
-        int i = 0;
-        do {
-            ConsiderModel(list[i], a, b, q, best, bestM);
-            ++i;
-        } while (i < cnt);
+        for (int i = 0; i < cnt; ++i)
+            Pick::Nearest((const SP::cMWModelInternal*)list[i], start, end, info, best, bestModel);
     }
-    if (bestM == 0) return 0;
-    if (outDist) *outDist = best;
-    return (char*)bestM + 8;
+    if (bestModel != 0) {
+        if (outDist) *outDist = best;
+        return (char*)bestModel + 8;
+    }
+    return 0;
 }
 
 typedef bool (__cdecl* TransformedBoxHitFn)(const cSPVector3& start, const cSPVector3& end, const Xf_s0074_9370& transform, const cSPBoundingBox& box, float* distance);
@@ -7827,8 +7881,109 @@ static __forceinline void SweepNode_s0074_d990(cModelNode* n, const float* p0, c
 bool cModelWorld_s0074_d4b0::CollectSweep(const float* p0, const float* p1, PtrVec* out,
                                           const cModelFilter* f, float radius)
 {
+  struct BoxArg {
+    cSPVector3 mMin, mMax;
+    BoxArg(const cSPBoundingBox& box) : mMin(box.mMin), mMax(box.mMax) {}
+    BoxArg(const BoxArg& box) : mMin(box.mMin), mMax(box.mMax) {}
+  };
+  typedef bool (__cdecl* TransformedBoxSweepFn)(const cSPVector3& start, const cSPVector3& end, const PickSrc& transform, BoxArg box, float* distance, float radius);
+  struct Sweep {
+    static __forceinline bool TestFlag(const uint32_t* words, unsigned int index)
+    {
+      bool result;
+      if (index < SP::cMWModel::kMaxFlags)
+      {
+        const uint32_t word = words[index / 32];
+        result = (word & (1u << (index % 32))) != 0;
+      }
+      else
+        result = false;
+      return result;
+    }
+    static __forceinline bool Setup(const SP::cMWModelInternal& model, const SP::cMWPickInfo& info, int& level, PickSrc& transform)
+    {
+      const uint32_t* const flags = (const uint32_t*)model.mFlags;
+      const PickGroups& groups = *(const PickGroups*)model.mGroups;
+      const PickGroups& included = *(const PickGroups*)info.mIncludedGroups;
+      if (!TestFlag(flags, SP::cMWModel::kFlagVisible))
+        return false;
+      if (included.any() && !(groups & included).any())
+        return false;
+      if ((groups & *(const PickGroups*)info.mExcludedGroups).any())
+        return false;
+      if (info.mFilter) {
+        SP::cMWModel* const base = (SP::cMWModel*)((char*)&model + 8);
+        if (!info.mFilter(base))
+          return false;
+      }
+      if ((info.mFlags & SP::cMWPickInfo::kFlagModelDependent) && TestFlag(flags, SP::cMWModel::kFlagCustomPickLevel))
+        level = model.mCustomPickLevel;
+      else
+        level = info.mLevel;
+      (::cSPTransform&)transform = model.mTransform;
+      if (TestFlag(flags, SP::cMWModel::kFlagVisualScale) || (info.mFlags & SP::cMWPickInfo::kFlagVisualScale)) {
+        transform.mModificationCount++;
+        transform.mScale = 1.0f;
+      }
+      return true;
+    }
+    static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+    static __forceinline float Length(const cSPVector3& v)
+    {
+      float sum = v.x * v.x;
+      sum += v.y * v.y;
+      sum += v.z * v.z;
+      return sqrtf(sum);
+    }
+    static __forceinline bool HitsSphere(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& center, const float& size, const float& scale, float margin)
+    {
+      const float scaled = size * scale;
+      const cSPVector3 offset(p0.x - center.x, p0.y - center.y, p0.z - center.z);
+      const float radius = scaled + margin;
+      const cSPVector3 direction(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z);
+      const float a = Dot(direction, direction);
+      const float b = Dot(direction, offset);
+      const float c = Dot(offset, offset) - radius * radius;
+      const float discriminant = b * b - c * a;
+      if (discriminant < 0.0f)
+        return false;
+      const float root = sqrtf(discriminant);
+      const float t0 = -b - root;
+      const float t1 = root - b;
+      if (t1 < 0.0f)
+        return false;
+      if (t0 > a)
+        return false;
+      return true;
+    }
+    static __forceinline bool HitsModel(const cSPVector3& p0, const cSPVector3& p1, cModelNode* node, const SP::cMWPickInfo& info, float radius,
+                                        PickSrc& transform, const cSPBoundingBox& box, const float* rot)
+    {
+      const SP::cMWModelInternal* const model = (const SP::cMWModelInternal*)node;
+      int level;
+      if (!Setup(*model, info, level, transform))
+        return false;
+      if (!HitsSphere(p0, p1, transform.mTranslation, model->mBoundingRadius, transform.mScale, radius))
+        return false;
+      if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+        if (!FUN_00748ad0(&p0.x, &p1.x, &transform, (const cBBoxPOD*)&box, rot, node, 0, 0, radius))
+          return false;
+      } else if (level >= 2 && model->mModelInstance[4].mpObject && *(int*)((char*)model->mModelInstance[4].mpObject + 0xcc)) {
+        if (!FUN_00748ad0(&p0.x, &p1.x, &transform, (const cBBoxPOD*)&box, rot, node, 4, 0, radius))
+          return false;
+      } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        if (!((TransformedBoxSweepFn)TransformTwoOffset)(p0, p1, transform, model->mBoundingBox, 0, radius))
+          return false;
+      }
+      return true;
+    }
+  };
+
   out->clear();
 
+  const cSPVector3& start = *(const cSPVector3*)p0;
+  const cSPVector3& end = *(const cSPVector3*)p1;
+  const SP::cMWPickInfo& info = *(const SP::cMWPickInfo*)f;
   cSPTransform_s0074_d990 xf;
   xf.mFlags = 0;
   xf.mModCount = 0;
@@ -7836,42 +7991,46 @@ bool cModelWorld_s0074_d4b0::CollectSweep(const float* p0, const float* p1, PtrV
   xf.mScale = g_f1485720;
   xf.mRot.FUN_0041cb40((*(const Mat3_s0074_d990*)gIdentity3));
 
-  cBBox_s0074_d990 box;
-  box.mn[0] = box.mn[1] = box.mn[2] = gFltMax;
-  box.mx[0] = box.mx[1] = box.mx[2] = gNegFltMax;
+  cSPBoundingBox box;
+  box.mMin = cSPVector3(gFltMax, gFltMax, gFltMax);
+  box.mMax = cSPVector3(gNegFltMax, gNegFltMax, gNegFltMax);
   float rot[9];
 
-  if (0.0f < radius) {
-    float d[3];
-    d[0] = p1[0] - p0[0];
-    d[1] = p1[1] - p0[1];
-    d[2] = p1[2] - p0[2];
-    float len = sqrtf((d[0] * d[0] + d[1] * d[1]) + d[2] * d[2]);
-    float up[3];
-    up[0] = 0.0f; up[1] = 0.0f; up[2] = g_f1485720;
-    float inv = g_f1485720 / (len + gEps_s0074_d990);
-    float dir[3];
-    dir[0] = inv * d[0];
-    dir[1] = inv * d[1];
-    dir[2] = inv * d[2];
+  if (radius > 0.0f) {
+    const float dx = end.x - start.x;
+    const float dy = end.y - start.y;
+    const float dz = end.z - start.z;
+    float sum = dx * dx;
+    sum += dy * dy;
+    sum += dz * dz;
+    const float length = sqrtf(sum);
+    const float denominator = length + 1e-10f;
+    const float inv = g_f1485720 / denominator;
+    const cSPVector3 dir(inv * dx, inv * dy, inv * dz);
+    const cSPVector3 up(0.0f, 0.0f, g_f1485720);
     float tmp[9];
-    const float* m = FUN_0069b1c0_s0074_d990(tmp, dir, up);
-    for (int i = 0; i < 9; ++i) rot[i] = m[i];
-    box.mn[0] = box.mn[1] = box.mn[2] = -radius;
-    box.mx[0] = radius;
-    box.mx[1] = radius;
-    box.mx[2] = len + radius;
+    *(Mat3_s0074_d990*)rot = *(const Mat3_s0074_d990*)FUN_0069b1c0_s0074_d990(tmp, &dir.x, &up.x);
+    cSPBoundingBox bounds;
+    bounds.mMin.x = -radius; bounds.mMin.y = -radius; bounds.mMin.z = -radius;
+    bounds.mMax.x = radius; bounds.mMax.y = radius; bounds.mMax.z = length + radius;
+    box.mMax = bounds.mMax;
+    box.mMin = bounds.mMin;
   }
 
-  if (mpIndexBegin == mpIndexEnd || ((cGlobalA*)SP::sAppProperties)->sub->f2c < 2) {
-    cModelNode* end = ListAEnd();
-    for (cModelNode* n = mListA_next; n != end; n = n->mpNext)
-      SweepNode_s0074_d990(n, p0, p1, out, f, radius, xf, box, rot);
+  if (mpIndexBegin == mpIndexEnd || ((cGlobalA*)SP::sAppProperties)->sub->f2c <= 1) {
+    cModelNode* last = ListAEnd();
+    for (cModelNode* n = mListA_next; n != last; n = n->mpNext) {
+      if (Sweep::HitsModel(start, end, n, info, radius, (PickSrc&)xf, box, rot))
+        out->PushObj(n->Obj());
+    }
   } else {
     cModelNode* hits[0x400];
     int count = mQuery.FUN_00702860(p0, p1, radius, 0x400, hits);
-    for (int i = 0; i < count; ++i)
-      SweepNode_s0074_d990(hits[i], p0, p1, out, f, radius, xf, box, rot);
+    for (int i = 0; i < count; ++i) {
+      cModelNode* const n = hits[i];
+      if (Sweep::HitsModel(start, end, n, info, radius, (PickSrc&)xf, box, rot))
+        out->PushObj(n->Obj());
+    }
   }
   return out->mpBegin != out->mpEnd;
 }

@@ -65,3 +65,4 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_011523c0@TS@@QAEXPAUcVertexBuffer@@0PAM@Z  011523c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_01155330@@YAXPAMPAUSampleBuffer@@HH@Z  01155330  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?UpdateWeights@TS@@QAEXXZ  01151ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?HuffmanDecode@HELPER_CMpegLayer3B_s0115c360@@QAEXHHPAMH@Z  0115c360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

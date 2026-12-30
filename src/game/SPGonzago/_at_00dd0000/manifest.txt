@@ -70,3 +70,4 @@
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?SplitKey@@YAXPBUKey@@PAU1@1@Z  00dd9130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dd91a0@@YAEXZ  00dd91a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?SpawnPlanet@Swarm_s00dd_be40@@QAEXABUKey@@@Z  00ddbad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  ?SpawnOne@Swarm_s00dd_be40@@QAEXXZ  00ddbe40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

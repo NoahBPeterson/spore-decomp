@@ -1,1 +1,2 @@
 # source  symbol  va  [flags]  (none byte-exact)
+slices/s00ddea40/s00ddea40.cpp  ?LoadDefaultsAndProperties@cViewConfig@@QAEXXZ  00ddea40  /O2 /MD /Gy /TP /arch:SSE /fp:fast

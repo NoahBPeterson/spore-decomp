@@ -10,12 +10,12 @@
 // Globals
 // ---------------------------------------------------------------------------
 
-extern "C" void* g_16e8174;       // 0x16e8174  mixer voice array base
+extern "C" void* g_mixvoices;     // 0x16e8174  mixer voice array base
 extern "C" int   g_numChannels;   // 0x15bfe38  mixer channel count
 extern "C" int*  g_16e8084;       // 0x16e8084  per-channel enabled flags (pointer)
 extern "C" int*  g_16f16fc;       // 0x16f16fc  per-channel decoder-instance ptrs (pointer)
-extern "C" float* g_16e8170;      // 0x16e8170  mix accumulate buffer (pointer)
-extern "C" float g_16e8158[];     // 0x16e8158  per-bus mix accumulate
+extern "C" float* gMixChannelAccumulator;   // 0x16e8170  per-channel accumulate buffer
+extern "C" float gMixOutputAccumulator[];   // 0x16e8158  per-output accumulate buffer
 extern "C" void* g_16e8120;       // 0x16e8120
 extern "C" float* g_16e8124;      // 0x16e8124
 extern "C" void* g_16e8128[];     // 0x16e8128  mixer output buffers
@@ -24,7 +24,35 @@ extern "C" uint8_t g_numOutputs;  // 0x16e8079
 extern "C" uint8_t g_16e807c;     // 0x16e807c
 extern "C" void* g_16e8070;       // 0x16e8070
 extern "C" int   g_16e8074;       // 0x16e8074  stop-callback
-extern "C" int   g_16e8078;       // 0x16e8078
+// The mixer's globals from 0x016e8078 on, and one mixer voice (as in src/game/mix/smixer.cpp).
+struct MixerSizes_s01142a80 {
+    uint8_t voices;
+    uint8_t outputs;
+    uint8_t unused[2];
+};
+struct MixerGlobals_s01142a80 {
+    MixerSizes_s01142a80 sizes;
+    char unknown04[0xac];
+    void* outputBuffer[6];    // 0x016e8128
+    void* alignedOutput[6];   // 0x016e8140
+};
+extern "C" MixerGlobals_s01142a80 g_16e8078;
+struct MixVoice {            // 0x5c bytes
+    uint8_t state;           // +0x00
+    uint8_t b01;             // +0x01
+    uint8_t pad02[2];
+    float   f04[12];         // +0x04
+    float*  p34;             // +0x34
+    float*  p38;             // +0x38
+    float   f3c;             // +0x3c
+    void*   p40;             // +0x40
+    int     f44;             // +0x44
+    void*   p48;             // +0x48
+    void*   p4c;             // +0x4c
+    int     f50;             // +0x50
+    int     f54;             // +0x54
+    int     f58;             // +0x58
+};
 extern "C" int   g_16e8080;       // 0x16e8080  post-slice callback
 extern "C" int   g_16e8178;       // 0x16e8178  stretch fn
 extern "C" int   g_16e817c;       // 0x16e817c
@@ -51,10 +79,10 @@ extern "C" void  FUN_011566f0(void);              // 0x11566f0 (MIX_createFxglob
 void  FUN_01159810(void);                         // 0x1159810
 void  FUN_011597d0(void);                         // 0x11597d0
 void  FUN_01159760(void);                         // 0x1159760
-void  SNDMEMI_alloc(void*, int);                  // 0x113ec90
-void  FUN_01142100(float*, float*);               // 0x1142100
-int   FUN_01142470(void*);                        // 0x1142470
-void  MIX_stop(int);                              // 0x1142960
+extern "C" void SNDMEMI_alloc(void*, int);        // 0x113ec90
+extern "C" void FUN_01142100(float*, float*);    // 0x1142100
+extern "C" int FUN_01142470(struct MixVoice*);    // 0x1142470
+extern "C" void MIX_stop(int);                    // 0x1142960
 void* FUN_011e0744(void*, const void*, uint32_t); // 0x11e0744 (memcpy)
 void* FUN_01156bb0(void);                         // (unused placeholder)
 int   FUN_01141150(uint32_t);                     // 0x1141150
@@ -74,74 +102,78 @@ typedef int (__cdecl *StretchFn2)(int, float, float*, float*);
 
 
 // ===========================================================================
-//  FUN_01142c90   (mixer submit / slice)
+//  FUN_01142c90   (mixer submit / slice; cl 15.00 /arch:SSE /fp:fast)
 // ===========================================================================
 // @ 0x01142c90
 extern "C" void FUN_01142c90(int* out, int nsamples)
 {
+    // 0x01142100's sum, inlined: adds *src, scaled by the falling ramp 16/17 .. 1/17, then clears it.
+    struct Ramp {
+        static __forceinline void Add(float* src, float* dst)
+        {
+            dst[0]   = *src * 0.94117647f + dst[0];
+            dst[1]   = *src * 0.88235294f + dst[1];
+            dst[2]   = *src * 0.82352942f + dst[2];
+            dst[3]   = *src * 0.76470590f + dst[3];
+            dst[4]   = *src * 0.70588237f + dst[4];
+            dst[5]   = *src * 0.64705884f + dst[5];
+            dst[6]   = *src * 0.58823532f + dst[6];
+            dst[7]   = *src * 0.52941179f + dst[7];
+            dst[8]   = *src * 0.47058824f + dst[8];
+            dst[9]   = *src * 0.41176471f + dst[9];
+            dst[10]  = *src * 0.35294119f + dst[10];
+            dst[11]  = *src * 0.29411766f + dst[11];
+            dst[12]  = *src * 0.23529412f + dst[12];
+            dst[13]  = *src * 0.17647059f + dst[13];
+            dst[14]  = *src * 0.11764706f + dst[14];
+            dst[15]  = *src * 0.05882353f + dst[15];
+            *src = 0.0f;
+        }
+    };
     for (int i = 0; i < g_numChannels; i++) {
-        if (g_16e8084[i] != 0 && g_16e8170[i] != 0.0f)
-            FUN_01142100(&g_16e8170[i], (float*)(size_t)g_16f16fc[i]);
-    }
-    for (int i = 0; i < (int)g_numOutputs; i++) {
-        SNDMEMI_alloc(g_16e8140[i], nsamples * 4);
-        float* d;
-        if (g_16e8158[i] != 0.0f) {
-            d = (float*)g_16e8140[i];
-            d[0]  = g_16e8158[i] * 0.94117647f + d[0];
-            d[1]  = g_16e8158[i] * 0.88235294f + d[1];
-            d[2]  = g_16e8158[i] * 0.82352942f + d[2];
-            d[3]  = g_16e8158[i] * 0.76470590f + d[3];
-            d[4]  = g_16e8158[i] * 0.70588237f + d[4];
-            d[5]  = g_16e8158[i] * 0.64705884f + d[5];
-            d[6]  = g_16e8158[i] * 0.58823532f + d[6];
-            d[7]  = g_16e8158[i] * 0.52941179f + d[7];
-            d[8]  = g_16e8158[i] * 0.47058824f + d[8];
-            d[9]  = g_16e8158[i] * 0.41176471f + d[9];
-            d[10] = g_16e8158[i] * 0.35294119f + d[10];
-            d[11] = g_16e8158[i] * 0.29411766f + d[11];
-            d[12] = g_16e8158[i] * 0.23529412f + d[12];
-            d[13] = g_16e8158[i] * 0.17647059f + d[13];
-            d[14] = g_16e8158[i] * 0.11764706f + d[14];
-            d[15] = g_16e8158[i] * 0.05882353f + d[15];
-            g_16e8158[i] = 0.0f;
+        if (g_16e8084[i] != 0) {
+            float& level = gMixChannelAccumulator[i];
+            if (level != 0.0f)
+                FUN_01142100(&level, (float*)(size_t)g_16f16fc[i]);
         }
     }
+    for (int i = 0; i < g_16e8078.sizes.outputs; i++) {
+        SNDMEMI_alloc(g_16e8078.alignedOutput[i], nsamples * 4);
+        if (gMixOutputAccumulator[i] != 0.0f)
+            Ramp::Add(&gMixOutputAccumulator[i], (float*)g_16e8078.alignedOutput[i]);
+    }
 
-    int voiceIdx = 0;
-    for (int vi = 0; vi < (uint8_t)g_16e8078; vi++) {
-        char* v = (char*)g_16e8174 + vi * 0x5c;
-        if (v[0] == 2) {
+    for (int vi = 0; vi < g_16e8078.sizes.voices; vi++) {
+        MixVoice* v = (MixVoice*)g_mixvoices + vi;
+        if (v->state == 2) {
             int consumed;
             int need;
-            if (v[1] == 0) {
+            if (v->b01 != 0) {
+                consumed = FUN_01142470(v);
+                need = nsamples - consumed;
+                v->b01 = 0;
+            } else {
                 consumed = 0;
                 need = nsamples;
-            } else {
-                consumed = FUN_01142470(v);
-                v[1] = 0;
-                need = nsamples - consumed;
             }
             if (need != 0) {
-                void* codec = *(void**)(v + 0x40);
+                void* codec = v->p40;
                 int r = (*(MixCodecFn2*)codec)(codec, need, g_16e8120, g_16e8124, 0);
                 if (r < 0) {
                     MIX_stop(vi);
                     ((void (*)(int))g_16e8074)(vi);
                 } else if (r != 0) {
-                    *(float*)(v + 0x3c) = g_16e8124[r - 1];
-                    for (int j = 0; j < (int)g_numOutputs; j++) {
-                        float fv = *(float*)(v + 0x1c + j * 4);
-                        if (fv != 0.0f)
-                            ((StretchFn2)g_16e8178)(r, fv, g_16e8124,
-                                (float*)((char*)g_16e8140[j] + consumed * 4));
+                    v->f3c = g_16e8124[r - 1];
+                    for (int j = 0; j < g_16e8078.sizes.outputs; j++) {
+                        float& gain = v->f04[6 + j];
+                        if (gain != 0.0f)
+                            ((StretchFn2)g_16e8178)(r, gain, g_16e8124, (float*)g_16e8078.alignedOutput[j] + consumed);
                     }
                     for (int j = 0; j < g_numChannels; j++) {
                         if (g_16e8084[j] != 0) {
-                            float fv = *(float*)(*(int*)(v + 0x38) + j * 4);
+                            float fv = v->p38[j];
                             if (fv != 0.0f) {
-                                ((StretchFn2)g_16e8178)(r, fv, g_16e8124,
-                                    (float*)((char*)(size_t)g_16f16fc[j] + consumed * 4));
+                                ((StretchFn2)g_16e8178)(r, fv, g_16e8124, (float*)(size_t)g_16f16fc[j] + consumed);
                                 g_16f1700 = 0;
                             }
                         }
@@ -149,19 +181,16 @@ extern "C" void FUN_01142c90(int* out, int nsamples)
                 }
             }
         }
-        voiceIdx++;
     }
     if (g_16e8080 != 0)
         ((void (*)(int))g_16e8080)(nsamples);
-    if (g_numOutputs != 0) {
-        for (int i = 0; i < (int)g_numOutputs; i++) {
-            FUN_011e0744((void*)out[i], g_16e8140[i], nsamples * 4);
-        }
-    }
-    for (int i = 0; i < (int)g_numOutputs; i++) {
+    int i;
+    for (i = 0; i < g_16e8078.sizes.outputs; i++)
+        memcpy((void*)out[i], g_16e8078.alignedOutput[i], nsamples * 4);
+    for (i = 0; i < g_16e8078.sizes.outputs; i++) {
         float* p = (float*)out[i];
         for (int k = 0; k < nsamples; k++)
-            p[k] = p[k] * 3.05e-05f;
+            *p++ *= 3.05e-05f;
     }
 }
 

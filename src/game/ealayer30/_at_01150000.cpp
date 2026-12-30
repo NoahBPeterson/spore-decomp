@@ -3570,131 +3570,179 @@ void HELPER_CMpegLayer3B_s0115c360::HuffmanDecode(int gr, int ch, float* xr, int
     const int endBit = g->part2_3_length + extraBits;
     int n = 0;
     int lim[3];
+    int l0, l1;
     const int16_t* tree;
     if (g->window_switching_flag && g->block_type == 2) {
-        lim[0] = 36;
-        lim[1] = 576;
+        l0 = 36;
+        l1 = 576;
     } else {
         const int base = sfreq * 30;
-        lim[0] = g_14cb4e0[0].l[base + g->region0_count + 1];
-        lim[1] = g_14cb4e0[0].l[base + g->region0_count + g->region1_count + 2];
+        const int r0 = g->region0_count;
+        const int r1 = g->region1_count;
+        l0 = g_14cb4e0[0].l[base + r0 + 1];
+        l1 = g_14cb4e0[0].l[base + r0 + r1 + 2];
     }
-    lim[2] = g->big_values * 2;
+    const int count = g->big_values * 2;
     short s = 0;
-    if (lim[0] >= lim[2]) lim[0] = lim[2];
-    if (lim[1] >= lim[2]) lim[1] = lim[2];
+    lim[0] = l0;
+    if (l0 >= count) lim[0] = count;
+    lim[1] = l1;
+    if (l1 >= count) lim[1] = count;
+    lim[2] = count;
 
     const float gain = mGainTable[0xff - g->gainIdx];
     const float ngain = -gain;
-    static volatile const float zero = 0.0f;
     int16_t idx[32];
     __declspec(align(16)) float tmp[32];
     int16_t vals[32];
 
-    for (int r = 0; r < 3; r++) {
-        const int linbits = g_14cbcd0[g->table_select[r]];
+    int pos;
+    int r = 0;
+    do {
         tree = mTrees[r];
-        if (tree == 0) {
-            memset(&xr[s], 0, (lim[r] - s) * 4);
-            s = (short)lim[r];
-            continue;
-        }
-        for (; s < lim[r]; s += 2) {
-            Fill(endBit);
-            int16_t e = tree[*((const u8*)&mCache + 3)];
-            int v;
-            if (e >= 0) {
-                int len = e >> 8;
-                mCount -= len;
-                v = e & 0xff;
-                mCache <<= len;
-            } else {
-                mCount -= 8;
-                mCache <<= 8;
-                const int16_t* p = tree - e;
-                v = *p;
-                while (v < 0) {
-                    p++;
-                    if ((int)mCache < 0)
-                        p += -v;
+        const int linbits = g_14cbcd0[g->table_select[r]];
+        if (tree != 0) {
+            for (; s < lim[r]; s += 2) {
+                pos = BitPos();
+                while (mCount <= 24 && mCount + pos < endBit) {
+                    unsigned int b = *mPtr;
+                    mCache |= b << (24 - mCount);
+                    mPtr++;
+                    mCount += 8;
+                }
+                short e = tree[*((const u8*)&mCache + 3)];
+                int y;
+                if (e >= 0) {
+                    short len = (short)(unsigned short)(e >> 8);
+                    mCount -= len;
+                    y = e & 0xff;
+                    mCache <<= len;
+                } else {
+                    mCount -= 8;
+                    mCache <<= 8;
+                    const int16_t* p = tree - e;
+                    y = *p;
+                    while (y < 0) {
+                        p++;
+                        if ((int)mCache < 0)
+                            p += -y;
+                        mCount--;
+                        mCache <<= 1;
+                        y = *p;
+                    }
+                }
+                int x = y >> 4;
+                y &= 0xf;
+                if (x == 15 && linbits) {
+                    x = (mCache >> (32 - linbits)) + 15;
+                    mCache <<= linbits;
+                    mCount -= linbits;
+                }
+                if (x != 0) {
+                    if ((int)mCache < 0) xr[s] = ngain; else xr[s] = gain;
+                    if (x < 32) {
+                        xr[s] = g_14cb460[x] * xr[s];
+                    } else {
+                        idx[n] = s;
+                        vals[n] = (int16_t)x;
+                        n++;
+                        if (n >= 32) {
+                            ApplyEscapes_s0115c360(this, n, vals, idx, tmp, xr);
+                            n = 0;
+                        }
+                    }
                     mCount--;
                     mCache <<= 1;
-                    v = *p;
-                }
-            }
-            int x = v >> 4;
-            int y = v & 0xf;
-            if (x == 15 && linbits) {
-                x = (mCache >> (32 - linbits)) + 15;
-                mCache <<= linbits;
-                mCount -= linbits;
-            }
-            if (x != 0) {
-                xr[s] = ((int)mCache < 0) ? ngain : gain;
-                if (x < 32) {
-                    xr[s] = g_14cb460[x] * xr[s];
                 } else {
-                    idx[n] = s;
-                    vals[n] = (int16_t)x;
-                    n++;
-                    if (n >= 32) {
-                        ApplyEscapes_s0115c360(this, n, vals, idx, tmp, xr);
-                        n = 0;
-                    }
+                    xr[s] = 0.0f;
                 }
-                mCount--;
-                mCache <<= 1;
-            } else {
-                xr[s] = zero;
-            }
-            Fill(endBit);
-            if (y == 15 && linbits) {
-                y = (mCache >> (32 - linbits)) + 15;
-                mCache <<= linbits;
-                mCount -= linbits;
-            }
-            if (y != 0) {
-                xr[s + 1] = ((int)mCache < 0) ? ngain : gain;
-                if (y < 32) {
-                    xr[s + 1] = g_14cb460[y] * xr[s + 1];
+                while (mCount <= 24 && mCount + pos < endBit) {
+                    unsigned int b = *mPtr;
+                    mCache |= b << (24 - mCount);
+                    mPtr++;
+                    mCount += 8;
+                }
+                if (y == 15 && linbits) {
+                    y = (mCache >> (32 - linbits)) + 15;
+                    mCache <<= linbits;
+                    mCount -= linbits;
+                }
+                if (y != 0) {
+                    if ((int)mCache < 0) xr[s + 1] = ngain; else xr[s + 1] = gain;
+                    if (y < 32) {
+                        xr[s + 1] = g_14cb460[y] * xr[s + 1];
+                    } else {
+                        idx[n] = s + 1;
+                        vals[n] = (int16_t)y;
+                        n++;
+                        if (n >= 32) {
+                            ApplyEscapes_s0115c360(this, n, vals, idx, tmp, xr);
+                            n = 0;
+                        }
+                    }
+                    mCount--;
+                    mCache <<= 1;
                 } else {
-                    idx[n] = s + 1;
-                    vals[n] = (int16_t)y;
-                    n++;
-                    if (n >= 32) {
-                        ApplyEscapes_s0115c360(this, n, vals, idx, tmp, xr);
-                        n = 0;
-                    }
+                    xr[s + 1] = 0.0f;
                 }
-                mCount--;
-                mCache <<= 1;
-            } else {
-                xr[s + 1] = zero;
             }
+        } else {
+            memset(&xr[s], 0, (lim[r] - s) * 4);
+            s = (short)lim[r];
         }
-    }
+        r++;
+    } while (r < 3);
     ApplyEscapes_s0115c360(this, n, vals, idx, tmp, xr);
 
     const Count1Table_s0115c360* t = &g_15c0004[g->count1table_select];
-    int pos = BitPos();
+    pos = BitPos();
     while (pos < endBit && s < 0x240) {
-        Fill(endBit);
+        while (mCount <= 24 && mCount + pos < endBit) {
+            unsigned int b = *mPtr;
+            mCache |= b << (24 - mCount);
+            mPtr++;
+            mCount += 8;
+        }
         const u8* e = t->mTable + (mCache >> t->mShift) * 2;
         mCount -= e[1];
         mCache <<= e[1];
-        const unsigned int flags = e[0];
-        if (flags & 8) { xr[s] = ((int)mCache < 0) ? ngain : gain; mCache <<= 1; mCount--; } else xr[s] = zero;
-        if (flags & 4) { xr[s + 1] = ((int)mCache < 0) ? ngain : gain; mCache <<= 1; mCount--; } else xr[s + 1] = zero;
-        if (flags & 2) { xr[s + 2] = ((int)mCache < 0) ? ngain : gain; mCache <<= 1; mCount--; } else xr[s + 2] = zero;
-        if (flags & 1) { xr[s + 3] = ((int)mCache < 0) ? ngain : gain; mCache <<= 1; mCount--; } else xr[s + 3] = zero;
+        if (e[0] & 8) {
+            if ((int)mCache < 0) xr[s] = ngain; else xr[s] = gain;
+            mCache <<= 1;
+            mCount--;
+        } else {
+            xr[s] = 0.0f;
+        }
+        if (e[0] & 4) {
+            if ((int)mCache < 0) xr[s + 1] = ngain; else xr[s + 1] = gain;
+            mCache <<= 1;
+            mCount--;
+        } else {
+            xr[s + 1] = 0.0f;
+        }
+        if (e[0] & 2) {
+            if ((int)mCache < 0) xr[s + 2] = ngain; else xr[s + 2] = gain;
+            mCache <<= 1;
+            mCount--;
+        } else {
+            xr[s + 2] = 0.0f;
+        }
+        if (e[0] & 1) {
+            if ((int)mCache < 0) xr[s + 3] = ngain; else xr[s + 3] = gain;
+            mCache <<= 1;
+            mCount--;
+        } else {
+            xr[s + 3] = 0.0f;
+        }
         s += 4;
         pos = BitPos();
     }
     if (pos > endBit) {
-        int total = pos + (mCount - endBit);
-        mPtr -= total >> 3;
-        mCount = total & 7;
-        if (mCount)
+        pos += mCount - endBit;
+        mPtr -= (unsigned int)pos >> 3;
+        pos &= 7;
+        mCount = pos;
+        if (pos)
             mCache = (unsigned int)mPtr[-1] << (32 - mCount);
         s -= 4;
     }

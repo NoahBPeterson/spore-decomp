@@ -71,3 +71,4 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?HandleMessage@cAppModeSpace_s00fe_2ec0@SP@@UAE_NIPAX@Z  00fe2ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?HandleSimulationUpdate@cAppModeSpace_s00fe0f40@s00fe0f40@@QAEXMM@Z  00fe0f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?TransitionFromSolarToPlanet@cAppModeSpace_s00fd_eac0@SP@@QAEXXZ  00fdeac0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?cAppModeSpace_LoadStateMachine@@YGXH@Z  00fe1a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

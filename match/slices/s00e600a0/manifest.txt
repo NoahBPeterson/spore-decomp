@@ -1,1 +1,2 @@
 # no byte-exact rows
+slices/s00e600a0/s00e600a0.cpp  ?FUN_00e600a0@@YAXM_N@Z  00e600a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
