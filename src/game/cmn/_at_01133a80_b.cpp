@@ -2,6 +2,8 @@
 #include "types.h"
 #include "rw/audio/core/Collection.h"
 #include <xmmintrin.h>
+#include <mmintrin.h>
+#include <stdlib.h>
 #include "rw/audio/core/System.h"
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -224,7 +226,7 @@ struct RequestDesc_011343b0
 {
 	const uint8_t* mpData;       // +0x00
 	int mnField04;
-	int mnField08;
+	int mnSkipSamples;           // +0x08
 	int mnNumSamples;            // +0x0c
 	uint8_t mbContinued;         // +0x10
 	uint8_t mPad11[3];
@@ -352,11 +354,84 @@ void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, rw::audio::core:
 
 // @ 0x01134700  Pcm16Big decoder create event
 
-// @ 0x01134740  (source in match/slices/s01133a80/s01133a80.cpp)  big-endian 16-bit samples -> float
+extern const __m128 g_14a7f00;  // 0x014a7f00  1 / 32768 in each lane
+// 0x01134740 (source in match/slices/s01133a80/s01133a80.cpp)  big-endian 16-bit samples -> float
+void __cdecl FUN_01134740(int first, int count, uint16_t* source, float* out, int stride);
 
+// Two big-endian 16-bit samples, each in the top half of its lane.
+union __declspec(align(16)) SamplePair_01134880
+{
+	int lanes[2];
+	__m64 packed;
+};
+
+static __forceinline __m64 LoadSamplePair(const uint16_t*& source, int stride)
+{
+	SamplePair_01134880 pair;
+	pair.lanes[0] = _byteswap_ushort(*source) << 16;
+	source += stride;
+	pair.lanes[1] = _byteswap_ushort(*source) << 16;
+	source += stride;
+	return _mm_srai_pi32(pair.packed, 16);
+}
+
+// Retail's loop looks like inline assembly, which gives this function a frame pointer beside its aligned frame. cl then
+// addresses the parameters through ebx, and keeps ebx out of the caller below too: "y" off gives C++ that frame.
+#pragma optimize("y", off)
 // @ 0x01134880  unrolled big-endian 16-bit -> float
+void __cdecl FUN_01134880(int count, uint16_t* source, float* out, int stride)
+{
+	const uint16_t* in = source;
+	float* dest = out;
+	int remaining = count;
+	__m128 low = _mm_setzero_ps();
+	__m128 high = _mm_setzero_ps();
+
+	for (; remaining >= 8; remaining -= 8)
+	{
+		low = _mm_cvtpi32_ps(low, LoadSamplePair(in, stride));
+		high = _mm_cvtpi32_ps(high, LoadSamplePair(in, stride));
+		_mm_store_ps(dest, _mm_mul_ps(_mm_shuffle_ps(low, high, 0x44), g_14a7f00));
+		low = _mm_cvtpi32_ps(low, LoadSamplePair(in, stride));
+		high = _mm_cvtpi32_ps(high, LoadSamplePair(in, stride));
+		_mm_store_ps(dest + 4, _mm_mul_ps(_mm_shuffle_ps(low, high, 0x44), g_14a7f00));
+		dest += 8;
+	}
+	_mm_empty();
+
+	const int first = count - remaining;
+	FUN_01134740(first, count, source + first * stride, out, stride);
+}
+#pragma optimize("y", on)
 
 // @ 0x011349a0  Pcm16Big decode block
+
+int DecodePcm16BigBlock(Xas1Decoder_011343b0* decoder, SampleBuffer_011343b0* buffer, int numSamples)
+{
+	if (decoder->mSamplesRemaining <= 0)
+	{
+		RequestDesc_011343b0* desc = decoder->NextRequest();
+		if (!desc->mbContinued)
+		{
+			decoder->mpSource = 0;
+			decoder->mSamplesRemaining = 0;
+		}
+		decoder->mpSource = desc->mpData;
+		decoder->mSamplesRemaining = desc->mnNumSamples;
+		const int skipSamples = desc->mnSkipSamples;
+		if (skipSamples != 0)
+		{
+			decoder->mSamplesRemaining -= skipSamples;
+			decoder->mpSource += decoder->mNumChannels * desc->mnSkipSamples * 2;
+		}
+	}
+	for (unsigned channel = 0; channel < decoder->mNumChannels; channel++)
+		FUN_01134880(numSamples, (uint16_t*)(decoder->mpSource + channel * 2),
+		             buffer->mpSamples + buffer->mnStride * channel, decoder->mNumChannels);
+	decoder->mSamplesRemaining -= numSamples;
+	decoder->mpSource += decoder->mNumChannels * numSamples * 2;
+	return numSamples;
+}
 
 struct BitReader {
     uint8_t  pad0[0x20];
