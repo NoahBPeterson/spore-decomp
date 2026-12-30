@@ -15,7 +15,8 @@ name: Byte-match check
 
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    # ready_for_review: a draft's green check can be days old, from a main that has changed since
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
   merge_group:
   workflow_dispatch:
     inputs:

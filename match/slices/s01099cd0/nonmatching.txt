@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-01099cd0  768  collideEntitiesBroadPhaseDiscrete: complete reconstruction (stack frame 0x1c vs original 0x30; uses raw pointer arrays instead of the inlined hkArray/hkThreadMemory reserve+allocate and the monitor-stream begin/end command writes the original inlines, so the whole body diverges); flags /vc71 /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (2 unresolved references: ?allocTop@hkThreadMemory@@QAEPAXH@Z, ?freeTop@hkThreadMemory@@QAEXPAX@Z)

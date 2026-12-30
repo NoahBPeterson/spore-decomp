@@ -526,6 +526,12 @@ struct SingleModelEntry {
     void* mCullNode;                   // +0x5c
     void* mpOverride;                  // +0x60, takes over the setters when present
     int mObjID;                        // +0x64
+
+    __forceinline bool HasModel() const
+    {
+        _ReadWriteBarrier();
+        return mModel != 0;
+    }
 };
 struct ModelEntryVector {
     ModelSetEntry* mpBegin;
@@ -4092,8 +4098,7 @@ void CCreature::m8480(void* b)
             }
         }
         for (int i = 0, n = singles.size(); i < n; i++) {
-            if (singles[i].mActive && singles[i].mModel != 0) {
-                _ReadWriteBarrier();
+            if (singles[i].mActive && singles[i].HasModel()) {
                 cSPVector3 center = GetCenter_006e7dd0(singles[i].mModel->mBounds);
                 singles[i].mCullNode = mCullTree->Add(1.0f, &center.x);
             }

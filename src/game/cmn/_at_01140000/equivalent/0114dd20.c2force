@@ -1,0 +1,4 @@
+# 0x0114dd20: c2's choices that make cl 15.00 build retail's bytes from _at_01140000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?AllPassFilterFunc@core@audio@rw@@YAXHMMPAM000H@Z 416
+swap ?AllPassFilterFunc@core@audio@rw@@YAXHMMPAM000H@Z 423

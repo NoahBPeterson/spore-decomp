@@ -1,5 +1,17 @@
 {
   "SP::cSPCreatureBase": {
+    "decl_overrides": [
+      {
+        "decl": "bool IsAnimationQueuedOrCurrent(unsigned int) const",
+        "replace": "bool IsAnimationQueuedOrCurrent() const",
+        "evidence": "retail 0x00c0d240 returns with a plain ret: it takes no argument (its matched source in SPGonzago/SPCreatureBase.cpp and its callers pass none)"
+      },
+      {
+        "decl": "bool Jump()",
+        "replace": "bool Jump(int)",
+        "evidence": "retail 0x00c18b40 takes one int (ret 4; cvtsi2ss of the argument, passed on to 0x00c15dc0 as a float) and returns a bool in al; matched byte-exact in SPGonzago/SPCreatureJump.cpp"
+      }
+    ],
     "remove": [
       "mDebugColor",
       "mUsingDebugColor",

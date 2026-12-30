@@ -970,7 +970,7 @@ extern float g_floatSmall_s01149f70;   // 0x13eb1bc
 extern int InitCoeffs_s01149f70(int n); // 0x1146d20
 extern int CMpegBase_AllocateSynth_s01149f70(void*, int); // 0x1148cd0
 struct EALayer3Core_s01149f70 {
-    void** mpVtbl; union { char mData[0x37c]; struct { char pad04[0x3c]; int mnMode; char pad44[8]; int mnBufferLength; char pad50[0x2c]; unsigned char mnCurrentBuffer; }; };
+    void** mpVtbl; union { char mData[0x37c]; struct { char pad04[0x3c]; int mnMode; float mfRate; float mf48; int mnBufferLength; char pad50[0x2c]; unsigned char mnCurrentBuffer; }; };
     int i32(int off) const { return *(const int*)((const char*)this + off); }
     int& i32(int off) { return *(int*)((char*)this + off); }
     float f32(int off) const { return *(const float*)((const char*)this + off); }
@@ -1132,24 +1132,36 @@ void EALayer3Core_s01149f70::Interpolate(int a2, int a3, float* a4, int a5)
     }
 }
 
+inline double Abs_0114a680(double v) { return fabs(v); }
+
 // @ 0x0114a680
 int EALayer3Core_s01149f70::AdjustOffset(float* a2)
 {
-    float d = 1.0f - f32(0x44);
-    int iv = *(int*)((char*)a2 + 0x10);
-    if (f32(0x44) >= 1.0f) {
-        float x = d * (float)i32(0x4c);
-        float y = x + a2[0];
-        float z = ((float)iv + x) + a2[0];
-        float ay = y<0?-y:y, az = z<0?-z:z;
-        if (ay < az) { a2[0]=y; return 0; }
-        a2[0]=z; return iv;
+    const float& rate = mfRate;
+    if (mfRate < 1.0f) {
+        int iv = *(int*)((char*)a2 + 0x10);
+        float z = (float)(mnBufferLength * 2) * (1.0f - rate) + a2[0];
+        float y = z;
+        z -= (float)iv;
+        if (Abs_0114a680(y) < Abs_0114a680(z)) {
+            a2[0] = y;
+            return 0;
+        }
+        a2[0] = z;
+        return -iv;
+    } else {
+        int iv = *(int*)((char*)a2 + 0x10);
+        float t = a2[0];
+        float x = (1.0f - rate) * (float)mnBufferLength;
+        float y = x + t;
+        float z = ((float)iv + x) + t;
+        if (Abs_0114a680(y) < Abs_0114a680(z)) {
+            a2[0] = y;
+            return 0;
+        }
+        a2[0] = z;
+        return iv;
     }
-    float y = (float)(i32(0x4c) * 2) * d + a2[0];
-    float z = y - (float)iv;
-    float ay = y<0?-y:y, az = z<0?-z:z;
-    if (ay < az) { a2[0]=y; return 0; }
-    a2[0]=z; return -iv;
 }
 
 struct PendingSamples_s01149f70 { char m_pad00[0x14]; int mCount; int mStart; };
@@ -3114,16 +3126,28 @@ CombFilter::CombFilter()
 namespace rw { namespace audio { namespace core {
 void AllPassFilterFunc(s32 count, f32 g1, f32 g2, f32* base, f32* work, f32* feedforwardA, f32* feedforwardB, s32 lowPass)
 {
-    const f32 kFlush = 1.0e-18f;
-    for (s32 n = 0; n < count; ++n) {
-        const f32 biased = work[n] + kFlush;
-        work[n] = biased - kFlush;
-        const f32 y = base[n] - g1 * work[n];
-        feedforwardA[n] = y;
-        const f32 yb = y + kFlush;
-        feedforwardA[n] = yb - kFlush;
-        const f32 tap = feedforwardA[n] * g1 + work[n];
-        feedforwardB[n] = lowPass ? tap * g2 + feedforwardB[n] : tap * g2;
+    if (!lowPass) {
+        for (s32 n = 0; n < count; ++n) {
+            f32& w = work[n];
+            w += 1.0e-18f;
+            w -= 1.0e-18f;
+            feedforwardA[n] = base[n] - g1 * work[n];
+            f32& f = feedforwardA[n];
+            f += 1.0e-18f;
+            f -= 1.0e-18f;
+            feedforwardB[n] = (f * g1 + work[n]) * g2;
+        }
+    } else {
+        for (s32 n = 0; n < count; ++n) {
+            f32& w = work[n];
+            f32 biased = w + 1.0e-18f;
+            w = biased - 1.0e-18f;
+            feedforwardA[n] = base[n] - g1 * work[n];
+            f32& f = feedforwardA[n];
+            f += 1.0e-18f;
+            f -= 1.0e-18f;
+            feedforwardB[n] += (f * g1 + work[n]) * g2;
+        }
     }
 }
 }}}  // namespace rw::audio::core

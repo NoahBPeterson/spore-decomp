@@ -351,7 +351,7 @@ inline void PushBackInline(Vec3Vec* v, Vector3* value) {
 namespace EA { namespace Swarm { class cEffectsParser; } }
 struct ScreenEffect {
     uint32_t m00[12];
-    float    mFactor;   // +0x30
+    float    mTextureSize;   // +0x30
     uint32_t m34;
     unsigned __int64 mTextureID; // +0x38
     uint32_t m40[18];
@@ -952,9 +952,9 @@ void cScreenFilterTextureCommand::Execute(EA::ArgScript::cArguments* args)
 {
     const char* const* arguments = args->MainArguments(1);
     mEffect->mTextureID = mEffect->mEffectsParser->LookupRes(0x101, *arguments);
-    const char* const* factor = args->OptionArguments("factor", 1);
-    if (factor)
-        mEffect->mFactor = reinterpret_cast<cArgParser*>(mParser)->ToFloat(*factor);
+    const char* const* size = args->OptionArguments("size", 1);
+    if (size)
+        mEffect->mTextureSize = reinterpret_cast<cArgParser*>(mParser)->ToFloat(*size);
 }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace EA { namespace IO { class IStream; } }
@@ -1965,7 +1965,7 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
     bounds.mMax.y = y;
     bounds.mMax.z = z;
 
-    if (!((EA::ArgScript::cArguments*)args)->HasFlag("point")) {
+    if (!args->HasFlag("point")) {
         const char* const* a;
         if ((a = args->OptionArguments("square", 1)) != 0) {
             const float half = TypedParser(mParser)->ParseFloat(a[0]);
@@ -2012,9 +2012,9 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
     position->mMax = source->mMax;
     position->mMin = source->mMin;
 
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("scaleCloud"))
+    if (args->HasFlag("scaleCloud"))
         mParams->mFlags |= 0x800u;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("resetIncoming"))
+    if (args->HasFlag("resetIncoming"))
         mParams->mFlags |= 0x4000000u;
 }
 

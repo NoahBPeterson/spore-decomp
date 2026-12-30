@@ -161,6 +161,8 @@ def main():
             print("  Fix the name or the source so it refers to what retail uses there (or the symbols/ line, if that")
             print("  is what is wrong). Nothing recorded.")
             return 1
+        if not _data_matches(fp, obj, sym, va):
+            return 1
     if any(r[2] == va for r in S.manifest_rows(ident)):
         print("(already a manifest row: nothing to add)")
         return 0
@@ -215,6 +217,28 @@ def main():
 
 
 C2SCOPE_URL = "https://github.com/NoahBPeterson/c2scope"
+
+
+def _data_matches(fp, obj, sym, va):
+    """whether the strings, floats and tables the function uses are retail's (tools/ci/literals.py); with the image, says
+    what retail has"""
+    import literals as L
+    import targets as TG
+    bad = L.wrong(fp, TG.Coff(obj), sym, L.load())
+    if not bad:
+        return True
+    old = all((va, at) in L.known() for at, _o in bad)
+    print("  but it uses a string, number or table that is not retail's (the bytes match only because addresses are")
+    print("  masked%s):" % ("" if old else "; the pull request check fails this"))
+    for at, ours in bad:
+        print("    yours:  %s" % ours)
+        print("    retail: %s" % (L.retail(at, ours, IMAGE) if os.path.exists(IMAGE) else
+                                  "the data at 0x%08x (make the analysis image to see it)" % at))
+    if old:
+        print("  It was like this on main already, so the check lets it pass; a fix is welcome.")
+        return True
+    print("  Nothing recorded.")
+    return False
 
 
 def _neartriage(obj, sym, va, size, src, flags):

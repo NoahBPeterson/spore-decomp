@@ -34,7 +34,8 @@ extern unsigned int* gAnimObjectFreeList;       // 0x0166c064
 struct cSPVector3;
 struct cSPQuaternion;
 namespace checkerlib { class vector_4; vector_4 __cdecl Normalize(const vector_4&, float*); }
-namespace port_0099cba0 { struct Quaternion; Quaternion __cdecl QuatAccumulate(const Quaternion&, const Quaternion&); }
+namespace checkerlib { class vector_4; }
+namespace port_0099cba0 { checkerlib::vector_4 __cdecl QuatAccumulate(const checkerlib::vector_4&, const checkerlib::vector_4&); }
 namespace e110 {
 struct CreatureInstance;
 struct AnimSet;

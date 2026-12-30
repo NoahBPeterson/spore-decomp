@@ -30,6 +30,16 @@ URL = "https://raw.githubusercontent.com/NoahBPeterson/spore-decomp/link-report/
 ANON = re.compile(r"\?A0x[0-9a-f]{8}")     # an anonymous namespace: never visible to another file
 
 
+SPECIAL = re.compile(r"\?\?(?:_[0-9A-Z]|[0-9A-Z])(?:\?\$)?([A-Za-z_]\w*)")
+
+
+def identifier(name):
+    """the word a source file spells `name` with; for a constructor, destructor or operator, which the symbol gives only
+    as a code ('??0Foo@@QAE@XZ', '??4Foo@@QAEAAU0@ABU0@@Z'), its class: 'Foo'"""
+    m = SPECIAL.match(name)
+    return m[1] if m else L.short(name)
+
+
 def new_names(before, after):
     """{file: {name}}: the undefined names a file gains, without those that moved in from another file of the change.
     before / after: {file: {undefined name}}"""
@@ -183,7 +193,7 @@ def main():
             if r is None:
                 print("note: %s did not compile before the change" % f)
                 words = set(re.findall(r"\w+", texts[f]))
-                before[f] = {va: ns for va, ns in after.get(f, {}).items() if any(L.short(n) in words for n in ns)}
+                before[f] = {va: ns for va, ns in after.get(f, {}).items() if any(identifier(n) in words for n in ns)}
 
         fresh = new_names({f: r[1] - known for f, _t, r in was if r}, {f: r[1] - known - here for f, _t, r in now if r})
         found = [(va, f, left) for va, f, ns in added(before, after) for left in [[n for n in ns if n in fresh[f]]] if left]

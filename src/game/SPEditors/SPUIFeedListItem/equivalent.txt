@@ -1,2 +1,0 @@
-# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/SPUIFeedListItem.cpp  ?GetAssetList@FeedItem@@QAEXPAUVec@@@Z  00668d90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

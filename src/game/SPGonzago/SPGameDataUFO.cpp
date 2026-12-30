@@ -52,6 +52,9 @@ extern float       g_kEpsilon;     // 0x0146bb74
 #include "SP/cSPTimer.h"
 using SP::cVarListSerializer;
 #include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/AutoHandler.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cIPropertyManager.h"
 using EA::Messaging::IHandler;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -384,7 +387,8 @@ struct OffsetHolder {
 // ---- items of slice s00c389f0 end
 
 // ---- items of slice s00c38d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class cUFOKinestheticsTuning : public IHandler {
+// Existing callers in other translation units use this name for Init and GetGalaxyWarpMultiplier.
+class cUFOKinestheticsTuning_s00c3_ae70 : public IHandler {
  public:
   EA::AutoRefCount<SP::cPropertyList> mPropList;  // +0x04
 
@@ -460,33 +464,33 @@ class cUFOKinestheticsTuning : public IHandler {
   float mGalaxyMinPlumpDistance;            // +0x118
   float mGalaxyMaxPlumpDistance;            // +0x11C
   float mBaseUFODamagePush;                 // +0x120
-  float mMaxUFODamagePush;                  // +0x124
-  float mUFODamageVelocityDecayRate;        // +0x128
-  float mAltMaxAltitude;                    // +0x12C
-  float mAltPlumpDistance;                  // +0x130
-  float mAltVelocityFactorZoomedOut;        // +0x134
-  float mExtra138;                          // +0x138
-  float mExtra13c;                          // +0x13C
-  float mExtra140;                          // +0x140
+  float mSolarNearScale;                    // +0x124
+  float mSolarFarScale;                     // +0x128
+  float mSolarScaleNearDistance;            // +0x12C
+  float mSolarScaleFarDistance;             // +0x130
+  float mSolarNearOffset;                   // +0x134
+  float mSolarFarOffset;                    // +0x138
+  float mSolarNearZoom;                     // +0x13C
+  float mSolarFarZoom;                      // +0x140
   float mExtra144;                          // +0x144
   float mExtra148;                          // +0x148
   float mExtra14c;                          // +0x14C
   float mExtra150;                          // +0x150
-  float m2HitTerrainDamage;                 // +0x154
-  float m2MinAltitude;                      // +0x158
-  float m2MaxAltitude;                      // +0x15C
-  float m2DamageToDestScale;                // +0x160
-  float m2DamageToVelocityScale;            // +0x164
-  float m2HitSphereRadius;                  // +0x168
-  float m2HitSphereActiveDistance;          // +0x16C
-  float m2MinExtent;                        // +0x170
-  float m2BomberScale;                      // +0x174
+  float mGalaxyScaleNearDistance;           // +0x154
+  float mGalaxyScaleFarDistance;            // +0x158
+  float mGalaxyNearOffset;                  // +0x15C
+  float mGalaxyFarOffset;                   // +0x160
+  float mGalaxyNearZoom;                    // +0x164
+  float mGalaxyFarZoom;                     // +0x168
+  float mPlanetEditorScale;                 // +0x16C
+  float mSolarEditorScale;                  // +0x170
+  float mGalaxyEditorScale;                 // +0x174
   float m2FighterScale;                     // +0x178
   float m2UberTurretScale;                  // +0x17C
   float m2AllyScale;                        // +0x180
-  bool m2PlumpDistance;                     // +0x184
+  bool mbGalaxyWarpEnabled;                 // +0x184
   char pad_185[3];
-  float m2PlumpScale;                       // +0x188
+  float mWarpMode4Multiplier;               // +0x188
   float m2PlumpTransitionScale;             // +0x18C
   float m2NPCPlumpScale;                    // +0x190
   float m2BasePlanetScale;                  // +0x194
@@ -495,8 +499,14 @@ class cUFOKinestheticsTuning : public IHandler {
   float m2FighterVelocityFactor;            // +0x1A0
   float m2UberTurretVelocityFactor;         // +0x1A4
 
+  EA::Messaging::AutoHandler mAutoHandler;  // +0x1a8
+
   void ReadProps();
+  void Init();
+  float GetGalaxyWarpMultiplier(int index, int warpMode);
+  float GetGalaxyWarpTime(int kind, int mode, float dist);
 };
+typedef cUFOKinestheticsTuning_s00c3_ae70 cUFOKinestheticsTuning;
 cUFOKinestheticsTuning* gUFOKinestheticsTuning;  // 0x0168df68
 inline void GetFloatProp(SP::cPropertyList* list, uint32_t id, float& out) {
   const EA::Variant* p;
@@ -1522,10 +1532,6 @@ struct IRefObject_s00c3_ae70 {
     virtual int  AddRef();                 // +0x04
     virtual int  Release();                // +0x08
 };
-struct IReleased {
-    virtual void q00();                    // +0x00
-    virtual int  Release();                // +0x04
-};
 struct ToolMgr_s00c3_b5c0 {
     int  CreateToolFromToolID(void* pTool, void* pSlot);    // 0x0104e340 (ret 8)
     void UseToolStop(void* pTool);                          // 0x0104fa90 (ret 4)
@@ -1550,143 +1556,6 @@ struct RefHolder_s00c3_ae70 {
         }
         return *this;
     }
-};
-struct IHandler_s00c3_ae70 {
-    virtual void v000();
-    virtual void v004();
-    virtual void v008();
-    virtual void v00c();
-    virtual void v010();
-    virtual void v014();
-    virtual void v018();
-    virtual void v01c();
-    virtual void v020();
-    virtual void v024();
-    virtual void v028();
-    virtual void v02c();
-    virtual void v030();
-    virtual void v034();
-    virtual void v038();
-    virtual void v03c();
-    virtual void v040();
-    virtual void v044();
-    virtual void v048();
-};
-struct cUFOKinestheticsTuning_s00c3_ae70 : public IHandler_s00c3_ae70 {
-    const SP::cPropertyList* mpPropList;     // +0x04
-    float mHitTerrainDamage;                 // +0x08
-    float mMinAltitude;                      // +0x0C
-    float mMaxAltitude;                      // +0x10
-    float mDamageToDestScale;                // +0x14
-    float mDamageToVelocityScale;            // +0x18
-    float mHitSphereRadius;                  // +0x1C
-    float mHitSphereActiveDistance;          // +0x20
-    float mMinExtent;                        // +0x24
-    float mBomberScale;                      // +0x28
-    float mFighterScale;                     // +0x2C
-    float mUberTurretScale;                  // +0x30
-    float mAllyScale;                        // +0x34
-    float mPlumpDistance;                    // +0x38
-    float mPlumpScale;                       // +0x3C
-    float mPlumpTransitionScale;             // +0x40
-    float mNPCPlumpScale;                    // +0x44
-    float mBasePlanetScale;                  // +0x48
-    float mVelocityFactor;                   // +0x4C
-    float mVelocityFactorNPC;                // +0x50
-    float mFighterVelocityFactor;            // +0x54
-    float mUberTurretVelocityFactor;         // +0x58
-    float mAllyVelocityFactor;               // +0x5C
-    float mKeyboardMovementSpeedZoomedOut;   // +0x60
-    float mKeyboardMovementSpeedZoomedIn;    // +0x64
-    float mKeyboardAccelerationZoomedOut;    // +0x68
-    float mKeyboardAccelerationZoomedIn;     // +0x6C
-    float mBomberVelocityFactor;             // +0x70
-    float mVelocityFactorZoomedOut;          // +0x74
-    float mMouseMovementSpeedZoomedOut;      // +0x78
-    float mMouseMovementSpeedZoomedIn;       // +0x7C
-    float mMouseRotationSpeedZoomedOut;      // +0x80
-    float mMouseRotationSpeedZoomedIn;       // +0x84
-    float mLeavePlanetTimePad;               // +0x88
-    float mMaxRotation;                      // +0x8C
-    float mTargetFallOffRadius;              // +0x90
-    float mBrakeFactor;                      // +0x94
-    float mBrakeOvershootFactor;             // +0x98
-    float mAccelerationFactor;               // +0x9C
-    float mAccelerationFactorNPC;            // +0xA0
-    float mVerticalAcclerationDown;          // +0xA4
-    float mVerticalAcclerationUp;            // +0xA8
-    float mCollisionElasticity;              // +0xAC
-    float mCollisionRestitution;             // +0xB0
-    float mRotationPercentageRate;           // +0xB4
-    float mNoseTiltFactor;                   // +0xB8
-    float mNoseTiltRate;                     // +0xBC
-    float mMaxNoseTilt;                      // +0xC0
-    float mVerticalTiltFactor;               // +0xC4
-    float mMaxVerticalTilt;                  // +0xC8
-    float mBankTiltFactor;                   // +0xCC
-    float mBankTiltRate;                     // +0xD0
-    float mMaxBankTilt;                      // +0xD4
-    float mEscapeSequenceSpinRate;           // +0xD8
-    float mEscapeSequenceVelocity;           // +0xDC
-    float mTrailEffectAlwaysOn;              // +0xE0
-    float mEffectMaxSpeedPlanet;             // +0xE4
-    float mEffectMaxSpeedSolar;              // +0xE8
-    float mEffectMaxSpeedGalaxy;             // +0xEC
-    float mTrailEffectMinSize;               // +0xF0
-    float mMaxAltitudeDestinationDelta;      // +0xF4
-    float mSolarSpeed;                       // +0xF8
-    float mSolarAcceleration;                // +0xFC
-    float mGalaxySpeed;                      // +0x100
-    float mGalaxyAcceleration;               // +0x104
-    float mSolarMinPlump;                    // +0x108
-    float mSolarMaxPlump;                    // +0x10C
-    float mGalaxyMinPlump;                   // +0x110
-    float mGalaxyMaxPlump;                   // +0x114
-    float mGalaxyMinPlumpDistance;           // +0x118
-    float mGalaxyMaxPlumpDistance;           // +0x11C
-    float mBaseUFODamagePush;                // +0x120
-    float mMaxUFODamagePush;                 // +0x124
-    float mUFODamageVelocityDecayRate;       // +0x128
-    float mAltMaxAltitude;                   // +0x12C
-    float mAltPlumpDistance;                 // +0x130
-    float mSolarNearOffset;                  // +0x134
-    float mSolarFarOffset;                   // +0x138
-    float mSolarNearZoom;                    // +0x13C
-    float mSolarFarZoom;                     // +0x140
-    float mExtra144;                         // +0x144
-    float mExtra148;                         // +0x148
-    float mExtra14c;                         // +0x14C
-    float mExtra150;                         // +0x150
-    float m2HitTerrainDamage;                // +0x154
-    float m2MinAltitude;                     // +0x158
-    float mGalaxyNearOffset;                 // +0x15C
-    float mGalaxyFarOffset;                  // +0x160
-    float mGalaxyNearZoom;                   // +0x164
-    float mGalaxyFarZoom;                    // +0x168
-    float m2HitSphereActiveDistance;         // +0x16C
-    float m2MinExtent;                       // +0x170
-    float m2BomberScale;                     // +0x174
-    float m2FighterScale;                    // +0x178
-    float m2UberTurretScale;                 // +0x17C
-    float m2AllyScale;                       // +0x180
-    float m2PlumpDistance;                   // +0x184
-    float m2PlumpScale;                      // +0x188
-    float m2PlumpTransitionScale;            // +0x18C
-    float m2NPCPlumpScale;                   // +0x190
-    float m2BasePlanetScale;                 // +0x194
-    float m2VelocityFactor;                  // +0x198
-    float m2VelocityFactorNPC;               // +0x19C
-    float m2FighterVelocityFactor;           // +0x1A0
-    float m2UberTurretVelocityFactor;        // +0x1A4
-    U32   md1a8;                             // +0x1A8 (MessageServer*)
-    U32   md1ac;                             // +0x1AC (this)
-    U32   md1b0;                             // +0x1B0 (= 0x146bb64)
-    U32   md1b4;                             // +0x1B4 (= 1)
-    U32   md1b8;                             // +0x1B8 (= 0)
-
-    void  ReadProps();                       // 0x00c38d00
-    void  Init();  // 0x00c3b7f0 (cUFOKinestheticsTuning::Init)
-    float GetGalaxyWarpMultiplier(int index, int warpMode);  // 0x00c3b880 (cUFOKinestheticsTuning::GetGalaxyWarpMultiplier)
 };
 struct cSPGameDataUFO_s00c3_ae70 {
     // --- flat retail layout: vtable pointers of the four subobjects are at
@@ -1798,7 +1667,6 @@ struct cVarListSerializer_s00c3_ae70 {
     __forceinline void ctor(void* pA, void* pB, int pC) { ::new (this) ::SP::cVarListSerializer(pA, (::SP::cDataSerializerGeneric*)pB, pC); }   // 0x00692f90
     __forceinline int GetFields(void* pOut) { return ((::VarListSerializer*)this)->GetFields(*(::FieldVec*)pOut); }   // 0x00695960
 };
-extern "C" cUFOKinestheticsTuning_s00c3_ae70* g_168df68_s00c3_ae70;
 struct UFOLocomotive {
 virtual void v00();
 virtual void v04();
@@ -2175,13 +2043,7 @@ struct cSPTimer {
 };
 struct cSteerConfig_s00c3_7470 { float GetBlend(); };   // defined in SPGonzago/MoreSmallFunctions.cpp, 0x00c37470
 struct cSteerConfig {                                   // singleton at 0x0168df68
-    uint32_t pad00[0x11c / 4];
-    float mGalaxyMaxPlumpDistance;                      // +0x11c
-    uint32_t pad120[(0x184 - 0x120) / 4];
-    uint8_t mbGalaxyWarpEnabled;                        // +0x184
     __forceinline float GetBlend();                     // 0x00c37470 (+0xc8)
-    float GetGalaxyWarpMultiplier(int kind, int mode);  // 0x00c3b880
-    __forceinline float GetGalaxyWarpTime(int kind, int mode, float dist);   // 0x00c3a1b0
 };
 #define SteerConfig() ((cSteerConfig*)GetUFOKinestheticsTuning())       // 0x00c37360
 struct cSteered {
@@ -3548,33 +3410,33 @@ void cUFOKinestheticsTuning::ReadProps()
   GetFloatProp(mPropList.mpObject, 0x4a06d84, mGalaxyMinPlumpDistance);
   GetFloatProp(mPropList.mpObject, 0x4a06d8b, mGalaxyMaxPlumpDistance);
   GetFloatProp(mPropList.mpObject, 0x4a06d94, mBaseUFODamagePush);
-  GetFloatProp(mPropList.mpObject, 0x4d7dbe9, mMaxUFODamagePush);
-  GetFloatProp(mPropList.mpObject, 0x4d7dbea, mUFODamageVelocityDecayRate);
-  GetFloatProp(mPropList.mpObject, 0x66cf309, mAltMaxAltitude);
-  GetFloatProp(mPropList.mpObject, 0x66cf318, mAltPlumpDistance);
-  GetFloatProp(mPropList.mpObject, 0x66d06a5, mAltVelocityFactorZoomedOut);
-  GetFloatProp(mPropList.mpObject, 0x66d06a9, mExtra138);
-  GetFloatProp(mPropList.mpObject, 0x66d06c0, mExtra13c);
-  GetFloatProp(mPropList.mpObject, 0x66d0769, mExtra140);
-  GetFloatProp(mPropList.mpObject, 0x66d0883, m2MaxAltitude);
-  GetFloatProp(mPropList.mpObject, 0x66d0885, m2DamageToDestScale);
-  GetFloatProp(mPropList.mpObject, 0x66d0888, m2DamageToVelocityScale);
-  GetFloatProp(mPropList.mpObject, 0x66d088c, m2HitSphereRadius);
+  GetFloatProp(mPropList.mpObject, 0x4d7dbe9, mSolarNearScale);
+  GetFloatProp(mPropList.mpObject, 0x4d7dbea, mSolarFarScale);
+  GetFloatProp(mPropList.mpObject, 0x66cf309, mSolarScaleNearDistance);
+  GetFloatProp(mPropList.mpObject, 0x66cf318, mSolarScaleFarDistance);
+  GetFloatProp(mPropList.mpObject, 0x66d06a5, mSolarNearOffset);
+  GetFloatProp(mPropList.mpObject, 0x66d06a9, mSolarFarOffset);
+  GetFloatProp(mPropList.mpObject, 0x66d06c0, mSolarNearZoom);
+  GetFloatProp(mPropList.mpObject, 0x66d0769, mSolarFarZoom);
+  GetFloatProp(mPropList.mpObject, 0x66d0883, mGalaxyNearOffset);
+  GetFloatProp(mPropList.mpObject, 0x66d0885, mGalaxyFarOffset);
+  GetFloatProp(mPropList.mpObject, 0x66d0888, mGalaxyNearZoom);
+  GetFloatProp(mPropList.mpObject, 0x66d088c, mGalaxyFarZoom);
   GetFloatProp(mPropList.mpObject, 0x4d7dbeb, mExtra144);
   GetFloatProp(mPropList.mpObject, 0x4d7dbec, mExtra148);
   GetFloatProp(mPropList.mpObject, 0x5ecd92b, mExtra14c);
   GetFloatProp(mPropList.mpObject, 0x5ecd938, mExtra150);
-  GetFloatProp(mPropList.mpObject, 0x4d972e7, m2HitTerrainDamage);
-  GetFloatProp(mPropList.mpObject, 0x4d972e9, m2MinAltitude);
-  GetFloatProp(mPropList.mpObject, 0x6400ea3, m2HitSphereActiveDistance);
-  GetFloatProp(mPropList.mpObject, 0x64001ad, m2MinExtent);
-  GetFloatProp(mPropList.mpObject, 0x64001c2, m2BomberScale);
+  GetFloatProp(mPropList.mpObject, 0x4d972e7, mGalaxyScaleNearDistance);
+  GetFloatProp(mPropList.mpObject, 0x4d972e9, mGalaxyScaleFarDistance);
+  GetFloatProp(mPropList.mpObject, 0x6400ea3, mPlanetEditorScale);
+  GetFloatProp(mPropList.mpObject, 0x64001ad, mSolarEditorScale);
+  GetFloatProp(mPropList.mpObject, 0x64001c2, mGalaxyEditorScale);
   GetFloatProp(mPropList.mpObject, 0x4daaefc, m2FighterScale);
   GetFloatProp(mPropList.mpObject, 0x4dc0642, m2UberTurretScale);
   GetFloatProp(mPropList.mpObject, 0x4dcfba7, m2AllyScale);
-  m2PlumpDistance = true;
-  GetBoolProp(mPropList.mpObject, 0x672734f, m2PlumpDistance);
-  GetFloatProp(mPropList.mpObject, 0x5ecf67c, m2PlumpScale);
+  mbGalaxyWarpEnabled = true;
+  GetBoolProp(mPropList.mpObject, 0x672734f, mbGalaxyWarpEnabled);
+  GetFloatProp(mPropList.mpObject, 0x5ecf67c, mWarpMode4Multiplier);
   GetFloatProp(mPropList.mpObject, 0x60212c5, m2PlumpTransitionScale);
   GetFloatProp(mPropList.mpObject, 0x60212c6, m2NPCPlumpScale);
   GetFloatProp(mPropList.mpObject, 0x60212c7, m2BasePlanetScale);
@@ -4351,7 +4213,7 @@ static __forceinline float ZoomedInScale(const LocoF* tuning, int type) { return
 // @ 0x00c3ae70
 float cSPGameDataUFO_s00c3_ae70::GetScale()
 {
-    cUFOKinestheticsTuning_s00c3_ae70* const tuning = g_168df68_s00c3_ae70;
+    const cUFOKinestheticsTuning* const tuning = gUFOKinestheticsTuning;
     LocoF* const scales = (LocoF*)tuning;
     float scale = 1.0f;
     const int mode = ((const SpaceModeState*)::SP::TribeRelationshipManager())->mMode;
@@ -4359,15 +4221,15 @@ float cSPGameDataUFO_s00c3_ae70::GetScale()
     switch ((int)::GetUniverseContext()) {
     case 2: {   // galaxy
         if (isEditing)
-            return tuning->m2BomberScale;
+            return tuning->mGalaxyEditorScale;
         if (HasFixedScale()) {
             const float fixedScale = ZoomedInScale(scales, mUFOType);
             return fixedScale;
         }
-        const float tunedNear = tuning->m2HitTerrainDamage;
+        const float tunedNear = tuning->mGalaxyScaleNearDistance;
         const float cameraNear = FUN_01017030(2);
         const float nearDistance = MaxOf(tunedNear, cameraNear);
-        const float tunedFar = tuning->m2MinAltitude;
+        const float tunedFar = tuning->mGalaxyScaleFarDistance;
         const float cameraFar = FUN_01017070(2);
         const float farDistance = MinOf(tunedFar, cameraFar);
         cCameraController_s00c3ae70* const camera = SolarCamera(CameraManager()->GetActiveCamera());
@@ -4381,24 +4243,24 @@ float cSPGameDataUFO_s00c3_ae70::GetScale()
     }
     case 1: {   // solar system
         if (isEditing)
-            return tuning->m2MinExtent;
+            return tuning->mSolarEditorScale;
         if (HasFixedScale())
-            return tuning->mMaxUFODamagePush;
+            return tuning->mSolarNearScale;
         void* const mission = IsArchivedState_s00c3ae70();
         if (mission && !c8b520((int)((Fn801920_s00c3ae70*)mission)->f())) {
-            scale = tuning->mUFODamageVelocityDecayRate;
+            scale = tuning->mSolarFarScale;
             break;
         }
-        const float tunedNear = tuning->mAltMaxAltitude;
+        const float tunedNear = tuning->mSolarScaleNearDistance;
         const float cameraNear = FUN_01017030(1);
         const float nearDistance = MaxOf(tunedNear, cameraNear);
-        const float tunedFar = tuning->mAltPlumpDistance;
+        const float tunedFar = tuning->mSolarScaleFarDistance;
         const float cameraFar = FUN_01017070(1);
         const float farDistance = MinOf(tunedFar, cameraFar);
         cCameraController_s00c3ae70* const camera = FUN_00c375b0(CameraManager()->GetActiveCamera());
         if (camera) {
             const float t = ClampedFraction(camera->GetDistance(), nearDistance, farDistance);
-            scale = Blend(tuning->mMaxUFODamagePush, tuning->mUFODamageVelocityDecayRate, t);
+            scale = Blend(tuning->mSolarNearScale, tuning->mSolarFarScale, t);
         } else {
             cViewer_s00c3ae70* const viewer = CameraManager()->GetViewer();
             cSPVector3 cameraPos;
@@ -4407,13 +4269,13 @@ float cSPGameDataUFO_s00c3_ae70::GetScale()
             const float dy = cameraPos.y - mf71c;
             const float dz = cameraPos.z - mf720;
             const float t = ClampedFraction(sqrtf(dx * dx + dy * dy + dz * dz), nearDistance, farDistance);
-            scale = Blend(tuning->mMaxUFODamagePush, tuning->mUFODamageVelocityDecayRate, t);
+            scale = Blend(tuning->mSolarNearScale, tuning->mSolarFarScale, t);
         }
         break;
     }
     case 0: {   // on a planet
         if (isEditing)
-            return tuning->m2HitSphereActiveDistance;
+            return tuning->mPlanetEditorScale;
         if (HasFixedScale())
             return 1.0f;
         cSPSpacePlanetCameraController* const camera = PlanetCamera(CameraManager()->GetActiveCamera());
@@ -4470,7 +4332,7 @@ void cSPGameDataUFO_s00c3_ae70::UpdateScale()
 
     float scale = kRealOne;
     if (extent > gF_146bb70) {
-        cUFOKinestheticsTuning_s00c3_ae70* pTuning = g_168df68_s00c3_ae70;
+        const cUFOKinestheticsTuning* pTuning = gUFOKinestheticsTuning;
         float fighter = pTuning->mFighterScale;    // +0x2c
         float bomber = pTuning->mBomberScale;      // +0x28
         if (extent > fighter)
@@ -4479,7 +4341,8 @@ void cSPGameDataUFO_s00c3_ae70::UpdateScale()
             scale = bomber / extent;
     }
 
-    float r = GetScaleFactor() * GetScale() * scale;
+    const float shipScale = GetScale();
+    float r = shipScale * GetScaleFactor() * scale;
     ((UFOLocomotive*)&mpVftbl34)->SetScale(r);
 }
 
@@ -4654,75 +4517,49 @@ int cSPGameDataUFO_s00c3_ae70::ClearDefenseBehaviorTarget(IRefObject_s00c3_ae70*
     return t1047;
 }
 
-// @ 0x00c3b7f0
-void cUFOKinestheticsTuning_s00c3_ae70::Init()
+static void RegisterHandler(EA::Messaging::AutoHandler& handler, EA::Messaging::Server* server, EA::Messaging::IHandler* receiver)
 {
-    struct LocalRefPtr {
-        void* mpObject;
-        void Reset() {
-            if (mpObject != 0) {
-                void* pOld = mpObject;
-                mpObject = 0;
-                ((IReleased*)pOld)->Release();
-            }
-        }
-    };
-    void* pManager = SP::PropertyManager();
-    LocalRefPtr* pProp = (LocalRefPtr*)&mpPropList;
-    pProp->Reset();
-    typedef void (__thiscall* Vf)(void*, U32, int, void*);
-    ((Vf)(*(void**)(*(char**)pManager + 0x2c)))(pManager, 0x99fb6f5b, 0x2ae0c7e, pProp);
-    ((cUFOKinestheticsTuning*)this)->ReadProps();
-    struct LocalAutoHandler {
-        void* mpServer;
-        void* mpHandler;
-        U32*  mpIdArray;
-        int   mnIdCount;
-        int   mnPriority;
-        void AddHandler(void* server, void* handler, U32* ids) {
-            mpServer = server;
-            mpHandler = handler;
-            mpIdArray = ids;
-            mnIdCount = 1;
-            mnPriority = 0;
-            if (mpServer != 0 && mpHandler != 0) {
-                typedef int (__thiscall* Vf2)(void*, void*, U32);
-                ((Vf2)(*(void**)(*(char**)mpServer + 0x24)))(mpServer, mpHandler, 0xf62def);
-            }
-        }
-    };
-    ((LocalAutoHandler*)&md1a8)->AddHandler(SP::MessageServer(), this, gUFOKinestheticsMessageIds);
+    handler.mpServer = server;
+    handler.mpHandler = receiver;
+    handler.mpIdArray = gUFOKinestheticsMessageIds;
+    handler.mnIdArrayCount = 1;
+    handler.mnPriority = 0;
+    if (handler.mpServer && handler.mpHandler)
+        handler.mpServer->AddHandler(handler.mpHandler, 0xf62def);
+}
+
+// @ 0x00c3b7f0
+void cUFOKinestheticsTuning::Init()
+{
+    SP::cIPropertyManager* const manager = SP::PropertyManager();
+    manager->GetPropertyList(0x99fb6f5b, 0x2ae0c7e, mPropList.AsPPTypeParam());
+    ReadProps();
+
+    RegisterHandler(mAutoHandler, SP::MessageServer(), this);
 }
 
 float __stdcall FUN_01005c60(uint32_t selector);   // 0x01005c60, defined in SPGonzago/SPSimulatorSpaceGame.cpp
 // @ 0x00c3b880
-float cUFOKinestheticsTuning_s00c3_ae70::GetGalaxyWarpMultiplier(int index, int warpMode)
+float cUFOKinestheticsTuning::GetGalaxyWarpMultiplier(int index, int warpMode)
 {
-    int t1005;
-    float v_l8;
-    int t1010;
-    int v_l4;
-    int t1022;
-    t1005 = (int)this;
-    v_l8 = (float)(float)(1.0f);
-    if ((int)warpMode != 0) {
-        if ((int)warpMode == 4) {
-            v_l8 = (float)m2PlumpScale;
-        }
+    float multiplier = 1.0f;
+    if (warpMode != 0) {
+        if (warpMode == 4)
+            multiplier = mWarpMode4Multiplier;
     } else {
-        t1010 = (int)::SP::SpaceGameGet() + 196;
-        if ((unsigned char)(*(unsigned char*)t1010 & 32) != 0) {
-            v_l8 = (float)((float)((float(__thiscall*)(void*, uint32_t))&::FUN_01005c60)(::SP::SpaceGameGet(), 5));
-        }
+        const unsigned int bonus = SP::cSPSimulatorSpaceGame::kTraitSpeedDemon;
+        const uint32_t* flags = &SP::SpaceGameGet()->mTraitBonusFlags;
+        if (*flags & (1u << bonus))
+            multiplier = ((float (__thiscall*)(void*, uint32_t))FUN_01005c60)(SP::SpaceGameGet(), bonus);
     }
-    t1022 = (int)index - 1;
-    v_l4 = 0;
-    *(int*)&(warpMode) = 0;
-    SP::GetPropertyAsFloatArray((SP::cPropertyList const *)(*(int*)&mpPropList), 96994953, (int *)((unsigned int)&warpMode), (float **)((unsigned int)&v_l4));
-    if (t1022 < (int)warpMode) {
-        return (float)((*(float*)((char*)v_l4 + t1022*4) * v_l8));
-    }
-    return v_l8;
+
+    const int offset = index - 1;
+    float* values = 0;
+    int count = 0;
+    SP::GetPropertyAsFloatArray(mPropList.get(), 0x5c80689, &count, &values);
+    if (offset < count)
+        return values[offset] * multiplier;
+    return multiplier;
 }
 
 struct il2c_vc0_s00c3b9a0 {
@@ -5337,8 +5174,8 @@ __forceinline float cSPGameDataUFO_s00c3_ae70::GetScaleFactor() { return ((::mig
 __forceinline float cSteered::GetFollowDist() { return ((cSPGameDataUFO_s00c3_ae70*)this)->GetScaleRadius(); }
 __forceinline void cSteered::SetTargetDist(float d) { ((UFO*)this)->func3daa0(d); }
 __forceinline void cSteered::SetFollow(float w, const cSPVector3* v) { ((UFO*)this)->func3db50(*(void**)&w, (void*)v); }
+inline float cUFOKinestheticsTuning::GetGalaxyWarpTime(int kind, int mode, float dist) { return ((cUFOKinestheticsTuning_s00c3_a180*)this)->GetGalaxyWarpTime(kind, mode, dist); }
 __forceinline float cSteerConfig::GetBlend() { return ((cSteerConfig_s00c3_7470*)this)->GetBlend(); }
-__forceinline float cSteerConfig::GetGalaxyWarpTime(int kind, int mode, float dist) { return ((cUFOKinestheticsTuning_s00c3_a180*)this)->GetGalaxyWarpTime(kind, mode, dist); }
 namespace SP { __forceinline void cSPGameDataUFO_s00c3_cd60::StartPlayerDeathSequence() { ((::DyingShip_00c3c520*)this)->StartPlayerDeathSequence(); } }   // 0x00c3c520
 
 // @ 0x00c3c810
@@ -5954,7 +5791,7 @@ extern "C" cSPVector3 FUN_0105c3d0(SimPlanet* planet, float shipScale) throw(...
     }
 
     float zoom = ContextZoom(0x303154cc, 10.0f);
-    const cUFOKinestheticsTuning_s00c3_ae70* tuning = (cUFOKinestheticsTuning_s00c3_ae70*)GetUFOKinestheticsTuning();
+    const cUFOKinestheticsTuning* tuning = static_cast<const cUFOKinestheticsTuning*>(GetUFOKinestheticsTuning());
     float tunedNear = tuning->mSolarNearZoom;
     float nearZoom = Larger(FUN_01017030(1), tunedNear);
     float tunedFar = tuning->mSolarFarZoom;
@@ -5986,7 +5823,7 @@ extern "C" cSPVector3 FUN_0105c5d0(void* target, float shipScale) throw(...)
     }
 
     float zoom = ContextZoom(0x303154cc, 1.0f);
-    const cUFOKinestheticsTuning_s00c3_ae70* tuning = (cUFOKinestheticsTuning_s00c3_ae70*)GetUFOKinestheticsTuning();
+    const cUFOKinestheticsTuning* tuning = static_cast<const cUFOKinestheticsTuning*>(GetUFOKinestheticsTuning());
     float tunedNear = tuning->mGalaxyNearZoom;
     float nearZoom = Larger(FUN_01017030(2), tunedNear);
     float tunedFar = tuning->mGalaxyFarZoom;
@@ -6193,10 +6030,10 @@ __declspec(noinline) void* __fastcall FUN_0105d1d0(cSummarizerD1D0* s)
 }
 
 // How fast a UFO moves in one state of a galaxy warp.
-static __forceinline float GetWarpVelocity_0105d200(cSteerConfig* config, int state, int mode)
+static __forceinline float GetWarpVelocity_0105d200(cUFOKinestheticsTuning* config, int state, int mode)
 {
     const float maxPlumpDistance = config->mGalaxyMaxPlumpDistance;
-    return ((cUFOKinestheticsTuning_s00c3_ae70*)config)->GetGalaxyWarpMultiplier(state, mode) * maxPlumpDistance;
+    return config->GetGalaxyWarpMultiplier(state, mode) * maxPlumpDistance;
 }
 // The two differ only in the order of the terms.
 static __forceinline float Distance_0105d200(const cSPVector3& a, const cSPVector3& b)
@@ -6229,7 +6066,7 @@ static __forceinline void SetUFOSpeed_0105d200(cSPGameDataUFO_s0105_c8d0* ufo, f
 // @ 0x0105d200
 void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const cSPVector3* dest)
 {
-    cSteerConfig* cfg = SteerConfig();
+    cUFOKinestheticsTuning* const cfg = static_cast<cUFOKinestheticsTuning*>(GetUFOKinestheticsTuning());
 
     if (!cfg->mbGalaxyWarpEnabled) {
         if (ufo->mWarpState == 0)
@@ -6257,7 +6094,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const cSPVector3* 
             const float distance = Distance_0105d200(ufo->mPos, *dest);
             const int mode = ufo->mMode;
             const float slowPlump = cfg->mGalaxyMaxPlumpDistance;
-            const float slowSeconds = (distance / (((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(1, mode) * slowPlump)) * kMsToSeconds;
+            const float slowSeconds = (distance / (cfg->GetGalaxyWarpMultiplier(1, mode) * slowPlump)) * kMsToSeconds;
             const float warpSpeed = GetWarpVelocity_0105d200(cfg, 3, ufo->mMode);
             const float chargeSeconds = cfg->GetGalaxyWarpTime(2, ufo->mMode, distance / GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance());
             if (slowSeconds > chargeSeconds + (distance / warpSpeed) * kMsToSeconds) {

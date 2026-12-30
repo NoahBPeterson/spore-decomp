@@ -6963,6 +6963,13 @@ static __forceinline cSPUIAssetBrowser_s0064_dbd0* GetBrowser() { return (cSPUIA
 static __forceinline cSPUIAssetBrowser_s0064_dbd0* GetSporeGuide() { return (cSPUIAssetBrowser_s0064_dbd0*)SP::SporeGuide(); }
 extern "C" char g_1525888[];                 // 0x01525888  the "asset is not local" dialog
 
+static __forceinline bool IsDeletable(IBrowserAsset* asset)
+{
+    if (!asset)
+        return false;
+    return asset->CanBeDeleted();
+}
+
 // SP::cSPUIAssetBrowser::DoMessage
 // @ 0x0064dbd0
 bool cSPUIAssetBrowser_s0064_dbd0::DoMessage(void* window, const cBrowserMessage& message)
@@ -7065,7 +7072,7 @@ bool cSPUIAssetBrowser_s0064_dbd0::DoMessage(void* window, const cBrowserMessage
                 if (!mSelection.empty()) {
                     bool allDeletable = true;
                     for (uint32_t i = 0; i < mSelection.size(); ++i) {
-                        if (!mSelection[i].mpAsset || !mSelection[i].mpAsset->CanBeDeleted())
+                        if (!IsDeletable(mSelection[i].mpAsset))
                             allDeletable = false;
                     }
                     if (allDeletable && !GetFlagMember()) {

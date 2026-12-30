@@ -4484,8 +4484,8 @@ public:
         return *this;
     }
     T* get() const { return mpObject; }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
+    T* operator->() const { return get(); }
+    operator T*() const { return get(); }
 };
 namespace eastl {
 template <class T> struct basic_string_s0057_f6c0 {
@@ -4493,15 +4493,26 @@ template <class T> struct basic_string_s0057_f6c0 {
     T* mpEnd;
     T* mpCapacity;
     uint32_t mAllocator;
-    basic_string_s0057_f6c0() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    basic_string_s0057_f6c0() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
     ~basic_string_s0057_f6c0() { DeallocateSelf(); }
+    void AllocateSelf()
+    {
+        mpBegin = GetEmptyString();
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    static T* GetEmptyString() { return gEmptyString16; }
     void DeallocateSelf()
     {
-        if ((mpCapacity - mpBegin) > 1) {
-            if (mpBegin)
-                operator delete[](mpBegin);
-        }
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
     }
+    void DoFree(T* p, unsigned int n)
+    {
+        if (p)
+            Deallocate(p, n * sizeof(T));
+    }
+    void Deallocate(void* p, unsigned int) { operator delete[](p); }
     const T* c_str() const { return mpBegin; }
     basic_string_s0057_f6c0& sprintf(const T* pFormat, ...);   // 0x0041e050
 };
@@ -4510,19 +4521,36 @@ namespace eastl {
 typedef basic_string_s0057_f6c0<wchar_t> wstring;
 }
 namespace eastl {
-template <class T> struct sp_vector_s0057_f6c0 {
+// A block whose word before the data is zero was not allocated by the vector.
+struct sp_allocator_s0057_f6c0 {
+    uint32_t mData[2];
+    void deallocate(void* p, unsigned int)
+    {
+        if (((uint32_t*)p)[-1] != 0)
+            operator delete[](p);
+    }
+};
+struct true_type_s0057_f6c0 {};
+template <class T> inline void destruct_impl(T*, T*, true_type_s0057_f6c0) {}
+template <class T> inline void destruct(T* first, T* last) { destruct_impl(first, last, true_type_s0057_f6c0()); }
+template <class T> struct VectorBase_s0057_f6c0 {
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
-    uint32_t mAllocator[2];
-    sp_vector_s0057_f6c0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~sp_vector_s0057_f6c0()
+    sp_allocator_s0057_f6c0 mAllocator;
+    VectorBase_s0057_f6c0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~VectorBase_s0057_f6c0() { DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin)); }
+    void DoFree(T* p, unsigned int n)
     {
-        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(T));
     }
-    int size() const { return (int)(mpEnd - mpBegin); }
-    T& operator[](int i) { return mpBegin[i]; }
+};
+template <class T> struct sp_vector_s0057_f6c0 : public VectorBase_s0057_f6c0<T> {
+    sp_vector_s0057_f6c0() : VectorBase_s0057_f6c0<T>() {}
+    ~sp_vector_s0057_f6c0() { destruct(this->mpBegin, this->mpEnd); }
+    int size() const { return (int)(this->mpEnd - this->mpBegin); }
+    T& operator[](int i) { return *(this->mpBegin + i); }
 };
 }
 namespace eastl {
@@ -15619,6 +15647,13 @@ static __forceinline bool RequestFrom(cEditorRequestHandler* pHandler, const Res
     pHandler->Request(key, &request);
     return true;
 }
+// Names a saved file after its key, so that the record keeps the model's name.
+static __forceinline void SetNameFromKey(Resource::IResourceManager* pManager, ResourceKey& key, eastl::wstring& fileName,
+                                         Resource::Database* pDatabase, const wchar_t* pName)
+{
+    Resource::CreateNameFromKey(&key, &fileName, pManager, pDatabase, pName);
+    pManager->SetKeyName(key, fileName.c_str());
+}
 void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMode)
 {
     if (mpEditorModel) {
@@ -15694,28 +15729,21 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
     ResourceKey nameKey = key;
     const uint32_t groupID = nameKey.groupID;
     eastl::wstring fileName;
-    Resource::CreateNameFromKey(&nameKey, &fileName, pResourceManager, pSaveArea, pName);
-    pResourceManager->SetKeyName(nameKey, fileName.c_str());
+    SetNameFromKey(pResourceManager, nameKey, fileName, pSaveArea, pName);
     nameKey.typeID = 0x1a99b06b;
-    Resource::CreateNameFromKey(&nameKey, &fileName, pResourceManager, pSaveArea, pName);
-    pResourceManager->SetKeyName(nameKey, fileName.c_str());
+    SetNameFromKey(pResourceManager, nameKey, fileName, pSaveArea, pName);
     nameKey.typeID = 0x0f43029a;
-    Resource::CreateNameFromKey(&nameKey, &fileName, pResourceManager, pSaveArea, pName);
-    pResourceManager->SetKeyName(nameKey, fileName.c_str());
+    SetNameFromKey(pResourceManager, nameKey, fileName, pSaveArea, pName);
     nameKey.typeID = 0x2f7d0004;
-    Resource::CreateNameFromKey(&nameKey, &fileName, pResourceManager, pSaveArea, pName);
-    pResourceManager->SetKeyName(nameKey, fileName.c_str());
+    SetNameFromKey(pResourceManager, nameKey, fileName, pSaveArea, pName);
     nameKey.typeID = 0x030bdee3;
-    Resource::CreateNameFromKey(&nameKey, &fileName, pResourceManager, pSaveArea, pName);
-    pResourceManager->SetKeyName(nameKey, fileName.c_str());
+    SetNameFromKey(pResourceManager, nameKey, fileName, pSaveArea, pName);
     nameKey.groupID = (groupID & 0xffffff01) | 1;
     nameKey.typeID = 0x2f7d0004;
-    Resource::CreateNameFromKey(&nameKey, &fileName, pResourceManager, pSaveArea, pName);
-    pResourceManager->SetKeyName(nameKey, fileName.c_str());
+    SetNameFromKey(pResourceManager, nameKey, fileName, pSaveArea, pName);
     nameKey.groupID = (groupID & 0xffffe5ff) | 0xe500;
     nameKey.typeID = 0x00b1b104;
-    Resource::CreateNameFromKey(&nameKey, &fileName, pResourceManager, pSaveArea, pName);
-    pResourceManager->SetKeyName(nameKey, fileName.c_str());
+    SetNameFromKey(pResourceManager, nameKey, fileName, pSaveArea, pName);
 
     wchar_t name[260];
     switch (saveMode) {

@@ -17,6 +17,9 @@ check never sees the game. Because addresses are masked, the bytes match whateve
 also compares each name that claims an address (`g_15b7458`, `FUN_00abcdef`, or a mangled name `symbols/` records)
 with the address retail uses at that spot, and fails a new match whose name points elsewhere (`tools/ci/targets.py`). It
 also fails a plain number where retail has an address (the fingerprint lists retail's relocated offsets): name it.
+It also compares the strings, floats and tables a function uses with hashes of retail's (`tools/ci/literals.py`), and
+fails one that differs: the bytes match with any text or number there. `check.py` shows what retail has. The wrong ones
+that were on `main` when this landed are in `tools/ci/known_literals.txt`; fixing them is welcome.
 
 `symbols/` maps retail addresses to names. The addresses come from functions that matched retail's bytes, but the
 names, and the types and signatures inside them, are our reconstruction: our tools wrote them from our own source at

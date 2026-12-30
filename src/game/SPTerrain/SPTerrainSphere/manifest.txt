@@ -206,3 +206,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildImpostorMesh@cTerrainSphere_s00fa_86c0@@QAEXPAUIMeshBuilder@@PB_WM_N@Z  00f9a040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderLightingRegion@cTerrainSphere141@@QAEXPAX0@Z  00f9a7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f97130@@YIXPAX@Z  00f97130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ApplyModelFootprint@cTerrainSphere_s00fa_3860@@QAEXPBUTransform@@PAVcPropertyList@SP@@PAXPAM_N@Z  00fa3c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

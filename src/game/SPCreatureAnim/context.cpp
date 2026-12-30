@@ -26,14 +26,14 @@ struct cSPQuaternion;
 struct V3;
 namespace checkerlib { class vector_4; vector_4 __cdecl Normalize(const vector_4&, float*); }
 namespace nSPCreatureAnim {
+void UnpackColor(uint32_t color, float* out);             // 0x009ac300
+void UnpackBytes(const uint8_t* bytes, float* out);       // 0x009ac460
 cSPVector3 QuatRotate(const cSPQuaternion&, const cSPVector3&);          // 0x0099C1A0
 cSPVector3 QuatRotateInverse(const cSPQuaternion&, const cSPVector3&);   // 0x0099C310
 }
 float* FUN_0099c0b0(float*, const float*, const float*);
 float* NormalizeVec3(float*, const float*, float*);
 void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback);   // 0x009AC7A0
-extern "C" void  FUN_009ac300(int a, ...);          // 0x009ac300
-extern "C" void  FUN_009ac460(int a, void* b);      // 0x009ac460
 struct Pack4b0 { void Pack(int index, int offset); };   // 0x009ae4b0
 namespace CA { struct Vec3; }
 extern int g_15509f0;
@@ -72,62 +72,7 @@ __declspec(noinline) void nSPCreatureAnim::baked_animation_s009ac530::GetFrameRa
     }
 }
 
-// @ 0x009adb30
-static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int param_1, float* param_2)
-{
-    int* volatile force_stack = &param_1;
-    int off = (*force_stack) * 8;
-    if (st[2] == st[3]) {
-        FUN_009ac300(*(int*)(off + 0x54 + st[2]), out);
-        float fVar6 = *(float*)(*st + 0x70);
-        out[0] = out[0] * fVar6;
-        out[1] = out[1] * fVar6;
-        out[2] = fVar6 * out[2];
-        FUN_009ac460(off + 0x58 + st[2], param_2);
-        return;
-    }
-    float local_30, local_2c, local_28, local_24, local_20, local_1c;
-    float local_18, local_14, local_10, local_c, local_8, local_4;
-    FUN_009ac300(*(int*)(off + 0x54 + st[2]), &local_20);
-    FUN_009ac300(*(int*)(st[3] + 0x54 + off), &local_30);
-    float fVar6 = *(float*)&st[4];
-    float fVar5 = 1.0f - fVar6;
-    float fVar1 = *(float*)(*st + 0x70);
-    out[0] = local_20 * fVar5 + fVar6 * local_30;
-    out[1] = local_1c * fVar5 + fVar6 * local_2c;
-    out[2] = local_18 * fVar5 + fVar6 * local_28;
-    out[0] *= fVar1;
-    out[1] *= fVar1;
-    out[2] *= fVar1;
-    FUN_009ac460(off + 0x58 + st[2], &local_10);
-    FUN_009ac460(st[3] + 0x58 + off, &local_20);
-    local_28 = *(float*)&st[4];
-    float g = 1.0f - local_28;
-    local_2c = local_28 * local_1c;
-    local_20 = local_28 * local_20;
-    local_24 = local_28 * local_14;
-    local_28 = local_28 * local_18;
-    local_c = local_c * g;
-    local_8 = local_8 * g;
-    local_10 = local_10 * g;
-    local_4 = local_4 * g;
-    if (0.0f <= ((local_4 * local_24 + local_8 * local_28) + local_c * local_2c) + local_10 * local_20) {
-        local_18 = local_8 + local_28;
-        local_14 = local_4 + local_24;
-        local_20 = local_10 + local_20;
-        local_1c = local_c + local_2c;
-    } else {
-        local_18 = local_8 - local_28;
-        local_14 = local_4 - local_24;
-        local_20 = local_10 - local_20;
-        local_1c = local_c - local_2c;
-    }
-    float* puVar4 = (float*)FUN_0099cae0(&local_10, &local_20, 0);
-    param_2[0] = puVar4[0];
-    param_2[1] = puVar4[1];
-    param_2[2] = puVar4[2];
-    param_2[3] = puVar4[3];
-}
+static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int channel, float* outRotation);
 
 // @ 0x009adfd0
 static __declspec(noinline) void __stdcall FUN_009adfd0(int b, int st, float* a, float* q)
@@ -245,6 +190,11 @@ struct Creature_009afda0 {
 struct BakedFrame_009afda0 {
     unsigned mFlags;    // +0x00
     float    mTime;     // +0x04
+    char     pad08[0x54 - 0x08];
+    struct Channel {
+        uint32_t mPosition;     // +0x00  packed by PackColor
+        uint8_t  mRotation[4];  // +0x04
+    } mChannels[1];     // +0x54  one for each bone in the mask
 };
 
 struct blend_pose {
@@ -320,6 +270,55 @@ static __forceinline void SetRotation(Quaternion& out, const Rotation& q)
     out.w = q.w;
 }
 
+
+static __forceinline cSPVector3 Times(const cSPVector3& v, const float& s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline Rotation Times(const Rotation& q, const float& s) { return Rotation(s * q.x, s * q.y, s * q.z, s * q.w); }
+static __forceinline float Dot(const Rotation& a, const Rotation& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+static __forceinline Rotation Sum(const Rotation& a, const Rotation& b) { return Rotation(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+static __forceinline Rotation Minus(const Rotation& a, const Rotation& b) { return Rotation(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+}  // namespace mig_009afda0
+
+// @ 0x009adb30  reads a channel of the animation: between the two frames, with the body's scale
+static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int channel, float* outRotation)
+{
+    using namespace mig_009afda0;
+    const blend_pose* const pose = (const blend_pose*)st;
+    cSPVector3* const position = (cSPVector3*)out;
+    Quaternion* const rotation = (Quaternion*)outRotation;
+    const BakedFrame_009afda0* const frame = pose->mpFrame;
+    const BakedFrame_009afda0* const nextFrame = pose->mpNextFrame;
+    if (frame == nextFrame) {
+        nSPCreatureAnim::UnpackColor(frame->mChannels[channel].mPosition, &position->x);
+        const float scale = pose->mpRoot->mBodyScale;
+        position->x *= scale;
+        position->y *= scale;
+        position->z *= scale;
+        nSPCreatureAnim::UnpackBytes(frame->mChannels[channel].mRotation, &rotation->x);
+        return;
+    }
+    {
+        cSPVector3 position0, position1;
+        nSPCreatureAnim::UnpackColor(frame->mChannels[channel].mPosition, &position0.x);
+        nSPCreatureAnim::UnpackColor(nextFrame->mChannels[channel].mPosition, &position1.x);
+        SetVector(*position, Times(Sum(Times(position0, 1.0f - pose->mBlend), Times(position1, pose->mBlend)), pose->mpRoot->mBodyScale));
+    }
+    {
+    Rotation rotation0, rotation1;
+    Rotation from, to;
+    nSPCreatureAnim::UnpackBytes(frame->mChannels[channel].mRotation, &rotation0.x);
+    nSPCreatureAnim::UnpackBytes(nextFrame->mChannels[channel].mRotation, &rotation1.x);
+    SetRotation(to, Times(rotation1, pose->mBlend));
+    SetRotation(from, Times(rotation0, 1.0f - pose->mBlend));
+    if (Dot(from, to) < 0.0f)
+        SetRotation(rotation1, Minus(from, to));
+    else
+        SetRotation(rotation1, Sum(from, to));
+    SetRotation(*rotation, *(const Rotation*)FUN_0099cae0(&rotation0, &rotation1, 0));
+    }
+}
+
+namespace mig_009afda0 {
 // where a bone with rotation `rotation` has to be, so that its joint stays on the parent
 static __forceinline cSPVector3 JointedPosition(const NodeData_009afda0* data, float scale, const cSPVector3* parentPos,
                                                 const Quaternion* parentRotation, const Quaternion& rotation)

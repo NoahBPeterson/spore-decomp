@@ -36,6 +36,19 @@ class Added(unittest.TestCase):
         self.assertEqual(N.added({"a": {X: {"n"}}}, {"a": {Y: {"m"}}}), [(Y, "a", ["m"])])
 
 
+class Identifier(unittest.TestCase):
+    def test_function(self):
+        self.assertEqual(N.identifier("?Foo@Bar@@QAEXXZ"), "Foo")
+        self.assertEqual(N.identifier("??$Make@H@@YAXH@Z"), "Make")
+        self.assertEqual(N.identifier("_FUN_00401000"), "FUN_00401000")
+
+    def test_constructor_and_operator_give_the_class(self):         # #2526: read as '??4SocialTargetRefPtr'
+        self.assertEqual(N.identifier("??4SocialTargetRefPtr@@QAEAAU0@PAUSocialTargetRef@@@Z"), "SocialTargetRefPtr")
+        self.assertEqual(N.identifier("??0cActionCircle_s00af_ab70@SP@@QAE@XZ"), "cActionCircle_s00af_ab70")
+        self.assertEqual(N.identifier("??1?$AutoRefCount@UFoo@@@@QAE@XZ"), "AutoRefCount")
+        self.assertEqual(N.identifier("??_GFoo@@UAEPAXI@Z"), "Foo")
+
+
 class NewNames(unittest.TestCase):
     def test_new_and_old(self):
         self.assertEqual(N.new_names({"a": {"n"}}, {"a": {"n", "m"}}), {"a": {"m"}})

@@ -1,1 +1,11 @@
 016c5ca0 gZeroVector3
+01488874 kOneTenth
+013ffd60 kSmallWobble
+013f9ea0 kLargeWobbleRoll
+013ef74c kLargeWobbleOffset
+013f08c8 kHoverRoll
+013f6088 kHoverPitch
+013ef580 kBobScale
+013ef568 kOneThird
+01486e98 kTwoThirds
+014611c4 kHoverEffectScale

@@ -181,7 +181,7 @@ void fnt_FixRound(u8* o, i32 v)
     util_FixMul(v, *(i32*)(o + 0xa4));
 }
 
-// @ 0x008ccbb0
+// @ 0x008ccbb0  (source in t2ktt.cpp)
 void FUN_008ccbb0(u8* o, i32 xScale, i32 yScale)
 {
     if (o == 0) return;

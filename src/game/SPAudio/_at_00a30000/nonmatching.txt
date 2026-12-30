@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00a3bc70 0 regalloc: cListener::Update: complete, c2force-equivalent (11 directives); the closest source leaves four lines: the reload of p after the skipped offset blocks comes in another order, and the components of one offset are loaded in the opposite order (x, y, z against z, y, x). Reloads come in ascending order of the allocator's record numbers, so the lever is probably a value elsewhere in the function. flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -23,28 +23,74 @@ extern "C" double __cdecl cos(double);
 #pragma intrinsic(sin, cos)
 
 struct Vector3 {
+    explicit Vector3(float f) : x(f), y(f), z(f) {}
+    void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; }
     float x, y, z;
-    Vector3() {}
+    Vector3() { x = y = z = 0.0f; }
+    Vector3& operator=(const Vector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
     Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
     void Set(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
 };
 
-struct Quaternion {
+struct Quaternion   {
     float x, y, z, w;
-    Quaternion() {}
+    Quaternion(const Quaternion& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    Quaternion() { x = y = z = 0.0f; w = 1.0f; }
     Quaternion(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    float GetW() const { return w; }
     Quaternion& operator=(const Quaternion& o);     // @ 0x00572600
+    void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
     void Set(const Quaternion& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
 };
 
+inline void AddTo(float& a, float b) { a += b; }
+inline void AddTo2(float& a, const float& b) { a = a + b; }
+inline float AddF(float a, float b) { return a + b; }
+inline float AddF2(const float& a, const float& b) { return a + b; }
+inline Vector3& operator*=(Vector3& a, float s) { a.x *= s; a.y *= s; a.z *= s; return a; }
+inline Vector3& operator+=(Vector3& a, const Vector3& b);
+inline Quaternion& operator*=(Quaternion& a, float s) { a.x *= s; a.y *= s; a.z *= s; a.w *= s; return a; }
+inline Vector3 ZeroVec() { return Vector3(0.0f, 0.0f, 0.0f); }
+inline void SetVec(Vector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+inline Vector3 operator*(const Vector3& a, float s) { return Vector3(s * a.x, s * a.y, s * a.z); }
+inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ()); }
+inline Vector3& operator+=(Vector3& a, const Vector3& b) { a.x = a.GetX() + b.GetX(); a.y = a.GetY() + b.GetY(); a.z = a.GetZ() + b.GetZ(); return a; }
+inline Quaternion operator*(const Quaternion& a, const float& s) { return Quaternion(a.x * s, a.y * s, a.z * s, a.w * s); }
+
+inline Vector3 operator*(float s, const Vector3& a) { return a * s; }
+Quaternion __cdecl QuatAccumulate(const Quaternion* a, const Quaternion* b);   // @ 0x0099cba0
+
+struct RVec { float x, y, z; RVec(const Vector3& o) { z = o.z; y = o.y; x = o.x; } };
+struct RVecS { float x, y, z; RVecS(const Vector3& o) { x = o.x; y = o.y; z = o.z; } };
+struct RVecT { float x, y, z; RVecT(const Vector3& o) : x(o.x), y(o.y), z(o.z) {} };
+inline Vector3 AddByVal(Vector3 a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3 AddByVal2(Vector3 a, Vector3 b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+inline void OrBits(uint8_t* p, uint8_t b) { *p |= b; }
+inline void OrBits2(uint8_t* p, uint32_t i, uint8_t b) { p[i] |= b; }
+
 // One entry of the local blend table (9 floats).
+inline void AddTo3(Vector3& sum, const Vector3& v) { sum.x = sum.GetX() + v.GetX(); sum.y = sum.GetY() + v.GetY(); sum.z = sum.GetZ() + v.GetZ(); }
 struct BlendAccum {
+    float& PosWeight() { return posWeight; }
     Vector3 pos;            // +0x00
     float posWeight;        // +0x0c
     Quaternion rot;         // +0x10
     float rotWeight;        // +0x20
-    BlendAccum() : pos(0.0f, 0.0f, 0.0f), posWeight(0.0f), rot(0.0f, 0.0f, 0.0f, 0.0f), rotWeight(0.0f) {}
+    BlendAccum() : rot(0.0f, 0.0f, 0.0f, 1.0f) { pos.Set(0.0f, 0.0f, 0.0f); posWeight = 0.0f; rot.Set(0.0f, 0.0f, 0.0f, 0.0f); rotWeight = 0.0f; }
+    void AddPos(const Vector3& p, float w) { AddTo3(pos, p * w); PosWeight() += w; }
+    void AddPosOnly(const Vector3& v) { pos += v; }
+    void AddWeight(const float& w) { posWeight += w; }
+    void AddWeightV(float w) { posWeight += w; }
+    Vector3& Pos() { return pos; }
+    void AddScaled(const Vector3& v, float w) { pos += v; posWeight += w; }
+    void Add4(float x, float y, float z, float w) { pos.x += x; pos.y += y; pos.z += z; posWeight += w; }
+    void AddXYZ(float x, float y, float z, float w) { pos.x += x * w; pos.y += y * w; pos.z += z * w; posWeight += w; }
+    void AddRot(const Quaternion& r, const float& w) { rot = QuatAccumulate(&rot, &(r * w)); rotWeight += w; }
     void Unitize();         // @ 0x0099ce40 (divide by the weights, normalize rot)
 };
 
@@ -54,6 +100,7 @@ struct ChannelAccum {
     bool Add(uint32_t key, uint32_t val, float f0, float f1, float f2);    // @ 0x0099c540
 };
 
+struct BoneXform { Vector3 pos; Quaternion rot; };
 struct BoneStatic {                 // skeleton bone data
     char pad0[0x10c];
     Vector3 restPos;                // +0x10c
@@ -83,14 +130,8 @@ struct BodyState {                  // 0x2bc bytes
     uint8_t mFlags54;               // +0x54
     uint8_t mFlags55;               // +0x55
     char pad56[2];
-    Vector3 mPosAccum;              // +0x58
-    float mPosWeight;               // +0x64
-    Quaternion mRotAccum;           // +0x68
-    float mRotWeight;               // +0x78
-    Vector3 mPosAccum2;             // +0x7c
-    float mPosWeight2;              // +0x88
-    Quaternion mRotAccum2;          // +0x8c
-    float mRotWeight2;              // +0x9c
+    BlendAccum mGoal;               // +0x58
+    BlendAccum mGoal2;              // +0x7c
     ChannelAccum mChannels;         // +0xa0
     char pada1[0x2bc - 0xa1];
 };
@@ -110,6 +151,8 @@ struct AnimHeader {                 // at animation data +0x88
 };
 
 struct AnimData {
+    AnimHeader* GetHeader() { return &mHeader; }
+    uint32_t GetCount() const { return mChannelCount; }
     char pad0[0x88];
     AnimHeader mHeader;             // +0x88
     char padA0[0xac - 0xa0];
@@ -119,37 +162,59 @@ struct AnimData {
     AnimChannel* mpChannels;        // +0xe0
 
     __forceinline AnimChannel* FindChannel(uint32_t type) {
+        const AnimChannel* channels = mpChannels;
         for (uint32_t i = 0; i < mChannelCount; i++) {
-            if ((mpChannels[i].mFlags & 0xf) == type && mpChannels[i].mKey != 0)
+            if ((channels[i].mFlags & 0xf) == type && channels[i].mKey != 0)
                 return &mpChannels[i];
         }
         return 0;
     }
+    __forceinline uint32_t GetMask(const AnimChannel* c) const { return c ? 1u << GetIndex(c) : 0; }
+    __forceinline uint32_t GetIndex(const AnimChannel* c) const { return (uint32_t)(c - mpChannels); }
+    __forceinline uint32_t FindMask(uint32_t type, AnimChannel** out) { *out = FindChannel(type); return GetMask(*out); }
+    __forceinline void FindBoth(uint32_t type, AnimChannel*& out, uint32_t& mask) { out = FindChannel(type); mask = GetMask(out); }
+    __forceinline void FindOut(uint32_t type, AnimChannel** out) { *out = FindChannel(type); }
 };
 
-struct AnimAux {                    // 40 bytes, indexed by channel mIndex - 3
-    float mPhase;                   // +0x00
+struct KeyFloat {                   // 40 bytes
+    float mValue;                   // +0x00
     float mWeight;                  // +0x04
     uint32_t pad[8];
 };
 
+struct KeyVector3 {
+    Vector3 mValue;                 // +0x00
+    float mWeight;                  // +0x0c
+    char pad10[0x40];
+};
+
+struct KeyQuaternion {
+    Quaternion mValue;              // +0x00
+    float mWeight;                  // +0x10
+    char pad14[0x50];
+};
+
+// All the values one channel animates.
+struct FatKey {                     // 0x1bc bytes
+    const float& PosW() const { return mPos.mWeight; }
+    char pad00[0x0c];
+    uint8_t mFlags;                 // +0x0c
+    char pad0d[7];
+    KeyVector3 mPos;                // +0x14
+    KeyQuaternion mRot;             // +0x64
+    KeyFloat mDeforms[6];           // +0xc8 (indexed by channel mIndex - NUM_BASE_DATA_VALUES)
+    uint8_t mChangeFlags;           // +0x1b8
+    char pad1b9[3];
+};
+
 struct AnimInstance {               // 0x1f0 bytes
     AnimData* mpData;               // +0x00
-    uint32_t pad04[3];
-    uint8_t mFlags;                 // +0x10
-    char pad11[7];
-    float mArg18[3];                // +0x18 (position-channel state)
-    float mPosWeight;               // +0x24
-    char pad28[0x68 - 0x28];
-    float mArg68[4];                // +0x68 (rotation-channel state)
-    float mRotWeight;               // +0x78
-    char pad7c[0xcc - 0x7c];
-    AnimAux mAux[6];                // +0xcc
-    uint8_t mFlags1BC;              // +0x1bc
-    char pad1bd[0x1f0 - 0x1bd];
+    FatKey mKey;                    // +0x04
+    char pad1c0[0x1f0 - 0x1c0];
 };
 
 struct BoneBinding {                // 16 bytes
+    int GetParent() const { return mParent == 0xff ? -1 : mParent; }
     unsigned __int64 mLayerMask;    // +0x00
     uint32_t mChannelMask;          // +0x08 (low 24 bits)
     uint8_t mBone;                  // +0x0c
@@ -159,6 +224,9 @@ struct BoneBinding {                // 16 bytes
 };
 
 struct AnimState {
+    bool IsMirror() const { return (mFlags & 1) != 0 && (mFlags & 2) == 0; }
+    uint32_t GetBindCount() const { return (uint32_t)(mpBindEnd - mpBindBegin); }
+    BoneBinding& GetBind(uint32_t i) { return mpBindBegin[i]; }
     uint32_t pad0[2];
     unsigned __int64 mAnimMask;     // +0x08
     uint32_t mFlags;                // +0x10
@@ -173,6 +241,7 @@ struct AnimSetData {
 };
 
 struct AnimSet {
+    AnimInstance& GetAnim(uint32_t i) { return mpAnims[i]; }
     AnimSetData* mpData;            // +0x00
     uint32_t pad04;
     AnimState* mpState;             // +0x08
@@ -187,10 +256,15 @@ struct CreatureInstance;
 
 struct CreatureTarget {             // creature_instance_data
     CreatureStatic* mpStatic;       // +0x00
-    void HitBody(int body, Vector3* impulse, int a, int b, float scale);   // @ 0x009bb680
+    CreatureStatic* GetStatic() const { return mpStatic; }
+    const CreatureStatic& GetStaticRef() const { return *mpStatic; }
+    void HitBody(unsigned long body, const Vector3& impulse, unsigned int a, bool b, float scale);   // @ 0x009bb680
 };
 
 struct CreatureInstance {
+    BodyState& GetBody(uint32_t i) { return mpBodies[i]; }
+    unsigned long Query(unsigned long* out);
+    CreatureTarget* GetTarget() const { return mMode == 2 ? mpTarget : 0; }
     uint32_t pad0[2];
     BoneStatic** mpSkeleton;        // +0x08
     char pad0c[0x18 - 0x0c];
@@ -213,16 +287,23 @@ struct CreatureInstance {
 };
 
 void __cdecl EvaluateBoneTransform(AnimHeader* header, Vector3* parentPos, AnimChannel* posChannel,
-                                   float* arg18, AnimChannel* rotChannel, float* arg68,
+                                   KeyVector3* posKey, AnimChannel* rotChannel, KeyQuaternion* rotKey,
                                    CreatureInstance* creature, BodyState* body, Vector3* rootPos,
                                    Quaternion* rootRot, Vector3* outPos, Quaternion* outRot,
                                    int flags);                                  // @ 0x009b0e90
-Quaternion __cdecl QuatAccumulate(const Quaternion* a, const Quaternion* b);   // @ 0x0099cba0
 Vector3 __cdecl AdjustFrame(CreatureInstance* creature, uint32_t bone, Vector3* pos, int zero);   // @ 0x009b77a0
 Vector3 __cdecl QuatRotate(const Quaternion* q, const Vector3* v);             // @ 0x0099c1a0
 void __cdecl SetRootPosition(CreatureInstance* creature, Vector3* pos);        // @ 0x009cd930
-int __cdecl FindHitBody(int* out, int mask, CreatureStatic* data, void* rec, int a, int b);   // @ 0x009b2340
+unsigned long __cdecl FindHitBody(unsigned long* out, unsigned long mask, const CreatureStatic& data, const HitRecord& rec, unsigned long a, bool b);   // @ 0x009b2340
 
+inline unsigned long CreatureInstance::Query(unsigned long* out) { return FindHitBody(out, 1, *mpTarget->mpStatic, *(HitRecord*)mHitRecord, 0, false); }
+struct HitOut { unsigned long body; };
+inline bool QueryTarget(CreatureInstance* c, CreatureTarget* t, unsigned long& out) { return FindHitBody(&out, 1, *t->mpStatic, *(HitRecord*)c->mHitRecord, 0, false) != 0; }
+inline unsigned long QueryTarget2(CreatureInstance* c, CreatureTarget* t, unsigned long* out) { return FindHitBody(out, 1, *t->mpStatic, *(HitRecord*)c->mHitRecord, 0, false); }
+inline void AddScaledTo(Vector3& p, float& t, const Vector3& v, float w) { p += v; t += w; }
+inline void AddScaledRef(BlendAccum& e, const Vector3& v, float w) { e.pos += v; e.posWeight += w; }
+inline void AddWeighted(Vector3& p, float& t, const Vector3& v, float w) { p += v * w; t += w; }
+inline void AddWeightedRef(Vector3& p, float& t, const Vector3& v, const float& w) { p += v * w; t += w; }
 extern int g_adjustFrames;          // 0x01550a74
 extern float g_hitBodyScale;        // 0x01550ac4
 extern const float kTwoPi;          // 0x01446dec (6.2831855f)
@@ -239,16 +320,12 @@ void __cdecl EvaluateAnimationBodyState(float weight, CreatureInstance* creature
 
         AnimState* state = set->mpState;
         bool mirror;
-        if ((state->mFlags & 1) == 0 || (state->mFlags & 2) != 0)
-            mirror = false;
-        else
-            mirror = true;
+        mirror = set->mpState->IsMirror();
 
         float scale = creature->mScale;
         BoneStatic* root = *creature->mpSkeleton;
-        Vector3 rootPos(root->restPos.x * scale, root->restPos.y * scale, root->restPos.z * scale);
-        Quaternion rootRot;
-        rootRot.Set((*creature->mpSkeleton)->restRot);
+        Vector3 rootPos = root->restPos * scale;
+        Quaternion rootRot = (*creature->mpSkeleton)->restRot;
         unsigned __int64 layerMask = (unsigned __int64)1 << set->mLayer;
 
         uint32_t bindCount = (uint32_t)(state->mpBindEnd - state->mpBindBegin);
@@ -283,47 +360,44 @@ void __cdecl EvaluateAnimationBodyState(float weight, CreatureInstance* creature
             float w = weight;
             if ((body->mpStatic->mFlags & 0x14) != 0) {
                 body->mFlags55 |= 1;
-                if ((anim->mFlags & 2) != 0)
+                if ((anim->mKey.mFlags & 2) != 0)
                     body->mFlags54 |= 1;
                 else
                     w = weight * scaledFactor;
             }
-            if (bone == 0 && (anim->mFlags & 2) != 0)
+            if (bone == 0 && (anim->mKey.mFlags & 2) != 0)
                 creature->mRootBone = (uint8_t)bone;
 
             AnimData* data = anim->mpData;
             uint32_t channelMask = bind->mChannelMask & 0xffffff;
-            AnimChannel* posChannel = data->FindChannel(1);
-            uint32_t posMask = posChannel ? 1u << (posChannel - data->mpChannels) : 0;
-            AnimChannel* rotChannel = data->FindChannel(2);
-            uint32_t rotMask = rotChannel ? 1u << (rotChannel - data->mpChannels) : 0;
+            AnimChannel* posChannel = anim->mpData->FindChannel(1);
+            uint32_t posMask = anim->mpData->GetMask(posChannel);
+            AnimChannel* rotChannel = anim->mpData->FindChannel(2);
+            uint32_t rotMask = anim->mpData->GetMask(rotChannel);
 
             if ((channelMask & (rotMask | posMask)) != 0 && w > 0.0f) {
-                Vector3 pos(0.0f, 0.0f, 0.0f);
-                Quaternion rot(0.0f, 0.0f, 0.0f, 1.0f);
+                Vector3 pos;
+                Quaternion rot;
                 bool applied = false;
                 Vector3 parentPos(0.0f, 0.0f, 0.0f);
                 if (parent != -1) {
                     if ((header->mFlags & 0x20) != 0) {
-                        BodyStatic* ps = creature->mpBodies[parent].mpStatic;
-                        float s = creature->mScale;
-                        parentPos.Set(s * ps->restPos.x, ps->restPos.y * s, ps->restPos.z * s);
+                        const Vector3& rest = creature->mpBodies[parent].mpStatic->restPos;
+                        parentPos.Set(rest * creature->mScale);
                     } else {
-                        Vector3* src;
                         if ((set->mpState->mFlags & 2) != 0) {
-                            src = &creature->mpBodies[parent].mPosition;
+                            const Vector3* src = &creature->mpBodies[parent].mPosition; parentPos.Set(*src);
                         } else {
                             if (!unitized[parent]) {
                                 blend[parent].Unitize();
                                 unitized[parent] = true;
                             }
-                            src = &blend[parent].pos;
+                            const Vector3* src = &blend[parent].pos; parentPos.Set(*src);
                         }
-                        parentPos.Set(*src);
                     }
                 }
 
-                EvaluateBoneTransform(header, &parentPos, posChannel, anim->mArg18, rotChannel, anim->mArg68,
+                EvaluateBoneTransform(header, &parentPos, posChannel, &anim->mKey.mPos, rotChannel, &anim->mKey.mRot,
                                       creature, body, &rootPos, &rootRot, &pos, &rot, bindFlags);
 
                 bool alt;
@@ -335,35 +409,22 @@ void __cdecl EvaluateAnimationBodyState(float weight, CreatureInstance* creature
 
                 if ((channelMask & posMask) != 0) {
                     if (bone == 0 || mirror) {
-                        float pw = anim->mPosWeight;
-                        BlendAccum& e = blend[bone];
-                        e.pos.y = pw * pos.y + e.pos.y;
-                        e.pos.z = e.pos.z + pw * pos.z;
-                        e.pos.x = e.pos.x + pw * pos.x;
-                        e.posWeight = anim->mPosWeight + e.posWeight;
-                    }
-                    float pw = anim->mPosWeight * w;
+AnimInstance* __restrict ra = anim; blend[bone].pos += pos * anim->mKey.mPos.mWeight; blend[bone].PosWeight() += ra->mKey.mPos.mWeight;                    }
+                    float pw = w * anim->mKey.mPos.mWeight;
                     if (pw > 0.0f) {
                         if (g_adjustFrames != 0)
-                            pos = AdjustFrame(creature, bone, &pos, 0);
+                            { const Vector3* adj = &AdjustFrame(creature, bone, &pos, 0); pos.x = adj->x; pos.y = adj->y; pos.z = adj->z; }
                         if ((posChannel->mFlags & 0x400) != 0 || (alt && (posChannel->mFlags & 0x800) == 0)) {
-                            body->mPosAccum2.x = body->mPosAccum2.x + pos.x * pw;
-                            body->mPosAccum2.y = body->mPosAccum2.y + pos.y * pw;
-                            body->mPosAccum2.z = pos.z * pw + body->mPosAccum2.z;
-                            body->mPosWeight2 = body->mPosWeight2 + pw;
-                            creature->mBodyBits[bitByte] |= bit2;
+                            body->mGoal2.AddPos(pos, pw);
+                            uint8_t& bits = creature->mBodyBits[bitByte];
+                            bits |= bit2;
                         } else {
-                            body->mPosAccum.x = pos.x * pw + body->mPosAccum.x;
-                            body->mPosAccum.y = pos.y * pw + body->mPosAccum.y;
-                            body->mPosAccum.z = body->mPosAccum.z + pos.z * pw;
-                            body->mPosWeight = body->mPosWeight + pw;
+                            body->mGoal.AddPos(pos, pw);
                             creature->mBodyBits[bitByte] |= bit;
                         }
-                        if ((anim->mFlags & 1) != 0 && (header->mFlags & 1) != 0 &&
+                        if ((anim->mKey.mFlags & 1) != 0 && (header->mFlags & 1) != 0 &&
                             (header->mFlags2 & 0x100003) == 2) {
-                            Vector3 r = QuatRotate(&creature->mOrientation, &pos);
-                            Vector3 p(r.x + creature->mPosition.x, creature->mPosition.y + r.y,
-                                      creature->mPosition.z + r.z);
+                            Vector3 p = QuatRotate(&creature->mOrientation, &pos) + creature->mPosition;
                             SetRootPosition(creature, &p);
                         }
                     }
@@ -372,23 +433,23 @@ void __cdecl EvaluateAnimationBodyState(float weight, CreatureInstance* creature
 
                 if ((channelMask & rotMask) != 0) {
                     if (bone == 0 || mirror) {
-                        float rw = anim->mRotWeight;
-                        Quaternion q(rw * rot.x, rw * rot.y, rw * rot.z, rw * rot.w);
+                        float rw = anim->mKey.mRot.mWeight;
+                        Quaternion q = rot * anim->mKey.mRot.mWeight;
                         Quaternion* dst = &blend[bone].rot;
                         *dst = QuatAccumulate(dst, &q);
-                        blend[bone].rotWeight = blend[bone].rotWeight + anim->mRotWeight;
+                        float bw = anim->mKey.mRot.mWeight; blend[bone].rotWeight += bw;
                     }
-                    float rw = anim->mRotWeight * w;
+                    float rw = anim->mKey.mRot.mWeight * w;
                     if (rw > 0.0f) {
-                        if ((int8_t)rotChannel->mFlags < 0 || (alt && (rotChannel->mFlags & 0x100) == 0)) {
-                            Quaternion q(rot.x * rw, rot.y * rw, rot.z * rw, rot.w * rw);
-                            body->mRotAccum2 = QuatAccumulate(&body->mRotAccum2, &q);
-                            body->mRotWeight2 = rw + body->mRotWeight2;
+                        if ((rotChannel->mFlags & 0x80) != 0 || (alt && (rotChannel->mFlags & 0x100) == 0)) {
+                            Quaternion q = rot * rw;
+                            body->mGoal2.rot = QuatAccumulate(&body->mGoal2.rot, &q);
+                            body->mGoal2.rotWeight = rw + body->mGoal2.rotWeight;
                             creature->mBodyBits[bitByte] |= bit2;
                         } else {
-                            Quaternion q(rot.x * rw, rot.y * rw, rot.z * rw, rot.w * rw);
-                            body->mRotAccum = QuatAccumulate(&body->mRotAccum, &q);
-                            body->mRotWeight = body->mRotWeight + rw;
+                            Quaternion q = rot * rw;
+                            body->mGoal.rot = QuatAccumulate(&body->mGoal.rot, &q);
+                            AddTo(body->mGoal.rotWeight, rw);
                             creature->mBodyBits[bitByte] |= bit;
                         }
                     }
@@ -402,23 +463,21 @@ void __cdecl EvaluateAnimationBodyState(float weight, CreatureInstance* creature
             }
 
             channelMask &= ~rotMask & ~posMask;
-            uint32_t count = anim->mpData->mChannelCount;
-            if (channelMask != 0) {
-                for (uint32_t i = 0; i < count; i++) {
-                    if ((channelMask & (1 << i)) == 0)
-                        continue;
+            uint32_t i = 0; uint32_t count = anim->mpData->mChannelCount; for (; channelMask != 0 && i < count; i++) {
+                if ((channelMask & (1 << i)) != 0) {
                     AnimChannel* ch = &anim->mpData->mpChannels[i];
                     uint32_t f = ch->mFlags;
-                    if ((f & 0xf) != 3)
-                        continue;
-                    AnimAux& aux = anim->mAux[ch->mIndex - 3];
-                    float cw = aux.mWeight * weight;
-                    if ((f & 0x40) != 0) {
-                        double a = (double)aux.mPhase * kTwoPi;
-                        body->mChannels.Add(ch->mKey, ((f & 0x80) | 0x100) >> 7, (float)(cos(a) * cw),
-                                            (float)(sin(a) * cw), cw);
-                    } else {
-                        body->mChannels.Add(ch->mKey, (f >> 7) & 1, aux.mPhase * cw, cw);
+                    if ((f & 0xf) == 3) {
+                        FatKey& key = anim->mKey;
+                        uint32_t slot = ch->mIndex - 3;
+                        float cw = key.mDeforms[slot].mWeight * weight;
+                        if ((f & 0x40) != 0) {
+                            double a = (double)key.mDeforms[slot].mValue * kTwoPi;
+                            body->mChannels.Add(ch->mKey, ((f & 0x80) | 0x100) >> 7, (float)(cos(a) * cw),
+                                                (float)(sin(a) * cw), cw);
+                        } else {
+                            body->mChannels.Add(ch->mKey, (f >> 7) & 1, key.mDeforms[slot].mValue * cw, cw);
+                        }
                     }
                 }
             }
@@ -431,18 +490,20 @@ void __cdecl EvaluateAnimationBodyState(float weight, CreatureInstance* creature
                 continue;
             if ((((unsigned __int64)1 << i) & set->mpState->mAnimMask) == 0)
                 continue;
-            if ((anim->mFlags1BC & 1) == 0 || (anim->mFlags & 1) != 0)
+            if ((anim->mKey.mChangeFlags & 1) == 0 || (anim->mKey.mFlags & 1) != 0)
                 continue;
             if (creature->mMode != 2)
                 continue;
             CreatureTarget* target = creature->mpTarget;
             if (target == 0)
                 continue;
-            int hitBody;
-            if (FindHitBody(&hitBody, 1, target->mpStatic, creature->mHitRecord, 0, 0)) {
+            unsigned long hitBody;
+            
+            if (FindHitBody(&hitBody, 1, target->GetStaticRef(), *(HitRecord*)creature->mHitRecord, 0, false)) {
                 Vector3 impulse(0.0f, 0.0f, 0.0f);
-                target->HitBody(hitBody, &impulse, 0, 0, g_hitBodyScale);
+                target->HitBody(hitBody, impulse, 0, false, g_hitBodyScale);
             }
         }
     }
 }
+

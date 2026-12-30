@@ -50,3 +50,4 @@
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?FillQuad@Draw2D_s0095_3430@UTFWin@EA@@QAEXPBUPoint2D@23@000@Z  009539c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?GetNext@cPrimitiveIterator@@QAE_NAAUcPrimitive@@_N@Z  009528d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?BuildSkinVertices@cPrimitiveIterator@@QAE_N_N@Z  00951e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ?FUN_009558c0@CellData_s0095_4a00@SP@EA@@QAEXXZ  009558c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

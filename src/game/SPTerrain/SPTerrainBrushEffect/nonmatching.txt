@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00f4d9c0  4948  BuildRibbonBrush (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-): complete (all 22 calls, every poly/vertex store, subdivision and sphere projection); 5457 B original vs 4987 B ours, mostly frame layout/scheduling (original 0x414 frame) so diff count is misaligned noise
+00f4d9c0  4948  inline: (30 Dec 2026) looked at only: retail is 470 bytes larger with a 0x414 frame, so helpers are inlined in more places than here. Earlier note: BuildRibbonBrush (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-): complete (all 22 calls, every poly/vertex store, subdivision and sphere projection); 5457 B original vs 4987 B ours, mostly frame layout/scheduling (original 0x414 frame) so diff count is misaligned noise

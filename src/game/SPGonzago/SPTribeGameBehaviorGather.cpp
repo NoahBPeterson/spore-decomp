@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPTribeGameBehaviorGather.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <math.h>
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cModelWorld.h"
@@ -387,19 +388,20 @@ virtual void v28();
     float FUN_00cee380() const { return ((SP::EngSub34*)this)->GetTotalAmount(); }
 }; } using ::SP::Spatial;
 struct VecRange { Vec3* begin; Vec3* end; };
-struct cTribe_s00d7_6000 {
+struct cTribeHead {
     V4(a) V4(b) V4(c) V4(d) V4(e) V4(f) V4(g) V4(h) V4(i) V4(j)
 virtual void k0();
 virtual void k1();
 virtual void k2();
     virtual void TickHook();                                         // +0xAC
+    uint8_t  pad004[0x208];
+};
+struct cTribe_s00d7_6000 : cTribeHead, SP::cGameBundleContainer /* +0x20c */ {
     VecRange* __thiscall FUN_00c97020();
     Vec3 FUN_00c91190(int a);                                         // 0x00c91190
     void __thiscall FUN_00c94b50(float v);                            // ret 4
     struct HutRef { char* mpObject; char* get() const { return mpObject; } };
     struct OwnerKey { int mType; int mInstance; int Get() const { return mInstance; } };
-    uint8_t  pad004[0x208];
-    int      mBundles[9];                                    // +0x20c
     OwnerKey mOwner;                                         // +0x230
     uint8_t  pad238[0x28];
     HutRef   mHut;                                           // +0x260
@@ -478,7 +480,7 @@ bool __cdecl TRIBE_GATHER_Tick(CCM* c, int p2, int p3, unsigned p4, unsigned p5,
                                TribeGatherState* st, int p7, float p8);
 }
 namespace SP {
-__declspec(noalias) PlainVec3* __cdecl normalized_safe(PlainVec3* out, const PlainVec3* v);  // 0x00449c20
+PlainVec3* __cdecl normalized_safe(PlainVec3* out, const PlainVec3* v);  // 0x00449c20
 }
 struct CombatantPart {  // at c+0x5a8
 };
@@ -966,6 +968,17 @@ extern "C" char SP_PickFruitTarget(cGameObject* a1, FruitState* a2) throw(...)
 }
 extern "C" void* gPropertyManager;
 
+// Walks to a spot beside a fruit and turns to face it.
+static __forceinline void MoveToFruit(SP::CCM* c, const Vec3& goal, const Vec3& facing, float radius) { c->MoveToPointAndFacingAtSpeed(2, goal, facing, 0.05f, radius * 2.0f); }
+// Visible to the callers below, which know that it only reads its argument.
+inline __declspec(noinline) PlainVec3* SP::normalized_safe(PlainVec3* out, const PlainVec3* v)
+{
+    const float inverse = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z + 1e-08f);
+    out->x = v->x * inverse;
+    out->y = v->y * inverse;
+    out->z = v->z * inverse;
+    return out;
+}
 // @ 0x00d76000
 bool __cdecl SP::TRIBE_GATHER_Tick(SP::CCM* c, int p2, int p3, unsigned p4, unsigned p5, TribeGatherState* st, int p7, float p8)
 {
@@ -1017,8 +1030,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::CCM* c, int p2, int p3, unsigned p4, unsi
                 dir = *(const Vec3*)SP::normalized_safe((PlainVec3*)&unit, (const PlainVec3*)&dir);
                 Vec3 goal = Sum(Scaled(dir, height), surface);
                 goal = planet->DirectionToSurfacePosition(goal);
-                Vec3 facing = Negated(dir);
-                c->MoveToPointAndFacingAtSpeed(2, goal, facing, 0.05f, radius * 2.0f);
+                MoveToFruit(c, goal, Negated(dir), radius);
                 st->mState = 2;
                 st->mFlag1c = false;
                 break;
@@ -1089,8 +1101,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::CCM* c, int p2, int p3, unsigned p4, unsi
             if (st->mpResource) {
                 const float scale = st->mpResource->mSize * 2.0f;
                 const Vec3& center = st->mpResource->mPosition;
-                Vec3 up;
-                Vec3 target = Sum(center, Scaled(*(const Vec3*)SP::normalized_safe((PlainVec3*)&up, (const PlainVec3*)&center), scale));
+                Vec3 target = Sum(center, Scaled(*(const Vec3*)SP::normalized_safe((PlainVec3*)&Vec3(), (const PlainVec3*)&center), scale));
                 ((CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(anim, &target, -1);
                 st->mState = 0xb;
                 break;
@@ -1320,7 +1331,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::CCM* c, int p2, int p3, unsigned p4, unsi
             ((Citizen_s00c2_2860*)c)->SetOrdersLocked(1);
             c->FUN_00c227f0(g_v169ef40);
             ((::cSPCreatureBase*)c)->FUN_00c22870();
-            ((COrder*)SP::BundleManager())->FUN_00ac7eb0((COrder*)held, (COrder*)&tribe->mBundles);
+            ((COrder*)SP::BundleManager())->FUN_00ac7eb0((COrder*)held, (COrder*)static_cast<SP::cGameBundleContainer*>(tribe));
         }
         st->mState = 0x16;
         break;

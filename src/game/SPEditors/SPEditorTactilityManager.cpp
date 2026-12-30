@@ -67,6 +67,7 @@ extern "C" __declspec(noalias) cSPQuaternion_s005d_87a0 Slerp_005b2500(const cSP
 namespace SP {
 __declspec(noalias) cSPMatrix3_s005d_87a0 Matrix3FromQuaternion(const cSPQuaternion_s005d_87a0& q);                        // 0x0059C190
 }
+struct cSPTransform_s005d_ae60;
 struct cSPTransform_s005d_87a0 {
     uint16_t mFlags;               // +0x0
     uint16_t mModificationCount;   // +0x2
@@ -76,7 +77,7 @@ struct cSPTransform_s005d_87a0 {
     cSPTransform_s005d_87a0() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_15ef03c), mScale(1.0f) {
         ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(cSPMatrix3_s005d_87a0::IDENTITY)));
     }
-    __forceinline cSPTransform_s005d_87a0& operator=(const cSPTransform_s005d_87a0& x) { *(cSPTransform*)this = *(const cSPTransform*)&x; return *this; }   // 0x00537DC0
+    cSPTransform_s005d_87a0& operator=(const cSPTransform_s005d_ae60& x);   // 0x00537DC0
     void SetRotation(const cSPMatrix3_s005d_87a0& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetTranslation(const cSPVector3_s005d_87a0& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
@@ -383,10 +384,23 @@ map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>, EA::AutoRef
 }
 }
 namespace SP {
-enum eEditorTactileType { kTactileTypeNone = 0 };
+enum eEditorTactileType {
+    kTactileTypeNone = 0,
+    kTactileTypeColorRed = 1,
+    kTactileTypeColorGreen = 2,
+    kTactileTypeColorBlue = 3,
+    kTactileTypeColorAlpha = 4,
+    kTactileTypePositionX = 5,
+    kTactileTypePositionY = 6,
+    kTactileTypePositionZ = 7,
+    kTactileTypeUniformScale = 8,
+    kTactileTypeAnimation = 9,
+    kTactileTypeFloat = 10,
+    kTactileTypeTransform = 13,
+};
 }
 namespace SP {
-enum eEditorTactileLerp { kTactileLerpLinear = 0, kTactileLerpSpring = 2, kTactileLerpOvershoot = 3 };
+enum eEditorTactileLerp { kTactileLerpLinear = 0, kTactileLerpFromHistory = 1, kTactileLerpSpring = 2, kTactileLerpOvershoot = 3 };
 }
 namespace SP {
 struct cSPEditorTactileComponent {
@@ -403,25 +417,6 @@ struct cSPEditorTactileComponent {
 };
 }
 namespace SP {
-struct cSPEditorTactileTransform {
-    char pad00[0x28];
-    eEditorTactileType mType;     // +0x28
-    eEditorTactileLerp mLerp;     // +0x2c
-    float mUnknown30;             // +0x30
-    float mUnknown34;             // +0x34
-    cSPTransform_s005d_87a0 mHistoryValue;   // +0x38
-    cSPTransform_s005d_87a0 mFinalValue;     // +0x70
-    float mTimeRemaining;         // +0xa8
-    float mTimeTotal;             // +0xac
-    float mVelocity;              // +0xb0
-    float mOverShootX;            // +0xb4
-    float mOverShootScale;        // +0xb8
-    unsigned int mAnimationID;    // +0xbc
-    void* mUnknownC0[3];          // +0xc0
-    cSPEditorTactileTransform();
-};
-}
-namespace SP {
 typedef eastl::vector_s005d_87a0<cSPEditorTactileComponent*, eastl::sp_vector_allocator_s005d_87a0> ComponentList;
 }
 namespace SP {
@@ -429,27 +424,6 @@ class cISPEditorTactilityManager {
 public:
     virtual bool Init() = 0;
     virtual bool Shutdown() = 0;
-};
-}
-namespace SP {
-class cSPEditorTactilityManager : public cISPEditorTactilityManager {
-public:
-    cSPEditorTactilityManager();
-    virtual ~cSPEditorTactilityManager() {}
-    virtual bool Init();
-    virtual bool Shutdown();
-    void LerpCursor(eEditorTactileType type, float finalValue, float time, eEditorTactileLerp lerp);
-    static bool __stdcall UpdateComponent(cSPEditorTactileComponent* pComponent, float* pValue, float currentValue, float deltaTime);
-    static bool __stdcall UpdateComponent(cSPEditorTactileTransform* pComponent, cSPTransform_s005d_87a0* pValue, const cSPTransform_s005d_87a0& currentValue);
-    static void __stdcall InitComponent(cSPEditorTactileTransform* pComponent, eEditorTactileType type, eEditorTactileLerp lerp,
-                                        cSPTransform_s005d_87a0 historyValue, cSPTransform_s005d_87a0 finalValue, float time, unsigned int animationID);
-
-    eastl::map_s005d_87a0<EA::AutoRefCount_s005d_87a0<cSPEditorBlock_s005d_87a0>, ComponentList> mBlockComponentList;                    // +0x4
-    eastl::map_s005d_87a0<EA::AutoRefCount_s005d_87a0<cMWModel_s005d_87a0>, ComponentList> mModelComponentList;                          // +0x20
-    eastl::map_s005d_87a0<EA::AutoRefCount_s005d_87a0<EA::UTFWin::IWindow_s005d_87a0>, ComponentList> mWindowComponentList;              // +0x3c
-    eastl::map_s005d_87a0<EA::AutoRefCount_s005d_87a0<cMWModel_s005d_87a0>, EA::AutoRefCount_s005d_87a0<cIModelWorld_s005d_87a0> > mModelWorldList;            // +0x58
-    eastl::map_s005d_87a0<float*, ComponentList> mFloatComponentList;                                              // +0x74
-    cSPEditorTactileComponent mCursorAnimation;                                                         // +0x90
 };
 }
 namespace eastl {
@@ -561,6 +535,13 @@ struct cSPTransform_s005d_ae60 {
     void SetRotation(const cSPMatrix3_s005d_ae60& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
     void SetTranslation(const cSPVector3& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
+
+inline cSPTransform_s005d_87a0& cSPTransform_s005d_87a0::operator=(const cSPTransform_s005d_ae60& x)
+{
+    *(cSPTransform*)this = *(const cSPTransform*)&x;
+    return *this;
+}
+
 namespace EA {
 namespace UTFWin {
 class IWindow_s005d_ae60 { public:
@@ -636,7 +617,7 @@ class cSPEditorBlock_s005d_ae60 { public:
     char pad04[0x10 - 4];               // +0x4
     EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60> mModel;  // +0x10
     char pad14[0x48 - 0x14];            // +0x14
-    cSPVector3 mPosition;               // +0x48
+    cSPVector3 mPosition;                // +0x48
     char pad54[0x60 - 0x54];            // +0x54
     cSPMatrix3_s005d_ae60 mOrientation;            // +0x60
     char pad84[0x1d8 - 0x84];           // +0x84
@@ -672,6 +653,7 @@ template <class T, class A> struct VectorBase_s005d_ae60 {
     T* mpEnd;        // +0x4
     T* mpCapacity;   // +0x8
     A mAllocator;    // +0xc
+    VectorBase_s005d_ae60() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __forceinline VectorBase_s005d_ae60(uint32_t n, const A& allocator_s005d_ae60) { ((V_0066aec0*)this)->init(n, (int)&allocator_s005d_ae60); }   // 0x0066AEC0
     ~VectorBase_s005d_ae60() {
         if (mpBegin)
@@ -682,7 +664,7 @@ template <class T, class A> struct VectorBase_s005d_ae60 {
 namespace eastl {
 template <class T, class A> class vector_s005d_ae60 : public VectorBase_s005d_ae60<T, A> { public:
     typedef VectorBase_s005d_ae60<T, A> base_type;
-    vector_s005d_ae60();
+    vector_s005d_ae60() {}
     ~vector_s005d_ae60() {}
     vector_s005d_ae60(const vector_s005d_ae60& x) : base_type(x.size(), x.mAllocator) {
         T* pEnd = uninitialized_copy_ptr(x.mpBegin, x.mpEnd, this->mpBegin);
@@ -878,33 +860,9 @@ typename map_s005d_ae60<K, T>::iterator map_s005d_ae60<K, T>::DoInsertValueImpl(
 }
 }
 namespace SP {
-enum eEditorTactileType_s005d_ae60 {
-    kTactileTypeNone_s005d_ae60 = 0,
-    kTactileTypeColorRed = 1,
-    kTactileTypeColorGreen = 2,
-    kTactileTypeColorBlue = 3,
-    kTactileTypeColorAlpha = 4,
-    kTactileTypePositionX = 5,
-    kTactileTypePositionY = 6,
-    kTactileTypePositionZ = 7,
-    kTactileTypeUniformScale = 8,
-    kTactileTypeAnimation = 9,
-    kTactileTypeFloat = 10,
-    kTactileTypeTransform = 13,
-};
-}
-namespace SP {
-enum eEditorTactileLerp_s005d_ae60 {
-    kTactileLerpFromCurrent = 0,
-    kTactileLerpFromHistory = 1,
-    kTactileSpringFromCurrent = 2,
-    kTactileSineSpringFromHistory = 3,
-};
-}
-namespace SP {
 struct cSPEditorTactileComponent_s005d_ae60 {
-    eEditorTactileType_s005d_ae60 mType;   // +0x00
-    eEditorTactileLerp_s005d_ae60 mLerp;   // +0x04
+    eEditorTactileType mType;   // +0x00
+    eEditorTactileLerp mLerp;   // +0x04
     float mHistoryValue;        // +0x08
     float mFinalValue;          // +0x0c
     float mTimeRemaining;       // +0x10
@@ -925,30 +883,45 @@ struct BlockVector { BlockVector& operator=(const BlockVector& x); };  // define
 template <> __forceinline BlockPile_s005d_ae60& BlockPile_s005d_ae60::operator=(const BlockPile_s005d_ae60& x) { *(BlockVector*)this = *(const BlockVector*)&x; return *this; }  // 0x00453f20
 }
 namespace SP {
-struct cSPEditorTactileTransformComponent {
-    cSPEditorTactileTransformComponent();   // 0x005d8cc0
-    char pad00[0xc0];
-    eastl::vector_s005d_ae60<EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60>, eastl::sp_vector_allocator_s005d_ae60> mPileList;  // +0xc0
+struct cSPEditorTactileTransform {
+    char pad00[0x28];
+    eEditorTactileType mType;     // +0x28
+    eEditorTactileLerp mLerp;     // +0x2c
+    float mUnknown30;             // +0x30
+    float mUnknown34;             // +0x34
+    cSPTransform_s005d_87a0 mHistoryValue;   // +0x38
+    cSPTransform_s005d_87a0 mFinalValue;     // +0x70
+    float mTimeRemaining;         // +0xa8
+    float mTimeTotal;             // +0xac
+    float mVelocity;              // +0xb0
+    float mOverShootX;            // +0xb4
+    float mOverShootScale;        // +0xb8
+    unsigned int mAnimationID;    // +0xbc
+    eastl::BlockPile_s005d_ae60 mPileList;          // +0xc0
+    cSPEditorTactileTransform();
 };
 }
 namespace SP {
-class cISPEditorTactilityManager_s005d_ae60 {
+class cSPEditorTactilityManager : public cISPEditorTactilityManager {
 public:
+    cSPEditorTactilityManager();
+    virtual ~cSPEditorTactilityManager() {}
     virtual bool Init();
     virtual bool Shutdown();
-};
-}
-namespace SP {
-class cSPEditorTactilityManager_s005d_ae60 : public cISPEditorTactilityManager_s005d_ae60 {
-public:
-    void SetTargetValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType_s005d_ae60 type, float arg3, float arg4, eEditorTactileLerp_s005d_ae60 lerp);
-    void LerpBlockValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType_s005d_ae60 type, float arg3, float arg4, eEditorTactileLerp_s005d_ae60 lerp);
+    void LerpCursor(eEditorTactileType type, float finalValue, float time, eEditorTactileLerp lerp);
+    static bool __stdcall UpdateComponent(cSPEditorTactileComponent* pComponent, float* pValue, float currentValue, float deltaTime);
+    static bool __stdcall UpdateComponent(cSPEditorTactileTransform* pComponent, cSPTransform_s005d_87a0* pValue, const cSPTransform_s005d_87a0& currentValue);
+    void InitComponent(cSPEditorTactileTransform* pComponent, eEditorTactileType type, eEditorTactileLerp lerp,
+                                        cSPTransform_s005d_ae60 historyValue, cSPTransform_s005d_ae60 finalValue, float time, unsigned int animationID);
+
+    void SetTargetValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType type, float finalValue, float time, eEditorTactileLerp lerp);
+    void LerpBlockValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType type, float finalValue, float time, eEditorTactileLerp lerp);
     void LerpBlockTransform(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block,
                             eastl::vector_s005d_ae60<EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60>, eastl::sp_vector_allocator_s005d_ae60> blocks,
-                            cSPTransform_s005d_ae60 transform, float time, eEditorTactileLerp_s005d_ae60 lerp);
-    void LerpModelValue(EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60> model, eEditorTactileType_s005d_ae60 type, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp);
-    void LerpFloat(float* pValue, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp);
-    static void InitComponent(cSPEditorTactileComponent_s005d_ae60* pComponent, eEditorTactileType_s005d_ae60 type, eEditorTactileLerp_s005d_ae60 lerp,
+                            cSPTransform_s005d_ae60 transform, float time, eEditorTactileLerp lerp);
+    void LerpModelValue(EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60> model, eEditorTactileType type, float finalValue, float time, eEditorTactileLerp lerp);
+    void LerpFloat(float* pValue, float finalValue, float time, eEditorTactileLerp lerp);
+    static void InitComponent(cSPEditorTactileComponent_s005d_ae60* pComponent, eEditorTactileType type, eEditorTactileLerp lerp,
                               float historyValue, float finalValue, float time, unsigned int animationID)
     {
         pComponent->mType = type;
@@ -962,15 +935,16 @@ public:
         pComponent->mOverShootX = 3.1415927f - asinf_(1.0f / pComponent->mOverShootScale);
         pComponent->mAnimationID = animationID;
     }
-    void InitComponent(cSPEditorTactileTransformComponent* pComponent, eEditorTactileType_s005d_ae60 type, eEditorTactileLerp_s005d_ae60 lerp,
-                       cSPTransform_s005d_ae60 historyValue, cSPTransform_s005d_ae60 finalValue, float time, unsigned int animationID);   // 0x005d8c20
+    typedef eastl::map_s005d_ae60<EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60>, ComponentList_s005d_ae60> BlockComponentList;
+    typedef eastl::map_s005d_ae60<EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60>, ComponentList_s005d_ae60> ModelComponentList;
+    typedef eastl::map_s005d_ae60<float*, ComponentList_s005d_ae60> FloatComponentList;
 
-    eastl::map_s005d_ae60<EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60>, ComponentList_s005d_ae60> mBlockComponentList;                     // +0x04
-    eastl::map_s005d_ae60<EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60>, ComponentList_s005d_ae60> mModelComponentList;                           // +0x20
-    eastl::map_s005d_ae60<EA::AutoRefCount_s005d_ae60<EA::UTFWin::IWindow_s005d_ae60>, ComponentList_s005d_ae60> mWindowComponentList;               // +0x3c
-    eastl::map_s005d_ae60<EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60>, EA::AutoRefCount_s005d_ae60<cIModelWorld_s005d_ae60> > mModelWorldList;             // +0x58
-    eastl::map_s005d_ae60<float*, ComponentList_s005d_ae60> mFloatComponentList;                                               // +0x74
-    cSPEditorTactileComponent_s005d_ae60 mCursorAnimation;                                                          // +0x90
+    BlockComponentList mBlockComponentList;         // +0x04
+    ModelComponentList mModelComponentList;         // +0x20
+    eastl::map_s005d_87a0<EA::AutoRefCount_s005d_87a0<EA::UTFWin::IWindow_s005d_87a0>, ComponentList> mWindowComponentList;              // +0x3c
+    eastl::map_s005d_87a0<EA::AutoRefCount_s005d_87a0<cMWModel_s005d_87a0>, EA::AutoRefCount_s005d_87a0<cIModelWorld_s005d_87a0> > mModelWorldList;            // +0x58
+    FloatComponentList mFloatComponentList;         // +0x74
+    cSPEditorTactileComponent mCursorAnimation;                                                         // +0x90
 };
 }
 // ---- items of slice s005dae60 end
@@ -1057,22 +1031,22 @@ void SP::cSPEditorTactilityManager::LerpCursor(SP::eEditorTactileType type, floa
 // @ 0x005d8b20
 bool SP::cSPEditorTactilityManager::Shutdown()
 {
-    for (eastl::map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cSPEditorBlock_s005d_87a0>, SP::ComponentList>::iterator it = mBlockComponentList.begin(); it != mBlockComponentList.end(); ++it) {
-        SP::ComponentList& components = it->second;
+    for (BlockComponentList::iterator it = mBlockComponentList.begin(); it != mBlockComponentList.end(); ++it) {
+        SP::ComponentList_s005d_ae60& components = it->second;
         while (components.size() > 0) {
             delete components.back();
             components.pop_back();
         }
     }
-    for (eastl::map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>, SP::ComponentList>::iterator it = mModelComponentList.begin(); it != mModelComponentList.end(); ++it) {
-        SP::ComponentList& components = it->second;
+    for (ModelComponentList::iterator it = mModelComponentList.begin(); it != mModelComponentList.end(); ++it) {
+        SP::ComponentList_s005d_ae60& components = it->second;
         while (components.size() > 0) {
             delete components.back();
             components.pop_back();
         }
     }
-    for (eastl::map_s005d_87a0<float*, SP::ComponentList>::iterator it = mFloatComponentList.begin(); it != mFloatComponentList.end(); ++it) {
-        SP::ComponentList& components = it->second;
+    for (FloatComponentList::iterator it = mFloatComponentList.begin(); it != mFloatComponentList.end(); ++it) {
+        SP::ComponentList_s005d_ae60& components = it->second;
         while (components.size() > 0) {
             delete components.back();
             components.pop_back();
@@ -1082,7 +1056,7 @@ bool SP::cSPEditorTactilityManager::Shutdown()
 }
 
 // @ 0x005d8c20
-void __stdcall SP::cSPEditorTactilityManager::InitComponent(SP::cSPEditorTactileTransform* pComponent, SP::eEditorTactileType type, SP::eEditorTactileLerp lerp, cSPTransform_s005d_87a0 historyValue, cSPTransform_s005d_87a0 finalValue, float time, unsigned int animationID)
+void SP::cSPEditorTactilityManager::InitComponent(SP::cSPEditorTactileTransform* pComponent, SP::eEditorTactileType type, SP::eEditorTactileLerp lerp, cSPTransform_s005d_ae60 historyValue, cSPTransform_s005d_ae60 finalValue, float time, unsigned int animationID)
 {
     pComponent->mType = type;
     pComponent->mLerp = lerp;
@@ -1100,11 +1074,7 @@ void __stdcall SP::cSPEditorTactilityManager::InitComponent(SP::cSPEditorTactile
 
 // @ 0x005d8cc0
 SP::cSPEditorTactileTransform::cSPEditorTactileTransform()
-{
-    mUnknownC0[0] = 0;
-    mUnknownC0[1] = 0;
-    mUnknownC0[2] = 0;
-}
+{}
 
 // @ 0x005d8df0
 namespace eastl {
@@ -1200,7 +1170,7 @@ template <> SP::ComponentList_s005d_ae60& map_s005d_ae60<float*, SP::ComponentLi
 
 // @ 0x005db150
 namespace SP {
-void cSPEditorTactilityManager_s005d_ae60::SetTargetValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType_s005d_ae60 type, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp)
+void cSPEditorTactilityManager::SetTargetValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType type, float finalValue, float time, eEditorTactileLerp lerp)
 {
     cSPEditorTactileComponent_s005d_ae60* const pComponent = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorTactileComponent_s005d_ae60;
     float value;
@@ -1211,7 +1181,6 @@ void cSPEditorTactilityManager_s005d_ae60::SetTargetValue(EA::AutoRefCount_s005d
     InitComponent(pComponent, type, lerp, value, finalValue, time, 0);
     pComponent->mVelocity = 0.1f;
 
-    typedef eastl::map_s005d_ae60<EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60>, ComponentList_s005d_ae60> BlockComponentList;
     BlockComponentList& components = mBlockComponentList;
     BlockComponentList::iterator it = components.find(block);
     if (it != components.end())
@@ -1222,7 +1191,7 @@ void cSPEditorTactilityManager_s005d_ae60::SetTargetValue(EA::AutoRefCount_s005d
 
 // @ 0x005db270
 namespace SP {
-void cSPEditorTactilityManager_s005d_ae60::LerpBlockValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType_s005d_ae60 type, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp)
+void cSPEditorTactilityManager::LerpBlockValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType type, float finalValue, float time, eEditorTactileLerp lerp)
 {
     cSPEditorTactileComponent_s005d_ae60* const pComponent = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorTactileComponent_s005d_ae60;
     float value;
@@ -1239,9 +1208,9 @@ void cSPEditorTactilityManager_s005d_ae60::LerpBlockValue(EA::AutoRefCount_s005d
 
 // @ 0x005db390
 namespace SP {
-void cSPEditorTactilityManager_s005d_ae60::LerpBlockTransform(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eastl::BlockPile_s005d_ae60 blocks, cSPTransform_s005d_ae60 transform, float time, eEditorTactileLerp_s005d_ae60 lerp)
+void cSPEditorTactilityManager::LerpBlockTransform(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eastl::BlockPile_s005d_ae60 blocks, cSPTransform_s005d_ae60 transform, float time, eEditorTactileLerp lerp)
 {
-    cSPEditorTactileTransformComponent* pComponent = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorTactileTransformComponent;
+    cSPEditorTactileTransform* pComponent = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorTactileTransform;
     cSPTransform_s005d_ae60 history;
     history.SetRotation(block.mpObject->mOrientation);
     history.SetTranslation(block.mpObject->mPosition);
@@ -1253,7 +1222,7 @@ void cSPEditorTactilityManager_s005d_ae60::LerpBlockTransform(EA::AutoRefCount_s
 
 // @ 0x005db580
 namespace SP {
-void cSPEditorTactilityManager_s005d_ae60::LerpFloat(float* pValue, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp)
+void cSPEditorTactilityManager::LerpFloat(float* pValue, float finalValue, float time, eEditorTactileLerp lerp)
 {
     cSPEditorTactileComponent_s005d_ae60* pComponent = (cSPEditorTactileComponent_s005d_ae60*)operator new(sizeof(cSPEditorTactileComponent_s005d_ae60), kEditorAllocName, 0, 0, 0, 0);
     InitComponent(pComponent, kTactileTypeFloat, lerp, *pValue, finalValue, time, 0);
@@ -1264,7 +1233,7 @@ void cSPEditorTactilityManager_s005d_ae60::LerpFloat(float* pValue, float finalV
 // @ 0x005db650
 namespace SP {
 // Restarts the model's component of this type, or adds one.
-void cSPEditorTactilityManager_s005d_ae60::LerpModelValue(EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60> model, eEditorTactileType_s005d_ae60 type, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp)
+void cSPEditorTactilityManager::LerpModelValue(EA::AutoRefCount_s005d_ae60<cMWModel_s005d_ae60> model, eEditorTactileType type, float finalValue, float time, eEditorTactileLerp lerp)
 {
     float value;
     switch (type) {

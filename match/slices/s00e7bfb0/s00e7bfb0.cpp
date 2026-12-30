@@ -126,7 +126,7 @@ void  FUN_01042570(float* out, void* p, float a, float b, float c, float d);   /
 void  FUN_01042500(void* p, float a, float b, float c);                        // 0x01042500
 void  FUN_00e780a0(int id, int a, float b, int c);                             // 0x00e780a0
 void  FluidParticlesSampleVelocity(void* out, void* world, void* pos);         // 0x00e4e3c0
-void  FUN_00e6d790(void* out);                                                 // 0x00e6d790
+void  FUN_00e6d790(cSPCell* p, Vec3* center, float* radius);                   // 0x00e6d790 (file-local in retail: esi, edi, stack)
 void  FUN_00e87040(int a, int b, void* c, float d);                            // 0x00e87040
 bool  sCellIsOutOfRange(cSPCell* p);                                           // 0x00e5f8c0
 float FUN_00e5a9c0(cMarker* m, ...);                                           // 0x00e5a9c0
@@ -202,66 +202,64 @@ static __declspec(noinline) void sAverageNodes(Vector3& position, Vector3& veloc
 }
 
 // ---------------------------------------------------------------- 0x00e7c080
-// Move a cell by its integrated velocity / fluid-advected drift, refresh its previous position, then
-// push the collision proxy to the physics world and kill out-of-range non-avatar cells.
+static __forceinline Vector3& sVector(Vec3& v) { return (Vector3&)v; }
+// Move a cell: a soft one (made of fluid particles) by its particles, any other by its own velocity, which first
+// relaxes toward the fluid's. Then tell the sphere tree, and remove the cell once it has left the active blocks.
 // @ 0x00e7c080
 void SP_sUpdateCellPosition(cSPCell* p, char* def, float dt)
 {
-    float px = p->pos.x, py = p->pos.y, pz = p->pos.z;
-    p->prevPos.x = px; p->prevPos.y = py; p->prevPos.z = pz;
+    p->prevPos = p->pos;
+    Vector3 position;
+    position.x = p->prevPos.x; position.y = p->prevPos.y; position.z = p->prevPos.z;
 
     if (p->f248 != 0 && p->f250 > 1) {
         p->f1c4.z = 0.0f;
-        float vx = p->f1c4.x * dt;
-        float vy = p->f1c4.y * dt;
-        float vz = p->f1c4.z * dt;
-        char* table = *(char**)(gspCellGame + 0x4108);
+        const float vx = p->f1c4.x * dt;
+        const float vy = p->f1c4.y * dt;
+        const float vz = p->f1c4.z * dt;
         for (int i = 0; i < p->f250; i++) {
-            float* dst = (float*)(table + 0x4654 + p->indices[i] * 12);
-            dst[0] += vx; dst[1] += vy; dst[2] += vz;
+            Vector3& node = (Vector3&)(*(SP::cSPFluidParticles**)(gspCellGame + 0x4108))->velocity[p->indices[i]];
+            node.x += vx; node.y += vy; node.z += vz;
         }
-        Vector3 position;
-        const cSPCell* cell = (const cSPCell*)((cObjectPool*)(gspCellGame + 0x1c))->Get(p->id);
-        sAverageNodes(position, *(Vector3*)&p->velocity, cell->f250, (const SP::FluidIndex*)p->indices);
+        Vector3 center;
+        const int numNodes = ((const cSPCell*)((cObjectPool*)(gspCellGame + 0x1c))->Get(p->id))->f250;
+        sAverageNodes(center, sVector(p->velocity), numNodes, (const SP::FluidIndex*)p->indices);
         p->velocity.z = 0.0f;
-        position.z = 0.0f;
-        *(Vector3*)&p->pos = position;
+        center.z = 0.0f;
+        sVector(p->pos) = center;
         p->flags48 |= 4;
         p->count4a++;
-    } else if (def[0xb4] != 0) {
+    } else if (*(int*)(def + 0xb4) != 0) {              // cSPCellData::cellType
+        position.z = 0.0f;
         p->velocity.z = 0.0f;
         p->f1c4.z = 0.0f;
         if (p->f248 != 0) {
-            float local[3];
-            FluidParticlesSampleVelocity(local, *(void**)(gspCellGame + 0x4108), &p->pos);
-            float k = 1.0f - (float)exp(-(double)dt);
-            p->pos.x = (local[0] - p->pos.x) * k + p->pos.x;
-            p->pos.y = p->pos.y + (local[1] - p->pos.y) * k;
-            p->pos.z = p->pos.z + -p->pos.z * k;
+            Vec3 flow;
+            FluidParticlesSampleVelocity(&flow, *(void**)(gspCellGame + 0x4108), &p->pos);
+            const float blend = 1.0f - (float)exp(-(double)dt);
+            Vector3 change;
+            change.x = (flow.x - p->velocity.x) * blend;
+            change.y = (flow.y - p->velocity.y) * blend;
+            change.z = (0.0f - p->velocity.z) * blend;
+            sAccumulate(sVector(p->velocity), change);
         }
-        float nx = p->f1c4.x * dt + p->pos.x;
-        float ny = p->f1c4.y * dt + p->pos.y;
-        float nz = p->f1c4.z * dt + p->pos.z;
-        p->pos.x = nx; p->pos.y = ny; p->pos.z = nz;
-        p->pos.x = p->velocity.x * dt + px;
-        p->pos.y = p->velocity.y * dt + py;
-        p->pos.z = p->velocity.z * dt + pz;
+        Vector3 change;
+        change.x = p->f1c4.x * dt; change.y = p->f1c4.y * dt; change.z = p->f1c4.z * dt;
+        sAccumulate(sVector(p->velocity), change);
+        Vector3 step;
+        step.x = p->velocity.x * dt; step.y = p->velocity.y * dt; step.z = p->velocity.z * dt;
+        sAccumulate(position, step);
+        sVector(p->pos) = position;
         p->flags48 |= 4;
         p->count4a++;
     }
 
-    {
-        // The retail code keeps two overlapping frame blocks: a Vec3-style input at the low end of
-        // the scratch (passed as the third argument) and, 0x10 bytes above it, the 4-float temp
-        // that 0x00e6d790 fills -- whose first float is passed by value as the fourth argument.
-        char local[0x30];
-        FUN_00e6d790(local + 0x10);
-        FUN_00e87040(p->f35c, p->f360, local, *(float*)(local + 0x10));
-    }
-    if (sCellIsOutOfRange(p) && p->f354 == 0) {
-        if (p->id != *(int*)(gspCellGame + 0x51b0))
-            FUN_00e780a0(p->id, 0, dt, 0);
-    }
+    Vec3 center;
+    float radius;
+    FUN_00e6d790(p, &center, &radius);
+    FUN_00e87040(p->f35c, p->f360, &center, radius);
+    if (sCellIsOutOfRange(p) && p->f354 == 0 && p->id != *(int*)(gspCellGame + 0x51b0))
+        FUN_00e780a0(p->id, 0, dt, 0);
 }
 
 // ---------------------------------------------------------------- 0x00e7c3f0

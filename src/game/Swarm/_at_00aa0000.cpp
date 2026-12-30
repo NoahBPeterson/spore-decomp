@@ -3211,6 +3211,7 @@ namespace s00aa9050_ns {
 bool Collider::Collide(ColliderParticle* p, float dt)
 {
     Vec3& position = p->mPos;
+    Vec3& velocity = p->mVel;
     Vec3 point(position.x, position.y, position.z);
     if (mbLocal)
         mXform.TransformCopy(point);
@@ -3230,10 +3231,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
         Vec3 direction = mpSurface->DirectionAt(point);
         if (mbLocal)
             mXform.InverseTransformDir(&direction);
-        const Vec3 change = direction * mpDesc->mStrength * dt * mDamping;
-        p->mVel.x += change.x;
-        p->mVel.y += change.y;
-        p->mVel.z += change.z;
+        velocity += direction * mpDesc->mStrength * dt * mDamping;
         return true;
     }
     if (TestFlag(14)) {
@@ -3260,7 +3258,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
                     mXform.InverseRotate(&normal);
                 const float weight = Square(mpDesc->mFloorMin - depth);
                 const Vec3 push = normal * weight;
-                p->mVel += Vec3(push.x, push.y, mpDesc->mScaleZ * push.z) * (mpDesc->mStrength * mDamping * dt);
+                velocity += Vec3(push.x, push.y, mpDesc->mScaleZ * push.z) * (mpDesc->mStrength * mDamping * dt);
             }
         }
         return true;
@@ -3280,7 +3278,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
             }
             const float speed = -Dot(p->mVel, normal);
             if (speed > 0.0f)
-                p->mVel += normal * speed;
+                velocity += normal * speed;
         }
     } else {
         const float height = mpSurface->HeightAt(point);
@@ -3298,7 +3296,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
             }
             const float speed = Dot(p->mVel, normal) * (mpDesc->mBounce + 1.0f);
             const Vec3 change = normal * speed;
-            p->mVel -= change;
+            velocity -= change;
         }
     }
     return true;
@@ -3421,6 +3419,7 @@ static __forceinline void Normalize(V3& v)
     for (int i = 0; i < 3; ++i)
         v[i] = inv * v[i];
 }
+static __forceinline void StoreVector(V3* __restrict to, V3 from) { *to = from; }
 // The direction across the averaged vector, moved into place for mode 1.
 static __forceinline V3 SideOf(BasisSource* source, EffectParams* params)
 {
@@ -3442,8 +3441,10 @@ void StreamerSetup(BasisSource* source, EffectParams* params, EffectOutput* out)
         side = SideOf(source, params);
         const float len = Length(side);
         if (len > 0.0001f) {
-            out->basis = side / len;
-            out->normal = CrossValue(kUp, out->basis);
+            StoreVector(&out->basis, side / len);
+            const V3 normal = CrossValue(kUp, out->basis);
+            V3* __restrict outNormal = &out->normal;
+            *outNormal = normal;
         } else {
             out->basis = DAT_016794a0[0];
             out->normal = DAT_016794a0[1];
@@ -4313,10 +4314,8 @@ struct cSwarmField {
         --mParticleCount;
         DestroyParticle(particle);
     }
-    __forceinline void EraseParticle(cParticleList_s00aaf700& particles, cParticleList_s00aaf700::iterator& p)
+    __forceinline void FreeParticle(cListLink* const particle)
     {
-        cListLink* const particle = p.mpNode;
-        p = particles.erase(p);
         --mParticleCount;
         DestroyParticle(particle);
     }
@@ -4327,7 +4326,11 @@ struct cSwarmField {
     void SetPath(const float* data);
 };
 
-float __cdecl Dot3_0053c480(const SwarmVec3_s00aaf700* a, const SwarmVec3_s00aaf700* b);
+// The game emits this inline out of line too (0x0053c480).
+inline float __cdecl Dot3_0053c480(const SwarmVec3_s00aaf700* a, const SwarmVec3_s00aaf700* b)
+{
+    return a->x * b->x + a->y * b->y + a->z * b->z;
+}
 SwarmXform_s00aaf700* __cdecl MultiplyTransforms_007d5590(SwarmXform_s00aaf700* out,
     const SwarmXform_s00aaf700* a, const SwarmXform_s00aaf700* b);
 void __cdecl BuildPath_00a7ab40(int count, const SwarmVec3_s00aaf700* data, float speed,
@@ -4422,10 +4425,11 @@ bool __thiscall cParticlesEffectView_s00aaf700::SetParameter(int opcode, const f
         while (mParticleCount > target)
             Core()->RemoveParticle(it);
         cListLink* p = mParticles.mpHead;
+        const SwarmVec3_s00aaf700* const points = (const SwarmVec3_s00aaf700*)data;
         for (int i = 0; i < target; ++i) {
             cListLink* const particle = p;
             p = p->mpNext;
-            particle->mField38 = ((const SwarmVec3_s00aaf700*)data)[i];
+            particle->mField38 = points[i];
         }
         return true;
     }
@@ -4459,7 +4463,8 @@ bool __thiscall cParticlesEffectView_s00aaf700::SetParameter(int opcode, const f
         offset.y = mFieldB4.y - (y = data[1]);
         offset.z = mFieldB4.z - (z = data[2]);
         const cSPVector3& direction = *(const cSPVector3*)(data + 3);
-        const float t = Dotd_00aaffd0(*(const cSPVector3*)(data + 3), offset) / Dot3_0053c480((const SwarmVec3_s00aaf700*)&direction, (const SwarmVec3_s00aaf700*)&direction);
+        const float along = Dotd_00aaffd0(*(const cSPVector3*)(data + 3), offset);
+        const float t = along / Dot3_0053c480((const SwarmVec3_s00aaf700*)&direction, (const SwarmVec3_s00aaf700*)&direction);
         step.x = direction.x * t;
         step.y = direction.y * t;
         step.z = direction.z * t;
@@ -4469,10 +4474,14 @@ bool __thiscall cParticlesEffectView_s00aaf700::SetParameter(int opcode, const f
         return true;
     }
     case 0xE:
-        if (mField22C >= 0)
-            return mWorld->GetStream()->v74(0, mField22C, 0, count, data);
-        if (mField228 >= 0)
-            return mWorld->GetStream()->v74(1, mField228, 0, count, data);
+        if (mField22C >= 0) {
+            cParticleStream_s00aaf700* const stream = mWorld->GetStream();
+            return stream->v74(0, mField22C, 0, count, data);
+        }
+        if (mField228 >= 0) {
+            cParticleStream_s00aaf700* const stream = mWorld->GetStream();
+            return stream->v74(1, mField228, 0, count, data);
+        }
         return false;
     case 0xD: {
         const int target = count / 3;
@@ -4487,13 +4496,17 @@ bool __thiscall cParticlesEffectView_s00aaf700::SetParameter(int opcode, const f
             Core()->AddParticle();
         cParticleList_s00aaf700& particles = mParticles;
         cParticleList_s00aaf700::iterator it(particles.mpHead);
-        while (mParticleCount > target)
-            Core()->EraseParticle(particles, it);
+        while (mParticleCount > target) {
+            cListLink* const particle = it.mpNode;
+            it = particles.erase(it);
+            Core()->FreeParticle(particle);
+        }
         cListLink* p = particles.mpHead;
+        const SwarmVec3_s00aaf700* const points = (const SwarmVec3_s00aaf700*)data;
         for (int i = 0; i < target; ++i) {
             cListLink* const particle = p;
             p = p->mpNext;
-            particle->mField10 = ((const SwarmVec3_s00aaf700*)data)[i];
+            particle->mField10 = points[i];
         }
         return true;
     }

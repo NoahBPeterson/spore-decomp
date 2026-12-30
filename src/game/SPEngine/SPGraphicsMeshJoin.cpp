@@ -685,7 +685,6 @@ __forceinline void CompactTriangles(const cEltArrayRef& posIdx, cEltArrayRef& ad
 
 void RemoveDuplicatePoints(eastl::vector<cSPVector2, eastl::sp_vector_allocator>* v);  // 0x00721240
 void FindConvexHull(const cSPVector2* pts, int n, eastl::vector<cSPVector2, eastl::sp_vector_allocator>* out);  // 0x007247c0
-void ComputeBounds(eastl::vector<cSPVector2, eastl::sp_vector_allocator>* v, cSPVector2* bmin, cSPVector2* bmax);  // 0x00720920
 void FindBestRectAxis(const cSPVector2* pts, int n, cSPVector2* bmin, cSPVector2* bmax, cSPVector2* axis);  // 0x00721340
 
 enum tQuantizeType { kQuantizePositionOnly = 0, kQuantizePositionClasses = 1, kQuantizeAll = 2 };
@@ -2970,40 +2969,153 @@ void CreateEdges(SP::cMeshData* mesh)
 }
 }  // namespace SP
 
-// @ 0x00725e40
+// The vector of eight-byte elements whose range insert SPStarManager.cpp defines; retail shares the code.
+struct P2;
+struct ForwardIteratorTag_s0051_07d0 { ForwardIteratorTag_s0051_07d0() {} };
+struct Vec8I {
+    void insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_07d0 tag);   // 0x005107d0
+};
+
 namespace SP {
-static inline uint32_t ReadIdx(const cIndexArrayRef& ref, int i) {
-    return *(uint32_t*)(ref.mData + ref.mEltStride * i) & kEltMasks[ref.mEltSize];
+// The boundary points of a cluster, with the eastl members retail inlines.
+struct BoundaryVector : eastl::vector<cSPVector2, eastl::sp_vector_allocator> {
+    void DoInsertValues(cSPVector2* position, uint32_t n, const cSPVector2& value);   // 0x00479830
+    cSPVector2* erase(cSPVector2* first, cSPVector2* last)
+    {
+        cSPVector2* const end = CopyDown(last, mpEnd, first);
+        DestroyTail(end, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void Append(uint32_t n, const cSPVector2& value) { DoInsertValues(mpEnd, n, value); }
+    void resize(uint32_t n, const cSPVector2& value)
+    {
+        if (n > size())
+            Append(n - size(), value);
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+    void resize(uint32_t n)
+    {
+        if (n > size())
+            Append(n - size(), cSPVector2());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+    void insert(cSPVector2* position, const cSPVector2* first, const cSPVector2* last)
+    {
+        ((Vec8I*)this)->insert((P2*)position, (P2*)first, (P2*)last, ForwardIteratorTag_s0051_07d0());
+    }
+};
+inline void FindConvexHull(const BoundaryVector& points, BoundaryVector* hull)
+{
+    const cSPVector2* const begin = points.mpBegin;
+    FindConvexHull(begin, (int)(points.mpEnd - begin), hull);
 }
-static inline void ResizeBoundary(eastl::vector<cSPVector2, eastl::sp_vector_allocator>& vec, unsigned n) {
-    ((SpVector<cSPVector2>*)&vec)->resize_inline(n);
+inline void FindBestRectAxis(const BoundaryVector& points, cSPVector2* bmin, cSPVector2* bmax, cSPVector2* axis)
+{
+    const cSPVector2* const begin = points.mpBegin;
+    FindBestRectAxis(begin, (int)(points.mpEnd - begin), bmin, bmax, axis);
 }
-static inline void InsertBoundary(eastl::vector<cSPVector2, eastl::sp_vector_allocator>& vec, unsigned n, const cSPVector2& val) {
-    ((SpVector<cSPVector2>*)&vec)->DoInsertValues(vec.mpBegin, n, val);
+static inline uint32_t ReadIndex(const cIndexArrayRef& indices, int i)
+{
+    return *(uint32_t*)(indices.mData + indices.mEltStride * i) & kEltMasks[indices.mEltSize];
 }
+struct IndexMap {                                         // eastl::vector<unsigned int>
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
+    int mAllocator[2];
+    static uint32_t* DoAllocate(const uint32_t& n) { return n ? (uint32_t*)SpAllocate(n * sizeof(uint32_t)) : 0; }
+    __forceinline explicit IndexMap(uint32_t n)
+    {
+        uint32_t** const begin = &mpBegin;
+        *begin = DoAllocate(n);
+        mpCapacity = mpBegin + n;
+        uint32_t* current = mpBegin;
+        for (uint32_t k = n; k > 0; --k)
+            *current++ = 0;
+        mpEnd = mpBegin + n;
+    }
+    ~IndexMap() { SpFree(mpBegin); }
+    uint32_t& operator[](int i) { return mpBegin[i]; }
+};
+// Texture coordinates as points; z stays unset, as in retail.
+static __forceinline BoundaryVector& Boundary(cClusterInfo& ci) { return (BoundaryVector&)ci.mBoundaryCoords; }
+// Frame vectors: the three components are all worked out before the first is stored.
+namespace ChartFrame {
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+inline Vector3 Sum(const Vector3& a, const Vector3& b)
+{
+    const float x = a.x + b.x;
+    const float y = a.y + b.y;
+    const float z = a.z + b.z;
+    Vector3 r = { x, y, z };
+    return r;
+}
+inline Vector3 Scaled(const Vector3& a, float s)
+{
+    const float x = a.x * s;
+    const float y = a.y * s;
+    const float z = a.z * s;
+    Vector3 r = { x, y, z };
+    return r;
+}
+inline Vector3 Normalized(const Vector3& v)
+{
+    float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    float inv = 1.0f / len;
+    return Scaled(v, inv);
+}
+inline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+inline void Assign(cSPVector3& out, const Vector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+}  // namespace ChartFrame
+inline cSPVector3 CrossProduct(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+inline cSPVector3 Offset(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline void SetXY(cSPVector3& out, const cSPVector2& v) { out.x = v.x; out.y = v.y; }
+static __forceinline cSPVector2& Subtract(cSPVector2& a, const cSPVector2& b) { const float x = a.x - b.x; const float y = a.y - b.y; a.x = x; a.y = y; return a; }
+static __forceinline cSPVector2& Scale(cSPVector2& a, float s) { const float ax = a.x; const float ay = a.y; a.x = ax * s; a.y = ay * s; return a; }
+// Half the x and y sums of Newell's method.
+static __forceinline cSPVector2 TriangleNormal(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& p2)
+{
+    cSPVector2 n;
+    n.x = 0.5f * ((p1.y - p2.y) * (p1.z + p2.z) + (p0.y - p1.y) * (p0.z + p1.z) + (p2.y - p0.y) * (p2.z + p0.z));
+    n.y = 0.5f * ((p0.z - p1.z) * (p0.x + p1.x) + (p1.z - p2.z) * (p1.x + p2.x) + (p2.z - p0.z) * (p2.x + p0.x));
+    return n;
+}
+static __forceinline float Length(const cSPVector2& v) { float s = v.x * v.x; s += v.y * v.y; return sqrtf(s); }
+
 }  // namespace SP
 struct Model;
 int __cdecl FindMeshStreamIndex(const Model* m, int meshIndex, int semantic, int usageIdx, int number);  // 0x0071e090
-namespace SP {
+
+// @ 0x00725e40
+// Projects every cluster onto a tangent frame of its normal and stores the result as a new texture coordinate array.
 void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alignToBoundary)
 {
-    CreateClusterInfo();
+    ((MeshBuild*)this)->Build();
 
-    int fmtIndex = FindMeshStreamIndex((const ::Model*)mMeshData.mpObject, mSection, 1 /*kMDPosition*/, 0, 0);
-    cEltArrayRef& positions =
-        mMeshData.mpObject->mEltArrays.mpBegin[mMeshData.mpObject->mSections.mpBegin[mSection].mFormat.mpBegin[fmtIndex].mElts].mArray;
-    cIndexArrayRef& posIndices =
-        mMeshData.mpObject->mSections.mpBegin[mSection].mEltIndices.mpBegin[mMeshData.mpObject->mSections.mpBegin[mSection].mFormat.mpBegin[fmtIndex].mIndices];
+    int formatIndex = FindFormatEntry(mMeshData, mSection, 1 /*kMDPosition*/, 0, 0);
+    cEltArrayRef& positions = mMeshData.mpObject->EltArrayElts(mSection, formatIndex);
+    cIndexArrayRef& positionIndices = mMeshData.mpObject->EltIndices(mSection, formatIndex);
 
     // cluster element -> vertex index
-    SpVector<uint32_t> vertIndex((uint32_t)mNumClusterElements);
+    IndexMap vertIndex(mNumClusterElements);
     for (int i = 0; i < mNumClusters; ++i) {
-        const SP::cClusterInfo& ci = mClusterInfo.mpBegin[i];
+        cClusterInfo& ci = mClusterInfo[i];
         for (int f = ci.mFacesStart; f < ci.mFacesEnd; ++f) {
             int e = EltAt<int>(mClusterFaces, f) * 3;
-            vertIndex[EltAt<int>(mClusterIndices, e)]     = ReadIdx(posIndices, e);
-            vertIndex[EltAt<int>(mClusterIndices, e + 1)] = ReadIdx(posIndices, e + 1);
-            vertIndex[EltAt<int>(mClusterIndices, e + 2)] = ReadIdx(posIndices, e + 2);
+            vertIndex[EltAt<int>(mClusterIndices, e)]     = ReadIndex(positionIndices, e);
+            vertIndex[EltAt<int>(mClusterIndices, e + 1)] = ReadIndex(positionIndices, e + 1);
+            vertIndex[EltAt<int>(mClusterIndices, e + 2)] = ReadIndex(positionIndices, e + 2);
         }
     }
 
@@ -3011,33 +3123,36 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
     AllocateEltArray(uvs);
 
     for (int i = 0; i < mNumClusters; ++i) {
-        SP::cClusterInfo& ci = mClusterInfo.mpBegin[i];
+        cClusterInfo& ci = mClusterInfo[i];
 
-        cSPVector3 u = Normalize(OrthogonalVector(ci.mNormal));
-        cSPVector3 v = Cross(ci.mNormal, u);
+        cSPVector3 a = ChartFrame::Normalized(OrthogonalVector(ci.mNormal));
+        cSPVector3 b = CrossProduct(ci.mNormal, a);
+        const cSPVector3 u = a;
+        const cSPVector3 v = b;
         int numBorder = ci.mBorderIndicesEnd - ci.mBorderIndicesStart;
-        cSPVector3 a = u;
-        cSPVector3 b = v;
 
         if (alignToBoundary && numBorder > 4) {
-            ResizeBoundary(ci.mBoundaryCoords, (unsigned)numBorder);
-            for (int k = ci.mBorderIndicesStart; k < ci.mBorderIndicesEnd; ++k) {
-                cSPVector3 d = EltAt<cSPVector3>(positions, vertIndex[k]) - ci.mCentre;
-                ci.mBoundaryCoords.mpBegin[k - ci.mBorderIndicesStart] = cSPVector2(Dot(d, u), Dot(d, v));
-            }
-            RemoveDuplicatePoints(&ci.mBoundaryCoords);
-            FindConvexHull(ci.mBoundaryCoords.mpBegin, ci.mBoundaryCoords.size(), &ci.mBoundaryCoords);
             cSPVector2 bmin, bmax, axis;
-            ComputeBounds(&ci.mBoundaryCoords, &bmin, &bmax);
-            FindBestRectAxis(ci.mBoundaryCoords.mpBegin, ci.mBoundaryCoords.size(), &bmin, &bmax, &axis);
-            a = u * axis.x + v * axis.y;
-            b = u * -axis.y + v * axis.x;
+            Boundary(ci).resize(numBorder, bmin);
+            for (int k = ci.mBorderIndicesStart; k < ci.mBorderIndicesEnd; ++k) {
+                cSPVector3 d = Offset(EltAt<cSPVector3>(positions, vertIndex[k]), ci.mCentre);
+                const float x = Dot(d, u);
+                const float y = Dot(d, v);
+                Boundary(ci).mpBegin[k - ci.mBorderIndicesStart] = cSPVector2(x, y);
+            }
+            RemoveDuplicatePoints(&Boundary(ci));
+            FindConvexHull(Boundary(ci), &Boundary(ci));
+            MinMaxIndices((const float* const*)&Boundary(ci), (int*)&bmin, (int*)&bmax);
+            FindBestRectAxis(Boundary(ci), &bmin, &bmax, &axis);
+            ChartFrame::Assign(a, ChartFrame::Sum(ChartFrame::Scaled(u, axis.x), ChartFrame::Scaled(v, axis.y)));
+            const float s = -axis.y;
+            ChartFrame::Assign(b, ChartFrame::Sum(ChartFrame::Scaled(u, s), ChartFrame::Scaled(v, axis.x)));
         }
 
         ci.mMinUV = cSPVector2(FLT_MAX, FLT_MAX);
         ci.mMaxUV = cSPVector2(-FLT_MAX, -FLT_MAX);
         for (int k = ci.mIndicesStart; k < ci.mIndicesEnd; ++k) {
-            cSPVector3 d = EltAt<cSPVector3>(positions, vertIndex[k]) - ci.mCentre;
+            cSPVector3 d = ChartFrame::Difference(EltAt<cSPVector3>(positions, vertIndex[k]), ci.mCentre);
             cSPVector2 uv(Dot(d, a), -Dot(d, b));
             EltAt<cSPVector2>(uvs, k) = uv;
             if (uv.x < ci.mMinUV.x) ci.mMinUV.x = uv.x;
@@ -3047,52 +3162,43 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
         }
 
         if (normalize) {
-            cSPVector2 ext = ci.mMaxUV - ci.mMinUV;
-            const float& m = Max(ext.x, ext.y);
+            cSPVector2 extent = ci.mMaxUV - ci.mMinUV;
+            const float& size = Max(extent.x, extent.y);
             float scale = 1.0f;
-            if (m > 0.0001f)
-                scale = 1.0f / m;
+            if (size > 0.0001f)
+                scale = 1.0f / size;
             for (int k = ci.mIndicesStart; k < ci.mIndicesEnd; ++k) {
-                cSPVector2& puv = EltAt<cSPVector2>(uvs, k);
-                puv.x = (puv.x - ci.mMinUV.x) * scale;
-                puv.y = (puv.y - ci.mMinUV.y) * scale;
+                Subtract(EltAt<cSPVector2>(uvs, k), ci.mMinUV);
+                Scale(EltAt<cSPVector2>(uvs, k), scale);
             }
-            ci.mMaxUV.x = (ci.mMaxUV.x - ci.mMinUV.x) * scale;
-            ci.mMaxUV.y = (ci.mMaxUV.y - ci.mMinUV.y) * scale;
-            ci.mMinUV = cSPVector2(0.0f, 0.0f);
+            Subtract(ci.mMaxUV, ci.mMinUV);
+            Subtract(ci.mMinUV, ci.mMinUV);
+            Scale(ci.mMinUV, scale);
+            Scale(ci.mMaxUV, scale);
         }
 
-        ResizeBoundary(ci.mBoundaryCoords, 0);
+        Boundary(ci).resize(0);
         if (numBorder != 0) {
             const cSPVector2* uvData = (const cSPVector2*)uvs.mData;
-            InsertBoundary(ci.mBoundaryCoords, (unsigned)(ci.mBorderIndicesEnd - ci.mBorderIndicesStart), uvData[ci.mBorderIndicesStart]);
-            RemoveDuplicatePoints(&ci.mBoundaryCoords);
-            FindConvexHull(ci.mBoundaryCoords.mpBegin, ci.mBoundaryCoords.size(), &ci.mBoundaryCoords);
+            Boundary(ci).insert(Boundary(ci).begin(), uvData + ci.mBorderIndicesStart, uvData + ci.mBorderIndicesEnd);
+            RemoveDuplicatePoints(&Boundary(ci));
+            FindConvexHull(Boundary(ci), &Boundary(ci));
         }
 
         ci.mTexArea = 0.0f;
         for (int f = ci.mFacesStart; f < ci.mFacesEnd; ++f) {
             int e = EltAt<int>(mClusterFaces, f) * 3;
-            const cSPVector2& t0 = EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e));
-            const cSPVector2& t1 = EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 1));
-            const cSPVector2& t2 = EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 2));
-            cSPVector3 p0, p1, p2;
-            p0.x = t0.x; p0.y = t0.y;
-            p1.x = t1.x; p1.y = t1.y;
-            p2.x = t2.x; p2.y = t2.y;
-            float nx = (p0.y - p1.y) * (p0.z + p1.z) + (p1.y - p2.y) * (p1.z + p2.z) + (p2.y - p0.y) * (p2.z + p0.z);
-            float ny = (p0.z - p1.z) * (p0.x + p1.x) + (p1.z - p2.z) * (p1.x + p2.x) + (p2.z - p0.z) * (p2.x + p0.x);
-            nx *= 0.5f;
-            ny *= 0.5f;
-            ci.mTexArea += sqrtf(nx * nx + ny * ny);
+            cSPVector3 p2, p1, p0;
+            SetXY(p0, EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e)));
+            SetXY(p1, EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 1)));
+            SetXY(p2, EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 2)));
+            ci.mTexArea += Length(TriangleNormal(p0, p1, p2));
         }
     }
 
-    AddSectionElement(mMeshData.mpObject, mSection,
-                      AddEltArray(mMeshData.mpObject, 8 /*kMDTexCoord*/, texCoordSet, 2, 2, uvs),
-                      *(const SP::cIndexArrayRef*)&mClusterIndices);
+    const int uvArray = AddEltArray(mMeshData, 8 /*kMDTexCoord*/, texCoordSet, 2, 2, uvs);
+    ::SetEntryKey((MeshEntries*)mMeshData.get(), mSection, uvArray, (int)&mClusterIndices);
 }
-}  // namespace SP
 
 void __cdecl TouchPtr_69b0(SP::cClusterInfo**);
 int  __cdecl CIUninitCopy(int src, int srcEnd, int dst);  // 0x00721f50
@@ -5570,21 +5676,6 @@ static inline float ByteWeight(uint32_t v)
     return (float)v * 0.003921569f;
 }
 
-// Inverse squared length used by the float-normal vertex blend: 1 / sqrt(a^2+b^2+c^2+eps).
-static inline float InvSqrtNormal(float a, float b, float c)
-{
-    const float eps = 1e-08f;
-    return 1.0f / sqrtf(((a * a + b * b) + c * c) + eps);
-}
-
-// The float-weight sibling keeps the inverse length on the x87 stack; the float
-// expression computes 1 / sqrt(a^2+b^2+c^2+eps) with the same argument order.
-static inline float InvSqrtWide3(float a, float b, float c)
-{
-    const float eps = 1e-08f;
-    return 1.0f / sqrtf(((a * a + b * b) + c * c) + eps);
-}
-
 static __forceinline int FUN_0071ddc0(int m, int a, int b, int c, int d) { return SP::FindEltArrayIndex((const SP::cMeshData*)m, (SP::tMDSemantic)a, b, (SP::tMDDataType)c, (SP::tMDElementClass)d); }
 struct RefCnt
 {
@@ -5974,314 +6065,228 @@ uint32_t FUN_00730240(EltArray_s0073_30000* p1, EltArray_s0073_30000* p2, uint32
     return rv;
 }
 
-// @ 0x00730d10
-void FUN_00730d10(EltArray_s0073_30000* p1, EltArray_s0073_30000* p2, uint32_t p3, EltArray_s0073_30000* p4, EltArray_s0073_30000* p5,
-                  EltArray_s0073_30000* p6, EltArray_s0073_30000* p7, EltArray_s0073_30000* p8, EltArray_s0073_30000* p9,
-                  uint8_t* p10, char p11)
+// Vectors of the vertex blend. The palette holds each bone as the three rows of a 3x4 matrix.
+namespace skin {
+struct MatrixRow {
+    float mElements[4];
+    __forceinline float& operator[](int i) { return mElements[i]; }
+    __forceinline float operator[](int i) const { return mElements[i]; }
+    __forceinline void Set(const MatrixRow& v)
+    {
+        (*this)[0] = v[0];
+        (*this)[1] = v[1];
+        (*this)[2] = v[2];
+        (*this)[3] = v[3];
+    }
+};
+__forceinline MatrixRow operator*(const MatrixRow& v, const float& s)
 {
-    bool hasA = p7->mData != 0;
-    bool hasB = p9->mData != 0;
-    bool weighted = (p3 >= 2) && (p2->mData != 0);
+    MatrixRow r;
+    r[0] = v[0] * s;
+    r[1] = v[1] * s;
+    r[2] = v[2] * s;
+    r[3] = v[3] * s;
+    return r;
+}
+__forceinline MatrixRow& operator+=(MatrixRow& a, const MatrixRow& b)
+{
+    a[0] += b[0];
+    a[1] += b[1];
+    a[2] += b[2];
+    a[3] += b[3];
+    return a;
+}
+__forceinline cSPVector3 operator*(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x * b.x, a.y * b.y, a.z * b.z); }
+__forceinline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+__forceinline cSPVector3 operator/(const cSPVector3& v, float d)
+{
+    const float s = 1.0f / d;
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+__forceinline cSPVector3 Squared(const MatrixRow& v) { return cSPVector3(v[0] * v[0], v[1] * v[1], v[2] * v[2]); }
+__forceinline float Reciprocal(float x) { return 1.0f / x; }
+__forceinline cSPVector3 Normalized(const cSPVector3& v) { return v / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f); }
+__forceinline float RowVector(MatrixRow row, const cSPVector3& v) { return row[2] * v.z + row[1] * v.y + row[0] * v.x; }
+__forceinline float RowPoint(MatrixRow row, const cSPVector3& v) { return row[2] * v.z + row[1] * v.y + row[0] * v.x + row[3]; }
+__forceinline cSPVector3 TransformVector(const MatrixRow* m, const cSPVector3& v)
+{
+    cSPVector3 r;
+    r.x = RowVector(m[0], v);
+    r.y = RowVector(m[1], v);
+    r.z = RowVector(m[2], v);
+    return r;
+}
+__forceinline cSPVector3 TransformPoint(const MatrixRow* m, const cSPVector3& v)
+{
+    cSPVector3 r;
+    r.x = RowPoint(m[0], v);
+    r.y = RowPoint(m[1], v);
+    r.z = RowPoint(m[2], v);
+    return r;
+}
+template <typename T> __forceinline T& Element(EltArray_s0073_30000* a, int i) { return *(T*)(a->mData + i * a->mEltStride); }
+}  // namespace skin
 
-    if (p11 != 0)
-    {
-        if (hasA)
-            p11 = 1;
-        else
-        {
-            p11 = 0;
-            if (hasB)
-                p11 = 1;
-        }
+namespace skin {
+__forceinline const uint32_t& Smaller(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+// The number of leading weights any vertex uses.
+__forceinline uint32_t CountWeights(EltArray_s0073_30000* weights)
+{
+    uint32_t used = *(const uint32_t*)weights->mData;
+    if (used & 0xff000000)
+        return 4;
+    for (int i = 1; i < weights->mNumElts; ++i)
+        used |= Element<const uint32_t>(weights, i);
+    uint32_t count = 0;
+    for (int k = 0; k < 4; ++k) {
+        if (used & 0xff)
+            ++count;
+        used >>= 8;
     }
+    return count;
+}
+}  // namespace skin
 
-    if (weighted && p3 == 4)
-    {
-        uint32_t v = *(uint32_t*)p2->mData;
-        uint32_t cnt;
-        if ((v & 0xff000000u) == 0)
-        {
-            if (p2->mNumElts > 0)
-            {
-                uint8_t* q = p2->mData;
-                int n = p2->mNumElts - 1;
-                while (n--)
-                {
-                    q += p2->mEltStride;
-                    v |= *(uint32_t*)q;
-                }
-            }
-            cnt = ((v & 0xffu) != 0);
-            if (((v >> 8) & 0xffu) != 0)  ++cnt;
-            if (((v >> 16) & 0xffu) != 0) ++cnt;
-            if (((v >> 24) & 0xffu) != 0) ++cnt;
-        }
-        else
-            cnt = 4;
-        if (cnt < 4)
-            p3 = cnt;
-        weighted = p3 > 1;
+// @ 0x00730d10
+// The same blend for four byte weights packed in a dword.
+void FUN_00730d10(EltArray_s0073_30000* indices, EltArray_s0073_30000* weights, uint32_t bonesPerVertex, EltArray_s0073_30000* srcPositions, EltArray_s0073_30000* dstPositions,
+                  EltArray_s0073_30000* srcNormals, EltArray_s0073_30000* dstNormals, EltArray_s0073_30000* srcTangents, EltArray_s0073_30000* dstTangents,
+                  uint8_t* palette, char removeScale)
+{
+    using namespace skin;
+    const bool hasNormals = dstNormals->mData != 0;
+    const bool hasTangents = dstTangents->mData != 0;
+    bool blend = bonesPerVertex > 1 && weights->mData != 0;
+    if (removeScale)
+        removeScale = hasNormals || hasTangents;
+    if (blend && bonesPerVertex == 4) {
+        const uint32_t used = CountWeights(weights);
+        bonesPerVertex = Smaller(used, bonesPerVertex);
+        blend = bonesPerVertex > 1;
     }
-
-    int32_t count = p4->mNumElts;
-    if (count <= 0)
-        return;
-
-    float inv0 = 1.0f;  // row 0 inverse squared length
-    float inv1 = 1.0f;  // row 1
-    float inv2 = 1.0f;  // row 2
-
-    for (int i = 0; i < count; ++i)
-    {
-        uint8_t* idxp = p1->mData + (uint32_t)p1->mEltStride * (uint32_t)i;
-        float m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11;
-
-        if (weighted)
-        {
-            uint32_t u = (uint32_t)ElemU32(p2, i);
-            float w[6];
-            w[0] = ByteWeight(u & 0xffu);
-            w[1] = ByteWeight((u >> 8) & 0xffu);
-            w[2] = ByteWeight((u >> 16) & 0xffu);
-            w[3] = ByteWeight((u >> 24) & 0xffu);
-
-            uint8_t* p = p10 + (uint32_t)idxp[0] * 16u;
-            m1  = *(float*)(p + 0x04) * w[0];
-            m3  = *(float*)(p + 0x0c) * w[0];
-            m2  = *(float*)(p + 0x08) * w[0];
-            m4  = w[0] * *(float*)(p + 0x10);
-            m7  = *(float*)(p + 0x1c) * w[0];
-            m0  = w[0] * *(float*)(p + 0x00);
-            m5  = *(float*)(p + 0x14) * w[0];
-            m6  = *(float*)(p + 0x18) * w[0];
-            m9  = *(float*)(p + 0x24) * w[0];
-            m10 = *(float*)(p + 0x28) * w[0];
-            m8  = *(float*)(p + 0x20) * w[0];
-            m11 = *(float*)(p + 0x2c) * w[0];
-
-            for (uint32_t k = 1; k < p3; ++k)
-            {
-                float f = w[k];
-                uint8_t* q = p10 + (uint32_t)idxp[k] * 16u;
-                m0  = f * *(float*)(q + 0x00) + m0;
-                m1  = *(float*)(q + 0x04) * f + m1;
-                m3  = *(float*)(q + 0x0c) * f + m3;
-                m5  = m5  + *(float*)(q + 0x14) * f;
-                m2  = *(float*)(q + 0x08) * f + m2;
-                m6  = m6  + *(float*)(q + 0x18) * f;
-                m4  = m4  + f * *(float*)(q + 0x10);
-                m7  = m7  + *(float*)(q + 0x1c) * f;
-                m8  = m8  + *(float*)(q + 0x20) * f;
-                m9  = m9  + *(float*)(q + 0x24) * f;
-                m10 = m10 + *(float*)(q + 0x28) * f;
-                m11 = m11 + *(float*)(q + 0x2c) * f;
+    cSPVector3 invScale(1.0f, 1.0f, 1.0f);
+    for (int i = 0, count = srcPositions->mNumElts; i < count; ++i) {
+        const uint8_t* const bones = &Element<const uint8_t>(indices, i);
+        MatrixRow m[3];
+        if (blend) {
+            float weight[4];
+            const uint32_t packed = Element<const uint32_t>(weights, i);
+            weight[0] = (packed & 0xff) * (1.0f / 255.0f);
+            weight[1] = ((packed >> 8) & 0xff) * (1.0f / 255.0f);
+            weight[2] = ((packed >> 16) & 0xff) * (1.0f / 255.0f);
+            weight[3] = (packed >> 24) * (1.0f / 255.0f);
+            const MatrixRow* const bone = (const MatrixRow*)palette + bones[0];
+            m[0].Set(bone[0] * weight[0]);
+            m[1].Set(bone[1] * weight[0]);
+            m[2].Set(bone[2] * weight[0]);
+            for (uint32_t k = 1; k < bonesPerVertex; ++k) {
+                const MatrixRow* const bone = (const MatrixRow*)palette + bones[k];
+                const float& w = weight[k];
+                m[0] += bone[0] * w;
+                m[1] += bone[1] * w;
+                m[2] += bone[2] * w;
             }
+        } else {
+            const MatrixRow* const bone = (const MatrixRow*)palette + bones[0];
+            m[0] = bone[0];
+            m[1] = bone[1];
+            m[2] = bone[2];
         }
-        else
-        {
-            uint8_t* p = p10 + (uint32_t)idxp[0] * 16u;
-            m0  = *(float*)(p + 0x00);
-            m1  = *(float*)(p + 0x04);
-            m2  = *(float*)(p + 0x08);
-            m3  = *(float*)(p + 0x0c);
-            m4  = *(float*)(p + 0x10);
-            m5  = *(float*)(p + 0x14);
-            m6  = *(float*)(p + 0x18);
-            m7  = *(float*)(p + 0x1c);
-            m8  = *(float*)(p + 0x20);
-            m9  = *(float*)(p + 0x24);
-            m10 = *(float*)(p + 0x28);
-            m11 = *(float*)(p + 0x2c);
+        if (removeScale) {
+            const cSPVector3 c = Squared(m[2]);
+            const cSPVector3 b = Squared(m[1]);
+            const cSPVector3 a = Squared(m[0]);
+            const cSPVector3 lengths = a + b + c;
+            invScale.x = Reciprocal(lengths.x);
+            invScale.y = Reciprocal(lengths.y);
+            invScale.z = Reciprocal(lengths.z);
         }
-
-        if (p11 != 0)
-        {
-            inv2 = 1.0f / ((m2 * m2 + m6 * m6) + m10 * m10);
-            inv1 = 1.0f / ((m1 * m1 + m5 * m5) + m9 * m9);
-            inv0 = 1.0f / ((m0 * m0 + m4 * m4) + m8 * m8);
+        cSPVector3 in = Element<const cSPVector3>(srcPositions, i);
+        cSPVector3 out = TransformPoint(m, in);
+        Element<cSPVector3>(dstPositions, i) = out;
+        if (hasNormals) {
+            in = Element<const cSPVector3>(srcNormals, i);
+            const cSPVector3 v = TransformVector(m, in) * invScale;
+            out = Normalized(v);
+            Element<cSPVector3>(dstNormals, i) = out;
         }
-
-        float* pin  = (float*)(p4->mData + (uint32_t)p4->mEltStride * (uint32_t)i);
-        float  px = pin[0];
-        float  py = pin[1];
-        float  pz = pin[2];
-        float* pout = (float*)(p5->mData + (uint32_t)p5->mEltStride * (uint32_t)i);
-        pout[0] = ((py * m1 + px * m0) + pz * m2) + m3;
-        pout[1] = ((pz * m6 + py * m5) + px * m4) + m7;
-        pout[2] = ((pz * m10 + py * m9) + px * m8) + m11;
-
-        if (hasA)
-        {
-            float* cin = (float*)(p6->mData + (uint32_t)p6->mEltStride * (uint32_t)i);
-            float cx = cin[0];
-            float cy = cin[1];
-            float cz = cin[2];
-            float q0 = ((cy * m1 + cx * m0) + cz * m2) * inv0;
-            float q1 = ((cz * m6 + cy * m5) + cx * m4) * inv1;
-            float q2 = ((cz * m10 + cy * m9) + cx * m8) * inv2;
-            float r  = InvSqrtNormal(q0, q2, q1);
-            float* out = (float*)(p7->mData + (uint32_t)p7->mEltStride * (uint32_t)i);
-            out[0] = r * q0;
-            out[1] = q1 * r;
-            out[2] = q2 * r;
-        }
-
-        if (hasB)
-        {
-            float* cin = (float*)(p8->mData + (uint32_t)p8->mEltStride * (uint32_t)i);
-            float cx = cin[0];
-            float cy = cin[1];
-            float cz = cin[2];
-            float q0 = ((cy * m1 + cx * m0) + cz * m2) * inv0;
-            float q1 = ((cz * m6 + cy * m5) + cx * m4) * inv1;
-            float q2 = ((cz * m10 + cy * m9) + cx * m8) * inv2;
-            float r  = InvSqrtNormal(q0, q2, q1);
-            float* out = (float*)(p9->mData + (uint32_t)p9->mEltStride * (uint32_t)i);
-            out[0] = r * q0;
-            out[1] = q1 * r;
-            out[2] = q2 * r;
+        if (hasTangents) {
+            in = Element<const cSPVector3>(srcTangents, i);
+            const cSPVector3 v = TransformVector(m, in) * invScale;
+            out = Normalized(v);
+            Element<cSPVector3>(dstTangents, i) = out;
         }
     }
 }
 
 // @ 0x00731620
-void FUN_00731620(EltArray_s0073_30000* p1, EltArray_s0073_30000* p2, uint32_t p3, EltArray_s0073_30000* p4, EltArray_s0073_30000* p5,
-                  EltArray_s0073_30000* p6, EltArray_s0073_30000* p7, EltArray_s0073_30000* p8, EltArray_s0073_30000* p9,
-                  uint8_t* p10, char p11)
+// Blends each vertex by its float bone weights: position, and normal and tangent if the target has them.
+void FUN_00731620(EltArray_s0073_30000* indices, EltArray_s0073_30000* weights, uint32_t bonesPerVertex, EltArray_s0073_30000* srcPositions, EltArray_s0073_30000* dstPositions,
+                  EltArray_s0073_30000* srcNormals, EltArray_s0073_30000* dstNormals, EltArray_s0073_30000* srcTangents, EltArray_s0073_30000* dstTangents,
+                  uint8_t* palette, char removeScale)
 {
-    bool hasA = p7->mData != 0;
-    bool hasB = p9->mData != 0;
-    bool weighted = (p3 >= 2) && (p2->mData != 0);
-
-    if (p11 != 0)
-    {
-        if (hasA)
-            p11 = 1;
-        else
-        {
-            p11 = 0;
-            if (hasB)
-                p11 = 1;
-        }
-    }
-
-    int32_t count = p4->mNumElts;
-    if (count <= 0)
-        return;
-
-    float inv0 = 1.0f;
-    float inv1 = 1.0f;
-    float inv2 = 1.0f;
-
-    for (int i = 0; i < count; ++i)
-    {
-        uint16_t* puVar9 = (uint16_t*)(p1->mData + (uint32_t)p1->mEltStride * (uint32_t)i);
-        float m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11;
-
-        if (weighted)
-        {
-            float w[6];
-            if (p3 != 0)
-            {
-                float* src = (float*)(p2->mData + (uint32_t)p2->mEltStride * (uint32_t)i);
-                for (uint32_t k = 0; k < p3; ++k)
-                    w[k] = src[k];
+    using namespace skin;
+    const bool hasNormals = dstNormals->mData != 0;
+    const bool hasTangents = dstTangents->mData != 0;
+    const bool blend = bonesPerVertex > 1 && weights->mData != 0;
+    if (removeScale)
+        removeScale = hasNormals || hasTangents;
+    cSPVector3 invScale(1.0f, 1.0f, 1.0f);
+    for (int i = 0, count = srcPositions->mNumElts; i < count; ++i) {
+        const uint16_t* const bones = &Element<const uint16_t>(indices, i);
+        MatrixRow m[3];
+        if (blend) {
+            float weight[4];
+            const float* const w = &Element<const float>(weights, i);
+            for (uint32_t k = 0; k < bonesPerVertex; ++k)
+                weight[k] = w[k];
+            const MatrixRow* const bone = (const MatrixRow*)palette + bones[0];
+            m[0].Set(bone[0] * weight[0]);
+            m[1].Set(bone[1] * weight[0]);
+            m[2].Set(bone[2] * weight[0]);
+            for (uint32_t k = 1; k < bonesPerVertex; ++k) {
+                const MatrixRow* const bone = (const MatrixRow*)palette + bones[k];
+                const float& w = weight[k];
+                m[0] += bone[0] * w;
+                m[1] += bone[1] * w;
+                m[2] += bone[2] * w;
             }
-            uint8_t* p = p10 + (uint32_t)puVar9[0] * 16u;
-            m3  = *(float*)(p + 0x0c) * w[0];
-            m5  = *(float*)(p + 0x14) * w[0];
-            m7  = *(float*)(p + 0x1c) * w[0];
-            m9  = *(float*)(p + 0x24) * w[0];
-            m0  = w[0] * *(float*)(p + 0x00);
-            m1  = *(float*)(p + 0x04) * w[0];
-            m11 = *(float*)(p + 0x2c) * w[0];
-            m10 = *(float*)(p + 0x28) * w[0];
-            m2  = *(float*)(p + 0x08) * w[0];
-            m4  = w[0] * *(float*)(p + 0x10);
-            m6  = *(float*)(p + 0x18) * w[0];
-            m8  = *(float*)(p + 0x20) * w[0];
-
-            for (uint32_t k = 1; k < p3; ++k)
-            {
-                float f = w[k];
-                uint8_t* q = p10 + (uint32_t)puVar9[k] * 16u;
-                m3  = *(float*)(q + 0x0c) * f + m3;
-                m2  = *(float*)(q + 0x08) * f + m2;
-                m1  = *(float*)(q + 0x04) * f + m1;
-                m0  = f * *(float*)(q + 0x00) + m0;
-                m6  = *(float*)(q + 0x18) * f + m6;
-                m7  = *(float*)(q + 0x1c) * f + m7;
-                m8  = *(float*)(q + 0x20) * f + m8;
-                m4  = m4 + f * *(float*)(q + 0x10);
-                m5  = *(float*)(q + 0x14) * f + m5;
-                m9  = *(float*)(q + 0x24) * f + m9;
-                m10 = *(float*)(q + 0x28) * f + m10;
-                m11 = *(float*)(q + 0x2c) * f + m11;
-            }
+        } else {
+            const MatrixRow* const bone = (const MatrixRow*)palette + bones[0];
+            m[0] = bone[0];
+            m[1] = bone[1];
+            m[2] = bone[2];
         }
-        else
-        {
-            uint8_t* p = p10 + (uint32_t)puVar9[0] * 16u;
-            m0  = *(float*)(p + 0x00);
-            m1  = *(float*)(p + 0x04);
-            m2  = *(float*)(p + 0x08);
-            m3  = *(float*)(p + 0x0c);
-            m4  = *(float*)(p + 0x10);
-            m5  = *(float*)(p + 0x14);
-            m6  = *(float*)(p + 0x18);
-            m7  = *(float*)(p + 0x1c);
-            m8  = *(float*)(p + 0x20);
-            m9  = *(float*)(p + 0x24);
-            m10 = *(float*)(p + 0x28);
-            m11 = *(float*)(p + 0x2c);
+        if (removeScale) {
+            const cSPVector3 c = Squared(m[2]);
+            const cSPVector3 b = Squared(m[1]);
+            const cSPVector3 a = Squared(m[0]);
+            const cSPVector3 lengths = a + b + c;
+            invScale.x = Reciprocal(lengths.x);
+            invScale.y = Reciprocal(lengths.y);
+            invScale.z = Reciprocal(lengths.z);
         }
-
-        if (p11 != 0)
-        {
-            inv0 = 1.0f / ((m0 * m0 + m4 * m4) + m8 * m8);
-            inv1 = 1.0f / ((m1 * m1 + m5 * m5) + m9 * m9);
-            inv2 = 1.0f / ((m2 * m2 + m6 * m6) + m10 * m10);
+        cSPVector3 in = Element<const cSPVector3>(srcPositions, i);
+        cSPVector3 out = TransformPoint(m, in);
+        Element<cSPVector3>(dstPositions, i) = out;
+        if (hasNormals) {
+            in = Element<const cSPVector3>(srcNormals, i);
+            const cSPVector3 v = TransformVector(m, in) * invScale;
+            out = Normalized(v);
+            Element<cSPVector3>(dstNormals, i) = out;
         }
-
-        float* pin = (float*)(p4->mData + (uint32_t)p4->mEltStride * (uint32_t)i);
-        float px = pin[0];
-        float py = pin[1];
-        float pz = pin[2];
-        float* pout = (float*)(p5->mData + (uint32_t)p5->mEltStride * (uint32_t)i);
-        pout[0] = ((py * m1 + px * m0) + pz * m2) + m3;
-        pout[1] = ((pz * m6 + py * m5) + px * m4) + m7;
-        pout[2] = ((pz * m10 + py * m9) + px * m8) + m11;
-
-        if (hasA)
-        {
-            float* cin = (float*)(p6->mData + (uint32_t)p6->mEltStride * (uint32_t)i);
-            float cx = cin[0];
-            float cy = cin[1];
-            float cz = cin[2];
-            float q0 = ((cy * m1 + cx * m0) + cz * m2) * inv0;
-            float q1 = ((cz * m6 + cy * m5) + cx * m4) * inv1;
-            float q2 = ((cz * m10 + cy * m9) + cx * m8) * inv2;
-            float r = InvSqrtWide3(q0, q2, q1);
-            float* out = (float*)(p7->mData + (uint32_t)p7->mEltStride * (uint32_t)i);
-            out[0] = r * q0;
-            out[1] = q1 * r;
-            out[2] = q2 * r;
-        }
-
-        if (hasB)
-        {
-            float* cin = (float*)(p8->mData + (uint32_t)p8->mEltStride * (uint32_t)i);
-            float cx = cin[0];
-            float cy = cin[1];
-            float cz = cin[2];
-            float q0 = ((cy * m1 + cx * m0) + cz * m2) * inv0;
-            float q1 = ((cz * m6 + cy * m5) + cx * m4) * inv1;
-            float q2 = ((cz * m10 + cy * m9) + cx * m8) * inv2;
-            float r = InvSqrtWide3(q0, q2, q1);
-            float* out = (float*)(p9->mData + (uint32_t)p9->mEltStride * (uint32_t)i);
-            out[0] = r * q0;
-            out[1] = q1 * r;
-            out[2] = q2 * r;
+        if (hasTangents) {
+            in = Element<const cSPVector3>(srcTangents, i);
+            const cSPVector3 v = TransformVector(m, in) * invScale;
+            out = Normalized(v);
+            Element<cSPVector3>(dstTangents, i) = out;
         }
     }
 }
@@ -10414,9 +10419,29 @@ template SP::cMDSection* eastl::uninitialized_copy_ptr<SP::cMDSection>(SP::cMDSe
 // @ 0x0071f200
 template eastl::generic_iterator<SP::cMDSection> eastl::uninitialized_copy<SP::cMDSection>(eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>);
 
+// The block AllocEltBuffer hands out: a counted object with the elements behind it.
+struct EltBuffer : EA::COM::IRefCount {
+    int mUnused4;                   // +0x04
+    int mRefCount;                  // +0x08
+    unsigned char mElements[4];     // +0x0c
+};
+
 // @ 0x00720070
+// Gives an element array a data block of its own for the count and element size it holds.
 __declspec(noinline) void Obj15_20070(void* a)
-{ (void)a; _ReadWriteBarrier(); }   // a placeholder body: the barrier keeps callers from dropping the call
+{
+    SP::cEltArrayRef* const array = (SP::cEltArrayRef*)a;
+    if (array->mNumElts > 0) {
+        const int eltSize = array->mEltSize;
+        EltBuffer* const buffer = (EltBuffer*)AllocEltBuffer(array->mNumElts * eltSize);
+        array->mData = buffer->mElements;
+        array->mDataRC = buffer;
+        array->mEltStride = array->mEltSize;
+    } else {
+        array->mData = 0;
+        array->mDataRC = 0;
+    }
+}
 
 
 extern "C" char vtbl_cEditorResource[];       // 0x013eb938

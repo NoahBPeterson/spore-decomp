@@ -5453,9 +5453,9 @@ int cDistributeEffect::UpdateSamples(int target)
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
 
-    int savedRender = mRenderSampleCount;
-    int oldCount = static_cast<int>(mSamples.size());
     int newRender = mTargetSampleCount;
+    int oldCount = static_cast<int>(mSamples.size());
+    int savedRender = mRenderSampleCount;
 
     if (mDesc->mFlags & 1) {
         CreateClusteredMatchingSamples2D(
@@ -5470,17 +5470,12 @@ int cDistributeEffect::UpdateSamples(int target)
             newRender = MinRef_00a92d90(newRender, limit);
         }
         if (mDesc->mSourceType < 3) {
-            struct IntWrap4_00a92d90 { int v; };
-            const int& tcRef = reinterpret_cast<const IntWrap4_00a92d90&>(mTargetSampleCount).v;
-            int tc = tcRef;
             if (mDesc->mNumClusters > 0)
-                CreateClusteredSamples2D(tc, savedRender, newRender);
+                CreateClusteredSamples2D(mTargetSampleCount, savedRender, newRender);
             else
-                CreateSamples2D(tc, savedRender, newRender);
+                CreateSamples2D(mTargetSampleCount, savedRender, newRender);
         } else {
-            struct IntWrap4_00a92d90 { int v; };
-            const int& tc = reinterpret_cast<const IntWrap4_00a92d90&>(mTargetSampleCount).v;
-            CreateRandomSamples(tc, savedRender, newRender);
+            CreateRandomSamples(mTargetSampleCount, savedRender, newRender);
         }
     }
 
@@ -5499,13 +5494,7 @@ int cDistributeEffect::UpdateSamples(int target)
     if (mDesc->mMessageID != 0 && newRender > 0 && newRender == mTargetSampleCount) {
         EA::Messaging::cMessagingServer* server = reinterpret_cast<EA::Messaging::cMessagingServer*>(EA::Messaging::GetServer());
         if (server) {
-            __int64 resID = GetResourceID();
-            uint32_t resLo = static_cast<uint32_t>(resID);
-            struct HiTmp8 { uint32_t pad; uint32_t hi; } hiTmp;
-            hiTmp.hi = static_cast<uint32_t>(static_cast<uint64_t>(resID) >> 32);
-            uint32_t* phi = &hiTmp.hi;
-            uint32_t*& rphi = phi;
-            uint32_t resHi = *rphi;
+            const uint64_t resID = static_cast<uint64_t>(GetResourceID());
             struct EffectMsg {
                 int mSampleCount;                  // +0x00
                 int mReserved04;                   // +0x04
@@ -5513,8 +5502,7 @@ int cDistributeEffect::UpdateSamples(int target)
                 int mReserved0c;                   // +0x0c
                 cDistributeEffect* mpEffect;       // +0x10
                 int mReserved14;                   // +0x14
-                uint32_t mMsgLo;                   // +0x18
-                uint32_t mMsgHi;                   // +0x1c
+                uint64_t mMsgID;                   // +0x18
                 int mSeqID;                        // +0x20
                 int mReserved24;                   // +0x24
                 int mSeqCount;                     // +0x28
@@ -5524,15 +5512,14 @@ int cDistributeEffect::UpdateSamples(int target)
                 int mExtra38;                      // +0x38
                 int mReserved3c;                   // +0x3c
             } msg;
+            msg.mExtra38      = 0;
             msg.mSampleCount  = static_cast<int>(mSamples.size());
             msg.mpSampleBegin = mSamples.mpBegin;
             msg.mpEffect      = this;
-            msg.mMsgLo        = resLo;
-            msg.mMsgHi        = resHi;
+            msg.mMsgID        = resID;
             msg.mSeqID        = mSeqID;
             msg.mSeqCount     = mSeqCount;
             msg.mExtra30      = 0;
-            msg.mExtra38      = 0;
             server->Post(static_cast<int>(mDesc->mMessageID), &msg, 0);
         }
         if (!static_cast<unsigned char>((mFlags >> 2) & 1) && !static_cast<unsigned char>((mFlags >> 0xd) & 1))
@@ -5578,7 +5565,7 @@ int cDistributeEffect::UpdateSamples(int target)
                 if (mDesc->mEffectType >= 1 && mChildParams)
                     EA::Swarm::EffectPropagateParams(mChildParams, *slot);
 
-                if (tmp.mpBegin != tmp.mpEnd) {
+                if (tmp.mpEnd != tmp.mpBegin) {
                     (*slot)->SetFloatParams(0x11, &tmp.mpBegin[have].mOffset.x, 6);
                     cSubdivOwner* rec = mSubdivOwner;
                     if (!rec) {
@@ -5636,11 +5623,12 @@ int cDistributeEffect::UpdateSamples(int target)
                 }
                 cDistributeRenderer* w = mWorld->GetRenderer();
                 bool isModel = static_cast<unsigned char>((mDesc->mFlags >> 8) & 1) != 0;
+                const int id = mSetID;
                 if (isModel) {
-                    w->SetModelSetBounds(mSetID, &bounds.mMin, maxScale);
+                    w->SetModelSetBounds(id, &bounds.mMin, maxScale);
                     w->SetModelSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
                 } else {
-                    w->SetTextureSetBounds(mSetID, &bounds.mMin, maxScale);
+                    w->SetTextureSetBounds(id, &bounds.mMin, maxScale);
                     w->SetTextureSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
                 }
             }

@@ -139,7 +139,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: work/toolchain/vc9sp1-force-*
-          key: c2force-${{ env.WINE_VERSION }}-${{ hashFiles('tools/c2force/**', 'tools/ci/toolchain.sha256') }}
+          key: c2force-${{ env.WINE_VERSION }}-${{ hashFiles('tools/c2force/*.py', 'tools/c2force/*.c', 'tools/ci/toolchain.sha256') }}
           lookup-only: true
 
       # the key must match .github/actions/toolchain/action.yml
@@ -155,7 +155,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: work/toolchain/vc9sp1-force-*
-          key: c2force-${{ env.WINE_VERSION }}-${{ hashFiles('tools/c2force/**', 'tools/ci/toolchain.sha256') }}
+          key: c2force-${{ env.WINE_VERSION }}-${{ hashFiles('tools/c2force/*.py', 'tools/c2force/*.c', 'tools/ci/toolchain.sha256') }}
 
       - name: Save the extracted toolchains and wine prefix
         if: steps.tccache.outputs.cache-hit != 'true'
