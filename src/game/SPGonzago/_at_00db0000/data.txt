@@ -1,0 +1,2 @@
+0169fa08 g_169fa08
+0159fe20 kUfoStrafeFrequency

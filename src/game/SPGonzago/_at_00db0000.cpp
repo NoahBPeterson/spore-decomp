@@ -15,6 +15,7 @@
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SPGonzago/RepairToolCallees.h"
 namespace SP { void* GetUFOSimulator(); }
 struct Component;
 struct cSPPlayerInventory;
@@ -360,14 +361,15 @@ struct BehaviourState {
 };
 #define FLAG_BIT12 0x1000u
 struct BehaviourCalls { bool f_00c37890(void* t, int a); void f_00c3a930(void* t, int a); };   // 0x00c37890, 0x00c3a930 (thiscall, ret 8)
-void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
+extern float g_169fa08;                                // 0x0169fa08 strafe angular rate
+extern float kUfoStrafeFrequency;                      // 0x0159fe20 = 2.2
 struct StimuliCalls { };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
 struct cCreatureData;
 void DestroyCreature(cCreatureData* pCreature, unsigned int nFlags);  // 0x0102c340
 extern "C" int __cdecl FUN_0102bc90(void* o, bool a, char b) throw(...);   // 0x0102bc90 SP::GetBestUFOTarget
 struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
 extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning() throw(...);         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
-extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record) throw(...);   // 0x01029a10 IsValidSpaceCommTarget
+extern "C" bool FUN_01029a10(int empireId, int planetId) throw(...);             // 0x01029a10 IsValidSpaceCommTarget
 extern "C" void*  __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
 void __cdecl RecordEvent2(uint32 setId, uint32 system);   // 0x00435ed0 cSPUISpace::KillSetiEffects
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
@@ -1074,26 +1076,41 @@ bool f_00dbf9c0(Behaviour* self, int a2, int a3, int a4, int a5, BehaviourState*
     return true;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> UfoVector;
+
+// The extra inlined value matches the register order retail has throughout the function.
+static inline int BehaviourKind(int kind) { return kind; }
+struct UfoVectorValue : public UfoVector {
+    UfoVectorValue() {}
+    UfoVectorValue(float px, float py, float pz) { x = px; y = py; z = pz; }
+    UfoVectorValue(const UfoVectorValue& v) { x = v.x; y = v.y; z = v.z; }
+    UfoVectorValue& operator=(const UfoVectorValue& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static inline UfoVectorValue operator*(const UfoVectorValue& v, const float& s) { return UfoVectorValue(v.x * s, v.y * s, v.z * s); }
+static inline UfoVectorValue operator+(const UfoVectorValue& a, const UfoVectorValue& b) { return UfoVectorValue(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline UfoVectorValue Cross(const UfoVectorValue& a, const UfoVectorValue& b) { return UfoVectorValue(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+
 // @ 0x00dbfad0
-bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s, int a6, int a7, float dTimer, float dAngle, int a10)
+bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, int a5, BehaviourState* pState, int a7, float dTimer, float dAngle, int a10)
 {
-    (void)a2; (void)a3; (void)a6; (void)a7; (void)a10;
+    BehaviourState* s = pState;
+    (void)a2; (void)a3; (void)a5; (void)a7; (void)dAngle; (void)a10;
 
     if (self->kind == 4) {
-        void* best = (void*)FUN_0102bc90(self, (flags & FLAG_BIT12) != 0, 0);
+        bool flag12 = (flags >> 12) & 1;
+        void* best = (void*)FUN_0102bc90(self, flag12, 0);
 
         if (s->state == 0) {
             if (((BehaviourCalls*)self)->f_00c37890(best, 3)) {
                 s->timer = 0.0f;
                 s->state = 3;
-                f_00c389c0(self, 8, 1);
+                ((mig_s00c37a90::cSPGameDataUFO_s00c37a90*)self)->SetFlag(8, true);
             }
         }
 
         if (s->state == 3) {
-            s->timer = s->timer + dTimer;
-            float chance = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->LootChanceB(self->kind);
-            if (s->timer >= chance) {
+            s->timer += dTimer;
+            if (s->timer >= ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->LootChanceB(BehaviourKind(self->kind))) {
                 ((BehaviourCalls*)self)->f_00c3a930(best, 3);
                 s->timer = 0.0f;
                 s->state = 0;
@@ -1104,87 +1121,52 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
         }
     }
 
-    /* ---- keep-updating phase ---- */
-    int empireId = 0;
-    (void)empireId;
-
+    int empireId = (int)((Component*)self)->Slot4c();
     if (self->kind == 3)
         empireId = (int)SP::GetPlayerEmpireID();
-    else
-        empireId = (int)((Component*)self)->Slot4c();
 
     Component* svc = ((Behaviour_s00c3_8b80*)self)->GetService();
-    if (svc == 0)
-        return false;
+    if (svc != 0) {
+        Spatial* planet = (Spatial*)svc->Cast(0x1186577);
+        Behaviour* city = (Behaviour*)svc->Cast(0x4e3faaf);
+        Behaviour* ship = (Behaviour*)svc->Cast(0xee9b2232);
+        if (!svc->IsReady()
+            && (self->kind != 3
+                || (ship != 0 && ship == ((cUFOSimulator_s00ff_c320*)SP::GetUFOSimulator())->GetPlayerShip()))
+            && !(ship != 0 && FUN_01029a10(empireId, (int)SP::GetActivePlanetRecord()) && ship->i74c == empireId
+                 && ship->f748 >= 100.0f)) {
+            s->f00 += dTimer;
 
-    void* planet = svc->Cast(0x1186577);
-    void* place = svc->Cast(0x4e3faaf);
-    void* ship = svc->Cast(0xee9b2232);
-    if (svc->IsReady())
-        return false;
+            UfoVectorValue dir;
+            Vector3_Normalize((cSPVector3*)&dir, (const cSPVector3*)planet->Slot2c());
+            float phase = -((s->f00 * g_169fa08) / (s->f04 * kUfoStrafeFrequency));
+            UfoVectorValue orth;
+            {
+                UfoVectorValue tmp;
+                Vector3_Normalize((cSPVector3*)&orth, (const cSPVector3*)SP::FindOrthoVector(&tmp, dir));
+            }
+            UfoVectorValue side;
+            SP::normalized_safe(&side, &Cross(orth, dir));
 
-    if (self->kind == 3) {
-        if (ship == 0)
-            return false;
-        void* sim = SP::GetUFOSimulator();
-        if (ship != ((cUFOSimulator_s00ff_c320*)sim)->GetPlayerShip())
-            return false;
+            float radius = sinf(phase * kUfoStrafeFrequency) * s->f08;
+            float cosTerm = cosf(phase) * radius;
+            float sinTerm = sinf(phase) * radius;
+            orth = orth * cosTerm + side * sinTerm;
+            UfoVectorValue p; { UfoVectorValue h = *(const UfoVectorValue*)planet->Slot2c(); p = h + orth; }
+            UfoData(self)->SetHeading((const cSPVector3*)&p);
+
+            self->flag624 = 1;
+
+            void* handle = 0;
+            if (ship != 0)
+                handle = (void*)GetBestCityTarget((cTribe*)ship, (cCombatant_s00cc_15b0*)self->mSelf.Slot54());
+            else if (city != 0)
+                handle = &city->mSelf;
+            self->mSelf.Slot50(handle);
+            return true;
+        }
     }
-
-    if (ship != 0) {
-        void* record = SP::GetActivePlanetRecord();
-        if (FUN_01029a10(planet, record) && ((Behaviour*)ship)->i74c == empireId
-            && ((Behaviour*)ship)->f748 >= 100.0f)
-            return false;
-    }
-
-    s->f00 = s->f00 + dAngle;
-
-    const float* planetPos = ((Spatial*)planet)->Slot2c();
-
-    float dir[3];
-    Vector3_Normalize((cSPVector3*)planetPos, (cSPVector3 const*)dir);
-
-    float phase = -((s->f00 * 1.0f) / (s->f04 * 2.2f));
-
-    float orth[3];
-    f_006985b0(dir, orth);
-    Vector3_Normalize((cSPVector3*)orth, (cSPVector3 const*)orth);
-
-    /* cross = orth x dir, then normalized */
-    float cr[3];
-    cr[0] = orth[1] * dir[2] - orth[2] * dir[1];
-    cr[1] = orth[2] * dir[0] - orth[0] * dir[2];
-    cr[2] = orth[0] * dir[1] - orth[1] * dir[0];
-
-    float side[3];
-    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)cr, (rw::math::fpu::Vector3Template<float, 0> const*)side);
-
-    float sn = MathSin(phase * 2.2f) * s->f08;
-    float cs = MathCos(phase);
-
-    float off[3];
-    off[0] = dir[0] * sn + orth[0] * cs;
-    off[1] = dir[1] * sn + orth[1] * cs;
-    off[2] = dir[2] * sn + orth[2] * cs;
-
-    const float* here = self->mSpatial.Slot2c();
-    float p[3];
-    p[0] = here[0] + off[0];
-    p[1] = here[1] + off[1];
-    p[2] = here[2] + off[2];
-    UfoData(self)->SetHeading((const cSPVector3*)p);
-
-    self->flag624 = 1;
-
-    void* handle;
-    if (ship != 0) {
-        handle = (void*)GetBestCityTarget((cTribe*)ship, (cCombatant_s00cc_15b0*)(self->mSelf.Slot54()));
-    } else {
-        handle = place != 0 ? (char*)place + 0x508 : 0;
-    }
-    self->mSelf.Slot50(handle);
-    return true;
+    return false;
 }
 
 struct il2c_vc0_s00dbfe80 {
