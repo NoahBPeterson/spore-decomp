@@ -1815,7 +1815,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
     // damage effect
     if (vehicle->mFlags & 0x800) {
         if (!SpatialObject(mpObject)->HasEffect(0x30e8895)) {
-            const uint32_t effectID = vehicle->mLocomotion != kVehicleAir ? 0x56191017 : 0x36150560;
+            const uint32_t effectID = vehicle->mLocomotion != kVehicleAir ? 0x56192017 : 0x36150560;
             (((Simulator::cSpatialObject*)mpObject)->*(StartEffectFunction)&Simulator::cSpatialObject::CreateAndStartEffect)(effectID, 0x30e8895);
             mpObject->SetEffectScale(0x30e8895, vehicle->mLocomotive.GetFootprintRadius());
             SpatialObject(mpObject)->F00(0x30e8895, 512.0f);
