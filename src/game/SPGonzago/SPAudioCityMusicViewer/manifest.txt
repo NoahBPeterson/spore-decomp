@@ -1,11 +1,11 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?SetNoteSounds@cCityMusicViewer@Audio@SP@@QAEX_N@Z  00ea4330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?SetVisibility@cCityMusicViewer@Audio@SP@@QAEX_N@Z  00ea4330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?Update@cCityMusicViewer@Audio@SP@@QAEXXZ  00ea4520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?UpdatePulseWindows@cCityMusicEditor@@QAEXXZ  00ea4610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ??0cCityMusicViewer@@QAE@XZ  00ea4a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?SetMusic@Viewer@@QAEXPAUIFace@@@Z  00ea4af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?FUN_00ea4b40@C_00ea4b40_s00ea26f0@@QAEXXZ  00ea4b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ??1Object_s00ea_4bd0@@UAE@XZ  00ea4bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?Follow@Viewer_s00ea_4cb0@@QAEXXZ  00ea4cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?FUN_00ea4e60@Viewer_s00ea_4e60@@QAE_NHPAX@Z  00ea4e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?SetMusic@Viewer_s00ea_4f00@@QAE_NPAVcSPUILayout@@@Z  00ea4f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?Redraw@cCityMusicViewer@Audio@SP@@QAEXXZ  00ea4610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ??0cCityMusicViewer@Audio@SP@@QAE@XZ  00ea4a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?SetMusic@cCityMusicViewer@Audio@SP@@QAEXPAUcPlayerCityMusic@cCityMusicNoteEditor@23@@Z  00ea4af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?Shutdown@cCityMusicViewer@Audio@SP@@QAEXXZ  00ea4b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ??1cCityMusicViewer@Audio@SP@@UAE@XZ  00ea4bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?ReloadConfig@cCityMusicViewer@Audio@SP@@AAEXXZ  00ea4cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?HandleMessage@cCityMusicViewer@Audio@SP@@UAE_NIPAX@Z  00ea4e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?Init@cCityMusicViewer@Audio@SP@@QAE_NPAVcSPUILayout@@@Z  00ea4f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

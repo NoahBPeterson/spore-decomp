@@ -207,7 +207,6 @@ extern char vtbl_ContentValidationSummarizer[];
 extern char vtbl_PaintSystem[];
 extern "C" char vtbl_cEditorResource[];
 extern "C" char DAT_015a8ba8;                // layout resource key 0x015a8ba8
-extern "C" char DAT_0148730c;                // handler key 0x0148730c
 typedef unsigned int u32;
 typedef unsigned char u8;
 struct ReloadArgs { int a, b, c; };
@@ -1232,7 +1231,7 @@ struct il2c_vc0_s00ea17b0 {
     virtual void s0(); virtual void s1(); virtual void s2();
     virtual int s3(int);
 };
-extern "C" unsigned char g_0148730c[];
+namespace SP { namespace Audio { extern unsigned int gCityMusicMessages[2]; } }  // 0x0148730c, defined in SPAudioCityMusicViewer.cpp
 extern "C" unsigned char g_015a8ba8[];
 extern "C" int __cdecl FUN_0067dcc0(...);
 struct C_00810090_s00ea17b0 { void FUN_00810090(unsigned int, unsigned int); };
@@ -1254,7 +1253,7 @@ char cCityMusicEditor_s00ea_0910::Init()
                         ((void (__thiscall*)(void*, int))&FUN_00e9ffb0)((void*)t1003, t1016);
                         ((cSPUILayout*)mpLayout)->SetVisibility(false);
                         int t1041 = t1003 + 4;
-                        ((Connector*)(t1003 + 256))->Init((void*)FUN_0067dcc0(), t1041, (int)g_0148730c, 2);
+                        ((Connector*)(t1003 + 256))->Init((void*)FUN_0067dcc0(), t1041, (int)SP::Audio::gCityMusicMessages, 2);
                         ((C_00810090_s00ea17b0*)mpLayout)->FUN_00810090((unsigned int)&FUN_00ea1200, t1003);
                         FUN_00ea1570((cCityMusicEditor_s00ea_0910 *)t1003);
                         t1004 = true;
@@ -1266,4 +1265,3 @@ char cCityMusicEditor_s00ea_0910::Init()
     return t1004;
 }
 extern "C" char DAT_015a8ba8 = -5;  // 0x015a8ba8
-extern "C" char DAT_0148730c = -17;  // 0x0148730c
