@@ -520,31 +520,22 @@ class hkContactPoint_s0110_6490 { public:
     hkVector4_s0110_6490 m_separatingNormal;   // w = distance
 };
 static const float HK_REAL_EPSILON = 1.1920929e-07f;   // 0x014a5e90
-static __forceinline float Rounded(double x)
+static __forceinline float dot3(const hkVector4_s0110_6490& a, const hkVector4_s0110_6490& b)
 {
-    volatile float m = (float)x;
-    return m;
+    return a.x * b.x + a.z * b.z + a.y * b.y;
 }
-typedef double hkExtReal;
-static __forceinline hkExtReal dot3(const hkVector4_s0110_6490& a, const hkVector4_s0110_6490& b)
-{
-    return (hkExtReal)a.x * b.x + (hkExtReal)a.z * b.z + (hkExtReal)a.y * b.y;
-}
-template <bool spillLength>
 static __forceinline void normalize3(hkVector4_s0110_6490& v)
 {
-    hkExtReal len2 = (hkExtReal)v.x * v.x + (hkExtReal)v.y * v.y + (hkExtReal)v.z * v.z;
-    if (spillLength)
-        len2 = Rounded(len2);
-    hkExtReal inv;
+    float len2 = v.x * v.x + v.y * v.y + v.z * v.z;
+    float inv;
     if (len2 == 0.0f)
         inv = 0.0f;
     else
         inv = 1.0f / sqrt(len2);
-    v.x = Rounded(inv * v.x);
-    v.y = Rounded(inv * v.y);
-    v.z = Rounded(inv * v.z);
-    v.w = Rounded(inv * v.w);
+    v.x = inv * v.x;
+    v.y = inv * v.y;
+    v.z = inv * v.z;
+    v.w = inv * v.w;
 }
 // ---- items of slice s01106490 end
 
@@ -2227,19 +2218,13 @@ extern "C" void __cdecl hkAgent1nMachine_DestroyWalker(
 extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_6490* capsA, float capsARadius, const hkVector4_s0110_6490* capsB, float capsBRadius, hkContactPoint_s0110_6490* pointsOut)
 {
     hkVector4_s0110_6490 dA;
-    dA.x = Rounded((hkExtReal)capsA[1].x - capsA[0].x);
-    dA.y = Rounded((hkExtReal)capsA[1].y - capsA[0].y);
-    dA.z = Rounded((hkExtReal)capsA[1].z - capsA[0].z);
-    dA.w = Rounded((hkExtReal)capsA[1].w - capsA[0].w);
+    hkFpu::setSub4(dA, capsA[1], capsA[0]);
     hkVector4_s0110_6490 dB;
-    dB.x = Rounded((hkExtReal)capsB[1].x - capsB[0].x);
-    dB.y = Rounded((hkExtReal)capsB[1].y - capsB[0].y);
-    dB.z = Rounded((hkExtReal)capsB[1].z - capsB[0].z);
-    dB.w = Rounded((hkExtReal)capsB[1].w - capsB[0].w);
+    hkFpu::setSub4(dB, capsB[1], capsB[0]);
 
     // orient segment A along B
-    hkExtReal dAdBExact = dot3(dB, dA);
-    float dAdB = Rounded(dAdBExact);
+    float dAdBExact = dot3(dB, dA);
+    float dAdB = dAdBExact;
     hkVector4_s0110_6490 segA[2];
     if (dAdBExact < 0.0f) {
         dAdB = -dAdB;
@@ -2255,39 +2240,39 @@ extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_649
     }
 
     // --- closest points between the segments (hkLineSegmentUtil::closestLineSegLineSeg) ---------
-    hkExtReal dx, dy, dz;   // unrounded
-    dx = (hkExtReal)capsB[0].x - segA[0].x;
-    dy = (hkExtReal)capsB[0].y - segA[0].y;
-    dz = (hkExtReal)capsB[0].z - segA[0].z;
-    float projA = Rounded(dx * dA.x + dz * dA.z + dy * dA.y);
-    float projB = Rounded(dx * dB.x + dz * dB.z + dy * dB.y);
-    float dA2 = Rounded(dot3(dA, dA));
-    hkExtReal dB2Exact = dot3(dB, dB);
-    float dB2 = Rounded(dB2Exact);
-    float dA2dB2 = Rounded(dB2Exact * dA2);
-    float dAdB2 = Rounded((hkExtReal)dAdB * dAdB);
-    float det = Rounded(fabs((hkExtReal)dA2dB2 - dAdB2));
-    hkExtReal numExact = (hkExtReal)dB2 * projA - (hkExtReal)projB * dAdB;
-    float num = Rounded(numExact);
+    float dx, dy, dz;
+    dx = capsB[0].x - segA[0].x;
+    dy = capsB[0].y - segA[0].y;
+    dz = capsB[0].z - segA[0].z;
+    float projA = dx * dA.x + dz * dA.z + dy * dA.y;
+    float projB = dx * dB.x + dz * dB.z + dy * dB.y;
+    float dA2 = dot3(dA, dA);
+    float dB2Exact = dot3(dB, dB);
+    float dB2 = dB2Exact;
+    float dA2dB2 = dB2Exact * dA2;
+    float dAdB2 = dAdB * dAdB;
+    float det = fabs(dA2dB2 - dAdB2);
+    float numExact = dB2 * projA - projB * dAdB;
+    float num = numExact;
 
     int flags;
-    hkExtReal t;   // unrounded
+    float t;
     if (det * det <= numExact * det) {
         t = 1.0f;
         flags = 1;
     } else if (num <= 0.0f) {
         t = 0.0f;
         flags = 2;
-    } else if ((fabs((hkExtReal)dA2dB2) + dAdB2) * 9.5367432e-07f < det) {
-        t = (hkExtReal)num / det;
+    } else if ((fabs(dA2dB2) + dAdB2) * 9.5367432e-07f < det) {
+        t = num / det;
         flags = 0;
     } else {
         t = 1.0f;
         flags = 1;
     }
 
-    hkExtReal uExact = dAdB * t - projB;
-    float u = Rounded(uExact);
+    float uExact = dAdB * t - projB;
+    float u = uExact;
     bool uClamped = true;
     if (uExact >= dB2) {
         u = 1.0f;
@@ -2296,12 +2281,12 @@ extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_649
         u = 0.0f;
         flags = 8;
     } else {
-        u = Rounded((hkExtReal)u / dB2);
+        u = u / dB2;
         uClamped = false;
     }
     if (uClamped) {
-        hkExtReal tExact = (hkExtReal)u * dAdB + projA;
-        float tr = Rounded(tExact);
+        float tExact = u * dAdB + projA;
+        float tr = tExact;
         if (tExact <= 0.0f) {
             t = 0.0f;
             flags |= 2;
@@ -2309,50 +2294,50 @@ extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_649
             t = 1.0f;
             flags |= 1;
         } else {
-            t = (hkExtReal)tr / dA2;
+            t = tr / dA2;
         }
     }
 
     hkVector4_s0110_6490 closestA;
-    closestA.x = Rounded(dA.x * t + segA[0].x);
-    closestA.y = Rounded(dA.y * t + segA[0].y);
-    closestA.z = Rounded(dA.z * t + segA[0].z);
-    closestA.w = Rounded(dA.w * t + segA[0].w);
+    closestA.x = dA.x * t + segA[0].x;
+    closestA.y = dA.y * t + segA[0].y;
+    closestA.z = dA.z * t + segA[0].z;
+    closestA.w = dA.w * t + segA[0].w;
     hkVector4_s0110_6490 closestB;
-    closestB.x = Rounded((hkExtReal)dB.x * u + capsB[0].x);
-    closestB.y = Rounded((hkExtReal)dB.y * u + capsB[0].y);
-    closestB.z = Rounded((hkExtReal)dB.z * u + capsB[0].z);
-    closestB.w = Rounded((hkExtReal)dB.w * u + capsB[0].w);
-    hkExtReal diffX = closestA.x - closestB.x;   // unrounded
+    closestB.x = dB.x * u + capsB[0].x;
+    closestB.y = dB.y * u + capsB[0].y;
+    closestB.z = dB.z * u + capsB[0].z;
+    closestB.w = dB.w * u + capsB[0].w;
+    float diffX = closestA.x - closestB.x;
     hkVector4_s0110_6490 diff;
-    diff.y = Rounded((hkExtReal)closestA.y - closestB.y);
-    diff.z = Rounded((hkExtReal)closestA.z - closestB.z);
-    diff.w = Rounded((hkExtReal)closestA.w - closestB.w);
+    diff.y = closestA.y - closestB.y;
+    diff.z = closestA.z - closestB.z;
+    diff.w = closestA.w - closestB.w;
 
     // --- point 0 ---------------------------------------------------------------------------------
-    float radiusSum = Rounded((hkExtReal)capsARadius + capsBRadius);
-    hkExtReal maxDist = radiusSum + pointsOut[0].m_separatingNormal.w;
+    float radiusSum = capsARadius + capsBRadius;
+    float maxDist = radiusSum + pointsOut[0].m_separatingNormal.w;
     if (maxDist < HK_REAL_EPSILON)
         maxDist = HK_REAL_EPSILON;
     hkVector4_s0110_6490& n0 = pointsOut[0].m_separatingNormal;
     n0.y = diff.y;
     n0.w = diff.w;
-    hkExtReal dist2Exact = diffX * diffX + (hkExtReal)diff.z * diff.z + (hkExtReal)diff.y * diff.y;
-    float dist2 = Rounded(dist2Exact);
+    float dist2Exact = diffX * diffX + diff.z * diff.z + diff.y * diff.y;
+    float dist2 = dist2Exact;
     n0.z = diff.z;
     if (!(dist2Exact < maxDist * maxDist)) {
         // separated: only the plane
-        float inv = Rounded(1.0f / sqrt((hkExtReal)dist2));
-        n0.x = Rounded(diffX);
-        n0.x = Rounded((hkExtReal)inv * n0.x);
-        n0.y = Rounded((hkExtReal)inv * n0.y);
-        n0.z = Rounded((hkExtReal)inv * n0.z);
-        n0.w = Rounded((hkExtReal)inv * n0.w);
-        n0.w = Rounded((hkExtReal)inv * dist2 - radiusSum);
+        float inv = 1.0f / sqrt(dist2);
+        n0.x = diffX;
+        n0.x = inv * n0.x;
+        n0.y = inv * n0.y;
+        n0.z = inv * n0.z;
+        n0.w = inv * n0.w;
+        n0.w = inv * dist2 - radiusSum;
         return;
     }
-    n0.x = Rounded(diffX);
-    hkExtReal dist;   // unrounded
+    n0.x = diffX;
+    float dist;
     if (dist2 < HK_REAL_EPSILON) {
         // the segments intersect: any normal perpendicular to A
         dist = 0.0f;
@@ -2377,45 +2362,45 @@ extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_649
         n0.w = 0.0f;
         nv[i1] = dAv[i2];
         nv[i2] = v;
-        normalize3<false>(n0);
+        normalize3(n0);
     } else {
-        hkExtReal invExact = 1.0f / sqrt((hkExtReal)dist2);
-        float inv = Rounded(invExact);
+        float invExact = 1.0f / sqrt(dist2);
+        float inv = invExact;
         dist = invExact * dist2;
-        n0.x = Rounded((hkExtReal)inv * n0.x);
-        n0.y = Rounded((hkExtReal)inv * n0.y);
-        n0.z = Rounded((hkExtReal)inv * n0.z);
-        n0.w = Rounded((hkExtReal)inv * n0.w);
+        n0.x = inv * n0.x;
+        n0.y = inv * n0.y;
+        n0.z = inv * n0.z;
+        n0.w = inv * n0.w;
     }
     {
         hkVector4_s0110_6490& p0 = pointsOut[0].m_position;
-        hkExtReal s = capsBRadius - dist;
+        float s = capsBRadius - dist;
         p0 = closestA;
-        p0.x = Rounded(s * n0.x + closestA.x);
-        p0.y = Rounded(s * n0.y + closestA.y);
-        p0.z = Rounded(s * n0.z + closestA.z);
-        p0.w = Rounded(s * n0.w + closestA.w);
-        n0.w = Rounded(dist - radiusSum);
+        p0.x = s * n0.x + closestA.x;
+        p0.y = s * n0.y + closestA.y;
+        p0.z = s * n0.z + closestA.z;
+        p0.w = s * n0.w + closestA.w;
+        n0.w = dist - radiusSum;
     }
 
     // --- end-point contacts (skipped when the segments are close to parallel) -------------------
     if (dA2dB2 * 0.2f < det)
         return;
 
-    hkExtReal invDet = 1.0f / dA2dB2;   // unrounded
+    float invDet = 1.0f / dA2dB2;
     hkVector4_s0110_6490 p = segA[0];
     hkVector4_s0110_6490 q = capsB[0];
-    hkExtReal qx = q.x;                 // q.x lives on the FPU stack (unrounded once moved)
-    float kA = Rounded(dB2 * invDet);
-    float kB = Rounded(invDet * dA2);
+    float qx = q.x;
+    float kA = dB2 * invDet;
+    float kB = invDet * dA2;
     int mask = 10;
     hkContactPoint_s0110_6490* out = pointsOut + 1;
     for (int i = 0;; ++i, ++out) {
         if ((mask & flags) == 0) {
             // a, b: projections of the end-point pair (unrounded); the second pair's are
             // (dA2 - a) - dAdB and (dB2 - b) - dAdB
-            hkExtReal a = i ? ((hkExtReal)dA2 - projA) - dAdB : projA;
-            hkExtReal b = i ? ((hkExtReal)dB2 + projB) - dAdB : -(hkExtReal)projB;
+            float a = i ? (dA2 - projA) - dAdB : projA;
+            float b = i ? (dB2 + projB) - dAdB : -projB;
             bool emit = true;
             bool moveP = false;
             bool moveQ = false;
@@ -2437,43 +2422,43 @@ extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_649
             }
             if (emit) {
                 if (moveQ) {
-                    hkExtReal s = b * kB;
+                    float s = b * kB;
                     qx = dB.x * s + qx;
-                    q.y = Rounded(dB.y * s + q.y);
-                    q.z = Rounded(dB.z * s + q.z);
-                    q.w = Rounded(dB.w * s + q.w);
+                    q.y = dB.y * s + q.y;
+                    q.z = dB.z * s + q.z;
+                    q.w = dB.w * s + q.w;
                 } else if (moveP) {
-                    hkExtReal s = a * kA;
-                    p.x = Rounded(dA.x * s + p.x);
-                    p.y = Rounded(dA.y * s + p.y);
-                    p.z = Rounded(dA.z * s + p.z);
-                    p.w = Rounded(dA.w * s + p.w);
+                    float s = a * kA;
+                    p.x = dA.x * s + p.x;
+                    p.y = dA.y * s + p.y;
+                    p.z = dA.z * s + p.z;
+                    p.w = dA.w * s + p.w;
                 }
             {
                 float rs = radiusSum;
                 hkVector4_s0110_6490 pq;
-                pq.x = Rounded(p.x - qx);
-                pq.y = Rounded((hkExtReal)p.y - q.y);
-                pq.z = Rounded((hkExtReal)p.z - q.z);
-                pq.w = Rounded((hkExtReal)p.w - q.w);
-                hkExtReal maxD = (hkExtReal)rs + out->m_separatingNormal.w;
-                hkExtReal d2Exact = (hkExtReal)pq.z * pq.z + (hkExtReal)pq.y * pq.y + (hkExtReal)pq.x * pq.x;
-                float d2 = Rounded(d2Exact);
+                pq.x = p.x - qx;
+                pq.y = p.y - q.y;
+                pq.z = p.z - q.z;
+                pq.w = p.w - q.w;
+                float maxD = rs + out->m_separatingNormal.w;
+                float d2Exact = pq.z * pq.z + pq.y * pq.y + pq.x * pq.x;
+                float d2 = d2Exact;
                 if (d2Exact < maxD * maxD) {
-                    hkExtReal len = sqrt((hkExtReal)d2);   // unrounded
+                    float len = sqrt(d2);
                     hkVector4_s0110_6490& n = out->m_separatingNormal;
                     n = pq;
                     if (d2 > HK_REAL_EPSILON)
-                        normalize3<true>(n);
+                        normalize3(n);
                     else
                         n = pointsOut[0].m_separatingNormal;
-                    hkExtReal s = capsBRadius - len;
+                    float s = capsBRadius - len;
                     out->m_position = p;
-                    out->m_position.x = Rounded(s * n.x + p.x);
-                    out->m_position.y = Rounded(s * n.y + p.y);
-                    out->m_position.z = Rounded(s * n.z + p.z);
-                    out->m_position.w = Rounded(s * n.w + p.w);
-                    n.w = Rounded(len - rs);
+                    out->m_position.x = s * n.x + p.x;
+                    out->m_position.y = s * n.y + p.y;
+                    out->m_position.z = s * n.z + p.z;
+                    out->m_position.w = s * n.w + p.w;
+                    n.w = len - rs;
                 }
             }
             }
