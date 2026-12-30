@@ -1,0 +1,1 @@
+slices/s00c1e750/s00c1e750.cpp  ?UpdateAttack@cSPCreatureBase@SP@@UAEXM@Z  00c1e750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -28,6 +28,7 @@
 #include "SPCreatureAnim/GaitRecord.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPTerrain/TerrainHeightSampler.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cViewer.h"
 struct TuningRange;
@@ -784,14 +785,6 @@ struct CCubeQuery {
 // ---- Height / normal surface sampler helpers (0x00f73260) ----
 struct Mat33 { float m[9]; };
 
-struct Xform {
-    uint32_t flags;                 // +0x00 (bit 1: rotated, bit 2: biased)
-    Vec3f    t;                     // +0x04
-    float    scale;                 // +0x10
-    float    m[9];                  // +0x14
-    float    heightBias;            // +0x38
-    __forceinline void InverseTransformPoint(Vec3f* v) const { ((const EA::Swarm::cTransform*)this)->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)v); }
-};
 
 
 static __forceinline Vec3f ForwardPoint(const Xform* xf, float dx, float dy, float dz)
@@ -821,19 +814,6 @@ static __forceinline Vec3f RotateBy(const Xform* xf, const Vec3f& v)
     r.z = (xf->m[8] * z + xf->m[7] * y) + xf->m[6] * x;
     return r;
 }
-
-struct TerrainHeightSampler {
-    void*                  mReserved[3]; // +0x00
-    float                  base;         // +0x0c
-    float                  scale;        // +0x10
-    float                  minv;         // +0x14
-    cTerrainMap<uint16_t>* heightMap;    // +0x18
-    cTerrainMap<uint16_t>* normalMap;    // +0x1c
-
-    bool SampleHeight(const Vec3f* dir, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* xf, int); // 0x00f73260
-    bool SampleOffset(float extra, int, Vec3f* pos, Vec3f* outN, const Xform* xf, int);                 // 0x00f73760
-    bool SampleNormal(const Vec3f* dir, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* xf, int); // 0x00f73c10
-};
 
 // ---- Low-level terrain vector & destructor layout helpers (0x00f8f4d0..0x00f921d0) ----
 struct VecF {
@@ -2486,108 +2466,6 @@ bool cTerrainSphereProbe::FarthestPoint(const ProbeVector3* pPoint, ProbeVector3
         return true;
     }
     return false;
-}
-
-// ---- Terrain-contact helper on the simulator owner (0x00f72e00) ----
-struct Sim_s00f72e00 {
-    char                    m00[0xc];   // +0x00
-    float                   m0c;        // +0x0c
-    float                   m10;        // +0x10
-    float                   m14;        // +0x14
-    cTerrainMap<uint16_t>*  m18;        // +0x18
-
-    char FUN_00f72e00(float param_2, uint32_t param_3, float* param_4, float* param_5, void* param_6, int arg6);
-};
-
-// @ 0x00f72e00
-char Sim_s00f72e00::FUN_00f72e00(float param_2, uint32_t, float* param_4, float* param_5, void* param_6raw, int)
-{
-    Xform* b = static_cast<Xform*>(param_6raw);
-    Vec3f blk;
-    cCubeMapCoord uv;
-    float local_28, local_24, local_20, local_1c, local_18, local_14, local_10, local_8;
-    float fVar2, fVar3, fVar4, fVar5, fVar6;
-
-    fVar5 = param_4[0];
-    fVar6 = param_4[1];
-    fVar4 = param_4[2];
-    fVar3 = fVar6;
-    fVar2 = fVar5;
-    if ((b->flags & 2) != 0) {
-        fVar2 = (b->m[3] * fVar6 + b->m[6] * fVar4) + b->m[0] * fVar5;
-        fVar3 = (b->m[4] * fVar6 + b->m[7] * fVar4) + b->m[1] * fVar5;
-        fVar4 = (b->m[5] * fVar6 + b->m[8] * fVar4) + b->m[2] * fVar5;
-        blk.z = fVar4;
-        local_28 = fVar2;
-        local_24 = fVar3;
-        local_20 = fVar4;
-    }
-    fVar5 = b->scale;
-    blk.x = b->t.x + fVar5 * fVar2;
-    local_14 = (b->t.z + fVar5 * fVar4) + 1e-06f;
-    blk.y = b->t.y + fVar5 * fVar3;
-    fVar4 = sqrtf(blk.x * blk.x + (blk.y * blk.y + local_14 * local_14));
-    fVar6 = fabsf(blk.x);
-    fVar3 = fabsf(blk.y);
-    fVar5 = fabsf(local_14);
-    if ((fVar5 < fVar6) || (fVar5 < fVar3)) {
-        if (fVar3 < fVar6) {
-            uv.mU = (blk.y / blk.x + 1.0f) * 0.5f;
-            uv.mV = (local_14 / fVar6 + 1.0f) * 0.5f;
-            uv.mFace = 2;
-            if (blk.x < 0.0f)
-                uv.mFace = 3;
-        } else {
-            uv.mU = (local_14 / blk.y + 1.0f) * 0.5f;
-            uv.mV = (blk.x / fVar3 + 1.0f) * 0.5f;
-            if (blk.y < 0.0f)
-                uv.mFace = 5;
-            else
-                uv.mFace = 4;
-        }
-    } else {
-        uv.mU = (blk.x / local_14 + 1.0f) * 0.5f;
-        uv.mV = (blk.y / fVar5 + 1.0f) * 0.5f;
-        if (local_14 < 0.0f)
-            uv.mFace = 1;
-        else
-            uv.mFace = 0;
-    }
-    local_10 = m10 * m18->GetFloat(&uv);
-    if (local_10 <= m14)
-        local_10 = m14;
-    param_2 = ((b->heightBias + m0c) + local_10) + param_2;
-    if (fVar4 < param_2) {
-        fVar4 = 1.0f / fVar4;
-        fVar5 = fVar4 * blk.x;
-        fVar6 = fVar4 * blk.y;
-        local_20 = local_14 * fVar4;
-        blk.x = fVar5 * param_2;
-        blk.y = fVar6 * param_2;
-        blk.z = local_20 * param_2;
-        local_8 = local_20;
-        if ((b->scale != 1.0f) || ((b->flags & 6) != 0)) {
-            local_28 = fVar5;
-            local_24 = fVar6;
-            local_1c = blk.x;
-            local_18 = blk.y;
-            local_14 = blk.z;
-            b->InverseTransformPoint(&blk);
-            if ((b->flags & 2) != 0) {
-                fVar5 = (b->m[2] * local_20 + b->m[1] * local_24) + b->m[0] * local_28;
-                fVar6 = (b->m[5] * local_20 + b->m[4] * local_24) + b->m[3] * local_28;
-                local_8 = (b->m[8] * local_20 + b->m[7] * local_24) + b->m[6] * local_28;
-            }
-        }
-        param_4[0] = blk.x;
-        param_4[1] = blk.y;
-        param_4[2] = blk.z;
-        param_5[0] = fVar5;
-        param_5[1] = fVar6;
-        param_5[2] = local_8;
-        return 1;
-    }
-    return 0;
 }
 
 extern "C" const float g_015b0e84[3];   // a vector of ones
