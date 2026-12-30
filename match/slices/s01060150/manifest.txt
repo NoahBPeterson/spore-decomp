@@ -1,0 +1,1 @@
+slices/s01060150/s01060150.cpp  ?ResolvePlanetaryCollisions@cUFOLocomotion@SP@@QAEXPAVcSpaceToolUFO@2@M@Z  01060150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

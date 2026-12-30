@@ -1,0 +1,10 @@
+01572480 gPlayerTurnsFast
+01572488 gAccelerationRate
+0157248c gHoverBobHeight
+01572490 gHoverBobRate
+01582fc0 gFallingSpeedThreshold
+0168dd78 gSteeringZeroVector
+0168de1c kForward
+0169e37f gPlayerSteerFaceMove
+0169e381 gPlayerSteerActive
+0169e388 gPlayerSteerDirection

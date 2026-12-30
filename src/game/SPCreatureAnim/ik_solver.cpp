@@ -2086,200 +2086,128 @@ __forceinline vector_3_s009e_9430 RotateVector(const vector_4_s009e_9430& q, con
              2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
 }
 
-// @ 0x009e9430
-void FUN_009e9430(creature_body_instance_data_s009e_9430* self, const vector_3_s009e_9430* p2,
-                  const vector_3_s009e_9430* p3, bool f4, bool f5, bool f6, bool f7)
+inline vector_4_s009e_9430& Normalize(vector_4_s009e_9430& out, const vector_4_s009e_9430& q) { return *QuatNormalize(&out, &q, 0); }
+inline vector_3_s009e_9430& Rotate(vector_3_s009e_9430& out, const vector_4_s009e_9430& q, const vector_3_s009e_9430& v) { return *QuaternionVectorTransform(&out, &q, &v); }
+
+inline vector_3_s009e_9430 Sum(const vector_3_s009e_9430& a, const vector_3_s009e_9430& b)
 {
-    const float one = 1.0f;
-    vector_4_s009e_9430 tmp;
+    vector_3_s009e_9430 r;
+    r.Set(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ());
+    return r;
+}
 
-    if (f4)
-    {
-        float inv = one / self->ik_center_weight;
-        float x = inv * self->ik_center_local.x;
-        float y = inv * self->ik_center_local.y;
-        float z = inv * self->ik_center_local.z;
-        self->ik_center_local.x = x;
-        self->ik_center_local.y = y;
-        self->ik_center_local.z = z;
-        self->ik_center_weight = one;
+// @ 0x009e9430
+void FUN_009e9430(creature_body_instance_data_s009e_9430* self, const vector_3_s009e_9430* jointOffset,
+                  const vector_3_s009e_9430* parentGoal, bool hasCenter, bool hasOrientation,
+                  bool hasParentPos, bool hasParentRot)
+{
+    const vector_3_s009e_9430& joint = *jointOffset;
+    const vector_3_s009e_9430& parent = *parentGoal;
+
+    if (hasCenter) {
+        const float weight = self->ik_center_weight;
+        self->ik_center_local.x /= weight;
+        self->ik_center_local.y /= weight;
+        self->ik_center_local.z /= weight;
+        self->ik_center_weight = 1.0f;
     }
-    if (f5)
-    {
-        vector_4_s009e_9430* q = QuatNormalize(&tmp, &self->ik_orientation_local, 0);
-        self->ik_orientation_local.x = q->x;
-        self->ik_orientation_local.y = q->y;
-        self->ik_orientation_local.z = q->z;
-        self->ik_orientation_local.w = q->w;
-        self->ik_orientation_weight = one;
+    if (hasOrientation) {
+        vector_4_s009e_9430 unit;
+        self->ik_orientation_local = Normalize(unit, self->ik_orientation_local);
+        self->ik_orientation_weight = 1.0f;
     }
-    if (f6)
-    {
-        float inv = one / self->ik_parent_r_weight;
-        float x = inv * self->ik_parent_r_local.x;
-        float y = inv * self->ik_parent_r_local.y;
-        float z = inv * self->ik_parent_r_local.z;
-        self->ik_parent_r_local.x = x;
-        self->ik_parent_r_local.y = y;
-        self->ik_parent_r_local.z = z;
-        self->ik_parent_r_weight = one;
+    if (hasParentPos) {
+        const float weight = self->ik_parent_r_weight;
+        self->ik_parent_r_local.x /= weight;
+        self->ik_parent_r_local.y /= weight;
+        self->ik_parent_r_local.z /= weight;
+        self->ik_parent_r_weight = 1.0f;
     }
-    if (f7)
-    {
-        vector_4_s009e_9430* q = QuatNormalize(&tmp, &self->ik_parent_q_local, 0);
-        self->ik_parent_q_local.x = q->x;
-        self->ik_parent_q_local.y = q->y;
-        self->ik_parent_q_local.z = q->z;
-        self->ik_parent_q_local.w = q->w;
-        self->ik_parent_q_weight = one;
+    if (hasParentRot) {
+        vector_4_s009e_9430 unit;
+        self->ik_parent_q_local = Normalize(unit, self->ik_parent_q_local);
+        self->ik_parent_q_weight = 1.0f;
     }
 
-    if (f4)
-    {
-        if (f5)
-        {
-            self->ik_delegate_rot.x = self->ik_orientation_local.x;
-            self->ik_delegate_rot.y = self->ik_orientation_local.y;
-            self->ik_delegate_rot.z = self->ik_orientation_local.z;
-            self->ik_delegate_rot.w = self->ik_orientation_local.w;
+    if (hasCenter) {
+        if (hasOrientation) {
+            self->ik_delegate_rot = self->ik_orientation_local;
             {
-                vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_orientation_local, p2);
-                self->ik_delegate_pos.x = self->ik_center_local.x + r->x;
-                self->ik_delegate_pos.y = self->ik_center_local.y + r->y;
-                self->ik_delegate_pos.z = self->ik_center_local.z + r->z;
+                vector_3_s009e_9430 rotated;
+                self->ik_delegate_pos = Sum(self->ik_center_local, Rotate(rotated, self->ik_orientation_local, joint));
             }
-
-            if (!f6)
-            {
-                if (!f7)
-                    return;
+            if (hasParentPos) {
+                if (hasParentRot) {
+                    self->ik_goal_orientation = self->ik_parent_q_local;
+                    {
+                        vector_3_s009e_9430 rotated;
+                        self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_parent_q_local, joint));
+                    }
+                } else {
+                    self->ik_goal_orientation = self->ik_orientation_local;
+                    {
+                        vector_3_s009e_9430 rotated;
+                        self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_orientation_local, joint));
+                    }
+                }
+            } else if (hasParentRot) {
                 self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-                self->ik_particle_goal.x = self->ik_delegate_pos.x;
-                self->ik_particle_goal.y = self->ik_delegate_pos.y;
-                self->ik_particle_goal.z = self->ik_delegate_pos.z;
-                return;
+                self->ik_particle_goal = self->ik_delegate_pos;
             }
-
-            if (f7)
-            {
+        } else {
+            self->ik_delegate_rot = self->ik_rest_orientation;
+            if (hasParentPos) {
+                if (hasParentRot) {
+                    self->ik_goal_orientation = self->ik_parent_q_local;
+                    {
+                        vector_3_s009e_9430 rotated;
+                        self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_parent_q_local, joint));
+                    }
+                } else {
+                    self->ik_goal_orientation.assign(&self->ik_rest_orientation);
+                    {
+                        vector_3_s009e_9430 rotated;
+                        self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_rest_orientation, joint));
+                    }
+                }
+            } else if (hasParentRot) {
                 self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-                vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_parent_q_local, p2);
-                self->ik_particle_goal.x = r->x + self->ik_parent_r_local.x;
-                self->ik_particle_goal.y = r->y + self->ik_parent_r_local.y;
-                self->ik_particle_goal.z = r->z + self->ik_parent_r_local.z;
+                {
+                    vector_3_s009e_9430 rotated;
+                    self->ik_particle_goal = Sum(parent, Rotate(rotated, self->ik_goal_orientation, joint));
+                }
             }
-            else
             {
+                vector_3_s009e_9430 rotated;
+                self->ik_delegate_pos = Sum(self->ik_center_local, Rotate(rotated, self->ik_goal_orientation, joint));
+            }
+        }
+    } else if (hasOrientation) {
+        self->ik_delegate_rot = self->ik_orientation_local;
+        if (hasParentPos) {
+            if (hasParentRot) {
+                self->ik_goal_orientation.assign(&self->ik_parent_q_local);
+                {
+                    vector_3_s009e_9430 rotated;
+                    self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_parent_q_local, joint));
+                }
+            } else {
                 self->ik_goal_orientation.assign(&self->ik_orientation_local);
-                vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_orientation_local, p2);
-                self->ik_particle_goal.x = r->x + self->ik_parent_r_local.x;
-                self->ik_particle_goal.y = r->y + self->ik_parent_r_local.y;
-                self->ik_particle_goal.z = r->z + self->ik_parent_r_local.z;
+                {
+                    vector_3_s009e_9430 rotated;
+                    self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_orientation_local, joint));
+                }
             }
-            return;
-        }
-
-        self->ik_delegate_rot.x = self->ik_rest_orientation.x;
-        self->ik_delegate_rot.y = self->ik_rest_orientation.y;
-        self->ik_delegate_rot.z = self->ik_rest_orientation.z;
-        self->ik_delegate_rot.w = self->ik_rest_orientation.w;
-
-        if (!f6)
-        {
-            if (f7) {
-
+        } else if (hasParentRot) {
             self->ik_goal_orientation.assign(&self->ik_parent_q_local);
             {
-                vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_goal_orientation, p2);
-                float x = p3->x;
-                float y = r->y + p3->y;
-                float z = r->z + p3->z;
-                x = x + r->x;
-                self->ik_particle_goal.x = x;
-                self->ik_particle_goal.y = y;
-                self->ik_particle_goal.z = z;
-            }
+                vector_3_s009e_9430 rotated;
+                const vector_3_s009e_9430* const offset = QuaternionVectorTransform(&rotated, &self->ik_goal_orientation, jointOffset);
+                self->ik_particle_goal = Sum(parent, *offset);
             }
         }
-        else if (f7)
-        {
-            self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-            vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_parent_q_local, p2);
-            float x = self->ik_parent_r_local.x;
-            float y = self->ik_parent_r_local.y + r->y;
-            float z = self->ik_parent_r_local.z + r->z;
-            x = x + r->x;
-            self->ik_particle_goal.x = x;
-            self->ik_particle_goal.y = y;
-            self->ik_particle_goal.z = z;
-        }
-        else
-        {
-            self->ik_goal_orientation.assign(&self->ik_rest_orientation);
-            vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_rest_orientation, p2);
-            self->ik_particle_goal.x = r->x + self->ik_parent_r_local.x;
-            self->ik_particle_goal.y = self->ik_parent_r_local.y + r->y;
-            self->ik_particle_goal.z = self->ik_parent_r_local.z + r->z;
-        }
-
-        {
-            vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_goal_orientation, p2);
-            self->ik_delegate_pos.x = r->x + self->ik_center_local.x;
-            self->ik_delegate_pos.y = self->ik_center_local.y + r->y;
-            self->ik_delegate_pos.z = self->ik_center_local.z + r->z;
-        }
-        return;
+        self->ik_delegate_pos = self->ik_particle_goal;
     }
-
-    if (!f5)
-        return;
-
-    self->ik_delegate_rot.x = self->ik_orientation_local.x;
-    self->ik_delegate_rot.y = self->ik_orientation_local.y;
-    self->ik_delegate_rot.z = self->ik_orientation_local.z;
-    self->ik_delegate_rot.w = self->ik_orientation_local.w;
-
-    if (!f6)
-    {
-        if (f7) {
-
-        self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-        {
-            vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_goal_orientation, p2);
-            float x = p3->x;
-            float y = r->y + p3->y;
-            float z = r->z + p3->z;
-            x = x + r->x;
-            self->ik_particle_goal.x = x;
-            self->ik_particle_goal.y = y;
-            self->ik_particle_goal.z = z;
-        }
-        }
-    }
-    else if (f7)
-    {
-        self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-        vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_parent_q_local, p2);
-        self->ik_particle_goal.x = r->x + self->ik_parent_r_local.x;
-        self->ik_particle_goal.y = r->y + self->ik_parent_r_local.y;
-        self->ik_particle_goal.z = r->z + self->ik_parent_r_local.z;
-    }
-    else
-    {
-        self->ik_goal_orientation.assign(&self->ik_orientation_local);
-        vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_orientation_local, p2);
-        float x = self->ik_parent_r_local.x;
-        float y = self->ik_parent_r_local.y + r->y;
-        float z = self->ik_parent_r_local.z + r->z;
-        x = x + r->x;
-        self->ik_particle_goal.x = x;
-        self->ik_particle_goal.y = y;
-        self->ik_particle_goal.z = z;
-    }
-
-    self->ik_delegate_pos.x = self->ik_particle_goal.x;
-    self->ik_delegate_pos.y = self->ik_particle_goal.y;
-    self->ik_delegate_pos.z = self->ik_particle_goal.z;
 }
 
 // @ 0x009e9af0
@@ -4720,136 +4648,167 @@ static void __stdcall IKContext_WriteParticles(IKContext* self, BodyStatic** ppB
 
 void __thiscall IKContext::WriteParticles(BodyStatic** ppBody) { IKContext_WriteParticles(this, ppBody); }
 
+// Values of the particle pass below.  The getters matter: they decide which components an inlined operator reads through
+// a copy, and with that the order of its operands.
+namespace ik_particles {
+struct Position {
+    float x, y, z;
+
+    Position(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Position(const Position& v) : x(v.x), y(v.y), z(v.z) {}
+    Position& operator=(const Position& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+};
+
+struct Orientation {
+    float x, y, z, w;
+
+    Orientation() {}
+    Orientation(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    Orientation(const Orientation& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    Orientation& operator=(const Orientation& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    float GetW() const { return w; }
+};
+
+struct BodyVector {
+    Body* mpBegin;
+    Body* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Body& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+
+inline Position operator+(const Position& a, const Position& b) { return Position(a.x + b.GetX(), a.y + b.GetY(), a.z + b.GetZ()); }
+inline Position operator-(const Position& a, const Position& b) { return Position(a.GetX() - b.GetX(), a.GetY() - b.GetY(), a.GetZ() - b.GetZ()); }
+inline Position operator*(const Position& a, float s) { return Position(a.x * s, a.y * s, a.z * s); }
+inline Orientation operator+(const Orientation& a, const Orientation& b) { return Orientation(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline Orientation operator-(const Orientation& a, const Orientation& b) { return Orientation(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+inline Orientation operator*(const Orientation& a, float s) { return Orientation(a.x * s, a.y * s, a.z * s, a.w * s); }
+inline float DotProduct(const Orientation& a, const Orientation& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+
+inline float LengthOf(Orientation q) { return (float)sqrt((double)(((q.w * q.w + q.x * q.x) + q.z * q.z) + q.y * q.y)); }
+
+struct UnitOrientation : Orientation {
+    UnitOrientation(const Orientation& q) : Orientation(q) {}
+    UnitOrientation& operator/=(float s) { s = 1.0f / s; x *= s; y *= s; z *= s; w *= s; return *this; }
+};
+
+// The same as checkerlib::Normalize (0x0099cae0, animation.cpp), inlined here.
+inline Orientation Normalize(const Orientation& q, float* pLength)
+{
+    UnitOrientation result = q;
+    const float length = LengthOf(result);
+    if (pLength)
+        *pLength = length;
+    if (length != 0.0f)
+        result /= length;
+    return result;
+}
+
+// a + b with b flipped into the hemisphere of a (b and -b are the same rotation).
+inline Orientation QuaternionAddAligned(const Orientation& a, const Orientation& b)
+{
+    if (DotProduct(a, b) < 0.0f)
+        return a - b;
+    return a + b;
+}
+
+// The product a * b (the same as 0x0099c0b0, animation.cpp).  The three differ only in the components they read through
+// a getter.
+inline Orientation QuatMultiply(const Orientation& a, const Orientation& b)
+{
+    return Orientation(b.x * a.GetW() + a.x * b.w - b.y * a.z + b.z * a.y,
+                       a.z * b.x + b.y * a.GetW() + a.y * b.w - b.z * a.x,
+                       a.z * b.w - a.y * b.x + b.z * a.GetW() + b.y * a.x,
+                       a.GetW() * b.w - b.x * a.x - a.y * b.y - b.z * a.z);
+}
+inline Orientation TurnBy(const Orientation& a, const Orientation& b)
+{
+    Orientation q;
+    q.x = b.x * a.w + a.x * b.GetW() - b.y * a.z + b.z * a.y;
+    q.y = a.z * b.x + b.y * a.w + a.y * b.GetW() - b.z * a.x;
+    q.z = a.z * b.GetW() - a.y * b.x + b.z * a.w + b.y * a.x;
+    q.w = a.w * b.GetW() - b.x * a.x - a.y * b.y - b.z * a.z;
+    return q;
+}
+inline Orientation GoalOrientation(const Orientation& a, const Orientation& b)
+{
+    return Orientation(b.x * a.w + a.x * b.GetW() - b.y * a.GetZ() + b.z * a.GetY(),
+                       a.GetZ() * b.x + b.y * a.w + a.GetY() * b.GetW() - b.z * a.x,
+                       a.GetZ() * b.GetW() - a.GetY() * b.x + b.z * a.w + b.y * a.x,
+                       a.w * b.GetW() - b.x * a.x - a.GetY() * b.y - b.z * a.GetZ());
+}
+
+// v turned by the unit quaternion q (the same as 0x0099c1a0, animation.cpp).
+inline Position Rotate(const Orientation& q, const Position& v)
+{
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return Position(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                    2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                    2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+} // namespace ik_particles
+
+// After the children of the root have been solved: every body without a goal of its own takes its orientation from its
+// parent (solve mode 0: rigidly, 2: blended with its last one) and its position from that.
 // @ 0x009f2a00
 void __stdcall IKSolveParticles(IKContext* ctx, Body* root)
 {
-    uint32_t count = root->static_data->num_children;
+    using namespace ik_particles;
+
+    const uint32_t count = root->static_data->num_children;
     for (uint32_t i = 0; i < count; i++)
-        ctx->Update(&ctx->creature->bodies[root->static_data->first_child_bidx + i]);
+        ctx->Update(&((BodyVector&)ctx->creature->bodies)[root->static_data->first_child_bidx + i]);
 
-    unsigned int n = (unsigned int)(ctx->creature->bodiesEnd - ctx->creature->bodies);
-    if (n <= 1)
-        return;
-    n -= 1;
-    Body* P = ctx->creature->bodies + 1;
-    do {
-        if ((P->goal_mode & 7) == 4) {
-            BodyStatic* bone = P->static_data;
-            Body* Q = P->parent;
-            int mode = P->solveMode;
-            bool compute = true;
-            if (mode == 0) {
-                if (g_holdEnabled != 0 && ctx->creature->hold != 0) {
-                    P->holdCount++;
-                    compute = false;
+    const uint32_t n = ((BodyVector&)ctx->creature->bodies).size();
+    for (uint32_t i = 1; i < n; ++i) {
+        Body& body = ((BodyVector&)ctx->creature->bodies)[i];
+        if ((body.goal_mode & 7) == 4) {
+            const Body* const parent = body.parent;
+            switch (body.solveMode) {
+            case 0:
+                if (g_holdEnabled != 0 && ctx->creature->hold) {
+                    ++body.holdCount;
                 } else {
-                    float b0 = bone->restRelQ[0], b1 = bone->restRelQ[1], b2 = bone->restRelQ[2], b3 = bone->restRelQ[3];
-                    float q0 = Q->quat.x, q1 = Q->quat.y, q2 = Q->quat.z, q3 = Q->quat.w;
-                    float r0 = ((q0 * b3 + b0 * q3) - q2 * b1) + q1 * b2;
-                    float r1 = ((q1 * b3 + q2 * b0) + b1 * q3) - b2 * q0;
-                    float r2 = ((q2 * b3 - q1 * b0) + b1 * q0) + b2 * q3;
-                    float r3 = ((b3 * q3 - q0 * b0) - q1 * b1) - b2 * q2;
-                    P->quat.w = r3;
-                    P->quat.x = r0;
-                    P->quat.y = r1;
-                    P->quat.z = r2;
-                    P->holdCount = 0;
+                    (Orientation&)body.quat = QuatMultiply((const Orientation&)parent->quat, (const Orientation&)body.static_data->restRelQ);
+                    body.holdCount = 0;
                 }
-            } else if (mode == 2) {
-                float b0 = bone->restRelQ[0], b1 = bone->restRelQ[1], b2 = bone->restRelQ[2], b3 = bone->restRelQ[3];
-                float q0 = Q->quat.x, q1 = Q->quat.y, q2 = Q->quat.z, q3 = Q->quat.w;
-                if (g_blend <= 0.0f) {
-                    float r0 = ((b0 * q3 + q0 * b3) - b1 * q2) + b2 * q1;
-                    float r1 = ((q2 * b0 + b1 * q3) + q1 * b3) - b2 * q0;
-                    float r2 = ((q2 * b3 - q1 * b0) + b2 * q3) + b1 * q0;
-                    float r3 = ((q3 * b3 - b0 * q0) - q1 * b1) - b2 * q2;
-                    P->quat.w = r3;
-                    P->quat.x = r0;
-                    P->quat.y = r1;
-                    P->quat.z = r2;
+                break;
+            case 2:
+                if (g_blend > 0.0f) {
+                    const float goalWeight = 1.0f - g_blend;
+                    (Orientation&)body.quat = Normalize(
+                        QuaternionAddAligned((const Orientation&)body.quat * g_blend,
+                                             GoalOrientation((const Orientation&)parent->quat, (const Orientation&)body.static_data->restRelQ) * goalWeight),
+                        0);
                 } else {
-                    float s = 1.0f - g_blend;
-                    float n1 = (((b3 * q1 + q3 * b1) + q2 * b0) - q0 * b2) * s;
-                    float n2 = (((q2 * b3 - b0 * q1) + q0 * b1) + q3 * b2) * s;
-                    float n3 = (((q3 * b3 - b0 * q0) - q1 * b1) - q2 * b2) * s;
-                    float n0 = (((b0 * q3 + q0 * b3) - q2 * b1) + b2 * q1) * s;
-                    float p0 = P->quat.x * g_blend;
-                    float p1 = P->quat.y * g_blend;
-                    float p2 = P->quat.z * g_blend;
-                    float p3 = P->quat.w * g_blend;
-                    if (0.0f <= ((p0 * n0 + p3 * n3) + p2 * n2) + p1 * n1) {
-                        p2 = p2 + n2;
-                        p3 = p3 + n3;
-                        p0 = p0 + n0;
-                        p1 = p1 + n1;
-                    } else {
-                        p2 = p2 - n2;
-                        p3 = p3 - n3;
-                        p0 = p0 - n0;
-                        p1 = p1 - n1;
-                    }
-                    float len = sqrtf(p1 * p1 + (p2 * p2 + (p3 * p3 + p0 * p0)));
-                    if (len != 0.0f) {
-                        len = 1.0f / len;
-                        p0 = len * p0;
-                        p1 = p1 * len;
-                        p2 = p2 * len;
-                        p3 = p3 * len;
-                    }
-                    P->quat.x = p0;
-                    P->quat.y = p1;
-                    P->quat.z = p2;
-                    P->quat.w = p3;
+                    (Orientation&)body.quat = TurnBy((const Orientation&)parent->quat, (const Orientation&)body.static_data->restRelQ);
                 }
-                P->holdCount = 0;
+                body.holdCount = 0;
+                break;
             }
-            if (compute && P->holdCount == 0) {
-                BodyStatic* body = P->static_data;
-                Creature* w = ctx->creature;
-                float dt = w->scale;
-                float q3 = Q->quat.w;
-                float q1 = Q->quat.y;
-                float vx = body->local_pos.x * dt;
-                float vy = body->local_pos.y * dt;
-                float vz = body->local_pos.z * dt;
-                float q0 = Q->quat.x;
-                float q2 = Q->quat.z;
-                float px = Q->pivotPos.x;
-                float py = Q->pivotPos.y;
-                P->pos.z = Q->pivotPos.z +
-                    ((((-(q1 * q1) + -(q0 * q0)) * vz + (q2 * q1 + q0 * q3) * vy) +
-                      (q2 * q0 - q1 * q3) * vx) * 2.0f + vz);
-                P->pos.y = py + ((((-(q2 * q2) + -(q0 * q0)) * vy + (q2 * q1 - q0 * q3) * vz) +
-                                   (q1 * q0 + q2 * q3) * vx) * 2.0f + vy);
-                P->pos.x = ((((q2 * q0 + q1 * q3) * vz + (q1 * q0 - q2 * q3) * vy) +
-                              (-(q2 * q2) + -(q1 * q1)) * vx) * 2.0f + vx) + px;
-
-                body = P->static_data;
-                float dt2 = w->scale;
-                float s3 = P->quat.w;
-                float s1 = P->quat.y;
-                float wx = body->offset.x * dt2;
-                float wy = body->offset.y * dt2;
-                float wz = body->offset.z * dt2;
-                float s0 = P->quat.x;
-                float s2 = P->quat.z;
-                P->pivotPos.x = P->pos.x -
-                    ((((s2 * s0 + s1 * s3) * wz + (s1 * s0 - s2 * s3) * wy) +
-                      (-(s2 * s2) + -(s1 * s1)) * wx) * 2.0f + wx);
-                P->pivotPos.y = P->pos.y -
-                    ((((-(s2 * s2) + -(s0 * s0)) * wy + (s2 * s1 - s0 * s3) * wz) +
-                      (s1 * s0 + s2 * s3) * wx) * 2.0f + wy);
-                P->pivotPos.z = P->pos.z -
-                    ((((-(s1 * s1) + -(s0 * s0)) * wz + (s2 * s1 + s0 * s3) * wy) +
-                      (s2 * s0 - s1 * s3) * wx) * 2.0f + wz);
-                P->dirty = 1;
+            if (body.holdCount == 0) {
+                (Position&)body.pos = (const Position&)parent->pivotPos
+                    + Rotate((const Orientation&)parent->quat, (const Position&)body.static_data->local_pos * ctx->creature->scale);
+                (Position&)body.pivotPos = (const Position&)body.pos
+                    - Rotate((const Orientation&)body.quat, (const Position&)body.static_data->offset * ctx->creature->scale);
+                body.dirty = 1;
             }
         } else {
-            P->holdCount = 0;
+            body.holdCount = 0;
         }
-        ++P;
-        n -= 1;
-    } while (n != 0);
+    }
 }
 
 #include <math.h>
@@ -4922,6 +4881,9 @@ class vector_3_s009f_3390
 {
 public:
     float x, y, z;
+    vector_3_s009f_3390() {}
+    vector_3_s009f_3390(const vector_3_s009f_3390& o) : x(o.x), y(o.y), z(o.z) {}
+    vector_3_s009f_3390(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     float GetX() const { return x; }
     float GetY() const { return y; }
     float GetZ() const { return z; }
@@ -5058,8 +5020,6 @@ __forceinline void IKSolveSoftDistance(ik_constraint_s009f_3390* c, int iteratio
 void IKEnforceAltitudesClash(ik_constraint_s009f_3390* c, int iteration);             // 0x009e7510 (unused)
 __forceinline void IKComputeBodyParticles(creature_instance_data_s009f_3390* c, int zero)          // 0x009f1730
 { ((::IKContext*)c)->ComputeBodyParticles((::Body*)zero); }
-__forceinline void IKWriteParticles(void* handle, creature_instance_data_s009f_3390* c)            // 0x009f2970
-{ ::IKContext_WriteParticles((::IKContext*)handle, (::BodyStatic**)c); }
 void* IKGetParticleContext(int unused);                                    // 0x009ed560
 __forceinline void IKSolveParticles(void* ctx, void* particles)                         // 0x009f2a00
 { ::IKSolveParticles((::IKContext*)ctx, (::Body*)particles); }
@@ -5090,26 +5050,54 @@ inline const float& MinOf(const float& a, const float& b) { return a < b ? a : b
 // v turned by the unit quaternion q.
 inline vector_3_s009f_3390 Rotate(const vector_4_s009f_3390& q, const vector_3_s009f_3390& v)
 {
-    const float xw = q.x * q.w, yw = q.y * q.w, zw = q.z * q.w;
-    const float xx = -(q.x * q.x), yy = -(q.y * q.y), zz = -(q.z * q.z);
-    const float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
-    return make_v3(((yy + zz) * v.x + (xy - zw) * v.y + (xz + yw) * v.z) * 2.0f + v.x,
-                   ((xy + zw) * v.x + (xx + zz) * v.y + (yz - xw) * v.z) * 2.0f + v.y,
-                   ((xz - yw) * v.x + (yz + xw) * v.y + (xx + yy) * v.z) * 2.0f + v.z);
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return vector_3_s009f_3390(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                               2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                               2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
 }
+
+// The context IKContext_WriteParticles works on: the creature and (the address of) the orientation of its root.
+struct IKSolveContext
+{
+    creature_instance_data_s009f_3390* creature;
+    int rootOrientation;
+
+    IKSolveContext(creature_instance_data_s009f_3390* c, int q) : creature(c), rootOrientation(q) {}
+};
+
+inline bool ReachedDebugLimit(int& count)
+{
+    return g_IKDebugConstraintLimit >= 0 && count++ >= g_IKDebugConstraintLimit;
+}
+
+inline void WriteParticles(const IKSolveContext& context, creature_body_instance_data_s009f_3390* root)
+{
+    ::IKContext_WriteParticles((::IKContext*)&context, (::BodyStatic**)root);
+}
+
+inline float MaxF(float a, float b) { return a > b ? a : b; }
+inline float MinF(float a, float b) { return a > b ? b : a; }
 
 // ---------------------------------------------------------------------------
 // Spine alpha relaxation + distance/inherit solve. `creature` arrives in eax.
 // ---------------------------------------------------------------------------
 // @ 0x009f3390
-__declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* creature, int unused)
+__declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* creature, int rootOrientation)
 {
-    const int numBodies      = (int)(creature->Bodies.mpEnd - creature->Bodies.mpBegin);
-    const int numConstraints = (int)(creature->ik_constraints.mpEnd - creature->ik_constraints.mpBegin);
-    ik_constraint_s009f_3390* const constraints = creature->ik_constraints.mpBegin;
-    int debugCount = 0;
+    const int numBodies = creature->Bodies.size();
+    const int numConstraints = creature->ik_constraints.size();
+    creature_body_instance_data_s009f_3390* const root = creature->Bodies.mpBegin;
 
-    bool debugStop = false;
+    int count = 0;
+    bool stop = false;
     for (int iteration = 0; iteration < g_IKSpineIterations; ++iteration)
     {
         if (g_IKDebugSplines != 0 && creature == g_IKDebugCreature)
@@ -5121,50 +5109,49 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
             // Scale the soft bounds / rest masses of every constraint by the spine alpha.
             for (int i = 0; i < numConstraints; ++i)
             {
-                ik_constraint_s009f_3390* c = &constraints[i];
-                if ((c->Flags & 0x100) != 0)
+                ik_constraint_s009f_3390& c = creature->ik_constraints[i];
+                if ((c.Flags & 0x100) != 0)
                 {
-                    if (c->soft_s_min != 0.0f)
-                        c->soft_s_min = (1.0f - creature->ik_spine_rest_alpha) * g_IKSpineSoftAlphaScale;
+                    if (c.soft_s_min != 0.0f)
+                        c.soft_s_min = (1.0f - creature->ik_spine_rest_alpha) * g_IKSpineSoftAlphaScale;
                 }
-                else if ((c->Flags & 8) != 0)
-                    c->soft_s_max = creature->ik_spine_rest_alpha;
-                else if ((c->Flags & 0x10) != 0)
-                    c->soft_s_max = 1.0f - creature->ik_spine_rest_alpha;
+                else if ((c.Flags & 8) != 0)
+                    c.soft_s_max = creature->ik_spine_rest_alpha;
+                else if ((c.Flags & 0x10) != 0)
+                    c.soft_s_max = 1.0f - creature->ik_spine_rest_alpha;
             }
         }
 
         // Every distance constraint without flag 0x200, last to first if
         // g_IKOrderConstraintsBackward is set.
-        int first, last, step;
+        int i, last, step;
         if (g_IKOrderConstraintsBackward)
         {
-            first = numConstraints - 1;
+            i     = numConstraints - 1;
             last  = -1;
             step  = -1;
         }
         else
         {
+            i     = 0;
             last  = numConstraints;
             step  = 1;
-            first = 0;
-        }
-        for (int i = first; i != last; i += step)
-        {
-            ik_constraint_s009f_3390* c = &creature->ik_constraints.mpBegin[i];
-            if ((c->Flags & 0x200) != 0)
-                continue;
-            if (g_IKDebugConstraintLimit >= 0)
-            {
-                const int solved = debugCount;
-                ++debugCount;
-                if (solved >= g_IKDebugConstraintLimit)
-                    { debugStop = true; break; }
-            }
-            IKSolveSoftDistance(c, iteration, 1.0f);
         }
 
-        if (debugStop)
+        for (; i != last; i += step)
+        {
+            ik_constraint_s009f_3390& c = creature->ik_constraints[i];
+            if ((c.Flags & 0x200) != 0)
+                continue;
+            if (ReachedDebugLimit(count))
+            {
+                stop = true;
+                break;
+            }
+            IKSolveSoftDistance(&c, iteration, 1.0f);
+        }
+
+        if (stop)
             break;
 
         // The smallest cosine between a body's own spine chord and the chord of its end
@@ -5172,7 +5159,7 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
         float blend = 1.0f;
         for (int i = 0; i < numBodies; ++i)
         {
-            creature_body_instance_data_s009f_3390* b = &creature->Bodies.mpBegin[i];
+            creature_body_instance_data_s009f_3390* b = &creature->Bodies[i];
             const ik_constraint_s009f_3390* c = b->ik_own_spine_constraint;
             if (c == 0 || (c->Flags & 0x800) != 0)
                 continue;
@@ -5182,17 +5169,21 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
             {
                 if ((e->Flags & 0x800) != 0)
                     continue;
-                const float cosine = Dot(c->chord, e->chord) * e->inv_chord_length * c->inv_chord_length;
+                const vector_3_s009f_3390 chord = c->chord;
+                const vector_3_s009f_3390 endChord = b->ik_end_spine_constraint->chord;
+                const float cosine = Dot(chord, endChord) * b->ik_end_spine_constraint->inv_chord_length
+                                     * c->inv_chord_length;
                 blend = MinOf(cosine, blend);
             }
             else
             {
                 if (c->b_i->parent->parent != 0)
                     continue;
-                const ik_constraint_s009f_3390* own = b->ik_own_spine_constraint;
-                const vector_3_s009f_3390 tangent =
-                    Rotate(own->b_i->parent->ik_goal_orientation, own->spine_spline_i.tangent);
-                const float cosine = -(Dot(tangent, own->chord) * own->inv_chord_length);
+                const vector_3_s009f_3390 chord = b->ik_own_spine_constraint->chord;
+                const float cosine = -(Dot(Rotate(b->ik_own_spine_constraint->b_i->parent->ik_goal_orientation,
+                                                  b->ik_own_spine_constraint->spine_spline_i.tangent),
+                                           chord)
+                                       * b->ik_own_spine_constraint->inv_chord_length);
                 blend = MinOf(cosine, blend);
             }
         }
@@ -5200,20 +5191,15 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
 
         if (g_IKRelaxSpineAlphas != 0)
         {
-            float a = (1.0f - (blend - g_IKInheritGoalsBias) * g_IKInheritGoalsRate)
-                      * creature->ik_spine_rest_alpha;
-            if (a <= g_IKInheritGoalsMin)
-                a = g_IKInheritGoalsMin;
-            if (a > 1.0f)
-                a = 1.0f;
-            creature->ik_spine_rest_alpha = a;
+            creature->ik_spine_rest_alpha *= 1.0f - (blend - g_IKInheritGoalsBias) * g_IKInheritGoalsRate;
+            creature->ik_spine_rest_alpha = MinF(MaxF(creature->ik_spine_rest_alpha, g_IKInheritGoalsMin), 1.0f);
         }
     }
 
     if (g_IKDebugSplines != 0 && creature == g_IKDebugCreature)
         fprintf((FILE*)((char*)__iob_func() + 0x40), "\n");
 
-    IKWriteParticles(0, creature);
+    WriteParticles(IKSolveContext(creature, rootOrientation), root);
 }
 
 // What ComputeBodyParticles reads of its context: only the creature.
@@ -5230,11 +5216,6 @@ template <typename T> inline void swap_s009f_3390(T& a, T& b)
     T tmp(a);
     a = b;
     b = tmp;
-}
-
-inline bool ReachedDebugLimit(int& count)
-{
-    return g_IKDebugConstraintLimit >= 0 && count++ >= g_IKDebugConstraintLimit;
 }
 
 // One pass over the constraints per iteration, then the altitude limits from the last constraint to the first. Stops when

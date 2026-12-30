@@ -1,0 +1,27 @@
+{
+  "cSPQuaternion": {
+    "decl_overrides": [
+      {
+        "decl": "cSPQuaternion(rw::math::fpu::QuaternionTemplate<float, 0> const &)",
+        "replace": "cSPQuaternion(rw::math::fpu::QuaternionTemplate<float, 0> const & q) RW_QUATERNION_FROM(q)",
+        "evidence": "retail inlines it: 0x00caf650 (SPGonzago cFlyingLocomotion::ApplyFacing) builds its quaternions with component copies and no constructor call; the bodies are behind RW_MATH_CONSTRUCTORS (rw/math/fpu/VectorTemplates.h), without it these stay declarations"
+      },
+      {
+        "decl": "cSPQuaternion(cSPQuaternion const &)",
+        "replace": "cSPQuaternion(cSPQuaternion const & q) RW_QUATERNION_FROM(q)",
+        "evidence": "retail inlines it: 0x00caf650 (SPGonzago cFlyingLocomotion::ApplyFacing) builds its quaternions with component copies and no constructor call; the bodies are behind RW_MATH_CONSTRUCTORS (rw/math/fpu/VectorTemplates.h), without it these stay declarations"
+      },
+      {
+        "decl": "cSPQuaternion()",
+        "replace": "cSPQuaternion() RW_NO_INIT",
+        "evidence": "retail inlines it: 0x00caf650 (SPGonzago cFlyingLocomotion::ApplyFacing) builds its quaternions with component copies and no constructor call; the bodies are behind RW_MATH_CONSTRUCTORS (rw/math/fpu/VectorTemplates.h), without it these stay declarations"
+      },
+      {
+        "decl": "cSPQuaternion & operator=(rw::math::fpu::QuaternionTemplate<float, 0> const &)",
+        "replace": "cSPQuaternion & operator=(rw::math::fpu::QuaternionTemplate<float, 0> const & q) RW_QUATERNION_ASSIGN(q)",
+        "evidence": "retail inlines it: 0x00caf650 (SPGonzago cFlyingLocomotion::ApplyFacing) copies the returned quaternion with no call; the bodies are behind RW_MATH_CONSTRUCTORS (rw/math/fpu/VectorTemplates.h), without it these stay declarations"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

@@ -948,33 +948,27 @@ struct Vector3_s00c3_cd60 : cSPVector3 {
     Vector3_s00c3_cd60() {}
     Vector3_s00c3_cd60(float ax, float ay, float az) { x = ax; y = ay; z = az; }
     Vector3_s00c3_cd60(const Vector3_s00c3_cd60& o) { x = o.x; y = o.y; z = o.z; }
-    Vector3_s00c3_cd60 operator*(float f) const { return Vector3_s00c3_cd60(x * f, y * f, z * f); }
-    Vector3_s00c3_cd60 operator+(const Vector3_s00c3_cd60& o) const { return Vector3_s00c3_cd60(x + o.x, y + o.y, z + o.z); }
-    Vector3_s00c3_cd60 operator-(const Vector3_s00c3_cd60& o) const { return Vector3_s00c3_cd60(x - o.x, y - o.y, z - o.z); }
-    Vector3_s00c3_cd60& operator+=(const Vector3_s00c3_cd60& o) { x += o.x; y += o.y; z += o.z; return *this; }
-    Vector3_s00c3_cd60& operator-=(const Vector3_s00c3_cd60& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
-    float Dot(const Vector3_s00c3_cd60& o) const { return x * o.x + y * o.y + z * o.z; }
-    float SquaredLength() const { return x * x + y * y + z * z; }
 };
 struct Matrix3 { float m[9]; };
-__forceinline Matrix3 Quaternion_ToMatrix(const Quaternion& q)   // 0x004a9b40
-{ Matrix3 m; ::SP::QuaternionToMatrix(*(::rw::math::fpu::Matrix33Template<float, 0>*)&m, *(const ::rw::math::fpu::QuaternionTemplate<float, 0>*)&q); return m; }
+// SP::QuaternionToMatrix (0x004a9b40) as retail calls it here: the matrix is returned by value.
+typedef Matrix3 (__cdecl *QuaternionToMatrixFn)(const Quaternion&);
+typedef ::rw::math::fpu::Matrix33Template<float, 0>& (__cdecl *QuaternionToMatrixOutFn)(::rw::math::fpu::Matrix33Template<float, 0>&, const ::rw::math::fpu::QuaternionTemplate<float, 0>&);
 struct ResourceKey {
     uint32_t instanceID, typeID, groupID;
     ResourceKey(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
 };
-struct Transform {
+struct XformMsg {
     int16_t mnFlags;            // +0x00
     int16_t mnTransformCount;   // +0x02
     Vector3_s00c3_cd60 mOffset;            // +0x04
     float   mfScale;            // +0x10
     Matrix3 mRotation;          // +0x14
-    Transform();                                // 0x434040
+    XformMsg();                                 // 0x434040
     void SetOffset(const Vector3_s00c3_cd60& v);           // 0x571d40
     void SetScale(float v) { mfScale = v; mnTransformCount++; }
     __forceinline void SetRotation(const Quaternion& q)
     {
-        mRotation = Quaternion_ToMatrix(q);
+        mRotation = ((QuaternionToMatrixFn)(QuaternionToMatrixOutFn)::SP::QuaternionToMatrix)(q);
         mnFlags |= 2;
         mnTransformCount++;
     }
@@ -987,8 +981,8 @@ class cIVisualEffect_s00c3_cd60 { public:
     virtual void Start(int hardStart) = 0;                                  // 0x08
     virtual int  Stop(int) = 0;
     virtual int  IsRunning() = 0;
-    virtual void SetRigidTransform(const Transform& t) = 0;
-    virtual void SetSourceTransform(const Transform& t) = 0;                // 0x18
+    virtual void SetRigidTransform(const XformMsg& t) = 0;
+    virtual void SetSourceTransform(const XformMsg& t) = 0;                // 0x18
     virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0;
     virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0;
     virtual void v3c() = 0; virtual bool v40() = 0;
@@ -1020,7 +1014,8 @@ namespace EA {
 template <class T> class AutoRefCount_s00c3_cd60 { public:
     T* mpObject;
     AutoRefCount_s00c3_cd60() : mpObject(0) {}
-    explicit AutoRefCount_s00c3_cd60(T* p);        // 0x61df40 (tool instance)
+    // 0x61df40 (tool instance). Out of line in retail, but the caller knows the body: it keeps the object in a register.
+    __declspec(noinline) explicit AutoRefCount_s00c3_cd60(T* p) : mpObject(p) { if (p) p->AddRef(); }
     ~AutoRefCount_s00c3_cd60() { if (mpObject) mpObject->Release(); }
     T** AsPPTypeParam();                // 0xa16f40
     T* operator->() const { return mpObject; }
@@ -1167,11 +1162,6 @@ namespace SP {
 class cStarManager_s00c3_cd60 { public: cEmpire_s00c3_cd60* GetEmpireByID(int id); };    // 0xba9370
 }
 namespace SP {
-class cGameViewManager { public:
-    int  GetAccessFlags();                                  // 0xff0420
-};
-}
-namespace SP {
 class cSPUIEventLog { public:
     uint32_t PostFeedbackEvent(uint32_t a, uint32_t b, const float* c, bool d, int e, void* f);   // 0xdd8640
 };
@@ -1213,7 +1203,7 @@ namespace SP {
 struct cMessageData {
     cMessageData(cLocomotiveObject_s00c3_cd60* obj, int);              // 0xad7a30
     ~cMessageData();                                        // 0xad7ad0
-    uint32_t pad[8];
+    uint32_t mData[12];                                     // 48 bytes: the constructor links the owner at +0x2c
 };
 }
 namespace SP {
@@ -1261,7 +1251,7 @@ namespace SP {
 extern "C" cAchievementsController* GetController_00675250() throw(...);         // 0x675250
 }
 namespace SP {
-cGameViewManager* GameViewManager();                        // 0x1015df0
+extern "C" void* GetHud();                                  // 0x01015df0, defined in SPGonzago/SPClassGetters.cpp
 }
 namespace SP {
 }
@@ -1271,6 +1261,7 @@ namespace SP {
 }
 namespace SP {
 extern "C" cMission* FUN_00b67700(int id) throw(...);                           // 0xb67700
+__forceinline cMission* AsRaidMission(int mission) { return FUN_00b67700(mission); }
 }
 namespace SP {
 }
@@ -5399,8 +5390,49 @@ cSPGameDataUFO::cSPGameDataUFO()
     ((Fn423650*)&mName)->f((void*)g_wsz_UninitUfoName, (void*)(g_wsz_UninitUfoName + length));
 }
 
-// @ 0x00c3cd60
+inline cSPVector3& cSPVector3::operator=(rw::math::fpu::Vector3Template<float, 0> const& v) { x = v.x; y = v.y; z = v.z; return *this; }
+
+// 0x00436ce0: a header inline that retail keeps out of line; cl still sees that it only reads the vector passed in.
+inline __declspec(noinline) cSPVector3 Vector3_Normalize(const cSPVector3& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    const float inverse = 1.0f / sqrtf(x * x + y * y + z * z);
+    return cSPVector3(x * inverse, y * inverse, z * inverse);
+}
+
 namespace SP {
+typedef ::rw::math::fpu::Vector3Template<float, 0> HitVector;
+typedef const ResourceKey* (__fastcall *EmpireUFOKeyFn)(void* empire);
+typedef bool (__fastcall *UFOTestFn)(Ufo* ufo);
+static __forceinline float Dot(const HitVector& a, const HitVector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSPVector3 Scaled(const HitVector& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline HitVector ScaledVector(const HitVector& v, const float& scale)
+{
+    const float x = v.x * scale, y = v.y * scale, z = v.z * scale;
+    HitVector r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static __forceinline HitVector Difference(const HitVector& a, const HitVector& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    HitVector r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static __forceinline void Accumulate(HitVector& sum, HitVector v)
+{
+    const float x = sum.x + v.x, y = sum.y + v.y, z = sum.z + v.z;
+    sum.x = x;
+    sum.y = y;
+    sum.z = z;
+}
+
+// @ 0x00c3cd60
 void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, int damageType, const Vector3_s00c3_cd60& direction, cCombatant_s00c3_cd60* pAttacker)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10 && mUFOType == 0)
@@ -5454,13 +5486,12 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     }
 
     if (GetUniverseContext() == 0 && damageType != 8) {
-        Vector3_s00c3_cd60 impulse = direction * damage;
-        float lengthSq = impulse.SquaredLength();
+        cSPVector3 impulse = Scaled(direction, damage);
+        const float lengthSq = Dot(impulse, impulse);
         if (lengthSq > 1.5258789e-05f) {
-            Vector3_s00c3_cd60 up;
-            Vector3_Normalize(&up, &GetPosition());
-            impulse -= up * up.Dot(impulse) * 0.9f;
-            Vector3_Normalize(&impulse, &impulse);
+            cSPVector3 up = Vector3_Normalize(GetPosition());
+            impulse = Difference(impulse, ScaledVector(ScaledVector(up, Dot(up, impulse)), 0.9f));
+            impulse = Vector3_Normalize(impulse);
             if (mbAtDestination)
                 mbRotateTowardsDestination = false;
             float scale1 = gpUFOTuning->mImpulseScale;
@@ -5469,13 +5500,9 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
             mbAtDestination = false;
             ((SP::cSPTimer*)&mHoverTimer)->Stop();
             float length = sqrtf(lengthSq);
-            float k1 = length * scale1 + base;
-            float k2 = length * scale2 + base;
-            Vector3_s00c3_cd60 a = impulse * k1;
-            mDestination += a;
-            Vector3_s00c3_cd60 b = impulse * k2;
-            mDamageVelocity += b;
-            mOffsetDueToDamage += b;
+            Accumulate(mDestination, Scaled(impulse, length * scale1 + base));
+            Accumulate(mDamageVelocity, Scaled(impulse, length * scale2 + base));
+            Accumulate(mOffsetDueToDamage, Scaled(impulse, length * scale2 + base));
         }
     }
 
@@ -5501,11 +5528,11 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     }
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode && attackerPoliticalID == SP::GetPlayerEmpireID()) {
-        cMission* mission = FUN_00b67700(mOwnerMission);
+        cMission* mission = AsRaidMission(mOwnerMission);
         if (!mission || !mission->mbIgnoreAwareness)
         {
-            cSimulatorUniverse* universe = cSimulatorUniverse::sInstance;
-            universe->AdjustAwareness(GetPoliticalID(), 5);
+            ::SimUniverse* universe = (::SimUniverse*)cSimulatorUniverse::sInstance;
+            universe->AdjustAwareness(GetPoliticalID(), (::eAwarenessAdjustment)5);
         }
     }
 
@@ -5514,12 +5541,12 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         if (mUFOType == 0) {
             SpaceGameGet()->f5180(10);
             GetController_00675250()->SetFlags(0xd456d958, 0x10, 1);
-            if (!((cHud_s00a9_8020*)GameViewManager())->IsActive() && !((EA::ResourceMan::DatabasePackedFile*)GameViewManager())->EA::ResourceMan::DatabasePackedFile::GetAccessFlags())
+            if (!((cHud_s00a9_8020*)SP::GetHud())->IsActive() && !((EA::ResourceMan::DatabasePackedFile*)SP::GetHud())->EA::ResourceMan::DatabasePackedFile::GetAccessFlags())
                 StartPlayerDeathSequence();
             ResourceKey key1(0, 0, 0);
             ResourceKey key2(0, 0, 0);
             ResourceKey key3(0, 0, 0);
-            PostUFOEvent(0x949ace8, 0, *(const ResourceKey*)FUN_00c326b0(SP::GetPlayerEmpire(), 0), &key3, 0, 0, &key2, &key1);
+            PostUFOEvent(0x949ace8, 0, *((EmpireUFOKeyFn)FUN_00c326b0)(SP::GetPlayerEmpire()), &key3, 0, 0, &key2, &key1);
             cSimulatorUniverse::sInstance->OnPlayerDeath(attackerPoliticalID);
         }
         else {
@@ -5548,7 +5575,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                     }
                     AutoRefCount effect;
                     if (((EA::Swarm::IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x3e2cc60, 0, effect.AsPPTypeParam())) {
-                        Transform transform;
+                        XformMsg transform;
                         transform.SetOffset(GetPosition());
                         effect->SetSourceTransform(transform);
                         effect->Start(0);
@@ -5558,7 +5585,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
             }
             else if (mUFOType != 0) {
                 if (GetPoliticalID() != -1 && attackerPoliticalID != -1) {
-                    cMission* mission = FUN_00b67700(mOwnerMission);
+                    cMission* mission = AsRaidMission(mOwnerMission);
                     if (!mission || !mission->mbIgnoreAwareness)
                         SP::RelationshipManager()->RecordEvent(GetPoliticalID(), attackerPoliticalID, SP::kRESpaceDestroyUFO, 1.0f);
                     cEmpire_s00c3_cd60* empire = ((cStarManager_s00c3_cd60*)SP::StarManager())->GetEmpireByID(GetPoliticalID());
@@ -5566,7 +5593,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                         ResourceKey key1(0, 0, 0);
                         ResourceKey key2(0, 0, 0);
                         ResourceKey key3(0, 0, 0);
-                        PostUFOEvent(0xbc7c7b37, empire, *(const ResourceKey*)FUN_00c326b0(empire, 0), &key3, 0, 0, &key2, &key1);
+                        PostUFOEvent(0xbc7c7b37, empire, *((EmpireUFOKeyFn)FUN_00c326b0)(empire), &key3, 0, 0, &key2, &key1);
                     }
                 }
             }
@@ -5581,7 +5608,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                 effect->SetIntParams(6, modelIDs, 2);
                 float radius = GetBoundingRadius();
                 effect->SetFloatParams(1, &radius, 1);
-                Transform transform;
+                XformMsg transform;
                 transform.SetRotation(GetOrientation());
                 transform.SetOffset(GetPosition());
                 transform.SetScale(radius);
@@ -5596,7 +5623,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     if (SP::GetCurrentGameMode() == SP::kSpaceMode && attackerPoliticalID == SP::GetPlayerEmpireID() && destroyed)
         GetController_00675250()->AutoTest(0x2a7c313d, 1);
 
-    if (mUFOType == 0 && ::FUN_00c372c0((Ufo*)this, 0)) {
+    if (mUFOType == 0 && ((UFOTestFn)::FUN_00c372c0)((Ufo*)this)) {
         if (((SP::cSPTimer*)SP::GetMissionManager())->IsRunning()) {
             cPlanet_s00c3_cd60* planet = ((cPlanet_s00c3_cd60*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
             if (planet && !((cHashTableD*)planet)->Contains(0x6627799)) {
@@ -6281,6 +6308,7 @@ namespace SP { extern "C" void* GetUFOKinestheticsTuning() throw(...); }
 
 // ---- migrated from slice s0105d790: cUFOLocomotion::KeepInsideObject / CollideWithObject ----
 struct PartTransform { void Invert(); };   // defined in SPBake/SPEditorBaker.cpp, 0x0040efa0
+struct Transform;
 struct SpatialObjS_s00b308f0 { void LocalToWorldTransform(Transform* out); };   // defined in SPGonzago/SPSpatialObject.cpp
 namespace mig_s0105d790 {
 

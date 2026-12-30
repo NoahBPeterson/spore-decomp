@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCityWalls.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#define RW_MATH_CONSTRUCTORS    // the vector and quaternion constructors of the original (rw/math/fpu/VectorTemplates.h)
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
@@ -17,8 +18,11 @@
 #include "SP/LoadSaveHelp.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cPlanetModel.h"
 #include "SP/NoOp.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Template<float, 0> VectorValue;   // what the vector operators return
 
 // Simulator serializer callbacks defined in SPGonzago/SmallFunctions.cpp and SPMissionManagerBase.cpp (no shared header).
 struct IRefLite;  // global, from SP/MissionMgr.h
@@ -36,6 +40,13 @@ struct SpVector {
     Vector3* mpCapacity;
     uint8_t  mAllocator[8];
 };
+struct GateList {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    uint8_t     mAllocator[8];
+    cSPVector3& operator[](int n) { return mpBegin[n]; }
+};
 struct ISub34 {
 virtual void v00();
 virtual void v04();
@@ -48,7 +59,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual Vector3* v2c();                       // 0x2c  position
+    virtual const cSPVector3& GetPosition();      // 0x2c
     virtual void v30();
     virtual void v34();
     virtual void v38();
@@ -76,6 +87,8 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
+extern "C" int __cdecl TerrainFlagForType(int kind, const Vector3* p) throw(...);   // 0x00c9e8e0
+extern const cSPVector3 kNoPosition;                                                // 0x0168c420
 struct cCityWalls {
     void*    vtbl_a;             // 0x000
     void*    vtbl_b;             // 0x004
@@ -88,9 +101,9 @@ struct cCityWalls {
     SpVector mDockSlots;         // 0x110
     SpVector field_124;          // 0x124
     uint8_t  pad_138[0x198 - 0x138];
-    SpVector field_198;          // 0x198
+    GateList mGates;             // 0x198
     uint8_t  pad_1ac[0x254 - 0x1ac];
-    uint32_t field_254;          // 0x254
+    int      mWallSize;          // 0x254
     float    mInnerRadius;       // 0x258
     float    mOuterRadius;       // 0x25c
     float    field_260;          // 0x260
@@ -102,6 +115,7 @@ struct cCityWalls {
 
     ISub34* Sub() const { return (ISub34*)sub34; }
     ISub34* CitySub() const { return (ISub34*)(field_264 + 0x120); }
+    const cSPVector3& CityPosition() const { return CitySub()->GetPosition(); }
 
     void    FUN_00bec060();                       // 0x00bec060
     uint32_t PointInsideWall(const Vector3& p);            // 0x00bec0f0
@@ -109,8 +123,8 @@ struct cCityWalls {
     Vector3 GetCenter();                                  // 0x00bec190
     Vector3 GetInnerGatePosition(int idx);                // 0x00bec1c0
     Vector3 GetGatePosition(int idx);                     // 0x00bec2d0
-    Vector3* RequestGatePosition(Vector3* out, int idx, int kind);  // 0x00bec460
-    Vector3* FindNearestPosition(Vector3* out, const Vector3* ref, int kind); // 0x00bec660
+    cSPVector3 RequestGatePosition(int gate, int kind);                         // 0x00bec460
+    cSPVector3 FindNearestPosition(const cSPVector3& position, int kind);       // 0x00bec660
     void    UpdateGatePosition(int idx);                  // 0x00bec790
     bool GetIsWallBuilt();                                // 0x00bec860
 };
@@ -221,16 +235,74 @@ extern "C" cSerializerDesc g_serializerDescs[8];   // 0x156f588
     }
 // ---- items of slice s0132ea70 end
 
+inline VectorValue operator-(const cSPVector3& a, const cSPVector3& b) { return VectorValue(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline VectorValue operator+(const cSPVector3& a, const cSPVector3& b) { return VectorValue(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline VectorValue operator*(const cSPVector3& v, float s) { return VectorValue(v.x * s, v.y * s, v.z * s); }
+inline bool operator!=(const cSPVector3& a, const cSPVector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+inline float Length(const VectorValue& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+inline cSPVector3& operator+=(cSPVector3& a, const VectorValue& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+inline cSPVector3 Normalized(const cSPVector3& v)
+{
+    const cSPVector3 unit = v * (1.0f / sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z) + 1e-8f));
+    return unit;
+}
+
 // @ 0x00bec140
 uint32_t cCityWalls::PointInsideInnerWall(const Vector3& p)
 {
-    Vector3* c = Sub()->v2c();
+    const Vector3* c = &Sub()->GetPosition();
     float dx = p.x - c->x;
     float dy = p.y - c->y;
     float dz = p.z - c->z;
     if ((float)sqrt((double)(dx * dx + dy * dy + dz * dz)) < mInnerRadius)
         return true;
     return false;
+}
+
+// @ 0x00bec460
+// Where to stand to pass a gate: outside the wall, moved out until the ground suits the kind of traveller.
+cSPVector3 cCityWalls::RequestGatePosition(int gate, int kind)
+{
+    const cSPVector3 offset = mGates[gate] - CitySub()->GetPosition();
+    const cSPVector3 direction = Normalized(offset);
+    cSPVector3 position = CityPosition() + direction * mOuterRadius;
+
+    // with these two walls gate 3 is the only one for kind 1, and not for kind 0
+    if (mWallSize == 2 || mWallSize == 3) {
+        if (kind == 0) {
+            if (gate == 3)
+                return kNoPosition;
+        } else if (kind == 1) {
+            if (gate != 3)
+                return kNoPosition;
+        }
+    }
+
+    for (int i = 0; i < 8; ++i) {
+        if ((char)TerrainFlagForType(kind, &position))
+            return SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(position);
+        position += direction * 4.0f;
+    }
+    return kNoPosition;
+}
+
+// @ 0x00bec660
+// The gate position nearest to a point, or kNoPosition.
+cSPVector3 cCityWalls::FindNearestPosition(const cSPVector3& position, int kind)
+{
+    float nearestDistance = 3.402823466e38f;
+    cSPVector3 nearest = kNoPosition;
+    for (int i = 0; i < 6; ++i) {
+        const cSPVector3 gate = RequestGatePosition(i, kind);
+        if (gate != kNoPosition) {
+            const float distance = Length(gate - position);
+            if (nearestDistance > distance) {
+                nearestDistance = distance;
+                nearest = gate;
+            }
+        }
+    }
+    return nearest;
 }
 
 // @ 0x0132ea70
