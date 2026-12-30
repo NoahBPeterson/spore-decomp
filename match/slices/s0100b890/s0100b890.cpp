@@ -30,23 +30,23 @@ struct ResourceKey {
     ResourceKey() : instanceID(0), typeID(0), groupID(0) {}
 };
 
-struct Vector3 {
-    float x, y, z;
-    Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+struct Quaternion {
+    float x, y, z, w;
+    Quaternion() {}
+    Quaternion(const Quaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
 };
-struct Quaternion { float x, y, z, w; };
-// 3 rows of 4 floats (the 4th column is padding)
-struct Matrix34 { float m[3][4]; };
+// a camera frame: 3 rotation rows of 4 floats (the 4th column is padding) and the position
+struct Matrix44 { float m[3][4]; float mPosition[4]; };
 struct Matrix3 {
     float m[3][3];
-    explicit Matrix3(const Matrix34& s)
+    __forceinline explicit Matrix3(const Matrix44& s)
     {
         m[0][0] = s.m[0][0]; m[0][1] = s.m[0][1]; m[0][2] = s.m[0][2];
         m[1][0] = s.m[1][0]; m[1][1] = s.m[1][1]; m[1][2] = s.m[1][2];
         m[2][0] = s.m[2][0]; m[2][1] = s.m[2][1]; m[2][2] = s.m[2][2];
     }
 };
-Quaternion* MatrixToQuaternion(Quaternion* out, const Matrix3* m);   // 0x0046D660 (cdecl, two arguments; returns out)
+Quaternion MatrixToQuaternion(const Matrix3& m);   // 0x0046D660 (cdecl, hidden result pointer)
 
 // Refcounted interfaces: Release is slot 1 (IUnknown-like) or slot 2 (classes
 // with a virtual dtor in slot 0).
@@ -79,6 +79,19 @@ public:
         }
         return *this;
     }
+    // operator= as the out-of-line call the original makes where it drops the planet impostor (0x00576650)
+    __declspec(noinline) AutoRefCount& Set(T* p)
+    {
+        if (p != mpObject) {
+            T* const pTemp = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
     T** AsPPTypeParam()
@@ -97,9 +110,7 @@ struct Variant {
     uint32_t mData[4];
     uint16_t mFlags;   // +0x10
     uint16_t mType;    // +0x12
-    uint16_t m14;
-    uint16_t m16;
-    Variant() : mFlags(0), m16(0) {}
+    Variant() : mFlags(0), mType(0) {}
     ~Variant()
     {
         if (mFlags & 4)
@@ -227,6 +238,7 @@ struct cEmpire {
     uint32_t mFlags;                            // +0x50
     uint32_t pad54[12];
     uint32_t mPoliticalID;                      // +0x84
+    uint32_t GetPoliticalID() const { return mPoliticalID; }
     int GetMoney();                             // 0x00C30CB0
     void AddMoney(int amount);                  // 0x00C31A00
     bool IsAlly();                              // 0x00C308B0
@@ -319,6 +331,11 @@ struct cImageWriter : public RefCounted1 {      // new("Simulator") 0x30 bytes, 
     } mResource;
     uint32_t pad1c[5];
     cImageWriter();   // 0x009986e0 (equiv t3)
+    void SetImage(void* image)
+    {
+        mpImage = image;
+        AddRef();
+    }
 };
 struct cSpeciesProfile : public RefCounted1 {
     const ResourceKey& GetKey();                // 0x00C0BC00
@@ -348,13 +365,30 @@ struct cStarList {
     uint32_t mpCapacity;
     uint32_t mAllocator;
 };
+// The vector's copy constructor and destructor are called, but their bodies are visible to the callers: the loops
+// over a vector keep its begin and end pointers in registers.
+void* AllocStars(int size);
+void FreeStars(void* p);
+cStarRecord** CopyStars(cStarRecord** first, cStarRecord** last, cStarRecord** dest);
 struct cStarVector {                            // eastl::vector<AutoRefCount<cStarRecord>, sp_vector_allocator>
     AutoRefCount<cStarRecord>* mpBegin;
     AutoRefCount<cStarRecord>* mpEnd;
     AutoRefCount<cStarRecord>* mpCapacity;
-    uint32_t mAllocator;
-    cStarVector(const cStarList& x);            // 0x00BA95A0
-    ~cStarVector();                             // 0x00AE6970
+    uint32_t mAllocator[2];
+    __declspec(noinline) cStarVector(const cStarList& x)            // 0x00BA95A0
+    {
+        int n = (int)(x.mpEnd - x.mpBegin);
+        mpBegin = (AutoRefCount<cStarRecord>*)AllocStars(n * 4);
+        mpCapacity = mpBegin + n;
+        mpEnd = (AutoRefCount<cStarRecord>*)CopyStars(x.mpBegin, x.mpEnd, (cStarRecord**)mpBegin);
+    }
+    __declspec(noinline) ~cStarVector()                             // 0x00AE6970
+    {
+        for (AutoRefCount<cStarRecord>* p = mpBegin; p < mpEnd; ++p)
+            p->~AutoRefCount();
+        if (mpBegin)
+            FreeStars(mpBegin);
+    }
     int size() const { return (int)(mpEnd - mpBegin); }
     AutoRefCount<cStarRecord>& operator[](int i) { return mpBegin[i]; }
 };
@@ -417,12 +451,12 @@ struct cColonyLauncher {
     int GetState();                             // 0x00985E40
 };
 struct cTerrainCameraController {
-    Vector3 SetOrientation(const Quaternion* q, bool bSnap);       // 0x00B12DD0 (hidden result pointer, quaternion, flag: ret 12)
-    void ResetInterpolation(Vector3 v);                // 0x00B10760
-    Matrix34 GetFrame();                               // 0x00B13790
+    void SetPositionAndOrientation(const float* position, const Quaternion& q, bool bSnap); // 0x00B12DD0
+    void ResetInterpolation(float heading, float pitch, float distance); // 0x00B10760
+    Matrix44 GetFrame();                               // 0x00B13790
 };
 struct cSPSpacePlanetCameraController {
-    Matrix34 GetFrame();                               // 0x01017200
+    Matrix44 GetFrame();                               // 0x01017200
 };
 struct cICameraController;
 struct ICameraManager {
@@ -482,12 +516,17 @@ bool CanBanObject(cGameData* p);                // 0x00DD18B0
 bool CanBanObject2(cGameData* p);               // 0x00E09AD0
 void ShowConfirmationDialog(void* p);           // 0x00DD1AA0 cUIBanningContent
 void ShowConfirmationDialog2(void* p);          // 0x00E09BF0
+inline void* CastToBannable(RefCounted1* object)
+{
+    return object ? ((IUnknownCast*)object)->Cast(0x17f243b) : 0;
+}
 cCity* CastToCity(cGameData* p);                // 0x00AC86D0
 cBuildingC* CastToBuilding(AutoRefCount<cGameData>* p);        // 0x00B67760
 cVehicle* CastToVehicle(AutoRefCount<cGameData>* p);           // 0x00B67780
 cBuildingWithFrame* CastToBuilding2(AutoRefCount<cGameData>* p); // 0x01002E10
-void PostSpaceEvent(uint32_t id, void* p2, const ResourceKey* k3, ResourceKey* k4,
-                    void* p5, int p6, ResourceKey* k7, ResourceKey* k8);   // 0x00E39AB0
+void PostSpaceEvent(uint32_t id, void* p2, const ResourceKey& k3, const ResourceKey& k4 = ResourceKey(),
+                    void* p5 = 0, int p6 = 0, const ResourceKey& k7 = ResourceKey(),
+                    const ResourceKey& k8 = ResourceKey()); // 0x00E39AB0
 void SetGameFlag(const char* name, uint32_t id, int value);    // 0x01041C50
 void ShowSpaceMessage(uint32_t id, int);        // 0x01043500
 cThumbnailMarker* CastResource(AutoRefCount<cResourceObject>* p);   // 0x00421F60
@@ -600,20 +639,6 @@ public:
     bool mWasEditCreature;                                  // +0x76
 };
 
-// Bit 6 of cEmpire::mFlags marks an empire whose thumbnail is already known.
-static __forceinline bool EmpireThumbnailReady(cEmpire* empire)
-{
-    ResourceKey key = empire->GetVisuals()->mKey;
-    key.typeID = 0x30bdee3;
-    bool ready = false;
-    AutoRefCount<cResourceObject> res;
-    if (GetResourceManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
-        AutoRefCount<cThumbnail> thumb((cThumbnail*)CastResource(&res));
-        ready = thumb->IsReady();
-    }
-    return ready;
-}
-
 // @ 0x0100b890
 bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
 {
@@ -669,22 +694,26 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
         uint32_t editorID = em->mEditorID;
         if (editorID == 0x9ea3031a || editorID == 0x372e2c04 || editorID == 0xccc35c46 ||
             editorID == 0x65672ade || editorID == 0x4178b8e8) {
-            AutoRefCount<cSpaceInventoryItem> item;
             if (!em->mbSaved) {
+                AutoRefCount<cSpaceInventoryItem> item;
                 SpeciesManager()->MakeInventoryItemFromSpecies(item.AsPPTypeParam(), em->mKey, 5, 0);
                 inventory->AddItem(item, 0, 1);
             }
             else {
-                if (ToolManager()->CreateToolFromToolID(
-                        mWasEditCreature ? k_CreatureEdit : k_CreatureCreate, item.AsPPTypeParam())) {
+                AutoRefCount<cSpaceInventoryItem> item;
+                bool bCreated;
+                if (mWasEditCreature)
+                    bCreated = ToolManager()->CreateToolFromToolID(k_CreatureEdit, item.AsPPTypeParam());
+                else
+                    bCreated = ToolManager()->CreateToolFromToolID(k_CreatureCreate, item.AsPPTypeParam());
+                if (bCreated) {
                     item->m7c = 1;
                     mPlayerInventory->AddItem(item, 0, 1);
                 }
             }
         }
         if (em->mEditorID == 0x98e03c0d) {
-            ResourceKey k1, k2, k3;
-            PostSpaceEvent(0x8efe000f, 0, &em->mKey, &k3, 0, 0, &k2, &k1);
+            PostSpaceEvent(0x8efe000f, 0, em->mKey);
         }
         return false;
     }
@@ -694,7 +723,8 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
             uint32_t id = msg->GetArgs()->GetAt(0)->GetUInt32();
             cGameData* object = GetGameData(id);
             SelectGameData(id);
-            mpSelectedObject = CastToCityHall(object);
+            cGameData* cityHall = CastToCityHall(object);
+            mpSelectedObject = cityHall;
         }
         break;
 
@@ -719,8 +749,7 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
             NounManager()->RemoveCity(city);
             AutoRefCount<cSPSpaceToolData> tool;
             ToolManager()->CreateToolFromToolID(k_placecolony, (cSpaceInventoryItem**)tool.AsPPTypeParam());
-            float scale = SpaceToolValues()->GetPriceScale();
-            GetPlayerEmpire()->AddMoney((int)(tool->GetUseCost() * scale));
+            GetPlayerEmpire()->AddMoney((int)(tool->GetUseCost() * SpaceToolValues()->GetPriceScale()));
         }
         mpSelectedObject = 0;
         break;
@@ -766,8 +795,7 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
             RefCounted1* terrain = 0;
             if (sphere && sphere->mpTerrainData)
                 terrain = sphere->mpTerrainData;
-            AutoRefCount<cEditorLaunchData> data;
-            data = new ("App", 0, 0, 0, 0) cEditorLaunchData();
+            AutoRefCount<cEditorLaunchData> data(new ("App", 0, 0, 0, 0) cEditorLaunchData());
             data->mEditorID = 0xb7af8ff8;
             data->mpTerrain = terrain;
             data->m34 = false;
@@ -787,10 +815,7 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
             mWasEditCreature = true;
             AutoRefCount<cSpeciesProfile> species((cSpeciesProfile*)msg->mParam1);
             if (species) {
-                const ResourceKey& key = species->GetKey();
-                uint32_t instanceID = key.instanceID;
-                uint32_t typeID = key.typeID;
-                uint32_t groupID = key.groupID;
+                ResourceKey key = species->GetKey();
                 if (mPlayerInventory)
                     mPlayerInventory->SetActiveTool();
                 cTerrainSphere* sphere = NounManager()->GetCurrentTerrainSphere();
@@ -798,12 +823,9 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
                 if (sphere && sphere->mpTerrainData)
                     terrain = sphere->mpTerrainData;
                 GetAchievements()->AutoTest(0xc287732e, 1);
-                AutoRefCount<cEditorLaunchData> data;
-                data = new ("App", 0, 0, 0, 0) cEditorLaunchData();
+                AutoRefCount<cEditorLaunchData> data(new ("App", 0, 0, 0, 0) cEditorLaunchData());
                 data->mEditorID = 0xb7af8ff8;
-                data->mSpeciesKey.instanceID = instanceID;
-                data->mSpeciesKey.typeID = typeID;
-                data->mSpeciesKey.groupID = groupID;
+                data->mSpeciesKey = key;
                 data->mpTerrain = terrain;
                 data->m34 = false;
                 data->m36 = false;
@@ -869,37 +891,55 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
             other = empireB;
         if (empireB == GetPlayerEmpire())
             other = empireA;
-        if (!other)
-            return false;
+        if (other) {
+            MessageServer()->PostMSG4(0x43f2585, 0, 0, 0);
+            GetUFOSimulator()->AddPosseMember(other->GetPoliticalID(), 1);
+            cCachedEventData* cached = mCachedEventData;
+            if (cached) {
+                cached->SetEvent(1, 1);
+                if (other->IsAlly())
+                    cached->SetEvent(0x10, 1);
+            }
+            cEmpireIDList* allies = GetPlayerEmpire()->GetAllies();
+            cAllianceEvent* event = CreateAllianceEvent(2);
+            event->SetType(8);
+            event->m0c->mCount = (int)(allies->mpEnd - allies->mpBegin);
+            RelationshipManager()->RecordEvent(other->GetPoliticalID(), GetPlayerEmpireID(), 0x526e524, 1.0f);
 
-        MessageServer()->PostMSG4(0x43f2585, 0, 0, 0);
-        GetUFOSimulator()->AddPosseMember(other->mPoliticalID, 1);
-        cCachedEventData* cached = mCachedEventData;
-        if (cached) {
-            cached->SetEvent(1, 1);
-            if (other->IsAlly())
-                cached->SetEvent(0x10, 1);
+            // Bit 6 of cEmpire::mFlags marks an empire whose thumbnail is already known.
+            bool readyA = (empireA->mFlags >> 6) & 1;
+            bool readyB = (empireB->mFlags >> 6) & 1;
+            if (!readyA) {
+                ResourceKey key = empireA->GetVisuals()->mKey;
+                key.typeID = 0x30bdee3;
+                AutoRefCount<cResourceObject> res;
+                if (GetResourceManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
+                    AutoRefCount<cThumbnail> thumb((cThumbnail*)CastResource(&res));
+                    readyA = thumb->IsReady();
+                }
+            }
+            if (!readyB) {
+                ResourceKey key = empireB->GetVisuals()->mKey;
+                key.typeID = 0x30bdee3;
+                AutoRefCount<cResourceObject> res;
+                if (GetResourceManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
+                    AutoRefCount<cThumbnail> thumb((cThumbnail*)CastResource(&res));
+                    readyB = thumb->IsReady();
+                }
+            }
+            if (readyA && readyB)
+                GetAchievements()->AutoTest(0x4106aa7d, 1);
+
+            PostSpaceEvent(0x36d9282b, other, ResourceKey(), ResourceKey(), other->GetHomePlanet()->GetStarRecord());
+            SpaceGfx()->AllianceGraphCreate();
         }
-        cEmpireIDList* allies = GetPlayerEmpire()->GetAllies();
-        cAllianceEvent* event = CreateAllianceEvent(2);
-        event->SetType(8);
-        event->m0c->mCount = (int)(allies->mpEnd - allies->mpBegin);
-        RelationshipManager()->RecordEvent(other->mPoliticalID, GetPlayerEmpireID(), 0x526e524, 1.0f);
-
-        bool readyA = (empireA->mFlags >> 6) & 1;
-        bool readyB = (empireB->mFlags >> 6) & 1;
-        if (!readyA)
-            readyA = EmpireThumbnailReady(empireA);
-        if (!readyB)
-            readyB = EmpireThumbnailReady(empireB);
-        if (readyA && readyB)
-            GetAchievements()->AutoTest(0x4106aa7d, 1);
-
-        ResourceKey k1, k2, k3, k4;
-        PostSpaceEvent(0x36d9282b, other, &k3, &k4, other->GetHomePlanet()->GetStarRecord(), 0, &k2, &k1);
-        SpaceGfx()->AllianceGraphCreate();
         return false;
     }
+
+    case kMsgContactObject:
+        if (GetCurrentGameMode() != &g_SpaceGameMode)
+            GetUFOSimulator()->ContactEmpire(((cGameData*)msg->mParam1)->GetPoliticalID(), 0);
+        return false;
 
     case kMsgEmpireContact: {
         cEmpire* empireA = (cEmpire*)msg->mParam1;
@@ -910,16 +950,13 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
         if (empireB == GetPlayerEmpire())
             other = empireA;
         if (other && GetUFOSimulator()->CanContact(other))
-            GetUFOSimulator()->ContactEmpire(other->mPoliticalID, 0);
+            GetUFOSimulator()->ContactEmpire(other->GetPoliticalID(), 0);
         return false;
     }
 
     case kBanObjectCommand: {
         RefCounted1* object = msg->GetArgs()->GetAt(0)->GetObject();
-        if (object)
-            ShowConfirmationDialog(((IUnknownCast*)object)->Cast(0x17f243b));
-        else
-            ShowConfirmationDialog(0);
+        ShowConfirmationDialog(CastToBannable(object));
         break;
     }
 
@@ -987,34 +1024,26 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
             IResourceManager* resourceManager = GetResourceManager();
             uint32_t saveArea = GetSaveArea(0x31389b5);
             void* image = mPlanetImpostor->GetImage();
-            const ResourceKey& planetKey = PlanetModel()->GetPlanetKey();
-            uint32_t instanceID = planetKey.instanceID;
-            uint32_t groupID = planetKey.groupID;
+            ResourceKey key = PlanetModel()->GetPlanetKey();
             if (image && resourceManager) {
                 AutoRefCount<cImageWriter> writer(new ("Simulator", 0, 0, 0, 0) cImageWriter());
                 cImageWriter::cResource* res = writer ? &writer->mResource : 0;
-                writer->mpImage = image;
-                writer->AddRef();
-                res->mKey.instanceID = instanceID;
-                res->mKey.typeID = 0x2f7d0004;
-                groupID = (groupID & 0xffffff01) | 1;
-                res->mKey.groupID = groupID;
+                writer->SetImage(image);
+                key.typeID = 0x2f7d0004;
+                key.groupID = (key.groupID & 0xffffff01) | 1;
+                res->mKey = key;
                 resourceManager->WriteResource(res, 0, saveArea, mSaveField44, 0);
-                writer->mpImage = 0;
-                writer->AddRef();
-                GetImageCache()->SetImage(instanceID, groupID, mPlanetImpostor, 0);
+                writer->SetImage(0);
+                GetImageCache()->SetImage(key.instanceID, key.groupID, mPlanetImpostor, 0);
             }
-            mPlanetImpostor = 0;
+            mPlanetImpostor.Set(0);
         }
         mImpostorSaved = true;
         return true;
 
     case kMsgBan2Command: {
         RefCounted1* object = msg->GetArgs()->GetAt(0)->GetObject();
-        if (object)
-            ShowConfirmationDialog2(((IUnknownCast*)object)->Cast(0x17f243b));
-        else
-            ShowConfirmationDialog2(0);
+        ShowConfirmationDialog2(CastToBannable(object));
         break;
     }
 
@@ -1053,11 +1082,6 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
         return false;
     }
 
-    case kMsgContactObject:
-        if (GetCurrentGameMode() != &g_SpaceGameMode)
-            GetUFOSimulator()->ContactEmpire(((cGameData*)msg->mParam1)->GetPoliticalID(), 0);
-        return false;
-
     case kMsgColonyViewEnter:
         if (msg)
             msg->GetArgs()->GetAt(1);
@@ -1076,22 +1100,20 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
                     cSPSpacePlanetCameraController* planetCamera =
                         CastToPlanetCamera(App()->GetCameraManager()->GetActiveCameraController());
                     if (planetCamera) {
-                        Matrix34 frame = planetCamera->GetFrame();
+                        Matrix44 frame = planetCamera->GetFrame();
                         CameraModeManager()->SetMode(0xebb801);
                         cTerrainCameraController* camera =
                             CastToTerrainCamera(App()->GetCameraManager()->GetActiveCameraController());
                         Matrix3 rotation(frame);
-                        Quaternion rotationQuat;
-                        camera->SetOrientation(MatrixToQuaternion(&rotationQuat, &rotation), true);
-                        camera->SetOrientation(&building->mOrientation.GetOrientation(), false);
-                        camera->ResetInterpolation(Vector3(0.0f, 0.0f, 0.0f));
+                        camera->SetPositionAndOrientation(frame.mPosition, MatrixToQuaternion(rotation), true);
+                        camera->SetPositionAndOrientation(frame.mPosition, building->mOrientation.GetOrientation(), false);
+                        camera->ResetInterpolation(0.0f, 0.0f, 0.0f);
                     }
                     else
                         CameraModeManager()->SetMode(0xebb801);
                     mCommunityEditor->Activate(city, 0);
-                    if (!msg)
-                        return false;
-                    mCommunityEditor->SetMode(0);
+                    if (msg)
+                        mCommunityEditor->SetMode(0);
                 }
             }
         }
@@ -1100,7 +1122,9 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
     case kMsgColonyViewExit:
         if (mCommunityEditor->IsActive()) {
             mCommunityEditor->Deactivate(0, 1);
-            CastToTerrainCamera(App()->GetCameraManager()->GetActiveCameraController())->GetFrame();
+            cTerrainCameraController* camera =
+                CastToTerrainCamera(App()->GetCameraManager()->GetActiveCameraController());
+            Matrix44 frame = camera->GetFrame();
             CameraModeManager()->SetMode(0x1103193);
             CastToPlanetCamera(App()->GetCameraManager()->GetActiveCameraController());
             if (mpSelectedObject) {

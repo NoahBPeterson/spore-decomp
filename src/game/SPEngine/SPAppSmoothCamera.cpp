@@ -1392,3 +1392,6 @@ cSPVector3 g_kVec3Zero3;  // 0x016389dc
 
 // @ 0x012161c0 __unwindfunclet$?Reset@cSmoothCameraController@@UAEXXZ$0
 // (the unwind funclet the compiler emits for the function at 0x007de7d0)
+
+// @ 0x01216170 __unwindfunclet$?ConfigUpdated@cSmoothCameraController@@UAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007dd880)

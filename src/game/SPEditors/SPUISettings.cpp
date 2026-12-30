@@ -4507,11 +4507,14 @@ bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
     if (!pMsg->mpSource) return false;
     BtnWin14* btn = pMsg->mpSource->vt0c(0x8ed27e7a);
     if (!btn) return false;
-    uint32_t key;
     if (btn->vt10()->vt1c() == 0x5b591c0) {
-      key = 0x46170a2;
+      mData.FUN_00564a10(0x46170a2) = pMsg->mParam14;
+      if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
+        mData.FUN_00564a10(0x472a9c4) = 0;
     } else if (btn->vt10()->vt1c() == 0x6f20fb8) {
-      key = 0x46170a5;
+      mData.FUN_00564a10(0x46170a5) = pMsg->mParam14;
+      if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
+        mData.FUN_00564a10(0x472a9c4) = 0;
     } else {
       if (pMsg->mParam14 == 0) return false;
       if (btn->vt18() != 3) return false;
@@ -4523,9 +4526,6 @@ bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
       on_data_changed();
       return true;
     }
-    mData.FUN_00564a10(key) = pMsg->mParam14;
-    if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
-      mData.FUN_00564a10(0x472a9c4) = 0;
     on_data_changed();
     return true;
   }

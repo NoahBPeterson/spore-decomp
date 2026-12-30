@@ -1376,3 +1376,6 @@ void cLocaleManager::BroadcastLocaleChange(unsigned int arg)
 
 // @ 0x0120d2c0 __unwindfunclet$?SetLocale@cLocaleManager@SP@@QAE_NABUFixedString16@eastl@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00697710)
+
+// @ 0x0120d190 __unwindfunclet$?Load@cLocaleManager@SP@@QAE_NABUFixedString16@eastl@@_N@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00696c80)

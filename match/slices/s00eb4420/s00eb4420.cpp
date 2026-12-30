@@ -1,290 +1,285 @@
-// Slice s00eb4420: 0x00EB4420, a per-frame transform builder for a (creature/vehicle) view that
-// switches on a camera/placement mode (+0x14, 0..4), computing an orientation quaternion and
-// writing a cSPTransform (also stored at +0x174).
-// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc)
+// The view transform of cView (its owner calls it every tick): builds the camera transform of the current mode from the
+// target orientation, the heading / pitch / roll offsets and the distance, keeps the camera above the planet's ground
+// and water, and stores a copy in mTransform.
 #include "types.h"
+#include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "cSPQuaternion.h"
+
+#include "SP/cPlanetModel.h"
+#include "SP/cTerrainMapSet.h"
+#include "SP/cITerrainSphere.h"
+
 #include <math.h>
 
-struct Vec3 { float x, y, z; };
-struct Quat { float x, y, z, w; };
-struct Matrix3 { float m[3][3]; };
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef cSPQuaternion Quaternion;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
-struct cSPTransform {
-    uint16_t mFlags;
-    uint16_t mModificationCount;
-    Vec3     mOffset;
-    float    mScale;
-    Matrix3  mRotation;
-
-    cSPTransform& operator=(const cSPTransform& other);   // 0x00537DC0
-    void Rotate(float angle);                             // 0x006B9050
-    void RotateY(float angle);                            // 0x004099B0
-    void PreRotateX(float angle);                         // 0x005A2D90
-
-    void SetOffset(float x, float y, float z) {
-        mOffset.x = x; mOffset.y = y; mOffset.z = z;
-        mFlags |= 4; mModificationCount++;
-    }
-    void AddOffset(const Vec3& v) {
-        mOffset.x += v.x; mOffset.y += v.y; mOffset.z += v.z;
-        mFlags |= 4; mModificationCount++;
-    }
-    // offset += rotation * (v * scale)
-    void PreTranslate(float vx, float vy, float vz) {
-        float x = mScale * vx;
-        float y = mScale * vy;
-        float z = mScale * vz;
-        mOffset.x = (mRotation.m[2][0] * z + mRotation.m[1][0] * y + x * mRotation.m[0][0]) + mOffset.x;
-        mOffset.y = (mRotation.m[0][1] * x + mRotation.m[2][1] * z + mRotation.m[1][1] * y) + mOffset.y;
-        mOffset.z = (mRotation.m[0][2] * x + mRotation.m[2][2] * z + mRotation.m[1][2] * y) + mOffset.z;
-        mFlags |= 4; mModificationCount++;
-    }
-    void SetRotation(const Matrix3* m) {
-        mRotation = *m;
-        mFlags |= 2; mModificationCount++;
-    }
+inline cSPVector3& cSPVector3::operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+// What the vector operators return: unlike cSPVector3 it has no copy constructor.
+struct VectorValue : Vector3 {
+    VectorValue() {}
+    VectorValue(float px, float py, float pz) { x = px; y = py; z = pz; }
 };
-
-struct cTerrainMapSet {
-    char  _pad[0x34];
-    float mRadius, mMaxHeight, mWaterHeight;
-    float GetHeightAt(const Vec3* pos);       // SP::cTerrainMapSet::GetHeightAt 0x00F927C0
-};
-struct IMapSetProvider { virtual void v0(); virtual void v1(); virtual void v2(); virtual cTerrainMapSet* GetMapSet(); };
-struct cPlanetModel { char _pad[0x24]; IMapSetProvider* mpTerrain; };
-cPlanetModel* PlanetModel();                                   // 0x00B3D350
-
-Matrix3* __cdecl MatrixFromQuat(Matrix3* out, const Quat* q);  // 0x004A9B40
-Vec3*    __cdecl normalized_safe(Vec3* out, const Vec3* in);   // SP::normalized_safe 0x00449C20
-Quat*    __cdecl QuaternionFromFacingAndUp(Quat* out, const Vec3* facing, const Vec3* up);  // 0x0069B600
-void     __cdecl Vector3_Normalize(Vec3* out, const Vec3* in); // 0x00436CE0
-char     __cdecl Vector3Equal(const Vec3* a, const Vec3* b);   // 0x004232C0
-float    __stdcall DistSq(float, float, float, float, float, float);   // 0x00EB3220
-extern Vec3 gAxes[3];                                          // 0x015A940C
-
-struct cView {
-    char    _pad00[0x14];
-    int     mMode;                 // +0x14
-    float   mF18, mF1C, mF20;
-    char    _pad24[0x8];
-    float   mF2C, mF30, mF34;
-    char    _pad38[0x8];
-    float   mF40, mF44, mF48;
-    char    _pad4c[0x8];
-    Vec3    mPos;                  // +0x54
-    Vec3    mTarget;               // +0x60
-    char    _pad6c[0xc];
-    bool    mbPlanet;              // +0x78
-    char    _pad79[0xf0 - 0x79];
-    float   mDistance;             // +0xf0
-    char    _padf4[0x109 - 0xf4];
-    bool    mbKeepFacing;          // +0x109
-    bool    mbSnapOrient;          // +0x10a
-    char    _pad10b;
-    float   mF10C;                 // +0x10c
-    char    _pad110[0x8];
-    Vec3    mFacing;               // +0x118
-    Vec3    mUp;                   // +0x124
-    Quat    mQuatA;                // +0x130
-    Quat    mQuatB;                // +0x140
-    Quat    mQuatC;                // +0x150
-    char    _pad160[0x1a0 - 0x160];   // cSPTransform at +0x174 (overlaps mAltFacing, see mTransform())
-    Vec3    mAltFacing;            // +0x1a0
-    float   mF1AC;                 // +0x1ac
-    char    _pad1b0[0x2dc - 0x1b0];
-    Vec3    mAnchor;               // +0x2dc
-
-    cSPTransform& mTransformRef() { return *(cSPTransform*)((char*)this + 0x174); }
-    // @ 0x00EB4420
-    void UpdateTransform(cSPTransform* t);
-};
-
-static inline Vec3 Cross(const Vec3& a, const Vec3& b)
+__forceinline VectorValue operator+(const Vector3& a, const Vector3& b) { return VectorValue(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline void AddTo(cSPVector3& a, const Vector3& b)
 {
-    Vec3 r = { a.z * b.y - a.y * b.z, a.x * b.z - a.z * b.x, a.y * b.x - a.x * b.y };
+    float x = a.x + b.x;
+    float y = a.y + b.y;
+    float z = a.z + b.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+}
+__forceinline VectorValue operator-(const Vector3& a, const Vector3& b) { return VectorValue(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline VectorValue operator-(const Vector3& v)
+{
+    VectorValue result;
+    result.x = -v.x;
+    result.y = -v.y;
+    result.z = -v.z;
+    return result;
+}
+__forceinline VectorValue operator*(const Vector3& v, float s)
+{
+    VectorValue result(v.x * s, v.y * s, v.z * s);
+    return result;
+}
+__forceinline cSPVector3 Cross(const Vector3& a, const Vector3& b)
+{
+    cSPVector3 result(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    return result;
+}
+inline cSPVector3& operator+=(cSPVector3& a, const Vector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline cSPVector3 Rotated(const Matrix33& m, const Vector3& v)
+{
+    return cSPVector3(m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z,
+                      m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z,
+                      m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z);
+}
+
+namespace SP {
+cSPMatrix3 QuaternionToMatrix(const Quaternion& q);                                     // 0x004a9b40
+Quaternion QuaternionFromFacingAndUp(const cSPVector3& facing, const cSPVector3& up);   // 0x0069b600
+}
+inline const cSPVector3& cSPTransform::Translation() const { return mTranslation; }
+inline const cSPMatrix3& cSPTransform::Rotation() const { return mRotation; }
+inline float cSPTransform::Scale() const { return mScale; }
+inline SP::cITerrainSphere* SP::cPlanetModel::GetTerrainSphere() { return mpISphere; }
+namespace SP { cPlanetModel* PlanetModel(); } // 0x00b3d350
+
+cSPVector3 Vector3_Normalize(const cSPVector3& v);              // 0x00436ce0
+bool operator==(const cSPVector3& a, const cSPVector3& b);      // 0x004232c0
+// 0x00453880
+inline __declspec(noinline) cSPVector3 operator/(const cSPVector3& v, const float& s) { return cSPVector3(v.x / s, v.y / s, v.z / s); }
+// 0x00449c20
+inline __declspec(noinline) cSPVector3 normalized_safe(const cSPVector3& v)
+{
+    float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    cSPVector3 r = v / length;
     return r;
 }
+template <typename T> inline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
 
-// Snap the transform onto the planet surface (never below terrain/water) and look at mPos.
-static __forceinline void ClampToPlanet(cView* v, cSPTransform* t)
-{
-    Vec3 pos = t->mOffset;
-    float len = sqrtf(pos.y * pos.y + (pos.z * pos.z + pos.x * pos.x));
-    Vec3 n;
-    Vector3_Normalize(&n, &pos);
-    cTerrainMapSet* ms = PlanetModel()->mpTerrain->GetMapSet();
-    float h = ms->GetHeightAt(&pos);
-    float wl = ms->mWaterHeight * ms->mMaxHeight + ms->mRadius;
-    const float* pm = &h;
-    if (h <= wl)
-        pm = &wl;
-    float f = *pm + 0.1f;
-    if (len < f) {
-        pos.x = n.x * f;
-        pos.y = n.y * f;
-        pos.z = n.z * f;
+extern const cSPVector3 kAxes[3]; // 0x015a940c
+
+inline float Length(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline void operator*=(cSPVector3& v, const float& s) { v.x *= s; v.y *= s; v.z *= s; }
+struct cViewTransform : cSPTransform {
+    void PreRotateX(float angle); // 0x005a2d90
+    void PreRotateZ(float angle); // 0x006b9050
+    __forceinline void PreTranslateBy(const cSPVector3& v)
+    {
+        cSPVector3 scaled(v);
+        scaled *= mScale;
+        mTranslation += Rotated(mRotation, scaled);
+        mFlags |= kHasTranslation;
+        mModificationCount += 1;
     }
-    Vec3 up = n;
-    Vec3 d = { v->mPos.x - pos.x, v->mPos.y - pos.y, v->mPos.z - pos.z };
-    Vec3 fc;
-    normalized_safe(&fc, &d);
-    Quat q;
-    Quat* qp = QuaternionFromFacingAndUp(&q, &fc, &up);
-    Matrix3 tmp;
-    t->mRotation = *MatrixFromQuat(&tmp, qp);
-    t->mFlags |= 6;
-    t->mOffset = pos;
-    t->mModificationCount += 2;
-}
+    __forceinline void PostTranslateBy(const cSPVector3& v)
+    {
+        AddTo(mTranslation, v);
+        mFlags |= kHasTranslation;
+        mModificationCount += 1;
+    }
+};
 
-// @ 0x00EB4420
-void cView::UpdateTransform(cSPTransform* t)
+struct cViewAngle { // an offset angle that eases to its target
+    float mTarget;
+    float mValue;
+    float mSpeed;
+    char pad0c[8];
+};
+
+struct cView {
+    enum eMode { kFollow, kPlanet, kFixed, kLookAt, kOrbit };
+    char pad00[0x14];
+    int mMode;                // +0x14
+    cViewAngle mHeading;      // +0x18
+    cViewAngle mPitch;        // +0x2c
+    cViewAngle mRoll;         // +0x40
+    cSPVector3 mPosition;     // +0x54
+    cSPVector3 mTarget;       // +0x60
+    char pad6c[0xc];
+    bool mbOnPlanet;          // +0x78
+    char pad79[0xf0 - 0x79];
+    float mDistance;          // +0xf0
+    char padf4[0x109 - 0xf4];
+    bool mbKeepFacing;        // +0x109
+    bool mbSnapOrientation;   // +0x10a
+    char pad10b;
+    float mHeadingStep;       // +0x10c
+    char pad110[8];
+    cSPVector3 mFacing;       // +0x118
+    cSPVector3 mUp;           // +0x124
+    Quaternion mPreviousOrientation; // +0x130
+    Quaternion mOrientation;         // +0x140
+    Quaternion mTargetOrientation;   // +0x150
+    char pad160[0x174 - 0x160];
+    cSPTransform mTransform;  // +0x174
+    float mDistanceOffset;    // +0x1ac
+    char pad1b0[0x2dc - 0x1b0];
+    cSPVector3 mAnchor;       // +0x2dc
+
+    float DistanceSquared(cSPVector3 a, cSPVector3 b); // 0x00eb3220
+    __forceinline void SetTargetOrientation(const Quaternion& q)
+    {
+        mTargetOrientation = q;
+        if (mbSnapOrientation) {
+            mPreviousOrientation = mOrientation = q;
+        }
+    }
+    void UpdateTransform(cViewTransform* transform);
+};
+
+// @ 0x00eb4420
+void cView::UpdateTransform(cViewTransform* transform)
 {
-    Matrix3 tmp1;
-    Matrix3 tmp2;
-    Matrix3 tmp3;
-    Matrix3 tmp4;
-    Matrix3 tmp5;
-    Matrix3 tmp6;
-    Quat qtmp1;
-    Quat qtmp2;
-    Quat qtmp3;
-    Quat qtmp4;
-    Vec3 vtmp1;
-    Vec3 vtmp2;
-    Vec3 vtmp3;
-    Vec3 vtmp4;
-    Vec3 vtmp5;
-    Vec3 vtmp6;
-    Vec3 vtmp7;
     switch (mMode) {
-    case 0: {
-        Matrix3 m = *MatrixFromQuat(&tmp1, &mQuatB);
-        Vec3 v;
-        if (mbPlanet == 1)
-            v = *normalized_safe(&vtmp1, &mPos);
-        else {
-            v.x = m.m[2][0]; v.y = m.m[2][1]; v.z = m.m[2][2];
-        }
-        Vec3 c = mTransformRef().mOffset;
-        Vec3 d = { mTarget.x - c.x, mTarget.y - c.y, mTarget.z - c.z };
-        mFacing = *normalized_safe(&vtmp2, &d);
-        d = Cross(mFacing, v);
-        Vec3 n;
-        normalized_safe(&n, &d);
-        d = Cross(n, mFacing);
-        v = *normalized_safe(&vtmp3, &d);
-        Quat* q = QuaternionFromFacingAndUp(&qtmp1, &mFacing, &v);
-        mQuatC = *q;
-        if (mbSnapOrient) {
-            mQuatB = *q;
-            mQuatA = *q;
-        }
-        mF34 = 0; mF30 = 0; mF2C = 0; mF20 = 0; mF1C = 0; mF18 = 0; mF48 = 0; mF44 = 0; mF40 = 0;
-        t->mRotation = *MatrixFromQuat(&tmp2, &mQuatB);
-        t->mFlags |= 6;
-        t->mModificationCount += 2;
-        t->mOffset = c;
-        mTransformRef() = *t;
-        float s = mDistance;
-        t->mFlags |= 4;
-        t->mModificationCount++;
-        t->mOffset.x = s * mFacing.x + c.x;
-        t->mOffset.y = mFacing.y * s + c.y;
-        t->mOffset.z = mFacing.z * s + c.z;
+    case kFollow: {
+        Matrix33 rotation = SP::QuaternionToMatrix(mOrientation);
+        cSPVector3 up;
+        if (mbOnPlanet == true)
+            up = normalized_safe(mPosition);
+        else
+            up = rotation.zAxis;
+        cSPVector3 position(mTransform.Translation());
+        mFacing = normalized_safe(mTarget - position);
+        cSPVector3 right = normalized_safe(Cross(up, mFacing));
+        up = normalized_safe(Cross(mFacing, right));
+        SetTargetOrientation(SP::QuaternionFromFacingAndUp(mFacing, up));
+        mPitch.mTarget = mPitch.mValue = mPitch.mSpeed = 0.0f;
+        mHeading.mTarget = mHeading.mValue = mHeading.mSpeed = 0.0f;
+        mRoll.mTarget = mRoll.mValue = mRoll.mSpeed = 0.0f;
+        transform->SetRotation(SP::QuaternionToMatrix(mOrientation));
+        transform->SetTranslation(position);
+        mTransform = *transform;
+        cSPVector3 pulledBack(mFacing * mDistance + position);
+        transform->SetTranslation(pulledBack);
         return;
     }
-    case 1: {
+    case kOrbit: {
+        if (mbOnPlanet == true && !mbKeepFacing) {
+            cSPVector3 up = normalized_safe(mPosition);
+            if (mFacing == kAxes[0] && fabsf(Dot(mFacing, up) - 1.0f) < 0.01f)
+                mFacing = -kAxes[1];
+            if (DistanceSquared(mTarget, mPosition) > 1.0f)
+                mFacing = normalized_safe(mTarget - mPosition);
+            cSPVector3 right = normalized_safe(Cross(up, mFacing));
+            mFacing = normalized_safe(Cross(right, up));
+            SetTargetOrientation(SP::QuaternionFromFacingAndUp(mFacing, up));
+        }
+        float distance = mDistance;
+        if (distance == 0.0f && mbOnPlanet == true)
+            distance = 10.0f;
+        transform->SetRotation(SP::QuaternionToMatrix(mOrientation));
+        transform->PreRotateY(-mHeading.mValue);
+        transform->PreRotateX(mPitch.mValue);
+        transform->PreRotateZ(mRoll.mValue);
+        transform->PreTranslateBy(cSPVector3(0.0f, -distance, 0.0f));
+        transform->PostTranslateBy(mPosition);
+        mHeading.mSpeed -= mHeadingStep;
+        if (mbOnPlanet == true) {
+            cSPVector3 position(transform->Translation());
+            cSPVector3 up;
+            {
+                float height = Length(position);
+                cSPVector3 direction = Vector3_Normalize(position);
+                SP::cTerrainMapSet* map = SP::PlanetModel()->GetTerrainSphere()->GetMapSet();
+                float ground = map->GetHeightAt(position);
+                float water = map->mWaterHeight * map->mMaxHeight + map->mRadius;
+                float lowest = Max(water, ground) + 0.1f;
+                if (lowest > height)
+                    position = direction * lowest;
+                up = static_cast<const Vector3&>(direction);
+            }
+            cSPVector3 facing = normalized_safe(mPosition - position);
+            Quaternion orientation = SP::QuaternionFromFacingAndUp(facing, up);
+            transform->SetRotation(SP::QuaternionToMatrix(orientation));
+            transform->SetTranslation(position);
+        }
+        mTransform = *transform;
+        return;
+    }
+    case kPlanet: {
         if (!mbKeepFacing) {
-            Vec3 up = mUp;
-            mFacing = mAltFacing;
-            Quat* q = QuaternionFromFacingAndUp(&qtmp2, &mFacing, &up);
-            mQuatC = *q;
+            cSPVector3 up(mUp);
+            mFacing = mTransform.Rotation().zAxis;
+            mTargetOrientation = SP::QuaternionFromFacingAndUp(mFacing, up);
         }
-        t->SetRotation(MatrixFromQuat(&tmp3, &mQuatB));
-        t->RotateY(-mF1C);
-        t->PreRotateX(mF30);
-        t->Rotate(mF44);
-        t->PreTranslate(0.0f, -mDistance, 0.0f);
-        t->AddOffset(mPos);
-        ClampToPlanet(this, t);
-        mF20 = mF20 - mF10C;
-        break;
-    }
-    case 2: {
-        float s = mDistance - mF1AC;
-        t->SetRotation(MatrixFromQuat(&tmp4, &mQuatB));
-        t->PreTranslate(0.0f, s, 0.0f);
-        break;
-    }
-    case 3: {
-        Vec3 d = { mPos.x - mAnchor.x, mPos.y - mAnchor.y, mPos.z - mAnchor.z };
-        mFacing = *normalized_safe(&vtmp4, &d);
-        Vec3 u = mUp;
-        if (fabsf((u.z * mFacing.z + mFacing.y * u.y) + mFacing.x * u.x) - 1.0f < 0.01f) {
-            u = gAxes[2];
-            if (fabsf(u.x * mFacing.x + (mFacing.z * u.z + mFacing.y * u.y)) - 1.0f < 0.01f)
-                u = gAxes[1];
+        transform->SetRotation(SP::QuaternionToMatrix(mOrientation));
+        float heading = -mHeading.mValue;
+        transform->PreRotateY(heading);
+        transform->PreRotateX(mPitch.mValue);
+        transform->PreRotateZ(mRoll.mValue);
+        transform->PreTranslateBy(cSPVector3(0.0f, -mDistance, 0.0f));
+        transform->PostTranslateBy(mPosition);
+        {
+            cSPVector3 position(transform->Translation());
+            cSPVector3 up;
+            {
+                float height = Length(position);
+                cSPVector3 direction = Vector3_Normalize(position);
+                SP::cTerrainMapSet* map = SP::PlanetModel()->GetTerrainSphere()->GetMapSet();
+                float ground = map->GetHeightAt(position);
+                float water = map->mWaterHeight * map->mMaxHeight + map->mRadius;
+                float lowest = Max(water, ground) + 0.1f;
+                if (lowest > height)
+                    position = direction * lowest;
+                up = static_cast<const Vector3&>(direction);
+            }
+            cSPVector3 facing = normalized_safe(mPosition - position);
+            Quaternion orientation = SP::QuaternionFromFacingAndUp(facing, up);
+            transform->SetRotation(SP::QuaternionToMatrix(orientation));
+            transform->SetTranslation(position);
         }
-        d = Cross(mFacing, u);
-        Vec3 r;
-        normalized_safe(&r, &d);
-        d = Cross(r, mFacing);
-        u = *normalized_safe(&vtmp5, &d);
-        t->mOffset.x = mAnchor.x;
-        t->mOffset.y = mAnchor.y;
-        float z = mAnchor.z;
-        t->mFlags |= 4;
-        t->mModificationCount++;
-        t->mOffset.z = z;
-        Quat* q = QuaternionFromFacingAndUp(&qtmp3, &mFacing, &u);
-        t->SetRotation(MatrixFromQuat(&tmp5, q));
-        break;
-    }
-    case 4: {
-        if (mbPlanet == 1 && !mbKeepFacing) {
-            Vec3 v;
-            normalized_safe(&v, &mPos);
-            if (Vector3Equal(&mFacing, &gAxes[0]) &&
-                fabsf((mFacing.x * v.x + (mFacing.z * v.z + mFacing.y * v.y)) - 1.0f) < 0.01f) {
-                float ny = -gAxes[1].y;
-                float nz = -gAxes[1].z;
-                mFacing.x = -gAxes[1].x;
-                mFacing.y = ny;
-                mFacing.z = nz;
-            }
-            if (DistSq(mTarget.x, mTarget.y, mTarget.z, mPos.x, mPos.y, mPos.z) > 1.0f) {
-                Vec3 d = { mTarget.x - mPos.x, mTarget.y - mPos.y, mTarget.z - mPos.z };
-                mFacing = *normalized_safe(&vtmp6, &d);
-            }
-            Vec3 d = Cross(mFacing, v);
-            Vec3 r;
-            normalized_safe(&r, &d);
-            d = Cross(v, r);
-            mFacing = *normalized_safe(&vtmp7, &d);
-            Quat* q = QuaternionFromFacingAndUp(&qtmp4, &mFacing, &v);
-            mQuatC = *q;
-            if (mbSnapOrient) {
-                mQuatB = *q;
-                mQuatA = *q;
-            }
-        }
-        float dist = mDistance;
-        if (dist == 0.0f && mbPlanet == 1)
-            dist = 10.0f;
-        t->SetRotation(MatrixFromQuat(&tmp6, &mQuatB));
-        t->RotateY(-mF1C);
-        t->PreRotateX(mF30);
-        t->Rotate(mF44);
-        t->PreTranslate(0.0f, -dist, 0.0f);
-        t->AddOffset(mPos);
-        mF20 = mF20 - mF10C;
-        if (mbPlanet == 1)
-            ClampToPlanet(this, t);
-        break;
-    }
-    default:
+        mHeading.mSpeed -= mHeadingStep;
+        mTransform = *transform;
         return;
     }
-    mTransformRef() = *t;
+    case kFixed: {
+        float distance = mDistance - mDistanceOffset;
+        transform->SetRotation(SP::QuaternionToMatrix(mOrientation));
+        transform->PreTranslateBy(cSPVector3(0.0f, distance, 0.0f));
+        mTransform = *transform;
+        return;
+    }
+    case kLookAt: {
+        mFacing = normalized_safe(mPosition - mAnchor);
+        cSPVector3 up(mUp);
+        if (fabsf(Dot(up, mFacing)) - 1.0f < 0.01f) {
+            up = kAxes[2];
+            if (fabsf(Dot(mFacing, kAxes[2])) - 1.0f < 0.01f)
+                up = kAxes[1];
+        }
+        cSPVector3 right = normalized_safe(Cross(up, mFacing));
+        up = normalized_safe(Cross(mFacing, right));
+        transform->SetTranslation(mAnchor);
+        transform->SetRotation(SP::QuaternionToMatrix(SP::QuaternionFromFacingAndUp(mFacing, up)));
+        mTransform = *transform;
+        return;
+    }
+    }
 }
