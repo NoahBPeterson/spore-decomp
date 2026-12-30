@@ -4727,12 +4727,10 @@ __declspec(noinline) float* PathCurve::Walk(float* out, float t)
 // A straight 2D curve segment (two endpoints plus a sweep angle) with param/arc evaluation.
 struct Curve2D {
   char pad04[4];
-  float x0;    // +0x4
-  float y0;    // +0x8
-  float x1;    // +0xc
-  float y1;    // +0x10
+  Vector2 start;  // +0x4
+  Vector2 end;    // +0xc
   float angle; // +0x14
-  void Lerp(float* out, float t);  // 005d5200
+  Vector2 Lerp(float t) const;  // 005d5200
   void Arc(float* out, float t);   // 005d5160
 };
 // 20-byte record the retail copy helper at 0x00c50ad0 walks (same shape as PathIntersection).
@@ -4759,8 +4757,8 @@ void Curve2D::Arc(float* out, float t)
     __forceinline Vec2 operator-(const Vec2& o) const { Vec2 r; r.x = x - o.x; r.y = y - o.y; return r; }
     __forceinline void Set(const Vec2& o) { x = o.x; y = o.y; }
   };
-  const Vec2& c0 = *(const Vec2*)&x0;
-  const Vec2& c1 = *(const Vec2*)&x1;
+  const Vec2& c0 = *(const Vec2*)&start;
+  const Vec2& c1 = *(const Vec2*)&end;
   float a = -(angle * t);
   Vec2 d = c1 - c0;
   float c;
@@ -4785,15 +4783,15 @@ float __fastcall SegmentLength(void* p)
   return sqrtf(lenSq);
 }
 
+inline Vector2 operator*(const Vector2& v, float scale) { return Vector2(v.x * scale, v.y * scale); }
+inline Vector2 Add(const Vector2& a, const Vector2& b) { return Vector2(a.x + b.x, a.y + b.y); }
+
 // @ 0x005d5200
-void Curve2D::Lerp(float* out, float t)
+// The point at t (0 to 1) of the way from start to end.
+Vector2 Curve2D::Lerp(float t) const
 {
-  float dx = (x1 - x0) * t;
-  float dy = (y1 - y0) * t;
-  float* __restrict p = *(float* volatile*)&out;
-  _ReadWriteBarrier();
-  p[0] = x0 + dx;
-  p[1] = y0 + dy;
+  const Vector2 delta(end.x - start.x, end.y - start.y);
+  return Add(start, delta * t);
 }
 
 // @ 0x005d5250

@@ -298,17 +298,22 @@ struct ILogReporterVec {
     void DoInsertValue(ILogReporter** pos, ILogReporter** v); // 0x00a0a360
     ~ILogReporterVec();                                       // 0x00ae6970
 };
-class IServer { public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+// Both bases of Server derive from one reference counted interface. Only that interface has a destructor body: the
+// destructor of Server stores its vtable (0x013eb938) over both vtable pointers at the end.
+class IRefCounted { public:
+    virtual int AddRef(); virtual int Release();
+    ~IRefCounted() {}
+};
+class IServer : public IRefCounted { public:
+    virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5();
     virtual void ApplyReporters();                              // +0x18
     virtual bool AddLogReporter(ILogReporter* r);               // +0x1c
     virtual void RemoveReporter(ILogReporter* r);               // +0x20
     virtual void v9(); virtual void v10();
     virtual bool FindReporter(const char* name, ILogReporter** out);  // +0x2c
-    ~IServer() {}
 };
-struct ITracerBase { virtual void t0(); ~ITracerBase() {} };
+struct ITracerBase : public IRefCounted { virtual void t2(); };
 #pragma pack(push, 4)
 class Server : public IServer, public ITracerBase { public:
     int pad8;
@@ -460,7 +465,8 @@ bool Server::SetOutputLevel(const char* name, const char* group, int level) {
 Server::~Server() {
     eadelete(mpHeapBuffer);
     mMutex.Lock(&g_timeout_143dc78);
-    mLogReporters.erase(mLogReporters.mpBegin, mLogReporters.mpEnd);
+    ILogReporterVec& reporters = mLogReporters;
+    reporters.erase(reporters.mpBegin, reporters.mpEnd);
     mMutex.Unlock();
 }
 
