@@ -1,159 +1,16 @@
 # Byte-exact functions that used a wrong string, number or table when tools/ci/literals.py landed (#2009).
 # function  address of retail's data  (ours, on 2026-12-30)  The list only shrinks: fix one, and a maintainer drops its line.
-00441440 013ec48c  0.0174532924 (float) / 0x3c8efa35
-004bdcd0 013f01b0  L"p15"
-004bef80 013f027c  L" "
-004da440 01485378  1 (float) / 0x3f800000
-004e0400 01485378  1 (float) / 0x3f800000
-00500920 013f1640  "\t\t\t<INFLUENCE ID="%d">%owner</INFLUENCE>\n"
-00500920 013f1668  "\t\t\t<TEXCOORD>%owner %owner</TEXCOORD>\n"
-00500920 013f1690  "\t\t\t<NORM>%owner %owner %owner</NORM>\n"
-00500920 013f16ac  "\t\t\t<POS>%owner %owner %owner</POS>\n"
-005452b0 013f3ae0  L" \t\n\r"
-0055a550 013f431c  32 bytes: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00...
-0055a9d0 013f433c  24 bytes: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00...
-0055beb0 013f4890  "\n-get_key_params <SPID key name>\n   dump otdb parameters associated with the giv"
-00567260 013ebb38  "c:\BuildAgent\max-spore001-spore\CMBuild\SporeEP1_RL\Core\UTFKernel\EASTL\hashta"
-0057f6c0 013f5b10  L"You must switch to paint mode before exporting Z"
-005a4680 013f6a8c  L"Tooltip"
-005a4680 013f6ad8  -9 (float) / 0xc1100000
-005d5830 013ebb38  "c:\BuildAgent\max-spore001-spore\CMBuild\SporeEP1_RL\Core\UTFWin"
-005e3280 01485548  0.75 (float) / 0x3f400000
-005e89f0 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e92c0 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9440 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e94c0 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9930 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9a00 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9d50 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005e9f50 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-005ea200 013ebb38  "c:\EASTL\include\EASTL/allocator.h"
-006083f0 013faf54  L"""
-00608710 013f3da0  L"%ls"
-00608a10 013f6b3c  "LoginLayout"
-00608ff0 01486114  30 (float) / 0x41f00000
-0060a150 013ebb38  "EASTL/allocator.h"
-0060a600 013ebb38  "EASTL/allocator.h"
-0060d3c0 013ebb38  "EASTL/allocator.h"
-00614c40 013ebb38  "UTFKernel\EASTL\vector.h"
-00616aa0 013ebb38  "UTFKernel\EASTL\string.h"
-006208c0 013fcd04  "Pollinator"
-00679ff0 013ebb38  "allocator.h"
-00688570 013f3da0  L""
-00694ee0 013fc740  "%u"
-00694f00 013fc8b4  "%d"
-00694f40 013fc8b4  "%d"
-00694f80 013fc8b4  "%d"
-006a3980 01408c40  "[<propName:string>]                Displays value of given app property"
-006ac3c0 013ebc58  "EASTL"
-006ae660 013ebc58  "EASTL"
-006b59d0 013ebc58  "ArgScript"
 006bbe50 0140a088  "App"
-006beb60 0140a1dc  "Resource/PFIndex"
-006fa730 013ebb38  ""
-006fa770 013ebb38  ""
-0071e870 013ebb38  "c:\BuildAgent\max-spore001-spore\CMBuild\SporeEP1_RL\Core\UTFKernel\EASTL\includ"
-0074b760 013ec48c  0.0174532924 (float) / 0x3c8efa35
 00763490 0140e00c  36 bytes: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00...
-00777f80 0140e868  0.00650000013 (float) / 0x3bd4fdf4
-00777f80 0140e870  0.00350000011 (float) / 0x3b656042
-007a6910 013eb8a4  "ArgScript"
-007b7ac0 0140ffcc  360 (float) / 0x43b40000
-007c6eb0 013ebc58  "SP_App"
-007c70b0 013ebc58  "SP_App"
-007c99e0 013ebc58  "ArgScript"
-007de7d0 01412ad0  20 bytes: 00 00 20 42 00 00 34 42 00 00 48 42 00 00 5c 42...
-007e89c0 013ebc58  "ArgScript"
-007eb8d0 013ebc58  "EASTL"
-0080cc80 013ebb38  "vector.h"
-0080cc80 013f6b3c  "EASTL"
-00843650 0141c5ac  """
 00843650 0141c5b0  """
 00888ef0 01427be0  702 bytes: 04 04 04 04 04 04 04 04 04 04 04 04 04 04 04 04...
-0088c380 013ebb38  "allocator"
-0089a6b0 013ebb38  "allocator"
-008fea30 013ebb38  "eastl/allocator.h"
-0090aed0 0143ac78  "xml=http://www.w3.org/XML/1998/namespace"
-0090af20 0143ac78  "xml=http://www.w3.org/XML/1998/namespace"
-0093dcc0 013ebb38  "EASTL/allocator.h"
-00972dd0 013ebb38  "rbtree.cpp"
-00a06310 01447a10  0.10000000000000001 (double) / 0x3fb999999999999a
-00a27760 013f2150  "ArgScript"
-00a2ac20 013f2150  "ArgScript"
-00a49080 01454418  "clock"
-00a4b630 014544d8  ".x%lx.c create line %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n"
-00a5c6f0 014335f0  "float"
-00a633e0 01454664  "--current--"
-00aa7910 01457d54  -100000000 (float) / 0xccbebc20
-00acf4c0 0145a28c  0.392156869 (float) / 0x3ec8c8c9
-00ad6240 0145a9a0  "-face^ <facingType:positionType> <facingName:cstring> [facingOffset:v"
-00ae3310 0145b9a0  L"n00ae3310"
-00b230b0 013ebb38  "EASTL/allocator.h"
-00b324f0 014604ac  L"prop_file:"
 00b324f0 014604c4  L"^p"
-00b6c2d0 01464c00  L"Simulator/HealthBar"
-00b73010 013ebb38  "allocator.h"
-00b76160 014650a4  -0.349065989 (float) / 0xbeb2b8c7
-00bdb960 01473c70  30 (float) / 0x41f00000
-00bdb960 014853bc  10 (float) / 0x41200000
-00bf8a70 014692d8  96 bytes: a1 d6 db 2c 00 00 00 00 d0 26 82 00 00 00 00 00...
-00c1a3c0 0146a384  10000 (float) / 0x461c4000
-00c53ac0 01575e30  "FetchSample"
-00c6e200 013ec5b4  0.5 (float) / 0x3f000000
-00c763d0 013ebb38  "allocator.h"
-00c763d0 013f09b4  "EASTL"
-00cc5010 0145b9a0  L"cGonzagoTime"
-00cd7320 01477574  "vcode_baby_born"
-00cea030 013ebb38  "c:\BuildAgent"
-00cea090 01477e3c  L"PosseItemCivIcon"
-00d00d00 013ec4d0  80 (float) / 0x42a00000
-00d00d00 013f1cac  100 (float) / 0x42c80000
-00d00d00 014763c4  50 (float) / 0x42480000
-00d0ca00 013ebb38  "EASTL/allocator.h"
 00d51b60 01470f1c  5 (float) / 0x40a00000
-00d59280 013ebb38  "EASTL/allocator.h"
-00d739c0 014853bc  100 (float) / 0x42c80000
-00d74060 0147a320  1.20000005 (float) / 0x3f99999a
-00dc4870 0147c394  3 (float) / 0x40400000
-00dd0c50 013f6b3c  "Spui"
-00dd0d50 013f6b3c  "Spui"
-00e00ec0 0147f0f8  L"Can not save during tutorial"
-00e00ec0 0147f134  L"Must leave planet to save"
-00e04a50 0147f2c8  L"ui_material_blink -color (2,2,2)"
-00e62500 014851e8  3.39999995e+38 (float) / 0x7f7fc99e
-00e93380 01460de8  "Simulator/cTribe_s00c9_a080"
-00e9e4f0 013ebb38  "Vector12"
-00e9e4f0 013f09b4  "vector.cpp"
-00e9e8f0 013ebb38  "EASTL/allocator.h"
-00e9e8f0 013f09b4  "EASTL"
-00eada50 013ebb38  "allocator.h"
-00eadab0 013ebb38  "allocator.h"
-00eade60 013ebb38  "allocator.h"
-00eaefa0 013ebb38  "allocator.h"
-00f25b60 0148c50c  L"n00f25b60"
-00f2dbe0 013ebb38  "allocator.h"
-00f2e230 013ebb38  "allocator.h"
-00f2ec10 013ebb38  "allocator.h"
-00f2ef10 013ebb38  "allocator.h"
-00f42e60 013ebb38  "eastl/allocator.h"
-00f42f90 013ebb38  "eastl/allocator.h"
-00f6bd20 013ebb38  "eastl/allocator.h"
 00fa3c10 015b1190  2 (float) / 0x40000000
-00ff1530 013f09b4  "cOrnamentDataA"
-00ff1650 013f09b4  "EASTL"
-00ff18a0 013f09b4  "EASTL"
 01018810 01495948  1.6231561899185181 (double) / 0x3ff9f872a0000000
-010220e0 015b70d0  "StarManager"
-010a48f0 014a22c4  -0.00999999978 (float) / 0xbc23d70a
-010c44d0 014a3c30  "TriangleShp"
-010cdd30 0143cd94  0 (float) / 0x0
-010f94c0 014a5b70  1.52587891e-05 (float) / 0x37800000
 011399e0 013ec4b0  216 bytes: 00 00 00 00 00 00 48 41 00 00 c8 41 00 00 16 42...
 01139fe0 013ec4b0  216 bytes: 00 00 00 00 00 00 48 41 00 00 c8 41 00 00 16 42...
-01139fe0 014b3de4  0.00540000014 (float) / 0x3bb0f27c
-01173770 014ce5c8  1.52587891e-05 (float) / 0x37800000
 011a9db0 014e9cc8  "eng_lib.c"
-01215350 013ebc58  "SP_App"
 # generated matches (match/synth, match/clones.txt): placeholder text by design, until real source replaces them
 0056ec30 013f4680  "T_0056ec30"
 0056ecd0 013f4680  "T_0056ecd0"
