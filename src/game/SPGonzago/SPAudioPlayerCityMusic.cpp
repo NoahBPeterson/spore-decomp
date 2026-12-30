@@ -512,7 +512,7 @@ struct VecP {
     int *mpBegin;   // +0x00
     int *mpEnd;     // +0x04
     int *mpCap;     // +0x08
-    static int *DoAllocate(u32 n) { return n ? (int *)operator new[](n * sizeof(int), "Simulator", 0, 0, "allocator.h", 0xd1) : 0; }
+    static int *DoAllocate(u32 n) { return n ? (int *)operator new[](n * sizeof(int), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0; }
     static void DoFree(int *p) { if (p) operator delete[](p); }
     static u32 GetNewCapacity(u32 n) { return n > 0 ? 2 * n : 1; }
     __declspec(noinline) void InsertRange(int *position, ListConstIterator first, ListConstIterator last, ForwardIteratorTag);  // 0x00eaefa0

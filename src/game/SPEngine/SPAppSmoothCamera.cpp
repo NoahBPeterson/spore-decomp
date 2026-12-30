@@ -1286,7 +1286,7 @@ void cSmoothCameraController::Reset()
     zoom[3] = kZoom[3]; fov[3] = 0.3892084f; nearClip[3] = 1.0f; farClip[3] = kFarClip[3];
     minPitch[3] = kMinPitch[3]; maxPitch[3] = kMaxPitch[3];
     zoom[4] = kZoom[4]; fov[4] = 0.38048175f; nearClip[4] = 1.0f; farClip[4] = kFarClip[4];
-    minPitch[4] = kMinPitch[4]; maxPitch[4] = kMaxPitch[4];
+    minPitch[4] = kMinPitch[4]; maxPitch[4] = 60.0f;
 
     FloatVec orient(8, 0);     // discrete orientations (radians)
     orient[0] = 0.17453292f; orient[1] = 0.9599311f; orient[2] = 1.7453293f; orient[3] = 2.5307274f;
