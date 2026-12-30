@@ -10022,9 +10022,9 @@ __declspec(noinline) void cSPUISpace_s0106_a0a0::FUN_0106a280()
     cCivData* rec = (cCivData*)SP_IsPlanetArchived();
     if (civ == 0 || rec == 0) return;
 
-    cUIWin_s0106_a0a0* w0 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x616ebc0);
-    cUIWin_s0106_a0a0* w1 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x616ebb8);
-    cUIWin_s0106_a0a0* w2 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x6174050);
+    cUIWin_s0106_a0a0* w0 = (cUIWin_s0106_a0a0*)((GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x616ebc0);
+    cUIWin_s0106_a0a0* w1 = (cUIWin_s0106_a0a0*)((GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x616ebb8);
+    cUIWin_s0106_a0a0* w2 = (cUIWin_s0106_a0a0*)((GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x6174050);
     if (w0 == 0 || w1 == 0 || w2 == 0) return;
 
     float civRadius, recRadius;
@@ -10061,7 +10061,7 @@ __declspec(noinline) void cSPUISpace_s0106_a0a0::FUN_0106a280()
     }
     w2->w70(v - (area.mRight - area.mLeft) * DAT_01471064, area.mTop);
 
-    cUIWin_s0106_a0a0* w3 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x616ebc8);
+    cUIWin_s0106_a0a0* w3 = (cUIWin_s0106_a0a0*)((GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x616ebc8);
     if (w3 != 0) {
         EA::RectT<float> area3;
         {
