@@ -132,8 +132,6 @@ void __cdecl FUN_01210630() {}
 // @ 0x01210960 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210960() {}
 // @ 0x01210980 (source in src/game/SPEngine/SPGraphicsEffectsRenderer.cpp)
-// @ 0x01210ad0
-void __cdecl FUN_01210ad0() {}
 // @ 0x01210ba0
 void __cdecl FUN_01210ba0() {}
 // @ 0x01210c40
@@ -1005,8 +1003,6 @@ void __cdecl FUN_01218c40() {}
 
 // @ 0x01218ea0
 void __cdecl FUN_01218ea0() {}
-// @ 0x01218f10
-void __cdecl FUN_01218f10() {}
 // @ 0x01218f70
 void __cdecl FUN_01218f70() {}
 // @ 0x01219280 (source in match/slices/s01213b70/s01213b70.cpp)

@@ -1,3 +1,7 @@
+// Group the two VC9 cleanup sequences in one section for 0x01210ad0.
+#ifdef SP_MESH_JOIN_UNWIND
+#pragma optimize("gt", on)
+#endif
 // src/game/SPEngine/SPGraphicsMeshJoin.cpp -- migrated from slice(s) s0071e390, s00728020, s007249f0, s0073a110, s007361e0, s00735350, s00728c90, s00726c20, s00725e40, s00725130, s00724100, s00723140, s00722410, s00721240, s00720290, s0071f410 by tools/migrate/rewrite.py
 // Object file: SPEngine/SPGraphicsMeshJoin.obj.  Function bodies keep the slice\x27s code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its \x27// @ 0xVA\x27 marker.
@@ -2198,7 +2202,7 @@ void Vec24::resize(uint32_t n, const Vertex3D* val)
     mpEnd = mpEnd - (pEnd - pNewEnd);
 }
 
-template <typename T> struct VectorBase_00723930 {
+template <typename T> struct ChartVectorBase {
     T* mpBegin;   // +0x00
     T* mpEnd;   // +0x04
     T* mpCapacity;   // +0x08
@@ -2220,28 +2224,30 @@ static __forceinline Entry_00723930* CopyRange_00723930(Entry_00723930* first, E
     const Iterator_00723930<Entry_00723930> end(CopyEntries_00479c00(Iterator_00723930<Entry_00723930>(first), Iterator_00723930<Entry_00723930>(last), Iterator_00723930<Entry_00723930>(destination), tag));
     return end.base();
 }
-struct EntryVector_00723930 : VectorBase_00723930<Entry_00723930> {
-    EntryVector_00723930(const EntryVector_00723930& other)
+struct ChartEntryVector : ChartVectorBase<Entry_00723930> {
+    __forceinline ChartEntryVector(const ChartEntryVector& other)
     {
         const int count = other.mpEnd - other.mpBegin;
         ((Vec8Buf*)this)->Alloc(count, other.mAllocator);
         mpEnd = CopyRange_00723930(other.mpBegin, other.mpEnd, mpBegin);
     }
-    ~EntryVector_00723930();
+    ~ChartEntryVector();
+    void FreeStorage();
 };
 static __forceinline float* CopyFloats_00723930(const float* first, const float* last, float* destination)
 {
     return (float*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
 }
-struct FloatVector_00723930 : VectorBase_00723930<float> {
-    FloatVector_00723930(const FloatVector_00723930& other)
+struct ChartFloatVector : ChartVectorBase<float> {
+    __forceinline ChartFloatVector(const ChartFloatVector& other)
     {
         const int count = other.mpEnd - other.mpBegin;
         ((FloatVec*)this)->Alloc(count, other.mAllocator);
         float* const end = CopyFloats_00723930(other.mpBegin, other.mpEnd, mpBegin);
         mpEnd = end;
     }
-    ~FloatVector_00723930();
+    ~ChartFloatVector();
+    void FreeStorage();
 };
 struct Chart_00723930 {
     int i0;   // +0x00
@@ -2249,25 +2255,17 @@ struct Chart_00723930 {
     float f8;   // +0x08
     int iC;   // +0x0c
     int i10;   // +0x10
-    EntryVector_00723930 v14;   // +0x14
+    ChartEntryVector v14;   // +0x14
     float f28;   // +0x28
     float f2C;   // +0x2c
     uint8_t b30;   // +0x30
-    FloatVector_00723930 v34;   // +0x34
-    FloatVector_00723930 v48;   // +0x48
+    ChartFloatVector v34;   // +0x34
+    ChartFloatVector v48;   // +0x48
     int i5C;   // +0x5c
     int i60;   // +0x60
     int i64;   // +0x64
     Chart_00723930(const Chart_00723930& other);
 };
-// @ 0x00723930
-Chart_00723930::Chart_00723930(const Chart_00723930& other)
-    : i0(other.i0), f4(other.f4), f8(other.f8), iC(other.iC), i10(other.i10), v14(other.v14),
-      f28(other.f28), f2C(other.f2C), b30(other.b30), v34(other.v34), v48(other.v48),
-      i5C(other.i5C), i60(other.i60), i64(other.i64)
-{
-}
-
 struct Chart68Copy {
     int i0;
     float f04;
@@ -2289,7 +2287,7 @@ struct Chart68Copy {
     int i44;
     int i48;
     int i4c;
-    EntryVector_00723930 v50;
+    ChartEntryVector v50;
     Chart68Copy(const Chart68Copy& other);
 };
 
@@ -2380,7 +2378,7 @@ void PairVec::Reset(uint32_t nVerts, uint32_t nPairs, int a, int b, uint8_t flag
     mFlag3C = flag;
 }
 
-inline SP::cIndexArrayRef::cIndexArrayRef() : SP::cEltArrayRef(0, 0, 0, 0, 0, false) {}
+__forceinline SP::cIndexArrayRef::cIndexArrayRef() : SP::cEltArrayRef(0, 0, 0, 0, 0, false) {}
 inline SP::cIndexArrayRef::~cIndexArrayRef() {}
 __forceinline SP::cIndexArrayRef& SP::cIndexArrayRef::operator=(const SP::cIndexArrayRef& o)
 {
@@ -2408,72 +2406,11 @@ struct RemapIndices : eastl::VectorBase<uint32_t, eastl::sp_vector_allocator> {
             begin[i] = 0;
         mpEnd = mpCapacity;
     }
-    ~RemapIndices() {
-        if (mpBegin && mpBegin[-1])
-            EASTL_allocator_deallocate(mpBegin);
-    }
+    __forceinline ~RemapIndices();
+    void FreeStorage();
 };
 
-// @ 0x00723d60
-void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
-{
-    PairVec pv;
-
-    int key = LookupView(mesh, 1, 0, 0, 0xe);
-    if (key >= 0) {
-        int i = 0;
-        int nItems = (int)(mesh->mSections.mpEnd - mesh->mSections.mpBegin);
-        for (; i < nItems; ++i) {
-            int j = FindViewSlot(mesh, i, key);
-            if (j < 0) continue;
-            SP::cMDSection* item = &mesh->mSections.mpBegin[i];
-            int count = item->mVertIndices.mNumElts;
-            if (count <= 0) continue;
-
-            SP::cIndexArrayRef src;
-            if (item->mEltIndices.mpBegin != item->mEltIndices.mpEnd) {
-                SP::cMDFormatEntry* pairs = item->mFormat.mpBegin;
-                SP::cIndexArrayRef& e = item->mEltIndices.mpBegin[pairs[j].mIndices];
-                src.mNumElts = e.mNumElts;
-                src.mData = e.mData;
-                src.mEltSize = e.mEltSize;
-                src.mEltStride = e.mEltStride;
-                EA::COM::IRefCount* r = e.mDataRC.mpObject;
-                if (r) {
-                    r->AddRef();
-                    src.mDataRC.mpObject = r;
-                }
-            }
-
-            pv.Reset(1, item->mNumVertices, 0, 0, 0);
-            for (int p = 0; p < pv.mCount; ++p) {
-                pv.mpBegin[p].first = -1;
-                pv.mpBegin[p].second = -1;
-            }
-
-            SP::cEltArrayRef tmp(item->mVertIndices.mNumElts, 0, 8, 8, 0, false);
-            AllocViewE(&tmp);
-
-            RemapIndices map(item->mVertIndices.mNumElts);
-
-            int n = item->mVertIndices.mNumElts;
-            SP::cIndexArrayRef& itemIdx = item->mVertIndices;
-            if (src.mData) {
-                for (int q = 0; q < n; ++q) {
-                    map.mpBegin[q] = ViewU32Index(src, ViewU32Index(itemIdx, q));
-                }
-            } else {
-                for (int q = 0; q < n; ++q)
-                    map.mpBegin[q] = ViewU32Index(itemIdx, q);
-            }
-
-            pv.Fill(0, count, 3, map.mpBegin, tmp.mData, 0);
-            pv.Clear2();
-            pv.mpEnd -= pv.mpEnd - pv.mpBegin;
-            StoreViewE(mesh, 0x16, i, 0xf, 7, &tmp);
-        }
-    }
-}
+void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh);
 
 void __cdecl TouchF_4100(float*);
 struct Vec3Base_4100 { float x, y, z; };
@@ -11408,3 +11345,134 @@ __declspec(noinline) void SP::PushIndices(SP::cMeshData* a4)
 
 // @ 0x01211360 __unwindfunclet$?FUN_00733a50@s00733a50@@YAXPAX@Z$0
 // Cleans up the temporary allocations used to convert packed vertex elements to floats.
+
+// @ 0x01210ad0 __unwindfunclet$??0Chart_00723930@@QAE@ABU0@@Z$0
+// Unwind the chart copy and ExportSubMeshRemap in their original order.
+template <typename T>
+static __forceinline void DestroyMeshElements(T* first, T* last)
+{
+    T* p;
+    T* iterators[3];  // VC9 reserves three iterator slots in the /Od loop.
+    for (p = first; p < last; ++p)
+        p->~T();
+}
+
+template <typename T>
+static __forceinline void DeallocateMeshStorage(T* storage, unsigned bytes)
+{
+    if (((unsigned*)storage)[-1]) {
+        T* allocation = storage;
+        EASTL_allocator_deallocate(allocation);
+    }
+}
+
+#pragma optimize("", off)
+ChartEntryVector::~ChartEntryVector()
+{
+    DestroyMeshElements(mpBegin, mpEnd);
+    FreeStorage();
+}
+
+void ChartEntryVector::FreeStorage()
+{
+    if (mpBegin)
+        DeallocateMeshStorage(mpBegin, (mpCapacity - mpBegin) * sizeof(*mpBegin));
+}
+
+ChartFloatVector::~ChartFloatVector()
+{
+    DestroyMeshElements(mpBegin, mpEnd);
+    FreeStorage();
+}
+
+void ChartFloatVector::FreeStorage()
+{
+    if (mpBegin)
+        DeallocateMeshStorage(mpBegin, (mpCapacity - mpBegin) * sizeof(*mpBegin));
+}
+
+__forceinline RemapIndices::~RemapIndices()
+{
+    DestroyMeshElements(mpBegin, mpEnd);
+    FreeStorage();
+}
+#pragma optimize("", on)
+
+#ifdef SP_MESH_JOIN_UNWIND
+#pragma optimize("gt", on)
+__forceinline
+#endif
+void RemapIndices::FreeStorage()
+{
+    if (mpBegin)
+        DeallocateMeshStorage(mpBegin, (mpCapacity - mpBegin) * sizeof(*mpBegin));
+}
+
+// @ 0x00723930
+Chart_00723930::Chart_00723930(const Chart_00723930& other)
+    : i0(other.i0), f4(other.f4), f8(other.f8), iC(other.iC), i10(other.i10), v14(other.v14),
+      f28(other.f28), f2C(other.f2C), b30(other.b30), v34(other.v34), v48(other.v48),
+      i5C(other.i5C), i60(other.i60), i64(other.i64)
+{
+}
+
+// @ 0x00723d60
+void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
+{
+    PairVec pv;
+
+    int key = LookupView(mesh, 1, 0, 0, 0xe);
+    if (key >= 0) {
+        int i = 0;
+        int nItems = (int)(mesh->mSections.mpEnd - mesh->mSections.mpBegin);
+        for (; i < nItems; ++i) {
+            int j = FindViewSlot(mesh, i, key);
+            if (j < 0) continue;
+            SP::cMDSection* item = &mesh->mSections.mpBegin[i];
+            int count = item->mVertIndices.mNumElts;
+            if (count <= 0) continue;
+
+            SP::cIndexArrayRef src;
+            if (item->mEltIndices.mpBegin != item->mEltIndices.mpEnd) {
+                SP::cMDFormatEntry* pairs = item->mFormat.mpBegin;
+                SP::cIndexArrayRef& e = item->mEltIndices.mpBegin[pairs[j].mIndices];
+                src.mNumElts = e.mNumElts;
+                src.mData = e.mData;
+                src.mEltSize = e.mEltSize;
+                src.mEltStride = e.mEltStride;
+                EA::COM::IRefCount* r = e.mDataRC.mpObject;
+                if (r) {
+                    r->AddRef();
+                    src.mDataRC.mpObject = r;
+                }
+            }
+
+            pv.Reset(1, item->mNumVertices, 0, 0, 0);
+            for (int p = 0; p < pv.mCount; ++p) {
+                pv.mpBegin[p].first = -1;
+                pv.mpBegin[p].second = -1;
+            }
+
+            SP::cEltArrayRef tmp(item->mVertIndices.mNumElts, 0, 8, 8, 0, false);
+            AllocViewE(&tmp);
+
+            RemapIndices map(item->mVertIndices.mNumElts);
+
+            int n = item->mVertIndices.mNumElts;
+            SP::cIndexArrayRef& itemIdx = item->mVertIndices;
+            if (src.mData) {
+                for (int q = 0; q < n; ++q) {
+                    map.mpBegin[q] = ViewU32Index(src, ViewU32Index(itemIdx, q));
+                }
+            } else {
+                for (int q = 0; q < n; ++q)
+                    map.mpBegin[q] = ViewU32Index(itemIdx, q);
+            }
+
+            pv.Fill(0, count, 3, map.mpBegin, tmp.mData, 0);
+            pv.Clear2();
+            pv.mpEnd -= pv.mpEnd - pv.mpBegin;
+            StoreViewE(mesh, 0x16, i, 0xf, 7, &tmp);
+        }
+    }
+}
