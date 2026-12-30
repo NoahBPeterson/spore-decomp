@@ -381,7 +381,7 @@ extern "C" void   PFR_ExtractStrokes(PFRClass* pfr, uint8** ppCursor, PFRRec* re
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
 static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* data);                // 0x008b3040
-void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor);          // 0x008b3390
+static __declspec(noinline) void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor);          // 0x008b3390
 extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, uint key);                         // 0x008b3400
 
 static __forceinline void TransformPfrCoordFixed(PFRClass* c, int x16, int y16, int* ox, int* oy)
@@ -640,7 +640,10 @@ extern "C" void tsi_ReadGlyphCoord(uint8** cursor, uint8 sel, T2KPointSet* pts, 
     case 2: *outB = (int16)((int16)(int8)*cur + pts->curY); cur++; break;
     case 3: *outB = pts->curY; break;
     }
-    pts->curY = *outB;
+    // Going through the pointer's address emits no code of its own, but it makes the compiler treat the point set as
+    // kept by this function, so the caller PFRBuildChar rereads the counts after later calls, as the original does.
+    T2KPointSet** points = &pts;
+    (*points)->curY = *outB;
     *cursor = cur;
 }
 
@@ -2019,7 +2022,7 @@ static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* da
 }
 
 // @ 0x008b3390
-void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor)
+static __declspec(noinline) void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor)
 {
     uint8* p = *cursor;
     uint16 n = *p++;

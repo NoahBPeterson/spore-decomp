@@ -120,3 +120,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Initialize@cThumbnailManager_s007c_13f0@SPL@@QAE_NXZ  007c13f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?Initialize@cThumbnailManager_s007c_13f0@SPL@@QAE_NXZ$0  01215150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?DrawFilteredThumbnail@@YGXABUcRenderTargetRectID@SP@@0PAUcRenderStats@2@M@Z$0  01214cc0  /Ob2 /Oi /Oy /MD /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?GenerateTimelineImages@cThumbnailManager@SP@@UAEXIIIII@Z  007bfeb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
