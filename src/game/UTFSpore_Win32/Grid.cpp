@@ -10962,9 +10962,11 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
     int firstCol = mnFirstVisibleColumn;
     int firstRow = mnFirstVisibleRow;
     int colEnd = (uint32_t)ceil(mfVisibleColumnCount) + firstCol;
-    int rowEnd = (uint32_t)ceil(mfVisibleRowCount) + firstRow;
-    if (!(mGridFlags & 0x8000) && vis[2] < colEnd) colEnd = vis[2] + 1;
-    if (!(mGridFlags & 0x10000) && vis[3] < rowEnd) rowEnd = vis[3] + 1;
+    int rowEnd = (uint32_t)ceil(mfVisibleRowCount);
+    const uint32_t initialFlags = mGridFlags;
+    rowEnd += (uint32_t)firstRow;
+    if (!(initialFlags & 0x8000) && vis[2] < colEnd) colEnd = vis[2] + 1;
+    if (!(initialFlags & 0x10000) && vis[3] < rowEnd) rowEnd = vis[3] + 1;
     Renderer2D* r = rc->Begin2D(0);
     uint32_t flags = mGridFlags;
     Rect cell;
