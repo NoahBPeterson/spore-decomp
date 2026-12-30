@@ -268,6 +268,7 @@
 00e7f960  # inside 0x00e7f630's extent, referenced from outside it (2 refs, e.g. address taken at 0x00e81b89)
 00ec1d80  # inside 0x00ec1830's extent, referenced from outside it (pointer in .data 0x015aaa84)
 00ec2470  # inside 0x00ec2250's extent, referenced from outside it (pointer in .data 0x015a99ec)
+00ec24d0  # inside 0x00ec2470's extent, referenced from outside it (pointer in .data 0x015a99f0) (#2520)
 00ec28d0  # inside 0x00ec2250's extent, referenced from outside it (pointer in .data 0x015a9634)
 00ee7bd0  # inside 0x00ee7b40's extent, referenced from outside it (pointer in .rdata 0x0148abcc)
 00ef2330  # inside 0x00ef1e00's extent, referenced from outside it (2 refs, e.g. address taken at 0x00ef2453)
