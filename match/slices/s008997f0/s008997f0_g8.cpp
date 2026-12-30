@@ -154,7 +154,7 @@ RBNode* RBTree::DoCreateNode(const RBValue* pValue)
     if (node)
         mpFreeList = node->mpRight;
     else
-        node = (RBNode*)EAOperatorNew(mNodeSize, "EASTL", 0, 0, "allocator", 0xd1);
+        node = (RBNode*)EAOperatorNew(mNodeSize, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     new (&node->mValue) RBValue(*pValue);
     return node;
 }
@@ -166,7 +166,7 @@ inline RBNode* RBTree::DoCreateNodeInline(const RBValue* pValue)
         mpFreeList = node->mpRight;
     else {
         unsigned int size = mNodeSize;
-        node = (RBNode*)EAOperatorNew(size, "EASTL", 0, 0, "allocator", 0xd1);
+        node = (RBNode*)EAOperatorNew(size, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     new (&node->mValue) RBValue(*pValue);
     return node;

@@ -5275,7 +5275,7 @@ void Method1b60()
 
     DramaManager* dm = GetDramaInstance();
     if (dm->mp14 != 0) {
-        float f = kCheckForMate * g_f1470f1c;
+        float f = g_f1470f1c * kCheckForMate;
         ((Mate*)dm->mp14)->Activate(f);
         dm = g_sDramaInstance;
     }

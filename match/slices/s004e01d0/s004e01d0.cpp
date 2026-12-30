@@ -360,7 +360,7 @@ struct PartLayout {   // 0x14-byte value of a fixed_hash_map<uint32_t, PartLayou
     uint32_t mFields[3];
     float mScale;
     float mWeight;
-    PartLayout() { mFields[0] = 0; mFields[1] = 0; mFields[2] = 0; mScale = 1.0f; mWeight = 1.0f; }
+    PartLayout() { mFields[0] = 0; mFields[1] = 0; mFields[2] = 0; mScale = 0.0f; mWeight = 0.0f; }
 };
 
 namespace SP {

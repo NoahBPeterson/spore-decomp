@@ -30,18 +30,17 @@ struct Vector12 {
 };
 
 Element12* __cdecl CopyInto(Element12* first, Element12* last, Element12* dest);
-// Retail pushes the arguments in the order (size, "vector.cpp", 0, 0,
-// "Vector12", 209), i.e. the source file is the second argument and the type
-// name the second-to-last.
-void* __cdecl AllocateDebug(unsigned size, const char* file, int a, int b,
-                            const char* name, int line);
+// Retail pushes the arguments in the order (size, "Simulator", 0, 0,
+// EASTL/allocator.h path, 209).
+void* __cdecl AllocateDebug(unsigned size, const char* name, int a, int b,
+                            const char* file, int line);
 void __cdecl FreeDebug(void* p);
 
 // eastl::vector::DoAllocate for a 12-byte element, inlined.
 __forceinline Element12* DoAllocate(int n)
 {
-    return n ? (Element12*)AllocateDebug(n * sizeof(Element12), "vector.cpp", 0,
-                                         0, "Vector12", 209)
+    return n ? (Element12*)AllocateDebug(n * sizeof(Element12), "Simulator", 0,
+                                         0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209)
              : 0;
 }
 

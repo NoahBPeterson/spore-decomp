@@ -466,7 +466,7 @@ namespace {
 class cConnectingDialog : public EA::UTFWin::CustomWinProc {
  public:
   cConnectingDialog()
-      : mTimeout(30.0f), mEndConnecting(false), mEndConnected(false), mRotation(0.0f, 0.0f, 1.0f, 0.0f) {}
+      : mTimeout(2.5f), mEndConnecting(false), mEndConnected(false), mRotation(0.0f, 0.0f, 1.0f, 0.0f) {}
   bool Init();                       // 0x00606c40
   void HandleResults(bool success);  // 0x006075c0
   void Show(const char* text);       // 0x00608710
