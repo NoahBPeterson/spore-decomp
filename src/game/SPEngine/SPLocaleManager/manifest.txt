@@ -27,3 +27,4 @@
 ../src/game/SPEngine/SPLocaleManager.cpp  ?HasLocaleResources@cLocaleManager@SP@@QAE_NABUFixedString16@eastl@@@Z  00696a60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?Init@cLocaleManager@SP@@QAE_NPAX0@Z  006964c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?Load@cLocaleManager@SP@@QAE_NABUFixedString16@eastl@@_N@Z  00696c80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLocaleManager.cpp  __unwindfunclet$?Load@cLocaleManager@SP@@QAE_NABUFixedString16@eastl@@_N@Z$0  0120d190  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

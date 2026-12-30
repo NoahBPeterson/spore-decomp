@@ -152,6 +152,7 @@ void Quad::RebuildIndices()
         }
     }
     const int n = mChunkRes + 2;
+    const int stride = n + 1;
     int cnt1 = 0, cnt2 = 0, cntAny = 0;
     for (int r = 0; r < n; r++) {
         for (int c = 0; c < n; c++) {
@@ -166,29 +167,26 @@ void Quad::RebuildIndices()
     mNumBelow = cnt2 * 3;
     short* tbl[4] = { 0, buf, buf + mNumTotal, buf + (mNumAbove - mNumBelow) };
     for (int r = 0; r < n; r++) {
-        const int base = r * (n + 1);
         for (uint32_t c = 0; (int)c < n; c++) {
             const int code = VertexCode(c, r);
             if (tbl[code]) {
                 short* p = tbl[code];
                 tbl[code] += 6;
-                const unsigned short corner = base + c;
-                const unsigned short right = corner + 1;
-                const unsigned short lower = corner + (n + 1);
-                const unsigned short lowerRight = corner + (n + 1) + 1;
-                *p++ = right;
-                *p++ = lowerRight;
-                *p++ = lower;
-                *p++ = lower;
+                const int corner = r * stride + c;
+                *p++ = corner + 1;
+                *p++ = corner + stride + 1;
+                *p++ = corner + stride;
+                *p++ = corner + stride;
                 *p++ = corner;
-                *p++ = right;
+                *p++ = corner + 1;
             }
         }
     }
     mIB->buf->Unlock(&lock);
     int nd = (int)(mDecalsEnd - mDecalsBegin);
     for (int k = 0; k < nd; k++) {
-        if (!RebuildDecalIndices(mDecalsBegin + k)) return;
+        Decal* decal = &mDecalsBegin[k];
+        if (!RebuildDecalIndices(decal)) return;
     }
     mDirtyIndices = false;
 }
