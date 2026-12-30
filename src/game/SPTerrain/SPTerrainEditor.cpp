@@ -4850,9 +4850,8 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
                 dirty = true;
         }
     }
-    if (!dirty) {
+    if (!dirty)
         return true;
-    }
     sphere->Relevel(*(void**)&elapsed, 0);
 
     rw::graphics::Raster* const raster = mHeightRaster[0];
