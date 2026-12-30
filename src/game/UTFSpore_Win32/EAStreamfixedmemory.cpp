@@ -164,11 +164,7 @@ FixedMemoryStream* FixedMemoryStream::Init(char* pData, size_type nSize)
 }
 }}  // namespace EA::IO
 
-// @ 0x0093ba70
-void* EA::IO::MemoryStream::GetData() const
-{
-    return mpSharedPointer ? mpSharedPointer->mpData : 0;
-}
+// 0x0093ba70 (EA::IO::MemoryStream::GetData) is defined in UTFSpore_Win32/SmallFunctions.cpp.
 
 // @ 0x0093ba90
 int __fastcall FUN_0093ba90(char* self)
