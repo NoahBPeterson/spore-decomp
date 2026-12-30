@@ -3568,64 +3568,94 @@ void Vec68::Insert(Elem68* pos, Elem68* value)
     mpCap = buf + cap;
 }
 
+extern const cSPVector3 kDefaultClusterNormal;  // 0x01536d48 (0, 0, 1)
+
+static __forceinline cSPVector3 NormalizedNormal(const cSPVector3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
+    cSPVector3 r(v);
+    r.x *= inv;
+    r.y *= inv;
+    r.z *= inv;
+    return r;
+}
+// path.clear(): erase(begin(), end()), for element types that move as bytes.
+static __forceinline void ClearPath(SpFixedVector<int, 32>& path)
+{
+    int* const first = path.mpBegin;
+    int* const last = path.mpEnd;
+    memmove(first, last, (char*)path.mpEnd - (char*)last);
+    path.mpEnd -= last - first;
+}
 // @ 0x007285a0
 void cMeshClusterer::CreateClusterInfo()
 {
+    SpFixedVector<int, 32> path;
+
     ResizeClusterInfo(mClusterInfo, mNumClusters);
-    int faceCount = mFaceClusters.mpEnd - mFaceClusters.mpBegin;
-    mNumClusterElements = faceCount;
+    const int numFaces = (int)mFaceClusters.size();
+    int numInfos = 0;
 
-    for (int i = 0; i < faceCount; ++i) {
-        int root = i;
-        while (root >= 0 && root < faceCount) {
-            int p = mFaceClusters.mpBegin[root].mParentCluster;
-            if (p == root || p < 0 || p >= faceCount)
-                break;
-            root = p;
+    for (int i = 0; i < numFaces; ++i) {
+        int face = i;
+        while (mFaceClusters[face].mParentCluster >= 0 && mFaceClusters[face].mParentCluster < numFaces) {
+            path.push_back(face);
+            face = mFaceClusters[face].mParentCluster;
         }
-        if (root < 0 || root >= faceCount)
-            continue;
 
-        cFaceCluster& f = mFaceClusters.mpBegin[root];
-        SP::cClusterInfo& ci = mClusterInfo.mpBegin[root];
-        if (ci.mNumFaces == 0) {
-            if (f.mArea <= 1e-08f) {
-                ci.mNormal.x = 0.0f;
-                ci.mNormal.y = 0.0f;
-                ci.mNormal.z = 0.0f;
-                ci.mCentre = f.mSumAreaPoint;
+        const int root = face;
+        int cluster;
+        const int parent = mFaceClusters[root].mParentCluster;
+        if (parent < numFaces) {
+            cluster = numInfos++;
+            mClusterInfo[cluster].mNumFaces = 0;
+            if (mFaceClusters[root].mArea > 1e-08f) {
+                mClusterInfo[cluster].mNormal = NormalizedNormal(mFaceClusters[root].mSumAreaNormal);
+                const float inverseArea = 1.0f / mFaceClusters[root].mArea;
+                const cSPVector3& point = mFaceClusters[root].mSumAreaPoint;
+                cSPVector3& centre = mClusterInfo[cluster].mCentre;
+                const float z = point.z;
+                const float x = point.x;
+                const float y = point.y;
+                centre.x = x * inverseArea;
+                centre.y = y * inverseArea;
+                centre.z = z * inverseArea;
+                mClusterInfo[cluster].mArea = mFaceClusters[root].mArea;
             } else {
-                float inv = 1.0f / sqrtf(f.mSumAreaNormal.x * f.mSumAreaNormal.x +
-                                         f.mSumAreaNormal.y * f.mSumAreaNormal.y +
-                                         f.mSumAreaNormal.z * f.mSumAreaNormal.z + 1e-08f);
-                ci.mNormal.x = f.mSumAreaNormal.x * inv;
-                ci.mNormal.y = f.mSumAreaNormal.y * inv;
-                ci.mNormal.z = f.mSumAreaNormal.z * inv;
-                ci.mCentre.x = f.mSumAreaPoint.x / f.mArea;
-                ci.mCentre.y = f.mSumAreaPoint.y / f.mArea;
-                ci.mCentre.z = f.mSumAreaPoint.z / f.mArea;
-                ci.mArea = f.mArea;
+                mClusterInfo[cluster].mNormal = kDefaultClusterNormal;
+                mClusterInfo[cluster].mCentre = mFaceClusters[root].mSumAreaPoint;
+                mClusterInfo[cluster].mArea = 0.0f;
             }
+            path.push_back(face);
+        } else {
+            cluster = parent - numFaces;
         }
-        ++ci.mNumFaces;
-        mFaceClusters.mpBegin[i].mParentCluster = root + faceCount;
+
+        if (path.mpBegin != path.mpEnd) {
+            mClusterInfo[cluster].mNumFaces += path.size();
+            const int pathSize = path.size();
+            for (int j = 0; j < pathSize; ++j)
+                mFaceClusters[path[j]].mParentCluster = numFaces + cluster;
+            ClearPath(path);
+        }
     }
 
+    mClusterInfo[0].mFacesStart = 0;
+    mClusterInfo[0].mFacesEnd = 0;
     for (int i = 1; i < mNumClusters; ++i) {
-        SP::cClusterInfo& ci = mClusterInfo.mpBegin[i];
-        ci.mFacesStart = ci.mFacesStart + ci.mFacesEnd;
-        ci.mFacesEnd = ci.mFacesStart;
+        const int start = mClusterInfo[i - 1].mFacesStart + mClusterInfo[i - 1].mNumFaces;
+        mClusterInfo[i].mFacesStart = start;
+        mClusterInfo[i].mFacesEnd = start;
     }
 
-    FUN_00720070(&mNumClusterElements);
+    mClusterFaces.mNumElts = numFaces;
+    FUN_00720070(&mClusterFaces);
 
-    for (int i = 0; i < faceCount; ++i) {
-        int root = mFaceClusters.mpBegin[i].mParentCluster - faceCount;
-        if (root >= 0 && root < mNumClusters) {
-            SP::cClusterInfo& ci = mClusterInfo.mpBegin[root];
-            int n = ci.mIndicesStart++;
-            (void)n;
-        }
+    for (int i = 0; i < numFaces; ++i) {
+        SP::cClusterInfo& info = mClusterInfo[mFaceClusters[i].mParentCluster - numFaces];
+        const int slot = info.mFacesEnd;
+        info.mFacesEnd = slot + 1;
+        *(unsigned int*)(mClusterFaces.mData + mClusterFaces.mEltStride * slot) = i;
     }
 }
 
