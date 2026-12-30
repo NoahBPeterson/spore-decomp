@@ -2086,200 +2086,128 @@ __forceinline vector_3_s009e_9430 RotateVector(const vector_4_s009e_9430& q, con
              2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
 }
 
-// @ 0x009e9430
-void FUN_009e9430(creature_body_instance_data_s009e_9430* self, const vector_3_s009e_9430* p2,
-                  const vector_3_s009e_9430* p3, bool f4, bool f5, bool f6, bool f7)
+inline vector_4_s009e_9430& Normalize(vector_4_s009e_9430& out, const vector_4_s009e_9430& q) { return *QuatNormalize(&out, &q, 0); }
+inline vector_3_s009e_9430& Rotate(vector_3_s009e_9430& out, const vector_4_s009e_9430& q, const vector_3_s009e_9430& v) { return *QuaternionVectorTransform(&out, &q, &v); }
+
+inline vector_3_s009e_9430 Sum(const vector_3_s009e_9430& a, const vector_3_s009e_9430& b)
 {
-    const float one = 1.0f;
-    vector_4_s009e_9430 tmp;
+    vector_3_s009e_9430 r;
+    r.Set(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ());
+    return r;
+}
 
-    if (f4)
-    {
-        float inv = one / self->ik_center_weight;
-        float x = inv * self->ik_center_local.x;
-        float y = inv * self->ik_center_local.y;
-        float z = inv * self->ik_center_local.z;
-        self->ik_center_local.x = x;
-        self->ik_center_local.y = y;
-        self->ik_center_local.z = z;
-        self->ik_center_weight = one;
+// @ 0x009e9430
+void FUN_009e9430(creature_body_instance_data_s009e_9430* self, const vector_3_s009e_9430* jointOffset,
+                  const vector_3_s009e_9430* parentGoal, bool hasCenter, bool hasOrientation,
+                  bool hasParentPos, bool hasParentRot)
+{
+    const vector_3_s009e_9430& joint = *jointOffset;
+    const vector_3_s009e_9430& parent = *parentGoal;
+
+    if (hasCenter) {
+        const float weight = self->ik_center_weight;
+        self->ik_center_local.x /= weight;
+        self->ik_center_local.y /= weight;
+        self->ik_center_local.z /= weight;
+        self->ik_center_weight = 1.0f;
     }
-    if (f5)
-    {
-        vector_4_s009e_9430* q = QuatNormalize(&tmp, &self->ik_orientation_local, 0);
-        self->ik_orientation_local.x = q->x;
-        self->ik_orientation_local.y = q->y;
-        self->ik_orientation_local.z = q->z;
-        self->ik_orientation_local.w = q->w;
-        self->ik_orientation_weight = one;
+    if (hasOrientation) {
+        vector_4_s009e_9430 unit;
+        self->ik_orientation_local = Normalize(unit, self->ik_orientation_local);
+        self->ik_orientation_weight = 1.0f;
     }
-    if (f6)
-    {
-        float inv = one / self->ik_parent_r_weight;
-        float x = inv * self->ik_parent_r_local.x;
-        float y = inv * self->ik_parent_r_local.y;
-        float z = inv * self->ik_parent_r_local.z;
-        self->ik_parent_r_local.x = x;
-        self->ik_parent_r_local.y = y;
-        self->ik_parent_r_local.z = z;
-        self->ik_parent_r_weight = one;
+    if (hasParentPos) {
+        const float weight = self->ik_parent_r_weight;
+        self->ik_parent_r_local.x /= weight;
+        self->ik_parent_r_local.y /= weight;
+        self->ik_parent_r_local.z /= weight;
+        self->ik_parent_r_weight = 1.0f;
     }
-    if (f7)
-    {
-        vector_4_s009e_9430* q = QuatNormalize(&tmp, &self->ik_parent_q_local, 0);
-        self->ik_parent_q_local.x = q->x;
-        self->ik_parent_q_local.y = q->y;
-        self->ik_parent_q_local.z = q->z;
-        self->ik_parent_q_local.w = q->w;
-        self->ik_parent_q_weight = one;
+    if (hasParentRot) {
+        vector_4_s009e_9430 unit;
+        self->ik_parent_q_local = Normalize(unit, self->ik_parent_q_local);
+        self->ik_parent_q_weight = 1.0f;
     }
 
-    if (f4)
-    {
-        if (f5)
-        {
-            self->ik_delegate_rot.x = self->ik_orientation_local.x;
-            self->ik_delegate_rot.y = self->ik_orientation_local.y;
-            self->ik_delegate_rot.z = self->ik_orientation_local.z;
-            self->ik_delegate_rot.w = self->ik_orientation_local.w;
+    if (hasCenter) {
+        if (hasOrientation) {
+            self->ik_delegate_rot = self->ik_orientation_local;
             {
-                vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_orientation_local, p2);
-                self->ik_delegate_pos.x = self->ik_center_local.x + r->x;
-                self->ik_delegate_pos.y = self->ik_center_local.y + r->y;
-                self->ik_delegate_pos.z = self->ik_center_local.z + r->z;
+                vector_3_s009e_9430 rotated;
+                self->ik_delegate_pos = Sum(self->ik_center_local, Rotate(rotated, self->ik_orientation_local, joint));
             }
-
-            if (!f6)
-            {
-                if (!f7)
-                    return;
+            if (hasParentPos) {
+                if (hasParentRot) {
+                    self->ik_goal_orientation = self->ik_parent_q_local;
+                    {
+                        vector_3_s009e_9430 rotated;
+                        self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_parent_q_local, joint));
+                    }
+                } else {
+                    self->ik_goal_orientation = self->ik_orientation_local;
+                    {
+                        vector_3_s009e_9430 rotated;
+                        self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_orientation_local, joint));
+                    }
+                }
+            } else if (hasParentRot) {
                 self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-                self->ik_particle_goal.x = self->ik_delegate_pos.x;
-                self->ik_particle_goal.y = self->ik_delegate_pos.y;
-                self->ik_particle_goal.z = self->ik_delegate_pos.z;
-                return;
+                self->ik_particle_goal = self->ik_delegate_pos;
             }
-
-            if (f7)
-            {
+        } else {
+            self->ik_delegate_rot = self->ik_rest_orientation;
+            if (hasParentPos) {
+                if (hasParentRot) {
+                    self->ik_goal_orientation = self->ik_parent_q_local;
+                    {
+                        vector_3_s009e_9430 rotated;
+                        self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_parent_q_local, joint));
+                    }
+                } else {
+                    self->ik_goal_orientation.assign(&self->ik_rest_orientation);
+                    {
+                        vector_3_s009e_9430 rotated;
+                        self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_rest_orientation, joint));
+                    }
+                }
+            } else if (hasParentRot) {
                 self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-                vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_parent_q_local, p2);
-                self->ik_particle_goal.x = r->x + self->ik_parent_r_local.x;
-                self->ik_particle_goal.y = r->y + self->ik_parent_r_local.y;
-                self->ik_particle_goal.z = r->z + self->ik_parent_r_local.z;
+                {
+                    vector_3_s009e_9430 rotated;
+                    self->ik_particle_goal = Sum(parent, Rotate(rotated, self->ik_goal_orientation, joint));
+                }
             }
-            else
             {
+                vector_3_s009e_9430 rotated;
+                self->ik_delegate_pos = Sum(self->ik_center_local, Rotate(rotated, self->ik_goal_orientation, joint));
+            }
+        }
+    } else if (hasOrientation) {
+        self->ik_delegate_rot = self->ik_orientation_local;
+        if (hasParentPos) {
+            if (hasParentRot) {
+                self->ik_goal_orientation.assign(&self->ik_parent_q_local);
+                {
+                    vector_3_s009e_9430 rotated;
+                    self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_parent_q_local, joint));
+                }
+            } else {
                 self->ik_goal_orientation.assign(&self->ik_orientation_local);
-                vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_orientation_local, p2);
-                self->ik_particle_goal.x = r->x + self->ik_parent_r_local.x;
-                self->ik_particle_goal.y = r->y + self->ik_parent_r_local.y;
-                self->ik_particle_goal.z = r->z + self->ik_parent_r_local.z;
+                {
+                    vector_3_s009e_9430 rotated;
+                    self->ik_particle_goal = Sum(self->ik_parent_r_local, Rotate(rotated, self->ik_orientation_local, joint));
+                }
             }
-            return;
-        }
-
-        self->ik_delegate_rot.x = self->ik_rest_orientation.x;
-        self->ik_delegate_rot.y = self->ik_rest_orientation.y;
-        self->ik_delegate_rot.z = self->ik_rest_orientation.z;
-        self->ik_delegate_rot.w = self->ik_rest_orientation.w;
-
-        if (!f6)
-        {
-            if (f7) {
-
+        } else if (hasParentRot) {
             self->ik_goal_orientation.assign(&self->ik_parent_q_local);
             {
-                vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_goal_orientation, p2);
-                float x = p3->x;
-                float y = r->y + p3->y;
-                float z = r->z + p3->z;
-                x = x + r->x;
-                self->ik_particle_goal.x = x;
-                self->ik_particle_goal.y = y;
-                self->ik_particle_goal.z = z;
-            }
+                vector_3_s009e_9430 rotated;
+                const vector_3_s009e_9430* const offset = QuaternionVectorTransform(&rotated, &self->ik_goal_orientation, jointOffset);
+                self->ik_particle_goal = Sum(parent, *offset);
             }
         }
-        else if (f7)
-        {
-            self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-            vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_parent_q_local, p2);
-            float x = self->ik_parent_r_local.x;
-            float y = self->ik_parent_r_local.y + r->y;
-            float z = self->ik_parent_r_local.z + r->z;
-            x = x + r->x;
-            self->ik_particle_goal.x = x;
-            self->ik_particle_goal.y = y;
-            self->ik_particle_goal.z = z;
-        }
-        else
-        {
-            self->ik_goal_orientation.assign(&self->ik_rest_orientation);
-            vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_rest_orientation, p2);
-            self->ik_particle_goal.x = r->x + self->ik_parent_r_local.x;
-            self->ik_particle_goal.y = self->ik_parent_r_local.y + r->y;
-            self->ik_particle_goal.z = self->ik_parent_r_local.z + r->z;
-        }
-
-        {
-            vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_goal_orientation, p2);
-            self->ik_delegate_pos.x = r->x + self->ik_center_local.x;
-            self->ik_delegate_pos.y = self->ik_center_local.y + r->y;
-            self->ik_delegate_pos.z = self->ik_center_local.z + r->z;
-        }
-        return;
+        self->ik_delegate_pos = self->ik_particle_goal;
     }
-
-    if (!f5)
-        return;
-
-    self->ik_delegate_rot.x = self->ik_orientation_local.x;
-    self->ik_delegate_rot.y = self->ik_orientation_local.y;
-    self->ik_delegate_rot.z = self->ik_orientation_local.z;
-    self->ik_delegate_rot.w = self->ik_orientation_local.w;
-
-    if (!f6)
-    {
-        if (f7) {
-
-        self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-        {
-            vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_goal_orientation, p2);
-            float x = p3->x;
-            float y = r->y + p3->y;
-            float z = r->z + p3->z;
-            x = x + r->x;
-            self->ik_particle_goal.x = x;
-            self->ik_particle_goal.y = y;
-            self->ik_particle_goal.z = z;
-        }
-        }
-    }
-    else if (f7)
-    {
-        self->ik_goal_orientation.assign(&self->ik_parent_q_local);
-        vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_parent_q_local, p2);
-        self->ik_particle_goal.x = r->x + self->ik_parent_r_local.x;
-        self->ik_particle_goal.y = r->y + self->ik_parent_r_local.y;
-        self->ik_particle_goal.z = r->z + self->ik_parent_r_local.z;
-    }
-    else
-    {
-        self->ik_goal_orientation.assign(&self->ik_orientation_local);
-        vector_3_s009e_9430* r = QuaternionVectorTransform((vector_3_s009e_9430*)&tmp, &self->ik_orientation_local, p2);
-        float x = self->ik_parent_r_local.x;
-        float y = self->ik_parent_r_local.y + r->y;
-        float z = self->ik_parent_r_local.z + r->z;
-        x = x + r->x;
-        self->ik_particle_goal.x = x;
-        self->ik_particle_goal.y = y;
-        self->ik_particle_goal.z = z;
-    }
-
-    self->ik_delegate_pos.x = self->ik_particle_goal.x;
-    self->ik_delegate_pos.y = self->ik_particle_goal.y;
-    self->ik_delegate_pos.z = self->ik_particle_goal.z;
 }
 
 // @ 0x009e9af0
