@@ -337,7 +337,17 @@ extern float g_f158129c;      // 0x158129C
 extern float g_f15812a0;      // 0x15812A0
 float g_f1687a10;             // 0x1687A10
 float g_f1687a14;             // 0x1687A14
-typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
+typedef cSPVector3 Vec3;
+typedef rw::math::fpu::Vector3Template<float, 0> PlainVec3;
+template<class T> static __forceinline T& FieldAt(void* p, int off) { return *(T*)((char*)p + off); }
+static __forceinline Vec3 Sum(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+struct FoodBundle { char mPad0[0x134]; float mAmount; float GetAmount() const { return mAmount; } };
+struct ZeroKey { int x, y, z; ZeroKey() : x(0), y(0), z(0) {} };
+static __forceinline Vec3 Difference(Vec3 a, const Vec3& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+static __forceinline Vec3 Scaled(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
+static __forceinline Vec3 Negated(Vec3 v) { v.x = -v.x; v.y = -v.y; v.z = -v.z; return v; }
+inline const float& MinOf(const float& a, const float& b) { return b < a ? b : a; }
+
 #define V4(a) virtual void a##0(); virtual void a##1(); virtual void a##2(); virtual void a##3();
 struct IRefObj { virtual void v0(); virtual void Release(); };  // ret 8      // slot at +4
 namespace SP { struct Spatial {
@@ -364,7 +374,7 @@ virtual void v19();
 virtual void v20();
 virtual void v21();
     virtual bool vf58();                               // +0x58
-    virtual const Vec3* GetOffset(Vec3* out);          // +0x5c
+    virtual PlainVec3 GetOffset();                  // +0x5c
 virtual void v24();
 virtual void v25();
 virtual void v26();
@@ -384,12 +394,26 @@ virtual void k1();
 virtual void k2();
     virtual void TickHook();                                         // +0xAC
     VecRange* __thiscall FUN_00c97020();
-    Vec3* __thiscall FUN_00c91190(Vec3* out, int a);                  // ret 8
+    Vec3 FUN_00c91190(int a);                                         // 0x00c91190
     void __thiscall FUN_00c94b50(float v);                            // ret 4
-    char* FUN_00c8e820(int a) { return (char*)((S_00c8e820*)this)->get(a); }  // ret 4
+    struct HutRef { char* mpObject; char* get() const { return mpObject; } };
+    struct OwnerKey { int mType; int mInstance; int Get() const { return mInstance; } };
+    uint8_t  pad004[0x208];
+    int      mBundles[9];                                    // +0x20c
+    OwnerKey mOwner;                                         // +0x230
+    uint8_t  pad238[0x28];
+    HutRef   mHut;                                           // +0x260
 };
 struct ResourceNode {
     void GetSpotPosition(Vec3* out, int idx) { ((cFruitGroupSlots*)this)->GetFruitPos((float*)out, idx); }  // 0xB02B90
+    uint8_t  pad00[0x10];
+    Vec3     mPosition;                                      // +0x10
+    uint8_t  pad1c[0x2c];
+    uint64_t mMask;                                          // +0x48
+    uint8_t  pad50[0x08];
+    unsigned mKey;                                           // +0x58
+    uint8_t  pad5c[0x10];
+    float    mSize;                                          // +0x6c
 };
 struct Positionable {   // sub-object at +0x34 of the spawned effect; slot +0x38
 V4(a) V4(b) V4(c) virtual void d0();
@@ -411,7 +435,7 @@ namespace SP {
 struct Mgr3 {  // returned by 0xAF13B0
 };
 struct cPlanetModel_s00d7_6000 {
-    Vec3* __thiscall DirectionToSurfacePosition(Vec3* out, const Vec3* dir);  // 0xB815A0
+    Vec3 DirectionToSurfacePosition(const Vec3& dir);  // 0x00b815a0
 };
 struct UIntMap {
 };
@@ -439,7 +463,7 @@ class CCM : public cSPCreatureCitizen { public:
     char WaitForAnimEventOrEnd(unsigned ev, unsigned* t, int a, int b, int c) { return ((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(ev, t, a, b, c); }  // 0xC14EF0
     bool    __thiscall AnimationFinished(int a);                       // 0xC123F0
     void MoveToPointAtSpeed(int kind, const Vec3* p, float a, float b) { ((cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)kind, (Vec3f*)p, a, b); }  // 0xC1C1D0
-    void    __thiscall MoveToPointAndFacingAtSpeed(int kind, const Vec3* p, const Vec3* f, float a, float b); // 0xC1C5C0
+    void    __thiscall MoveToPointAndFacingAtSpeed(int kind, const Vec3& p, const Vec3& f, float a, float b); // 0xC1C5C0
     void FUN_00c22870() { ((::cSPCreatureBase*)this)->FUN_00c22870(); }
     void    __thiscall FUN_00c227f0(Vec3 v);
     void    __thiscall FUN_00c234a0(Vec3 v);
@@ -454,7 +478,7 @@ bool __cdecl TRIBE_GATHER_Tick(CCM* c, int p2, int p3, unsigned p4, unsigned p5,
                                TribeGatherState* st, int p7, float p8);
 }
 namespace SP {
-Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);   // 0x449C20
+__declspec(noalias) PlainVec3* __cdecl normalized_safe(PlainVec3* out, const PlainVec3* v);  // 0x00449c20
 }
 struct CombatantPart {  // at c+0x5a8
 };
@@ -462,13 +486,18 @@ COrder* __cdecl FUN_00b3d2b0() { return (COrder*)SP::BundleManager(); }
 struct Citizen_s00dba630;
 struct IVec;
 int  __cdecl FUN_00dba630(Citizen_s00dba630* c, int a);
-IVec* __cdecl FUN_00e398e0(unsigned id, Vec3* a, Vec3* b, Vec3* d, unsigned e, unsigned f, unsigned g);
+IVec* __cdecl FUN_00e398e0(unsigned id, PlainVec3* a, PlainVec3* b, PlainVec3* d, unsigned e, unsigned f, unsigned g);
 extern UIntMap g_map15812a4;  // 0x15812A4
 Vec3 g_v169ef40;       // 0x169EF40
 Vec3 g_v169ef8c;       // 0x169EF8C
 static inline Spatial* BundleOf(SP::CCM* c) { return (Spatial*)((char*)c + 0x34); }
 static inline Spatial* LocoOf(SP::CCM* c)   { return (Spatial*)((char*)c + 0xc0); }
-static inline void ReleaseRef(IRefObj*& r) { IRefObj* p = r; if (p) { r = 0; p->Release(); } }
+template<class T> static __forceinline T* AsEffect(T* effect) { return effect; }
+static __forceinline PlainVec3 PlainSum(const PlainVec3& a, const PlainVec3& b) { PlainVec3 r = { a.x + b.x, a.y + b.y, a.z + b.z }; return r; }
+static __forceinline const unsigned& KeyOf(ResourceNode* resource) { return resource->mKey; }
+static __forceinline float Gap(const Vec3& a, const Vec3& b) { const PlainVec3 d = { a.x - b.x, a.y - b.y, a.z - b.z }; return d.x * d.x + d.y * d.y + d.z * d.z; }
+static __forceinline Scatter* AsScatter(void* resource) { return (Scatter*)resource; }
+static __forceinline void ReleaseRef(IRefObj*& r) { IRefObj* p = r; if (p) { r = 0; p->Release(); } }
 // ---- items of slice s00d76000 end
 
 // @ 0x00d754b0
@@ -941,118 +970,79 @@ extern "C" void* gPropertyManager;
 bool __cdecl SP::TRIBE_GATHER_Tick(SP::CCM* c, int p2, int p3, unsigned p4, unsigned p5, TribeGatherState* st, int p7, float p8)
 {
     (void)p2; (void)p3; (void)p4; (void)p5; (void)p7; (void)p8;
-    cTribe_s00d7_6000* tribe = ((cTribe_s00d7_6000*)c->GetTribe());
+    cTribe_s00d7_6000* tribe = (cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe();
     tribe->TickHook();
 
-    enum GatherExit { kFail, kIdle, kBeginDrop, kHeal, kDrop } exitTo;
     switch (st->mState) {
     case 0: {
         Spatial* loco = LocoOf(c);
+        if (!loco->vf58() && st->mCount > (unsigned)FUN_00ac8fa0((int*)gPropertyManager, 0x78f4963a, 4)) {
+            FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 2);
+            return false;
+        }
         Spatial* bundle = BundleOf(c);
-        if (!loco->vf58()) {
-            unsigned lim = FUN_00ac8fa0((int*)gPropertyManager, 0x78f4963a, 4);
-            if (st->mCount > lim) {
-                exitTo = kFail;
-                break;
+        if (((SP::EngSub34*)bundle)->GetTotalAmount() >= bundle->GetBundleValue(1)
+            || (st->mFlag1d && !((LayoutTableManager*)CreateLayoutManager())->LookupB((SP::cSPCreatureBase*)c, 4, 0))) {
+            if (!bundle->FUN_00cee330()) {
+                FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 2);
+                return false;
             }
+            st->mState = 0x12;
         }
-        {
-            float have = bundle->FUN_00cee380();
-            float cap = bundle->GetBundleValue(1);
-            bool toIdle = (cap <= have);
-            if (!toIdle && st->mFlag1d) {
-                if (!((LayoutTableManager*)CreateLayoutManager())->LookupB((SP::cSPCreatureBase*)c, 4, 0))
-                    toIdle = true;
-            }
-            if (toIdle) {
-                if (!bundle->FUN_00cee330()) {
-                    exitTo = kFail;
-                    break;
-                }
-                st->mState = 0x12;
-            }
-        }
-        if (c->HasSpecializedTool(7)) {
-            if (bundle->FUN_00cee380() > 0.0f && ((SP::cSPCreatureBase*)c)->GetHunger() < g_f1687a14) {
-                st->mTimer = g_f1581298;
-                st->mState = 0x17;
-            }
+        if (c->HasSpecializedTool(7) && ((SP::EngSub34*)bundle)->GetTotalAmount() > 0.0f
+            && g_f1687a14 > ((SP::cSPCreatureBase*)c)->GetHunger()) {
+            st->mTimer = g_f1581298;
+            st->mState = 0x17;
+            _ReadWriteBarrier();  // the state is read back below, not folded
         }
         if (st->mState != 0)
-            return true;
+            break;
         if (!bundle->FUN_00cee330() && !c->ApplyToolOrder(0x30000, 0))
-            return true;
+            break;
         if (st->mpTarget) {
             ReleaseRef(*(IRefObj**)((char*)st->mpTarget + 0x108));
             ReleaseRef(st->mpTarget);
         }
         if (SP_PickFruitTarget((cGameObject*)c, (FruitState*)st)) {
-            cPlanetModel_s00d7_6000* pm = (cPlanetModel_s00d7_6000*)SP::PlanetModel();
-            if (!st->mpResource) {
-                st->mState = 0xf;
-                st->mFlag1c = true;
-                return true;
+            cPlanetModel_s00d7_6000* planet = (cPlanetModel_s00d7_6000*)SP::PlanetModel();
+            if (st->mpResource) {
+                Vec3 spot;
+                ((cFruitGroupSlots*)st->mpResource)->GetFruitPos((float*)&spot, st->mSpotIndex);
+                Vec3 surface = planet->DirectionToSurfacePosition(spot);
+                const float size = st->mpResource->mSize;
+                const float radius = loco->GetRadius();
+                const float height = radius + size + 0.3f;
+                Vec3 dir = Difference(surface, FieldAt<Vec3>(st->mpResource, 0x10));
+                Vec3 unit;
+                dir = *(const Vec3*)SP::normalized_safe((PlainVec3*)&unit, (const PlainVec3*)&dir);
+                Vec3 goal = Sum(Scaled(dir, height), surface);
+                goal = planet->DirectionToSurfacePosition(goal);
+                Vec3 facing = Negated(dir);
+                c->MoveToPointAndFacingAtSpeed(2, goal, facing, 0.05f, radius * 2.0f);
+                st->mState = 2;
+                st->mFlag1c = false;
+                break;
             }
-            Vec3 dirTmp;
-            Vec3 surf;
-            st->mpResource->GetSpotPosition(&dirTmp, st->mSpotIndex);
-            pm->DirectionToSurfacePosition(&surf, &dirTmp);
-            float radius = ((float*)st->mpResource)[0x6c / 4];
-            float h = loco->GetRadius();
-            float height = (h + radius) + 0.3f;
-            const Vec3* rp = (const Vec3*)((char*)st->mpResource + 0x10);
-            Vec3 d;
-            d.x = surf.x - rp->x;
-            d.y = surf.y - rp->y;
-            d.z = surf.z - rp->z;
-            Vec3 nTmp;
-            Vec3 n = *SP::normalized_safe(&nTmp, &d);
-            Vec3 b;
-            b.x = n.x * height + surf.x;
-            b.y = n.y * height + surf.y;
-            b.z = n.z * height + surf.z;
-            Vec3 bOut;
-            Vec3 b2 = *pm->DirectionToSurfacePosition(&bOut, &b);
-            Vec3 negN;
-            negN.x = -n.x;
-            negN.y = -n.y;
-            negN.z = -n.z;
-            c->MoveToPointAndFacingAtSpeed(2, &b2, &negN, 0.05f, h * 2.0f);
-            st->mState = 2;
-            st->mFlag1c = false;
-            return true;
+            st->mState = 0xf;
+            st->mFlag1c = true;
+            break;
         }
         if (bundle->FUN_00cee330()) {
             st->mState = 0x12;
-            return true;
-        }
-        if (!st->mFlag1d) {
-            exitTo = kFail;
             break;
         }
-        {
-            VecRange* spots = ((cTribe_s00d7_6000*)c->GetTribe())->FUN_00c97020();
-            Vec3* first = spots->begin;
-            if (first == spots->end) {
-                exitTo = kFail;
-                break;
-            }
-            Vec3 pos;
-            ((cPlanetModel_s00d7_6000*)SP::PlanetModel())->DirectionToSurfacePosition(&pos, first);
-            float twiceR = loco->GetRadius() + loco->GetRadius();
-            const Vec3* me = loco->GetPosition();
-            float dx = me->x - pos.x;
-            float dz = me->z - pos.z;
-            float dy = me->y - pos.y;
-            if ((dx * dx + dz * dz) + dy * dy < 4.0f) {
-                Vec3 tmp;
-                const Vec3* v = ((cTribe_s00d7_6000*)c->GetTribe())->FUN_00c91190(&tmp, 1);
-                pos.x = v->x;
-                pos.y = v->y;
-                pos.z = v->z;
-                char* t260 = *(char**)((char*)((cTribe_s00d7_6000*)c->GetTribe()) + 0x260);
-                if (t260)
-                    twiceR = ((Spatial*)(*(char**)((char*)((cTribe_s00d7_6000*)c->GetTribe()) + 0x260) + 0x34))->GetRadius() + twiceR;
+        if (!st->mFlag1d) {
+            FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 2);
+            return false;
+        }
+        VecRange* forests = ((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe())->FUN_00c97020();
+        if (forests->begin != forests->end) {
+            Vec3 pos = ((cPlanetModel_s00d7_6000*)SP::PlanetModel())->DirectionToSurfacePosition(*forests->begin);
+            float distance = loco->GetRadius() * 2.0f;
+            if (Gap(*loco->GetPosition(), pos) < 4.0f) {
+                pos = ((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe())->FUN_00c91190(1);
+                if (((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe())->mHut.get())
+                    distance = ((Spatial*)(((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe())->mHut.get() + 0x34))->GetRadius() + distance;
                 if (!loco->vf48() && !loco->vf58()) {
                     ReleaseRef(st->mpTarget);
                     if (c->HasSpecializedTool(7)) {
@@ -1065,395 +1055,328 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::CCM* c, int p2, int p3, unsigned p4, unsi
                     return true;
                 }
             }
-            c->MoveToPointAtSpeed(2, &pos, twiceR, 2.0f);
+            ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, (Vec3f*)&pos, distance, 2.0f);
             st->mState = 1;
-            return true;
+        } else {
+            FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 2);
+            return false;
         }
+        break;
     }
-    case 1: {
-        Spatial* bundle = BundleOf(c);
-        char* cc = (char*)c;
-        if (!bundle->FUN_00cee330() || *(int*)(cc + 0xfc8) != *(int*)(cc + 0xfc4)) {
+    case 1:
+        if (!BundleOf(c)->FUN_00cee330() || *(int*)((char*)c + 0xfc8) != *(int*)((char*)c + 0xfc4)) {
             if (!c->ApplyToolOrder(0x30000, 0))
-                return true;
+                break;
         }
-        if (LocoOf(c)->IsNearGoal()) {
-            exitTo = kIdle;
+        if (((CLocoObject*)LocoOf(c))->IsNearGoal()) {
+            st->mState = 0;
             break;
         }
         if (!st->mFlag1d)
-            return true;
+            break;
         if (((LayoutTableManager*)CreateLayoutManager())->LookupB((SP::cSPCreatureBase*)c, 4, 0))
-            return true;
-        exitTo = kFail;
+            break;
+        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 2);
+        return false;
+    case 2: {
+        if (!(BundleOf(c)->FUN_00cee330() && c->GetBundleAttach() == 1) && !c->ApplyToolOrder(0x30000, 0))
+            break;
+        if (!((CLocoObject*)LocoOf(c))->IsNearGoal())
+            break;
+        const int effect = c->GetToolEffect(7);
+        if (c->GetCurrentToolEffect() == effect) {
+            const unsigned anim = c->IsLeader() ? 0x579081c : 0x2df4b12;
+            if (st->mpResource) {
+                const float scale = st->mpResource->mSize * 2.0f;
+                const Vec3& center = st->mpResource->mPosition;
+                Vec3 up;
+                Vec3 target = Sum(center, Scaled(*(const Vec3*)SP::normalized_safe((PlainVec3*)&up, (const PlainVec3*)&center), scale));
+                ((CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(anim, &target, -1);
+                st->mState = 0xb;
+                break;
+            }
+            ((CreatureBase*)c)->PlayAnimation(anim, 1, -1);
+            st->mState = 0xb;
+            break;
+        }
+        if (c->HasSpecializedTool(7)) {
+            if (c->GetBundleAttach() == 1)
+                c->FUN_00c234a0(g_v169ef8c);
+            st->mState = 2;
+            break;
+        }
+        st->mState = (char)SP_CanReachFruit((cGameObject*)c, (cGameObject*)st->mpResource) ? 3 : 7;
         break;
     }
-    case 2: {
-        Spatial* bundle = BundleOf(c);
-        if (!(((bundle->FUN_00cee330() != 0) && c->GetBundleAttach() == 1) || c->ApplyToolOrder(0x30000, 0)))
-            return true;
-        if (!LocoOf(c)->IsNearGoal())
-            return true;
-        int effect = c->GetToolEffect(7);
-        if (c->GetCurrentToolEffect() != effect) {
-            if (c->HasSpecializedTool(7)) {
-                if (c->GetBundleAttach() == 1)
-                    c->FUN_00c234a0(g_v169ef8c);
-                st->mState = 2;
-                return true;
-            }
-            bool r = (char)SP_CanReachFruit((cGameObject*)c, (cGameObject*)st->mpResource) != 0;
-            st->mState = (r == 0) * 4 + 3;
-            return true;
-        }
-        {
-            bool leader = c->IsLeader();
-            unsigned anim = (leader ? 0x299bd0a : 0) + 0x2df4b12;
-            char* obj = (char*)st->mpResource;
-            if (!obj) {
-                ((CreatureBase*)c)->PlayAnimation(anim, 1, -1);
-                st->mState = 0xb;
-                return true;
-            }
-            float scale = *(float*)(obj + 0x6c) * 2.0f;
-            const Vec3* op = (const Vec3*)(obj + 0x10);
-            Vec3 nTmp;
-            const Vec3* n = SP::normalized_safe(&nTmp, op);
-            Vec3 target;
-            target.x = n->x * scale + op->x;
-            target.y = op->y + n->y * scale;
-            target.z = op->z + n->z * scale;
-            c->PlayAnimationWithTarget(anim, &target, -1);
-            st->mState = 0xb;
-            return true;
-        }
-    }
     case 3: {
-        Vec3 v = g_v169ef40;
+        Vec3 spot = g_v169ef40;
         if (st->mpResource)
-            st->mpResource->GetSpotPosition(&v, st->mSpotIndex);
-        if (!(v != g_v169ef40))
-            ((CreatureBase*)c)->PlayAnimation(0x2df4b0a, 1, -1);
-        else
-            c->PlayAnimationWithTarget(0x2df4b0a, &v, -1);
+            ((cFruitGroupSlots*)st->mpResource)->GetFruitPos((float*)&spot, st->mSpotIndex);
+        if (spot != g_v169ef40) {
+            ((CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(0x2df4b0a, &spot, -1);
+            st->mState = 4;
+            break;
+        }
+        ((CreatureBase*)c)->PlayAnimation(0x2df4b0a, 1, -1);
         st->mState = 4;
-        return true;
+        break;
     }
     case 4: {
         if (c->GetCurrentAnimationGUID() == 0x2df4b0a) {
             if (st->mpResource) {
-                Vec3 tmp;
-                st->mpResource->GetSpotPosition(&tmp, st->mSpotIndex);
-                c->FUN_00c0d1e0(&tmp);
+                Vec3 spot;
+                ((cFruitGroupSlots*)st->mpResource)->GetFruitPos((float*)&spot, st->mSpotIndex);
+                c->FUN_00c0d1e0(&spot);
             } else {
                 c->IsAnimationQueuedOrCurrent();
             }
         }
-        unsigned t = (unsigned)-1;
-        if (!c->WaitForAnimEventOrEnd(0xbf775c1f, &t, -1, 0, 1))
-            return true;
+        unsigned event = (unsigned)-1;
+        if (!((CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0xbf775c1f, &event, -1, 0, 1))
+            break;
         c->IsAnimationQueuedOrCurrent();
-        if (t != (unsigned)-1 && !st->mFlag1c) {
+        if (event != (unsigned)-1 && !st->mFlag1c) {
             st->mFlag1c = true;
-            ((Mgr*)SP::FruitManager())->PlaceIndexed((Scatter*)st->mpResource, st->mSpotIndex, 0);
-            ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(t, 0xae024c94, 0x2735294);
+            ((Mgr*)SP::FruitManager())->PlaceIndexed(AsScatter(st->mpResource), st->mSpotIndex, 0);
+            ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(event, 0xae024c94, 0x2735294);
             st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x6da643bd, 1.0f);
         }
-        exitTo = kBeginDrop;
+        st->mState = 5;
         break;
     }
     case 5:
         if (!c->AnimationFinished(0))
-            return true;
+            break;
         if (g_f1687a14 > ((SP::cSPCreatureBase*)c)->GetHunger() && st->mTimer > 0.01f) {
-            exitTo = kHeal;
+            st->mState = 0x17;
             break;
         }
-        exitTo = kDrop;
+        SP_DropFruitTarget(c, (FruitState*)st);
+        st->mState = 6;
         break;
     case 6: {
         if (!c->AnimationFinished(0))
-            return true;
+            break;
         if (c->dfd0(0x2735294))
             c->FUN_00c15150(0x2735294, 1);
-        void* bundlePtr = c ? (void*)BundleOf(c) : (void*)0;
-        FUN_00b3d2b0()->FUN_00ac7ab0(st->mTimer, (COrder *)bundlePtr, 1);
+        ((COrder*)SP::BundleManager())->FUN_00ac7ab0(st->mTimer, (COrder*)(c ? BundleOf(c) : 0), 1);
         st->mTimer = 0.0f;
         if (BundleOf(c)->FUN_00cee330())
             ((Citizen_s00c2_2860*)c)->SetOrdersLocked(1);
-        exitTo = kIdle;
+        st->mState = 0;
         break;
     }
     case 7: {
         st->mCount++;
-        Vec3 tmp;
-        st->mpResource->GetSpotPosition(&tmp, st->mSpotIndex);
-        c->PlayAnimationWithTarget(0x2df4b10, &tmp, -1);
+        Vec3 spot;
+        ((cFruitGroupSlots*)st->mpResource)->GetFruitPos((float*)&spot, st->mSpotIndex);
+        ((CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(0x2df4b10, &spot, -1);
         st->mState = 8;
-        return true;
+        break;
     }
     case 8:
         if (!c->AnimationFinished(0))
-            return true;
+            break;
         SP_BindFruitNode((cGameObject*)c, (FruitState*)st, 0);
         st->mState = 0;
-        return true;
+        break;
     case 0xb: {
-        Spatial* bundle = BundleOf(c);
-        if (bundle->FUN_00cee330() && c->GetBundleAttach() == 1)
+        if (BundleOf(c)->FUN_00cee330() && c->GetBundleAttach() == 1)
             c->FUN_00c234a0(g_v169ef8c);
-        unsigned t = (unsigned)-1;
-        if (!c->WaitForAnimEventOrEnd(0x428ae400, &t, -1, 0, 1))
-            return true;
-        int effect = c->GetToolEffect(7);
+        unsigned event = (unsigned)-1;
+        if (!((CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0x428ae400, &event, -1, 0, 1))
+            break;
+        const int effect = c->GetToolEffect(7);
         if (c->GetCurrentToolEffect() == effect) {
-            ((Mgr*)SP::FruitManager())->PlaceIndexed((Scatter*)st->mpResource, st->mSpotIndex, 0);
-            char* res = (char*)st->mpResource;
-            int n = (int)(float)(int)*((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)(res + 0x58)) - 1;
-            unsigned long long mask = *(unsigned long long*)(res + 0x48);
-            unsigned lim = (unsigned)(mask >> 32);
-            unsigned i = 0;
-            if (lim != 0) {
-                do {
-                    if (n < 1)
-                        break;
-                    char* r2 = (char*)st->mpResource;
-                    unsigned long long m2 = *(unsigned long long*)(r2 + 0x48);
-                    if (((1ULL << i) & m2) != 0) {
-                        ((Mgr*)SP::FruitManager())->PlaceIndexed((Scatter*)r2, i, 0);
-                        n--;
-                    }
-                    i++;
-                } while (i < lim);
+            ((Mgr*)SP::FruitManager())->PlaceIndexed(AsScatter(st->mpResource), st->mSpotIndex, 0);
+            const float yield = (float)(int)*((MapUU*)&g_map15812a4)->operator_idx(&KeyOf(st->mpResource));
+            int left = (int)yield - 1;
+            const unsigned count = (unsigned)(st->mpResource->mMask >> 32);
+            for (unsigned i = 0; i < count && left > 0; ++i) {
+                ResourceNode* node = st->mpResource;
+                if (node->mMask & (1ULL << i)) {
+                    ((Mgr*)SP::FruitManager())->PlaceIndexed((Scatter*)node, i, 0);
+                    --left;
+                }
             }
         }
         st->mState = 0xc;
-        return true;
+        break;
     }
     case 0xc: {
-        if (!st->mFlag1c) {
-            unsigned t;
-            if (c->WaitForAnimEventOrEnd(0xbf775c1f, &t, -1, 0, 1)) {
-                st->mFlag1c = true;
-                float cnt = (float)(int)*((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)((char*)st->mpResource + 0x58));
-                float prop = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x98fbef73, 2.0f);
-                Spatial* bundle = BundleOf(c);
-                float cap = bundle->GetBundleValue(1);
-                float diff = cap - bundle->FUN_00cee380();
-                float prod = prop * cnt;
-                float amount = (prod > diff) ? diff : prod;
-                if (bundle->FUN_00cee330()) {
-                    FUN_00b3d2b0()->FUN_00ac7ab0(amount, (COrder *)bundle, 1);
-                } else {
-                    Spatial* loco = LocoOf(c);
-                    Vec3 offTmp;
-                    Vec3 off = *loco->GetOffset(&offTmp);
-                    const Vec3* pos = loco->GetPosition();
-                    Vec3 sum;
-                    sum.x = pos->x + off.x;
-                    sum.y = pos->y + off.y;
-                    sum.z = pos->z + off.z;
-                    COrder* mgr = FUN_00b3d2b0();
-                    char* obj = (char *)(mgr->FUN_00ac7ab0(amount, (COrder *)(((cGroundEditorRes_00ac79d0*)mgr)->getContainer()), 1));
-                    *(int*)(obj + 0x130) = 1;
-                    *(bool*)(obj + 0x124) = true;
-                    ((Positionable*)(obj + 0x34))->SetPosition(&sum);
-                    (*(Attacher**)(obj + 0x128))->Attach(obj);
-                    ((RefPtr*)(obj + 0x120))->Assign(c);
-                    ((RefPtr*)&st->mpEffect)->Assign(obj);
-                }
+        unsigned event;
+        if (!st->mFlag1c && ((CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0xbf775c1f, &event, -1, 0, 1)) {
+            st->mFlag1c = true;
+            const float yield = (float)(int)*((MapUU*)&g_map15812a4)->operator_idx(&KeyOf(st->mpResource));
+            const float perFruit = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x98fbef73, 2.0f);
+            Spatial* bundle = BundleOf(c);
+            const float capacity = bundle->GetBundleValue(1);
+            const float amount = MinOf(perFruit * yield, capacity - ((SP::EngSub34*)bundle)->GetTotalAmount());
+            if (bundle->FUN_00cee330()) {
+                ((COrder*)SP::BundleManager())->FUN_00ac7ab0(amount, (COrder*)bundle, 1);
+            } else {
+                Spatial* loco = LocoOf(c);
+                Vec3 offset = loco->GetOffset();
+                const Vec3 at = *loco->GetPosition();
+                Vec3 place = PlainSum(at, offset);
+                char* obj = (char*)((COrder*)SP::BundleManager())->FUN_00ac7ab0(amount, (COrder*)((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer(), 1);
+                *(int*)(obj + 0x130) = 1;
+                *(bool*)(obj + 0x124) = true;
+                ((Positionable*)(obj + 0x34))->SetPosition(&place);
+                (*(Attacher**)(obj + 0x128))->Attach(obj);
+                ((RefPtr*)(obj + 0x120))->Assign(c);
+                ((RefPtr*)&st->mpEffect)->Assign(obj);
             }
         }
         if (c->AnimationFinished(0) && st->mFlag1c) {
             st->mState = 0xd;
-            return true;
+            break;
         }
-        return true;
+        break;
     }
     case 0xd:
         if (((cSPCreatureCitizen_s00c2_5a50*)c)->TakeNewBundle(1)) {
             st->mState = 0xe;
-            return true;
+            break;
         }
-        return true;
+        break;
     case 0xe:
-        if (((cSPCreatureCitizen_s00c2_5a50*)c)->FUN_00c25a50(st->mpEffect)) {
-            char* eff = st->mpEffect;
-            if (eff)
-                ReleaseRef(*(IRefObj**)(eff + 0x120));
-            IRefObj* e = (IRefObj*)st->mpEffect;
-            if (e) {
-                st->mpEffect = 0;
-                e->Release();
-            }
+        if (((cSPCreatureCitizen_s00c2_5a50*)c)->FUN_00c25a50(AsEffect(st->mpEffect))) {
+            if (st->mpEffect)
+                ReleaseRef(*(IRefObj**)(st->mpEffect + 0x120));
+            ReleaseRef(*(IRefObj**)&st->mpEffect);
             st->mState = 0;
-            return true;
+            break;
         }
-        return true;
+        break;
     case 0xf: {
         if (!st->mpTarget)
             return false;
         const Vec3* pos = ((Spatial*)((char*)st->mpTarget + 0x34))->GetPosition();
         Spatial* loco = LocoOf(c);
-        float a = loco->GetRadius() * 1.5f;
-        float b = loco->GetRadius();
-        c->MoveToPointAtSpeed(2, pos, b, a);
+        ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, (Vec3f*)pos, loco->GetRadius(), loco->GetRadius() * 1.5f);
         st->mState = 0x10;
-        return true;
+        break;
     }
-    case 0x10: {
-        if (!LocoOf(c)->IsNearGoal())
-            return true;
-        if (!st->mpTarget) {
-            exitTo = kIdle;
+    case 0x10:
+        if (!((CLocoObject*)LocoOf(c))->IsNearGoal())
+            break;
+        if (st->mpTarget) {
+            c->PlayAnimationWithTarget(0x2796b31, ((Spatial*)((char*)st->mpTarget + 0x34))->GetPosition(), -1);
+            st->mState = 0x11;
             break;
         }
-        c->PlayAnimationWithTarget(0x2796b31, ((Spatial*)((char*)st->mpTarget + 0x34))->GetPosition(), -1);
-        st->mState = 0x11;
-        return true;
-    }
+        st->mState = 0;
+        break;
     case 0x11: {
-        if (!c->dfd0(0x2735294)) {
-            unsigned t;
-            if (c->WaitForAnimEventOrEnd(0xbfa50b5a, &t, -1, 0, 1)) {
-                ((cStateObject*)st->mpTarget)->SetState(5, 1);
-                ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(t, 0xae024c94, 0x2735294);
-                st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x6da643bd, 1.0f);
-            }
+        unsigned event;
+        if (!c->dfd0(0x2735294) && ((CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0xbfa50b5a, &event, -1, 0, 1)) {
+            ((cStateObject*)st->mpTarget)->SetState(5, 1);
+            ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(event, 0xae024c94, 0x2735294);
+            st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0x6da643bd, 1.0f);
         }
         if (!c->AnimationFinished(0))
-            return true;
-        exitTo = kDrop;
+            break;
+        SP_DropFruitTarget(c, (FruitState*)st);
+        st->mState = 6;
         break;
     }
     case 0x12:
         st->mState = 0x13;
-        return true;
-    case 0x13: {
-        int spot = FUN_00dba630((Citizen_s00dba630*)c, 0xd);
-        st->mFoundSpot = spot;
-        if (spot != -1) {
+        break;
+    case 0x13:
+        st->mFoundSpot = FUN_00dba630((Citizen_s00dba630*)c, 0xd);
+        if (st->mFoundSpot != -1) {
             st->mState = 0x14;
-            return true;
+            break;
         }
-        return true;
-    }
+        break;
     case 0x14: {
-        if (!LocoOf(c)->IsNearGoal())
-            return true;
-        char* cc = (char*)c;
-        void* other = *(void**)(cc + 0xfc8);
-        char* owner = BundleOf(c)->FUN_00cee330();
-        unsigned* found = c->FUN_00c0fa10(owner ? owner + 0x34 : (char*)0, 0);
-        if (found)
-            other = (void*)*found;
-        char* t260 = *(char**)((char*)tribe + 0x260);
-        c->PlayAnimationWithTarget2(0x4ffb325, t260 ? t260 + 0x34 : (char*)0, -1, other);
+        if (!((CLocoObject*)LocoOf(c))->IsNearGoal())
+            break;
+        void* tool = *(void**)((char*)c + 0xfc8);
+        char* held = BundleOf(c)->FUN_00cee330();
+        unsigned* slot = c->FUN_00c0fa10(held ? held + 0x34 : 0, 0);
+        if (slot)
+            tool = (void*)*slot;
+        char* hut = tribe->mHut.mpObject;
+        c->PlayAnimationWithTarget2(0x4ffb325, hut ? hut + 0x34 : 0, -1, tool);
         st->mState = 0x15;
-        return true;
+        break;
     }
     case 0x15: {
-        unsigned t = (unsigned)-1;
-        if (!c->WaitForAnimEventOrEnd(0xbfa50b5a, &t, -1, 0, 1))
-            return true;
-        char* owner = BundleOf(c)->FUN_00cee330();
-        if (owner) {
+        unsigned event = (unsigned)-1;
+        if (!((CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0xbfa50b5a, &event, -1, 0, 1))
+            break;
+        char* held = BundleOf(c)->FUN_00cee330();
+        if (held) {
             if (LocoOf(c)->vf58()) {
-                float amt = *(float*)(owner + 0x134);
-                cTribe_s00d7_6000* tr = ((cTribe_s00d7_6000*)c->GetTribe());
-                int tribeVal = *(int*)((char*)tr + 0x234);
-                Vec3 zeroA = { 0.0f, 0.0f, 0.0f };
-                Vec3 zeroB = { 0.0f, 0.0f, 0.0f };
-                int amtInt = (int)amt;
-                char* hub = ((cTribe_s00d7_6000*)c->GetTribe())->FUN_00c8e820(0);
-                FUN_00e398e0(0x5e9a7fcf, (Vec3*)(hub + 0x504), (Vec3*)&zeroB, (Vec3*)&zeroA, tribeVal, 0, amtInt);
+                const float amount = *(float*)(held + 0x134);
+                FUN_00e398e0(0x5e9a7fcf, (PlainVec3*)((char*)((S_00c8e820*)((SP::cSPCreatureCitizen*)c)->GetTribe())->get(0) + 0x504), (PlainVec3*)&ZeroKey(), (PlainVec3*)&ZeroKey(),
+                    ((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe())->mOwner.Get(), 0, (unsigned)amount);
             }
-            tribe->FUN_00c94b50(*(float*)(owner + 0x134));
-            st->mAccum = *(float*)(owner + 0x134) + st->mAccum;
+            tribe->FUN_00c94b50(*(float*)(held + 0x134));
+            st->mAccum += ((FoodBundle*)held)->GetAmount();
             ((Citizen_s00c2_2860*)c)->SetOrdersLocked(1);
             c->FUN_00c227f0(g_v169ef40);
-            c->FUN_00c22870();
-            FUN_00b3d2b0()->FUN_00ac7eb0((COrder *)owner, (COrder *)((char*)tribe + 0x20c));
+            ((::cSPCreatureBase*)c)->FUN_00c22870();
+            ((COrder*)SP::BundleManager())->FUN_00ac7eb0((COrder*)held, (COrder*)&tribe->mBundles);
         }
         st->mState = 0x16;
-        return true;
+        break;
     }
-    case 0x16: {
+    case 0x16:
         if (!c->AnimationFinished(0))
-            return true;
+            break;
         ((SP::cTribe_s00c9_82a0*)tribe)->FindSpot(0xd, st->mFoundSpot);
-        if (LocoOf(c)->vf58() && g_f1687a10 <= ((SP::cCombatant*)((char*)c + 0x5a8))->GetHealthPointPercent() * 100.0f) {
-            if (!st->mFlag1d) {
-                exitTo = kIdle;
-                break;
-            }
-            if (((LayoutTableManager*)CreateLayoutManager())->LookupB((SP::cSPCreatureBase*)c, 4, 0)) {
-                st->mState = 0;
-                return true;
-            }
+        if (!LocoOf(c)->vf58() || g_f1687a10 > ((SP::cCombatant*)((char*)c + 0x5a8))->GetHealthPointPercent() * 100.0f) {
+            FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 2);
+            return false;
         }
-        exitTo = kFail;
-        break;
-    }
-    case 0x17: {
-        float v = ((SP::cSPCreatureBase*)c)->GetHunger();
-        if (v <= g_f1687a14 && 0.01f < st->mTimer) {
-            st->mState = 0x18;
-            return true;
-        }
-        if (st->mTimer < 0.01f || c->HasSpecializedTool(7)) {
-            st->mTimer = 0.0f;
+        if (!st->mFlag1d) {
             st->mState = 0;
-            return true;
+            break;
         }
-        exitTo = kBeginDrop;
-        break;
-    }
-    case 0x18:
-        if (!c->AnimationFinished(0))
-            return true;
-        ((CreatureBase*)c)->PlayAnimation(0x2796b38, 1, -1);
-        st->mState = 0x19;
-        return true;
-    case 0x19: {
-        if (!c->AnimationFinished(0))
-            return true;
-        float g = g_f1581298;
-        float* pf = &st->mTimer;
-        float* pick = (g > st->mTimer) ? pf : &g;
-        float m = *pick;
-        ((Simulator::cCreatureBase*)c)->ClampHunger((float)(g * g_f158129c + ((SP::cSPCreatureBase*)c)->GetHunger()));
-        ((SP::cCombatant*)((char*)c + 0x5a8))->PartialRepair(g * g_f15812a0);
-        float f = *pf - m;
-        *pf = f;
-        if (0.01f > f) {
-            *pf = 0.0f;
-            c->FUN_00c15150(0x2735294, 1);
+        if (((LayoutTableManager*)CreateLayoutManager())->LookupB((SP::cSPCreatureBase*)c, 4, 0)) {
+            st->mState = 0;
+            break;
         }
-        exitTo = kHeal;
-        break;
-    }
-    default:
-        return true;
-    }
-    if (exitTo == kFail) {
         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 2);
         return false;
-    }
-    if (exitTo == kIdle) {
-        st->mState = 0;
-        return true;
-    }
-    if (exitTo == kBeginDrop) {
+    case 0x17:
+        if (!(((SP::cSPCreatureBase*)c)->GetHunger() > g_f1687a14) && !(0.01f >= st->mTimer)) {
+            st->mState = 0x18;
+            break;
+        }
+        if (0.01f > st->mTimer || c->HasSpecializedTool(7)) {
+            st->mTimer = 0.0f;
+            st->mState = 0;
+            break;
+        }
         st->mState = 5;
-        return true;
-    }
-    if (exitTo == kHeal) {
+        break;
+    case 0x18:
+        if (!c->AnimationFinished(0))
+            break;
+        ((CreatureBase*)c)->PlayAnimation(0x2796b38, 1, -1);
+        st->mState = 0x19;
+        break;
+    case 0x19: {
+        if (!c->AnimationFinished(0))
+            break;
+        float bite = g_f1581298;
+        const float used = MinOf(bite, st->mTimer);
+        ((Simulator::cCreatureBase*)c)->ClampHunger(((SP::cSPCreatureBase*)c)->GetHunger() + bite * g_f158129c);
+        ((SP::cCombatant*)((char*)c + 0x5a8))->PartialRepair(bite * g_f15812a0);
+        st->mTimer -= used;
+        if (st->mTimer < 0.01f) {
+            st->mTimer = 0.0f;
+            c->FUN_00c15150(0x2735294, 1);
+        }
         st->mState = 0x17;
-        return true;
+        break;
     }
-    SP_DropFruitTarget(c, (FruitState*)st);
-    st->mState = 6;
+    }
     return true;
 }
 

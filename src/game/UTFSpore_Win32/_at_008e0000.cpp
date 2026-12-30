@@ -2156,6 +2156,12 @@ struct Typesetter_s008e_dd30 {
     void* StyleCtorForward(void* a, void* b);
 };
 
+// @ 0x008eb760
+__declspec(noinline) bool IsSpace(wchar_t c)
+{
+    return c == 0x20 || c == 9 || c == 0x0c || c == 0x0d || c == 0x0a || c == 0x200b;
+}
+
 // @ 0x008edd30
 void* Typesetter_s008e_dd30::StyleCtorForward(void* a, void* b)
 {

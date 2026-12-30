@@ -83,7 +83,7 @@
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48970@SPObject@@QAEXHPAUMissionWideStringAlloc@@@Z  00c48970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48a90@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48ae0@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMission.cpp  ?GetRewardsNames@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?GetRewardsNames@cSPMission@SP@@QBEXPAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00c48c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48db0@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48e00@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c490e0@SPObject@@QAEXI@Z  00c490e0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -102,7 +102,7 @@
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48ba0@SPObject@@QAEXH@Z  00c48ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?RemoveToolVector194@cSPMission_s00c4_5860@@QAEXXZ  00c46160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?AsInterface@cSPMissionBase@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  00c63aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMission.cpp  ?GetMessageVector@cSPMission_s00c4_5860@@QAEPAUMissionKey@@PAU2@@Z  00c45ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?GetMessageVector@cSPMission@SP@@QAEPAVKey@ResourceMan@EA@@PAV345@@Z  00c45ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c49f90@cSPMission_s00c4_98e0@@QAEXXZ  00c49f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetPlanetRecordFromTargetType@cSPMission_s00c4_6ab0@SP@@QAEPAXI@Z  00c474b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48470@cSPMission_s00c4_7a10@@QAEXPAH@Z  00c48470  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

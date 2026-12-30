@@ -1262,7 +1262,14 @@ struct PropertyForManipulation {
     };
     unsigned short mnFlags;                        // +0x10  (0x30 mask => pointer valued)
     unsigned short mnType;                         // +0x12
-    void* GetValue() { return (mnFlags & 0x30) ? mpData : (mnType != 0 ? (void*)this : 0); }
+    void* GetValue()
+    {
+        if (mnFlags & 0x30)
+            return mpData;
+        if (mnType != 0)
+            return this;
+        return 0;
+    }
 };
 namespace EA {
 namespace ResourceMan {
@@ -1408,7 +1415,7 @@ public:
     virtual void h64();                            // 0x64
     virtual void h68();                            // 0x68
     virtual void v6c(int value);                   // 0x6c
-    char      mPad04[0xc0 - 0x70];
+    char      mPad04[0xc0 - 0x04];
     cSpatialForManipulation  mSpatial;                            // +0xc0
 };
 class cHerd {
@@ -1453,7 +1460,7 @@ public:
     virtual void r2c();                            // 0x2c
     virtual void r30();                            // 0x30
     virtual void r34();                            // 0x34
-    virtual Vector3 GetPos(int flag, Vector3 offset);   // 0x38
+    virtual cSPVector3 GetPos(int flag, cSPVector3 offset);   // 0x38
 };
 class cTimer {
 public:
@@ -1465,14 +1472,14 @@ public:
     void RemoveNounsOfType(int type);                  // 0x00b22650
 private:
 public:
-    __forceinline void RemoveNoun(cUiObjectForManipulation* noun);  // 0x00b225d0
-    __forceinline cUiObjectForManipulation* CreateRotationRing();  // 0x00d0a610
 };
 class cGameEditModeStrategyForManipulation {
 public:
     char         mPad00[0x40];
     cUiObjectForManipulation**  mSelectedBegin;                   // +0x40
     cUiObjectForManipulation**  mSelectedEnd;                     // +0x44
+
+    cUiObjectForManipulation** const* Selected() const { return &mSelectedBegin; }
 };
 class cGameEditInputStrategyForManipulation {
 public:
@@ -1489,15 +1496,21 @@ public:
     void FUN_00d15440(Vector3* target);                               // 0x00d15440
     void FUN_00d16f40(Vector3* target);                               // 0x00d16f40
 };
+// The child object of a property's value, or null when the property has no value.
+inline cUiObjectForManipulation* ChildForManipulation(cUiObjectForManipulation* p, uint32_t id)
+{
+    return p != 0 ? p->v0c(id) : 0;
+}
+struct VObj;
+void* FUN_00d15330(VObj* const& object);           // 0x00d15330
+void* FUN_00d0a610();                              // 0x00d0a610
+namespace SP { void* GetEditMode(); }              // 0x00d1bf00
 extern Vector3    g_v169dc28;                      // 0x0169dc28  reference point offset
 extern Vector3    g_v169dc88;                      // 0x0169dc88  world up
 extern Vector3    g_v1582668;                      // 0x01582668  spin axis
 extern Vector3    g_v1582674;                      // 0x01582674  spin axis
 namespace SP { class cGameViewManager; cGameViewManager* GameViewManager(); }  // 0x00b3d240
-__forceinline cPlanetModel* PlanetModelForManipulation();  // 0x00b3d350
-__forceinline cGameNounManager* NounManagerForManipulation();  // 0x00b3d300
 __forceinline cGameEditModeStrategyForManipulation* GetEditSelection();  // 0x00d1bf00
-__forceinline cUiObjectForManipulation* RotateObject(AutoRefCountForManipulation* object);  // 0x00d15330
 extern "C" void* FUN_00ad7360(void** slot);                                                // 0x00ad7360
 extern "C" void*  FUN_00ac80d0_00ac80d0(void* object, int classId);               // 0x00ac80d0
 extern Vector3*   Vector3_Normalize(Vector3* out, const Vector3* in);  // 0x00436ce0
@@ -4345,12 +4358,8 @@ __declspec(noinline) void cGameEditInputStrategyForManipulation::DoObjectManipul
     cPropertyList* list = message->v10();
     PropertyForManipulation* valueProperty = list->v1c(0);
     cUiObjectForManipulation* values = (cUiObjectForManipulation*)valueProperty->GetValue();
-    cUiObjectForManipulation* targetRef = 0;                      // 0x17f243b
-    cUiObjectForManipulation* sourceRef = 0;                      // 0x1186577
-    if (values != 0) {
-        targetRef = values->v0c(0x17f243b);
-        sourceRef = values->v0c(0x1186577);
-    }
+    cUiObjectForManipulation* targetRef = ChildForManipulation(values, 0x17f243b);
+    cUiObjectForManipulation* sourceRef = ChildForManipulation(values, 0x1186577);
     uint32_t mode = list->v1c(1)->mValue[0];
 
     switch (action) {
@@ -4362,21 +4371,21 @@ __declspec(noinline) void cGameEditInputStrategyForManipulation::DoObjectManipul
         if (mpSelectedObject.mpObject == 0)
             return;
 
-        Vector3 refPos = ((IReferencePoint*)SP::GameViewManager())->GetPos(0, g_v169dc28);
-        cUiObjectForManipulation* marker = RotateObject(&mpSelectedObject);
+        const cSPVector3 refPos = ((IReferencePoint*)SP::GameViewManager())->GetPos(0, g_v169dc28);
+        cMarkerInfoForManipulation* marker = (cMarkerInfoForManipulation*)FUN_00d15330(*(VObj* const*)&mpSelectedObject);
         if (marker == 0)
             return;
 
-        cMarkerInfoForManipulation* markerInfo = (cMarkerInfoForManipulation*)marker;
-        Vector3* ringPos = (Vector3*)markerInfo->mSub34.v2c();
+        const Vector3* start = (const Vector3*)marker->mSub34.v2c();
         Vector3 delta;
-        delta.x = refPos.x - ringPos->x;
-        delta.y = refPos.y - ringPos->y;
-        delta.z = refPos.z - ringPos->z;
+        delta.x = refPos.x - start->x;
+        delta.y = refPos.y - start->y;
+        delta.z = refPos.z - start->z;
 
-        cPlanetModel* pm = PlanetModelForManipulation();
-        cGameEditModeStrategyForManipulation* selection = GetEditSelection();
-        for (cUiObjectForManipulation** it = selection->mSelectedBegin; it != selection->mSelectedEnd; ++it) {
+        cUiObjectForManipulation** const* selected = ((cGameEditModeStrategyForManipulation*)::SP::GetEditMode())->Selected();
+        cUiObjectForManipulation** it = selected[0];
+        cUiObjectForManipulation** const end = selected[1];
+        for (; it != end; ++it) {
             cUiObjectForManipulation* noun = *it;
             if (noun == 0)
                 continue;
@@ -4387,89 +4396,92 @@ __declspec(noinline) void cGameEditInputStrategyForManipulation::DoObjectManipul
             if (!sub->v50())
                 continue;
 
-            Vector3* cur = (Vector3*)sub->v2c();
+            const cSPVector3 current(*(const Vector3*)sub->v2c());
+            const float x = current.x + delta.x;
+            const float y = current.y + delta.y;
+            const float z = current.z + delta.z;
             Vector3 target;
-            target.x = cur->x + delta.x;
-            target.y = cur->y + delta.y;
-            target.z = cur->z + delta.z;
-
-            Vector3 placed;
-            Vector3* position = pm->DirectionToSurfacePosition(&placed, &target);
-            sub->v38(position);
-            Quaternion orient;
-            Quaternion* rotation = pm->BuildSurfaceOrientation(&orient, (Vector3*)sub->v2c());
-            sub->v3c(rotation);
+            target.x = x;
+            target.y = y;
+            target.z = z;
+            cSPVector3 placed;
+            ((cPlanetModel*)::SP::PlanetModel())->DirectionToSurfacePosition(&placed, &target);
+            sub->v38(&placed);
+            Quaternion orientation;
+            sub->v3c(((cPlanetModel*)::SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vector3*)sub->v2c()));
 
             if (mode != 0x29b || info->mpField1a4 == 0)
                 continue;
 
             cSpatialForManipulation* handler = (cSpatialForManipulation*)FUN_00ad7360((void**)&info->mpField1a4);
-            if (handler == 0) {
-                if (info->mpField1a4->v20() != 0x1be418e)
-                    continue;
-                cHerd* herd = (cHerd*)FUN_00ac80d0_00ac80d0(info->mpField1a4, 0x1be418e);
+            if (handler != 0) {
+                handler->v38(&placed);
+                Vector3 normal;
+                ((cPlanetModel*)::SP::PlanetModel())->GetNormalAt(&normal, &placed);
+                Vector3 facing;
+                OrthogonalVector(&facing, &normal);
+                Quaternion rotation;
+                QuaternionFromFacingAndUp(&rotation, &facing, &normal);
+                handler->v3c(&rotation);
+            } else if (info->mpField1a4->v20() == 0x1be418e) {
+                cUiObjectForManipulation* object = info->mpField1a4;
+                cHerd* herd = (cHerd*)FUN_00ac80d0_00ac80d0(object, 0x1be418e);
                 if (herd == 0)
                     continue;
 
-                if (herd->mField160 != 0)
-                    gEditorFlag20 = 1;
+                gEditorFlag20 |= herd->mField160 != 0;
                 herd->SetPosition(&placed);
 
-                Vector3 normal;
-                Vector3_Normalize(&normal, &placed);
+                Vector3 radial;
+                Vector3_Normalize(&radial, &placed);
                 Quaternion spinA;
-                Quaternion spinB;
                 FUN_0059b060(&spinA, &g_v1582668, g_f1582664);
+                Quaternion spinB;
                 FUN_0059b060(&spinB, &g_v1582674, g_f1582664);
-                Quaternion matrix;
-                FUN_007dcb00((float*)&matrix, (const float*)&spinA, (const float*)&spinB);
-                Vector3 facing;
-                FUN_0059aed0(&facing, &placed, &matrix);
+                Quaternion spin;
+                Vector3 rotated;
+                cSPVector3 facing(*FUN_0059aed0(&rotated, &placed, (const Quaternion*)FUN_007dcb00((float*)&spin, (const float*)&spinA, (const float*)&spinB)));
+                cPlanetModel* planet = (cPlanetModel*)::SP::PlanetModel();
                 Quaternion frame;
-                pm->BuildSurfaceOrientation2(&frame, &placed, &facing);
-                Vector3 up;
-                FUN_0059aed0(&up, &g_v169dc88, &frame);
-                Vector3 upDir;
-                Vector3_Normalize(&upDir, &up);
+                planet->BuildSurfaceOrientation2(&frame, &placed, &facing);
+                Vector3 rotatedUp;
+                cSPVector3 up(*FUN_0059aed0(&rotatedUp, &g_v169dc88, &frame));
+                Vector3 unitUp;
+                // __restrict: the result is unitUp, never up; without it the loads and stores interleave.
+                const Vector3* const __restrict normalized = Vector3_Normalize(&unitUp, &up);
+                static_cast<Vector3&>(up) = *normalized;
 
                 int index = 1;
                 int ring = 1;
-                int step = 6;
-                for (cHerdMember** member = herd->mMembersBegin;
-                     member != herd->mMembersEnd; ++member) {
+                cHerdMember** member = herd->mMembersBegin;
+                cHerdMember** const lastMember = herd->mMembersEnd;
+                for (; member != lastMember; ++member) {
                     cHerdMember* creature = *member;
-                    if (step <= index) {
+                    int count = ring * 6;
+                    if (index >= count) {
                         ++ring;
-                        step += 6;
                         index = 0;
+                        count += 6;
                     }
-                    float radius = (float)ring * g_f1470f1c;
-                    float angle = ((float)index * g_f169dc94) / (float)step;
+                    cSPVector3 spot(placed);
+                    const float radius = (float)ring * g_f1470f1c;
                     Quaternion swing;
-                    FUN_0059b060(&swing, &upDir, angle);
-                    Vector3 offset;
-                    FUN_0059aed0(&offset, &upDir, &swing);
-                    Vector3 spot;
-                    spot.x = offset.x * radius + placed.x;
-                    spot.y = offset.y * radius + placed.y;
-                    spot.z = offset.z * radius + placed.z;
+                    FUN_0059b060(&swing, &radial, (float)index * g_f169dc94 / (float)count);
+                    Vector3 swung;
+                    const cSPVector3 offset = *FUN_0059aed0(&swung, &up, &swing);
+                    const float x = offset.x * radius + placed.x;
+                    const float y = offset.y * radius + placed.y;
+                    const float z = offset.z * radius + placed.z;
+                    spot.x = x;
+                    spot.y = y;
+                    spot.z = z;
                     Vector3 home;
-                    creature->mSpatial.v38(pm->DirectionToSurfacePosition(&home, &spot));
-                    Quaternion creatureFrame;
-                    creature->mSpatial.v3c(pm->BuildSurfaceOrientation(
-                        &creatureFrame, (Vector3*)creature->mSpatial.v2c()));
+                    creature->mSpatial.v38(planet->DirectionToSurfacePosition(&home, &spot));
+                    Quaternion memberFrame;
+                    creature->mSpatial.v3c(planet->BuildSurfaceOrientation(&memberFrame, (const Vector3*)creature->mSpatial.v2c()));
                     creature->v6c(100);
                     ++index;
                 }
-            } else {
-                handler->v38(position);
-                Vector3 normal;
-                pm->GetNormalAt(&normal, position);
-                Vector3 tangent;
-                OrthogonalVector(&tangent, &normal);
-                Quaternion rotation2;
-                Quaternion* q = QuaternionFromFacingAndUp(&rotation2, &tangent, &normal);
-                handler->v3c(q);
             }
         }
         return;
@@ -4489,22 +4501,20 @@ __declspec(noinline) void cGameEditInputStrategyForManipulation::DoObjectManipul
         if (mpSelectedObjectManipulator != 0) {
             if (mpSelectedObjectManipulator->v58() == sourceRef)
                 return;
-            NounManagerForManipulation()->RemoveNoun(mpSelectedObjectManipulator);
+            ::SP::NounManager()->RemoveNoun((::SP::cGameData*)mpSelectedObjectManipulator);
         }
-        mpSelectedObjectManipulator = NounManagerForManipulation()->CreateRotationRing();
+        mpSelectedObjectManipulator = (cUiObjectForManipulation*)((void* (__thiscall*)(void*))&FUN_00d0a610)(::SP::NounManager());
         mpSelectedObjectManipulator->v54(sourceRef, 0);
         return;
     }
 
     case 0x127e78c: {
-        Vector3 pos = ((IReferencePoint*)SP::GameViewManager())->GetPos(0, g_v169dc28);
-        ((cGameEditInputStrategyForMarkerValues*)this)->FUN_00d16f40(&pos);
+        ((cGameEditInputStrategyForMarkerValues*)this)->FUN_00d16f40((Vector3*)&(const Vector3&)((IReferencePoint*)SP::GameViewManager())->GetPos(0, g_v169dc28));
         return;
     }
 
     case 0x127ec9d: {
-        Vector3 pos = ((IReferencePoint*)SP::GameViewManager())->GetPos(0, g_v169dc28);
-        ((SP::cGameEditInputStrategyForRotate*)this)->FUN_00d15440(&pos);
+        ((SP::cGameEditInputStrategyForRotate*)this)->FUN_00d15440((Vector3*)&(const Vector3&)((IReferencePoint*)SP::GameViewManager())->GetPos(0, g_v169dc28));
         return;
     }
     }
@@ -6270,12 +6280,7 @@ namespace SP { __forceinline void cGameEditInputStrategyForProperties::AddTextEd
 namespace eastl { template <class T> __forceinline void basic_stringForManipulation<T>::AllocateSelf(unsigned int n) { ((::WStr_s0042_92a0*)this)->::WStr_s0042_92a0::AllocateSelf(n); } }
 __forceinline void AutoRefCountForManipulation::Assign(cUiObjectForManipulation* value) { ((::P_00c70110*)this)->::P_00c70110::assign((::O_00c70110*)value); }
 __forceinline void cTimer::Restart() { ((::SP::cSPTimer*)this)->::SP::cSPTimer::Restart(); }
-__forceinline void cGameNounManager::RemoveNoun(cUiObjectForManipulation* noun) { ((::SP::cGameNounManager*)this)->::SP::cGameNounManager::RemoveNoun((::SP::cGameData*)noun); }
-__forceinline cUiObjectForManipulation* cGameNounManager::CreateRotationRing() { return (cUiObjectForManipulation*)(::FUN_00d0a610()); }
-__forceinline cPlanetModel* PlanetModelForManipulation() { return (cPlanetModel*)(::SP::PlanetModel()); }
-__forceinline cGameNounManager* NounManagerForManipulation() { return (cGameNounManager*)(::SP::NounManager()); }
 __forceinline cGameEditModeStrategyForManipulation* GetEditSelection() { return (cGameEditModeStrategyForManipulation*)(::SP::GetEditMode()); }
-__forceinline cUiObjectForManipulation* RotateObject(AutoRefCountForManipulation* object) { return (cUiObjectForManipulation*)(::FUN_00d15330(*(::VObj* const*)&object)); }
 __forceinline Quaternion* FUN_0059b060(Quaternion* out, const Vector3* axis, float angle) { return (Quaternion*)((::mig59acb0::SetQuaternionFromAxisAngle((float*)out, (const float*)axis, angle), out)); }
 namespace eastl { template <class T> __forceinline void basic_stringForSave<T>::append(const T* pBegin, const T* pEnd) { ((::Fn455d60*)this)->::Fn455d60::FUN_00455d60((int)pBegin, (int)pEnd); } }
 __forceinline IResourceManagerForSave* GetManagerForSave() { return (IResourceManagerForSave*)(::SP::ResourceManager()); }

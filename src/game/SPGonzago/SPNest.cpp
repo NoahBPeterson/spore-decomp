@@ -776,7 +776,7 @@ struct GuardQuaternion {
     }
 };
 struct cQuat;
-namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& rotation); } } // 0x0059aed0 rotates v
+namespace mig59acb0 { namespace port59aed0 { __declspec(noalias) cVec3 Rotate(const cVec3& v, const cQuat& rotation); } } // 0x0059aed0 rotates v
 typedef GuardVector (__cdecl* GuardRotate)(const GuardVector&, const GuardQuaternion&);
 struct PlanetM_c6b660 {
     GuardVector __thiscall FUN_00b815a0(const GuardVector& position);      // 0x00b815a0 position on the surface
@@ -3252,11 +3252,6 @@ class cGameNounManager_s00c6d0f0 {
     ObjList mList;                                     // +0x5c
     ObjList* GetList();                                // 0x00b1f9c0
 };
-class cPlanetModel_c6d0f0 {
-  public:
-    Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* center, float minR, float maxR); // 0x00b81780
-    Vec3* FUN_00b82970(Vec3* out, const Vec3* in, int flag);                      // ret 12
-};
 class cHerd_c6d0f0 {
   public:
     virtual int AddRef();
@@ -3265,105 +3260,165 @@ class cHerd_c6d0f0 {
     cSpeciesProfile_s00c6d0f0* mpSpeciesProfile;       // +0xa4
     void AddAvatarEggsInNest(const Vec3* nestPos);
 };
-typedef Vec3* (__cdecl* RotateInto)(Vec3*, const Vec3*, const Quat*);
 float __cdecl FUN_00c0b440(int g);                     // 0x00c0b440
 extern float DAT_015778b4;                              // 0x015778b4
-extern float DAT_015778b8, DAT_015778bc, DAT_015778c0;  // 0x015778b8
-extern float DAT_015778c4, DAT_015778c8, DAT_015778cc;  // 0x015778c4
-__forceinline Quat AxisAngle_c6d0f0(float ax, float ay, float az, float angle)
+extern float DAT_015778b8;                              // 0x015778b8, three floats
+extern float DAT_015778c4;                              // 0x015778c4, three floats
+
+struct EggVector {
+    float x, y, z;
+    __forceinline EggVector() {}
+    __forceinline EggVector(float a, float b, float c) { x = a; y = b; z = c; }
+    __forceinline EggVector(const EggVector& o) { x = o.x; y = o.y; z = o.z; }
+    __forceinline EggVector& operator=(const EggVector& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+struct EggQuaternion {
+    float x, y, z, w;
+    __forceinline EggQuaternion() {}
+    __forceinline EggQuaternion(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+};
+
+typedef EggVector* (__cdecl* RotateInto)(EggVector*, const EggVector*, const EggQuaternion*);
+class cEggPlanetModel {
+  public:
+    EggVector* MakeRandomWorldPosition(EggVector* out, const EggVector* center, float minR, float maxR);   // 0x00b81780
+    EggVector* FUN_00b82970(EggVector* out, const EggVector* position, int flag);                          // 0x00b82970
+};
+
+// 0x00b7f250, which returns the orientation through a hidden pointer
+__forceinline EggQuaternion OrientationAt(cPlanetModel_s00b7_ea80* planet, const EggVector& position, const EggVector& facing)
 {
-    float half = angle * 0.5f;
-    float s = (float)sin(half);
-    float c = (float)cos(half);
-    Quat q;
-    q.x = ax * s; q.y = ay * s; q.z = az * s; q.w = c;
-    return q;
-}
-__forceinline Quat Mul_c6d0f0(const Quat& a, const Quat& b)
-{
-    Quat r;
-    float cx = b.z * a.y - b.y * a.z;
-    float cy = a.z * b.x - b.z * a.x;
-    float cz = b.y * a.x - a.y * b.x;
-    r.x = (a.w * b.x + b.w * a.x) + cx;
-    r.y = (b.y * a.w + b.w * a.y) + cy;
-    r.z = (b.z * a.w + b.w * a.z) + cz;
-    r.w = b.w * a.w - ((b.x * a.x + b.z * a.z) + b.y * a.y);
-    return r;
+    EggQuaternion o;
+    planet->BuildSurfaceOrientation2((PlanetQuat*)&o, (const ::Vec3*)&position, (const ::Vec3*)&facing);
+    return o;
 }
 
+__forceinline EggVector ScaledCopy(const EggVector& v, float k) { EggVector o(v); o.x *= k; o.y *= k; o.z *= k; return o; }
+__forceinline EggVector Scaled(const EggVector& v, float k) { return EggVector(v.x * k, v.y * k, v.z * k); }
+__forceinline EggVector ScaledBy(const EggVector& v, const float& k) { return EggVector(v.x * k, v.y * k, v.z * k); }
+__forceinline EggVector Times(const float& k, const EggVector& v) { return EggVector(k * v.x, k * v.y, k * v.z); }
+__forceinline EggVector Sum(const EggVector& a, const EggVector& b) { return EggVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline EggVector Difference(const EggVector& a, const EggVector& b) { return EggVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline EggVector Cross(const EggVector& a, const EggVector& b)
+{
+    return EggVector(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+__forceinline float Dot(const EggVector& a, const EggVector& b) { return (a.x * b.x + a.z * b.z) + a.y * b.y; }
+__forceinline float Length(const EggVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+__forceinline EggVector Normalized(const EggVector& v) { return Times(1.0f / Length(v), v); }
+__forceinline EggVector UnitVector(const EggVector& v)
+{
+    const float k = 1.0f / Length(v);
+    EggVector o;
+    o.x = k * v.x; o.y = k * v.y; o.z = k * v.z;
+    return o;
+}
+
+struct FixedTurn : EggQuaternion {
+    __forceinline FixedTurn(const EggVector& axis, float angle)
+    {
+        angle *= 0.5f;
+        const float s = (float)sin(angle);
+        const float c = (float)cos(angle);
+        x = axis.x * s; y = axis.y * s; z = axis.z * s; w = c;
+    }
+};
+struct AxisTurn : EggQuaternion {
+    __forceinline void SetVector(const EggVector& v) { x = v.x; y = v.y; z = v.z; }
+    __forceinline AxisTurn(const EggVector& axis, float angle)
+    {
+        angle *= 0.5f;
+        SetVector(ScaledCopy(axis, sinf(angle)));
+        w = cosf(angle);
+    }
+};
+__forceinline EggQuaternion Product(const EggQuaternion& a, const EggQuaternion& b)
+{
+    const EggVector va(a.x, a.y, a.z);
+    const EggVector vb(b.x, b.y, b.z);
+    const EggVector v = Sum(Sum(ScaledBy(vb, a.w), ScaledBy(va, b.w)), Cross(va, vb));
+    EggQuaternion o;
+    o.x = v.x; o.y = v.y; o.z = v.z; o.w = a.w * b.w - Dot(va, vb);
+    return o;
+}
+__forceinline EggVector Rotated(EggVector v, EggQuaternion q)
+{
+    const float yy = q.y * q.y; const float xx = q.x * q.x; const float xy = q.y * q.x;
+    const float zz = q.z * q.z; const float xz = q.z * q.x; const float yz = q.z * q.y;
+    const float wx = q.w * q.x; const float wy = q.w * q.y; const float wz = q.w * q.z;
+    return EggVector(2.0f * ((xy - wz) * v.y + (wy + xz) * v.z) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                     2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                     2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+__forceinline SP::cSpatialObject* SpatialOf(cEgg_c6d0f0* egg) { return egg ? (SP::cSpatialObject*)&egg->m34[0] : 0; }
+
 // @ 0x00c6d0f0
+// Lays one egg for the avatar at the nest and one for every member of the noun list on rings around it,
+// six more on each ring.
 void cHerd_c6d0f0::AddAvatarEggsInNest(const Vec3* nestPos)
 {
-    ObjList* list = ((cGameNounManager_s00c6d0f0*)SP::NounManager())->GetList();
-    int count = (int)(list->mpEnd - list->mpBegin) + 1;
-    int i = 0;
+    const EggVector& nest = *(const EggVector*)nestPos;
+    ObjList& list = *((cGameNounManager_s00c6d0f0*)SP::NounManager())->GetList();
+    const int count = (list.mpEnd - list.mpBegin) + 1;
     float spacing = 1.0f;
-    if (cSpeciesProfile_s00c6d0f0* prof = mpSpeciesProfile) {
-        float len = sqrtf((prof->mSize[0] * prof->mSize[0] + prof->mSize[1] * prof->mSize[1]) + prof->mSize[2] * prof->mSize[2]);
-        float k = FUN_00c0b440((int)g_169e370);
-        spacing = ((float (__cdecl*)(cAvatar*))&GetRecomputedZoom)(0) * k * len;
+    if (mpSpeciesProfile) {
+        float length = Length(*(const EggVector*)mpSpeciesProfile->mSize);
+        const float& size = length;
+        const float base = FUN_00c0b440((int)g_169e370);
+        spacing = (float)(GetRecomputedZoom(0) * base * size);
     }
-    Quat q1 = AxisAngle_c6d0f0(DAT_015778b8, DAT_015778bc, DAT_015778c0, DAT_015778b4);
-    Quat q2 = AxisAngle_c6d0f0(DAT_015778c4, DAT_015778c8, DAT_015778cc, DAT_015778b4);
-    Quat q = Mul_c6d0f0(q1, q2);
-    Vec3 rtmp;
-    Vec3 rotated = *((RotateInto)&mig59acb0::port59aed0::Rotate)(&rtmp, nestPos, &q);
-    Quat surf;
-    ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2((PlanetQuat*)&surf, (const ::Vec3*)nestPos, (const ::Vec3*)&rotated);
-    Vec3 atmp;
-    Vec3 axis = *((RotateInto)&mig59acb0::port59aed0::Rotate)(&atmp, reinterpret_cast<const Vec3*>(gSurfaceUpSeed), &surf);
-    float inv = 1.0f / sqrtf(axis.y * axis.y + (axis.z * axis.z + axis.x * axis.x));
-    float rx = inv * axis.x, ry = axis.y * inv, rz = axis.z * inv;
-    float pinv = 1.0f / sqrtf((nestPos->x * nestPos->x + nestPos->y * nestPos->y) + nestPos->z * nestPos->z);
-    float px = pinv * nestPos->x, py = nestPos->y * pinv, pz = pinv * nestPos->z;
+    const EggQuaternion first = FixedTurn(*(const EggVector*)&DAT_015778b8, DAT_015778b4);
+    const EggQuaternion second = FixedTurn(*(const EggVector*)&DAT_015778c4, DAT_015778b4);
+    const EggQuaternion turn = Product(first, second);
+    EggVector sideOut;
+    const EggVector side = *((RotateInto)&mig59acb0::port59aed0::Rotate)(&sideOut, &nest, &turn);
+    cPlanetModel_s00b7_ea80& ground = *(cPlanetModel_s00b7_ea80*)SP::PlanetModel();
+    const EggQuaternion surface = OrientationAt(&ground, nest, side);
+    EggVector upOut;
+    const EggVector raw(*((RotateInto)&mig59acb0::port59aed0::Rotate)(&upOut, (const EggVector*)gSurfaceUpSeed, &surface));
+    EggVector axis;
+    {
+        const EggVector unit = Normalized(raw);
+        axis.x = unit.x; axis.y = unit.y; axis.z = unit.z;
+    }
+    const EggVector up = UnitVector(nest);
     int ring = 1;
-    int idx = 0;
-    int cap = 6;
-    for (; i < count; ++i) {
-        Vec3 pos = *nestPos;
+    int slot = 0;
+    for (int i = 0; i < count; ++i) {
         bool isAvatar = false;
+        EggVector pos(nest);
         if (i > 0) {
-            if (idx >= cap) {
+            int perRing = ring * 6;
+            if (slot >= perRing) {
                 ++ring;
-                cap += 6;
-                idx = 0;
+                perRing += 6;
+                slot = 0;
             }
-            float dist = (float)ring * spacing;
-            double h = (double)idx * gAngleStep / cap * 0.5;
-            float s = (float)sin(h);
-            float c = (float)cos(h);
-            ++idx;
-            float X = s * px, Y = py * s, Z = pz * s, W = c;
-            float YY = Y * Y;
-            float XY = Y * X;
-            float ZY = Z * Y;
-            float WY = W * Y;
-            pos.x = (((WY + Z * X) * rz + (XY - W * Z) * ry) * 2.0f + (1.0f - (Z * Z + YY) * 2.0f) * rx) * dist + pos.x;
-            pos.y = (((W * Z + XY) * rx + (ZY - W * X) * rz) * 2.0f + (1.0f - (Z * Z + X * X) * 2.0f) * ry) * dist + pos.y;
-            pos.z = (((W * X + ZY) * ry + (Z * X - WY) * rx) * 2.0f + (1.0f - (X * X + YY) * 2.0f) * rz) * dist + pos.z;
+            const float distance = ring * spacing;
+            const double angle = gAngleStep * slot / perRing;
+            const EggVector out = Rotated(axis, AxisTurn(up, angle));
+            slot += 1;
+            pos = Sum(Scaled(out, distance), pos);
         }
-        cPlanetModel_c6d0f0* pm = (cPlanetModel_c6d0f0*)SP::PlanetModel();
-        Vec3 tmp;
-        Vec3* rnd = pm->MakeRandomWorldPosition(&tmp, &pos, 2.0f, 5.0f);
-        Vec3 dir;
-        dir.x = rnd->x - pos.x; dir.y = rnd->y - pos.y; dir.z = rnd->z - pos.z;
-        Quat orient;
-        ((cPlanetModel_s00b7_ea80*)pm)->BuildSurfaceOrientation2((PlanetQuat*)&orient, (const ::Vec3*)&pos, (const ::Vec3*)&dir);
+        cEggPlanetModel* const planet = (cEggPlanetModel*)SP::PlanetModel();
+        EggVector thereOut;
+        const EggVector there(*planet->MakeRandomWorldPosition(&thereOut, &pos, 2.0f, 5.0f));
+        const EggVector facing = Difference(there, pos);
+        const EggQuaternion orientation = OrientationAt((cPlanetModel_s00b7_ea80*)planet, pos, facing);
         void* owner;
         if (i == 0) {
             owner = SP::NounManager()->GetAvatar();
             isAvatar = true;
-        } else {
-            owner = list->mpBegin[i - 1];
-        }
-        Vec3 surfPos;
-        ((cPlanetModel_c6d0f0*)SP::PlanetModel())->FUN_00b82970(&surfPos, &pos, 0);
-        cEgg_c6d0f0* egg = (cEgg_c6d0f0*)((SP::cHerd*)this)->AddEggInNest(
-            (const cSPVector3&)surfPos, (const cSPQuaternion&)orient, isAvatar, 5, (SP::cSPCreatureAnimal*)owner);
+        } else
+            owner = list.mpBegin[i - 1];
+        EggVector place;
+        ((cEggPlanetModel*)SP::PlanetModel())->FUN_00b82970(&place, &pos, 0);
+        cEgg_c6d0f0* const egg = (cEgg_c6d0f0*)((SP::cHerd*)this)->AddEggInNest(
+            (const cSPVector3&)place, (const cSPQuaternion&)orientation, isAvatar, 5, (SP::cSPCreatureAnimal*)owner);
         egg->mFlags |= 0x4000;
+        SP::cSpatialObject* const body = SpatialOf(egg);
         egg->mB5 = 1;
-        SP::GonzagoPhysics()->DisableCreatureCollisions((SP::cSpatialObject*)&egg->m34[0]);
+        SP::GonzagoPhysics()->DisableCreatureCollisions(body);
     }
 }
 }  // namespace mig_c6d0f0

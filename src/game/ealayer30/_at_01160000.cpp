@@ -603,47 +603,55 @@ void ButterworthObj::FUN_01160560(float* dst, float* src, float* coeffs, int cou
     }
 }
 
+struct FirSampleBuffer {
+    int mPad0;
+    float* mpSamples;                                           // +0x04
+    int mPad8;
+    short mPadC;
+    uint16_t mStride;                                           // +0x0e, samples between two channels
+    float* GetChannel(unsigned c) { return mpSamples + mStride * c; }
+};
+struct FirContext {
+    char mPad[0x3000c];
+    FirSampleBuffer* mpInput;                                   // +0x3000c
+    FirSampleBuffer* mpOutput;                                  // +0x30010
+};
+struct FirState {                                               // the filter object's own header
+    uint16_t mHistoryOffset, mHistorySize, mHistoryLength;
+    uint8_t mChannels;                                          // +0x06
+    float* GetHistory() { return (float*)((char*)this + mHistoryOffset); }
+};
+
 // @ 0x01160790
 void ButterworthObj::FUN_01160790(void* ctx, void* coeffs)
 {
-    uint8_t* self  = (uint8_t*)this;
-    uint8_t* base  = self + *(uint16_t*)self;
-    int      len   = *(uint16_t*)(self + 2);
-    int      off   = *(uint16_t*)(self + 4);
-    unsigned chans = *(uint8_t*)(self + 6);
-    uint8_t* ndA   = *(uint8_t**)((uint8_t*)ctx + 0x3000c);
-    uint8_t* ndB   = *(uint8_t**)((uint8_t*)ctx + 0x30010);
-
-    uint8_t* p = base;
-    for (unsigned ch = 0; ch < chans; ch++)
-    {
-        uint8_t* dstB = *(uint8_t**)(ndB + 4) + *(uint16_t*)(ndB + 0xe) * ch * 4;
-        memcpy(dstB, p, len);
-        uint8_t* dstA = *(uint8_t**)(ndA + 4) + *(uint16_t*)(ndA + 0xe) * ch * 4;
-        memcpy(dstB + off * 4, dstA, len);
-        p += off * 4;
+    FirState* const state = (FirState*)this;
+    FirContext* const context = (FirContext*)ctx;
+    float* const coefficients = (float*)coeffs;
+    FirSampleBuffer* const input = context->mpInput;
+    FirSampleBuffer* const output = context->mpOutput;
+    float* const start = state->GetHistory();
+    float* history = start;
+    for (unsigned c = 0; c < state->mChannels; c++) {
+        float* const out = output->GetChannel(c);
+        memcpy(out, history, state->mHistorySize);
+        history += state->mHistoryLength;
+        memcpy(out + state->mHistoryLength, input->GetChannel(c), state->mHistorySize);
     }
-
-    for (unsigned ch = 0; ch < chans; ch++)
-    {
-        uint8_t* dstB = *(uint8_t**)(ndB + 4) + *(uint16_t*)(ndB + 0xe) * ch * 4;
-        FUN_01160560((float*)dstB, (float*)(dstB + off * 4), (float*)coeffs, off);
+    for (unsigned c = 0; c < state->mChannels; c++) {
+        float* const out = output->GetChannel(c);
+        FUN_01160560(out, out + state->mHistoryLength, coefficients, state->mHistoryLength);
     }
-
-    p = base;
-    for (unsigned ch = 0; ch < chans; ch++)
-    {
-        uint8_t* dstA = *(uint8_t**)(ndA + 4) + *(uint16_t*)(ndA + 0xe) * ch * 4;
-        uint8_t* srcB = *(uint8_t**)(ndB + 4) +
-                        (*(uint16_t*)(ndB + 0xe) * ch + off) * 4;
-        FUN_01160560((float*)(dstA + off * 4), (float*)srcB, (float*)coeffs, 0x100 - off);
-        memcpy(p, dstA + (0x100 - off) * 4, len);
-        p += off * 4;
+    history = start;
+    for (unsigned c = 0; c < state->mChannels; c++) {
+        float* const in = input->GetChannel(c);
+        FUN_01160560(output->GetChannel(c) + state->mHistoryLength, in + state->mHistoryLength, coefficients, 256 - state->mHistoryLength);
+        memcpy(history, in + (256 - state->mHistoryLength), state->mHistorySize);
+        history += state->mHistoryLength;
     }
-
-    void* tmp = *(void**)((uint8_t*)ctx + 0x30010);
-    *(void**)((uint8_t*)ctx + 0x30010) = *(void**)((uint8_t*)ctx + 0x3000c);
-    *(void**)((uint8_t*)ctx + 0x3000c) = tmp;
+    FirSampleBuffer* const swapped = context->mpOutput;
+    context->mpOutput = context->mpInput;
+    context->mpInput = swapped;
 }
 
 extern "C" float g_15c3f60[4][5];                                                  // 0x015c3f60  binomial rows by order

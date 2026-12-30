@@ -4880,6 +4880,324 @@ void cCitySimulator::AttachSubsystems()
 }
 }  // namespace Ns00ae6240
 
+// callees of the noun update below, with their defining files' names
+#include "SPGonzago/SPToolManager.h"
+struct cSPToolManager_s0105_0070 {
+    bool UseToolStop(cSPToolManager_s0105_0070* tool);                                        // 0x0104fa90
+    char UseToolUpdate(cSPToolManager_s0105_0070* tool, int at, int amount, int time);        // 0x010504a0
+    char UseToolStart(cSPToolManager_s0105_0070* tool, int source, int at, int amount, int time, int target, int hit);   // 0x01050070
+};
+struct CombatantTimers { void EnsureTimer(void* key); };                                      // 0x00bfddc0
+struct CStub_s00c9_ef20 { float FUN_00c9f330(); };                                            // 0x00c9f330
+struct Loco_s00d2_0610 { int* GetVelocity(); };                                               // 0x00d20610
+bool IsCivTriggerActive();                                                                    // 0x00cf7a90
+extern "C" void FUN_00ae72d0();
+namespace Ns00ae6240 {
+namespace nounupdate {
+struct Vec {
+    float x, y, z;
+    Vec() {}
+    Vec(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec(const Vec& v) : x(v.x), y(v.y), z(v.z) {}
+};
+inline Vec operator-(const Vec& a, const Vec& b) { return Vec(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline float Dot(const Vec& a, const Vec& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float LengthSquared(const Vec& v) { float s = v.z * v.z; s += v.y * v.y; s += v.x * v.x; return s; }
+__forceinline Vec Direction(const Vec& v, float squared)
+{
+    const float inverse = 1.0f / (float)sqrt(squared);
+    Vec r(v);
+    r.x *= inverse;
+    r.y *= inverse;
+    r.z *= inverse;
+    return Vec(r);
+}
+template <int N> struct Slots : Slots<N - 1> { virtual void Pad(char (*)[N]); };
+template <> struct Slots<0> {};
+template <class T> inline T* Ptr(T* p) { return p; }
+struct Combatant;
+struct Data : Slots<0x20 / 4> {                     // a noun's game data
+    virtual int GetNounID();                        // +0x20
+    virtual void v24(); virtual void v28();
+    virtual bool IsDestroyed();                     // +0x2c
+};
+struct Spatial : Slots<0x2c / 4> {
+    virtual const Vec& GetPosition();               // +0x2c
+    virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c(); virtual void p40(); virtual void p44(); virtual void p48(); virtual void p4c();
+    virtual void p50(); virtual void p54(); virtual void p58(); virtual void p5c(); virtual void p60(); virtual void p64(); virtual void p68(); virtual void p6c();
+    virtual float GetHeight();                      // +0x70
+    virtual float GetRadius();                      // +0x74
+};
+struct Target : Slots<8 / 4> {
+    virtual Spatial* AsSpatial();                   // +0x08
+    virtual void p0c();
+    virtual void* GetPoliticalID();                 // +0x10
+    virtual void p14(); virtual void p18();
+    virtual void OnAttacked(Combatant* attacker);   // +0x1c
+    virtual void p20();
+    virtual int GetHitPoints();                     // +0x24
+    virtual void p28(); virtual void p2c(); virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c(); virtual void p40(); virtual void p44();
+    virtual void p48(); virtual void p4c(); virtual void p50(); virtual void p54(); virtual void p58();
+    virtual Data* Cast(unsigned int type);          // +0x5c
+    virtual int AddRef(); virtual int Release();
+};
+template <class T> struct Held {
+    T* p;
+    T* operator=(T* q) { if (q != p) { T* const old = p; if (q) q->AddRef(); p = q; if (old) old->Release(); } return q; }
+    Held& operator=(const Held& h) { *this = h.p; return *this; }
+    void Reset() { T* const old = p; p = 0; if (old) old->Release(); }
+    operator T*() const { return p; }
+    T* operator->() const { return p; }
+};
+struct Tool { char pad00[0xe8]; char mTimer[0x11c - 0xe8]; int mHitPoints; };
+struct Combatant : Slots<8 / 4> {
+    virtual int GetSource();                        // +0x08
+    virtual void p0c(); virtual void p10();
+    virtual Tool* GetTool();                        // +0x14
+    virtual void Damage(float amount, int source, int kind, const Vec& direction, int flags);   // +0x18
+    virtual void p1c(); virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c(); virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
+    virtual bool CanAttack(Target* target);         // +0x40
+    virtual void p44(); virtual void p48(); virtual void p4c(); virtual void p50(); virtual void p54();
+    virtual float GetStrength();                    // +0x58
+    char pad04[0x44 - 4];
+    Held<Target> mTarget;                           // +0x44
+    Held<Target> mNextTarget;                       // +0x48
+};
+struct Noun : Slots<4 / 4> {
+    virtual Data* Cast(unsigned int type);          // +0x04
+    virtual int Release(); virtual int AddRef();
+    virtual void p10();
+    virtual bool IsAlive();                         // +0x14
+};
+struct Creature : Slots<0x4c / 4> {
+    virtual int GetPoliticalID();                   // +0x4c
+    char pad04[0xc0 - 4];
+    Spatial mSpatial;                               // +0xc0
+    char padc4[0x137 - 0xc4];
+    bool mbHostile;                                 // +0x137
+    char pad138[0x5a8 - 0x138];
+    Combatant mCombatant;                           // +0x5a8
+};
+struct Hut { char pad00[0x120]; Combatant mCombatant; };
+struct Near : Spatial {
+    virtual void q78(); virtual void q7c(); virtual void q80(); virtual void q84(); virtual void q88(); virtual void q8c(); virtual void q90(); virtual void q94();
+    virtual void q98(); virtual void q9c(); virtual void qa0(); virtual void qa4(); virtual void qa8(); virtual void qac(); virtual void qb0(); virtual void qb4();
+    virtual void* AsType(unsigned int type);        // +0xb8
+};
+struct Vehicle : Slots<0x4c / 4> {
+    virtual int GetPoliticalID();                   // +0x4c
+    char pad04[0x34 - 4];
+    Spatial mSpatial;                               // +0x34
+    char pad38[0x508 - 0x38];
+    Combatant mCombatant;                           // +0x508
+    char pad554[0xb1c - 0x554];
+    int mKind;                                      // +0xb1c
+};
+template <class T> struct List { T **mpBegin, **mpEnd, **mpCapacity; int size() const { return (int)(mpEnd - mpBegin); } };
+struct HeldList {
+    Held<Noun> *mpBegin, *mpEnd, *mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Held<Noun>& operator[](int i) const { return mpBegin[i]; }
+    Held<Noun>& back() const { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; Drop(mpEnd); }
+    static void Drop(Held<Noun>* h) { if (h->p) h->p->Release(); }
+};
+struct Removed {
+    IRefA **mpBegin, **mpEnd, **mpCapacity;
+    void Clear()
+    {
+        IRefA** const first = mpBegin;
+        IRefA** const last = mpEnd;
+        IRefA** const copied = vec_copy_assign(last, last, first);
+        IRefA** const end = mpEnd;
+        for (IRefA** p = copied; p < end; ++p)
+            if (*p)
+                (*p)->Release();
+        mpEnd -= last - first;
+    }
+};
+__forceinline void SetDirection(Vec& r, const Vec& v, float squared)
+{
+    const Vec t(Direction(v, squared));
+    r.x = t.x;
+    r.y = t.y;
+    r.z = t.z;
+}
+__forceinline Data* AsData(Near* p) { return p ? (Data*)p->AsType(0x17f243b) : 0; }
+__forceinline Creature* AsCreature(Near* p) { return p ? (Creature*)p->AsType(0xce9f6639) : 0; }
+__forceinline Hut* AsHut(Data* p) { return (Hut*)(p && p->GetNounID() == 0x18c8f0c ? p : 0); }
+}
+struct cNounUpdater {
+    char mPad00[0x14];
+    nounupdate::HeldList mAlive;                    // +0x14
+    char mPad20[8];
+    nounupdate::Removed mRemoved;                                  // +0x28
+    char mPad34[8];
+    bool mbUpdating;                                // +0x3c
+    bool mbAttach;                                  // +0x3d
+    void Update(unsigned __int64 time);
+};
+// @ 0x00ae73e0
+// Every tick: combatants use their tools on their targets, dead nouns leave the lists, and moving vehicles hurt what they hit.
+void cNounUpdater::Update(unsigned __int64 time)
+{
+    using namespace nounupdate;
+    if (mbAttach)
+        ((cCitySimulator*)this)->AttachSubsystems();
+    if (!time)
+        return;
+
+    const List<Combatant>& combatants = *(const List<Combatant>*)(GDV(::Ns00ae6240::NounManager(), (void*)::CreateGameDataVector, (void*)&VecTB_clear_cb, (void*)&CollectSubsystemB, (void*)0x13f94d4) + 1);
+    Combatant** at = combatants.mpBegin;
+    Combatant** const stop = combatants.mpEnd;
+    for (; at != stop; ++at) {
+        Combatant* const attacker = *at;
+        ((::SP::cCombatant*)attacker)->TickSlotArray();
+        Target* target = attacker->mTarget;
+        Tool* const tool = attacker->GetTool();
+        if (!tool)
+            continue;
+        char active = (char)((::SP::cSPSpaceToolData_s0104_bcc0*)tool)->IsInUse();
+        if (((::SP::cCombatant*)attacker)->GetDamageState() == 2) {
+            if (active)
+                ((::cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((::cSPToolManager_s0105_0070*)tool);
+            continue;
+        }
+        if (target != attacker->mNextTarget) {
+            if (active) {
+                ((::cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((::cSPToolManager_s0105_0070*)tool);
+                active = 0;
+            }
+            attacker->mTarget = attacker->mNextTarget;
+            target = attacker->mTarget;
+        }
+        if (!target)
+            continue;
+        Data* const data = target->Cast(0x17f243b);
+        if (((::SP::cCombatant*)target)->GetDamageState() != 2 && !(data && data->IsDestroyed())) {
+            if (!attacker->CanAttack(target)) {
+                if (active)
+                    ((::cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((::cSPToolManager_s0105_0070*)tool);
+                continue;
+            }
+            const Vec position(target->AsSpatial()->GetPosition());
+            if (active && ((::SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104be00() != -1) {
+                int amount;
+                ::SP::cSPTimer* const timer = (::SP::cSPTimer*)tool->mTimer;
+                if (timer->GetElapsedTime() > 3000) {
+                    amount = target->GetHitPoints();
+                    timer->Restart();
+                    ((::CombatantTimers*)attacker)->EnsureTimer(target->GetPoliticalID());
+                    target->OnAttacked(attacker);
+                } else
+                    amount = tool->mHitPoints;
+                ((::cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolUpdate((::cSPToolManager_s0105_0070*)tool, (int)&position, ::GetUniverseContext() ? -1 : amount, (int)time);
+            } else {
+                int amount = target->GetHitPoints();
+                if (::GetUniverseContext())
+                    amount = -1;
+                ((::SP::cSPTimer*)tool->mTimer)->Restart();
+                ((::cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStart((::cSPToolManager_s0105_0070*)tool, attacker->GetSource(), (int)&position, amount, (int)time, (int)target->AsSpatial(), 1);
+                target->OnAttacked(attacker);
+                ((::CombatantTimers*)attacker)->EnsureTimer(target->GetPoliticalID());
+            }
+        } else {
+            if (active)
+                ((::cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((::cSPToolManager_s0105_0070*)tool);
+            attacker->mTarget.Reset();
+            attacker->mNextTarget.Reset();
+        }
+    }
+
+    mbUpdating = true;
+    for (int i = 0, n = mAlive.size(); i < n;) {
+        Noun* const noun = mAlive[i];
+        Data* const data = noun ? noun->Cast(0x17f243b) : 0;
+        bool drop = data->IsDestroyed();
+        if (!drop && !noun->IsAlive()) {
+            ((::SP::cGameNounManager*)::Ns00ae6240::NounManager())->RemoveNoun((::SP::cGameData*)data);
+            drop = true;
+        }
+        if (drop) {
+            mAlive[i] = mAlive.back();
+            mAlive.pop_back();
+            --n;
+        } else
+            ++i;
+    }
+    for (int i = 0, n = (int)(mRemoved.mpEnd - mRemoved.mpBegin); i < n; ++i) {
+        Noun* const noun = (Noun*)mRemoved.mpBegin[i];
+        Data* const data = noun ? noun->Cast(0x17f243b) : 0;
+        if (!data->IsDestroyed())
+            ((::SP::cGameNounManager*)::Ns00ae6240::NounManager())->RemoveNoun((::SP::cGameData*)data);
+    }
+    mRemoved.Clear();
+    mbUpdating = false;
+
+    if (((bool (__thiscall*)(void*))&::IsCivTriggerActive)(::SP::CivModeStrategy()))
+        return;
+    if (::Ns00ae6240::GetCurrentGameMode() != 0x1654c04 && ::Ns00ae6240::GetCurrentGameMode() != 0x1654c05)
+        return;
+
+    int* const found = GDVKeyed(::Ns00ae6240::NounManager(), (void*)::CreateGameDataVector, (void*)::Fn_00d3d420, (void*)&FUN_00ae72d0, (void*)&FUN_00b1e500, (void*)0x18c6de8);
+    const List<Vehicle>& vehicles = *(const List<Vehicle>*)(found + 1);
+    Vehicle** car = vehicles.mpBegin;
+    Vehicle** const last = vehicles.mpEnd;
+    for (; car != last; ++car) {
+        Vehicle* const vehicle = *car;
+        Spatial* const place = &vehicle->mSpatial;
+        const Vec& velocity = *(const Vec*)((::Loco_s00d2_0610*)place)->GetVelocity();
+        if ((float)sqrt(Dot(velocity, velocity)) < 0.1f || vehicle->mKind == 2 || ((::SP::cCombatant*)&vehicle->mCombatant)->GetDamageState() == 2)
+            continue;
+        place->GetHeight();
+        place->GetPosition();
+        const List<Near>& nearby = *(const List<Near>*)((::GObj*)place)->FUN_00c420d0();
+        Near** at = nearby.mpBegin;
+        Near** const stop = nearby.mpEnd;
+        for (; at != stop; ++at) {
+            Near* const near_ = *at;
+            Data* const data = AsData(near_);
+            if (!data || data->IsDestroyed())
+                continue;
+            if (data->GetNounID() != 0x18c8f0c) {
+                Creature* const creature = AsCreature(near_);
+                if (!creature || ((::C_s00c0_bd70*)creature)->Flag388())
+                    continue;
+                const Vec& from = place->GetPosition();
+                const Vec delta(creature->mSpatial.GetPosition() - from);
+                const float distance = LengthSquared(delta);
+                const float reach = place->GetRadius() + Ptr(&creature->mSpatial)->GetRadius() - 1.0f;
+                Vec way;
+                if (distance < reach * reach) {
+                    if (::Ns00ae6240::GetCurrentGameMode() != 0x1654c10) {
+                        Combatant* const victim = &creature->mCombatant;
+                        SetDirection(way, delta, distance);
+                        victim->Damage(victim->GetStrength(), vehicle->GetPoliticalID(), 6, way, 0);
+                    } else if (creature->mbHostile) {
+                        const int owner = creature->GetPoliticalID();
+                        if (vehicle->GetPoliticalID() != owner) {
+                            Combatant* const victim = Ptr(&creature->mCombatant);
+                            Ptr(victim)->Damage(((::CStub_s00c9_ef20*)vehicle)->FUN_00c9f330(), vehicle->GetPoliticalID(), 6, Direction(delta, distance), 0);
+                        }
+                    }
+                }
+            } else {
+                const Vec& from = place->GetPosition();
+                const Vec delta(near_->GetPosition() - from);
+                const float distance = LengthSquared(delta);
+                const float reach = near_->GetRadius() + place->GetRadius() - 1.0f;
+                if (distance < reach * reach) {
+                    Hut* const hut = AsHut(data);
+                    Combatant* const victim = &hut->mCombatant;
+                    Ptr(victim)->Damage(victim->GetStrength() * 0.25f, vehicle->GetPoliticalID(), 6, Direction(delta, distance), 0);
+                }
+            }
+        }
+    }
+}
+}  // namespace Ns00ae6240
+
+
 // Declarations the functions below use (from s00ae8390.cpp).
 typedef unsigned int   u32;
 
@@ -7276,9 +7594,6 @@ void Gonzago::InitCommScreen()
     mObj3c.mpMode = 0;
     mObj40.mpMode = 0;
 }
-// @ 0x00ae73e0
-// CombatMgr::Update stays in match/slices/s00ae73e0/s00ae73e0.cpp: the lift uses an
-// unconditional branch and its compiled bytes differ from retail by 1900, so it is not duplicated here.
 }  // namespace Ns00ae73e0
 
 // ---- slice s00aea5d0 (space-tool vectors / field serializer) ----

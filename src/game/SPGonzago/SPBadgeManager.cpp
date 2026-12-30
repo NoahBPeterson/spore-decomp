@@ -1256,10 +1256,252 @@ namespace ContainerReader { template void ReadMap<int>(Reader*, Map<int>&); }
 // @ 0x00fe4e80 ??$ReadMap@I@ContainerReader@@YAXPAUReader@0@AAU?$Map@I@0@@Z
 namespace ContainerReader { template void ReadMap<unsigned int>(Reader*, Map<unsigned int>&); }
 
-// @ 0x00fe4fa0
-extern "C" void __fastcall cSPBadgeManagerCtor(void* this_, int unused) throw(...)
+// ---- helpers for 0x00fe4fa0 ----
+#include "EA/Hash/HashString.h"
+#include "SP/cIPropertyManager.h"
+extern "C" char g_149429c[];                        // 0x0149429c, cSPBadgeManager's vtables
+extern "C" char g_1494278[];                        // 0x01494278
+namespace eastl { extern void* gpEmptyBucketArray[]; }   // 0x0154df28
+#include "SPGonzago/SPGonzagoSimulatorBase.h"
+namespace SP { class cCivilization; }
+struct EventSlot;
+struct EventMap_s00dd_85c0 { EventSlot& GetOrInsert(const uint32_t& key); };                // 0x00dd85c0, SPUIEventLog.cpp
+class cCivilization;
+struct CivCounterMap { __declspec(noalias) uint32_t& GetCounter(cCivilization* const& pKey); };                 // 0x00badea0, SPUIGlobalUICiv.cpp
+// The badges of a series, by badge id: the table at cSPBadgeManager +0x80. Its insert is the space UI's, linked with this one.
+struct cBadgeStage {
+    int          mStage;                                      // +0x00  1 for the last badge of the series
+    int          mNumStages;                                  // +0x04
+    cBadgeStage* mpNext;                                      // +0x08  the badge this one leads to
+    bool         mbHasPrevious;                               // +0x0c
+    cBadgeStage() : mStage(0), mNumStages(0), mpNext(0), mbHasPrevious(false) {}
+};
+struct cToolCursors;
+struct cToolCursorMap {
+    struct true_type {};
+    struct value_type {
+        uint32_t    first;
+        cBadgeStage second;
+        value_type(const uint32_t& key, const cBadgeStage& value = cBadgeStage()) : first(key), second(value) {}
+    };
+    struct node_type {
+        uint32_t    first;                                    // +0x00
+        cBadgeStage second;                                   // +0x04
+        node_type*  mpNext;                                   // +0x14
+    };
+    struct iterator {
+        node_type*  mpNode;
+        node_type** mpBucket;
+        iterator(node_type* node, node_type** bucket) : mpNode(node), mpBucket(bucket) {}
+        iterator(node_type** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+        __forceinline void increment_bucket()
+        {
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
+        }
+        __forceinline iterator& operator++()
+        {
+            mpNode = mpNode->mpNext;
+            while (mpNode == 0)
+                mpNode = *++mpBucket;
+            return *this;
+        }
+    };
+    struct insert_return_type {
+        iterator first;
+        bool     second;
+    };
+    uint32_t    mFunctors;                                    // +0x00
+    node_type** mpBucketArray;                                // +0x04
+    uint32_t    mnBucketCount;                                // +0x08
+    uint32_t    mnElementCount;                               // +0x0c
+    struct RehashPolicy {
+        float    mfMaxLoadFactor;
+        float    mfGrowthFactor;
+        uint32_t mnNextResize;
+        __forceinline RehashPolicy(float maxLoadFactor = 1.0f) : mfMaxLoadFactor(maxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
+    };
+    RehashPolicy mPolicy;                                     // +0x10
+    uint32_t    mAllocator;                                   // +0x1c
+
+    __forceinline cToolCursorMap() : mnBucketCount(0), mnElementCount(0)
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (node_type**)eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mPolicy.mnNextResize = 0;
+    }
+    __declspec(noalias) insert_return_type DoInsertValue(const value_type& value, true_type);   // 0x00fe4300
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, true_type()); }
+    node_type* DoFindNode(node_type* node, const uint32_t& key) const
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->first)
+                return node;
+        return 0;
+    }
+    __forceinline iterator begin()
+    {
+        iterator it(mpBucketArray);
+        if (it.mpNode == 0)
+            it.increment_bucket();
+        return it;
+    }
+    __forceinline iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    __forceinline iterator find(const uint32_t& key)
+    {
+        const uint32_t c = key;
+        uint32_t n;
+        if (mnElementCount)                                   // both arms are the same; the extra block decides a register
+            n = c % mnBucketCount;
+        else
+            n = c % mnBucketCount;
+        node_type* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? iterator(node, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    __forceinline cBadgeStage& operator[](const uint32_t& key)
+    {
+        node_type* const found = find(key).mpNode;
+        if (found != mpBucketArray[mnBucketCount])
+            return found->second;
+        const insert_return_type result = insert(value_type(key));
+        return result.first.mpNode->second;
+    }
+};
+namespace BadgeSetup {
+struct TreeNode {
+    TreeNode* mpNodeRight;
+    TreeNode* mpNodeLeft;
+    TreeNode* mpNodeParent;
+    char      mColor;
+};
+struct TreeEntry : TreeNode {
+    uint32_t           mKey;                                  // +0x10
+    SP::cPropertyList* mpValue;                               // +0x14
+};
+struct Tree {                                                 // eastl::map
+    uint32_t mCompare;
+    TreeNode mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    __forceinline Tree() : mAnchor(), mnSize(0)
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct BadgeIDs {                                             // eastl::vector<uint32_t>
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    int       mAllocator[2];
+    __forceinline BadgeIDs() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~BadgeIDs()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct PropertyListRef {                                      // EA::AutoRefCount<SP::cPropertyList>
+    IRef* mpObject;
+    __forceinline SP::cPropertyList** AsPPTypeParam()
+    {
+        if (mpObject) {
+            IRef* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return (SP::cPropertyList**)&mpObject;
+    }
+};
+struct Simulator {
+    void*    mpVtable0;                                       // +0x00
+    int      mRefCount;                                       // +0x04
+    void*    mpVtable8;                                       // +0x08
+    bool     mbPaused, mbTickPaused, mbUnregisterPending;     // +0x0c
+    __forceinline Simulator()
+    {
+        ((SP::cGonzagoSimulator_s00b20000*)this)->SP::cGonzagoSimulator_s00b20000::cGonzagoSimulator_s00b20000();
+        mpVtable0 = g_149429c;
+        mpVtable8 = g_1494278;
+    }
+};
+struct BadgeManager : Simulator {
+    Tree           mBadges;                                   // +0x10  property lists, by badge id
+    Tree           mStatus;                                   // +0x2c
+    Tree           mPropList;                                 // +0x48
+    Tree           mEventCounts;                              // +0x64
+    cToolCursorMap mStages;                                   // +0x80
+    bool           mFlagA0;                                   // +0xa0
+    void*          mpCurrentCard;                             // +0xa4
+    uint32_t       mA8;                                       // +0xa8
+    SP::cString    mHintText;                                 // +0xac
+    BadgeManager();
+};
+__forceinline bool GetFlag(SP::cPropertyList* list, uint32_t id)
 {
-    (void)this_;
+    bool value = false;
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeBool)
+        value = *(const bool*)((property->mFlags & 0x30) ? *(void* const*)property : (const void*)property);
+    return value;
+}
+}
+
+// @ 0x00fe4fa0
+// Loads every badge's properties, sets each badge's first status, then numbers the badges of each series from its last one.
+BadgeSetup::BadgeManager::BadgeManager()
+    : mFlagA0(false), mpCurrentCard(0), mA8(0), mHintText(EA::Hash::FNV1_String8("SpaceGame", 0x811c9dc5, 1), 0x657cc21, L"~badge_points~ badge_points")
+{
+    BadgeIDs ids;
+    SP::PropertyManager()->GetPropertyListIDs(0x2cb089d, (eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&ids);
+    const int count = ids.size();
+    for (int i = 0; i < count; ++i) {
+        const uint32_t id = ids.mpBegin[i];
+        SP::PropertyManager()->GetPropertyList(id, 0x2cb089d, ((PropertyListRef&)((EventMap_s00dd_85c0*)&mBadges)->GetOrInsert(id)).AsPPTypeParam());
+    }
+
+    for (TreeNode* it = mBadges.mAnchor.mpNodeLeft; it != &mBadges.mAnchor; it = (TreeNode*)RBTreeIncrement((RBNode*)it)) {
+        const uint32_t badge = ((TreeEntry*)it)->mKey;
+        SP::cPropertyList* const properties = ((TreeEntry*)it)->mpValue;
+        uint32_t next = 0;
+        SP::GetPropertyAsKeyInstance(properties, 0x36c4148, &next);
+        const bool available = GetFlag(properties, 0x4a310d1);
+        if (next)
+            ((CivCounterMap*)&mStatus)->GetCounter((cCivilization* const&)badge) = 4;
+        else if (available)
+            ((CivCounterMap*)&mStatus)->GetCounter((cCivilization* const&)badge) = 3;
+        else
+            ((CivCounterMap*)&mStatus)->GetCounter((cCivilization* const&)badge) = 2;
+        cBadgeStage& stage = mStages[badge];
+        stage.mStage = 1;
+        stage.mNumStages = 1;
+        if (next) {
+            cBadgeStage& nextStage = mStages[next];
+            nextStage.mbHasPrevious = true;
+            stage.mpNext = &nextStage;
+        }
+    }
+
+    for (cToolCursorMap::iterator it = mStages.begin(), itEnd = mStages.end(); it.mpNode != itEnd.mpNode; ++it) {
+        cBadgeStage* stage = &it.mpNode->second;
+        if (!stage->mbHasPrevious) {
+            int numStages = 0;
+            for (cBadgeStage* s = stage; s; s = s->mpNext)
+                ++numStages;
+            for (int n = numStages; stage; stage = stage->mpNext, --n) {
+                stage->mStage = n;
+                stage->mNumStages = numStages;
+            }
+        }
+    }
 }
 
 // @ 0x00fe5430

@@ -433,7 +433,7 @@ struct EAString {
     char* mpEnd;
     char* mpCapacity;
     uint32_t mAllocator;
-    EAString() { mpBegin = mpEnd = ((char*)gEmptyString16); mpCapacity = ((char*)gEmptyString16) + 1; }
+    EAString() { mpBegin = ((char*)gEmptyString16); mpEnd = ((char*)gEmptyString16); mpCapacity = ((char*)gEmptyString16) + 1; }
     ~EAString() { DeallocateSelf(); }
     void DeallocateSelf() {
         if ((mpCapacity - mpBegin) > 1)
@@ -493,7 +493,8 @@ struct EffectList {
     cEffectInfo* mpEnd;
     cEffectInfo* mpCapacity;
     EffectAllocator mAllocator;
-    EffectList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    uint32_t mAllocatorPad;                                                       // the list is 0x14 bytes, as the vectors below
+    EffectList(const EffectAllocator& a = EffectAllocator()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(a) {}
     ~EffectList() {
         DoDestroyValues(mpBegin, mpEnd);
         DoFree(mpBegin);
@@ -508,6 +509,11 @@ struct EffectList {
         return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
+    cEffectInfo& operator[](uint32_t i) {
+        const uint32_t offset = i * sizeof(cEffectInfo);
+        cEffectInfo* const pItem = (cEffectInfo*)((char*)mpBegin + offset);
+        return *pItem;
+    }
 };
 struct IRefCounted {
     virtual int AddRef();
@@ -519,6 +525,12 @@ struct cEffectFileInfo {
     IRefCounted* mpObject;
     cEffectFileInfo() : mpObject(0) {}
     ~cEffectFileInfo() { if (mpObject) mpObject->Release(); }
+};
+struct CollectionPtr {
+    IRefCounted* mp;
+    CollectionPtr(IRefCounted* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~CollectionPtr() { if (mp) mp->Release(); }
+    operator IRefCounted*() const { return mp; }
 };
 struct cEffectsWorld {
     virtual void v0(); virtual void v1(); virtual void v2();
@@ -595,7 +607,7 @@ struct CollectionVector {
     int size() const { return (int)(mpEnd - mpBegin); }
     cCollection*& operator[](int i) { return mpBegin[i]; }
 };
-struct ResourceKey { uint32_t mInstance, mGroup; };
+union ResourceKey { struct { uint32_t mInstance, mGroup; }; uint64_t mValue; };   // 8-byte aligned on the stack, passed as one value
 struct cCollectionDirectory {
     virtual void v0(); virtual void v1();
     virtual bool FindKey(int type, const char* name, ResourceKey* key);           // +0x08
@@ -651,7 +663,10 @@ struct cEffectsManagerCheat { private:
 public:
     virtual void v0();
     void Execute(const EA::ArgScript::Line& line);
-    bool IsSet(int bit) const { return (mOptionBits >> bit) & 1; }
+    bool IsSet(int bit) const {
+        const uint32_t bits = mOptionBits >> bit;
+        return bits & 1;
+    }
 
     ArgParser* mpParser;                    // +0x04
     char pad8[0x10 - 8];
@@ -1432,14 +1447,17 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
             effects.clear();
             world->GetEffects(&effects, mpWorldName, mode);
             if (effects.mpBegin != effects.mpEnd || IsSet(4)) {
+                const char* tag = "";
+                if (world == mpManager->mpDefaultWorld)
+                    tag = " [default]";
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "world 0x%08x [%s]%s:\n", it.mpNode->mKey,
-                       LookupInt8(world->GetState(), kWorldStateNames),
-                       world != mpManager->mpDefaultWorld ? "" : " [default]");
+                       LookupInt8(world->mState, kWorldStateNames),
+                       tag);
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, " %-60.60s  %-5s %-5s %-5s %-5s %-5s %-5s %-5s %-5s\n", "effect name",
                        "sim_ms", "effects", "cmpts", "meta", "quad", "model", "decal", "ribbon");
             }
             for (uint32_t i = 0; i < effects.size(); i++) {
-                cVisualEffect_s00a7_4260* effect = reinterpret_cast<cVisualEffect_s00a7_4260*>(effects.mpBegin[i].mEffect.mpObject);
+                cVisualEffect_s00a7_4260* effect = reinterpret_cast<cVisualEffect_s00a7_4260*>(effects[i].mEffect.mpObject);
                 cEffectStats stats;
                 memset(&stats, 0, sizeof(stats));
                 effect->mStats.GetStats(0.0f, 0.0f, &stats);
@@ -1461,7 +1479,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
                 else if (effect->HasFlag(5))
                     kind = "[Child]";
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "  %-60.60s %1.3f %5d %5d %5d %5d %5d %5d %5d %s%s%s%s%s\n",
-                       effects.mpBegin[i].mName.c_str(), 0.0, stats.mNumEffects, stats.mNumComponents,
+                       effects[i].mName.c_str(), 0.0, stats.mNumEffects, stats.mNumComponents,
                        stats.mNumMeta, stats.mNumQuads, stats.mNumModels, stats.mNumDecals, stats.mNumRibbons,
                        paused, hidden, stopping, orphan, kind);
             }
@@ -1473,9 +1491,10 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         EffectList effects;
         mpManager->GetEffectNames(&effects, mpWorldName);
         for (uint32_t i = 0; i < effects.size(); i++) {
-            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, " %s\n", effects.mpBegin[i].mName.c_str());
-            if (verbose && !effects.mpBegin[i].mLocation.empty())
-                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "    %s\n", effects.mpBegin[i].mLocation.c_str());
+            const cEffectInfo& entry = effects[i];
+            ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, " %s\n", entry.mName.c_str());
+            if (verbose && !effects[i].mLocation.empty())
+                ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "    %s\n", effects[i].mLocation.c_str());
         }
         if (effects.size() > 1)
             ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "%d total effects\n", effects.size());
@@ -1495,7 +1514,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
             EffectList effects;
             mpManager->GetEffects(&effects, mpWorldName, true);
             for (uint32_t i = 0; i < effects.size(); i++)
-                effects.mpBegin[i].mEffect.mpObject->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+                effects[i].mEffect.mpObject->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
         }
     }
 
@@ -1510,13 +1529,13 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
             for (uint32_t i = 0; i < all.size(); i++) {
                 bool found = false;
                 for (uint32_t j = 0; j < inWorld.size(); j++) {
-                    if (all.mpBegin[i].mEffect.mpObject == inWorld.mpBegin[j].mEffect.mpObject) {
+                    if (all[i].mEffect.mpObject == inWorld[j].mEffect.mpObject) {
                         found = true;
                         break;
                     }
                 }
                 if (!found)
-                    all.mpBegin[i].mEffect.mpObject->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+                    all[i].mEffect.mpObject->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
             }
         }
     }
@@ -1535,13 +1554,16 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         mpManager->SetQuality(mQuality, 5);
 
     if (IsSet(15)) {
-        WorldIterator itStart = mpManager->mWorlds.begin();
+        WorldIterator it = mpManager->mWorlds.begin();
         WorldIterator itEnd = mpManager->mWorlds.end();
-        for (WorldIterator it = itStart; it != itEnd; it.increment()) {
+        for (; it != itEnd; it.increment()) {
             cEffectsWorld* world = it.mpNode->mpWorld;
+            const char* tag = "";
+            if (world == mpManager->mpDefaultWorld)
+                tag = "[default]";
             ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "world 0x%08x, %d effects, %s %s\n", it.mpNode->mKey, world->mNumEffects,
-                   LookupInt8(world->GetState(), kWorldStateNames),
-                   world != mpManager->mpDefaultWorld ? "" : "[default]");
+                   LookupInt8(world->mState, kWorldStateNames),
+                   tag);
         }
     }
 
@@ -1597,11 +1619,9 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         ResourceKey key;
         cCollectionDirectory* const directory = mpManager->mpDirectory;
         if (directory && directory->FindKey(0x11, mpCollectionName, &key)) {
-            IRefCounted* collection = mpManager->GetResourceCache()->GetResource(key);
+            CollectionPtr collection(mpManager->GetResourceCache()->GetResource(key));
             if (collection) {
-                collection->AddRef();
                 mpManager->LoadCollection(collection);
-                collection->Release();
             } else
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "Couldn't load effect collection: %s\n", mpCollectionName);
         } else
@@ -1612,12 +1632,10 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         ResourceKey key;
         cCollectionDirectory* const directory = mpManager->mpDirectory;
         if (directory && directory->FindKey(0x11, mpCollectionName, &key)) {
-            IRefCounted* collection = mpManager->GetResourceCache()->GetResource(key);
+            CollectionPtr collection(mpManager->GetResourceCache()->GetResource(key));
             if (collection) {
-                collection->AddRef();
                 if (!mpManager->UnloadCollection(collection))
                     ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "Collection not loaded: %s\n", mpCollectionName);
-                collection->Release();
             } else
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "Couldn't unload collection: %s\n", mpCollectionName);
         } else

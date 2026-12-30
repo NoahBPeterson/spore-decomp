@@ -1,0 +1,3 @@
+# 0x01035000: c2's choices that make cl 15.00 build retail's bytes from SPSpaceGfx.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?DrawLayer@cSpaceRenderLayer_s01035000@@UAEXHHPAPAUcViewer_s01035000@@PAURenderStatistics_s01035000@@@Z 1 58 < 50

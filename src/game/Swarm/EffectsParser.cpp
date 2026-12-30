@@ -4,12 +4,15 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cIParser.h"
+#include "cSPVector3.h"
 #include "EA/Swarm/cTransform.h"
 
 // unnamed retail callees and globals (address in the comment)
 float g_degToRad = 0.0f;                                 // 0x1676aa4
 #include <xmmintrin.h>
 #include <string.h>
+#include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
@@ -43,11 +46,12 @@ typedef unsigned char u8;
 inline void* operator new(unsigned int, void* p) { return p; }
 using EA::ArgScript::cArguments;
 struct FVec {
-    float* b; float* e; float* c;
-    void DoInsertValue(float* pos, const float& v);      // 0x455660 thiscall ret 8
+    float* b; float* e; float* c; int allocator[2];
+    FVec() : b(0), e(0), c(0) {}
+    __declspec(noalias) void DoInsertValue(float* pos, const float& v);      // 0x455660 thiscall ret 8
     void push_back(const float& v)
     {
-        if (e < c) { new (e) float(v); ++e; }
+        if (e < c) ::new (e++) float(v);
         else DoInsertValue(e, v);
     }
     ~FVec() { if (b && ((int*)b)[-1]) operator delete[](b); }
@@ -62,6 +66,8 @@ struct cTransform {
     Vector3 pos;                                            // +0xc in the record
     float scale;                                         // +0x18
     void PreRotateX(float a);                            // 0x5a2d90 ret 4
+    static void Assign(Vector3& to, const Vector3& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
+    void SetPosition(const Vector3& v) { Assign(pos, v); flags |= 4; count += 1; }
 };
 struct DescRec {
     int type;
@@ -79,17 +85,18 @@ struct DescRec {
     u16 chance;                                          // +0x7a
     float timeScale;                                     // +0x7c
 };
-template <class R, class A> inline R PV0(void* o, int off, A a) { return ((R (__thiscall *)(void*, A))(*(void***)o)[off / 4])(o, a); }
-template <class R, class A> inline R PV1(void* o, int off, void* ret, A a) { return ((R (__thiscall *)(void*, void*, A))(*(void***)o)[off / 4])(o, ret, a); }
+static inline cSPVector3 operator+(const Vector3& a, const Vector3& b)
+{
+    cSPVector3 r;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    r.x = a.x + b.x;
+    return r;
+}
 static inline const int& imax(const int& a, const int& b) { return (a < b) ? b : a; }
 struct cEffectsParser {
     char pad[0x14];
-    void* mParser;                                       // +0x14
-
-    float ParseFloat(const char* tok) { return PV0<float>(mParser, 0x98, tok); }
-    u8    ParseByte(const char* tok) { return PV0<u8>(mParser, 0xa0, tok); }
-    int   ParseInt(const char* tok) { return PV0<int>(mParser, 0x9c, tok); }
-    bool  ParseBool(const char* tok) { return PV0<bool>(mParser, 0x94, tok); }
+    EA::ArgScript::cIParser* mParser;                    // +0x14
 
     // @ 0x00a6f110
     void ParseDescRecOptions(cArguments* args, DescRec* rec);
@@ -458,41 +465,34 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
 {
     const char* const* p = args->OptionArguments("offset", 1);
     if (p) {
-        Vector3 tmp;
-        Vector3* v = (Vector3*)PV1<Vector3*>(mParser, 0xa8, &tmp, p[0]);
-        float vy = v->y, vz = v->z, vx = v->x;
-        rec->xf.pos.y = vy + rec->xf.pos.y;
-        rec->xf.pos.z = vz + rec->xf.pos.z;
-        rec->xf.pos.x = vx + rec->xf.pos.x;
-        rec->xf.flags |= 4;
-        rec->xf.count += 1;
+        rec->xf.SetPosition(mParser->ParseVector3(p[0]) + rec->xf.pos);
     }
 
     p = args->OptionArguments("rotateZ", 1);
-    if (p) ((SP::cTransform*)&rec->xf)->RotateZ(ParseFloat(p[0]) * g_degToRad);
+    if (p) ((SP::cTransform*)&rec->xf)->RotateZ(mParser->ParseFloat(p[0]) * g_degToRad);
     p = args->OptionArguments("rotateY", 1);
-    if (p) ((MatX*)&rec->xf)->Rotate(ParseFloat(p[0]) * g_degToRad);
+    if (p) ((MatX*)&rec->xf)->Rotate(mParser->ParseFloat(p[0]) * g_degToRad);
     p = args->OptionArguments("rotateX", 1);
-    if (p) rec->xf.PreRotateX(ParseFloat(p[0]) * g_degToRad);
+    if (p) rec->xf.PreRotateX(mParser->ParseFloat(p[0]) * g_degToRad);
 
     p = args->OptionArguments("rotateXYZ", 3);
     if (p) {
         cTransform* xf = &rec->xf;
-        ((SP::cTransform*)xf)->RotateZ(ParseFloat(p[2]) * g_degToRad);
-        ((MatX*)xf)->Rotate(ParseFloat(p[1]) * g_degToRad);
-        xf->PreRotateX(ParseFloat(p[0]) * g_degToRad);
+        ((SP::cTransform*)xf)->RotateZ(mParser->ParseFloat(p[2]) * g_degToRad);
+        ((MatX*)xf)->Rotate(mParser->ParseFloat(p[1]) * g_degToRad);
+        xf->PreRotateX(mParser->ParseFloat(p[0]) * g_degToRad);
     }
     p = args->OptionArguments("rotateZXY", 3);
     if (p) {
         cTransform* xf = &rec->xf;
-        ((MatX*)xf)->Rotate(ParseFloat(p[2]) * g_degToRad);
-        xf->PreRotateX(ParseFloat(p[1]) * g_degToRad);
-        ((SP::cTransform*)xf)->RotateZ(ParseFloat(p[0]) * g_degToRad);
+        ((MatX*)xf)->Rotate(mParser->ParseFloat(p[2]) * g_degToRad);
+        xf->PreRotateX(mParser->ParseFloat(p[1]) * g_degToRad);
+        ((SP::cTransform*)xf)->RotateZ(mParser->ParseFloat(p[0]) * g_degToRad);
     }
 
     p = args->OptionArguments("scale", 1);
     if (p) {
-        float s = ParseFloat(p[0]) * rec->xf.scale;
+        float s = mParser->ParseFloat(p[0]) * rec->xf.scale;
         rec->xf.flags |= 1;
         rec->xf.count += 1;
         rec->xf.scale = s;
@@ -501,13 +501,13 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
     int lodCount;
     p = args->OptionArguments("lodRange", 2);
     if (p) {
-        rec->lodBegin = ParseByte(p[0]);
-        rec->lodEnd = ParseByte(p[1]);
+        rec->lodBegin = (u8)mParser->ParseUint(p[0]);
+        rec->lodEnd = (u8)mParser->ParseUint(p[1]);
         lodCount = (int)rec->lodEnd - (int)rec->lodBegin + 1;
     } else {
         p = args->OptionArguments("lod", 1);
         if (p) {
-            u8 b = ParseByte(p[0]);
+            u8 b = (u8)mParser->ParseUint(p[0]);
             rec->lodBegin = b;
             rec->lodEnd = b + 1;
             lodCount = 2;
@@ -518,9 +518,9 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
         }
     }
 
-    FVec emit = { 0, 0, 0 };
-    FVec size = { 0, 0, 0 };
-    FVec alpha = { 0, 0, 0 };
+    FVec emit;
+    FVec size;
+    FVec alpha;
     int nLods = 0;
     int n;
     const char* const* arr;
@@ -529,7 +529,7 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
     if (arr) {
         nLods = imax(nLods, n);
         for (int i = 0; i < n; ++i) {
-            float v = ParseFloat(arr[i]);
+            float v = mParser->ParseFloat(arr[i]);
             emit.push_back(v);
         }
     }
@@ -537,7 +537,7 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
     if (arr) {
         nLods = imax(nLods, n);
         for (int i = 0; i < n; ++i) {
-            float v = ParseFloat(arr[i]);
+            float v = mParser->ParseFloat(arr[i]);
             size.push_back(v);
         }
     }
@@ -545,7 +545,7 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
     if (arr) {
         nLods = imax(nLods, n);
         for (int i = 0; i < n; ++i) {
-            float v = ParseFloat(arr[i]);
+            float v = mParser->ParseFloat(arr[i]);
             alpha.push_back(v);
         }
     }
@@ -560,31 +560,37 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
         if (nLods > 1) step = 1.0f / (float)(nLods - 1);
         for (int i = 0; i < nLods; ++i) {
             float v;
-            if (nE == 0) v = 1.0f;
-            else if (nE == 1) v = emit.b[0];
-            else if (nE == 2) v = (emit.b[1] - emit.b[0]) * (float)i * step + emit.b[0];
-            else v = emit.b[i];
+            switch (nE) {
+            case 0: v = 1.0f; break;
+            case 1: v = emit.b[0]; break;
+            case 2: v = (emit.b[1] - emit.b[0]) * (float)i * step + emit.b[0]; break;
+            default: v = emit.b[i]; break;
+            }
             rec->lod.b[i].emit = v;
-            if (nS == 0) v = 1.0f;
-            else if (nS == 1) v = size.b[0];
-            else if (nS == 2) v = (size.b[1] - size.b[0]) * (float)i * step + size.b[0];
-            else v = size.b[i];
+            switch (nS) {
+            case 0: v = 1.0f; break;
+            case 1: v = size.b[0]; break;
+            case 2: v = (size.b[1] - size.b[0]) * (float)i * step + size.b[0]; break;
+            default: v = size.b[i]; break;
+            }
             rec->lod.b[i].size = v;
-            if (nA == 0) v = 1.0f;
-            else if (nA == 1) v = alpha.b[0];
-            else if (nA == 2) v = (alpha.b[1] - alpha.b[0]) * (float)i * step + alpha.b[0];
-            else v = alpha.b[i];
+            switch (nA) {
+            case 0: v = 1.0f; break;
+            case 1: v = alpha.b[0]; break;
+            case 2: v = (alpha.b[1] - alpha.b[0]) * (float)i * step + alpha.b[0]; break;
+            default: v = alpha.b[i]; break;
+            }
             rec->lod.b[i].alpha = v;
         }
     }
 
     p = args->OptionArguments("prob", 1);
     if (p) {
-        float f = ParseFloat(p[0]) * 65535.0f;
-        rec->chance = (u16)_mm_cvtss_si32(_mm_set_ss(f));
+        float f = mParser->ParseFloat(p[0]) * 65535.0f;
+        rec->chance = (u16)SseRoundToInt(f);
     }
     p = args->OptionArguments("timeScale", 1);
-    if (p) rec->timeScale = ParseFloat(p[0]);
+    if (p) rec->timeScale = mParser->ParseFloat(p[0]);
 
     if (args->HasFlag("ignoreLength")) rec->flags |= 1;
     if (args->HasFlag("respectLength")) rec->flags &= ~1u;
@@ -593,8 +599,8 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
 
     p = args->OptionArguments("flag", 2);
     while (p) {
-        int bit = ParseInt(p[0]);
-        bool on = ParseBool(p[1]);
+        int bit = mParser->ParseInt(p[0]);
+        bool on = mParser->ParseBool(p[1]);
         u32 mask = 1u << bit;
         rec->appFlagsMask |= mask;
         if (on) rec->appFlags |= mask;

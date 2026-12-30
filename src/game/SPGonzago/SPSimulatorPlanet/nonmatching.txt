@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00ff9800  759  (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast) complete cSPSimPlanetHighLOD planet activation: pending-id release + clear, init/refresh, foreign-owner notify, low-LOD activate (early out), owner naming/population/ufo spawn, tool/marker walk (place/reattach/zoo/spawn/expire), 2% random saved-key marker, tribe/city/other relationship refresh, UpdatePopulation, ResetSim + cCommandTerraform + message 0x490d429, helper refresh; SseFloorToInt for the UFO timer floor
 
 00ff8ad0 47  FUN_00ff8ad0 (cSPSimPlanetHighLOD::CreateReinforcements): complete, same size, instruction order and stack as retail; retail keeps the empire in esi and zero in ebx, ours the other way round, and squares y before z in the distance; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

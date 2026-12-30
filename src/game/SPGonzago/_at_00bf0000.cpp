@@ -7570,8 +7570,12 @@ struct CommunityTimerVector {
   }
 };
 
+struct CombatantTimers {           // a combatant, for its timers at +0x84
+  void EnsureTimer(void* key);     // 0x00bfddc0
+};
+
 // @ 0x00bfddc0
-void cCommunity_s00bf_d9f0::EnsureTimer(void* key)
+void CombatantTimers::EnsureTimer(void* key)
 {
   CommunityTimer* it = ((CommunityTimerVector*)((char*)this + 0x84))->mpBegin;
   CommunityTimer* end = ((CommunityTimerVector*)((char*)this + 0x84))->mpEnd;

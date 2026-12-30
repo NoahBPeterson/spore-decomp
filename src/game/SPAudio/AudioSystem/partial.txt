@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a30940  -   EA::Audio::System::PreloadConfigurations: incomplete stub (23 B vs >1 KB original, no fixed_map enumeration); difftest UNSUPPORTED (our symbol >5x smaller than original, rejected by lookup)  Closer version, lifted by a tool (98% of its instructions): match/slices/s00a30940/s00a30940.cpp

@@ -1823,8 +1823,8 @@ bool FUN_00d913d0(CCM* p)
 struct Spatial_s00d913e0 {
     __forceinline bool IsNearGoal() { return LocoNearGoal(this); }   // 0x00c42e20
 };
-struct cCommunity_s00bf_d9f0 {
-    void EnsureTimer(void* pTimer);   // 0x00bfddc0
+struct CombatantTimers {
+    void EnsureTimer(void* key);   // 0x00bfddc0
 };
 struct City_s00d913e0 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -1838,7 +1838,7 @@ struct Creature_s00d913e0 {
     char pad[0xc0];
     Spatial_s00d913e0 mSpatial;   // +0xc0
     char pad2[0x5a8 - 0xc1];
-    cCommunity_s00bf_d9f0 mCommunity;   // +0x5a8
+    CombatantTimers mCombatant;   // +0x5a8
     int InterruptAnimation(unsigned int id, int a, int b);   // 0x00c12310
     City_s00d913e0* GetCity();   // 0x00c23e40
     int GetLocomotionCount();   // 0x00c0e370
@@ -1852,7 +1852,7 @@ bool __cdecl FUN_00d913e0(Creature_s00d913e0* pCreature, int, int, int, int, boo
         if (pCreature->mSpatial.IsNearGoal()) {
             *pActive = false;
             pCreature->InterruptAnimation(0x2481dd4, -1, 0);
-            pCreature->mCommunity.EnsureTimer(pCreature->GetCity()->GetTimer());
+            pCreature->mCombatant.EnsureTimer(pCreature->GetCity()->GetTimer());
         }
     } else if (pCreature->GetLocomotionCount() > 1) {
         pCreature->PlayAnimation(SP::sMathRandom.RandomUint32Uniform(3) + 0x2481dd4, 1, -1);
