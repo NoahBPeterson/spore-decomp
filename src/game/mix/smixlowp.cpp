@@ -50,10 +50,6 @@ struct MixVoice_01156960 {
     LowpassState_01156960* mpLowpass;       // +0x54
     void* mpHighpass;                // +0x58
 };
-struct SystemRate_01156960 {
-    char mPad00[0xc0];
-    float mfSampleRate;              // +0xc0
-};
 struct LowpassParams_01156960 {
     int mnCutoff;
     int mnSampleRate;
@@ -72,7 +68,7 @@ void MIX_setlowpass(int voice, float cutoff)
             rw::audio::core::MpegList_Insert(mixVoice->mFilters, (rw::audio::core::MpegListNode*)mixVoice->mpLowpass);
         }
         LowpassParams_01156960 params;
-        const float rate = ((SystemRate_01156960*)rw::audio::core::gSystem)->mfSampleRate;
+        const float rate = rw::audio::core::gSystem->mSampleRate;
         params.mnSampleRate = SseRoundToInt(rate) << 8;
         params.mnCutoff = SseRoundToInt(rate * cutoff) << 7;
         params.mnGain = 0x100;

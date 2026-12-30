@@ -251,22 +251,6 @@ struct cStarRecord_s0103_93a0 : cSpatialEntity {
     uint32_t pad00[0x70 / 4];
     uint32_t mKey;                                                           // +0x70
 };
-struct cTradeRouteData_s0103_93a0 {
-    virtual ~cTradeRouteData_s0103_93a0() {}
-    virtual bool Write(void* stream);  // 0x01037ae0 (cTradeRouteData::Write)
-    virtual bool Read(void* stream);  // 0x01037b50 (cTradeRouteData::Read)
-
-    uint32_t mPoliticalID1;                                                  // +0x04
-    uint32_t mPoliticalID2;                                                  // +0x08
-    uint32_t mStarID1;                                                       // +0x0c
-    uint32_t mStarID2;                                                       // +0x10
-    float mTradeRouteProgress;                                               // +0x14
-    bool mInDetectableRange;                                                 // +0x18
-    uint32_t mTimeSinceLastUFOMS;                                            // +0x1c
-    uint32_t mTimeSinceLastSimMS;                                            // +0x20
-    float mRouteLength;                                                      // +0x24
-    int mLastMerchantVoyage;                                                 // +0x28
-};
 struct TradeKey { uint32_t first, second; };
 namespace eastl {
 struct rbtree_node_base_s0103_93a0 {
@@ -278,7 +262,7 @@ struct rbtree_node_base_s0103_93a0 {
 }
 struct TradeRouteNode : eastl::rbtree_node_base_s0103_93a0 {
     TradeKey mKey;                                                           // +0x10
-    cTradeRouteData_s0103_93a0 mValue;                                                  // +0x18
+    SP::cTradeRouteData mValue;                                                  // +0x18
 };
 struct TradeRouteMap {
     uint32_t mCompare;                                                       // +0x04
@@ -294,7 +278,7 @@ struct cSpaceTradeRouteManager_s0103_93a0 {
     TradeRouteMap mTradeRoutes;                                              // +0x04
     uint32_t mLastStarID;                                                    // +0x20
 
-    void UpdateRouteLength(cTradeRouteData_s0103_93a0* route, Vector3 pos);             // 0x01037c30
+    void UpdateRouteLength(SP::cTradeRouteData* route, Vector3 pos);             // 0x01037c30
     void AddTradeRoute(cStarRecord_s0103_93a0* pStar1, uint32_t politicalID1,
                        cStarRecord_s0103_93a0* pStar2, uint32_t politicalID2);
 };
@@ -1535,19 +1519,19 @@ struct RouteMap_010393a0 {
     uint32_t mAllocator;
     RouteIterator_010393a0 end() { return RouteIterator_010393a0((TradeRouteNode*)&mAnchor); }
     RouteIterator_010393a0 find(const TradeKey_010393a0& key);        // 0x00d00f80
-    cTradeRouteData_s0103_93a0& GetOrInsertRoute(const TradeKey_010393a0& key)    // 0x010392f0
+    SP::cTradeRouteData& GetOrInsertRoute(const TradeKey_010393a0& key)    // 0x010392f0
     {
-        return *(cTradeRouteData_s0103_93a0*)((TradeRouteMap_s01038410*)this)->GetOrInsertDefault(
+        return *(SP::cTradeRouteData*)((TradeRouteMap_s01038410*)this)->GetOrInsertDefault(
             *(const TradeKey_s01038410*)&key);
     }
 };
 // Retail calls 0x01037c30 as a member (ecx = this) with the position by value: declared only here, and
 // aliased for the link to the definition above.
-#pragma comment(linker, "/alternatename:?UpdateRouteLength@RouteManager_010393a0@@QAEXPAUcTradeRouteData_s0103_93a0@@UVec3_010393a0@@@Z=?TradeRoute_UpdateProximity@@YG_NPAVcTradeRouteData@@MMM@Z")
+#pragma comment(linker, "/alternatename:?UpdateRouteLength@RouteManager_010393a0@@QAEXPAVcTradeRouteData@SP@@UVec3_010393a0@@@Z=?TradeRoute_UpdateProximity@@YG_NPAVcTradeRouteData@@MMM@Z")
 struct RouteManager_010393a0 {
     void* mpVtable;
     RouteMap_010393a0 mRoutes;                    // +0x04
-    void UpdateRouteLength(cTradeRouteData_s0103_93a0* route, Vec3_010393a0 position);   // 0x01037c30
+    void UpdateRouteLength(SP::cTradeRouteData* route, Vec3_010393a0 position);   // 0x01037c30
     bool HasRoute(uint32_t star1, uint32_t star2)
     {
         if (star1 > star2) {
@@ -1558,7 +1542,7 @@ struct RouteManager_010393a0 {
         const RouteIterator_010393a0& route = mRoutes.find(TradeKey_010393a0(star1, star2));
         return route != mRoutes.end();
     }
-    cTradeRouteData_s0103_93a0* AddRoute(uint32_t star1, uint32_t star2)
+    SP::cTradeRouteData* AddRoute(uint32_t star1, uint32_t star2)
     {
         return &mRoutes.GetOrInsertRoute(TradeKey_010393a0(star1, star2));
     }
@@ -1578,7 +1562,7 @@ void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* p
             star1 = star;
             politicalID1 = politicalID;
         }
-        cTradeRouteData_s0103_93a0* const route = ((RouteManager_010393a0*)this)->AddRoute(star1, star2);
+        SP::cTradeRouteData* const route = ((RouteManager_010393a0*)this)->AddRoute(star1, star2);
         route->mPoliticalID1 = politicalID1;
         route->mStarID1 = star1;
         route->mStarID2 = star2;

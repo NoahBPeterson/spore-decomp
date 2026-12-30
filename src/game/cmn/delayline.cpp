@@ -5,12 +5,7 @@
 #include "game/types.h"
 #include <string.h>
 #include <xmmintrin.h>
-namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core {
-class System { public:  // defined in cmn/system.cpp
-    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
-    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
-}; } } }
+#include "rw/audio/core/System.h"
 #pragma function(memcpy)
 
 // ---- items of slice s0114cb60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -28,22 +23,7 @@ struct AudioChannelBuffer {
     char  pad8[0x0E - 0x08];
     u16   muStride;    // +0x0E inter-channel stride in samples
 };
-}
-}
-}
-namespace rw {
-namespace audio {
-namespace core {
-class System_s0114_cb60 { public:
-    char** mpObjectTable; // +0x00
-};
-}
-}
-}
-namespace rw {
-namespace audio {
-namespace core {
-class System; extern System* gSystem;   // 0x016e61a8
+extern System* gSystem;   // 0x016e61a8
 }
 }
 }

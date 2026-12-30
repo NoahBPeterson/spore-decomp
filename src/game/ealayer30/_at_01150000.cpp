@@ -3,6 +3,7 @@
 // s01153940, s011549c0 and s01156960.
 #include "types.h"
 #include <math.h>
+#include "rw/audio/core/System.h"
 #include <string.h>
 #include <xmmintrin.h>
 #include <intrin.h>
@@ -1560,7 +1561,7 @@ struct Mixer {
 };
 
 struct MixerTimer {
-	u32 mField0;
+	rw::audio::core::System* mpSystem;
 	u32 mField4;
 	u32 mField8;
 	u8  mPad0C[0x04];
@@ -1667,16 +1668,14 @@ void MixerTimer::Init()
 // @ 0x01154ee0
 void MixerTimer::Tick()
 {
-    struct OwnerPrefix { u32 mPad00[0xd8 / 4]; u32 mFieldD8; };
     mField4 = mField4 + (1 - mField8);
-    ((OwnerPrefix*)mField0)->mFieldD8 = 0;
+    mpSystem->mLoadBalancerCpuTicks = 0;
 }
 
 // @ 0x01154f00 ?Init@MixerTimer@@QAEHPAX@Z
 int MixerTimer::Init(void* owner)
 {
-    struct TimerOwner { u8 mPad[0xC4]; float mCpuFrequency; };
-    mField0 = (u32)owner;
+    mpSystem = static_cast<rw::audio::core::System*>(owner);
     mTimeMs = timeGetTime();
     unsigned __int64 t = __rdtsc();
     mCycleLo = (u32)t;
@@ -1689,9 +1688,9 @@ int MixerTimer::Init(void* owner)
     int ok = QueryPerformanceFrequency(&freq);
     float f = (float)freq;
     if (kMinFreq > f)
-        ((TimerOwner*)mField0)->mCpuFrequency = kMinFreq;
+        mpSystem->mCpuFrequency = kMinFreq;
     else
-        ((TimerOwner*)mField0)->mCpuFrequency = f;
+        mpSystem->mCpuFrequency = f;
     return ok;
 }
 
