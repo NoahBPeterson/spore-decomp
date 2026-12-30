@@ -324,5 +324,3 @@ void FUN_00e7c500(float f, int a2, int a3, int a4, void* a5, void* a6, void* a7)
         f -= g_1485720;
     }
 }
-
-}
