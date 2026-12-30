@@ -217,7 +217,8 @@ public:
 
     u8   mPad000[0x10];                         // +0x000
     f32  m10;                                   // +0x010
-    u8   mPad014[0xac];                         // +0x014
+    cDispatchObject* mpDispatch;              // +0x014
+    u8   mPad018[0xa8];                         // +0x018
     cDispatchObject mLocomotion;                // +0xc0 (locomotive object sub-object)
     u8   mPad0c4[0x4c];                         // +0xc4
     u32  m110;                                  // +0x110
@@ -1383,7 +1384,7 @@ extern "C" __declspec(noinline) void __cdecl FUN_00c28700(cCreatureBase* self, u
         return;
     }
 
-    f32 fVal = (*(cDispatchObject**)((u8*)self + 0x14))->CallFloat(0xd4);
+    f32 fVal = self->mpDispatch->CallFloat(0xd4);
     f32 fBase = self->m10;
     f32 fNew = *pOut;
     f32 fCur = fNew;
