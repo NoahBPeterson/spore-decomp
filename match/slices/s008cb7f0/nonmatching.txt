@@ -1,1 +1,0 @@
-008cb7f0 1733 complete; recursive T2KS glyph builder (pre-existing body, unchanged by this pass); register allocation and statics' calling conventions (esi/ecx/eax) only partly reproduced; ApplyHintsToStrokeGlyph 5th arg (EAX in the original) passed on the stack; size 1899 vs 1821; flags /O2 /MD /Gy /TP /GS- /arch:SSE
