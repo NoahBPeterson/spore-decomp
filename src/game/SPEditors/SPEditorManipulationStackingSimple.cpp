@@ -627,13 +627,6 @@ static __forceinline void EraseRange(Vector& list, Iterator first, Iterator last
     memcpy(first, last, (char*)list.mpEnd - (char*)last);
     list.mpEnd -= (last - first);
 }
-template <class Model>
-struct ModelRef {
-    Model* mpObject;
-    ModelRef(Model* model) : mpObject(model) { if (mpObject) mpObject->AddRef(); }
-    ~ModelRef() { if (mpObject) mpObject->rc.Release(); }
-    Model* operator->() const { return mpObject; }
-};
 
 // @ 0x005bccc0
 #pragma float_control(precise, off, push)
@@ -643,7 +636,9 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     Block_s005ab7a0* block = mpBlock;
     mX = x;
     mY = y;
-    ModelRef<cSPEditorModel_s005b_ccc0> model(block->mpModel);
+    cSPEditorModel_s005b_ccc0* model = block->mpModel;
+    if (model)
+        model->AddRef();
     block = mpBlock;
     LimbVectorData startPos = block->mPosition;
     Mat3 localRot;
@@ -761,7 +756,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             KillSeti(gUIStateIdOff);
             mbFlag70 = 0;
         }
-        ((SP::cSPEditorModel_s004a_c610*)model.mpObject)->SetIndices(0);
+        ((SP::cSPEditorModel_s004a_c610*)model)->SetIndices(0);
         ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)model->GetWorld())->SetDefaultFloorFilter();
         ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)model->GetWorld())->UpdateCollisionFilters();
         if (model->IsColliding()) {
@@ -798,6 +793,8 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     FUN_004a6d20(mpBlock, &mPileList, stacked, 0, 0, 0, 1, 1);
     if (!mChangedObject)
         mChangedObject = 1;
+    if (model)
+        model->rc.Release();
     return true;
 }
 }  // namespace SP
