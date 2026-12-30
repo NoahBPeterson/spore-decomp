@@ -36,11 +36,15 @@ def starts():
         s |= {int(json.loads(l)["va"], 16) for l in open(fps) if l.strip()}
     # starts that none of the lists above has, found by hand: a fingerprint otherwise runs into the next function
     # (#588: 0x00fc9210 absorbed 0x00fc9220, 0x00fcdb20 absorbed 0x00fcdc10)
-    extra = os.path.join(ROOT, "tools", "ci", "extra_starts.txt")
+    # A `!` line is the reverse: an address inside a function that a list or an old row took for a start (#2478:
+    # 0x011ecb20's exception filter and the code after it are one 243-byte function)
+    extra, inside = os.path.join(ROOT, "tools", "ci", "extra_starts.txt"), set()
     if os.path.exists(extra):
         for line in open(extra):
             tok = line.split("#", 1)[0].strip()
-            if tok:
+            if tok.startswith("!"):
+                inside.add(int(tok[1:], 16))
+            elif tok:
                 s.add(int(tok, 16))
     for f in [g for d in ("match", os.path.join("src", "game")) for n in ("manifest.txt", "nonmatching.txt", "partial.txt")
               for g in glob.glob(os.path.join(ROOT, d, "**", n), recursive=True)]:
@@ -51,7 +55,7 @@ def starts():
                         s.add(int(tok, 16))
                     except ValueError:
                         pass
-    return sorted(s)
+    return sorted(s - inside)
 
 
 def main():
