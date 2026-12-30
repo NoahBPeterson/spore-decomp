@@ -4511,8 +4511,8 @@ __declspec(noinline) float* CStub::FUN_00c9fdc0(float* out)
         return out;
     }
     Rec3C_s00c9_fdc0* p = *(Rec3C_s00c9_fdc0* volatile*)((char*)this + 0x22c);
-    out[0] = (p - 1)->x;
     p -= 1;
+    out[0] = p->x;
     out[1] = p->y;
     out[2] = p->z;
     return out;
