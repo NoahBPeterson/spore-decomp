@@ -5247,9 +5247,10 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
                         position.y = value.mVertices[i].mPosition.y;
                         position.z = value.mVertices[i].mPosition.z;
                         rw::math::fpu::Vector2Template<float, 0>& uv = d.mUV;
-                        uv.x = value.mVertices[i].mUV.x;
-                        uv.y = value.mVertices[i].mUV.y;
-                        d.mIntensity = value.mVertices[i].mIntensity;
+                        const rw::math::fpu::Vector2Template<float, 0>& fromUV = value.mVertices[i].mUV;
+                        uv.x = fromUV.x;
+                        uv.y = fromUV.y;
+                        p->mVertices[i].mIntensity = value.mVertices[i].mIntensity;
                         d.mSize = value.mVertices[i].mSize;
                     }
                 }
