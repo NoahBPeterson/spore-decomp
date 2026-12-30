@@ -223,6 +223,7 @@ using SP::sMathRandom;
 #include "EA/Stopwatch.h"
 #include <float.h>
 #include "SP/cHerd.h"
+#include "SP/cCubeSimData.h"
 #include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cSPCreatureCitizen.h"
@@ -489,26 +490,25 @@ virtual void g0c();
 // ---- items of slice s00acd4a0 end
 
 // ---- items of slice s00acf4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t g_ViewStamp = 0;        // 0x167a378
-uint32_t g_CurStamp = 0;         // 0x16881e4
+uint32_t gLastZoneUpdateCount = 0;   // 0x167a378, g_PoliticalZoneUpdateCount at the last pass
+extern int g_PoliticalZoneUpdateCount;   // 0x16881e4
 float g_ElapsedSec = 0.0f;          // 0x167a494
 extern char g_ForceRefresh;         // 0x1565cfc
-extern "C" float DAT_01565ce0 = 5.0f;       // 0x1565ce0
-float g_DensityMax = 20.0f;          // 0x1565ce4
-float g_DensityThresh = 30.0f;       // 0x1565ce8
-float g_SpawnTime = 100.0f;           // 0x1565cec
-uint32_t g_SpawnTries = 5;       // 0x1565cf0
-float g_PlantRadiusBias = 30.0f;     // 0x1565cf8
+float gHerdUpdateInterval = 5.0f;    // 0x1565ce0, seconds
+float gMaxAnimalsPerStage = 20.0f;   // 0x1565ce4
+float gMaxHerdSlope = 30.0f;         // 0x1565ce8, percent of the normal map's alpha (the gradient)
+float gHerdTerritoryRadius = 100.0f; // 0x1565cec
+uint32_t gHerdPlacementTries = 5;    // 0x1565cf0
+float gHerdCityClearance = 30.0f;    // 0x1565cf8, kept free outside a city's walls
 float g_RingMin = 0.0f;             // 0x1565d54
 float g_RingMax = 0.5f;             // 0x1565d58
-float g_CullRadiusX = 100.0f;         // 0x1565d5c
-float g_CullRadiusZ = 250.0f;         // 0x1565d60
+float gHerdActivateRadius = 100.0f;   // 0x1565d5c
+float gHerdDeactivateRadius = 250.0f; // 0x1565d60
 extern uint8_t g_FaceAxes[];        // 0x145a090 : 3 axis indices per cube-face pair, stride 4
 struct cPlanetModel;
 static __forceinline SP::cGameNounManager* SP_NounManager_s00ac_f4c0() { return ::SP::NounManager(); }   // 0xb3d300
 Vector3 g_InvalidPos;        // 0x0167a390
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
-struct cPlantSpawner;
 // ---- items of slice s00acf4c0 end
 
 // ---- items of slice s00ad20e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1545,7 +1545,6 @@ bool  remove_1st(int* vec, int* val);
 
 // ---- items of slice s00ace5a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gTimer = 0.0f;       // 0x0167a490
-float gThreshold = 5.0f;   // 0x01565ce0
 extern int gStat0, gStat1, gStat2;   // 0x0167a37c, 0x0167a380, 0x0167a384
 extern "C" int g_169e370;     // 0x0169e370
 int gMaxPerTick = 10;    // 0x01565d04
@@ -1764,7 +1763,6 @@ int* FUN_00acc2d0(int* first, int* last, int* out);                             
 static __forceinline void* FUN_00acc2d0(void* first, void* last, void* out) { return FUN_00acc2d0((int*)first, (int*)last, (int*)out); }
 char* FUN_00ac9740(char* first, char* last, char* out);                              // destroy range
 static __forceinline void* FUN_00ac9740(void* first, void* last, void* out) { return FUN_00ac9740((char*)first, (char*)last, (char*)out); }
-int g_167a378 = 0;        // 0x0167a378
 typedef void  (__thiscall *TC_v0)(void*);
 typedef void  (__thiscall *TC_v3)(void*, void*, void*, void*);
 struct RegElem {              // 0x0c-byte entry of a record's vector
@@ -1943,7 +1941,7 @@ public:
     cCastingManager* Construct();                                  // 0x00acf230
     void  InsertTribe(cTribeEntry* pos, const cTribeEntry& value);  // (unused helper slot)
     void  CastNoun(NounObj3* pNoun, char bFlag);                   // 0x00acebd0
-    void  SpawnHerdFromProfile(Vector3* pPos, void* pMgr);            // 0x00acf3e0
+    void  SpawnHerdFromProfile(const EA::ResourceMan::Key& species, const cSPVector3& position);   // 0x00acf3e0
     void* findEntry(int a, int b);          // 0x00ad20e0
     void  init100();                        // 0x00ad2200
     void  f_23c0(void* tag, int a, int b);  // 0x00ad23c0
@@ -2043,14 +2041,14 @@ class cPlanetModel_s00ad0510 { public:
     Vec3_s00ad0510* DirectionToSurfacePosition(Vec3_s00ad0510* out, const Vec3_s00ad0510* dir); // 0xb815a0
 };
 class cNounManager_s00ad0510 { public:
-    int FUN_b23940(const Vec3_s00ad0510* pos, void* owner, int a, int b, int c, int d); // 0xb23940
+    int CreateHerd(const Vec3_s00ad0510* position, void* profile, int size, int ownedByAvatar, int personality, int makeNest); // 0xb23940
 };
 extern "C" {
-    int __cdecl FUN_00c099e0(const Vec3_s00ad0510* dir, void* owner, int a, int noun, int b, int c); // 0xc099e0
+    int __cdecl FUN_00c099e0(const Vec3_s00ad0510* direction, void* profile, int a, int herd, int b, int c); // 0xc099e0
 }
 struct CityVisualizer_s00ad0510 {
     __forceinline void FuncACEBD0(int a, int b) { ((cCastingManager*)this)->CastNoun((NounObj3*)a, (char)b); }   // 0xacebd0
-    int Ad0510(void* owner, const Vec3_s00ad0510* dir); // @ 0x00ad0510
+    int Ad0510(void* profile, const Vec3_s00ad0510* direction); // @ 0x00ad0510
 };
 
 // 0x00d596a0 (lift2il)
@@ -3877,7 +3875,7 @@ void NounVisibility::Update(int unused, uint32_t dt)
 {
     if (dt > 0) {
         gTimer += (float)dt * 0.001f;
-        if (gTimer < gThreshold)
+        if (gTimer < gHerdUpdateInterval)
             return;
         gTimer = 0.0f;
     }
@@ -4350,104 +4348,87 @@ CastingManager_00acf230::CastingManager_00acf230()
         mpAbandonedVisualizer = 0;
 }
 
-struct R_s00acf3e0 {
-    static int __cdecl FUN_00b3d300(...);
-    static void __cdecl FUN_01021260(...);
+// ---- the herds the casting manager places
+namespace HerdPlacement {
+typedef EA::ResourceMan::Key Key;
+
+// SP::cHerd with the callees src/game defines under other names
+struct Herd : SP::cHerd {
+    const cSPVector3& GetPosition();    // 0xc6acc0
+    bool GetIsEnabled();                // 0xc6a020
+    void SetIsEnabled(bool enabled);    // 0xc6ace0
 };
-extern "C" unsigned char g_01565cec[];
-extern "C" unsigned char g_0167a39c[];
-extern "C" unsigned char g_0167a3a0[];
-extern "C" unsigned char g_0167a3a4[];
-extern "C" int __cdecl FUN_00401090(...);
-struct C_004df550_s00acf3e0 { int FUN_004df550(unsigned int); };
-struct C_004e0050_s00acf3e0 { int FUN_004e0050(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_0067cb30(...);
-struct C_00b23940_s00acf3e0 { int FUN_00b23940(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_00c6ace0_s00acf3e0 { void FUN_00c6ace0(unsigned int); };
-struct C_00c6b540_s00acf3e0 { void FUN_00c6b540(); };
-struct C_00c6e200_s00acf3e0 { void FUN_00c6e200(unsigned int, unsigned int); };
+struct cGameNounManager {
+    void RemoveNoun(Herd* herd);        // 0xb225d0
+    Herd* CreateHerd(const cSPVector3& position, void* profile, uint32_t size, int ownedByAvatar, int personality, int makeNest);   // 0xb23940
+};
+
+static __forceinline bool operator==(const Key& a, const Key& b) { return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup; }
+}  // namespace HerdPlacement
+
+// Places one animal of a species as a herd of its own.
 // @ 0x00acf3e0
-void cCastingManager::SpawnHerdFromProfile(Vector3* pPos, void* pMgr)
+void cCastingManager::SpawnHerdFromProfile(const EA::ResourceMan::Key& species, const cSPVector3& position)
 {
-    int t1011, t1024, t1032;
-    int t1058;
+    using namespace HerdPlacement;
     SP::GetActivePlanet();
-    int t1012 = (int)((C_004e0050_s00acf3e0*)(((int)SP::GetSpeciesManagerInstance())))->FUN_004e0050(638915405, 0);
-    if (*(int*)(char*)pPos == (int)(*(int*)g_0167a39c)) {
-        if (*(int*)((char*)pPos + 4) == (int)(*(int*)g_0167a3a0)) {
-            if (*(int*)((char*)pPos + 8) == (int)(*(int*)g_0167a3a4)) {
-                return;
-            }
-        }
-    }
-    int t1025 = (int)((C_004df550_s00acf3e0*)(((int)SP::GetSpeciesManagerInstance())))->FUN_004df550((unsigned int)pPos);
-    int t1033 = (int)((C_00b23940_s00acf3e0*)(((int)SP::NounManager())))->FUN_00b23940((unsigned int)pMgr, (unsigned int)t1025, 1, 0, 0, 0);
-    if (t1033 != 0) {
-        ((C_00c6ace0_s00acf3e0*)t1033)->FUN_00c6ace0(1);
-        *(int*)((char*)t1033 + 136) = *(int*)((char*)t1012 + 16);
-        *(int*)((char*)t1033 + 240) = 0;
-        ((C_00c6e200_s00acf3e0*)t1033)->FUN_00c6e200(t1012, 1);
-        *(float*)((char*)t1033 + 264) = (float)(float)(*(float*)g_01565cec);
-        ((C_00c6b540_s00acf3e0*)t1033)->FUN_00c6b540();
-        ((cCastingManager*)this)->CastNoun((NounObj3 *)t1033, (char)1);
-        ((SP::cPollinator*)(((int)FUN_0067cb30())))->UpdateProperty((unsigned int)(-277781589), *(EA::ResourceMan::Key const*)pPos);
+    const SP::cSpeciesArchetype* const archetype = (const SP::cSpeciesArchetype*)
+        ((SpeciesManager_s00ac_e5a0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(0x2615134d, 0);
+    if (species == (const EA::ResourceMan::Key&)g_NoPosition)
+        return;
+
+    void* const profile = ((SpeciesManager_s00ac_e5a0*)SP::GetSpeciesManagerInstance())->GetProfile((const ResourceKey*)&species);
+    Herd* const herd = ((HerdPlacement::cGameNounManager*)SP::NounManager())->CreateHerd(position, profile, 1, 0, 0, 0);
+    if (herd) {
+        herd->SetIsEnabled(true);
+        herd->mArchetype = archetype->archetypeID;
+        herd->mGeneration = 0;
+        herd->UpdateFromArchetype(archetype, true);
+        herd->mTerritoryRadius = gHerdTerritoryRadius;
+        ((NounObj3*)herd)->Func_c6b540();   // cHerd::SpawnAnimals
+        CastNoun((NounObj3*)herd, true);
+        SP::Pollinator_0067cb30()->UpdateProperty(0xef7163ab, species);
     }
 }
 
-// ---- the plant spawner (0x00acf4c0): the inlined containers, vector maths and tile helpers of its Update
+// ---- herd placement (0x00acf4c0): the inlined containers, vector maths and stage helpers of UpdateAnimalStages
 struct FloatVector {
     float* begin; float* end; float* cap;
     void DoInsertValues(float* where, uint32_t n, const float* val);   // 0x4b0a10
 };
 
-namespace PlantSpawning {
+namespace HerdPlacement {
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
-typedef EA::ResourceMan::Key Key;
 
-struct RefObj {
-    virtual void AddRef();
-    virtual void Release();
-};
-struct PosHolder {
+// The city whose territory a position is in, as far as herd placement needs it.
+struct WallsPosition {
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
     virtual const RwVector3& GetPosition();
 };
-struct PlantDefinition { char pad[0x504]; Key profile; };   // +0x504
-struct PlantModel {
+struct CityWalls {
     char pad0[0x34];
-    PosHolder holder;                   // +0x34
+    WallsPosition position;             // +0x34
     char pad38[0x25c - 0x38];
-    float radius;                       // +0x25c
+    float outerRadius;                  // +0x25c
 };
-struct Plant : RefObj {
-    VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12) VSLOT(13) VSLOT(14)
+struct TerritoryCity {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12) VSLOT(13) VSLOT(14)
     VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20) VSLOT(21) VSLOT(22) VSLOT(23) VSLOT(24) VSLOT(25) VSLOT(26)
-    virtual PlantModel* GetModel();     // slot 27 (+0x6c)
-    char pad04[0x40 - 4];
-    void** childBegin;                  // +0x40
-    void** childEnd;                    // +0x44
-    char pad48[0xa4 - 0x48];
-    PlantDefinition* definition;        // +0xa4
-    char pada8[0xf4 - 0xa8];
-    uint32_t scale;                     // +0xf4
-    char padf8[0x108 - 0xf8];
-    float spawnTime;                    // +0x108
-    char pad10c[0x192 - 0x10c];
-    bool isFinished;                    // +0x192
-    const cSPVector3& GetPlantPosition();       // 0xc6acc0
-    __forceinline bool PlantIsBusy() { return ((NounObj3_s00c6_a020*)this)->Func_c6a020(); }   // 0xc6a020
-    void SetPlantFlag(bool b);                  // 0xc6ace0
+    virtual CityWalls* GetWalls();      // slot 27 (+0x6c)
 };
-typedef EA::AutoRefCount<Plant> PlantRef;
-struct CullRegion {                     // 0x14 bytes
+__forceinline bool Herd::GetIsEnabled() { return ((NounObj3_s00c6_a020*)this)->Func_c6a020(); }
+__forceinline void cGameNounManager::RemoveNoun(Herd* herd) { ((SP::cGameNounManager*)this)->RemoveNoun(herd); }
+typedef EA::AutoRefCount<Herd> HerdRef;
+// A place animals are kept active around: they activate inside one radius and deactivate outside the other.
+struct ActiveRegion {                     // 0x14 bytes
     cSPVector3 pos;
-    float rx2, rz2;
-    CullRegion() {}
+    float activateRadius2, deactivateRadius2;
+    ActiveRegion() {}
 };
 
-static __forceinline PlantRef* CopyRange(PlantRef* first, PlantRef* last, PlantRef* dest) { return CopyRefRange(first, last, dest); }   // 0x006782c0
-static __forceinline CullRegion* CopyRange(CullRegion* first, CullRegion* last, CullRegion* dest) { return (CullRegion*)copy_Rec20(first, last, dest); }
+static __forceinline HerdRef* CopyRange(HerdRef* first, HerdRef* last, HerdRef* dest) { return CopyRefRange(first, last, dest); }   // 0x006782c0
+static __forceinline ActiveRegion* CopyRange(ActiveRegion* first, ActiveRegion* last, ActiveRegion* dest) { return (ActiveRegion*)copy_Rec20(first, last, dest); }
 static __forceinline float* CopyRange(float* first, float* last, float* dest)
 {
     memcpy(dest, first, (size_t)((uintptr_t)last - (uintptr_t)first));
@@ -4486,13 +4467,13 @@ template <class T> struct Vector : VectorBase<T> {
     __forceinline void pop_back() { --mpEnd; mpEnd->~T(); }
 };
 
-struct CullVector : Vector<CullRegion> {
-    __forceinline void DoInsertValue(CullRegion* position, const CullRegion& value) { ((VO*)this)->FUN_00acb680((uchar*)position, (uchar*)&value); }   // 0xacb680
-    __forceinline void push_back() { if (mpEnd < mpCapacity) ::new(mpEnd++) CullRegion; else DoInsertValue(mpEnd, CullRegion()); }
+struct ActiveRegionVector : Vector<ActiveRegion> {
+    __forceinline void DoInsertValue(ActiveRegion* position, const ActiveRegion& value) { ((VO*)this)->FUN_00acb680((uchar*)position, (uchar*)&value); }   // 0xacb680
+    __forceinline void push_back() { if (mpEnd < mpCapacity) ::new(mpEnd++) ActiveRegion; else DoInsertValue(mpEnd, ActiveRegion()); }
 };
-struct PlantVector : Vector<PlantRef> {
-    void Append(PlantRef* position, uint32_t n, Plant* const& value);   // 0xbabb70
-    __forceinline void insert(PlantRef* position, uint32_t n, Plant* value) { Append(position, n, value); }
+struct HerdVector : Vector<HerdRef> {
+    void Append(HerdRef* position, uint32_t n, Herd* const& value);   // 0xbabb70
+    __forceinline void insert(HerdRef* position, uint32_t n, Herd* value) { Append(position, n, value); }
     __forceinline void resize(uint32_t n)
     {
         if (n > size()) insert(end(), n - size(), 0); else erase(begin() + n, end());
@@ -4513,57 +4494,58 @@ template <int N> struct FixedFloatVector : Vector<float> {
         if (n > size()) insert(end(), n - size(), value); else erase(begin() + n, end());
     }
 };
-struct Tile {
-    virtual ~Tile();
-    cSPVector3 pos;                     // +0x04
-    float dist;                         // +0x10
-    char pad14[0x28 - 0x14];
-    PlantVector plants;                 // +0x28
-    PlantVector extras;                 // +0x3c
+// The game's tAnimalStage: one of the 4x4 cells of a cube face. Saved as "center", "radius", "animals" and "herds".
+struct AnimalStage {
+    virtual ~AnimalStage();
+    cSPVector3 center;                  // +0x04
+    float radius;                       // +0x10
+    char animals[0x28 - 0x14];          // +0x14
+    HerdVector herds;                   // +0x28, by index into the planet record's animalSpecies
+    HerdVector castHerds;               // +0x3c, added by CastNoun, not saved
 };
-struct TileNode {
+struct StageNode {
     uint32_t key;                       // +0x00
-    Tile tile;                          // +0x04
-    char pad[0x68 - 4 - sizeof(Tile)];
-    TileNode* next;                     // +0x68
+    AnimalStage stage;                  // +0x04
+    char pad[0x68 - 4 - sizeof(AnimalStage)];
+    StageNode* next;                     // +0x68
 };
 
-struct TileIteratorBase {
-    TileNode* mpNode; TileNode** mpBucket;
-    TileIteratorBase(TileNode* node, TileNode** bucket) : mpNode(node), mpBucket(bucket) {}
+struct StageIteratorBase {
+    StageNode* mpNode; StageNode** mpBucket;
+    StageIteratorBase(StageNode* node, StageNode** bucket) : mpNode(node), mpBucket(bucket) {}
 };
-static __forceinline bool operator==(const TileIteratorBase& a, const TileIteratorBase& b) { return a.mpNode == b.mpNode; }
-struct TileIterator : TileIteratorBase {
-    TileIterator(TileNode* node, TileNode** bucket) : TileIteratorBase(node, bucket) {}
-    TileIterator(TileNode** bucket) : TileIteratorBase(*bucket, bucket) {}
-    TileIterator(const TileIterator& o) : TileIteratorBase(o.mpNode, o.mpBucket) {}
+static __forceinline bool operator==(const StageIteratorBase& a, const StageIteratorBase& b) { return a.mpNode == b.mpNode; }
+struct StageIterator : StageIteratorBase {
+    StageIterator(StageNode* node, StageNode** bucket) : StageIteratorBase(node, bucket) {}
+    StageIterator(StageNode** bucket) : StageIteratorBase(*bucket, bucket) {}
+    StageIterator(const StageIterator& o) : StageIteratorBase(o.mpNode, o.mpBucket) {}
 };
-// eastl::hash_map<uint32_t, Tile>
-struct TileMap {
+// eastl::hash_map<uint32_t, AnimalStage>
+struct StageMap {
     char pad[4];
-    TileNode** mpBucketArray;           // +4
+    StageNode** mpBucketArray;           // +4
     uint32_t mnBucketCount;             // +8
     char padc[0x20 - 0xc];
-    __forceinline Tile& operator[](const uint32_t& key) { return *(Tile*)((CSet*)this)->TileAt((int*)&key); }   // 0xace170
-    __forceinline TileIterator end() { return TileIterator(mpBucketArray + mnBucketCount); }
+    __forceinline AnimalStage& operator[](const uint32_t& key) { return *(AnimalStage*)((CSet*)this)->TileAt((int*)&key); }   // 0xace170
+    __forceinline StageIterator end() { return StageIterator(mpBucketArray + mnBucketCount); }
     __forceinline uint32_t GetHashCode(const uint32_t& key) const { return key; }
     __forceinline uint32_t BucketIndex(uint32_t hash, uint32_t bucketCount) const { return hash % bucketCount; }
     struct EqualKeys { __forceinline bool operator()(const uint32_t& a, const uint32_t& b) const { return a == b; } };
-    struct KeyOfNode { __forceinline const uint32_t& operator()(const TileNode* node) const { return node->key; } };
-    __forceinline bool Matches(const uint32_t& key, uint32_t, TileNode* node) const { return EqualKeys()(key, KeyOfNode()(node)); }
-    __forceinline TileNode* DoFindNode(TileNode* node, const uint32_t& key, uint32_t hash) const
+    struct KeyOfNode { __forceinline const uint32_t& operator()(const StageNode* node) const { return node->key; } };
+    __forceinline bool Matches(const uint32_t& key, uint32_t, StageNode* node) const { return EqualKeys()(key, KeyOfNode()(node)); }
+    __forceinline StageNode* DoFindNode(StageNode* node, const uint32_t& key, uint32_t hash) const
     {
         for (; node; node = node->next)
             if (Matches(key, hash, node))
             return node;
         return 0;
     }
-    __forceinline TileIterator find(const uint32_t& key)
+    __forceinline StageIterator find(const uint32_t& key)
     {
         const uint32_t hash = GetHashCode(key);
         const uint32_t n = BucketIndex(hash, mnBucketCount);
-        TileNode* const node = DoFindNode(mpBucketArray[n], key, hash);
-        return node ? TileIterator(node, mpBucketArray + n) : TileIterator(mpBucketArray + mnBucketCount);
+        StageNode* const node = DoFindNode(mpBucketArray[n], key, hash);
+        return node ? StageIterator(node, mpBucketArray + n) : StageIterator(mpBucketArray + mnBucketCount);
     }
 };
 
@@ -4576,31 +4558,25 @@ struct IApp {
     VSLOT(13) VSLOT(14) VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19)
     virtual IViewerSource* GetViewerSource();   // +0x50
 };
-struct DensityMap { char pad[8]; int dim; char pad2[4]; uint8_t* data; };   // +8 dim, +0x10 RGBA texels
-struct SphereMaps { char pad[0xc]; DensityMap* density; };
+struct NormalMap { char pad[8]; int faceSize; char pad2[4]; uint8_t* data; };   // +8 texels per side, +0x10 x, y, z and gradient
+struct TerrainMaps { char pad[8]; void* height; NormalMap* normal; };          // SP::cTerrainMapSet::mMaps
 struct ITerrainSphere {
     VSLOT(0) VSLOT(1) VSLOT(2)
-    virtual SphereMaps* GetMaps();      // +0xc
+    virtual TerrainMaps* GetMapSet();   // +0xc
 };
 // SP::cPlanetModel with the callees src/game defines under other names
 struct cPlanetModel : SP::cPlanetModel {
     cSPVector3 FUN_00b82060(const cSPVector3& position, const cSPVector3& direction);   // 0xb82060
-    Plant* FindPlantNear(const cSPVector3& position);                              // 0xb894a0
+    TerritoryCity* GetCityAt(const cSPVector3& position);                                   // 0xb894a0
     __forceinline float GetRadiusAt(const cSPVector3& direction) { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned int)&direction); }   // 0xb7ef70
     __forceinline uint32_t GetTerrainFlags(const cSPVector3& position) { return ((cPlanetModel_s00b7e840*)this)->GetAverageRadius((float*)&position); }   // 0xb7e840
 };
 struct cTerrainCameraController { const RwVector3& GetAnchorDirection0(); };       // 0xb10200
-struct SpeciesCount { Key species; int count; };
-struct TileData { char pad[0x34]; SpeciesCount species[2]; };                      // stride 0x54, from +0x50
 struct cPlanet {
     char pad[0x13c];
     SP::cPlanetRecord* record;                                                     // +0x13c
-    __forceinline int PlantSpeciesToTypeIndex(const Key& species) { return ((VPlanet*)this)->FUN_00c70d70((uint32_t*)&species); }   // 0xc70d70
-    char* GetTileBase();                                                           // 0x8414c0
-};
-struct cGameNounManager {
-    __forceinline void RemoveNoun(Plant* noun) { ((SP::cGameNounManager*)this)->RemoveNoun((SP::cGameData*)noun); }   // 0xb225d0
-    Plant* CreateNoun(const cSPVector3& position, void* profile, uint32_t scale, int a, int b, int c);   // 0xb23940
+    __forceinline int AnimalSpeciesToIndex(const Key& species) { return ((VPlanet*)this)->FUN_00c70d70((uint32_t*)&species); }   // 0xc70d70
+    char* GetSimPlanet();                                                          // 0x8414c0
 };
 
 static __forceinline void SetVector(RwVector3& r, float x, float y, float z) { r.x = x; r.y = y; r.z = z; }
@@ -4677,100 +4653,101 @@ static __forceinline CubeTexel DirectionToCubeTexel(const RwVector3& dir, int si
     return texel;
 }
 
-// pos is inside the radius of another plant
-static __forceinline bool IsTooClose(const cSPVector3& pos, Plant* other)
+// pos is inside a city's walls or too close to them
+static __forceinline bool IsTooClose(const cSPVector3& pos, TerritoryCity* city)
 {
-    const float radius = other->GetModel()->radius + g_PlantRadiusBias;
-    return DistanceSquared(pos, other->GetModel()->holder.GetPosition()) < radius * radius;
+    const float radius = city->GetWalls()->outerRadius + gHerdCityClearance;
+    return DistanceSquared(pos, city->GetWalls()->position.GetPosition()) < radius * radius;
 }
 
-// a plant may grow at pos: dry, walkable ground, not too dense, and clear of the nearest plant
-static __forceinline bool CanGrowAt(const cSPVector3& pos, cPlanetModel* model, const uint8_t* texels, int dim, int faceSize, float densityThresh)
+// a herd may be placed at pos: dry, walkable ground, not too steep, and clear of the city whose territory it is in
+static __forceinline bool CanPlaceHerdAt(const cSPVector3& pos, cPlanetModel* model, const uint8_t* texels, int mapSize, int faceSize, float maxSlope)
 {
     if ((model->GetTerrainFlags(pos) & 0x98000000) == 0) {
-        const CubeTexel texel = DirectionToCubeTexel(pos, dim, (float)dim * 0.5f);
-        if (!((float)texels[(texel.face * faceSize + texel.x + texel.y * dim) * 4 + 3] * (100.0f / 255.0f) > densityThresh)) {
-            Plant* const other = model->FindPlantNear(pos);
-            if (!other || !IsTooClose(pos, other))
+        const CubeTexel texel = DirectionToCubeTexel(pos, mapSize, (float)mapSize * 0.5f);
+        if (!((float)texels[(texel.face * faceSize + texel.x + texel.y * mapSize) * 4 + 3] * (100.0f / 255.0f) > maxSlope)) {
+            TerritoryCity* const city = model->GetCityAt(pos);
+            if (!city || !IsTooClose(pos, city))
                 return true;
         }
     }
     return false;
 }
 
-// a random spot of the tile for a new plant, g_InvalidPos when g_SpawnTries tries find none
-static __forceinline bool FindSpot(cSPVector3& spot, const Tile& tile, cPlanetModel* model, const uint8_t* texels, int dim, int faceSize, float densityThresh)
+// a random spot of the stage for a new herd, g_InvalidPos when gHerdPlacementTries tries find none
+static __forceinline bool FindHerdSpot(cSPVector3& spot, const AnimalStage& stage, cPlanetModel* model, const uint8_t* texels, int mapSize, int faceSize, float maxSlope)
 {
     uint32_t tries = 0;
     bool placed = false;
     do {
-        spot = model->MakeRandomWorldPosition(tile.pos, tile.dist * g_RingMin, tile.dist * g_RingMax);
-        if (CanGrowAt(spot, model, texels, dim, faceSize, densityThresh)) {
+        spot = model->MakeRandomWorldPosition(stage.center, stage.radius * g_RingMin, stage.radius * g_RingMax);
+        if (CanPlaceHerdAt(spot, model, texels, mapSize, faceSize, maxSlope)) {
             placed = true;
             break;
         }
-    } while (tries++ < g_SpawnTries);
+    } while (tries++ < gHerdPlacementTries);
     if (!placed)
         spot = InvalidPos();
     return placed;
 }
-}  // namespace PlantSpawning
+}  // namespace HerdPlacement
 
-struct cPlantSpawner {
+// The part of cCastingManager that places the herds.
+struct cAnimalStager {
     char pad0[0x20];
-    PlantSpawning::CullVector cull;     // +0x20
+    HerdPlacement::ActiveRegionVector regions;     // +0x20
     char pad34[0xc0 - 0x34];
-    PlantSpawning::TileMap tiles;       // +0xc0
+    HerdPlacement::StageMap mAnimalStageMap;       // +0xc0, the name it is saved under
 
-    __forceinline void UpdateCullCenter(const cSPVector3& center, float rx, float rz) { ((VO_s00ac_c140*)this)->FUN_00acc700((void*)&center, rx, rz); }   // 0xacc700
-    void Update(uint32_t dt, uint32_t dtAlt);
+    __forceinline void AddActiveRegion(const cSPVector3& center, float rx, float rz) { ((VO_s00ac_c140*)this)->FUN_00acc700((void*)&center, rx, rz); }   // 0xacc700
+    void UpdateAnimalStages(uint32_t dt, uint32_t dtAlt);
 };
 
 // @ 0x00acf4c0
-void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
+void cAnimalStager::UpdateAnimalStages(uint32_t dt, uint32_t dtAlt)
 {
-    using namespace PlantSpawning;
-    typedef PlantSpawning::cPlanetModel cPlanetModel;
-    typedef PlantSpawning::cPlanet cPlanet;
-    typedef PlantSpawning::cGameNounManager cGameNounManager;
+    using namespace HerdPlacement;
+    typedef HerdPlacement::cPlanetModel cPlanetModel;
+    typedef HerdPlacement::cPlanet cPlanet;
+    typedef HerdPlacement::cGameNounManager cGameNounManager;
 
-    // drop any previous culling regions
-    cull.clear();
+    // drop any previous regions
+    regions.clear();
 
     cPlanetModel* const model = (cPlanetModel*)SP::PlanetModel();
     const float waterHeight = model->GetWaterHeight();
     {
-        const float cullRX = g_CullRadiusX;
-        const float cullRZ = g_CullRadiusZ;
+        const float herdActivateRadius = gHerdActivateRadius;
+        const float herdDeactivateRadius = gHerdDeactivateRadius;
         cSPVector3 camPos, camDir;
-        SP::cViewer* const viewer = ((PlantSpawning::IApp*)SP::App())->GetViewerSource()->GetViewer();
+        SP::cViewer* const viewer = ((HerdPlacement::IApp*)SP::App())->GetViewerSource()->GetViewer();
         viewer->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
-        if (PlantSpawning::cTerrainCameraController* const ctl = (PlantSpawning::cTerrainCameraController*)SP::ActiveGameCamera()) {
+        if (HerdPlacement::cTerrainCameraController* const ctl = (HerdPlacement::cTerrainCameraController*)SP::ActiveGameCamera()) {
             cSPVector3 anchor(ctl->GetAnchorDirection0());
             if (anchor != InvalidPos()) {
                 anchor = model->DirectionToSurfaceOrWaterPosition(anchor);
-                UpdateCullCenter(anchor, cullRX, cullRZ);
+                AddActiveRegion(anchor, herdActivateRadius, herdDeactivateRadius);
             }
         } else {
             const cSPVector3 focus = model->FUN_00b82060(camPos, camDir);
             if (focus != InvalidPos())
-                UpdateCullCenter(focus, cullRX, cullRZ);
+                AddActiveRegion(focus, herdActivateRadius, herdDeactivateRadius);
         }
 
         camPos = model->DirectionToSurfaceOrWaterPosition(camPos);
         {
-            const float hx = cullRX * 0.5f;
-            const float hz = cullRZ * 0.5f;
-            cull.push_back();
-            CullRegion& region = cull.back();
+            const float activateRadius = herdActivateRadius * 0.5f;
+            const float deactivateRadius = herdDeactivateRadius * 0.5f;
+            regions.push_back();
+            ActiveRegion& region = regions.back();
             region.pos = camPos;
-            region.rx2 = hx * hx;
-            region.rz2 = hz * hz;
+            region.activateRadius2 = activateRadius * activateRadius;
+            region.deactivateRadius2 = deactivateRadius * deactivateRadius;
         }
     }
 
-    if (g_ViewStamp != g_CurStamp) {
-        g_ViewStamp = g_CurStamp;
+    if (gLastZoneUpdateCount != g_PoliticalZoneUpdateCount) {
+        gLastZoneUpdateCount = g_PoliticalZoneUpdateCount;
         g_ForceRefresh = 1;
     }
 
@@ -4779,42 +4756,42 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
         g_ElapsedSec += seconds;
     }
 
-    if (g_ElapsedSec > DAT_01565ce0 || g_ForceRefresh) {
+    if (g_ElapsedSec > gHerdUpdateInterval || g_ForceRefresh) {
         g_ElapsedSec = 0.0f;
 
         cGameNounManager* const nouns = (cGameNounManager*)SP::NounManager();
         cPlanet* const planet = (cPlanet*)SP::GetActivePlanet();
-        char* const tileBase = planet->GetTileBase();
+        char* const simPlanet = planet->GetSimPlanet();
         SP::cPlanetRecord* const record = planet->record;
-        const bool singlePerCell = (record->flags >> 11) & 1;
-        uint32_t plantTypes = record->animalSpecies.size();
+        const bool noStageHerds = (record->flags >> 11) & 1;
+        uint32_t animalCount = record->animalSpecies.size();
         if (SP::GetCurrentGameMode() == SP::kCivMode)
-            plantTypes = 5;
-        const uint32_t numTypes = plantTypes;
+            animalCount = 5;
+        const uint32_t speciesCount = animalCount;
 
-        const DensityMap* const density = ((ITerrainSphere*)model->mpISphere)->GetMaps()->density;
-        const uint8_t* const texels = density->data;
-        const int dim = density->dim;
-        const int faceSize = dim * dim;
-        const float densityThresh = g_DensityThresh;
-        const float densityMax = g_DensityMax;
-        const int densityCap = SseRoundToInt(densityMax);
-        const int perCell = Min(densityCap, SP::sAppProperties->GetIntProperty(0x4a5bf9e));
-        uint32_t spawnLimit;
-        if (singlePerCell)
-            spawnLimit = Max(1u, perCell / Max(1u, numTypes));
+        const NormalMap* const normal = ((ITerrainSphere*)model->mpISphere)->GetMapSet()->normal;
+        const uint8_t* const texels = normal->data;
+        const int mapSize = normal->faceSize;
+        const int faceSize = mapSize * mapSize;
+        const float maxSlope = gMaxHerdSlope;
+        const float maxAnimals = gMaxAnimalsPerStage;
+        const int animalLimit = SseRoundToInt(maxAnimals);
+        const int animalsPerStage = Min(animalLimit, SP::sAppProperties->GetIntProperty(0x4a5bf9e));
+        uint32_t herdSize;
+        if (noStageHerds)
+            herdSize = Max(1u, animalsPerStage / Max(1u, speciesCount));
         else
-            spawnLimit = perCell / 2;
+            herdSize = animalsPerStage / 2;
 
         for (int face = 0; face < 6; ++face) {
             for (int ty = 0; ty < 4; ++ty) {
                 for (int tx = 0; tx < 4; ++tx) {
                     const int cell = tx + (ty + face * 4) * 4;
-                    const TileData* const tileData = (const TileData*)(tileBase + cell * 0x54 + 0x50);
+                    const SP::cCubeSimData* const simData = (const SP::cCubeSimData*)(simPlanet + cell * 0x54 + 0x50);
 
-                    // look the tile up; create and initialize it if it doesn't exist yet
-                    if (tiles.find(cell) == tiles.end()) {
-                        Tile& tile = tiles[cell];
+                    // look the stage up; create and initialize it if it doesn't exist yet
+                    if (mAnimalStageMap.find(cell) == mAnimalStageMap.end()) {
+                        AnimalStage& stage = mAnimalStageMap[cell];
                         const float x = (float)tx, y = (float)ty;
                         const float centerX = (x + 0.5f) * 0.5f - 1.0f;
                         const float centerY = (y + 0.5f) * 0.5f - 1.0f;
@@ -4826,96 +4803,96 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
                         const float cornerX = corner.y * 2.0f - 1.0f, cornerY = corner.x * 2.0f - 1.0f;
 
                         const cSPVector3 cornerPos(model->DirectionToSurfaceOrWaterPosition(CubeDirection(face, cornerY, cornerX)));
-                        Assign(tile.pos, dir * radius);
+                        Assign(stage.center, dir * radius);
 
-                        tile.dist = Length(tile.pos - cornerPos);
+                        stage.radius = Length(stage.center - cornerPos);
                     }
 
-                    Tile& tile = tiles[cell];
+                    AnimalStage& stage = mAnimalStageMap[cell];
 
-                    if (!singlePerCell) {
-                        // make sure the plant slot vector has at least plantTypes entries
-                        const bool tooFew = tile.plants.size() < plantTypes;
+                    if (!noStageHerds) {
+                        // one herd slot for each animal species
+                        const bool tooFew = stage.herds.size() < animalCount;
                         if (tooFew)
-                            tile.plants.resize(plantTypes);
-                        const int n = Max(tile.plants.size(), numTypes);
+                            stage.herds.resize(animalCount);
+                        const int n = Max(stage.herds.size(), speciesCount);
                         FixedFloatVector<32> weights;
                         weights.resize(n, 0.0f);
 
-                        // accumulate the two species weights of this cell
+                        // add up the density of the cell's two animal species
                         for (int j = 0; j < 2; ++j) {
-                            const Key& species = tileData->species[j].species;
-                            const int index = planet->PlantSpeciesToTypeIndex(species);
+                            const Key& species = simData->mAnimals[j].mSpeciesKey;
+                            const int index = planet->AnimalSpeciesToIndex(species);
                             if (index >= 0 && index < n) {
-                                const float amount = (float)tileData->species[j].count;
+                                const float amount = (float)simData->mAnimals[j].mDensity;
                                 weights[index] += amount;
                             }
                         }
 
                         const uint32_t slotCount = n;
                         for (uint32_t i = 0; i < slotCount; ++i) {
-                            Plant* const noun = tile.plants[i];
+                            Herd* const herd = stage.herds[i];
                             bool keep = false;
                             const float weight = weights[i];
                             if (weight > 0.0f) {
                                 const Key& key = record->animalSpecies[i];
-                                if (noun) {
-                                    const cSPVector3& pos = noun->GetPlantPosition();
+                                if (herd) {
+                                    const cSPVector3& pos = herd->GetPosition();
 
-                                    const Key& profile = noun->definition->profile;
-                                    const bool differs = profile != key;
+                                    const Key& herdSpecies = herd->mpOwnerSpecies->animatedCreatureKey;
+                                    const bool differs = herdSpecies != key;
 
                                     const bool isPlaced = pos != InvalidPos();
                                     if (isPlaced) {
                                         if (!differs && !(DistanceSquared(pos, model->DirectionToSurfacePosition(pos)) > 1.0f)) {
-                                            Plant* const other = model->FindPlantNear(pos);
+                                            TerritoryCity* const city = model->GetCityAt(pos);
 
-                                            const bool isFree = !other || !IsTooClose(pos, other);
+                                            const bool isFree = !city || !IsTooClose(pos, city);
                                             if (isFree)
                                                 keep = true;
                                         }
                                     } else if (!differs)
                                         keep = true;
                                     if (keep)
-                                        noun->scale = spawnLimit;
+                                        herd->mTargetHerdSize = herdSize;
                                 } else {
-                                    // no plant here yet: try to spawn one
+                                    // no herd here yet: try to place one
                                     void* const profile = ((SpeciesManager_s00ac_e5a0*)SP::GetSpeciesManagerInstance())->GetProfile((const ResourceKey*)&key);
                                     if (profile) {
                                         cSPVector3 spot;
-                                        const bool placed = FindSpot(spot, tile, model, texels, dim, faceSize, densityThresh);
-                                        Plant* const created = ((cGameNounManager*)SP::NounManager())->CreateNoun(spot, profile, spawnLimit, 0, 0, 0);
+                                        const bool placed = FindHerdSpot(spot, stage, model, texels, mapSize, faceSize, maxSlope);
+                                        Herd* const created = ((cGameNounManager*)SP::NounManager())->CreateHerd(spot, profile, herdSize, 0, 0, 0);
                                         if (created) {
-                                            created->SetPlantFlag(placed);
+                                            created->SetIsEnabled(placed);
 
-                                            const float spawnTime = g_SpawnTime;
-                                            created->spawnTime = spawnTime;
+                                            const float territoryRadius = gHerdTerritoryRadius;
+                                            created->mTerritoryRadius = territoryRadius;
 
-                                            tile.plants[i] = created;
+                                            stage.herds[i] = created;
                                         }
                                     }
                                     keep = true;
                                 }
                             }
 
-                            const bool remove = !keep && noun;
+                            const bool remove = !keep && herd;
                             if (remove) {
-                                nouns->RemoveNoun(noun);
-                                tile.plants[i].Reset();
+                                nouns->RemoveNoun(herd);
+                                stage.herds[i].Reset();
                             }
                         }
                     }
 
-                    // reap finished extra objects
-                    PlantVector& extras = tile.extras;
-                    for (uint32_t i = 0; i < extras.size(); ++i) {
-                        Plant* const extra = extras[i];
+                    // remove the temporary herds that are switched off and have no animals left
+                    HerdVector& castHerds = stage.castHerds;
+                    for (uint32_t i = 0; i < castHerds.size(); ++i) {
+                        Herd* const herd = castHerds[i];
 
-                        if (extra && extra->isFinished && !extra->PlantIsBusy() && extra->childBegin == extra->childEnd) {
-                            nouns->RemoveNoun(extra);
-                            const EA::AutoRefCount<Plant>& last = extras.back();
-                            extras[i] = last;
-                            extras.pop_back();
+                        if (herd && herd->mbTransientHerd && !herd->GetIsEnabled() && herd->mHerd.mpBegin == herd->mHerd.mpEnd) {
+                            nouns->RemoveNoun(herd);
+                            const EA::AutoRefCount<Herd>& last = castHerds.back();
+                            castHerds[i] = last;
+                            castHerds.pop_back();
                         }
                     }
                 }
@@ -4927,16 +4904,17 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
     ((NounVisibility*)this)->Update(dt, elapsed);
 }
 
+// Places a herd of one animal on the surface and returns the animal.
 // @ 0x00ad0510
-int __thiscall CityVisualizer_s00ad0510::Ad0510(void* owner, const Vec3_s00ad0510* dir)
+int __thiscall CityVisualizer_s00ad0510::Ad0510(void* profile, const Vec3_s00ad0510* direction)
 {
     Vec3_s00ad0510 surface;
-    int noun = ((cNounManager_s00ad0510*)SP::NounManager())->FUN_b23940(
-        ((cPlanetModel_s00ad0510*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, dir), owner, 1, 0, 0, 0);
-    if (noun) {
-        int r = FUN_00c099e0(dir, owner, 1, noun, 0, 1);
-        FuncACEBD0(noun, 0);
-        return r;
+    const int herd = ((cNounManager_s00ad0510*)SP::NounManager())->CreateHerd(
+        ((cPlanetModel_s00ad0510*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, direction), profile, 1, 0, 0, 0);
+    if (herd) {
+        const int animal = FUN_00c099e0(direction, profile, 1, herd, 0, 1);
+        FuncACEBD0(herd, 0);
+        return animal;
     }
     return 0;
 }
@@ -5134,7 +5112,7 @@ __declspec(noinline) void cCastingManager::Reset()
 {
     SP::cGameNounManager* const nouns = (SP::cGameNounManager*)::SP::NounManager();
     g_1565cfc = 0;
-    g_167a378 = 0;
+    gLastZoneUpdateCount = 0;
     ((COwner*)this)->FUN_00acd4a0();
     ((CellTable_ad08f0&)mCells).Clear();
 
@@ -7014,89 +6992,53 @@ void* cCastingManager::FUN_00ad2320(void* creature)
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-struct il2c_vc0_s00ad23c0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual int s20();
-};
-struct il2c_vc1_s00ad23c0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6();
-    virtual int s7();
-};
-extern "C" unsigned char g_01565d5c[];
-extern "C" unsigned char g_01565d60[];
 void __fastcall FUN_00d58330(void* self, void* edx, int p2, unsigned int p3);   // 0x00d58330
+// Updates what the current game mode puts on the planet. Animals near the camera are kept active meanwhile.
 // @ 0x00ad23c0
-void cCastingManager::f_23c0(void* tag, int a, int b)
+void cCastingManager::f_23c0(void* mode, int dt, int dtAlt)
 {
-    int v_l32[3];
-    int v_l20[5];
-    int t1056;
-    int t1074;
-    int t1004 = (int)this;
-    int t1021 = ((int)((il2c_vc1_s00ad23c0*)((int)((il2c_vc0_s00ad23c0*)(int)SP::App())->s20()))->s7());
-    ((SP::cViewer*)t1021)->GetCameraLocationInfo((cSPVector3 *)((unsigned int)&v_l32), (cSPVector3 *)0, (cSPVector3 *)0, (cSPVector3 *)0);
-    int t1025 = *(int*)((char*)t1004 + 36);
-    float t1026 = *(float*)g_01565d5c;
-    float t1027 = *(float*)g_01565d60;
-    int t1028 = t1004 + 32;
-    if ((unsigned int)t1025 < (unsigned int)*(int*)((char*)t1028 + 8)) {
-        *(int*)((char*)t1028 + 4) = (t1025 + 20);
-    } else {
-        ((VO*)t1028)->FUN_00acb680((unsigned char *)t1025, (unsigned char *)((unsigned int)&v_l20));
-        t1027 = t1027;
-        t1026 = t1026;
+    cAnimalStager* const stager = (cAnimalStager*)this;
+    {
+        cSPVector3 cameraPosition;
+        SP::cViewer* const viewer = ((HerdPlacement::IApp*)SP::App())->GetViewerSource()->GetViewer();
+        viewer->GetCameraLocationInfo(&cameraPosition, 0, 0, 0);
+        const float activateRadius = gHerdActivateRadius;
+        const float deactivateRadius = gHerdDeactivateRadius;
+        stager->regions.push_back();
+        HerdPlacement::ActiveRegion& region = stager->regions.back();
+        region.pos = cameraPosition;
+        region.activateRadius2 = activateRadius * activateRadius;
+        region.deactivateRadius2 = deactivateRadius * deactivateRadius;
     }
-    int t1037 = *(int*)((char*)t1004 + 36) - 20;
-    *(int*)t1037 = (v_l32[0]);
-    _ReadWriteBarrier();
-    *(int*)((char*)t1037 + 4) = (v_l32[1]);
-    _ReadWriteBarrier();
-    *(int*)((char*)t1037 + 8) = (v_l32[2]);
-    *(float*)((char*)t1037 + 12) = (t1026 * t1026);
-    *(float*)((char*)t1037 + 16) = (t1027 * t1027);
-    switch ((unsigned int)((int)(((int)tag)))) {
-      default:
-        do {
-            if ((int)GetUniverseContext() == 0) {
-                ((cCastingManager*)t1004)->FUN_00ace4e0((void *)b);
-                t1056 = *(int*)((char*)t1004 + 188);
-                if (t1056 != 0) {
-                    ((void (__thiscall*)(void*, int, int))&FUN_00d58330)((void*)t1056, b, 0);
-                }
-                ((s00ad_12a0::cCastingManager*)t1004)->Update();
-                ((cPlantSpawner*)t1004)->Update((unsigned int)a, (unsigned int)b);
-                break;
-              case 23415812:
-                ((cCastingManager*)t1004)->FUN_00ace4e0((void *)b);
-                t1074 = *(int*)((char*)t1004 + 188);
-                if (t1074 != 0) {
-                    ((void (__thiscall*)(void*, int, int))&FUN_00d58330)((void*)t1074, b, 0);
-                }
-                ((s00ad_12a0::cCastingManager*)t1004)->Update();
-                ((cPlantSpawner*)t1004)->Update((unsigned int)a, (unsigned int)b);
-                break;
-              case 23415810:
-                ((cCastingManager*)t1004)->FUN_00ace4e0((void *)b);
-                ((s00ad_12a0::cCastingManager*)t1004)->Update();
-                ((NounVisibility*)t1004)->Update((int)a, (unsigned int)b);
-                break;
-              case 23415809:
-                ((NounVisibility*)t1004)->Update((int)a, (unsigned int)b);
-            }
-        } while (0);
-        int t1103 = *(int*)t1028;
-        int t1104 = *(int*)((char*)t1028 + 4);
-        copy_Rec20((const void*)t1104, (const void*)t1104, (void*)t1103);
-        int t1115 = (t1104 - t1103) / (-20);
-        int t1116 = t1115 + (t1115 * 4);
-        int t1117 = t1116 + t1116;
-        *(int*)((char*)t1028 + 4) += (t1117 + t1117);
-        return;
+
+    switch ((SP::eGameMode)(int)mode) {
+    default:
+        if (GetUniverseContext() == 0) {
+            FUN_00ace4e0((void*)dtAlt);
+            if (mpAbandonedVisualizer)
+                ((void (__thiscall*)(void*, int, int))&FUN_00d58330)(mpAbandonedVisualizer, dtAlt, 0);
+            ((s00ad_12a0::cCastingManager*)this)->Update();
+            stager->UpdateAnimalStages(dt, dtAlt);
+        }
+        break;
+    case SP::kCivMode:
+        FUN_00ace4e0((void*)dtAlt);
+        if (mpAbandonedVisualizer)
+            ((void (__thiscall*)(void*, int, int))&FUN_00d58330)(mpAbandonedVisualizer, dtAlt, 0);
+        ((s00ad_12a0::cCastingManager*)this)->Update();
+        stager->UpdateAnimalStages(dt, dtAlt);
+        break;
+    case SP::kTribeMode:
+        FUN_00ace4e0((void*)dtAlt);
+        ((s00ad_12a0::cCastingManager*)this)->Update();
+        ((NounVisibility*)this)->Update(dt, dtAlt);
+        break;
+    case SP::kCreatureMode:
+        ((NounVisibility*)this)->Update(dt, dtAlt);
+        break;
     }
+
+    stager->regions.clear();
 }
 
 // @ 0x00ad2560
