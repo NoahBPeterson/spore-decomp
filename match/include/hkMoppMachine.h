@@ -1,5 +1,6 @@
-// Havok 3.1 MOPP virtual machines: what the walkers for a box (0x011014d0), a sphere (0x01100d70) and a long ray
-// (0x01102010) share. All read the same bytecode; they differ in the query volume they carry along.
+// Havok 3.1 MOPP virtual machines: what the walkers for a box (0x011014d0), a sphere (0x01100d70), a long ray
+// (0x01102010) and a moving box (0x01114370) share. All read the same bytecode; they differ in the query volume they
+// carry along.
 #pragma once
 
 typedef float hkReal;
@@ -27,6 +28,13 @@ struct __declspec(align(16)) hkVector4 {
         y = b;
         z = c;
         w = d;
+    }
+    __forceinline void setZero4()
+    {
+        w = 0.0f;
+        z = 0.0f;
+        y = 0.0f;
+        x = 0.0f;
     }
     __forceinline hkReal& operator()(int i) { return (&x)[i]; }
     __forceinline const hkReal& operator()(int i) const { return (&x)[i]; }
@@ -57,6 +65,13 @@ struct __declspec(align(16)) hkVector4 {
         y *= s;
         z *= s;
         w *= s;
+    }
+    __forceinline void setMul4(hkSimdReal s, const hkVector4& a)
+    {
+        x = s * a.x;
+        y = s * a.y;
+        z = s * a.z;
+        w = s * a.w;
     }
     __forceinline void setInterpolate4(const hkVector4& a, const hkVector4& b, hkReal t)
     {
@@ -172,4 +187,52 @@ struct hkMoppSphereVirtualMachine {
     void querySphere(const hkMoppCode* code, const hkSphere& sphere,
                      hkArray<hkMoppPrimitiveKey>* primitives);                            // 0x011013f0
     void querySphereRecurse(const hkMoppSphereState* state, const unsigned char* pc);  // 0x01100d70
+};
+
+// What the walkers for casts (0x01102010, 0x01114370) use of the shapes.
+struct hkShape;
+struct hkShapeRayCastInput;
+struct hkShapeRayCastOutput;
+struct hkRayHitCollector;
+
+struct hkCdBody {
+    hkCdBody(const hkCdBody* parent)
+    {
+        m_parent = parent;
+        m_motion = parent->m_motion;
+    }
+    void setShape(const hkShape* shape, unsigned int key)
+    {
+        m_shape = shape;
+        m_shapeKey = key;
+    }
+    const hkShape*  m_shape;
+    unsigned int    m_shapeKey;
+    const void*     m_motion;
+    const hkCdBody* m_parent;
+};
+
+struct hkShape {
+    virtual void v0();
+    virtual void v1();
+    virtual int getType() const;
+    virtual void v3();
+    virtual void v4();
+    virtual hkBool castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const;
+    virtual void castRayWithCollector(const hkShapeRayCastInput& input, const hkCdBody& body,
+                                      hkRayHitCollector& collector) const;
+};
+
+struct hkShapeCollection {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual const hkShape* getChildShape(unsigned int key, void* buffer) const;
 };

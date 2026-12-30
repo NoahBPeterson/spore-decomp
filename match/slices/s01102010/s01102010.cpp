@@ -11,7 +11,6 @@ struct hkShapeRayCastOutput {
     unsigned int m_shapeKey;
     hkReal       m_hitFraction;
 };
-struct hkShapeCollection;
 struct hkRayShapeCollectionFilter {
     virtual hkBool isCollisionEnabled(const hkShapeRayCastInput& input, const hkShapeCollection& collection,
                                       unsigned int key) const;
@@ -25,45 +24,6 @@ struct hkShapeRayCastInput {
 struct hkRayHitCollector {
     virtual void addRayHit();
     hkReal m_earlyOutHitFraction;
-};
-struct hkCdBody {
-    hkCdBody(const hkCdBody* parent)
-    {
-        m_parent = parent;
-        m_motion = parent->m_motion;
-    }
-    void setShape(const void* shape, unsigned int key)
-    {
-        m_shape = shape;
-        m_shapeKey = key;
-    }
-    const void*     m_shape;
-    unsigned int    m_shapeKey;
-    const void*     m_motion;
-    const hkCdBody* m_parent;
-};
-struct hkShape {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual hkBool castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const;
-    virtual void castRayWithCollector(const hkShapeRayCastInput& input, const hkCdBody& body,
-                                      hkRayHitCollector& collector) const;
-};
-struct hkShapeCollection {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual const hkShape* getChildShape(unsigned int key, void* buffer) const;
 };
 // The state that changes with the cell.
 struct __declspec(align(16)) hkMoppLongRayQueryInt {
@@ -323,7 +283,7 @@ void hkMoppLongRayVirtualMachine::queryRayOnTree(const hkMoppLongRayQueryInt* qu
                         (&ray->m_from)[farEnd].setInterpolate4(a, b, d0 / (d0 - d1));
                 }
             }
-                continue;
+            continue;
 
             // Jumps.
             case 5:
