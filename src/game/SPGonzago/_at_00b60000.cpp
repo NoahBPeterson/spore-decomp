@@ -5348,7 +5348,7 @@ static __declspec(noinline) void MergeHits(C103* first, C103* second, C103* dest
 }
 
 // @ 0x00b66aa0
-void __cdecl FUN_00b66aa0(u32 ray, u32 obj, u32 a, u32 b, u32 filter, C103* out)
+void __cdecl FUN_00b66aa0(u32 ray, u32 obj, u32 a, u32 b, bool filter, C103* out)
 {
     C103 hit;
     float normal[4];
@@ -5364,7 +5364,7 @@ void __cdecl FUN_00b66aa0(u32 ray, u32 obj, u32 a, u32 b, u32 filter, C103* out)
         hit.m_normalOut = (float*)&normal;
 
     FUN_00b665c0((const RadialRay*)ray, (cPlanetModel*)obj, (RayHitResult*)out);
-    ((void (__cdecl*)(u32, u32, u32, u32, u32, C103*))FUN_00b66460)(ray, a, b, filter, 6, &hit);
+    ((void (__cdecl*)(u32, u32, u32, bool, u32, C103*))FUN_00b66460)(ray, a, b, filter, 6, &hit);
 
     MergeHits(out, &hit, out, (float*)ray);
 }
