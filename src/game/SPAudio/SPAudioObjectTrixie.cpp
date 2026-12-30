@@ -75,7 +75,7 @@ char kStrSymAttrB[] = "rhythm";    // 0x01453b7c
 char kStrSymTrixie[] = "trixie";   // 0x01453b90
 
 extern "C" int wcscmp(const wchar_t*, const wchar_t*);
-extern "C" double atof(const char*);
+extern "C" __declspec(dllimport) double atof(const char*);
 
 void* __cdecl ConvertToString8Impl(void* out, const void* in, unsigned n);  // 0x0093c440
 
@@ -791,109 +791,142 @@ void VecTrack::PushBackDefault()
     DoInsertValue(e, local);
 }
 
+// EA::ConvertToString8 returns its string by value; the constructor spells the return slot, and result is that address.
+struct TrackText : RawStr {
+    TrackText(const wchar_t* text, RawStr*& result)
+    {
+        result = (RawStr*)ConvertToString8Impl(this, text, 0xffffffff);
+    }
+    ~TrackText() throw() { if (c - b > 1 && b) operator delete(b); }
+};
+// The same for EA::Audio::Eapd::gensym.
+struct SymbolText {
+    int parts[2];
+    SymbolText(const char* text, const SymbolStorage*& result) { result = (const SymbolStorage*)EA::Audio::Eapd::gensym(&((SymbolStorage*)this)->sym, text); }
+};
+// Track name: skipped when the converted string is the track's own.
+static __forceinline void SetName(Track& track, const wchar_t* name)
+{
+    RawStr* text;
+    TrackText storage(name, text);
+    if (text != (RawStr*)&track.mName)
+        ((BasicString*)&track.mName)->assign(text->b, text->e);
+}
+// A zeroed _atom, as tAtomVec::push_back() adds it.
+struct AtomWords { u32 type, first, second; };
+static __forceinline void PushAtom(tAtomVec& v)
+{
+    if (v.mpEnd < v.mpCapacity) {
+        ::new (v.mpEnd++) AtomWords();
+        return;
+    }
+    const AtomWords blank = AtomWords();
+    ((TrackVec*)&v)->DoInsertValue((int*)v.mpEnd, (int*)&blank);
+}
+// eastl::string8::rfind(char, position)
+template <class T> static inline const T& MinAlt(const T& a, const T& b) { return b < a ? b : a; }
+static inline const char* RFindChar(const char* p, const char* first, char c)
+{
+    while (p > first) {
+        if (p[-1] == c) return p;
+        --p;
+    }
+    return first;
+}
+static inline unsigned RFind(const RawStr& s, char c, unsigned position = 0xffffffff)
+{
+    const unsigned length = (unsigned)(s.e - s.b);
+    if (length) {
+        const char* const end = s.b + MinAlt(length - 1, position) + 1;
+        const char* const at = RFindChar(end, s.b, c);
+        if (at != s.b) return (unsigned)((at - 1) - s.b);
+    }
+    return 0xffffffff;
+}
+static inline bool IsNumber(const char* p)
+{
+    for (; *p; ++p)
+        if (*p != '.' && *p != '-' && (*p < '0' || *p > '9')) return false;
+    return true;
+}
+
 // @ 0x00a404d0
 bool Trixie::ReadTrack(XmlReader* r)
 {
-    const void* name = r->GetAttribute(L"name");
+    const wchar_t* const name = r->GetAttribute(L"name");
     if (!r->Next()) return false;
     mTracks.PushBackDefault();
-    Track* tr = mTracks.back();
-    {
-        RawStr t;
-        ConvertToString8Impl(&t, name, 0xffffffff);
-        ((BasicString*)&tr->mName)->assign(t.b, t.e);
-        if (1 < (int)(t.c - t.b) && t.b != 0) operator delete(t.b);
-    }
+    Track* const track = mTracks.back();
+    SetName(*track, name);
     for (;;) {
-        while (r->GetTokenType() == 1) {
+        if (r->GetTokenType() == 1) {
             TrackEntry* entry;
             if (wcscmp(r->Name(), L"shuffler") == 0) {
-                tr->mShufflers.PushBackDefault();
-                entry = tr->mShufflers.back();
+                track->mShufflers.PushBackDefault();
+                entry = track->mShufflers.back();
             } else if (wcscmp(r->Name(), L"rhythm") == 0) {
-                tr->mRythms.PushBackDefault();
-                entry = tr->mRythms.back();
+                track->mRythms.PushBackDefault();
+                entry = track->mRythms.back();
             } else {
                 return false;
             }
-            int n = r->GetTokenCount();
-            for (int i = 0; i < n; i++) {
-                const wchar_t* nm = r->AttrName(i);
-                const wchar_t* val = r->AttrValue(i);
+            const int count = r->GetTokenCount();
+            for (int i = 0; i < count; ++i) {
+                const wchar_t* const key = r->AttrName(i);
+                const wchar_t* const value = r->AttrValue(i);
                 entry->mItems.PushBackDefault();
-                tItem* it = entry->mItems.back();
-                it->a = 2;
+                tItem& item = *entry->mItems.back();
+                item.a = 2;
                 {
-                    RawStr t1;
-                    ConvertToString8Impl(&t1, nm, 0xffffffff);
-                    SymbolStorage sym;
-                    EA::Audio::Eapd::gensym(&sym.sym, t1.b);
-                    it->b = sym.parts[0];
-                    it->c = sym.parts[1];
-                    if (1 < (int)(t1.c - t1.b) && t1.b != 0) operator delete(t1.b);
+                    RawStr* text;
+                    TrackText storage(key, text);
+                    const SymbolStorage* symbol;
+                    SymbolText buffer(text->b, symbol);
+                    item.b = symbol->parts[0];
+                    item.c = symbol->parts[1];
                 }
-                it->v.PushBackDefault();
-                {
-                    _atom* a0 = it->v.back();
-                    a0->a_type = it->a;
-                    a0->sym.parts[0] = it->b;
-                    a0->sym.parts[1] = it->c;
-                }
-                RawStr t2;
-                ConvertToString8Impl(&t2, val, 0xffffffff);
-                bool numeric = true;
-                {
-                    const char* q = t2.b;
-                    char c = *q;
-                    while (c != 0) {
-                        if (c != '.' && c != '-' && (c < '0' || c > '9')) { numeric = false; break; }
-                        c = q[1];
-                        q++;
-                    }
-                }
-                if (numeric) {
-                    it->v.PushBackDefault();
-                    _atom* a = it->v.back();
-                    a->a_type = 1;
-                    a->f = (float)atof(t2.b);
-                } else if (wcscmp(nm, L"beats") == 0) {
-                    const char* q = t2.b;
+                RawStr* result;
+                const TrackText text(value, result);
+                PushAtom(item.v);
+                *item.v.back() = *(const _atom*)&item;
+                const char* s = text.b;
+                if (IsNumber(s)) {
+                    PushAtom(item.v);
+                    _atom& atom = *item.v.back();
+                    atom.a_type = 1;
+                    atom.f = (float)atof(text.b);
+                } else if (wcscmp(L"beats", key) == 0) {
                     do {
-                        it->v.PushBackDefault();
-                        _atom* a = it->v.back();
-                        a->a_type = 1;
-                        a->f = (*q == '.') ? 0.0f : 1.0f;
-                        q++;
-                    } while (*q != 0);
+                        PushAtom(item.v);
+                        _atom& atom = *item.v.back();
+                        atom.a_type = 1;
+                        atom.f = *s == '.' ? 0.0f : 1.0f;
+                        ++s;
+                    } while (*s);
                 } else {
-                    const char* base = t2.b;
-                    const char* e = t2.e;
-                    if (e != base) {
-                        const char* q = e;
-                        for (;;) {
-                            q--;
-                            if (*q == '/') {
-                                if (q != base) base = q + 1;
-                                break;
-                            }
-                            if (q <= base) break;
-                        }
+                    const unsigned slash = RFind(text, '/');
+                    if (slash != 0xffffffff) s += slash + 1;
+                    PushAtom(item.v);
+                    _atom& atom = *item.v.back();
+                    atom.a_type = 2;
+                    {
+                        const SymbolStorage* symbol;
+                        SymbolText buffer(s, symbol);
+                        atom.sym.parts[0] = symbol->parts[0];
+                        atom.sym.parts[1] = symbol->parts[1];
                     }
-                    it->v.PushBackDefault();
-                    _atom* a = it->v.back();
-                    a->a_type = 2;
-                    EA::Audio::Eapd::gensym(&a->sym.sym, base);
                 }
-                if (1 < (int)(t2.c - t2.b) && t2.b != 0) operator delete(t2.b);
             }
             if (!r->Next()) return false;
-        }
-        if (r->GetTokenType() == 2) {
-            if (wcscmp(r->Name(), L"track") == 0) { r->Next(); return true; }
+        } else if (r->GetTokenType() == 2) {
+            if (wcscmp(r->Name(), L"track") == 0) {
+                r->Next();
+                return true;
+            }
             r->Next();
-            continue;
+        } else if (!r->Next()) {
+            return false;
         }
-        if (!r->Next()) return false;
     }
 }
 

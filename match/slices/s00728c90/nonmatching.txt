@@ -1,1 +1,0 @@
-00728c90  985  Complete CreateUVsAndCharts (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-); stack-slot order of vecB/rect temp, dead erase-copy loops and mesh-info induction pointer differ

@@ -7526,7 +7526,7 @@ struct string16 {
     const wchar_t* c_str() const { return mpBegin; }
 };
 struct sp_vector_allocator_s0058_d430 {
-    uint32_t mFlags;
+    uint32_t mFlags[2];
     sp_vector_allocator_s0058_d430() {}
 };
 struct ResourceKeyVector {                                       // eastl::vector<ResourceKey, sp_vector_allocator>
@@ -7536,11 +7536,14 @@ struct ResourceKeyVector {                                       // eastl::vecto
     sp_vector_allocator_s0058_d430 mAllocator;
     ResourceKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __forceinline ~ResourceKeyVector() {
+        for (ResourceKey* p = mpBegin; p != mpEnd; ++p)
+            p->~ResourceKey();
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
             delete[] (char*)mpBegin;
     }
     bool empty() const { return mpBegin == mpEnd; }
     int size() const { return (int)(mpEnd - mpBegin); }
+    ResourceKey* begin() { return mpBegin; }
     ResourceKey& operator[](int i) { return mpBegin[i]; }
     __forceinline void push_back(const ResourceKey& key);                      // 0x004e19a0
 };
@@ -7549,21 +7552,35 @@ struct FloatVector {                                             // eastl::vecto
     float* mpEnd;
     float* mpCapacity;
     sp_vector_allocator_s0058_d430 mAllocator;
-    __forceinline explicit FloatVector(int n) {
-        mpBegin = n ? (float*)new("Editor", 0, 0,
+    static __forceinline void* Allocate(uint32_t size) {
+        return new("Editor", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1) char[n * sizeof(float)] : 0;
+            0xd1) char[size];
+    }
+    // eastl::allocate_memory: the allocator has a second call for larger alignments
+    static __forceinline void* AllocateMemory(uint32_t size, uint32_t alignment) {
+        if (alignment <= 8)
+            return Allocate(size);
+        return Allocate(size + alignment);
+    }
+    static __forceinline float* DoAllocate(uint32_t n) { return n ? (float*)AllocateMemory(n * sizeof(float), sizeof(float)) : 0; }
+    __forceinline explicit FloatVector(int n) {
+        mpBegin = DoAllocate(n);
         mpCapacity = mpBegin + n;
-        for (float* p = mpBegin; p != mpCapacity; ++p)
-            *(uint32_t*)p = 0;
-        mpEnd = mpCapacity;
+        float* p = mpBegin;
+        for (uint32_t i = n; i > 0; --i, ++p)
+            *p = 0.0f;
+        mpEnd = mpBegin + n;
     }
     __forceinline ~FloatVector() {
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
             delete[] (char*)mpBegin;
     }
     int size() const { return (int)(mpEnd - mpBegin); }
-    float& operator[](int i) { return mpBegin[i]; }
+    float& operator[](int i) {
+        float* const* const begin = &mpBegin;
+        return (*begin)[i];
+    }
 };
 struct MeshVertex;
 struct VertexVector {                                            // vector of geometry records
@@ -7631,7 +7648,9 @@ struct IResourceManager_s0058_d430 {
 struct cPropertyList {
     virtual int AddRef();
     virtual int Release();
+    int mRefCount;                                               // +0x04
     ResourceKey mResourceKey;                                    // +0x08
+    uint32_t pad14[(0x38 - 0x14) / 4];
     cPropertyList();                                             // 0x006a1c40
 };
 struct IPropertyManager {
@@ -7659,7 +7678,7 @@ struct cSPEditorModelResource {                                  // 0xac bytes
 };
 struct ModelResourceRef {
     cSPEditorModelResource* mpObject;
-    explicit ModelResourceRef(cSPEditorModelResource* p);        // 0x00572660
+    __declspec(noalias) explicit ModelResourceRef(cSPEditorModelResource* p);        // 0x00572660
 };
 struct cSPEditorModel {
     virtual void SetName(const wchar_t* name);                   // +0x00
@@ -7672,6 +7691,7 @@ struct IMessageListener_s0058_d430 {
 };
 struct ValidityBits {                                            // eastl::bitset<128>
     uint32_t mWord[4];
+    ValidityBits() {}
     bool test(uint32_t i) const {
         if (i < 128)
             return (mWord[i >> 5] & (1u << (i & 31))) != 0;
@@ -7696,9 +7716,12 @@ struct cAppModeEditorBase_s0058_d430 {
     int ScoreCreatureForZCorp();                                 // 0x00574b40
     void SaveModel(const ResourceKey* key, int flags);           // 0x0057f6c0
 };
-struct MessageBasicRC5 {
-    uint32_t mHeader[2];
-    uint32_t mData[5];
+struct MessageBasicRC5 {                                         // 0x40 bytes
+    void* mpVtbl;                                                // +0x00
+    int mRefCount;                                               // +0x04
+    uint32_t mData[5][2];                                        // +0x08
+    uint32_t mID;                                                // +0x30
+    uint32_t pad34[3];                                           // +0x34
     explicit MessageBasicRC5(int a);                             // 0x00421c80
     __forceinline ~MessageBasicRC5() { ((::SlotMessage*)this)->Destruct(); }                                          // 0x00421cf0
 };
@@ -7774,6 +7797,16 @@ __declspec(noinline) uint32_t GetModelGroup(uint32_t type) {
     default:         return kGroupBuilding;
     }
 }
+// The parts of an editor resource's group id: the entity (creature, building..) is the third byte, the top two bits are 01.
+struct GroupBits { uint32_t low : 16, entity : 8, rest : 6, kind : 2; };
+__forceinline bool IsEditorKey(const ResourceKey& key) {
+    const uint32_t* const group = &key.groupID;
+    return (*group & 0xc0000000) == 0x40000000;
+}
+__forceinline uint32_t EntityOf(const ResourceKey& key) {
+    const GroupBits group = reinterpret_cast<const GroupBits&>(key.groupID);
+    return group.entity;
+}
 __forceinline void FixupModelKey(ResourceKey& key) {
     if (key.groupID == 0xffffffff) {
         switch (key.typeID) {
@@ -7785,8 +7818,8 @@ __forceinline void FixupModelKey(ResourceKey& key) {
         case 0x476a98c7: key.groupID = kGroupFlora; break;
         }
     }
-    if (key.typeID == 0x1a99b06b && (key.groupID & 0xc0000000) == 0x40000000)
-        key.typeID = EditorEntityToResourceType((key.groupID >> 16) & 0xff, 0);
+    if (key.typeID == 0x1a99b06b && IsEditorKey(key))
+        key.typeID = ::EditorEntityToResourceType(EntityOf(key), 0);
 }
 namespace {
 
@@ -7809,8 +7842,7 @@ public:
 __forceinline void cEditorCheat::ReportFailures(const ValidityBits& mask, const ValidityBits& result) {
     for (uint32_t i = 0; i < 0x1c; ++i) {
         if (mask.test(i) && result.test(i)) {
-            uint32_t hintID = GetValidityHintID(i);
-            cUIHint* hint = UIHints_s0058_d430()->FindByID(hintID);
+            cUIHint* hint = (cUIHint*)((cUIHints*)::SP::HintManager())->cUIHints::FindHint((int)GetValidityHintID(i));
             if (hint)
                 EA::ArgScript::Output(mParser, "   * %ls\n", hint->mText.GetString());
         }
@@ -20986,28 +21018,33 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
-        if (!SPKeyFromName(&key, argv[1], mEditorApp->mModelType, 0xffffffff)) {
+        const uint32_t type = mEditorApp->mModelType;
+        if (!::SPKeyFromName((ResKey*)&key, argv[1], type, 0xffffffff)) {
             EA::ArgScript::Output(mParser, "unable to get resource key from filename\n");
             return;
         }
         FixupModelKey(key);
         AutoRefCount_s0058_d430<IResource> res;
-        cEditorModelResource* model;
-        if (!GetManager_s0058_d430()->GetResource(&key, res.AsPointer(), 0, 0, 0, 0) || !res ||
-            !(model = (cEditorModelResource*)res->Cast(0x3c609f8))) {
+        cEditorModelResource* model = 0;
+        if (((IResourceManager_s0058_d430*)::SP::ResourceManager())->GetResource(&key, res.AsPointer(), 0, 0, 0, 0))
+            model = res ? (cEditorModelResource*)res->Cast(0x3c609f8) : 0;
+        if (!model) {
             EA::ArgScript::Output(mParser, "unable to load model resource\n");
+            return;
         } else {
-            uint32_t config = GetConfigFromModelType(model->mModelType);
+            const uint32_t modelType = model->mModelType;
+            uint32_t config = (uint32_t)::SP::Editor::GetConfigFromModelType((int)modelType);
             if (mEditorApp->GetEditorConfig() != config) {
                 EA::ArgScript::Output(mParser, "switching editor config...\n");
                 MessageBasicRC5 msg(0);
-                msg.mData[0] = config;
+                msg.mData[0][0] = config;
                 mEditorApp->mMessageListener.HandleMessage(0x22d308b, &msg);
             }
             string8 name;
-            SPNameFromKey(&key, &name, 0);
+            ::SPNameFromKeyA((const ResKey*)&key, &name, 0);
             EA::ArgScript::Output(mParser, "loading model '%s'\n", name.c_str());
             mEditorApp->LoadModel(key, kDefaultLoadParams, 0);
+            return;
         }
     } else if (count >= 1 && count <= 2 && !_stricmp(argv[0], "timing")) {
         if (count == 1)
@@ -21017,32 +21054,36 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
         else if (count == 2 && !_stricmp(argv[1], "off"))
             sTimingEnabled = false;
         EA::ArgScript::Output(mParser, sTimingEnabled ? "Timing: ON\n" : "Timing: OFF\n");
+        return;
     } else if (count == 1 && !_stricmp(argv[0], "zcorp")) {
         EA::ArgScript::Output(mParser, "ZCorp Score: %d\n", mEditorApp->ScoreCreatureForZCorp());
+        return;
     } else if (count == 2 && !_stricmp(argv[0], "rename")) {
         mEditorApp->GetModel()->SetName(ConvertToString16_s0058_d430(argv[1], -1).c_str());
         EA::ArgScript::Output(mParser, "model renamed to '%s'\n", argv[1]);
+        return;
     } else if (count >= 1 && count <= 2 && !_stricmp(argv[0], "save")) {
         ResourceKey key;
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
         if (count > 1)
-            SPKeyFromName(&key, argv[1], 0, 0);
+            ::SPKeyFromName((ResKey*)&key, argv[1], 0, 0);
         else
-            key.instanceID = CreationIDFromModel(mEditorApp->GetModel()->GetCreationID());
+            key.instanceID = ::IDFromName16((const wchar_t*)mEditorApp->GetModel()->GetCreationID());
         key.typeID = mEditorApp->mModelType;
         key.groupID = GetModelGroup(key.typeID);
         mEditorApp->SaveModel(&key, 0);
+        return;
     } else if (count >= 1 && count <= 2 && !_stricmp(argv[0], "savebinary")) {
         ResourceKey key;
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
         if (count > 1)
-            SPKeyFromName(&key, argv[1], 0, 0);
+            ::SPKeyFromName((ResKey*)&key, argv[1], 0, 0);
         else
-            key.instanceID = CreationIDFromModel(mEditorApp->GetModel()->GetCreationID());
+            key.instanceID = ::IDFromName16((const wchar_t*)mEditorApp->GetModel()->GetCreationID());
         key.typeID = mEditorApp->mModelType;
         key.groupID = GetModelGroup(key.typeID);
         ModelResourceRef ref(new("Editor", 0, 0, 0, 0) cSPEditorModelResource());
@@ -21050,12 +21091,16 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
         mEditorApp->GetModel()->SaveResource(res);
         res->mKey = key;
         key.typeID = 0x1a99b06b;
-        GetManager_s0058_d430()->WriteResource((IResource*)res, 0, GetSaveArea_s0058_d430(mEditorApp->mSaveAreaID), 0, &key);
+        IResourceManager_s0058_d430* const manager = (IResourceManager_s0058_d430*)::SP::ResourceManager();
+        const uint32_t saveAreaID = mEditorApp->mSaveAreaID;
+        manager->WriteResource((IResource*)res, 0, ::SP_GetSaveArea(saveAreaID), 0, &key);
         res->Release();
+        return;
     } else if (count == 1 && !_stricmp(argv[0], "dumpPalettes")) {
         if (!sValidityInitialized)
-            InitializeValidityData();
+            ::SP::EditorValidity::InitializeValidityData();
         DumpPalettes();
+        return;
     } else if (count == 2 && !_stricmp(argv[0], "validate")) {
         ResourceKeyFilter filter;
         ResourceKeyVector keys;
@@ -21063,24 +21108,24 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
-        SPKeyFromName(&key, argv[1], 0xffffffff, 0xffffffff);
+        ::SPKeyFromName((ResKey*)&key, argv[1], 0xffffffff, 0xffffffff);
         filter.mInstance = key.instanceID;
         filter.mGroup = key.groupID;
         filter.mType = key.typeID;
-        GetManager_s0058_d430()->GetResourceKeyList(&keys, &filter, 0);
+        ((IResourceManager_s0058_d430*)::SP::ResourceManager())->GetResourceKeyList(&keys, &filter, 0);
         if (keys.empty())
             keys.push_back(key);
-        int numKeys = keys.size();
         string16 fileName;
-        for (int i = 0; i < numKeys; ++i) {
+        for (int i = 0, numKeys = keys.size(); i < numKeys; ++i) {
             ResourceKey& modelKey = keys[i];
-            GetManager_s0058_d430()->GetFileName(&modelKey, &fileName);
+            ((IResourceManager_s0058_d430*)::SP::ResourceManager())->GetFileName(&modelKey, &fileName);
             GetResourceDisplayName(&modelKey, &fileName, 0);
             FixupModelKey(modelKey);
             AutoRefCount_s0058_d430<IResource> res;
-            cEditorModelResource* model;
-            if (!GetManager_s0058_d430()->GetResource(&modelKey, res.AsPointer(), 0, 0, 0, 0) || !res ||
-                !(model = (cEditorModelResource*)res->Cast(0x3c609f8))) {
+            cEditorModelResource* model = 0;
+            if (((IResourceManager_s0058_d430*)::SP::ResourceManager())->GetResource(&modelKey, res.AsPointer(), 0, 0, 0, 0))
+                model = res ? (cEditorModelResource*)res->Cast(0x3c609f8) : 0;
+            if (!model) {
                 EA::ArgScript::Output(mParser, "unable to load model resource\n");
                 return;
             }
@@ -21088,7 +21133,7 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
             nameKey.typeID = 0x30bdee3;
             cLocalizedName* name = 0;
             AutoRefCount_s0058_d430<IResource> nameRes;
-            if (GetManager_s0058_d430()->GetResource(&nameKey, nameRes.AsPointer(), 0, 0, 0, 0))
+            if (((IResourceManager_s0058_d430*)::SP::ResourceManager())->GetResource(&nameKey, nameRes.AsPointer(), 0, 0, 0, 0))
                 name = nameRes ? (cLocalizedName*)nameRes->Cast(0x30bdee3) : 0;
             EA::ArgScript::Output(mParser, "Validating filename: '%ls', resource name: ", fileName.c_str());
             if (name)
@@ -21120,22 +21165,24 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
             if (IsValid(result, kValidityAll))
                 EA::ArgScript::Output(mParser, "  Model is valid.\n");
         }
+        return;
     } else if (count == 1 && !_stricmp(argv[0], "dumpGeomInfo")) {
-        for (int index = 0x61; index < 0x67; ++index) {
+        for (int index = 0x61; index <= 0x66; ++index) {
             AutoRefCount_s0058_d430<cPropertyList> props(new("Editor", 0, 0, 0, 0) cPropertyList());
             uint32_t groupBits = (uint32_t)(uint8_t)index << 16;
-            props->mResourceKey.instanceID = 0x6cc3c0c9;
-            props->mResourceKey.typeID = 0xb1b104;
-            props->mResourceKey.groupID = groupBits | 0x40000100;
+            ResourceKey propKey;
+            propKey.instanceID = 0x6cc3c0c9;
+            propKey.typeID = 0xb1b104;
+            propKey.groupID = groupBits | 0x40000100;
+            props->mResourceKey = propKey;
             ResourceKeyFilter filter;
-            filter.mGroup = groupBits | 0x40006000;
             filter.mType = 0xb1b104;
+            filter.mGroup = groupBits | 0x40006000;
             ResourceKeyVector keys;
-            GetManager_s0058_d430()->GetResourceKeyList(&keys, &filter, 0);
+            ((IResourceManager_s0058_d430*)::SP::ResourceManager())->GetResourceKeyList(&keys, &filter, 0);
             FloatVector values(keys.size());
             AutoRefCount_s0058_d430<cPropertyList> geomProps;
-            int numKeys = keys.size();
-            for (int i = 0; i < numKeys; ++i) {
+            for (int i = 0, numKeys = keys.size(); i < numKeys; ++i) {
                 if (!((IPropertyManager*)SP::PropertyManager())->GetPropertyList(keys[i].instanceID, keys[i].groupID, geomProps.AsPointer()))
                     continue;
                 ResourceKey modelKey;
@@ -21145,15 +21192,15 @@ void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)
                 if (!GetPropertyAsKey(geomProps.get(), 0xf9efbb, &modelKey))
                     continue;
                 AutoRefCount_s0058_d430<IResource> res;
-                if (GetManager_s0058_d430()->GetResource(&modelKey, res.AsPointer(), 0, 0, 0, 0)) {
+                if (((IResourceManager_s0058_d430*)::SP::ResourceManager())->GetResource(&modelKey, res.AsPointer(), 0, 0, 0, 0)) {
                     VertexVector geometry;
                     ReadGeometry(res ? res->Cast(0x2f4e681b) : 0, &geometry);
                     values[i] = ComputeGeometryMetric(&geometry);
                 }
             }
-            SetPropertyKeys(props.get(), 0x66f235b, keys.size(), keys.mpBegin);
+            SetPropertyKeys(props.get(), 0x66f235b, keys.size(), keys.begin());
             SetPropertyFloats(props.get(), 0x66f235c, values.size(), values.mpBegin);
-            SavePropertyList(props.get(), GetSaveArea_s0058_d430(0x11ac19e), 0);
+            SavePropertyList(props.get(), ::SP_GetSaveArea(0x11ac19e), 0);
         }
         EA::ArgScript::Output(mParser, GetDescription(1));
     }

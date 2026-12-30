@@ -48,6 +48,7 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSortSimple_s00e14e60@USortFwd_s00e1a370@@@@YAXPAUSortRef@@0USortFwd_s00e1a370@@@Z  00e1a440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSort_s00e14d90@USortFwd_s00e1a510@@@@YAXPAUSortRef@@0USortFwd_s00e1a510@@@Z  00e1a510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Construct@cMissionPanelDerived@@QAEPAU1@XZ  00e1b2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?SetTracked@cUIMissionButton@SP@@QAEXXZ  00e1bbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Shutdown@cUIMissionButton@SP@@QAEXXZ  00e1ca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e1cb80@SP@@YAXPAUSortRef@@0USortCmp_e1cb80@@@Z  00e1cb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Destroy@cUIMissionButton@SP@@QAEXXZ  00e1cba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

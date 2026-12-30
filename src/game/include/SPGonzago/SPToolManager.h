@@ -4,6 +4,7 @@
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {
     unsigned int IsInUse(); // 0x0104bd50
+    int FUN_0104be00();     // 0x0104be00
     double GetMaxRange();   // 0x0104be30
 };
 }

@@ -716,6 +716,7 @@ __forceinline int RoundToInt(float f) { return _mm_cvtss_si32(_mm_set_ss(f)); }
 
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 
+struct Chart68;
 namespace UV {
 cSPVector2 g_Vec2Zero;  // 0x0162ae9c
 struct Chart {
@@ -729,36 +730,34 @@ struct Chart {
     char pad31[3];
     int rest[13];
 };
-void __stdcall DestroyChartRange(Chart* first, Chart* last);  // 0x00721910
 struct ChartVec {
     Chart* mpBegin; Chart* mpEnd; Chart* mpCapacity; int alloc[2];
     ChartVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~ChartVec() {
-        DestroyChartRange(mpBegin, mpEnd);
+        DestroyRange((Chart68*)mpBegin, (Chart68*)mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin);
     }
     void reserve(unsigned n);  // 0x00728270
     void push_back0();         // 0x007289a0
+    void DestroyRange(Chart68* first, Chart68* last) throw();  // 0x00721910
 };
 struct ChartRect {
     int a, b;
     float prim;
     int mesh;
     cSPVector2 minUV, maxUV;
-    float w, h;
+    cSPVector2 size;
     float g0; int g1; float g2;
     ChartRect() {}
-    ChartRect(int ia, int ib, float p, int m, cSPVector2 mn, cSPVector2 mx, float ww, float hh)
-        : a(ia), b(ib), prim(p), mesh(m), minUV(mn), maxUV(mx), w(ww), h(hh) {}
     ChartRect(const ChartRect& o)
         : a(o.a), b(o.b), prim(o.prim), mesh(o.mesh), minUV(o.minUV), maxUV(o.maxUV),
-          w(o.w), h(o.h), g0(o.g0), g1(o.g1), g2(o.g2) {}
+          size(o.size), g0(o.g0), g1(o.g1), g2(o.g2) {}
 };
 struct RectVec {
     ChartRect* mpBegin; ChartRect* mpEnd; ChartRect* mpCapacity; int alloc[2];
     RectVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~RectVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
-    void DoInsertValue(ChartRect* pos, const ChartRect& v);  // 0x007222f0
+    __declspec(noalias) void DoInsertValue(ChartRect* pos, const ChartRect& v);  // 0x007222f0
     inline void push_back(const ChartRect& v) {
         if (mpEnd < mpCapacity) { ::new (mpEnd++) ChartRect(v); }
         else DoInsertValue(mpEnd, v);
@@ -928,22 +927,43 @@ static inline uint32_t ViewU32Index(const SP::cIndexArrayRef& v, int i) {
 static inline void ResizeClusterInfo(eastl::vector<SP::cClusterInfo, eastl::sp_vector_allocator>& vec, unsigned n) {
     ((ClusterVec*)&vec)->Resize(n);
 }
-static inline void AssignVec2(eastl::vector<cSPVector2, eastl::sp_vector_allocator>& dst,
-                              const eastl::vector<cSPVector2, eastl::sp_vector_allocator>& src) {
-    *(SpVector<cSPVector2>*)&dst = *(const SpVector<cSPVector2>*)&src;
+// The assignment of a vector of points, 0x00722ba0.
+struct ChartVecSwap_s00722ba0 { void SwapIfOwned(int other); };
+typedef eastl::vector<cSPVector2, eastl::sp_vector_allocator> PointVector;
+static inline void AssignPoints(PointVector& points, const PointVector& other) { ((ChartVecSwap_s00722ba0*)&points)->SwapIfOwned((int)&other); }
+static __forceinline cSPVector2* CopyPoints(cSPVector2* first, cSPVector2* last, cSPVector2* result)
+{
+    while (first != last)
+        *result++ = *first++;
+    return result;
 }
-static inline void ResizeVec2(eastl::vector<cSPVector2, eastl::sp_vector_allocator>& vec, unsigned n, const cSPVector2& fill) {
-    vec.erase(vec.mpBegin, vec.mpEnd);
-    ((SpVector<cSPVector2>*)&vec)->DoInsertValues(vec.mpEnd, n, fill);
+static __forceinline void DestroyPoints(cSPVector2* first, cSPVector2* last)
+{
+    for (; first < last; ++first)
+        first->~cSPVector2();
 }
-static inline void PackChartsWithClusterMap(UV::PtrVec* meshes, UV::Chart* begin, UV::Chart* end, int prop) {
-    SP::cChartPacker cm;
-    ((void (__thiscall*)(SP::cChartPacker*, UV::PtrVec*))0x006e0ea0)(&cm, meshes);
-    for (UV::Chart* p = begin; p < end; ++p)
-        ((void (__thiscall*)(SP::cChartPacker*, UV::Chart*))0x006dfc30)(&cm, p);
-    EA::Thread::ThreadSleep((EA::Thread::ThreadTime)0);
-    ((void (__thiscall*)(SP::cChartPacker*, int))0x006e04d0)(&cm, prop);
+static __forceinline void ErasePoints(PointVector& points, cSPVector2* first, cSPVector2* last)
+{
+    cSPVector2* const end = CopyPoints(last, points.mpEnd, first);
+    DestroyPoints(end, points.mpEnd);
+    points.mpEnd -= last - first;
 }
+static __forceinline void ClearPoints(PointVector& points) { ErasePoints(points, points.mpBegin, points.mpEnd); }
+static __forceinline void ResizePoints(PointVector& points, unsigned int count, const cSPVector2& value)
+{
+    if (count > (unsigned int)(points.mpEnd - points.mpBegin))
+        ((SpVector<cSPVector2>*)&points)->DoInsertValues(points.mpEnd, count - (unsigned int)(points.mpEnd - points.mpBegin), value);
+    else
+        ErasePoints(points, points.mpBegin + count, points.mpEnd);
+}
+static __forceinline void SetPoint(cSPVector2& p, float x, float y)
+{
+    p.x = x;
+    p.y = y;
+}
+static __forceinline float RotatedZ(float x, float y, float z, const cSPTransform& t) { return t.mRotation.xAxis.z * x + t.mRotation.yAxis.z * y + t.mRotation.zAxis.z * z; }
+struct ClusterMapAdder { void AddCluster(int* chart); };                              // 0x006dfc30
+struct ChartSet { void FillVertices(int* meshes); bool RectPackCharts(int size); };   // 0x006e0ea0, 0x006e04d0
 
 // @ 0x0071efa0
 void VecFC::resize(unsigned n)
@@ -1684,7 +1704,7 @@ void ChartHash::GrowF(uint32_t newSize)
 }
 
 // @ 0x00721910
-void __stdcall DestroyChartRange(Chart68* first, Chart68* last)
+void UV::ChartVec::DestroyRange(Chart68* first, Chart68* last) throw()
 {
     for (; first < last; first++) {
         if (first->v48 != 0 && ((int*)first->v48)[-1] != 0)
@@ -3659,74 +3679,87 @@ void UV::ChartVec::push_back0()
 
 
 // @ 0x00728c90
-void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* scales, const UV::MeshXform* info)
+// Cuts the meshes into charts and packs them: as plain rectangles when the application asks for mode 2, by their outlines
+// otherwise.
+void __cdecl FUN_00728c90(UV::PtrVec* meshes, float maxDistance, const float* scales, const UV::MeshXform* meshTransforms)
 {
     using namespace UV;
+    const cSPTransform* const transforms = (const cSPTransform*)meshTransforms;
     UV::ChartVec charts;
-    RectVec  rects;
-    charts.reserve(0x20);
-    int prop = ((PropList*)SP::sAppProperties)->GetIntProperty(0x04474195);
-    int nMeshes = (int)(meshes->mpEnd - meshes->mpBegin);
-    float totalTexArea = 0.0f;
-
-    for (int i = 0; i < nMeshes; ++i) {
-        SP::cMeshClusterer mc;
-        mc.Cluster((SP::cMeshData*)meshes->mpBegin[i], clusterParam);
+    RectVec rects;
+    charts.reserve(32);
+    const int mode = ((PropList*)SP::sAppProperties)->GetIntProperty(0x04474195);
+    float textureArea = 0.0f;
+    for (int i = 0, meshCount = (int)(meshes->mpEnd - meshes->mpBegin); i < meshCount; ++i) {
+        SP::cMeshClusterer clusterer;
+        SP::cMeshData* const mesh = (SP::cMeshData*)meshes->mpBegin[i];
+        clusterer.Cluster(mesh, maxDistance);
         EA::Thread::ThreadSleep((EA::Thread::ThreadTime)0);
-        mc.AssignCharts(1, true, true);
+        clusterer.AssignCharts(1, true, true);
         EA::Thread::ThreadSleep((EA::Thread::ThreadTime)0);
-        int nClusters = (int)(mc.mClusterInfo.mpEnd - mc.mClusterInfo.mpBegin);
-        for (int j = 0; j < nClusters; ++j) {
-            SP::cClusterInfo& c = mc.mClusterInfo.mpBegin[j];
-            if (info) {
-                float sc = info[i].scale;
-                float a = c.mArea * sc;
-                c.mArea = a * sc;
+        for (int j = 0, clusterCount = (int)(clusterer.mClusterInfo.mpEnd - clusterer.mClusterInfo.mpBegin); j < clusterCount; ++j) {
+            SP::cClusterInfo& cluster = clusterer.mClusterInfo.mpBegin[j];
+            if (transforms) {
+                const float scale = transforms[i].mScale;
+                cluster.mArea *= scale;
+                cluster.mArea *= scale;
             }
-            if (prop == 2) {
-                float tex = c.mTexArea;
-                ChartRect r(c.mIndicesStart, c.mIndicesEnd, c.mArea * tex, i, c.mMinUV, c.mMaxUV,
-                            c.mMaxUV.x - c.mMinUV.x, c.mMaxUV.y - c.mMinUV.y);
-                if (scales) r.prim = scales[i] * r.prim;
-                totalTexArea = tex + totalTexArea;
-                rects.push_back(r);
+            if (mode == 2) {
+                ChartRect rect;
+                rect.mesh = i;
+                rect.maxUV = cluster.mMaxUV;
+                rect.minUV = cluster.mMinUV;
+                const float width = cluster.mMaxUV.x - cluster.mMinUV.x, height = cluster.mMaxUV.y - cluster.mMinUV.y;
+                rect.size.x = width;
+                rect.size.y = height;
+                rect.prim = cluster.mArea * cluster.mTexArea;
+                if (scales)
+                    rect.prim = scales[i] * rect.prim;
+                textureArea += cluster.mTexArea;
+                rect.a = cluster.mIndicesStart;
+                rect.b = cluster.mIndicesEnd;
+                rects.push_back(rect);
             } else {
                 charts.push_back0();
-                Chart& ch = charts.mpEnd[-1];
-                ch.meshIndex = i;
-                ch.texArea = c.mTexArea;
-                ch.primArea = c.mArea;
-                ch.texStart = c.mIndicesStart;
-                ch.texEnd = c.mIndicesEnd;
-                AssignVec2(ch.boundaries, c.mBoundaryCoords);
-                ch.texBound.x = c.mMaxUV.x - c.mMinUV.x;
-                ch.texBound.y = c.mMaxUV.y - c.mMinUV.y;
-                float dot = c.mNormal.z;
-                if (info && (info[i].flags & 2))
-                    dot = (info[i].vy * c.mNormal.y + info[i].vx * c.mNormal.x) + c.mNormal.z * info[i].vz;
-                if (dot < -0.95f && c.mArea > 30.0f) {
-                    ch.primArea = 1.0e-4f;
-                    ResizeVec2(ch.boundaries, (unsigned)(c.mBoundaryCoords.mpEnd - c.mBoundaryCoords.mpBegin), g_Vec2Zero);
-                    ch.texBound.x = ch.texBound.x * 1.0e-5f;
-                    ch.texBound.y = ch.texBound.y * 1.0e-5f;
-                    ch.flag = 1;
+                Chart& chart = charts.mpEnd[-1];
+                chart.meshIndex = i;
+                chart.texArea = cluster.mTexArea;
+                chart.primArea = cluster.mArea;
+                chart.texStart = cluster.mIndicesStart;
+                chart.texEnd = cluster.mIndicesEnd;
+                AssignPoints(chart.boundaries, cluster.mBoundaryCoords);
+                SetPoint(chart.texBound, cluster.mMaxUV.x - cluster.mMinUV.x, cluster.mMaxUV.y - cluster.mMinUV.y);
+                const float x = cluster.mNormal.x, y = cluster.mNormal.y;
+                float z = cluster.mNormal.z;
+                if (transforms && (transforms[i].mFlags & 2))
+                    z = RotatedZ(x, y, z, transforms[i]);
+                if (z < -0.95f && cluster.mArea > 30.0f) {
+                    // Faces down: next to no room.
+                    chart.primArea = 1.0e-4f;
+                    ClearPoints(chart.boundaries);
+                    ResizePoints(chart.boundaries, cluster.mBoundaryCoords.size(), g_Vec2Zero);
+                    SetPoint(chart.texBound, chart.texBound.x * 1.0e-5f, chart.texBound.y * 1.0e-5f);
+                    chart.flag = 1;
                 }
                 if (scales)
-                    ch.primArea = scales[i] * ch.primArea;
+                    chart.primArea = scales[i] * chart.primArea;
             }
         }
         EA::Thread::ThreadSleep((EA::Thread::ThreadTime)0);
     }
 
-    if (prop == 2) {
-        RectPackCharts(meshes, &rects, totalTexArea, 0x200);
+    if (mode == 2) {
+        RectPackCharts(meshes, &rects, textureArea, 0x200);
     } else {
-        PackChartsWithClusterMap(meshes, charts.mpBegin, charts.mpEnd, prop);
+        SP::cChartPacker packer;
+        ((ChartSet&)packer).FillVertices((int*)meshes);
+        for (int i = 0, count = (int)(charts.mpEnd - charts.mpBegin); i < count; ++i)
+            ((ClusterMapAdder&)packer).AddCluster((int*)&charts.mpBegin[i]);
+        EA::Thread::ThreadSleep((EA::Thread::ThreadTime)0);
+        ((ChartSet&)packer).RectPackCharts(mode);
     }
-
-    int n2 = (int)(meshes->mpEnd - meshes->mpBegin);
-    for (int k = 0; k < n2; ++k) {
-        FinishMesh(meshes->mpBegin[k]);
+    for (int i = 0, count = (int)(meshes->mpEnd - meshes->mpBegin); i < count; ++i) {
+        s00735350::FUN_00735a90(meshes->mpBegin[i]);
         EA::Thread::ThreadSleep((EA::Thread::ThreadTime)0);
     }
 }
@@ -11023,8 +11056,6 @@ void il2c_release_s00722ba0();
 __forceinline void il2c_gone_s00722ba0(int x) { if (x) il2c_release_s00722ba0(); }
 struct Pair8;
 template <class T, int A> struct vector { vector& operator=(const vector&); };   // 0x00473b00
-// Swaps two of those vectors (three pointers), going through a copy when either uses its own inline storage.
-struct ChartVecSwap_s00722ba0 { void SwapIfOwned(int other); };
 struct G0_s00722ba0 {
     int v_l32[5];
     __forceinline G0_s00722ba0(char* self) {

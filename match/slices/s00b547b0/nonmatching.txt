@@ -1,1 +1,0 @@
-00b54c40 842 FUN_00b54c40; shape-build switch over the property record (capsule/box/compound), bulk inertia + hkMatrix3 scaling; several record frames not fully reproduced (737 vs 978); equiv FAIL (execution)

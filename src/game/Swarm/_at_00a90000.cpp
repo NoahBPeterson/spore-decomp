@@ -618,12 +618,9 @@ ParticleFormatHook gpSwarmVtbl[0x20];     // 0x016787b0 per-vertex-format hook t
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_IO_ReadInt32(void* stream, void* out, int, int);          // (0x93a780)
 extern "C" void* ReadString_005302b0(void* stream, void* out) throw(...);                 // (0x5302b0)
-extern void FUN_00a97830();                                               // (0xa97830)
-extern void FUN_00a78e90();                                               // (0xa78e90)
-extern void FUN_006e95a0();                                               // (0x6e95a0)
 extern void  FUN_00a983d0();                                              // (0xa983d0)
 extern void* FUN_00a98480(void* stream, int version);                     // (0xa98480)
-float g_fBoundsInit = 3.40282346e+38f;  // (0x1565198) bound-initialisation magnitude
+static float g_fBoundsInit = 3.40282346e+38f;  // (0x1565198) bound-initialisation magnitude
 float g_fTeleportThreshold = 1225.0f;  // (0x15651a8) squared-distance teleport threshold
 extern char vtable_SwarmDesc[];       // (0x1458750)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
@@ -654,7 +651,6 @@ typedef unsigned int   uint;
 typedef unsigned short u16_s00a9_78d0;
 typedef unsigned char  u8_s00a9_78d0;
 typedef unsigned int   u32_s00a9_78d0;
-struct Vector3_t { float x, y, z; };   // 0xc
 extern void* operator_new(uint size, const char* name, uint, uint, uint, uint); // (0xf473a0)
 extern u16_s00a9_78d0     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern "C" u16_s00a9_78d0     g_1667bad[];   // (0x1667bad)
@@ -664,121 +660,73 @@ struct Str16                          // eastl::string16-ish (0xc bytes)
 	const void* mpEnd;                 // +0x04
 	u32_s00a9_78d0         mCapacity;             // +0x08
 };
-struct SwarmNode_s00a9_78d0
-{
-	SwarmNode_s00a9_78d0* mpNext;                 // +0x00
-	SwarmNode_s00a9_78d0* mpPrev;                 // +0x04
-	float mf08;                        // +0x08
-	float mf0c;                        // +0x0c
-	float mf10;                        // +0x10
-	float mf14;                        // +0x14
-	float mf18;                        // +0x18
-	float mf1c;                        // +0x1c
-	float mf20;                        // +0x20
-	float mf24;                        // +0x24
-	float mf28;                        // +0x28
-};
-SwarmNode_s00a9_78d0* g_pNodeFreeList = 0;     // (0x167888c)
-struct Desc1c                          // *(this+0x1c): the effect description side
-{
-	char  pad00[8];                    // +0x00
-	u32_s00a9_78d0   mFlags;                      // +0x08
-	char  pad0c[8];                    // +0x0c
-	float mf14;                        // +0x14
-	char  pad18[0x48];                 // +0x18
-	float* mp60;                       // +0x60
-	char  pad64[0x10];                 // +0x64
-	float mf74;                        // +0x74
-	char  pad78[0x44];                 // +0x78
-	float mfBC;                        // +0xbc
-	float mfC0;                        // +0xc0
-	float mfC4;                        // +0xc4
-	char  padC8[0x1c];                 // +0xc8
-	float mfE4;                        // +0xe4
-	float mfE8;                        // +0xe8
-	float mfEC;                        // +0xec
-	float mfF0;                        // +0xf0
-	float mfF4;                        // +0xf4
-	char  padF8[0x10];                 // +0xf8
-	float mf108;                       // +0x108
-};
-struct Desc24                          // *(this+0x24): the "player"/avatar side
-{
-	float mf00;                        // +0x00
-	char  pad04[4];                    // +0x04
-	float mf08;                        // +0x08
-	char  pad0c[0xb0];                 // +0x0c
-	float mfBC;                        // +0xbc
-	float mfC0;                        // +0xc0
-	float mfC4;                        // +0xc4
-	char  padC8[0x10];                 // +0xc8
-	float mfD8;                        // +0xd8
-	float mfDC;                        // +0xdc
-	float mfE0;                        // +0xe0
-};
-struct Xform38                         // *(this+0xc8): a transform used by the drawer dispatch
-{
-	char  pad00[0x10];                 // +0x00
-	float mf10;                        // +0x10  (read as *(this+0xd8))
-	char  pad14[0x24];                 // +0x14
-};
+struct cEmitterDesc_s00a9_7830;
+struct cParticleNode_s00a9_6cb0;
 struct UpdateCtx                       // the caller's per-frame stats block (third parameter)
 {
 	char pad00[0x10];                  // +0x00
-	int  mn10;                         // +0x10
+	int  mn10;                         // +0x10  live particles
 	int  mn14;                         // +0x14
 };
-struct SwarmCtrl
+struct EmitterForces                   // *(this+0x24): the global parameters
+{
+	float mRate;                       // +0x00
+	char  pad04[4];                    // +0x04
+	int   mn08;                        // +0x08
+	char  pad0c[0xb0];                 // +0x0c
+	Vector3 mfBC;                      // +0xbc
+	char  padC8[0x10];                 // +0xc8
+	Vector3 mfD8;                      // +0xd8
+};
+#pragma pack(push, 4)
+struct SwarmCtrl                       // a cEmitter seen from its second base (cEmitter + 4)
 {
 	char       pad00[0x0c];            // +0x00
-	u8_s00a9_78d0         mb0c;                   // +0x0c
-	u8_s00a9_78d0         mb0d;                   // +0x0d
+	bool       mAlive;                 // +0x0c
+	bool       mStopped;               // +0x0d
 	char       pad0e[2];               // +0x0e
-	SwarmNode_s00a9_78d0* mpNext;                 // +0x10  (list sentinel embedded here)
-	SwarmNode_s00a9_78d0* mpPrev;                 // +0x14
-	int        mn18;                   // +0x18
-	Desc1c*    mp1c;                   // +0x1c
-	void*      mp20;                   // +0x20
-	Desc24*    mp24;                   // +0x24
+	cParticleNode_s00a9_6cb0* mpNext;  // +0x10  (list sentinel embedded here)
+	cParticleNode_s00a9_6cb0* mpPrev;  // +0x14
+	int        mCount;                 // +0x18
+	cEmitterDesc_s00a9_7830* mDesc;    // +0x1c
+	void*      mWorld;                 // +0x20
+	EmitterForces* mGlobals;           // +0x24
 	char       pad28[4];               // +0x28
-	double     mTimeD;                 // +0x2c
-	u8_s00a9_78d0         mb34;                   // +0x34
-	char       pad35[0x23];            // +0x35
-	Vector3_t  mPos;                   // +0x58
-	Vector3_t  mBoundsMin;             // +0x68
-	Vector3_t  mBoundsMax;             // +0x74
+	double     mTime;                  // +0x2c  (8-aligned in the whole object)
+	bool       mFirst;                 // +0x34
+	char       pad35[7];               // +0x35
+	double     mAccum;                 // +0x3c
+	char       pad44[0x14];            // +0x44
+	Vector3    mForce;                 // +0x58
+	float      mInitialDelay;          // +0x64
+	EA::Swarm::cBoundingBox mBounds;   // +0x68
 	float      mf80;                   // +0x80
 	char       pad84[0x10];            // +0x84
-	Vector3_t  mWorld;                 // +0x94
+	Vector3    mOrigin;                // +0x94
 	char       padA0[0x28];            // +0xa0
-	Xform38    mXform;                 // +0xc8
-	Vector3_t  mLastTeleport;          // +0x100
-	u16_s00a9_78d0        mw10c;                  // +0x10c
-	u16_s00a9_78d0        mw10e;                  // +0x10e
-	float      mf110;                  // +0x110
-	float      mf114;                  // +0x114
-	float      mf118;                  // +0x118
-	float      mf11c;                  // +0x11c
-	float      mf120;                  // +0x120
-	float      mf124;                  // +0x124
-	float      mf12c;                  // +0x12c
-	char       pad130[4];              // +0x130
-	float      mf134;                  // +0x134
-	float      mf138;                  // +0x138
-	u32_s00a9_78d0        mn13c;                  // +0x13c
-	u32_s00a9_78d0        mn140;                  // +0x140
-	u32_s00a9_78d0        mn144;                  // +0x144
-	float      mf148;                  // +0x148
-	float      mf14c;                  // +0x14c
-	float      mf150;                  // +0x150
-	u32_s00a9_78d0        mn154;                  // +0x154
-	u32_s00a9_78d0        mn158;                  // +0x158
-	u32_s00a9_78d0        mn15c;                  // +0x15c
+	EA::Swarm::cTransform mXform;      // +0xc8
+	Vector3    mLastOrigin;            // +0x100
+	u16_s00a9_78d0 mSeen;              // +0x10c
+	u16_s00a9_78d0 mShown;             // +0x10e
+	float      mRateRange[2];          // +0x110
+	float      mSizeRange[2];          // +0x118
+	float      mAlphaRange[2];         // +0x120
+	float      mf128;                  // +0x128
+	float      mRateMul;               // +0x12c
+	float      mf130;                  // +0x130
+	float      mSizeMul;               // +0x134
+	float      mAlphaMul;              // +0x138
+	Vector3    mColorIn;               // +0x13c
+	float      mRate;                  // +0x148
+	float      mSize;                  // +0x14c
+	float      mAlpha;                 // +0x150
+	Vector3    mColor;                 // +0x154
 	char       pad160[0x24];           // +0x160
-	int        mn184;                  // +0x184
+	int        mStreamId;              // +0x184
 
-	void Update(float dt, float param3, UpdateCtx* ctx);
+	void Update(float dt, float blend, UpdateCtx* ctx);
 };
+#pragma pack(pop)
 struct EffectObjA
 {
 	void* mpVtbl;                      // +0x00
@@ -2973,7 +2921,11 @@ struct cEmitterDesc_s00a9_7830 {
     unsigned short mLoopCount;    // +0x78
     char  pad7a[0x02];
     float mField7c;               // +0x7c
-    char  pad80[0x88];
+    char  pad80[0x64];
+    Vector3 mFieldE4;             // +0xe4
+    float mFieldF0;               // +0xf0
+    float mFieldF4;               // +0xf4
+    char  padf8[0x10];
     float mField108;              // +0x108
 };
 typedef cEmitterDesc_s00a9_7830 cEmitterDesc;
@@ -3368,186 +3320,138 @@ void cEmitter::Update(float dt)
     }
 }
 
-// @ 0x00a978d0
-void SwarmCtrl::Update(float dt, float param3, UpdateCtx* ctx)
+static __forceinline void AddScaledVector(Vector3& v, const Vector3& o, float s)
 {
-	Desc1c* d;
-
-	if (mb34 == 0) {
-		if (mw10e < mw10c) {
-			ctx->mn14 += (int)(mw10c - mw10e) * mn18;
-			mw10e = mw10c;
-		}
-	} else {
-		dt = mp1c->mf14 + dt;
-		mb34 = 0;
-	}
-
-	if (dt < 0.0f)
-		return;
-
-	d = mp1c;
-	if (((d->mFlags >> 10) & 1) != 0 && mb0d == 0) {
-		float f = (float)((1.0 - mTimeD) * d->mf74 - 0.01);
-		float keep = 0.0f;
-		if (f <= 0.0f || (keep = f, f < dt))
-			dt = keep;
-	}
-
-	float fz = mWorld.z;
-	float fy = mWorld.y;
-	float fx = mWorld.x;
-	float dz = fz - mLastTeleport.z;
-	float dy = fy - mLastTeleport.y;
-	float dx = fx - mLastTeleport.x;
-	if (g_fTeleportThreshold < (dz * dz + dy * dy) + dx * dx) {
-		mLastTeleport.x = fx;
-		mLastTeleport.y = fy;
-		mLastTeleport.z = fz;
-	}
-
-	mf148 = ((mf114 - mf110) * param3 + mf110) * mf12c;
-	mn154 = mn13c;
-	mn158 = mn140;
-	mf150 = ((mf124 - mf120) * param3 + mf120) * mf138;
-	mn15c = mn144;
-	mf14c = ((mf11c - mf118) * param3 + mf118) * mf134;
-
-	Desc24* av;
-	if ((d->mFlags & 1) == 0 && ((d->mFlags >> 1) & 1) == 0) {
-		av = mp24;
-	} else {
-		av = mp24;
-		if (*d->mp60 <= (float)(int)av->mf08)
-			goto LAB_ae9;
-	}
-	mf148 = mf148 * av->mf00;
-
-LAB_ae9:
-	{
-		Desc1c* p = mp1c;
-		mTimeD = (double)(dt + (float)mTimeD);
-
-		float vF4 = p->mfF4;
-		float tD8 = av->mfD8;
-		float tDC = av->mfDC;
-		float tE0 = av->mfE0;
-		mPos.x = tD8 * vF4;
-		mPos.y = tDC * vF4;
-		mPos.z = tE0 * vF4;
-
-		float vF0 = p->mfF0;
-		float tBC = av->mfBC;
-		float tC0 = av->mfC0;
-		float tC4 = av->mfC4;
-		mPos.x = tBC * vF0 + mPos.x;
-		mPos.y = tC0 * vF0 + mPos.y;
-		mPos.z = tC4 * vF0 + mPos.z;
-
-		((void(__thiscall*)(void*, void*))FUN_00a78e90)(&mXform, &mPos);
-
-		p = mp1c;
-		mPos.y = p->mfE8 + mPos.y;
-		mPos.x = p->mfE4 + mPos.x;
-		mPos.z = p->mfEC + mPos.z;
-
-		mBoundsMin.x = g_fBoundsInit;
-		mBoundsMin.y = g_fBoundsInit;
-		mBoundsMin.z = g_fBoundsInit;
-		float neg = -g_fBoundsInit;
-		mBoundsMax.x = neg;
-		mBoundsMax.y = neg;
-		mBoundsMax.z = neg;
-
-		SwarmNode_s00a9_78d0* end = (SwarmNode_s00a9_78d0*)((char*)this + 0x10);
-		SwarmNode_s00a9_78d0* node = mpNext;
-		while (node != end) {
-			float cur = node->mf08;
-			node->mf08 = cur + dt;
-			if (node->mf0c <= cur + dt) {
-				SwarmNode_s00a9_78d0* prev = node->mpPrev;
-				SwarmNode_s00a9_78d0* next = node->mpNext;
-				prev->mpNext = next;
-				next->mpPrev = prev;
-				node->mpNext = 0;
-				node->mpPrev = 0;
-				--mn18;
-				node->mpNext = g_pNodeFreeList;
-				g_pNodeFreeList = node;
-				node = next;
-			} else {
-				float m20 = node->mf20;
-				float px = mPos.x;
-				float pz = mPos.z;
-				float m1c = node->mf1c;
-				Desc1c* p2 = mp1c;
-				float m24 = node->mf24;
-				float n20 = mPos.y * dt + node->mf20;
-				node->mf20 = n20;
-				float n24 = node->mf24 + pz * dt;
-				node->mf24 = n24;
-				float n1c = m1c + px * dt;
-				node->mf1c = n1c;
-				float damp = 1.0f - p2->mf108 * dt;
-				float d1c = damp * n1c;
-				node->mf1c = d1c;
-				float d24 = damp * n24;
-				node->mf24 = d24;
-				float d20 = damp * n20;
-				node->mf20 = d20;
-				float half = dt * 0.5f;
-				float v10 = node->mf10 + (d1c + m1c) * half;
-				node->mf18 = (d24 + m24) * half + node->mf18;
-				node->mf10 = v10;
-				node->mf14 = (d20 + m20) * half + node->mf14;
-				if (v10 < mBoundsMin.x)
-					mBoundsMin.x = v10;
-				float q = node->mf10;
-				if (mBoundsMax.x <= q && q != mBoundsMax.x)
-					mBoundsMax.x = q;
-				if (node->mf14 < mBoundsMin.y)
-					mBoundsMin.y = node->mf14;
-				q = node->mf14;
-				if (mBoundsMax.y <= q && q != mBoundsMax.y)
-					mBoundsMax.y = q;
-				if (node->mf18 < mBoundsMin.z)
-					mBoundsMin.z = node->mf18;
-				q = node->mf18;
-				if (mBoundsMax.z <= q && q != mBoundsMax.z)
-					mBoundsMax.z = q;
-				node = node->mpNext;
-			}
-		}
-	}
-
-	if (mb0d == 0)
-		((void(__thiscall*)(void*, float))FUN_00a97830)((void*)((char*)this - 4), dt);
-
-	((void(__thiscall*)(void*, void*))FUN_006e95a0)(&mBoundsMin, &mXform);
-
-	if (mn184 >= 0) {
-		float fv = mXform.mf10;
-		float f80 = mf80;
-		float f14c = mf14c;
-		void* mgr = mp20;
-		void* q = (*(void*(__thiscall**)(void*))(*(char**)mgr + 0x20))(mgr);
-		(*(void(__thiscall**)(void*, int, void*, float))(*(char**)q + 0x20))(q, mn184, &mBoundsMin, (fv * f80) * f14c);
-	}
-
-	if (mn18 == 0 && mb0d != 0) {
-		mb0c = 0;
-		if (mn184 >= 0) {
-			void* mgr = mp20;
-			void* q = (*(void*(__thiscall**)(void*))(*(char**)mgr + 0x20))(mgr);
-			(*(void(__thiscall**)(void*, int, int))(*(char**)q + 0x24))(q, mn184, 0);
-			return;
-		}
-	} else {
-		mLastTeleport.x = fx;
-		mLastTeleport.y = fy;
-		mLastTeleport.z = fz;
-		ctx->mn10 += mn18;
-	}
+    const cSpawnVector r(o.x * s + v.x, o.y * s + v.y, o.z * s + v.z);
+    v.x = r.x;
+    v.y = r.y;
+    v.z = r.z;
+}
+static __forceinline void MakeEmpty(EA::Swarm::cBoundingBox& bounds)
+{
+    const float big = g_fBoundsInit;
+    bounds.mMin = cSpawnVector(big, big, big);
+    bounds.mMax = cSpawnVector(-big, -big, -big);
+}
+static __forceinline void AddMoved(Vector3& v, const Vector3& d)
+{
+    const float x = d.x + v.x;
+    const float y = d.y + v.y;
+    const float z = d.z + v.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+struct EmitterRange { float mMin; float mMax; };
+static __forceinline float Blend(const EmitterRange& range, float t) { return (range.mMax - range.mMin) * t + range.mMin; }
+struct EmitterStream {   // what the world's GetStream() returns
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void SetBounds(int id, const EA::Swarm::cBoundingBox* bounds, float size);   // +0x20
+    virtual void Show(int id, int shown);                                                // +0x24
+};
+struct EmitterWorld {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual EmitterStream* GetStream();                                                  // +0x20
+};
+static __forceinline bool AgeNode(cParticleNode_s00a9_6cb0* node, float dt)
+{
+    node->mAge += dt;
+    if (node->mAge >= node->mLife)
+        return false;
+    return true;
+}
+static __forceinline void MoveNode(cParticleNode_s00a9_6cb0* node, const cEmitter& emitter, float dt)
+{
+    Vector3& position = (Vector3&)node->mPosX;
+    Vector3& velocity = (Vector3&)node->mVelX;
+    const cSpawnVector old(velocity.x, velocity.y, velocity.z);
+    AddTo(velocity, Times((const Vector3&)emitter.mVelX, dt));
+    const float damping = 1.0f - emitter.mDesc->mField108 * dt;
+    ScaleBy(velocity, damping);
+    const float half = Half(dt);
+    cSpawnVector step = Sum(velocity, old);
+    ScaleBy(step, half);
+    AddMoved(position, step);
+}
+// Advances the emitter by dt: its rate, size and alpha for this frame, the force on its particles, every live particle,
+// and then the new ones.
+// @ 0x00a978d0
+void SwarmCtrl::Update(float dt, float blend, UpdateCtx* ctx)
+{
+    if (mFirst) {
+        dt += mDesc->mSpawnRateLimit;
+        mFirst = false;
+    } else if (mSeen > mShown) {
+        ctx->mn14 += (mSeen - mShown) * mCount;
+        mShown = mSeen;
+    }
+    if (dt < 0.0f)
+        return;
+    if (HasBit(mDesc->mFlags, 10) && !mStopped) {
+        const float left = (float)((1.0 - mAccum) * mDesc->mField74) - 0.01f;
+        if (left <= 0.0f)
+            dt = 0.0f;
+        else if (dt > left)
+            dt = left;
+    }
+    const cSpawnVector origin(mOrigin.x, mOrigin.y, mOrigin.z);
+    if (LengthSquared(Difference(origin, mLastOrigin)) > g_fTeleportThreshold)
+        mLastOrigin = origin;
+    mRate = Blend(*(const EmitterRange*)mRateRange, blend) * mRateMul;
+    const float size = Blend(*(const EmitterRange*)mSizeRange, blend) * mSizeMul;
+    mAlpha = Blend(*(const EmitterRange*)mAlphaRange, blend) * mAlphaMul;
+    mColor = mColorIn;
+    mSize = size;
+    const u32 flags = mDesc->mFlags;
+    if (HasBit(flags, 0) || HasBit(flags, 1)) {
+        if (mDesc->mpCurve[0] > mGlobals->mn08)
+            mRate *= mGlobals->mRate;
+    } else {
+        mRate *= mGlobals->mRate;
+    }
+    mTime += dt;
+    const float weightA = mDesc->mFieldF4;
+    mForce = Times(mGlobals->mfD8, weightA);
+    AddScaledVector(mForce, mGlobals->mfBC, mDesc->mFieldF0);
+    mXform.BackTransformDirection(mForce);
+    AddTo(mForce, mDesc->mFieldE4);
+    cParticleNode_s00a9_6cb0* node = mpNext;
+    MakeEmpty(mBounds);
+    for (; node != (cParticleNode_s00a9_6cb0*)&mpNext;) {
+        cParticleNode_s00a9_6cb0* const particle = node;
+        if (AgeNode(node, dt)) {
+            MoveNode(node, *(const cEmitter*)((char*)this - 4), dt);
+            ExtendBounds(mBounds, (Vector3&)node->mPosX);
+            node = node->mpNext;
+        } else {
+            cParticleNode_s00a9_6cb0* const prev = node->mpPrev;
+            cParticleNode_s00a9_6cb0* const next = node->mpNext;
+            prev->mpNext = next;
+            next->mpPrev = prev;
+            node->mpNext = 0;
+            node->mpPrev = 0;
+            --mCount;
+            node = next;
+            ReleaseNode(particle);
+        }
+    }
+    if (!mStopped)
+        ((cEmitter*)((char*)this - 4))->Update(dt);
+    mBounds.Transform(mXform);
+    if (mStreamId >= 0) {
+        const float streamSize = mXform.mScale * mf80 * mSize;
+        ((EmitterWorld*)mWorld)->GetStream()->SetBounds(mStreamId, &mBounds, streamSize);
+    }
+    if (mCount == 0 && mStopped) {
+        mAlive = false;
+        if (mStreamId >= 0)
+            ((EmitterWorld*)mWorld)->GetStream()->Show(mStreamId, 0);
+        return;
+    }
+    mLastOrigin = origin;
+    ctx->mn10 += mCount;
 }
 
 // @ 0x00a97f10

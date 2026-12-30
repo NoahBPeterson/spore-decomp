@@ -1,0 +1,13 @@
+# 0x00a3bc70: c2's choices that make cl 15.00 build retail's bytes from _at_00a30000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?Update@cListener@@QAEXPAVcViewer@SP@@@Z 196
+swap ?Update@cListener@@QAEXPAVcViewer@SP@@@Z 206
+swap ?Update@cListener@@QAEXPAVcViewer@SP@@@Z 216
+swap ?Update@cListener@@QAEXPAVcViewer@SP@@@Z 226
+swap ?Update@cListener@@QAEXPAVcViewer@SP@@@Z 233
+swap ?Update@cListener@@QAEXPAVcViewer@SP@@@Z 240
+reg ?Update@cListener@@QAEXPAVcViewer@SP@@@Z t1257#1 xmm0
+reg ?Update@cListener@@QAEXPAVcViewer@SP@@@Z t1257#2 xmm0
+reg ?Update@cListener@@QAEXPAVcViewer@SP@@@Z t1256#2 xmm1
+reg ?Update@cListener@@QAEXPAVcViewer@SP@@@Z t1255#2 xmm1
+order ?Update@cListener@@QAEXPAVcViewer@SP@@@Z 44 3 < 2 < 1

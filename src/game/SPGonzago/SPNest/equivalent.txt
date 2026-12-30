@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPNest.cpp  ?AddAvatarEggsInNest@cHerd_c6d0f0@mig_c6d0f0@@QAEXPBUVec3@2@@Z  00c6d0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

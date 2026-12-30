@@ -4,6 +4,7 @@
 #include <intrin.h>
 #include <stddef.h>
 #include "types.h"
+#include "rw/core/debug/Channel.h"
 void operator delete[](void*);
 extern unsigned int g_softStateUpdated;
 extern "C" char g_13ec47c[];
@@ -545,38 +546,27 @@ void __fastcall StreamImpl_resetLock(void* self)
     st32(self, 0x6c, 0);
 }
 
-struct LockFlags { u8 m_00, m_01, m_02, m_03, m_04, m_05; LockFlags() : m_00(0), m_01(0), m_02(0), m_03(0), m_04(0), m_05(0) {} };
-struct FileSystemState {
-    u32  m_count;            // +0x00
-    u32  m_04;               // +0x04
-    u8   m_08;               // +0x08
-    u8   m_09;               // +0x09
-    char m_name[0x22];       // +0x0a
-    u32  m_devices[16];      // +0x2c
-    u32  m_6c;               // +0x6c
-    u32  m_70;               // +0x70
-    LockState m_lock;        // +0x74
-    LockFlags m_98;          // +0x98
-    FileSystemState(const char* name, void* extra, u8 flags);
-};
+inline rw::core::debug::detail::DebugCriticalSection::DebugCriticalSection() : mValid(0) {}
+inline rw::core::debug::PrintOpts::PrintOpts() : mDate(false), mTime(false), mFile(false), mLine(false), mName(false), mNewLine(false) {}
 // @ 0x011e64f0
-FileSystemState::FileSystemState(const char* name, void* extra, u8 flags) : m_count(0), m_04(0), m_08(1), m_09(0), m_6c(0), m_70(0)
+rw::core::debug::Channel::Channel(const char* name, rw::core::debug::Device* device, unsigned int flags)
+    : mDeviceCount(0), mIndex(0), mEnabled(true), mHaveInfo(false), mFileName(0), mLine(0)
 {
-    strncpy(m_name, name, 0x20);
+    strncpy(mName, name, 0x20);
     if (flags & 1)
-        CriticalSection_ctor(&m_lock);
+        CriticalSection_ctor((LockState*)&mCriticalSection);
     for (u32 i = 0; i < 16; ++i)
-        m_devices[i] = 0;
-    if (extra != 0) {
-        CriticalSection_enter(&m_lock);
+        mDeviceList[i] = 0;
+    if (device != 0) {
+        CriticalSection_enter((LockState*)&mCriticalSection);
         for (u32 n = 0; n < 16; ++n) {
-            if (m_devices[n] == 0) {
-                m_devices[n] = (u32)extra;
-                ++m_count;
+            if (mDeviceList[n] == 0) {
+                mDeviceList[n] = device;
+                ++mDeviceCount;
                 break;
             }
         }
-        CriticalSection_leave(&m_lock);
+        CriticalSection_leave((LockState*)&mCriticalSection);
     }
 }
 

@@ -11,7 +11,7 @@
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ??$do_fill@PAUAnalysisInfo@Text@EA@@U123@@?$fill_imp@$0A@@eastl@@SAXPAUAnalysisInfo@Text@EA@@0ABU234@@Z  00a177f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?GetPropertyAsChar16Ptr@ConfigurationInterface@@UAEPAXI@Z  00a186e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?GetPropertyAsChar8Ptr@ConfigurationInterface@@UAEPAXI@Z  00a18720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioResourceConfiguration.cpp  ?ReadString16FromStream@@YG_NPAVIStream@IO@EA@@PAUWString16@@@Z  00a18d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioResourceConfiguration.cpp  ?ReadString@ResourceConfiguration@Audio@EA@@QAE_NPAVIStream@IO@3@AAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00a18d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?AddLegacyPropertyTypes@FactoryConfiguration@Audio@EA@@QAEXXZ  00a18d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?IncludesConfigurationEntry@ConfigurationInterface@@QAEHI@Z  00a176c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?SetParent@ResourceConfiguration@Audio@EA@@QAEXPAV123@@Z  00a17820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -19,7 +19,7 @@
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?GetPropertyAsKeyInstance@ConfigurationInterface@@UAE_NIPAI@Z  00a17520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ??1FactoryConfigurationObj@@QAE@XZ  00a19e00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ??1ResourceConfigurationDtor@@QAE@XZ  00a17910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioResourceConfiguration.cpp  ?ReadString8FromStream@@YG_NPAVIStream@IO@EA@@PAUString8Buffer@@@Z  00a17a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioResourceConfiguration.cpp  ?ReadString@ResourceConfiguration@Audio@EA@@QAE_NPAVIStream@IO@3@AAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00a17a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?GetPropertyIDs@ConfigurationInterface@@UAEXPAUConfigurationPropertySet@@_N@Z  00a18760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?CreateResource@FactoryConfiguration@Audio@EA@@UAE_NPAVRecord@ResourceMan@3@PAPAVResource@53@PAXI@Z  00a17c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?HasProperty@ConfigurationInterface@@UAE_NI@Z  00a187f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

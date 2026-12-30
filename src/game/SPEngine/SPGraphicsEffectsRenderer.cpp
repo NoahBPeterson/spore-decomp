@@ -659,8 +659,27 @@ struct R70 {
     R70* mabc0(const R70& src);   // 0x6eabc0 copy ctor
     R70* mac80(const R70& src);   // 0x6eac80 assign
 };
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+struct TexSlot;
+struct ModelSlot;
+struct IndexRange_006ea030 {
+    ushort* mpBegin;
+    ushort* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ushort operator[](int i) const { return mpBegin[i]; }
+};
 struct S6 {
-    char mBytes[0x380];
+    char mReserved0[0x48];
+    TexSlot* mTextures;                    // +0x48
+    char mReserved4c[0x5c - 0x4c];
+    IndexRange_006ea030 mActiveTextures;   // +0x5c
+    char mReserved64[0x174 - 0x64];
+    ModelSlot* mModels;                    // +0x174
+    char mReserved178[0x188 - 0x178];
+    IndexRange_006ea030 mActiveModels;     // +0x188
+    char mReserved190[0x1b8 - 0x190];
+    SingleEntryVector mSingleModels;       // +0x1b8
+    char mReserved1c0[0x380 - 0x1c0];
 
     // 0x6ea030 render pass A
     void m030(int a, int b, int c);
@@ -4759,71 +4778,93 @@ void S5::m9d50(void* out)
     mViewerState.mbCursorRayPending = 0;
 }
 
-// @ 0x006ea030
-__declspec(noinline) void S6::m030(int a, int b, int c)
+struct Ident4x4_006eae40 { Vector4 r[4]; };
+
+extern int g_16f96a0;                 // 0x016f96a0
+extern Ident4x4_006eae40 g_16fa4f0;   // 0x016fa4f0
+// Makes the identity the current transform.
+static __forceinline void SetIdentityTransform()
 {
-    char* self = (char*)this;
-    void* mm = SP::MaterialManager();
-    int debugMat = (int)((int(__thiscall*)(void*, int))VFN(mm, 0x28))(mm, 0);
-    if (!ViewerAt(b)->BeginUpdate())
+    Ident4x4_006eae40 identity;
+    identity.r[0].m = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    identity.r[1].m = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    identity.r[2].m = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    identity.r[3].m = _mm_setzero_ps();
+    g_softStateDirty |= 1;
+    g_16f96a0 = 4;
+    g_16fa380 = &g_16fa4f0;
+    g_16fa4f0 = identity;
+}
+struct BoxMaterials_006ea030 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual int GetMaterial(uint32_t id);   // +0x28
+};
+static __forceinline void DrawBox(const EA::Swarm::cBoundingBox& box, int material, const float& color, int arg)
+{
+    BuildMatrix4x4((float*)&box, (void*)material, *(const int*)&color, (void*)arg);
+}
+static __forceinline void InflateBox(EA::Swarm::cBoundingBox& box, float amount)
+{
+    if (box.IsMutable()) {
+        box.mMin.x -= amount; box.mMin.y -= amount; box.mMin.z -= amount;
+        box.mMax.x += amount; box.mMax.y += amount; box.mMax.z += amount;
+    }
+}
+struct BoxCopy_006ea030 {
+    cSPVector3 mMin;
+    cSPVector3 mMax;
+    BoxCopy_006ea030(const float* minimum, const float* maximum)
+        : mMin(minimum[0], minimum[1], minimum[2]), mMax(maximum[0], maximum[1], maximum[2]) {}
+    EA::Swarm::cBoundingBox& Box() { return *(EA::Swarm::cBoundingBox*)this; }
+};
+// @ 0x006ea030
+// Draws the boxes of all active effects, in a color for each kind.
+__declspec(noinline) void S6::m030(int, int region, int arg)
+{
+    BoxMaterials_006ea030* const materials = (BoxMaterials_006ea030*)SP::MaterialManager();
+    const uint32_t id = EA::Hash::FNV1_String8("GenericStatic", 0x811c9dc5, 1);
+    const int material = materials->GetMaterial(id);
+    if (!ViewerAt(region)->BeginUpdate())
         return;
     pushShaderDataNull();
-    int n = (*(int*)(self + 0x60) - *(int*)(self + 0x5c)) >> 1;
-    for (int i = 0; i < n; i++) {
-        int e = *(ushort*)(*(int*)(self + 0x5c) + i * 2) * 0x70 + *(int*)(self + 0x48);
-        if ((*(uchar*)(e + 0x12) & 4) == 0)
-            f6e6ee0((void*)(e + 0x30), debugMat, g1533c98, c);
+    SetIdentityTransform();
+    for (int i = 0, count = mActiveTextures.size(); i < count; ++i) {
+        const TexSlot& slot = mTextures[mActiveTextures[i]];
+        if (!(slot.mFlags & 4))
+            DrawBox((const EA::Swarm::cBoundingBox&)slot.mBox, material, g1533c98, arg);
     }
-    n = (*(int*)(self + 0x60) - *(int*)(self + 0x5c)) >> 1;
-    for (int i = 0; i < n; i++) {
-        int e = *(ushort*)(*(int*)(self + 0x5c) + i * 2) * 0x70 + *(int*)(self + 0x48);
-        if ((*(uchar*)(e + 0x12) & 4) != 0)
-            f6e6ee0((void*)(e + 0x30), debugMat, g1533c9c, c);
+    for (int i = 0, count = mActiveTextures.size(); i < count; ++i) {
+        const TexSlot& slot = mTextures[mActiveTextures[i]];
+        if ((slot.mFlags & 4))
+            DrawBox((const EA::Swarm::cBoundingBox&)slot.mBox, material, g1533c9c, arg);
     }
-    n = (*(int*)(self + 0x18c) - *(int*)(self + 0x188)) >> 1;
-    for (int i = 0; i < n; i++) {
-        int e = *(ushort*)(*(int*)(self + 0x188) + i * 2) * 0x70 + *(int*)(self + 0x174);
-        if ((*(uchar*)(e + 0x12) & 4) == 0) {
-            float box[6];
-            box[0] = *(float*)(e + 0x2c); box[1] = *(float*)(e + 0x30); box[2] = *(float*)(e + 0x34);
-            box[3] = *(float*)(e + 0x38); box[4] = *(float*)(e + 0x3c); box[5] = *(float*)(e + 0x40);
-            float d = *(float*)(*(int*)(e + 0x28) + 0x68) * *(float*)(e + 0x44);
-            if (box[0] != g1533c74 && box[0] != -g1533c74) {
-                box[0] -= d; box[1] -= d; box[2] -= d;
-                box[3] += d; box[4] += d; box[5] += d;
-            }
-            f6e6ee0(box, debugMat, g1533c98, c);
+    for (int i = 0, count = mActiveModels.size(); i < count; ++i) {
+        const ModelSlot& slot = mModels[mActiveModels[i]];
+        if (!(slot.mFlags & 4)) {
+            BoxCopy_006ea030 box(slot.mMin, slot.mMax);
+            InflateBox(box.Box(), slot.mpModel->mBoundingRadius * slot.mScale);
+            DrawBox(box.Box(), material, g1533c98, arg);
         }
     }
-    n = (*(int*)(self + 0x18c) - *(int*)(self + 0x188)) >> 1;
-    for (int i = 0; i < n; i++) {
-        int e = *(ushort*)(*(int*)(self + 0x188) + i * 2) * 0x70 + *(int*)(self + 0x174);
-        if ((*(uchar*)(e + 0x12) & 4) != 0) {
-            float box[6];
-            box[0] = *(float*)(e + 0x2c); box[1] = *(float*)(e + 0x30); box[2] = *(float*)(e + 0x34);
-            box[3] = *(float*)(e + 0x38); box[4] = *(float*)(e + 0x3c); box[5] = *(float*)(e + 0x40);
-            float d = *(float*)(*(int*)(e + 0x28) + 0x68) * *(float*)(e + 0x44);
-            if (box[0] != g1533c74 && box[0] != -g1533c74) {
-                box[0] -= d; box[1] -= d; box[2] -= d;
-                box[3] += d; box[4] += d; box[5] += d;
-            }
-            f6e6ee0(box, debugMat, g1533ca0, c);
+    for (int i = 0, count = mActiveModels.size(); i < count; ++i) {
+        const ModelSlot& slot = mModels[mActiveModels[i]];
+        if ((slot.mFlags & 4)) {
+            BoxCopy_006ea030 box(slot.mMin, slot.mMax);
+            InflateBox(box.Box(), slot.mpModel->mBoundingRadius * slot.mScale);
+            DrawBox(box.Box(), material, g1533ca0, arg);
         }
     }
-    n = (*(int*)(self + 0x1bc) - *(int*)(self + 0x1b8)) / 0x68;
-    for (int i = 0; i < n; i++) {
-        int e = *(int*)(self + 0x1b8) + i * 0x68;
-        if (*(uchar*)(e + 0x50) != 0 && *(int*)e != 0) {
-            float box[6];
-            int v = *(int*)e;
-            box[0] = *(float*)(v + 0x50); box[1] = *(float*)(v + 0x54); box[2] = *(float*)(v + 0x58);
-            box[3] = *(float*)(v + 0x5c); box[4] = *(float*)(v + 0x60); box[5] = *(float*)(v + 0x64);
-            ((EA::Swarm::cBoundingBox*)box)->Transform(*(const EA::Swarm::cTransform*)(e + 0x18));
-            f6e6ee0(box, debugMat, g1533ca4, c);
+    for (int i = 0, count = mSingleModels.size(); i < count; ++i) {
+        if (mSingleModels[i].mActive && mSingleModels[i].mModel) {
+            const float* const bounds = (const float*)&mSingleModels[i].mModel->mBounds;
+            BoxCopy_006ea030 box(bounds, bounds + 3);
+            box.Box().Transform(*(const EA::Swarm::cTransform*)(mSingleModels[i].mReserved04 + 0x14));
+            DrawBox(box.Box(), material, g1533ca4, arg);
         }
     }
     FUN_00777c10();
-    ViewerAt(b)->EndUpdate();
+    ViewerAt(region)->EndUpdate();
 }
 
 struct DrawStats;
@@ -5269,8 +5310,6 @@ void S6::mad40(int idx, void* xf)
         }
     }
 }
-
-struct Ident4x4_006eae40 { Vector4 r[4]; };
 
 // @ 0x006eae40
 int EffectsRenderer::ReleaseAndDrawModelBuffer()
