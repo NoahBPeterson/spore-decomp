@@ -8,11 +8,13 @@ extern "C" char g_1494378[];
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/Server.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cGameNounManager.h"
 #include "EA/Trace/LogReporterVector.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/cStarManager.h"
+#include "SP/cEmpire.h"
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
 #include <new>
@@ -47,41 +49,46 @@ namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 // unnamed retail callees and globals (address in the comment)
 uint32_t gLoyaltyBoostEntryType;      // 0x016da84c
 uint32_t gBioProtectionEntryType;      // 0x016da858
-extern uint32_t g_3f10658;      // 0x03f10658
 
 // ---- items of slice s00fe68a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int uintptr_t;
 class tBadgeVec;  // defined in SPGonzago/_at_00fe0000.cpp
 bool   __cdecl FUN_00fe3b90(tBadgeVec* pBadges);                  // 0x00fe3b90
 struct Rec1021230 {
-    void* f_00c30f90();                  // 0x00c30f90
-    void* f_004df550();                  // 0x004df550
-    void* f_00fdf5f0();                  // 0x00fdf5f0
-    bool  f_00bb9c00();                  // 0x00bb9c00
-    bool  f_00bb9bd0();                  // 0x00bb9bd0
-    void  f_00b962d0(void* src);         // 0x00b962d0
-    void  f_00a17a70(void* a, void* b, void* c);// 0x00a17a70  rbtree insert
     struct InsertTag { char c; };
     __declspec(noalias) void  f_00a17a70(void* out, void* key, InsertTag t);// 0x00a17a70  rbtree insert (pair out, key, by-value tag)
-    void* f_00d01790(int n);             // 0x00d01790
-    void* f_00e012b0(unsigned id);       // 0x00e012b0
-    void  f_00f13890();                  // 0x00f13890
-    void  f_00f138c0();                  // 0x00f138c0
-    void* f_00f13810();                  // 0x00f13810
-    void  f_0093a560(int a, int b);      // 0x0093a560  Stopwatch ctor
-    void  f_0093a1a0(int units);         // 0x0093a1a0  Stopwatch::SetUnits
-    void  f_00b32250(unsigned id);       // 0x00b32250  DecPauseGate
-    void* f_008105b0(unsigned id, int b);// 0x008105b0  FindWindowByID
     void  GetPosition();                 // 0x00c8b360  cStar::GetPosition (ecx only)
 };
-extern uint32_t g_3f10658;      // 0x03f10658
-#define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct Vec {                    // eastl vector header; erased through the real vector's out-of-line erase
     EA::AutoRefCount<EA::Trace::ILogReporter>* mBegin;     // +0x00
     EA::AutoRefCount<EA::Trace::ILogReporter>* mEnd;       // +0x04
     EA::AutoRefCount<EA::Trace::ILogReporter>* mCapacity;  // +0x08
     uint32_t mPad0c;            // +0x0c
     uint32_t mPad10;            // +0x10
+};
+struct EmpireFlagsView {
+    char     mPad[0x50];        // cEmpire.h lays mFlags at +0x4d due to unsigned char[4]; retail eastl::bitset<10> is 4-byte aligned at +0x50
+    uint32_t mFlags;            // +0x50
+};
+struct EmpireMapNode {
+    void*        mpRight;       // +0x00
+    void*        mpLeft;        // +0x04
+    void*        mpParent;      // +0x08
+    uint32_t     mColor;        // +0x0c
+    void*        mId;           // +0x10
+    SP::cEmpire* mpEmpire;      // +0x14
+};
+struct EmpirePtrList {
+    SP::cEmpire** mpBegin;      // +0x00
+    SP::cEmpire** mpEnd;        // +0x04
+};
+struct PlanetColonyEntry {
+    uint32_t mTypeId;           // +0x00
+    uint32_t mData[10];         // +0x04..+0x2b (sizeof == 44)
+};
+struct PlanetColonyRecord {
+    char               mHeader[0x134];
+    PlanetColonyEntry* mEntriesBegin;  // +0x134 (308)
+    PlanetColonyEntry* mEntriesEnd;    // +0x138 (312)
 };
 struct RbIter {
     void* mpNode;
@@ -189,18 +196,18 @@ void cCachedEventData::RebuildInactivePlayersCache()
     s->mSizeByte = 0;
     s->mField14 = 0;
 
-    void* cur = SP::GetPlayerEmpire();
-    void* sm  = SP::StarManager();
-    void* all = ((tStarManager_s00ba_6430*)sm)->GetBadgeTree();
+    SP::cEmpire* playerEmpire = SP::GetPlayerEmpire();
+    SP::cStarManager* starMgr = SP::StarManager();
+    Rbtree* allEmpires = (Rbtree*)((tStarManager_s00ba_6430*)starMgr)->GetBadgeTree();
 
-    char* it  = *(char**)((char*)all + 8);
-    char* end = (char*)all + 4;
+    EmpireMapNode* it  = (EmpireMapNode*)allEmpires->mNode2;
+    EmpireMapNode* end = (EmpireMapNode*)&allEmpires->mNode;
     while (it != end) {
-        void* rec = *(void**)(it + 0x14);
-        void* id  = *(void**)(it + 0x10);
-        if (rec != cur) {
-            uint32_t flags = *(uint32_t*)((char*)rec + 0x50);
-            bool inactive = ((flags >> 6) & 1) != 0;
+        SP::cEmpire* empire = it->mpEmpire;
+        void* id = it->mId;
+        if (empire != playerEmpire) {
+            uint32_t flags = ((EmpireFlagsView*)empire)->mFlags;
+            bool inactive = ((flags >> SP::cEmpire::kIsPlayerControlled) & 1) != 0;
             if (inactive) {
                 char result[8];
                 Rec1021230::InsertTag tag;
@@ -208,7 +215,7 @@ void cCachedEventData::RebuildInactivePlayersCache()
                 ((Rec1021230*)s)->f_00a17a70(result, &id, tag);
             }
         }
-        it = (char*)RBTreeIncrement((RBNode*)it);
+        it = (EmpireMapNode*)RBTreeIncrement((RBNode*)it);
     }
 }
 
@@ -300,110 +307,75 @@ void cCachedEventData::RebuildAllyColonyPlanetCache()
     Vec* v = &mPlayerAllyColonyPlanets;
     ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
 
-    void* empire = SP::GetPlayerEmpire();
+    SP::cEmpire* empire = SP::GetPlayerEmpire();
     if (empire == 0)
         return;
 
-    void* list = ((cEmpire_s0108_db30*)empire)->GetShipList();
-    int count = (int)((*(void***)((char*)list + 4) - *(void***)list));
+    EmpirePtrList* list = (EmpirePtrList*)((cEmpire_s0108_db30*)empire)->GetShipList();
+    int count = (int)(list->mpEnd - list->mpBegin);
     for (int i = 0; i < count; ++i) {
-        void* e = (*(void***)list)[i];
-        if (e == empire)
+        SP::cEmpire* ally = list->mpBegin[i];
+        if (ally == empire)
             continue;
-        void* sm = SP::StarManager();
-        if (e == ((cStarManager_s00ba_8830*)sm)->GetByFieldID())
+        SP::cStarManager* sm = SP::StarManager();
+        if (ally == ((cStarManager_s00ba_8830*)sm)->GetByFieldID())
             continue;
-        ((SP::cEmpire_s00c3_3ab0*)e)->CollectColonizable_344f0((EVec*)v, 0);
+        ((SP::cEmpire_s00c3_3ab0*)ally)->CollectColonizable_344f0((EVec*)v, 0);
     }
 }
-namespace SP { class cStarManager; }
-namespace SP { SP::cStarManager * StarManager(); }
-namespace SP { class cEmpire; }
-namespace SP { SP::cEmpire * GetPlayerEmpire(); }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-struct il2c_fr0_s00fe6e40 {
-    int v_l16;
-    int v_l12;
-    int v_l8[2];
-};
-struct il2c_vc0_s00fe6e40 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
-    virtual void s9(int, int);
-};
-extern "C" unsigned char g_016da84c[];
-extern "C" unsigned char g_016da858[];
-extern "C" unsigned char g_016dc798[];
-struct C_00a17a70_s00fe6e40 { void FUN_00a17a70(unsigned int, unsigned int, unsigned int); };
-struct C_00b962d0_s00fe6e40 { void FUN_00b962d0(unsigned int); };
 // @ 0x00fe6e40
 void cCachedEventData::RebuildPlayerColonyPlanetCache()
 {
-    il2c_fr0_s00fe6e40 fr0;
-    int t1005 = (int)SP::GetPlayerEmpire();
-    if (t1005 != 0) {
-        int t1013 = (int)this + 44;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)t1013)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)*(int*)t1013, (EA::AutoRefCount<EA::Trace::ILogReporter>*)*(int*)((char*)this + 48));
-        ((SP::cEmpire_s00c3_3ab0*)t1005)->CollectColonizable_344f0((EVec *)t1013, (void *)0);
-        int t1023 = (int)this + 172;
-        ((WorldMapStorage*)t1023)->DoNukeSubtree((eastl::rbtree_node_base*)*(int*)((char*)t1023 + 12));
-        int t1028 = t1023 + 4;
-        *(int*)t1028 = t1028;
-        *(int*)((char*)t1023 + 8) = t1028;
-        *(int*)((char*)t1023 + 12) = 0;
-        *(unsigned char*)((char*)t1023 + 16) = 0;
-        *(int*)((char*)t1023 + 20) = 0;
+    SP::cEmpire* playerEmpire = SP::GetPlayerEmpire();
+    if (playerEmpire != 0) {
+        typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> tRefVector;
+        Vec* const pColonies = &mColonizedPlanetList;
+        ((tRefVector*)pColonies)->erase(pColonies->mBegin, mColonizedPlanetList.mEnd);
+        ((SP::cEmpire_s00c3_3ab0*)playerEmpire)->CollectColonizable_344f0((EVec*)pColonies, 0);
+
+        Rbtree* const pLocalEmpires = &mLocalEmpires;
+        pLocalEmpires->Nuke();
+        pLocalEmpires->mNode = &pLocalEmpires->mNode;
+        pLocalEmpires->mNode2 = &pLocalEmpires->mNode;
+        pLocalEmpires->mRoot = 0;
+        pLocalEmpires->mSizeByte = 0;
+        pLocalEmpires->mField14 = 0;
+
         SP::StarManager();
-        int t1033 = *(int*)((char*)(*(int*)g_016dc798) + 16);
-        if (t1033 != 0) {
-            ((il2c_vc0_s00fe6e40*)t1033)->s9(66127448, ((int)&fr0.v_l12));
+        SP::cPropertyList* pProperties = ((cUniverseTuning*)gSimUniverse)->mpProperties;
+        if (pProperties != 0) {
+            const EA::Variant* pProp;
+            pProperties->GetProperty(0x03f10658, &pProp);
         }
+
         mLoyaltyBoostedPlanetCount = 0;
         mBioProtectedPlanetCount = 0;
-        int t1042 = (*(int*)((char*)t1013 + 4) - *(int*)t1013) >> 2;
-        if (t1042 > 0) {
-            fr0.v_l16 = *(volatile int*)t1013;
-            fr0.v_l12 = t1042;
-            do {
-                int t1046 = *(int*)fr0.v_l16;
-                int t1055 = (*(int*)((char*)t1046 + 312) - *(int*)((char*)t1046 + 308)) / 44;
-                if (t1055 > 0) {
-                    int t1056 = 0;
-                    do {
-                        int t1058 = *(int*)((char*)t1056 + *(int*)((char*)t1046 + 308));
-                        if (t1058 == (int)(*(int*)g_016da84c)) {
-                            mLoyaltyBoostedPlanetCount += 1;
-                        } else if (t1058 == (int)(*(int*)g_016da858)) {
-                            mBioProtectedPlanetCount += 1;
-                        }
-                        t1056 = t1056 + 44;
-                        t1055 = t1055 - 1;
-                    } while (t1055 != 0);
-                }
-                fr0.v_l16 = (int)(fr0.v_l16 + 4);
-                fr0.v_l12 = (int)(fr0.v_l12 - 1);
-            } while (fr0.v_l12 != 0);
+        int planetCount = (int)(pColonies->mEnd - pColonies->mBegin);
+        for (int i = 0; i < planetCount; ++i) {
+            PlanetColonyRecord* pPlanet = ((PlanetColonyRecord**)mColonizedPlanetList.mBegin)[i];
+            int entryCount = (int)(pPlanet->mEntriesEnd - pPlanet->mEntriesBegin);
+            if (entryCount > 0) {
+                int j = 0;
+                do {
+                    uint32_t entryType = pPlanet->mEntriesBegin[j].mTypeId;
+                    if (entryType == gLoyaltyBoostEntryType) {
+                        ++mLoyaltyBoostedPlanetCount;
+                    } else if (entryType == gBioProtectionEntryType) {
+                        ++mBioProtectedPlanetCount;
+                    }
+                    ++j;
+                    --entryCount;
+                } while (entryCount != 0);
+            }
         }
-        int t1059 = *(int*)((char*)this + 104);
-        if (t1059 != *(int*)((char*)this + 108)) {
-            do {
-                int t1061 = (int)((SP::cGameNounManager*)*(int*)t1059)->GetAvatar();
-                *(unsigned char*)&(fr0.v_l12) = 0;
-                fr0.v_l16 = t1061;
-                ((C_00a17a70_s00fe6e40*)t1023)->FUN_00a17a70((unsigned int)((int)&fr0.v_l8), (unsigned int)((int)&fr0.v_l16), (unsigned int)fr0.v_l12);
-                t1059 = t1059 + 4;
-            } while (t1059 != *(int*)((char*)this + 108));
+
+        for (tStarRef* it = (tStarRef*)mNearbyEmpireStars.mBegin; it != (tStarRef*)mNearbyEmpireStars.mEnd; ++it) {
+            pLocalEmpires->insert((uint32_t)((SP::cGameNounManager*)it->mpObject)->GetAvatar());
         }
-        int t1071 = (int)this + 200;
-        ((C_00b962d0_s00fe6e40*)t1071)->FUN_00b962d0(t1023);
-        int t1076 = (int)((int)this + 148); int& ax1 = t1076;
-        int t1077 = *(int*)((char*)this + 152);
-        _ReadWriteBarrier();
-        RbIter first = { (void*)t1077 };
-        RbIter last = { (void*)ax1 };
-        ((cCachedEventData*)t1071)->InsertRange(first, last);
+
+        *(T_00b962d0*)&mActiveEmpires = *(const T_00b962d0*)pLocalEmpires;
+        ((cCachedEventData*)&mActiveEmpires)->InsertRange(mNearbyEmpires.begin(), mNearbyEmpires.end());
     }
 }
 
@@ -514,21 +486,19 @@ void cCachedEventData::Init()
     Flush();
     Prime();
 
-    void* server = SP::MessageServer();
+    EA::Messaging::Server* server = SP::MessageServer();
 
     // the embedded message handler at +0x04 registers this object with the server
     EA::Messaging::AutoHandler* h = (EA::Messaging::AutoHandler*)&mpHandlerServer;
-    h->mpServer = (EA::Messaging::Server*)server;
+    h->mpServer = server;
     h->mpHandler = (EA::Messaging::IHandler*)this;
     h->mpIdArray = (unsigned int*)g_1494378;
     h->mnIdArrayCount = 5;
     h->mnPriority = 0;
 
-    typedef void (__thiscall* Fn)(void*, void*, uint32_t);
     if (h->mpServer != 0 && h->mpHandler != 0) {
-        for (uint32_t i = 0; i < 0x14; i += 4) {
-            uint32_t fn = *(uint32_t*)((int)g_1494378 + i);
-            ((Fn)VF(server, 0x24))(server, this, fn);
+        for (unsigned int i = 0; i < 5u; ++i) {
+            server->AddHandler((EA::Messaging::IHandler*)this, ((unsigned int*)g_1494378)[i]);
         }
     }
 }
