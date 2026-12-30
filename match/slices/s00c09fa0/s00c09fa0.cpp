@@ -16,6 +16,7 @@
 //
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 #pragma intrinsic(sin, cos)
 
@@ -24,32 +25,28 @@
 inline void* operator new(unsigned int, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
 
-// float -> int rounding up (the module's asm helper; cvtss2si + cmovb)
-__forceinline int CeilToInt(float f)
-{
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        add      ecx, 1
-        ucomiss  xmm1, xmm0
-        cmovb    eax, ecx
-    }
-}
-
-// float -> int, current rounding mode (the module's asm helper)
-__forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
+#define CeilToInt SseCeilToInt
+#define RoundToInt SseRoundToInt
 
 struct Vector3 {
     float x, y, z;
     Vector3() {}
+    Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
     Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    void Set(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+    Vector3 Cross(const Vector3& b) const
+    {
+        return Vector3(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
+    }
+    Vector3 operator+(const Vector3& b) const { return Vector3(x + b.x, y + b.y, z + b.z); }
+    Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
     static const Vector3 ZERO;     // 0x0168d844
 };
 struct Quaternion {
     float x, y, z, w;
     Quaternion() {}
+    Quaternion(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
+    void Set(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
     Quaternion(const Quaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
 };
 struct Matrix3 {
@@ -61,8 +58,60 @@ struct Matrix3 {
         m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
         m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
     }
-    static const Matrix3 IDENTITY; // 0x0168d8d4
+    static const Matrix3 IDENTITY_0168d8d4; // 0x0168d8d4, this unit's own copy (SPWeaponsView.cpp has another at 0x0169b024)
 };
+
+// Half-angle rotation about an axis, and the quaternion product.
+inline Quaternion AxisAngle(const Vector3& axis, float angle)
+{
+    float h = angle * 0.5f;
+    float s = sinf(h);
+    float c = cosf(h);
+    return Quaternion(axis.x * s, axis.y * s, axis.z * s, c);
+}
+inline Quaternion Multiply(const Quaternion& a, const Quaternion& b)
+{
+    const Vector3& av = *(const Vector3*)&a.x;
+    const Vector3& bv = *(const Vector3*)&b.x;
+    Quaternion r;
+    Vector3& rv = *(Vector3*)&r.x;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    rv.Set(bv * a.w + av * b.w + rv);
+    float d = a.y * b.y;   // summed in this order: y, z, x
+    d += a.z * b.z;
+    d += a.x * b.x;
+    r.w = a.w * b.w - d;
+    return r;
+}
+inline Quaternion operator*(const Quaternion& a, const Quaternion& b) { return Multiply(a, b); }
+
+// yy is set before xx so that it comes first in the compiler's operand order.
+inline Matrix3 MatrixFromQuaternion(const Quaternion& q)
+{
+    float yy = 0.0f;
+    float xx = q.x * q.x;
+    yy = q.y * q.y;
+    float zz = q.z * q.z;
+    float xy = q.y * q.x;
+    float xz = q.z * q.x;
+    float yz = q.z * q.y;
+    float wx = q.w * q.x;
+    float wy = q.w * q.y;
+    float wz = q.w * q.z;
+    Matrix3 r;
+    r.m[0] = 1.0f - (zz + yy) * 2.0f;
+    r.m[1] = (wz + xy) * 2.0f;
+    r.m[2] = (xz - wy) * 2.0f;
+    r.m[3] = (xy - wz) * 2.0f;
+    r.m[4] = 1.0f - (zz + xx) * 2.0f;
+    r.m[5] = (wx + yz) * 2.0f;
+    r.m[6] = (wy + xz) * 2.0f;
+    r.m[7] = (yz - wx) * 2.0f;
+    r.m[8] = 1.0f - (xx + yy) * 2.0f;
+    return r;
+}
 
 inline Matrix3 QuaternionToMatrix(const Quaternion& q)
 {
@@ -97,7 +146,11 @@ struct cSPTransform {
     Matrix3 mRotation;
     __forceinline cSPTransform() : mnFlags(0), mnTransformCount(0), mOffset(Vector3::ZERO), mfScale(1.0f)
     {
-        mRotation = Matrix3(Matrix3::IDENTITY);
+        struct V3 { float x, y, z; V3(float a, float b, float c) : x(a), y(b), z(c) {} };
+        const float* p = Matrix3::IDENTITY_0168d8d4.m;
+        *(V3*)&mRotation.m[0] = V3(p[0], p[1], p[2]);
+        *(V3*)&mRotation.m[3] = V3(p[3], p[4], p[5]);
+        *(V3*)&mRotation.m[6] = V3(p[6], p[7], p[8]);
     }
     cSPTransform& SetOffset(const Vector3& v) { mOffset = v; mnFlags |= 4; mnTransformCount++; return *this; }
     cSPTransform& SetRotation(const Matrix3& r) { mRotation = r; mnFlags |= 2; mnTransformCount++; return *this; }
@@ -153,7 +206,9 @@ namespace SP { IObjectTemplateDB* ObjectTemplateDB(); }   // 0x0067cb40
 struct cPlanetModel {
     Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* pos, const Vector3* dir);  // 0x00b7f250
     Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* pos);                      // 0x00b7f190
+    Quaternion  BuildSurfaceOrientation(const Vector3& pos);                                       // 0x00b7f190
     Vector3*    ProjectToSurface(Vector3* out, const Vector3* pos, int flag);                      // 0x00b82970
+    Vector3     ProjectToSurface(const Vector3& pos, int flag);                                    // 0x00b82970
 };
 namespace SP { cPlanetModel* PlanetModel(); }          // 0x00b3d350
 
@@ -226,12 +281,27 @@ struct cCreatureObject {
     virtual void OnHerdReset();                       // +0xd0
 };
 
-struct cCreatureAnimal : cCreatureObject {
-    uint32_t pad004[(0x2a8 - 4) / 4];
+// The bases of cCreatureAnimal at 0x00, 0x34, 0x58, 0xc0 and 0x5a8.
+struct cCreatureHead : cCreatureObject {
+    uint32_t pad004[(0x34 - 4) / 4];
+};
+struct cCreatureSub34 {
+    virtual void s00();
+    uint32_t pad038[(0x58 - 0x38) / 4];
+};
+struct cInteractionAgent {
+    virtual void a00();
+    uint32_t pad05c[(0xc0 - 0x5c) / 4];
+};
+struct cCreatureLocomotive : ILocomotive {
+    uint32_t pad0c4[(0x2a8 - 0xc4) / 4];
     float    f2a8;                                    // +0x2a8
     uint32_t pad2ac;
     int      f2b0;                                    // +0x2b0
-    uint32_t pad2b4[(0x5e0 - 0x2b4) / 4];
+    uint32_t pad2b4[(0x5a8 - 0x2b4) / 4];
+};
+struct cCreatureAnimal : cCreatureHead, cCreatureSub34, cInteractionAgent, cCreatureLocomotive, ICombatant {
+    uint32_t pad5ac[(0x5e0 - 0x5ac) / 4];
     float    mScaleBase;                              // +0x5e0
     uint32_t pad5e4[(0xb20 - 0x5e4) / 4];
     cSpeciesProfile* mpSpeciesProfile;                // +0xb20
@@ -278,7 +348,7 @@ struct AnimalVector {
     cCreatureAnimalPtr* mpEnd;
     cCreatureAnimalPtr* mpCapacity;
     uint32_t mAllocator;
-    void DoInsertValue(cCreatureAnimalPtr* position, const cCreatureAnimalPtr& value);   // 0x00aea5d0
+    __declspec(noalias) void DoInsertValue(cCreatureAnimalPtr* position, const cCreatureAnimalPtr& value);   // 0x00aea5d0
     void push_back(const cCreatureAnimalPtr& value)
     {
         if (mpEnd < mpCapacity)
@@ -312,7 +382,9 @@ struct RandomLCG {
 extern RandomLCG g_mathRandom;                         // 0x01601760
 
 Quaternion* __cdecl QuaternionFromMatrix33(Quaternion* out, const Matrix3* m, float eps);    // 0x00472b80
+Quaternion  __cdecl QuaternionFromMatrix33(const Matrix3& m, float eps);                     // 0x00472b80
 Vector3*    __cdecl RotateVector(Vector3* out, const Vector3* v, const Quaternion* q);       // 0x0059aed0
+Vector3     __cdecl RotateVector(const Vector3& v, const Quaternion& q);                     // 0x0059aed0
 float       __cdecl PlayAvatarSpawn(uint32_t id);                                            // 0x00c0b440
 void        __cdecl InitAnimalTuning(cCreatureAnimal* a);                                    // 0x00c035f0
 
@@ -331,40 +403,64 @@ inline double RandomRange(double lo, double hi)
 {
     double v = g_mathRandom.RandomDoubleUniform() * (hi - lo) + lo;
     if (v >= hi)
-        v = hi;
-    else if (lo > v)
-        v = lo;
+        return hi;
+    if (lo > v)
+        return lo;
     return v;
+}
+
+// Inlined in 0x00c09fa0. AdultFraction does the same as 0x00c033d0, StrengthRating the same as 0x00c02710.
+__forceinline float AdultFraction(cSpeciesArchetype* archetype)
+{
+    float result = g_defaultAdultFrac;
+    if (archetype != 0) {
+        PropertyList* list = archetype->mpPropList;
+        if (list != 0) {
+            Property* prop;
+            if (list->GetProperty(0xe6f2fce8, prop) && prop->mnType == 0xd) {
+                float v = *prop->GetValueFloat();
+                result = v;
+                if (v < 0.0f)
+                    result = g_defaultAdultFrac;
+            }
+        }
+    }
+    return result;
+}
+__forceinline float ProfileRating(const cSpeciesProfile* profile)
+{
+    return (profile->mStat5b0 + profile->mStat56c) * 0.1f;
+}
+__forceinline int StrengthRating(float f)
+{
+    float local = f * 0.1f;
+    cSpeciesProfile* avatar = SpeciesManager()->GetAvatarProfile();
+    if (avatar != 0)
+        local = (f - ProfileRating(avatar)) * 0.1f + 5.0f;
+    int r = RoundToInt(local);
+    if (r < 0)
+        return 0;
+    if (r > 10)
+        r = 10;
+    return r;
 }
 
 // @ 0x00c09fa0
 void __cdecl SpawnHerdAnimals(const Vector3* pos, cSpeciesProfile* species, int count, float babyFrac,
                               cHerd* herd)
 {
+    struct OrientationArgument : Quaternion {
+        OrientationArgument(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+    };
     SP::ObjectTemplateDB()->Preload(species->mTemplateKey, 1);
     IPlacement* placement = SimManager()->GetPlacement(1);
 
-    // spawn frame: two quarter-turn half-angle rotations combined
-    float half = g_spawnAngle * 0.5f;
-    Quaternion q1;
-    double s1 = sin(half);
-    q1.x = (float)(g_spawnAxisA.x * s1);
-    q1.y = (float)(g_spawnAxisA.y * s1);
-    q1.z = (float)(s1 * g_spawnAxisA.z);
-    q1.w = (float)cos(half);
-    Quaternion q2;
-    float s2 = (float)sin(half);
-    q2.x = s2 * g_spawnAxisB.x;
-    q2.y = s2 * g_spawnAxisB.y;
-    q2.z = s2 * g_spawnAxisB.z;
-    q2.w = (float)cos(half);
-    Quaternion q;
-    q.x = (q1.w * q2.x + q2.w * q1.x) + (q2.z * q1.y - q2.y * q1.z);
-    q.y = (q2.y * q1.w + q2.w * q1.y) + (q1.z * q2.x - q2.z * q1.x);
-    q.z = (q2.z * q1.w + q2.w * q1.z) + (q2.y * q1.x - q1.y * q2.x);
-    q.w = q2.w * q1.w - ((q2.y * q1.y + q2.z * q1.z) + q2.x * q1.x);
-    Vector3 tmpV;
-    Vector3 dir(*RotateVector(&tmpV, pos, &q));
+    Vector3 dir;
+    {
+        Quaternion rx = AxisAngle(g_spawnAxisA, g_spawnAngle);
+        Quaternion ry = AxisAngle(g_spawnAxisB, g_spawnAngle);
+        dir.Set(RotateVector(*pos, rx * ry));
+    }
     cPlanetModel* planet = SP::PlanetModel();
     Quaternion surf;
     planet->BuildSurfaceOrientation(&surf, pos, &dir);
@@ -373,25 +469,10 @@ void __cdecl SpawnHerdAnimals(const Vector3* pos, cSpeciesProfile* species, int 
     cSimManager* sim = SimManager();
     cSpeciesArchetype* archetype = SpeciesManager()->GetSpeciesArchetype(herd->mArchetype, herd->mGeneration);
 
-    float defaultFrac = g_defaultAdultFrac;
-    float adultFrac = defaultFrac;
-    if (archetype != 0 && archetype->mpPropList != 0) {
-        Property* prop;
-        if (archetype->mpPropList->GetProperty(0xe6f2fce8, prop) && prop->mnType == 0xd) {
-            adultFrac = *prop->GetValueFloat();
-            if (adultFrac < 0.0f)
-                adultFrac = g_defaultAdultFrac;
-        } else {
-            adultFrac = defaultFrac;
-        }
-    }
-
+    float adultFrac = AdultFraction(archetype);
     int numBabies = CeilToInt((float)herd->mTargetHerdSize * babyFrac);
-    int numAdults;
-    if (herd->mTargetHerdSize > 0 && herd->mOwnedByAvatar == 0)
-        numAdults = CeilToInt((float)herd->mTargetHerdSize * adultFrac);
-    else
-        numAdults = 0;
+    int numAdults = (herd->mTargetHerdSize > 0 && !herd->mOwnedByAvatar)
+        ? CeilToInt((float)herd->mTargetHerdSize * adultFrac) : 0;
 
     if (numAdults > 0 || numBabies > 0) {
         int existingAdults = 0;
@@ -410,16 +491,16 @@ void __cdecl SpawnHerdAnimals(const Vector3* pos, cSpeciesProfile* species, int 
 
     cSpeciesArchetype* avatarArchetype = SpeciesManager()->GetAvatarArchetype();
 
+    int groupCount = 1;
     cSPTransform xf;
     cSPTransform placed;
-    int groupCount = 1;
-    xf.SetRotation(QuaternionToMatrix(*planet->BuildSurfaceOrientation(&surf, pos)));
+    xf.SetRotation(MatrixFromQuaternion(planet->BuildSurfaceOrientation(*pos)));
     xf.SetOffset(*pos);
     placed = xf;
 
     cSpeciesProfile* avatar = SpeciesManager()->GetAvatarProfile();
 
-    int groupSize = 6;
+    int ring = 1;
     for (int i = 0; i < count; ++i) {
         bool isAdult = false;
         if (herd->mCreaturePersonality != 1)
@@ -431,8 +512,8 @@ void __cdecl SpawnHerdAnimals(const Vector3* pos, cSpeciesProfile* species, int 
         }
         if (species == avatar)
             PlayAvatarSpawn(g_avatarSpawnId);
-        if (groupCount >= groupSize) {
-            groupSize += 6;
+        if (groupCount >= ring * 6) {
+            ++ring;
             groupCount = 0;
         }
         groupCount += 1;
@@ -456,24 +537,25 @@ void __cdecl SpawnHerdAnimals(const Vector3* pos, cSpeciesProfile* species, int 
                 old->Release();
         }
 
-        animal->SetArchetype(species == avatar ? avatarArchetype : archetype);
+        if (species == avatar)
+            animal->SetArchetype(avatarArchetype);
+        else
+            animal->SetArchetype(archetype);
         herd->mHerd.push_back(cCreatureAnimalPtr(animal));
 
         placement->Place(&xf, &placed, &xf);
         animal->mAge = age;
-        Quaternion tq;
-        Quaternion orient(*QuaternionFromMatrix33(&tq, &placed.mRotation, 0.0f));
-        Vector3 tp;
-        animal->Locomotive()->Teleport(planet->ProjectToSurface(&tp, &placed.mOffset, 0), &orient);
+        animal->Teleport(&planet->ProjectToSurface(placed.mOffset, 0),
+            &OrientationArgument(QuaternionFromMatrix33(placed.mRotation, 0.0f)));
         animal->mbDead = 0;
         animal->SetSpecies(species);
         animal->ResetState();
         animal->Sub34()->Init(0, 1, 3.402823466e+38F, 0.0f, 1);
         animal->mGeneralFlags &= 0xfffeff7f;
-        animal->Locomotive()->SetSpeed(animal->GetDefaultSpeed(0));
+        animal->SetSpeed(animal->GetDefaultSpeed(0));
         animal->SetVisible(1);
         animal->SetSelected(0);
-        if (!animal->IsBaby() && ((animal->mGeneralFlags >> 9) & 1) == 0 &&
+        if (!animal->IsBaby() && (((unsigned char)(animal->mGeneralFlags >> 9)) & 1) == 0 &&
             (SP::GetCurrentGameMode() == 0x1654c01 || SP::GetCurrentGameMode() == 0x1654c02))
             animal->Timer1628()->Start();
         if (animal->HasFlag388())
@@ -483,25 +565,13 @@ void __cdecl SpawnHerdAnimals(const Vector3* pos, cSpeciesProfile* species, int 
         animal->ResetGoals();
         animal->f2b0 = 0;
         animal->ResetAnimation();
-        SP::BehaviorManager()->AddAgent(animal->BehaviorAgent());
+        SP::BehaviorManager()->AddAgent(static_cast<cInteractionAgent*>(animal));
 
         if (archetype != 0) {
             animal->mStrengthRating = archetype->mStrengthRating;
         } else {
-            cSpeciesProfile* prof = animal->mpSpeciesProfile;
-            if (prof != 0) {
-                float mine = (prof->mStat5b0 + prof->mStat56c) * 0.1f;
-                float rating = mine * 0.1f;
-                cSpeciesProfile* av = SpeciesManager()->GetAvatarProfile();
-                if (av != 0)
-                    rating = (mine - (av->mStat5b0 + av->mStat56c) * 0.1f) * 0.1f + 5.0f;
-                int r = RoundToInt(rating);
-                if (r < 0)
-                    r = 0;
-                else if (r > 10)
-                    r = 10;
-                animal->mStrengthRating = r;
-            }
+            if (animal->mpSpeciesProfile != 0)
+                animal->mStrengthRating = StrengthRating(ProfileRating(animal->mpSpeciesProfile));
         }
         animal->mGeneralFlags |= (isAdult ? 1 : 0);
         InitAnimalTuning(animal);

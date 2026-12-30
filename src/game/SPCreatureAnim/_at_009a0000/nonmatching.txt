@@ -17,6 +17,5 @@
 009a9b70  0  migrate: byte-exact row ?FUN_009a9b70@@YAKPBDKPADPAPAD@Z lives in slices/s009a9600/s009a9600.cpp; moved verbatim here, not re-verified
 009a9b90  0  migrate: byte-exact row ?f@S9a9b90@@QAEPAU1@H@Z lives in slices/s009a9600/s009a9600.cpp; moved verbatim here, not re-verified
 009a9bc0  0  migrate: byte-exact row ?FUN_009a9bc0@@YG_NPAI0@Z lives in slices/s009a9600/s009a9600.cpp; moved verbatim here, not re-verified
-009a9c00  0  other: moved from slices/s009a9600/s009a96000.cpp (skeleton, 1949 bytes)
 009ac7a0  410  complete; QuatFromVectors: x87 evaluation order and sret/local frame differ
 009acac0  3724  COMPLETE baked_animation::Evaluate (frame lerp + pose/delta accumulation, all 6 calls); /arch:SSE /fp:fast scheduling and frame size (0x90 vs 0x9c) differ; difftest PASS (291 valid, 99.9% coverage) after moving the 0x0099cba0/0x0099c310/0x0099ce40 annotations onto the declaration lines

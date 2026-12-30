@@ -1,1 +1,2 @@
 # byte-exact functions for slice s01103c40 (none)
+slices/s01103c40/s01103c40.cpp  _hkAgent1nMachine_Weld  01103c40  /vc71 /O2 /MD /Gy /TP

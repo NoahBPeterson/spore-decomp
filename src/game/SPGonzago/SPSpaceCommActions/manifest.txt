@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?GiveGift@@YAXPAXI@Z  0102cae0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  _FUN_0102daa0  0102daa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?TryPurchaseOffer@@YAXHPAUPaintSystemHost@@H@Z  0102d1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  ?DoSpaceCommAction@@YAXPAHHPAUObj@@@Z  0102df20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

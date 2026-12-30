@@ -119,3 +119,5 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4e1d0@@YAXPAD0@Z  00b4e1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?GetMessageValue@@YAIPAVcCreatureBase@@PAUcMessageContext@@@Z  00b41ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?SweptSphereContact_s00b43d50@@YAXPAUCollider_s00b43d50@@0PAUContactManifold_s00b43d50@@@Z  00b43d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?Build@cObj45540@@QAE_NPAX0PAM1PAUcFOut@@@Z  00b45540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?GetSupportFeature@CollisionShape_s00b4_2760@@QAEHABUVector3_s00b4_2760@@PAU2@PAV1@@Z  00b42760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

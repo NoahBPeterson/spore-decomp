@@ -1560,108 +1560,138 @@ __declspec(noinline) bool CLocoObject::HasId(unsigned int id)
 // @ 0x00c42710
 OutVec* __stdcall EvaluateForces(OutVec* out, SteeringData* sd)
 {
-    int count = (int)(sd->forcesEnd - sd->forcesBegin);
-    *out = kZeroGoalPosition;
-    if (count != 0) {
-        int off = 0;
-        do {
-            ForceData* f = (ForceData*)((char*)sd->forcesBegin + off);
-            Vec3_s00cb2770 r;
-            switch (f->type) {
-            case 0: {
-                SVec d = Sub3(*(SVec*)&sd->curPosition, *(SVec*)&f->sphere.center);
-                float dx = d.x, dy = d.y, dz = d.z;
-                float lo = f->sphere.innerRadius, hi = f->sphere.outerRadius;
-                float len = Length3(d);
-                float s = SmoothFalloff(len, lo, hi);
-                if (s != 0.0f) {
-                    float inv = 1.0f / (len + kEpsilon);
-                    float m = f->sphere.magnitude;
-                    r.y = dy * inv * s * m;
-                    r.z = dz * inv * s * m;
-                    r.x = m * (inv * dx * s);
-                } else {
-                    r = kZeroGoalPosition;
-                }
-                break;
+    struct H {
+        static __forceinline SVec Mul(float s, const SVec& v) { return SVec(v.x * s, v.y * s, v.z * s); }
+        static __forceinline float Dot(const SVec& a, const SVec& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        static __forceinline float Len(const SVec& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+        static __forceinline void Add(RwVector3& d, const RwVector3& s) { d.x += s.x; d.y += s.y; d.z += s.z; }
+        static __forceinline void Set(RwVector3& d, const SVec& s) { d.x = s.x; d.y = s.y; d.z = s.z; }
+        static __forceinline void Delta(SVec& d, const RwVector3& p, const RwVector3& q) { SVec c; c.x = q.x; c.y = q.y; c.z = q.z; d.x = p.x - c.x; d.y = p.y - c.y; d.z = p.z - c.z; }
+        static __forceinline SVec SubC(const SVec& p, const SVec& q) { float x = p.x - q.x, y = p.y - q.y, z = p.z - q.z; _ReadWriteBarrier(); return SVec(x, y, z); }
+        static __forceinline void Attract(Vec3_s00cb2770& r, const Vec3_s00cb2770& pos, const ForceData& f) {
+        const Vec3_s00cb2770& center = f.sphere.center;
+        const float& magnitude = f.sphere.magnitude;
+        const float& inner = f.sphere.innerRadius;
+        const float& outer = f.sphere.outerRadius;
+        SVec d;
+        H::Delta(d, pos, center);
+        float len = H::Len(d);
+        float s = SmoothFalloff(len, inner, outer);
+        if (s != 0.0f) {
+            SVec u;
+            H::SetMulV(u, d, 1.0f / (len + kEpsilon));
+            H::Scale(u, s);
+            H::ScaleR(u, magnitude);
+            H::Set(r, u);
+        } else {
+            r = kZeroGoalPosition;
+        }
+        }
+        static __forceinline void Repel(Vec3_s00cb2770& r, const Vec3_s00cb2770& pos, const ForceData& f) {
+        const Vec3_s00cb2770& center = f.sphere.center;
+        const float& magnitude = f.sphere.magnitude;
+        const float& inner = f.sphere.innerRadius;
+        const float& outer = f.sphere.outerRadius;
+        SVec d;
+        H::Delta(d, pos, center);
+        float len = H::Len(d);
+        float s = 1.0f - SmoothFalloff(len, inner, outer);
+        if (s != 0.0f) {
+            SVec u;
+            H::SetMulV(u, d, 1.0f / (len + kEpsilon));
+            H::Scale(u, s);
+            H::ScaleR(u, magnitude);
+            H::Set(r, u);
+        } else {
+            r = kZeroGoalPosition;
+        }
+        }
+        static __forceinline void Line(Vec3_s00cb2770& r, const Vec3_s00cb2770& pos, const ForceData& f, Vec3_s00cb2770& n1, Vec3_s00cb2770& n2) {
+        const float& inner = f.line.innerRadius;
+        SVec a(*(SVec*)&f.line.a);
+        SVec b(*(SVec*)&f.line.b);
+        int region;
+        float dist = PointSegmentDistance(&pos, &a, &b, &region);
+        float s = 1.0f - SmoothFalloff(dist, inner, f.line.outerRadius);
+        if (s != 0.0f) {
+            Vec3_s00cb2770 v;
+            if (region == 0) {
+                SVec ab = H::SubC(b, a);
+                SVec c;
+                H::CrossTo(*SP::normalized_safe(&n2, &ab), *SP::normalized_safe(&n1, &a), c);
+                H::Set(v, H::Mul(dist, c));
+            } else if (region == 1) {
+                H::SetSub(v, pos, a);
+            } else {
+                H::SetSub(v, pos, b);
             }
-            case 1: {
-                SVec d = Sub3(*(SVec*)&sd->curPosition, *(SVec*)&f->sphere.center);
-                float dx = d.x, dy = d.y, dz = d.z;
-                float lo = f->sphere.innerRadius, hi = f->sphere.outerRadius;
-                float len = Length3(d);
-                float s = 1.0f - SmoothFalloff(len, lo, hi);
-                if (s != 0.0f) {
-                    float inv = 1.0f / (len + kEpsilon);
-                    float m = f->sphere.magnitude;
-                    r.y = dy * inv * s * m;
-                    r.z = dz * inv * s * m;
-                    r.x = m * (inv * dx * s);
-                } else {
-                    r = kZeroGoalPosition;
-                }
-                break;
-            }
-            case 2:
-                r.y = f->constant.dir.y;
-                r.z = f->constant.dir.z;
-                r.x = f->constant.dir.x;
-                break;
-            case 3: {
-                SVec a = *(SVec*)&f->line.a;
-                SVec b = *(SVec*)&f->line.b;
-                int region;
-                float dist = PointSegmentDistance(&sd->curPosition, &a, &b, &region);
-                float s = 1.0f - SmoothFalloff(dist, f->line.innerRadius, f->line.outerRadius);
-                if (s != 0.0f) {
-                    Vec3_s00cb2770 v;
-                    if (region == 0) {
-                        SVec ab = Sub3(b, a);
-                        Vec3_s00cb2770 n1, n2;
-                        RwVector3* p1 = SP::normalized_safe(&n1, &a);
-                        RwVector3* p2 = SP::normalized_safe(&n2, &ab);
-                        v.x = (p2->y * p1->z - p2->z * p1->y) * dist;
-                        v.y = (p1->x * p2->z - p2->x * p1->z) * dist;
-                        v.z = (p2->x * p1->y - p1->x * p2->y) * dist;
-                    } else if (region == 1) {
-                        v.x = sd->curPosition.x - a.x;
-                        v.y = sd->curPosition.y - a.y;
-                        v.z = sd->curPosition.z - a.z;
-                    } else {
-                        v.x = sd->curPosition.x - b.x;
-                        v.y = sd->curPosition.y - b.y;
-                        v.z = sd->curPosition.z - b.z;
-                    }
-                    float inv = 1.0f / (dist + kEpsilon);
-                    float m = f->line.magnitude;
-                    r.y = v.y * inv * s * m;
-                    r.z = v.z * inv * s * m;
-                    r.x = m * (inv * v.x * s);
-                } else {
-                    r = kZeroGoalPosition;
-                }
-                break;
-            }
-            case 4: {
-                SVec d = Sub3(*(SVec*)&sd->curPosition, *(SVec*)&f->sphere.center);
-                float dx = d.x, dy = d.y, dz = d.z;
-                float inv = 1.0f / sqrtf((dx * dx + (dy * dy + dz * dz)) + kEpsilon);
-                float m = f->sphere.magnitude;
-                r.y = dy * inv * m;
-                r.z = dz * inv * m;
-                r.x = inv * dx * m;
-                break;
-            }
-            default:
-                r = kZeroGoalPosition;
-                break;
-            }
-            off += 0x2c;
-            --count;
-            out->y = r.y + out->y;
-            out->x = out->x + r.x;
-            out->z = out->z + r.z;
-        } while (count != 0);
+            SVec u;
+            H::MulTo(u, 1.0f / (dist + kEpsilon), *(SVec*)&v);
+            H::Scale(u, s);
+            H::ScaleR(u, f.line.magnitude);
+            H::Set(r, u);
+        } else {
+            r = kZeroGoalPosition;
+        }
+        }
+        static __forceinline void SetMulV(RwVector3& d, const SVec& v, float s) { d.x = v.x * s; d.y = v.y * s; d.z = v.z * s; }
+        static __forceinline void SetSub(RwVector3& d, const RwVector3& a, const RwVector3& b) { d.x = a.x - b.x; d.y = a.y - b.y; d.z = a.z - b.z; }
+        static __forceinline void Scale(RwVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+        static __forceinline void ScaleR(RwVector3& v, const float& s) { v.x *= s; v.y *= s; v.z *= s; }
+        static __forceinline void MulTo(RwVector3& d, float s, const SVec& v) { d.x = v.x * s; d.y = v.y * s; d.z = v.z * s; }
+        static __forceinline void CrossTo(const RwVector3& a, const RwVector3& b, RwVector3& o) { o.x = a.y * b.z - a.z * b.y; o.y = a.z * b.x - a.x * b.z; o.z = a.x * b.y - a.y * b.x; }
+    };
+    const int bytes = (char*)sd->forcesEnd - (char*)sd->forcesBegin;
+    const Vec3_s00cb2770& origin = kZeroGoalPosition;
+    OutVec& result = *out;
+    result = origin;
+    unsigned int count = (unsigned int)(bytes / (int)sizeof(ForceData));
+    Vec3_s00cb2770 n1, n2;
+    for (unsigned int i = 0; i < count; ++i) {
+        ForceData* f = &sd->forcesBegin[i];
+        Vec3_s00cb2770 r;
+        switch (f->type) {
+        case 0: {
+            const Vec3_s00cb2770& pos = sd->curPosition;
+            const ForceData& force = *f;
+            H::Attract(r, pos, force);
+            break;
+        }
+        case 1: {
+            const Vec3_s00cb2770& pos = sd->curPosition;
+            const ForceData& force = *f;
+            H::Repel(r, pos, force);
+            break;
+        }
+        case 2: {
+            const ForceData& force = *f;
+            SVec dir = *(const SVec*)&force.constant.dir;
+            H::Set(r, dir);
+            break;
+        }
+        case 3: {
+            const Vec3_s00cb2770& pos = sd->curPosition;
+            const ForceData& force = *f;
+            H::Line(r, pos, force, n1, n2);
+            break;
+        }
+        case 4: {
+            const Vec3_s00cb2770& pos = sd->curPosition;
+            const ForceData& force = *f;
+            const Vec3_s00cb2770& center = force.sphere.center;
+            const float& magnitude = force.sphere.magnitude;
+            SVec d;
+            H::Delta(d, pos, center);
+            H::Set(r, H::Mul(magnitude, H::Mul(1.0f / sqrtf(H::Dot(d, d) + kEpsilon), d)));
+            break;
+        }
+        default:
+            r = kZeroGoalPosition;
+            break;
+        }
+        RwVector3& total = *out;
+        const RwVector3& force = r;
+        H::Add(total, force);
     }
     return out;
 }

@@ -8,3 +8,4 @@
 ../src/game/Swarm/Help.cpp  ??1cEffectCheat_s00a73ef0@Swarm@EA@@UAE@XZ  00a74150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Help.cpp  ??_GcEffectsManagerCheat_s00a73ef0@Swarm@EA@@UAEPAXI@Z  00a74230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Help.cpp  ?Execute@cEffectsManagerCheat@Swarm@EA@@QAEXABULine@ArgScript@3@@Z  00a74260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Help.cpp  ?ParseLine@cEffectCheat@@QAEXABVcArguments@ArgScript@EA@@@Z  00a73110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

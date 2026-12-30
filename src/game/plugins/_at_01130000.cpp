@@ -2540,9 +2540,23 @@ static __forceinline void ApplyEscapes(Pow43Calc_s01135a30* calc, int n, const i
 // @ 0x01135ba0
 void Layer3Decoder_s01135a30::HuffmanDecode(int gr, int ch, float* xr, int extraBits)
 {
-    int n = 0;
+    struct BitHelper {
+        __forceinline unsigned int Bit(BitReader_s01135a30* b) {
+            if (b->mBitsLeft == 0) {
+                unsigned int p = b->mPos;
+                b->mCache = (unsigned int)b->mBuf[p & 0x7ff] << 24;
+                b->mPos = p + 1;
+                b->mBitsLeft = 8;
+            }
+            unsigned int r = (b->mCache >> 31) | 0;
+            b->mBitsLeft--;
+            b->mCache <<= 1;
+            return r;
+        }
+    } bh;
     GrInfo_s01135a30* g = &mGr[ch + gr * 2];
     const int endBit = g->part2_3_length + extraBits;
+    int n = 0;
     int region1Start, region2Start;
     if (g->window_switching_flag && g->block_type == 2) { region1Start = 36; region2Start = 576; }
     else {
@@ -2550,55 +2564,82 @@ void Layer3Decoder_s01135a30::HuffmanDecode(int gr, int ch, float* xr, int extra
         region1Start = g_14cb4e0[base + g->region0_count + 1];
         region2Start = g_14cb4e0[base + g->region0_count + g->region1_count + 2];
     }
+    short s = 0;
+    const int count = g->big_values * 2;
     const float gain = g_14cc17c[-(int)g->gainIdx];
     const float ngain = -gain;
     const float zero = 0.0f;
-    short s = 0;
     int16_t idx[32]; __declspec(align(16)) float tmp[32]; int16_t vals[32];
-    const int count = g->big_values * 2;
-    for (int i = 0; i < count; i += 2, s += 2) {
+    for (int i = 0; i < count; i += 2) {
         int sel;
         if (i < region1Start) sel = g->table_select[0];
         else if (i < region2Start) sel = g->table_select[1];
         else sel = g->table_select[2];
         const int linbits = g_14cbcd0[sel];
-        const int16_t* p = mHuff[sel].mTree;
-        if (p == 0) { xr[s] = zero; xr[s + 1] = zero; continue; }
-        int v = *p;
-        while (v < 0) { p++; if (mBits.Bit()) p += -v; v = *p; }
-        int x = v >> 4, y = v & 0xf;
-        if (x == 15 && linbits) x = mBits.GetBits(linbits) + 15;
-        if (x != 0) {
-            if (mBits.Bit()) xr[s] = ngain; else xr[s] = gain;
-            if (x < 32) xr[s] = g_14cb460[x] * xr[s];
-            else { idx[n] = s; vals[n] = (int16_t)x; n++; if (n >= 32) { ApplyEscapes(&mPow43, n, vals, idx, tmp, xr); n = 0; } }
-        } else xr[s] = zero;
-        if (y == 15 && linbits) y = mBits.GetBits(linbits) + 15;
-        if (y != 0) {
-            if (mBits.Bit()) xr[s + 1] = ngain; else xr[s + 1] = gain;
-            if (y < 32) xr[s + 1] = g_14cb460[y] * xr[s + 1];
-            else { idx[n] = s + 1; vals[n] = (int16_t)y; n++; if (n >= 32) { ApplyEscapes(&mPow43, n, vals, idx, tmp, xr); n = 0; } }
-        } else xr[s + 1] = zero;
+        if (mHuff[sel].mTree != 0) {
+            const int16_t* p = mHuff[sel].mTree;
+            int v = *p;
+            while (v < 0) {
+                p += 1;
+                if (bh.Bit(&mBits)) p -= v;
+                v = *p;
+            }
+            int x = v >> 4;
+            v &= 0xf;
+            if (x == 15 && linbits) x = mBits.GetBits(linbits) + 15;
+            if (x != 0) {
+                if (bh.Bit(&mBits)) xr[s] = ngain; else xr[s] = gain;
+                if (x < 32) xr[s] = g_14cb460[x] * xr[s];
+                else { idx[n] = s; vals[n] = (int16_t)x; n++; if (n >= 32) { ApplyEscapes(&mPow43, n, vals, idx, tmp, xr); n = 0; } }
+            } else xr[s] = zero;
+            if (v == 15 && linbits) v = mBits.GetBits(linbits) + 15;
+            if (v != 0) {
+                if (bh.Bit(&mBits)) xr[s + 1] = ngain; else xr[s + 1] = gain;
+                if (v < 32) xr[s + 1] = g_14cb460[v] * xr[s + 1];
+                else { idx[n] = s + 1; vals[n] = (int16_t)v; n++; if (n >= 32) { ApplyEscapes(&mPow43, n, vals, idx, tmp, xr); n = 0; } }
+            } else xr[s + 1] = zero;
+        } else {
+            xr[s] = zero;
+            xr[s + 1] = zero;
+        }
+        s += 2;
     }
     ApplyEscapes(&mPow43, n, vals, idx, tmp, xr);
+    BitReader_s01135a30* br = &mBits;
     const Count1Table_s01135a30* t = &g_15c0004[g->count1table_select];
-    int pos = mBits.BitPos();
+    int pos = br->BitPos();
     while (pos < endBit && s < 0x240) {
-        const unsigned int code = mBits.GetBits(t->mBits);
+        const unsigned int code = ((BitReservoir*)br)->GetBits(t->mBits);
+        const unsigned int used = t->mTable[code * 2 + 1];
         const uint8_t* e = t->mTable + code * 2;
-        mBits.mBitsLeft += t->mBits - e[1];
-        mBits.SetPos(mBits.mBitsLeft);
-        const unsigned int flags = e[0];
-        if (flags & 8) { if (mBits.Bit()) xr[s] = ngain; else xr[s] = gain; } else xr[s] = zero;
-        if (flags & 4) { if (mBits.Bit()) xr[s + 1] = ngain; else xr[s + 1] = gain; } else xr[s + 1] = zero;
-        if (flags & 2) { if (mBits.Bit()) xr[s + 2] = ngain; else xr[s + 2] = gain; } else xr[s + 2] = zero;
-        if (flags & 1) { if (mBits.Bit()) xr[s + 3] = ngain; else xr[s + 3] = gain; } else xr[s + 3] = zero;
-        s += 4; pos = mBits.BitPos();
+        br->mBitsLeft += t->mBits - used;
+        br->mPos -= br->mBitsLeft >> 3;
+        br->mBitsLeft &= 7;
+        if (br->mBitsLeft)
+            br->mCache = (unsigned int)br->mBuf[(br->mPos - 1) & 0x7ff] << (0x20 - br->mBitsLeft);
+        if (e[0] & 8) { if (bh.Bit(br)) xr[s] = ngain; else xr[s] = gain; } else xr[s] = zero;
+        if (e[0] & 4) { if (bh.Bit(br)) xr[s + 1] = ngain; else xr[s + 1] = gain; } else xr[s + 1] = zero;
+        if (e[0] & 2) { if (bh.Bit(br)) xr[s + 2] = ngain; else xr[s + 2] = gain; } else xr[s + 2] = zero;
+        if (e[0] & 1) { if (bh.Bit(br)) xr[s + 3] = ngain; else xr[s + 3] = gain; } else xr[s + 3] = zero;
+        s += 4; pos = br->BitPos();
     }
-    if (pos > endBit) { mBits.SetPos(pos + (mBits.mBitsLeft - endBit)); s -= 4; }
-    pos = mBits.BitPos();
-    if (pos < endBit) mBits.GetBits(endBit - pos);
-    if (s < 0x240) memset(&xr[s], 0, (unsigned int)((0x240 - s) * 4));
+    if (pos > endBit) {
+        unsigned int back = br->mBitsLeft - endBit;
+        _ReadWriteBarrier();
+        unsigned int total = back + pos;
+        br->mPos -= total >> 3;
+        unsigned int rem = total & 7;
+        br->mBitsLeft = rem;
+        if (rem) {
+            _ReadWriteBarrier();
+            br->mCache = (unsigned int)br->mBuf[(br->mPos - 1) & 0x7ff] << (0x20 - rem);
+        }
+        s -= 4;
+    }
+    pos = br->BitPos();
+    if (pos < endBit) br->GetBits(endBit - pos);
+    short kEnd = 0x240;
+    if (s < kEnd) memset(&xr[s], 0, (unsigned int)((kEnd - s) * 4));
 }
 
 struct CMpegLayer3Base_s01145d10 { void Reorder(int, int, float*, float*); void Antialias(int, int, float*); };  // 0x01145d10, 0x01146200

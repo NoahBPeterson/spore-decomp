@@ -124,3 +124,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?RayCellNormal@cPlanetModel@RayCast_s00b88770@@QAE_NPBUVec3@@MPAU3@@Z  00b88f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7e220@@YAXIPAUTileKey@@PAH1@Z  00b7e220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FinishLoadGeneratedPlanet@LoadedPlanetModel@@QAE_NXZ  00b84270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?RayCast@cPlanetModel@RayCast_s00b88770@@QAE_NPBUVec3@@MPAU3@M_NI@Z  00b88770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

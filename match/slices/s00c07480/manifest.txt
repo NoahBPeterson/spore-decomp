@@ -1,0 +1,1 @@
+slices/s00c07480/s00c07480.cpp  ?TakeDamage@cCreatureAnimal@@UAEXMIHABUVec3f@@PAVcCombatant_s00c0_7480@@@Z  00c07480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

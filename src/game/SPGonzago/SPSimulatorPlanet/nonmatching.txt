@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00ff6a50 1941 complete (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast): civilization loader (find/create cCivilization, model keys, colour, every saved city with fresh layout or restored city hall/buildings/ornaments/turrets + city-created message, every saved vehicle or capital message). 135/135 calls with identical ordered direct targets, vtable slots and immediates; 2690 vs 2719 B; identical field-offset set. Not exact: global register assignment (civ/nounManager/politicalID in different callee-saved regs), spill slots, placement of the localized-name block [equiv: UNSUPPORTED unresolved GetUiName/SetText/GetText]
 
 00ff8ad0 47  FUN_00ff8ad0 (cSPSimPlanetHighLOD::CreateReinforcements): complete, same size, instruction order and stack as retail; retail keeps the empire in esi and zero in ebx, ours the other way round, and squares y before z in the distance; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

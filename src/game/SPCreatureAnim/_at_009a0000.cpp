@@ -42,6 +42,7 @@ void AccumulateAnimationMotion(float, CreatureInstance*, AnimSet*, bool, bool, b
 }
 struct CreatureInstance;
 struct AnimSet;
+#include "nSPCreatureAnim/CreatureInstanceCallees.h"
 namespace nSPCreatureAnim {
 struct goal_pos_rot;
 struct Mgr_s009b1d80;
@@ -2652,31 +2653,46 @@ static __forceinline void InitSlot(CreatureAnim* c, BoneSlot* s) {
 
 // @ 0x009a9c00
 void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t) {
+  struct V3 { float x, y, z; V3() {} __forceinline V3(float a, float b, float c) : x(a), y(b), z(c) {} __forceinline V3(const V3& o) { x = o.x; y = o.y; z = o.z; } __forceinline V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; } };
+  struct Q4 { float x, y, z, w; Q4() {} __forceinline Q4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} __forceinline Q4(const Q4& o) { x = o.x; y = o.y; z = o.z; w = o.w; } __forceinline Q4& operator=(const Q4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; } };
+  struct H {
+    static __forceinline void Clear(AnimBlock* g) { *(V3*)g->pos = V3(0.0f, 0.0f, 0.0f); g->pos[3] = 0.0f; *(Q4*)g->rot = Q4(0.0f, 0.0f, 0.0f, 0.0f); g->rot[4] = 0.0f; }
+    static __forceinline V3 Scale(const V3& p, const float& s) { return V3(p.x * s, p.y * s, p.z * s); }
+    static __forceinline V3 Add(const V3& p, const V3& q) { return V3(p.x + q.x, p.y + q.y, p.z + q.z); }
+    static __forceinline Q4 Mul(const Q4& q, const Q4& p) {
+      return Q4(((p.x * q.w + q.x * p.w) - p.y * q.z) + p.z * q.y,
+        ((q.z * p.x + p.y * q.w) + q.y * p.w) - p.z * q.x,
+        ((q.z * p.w - q.y * p.x) + p.z * q.w) + p.y * q.x,
+        ((q.w * p.w - p.x * q.x) - q.y * p.y) - p.z * q.z);
+    }
+  };
   float speed = a->desc->tint.y;
   FUN_009a1d90((int)a, t, 1, 0);
-  if ((a->info->flags & 1) && (a->info->flags & 2)) FUN_009be260(c);
+  const uint32_t flags = a->info->flags;
+  if ((flags & 1) && (flags & 2)) FUN_009be260(c);
   nSPCreatureAnim::ResetBodies((nSPCreatureAnim::creature_instance_data*)c);
   nSPCreatureAnim::FUN_009b3bc0((int)c);
-  ClearBlock(&a->blockA);
-  ClearBlock(&a->blockB);
+  H::Clear(&a->blockA);
+  H::Clear(&a->blockB);
   e110::AccumulateAnimationMotion(1.0f, (e110::CreatureInstance*)c, (e110::AnimSet*)a, false, true, true);
   nSPCreatureAnim::Unitize((nSPCreatureAnim::goal_pos_rot*)&a->blockA);
   nSPCreatureAnim::Unitize((nSPCreatureAnim::goal_pos_rot*)&a->blockB);
-  float tmp[3];
-  const float* r = QuaternionVectorTransform(tmp, a->blockB.rot, a->blockA.pos);
-  c->outPos[0] = r[0] + a->blockB.pos[0];
-  c->outPos[1] = r[1] + a->blockB.pos[1];
-  c->outPos[2] = r[2] + a->blockB.pos[2];
-  c->outRot[0] = ((a->blockA.rot[0] * a->blockB.rot[3] + a->blockB.rot[0] * a->blockA.rot[3]) - a->blockA.rot[1] * a->blockB.rot[2]) + a->blockA.rot[2] * a->blockB.rot[1];
-  c->outRot[1] = ((a->blockB.rot[2] * a->blockA.rot[0] + a->blockA.rot[1] * a->blockB.rot[3]) + a->blockB.rot[1] * a->blockA.rot[3]) - a->blockA.rot[2] * a->blockB.rot[0];
-  c->outRot[2] = ((a->blockB.rot[2] * a->blockA.rot[3] - a->blockB.rot[1] * a->blockA.rot[0]) + a->blockA.rot[2] * a->blockB.rot[3]) + a->blockA.rot[1] * a->blockB.rot[0];
-  c->outRot[3] = ((a->blockB.rot[3] * a->blockA.rot[3] - a->blockA.rot[0] * a->blockB.rot[0]) - a->blockB.rot[1] * a->blockA.rot[1]) - a->blockA.rot[2] * a->blockB.rot[2];
+  *(V3*)c->outPos = H::Add(*(const V3*)a->blockB.pos, *(const V3*)&nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)a->blockB.rot, *(const cSPVector3*)a->blockA.pos));
+  *(Q4*)c->outRot = H::Mul(*(const Q4*)a->blockB.rot, *(const Q4*)a->blockA.rot);
   nSPCreatureAnim::FUN_009bc580((nSPCreatureAnim::creature_instance_data_s009b_c580*)c, speed);
   nSPCreatureAnim::EvaluateAnimationBodyState(1.0f, (CreatureInstance*)c, (AnimSet*)a, 1.0f);
-  int n = (int)(c->slotsEnd - c->slotsBegin);
-  for (int i = 0; i < n; i++) InitSlot(c, &c->slotsBegin[i]);
+  for (size_t i = 0, n = (size_t)(c->slotsEnd - c->slotsBegin); i < n; i++) {
+    BoneSlot* s = &c->slotsBegin[i];
+    if ((s->desc->flags & 4) && s->f64 == 0.0f && s->f78 == 0.0f && s->f88 == 0.0f && s->f9c == 0.0f) {
+      *(V3*)&s->f7c = H::Scale(*(const V3*)&s->desc->scaleX, c->timeScale);
+      s->f88 = 1.0f;
+      const Q4& q = *(const Q4*)&s->desc->tint;
+      *(Q4*)&s->v8c = q;
+      s->f9c = 1.0f;
+    }
+  }
   if (g_15509f0 && !c->desc->flag3f5 && c->flag168c) ((nSPCreatureAnim::creature_instance_data_s009b_fc20*)c)->UpdateGoalGrounds();
-  if (!c->desc->flag3f5) c->RefreshDirty(1.0f);
+  if (!c->desc->flag3f5) ((nSPCreatureAnim::creature_instance_data_s009b_8720*)c)->FUN_009b8f40(1.0f);
   if (g_015509dc) FUN_009f9b40(c);
   nSPCreatureAnim::BlendBodyPoses(speed, 0.0f, (nSPCreatureAnim::creature_instance_data*)c, false);
 }

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00dd7970 2737 complete cSPUIEventLog per-frame event layout/timer update (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; 3228 B vs 3151 B; ordered direct-call targets and vtable slots identical except on
 00dd8640 1838 complete cSPUIEventLog::PostFeedbackEvent (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-); 2052 vs 1852 B, register allocation (this in ebp vs ebx, ev spilled) and local-variable placement d

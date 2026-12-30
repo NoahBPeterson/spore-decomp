@@ -5256,240 +5256,240 @@ static __forceinline void calcTimInfo_s010cdd30(const hkMotionState_s010cdd30& m
 void hkBvTreeStreamAgent_s010cdd30::processCollision(const hkCdBody_s010cbaa0& bodyA, const hkCdBody_s010cbaa0& bodyB,
                                                      const hkProcessCollisionInput_s010cdd30& input, hkProcessCollisionOutput_s010cdd30& output)
 {
-    hkTimerBeginList_s010cdd30("LtBvTree3", "QueryTree");
+    struct O {
+        typedef hkVector4_s010cbaa0 V;
+        static __forceinline void Sub(V& o, const V& a, const V& b) { o.x = a.x - b.x; o.y = a.y - b.y; o.z = a.z - b.z; o.w = a.w - b.w; }
+        static __forceinline void Add(V& o, const V& a, const V& b) { o.x = a.x + b.x; o.y = a.y + b.y; o.z = a.z + b.z; o.w = a.w + b.w; }
+        static __forceinline void Mul(V& o, float s, const V& a) { o.x = a.x * s; o.y = a.y * s; o.z = a.z * s; o.w = a.w * s; }
+        static __forceinline void AddMul(V& o, float s, const V& a) { o.x += s * a.x; o.y += s * a.y; o.z += s * a.z; o.w += s * a.w; }
+        static __forceinline void Neg(V& o, const V& a) { o.x = -a.x; o.y = -a.y; o.z = -a.z; o.w = -a.w; }
+        static __forceinline void All(V& o, float s) { o.x = s; o.y = s; o.z = s; o.w = s; }
+        static __forceinline void Min(V& o, const V& a, const V& b)
+        {
+            o.x = a.x < b.x ? a.x : b.x; o.y = a.y < b.y ? a.y : b.y; o.z = a.z < b.z ? a.z : b.z; o.w = a.w < b.w ? a.w : b.w;
+        }
+        static __forceinline void Max(V& o, const V& a, const V& b)
+        {
+            o.x = a.x > b.x ? a.x : b.x; o.y = a.y > b.y ? a.y : b.y; o.z = a.z > b.z ? a.z : b.z; o.w = a.w > b.w ? a.w : b.w;
+        }
+        static __forceinline void Cross(V& o, const V& a, const V& b)
+        {
+            const float nx = a.y * b.z - a.z * b.y;
+            const float ny = a.z * b.x - a.x * b.z;
+            const float nz = a.x * b.y - a.y * b.x;
+            o.x = nx; o.y = ny; o.z = nz; o.w = 0.0f;
+        }
+        static __forceinline void InvDir(V& o, const hkTransform_s010cbaa0& t, const V& v)
+        {
+            o.x = (v.z * t.m_rot[0].z + v.y * t.m_rot[0].y) + v.x * t.m_rot[0].x;
+            o.y = (v.z * t.m_rot[1].z + v.y * t.m_rot[1].y) + v.x * t.m_rot[1].x;
+            o.z = (v.z * t.m_rot[2].z + v.y * t.m_rot[2].y) + v.x * t.m_rot[2].x;
+            o.w = 0.0f;
+        }
+        // hkSweptTransformUtil::calcTimInfo
+        static __forceinline void TimInfo(const hkMotionState_s010cdd30& a, const hkMotionState_s010cdd30& b, float deltaTime, V& tim)
+        {
+            const hkMotionState_s010cdd30::hkSweptTransform& stA = a.m_sweptTransform;
+            const hkMotionState_s010cdd30::hkSweptTransform& stB = b.m_sweptTransform;
+            V diffA, diffB;
+            Sub(diffA, stA.m_centerOfMass0, stA.m_centerOfMass1);
+            Sub(diffB, stB.m_centerOfMass1, stB.m_centerOfMass0);
+            const float fA = deltaTime * stA.m_centerOfMass1.w;          // m_centerOfMass1.w = inverse delta time
+            const float fB = deltaTime * stB.m_centerOfMass1.w;
+            Mul(tim, fA, diffA);
+            AddMul(tim, fB, diffB);
+            tim.w = b.m_objectRadius * b.m_deltaAngle.w * fB + a.m_objectRadius * a.m_deltaAngle.w * fA;
+        }
+        // hkAabb::contains, on x, y and z (mask bits X = 8, Y = 4, Z = 2, W = 1); y and z serve both masks
+        static __forceinline bool Contains(const hkAabb_s010cbaa0& a, const hkAabb_s010cbaa0& b)
+        {
+            bool y, z;
+            const bool x0 = a.m_min.x <= b.m_min.x;
+            y = a.m_min.y <= b.m_min.y;
+            z = a.m_min.z <= b.m_min.z;
+            const bool w0 = a.m_min.w <= b.m_min.w;
+            const int minMask = (x0 * 8) | (y * 4) | (z * 2) | (w0 * 1);
+            const bool x1 = b.m_max.x <= a.m_max.x;
+            y = b.m_max.y <= a.m_max.y;
+            z = b.m_max.z <= a.m_max.z;
+            const bool w1 = b.m_max.w <= a.m_max.w;
+            const int maxMask = (x1 * 8) | (y * 4) | (z * 2) | (w1 * 1);
+            return (minMask & maxMask & 0xe) == 0xe;
+        }
+        static __forceinline int Available(const hkMemoryView_s010cdd30& m)
+        {
+            const int used = m.m_memoryStatistics.m_sysAllocsSize + m.m_memoryStatistics.m_pageMemoryUsed;
+            if (m.m_criticalMemoryLimit <= used)
+                return 0;
+            return m.m_criticalMemoryLimit - used;
+        }
+        static __forceinline void Sort(hkShapeKey_s010cdd30* p, int n, hkLessUint less)
+        {
+            if (n > 1)
+                hkAlgorithm_quickSortRecursive(p, 0, n - 1, less);
+        }
+    };
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_)
+        {
+            hkMonitorListCommand_s010cdd30* c_ = (hkMonitorListCommand_s010cdd30*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_command = "LtBvTree3";
+            c_->m_firstTimer = "QueryTree";
+            { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time0 = ticks; }
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
 
     hkAgent3ProcessInput_s010cdd30 in3;
     {
+        in3.m_contactMgr = m_contactMgr;
         in3.m_bodyA = &bodyA;
         in3.m_bodyB = &bodyB;
         in3.m_input = &input;
-        in3.m_contactMgr = m_contactMgr;
         const hkMotionState_s010cdd30* msA = (const hkMotionState_s010cdd30*)bodyA.m_motion;
         const hkMotionState_s010cdd30* msB = (const hkMotionState_s010cdd30*)bodyB.m_motion;
-        calcTimInfo_s010cdd30(*msA, *msB, ((const hkStepInfoView_s010cdd30*)input.m_stepInfo)->m_deltaTime, in3.m_linearTimInfo);
+        O::TimInfo(*msA, *msB, ((const hkStepInfoView_s010cdd30*)input.m_stepInfo)->m_deltaTime, in3.m_linearTimInfo);
         in3.m_aTb.setMulInverseMul(msA->m_transform, msB->m_transform);
     }
 
-    hkInplaceArray_s010cdd30<hkShapeKey_s010cdd30, 128> hitList;
-    hitList.m_data = hitList.m_storage;
-    hitList.m_size = 0;
-    hitList.m_capacityAndFlags = (int)0x80000080;
+    // hkInplaceArray<hkShapeKey, 128>
+    struct HitList : hkInplaceArray_s010cdd30<hkShapeKey_s010cdd30, 128>
+    {
+        __forceinline HitList() { m_data = m_storage; m_size = 0; m_capacityAndFlags = (int)0x80000080; }
+        __forceinline ~HitList()
+        {
+            if ((m_capacityAndFlags & 0x80000000) == 0)
+                Memory().deallocateChunk(m_data, Capacity() * (int)sizeof(hkShapeKey_s010cdd30), 0x14);
+        }
+        __forceinline int Capacity() const { return m_capacityAndFlags & 0x3fffffff; }
+        static __forceinline hkThreadMemory& Memory() { return *(hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls); }
+    };
+    HitList hitList;
     hitList.m_data[hitList.m_size++] = HK_INVALID_SHAPE_KEY_s010cdd30;      // terminator (sorts to the end)
 
-    bool queryDone = false;
+    int cacheStillValid;
     // ---- prepareCollisionPartnersProcess ----
     {
         hkTransformInv_s010cdd30 bTa;
         bTa.setInverse(in3.m_aTb);
 
-        const hkMotionState_s010cdd30* msA = (const hkMotionState_s010cdd30*)bodyA.m_motion;
         const hkMotionState_s010cdd30* msB = (const hkMotionState_s010cdd30*)bodyB.m_motion;
+        const hkMotionState_s010cdd30* msA = (const hkMotionState_s010cdd30*)bodyA.m_motion;
 
         // linear TIM in B's space (w = 0)
         hkVector4_s010cbaa0 linearMotion;
-        linearMotion.w = 0.0f;
-        rotateInverse_s010cdd30(linearMotion, msB->m_transform, in3.m_linearTimInfo.x, in3.m_linearTimInfo.y, in3.m_linearTimInfo.z);
+        O::InvDir(linearMotion, msB->m_transform, in3.m_linearTimInfo);
 
         hkAabb_s010cbaa0 aabb;
         hkVector4_s010cbaa0 diag;
-        const hkCollisionQualityInfoView_s010cdd30* quality = (const hkCollisionQualityInfoView_s010cdd30*)input.m_collisionQualityInfo;
-        if (!quality->m_useContinuousPhysics)
-        {
-            bodyA.m_shape->getAabb(bTa, input.m_tolerance * 0.5f, aabb);
-            diag.x = aabb.m_max.x - aabb.m_min.x;
-            diag.y = aabb.m_max.y - aabb.m_min.y;
-            diag.z = aabb.m_max.z - aabb.m_min.z;
-            diag.w = aabb.m_max.w - aabb.m_min.w;
-        }
-        else
+        if (((const hkCollisionQualityInfoView_s010cdd30*)input.m_collisionQualityInfo)->m_useContinuousPhysics)
         {
             // angular sweep of both bodies
             float angularExtraB = msB->m_objectRadius * msB->m_deltaAngle.w * msB->m_deltaAngle.w;
             bodyA.m_shape->getAabb(bTa,
-                (float)((((hkX87Real_s010cbaa0)msA->m_deltaAngle.w + msB->m_deltaAngle.w) * msA->m_objectRadius + angularExtraB) + (hkX87Real_s010cbaa0)input.m_tolerance * 0.5f), aabb);
+                (float)(((msA->m_deltaAngle.w + msB->m_deltaAngle.w) * msA->m_objectRadius + angularExtraB) + (float)(input.m_tolerance * 0.5f)), aabb);
 
             // clip against the sphere around A's end position (in B's space)
-            const hkMotionState_s010cdd30* msB2 = (const hkMotionState_s010cdd30*)bodyB.m_motion;
-            // X87-PRECISION: the radius and the differences fed to the rotation stay on the FPU stack.
-            hkX87Real_s010cbaa0 radius = ((hkX87Real_s010cbaa0)input.m_tolerance * 0.5f + msA->m_objectRadius) + angularExtraB;
             hkVector4_s010cbaa0 center;
-            rotateInverse_s010cdd30(center, msB2->m_transform,
-                          (hkX87Real_s010cbaa0)msA->m_sweptTransform.m_centerOfMass1.x - msB2->m_transform.m_trans.x,
-                          (hkX87Real_s010cbaa0)msA->m_sweptTransform.m_centerOfMass1.y - msB2->m_transform.m_trans.y,
-                          (hkX87Real_s010cbaa0)msA->m_sweptTransform.m_centerOfMass1.z - msB2->m_transform.m_trans.z);
-            hkVector4_s010cbaa0 sphereMax, sphereMin;
-            sphereMax.x = (float)(center.x + radius);
-            sphereMax.y = (float)(center.y + radius);
-            sphereMax.z = (float)(center.z + radius);
-            sphereMax.w = (float)radius;
-            sphereMin.x = (float)(center.x - radius);
-            sphereMin.y = (float)(center.y - radius);
-            sphereMin.z = (float)(center.z - radius);
-            hkX87Real_s010cbaa0 sphereMinW = -radius;
-            if (!(aabb.m_min.x > sphereMin.x)) aabb.m_min.x = sphereMin.x;
-            if (!(aabb.m_min.y > sphereMin.y)) aabb.m_min.y = sphereMin.y;
-            if (!(aabb.m_min.z > sphereMin.z)) aabb.m_min.z = sphereMin.z;
-            if (!(aabb.m_min.w > sphereMinW)) aabb.m_min.w = (float)sphereMinW;
-            if (!(aabb.m_max.x < sphereMax.x)) aabb.m_max.x = sphereMax.x;
-            if (!(aabb.m_max.y < sphereMax.y)) aabb.m_max.y = sphereMax.y;
-            if (!(aabb.m_max.z < sphereMax.z)) aabb.m_max.z = sphereMax.z;
-            if (!(aabb.m_max.w < sphereMax.w)) aabb.m_max.w = sphereMax.w;
-
-            diag.x = aabb.m_max.x - aabb.m_min.x;
-            diag.y = aabb.m_max.y - aabb.m_min.y;
-            diag.z = aabb.m_max.z - aabb.m_min.z;
-            diag.w = aabb.m_max.w - aabb.m_min.w;
+            {
+                float radius = angularExtraB + (msA->m_objectRadius + input.m_tolerance * 0.5f);
+                const hkMotionState_s010cdd30* msB2 = (const hkMotionState_s010cdd30*)bodyB.m_motion;
+                hkVector4_s010cbaa0 d;
+                O::Sub(d, msA->m_sweptTransform.m_centerOfMass1, msB2->m_transform.m_trans);
+                O::InvDir(center, msB2->m_transform, d);
+                hkVector4_s010cbaa0 radius4, sphereMax, sphereMin;
+                O::All(radius4, radius);
+                O::Add(sphereMax, center, radius4);
+                O::Sub(sphereMin, center, radius4);
+                O::Max(aabb.m_min, aabb.m_min, sphereMin);
+                O::Min(aabb.m_max, aabb.m_max, sphereMax);
+            }
+            O::Sub(diag, aabb.m_max, aabb.m_min);
 
             // linear motion of A's center caused by B's rotation
             if (msB->m_deltaAngle.w > 0.0f)
             {
-                hkX87Real_s010cbaa0 dx = (hkX87Real_s010cbaa0)center.x - msB->m_sweptTransform.m_centerOfMassLocal.x;
-                hkX87Real_s010cbaa0 dy = (hkX87Real_s010cbaa0)center.y - msB->m_sweptTransform.m_centerOfMassLocal.y;
-                hkX87Real_s010cbaa0 dz = (hkX87Real_s010cbaa0)center.z - msB->m_sweptTransform.m_centerOfMassLocal.z;
-                const hkVector4_s010cbaa0& w = msB->m_deltaAngle;
-                float cx = (float)(dy * w.z - dz * w.y);
-                float cy = (float)(dz * w.x - dx * w.z);
-                hkX87Real_s010cbaa0 cz = dx * w.y - dy * w.x;
-                hkX87Real_s010cbaa0 f = (hkX87Real_s010cbaa0)msB->m_sweptTransform.m_centerOfMass1.w * ((const hkStepInfoView_s010cdd30*)input.m_stepInfo)->m_deltaTime;
-                linearMotion.x = (float)(cx * f + linearMotion.x);
-                linearMotion.y = (float)(cy * f + linearMotion.y);
-                linearMotion.z = (float)(f * cz + linearMotion.z);
-                linearMotion.w = (float)(f * 0.0f);
+                hkVector4_s010cbaa0 d, c;
+                O::Sub(d, center, msB->m_sweptTransform.m_centerOfMassLocal);
+                O::Cross(c, d, msB->m_deltaAngle);
+                O::AddMul(linearMotion, msB->m_sweptTransform.m_centerOfMass1.w * ((const hkStepInfoView_s010cdd30*)input.m_stepInfo)->m_deltaTime, c);
             }
 
             // sweep the aabb along the linear motion
-            float minX = (0.0f < linearMotion.x) ? 0.0f : linearMotion.x;
-            float minY = (0.0f < linearMotion.y) ? 0.0f : linearMotion.y;
-            float minZ = (0.0f < linearMotion.z) ? 0.0f : linearMotion.z;
-            float minW = (0.0f < linearMotion.w) ? 0.0f : linearMotion.w;
-            float maxX = (0.0f > linearMotion.x) ? 0.0f : linearMotion.x;
-            float maxY = (0.0f > linearMotion.y) ? 0.0f : linearMotion.y;
-            float maxZ = (0.0f > linearMotion.z) ? 0.0f : linearMotion.z;
-            float maxW = (0.0f > linearMotion.w) ? 0.0f : linearMotion.w;
-            aabb.m_min.x = minX + aabb.m_min.x;
-            aabb.m_min.y = minY + aabb.m_min.y;
-            aabb.m_min.z = minZ + aabb.m_min.z;
-            aabb.m_min.w = minW + aabb.m_min.w;
-            aabb.m_max.x = maxX + aabb.m_max.x;
-            aabb.m_max.y = maxY + aabb.m_max.y;
-            aabb.m_max.z = maxZ + aabb.m_max.z;
-            aabb.m_max.w = maxW + aabb.m_max.w;
+            hkVector4_s010cbaa0 zero, minMotion, maxMotion;
+            O::All(zero, 0.0f);
+            O::Min(minMotion, zero, linearMotion);
+            O::Max(maxMotion, zero, linearMotion);
+            O::Add(aabb.m_min, aabb.m_min, minMotion);
+            O::Add(aabb.m_max, aabb.m_max, maxMotion);
+        }
+        else
+        {
+            bodyA.m_shape->getAabb(bTa, input.m_tolerance * 0.5f, aabb);
+            O::Sub(diag, aabb.m_max, aabb.m_min);
         }
 
         hkAabb_s010cbaa0* cachedAabb = &m_cachedAabb;
-        bool contained = false;
-        if (cachedAabb)
-        {
-            // hkAabb::contains: (cached.min <= aabb.min) & (aabb.max <= cached.max), xyz all set (masks X=8 Y=4 Z=2 W=1)
-            int minMask = ((cachedAabb->m_min.x <= aabb.m_min.x) << 3) | ((cachedAabb->m_min.y <= aabb.m_min.y) << 2) |
-                          ((cachedAabb->m_min.z <= aabb.m_min.z) << 1) | (cachedAabb->m_min.w <= aabb.m_min.w);
-            int maxMask = ((aabb.m_max.x <= cachedAabb->m_max.x) << 3) | ((aabb.m_max.y <= cachedAabb->m_max.y) << 2) |
-                          ((aabb.m_max.z <= cachedAabb->m_max.z) << 1) | (aabb.m_max.w <= cachedAabb->m_max.w);
-            contained = ((minMask & maxMask & 0xe) == 0xe);
-        }
-
-        if (contained)
+        if (cachedAabb && O::Contains(*cachedAabb, aabb))
         {
             // the cached query result still covers this step
-            queryDone = true;
+            cacheStillValid = 1;
         }
         else
         {
             if (cachedAabb)
             {
                 // grow the aabb by the tolerance and against the motion (at most 0.4 of its extent) and cache it
-                float minMx = (0.0f < linearMotion.x) ? 0.0f : linearMotion.x;
-                float minMy = (0.0f < linearMotion.y) ? 0.0f : linearMotion.y;
-                float minMz = (0.0f < linearMotion.z) ? 0.0f : linearMotion.z;
-                float minMw = (0.0f < linearMotion.w) ? 0.0f : linearMotion.w;
-                float maxMx = (0.0f > linearMotion.x) ? 0.0f : linearMotion.x;
-                float maxMy = (0.0f > linearMotion.y) ? 0.0f : linearMotion.y;
-                float maxMz = (0.0f > linearMotion.z) ? 0.0f : linearMotion.z;
-                float maxMw = (0.0f > linearMotion.w) ? 0.0f : linearMotion.w;
+                hkVector4_s010cbaa0 zero, minMotion, maxMotion;
+                O::All(zero, 0.0f);
+                O::Min(minMotion, zero, linearMotion);
+                O::Max(maxMotion, zero, linearMotion);
 
-                float halfTolerance = input.m_tolerance * 0.5f;
-                aabb.m_min.x = aabb.m_min.x - halfTolerance;
-                aabb.m_min.y = aabb.m_min.y - halfTolerance;
-                aabb.m_min.z = aabb.m_min.z - halfTolerance;
-                aabb.m_min.w = aabb.m_min.w - halfTolerance;
-                aabb.m_max.x = aabb.m_max.x + halfTolerance;
-                aabb.m_max.y = aabb.m_max.y + halfTolerance;
-                aabb.m_max.z = aabb.m_max.z + halfTolerance;
-                aabb.m_max.w = aabb.m_max.w + halfTolerance;
+                hkVector4_s010cbaa0 tolerance4;
+                O::All(tolerance4, input.m_tolerance * 0.5f);
+                O::Sub(aabb.m_min, aabb.m_min, tolerance4);
+                O::Add(aabb.m_max, aabb.m_max, tolerance4);
 
-                hkVector4_s010cbaa0 growMin, growMax, limit;
-                growMin.x = maxMx * -2.0f;
-                growMin.y = maxMy * -2.0f;
-                growMin.z = maxMz * -2.0f;
-                growMin.w = maxMw * -2.0f;
-                growMax.x = minMx * -2.0f;
-                growMax.y = minMy * -2.0f;
-                growMax.z = minMz * -2.0f;
-                growMax.w = minMw * -2.0f;
-                limit.x = diag.x * 0.4f;
-                limit.y = diag.y * 0.4f;
-                limit.z = diag.z * 0.4f;
-                limit.w = diag.w * 0.4f;
-                if (!(growMax.x < limit.x)) growMax.x = limit.x;
-                if (!(growMax.y < limit.y)) growMax.y = limit.y;
-                if (!(growMax.z < limit.z)) growMax.z = limit.z;
-                if (!(growMax.w < limit.w)) growMax.w = limit.w;
-                float negLimitX = -limit.x;
-                float negLimitY = -limit.y;
-                float negLimitZ = -limit.z;
-                float negLimitW = -limit.w;
-                if (!(growMin.x > negLimitX)) growMin.x = negLimitX;
-                if (!(growMin.y > negLimitY)) growMin.y = negLimitY;
-                if (!(growMin.z > negLimitZ)) growMin.z = negLimitZ;
-                if (!(growMin.w > negLimitW)) growMin.w = negLimitW;
-
-                aabb.m_min.x = growMin.x + aabb.m_min.x;  cachedAabb->m_min.x = aabb.m_min.x;
-                aabb.m_min.y = growMin.y + aabb.m_min.y;  cachedAabb->m_min.y = aabb.m_min.y;
-                aabb.m_min.z = growMin.z + aabb.m_min.z;  cachedAabb->m_min.z = aabb.m_min.z;
-                aabb.m_min.w = growMin.w + aabb.m_min.w;  cachedAabb->m_min.w = aabb.m_min.w;
-                aabb.m_max.x = growMax.x + aabb.m_max.x;  cachedAabb->m_max.x = aabb.m_max.x;
-                aabb.m_max.y = growMax.y + aabb.m_max.y;  cachedAabb->m_max.y = aabb.m_max.y;
-                aabb.m_max.z = growMax.z + aabb.m_max.z;  cachedAabb->m_max.z = aabb.m_max.z;
-                aabb.m_max.w = growMax.w + aabb.m_max.w;  cachedAabb->m_max.w = aabb.m_max.w;
+                hkVector4_s010cbaa0 growMin, growMax, limit, negLimit;
+                O::Mul(growMin, -2.0f, maxMotion);
+                O::Mul(growMax, -2.0f, minMotion);
+                O::Mul(limit, 0.4f, diag);
+                O::Min(growMax, growMax, limit);
+                O::Neg(negLimit, limit);
+                O::Max(growMin, growMin, negLimit);
+                O::Add(aabb.m_min, aabb.m_min, growMin);
+                O::Add(aabb.m_max, aabb.m_max, growMax);
+                hkFpu::copy4(cachedAabb->m_min, aabb.m_min);
+                hkFpu::copy4(cachedAabb->m_max, aabb.m_max);
             }
 
             ((const hkBvTreeShapeQuery_s010cdd30*)bodyB.m_shape)->queryAabb(aabb, hitList);
+            cacheStillValid = 0;
         }
     }
 
     // ---- narrow phase ----
     HK_TIMER_COMMAND_s010cbaa0("StNarrow");
-    bool outOfMemory = false;
+    if (!cacheStillValid)
     {
-        const hkShapeKey_s010cdd30* keys = 0;
-        int numKeys = 0;
-        if (!queryDone)
+        // one new 512-byte sector per 4 keys must fit under the critical memory limit
+        hkMemoryView_s010cdd30& memory = *(hkMemoryView_s010cdd30*)((hkMemory_s010cbaa0*)hkMemory::s_instance);
+        int needed = ((hitList.m_size / 4 - m_agentTrack.m_sectors.m_size) + 1) * HK_AGENT3_SECTOR_SIZE_s010cdd30;
+        if (needed > O::Available(memory))
         {
-            // one new 512-byte sector per 4 keys must fit under the critical memory limit
-            hkMemoryView_s010cdd30& memory = *(hkMemoryView_s010cdd30*)((hkMemory_s010cbaa0*)hkMemory::s_instance);
-            int needed = ((hitList.m_size / 4 - m_agentTrack.m_sectors.m_size) + 1) * HK_AGENT3_SECTOR_SIZE_s010cdd30;
-            if (needed > memory.getAvailableMemory())
-            {
-                // out of memory: stop here, without the timer end tag
-                memory.m_memoryState = 1;
-                outOfMemory = true;
-            }
-            else
-            {
-                if (hitList.m_size > 1)
-                    hkAlgorithm_quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkLessUint());
-                keys = hitList.m_data;
-                numKeys = hitList.m_size;
-            }
+            // out of memory: stop here, without the timer end tag
+            memory.m_memoryState = 1;
+            return;
         }
-        if (!outOfMemory)
-            hkAgent1nMachine_Process(m_agentTrack, in3, ((const hkBvTreeShapeQuery_s010cdd30*)bodyB.m_shape)->m_shapeCollection, keys, numKeys, output);
+        O::Sort(hitList.m_data, hitList.m_size, hkLessUint());
+        hkAgent1nMachine_Process(m_agentTrack, in3, ((const hkBvTreeShapeQuery_s010cdd30*)bodyB.m_shape)->m_shapeCollection, hitList.m_data, hitList.m_size, output);
     }
-    if (!outOfMemory)
-        HK_TIMER_COMMAND_s010cbaa0(hkTimerEndTag);
-
-    if (hitList.m_capacityAndFlags >= 0)
-        ((hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls))->deallocateChunk(hitList.m_data, (hitList.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkShapeKey_s010cdd30), 0x14);
+    else
+    {
+        hkAgent1nMachine_Process(m_agentTrack, in3, ((const hkBvTreeShapeQuery_s010cdd30*)bodyB.m_shape)->m_shapeCollection, 0, 0, output);
+    }
+    HK_TIMER_COMMAND_s010cbaa0(hkTimerEndTag);
 }
 
 struct il2c_vc0_s010cea90 {

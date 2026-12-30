@@ -26,7 +26,7 @@ void * operator new[](unsigned int, char const *, int, unsigned int, char const 
 namespace SP {
 namespace Pollen {
 struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
-    SP::Pollen::String8* erase(unsigned int, unsigned int);  // 0x0061e200
+    __declspec(noalias) SP::Pollen::String8* erase(unsigned int, unsigned int);  // 0x0061e200
 }; } }
 void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 namespace EA { namespace Swarm { struct CopyRec; } }
@@ -46,15 +46,16 @@ struct string {
     char* mpCapacity;
     unsigned int mAlloc;
     string() { mpBegin = &((char*)gEmptyString16)[0]; mpEnd = &((char*)gEmptyString16)[0]; mpCapacity = &((char*)gEmptyString16)[1]; }
-    string(const string& x);                                   // 0x0057cb10
+    // noalias here overstates it: these also write or allocate the string's own buffer. None keeps a pointer to a local.
+    __declspec(noalias) string(const string& x);               // 0x0057cb10
     ~string()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
             operator delete[](mpBegin);
     }
-    string& operator=(const string& x);                        // 0x00579c60
-    unsigned int rfind(char c, unsigned int pos) const;        // 0x00609f40
-    struct string_tmp substr(unsigned int pos, unsigned int n) const;   // 0x006082a0
+    __declspec(noalias) string& operator=(const string& x);    // 0x00579c60
+    __declspec(noalias) unsigned int rfind(char c, unsigned int pos) const;   // 0x00609f40
+    __declspec(noalias) struct string_tmp substr(unsigned int pos, unsigned int n) const;   // 0x006082a0
     bool empty() const { return mpBegin == mpEnd; }
     const char* c_str() const { return mpBegin; }
 };
@@ -68,12 +69,14 @@ struct Vector16_s00a73110 {
     T* data() { return mpBegin; }
     T& operator[](int i) { return mpBegin[i]; }
 };
+struct AllocatorTag_s00a73110 { AllocatorTag_s00a73110() {} };   // empty (retail passes the address of a one-byte temporary)
 struct IntVector {                 // eastl::vector<int, sp_vector_allocator>, owned buffer
     int* mpBegin;
     int* mpEnd;
     int* mpCapacity;
     unsigned int mAlloc;
-    IntVector(unsigned int n, const sp_vector_allocator& a = sp_vector_allocator());   // 0x006a6310
+    // noalias as in SPPropertyManager.cpp; it also allocates and clears the vector's own buffer.
+    __declspec(noalias) IntVector(unsigned int n, const sp_vector_allocator& a = (const sp_vector_allocator&)AllocatorTag_s00a73110());   // 0x006a6310
     ~IntVector()
     {
         if (mpBegin && mpBegin[-1] != 0)
@@ -118,16 +121,19 @@ inline Vector3 operator*(const Vector3& v, const Matrix3& r)
 }
 extern const Vector3 kVector3Zero;                             // 0x01676c5c
 extern const Matrix3 kMatrix3Identity;                         // 0x01676d08
-struct Transform {
+// The rigid transform; named as SPUISpace.cpp names its constructor (Transform::Transform is the copy at 0x00409930).
+struct XformMsg {
     enum { kScale = 1, kRotation = 2, kOffset = 4 };
     short mnFlags;                 // +0x00
     short mnTransformCount;        // +0x02
     Vector3 mOffset;               // +0x04
     float mfScale;                 // +0x10
     Matrix3 mRotation;             // +0x14
-    Transform();                                               // 0x00434040
-    Transform(const Vector3& offset, float scale, const Matrix3& rot)
+    XformMsg();                                               // 0x00434040
+    XformMsg(const Vector3& offset, float scale, const Matrix3& rot)
         : mnFlags(0), mnTransformCount(0), mOffset(offset), mfScale(scale), mRotation(rot) {}
+    float Scale() const { return mfScale; }
+    const Matrix3& Rotation() const { return mRotation; }
     void SetOffset(const Vector3& v) { mOffset = v; mnFlags |= kOffset; ++mnTransformCount; }
     void SetOffset(float x, float y, float z) { mOffset.x = x; mOffset.y = y; mOffset.z = z; mnFlags |= kOffset; ++mnTransformCount; }
     void SetScale(float sc) { mfScale = sc; ++mnTransformCount; }
@@ -144,8 +150,8 @@ struct cIVisualEffect_s00a7_3110 {
     virtual void Start(int hardStart);
     virtual int Stop(int hardStop);
     virtual int IsRunning();
-    virtual void SetRigidTransform(const Transform& t);
-    virtual void SetSourceTransform(const Transform& t);
+    virtual void SetRigidTransform(const XformMsg& t);
+    virtual void SetSourceTransform(const XformMsg& t);
     virtual void v1c();
     virtual void v20();
     virtual void SetBone(void* bone, int type);
@@ -276,6 +282,7 @@ typedef EA::ArgScript::cArguments cArguments_s00a7_3110;
 struct cArgumentSpec_s00a7_3110 {
     unsigned int pad[(0x70) / 4];
     unsigned int mFlags;                                       // +0x70 (cheat +0x98)
+    void SetFlag(unsigned int bit) { mFlags |= 1 << bit; }
 };
 struct cArgumentSpecStore_s00a7_3110 {
     char mData[0xc8];
@@ -324,7 +331,7 @@ struct cEffectCheat {
     int mIntParam;                                 // +0x18c
     Vector16_s00a73110<int> mIntParams;            // +0x190
 
-    bool Flag(int bit) const { return ((mArgSpec.mFlags >> bit) & 1) != 0; }
+    bool Flag(int bit) const { return (mArgSpec.mFlags >> bit) & 1; }
     void ParseLine(const EA::ArgScript::cArguments& args);
 };
 static const char kDebug[] = "debug";              // 0x0140b5d4
@@ -980,14 +987,19 @@ void IntVector::resize(unsigned int n)
 }
 
 // Stand-in for the inline eastl::vector::clear() of the slice (the real header class declares erase out of line).
+// eastl::copy for a trivial type.
+inline unsigned int* CopyRange_s00a73110(unsigned int* first, unsigned int* last, unsigned int* result)
+{
+    return (unsigned int*)memcpy(result, first, (unsigned)((char*)last - (char*)first)) + (last - first);
+}
 struct VectorClear_s00a73110 {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
     unsigned int mAlloc;
-    void* erase(void* first, void* last) {
-        memmove(first, last, (unsigned)((char*)mpEnd - (char*)last));
-        mpEnd = (char*)mpEnd - ((char*)last - (char*)first);
+    unsigned int* erase(unsigned int* first, unsigned int* last) {
+        CopyRange_s00a73110(last, mpEnd, first);
+        mpEnd -= (last - first);
         return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
@@ -1008,9 +1020,10 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
     ((VectorClear_s00a73110*)&mFloatParams)->clear();
     ((VectorClear_s00a73110*)&mIntParams)->clear();
 
-    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)&args, mpFormatParser);
+    EA::ArgScript::cArgumentSpec* spec = (EA::ArgScript::cArgumentSpec*)&mArgSpec;
+    spec->Parse((EA::ArgScript::cArguments*)&args, mpFormatParser);
 
-    cIEffectWorld* world = mManager->GetWorld(mWorldName);
+    cIEffectWorld* world = (cIEffectWorld*)((EA::Swarm::cEffectsManagerView*)mManager)->GetWorldByName(mWorldName);
     cITerrainQuery* terrain = mManager->GetTerrainQuery(0, 0);
 
     if (mEffectName) {
@@ -1038,26 +1051,31 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
         if (mTestEffects[mID] && !Flag(kHasPosition) && terrain) {
             BoundingBox box;
             terrain->GetBoundingBox(&box);
-            mPosition.x = (box.mMin.x + box.mMax.x) * 0.5f;
-            mPosition.y = (box.mMin.y + box.mMax.y) * 0.5f;
-            mArgSpec.mFlags |= 1 << kHasPosition;
+            float centerX = (box.mMin.x + box.mMax.x) * 0.5f;
+            mPosition.x = centerX;
+            float centerY = (box.mMin.y + box.mMax.y) * 0.5f;
+            mPosition.y = centerY;
+            mArgSpec.SetFlag(kHasPosition);
         }
     }
 
     if (Flag(kHasPosition) && mID < mTestEffects.size() && mTestEffects[mID]) {
-        if (!Flag(kPositionHasHeight) && terrain && terrain->HasHeightAt(&mPosition))
-            mPosition.z = terrain->GetHeightAt(&mPosition);
-        Transform t;
+        if (!Flag(kPositionHasHeight) && terrain && terrain->HasHeightAt(&mPosition)) {
+            float height = terrain->GetHeightAt(&mPosition);
+            mPosition.z = height;
+        }
+        XformMsg t;
         t.SetOffset(mPosition);
         mTestEffects[mID]->SetSourceTransform(t);
     }
 
     if (Flag(kHasScale) && mTestEffects[mID]) {
-        Transform t(kVector3Zero, 1.0f, kMatrix3Identity);
+        XformMsg t(kVector3Zero, 1.0f, kMatrix3Identity);
         float scale = mScale;
         t.SetScale(scale);
-        Vector3 offset = (mPosition - (mPosition * scale) * t.mRotation) + t.mOffset;
-        t.SetOffset(offset.x, offset.y, offset.z);
+        const Vector3& origin = mPosition;
+        Vector3 offset = origin - (origin * t.Scale()) * t.Rotation();
+        t.SetOffset(t.mOffset.x + offset.x, t.mOffset.y + offset.y, t.mOffset.z + offset.z);
         mTestEffects[mID]->SetRigidTransform(t);
     }
 
@@ -1071,7 +1089,8 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
                 subName = fileName.substr(pos + 1, (unsigned int)-1);
                 ((SP::Pollen::String8*)&fileName)->erase(pos, (unsigned int)-1);
             }
-            if (!EA::Swarm::OpenEffectsFile(fileName.c_str(), subName.c_str()))
+            bool opened = EA::Swarm::OpenEffectsFile(fileName.c_str(), subName.c_str());
+            if (!opened)
                 Output_00841000(mpFormatParser, "Couldn't open '%s'\n", fileName.c_str(), subName.c_str());
         }
     }
@@ -1083,9 +1102,9 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
         return;
 
     if (Flag(kSetFloatParams))
-        effect->SetFloatParams(mFloatParam, mFloatParams.mpBegin, mFloatParams.size());
+        effect->SetFloatParams(mFloatParam, mFloatParams.data(), mFloatParams.size());
     if (Flag(kSetIntParams))
-        mTestEffects[mID]->SetIntParams(mIntParam, mIntParams.mpBegin, mIntParams.size());
+        mTestEffects[mID]->SetIntParams(mIntParam, mIntParams.data(), mIntParams.size());
 
     if (Flag(kModelOverride)) {
         if (!mManager->mpResources)
@@ -1099,11 +1118,14 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
                 EffectKey key;
                 key.instanceID = (unsigned int)-1;
                 key.groupID = (unsigned int)-1;
-                mManager->mpResources->FindKey(2, mOverrideNames[i].c_str(), &key);
+                const char* name = mOverrideNames[i].c_str();
+                mManager->mpResources->FindKey(2, name, &key);
                 data[i * 2] = key.instanceID;
-                data[i * 2 + 1] = mOverrideSets[i];
+                int set = mOverrideSets[i];
+                data[i * 2 + 1] = set;
             }
-            mTestEffects[mID]->SetIntParams(0, data.data(), data.size());
+            int size = data.size();
+            mTestEffects[mID]->SetIntParams(0, data.data(), size);
         } else {
             EffectKey key;
             key.instanceID = (unsigned int)-1;
@@ -1112,7 +1134,8 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
             int data[2];
             data[0] = key.instanceID;
             data[1] = mOverrideSet;
-            mTestEffects[mID]->SetIntParams(0, data, (mOverrideSet >= 0) + 1);
+            int count = (mOverrideSet >= 0) + 1;
+            mTestEffects[mID]->SetIntParams(0, data, count);
         }
     }
 
@@ -1128,11 +1151,14 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
                 EffectKey key;
                 key.instanceID = (unsigned int)-1;
                 key.groupID = (unsigned int)-1;
-                mManager->mpResources->FindKey(0, mOverrideNames[i].c_str(), &key);
+                const char* name = mOverrideNames[i].c_str();
+                mManager->mpResources->FindKey(0, name, &key);
                 data[i * 2] = key.instanceID;
-                data[i * 2 + 1] = mOverrideSets[i];
+                int set = mOverrideSets[i];
+                data[i * 2 + 1] = set;
             }
-            mTestEffects[mID]->SetIntParams(1, data.data(), data.size());
+            int size = data.size();
+            mTestEffects[mID]->SetIntParams(1, data.data(), size);
         } else {
             EffectKey key;
             key.instanceID = (unsigned int)-1;
@@ -1141,7 +1167,8 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
             int data[2];
             data[0] = key.instanceID;
             data[1] = mOverrideSet;
-            mTestEffects[mID]->SetIntParams(1, data, (mOverrideSet >= 0) + 1);
+            int count = (mOverrideSet >= 0) + 1;
+            mTestEffects[mID]->SetIntParams(1, data, count);
         }
     }
 
@@ -1165,7 +1192,8 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
             mTestEffects[mID]->Start(0);
     }
 
-    if (args.NumArguments() < 2 || Flag(kStop)) {
+    int argCount = args.NumArguments();
+    if (argCount <= 1 || Flag(kStop)) {
         if (Flag(kHard))
             mTestEffects[mID]->Stop(1);
         else if (Flag(kSoft))

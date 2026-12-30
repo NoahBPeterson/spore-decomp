@@ -491,6 +491,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
     if (bmp) {
         unsigned s = bmp->width / scale;
         unsigned s2 = s * s;
+        unsigned i = 0;
         FileStream_* stream = new ("Graphics/GIFUtils", 0, 0, 0, 0) FileStream_(path.mpBegin);
 
         GifWriter gif;
@@ -529,7 +530,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
             void* frameBuf = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(frameBuf, 0, size);
 
-            for (unsigned i = 0; i < nFrames; ++i) {
+            for (i = 0; i < nFrames; ++i) {
                 unsigned j = i;
                 if (order) {
                     for (unsigned k = 0; k < nFrames; ++k) {
@@ -538,13 +539,10 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                 }
                 const unsigned rowBytes = info.width;
                 const unsigned stride = rowBytes * s2 / s;
-                char* dst = (char*)frameBuf;
                 const char* src = (char*)reduced + ((j / s * info.height * s) + j % s) * rowBytes;
-                for (int r = 0; r < info.height; ++r) {
+                char* dst = (char*)frameBuf;
+                for (int r = 0; r < info.height; ++r, dst += rowBytes, src += stride)
                     memcpy(dst, src, rowBytes);
-                    src += stride;
-                    dst += rowBytes;
-                }
                 info.frameIndex = j;
                 ((::Stream*)&gif)->ReadB((int)(&info), (int)(frameBuf), info.width);
             }

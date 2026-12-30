@@ -122,3 +122,4 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?Initialize@cScenarioEditModeBehaviorUI@Simulator@@QAE_NPAVIWindow@UTFWin@EA@@@Z  00edec50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede110@@YA_NPAUBehaviorList@@PAUBehaviorEntry@@H@Z  00ede110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?Set@StateSync_s00ed9150@@QAEX_N@Z  00ed9990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?Update@TabBar_s00edc0e0@@QAEXH@Z  00edc0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
