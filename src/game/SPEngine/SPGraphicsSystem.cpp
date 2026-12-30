@@ -349,23 +349,30 @@ struct RectID_007a4b10 {
 
 // Members of retail's cGraphicsSystem whose destructors the compiler inlines into ~cGraphicsSystem (0x007a62c0).
 struct DtorReleasable { virtual void dr0(); virtual void Release(); };            // slot 1
-struct DtorReleasableB1 { virtual void dr0(); int mPad; };                         // 8 bytes, then the releasable base
-struct DtorReleasableB2 { virtual void dr0(); virtual void Release(); };
-struct DtorShadowWorld : DtorReleasableB1, DtorReleasableB2 {};                    // released through its base at +8
+struct DtorRefCounted { virtual int AddRef(); virtual int Release(); };
+struct DtorShadowWorld {                                                          // counted through its part at +8
+    void* mVtable;
+    int mField04;
+    DtorRefCounted mReferences;
+    int AddRef() { return mReferences.AddRef(); }
+    int Release() { return mReferences.Release(); }
+};
 template <class T> struct OwnedMember {
     T* mp;
     ~OwnedMember() { if (mp) ((DtorReleasable*)mp)->Release(); }
     OwnedMember& operator=(T* p) { mp = p; return *this; }
+    void Reset()
+    {
+        if (mp) {
+            T* const old = mp;
+            mp = 0;
+            if (old)
+                ((DtorReleasable*)old)->Release();
+        }
+    }
     OwnedMember& operator=(int) { mp = 0; return *this; }
     operator bool() const { return mp != 0; }
     T* operator->() const { return mp; }
-    template <class U> operator U*() const { return (U*)mp; }
-};
-struct OwnedShadowWorld {
-    DtorShadowWorld* mp;
-    ~OwnedShadowWorld() { if (mp) ((DtorReleasableB2*)mp)->Release(); }
-    OwnedShadowWorld& operator=(int) { mp = 0; return *this; }
-    operator bool() const { return mp != 0; }
     template <class U> operator U*() const { return (U*)mp; }
 };
 struct BuiltinModelVec {
@@ -379,6 +386,24 @@ struct BuiltinModelVec {
 __forceinline long RcAtomicAdd(volatile long* p, long v) { return _InterlockedExchangeAdd(p, v); }
 struct RcMember {
     cTextureInstance* mp;
+    static __forceinline void Drop(cTextureInstance* p)
+    {
+        volatile long* const rc = (volatile long*)&p->mRefCount;
+        _InterlockedDecrement(rc);
+        if (_InterlockedExchangeAdd(rc, 0) < 1)
+            _InterlockedIncrement(rc);
+        else
+            _InterlockedExchangeAdd(rc, 0);
+    }
+    __forceinline void Reset()
+    {
+        if (mp) {
+            cTextureInstance* const old = mp;
+            mp = 0;
+            if (old)
+                Drop(old);
+        }
+    }
     ~RcMember() {
         if (mp) {
             volatile long* rc = (volatile long*)&mp->mRefCount;
@@ -426,7 +451,7 @@ public:
     OwnedMember<void> mFilterChainRenderer;           // +0x030
     OwnedMember<void> mEffectsResources;              // +0x034
     OwnedMember<void> mEffectsRenderer;               // +0x038
-    OwnedShadowWorld mShadowWorld;                   // +0x03c
+    EA::AutoRefCount<DtorShadowWorld> mShadowWorld;     // +0x03c
     BuiltinModelVec mBuiltin;             // +0x040
     unsigned int mField4c;                // +0x04c
     void* mSplatterTexture;               // +0x050
@@ -1567,16 +1592,7 @@ static __forceinline void ReleaseTextureInl(cGraphicsSystemView* self, RcMember&
 {
     if (field.mp) {
         ((RenderTargetManager*)self->mRTTManager)->ReleaseRenderTarget(rect.mPageID, rect.mAllocID);
-        cTextureInstance* p = field.mp;
-        if (p) {
-            volatile long* rc = (volatile long*)&p->mRefCount;
-            field.mp = 0;
-            _InterlockedDecrement(rc);
-            if (_InterlockedExchangeAdd(rc, 0) < 1)
-                _InterlockedIncrement(rc);
-            else
-                _InterlockedExchangeAdd(rc, 0);
-        }
+        field.Reset();
     }
 }
 
@@ -1590,54 +1606,42 @@ bool cGraphicsSystemView::Shutdown()
         if (mThumbnailManager) {
             FUN_0067dfc0(0);
             ((void(__thiscall*)(void*))((*(void***)mThumbnailManager)[0x10 / 4]))(mThumbnailManager);
-            void* p = mThumbnailManager;
-            if (p) { mThumbnailManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+            mThumbnailManager.Reset();
         }
         if (mModelManager) {
             FUN_0067df90(0);
             ((void(__thiscall*)(void*))((*(void***)mModelManager)[0x10 / 4]))(mModelManager);
-            void* p = mModelManager;
-            if (p) { mModelManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+            mModelManager.Reset();
         }
         if (mFilterChainRenderer) {
             ((void(__thiscall*)(void*))((*(void***)mFilterChainRenderer)[0x14 / 4]))(mFilterChainRenderer);
-            void* p = mFilterChainRenderer;
-            if (p) { mFilterChainRenderer = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+            mFilterChainRenderer.Reset();
         }
         if (mEffectsRenderer) {
             ((void(__thiscall*)(void*))((*(void***)mEffectsRenderer)[0x7c / 4]))(mEffectsRenderer);
-            void* p = mEffectsRenderer;
-            if (p) { mEffectsRenderer = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+            mEffectsRenderer.Reset();
             FUN_0067e020(0);
         }
         DestroyEffectsRendererSystem();
         if (mEffectsResources) {
             ((port_006f1770::EffectsRenderer*)mEffectsResources)->ClearAll();
-            void* p = mEffectsResources;
-            if (p) { mEffectsResources = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+            mEffectsResources.Reset();
             FUN_0067e010(0);
         }
         if (mLightingManager) {
             FUN_0067dfa0(0);
             ((void(__thiscall*)(void*))((*(void***)mLightingManager)[0x10 / 4]))(mLightingManager);
-            void* p = mLightingManager;
-            if (p) { mLightingManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+            mLightingManager.Reset();
         }
         if (mMaterialManager) {
             FUN_0067df70(0);
             ((void(__thiscall*)(void*))((*(void***)mMaterialManager)[0x10 / 4]))(mMaterialManager);
-            void* p = mMaterialManager;
-            if (p) { mMaterialManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+            mMaterialManager.Reset();
         }
         if (mShadowWorld) {
             FUN_0067dfd0(0);
-            ((void(__thiscall*)(void*))DestroyShadowWorld)(mShadowWorld);
-            DtorShadowWorld* p = mShadowWorld.mp;
-            if (p) {
-                p = (DtorShadowWorld*)((char*)p + 8);
-                mShadowWorld = 0;
-                ((DtorReleasable*)p)->Release();
-            }
+            ((void(__thiscall*)(void*))DestroyShadowWorld)((DtorShadowWorld*)mShadowWorld);
+            mShadowWorld = 0;
         }
 
         ReleaseTextureInl(this, mGIFExportTexture, mGIFExportRectID);
@@ -1648,26 +1652,12 @@ bool cGraphicsSystemView::Shutdown()
         ReleaseTextureInl(this, mDepthTexture, mDOFTextureRectID);
         ReleaseTextureInl(this, mCapturedCubemapTexture, mNDotLTextureRectID);
 
-        {
-            void** __restrict b = mEffectsBuffers;
-            RectID* __restrict r = mEffectsBufferRectIDs;
-            int n = 4;
-            do {
-                if (*b) {
-                    ((RenderTargetManager*)mRTTManager)->ReleaseRenderTarget(r->mPageID, r->mAllocID);
-                    if (n > 1) {
-                        *b = 0;
-                    } else if (n > 2) {
-                        *b = 0;
-                    } else if (n > 3) {
-                        *b = 0;
-                    } else {
-                        *b = 0;
-                    }
-                }
-                ++b;
-                ++r;
-            } while (--n);
+        for (int i = 0; i < 4; ++i) {
+            if (mEffectsBuffers[i]) {
+                ((RenderTargetManager*)mRTTManager)->ReleaseRenderTarget(
+                    mEffectsBufferRectIDs[i].mPageID, mEffectsBufferRectIDs[i].mAllocID);
+                mEffectsBuffers[i] = 0;
+            }
         }
 
         ReleaseTextureInl(this, mCameraSnapshotTexture, mCurrentCubemapFaceRectID);
@@ -1681,40 +1671,29 @@ bool cGraphicsSystemView::Shutdown()
         if (mRTTManager) {
             FUN_0067dfb0(0);
             ((void(__thiscall*)(void*))((*(void***)mRTTManager)[0x0c / 4]))(mRTTManager);
-            void* p = mRTTManager;
-            if (p) { mRTTManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+            mRTTManager.Reset();
         }
         ShutdownGraphicsSubsystems();
         if (mTextureManager) {
             FUN_0067df80(0);
             ((void(__thiscall*)(void*))((*(void***)mTextureManager)[0x10 / 4]))(mTextureManager);
-            void* p = mTextureManager;
-            if (p) { mTextureManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+            mTextureManager.Reset();
         }
         RegisterBufferCheats();
         FUN_007a4320();
         ShutdownTextureSubsystems();
         ShutdownMaterialSubsystems();
 
-        for (int i = 3; i != 0; --i) {
-            if (i > 1) {
-                void* rm = SP::ResourceManager();
-                ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
-            } else if (i > 2) {
-                void* rm = SP::ResourceManager();
-                ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
-            } else {
-                void* rm = SP::ResourceManager();
-                ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
-            }
+        for (int i = 0; i < 3; ++i) {
+            void* rm = SP::ResourceManager();
+            ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
         }
     }
 
     if (mRenderer) {
         FUN_0067df60(0);
         ((void(__thiscall*)(void*))((*(void***)mRenderer)[0x10 / 4]))(mRenderer);
-        void* p = mRenderer;
-        if (p) { mRenderer = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
+        mRenderer.Reset();
     }
 
     void* rm = SP::ResourceManager();
