@@ -1,0 +1,2 @@
+# source  symbol  original VA  [flags override]
+slices/s01100d70/s01100d70.cpp  ?querySphereRecurse@hkMoppSphereVirtualMachine@@QAEXPBUhkMoppSphereState@@PBE@Z  01100d70  /vc71 /O2 /MD /Gy /TP

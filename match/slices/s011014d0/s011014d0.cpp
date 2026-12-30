@@ -3,77 +3,9 @@
 // the key of every primitive whose cell the box can touch.
 // Flags: /vc71 /O2 /MD /Gy /TP
 #include "types.h"
+#include "hkMoppMachine.h"
 
-class hkBool {
-public:
-    hkBool(bool b) : m_bool(b) {}
-private:
-    char m_bool;
-};
-
-class hkOstream {
-public:
-    hkOstream(void* buffer, int size, hkBool isString);  // 0x0107ef80
-    ~hkOstream();                                        // 0x0107efd0
-    hkOstream& operator<<(const char* s);                // 0x0107ee30
-private:
-    void* m_streambuf;
-    int   m_refs;
-    int   m_flags;
-};
-
-class hkError {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual int message(int level, int id, const char* description, const char* file, int line);
-    static hkError* s_instance;  // 0x016e4184
-};
-
-struct hkArrayUtil {
-    static void __cdecl _reserveMore(void* array, int elementSize);  // 0x0107f530
-};
-
-extern "C" char hkSolverCheckKeycode(int product);  // 0x010bfbe0
-extern char g_hkMoppObbKeycodeOk;                   // 0x016e5abf
-
-template <class T>
-struct hkArray {
-    T*  m_data;
-    int m_size;
-    int m_capacityAndFlags;
-
-    __forceinline void pushBack(T e)
-    {
-        if (m_size == (m_capacityAndFlags & 0x3fffffff))
-            hkArrayUtil::_reserveMore(this, sizeof(T));
-        m_data[m_size++] = e;
-    }
-};
-
-typedef unsigned int hkMoppPrimitiveKey;
-
-// The query box in the coordinates of the current cell.
-struct hkMoppObbState {
-    int m_hi[3];          // 0x00  box maximum + 1, relative to the cell origin
-    int m_pad0c;
-    int m_lo[3];          // 0x10  box minimum, relative to the cell origin
-    int m_pad1c;
-    int m_org[3];         // 0x20  cell origin
-    int m_primOffset;     // 0x2c  added to every key below this node
-    int m_shift;          // 0x30  sum of the SCALE steps so far
-    int m_properties[1];  // 0x34
-};
-
-struct hkMoppObbVirtualMachine {
-    hkArray<hkMoppPrimitiveKey>* m_primitives;  // 0x00  output array
-    int                          m_pad04[3];
-    int                          m_hi[3];       // 0x10  box maximum, 16.16 cell coordinates
-    int                          m_pad1c;
-    int                          m_lo[3];       // 0x20  box minimum
-
-    void queryObbRecurse(const hkMoppObbState* state, const unsigned char* pc);
-};
+extern char g_hkMoppObbKeycodeOk;  // 0x016e5abf
 
 // A 24-bit big-endian operand of the bytecode.
 static inline int ReadU24(const unsigned char* p) { return (((p[0] << 8) + p[1]) << 8) + p[2]; }

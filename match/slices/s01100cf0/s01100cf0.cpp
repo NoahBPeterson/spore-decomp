@@ -1,6 +1,8 @@
 // Slice s01100cf0 (Havok 3.1): 0x01100cf0 hkPredGskAgent3 registration and 0x011013f0
-// hkMoppSphereVirtualMachine::querySphere. 0x011014d0 lives in s011014d0.
+// hkMoppSphereVirtualMachine::querySphere. The recursive walkers live in
+// s01100d70 and s011014d0.
 #include "types.h"
+#include "hkMoppMachine.h"
 
 // ========================================================================================================
 // 0x01100CF0  hkPredGskAgent3 registration
@@ -71,15 +73,6 @@ int __cdecl FUN_01100cf0(hkCollisionDispatcher* dispatcher, int typeA, int typeB
 //
 // Converts the query sphere into MOPP cell coordinates (offset/scale from the code object), then hands
 // the packed 0x28-byte integer state plus the bytecode to the recursive walker at 0x01100d70.
-struct hkMoppCode {
-    char  pad00[0x10];
-    float m_offsetX;                    // +0x10
-    float m_offsetY;                    // +0x14
-    float m_offsetZ;                    // +0x18
-    float m_scale;                      // +0x1c
-    const unsigned char* m_data;        // +0x20
-};
-
 struct hkSphere {
     float x;                            // +0x00
     float y;                            // +0x04
@@ -87,58 +80,34 @@ struct hkSphere {
     float radius;                       // +0x0c
 };
 
-// Integer query state handed to the walker: three cell minima (only the high halves survive), the
-// cell span, four scratch slots, the starting shift and a zero slot.
-struct hkMoppSphereState {
-    int m_minHi0;                       // +0x00  high half of m_lo[0]
-    int m_minHi1;                       // +0x04  high half of m_lo[1]
-    int m_minHi2;                       // +0x08  high half of m_lo[2]
-    int m_spanHi;                       // +0x0c  high half of the cell span, +1
-    int m_scratch0;                     // +0x10
-    int m_scratch1;                     // +0x14
-    int m_scratch2;                     // +0x18
-    int m_scratch3;                     // +0x1c
-    int m_shift;                        // +0x20
-    int m_zero;                         // +0x24
-};
-
-struct hkMoppSphereVirtualMachine {
-    void* m_primitives;                 // +0x00  destination hkArray<hkMoppPrimitiveInfo>
-    char  pad04[0x0c];
-    int   m_lo[3];                      // +0x10  query minima in cell coordinates
-    int   m_hi0;                        // +0x1c  query span
-    void querySphereRec(hkMoppSphereState* st, const unsigned char* p);   // 0x01100d70
-    void querySphere(const hkMoppCode* code, const hkSphere& sphere, void* primitives);
-};
-
 // @ 0x011013f0
 void hkMoppSphereVirtualMachine::querySphere(const hkMoppCode* code, const hkSphere& sphere,
-                                             void* primitives)
+                                             hkArray<hkMoppPrimitiveKey>* primitives)
 {
     const unsigned char* data = code->m_data;
     m_primitives = primitives;
 
-    float f = (sphere.x - code->m_offsetX) * code->m_scale;
-    m_lo[0] = (int)f - 1;
-    f = (sphere.y - code->m_offsetY) * code->m_scale;
-    m_lo[1] = (int)f - 1;
-    f = (sphere.z - code->m_offsetZ) * code->m_scale;
-    m_lo[2] = (int)f - 1;
+    float f = (sphere.x - code->m_offset[0]) * code->m_scale;
+    m_center[0] = (int)f - 1;
+    f = (sphere.y - code->m_offset[1]) * code->m_scale;
+    m_center[1] = (int)f - 1;
+    f = (sphere.z - code->m_offset[2]) * code->m_scale;
+    m_center[2] = (int)f - 1;
     f = sphere.radius * code->m_scale;
     int span = (int)f + 2;
-    m_hi0 = span;
+    m_radius = span;
 
     hkMoppSphereState st;
-    st.m_minHi0    = (int16_t)(m_lo[0] >> 16);
-    st.m_minHi1    = (int16_t)(m_lo[1] >> 16);
-    st.m_minHi2    = (int16_t)(m_lo[2] >> 16);
-    st.m_spanHi    = (span >> 16) + 1;
-    st.m_scratch0  = 0;
-    st.m_scratch1  = 0;
-    st.m_scratch2  = 0;
-    st.m_scratch3  = 0;
+    st.m_center[0] = (int16_t)(m_center[0] >> 16);
+    st.m_center[1] = (int16_t)(m_center[1] >> 16);
+    st.m_center[2] = (int16_t)(m_center[2] >> 16);
+    st.m_radius    = (span >> 16) + 1;
+    st.m_org[0]    = 0;
+    st.m_org[1]    = 0;
+    st.m_org[2]    = 0;
+    st.m_primOffset = 0;
     st.m_shift     = 0x10;
-    st.m_zero      = 0;
+    st.m_properties[0] = 0;
 
-    querySphereRec(&st, data);
+    querySphereRecurse(&st, data);
 }
