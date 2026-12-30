@@ -8,3 +8,4 @@
 011503e0 c2force-equivalent (equivalent.txt): the source gives every instruction; the first ramp value and the ramp step are loaded in the other order (`order`).
 0115f190 24 regalloc: complete, c2force-equivalent: retail keeps the size's logarithm and the loop bound in ebx and the cosine table in ebp, cl swaps them here.
 0115ffe0 11 regalloc: complete, c2force-equivalent: retail keeps the size in ebx and the sine table in ebp, cl swaps them here.
+0115dc10 1576 other: looks like hand-written assembly (MMX high-half unpack with discarded low halves interleaved with SSE complex products); needs asm-approved. Original flags /O2 /MD /Gy /TP /arch:SSE /GS-
