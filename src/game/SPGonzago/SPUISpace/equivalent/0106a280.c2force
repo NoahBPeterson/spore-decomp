@@ -1,3 +1,0 @@
-# 0x0106a280: c2's choices that make cl 15.00 build retail's bytes from SPUISpace.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?FUN_0106a280@cSPUISpace_s0106_a0a0@@QAEXXZ this ebp

@@ -1,0 +1,2 @@
+015b751c g_targetPlanetIndex
+016decac g_attackRequestPlanets

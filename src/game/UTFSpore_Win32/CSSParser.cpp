@@ -2360,8 +2360,13 @@ bool CSSParser::Parse(Stylesheet* pSheet)
                     ImportURLVector& urls = static_cast<ImportURLVector&>(pSheet->mImportURLs);
                     insertPos = urls.mpEnd;
                     if (insertPos < urls.mpCapacity) {
-                        urls.mpEnd = insertPos + 1;
-                        if (insertPos) *insertPos = vReg;
+                        const wchar_t** next = insertPos + 1;
+                        if (insertPos) {
+                            urls.mpEnd = next;
+                            *insertPos = vReg;
+                        } else {
+                            urls.mpEnd = next;
+                        }
                     } else {
                         needInsert = true;
                     }
