@@ -205,3 +205,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??AStaticDataMap@@QAEAAPAUcreature_static_data@@AB_K@Z  00a0ab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?UpdateAutoBaking@AnimWorld_s00a0_5c20@@QAEXMPAUcViewer_s00a0_5c20@@@Z  00a06310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?DrawBodyBoxes@@YAXPAUDebugTarget@@PBUDebugBody@@UColorARGB@@2H@Z  00a03f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Update@anim_qb@@QAEXM_NHH@Z  00a01f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
