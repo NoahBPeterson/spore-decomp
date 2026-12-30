@@ -3126,16 +3126,28 @@ CombFilter::CombFilter()
 namespace rw { namespace audio { namespace core {
 void AllPassFilterFunc(s32 count, f32 g1, f32 g2, f32* base, f32* work, f32* feedforwardA, f32* feedforwardB, s32 lowPass)
 {
-    const f32 kFlush = 1.0e-18f;
-    for (s32 n = 0; n < count; ++n) {
-        const f32 biased = work[n] + kFlush;
-        work[n] = biased - kFlush;
-        const f32 y = base[n] - g1 * work[n];
-        feedforwardA[n] = y;
-        const f32 yb = y + kFlush;
-        feedforwardA[n] = yb - kFlush;
-        const f32 tap = feedforwardA[n] * g1 + work[n];
-        feedforwardB[n] = lowPass ? tap * g2 + feedforwardB[n] : tap * g2;
+    if (!lowPass) {
+        for (s32 n = 0; n < count; ++n) {
+            f32& w = work[n];
+            w += 1.0e-18f;
+            w -= 1.0e-18f;
+            feedforwardA[n] = base[n] - g1 * work[n];
+            f32& f = feedforwardA[n];
+            f += 1.0e-18f;
+            f -= 1.0e-18f;
+            feedforwardB[n] = (f * g1 + work[n]) * g2;
+        }
+    } else {
+        for (s32 n = 0; n < count; ++n) {
+            f32& w = work[n];
+            f32 biased = w + 1.0e-18f;
+            w = biased - 1.0e-18f;
+            feedforwardA[n] = base[n] - g1 * work[n];
+            f32& f = feedforwardA[n];
+            f += 1.0e-18f;
+            f -= 1.0e-18f;
+            feedforwardB[n] += (f * g1 + work[n]) * g2;
+        }
     }
 }
 }}}  // namespace rw::audio::core
