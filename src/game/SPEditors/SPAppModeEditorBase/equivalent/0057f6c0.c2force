@@ -1,4 +1,0 @@
-# 0x0057f6c0: c2's choices that make cl 15.00 build retail's bytes from SPAppModeEditorBase.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?SaveModel@cAppModeEditorBase_s0057_f6c0@SP@@QAEXABUResourceKey@@H@Z 219
-swap ?SaveModel@cAppModeEditorBase_s0057_f6c0@SP@@QAEXABUResourceKey@@H@Z 220
