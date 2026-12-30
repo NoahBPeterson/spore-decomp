@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+#include "rw/audio/core/PlugIn.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t  g_vtbl_014bb50c[];          // 0x14bb50c  PacketPlayer vtable
@@ -333,18 +334,6 @@ public:
     int mnField00;
     bool AddTimer(TimerHandle_0113cbf0 *handle, void *callback, void *user, char const *name, int first, unsigned char second);   // 0x0112d8e0
 }; }}}
-struct System_0113be10 {
-    char mPad00[0x60];
-    rw::audio::core::TimerManager_s00a168c0 mScheduler;   // +0x60
-    char mPad64[0x5c];
-    float mfRate;                    // +0xc0
-};
-union Attribute_0113be10 {
-    float mfValue;
-    double mdValue;
-};
-struct PlugPlace_0113be10 {};
-inline void* operator new(size_t, PlugPlace_0113be10* where) throw() { return where; }
 inline void* operator new(size_t, uint8_t* where) throw() { return where; }
 struct Packet_0113be10 {
     void* mpData;
@@ -355,14 +344,14 @@ struct Packet_0113be10 {
 #pragma pack(push, 4)
 struct PacketPlayer_0113be10 {
     virtual void Process();
-    System_0113be10* mpSystem;       // +0x04
+    rw::audio::core::System* mpSystem;       // +0x04
     int mnField08;
-    Attribute_0113be10* mpAttributes;       // +0x0c
+    rw::audio::core::PlugIn::Attribute_t* mpAttributes;       // +0x0c
     int mPad10[4];
     unsigned char mnField20;
     unsigned char mnChannels;        // +0x21
     int mnField24;
-    Attribute_0113be10 mAttributes[1];      // +0x28
+    rw::audio::core::PlugIn::Attribute_t mAttributes[1];      // +0x28
     TimerHandle_0113cbf0 mTimer;            // +0x30
     void* mpRequests;                // +0x48
     Packet_0113be10 mPackets[20];           // +0x4c
@@ -393,12 +382,12 @@ bool FUN_0113be10(uint8_t* p)
     player->mpAttributes = player->mAttributes;
     player->mbActive = false;
     player->mnOffset = (unsigned short)((((unsigned int)player + 0x177) & ~7u) - (unsigned int)player);
-    player->mpRequests = ((rw::audio::core::System*)player->mpSystem)->Alloc(8, "PacketPlayer RequestExternal array", 0x10, 0);
+    player->mpRequests = player->mpSystem->Alloc(8, "PacketPlayer RequestExternal array", 0x10, 0);
     bool failed = true;
     if (player->mpRequests) {
         const unsigned char channels = player->mnChannels;
         const double zero = 0.0;
-        player->mAttributes[0].mdValue = zero;
+        player->mAttributes[0].f64 = zero;
         player->mnField164 = channels;
         player->mbField152 = false;
         player->mnField140 = 0;
@@ -407,15 +396,15 @@ bool FUN_0113be10(uint8_t* p)
         player->mnField158 = 0;
         player->mbField166 = false;
         player->mbField165 = false;
-        player->mfRate = player->mpSystem->mfRate;
+        player->mfRate = player->mpSystem->mSampleRate;
         player->mbField167 = false;
         player->mbField168 = false;
         for (int i = 0; i < 20; ++i) {
             player->mPackets[i].mbUsed = false;
             player->mPackets[i].mpData = 0;
         }
-        System_0113be10* const system = player->mpSystem;
-        if (!system->mScheduler.AddTimer(&player->mTimer, (void*)&FUN_0113bd60, player, "PacketPlayer", 1, 1))
+        rw::audio::core::System* const system = player->mpSystem;
+        if (!((rw::audio::core::TimerManager_s00a168c0*)&system->mTimerManager)->AddTimer(&player->mTimer, (void*)&FUN_0113bd60, player, "PacketPlayer", 1, 1))
             failed = false;
     }
     if (failed)

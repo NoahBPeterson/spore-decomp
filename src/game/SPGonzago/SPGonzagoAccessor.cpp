@@ -311,11 +311,8 @@ void* g_167eae4 = 0;              // 0x0167eae4
 #define G40 G39 virtual void z40();
 #define G41 G40 virtual void z41();
 #define G42 G41 virtual void z42();
-#define G43 G42 virtual void z43();
 struct V1C { G6  virtual SP::cIModelWorld* f1C(unsigned id); };
 struct V70 { G27 virtual float     f70(); };
-struct VAC { G42 virtual void*     fAC(); };
-struct VB0 { G43 virtual void*     fB0(); };
 bool  __cdecl IsFinite(float f);              // 0x0059ab10
 // zero or a normal float (not denormal, inf or NaN)
 inline bool IsNormalOrZero(float f)
@@ -323,12 +320,14 @@ inline bool IsNormalOrZero(float f)
     unsigned bits = *(unsigned*)&f;
     return (bits & 0x7fffffffu) == 0 || ((bits - 0x00800000u) & 0x7f800000u) < 0x7f000000u;
 }
-struct C7C;
 extern "C" SP::cRelationshipManager* __cdecl FUN_010212f0() throw(...);   // 0x010212f0
 namespace SP { class cObstacleManager; __declspec(noinline) cObstacleManager* ObstacleManager(); }  // 0x00b3d3c0
 // The object behind SP::cCollidable::pObject, as the methods below read it.
 struct SP::cCollidable::Object {
-    char pad0[0x44];
+    G42
+    virtual ::cSpatialObject* fAC();
+    virtual void* fB0();
+    char pad04[0x44 - 4];
     float f44;                       // +0x44
     char pad48[0x70 - 0x48];
     unsigned char b70;               // +0x70
@@ -337,9 +336,6 @@ struct SP::cCollidable::Object {
     unsigned char b75;               // +0x75
     char pad76[0x1f0 - 0x76];
     int  n1f0;                       // +0x1f0
-};
-struct C7C {
-    void* f360(void* pFirst, void* pSecond);   // 0x00b7c360 (ret 8)
 };
 struct C4F { SP::cRelationshipManager* f(); };    // 0x00c4f030 (ecx = g_167eae4)
 // ---- items of slice s00b3cf00 end
@@ -454,11 +450,11 @@ void* SP::cCollidable::M_d6a0()
     switch (mType) {
     case 0: {
         Object* o = pObject;
-        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360((::cSpatialObject*)((VAC*)o)->fAC(), ((VB0*)o)->fB0());
+        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360(o->fAC(), o->fB0());
     }
     case 1: {
         Object* o = pObject;
-        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360((::cSpatialObject*)((VAC*)o)->fAC(), ((VB0*)o)->fB0());
+        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360(o->fAC(), o->fB0());
     }
     case 2:
         return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c480(pObject);

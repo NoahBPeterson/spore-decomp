@@ -369,13 +369,9 @@ public:
 };
 class cVehicleView_s00e9_4b60 : public cSpatialObjectView_s00e9_4b60 {
 public:
-    struct TimerCtor {
-        uint8_t pad[0x20];
-        TimerCtor() { ((SP::cGonzagoTimer*)this)->cGonzagoTimer::cGonzagoTimer(); }
-    };
-    TimerCtor m038;                             // +0x038 cGonzagoTimer (effects)
-    TimerCtor m058;                             // +0x058 cGonzagoTimer (path)
-    TimerCtor m078;                             // +0x078 cGonzagoTimer (trail)
+    SP::cGonzagoTimer mEffectsTimer;
+    SP::cGonzagoTimer mPathTimer;
+    SP::cGonzagoTimer mTrailTimer;
     uint32_t m98;                               // +0x098 elapsed-timer running handle
     uint32_t m9c;                               // +0x09c elapsed-timer callback
     uint32_t ma0;                              // +0x0a0 movement sound id
@@ -1117,9 +1113,6 @@ cVehicleView_s00e9_4b60::~cVehicleView_s00e9_4b60()
         ((void(__thiscall*)(void*))VFN(mc8, 4))(mc8);
     }
 
-    ((SP::cGonzagoTimer*)((char*)this + 0x78))->cGonzagoTimer::~cGonzagoTimer();
-    ((SP::cGonzagoTimer*)((char*)this + 0x58))->cGonzagoTimer::~cGonzagoTimer();
-    ((SP::cGonzagoTimer*)((char*)this + 0x38))->cGonzagoTimer::~cGonzagoTimer();
 }
 namespace SP { SP::eGameMode GetCurrentGameMode(); }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
