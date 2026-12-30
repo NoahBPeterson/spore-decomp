@@ -1,0 +1,1 @@
+slices/s00dbb840/s00dbb840.cpp  ?TribeGiveFood_Tick@@YA_NPAUcSPCreatureCitizen@@HHHHPAUcGiveFoodState@@HM@Z  00dbb840  /O2 /MD /Gy /TP /arch:SSE /fp:fast
