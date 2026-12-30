@@ -1,10 +1,83 @@
-// Havok 3.1 MOPP virtual machines: what the box walker (0x011014d0) and the sphere walker (0x01100d70) share.
-// Both read the same bytecode; they differ in the query volume they carry along.
+// Havok 3.1 MOPP virtual machines: what the walkers for a box (0x011014d0), a sphere (0x01100d70) and a long ray
+// (0x01102010) share. All read the same bytecode; they differ in the query volume they carry along.
 #pragma once
+
+typedef float hkReal;
+
+struct hkSimdReal {
+    __forceinline hkSimdReal(const hkReal& v) { m_real = v; }
+    __forceinline operator hkReal() const { return m_real; }
+    hkReal m_real;
+};
+
+struct __declspec(align(16)) hkVector4 {
+    hkReal x, y, z, w;
+    hkVector4() {}
+    hkVector4(hkReal a, hkReal b, hkReal c, hkReal d = 0.0f) { set(a, b, c, d); }
+    __forceinline void operator=(const hkVector4& o)
+    {
+        x = o.x;
+        y = o.y;
+        z = o.z;
+        w = o.w;
+    }
+    __forceinline void set(hkReal a, hkReal b, hkReal c, hkReal d = 0.0f)
+    {
+        x = a;
+        y = b;
+        z = c;
+        w = d;
+    }
+    __forceinline hkReal& operator()(int i) { return (&x)[i]; }
+    __forceinline const hkReal& operator()(int i) const { return (&x)[i]; }
+    __forceinline void setAdd4(const hkVector4& a, const hkVector4& b)
+    {
+        x = a.x + b.x;
+        y = a.y + b.y;
+        z = a.z + b.z;
+        w = a.w + b.w;
+    }
+    __forceinline void setSub4(const hkVector4& a, const hkVector4& b)
+    {
+        x = a.x - b.x;
+        y = a.y - b.y;
+        z = a.z - b.z;
+        w = a.w - b.w;
+    }
+    __forceinline void sub4(const hkVector4& a)
+    {
+        x -= a.x;
+        y -= a.y;
+        z -= a.z;
+        w -= a.w;
+    }
+    __forceinline void mul4(hkSimdReal s)
+    {
+        x *= s;
+        y *= s;
+        z *= s;
+        w *= s;
+    }
+    __forceinline void setInterpolate4(const hkVector4& a, const hkVector4& b, hkReal t)
+    {
+        const hkReal s = 1.0f - t;
+        x = s * a.x + t * b.x;
+        y = s * a.y + t * b.y;
+        z = s * a.z + t * b.z;
+        w = s * a.w + t * b.w;
+    }
+};
 
 class hkBool {
 public:
+    hkBool() {}
     hkBool(bool b) : m_bool(b) {}
+    hkBool& operator=(const hkBool& b)
+    {
+        m_bool = b.m_bool;
+        return *this;
+    }
+    operator bool() const { return m_bool != 0; }
 private:
     char m_bool;
 };
@@ -52,8 +125,7 @@ typedef unsigned int hkMoppPrimitiveKey;
 
 struct hkMoppCode {
     char                 m_pad00[0x10];
-    float                m_offset[3];  // 0x10
-    float                m_scale;      // 0x1c
+    hkVector4            m_offset;     // 0x10  w is the scale
     const unsigned char* m_data;       // 0x20
 };
 

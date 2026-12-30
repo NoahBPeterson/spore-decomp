@@ -1,413 +1,536 @@
-// Slice s01102010: hkMoppLongRayVirtualMachine::queryRay (recursive MOPP bytecode walker, Havok 3.1, x87).
-// Flags: /O2 /MD /Gy /EHsc /TP
+// Slice s01102010 -- Havok 3.1 hkMoppLongRayVirtualMachine::queryRayOnTree, the recursive MOPP bytecode walker behind
+// queryLongRay (0x01102fc0, 0x01103140). It clips the ray against the split planes, visits the near child first and
+// casts the ray against every child shape whose cell the ray reaches, shortening the ray after each hit.
+// Flags: /vc71 /O2 /MD /Gy /TP
 #include "types.h"
+#include "hkMoppMachine.h"
 
-class hkBool { public:
-    char m_b;
-    hkBool() {}
-    hkBool(bool b) : m_b(b) {}
-    operator bool() const { return m_b != 0; }
+struct hkShapeRayCastInput;
+struct hkShapeRayCastOutput {
+    hkVector4    m_normal;
+    unsigned int m_shapeKey;
+    hkReal       m_hitFraction;
 };
-
-struct hkShapeRayCastOutput { float m_pad[4]; int m_shapeKey; float m_hitFraction; };   // +0x10 key, +0x14 fraction
-class hkRayShapeCollectionFilter;
+struct hkShapeCollection;
+struct hkRayShapeCollectionFilter {
+    virtual hkBool isCollisionEnabled(const hkShapeRayCastInput& input, const hkShapeCollection& collection,
+                                      unsigned int key) const;
+};
 struct hkShapeRayCastInput {
-    float m_from[4];                  // +0
-    float m_to[4];                    // +0x10
-    uint32_t m_filterInfo;            // +0x20
-    hkRayShapeCollectionFilter* m_rayShapeCollectionFilter;   // +0x24
+    hkVector4                         m_from;                      // 0x00
+    hkVector4                         m_to;                        // 0x10
+    unsigned int                      m_filterInfo;                // 0x20
+    const hkRayShapeCollectionFilter* m_rayShapeCollectionFilter;  // 0x24
 };
-class hkRayHitCollector { public: virtual void v0(); float m_earlyOutHitFraction; };
-class hkCdBody { public: const void* m_shape; uint32_t m_shapeKey; const void* m_motion; const hkCdBody* m_parent; };
-struct hkCdBodyMotionHolder { uint8_t pad[8]; const void* m_motion; };
-
-class hkShape { public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual hkBool castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const;          // slot 5 (+0x14)
-    virtual void castRayWithCollector(const hkShapeRayCastInput& input, const hkCdBody& body, hkRayHitCollector& collector) const;   // slot 6 (+0x18)
+struct hkRayHitCollector {
+    virtual void addRayHit();
+    hkReal m_earlyOutHitFraction;
 };
-class hkShapeCollection { public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual const hkShape* getChildShape(uint32_t key, void* buffer) const;                                // slot 10 (+0x28)
+struct hkCdBody {
+    hkCdBody(const hkCdBody* parent)
+    {
+        m_parent = parent;
+        m_motion = parent->m_motion;
+    }
+    void setShape(const void* shape, unsigned int key)
+    {
+        m_shape = shape;
+        m_shapeKey = key;
+    }
+    const void*     m_shape;
+    unsigned int    m_shapeKey;
+    const void*     m_motion;
+    const hkCdBody* m_parent;
 };
-class hkRayShapeCollectionFilter { public:
-    virtual hkBool isCollisionEnabled(const hkShapeRayCastInput& input, const hkShapeCollection& collection, uint32_t key) const;   // slot 0
+struct hkShape {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual hkBool castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const;
+    virtual void castRayWithCollector(const hkShapeRayCastInput& input, const hkCdBody& body,
+                                      hkRayHitCollector& collector) const;
 };
-struct hkMoppCodeRef { uint8_t pad[0x10]; float m_offset[4]; };
-
-class hkOstream { public:
-    hkOstream(char* buf, int size, bool flag);
-    ~hkOstream();
-    hkOstream& operator<<(const char* s);
+struct hkShapeCollection {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual const hkShape* getChildShape(unsigned int key, void* buffer) const;
 };
-class hkError { public:
-    virtual void v0(); virtual void v1();
-    virtual int message(int level, int id, const char* desc, const char* file, int line);   // slot 2
-    static hkError* s_instance;      // 0x016e4184
+// The state that changes with the cell.
+struct __declspec(align(16)) hkMoppLongRayQueryInt {
+    hkVector4 m_offset;         // 0x00  cell origin, in cells
+    int       m_shift;          // 0x10  sum of the scale steps so far
+    hkReal    m_FtoIScale;      // 0x14  world units to cells
+    int       m_primOffset;     // 0x18  added to every key below this node
+    int       m_properties[1];  // 0x1c
+    void operator=(const hkMoppLongRayQueryInt& other);  // 0x01101fd0
 };
-
-extern "C" char hkSolverCheckKeycode(int);   // 0x010bfbe0
-extern char g_hkKeycodeOk;                   // 0x016e5ac0
-
-// MOPP traversal state (7 live words copied between levels; props are written in place).
-struct hkMoppState {
-    float m_off[4];       // +0x00 offset xyz, +0x0c w
-    int   m_shift;        // +0x10
-    float m_scale;        // +0x14
-    int   m_primOffset;   // +0x18
-    int   m_prop[4];      // +0x1c..0x28  (word 7 is carried across the copy)
-    void copyFrom(const hkMoppState& src);   // 0x01101fd0
+// The part of the ray inside the current node, in the coordinates of the current cell.
+struct __declspec(align(16)) hkMoppLongRayQueryFloat {
+    hkVector4 m_from;
+    hkVector4 m_to;
 };
 
 struct hkMoppLongRayVirtualMachine {
-    uint8_t m_pad0[0x10];
-    const hkMoppCodeRef* m_code;                // +0x10
-    float m_invScale;                           // +0x14
-    uint8_t m_pad1[8];
-    hkShapeRayCastInput m_rayInput;             // +0x20 (0x28 bytes)
-    uint8_t m_pad2[8];
-    hkBool m_hit;                               // +0x50
-    uint8_t m_pad3[3];
-    float m_hitFraction;                        // +0x54
-    hkShapeRayCastOutput* m_output;             // +0x58
-    hkRayHitCollector* m_collector;             // +0x5c
-    const hkCdBody* m_cdBody;                   // +0x60
-    const hkShapeCollection* m_shapeCollection; // +0x64
-    void queryRay(hkMoppState* st, const uint8_t* p, float* ray);
+    char                     m_pad00[0x10];
+    const hkMoppCode*        m_code;                 // 0x10
+    hkReal                   m_ItoFScale;            // 0x14  24-bit operands to world units
+    char                     m_pad18[8];
+    hkShapeRayCastInput      m_ray;                  // 0x20  the whole ray in world units
+    hkBool                   m_hitFound;             // 0x50
+    hkReal                   m_earlyOutHitFraction;  // 0x54  the closest hit so far
+    hkShapeRayCastOutput*    m_output;               // 0x58  null when a collector takes the hits
+    hkRayHitCollector*       m_collector;            // 0x5c
+    const hkCdBody*          m_body;                 // 0x60
+    const hkShapeCollection* m_collection;           // 0x64
+
+    void queryRayOnTree(const hkMoppLongRayQueryInt* query, const unsigned char* pc,
+                        hkMoppLongRayQueryFloat* ray);  // 0x01102010
+
+private:
+    void reportBadCommand() const;
+
+    // Big-endian operands of the bytecode.
+    static __forceinline int read16(const unsigned char* p) { return (p[0] << 8) + p[1]; }
+    static __forceinline int read24(const unsigned char* p) { return (((p[0] << 8) + p[1]) << 8) + p[2]; }
 };
 
-// @ 0x01102010
-void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, float* ray)
-{
-    hkMoppState local;
-    float rayCopy[8];
-    char textBuf[0x200];
-    float a, b, lo, hi;
-    int axis;
-    uint32_t skipHi, skipLo;
-    const uint8_t* next;
-    float u, t;
-    int ax, hiIdx;
-    float fa, fb, d, c[8];
+extern char g_hkMoppLongRayKeycodeOk;  // set once the key code allows collision detection
 
-    if (!g_hkKeycodeOk) {
-        g_hkKeycodeOk = hkSolverCheckKeycode(4);
-        if (!g_hkKeycodeOk) return;
+__forceinline void hkMoppLongRayVirtualMachine::reportBadCommand() const
+{
+    char text[0x200];
+    hkOstream os(text, sizeof(text), true);
+    os << "Unknown command - This mopp data has been corrupted (check for memory trashing), or an "
+          "hkMoppBvTreeShape has been pointed at invalid mopp data.\n";
+    hkError::s_instance->message(3, 0x1298fedd, text,
+                                 ".\\collide\\mopp\\machine\\hkMoppLongRayVirtualMachine.cpp", 0x1c9);
+}
+
+// @ 0x01102010
+void hkMoppLongRayVirtualMachine::queryRayOnTree(const hkMoppLongRayQueryInt* query, const unsigned char* pc,
+                                                 hkMoppLongRayQueryFloat* ray)
+{
+    hkMoppLongRayQueryInt local;
+
+    if (!g_hkMoppLongRayKeycodeOk) {
+        g_hkMoppLongRayKeycodeOk = hkSolverCheckKeycode(4);
+        if (!g_hkMoppLongRayKeycodeOk)
+            return;
     }
 
     for (;;) {
-        uint32_t op = p[0];
-        axis = 999;
+        enum { kNext, kSplit, kSetProperty, kBadCommand, kHit } action;
+        int value;
+        hkMoppPrimitiveKey key;
+        int axis;
+        hkReal from, to, loEdge, hiEdge;
+        int skipHi, skipLo;
 
-        switch (op) {
-        case 0:
-            return;
-        case 1: case 2: case 3: case 4: {
-            float x = (float)p[1], y = (float)p[2], z = (float)p[3];
-            float f = (float)(1 << (op & 0x1f));
-            ray[0] = ray[0] - x; ray[1] = ray[1] - y; ray[2] = ray[2] - z;
-            ray[4] = ray[4] - x; ray[5] = ray[5] - y; ray[6] = ray[6] - z;
-            ray[0] = f * ray[0]; ray[1] = f * ray[1]; ray[2] = f * ray[2]; ray[3] = f * ray[3];
-            ray[4] = f * ray[4]; ray[5] = f * ray[5]; ray[6] = f * ray[6]; ray[7] = f * ray[7];
-            local.m_off[0] = (x + st->m_off[0]) * f;
-            local.m_off[1] = (y + st->m_off[1]) * f;
-            local.m_off[2] = (z + st->m_off[2]) * f;
-            local.m_off[3] = st->m_off[3] * f;
-            local.m_shift = st->m_shift + (int)op;
-            p += 4;
-            local.m_scale = f * st->m_scale;
-            local.m_prop[0] = st->m_prop[0];
-            local.m_primOffset = st->m_primOffset;
-            st = &local;
-            continue;
-        }
-        case 5: p += p[1] + 2; continue;
-        case 6: p += (uint32_t)p[1] * 0x100 + p[2] + 3; continue;
-        case 7: p += (uint32_t)((p[1] << 8) | p[2]) * 0x100 + p[3] + 4; continue;
-        case 9: {
-            uint32_t v = p[1];
-            if (st != &local) { local.copyFrom(*st); st = &local; }
-            local.m_primOffset += v;
-            p += 2;
-            continue;
-        }
-        case 10: {
-            uint32_t v = (p[1] << 8) | p[2];
-            if (st != &local) { local.copyFrom(*st); st = &local; }
-            local.m_primOffset += v;
-            p += 3;
-            continue;
-        }
-        case 0xb: {
-            uint32_t v = (((p[1] << 8) | p[2]) << 8 | p[3]) << 8 | p[4];
-            if (st != &local) { local.copyFrom(*st); st = &local; }
-            local.m_primOffset = v;
-            p += 5;
-            continue;
-        }
-        case 0x10: case 0x11: case 0x12:
-            axis = op - 0x10;
-            lo = (float)p[1]; hi = (float)p[2];
-            a = ray[axis]; b = ray[op - 0xc];
-            goto splitCommon;
-        case 0x13:
-            lo = (float)(p[1] << 1); hi = (float)(p[2] << 1);
-            a = ray[2] + ray[1]; b = ray[6] + ray[5];
-            goto splitCommon;
-        case 0x14:
-            lo = (float)(int)(p[1] * 2 - 0xff); hi = (float)(int)(p[2] * 2 - 0xff);
-            a = ray[1] - ray[2]; b = ray[5] - ray[6];
-            goto splitCommon;
-        case 0x15:
-            lo = (float)(p[1] << 1); hi = (float)(p[2] << 1);
-            a = ray[2] + ray[0]; b = ray[6] + ray[4];
-            goto splitCommon;
-        case 0x16:
-            lo = (float)(int)(p[1] * 2 - 0xff); hi = (float)(int)(p[2] * 2 - 0xff);
-            a = ray[0] - ray[2]; b = ray[4] - ray[6];
-            goto splitCommon;
-        case 0x17:
-            lo = (float)(p[1] << 1); hi = (float)(p[2] << 1);
-            a = ray[1] + ray[0]; b = ray[5] + ray[4];
-            goto splitCommon;
-        case 0x18:
-            lo = (float)(int)(p[1] * 2 - 0xff); hi = (float)(int)(p[2] * 2 - 0xff);
-            a = ray[0] - ray[1]; b = ray[4] - ray[5];
-            goto splitCommon;
-        case 0x19:
-            lo = (float)(p[1] * 3); hi = (float)(p[2] * 3);
-            a = (ray[2] + ray[1]) + ray[0]; b = (ray[6] + ray[5]) + ray[4];
-            goto splitCommon;
-        case 0x1a:
-            lo = (float)(int)((p[1] - 0x55) * 3); hi = (float)(int)((p[2] - 0x55) * 3);
-            a = (ray[1] + ray[0]) - ray[2]; b = (ray[5] + ray[4]) - ray[6];
-            goto splitCommon;
-        case 0x1b:
-            lo = (float)(int)((p[1] - 0x55) * 3); hi = (float)(int)((p[2] - 0x55) * 3);
-            a = (ray[0] - ray[1]) + ray[2]; b = (ray[4] - ray[5]) + ray[6];
-            goto splitCommon;
-        case 0x1c:
-            lo = (float)(int)((p[1] - 0xaa) * 3); hi = (float)(int)((p[2] - 0xaa) * 3);
-            a = (ray[0] - ray[1]) - ray[2]; b = (ray[4] - ray[5]) - ray[6];
-            goto splitCommon;
-        case 0x20: case 0x21: case 0x22:
-            skipHi = p[2];
-            axis = op - 0x20;
-            next = p + 3;
-            hi = (float)p[1];
-            lo = hi + 1.0f;
-            a = ray[axis]; b = ray[op - 0x1c];
-            skipLo = 0;
-            goto splitBody;
-        case 0x23: case 0x24: case 0x25:
-            lo = (float)p[1]; hi = (float)p[2];
-            axis = op - 0x23;
-            a = ray[axis];
-            next = p + 7;
-            b = ray[op - 0x1f];
-            skipLo = (p[3] << 8) | p[4];
-            skipHi = (p[5] << 8) | p[6];
-            goto splitBody;
-        case 0x26: case 0x27: case 0x28:
-            ax = op - 0x26;
-            a = (float)p[1];
-            b = (float)p[2];
-            p += 3;
-            goto planeClip;
-        case 0x29: case 0x2a: case 0x2b:
-            ax = op - 0x29;
-            a = ((float)(int)(((p[1] << 8 | p[2]) << 8) | p[3]) * m_invScale) * st->m_scale - ((float*)st)[ax];
-            b = ((float)(int)(((p[4] << 8 | p[5]) << 8) | p[6]) * m_invScale) * st->m_scale - ((float*)st)[ax];
-            p += 7;
-            goto planeClip;
-        case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37:
-        case 0x38: case 0x39: case 0x3a: case 0x3b: case 0x3c: case 0x3d: case 0x3e: case 0x3f:
-        case 0x40: case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47:
-        case 0x48: case 0x49: case 0x4a: case 0x4b: case 0x4c: case 0x4d: case 0x4e: case 0x4f:
-            skipHi = op - 0x30;
-            goto leaf;
-        case 0x50: skipHi = p[1]; goto leaf;
-        case 0x51: skipHi = (p[1] << 8) | p[2]; goto leaf;
-        case 0x52: skipHi = ((p[1] << 8) | p[2]) << 8 | p[3]; goto leaf;
-        case 0x53: skipHi = p[4] + (uint32_t)((p[1] << 8) | p[2]) * 0x10000 + (uint32_t)p[3] * 0x100; goto leaf;
-        case 0x60: case 0x61: case 0x62: case 0x63:
-            local.m_prop[op - 0x60] = p[1];
-            p += 2;
-            goto propDone;
-        case 0x64: case 0x65: case 0x66: case 0x67:
-            local.m_prop[op - 0x64] = (p[1] << 8) | p[2];
-            p += 3;
-            goto propDone;
-        case 0x68: case 0x69: case 0x6a: case 0x6b:
-            local.m_prop[op - 0x68] = (((p[1] << 8 | p[2]) << 8) | p[3]) << 8 | p[4];
-            p += 5;
-        propDone:
+        do {
+            const unsigned int op = pc[0];
+            action = kNext;
+            axis = 999;  // no axis: a diagonal split
+
+            switch (op) {
+            // Splits along the diagonals: break to the common test after the switch.
+            case 0x13: {
+                const int lo = pc[1] << 1;
+                const int hi = pc[2] << 1;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.y + ray->m_from.z;
+                to = ray->m_to.y + ray->m_to.z;
+                break;
+            }
+            case 0x14: {
+                const int lo = (pc[1] << 1) - 0xff;
+                const int hi = (pc[2] << 1) - 0xff;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.y - ray->m_from.z;
+                to = ray->m_to.y - ray->m_to.z;
+                break;
+            }
+            case 0x15: {
+                const int lo = pc[1] << 1;
+                const int hi = pc[2] << 1;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.x + ray->m_from.z;
+                to = ray->m_to.x + ray->m_to.z;
+                break;
+            }
+            case 0x16: {
+                const int lo = (pc[1] << 1) - 0xff;
+                const int hi = (pc[2] << 1) - 0xff;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.x - ray->m_from.z;
+                to = ray->m_to.x - ray->m_to.z;
+                break;
+            }
+            case 0x17: {
+                const int lo = pc[1] << 1;
+                const int hi = pc[2] << 1;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.x + ray->m_from.y;
+                to = ray->m_to.x + ray->m_to.y;
+                break;
+            }
+            case 0x18: {
+                const int lo = (pc[1] << 1) - 0xff;
+                const int hi = (pc[2] << 1) - 0xff;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.x - ray->m_from.y;
+                to = ray->m_to.x - ray->m_to.y;
+                break;
+            }
+            case 0x19: {
+                const int lo = pc[1] * 3;
+                const int hi = pc[2] * 3;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.x + ray->m_from.y + ray->m_from.z;
+                to = ray->m_to.x + ray->m_to.y + ray->m_to.z;
+                break;
+            }
+            case 0x1a: {
+                const int lo = (pc[1] - 0x55) * 3;
+                const int hi = (pc[2] - 0x55) * 3;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.x + ray->m_from.y - ray->m_from.z;
+                to = ray->m_to.x + ray->m_to.y - ray->m_to.z;
+                break;
+            }
+            case 0x1b: {
+                const int lo = (pc[1] - 0x55) * 3;
+                const int hi = (pc[2] - 0x55) * 3;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.x - ray->m_from.y + ray->m_from.z;
+                to = ray->m_to.x - ray->m_to.y + ray->m_to.z;
+                break;
+            }
+            case 0x1c: {
+                const int lo = (pc[1] - 0xaa) * 3;
+                const int hi = (pc[2] - 0xaa) * 3;
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from.x - ray->m_from.y - ray->m_from.z;
+                to = ray->m_to.x - ray->m_to.y - ray->m_to.z;
+                break;
+            }
+
+            // Splits along an axis.
+            case 0x20: case 0x21: case 0x22: {
+                const int hi = pc[1];
+                hiEdge = (hkReal)hi;
+                loEdge = hiEdge + 1.0f;
+                skipHi = pc[2];
+                pc += 3;
+                axis = op - 0x20;
+                from = ray->m_from(axis);
+                to = ray->m_to(axis);
+                skipLo = 0;
+                action = kSplit;
+                break;
+            }
+
+            case 0x23: case 0x24: case 0x25: {
+                axis = op - 0x23;
+                const int lo = pc[1];
+                const int hi = pc[2];
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from(axis);
+                to = ray->m_to(axis);
+                skipLo = (pc[3] << 8) + pc[4];
+                pc += 7;
+                skipHi = (pc[-2] << 8) + pc[-1];
+                action = kSplit;
+                break;
+            }
+
+            case 0x10: case 0x11: case 0x12: {
+                axis = op - 0x10;
+                const int lo = pc[1];
+                const int hi = pc[2];
+                loEdge = (hkReal)lo;
+                hiEdge = (hkReal)hi;
+                from = ray->m_from(axis);
+                to = ray->m_to(axis);
+                break;
+            }
+
+            // A slab: the ray must lie between two planes. The loop never repeats, it only gives both commands a way to
+            // break to the clipping code that follows.
+            do {
+                case 0x29: case 0x2a: case 0x2b: {
+                    axis = op - 0x29;
+                    const int lo = (read16(pc + 1) << 8) + pc[3];
+                    const int hi = read24(pc + 4);
+                    loEdge = (((hkReal)lo * m_ItoFScale) * query->m_FtoIScale) - query->m_offset(axis);
+                    hiEdge = (((hkReal)hi * m_ItoFScale) * query->m_FtoIScale) - query->m_offset(axis);
+                    pc += 7;
+                    break;
+                }
+
+                case 0x26: case 0x27: case 0x28:
+                    axis = op - 0x26;
+                    loEdge = (hkReal)pc[1];
+                    hiEdge = (hkReal)pc[2];
+                    pc += 3;
+                    break;
+            } while (0);
             {
-                int keep = local.m_prop[0];
-                if (st != &local) { local.copyFrom(*st); st = &local; }
-                local.m_prop[0] = keep;
-            }
-            continue;
-        default: {
-            hkOstream os(textBuf, 0x200, true);
-            os << "Unknown command - This mopp data has been corrupted (check for memory trashing), or an hkMoppBvTreeShape has been pointed at invalid mopp data.\n";
-            hkError::s_instance->message(3, 0x1298fedd, textBuf, ".\\collide\\mopp\\machine\\hkMoppLongRayVirtualMachine.cpp", 0x1c9);
-            continue;
-        }
-        }
-
-        // ---- ops 0x26..0x2b: clip the ray against a plane slab ----
-    planeClip:
-        fa = ray[ax]; fb = ray[ax + 4];
-        if (fb <= fa) {
-            if (fa < a) return;
-            if (b < fb) return;
-            hiIdx = 1;
-        } else {
-            if (fb < a) return;
-            if (b < fa) return;
-            hiIdx = 0;
-        }
-        for (int i = 0; i < 8; i++) c[i] = ray[i];
-        d = fa - b;
-        if (d * (fb - b) < 0.0f) {
-            t = d / (d - (fb - b));
-            u = 1.0f - t;
-            ray[hiIdx * -4 + 4] = c[4] * t + c[0] * u;
-            ray[hiIdx * -4 + 5] = c[1] * u + c[5] * t;
-            ray[hiIdx * -4 + 6] = c[6] * t + c[2] * u;
-            ray[hiIdx * -4 + 7] = c[7] * t + c[3] * u;
-        }
-        fa = fa - a;
-        if (fa * (fb - a) < 0.0f) {
-            float* q = ray + hiIdx * 4;
-            t = fa / (fa - (fb - a));
-            u = 1.0f - t;
-            q[0] = c[4] * t + c[0] * u;
-            q[1] = c[5] * t + c[1] * u;
-            q[2] = c[6] * t + c[2] * u;
-            q[3] = c[7] * t + c[3] * u;
-        }
-        continue;
-
-        // ---- leaf: report primitive ----
-    leaf:
-        {
-            int key = (int)skipHi + st->m_primOffset;
-            hkBool enabled;
-            if (m_rayInput.m_rayShapeCollectionFilter) {
-                if (!m_rayInput.m_rayShapeCollectionFilter->isCollisionEnabled(m_rayInput, *m_shapeCollection, key)) return;
-            }
-            char shapeBuf[0x100];
-            const hkShape* shape = m_shapeCollection->getChildShape(key, shapeBuf);
-            if (m_output) {
-                if (!shape->castRay(m_rayInput, *m_output)) return;
-                m_hit = 1;
-                m_hitFraction = m_output->m_hitFraction;
-                m_output->m_shapeKey = key;
-                return;
-            }
-            hkCdBody body;
-            body.m_shape = shape;
-            body.m_shapeKey = key;
-            body.m_motion = ((const hkCdBodyMotionHolder*)m_cdBody)->m_motion;
-            body.m_parent = m_cdBody;
-            shape->castRayWithCollector(m_rayInput, body, *m_collector);
-            m_hitFraction = m_collector->m_earlyOutHitFraction;
-            return;
-        }
-
-        // ---- ops 0x10..0x1c: tail shared by the split ops ----
-    splitCommon:
-        skipHi = p[3];
-        next = p + 4;
-        skipLo = 0;
-        // fallthrough
-    splitBody:
-        if (hi <= b || hi <= a) {
-            p = next + skipHi;
-            if (a <= lo || b <= lo) {
-                float cal = a - lo;      // local_2c4
-                float cah = a - hi;      // local_2bc
-                float cbl = b - lo;      // local_2b4
-                float cbh = b - hi;
-                for (int i = 0; i < 8; i++) rayCopy[i] = ray[i];
-                if (cbl <= cal) {
-                    if (cbh * cah < 0.0f) {
-                        t = cah / (cah - cbh);
-                        u = 1.0f - t;
-                        rayCopy[4] = t * ray[4] + u * ray[0];
-                        rayCopy[5] = u * ray[1] + t * ray[5];
-                        rayCopy[6] = u * ray[2] + t * ray[6];
-                        rayCopy[7] = u * ray[3] + t * ray[7];
-                    }
-                    queryRay(st, p, rayCopy);
-                    if (cbl * cal < 0.0f) {
-                        t = cal / (cal - cbl);
-                        u = 1.0f - t;
-                        ray[0] = u * ray[0] + t * ray[4];
-                        ray[1] = u * ray[1] + t * ray[5];
-                        ray[2] = u * ray[2] + t * ray[6];
-                        ray[3] = u * ray[3] + t * ray[7];
-                    }
-                    if (m_hitFraction < 1.0f) {
-                        float f = m_hitFraction, g = 1.0f - f;
-                        float x = f * m_rayInput.m_to[0] + g * m_rayInput.m_from[0];
-                        float y = f * m_rayInput.m_to[1] + g * m_rayInput.m_from[1];
-                        float z = f * m_rayInput.m_to[2] + g * m_rayInput.m_from[2];
-                        float wv = f * m_rayInput.m_to[3] + g * m_rayInput.m_from[3];
-                        const hkMoppCodeRef* c = m_code;
-                        ray[4] = x - c->m_offset[0];
-                        ray[5] = y - c->m_offset[1];
-                        ray[6] = z - c->m_offset[2];
-                        ray[7] = wv - c->m_offset[3];
-                        float s = st->m_scale;
-                        ray[4] = s * ray[4]; ray[5] = s * ray[5]; ray[6] = s * ray[6]; ray[7] = s * ray[7];
-                        ray[4] = ray[4] - st->m_off[0]; ray[5] = ray[5] - st->m_off[1];
-                        ray[6] = ray[6] - st->m_off[2]; ray[7] = ray[7] - st->m_off[3];
-                        if (axis < 3 && lo < ray[axis + 4]) return;
-                    }
-                    p += skipLo - skipHi;
+                from = ray->m_from(axis);
+                to = ray->m_to(axis);
+                int farEnd;
+                if (from < to) {
+                    if (to < loEdge || from > hiEdge)
+                        return;
+                    farEnd = 0;
                 } else {
-                    if (cbl * cal < 0.0f) {
-                        t = cal / (cal - cbl);
-                        u = 1.0f - t;
-                        rayCopy[4] = t * ray[4] + u * ray[0];
-                        rayCopy[5] = u * ray[1] + t * ray[5];
-                        rayCopy[6] = u * ray[2] + t * ray[6];
-                        rayCopy[7] = u * ray[3] + t * ray[7];
-                    }
-                    queryRay(st, p + (skipLo - skipHi), rayCopy);
-                    if (cbh * cah < 0.0f) {
-                        t = cah / (cah - cbh);
-                        u = 1.0f - t;
-                        ray[0] = t * ray[4] + u * ray[0];
-                        ray[1] = u * ray[1] + t * ray[5];
-                        ray[2] = u * ray[2] + t * ray[6];
-                        ray[3] = u * ray[3] + t * ray[7];
-                    }
-                    if (m_hitFraction < 1.0f) {
-                        float f = m_hitFraction, g = 1.0f - f;
-                        float x = f * m_rayInput.m_to[0] + g * m_rayInput.m_from[0];
-                        float y = f * m_rayInput.m_to[1] + g * m_rayInput.m_from[1];
-                        float z = f * m_rayInput.m_to[2] + g * m_rayInput.m_from[2];
-                        float wv = f * m_rayInput.m_to[3] + g * m_rayInput.m_from[3];
-                        const hkMoppCodeRef* c = m_code;
-                        ray[4] = x - c->m_offset[0];
-                        ray[5] = y - c->m_offset[1];
-                        ray[6] = z - c->m_offset[2];
-                        ray[7] = wv - c->m_offset[3];
-                        float s = st->m_scale;
-                        ray[4] = s * ray[4]; ray[5] = s * ray[5]; ray[6] = s * ray[6]; ray[7] = s * ray[7];
-                        ray[4] = ray[4] - st->m_off[0]; ray[5] = ray[5] - st->m_off[1];
-                        ray[6] = ray[6] - st->m_off[2]; ray[7] = ray[7] - st->m_off[3];
-                        if (axis < 3 && ray[axis + 4] < hi) return;
-                    }
+                    if (from < loEdge || to > hiEdge)
+                        return;
+                    farEnd = 1;
+                }
+                const hkVector4 a = ray->m_from;
+                const hkVector4 b = ray->m_to;
+                {
+                    const hkReal d0 = from - hiEdge;
+                    const hkReal d1 = to - hiEdge;
+                    if (d0 * d1 < 0.0f)
+                        (&ray->m_from)[1 - farEnd].setInterpolate4(a, b, d0 / (d0 - d1));
+                }
+                {
+                    const hkReal d0 = from - loEdge;
+                    const hkReal d1 = to - loEdge;
+                    if (d0 * d1 < 0.0f)
+                        (&ray->m_from)[farEnd].setInterpolate4(a, b, d0 / (d0 - d1));
                 }
             }
+                continue;
+
+            // Jumps.
+            case 5:
+                pc += pc[1] + 2;
+                continue;
+            case 6:
+                pc += (pc[1] << 8) + pc[2] + 3;
+                continue;
+            case 7:
+                pc += (((pc[1] << 8) + pc[2]) << 8) + pc[3] + 4;
+                continue;
+
+            // Move into a child cell: shift the origin and scale the ray up.
+            case 1: case 2: case 3: case 4: {
+                const hkVector4 offset(pc[1], pc[2], pc[3]);
+                const hkReal scale = (hkReal)(1 << op);
+                ray->m_from.sub4(offset);
+                ray->m_to.sub4(offset);
+                ray->m_from.mul4(scale);
+                ray->m_to.mul4(scale);
+                local.m_offset.setAdd4(query->m_offset, offset);
+                local.m_offset.mul4(scale);
+                local.m_shift = query->m_shift + op;
+                local.m_FtoIScale = query->m_FtoIScale * scale;
+                local.m_properties[0] = query->m_properties[0];
+                local.m_primOffset = query->m_primOffset;
+                query = &local;
+                pc += 4;
+                continue;
+            }
+
+            // Change the offset of the primitive keys.
+            case 9: {
+                const int offset = pc[1];
+                if (query != &local) {
+                    local = *query;
+                    query = &local;
+                }
+                local.m_primOffset += offset;
+                pc += 2;
+                continue;
+            }
+            case 10: {
+                const int offset = (pc[1] << 8) + pc[2];
+                if (query != &local) {
+                    local = *query;
+                    query = &local;
+                }
+                local.m_primOffset += offset;
+                pc += 3;
+                continue;
+            }
+            case 11: {
+                const int offset = (((((pc[1] << 8) + pc[2]) << 8) + pc[3]) << 8) + pc[4];
+                if (query != &local) {
+                    local = *query;
+                    query = &local;
+                }
+                local.m_primOffset = offset;
+                pc += 5;
+                continue;
+            }
+
+            // Set a property. The two wider forms can write past the only property there is.
+            case 0x60: case 0x61: case 0x62: case 0x63:
+                value = pc[1];
+                pc += 2;
+                local.m_properties[op - 0x60] = value;
+                action = kSetProperty;
+                continue;
+            case 0x64: case 0x65: case 0x66: case 0x67:
+                value = (pc[1] << 8) + pc[2];
+                local.m_properties[op - 0x64] = value;
+                pc += 3;
+                action = kSetProperty;
+                continue;
+            case 0x68: case 0x69: case 0x6a: case 0x6b:
+                value = (((((pc[1] << 8) + pc[2]) << 8) + pc[3]) << 8) + pc[4];
+                local.m_properties[op - 0x68] = value;
+                pc += 5;
+                action = kSetProperty;
+                continue;
+
+            default:
+                action = kBadCommand;
+                continue;
+
+            // A primitive.
+            case 0x50:
+                key = pc[1];
+                action = kHit;
+                continue;
+            case 0x51:
+                key = (pc[1] << 8) + pc[2];
+                action = kHit;
+                continue;
+            case 0x52:
+                key = (((pc[1] << 8) + pc[2]) << 8) + pc[3];
+                action = kHit;
+                continue;
+            case 0x53:
+                // The test is always true. It keeps the two halves of the key apart, which is how retail computes it.
+                action = kHit;
+                key = ((pc[1] << 8) + pc[2]) << 16;
+                if (action == kHit)
+                    key += (pc[3] << 8) + pc[4];
+                continue;
+            case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37:
+            case 0x38: case 0x39: case 0x3a: case 0x3b: case 0x3c: case 0x3d: case 0x3e: case 0x3f:
+            case 0x40: case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47:
+            case 0x48: case 0x49: case 0x4a: case 0x4b: case 0x4c: case 0x4d: case 0x4e: case 0x4f:
+                key = op - 0x30;
+                action = kHit;
+                continue;
+
+            case 0:
+                return;
+            }
+
+            if (action == kNext) {
+                skipHi = pc[3];
+                pc += 4;
+                skipLo = 0;
+            }
+            action = kNext;
+
+            // The low child reaches up to loEdge, the high child starts at hiEdge.
+            if (to < hiEdge && from < hiEdge) {
+                pc += skipLo;
+                continue;
+            }
+            pc += skipHi;
+            if (from > loEdge && to > loEdge)
+                continue;
+
+            const hkReal fromLo = from - loEdge;
+            const hkReal fromHi = from - hiEdge;
+            hkMoppLongRayQueryFloat part;
+            part.m_from = ray->m_from;
+            part.m_to = ray->m_to;
+            const hkReal toLo = to - loEdge;
+            const hkReal toHi = to - hiEdge;
+            if (fromLo < toLo) {
+                if (toLo * fromLo < 0.0f)
+                    part.m_to.setInterpolate4(ray->m_from, ray->m_to, fromLo / (fromLo - toLo));
+                queryRayOnTree(query, pc + (skipLo - skipHi), &part);
+                if (toHi * fromHi < 0.0f)
+                    ray->m_from.setInterpolate4(ray->m_from, ray->m_to, fromHi / (fromHi - toHi));
+                if (m_earlyOutHitFraction < 1.0f) {
+                    // A hit in the near child: the ray now ends there.
+                    hkVector4 end;
+                    end.setInterpolate4(m_ray.m_from, m_ray.m_to, m_earlyOutHitFraction);
+                    ray->m_to.setSub4(end, m_code->m_offset);
+                    ray->m_to.mul4(query->m_FtoIScale);
+                    ray->m_to.sub4(query->m_offset);
+                    if (axis < 3 && ray->m_to(axis) < hiEdge)
+                        return;
+                }
+            } else {
+                if (toHi * fromHi < 0.0f)
+                    part.m_to.setInterpolate4(ray->m_from, ray->m_to, fromHi / (fromHi - toHi));
+                queryRayOnTree(query, pc, &part);
+                if (toLo * fromLo < 0.0f)
+                    ray->m_from.setInterpolate4(ray->m_from, ray->m_to, fromLo / (fromLo - toLo));
+                if (m_earlyOutHitFraction < 1.0f) {
+                    // A hit in the near child: the ray now ends there.
+                    hkVector4 end;
+                    end.setInterpolate4(m_ray.m_from, m_ray.m_to, m_earlyOutHitFraction);
+                    ray->m_to.setSub4(end, m_code->m_offset);
+                    ray->m_to.mul4(query->m_FtoIScale);
+                    ray->m_to.sub4(query->m_offset);
+                    if (axis < 3 && ray->m_to(axis) > loEdge)
+                        return;
+                }
+                pc += skipLo - skipHi;
+            }
+        } while (action == kNext);
+
+        if (action == kSetProperty) {
+            value = local.m_properties[0];
+            if (query != &local) {
+                local = *query;
+                query = &local;
+            }
+            local.m_properties[0] = value;
+        } else if (action == kBadCommand) {
+            reportBadCommand();
         } else {
-            p = next + skipLo;
+            key += query->m_primOffset;
+            if (m_ray.m_rayShapeCollectionFilter &&
+                !m_ray.m_rayShapeCollectionFilter->isCollisionEnabled(m_ray, *m_collection, key))
+                return;
+            char buffer[0x100];
+            const hkShape* shape = m_collection->getChildShape(key, buffer);
+            if (m_output) {
+                if (shape->castRay(m_ray, *m_output)) {
+                    m_hitFound = true;
+                    m_earlyOutHitFraction = m_output->m_hitFraction;
+                    m_output->m_shapeKey = key;
+                }
+            } else {
+                hkCdBody body(m_body);
+                body.setShape(shape, key);
+                shape->castRayWithCollector(m_ray, body, *m_collector);
+                m_earlyOutHitFraction = m_collector->m_earlyOutHitFraction;
+            }
+            return;
         }
     }
 }
