@@ -221,7 +221,11 @@ jobs:
           with open(os.path.join(os.path.dirname(sys.argv[1]), "may_drop.txt"), "w") as f:
               f.write("".join("%08x\n" % v for v, ps in sorted(srcs.items())
                               if all(goto_check.function_has_goto(p, v) for p in ps)))
-          print("\n".join(sorted({v for v, _m in pairs})))
+          # A row whose address has no fingerprint was never a match (the gate fails it: "no fingerprint for this
+          # address"), so removing it drops nothing: 0x011ecba5 was the middle of 0x011ecb20 (#2478).
+          import json
+          known = {json.loads(l)["va"] for l in open("tools/ci/fingerprints.jsonl") if l.strip()}
+          print("\n".join(sorted({v for v, _m in pairs if v in known})))
           EOF
           wc -l < "$RUNNER_TEMP/may_drop.txt"
           wc -l < "$RUNNER_TEMP/keep.txt"
