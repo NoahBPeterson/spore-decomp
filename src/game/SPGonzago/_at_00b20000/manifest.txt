@@ -117,4 +117,5 @@
 ../src/game/SPGonzago/_at_00b20000.cpp  ?ValidateSavedGameFile@SavedGamePath@s00b26fb0@@QAE_NPB_WPAH1@Z  00b275a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b28ec0@s00b28da0@@YIXPAX0PBXE@Z  00b28ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2d480@SpaceTool@s00b2c980@@QAEPAXXZ  00b2d480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2c830@S_b2c830@s00b2b8a0@@QAEXPAX_N@Z  00b2c830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?LoadSavedGame@SavedGamePath@s00b26fb0@@QAEXPB_W@Z  00b279e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -8823,7 +8823,7 @@ __declspec(noinline) void __fastcall FUN_00caa900(cVehicle_s00caa610* this_)
     if (p != vec->mpEnd) {
         cRefObj24_s00caa610* obj = p->mpObj;
         if (obj != 0) {
-            p->mpObj = 0;
+            this_->m_slotsB68.mpBegin->mpObj = 0;
             obj->v004();
         }
     }
