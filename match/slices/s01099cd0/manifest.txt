@@ -1,2 +1,3 @@
 # slice s01099cd0 -- Havok 3.1 hkDiscreteSimulation collide machinery
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s01099cd0/s01099cd0.cpp  ?collideEntitiesBroadPhaseDiscrete@hkDiscreteSimulation@@SAXPAPAVhkEntity@@HPAVhkWorld@@@Z  01099cd0  /vc71 /O2 /MD /Gy /TP
