@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00dd91b0 459 other: FAIL-KEPT (custom ABI: eax=a, ecx=b, esi=out) nonmatching: FUN_00dd91b0 orthonormal basis quaternion; matrix rows are (a x b, a, (a x b) x a) each normalised (the second cross product uses the unnormalised first), then QuaternionFromMatrix33(out, m, 0.0f) copied to out; 502 vs 531 B
+00dd91b0 459 regalloc: The file-local noinline helper in _at_00dd0000.cpp with callers in sight reproduces the ESI/EAX/ECX convention. Form up from the unnormalized cross before normalizing all three basis rows. The first two vector locals at priority 252 take XMM0 and XMM1 before direction.y at 224. Retail starts axis.z and direction.y in XMM0 and XMM1. A cSPVector3 forward copy reaches 523 versus 531 bytes but changes the final x87 spills.

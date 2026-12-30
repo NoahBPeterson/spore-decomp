@@ -202,6 +202,7 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01070290@cSPUISpace_s0107_0290@@QAEXXZ  01070290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01066390@@YAMPAMM@Z  01066390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?UpdateTerraformingBullseye@cSPUISpace_s0106_6a40@SP@@QAEXXZ  01066f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106a280@cSPUISpace_s0106_a0a0@@QAEXXZ  0106a280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?Store3@KeySink@@QAEXUKey_s0107_1a00@@@Z  00bbc410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?Store3B@KeySink@@QAEXUKey_s0107_1a00@@@Z  00bbc460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?DoMessage@cSPUISpace_s0107_27e0@SP@@QAE_NPAXPAI@Z  01072d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

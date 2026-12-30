@@ -999,6 +999,7 @@ void ApplyHints_FFT1HintClass(FFT1HintClass* h, short start, short count, GlyphC
     int*   px  = g->x;
     int*   py  = g->y;
     short* ox  = g->oox;
+    short* const& xMarkers = h->hintmarkers_x_ptr;
     short* oy  = g->ooy;
     int    s   = start;
 
@@ -1012,15 +1013,15 @@ void ApplyHints_FFT1HintClass(FFT1HintClass* h, short start, short count, GlyphC
             py[i] = util_FixMul(oy[i], h->yScale);
         }
     } else {
-        if (h->hintmarkers_x_ptr[0] == -999) {
-            h->hintmarkers_x_ptr[0] = start;
-            h->hintmarkers_x_ptr[1] = start;
+        if (xMarkers[0] == -999) {
+            xMarkers[0] = start;
+            xMarkers[1] = start;
         } else {
-            h->hintmarkers_x_ptr[h->numHintSets] = start;
+            xMarkers[h->numHintSets] = start;
         }
         set = 0;
         for (i = 0; i < s; i++) {
-            if (i < h->hintmarkers_x_ptr[set + 1]) {
+            if (i < xMarkers[set + 1]) {
                 if (h->nxIntOrus_ptr[set] > 0) {
                     for (k = 0; k < h->nxIntOrus_ptr[set]; k++) {
                         if (ox[i] <= h->x_hints[set].IntOrus[k])

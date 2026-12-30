@@ -38,6 +38,7 @@ extern "C" char g_13ec458[];
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/LoadSaveHelp.h"
+#include "SPGonzago/SolarCamera.h"
 int GetUniverseContext();                           // 0x01021080
 struct cBounds;
 bool WaterClearance(cBounds *, float *);
@@ -172,7 +173,7 @@ struct cSPCameraControllerSolarSystem {
     void FUN_01017270(char b);                         // 01017270 ret 4
     void Write(void* stream);                          // 01017290 ret 4
     u8   Read(struct ISerStream_1017* stream);                           // 01017300 ret 4
-    float FUN_01017410(int a);                         // 01017410 ret 4
+    float FUN_01017410(float distance);                // 01017410 ret 4
 };
 // ---- items of slice s01016540 end
 
@@ -1218,7 +1219,6 @@ virtual void v58();
     __forceinline void FUN_0101aea0(float dt) { AsUFO()->aea0(dt); }
     __forceinline void FUN_0101b160(float a, float b) { AsUFO()->b160(a, b); }
     void FUN_01017390();
-    void FUN_0101a330(int ms, int zero);        // ret 8
     __forceinline float GetZoomSpeed(bool a, bool b) { return reinterpret_cast<::cSPSpacePlanetCameraController*>(this)->GetZoomSpeed(a, b); }
     void FUN_010180e0(Vector3* out, Vector3 pos, Vector3 dir, int zero);   // ret 0x20
 
@@ -1519,7 +1519,7 @@ void FUN_01017390()
 extern float const kOne;
 
 // @ 0x01017410
-float cSPCameraControllerSolarSystem::FUN_01017410(int a)
+float cSPCameraControllerSolarSystem::FUN_01017410(float distance)
 {
     float f0 = kOne;      // property 0x195e020
     void* prop = mpProperty_84;
@@ -1553,7 +1553,7 @@ float cSPCameraControllerSolarSystem::FUN_01017410(int a)
             out->mType_12 == 0xd)
             f3 = *((EA::Variant*)out)->GetFloat();
     }
-    float r = FUN_01041cd0(f0, f1, *(float*)&a);
+    float r = FUN_01041cd0(f0, f1, distance);
     r = SseClamp(r, 0.0f, 1.0f);
     return ((f3 - f2) * r + f2) * g_13ebca0;
 }
@@ -2807,7 +2807,7 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::Update(int ms, SP::cViewer_s
 
     Vector3 dir;
     SP::OffsetFromZoom(&dir, &t3);
-    FUN_0101a330(ms, 0);
+    ((SP::cSPCameraControllerSolarSystem*)this)->Interpolate((uint32_t)ms);
     Vector3 out;
     FUN_010180e0(&out, mFocus, dir, 0);
     Vector3 target;

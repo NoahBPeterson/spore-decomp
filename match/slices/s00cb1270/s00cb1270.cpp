@@ -1,445 +1,593 @@
-// Locomotive sweep test: moves a sphere of radius ctx->radius along origin + dir * t, queries the model
-// world for nearby objects, classifies each by its type id (a switch over resource ids), and runs the
-// swept-sphere / mesh tests against the ones that matter. Returns the remaining travel distance.
+// Swept-sphere test of a moving creature or vehicle (the tick callback of TracePlanetPath): moves a sphere of radius
+// context->mRadius from `origin` along `direction` for `maxDistance`, asks the model world for the objects near that
+// segment, and shortens the distance at the first one that blocks the way.  Moving creatures are skipped when the two
+// will not meet; one that crosses the path is reported in `result` so that the caller can slow down instead.
 #include "types.h"
+#include "cSPVector3.h"
+#include "cSPTransform.h"
+
 #include <math.h>
 
-struct Vec3 { float x, y, z; };
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-#define AT(T, p, off) (*(T*)((char*)(p) + (off)))
-#define VT(p) (*(void***)(p))
+static const float kEpsilon = 1.5258789e-05f;
+inline cSPVector3& cSPVector3::operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+struct VectorValue : Vector3 { VectorValue() {} VectorValue(float px, float py, float pz) { x = px; y = py; z = pz; } };
+inline VectorValue operator+(const Vector3& a, const Vector3& b)
+{
+    VectorValue result(a.x + b.x, a.y + b.y, a.z + b.z);
+    return result;
+}
+inline VectorValue operator-(const Vector3& a, const Vector3& b)
+{
+    VectorValue result(a.x - b.x, a.y - b.y, a.z - b.z);
+    return result;
+}
+inline VectorValue operator*(const Vector3& v, float s)
+{
+    VectorValue result(v.x * s, v.y * s, v.z * s);
+    return result;
+}
+inline cSPVector3& operator+=(cSPVector3& a, const Vector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
-// ---- stub classes for the callees (addresses are masked relocations) ----
-struct Goal {
-    float* mpPoints;          // +0x00: array of 0x3c-byte records, xyz first
-    char pad04[0x10];
-    Vec3 target;              // +0x14
+namespace rw { namespace math { namespace fpu {
+bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b); // 0x0041dd30
+} } }
+// 0x00453880
+inline __declspec(noinline) cSPVector3 operator/(const cSPVector3& v, const float& s) { return cSPVector3(v.x / s, v.y / s, v.z / s); }
+// SP::normalized_safe, inline in its header: cl declines it here and calls its COMDAT (0x00449c20)
+inline __declspec(noinline) cSPVector3 normalized_safe(const cSPVector3& v)
+{
+    float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    cSPVector3 r = v / length;
+    return r;
+}
+inline __declspec(noinline) float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// eastl::min
+template <typename T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+
+struct cPathPoint {
+    cSPVector3 mPosition;
+    char pad0c[0x30];
+};
+
+struct cMoveGoal {
+    cPathPoint* mpPoints; // +0x00
+    cPathPoint* mpPointsEnd; // +0x04
+    char pad08[0xc];
+    cSPVector3 mTarget;   // +0x14
     char pad20[0x3c];
-    int mActive;              // +0x5c
-    unsigned Count();         // FUN_00ac15f0
+    int mActive;          // +0x5c
+    unsigned GetPointCount() const; // 0x00ac15f0
+};
+// 0x00ac15f0: a header inline; cl calls its COMDAT here
+inline __declspec(noinline) unsigned cMoveGoal::GetPointCount() const { return (unsigned)(mpPointsEnd - mpPoints); }
+
+struct cSpatial { // SP::cSpatialObject as this function sees it
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void Slot10();
+    virtual const cSPVector3& GetPosition(); // +0x2c
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15(); virtual void Slot16();
+    virtual void Slot17(); virtual void Slot18(); virtual void Slot19(); virtual void Slot20(); virtual void Slot21();
+    virtual void Slot22(); virtual void Slot23(); virtual void Slot24(); virtual void Slot25();
+    virtual const float* GetLocalExtents(); // +0x68
+    virtual void Slot27(); virtual void Slot28();
+    virtual float GetBoundingRadius(); // +0x74
+    virtual void Slot30(); virtual void Slot31(); virtual void Slot32(); virtual void Slot33(); virtual void Slot34();
+    virtual void Slot35(); virtual void Slot36(); virtual void Slot37(); virtual void Slot38(); virtual void Slot39();
+    virtual void Slot40(); virtual void Slot41(); virtual void Slot42();
+    virtual void* GetModel();      // +0xac
+    virtual void* GetModelWorld(); // +0xb0
+    virtual void Slot45();
+    virtual void* AsInterface(unsigned id); // +0xb8
+    void LocalToWorldTransform(cSPTransform& transform); // 0x00c897e0
+
+    char pad04[0x4c];
+    unsigned mFlags;    // +0x50
+    char pad54[0x1c];
+    bool mbEnabled;     // +0x70
+    bool mbInView;      // +0x71
+    char pad72[3];
+    bool mbIsTangible;  // +0x75
+    bool pad76;
+    bool mbCheckWater;  // +0x77
 };
 
-struct Loco {                 // SP::cLocomotiveObject sub-object (at owner + 0x34)
-    Vec3* GetVelocity();      // 0xd20610
-    Goal* GetGoal();          // 0xc41ec0
-    bool IsNearGoal();        // 0xc42e20
+struct cLocomotion : cSpatial { // the SP::cLocomotiveObject part of a creature or vehicle
+    virtual void Slot47(); virtual void Slot48(); virtual void Slot49();
+    virtual float GetSpeed(); // +0xc8
+    const cSPVector3& GetVelocity(); // 0x00d20610
+    cMoveGoal* GetGoal();            // 0x00c41ec0
+    bool IsNearGoal();               // 0x00c42e20
 };
 
-struct Transform {
-    char d[0x3c];
-    Transform();   // 0x409930
+struct cMovementFlags {
+    char pad00[0x5fc];
+    unsigned mFlags; // +0x5fc
 };
 
-struct Mesh {
-    char pad00[0x40];
-    char data40[0xc];
-    Vec3* mpBegin;            // +0x4c
-    Vec3* mpEnd;              // +0x50
-};
-struct MeshRef {
-    Mesh* GetMesh();   // 0xb7c360
-};
-
-struct Obj {                  // spatial object seen through the entity's component
-    void LocalToWorldTransform(Transform* xf);     // 0xc897e0
-};
-
-struct Creature {
-    bool Check();   // 0xc0c0e0
-};
-struct Flag10c {
-    int Check();   // 0xc90460
+struct cMover { // a creature or vehicle
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
+    virtual void Slot15(); virtual void Slot16(); virtual void Slot17(); virtual void Slot18();
+    virtual int GetPoliticalID(); // +0x4c
+    char pad04[0x30];
+    cLocomotion mLocomotion;     // +0x34
+    char padac[0xaf0 - 0xac];
+    cMovementFlags* mpMovement;  // +0xaf0
+    char padaf4[0xb1c - 0xaf4];
+    int mMovementMode;           // +0xb1c
+    char padb20[0xb5e - 0xb20];
+    bool mbIsDead;               // +0xb5e
+    bool IsEdible();             // 0x00c0c0e0
 };
 
-struct Hit { void* first; void* second; };
+struct cFoodState {
+    int IsEmpty(); // 0x00c90460
+};
 
-struct HitVec {               // fixed-capacity vector of 16 hits
-    Hit* mpBegin;
-    Hit* mpEnd;
-    Hit* mpCapacity;
-    int pad0c;
-    Hit* mpFixed;
+struct cNoun {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual unsigned GetNounID(); // +0x20
+};
+struct cDecorationNoun : cNoun {
+    char pad04[0x224];
+    unsigned mDecorationType; // +0x228
+};
+struct cFoodNoun : cNoun {
+    char pad04[0x30];
+    cLocomotion mSpatial;     // +0x34
+    char pad[0x10c - 0x34 - sizeof(cLocomotion)];
+    cFoodState* mpFoodState;  // +0x10c
+};
+
+struct cModelOwner {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
+    virtual cSpatial* AsInterface(unsigned id); // +0x0c
+};
+struct cModelInstance {
+    int pad00;
+    unsigned mFlags;        // +0x04
+    char pad08[0x5c];
+    cModelOwner* mpOwner;   // +0x64
+    bool HasOwner() const { return (mFlags >> 14) & 1; }
+};
+
+struct cModelHit {
+    cModelInstance* mpModel;
+    float mDistance;
+};
+struct cModelHitVectorBase { // eastl::VectorBase
+    cModelHit* mpBegin;
+    cModelHit* mpEnd;
+    cModelHit* mpCapacity;
+    int mAllocator;
+    cModelHit* mpPoolBegin;
     int pad14;
-    Hit buf[16];
-    HitVec() { mpBegin = buf; mpEnd = buf; mpCapacity = buf + 16; mpFixed = buf; }
-    void erase(Hit* first, Hit* last);             // 0xd018d0
+};
+struct cModelHitVector : cModelHitVectorBase { // eastl::vector
+    cModelHit* erase(cModelHit* pFirst, cModelHit* pLast); // 0x00d018d0
+    cModelHit* begin() { return mpBegin; }
+    cModelHit* end() { return mpEnd; }
+    const cModelHit* begin() const { return mpBegin; }
+    const cModelHit* end() const { return mpEnd; }
+    void clear() { erase(begin(), end()); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cModelHit& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct cModelHitList : cModelHitVector { // eastl::fixed_vector<cModelHit, 16>
+    cModelHit mBuffer[16];
+    cModelHitList()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 16;
+    }
+    ~cModelHitList();
 };
 
-struct Filter { int a, b, c, d, e; char f, g; };
-
-struct Ctx {
-    void* self;
-    char sub[0x18];
-    float radius;
+struct cModelFilter {
+    int mRequired;
+    int mExcluded;
+    int mGroups;
+    int mField0c;
+    int mField10;
+    char mField14;
+    char mCollisionMode;
+    cModelFilter() : mRequired(0), mExcluded(0), mGroups(0), mField0c(0), mField10(0), mField14(0), mCollisionMode(2) {}
+};
+struct cModelWorld {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void Slot10(); virtual void Slot11();
+    virtual void FindModelsNearSegment(const cSPVector3& start, const cSPVector3& end, cModelHitList& hits,
+                                       const cModelFilter& filter, float radius); // +0x30
 };
 
-struct SweepOut {
-    int type;
-    void* hitObj;
-    float hitFrac;
-    int hitFlag;
+struct cVertexList { // eastl::vector<cSPVector3>
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const cSPVector3* begin() const { return mpBegin; }
+    const cSPVector3& operator[](unsigned n) const { return mpBegin[n]; }
+};
+struct cObstacleMesh {
+    char pad00[0x40];
+    char mBounds[0xc];       // +0x40
+    cVertexList mVertices;   // +0x4c
+};
+struct cObstacleMeshCache {
+    cObstacleMesh* GetMesh(void* pModel, void* pModelWorld); // 0x00b7c360
+};
+
+struct cSweepResult {
+    unsigned mNounID;        // +0x00
+    cNoun* mpMovingNoun;     // +0x04
+    float mSlowdown;         // +0x08
+    int mHeadOn;             // +0x0c
     char pad10[0x10];
-    int count20;
+    int mHitCount;           // +0x20
     char pad24[0x10];
-    Vec3 hitVec;
+    cSPVector3 mVelocity;    // +0x34
+};
+struct cTraceCacheEntry {
+    int pad00;
+    cMover* mpIgnored; // +0x04
+};
+struct cSweepContext {
+    cMover* mpMover;
+    cSPVector3 mStart;
+    cSPVector3 mGoal;
+    float mRadius; // +0x1c
 };
 
-void* __cdecl GonzagoModelWorld();
-Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
-float __cdecl Dot3(const Vec3* a, const Vec3* b);
-float __cdecl FUN_00c297d0(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV);
-float __cdecl FUN_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r);
-bool __cdecl FUN_0041dd30(void* sub, const Vec3* origin);
-void* __cdecl FUN_00ae6760(void* o);
-void* __cdecl FUN_00cb1210(void* o);
-void* __cdecl FUN_00ac80d0(void* o, unsigned id);
-void* __cdecl FUN_00f19200(void* o);
-void* __stdcall FUN_00b3d3c0(void* o);
-bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
-                          const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
-                          Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2);
-bool __cdecl FUN_00af17f0(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* dir,
-                          float* t, float one, float rr, int flag, SweepOut* out2);
-void __cdecl FUN_00af7c60(const Vec3* origin, const Vec3* dir, float radius, float one, int a, int b,
-                          SweepOut* out, float* t);
-void __cdecl FUN_00af3e50(const Vec3* origin, const Vec3* dir, float radius, float a, float b, float c,
-                          SweepOut* out, float* t, int zero);
-void __cdecl FUN_00af4870(const Vec3* origin, const Vec3* dir, float radius, float a, SweepOut* out, float* t);
+cModelWorld* GonzagoModelWorld();                                        // 0x00b3d520
+cObstacleMeshCache* ObstacleManager();
+cMover* CastToMover(cNoun* pNoun);                                       // 0x00ae6760
+void* CastNoun(cNoun* pNoun, unsigned nounID);                           // 0x00ac80d0
+cMover* CastToCreature(cNoun* pNoun);                                    // 0x00f19200
+cTraceCacheEntry* GetTraceCache(cMover* pMover);                         // 0x00cb1210
+// 0x00c297d0: when two spheres in uniform motion are closest (0 when they move alike)
+inline __declspec(noinline) float TimeOfClosestApproach(const cSPVector3& posA, const cSPVector3& velA, const cSPVector3& posB,
+                                                          const cSPVector3& velB)
+{
+    VectorValue velocity = velA - velB;
+    float lengthSquared = LengthSquared(velocity);
+    if (lengthSquared < kEpsilon)
+        return 0.0f;
+    return Dot(posA - posB, velocity) * (-1.0f / lengthSquared);
+}
+// 0x00c29880
+inline __declspec(noinline) float DistanceAtTime(const cSPVector3& posA, const cSPVector3& velA, const cSPVector3& posB,
+                                                   const cSPVector3& velB, float time)
+{
+    VectorValue a = posA + velA * time;
+    VectorValue b = posB + velB * time;
+    return sqrtf(LengthSquared(a - b));
+}
+bool SweepSphereVsMesh(cSweepResult* pResult, cNoun* pNoun, const cSPVector3& origin, const cSPVector3& center,
+                       const cSPVector3& end, const cSPVector3& direction, float* pDistance, float scale,
+                       const cSPTransform& transform, const void* pBounds, float boundingRadius,
+                       const cSPVector3* pVertices, unsigned vertexCount, float radius, int flags,
+                       cSweepResult* pHit); // 0x00af5400
+bool SweepSphereVsSphere(cSweepResult* pResult, cNoun* pNoun, const cSPVector3& origin, const cSPVector3& center,
+                         const cSPVector3& direction, float* pDistance, float scale, float radius, bool bDynamic,
+                         cSweepResult* pHit); // 0x00af17f0
+bool SweepSphereVsTerrain(const cSPVector3& origin, const cSPVector3& direction, float radius, float scale, int mask,
+                          bool bRefine, cSweepResult* pResult, float* pDistance); // 0x00af7c60
+bool SweepWater(const cSPVector3& origin, const cSPVector3& direction, float radius, float step, float maxSlope,
+                float height, cSweepResult* pResult, float* pDistance, bool bNoWaterHit); // 0x00af3e50
+bool SweepFlying(const cSPVector3& origin, const cSPVector3& direction, float radius, float step,
+                 cSweepResult* pResult, float* pDistance); // 0x00af4870
 
-typedef void* (__thiscall* FnPtr1)(void*, unsigned);
-typedef Vec3* (__thiscall* FnVec0)(void*);
-typedef float (__thiscall* FnF0)(void*);
-typedef void* (__thiscall* FnP1)(void*, void*);
-typedef void* (__thiscall* FnP0)(void*);
-typedef unsigned (__thiscall* FnU0)(void*);
-typedef int (__thiscall* FnI0)(void*);
-typedef void (__thiscall* FnWorld)(void*, const Vec3*, Vec3*, HitVec*, Filter*, float);
+extern const cSPVector3 kNoVelocity; // 0x0169a37c
+
+// True when a sphere of radius `radius` that starts at `offset` from the center touches it within `sweep`.
+__forceinline bool SweepTouches(const Vector3& offset, const Vector3& sweep, float radius, float sweepLengthSquared)
+{
+    float b = Dot(offset, sweep);
+    float c = LengthSquared(offset) - radius * radius;
+    float discriminant = b * b - c * sweepLengthSquared;
+    if (c < 0.0f)
+        return true;
+    if (discriminant < 0.0f)
+        return false;
+    float root = sqrtf(discriminant);
+    if (root - b < 0.0f)
+        return false;
+    return !(-b - root > sweepLengthSquared);
+}
+
+inline bool CanCollide(const cSpatial* object)
+{
+    return object->mbEnabled && object->mbIsTangible && !(object->mFlags & 0x190);
+}
 
 // @ 0x00cb1270
-float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, SweepOut* out)
+float __cdecl SweepTick(cSweepContext* context, const cSPVector3& origin, const cSPVector3& direction, float maxDistance,
+                        cSweepResult* result)
 {
-    out->count20 = 0;
-    void* self = ctx->self;
-    if (t < 1.5258789e-05f)
-        return t;
+    result->mHitCount = 0;
+    cMover* mover = context->mpMover;
+    if (maxDistance < kEpsilon)
+        return maxDistance;
 
-    Loco* loco = (Loco*)((char*)self + 0x34);
-    loco->GetVelocity();
-    float R = ctx->radius;
-    Vec3 end0;
-    end0.x = dir->x * t + origin->x;
-    end0.y = t * dir->y + origin->y;
-    end0.z = t * dir->z + origin->z;
-    float t2 = t * t;
-    float speed = ((FnF0)VT(loco)[50])(loco);
-    unsigned flags = AT(unsigned, AT(void*, self, 0xaf0), 0x5fc);
-    Vec3 vel;
-    vel.x = dir->x * speed;
-    vel.y = speed * dir->y;
-    vel.z = speed * dir->z;
+    cLocomotion* locomotion = &mover->mLocomotion;
+    locomotion->GetVelocity();
+    float radius = context->mRadius;
+    cSPVector3 sweepEnd = origin + direction * maxDistance;
+    float distance = maxDistance;
+    cSPVector3 endPoint = sweepEnd;
+    float distanceSquared = distance * distance;
+    float speed = locomotion->GetSpeed();
+    const cSPVector3 fullVelocity = direction * speed;
+    cSPVector3 velocity = fullVelocity;
+    cMovementFlags* movement = mover->mpMovement;
+    unsigned movementFlags = movement->mFlags;
 
-    static HitVec sHits;
-    static int sCount;
-    static Vec3 sZero;
-
-    sHits.erase(sHits.mpBegin, sHits.mpEnd);
-    Filter filter;
-    filter.a = 0; filter.b = 0; filter.c = 0; filter.d = 0; filter.e = 0;
-    filter.f = 0; filter.g = 2;
-    void* world = GonzagoModelWorld();
-    Vec3 seg;
-    if (t > 100.0f) {
-        seg.x = dir->x * 100.0f + origin->x;
-        seg.y = dir->y * 100.0f + origin->y;
-        seg.z = dir->z * 100.0f + origin->z;
-    } else {
-        seg = end0;
+    static cModelHitList sHits;
+    sHits.clear();
+    cSPVector3 testPoint; // the end of the searched segment, later the point where a moving object will be met
+    {
+        cModelFilter filter;
+        cModelWorld* world = GonzagoModelWorld();
+        testPoint = static_cast<const Vector3&>(distance > 100.0f ? cSPVector3(direction * 100.0f + origin)
+                                                                  : cSPVector3(endPoint));
+        world->FindModelsNearSegment(origin, testPoint, sHits, filter, radius);
     }
-    Vec3 seg2 = seg;
-    ((FnWorld)VT(world)[12])(world, origin, &seg2, &sHits, &filter, R);
+    static int sHitCount;
+    sHitCount = sHits.size();
 
-    sCount = (int)(sHits.mpEnd - sHits.mpBegin);
+    for (unsigned i = 0; i < (unsigned)sHitCount; ++i) {
+        cModelInstance* model = sHits[i].mpModel;
+        if (!model->HasOwner())
+            continue;
+        cModelOwner* modelOwner = model->mpOwner;
+        if (!modelOwner)
+            continue;
+        cModelOwner* owner = sHits[i].mpModel->mpOwner;
+        if (!owner)
+            continue;
+        cSpatial* object = owner->AsInterface(0x1186577);
+        if (!object || !CanCollide(object))
+            continue;
 
-    unsigned i = 0;
-    if (sCount != 0) {
-        do {
-            void* ent = sHits.mpBegin[i].first;
-            void* comp;
-            Obj* obj;
-            float scale, rad;
-            bool noB71, flag13, moving, flagB;
-            Vec3 hitVec, velV, hp, tmp1, tmp2, tmp3, acc;
-            const Vec3* pos;
-            unsigned type;
-            void* other;
-            float r1d, rr;
+        float radiusScale = 1.0f;
+        bool isStatic = !object->mbInView;
+        bool useMesh = false;
+        float objectRadius = 0.0f;
+        const cSPVector3* position = &object->GetPosition();
+        cSPVector3 objectVelocity = kNoVelocity;
+        cNoun* noun = (cNoun*)object->AsInterface(0x17f243b);
+        unsigned nounID = noun->GetNounID();
 
-            if (!((AT(unsigned, ent, 4) >> 14) & 1)) goto next;
-            if (AT(void*, ent, 0x64) == 0) goto next;
-            comp = AT(void*, ent, 0x64);
-            if (comp == 0) goto next;
-            obj = (Obj*)((FnPtr1)VT(comp)[3])(comp, 0x1186577);
-            if (obj == 0 || AT(char, obj, 0x70) == 0) goto next;
-            if (AT(char, obj, 0x75) == 0) goto next;
-            if (AT(unsigned, obj, 0x50) & 0x190) goto next;
+        switch (nounID) {
+        case 0x18c431c:
+        case 0x18c84a9:
+        case 0x18c7c97:
+        case 0x2a034cd:
+        case 0x2c9cc91:
+        case 0x2e72cae:
+        case 0x74e0069:
+        case 0x7b38ba7:
+        case 0x52aa6122:
+            continue;
 
-            scale = 1.0f;
-            noB71 = AT(char, obj, 0x71) == 0;
-            flag13 = false;
-            rad = 0.0f;
-            pos = ((FnVec0)VT(obj)[11])(obj);
-            hitVec = sZero;
-            other = ((FnPtr1)VT(obj)[46])(obj, 0x17f243b);
-            type = ((FnU0)VT(other)[8])(other);
-            r1d = 0.0f;
-            rr = 0.0f;
-            moving = false;
-            flagB = false;
+        case 0x18c6de8: {
+            cMover* other = CastToMover(noun);
+            if (mover == other)
+                continue;
+            if (context->mStart != origin) {
+                cMoveGoal* currentGoal = other->mLocomotion.GetGoal();
+                if (currentGoal->mActive)
+                    continue;
+            }
+            float ahead = Dot(*position - origin, direction);
+            if (ahead <= 0.0f)
+                continue;
+            objectRadius = object->GetBoundingRadius();
+            radiusScale = 0.9f;
+            float touchRadius = objectRadius * radiusScale + radius;
+            if (!SweepTouches(origin - *position, direction * distance, touchRadius, distanceSquared))
+                continue;
 
-            switch (type) {
-            case 0x18c431c:
-            case 0x18c84a9:
-            case 0x18c7c97:
-            case 0x2a034cd:
-            case 0x2c9cc91:
-            case 0x2e72cae:
-            case 0x74e0069:
-            case 0x7b38ba7:
-            case 0x52aa6122:
-                goto next;
+            cLocomotion* otherLocomotion = &other->mLocomotion;
+            cSPVector3 otherVelocity = otherLocomotion->GetVelocity();
+            float time = TimeOfClosestApproach(origin, velocity, *position, otherVelocity);
+            if (kEpsilon >= time || time > 10.0f)
+                continue;
+            if (DistanceAtTime(origin, velocity, *position, otherVelocity, time) > touchRadius)
+                continue;
+            cTraceCacheEntry* trace = GetTraceCache(other);
+            if (trace->mpIgnored == mover)
+                continue;
 
-            case 0x18c6de8: {
-                void* other2 = FUN_00ae6760(other);
-                if (self == other2) goto next;
-                if (FUN_0041dd30(ctx->sub, origin)) {
-                    if (((Loco*)((char*)other2 + 0x34))->GetGoal()->mActive != 0) goto next;
-                }
-                if (!(0.0f < (pos->z - origin->z) * dir->z + (pos->y - origin->y) * dir->y +
-                                 (pos->x - origin->x) * dir->x))
-                    goto next;
-                rad = ((FnF0)VT(obj)[29])(obj);
-                rr = rad * 0.9f + R;
-                scale = 0.9f;
-                {
-                    float ax = dir->x * t, ay = t * dir->y, az = t * dir->z;
-                    float dx = origin->x - pos->x, dz = origin->z - pos->z, dy = origin->y - pos->y;
-                    float b = dx * ax + dz * az + dy * ay;
-                    float c = dz * dz + dy * dy + dx * dx - rr * rr;
-                    float disc = b * b - c * t2;
-                    if (!(c < 0.0f)) {
-                        if (disc < 0.0f) goto next;
-                        float s = (float)sqrt(disc);
-                        if (0.0f > s - b) goto next;
-                        if (-b - s > t2) goto next;
-                    }
-                }
-                {
-                    Loco* loco2 = (Loco*)((char*)other2 + 0x34);
-                    Vec3* v = loco2->GetVelocity();
-                    velV = *v;
-                    r1d = FUN_00c297d0(origin, &vel, pos, &velV);
-                    if (1.5258789e-05f >= r1d || r1d > 10.0f) goto next;
-                    if (FUN_00c29880(origin, &vel, pos, &velV, r1d) > rr) goto next;
-                    if (AT(void*, FUN_00cb1210(other2), 4) == self) goto next;
-                    moving = (velV.z * velV.z + velV.y * velV.y) + velV.x * velV.x > 1.5258789e-05f;
-                    flagB = false;
-                    if (moving) {
-                        if (Dot3(normalized_safe(&tmp1, &velV), dir) > 0.7f) {
-                            flagB = true;
-                            goto sweepA;
+            bool isMoving = LengthSquared(otherVelocity) > kEpsilon;
+            bool sameWay = false;
+            if (isMoving)
+                sameWay = DotProduct(normalized_safe(otherVelocity), direction) > 0.7f;
+            bool willMeet = sameWay;
+            if (!sameWay) {
+                cMoveGoal* goal = otherLocomotion->GetGoal();
+                bool isTravelling = goal->mActive && !otherLocomotion->IsNearGoal();
+                if (isTravelling) {
+                    const cSPVector3& target = goal->mTarget;
+                    cSPVector3 heading = target - *position;
+                    unsigned count = Min(goal->GetPointCount(), 3u);
+                    for (unsigned k = 0; k < count; ++k)
+                        heading += goal->mpPoints[k].mPosition - *position;
+                    heading = normalized_safe(heading);
+                    float alignment = Dot(heading, direction);
+                    if (alignment > 0.7f) {
+                        if (!isMoving) {
+                            float otherSpeed = otherLocomotion->GetSpeed();
+                            otherVelocity = heading * otherSpeed;
                         }
-                        flagB = false;
-                    }
-                    {
-                        Goal* g = loco2->GetGoal();
-                        if (g->mActive != 0 && !loco2->IsNearGoal()) {
-                            float sx = pos->x, sy = pos->y, sz = pos->z;
-                            acc.x = g->target.x - sx;
-                            acc.y = g->target.y - sy;
-                            acc.z = g->target.z - sz;
-                            unsigned n = g->Count();
-                            unsigned m = n > 3 ? 3 : n;
-                            for (unsigned k = 0; k < m; ++k) {
-                                float* e = (float*)((char*)g->mpPoints + k * 0x3c);
-                                acc.x = (e[0] - sx) + acc.x;
-                                acc.y = (e[1] - sy) + acc.y;
-                                acc.z = (e[2] - sz) + acc.z;
-                            }
-                            Vec3* nv = normalized_safe(&tmp2, &acc);
-                            acc = *nv;
-                            if (0.7f < (acc.z * dir->z + acc.y * dir->y) + acc.x * dir->x) {
-                                if (!moving) {
-                                    float sp = ((FnF0)VT(loco2)[50])(loco2);
-                                    velV.x = acc.x * sp;
-                                    velV.y = acc.y * sp;
-                                    velV.z = acc.z * sp;
-                                }
-                                flagB = false;
-                                goto sweepA;
-                            }
-                        }
-                    }
-                    goto postSweep;
-                sweepA:
-                    {
-                        float fracs[2];
-                        fracs[0] = 0.5f;
-                        fracs[1] = 0.1f;
-                        for (int k = 0; k < 2; ++k) {
-                            float f = fracs[k];
-                            Vec3 sc;
-                            sc.x = vel.x * f;
-                            sc.y = vel.y * f;
-                            sc.z = vel.z * f;
-                            float rl = FUN_00c297d0(origin, &sc, pos, &velV);
-                            if (1.5258789e-05f >= rl || rl > 10.0f) {
-                                out->hitObj = other;
-                                out->hitFrac = f;
-                                out->hitFlag = !flagB;
-                                goto next;
-                            }
-                            if (FUN_00c29880(origin, &sc, pos, &velV, rl) > rr) {
-                                out->hitObj = other;
-                                out->hitFrac = f;
-                                out->hitFlag = !flagB;
-                                goto next;
-                            }
-                        }
-                    }
-                postSweep:
-                    {
-                        Vec3* nv = normalized_safe(&tmp3, &velV);
-                        hp.x = nv->x * r1d + pos->x;
-                        hp.y = nv->y * r1d + pos->y;
-                        hp.z = nv->z * r1d + pos->z;
-                        pos = &hp;
-                        hitVec = velV;
+                        willMeet = true;
                     }
                 }
-                break;
             }
+            if (willMeet) {
+                float slowdowns[2] = {0.5f, 0.1f};
+                bool found = false;
+                for (int k = 0; k < 2; ++k) {
+                    float slowdown = slowdowns[k];
+                    cSPVector3 slowed = fullVelocity * slowdown;
+                    float slowedTime = TimeOfClosestApproach(origin, slowed, *position, otherVelocity);
+                    if (kEpsilon >= slowedTime || slowedTime > 10.0f) {
+                        result->mpMovingNoun = noun;
+                        result->mSlowdown = slowdown;
+                        result->mHeadOn = !sameWay;
+                        found = true;
+                        break;
+                    }
+                    float slowedGap = DistanceAtTime(origin, slowed, *position, otherVelocity, slowedTime);
+                    if (slowedGap > touchRadius) {
+                        result->mpMovingNoun = noun;
+                        result->mSlowdown = slowdown;
+                        result->mHeadOn = !sameWay;
+                        found = true;
+                        break;
+                    }
+                }
+                if (found)
+                    continue;
+            }
+            testPoint = normalized_safe(otherVelocity) * time + *position;
+            position = &testPoint;
+            objectVelocity = otherVelocity;
+            break;
+        }
 
-            case 0x18c88e4: {
-                void* o = FUN_00ac80d0(other, 0x18c88e4);
-                unsigned k = AT(unsigned, o, 0x228);
-                if (k != 0x2ae5ba7 && k != 0x5d97f762) goto next;
-                flag13 = true;
-                break;
-            }
-            case 0x18c8f0c:
-            case 0x18ea1eb:
-            case 0x18ea2cc:
-            case 0x18eb106:
-            case 0x1a56aba:
-            case 0x55cf865:
-            case 0x70703b3:
-                flag13 = true;
-                break;
-            case 0x18eb45e:
-            case 0x18eb4b7: {
-                Creature* c = (Creature*)FUN_00f19200(other);
-                if (AT(char, c, 0xb5e) != 0 && !c->Check()) goto next;
-                if (flags & 0x1000) goto next;
-                if (flags & 0x4400) {
-                    int a = ((FnI0)VT(c)[19])(c);
-                    int b = ((FnI0)VT(self)[19])(self);
-                    if (b != a) goto next;
-                }
-                flag13 = true;
-                break;
-            }
-            case 0x1e4daae: {
-                float dz = end0.z - pos->z, dy = end0.y - pos->y, dx = end0.x - pos->x;
-                if (1.5258789e-05f > dz * dz + dy * dy + dx * dx) goto next;
-                flag13 = true;
-                break;
-            }
-            case 0x2a8fb3f:
-                if (noB71) {
-                    if (0.3f >= ((FnF0)VT(obj)[29])(obj)) goto next;
-                    scale = 0.5f;
-                }
-                break;
-            case 0x3a2511e:
-                if (noB71) goto next;
-                flag13 = true;
-                break;
-            case 0x629bafe: {
-                void* o = FUN_00ac80d0(other, 0x629bafe);
-                if (((Flag10c*)AT(void*, o, 0x10c))->Check() == 0) {
-                    void* sub = (char*)o + 0x34;
-                    float r = ((FnF0)VT(sub)[29])(sub);
-                    const Vec3* sp = ((FnVec0)VT(sub)[11])(sub);
-                    float dz = end0.z - sp->z, dy = end0.y - sp->y, dx = end0.x - sp->x;
-                    if (r * r > dz * dz + dy * dy + dx * dx) goto next;
-                }
-                break;
-            }
-            default:
-                break;
-            }
+        case 0x18c88e4: {
+            cDecorationNoun* decoration = (cDecorationNoun*)CastNoun(noun, 0x18c88e4);
+            unsigned decorationType = decoration->mDecorationType;
+            if (decorationType != 0x2ae5ba7 && decorationType != 0x5d97f762)
+                continue;
+            useMesh = true;
+            break;
+        }
 
-            // common tail
-            out->type = type;
-            if (rad == 0.0f)
-                rad = ((FnF0)VT(obj)[29])(obj);
-            rad = rad * scale;
-            {
-                float rr2 = rad + R;
-                bool ok;
-                if (flag13 && !noB71) {
-                    Transform xf;
-                    obj->LocalToWorldTransform(&xf);
-                    void* a = ((FnP0)VT(obj)[44])(obj);
-                    void* b = ((FnP1)VT(obj)[43])(obj, a);
-                    Mesh* mesh = ((MeshRef*)FUN_00b3d3c0(b))->GetMesh();
-                    if (mesh == 0) goto next;
-                    if ((unsigned)(mesh->mpEnd - mesh->mpBegin) < 3) goto next;
-                    ok = FUN_00af5400(out, other, origin, pos, &end0, dir, &t, 1.0f, &xf, mesh->data40,
-                                      rad, mesh->mpBegin, (unsigned)(mesh->mpEnd - mesh->mpBegin), R, 0, out);
-                } else {
-                    ok = FUN_00af17f0(out, other, origin, pos, dir, &t, 1.0f, rr2, noB71, out);
-                }
-                if (!ok) goto next;
+        case 0x18c8f0c:
+            useMesh = true;
+            break;
+
+        case 0x18ea1eb:
+        case 0x18ea2cc:
+        case 0x18eb106:
+        case 0x1a56aba:
+        case 0x70703b3:
+            useMesh = true;
+            break;
+
+        case 0x18eb45e:
+        case 0x18eb4b7: {
+            cMover* creature = CastToCreature(noun);
+            if (creature->mbIsDead && !creature->IsEdible())
+                continue;
+            if (movementFlags & 0x1000)
+                continue;
+            if (movementFlags & 0x4400) {
+                int politicalID = creature->GetPoliticalID();
+                int moverPoliticalID = mover->GetPoliticalID();
+                if (moverPoliticalID != politicalID)
+                    continue;
             }
-            out->hitVec = hitVec;
-            if (1.5258789e-05f > t) {
-                t = 0.0f;
-                break;
+            useMesh = true;
+            break;
+        }
+
+        case 0x1e4daae:
+            if (LengthSquared(endPoint - *position) < kEpsilon)
+                continue;
+            useMesh = true;
+            break;
+
+        case 0x2a8fb3f:
+            if (isStatic) {
+                float boundingRadius = object->GetBoundingRadius();
+                if (boundingRadius <= 0.3f)
+                    continue;
+                radiusScale = 0.5f;
             }
-            t2 = t * t;
-            end0.x = dir->x * t + origin->x;
-            end0.y = t * dir->y + origin->y;
-            end0.z = t * dir->z + origin->z;
-        next:
-            ++i;
-        } while (i < (unsigned)sCount);
+            break;
+
+        case 0x3a2511e:
+            if (isStatic)
+                continue;
+            useMesh = true;
+            break;
+
+        case 0x55cf865:
+            useMesh = true;
+            break;
+
+        case 0x629bafe: {
+            cFoodNoun* food = (cFoodNoun*)CastNoun(noun, 0x629bafe);
+            if (!food->mpFoodState->IsEmpty()) {
+                cLocomotion* foodSpatial = &food->mSpatial;
+                objectRadius = foodSpatial->GetBoundingRadius();
+                const cSPVector3& foodPosition = food->mSpatial.GetPosition();
+                if (LengthSquared(endPoint - foodPosition) < objectRadius * objectRadius)
+                    continue;
+            }
+            break;
+        }
+        }
+
+        result->mNounID = nounID;
+        if (objectRadius == 0.0f)
+            objectRadius = object->GetBoundingRadius();
+        objectRadius *= radiusScale;
+        float totalRadius = objectRadius + radius;
+        bool hit;
+        if (useMesh && !isStatic) {
+            cSPTransform transform;
+            object->LocalToWorldTransform(transform);
+            void* modelWorld = object->GetModelWorld();
+            cObstacleMesh* mesh = ObstacleManager()->GetMesh(object->GetModel(), modelWorld);
+            if (!mesh)
+                continue;
+            if (mesh->mVertices.size() < 3)
+                continue;
+            hit = SweepSphereVsMesh(result, noun, origin, *position, sweepEnd, direction, &distance, 1.0f, transform,
+                                    mesh->mBounds, objectRadius, mesh->mVertices.begin(), mesh->mVertices.size(), radius,
+                                    0, result);
+        } else {
+            hit = SweepSphereVsSphere(result, noun, origin, *position, direction, &distance, 1.0f, totalRadius, isStatic,
+                                      result);
+        }
+        if (!hit)
+            continue;
+        result->mVelocity = objectVelocity;
+        if (distance < kEpsilon) {
+            distance = 0.0f;
+            break;
+        }
+        distanceSquared = distance * distance;
+        sweepEnd = direction * distance + origin;
     }
 
-    int mode = AT(int, self, 0xb1c);
-    if (mode == 0) {
-        if (t > 0.25f)
-            FUN_00af7c60(origin, dir, R, 1.0f, 1, 1, out, &t);
-        if (AT(char, self, 0xab) != 0) {
-            float* v = (float*)((FnP0)VT(loco)[26])(loco);
-            if (t > 0.25f) {
-                FUN_00af3e50(origin, dir, R, 2.0f, 45.0f, (v[5] - v[2]) + 10.0f, out, &t, 0);
-                return t;
+    int movementMode = mover->mMovementMode;
+    if (movementMode == 0) {
+        if (distance > 0.25f)
+            SweepSphereVsTerrain(origin, direction, radius, 1.0f, 1, true, result, &distance);
+        if (mover->mLocomotion.mbCheckWater) {
+            const float* extents = locomotion->GetLocalExtents();
+            if (distance > 0.25f) {
+                float height = extents[5] - extents[2];
+                SweepWater(origin, direction, radius, 2.0f, 45.0f, height + 10.0f, result, &distance, false);
             }
         }
-    } else if (mode == 1) {
-        FUN_00af4870(origin, dir, R, 2.0f, out, &t);
+    } else if (mover->mMovementMode == 1) {
+        SweepFlying(origin, direction, radius, 2.0f, result, &distance);
     }
-    return t;
-}
-// --- equivalence checker address annotations
-
-// --- equivalence checker address annotations (dummy declarations) ---
-namespace __equiv_ann {
-struct MeshRef {
-    void GetMesh(); // 0x00b7c360
-};
-struct Flag10c {
-    void Check(); // 0x00c90460
-};
+    return distance;
 }

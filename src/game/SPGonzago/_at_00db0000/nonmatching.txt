@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00dbfad0 711 complete  SP::UFO_STRAFE_ATTACK_TARGET_Tick; LTCG register ABI (10 args), whole body reordered [equiv: UNSUPPORTED] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00dbfad0 711 frame: SP::UFO_STRAFE_ATTACK_TARGET_Tick, 10 arguments. The earlier reconstruction reordered the body.. Retail reads the state from argument 6 and uses argument 8 in both timer updates. Rebuilding the empire check and direction, orthogonal and cross vectors with scoped temporaries lets axis and cross share a slot. With /fp:fast the frame is still 0x44 vs 0x40 because the cosine scale gets a separate spill. The service failure exits and float evaluation also differ. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

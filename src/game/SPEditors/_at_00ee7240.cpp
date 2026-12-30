@@ -173,8 +173,8 @@ bool TerrainPalette::HandleMessage(uint32_t id, const PaletteMessage* message)
                 break;
             case 0x7e099a3:
                 if (mView->HasWin(mCurrent)) {
-                    View* const view = mView;
-                    (view->*(TerrainPoints::SetColorFn)&View::SetEntryColor)(mCurrent.mpObject, color);
+                    View* const& view = mView.mpObject;
+                    (view->*(TerrainPoints::SetColorFn)&View::SetEntryColor)(mCurrent, color);
                 }
                 break;
             }

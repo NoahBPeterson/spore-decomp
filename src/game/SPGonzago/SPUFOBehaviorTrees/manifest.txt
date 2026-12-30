@@ -2,3 +2,4 @@
 ../src/game/SPGonzago/SPUFOBehaviorTrees.cpp  ?FUN_00dc1710@@YAXPAH0PAX@Z  00dc1710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUFOBehaviorTrees.cpp  ?FUN_00dc1800@@YAXPAH0PAX@Z  00dc1800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUFOBehaviorTrees.cpp  ?FUN_00dc1570@@YA_NPAXHHHHPAHMM@Z  00dc1570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUFOBehaviorTrees.cpp  ?UFO_FOLLOW_AVATAR_Tick@SP@@YA_NPAVcSpatialObject_s00dc_2720@1@0PAXHHPAUUFO_FOLLOW_AVATAR_memory_block@1@HM@Z  00dc2720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

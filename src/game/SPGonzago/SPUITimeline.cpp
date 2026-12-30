@@ -2031,10 +2031,10 @@ public:
 
     TimelinePointer m02c, m030, m034, m038, m03c, m040, m044, m048, m04c, m050, m054, m058, m05c, m060,
         m064;                          // +0x02c
-    uint32_t m068, m06c, m070, m074;         // +0x068
+    TimelinePointer m068, m06c, m070, m074;  // +0x068
     uint32_t m078[4];                        // +0x078 (not initialised)
-    float m088, m08c, m090, m094, m098, m09c, m0a0, m0a4;  // +0x088
-    uint32_t m0a8;                           // +0x0a8
+    EA::Point2DT<float> m088, m090, m098, m0a0;  // +0x088
+    TimelinePointer m0a8;                    // +0x0a8
     EA::Stopwatch_s00e4_3270 mStopwatch0b0;             // +0x0b0
     eastl::rbtree_s00e4_3270<uint32_t> mMap0c8;         // +0x0c8
     eastl::rbtree_s00e4_3270<uint32_t> mMap0e4;         // +0x0e4
@@ -2068,8 +2068,9 @@ public:
     EA::LimitStopwatch_s00e4_3270 mLimitStopwatch350;   // +0x350
     bool m370, m371;                         // +0x370
     TimelinePointer m374, m378, m37c, m380, m384, m388, m38c, m390, m394, m398, m39c, m3a0, m3a4, m3a8,
-        m3ac, m3b0, m3b4, m3b8, m3bc, m3c0, m3c4, m3c8, m3cc, m3d0, m3d4, m3d8, m3dc, m3e0, m3e4, m3e8,
-        m3ec, m3f0;        // +0x374
+        m3ac, m3b0, m3b4, m3b8, m3bc, m3c0, m3c4;  // +0x374
+    uint32_t m3c8, m3cc, m3d0, m3d4, m3d8, m3dc, m3e0, m3e4, m3e8, m3ec;  // +0x3c8
+    TimelinePointer m3f0;                    // +0x3f0
     EA::Stopwatch_s00e4_3270 mStopwatch3f8;             // +0x3f8
     float m410;                              // +0x410
     EA::Stopwatch_s00e4_3270 mStopwatch418;             // +0x418
@@ -8677,8 +8678,7 @@ cUITimelineSubsystem::cUITimelineSubsystem()
     : m02c(0), m030(0), m034(0), m038(0), m03c(0), m040(0), m044(0), m048(0), m04c(0),
       m050(0), m054(0), m058(0), m05c(0), m060(0), m064(0),
       m068(0), m06c(0), m070(0), m074(0),
-      m088(0.0f), m08c(0.0f), m090(0.0f), m094(0.0f), m098(0.0f), m09c(0.0f), m0a0(0.0f),
-      m0a4(0.0f), m0a8(0),
+      m088(0.0f, 0.0f), m090(0.0f, 0.0f), m098(0.0f, 0.0f), m0a0(0.0f, 0.0f), m0a8(0),
       mStopwatch0b0(4, false),
       m170(0), m174(0), m178(0), m184(0), m188(0), m18c(0),
       mRefVec198(6),

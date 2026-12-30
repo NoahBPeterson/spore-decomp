@@ -1,5 +1,5 @@
 // Slice s00cd1be0 -- SP::cTribeInputStrategy::HandleMessage (tribe-stage input/message handler).
-// Module flags: /O2 /MD /Gy /TP /arch:SSE (no /EHsc: string/intrusive_ptr locals get no EH frame).
+// Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc: string/intrusive_ptr locals get no EH frame).
 // Retail layout follows the Spore ModAPI cTribeInputStrategy (size 0xD0, IHandler at +0x3C);
 // HandleMessage is the IHandler override, so `this` is the +0x3C subobject.
 #include "types.h"
@@ -10,13 +10,16 @@ void operator delete[](void* p);   // 0x00f47380 (EA allocator)
 struct Vector3 {
     float x, y, z;
     Vector3() {}
+    Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3 operator-(const Vector3& b) const { return Vector3(x - b.x, y - b.y, z - b.z); }
+    float SquaredLength() const { return x * x + y * y + z * z; }
 };
 
 namespace EA {
 // EA::Variant (size 0x14): mFlags at +0x10; bit 4 = owns heap storage.
 struct Variant {
-    union { int mInt32; uint32_t mUint32; uint64_t mUint64; uint32_t mRaw[4]; };
+    union { int mInt32; uint32_t mUint32; uint32_t mRaw[4]; };
     uint16_t mFlags;   // +0x10
     uint16_t mTypeId;  // +0x12
     Variant(const int& v);      // 0x005bf350
@@ -26,13 +29,15 @@ struct Variant {
 }
 
 namespace eastl {
+template <class T> inline const T& max(const T& a, const T& b) { return a < b ? b : a; }
+
 // eastl::basic_string<wchar_t> (16 bytes incl. allocator)
 struct wstring {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    wstring(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    __forceinline wstring(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
     ~wstring() { DeallocateSelf(); }
     void RangeInitialize(const wchar_t* p);  // 0x00579a90
     void DeallocateSelf();                   // 0x00933960
@@ -42,8 +47,8 @@ struct wstring {
 template <class T> struct intrusive_ptr {
     T* mpObject;
     intrusive_ptr(T* p);
-    ~intrusive_ptr() { if (mpObject) mpObject->Release(); }
     T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
 };
 
 // eastl::fixed_vector<T*, 32, true> (overflow allowed); push_back is out of line.
@@ -55,16 +60,14 @@ template <class T> struct fixed_vector32 {
     void* mpPoolBegin;   // +0x10
     uint32_t mPad;       // +0x14
     T mBuffer[32];       // +0x18
-    fixed_vector32() {
-        mpPoolBegin = mBuffer;
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + 32;
+    fixed_vector32() : mpPoolBegin(mBuffer) {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 32;
     }
     ~fixed_vector32() {
         if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
     }
-    void push_back(const T& v);  // 0x00cd0a70
+    __declspec(noalias) void push_back(const T& v);  // 0x00cd0a70
     T* begin() { return mpBegin; }
     T* end() { return mpEnd; }
 };
@@ -105,6 +108,8 @@ struct cGameInputManager {
     virtual void SetInputMode(uint32_t modeID, int);            // +0x64
     uint32_t pad04[(0x110 - 4) / 4];
     int mEditorDepth;                                           // +0x110
+    void EnterEditor() { mEditorDepth++; }
+    void LeaveEditor() { mEditorDepth--; }
 };
 
 struct cMessageServer {
@@ -139,7 +144,7 @@ struct cSpatialSub2 {               // +0x120 of a tribe
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
-    virtual Vector3* GetPosition(int);  // +0x2c
+    virtual Vector3* GetPosition();  // +0x2c
 };
 
 struct cTribe;
@@ -155,7 +160,11 @@ struct cIntVector { int* mpBegin; int* mpEnd; };
 
 struct cTribeTotals { uint32_t pad[0x628 / 4]; int mCount[5]; };   // +0x628..+0x638
 
-struct cTribe {
+struct cFoodOwner {                 // second base of cTribe, +0x20c
+    uint32_t mAmount;
+};
+
+struct cTribeData {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
@@ -180,8 +189,9 @@ struct cTribe {
     uint32_t pad04[(0x120 - 4) / 4];
     cSpatialSub2 mSpatial;                      // +0x120
     uint32_t pad124[(0x20c - 0x124) / 4];
-    uint32_t mFoodStore;                        // +0x20c
+};
 
+struct cTribe : cTribeData, cFoodOwner {
     void ReserveToolsSlots(int);                // 0x00c998c0
     cTribeTotals* c8e820(int);                  // 0x00c8e820
     int GetAdultPopulation();                   // 0x00c8f370
@@ -219,13 +229,13 @@ struct cHut {                       // FUN_00cce8d0 result
 struct cFood {                      // FUN_00ae6740 result
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
-    virtual void SetAmount(float);      // +0x18
+    virtual void SetAmount(float, int, void*, int);      // +0x18
     virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
     virtual void Consume(int);          // +0x2c
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void v50(); virtual void v54();
-    virtual float GetAmount(int, int, void*, int);  // +0x58
+    virtual float GetAmount(int);  // +0x58
 };
 
 struct cTribeTool {                 // FUN_00cce8f0 result
@@ -315,7 +325,7 @@ struct cTribeModeStrategy {
     void TrackTribeMember(void*, int);          // 0x00cd50b0
     void SetTrackHut(int);                      // 0x00cd4bc0
     struct cEffect* cd52e0(int, Vector3);       // 0x00cd52e0
-    void cd71b0(bool, int);                     // 0x00cd71b0
+    void cd71b0(int, int);                     // 0x00cd71b0
     void cdb3a0(int, int);                      // 0x00cdb3a0
     void IncrementGoalProgress();               // 0x00cdab10
     void cd6390(int);                           // 0x00cd6390
@@ -357,15 +367,15 @@ struct cGameTimeManager {
     void DecPauseGate(uint32_t);                // 0x00b32250
     bool cce590();                              // 0x00cce590
 };
-struct cCheatHandler { void b10c40(int); void b13bb0(Vector3*, int);  // 0x00b10c40 / 0x00b13bb0
+struct cCheatHandler { void b10c40(bool); void b13bb0(Vector3*, int);  // 0x00b10c40 / 0x00b13bb0
     uint8_t pad[0x10]; bool mbEdgeScroll;       // +0x10
     uint8_t pad11[0x365 - 0x11]; bool field_365; // +0x365
     uint8_t pad366[0x390 - 0x366]; bool field_390; // +0x390
 };
 struct cTriggerResolver { int ResolveTrigger(const char* name); };   // 0x00ad7db0
 struct cFoodHUD {
-    void ac7ab0(float amount, void* store, int);    // 0x00ac7ab0
-    float ac7d10(float amount, void* store, int);   // 0x00ac7d10
+    void ac7ab0(float amount, cFoodOwner* owner, int);    // 0x00ac7ab0
+    float ac7d10(float amount, cFoodOwner* owner, int);   // 0x00ac7d10
 };
 struct cRelationshipManager { float RecordEvent(int a, int b, uint32_t ev, float amount); };  // 0x00d06240
 struct cMissionUI {
@@ -435,6 +445,7 @@ struct cEditorLaunchData {
 };
 struct cSlotMessage {
     virtual void v00(); virtual void AddRef(); virtual void Release();
+    int mRefCount;                              // +0x04
     int mParam;                                 // +0x08
     uint32_t pad0c[(0x30 - 0x0c) / 4];
     uint32_t mMessageID;                        // +0x30
@@ -490,7 +501,7 @@ void* window_cast(void* w);                         // 0x00b5cc20
 void ResetTribeOverlay();                           // 0x00b676a0
 
 extern int g_HandledCount;                          // 0x0169b1c4
-extern Vector3 g_Vector3Zero;                       // 0x0169b1c8
+extern Vector3 gDefaultCursorOffset;                       // 0x0169b1c8
 extern uint32_t g_FoodAmountKey;                    // 0x0169b270
 extern bool g_ShowTribeIcons;                       // 0x016c5c0c
 extern bool g_FreeWill;                             // 0x01695370
@@ -531,7 +542,7 @@ public:
     int cceae0(void* obj, int param, Vector3* pos);     // 0x00cceae0
     int ccebd0(void* obj, int param, Vector3* pos);     // 0x00ccebd0
     int SetAbilityMode(void* obj, int param, Vector3* pos);  // 0x00cd0660
-    void ccea10(void* target, int);                     // 0x00ccea10
+    void ccea10(void* target, bool);                     // 0x00ccea10
     void ccec20(int);                                   // 0x00ccec20
     void cd0950();                                      // 0x00cd0950
     void cce5b0();                                      // 0x00cce5b0
@@ -540,6 +551,7 @@ public:
 };
 
 // ================================================================ 0x00cd1be0
+// @ 0x00cd1be0
 bool cTribeInputStrategy::HandleMessage(uint32_t messageID, void* msgp)
 {
     cMessageData* msg = (cMessageData*)msgp;
@@ -560,10 +572,12 @@ bool cTribeInputStrategy::HandleMessage(uint32_t messageID, void* msgp)
         return true;
     }
     if (messageID == 0xfc6d2c) {
-        if (mBanMode == 1) goto endBan;
-        if (mBanMode == 2) goto endPlanner;
-    } else if (messageID == 0x452e0ca) {
-endBan:
+        if (mBanMode == 1)
+            messageID = 0x452e0ca;
+        else if (mBanMode == 2)
+            messageID = 0x620271c;
+    }
+    if (messageID == 0x452e0ca) {
         GameInputManager()->SetInputMode(0x4518420, 1);
         mBanMode = 0;
         EndBanMode(1);
@@ -573,19 +587,18 @@ endBan:
         GameInputManager()->SetInputMode(0x6203086, 1);
         return true;
     } else if (messageID == 0x620271c) {
-endPlanner:
         GameInputManager()->SetInputMode(0x6203086, 1);
         mBanMode = 0;
         EndPlannerMode(1);
         return true;
     } else if (messageID == 0xb2699146) {
         if (mpCommunityEditor) {
-            GameInputManager()->mEditorDepth++;
+            GameInputManager()->EnterEditor();
             mpModeStrategy->cd4b70(0);
             ccec20(0);
             UIHints()->SetEnabled(0, true);
             UIHints()->SetEnabled(1, true);
-            cTribeModeStrategy::Instance()->cd52e0(0, g_Vector3Zero);
+            cTribeModeStrategy::Instance()->cd52e0(0, gDefaultCursorOffset);
             cCommunityEditor* editor = mpCommunityEditor;
             editor->Activate(object_cast_GameData(NounManager()->GetPlayerTribe()), 0);
             if (msg && msg->mParam != -1)
@@ -594,7 +607,7 @@ endPlanner:
         }
         return true;
     } else if (messageID == 0xb2699147) {
-        GameInputManager()->mEditorDepth--;
+        GameInputManager()->LeaveEditor();
         UIHints()->SetEnabled(0, true);
         UIHints()->SetEnabled(1, true);
         if (mpModeStrategy->mbTutorial)
@@ -617,11 +630,12 @@ endPlanner:
         cEditorLaunchData* data;
         int trigger = msg->mParam;
         if (trigger == TriggerResolver()->ResolveTrigger("TRG2CVG_PreEditor")) {
-            GameTimeManager()->IncPauseGate(0x4bf38a6);
-            GameInputManager()->mEditorDepth++;
+            cGameTimeManager* time = GameTimeManager();
+            time->IncPauseGate(0x4bf38a6);
+            GameInputManager()->EnterEditor();
             cTribeModeStrategy::Instance()->mbPreEditor = true;
             eastl::intrusive_ptr<cEditorLaunchData> request(new ("App", 0, 0, 0, 0) cEditorLaunchData());
-            data = request.mpObject;
+            data = request;
             data->mEditorName = 0x99e92f05;
             data->field_90 = 0x116dd1b;
             data->mbSporepediaCanSwitch = false;
@@ -635,22 +649,26 @@ endPlanner:
             data->field_64 = true;
             Editor_Launch(data);
             sIsInEditor = true;
+            data->Release();
             return true;
         }
         trigger = msg->mParam;
         if (trigger != TriggerResolver()->ResolveTrigger("TRG2CVG_ShowCityHall"))
             return false;
-        GameTimeManager()->IncPauseGate(0x4bf38a6);
-        GameInputManager()->mEditorDepth++;
+        cGameTimeManager* time = GameTimeManager();
+        time->IncPauseGate(0x4bf38a6);
+        GameInputManager()->EnterEditor();
         cTribeModeStrategy::Instance()->mbCityHallEditor = true;
         {
             eastl::intrusive_ptr<cEditorLaunchData> request(new ("App", 0, 0, 0, 0) cEditorLaunchData());
             uint32_t planetType = ((cPlanetRecord*)NounManager()->GetCurrentPlanet())->mPlanetType;
-            data = request.mpObject;
-            if (planetType == 0xc2ca9495)
-                data->mEditorName = 0xf670aa43;
-            else
+            if (planetType != 0xc2ca9495) {
+                data = request;
                 data->mEditorName = planetType != 0x60a78928 ? 0x7d433fad : 0x9ad7d4aa;
+            } else {
+                data = request;
+                data->mEditorName = 0xf670aa43;
+            }
             data->field_90 = 0x116dd1b;
             data->mbSporepediaCanSwitch = false;
             data->mbAllowSporepedia = true;
@@ -663,6 +681,7 @@ endPlanner:
             data->field_64 = true;
             Editor_Launch(data);
             sIsInEditor = true;
+            data->Release();
         }
         return true;
     } else if (messageID == 0xd33b6aa2) {
@@ -691,9 +710,9 @@ endPlanner:
             result = ccebd0(object, param, &pos);
             break;
         case 0xfc6d2c: {
-            ccea10(0, 1);
+            ccea10(0, true);
             cCheatHandler* cheat = CheatHandler();
-            if (cheat) cheat->b10c40(0);
+            if (cheat) cheat->b10c40(false);
             cTerrainCursor* cursor = GetGameTerrainCursor();
             if (mpModeStrategy->GetActionCount() > 0 || cursor->IsPlacing()) {
                 mpModeStrategy->CancelAction();
@@ -725,12 +744,13 @@ endPlanner:
             if (owned && owned->GetTribe()) tribe = owned->GetTribe();
             if (tribe) {
                 if (param > 0) {
+                    int limit = tribe->c8e990();
                     float amount = (float)param;
-                    FoodHUD()->ac7ab0(amount, &tribe->mFoodStore, tribe->c8e990());
+                    FoodHUD()->ac7ab0(amount, tribe, limit);
                     tribe->c94b50(amount);
                 } else if (param < 0) {
                     float amount = (float)-param;
-                    FoodHUD()->ac7d10(amount, &tribe->mFoodStore, 0);
+                    FoodHUD()->ac7d10(amount, tribe, 0);
                     tribe->c94b50(-amount);
                 }
             }
@@ -765,13 +785,9 @@ endPlanner:
             if (cheat) {
                 cheat->mbEdgeScroll = !cheat->mbEdgeScroll;
                 if (cheat->mbEdgeScroll) {
-                    cTribeModeStrategy* mode = cTribeModeStrategy::Instance();
-                    eastl::wstring text(L"Edge Scroll ON");
-                    ((cTribeHUD*)mode->GetDisplayStrategy())->ShowMessage(text);
+                    ((cTribeHUD*)cTribeModeStrategy::Instance()->GetDisplayStrategy())->ShowMessage(eastl::wstring(L"Edge Scroll ON"));
                 } else {
-                    cTribeModeStrategy* mode = cTribeModeStrategy::Instance();
-                    eastl::wstring text(L"Edge Scroll OFF");
-                    ((cTribeHUD*)mode->GetDisplayStrategy())->ShowMessage(text);
+                    ((cTribeHUD*)cTribeModeStrategy::Instance()->GetDisplayStrategy())->ShowMessage(eastl::wstring(L"Edge Scroll OFF"));
                 }
             }
             break;
@@ -780,19 +796,23 @@ endPlanner:
             cd0950();
             break;
         case 0x1aedf1d:
-            cTribeModeStrategy::Instance()->cd71b0(mpModeStrategy->mTrackHut == 0, 1);
+            {
+                int track = mpModeStrategy->mTrackHut == 0;
+                cTribeModeStrategy::Instance()->cd71b0(track, 1);
+            }
             break;
         case 0x1aedf1e: {
             cTribe* tribe = NounManager()->GetPlayerTribe();
             if (!tribe) break;
             if (param & 1) {
                 cCitizenVector* members = tribe->GetMembers();
-                if (members->mpBegin == members->mpEnd) break;
+                cCitizen** end = members->mpEnd;
+                if (members->mpBegin == end) break;
                 uint32_t count = (uint32_t)(members->mpEnd - members->mpBegin);
                 uint32_t start = mpModeStrategy->GetTrackIndex();
                 if (start >= count) start = 0;
-                Vector3 from = *members->mpBegin[start]->mSpatial.GetPosition();
                 uint32_t i = start;
+                Vector3 from = *members->mpBegin[start]->mSpatial.GetPosition();
                 cCitizen* next;
                 for (;;) {
                     i = (i + 1) % count;
@@ -801,17 +821,16 @@ endPlanner:
                         break;
                     }
                     next = members->mpBegin[i];
-                    Vector3* p = next->mSpatial.GetPosition();
-                    float dx = from.x - p->x;
-                    float dy = from.y - p->y;
-                    float dz = from.z - p->z;
-                    if (!(mSkipDistanceSqr > dz * dz + dy * dy + dx * dx)) break;
+                    Vector3 p = *next->mSpatial.GetPosition();
+                    if ((from - p).SquaredLength() < mSkipDistanceSqr)
+                        continue;
+                    break;
                 }
                 if (next) mpModeStrategy->TrackTribeMember(next, 1);
                 break;
             }
             if (CheatHandler() && !CheatHandler()->field_390)
-                CheatHandler()->b13bb0(tribe->mSpatial.GetPosition(0), 0);
+                CheatHandler()->b13bb0(tribe->mSpatial.GetPosition(), 0);
             mpModeStrategy->SetTrackHut(1);
             mpModeStrategy->cd4b70(0);
             break;
@@ -847,7 +866,7 @@ endPlanner:
             cOwnedObject* owned = object_cast_Owned(object);
             if (owned && owned->GetTribe()) tribe = owned->GetTribe();
             if (!tribe) break;
-            Vector3* where = owned ? owned->mSpatial.GetPosition() : &g_Vector3Zero;
+            Vector3* where = owned ? owned->mSpatial.GetPosition() : &gDefaultCursorOffset;
             cEffect* effect = cTribeModeStrategy::Instance()->cd52e0(3, *where);
             if (effect) {
                 effect->SetFlags(8);
@@ -867,13 +886,9 @@ endPlanner:
         case 0x3c708fa:
             g_FreeWill = !g_FreeWill;
             if (g_FreeWill) {
-                cTribeModeStrategy* mode = cTribeModeStrategy::Instance();
-                eastl::wstring text(L"Free Will ON");
-                ((cTribeHUD*)mode->GetDisplayStrategy())->ShowMessage(text);
+                ((cTribeHUD*)cTribeModeStrategy::Instance()->GetDisplayStrategy())->ShowMessage(eastl::wstring(L"Free Will ON"));
             } else {
-                cTribeModeStrategy* mode = cTribeModeStrategy::Instance();
-                eastl::wstring text(L"Free Will OFF");
-                ((cTribeHUD*)mode->GetDisplayStrategy())->ShowMessage(text);
+                ((cTribeHUD*)cTribeModeStrategy::Instance()->GetDisplayStrategy())->ShowMessage(eastl::wstring(L"Free Will OFF"));
             }
             break;
         case 0x3c708fb:
@@ -900,7 +915,8 @@ endPlanner:
             if (hut && !hut->mSpatial.IsDestroyed()) target = hut->GetTribe();
             if (target) MissionUI()->cd3bf0(target);
             KillSetiEffects(0x65f6559d, GetRecorderState());
-            food->SetAmount(food->GetAmount(-1, 2, &g_FoodAmountKey, 0) * 0.25f);
+            cFood* __restrict source = food;    // compiler hint: retail reads the vtable once for the two calls
+            source->SetAmount(food->GetAmount(-1) * 0.25f, 2, &g_FoodAmountKey, 0);
             break;
         }
         case 0x46ab559: {
@@ -930,7 +946,10 @@ endPlanner:
             break;
         }
         case 0x5666546:
-            cTribeModeStrategy::Instance()->cdb3a0(g_Random.RandomUint32Uniform(2) + 1, 0);
+            {
+                int goal = g_Random.RandomUint32Uniform(2) + 1;
+                cTribeModeStrategy::Instance()->cdb3a0(goal, 0);
+            }
             cTribeModeStrategy::Instance()->IncrementGoalProgress();
             break;
         case 0x57526c7: {
@@ -939,29 +958,24 @@ endPlanner:
             if (!tribe || !owned || !owned->GetTribe()) break;
             cTribe* other = owned->GetTribe();
             void* enemyTarget = tribe->GetEnemyTarget();
-            int wanted = tribe->GetAdultPopulation() - 2;
-            const int one = 1;
-            int count = *(wanted > one ? &wanted : &one);
+            int count = eastl::max(1, tribe->GetAdultPopulation() - 2);
             cCitizenVector* members = other->GetMembers();
             int n = (int)(members->mpEnd - members->mpBegin);
             eastl::fixed_vector32<cCitizen*> chosen;
-            int needed = count;
-            int remaining = n;
+            int picked = 0;
             for (int i = 0; i < n; i++) {
                 cCitizen* c = members->mpBegin[i];
                 if (c->c0b760() == 1) {
-                    const int zero = 0;
-                    int need = needed;
-                    const int* pNeed = need < 0 ? &zero : &need;
-                    if (c->c24560() || *pNeed >= remaining) {
+                    int remaining = n - i;
+                    const int& needed = eastl::max(count - picked, 0);
+                    if (c->c24560() || needed >= remaining) {
                         chosen.push_back(c);
-                        needed--;
+                        picked++;
                     }
                 }
-                remaining--;
             }
             int j = 0;
-            for (cCitizen** it = chosen.begin(); it != chosen.end(); ++it) {
+            for (cCitizen **it = chosen.begin(), **end = chosen.end(); it != end; ++it) {
                 if (param > 0)
                     (*it)->GiveOrder(9, tribe, 0);
                 else if (enemyTarget)
@@ -988,7 +1002,8 @@ endPlanner:
             break;
         case 0x6417055: {
             bool off = param < 1;
-            ccea10(object_cast_GameData(CameraManager()->GetTarget()), off);
+            void* target = object_cast_GameData(CameraManager()->GetTarget());
+            ccea10(target, off);
             if (!off) {
                 if (!mpModeStrategy->cd4460(0x56d1871) && mpModeStrategy->cd4460(0x64be5ff))
                     mpModeStrategy->SignalTribeEvent(0x83861976);
@@ -1032,10 +1047,11 @@ endPlanner:
             break;
         case 0x71d4dfc9: {
             eastl::intrusive_ptr<cSlotMessage> slot(new ("App", 0, 0, 0, 0) cSlotMessage(0));
-            cSlotMessage* m = slot.mpObject;
-            m->mMessageID = 0xb2699146;
+            cSlotMessage* m = slot;
             m->mParam = param == 0xcf ? 2 : 0;
+            m->mMessageID = 0xb2699146;
             MessageServer()->MessagePost(m->mMessageID, m, 0, 0);
+            m->Release();
             break;
         }
         case 0x90a1f327:
@@ -1049,9 +1065,10 @@ endPlanner:
             mpModeStrategy->mbTutorial = false;
             mpModeStrategy->cd6390(0);
             if (GameTimeManager()->cce590()) {
-                GameTimeManager()->DecPauseGate(0x64beb65);
+                cGameTimeManager* time = GameTimeManager();
+                time->DecPauseGate(0x64beb65);
                 MusicManager()->e2f270(0);
-                GameInputManager()->mEditorDepth--;
+                GameInputManager()->LeaveEditor();
             }
             if (CheatHandler()) CheatHandler()->field_390 = false;
             cTribePlanet* planet = (cTribePlanet*)NounManager()->GetCurrentPlanet();
@@ -1079,17 +1096,13 @@ endPlanner:
             break;
         }
 
-        EA::Variant v(result);
-        msg->GetResult()->SetResult(0, &v);
+        cMessageResult* out = msg->GetResult();
+        EA::Variant value(result);
+        out->SetResult(0, &value);
     }
     return false;
 }
-// --- equivalence checker address annotations
-
 // --- equivalence checker address annotations (dummy declarations) ---
-namespace __equiv_ann {
-}
-
 namespace __equiv_ann1 {   // address annotations for the equivalence checker; never referenced
 struct cTribeHUD {
     void ShowMessage();   // 0x00af1450 (equiv t3)

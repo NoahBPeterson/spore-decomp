@@ -12842,10 +12842,9 @@ bool SP::cScenarioEditModeBehaviorUI::DoMessage(EA::UTFWin::IWindow* window, con
             if (msg.button.controlID >= 0x743b8e1 && msg.button.controlID < 0x743b8e9) {
                 FUN_00efc8c0(msg.button.controlID - 0x743b8e1);
                 RecordEvent2(0xe10deda0, GetRecorderState());
-                Refresh();
-                return false;
+                break;
             }
-            break;
+            return false;
 
         case 0x453ef531:
             FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), false);
@@ -12857,8 +12856,7 @@ bool SP::cScenarioEditModeBehaviorUI::DoMessage(EA::UTFWin::IWindow* window, con
             bool checked = ::IsButtonChecked((int*)msg.mSrc);
             AssignBool(&actData->mbFlag7c, &checked);
             RecordEvent2(0xe76c9b4f, GetRecorderState());
-            Refresh();
-            return false;
+            break;
         }
 
         case 0x7e1f2f8: {
@@ -12877,7 +12875,8 @@ bool SP::cScenarioEditModeBehaviorUI::DoMessage(EA::UTFWin::IWindow* window, con
             return false;
         }
         }
-        break;
+        Refresh();
+        return false;
 
     case 0x4f5527e8:
         if (msg.button.controlID == 0x721a150) {

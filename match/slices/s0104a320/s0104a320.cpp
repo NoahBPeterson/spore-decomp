@@ -1,701 +1,970 @@
-// SP::cSpaceTokenTranslator::TranslateToken (function at 0x0104a320, 6528 bytes, /O2).
+// Slice s0104a320 -- SP::cSpaceTokenTranslator::TranslateToken (0x0104a320, 6528 bytes).
+// Module flags: /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include (no /EHsc: string locals get no EH frame).
 //
-// Complete high-level reconstruction of the token translator.  The function hashes the
-// UTF-16 token with FNV-1 and binary-searches the hash in a ~57-entry dispatch; most arm
-// gather a number, a name or a requirement list from simulator state and format it into
-// the output cString, then return true.  Unknown tokens are offered to the mission
-// translator and finally to the base string translator.
-//
-// The original is a single /GL/LTCG inlined body (6528 bytes) so it is not byte-exact from
-// one object; every arm below mirrors the call sequence the original performs.
-//
-// Field offsets follow the PDB layout of SP::cSpaceTokenTranslator (size 0xa4).
-#include "../../include/types.h"
-#include <wchar.h>
+// Fills in one "~token~" of a space-stage text: the token is hashed (FNV-1, ignoring case) and the hash
+// selects the value to print.  Tokens this class does not know go to the current mission, then
+// "group:" tokens to the token group's own texts, and the rest to the base translator.
+// The token names in the comments hash to the case values; "?" marks a value whose name is not known.
+#include "types.h"
 
-// ------------------------------------------------------------------ string type
-// SP::cString, 0x1c bytes.
-struct cString {
-    void*          mpTableResource;   // +0x00 AutoRefCount<Resource>
-    void*          mpLocalString;     // +0x04 eastl::basic_string<wchar_t>*
-    const wchar_t* mpSourceCStr;      // +0x08
-    unsigned int   mPlaceholderId;    // +0x0c
-    bool           mbHasTokens;       // +0x10
-    unsigned int   mTableId;          // +0x14
-    unsigned int   mInstanceId;       // +0x18
-    void assign(const wchar_t* text);
-    void assign(const cString& other);
-    const wchar_t* c_str();
+extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t* a, const wchar_t* b, size_t n);
+
+namespace EA {
+namespace Hash { uint32_t FNV1_String16(const wchar_t* text, uint32_t seed, int charCase); }           // 0x00932f30
+namespace Locale {
+int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity);                              // 0x00881ae0
+int SetNumberString(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormat);       // 0x00881ea0
+}
+
+template <class T> struct AutoRefCount {
+    T* mpObject;
+    AutoRefCount() : mpObject(0) {}
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    T** AsPPTypeParam();                               // 0x00a16f40
+    operator T*() const { return mpObject; }
+};
+}
+
+namespace eastl {
+struct wstring {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+
+    const wchar_t* c_str() const { return mpBegin; }
+    wstring& operator=(const wstring& x);              // 0x0057cb60
+    wstring& operator=(const wchar_t* p);              // 0x005c3d90
+    wstring& operator+=(const wchar_t* p);             // 0x00599bb0
+    wstring& assign(const wchar_t* pBegin, const wchar_t* pEnd);  // 0x00423650
+    wstring& assign(const wchar_t* p)
+    {
+        const wchar_t* pEnd = p;
+        while (*pEnd)
+            ++pEnd;
+        return assign(p, p + (pEnd - p));
+    }
+    void clear();                                      // 0x005726c0
+    static wstring& AppendFormat(wstring& out, const wchar_t* pFormat, ...);
 };
 
-// eastl::vector<cString, sp_vector_allocator>, 0x10 bytes, 0x1c-byte elements.
-struct cStringVector {
-    cString* mpBegin;                 // +0x00
-    cString* mpEnd;                   // +0x04
-    cString* mpCapacity;              // +0x08
-    void*    mAllocator;              // +0x0c
+template <class T> struct vector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator;
+
+    vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector();                                         // 0x004e1bf0
     int size() const { return (int)(mpEnd - mpBegin); }
-    cString& at(int i) { return mpBegin[i]; }
+    bool empty() const { return mpBegin == mpEnd; }
+    T* begin() const { return mpBegin; }
+    T& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+template <class T> struct sp_vector : vector<T> { uint32_t mField10; };
+
+struct rbtree_node_base {
+    rbtree_node_base* mpNodeRight;
+    rbtree_node_base* mpNodeLeft;
+    rbtree_node_base* mpNodeParent;
+    uint32_t mColor;
+};
+template <class K, class V> struct map {
+    struct node : rbtree_node_base { K first; V second; };
+    struct iterator {
+        node* mpNode;
+        iterator(node* p) : mpNode(p) {}
+        node* operator->() const { return mpNode; }
+        iterator& operator++();                        // 0x01022b90
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    uint32_t mCompare;
+    rbtree_node_base mAnchor;                          // +0x04
+    iterator begin() { return iterator((node*)mAnchor.mpNodeLeft); }
+    iterator end() { return iterator((node*)&mAnchor); }
+};
+}
+
+uint32_t SPIDFromName(const char* name);               // 0x00571cf0
+uint32_t IDFromName16(const wchar_t* name);            // 0x00572c50
+void FUN_01066630(float* pPosition, float* pDistance, float* pDegrees);  // 0x01066630
+extern const wchar_t kEmptyString16[];                 // 0x013ec468 (L"")
+
+namespace SP {
+class cString {
+public:
+    cString();                                                              // 0x006b5060
+    cString(uint32_t tableID, uint32_t instanceID, const wchar_t* pText);   // 0x006b5770
+    ~cString();                                                             // 0x006b5240
+    const wchar_t* GetText();                                               // 0x006b55c0
+private:
+    uint32_t mData[5];
 };
 
-// Game-side objects are opaque here; the accessors below are the calls the original makes.
-struct cStarRecord;
-struct cPlanetRecord;
-struct cSpeciesProfile;
-struct cCivData;
-struct cEmpire;
-struct cVehicle;
-struct cBuilding;
-struct cSPSpaceInventoryItem;
-struct cSPSpaceToolData;
-struct cSPSpaceEconomyTuning;
-struct cSPMission;
-struct cSPGameDataUFO;
+class cPropertyList {
+public:
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool HasProperty(uint32_t propID);         // +0x1c
+};
+class cIPropertyManager {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList** ppList);   // +0x2c
+};
+cIPropertyManager* PropertyManager();                  // 0x0067de30
+bool GetPropertyAsInt(const cPropertyList* pList, uint32_t propID, int* pValue);               // 0x00410370
+bool GetPropertyAsKeyInstance(const cPropertyList* pList, uint32_t propID, uint32_t* pValue);  // 0x006a12a0
+bool GetPropertyAsText(const cPropertyList* pList, uint32_t propID, cString* pValue);          // 0x006a1360
 
-// ---------------------------------------------------------------- retail callees
-uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int mode);   // EA::Hash::FNV1_String16
-void     Locale_SetNumberString(float v, wchar_t* out, int cap, int flags);
-void     Locale_SetIntString(int v, int sign, wchar_t* out, int cap);
-void*    SpaceGameGet(uint32_t key);
-void*    GetSpaceRelationshipTuning();
-void*    GetMissionManager(int a);
-bool     GetPropertyAsKeyInstance(void* prop, uint32_t id, void** out);
-bool     GetPropertyAsInt(void* localStr, uint32_t id, void** out);
-bool     GetPropertyAsText(void* localStr, uint32_t id, void* out);
-cSpeciesProfile* GetSpeciesProfile();
-cCivData*        GetPlayerEmpire();
-void*            GetActivePlanetRecord(void* a, void* b);
-int      cSPMission_GetNumNonEventMissions(void* mgr);
-int      cSPSpaceToolData_GetUseCost(cSPSpaceToolData* t);
-int      cSPSpaceEconomyTuning_GetPeaceOfferPrice(cSPSpaceEconomyTuning* t, int idx, cEmpire* e);
-int      cSPSpaceEconomyTuning_CalcAttackRequestCost(cSPSpaceEconomyTuning* t, int v);
-uint32_t SPIDFromName(const char* group, uint32_t id, const wchar_t* name);
-void     UseItem(void* item);
-bool     cSPEditorVerbIconTray_IsMaxValueExt(void* tray);           // output formatter for a value
-const wchar_t* cSPEditorVerbIconTray_IsMaxValue(void* cell);        // cell text formatter
-void     SetOutputString(cString* out, const wchar_t* s);
-
-// Inventory / empire / planet helpers (the original inlines the interface casts and the
-// member calls behind them).
-void*    GetPlayerInventory(void* game);
-void*    GetToolFromToolID(void* inv, void* key);
-bool     InventoryHasItem(void* inv, void* key);
-void*    GetPlayerTribe(void* game);
-void*    GetBadgeName(void* tribe, void* key, cString* out);
-void*    GetAvatar(void* tribe);
-void*    GetEmpireCities(void* civ);                  // cCivData::GetCities -> cString*
-void*    GetHomePlanet(void* empire);
-void*    GetSpeciesOfEmpire(void* empire);
-void     GetSpeciesUiName(void* species, cString* out);
-void*    GetPlanetName(void* planet);                 // FUN_00ecdba0 -> const wchar_t**
-void     TerraformingManager(void* planet);
-int      GetTerraformingLevel(void* planet);          // FUN_00bbc670
-int      GetTechLevelIndex();                         // FUN_00b8dab0
-int      GetMissionWorldId();                         // FUN_00ffbe50
-int      GetStarTime(void* star);                     // FUN_00ffc490
-int      GetStarTimeAlt(void* star);                  // FUN_00ffc4e0
-int      GetConversationValueA(uint32_t key);         // FUN_00fe66f0
-int      GetConversationValueB(uint32_t key);         // FUN_00fe6770
-const wchar_t* GetUfoName(void* ufo);                 // FUN_00fe4230
-const wchar_t* GetObjectName(void* obj);              // virtual +0x28
-const wchar_t* GetBuildingName(void* b);              // virtual +0x74
-const wchar_t* GetNounName(void* noun);               // FUN_00bb9de0
-void*    InterfaceCast(void* obj, int kind);          // EA::COM::interface_cast
-int      PlantCargoKind(void* cargo);                 // FUN_00b8f860
-int      SpeciesDietKind(void* species);              // cSpeciesProfile::mHasRoots
-int      CountListElems(void* list);                  // FUN_00acd9d0
-int      CountNounList(void* mgr);                    // FUN_00ace2c0
-void     BuildUnlockList(uint32_t key, void* outVector);// FUN_00b3d3d0 + FUN_0103d110
-void     FormatUnlockLine(cString* out, const wchar_t* fmt, const wchar_t* name);
-bool     MissionTranslateToken(void* mission, uint32_t hash, const wchar_t* token, cString* out);
-
-struct cSpaceTokenTranslator;
-bool     BaseTranslateToken(cSpaceTokenTranslator*, uint32_t hash, const wchar_t* token, cString* out);
-
-bool     MissionHasProperty(void* mission, uint32_t id);
-bool     MissionPropertyUnlocked(void* mission, uint32_t id);
-int      CountEmpireLevels();
-float    EmpireLevel(int i);
-bool     SameEmpireLevel(float a, float b);
-int      CountAnimalSpecies(void* planet);
-int      CountToolList(void* game);
-void*    AttackPlanetAt(int idx);
-void*    GetAvatarCiv(void* avatar);
-int      SpeciesHerbivore(void* species);
-int      AnimalCargoJump(void* cargo);
-int      AnimalCargoHerbivore(void* cargo);
-int      AnimalCargoType(void* cargo);
-int      GetPlayerTribeIndex();
-int      cSPSpaceEconomyTuning_GetTradeCaptureOfferPrice(cSPSpaceEconomyTuning* t, int idx);
-void     FUN_01049f90(cString* out);
-
-// Global attack-request planet list (vector<AutoRefCount<cPlanetRecord>>).
-extern void* g_attackRequestPlanets;
-extern int   g_attackRequestPlanetCount;
-extern int   g_targetPlanetIndex;
-
-// ------------------------------------------------------------------ translator
-struct cGameTokenTranslator {
-    virtual bool TranslateTokenBase(uint32_t hash, const wchar_t* token, cString* out); // +0x10
-    void* mPropList;                  // +0x08 AutoRefCount<cPropertyList>
+// The id of a space tool: a resource key with only the instance set.
+struct cToolID {
+    uint32_t mInstanceID, mTypeID, mGroupID;
+    cToolID(uint32_t instanceID) : mInstanceID(instanceID), mTypeID(0), mGroupID(0) {}
 };
 
-struct cSpaceTokenTranslator : cGameTokenTranslator {
-    virtual bool TranslateToken(const wchar_t* token, cString* out);   // (the function modelled)
+class cSPSpaceInventoryItem {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual const wchar_t* GetName();                  // +0x28
+    uint32_t pad04[(0x30 - 4) / 4];
+    cPropertyList* mpPropList;                         // +0x30
+};
+class cSPPlantCargoInfo { public: uint32_t GetPlantType(); };   // 0x00b8f860
+class cSPAnimalCargoInfo {
+public:
+    bool IsCarnivore();                                // 0x00ac0c30
+    bool IsHerbivore();                                // 0x00ac0c50
+    bool IsSpecial() const { return mKind == 6; }
+    uint32_t pad00[5];
+    int mKind;                                         // +0x14
+};
+class cSPSpaceToolData { public: int GetUseCost(); };  // 0x01050020
+cSPPlantCargoInfo* GetPlantCargoInfo(cSPSpaceInventoryItem* pItem);     // 0x00c60990
+cSPAnimalCargoInfo* GetAnimalCargoInfo(cSPSpaceInventoryItem* pItem);   // 0x00c609b0
+cSPSpaceToolData* GetSpaceToolData(cSPSpaceInventoryItem* pItem);       // 0x00c87070
 
-    cPlanetRecord*        mPlanet;             // +0x0c
-    cStarRecord*          mStar;               // +0x10
-    cSPSpaceInventoryItem* mItem;              // +0x14
-    cSPMission*           mpMission;           // +0x18
-    cEmpire*              mpEmpire;            // +0x1c
-    cEmpire*              mpEmpire2;           // +0x20
-    cSpeciesProfile*      mSpeciesProfile;     // +0x24
-    cBuilding*            mpBuilding;          // +0x28
-    cVehicle*             mpVehicle;           // +0x2c
-    cSPGameDataUFO*       mpUFO;               // +0x30
-    const wchar_t*        mGenericName;        // +0x34
-    int                   mCount;              // +0x38
-    float                 mCost;               // +0x3c
-    int                   mBadgeCount;         // +0x40
-    uint32_t              mConversationFileKey;// +0x44
-    cStringVector         mTechLevelString;    // +0x48
-    cStringVector         mTerraformingLevelString; // +0x58
-    cStringVector         mAnimalTypeString;   // +0x68
-    cStringVector         mPlantTypeString;    // +0x78
-    cString               mMoneyFormatString;  // +0x88
+class cSpeciesProfile {
+public:
+    void GetUiName(eastl::wstring& out) const;         // 0x004da330
+    uint32_t pad000[0x57c / 4];
+    int mPlantType;                                    // +0x57c
+    uint32_t pad580[(0x608 - 0x580) / 4];
+    uint32_t mHerbivoreMouths;                         // +0x608
+    uint32_t mCarnivoreMouths;                         // +0x60c
 };
 
-// ------------------------------------------------------------------ small helpers
-static void outNumber(cString* out, int v)
-{
-    wchar_t buf[0x40];
-    Locale_SetNumberString((float)v, buf, 0x40, 0);
-    SetOutputString(out, buf);
+class cPlanetRecord;
+class cEmpire {
+public:
+    const eastl::wstring& GetName();                   // 0x005c65e0
+    cSpeciesProfile* GetSpeciesProfile();              // 0x00c30c80
+    int GetEmpireMoney();                              // 0x00c30cb0
+    cPlanetRecord* GetHomePlanet();                    // 0x00c31730
+};
+class cStarRecord {
+public:
+    const eastl::wstring& GetName();                   // 0x00bb9de0
+    uint32_t GetEmpireID();                            // 0x00b1fdb0
+    float* GetPosition();                              // 0x005c65e0
+};
+struct cAnimalSpeciesEntry { uint32_t mData[3]; };
+class cPlanetRecord {
+public:
+    const eastl::wstring& GetName();                   // 0x00ecdba0
+    int GetTechLevel();                                // 0x00b8dab0
+    cStarRecord* GetStarRecord();                      // 0x00b8de30
+    uint32_t IsHomeWorld() const { return mFlags & 0x800; }
+    uint32_t pad00[0x2c / 4];
+    uint32_t mFlags;                                   // +0x2c
+    uint32_t pad30[(0xd0 - 0x30) / 4];
+    eastl::vector<cAnimalSpeciesEntry> mAnimalSpecies; // +0xd0
+};
+int SpiceToPickup(cPlanetRecord* pPlanet, int amount);  // 0x00c705c0
+
+class cStarManager {
+public:
+    eastl::map<uint32_t, cEmpire*>& GetEmpires();      // 0x00ba6430
+    cPlanetRecord* GetPlanetRecord(uint32_t planetID); // 0x00ba6dc0
+    cEmpire* GetEmpireByID(uint32_t empireID);         // 0x00ba9370
+};
+cStarManager* StarManager();                           // 0x00b3d2a0
+class cRelationshipManager { public: bool IsAllied(cEmpire* a, cEmpire* b); };   // 0x00d01ff0
+cRelationshipManager* RelationshipManager();           // 0x00b3d2c0
+class cTerraformingManager { public: int GetTerraformLevel(cPlanetRecord* pPlanet); };   // 0x00bbc670
+cTerraformingManager* TerraformingManager();           // 0x00b3d430
+class cGameNounManager {
+public:
+    eastl::vector<void*>& GetTribes();                 // 0x00acd9d0
+    eastl::vector<void*>& GetCities();                 // 0x00ace2c0
+};
+cGameNounManager* NounManager();                       // 0x00b3d300
+
+class cSPPlayerInventory {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual bool HasTool(const cToolID& toolID);       // +0x74
+    cSPSpaceInventoryItem* GetToolFromToolID(const cToolID& toolID);   // 0x00ff3d40
+};
+class cSPBadgeManager {
+public:
+    bool HasBadge(uint32_t badgeID) const;             // 0x00fe4180
+    int GetBadgePoints(uint32_t badgeID) const;        // 0x00fe4230
+    int GetPlayerTitle() const;                        // 0x00fe42a0
+    void GetBadgeName(uint32_t badgeID, eastl::wstring& out) const;   // 0x00fe4710
+    uint32_t GetBadgeCount(uint32_t badgeID);          // 0x00fe66f0
+    uint32_t GetBadgeNeeded(uint32_t badgeID);         // 0x00fe6770
+};
+struct cColonyList { uint32_t pad00[0x2c / 4]; eastl::vector<void*> mColonies; };
+class cSPSimulatorSpaceGame {
+public:
+    cSPPlayerInventory* GetPlayerInventory();          // 0x00a1ad60
+    cSPBadgeManager* GetBadgeManager();                // 0x00bfc5f0
+    uint32_t pad00[0x30 / 4];
+    cColonyList* mpColonyList;                         // +0x30
+};
+cSPSimulatorSpaceGame* SpaceGameGet();                 // 0x01002bd0
+class cSPSimulatorPlayerUFO {
+public:
+    float CalcTravelDistance(cStarRecord* pFrom, cStarRecord* pTo);   // 0x00ffc490
+    int CalcTravelCost(cStarRecord* pFrom, cStarRecord* pTo);         // 0x00ffc4e0
+};
+cSPSimulatorPlayerUFO* GetUFOSimulator();              // 0x00ffbe50
+
+class cSPMission;
+class cSPMissionManager { public: int GetNumNonEventMissions(bool includeEventChildren); };   // 0x00fedd80
+cSPMissionManager* GetMissionManager();                // 0x00feb9f0
+class cSPSpaceTrading {
+public:
+    void GetBadgeUnlocks(uint32_t badgeID, eastl::vector<uint32_t>* pTools);   // 0x0103d110
+    bool HasRequiredTools(cPropertyList* pCommodity);                          // 0x01039990
+    bool HasRequiredBadges(cPropertyList* pCommodity, bool bAddMissing);       // 0x01039520
+};
+cSPSpaceTrading* SpaceTrading();                       // 0x00b3d3d0
+class cSPSpaceEconomyTuning {
+public:
+    int GetTradeCaptureOfferPrice(int index);                 // 0x0102fa30
+    int GetPeaceOfferPrice(int index, cEmpire* pEmpire);      // 0x01030930
+    int CalcAttackRequestCost(cPlanetRecord* pPlanet);        // 0x01030650
+};
+cSPSpaceEconomyTuning* GetSpaceEconomyTuning();        // 0x0102f810
+struct cSpaceRelationshipTuning {
+    uint32_t pad00[0x78 / 4];
+    int mLargeGiftAmount;                              // +0x78
+    int mMediumGiftAmount;                             // +0x7c
+    int mSmallGiftAmount;                              // +0x80
+};
+cSpaceRelationshipTuning* GetSpaceRelationshipTuning();   // 0x010407c0
+cStarRecord* GetActiveStarRecord();                    // 0x01021240
+cPlanetRecord* GetActivePlanetRecord();                // 0x010212a0
+cEmpire* GetPlayerEmpire();                            // 0x01021300
+int SetMoneyString(double value, wchar_t* pBuffer, int bufferCapacity);   // 0x00b33c30
+
+struct cTokenContext { uint32_t mData[5]; };
+class cTokenGroupManager {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void GetGroupText(uint32_t groupID, uint32_t tokenID, const cTokenContext& context, cString* pText);   // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual cTokenContext MakeContext(cEmpire* pSpeaker, cEmpire* pListener, cPlanetRecord* pPlanet, cSPMission* pMission);   // +0x24
+};
+cTokenGroupManager* GetTokenGroupManager();            // 0x00aed4d0
+
+class cSPMission {
+public:
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c(); virtual void v010();
+    virtual void v014(); virtual void v018(); virtual void v01c(); virtual void v020(); virtual void v024();
+    virtual void v028(); virtual void v02c(); virtual void v030(); virtual void v034(); virtual void v038();
+    virtual void v03c(); virtual void v040(); virtual void v044(); virtual void v048(); virtual void v04c();
+    virtual void v050(); virtual void v054(); virtual void v058(); virtual void v05c(); virtual void v060();
+    virtual void v064(); virtual void v068(); virtual void v06c(); virtual void v070(); virtual void v074();
+    virtual void v078(); virtual void v07c(); virtual void v080(); virtual void v084(); virtual void v088();
+    virtual void v08c(); virtual void v090(); virtual void v094(); virtual void v098(); virtual void v09c();
+    virtual void v0a0(); virtual void v0a4(); virtual void v0a8(); virtual void v0ac(); virtual void v0b0();
+    virtual void v0b4(); virtual void v0b8(); virtual void v0bc(); virtual void v0c0(); virtual void v0c4();
+    virtual void v0c8(); virtual void v0cc(); virtual void v0d0(); virtual void v0d4(); virtual void v0d8();
+    virtual void v0dc(); virtual void v0e0(); virtual void v0e4(); virtual void v0e8(); virtual void v0ec();
+    virtual void v0f0(); virtual void v0f4(); virtual void v0f8(); virtual void v0fc(); virtual void v100();
+    virtual void v104(); virtual void v108(); virtual void v10c(); virtual void v110(); virtual void v114();
+    virtual bool TranslateToken(uint32_t tokenHash, eastl::wstring* pOut);   // +0x118
+    cEmpire* GetOwnerEmpire() const;                   // 0x00c451e0
+};
+struct cVehicle { uint32_t pad00[0xcc8 / 4]; eastl::wstring mName; };        // +0xcc8
+struct cSPGameDataUFO { uint32_t pad00[0x7e0 / 4]; eastl::wstring mName; };  // +0x7e0
+class cBuilding {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual const wchar_t* GetName();                  // +0x74
+};
+
+// Planets the player can ask an ally to attack, and the one picked in the conversation.
+extern eastl::vector<uint32_t> g_attackRequestPlanets; // 0x016decac
+extern int g_targetPlanetIndex;                 // 0x015b751c
+
+class cStringTokenTranslator {
+public:
+    virtual ~cStringTokenTranslator();
+    virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual bool TranslateToken(const wchar_t* pToken, eastl::wstring* pOut);   // +0x10 (0x00b324f0)
+    uint32_t mField04;
+    uint32_t mField08;
+};
+
+class cSpaceTokenTranslator : public cStringTokenTranslator {
+public:
+    virtual bool TranslateToken(const wchar_t* pToken, eastl::wstring* pOut);
+    void GetPlanetOwnerName(eastl::wstring* pOut);     // 0x01049f90
+
+    cPlanetRecord* mpPlanet;                           // +0x0c
+    cStarRecord* mpStar;                               // +0x10
+    cSPSpaceInventoryItem* mpItem;                     // +0x14
+    cSPMission* mpMission;                             // +0x18
+    cEmpire* mpEmpire;                                 // +0x1c
+    cEmpire* mpEmpire2;                                // +0x20
+    cSpeciesProfile* mpSpeciesProfile;                 // +0x24
+    cBuilding* mpBuilding;                             // +0x28
+    cVehicle* mpVehicle;                               // +0x2c
+    cSPGameDataUFO* mpUFO;                             // +0x30
+    const wchar_t* mpGenericName;                      // +0x34
+    cPropertyList* mpCommodity;                        // +0x38
+    int mCount;                                        // +0x3c
+    float mCost;                                       // +0x40
+    uint32_t mBadgeID;                                 // +0x44
+    uint32_t mTokenGroupID;                            // +0x48
+    eastl::sp_vector<cString> mTechLevelString;        // +0x4c
+    eastl::sp_vector<cString> mTerraformingLevelString;// +0x60
+    eastl::sp_vector<cString> mAnimalTypeString;       // +0x74
+    eastl::sp_vector<cString> mPlantTypeString;        // +0x88
+    cString mHomeWorldTechLevelString;                 // +0x9c
+    cString mMoneyFormatString;                        // +0xb0
+};
 }
 
-static void outFloat(cString* out, float v)
+using namespace SP;
+
+enum {
+    kPropCommodityToolReq = 0x05107706, kPropCommodityToolAndReq = 0x05107707, kPropCommodityToolOrReq = 0x05107708,
+    kPropCommodityBadgeReq = 0x05107709, kPropCommodityBadgeAndReq = 0x0510770a, kPropCommodityBadgeOrReq = 0x0510770b,
+    kPropToolDescription = 0x3068d95d, kPropItemDescription = 0x03c72dc4, kPropItemCount = 0x03c72dc5
+};
+static const wchar_t kGroupPrefix[6] = { L'g', L'r', L'o', L'u', L'p', L':' };
+
+template <class T> static __forceinline void PrintNumber(eastl::wstring* pOut, T value)
 {
-    wchar_t buf[0x40];
-    Locale_SetNumberString(v, buf, 0x40, 0);
-    SetOutputString(out, buf);
+    wchar_t text[64];
+    EA::Locale::SetNumberString((int64_t)value, text, 64);
+    text[63] = 0;
+    *pOut = text;
+}
+static __forceinline void PrintDecimal(eastl::wstring* pOut, float value)
+{
+    wchar_t text[64];
+    EA::Locale::SetNumberString((double)value, text, 64, 0);
+    text[63] = 0;
+    *pOut = text;
+}
+static __forceinline void PrintMoney(eastl::wstring* pOut, float value)
+{
+    wchar_t text[64];
+    SetMoneyString((double)value, text, 64);
+    text[63] = 0;
+    *pOut = text;
 }
 
-static void outInt(cString* out, int v)
+static __forceinline void PrintText(eastl::wstring* pOut, uint32_t instanceID, const wchar_t* pText)
 {
-    wchar_t buf[0x40];
-    Locale_SetIntString(v, v >> 31, buf, 0x40);
-    SetOutputString(out, buf);
-}
-
-static const wchar_t* cellText(cString* c)
-{
-    return cSPEditorVerbIconTray_IsMaxValue(c);
-}
-
-static cString& cellAt(cStringVector& v, int i)
-{
-    if (i < 0) i = 0;
-    if (i >= v.size()) i = 0;
-    return v.at(i);
-}
-
-// cString built from a localized name id (cString(id, source, 0)).
-static cString g_nameString;
-static cString* nameString(uint32_t id, const wchar_t* text)
-{
-    g_nameString.mTableId = id;
-    g_nameString.mpSourceCStr = text;
-    return &g_nameString;
+    cString text(SPIDFromName("SpaceGame"), instanceID, pText);
+    *pOut = text.GetText();
 }
 
 // @ 0x0104a320
-bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
+bool cSpaceTokenTranslator::TranslateToken(const wchar_t* pToken, eastl::wstring* pOut)
 {
-    uint32_t h = FNV1_String16(token, 0x811c9dc5u, 1);
-    void* key = 0;
+    const uint32_t hash = EA::Hash::FNV1_String16(pToken, 0x811c9dc5, 1);
 
-    switch (h) {
-
-    // ---- star / mission-timer family -------------------------------------------
-    case 0x702299b5u: {                       // star timer (7777 when no star)
-        int v = 7777;
-        if (mStar)
-            v = cSPMission_GetNumNonEventMissions(GetMissionManager(0));
-        outNumber(out, v);
-        return true;
-    }
-    case 0xad26b2a3u: {                       // star time, 0x22b8 when no star
-        int v = 0x22b8;
-        if (mStar)
-            v = GetStarTimeAlt(mStar);
-        outInt(out, v);
-        return true;
-    }
-    case 0x36854075u:                         // number of non-event missions
-        outInt(out, cSPMission_GetNumNonEventMissions(GetMissionManager(0)));
+    switch (hash) {
+    // ---- names
+    case 0x0dafe873:  // "planet_name"
+        if (mpPlanet)
+            *pOut = mpPlanet->GetName().c_str();
         return true;
 
-    // ---- commodity / tool / badge requirements ---------------------------------
-    case 0x3245123eu:                         // count -> tool id -> tool name
-    case 0x76e04c2u: {
-        if (!mCount)
-            return true;
-        GetPropertyAsKeyInstance((void*)mCount, 0x5107708u, &key);
-        void* inv = GetPlayerInventory(SpaceGameGet(0));
-        void* tool = GetToolFromToolID(inv, key);
-        if (!tool)
-            return true;
-        out->assign(GetObjectName(tool));
+    case 0x8b7e6fd5:  // "star_name"
+        *pOut = mpStar->GetName();
         return true;
-    }
-    case 0x45de404cu: {
-        bool a = false, b = false, c = false;
-        if (mCount) {
-            void* k = 0;
-            if (GetPropertyAsKeyInstance((void*)mCount, 0x5107709u, &k))
-                a = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
-            if (GetPropertyAsKeyInstance((void*)mCount, 0x510770au, &k))
-                b = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
-            if (GetPropertyAsKeyInstance((void*)mCount, 0x510770bu, &k))
-                c = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
-        }
-        const wchar_t* s;
-        uint32_t id;
-        if (!a || !b) {
-            if (c) { s = L"~commodity_badge_req~ or ~commodity_badge_or_req~ badge"; id = 0x65b8f36u; }
-            else   { s = L"~commodity_badge_req~ badge";                          id = 0x65bd251u; }
-        } else if (c) {
-            s = L"~commodity_badge_req~ and ~commodity_badge_and_req~ or ~commodity_badge_or_req~ badge";
-            id = 0x65b8f44u;
-        } else {
-            s = L"~commodity_badge_req~ and ~commodity_badge_and_req~ badge";
-            id = 0x65b8f3du;
-        }
-        out->assign(cellText(nameString(SPIDFromName("SpaceGame", id, s), s)));
+
+    case 0x6fcbce96:  // "race"
+        if (mpEmpire)
+            *pOut = mpEmpire->GetName();
+        else
+            *pOut = L"Error: No Empire";
         return true;
-    }
-    case 0x59d5597fu: {
-        bool a = false, b = false, c = false;
-        if (mCount) {
-            void* k = 0;
-            if (GetPropertyAsKeyInstance((void*)mCount, 0x5107706u, &k))
-                a = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
-            if (GetPropertyAsKeyInstance((void*)mCount, 0x5107707u, &k))
-                b = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
-            if (GetPropertyAsKeyInstance((void*)mCount, 0x5107708u, &k))
-                c = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
-        }
-        const wchar_t* s;
-        uint32_t id;
-        if (!a || !b) {
-            if (c) { s = L"~commodity_tool_req~ or ~commodity_tool_or_req~"; id = 0x65b9958u; }
-            else   { s = L"~commodity_tool_req~";                           id = 0x65b9952u; }
-        } else if (c) {
-            s = L"~commodity_tool_req~ and ~commodity_tool_and_req~ or ~commodity_tool_or_req~";
-            id = 0x65b9960u;
-        } else {
-            s = L"~commodity_tool_req~ and ~commodity_tool_and_req~";
-            id = 0x65b995cu;
-        }
-        out->assign(cellText(nameString(SPIDFromName("SpaceGame", id, s), s)));
+
+    case 0x93d63610:  // "race2"
+        if (mpEmpire2)
+            *pOut = mpEmpire2->GetName();
+        else
+            *pOut = L"Error: No Empire";
         return true;
-    }
-    case 0x4b25ed41u: {                       // item requirement text
-        cString local;
-        if (mItem)
-            GetPropertyAsText(((void**)mItem)[2], 0x3068d95du, &local);
-        out->assign(cellText(&local));
+
+    case 0x19a99ac5:  // "player_species"
+        if (cEmpire* pEmpire = GetPlayerEmpire())
+            *pOut = pEmpire->GetName();
         return true;
-    }
-    case 0xfbfdff77u: {                       // full "badge and tool" sentence
-        bool badge = false, tool = false;
-        if (mCount) {
-            if (MissionHasProperty((void*)mCount, 0x5107706u))
-                badge = !MissionPropertyUnlocked((void*)mCount, 0x5107706u);
-            if (MissionHasProperty((void*)mCount, 0x5107709u))
-                tool = !MissionPropertyUnlocked((void*)mCount, 0x5107709u);
-        }
-        if (badge && tool) {
-            const wchar_t* s = L"~commodity_badge_reqs~, and ~commodity_tool_reqs~";
-            out->assign(cellText(nameString(SPIDFromName("SpaceGame", 0x65b9969u, s), s)));
-            return true;
-        }
-        if (badge)
-            return BaseTranslateToken(this, h, L"commodity_tool_reqs", out);
-        if (tool)
-            return BaseTranslateToken(this, h, L"commodity_badge_reqs", out);
+
+    case 0x64c46e43:  // "tool_name"
+        if (mpItem)
+            *pOut = mpItem->GetName();
+        return true;
+
+    case 0x38ea8121: {  // ? (the item's description)
+        cString text;
+        if (mpItem)
+            GetPropertyAsText(mpItem->mpPropList, kPropItemDescription, &text);
+        *pOut = text.GetText();
         return true;
     }
 
-    // ---- names ------------------------------------------------------------------
-    case 0x1dc3939fu:                         // UFO name
-        out->assign(mpUFO ? GetUfoName(mpUFO) : L"Error: No UFO Name");
-        return true;
-    case 0xdafe873u:                          // planet name
-        if (!mPlanet)
-            return true;
-        out->assign((const wchar_t*)GetPlanetName(mPlanet));
-        return true;
-    case 0xeef69c2u:                          // planet tech level string
-        if (!mPlanet)
-            return true;
-        out->assign(cellText(&cellAt(mTechLevelString, GetTechLevelIndex())));
-        return true;
-    case 0x88d3a6e0u:                         // terraforming level string
-        if (!mPlanet)
-            return true;
-        TerraformingManager(mPlanet);
-        out->assign(cellText(&cellAt(mTerraformingLevelString, GetTerraformingLevel(mPlanet))));
-        return true;
-    case 0x64c46e43u:
-        if (!mItem)
-            return true;
-        out->assign(GetObjectName(mItem));
-        return true;
-    case 0x38ea8121u: {                       // item description text
-        cString local;
-        if (mItem)
-            GetPropertyAsText(((void**)mItem)[2], 0x3c72dc4u, &local);
-        out->assign(cellText(&local));
-        return true;
-    }
-    case 0x71037a25u: {                       // item integer property
-        int v = 0;
-        if (mItem) {
-            void* p = 0;
-            GetPropertyAsInt(((void**)mItem)[2], 0x3c72dc5u, &p);
-            v = (int)p;
-        }
-        outNumber(out, v);
-        return true;
-    }
-    case 0x692837bfu:                         // vehicle name
-        out->assign(mpVehicle ? GetObjectName(mpVehicle) : L"Error: No Vehicle Name");
-        return true;
-    case 0x6fcbce96u:                         // empire city list
-        out->assign(mpEmpire ? (const wchar_t*)GetEmpireCities(mpEmpire) : L"Error: No Empire");
-        return true;
-    case 0x93d63610u:                         // second empire city list
-        out->assign(mpEmpire2 ? (const wchar_t*)GetEmpireCities(mpEmpire2) : L"Error: No Empire");
-        return true;
-    case 0x19a99ac5u: {                       // player empire city list
-        void* civ = GetPlayerEmpire();
-        if (!civ)
-            return true;
-        out->assign((const wchar_t*)GetEmpireCities(civ));
-        return true;
-    }
-    case 0xbe20391au:                         // generic translator name
-        out->assign(mGenericName ? mGenericName : L"");
-        return true;
-    case 0x64b06c36u:                         // conversation value A
-        outNumber(out, GetConversationValueA(mConversationFileKey));
-        return true;
-    case 0xfa226892u:                         // conversation value B
-        outNumber(out, GetConversationValueB(mConversationFileKey));
-        return true;
-    case 0xf1236e74u:                         // conversation value A (alias)
-        outNumber(out, GetConversationValueA(mConversationFileKey));
-        return true;
-    case 0xc81ef8beu:                         // conversation value A - B
-        outInt(out, GetConversationValueB(mConversationFileKey) -
-                    GetConversationValueA(mConversationFileKey));
-        return true;
-    case 0x27647858u:                         // conversation name via tribe
-        outNumber(out, GetConversationValueA(mConversationFileKey));
-        return true;
-    case 0x8b7e6fd5u:
-        out->assign(GetNounName(0));
-        return true;
-    case 0xac984678u:                         // player species UI name
-        if (!mSpeciesProfile)
-            return true;
-        GetSpeciesUiName(mSpeciesProfile, out);
-        return true;
-    case 0xe4be0075u:                         // item name or species UI name
-        if (mItem) { out->assign(GetObjectName(mItem)); return true; }
-        if (!mSpeciesProfile)
-            return true;
-        GetSpeciesUiName(mSpeciesProfile, out);
-        return true;
-    case 0xb11b4f0cu: {                       // player-empire species UI name
-        void* civ = GetPlayerEmpire();
-        if (!civ)
-            return true;
-        void* sp = GetSpeciesOfEmpire(civ);
-        if (!sp)
-            return true;
-        GetSpeciesUiName(sp, out);
-        return true;
-    }
-    case 0xd020f18du:                         // building name
-        out->assign(mpBuilding ? GetBuildingName(mpBuilding) : L"Error: No Building Name");
-        return true;
-    case 0xe326ad6cu: {                       // player empire home-planet name
-        void* civ = GetPlayerEmpire();
-        if (!civ) { out->assign(L"Error: No Empire"); return true; }
-        void* home = GetHomePlanet(civ);
-        if (!home) { out->assign(L"error: could not find the home planet"); return true; }
-        out->assign((const wchar_t*)GetPlanetName(home));
-        return true;
-    }
-    case 0xbe0a21a8u: {                       // empire home-planet name
-        if (!mpEmpire) { out->assign(L"Error: No Empire"); return true; }
-        void* home = GetHomePlanet(mpEmpire);
-        if (!home) { out->assign(L"error:could not find planet"); return true; }
-        out->assign((const wchar_t*)GetPlanetName(home));
+    case 0x4b25ed41: {  // ? (the tool's description)
+        cString text;
+        if (mpItem)
+            GetPropertyAsText(mpItem->mpPropList, kPropToolDescription, &text);
+        *pOut = text.GetText();
         return true;
     }
 
-    // ---- counts -----------------------------------------------------------------
-    case 0x1d0ffcc4u: {                       // mission cities count
-        void* civ = GetPlayerEmpire();
-        if (!civ)
-            return true;
-        outNumber(out, (int)GetEmpireCities(civ));
-        return true;
-    }
-    case 0xead4e966u: {                       // archived mission cities count
-        void* civ = GetPlayerEmpire();
-        if (!civ)
-            return true;
-        outNumber(out, (int)GetEmpireCities(civ));
-        return true;
-    }
-    case 0x1702a67cu: {                       // planet tech index (0x270f default)
-        int v = 0x270f;
-        if (mPlanet)
-            v = GetTerraformingLevel(mPlanet);
-        outInt(out, v);
-        return true;
-    }
-    case 0xf5304968u: {                       // empire-wide count (0x4d2 default)
-        int v = 0x4d2;
-        void* civ = GetPlayerEmpire();
-        if (civ)
-            v = (int)GetEmpireCities(civ);
-        outNumber(out, v);
-        return true;
-    }
-    case 0x19566813u: {                       // number of empires different from the player
-        float ref = (float)(int)GetPlayerEmpire();
-        int n = 0;
-        for (int i = 0; i < CountEmpireLevels(); i++) {
-            float lvl = EmpireLevel(i);
-            if (lvl != 0.0f && lvl != ref && !SameEmpireLevel(lvl, ref))
-                n++;
-        }
-        outNumber(out, n);
-        return true;
-    }
-    case 0xb4f91211u:                         // number of animal species on the planet
-        if (!mPlanet)
-            return true;
-        outNumber(out, CountAnimalSpecies(mPlanet));
-        return true;
-    case 0x9df5e5b3u:                         // count of a noun list
-        outNumber(out, CountListElems(0));
-        return true;
-    case 0x834ff9d4u:                         // count of the noun manager list
-        outNumber(out, CountNounList(0));
-        return true;
-    case 0xf0ad1a9bu:                         // inventory list count
-        outNumber(out, CountToolList(SpaceGameGet(0)));
-        return true;
-    case 0xaf289042u:                         // cost field
-        outNumber(out, (int)mCost);
-        return true;
-    case 0xe0c5a5c2u:                         // badge count
-        outNumber(out, mBadgeCount);
-        return true;
-
-    // ---- relationship / economy values -----------------------------------------
-    case 0x45454c4cu: {                       // relationship value at +0x7c
-        float f = (float)*(int*)((char*)GetSpaceRelationshipTuning() + 0x7c);
-        mBadgeCount = (int)f;
-        out->assign(cellText(&mMoneyFormatString));
-        return true;
-    }
-    case 0x3a474b32u: {                       // relationship value at +0x78
-        float f = (float)*(int*)((char*)GetSpaceRelationshipTuning() + 0x78);
-        mBadgeCount = (int)f;
-        out->assign(cellText(&mMoneyFormatString));
-        return true;
-    }
-    case 0x9468b53eu: {                       // relationship value at +0x80
-        float f = (float)*(int*)((char*)GetSpaceRelationshipTuning() + 0x80);
-        mBadgeCount = (int)f;
-        out->assign(cellText(&mMoneyFormatString));
-        return true;
-    }
-    case 0x5683c9f5u: {                       // space tool use cost (0x1538 default)
-        int cost = 0x1538;
-        if (mItem) {
-            void* td = InterfaceCast(mItem, 1);
-            if (td)
-                cost = cSPSpaceToolData_GetUseCost((cSPSpaceToolData*)td);
-        }
-        outNumber(out, cost);
-        return true;
-    }
-    case 0xff78ba8fu: {                       // attack-request cost for the target planet
-        void* planet = AttackPlanetAt(g_targetPlanetIndex);
-        (void)planet;
-        void* tuning = (void*)GetSpaceRelationshipTuning();
-        int cost = cSPSpaceEconomyTuning_CalcAttackRequestCost((cSPSpaceEconomyTuning*)tuning, (int)planet);
-        mBadgeCount = cost;
-        out->assign(cellText(&mMoneyFormatString));
-        return true;
-    }
-    case 0x8dee7e1au: case 0x8dee7e1bu: case 0x8dee7e1cu:
-    case 0x8dee7e1du: case 0x8dee7e1fu: {      // trade-capture offer price
-        int idx = (h == 0x8dee7e1au) ? 3 : (h == 0x8dee7e1bu) ? 4
-                : (h == 0x8dee7e1cu) ? 1 : (h == 0x8dee7e1du) ? 2 : 0;
-        void* tuning = (void*)GetSpaceRelationshipTuning();
-        outInt(out, cSPSpaceEconomyTuning_GetTradeCaptureOfferPrice(
-                        (cSPSpaceEconomyTuning*)tuning, idx));
-        return true;
-    }
-    case 0xc7bc7860u: case 0xc7bc7861u: case 0xc7bc7862u:
-    case 0xc7bc7866u: case 0xc7bc7867u: {      // peace-offer price
-        int idx = (h == 0xc7bc7862u) ? 0 : (h == 0xc7bc7861u) ? 1 : (h == 0xc7bc7860u) ? 2
-                : (h == 0xc7bc7867u) ? 3 : 4;
-        void* tuning = (void*)GetSpaceRelationshipTuning();
-        outInt(out, cSPSpaceEconomyTuning_GetPeaceOfferPrice(
-                        (cSPSpaceEconomyTuning*)tuning, idx, mpEmpire));
+    case 0x71037a25: {  // ? (the item's count)
+        int count = 0;
+        if (mpItem)
+            GetPropertyAsInt(mpItem->mpPropList, kPropItemCount, &count);
+        PrintNumber(pOut, count);
         return true;
     }
 
-    // ---- attack-request planet slots -------------------------------------------
-    case 0xb6d0fd01u: case 0xb6d0fd02u: case 0xb6d0fd03u: case 0xb6d0fd04u: {
-        int idx = (h == 0xb6d0fd01u) ? 0 : (h == 0xb6d0fd02u) ? 1
-                : (h == 0xb6d0fd03u) ? 2 : 3;
-        if (g_attackRequestPlanetCount <= idx)
-            return true;
-        void* planet = AttackPlanetAt(idx);
-        out->assign(GetNounName(planet));
+    case 0xac984678:  // "creature_name"
+        if (mpSpeciesProfile)
+            mpSpeciesProfile->GetUiName(*pOut);
         return true;
-    }
-    case 0xcfaec259u: case 0xcfaec25au: case 0xcfaec25bu: case 0xcfaec25cu: {
-        int idx = (h == 0xcfaec259u) ? 0 : (h == 0xcfaec25au) ? 1
-                : (h == 0xcfaec25bu) ? 2 : 3;
-        if (g_attackRequestPlanetCount <= idx)
-            return true;
-        void* planet = AttackPlanetAt(idx);
-        void* avatar = GetAvatar(GetPlayerTribe(SpaceGameGet(0)));
-        void* civ = GetAvatarCiv(avatar);
-        out->assign((const wchar_t*)GetEmpireCities(civ));
+
+    case 0xb11b4f0c: {  // "player_creature_name"
+        cEmpire* pEmpire = GetPlayerEmpire();
+        if (pEmpire && pEmpire->GetSpeciesProfile())
+            pEmpire->GetSpeciesProfile()->GetUiName(*pOut);
         return true;
     }
 
-    // ---- badge / animal-cargo trays --------------------------------------------
-    case 0xbabe3de1u:
-        if (!mCount) return true;
-        GetPropertyAsKeyInstance((void*)mCount, 0x510770bu, &key);
-        GetBadgeName(GetPlayerTribe(SpaceGameGet(0)), key, out);
+    case 0xe4be0075:  // ? (the item's or species' name)
+        if (mpItem)
+            *pOut = mpItem->GetName();
+        else if (mpSpeciesProfile)
+            mpSpeciesProfile->GetUiName(*pOut);
         return true;
-    case 0xda0e7227u:
-        if (!mCount) return true;
-        GetPropertyAsKeyInstance((void*)mCount, 0x510770au, &key);
-        GetBadgeName(GetPlayerTribe(SpaceGameGet(0)), key, out);
+
+    case 0xd020f18d:  // "building_name"
+        if (mpBuilding)
+            *pOut = mpBuilding->GetName();
+        else
+            *pOut = L"Error: No Building Name";
         return true;
-    case 0x8805a225u: {
-        if (!mCount) return true;
-        void* k = 0;
-        if (GetPropertyAsKeyInstance((void*)mCount, 0x5107709u, &k))
-            GetPropertyAsKeyInstance((void*)mCount, 0x510770au, &k);
-        GetBadgeName(GetPlayerTribe(SpaceGameGet(0)), k, out);
+
+    case 0x692837bf:  // "vehicle_name"
+        if (mpVehicle)
+            *pOut = mpVehicle->mName.c_str();
+        else
+            *pOut = L"Error: No Vehicle Name";
         return true;
-    }
-    case 0x39be76f5u: {                       // plant cargo type
-        out->assign(L"");
-        void* cargo = InterfaceCast(mItem, 2);
-        int idx;
-        if (!cargo) {
-            if (!mSpeciesProfile)
-                return true;
-            int kind = SpeciesDietKind(mSpeciesProfile);
-            idx = (kind == -0x47996137) ? 1 : (kind == -0x4328c177) ? 2 : 0;
-        } else {
-            int kind = PlantCargoKind(cargo);
-            if (kind == 0x3a8be428) { out->assign(cellText(&mPlantTypeString.at(0))); return true; }
-            if (kind == 0x6d60a1cc) { out->assign(cellText(&mPlantTypeString.at(2))); return true; }
-            idx = (kind == 0x29c388a) ? 1 : 0;
-        }
-        out->assign(cellText(&cellAt(mPlantTypeString, idx)));
+
+    case 0x1dc3939f:  // "ufo_name"
+        if (mpUFO)
+            *pOut = mpUFO->mName.c_str();
+        else
+            *pOut = L"Error: No UFO Name";
         return true;
-    }
-    case 0xd696f412u: {                       // animal cargo type
-        out->assign(L"");
-        int idx = 0;
-        void* cargo = InterfaceCast(mItem, 3);
-        if (!cargo) {
-            if (mSpeciesProfile) {
-                idx = (SpeciesDietKind(mSpeciesProfile) != 0 ? 1 : 0) |
-                      (SpeciesHerbivore(mSpeciesProfile) != 0 ? 2 : 0);
-            }
-        } else {
-            int jump = AnimalCargoJump(cargo) != 0;
-            int herb = AnimalCargoHerbivore(cargo) != 0;
-            if (AnimalCargoType(cargo) == 6)
-                idx = 0;
+
+    case 0xbe20391a:  // "generic_name"
+        *pOut = mpGenericName;
+        return true;
+
+    case 0xff5da022:  // ? (who lives on the planet)
+        GetPlanetOwnerName(pOut);
+        return true;
+
+    // ---- planets
+    case 0x0eef69c2:  // "tech_level"
+        if (mpPlanet) {
+            if (mpPlanet->IsHomeWorld())
+                *pOut = mHomeWorldTechLevelString.GetText();
             else
-                idx = (herb ? 2 : 0) + jump;
+                *pOut = mTechLevelString[mpPlanet->GetTechLevel()].GetText();
         }
-        out->assign(cellText(&cellAt(mAnimalTypeString, idx)));
+        return true;
+
+    case 0x88d3a6e0:  // "terraform_level"
+        if (mpPlanet)
+            *pOut = mTerraformingLevelString[TerraformingManager()->GetTerraformLevel(mpPlanet)].GetText();
+        return true;
+
+    case 0x1702a67c: {  // "planet_spice"
+        int spice = 9999;
+        if (mpPlanet)
+            spice = SpiceToPickup(mpPlanet, 0);
+        PrintNumber(pOut, spice);
         return true;
     }
 
-    // ---- unlocks list -----------------------------------------------------------
-    case 0x88b17e38u: {
-        cStringVector list;
-        BuildUnlockList(mConversationFileKey, &list);
-        if (list.size() > 0) {
-            const wchar_t* head = L"Unlocks:";
-            cString local;
-            local.assign(cellText(nameString(SPIDFromName("SpaceGame", 0x65b76efu, head), head)));
-            out->assign(local.c_str());
-            for (int i = 0; i < list.size(); i++) {
-                cString name;
-                GetPropertyAsText(list.at(i).mpLocalString, 0x3068d95du, &name);
-                FormatUnlockLine(out, L"\n %s", cellText(&name));
+    case 0xb4f91211:  // "animal_count"
+        if (mpPlanet)
+            PrintNumber(pOut, mpPlanet->mAnimalSpecies.size());
+        return true;
+
+    case 0xe326ad6c: {  // "player_homeworld"
+        cEmpire* pEmpire = GetPlayerEmpire();
+        if (pEmpire) {
+            cPlanetRecord* pHome = pEmpire->GetHomePlanet();
+            if (!pHome)
+                *pOut = L"error: could not find the home planet";
+            else
+                *pOut = pHome->GetName();
+        } else
+            *pOut = L"Error: No Empire";
+        return true;
+    }
+
+    case 0xbe0a21a8:  // "race_homeworld"
+        if (mpEmpire) {
+            cPlanetRecord* pHome = mpEmpire->GetHomePlanet();
+            if (!pHome)
+                *pOut = L"error:could not find planet";
+            else
+                *pOut = pHome->GetName();
+        } else
+            *pOut = L"Error: No Empire";
+        return true;
+
+    // ---- travel
+    case 0x702299b5: {  // "travel_distance"
+        float distance = 7777.0f;
+        if (mpStar)
+            distance = GetUFOSimulator()->CalcTravelDistance(GetActiveStarRecord(), mpStar);
+        wchar_t text[64];
+        EA::Locale::SetNumberString((double)distance, text, 64, 0);
+        text[63] = 0;
+        pOut->assign(text);
+        return true;
+    }
+
+    case 0xad26b2a3: {  // "travel_cost"
+        int cost = 8888;
+        if (mpStar)
+            cost = GetUFOSimulator()->CalcTravelCost(GetActiveStarRecord(), mpStar);
+        PrintNumber(pOut, cost);
+        return true;
+    }
+
+    case 0x1d0ffcc4:  // "player_distance"
+        if (cStarRecord* pStar = GetActiveStarRecord()) {
+            float distance, degrees;
+            FUN_01066630(pStar->GetPosition(), &distance, &degrees);
+            PrintDecimal(pOut, distance);
+        }
+        return true;
+
+    case 0xead4e966:  // "player_angle"
+        if (cStarRecord* pStar = GetActiveStarRecord()) {
+            float distance, degrees;
+            FUN_01066630(pStar->GetPosition(), &distance, &degrees);
+            PrintDecimal(pOut, degrees);
+        }
+        return true;
+
+    // ---- counts and money
+    case 0xaf289042:  // "count"
+        PrintNumber(pOut, mCount);
+        return true;
+
+    case 0xe0c5a5c2:  // "cost"
+        PrintMoney(pOut, mCost);
+        return true;
+
+    case 0x36854075:  // "mission_count"
+        PrintNumber(pOut, GetMissionManager()->GetNumNonEventMissions(false));
+        return true;
+
+    case 0x834ff9d4:  // "city_count"
+        PrintNumber(pOut, NounManager()->GetCities().size());
+        return true;
+
+    case 0x9df5e5b3:  // "tribe_count"
+        PrintNumber(pOut, NounManager()->GetTribes().size());
+        return true;
+
+    case 0xf0ad1a9b:  // "colony_count"
+        PrintNumber(pOut, SpaceGameGet()->mpColonyList->mColonies.size());
+        return true;
+
+    case 0x19566813: {  // "ally_count"
+        cEmpire* pPlayer = GetPlayerEmpire();
+        int count = 0;
+        eastl::map<uint32_t, cEmpire*>& empires = StarManager()->GetEmpires();
+        for (eastl::map<uint32_t, cEmpire*>::iterator it = empires.begin(); it != empires.end(); ++it) {
+            cEmpire* pEmpire = it->second;
+            if (pEmpire && pEmpire != pPlayer && RelationshipManager()->IsAllied(pEmpire, pPlayer))
+                ++count;
+        }
+        PrintNumber(pOut, count);
+        return true;
+    }
+
+    case 0xf5304968: {  // "empire_money"
+        int money = 1234;
+        if (cEmpire* pEmpire = GetPlayerEmpire())
+            money = pEmpire->GetEmpireMoney();
+        PrintNumber(pOut, money);
+        return true;
+    }
+
+    case 0x5683c9f5: {  // "tool_use_cost"
+        int cost = 5432;
+        if (mpItem) {
+            if (cSPSpaceToolData* pTool = GetSpaceToolData(mpItem))
+                cost = pTool->GetUseCost();
+        }
+        PrintMoney(pOut, (float)cost);
+        return true;
+    }
+
+    // ---- gifts and offers
+    case 0x3a474b32:  // "large_gift_amount"
+        mCost = (float)GetSpaceRelationshipTuning()->mLargeGiftAmount;
+        *pOut = mMoneyFormatString.GetText();
+        return true;
+
+    case 0x45454c4c:  // "medium_gift_amount"
+        mCost = (float)GetSpaceRelationshipTuning()->mMediumGiftAmount;
+        *pOut = mMoneyFormatString.GetText();
+        return true;
+
+    case 0x9468b53e:  // "small_gift_amount"
+        mCost = (float)GetSpaceRelationshipTuning()->mSmallGiftAmount;
+        *pOut = mMoneyFormatString.GetText();
+        return true;
+
+    case 0xff78ba8f:  // "attack_cost"
+        mCost = (float)GetSpaceEconomyTuning()->CalcAttackRequestCost(
+            StarManager()->GetPlanetRecord(*(g_attackRequestPlanets.begin() + g_targetPlanetIndex)));
+        *pOut = mMoneyFormatString.GetText();
+        return true;
+
+    case 0x8dee7e1f:  // ? (trade offers 1 to 5)
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetTradeCaptureOfferPrice(0));
+        return true;
+    case 0x8dee7e1c:
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetTradeCaptureOfferPrice(1));
+        return true;
+    case 0x8dee7e1d:
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetTradeCaptureOfferPrice(2));
+        return true;
+    case 0x8dee7e1a:
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetTradeCaptureOfferPrice(3));
+        return true;
+    case 0x8dee7e1b:
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetTradeCaptureOfferPrice(4));
+        return true;
+
+    case 0xc7bc7862:  // "peace_offer_1"
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetPeaceOfferPrice(0, mpEmpire));
+        return true;
+    case 0xc7bc7861:  // "peace_offer_2"
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetPeaceOfferPrice(1, mpEmpire));
+        return true;
+    case 0xc7bc7860:  // "peace_offer_3"
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetPeaceOfferPrice(2, mpEmpire));
+        return true;
+    case 0xc7bc7867:  // "peace_offer_4"
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetPeaceOfferPrice(3, mpEmpire));
+        return true;
+    case 0xc7bc7866:  // "peace_offer_5"
+        PrintNumber(pOut, GetSpaceEconomyTuning()->GetPeaceOfferPrice(4, mpEmpire));
+        return true;
+
+    // ---- planets an ally can be asked to attack
+    case 0xb6d0fd01:  // "star_name_1"
+        if (g_attackRequestPlanets.size() >= 1u)
+            *pOut = StarManager()->GetPlanetRecord(g_attackRequestPlanets[0])->GetStarRecord()->GetName();
+        return true;
+    case 0xb6d0fd02:  // "star_name_2"
+        if (g_attackRequestPlanets.size() >= 2u)
+            *pOut = StarManager()->GetPlanetRecord(g_attackRequestPlanets[1])->GetStarRecord()->GetName();
+        return true;
+    case 0xb6d0fd03:  // "star_name_3"
+        if (g_attackRequestPlanets.size() >= 3u)
+            *pOut = StarManager()->GetPlanetRecord(g_attackRequestPlanets[2])->GetStarRecord()->GetName();
+        return true;
+    case 0xb6d0fd04:  // "star_name_4"
+        if (g_attackRequestPlanets.size() >= 4u)
+            *pOut = StarManager()->GetPlanetRecord(g_attackRequestPlanets[3])->GetStarRecord()->GetName();
+        return true;
+
+    case 0xcfaec259:  // "empire_name_1"
+        if (g_attackRequestPlanets.size() >= 1u)
+            *pOut = StarManager()->GetEmpireByID(StarManager()->GetPlanetRecord(g_attackRequestPlanets[0])->GetStarRecord()->GetEmpireID())->GetName();
+        return true;
+    case 0xcfaec25a:  // "empire_name_2"
+        if (g_attackRequestPlanets.size() >= 2u)
+            *pOut = StarManager()->GetEmpireByID(StarManager()->GetPlanetRecord(g_attackRequestPlanets[1])->GetStarRecord()->GetEmpireID())->GetName();
+        return true;
+    case 0xcfaec25b:  // "empire_name_3"
+        if (g_attackRequestPlanets.size() >= 3u)
+            *pOut = StarManager()->GetEmpireByID(StarManager()->GetPlanetRecord(g_attackRequestPlanets[2])->GetStarRecord()->GetEmpireID())->GetName();
+        return true;
+    case 0xcfaec25c:  // "empire_name_4"
+        if (g_attackRequestPlanets.size() >= 4u)
+            *pOut = StarManager()->GetEmpireByID(StarManager()->GetPlanetRecord(g_attackRequestPlanets[3])->GetStarRecord()->GetEmpireID())->GetName();
+        return true;
+
+    // ---- badges
+    case 0x64b06c36:  // "badge_count"
+        PrintNumber(pOut, SpaceGameGet()->GetBadgeManager()->GetBadgeCount(mBadgeID));
+        return true;
+
+    case 0xf1236e74:  // "badge_progress"
+        PrintNumber(pOut, SpaceGameGet()->GetBadgeManager()->GetBadgeCount(mBadgeID));
+        return true;
+
+    case 0xfa226892:  // "badge_needed"
+        PrintNumber(pOut, SpaceGameGet()->GetBadgeManager()->GetBadgeNeeded(mBadgeID));
+        return true;
+
+    case 0xc81ef8be: {  // "badge_left"
+        uint32_t count = SpaceGameGet()->GetBadgeManager()->GetBadgeCount(mBadgeID);
+        uint32_t needed = SpaceGameGet()->GetBadgeManager()->GetBadgeNeeded(mBadgeID);
+        PrintNumber(pOut, needed - count);
+        return true;
+    }
+
+    case 0x27647858:  // "badge_points"
+        PrintNumber(pOut, SpaceGameGet()->GetBadgeManager()->GetBadgePoints(mBadgeID));
+        return true;
+
+    case 0x88b17e38: {  // "badge_unlocks"
+        pOut->clear();
+        eastl::vector<uint32_t> tools;
+        SpaceTrading()->GetBadgeUnlocks(mBadgeID, &tools);
+        if (!tools.empty()) {
+            cString title(SPIDFromName("SpaceGame"), 0x065b76ef, L"Unlocks:");
+            *pOut += title.GetText();
+            for (int i = 0, n = tools.size(); i < n; ++i) {
+                uint32_t toolID = tools[i];
+                EA::AutoRefCount<cPropertyList> pProperties;
+                PropertyManager()->GetPropertyList(toolID, 0x034d97fa, pProperties.AsPPTypeParam());
+                if (pProperties) {
+                    cString name;
+                    GetPropertyAsText(pProperties, kPropToolDescription, &name);
+                    eastl::wstring::AppendFormat(*pOut, L"\n %s", name.GetText());
+                }
             }
         }
         return true;
     }
 
-    // ---- uncategorised value / name aliases ------------------------------------
-    case 0x3d592eecu:                         // constant true (original returns 0x3d592e01)
-        return true;
-    case 0x9446c931u: {                       // verb-category name, one of nine literals
-        // The original selects one of nine retail .rdata literals with the player tribe index
-        // and wraps it in cString(id 0x2db6dad3); the id is what the lookup resolves, so the
-        // literal only matters as a fallback and the table itself is not recoverable here.
-        static const wchar_t* const kCategoryFallback[9] = {
-            L"", L"", L"", L"", L"", L"", L"", L"", L""
+    case 0x9446c931: {  // "player_title"
+        const uint32_t titleIDs[] = {
+            0x05ac5b01, 0x05ac5b1b, 0x05ac5b20, 0x05ac5b2e, 0x05ac5b58, 0x05ac5b5f,
+            0x05ac5b64, 0x05ac5b68, 0x05ac5b6f, 0x05ac5b73, 0x05ac5b78
         };
-        int i = GetPlayerTribeIndex();
-        if (i < 0 || i >= 9) i = 0;
-        out->assign(cellText(nameString(0x2db6dad3u, kCategoryFallback[i])));
+        const uint32_t titleID = titleIDs[SpaceGameGet()->GetBadgeManager()->GetPlayerTitle()];
+        cString title(0x2db6dad3, titleID, 0);
+        *pOut = title.GetText();
         return true;
-    }
-    case 0xff5da022u:
-        FUN_01049f90(out);
-        return true;
-
-    default:
-        break;
     }
 
-    // ---- everything else delegates to the mission / base translator ------------
-    if (mpMission && MissionTranslateToken(mpMission, h, token, out))
+    // ---- what a commodity requires
+    case 0xfbfdff77:  // "commodity_requirements"
+        if (mpCommodity) {
+            bool bNeedsTools = mpCommodity->HasProperty(kPropCommodityToolReq) && !SpaceTrading()->HasRequiredTools(mpCommodity);
+            bool bNeedsBadges = mpCommodity->HasProperty(kPropCommodityBadgeReq) && !SpaceTrading()->HasRequiredBadges(mpCommodity, false);
+            if (bNeedsTools && bNeedsBadges) {
+                cString text(SPIDFromName("SpaceGame"), 0x065b9969, L"~commodity_badge_reqs~, and ~commodity_tool_reqs~");
+                *pOut = text.GetText();
+            } else if (bNeedsTools)
+                return TranslateToken(L"commodity_tool_reqs", pOut);
+            else if (bNeedsBadges)
+                return TranslateToken(L"commodity_badge_reqs", pOut);
+        }
         return true;
-    if (!token || wcsncmp(token, L"group:commodity_badge_reqs", 6) != 0)
-        return BaseTranslateToken(this, h, token, out);
-    if (token) {
-        // "group:commodity_badge_reqs:..." leader-board grouping path
-        out->assign(L"commodity_badge_reqs");
+
+    case 0x45de404c:  // "commodity_badge_reqs"
+        if (mpCommodity) {
+            uint32_t badgeID;
+            bool bReq = GetPropertyAsKeyInstance(mpCommodity, kPropCommodityBadgeReq, &badgeID) &&
+                        !SpaceGameGet()->GetBadgeManager()->HasBadge(badgeID);
+            bool bAnd = GetPropertyAsKeyInstance(mpCommodity, kPropCommodityBadgeAndReq, &badgeID) &&
+                        !SpaceGameGet()->GetBadgeManager()->HasBadge(badgeID);
+            bool bOr = GetPropertyAsKeyInstance(mpCommodity, kPropCommodityBadgeOrReq, &badgeID) &&
+                       !SpaceGameGet()->GetBadgeManager()->HasBadge(badgeID);
+            if (bReq && bAnd) {
+                if (bOr)
+                    PrintText(pOut, 0x065b8f44, L"~commodity_badge_req~ and ~commodity_badge_and_req~ or ~commodity_badge_or_req~ badge");
+                else
+                    PrintText(pOut, 0x065b8f3d, L"~commodity_badge_req~ and ~commodity_badge_and_req~ badge");
+            } else if (bOr)
+                PrintText(pOut, 0x065b8f36, L"~commodity_badge_req~ or ~commodity_badge_or_req~ badge");
+            else
+                PrintText(pOut, 0x065bd251, L"~commodity_badge_req~ badge");
+        }
+        return true;
+
+    case 0x59d5597f:  // "commodity_tool_reqs"
+        if (mpCommodity) {
+            uint32_t toolID;
+            bool bReq = GetPropertyAsKeyInstance(mpCommodity, kPropCommodityToolReq, &toolID) &&
+                        !SpaceGameGet()->GetPlayerInventory()->HasTool(cToolID(toolID));
+            bool bAnd = GetPropertyAsKeyInstance(mpCommodity, kPropCommodityToolAndReq, &toolID) &&
+                        !SpaceGameGet()->GetPlayerInventory()->HasTool(cToolID(toolID));
+            bool bOr = GetPropertyAsKeyInstance(mpCommodity, kPropCommodityToolOrReq, &toolID) &&
+                       !SpaceGameGet()->GetPlayerInventory()->HasTool(cToolID(toolID));
+            if (bReq && bAnd) {
+                if (bOr)
+                    PrintText(pOut, 0x065b9960, L"~commodity_tool_req~ and ~commodity_tool_and_req~ or ~commodity_tool_or_req~");
+                else
+                    PrintText(pOut, 0x065b995c, L"~commodity_tool_req~ and ~commodity_tool_and_req~");
+            } else if (bOr)
+                PrintText(pOut, 0x065b9958, L"~commodity_tool_req~ or ~commodity_tool_or_req~");
+            else
+                PrintText(pOut, 0x065b9952, L"~commodity_tool_req~");
+        }
+        return true;
+
+    case 0x8805a225:  // "commodity_badge_req"
+        if (mpCommodity) {
+            uint32_t badgeID;
+            GetPropertyAsKeyInstance(mpCommodity, kPropCommodityBadgeReq, &badgeID);
+            if (SpaceGameGet()->GetBadgeManager()->HasBadge(badgeID))
+                GetPropertyAsKeyInstance(mpCommodity, kPropCommodityBadgeAndReq, &badgeID);
+            SpaceGameGet()->GetBadgeManager()->GetBadgeName(badgeID, *pOut);
+        }
+        return true;
+
+    case 0xda0e7227:  // "commodity_badge_and_req"
+        if (mpCommodity) {
+            uint32_t badgeID;
+            GetPropertyAsKeyInstance(mpCommodity, kPropCommodityBadgeAndReq, &badgeID);
+            SpaceGameGet()->GetBadgeManager()->GetBadgeName(badgeID, *pOut);
+        }
+        return true;
+
+    case 0xbabe3de1:  // "commodity_badge_or_req"
+        if (mpCommodity) {
+            uint32_t badgeID;
+            GetPropertyAsKeyInstance(mpCommodity, kPropCommodityBadgeOrReq, &badgeID);
+            SpaceGameGet()->GetBadgeManager()->GetBadgeName(badgeID, *pOut);
+        }
+        return true;
+
+    case 0xcf241a44:  // "commodity_tool_req"
+        if (mpCommodity) {
+            uint32_t toolID;
+            GetPropertyAsKeyInstance(mpCommodity, kPropCommodityToolReq, &toolID);
+            if (SpaceGameGet()->GetPlayerInventory()->HasTool(cToolID(toolID)))
+                GetPropertyAsKeyInstance(mpCommodity, kPropCommodityToolAndReq, &toolID);
+            if (cSPSpaceInventoryItem* pTool = SpaceGameGet()->GetPlayerInventory()->GetToolFromToolID(cToolID(toolID)))
+                *pOut = pTool->GetName();
+        }
+        return true;
+
+    case 0x076e04c2:  // "commodity_tool_and_req"
+        if (mpCommodity) {
+            uint32_t toolID;
+            GetPropertyAsKeyInstance(mpCommodity, kPropCommodityToolAndReq, &toolID);
+            if (cSPSpaceInventoryItem* pTool = SpaceGameGet()->GetPlayerInventory()->GetToolFromToolID(cToolID(toolID)))
+                *pOut = pTool->GetName();
+        }
+        return true;
+
+    case 0x3245123e:  // "commodity_tool_or_req"
+        if (mpCommodity) {
+            uint32_t toolID;
+            GetPropertyAsKeyInstance(mpCommodity, kPropCommodityToolOrReq, &toolID);
+            if (cSPSpaceInventoryItem* pTool = SpaceGameGet()->GetPlayerInventory()->GetToolFromToolID(cToolID(toolID)))
+                *pOut = pTool->GetName();
+        }
+        return true;
+
+    // ---- cargo
+    case 0x39be76f5:  // "item_plant_type"
+        *pOut = kEmptyString16;
+        if (cSPPlantCargoInfo* pPlant = GetPlantCargoInfo(mpItem)) {
+            int index = 0;
+            switch (pPlant->GetPlantType()) {
+            case 0x3a8be428: index = 0; break;
+            case 0x029c388a: index = 1; break;
+            case 0x6d60a1cc: index = 2; break;
+            }
+            *pOut = mPlantTypeString[index].GetText();
+        } else if (mpSpeciesProfile) {
+            int index = 0;
+            switch (mpSpeciesProfile->mPlantType) {
+            case 0x37148141: index = 0; break;
+            case 0xb8669ec9: index = 1; break;
+            case 0xbcd73e89: index = 2; break;
+            }
+            *pOut = mPlantTypeString[index].GetText();
+        }
+        return true;
+
+    case 0xd696f412: {  // "item_animal_type"
+        *pOut = kEmptyString16;
+        bool bCarnivore = true;
+        bool bHerbivore = false;
+        bool bSpecial = false;
+        if (cSPAnimalCargoInfo* pAnimal = GetAnimalCargoInfo(mpItem)) {
+            bCarnivore = pAnimal->IsCarnivore();
+            bHerbivore = pAnimal->IsHerbivore();
+            bSpecial = pAnimal->IsSpecial();
+        } else if (mpSpeciesProfile) {
+            bCarnivore = mpSpeciesProfile->mCarnivoreMouths > 0;
+            bHerbivore = mpSpeciesProfile->mHerbivoreMouths > 0;
+        }
+        int index;
+        if (bSpecial)
+            index = 0;
+        else
+            index = (bHerbivore ? 2 : 0) + (bCarnivore ? 1 : 0);
+        *pOut = mAnimalTypeString[index].GetText();
         return true;
     }
-    return BaseTranslateToken(this, h, token, out);
+
+    case 0x3d592eec:  // ? (prints nothing)
+        return true;
+    }
+
+    if (mpMission && mpMission->TranslateToken(hash, pOut))
+        return true;
+
+    if (mTokenGroupID && wcsncmp(pToken, kGroupPrefix, 6) == 0) {
+        const wchar_t* pName = pToken + 6;
+        cString text;
+        cEmpire* pSpeaker = mpMission ? mpMission->GetOwnerEmpire() : 0;
+        GetTokenGroupManager()->GetGroupText(mTokenGroupID, IDFromName16(pName),
+            GetTokenGroupManager()->MakeContext(pSpeaker, GetPlayerEmpire(), GetActivePlanetRecord(), mpMission), &text);
+        *pOut = text.GetText();
+        return true;
+    }
+
+    return cStringTokenTranslator::TranslateToken(pToken, pOut);
 }
+

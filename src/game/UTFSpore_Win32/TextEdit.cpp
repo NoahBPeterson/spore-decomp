@@ -277,7 +277,8 @@ struct DequePtrBase : public DequeBase<void*, allocator, 64> {
         mItBegin.mpCurrent = 0;
         mItBegin.mpBegin = 0;
         mItBegin.mpEnd = 0;
-        mItBegin.mpCurrentArrayPtr = 0;
+        void*** volatile& arrayPtr = mItBegin.mpCurrentArrayPtr;
+        arrayPtr = 0;
         mItEnd.mpCurrent = 0;
         mItEnd.mpBegin = 0;
         mItEnd.mpEnd = 0;
@@ -518,7 +519,9 @@ struct WinScrollState {
         mScrollbars[0].scrollbar = 0;
         mScrollbars[0].drawable = 0;
         mScrollX = 0.0f;
-        mScrollY = 0.0f;
+        volatile float& scrollY = mScrollY;
+        scrollY = 0.0f;
+        _ReadWriteBarrier();
         mScrollbars[1].scrollbar = 0;
         mScrollbars[1].drawable = 0;
         mTextExtentX = 0.0f;
@@ -2926,6 +2929,7 @@ EA::UTFWinControls::WinTextEdit::WinTextEdit()
     mColors[5] = 0xffc0c0ff;
     mColors[6] = 0xff00ff00;
     mColors[7] = 0xff000000;
+    _ReadWriteBarrier();
     if (mScroll.mScrollbars[1].drawable != 0) {
         EA::COM::IUnknown32* p = mScroll.mScrollbars[1].drawable;
         mScroll.mScrollbars[1].drawable = 0;
@@ -2937,6 +2941,7 @@ EA::UTFWinControls::WinTextEdit::WinTextEdit()
         p->Release();
     }
     mScroll.mScrollbars[1].enabled = 0;
+    _ReadWriteBarrier();
     if (mScroll.mScrollbars[0].drawable != 0) {
         EA::COM::IUnknown32* p = mScroll.mScrollbars[0].drawable;
         mScroll.mScrollbars[0].drawable = 0;

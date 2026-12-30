@@ -11,3 +11,4 @@
 ../src/game/SPGonzago/SPCivComm.cpp  ??0cEventLogCommManager@@QAE@XZ  00cfecc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCivComm.cpp  ?IsAllied@@YA_NPAVcCivilization_s00cf_e160@SP@@@Z  00cfe930  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCivComm.cpp  ?GetTributeAmount@SP@@YAHPAUCStub@@PAUCityObj@@@Z  00cfe820  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCivComm.cpp  ?DoCivCommAction@SP@@YAXABHPAUcGameData_s00cf_eeb0@@PAUCityObj@@@Z  00cfeeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

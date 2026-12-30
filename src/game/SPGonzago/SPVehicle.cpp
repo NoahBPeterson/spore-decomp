@@ -4511,8 +4511,8 @@ __declspec(noinline) float* CStub::FUN_00c9fdc0(float* out)
         return out;
     }
     Rec3C_s00c9_fdc0* p = *(Rec3C_s00c9_fdc0* volatile*)((char*)this + 0x22c);
-    out[0] = (p - 1)->x;
     p -= 1;
+    out[0] = p->x;
     out[1] = p->y;
     out[2] = p->z;
     return out;
@@ -8823,7 +8823,7 @@ __declspec(noinline) void __fastcall FUN_00caa900(cVehicle_s00caa610* this_)
     if (p != vec->mpEnd) {
         cRefObj24_s00caa610* obj = p->mpObj;
         if (obj != 0) {
-            p->mpObj = 0;
+            this_->m_slotsB68.mpBegin->mpObj = 0;
             obj->v004();
         }
     }

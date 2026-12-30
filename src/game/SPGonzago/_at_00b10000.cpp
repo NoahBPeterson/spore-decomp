@@ -3369,10 +3369,14 @@ struct cB3d4d0 {
     int m2c;
 };
 static __forceinline cB3d4d0* GetB3d4d0() { return (cB3d4d0*)SP::TribeRelationshipManager(); }  // 0x00b3d4d0
-struct cInputHandler_b19290 : IActor { char pad[0x110 - 4]; int m110; };
+struct cInputHandler_b19290 : IActor {
+  char pad[0x110 - 4];
+  int m110;
+  bool OnKey(int key, int mod);
+};
 
 // @ 0x00b19290
-bool __fastcall OnKey_s00b19290(void* self, int key, int mod) {
+bool cInputHandler_b19290::OnKey(int key, int mod) {
   FUN_00b3d280();
   InputEvent ev;
   Vec3 tmp;
@@ -3380,12 +3384,11 @@ bool __fastcall OnKey_s00b19290(void* self, int key, int mod) {
   switch (key) {
     case 0x50:
     case 0xc0:
-      if (mod == 0 && ((cInputHandler_b19290*)self)->m110 <= 0) {
+      if (mod == 0 && m110 <= 0) {
         cGameTimeManager* gtm = GameTimeManager();
         int n = gtm->GetPauseGateCount(0x4bf38a4);
         if (n <= 0) {
-          u8 v = ~GameTimeManager()->mPaused & 1;
-          ((cPropertyList*)SP::sAppProperties)->SetBoolProperty(0x387d0a8, v);
+          SP::sAppProperties->SetBoolProperty(0x387d0a8, ~GameTimeManager()->mPaused & 1);
           cGameTimeManager* gtm2 = GameTimeManager();
           gtm2->TogglePauseGate(0x4bf38a8);
           return true;
@@ -3411,7 +3414,7 @@ bool __fastcall OnKey_s00b19290(void* self, int key, int mod) {
       break;
   }
   IObj* e = GetRoot()->Get34();
-  ((IActor*)self)->Fn12(4, key, e, &tmp, PawnFlags(e), mod);
+  Fn12(4, key, e, &tmp, PawnFlags(e), mod);
   ev.key = key;
   ev.e1 = 0;
   ev.e0 = 0;

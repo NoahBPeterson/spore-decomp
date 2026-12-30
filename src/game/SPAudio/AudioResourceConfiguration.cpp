@@ -1364,7 +1364,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
     if (v.mTypeId != 0)
         v = kEmptyVariant;
     bool result = EA::IO::ReadUint16(reader, &v.mTypeId, 1, 0) && EA::IO::ReadUint16(reader, &v.mFlags, 1, 0);
-    if ((v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) == 0) {
+    if (!(v.mFlags & EA::Variant::kfCArray) && !(v.mFlags & EA::Variant::kfRawPointer)) {
         switch (v.mTypeId) {
         case EA::Variant::kTypeBool:
             result = result && EA::IO::ReadBool8(reader, (bool*)&v);
