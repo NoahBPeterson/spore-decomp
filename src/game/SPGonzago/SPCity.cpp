@@ -1423,7 +1423,7 @@ struct cCityCreature {
     __forceinline int AddRef() { return ((S_00a02c30*)this)->f(); }
     __forceinline int Release() { return ((cAnimatingCreature_s00a0_4d20*)this)->Release(); }
     __forceinline void SetTurnRate(int rate) { ((cAnimatingCreature_s00a0_4c80*)this)->SetTurnRate(rate); }
-    void FUN_00a047d0(u8 a);                           // 0x00a047d0
+    void Teleport(u8 a);                           // 0x00a047d0
     void SetColor(const CreatureColor& color) {
         float& r = mColor.r; float& g = mColor.g; float& b = mColor.b; float& a = mColor.a;
         r = color.r; g = color.g; b = color.b; a = 1.0f;
@@ -6838,7 +6838,7 @@ struct Sim_s00bd70b0 {
     int   FUN_00bd7ca0(int p2);
     void  FUN_00bd7d10(int p2, float p3);
     void  FUN_00bd7f70(int* p2, float* p3);
-    bool  FUN_00bd7fc0(int p2);
+    bool  ReadyToBuy(int p2);
     bool  FUN_00bd7c60(int p1);
     void** mpVtable;
     unsigned int mUnknown04[(0x758 - 4) / 4];
@@ -10205,7 +10205,7 @@ void CStub::FUN_00bdbc20(int* modelKey)
     int poseHandle = mCityCreature->PlayAnimation(0x8ff6177c, 0);
     mCityCreature->SetAnimationSpeed(poseHandle, kEmitScale);
     m7b4 = mCityCreature->PlayAnimation(0x64be2be, 0);
-    mCityCreature->FUN_00a047d0(1);
+    mCityCreature->Teleport(1);
 }
 
 // Declarations the functions below use (from _at_00bd0000.cpp).
@@ -15576,12 +15576,13 @@ struct AgentCombatant {
 };
 struct AgentBody : cNoun_s00be4c00 { u32 pad[(0x588 - sizeof(cNoun_s00be4c00)) / 4]; };
 struct CityAgent : AgentBody, AgentCombatant {};   // the combatant interface lives at +0x588
+// The conversion to the combatant interface is written out: a null check before and one after the offset is added.
 __forceinline cNoun_s00be4c00* CastAgent(CityAgent* agent)
 {
-  AgentCombatant* combatant = 0;
-  if (agent)
-    combatant = agent;
-  return combatant ? combatant->AsNoun(0x436f315) : 0;
+  char* combatant = (char*)agent;
+  if (combatant)
+    combatant += sizeof(AgentBody);
+  return combatant ? ((AgentCombatant*)combatant)->AsNoun(0x436f315) : 0;
 }
 __forceinline SP::cGameData* Data(cNoun_s00be4c00* n) { return (SP::cGameData*)n; }
 __forceinline bool IsEmpty(cSlotVec* v) { return v->begin == v->end; }
@@ -15665,10 +15666,11 @@ void __fastcall FUN_00be4c00(cRaidBeh* self, void* dummy)
   cSlotVec* visitors = &o->slot354;
   EmptyTag tag;
   while (!IsEmpty(&o->slot354)) {
-    cNoun_s00be4c00* agent = (cNoun_s00be4c00*)*visitors->begin;
-    u32* it = visitors->begin;
-    CityAgent* source = (CityAgent*)*it;
-    if (it != visitors->end && (agent != 0 || (agent = CastAgent(source)) != 0)) {
+    u32* next = visitors->begin;
+    ++next;
+    CityAgent* visitor = (CityAgent*)*visitors->begin;
+    cNoun_s00be4c00* agent = visitor;
+    if (next - 1 != visitors->end && (visitor != 0 || (agent = CastAgent((CityAgent*)next[-1])) != 0)) {
       o->circle4b4.RemoveAgent(agent);
       ::SP::NounManager()->RemoveNoun(Data(agent));
       EraseAgent(visitors, &agent, tag);

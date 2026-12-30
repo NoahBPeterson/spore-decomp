@@ -2,6 +2,7 @@
 // for the background grids of one tiling level, drives their tiling effect: alpha 0 stops and drops the effect,
 // anything else creates it on first use (centred on and sized to the grid block's extents) and sets its alpha.
 
+#include <float.h>
 #include "cSPVector3.h"
 #include "cSPBoundingBox.h"
 #include "cSPTransform.h"
@@ -9,6 +10,7 @@
 #include "SP/cBlockCoord.h"
 #include "SP/cLevelGrid.h"
 #include "SP/cObjectPool.h"
+#include "SPEngine/RefPtr.h"
 #include "EA/UTFWin/CustomWinProc.h"
 
 namespace rw { namespace math { namespace fpu {
@@ -87,10 +89,19 @@ struct FoodView_s00e5e2c0 {
 struct GridView_s00e5e2c0 {
     char pad_0000[0x38];
     GridPool_s00e5e2c0 mGridSquares;   // +0x38 (SP::cLevelGrid)
-    char pad_0054[0x514c - 0x54];
+    char pad_0054[0x40fc - 0x54];
+    int mForegroundTree;                     // +0x40fc
+    int mBackgroundTree;                     // +0x4100
+    char pad_4104[0x4114 - 0x4104];
+    int mForegroundWorld;                    // +0x4114  resource handle
+    int mBackgroundWorld;                    // +0x4118  resource handle
+    char pad_411c[0x514c - 0x411c];
     float mZoomLevel;                        // +0x514c
     char pad_5150[0x5190 - 0x5150];
     FoodView_s00e5e2c0* mpSaveGame;      // +0x5190
+
+    int Tree(int layer) const { return layer == 1 ? mBackgroundTree : mForegroundTree; }
+    int World(int layer) const { return layer == 1 ? mBackgroundWorld : mForegroundWorld; }
 };
 
 struct EffectsView_s00e5e2c0 {
@@ -109,6 +120,29 @@ extern int g_1483e60;            // 0x01483e60 level for food progression 1000
 extern const float kOne_1485720, kHalf_1471064, kQuarter_13eb8a0, kEighth_1486d94, kSixteenth_13f115c,
                    k32nd_140e964;
 
+extern "C" void* FUN_00e4cc40(int id, void* out);   // 0x00e4cc40  the record of a resource handle
+void __fastcall FUN_00e82130(int* ref);            // 0x00e82130  release
+
+// Places the markers of a list in a box (dev: SP::sGenPopulate). noalias (a codegen lever, it does spawn cells):
+// the caller's box must not count as escaping. Presumably the original compiler saw that from the callee's body.
+struct cExtents_s00e5fb50;
+__declspec(noalias) void FUN_00e7c500(float count, int layer, int level, int tree, const cExtents_s00e5fb50* bounds,
+                                      int markers, int a7);   // 0x00e7c500
+
+// The marker lists of a world: which one goes on which level, on start tiles or on the others.
+struct cWorldEntry {
+    int mMarkers;       // +0x00  key of the marker list
+    bool mStartTile;    // +0x04
+    int mLevel;         // +0x08  -1 for any level
+};
+struct cWorldList {
+    int mCount;
+    const cWorldEntry* mpEntries;
+};
+struct cWorldRef : EngineRefPtr {
+    __forceinline ~cWorldRef() { FUN_00e82130((int*)this); }
+};
+
 namespace SP {
 
 struct IEffectsT_s00628450;
@@ -116,7 +150,7 @@ void CreateEffectSafe(IEffectsT_s00628450* world, unsigned int effectId, int ins
 
 // The bodies of 0x00e4ee60 and 0x00e51ff0 are here because they are defined earlier in the original translation unit,
 // so the caller below is compiled knowing they leave every xmm register alone.
-int __fastcall sGetSourceLevel(int, int foodProgression)
+static __declspec(noinline) int __fastcall sGetSourceLevel(int, int foodProgression)
 {
     if (foodProgression == 1000) return g_1483e60;
     int i = 0;
@@ -197,6 +231,31 @@ void sUpdateTileBackground(const unsigned int& effect, float alpha, int tilingGr
                 tilingEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, &alpha, 1);
             }
         }
+    }
+}
+
+// Fills one grid block with the markers its layer's world has for the current level.
+// @ 0x00e7c6c0
+void GridPopulate(const cLevelGrid* grid, int a2)
+{
+    cSPBoundingBox box;
+    box.mMin = cSPVector3(FLT_MAX, FLT_MAX, FLT_MAX);
+    box.mMax = cSPVector3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+    sBlockCoordGetExtents(grid->block, box, false);
+
+    const GridView_s00e5e2c0* const game = reinterpret_cast<const GridView_s00e5e2c0*>(gCellGame);
+    const int tree = game->Tree(grid->block.layer);
+    const int world = game->World(grid->block.layer);
+    const int level = sGetSourceLevel(0, game->mpSaveGame->mFoodProgression);
+    cWorldRef ref;
+    const cWorldList* const list = (const cWorldList*)FUN_00e4cc40(world, &ref);
+    for (int i = 0; i < list->mCount; ++i) {
+        if (grid->block.startTile != list->mpEntries[i].mStartTile)
+            continue;
+        const cWorldEntry* const entry = &list->mpEntries[i];
+        if (entry->mLevel == -1 || entry->mLevel == level)
+            FUN_00e7c500(1.0f, grid->block.layer, grid->block.level, tree,
+                         reinterpret_cast<const cExtents_s00e5fb50*>(&box), entry->mMarkers, a2);
     }
 }
 

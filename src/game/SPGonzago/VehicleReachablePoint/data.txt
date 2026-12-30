@@ -1,0 +1,2 @@
+01699b08 gVehicleInvalidPosition
+0169a280 gVehicleTwoPi

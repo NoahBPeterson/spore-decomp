@@ -58,7 +58,7 @@ using SP::cVarListSerializer;
 namespace Simulator { struct AttrSlot; }
 struct P;
 struct cPlanet_s00c8_30f0 {  // defined in SPGonzago/_at_00c709d0_b.cpp
-    int FUN_00c70fd0(int);  // 0x00c70fd0
+    int SpiceToPickup(int);  // 0x00c70fd0
     int GetTechLevel();     // 0x00c70e00
 };
 struct W00e1c7f0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -2912,7 +2912,7 @@ int RaidPlunderEvent::Update(int dt)
             uint32_t rounded = (uint32_t)acc;
             if (rounded != 0) {
                 *(float*)((char*)this + 0x210) = acc - (float)rounded;
-                ((::cPlanet_s00c8_30f0*)((SP::cSPMission*)mi)->GetTargetPlanet())->FUN_00c70fd0((int)rounded);
+                ((::cPlanet_s00c8_30f0*)((SP::cSPMission*)mi)->GetTargetPlanet())->SpiceToPickup((int)rounded);
             }
         }
     }

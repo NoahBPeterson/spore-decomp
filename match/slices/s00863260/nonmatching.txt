@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   [equivalence verdict]
-00863d50 228 FUN_00863d50: complete; COM marker reader, direct src[3] callbacks and ECX-preserving skip_input_data shim [equiv PASS: 441/600]

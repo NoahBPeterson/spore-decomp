@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008c21c0  809  complete T2K_CastRaysOfLightAndDarkness (two-pass edge scan over an a5-pixel region: normalise the top byte, per-pass build the row/column spans, open/close runs at the 0x80000000 edge bit and merge the run with the low/high colour masks selected by the sel+1 mode byte, then clamp and requantise the top byte); the target/colour struct is passed in eax (custom register ABI), so the frame and every local spill differ [equiv UNSUPPORTED: original reads eax at entry, custom/LTCG register ABI]

@@ -4050,8 +4050,9 @@ int Scenario9::f46450(int param)
     {
         int idv = mpManager->slots.mNextId;
         int id = idv;
-        mpManager->slots.mNextId = id + 1;
+        mpManager->slots.mNextId = idv + 1;
         State* s2 = mpManager;
+        idv = id;
         Slot* ns = s2->slots.Find(&idv);
         BlobE90 a;
         ns->FUN_00dfee80((ns_f455e0::Slot *)a.FUN_00f2d260());

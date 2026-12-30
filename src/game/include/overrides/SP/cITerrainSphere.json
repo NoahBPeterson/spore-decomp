@@ -1,0 +1,33 @@
+{
+  "SP::cITerrainSphere": {
+    "vtable_insert_unlocated": true,
+    "vtable_insert": [
+      {
+        "before_dev_slot": 16,
+        "count": 1,
+        "evidence": "retail SP::cTerrainSphere vtable 0x01490be8: slot 16 = 0x00f99980 takes no argument; ClearDirty(bool) 0x00fa0e10, Dirty 0x00fa0e40, IsDirty 0x00fa0e60 and AddModelFootprint 0x00fa6c60 follow at slots 17, 18, 19 and 21"
+      },
+      {
+        "before_dev_slot": 22,
+        "count": 1,
+        "evidence": "retail SP::cTerrainSphere vtable 0x01490be8: slot 23 = 0x00f975d0 looks up a footprint by its number, between RemoveModelFootprint 0x00fa5040 (slot 22) and ClearModelFootprints 0x00fa6ec0 (slot 24)"
+      },
+      {
+        "before_dev_slot": 24,
+        "count": 2,
+        "evidence": "retail SP::cTerrainSphere vtable 0x01490be8: slots 26 and 27 = 0x00fa5580 and 0x00f97700, erase and look up of one player modification, between AddPlayerModification 0x00fa7220 (slot 25) and ClearPlayerModifications 0x00fa73c0 (slot 28)"
+      },
+      {
+        "before_dev_slot": 30,
+        "count": 1,
+        "evidence": "retail SP::cTerrainSphere vtable 0x01490be8: slot 34 = 0x00f96840 calls slots 28, 24 and 33 in turn; AddToRenderer 0x00f9fef0 follows at slot 35"
+      },
+      {
+        "before_dev_slot": 32,
+        "count": 1,
+        "evidence": "retail SP::cTerrainSphere vtable 0x01490be8: slot 37 = 0x00f968b0 takes a renderer like slots 35 and 36; SetPlanetVisible(bool) 0x00f96900 follows at slot 38, AddModelsAndEffects 0x00fa7010 at slot 42 and RemoveDecalSegList(void*) 0x00f988f0 at slot 47"
+      }
+    ],
+    "evidence": "vtable only; cPlanetModel::CreateRoad 0x00b8d420 calls AddDecalSegList through +0xb8 (slot 46)"
+  }
+}

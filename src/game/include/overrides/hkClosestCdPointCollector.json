@@ -1,0 +1,17 @@
+{
+  "hkClosestCdPointCollector": {
+    "decl_overrides": [
+      {
+        "decl": "virtual ~hkClosestCdPointCollector()",
+        "replace": "virtual ~hkClosestCdPointCollector() {}",
+        "evidence": "retail inlines it: 0x00b52690 builds the collector on its stack (vtable 0x013ef52c) and has no destructor call or code at its end"
+      },
+      {
+        "decl": "hkRootCdPoint const & getHit() const",
+        "replace": "hkClosestCdPointCollector() { m_hitPoint.m_rootCollidableA = 0; m_hitPoint.m_contact.m_separatingNormal.w = 3.40282e+38f; m_earlyOutDistance = 3.40282e+38f; }\n  hkRootCdPoint const & getHit() const { return m_hitPoint; }",
+        "evidence": "retail inlines it: 0x00b52690 builds the collector on its stack (vtable 0x013ef52c) and stores 0 to m_rootCollidableA and FLT_MAX to m_separatingNormal.w and m_earlyOutDistance with no constructor call; the hit is read directly"
+      }
+    ],
+    "evidence": "declaration overrides; m_hitPoint is aligned to 16 like every Havok vector, which puts it at the listed offset 0x10 and makes the class 0x40 bytes (0x00b52690 reads the hit distance at +0x2c and m_rootCollidableA at +0x30)"
+  }
+}

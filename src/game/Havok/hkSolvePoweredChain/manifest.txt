@@ -1,0 +1,1 @@
+../src/game/Havok/hkSolvePoweredChain.cpp  _hkSolvePoweredChain  010b3b20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

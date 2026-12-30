@@ -35,10 +35,10 @@ struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned*, const unsigned&);  // 0x004558a0
 };
-struct cPlanet_s00c8_30f0 { cPlanet_s00c8_30f0* FUN_00c71430(int, char); };
+struct cPlanet_s00c8_30f0 { cPlanet_s00c8_30f0* PlanetFlagSet(int, char); };
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     int FUN_00c710c0();                  // 0x00c710c0
-    __forceinline VPlanet* FUN_00c71430(int i, char on) { return (VPlanet*)((cPlanet_s00c8_30f0*)this)->FUN_00c71430(i, on); }   // 0x00c71430
+    __forceinline VPlanet* PlanetFlagSet(int i, char on) { return (VPlanet*)((cPlanet_s00c8_30f0*)this)->PlanetFlagSet(i, on); }   // 0x00c71430
 };
 struct cPlanet_s00c7_1030 {  // defined in SPGonzago/SmallFunctions.cpp
     void GetItem();  // 0x00c71030
@@ -481,7 +481,7 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
     EventLog()->ModifyEventText(mEventID, text.mpBegin);
     mEventIDList.push_back((uint32_t)mEventID);
 
-    ((::VPlanet*)mpActivePlanet)->FUN_00c71430(3, (char)1);
+    ((::VPlanet*)mpActivePlanet)->PlanetFlagSet(3, (char)1);
     mpActivePlanet->mPendingEventCount++;
     text.Release();
     return ok;

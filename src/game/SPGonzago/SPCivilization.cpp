@@ -128,7 +128,7 @@ struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
 };
 struct Sim {  // defined in SPGonzago/SPCity.cpp
     void sub_be9850(unsigned int, float);  // 0x00be9850
-    bool FUN_00bd7fc0(int);  // 0x00bd7fc0
+    bool ReadyToBuy(int);  // 0x00bd7fc0
 };
 struct cGameData {  // defined in SPGonzago/_at_00bf0000.cpp
     void* func40h();  // 0x00bf23d0
@@ -390,7 +390,7 @@ public:
     // Functions at fixed addresses, declared as members of the placeholder class so cl emits
     // `call rel32` with `this` already in ecx (docs/codegen.md 11 / matching.md).
     cNounEntity*   FUN_00bd84e0();           // 0x00bd84e0
-    bool  FUN_00bd7fc0(int pid) { return ((Sim*)this)->FUN_00bd7fc0(pid); }
+    bool  ReadyToBuy(int pid) { return ((Sim*)this)->ReadyToBuy(pid); }
 };
 class cCivilization : public RCObject
 {
@@ -1508,7 +1508,7 @@ void cCivilization::FUN_00bf1170()
         int m = (int)(o->mCitiesEnd - o->mCitiesBegin);
         for (int j = 0; j < m; ++j) {
             Sim* c = (Sim*)o->mCitiesBegin[j];
-            if (c->FUN_00bd7fc0(GetPoliticalID()))
+            if (c->ReadyToBuy(GetPoliticalID()))
                 c->sub_be9850(GetPoliticalID(), 0.0f);
         }
     }
