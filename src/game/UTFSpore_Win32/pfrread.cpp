@@ -1880,24 +1880,24 @@ static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs)
 
             for (int i = 0; i < nRun; ++i) {
                 runs += 2;
-                int s0 = (arrA[i * 2] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]));
+                arrA[i * 2] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]);
                 int ox, oy;
                 if (setIdx == 0) {
-                    TransformPoint(pfr, s0 << 16, 1, &ox, &oy);
+                    TransformPoint(pfr, arrA[i * 2] << 16, 1, &ox, &oy);
                     arrA[i * 2] = (int16)(ox >> 16);
                 } else {
-                    TransformPoint(pfr, 1, s0 << 16, &ox, &oy);
+                    TransformPoint(pfr, 1, arrA[i * 2] << 16, &ox, &oy);
                     arrA[i * 2] = (int16)(oy >> 16);
                 }
                 arrB[nAdv] = pfr->glyph->pointCount;
 
                 runs += 2;
-                int s1 = (arrA[i * 2 + 1] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]));
+                arrA[i * 2 + 1] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]);
                 if (setIdx == 0) {
-                    TransformPoint(pfr, s1 << 16, 1, &ox, &oy);
+                    TransformPoint(pfr, arrA[i * 2 + 1] << 16, 1, &ox, &oy);
                     arrA[i * 2 + 1] = (int16)(ox >> 16);
                 } else {
-                    TransformPoint(pfr, 1, s1 << 16, &ox, &oy);
+                    TransformPoint(pfr, 1, arrA[i * 2 + 1] << 16, &ox, &oy);
                     arrA[i * 2 + 1] = (int16)(oy >> 16);
                 }
                 nAdv += 2;
@@ -1910,18 +1910,7 @@ static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs)
         if (setIdx != 0)
             break;
         outline->mwCountY += (int16)nAdv;
-        if ((uintptr_t)outline & 0x100)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else if ((uintptr_t)outline & 0x200)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else if ((uintptr_t)outline & 0x400)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else if ((uintptr_t)outline & 0x800)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else if ((uintptr_t)outline & 0x1000)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
+        arrA = outline->mpStrokeX1 + outline->mwCountY1;
         arrB = outline->mpStrokeX1Out + outline->mwCountY1;
         setIdx = 1;
     }
