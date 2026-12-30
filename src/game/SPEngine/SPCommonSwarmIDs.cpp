@@ -31,6 +31,10 @@ struct Matrix3 {
 };
 extern Vec3 g_DefaultOffset;             // 0x016c7440
 extern Matrix3 g_IdentityMatrix;         // 0x016c741c
+struct Row3 {
+    float x, y, z;
+    Row3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
 struct TransformPod {                    // same layout as Transform, no constructor
     uint16_t mnFlags;
     uint16_t mnCount;
@@ -149,8 +153,10 @@ struct Entry {                // 0x50 bytes
     Entry& operator=(const Entry& o);    // 0x00ebbc10
     __forceinline ~Entry()
     {
-        if (effect2) effect2->Release();
-        if (effect1) effect1->Release();
+        EffectHandle* const secondary = effect2;
+        if (secondary) secondary->Release();
+        EffectHandle* const primary = effect1;
+        if (primary) primary->Release();
     }
 };
 
@@ -240,6 +246,17 @@ struct Effects {
 extern Vec3 g_DefaultOffset;             // 0x016c7440
 extern Matrix3 g_IdentityMatrix;         // 0x016c741c
 
+// vector helpers as retail inlines them
+static __forceinline void Set(Vec3& out, float x, float y, float z) { out.x = x; out.y = y; out.z = z; }
+static __forceinline Vec3 Cross(const Vec3& a, const Vec3& b)
+{
+    Vec3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+
 // @ 0x00ebe3e0
 void Effects::Tick(float dt)
 {
@@ -252,99 +269,132 @@ void Effects::Tick(float dt)
     do {
         bool kill = noEffects;
         float el = (float)((SP::cSPTimer*)&e->timer)->GetElapsedTime() * 0.001f;
-        EffectDef* d = e->def;
-        if (e->state == 0) {
-            if (el > d->startDelay) {
+        switch (e->state) {
+        case 0:
+            if (el > e->def->startDelay) {
                 ((SP::cSPTimer*)&e->timer)->Restart();
                 e->state = 1;
             }
-        } else if ((unsigned)(e->state - 1) < 2) {
-            if (el > d->lifetime)
+            break;
+        case 1:
+        case 2:
+            if (el > e->def->lifetime)
                 kill = true;
+            break;
         }
 
-        if (d->type == 1) {
+        switch (e->def->type) {
+        case 1: {
             Vec3 n;
-            if (d->followFocus) {
-                Vec3 tgt, unused;
-                GetFocusPoint(&tgt, &unused);
-                float dx = tgt.x - e->pos.x;
-                float dy = tgt.y - e->pos.y;
-                float dz = tgt.z - e->pos.z;
-                float inv = 1.0f / sqrtf((dx * dx + (dy * dy + dz * dz)) + 1e-8f);
-                float k = d->accel;
-                n.x = k * (inv * dx);
-                n.y = (dy * inv) * k;
-                n.z = (dz * inv) * k;
-            } else if (d->useLibrary) {
+            const Vec3& pos = e->pos;
+            const Vec3& vel = e->vel;
+            if (e->def->followFocus) {
+                Vec3 target, unused;
+                GetFocusPoint(&target, &unused);
+                Vec3 offset;
+                offset.x = target.x - pos.x;
+                offset.y = target.y - pos.y;
+                offset.z = target.z - pos.z;
+                const float inverse = 1.0f / sqrtf(offset.x * offset.x + (offset.y * offset.y + offset.z * offset.z) + 1e-8f);
+                const float x = inverse * offset.x;
+                const float y = offset.y * inverse;
+                const float z = offset.z * inverse;
+                const float& accel = e->def->accel;
+                n.x = accel * x;
+                n.y = y * accel;
+                n.z = z * accel;
+            } else if (e->def->useLibrary) {
                 EffectLibrary* lib = ((EffectsManager*)SP::EffectsManager())->GetLibrary(0x354a47b, 0);
                 Vec3 tmp;
                 const Vec3* q = lib->GetDirection(&tmp, &e->pos);
-                n.x = q->x * 50.0f;
-                n.y = q->y * 50.0f;
-                n.z = q->z * 50.0f;
+                Set(n, q->x * 50.0f, q->y * 50.0f, q->z * 50.0f);
             } else {
-                float px = e->pos.x;
-                float inv = 1.0f / sqrtf((e->pos.y * e->pos.y + px * px) + e->pos.z * e->pos.z);
-                Vec3 u;
-                u.x = px * inv;
-                u.y = e->pos.y * inv;
-                u.z = e->pos.z * inv;
-                Vec3 qtmp;
-                const Vec3* q = OrthogonalVector(&qtmp, &u);
-                float inv2 = 1.0f / sqrtf((q->x * q->x + q->y * q->y) + q->z * q->z);
-                Vec3 w;
-                w.x = q->x * inv2;
-                w.y = q->y * inv2;
-                w.z = q->z * inv2;
-                Vec3 c;
-                c.x = w.z * u.y - w.y * u.z;
-                c.y = u.z * w.x - w.z * u.x;
-                c.z = w.y * u.x - u.y * w.x;
-                float inv3 = 1.0f / sqrtf(c.y * c.y + (c.z * c.z + c.x * c.x));
-                Vec3 cn;
-                cn.x = inv3 * c.x;
-                cn.y = c.y * inv3;
-                cn.z = c.z * inv3;
+                Vec3 up;
+                {
+                    const float inverse = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
+                    up.x = pos.x * inverse;
+                    up.y = pos.y * inverse;
+                    up.z = pos.z * inverse;
+                }
+                Vec3 tmp;
+                const Vec3* q = OrthogonalVector(&tmp, &up);
+                Vec3 side;
+                {
+                    const float inverse = 1.0f / sqrtf(q->x * q->x + q->y * q->y + q->z * q->z);
+                    side.x = q->x * inverse;
+                    side.y = q->y * inverse;
+                    side.z = q->z * inverse;
+                }
+                const Vec3 cross = Cross(up, side);
+                Vec3 forward;
+                {
+                    const float inverse = 1.0f / sqrtf(cross.y * cross.y + (cross.x * cross.x + cross.z * cross.z));
+                    forward.x = inverse * cross.x;
+                    forward.y = cross.y * inverse;
+                    forward.z = cross.z * inverse;
+                }
                 float r[2];
                 RandomDiskPoint(r);
-                Vec3 dd;
-                dd.x = r[0] * w.x + r[1] * cn.x;
-                dd.y = w.y * r[0] + r[1] * cn.y;
-                dd.z = w.z * r[0] + r[1] * cn.z;
-                float k = d->accel * 0.3f;
-                float inv4 = 1.0f / sqrtf((dd.y * dd.y + (dd.z * dd.z + dd.x * dd.x)) + 1e-8f);
-                n.x = e->vel.x + ((inv4 * dd.x) * k) * dt;
-                n.y = e->vel.y + ((dd.y * inv4) * k) * dt;
-                n.z = e->vel.z + ((dd.z * inv4) * k) * dt;
+                Vec3 push;
+                push.x = r[0] * side.x + r[1] * forward.x;
+                push.y = side.y * r[0] + r[1] * forward.y;
+                push.z = side.z * r[0] + r[1] * forward.z;
+                const float k = e->def->accel * 0.3f;
+                const float inverse = 1.0f / sqrtf(push.y * push.y + (push.x * push.x + push.z * push.z) + 1e-8f);
+                Vec3 step;
+                step.x = inverse * push.x;
+                step.y = push.y * inverse;
+                step.z = push.z * inverse;
+                Vec3 force;
+                force.x = step.x * k;
+                force.y = step.y * k;
+                force.z = step.z * k;
+                Set(n, vel.x + force.x * dt, vel.y + force.y * dt, vel.z + force.z * dt);
             }
-            float tx = dt * e->vel.x + e->pos.x;
-            float ty = e->vel.y * dt + e->pos.y;
-            float tz = e->vel.z * dt + e->pos.z;
-            float inv5 = 1.0f / sqrtf(tx * tx + (tz * tz + ty * ty));
-            float rad = e->radius;
-            e->pos.x = rad * (inv5 * tx);
-            e->pos.y = rad * (ty * inv5);
-            e->pos.z = rad * (tz * inv5);
-            e->vel = n;
-        } else if ((unsigned)(d->type - 2) < 2) {
+            Vec3 moved;
+            moved.x = pos.x + dt * e->vel.x;
+            moved.y = pos.y + e->vel.y * dt;
+            moved.z = pos.z + e->vel.z * dt;
+            {
+                const float inverse = 1.0f / sqrtf(moved.y * moved.y + (moved.x * moved.x + moved.z * moved.z));
+                Vec3 direction;
+                direction.x = inverse * moved.x;
+                direction.y = moved.y * inverse;
+                direction.z = moved.z * inverse;
+                const float& radius = e->radius;
+                e->pos.x = radius * direction.x;
+                e->pos.y = radius * direction.y;
+                e->pos.z = radius * direction.z;
+            }
+            const Vec3 velocity = n;
+            e->vel = velocity;
+            break;
+        }
+        case 2:
+        case 3: {
             Vec3 tmp;
             const Vec3* s = ((PlanetModel*)SP::PlanetModel())->SnapToSurface(&tmp, &e->pos);
-            e->pos.x = s->x;
-            e->pos.y = s->y;
-            e->pos.z = s->z;
+            e->pos = *s;
+            break;
+        }
         }
 
         TransformPod xf;
         xf.mnFlags = 0;
         xf.mnCount = 0;
-        xf.mOffset = g_DefaultOffset;
         xf.mfScale = 1.0f;
-        xf.mRotation = g_IdentityMatrix;
+        const float* m = g_IdentityMatrix.m;
+        Row3 row0(m[0], m[1], m[2]);
+        Row3 row1(m[3], m[4], m[5]);
+        Row3 row2(m[6], m[7], m[8]);
+        Row3* rows = (Row3*)xf.mRotation.m;
+        rows[0] = row0;
+        rows[1] = row1;
+        rows[2] = row2;
         xf.mOffset = e->pos;
         xf.mnFlags = 4;
         xf.mnCount = 1;
-        xf.mfScale = d->scale;
+        xf.mfScale = e->def->scale;
         xf.mnCount = 2;
         Quat qtmp;
         Quat* q = (Quat*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&qtmp, &e->pos);
