@@ -41,3 +41,4 @@
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?IKSolveSpineAlphas@nSPCreatureAnim@mig_s009f3390@@YAXPAUcreature_instance_data_s009f_3390@12@H@Z  009f3390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?IKSolveParticles@@YGXPAUIKContext@@PAUBody@@@Z  009f2a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?IKFinishGoals@nSPCreatureAnim@mig_s009e9430@@YAXPAUcreature_instance_data_s009e_9430@12@PAUcreature_body_instance_data_s009e_9430@12@@Z  009e8860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?AddCrossConstraints@nSPCreatureAnim@mig_s009f41b0@@YAKPAUcreature_instance_data_s009f_41b0@12@PAUcreature_body_instance_data_s009f_41b0@12@K@Z  009f41b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
