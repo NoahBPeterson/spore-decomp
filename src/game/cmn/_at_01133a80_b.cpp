@@ -354,6 +354,32 @@ void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, rw::audio::core:
 
 // @ 0x01134700  Pcm16Big decoder create event
 
+struct BitReader {
+    uint8_t  pad0[0x20];
+    uint8_t* mRead;
+    uint8_t  pad24[8];
+    uint32_t mBits;
+    int      mCnt;
+    uint32_t GetBitsB(int n);
+};
+
+// @ 0x01134a60
+uint32_t BitReader::GetBitsB(int n)
+{
+    while (mCnt < n) {
+        uint8_t b = *mRead;
+        uint32_t term = (uint32_t)b << (0x18 - mCnt);
+        uint8_t* p = mRead + 1;
+        mBits |= term;
+        mRead = p;
+        mCnt = mCnt + 8;
+    }
+    mCnt -= n;
+    uint32_t result = mBits >> (0x20 - n);
+    mBits <<= n;
+    return result;
+}
+
 extern const __m128 g_14a7f00;  // 0x014a7f00  1 / 32768 in each lane
 // 0x01134740 (source in match/slices/s01133a80/s01133a80.cpp)  big-endian 16-bit samples -> float
 void __cdecl FUN_01134740(int first, int count, uint16_t* source, float* out, int stride);
@@ -383,18 +409,22 @@ void __cdecl FUN_01134880(int count, uint16_t* source, float* out, int stride)
 {
 	const uint16_t* in = source;
 	float* dest = out;
-	int remaining = count;
+	volatile int remaining = count;  // retail's loop keeps the count in memory
+	const __m128 scale = g_14a7f00;
 	__m128 low = _mm_setzero_ps();
 	__m128 high = _mm_setzero_ps();
 
-	for (; remaining >= 8; remaining -= 8)
+	while (remaining >= 8)
 	{
 		low = _mm_cvtpi32_ps(low, LoadSamplePair(in, stride));
 		high = _mm_cvtpi32_ps(high, LoadSamplePair(in, stride));
-		_mm_store_ps(dest, _mm_mul_ps(_mm_shuffle_ps(low, high, 0x44), g_14a7f00));
+		_mm_store_ps(dest, _mm_mul_ps(_mm_shuffle_ps(low, high, 0x44), scale));
 		low = _mm_cvtpi32_ps(low, LoadSamplePair(in, stride));
 		high = _mm_cvtpi32_ps(high, LoadSamplePair(in, stride));
-		_mm_store_ps(dest + 4, _mm_mul_ps(_mm_shuffle_ps(low, high, 0x44), g_14a7f00));
+		_mm_store_ps(dest + 4, _mm_mul_ps(_mm_shuffle_ps(low, high, 0x44), scale));
+		_ReadWriteBarrier();  // both stores come before dest moves on
+		const int left = remaining - 8;
+		remaining = left;
 		dest += 8;
 	}
 	_mm_empty();
@@ -432,31 +462,3 @@ int DecodePcm16BigBlock(Xas1Decoder_011343b0* decoder, SampleBuffer_011343b0* bu
 	decoder->mpSource += decoder->mNumChannels * numSamples * 2;
 	return numSamples;
 }
-
-struct BitReader {
-    uint8_t  pad0[0x20];
-    uint8_t* mRead;
-    uint8_t  pad24[8];
-    uint32_t mBits;
-    int      mCnt;
-    uint32_t GetBitsB(int n);
-};
-
-// @ 0x01134a60
-uint32_t BitReader::GetBitsB(int n)
-{
-    while (mCnt < n) {
-        uint8_t b = *mRead;
-        uint32_t term = (uint32_t)b << (0x18 - mCnt);
-        uint8_t* p = mRead + 1;
-        mBits |= term;
-        mRead = p;
-        mCnt = mCnt + 8;
-    }
-    mCnt -= n;
-    uint32_t result = mBits >> (0x20 - n);
-    mBits <<= n;
-    return result;
-}
-
-
