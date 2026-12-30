@@ -616,6 +616,19 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
 }
 }  // namespace SP
 
+struct StackVec : LimbVectorData { StackVec() {} StackVec(float a, float b, float c) { x = a; y = b; z = c; } };
+static __forceinline StackVec StackAdd(const LimbVectorData& a, const LimbVectorData& b) { return StackVec(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline StackVec StackSub(const LimbVectorData& a, const LimbVectorData& b) { return StackVec(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline StackVec StackMul(const LimbVectorData& a, float s) { return StackVec(a.x * s, a.y * s, a.z * s); }
+static __forceinline StackVec StackNeg(const LimbVectorData& a) { return StackVec(-a.x, -a.y, -a.z); }
+static __forceinline void EraseEffects(cEffectVec_s005b_ccc0& v, cIVisualEffect_s005b_ccc0** first, cIVisualEffect_s005b_ccc0** last) { memcpy(first, last, (char*)v.mpEnd - (char*)last); v.mpEnd -= (last - first); }
+struct ModelRef {
+    cSPEditorModel_s005b_ccc0* mpObject;
+    ModelRef(cSPEditorModel_s005b_ccc0* model) : mpObject(model) { if (mpObject) mpObject->AddRef(); }
+    ~ModelRef() { if (mpObject) mpObject->rc.Release(); }
+    cSPEditorModel_s005b_ccc0* operator->() const { return mpObject; }
+};
+
 // @ 0x005bccc0
 #pragma float_control(precise, off, push)
 namespace SP {
@@ -624,9 +637,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     Block_s005ab7a0* block = mpBlock;
     mX = x;
     mY = y;
-    cSPEditorModel_s005b_ccc0* model = block->mpModel;
-    if (model)
-        model->AddRef();
+    ModelRef model(block->mpModel);
     block = mpBlock;
     LimbVectorData startPos = block->mPosition;
     Mat3 localRot;
@@ -636,26 +647,25 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     SP::GetViewer()->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
 
     block = mpBlock;
-    origin.x = mMouseOffset.x + origin.x;
-    origin.y = mMouseOffset.y + origin.y;
-    origin.z = mMouseOffset.z + origin.z;
+    {
+        const float movedX = mMouseOffset.x + origin.x, movedY = mMouseOffset.y + origin.y, movedZ = mMouseOffset.z + origin.z;
+        origin.x = movedX;
+        origin.y = movedY;
+        origin.z = movedZ;
+    }
     uint32_t flagsA = block->mFlagsA;
     Block_s005ab7a0* oldParent = block->mpParent;
-    uint32_t stacked = 0;
+    bool stacked = false;
     LimbVectorData snapOffset;
     bool attached = ((bool (*)(Block_s005ab7a0*, cSPEditorPileList*, LimbVectorData, LimbVectorData, LimbVectorData*))&SP::EditorUtils::SnapConnectors)(block, &mPileList, origin, dir, &snapOffset);
     bool bit12 = (flagsA >> 12) & 1;
 
-    LimbVectorData cand;
     if (!attached) {
-        cand = startPos;
+        LimbVectorData cand(startPos);
         if (bit12) {
             mMouseOffset = mOriginalMouseOffset;
             // mEffectList.erase(begin, end)
-            cIVisualEffect_s005b_ccc0** first = mEffectList.mpBegin;
-            cIVisualEffect_s005b_ccc0** last = mEffectList.mpEnd;
-            memcpy(first, last, (char*)last - (char*)last);
-            mEffectList.mpEnd -= (last - first);
+            EraseEffects(mEffectList, mEffectList.mpBegin, mEffectList.mpEnd);
             block = mpBlock;
             if (TestFlagBit_s005b(block->mFlagsB, 12) || TestFlagBit_s005b(block->mFlagsB, 13)) {
                 cEffectVec_s005b_ccc0 tmp;
@@ -671,20 +681,15 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
         block = mpBlock;
         hkRigidBody_s005b_ccc0* body = block->mpBody;
 
-        float bbox[6];
-        (((RetailEditorBlock*)block)->*(void (RetailEditorBlock::*)(float*, int, int, int))&RetailEditorBlock::GetBBox)(bbox, 0, 0, 0);
-        float cx = (bbox[0] + bbox[3]) * 0.5f - block->mPosition.x;
-        float cy = (bbox[1] + bbox[4]) * 0.5f - block->mPosition.y;
-        float cz = ((bbox[2] + bbox[5]) * 0.5f + 0.02f) - block->mPosition.z;
-        LimbVectorData T;
-        T.x = origin.x + cx;
-        T.y = origin.y + cy;
-        T.z = origin.z + cz;
-        hkVector4 hp;
-        hp.x = T.x; hp.y = T.y; hp.z = T.z; hp.w = 0.0f;
+        LimbVectorData bbox[2];
+        (((RetailEditorBlock*)block)->*(void (RetailEditorBlock::*)(float*, int, int, int))&RetailEditorBlock::GetBBox)(&bbox[0].x, 0, 0, 0);
+        const StackVec offset = StackSub(StackAdd(StackMul(StackAdd(bbox[0], bbox[1]), 0.5f), StackVec(0.0f, 0.0f, 0.02f)), block->mPosition);
+        const StackVec T = StackAdd(offset, origin);
+        __declspec(align(16)) hkVector4 hp;
+        hp.set(T.x, T.y, T.z, 0.0f);
         ((::hkRigidBody_s00ae_f610*)body)->setPosition(*(const hkVector4_s00ae_f610*)&hp);
 
-        hkLinearCastInput_s005b_ccc0 in;
+        __declspec(align(16)) hkLinearCastInput_s005b_ccc0 in;
         in.to.x = dir.x * 100.0f + T.x;
         in.to.y = dir.y * 100.0f + T.y;
         in.to.z = dir.z * 100.0f + T.z;
@@ -699,21 +704,19 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
         ((::hkWorld_s00ae_f610*)model->GetWorld()->World())->linearCast((hkCollidable const*)(&body->collidable), (*(hkLinearCastInput_s0108_2350 const*)(&in)), (*(hkCdPointCollector*)(&col)), 0);
 
         char onFloor = 0;
-        if (col.numHits != 0) {
+        const bool hasHit = col.numHits != 0;
+        if (hasHit) {
             int* hit = col.hitBody;
-            int* hb = hit + hit[4];
-            stacked = 1;
+            stacked = true;
             if ((int*)((char*)hit + hit[4]) == model->GetWorld()->mpFloorBody) {
                 onFloor = 1;
-                stacked = 0;
+                stacked = false;
             }
             hkMotionState* ms = body->mpMotion;
-            float t = col.hitFraction;
-            float u = 1.0f - t;
-            cand.x = (u * ms->pos.x + t * in.to.x) - cx;
-            cand.y = (u * ms->pos.y + t * in.to.y) - cy;
-            cand.z = (u * ms->pos.z + t * in.to.z) - cz;
-            (void)hb;
+            const float t = col.hitFraction;
+            const float u = 1.0f - t;
+            const StackVec hitPos(u * ms->pos.x + t * in.to.x, u * ms->pos.y + t * in.to.y, u * ms->pos.z + t * in.to.z);
+            cand.x = hitPos.x - offset.x; cand.y = hitPos.y - offset.y; cand.z = hitPos.z - offset.z;
         }
         block = mpBlock;
         block->mbOnFloor = onFloor;
@@ -721,18 +724,11 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             block->mpSymmetric->mbOnFloor = onFloor;
         EntHasFlag((cSPEditorBlock_s004a_7c30*)mpBlock);
 
-        if ((char)stacked == 0) {
-            float len = (float)sqrt((double)(origin.y * origin.y + origin.x * origin.x));
-            float inv = 1.0f / len;
-            LimbVectorData n;
-            n.x = inv * origin.x;
-            n.y = origin.y * inv;
-            n.z = inv * 0.0f;
-            float s = model->GetScale();
-            LimbVectorData a;
-            a.x = -n.x * s;
-            a.y = -n.y * s;
-            a.z = -n.z * s;
+        if (!stacked) {
+            const float inverse = 1.0f / (float)sqrt((double)(origin.x * origin.x + origin.y * origin.y));
+            const StackVec n = StackMul(StackVec(origin.x, origin.y, 0.0f), inverse);
+            const float s = model->GetScale();
+            const StackVec a = StackMul(StackNeg(n), s);
             FUN_0049bcc0(mpBlock, origin, dir, a, n, 1);
         } else {
             ((void (*)(Block_s005ab7a0*, LimbVectorData, Mat3, int))&::RepinBlockToTorso)(mpBlock, cand, mpBlock->mBaseOrientation, 0);
@@ -757,7 +753,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             KillSeti(gUIStateIdOff);
             mbFlag70 = 0;
         }
-        ((SP::cSPEditorModel_s004a_c610*)model)->SetIndices(0);
+        ((SP::cSPEditorModel_s004a_c610*)model.mpObject)->SetIndices(0);
         ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)model->GetWorld())->SetDefaultFloorFilter();
         ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)model->GetWorld())->UpdateCollisionFilters();
         if (model->IsColliding()) {
@@ -794,8 +790,6 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     FUN_004a6d20(mpBlock, &mPileList, stacked, 0, 0, 0, 1, 1);
     if (!mChangedObject)
         mChangedObject = 1;
-    if (model)
-        model->rc.Release();
     return true;
 }
 }  // namespace SP
