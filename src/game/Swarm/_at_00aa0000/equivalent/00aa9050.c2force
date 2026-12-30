@@ -1,3 +1,0 @@
-# 0x00aa9050: c2's choices that make cl 15.00 build retail's bytes from _at_00aa0000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?Collide@Collider@s00aa9050_ns@@QAE_NPAUColliderParticle@2@M@Z 12 25 < 20
