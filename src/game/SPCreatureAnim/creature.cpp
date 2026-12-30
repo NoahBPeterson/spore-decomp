@@ -5636,78 +5636,75 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8720(float para
     }
 }
 
+namespace nSPCreatureAnim {
+__forceinline float AxisDot(const checkerlib::vector_3& a, const checkerlib::vector_3& b) { return a.GetX() * b.GetX() + a.GetY() * b.GetY() + a.GetZ() * b.GetZ(); }
+// v expressed in the frame of q (QuatRotateInverse, 0x0099c310, inline).
+__forceinline checkerlib::vector_3 RotateInverse(const checkerlib::vector_4& q, const checkerlib::vector_3& v)
+{
+    const float wx = -q.w * q.x;
+    const float wy = -q.w * q.y;
+    const float wz = -q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return checkerlib::vector_3(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                                2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                                2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+// a times the conjugate of b: the rotation from b to a.
+__forceinline checkerlib::vector_4 QuaternionDifference(const checkerlib::vector_4& a, const checkerlib::vector_4& b)
+{
+    return checkerlib::vector_4(a.GetX() * b.GetW() - a.GetW() * b.GetX() + a.GetZ() * b.GetY() - a.GetY() * b.GetZ(),
+                                a.GetY() * b.GetW() - a.GetZ() * b.GetX() - a.GetW() * b.GetY() + a.GetX() * b.GetZ(),
+                                a.GetZ() * b.GetW() + a.GetY() * b.GetX() - a.GetX() * b.GetY() - a.GetW() * b.GetZ(),
+                                a.GetW() * b.GetW() + a.GetX() * b.GetX() + a.GetY() * b.GetY() + a.GetZ() * b.GetZ());
+}
+// The z axis of the frame q.
+__forceinline checkerlib::vector_3 AxisZ(const checkerlib::vector_4& q)
+{
+    const float wx = q.GetW() * q.GetX();
+    const float wy = q.GetW() * q.GetY();
+    const float xx = q.GetX() * q.GetX();
+    const float xz = q.GetX() * q.GetZ();
+    const float yy = q.GetY() * q.GetY();
+    const float yz = q.GetY() * q.GetZ();
+    return checkerlib::vector_3(2.0f * (wy + xz), 2.0f * (yz - wx), 1.0f - 2.0f * (xx + yy));
+}
+}
+
 // @ 0x009b8760
 void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8760(float param_2)
 {
-    float fVar1 = f_194;
-    float fVar9 = (float)(1.0 / ((double)param_2 + kReciprocalEpsilon));
-    float fVar2 = f_154;
-    float fVar3 = f_198;
-    float fVar4 = f_158;
-    // first quaternion (input) and its rectifying-output vector
-    float q1_20 = ((fVar1 * fVar4 + f_14c * f_1a0) - f_150 * f_19c) + fVar2 * fVar3;
-    float q1_1c = ((fVar3 * fVar4 + f_19c * f_14c) + f_150 * f_1a0) - fVar2 * fVar1;
-    float q1_14 = ((fVar4 * f_1a0 - fVar1 * f_14c) - fVar3 * f_150) - fVar2 * f_19c;
-    float q1_18 = ((f_19c * fVar4 - fVar3 * f_14c) + f_150 * fVar1) + fVar2 * f_1a0;
-    // scaled increments (computed before the call; the call may reuse their slots)
-    float s_x = (f_184 + f_13c) * fVar9;
-    float s_y = (f_188 + f_140) * fVar9;
-    float s_z = (f_18c + f_144) * fVar9;
-    float m1[4];                       // first call output (x,y,z,w)
-    F_009b4ba0(m1, &q1_20, 0);
-    float fA = f_40;
-    float fB = f_3c;
-    float fC = f_48;
-    float fD = f_44;
-    float fVar10 = f_58;
-    float fVar13 = m1[2] * (1.0f - (fB * fB + fA * fA) * 2.0f);
-    float fVar11 = m1[1] * ((fD * fA - fB * fC) * 2.0f);
-    float fVar5 = f_54;
-    float fVar6 = f_50;
-    float fVar7 = f_90;
-    float fVar12 = f_4c * fVar6;
-    float fVar8 = f_4c;
-    walk_linear_x =
-        (((-(fVar6 * fVar10) + f_4c * fVar5) * f_94 +
-          (-(fVar6 * fVar6) + -(fVar5 * fVar5)) * f_8c) +
-         (fVar12 - -(fVar5 * fVar10)) * fVar7) * 2.0f + f_8c;
-    walk_linear_y =
-        (((fVar6 * fVar5 - -(fVar8 * fVar10)) * f_94 +
-          (-(fVar8 * fVar8) + -(fVar5 * fVar5)) * fVar7) +
-         (fVar12 + -(fVar5 * fVar10)) * f_8c) * 2.0f + fVar7;
-    float fVar10b = f_4c;
-    float fVar5b = f_58;
-    float fVar6b = f_48;
-    float fVar7b = f_54;
-    float fVar8b = f_40;
-    float q2_20 = ((f_3c * fVar5b - fVar10b * fVar6b) + f_50 * f_44) - fVar7b * fVar8b;
-    float fVar12b = f_3c;
-    float q2_1c = ((fVar8b * fVar5b - f_44 * fVar10b) - f_50 * fVar6b) + fVar7b * fVar12b;
-    float q2_18 = ((fVar8b * fVar10b + f_44 * fVar5b) - f_50 * fVar12b) - fVar7b * fVar6b;
-    float q2_14 = ((fVar8b * f_50 + fVar7b * f_44) + fVar10b * fVar12b) + fVar6b * fVar5b;
-    float m2[4];                       // second call output (x,y,z,w)
-    F_009b4ba0(m2, &q2_20, 0);
-    float fVar10c = f_40;
-    float fVar5c = f_3c;
-    walk_angular =
-        (m2[3] * fVar9) *
-        (m2[1] * ((f_44 * fVar10c - fVar5c * f_48) * 2.0f) +
-         (m2[2] * (1.0f - (fVar5c * fVar5c + fVar10c * fVar10c) * 2.0f) +
-          ((fVar5c * f_44 + fVar10c * f_48) * 2.0f) * m2[0]));
-    float fVar10d = (mGroundNormal.z * s_z + mGroundNormal.y * s_y) + mGroundNormal.x * s_x;
-    float d_z = s_z - mGroundNormal.z * fVar10d;
-    float d_x = s_x - mGroundNormal.x * fVar10d;
-    float d_y = s_y - mGroundNormal.y * fVar10d;
-    int result;
-    if ((d_x * d_x + d_y * d_y) + d_z * d_z > gDeltaSquaredEpsilon) {
-        result = 1;
-    } else if ((float)fabs(((((fB * fD + fA * fC) * 2.0f) * m1[0] + fVar13) + fVar11) *
-                         (m1[2] * fVar9)) > gDeltaSquaredEpsilon) {
-        result = 1;
-    } else {
-        result = 0;
+    typedef checkerlib::vector_3 Vec;
+    typedef checkerlib::vector_4 Quat;
+    // Walk goal: the velocity left on the ground plane and the turn about the body's z axis.
+    const double time = param_2 + kReciprocalEpsilon;
+    const float rate = 1.0f / (float)time;
+    const Vec sum((f_184 + f_13c), (f_188 + f_140), (f_18c + f_144));
+    float turn;
+    Vec velocity;
+    {
+        Quat spin;
+        Quat delta = QuaternionProduct((const Quat&)f_194, (const Quat&)f_14c);
+        velocity = Vec(sum.x * rate, sum.y * rate, sum.z * rate);
+        F_009b4ba0(&spin, &delta, 0);
+        float* pTurn = &turn;
+        *pTurn = AxisDot(AxisZ((const Quat&)f_3c), spin.v) * (spin.w * rate);
     }
-    flag_261 = result;
+    const Vec linear = RotateInverse((const Quat&)f_4c, (const Vec&)f_8c);
+    walk_linear_x = linear.x;
+    walk_linear_y = linear.y;
+    {
+        Quat step;
+        Quat relative = QuaternionDifference((const Quat&)f_3c, (const Quat&)f_4c);
+        F_009b4ba0(&step, &relative, 0);
+        walk_angular = AxisDot(AxisZ((const Quat&)f_3c), step.v) * (step.w / time);
+    }
+    velocity = velocity - Dot(mGroundNormal, velocity) * mGroundNormal;
+    flag_261 = (AxisDot(velocity, velocity) > gDeltaSquaredEpsilon || fabsf(turn) > gDeltaSquaredEpsilon) ? 1 : 0;
 }
 
 struct C_009d3b50_s009b8d50 { void FUN_009d3b50(float); };

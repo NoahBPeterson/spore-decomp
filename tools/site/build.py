@@ -579,7 +579,7 @@ def social(title, here, meta):
     tags = [("og:type", "website"), ("og:site_name", "spore-decomp"), ("og:title", title), ("og:description", DESC),
             ("og:url", base + ("" if here == "index.html" else here))]
     if meta.get("card"):
-        tags += [("og:image", base + "card.png"), ("og:image:width", "1200"), ("og:image:height", "630"),
+        tags += [("og:image", base + "card.png?v=" + meta["sha"][:10]), ("og:image:width", "1200"), ("og:image:height", "630"),
                  ("og:image:alt", "spore-decomp: how much of Spore's code is rebuilt so far")]
     out = "".join('<meta property="%s" content="%s">' % (k, E(v)) for k, v in tags)
     out += '<meta name="twitter:card" content="%s">' % ("summary_large_image" if meta.get("card") else "summary")

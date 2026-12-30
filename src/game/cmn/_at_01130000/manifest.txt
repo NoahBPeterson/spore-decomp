@@ -36,3 +36,4 @@
 ../src/game/cmn/_at_01130000.cpp  ?Mp3Player_tick@core@audio@rw@@YAXPAUMp3Player@123@@Z  011311b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?F_0113ff00@@YAHHH@Z  0113ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?FUN_011335a0@@YAHHPAH@Z  011335a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?Mp3Player_create@core@audio@rw@@YAPAUMp3Player@123@PAUMp3Format@123@PAEH@Z  01131730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
