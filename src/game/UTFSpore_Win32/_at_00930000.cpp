@@ -1713,7 +1713,7 @@ struct ShortKeyHashNode { uint32_t mKey0; uint16_t mKey4; uint16_t mPad6; uint32
 void HashTable::Rehash(unsigned n)
 {
     unsigned int size = n * 4;
-    char* buckets = (char*)operator new[](size + 4, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
+    char* buckets = (char*)operator new[](size + 4, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     memset(buckets, 0, (size_t)size);
     *(unsigned int*)(buckets + n * 4) = 0xffffffff;
     for (unsigned i = 0; i < mnBucketCount; ++i) {

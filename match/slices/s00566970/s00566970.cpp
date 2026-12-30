@@ -897,7 +897,7 @@ namespace eastl {
   }
   inline void* AllocateBucketMemory(size_t n)
   {
-    void* const p = ::operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\hashtable.h", 0xd1);
+    void* const p = ::operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     return p;
   }
   template<class V> typename hashtable<V>::node_type** hashtable<V>::DoAllocateBuckets(size_type n)

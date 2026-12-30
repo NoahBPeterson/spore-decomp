@@ -2257,11 +2257,11 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
                 buf[k] = saved;
 
                 if (!bBrace && static_cast<unsigned char>(bFlag) != 0)
-                    pLine->append("\"", "\"" + 1);
+                    pLine->append(")", ")" + 1);
                 pLine->append(pValue, pValue + strlen(pValue));
                 if (!bBrace) {
                     if (static_cast<unsigned char>(bFlag) != 0)
-                        pLine->append("\"", "\"" + 1);
+                        pLine->append(")", ")" + 1);
                 } else if ((k & 0x100) != 0) {
                     ++k;
                 } else {

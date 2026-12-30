@@ -663,7 +663,7 @@ void __stdcall OnAuthMessage(uint32_t unused, uint32_t messageID) {
       string16 path;
       if (ReadRegistryString(sAppProperties->mpInner->mValue ? kRegKeyA : kRegKeyB, path)) {
         string16::size_type pos;
-        while ((pos = path.find(L"\"")) != (string16::size_type)string16::npos) path.replace(pos, 1, L"");
+        while ((pos = path.find(L"-")) != (string16::size_type)string16::npos) path.replace(pos, 1, L"");
         path.Trim();
         pPollinator->Login(pAuth->GetUser().c_str(), pAuth->GetPassword().c_str(), path.c_str());
       } else {
@@ -747,7 +747,7 @@ namespace {
 // @ 0x00608710
 void cConnectingDialog::Show(const wchar_t* text) {
   EA::UTFWin::IWindow* pText = mLayout.FindWindowByID(0x42e2e38, true);
-  if (pText) pText->SetCaption(string16(string16::CtorSprintf(), L"%ls", text).c_str());
+  if (pText) pText->SetCaption(string16(string16::CtorSprintf(), L"%hs", text).c_str());
   EA::UTFWin::IWindow* pWindow = mLayout.FindWindowByID(0x431e538, true);
   if (pWindow) SPUIHelpers::BeginModal(pWindow, 0, true);
 }

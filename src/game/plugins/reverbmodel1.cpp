@@ -478,7 +478,7 @@ int RevObj::F_fe0(void* sys)
             reverb->mAllPassGains[0] = 0.63f;
             reverb->mAllPassLengths[0] = SseRoundToInt(rate * 0.006666667f);
             reverb->mAllPassGains[1] = 0.77777779f;
-            reverb->mAllPassLengths[1] = SseRoundToInt(rate * 0.0054f);
+            reverb->mAllPassLengths[1] = SseRoundToInt(rate * 0.0053999997f);
             } else {
             reverb->mnAllPasses = 3;
             reverb->mAllPassGains[0] = 0.63f;
@@ -487,7 +487,7 @@ int RevObj::F_fe0(void* sys)
             reverb->mAllPassGains[1] = 0.7f;
             reverb->mAllPassLengths[1] = SseRoundToInt(rate * 0.006f);
             reverb->mAllPassGains[2] = 0.77777779f;
-            reverb->mAllPassLengths[2] = SseRoundToInt(rate * 0.0054f);
+            reverb->mAllPassLengths[2] = SseRoundToInt(rate * 0.0053999997f);
             }
             if (!UpdateAllPasses_01139fe0(reverb))
                 return 0;

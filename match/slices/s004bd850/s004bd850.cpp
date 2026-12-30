@@ -171,7 +171,7 @@ void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const 
         t22 = L"0";
         do {
             for (hi = atts; hi[0] && hi[1]; hi += 2) {
-                if (wcscmp(hi[0], L"p15") == 0) {
+                if (wcscmp(hi[0], L"count") == 0) {
                     t22 = hi[1];
                     break;
                 }

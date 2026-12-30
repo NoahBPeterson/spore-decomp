@@ -54,7 +54,7 @@ struct RefVector {
     size_t GetNewCapacity(size_t n) { return (n > 0) ? (2 * n) : 1; }
     value_type* DoAllocate(size_t n)
     {
-        return n ? (value_type*)operator new[](n * sizeof(value_type), "EASTL", 0, 0, "EASTL/allocator.h", 0xd1) : 0;
+        return n ? (value_type*)operator new[](n * sizeof(value_type), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     }
     void DoInsertValue(value_type* position, const value_type& value);
 };

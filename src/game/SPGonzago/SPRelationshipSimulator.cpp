@@ -1354,9 +1354,9 @@ float __cdecl FUN_00d00d00(void* a, void* b)
     switch (((RelBook*)SP::RelationshipManager())->GetRelLevel((u32)a, (u32)b, 1)) {
     case 0: return 10.0f;
     case 1: return 30.0f;
-    case 3: return 50.0f;
-    case 4: return 80.0f;
-    default: return 100.0f;
+    case 3: return 8e+01f;
+    case 4: return 1e+02f;
+    default: return 5e+01f;
     }
 }
 

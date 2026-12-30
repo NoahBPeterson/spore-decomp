@@ -6230,7 +6230,7 @@ __declspec(noinline) EA::UTFWinControls::CellNode** EA::UTFWinControls::CellRbtr
 // @ 0x00972dd0
 EA::UTFWinControls::CellNode* EA::UTFWinControls::CellRbtree::AllocateNode(const EA::UTFWinControls::CellData_s0097_1eb0* pData, void* pArg)
 {
-    EA::UTFWinControls::CellNode* pNode = (EA::UTFWinControls::CellNode*)EA::UTFWinControls::EAAllocate(0x50, "EASTL", 0, 0, "rbtree.cpp", 0xd1);
+    EA::UTFWinControls::CellNode* pNode = (EA::UTFWinControls::CellNode*)EA::UTFWinControls::EAAllocate(0x50, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     char* pDst = (char*)pNode + 0x10;
     if (pDst) {
         memcpy(pDst, (const char*)pData + 0x10, 0x40);

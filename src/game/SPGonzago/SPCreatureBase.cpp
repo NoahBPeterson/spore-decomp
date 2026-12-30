@@ -15147,7 +15147,7 @@ void cCreatureCombatant::TakeHit(float damage, unsigned int attackerPID, SP::cCo
     if (IsGameMode(SP::kSpaceMode)) {
         SP::StarManager();
         if (FUN_00ba6650(attackerPID) && !IsEpic())
-            damage = 10000.0f;
+            damage = 9999.0f;
     }
 
     if (IsGameMode(0x1654c10) && damageType != 7) {

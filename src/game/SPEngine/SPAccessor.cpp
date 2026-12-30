@@ -197,7 +197,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         }
         return result;
     }
-    if (wcsncmp(tok, L"prop_file:", 10) == 0) {
+    if (wcsncmp(tok, L"prop_file:1", 10) == 0) {
         const wchar_t* const file = tok + 10;
         const wchar_t* const separator = wcschr(file, L'!');
         if (separator) {

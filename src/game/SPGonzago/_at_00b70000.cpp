@@ -3504,7 +3504,7 @@ __declspec(noinline) LNode* Hashtable3::FindNode(LNode* p, const uint* key, uint
 // @ 0x00b73010
 Node1c* __stdcall FUN_00b73010(const Key24* src)
 {
-    Node1c* n = (Node1c*)operator new[](0x1c, "Simulator", 0, 0, "allocator.h", 0xd1);
+    Node1c* n = (Node1c*)operator new[](0x1c, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (n)
         n->key = *src;
     n->f18 = 0;

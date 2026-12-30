@@ -8558,7 +8558,7 @@ bool SP::EditorBlockSetupView::BuildBlock(uint32_t instanceID, uint32_t groupID,
     if (pPropertyList->HasProperty(0x05aee941)) {  // modelEditorInitialRotation
         Vector3_s0044_1440 initialRotation;
         GetPropertyAsVector3(pPropertyList, 0x05aee941, initialRotation);
-        initialRotation = initialRotation * 0.017453292f;
+        initialRotation = initialRotation * 0.01745329f;
         mModelEditorInitialRotation = Matrix3FromEulerXYZ(initialRotation);
     }
 

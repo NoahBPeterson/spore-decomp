@@ -1396,7 +1396,7 @@ struct cListOwner {
 };
 }
 namespace SP {
-const char kEastlAllocatorHeader[] = "EASTL/allocator.h";
+const char kEastlAllocatorHeader[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 }
 namespace SP {
 __forceinline void eastl_RBTreeInsert(tTreeNode* pNode, tTreeNode* pParent, tTreeNode* pHeader, int side) { ::eastl::RBTreeInsert_009216a0(pNode, pParent, pHeader, side); } // 0x009216a0

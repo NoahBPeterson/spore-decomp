@@ -49,7 +49,7 @@ struct ElemVec {
     }
     TElement* DoAllocate(uint n)
     {
-        return n ? (TElement*)EAAllocate(n * 0x38, "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        return n ? (TElement*)EAAllocate(n * 0x38, "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
     }
     void DoFree(TElement* p)
     {

@@ -1658,7 +1658,7 @@ class sp_vector {
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T* DoAllocate(unsigned int n) {
     return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0,
-                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFWin", 0xd1)
+                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
              : 0;
   }
   void DoFree(T* p) {

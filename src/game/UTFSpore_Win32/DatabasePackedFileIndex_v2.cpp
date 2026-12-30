@@ -575,7 +575,7 @@ bool EA::ResourceMan::PFIndexModifiable::WriteToMemory(void *& data, unsigned in
     }
     size += recordSize * count;
 
-    data = mpAllocator->Alloc(size, "Resource/PFIndex", 0);
+    data = mpAllocator->Alloc(size, "Resource/PFIndexModifiable_image", 0);
     if (data) {
         uint32* words = (uint32*)data;
         uint32 index = 0;

@@ -3806,7 +3806,7 @@ void cParticlePhysicsCommand::Execute(EA::ArgScript::cArguments& args)
     opts.vertical = 0.0f;
     opts.killHeight = 0.0f;
     opts.heightRange = 0.0f;
-    opts.lifetime = -1.0e8f;
+    opts.lifetime = -1e+09f;
     opts.surfaceOffset = 0xffffffffu;
     opts.surfaceStrength = 0xffffffffu;
     opts.offsetX = 0;

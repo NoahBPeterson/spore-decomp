@@ -490,7 +490,7 @@ SubstitutionNode* FamilySubstitutionTable::DoAllocateNode(const StrPair& value) 
     else {
         unsigned int size = mnNodeSize;
         node = static_cast<SubstitutionNode*>(
-            operator new[](size, "EASTL", 0, 0, "allocator", 0xd1));
+            operator new[](size, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
     }
     new (node) StrPair(value);
     node->mpNext = 0;

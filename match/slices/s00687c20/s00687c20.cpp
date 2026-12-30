@@ -277,7 +277,7 @@ void cRendererCheat::Execute(EA::ArgScript::cArguments* args) {
       *(unsigned*)&e->a3 = strtoul(args->operator[](3), 0, 16);
       if (n == 5) {
         WStr tmp;
-        WStr_Format(&tmp, L"", args->operator[](4));
+        WStr_Format(&tmp, L"%hs", args->operator[](4));
         if (capped == id) {
           FUN_009309b0(&mStr, tmp.mpBegin, mMode, 4);
           e->name = mStr;

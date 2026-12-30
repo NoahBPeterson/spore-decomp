@@ -692,7 +692,7 @@ extern "C" void* __cdecl Allocate(unsigned size, const char* name, int flags, un
 extern "C" void __cdecl Deallocate(void* p);                        // 0x00f47380
 static const char kAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-static const char kAllocatorName[] = "ArgScript";
+static const char kAllocatorName[] = "EASTL";
 struct RefObject {
     virtual void AddRef();
     virtual void Release();

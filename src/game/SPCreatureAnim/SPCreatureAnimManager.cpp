@@ -6993,7 +6993,7 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
             ((QueuedBlender*)creature->blender)->UpdateGoals(dt, CurrentBody(creature) == 0);
     }
 
-    const float easing = (float)pow(0.1, (double)(dt / kAnimEaseStep));
+    const float easing = (float)pow(0.10000000149011612, (double)(dt / kAnimEaseStep));
     for (uint i = 0, count = ListOf(this).size(); i < count; ++i) {
         anim_creature_s00a0_5c20* const creature = ListOf(this)[i];
         if (creature->f64) {

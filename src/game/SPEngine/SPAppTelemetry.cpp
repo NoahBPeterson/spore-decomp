@@ -929,7 +929,7 @@ SP::TelemetryItemListCopyView::TelemetryItemListCopyView(const TelemetryItemList
 SP::TelemetryItemMapNode* SP::TelemetryItemMapNodeAlloc::DoAllocateNode(const TelemetryItemMapInsertPair& val)
 {
   TelemetryItemMapNode* node = (TelemetryItemMapNode*)operator new[](
-      sizeof(TelemetryItemMapNode), "EASTL", 0, 0, EASTL_ALLOC_FILE, 0xd1);
+      sizeof(TelemetryItemMapNode), "App", 0, 0, EASTL_ALLOC_FILE, 0xd1);
   new (node) TelemetryItemMapInsertPair(val);
   node->mpNext = 0;
   return node;

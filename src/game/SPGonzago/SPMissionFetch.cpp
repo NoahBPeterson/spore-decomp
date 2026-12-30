@@ -1471,7 +1471,7 @@ void ReadFetchSamples(cSerializer* pSerializer, cFetchSampleVector& samples)
         sample.mSpeciesKey.mInstance = 0;
         sample.mSpeciesKey.mType = 0;
         sample.mSpeciesKey.mGroup = 0;
-        cVarListSerializer serializer(&sample, "FetchSample", 0x01a80d26);
+        cVarListSerializer serializer(&sample, "", 0x01a80d26);
         serializer.Serialize(pSerializer);
         samples.push_back(sample);
     }

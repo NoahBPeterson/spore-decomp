@@ -700,7 +700,7 @@ extern const ResourceKey kLoginLayout;  // 0x0151e5b0
 
 // @ 0x00608a10
 void cAuthManager::ShowLoginLayout(bool bOfflineAvailable) {
-  mpLoginLayout = new ("LoginLayout", 0, 0, 0, 0) cSPUILayout();
+  mpLoginLayout = new ("UI", 0, 0, 0, 0) cSPUILayout();
   if (mpLoginLayout->Init(kLoginLayout, 0, 0x5b598f7)) {
     MessageServer()->PostMSG(0x4fd2bce, 0, 0);
     EA::UTFWin::IWindow* pDialog = mpLoginLayout->FindWindowByID(0x40cf9b0, true);

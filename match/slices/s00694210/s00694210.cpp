@@ -25,17 +25,17 @@ extern "C" void  FUN_00692d20(Elem* mid, Elem* last, int cmp);                //
 // @ 0x00694ec0
 extern "C" void FUN_00694ec0(void* dst, unsigned __int64* p) { EA_sprintf(dst, "%I64u", *p); }
 // @ 0x00694ee0
-extern "C" void FUN_00694ee0(void* dst, unsigned int* p) { EA_sprintf(dst, "%u", *p); }
+extern "C" void FUN_00694ee0(void* dst, unsigned int* p) { EA_sprintf(dst, "%d", *p); }
 // @ 0x00694f00
-extern "C" void FUN_00694f00(void* dst, int* p) { EA_sprintf(dst, "%d", *p); }
+extern "C" void FUN_00694f00(void* dst, int* p) { EA_sprintf(dst, "%u", *p); }
 // @ 0x00694f20
 extern "C" void FUN_00694f20(void* dst, short* p) { EA_sprintf(dst, "%d", (int)*p); }
 // @ 0x00694f40
-extern "C" void FUN_00694f40(void* dst, unsigned short* p) { EA_sprintf(dst, "%d", (int)*p); }
+extern "C" void FUN_00694f40(void* dst, unsigned short* p) { EA_sprintf(dst, "%u", (int)*p); }
 // @ 0x00694f60
 extern "C" void FUN_00694f60(void* dst, signed char* p) { EA_sprintf(dst, "%d", (int)*p); }
 // @ 0x00694f80
-extern "C" void FUN_00694f80(void* dst, unsigned char* p) { EA_sprintf(dst, "%d", (int)*p); }
+extern "C" void FUN_00694f80(void* dst, unsigned char* p) { EA_sprintf(dst, "%u", (int)*p); }
 // @ 0x00694fa0
 extern "C" void FUN_00694fa0(void* dst, unsigned char* p) { EA_sprintf(dst, "%d", (int)*p); }
 // @ 0x00694fc0

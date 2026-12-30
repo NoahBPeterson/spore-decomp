@@ -129,7 +129,7 @@ void Vec4e0::set_capacity(unsigned n)
 {
     if (n > (unsigned)(mpCapacity - mpBegin)) {
         E4e0* pNewData = n ? (E4e0*)EA_Alloc(n * 0x4e0, "Simulator", 0, 0,
-                                             "allocator.h", 0xd1) : 0;
+                                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         E4e0* pOldEnd = mpEnd;
         E4e0* pOldBegin = mpBegin;
         CopyRange4e0(pOldBegin, pOldEnd, pNewData);
@@ -201,7 +201,7 @@ void Vec238::set_capacity(unsigned n)
 {
     if (n > (unsigned)(mpCapacity - mpBegin)) {
         E238* pNewData = n ? (E238*)EA_Alloc(n * 0x238, "Simulator", 0, 0,
-                                             "allocator.h", 0xd1) : 0;
+                                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         E238* pOldEnd = mpEnd;
         E238* pOldBegin = mpBegin;
         CopyRange238(pOldBegin, pOldEnd, pNewData);

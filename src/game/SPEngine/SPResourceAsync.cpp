@@ -435,7 +435,7 @@ inline ResKeyNode_6ae660* ResKeyPoolTake_6ae660(ResKeyPool_6ae660* pool)
     if (n)
         pool->mpHead = *(void**)n;
     else
-        n = (ResKeyNode_6ae660*)operator new[](pool->mnNodeSize, "EASTL", 0, 0,
+        n = (ResKeyNode_6ae660*)operator new[](pool->mnNodeSize, "App", 0, 0,
                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                            0xd1);
     return n;
