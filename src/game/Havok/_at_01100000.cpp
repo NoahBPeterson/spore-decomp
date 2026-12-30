@@ -1642,11 +1642,12 @@ int __cdecl FUN_01100cf0(hkCollisionDispatcher_s010cca60* dispatcher, int typeA,
     return dispatcher->registerAgent3(funcs, typeA, typeB);
 }
 
-static __forceinline void hkSetMul_s0110(hkVector4_s0110_1c00& o, const float* a, float s) { o.x = s * a[0]; o.y = s * a[1]; o.z = s * a[2]; o.w = s * a[3]; }
-static __forceinline void hkSetAbs_s0110(hkVector4_s0110_1c00& o, const hkVector4_s0110_1c00& a) { o.x = fabsf(a.x); o.y = fabsf(a.y); o.z = fabsf(a.z); o.w = fabsf(a.w); }
-static __forceinline void hkSetAdd_s0110(hkVector4_s0110_1c00& o, const hkVector4_s0110_1c00& a, const hkVector4_s0110_1c00& b) { o.x = a.x + b.x; o.y = a.y + b.y; o.z = a.z + b.z; }
-static __forceinline void hkAdd_s0110(hkVector4_s0110_1c00& o, const hkVector4_s0110_1c00& a) { o.x += a.x; o.y += a.y; o.z += a.z; }
-static __forceinline void hkSetNeg_s0110(hkVector4_s0110_1c00& o, const hkVector4_s0110_1c00& a) { o.x = -a.x; o.y = -a.y; o.z = -a.z; }
+// hkVector4 operations of the box query, on x87 (w is scaled and made absolute but not summed).
+template <class V> __forceinline void hkSetMul4(V& o, const float* a, float s) { o.x = s * a[0]; o.y = s * a[1]; o.z = s * a[2]; o.w = s * a[3]; }
+template <class V> __forceinline void hkSetAbs4(V& o, const V& a) { o.x = fabsf(a.x); o.y = fabsf(a.y); o.z = fabsf(a.z); o.w = fabsf(a.w); }
+template <class V> __forceinline void hkSetAdd3(V& o, const V& a, const V& b) { o.x = a.x + b.x; o.y = a.y + b.y; o.z = a.z + b.z; }
+template <class V> __forceinline void hkAdd3(V& o, const V& a) { o.x += a.x; o.y += a.y; o.z += a.z; }
+template <class V> __forceinline void hkSetNeg3(V& o, const V& a) { o.x = -a.x; o.y = -a.y; o.z = -a.z; }
 // @ 0x01101c00
 void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const hkTransform_s0110_1c00& transform, const hkVector4_s0110_1c00& extent, float radius, hkArray<hkMoppPrimitiveInfo>* primitives)
 {
@@ -1657,13 +1658,13 @@ void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const 
     {
         __declspec(align(16)) hkVector4_s0110_1c00 halfX, halfY, halfZ;
         const float ex = extent.x, ey = extent.y, ez = extent.z;
-        hkSetMul_s0110(halfX, transform.m_col0, ex);
-        hkSetMul_s0110(halfY, transform.m_col1, ey);
-        hkSetMul_s0110(halfZ, transform.m_col2, ez);
-        hkSetAbs_s0110(halfX, halfX);
-        hkSetAbs_s0110(halfY, halfY);
-        hkSetAbs_s0110(halfZ, halfZ);
-        hkSetAdd_s0110(maximum, halfX, halfY);
+        hkSetMul4(halfX, transform.m_col0, ex);
+        hkSetMul4(halfY, transform.m_col1, ey);
+        hkSetMul4(halfZ, transform.m_col2, ez);
+        hkSetAbs4(halfX, halfX);
+        hkSetAbs4(halfY, halfY);
+        hkSetAbs4(halfZ, halfZ);
+        hkSetAdd3(maximum, halfX, halfY);
         maximum.x += halfZ.x;
         maximum.y += halfZ.y;
         maximum.z += halfZ.z;
@@ -1671,9 +1672,9 @@ void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const 
         maximum.y += radius;
         maximum.z += radius;
     }
-    hkSetNeg_s0110(minimum, maximum);
-    hkAdd_s0110(maximum, transform.m_translation);
-    hkAdd_s0110(minimum, transform.m_translation);
+    hkSetNeg3(minimum, maximum);
+    hkAdd3(maximum, transform.m_translation);
+    hkAdd3(minimum, transform.m_translation);
     m_lo[0] = ToInt((minimum.x - m_code->m_offsetX) * m_code->m_scale) - 1;
     m_hi[0] = ToInt((maximum.x - m_code->m_offsetX) * m_code->m_scale) + 1;
     m_lo[1] = ToInt((minimum.y - m_code->m_offsetY) * m_code->m_scale) - 1;
