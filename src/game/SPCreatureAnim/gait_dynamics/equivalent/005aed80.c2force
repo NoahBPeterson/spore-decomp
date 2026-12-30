@@ -1,0 +1,4 @@
+# 0x005aed80: c2's choices that make cl 15.00 build retail's bytes from gait_dynamics.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?PickOptimalPointOnLine@cSPEditorManipulationLimb@SP@@QAE?AUcSPEditortLimbTry@2@PAVEditorLimbJoint@2@UEditorVec3@@1HPAU32@2PAH@Z local827 xmm3
+order ?PickOptimalPointOnLine@cSPEditorManipulationLimb@SP@@QAE?AUcSPEditortLimbTry@2@PAVEditorLimbJoint@2@UEditorVec3@@1HPAU32@2PAH@Z 5 45 < 46 < 48
