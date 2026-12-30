@@ -2463,6 +2463,14 @@ static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3
 static __forceinline PlainVector3 ScaledPlain(const rw::math::fpu::Vector3Template<float, 0>& v, float s) { return PlainVector3(v.x * s, v.y * s, v.z * s); }
 static __forceinline bool IsSamePoint(const cSPVector3& a, const Vector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
+// How far along the segment (0 to 1) a point on its line lies; the largest float when it is past the segment's end.
+static __forceinline float SegmentFraction(const cSPVector3& point, const cSPVector3& start, const cSPVector3& offset)
+{
+    const float distance = LengthZYX(Difference(point, start));
+    const float length = LengthXZY(offset);
+    return length >= distance ? distance / length : 3.402823466e+38f;
+}
+
 // @ 0x00b501d0
 // Finds where the segment meets the ground and reports the hit when it is nearer than the collector's best one.
 void TerrainSampler::CastRay(const Vec4* segment, unsigned id, bool testStart, float margin, RayHitCollector* collector)
@@ -2482,22 +2490,17 @@ void TerrainSampler::CastRay(const Vec4* segment, unsigned id, bool testStart, f
         hit = start;
         fraction = 0.0f;
     } else {
-        float distance;
         if (LengthXZY(offset) > 0.001f) {
             const cSPVector3 direction(ScaledPlain(offset, 1.0f / LengthXZY(offset)));
             const SP::cPlanetModel* const surface = (const SP::cPlanetModel*)planet;
             hit = planet->hasWater ? surface->WorldRayToSurfaceOrWaterPosition(start, direction) : surface->WorldRayToSurfacePosition(start, direction);
             if (IsSamePoint(hit, kZeroVec))
                 return;
-            distance = LengthZYX(Difference(hit, start));
+            fraction = SegmentFraction(hit, start, offset);
         } else {
             hit = end;
-            distance = LengthZYX(Difference(end, start));
+            fraction = SegmentFraction(end, start, offset);
         }
-        const float length = LengthXZY(offset);
-        if (!(length >= distance))
-            return;
-        fraction = distance / length;
         if (fraction == 3.402823466e+38f)
             return;
     }
