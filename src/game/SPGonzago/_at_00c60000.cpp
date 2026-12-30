@@ -77,6 +77,7 @@ using SP::cPropertyList;
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "cSPQuaternion.h"
 #include "cSPTransform.h"
 #include "SP/cViewer.h"
 #include "SP/cInteractionAgent.h"
@@ -1072,7 +1073,9 @@ struct TargetSub {
     virtual const Vector3* GetNormal(Vector3* out);   // +0x60
 };
 struct Ctrl {
-    uint32_t pad00[0xd];
+    PV8 PV8 PV8
+    virtual void GetRay(Vector3* origin, Vector3* dir);   // +0x60
+    uint32_t pad04[0xc];
     TargetSub mTarget;              // +0x34  embedded target/event sub-object
     uint32_t pad38[0x34];           // 0x38..0x108
     Vector3 mFocus;                 // +0x108  tracked focus point
@@ -3802,59 +3805,110 @@ void Ctrl::FlushOrientation()
     mTarget.SetOrientation(orientation);
 }
 
+struct cVec3 : Vector3 {
+    cVec3() {}
+};
+static __forceinline Vector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+    return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - b.z * a.x, b.y * a.x - a.y * b.x);
+}
+static __forceinline float LengthOf(const Vector3& v) { return (float)sqrt((double)(v.z * v.z + v.y * v.y + v.x * v.x)); }
+static __forceinline Quaternion QuaternionProduct(const Quaternion& a, const Quaternion& b)
+{
+    const Vector3 cross(a.y * b.z - a.z * b.y, a.z * b.x - b.z * a.x, b.y * a.x - a.y * b.x);
+    return Quaternion(a.w * b.x + b.w * a.x + cross.x,
+                      a.w * b.y + b.w * a.y + cross.y,
+                      a.w * b.z + b.w * a.z + cross.z,
+                      a.w * b.w - (b.x * a.x + b.z * a.z + b.y * a.y));
+}
+
+static __forceinline cSPVector3 RingScaledTo(cSPVector3 v, float square)
+{
+    const float s = 1.0f / sqrtf(square + 1e-8f);
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+// The turn about the side axis that brings the direction to the centre onto the silhouette.
+static __forceinline Quaternion SilhouetteTurn(const cSPVector3& toCentre, const cSPVector3& dir, float radius)
+{
+    // The axis is worked out in the quaternion's own vector part.
+    Quaternion turn;
+    cSPVector3& side = (cSPVector3&)turn;
+    side.x = toCentre.y * dir.z - toCentre.z * dir.y;
+    side.y = toCentre.z * dir.x - toCentre.x * dir.z;
+    side.z = toCentre.x * dir.y - toCentre.y * dir.x;
+    const float distance = sqrtf(toCentre.z * toCentre.z + toCentre.y * toCentre.y + toCentre.x * toCentre.x);
+    const cSPVector3 axis = RingScaledTo(side, side.y * side.y + side.x * side.x + side.z * side.z);
+    const float half = (float)atan2((double)radius, sqrt((double)(distance * distance - radius * radius))) * 0.5f;
+    const float s = sinf(half);
+    turn.x = axis.x * s;
+    turn.y = axis.y * s;
+    turn.z = axis.z * s;
+    turn.w = cosf(half);
+    return turn;
+}
+static __forceinline cSPVector3 RotatedUnit(const cSPVector3& v, const Quaternion& turn)
+{
+    const cSPVector3 turned = (const cSPVector3&)mig59acb0::port59aed0::Rotate((const cVec3&)v, (const cQuat&)turn);
+    return RingScaledTo(turned, turned.x * turned.x + turned.z * turned.z + turned.y * turned.y);
+}
+// The turn that brings the turned reference axis onto a direction.
+static __forceinline cSPQuaternion TurnFromReference(const cSPVector3& direction, const Quaternion& ball)
+{
+    const cSPVector3 reference = (const cSPVector3&)mig59acb0::port59aed0::Rotate((const cVec3&)gReferenceUp, (const cQuat&)ball);
+    return SP::QuaternionFromDirections((const RwVector3&)reference, (const RwVector3&)direction);
+}
+// The unit direction from the centre to where the ray meets the sphere, or its silhouette when it misses.
+static __forceinline cSPVector3 AimDirection(const cSPVector3& origin, const cSPVector3& dir, const cSPVector3& centre, float radius)
+{
+    float t;
+    cSPVector3 delta;
+    if (IntersectRaySphere((const Vector3*)&origin, (const Vector3*)&dir, (const Vector3*)&centre, radius, &t)) {
+        const cSPVector3 hit = RingOffset(RingSum(origin, RingScale(dir, t)), centre);
+        delta.x = hit.x;
+        delta.y = hit.y;
+        delta.z = hit.z;
+    } else {
+        cSPVector3 normal;
+        {
+            const cSPVector3 toCentre = RingOffset(centre, origin);
+            const Quaternion turn = SilhouetteTurn(toCentre, dir, radius);
+            normal = RotatedUnit(toCentre, turn);
+        }
+        const OrbitPlane plane(normal, centre);
+        _ReadWriteBarrier();
+        const float facing = RingDistance(dir, plane.mNormal);
+        float along;
+        if (facing != 0.0f)
+            along = -((origin.x * plane.mNormal.x + origin.z * plane.mNormal.z + origin.y * plane.mNormal.y + plane.mDistance) / facing);
+        else
+            along = t;
+        delta.x = dir.x * along + origin.x - centre.x;
+        delta.y = dir.y * along + origin.y - centre.y;
+        delta.z = dir.z * along + origin.z - centre.z;
+    }
+    return RingScaledTo(delta, delta.z * delta.z + delta.y * delta.y + delta.x * delta.x);
+}
+
 // @ 0x00c66e60
 void Ctrl::Approach()
 {
-    Vector3 extA, extB;
-    mTarget.GetNormal(&extA);
+    cSPVector3 origin, dir;
+    GetRay((Vector3*)&origin, (Vector3*)&dir);
 
-    // Radius of the target sphere from the stored output orientation components.
-    float radius = mOut.w * mOut.y + mOut.z;
+    const float radius = mOut.w * mOut.y + mOut.z;
+    const cSPVector3 approach = ((Tester_s00c650d0*)&mConstrain)->Test(AimDirection(origin, dir, (const cSPVector3&)mAxis, radius));
 
-    Vector3 org, rayDir;
-    float t;
-    bool hit = IntersectRaySphere(&org, &rayDir, &mAxis, radius, &t);
+    const cSPQuaternion target = TurnFromReference(approach, (const Quaternion&)mDirRef);
 
-    const Vector3* pos = mTarget.GetPosition();
-    Vector3 delta;
-    if (hit) {
-        delta.x = (extA.x + org.x) - pos->x;
-        delta.y = (extA.y + rayDir.y) - pos->y;
-        delta.z = (extA.z + rayDir.z) - pos->z;
-    } else {
-        delta.x = pos->x - extA.x;
-        delta.y = pos->y - extA.y;
-        delta.z = pos->z - extA.z;
-    }
-
-    Vector3 approachDir = delta * InvSqrtEps(delta.SquaredLength());
-    (void)extB;
-
-    Vector3 constrained;
-    (((Tester_s00c650d0*)&mConstrain)->*(TestOutFn_s00c650d0)&Tester_s00c650d0::Test)((cSPVector3*)&constrained, (const cSPVector3*)&approachDir);
-
-    Vector3 ref;
-    ((RotateOutFn)mig59acb0::port59aed0::Rotate)(&ref, &gReferenceUp, &mDirRef);
-    Quaternion targetRot;
-    ((void (__cdecl*)(Quaternion*, const Vector3*, const Vector3*))SP::QuaternionFromDirections)(&targetRot, &ref, &constrained);
-
-    const Quaternion& base = (const Quaternion&)mDirRef;     // the ball keeps a quaternion at +0x17c
-    Quaternion R;
-    R.x = (targetRot.w * base.x + targetRot.x * base.w) + (targetRot.z * base.y - targetRot.y * base.z);
-    R.y = (targetRot.w * base.y + targetRot.y * base.w) + (targetRot.x * base.z - targetRot.z * base.x);
-    R.z = (targetRot.w * base.z + targetRot.z * base.w) + (targetRot.y * base.x - targetRot.x * base.y);
-    R.w = targetRot.w * base.w - ((targetRot.z * base.z + targetRot.y * base.y) + targetRot.x * base.x);
-
-    Quaternion N;
-    float inv = InvSqrtEps(R.x * R.x + R.y * R.y + R.z * R.z + R.w * R.w);
-    N.x = inv * R.x;
-    N.y = inv * R.y;
-    N.z = inv * R.z;
-    N.w = R.w * inv;
+    // The ball keeps its quaternion at +0x17c.
+    const RingFrame turnedBall = RingUnitTurn(RingProduct((const Quaternion&)target, (const Quaternion&)mDirRef));
 
     Quaternion& cached = (Quaternion&)mCached;      // last published orientation
-    if (cached.x != N.x || cached.y != N.y || cached.z != N.z || cached.w != N.w) {
-        cached = N;
+    if (cached.x != turnedBall.x || cached.y != turnedBall.y || cached.z != turnedBall.z || cached.w != turnedBall.w) {
+        cached = turnedBall;
         mTarget.SetOrientation(cached);
         ((cMover2_s00c65610*)this)->Apply();
     }

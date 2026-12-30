@@ -1890,7 +1890,7 @@ float biasedSigmoid(float value, float inMin, float inMax, float outMin, float o
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cddc0
-static float SignWithEpsilon(float /*unused*/, float v)
+static __declspec(noinline) float SignWithEpsilon(float /*unused*/, float v)
 {
     if (kEpsilonSmall > v)
         return -1.0f;
@@ -5251,6 +5251,13 @@ void pop_heap(RetailDynamicsFoot* first, RetailDynamicsFoot* last, SAGreater com
     adjust_heap(first, 0, static_cast<int>(last - first - 1), 0, tempBottom, compare);
 }
 
+// The bend range and how far the rest angle reaches past the body's limit.
+static inline void GetReach(const float* limits, float x, float& range, float& excess)
+{
+    range = limits[1];
+    excess = fabsf(x) - limits[0];
+}
+
 // @ 0x009d42b0
 void RetailDynamicsFoot::UpdateFootOffset(RetailGaitParams* p)
 {
@@ -5259,72 +5266,86 @@ void RetailDynamicsFoot::UpdateFootOffset(RetailGaitParams* p)
     else
         ff8 = 0.0f;
 
-    float half = ff8 * -0.5f;
-    float t    = phase;
-    off.z = t * (p->f_b0 * half);
-    off.x = t * (p->f_a8 * half);
-    off.y = t * (p->f_ac * half);
+    {
+        float x = p->f_a8;
+        float y = p->f_ac;
+        float z = p->f_b0;
+        const float half = ff8 * -0.5f;
+        x *= half;
+        y *= half;
+        z *= half;
+        const float t = phase;
+        off.x = x * t;
+        off.y = y * t;
+        off.z = z * t;
+    }
     ffc = 1.0f;
-    fec = (p->f_b4 * t) * -0.5f;
+    fec = (p->f_b4 * phase) * -0.5f;
 
-    if (gEnableCurveGait == 0 || curve_64 == 0 || curve_68 == 0) {
+    if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0) {
+        rw::math::fpu::Vector3Template<float, 0> rest;
+        rest.x = rest_angle[0];
+        rest.y = rest_angle[1];
+        rest.z = rest_angle[2];
+        rw::math::fpu::Vector4Template<float, 0> out;
+        SampleBlendPos(&out, 0.0f);
+
+        const float ext = creature->WalkExtent()->GetMaxExtent();
+        const float e = CalcBendBlendFactor(p, ext);
+        ff4   = e;
+        rest.z = e * out.z + rest.z;
+
+        const float f15 = p->f_f8;
+        float s = 1.0f;
+        if (gEnableGaitBend != 0)
+            s = 1.0f - SmoothStep5(ext, 0.0f, kHermiteRange, 0.0f, 1.0f) * f_c0;
+
+        float xa = ((rest.x - f15) * p->f_84) * s + f15;
+        const float x = rest_angle[0];
+        const float sg = (1e-06f > x) ? -1.0f : ((x > 1e-06f) ? 1.0f : 0.0f);
+        rest.x = sg * e * out.x + xa;
+
+        FootSpan* span = &creature->mFootSpan;
+        if (span != 0 && span->Count() == 2) {
+            const RetailBodyStatic* body = &creature->static_data->bodies_begin[index];
+            float B;
+            float fv2;
+            GetReach(&body->f138, x, B, fv2);
+            if (fv2 > 1e-06f && B / fv2 <= 1.0f) {
+                const float r = LengthSqVec3(&d.x);
+                if (r > DAT_01551258) {
+                    const float dx = d.x;
+                    const float ratio = fabsf(dx) / sqrtf(r);
+                    float bf = SignWithEpsilon(fv2, x);
+                    if (fv2 > 1e-06f)
+                        bf = dx / fv2 * bf;
+                    bf = bf > -1.0f ? (bf > 1.0f ? 1.0f : bf) : -1.0f;
+                    rest.y = rest.y - bf * kBendBlendScale * ratio * B;
+                }
+            }
+        }
+
+        const float X  = d.x * out.y + rest.x;
+        const float Y  = d.y * out.y + rest.y;
+        const float Z  = d.z * out.y + rest.z;
+        const float sn = sinf(fec);
+        const float cs = cosf(fec);
+        rw::math::fpu::Vector3Template<float, 0> turned;
+        turned.x = cs * X - sn * Y;
+        turned.y = cs * Y + sn * X;
+        turned.z = Z;
+        rw::math::fpu::Vector3Template<float, 0> offset;
+        offset.x = pos[0] - turned.x;
+        offset.y = pos[1] - turned.y;
+        offset.z = pos[2] - turned.z;
+        vel_pos[0] = offset.x;
+        vel_pos[1] = offset.y;
+        vel_pos[2] = offset.z;
+    } else {
         vel_pos[0] = 0.0f;
         vel_pos[1] = 0.0f;
         vel_pos[2] = 0.0f;
-        return;
     }
-
-    float restY = rest_angle[1];
-    float restZ = rest_angle[2];
-    Vec4f out;
-    SampleBlendPos(&out, 0.0f);
-
-    float ext = creature->WalkExtent()->GetMaxExtent();
-    float e = CalcBendBlendFactor(p, ext);
-    ff4   = e;
-    restZ = e * out.z + restZ;
-
-    float f15 = p->f_f8;
-    float s   = 1.0f;
-    if (gEnableGaitBend != 0) {
-        float r = SmoothStep5(ext, 0.0f, kHermiteRange, 0.0f, 1.0f);
-        s = 1.0f - r * f_c0;
-    }
-
-    float x  = rest_angle[0];
-    float sg = (x < 1e-06f) ? -1.0f : ((x > 1e-06f) ? 1.0f : 0.0f);
-    float xa = ((x - f15) * p->f_84) * s + f15;
-    xa = (sg * e * out.x) + xa;
-
-    if (creature->mFootSpan.Count() == 2) {
-        RetailBodyStatic* body = &creature->static_data->bodies_begin[index];
-        float B   = body->f13c;
-        float A   = body->f138;
-        float fv2 = fabsf(rest_angle[0]) - A;
-        if (fv2 > 1e-06f && B / fv2 <= 1.0f) {
-            float r = LengthSqVec3(&d.x);
-            if (DAT_01551258 < r) {
-                float sg2 = SignWithEpsilon(fv2, rest_angle[0]);
-                float bf  = d.x;
-                if (fv2 > 1e-06f)
-                    bf = (bf / fv2) * sg2;
-                if (bf <= -1.0f)
-                    bf = -1.0f;
-                else if (bf > 1.0f)
-                    bf = 1.0f;
-                restY = restY - ((bf * kBendBlendScale) * (fabsf(d.x) / sqrtf(r))) * B;
-            }
-        }
-    }
-
-    float X  = d.x * out.y + xa;
-    float Y  = d.y * out.y + restY;
-    float Z  = d.z * out.y + restZ;
-    float sn = sinf(fec);
-    float cs = cosf(fec);
-    vel_pos[0] = pos[0] - (cs * X - sn * Y);
-    vel_pos[1] = pos[1] - (cs * Y + sn * X);
-    vel_pos[2] = pos[2] - Z;
 }
 
 // @ 0x009d46d0

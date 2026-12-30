@@ -5672,55 +5672,51 @@ struct creature_instance_data_s009f_41b0                         // retail layou
 
 typedef eastl::vector_s009f_41b0<ik_constraint_s009f_41b0, eastl::sp_vector_allocator_s009f_41b0> ik_constraint_vector;
 
-// The original computes each squared distance in x87 double precision: the x component
-// is kept unrounded in the FPU, the y/z components are rounded to float first.  The
-// three call sites sum the squares in three different orders (a /fp:fast scheduling
-// artefact), so the pairings are reproduced literally.
-static inline float DistXY_Z(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b)   // (dx^2 + dy^2) + dz^2
+// Offset from b to a. The lengths below read it through value getters (y and z go through copies).
+static __forceinline ::checkerlib::vector_3 Offset(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b)
 {
-    float  dy = a.y - b.y;
-    float  dz = a.z - b.z;
-    double dx = (double)a.x - (double)b.x;
-    return (float)sqrt((dx * dx + (double)dy * dy) + (double)dz * dz);
+    return ::checkerlib::vector_3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
-static inline float DistYZ_X(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b)   // (dy^2 + dz^2) + dx^2
+// The three spellings add the squares in the order each call site was compiled with.
+static inline float Distance(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b)
 {
-    float  dy = a.y - b.y;
-    float  dz = a.z - b.z;
-    double dx = (double)a.x - (double)b.x;
-    return (float)sqrt(((double)dy * dy + (double)dz * dz) + dx * dx);
+    const ::checkerlib::vector_3 v = Offset(a, b);
+    return sqrtf(v.GetX() * v.GetX() + (v.GetY() * v.GetY() + v.GetZ() * v.GetZ()));
 }
 
-static inline float DistYX_Z(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b)   // (dy^2 + dx^2) + dz^2
+static inline float DistanceZFirst(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b)
 {
-    float  dy = a.y - b.y;
-    float  dz = a.z - b.z;
-    double dx = (double)a.x - (double)b.x;
-    return (float)sqrt(((double)dy * dy + dx * dx) + (double)dz * dz);
+    const ::checkerlib::vector_3 v = Offset(a, b);
+    return sqrtf(v.GetZ() * v.GetZ() + (v.GetX() * v.GetX() + v.GetY() * v.GetY()));
+}
+
+static inline float DistanceSummed(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b)
+{
+    const ::checkerlib::vector_3 v = Offset(a, b);
+    float sum = v.GetY() * v.GetY();
+    sum += v.GetX() * v.GetX();
+    sum += v.GetZ() * v.GetZ();
+    return sqrtf(sum);
 }
 
 __forceinline void SetConstraintAltitudes(creature_body_instance_data_s009f_41b0* a, creature_body_instance_data_s009f_41b0* b, creature_body_instance_data_s009f_41b0* c, creature_body_instance_data_s009f_41b0* d, ik_constraint_s009f_41b0* con)
 { ((void (__cdecl*)(creature_body_instance_data_s009f_41b0*, creature_body_instance_data_s009f_41b0*, creature_body_instance_data_s009f_41b0*, creature_body_instance_data_s009f_41b0*, ik_constraint_s009f_41b0*))&::mig_s009e6e10::nSPCreatureAnim::SetConstraintAltitudes)(a, b, c, d, con); }   // 0x009e7a60
-bool ComputeAltitudeLine(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b, const vector_3_s009f_41b0& c,
-                         float* outDist, vector_3_s009f_41b0* outNormal);                   // 0x009e6e10
+__forceinline bool ComputeAltitudeLine(const vector_3_s009f_41b0& a, const vector_3_s009f_41b0& b, const vector_3_s009f_41b0& c,
+                         float* outDist, vector_3_s009f_41b0* outNormal)
+{ return ((bool (__cdecl*)(const vector_3_s009f_41b0&, const vector_3_s009f_41b0&, const vector_3_s009f_41b0&, float*, vector_3_s009f_41b0*))&::mig_s009e6e10::nSPCreatureAnim::ComputeAltitudeLine)(a, b, c, outDist, outNormal); }                   // 0x009e6e10
 
 // @ 0x009f41b0
 __declspec(noinline) unsigned long AddCrossConstraints(creature_instance_data_s009f_41b0* creature,
                                   creature_body_instance_data_s009f_41b0* body, unsigned long flags)
 {
+    unsigned long freeCount = 0;
     ik_constraint_vector& constraints = creature->ik_constraints;
     const int existing = (int)(constraints.mpEnd - constraints.mpBegin);
     const unsigned long conFlags = flags | 0x24;
-    unsigned long freeCount = 0;
-    creature_body_instance_data_s009f_41b0* first = 0;
-    creature_body_instance_data_s009f_41b0* second = 0;
+    creature_body_instance_data_s009f_41b0* anchors[3];
 
-    if (body->static_data->num_children == 0)
-        return 0;
-
-    unsigned long idx = 0;
-    do
+    for (unsigned long idx = 0; idx < body->static_data->num_children; ++idx)
     {
         creature_body_instance_data_s009f_41b0* child =
             &creature->Bodies.mpBegin[body->static_data->first_child_bidx + idx];
@@ -5731,55 +5727,50 @@ __declspec(noinline) unsigned long AddCrossConstraints(creature_instance_data_s0
 
             if (freeCount == 1)
             {
-                first = child;
+                anchors[0] = child;
             }
             else if (freeCount == 2)
             {
-                float dist = DistXY_Z(first->ik_particle_rest, child->ik_particle_rest);
-                constraints.push_back(ik_constraint_s009f_41b0(first, child, dist, conFlags));
-                second = child;
+                anchors[1] = child;
+                float dist = DistanceZFirst(anchors[0]->ik_particle_rest, child->ik_particle_rest);
+                constraints.push_back(ik_constraint_s009f_41b0(anchors[0], child, dist, conFlags));
             }
             else if (freeCount == 3)
             {
-                float d1 = DistYZ_X(first->ik_particle_rest, child->ik_particle_rest);
-                constraints.push_back(ik_constraint_s009f_41b0(first, child, d1, conFlags));
-                float d2 = DistYZ_X(second->ik_particle_rest, child->ik_particle_rest);
-                constraints.push_back(ik_constraint_s009f_41b0(second, child, d2, conFlags));
-                SetConstraintAltitudes(body, first, second, child, &constraints.mpBegin[existing]);
+                float d1 = Distance(anchors[0]->ik_particle_rest, child->ik_particle_rest);
+                constraints.push_back(ik_constraint_s009f_41b0(anchors[0], child, d1, conFlags));
+                float d2 = Distance(anchors[1]->ik_particle_rest, child->ik_particle_rest);
+                constraints.push_back(ik_constraint_s009f_41b0(anchors[1], child, d2, conFlags));
+                SetConstraintAltitudes(body, anchors[0], anchors[1], child, &constraints.mpBegin[existing]);
             }
-            else
+            else if (freeCount > 3)
             {
-                float d1 = DistYZ_X(first->ik_particle_rest, child->ik_particle_rest);
-                constraints.push_back(ik_constraint_s009f_41b0(first, child, d1, conFlags));
-                float d2 = DistYX_Z(second->ik_particle_rest, child->ik_particle_rest);
-                constraints.push_back(ik_constraint_s009f_41b0(second, child, d2, conFlags));
-                SetConstraintAltitudes(body, first, second, child,
+                float d1 = Distance(anchors[0]->ik_particle_rest, child->ik_particle_rest);
+                constraints.push_back(ik_constraint_s009f_41b0(anchors[0], child, d1, conFlags));
+                float d2 = DistanceSummed(anchors[1]->ik_particle_rest, child->ik_particle_rest);
+                constraints.push_back(ik_constraint_s009f_41b0(anchors[1], child, d2, conFlags));
+                SetConstraintAltitudes(body, anchors[0], anchors[1], child,
                                        &constraints.mpBegin[existing + 2 * freeCount - 5]);
             }
         }
+    }
 
-        ++idx;
-    } while (idx < body->static_data->num_children);
-
-    if (freeCount != 2)
-        return freeCount;
+    if (freeCount == 2)
+    {
 
     // Exactly two goal-bearing children: complete the single constraint with the three
-    // point/line altitudes over (body, first, second).
+    // point/line altitudes over (body, anchors[0], anchors[1]).
     ik_constraint_s009f_41b0* con = &constraints.mpBegin[existing];
-    con->altitudes[0].enabled = ComputeAltitudeLine(body->ik_particle_rest, first->ik_particle_rest,
-                                                    second->ik_particle_rest,
-                                                    &con->altitudes[0].altitude, 0);
-    con->altitudes[1].enabled = ComputeAltitudeLine(first->ik_particle_rest, second->ik_particle_rest,
-                                                    body->ik_particle_rest,
-                                                    &con->altitudes[1].altitude, 0);
-    con->altitudes[2].enabled = ComputeAltitudeLine(second->ik_particle_rest, body->ik_particle_rest,
-                                                    first->ik_particle_rest,
-                                                    &con->altitudes[2].altitude, 0);
+    const vector_3_s009f_41b0& p0 = body->ik_particle_rest;
+    const vector_3_s009f_41b0& p1 = anchors[0]->ik_particle_rest;
+    con->altitudes[0].enabled = ComputeAltitudeLine(p0, p1, anchors[1]->ik_particle_rest, &con->altitudes[0].altitude, 0);
+    con->altitudes[1].enabled = ComputeAltitudeLine(p1, anchors[1]->ik_particle_rest, p0, &con->altitudes[1].altitude, 0);
+    con->altitudes[2].enabled = ComputeAltitudeLine(anchors[1]->ik_particle_rest, p0, p1, &con->altitudes[2].altitude, 0);
     con->altitudes[0].body = body;
-    con->altitudes[1].body = first;
-    con->altitudes[2].body = second;
+    con->altitudes[1].body = anchors[0];
+    con->altitudes[2].body = anchors[1];
     con->num_altitudes = 3;
+    }
     return freeCount;
 }
 } // namespace nSPCreatureAnim

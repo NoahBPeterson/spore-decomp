@@ -515,6 +515,7 @@ public:
     hkVector4_s0108_a3f0 m_col1;   // +0x10
     hkVector4_s0108_a3f0 m_col2;   // +0x20
     void setMul( const hkMatrix3_s0108_a3f0& a, const hkMatrix3_s0108_a3f0& b );
+    void setRotationOf( const hkTransform_s0108_a3f0& t );   // 0x0048daf0
 };
 class hkRotation_s0108_a3f0 : public hkMatrix3_s0108_a3f0 {};
 class hkTransform_s0108_a3f0 {
@@ -593,8 +594,8 @@ public:
     hkVector4_s0108_a3f0   m_linearBasisW[3];       // +0x20
     hkVector4_s0108_a3f0   m_angularBasisAw[3];     // +0x50
     hkVector4_s0108_a3f0   m_angularBasisBw[3];     // +0x80
-    const void* m_rbA;                   // +0xb0
-    const void* m_rbB;                   // +0xb4
+    const hkTransform_s0108_a3f0* m_rbA;                   // +0xb0
+    const hkTransform_s0108_a3f0* m_rbB;                   // +0xb4
     int         m_currentResult;         // +0xb8
 };
 class hkConstraintQueryIn_s0108_a3f0 {
@@ -750,10 +751,13 @@ extern "C" void f010aa080( const hkConstraintQueryIn_s0108_a3f0* in, hkConstrain
         int numResults, int extra ) throw(...);                                               // 0x10aa080
 extern "C" void f010aa050( float value, const hkConstraintQueryIn_s0108_a3f0* in,
         hkConstraintQueryOut_s0108_a3f0* out, int count ) throw(...);                               // 0x10aa050
-extern "C" void hkMatrix3_setIdentity( hkMatrix3_s0108_a3f0* m );                             // 0x48daf0
 extern "C" hkBool_s0108_a3f0 hkMath_equal( float a, float b, float eps );                     // 0x1080e40
-typedef void  (*ModifierFn)( hkGenericConstraintDataParameters_s0108_a3f0*, int );
-typedef float (*ModifierFloatFn)( hkGenericConstraintDataParameters_s0108_a3f0*, int );
+class hkConstraintModifier_s0108_a3f0 {
+public:
+    virtual void release();
+    virtual void modify( hkGenericConstraintDataParameters_s0108_a3f0& vars, int index );
+    virtual float calcRhsOffset( hkGenericConstraintDataParameters_s0108_a3f0& vars, int index );
+};
 class hkEntity_s0108_a3f0 : public hkReferencedObject_s0108_a3f0 {
 public:
     void* m_world;          // +0x08
@@ -6182,8 +6186,9 @@ void hkConstraintConstructionKit::end()
 }
 
 // @ 0x01089700
-void __stdcall hkGenericConstraint_buildLinearBasisWorld(int, int, int, hkGenericConstraintParameters* p, const hkConstraintQueryIn* in, hkConstraintQueryOut* out)
+void hkGenericConstraintData_s0108_a3f0::buildLinearBasisWorld( int*& currentCommand, hkVector4_s0108_a3f0*& currentData, const hkGenericConstraintDataScheme_s0108_a3f0& scheme, hkGenericConstraintDataParameters_s0108_a3f0& vars, const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const
 {
+    hkGenericConstraintParameters* p = (hkGenericConstraintParameters*)&vars;
     hk1dLinearBilateralConstraintInfo info;
     info.m_pivotA[0] = p->m_vec[0]; info.m_pivotA[1] = p->m_vec[1];
     info.m_pivotA[2] = p->m_vec[2]; info.m_pivotA[3] = p->m_vec[3];
@@ -6194,21 +6199,22 @@ void __stdcall hkGenericConstraint_buildLinearBasisWorld(int, int, int, hkGeneri
     dofW[2] = 0.0f;
     dofW[1] = 0.0f;
     dofW[0] = 1.0f;
-    FUN_010aa890(&info, in, out);
+    FUN_010aa890(&info, (const hkConstraintQueryIn*)&in, (hkConstraintQueryOut*)&out);
     dofW[0] = 0.0f;
     dofW[1] = 1.0f;
-    FUN_010aa890(&info, in, out);
+    FUN_010aa890(&info, (const hkConstraintQueryIn*)&in, (hkConstraintQueryOut*)&out);
     dofW[1] = 0.0f;
     dofW[2] = 1.0f;
-    FUN_010aa890(&info, in, out);
+    FUN_010aa890(&info, (const hkConstraintQueryIn*)&in, (hkConstraintQueryOut*)&out);
     p->m_numJacobians = p->m_numJacobians + 3;
 }
 
 // @ 0x010897d0
-void __stdcall hkGenericConstraint_buildLinearDof(int** commands, int, int, hkGenericConstraintParameters* p, const hkConstraintQueryIn* in, hkConstraintQueryOut* out)
+void hkGenericConstraintData_s0108_a3f0::buildLinearDof( int*& currentCommand, hkVector4_s0108_a3f0*& currentData, const hkGenericConstraintDataScheme_s0108_a3f0& scheme, hkGenericConstraintDataParameters_s0108_a3f0& vars, const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const
 {
-    *commands += 1;
-    int idx = **commands;
+    hkGenericConstraintParameters* p = (hkGenericConstraintParameters*)&vars;
+    ++currentCommand;
+    int idx = *currentCommand;
     const uint32_t* dof = (const uint32_t*)p + (idx + 2) * 4;
     hk1dLinearBilateralConstraintInfo info;
     info.m_constrainedDofW[0] = dof[0]; info.m_constrainedDofW[1] = dof[1];
@@ -6217,7 +6223,7 @@ void __stdcall hkGenericConstraint_buildLinearDof(int** commands, int, int, hkGe
     info.m_pivotA[2] = p->m_vec[2]; info.m_pivotA[3] = p->m_vec[3];
     info.m_pivotB[0] = p->m_vec[4]; info.m_pivotB[1] = p->m_vec[5];
     info.m_pivotB[2] = p->m_vec[6]; info.m_pivotB[3] = p->m_vec[7];
-    FUN_010aa890(&info, in, out);
+    FUN_010aa890(&info, (const hkConstraintQueryIn*)&in, (hkConstraintQueryOut*)&out);
     p->m_numJacobians = p->m_numJacobians + 1;
 }
 
@@ -6533,148 +6539,140 @@ void hkGenericConstraintData_s0108_a3f0::setLinearFrictionW( int*& currentComman
     vars.m_currentResult += 1;
 }
 
+// The direction d in the space of the body: d rotated by the rotation of t.
+__forceinline void hkSetRotatedDir_s0108_a3f0( hkVector4_s0108_a3f0& out, const hkTransform_s0108_a3f0& t, const hkVector4_s0108_a3f0& d )
+{
+    const float x = d.x;
+    const float y = d.y;
+    const float z = d.z;
+    out.x = x * t.m_rotation.m_col0.x + y * t.m_rotation.m_col1.x + z * t.m_rotation.m_col2.x;
+    out.y = x * t.m_rotation.m_col0.y + y * t.m_rotation.m_col1.y + z * t.m_rotation.m_col2.y;
+    out.z = x * t.m_rotation.m_col0.z + y * t.m_rotation.m_col1.z + z * t.m_rotation.m_col2.z;
+    out.w = 0.0f;
+}
+
 // @ 0x0108a3f0
 void hkGenericConstraintData_s0108_a3f0::buildJacobianInternal( const hkGenericConstraintDataScheme_s0108_a3f0& scheme, const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out )
 {
     hkConstraintQueryIn_s0108_a3f0 inCopy = in;
     hkGenericConstraintDataParameters_s0108_a3f0 vars;
+    vars.m_rbA = inCopy.m_transformA;
+    vars.m_rbB = inCopy.m_transformB;
+    vars.m_currentResult = 0;
 
-    int*       currentCommand = scheme.m_commands.m_data;
-    hkVector4_s0108_a3f0* currentData    = scheme.m_data.m_data;
-    void**     currentModifier = (void**)scheme.m_modifiers.m_data;
-    float      strength = 0.0f;
+    hkVector4_s0108_a3f0* currentData = scheme.m_data.m_data;
+    int* currentCommand = scheme.m_commands.m_data;
+    hkConstraintModifier_s0108_a3f0** currentModifier = (hkConstraintModifier_s0108_a3f0**)scheme.m_modifiers.m_data;
 
     for ( ;; ) {
         switch ( *currentCommand ) {
-        case 0:
-            return;
-        case 1:
-            vars.m_pivotAw.setTransformedPos( inCopy.m_transformA, currentData );
-            ++currentData;
+        case 3: {
             ++currentCommand;
-            break;
-        case 2:
-            vars.m_pivotBw.setTransformedPos( inCopy.m_transformB, currentData );
+            hkSetRotatedDir_s0108_a3f0( vars.m_linearBasisW[*currentCommand], *vars.m_rbA, *currentData );
             ++currentData;
-            ++currentCommand;
             break;
-        case 3:
+        }
         case 4: {
-            const hkMatrix3_s0108_a3f0* base = ( *currentCommand == 3 ) ? (const hkMatrix3_s0108_a3f0*)inCopy.m_transformA
-                                                             : (const hkMatrix3_s0108_a3f0*)inCopy.m_transformB;
-            const int idx = currentCommand[ 1 ];
-            const hkVector4_s0108_a3f0 v = *currentData;
-            hkVector4_s0108_a3f0& t = vars.m_linearBasisW[ idx ];
-            t.x = v.x * base->m_col0.x + v.y * base->m_col1.x + v.z * base->m_col2.x;
-            t.y = v.x * base->m_col0.y + v.y * base->m_col1.y + v.z * base->m_col2.y;
-            t.z = v.x * base->m_col0.z + v.y * base->m_col1.z + v.z * base->m_col2.z;
-            t.w = 0.0f;
+            ++currentCommand;
+            hkSetRotatedDir_s0108_a3f0( vars.m_linearBasisW[*currentCommand], *vars.m_rbB, *currentData );
             ++currentData;
-            currentCommand += 2;
             break;
         }
-        case 5: {
-            const int idx = currentCommand[ 1 ];
-            vars.m_linearBasisW[ idx ] = *currentData;
+        case 5:
+            ++currentCommand;
+            hkCopy4_010898f0( vars.m_linearBasisW[*currentCommand], *currentData );
             ++currentData;
-            currentCommand += 2;
             break;
-        }
         case 6:
             buildLinearDof( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
             break;
         case 7:
             buildLinearBasisWorld( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
             break;
-        case 8:
-            ((hkMatrix3_s0108_a3f0*)&vars.m_linearBasisW[0])->setMul( *(const hkMatrix3_s0108_a3f0*)inCopy.m_transformA,
-                                                           *(const hkMatrix3_s0108_a3f0*)currentData );
+        case 8: {
+            const hkMatrix3_s0108_a3f0* matrix = (const hkMatrix3_s0108_a3f0*)currentData;
             currentData += 3;
-            ++currentCommand;
+            ((hkMatrix3_s0108_a3f0*)vars.m_angularBasisAw)->setMul( vars.m_rbA->m_rotation, *matrix );
             break;
-        case 9:
-            ((hkMatrix3_s0108_a3f0*)&vars.m_linearBasisW[0])->setMul( *(const hkMatrix3_s0108_a3f0*)inCopy.m_transformB,
-                                                           *(const hkMatrix3_s0108_a3f0*)currentData );
+        }
+        case 9: {
+            const hkMatrix3_s0108_a3f0* matrix = (const hkMatrix3_s0108_a3f0*)currentData;
             currentData += 3;
-            ++currentCommand;
+            ((hkMatrix3_s0108_a3f0*)vars.m_angularBasisBw)->setMul( vars.m_rbB->m_rotation, *matrix );
             break;
+        }
         case 10:
-            hkMatrix3_setIdentity( (hkMatrix3_s0108_a3f0*)&vars.m_angularBasisAw[0] );
-            ++currentCommand;
+            ((hkMatrix3_s0108_a3f0*)vars.m_angularBasisAw)->setRotationOf( *vars.m_rbA );
             break;
         case 11:
-            hkMatrix3_setIdentity( (hkMatrix3_s0108_a3f0*)&vars.m_angularBasisBw[0] );
-            ++currentCommand;
+            ((hkMatrix3_s0108_a3f0*)vars.m_angularBasisBw)->setRotationOf( *vars.m_rbB );
             break;
         case 12:
             constrainToAngularW( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
             break;
         case 13:
             constrainAllAngularW( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
+            break;
+        case 16:
+            setLinearLimitW( currentCommand, currentData, scheme, vars, inCopy, out );
+            break;
+        case 17:
+            setAngularLimitW( currentCommand, currentData, scheme, vars, inCopy, out );
+            break;
+        case 18:
+            setConeLimitW( currentCommand, currentData, scheme, vars, inCopy, out );
+            break;
+        case 19:
+            setTwistLimitW( currentCommand, currentData, scheme, vars, inCopy, out );
             break;
         case 14:
             setAngularMotorW( currentCommand, currentData,
                               const_cast<hkGenericConstraintDataScheme_s0108_a3f0&>(scheme), vars, inCopy, out );
-            ++currentCommand;
             break;
         case 15:
             setLinearMotorW( currentCommand, currentData,
                              const_cast<hkGenericConstraintDataScheme_s0108_a3f0&>(scheme), vars, inCopy, out );
-            ++currentCommand;
-            break;
-        case 16:
-            setLinearLimitW( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
-            break;
-        case 17:
-            setAngularLimitW( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
-            break;
-        case 18:
-            setConeLimitW( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
-            break;
-        case 19:
-            setTwistLimitW( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
             break;
         case 20:
             setAngularFrictionW( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
             break;
         case 21:
             setLinearFrictionW( currentCommand, currentData, scheme, vars, inCopy, out );
-            ++currentCommand;
+            break;
+        case 1:
+            vars.m_pivotAw.setTransformedPos( vars.m_rbA, currentData );
+            ++currentData;
+            break;
+        case 2:
+            vars.m_pivotBw.setTransformedPos( vars.m_rbB, currentData );
+            ++currentData;
             break;
         case 22:
-            strength = strength * currentData->x;
+            {
+            const float factor = (*currentData)(0);
             ++currentData;
-            ++currentCommand;
+            inCopy.m_rhsFactor = inCopy.m_rhsFactor * factor;
+            }
             break;
         case 23:
-            strength = inCopy.m_rhsFactor;
-            ++currentCommand;
+            inCopy.m_rhsFactor = in.m_rhsFactor;
             break;
         case 24:
-            ( *(ModifierFn)*currentModifier )( &vars, currentCommand[ 1 ] );
-            currentCommand += 2;
+            ++currentCommand;
+            (*currentModifier)->modify( vars, *currentCommand );
             ++currentModifier;
             break;
         case 25: {
-            const float f = ( *(ModifierFloatFn)*currentModifier )( &vars, currentCommand[ 1 ] );
-            f010aa050( f, &inCopy, &out, 1 );
-            currentCommand += 2;
+            ++currentCommand;
+            const float offset = (*currentModifier)->calcRhsOffset( vars, *currentCommand );
+            f010aa050( offset, &inCopy, &out, 1 );
             ++currentModifier;
             break;
         }
-        default:
-            ++currentCommand;
-            break;
+        case 0:
+            return;
         }
+        ++currentCommand;
     }
 }
 

@@ -972,7 +972,7 @@ struct SpatialObj0 {
     virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10();
     virtual const Vec3* GetPosition();
 };
-struct SpatialObj1 : VPad<15, SpatialObj0> {
+struct SpatialObj1 : SpatialObj0 {
     virtual void a_30(); virtual void a_34(); virtual void a_38(); virtual void a_3c();
     virtual void a_40(); virtual void a_44(); virtual void a_48(); virtual void a_4c();
     virtual void a_50(); virtual void a_54(); virtual void a_58(); virtual void a_5c();
@@ -980,23 +980,27 @@ struct SpatialObj1 : VPad<15, SpatialObj0> {
     virtual const Box* GetBoundingBox(Box* tmp);
 };
 struct SpatialObj2 : VPad<1, SpatialObj1> { virtual float GetRadius(); };
-struct SpatialObj : VPad<1, SpatialObj2> {
+struct SpatialObj : VPad<16, SpatialObj2> {
     virtual void* QueryInterface(uint32_t id);
     virtual void AddRef();
     virtual void Release();
-    uint8_t pad_c4[0x10c - 0xc4];
-    SpatialObj* mpLinked;
+    uint8_t pad04[0x75 - 4];
+    bool mbInWorld;                 // +0x75
 };
 struct Loco0 {
     virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4();
     virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10();
     virtual const Vec3* GetPosition();
+    uint8_t pad04[0x50 - 4];
+    uint32_t mFlags50;              // +0x50
+    uint8_t pad54[0x77 - 0x54];
+    bool mbBusy;                    // +0x77
 };
 struct Loco1 : VPad<6, Loco0> { virtual bool IsNearGoalVirtual(); };
 struct Loco2 : VPad<4, Loco1> { virtual cSPVector3 GetForward(); };
 struct Loco3 : VPad<5, Loco2> { virtual float GetRadius(); };
-struct Loco4 : VPad<1, Loco3> { virtual float GetFacingAngle(); };
-struct Loco5 : VPad<27, Loco4> {
+struct Loco4 : Loco3 { virtual float GetFacingAngle(); };
+struct Loco5 : VPad<28, Loco4> {
     virtual void a_ec();
     __forceinline bool IsNearGoal();
     void* FUN_00c1ac70(const Vec3* v, uint32_t a, int b, int c, int d, float e);
@@ -1042,7 +1046,7 @@ __forceinline bool FUN_00c7d090(int obj, int* table);
 void* QueryStimulus(void* h, uint32_t id);
 __forceinline void* FUN_00d7d370(cSPCreatureBase* c, const Vec3* v);
 void* InterfaceCast(SpatialObj** ref);
-Vec3* normalized_safe(Vec3* out, const Vec3* in, float a, float b);
+Vec3* normalized_safe(Vec3* out, const Vec3* in);
 float VectorLength(const Vec3* v);
 bool Vector3_NotEqual(const Vec3* a, const Vec3* b);
 __forceinline double __fastcall RandomDoubleUniform(void* rng);
@@ -1056,7 +1060,7 @@ class cSPCreatureBase { public:
     uint8_t mb77;
     uint8_t pad78[0xc0 - 0x78];
     Loco mLoco;
-    uint8_t pad_c4[0x698 - 0xc4];
+    uint8_t pad_c4[0x698 - 0xc0 - sizeof(Loco)];
     uint8_t mDecider[0x88];
     uint8_t pad720[0xb4c - 0x720];
     AnimOwner* mpAnimOwner;
@@ -1073,6 +1077,7 @@ class cSPCreatureBase { public:
     __forceinline void PlayAnimation(uint32_t id, int a, int b);
     bool AnimationFinished(uint32_t id);
     void* GetCurrentAnimationGUID();
+    bool FUN_00c1ac70(const Vec3* v, int mode, int a, int b, int c, float f);
     bool IsSlotEmpty(uint32_t slot);
     void* FindSlotByKey(int id, uint32_t* out);
     __forceinline uint8_t FUN_00c159c0(uint32_t a, uint32_t slot, bool b);
@@ -1195,127 +1200,192 @@ DeciderHeader* FUN_00ec1ff0(void* param_1, int* param_2)
     return h;
 }
 
-// @ 0x00ec1830
-uint32_t FUN_00ec1830(cSPCreatureBase* c, int, uint32_t param_3, int, float param_5, PickupState* st)
+// The state of the pick-up action, and the parts of the objects its tick reaches.
+struct cPickUpState {
+    int mState;                     // +0x00
+    int mAnimationID;               // +0x04, the reaching animation
+    int mFinishAnimationID;         // +0x08
+    SpatialObj* mpTarget;           // +0x0c
+    bool mbAlternate;               // +0x10
+};
+struct cOwnerRef { void Assign(void* pOwner); };   // 0x00b5f950, AutoRefCount assignment
+struct cPickUpItem { uint8_t pad00[0x108]; cOwnerRef mpOwner; };
+struct cTargetFlags { uint8_t pad00[0x71]; bool mbPickedUp; };
+struct cAnimationSlots {
+    struct Slot { int mKey; int mPad[2]; };
+    uint8_t pad00[0x8c];
+    Slot mSlots[16];                // +0x8c
+    uint32_t mnSlots;               // +0x14c
+};
+
+__forceinline float Length(float x, float y, float z) { return sqrtf(x * x + y * y + z * z); }
+__forceinline float Length(const Vec3& v) { return sqrtf(v.x * v.x + v.z * v.z + v.y * v.y); }
+__forceinline void Normalize(Vec3& v)
 {
-    if (st->mpTarget == 0)
-        return 0;
-    {
-        SpatialObj* ref = st->mpTarget;
-        int q = (int)ref->QueryInterface(0x398420d);
-        if (q != 0) {
-            SpatialObj* linked = *(SpatialObj**)(q + 0x108);
-            if (linked != 0 && linked != (SpatialObj*)c)
-                return 0;
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+}
+__forceinline void Scale(Vec3& v, float f)
+{
+    v.x *= f;
+    v.y *= f;
+    v.z *= f;
+}
+__forceinline float VectorLengthRef(const float& x, const float& y, const float& z) { return sqrtf(x * x + y * y + z * z); }
+__forceinline float LengthC(const Vec3& v) { float s = v.x * v.x; s += v.z * v.z; s += v.y * v.y; return sqrtf(s); }
+__forceinline float LengthT(const Vec3& v) { float s = v.x * v.x; s += v.z * v.z; s += v.y * v.y; return sqrtf(s); }
+__forceinline Vec3 Add(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline Vec3 Scaled(const Vec3& v, const float& f) { const float x = v.x * f; const float y = v.y * f; const float z = v.z * f; return Vec3(x, y, z); }
+__forceinline Vec3 Midpoint(const Vec3& a, const Vec3& b) { return Scaled(Add(a, b), 0.5f); }
+__forceinline bool IsFree(const Loco* loco) { return !loco->mbBusy && (loco->mFlags50 & 0x1000) == 0; }
+
+__forceinline float LengthP(const Vec3& v) { return sqrtf(v.y * v.y + v.x * v.x + v.z * v.z); }
+__forceinline Vec3 Subtract(const Vec3& a, const Vec3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    return Vec3(x, y, z);
+}
+// The slot of the first animation that carries one of the two pick-up keys.
+__forceinline bool FindPickUpSlot(const cAnimationSlots* pSlots, int& found)
+{
+    const uint32_t count = pSlots->mnSlots;
+    for (uint32_t i = 0; i < count; i++) {
+        if (pSlots->mSlots[i].mKey == DAT_015aba20) {
+            found = ((const int*)pSlots)[i * 3 + 0x24];
+            return true;
+        }
+        if (pSlots->mSlots[i].mKey == DAT_015aba1c) {
+            found = ((const int*)pSlots)[i * 3 + 0x24];
+            return true;
         }
     }
-    SpatialObj* target = st->mpTarget;
-    Vec3 P = g_zeroVec;
-    Vec3 C = g_zeroVec;
-    if (target == 0 || *(uint8_t*)((char*)target + 0x75) == 0)
-        return 0;
-    float radius = target->GetRadius();
-    Box bb;
-    const Box* b = target->GetBoundingBox(&bb);
-    C.x = (b->lo.x + b->hi.x) * 0.5f;
-    C.y = (b->lo.y + b->hi.y) * 0.5f;
-    C.z = (b->lo.z + b->hi.z) * 0.5f;
-    Vec3 Ccopy = C;
-    const Vec3* tp = target->GetPosition();
-    P.x = tp->x;
-    P.y = tp->y;
-    P.z = tp->z;
-    const Vec3* lp = c->mLoco.GetPosition();
-    float mag = sqrtf(lp->x * lp->x + lp->y * lp->y + lp->z * lp->z);
-    float inv = 1.0f / sqrtf(P.x * P.x + P.y * P.y + P.z * P.z);
-    P.x = (P.x * inv) * mag;
-    P.y = (P.y * inv) * mag;
-    P.z = (P.z * inv) * mag;
+    return false;
+}
+
+// Whether the object is already held by something other than the creature.
+__forceinline bool IsOwnedByAnother(SpatialObj* pObject, const cSPCreatureBase* pCreature)
+{
+    if (pObject) {
+        uint8_t* pOwned = (uint8_t*)pObject->QueryInterface(0x398420d);
+        if (pOwned) {
+            void* pOwner = *(void**)(pOwned + 0x108);
+            if (pOwner && pOwner != pCreature)
+                return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x00ec1830
+bool FUN_00ec1830(cSPCreatureBase* pCreature, int, uint32_t, int nFlags, float, cPickUpState* st)
+{
+    cSPCreatureBase* const c = pCreature;
+    SpatialObj*& target = st->mpTarget;
+    if (st->mpTarget) {
+    if (IsOwnedByAnother(target, c))
+        return false;
+    Vec3 targetPosition = g_zeroVec;
+    Vec3 center = g_zeroVec;
+    SpatialObj* pTarget = target;
+    if (pTarget == 0 || !pTarget->mbInWorld)
+        return false;
+    const float targetRadius = pTarget->GetRadius();
+    {
+        Box box;
+        const Box* pBox = pTarget->GetBoundingBox(&box);
+        center = Midpoint(pBox->lo, pBox->hi);
+    }
+    targetPosition = *pTarget->GetPosition();
+    Loco* loco = &c->mLoco;
+    const Vec3* pPosition = loco->GetPosition();
+    const float distance = LengthP(*pPosition);
+    {
+        const Vec3& moved = Scaled(Scaled(targetPosition, 1.0f / LengthT(targetPosition)), distance);
+        targetPosition.x = moved.x;
+        targetPosition.y = moved.y;
+        targetPosition.z = moved.z;
+    }
     switch (st->mState) {
     case 0: {
-        float speed = c->mLoco.GetRadius() + radius;
-        const Vec3* cp = c->mLoco.GetPosition();
-        Vec3 d;
-        d.x = P.x - cp->x;
-        d.y = P.y - cp->y;
-        d.z = P.z - cp->z;
-        Vec3 out;
-        Vec3* dir = normalized_safe(&out, &d, speed, speed);
-        c->MoveToPointAndFacingAtSpeed(2, dir, &C, speed, speed);
-        if (c->mLoco.IsNearGoal()) {
-            C = g_zeroVec;
-            float d2 = sqrtf(Ccopy.x * Ccopy.x + Ccopy.y * Ccopy.y + Ccopy.z * Ccopy.z);
-            float vl = VectorLength(c->mLoco.GetPosition());
-            float diff = d2 - vl;
-            float ang = c->mLoco.GetFacingAngle() * DAT_013f08e4;
-            if (ang < fabsf(diff)) {
-                if (c->mLoco.FUN_00c1ac70(&Ccopy, (st->mbAlt ? 0xb : 0x0b) + (st->mbAlt ? 0 : 0), -1, 0, 0, 1000.0f) == 0) {
-                    if (*(uint8_t*)((char*)c + 0x77) == 0 && (*(uint32_t*)((char*)c + 0x50) & 0x1000) == 0)
-                        return 1;
-                    return 0;
-                }
+        const float speed = loco->GetRadius() + targetRadius;
+        {
+            const Vec3* pFrom = loco->GetPosition();
+            float x = targetPosition.x, y = targetPosition.y, z = targetPosition.z;
+            x -= pFrom->x;
+            y -= pFrom->y;
+            z -= pFrom->z;
+            const Vec3 toTarget(x, y, z);
+            Vec3 buffer;
+            c->MoveToPointAndFacingAtSpeed(2, &targetPosition, normalized_safe(&buffer, &toTarget), speed, speed);
+        }
+        if (loco->IsNearGoal()) {
+            Vec3 point = g_zeroVec;
+            const float height = LengthC(center);
+            const float difference = height - VectorLength(loco->GetPosition());
+            const float reach = loco->GetFacingAngle() * DAT_013f08e4;
+            const int mode = st->mbAlternate ? 2 : 0xb;
+            if (!(fabsf(difference) <= reach)) {
+                if (!c->FUN_00c1ac70(&center, mode, -1, 0, 0, 0.25f))
+                    return IsFree(loco);
             }
-            st->mAnimId = (st->mbAlt ? 0x155929a : 0) + 0x39e4c3a;
-            Ccopy = C;
-            void* iface = InterfaceCast(&st->mpTarget);
-            if (iface)
-                ((InteractableObject*)iface)->mb71 = 1;
+            st->mAnimationID = (st->mbAlternate ? 0x155929a : 0) + 0x39e4c3a;
+            point = center;
+            cPickUpItem* pItem = (cPickUpItem*)InterfaceCast(&st->mpTarget);
+            if (pItem)
+                pItem->mpOwner.Assign(c);
+            if (st->mpTarget)
+                ((cTargetFlags*)st->mpTarget)->mbPickedUp = true;
             st->mState = 1;
-            void* animTarget = 0;
-            if (c->mLoco.IsNearGoalVirtual() && (param_3 & 0x100000))
-                animTarget = FUN_00d7d370(c, &Ccopy);
-            if (Vector3_NotEqual(&Ccopy, &g_zeroVec))
-                c->PlayAnimationWithTarget(st->mAnimId, &Ccopy, animTarget);
-            if (st->mpTarget == 0) { }
-            if (st->mAnimId != -1) {
-                c->PlayAnimation(st->mAnimId, 1, -1);
-                return 1;
-            }
+            if (st->mAnimationID == -1)
+                return false;
+            uint32_t animationTarget = (uint32_t)-1;
+            if (loco->IsNearGoalVirtual() && (nFlags & 0x100000))
+                animationTarget = (uint32_t)FUN_00d7d370(c, &point);
+            if (Vector3_NotEqual(&point, &g_zeroVec))
+                c->PlayAnimationWithTarget(st->mAnimationID, &point, (void*)animationTarget);
+            if (st->mFinishAnimationID != -1)
+                c->PlayAnimation(st->mFinishAnimationID, 1, -1);
         }
         break;
     }
+    case 2:
+        if (c->AnimationFinished(st->mAnimationID))
+            return false;
+        if (c->GetCurrentAnimationGUID() != (void*)st->mAnimationID)
+            return false;
+        break;
     case 1: {
-        void* t15c = *(void**)((char*)c + 0xb54);
+        cAnimationSlots* pSlots = (cAnimationSlots*)c->mpB54;
         int found = -1;
-        uint32_t cnt = *(uint32_t*)((char*)t15c + 0x14c);
-        for (uint32_t i = 0; i < cnt; i++) {
-            int v = *(int*)((char*)t15c + 0x8c + i * 0xc);
-            if (v == DAT_015aba20 || v == DAT_015aba1c) {
-                found = *(int*)((char*)t15c + (i * 3 + 0x24) * 4);
-                break;
-            }
-        }
-        if (!c->AnimationFinished(st->mAnimId)) {
-            void* iface = InterfaceCast(&st->mpTarget);
-            if (iface) {
-                SP::ManageInteractiveOrnamentEventSFX((int *)iface, (unsigned char *)c);
-                return 1;
-            }
+        if (!FindPickUpSlot(pSlots, found) && !c->AnimationFinished(st->mAnimationID)) {
+            void* pOrnament = InterfaceCast(&st->mpTarget);
+            if (pOrnament)
+                SP::ManageInteractiveOrnamentEventSFX((int*)pOrnament, (unsigned char*)c);
             break;
         }
         st->mState = 3;
         if (st->mpTarget == 0)
-            return 0;
+            return false;
         uint32_t slot = 0;
         if (found != -1) {
             if (c->FindSlotByKey(found, &slot) != 0 && !c->IsSlotEmpty(slot))
                 slot = 0;
         }
         c->FUN_00c159c0((uint32_t)st->mpTarget, slot, true);
-        return 1;
-    }
-    case 2:
-        if (c->AnimationFinished(st->mAnimId))
-            return 0;
-        if (c->GetCurrentAnimationGUID() != (void*)st->mAnimId)
-            return 0;
         break;
+    }
     case 3:
         if (c->AnimationFinished(0))
-            return 0;
+            return false;
         break;
     }
-    return 1;
+    return true;
+    }
+    return false;
 }
 
 typedef rw::math::fpu::Vector3Template<float, 0> tVector3;
@@ -2304,7 +2374,7 @@ struct cPathStatus_s00ec3880 {
 struct cPathCreature_s00ec3880 {
     char pad00[0xc0];
     SP::Loco mLoco;                                             // +0xc0
-    char padc4[0x1654 - 0xc4];
+    char padc4[0x1654 - 0xc0 - sizeof(SP::Loco)];
     cSPVector3 mDeparturePoint;                                 // +0x1654
 };
 static inline cSPVector3 Scaled_ec3880(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }

@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00d2a630 617 inline: UpdateCamera_StandardControl. The first true argument goes to ApplyPlayerDeltas (0x00d27a70), the later false to AimTowardsTarget (0x00d27810). Compiling with the existing bodies of 0x00d20c70 and 0x00d22f30 preserves ECX across both calls. Unit vector helpers still use a 28-byte frame versus 24 and load Y and Z directly onto x87 where retail spills XMM2 and XMM3 first. Prior equivalence run had no valid inputs. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

@@ -1488,6 +1488,10 @@ struct Vec4
 {
     float x, y, z, w;
 };
+struct __declspec(align(16)) SolverVector
+{
+    float x, y, z, w;
+};
 struct Feature
 {
     float m_v0[4];      // +0x00  plane normal / point coordinates
@@ -1504,7 +1508,8 @@ struct Rec
 };
 struct Shape
 {
-    char  m_pad0[0x20];
+    char  m_pad0[0x10];
+    SolverVector m_point;   // +0x10  the point the solver starts from
     float m_tol[4];     // +0x20  per-axis tolerance (xyz used)
     float m_dir[4];     // +0x30  reference direction (xyz used)
     char  m_pad1[0x8];
@@ -1512,7 +1517,9 @@ struct Shape
 };
 struct IdTable
 {
-    char  m_pad0[0x24];
+    char  m_pad0[0x10];
+    SolverVector m_result;  // +0x10  the solver's answer
+    char  m_pad20[0x4];
     char* m_slots;      // +0x24
 };
 struct Ctx
@@ -5595,7 +5602,7 @@ static __declspec(noinline) hkBool_s010a_22b0 f010a8cb0(const Feature* pPoint, c
 }
 
 // @ 0x010a8cf0
-extern "C" void f010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec4* pOut) throw(...)
+static __declspec(noinline) void f010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, SolverVector* pOut)
 {
     float rad;      // collider radius
     float scale;    // collider normalised direction scale
@@ -5719,7 +5726,7 @@ extern "C" void f010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec4* 
 }
 
 // @ 0x010a90b0
-extern "C" void f010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Feature* pA) throw(...)
+static __declspec(noinline) void f010a90b0(Ctx* volatile pCtx, Feature* volatile pB, Feature* volatile pC, SolverVector* volatile pOut, Feature* pA)
 {
     float f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13;
     int   bX, bY, bZ;
@@ -5815,7 +5822,7 @@ extern "C" void f010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Featu
 }
 
 // @ 0x010a9580
-extern "C" void f010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4, Feature* p5, Vec4* pOut, Feature* pA) throw(...)
+static __declspec(noinline) void f010a9580(Feature* pCollider, Feature* pA, Ctx* pCtx, Feature* pB, int p4, Feature* p5, SolverVector* pOut)
 {
     float f2, f3, f4, f5, f6, f7, f8, f9;
     int   bX, bY, bZ;
@@ -5887,61 +5894,71 @@ extern "C" void f010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4, Fe
 // The value MarkFeature stores in the feature's slot of the id table.
 inline int& SlotValue(const Rec& rec) { return *(int*)((char*)rec.m_p[2] + 0xc); }
 
+// The solver's start point, in the form the contact kernels take.
+inline Feature* StartPoint(Ctx* pCtx) { return (Feature*)&pCtx->m_shape->m_point; }
+
 // @ 0x010a98c0
 void f010a98c0(int* p)
 {
     Ctx* const pCtx = (Ctx*)p;
-    Feature* const pPoint = (Feature*)((char*)pCtx->m_shape + 0x10);
     for (;;) {
-        Vec4* const pResult = (Vec4*)((char*)pCtx->m_table + 0x10);
         switch (pCtx->m_count) {
         case 1:
-            f010a8cf0(pCtx->m_recs[0].m_p[1], pCtx, pPoint, pResult);
+            f010a8cf0(pCtx->m_recs[0].m_p[1], pCtx, StartPoint(pCtx), &pCtx->m_table->m_result);
             return;
         case 2: {
-            Vec4 point;
-            f010a8cf0(pCtx->m_recs[1].m_p[1], pCtx, pPoint, &point);
-            if (f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1])) {
-                f010a90b0(pCtx, pCtx->m_recs[0].m_p[1], pPoint, pResult, pCtx->m_recs[1].m_p[1]);
-                return;
-            }
-            *pResult = point;
-            pCtx->m_recs[0] = pCtx->m_recs[1];
-            pCtx->m_count = 1;
-            return;
-        }
-        case 3: {
-            Vec4 point;
-            f010a8cf0(pCtx->m_recs[2].m_p[1], pCtx, pPoint, &point);
-            if (!f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]) && !f010a8cb0((Feature*)&point, pCtx->m_recs[1].m_p[1])) {
-                *pResult = point;
-                pCtx->m_recs[0] = pCtx->m_recs[2];
+            SolverVector point;
+            f010a8cf0(pCtx->m_recs[1].m_p[1], pCtx, StartPoint(pCtx), &point);
+            _ReadWriteBarrier();
+            const hkBool_s010a_22b0 beyond = f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]);
+            if (!beyond) {
+                pCtx->m_table->m_result = point;
+                pCtx->m_recs[0] = pCtx->m_recs[1];
                 pCtx->m_count = 1;
                 return;
             }
+            f010a90b0(pCtx, pCtx->m_recs[0].m_p[1], StartPoint(pCtx), &pCtx->m_table->m_result, pCtx->m_recs[1].m_p[1]);
+            return;
+        }
+        case 3: {
+            SolverVector point;
+            f010a8cf0(pCtx->m_recs[2].m_p[1], pCtx, StartPoint(pCtx), &point);
+            const hkBool_s010a_22b0 beyondFirst = f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]);
+            if (!beyondFirst) {
+                const hkBool_s010a_22b0 beyondSecond = f010a8cb0((Feature*)&point, pCtx->m_recs[1].m_p[1]);
+                if (!beyondSecond) {
+                    pCtx->m_table->m_result = point;
+                    pCtx->m_recs[0] = pCtx->m_recs[2];
+                    pCtx->m_count = 1;
+                    return;
+                }
+            }
             int i;
             for (i = 0; i < 2 && pCtx->m_count >= 3; i++) {
-                Vec4 edge;
-                f010a90b0(pCtx, pCtx->m_recs[i].m_p[1], pPoint, &edge, pCtx->m_recs[2].m_p[1]);
-                if (!f010a8cb0((Feature*)&edge, pCtx->m_recs[1 - i].m_p[1])) {
+                SolverVector edge;
+                f010a90b0(pCtx, pCtx->m_recs[i].m_p[1], StartPoint(pCtx), &edge, pCtx->m_recs[2].m_p[1]);
+                const hkBool_s010a_22b0 beyondEdge = f010a8cb0((Feature*)&edge, pCtx->m_recs[1 - i].m_p[1]);
+                if (!beyondEdge) {
                     pCtx->m_recs[1 - i] = pCtx->m_recs[1];
                     pCtx->m_recs[1] = pCtx->m_recs[2];
                     pCtx->m_count = 2;
+                    break;
                 }
             }
             if (pCtx->m_count >= 3) {
-                f010a9580(pCtx->m_recs[0].m_p[1], pCtx, pCtx->m_recs[2].m_p[1], 1, pPoint, pResult, pCtx->m_recs[1].m_p[1]);
+                f010a9580(pCtx->m_recs[0].m_p[1], pCtx->m_recs[1].m_p[1], pCtx, pCtx->m_recs[2].m_p[1], 1, StartPoint(pCtx), &pCtx->m_table->m_result);
                 return;
             }
             continue;
         }
         case 4: {
-            Vec4 corner;
+            SolverVector corner;
             FUN_010a8b90(pCtx);
             int i;
             for (i = 0; i < 3; i++) {
-                f010a9580(pCtx->m_recs[(i + 1) % 3].m_p[1], pCtx, pCtx->m_recs[3].m_p[1], 0, pPoint, &corner, pCtx->m_recs[(i + 2) % 3].m_p[1]);
-                if (!f010a8cb0((Feature*)&corner, pCtx->m_recs[i].m_p[1])) {
+                f010a9580(pCtx->m_recs[(i + 1) % 3].m_p[1], pCtx->m_recs[(i + 2) % 3].m_p[1], pCtx, pCtx->m_recs[3].m_p[1], 0, StartPoint(pCtx), &corner);
+                const hkBool_s010a_22b0 beyondCorner = f010a8cb0((Feature*)&corner, pCtx->m_recs[i].m_p[1]);
+                if (!beyondCorner) {
                     pCtx->m_recs[i] = pCtx->m_recs[2];
                     pCtx->m_recs[2] = pCtx->m_recs[3];
                     pCtx->m_count = 3;
@@ -5950,20 +5967,20 @@ void f010a98c0(int* p)
             }
             if (i >= 10)
                 continue;
-            Vec4 result = *(Vec4*)pPoint;
+            Feature* const pFirst = pCtx->m_recs[0].m_p[1];
+            Feature* const pSecond = pCtx->m_recs[1].m_p[1];
+            SolverVector result = pCtx->m_shape->m_point;
             Feature* const pLast = pCtx->m_recs[3].m_p[1];
             Feature* const pThird = pCtx->m_recs[2].m_p[1];
-            Feature* const pSecond = pCtx->m_recs[1].m_p[1];
-            Feature* const pFirst = pCtx->m_recs[0].m_p[1];
             const int count = pCtx->m_count;
-            f010a9580(pFirst, pCtx, pThird, 0, (Feature*)&result, &result, pSecond);
+            f010a9580(pFirst, pSecond, pCtx, pThird, 0, (Feature*)&result, &result);
             if (count == pCtx->m_count)
-                f010a9580(pFirst, pCtx, pLast, 0, (Feature*)&result, &result, pSecond);
+                f010a9580(pFirst, pSecond, pCtx, pLast, 0, (Feature*)&result, &result);
             if (count == pCtx->m_count)
-                f010a9580(pFirst, pCtx, pLast, 0, (Feature*)&result, &result, pThird);
+                f010a9580(pFirst, pThird, pCtx, pLast, 0, (Feature*)&result, &result);
             if (count == pCtx->m_count)
-                f010a9580(pSecond, pCtx, pLast, 0, (Feature*)&result, &result, pThird);
-            *pResult = result;
+                f010a9580(pSecond, pThird, pCtx, pLast, 0, (Feature*)&result, &result);
+            pCtx->m_table->m_result = result;
 
             // drop the plane whose slot (m_p[2]) holds the highest value
             int highest = 0;
@@ -5977,7 +5994,8 @@ void f010a98c0(int* p)
                     break;
                 }
             }
-            pCtx->m_count--;
+            --pCtx->m_count;
+            _ReadWriteBarrier();
             SlotValue(pCtx->m_recs[0]) = 0;
             SlotValue(pCtx->m_recs[1]) = 0;
             SlotValue(pCtx->m_recs[2]) = 0;

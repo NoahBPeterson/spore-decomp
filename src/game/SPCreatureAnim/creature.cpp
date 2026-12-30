@@ -2425,33 +2425,7 @@ float FUN_009b39e0(float angle);                                          // 0x0
 void  __cdecl FUN_0099cae0(void* out, void* in, int mode);               // 0x0099cae0 quat normalize
 int   __cdecl GetPoliticalID(void* g);                                   // 0x0097e850
 __forceinline float GetFootprintRadius(void* o) { return ((C_00c37030*)o)->Get(); }                               // 0x00c37030
-void __cdecl FUN_009b9ac0(void* a, int b, int c);
 int* __fastcall FUN_0097e850(int this_);                                 // 0x0097e850
-struct Body {
-    unsigned char pad0[0x7c];
-    float mVelX;                    // +0x7c
-    float mVelY;                    // +0x80
-    float mVelZ;                    // +0x84
-    float mVelW;                    // +0x88
-    float mRadX;                    // +0x8c
-    float mRadY;                    // +0x90
-    float mRadZ;                    // +0x94
-    float mRadW;                    // +0x98
-    float mBlend;                   // +0x9c
-    float mScaleX;                  // +0xa0
-    float mScaleY;                  // +0xa4
-    float mScaleZ;                  // +0xa8
-};
-struct Quat { float x, y, z, w; };
-static inline Quat qmul(const Quat& a, const Quat& b)
-{
-    Quat r;
-    r.x = ((a.x * b.w + a.w * b.x) - a.y * b.z) + a.z * b.y;
-    r.y = ((a.y * b.w + a.w * b.y) + a.z * b.x) - a.x * b.z;
-    r.z = ((a.z * b.w - a.y * b.x) + a.x * b.y) + a.w * b.z;
-    r.w = ((a.w * b.w - a.x * b.x) - a.y * b.y) - a.z * b.z;
-    return r;
-}
 // ---- items of slice s009b95d0 end
 
 // ---- items of slice s009bb360 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5878,60 +5852,64 @@ float* QuatFromAxisAngle(float angle, float* __restrict out, float unused)
 }
 
 // @ 0x009b9ac0
-void __fastcall FUN_009b9ac0(int* self, int* inst, int h, int prim, float dt)
+void nSPCreatureAnim::creature_instance_data::UpdateRootRotation(nSPCreatureAnim::dynamics_root* pRoot,
+                                                                 nSPCreatureAnim::dynamics_phasegroup* pGroup, float dt)
 {
-    Body* body = *(Body**)((char*)inst + 0);
-    const checkerlib::vector_4 goal = ((nSPCreatureAnim::creature_instance_data*)self)->CalcRootGoalRotDelta(
-        (nSPCreatureAnim::dynamics_root*)inst, (nSPCreatureAnim::dynamics_phasegroup*)prim);
-    const Quat& a = (const Quat&)goal;
-    Quat b;
-    QuatFromAxisAngle(*(float*)((char*)self + 0x15c4), (float*)&b, 0.0f);
-    Quat q = qmul(b, a);
-    if (body->mBlend <= 1e-06f) {
-        Quat w = qmul(a, *(Quat*)((char*)body + 0));
-        Quat n;
-        FUN_0099cae0((void*)&n, (void*)&w, 0);
-        body->mVelX = n.x * dt;
-        body->mVelY = n.y * dt;
-        body->mVelZ = n.z * dt;
-        body->mVelW = n.w * dt;
-        body->mBlend = dt;
-    } else {
-        float len = sqrtf(((body->mVelX * body->mVelX + body->mVelY * body->mVelY) +
-                           body->mVelZ * body->mVelZ) + body->mVelW * body->mVelW);
-        if (len != 0.0f) {
-            float inv = g_1485720 / len;
-            body->mVelX = body->mVelX * inv;
-            body->mVelY = body->mVelY * inv;
-            body->mVelZ = body->mVelZ * inv;
-            body->mVelW = body->mVelW * inv;
+    BoneInst* body = (BoneInst*)pRoot->mBody;
+    const checkerlib::vector_4& delta = CalcRootGoalRotDelta(pRoot, pGroup);
+    ::Vector4 leanBuffer;
+    const ::Vector4& lean = *(const ::Vector4*)QuatFromAxisAngle(
+        ((dynamics_walking*)mWalk)->mFilteredAngVel, (float*)&leanBuffer, 0.0f);
+    const ::Vector4 turn = QuatMul(lean, (const ::Vector4&)delta);
+
+    goal_pos_rot& goal = body->goal_extra;
+    ::Vector4& rot = *(::Vector4*)&goal.rot;
+    if (goal.rot_weight > 1e-06f) {
+        {
+            const float x = rot.x, y = rot.y, z = rot.z, w = rot.w;
+            const float len = sqrtf(x * x + y * y + z * z + w * w);
+            if (len != 0.0f) {
+                const float inv = 1.0f / len;
+                rot.x = x * inv;
+                rot.y = y * inv;
+                rot.z = z * inv;
+                rot.w = w * inv;
+            }
         }
-        Quat cur = *(Quat*)((char*)body + 0x0);
-        Quat n;
-        FUN_0099cae0((void*)&n, (void*)&cur, 0);
-        n.x = n.x * dt;
-        n.y = n.y * dt;
-        n.z = n.z * dt;
-        n.w = n.w * dt;
-        if (0.0f <= ((body->mVelX * n.x + body->mVelY * n.y) + body->mVelZ * n.z) + body->mVelW * n.w) {
-            body->mVelX = body->mVelX + n.x;
-            body->mVelY = body->mVelY + n.y;
-            body->mVelZ = body->mVelZ + n.z;
-            body->mVelW = body->mVelW + n.w;
+        ::Vector4 current = QuatMul(turn, rot);
+        ::Vector4 buffer;
+        const ::Vector4* unit = checkerlib::Normalize(&buffer, &current, 0);
+        ::Vector4 step;
+        step.x = unit->x * dt;
+        step.y = unit->y * dt;
+        step.z = unit->z * dt;
+        step.w = unit->w * dt;
+        if (0.0f > rot.x * step.x + rot.y * step.y + rot.z * step.z + rot.w * step.w) {
+            rot.x -= step.x;
+            rot.y -= step.y;
+            rot.z -= step.z;
+            rot.w -= step.w;
         } else {
-            body->mVelX = body->mVelX - n.x;
-            body->mVelY = body->mVelY - n.y;
-            body->mVelZ = body->mVelZ - n.z;
-            body->mVelW = body->mVelW - n.w;
+            rot.x += step.x;
+            rot.y += step.y;
+            rot.z += step.z;
+            rot.w += step.w;
         }
-        body->mBlend = body->mBlend + dt;
+        goal.rot_weight += dt;
+    } else {
+        ::Vector4 seed = QuatMul(turn, ((const creature_body_static_data_s009b_a4c0*)body->static_data)->rest_orientation_q);
+        ::Vector4 buffer;
+        const ::Vector4* unit = checkerlib::Normalize(&buffer, &seed, 0);
+        rot.x = unit->x * dt;
+        rot.y = unit->y * dt;
+        rot.z = unit->z * dt;
+        rot.w = unit->w * dt;
+        goal.rot_weight = dt;
     }
-    if (0.0f < dt) {
-        unsigned int idx = *(unsigned int*)((char*)body + 4 - 4);
-        (void)idx;
-        unsigned int link = *(unsigned int*)(*(int*)((char*)body + 0) + 0x1f8);
-        unsigned char* p = (unsigned char*)(*(int*)((char*)body + 4) + 0x1b8 + ((link & 0x7fffffff) >> 2));
-        *p = *p | (unsigned char)(2 << ((link * 2) & 7));
+
+    if (dt > 0.0f) {
+        const unsigned int bit = body->static_data->bidx * 2;
+        body->creature->body_goal_bits[bit >> 3] |= 2 << (bit & 7);
     }
 }
 

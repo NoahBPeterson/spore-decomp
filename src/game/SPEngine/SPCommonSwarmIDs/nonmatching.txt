@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00ebe3e0 1595 complete (all paths and calls; per-entry state machine, flying/surface-snapped motion, orientation, erase-by-swap); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- ; diffs: x87/SSE scheduling, block order, dead identity-matrix copies ; equiv: WEAK 1707 valid inputs, 3.6% coverage, 0 mismatches
+00ebe3e0  307  regalloc: Effects::Tick, 98% closeness (was 84%), frame 0x158 and instruction count as retail. Left: second loop pointer base (+0x10 vs +0x14), registers in the cross/normalize block, shared store after the 50.0f branch. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
