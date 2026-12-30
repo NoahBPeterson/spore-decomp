@@ -3,3 +3,4 @@
 014d7350 g_antialiasCa
 014ceb78 kPretab
 014d6fd0 g_sfBandIndex_14d6fd0
+014ce60c HK_EPS
