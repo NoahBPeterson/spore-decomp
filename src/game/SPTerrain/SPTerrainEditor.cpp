@@ -5217,14 +5217,12 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             signs[0] = sign;
             signs[1] = 1.0f;
             signs[2] = sign;
-            float s0 = signs[axes[0]];
-            float s1 = signs[axes[1]];
-            float s2 = signs[axes[2]];
+            const cSPVector3 scale(signs[axes[0]], signs[axes[1]], signs[axes[2]]);
             float tmp[3];
             for (int v = 0; v < numVerts; v++) {
-                tmp[axes[0]] = s0 * verts[v].mPosition.x;
-                tmp[axes[1]] = verts[v].mPosition.y * s1;
-                tmp[axes[2]] = s2 * verts[v].mPosition.z;
+                tmp[axes[0]] = scale.x * verts[v].mPosition.x;
+                tmp[axes[1]] = scale.y * verts[v].mPosition.y;
+                tmp[axes[2]] = scale.z * verts[v].mPosition.z;
                 float inv = 1.0f / tmp[2];
                 const cSPVector3 at((tmp[0] * inv + 1.0f) * 0.5f, (tmp[1] * inv + 1.0f) * 0.5f, 0.0f);
                 bounds[face].Extend(at);
