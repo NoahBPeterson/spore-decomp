@@ -1425,6 +1425,44 @@ static HK_FORCE_INLINE void applyImpulse(const hk2AngJacobian_s010b8b30& j, hkVe
 	applyAngular(a, b, massA, massB, j.m_angular[0], j.m_angular[1]);
 }
 
+// 2x2 LCP for a pair of contacts: apply both impulses if both are positive, else solve one alone.
+static HK_FORCE_INLINE void solvePairContact(const hkJacobianPairContactSchema_s010b8b30& s,
+                                    const hk1Lin2AngJacobian_s010b8b30* j, hkVelocityAccumulator_s010b8b30& a,
+                                    hkVelocityAccumulator_s010b8b30& b, hkSolverElemTemp_s010b8b30* tmp)
+{
+	float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
+	float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
+	float i0 = r0 * j[0].m_angular[1].w + r1 * s.m_coupling;
+	float i1 = r1 * j[1].m_angular[1].w + r0 * s.m_coupling;
+	if (0.0f < i0)
+	{
+		if (0.0f < i1)
+		{
+			applyImpulse(j[0], a, b, i0);
+			tmp[0].m_impulseApplied = i0 + tmp[0].m_impulseApplied;
+			applyImpulse(j[1], a, b, i1);
+			tmp[1].m_impulseApplied = i1 + tmp[1].m_impulseApplied;
+			return;
+		}
+	}
+	else
+	{
+		float x1 = r1 * j[1].getInvJacDiag();
+		if (0.0f < x1)
+		{
+			applyImpulse(j[1], a, b, x1);
+			tmp[1].m_impulseApplied = x1 + tmp[1].m_impulseApplied;
+			return;
+		}
+	}
+	float x0 = r0 * j[0].getInvJacDiag();
+	if (0.0f < x0)
+	{
+		applyImpulse(j[0], a, b, x0);
+		tmp[0].m_impulseApplied = x0 + tmp[0].m_impulseApplied;
+	}
+}
+
 // Motor-style clamp: clips the impulse into [min, max] and records the used fraction.
 static HK_FORCE_INLINE float clampMotorImpulse(hkJacobianMotorSchema_s010b8b30& s, float impulse)
 {
@@ -1661,54 +1699,6 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				break;
 			}
 
-			case 0x05:          // contact pair: 2x2 LCP
-			{
-				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
-				do
-				{
-					const hkJacobianPairContactSchema_s010b8b30* s = static_cast<const hkJacobianPairContactSchema_s010b8b30*>(schema);
-					float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
-					float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
-					float i0 = r1 * s->m_coupling + r0 * j[0].m_angular[1].w;
-					float i1 = r0 * s->m_coupling + r1 * j[1].m_angular[1].w;
-					bool single0 = false;
-					if (i0 <= 0.0f)
-					{
-						float x1 = r1 * j[1].getInvJacDiag();
-						if (x1 <= 0.0f)
-							single0 = true;
-						else
-						{
-							applyImpulse(j[1], a, b, x1);
-							tmp[1].m_impulseApplied = x1 + tmp[1].m_impulseApplied;
-						}
-					}
-					else if (i1 <= 0.0f)
-						single0 = true;
-					else
-					{
-						applyImpulse(j[0], a, b, i0);
-						tmp[0].m_impulseApplied = i0 + tmp[0].m_impulseApplied;
-						applyImpulse(j[1], a, b, i1);
-						tmp[1].m_impulseApplied = i1 + tmp[1].m_impulseApplied;
-					}
-					if (single0)
-					{
-						float x0 = r0 * j[0].getInvJacDiag();
-						if (0.0f < x0)
-						{
-							applyImpulse(j[0], a, b, x0);
-							tmp[0].m_impulseApplied = x0 + tmp[0].m_impulseApplied;
-						}
-					}
-					schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
-					j += 2;
-					tmp += 2;
-				} while (schema->m_type == 0x05);
-				jac = j;
-				break;
-			}
-
 			case 0x06:          // angular motor
 			{
 				hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
@@ -1791,6 +1781,26 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				tmp += 2;
 				break;
 			}
+
+			case 0x05:          // contact pair: 2x2 LCP, then usually its 3D friction
+			{
+				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
+				solvePairContact(*static_cast<const hkJacobianPairContactSchema_s010b8b30*>(schema), j, a, b, tmp);
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
+				j += 2;
+				tmp += 2;
+				jac = j;
+				if (schema->m_type != 0x05)
+					break;
+				solvePairContact(*static_cast<const hkJacobianPairContactSchema_s010b8b30*>(schema), j, a, b, tmp);
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
+				j += 2;
+				tmp += 2;
+				jac = j;
+				if (schema->m_type != 0x0a)
+					break;
+			}
+				// fall through
 
 			case 0x0a:          // 3D friction (2 linear + 1 angular)
 			{
