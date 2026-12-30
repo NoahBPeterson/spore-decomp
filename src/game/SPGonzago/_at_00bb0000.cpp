@@ -5993,15 +5993,17 @@ template<class T> class vector
     vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~vector()
     {
-        for (T* p = mpBegin; p < mpEnd; ++p) p->~T();
+        T* const pEnd = mpEnd;
+        for (T* p = mpBegin; p < pEnd; ++p) p->~T();
         if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
     T* begin() { return mpBegin; }
     T* end() { return mpEnd; }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     T& operator[](uint32_t n) { return mpBegin[n]; }
-    void reserve(uint32_t n);
-    void DoInsertValue(T* position, const T& value);
+    // noalias: neither call keeps an address it is given, and each writes only this vector and its elements
+    __declspec(noalias) void reserve(uint32_t n);
+    __declspec(noalias) void DoInsertValue(T* position, const T& value);
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity) ::new(mpEnd++) T(value);
@@ -6116,7 +6118,7 @@ template<class K, class V> class map
         if ((itLower != itEnd) && !(key < itLower.mpNode->mValue.first)) return itLower;
         return itEnd;
     }
-    V& operator[](const K& key);
+    __declspec(noalias) V& operator[](const K& key);   // 0x00bb8010; noalias: it only reads the key
     void DoNukeSubtree(node_type* pNode);
     void DoFreeNode(node_type* pNode) { pNode->mValue.~pair<const K, V>(); operator delete[](pNode); }
     iterator erase(iterator position)
@@ -6157,17 +6159,19 @@ struct cStarManager_s00bb80f0
     uint32_t pad_1c0[(0x1D4 - 0x1C0) / 4];
     uint32_t mNextPoliticalID;
     cStarRecord_s00bb80f0* FindClosestStar(const Vector3_s00bb80f0& pos, const StarRequestFilter_s00bb80f0& filter);
-    void FindStars(const Vector3_s00bb80f0& pos, const StarRequestFilter_s00bb80f0& filter, eastl::vector<cStarRecordPtr>& dst);
+    // noalias: it writes dst (and its own static scratch list) and keeps none of the addresses it is given
+    __declspec(noalias) void FindStars(const Vector3_s00bb80f0& pos, const StarRequestFilter_s00bb80f0& filter, eastl::vector<cStarRecordPtr>& dst);
     void GeneratePass4a();
     void CreateEmpires();
     void GeneratePass4c();
     bool IsValidStartLocation(cStarRecord_s00bb80f0* pStar);
     cEmpire_s00bb80f0* GetEmpire(uint32_t politicalID)
     {
-        if (politicalID == 0xFFFFFFFF) return 0;
-        eastl::map<uint32_t, AutoRefCount_s00bb80f0<cEmpire_s00bb80f0> >::iterator it = mEmpires.find(politicalID);
-        if (it == mEmpires.end()) return 0;
-        return it->second.get();
+        if (politicalID != 0xFFFFFFFF) {
+            eastl::map<uint32_t, AutoRefCount_s00bb80f0<cEmpire_s00bb80f0> >::iterator it = mEmpires.find(politicalID);
+            if (it != mEmpires.end()) return it->second.get();
+        }
+        return 0;
     }
     void GeneratePass4();
 };
@@ -6176,8 +6180,8 @@ struct cStarManager_s00bb80f0
 void cStarManager_s00bb80f0::GeneratePass4()
 {
     float minDistance = 100.0f;
-    float maxDistance = 500.0f;
     AutoRefCount_s00bb80f0<cPropertyList_s00bb80f0> pPropList;
+    float maxDistance = 500.0f;
     if (PropertyManager()->GetPropertyList(0x288CFA78, 0, pPropList.AsOutParam())) {
         App::Property::HasProperty(pPropList, 0xA08E82FB);
         App::Property::HasProperty(pPropList, 0x6FFD9055);
@@ -6205,29 +6209,21 @@ void cStarManager_s00bb80f0::GeneratePass4()
         for (float dx = -1000.0f; dx < 1000.0f; dx += 200.0f) {
             for (float dy = -1000.0f; dy < 1000.0f; dy += 200.0f) {
                 StartPoint point(Vector3_s00bb80f0(pValues[i] + dx, pValues[i + 1] + dy, 0.0f), (int)pValues[i + 2]);
-                if (point.pos.x * point.pos.x + point.pos.y * point.pos.y > mGrobOnlyRadius * mGrobOnlyRadius)
+                float r = mGrobOnlyRadius;
+                if (point.pos.x * point.pos.x + point.pos.y * point.pos.y > r * r)
                     points.push_back(point);
             }
         }
     }
-    EmpireSeedMap seeds;
     StarRequestFilter_s00bb80f0 filter;
+    filter.starTypes = 0x1FF1;
+    filter.techLevels = 0x3E;
+    filter.maxDistance = 3.0f;
+    EmpireSeedMap seeds;
     {
         StarRequestFilter_s00bb80f0 startFilter;
         startFilter.starTypes = 0x10;
-        startFilter.techLevels = 0x3F;
-        startFilter.flags = 0;
-        startFilter.minDistance = -1.0f;
         startFilter.maxDistance = 5.0f;
-        startFilter.field_14 = -1.0f;
-        startFilter.field_18 = 0;
-        filter.starTypes = 0x1FF1;
-        filter.techLevels = 0x3E;
-        filter.flags = 0;
-        filter.minDistance = -1.0f;
-        filter.maxDistance = 3.0f;
-        filter.field_14 = -1.0f;
-        filter.field_18 = 0;
         StartPoint* pPoints = points.begin();
         const uint32_t pointCount = points.size();
         for (uint32_t j = 0; j < pointCount; ++j) {
@@ -6245,12 +6241,14 @@ void cStarManager_s00bb80f0::GeneratePass4()
             }
             pStar = FindClosestStar(pPoint->pos, filter);
             if (pStar && pStar->GetTechLevel() != 5) {
-                pStar->SetEmpireID(mNextPoliticalID++ | 0x80000000);
+                uint32_t id = mNextPoliticalID;
+                mNextPoliticalID = id + 1;
+                pStar->SetEmpireID(id | 0x80000000);
                 pStar->SetTechLevel(5);
                 pStar->SetFlag(4, true);
                 {
-                    cStarRecordPtr pRecord(pStar);
-                    seeds[pStar->GetEmpireID()].mStars.push_back(pRecord);
+                    cStarRecordPtr star(pStar);
+                    seeds[pStar->GetEmpireID()].mStars.push_back(star);
                 }
                 seeds[pStar->GetEmpireID()].mLevel = 4.0f;
                 seeds[pStar->GetEmpireID()].mSizeIndex = pPoint->count - 1;
@@ -6261,16 +6259,16 @@ void cStarManager_s00bb80f0::GeneratePass4()
     }
     {
         filter.starTypes = 0x1FFF;
-        filter.techLevels = 2;
         filter.flags = 0;
         filter.minDistance = -1.0f;
-        filter.maxDistance = 3.0f;
         filter.field_14 = -1.0f;
         filter.field_18 = 0;
+        filter.maxDistance = 3.0f;
+        filter.techLevels = 2;
         eastl::vector<cStarRecordPtr> neighbours;
         for (EmpireSeedMap::iterator it = seeds.begin(); it != seeds.end(); ) {
             cStarRecord_s00bb80f0* pHome = it->second.mStars[0].get();
-            neighbours.clear();
+            neighbours.erase(neighbours.begin(), neighbours.end());
             FindStars(pHome->GetPosition(), filter, neighbours);
             if (neighbours.size() < 2) {
                 pHome->SetEmpireID(0xFFFFFFFF);
@@ -6288,7 +6286,10 @@ void cStarManager_s00bb80f0::GeneratePass4()
         pEmpire->mEmpireLevel = (int8_t)(int)it->second.mLevel;
         pEmpire->field_58 = GetEmpireSize(it->second.mSizeIndex);
         int turns = ::SP::sMathRandom.RandomUint32Uniform(4);
-        for (int i = 0; i < turns; ++i) SpaceGame()->mpGrowthSim->TakeTurn(it->first);
+        for (int i = 0; i < turns; ++i) {
+            cSpaceGame* const pGame = SpaceGame();
+            pGame->mpGrowthSim->TakeTurn(it->first);
+        }
     }
     for (cStarRecordPtr* it = mPossibleStartLocations.begin(); it != mPossibleStartLocations.end(); ) {
         if (IsValidStartLocation(it->get())) ++it;

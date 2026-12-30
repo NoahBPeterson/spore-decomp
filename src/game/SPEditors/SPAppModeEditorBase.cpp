@@ -21217,8 +21217,12 @@ public:
             pTemp->Release();
         }
     }
-    AutoRefCount_s0058_e6d0& operator=(const AutoRefCount_s0058_e6d0& x);   // out of line (0x00ac9480 for the paint theme)
-    T** AsPPTypeParam();                                // out of line (0x00a16f40): release, return &mpObject
+    AutoRefCount_s0058_e6d0& operator=(const AutoRefCount_s0058_e6d0& x) { return operator=(x.mpObject); }   // 0x00ac9480 for the paint theme
+    T** AsPPTypeParam()                                 // 0x00a16f40 where it is not expanded
+    {
+        reset();
+        return &mpObject;
+    }
 
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
@@ -21241,7 +21245,7 @@ public:
 
     T* erase(T* first, T* last)
     {
-        memmove(first, last, (size_t)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));   // retail calls memcpy (0x011e0744) here
         mpEnd -= (last - first);
         return first;
     }
@@ -21508,11 +21512,28 @@ public:
     virtual void SetFlag(int flag, bool value);   // 7Ch
 };
 
-class cEditorLimits_s0058_e6d0 {
+class RefCountVTemplate_s0058_e6d0 {
 public:
-    virtual int AddRef();   // 00h
-    virtual int Release();   // 04h
-    virtual void _v08(); virtual void _v0C(); virtual void _v10(); virtual void _v14();
+    virtual ~RefCountVTemplate_s0058_e6d0();
+    int mnRefCount;
+
+    int AddRef() { return ++mnRefCount; }
+    int Release()
+    {
+        const int n = mnRefCount - 1;
+        mnRefCount = mnRefCount - 1;
+        if (n != 0)
+            return n;
+        mnRefCount = 1;
+        delete this;
+        return 0;
+    }
+};
+void operator delete(void* p);
+
+class cEditorLimits_s0058_e6d0 : public RefCountVTemplate_s0058_e6d0 {
+public:
+    virtual void _v04(); virtual void _v08(); virtual void _v0C(); virtual void _v10(); virtual void _v14();
     virtual void SetLimit(int which, int value);   // 18h
 };
 
@@ -21713,7 +21734,7 @@ inline bool GetPropUIntDirect(PropertyList_s005beaf0* pList, uint32_t id, uint16
 namespace SP {
 class cString_s0058_e6d0 {
 public:
-    uint32_t mData[4];
+    uint32_t mData[5];
     cString_s0058_e6d0();    // 0x006b5060
     ~cString_s0058_e6d0();   // 0x006b5240
     const wchar_t* GetText();   // 0x006b55c0
@@ -21723,24 +21744,6 @@ public:
 // Concrete classes used by Activate (constructors and non-virtual methods are external).
 
 // EA::RefCountVTemplate_s0058_e6d0<int>: virtual dtor in slot 0 and an inline count.
-class RefCountVTemplate_s0058_e6d0 {
-public:
-    virtual ~RefCountVTemplate_s0058_e6d0();
-    int mnRefCount;
-
-    int AddRef() { return ++mnRefCount; }
-    int Release()
-    {
-        if (--mnRefCount == 0) {
-            mnRefCount = 1;
-            delete this;
-            return 0;
-        }
-        return mnRefCount;
-    }
-};
-void operator delete(void* p);
-
 class cMWModel_s0058_e6d0 : public IRefCounted_s0058_e6d0 {
 public:
     uint32_t mFlags;              // +04: bit 0 cleared for play-mode-only backgrounds
@@ -21748,7 +21751,7 @@ public:
     uint32_t mModelTypeBits[2];   // +44: eastl::bitset<64>
 
     // eastl::bitset<64>::set(index); out-of-range indices are ignored
-    void SetModelTypeBit(uint32_t index)
+    __forceinline void SetModelTypeBit(uint32_t index)
     {
         if (index < 64)
             mModelTypeBits[index >> 5] |= (uint32_t)1 << (index & 0x1f);
@@ -21905,9 +21908,9 @@ public:
     void Init(cSPPalette_s0058_e6d0* pPalette, IWindow_s0063_6560* pWindow, int arg, cPaletteItemsSource_s0058_e6d0* pSource);   // 0x005cb5a0
 };
 
-class cSPEditorAnimatedCreatureManager_s0058_e6d0 : public IRefCounted_s0058_e6d0 {
+class cSPEditorAnimatedCreatureManager_s0058_e6d0 : public RefCountVTemplate_s0058_e6d0 {
 public:
-    uint32_t field_4[13];
+    uint32_t field_8[12];
     cAnimCallbackTarget* mpAnimWorld;   // +38
     uint32_t field_3C[3];   // sizeof 0x48
 
@@ -21925,7 +21928,7 @@ public:
     __forceinline void* GetSkin(int index) { return (void*)((::SP::cSPEditorSkinManager*)this)->GetSkinPart((::SP::cSPEditorSkinManager::eSkinIdentifier)index); }   // 0x004c49e0
 };
 
-class cSPEditorSpine_s0058_e6d0 : public IRefCounted_s0058_e6d0 {
+class cSPEditorSpine_s0058_e6d0 : public cSPPaletteBase {
 public:
     uint32_t mData[73];   // sizeof 0x128
     cSPEditorSpine_s0058_e6d0();   // 0x005d0ea0
@@ -22096,15 +22099,12 @@ public:
     volatile long mnRefCount;   // +04
     cBehaviorMessage_s0058_e6d0() { _InterlockedExchange(&mnRefCount, 0); }
 };
-class cEditorActivatedMessage : public cBehaviorMessage_s0058_e6d0 {
+class cEditorActivatedMessage : public cMessageHeader, public cBehaviorMessage_s0058_e6d0 {
 public:
-    uint32_t mModeID;        // +08
-    uint32_t field_C[9];
-    uint32_t mMessageID;     // +30
-    uint32_t field_34;
     void* mpData;            // +38
+    uint32_t field_3C;
 
-    cEditorActivatedMessage() : mMessageID(0x60c8707), mpData(0) {}
+    cEditorActivatedMessage() : cMessageHeader(0x60c8707), mpData(0) {}
     virtual void _v00();
     ~cEditorActivatedMessage();   // 0x00421cf0
 };
@@ -22115,10 +22115,10 @@ struct cMessageListenerRegistration_s0058_e6d0 {
     IMessageServer_s0058_e6d0* mpServer;
     IHandler_s0058_e6d0* mpHandler;
     const uint32_t* mpMessageIDs;
-    int mnCount;
+    uint32_t mnCount;
     int mnFlags;
 
-    void Register(IMessageServer_s0058_e6d0* pServer, IHandler_s0058_e6d0* pHandler, const uint32_t* pIDs, int count)
+    void Register(IMessageServer_s0058_e6d0* pServer, IHandler_s0058_e6d0* pHandler, const uint32_t* pIDs, uint32_t count)
     {
         mpServer = pServer;
         mpHandler = pHandler;
@@ -22126,7 +22126,7 @@ struct cMessageListenerRegistration_s0058_e6d0 {
         mnCount = count;
         mnFlags = 0;
         if (pServer && pHandler)
-            for (int i = 0; i < count; i++)
+            for (uint32_t i = 0; i < count; ++i)
                 pServer->AddListener(pHandler, pIDs[i]);
     }
 };
@@ -22153,7 +22153,8 @@ __forceinline cApp_s0058_e6d0* App_s0058_e6d0() { return (cApp_s0058_e6d0*)::SP:
 
 __forceinline ::cSPEditorTuning_s005d_bd20* EditorTuning_s0058_e6d0() { return (::cSPEditorTuning_s005d_bd20*)::SP::EditorTuning(); }   // 0x00401070
 __forceinline cDisplayManager_s0058_e6d0* DisplayManager_s0058_e6d0() { return (cDisplayManager_s0058_e6d0*)::SP::SwatchManager(); }   // 0x00401020
-__forceinline cSwarmManager_s0058_e6d0* SwarmManager_s0058_e6d0() { return (cSwarmManager_s0058_e6d0*)::SP::EditorEffects(); }     // 0x00401050
+#undef SwarmManager_s0058_e6d0
+#define SwarmManager_s0058_e6d0() ((cSwarmManager_s0058_e6d0*)::SP::EditorEffects())     // 0x00401050
 
 __forceinline IShadowWorld_s0058_e6d0* ShadowWorld_s0058_e6d0() { return (IShadowWorld_s0058_e6d0*)::SP::TextureManager_0067ddc0(); }       // 0x0067ddc0
 
@@ -22231,12 +22232,12 @@ public:
     uint8_t pad075[3];
     /* 078h */ AutoRefCount_s0058_e6d0<cSPEditorUI_s0063_6560> mpEditorUI;
     /* 07Ch */ AutoRefCount_s0058_e6d0<cSPPlayMode_s0058_e6d0> mpPlayMode;
-    /* 080h */ ILightingWorld_s0058_e6d0* mpLightingWorld;
-    /* 084h */ IModelWorld_s0058_e6d0* mpMainModelWorld;
-    /* 088h */ IModelWorld_s0058_e6d0* mSaveModelWorld;
-    /* 08Ch */ IModelWorld_s0058_e6d0* mpBackgroundModelWorld;
+    /* 080h */ AutoRefCount_s0058_e6d0<ILightingWorld_s0058_e6d0> mpLightingWorld;
+    /* 084h */ AutoRefCount_s0058_e6d0<IModelWorld_s0058_e6d0> mpMainModelWorld;
+    /* 088h */ AutoRefCount_s0058_e6d0<IModelWorld_s0058_e6d0> mSaveModelWorld;
+    /* 08Ch */ AutoRefCount_s0058_e6d0<IModelWorld_s0058_e6d0> mpBackgroundModelWorld;
     /* 090h */ cSPEditorPhysicsWorld_s004a_d550* mpPhysicsWorld;
-    /* 094h */ IEffectsWorld_s0058_e6d0* mpEffectWorld;
+    /* 094h */ AutoRefCount_s0058_e6d0<IEffectsWorld_s0058_e6d0> mpEffectWorld;
     /* 098h */ AutoRefCount_s0058_e6d0<cSPEditorModel_s004a4d60> mpEditorModel;
     uint32_t pad09C[1];
     /* 0A0h */ AutoRefCount_s0058_e6d0<cMWModel_s0058_e6d0> mpPedestalModel;
@@ -22345,7 +22346,7 @@ public:
     /* 3C4h */ AutoRefCount_s0058_e6d0<cSPPaletteUI_s0058_e6d0> mpPartsPaletteUI;
     /* 3C8h */ bool mbHasPalettes;
     uint8_t pad3C9[107];
-    /* 434h */ cEditorLimits_s0058_e6d0* mpEditorLimits;
+    /* 434h */ AutoRefCount_s0058_e6d0<cEditorLimits_s0058_e6d0> mpEditorLimits;
     /* 438h */ uint64_t mnActivateTime;
     /* 440h */ uint64_t mnModelStartTime;
     uint32_t pad448[2];
@@ -22410,18 +22411,7 @@ public:
 }  // namespace SP
 
 // Instantiations of AutoRefCount_s0058_e6d0::operator= that the original calls out of line.
-template <> AutoRefCount_s0058_e6d0<cSellBackRollover_s0058_e6d0>& AutoRefCount_s0058_e6d0<cSellBackRollover_s0058_e6d0>::operator=(cSellBackRollover_s0058_e6d0*);
-template <> AutoRefCount_s0058_e6d0<cEditorMessageRollover>& AutoRefCount_s0058_e6d0<cEditorMessageRollover>::operator=(cEditorMessageRollover*);
-template <> AutoRefCount_s0058_e6d0<cDetachedRollover_s0058_e6d0>& AutoRefCount_s0058_e6d0<cDetachedRollover_s0058_e6d0>::operator=(cDetachedRollover_s0058_e6d0*);
-template <> AutoRefCount_s0058_e6d0<cSPEditorPaintTheme_s0058_e6d0>& AutoRefCount_s0058_e6d0<cSPEditorPaintTheme_s0058_e6d0>::operator=(cSPEditorPaintTheme_s0058_e6d0*);
 template <> AutoRefCount_s0058_e6d0<cMWModel_s0058_e6d0>& AutoRefCount_s0058_e6d0<cMWModel_s0058_e6d0>::operator=(cMWModel_s0058_e6d0*);
-template <> AutoRefCount_s0058_e6d0<IVisualEffect_s0058_e6d0>& AutoRefCount_s0058_e6d0<IVisualEffect_s0058_e6d0>::operator=(IVisualEffect_s0058_e6d0*);
-template <> AutoRefCount_s0058_e6d0<ILightingWorld_s0058_e6d0>& AutoRefCount_s0058_e6d0<ILightingWorld_s0058_e6d0>::operator=(ILightingWorld_s0058_e6d0*);
-template <> AutoRefCount_s0058_e6d0<cSPVerbTrayCollection_s0058_e6d0>& AutoRefCount_s0058_e6d0<cSPVerbTrayCollection_s0058_e6d0>::operator=(cSPVerbTrayCollection_s0058_e6d0*);
-template <> AutoRefCount_s0058_e6d0<cCollectableItems_s0058_e6d0>& AutoRefCount_s0058_e6d0<cCollectableItems_s0058_e6d0>::operator=(cCollectableItems_s0058_e6d0*);
-template <> AutoRefCount_s0058_e6d0<cEditorLimits_s0058_e6d0>& AutoRefCount_s0058_e6d0<cEditorLimits_s0058_e6d0>::operator=(cEditorLimits_s0058_e6d0*);
-template <> AutoRefCount_s0058_e6d0<cSPEditorAnimatedCreatureManager_s0058_e6d0>& AutoRefCount_s0058_e6d0<cSPEditorAnimatedCreatureManager_s0058_e6d0>::operator=(cSPEditorAnimatedCreatureManager_s0058_e6d0*);
-template <> AutoRefCount_s0058_e6d0<cSPEditorSpine_s0058_e6d0>& AutoRefCount_s0058_e6d0<cSPEditorSpine_s0058_e6d0>::operator=(cSPEditorSpine_s0058_e6d0*);
 
 using namespace SP;
 
@@ -22430,10 +22420,13 @@ using namespace SP;
 #undef LOAD_WORLD_MODEL
 #define LOAD_WORLD_MODEL(world, slot, instanceID, typeProp)                                      \
     do {                                                                                          \
-        slot = (world)->CreateModel(instanceID, g_ModelGroupID_s0058_e6d0, 0);                               \
-        if (slot) {                                                                               \
-            (world)->StallUntilLoaded(slot);                                                      \
-            slot->SetModelTypeBit(pModelManager->GetModelTypeIndex(typeProp, 0));                 \
+        AutoRefCount_s0058_e6d0<cMWModel_s0058_e6d0>& target = slot;                              \
+        cMWModel_s0058_e6d0* const pNewModel =                                                    \
+            (world)->CreateModel(instanceID, g_ModelGroupID_s0058_e6d0, 0);                       \
+        target = pNewModel;                                                                       \
+        if (target) {                                                                             \
+            (world)->StallUntilLoaded(target);                                                    \
+            target->SetModelTypeBit(pModelManager->GetModelTypeIndex(typeProp, 0));               \
         }                                                                                         \
     } while (0)
 
@@ -22448,7 +22441,8 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
     mpEditorModel = new ("Editor", 0, 0, 0, 0) cSPEditorModel_s004a4d60();
     mpEditorModel->SetPhysicsWorld(mpPhysicsWorld);
 
-    mMessageRegistration.Register(MessageServer_s0058_e6d0(), this, kEditorMessageIDs_s0058_e6d0, 30);
+    IMessageServer_s0058_e6d0* pMessageServer = MessageServer_s0058_e6d0();
+    mMessageRegistration.Register(pMessageServer, this, kEditorMessageIDs_s0058_e6d0, 30);
     field_74 = true;
 
     new ("Editor", 0, 0, 0, 0) cEditorCheat_s0058_e6d0(this);
@@ -22462,7 +22456,7 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         return false;
 
     EffectsManager_s0058_e6d0()->SetFlags(0x10, 1);
-    pModelManager->SetSaveModelWorld(mSaveModelWorld);
+    pModelManager->SetSaveModelWorld(mpMainModelWorld);
 
     if (mpLaunchData && mpLaunchData->mEditorConfig)
         mEditorName = mpLaunchData->mEditorConfig;
@@ -22474,10 +22468,8 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
     RenderTargets_s0058_e6d0()->GetTarget()->SetValue(g_RenderTargetValue_s0058_e6d0);
     field_4D0 = App_s0058_e6d0()->GetWindow()->GetAspect();
 
-    mpPropList = 0;
-    IPropManager* pPropManager = ((IPropManager*)SP::PropertyManager());
-    mpPropList = 0;
-    pPropManager->GetPropertyList(GetModeID(), g_EditorPropGroup_s0058_e6d0, &mpPropList.mpObject);
+    mpPropList.reset();
+    ((IPropManager*)SP::PropertyManager())->GetPropertyList(GetModeID(), g_EditorPropGroup_s0058_e6d0, mpPropList.AsPPTypeParam());
 
     if (mpPropList) {
         uint32_t instanceID;
@@ -22499,7 +22491,8 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         GetPropFloat(mpPropList, 0x066f72ae, mMaxGeomScore);
         GetPropBool(mpPropList, 0xc8067851, mbPreserveLineage);
 
-        EditorTuning_s0058_e6d0()->LoadTuningValues(mpPropList);
+        App::PropertyList_s005beaf0* pTuningProperties = (App::PropertyList_s005beaf0*)mpPropList.mpObject;
+        ((SP::cSPEditorTuning_s005d_bd20*)::SP::EditorTuning())->LoadTuningValues(pTuningProperties);
 
         cEditorDisplayOptions* pOptions = DisplayManager_s0058_e6d0()->GetEditorOptions();
         if (pOptions) {
@@ -22528,7 +22521,7 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
             GetCameraController()->SetPartModeCameraOffset();
             bool bInvertZoom = false;
             GetBoolProperty(mpPropList, 0x937e6619, bInvertZoom);
-            GetCameraController()->SetZoomInverted(bInvertZoom);
+            ((cSPSpacePlanetCameraController_s00ffe860*)((::SP::LaunchModeOps*)this)->GetCurrentCameraContext())->SetZoomInverted(bInvertZoom);
         }
 
         // Rollovers, created once and kept across activations.
@@ -22580,11 +22573,11 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         }
 
         // Pedestal and test environment in the main model world.
+        uint32_t pedestalID;
+        uint32_t environmentID;
         if (mpMainModelWorld) {
-            uint32_t pedestalID;
             if (GetPropertyAsKeyInstance(mpPropList, 0xb00db7bd, &pedestalID))
                 LOAD_WORLD_MODEL(mpMainModelWorld, mpPedestalModel, pedestalID, 0x0fe39de0);
-            uint32_t environmentID;
             if (GetPropertyAsKeyInstance(mpPropList, 0x026f3355, &environmentID))
                 LOAD_WORLD_MODEL(mpMainModelWorld, mpTestEnvironmentModel, environmentID, 0x026f3933);
         }
@@ -22629,10 +22622,10 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         GetPropFloat(mpPropList, 0xf8ddbf2c, mFeetBoundSize);
         mpEditorModel->SetFeetBounds(mFeetBoundSize);
 
-        float value;
-        if (GetPropFloat(mpPropList, 0x700db77d, value)) {
-            mBoundSize = value;
-            mpEditorModel->SetBoundsMax(value);
+        float boundSize;
+        if (GetPropFloat(mpPropList, 0x700db77d, boundSize)) {
+            mBoundSize = boundSize;
+            mpEditorModel->SetBoundsMax(boundSize);
             mpEditorModel->SetMaxHeight(mBoundSize * 2.0f);
             mpEditorModel->SetMinHeight(mBoundSize * -0.5f);
             cSPSpacePlanetCameraController_s00ffe860* pController = GetCameraController();
@@ -22651,13 +22644,15 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         GetPropBool(mpPropList, 0x043f419b, mbShowBoneLengthHandles);
         mpEditorModel->SetShowBoneLengthHandles(mbShowBoneLengthHandles);
 
-        if (GetPropFloat(mpPropList, 0x44c7f29f, value)) {
-            mMinHeight = value;
-            mpEditorModel->SetMinHeight(value);
+        float minHeight;
+        if (GetPropFloat(mpPropList, 0x44c7f29f, minHeight)) {
+            mMinHeight = minHeight;
+            mpEditorModel->SetMinHeight(minHeight);
         }
-        if (GetPropFloat(mpPropList, 0x2704959d, value)) {
-            mMaxHeight = value;
-            mpEditorModel->SetMaxHeight(value);
+        float maxHeight;
+        if (GetPropFloat(mpPropList, 0x2704959d, maxHeight)) {
+            mMaxHeight = maxHeight;
+            mpEditorModel->SetMaxHeight(maxHeight);
         }
 
         if (mpPropList->HasProperty(0x0538b032))
@@ -22680,9 +22675,10 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         GetPropertyAsKeyInstance(mpPropList, 0x05baca1f, &mSporepediaCanSwitchConfigID);
 
         mMinimumLeglessCreatureHeight = 0.0f;
-        if (GetPropFloat(mpPropList, 0x5e941753, value)) {
-            mMinimumLeglessCreatureHeight = value;
-            mpEditorModel->SetMinLeglessHeight(value);
+        float minLegless;
+        if (GetPropFloat(mpPropList, 0x5e941753, minLegless)) {
+            mMinimumLeglessCreatureHeight = minLegless;
+            mpEditorModel->SetMinLeglessHeight(minLegless);
         }
 
         mfMouseWheelTimeout = 0.3f;
@@ -22710,7 +22706,8 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         ResourceKey_s0058_e6d0* pModelTypes = 0;
         if (GetPropertyArrayKey(mpPropList, 0xb0351b13, nModelTypes, pModelTypes)) {
             for (int i = 0; i < nModelTypes; i++) {
-                mModelTypes.push_back(pModelTypes[i].instanceID);
+                uint32_t modelType = pModelTypes[i].instanceID;
+                mModelTypes.push_back(modelType);
                 if (i == 0)
                     mpEditorModel->mModelType = pModelTypes[0].instanceID;
             }
@@ -22720,11 +22717,11 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         mpEditorUI = new ("Editor", 0, 0, 0, 0) cSPEditorUI_s0063_6560();
 
         bool bShowSave = true;
-        AutoRefCount_s0058_e6d0<PropertyList_s005beaf0> pLaunchProps;
         field_4B5 = false;
         mbModelForceSaveOver = false;
         mbModelCopyConsequence = false;
         mbModelSaveLastChild = false;
+        AutoRefCount_s0058_e6d0<PropertyList_s005beaf0> pLaunchProps;
         if (mpLaunchData) {
             field_4B5 = mpLaunchData->mbIsOwnCreation;
             bShowSave = mpLaunchData->mbShowSaveAs;
@@ -22755,16 +22752,15 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
             GetPropBool(mpPropList, 0x055ace95, bAllowNew);
             bShowNew = bAllowNew && !mpLaunchData->mbAllowNameEdit && mOriginalTag.empty();
 
-            if (mpLaunchData->mbShowNew && bShowNew) {
-                if (mModelTypes.size() > 0 && IsModelTypeNewable_s0058_e6d0(mModelTypes[0])) {
-                    mpEditorUI->SetShowNew(false);
-                    mpEditorUI->SetShowNewFromType(true);
-                } else {
-                    mpEditorUI->SetShowNew(true);
-                    mpEditorUI->SetShowNewFromType(false);
-                }
-            } else {
+            bool bNew = mpLaunchData->mbShowNew && bShowNew;
+            if (!bNew) {
                 mpEditorUI->SetShowNew(false);
+                mpEditorUI->SetShowNewFromType(false);
+            } else if (mModelTypes.size() > 0 && IsModelTypeNewable_s0058_e6d0(mModelTypes[0])) {
+                mpEditorUI->SetShowNew(false);
+                mpEditorUI->SetShowNewFromType(true);
+            } else {
+                mpEditorUI->SetShowNew(true);
                 mpEditorUI->SetShowNewFromType(false);
             }
             mpEditorUI->SetShowExit(mpLaunchData->mbShowExit);
@@ -22794,8 +22790,7 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         }
 
         if (mpEditorUI) {
-            bool bHasPlayMode;
-            switch (GetModeID()) {
+            switch ((int)GetModeID()) {
             case 0x9adf00a9:
             case 0xa56567f7:
             case 0xcf2dc8d0:
@@ -22806,13 +22801,12 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
             case 0x37e82da1:
             case 0x465c50ba:
             case 0x5bf8f774:
-                bHasPlayMode = true;
+                mpEditorUI->EnablePlayModeButton(true);
                 break;
             default:
-                bHasPlayMode = false;
+                mpEditorUI->EnablePlayModeButton(false);
                 break;
             }
-            mpEditorUI->EnablePlayModeButton(bHasPlayMode);
         }
 
         // Verb (ability) tray.
@@ -22822,8 +22816,7 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
             if (GetPropertyAsKey(mpPropList, 0x04aa3989, &trayKey) && mpEditorUI &&
                 mpEditorUI->FindWindowByID(0x722f9a6b) && trayKey.instanceID) {
                 AutoRefCount_s0058_e6d0<PropertyList_s005beaf0> pTrayProps;
-                IPropManager* pManager = ((IPropManager*)SP::PropertyManager());
-                pManager->GetPropertyList(trayKey.instanceID, trayKey.groupID, pTrayProps.AsPPTypeParam());
+                ((IPropManager*)SP::PropertyManager())->GetPropertyList(trayKey.instanceID, trayKey.groupID, pTrayProps.AsPPTypeParam());
                 bool bFullTray = false;
                 GetBoolProperty(pTrayProps, 0x0630a7a2, bFullTray);
                 if (bFullTray) {
@@ -22915,12 +22908,13 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
                     pSource->mpCollectableItems = pItems ? (cCollectableItems_s0058_e6d0*)pItems->Cast(0x03a3aa3a) : 0;
                     if (!pSource->mpCollectableItems) {
                         ResourceKey_s0058_e6d0 itemsKey = {0, 0, 0};
+                        IPropManager* pManager;
+                        cEditorLaunchData_s0058_e6d0* pData;
                         if (pLaunchProps)
                             ReadCollectableItems_s0058_e6d0(pLaunchProps, pSource->mpCollectableItems.AsPPTypeParam());
                         else if ((mpLaunchData->mPaletteInstance &&
-                                  ((IPropManager*)SP::PropertyManager())->GetPropertyList(mpLaunchData->mPaletteInstance,
-                                                                     mpLaunchData->mPaletteGroup,
-                                                                     pLaunchProps.AsPPTypeParam())) ||
+                                  (pManager = (IPropManager*)SP::PropertyManager(), pData = mpLaunchData, pManager->GetPropertyList(pData->mPaletteInstance,
+ pData->mPaletteGroup, pLaunchProps.AsPPTypeParam()))) ||
                                  (GetPropertyAsKey(mpPropList, 0x1b814928, &itemsKey) &&
                                   ((IPropManager*)SP::PropertyManager())->GetPropertyList(itemsKey.instanceID, itemsKey.groupID,
                                                                      pLaunchProps.AsPPTypeParam())))
@@ -22929,7 +22923,7 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
                 }
                 pSource->mCurrencyChar = mCurrencyChar;
                 pSource->mCameraPalette = mCameraPalette;
-                pSource->mpEditorLimits = mpEditorLimits;
+                pSource->mpEditorLimits = mpEditorLimits.mpObject;
                 pSource->mpPaintTheme = mDefaultPaintTheme;
                 pSource->mSaveExtension = mSaveExtension;
                 pSource->mModelType = modelType;
@@ -22974,10 +22968,7 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         ResourceKey_s0058_e6d0 transitionKey = {0, 0, 0};
         GetPropertyAsKey(mpPropList, 0x0534192a, &transitionKey);
         AutoRefCount_s0058_e6d0<PropertyList_s005beaf0> pTransitionProps;
-        IPropManager* pTransitionManager = ((IPropManager*)SP::PropertyManager());
-        pTransitionProps = 0;
-        pTransitionManager->GetPropertyList(transitionKey.instanceID, transitionKey.groupID,
-                                            &pTransitionProps.mpObject);
+        ((IPropManager*)SP::PropertyManager())->GetPropertyList(transitionKey.instanceID, transitionKey.groupID, pTransitionProps.AsPPTypeParam());
         if (pTransitionProps) {
             GetPropertyAsKeyInstance(pTransitionProps, 0x053419da, &mTransitionAnimationID);
             GetPropertyAsKeyInstance(pTransitionProps, 0x053419f1, &mTransitionEffectID);
@@ -23030,8 +23021,12 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
             int nManipulators = (int)pProp->GetItemCount();
             ResourceKey_s0058_e6d0* pManipulators = (ResourceKey_s0058_e6d0*)pProp->GetDataPtr();
             mEnabledManipulators.resize(nManipulators);
-            for (int i = 0; i < nManipulators; i++)
-                mEnabledManipulators[i] = pManipulators[i].instanceID;
+            int i = 0;
+            if (nManipulators > 0) {
+                do {
+                    mEnabledManipulators[i] = pManipulators[i].instanceID;
+                } while (++i < nManipulators);
+            }
         }
 
         mbOnlyEditFromPalette = false;
@@ -23090,7 +23085,8 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
             field_4B0 = true;
         else
             field_4B0 = false;
-        bLoaded = LoadModel(mpLaunchData->mModelKey, g_DefaultLoadParams_s0058_e6d0, true);
+        const ResourceKey_s0058_e6d0& launchKey = mpLaunchData->mModelKey;
+        bLoaded = LoadModel(launchKey, g_DefaultLoadParams_s0058_e6d0, true);
         if (mpLaunchData->mbLoadAsTemplate) {
             RefreshModel();
             field_4B0 = false;
@@ -23098,8 +23094,7 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
     }
     if (!bLoaded) {
         if (mpPropList && mpPropList->HasProperty(0x503d2f60)) {
-            cLoadModelParams_s0058_e6d0 params = {0, 0, 0, 0};
-            LoadModel(GetDefaultModelKey(), params, false);
+            LoadModel((const ResourceKey_s0058_e6d0&)((::SP::LaunchModeOps*)this)->GetRandomBackground(), cLoadModelParams_s0058_e6d0(), false);
             field_4B0 = false;
             field_4B1 = true;
             if (mpSkinManager && mpSkinManager->GetSkin(1) &&
@@ -23113,9 +23108,8 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
                 mCurrentPaintTheme->ReadFromProp(mDefaultPaintTheme->mPropertyID);
         }
         RefreshModel();
-        mParentModelKey.instanceID = 0;
-        mParentModelKey.typeID = 0;
-        mParentModelKey.groupID = 0;
+        const ResourceKey_s0058_e6d0 noKey = {0, 0, 0};
+        mParentModelKey = noKey;
     }
     InitializeUndoList();
 
@@ -23151,7 +23145,7 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
 
     AutoRefCount_s0058_e6d0<IVisualEffect_s0058_e6d0> pAmbientEffect = SwarmManager_s0058_e6d0()->FindEffect(0xb8deeb8b);
     if (!pAmbientEffect) {
-        SwarmManager_s0058_e6d0()->KillEffect(0x4cf52822);
+        ((::cSwarmManager*)::SP::EditorEffects())->Remove(0x4cf52822);
         pAmbientEffect = SwarmManager_s0058_e6d0()->CreateEffect(0xb8deeb8b, true);
     }
     if (pAmbientEffect)
@@ -23163,23 +23157,21 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
 
     int hintMode = HintManager_s0058_e6d0()->mHintMode;
     field_144 = (hintMode == 0 || hintMode == 1);
-    HintManager_s0058_e6d0()->AddHintProcessor(this);
+    ((::cUIHints*)::SP::HintManager())->AddCondition((void*)static_cast<cIHintProcessor_s0058_e6d0*>(this));
 
     cAudioSystem_s0058_e6d0* pAudioSystem = AudioSystem_s0058_e6d0();
     if (pAudioSystem) {
-        uint32_t musicID;
-        switch (mEditorName) {
+        switch ((int)mEditorName) {
         case 0x465c50ba:
         case 0x156276d1:
         case 0x247e2615:
         case 0x5bf8f774:
-            musicID = 0xbd1a8c04;
+            pAudioSystem->PlayMusic(0xbd1a8c04);
             break;
         default:
-            musicID = 0xad7f8693;
+            pAudioSystem->PlayMusic(0xad7f8693);
             break;
         }
-        pAudioSystem->PlayMusic(musicID);
     }
 
     mIsActive = true;
@@ -23201,11 +23193,12 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
     if (mEditorName == 0xa56567f7) {
         GetPropBoolDirect(pConfig, 0x07be27a2, bTutorialSeen);
         if (bHasTutorialConfig && !bTutorialSeen)
-            ShowCreatureTutorial();
+            ((void(__fastcall*)(void*))&::SP::LaunchModeOps::SetupGameViewLayers)(this);
     }
 
-    field_450 = g_pAppProperties_s0058_e6d0->GetIntProperty(0x0b);
-    g_pAppProperties_s0058_e6d0->SetIntProperty(0x0b, 0);
+    cDirectPropertyList_s0058_e6d0* pAppProperties = g_pAppProperties_s0058_e6d0;
+    field_450 = pAppProperties->GetIntProperty(0x0b);
+    pAppProperties->SetIntProperty(0x0b, 0);
 
     return true;
 }

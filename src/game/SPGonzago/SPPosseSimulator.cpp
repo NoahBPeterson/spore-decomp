@@ -456,7 +456,7 @@ struct PsLinkObj { virtual void v00(); virtual void v04(); virtual void v08(); v
 };
 struct PsNounLink { char _pad[0x5a8]; PsLinkObj link; };
 // @ 0x00d52e40
-void __fastcall F52e40(void* self, int, int arg)
+void __fastcall FUN_00d52e40(void* self, int, int arg)
 {
     int* v = (int*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
     for (PsNoun** p = (PsNoun**)v[0], **e = (PsNoun**)v[1]; p != e; ++p) {

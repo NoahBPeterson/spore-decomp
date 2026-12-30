@@ -1688,13 +1688,25 @@ struct ILocale {
 };
 extern "C" ILocale* __cdecl StatusDisplay() throw(...);             // 0x67de40
 bool __cdecl LanguageEquals(const void* str, const wchar_t* lit);  // 0x6ab760 (basic_string == wchar_t*)
+struct cArgCommandCtor { void* Init(int); };       // 0xb198d0, defined in SPGonzago/_at_00b10000.cpp
+namespace eastl { class string_s00b1c8d0; }
+class cStateMachineHost_s00b1c8d0 { public:         // defined in SPGonzago/_at_00b10000.cpp
+    void AddTransition(int fromState, int eventType, int keyMod, int eventValue, int object, int objectFlags, int messageId,
+                       int messageParam, int toState, int longMouseMove, const eastl::string_s00b1c8d0& comment, bool stackOp);  // 0xb1c8d0
+};
+struct IntVecNode;
+struct IntVecMap { void DoNuke(IntVecNode* pNode); };  // 0xb1b830, defined in SPGonzago/_at_00b10000.cpp
 struct StateMachineBuilder {
-    void __thiscall Init(void* tree);                       // 0xb198d0
+    void Init(void* tree) { ((cArgCommandCtor*)this)->Init((int)tree); }
     void AddStateName(int idx, const char* s) { ((cStateMachineHost*)this)->DeclareState(idx, s); }   // 0xb1c080
-    void __thiscall AddTransition(int, int, int, int, unsigned, int, unsigned, int, int, int, BoolVec*, int); // 0xb1c8d0
+    __forceinline void AddTransition(int fromState, int eventType, int keyMod, int eventValue, int object, int objectFlags, int messageId,
+                                     int messageParam, int toState, int longMouseMove, const void* comment, bool stackOp) {
+        ((cStateMachineHost_s00b1c8d0*)this)->AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId,
+                                                            messageParam, toState, longMouseMove, *(const eastl::string_s00b1c8d0*)comment, stackOp);
+    }
 };
 struct BuilderCleanup {
-    void __thiscall Destroy(uint32_t x);      // 0xb1b830
+    void Destroy(uint32_t x) { ((IntVecMap*)this)->DoNuke((IntVecNode*)x); }
 };
 // ---- items of slice s00fe1a20 end
 
@@ -8650,10 +8662,17 @@ void cAppModeSpace_s00fe0f40::FUN_00fe19a0()
 // @ 0x00fe1a20
 void __stdcall cAppModeSpace_LoadStateMachine(int mode)
 {
-    if (mode == 1)
-        ((IGameInputManager*)SP::GameInputManager())->SetTriggerConfig("TriggerConfigSpaceFlight", 0, 1);
-    else
+    switch (mode) {
+    case 0:
         ((IGameInputManager*)SP::GameInputManager())->SetTriggerConfig("TriggerConfigSpaceGame", 0, 1);
+        break;
+    case 1:
+        ((IGameInputManager*)SP::GameInputManager())->SetTriggerConfig("TriggerConfigSpaceFlight", 0, 1);
+        break;
+    default:
+        ((IGameInputManager*)SP::GameInputManager())->SetTriggerConfig("TriggerConfigSpaceGame", 0, 1);
+        break;
+    }
 
     const char* wasd = "TriggerConfigWASD";
     if (LanguageEquals(StatusDisplay()->GetLanguage(), L"fr-fr"))
@@ -8662,236 +8681,174 @@ void __stdcall cAppModeSpace_LoadStateMachine(int mode)
 
     FUN_00d08930();
 
-    uint32_t f[0x68 / 4];
-    f[0x34 / 4] = 0;
-    f[0x34 / 4] = (uint32_t)&f[0x34 / 4];
-    f[0x38 / 4] = (uint32_t)&f[0x34 / 4];
-    f[0x3c / 4] = 0;
-    f[0x40 / 4] = 0;
-    f[0x44 / 4] = 0;
-    f[0x50 / 4] = (uint32_t)&f[0x50 / 4];
-    f[0x54 / 4] = (uint32_t)&f[0x50 / 4];
-    f[0x58 / 4] = 0;
-    f[0x5c / 4] = 0;
-    f[0x60 / 4] = 0;
+    struct Anchor {
+        Anchor* right;
+        Anchor* left;
+        Anchor* parent;
+        char color;
+    };
+    struct Tree {
+        uint32_t compare;
+        Anchor a;
+        uint32_t size;
+        uint32_t allocator;
+        __forceinline Tree() : size(0) { a = Anchor(); reset(); }
+        __forceinline void reset() {
+            a.right = &a;
+            a.left = &a;
+            a.parent = 0;
+            a.color = 0;
+            size = 0;
+        }
+    };
+    struct SMDesc {
+        Tree t1;
+        Tree t2;
+    };
+    struct SMObj {
+        uint32_t pad;
+        uint32_t head[5];
+    };
+    // eastl::basic_string<char>, spelled as retail inlined it
+    struct String {
+        char* mpBegin;
+        char* mpEnd;
+        char* mpCapacity;
 
-    StateMachineBuilder& sm = *(StateMachineBuilder*)&f[0x1c / 4];
-    sm.Init(&f[0x30 / 4]);
+        __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
+        __forceinline ~String() { DeallocateSelf(); }
+
+        static __forceinline char* UninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
+            memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource));
+            return pDestination + (pSourceEnd - pSource);
+        }
+        __forceinline void RangeInitialize(const char* pBegin, const char* pEnd) {
+            const size_t n = (size_t)(pEnd - pBegin);
+            AllocateSelf(n + 1);
+            mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
+            *mpEnd = 0;
+        }
+        __forceinline void AllocateSelf() {
+            mpBegin = EmptyString();
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+        __forceinline void AllocateSelf(size_t n) {
+            if (n > 1) {
+                mpBegin = (char*)operator new[](n, "Simulator", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+                mpEnd = mpBegin;
+                mpCapacity = mpBegin + n;
+            } else
+                AllocateSelf();
+        }
+        __forceinline void DeallocateSelf() {
+            if ((mpCapacity - mpBegin) > 1 && mpBegin)
+                ::operator delete[](mpBegin);
+        }
+    };
+    SMObj smObj;
+    SMDesc desc;
+    StateMachineBuilder& sm = *(StateMachineBuilder*)&smObj.head[0];
+    sm.Init(&desc);
     sm.AddStateName(0, "Space: normal");
     sm.AddStateName(1, "Space: banning content");
     sm.AddStateName(2, "Space: inpsecting content");
     ((cStateMachineHost*)&sm)->LoadStateMachine("UIMachineCommunityEditor");
 
+    { String v(""); sm.AddTransition(0, 1, 0x3ff, 0x3e8, 0x1007ae63, 1, 0x33cabf0, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0x40, 0x1b, -1, 0, 0x33cabf3, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 9, 0x3ff, 0x37ab944, -1, 0, 0x71d4dfc9, 0, 3, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(3, 9, 0x3ff, 0x3e86, -1, 0, 0, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 8, -1, 0, 0x2e81d88, 0x29a, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 1, 9, -1, 0, 0x62b45c3, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 9, -1, 0, 0x62b45bb, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 5, 0, 0x11, -1, 0, 0x62b4605, 1, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x11, -1, 0, 0x62b4605, 2, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0xdb, -1, 0, 0x62bfa72, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0xdd, -1, 0, 0x62bfa41, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x31, -1, 0, 0x6274486, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x32, -1, 0, 0x6274486, 1, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x33, -1, 0, 0x6274486, 2, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x34, -1, 0, 0x6274486, 3, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x35, -1, 0, 0x6274486, 4, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x36, -1, 0, 0x6274486, 5, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x37, -1, 0, 0x6274486, 6, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x38, -1, 0, 0x6274486, 7, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x39, -1, 0, 0x6274486, 8, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x30, -1, 0, 0x6274486, 9, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 4, 0, 0x4f, -1, 0, 0x33b7638, 1, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 5, 0, 0x4f, -1, 0, 0x33b7638, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 1, 0, 0x3e8, 0xb033b403, 0, 0x3056566, 0x29a, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 1, 0, 0x3e8, 0x436f315, 2, 0x4dd13d1, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 1, 0, 0x3e8, 0xd0036e08, 2, 0x5417b45, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 1, 0, 0x3e8, 0x137e8e0, 2, 0x54a7806, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 1, 0, 0x3e8, 0x244d3c0, 0, 0x57df7e0, 0, 0, 0, (BoolVec*)&v, 0); }
+    { String v(""); sm.AddTransition(0, 1, 0x3ff, 0x3e8, 0x3275872, 0, 0x22d38ee, 0x29a, 0, 0, (BoolVec*)&v, 0); }
     {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 1, 0x3ff, 0x3e8, 0x1007ae63, 1, 0x33cabf0, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0x40, 0x1b, -1, 0, 0x33cabf3, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 9, 0x3ff, 0x37ab944, -1, 0, 0x71d4dfc9, 0, 3, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(3, 9, 0x3ff, 0x3e86, -1, 0, 0, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 8, -1, 0, 0x2e81d88, 0x29a, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 1, 9, -1, 0, 0x62b45c3, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 9, -1, 0, 0x62b45bb, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 5, 0, 0x11, -1, 0, 0x62b4605, 1, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x11, -1, 0, 0x62b4605, 2, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0xdb, -1, 0, 0x62bfa72, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0xdd, -1, 0, 0x62bfa41, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x31, -1, 0, 0x6274486, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x32, -1, 0, 0x6274486, 1, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x33, -1, 0, 0x6274486, 2, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x34, -1, 0, 0x6274486, 3, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x35, -1, 0, 0x6274486, 4, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x36, -1, 0, 0x6274486, 5, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x37, -1, 0, 0x6274486, 6, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x38, -1, 0, 0x6274486, 7, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x39, -1, 0, 0x6274486, 8, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x30, -1, 0, 0x6274486, 9, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 4, 0, 0x4f, -1, 0, 0x33b7638, 1, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 5, 0, 0x4f, -1, 0, 0x33b7638, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 1, 0, 0x3e8, 0xb033b403, 0, 0x3056566, 0x29a, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 1, 0, 0x3e8, 0x436f315, 2, 0x4dd13d1, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 1, 0, 0x3e8, 0xd0036e08, 2, 0x5417b45, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 1, 0, 0x3e8, 0x137e8e0, 2, 0x54a7806, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 1, 0, 0x3e8, 0x244d3c0, 0, 0x57df7e0, 0, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = EmptyString(); v.cap = EmptyString() + 1; BoolVec_DoInsertValue(EmptyString(), &g_falseConst, 0); v.e = EmptyString(); *v.e = 0;
-        sm.AddTransition(0, 1, 0x3ff, 0x3e8, 0x3275872, 0, 0x22d38ee, 0x29a, 0, 0, &v, 0);
-        v.Destroy();
-    }
-    {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(0, 1, 0x3ff, 0x3ea, 0x3275872, 0, 0x22d38ee, 0x29a, 0, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(0, 1, 0x3ff, 0x3e8, 0x38cfb68, 0, 0x589c84b, 0x29a, 0, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(0, 1, 0x3ff, 0x3ea, 0x38cfb68, 0, 0x589c84b, 0x29a, 0, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(0, 1, 0, 0x3e8, 0, 0, 0x3065e0f, 0x29a, 0, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(1, 1, 0x3ff, 0x3e8, -1, 0, 0x44ebe3f, -1, 1, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(1, 6, 0x3ff, -1, -1, 0, 0x456b08c, -1, 1, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(1, 4, 0x3ff, 0x1b, -1, 0, 0x44ecd59, 0, 0, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(2, 1, 0x3ff, 0x3e8, -1, 0, 0x62656dd, -1, 2, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(2, 6, 0x3ff, -1, -1, 0, 0x62656de, -1, 2, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(2, 4, 0x3ff, 0x1b, -1, 0, 0x62656df, 0, 0, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(0, 6, 0x3ff, -1, 0xce9f6639, 0, 0x534052c, -1, -2, 0, &v, 0);
         v.Destroy();
     }
     {
-        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct(&g_falseConst);
+        BoolVec v; v.b = 0; v.e = 0; v.cap = 0; v.Construct((const bool*)"");
         sm.AddTransition(0, 6, 0x3ff, -1, 0, 0, 0x534052c, -1, -2, 0, &v, 0);
         v.Destroy();
     }
 
-    ((IGameInputManager*)SP::GameInputManager())->InstallStateMachine(&f[0x1c / 4], 0, 0);
-    ((EA::ArgScript::cCommandBase*)&f[0x14 / 4])->EA::ArgScript::cCommandBase::~cCommandBase();
-    ((cDescTree*)&f[0x44 / 4])->Free((cDescNode*)(f[0x50 / 4]));
-    ((BuilderCleanup*)&f[0x28 / 4])->Destroy(f[0x34 / 4]);
+    ((IGameInputManager*)SP::GameInputManager())->InstallStateMachine(&desc, 0, 0);
+    ((EA::ArgScript::cCommandBase*)&sm)->EA::ArgScript::cCommandBase::~cCommandBase();
+    ((cDescTree*)&desc.t2)->Free((cDescNode*)desc.t2.a.parent);
+    ((BuilderCleanup*)&desc.t1)->Destroy((uint32_t)desc.t1.a.parent);
 }
 
 // @ 0x00fe2ab0

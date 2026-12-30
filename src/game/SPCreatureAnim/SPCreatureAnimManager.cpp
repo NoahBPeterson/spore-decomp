@@ -126,14 +126,7 @@ namespace nSPCreatureAnim {
 struct TargetFrame {  // defined in SPCreatureAnim/creature.cpp
     void Set(float const*, float const*);  // 0x009b3920
 }; }
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
-    void FUN_009b8f40(float);  // 0x009b8f40
-    void FUN_009b8720(float);  // 0x009b8720
-    void FUN_009b8760(float);  // 0x009b8760
-    void FUN_009b8d50(float);  // 0x009b8d50
-    void FUN_009b8e40(float);  // 0x009b8e40
-}; }
+#include "nSPCreatureAnim/CreatureInstanceCallees.h"
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }

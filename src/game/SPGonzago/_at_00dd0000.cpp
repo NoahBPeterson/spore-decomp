@@ -821,6 +821,7 @@ virtual void v24();
 };
 struct StrRange { const wchar_t* mpBegin; const wchar_t* mpEnd; };
 StrRange g_effectName;                                          // 0x016a109c
+StrRange g_spawnEffectName;                                     // 0x016a10ac
 struct Stopwatch                                                       // 0x18 bytes
 {
     uint32_t mStartLo;          // +0x00
@@ -890,15 +891,19 @@ template <class T> struct PtrVec
             DoInsertValue(mpEnd, v);
     }
 };
-struct TransformDesc                                                   // vtable 0x01453948
+struct TransformDescBase
 {
     virtual void d0();
     uint16_t mKind;             // +4
     uint16_t mCount;            // +6
+    TransformDescBase() : mKind(0x206), mCount(0x100) {}
+};
+struct TransformDesc : TransformDescBase                               // vtable 0x01453948
+{
     float*   mpMatrix;          // +8
     Vec4     mRow[4];           // +0xc  (4x4 identity)
     uint32_t pad[(0x10c - 0x4c) / 4];
-    TransformDesc() : mKind(0x206), mCount(0x100), mpMatrix(&mRow[0].x) {}
+    TransformDesc() : mpMatrix(&mRow[0].x) {}
 };
 extern "C" void* __fastcall FUN_0077d1d0(void* p) throw(...);   // SPEngine/_at_00770000.cpp
 struct HolderObj
@@ -906,6 +911,7 @@ struct HolderObj
     void* vtbl;
     int   mRef;
     PtrVec<TransformDesc*> mVec;                                       // +8   DoInsertValue 0x004558a0
+    uint32_t mPad14[2];                                                // +0x14 (retail allocates 0x1c)
     HolderObj() { FUN_0077d1d0(this); }                                // 0x0077d1d0
 };
 struct Boid_s00dd_be40                                                            // 0x100 bytes
@@ -3766,7 +3772,23 @@ void Swarm_s00dd_be40::SpawnPlanet(const Key& key)
 // @ 0x00ddbe40
 void Swarm_s00dd_be40::SpawnOne()
 {
-    KeyVec keys = { 0, 0, 0 };
+    // The key vector CollectKeys fills: 20 bytes, its allocator the last eight.
+    struct KeyList
+    {
+        Key* mpBegin; Key* mpEnd; Key* mpCapacity; int mAllocator[2];
+        KeyList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+        ~KeyList() { if (mpBegin && ((uint*)mpBegin)[-1]) operator delete[](mpBegin); }
+    };
+    struct FloatQuad { float x, y, z, w; FloatQuad(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+        __forceinline void CopyTo(FloatQuad& out, const float& from, float& to) const
+        {
+            struct Head { float x, y, z; };
+            struct Tail { float w; };
+            (Head&)out = (const Head&)*this;
+            to = from;
+            (Tail&)out.w = (const Tail&)w;
+        } };
+    KeyList keys;
     ((KeyCollector*)&g_resMgr->tree)->CollectKeys((KeyVector*)&keys);
     if (keys.mpBegin != keys.mpEnd)
     {
@@ -3783,18 +3805,32 @@ void Swarm_s00dd_be40::SpawnOne()
             resA->mFlags |= 0x12;
 
             TransformDesc* td = new("Simulator", 0, 0, 0, 0) TransformDesc();
-            td->mRow[0] = MakeV4(1.0f, 0.0f, 0.0f, 0.0f);
-            td->mRow[1] = MakeV4(0.0f, 1.0f, 0.0f, 0.0f);
-            td->mRow[2] = MakeV4(0.0f, 0.0f, 1.0f, 0.0f);
-            td->mRow[3] = MakeV4(0.0f, 0.0f, 0.0f, 1.0f);
+            FloatQuad* row = (FloatQuad*)td->mRow;
+            row[0] = FloatQuad(1.0f, 0.0f, 0.0f, 0.0f);
+            row[1] = FloatQuad(0.0f, 1.0f, 0.0f, 0.0f);
+            row[2] = FloatQuad(0.0f, 0.0f, 1.0f, 0.0f);
+            row[3] = FloatQuad(0.0f, 0.0f, 0.0f, 1.0f);
 
-            HolderObj* holder = new("Simulator", 0, 0, 0, 0) HolderObj();
-            TransformDesc* pTd = td;
-            holder->mVec.push_back(pTd);
+            void* memH = operator new(sizeof(HolderObj), "Simulator", 0, 0, 0, 0);
+            HolderObj* holder = memH ? (HolderObj*)FUN_0077d1d0(memH) : 0;
+            {
+                PtrVec<TransformDesc*>& v = holder->mVec;
+                TransformDesc** end = v.mpEnd;
+                TransformDesc* pTd = td;
+                if (end < v.mpCapacity)
+                {
+                    v.mpEnd = end + 1;
+                    if (end) *end = td;
+                }
+                else
+                {
+                    v.DoInsertValue(end, pTd);
+                }
+            }
             mpMgr->Attach(resA, holder, -1);
 
-            Boid_s00dd_be40* boid = new("Simulator", 0, 0, 0, 0) Boid_s00dd_be40();
-            Boid_s00dd_be40* pBoid = boid;
+            Boid_s00dd_be40* boid = (Boid_s00dd_be40*)new("Simulator", 0, 0, 0, 0) Boid();
+
             boid->mResA = resA;
             boid->mFC = 0;
             boid->mResB = mpMgr->Create(kB.a, kB.c, 0);
@@ -3811,48 +3847,62 @@ void Swarm_s00dd_be40::SpawnOne()
             boid->mV30 = g_v0b0c;
 
             IEff* eff = 0;
-            if (g_effectName.mpBegin != g_effectName.mpEnd)
+            if (g_spawnEffectName.mpBegin != g_spawnEffectName.mpEnd)
             {
                 EffectsMgr* em = (EffectsMgr*)SP::EffectsManager();
-                em->Find(EA::Hash::FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1), 0, &eff);
+                unsigned int id = EA::Hash::FNV1_String16(g_spawnEffectName.mpBegin, 0x811c9dc5, 1);
+                em->Find(id, 0, &eff);
                 if (eff)
                 {
                     eff->Slot0();
                     eff->Slot2(0);
                 }
             }
-            boid->mEffect = eff;
-
             float half = g_angle * 0.5f;
-            float s = sinf(half);
-            float c = cosf(half);
-            boid->mRot = MakeQuat(s * g_axis.x, s * g_axis.y, s * g_axis.z, c);
+            boid->mEffect = eff;
+            const float s = sinf(half);
+            const Vector3 vRot = ScaledVector(g_axis, s);
+            float maxAngle;
+            FloatQuad(vRot.x, vRot.y, vRot.z, cosf(half)).CopyTo((FloatQuad&)boid->mRot, g_maxAngle, maxAngle);
 
-            float half2 = RandomRange(0.0f, g_maxAngle) * 0.5f;
-            float s2 = sinf(half2);
-            float c2 = cosf(half2);
-            Quat q2 = MakeQuat(boid->mAxis.x * s2, boid->mAxis.y * s2, boid->mAxis.z * s2, c2);
-            Quat tmp;
-            boid->mRot.Assign(FUN_007dcb00(&tmp, &boid->mRot, &q2));
+            {
+                float half2 = RandomRange(0.0f, maxAngle) * 0.5f;
+                const float s2 = sinf(half2);
+                const Vector3 v2 = ScaledVector(boid->mAxis, s2);
+                FloatQuad q2(v2.x, v2.y, v2.z, cosf(half2));
+                Quat tmp;
+                boid->mRot.Assign(FUN_007dcb00(&tmp, &boid->mRot, (Quat*)&q2));
+            }
 
             int cnt = 0;
-            Vector3 off;
+            Vector3& pos = boid->mPos;
             float len;
             do
             {
-                boid->mPos = *RandomOffset(&off);
-                len = sqrtf((boid->mPos.x * boid->mPos.x + boid->mPos.y * boid->mPos.y) + boid->mPos.z * boid->mPos.z);
-                boid->mPos.z = RandInline(-600.0f, boid->mE0);
-            } while (len < k_min35 && ((Swarm*)this)->FindNearest((Vec3 const*)&boid->mPos, 0) < 30.0f && cnt++ < 1000);
+                Vector3 off;
+                pos = *RandomOffset(&off);
+                len = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
+                float* __restrict z = &boid->mPos.z;
+                *z = RandInline(-600.0f, boid->mE0);
+            } while (len < 35.0f && ((Swarm*)this)->FindNearest((Vec3 const*)&pos, 0) < 30.0f && cnt++ < 1000);
 
             boid->mE0 = RandomRange(0.0f, g_maxE0);
-            float r = RandomRange(gMaxPlanetScaleInScenarioNebula, gMinPlanetScaleInScenarioNebula);
+            float r = RandomRange(gMinPlanetScaleInScenarioNebula, gMaxPlanetScaleInScenarioNebula);
             boid->mA8 = r;
             boid->m98 = r;
             boid->mD4 = 0;
-            boid->mDC = RandomRange(gNebulaPlanetMaxAngularSpeed, gNebulaPlanetMinAngularSpeed);
-            boid->mV18.x = 0.0f; boid->mV18.y = 0.0f; boid->mV18.z = gNebulaPlanetVelocity;
-            push_back(pBoid);
+            boid->mDC = RandomRange(gNebulaPlanetMinAngularSpeed, gNebulaPlanetMaxAngularSpeed);
+            boid->mV18 = cSPVector3(0.0f, 0.0f, gNebulaPlanetVelocity);
+            SPVec4<Boid_s00dd_be40*>* sv = (SPVec4<Boid_s00dd_be40*>*)this;
+            if (sv->mpEnd < sv->mpCapacity)
+            {
+                Boid_s00dd_be40** p = sv->mpEnd++;
+                if (p) *p = boid;
+            }
+            else
+            {
+                sv->DoInsertKey4(sv->mpEnd, boid);
+            }
         }
         else
         {

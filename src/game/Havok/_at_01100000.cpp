@@ -4332,132 +4332,127 @@ void hkGsk_s0110_c160::convertFeatureToClosestDistance(const hkVector4_s0110_c16
 // @ 0x0110d1d0
 void __cdecl hkGsk_getClosestPointFromSimplex(const hkVector4_s0110_cec0* verticesA, const hkVector4_s0110_cec0* verticesBinA, int dimA, int dimB, const hkVector4_s0110_cec0& direction, hkVector4_s0110_cec0& pointOut, hkVector4_s0110_cec0& normalOut)
 {
-    const hkVector4_s0110_cec0* A = verticesA;
-    const hkVector4_s0110_cec0* B = verticesBinA;
-    const hkVector4_s0110_cec0& dir = direction;
-    hkVector4_s0110_cec0& n = normalOut;
+    typedef hkVector4_s0110c330 V4;
+    const V4* A = reinterpret_cast<const V4*>(verticesA);
+    const V4* B = reinterpret_cast<const V4*>(verticesBinA);
+    const V4& dir = *reinterpret_cast<const V4*>(&direction);
+    V4& p = *reinterpret_cast<V4*>(&pointOut);
+    V4& n = *reinterpret_cast<V4*>(&normalOut);
 
     switch (dimA << 3 | dimB) {
     case 9: {   // vertex / vertex
-        n.x = A[0].x - B[0].x;
-        n.y = A[0].y - B[0].y;
-        n.z = A[0].z - B[0].z;
-        n.w = A[0].w - B[0].w;
-        const hkReal dx = dir.x * n.x;
-        const hkReal lenSq = n.x * n.x + n.y * n.y + n.z * n.z;
-        if (lenSq <= (dx + (dir.y * n.y + dir.z * n.z)) * 1000.0f) {
-            const hkReal len = (hkReal)sqrt(lenSq);
-            const hkReal inv = 1.0f / len;
-            n.x *= inv; n.y *= inv; n.z *= inv; n.w *= inv;
-            n.w = len;
+        n.setSub4(A[0], B[0]);
+        hkReal dist;
+        if (n.dot3(dir) * 1000.0f < n.dot3(n)) {
+            dist = n.dot3(dir);
+            n = dir;
         } else {
-            const hkReal d = dx + (dir.y * n.y + dir.z * n.z);
-            hkCopy4(n, dir);
-            n.w = d;
+            dist = (hkReal)sqrt(n.dot3(n));
+            hkReal inv = 1.0f / dist;
+            n.x *= inv; n.y *= inv; n.z *= inv; n.w *= inv;
         }
-        hkCopy4(pointOut, A[0]);
+        n.w = dist;
+        p = A[0];
         break;
     }
     case 10: {  // vertex / edge
-        const hkReal dx = A[0].x - B[0].x, dy = A[0].y - B[0].y, dz = A[0].z - B[0].z;
-        hkCopy4(n, dir);
-        n.w = dy * n.y + dz * n.z + dx * n.x;
-        hkCopy4(pointOut, A[0]);
+        V4 diff;
+        diff.setSub4(A[0], B[0]);
+        n.x = dir.x; n.y = dir.y; n.z = dir.z;
+        // retail keeps this store although n.w is written again below
+        *reinterpret_cast<int*>(&n.w) = *reinterpret_cast<const int*>(&dir.w);
+        hkReal dx = diff.x * n.x;
+        hkReal dz = diff.z * n.z;
+        hkReal dy = diff.y * n.y;
+        hkReal dist = (dz + dy) + dx;
+        n.w = dist;
+        p = A[0];
         break;
     }
     case 17: {  // edge / vertex
-        const hkReal dx = B[0].x - A[0].x, dy = B[0].y - A[0].y, dz = B[0].z - A[0].z;
-        hkCopy4(n, dir);
-        hkCopy4(pointOut, B[0]);
-        const hkReal d = dy * n.y + dz * n.z + dx * n.x;
-        pointOut.x = pointOut.x - d * n.x;
-        pointOut.y = pointOut.y - d * n.y;
-        pointOut.z = pointOut.z - d * n.z;
-        pointOut.w = pointOut.w - d * n.w;
-        n.w = -d;
+        V4 diff;
+        diff.setSub4(B[0], A[0]);
+        n = dir;
+        hkReal dx = diff.x * n.x;
+        hkReal dz = diff.z * n.z;
+        hkReal dy = diff.y * n.y;
+        hkReal dist = (dz + dy) + dx;
+        p = B[0];
+        p.x -= dist * n.x; p.y -= dist * n.y; p.z -= dist * n.z; p.w -= dist * n.w;
+        n.w = -dist;
         break;
     }
     case 11: {  // vertex / triangle
-        n.w = 0.0f;
-        const hkReal e1x = B[2].x - B[1].x, e1y = B[2].y - B[1].y, e1z = B[2].z - B[1].z;
-        const hkReal e0x = B[0].x - B[2].x, e0y = B[0].y - B[2].y, e0z = B[0].z - B[2].z;
-        const hkReal nx = e0z * e1y - e0y * e1z;
-        const hkReal ny = e1z * e0x - e0z * e1x;
-        const hkReal nz = e0y * e1x - e1y * e0x;
-        n.x = nx; n.y = ny; n.z = nz;
-        const hkReal lenSq = nz * nz + ny * ny + nx * nx;
-        hkReal inv;
-        if (lenSq == 0.0f) inv = 0.0f; else inv = 1.0f / (hkReal)sqrt(lenSq);
-        if (nz * dir.z + ny * dir.y + nx * dir.x < 0.0f) {
-            n.w = 0.0f;
-            n.x = -nx; n.y = -ny; n.z = -nz;
+        V4 e1, e0;
+        e1.setSub4(B[2], B[1]);
+        e0.setSub4(B[0], B[2]);
+        n.setCross(e1, e0);
+        hkReal lenSq = n.dot3(n);
+        hkReal inv = (lenSq != 0.0f) ? 1.0f / (hkReal)sqrt(lenSq) : 0.0f;
+        if (n.dot3(dir) < 0.0f) {
+            n.setNeg4(n);
         }
-        n.x = inv * n.x; n.y = inv * n.y; n.z = inv * n.z;
-        n.w = inv * 0.0f;
-        hkCopy4(pointOut, A[0]);
-        {
-            const hkReal dz = A[0].z - B[0].z;
-            const hkReal dy = A[0].y - B[0].y;
-            const hkReal dx = A[0].x - B[0].x;
-            const hkReal nz = n.z, ny = n.y, nx = n.x;
-            n.w = (nz * dz + ny * dy) + nx * dx;
-        }
+        n.x *= inv; n.y *= inv; n.z *= inv; n.w *= inv;
+        V4 diff;
+        diff.setSub4(A[0], B[0]);
+        hkReal dx = diff.x * n.x;
+        hkReal dy = diff.y * n.y;
+        hkReal dz = diff.z * n.z;
+        hkReal dist = (dy + dz) + dx;
+        p = A[0];
+        n.w = dist;
         break;
     }
     case 25: {  // triangle / vertex
-        n.w = 0.0f;
-        const hkReal e1x = A[2].x - A[1].x, e1y = A[2].y - A[1].y, e1z = A[2].z - A[1].z;
-        const hkReal e0x = A[0].x - A[2].x, e0y = A[0].y - A[2].y, e0z = A[0].z - A[2].z;
-        const hkReal nx = e0z * e1y - e0y * e1z;
-        const hkReal ny = e1z * e0x - e0z * e1x;
-        const hkReal nz = e0y * e1x - e1y * e0x;
-        n.x = nx; n.y = ny; n.z = nz;
-        const hkReal lenSq = nz * nz + ny * ny + nx * nx;
-        hkReal inv;
-        if (lenSq == 0.0f) inv = 0.0f; else inv = 1.0f / (hkReal)sqrt(lenSq);
-        if (nz * dir.z + ny * dir.y + nx * dir.x < 0.0f) {
-            n.w = 0.0f;
-            n.x = -nx; n.y = -ny; n.z = -nz;
+        V4 e1, e0;
+        e1.setSub4(A[2], A[1]);
+        e0.setSub4(A[0], A[2]);
+        n.setCross(e1, e0);
+        hkReal lenSq = n.dot3(n);
+        hkReal inv = (lenSq != 0.0f) ? 1.0f / (hkReal)sqrt(lenSq) : 0.0f;
+        if (n.dot3(dir) < 0.0f) {
+            n.setNeg4(n);
         }
-        const hkReal x2 = inv * n.x, y2 = inv * n.y, z2 = inv * n.z;
-        n.x = x2; n.y = y2; n.z = z2;
-        n.w = inv * 0.0f;
-        hkCopy4(pointOut, B[0]);
-        const hkReal d = z2 * (B[0].z - A[0].z) + y2 * (B[0].y - A[0].y) + x2 * (B[0].x - A[0].x);
-        pointOut.x = pointOut.x - d * n.x;
-        pointOut.y = pointOut.y - d * n.y;
-        pointOut.z = pointOut.z - d * n.z;
-        pointOut.w = pointOut.w - d * n.w;
-        n.w = -d;
+        n.x *= inv; n.y *= inv; n.z *= inv; n.w *= inv;
+        V4 diff;
+        diff.setSub4(B[0], A[0]);
+        hkReal dist = (diff.y * n.y + diff.z * n.z) + diff.x * n.x;
+        p = B[0];
+        p.x -= dist * n.x; p.y -= dist * n.y; p.z -= dist * n.z; p.w -= dist * n.w;
+        n.w = -dist;
         break;
     }
     case 18: {  // edge / edge
-        hkVector4_s0110_cec0 dA, dB;
-        dA.x = A[1].x - A[0].x; dA.y = A[1].y - A[0].y; dA.z = A[1].z - A[0].z; dA.w = A[1].w - A[0].w;
-        dB.x = B[1].x - B[0].x; dB.y = B[1].y - B[0].y; dB.z = B[1].z - B[0].z; dB.w = B[1].w - B[0].w;
-        hkCollideTriangleUtil_s0110_cec0::ClosestLineSegLineSegResult res;
-        hkCollideTriangleUtil_s0110_cec0::closestLineSegLineSeg(A[0], dA, B[0], dB, res);
-        n.w = 0.0f;
-        const hkReal nx = dB.z * dA.y - dB.y * dA.z;
-        const hkReal ny = dA.z * dB.x - dB.z * dA.x;
-        const hkReal nz = dB.y * dA.x - dA.y * dB.x;
-        n.x = nx; n.y = ny; n.z = nz;
-        const hkReal edgeSq = (dB.z * dB.z + dA.z * dA.z) + (dB.y * dB.y + dA.y * dA.y) + (dB.x * dB.x + dA.x * dA.x);
-        if ((nz * nz + ny * ny + nx * nx) * 0.001f <= edgeSq * edgeSq) {
-            hkCopy4(n, dir);
-        } else {
-            if (nz * dir.z + ny * dir.y + nx * dir.x < 0.0f) {
-                n.w = 0.0f;
-                n.x = -nx; n.y = -ny; n.z = -nz;
+        ClosestLineSegLineSegResult_s0110c330 res;
+        V4 dA, dB;
+        dA.setSub4(A[1], A[0]);
+        dB.setSub4(B[1], B[0]);
+        closestLineSegLineSeg(A[0], dA, B[0], dB, res);
+        const hkReal ax = dA.x, bx = dB.x;
+        const hkReal nx = dA.y * dB.z - dA.z * dB.y;
+        const hkReal ny = dA.z * bx - ax * dB.z;
+        const hkReal nz = ax * dB.y - dA.y * bx;
+        n.set(nx, ny, nz, 0.0f);
+        V4 a2, b2, sum;
+        a2.x = dA.x * dA.x; a2.y = dA.y * dA.y; a2.z = dA.z * dA.z;
+        b2.x = dB.x * dB.x; b2.y = dB.y * dB.y; b2.z = dB.z * dB.z;
+        sum.x = b2.x + a2.x; sum.y = b2.y + a2.y; sum.z = b2.z + a2.z;
+        hkReal edgeSq = (sum.z + sum.y) + sum.x;
+        if ((n.z * n.z + n.y * n.y + n.x * n.x) * 0.001f > edgeSq * edgeSq) {
+            if (n.dot3(dir) < 0.0f) {
+                n.setNeg4(n);
             }
-            const hkReal lenSq = n.x * n.x + n.y * n.y + n.z * n.z;
-            hkReal inv;
-            if (lenSq == 0.0f) inv = 0.0f; else inv = 1.0f / (hkReal)sqrt(lenSq);
-            n.x = inv * n.x; n.y = inv * n.y; n.z = inv * n.z;
-            n.w = inv * 0.0f;
+            hkReal lenSq = n.dot3(n);
+            hkReal inv = (lenSq != 0.0f) ? 1.0f / (hkReal)sqrt(lenSq) : 0.0f;
+            n.x *= inv; n.y *= inv; n.z *= inv; n.w *= inv;
+        } else {
+            n = dir;
         }
-        hkCopy4(pointOut, res.m_closestPointA);
-        n.w = (A[0].x - B[0].x) * n.x + (A[0].z - B[0].z) * n.z + (A[0].y - B[0].y) * n.y;
+        V4 diff;
+        diff.setSub4(A[0], B[0]);
+        hkReal dist = diff.dot3(n);
+        p = res.m_closestPointA;
+        n.w = dist;
         break;
     }
     default:

@@ -1,0 +1,1 @@
+slices/s00c20230/s00c20230.cpp  ?ApplyAttackEffect@cSPCreatureBase@SP@@UAE_NPAVcCombatant@2@IPAUVector3@@@Z  00c20230  /O2 /MD /Gy /TP /arch:SSE /fp:fast

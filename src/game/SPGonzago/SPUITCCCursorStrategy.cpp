@@ -23,6 +23,8 @@ using SP::cCombatant;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cGameNounManager.h"
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct IObj;
 unsigned char KindIsActive(IObj *);
 bool cSPPieMenu_ContainsWindow(void *);
@@ -71,6 +73,7 @@ public:
 namespace eastl {
 struct ObjectVectorAllocator {
     ObjectVectorAllocator() {}
+    int mnHeap;
     const char* mpName;
 };
 }
@@ -594,7 +597,7 @@ void cSPUITCCCursorStrategy::RegisterCursors()
 }
 
 // @ 0x00e34e00
-__declspec(noinline) void HandleAssetSwatchObject(void* pObject)
+static __declspec(noinline) void HandleAssetSwatchObject(void* pObject)
 {
     if (!pObject)
         return;
@@ -718,8 +721,31 @@ __declspec(noinline) void cSPUITCCCursorStrategy::HideRollovers()
 // @ 0x00e35370
 bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
 {
-    if (mpCityRollover->mbVisible)
-        mpCityRollover->Update();
+    struct Local
+    {
+        static __forceinline void ShowAttack(cCursorManager* cursorMgr, cGameObject* target, bool anyNotLand)
+        {
+            if (target) {
+                bool moved = ((cTarget*)target)->GetPosition() != gInvalidScreenPos;
+                if (anyNotLand || moved)
+                    cursorMgr->SetLocalCursor(0x3570021);
+            }
+        }
+
+        struct ObjectPart : cGameObject { uint32_t pad04[(0x34 - 4) / 4]; };
+        struct SpatialObject : ObjectPart, ISpatial {};
+        static __forceinline bool Owns(cRolloverCityHall* rollover, cGameObject* object)
+        {
+            _ReadWriteBarrier();
+            cGameObject* city = rollover->mpCity;
+            return object->GetOwner() == city;
+        }
+    };
+    cRolloverCityHall* cityRollover = mpCityRollover;
+    bool vis = cityRollover->mbVisible;
+    _ReadWriteBarrier();
+    if (vis)
+        cityRollover->Update();
 
     bool inTutorial;
     int gameMode = CurrentGameState()->mMode;
@@ -736,9 +762,9 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             void* p;
             if (obj && (p = obj->Cast(0x17f243b)) != 0 && CanUseSpaceTool(p)) {
                 cursorMgr->SetLocalCursor(0xf6879190);
-                return true;
+            } else {
+                cursorMgr->SetLocalCursor(0x5ecbdffd);
             }
-            cursorMgr->SetLocalCursor(0x5ecbdffd);
             return true;
         }
         if (IsBanToolActive()) {
@@ -836,7 +862,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     city->ShowRollover(mpCityRollover);
                     IWindow* window = mpCityRollover->GetRootWindow();
                     int flipped;
-                    PositionRollover(&cityHall->mSpatial, window->GetArea(), &x, &y, &flipped, 0.0f);
+                    PositionRollover(&(ISpatial&)*(Local::SpatialObject*)cityHall, window->GetArea(), &x, &y, &flipped, 0.0f);
                     window->SetLocation(x, y);
                     window->SetFlag(1, true);
                     if (!city->mSpatial.IsPlayerOwned()) {
@@ -847,7 +873,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 return true;
             }
 
-            if (!(building && building->mSpatial.IsPlayerOwned() && mpCityRollover->mpCity == building->GetOwner())
+            if (!(building && building->mSpatial.IsPlayerOwned() && Local::Owns(mpCityRollover, building))
                 && !(plant && plant->mSpatial.IsPlayerOwned()))
                 HideCityRollover();
 
@@ -859,12 +885,19 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
 
             cSpatial34* commodity = CastCommodityNode(obj);
             if (commodity) {
-                mpSelectionVerbCursor->SetObject(commodity);
-                mpSelectionVerbCursor->Show();
+                if (mbDisabled) {
+                    ((Meter_s00e0_77d0*)mpSelectionVerbCursor)->SetObject((IGameObject*)(cGameObject*)commodity);
+                    mpSelectionVerbCursor->Show();
+                } else {
+                    ((Meter_s00e0_77d0*)mpSelectionVerbCursor)->SetObject((IGameObject*)(cGameObject*)commodity);
+                    mpSelectionVerbCursor->Show();
+                }
                 if (selectionMode == 1) {
                     eastl::cObjectVector<ObjectRef> selection;
                     terrainCursor->GetSelection(selection, 0x137e8e0);
-                    Vector3 pos = commodity->mSpatial.GetPosition();
+                    const Vector3& cp = commodity->mSpatial.GetPosition();
+                    Vector3 pos;
+                    pos.x = cp.x; pos.y = cp.y; pos.z = cp.z;
                     int nodeOwner = commodity->GetPoliticalID();
                     int playerID = -1;
                     cCivilization* civ = ::SP::NounManager()->GetPlayerCivilization();
@@ -889,34 +922,31 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                         }
                     }
                     if (unclaimed) {
-                        if (anyCanReach) {
+                        if (anyCanReach)
                             cursorMgr->SetLocalCursor(0x5d53800);
-                            return true;
-                        }
-                    } else {
-                        if (ownNode)
-                            return true;
-                        if (airCanReach) {
+                        else
+                            cursorMgr->SetLocalCursor(0x3a204b0);
+                    } else if (!ownNode) {
+                        if (airCanReach)
                             cursorMgr->SetLocalCursor(0x3febe41);
-                            return true;
-                        }
-                        if (landCanReach) {
+                        else if (landCanReach)
                             cursorMgr->SetLocalCursor(0x3570021);
-                            return true;
-                        }
+                        else
+                            cursorMgr->SetLocalCursor(0x3a204b0);
                     }
-                    cursorMgr->SetLocalCursor(0x3a204b0);
                     return true;
                 }
             } else {
                 mpSelectionVerbCursor->Hide();
-                mpSelectionVerbCursor->SetObject(0);
+                ((Meter_s00e0_77d0*)mpSelectionVerbCursor)->SetObject(0);
             }
 
             if (ufo && SP::GetCurrentGameMode() == kGameCiv && selectionMode == 1) {
                 eastl::cObjectVector<ObjectRef> selection;
                 terrainCursor->GetSelection(selection, 0x137e8e0);
-                Vector3 pos = ufo->mSpatial.GetPosition();
+                const Vector3& up = ufo->mSpatial.GetPosition();
+                Vector3 pos;
+                pos.x = up.x; pos.y = up.y; pos.z = up.z;
                 bool canReach = false;
                 for (ObjectRef* it = selection.begin(); it != selection.end(); ++it)
                     canReach = GetVehicle(it)->CanOccupyTerrain(pos);
@@ -931,62 +961,77 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             int count = GetGameTerrainCursor()->GetSelectionCount();
             cTurret* turret = CastTurret(obj);
             if (count > 0) {
-
                 if (selectionMode == 1 && (anyColonists || anyMilitary)) {
-                    cGameObject* target;
                     if (building && !building->mSpatial.IsPlayerOwned() && building->mCombatant.GetDamageState() != 2)
-                        target = building->GetOwner();
+                        Local::ShowAttack(cursorMgr, building->GetOwner(), anyNotLand);
                     else if (turret && !turret->mSpatial.IsPlayerOwned() && turret->mCombatant.GetDamageState() != 2)
-                        target = turret->GetTarget();
-                    else
-                        goto noTarget;
-                    if (target) {
-                        bool moved = ((cTarget*)target)->GetPosition() != gInvalidScreenPos;
-                        if (anyNotLand || moved)
-                            cursorMgr->SetLocalCursor(0x3570021);
-                    }
+                        Local::ShowAttack(cursorMgr, turret->GetTarget(), anyNotLand);
                 }
-        noTarget:
                 CastGameBundle(obj);
-                if (!building || !building->mSpatial.IsPlayerOwned()) {
-                    Vector3 pos;
-                    if (animal) {
-                        if ((anyColonists || anyMilitary) && !animal->mbFlagB5E)
-                            cursorMgr->SetLocalCursor(0x3570021);
-                        if (mbTerrainEffectShown)
-                            return true;
-                        mbTerrainEffectShown = true;
-                        TerrainView()->GetTerrainPoint(&pos, 1, gInvalidScreenPos);
-                        RecordEvent2(0xab355c8f, GetRecorderState());
-                        TerrainView()->PlayEffect(0x37ac469, &pos, &gEffectDirection);
-                        return true;
-                    }
-                    TerrainView()->GetTerrainPoint(&pos, 0, gInvalidScreenPos);
-                    if (!(pos == gInvalidScreenPos) && !building && !turret && !commodity) {
-                        ((cPlanetModel*)::SP::PlanetModel())->UpdateTerrainPoint(&pos);
-                        bool canReach = false;
-                        static eastl::cObjectVector<ObjectRef> sVehicles;
-                        terrainCursor->GetSelectedVehicles(&sVehicles);
-                        for (int i = 0; i < sVehicles.size() && !canReach; i++) {
-                            cVehicleInfo* vehicle = GetVehicle(&sVehicles[i]);
-                            if (vehicle && vehicle->CanOccupyTerrain(pos))
-                                canReach = true;
+                do {
+                    if (!building || !building->mSpatial.IsPlayerOwned()) {
+                        struct V3C {
+                            float x, y, z;
+                            V3C(const V3C& o) : x(o.x), y(o.y), z(o.z) {}
+                        };
+                        struct TerrainPointView {
+                            virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0C() = 0;
+                            virtual void Slot10() = 0; virtual void Slot14() = 0; virtual void Slot18() = 0; virtual void Slot1C() = 0;
+                            virtual void Slot20() = 0; virtual void Slot24() = 0; virtual void Slot28() = 0; virtual void Slot2C() = 0;
+                            virtual void Slot30() = 0; virtual void Slot34() = 0;
+                            virtual void GetTerrainPoint(Vector3* out, int flags, V3C screenPos) = 0;  // 0x38
+                        };
+                        Vector3 pos;
+                        if (animal) {
+                            if ((anyColonists || anyMilitary) && !animal->mbFlagB5E)
+                                cursorMgr->SetLocalCursor(0x3570021);
+                            if (mbTerrainEffectShown)
+                                break;
+                            mbTerrainEffectShown = true;
+                            ((TerrainPointView*)TerrainView())->GetTerrainPoint(&pos, 1, *(const V3C*)&gInvalidScreenPos);
+                            RecordEvent2(0xab355c8f, GetRecorderState());
+                            TerrainView()->PlayEffect(0x37ac469, &pos, &gEffectDirection);
+                            break;
                         }
-                        sVehicles.erase(sVehicles.mpBegin, sVehicles.mpEnd);
-                        cursorMgr->SetLocalCursor(canReach ? 0x1002 : 0x3a204b0);
+                        ((TerrainPointView*)TerrainView())->GetTerrainPoint(&pos, 0, *(const V3C*)&gInvalidScreenPos);
+                        if (!(pos == gInvalidScreenPos) && !building && !turret && !commodity) {
+                            ((cPlanetModel*)::SP::PlanetModel())->UpdateTerrainPoint(&pos);
+                            bool canReach = false;
+                            static eastl::cObjectVector<ObjectRef> sVehicles;
+                            terrainCursor->GetSelectedVehicles(&sVehicles);
+                            for (int i = 0; i < sVehicles.size() && !canReach; i++) {
+                                cVehicleInfo* vehicle = GetVehicle(&sVehicles[i]);
+                                if (vehicle) {
+                                    bool ok;
+                                    if (cursorMgr)
+                                        ok = vehicle->CanOccupyTerrain(pos);
+                                    else
+                                        ok = vehicle->CanOccupyTerrain(pos);
+                                    if (ok)
+                                        canReach = true;
+                                }
+                            }
+                            sVehicles.erase(sVehicles.mpBegin, sVehicles.mpEnd);
+                            uint32_t cursor;
+                            if (cursorMgr)
+                                cursor = canReach ? 0x1002 : 0x3a204b0;
+                            else
+                                cursor = canReach ? 0x1002 : 0x3a204b0;
+                            cursorMgr->SetLocalCursor(cursor);
+                        }
                     }
-                }
-                mbTerrainEffectShown = false;
+                    mbTerrainEffectShown = false;
+                } while (0);
                 return true;
             }
-            void* attachment = mpVehicleRollover ? &mpVehicleRollover->mAttachment : 0;
-            if (cursorMgr->GetAttachment() == attachment)
+            void* current = cursorMgr->GetAttachment();
+            if (current == (mpVehicleRollover ? &mpVehicleRollover->mAttachment : 0))
                 cursorMgr->SetCursorAttachment(0);
             return false;
         }
         HideRollovers();
         mpSelectionVerbCursor->Hide();
-        mpSelectionVerbCursor->SetObject(0);
+        ((Meter_s00e0_77d0*)mpSelectionVerbCursor)->SetObject(0);
         return false;
     }
 
@@ -1001,17 +1046,19 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 cSpatial34* c = (cSpatial34*)obj->Cast(0x436f315);
                 cSpatial70* d = (cSpatial70*)obj->Cast(0x175cdc9);
                 if (!resource || resource->IsActive()) {
-                    ISpatial* spatial = 0;
-                    if (a)
-                        spatial = &a->mSpatial;
-                    else if (b)
-                        spatial = &b->mSpatial;
-                    else if (c)
-                        spatial = &c->mSpatial;
-                    else if (d)
-                        spatial = &d->mSpatial;
-                    if (spatial && spatial->IsPlayerOwned())
-                        canMine = true;
+                    if (a) {
+                        if (a->mSpatial.IsPlayerOwned())
+                            canMine = true;
+                    } else if (b) {
+                        if (b->mSpatial.IsPlayerOwned())
+                            canMine = true;
+                    } else if (c) {
+                        if (c->mSpatial.IsPlayerOwned())
+                            canMine = true;
+                    } else if (d) {
+                        if (d->mSpatial.IsPlayerOwned())
+                            canMine = true;
+                    }
                 }
             }
         }
@@ -1038,7 +1085,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
     if (cursorMgr)
         cursorMgr->SetLocalCursor(0x1002);
     mpSelectionVerbCursor->Hide();
-    mpSelectionVerbCursor->SetObject(0);
+    ((Meter_s00e0_77d0*)mpSelectionVerbCursor)->SetObject(0);
     return false;
 }
 

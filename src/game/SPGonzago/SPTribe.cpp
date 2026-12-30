@@ -4970,7 +4970,7 @@ uint32_t __fastcall GetTribeDiet(Tribe* pSelf)
 }
 
 // @ 0x00c8e9f0
-uint32_t __fastcall F8e9f0(Tribe* pSelf)
+uint32_t __fastcall FUN_00c8e9f0(Tribe* pSelf)
 {
     if (GridHasB_8e930((Grid*)pSelf->mpGrid_18cc)) {
         if (GridHasA_8e930((Grid*)pSelf->mpGrid_18cc))

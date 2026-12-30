@@ -96,7 +96,7 @@ struct Spring1f {
   float m30, m34, m38;
   float m3c, m40, m44, m48, m4c, m50;
 
-  void b0fae0(const float& v, bool force);          // 0x00b0fa70
+  void Set(const float& v, bool force);             // 0x00b0fa70
   void Reset(float v);                    // 0x00b0fbe0
 };
 }
@@ -706,7 +706,7 @@ bool SP::cTerrainCameraController::KeysHeld()
 }
 
 // @ 0x00b0fa70
-void SP::Spring1f::b0fae0(const float& v, bool force)
+void SP::Spring1f::Set(const float& v, bool force)
 {
   if (force) {
     m0c = m10 = m14 = m18 = v;
@@ -834,7 +834,7 @@ bool SP::cTerrainCameraController::HandleMouse(float x, float y, int buttons)
     if (fabs(yaw) > 0.0f) {
       m28c = m154 + yaw;
       sYawSettled = false;
-      YawSpring(this).b0fae0(m28c, false);
+      YawSpring(this).Set(m28c, false);
     } else if (!sYawSettled) {
       sYawSettled = true;
       Advance(YawSpring(this), kSpringStep);
@@ -842,7 +842,7 @@ bool SP::cTerrainCameraController::HandleMouse(float x, float y, int buttons)
     if (fabs(pitch) > 0.0f) {
       sPitchSettled = false;
       m290 = SseClamp(m130 + pitch, m2ac, m2b0);
-      PitchSpring(this).b0fae0(m290, false);
+      PitchSpring(this).Set(m290, false);
     } else if (!sPitchSettled) {
       sPitchSettled = true;
       Advance(PitchSpring(this), kSpringStep);
@@ -852,11 +852,11 @@ bool SP::cTerrainCameraController::HandleMouse(float x, float y, int buttons)
   } else if (mb319) {
     if (!sYawSettled) {
       sYawSettled = true;
-      YawSpring(this).b0fae0(m154, true);
+      YawSpring(this).Set(m154, true);
     }
     if (!sPitchSettled) {
       sPitchSettled = true;
-      PitchSpring(this).b0fae0(m130, true);
+      PitchSpring(this).Set(m130, true);
     }
   }
   mb318 = true;

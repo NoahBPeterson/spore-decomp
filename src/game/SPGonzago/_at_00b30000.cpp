@@ -5145,7 +5145,7 @@ struct PickHitVector {
     u32 mPad14;
     PickHit_s00b38e50 mBuffer[16];
 
-    PickHitVector() { mpPoolBegin = mBuffer; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
+    PickHitVector() { mpPoolBegin = mBuffer; mpBegin = mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
     ~PickHitVector() { if (mpBegin && mpBegin != mpPoolBegin) operator_delete_array(mpBegin); }
     u32 size() const { return (u32)(mpEnd - mpBegin); }
     PickHit_s00b38e50* begin() { return mpBegin; }
@@ -5176,8 +5176,8 @@ template <class T> struct AutoRefCount {
 struct cCamera;
 struct cCameraOwner { VP4 VP VP VP virtual cCamera* GetCamera(); };  // 0x1c
 struct cApp { VP16 VP4 virtual cCameraOwner* GetCameraManager(); };  // 0x50
-struct cModelManager_s00b38e50 { VP4 VP4 VP virtual u32 GetGroupIndex(u32 id, int b); };  // 0x28
-struct cLightingManager_s00b38e50 { VP16 VP16 VP16 VP virtual void SetRolloverLight(void* light); };  // 0xc8
+struct cModelManager_s00b38e50 { VP4 VP4 VP VP virtual u32 GetGroupIndex(u32 id, int b); };  // 0x28
+struct cLightingManager_s00b38e50 { VP16 VP16 VP16 VP VP virtual void SetRolloverLight(void* light); };  // 0xc8
 struct cEditorThing { VP16 VP16 VP4 VP4 VP VP VP virtual Model* GetModel(); };  // 0xac
 struct cScenarioPlayTarget { __forceinline Object* GetEditTarget() { return (Object*)((::s00f3cf10::cSec3*)this)->FUN_00f3d880(); } };  // 0x00F3D880
 struct cScenarioModeData {
@@ -5221,17 +5221,41 @@ struct cGameViewManager {
 // @ 0x00b38e50
 Object* cGameViewManager::GetHoveredObject()
 {
+    struct V3 {
+        float x, y, z;
+        __forceinline V3() {}
+        __forceinline V3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+        __forceinline V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
+        __forceinline V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
+        __forceinline V3 operator-(const V3& o) const { V3 r; r.x = x - o.x; r.y = y - o.y; r.z = z - o.z; return r; }
+        __forceinline float Length() const { return sqrtf(z * z + y * y + x * x); }
+    };
+    struct Q {
+        static __forceinline bool HasOwner(const Model* m)
+        {
+            Object* const* const field = &m->mpOwner;
+            return *field != 0;
+        }
+        static __forceinline void* Cast(Object* p, u32 type) { return p ? p->Cast(type) : 0; }
+    };
     if (!SP::App()) { mHoveredObject = 0; return 0; }
 
     unsigned mode = SP::GetCurrentGameMode();
-    bool isScenarioPlay, isCreatureOrTribe;
-    if (mode == kScenarioMode && g_pScenarioMode->mMode == 1) {
-        isScenarioPlay = true;
-        isCreatureOrTribe = false;
-    } else {
-        isScenarioPlay = false;
-        isCreatureOrTribe = (mode == kGameCreature || mode == kGameTribe);
-    }
+    struct Mode {
+        static __forceinline bool IsCreatureOrTribe(unsigned m, bool& scenarioPlay)
+        {
+            if (m == kScenarioMode && g_pScenarioMode->mMode == 1) {
+                scenarioPlay = true;
+            } else {
+                scenarioPlay = false;
+                if (m == kGameCreature || m == kGameTribe)
+                    return true;
+            }
+            return false;
+        }
+    };
+    bool isScenarioPlay;
+    const bool isCreatureOrTribe = Mode::IsCreatureOrTribe(mode, isScenarioPlay);
 
     bool isContext1 = false;
     float maxRayLength = FLT_MAX;
@@ -5249,16 +5273,13 @@ Object* cGameViewManager::GetHoveredObject()
     Vec3 start, end;
     cCamera* camera = ((cApp*)SP::App())->GetCameraManager()->GetCamera();
     ((SP::cViewer*)camera)->GetWorldLineFromCursor((cSPVector3*)&start, (cSPVector3*)&end);
-    Vec3 dir;
-    dir.x = end.x - start.x;
-    dir.y = end.y - start.y;
-    dir.z = end.z - start.z;
-    float rayLength = sqrtf(dir.z * dir.z + dir.y * dir.y + dir.x * dir.x);
+    const V3 dir = *(V3*)&end - *(V3*)&start;
+    float rayLength = dir.Length();
     if (rayLength > maxRayLength) {
-        const float s = maxRayLength / rayLength;
-        end.x = dir.x * s + start.x;
-        end.y = dir.y * s + start.y;
-        end.z = dir.z * s + start.z;
+        const V3 clamped = dir * (maxRayLength / rayLength) + *(V3*)&start;
+        end.x = clamped.x;
+        end.y = clamped.y;
+        end.z = clamped.z;
         rayLength = maxRayLength;
     }
 
@@ -5273,9 +5294,9 @@ Object* cGameViewManager::GetHoveredObject()
         }
     }
 
-    PickHitVector hits;
     float bestDistance = maxPickDistance;
     int bestPriority = 10000;
+    PickHitVector hits;
     AutoRefCount<cIModelWorld_s00b38e50> world((cIModelWorld_s00b38e50*)SP::GonzagoModelWorld());
     const u32 groupBit = ((cModelManager_s00b38e50*)SP::ModelManager())->GetGroupIndex(kPickGroupId, 0);
     bool done = false;
@@ -5301,36 +5322,32 @@ Object* cGameViewManager::GetHoveredObject()
             info.start = start;
             info.end = end;
             info.flag = false;
-            const u32 count = hits.size();
-            for (u32 i = 0; i < count; i++) {
+            for (u32 i = 0, count = hits.size(); i < count; i++) {
                 Model* model = hits.mpBegin[i].model;
                 const float t = hits.mpBegin[i].t;
-                if (!model || !model->mpOwner)
-                    continue;
-                Object* owner = model->mpOwner;
-                if (!owner)
-                    continue;
-                cGameData* gameData = (cGameData*)owner->Cast(kTypeGameData);
-                if (!gameData)
-                    continue;
-                cSpatialObject* spatial = (cSpatialObject*)gameData->Cast(kTypeSpatialObject);
-                if (gameData->IsDestroyed() || !spatial->mbPickable)
-                    continue;
-                info.model = model;
-                info.t = t;
-                if (!mpFilterPickedObjectCallback || !mpFilterPickedObjectCallback(&info))
-                    continue;
+                if (model && Q::HasOwner(model)) {
+                    cGameData* gameData = (cGameData*)Q::Cast(model->mpOwner, kTypeGameData);
+                    if (!gameData)
+                        continue;
+                    cSpatialObject* spatial = (cSpatialObject*)gameData->Cast(kTypeSpatialObject);
+                    if (gameData->IsDestroyed() || !spatial->mbPickable)
+                        continue;
+                    info.model = model;
+                    info.t = t;
+                    if (!mpFilterPickedObjectCallback || !mpFilterPickedObjectCallback(&info))
+                        continue;
 
-                const bool inGroup = TestBit(model->mGroupBits, groupBit);
-                int priority = inGroup ? 100 : 1000;
-                if (gameData == GetTutorialObject() || ScenarioTutorials_HasObjectByKey(gameData))
-                    priority = 100;
-                const float distance = t * rayLength;
-                if ((inGroup || distance < maxPickDistance) &&
-                    (priority < bestPriority || (priority == bestPriority && distance < bestDistance))) {
-                    bestDistance = distance;
-                    bestPriority = priority;
-                    best = model->mpOwner;
+                    const bool inGroup = TestBit(model->mGroupBits, groupBit);
+                    int priority = inGroup ? 100 : 1000;
+                    if (gameData == GetTutorialObject() || ScenarioTutorials_HasObjectByKey(gameData))
+                        priority = 100;
+                    const float distance = t * rayLength;
+                    if ((inGroup || distance < maxPickDistance) &&
+                        (priority < bestPriority || (priority == bestPriority && distance < bestDistance))) {
+                        bestDistance = distance;
+                        bestPriority = priority;
+                        best = model->mpOwner;
+                }
                 }
             }
         }
@@ -5347,13 +5364,12 @@ Object* cGameViewManager::GetHoveredObject()
             filter.w0 = 0; filter.w1 = 0; filter.w2 = 0; filter.w3 = 0;
             filter.e = 0; filter.type = 0; filter.z = 1;
             mpSecondaryWorld->Raycast(start, end, secondaryHits, filter, 0.0f);
-            hits.insert(hits.end(), secondaryHits.begin(), secondaryHits.end());
+            InsertTag tag;
+            hits.DoInsertFromIterator(hits.end(), secondaryHits.begin(), secondaryHits.end(), tag);
         }
 
         const u32 count = hits.size();
-        if (count == 0)
-            done = true;
-        if (!done) {
+        if (count > 0) {
             PickInfo info;
             info.start = start;
             info.end = end;
@@ -5408,45 +5424,42 @@ Object* cGameViewManager::GetHoveredObject()
                 }
 
                 const float distance = t * rayLength;
-                bool better;
+                bool forcedBetter = false;
                 if (isContext1 && best && gameData && bestGameData &&
                     gameData->GetPickGroup() == bestGameData->GetPickGroup()) {
                     if (hitSphere) {
                         if (!bestHitSphere)
                             continue;
-                        better = priority < bestPriority || !best;
-                    } else if (bestHitSphere)
-                        better = true;
-                    else
-                        better = priority < bestPriority || !best;
-                } else
-                    better = priority < bestPriority || !best;
+                    } else if (bestHitSphere) {
+                        forcedBetter = true;
+                    }
+                }
+                const bool better = forcedBetter || priority < bestPriority || !best;
                 const bool closer = distance < bestDistance;
                 if (!TestBit(model->mGroupBits, groupBit) && !(distance < maxPickDistance))
                     continue;
-                if (isCreatureOrTribe) {
-                    if (!better)
-                        continue;
-                } else if (!better && !(priority == bestPriority && closer))
-                    continue;
-
-                bestDistance = distance;
-                bestPriority = priority;
-                best = owner;
-                bestGameData = gameData;
-                bestHitSphere = hitSphere;
+                if ((isCreatureOrTribe && better) || (!isCreatureOrTribe && (better || (priority == bestPriority && closer)))) {
+                    bestDistance = distance;
+                    bestPriority = priority;
+                    best = owner;
+                    bestGameData = gameData;
+                    bestHitSphere = hitSphere;
+                }
             }
         }
     }
 
-    if (best) {
-        cSpatialObject* spatial = (cSpatialObject*)best->Cast(kTypeSpatialObject);
+    {
+        cSpatialObject* spatial = (cSpatialObject*)Q::Cast(best, kTypeSpatialObject);
         if (spatial && best != mHoveredObject.get()) {
             if (context == 1) {
-                cLightingManager_s00b38e50* lighting = LightingManager();
-                lighting->SetRolloverLight(spatial->GetRolloverLight(0.75f, 1));
+                cLightingManager_s00b38e50& lighting = *LightingManager();
+                const float intensity = 0.75f;
+                lighting.SetRolloverLight(spatial->GetRolloverLight(intensity, 1));
             }
-            if ((unsigned)(SP::GetCurrentGameMode() - kGameCreature) > 1) {
+            int gm = (int)SP::GetCurrentGameMode();
+            bool inCreatureOrTribeMode = (gm >= (int)kGameCreature) && (gm <= (int)kGameTribe);
+            if (!inCreatureOrTribeMode) {
                 if (IsUIModal() || IsUIBusy() || ((cSomeGameState*)SP::TribeRelationshipManager())->IsBusy())
                     done = true;
             }

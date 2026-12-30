@@ -5868,7 +5868,7 @@ extern hkWorld_s00b82470* gWorld_s00b82470;          // 0x0167ecd0
 extern const float g_0145c12c;                        // 0x0145c12c 2000.0f
 extern const float g_13ec4b8;                         // 0x013ec4b8
 extern float kPoolStep_s00b82470;                    // 0x013ec478
-extern float kDefaultHeight_s00b82470;               // 0x01465414
+extern float kDefaultHeight_01465414;               // 0x01465414
 extern const float kFloatHundredth;              // 0x013eb960
 extern const float g_f1470f1c;                     // 0x01470f1c
 extern float g_01486110;                        // 0x01486110
@@ -6134,7 +6134,7 @@ float cPlanetModel_s00b82470::SampleTerrainHeight(const Vec3_s00b82470* dir)
         float h = (float)(raw - 0x8000) * TE::kHeightUnit;
         return h * m->mMaxHeight + m->mRadius;
     }
-    return kDefaultHeight_s00b82470;
+    return kDefaultHeight_01465414;
 }
 
 static __forceinline float WaterRadius(const cTerrainMapSet_s00b82470* map) { return map->mWaterHeight * map->mMaxHeight + map->mRadius; }
@@ -7749,168 +7749,187 @@ namespace RC = RayCast_s00b88770;
 // @ 0x00b88770
 bool RC::cPlanetModel::RayCast(const Vec3* pos, float maxDist, Vec3* out, float step, bool wantFlag, unsigned minVal)
 {
+    struct CellRect { int face, vBegin, uBegin, vEnd, uEnd; };
+    struct Texel {
+        int x, row, face;
+        __forceinline int Index() const { return row + x; }
+    };
+    struct Grid {
+        static __forceinline float Center(const int& n) { return ((float)n + 0.5f) * 0.015625f - 1.0f; }
+    };
+    struct RegionVector {
+        const unsigned* mpBegin;
+        const unsigned* mpEnd;
+        __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+        __forceinline const unsigned& operator[](int n) const { return mpBegin[n]; }
+    };
+    struct Q {
+        static __forceinline float LengthSq(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+        static __forceinline float Length(const cSPVector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+        static __forceinline cSPVector3 Times(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+        static __forceinline cSPVector3 Over(const cSPVector3& v, float d)
+        {
+            const float scale = 1.0f / d;
+            return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+        }
+        static __forceinline bool AtLeast(float a, float b) { return a >= b; }
+        static __forceinline void Set(cSPVector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+        static __forceinline void Move(cSPVector3& to, const cSPVector3& a, const cSPVector3& b)
+        {
+            const cSPVector3 at(a.x + b.x, a.y + b.y, a.z + b.z);
+            to.x = at.x;
+            to.y = at.y;
+            to.z = at.z;
+        }
+        static __forceinline const RegionVector& Regions(const cPlanetModel* m) { return *(const RegionVector*)&m->mpRegionBegin; }
+        static __forceinline unsigned ContinentArea(const cPlanetModel* m, int n)
+        {
+            return (n >= 0 && n < Regions(m).size()) ? Regions(m)[n] : 0;
+        }
+        static __forceinline void Scale(cSPVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+        static __forceinline float WaterHeight(const cPlanetModel* m)
+        {
+            if (m->mpTerrain) {
+                cTerrainMapSet* t = m->mpTerrain->GetTerrainMapSet();
+                return t->mFactor * t->mScale + t->mBase;
+            }
+            return 0.0f;
+        }
+        static __forceinline float RadiusAt(const cPlanetModel* m, const cSPVector3& p)
+        {
+            if (m->mUseHeightMap) {
+                TerrainSphereMap_s00b7ef70* terrain = reinterpret_cast<TerrainSphereMap_s00b7ef70*>(m->mpTerrain);
+                return terrain->GetMap()->GetHeightAt(p);
+            }
+            float radius;
+            if (m->mpTerrain && m->mpTerrain->GetTerrainMapSet())
+                radius = m->mpTerrain->GetTerrainMapSet()->mBase;
+            else
+                radius = kDefaultHeight_01465414;
+            return radius;
+        }
+        static __forceinline cSPVector3 OnSurface(const cPlanetModel* m, const cSPVector3& direction)
+        {
+            const float height = RadiusAt(m, direction);
+            const float water = WaterHeight(m);
+            const float radius = height > water ? height : water;
+            const cSPVector3 point = NormalizedScaled_s00b81630(direction, radius);
+            return cSPVector3(point.x, point.y, point.z);
+        }
+    };
+
     if (mDirty) {
         mDirty = 0;
         Rebuild();
     }
 
-    float kMaxDist = 500.0f;
-    const float& lim = (maxDist > 500.0f) ? kMaxDist : maxDist;
+    static const float kMaxDist = 500.0f;
+    const float& smaller = (maxDist > kDefaultHeight_01465414) ? kMaxDist : maxDist;
 
-    float c[3];
-    c[0] = pos->x;
-    c[1] = pos->y;
-    c[2] = pos->z;
-    float len = (float)sqrt(c[2] * c[2] + c[1] * c[1] + c[0] * c[0]);
+    const float lim = smaller;
+    cSPVector3 c(pos->x, pos->y, pos->z);
+    const float len = Q::Length(c);
     if (len <= 1.5258789e-05f)
         return false;
 
-    float inv = 1.0f / len;
-    float scaled = inv * 128.0f;
-    int radius = SseCeilToInt(scaled * lim);
-    c[0] = c[0] * inv;
-    float ax = (float)fabs(c[0]);
-    c[1] = c[1] * inv;
-    c[2] = c[2] * inv;
-    float ay = (float)fabs(c[1]);
-    inv = inv * lim;
-    float az = (float)fabs(c[2]);
-    float limit2 = inv * inv;
-    float best = 3.402823466e+38f;  // FLT_MAX
+    const float inv = 1.0f / len;
+    const int radius = SseCeilToInt((inv * 128.0f) * lim);
+    Q::Scale(c, inv);
+    const float reach = (lim * inv) * (lim * inv);
+    const float ax = (float)fabs(c.x);
+    const float ay = (float)fabs(c.y);
+    const float az = (float)fabs(c.z);
+    float best = 3.402823466e+38f;
 
+    CellRect rects[5];
+    int nRects;
+    {
     int cell[3];
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            cell[0] = SseTruncToInt((c[1] / c[0] + 1.0f) * 64.0f);
-            cell[1] = SseTruncToInt((c[2] / ax + 1.0f) * 64.0f);
-            cell[2] = (c[0] < 0.0f) ? 3 : 2;
-        } else {
-            cell[0] = SseTruncToInt((c[2] / c[1] + 1.0f) * 64.0f);
-            cell[1] = SseTruncToInt((c[0] / ay + 1.0f) * 64.0f);
-            cell[2] = (c[1] < 0.0f) ? 5 : 4;
-        }
+    if (az >= ax && az >= ay) {
+        cell[0] = SseTruncToInt((c.x / c.z + 1.0f) * 64.0f);
+        cell[1] = SseTruncToInt((c.y / az + 1.0f) * 64.0f);
+        cell[2] = (c.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        cell[0] = SseTruncToInt((c.z / c.y + 1.0f) * 64.0f);
+        cell[1] = SseTruncToInt((c.x / ay + 1.0f) * 64.0f);
+        cell[2] = (c.y >= 0.0f) ? 4 : 5;
     } else {
-        cell[0] = SseTruncToInt((c[0] / c[2] + 1.0f) * 64.0f);
-        cell[1] = SseTruncToInt((c[1] / az + 1.0f) * 64.0f);
-        cell[2] = (c[2] < 0.0f) ? 1 : 0;
+        cell[0] = SseTruncToInt((c.y / c.x + 1.0f) * 64.0f);
+        cell[1] = SseTruncToInt((c.z / ax + 1.0f) * 64.0f);
+        cell[2] = (c.x >= 0.0f) ? 2 : 3;
     }
-    if (cell[0] == 0x80) cell[0] = 0x7f;
-    if (cell[1] == 0x80) cell[1] = 0x7f;
+    if (cell[0] == 128)
+        cell[0] = 127;
+    if (cell[1] == 128)
+        cell[1] = 127;
 
-    int rects[25];
-    int nRects = GridCellRects(0x80, cell, radius, rects);
+    nRects = GridCellRects(128, cell, radius, (int*)rects);
+    const CellRect* r = rects;
+    for (int s = 0; s < nRects; s++, r++) {
+        for (int i = r->uBegin; i < r->uEnd; i++) {
+            for (int j = r->vBegin; j < r->vEnd; j++) {
+                Texel texel;
+                texel.face = r->face;
+                texel.x = j;
+                texel.row = (texel.face * 128 + i) * 128;
+                const unsigned* entry = &mpCells[texel.Index()];
+                if (wantFlag != (bool)((*entry >> 31) & 1))
+                    continue;
 
-    float d0 = c[0], d1 = c[1], d2 = c[2];
-    const int* r = rects;
-    for (; nRects > 0; nRects--, r += 5) {
-        int face = r[0];
-        int j1 = r[3];
-        int i1 = r[4];
-        for (int i = r[2]; i < i1; i++) {
-            for (int j = r[1]; j < j1; j++) {
-                unsigned* cp = mpCells + (face * 0x80 + i) * 0x80 + j;
-                if (wantFlag == (bool)((*cp >> 31) & 1)) {
-                    const unsigned char* ax3 = &::g_cubeFaceAxes[(face >> 1) * 4];
-                    float u = ((float)j + 0.5f) * 0.015625f - 1.0f;
-                    float v = ((float)i + 0.5f) * 0.015625f - 1.0f;
-                    float n = 1.0f / (float)sqrt(v * v + u * u + 1.0f);
-                    float s = n;
-                    if (face & 1)
-                        s = -n;
-                    c[ax3[0]] = s * u;
-                    c[ax3[1]] = n * v;
-                    c[ax3[2]] = s;
-                    float dz = c[2] - d2;
-                    float dx = c[0] - d0;
-                    float dy = c[1] - d1;
-                    float dd = dx * dx + dz * dz + dy * dy;
-                    if (dd < best && dd <= limit2) {
-                        if (minVal == 0) {
-                            out->x = c[0]; out->y = c[1]; out->z = c[2];
+                const unsigned char* axes = &::g_cubeFaceAxes[(texel.face >> 1) * 4];
+                const float u = Grid::Center(j);
+                const float v = Grid::Center(i);
+                const float n = 1.0f / (float)sqrt(v * v + u * u + 1.0f);
+                const float sgn = (texel.face & 1) ? -n : n;
+                float normal[3];
+                normal[axes[0]] = sgn * u;
+                normal[axes[1]] = n * v;
+                normal[axes[2]] = sgn;
+
+                const cSPVector3 d(normal[0] - c.x, normal[1] - c.y, normal[2] - c.z);
+                const float dd = Q::LengthSq(d);
+                if (dd < best && dd <= reach) {
+                    if (minVal > 0) {
+                        const int idx = ((const unsigned short*)entry)[1] & 0x3ff;
+                        if (Q::ContinentArea(this, idx) > minVal) {
+                            *out = *(const Vec3*)normal;
                             best = dd;
-                        } else {
-                            int idx = ((unsigned short*)cp)[1] & 0x3ff;
-                            if (idx >= 0 && idx < (int)(mpRegionEnd - mpRegionBegin) && mpRegionBegin[idx] > minVal) {
-                                out->x = c[0]; out->y = c[1]; out->z = c[2];
-                                best = dd;
-                            }
                         }
+                    } else {
+                        *out = *(const Vec3*)normal;
+                        best = dd;
                     }
                 }
             }
         }
     }
-
-    float seaLevel;
-    if (mpTerrain) {
-        cTerrainMapSet* ms = mpTerrain->GetTerrainMapSet();
-        seaLevel = ms->mFactor * ms->mScale + ms->mBase;
-    } else {
-        seaLevel = 0.0f;
     }
 
-    if (best == 3.402823466e+38f)
-        return false;
+    const float seaLevel = Q::WaterHeight(this);
+    if (best != 3.402823466e+38f) {
+        Vec3 snapped;
+        *out = *ToSurface(&snapped, out);
 
-    Vec3 tmp;
-    Vec3* sp = ToSurface(&tmp, out);
-    out->x = sp->x; out->y = sp->y; out->z = sp->z;
-
-    float ex = out->x, ez = out->z, ey = out->y;
-    float fx = ex - pos->x;
-    float fz = ez - pos->z;
-    float fy = ey - pos->y;
-    float flen = (float)sqrt(fy * fy + (fz * fz + fx * fx));
-    float finv = 1.0f / (flen + 1.5258789e-05f);
-    float ny = fy * finv;
-    float nz = fz * finv;
-    float nx = finv * fx;
-    float stp = step;
-    if (!(step > 0.0f))
-        stp = 1.0f;
-    float t = flen - stp;
-    while (t > 0.0f) {
-        Vec3 p;
-        p.y = ny * t + pos->y;
-        p.z = nz * t + pos->z;
-        p.x = pos->x + nx * t;
-        float h;
-        if (mUseHeightMap) {
-            h = mpTerrain->GetTerrainMapSet()->GetHeightAt(&p);
-        } else if (mpTerrain && mpTerrain->GetTerrainMapSet()) {
-            h = mpTerrain->GetTerrainMapSet()->mBase;
-        } else {
-            h = 500.0f;
+        cSPVector3 away(out->x - pos->x, out->y - pos->y, out->z - pos->z);
+        const float dist = Q::Length(away);
+        const cSPVector3 dir = Q::Over(away, dist + 1.5258789e-05f);
+        const float stride = (step > 0.0f) ? step : 1.0f;
+        float next = dist - stride;
+        float t;
+        cSPVector3 p(*(const cSPVector3*)out);
+        while ((t = next) > 0.0f) {
+            Q::Move(p, *(const cSPVector3*)pos, Q::Times(dir, t));
+            const bool above = Q::AtLeast(seaLevel, Q::RadiusAt(this, p));
+            if (wantFlag != above)
+                break;
+            *out = *(const Vec3*)&p;
+            next = t - stride;
         }
-        if (wantFlag != (seaLevel <= h))
-            break;
-        t = t - stp;
-        out->x = p.x; out->y = p.y; out->z = p.z;
-    }
 
-    float h2;
-    if (mUseHeightMap) {
-        h2 = mpTerrain->GetTerrainMapSet()->GetHeightAt(out);
-    } else if (mpTerrain && mpTerrain->GetTerrainMapSet()) {
-        h2 = mpTerrain->GetTerrainMapSet()->mBase;
-    } else {
-        h2 = 500.0f;
+        const cSPVector3 surface = Q::OnSurface(this, *(const cSPVector3*)out);
+        *out = *(const Vec3*)&surface;
     }
-    float sea2;
-    if (mpTerrain) {
-        cTerrainMapSet* ms = mpTerrain->GetTerrainMapSet();
-        sea2 = ms->mFactor * ms->mScale + ms->mBase;
-    } else {
-        sea2 = 0.0f;
-    }
-    if (h2 > sea2)
-        sea2 = h2;
-    float oz = out->z, oy = out->y, ox = out->x;
-    float k = 1.0f / (float)sqrt(ox * ox + (oy * oy + oz * oz) + 1e-08f);
-    out->x = k * ox * sea2;
-    out->y = k * oy * sea2;
-    out->z = k * oz * sea2;
-    return true;
+    return best != 3.402823466e+38f;
 }
 
 struct CellRect_s00b88770 { int face, vBegin, uBegin, vEnd, uEnd; };

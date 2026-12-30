@@ -2141,8 +2141,14 @@ struct Point_s00dd_7970 {
     float x, y;
     Point_s00dd_7970() {}
     Point_s00dd_7970(float a, float b) : x(a), y(b) {}
+    Point_s00dd_7970(const Point_s00dd_7970& p) : x(p.x), y(p.y) {}
+    Point_s00dd_7970& operator=(const Point_s00dd_7970& p) { x = p.x; y = p.y; return *this; }
+    bool operator!=(const Point_s00dd_7970& p) const { return x != p.x || y != p.y; }
 };
-struct Rect_s00dd_7970 { float x1, y1, x2, y2; };
+struct Rect_s00dd_7970 {
+    float x1, y1, x2, y2;
+    Rect_s00dd_7970(const Rect_s00dd_7970& r) : x1(r.x1), y1(r.y1), x2(r.x2), y2(r.y2) {}
+};
 struct Object_s00dd_7970 {
     virtual int AddRef();
     virtual int Release();
@@ -2184,6 +2190,7 @@ struct cSPUIAnimBase0_s00dd_7970 { virtual void f0(); uint32_t field_4; };
 struct cSPUIAnimBase1_s00dd_7970 { virtual void f1(); };
 struct cSPUIWindowAnimation_s00dd_7970 : cSPUIAnimBase0_s00dd_7970, cSPUIAnimBase1_s00dd_7970 {
     Object_s00dd_7970* mpTarget;                                 // +0x0c
+    char mPayload[0x70];                                         // +0x10..+0x80 (AnimationStorage is 0x80 bytes)
     virtual void f0();
     virtual void f1();
     ~cSPUIWindowAnimation_s00dd_7970() { if (mpTarget) mpTarget->Release(); }
@@ -2205,7 +2212,6 @@ bool g_016a0a1c;             // animate layout changes
 float gEventLogPermanentGroupTopMargin;            // gap after the permanent events
 float gEventLogActiveGroupTopMargin;            // gap after the normal events
 float gEventLogExpandedTextTime;            // fade-out delay
-extern float g_1485378;      // 0x01485378: 0.0f
 struct cFeedbackEvent_s00dd_7970 : Object_s00dd_7970 {
     uint32_t pad04[2];
     uint32_t mFlags;                    // +0x0c eastl::bitset<12>
@@ -2225,8 +2231,20 @@ struct cFeedbackEvent_s00dd_7970 : Object_s00dd_7970 {
     Point_s00dd_7970 mTargetBackPos;    // +0x80
     Point_s00dd_7970 mTargetIconPos;    // +0x88
 
-    bool test(int n) const { return ((mFlags >> n) & 1) != 0; }
-    void set(int n) { mFlags |= 1u << n; }
+    // Flag access as in eastl::bitset: the bit is read through a copy of the word.
+    bool test(int n) const {
+        uint32_t flags = mFlags;
+        bool bSet = (flags >> n) & 1;
+        return bSet;
+    }
+    void set(int n) {
+        uint32_t* pWord = &mFlags;
+        pWord[0] |= 1u << n;
+    }
+    void reset(uint32_t mask) {
+        uint32_t* pWord = &mFlags;
+        pWord[0] &= ~mask;
+    }
 };
 template <class T> struct AutoRefCount_s00dd_7970 {
     T* mpObject;
@@ -2247,19 +2265,21 @@ struct EventVector_s00dd_7970 {
     uint32_t mPad;
     uint32_t mBuffer[64];
     EventVector_s00dd_7970() {
+        mpPoolBegin = mBuffer;
         mpBegin = mpEnd = (EventPtr_s00dd_7970*)mBuffer;
         mpCapacity = (EventPtr_s00dd_7970*)mBuffer + 64;
-        mpPoolBegin = mBuffer;
     }
     ~EventVector_s00dd_7970() {
-        for (EventPtr_s00dd_7970* p = mpBegin; p < mpEnd; ++p)
+        EventPtr_s00dd_7970* const pEnd = mpEnd;
+        for (EventPtr_s00dd_7970* p = mpBegin; p < pEnd; ++p)
             p->~EventPtr_s00dd_7970();
         if (mpBegin && mpBegin != mpPoolBegin)
             operator delete[](mpBegin);
     }
     bool empty() const { return mpBegin == mpEnd; }
     EventPtr_s00dd_7970& back() { return mpEnd[-1]; }
-    void DoInsertValue(EventPtr_s00dd_7970* position, const EventPtr_s00dd_7970& value);  // 0x00edafd0
+    // noalias: writes only the vector, its elements and their reference counts, and keeps neither address.
+    __declspec(noalias) void DoInsertValue(EventPtr_s00dd_7970* position, const EventPtr_s00dd_7970& value);  // 0x00edafd0
     void push_back(const EventPtr_s00dd_7970& value) {
         if (mpEnd < mpCapacity)
             ::new (mpEnd++) EventPtr_s00dd_7970(value);
@@ -2272,7 +2292,8 @@ struct EventVector_s00dd_7970 {
     }
     EventPtr_s00dd_7970* erase(EventPtr_s00dd_7970* first, EventPtr_s00dd_7970* last) {
         EventPtr_s00dd_7970* const position = copy_006782c0(last, mpEnd, first);
-        for (EventPtr_s00dd_7970* p = position; p < mpEnd; ++p)
+        EventPtr_s00dd_7970* const pEnd = mpEnd;
+        for (EventPtr_s00dd_7970* p = position; p < pEnd; ++p)
             p->~EventPtr_s00dd_7970();
         mpEnd -= (last - first);
         return first;
@@ -2324,6 +2345,15 @@ struct cSPUIEventLog_s00dd_7970 {
 // @ 0x00dd7970
 void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
 {
+    struct Local {
+        static __forceinline cFeedbackEvent_s00dd_7970* Find(cSPUIEventLog_s00dd_7970* log, uint32_t id) {
+            EventNode_s00dd_7970* node = log->mEvents.find(id);
+            if (node != (EventNode_s00dd_7970*)&log->mEvents.mAnchor)
+                return node->mValue.mpObject;
+            return 0;
+        }
+    };
+
     float spacing = gEventLogItemSpacing;
     float now = SPUIHelpers::GetElapsedSeconds();
     mLastUpdateTime = now;
@@ -2335,9 +2365,9 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
         alpha = 0xff;
     bool bAnimate = g_016a0a1c && mbVisible;
 
-    Point_s00dd_7970 pos(mLogOffset.x + mLogPosition.x, mLogOffset.y + mLogPosition.y);
-    Point_s00dd_7970 top = pos;
-
+    float y = mLogOffset.y + mLogPosition.y;
+    Point_s00dd_7970 pos(mLogOffset.x + mLogPosition.x, y);
+    Point_s00dd_7970 top(mLogOffset.x + mLogPosition.x, y);
     EventVector_s00dd_7970 removeList;
     EventVector_s00dd_7970 history;
     EventVector_s00dd_7970 normal;
@@ -2364,17 +2394,16 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
         EventVector_s00dd_7970* bin = *pBin;
         for (EventPtr_s00dd_7970* it = bin->mpEnd; it != bin->mpBegin; --it) {
             cFeedbackEvent_s00dd_7970* ev = it[-1].mpObject;
-            IWindow_s00dd_7970* window = ev->mpItemLayout->FindWindowByID(0x035ee914, true);
+            IWindow_s00dd_7970* window = (IWindow_s00dd_7970*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x035ee914, true);
 
             if (alpha != mGlobalAlpha && !ev->test(kfIconicMode)) {
                 IWindow_s00dd_7970* shade = window->FindWindowByID(0x02b7a911, false);
                 if (shade->GetFlags() & kWinFlagVisible_s00dd_7970) {
                     if (mbVisible) {
-                        uint32_t id = ((uint32_t)shade << 8) ^ 0x02b7a911;
-                        mpAnimator->AddAnimation(
-                            SPUICreateWindowAnimationTargetShadeAlpha_s00dd_7970(
+                        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                            &(const AnimationStorage&)SPUICreateWindowAnimationTargetShadeAlpha_s00dd_7970(
                                 shade, alpha, SPUIHelpers::GetElapsedSeconds(), gEventLogItemAnimationTime, 0),
-                            ev, id);
+                            (EA::COM::IRefCount*)ev, ((uint32_t)shade << 8) ^ 0x02b7a911);
                     } else {
                         shade->SetShadeColor((alpha << 24) + 0x00ffffff);
                     }
@@ -2392,38 +2421,33 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                     ((SP::cSPUIEventLog*)this)->update_ui((cFeedbackEvent*)ev, true);
                     ((SP::cSPUIEventLog*)this)->show_iconic_text((cFeedbackEvent*)ev, false);
                 }
-                if (bForceLayout || ev->mTargetIconPos.x != top.x || ev->mTargetIconPos.y != top.y ||
-                    ev->mTargetBackPos.x != pos.x || ev->mTargetBackPos.y != pos.y) {
+                if (bForceLayout || ev->mTargetIconPos != top || ev->mTargetBackPos != pos) {
                     if (!bAnimate) {
                         window->SetLocation(pos.x, pos.y);
                     } else {
-                        uint32_t id = ((uint32_t)window << 8) ^ 0x035eef1c;
-                        mpAnimator->AddAnimation(
-                            SPUICreateWindowAnimationTargetPosition_s00dd_7970(
-                                window, Point_s00dd_7970(pos.x, pos.y),
+                        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                            &(const AnimationStorage&)SPUICreateWindowAnimationTargetPosition_s00dd_7970(
+                                window, pos,
                                 SPUIHelpers::GetElapsedSeconds(), gEventLogItemAnimationTime, 0),
-                            ev, id);
-                        ev->mTargetBackPos.x = pos.x;
-                        ev->mTargetBackPos.y = pos.y;
-                        ev->mTargetIconPos.x = top.x;
-                        ev->mTargetIconPos.y = top.y;
+                            (EA::COM::IRefCount*)ev, ((uint32_t)window << 8) ^ 0x035eef1c);
+                        ev->mTargetBackPos = pos;
+                        ev->mTargetIconPos = top;
                     }
                 }
 
                 // Measure the event at its target position, then put it back.
-                const Rect_s00dd_7970& area = window->GetRealArea();
-                Point_s00dd_7970 oldLocation(area.x1, area.y1);
+                Rect_s00dd_7970 oldArea = window->GetRealArea();
                 window->SetLocation(pos.x, pos.y);
                 IWindow_s00dd_7970* back = window->FindWindowByID(ev->mBackGroundId, true);
                 Point_s00dd_7970 backTop = back->ToGlobalCoordinates(Point_s00dd_7970(0.0f, 0.0f));
                 pos.y = backTop.y - spacing;
-                IWindow_s00dd_7970* text = ev->mpItemLayout->FindWindowByID(ev->mCategory + 0x03ffb8f0, true);
+                IWindow_s00dd_7970* text = (IWindow_s00dd_7970*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(ev->mCategory + 0x03ffb8f0, true);
                 if (!(text->GetFlags() & kWinFlagVisible_s00dd_7970))
-                    ev->mpItemLayout->FindWindowByID(ev->mCategory + 0x03fe9970, true);
+                    ((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(ev->mCategory + 0x03fe9970, true);
                 text->GetRealArea();
                 text->ToGlobalCoordinates(Point_s00dd_7970(0.0f, 0.0f));
                 top.y = pos.y - spacing;
-                window->SetLocation(oldLocation.x, oldLocation.y);
+                window->SetLocation(oldArea.x1, oldArea.y1);
             } else {
                 EventPtr_s00dd_7970 ref(*ev);
                 removeList.push_back(ref);
@@ -2449,9 +2473,9 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
         EventVector_s00dd_7970* bin = *pBin;
         for (EventPtr_s00dd_7970* it = bin->mpEnd; it != bin->mpBegin; --it) {
             cFeedbackEvent_s00dd_7970* ev = it[-1].mpObject;
-            if (!ev->test(kfExpired)) {
+            if (!(ev->mFlags & (1u << kfExpired))) {
                 if (ev->test(kfNew) || ev->test(kfTextDirty)) {
-                    ev->mFlags &= ~((1u << kfNew) | (1u << kfTextDirty));
+                    ev->reset((1u << kfNew) | (1u << kfTextDirty));
                     ((SP::cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
                 }
                 float timeToLive = ev->mTimeToLive;
@@ -2470,15 +2494,12 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                         ((SP::cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
                         ((SP::cSPUIEventLog*)this)->show_text((cFeedbackEvent*)ev, false);
                     }
-                    IWindow_s00dd_7970* window = ev->mpItemLayout->FindWindowByID(0x035ee914, true);
+                    IWindow_s00dd_7970* window = (IWindow_s00dd_7970*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x035ee914, true);
                     if (mLogTop > window->ToGlobalCoordinates(Point_s00dd_7970(0.0f, 0.0f)).y) {
-                        EventNode_s00dd_7970* node = mEvents.find(ev->mInstanceID);
-                        if (node != (EventNode_s00dd_7970*)&mEvents.mAnchor) {
-                            cFeedbackEvent_s00dd_7970* other = node->mValue.mpObject;
-                            if (other) {
-                                other->mFlags &= ~(1u << kfTextDirty);
-                                other->mTimeToLive = 0.0f;
-                            }
+                        cFeedbackEvent_s00dd_7970* other = Local::Find(this, ev->mInstanceID);
+                        if (other) {
+                            other->reset(1u << kfTextDirty);
+                            other->mTimeToLive = 0.0f;
                         }
                     }
                 }
@@ -2488,7 +2509,7 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                 ev->set(kfRemove);
             }
 
-            if (ev->mTimeAnimStarted > g_1485378 && now > ev->mTimeAnimStarted + gEventLogExpandedTextTime)
+            if (ev->mTimeAnimStarted > 0.0f && now > ev->mTimeAnimStarted + gEventLogExpandedTextTime)
                 ((SP::cSPUIEventLog*)this)->update_ui((cFeedbackEvent*)ev, false);
         }
     }

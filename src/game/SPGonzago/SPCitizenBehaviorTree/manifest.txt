@@ -120,3 +120,4 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?GateCitizen_Tick@@YA_NPAVSimulator_cCreatureBase@@HHHIPAH@Z  00d95c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?AlienGreeting_Activate@SP@@YA_NPAVCCM@@@Z  00d91480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?SimFeedback_Activate@CitizenTree@SP@@YA_NPAUCitizenCreature@@HHEHPAURouteChoice@12@@Z  00d96da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?UpdateStream@CitizenTree@SP@@YAXPAUCitizenStream_s00d98140@@M@Z  00d98140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
