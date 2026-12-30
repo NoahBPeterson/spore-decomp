@@ -159,7 +159,6 @@ void  FUN_00e6dae0(cSPCell* p);                                                /
 void  FUN_00e6b370(cSPCell* p);                                                // 0x00e6b370
 void  FUN_00e5ac10(cSPCell* p, float dt);                                      // 0x00e5ac10
 void  FUN_00e5ae80(cSPCell* p, float dt);                                      // 0x00e5ae80
-void  FUN_00e7c6c0(cGridBlock* p, int a);                                      // 0x00e7c6c0
 bool  FUN_00e5cde0(cSPCell* p);                                                // 0x00e5cde0
 bool  FUN_00e78c00(cSPCell* p, void* def);                                     // 0x00e78c00
 namespace EA { namespace Hash { uint32 FNV1_String8(const char* s, uint32 hash, int a); } }  // 0x00932e80
@@ -326,49 +325,4 @@ void FUN_00e7c500(float f, int a2, int a3, int a4, void* a5, void* a6, void* a7)
     }
 }
 
-// ---------------------------------------------------------------- 0x00e7c6c0
-// Scatter one level block: build the block's world-space box, resolve its source level and iterate the
-// source list, spawning each matching entry.
-// @ 0x00e7c6c0
-void FUN_00e7c6c0(cGridBlock* b, int a2)
-{
-    float lo0 = FMAX, lo1 = FMAX, lo2 = FMAX;
-    float hi0 = -FMAX, hi1 = -FMAX, hi2 = -FMAX;
-    float z = 0.0f;
-    int lvl = b->lvl;
-    float size = (float)g_levelSize[lvl];
-    float x0 = (float)b->x * size + (float)lvl * 0.0f;
-    float y0 = (float)b->y * size + 0.0f;
-    float x1 = (float)(b->x + 1) * size - 0.0f;
-    float y1 = (float)(b->y + 1) * size - 0.0f;
-    float s = g_1485720 / (*(float*)(gspCellGame + 0x514c) / (sGetBoxSizeMultiplier2(lvl, b->a4) * g_13f6a20));
-    float bx0 = x0 * s, by0 = y0 * s, bz0 = z * s;
-    float bx1 = x1 * s, by1 = y1 * s, bz1 = z * s;
-    int handle, u8;
-    if (b->a4 == 1) {
-        handle = *(int*)(gspCellGame + 0x4100);
-        u8 = *(int*)(gspCellGame + 0x4118);
-    } else {
-        handle = *(int*)(gspCellGame + 0x40fc);
-        u8 = *(int*)(gspCellGame + 0x4114);
-    }
-    // The retail code does not read the level id directly: it maps it through the source-level
-    // lookup (level id in edx, ecx ignored) -- 0x00e4ee60.
-    int srcLevel = SP_sGetSourceLevel(0, *(int*)(*(char**)(gspCellGame + 0x5190) + 0x1c));
-    char local[0x18];
-    ((TempScratch*)local)->Clear();
-    cListB* list = (cListB*)FUN_00e4cc40(u8, local);
-    if (list) {
-        for (int i = 0; i < list->count; i++) {
-            char* e = (char*)list->base + i * 0xc;
-            if (b->b14 == *(uint8*)(e + 4)) {
-                int v = *(int*)(e + 8);
-                if (v == -1 || v == srcLevel)
-                    FUN_00e7c500(1.0f, b->a4, lvl, handle, &bx0, *(void**)e, (void*)a2);
-            }
-        }
-    }
-    ((TempScratch*)local)->Release();
-    (void)lo0; (void)lo1; (void)lo2; (void)bx1; (void)by1; (void)bz1;
-    (void)by0; (void)bz0; (void)hi0; (void)hi1; (void)hi2;
 }
