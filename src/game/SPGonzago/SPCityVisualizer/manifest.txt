@@ -139,3 +139,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?StartSpecialVignette@cCityVisualizer@@QAEXIPAUCCitizen@@@Z  00d5f4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateAnimalStages@cAnimalStager@@QAEXII@Z  00acf4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Update@Viz@@QAEX_K@Z  00d5fb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateAnimals@cCityVisualizer@@QAEXXZ  00d58ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

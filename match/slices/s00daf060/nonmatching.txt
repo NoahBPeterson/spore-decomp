@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+00daf060  regalloc: ActivateTribeInteraction. Declaring stimulus before flags fixes the extraFlags load order. Current has priority 47 and pays 600 for EBX because zero needs a byte register. It takes EBP before the old interaction (t409, 41). Reading GetInteractionID through ref.mp drops current to 37 and fixes the registers but adds a reload and swaps the reference and ID slots. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

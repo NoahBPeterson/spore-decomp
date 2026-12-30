@@ -4239,6 +4239,7 @@ __declspec(noinline) Entry14* GridVec::FindOrInsert(const Key12& k)
 {
     Entry14* const end = mpEnd;
     Entry14* p = FUN_00646030(mpBegin, end, &k, mField14);
+    bool insert = true;
     if (p != end) {
         bool less;
         if (k.a == p->f00) {
@@ -4249,17 +4250,21 @@ __declspec(noinline) Entry14* GridVec::FindOrInsert(const Key12& k)
         } else {
             less = k.a < p->f00;
         }
-        if (!less)
-            return (Entry14*)((char*)p + 0xc);
+        insert = less;
     }
-    Entry14 value;
-    value.f00 = k.a;
-    value.f04 = k.b;
-    value.f08 = k.c;
-    value.h0c.p = 0;
-    value.h10.p = 0;
-    Entry14* r = InsertSorted(p, value);
-    return (Entry14*)((char*)r + 0xc);
+    Entry14* res;
+    if (insert) {
+        Entry14 value;
+        value.f00 = k.a;
+        value.f04 = k.b;
+        value.f08 = k.c;
+        value.h0c.p = 0;
+        value.h10.p = 0;
+        res = InsertSorted(p, value);
+    } else {
+        res = p;
+    }
+    return (Entry14*)((char*)res + 0xc);
 }
 
 // @ 0x00648d90

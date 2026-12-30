@@ -106,4 +106,5 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b146a0_s00b146a0@SubObject_b146a0@@QAEXPAM_NH@Z  00b146a0  /O2 /MD /Gy /EHsc /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b148c0_s00b148c0@cTerrainCameraController_b148c0@@QAEXMMMM@Z  00b148c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?Update@cTerrainCameraController_b137d0@@QAEXIPAUCameraObj@@@Z  00b13c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?OnKey@cInputHandler_b19290@@QAE_NHH@Z  00b19290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?ParseLine@cStateMachineHost_s00b1c8d0@@QAEXAAVcArguments@ArgScript@EA@@@Z  00b1cca0  /O2 /MD /Gy /TP /Isrc/game/include

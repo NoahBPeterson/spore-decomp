@@ -52,7 +52,9 @@ struct COps {
 // ---------------------------------------------------------------------------
 void* __cdecl FUN_00b3d300();                          // 0x00b3d300 NounManager
 void* __cdecl FUN_00d999d0(void*);                     // 0x00d999d0 WatchMemoryBlock
-void  __cdecl FUN_00d88c70(void* node, void* creature); // 0x00d88c70
+struct CircleState_s00d8_8c70;
+struct Creature_s00d8_8c70;
+void __cdecl CircleTarget(const CircleState_s00d8_8c70*, Creature_s00d8_8c70*); // 0x00d88c70
 void* __cdecl FUN_00d99470(void*);                     // 0x00d99470
 void  __cdecl FUN_00d7d540(void*, f32, f32, void*);    // 0x00d7d540 StayBetween
 f32   __cdecl FUN_00d99ac0(void*, void*, u32);         // 0x00d99ac0
@@ -218,7 +220,7 @@ u8 __cdecl FUN_00d88e50(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AvatarNode* no
     }
     MOPS(p1)->FUN_00c13a30(1);
     MOPS(p1)->FUN_00c12310(0x724e4024, -1, 0);
-    FUN_00d88c70(node, p1);
+    CircleTarget((const CircleState_s00d8_8c70*)node, (Creature_s00d8_8c70*)p1);
     return 1;
 }
 
@@ -284,7 +286,7 @@ u8 __cdecl FUN_00d88c10(void* p1)
 u8 __cdecl FUN_00d88f20(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* p6)
 {
     if (MOPS((u8*)p1 + 0xc0)->FUN_00c42e20())
-        FUN_00d88c70(p6, p1);
+        CircleTarget((const CircleState_s00d8_8c70*)p6, (Creature_s00d8_8c70*)p1);
     return 1;
 }
 
@@ -394,103 +396,6 @@ u8 __cdecl FUN_00d889b0(void* p1)
     if (effect != 0)
         ((void (__thiscall*)(void*))VT(effect)[1])(effect);
     return 1;
-}
-
-// ---------------------------------------------------------------------------
-// 0x00d88c70: steer the creature towards the node target, offset by a
-// quaternion-rotated surface normal and scaled by the distance.
-// ---------------------------------------------------------------------------
-struct Vec3_s00d8_8c70 {
-    float x, y, z;
-    Vec3_s00d8_8c70() {}
-    Vec3_s00d8_8c70(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vec3_s00d8_8c70& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
-    Vec3_s00d8_8c70 operator+(const Vec3_s00d8_8c70& o) const { return Vec3_s00d8_8c70(x + o.x, y + o.y, z + o.z); }
-    Vec3_s00d8_8c70 operator-(const Vec3_s00d8_8c70& o) const { return Vec3_s00d8_8c70(x - o.x, y - o.y, z - o.z); }
-    Vec3_s00d8_8c70 operator*(float s) const { return Vec3_s00d8_8c70(x * s, y * s, z * s); }
-};
-static inline Vec3_s00d8_8c70 Normalize_s00d8_8c70(const Vec3_s00d8_8c70& v)
-{
-    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
-    return Vec3_s00d8_8c70(v.x * inverse, v.y * inverse, v.z * inverse);
-}
-extern const float kDegreesToRadians_s00d8_8c70;                         // 0x0169f0ec
-struct Quaternion_s00d8_8c70 {
-    float x, y, z, w;
-    Quaternion_s00d8_8c70() {}
-    Quaternion_s00d8_8c70(const Vec3_s00d8_8c70& axis, float angle)
-    {
-        const float half = angle * 0.5f;
-        const Vec3_s00d8_8c70 v = axis * (float)sin(half);
-        x = v.x;
-        y = v.y;
-        z = v.z;
-        w = (float)cos(half);
-    }
-};
-__declspec(noalias) Vec3_s00d8_8c70 __cdecl Rotate_s00d8_8c70(const Vec3_s00d8_8c70& v, const Quaternion_s00d8_8c70& rotation);         // 0x0059aed0
-struct SpatialObject_s00d8_8c70 {
-    virtual void Slot00();
-    virtual void Slot04();
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual void Slot10();
-    virtual void Slot14();
-    virtual void Slot18();
-    virtual void Slot1c();
-    virtual void Slot20();
-    virtual void Slot24();
-    virtual void Slot28();
-    virtual const Vec3_s00d8_8c70& GetPosition();                            // +0x2c
-    virtual void Slot30();
-    virtual void Slot34();
-    virtual void Slot38();
-    virtual void Slot3c();
-    virtual void Slot40();
-    virtual void Slot44();
-    virtual void Slot48();
-    virtual void Slot4c();
-    virtual void Slot50();
-    virtual void Slot54();
-    virtual void Slot58();
-    virtual Vec3_s00d8_8c70 GetDirection();                                  // +0x5c
-};
-struct CreatureHead_s00d8_8c70 {
-    virtual void Slot00();
-    char pad004[0xc0 - 4];
-};
-struct Creature_s00d8_8c70 : CreatureHead_s00d8_8c70, SpatialObject_s00d8_8c70 {         // the spatial object is at +0xc0
-    void MoveToPointAtSpeed(int gait, const Vec3_s00d8_8c70& target, float scale, float distance);     // 0x00c1c1d0
-};
-struct CircleState_s00d8_8c70 {
-    float mAngle;
-    Creature_s00d8_8c70* mpTarget;                                      // +0x04
-};
-static inline Vec3_s00d8_8c70 Lerp_s00d8_8c70(const Vec3_s00d8_8c70& a, const Vec3_s00d8_8c70& b, float t)
-{
-    return (b - a) * t + a;
-}
-static inline void Set_s00d8_8c70(Vec3_s00d8_8c70& out, const Vec3_s00d8_8c70& v)
-{
-    out.x = v.x;
-    out.y = v.y;
-    out.z = v.z;
-}
-
-// @ 0x00d88c70
-void __cdecl CircleTarget_s00d8_8c70(const CircleState_s00d8_8c70* pState, Creature_s00d8_8c70* pCreature)
-{
-    Creature_s00d8_8c70* pTarget = pState->mpTarget;
-    if (pTarget) {
-        const Vec3_s00d8_8c70 up = Normalize_s00d8_8c70(pTarget->GetPosition());
-        Creature_s00d8_8c70* pCentre = pState->mpTarget;
-        const Quaternion_s00d8_8c70 rotation(up, pState->mAngle * kDegreesToRadians_s00d8_8c70);
-        Vec3_s00d8_8c70 offset = Lerp_s00d8_8c70(up, Rotate_s00d8_8c70(pCentre->GetDirection(), rotation), 0.3f);
-        offset *= 350.0f;
-        Vec3_s00d8_8c70 target;
-        Set_s00d8_8c70(target, pCreature->GetPosition() + offset);
-        pCreature->MoveToPointAtSpeed(3, target, 1.0f, 2.0f);
-    }
 }
 
 // ---------------------------------------------------------------------------
