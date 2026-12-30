@@ -2505,6 +2505,17 @@ struct TerrainProbe {
 };
 
 struct TerrainProbeOps {
+    static __forceinline ProbeVector3 Rotate(const rw::math::fpu::Matrix33Template<float, 0>& m, const ProbeVector3& v)
+    {
+        ProbeVector3 r;
+        r.x = m.zAxis.x * v.z + m.yAxis.x * v.y + m.xAxis.x * v.x;
+        r.y = m.zAxis.y * v.z + m.yAxis.y * v.y + m.xAxis.y * v.x;
+        r.z = m.zAxis.z * v.z + m.yAxis.z * v.y + m.xAxis.z * v.x;
+        return r;
+    }
+    static __forceinline void Scale(ProbeVector3& v, const float& s) { v.x *= s; v.y *= s; v.z *= s; }
+    static __forceinline void Translate(ProbeVector3& v, const ProbeVector3& offset) { v.x += offset.x; v.y += offset.y; v.z += offset.z; }
+    static __forceinline ProbeVector3 Lifted(const ProbeVector3& v) { return ProbeVector3(v.x, v.y, v.z + 1e-6f); }
     static __forceinline ProbeVector3 Xyz(const Vec4f& v) { return ProbeVector3(v.x, v.y, v.z); }
     static __forceinline ProbeVector3 MinusOnes(const ProbeVector3& v) { return ProbeVector3(v.x - g_015b0e84[0], v.y - g_015b0e84[1], v.z - g_015b0e84[2]); }
 };
@@ -2513,45 +2524,25 @@ struct TerrainProbeOps {
 // @ 0x00f73c10
 bool TerrainHeightSampler::SampleNormal(const Vec3f* pPoint, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* pBlock, int)
 {
-    const EA::Swarm::cTransform* xf = &((const cProbeBlock*)pBlock)->mTransform;
+    const cProbeBlock* block = (const cProbeBlock*)pBlock;
+    const EA::Swarm::cTransform* xf = &block->mTransform;
     ProbeVector3 p = *(const ProbeVector3*)pPoint;
     if (xf->mFlags & 2) {
-        const rw::math::fpu::Matrix33Template<float, 0>& m = xf->mRotation;
-        ProbeVector3 r;
-        float px = p.x, py = p.y, pz = p.z;
-        float sx = m.zAxis.x * pz;
-        sx += m.yAxis.x * py;
-        sx += m.xAxis.x * px;
-        r.x = sx;
-        float sy = m.zAxis.y * pz;
-        sy += m.yAxis.y * py;
-        sy += m.xAxis.y * px;
-        r.y = sy;
-        float sz = m.zAxis.z * pz;
-        sz += m.yAxis.z * py;
-        sz += m.xAxis.z * px;
-        r.z = sz;
-        p = r;
+        const rw::math::fpu::Matrix33Template<float, 0>& rotation = xf->mRotation;
+        p = TerrainProbeOps::Rotate(rotation, p);
     }
-    const float& s = xf->mScale;
-    const rw::math::fpu::Vector3Template<float, 0>& o = xf->mTranslation;
-    p.x *= s;
-    p.y *= s;
-    p.z *= s;
-    p.x += o.x;
-    p.y += o.y;
-    p.z += o.z;
-    p = ProbeVector3(p.x, p.y, p.z + 1e-6f);
+    TerrainProbeOps::Scale(p, xf->mScale);
+    const ProbeVector3& translation = *(const ProbeVector3*)&xf->mTranslation;
+    TerrainProbeOps::Translate(p, translation);
+    p = TerrainProbeOps::Lifted(p);
     float dist = ProbeOps::Len(p);
     if (dist >= 1e-6f) {
         TerrainProbe probe;
-        const float inv = 1.0f / dist;
-        probe.dir = ProbeOps::Mul(inv, p);
+        probe.dir = ProbeOps::Unit(p, dist);
         DirToCubeInto(probe.uv, p);
-        float h = heightMap->GetFloat(&probe.uv);
-        h *= scale;
-        h = SseMax(h, minv);
-        float radius = ((const cProbeBlock*)pBlock)->mRadius + base + h;
+        const float sample = heightMap->GetFloat(&probe.uv);
+        const float height = SseMax(scale * sample, minv);
+        float radius = block->mRadius + base + height;
         p = ProbeOps::Mul(radius, probe.dir);
         Vec4f packed;
         normalMap->GetVector4(&packed.x, &probe.uv);
