@@ -1709,7 +1709,7 @@ struct UIMgr {
     int    CurrentKey();                                         // 0x00E31100
 };
 UIMgr* gUIMgr;                                                   // 0x01687348
-__forceinline void* SporeAlloc(int size, const wchar_t* pName, int a, int b, int c, int d) { return operator new[](size, (const char*)pName, a, b, (const char*)c, d); }   // 0x00F473A0
+__forceinline void* SporeAlloc(int size, const char* pName, int a, int b, int c, int d) { return operator new[](size, pName, a, b, (const char*)c, d); }   // 0x00F473A0
 Vec3  GetSimulatorPos(VObj* pObj);                                               // 0x00B677E0
 float GetSimulatorFloat(VObj* pObj);                                             // 0x00B685E0
 static void CleanupUICtx(int key);                               // 0x00B6C180 (key in eax)
@@ -8341,7 +8341,7 @@ __declspec(noinline) static UICtx* ShowHealthBar(int key)
 
     if (!pCtx->mLayout)
     {
-        void* pMem = SporeAlloc(0x18, L"Simulator/HealthBar", 0, 0, 0, 0);
+        void* pMem = SporeAlloc(0x18, "Simulator/HealthBar", 0, 0, 0, 0);
         cSPUILayout_s00b6_baf0* pLayout = pMem ? ((cSPUILayout_s00b6_baf0*)pMem)->ctor() : 0;
         cSPUILayout_s00b6_baf0* pOld = pCtx->mLayout;
 

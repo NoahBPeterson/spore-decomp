@@ -302,7 +302,7 @@ struct FixedString512 {
   void* mpPoolBegin;
   char mBuffer[512];
   typedef unsigned int size_type;
-  char* DoAllocate(size_type n) { return (char*)operator new[](n, "Editor", 0, 0, "EASTL/allocator.h", 0xd1); }
+  char* DoAllocate(size_type n) { return (char*)operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1); }
   void DoFree(char* p, size_type) { if (p) { if (p != mpPoolBegin) EASTL_allocator_deallocate(p); } }
   void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (size_type)(mpCapacity - mpBegin)); }
   static size_type GetNewCapacity(size_type c) { return (c > 8) ? (2 * c) : 8; }
@@ -331,7 +331,7 @@ struct FixedCookieVector {
   void* mpPoolBegin;
   uint32_t pad;
   T mBuffer[32];
-  T* DoAllocate(size_type n) { return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1) : 0; }
+  T* DoAllocate(size_type n) { return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0; }
   void DoFree(T* p, size_type) { if (p) { if (p != mpPoolBegin) EASTL_allocator_deallocate(p); } }
   static size_type GetNewCapacity(size_type c) { return (c > 0) ? (2 * c) : 1; }
   __declspec(noinline) void DoInsertValue(T* position, T const& value);  // 0x0060a600

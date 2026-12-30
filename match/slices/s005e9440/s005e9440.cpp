@@ -22,14 +22,14 @@ class allocator { public:
   allocator() {}
   allocator(const allocator&) {}
   void* allocate(size_t n) {
-    return operator new[](n, "Editor", 0, 0, "c:\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    return operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
   void deallocate(void* p) { EASTL_allocator_deallocate(p); }
 };
 struct sp_vector_allocator {
   sp_vector_allocator() {}
   void* allocate(size_t n) {
-    return operator new[](n, "Editor", 0, 0, "c:\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    return operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
   void deallocate(void* p) {
     if (p && ((int*)p)[-1] != 0) EASTL_allocator_deallocate(p);

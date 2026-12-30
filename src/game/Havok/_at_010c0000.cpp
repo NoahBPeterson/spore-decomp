@@ -36,7 +36,7 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 #include "sse_helpers.h"
 #include "x87_helpers.h"
 extern "C" const char hkTimerEndTag[];
-extern "C" const char hkTimerEndTag[4] = {0};
+extern "C" const char hkTimerEndTag[4] = "lt";
 extern unsigned long g_hkMonitorStreamCurrentTls;
 namespace mig_s010fc700 { class hkStatisticsCollector; }
 namespace mig_s010fc700 { struct hkAgentNnTrack_s010fc700; }
@@ -347,7 +347,8 @@ class hkCdBody_s010c_3860
 // ---- items of slice s010c44d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
 extern "C" const char    g_hkTimerEndTag1[];              // 0x0149cc34 (timer end marker)
-static const char hkTtrcTriangle[] = "TriangleShp";          // 0x014a3c30 ("TtrcTriangle")
+static const char hkTtrcTriangle[] = "TriangleShp";          // 0x014a3bf0
+static const char hkTtrcTriangleTimer[] = "TtrcTriangle"; // 0x014a3c30
 #pragma pack(push, 4)
 struct hkMonitorRecord { const char* m_name; uint32_t m_time; uint32_t m_pad; };
 extern "C" void _ReadWriteBarrier(void);
@@ -2744,7 +2745,7 @@ static __forceinline float hkEdgeSide_s010c44d0(const hkVector4_s010c_44d0& a, c
 // Intersects the ray with the triangle's plane, then tests the point against the three edges.
 hkBool_s010c_44d0 hkTriangleShape_s010c_44d0::castRay(const hkShapeRayCastInput_s010c_44d0& input, hkShapeRayCastOutput_s010c_44d0& output) const
 {
-    hkTimerCommand_s010c_44d0(hkTtrcTriangle);
+    hkTimerCommand_s010c_44d0(hkTtrcTriangleTimer);
 
     hkVector4_s010c_44d0 normal;
     {

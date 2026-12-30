@@ -1673,7 +1673,7 @@ struct PartLayout {   // 0x14-byte value of a fixed_hash_map<uint32_t, PartLayou
     uint32_t mFields[3];
     float mScale;
     float mWeight;
-    PartLayout() { mFields[0] = 0; mFields[1] = 0; mFields[2] = 0; mScale = 1.0f; mWeight = 1.0f; }
+    PartLayout() { mFields[0] = 0; mFields[1] = 0; mFields[2] = 0; mScale = 0.0f; mWeight = 0.0f; }
 };
 // The retail archetype layout (SP/cSpeciesArchetype.h is 0x18 bytes short of it).
 struct WString { void FreeBuffer(); };                            // 0x004237d0
@@ -6762,10 +6762,10 @@ cSpeciesArchetype_s004d_a440::cSpeciesArchetype_s004d_a440()
 	, baseSightAngle(0.0f)
 	, basePerceptionRadius(0.0f)
 	, abilityPerceptionMultiplier(1.0f)
-	, territoryRadius(1.0f)
-	, percentGuards(1.0f)
-	, percentBabies(1.0f)
-	, foodValue(1.0f)
+	, territoryRadius(0.0f)
+	, percentGuards(0.0f)
+	, percentBabies(0.0f)
+	, foodValue(0.0f)
 	, numGuardLocations(1)
 	, guardsPerLocation(1)
 	, guardLocationRadiusRange(10.0f, 15.0f)

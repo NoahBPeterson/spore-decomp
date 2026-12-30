@@ -4550,7 +4550,7 @@ static __forceinline bool CanPlaceHerdAt(const cSPVector3& pos, cPlanetModel* mo
 {
     if ((model->GetTerrainFlags(pos) & 0x98000000) == 0) {
         const CubeTexel texel = DirectionToCubeTexel<CubeTexel>(pos, mapSize, (float)mapSize * 0.5f);
-        if (!((float)texels[(texel.face * faceSize + texel.x + texel.y * mapSize) * 4 + 3] * (100.0f / 255.0f) > maxSlope)) {
+        if (!((float)texels[(texel.face * faceSize + texel.x + texel.y * mapSize) * 4 + 3] * 0.3921569f > maxSlope)) {
             TerritoryCity* const city = model->GetCityAt(pos);
             if (!city || !IsTooClose(pos, city))
                 return true;

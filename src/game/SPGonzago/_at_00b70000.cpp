@@ -813,7 +813,7 @@ struct Iter2 {
 // ---- items of slice s00b73e70 end
 
 // ---- items of slice s00b75f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kObstacleYawRotation = -0.349066f;
+extern const float kObstacleYawRotation = -0.34906584f;
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 extern int g_13f6254;
 float kRandomChoiceProbability = 0.5f;   // not const: cl would fold the value into the code, and retail loads it

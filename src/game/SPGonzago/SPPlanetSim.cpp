@@ -1482,7 +1482,7 @@ struct ElemVec {
     }
     TElement* DoAllocate(uint n)
     {
-        return n ? (TElement*)operator new[](n * 0x38, "EASTL", 0, 0, (char const*)((int)g_13ebb38), 0xd1) : 0;
+        return n ? (TElement*)operator new[](n * 0x38, "Simulator", 0, 0, (char const*)((int)g_13ebb38), 0xd1) : 0;
     }
     void DoFree(TElement* p)
     {
@@ -1528,7 +1528,7 @@ struct OrnamentVec {
     }
     TElement_s00ff_18a0* DoAllocate(uint n)
     {
-        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "EASTL", 0, 0, (char const*)((int)(unsigned char*)kEastlAllocFile), 0xd1) : 0;
+        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "Simulator", 0, 0, (char const*)((int)(unsigned char*)kEastlAllocFile), 0xd1) : 0;
     }
     void DoFree(TElement_s00ff_18a0* p)
     {
