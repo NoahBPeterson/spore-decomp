@@ -1,0 +1,3 @@
+0158167c SP::cCommandMakeTradeRoutes::kCommandName
+01581680 SP::cCommandToggleShowPaths::kCommandName
+01581684 SP::cCommandSetVehicleWeapons::kCommandName
