@@ -3103,7 +3103,8 @@ bool cPropertyManager::Init()
         IFileParser*& fp = *(IFileParser**)&mFileParser;
         ((AutoRef<IFileParser>*)&mFileParser)->operator=(CreateFileParser());
         fp->f2();
-        fp->SetParser_w(parser);
+        IFileParser* file = fp;
+        file->SetParser_w(parser);
     } else {
         parser->p2();
     }
@@ -3137,11 +3138,15 @@ bool cPropertyManager::Init()
     }
     mParsingAndTree[0] = 0;
 
-    ((PropVec*)&mBasePropertyList.mPropertyMap)->reserve(((VMap*)(mParsingAndTree + 4))->mnSize);
+    uint32_t size = ((VMap*)(mParsingAndTree + 4))->mnSize;
+    ((PropVec*)&mBasePropertyList.mPropertyMap)->reserve(size);
 
     void* end = &((VMap*)(mParsingAndTree + 4))->aRight;
-    for (VMapNode* it = ((VMap*)(mParsingAndTree + 4))->aLeft; it != (VMapNode*)end; it = (VMapNode*)RBTreeIncrement((RBNode*)it))
-        ((PropList*)&mBasePropertyList)->SetProperty(it->mKey, &it->mValue);
+    for (VMapNode* it = ((VMap*)(mParsingAndTree + 4))->aLeft; it != (VMapNode*)end; it = (VMapNode*)RBTreeIncrement((RBNode*)it)) {
+        uint32_t id = it->mKey;
+        VariantLocal* value = &it->mValue;
+        ((PropList*)&mBasePropertyList)->SetProperty(id, value);
+    }
     ((VMap*)(mParsingAndTree + 4))->clear();
 
     ICheatMgr* cheats = ::CheatManager();
