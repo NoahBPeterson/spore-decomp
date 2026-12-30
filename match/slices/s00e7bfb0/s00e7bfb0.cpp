@@ -202,6 +202,7 @@ static __declspec(noinline) void sAverageNodes(Vector3& position, Vector3& veloc
 }
 
 // ---------------------------------------------------------------- 0x00e7c080
+static __forceinline Vector3& sVector(Vec3& v) { return (Vector3&)v; }
 // Move a cell: a soft one (made of fluid particles) by its particles, any other by its own velocity, which first
 // relaxes toward the fluid's. Then tell the sphere tree, and remove the cell once it has left the active blocks.
 // @ 0x00e7c080
@@ -222,10 +223,10 @@ void SP_sUpdateCellPosition(cSPCell* p, char* def, float dt)
         }
         Vector3 center;
         const int numNodes = ((const cSPCell*)((cObjectPool*)(gspCellGame + 0x1c))->Get(p->id))->f250;
-        sAverageNodes(center, *(Vector3*)&p->velocity, numNodes, (const SP::FluidIndex*)p->indices);
+        sAverageNodes(center, sVector(p->velocity), numNodes, (const SP::FluidIndex*)p->indices);
         p->velocity.z = 0.0f;
         center.z = 0.0f;
-        *(Vector3*)&p->pos = center;
+        sVector(p->pos) = center;
         p->flags48 |= 4;
         p->count4a++;
     } else if (*(int*)(def + 0xb4) != 0) {              // cSPCellData::cellType
@@ -240,15 +241,15 @@ void SP_sUpdateCellPosition(cSPCell* p, char* def, float dt)
             change.x = (flow.x - p->velocity.x) * blend;
             change.y = (flow.y - p->velocity.y) * blend;
             change.z = (0.0f - p->velocity.z) * blend;
-            sAccumulate(*(Vector3*)&p->velocity, change);
+            sAccumulate(sVector(p->velocity), change);
         }
         Vector3 change;
         change.x = p->f1c4.x * dt; change.y = p->f1c4.y * dt; change.z = p->f1c4.z * dt;
-        sAccumulate(*(Vector3*)&p->velocity, change);
+        sAccumulate(sVector(p->velocity), change);
         Vector3 step;
         step.x = p->velocity.x * dt; step.y = p->velocity.y * dt; step.z = p->velocity.z * dt;
         sAccumulate(position, step);
-        *(Vector3*)&p->pos = position;
+        sVector(p->pos) = position;
         p->flags48 |= 4;
         p->count4a++;
     }
