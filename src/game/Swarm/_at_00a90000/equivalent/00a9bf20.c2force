@@ -1,3 +1,0 @@
-# 0x00a9bf20: c2's choices that make cl 15.00 build retail's bytes from _at_00a90000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?Constrain@CollidingEmitter_s00a9_bf20@@QAE_NPAUParticle_s00a9_bf20@@M@Z 12 21 < 16

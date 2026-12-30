@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/Swarm/_at_00a90000.cpp  ?SpawnB@cEmitter@@QAEXM@Z  00a97290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a90000.cpp  ?Constrain@CollidingEmitter_s00a9_bf20@@QAE_NPAUParticle_s00a9_bf20@@M@Z  00a9bf20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -4900,6 +4900,7 @@ static __forceinline float SpeedOf(const cSPVector3& v)
 bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
 {
     const cSPVector3& start = p->pos;
+    cSPVector3& vel = p->vel;
     cSPVector3 pos(start.x, start.y, start.z);
     if (local) {
         if (xf.flags & 2)
@@ -4925,7 +4926,7 @@ bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
         sampler->Field(&field, &pos);
         if (local)
             xf.InvDir(&field);
-        AddPoint(p->vel, ScaledStep(ScaledPoint(field, desc->strength), dt));
+        AddPoint(vel, ScaledStep(ScaledPoint(field, desc->strength), dt));
         return true;
     }
 
@@ -4982,7 +4983,7 @@ bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
                 if (tilt > 0.001f)
                     p->angle2 = (float)acos(cos(p->angle2) + force.z / tilt);
             } else {
-                AddForce(p->vel, force);
+                AddForce(vel, force);
             }
         }
         return true;
@@ -5002,7 +5003,7 @@ bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
             }
             const float into = -DotOf(p->vel, normal);
             if (into > 0.0f)
-                AddPoint(p->vel, ScaledPoint(normal, into));
+                AddPoint(vel, ScaledPoint(normal, into));
         }
         return true;
     }
@@ -5024,7 +5025,7 @@ bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
             xf.InvTransform(&p->pos);
             xf.Dir(&normal);
         }
-        SubtractPoint(p->vel, ScaledPoint(normal, DotOf(normal, p->vel) * (desc->bounce + 1.0f)));
+        SubtractPoint(vel, ScaledPoint(normal, DotOf(normal, p->vel) * (desc->bounce + 1.0f)));
     }
     return true;
 }
