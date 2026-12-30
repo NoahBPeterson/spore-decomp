@@ -72,7 +72,7 @@ class cSPUIAssetVerbs : public EA::UTFWin::IWinProc /* +0x0 */, public EA::Messa
   static void ReloadCallback(void *, cSPUILayout *, bool);               // dev only, private
   cSPUIAssetVerbs();                                                     // dev only
   void SetVisibility(bool, SP::cSPAssetData *, unsigned int, bool);      // dev only
-  void Update(unsigned int);                                             // dev only
+  struct UpdateInfo; void Update(UpdateInfo const *);                    // 0x00656770
 
  public:  // data (retail offsets)
   bool mIsVisible;                                             // 0x010 exact:s00656310

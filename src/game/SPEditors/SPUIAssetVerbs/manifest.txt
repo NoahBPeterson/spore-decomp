@@ -7,5 +7,6 @@
 ../src/game/SPEditors/SPUIAssetVerbs.cpp  ?Update@Panel@@QAEX_NPBUParams@@PAUIItem@@@Z  006571e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetVerbs.cpp  ?SetVerbButtonEnabled@cSPUIAssetVerbs@@QAEXI@Z  00656830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetVerbs.cpp  ?ReloadCallback@@YAXPAUcSPUIAssetVerbs@@PAX_N@Z  00656890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIAssetVerbs.cpp  ?Update@cSPUIAssetVerbs@SP@@QAEXI@Z  00656770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetVerbs.cpp  ?Update@cSPUIAssetVerbs@SP@@QAEXPBUUpdateInfo@12@@Z  00656770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetVerbs.cpp  ?UpdatePos@cSPUIAssetVerbs@@QAEXPAX@Z  00656510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetVerbs.cpp  ?Update@Panel@@QAEX_NPBUParams@@PAUItemVec@@@Z  00656c70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
