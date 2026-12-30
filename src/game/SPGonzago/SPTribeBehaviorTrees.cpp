@@ -18733,7 +18733,7 @@ bool TRIBE_GATHER_FOOD_Tick(nTribeGather::cGatherer* self, int, int, int, int, n
         ((SP::cEgg_s00c6_a550*)state->mpEgg.get())->SetState(SP::cEgg_s00c6_a550::kBroken);
         if (self->GetIsPlayerOwned()) {                      // the eggs' species turns against the player
             cEggHerd* const nest = state->mpEgg->mpHerd;
-            if (nest && nest != ((::ObjV_s00c8_fee0*)((SP::cSPCreatureCitizen*)self)->GetTribe())->FUN_00c8fee0())
+            if (nest && nest != ((::ObjV_s00c8_fee0*)((SP::cSPCreatureCitizen*)self)->GetTribe())->GetDomesticatedAnimalsHerd())
                 ((::CModeObj*)SP::SpeciesRelationshipManager())->Method(7, (uint)state->mpEgg->mpHerd->mSpecies, 0);
         }
         state->mState = kPickUp;
