@@ -8,5 +8,4 @@
 00dbe3e0 176 CreateSlot complete; grow and free-list paths match, but the register plan, repeated mpBegin reloads and grown-slot flag ops differ (219 vs 243) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00da9020 40 frame: flags: /O2 /MD /Gy /TP /arch:SSE2 /fp:fast. same calls, stores and branches; retail keeps the radius difference in the stack slot of the first radius (frame 0xc) and sums dz*dz first, ours uses a 0x10 frame and spills the difference elsewhere (310 bytes vs 314)
 00daa530  0  other: restored from match/slices/s00daa530/s00daa530.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00e11ab0  4535  cSPUIMinimapWin::HandleMessage (IHandler override, this = window+0x214): all 18 message cases incl. attack/comm icon creation and pause/resume loops; frame 0x60 vs 0x44 and register allocation differ; flags: /O2 /MD /Gy /TP /arch:SSE
 00db4a60 49 c2force-equivalent (equivalent/00db4a60.c2force): places the targets of a group movement. The slot position is given xmm3 to xmm5 in retail and xmm4 to xmm6 here, because the radius sum of the obstacle loop is coloured first; everything else is retail's. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

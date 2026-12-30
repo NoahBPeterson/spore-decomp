@@ -2553,7 +2553,6 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     void DestroyVehicle(bool bDestroyedByMilitary, unsigned int attackerCivId);   // 0x00caa360
     __forceinline cSPVector3 GetFinalTargetPosition() const { cSPVector3 r; ((CStub*)this)->FUN_00c9fdc0((float*)&r); return r; }  // 0x00c9fdc0
     VehicleSpatial* GetChaseTarget() const;              // 0x00c9fee0
-    cSPVector3 FindNearestReachablePoint(const cSPVector3& center, float maxDistance);   // 0x00ca3770
     void PopToNearestValidSpot();                        // 0x00ca72a0
     bool NeedsPathPlan(const cSPVector3& goal);          // 0x00ca0170
     void InitLocomotionByPurpose();                      // 0x00ca2e80
@@ -8201,7 +8200,7 @@ void VehicleObject::OnPathCompleted(bool success)
         }
     } else {
         if (mCurrentMoveRequest == kMrNormal) {
-            cSPVector3 nearestPoint = FindNearestReachablePoint(mLastMoveRequestCenter,
+            cSPVector3 nearestPoint = ((SP::cVehicle*)this)->FindNearestReachablePoint(mLastMoveRequestCenter,
                 SP::GetCurrentGameMode() == 0x1654c10 ? mAcceptableMinDist : mCombatant.GetWeaponRange());
             if (nearestPoint.x != gVehicleInvalidPosition.x || nearestPoint.y != gVehicleInvalidPosition.y
                 || nearestPoint.z != gVehicleInvalidPosition.z) {

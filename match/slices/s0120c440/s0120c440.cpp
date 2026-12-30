@@ -297,7 +297,7 @@ void FUN_0120cf90(Frame fp)
     CleanPtrAdd<T_7a9610>(fp, -0x10, 8);
 }
 
-// @ 0x0120d190  (FuncInfo 0x014faa3c)
+// @ 0x0120d190 (source in src/game/SPEngine/SPLocaleManager.cpp)
 void FUN_0120d190(Frame fp)
 {
     Clean<T_933960>(fp, -0x398);

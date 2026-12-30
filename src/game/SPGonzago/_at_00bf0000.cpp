@@ -376,7 +376,7 @@ public:
     cCivilization* FUN_00bd9bf0();           // 0x00bd9bf0 (GetCivilization)
     cNounEntity*   FUN_00bd84e0();           // 0x00bd84e0
     bool  FUN_00bdb200(void* ctx);           // 0x00bdb200 (ret 4)
-    int   FUN_00bd7fc0(int pid);             // 0x00bd7fc0 (ret 4)
+    int   ReadyToBuy(int pid);             // 0x00bd7fc0 (ret 4)
     __forceinline void FUN_00be9850(int pid, float v) { ((Sim*)this)->sub_be9850(pid, v); }  // 0x00be9850 (ret 8)
     int   FUN_00c9fee0();                    // 0x00c9fee0 (ret)
 };

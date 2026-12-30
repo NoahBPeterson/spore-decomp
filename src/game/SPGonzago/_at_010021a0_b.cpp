@@ -232,7 +232,7 @@ struct Cls {
     EffectRef eff;                 // +0x44
 
     int FUN_00ffc4e0(Civ* a, Civ* b);       // 0x00ffc4e0
-    bool FUN_00ffdbb0();                    // 0x00ffdbb0
+    bool CalcMaxTravelDistance();                    // 0x00ffdbb0
     void FUN_01001360(Vector3* p);          // 0x01001360
     void Run(Civ* target);
 };

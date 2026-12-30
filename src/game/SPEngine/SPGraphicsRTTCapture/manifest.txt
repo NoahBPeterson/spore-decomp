@@ -1,1 +1,2 @@
 ../src/game/SPEngine/SPGraphicsRTTCapture.cpp  ?TakeSnapshot@cRTTCapture@SP@@QAE_NI@Z  0076c210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTCapture.cpp  __unwindfunclet$?TakeSnapshot@cRTTCapture@SP@@QAE_NI@Z$0  012134e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -35,3 +35,4 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  __unwindfunclet$?FUN_0072d5a0@@YAHPAUGmeModel_0072d5a0@@PAX111@Z$0  01210f80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?LockVertexBufferData@@YAPAXPAUVBi@@PAXPAPAX@Z  00729b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?EvaluateSplitAxis@@YA_NPAUSplitNode@@PBUBox@@PBQAU2@PAII@Z  0072a200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  __unwindfunclet$?StreamMeshToRw@SP@@YAXPAUSourceMesh@@PAUStreamStats@@PAUShaderDataItem@@PAUShaderMap@@HPAUEmbeddedState@@@Z$0  01210e60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

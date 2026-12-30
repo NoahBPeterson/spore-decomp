@@ -47,12 +47,10 @@ typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
 
 namespace EA {
 namespace Swarm {
-float SmoothStepClamp(float x, float lo, float hi); // 0x00a81de0
-void __fastcall cTransform_FixPoint(cTransform* self, int edx, const rw::math::fpu::Vector3Template<float, 0>& p);  // 0x00a72bf0
+inline float SmoothStepClamp(float x, float lo, float hi); // 0x00a81de0 (UpdateTransforms calls it as an inline function of a header)
 }
 }
 
-extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (self = src, pre-transformed by a)
 
 static inline float SmoothClamp(float x, float lo, float hi)
 {
@@ -1151,6 +1149,8 @@ struct Vector3_s00a82d90 {
     float x, y, z;
     Vector3_s00a82d90() {}
     Vector3_s00a82d90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
     Vector3_s00a82d90(const Vector3_s00a82d90& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3_s00a82d90& operator+=(const Vector3_s00a82d90& v) {
         x += v.x;
@@ -1180,19 +1180,26 @@ struct Matrix4_s00a82d90 { Vector4 row[4]; };
 typedef Matrix4_s00a82d90 Matrix4;
 
 
-extern "C" float* Normalize3(float* out, const float* in) throw(...);  // 0x006e6df0
+extern "C" Vector3 Normalize3(const Vector3& v) throw(...);  // 0x006e6df0
 using EA::Swarm::SmoothStepClamp;  // 0x00a81de0
 } long double FastAtan2(float y, float x); namespace mig_a82d90 { using ::FastAtan2;          // 0x00a78d90
 
-static inline Vector3 Cross(const Vector3& a, const Vector3& b) {
-    return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+static __forceinline float Length(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline Vector3 Cross(const Vector3& a, const Vector3& b) {
+    Vector3 c;
+    c.x = a.y * b.z - a.z * b.y;
+    c.y = a.z * b.x - a.x * b.z;
+    c.z = a.x * b.y - a.y * b.x;
+    return c;
 }
-static inline Vector3 Rotate(const Vector3& v, const Matrix3& m) {
-    return Vector3(v.x * m.row[0].x + v.y * m.row[1].x + v.z * m.row[2].x,
-                   v.x * m.row[0].y + v.y * m.row[1].y + v.z * m.row[2].y,
-                   v.x * m.row[0].z + v.y * m.row[1].z + v.z * m.row[2].z);
+static __forceinline Vector3 Rotate(const Vector3& v, const Matrix3& m) {
+    Vector3 q;
+    q.x = v.x * m.row[0].x + v.y * m.row[1].x + v.z * m.row[2].x;
+    q.y = v.x * m.row[0].y + v.y * m.row[1].y + v.z * m.row[2].y;
+    q.z = v.x * m.row[0].z + v.y * m.row[1].z + v.z * m.row[2].z;
+    return q;
 }
-static __forceinline float Clamp(float v, float lo, float hi) { return SseClamp(v, lo, hi); }
+static __forceinline float Heading(float x, float y) { return FastAtan2(y, x); }
 
 template <int N> struct bitset_s00a82d90 {
     uint32_t mWord;
@@ -1222,34 +1229,40 @@ template <int N> struct bitset_s00a82d90 {
     void PreTransformBy(const GroundCoverTransform& t) {             // 0x00537f40
         reinterpret_cast<EA::Swarm::cTransform*>(this)->PreTransformBy(reinterpret_cast<const EA::Swarm::cTransform&>(t));
     }
-    void TransformVectorByMatrix(float* v);                          // 0x007cdee0
-    void RotateZ(float angle);                                       // 0x007d1ac0
+    __declspec(noalias) void TransformVectorByMatrix(float* v);                          // 0x007cdee0
+    __declspec(noalias) void RotateZ(float angle);                                       // 0x007d1ac0
     void Init();                                                     // 0x00832dc0
     void FixPoint(const Vector3& p) {                                // 0x00a72bf0
-        EA::Swarm::cTransform_FixPoint(reinterpret_cast<EA::Swarm::cTransform*>(this), 0, reinterpret_cast<const Vector3f&>(p));
+        reinterpret_cast<EA::Swarm::cTransform*>(this)->OffsetScaleRotateOrigin(reinterpret_cast<const Vector3f&>(p));
     }
     struct NoInit {};
     explicit GroundCoverTransform(NoInit) {}
 
     void SetScale(float s) { mScale = s; ++mModCount; }
     void Scale(float s) { mScale = mScale * s; mFlags |= kScale; ++mModCount; }
-    void Translate(const Vector3& v) { mOffset += v; mFlags |= kOffset; ++mModCount; }
+    void Translate(Vector3 v) { mOffset += v; mFlags |= kOffset; ++mModCount; }
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= kRotation; ++mModCount; }
     void ClearRotation() { mRotation = reinterpret_cast<const Matrix3&>(g_identityMatrix3); mFlags &= ~kRotation; ++mModCount; }
-    void ApplyInline(Vector3& v) const {
+    __forceinline void ApplyInline(Vector3& v) const {
         if (mFlags & kRotation)
             v = Rotate(v, mRotation);
-        float s = mScale;
+        const float s = mScale;
         v.y *= s;
         v.z *= s;
-        v.x *= s;
-        v += mOffset;
+        v.x = s * v.x;
+        const float y = mOffset.y + v.y;
+        const float z = mOffset.z + v.z;
+        float x = v[0];
+        x += mOffset.x;
+        v.x = x;
+        v.y = y;
+        v.z = z;
     }
-    void ApplyRotation(Vector3& v) const {
+    __forceinline void ApplyRotation(Vector3& v) const {
         if (mFlags & kRotation)
             v = Rotate(v, mRotation);
     }
-    void FixPointInline(const Vector3& p) {
+    __forceinline void FixPointInline(const Vector3& p) {
         float a = p.x * mScale;
         float b = p.y * mScale;
         float c = p.z * mScale;
@@ -1262,9 +1275,10 @@ template <int N> struct bitset_s00a82d90 {
         float rz = mRotation.row[0].z * a;
         rz += mRotation.row[2].z * c;
         rz += mRotation.row[1].z * b;
-        mOffset.x += p.x - rx;
-        mOffset.y += p.y - ry;
-        mOffset.z += p.z - rz;
+        const Vector3 d = p - Vector3(rx, ry, rz);
+        mOffset.x += d.x;
+        mOffset.y += d.y;
+        mOffset.z += d.z;
         mFlags |= kOffset;
         ++mModCount;
     }
@@ -1275,11 +1289,7 @@ struct XformMsg_s00a82d90 : GroundCoverTransform {
     XformMsg_s00a82d90();  // 0x00434040
 };
 
-inline cTransform operator*(const cTransform& a, const cTransform& b) {  // 0x007d5590
-    cTransform result((cTransform::NoInit()));
-    CopyElem38(&result, const_cast<cTransform*>(&a), &b);
-    return result;
-}
+extern "C" cTransform CopyElem38(const cTransform& a, const cTransform& b) throw(...);  // 0x007d5590
 
 struct cVisualEffectDescription_s00a82d90 {
     enum {
@@ -1360,14 +1370,13 @@ class cVisualEffect_s00a82d90 {
 // @ 0x00a82d90
 void cVisualEffect_s00a82d90::UpdateTransforms() {
     mFlags.reset(kFlagTransformsDirty);
-    cVisualEffectDescription* desc = mpDescription;
-    if (desc == 0)
+    if (!mpDescription)
         return;
     if (mFlags.test(kFlagHasBeenPositioned) && mFlags.test(kFlagIsRunning) &&
-        desc->mFlags.test(cVisualEffectDescription::kFlagDetach))
+        mpDescription->mFlags.test(cVisualEffectDescription::kFlagDetach))
         return;
 
-    if (desc->mFlags.test(cVisualEffectDescription::kFlagIgnoreScale)) {
+    if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagIgnoreScale)) {
         mSourceTransform.SetScale(1.0f);
         mRigidTransform.SetScale(1.0f);
     }
@@ -1380,7 +1389,7 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
     mCmptRigidTransform = mRigidTransform;
 
     if (mSizeScaleLOD >= 0.0f) {
-        Vector3 pivot(mCmptSourceTransform.mOffset);
+        const Vector3 pivot(mCmptSourceTransform.mOffset);
         mCmptRigidTransform.Scale(mSizeScaleLOD);
         mCmptRigidTransform.Translate(pivot - pivot * mSizeScaleLOD);
     }
@@ -1389,24 +1398,29 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
         Vector3 pos(mCmptSourceTransform.mOffset);
         mCmptRigidTransform.TransformVectorByMatrix(&pos.x);
         const Matrix4& proj = mGlobalParams->mProjectionMatrix;
-        float x0 = proj.row[0].v3.x, x1 = proj.row[0].v3.y, x2 = proj.row[0].v3.z;
-        float y0 = proj.row[1].v3.x, y1 = proj.row[1].v3.y, y2 = proj.row[1].v3.z;
+        const float x0 = proj.row[0].v3.x;
+        const float x1 = proj.row[0].v3.y;
+        const float x2 = proj.row[0].v3.z;
+        const float y0 = proj.row[1].v3.x;
+        const float y1 = proj.row[1].v3.y;
+        const float y2 = proj.row[1].v3.z;
         float w = proj.row[0].w * pos.x;
         w += proj.row[2].w * pos.z;
         w += proj.row[1].w * pos.y;
         w += proj.row[3].w;
         if (w > 0.0f) {
-            float ys = y2 * y2 + y1 * y1;
+            float ys = y2 * y2;
+            ys += y1 * y1;
             ys += y0 * y0;
-            float xs = x2 * x2 + x0 * x0;
+            float xs = x2 * x2;
+            xs += x0 * x0;
             xs += x1 * x1;
-            float size = sqrtf(ys + xs) / w * 10.0f;
-            cVisualEffectDescription* d = mpDescription;
+            const float size = sqrtf(ys + xs) / w * 10.0f;
             float clamped;
-            if (d->mFlags.test(cVisualEffectDescription::kFlagNoSmoothStepClamp))
-                clamped = Clamp(size, d->mScreenSizeRange[0], d->mScreenSizeRange[1]);
+            if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagNoSmoothStepClamp))
+                clamped = SseClamp(size, mpDescription->mScreenSizeRange[0], mpDescription->mScreenSizeRange[1]);
             else
-                clamped = SmoothStepClamp(size, d->mScreenSizeRange[0], d->mScreenSizeRange[1]);
+                clamped = SmoothStepClamp(size, mpDescription->mScreenSizeRange[0], mpDescription->mScreenSizeRange[1]);
             if (clamped != size) {
                 XformMsg_s00a82d90 t;
                 t.SetScale(clamped / size);
@@ -1418,11 +1432,11 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagOrientationZPole)) {
         Matrix3 m(reinterpret_cast<const Matrix3&>(g_identityMatrix3));
-        float x = mCmptSourceTransform.mRotation.row[0].x;
-        float y = mCmptSourceTransform.mRotation.row[0].y;
-        float len = sqrtf(x * x + y * y);
+        const float x = mCmptSourceTransform.mRotation.row[0].x;
+        const float y = mCmptSourceTransform.mRotation.row[0].y;
+        const float len = sqrtf(x * x + y * y);
         if (len > 0.0f) {
-            float inv = 1.0f / len;
+            const float inv = 1.0f / len;
             m.row[0].x = inv * x;
             m.row[0].y = inv * y;
             m.row[1].x = -m.row[0].y;
@@ -1432,7 +1446,7 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
     }
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagRigidAlways)) {
-        mCmptRigidTransform = mCmptSourceTransform * mCmptRigidTransform;
+        mCmptRigidTransform = CopyElem38(mCmptSourceTransform, mCmptRigidTransform);
         mCmptSourceTransform.Init();
     }
 
@@ -1440,39 +1454,40 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
         cTransform t;
         Vector3 pos(mCmptSourceTransform.mOffset);
         mCmptRigidTransform.TransformVectorByMatrix(&pos.x);
-        const cGlobalParams* gp = mGlobalParams;
+        const cGlobalParams* const gp = mGlobalParams;
         if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagCameraFacing)) {
-            Vector3 up(gp->mCameraOrientation.row[2]);
-            Vector3 dir(gp->mCameraTranslation.x - pos.x, gp->mCameraTranslation.y - pos.y,
-                        gp->mCameraTranslation.z - pos.z);
-            Vector3 f;
-            Normalize3(&f.x, &dir.x);
-            Vector3 r = Cross(up, f);
+            const Vector3 dir = gp->mCameraTranslation - pos;
+            const Vector3 up(gp->mCameraOrientation.row[2]);
+            const Vector3 f = Normalize3(Vector3(dir));
+            const Vector3 g(f);
+            const float sx = up.y * g.z - up.z * g.y;
+            const float sy = up.z * g.x - up.x * g.z;
+            const float sz = up.x * g.y - up.y * g.x;
+            Vector3 side(sx, sy, sz);
             Matrix3 m;
             m.row[0] = f;
-            float len = sqrtf(r.x * r.x + r.y * r.y + r.z * r.z);
+            const float len = Length(side);
             if (len > 0.0f) {
-                float inv = 1.0f / len;
-                r.x = r.x * inv;
-                r.y = r.y * inv;
-                r.z = r.z * inv;
-                up = Cross(f, r);
+                const float inv = 1.0f / len;
+                side.x *= inv;
+                side.y *= inv;
+                side.z *= inv;
+                m.row[1] = side;
+                m.row[2] = Cross(f, side);
             } else {
-                r = Vector3(1.0f, 0.0f, 0.0f);
-                up = Vector3(0.0f, 1.0f, 0.0f);
+                m.row[1] = Vector3(1.0f, 0.0f, 0.0f);
+                m.row[2] = Vector3(0.0f, 1.0f, 0.0f);
             }
-            m.row[1] = r;
-            m.row[2] = up;
             t.SetRotation(m);
         } else {
-            t.RotateZ(FastAtan2(gp->mCameraOrientation.row[1].y, gp->mCameraOrientation.row[1].x));
+            t.RotateZ(Heading(gp->mCameraOrientation.row[1].x, gp->mCameraOrientation.row[1].y));
         }
         t.FixPointInline(pos);
-        mCmptRigidTransform = mCmptRigidTransform * t;
+        mCmptRigidTransform = CopyElem38(mCmptRigidTransform, t);
     }
 
     for (cComponentRec* rec = mComponentRecsBegin, *end = mComponentRecsEnd; rec != end; ++rec) {
-        IComponent* comp = rec->mComponent;
+        IComponent* const comp = rec->mComponent;
         if (rec->mFlags.test(kRecFlagRigidSource)) {
             cTransform rigid(mCmptRigidTransform);
             rigid.PreTransformBy(mCmptSourceTransform);
@@ -1484,15 +1499,23 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
         }
     }
 
+    const cTransform& rigid = mRigidTransform;
     mWorldPosition = mSourceTransform.mOffset;
-    mRigidTransform.ApplyInline(mWorldPosition);
-    mWorldUp = mSourceTransform.mRotation.row[2];
-    mRigidTransform.ApplyRotation(mWorldUp);
+    rigid.ApplyInline(mWorldPosition);
+    {
+        const uint32_t* s = reinterpret_cast<const uint32_t*>(&mSourceTransform.mRotation.row[2]);
+        uint32_t* d = reinterpret_cast<uint32_t*>(&mWorldUp);
+        d[0] = s[0];
+        d[1] = s[1];
+        d[2] = s[2];
+    }
+    rigid.ApplyRotation(mWorldUp);
 
     mFlags.set(kFlagHasBeenPositioned);
 }
 
 }  // namespace mig_a82d90
+
 
 // Migrated from match/slices/s00a82d90/s00a82d90_effect.cpp. Stand-in types carry the _s<addr> suffix
 // and live in a private namespace so none of them redefines a header class.

@@ -430,10 +430,12 @@ void Smoother::Update(uint32_t reset)
 	mf68 = mf64;
 	mf64 = mf60;
 
-	float out[5];
-	Fn_011501f0(p->f0c, p->f08, p->f10, p->f14, out);
-	for (int j = 0; j < 5; j++)
-		SetRamp(this, &sec->a24[j], &sec->d38[j], &sec->p4c[j], out[j]);
+	{
+		float levels[5];
+		Fn_011501f0(p->f0c, p->f08, p->f10, p->f14, levels);
+		for (int j = 0; j < 5; j++)
+			SetRamp(this, &sec->a24[j], &sec->d38[j], &sec->p4c[j], levels[j]);
+	}
 
 	uint32_t n = p->mCount;
 	mCount = (n >= mCapacity) ? mCapacity : n;
@@ -458,10 +460,11 @@ void Smoother::Update(uint32_t reset)
 			bands[i].c10 = (k2 - 1.0f) * norm * 2.0f;
 			bands[i].c14 = (1.0f - k14 + k2) * norm;
 		}
-		Fn_01150100(p->mElems[i].f1, p->mElems[i].f2, out);
+		float gains[5];
+		Fn_01150100(p->mElems[i].f1, p->mElems[i].f2, gains);
 		v = Scale(p->mElems[i].f0);
-		float fa = out[0];
-		float fb = out[1];
+		float fa = gains[0];
+		float fb = gains[1];
 		int ia = (int)fa;
 		int ib = (int)fb;
 		bands[i].s3c = (int16_t)ia;

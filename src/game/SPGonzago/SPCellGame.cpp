@@ -3090,7 +3090,7 @@ extern "C" void  FUN_00e51650(void);                                // 0x00e5165
 void  FUN_00e53460(int state);                                           // 0x00e53460 mission
 struct cCell_00e62340; namespace SP { void  sUIShowHealth(cCell_00e62340* cell, int v); }                   // 0x00e62340
 namespace SP { static void sPoisonNova_Start(cCell* cell, float arg); }              // 0x00e77d50
-namespace SP { void  GridPopulate(void* a, void* b); }                    // 0x00e7c6c0
+namespace SP { void  GridPopulate(const cLevelGrid* grid, int a); }        // 0x00e7c6c0
 extern "C" bool  FUN_00e509d0(int a, void* b);                      // 0x00e509d0 mode
 namespace SP { void  sOnEatEater(void* self, int b, float f); }          // 0x00e79320 sOnEatEater
 struct cSPUILayout_s00e7_ce10 : cSPUILayout {};
@@ -3205,49 +3205,138 @@ struct Vector3_s00a7d8a0 {
     Vector3_s00a7d8a0(const Vector3_s00a7d8a0& o) : x(o.x), y(o.y), z(o.z) {}
 };
 
-// stand-in for the game's cSPTransform (PDB size 0x38); local name avoids the header class
-struct cSPTransform_s00a7d8a0 {
-    uint16_t mFlags;
-    uint16_t mModificationCount;
-    Vector3_s00a7d8a0 mTranslation;
-    float mScale;
-    struct { Vector3_s00a7d8a0 xAxis, yAxis, zAxis; } mRotation;
-    void operator=(const cSPTransform_s00a7d8a0& o);   // 0x00537dc0
-    void TransformInversePoint(Vector3_s00a7d8a0*) {}
-};
+typedef rw::math::fpu::Vector3Template<float, 0> QuadPoint;
+typedef rw::math::fpu::Matrix33Template<float, 0> QuadRotation;
 
-struct QuadSource_s00a7d8a0 { Vector3_s00a7d8a0 corner, u, v; };
+struct QuadSource_s00a7d8a0 { QuadPoint corner, u, v; };
 
 struct QuadOwner_s00a7d8a0 { uint8_t pad[0x40]; QuadSource_s00a7d8a0* mpQuad; };
 
 struct QuadPlane_s00a7d8a0 {
-    Vector3_s00a7d8a0 normal;  // +0x00
-    float d;         // +0x0c
-    Vector3_s00a7d8a0 pt[4];   // +0x10
-    cSPTransform_s00a7d8a0 transform;  // +0x40
-    int axis;        // +0x78
+    QuadPoint normal;                 // +0x00
+    float d;                          // +0x0c
+    QuadPoint pt[4];                  // +0x10
+    EA::Swarm::cTransform transform;  // +0x40
+    int axis;                         // +0x78
 };
 
-static __forceinline Vector3_s00a7d8a0 Add_d8a0(const Vector3_s00a7d8a0& a, const Vector3_s00a7d8a0& b)
-{ return Vector3_s00a7d8a0(a.x + b.x, a.y + b.y, a.z + b.z); }
+// The vector arithmetic of the quad builder. Operand and component order follow the library's own unoptimised copies
+// (0x0041dba0, 0x0041ddb0, 0x00423160, 0x0044e460).
+struct QuadVector : QuadPoint {
+    __forceinline QuadVector() {}
+    __forceinline QuadVector(float px, float py, float pz) { x = px; y = py; z = pz; }
+    __forceinline QuadVector(const QuadPoint& v) { x = v.x; y = v.y; z = v.z; }
+    __forceinline void Set(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
 
-static __forceinline Vector3_s00a7d8a0 Scale_d8a0(const Vector3_s00a7d8a0& a, float s)
-{ return Vector3_s00a7d8a0(a.x * s, a.y * s, a.z * s); }
-
-static __forceinline float Dot_d8a0(const Vector3_s00a7d8a0& a, const Vector3_s00a7d8a0& b)
-{ return a.z * b.z + a.y * b.y + a.x * b.x; }
-
-static __forceinline void TransformPoint_d8a0(const cSPTransform_s00a7d8a0* t, Vector3_s00a7d8a0& p)
+static __forceinline QuadVector QuadSum(const QuadVector& a, const QuadVector& b)
 {
-    if (t->mFlags & 2) {
-        Vector3_s00a7d8a0 r;
-        r.x = t->mRotation.xAxis.x * p.x + t->mRotation.yAxis.x * p.y + t->mRotation.zAxis.x * p.z;
-        r.y = t->mRotation.xAxis.y * p.x + t->mRotation.yAxis.y * p.y + t->mRotation.zAxis.y * p.z;
-        r.z = t->mRotation.xAxis.z * p.x + t->mRotation.yAxis.z * p.y + t->mRotation.zAxis.z * p.z;
-        p = r;
-    }
-    p = Scale_d8a0(p, t->mScale);
-    p = Add_d8a0(t->mTranslation, p);
+    const float x = a.x + b.x;
+    const float y = a.y + b.y;
+    const float z = a.z + b.z;
+    return QuadVector(x, y, z);
+}
+
+static __forceinline QuadVector QuadCross(const QuadVector& a, const QuadVector& b)
+{
+    QuadVector r(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    return r;
+}
+
+static __forceinline float QuadDot(const QuadVector& a, const QuadVector& b)
+{ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+static __forceinline float QuadLengthSquared(const QuadVector& v)
+{ return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+static __forceinline QuadVector QuadDivide(const QuadVector& v, const float& s)
+{
+    const float inverse = 1.0f / s;
+    QuadVector r;
+    r.x = v.x * inverse;
+    r.y = v.y * inverse;
+    r.z = v.z * inverse;
+    return r;
+}
+
+static __forceinline QuadVector QuadNormalized(const QuadVector& v)
+{
+    const float length = sqrtf(QuadLengthSquared(v) + 1e-8f);
+    return QuadVector(QuadDivide(v, length));
+}
+
+static __forceinline void QuadRotate(QuadVector& r, const QuadPoint& v, const QuadRotation& m)
+{
+    const QuadVector t(m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z,
+                       m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z,
+                       m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z);
+    r = t;
+}
+
+static __forceinline QuadVector QuadRotated(const QuadPoint& v, const QuadRotation& m)
+{
+    QuadVector r;
+    QuadRotate(r, v, m);
+    return r;
+}
+
+static __forceinline QuadVector QuadRotatedNormal(const QuadVector& v, const QuadRotation& m)
+{
+    QuadVector r(m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z,
+                 m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z,
+                 m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z);
+    return r;
+}
+
+static __forceinline void QuadScaleBy(QuadVector& a, const float& s)
+{ a.Set(a.x * s, a.y * s, a.z * s); }
+
+static __forceinline void QuadMoveBy(QuadVector& a, const QuadVector& b)
+{ a.Set(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+// the first corner, through the in-place operators
+static __forceinline void QuadTransformFirst(const EA::Swarm::cTransform* const xf, QuadVector& p)
+{
+    if (xf->mFlags & EA::Swarm::cTransform::kHasRotation)
+        p = QuadRotated(p, xf->mRotation);
+    QuadScaleBy(p, xf->mScale);
+    QuadMoveBy(p, (const QuadVector&)xf->mTranslation);
+}
+
+// The other corners. Retail reads y back from memory here after scaling, which it does not do for the first corner; the
+// reads through the cSPVector3 view and the index reproduce that.
+static __forceinline void QuadScaleCorner(QuadVector& a, const float& s)
+{
+    const float y = ((const cSPVector3&)a).y * s;
+    const float z = a.z * s;
+    a.x = ((const cSPVector3&)a).x * s;
+    a[1] = y;
+    a.z = z;
+}
+
+static __forceinline void QuadMoveCorner(QuadVector& a, const QuadPoint& b)
+{
+    const float x = ((const cSPVector3&)a).x + b.x;
+    const float y = a[1] + b.y;
+    const float z = a.z + b.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+}
+
+static __forceinline void QuadTransformCorner(const EA::Swarm::cTransform* const xf, QuadVector& p)
+{
+    if (xf->mFlags & EA::Swarm::cTransform::kHasRotation)
+        p = QuadRotated(p, xf->mRotation);
+    QuadScaleCorner(p, xf->mScale);
+    QuadMoveCorner(p, xf->mTranslation);
+}
+
+static __forceinline int QuadLargestAxis(const float& x, const float& y, const float& z)
+{
+    if (x > y)
+        return x > z ? 0 : 2;
+    return y > z ? 1 : 2;
 }
 
 // The quad builders' transform inverse (the header's Invert is another copy, at 0x0040efa0).
@@ -3288,51 +3377,32 @@ void cQuadXform_s00a7d770::Invert()
 }
 
 // @ 0x00a7d8a0
-void __stdcall BuildQuadPlane(QuadOwner_s00a7d8a0* owner, cSPTransform_s00a7d8a0* xf,
-                              const cSPTransform_s00a7d8a0* src, QuadPlane_s00a7d8a0* out)
+// Builds a quad's plane: its four corners and normal in the space of `xf`, the plane's offset, a copy of `src`, and the
+// axis along which the normal is longest.
+void __stdcall BuildQuadPlane(QuadOwner_s00a7d8a0* owner, EA::Swarm::cTransform* xf,
+                              const EA::Swarm::cTransform* src, QuadPlane_s00a7d8a0* out)
 {
-    const QuadSource_s00a7d8a0* q = owner->mpQuad;
-    Vector3_s00a7d8a0 v = q->v;
-    Vector3_s00a7d8a0 u = q->u;
+    const QuadSource_s00a7d8a0* const q = owner->mpQuad;
+    const QuadVector u(q->u);
+    const QuadVector v(q->v);
     out->pt[0] = q->corner;
-    out->pt[1] = Add_d8a0(out->pt[0], u);
-    out->pt[2] = Add_d8a0(out->pt[1], v);
-    out->pt[3] = Add_d8a0(out->pt[0], v);
-    float nz = v.y * u.x - u.y * v.x;
-    float ny = u.z * v.x - v.z * u.x;
-    float nx = v.z * u.y - v.y * u.z;
-    double sum = (double)nz * nz;
-    sum = sum + (double)ny * ny;
-    sum = sum + (double)nx * nx;
-    float inv = (float)(1.0 / sqrt(sum + 1e-8f));
-    out->normal = Vector3_s00a7d8a0(inv * nx, ny * inv, nz * inv);
-    out->transform = *src;
-    TransformPoint_d8a0(xf, out->pt[0]);
-    TransformPoint_d8a0(xf, out->pt[1]);
-    TransformPoint_d8a0(xf, out->pt[2]);
-    TransformPoint_d8a0(xf, out->pt[3]);
-    if (xf->mFlags & 2) {
-        Vector3_s00a7d8a0 r;
-        r.x = xf->mRotation.xAxis.x * out->normal.x + xf->mRotation.yAxis.x * out->normal.y + xf->mRotation.zAxis.x * out->normal.z;
-        r.y = xf->mRotation.xAxis.y * out->normal.x + xf->mRotation.yAxis.y * out->normal.y + xf->mRotation.zAxis.y * out->normal.z;
-        r.z = xf->mRotation.xAxis.z * out->normal.x + xf->mRotation.yAxis.z * out->normal.y + xf->mRotation.zAxis.z * out->normal.z;
-        out->normal = r;
-    }
-    out->d = -Dot_d8a0(out->normal, out->pt[0]);
-    float ax = fabsf(out->normal.x), ay = fabsf(out->normal.y), az = fabsf(out->normal.z);
-    int axis;
-    if (ax <= ay) {
-        if (ay > az)
-            axis = 1;
-        else
-            axis = 2;
-    } else {
-        if (ax > az)
-            axis = 0;
-        else
-            axis = 2;
-    }
-    out->axis = axis;
+    (QuadPoint&)out->pt[1] = QuadSum((const QuadVector&)out->pt[0], u);
+    (QuadPoint&)out->pt[2] = QuadSum((const QuadVector&)out->pt[1], v);
+    (QuadPoint&)out->pt[3] = QuadSum((const QuadVector&)out->pt[0], v);
+    out->normal = QuadNormalized(QuadCross(u, v));
+    *(cSPTransform*)&out->transform = *(const cSPTransform*)src;   // 0x00537dc0
+    QuadTransformFirst(xf, (QuadVector&)out->pt[0]);
+    QuadTransformCorner(xf, (QuadVector&)out->pt[1]);
+    QuadTransformCorner(xf, (QuadVector&)out->pt[2]);
+    QuadTransformCorner(xf, (QuadVector&)out->pt[3]);
+    if (xf->mFlags & EA::Swarm::cTransform::kHasRotation)
+        out->normal = QuadRotatedNormal((const QuadVector&)out->normal, xf->mRotation);
+    out->d = -QuadDot((const QuadVector&)out->normal, (const QuadVector&)out->pt[0]);
+    const QuadVector size(out->normal);
+    const float ax = (float)fabs((double)size.x);
+    const float ay = (float)fabs((double)size.y);
+    const float az = (float)fabs((double)size.z);
+    out->axis = QuadLargestAxis(ax, ay, az);
 }
 
 // Quad-plane transforms. The source carries flags at +0x00 and a plane vector at +0x40; the output is a transform

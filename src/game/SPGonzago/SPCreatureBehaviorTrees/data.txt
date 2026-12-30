@@ -1,3 +1,6 @@
 01468908 kArrivalDistance
 0147c190 kBehaviorFloatMax
+01581320 gBandSuccessScore
+01581330 gBandViewRange
+0158136c gBandAllyRelation
 015935a8 gSocialBandPool

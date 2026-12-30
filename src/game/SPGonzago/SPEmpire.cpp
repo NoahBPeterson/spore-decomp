@@ -625,7 +625,7 @@ struct cEmpire_s00c3_49e0 {
 
     char  FUN_00c31bf0(u32 empireID);                 // 0x00c31bf0 (ret 4)
     void* FUN_00c352f0(void* p);                      // 0x00c352f0 (ret 4)
-    void  FUN_00c34e70(Obj_s00c3_49e0* p);                       // 0x00c34e70 (ret 4)
+    void  AddPlanet(Obj_s00c3_49e0* p);                       // 0x00c34e70 (ret 4)
     int   UpdateStarGraph();                          // 0x00c349e0
     void  PickRandomPersonality();                    // 0x00c35320
     void  SetUFOKey(int* key);                        // 0x00c35740 (ret 4)
@@ -3186,7 +3186,7 @@ int cEmpire_s00c3_49e0::UpdateStarGraph()
 }
 
 // @ 0x00c34e70
-void cEmpire_s00c3_49e0::FUN_00c34e70(Obj_s00c3_49e0* p)
+void cEmpire_s00c3_49e0::AddPlanet(Obj_s00c3_49e0* p)
 {
     if (p == 0)
         return;

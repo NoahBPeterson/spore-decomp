@@ -9,7 +9,7 @@
 
 // dev size 0x20 -> retail size 0x20 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 8)
-struct hkLinearCastInput {
+struct __declspec(align(16)) hkLinearCastInput {
  public:
   hkLinearCastInput();                                                   // dev only
 

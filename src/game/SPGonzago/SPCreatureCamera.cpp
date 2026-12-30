@@ -737,7 +737,7 @@ struct cCamView {
     void FUN_00d26790();
     void Activate();
     void CalculateCameraToWorldMatrix();
-    void FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e);
+    void SetInitialCameraPositionOrientationAndPolarCoords(const Vector3* pA, const Vector4* pB, float c, float d, float e);
     Vector3 GetCurrentCameraPosition();
     Vector3 GetCurrentCameraFacing();
     void FUN_00d272e0();
@@ -3103,7 +3103,7 @@ void cCamView::CalculateCameraToWorldMatrix()
 struct AvatarSpatial { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual const Vector3& GetPosition(); virtual const Vector4& GetOrientation(); };   // +0x2c, +0x30
 struct AvatarBody { u8 mPad00[0xc0]; AvatarSpatial mSpatial; };
 // @ 0x00d26ed0
-void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e)
+void cCamView::SetInitialCameraPositionOrientationAndPolarCoords(const Vector3* pA, const Vector4* pB, float c, float d, float e)
 {
     mF1c8 = *pA;
     mA48  = *pA;

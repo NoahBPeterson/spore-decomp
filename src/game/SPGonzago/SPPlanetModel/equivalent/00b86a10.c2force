@@ -1,0 +1,18 @@
+# 0x00b86a10: c2's choices that make cl 15.00 build retail's bytes from SPPlanetModel.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 249
+swap ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 248
+swap ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 264
+swap ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 296
+swap ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 263
+swap ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 265
+swap ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 266
+order ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 5 2 < 1
+order ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 1 7 < 5
+order ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 3 36 < 34
+swap ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 281
+order ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 8 13 < 24
+order ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 8 17 < 26
+order ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 8 59 < 67
+order ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 8 52 < 68
+order ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z 10 16 < 4 < 30 < 20 < 31 < 17 < 32 < 24 < 33 < 62 < 34 < 63 < 35 < 64 < 36

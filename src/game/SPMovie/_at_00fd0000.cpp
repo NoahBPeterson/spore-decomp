@@ -754,6 +754,23 @@ short* vp6_filter_row_sse2_b(short* m, short* h, short* out)
 }
 
 
+// @ 0x00fd2870
+// The inverse transform of a block whose only coefficient is the DC one: dequantizes and rounds it, and stores it
+// in all 64 output samples.
+extern "C" void FUN_00fd2870(const short* input, const short* dequant, short* output)
+{
+    __m128i round = _mm_cvtsi32_si128(15);
+    __m128i dc = _mm_mullo_epi16(_mm_loadl_epi64((const __m128i*)input), _mm_loadl_epi64((const __m128i*)dequant));
+    dc = _mm_srai_epi16(_mm_add_epi16(dc, round), 5);
+    dc = _mm_unpacklo_epi16(dc, dc);
+    dc = _mm_unpacklo_epi32(dc, dc);
+    dc = _mm_unpacklo_epi64(dc, dc);
+
+    __m128i* rows = (__m128i*)output;
+    for (int i = 0; i < 8; ++i)
+        rows[i] = dc;
+}
+
 // 8-byte constant xored into the packed DC row (0x015b3bb0).
 extern "C" unsigned __int64 g_15b3bb0;
 

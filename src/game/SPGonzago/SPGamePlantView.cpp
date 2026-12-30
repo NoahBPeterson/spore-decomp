@@ -17,7 +17,7 @@ struct cPlant_e8d1e0_s00c3_e260 {  // defined in SPGonzago/MoreSmallFunctions.cp
 struct IUnknown_s00a0_3da0;
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
-    void FUN_00a047d0(unsigned char param2);  // 0x00a047d0
+    void Teleport(unsigned char param2);  // 0x00a047d0
 };
 struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     int Release();  // 0x00a05270
@@ -342,7 +342,7 @@ void cGamePlantView::HandleSimulationUpdate(void* pParam2, uint32_t nParam3)
 
         Creature()->mPosition = pPlant->mSpatial.GetPosition();
         Creature()->mOrientation = (const cPlantOrientation&)pPlant->mSpatial.GetOrientation();
-        ((cAnimatingCreature_s00a0_3da0*)(cPlantCreature*)Creature())->FUN_00a047d0(1);
+        ((cAnimatingCreature_s00a0_3da0*)(cPlantCreature*)Creature())->Teleport(1);
         ((cPlantViewSlots_e8d260*)this)->SetVisible(0);
     }
     UpdateEffectScale((cPlant_e8d1e0*)pPlant);

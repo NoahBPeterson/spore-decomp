@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/PlanetCameraPitch.cpp  ?UpdateCameraPitchRotation@cSPSpacePlanetCameraController@SP@@QAEXMMPAUcSPVector3@@0@Z  01019950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

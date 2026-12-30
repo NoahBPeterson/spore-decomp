@@ -206,7 +206,7 @@ struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
 };
 namespace SP {
 struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
-    void CalcMaxTravelDistance();  // 0x00ffc6d0
+    void FindInterstellarDrive();  // 0x00ffc6d0
 }; }
 float __stdcall FUN_01005c60(unsigned int);  // 0x01005c60
 using EA::Random::RandomLinearCongruential;
@@ -5006,7 +5006,7 @@ void SP::cSPSpaceTrading_s0103_eff0::PerformTrade()
     cEmpire_s0103_eff0* avatarEmpire = (cEmpire_s0103_eff0*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(GetAvatarSource_01021240()->GetAvatarEmpireID_00b1fdb0());
     if (avatarEmpire != empire && (balance > 1000 || balance < -1000))
         ((SP::cRelationshipManager*)(SP::RelationshipManager()))->RecordEvent(EmpireID::Get(avatarEmpire), EmpireID::Get(empire), (SP::eRelationshipEvents)0x526e527, 1.0f);
-    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)((cPlayerUFO*)::SP::GetUFOSimulator()))->CalcMaxTravelDistance();
+    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)((cPlayerUFO*)::SP::GetUFOSimulator()))->FindInterstellarDrive();
 }
 
 // @ 0x0103fba0
