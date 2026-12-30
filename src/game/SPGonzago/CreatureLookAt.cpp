@@ -18,9 +18,7 @@ extern const float kPi;     // 0x0157174c
 extern float gTwoPi;        // 0x0168d960
 
 float SignedAngleNormalized(const VectorValue* from, const VectorValue* to, const VectorValue* axis);   // 0x0069b760
-// The planet's surface normal, declared as SPGonzago/_at_00b7daf0_b.cpp defines it; Vec3 is the vector of this file.
-struct Vec3;
-struct cPlanetModel { Vec3* GetNormalAt(Vec3* out, const Vec3* position); };    // 0x00b7e3b0
+#include "SPGonzago/PlanetModelNormal.h"        // its Vec3 is the vector of this file
 // 0x0059aed0, declared as SPEditors/_at_00590000.cpp defines it; both types are the vector and quaternion of this file.
 struct cVec3;
 struct cQuat;
