@@ -629,7 +629,7 @@ struct cRibbonBuffer {
 };
 struct cRibbonBufferDraw { cRibbonBuffer* mpBuffer; };
 
-// @ 0x00b86a10  (a visible copy, not verified against retail; its row is with another file)
+// 0x00b86a10  (a visible copy, not verified against retail; its row is with another file)
 __declspec(noinline) void cMinimapLayer::AddCurve(Vec3Vector& path, uint32_t color)
 {
     if ((unsigned)(path.mpEnd - path.mpBegin) < 2)
@@ -776,7 +776,7 @@ __declspec(noinline) void cMinimapLayer::AddCurve(Vec3Vector& path, uint32_t col
         operator_delete__(verts.mpBegin);
 }
 
-// @ 0x00b872c0  (a visible copy, not verified against retail; its row is with another file)
+// 0x00b872c0  (a visible copy, not verified against retail; its row is with another file)
 __declspec(noinline) void cMinimapLayer::AddPath(Vec3Vector& path, uint32_t color)
 {
     if ((unsigned)(path.mpEnd - path.mpBegin) < 2)

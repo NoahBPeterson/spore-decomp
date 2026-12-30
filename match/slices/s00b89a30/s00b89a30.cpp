@@ -456,7 +456,7 @@ void cNatlBoundsBuilder::Build(TileMap* tiles)
 
 // HashTable::find, 0x00b83af0. Its row is in src/game/SPGonzago/SPPlanetModel.cpp; the compiler reads its register use from this copy.
 namespace port_00b83af0 {
-// @ 0x00b83af0
+// 0x00b83af0
 Iterator HashTable::find(const Key& key)
 {
     const unsigned c = Hash()(key);
