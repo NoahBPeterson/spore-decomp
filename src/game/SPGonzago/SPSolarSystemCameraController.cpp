@@ -3905,7 +3905,7 @@ void cSPSpacePlanetCameraController_s0101_c780::FUN_0101c780(float a1, float* a2
             float x = inv * ufo.x;
             float y = inv * ufo.y;
             float z = inv * ufo.z;
-            float half = -mWantDebugSolarPullOut * 0.5f;
+            float half = -(mWantDebugSolarPullOut * 0.5f);
             float s = sinf(half);
             Vec4_s0101_c780 rotation(s * x, s * y, s * z, cosf(half));
             float inverse[4];
@@ -3933,7 +3933,7 @@ void cSPSpacePlanetCameraController_s0101_c780::FUN_0101c780(float a1, float* a2
             float x2 = inv2 * axis.x;
             float y2 = inv2 * axis.y;
             float z2 = inv2 * axis.z;
-            float half2 = -mSolarZoomRateMax * 0.5f;
+            float half2 = -(mSolarZoomRateMax * 0.5f);
             float s2 = sinf(half2);
             Vec4_s0101_c780 rotation2(s2 * x2, s2 * y2, s2 * z2, cosf(half2));
             float inverse2[4];
