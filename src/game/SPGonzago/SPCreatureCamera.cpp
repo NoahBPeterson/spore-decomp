@@ -4035,6 +4035,15 @@ static __forceinline cSPVector3 NormalizedCopy(const Vector3& v)
     n.z = z * s;
     return n;
 }
+static __forceinline cSPVector3 Unit(const cSPVector3& v)
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y + 1e-8f);
+    cSPVector3 n;
+    n.x = s * v.x;
+    n.y = v.y * s;
+    n.z = v.z * s;
+    return n;
+}
 
 // @ 0x00d2a630
 // The standard camera's frame: keeps the reference heading level, applies the player's requests and places the eye.
@@ -4047,12 +4056,15 @@ void cCreatureCamera::UpdateCamera_StandardControl(float dt)
     ((tCamCtrl*)this)->FUN_00d209b0();
 
     if (mI1EC == 0) {
-        mReferenceHeading = Normalized(LevelPart(mReferenceHeading, NormalizedCopy(mV114)));
+        mReferenceHeading = Unit(LevelPart(mReferenceHeading, NormalizedCopy(mV114)));
     } else if (mI1EC == 1) {
-        const cSPVector3 turned = RotateTowards_00b0fd00(static_cast<const cSPVector3&>(mReferenceHeading),
-                                                         static_cast<const cSPVector3&>(mVb8),
-                                                         SseClamp(Smaller(1.0f, g_15827b0 * dt), 0.0f, 1.0f));
-        mReferenceHeading = Normalized(turned);
+        cSPVector3 r = RotateTowards_00b0fd00(static_cast<const cSPVector3&>(mReferenceHeading), static_cast<const cSPVector3&>(mVb8), SseClamp(Smaller(1.0f, g_15827b0 * dt), 0.0f, 1.0f));
+        const float s = 1.0f / sqrtf(r.x * r.x + r.z * r.z + r.y * r.y + 1e-8f);
+        _ReadWriteBarrier();
+        r.x = s * r.x;
+        r.y = r.y * s;
+        r.z = r.z * s;
+        mReferenceHeading = r;
     }
 
     ((cCamView*)this)->FUN_00d26790();
