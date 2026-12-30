@@ -961,75 +961,75 @@ extern "C" unsigned char g_01436ddc[];
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
 struct DocumentMembers_s008e2dd0 {
-    __forceinline void f(int t1003, int t1008) {
-        int t1014;
-        int t1017;
-        int t1018;
-        int t1019;
-        int t1020;
-        int t1021;
-        int t1022;
-        int t1023;
-        *(int*)((char*)(t1003)) = (int)((int)g_01436ddc);
-        ((EA::Allocator::StackAllocator*)this)->EA::Allocator::StackAllocator::StackAllocator((void*)t1008, 0xffffffffu, 0, 0, (void*)t1008);
-        *(unsigned char*)((char*)(t1003) + 44) = (unsigned char)((unsigned char)(t1008));
-        *(int*)((char*)(t1003) + 48) = (int)(t1008);
-        t1014 = (int)GetXHTMLResourceProvider();
-        *(int*)((char*)(t1003) + 52) = (int)(t1014);
-        *(int*)((char*)(t1003) + 56) = (int)(t1008);
-        *(int*)((char*)(t1003) + 60) = (int)(t1008);
-        *(int*)((char*)(t1003) + 64) = (int)(t1008);
-        *(int*)((char*)(t1003) + 68) = (int)(t1008);
-        char* op1 = (char*)(t1003) + 72;
-        *(int*)(op1) = (int)(t1008);
-        *(int*)(op1 + 4) = (int)(t1008);
-        t1017 = (int)(t1003 + (int)104);
-        *(int*)((char*)(t1003) + 96) = (int)(t1017);
-        *(int*)((char*)(t1003) + 84) = (int)(t1017);
-        *(int*)((char*)(t1003) + 80) = (int)(t1017);
-        t1018 = (int)(t1017 + (int)64);
-        *(int*)((char*)(t1003) + 88) = (int)(t1018);
-        t1019 = (int)(t1003 + (int)192);
-        *(int*)((char*)(t1003) + 184) = (int)(t1019);
-        *(int*)((char*)(t1003) + 172) = (int)(t1019);
-        *(int*)((char*)(t1003) + 168) = (int)(t1019);
-        t1020 = (int)(t1019 + (int)64);
-        *(int*)((char*)(t1003) + 176) = (int)(t1020);
-        t1021 = (int)(t1003 + (int)256);
-        *(int*)((char*)(t1021) + 4) = (int)(t1021);
-        *(int*)((char*)(t1021)) = (int)(t1021);
-        t1022 = (int)(t1003 + (int)288);
-        char* op2 = (char*)(t1003) + 280;
-        *(int*)(op2) = (int)(t1022);
-        *(int*)((char*)(t1003) + 268) = (int)(t1022);
-        *(int*)((char*)(t1003) + 264) = (int)(t1022);
-        t1023 = (int)(t1022 + (int)508);
-        *(int*)((char*)(t1003) + 272) = (int)(t1023);
-        ((EA::Allocator::LinearAllocator*)this)->Init((EA::Allocator::Block_s0092_8b00*)t1008, t1008, 0, 0, (void*)t1008);
+    __forceinline void f(int selfAddr, int zeroValue) {
+        int resourceProvider;
+        int allocatorStart1;
+        int allocatorEnd1;
+        int allocatorStart2;
+        int allocatorEnd2;
+        int listNode;
+        int listStart;
+        int listEnd;
+        *(int*)((char*)(selfAddr)) = (int)((int)g_01436ddc);
+        ((EA::Allocator::StackAllocator*)this)->EA::Allocator::StackAllocator::StackAllocator((void*)zeroValue, 0xffffffffu, 0, 0, (void*)zeroValue);
+        *(unsigned char*)((char*)(selfAddr) + 44) = (unsigned char)((unsigned char)(zeroValue));
+        *(int*)((char*)(selfAddr) + 48) = (int)(zeroValue);
+        resourceProvider = (int)GetXHTMLResourceProvider();
+        *(int*)((char*)(selfAddr) + 52) = (int)(resourceProvider);
+        *(int*)((char*)(selfAddr) + 56) = (int)(zeroValue);
+        *(int*)((char*)(selfAddr) + 60) = (int)(zeroValue);
+        *(int*)((char*)(selfAddr) + 64) = (int)(zeroValue);
+        *(int*)((char*)(selfAddr) + 68) = (int)(zeroValue);
+        char* op1 = (char*)(selfAddr) + 72;
+        *(int*)(op1) = (int)(zeroValue);
+        *(int*)(op1 + 4) = (int)(zeroValue);
+        allocatorStart1 = (int)(selfAddr + (int)104);
+        *(int*)((char*)(selfAddr) + 96) = (int)(allocatorStart1);
+        *(int*)((char*)(selfAddr) + 84) = (int)(allocatorStart1);
+        *(int*)((char*)(selfAddr) + 80) = (int)(allocatorStart1);
+        allocatorEnd1 = (int)(allocatorStart1 + (int)64);
+        *(int*)((char*)(selfAddr) + 88) = (int)(allocatorEnd1);
+        allocatorStart2 = (int)(selfAddr + (int)192);
+        *(int*)((char*)(selfAddr) + 184) = (int)(allocatorStart2);
+        *(int*)((char*)(selfAddr) + 172) = (int)(allocatorStart2);
+        *(int*)((char*)(selfAddr) + 168) = (int)(allocatorStart2);
+        allocatorEnd2 = (int)(allocatorStart2 + (int)64);
+        *(int*)((char*)(selfAddr) + 176) = (int)(allocatorEnd2);
+        listNode = (int)(selfAddr + (int)256);
+        *(int*)((char*)(listNode) + 4) = (int)(listNode);
+        *(int*)((char*)(listNode)) = (int)(listNode);
+        listStart = (int)(selfAddr + (int)288);
+        char* op2 = (char*)(selfAddr) + 280;
+        *(int*)(op2) = (int)(listStart);
+        *(int*)((char*)(selfAddr) + 268) = (int)(listStart);
+        *(int*)((char*)(selfAddr) + 264) = (int)(listStart);
+        listEnd = (int)(listStart + (int)508);
+        *(int*)((char*)(selfAddr) + 272) = (int)(listEnd);
+        ((EA::Allocator::LinearAllocator*)this)->Init((EA::Allocator::Block_s0092_8b00*)zeroValue, zeroValue, 0, 0, (void*)zeroValue);
     }
 };
 
-extern "C" int __fastcall FUN_008e2dd0(char* self, int edx_unused, int a4)
+extern "C" int __fastcall FUN_008e2dd0(char* self, int unusedEdx, int a4)
 {
-    int t1003;
-    int t1005;
-    int t1008;
-    int t1029;
-    int t1030;
-    int t1034;
-    t1003 = (int)((int)(self));
-    *(int*)((char*)(t1003)) = (int)((int)g_01436d94);
-    t1005 = (int)((int)0);
-    _InterlockedExchange((long volatile*)(((int)(t1003 + (int)4))), (long)(t1005));
-    t1008 = (int)((int)0);
-    ((DocumentMembers_s008e2dd0*)((int)(t1003 + (int)8)))->f(t1003, t1008);
-    if ((int)(a4) != t1008) {
-        t1029 = (int)(t1003);
-        t1030 = (int)((DocumentExt*)(t1029))->AppendWStr((const wchar_t*)a4, -1);
-        *(int*)((char*)(t1003) + 72) = (int)(t1030);
+    int selfAddr;
+    int zeroInit;
+    int zeroValue;
+    int appendTarget;
+    int resultString;
+    int returnSelf;
+    selfAddr = (int)((int)(self));
+    *(int*)((char*)(selfAddr)) = (int)((int)g_01436d94);
+    zeroInit = (int)((int)0);
+    _InterlockedExchange((long volatile*)(((int)(selfAddr + (int)4))), (long)(zeroInit));
+    zeroValue = (int)((int)0);
+    ((DocumentMembers_s008e2dd0*)((int)(selfAddr + (int)8)))->f(selfAddr, zeroValue);
+    if ((int)(a4) != zeroValue) {
+        appendTarget = (int)(selfAddr);
+        resultString = (int)((DocumentExt*)(appendTarget))->AppendWStr((const wchar_t*)a4, -1);
+        *(int*)((char*)(selfAddr) + 72) = (int)(resultString);
     }
-    t1034 = (int)(t1003);
-    return (int)(t1034);
+    returnSelf = (int)(selfAddr);
+    return (int)(returnSelf);
 }
 
 // @ 0x008e2ed0
