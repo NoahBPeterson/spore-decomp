@@ -1251,6 +1251,11 @@ void hkSolvePoweredChain(const hkSolverInfo_s010b8b30& info, hkVelocityAccumulat
 // temporary and lets the compiler drop the components nothing reads.
 #define HK_ALIGNED_VECTOR4 __declspec(align(16)) hkVector4
 
+static HK_FORCE_INLINE void vCopy4(hkVector4& r, const hkVector4& a)
+{
+	r.x = a.x; r.y = a.y; r.z = a.z; r.w = a.w;
+}
+
 static HK_FORCE_INLINE void vSub3(hkVector4& r, const hkVector4& a, const hkVector4& b)
 {
 	r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z;
@@ -1522,9 +1527,10 @@ static HK_FORCE_INLINE float clampMotorImpulse(hkJacobianMotorSchema_s010b8b30& 
 static HK_FORCE_INLINE float clampFrictionImpulse(hkJacobianFrictionSchema_s010b8b30& s, float impulse)
 {
 	float absImpulse = fabsf(impulse);
-	if (s.m_maxFrictionForce < absImpulse)
+	const float maxForce = s.m_maxFrictionForce;
+	if (maxForce < absImpulse)
 	{
-		float f = s.m_maxFrictionForce / absImpulse;
+		float f = maxForce / absImpulse;
 		impulse = impulse * f;
 		s.m_usedImpulseFactor = f;
 	}
@@ -1836,6 +1842,8 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobian2dFrictionSchema_s010b8b30));
 				jac = j + 2;
 				tmp += 2;
+				if (schema->m_type == 0x01)
+					state = 1;
 				break;
 			}
 
@@ -1870,9 +1878,10 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				float i0 = r1 * s->m_coupling + r0 * j[0].m_angular[1].w;
 				float i1 = r0 * s->m_coupling + r1 * j[1].m_angular[1].w;
 				float lenSq = r2 * r2 + (i0 * i0 + i1 * i1);
-				if (s->m_maxFrictionForce * s->m_maxFrictionForce < lenSq)
+				const float maxForce = s->m_maxFrictionForce;
+				if (maxForce * maxForce < lenSq)
 				{
-					float f = s->m_maxFrictionForce / sqrtf(lenSq);
+					float f = maxForce / sqrtf(lenSq);
 					i0 = f * i0;
 					i1 = f * i1;
 					r2 = f * r2;
@@ -1888,6 +1897,8 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobian3dFrictionSchema_s010b8b30));
 				jac = ja + 1;
 				tmp += 3;
+				if (schema->m_type == 0x01)
+					state = 1;
 				break;
 			}
 
@@ -2020,8 +2031,8 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 			case 0x11:          // set the masses of the body pair
 			{
 				const hkVector4* m = (const hkVector4*)jac;
-				a.m_invMasses = m[0];
-				b.m_invMasses = m[1];
+				vCopy4(a.m_invMasses, m[0]);
+				vCopy4(b.m_invMasses, m[1]);
 				jac = (hkJacobianElement_s010b8b30*)(m + 2);
 				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + schema->m_sizeOfSchema);
 				break;
