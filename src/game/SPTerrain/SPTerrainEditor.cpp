@@ -4841,7 +4841,7 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
         return false;
 
     bool dirty = false;
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 6; ++i)
         if (mDirty[i].mLeft != mDirty[i].mRight && mDirty[i].mTop != mDirty[i].mBottom) {
             EA::RectT<float>& r = mDirty[i];
             if (RectWidth(r) < 0.001953125f || RectHeight(r) < 0.001953125f)
@@ -4849,7 +4849,6 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
             else
                 dirty = true;
         }
-    }
     if (!dirty)
         return true;
     sphere->Relevel(*(void**)&elapsed, 0);
