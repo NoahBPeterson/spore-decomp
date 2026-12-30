@@ -562,7 +562,7 @@ static float cSPUITimeline_GetScreenWidth()
 
 // ---- items of slice s00e37f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool gbCardInitialised = false;                   // 0x016acc58
-bool gbBackgroundLayoutSeeded = false;            // 0x016acc5c
+static bool gbBackgroundLayoutSeeded = false;            // 0x016acc5c
 #define nullptr 0
 struct Vec4 {
     float x;
@@ -1295,28 +1295,22 @@ extern int gLineIntroTimeMS;       // 0x016acf2c  last time on the timeline, in 
 float    gEventLoadScreenBufferPercentage;
 extern int      gEventLoadIntervalMS;
 float    gMoveVerticalMarkerTimeSeconds;
-__forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
-inline float Saturate(float v)
-{
-    float one = 1.0f;
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, v
-        minss xmm0, one
-        movss v, xmm0
-    }
-    return v;
-}
 template <class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
-struct Point_s00e4_23a0 {
+struct cVector2_s00e3 {
     float x, y;
-    Point_s00e4_23a0() {}
-    Point_s00e4_23a0(float a, float b) : x(a), y(b) {}
+    cVector2_s00e3() {}
+    cVector2_s00e3(const cVector2_s00e3& o) { x = o.x; y = o.y; }
+    cVector2_s00e3(float a, float b) : x(a), y(b) {}
+    cVector2_s00e3& operator=(const cVector2_s00e3& o) { x = o.x; y = o.y; return *this; }
 };
+typedef cVector2_s00e3 Point_s00e4_23a0;
 struct Rect_s00e4_23a0 {
     float x1, y1, x2, y2;
     Rect_s00e4_23a0() {}
+    Rect_s00e4_23a0(float a, float b, float c, float d) : x1(a), y1(b), x2(c), y2(d) {}
+    Rect_s00e4_23a0(const Rect_s00e4_23a0& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    Rect_s00e4_23a0& operator=(const Rect_s00e4_23a0& o) { x1 = o.x1; y1 = o.y1; x2 = o.x2; y2 = o.y2; return *this; }
 };
 inline float Width(const Rect_s00e4_23a0& r) { return r.x2 - r.x1; }
 struct ColorRGB { float r, g, b; };
@@ -1395,6 +1389,7 @@ struct cSPUIAnimBase0 { virtual void f0(); uint32_t field_4; };
 struct cSPUIAnimBase1 { virtual void f1(); };
 struct __declspec(align(16)) cSPUIWindowAnimation : cSPUIAnimBase0, cSPUIAnimBase1 {
     Object_s00e4_23a0* mpTarget;                                    // +0x0c
+    uint32_t mData[0x1c];
     virtual void f0();
     virtual void f1();
     ~cSPUIWindowAnimation() { if (mpTarget) mpTarget->Release(); }
@@ -1406,33 +1401,26 @@ class cSPUIAnimator_s00e4_23a0 { public:
     void Update() { ((::cSPUIAnimator*)this)->Update(); }   // 0x007f63b0
 };
 struct Stopwatch_s00e4_23a0 {
-    uint32_t mStartLo, mStartHi;     // +0x00
-    uint32_t mTotalLo, mTotalHi;     // +0x08
+    uint64_t mStart;                 // +0x00
+    uint64_t mTotal;                 // +0x08
     int      mCounterType;           // +0x10
     uint64_t GetElapsedTime() { return ((EA::Stopwatch*)this)->GetElapsedTime(); }   // 0x0093a5e0
     void Restart()
     {
-        uint32_t lo, hi;
         if (mCounterType == 1) {
-            uint64_t t = __rdtsc();
-            lo = (uint32_t)t;
-            hi = (uint32_t)(t >> 32);
+            mStart = __rdtsc();
         } else {
-            uint64_t t;
-            QueryPerformanceCounter(&t);
-            lo = (uint32_t)t;
-            hi = (uint32_t)((uint64_t)t >> 32);
+            uint64_t time;
+            QueryPerformanceCounter(&time);
+            mStart = time;
         }
-        mStartHi = hi;
-        mStartLo = lo;
-        mTotalLo = 0;
-        mTotalHi = 0;
+        mTotal = 0;
     }
 };
 struct cTimelineEntry {
     char pad0[0x1c];
-    IWindow_s00e4_23a0* mpIcon;                 // +0x1c
-    IWindow_s00e4_23a0* mpBoundsWindow;         // +0x20
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpIcon;                 // +0x1c
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpBoundsWindow;         // +0x20
     char pad24[0x6d - 0x24];
     bool  mbShown;                   // +0x6d
     char pad6e[0x70 - 0x6e];
@@ -1451,24 +1439,24 @@ struct cColorPicker {
     ColorRGB GetColor_00e461c0(int index);
     void SetItemColor(int index, int selected) { ((cSPUITimeline_s00e4_5760*)this)->SetItemColor(index, selected); }   // 0x00e46210
 };
-struct WindowPairNode { void* links[4]; IWindow_s00e4_23a0* first; IWindow_s00e4_23a0* second; };
+struct WindowPairNode { void* links[4]; EA::AutoRefCount<IWindow_s00e4_23a0> first; EA::AutoRefCount<IWindow_s00e4_23a0> second; };
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode* n);                                   // 0x00921580
-struct cTimelinePanel {
+struct cTimelinePanelData {
     char pad0[0x2c];
     cSPUIAnimator_s00e4_23a0* mpAnimator;       // +0x2c
     cSPUILayout_s00e4_23a0*   mpLayout;         // +0x30
     char pad34[0x3c - 0x34];
-    IWindow_s00e4_23a0* mpClipWindow;           // +0x3c
-    IWindow_s00e4_23a0* mpScrollWindow;         // +0x40
-    IWindow_s00e4_23a0* mpMirrorWindow;         // +0x44
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpClipWindow;           // +0x3c
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpScrollWindow;         // +0x40
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpMirrorWindow;         // +0x44
     char pad48[0x54 - 0x48];
-    IWindow_s00e4_23a0* mpInvalidateWindow;     // +0x54
-    IWindow_s00e4_23a0* mpSlider;               // +0x58
-    IWindow_s00e4_23a0* mpSliderHandle;         // +0x5c
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpInvalidateWindow;     // +0x54
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpSlider;               // +0x58
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpSliderHandle;         // +0x5c
     char pad60[4];
-    IWindow_s00e4_23a0* mpFirstVisible;         // +0x64
-    IWindow_s00e4_23a0* mpLastVisible;          // +0x68
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpFirstVisible;         // +0x64
+    EA::AutoRefCount<IWindow_s00e4_23a0> mpLastVisible;          // +0x68
     char pad6c[0x88 - 0x6c];
     float mMouseX;                   // +0x88
     char pad8c[4];
@@ -1478,12 +1466,12 @@ struct cTimelinePanel {
     Point_s00e4_23a0 mSliderMax;                // +0xa0
     char pada8[0xb0 - 0xa8];
     Stopwatch_s00e4_23a0 mHoverTimer;           // +0xb0
-    char padc4[0x100 - 0xc4];
+    char padc8[0x100 - 0xc8];
     char mWindowMapHeader[4];        // +0x100
     WindowPairNode mWindowMapAnchor; // +0x104
     char pad11c[0x170 - 0x11c];
-    IWindow_s00e4_23a0** mWindowsBegin;         // +0x170
-    IWindow_s00e4_23a0** mWindowsEnd;           // +0x174
+    EA::AutoRefCount<IWindow_s00e4_23a0>* mWindowsBegin;         // +0x170
+    EA::AutoRefCount<IWindow_s00e4_23a0>* mWindowsEnd;           // +0x174
     char pad178[0x184 - 0x178];
     cTimelineEntry** mEntriesBegin;  // +0x184
     cTimelineEntry** mEntriesEnd;    // +0x188
@@ -1500,17 +1488,42 @@ struct cTimelinePanel {
     int   mTime;                     // +0x280
     int   mMode;                     // +0x284
 
+};
+struct cTimelinePanel : cTimelinePanelData {
     __forceinline bool DelayElapsed() { return mHoverTimer.GetElapsedTime() > (uint64_t)(int64_t)gEventLoadIntervalMS; }
     void Update(uint32_t dt);
 };
-inline void AssignRef(IWindow_s00e4_23a0*& dst, IWindow_s00e4_23a0* src)
+// a colour as four floats read by index, the way the colour maths does
+struct ColorFloats_s00e4_23a0 {
+    float v[4];
+    ColorFloats_s00e4_23a0(float r, float g, float b, float a) { v[0] = r; v[1] = g; v[2] = b; v[3] = a; }
+    float& operator[](int i) { return v[i]; }
+    const float& operator[](int i) const { return v[i]; }
+};
+inline ColorFloats_s00e4_23a0 operator-(const ColorFloats_s00e4_23a0& a, const ColorFloats_s00e4_23a0& b)
 {
-    if (src != dst) {
-        if (src) src->AddRef();
-        IWindow_s00e4_23a0* old = dst;
-        dst = src;
-        if (old) old->Release();
-    }
+    return ColorFloats_s00e4_23a0(a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]);
+}
+inline ColorFloats_s00e4_23a0 operator*(const ColorFloats_s00e4_23a0& a, float f)
+{
+    return ColorFloats_s00e4_23a0(a[0] * f, a[1] * f, a[2] * f, a[3] * f);
+}
+inline void FadeColor(ColorFloats_s00e4_23a0& color, const ColorFloats_s00e4_23a0& target, float t)
+{
+    const ColorFloats_s00e4_23a0 step = (target - color) * t;
+    float* const pColor = &color[0];
+    const float r = pColor[0] + step[0];
+    const float g = pColor[1] + step[1];
+    const float b = pColor[2] + step[2];
+    const float a = pColor[3] + step[3];
+    pColor[0] = r;
+    pColor[1] = g;
+    pColor[2] = b;
+    pColor[3] = a;
+}
+inline void SetWindowShadeColor(IWindow_s00e4_23a0* pWindow, const ColorRGBA& color)
+{
+    pWindow->SetShadeColor(ColorRGBAToU32((const float*)&color));
 }
 // ---- items of slice s00e423a0 end
 
@@ -3535,124 +3548,115 @@ void TimelineCards::UpdateCard()
     }
 }
 
+struct cRect_s00e3 {
+    float x0, y0, x1, y1;
+    cRect_s00e3(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
+    cRect_s00e3() {}
+    const RectF* ToRectF() const { return (const RectF*)this; }
+    cRect_s00e3& operator=(const RectF& r) { x0 = r.x0; y0 = r.y0; x1 = r.x1; y1 = r.y1; return *this; }
+    float Width() const { return x1 - x0; }
+    float Height() const { return y1 - y0; }
+    __forceinline void Scale(float s)
+    {
+        const float w = x1 - x0;
+        const float h = y1 - y0;
+        x0 *= s;
+        y0 *= s;
+        x1 = w * s + x0;
+        y1 = h * s + y0;
+    }
+};
+inline float MainWindowHeight() { WindowAreaVec4 area; const WindowAreaVec4* const p = SPUIHelpers_GetMainWindowArea(&area); return p->w - p->y; }
+inline float MainWindowWidth() { WindowAreaVec4 area; const WindowAreaVec4* const p = SPUIHelpers_GetMainWindowArea(&area); return p->z - p->x; }
+
 // @ 0x00e38450
 void TimelineCards::Layout()
 {
-    WindowAreaVec4 area;
-    SPUIHelpers_GetMainWindowArea(&area);
-    float fHeight = area.w - area.y;
+    const float fHeight = MainWindowHeight();
+    const float fWidth = MainWindowWidth();
 
-    WindowAreaVec4 area2;
-    SPUIHelpers_GetMainWindowArea(&area2);
-    float fWidth = area2.z - area2.x;
-
-    IWindow_s00e3_7f90* pBar = (IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x64d0819, true);
-    RectF* pBarRect = pBar->GetRect38();
-    float fBarHeight = pBarRect->y1 - pBarRect->y0;
-
-    RectF* pTrackRect = m_apTracks[0]->GetRect34();
-    float fAspect = (pTrackRect->x1 - pTrackRect->x0)
-                    / (pTrackRect->y1 - pTrackRect->y0);
-    float fCell = fAspect * fBarHeight;
-
-    float fStep = fWidth / (float)m_nTrackCount;
-    float fGap = fStep - fCell;
-    m_fCell = fGap;
-    if (0.0f < fGap) {
-        m_fCell = (fGap * 0.33333334f) * 2.0f;
+    float fCardHeight = cRect_s00e3(*((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x64d0819, true))->GetRect38()).Height();
+    const RectF* const pCard = m_apTracks[0]->GetRect34();
+    const float fAspect = (pCard->x1 - pCard->x0) / (pCard->y1 - pCard->y0);
+    float fCardWidth = fAspect * fCardHeight;
+    const float fStep = fWidth / (float)m_nTrackCount;
+    m_fCell = fStep - fCardWidth;
+    if (m_fCell <= 0.0f) {
+        fCardWidth = fStep;
+        fCardHeight = fStep / fAspect;
     } else {
-        fCell = fStep / fAspect;
-        fGap = fStep;
+        m_fCell = (m_fCell / 3.0f) * 2.0f;
     }
 
     for (uint32_t i = 0; i < m_nTrackCount; ++i)
-        m_apTracks[i]->SetSize68(fGap, fCell);
+        m_apTracks[i]->SetSize68(fCardWidth, fCardHeight);
 
-    IWindow_s00e3_7f90* pLine = (IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x64d0818, true);
-    RectF* pLineRect = pLine->GetRect38();
-    float fLineY0 = pLineRect->y0;
-    float fLineY1 = pLineRect->y1;
+    cRect_s00e3 frame;
+    const cRect_s00e3 line(*((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x64d0818, true))->GetRect38());
+    frame = *((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true))->GetRect38();
+    frame.y0 = line.Height() * 0.8f;
+    ((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true))->SetRect60(frame.ToRectF());
 
-    IWindow_s00e3_7f90* pFrame = (IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true);
-    RectF* pFrameRect = pFrame->GetRect38();
-    RectF frame = *pFrameRect;
-    frame.y1 = (fLineY1 - fLineY0) * 0.8f;
+    if (IsWorldLayoutFlagSet(2)) {
+        IWindow_s00e3_7f90* const pBackground = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x762350f, true);
+        if (pBackground && !gbBackgroundLayoutSeeded) {
+            gbBackgroundLayoutSeeded = true;
+            float fScale = fWidth * 0.00125f;
+            cRect_s00e3 back(*pBackground->GetRect34());
+            back.x0 *= fScale;
+            back.x1 = (back.x1 - back.x0) * fScale + back.x0;
+            fScale = fHeight * 0.0016666667f;
+            const float fBackHeight = back.Height();
+            back.y0 *= fScale;
+            back.y1 = back.y0 + fBackHeight;
+            pBackground->SetRect60(back.ToRectF());
 
-    IWindow_s00e3_7f90* pFrame2 = (IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true);
-    pFrame2->SetRect60(&frame);
+            IWindow_s00e3_7f90* const pInner = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x765e17a, true);
+            cRect_s00e3 inner;
+            float fInnerWidth = 0.0f;
+            float fInnerHeight = 0.0f;
+            if (pInner) {
+                inner = *pInner->GetRect34();
+                fInnerWidth = inner.Width() * fScale;
+                fInnerHeight = inner.Height() * fScale;
+                inner.y1 = inner.y0 + fInnerHeight;
+                inner.x1 = inner.x0 + fInnerWidth;
+                pInner->SetRect60(inner.ToRectF());
 
-    if (!IsWorldLayoutFlagSet(2))
-        return;
+                IWindow_s00e3_7f90* const pHandle = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236bd, true);
+                if (pHandle) {
+                    cRect_s00e3 handle(*pHandle->GetRect34());
+                    handle.Scale(fScale);
+                    pHandle->SetRect60(handle.ToRectF());
+                }
+            }
 
-    IWindow_s00e3_7f90* pBackground = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x762350f,
-                                                                      true);
-    if (pBackground == nullptr || gbBackgroundLayoutSeeded)
-        return;
-    gbBackgroundLayoutSeeded = true;
+            IWindow_s00e3_7f90* const pMarker = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x765e179, true);
+            if (pMarker) {
+                cRect_s00e3 marker(*pMarker->GetRect34());
+                marker.x0 = fWidth - fInnerWidth - inner.x0 - back.x0;
+                marker.x1 = marker.x0 + fInnerWidth;
+                marker.y1 = marker.y0 + fInnerHeight;
+                pMarker->SetRect60(marker.ToRectF());
 
-    float fScaleX = fHeight * 0.00125f;
-    float fScaleY = fStep * 0.0016666667f;
+                IWindow_s00e3_7f90* const pTick = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236be, true);
+                if (pTick) {
+                    cRect_s00e3 tick(*pTick->GetRect34());
+                    tick.Scale(fScale);
+                    pTick->SetRect60(tick.ToRectF());
+                }
+            }
 
-    RectF* pBackRect = pBackground->GetRect34();
-    RectF back = *pBackRect;
-    back.x1 = (pBackRect->x1 - pBackRect->x0) * fScaleX + pBackRect->x0;
-    back.y0 = pBackRect->y0 * fScaleY;
-    back.y1 = back.y0 + (pBackRect->y1 - pBackRect->y0);
-    pBackground->SetRect60(&back);
-
-    IWindow_s00e3_7f90* pInner = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x765e17a, true);
-    RectF inner = { 0.0f, 0.0f, 0.0f, 0.0f };
-    if (pInner != nullptr) {
-        RectF* pInnerRect = pInner->GetRect34();
-        inner.x0 = pInnerRect->x0;
-        inner.y0 = pInnerRect->y0;
-        inner.x1 = (pInnerRect->x1 - pInnerRect->x0) * fScaleX;
-        inner.y1 = (pInnerRect->y1 - pInnerRect->y0) * fScaleX;
-        pInner->SetRect60(&inner);
-
-        IWindow_s00e3_7f90* pHandle = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236bd,
-                                                                      true);
-        if (pHandle != nullptr) {
-            RectF* pHandleRect = pHandle->GetRect34();
-            RectF handle = *pHandleRect;
-            handle.x0 = pHandleRect->x0 * fScaleY;
-            handle.y0 = pHandleRect->y0 * fScaleY;
-            handle.x1 = (pHandleRect->x1 - pHandleRect->x0) * fScaleY + handle.x0;
-            handle.y1 = (pHandleRect->y1 - pHandleRect->y0) * fScaleY + handle.y0;
-            pHandle->SetRect60(&handle);
+            cSPUILayout* const pOverlay = m_pOverlayLayout;
+            IWindow_s00e3_7f90* const pEnd = (IWindow_s00e3_7f90*)pOverlay->FindWindowByID(0x76236bc, true);
+            if (pEnd) {
+                cRect_s00e3 end(*pEnd->GetRect34());
+                const float fEndWidth = end.Width();
+                end.x0 *= fScale;
+                end.x1 = fEndWidth * fScale + end.x0;
+                pEnd->SetRect60(end.ToRectF());
+            }
         }
-    }
-
-    IWindow_s00e3_7f90* pMarker = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x765e179,
-                                                                  true);
-    if (pMarker != nullptr) {
-        RectF* pMarkerRect = pMarker->GetRect34();
-        RectF marker = *pMarkerRect;
-        marker.y0 = pMarkerRect->y0;
-        marker.x1 = marker.x0 + fScaleY;
-        marker.y1 = marker.y0 + inner.y1;
-        pMarker->SetRect60(&marker);
-
-        IWindow_s00e3_7f90* pTick = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236be,
-                                                                    true);
-        if (pTick != nullptr) {
-            RectF* pTickRect = pTick->GetRect34();
-            RectF tick = *pTickRect;
-            tick.x0 = pTickRect->x0 * fScaleY;
-            tick.y0 = pTickRect->y0 * fScaleY;
-            tick.x1 = (pTickRect->x1 - pTickRect->x0) * fScaleY + tick.x0;
-            tick.y1 = (pTickRect->y1 - pTickRect->y0) * fScaleY + tick.y0;
-            pTick->SetRect60(&tick);
-        }
-    }
-
-    IWindow_s00e3_7f90* pEnd = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236bc, true);
-    if (pEnd != nullptr) {
-        RectF* pEndRect = pEnd->GetRect34();
-        RectF end = *pEndRect;
-        end.x0 = pEndRect->x0 * fScaleY;
-        end.x1 = (pEndRect->x1 - pEndRect->x0) * fScaleY + end.x0;
-        pEnd->SetRect60(&end);
     }
 }
 
@@ -3676,17 +3680,6 @@ cSPUIWindowAnimation_s00e3 SPUICreateWindowAnimationRotation(
 float GetElapsedSeconds();
 struct cSPUIAnimator_s00e3 {
     void AddAnimation(const cSPUIWindowAnimation_s00e3& anim, IWindow_s00e3_7f90* pWindow, int nFlag);
-};
-struct cVector2_s00e3 {
-    float x, y;
-    cVector2_s00e3() {}
-    cVector2_s00e3(const cVector2_s00e3& o) { x = o.x; y = o.y; }
-};
-struct cRect_s00e3 {
-    float x0, y0, x1, y1;
-    cRect_s00e3(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
-    float Width() const { return x1 - x0; }
-    float Height() const { return y1 - y0; }
 };
 cSPUIWindowAnimation_s00e3 SPUICreateWindowAnimationTargetPosition(
     IWindow_s00e3_7f90* pWindow, cVector2_s00e3 position, float fDuration, float fFrom, int nType);
@@ -8274,13 +8267,12 @@ void cTimelinePanel::Update(uint32_t dt)
     bool bShowed = false;
     bool bHid = false;
     bool bSliderVisible = mpSlider && (mpSlider->GetFlags() & 1);
-    int count = (int)(mEntriesEnd - mEntriesBegin);
     cTimelineEntry* pending = 0;
-    for (int i = 0; i < count; i++) {
+    for (int i = 0, count = (int)(mEntriesEnd - mEntriesBegin); i < count; ++i) {
         cTimelineEntry* e = mEntriesBegin[i];
         if (e->mpBoundsWindow) {
             Rect_s00e4_23a0 bounds;
-            ComputeWindowScreenRect((WindowAreaVec4*)&bounds, (UIWindowInterface*)e->mpBoundsWindow);
+            ComputeWindowScreenRect((WindowAreaVec4*)&bounds, (UIWindowInterface*)e->mpBoundsWindow.get());
             if (bSliderVisible && mMode != 3 && mMouseX >= bounds.x1 && bounds.x2 >= mMouseX &&
                 e->ActiveControllerIndex_0098f940())
                 {
@@ -8289,23 +8281,32 @@ void cTimelinePanel::Update(uint32_t dt)
             }
         }
         if (e->mpIcon) {
-            float left = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(e->mX, e->mY)).x;
-            float right = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(e->mX + e->mWidth, e->mY + e->mHeight)).x;
-            int what;   // 0: on screen, 1: off screen, 2: just outside the view
+            const float y = e->mY;
+            const float x = e->mX;
+            const float bottom = e->mHeight + y;
+            const float edge = e->mWidth + x;
+            Point_s00e4_23a0 span;  // left and right edge on the screen
+            span.x = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(x, y)).x;
+            span.y = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(edge, bottom)).x;
+            bool bInView;
+            bool bNearView;
             if (progress >= 1.0f) {
-                bool inView = right >= 0.0f && sScreenWidth > left;
-                bool nearView = right >= -(gEventLoadScreenBufferPercentage * sScreenWidth) &&
-                                (gEventLoadScreenBufferPercentage + 1.0f) * sScreenWidth > left;
-                what = inView ? 0 : nearView ? 2 : 1;
+                bInView = span.y >= 0.0f && sScreenWidth > span.x;
+                bNearView = span.y >= -(gEventLoadScreenBufferPercentage * sScreenWidth) &&
+                            (gEventLoadScreenBufferPercentage + 1.0f) * sScreenWidth > span.x;
+            } else if (span.y >= 0.0f && sScreenWidth * progress > span.x) {
+                bInView = true;
+                bNearView = false;
             } else {
-                what = (right >= 0.0f && sScreenWidth * progress > left) ? 0 : 1;
+                bInView = false;
+                bNearView = false;
             }
-            if (what == 0) {
+            if (bInView) {
                 if (!e->mbShown && DelayElapsed() && !bShowed) {
                     e->Show();
                     bShowed = true;
                 }
-            } else if (what == 1) {
+            } else if (!bNearView) {
                 if (e->mbShown && DelayElapsed() && !bHid) {
                     e->Hide();
                     bHid = true;
@@ -8336,31 +8337,29 @@ void cTimelinePanel::Update(uint32_t dt)
         float limit = Min(mMaxScroll, overflow);
         float scroll = mScroll;
         Point_s00e4_23a0 pos;
-        if (!(0.0f < scroll)) {
-            pos.x = mSliderMin.x;
-            pos.y = mSliderMin.y;
+        if (0.0f >= scroll) {
+            pos = mSliderMin;
         } else if (scroll >= limit) {
-            pos.x = mSliderMax.x;
-            pos.y = mSliderMax.y;
+            pos = mSliderMax;
         } else {
-            float t = (limit == mSliderMin.x) ? 0.0f : (scroll - mSliderMin.x) / (limit - mSliderMin.x);
-            t = Max(0.0f, t);
-            pos.x = (mSliderMax.x - mSliderMin.x) * t + mSliderMin.x;
-            pos.y = (mSliderMax.y - mSliderMin.y) * t + mSliderMin.y;
+            const float t = Max(0.0f, (limit != mSliderMin.x) ? (scroll - mSliderMin.x) / (limit - mSliderMin.x) : 0.0f);
+            const Point_s00e4_23a0 delta(mSliderMax.x - mSliderMin.x, mSliderMax.y - mSliderMin.y);
+            pos = Point_s00e4_23a0(delta.x * t + mSliderMin.x, delta.y * t + mSliderMin.y);
         }
-        float seconds = GetElapsedSeconds_00805080(gMoveVerticalMarkerTimeSeconds, 0, mpSlider, 2);
-        mpAnimator->AddAnimation_007f8d10(SPUICreateWindowAnimationTargetPosition_007f80d0(mpSlider, pos, seconds));
+        ((cSPUIAnimator_s00e3*)mpAnimator)->AddAnimation(
+            SPUICreateWindowAnimationTargetPosition((IWindow_s00e3_7f90*)mpSlider.get(), pos, GetElapsedSeconds(), gMoveVerticalMarkerTimeSeconds, 0),
+            (IWindow_s00e3_7f90*)mpSlider.get(), 2);
     }
 
     if (mpScrollWindow) {
-        float t = Saturate((float)dt * 0.008f);
+        float t = SseClamp01((float)dt * 0.008f);
         if (0.0f > mScroll)
-            mScroll = (-mScroll * t) * 3.0f + mScroll;
+            mScroll = ((0.0f - mScroll) * t) * 3.0f + mScroll;
         float overflow = (area.x2 - area.x1) - (clip.x2 - clip.x1);
         if (mScroll > overflow)
             mScroll = ((overflow - mScroll) * t) * 3.0f + mScroll;
         mScrollSmoothed = (mScroll - mScrollSmoothed) * t + mScrollSmoothed;
-        float d = -area.x1 - (float)RoundToInt(mScrollSmoothed);
+        float d = -area.x1 - (float)SseRoundToInt(mScrollSmoothed);
         area.x1 = d + area.x1;
         area.x2 = area.x2 + d;
         mpScrollWindow->SetLayoutArea(area);
@@ -8375,31 +8374,31 @@ void cTimelinePanel::Update(uint32_t dt)
         mpMirrorWindow->SetLayoutArea(mpScrollWindow->GetRealArea());
         for (WindowPairNode* n = (WindowPairNode*)mWindowMapAnchor.links[1]; n != &mWindowMapAnchor;
              n = (WindowPairNode*)RBTreeIncrement((RBNode*)n)) {
-            IWindow_s00e4_23a0* src = n->first;
-            IWindow_s00e4_23a0* dst = n->second;
-            if (src && dst) {
-                dst->SetLayoutArea(src->GetRealArea());
-                dst->SetFlag(1, (src->GetFlags() & 1) != 0);
+            IWindow_s00e4_23a0* const pSource = n->first;
+            IWindow_s00e4_23a0* const pTarget = n->second;
+            if (pSource && pTarget) {
+                pTarget->SetLayoutArea(pSource->GetRealArea());
+                pTarget->SetFlag(1, (pSource->GetFlags() & 1) != 0);
             }
         }
 
-        if (IWindow_s00e4_23a0* old = mpFirstVisible) { mpFirstVisible = 0; old->Release(); }
-        if (IWindow_s00e4_23a0* old = mpLastVisible) { mpLastVisible = 0; old->Release(); }
+        mpFirstVisible.Reset();
+        mpLastVisible.Reset();
         IWindow_s00e4_23a0* lastVisible = 0;
-        for (IWindow_s00e4_23a0** it = mWindowsBegin; it != mWindowsEnd; ++it) {
+        for (EA::AutoRefCount<IWindow_s00e4_23a0> *it = mWindowsBegin, *end = mWindowsEnd; it != end; ++it) {
             IWindow_s00e4_23a0* w = *it;
             if (w) {
                 if (w->GetFlags() & 1) {
                     lastVisible = w;
                     if (!mpFirstVisible)
-                        AssignRef(mpFirstVisible, w);
+                        mpFirstVisible = w;
                 } else if (!mpLastVisible) {
-                    AssignRef(mpLastVisible, lastVisible);
+                    mpLastVisible = lastVisible;
                 }
             }
         }
         if (!mpLastVisible)
-            AssignRef(mpLastVisible, lastVisible);
+            mpLastVisible = lastVisible;
 
         if (mpFirstVisible && mpLastVisible) {
             Rect_s00e4_23a0 r = mpFirstVisible->GetRealArea();
@@ -8426,32 +8425,26 @@ void cTimelinePanel::Update(uint32_t dt)
             Point_s00e4_23a0 l = mpClipWindow->ToLocalCoordinates(g);
             const Rect_s00e4_23a0& r = mpClipWindow->GetRealArea();
             float f = l.y / (r.y2 - r.y1);
-            int index;
+            cColorPicker* const pPicker = mpColorPicker;
             if (0.333f > f) {
-                mTargetColor[0][0] = ColorRGBA(mpColorPicker->GetColor_00e461c0(0), gTintAlpha);
-                index = 0;
+                mTargetColor[0][0] = ColorRGBA(pPicker->GetColor_00e461c0(0), gTintAlpha);
+                mpColorPicker->SetItemColor(0, 1);
             } else if (0.666f > f) {
-                mTargetColor[1][0] = ColorRGBA(mpColorPicker->GetColor_00e461c0(1), gTintAlpha);
-                index = 1;
+                mTargetColor[1][0] = ColorRGBA(pPicker->GetColor_00e461c0(1), gTintAlpha);
+                mpColorPicker->SetItemColor(1, 1);
             } else {
-                mTargetColor[2][0] = ColorRGBA(mpColorPicker->GetColor_00e461c0(2), gTintAlpha);
-                index = 2;
+                mTargetColor[2][0] = ColorRGBA(pPicker->GetColor_00e461c0(2), gTintAlpha);
+                mpColorPicker->SetItemColor(2, 1);
             }
-            mpColorPicker->SetItemColor(index, 1);
         }
 
-        float t = Saturate((float)dt * 0.008f);
-        for (int k = 0; k < 3; k++) {
-            ColorRGBA& cur = mTargetColor[k][1];
-            const ColorRGBA& tgt = mTargetColor[k][0];
-            cur.r = (tgt.r - cur.r) * t + cur.r;
-            cur.g = (tgt.g - cur.g) * t + cur.g;
-            cur.b = (tgt.b - cur.b) * t + cur.b;
-            cur.a = (tgt.a - cur.a) * t + cur.a;
-        }
-        w0->SetShadeColor(ColorRGBAToU32((const float*)&mTargetColor[0][1]));
-        w1->SetShadeColor(ColorRGBAToU32((const float*)&mTargetColor[1][1]));
-        w2->SetShadeColor(ColorRGBAToU32((const float*)&mTargetColor[2][1]));
+        float t = SseClamp01((float)dt * 0.008f);
+        FadeColor((ColorFloats_s00e4_23a0&)mTargetColor[0][1], (const ColorFloats_s00e4_23a0&)mTargetColor[0][0], t);
+        FadeColor((ColorFloats_s00e4_23a0&)mTargetColor[1][1], (const ColorFloats_s00e4_23a0&)mTargetColor[1][0], t);
+        FadeColor((ColorFloats_s00e4_23a0&)mTargetColor[2][1], (const ColorFloats_s00e4_23a0&)mTargetColor[2][0], t);
+        SetWindowShadeColor(w0, mTargetColor[0][1]);
+        SetWindowShadeColor(w1, mTargetColor[1][1]);
+        SetWindowShadeColor(w2, mTargetColor[2][1]);
     }
 
     int time = mTime + (int)dt;

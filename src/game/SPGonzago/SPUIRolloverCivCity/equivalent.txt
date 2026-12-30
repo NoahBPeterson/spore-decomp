@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z  00e2d6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

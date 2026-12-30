@@ -922,16 +922,14 @@ void ApplyHintsToStrokeGlyph(GlyphClass* g, int32 xScale, int32 yScale, int flag
 GlyphClass* ff_glyph_StrokeGlyph(GlyphClass* g, int32 a, int b, int c, int d)
 {
     GlyphClass* ng = New_EmptyGlyph(g->mem, 0, 0, 0, 0);
-    int16 n = g->contourCountMax * 2;
     int i, gp, np;
-    ng->contourCount = n;
-    if (n <= 8) {
+    ng->contourCount = (int16)(g->contourCountMax * 2);
+    if (ng->contourCount <= 8) {
         ng->sp = ng->spBuffer;
-        ng->ep = ng->spBuffer + 8;
+        ng->ep = ng->sp + 8;
     } else {
-        int16* arr = (int16*)tsi_AllocMem(ng->mem, n * 4);
-        ng->sp = arr;
-        ng->ep = arr + n;
+        ng->sp = (int16*)tsi_AllocMem(ng->mem, ng->contourCount * 2 * sizeof(int16));
+        ng->ep = ng->sp + ng->contourCount;
     }
     ng->ep[0] = 0;
     ng->sp[0] = 0;

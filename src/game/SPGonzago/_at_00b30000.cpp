@@ -1054,7 +1054,6 @@ struct cSpatialProxy
 };
 Matrix33&   Matrix3FromQuaternion(Matrix33& out, const Quaternion& q);        // 0x0059c190
 Quaternion& QuaternionFromMatrix33(Quaternion& out, const Matrix33& m, float w); // 0x00472b80
-void        FUN_00b3d8d0(float* out, void* a, void* b, float x, float y, float z);
 void        FUN_00b3d8d0(cSPVector3* out, const cSPVector3& a, const cSPVector3& b, cSPVector3 c);
 bool        FUN_0059ab70(float* v);
 void        eastl_vector_insert(void* vec, void* pos, int size);              // 0x011e0744
@@ -7137,37 +7136,42 @@ void* C101::M_d8c0()
     return this;
 }
 
-// @ 0x00b3d8d0
-void __cdecl FUN_00b3d8d0(float* out, float* b, float* c, float p4, float p5, float p6)
+static __forceinline cSPVector3 Subtract_s00b3d8d0(cSPVector3 a, const cSPVector3& b)
 {
-    float c0 = c[0], c1 = c[1], c2 = c[2];
-    float f1 = c0 - b[0];
-    float f2 = c1 - b[1];
-    float f3 = c2 - b[2];
-    p4 = p4 - c0;
-    p5 = p5 - c1;
-    p6 = p6 - c2;
-    float f4 = p6 * f2 - p5 * f3;
-    f2 = p5 * f1 - p4 * f2;
-    f3 = p4 * f3 - p6 * f1;
-    // The original sums the three squares on the x87 (24-bit mantissa, extended exponent, i.e. the
-    // device-thread FPCW) and takes fsqrt/fdivrp there; volatile doubles keep MSVC on the x87 path.
-    // In the float range sqrtf/1.0f reproduce fsqrt/fdivrp exactly; outside it the sqrt is scaled by
-    // a power of two so it still rounds to 24 bits before the reciprocal.
-    volatile double v4 = f4, v3 = f3, v2 = f2;
-    double d = v2 * v2 + v3 * v3 + v4 * v4;
-    float inv;
-    if (d >= 1.17549435e-38 && d <= 3.4028234663852886e38) {
-        inv = 1.0f / sqrtf((float)d);
-    } else {
-        double fwd = (d > 3.4028234663852886e38) ? 1.2621774483536189e-29
-                                                 : 3.402823669209385e38;
-        double sf = (float)(sqrt(d) * fwd);
-        inv = (float)((1.0 / sf) * fwd);
-    }
-    out[0] = inv * f4;
-    out[1] = f3 * inv;
-    out[2] = f2 * inv;
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    return a;
+}
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Cross_s00b3d8d0(const cSPVector3& a, const cSPVector3& b)
+{
+    const cSPVector3 r(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    return r;
+}
+static __forceinline float LengthSquared_s00b3d8d0(const cSPVector3& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
+static __forceinline void Store_s00b3d8d0(cSPVector3& to, const rw::math::fpu::Vector3Template<float, 0>& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+static __forceinline void Divide_s00b3d8d0(cSPVector3& v, float divisor)
+{
+    const float scale = 1.0f / divisor;
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+
+// Unit normal of the triangle a, b, c.
+// @ 0x00b3d8d0
+void __cdecl FUN_00b3d8d0(cSPVector3* out, const cSPVector3& a, const cSPVector3& b, cSPVector3 c)
+{
+    const cSPVector3 edge = Subtract_s00b3d8d0(b, a);
+    c = Subtract_s00b3d8d0(c, b);
+    Store_s00b3d8d0(c, Cross_s00b3d8d0(edge, c));
+    Divide_s00b3d8d0(c, (float)sqrt(LengthSquared_s00b3d8d0(c)));
+    Store_s00b3d8d0(*out, c);
 }
 
 // ---- items of slice s00b3dfa0: planet-model geometry helpers
@@ -7227,91 +7231,102 @@ struct Contact_s00b3dfa0 {
 void FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6);  // 0x00b3e620
 void FUN_00b55680(void* obj, int a, int b);                               // 0x00b55680
 
-// @ 0x00b3dfa0
-float FUN_00b3dfa0(const Vector3_s00b3dfa0* p1, const Vector3_s00b3dfa0* p2, const Vector3_s00b3dfa0* p3, const Vector3_s00b3dfa0* p4,
-                   Vector3_s00b3dfa0* out1, Vector3_s00b3dfa0* out2)
+static __forceinline cSPVector3 Add_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Subtract_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Multiply_s00b3dfa0(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static __forceinline void Store_s00b3dfa0(cSPVector3& to, const rw::math::fpu::Vector3Template<float, 0>& from)
 {
-    float d1x = p2->x - p1->x, d1y = p2->y - p1->y, d1z = p2->z - p1->z;
-    float d2x = p4->x - p3->x, d2y = p4->y - p3->y, d2z = p4->z - p3->z;
-    float rx = p1->x - p3->x, ry = p1->y - p3->y, rz = p1->z - p3->z;
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+// The dot products differ only in the order retail adds the three terms.
+static __forceinline float DotZYX_s00b3dfa0(rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b)
+{
+    const float t = a.z * b.z + a.y * b.y;
+    return t + a.x * b.x;
+}
+static __forceinline float DotZXY_s00b3dfa0(rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b)
+{
+    float t = a.z * b.z;
+    t += a.x * b.x;
+    t += a.y * b.y;
+    return t;
+}
+static __forceinline float DotXZY_s00b3dfa0(rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b)
+{
+    const float t = a.x * b.x + a.z * b.z;
+    return t + a.y * b.y;
+}
 
-    float A = d1z * d1z + d1x * d1x + d1y * d1y;
-    float B = d2z * d1z + d2y * d1y + d2x * d1x;
-    float C = d2z * d2z + d2y * d2y + d2x * d2x;
-    float D = rz * d1z + ry * d1y + rx * d1x;
-    float E = rz * d2z + ry * d2y + rx * d2x;
+// Distance between the segments start1-end1 and start2-end2; stores the closest point on each.
+// @ 0x00b3dfa0
+float FUN_00b3dfa0(const cSPVector3* start1, const cSPVector3* end1, const cSPVector3* start2, const cSPVector3* end2,
+                   cSPVector3* closest1, cSPVector3* closest2)
+{
+    const float kSmall = 1.52587890625e-05f;
+    const cSPVector3 u = Subtract_s00b3dfa0(*end1, *start1);
+    const cSPVector3 v = Subtract_s00b3dfa0(*end2, *start2);
+    const cSPVector3 w = Subtract_s00b3dfa0(*start1, *start2);
+    const float a = DotZXY_s00b3dfa0(u, u);
+    const float b = DotZYX_s00b3dfa0(u, v);
+    const float c = DotZYX_s00b3dfa0(v, v);
+    const float d = DotZYX_s00b3dfa0(u, w);
+    const float e = DotZYX_s00b3dfa0(v, w);
+    const float D = a * c - b * b;
+    float sc, sN, sD = D;    // sc = sN / sD
+    float tc, tN, tD = D;    // tc = tN / tD
 
-    float denom = C * A - B * B;
-
-    float sNum = 0.0f, sDen = denom, tNum = E, tDen = C;
-
-    if (denom >= DAT_01461154) {
-        float s1 = E * B - D * C;
-        if (s1 >= 0.0f) {
-            sNum = s1;
-            tNum = E * A - D * B;
-            if (denom < s1) {
-                sNum = denom;
-                tNum = E + B;
-                tDen = C;
-            }
-        } else {
-            sNum = 0.0f;
-            tNum = E;
-            tDen = C;
-        }
+    if (D < kSmall) {        // almost parallel: use start1
+        sN = 0.0f;
+        sD = 1.0f;
+        tN = e;
+        tD = c;
     } else {
-        sNum = 0.0f;
-        sDen = 1.0f;
-        tNum = E;
-        tDen = C;
+        sN = b * e - c * d;
+        tN = a * e - b * d;
+        if (sN < 0.0f) {
+            sN = 0.0f;
+            tN = e;
+            tD = c;
+        } else if (sN > sD) {
+            sN = sD;
+            tN = e + b;
+            tD = c;
+        }
     }
 
-    // The original branches to its clamp block from two places; a flag keeps the same control flow
-    // without any jump statement.
-    bool doClamp = false;
-    if (tNum >= 0.0f) {
-        if (tNum > tDen) {
-            sNum = B - D;
-            tNum = tDen;
-            doClamp = true;
-        }
-    } else {
-        sNum = -D;
-        tNum = 0.0f;
-        doClamp = true;
-    }
-    if (doClamp) {
-        if (sNum >= 0.0f) {
-            float old = sDen;
-            sDen = A;
-            if (A < sNum) {
-                sNum = old;
-                sDen = old;
-            }
+    if (tN < 0.0f) {
+        tN = 0.0f;
+        if (-d < 0.0f) {
+            sN = 0.0f;
+        } else if (-d > a) {
+            sN = sD;
         } else {
-            sNum = 0.0f;
+            sN = -d;
+            sD = a;
+        }
+    } else if (tN > tD) {
+        tN = tD;
+        if (-d + b < 0.0f) {
+            sN = 0.0f;
+        } else if (-d + b > a) {
+            sN = sD;
+        } else {
+            sN = -d + b;
+            sD = a;
         }
     }
 
-    float s = (fabsf(sNum) >= DAT_01461154) ? sNum / sDen : 0.0f;
-    float t = (fabsf(tNum) >= DAT_01461154) ? tNum / tDen : 0.0f;
+    sc = fabsf(sN) < kSmall ? 0.0f : sN / sD;
+    tc = fabsf(tN) < kSmall ? 0.0f : tN / tD;
 
-    if (out1) {
-        out1->x = p1->x + d1x * s;
-        out1->y = d1y * s + p1->y;
-        out1->z = p1->z + d1z * s;
-    }
-    if (out2) {
-        out2->x = p3->x + d2x * t;
-        out2->y = p3->y + d2y * t;
-        out2->z = p3->z + d2z * t;
-    }
-
-    float ex = (d1x * s + rx) - d2x * t;
-    float ey = (d1y * s + ry) - d2y * t;
-    float ez = (d1z * s + rz) - d2z * t;
-    return sqrtf(ey * ey + (ez * ez + ex * ex));
+    const cSPVector3 between = Subtract_s00b3dfa0(Add_s00b3dfa0(w, Multiply_s00b3dfa0(u, sc)), Multiply_s00b3dfa0(v, tc));
+    if (closest1)
+        Store_s00b3dfa0(*closest1, Add_s00b3dfa0(*start1, Multiply_s00b3dfa0(u, sc)));
+    if (closest2)
+        Store_s00b3dfa0(*closest2, Add_s00b3dfa0(*start2, Multiply_s00b3dfa0(v, tc)));
+    return (float)sqrt(DotXZY_s00b3dfa0(between, between));
 }
 
 // Vector helpers of the sphere contact below.

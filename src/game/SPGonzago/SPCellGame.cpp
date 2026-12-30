@@ -42,6 +42,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include <string.h>
 #include "cSPVector3.h"
 #include "SP/cCellUI.h"
+#include "SP/cHealthUI.h"
 #define STANDIN_CELLMISSION
 #include "SPGonzago/StandInCallees.h"
 #include "SP/cCollectableItems.h"
@@ -62,6 +63,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/GonzagoSystems.h"
 #include "SP/SpeciesManagerTypes.h"
 #include "SPGonzago/GonzagoPhysicsHelpers.h"
+#include "SPGonzago/CellCollisionParts.h"
 #include "cSPTransform.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -1786,24 +1788,6 @@ struct EaterInfo {
     char pad00[0x10];
     unsigned mState;                // 0x10
 };
-static inline CellInfoList* CellListFor(int handle)
-{
-    cCell* cell = (cCell*)gspCellGame_s00e6_cbd0->mCells.Get(handle);
-    if (cell->mKey.a == 0)
-        return 0;
-    return (CellInfoList*)FindCellInfo(cell->mKey);
-}
-static inline bool CellListHasValue(int handle, int value)
-{
-    CellInfoList* list = CellListFor(handle);
-    if (list == 0)
-        return false;
-    for (int j = 0; j < list->mCount; j++) {
-        if ((int)list->mEntries[j].mType == value)
-            return true;
-    }
-    return false;
-}
 static inline unsigned EaterState(int a2)
 {
     return ((EaterInfo*)FUN_00e52910_00e52910(a2))->mState;
@@ -6524,125 +6508,132 @@ void FUN_00e57fd0(int param_1)
   SP::sSetFadeOrVisible(g2, *(float*)(param_1 + 0x18));
 }
 
-// @ 0x00e582c0
-void FUN_00e582c0(int param_1, float param_2)
+namespace HealthDisplay {
+inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+inline cSPVector3 Sum(const cSPVector3& a, cSPVector3 b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline rw::math::fpu::Vector3Template<float, 0> Scaled(const cSPVector3& v, float scale)
 {
-  float d, en, cap, cur, g, a0, a1, a2, o0, o1, v;
-  float* ph;
-  float* pe;
-  char* cell;
-  bool enUp, gPos;
-  EA::UTFWin::IWindow* w;
+    rw::math::fpu::Vector3Template<float, 0> scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+}
 
-  if (*(char*)(gCellGame + 0x5169) == 1) {
-    SP::sDestroyHealthUI(param_1);
-    return;
-  }
-
-  d = param_2 * SP::kFlFour;                 // param_2 * 4.0
-  ph = (float*)(param_1 + 0x2c);           // blinking-threshold slot
-  *ph = *ph - d;
-  if (*ph < kf1485378) *ph = kf1485378;    // clamp threshold to [0,1]
-  if (*ph > kf1485720) *ph = kf1485720;
-
-  cell = (char*)((CellPool*)&gspCellGame->mCells)->Get(*(unsigned int*)(param_1 + 4));
-  if (cell == 0) {
-    pe = (float*)(param_1 + 0x20);         // energy slot
-    *pe = *pe - d;
-    if (*(char*)(param_1 + 0x30) != 0) {
-      if (!(*ph > *pe)) ph = pe;
-      *pe = *ph;
+// Moves a cell's health bar towards its health, fades its damage and healing parts, and places it on the screen. The
+// display goes away with its cell or once it has faded out.
+// @ 0x00e582c0
+void FUN_00e582c0(SP::cHealthUI* ui, float dt)
+{
+    if (*(char*)(gCellGame + 0x5169) == 1) {
+        SP::sDestroyHealthUI((int)ui);
+        return;
     }
-    FUN_00e57fd0(param_1);
-    if (!(*pe > kf1485378)) SP::sDestroyHealthUI(param_1);
-    return;
-  }
+    char* cell;
+    {
+        const float step = dt * 4.0f;
+        ui->showName -= step;
+        ui->showName = SseClamp01(ui->showName);
+        cell = (char*)((CellPool*)&gspCellGame->mCells)->Get(ui->idCell);
+        if (!cell) {
+            ui->fade -= step;
+            if (ui->hasName)
+                ui->fade = HealthDisplay::Larger(ui->showName, ui->fade);
+            FUN_00e57fd0((int)ui);
+            if (0.0f >= ui->fade)
+                SP::sDestroyHealthUI((int)ui);
+            return;
+        }
 
-  cap = (float)*(int*)(cell + 0x244) * gCellSixth;   // capacity = max * 1/6
-  cur = *(float*)(param_1 + 8);
-  *(float*)(param_1 + 0xc) = cap;
-  if (cur < cap) {
-    *(float*)(param_1 + 0x14) = cap;
-    *(float*)(param_1 + 0x1c) = cap;
-  }
-  if (*(float*)(param_1 + 0x28) > kf1485378) {      // death timer counts down
-    *(float*)(param_1 + 0x28) = *(float*)(param_1 + 0x28) - param_2;
-  } else {
-    en = *(float*)(param_1 + 0x20);
-    pe = (float*)(param_1 + 0x20);
-    enUp = (kf1485720 > en && cur != cap);
-    if (!enUp) {
-      if (cur < cap) {
-        if (*(float*)(param_1 + 0x10) > kf1485378)
-          *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) - d);
-        if (*(float*)(param_1 + 0x18) >= kf1485720) {
-          v = param_2 * SP::kFlTwo + *(float*)(param_1 + 8);
-          *(float*)(param_1 + 8) = v;
-          if (*(float*)(param_1 + 0xc) <= v) *(float*)(param_1 + 8) = *(float*)(param_1 + 0xc);
-        } else {
-          *(float*)(param_1 + 0x18) = FUN_005a6e00(*(float*)(param_1 + 0x18) + d);
+        const float target = (float)*(int*)(cell + 0x244) * gCellSixth;
+        ui->target = target;
+        if (target > ui->current) {
+            ui->damage = target;
+            ui->healing = target;
         }
-      } else if (cur == cap) {
-        if (*(float*)(param_1 + 0x18) > kf1485378 && *(float*)(param_1 + 0x1c) > cur) {
-          *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) - param_2);
-        } else if (*(float*)(param_1 + 0x24) > kf1485378) {
-          if (kf1485720 > en) {
-            enUp = true;
-          } else {
-            *(float*)(param_1 + 0x24) = *(float*)(param_1 + 0x24) - param_2;
-          }
-        } else {
-          *pe = en - d;
-          if (*(char*)(param_1 + 0x30) != 0) {
-            if (!(*ph > *pe)) ph = pe;
-            *pe = *ph;
-          }
-          if (!(*pe > kf1485378)) { SP::sDestroyHealthUI(param_1); return; }
+        if (ui->prehold > 0.0f) {
+            ui->prehold -= dt;
+        } else if (1.0f > ui->fade && ui->current != ui->target) {
+            ui->fade += step;
+            ui->fade = FUN_005a6e00(ui->fade);
+            if (ui->hasName)
+                ui->fade = HealthDisplay::Larger(ui->showName, ui->fade);
+        } else if (ui->target > ui->current) {
+            if (ui->fadeDamage > 0.0f) {
+                ui->fadeDamage -= step;
+                ui->fadeDamage = FUN_005a6e00(ui->fadeDamage);
+            }
+            if (1.0f > ui->fadeHealing) {
+                ui->fadeHealing += step;
+                ui->fadeHealing = FUN_005a6e00(ui->fadeHealing);
+            } else {
+                ui->current += dt * 2.0f;
+                if (ui->current >= ui->target)
+                    ui->current = ui->target;
+            }
+        } else if (ui->current > ui->target) {
+            bool healingFaded = true;
+            if (ui->fadeHealing > 0.0f) {
+                ui->fadeHealing -= step;
+                ui->fadeHealing = FUN_005a6e00(ui->fadeHealing);
+                healingFaded = false;
+            }
+            if (1.0f > ui->fadeDamage && ui->damage > ui->current) {
+                ui->fadeDamage += step;
+                ui->fadeDamage = FUN_005a6e00(ui->fadeDamage);
+            } else {
+                ui->fadeDamage = 1.0f;
+                if (healingFaded) {
+                    ui->current -= dt * 2.0f;
+                    if (ui->target >= ui->current)
+                        ui->current = ui->target;
+                }
+            }
+        } else if (ui->current == ui->target) {
+            if (ui->fadeHealing > 0.0f && ui->healing > ui->current) {
+                ui->fadeDamage -= dt;
+                ui->fadeDamage = FUN_005a6e00(ui->fadeDamage);
+            } else if (ui->hold > 0.0f) {
+                if (1.0f > ui->fade) {
+                    ui->fade += step;
+                    ui->fade = FUN_005a6e00(ui->fadeHealing);  // fadeHealing, not fade: the original does this
+                    if (ui->hasName)
+                        ui->fade = HealthDisplay::Larger(ui->showName, ui->fade);
+                } else {
+                    ui->hold -= dt;
+                }
+            } else {
+                ui->fade -= step;
+                if (ui->hasName)
+                    ui->fade = HealthDisplay::Larger(ui->showName, ui->fade);
+                if (0.0f >= ui->fade) {
+                    SP::sDestroyHealthUI((int)ui);
+                    return;
+                }
+            }
         }
-      } else {                                   // cur > cap
-        g = *(float*)(param_1 + 0x18);
-        gPos = false;
-        if (g > kf1485378) {
-          *(float*)(param_1 + 0x18) = FUN_005a6e00(g - d);
-          gPos = true;
-        }
-        if (*(float*)(param_1 + 0x10) >= kf1485720 || *(float*)(param_1 + 0x14) <= cur) {
-          *(float*)(param_1 + 0x10) = kf1485720;
-          if (!gPos) {
-            v = *(float*)(param_1 + 8) - param_2 * SP::kFlTwo;
-            *(float*)(param_1 + 8) = v;
-            if (v <= *(float*)(param_1 + 0xc)) *(float*)(param_1 + 8) = *(float*)(param_1 + 0xc);
-          }
-        } else {
-          *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) + d);
-        }
-      }
     }
-    if (enUp) {
-      // energy rises toward 1.0 (clamped)
-      *pe = en + d;
-      *pe = FUN_005a6e00(*pe);
-      if (*(char*)(param_1 + 0x30) != 0) {
-        if (!(*ph > *pe)) ph = pe;
-        *pe = *ph;
-      }
+    {
+        const cSPTransform& transform = ((const SP::cSPCell*)cell)->mTransform;
+        cSPVector3 position;
+        if (SP::sGetSizeRatioToScreen((int)cell) == 4) {
+            position = transform.mTranslation;
+        } else {
+            const float scale = transform.mScale;
+            const float axisX = gCellAxisY[0], axisY = gCellAxisY[1], axisZ = gCellAxisY[2];
+            const cSPVector3 up(scale * axisX, scale * axisY, scale * axisZ);
+            const cSPVector3 offset(HealthDisplay::Scaled(up, 0.8f));
+            const cSPVector3 above(HealthDisplay::Sum(transform.mTranslation, offset));
+            position.x = above.x;
+            position.y = above.y;
+            position.z = above.z;
+        }
+        float x, y;
+        SP::sGetScreenPosition(&position.x, &x, &y);
+        ((cSPUILayout_s00e5_77a0*)ui->layout)->FindWindowByID(0x93310e4a, 1)->SetPosition(x, y);
+        FUN_00e57fd0((int)ui);
     }
-  }
-
-  if (SP::sGetSizeRatioToScreen((int)cell) == 4) {
-    a0 = *(float*)(cell + 0x4c);
-    a1 = *(float*)(cell + 0x50);
-    a2 = *(float*)(cell + 0x54);
-  } else {
-    v = *(float*)(cell + 0x58);
-    a0 = *(float*)(cell + 0x4c) + (gCellAxisY[0] * v) * gkSettleTime;
-    a1 = *(float*)(cell + 0x50) + (gCellAxisY[1] * v) * gkSettleTime;
-    a2 = *(float*)(cell + 0x54) + (gCellAxisY[2] * v) * gkSettleTime;
-  }
-  SP::sGetScreenPosition(&a0, &o0, &o1);
-  w = ((cSPUILayout_s00e5_77a0*)*(cSPUILayout_s00e5_77a0**)(param_1 + 0x34))->FindWindowByID(0x93310e4a, 1);
-  w->SetPosition(o0, o1);
-  FUN_00e57fd0(param_1);
 }
 
 extern "C" float k1440f84;                // 0x01440f84  1/6
@@ -6682,7 +6673,7 @@ void sUpdateHealthUIs(float dt)
   int it = HealthUIs_s00e58730().Begin();
   char* c = (char*)HealthUIs_s00e58730().Next(&it);
   while (c != 0) {
-    FUN_00e582c0((int)c, dt);
+    FUN_00e582c0((SP::cHealthUI*)c, dt);
     c = (char*)HealthUIs_s00e58730().Next(&it);
   }
 }
@@ -11392,84 +11383,106 @@ __declspec(noinline) bool CellWantsPlayerEffect(cCell_s00e7_3f60* cell)
     return false;
 }
 
-// @ 0x00e6b5d0
-void FUN_00e6b5d0(float* out, const float* pos, void* cell)
+namespace ClosestSurface {
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+
+inline float Square(float f) { return f * f; }
+inline void Set(cSPVector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+inline RwVector3 Scaled(const cSPVector3& v, float scale)
 {
-    float l30 = pos[0] - F(cell, 0x4c);
-    float l2c = pos[1] - F(cell, 0x50);
-    float l28 = pos[2] - F(cell, 0x54);
-    float inv = (float)(1.0 / sqrt((double)(l30 * l30 + (l2c * l2c + l28 * l28)) + (double)gEpsilon));
-    float l18 = inv * l30;
-    float l34 = F(cell, 0x58);
-    float l14 = l2c * inv;
-    float l10 = l28 * inv;
+    RwVector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+inline RwVector3 Sum(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    return cSPVector3(x, y, z);
+}
+inline float LengthSquared(const cSPVector3& v) { return Square(v.x) + Square(v.y) + Square(v.z); }
+inline float Length(const cSPVector3& v) { return sqrtf(LengthSquared(v)); }
+inline cSPVector3 Normalized(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(LengthSquared(v) + 1e-8f)); }
+// The same for a vector passed by value; retail keeps a copy of the offset in the loop.
+inline cSPVector3 NormalizedCopy(cSPVector3 v) { return Scaled(v, 1.0f / sqrtf(LengthSquared(v) + 1e-8f)); }
+inline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }
 
-    if (I(cell, 0x248) == 0) {
-        out[0] = F(cell, 0x4c) + l18 * l34;
-        out[1] = F(cell, 0x50) + l14 * l34;
-        out[2] = F(cell, 0x54) + l10 * l34;
-        return;
+inline void Rotate(cSPVector3& v, const cSPMatrix3& m)
+{
+    const cSPVector3 rotated(m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z,
+                             m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z,
+                             m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z);
+    v.x = rotated.x;
+    v.y = rotated.y;
+    v.z = rotated.z;
+}
+inline void TransformPoint(const cSPTransform& transform, cSPVector3& point)
+{
+    if (transform.mFlags & cSPTransform::kHasRotation)
+        Rotate(point, transform.mRotation);
+    const float scale = transform.mScale;
+    const float z = point.z * scale;
+    const float y = point.y * scale;
+    const float x = point.x * scale;
+    Set(point, x, y, z);
+    const cSPVector3& offset = transform.mTranslation;
+    Set(point, offset.x + point.x, offset.y + point.y, offset.z + point.z);
+}
+inline cSPVector3 PositionOf(const cCollPart& part) { return part.position; }
+}
+
+// The point on the surface of `cell` that is closest to `position`: on the nearest of its model's collision spheres of
+// kind 12, or on the cell's own sphere when it has no model or no such part.
+// @ 0x00e6b5d0
+cSPVector3 FUN_00e6b5d0(const cSPVector3& position, SP::cSPCell* cell)
+{
+    using namespace ClosestSurface;
+    const cSPVector3 direction = Normalized(Difference(position, cell->mTransform.mTranslation));
+    const float cellRadius = cell->mTransform.mScale;
+    if (!I(cell, 0x248))
+        return Sum(cell->mTransform.mTranslation, Scaled(direction, cellRadius));
+    const ResourceKey& modelKey = *(const ResourceKey*)((char*)cell + 0xfc);
+    if (modelKey.instanceID == 0)
+        return Sum(cell->mTransform.mTranslation, Scaled(direction, cellRadius));
+
+    const cPartSet* set = (const cPartSet*)GetCellResource(modelKey);
+    cSPVector3 closestPoint;
+    float closestDistance = 10000.0f;
+    int closest = -1;
+    const int count = set->count;
+    for (int i = 0; i < count; ++i) {
+        const cCollPart& part = set->parts[i];
+        if (part.kind != 0xc)
+            continue;
+        cSPVector3 center(PositionOf(part));
+        float radius = part.radius;
+        TransformPoint(cell->mTransform, center);
+        radius *= cell->mTransform.mScale;
+        const float distance = Larger(0.0f, Length(Difference(position, center)) - radius);
+        if (closestDistance > distance) {
+            closest = i;
+            closestDistance = distance;
+            const cSPVector3 offset = Difference(position, center);
+            const cSPVector3 surface = Sum(center, Scaled(NormalizedCopy(offset), radius));
+            closestPoint.x = surface.x;
+            closestPoint.y = surface.y;
+            closestPoint.z = surface.z;
+        }
     }
-    if (I(cell, 0xfc) == 0) {
-        out[0] = l18 * l34 + F(cell, 0x4c);
-        out[1] = F(cell, 0x50) + l14 * l34;
-        out[2] = F(cell, 0x54) + l10 * l34;
-        return;
-    }
-
-    int* set = GetCellResource(*(ResourceKey*)((char*)cell + 0xfc));
-    int* end = set + 5;
-    float best = gFar;
-    int bestIdx = -1;
-    if (set[0] > 0) {
-        int idx = 0;
-        float* e = (float*)end;
-        do {
-            if (I(set, 8 + idx * 0x48) == 0xc) {
-                float a = F(set, 0x0c + idx * 0x48);
-                float b = F(set, 0x10 + idx * 0x48);
-                float c = F(set, 0x14 + idx * 0x48);
-                float ra = F(set, 0x3c + idx * 0x48);
-                if ((B_s00e6_b370(cell, 0x48) & 2) != 0) {
-                    float na = F(cell, 0x74) * c + F(cell, 0x68) * b + F(cell, 0x5c) * a;
-                    float nb = F(cell, 0x60) * a + F(cell, 0x78) * c + F(cell, 0x6c) * b;
-                    float nc = F(cell, 0x64) * a + F(cell, 0x7c) * c + F(cell, 0x70) * b;
-                    a = na; b = nb; c = nc;
-                }
-                float scale = F(cell, 0x58);
-                ra = F(set, 0x3c + idx * 0x48) * scale;
-                a = F(cell, 0x4c) + a * scale;
-                b = F(cell, 0x50) + b * scale;
-                c = F(cell, 0x54) + c * scale;
-
-                float dx = pos[0] - a;
-                float dy = pos[1] - b;
-                float dz = pos[2] - c;
-                float dist = (float)sqrt((double)(dx * dx + (dy * dy + dz * dz)));
-                float d = 0.0f;
-                float* sel = (float*)&d;
-                if (dist - ra > 0.0f)
-                    sel = (float*)&pos;      // choose the position itself
-                float score = *sel;
-                if (score < best) {
-                    float invd = (float)(1.0 / sqrt((double)(dx * dx + (dy * dy + dz * dz)) + (double)gEpsilon));
-                    bestIdx = idx;
-                    best = score;
-                    out[0] = invd * dx * ra + a;
-                    out[1] = invd * dy * ra + b;
-                    out[2] = invd * dz * ra + c;
-                }
-            }
-            idx++;
-            e += 0x12;
-        } while (idx < set[0]);
-        if (bestIdx != -1)
-            return;
-    }
-
-    out[0] = l18 * l34 + F(cell, 0x4c);
-    out[1] = F(cell, 0x50) + l14 * l34;
-    out[2] = F(cell, 0x54) + l10 * l34;
+    if (closest == -1)
+        return Sum(Scaled(direction, cellRadius), cell->mTransform.mTranslation);
+    return closestPoint;
 }
 
 // @ 0x00e6b9b0
@@ -11522,12 +11535,11 @@ void sUpdateElectricRibbonEffect(void* world, cIVisualEffect** ppEffect, void* c
     FUN_00e68000((int)fx, a5, (cSPTransform_s00e6_7890*)&xf);
 
     Vector3f pos(xf.mTranslation[0], xf.mTranslation[1], xf.mTranslation[2]);
-    Vector3f out;
-    FUN_00e6b5d0(&out.x, &pos.x, cell);
+    const cSPVector3 surface = FUN_00e6b5d0((const cSPVector3&)pos, (SP::cSPCell*)cell);
     Vector3f pts[21];
     for (int i = 0; i <= 20; ++i) {
         float t = (float)i * 0.05f;
-        const Vector3f point = (out - pos) * t + pos;
+        const Vector3f point = ((const Vector3f&)surface - pos) * t + pos;
         pts[i].x = point.x;
         pts[i].y = point.y;
         pts[i].z = point.z;
@@ -11700,103 +11712,90 @@ void FUN_00e6cad0(cCellDef* def, Vector3 key, float* outA, float* outB)
     }
 }
 
+static __forceinline bool SpawnHasPart(int handle, int part)
+{
+    cCell* const cell = (cCell*)gspCellGame_s00e6_cbd0->mCells.Get(handle);
+    if (cell->mKey.a == 0)
+        return false;
+    const CellInfoList* const parts = (const CellInfoList*)FindCellInfo(cell->mKey);
+    for (int i = 0; i < parts->mCount; ++i)
+        if ((int)parts->mEntries[i].mType == part)
+            return true;
+    return false;
+}
+// Does what the eater is doing (or, when that says nothing, a part of the target) rule the record out?
+static __forceinline bool SpawnRuledOut(int eater, int handle, unsigned state, int part)
+{
+    if (eater) {
+        const unsigned current = EaterState(eater);
+        if (current != 0 && current != 8) {
+            if (current & state)
+                return true;
+            return false;
+        }
+    }
+    return SpawnHasPart(handle, part);
+}
+
 // @ 0x00e6cbd0
 int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB)
 {
     float total = 0.0f;
-    const unsigned mismatch = (unsigned)(gspCellGame_s00e6_cbd0->mHandle411c != handle);
+    const int mismatch = gspCellGame_s00e6_cbd0->mHandle411c != handle;
     int picked[131];
     int n = 0;
 
-    // Sweep 1: records whose id matches and whose flag is the mismatch flag (or the literal 2).
-    // A type-1 record is always eligible; every other type must appear in the target cell's own
-    // placed-object list. Types 8/9 additionally consult the target creature's state and the list.
-    for (int i = 0; i < 131; i++) {
-        CellSpawn& e = ((CellSpawn*)gCellSpawns)[i];
-        if (e.f0 != (int)a3 || (e.flag != (int)mismatch && e.flag != 2))
+    for (int i = 0; i < 131; ++i) {
+        if (((const CellSpawn*)gCellSpawns)[i].f0 != (int)a3 || (((const CellSpawn*)gCellSpawns)[i].flag != mismatch && ((const CellSpawn*)gCellSpawns)[i].flag != 2))
             continue;
-        if (e.type != 1 && !CellListHasValue(handle, e.type))
+        const int needed = ((const CellSpawn*)gCellSpawns)[i].type;
+        if (needed != 1 && !SpawnHasPart(handle, needed))
             continue;
-
-        if (e.type == 9) {
-            bool hold = false;
-            if (a2 != 0) {
-                const unsigned state = EaterState(a2);
-                if (state != 0 && state != 8) {
-                    if ((state & 4) != 0)
-                        continue;
-                } else {
-                    hold = true;
-                }
-            } else {
-                hold = true;
-            }
-            if (hold && CellListHasValue(handle, 10))
+        const int type = ((const CellSpawn*)gCellSpawns)[i].type;
+        if (type == 10) {
+        } else if (type == 9) {
+            if (SpawnRuledOut(a2, handle, 4, 10))
                 continue;
-        } else if (e.type == 8) {
-            bool stateAllows = false;   // the eater's state alone already admits the record
-            if (a2 != 0) {
-                const unsigned state = EaterState(a2);
-                if (state != 0 && state != 8) {
-                    if ((state & 4) != 0)
-                        continue;
-                    if ((state & 1) != 0)
-                        continue;
-                    stateAllows = true;
-                }
-            }
-            if (!stateAllows) {
-                if (CellListHasValue(handle, 10))
-                    continue;
-                if (a2 != 0) {
-                    // the state is 0 or 8 here; the original re-reads it before the second gate
-                    const unsigned state = EaterState(a2);
-                    if (state != 0 && state != 8) {
-                        if ((state & 1) != 0)
-                            continue;
-                        stateAllows = true;
-                    }
-                }
-                if (!stateAllows && CellListHasValue(handle, 9))
-                    continue;
-            }
+        } else if (type == 8) {
+            if (SpawnRuledOut(a2, handle, 4, 10))
+                continue;
+            if (SpawnRuledOut(a2, handle, 1, 9))
+                continue;
         }
-
-        if (FUN_00e5c460(handle, e.f6) && FUN_00e5c410(handle, e.f7)) {
-            total = total + e.weight;
-            picked[n++] = i;
-        }
+        if (!FUN_00e5c460(handle, ((const CellSpawn*)gCellSpawns)[i].f6))
+            continue;
+        if (!FUN_00e5c410(handle, ((const CellSpawn*)gCellSpawns)[i].f7))
+            continue;
+        picked[n++] = i;
+        total += ((const CellSpawn*)gCellSpawns)[i].weight;
     }
 
-    // Nothing weighed: fall back to the untyped (type 0) records over the whole table.
+    // Nothing weighed: fall back to the untyped (type 0) records.
     if (total == 0.0f) {
-        for (int i = 0; i < 131; i++) {
-            CellSpawn& e = ((CellSpawn*)gCellSpawns)[i];
-            if (e.f0 != (int)a3 || (e.flag != (int)mismatch && e.flag != 2) || e.type != 0)
-                continue;
-            total = total + e.weight;
-            picked[n++] = i;
+        for (int i = 0; i < 131; ++i) {
+            if (((const CellSpawn*)gCellSpawns)[i].f0 == (int)a3 && (((const CellSpawn*)gCellSpawns)[i].flag == mismatch || ((const CellSpawn*)gCellSpawns)[i].flag == 2) && ((const CellSpawn*)gCellSpawns)[i].type == 0) {
+                picked[n++] = i;
+                total += ((const CellSpawn*)gCellSpawns)[i].weight;
+            }
         }
     }
 
-    double draw = SP::sMathRandom.RandomDoubleUniform() * (double)total;
-    if (draw > (double)total)
-        draw = (double)total;
-    if (draw < 0.0)
-        draw = 0.0;
-    float remaining = (float)draw;
-    for (int i = 0; i < n; i++) {
-        const int idx = picked[i];
-        remaining = remaining - ((CellSpawn*)gCellSpawns)[idx].weight;
+    const double range = total;
+    const double draw = SP::sMathRandom.RandomDoubleUniform() * range;
+    float remaining = (float)(draw >= range ? range : (0.0 > draw ? 0.0 : draw));
+    for (int i = 0; i < n; ++i) {
+        const CellSpawn& spawn = ((const CellSpawn*)gCellSpawns)[picked[i]];
+        remaining -= spawn.weight;
         if (remaining <= 0.0f) {
-            *outB = ((CellSpawn*)gCellSpawns)[idx].outB;
-            *outA = ((CellSpawn*)gCellSpawns)[idx].outA;
-            return ((CellSpawn*)gCellSpawns)[idx].f1;
+            *outB = spawn.outB;
+            *outA = spawn.outA;
+            return spawn.f1;
         }
     }
     *outA = 0;
     return 0;
 }
+
 
 // @ 0x00e6d180
 void FUN_00e6d180(cCell* c, int a2, int a3, int* out4, float* out5, int* out6, int* out7)

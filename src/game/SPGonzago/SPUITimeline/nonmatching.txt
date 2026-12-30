@@ -1,7 +1,5 @@
 # va  diff-bytes  reason
 00e37be0 380 FUN_00e37be0: size 418 vs 393; equiv WEAK (228 valid, coverage 25.2% < 60%), 0 mismatches
-00e38450 1216 (/O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) timeline layout; the main-window-area queries, the bar aspect ratio, the step/cell/gap arithmetic with the 1/3*2 snap and the guarded per-child rect scaling of the six overlay windows are reconstructed, but the window-id set and the per-window rect algebra could not be recovered from the register shuffles, so 1389 bytes replace 1422; equiv UNSUPPORTED (only 0/20 inputs valid; every input discarded as a read fault)
 
-00e423a0 3230 complete (70/70 calls in order, vtable slots 0x28/0x38/0x5c/0x6c/0x7c/0x90/0xc0/0xc4 match; 3775 vs 3792 bytes); aligned-frame slot layout and scheduling differ
 00e3f970  1445  EntryPanel::Refresh complete (list walk + entry creation, reverse layout loop with Interp::Run, current-entry/range update; 47 calls = original, size 1669 vs 1695); regalloc, frame 0x5c vs 0x54, x87 float copy (mFa0) vs movss; flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00e43830 schedule: c2force-equivalent (order of the stores around two stopwatch constructors). Its pointer members are counted pointers. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

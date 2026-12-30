@@ -448,303 +448,179 @@ static inline uint8* SkipItems(uint8* cur)
 // Decode one glyph descriptor into the x/y coordinate sets of T2KPointSet.
 extern "C" void ReadPFRPointSet(PFRClass* pfr, uint8 flags, uint8** cur, T2KPointSet* pts)
 {
-    GlyphClass* g = reinterpret_cast<GlyphClass*>(pfr);
-    uint8* c = *cur;
-    if (g->pointCountMax == 0) {
-        // Header of a composite sub-glyph.
-        uint32 nx, ny;
+    int16  acc = 0;
+    int16  nX = 0;
+    int16  nY = 0;
+    uint8* p  = *cur;
+    int    i;
+
+    uint8 code = 0;
+    if (pfr->pfrType > 0) {
+        uint8 bits = 0;
+        uint8 wide = 0;   // long values take two bytes instead of one and a half
         switch (flags & 3) {
         case 0:
-            nx = 0;
-            ny = 0;
+            nX = nY = 0;
             break;
         case 1: {
-            uint8 b = *c;
-            nx = b & 0xf;
-            ny = b >> 4;
-            c++;
+            uint8 b = *p;
+            nX = (uint8)(b & 0xf);
+            nY = (uint8)(b >> 4);
+            p++;
             break;
         }
-        case 2: {
-            uint8 b = *c++;
-            nx = b;
-            ny = *c++;
+        case 3:
+            wide = 1;
+            // fall through: the counts are stored as in case 2
+        case 2:
+            nX = *p++;
+            nY = *p++;
             break;
-        }
-        default: {
-            uint8 b = *c++;
-            nx = b;
-            ny = *c++;
-            break;
-        }
         }
 
-        int16 nX = (int16)nx;
-        int16 nY = (int16)ny;
-        int iX = 0;
-        int iY = 0;
-        int32 acc = 0;
-        uint8 pairByte = 0;
-        int left = 0;
-        int16 lastIn = 0;
-        int tableFlag = flags & 1;
-        do {
-            bool refill = false;
-            if (iX < nX) {
-                lastIn = (int16)iX;
-                iX++;
-                if (lastIn == 0) {
-                    pairByte = (uint8)g->ymin;
-                    acc = 0;
-                    tableFlag = flags & 1;
-                } else {
-                    refill = true;
+        int16  iy     = 0;
+        int16  ix     = 0;
+        int16  half   = 0;   // p stands in the middle of a byte
+        int16* dst    = pts->xs;
+        int16  left   = 0;
+        // Every x value first, then every y value; each may bring its own selector bits.
+        for (;;) {
+            if (ix < nX) {
+                i = ix++;
+                if (i == 0) {
+                    dst  = pts->xs;
+                    code = (flags >> 4) & 1;
+                    acc  = 0;
+                }
+            } else if (iy < nY) {
+                i = iy++;
+                if (i == 0) {
+                    dst  = pts->ys;
+                    code = (flags >> 5) & 1;
+                    acc  = 0;
                 }
             } else {
-                if (iY >= nY)
-                    break;
-                lastIn = (int16)iY;
-                iY++;
-                if (lastIn == 0) {
-                    pairByte = (uint8)g->xmin;
-                    acc = 0;
-                    tableFlag = flags & 1;
-                } else {
-                    refill = true;
-                }
+                break;
             }
-            if (refill) {
-                if ((flags & 0x40) == 0) {
-                    pairByte = 0;
-                } else if (left != 0) {
-                    pairByte >>= 1;
-                    left--;
-                } else if (tableFlag != 0) {
-                    pairByte = *c >> 4;
-                    left = 3;
-                    tableFlag = 1;
-                } else {
-                    pairByte = *c++ & 0xf;
-                    left = 3;
-                    tableFlag = 0;
-                }
-            }
-            // The pair byte can yield up to four 2-bit fields; each field selects
-            // the encoding of one coordinate delta.
-            for (int k = 0; k < 4; k++) {
-                if (k != 0)
-                    pairByte >>= 1;
-                int16 v;
-                if (k == 0) {
-                    if ((pairByte & 1) == 0) {
-                        if (left & 1) {
-                            if (tableFlag) {
-                                uint8 b0 = *c++;
-                                v = (int16)((int16)(int8)b0 * 0x100 + *c);
-                                c++;
-                            } else {
-                                uint8 b0 = *c;
-                                uint8 b1 = c[1];
-                                c += 2;
-                                v = (int16)((int16)(int8)(b0 << 4) * 0x10 + (b1 >> 4));
-                                tableFlag = 0;
-                            }
-                        } else {
-                            int8 b0 = (int8)*c++;
-                            v = (int16)((int16)b0 * 0x10 + (*c >> 4));
-                        }
-                    } else if (left & 2) {
-                        if (tableFlag) {
-                            uint8 b0 = *c;
-                            c++;
-                            uint8 b1 = *c++;
-                            v = (int16)((int16)(int8)(b0 << 4) * 0x100 + (b1 << 4) + (*c >> 4));
-                        } else {
-                            int8 b0 = (int8)*c++;
-                            v = (int16)((int16)b0 * 0x100 + *c++);
-                        }
-                    } else if (tableFlag) {
-                        uint8 b0 = *c++;
-                        v = (int16)((int16)(int8)b0 * 0x100 + *c++);
-                    } else {
-                        uint8 b0 = *c++;
-                        v = (int16)((int16)(int8)(b0 << 4) * 0x10 + (*c >> 4));
-                        tableFlag = 1;
-                    }
-                } else {
-                    // Succeeding fields always accumulate into the same coordinate.
-                    if (iX < nX) {
-                        if (pairByte & 1) {
-                            v = (int16)(*c * 0x100 + c[1]);
-                            c += 2;
-                        } else {
-                            v = (int16)((int16)(int8)*c + acc);
-                            c++;
-                        }
-                        acc += v;
-                        pts->xs[iX] = (int16)acc;
-                        iX++;
-                    } else {
-                        if (pairByte & 1) {
-                            v = (int16)(*c * 0x100 + c[1]);
-                            c += 2;
-                        } else {
-                            v = (int16)((int16)(int8)*c + acc);
-                            c++;
-                        }
-                        acc += v;
-                        pts->ys[iY] = (int16)acc;
-                        iY++;
-                    }
-                }
-                if (iX >= nX && iY >= nY)
-                    break;
-            }
-        } while (iX + iY < nX + nY);
-
-        pts->out1 = (uint16)nx;
-        pts->out0 = (uint16)ny;
-        pts->outCursor = c;
-        return;
-    }
-
-    // Header of a real glyph.
-    uint16 nX = 0;
-    uint16 nY = 0;
-    uint8 extended = 0;
-    switch (flags & 3) {
-    case 0:
-        break;
-    case 1: {
-        uint8 b = *c;
-        nX = b & 0xf;
-        nY = b >> 4;
-        c++;
-        break;
-    }
-    case 2: {
-        uint8 b = *c++;
-        nX = b;
-        nY = *c++;
-        break;
-    }
-    default: {
-        extended = 1;
-        uint8 b = *c++;
-        nX = b;
-        nY = *c++;
-        break;
-    }
-    }
-
-    int iX = 0;
-    int iY = 0;
-    int16* dst = pts->xs;
-    uint32 acc = 0;
-    int left = 0;
-    uint8 pairByte = 0;
-    for (;;) {
-        int sel;
-        if (iX < (int16)nX) {
-            sel = iX;
-            iX++;
-            if (sel != 0) {
+            if (i > 0) {
                 if (flags & 0x40) {
-                    if (left != 0) {
-                        pairByte >>= 1;
-                        left--;
-                    } else if (extended != 0) {
-                        pairByte = *c++ & 0xf;
+                    if (left == 0) {
+                        bits = *p;
+                        if (!half) {
+                            bits >>= 4;
+                            half = 1;
+                        } else {
+                            bits &= 0xf;
+                            p++;
+                            half = 0;
+                        }
                         left = 3;
-                        extended = 0;
+                        code = bits;
                     } else {
-                        pairByte = *c >> 4;
-                        left = 3;
-                        extended = 1;
+                        bits >>= 1;
+                        left--;
+                        code = bits;
                     }
                 } else {
-                    pairByte = 0;
+                    code = 0;
                 }
-            } else {
-                dst = pts->xs;
-                pairByte = (flags >> 4) & 1;
             }
-        } else if (iY < (int16)nY) {
-            sel = iY;
-            iY++;
-            if (sel != 0) {
-                if (flags & 0x40) {
-                    if (left != 0) {
-                        pairByte >>= 1;
-                        left--;
-                    } else if (extended != 0) {
-                        pairByte = *c++ & 0xf;
-                        left = 3;
-                        extended = 0;
-                    } else {
-                        pairByte = *c >> 4;
-                        left = 3;
-                        extended = 1;
-                    }
+
+            int16 v;
+            if (!(code & 1)) {
+                if (!half) {
+                    v = *p++;
                 } else {
-                    pairByte = 0;
+                    v = (uint8)(*p++ << 4);
+                    v += (uint8)(*p >> 4);
+                }
+            } else if (wide) {
+                if (!half) {
+                    v = (int8)*p++ << 8;
+                    v += *p++;
+                } else {
+                    v = (int8)(*p++ << 4) << 8;
+                    v += *p++ << 4;
+                    v += (uint8)(*p >> 4);
                 }
             } else {
-                dst = pts->ys;
-                pairByte = (flags >> 5) & 1;
+                if (!half) {
+                    v = (int8)*p++ << 4;
+                    v += (uint8)(*p >> 4);
+                    half = 1;
+                } else {
+                    v = (int8)(*p++ << 4) << 4;
+                    v += *p++;
+                    half = 0;
+                }
             }
-        } else {
-            break;
+            acc += v;
+            dst[i] = acc;
         }
-        int16 v;
-        if ((pairByte & 1) == 0) {
-            if (extended) {
-                uint8 b0 = *c++;
-                v = (int16)((int16)(int8)(b0 << 4) * 0x10 + (*c >> 4));
-            } else {
-                v = (int16)*c++;
-            }
-        } else if (nY & 2) {
-            if (extended) {
-                uint8 b0 = *c;
-                uint8 b1 = c[1];
-                c += 2;
-                v = (int16)((int16)(int8)(b0 << 4) * 0x100 + b1 * 0x10 + (*c >> 4));
-            } else {
-                int8 b0 = (int8)*c++;
-                v = (int16)((int16)b0 * 0x100 + *c++);
-            }
-        } else if (extended) {
-            uint8 b0 = *c;
-            uint8 b1 = c[1];
-            c += 2;
-            v = (int16)((int16)(int8)(b0 << 4) * 0x10 + b1);
-            extended = 0;
-        } else {
-            uint8 b0 = *c;
-            uint8 b1 = c[1];
-            c += 1;
-            v = (int16)((int16)(int8)(b0 << 4) * 0x10 + (b1 >> 4));
-            extended = 1;
+
+        if (flags & 4) {
+            // Make room for a first y value.
+            int16* y = pts->ys;
+            for (int i = nY - 1; i >= 0; i--)
+                y[i + 1] = y[i];
+            nY++;
         }
-        acc += (uint16)v;
-        dst[sel] = (int16)acc;
+        if (nY & 1) {
+            int16* y = &pts->ys[nY];
+            y[0] = y[-1];
+            nY++;
+        }
+        if (half)
+            p++;
+    } else {
+        nX = nY = 0;
+        if (flags & 4) {
+            uint8 b = *p;
+            nX = (uint8)(b & 0xf);
+            nY = (uint8)(b >> 4);
+            p++;
+        } else {
+            if (flags & 1)
+                nX = *p++;
+            if (flags & 2)
+                nY = *p++;
+        }
+
+        int16 ix    = 0;
+        int16 iy    = 0;
+        acc = 0;
+        int   total = nX + nY;
+        // One selector byte for every eight values: absolute (two bytes) or a delta (one byte).
+        while (ix + iy < total) {
+            uint8 bits = *p++;
+            for (i = 0; i < 8; i++) {
+                if (ix < nX) {
+                    if (bits & 1) {
+                        p += 2;
+                        acc = (uint16)p[-2] * 256 + p[-1];
+                    } else {
+                        acc += *p++;
+                    }
+                    pts->xs[ix++] = acc;
+                } else if (iy < nY) {
+                    if (bits & 1) {
+                        p += 2;
+                        acc = (uint16)p[-2] * 256 + p[-1];
+                    } else {
+                        acc += *p++;
+                    }
+                    pts->ys[iy++] = acc;
+                } else {
+                    break;
+                }
+                bits >>= 1;
+            }
+        }
     }
 
-    if (flags & 4) {
-        int i = (int16)(nY - 1);
-        for (; i >= 0; i--)
-            pts->ys[i + 1] = pts->ys[i];
-        nY++;
-    }
-    if (nY & 1) {
-        int i = (int16)nY;
-        nY++;
-        pts->ys[i + 1] = pts->ys[i];
-    }
-    pts->out1 = nX;
-    pts->out0 = nY;
-    pts->outCursor = c;
+    pts->nx = nX;
+    pts->ny = nY;
+    *cur = p;
 }
 
 // @ 0x008b0f10
@@ -1519,7 +1395,7 @@ extern const uint8 g_bitMaskLo[8];   // 0x01432790
 
 // @ 0x008b21a0
 // Set the pixels [x0, x1) of row y in the glyph's one-bit bitmap.
-static __declspec(noinline) void FUN_008b21a0(int16 x0, int16 x1, int16 y, pfrGlyphInfoData_tag* info)
+static __declspec(noinline) void FUN_008b21a0(int16 y, int16 x0, int16 x1, pfrGlyphInfoData_tag* info)
 {
     if (x0 >= x1)
         return;
@@ -1555,38 +1431,38 @@ static BitmapRunReader g_bitmapRunReaders[3] = { FUN_008b1f50, FUN_008b1ff0, FUN
 
 static __forceinline int16 ReadInt16_s008b2250(uint8*& p)
 {
-    const uint16 v = (uint16)((uint16)p[0] * (uint16)0x100 + (uint16)p[1]);
     p += 2;
-    return (int16)v;
+    return (int16)((uint16)p[-2] * 256 + p[-1]);
 }
 
 static __forceinline int32 ReadInt24_s008b2250(uint8*& p)
 {
-    const int32 v = (((p[0] << 8) + p[1]) << 8) + p[2];
     p += 3;
-    return v;
+    return ((int32)p[-3] << 16) + ((int32)p[-2] << 8) + p[-1];
 }
 
 // @ 0x008b2250
 static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T2KSbitsCtx* ctx, PFRClass* pfr, char metricsOnly, int bufferMode)
 {
+    int32  advance;
     int32  y, x;
     y = x = 0;
-    uint32 width = 0;
-    uint32 height = 0;
+    advance = 0;
+    uint16 width = 0;
+    uint16 height = 0;
     int32  advanceY;
     int32  advanceX;
-    int32  advance;
     uint8* p = info->gpsPtr;
-    const uint32 format = *p;
-    p++;
+    const uint8 format = *p++;
 
     switch (format & 3) {
-    case 0:
-        x = ((int32)(int8)*p >> 4) << 16;
-        y = (int32)(int8)(*p << 4) << 12;
-        p++;
+    case 0: {
+        int8 nibbles = (int8)*p++;
+        x = (nibbles >> 4) << 16;
+        nibbles <<= 4;
+        y = (nibbles >> 4) << 16;
         break;
+    }
     case 1:
         x = (int32)(int8)*p++ << 16;
         y = (int32)(int8)*p++ << 16;
@@ -1606,11 +1482,12 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
     case 0:
         width = height = 0;
         break;
-    case 1:
-        width = (uint16)(uint8)(*p >> 4);
-        height = (uint16)(uint8)(*p & 0xf);
-        p++;
+    case 1: {
+        const uint8 nibbles = *p++;
+        width = (uint16)(uint8)(nibbles >> 4);
+        height = (uint16)(uint8)(nibbles & 0xf);
         break;
+    }
     case 2:
         width = *p++;
         height = *p++;
@@ -1621,7 +1498,6 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
         break;
     }
 
-    advance = 0;
     advanceX = 0;
     advanceY = 0;
     switch ((format >> 4) & 3) {
@@ -1655,13 +1531,15 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
     if (metricsOnly)
         return;
 
-    const int32 left = x;
+    uint16 rowBytes = (uint16)((info->width + 7) / 8);
     const int32 top = y + (info->height << 16);
+    const int32 left = x;
+    rowBytes = (uint16)rowBytes;   // the original narrows the row size a second time
+    info->bytesPerRow = rowBytes;
     info->greyScaleLevel = 0;
-    info->bytesPerRow = (uint16)((info->width + 7) / 8);
-    const uint32 nBytes = (uint16)info->height * info->bytesPerRow;
     info->horiAdvance = advanceX;
     info->vertAdvance = advanceY;
+    const uint32 nBytes = (uint16)info->height * rowBytes;
     info->horiBearingX = info->vertBearingX = left;
     info->horiBearingY = info->vertBearingY = top;
 
@@ -1686,25 +1564,25 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
     run.remaining = (int16)run.f18 * (int16)run.f1a;
     if (run.remaining <= 0)
         return;
-    run.cur = p;
     run.mask = 0x80;
+    run.cur = p;
     run.f0c = 0;
     run.f10 = 0;
     run.cb = g_bitmapRunReaders[format >> 6];
     run.f1c = 0;
     run.f1e = 0;
     if (pfr->bmapFlags & 2) {
-        info->invertBitmap = 1;
         run.f20 = run.f1a - 1;
         run.f22 = -1;
+        info->invertBitmap = 1;
     } else {
-        info->invertBitmap = 0;
         run.f20 = 0;
         run.f22 = 1;
+        info->invertBitmap = 0;
     }
     run.xorFlag = (pfr->bmapFlags & 1) ? 0xff : 0;
     while (DecodeBitmapRuns(&run))
-        FUN_008b21a0((int16)run.f1c, (int16)run.f1e, (int16)run.f20, info);
+        FUN_008b21a0((int16)run.f20, (int16)run.f1c, (int16)run.f1e, info);
 }
 
 // The point set tsi_ReadGlyphCoord works on, up to where T2KPointSet's outCursor starts.

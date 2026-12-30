@@ -30,6 +30,10 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 #include "SP/cGameNounManager.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cSpeciesProfile.h"
+#include "SP/cPlanetRecord.h"
+#include "SP/cTerrainDistributeInfo.h"
+#include "SP/cTerrainSphere.h"
+#include "SP/cIPropertyManager.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Stopwatch.h"
 #include "SP/cBaseCOMFactory.h"
@@ -1939,7 +1943,11 @@ struct SgTarget;
 struct SgVec3 { float x, y, z; int IsCloser(const SgTarget&, const SgTarget&) const; };
 extern SgVec3 gVec167e0a0;
 struct SgModel;
-struct SgPlanet { SgModel* FUN_008414c0(); };
+struct SgPlanet {
+    char mPad000[0x13c];
+    SP::cPlanetRecord* mpPlanetRecord;                      // +0x13c
+    SgModel* FUN_008414c0();
+};
 __forceinline SgPlanet* __cdecl FUN_01021260();
 struct SgObstacleMgr {
     __forceinline void* FindById(uint32_t, uint32_t, uint32_t);
@@ -2213,6 +2221,7 @@ SgIter FUN_00b2a880(SgIter first, SgIter last, SgIdPred pred)
 
 }  // namespace s00b29820
 
+struct S { int FUN_00b8f860(); };                           // 0x00b8f860, defined in SPGonzago/_at_00b80000.cpp
 namespace s00b2a8d0 {
 
 void* operator new(size_t, const char*, int, unsigned, const char*, int);  // 0x00f473a0
@@ -2660,7 +2669,10 @@ struct cPlantSpecies {
     virtual const cPlantModelInfo* GetModelInfo();          // +0x18
     uint32_t mPad04[27];
     cPlantModelInfo mModelInfo;                             // +0x70
+    __forceinline unsigned int GetSizeID() { return reinterpret_cast< ::S*>(this)->FUN_00b8f860(); }
 };
+// The group that holds the property list of a plant model.
+__forceinline unsigned int GetPropertyGroup(const EA::ResourceMan::Key& key) { return (key.mGroup & 0xffff62ff) | 0x6200; }
 typedef eastl::map<EA::ResourceMan::Key, cPlantSpecies*> cPlantSpeciesMap;
 struct cPlantSpeciesManager {
     cPlantSpeciesMap& GetSpecies();                         // 0x006b42e0
@@ -2975,16 +2987,10 @@ extern "C" __forceinline void __cdecl EastlDelete(void* p);
 extern "C" void __cdecl FUN_00b2b720(void* tree, void* out, void* parent, void* key, int b);
 __forceinline void* __cdecl FUN_00b2a3b0(void* dst, void* first, void* last);
 extern "C" void __cdecl FUN_00b2b090(void);
-extern "C" void __cdecl FUN_00b2b150(void* dst, void* src);
-extern "C" void __cdecl FUN_00b2a110(void);
 extern "C" void __cdecl FUN_00b3d420(void* key);
-extern "C" void* __cdecl FUN_00b90410(void* key);
 extern "C" void __cdecl FUN_010210e0(void* p);
 extern "C" __forceinline void* __cdecl FUN_01021260(void);
-extern "C" void* __cdecl FUN_008414c0(void);
-extern "C" __forceinline void* __cdecl FUN_00f62b70(void* out);
 extern "C" __forceinline void* __cdecl FUN_00f48aa0(void);
-extern "C" void __cdecl FUN_00f62ea0(int a, int b);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 
 struct Obj_s00b2b8a0 {
@@ -3046,17 +3052,6 @@ struct cPlanetUpdater_s00ff9800 {
     void FUN_00b2c300(void* pos, void* val);
 };
 
-struct PropMgr_s00b2b8a0 {
-    char pad[0x2c];
-    void __thiscall call2c(void* a, unsigned b, void** out) { ((void(__thiscall*)(void*, void*, unsigned, void**))(*(void***)((char*)this + 0x2c)))((char*)this + 0x2c, a, b, out); }
-};
-struct Species_s00b2b8a0 {
-    void* vt;
-    void* prop() { return ((void*(__thiscall*)(Species_s00b2b8a0*))((void**)vt)[6])(this); }
-    int __thiscall id_() { return ((int(__thiscall*)(Species_s00b2b8a0*))((void**)vt)[6])(this); }
-    char pad0[0x7c];
-    int a7c, a80, a84, a88;
-};
 
 struct LNB_s00b2b8a0 { LNB_s00b2b8a0* mpNext; LNB_s00b2b8a0* mpPrev; void remove() { mpPrev->mpNext = mpNext; mpNext->mpPrev = mpPrev; } };
 struct LN_s00b2b8a0 : LNB_s00b2b8a0 { Obj_s00b2b8a0* mValue; ~LN_s00b2b8a0() { if (mValue) mValue->release(); } };
@@ -3157,106 +3152,73 @@ void cPlanetUpdater_s00ff9800::FUN_00b2bb90()
   }
 }
 
+// The object that owns the terrain distribution records, seen from the function below.
+struct cPlantDistribution {
+    char mPad00[0x40];
+    EA::AutoRefCount<::SP::cTerrainDistributeInfo> mInfo;     // +0x40
+    cPlantModelInfo mModels[3][3];                          // +0x44, three plants for each of the three sizes
+};
+
 // @ 0x00b2bbe0
+// Picks up to three of the active planet's plant species for each size, then rebuilds the nine terrain
+// distribution records from their property lists. A record whose property list changed gets a new revision.
 void cPlanetUpdater_s00ff9800::FUN_00b2bbe0()
 {
-  char* self = (char*)this;
-  void* planet = FUN_01021260();
-  if (!planet)
-    return;
-  if (!FUN_008414c0())
-    return;
-  char* grid0 = *(char**)((char*)planet + 0x13c);
-  unsigned int* g = (unsigned int*)grid0;
-  memset((void*)(self + 0x44), 0, 0xfc);
-  char* grid = (char*)g;
-  int count = (int)((*(int*)(grid + 0xc0) - *(int*)(grid + 0xbc)) / 0xc);
-  int used[3];
-  used[0] = 0; used[1] = 0; used[2] = 0;
-  int filled = 0;
-  if (count > 0) {
-    int off = 0;
-    do {
-      if (off >= 0x6c)
-        break;
-      char* entry = (char*)(*(int*)(grid + 0xbc) + off);
-      FUN_00b3d420(entry);
-      Species_s00b2b8a0* sp = (Species_s00b2b8a0*)FUN_00b90410(entry);
-      unsigned h = (unsigned)sp->id_();
-      int bucket = 0;
-      if (h == 0x029c388a) bucket = 1;
-      else if (h == 0x3a8be428) bucket = 0;
-      else if (h == 0x6d60a1cc) bucket = 2;
-      int n = used[bucket];
-      int* cntp = &used[bucket];
-      if (n < 3) {
-        int e = n + bucket * 3;
-        char* dst = self + 0x44 + e * 0x1c;
-        *(int*)(dst + 0x00) = *(int*)(entry + 0);
-        *(int*)(dst + 0x04) = *(int*)(entry + 4);
-        *(int*)(dst + 0x08) = *(int*)(entry + 8);
-        *(int*)(dst + 0x0c) = sp->a7c;
-        *(int*)(self + 0x44 + (e + 3) * 0x1c) = sp->a80;
-        *(int*)(dst + 0x14) = sp->a84;
-        *(int*)(dst + 0x18) = sp->a88;
-        *cntp = n + 1;
-      }
-      off += 0xc;
-      ++filled;
-    } while (filled < count);
-  }
-  char flag = 0;
-  char* info = self + 0x44;
-  int r = 0;
-  do {
-    int c = 0;
-    do {
-      int gg = *(int*)(self + 0x40);
-      Obj_s00b2b8a0* prev = *(Obj_s00b2b8a0**)(r + 0x10 + gg);
-      int saved = *(int*)(r + gg + 0x48);
-      if (prev) prev->addref();
-      if (*(int*)info == 0) {
-        int g2 = *(int*)(self + 0x40);
-        char* tmp = 0;
-        FUN_00f62b70(&tmp);
-        FUN_00b2b150((void*)(r + 0x10 + g2), tmp);
-        if (tmp) ((Obj_s00b2b8a0*)tmp)->release();
-      } else {
-        char* src = info;
-        FUN_00b3d420(src);
-        Species_s00b2b8a0* sp = (Species_s00b2b8a0*)FUN_00b90410(src);
-        void* out = 0;
-        char* pm = (char*)::SP::PropertyManager();
-        void* prop = sp->prop();
-        unsigned k = *(unsigned*)((char*)prop + 8);
-        void* vis = sp->prop();
-        ((PropMgr_s00b2b8a0*)pm)->call2c(vis, (k & 0xffff62ffu) | 0x6200u, &out);
-        FUN_00f62ea0(filled, (int)out);
-        if (out) ((Obj_s00b2b8a0*)out)->release();
-      }
-      *(int*)(r + 0x48 + *(int*)(self + 0x40)) = saved;
-      if (*(Obj_s00b2b8a0**)(r + 0x10 + *(int*)(self + 0x40)) != prev) {
-        int* q = (int*)(r + 0x48 + *(int*)(self + 0x40));
-        *q = *q + 1;
-        flag = 1;
-      }
-      if (prev) prev->release();
-      info += 0x1c;
-      ++c;
-      r += 0x40;
-    } while (c < 3);
-    filled += 3;
-  } while (r <= 0x180);
-  if (*(int*)(self + 0x40) != 0) {
-    FUN_00b2a110();
-    if (flag)
-      *(int*)(*(int*)(self + 0x40) + 0x258) += 1;
-    void* ts = FUN_00f48aa0();
-    if (ts) {
-      void* ts2 = FUN_00f48aa0();
-      ((void(__thiscall*)(void*, void*))((void**)(*(void**)ts2))[9])(ts2, *(void**)(self + 0x40));
+    cPlantDistribution* const self = reinterpret_cast<cPlantDistribution*>(this);
+    s00b29820::SgPlanet* const planet = s00b29820::FUN_01021260();
+    if (planet && planet->FUN_008414c0()) {
+        const ::SP::cPlanetRecord* const record = planet->mpPlanetRecord;
+        memset(self->mModels, 0, sizeof(self->mModels));
+        const int count = record->plantSpecies.size();
+        int used[3] = { 0, 0, 0 };
+        for (int i = 0; i < count && i < 9; ++i) {
+            const EA::ResourceMan::Key& key = record->plantSpecies[i];
+            cPlantSpecies* const species = static_cast<cPlantSpeciesManager*>(::SP::PlantSpeciesManager())->GetSpeciesFromID(key);
+            int size = 0;
+            switch (species->GetSizeID()) {
+                case 0x3a8be428: size = 0; break;
+                case 0x029c388a: size = 1; break;
+                case 0x6d60a1cc: size = 2; break;
+            }
+            int& n = used[size];
+            if (n < 3) {
+                self->mModels[size][n].mKey = key;
+                self->mModels[size][n].mModelIDs[0] = species->mModelInfo.mModelIDs[0];
+                self->mModels[size][n].mModelIDs[1] = species->mModelInfo.mModelIDs[1];
+                self->mModels[size][n].mModelIDs[2] = species->mModelInfo.mModelIDs[2];
+                self->mModels[size][n].mModelIDs[3] = species->mModelInfo.mModelIDs[3];
+                ++n;
+            }
+        }
+        bool changed = false;
+        for (int size = 0; size <= 2; ++size) {
+            for (int j = 0; j < 3; ++j) {
+                const ::SP::cTerrainDistributeInfo::cTypeInfo old(self->mInfo->mTypeInfo[size * 3 + j]);
+                const cPlantModelInfo& model = self->mModels[size][j];
+                if (model.mKey.mInstance) {
+                    cPlantSpecies* const species = static_cast<cPlantSpeciesManager*>(::SP::PlantSpeciesManager())->GetSpeciesFromID(model.mKey);
+                    EA::AutoRefCount<::SP::cPropertyList> props;
+                    ::SP::PropertyManager()->GetPropertyList(species->GetModelInfo()->mKey.mInstance, GetPropertyGroup(species->GetModelInfo()->mKey),
+                                                             props.AsPPTypeParam());
+                    self->mInfo->SetInfoFromProps(static_cast<::SP::tTerrainDistributeType>(size * 3 + j), props);
+                } else {
+                    self->mInfo->mTypeInfo[size * 3 + j] = ::SP::cTerrainDistributeInfo::cTypeInfo();
+                }
+                self->mInfo->mTypeInfo[size * 3 + j].mModCount = old.mModCount;
+                if (self->mInfo->mTypeInfo[size * 3 + j].mProps != old.mProps) {
+                    ++self->mInfo->mTypeInfo[size * 3 + j].mModCount;
+                    changed = true;
+                }
+            }
+        }
+        if (self->mInfo) {
+            reinterpret_cast<s00b29820::SgMaskOwner*>(self->mInfo.mpObject)->FUN_00b2a110();
+            if (changed)
+                ++self->mInfo->mTypeMapModCount;
+            if (::SP::ActiveTerrainSphere())
+                ::SP::ActiveTerrainSphere()->SetTerrainDistributeInfo(self->mInfo);
+        }
     }
-  }
 }
 
 // @ 0x00b2bf10
@@ -6163,7 +6125,6 @@ struct SimVec12 { SimVec12* Ctor(int, void const*); };                          
 struct SpaceToolData_s0104_cd50 { bool HasFlag(); };                                  // SPGonzago/SmallFunctions.cpp
 extern "C" void __fastcall FUN_00c8a420(void*);                                       // SPGonzago/SPSpatialObject.cpp
 extern "C" unsigned FUN_010212f0();                                                   // SPGonzago/MoreSmallFunctions.cpp
-unsigned int __fastcall FUN_00f62b70(int*);                                           // SPTerrain/_at_00f60000.cpp
 void* __fastcall GetTransform(int);                                                   // SPGonzago/_at_00b70000.cpp
 void FUN_00ea0350(void**, void**, void**);                                            // SPGonzago/SPAudioCityMusicEditor.cpp
 namespace SP { void* GetActivePlanet(); }                                             // SPGonzago/SPSpaceBackgroundSim.cpp
@@ -6188,7 +6149,6 @@ namespace s00b28da0 { __forceinline void PlanetsSelT::FUN_00bb9ad0(uint32_t a) {
 namespace s00b27ee0 { __forceinline void StarManager::FUN_00bb5640(const void* a) { typedef ::n00bb4f30::port_00bb5640::Item Item; reinterpret_cast< ::n00bb4f30::port_00bb5640::StarManager*>(this)->UnlinkStar(static_cast<const Item*>(a)); } }
 extern "C" __forceinline void* __cdecl FUN_00f48aa0() { return ::SP::ActiveTerrainSphere(); }
 extern "C" __forceinline void* __cdecl FUN_01021260() { return ::SP::GetActivePlanet(); }
-extern "C" __forceinline void* __cdecl FUN_00f62b70(void* out) { return reinterpret_cast<void*>(::FUN_00f62b70(static_cast<int*>(out))); }
 namespace s00b2a8d0 { __forceinline void __cdecl FUN_00ea0350(PoolRef_s00b2b8a0* a, PoolRef_s00b2b8a0* b, const PoolRef_s00b2b8a0* v) { ::FUN_00ea0350(reinterpret_cast<void**>(a), reinterpret_cast<void**>(b), reinterpret_cast<void**>(const_cast<PoolRef_s00b2b8a0*>(v))); } }
 namespace s00b2c980 { __forceinline void PropertyValue::f8fa10(int a, int b) { reinterpret_cast< ::SimVec12*>(this)->Ctor(a, reinterpret_cast<void const*>(b)); } }
 namespace s00b2e940 { __forceinline void PropertyValue::f921d0(int a, int b) { reinterpret_cast< ::CubeMapBuffer*>(this)->SetSize(a, b); } }

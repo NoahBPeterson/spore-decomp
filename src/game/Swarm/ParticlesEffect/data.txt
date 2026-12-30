@@ -1,0 +1,5 @@
+01678f44 kOriginX
+01678f48 kOriginY
+01678f4c kOriginZ
+01678ffc kDegToRad
+01679010 kTransformIdentity

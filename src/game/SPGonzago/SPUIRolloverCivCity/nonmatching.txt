@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00e2d6a0 2909 complete source (all paths/calls); inlined string/variant blocks and register allocation differ, 3756 vs 4152 bytes
 00e2c2f0  0  other: restored from match/slices/s00e2b9d0/s00e2b9d0.cpp; flags: /O2 /MD /Gy /TP

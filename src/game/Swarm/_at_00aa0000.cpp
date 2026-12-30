@@ -17,6 +17,7 @@ extern "C" char g_1565550[];
 #include "EA/ArgScript/cArguments.h"
 extern float const kOne;
 #include "cSPTransform.h"
+#include "SP/TransformCallees.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/cVisualEffect.h"
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new; the one in <new> brings a placement delete, which adds unwinding code to 0x00aa1d70
@@ -2573,42 +2574,117 @@ bool s00aae8c0b_ns::ParticleEffectB::StepParticle(Particle* p, float dt)
 // ---- slice s00aae8c0.cpp: InitParticle (0x00aaeb90, namespaced stand-ins) ----
 namespace s00aae8c0a_ns {
 
-struct Vec3 {
-    float x, y, z;
-    Vec3() {}
-    Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
-};
+struct Vec3 { float x, y, z; };
 struct Vec4 { float x, y, z, w; };
-static inline Vec3 V3Mul(float x, float y, float z, float s) { Vec3 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
-static inline void V3AddTo(Vec3& v, const Vec3& a) { v.x += a.x; v.y += a.y; v.z += a.z; }
-static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
-static inline bool TestAny(const uint32_t* w, const uint32_t* m) { return ((w[0] & m[0]) | (w[1] & m[1])) != 0; }
-
-
-static inline double RandRange(double lo, double hi)
+// A vector that is copied component by component.
+struct cSpawnVector : Vec3 {
+    cSpawnVector() {}
+    cSpawnVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    cSpawnVector(const cSpawnVector& o) { x = o.x; y = o.y; z = o.z; }
+    explicit cSpawnVector(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
+};
+typedef rw::math::fpu::Matrix33Template<float, 0> tMatrix33;
+struct Range { float lo, hi; };
+struct Bits {
+    uint32_t w;
+    bool Any() const { return w != 0; }
+};
+static __forceinline Bits operator&(const Bits& a, const Bits& b)
 {
-    double r = sRandom.RandomDoubleUniform();
-    double v = r * (hi - lo) + lo;
-    if (v >= hi) return hi;
-    if (v < lo) return lo;
-    return v;
+    Bits r = a;
+    r.w &= b.w;
+    return r;
 }
+static __forceinline bool TestFlag(const uint32_t* flags, int n) { return (flags[n >> 5] >> (n & 31)) & 1; }
+static __forceinline bool HasCommonFlag(const uint32_t* a, const uint32_t* b)
+{
+    uint32_t common[2];
+    common[0] = a[0] & b[0];
+    common[1] = a[1] & b[1];
+    return (common[0] | common[1]) != 0;
+}
+
+static __forceinline float LengthSquared(const Vec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float Dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSpawnVector Difference(const Vec3& a, const Vec3& b) { return cSpawnVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSpawnVector Times(const Vec3& v, float s)
+{
+    cSpawnVector r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline cSpawnVector Scaled(const Vec3& v, const float& s)
+{
+    cSpawnVector r;
+    r.x = s * v.x;
+    r.y = s * v.y;
+    r.z = s * v.z;
+    return r;
+}
+static __forceinline void AddTo(Vec3& v, const Vec3& o)
+{
+    const float x = v.x + o.x, y = v.y + o.y, z = v.z + o.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+static __forceinline void MoveBy(Vec3& v, const Vec3& offset)
+{
+    v.x = offset.x + v.x;
+    v.y = offset.y + v.y;
+    v.z = offset.z + v.z;
+}
+static __forceinline cSpawnVector Rotate(const Vec3& v, const tMatrix33& m)
+{
+    cSpawnVector r;
+    r.x = m.yAxis.x * v.y + m.zAxis.x * v.z + m.xAxis.x * v.x;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z;
+    return r;
+}
+
+static __forceinline double RandRange(double lo, double hi)
+{
+    double value = sRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    if (value >= hi) return hi;
+    if (value < lo) return lo;
+    return value;
+}
+
+static __forceinline double RandRange(const Range& r) { return RandRange(r.lo, r.hi); }
 
 struct Xform {
     uint32_t flags;      // +0x00
     Vec3 t;              // +0x04
     float scale;         // +0x10
-    float m[9];          // +0x14
+    tMatrix33 m;         // +0x14
     __forceinline void Transform(Vec3* v)   // 0x007cdee0
     { reinterpret_cast<::GroundCoverTransform*>(this)->TransformVectorByMatrix(&v->x); }
-    Vec3 Rotate(const Vec3& v) const {
-        float y = v.y, z = v.z, x = v.x;
-        return Vec3((m[3] * y + m[6] * z) + x * m[0],
-                    (m[1] * x + m[4] * y) + m[7] * z,
-                    (m[2] * x + m[5] * y) + m[8] * z);
-    }
 };
+
+static __forceinline void MoveByTransform(const Xform& xf, Vec3& v)
+{
+    if (xf.flags & 2)
+        v = Rotate(v, xf.m);
+    {
+        const float x = v.x * xf.scale;
+        const float y = v.y * xf.scale;
+        const float z = v.z * xf.scale;
+        v.x = x;
+        v.y = y;
+        v.z = z;
+    }
+    {
+        const float x = xf.t.x + v.x;
+        const float y = xf.t.y + v.y;
+        const float z = xf.t.z + v.z;
+        v.x = x;
+        v.y = y;
+        v.z = z;
+    }
+}
 
 struct Sampler {             // colour/alpha sampler at this+0x1b8
     virtual void s0(); virtual void s1(); virtual void s2();
@@ -2623,23 +2699,33 @@ struct HitObj {              // SpawnRec::a
     virtual bool Collide(Vec3* a, Vec3* b, Vec3* out, float* quat, int pa, int pb);   // +0x10
 };
 
+struct Surface {
+    Bits flags;              // +0x00
+    uint32_t pad4[7];
+    float push;              // +0x20: how far a particle is moved along the hit normal
+};
+
 struct SpawnRec {            // 0x18 bytes
     HitObj* a;               // +0x00
-    uint32_t* b;             // +0x04 (b[8] is the push-out scale, a float)
+    Surface* b;              // +0x04
     int has8;                // +0x08
     int c;                   // +0x0c
     int has10;               // +0x10
     int c14;                 // +0x14
 };
 
+struct PathPoints {
+    uint32_t begin, end;
+    bool empty() const { return begin == end; }
+};
+
 struct Desc {
     uint32_t pad0[2];
     uint32_t flags[2];       // +0x08 (64-bit bitset: low word, high word)
-    float lifeMin;           // +0x10
-    float lifeMax;           // +0x14
+    Range life;              // +0x10
     uint32_t pad18[5];
     uint32_t emitDir[6];     // +0x2c
-    uint32_t emitSpeed[8];   // +0x44
+    float emitSpeed[8];      // +0x44
     float f64;               // +0x64
     uint32_t pad68[8];
     float* p88;              // +0x88
@@ -2650,7 +2736,7 @@ struct Desc {
     uint32_t padb8[5];
     float fcc;               // +0xcc
     uint32_t padd0[6];
-    float varye8, varyec, varyf0;   // +0xe8
+    Vec3 varyColor;          // +0xe8
     uint32_t padf4[5];
     float vary108;           // +0x108
     uint32_t pad10c[10];
@@ -2663,7 +2749,7 @@ struct Desc {
     float f160;              // +0x160
     float f164;              // +0x164
     uint32_t pad168[61];
-    uint32_t vol25c[1];      // +0x25c
+    PathPoints path;         // +0x25c
 };
 
 struct Particle {
@@ -2682,21 +2768,13 @@ struct Particle {
 
 struct Camera_s00aae8c0a {
     uint32_t pad0[23];
-    float m5c, m60, m64;     // +0x5c
+    Vec3 right;              // +0x5c
     uint32_t pad68[3];
-    float m74, m78, m7c;     // +0x74
+    Vec3 up;                 // +0x74
 };
 
-static __forceinline bool FUN_00a79660(void* base, void* v)    // 0x00a79660
-{
-    return EA::Swarm::InitFromPath(static_cast<EA::Swarm::cParticleBase*>(base),
-        *static_cast<const eastl::vector<EA::Swarm::cPathPoint, eastl::sp_vector_allocator>*>(v));
-}
 extern "C" Vec3* FUN_00a817c0(Vec3* out, Vec3* in, float f);   // 0x00a817c0
 extern "C" Vec3* FUN_00a816d0(Vec3* out, Vec3* in);            // 0x00a816d0
-static __forceinline Vec3* FUN_007cdbe0(Vec3* out, void* in)   // 0x007cdbe0
-{ return reinterpret_cast<Vec3*>(::cConfigManagerUnnamedBE0(&out->x, in)); }
-
 extern uint32_t g_SpawnMask[2];   // 0x0167946c (bitset mask)
 extern uint32_t g_SurfaceMask;    // 0x01565630
 
@@ -2731,7 +2809,18 @@ struct ParticleEffectB {
     uint32_t pad200[4];
     uint8_t b210;                // +0x210
     uint8_t pad211[3];
-    uint32_t p214, p218;         // +0x214
+    PathPoints path;             // +0x214: used instead of the description's when not empty
+
+    __forceinline bool InitFromPath(Particle* p)
+    {
+        if (TestFlag(desc->flags, 31)) {
+            const PathPoints& points = path.empty() ? desc->path : path;
+            if (EA::Swarm::InitFromPath(reinterpret_cast<EA::Swarm::cParticleBase*>(&p->age),
+                    reinterpret_cast<const eastl::vector<EA::Swarm::cPathPoint, eastl::sp_vector_allocator>&>(points)))
+                return true;
+        }
+        return false;
+    }
 
     bool CheckSpawn(Particle* p);          // FUN_00aa97f0
     bool InitParticle(Particle* p);        // @ 0x00aaeb90
@@ -2742,12 +2831,9 @@ struct ParticleEffectB {
 // @ 0x00aaeb90
 bool s00aae8c0a_ns::ParticleEffectB::InitParticle(Particle* p)
 {
-    bool fromVolume;
-    Vec3 tmp;
-    float spd;
-
+    float speed;
     p->age = 0.0f;
-    p->life = (float)(RandRange(desc->lifeMin, desc->lifeMax) * lifeScale);
+    p->life = (float)(RandRange(desc->life) * lifeScale);
 
     p->b44 = b184;
     uint8_t n = desc->countRand;
@@ -2758,127 +2844,124 @@ bool s00aae8c0a_ns::ParticleEffectB::InitParticle(Particle* p)
             p->b44 += (uint8_t)sRandom.RandomUint32Uniform(n);
     }
 
-    if (Bit(desc->flags[0], 0x1f)) {
-        uint32_t* r = &p214;
-        if (p214 == p218) r = desc->vol25c;
-        if (FUN_00a79660(&p->age, r))
-            fromVolume = true;
-    }
-    if (!fromVolume) {
+    bool fromPath;
+    if (InitFromPath(p)) {
+        fromPath = true;
+    } else {
+        fromPath = false;
         if (desc->f64 >= g_zero) {
-            p->pos = *FUN_00a817c0(&tmp, &v1c0, desc->f64);
+            Vec3 value;
+            p->pos = *FUN_00a817c0(&value, &v1c0, desc->f64);
+        } else if (TestFlag(desc->flags, 4)) {
+            Vec3 value;
+            p->pos = *FUN_00a816d0(&value, &v1c0);
         } else {
-            Desc* d = desc;
-            p->pos = *(Bit(d->flags[0], 4) ? FUN_00a816d0(&tmp, &v1c0) : FUN_007cdbe0(&tmp, &v1c0));
+            Vec3 value;
+            p->pos = *reinterpret_cast<Vec3*>(::cConfigManagerUnnamedBE0(&value.x, &v1c0));
         }
 
-        if (TestAny(desc->flags, g_SpawnMask)) {
+        if (HasCommonFlag(desc->flags, g_SpawnMask)) {
             if (!CheckSpawn(p))
                 return false;
         }
 
-        p->vel = *FUN_007cdbe0(&tmp, desc->emitDir);
-        spd = ::cConfigManagerUnnamedB90((float*)desc->emitSpeed) * speedScale;
-        float l2 = (p->vel.x * p->vel.x + p->vel.y * p->vel.y) + p->vel.z * p->vel.z;
-        if (l2 > 0.0f) {
-            float s = spd / sqrtf(l2);
-            p->vel.x = p->vel.x * s;
-            p->vel.y = p->vel.y * s;
-            p->vel.z = s * p->vel.z;
+        {
+            Vec3 value;
+            p->vel = *reinterpret_cast<Vec3*>(::cConfigManagerUnnamedBE0(&value.x, desc->emitDir));
         }
-        Desc* d = desc;
-        float k = d->attract;
-        if (k != 0.0f) {
-            float dy = p->pos.y - d->attractPos.y;
-            float dz = p->pos.z - d->attractPos.z;
-            float dx = p->pos.x - d->attractPos.x;
-            float m2 = (dz * dz + dy * dy) + dx * dx;
-            if (m2 > 0.0f) {
-                float kk = k / sqrtf(m2);
-                Vec3 a = V3Mul(dx, dy, dz, kk);
-                V3AddTo(p->vel, a);
+        const float initial = ::cConfigManagerUnnamedB90(desc->emitSpeed) * speedScale;
+        speed = initial;
+        const float lengthSquared = LengthSquared(p->vel);
+        if (lengthSquared > 0.0f) {
+            const float length = sqrtf(lengthSquared);
+            const float scale = speed / length;
+            p->vel.x *= scale;
+            p->vel.y *= scale;
+            p->vel.z *= scale;
+        }
+        const float attract = desc->attract;
+        if (attract != 0.0f) {
+            const cSpawnVector delta = Difference(p->pos, desc->attractPos);
+            const float distanceSquared = Dot(delta, delta);
+            if (distanceSquared > 0.0f) {
+                const float pull = attract / sqrtf(distanceSquared);
+                AddTo(p->vel, Times(delta, pull));
             }
         }
     }
 
     {
-        float v;
-        v = desc->vary9c;
-        p->size = (float)(RandRange(1.0 - v, v + 1.0) * sizeScale);
-        v = desc->varyb4;
-        p->aspect = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->vary108;
-        p->alpha = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->varye8;
-        p->color.x = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->varyec;
-        p->color.y = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->varyf0;
-        p->color.z = (float)RandRange(1.0 - v, v + 1.0);
+        const float vary = desc->vary9c;
+        p->size = (float)(RandRange(1.0 - vary, vary + 1.0) * sizeScale);
+    }
+    {
+        const float vary = desc->varyb4;
+        p->aspect = (float)RandRange(1.0 - vary, vary + 1.0);
+    }
+    {
+        const float vary = desc->vary108;
+        p->alpha = (float)RandRange(1.0 - vary, vary + 1.0);
+    }
+    {
+        const float vary = desc->varyColor.x;
+        p->color.x = (float)RandRange(1.0 - vary, vary + 1.0);
+    }
+    {
+        const float vary = desc->varyColor.y;
+        p->color.y = (float)RandRange(1.0 - vary, vary + 1.0);
+    }
+    {
+        const float vary = desc->varyColor.z;
+        p->color.z = (float)RandRange(1.0 - vary, vary + 1.0);
     }
 
     if (sampler) {
-        Vec3 pt(p->pos);
+        cSpawnVector point(p->pos);
         if (b1be) {
-            xfC8.Transform(&pt);
-            xf100.Transform(&pt);
+            xfC8.Transform(&point);
+            xf100.Transform(&point);
         }
-        if (sampler->Contains(&pt)) {
-            Vec4 col;
-            sampler->Sample(&col, &pt);
-            p->alpha = p->alpha * col.w;
-            p->color = Vec3(p->color.x * col.x, p->color.y * col.y, p->color.z * col.z);
+        if (sampler->Contains(&point)) {
+            Vec4 sample;
+            sampler->Sample(&sample, &point);
+            float& alpha = p->alpha; alpha *= sample.w;
+            Vec3& color = p->color;
+            color = cSpawnVector(color.x * sample.x, color.y * sample.y, color.z * sample.z);
         }
     }
 
+    const float one = 1.0f;
     {
-        float v = desc->fcc;
-        p->f30 = (v > g_zero) ? ((float)::EA::Swarm::RandomRangeAboutZero(v)) : kOne;
+        const float vary = desc->fcc;
+        if (vary > g_zero)
+            p->f30 = (float)::EA::Swarm::RandomRangeAboutZero(vary);
+        else
+            p->f30 = one;
     }
 
-    Vec3* pv = &p->pos;
-    if (xfC8.flags & 2) {
-        *pv = xfC8.Rotate(*pv);
-    }
-    {
-        float s = xfC8.scale;
-        pv->x = s * pv->x;
-        pv->y = s * pv->y;
-        pv->z = pv->z * s;
-        pv->x = xfC8.t.x + pv->x;
-        pv->y = xfC8.t.y + pv->y;
-        pv->z = xfC8.t.z + pv->z;
-    }
-    if (xfC8.flags & 2) {
-        p->vel = xfC8.Rotate(p->vel);
-    }
+    MoveByTransform(xfC8, p->pos);
+    if (xfC8.flags & 2)
+        p->vel = Rotate(p->vel, xfC8.m);
 
-    if (!fromVolume && Bit(desc->flags[0], 3)) {
-        Camera_s00aae8c0a* c = camera;
-        float a = (p->vel.z * c->m7c + p->vel.y * c->m78) + c->m74 * p->vel.x;
-        float b = (p->vel.z * c->m64 + p->vel.y * c->m60) + p->vel.x * c->m5c;
-        float inv = kOne / spd;
-        float r = sqrtf(b * b + a * a) / desc->f164;
-        float g = *desc->p88;
-        pv->x = (g * ((p->vel.x * g_fHalf) * r)) * inv + pv->x;
-        pv->y = (g * ((p->vel.y * g_fHalf) * r)) * inv + pv->y;
-        pv->z = (g * ((p->vel.z * g_fHalf) * r)) * inv + pv->z;
+    if (!fromPath && TestFlag(desc->flags, 3)) {
+        const cSpawnVector right(camera->right);
+        const cSpawnVector up(camera->up);
+        const float a = Dot(up, p->vel);
+        const float b = Dot(right, p->vel);
+        const float r = sqrtf(b * b + a * a) / desc->f164;
+        AddTo(p->pos, Times(Scaled(Scaled(Times(p->vel, 0.5f), r), *desc->p88), one / speed));
     }
 
     if (b210) {
         int base = i1fc;
         for (SpawnRec* r = recBegin; r != recEnd; r++) {
-            if ((*r->b & g_SurfaceMask) == 0)
+            if (!(r->b->flags & *(const Bits*)&g_SurfaceMask).Any())
                 continue;
             int pa = r->has8 ? r->c + base : 0;
-            Vec3 hit;
-            if (r->a->Collide(pv, pv, &hit, 0, pa, 0)) {
-                float sc = ((float*)r->b)[8];
-                if (sc != g_zero) {
-                    pv->x = pv->x + hit.x * sc;
-                    pv->y = hit.y * sc + pv->y;
-                    pv->z = hit.z * sc + pv->z;
-                }
+            cSpawnVector hit;
+            if (r->a->Collide(&p->pos, &p->pos, &hit, 0, pa, 0)) {
+                if (r->b->push != 0.0f)
+                    MoveBy(p->pos, Scaled(hit, r->b->push));
                 return true;
             }
         }
@@ -2953,6 +3036,7 @@ struct Vec3 {
     float x, y, z;
     Vec3() {}
     Vec3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Vec3(const Vec3& other) { x = other.x; y = other.y; z = other.z; }
 };
 
 struct Xform {                                       // 0x38-byte transform
@@ -2984,6 +3068,24 @@ struct Xform {                                       // 0x38-byte transform
     {
         if (mFlags & 2)
             v = RotateVector(v);
+        const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
+        v.x = mPosition.x + scaled.x;
+        v.y = mPosition.y + scaled.y;
+        v.z = mPosition.z + scaled.z;
+    }
+    // same rotation as RotateVector, summed in one expression
+    Vec3 RotatedByValue(Vec3 v) const
+    {
+        Vec3 r;
+        r.x = mMatrix[0] * v.x + mMatrix[3] * v.y + mMatrix[6] * v.z;
+        r.y = mMatrix[1] * v.x + mMatrix[4] * v.y + mMatrix[7] * v.z;
+        r.z = mMatrix[2] * v.x + mMatrix[5] * v.y + mMatrix[8] * v.z;
+        return r;
+    }
+    __forceinline void TransformCopy(Vec3& v) const
+    {
+        if (mFlags & 2)
+            v = RotatedByValue(v);
         const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
         v.x = mPosition.x + scaled.x;
         v.y = mPosition.y + scaled.y;
@@ -3038,15 +3140,35 @@ struct BeamAttachUpdater {
     }
 };
 
-static inline bool ColliderBit(uint32_t value, int bit) { return (value >> bit) & 1; }
+static __forceinline Vec3 operator*(const Vec3& a, const float& s) { return Vec3(a.x * s, a.y * s, a.z * s); }
+static __forceinline Vec3& operator*=(Vec3& a, const float& s)
+{
+    const float scale = s;
+    a.x *= scale;
+    a.y *= scale;
+    a.z *= scale;
+    return a;
+}
+static __forceinline Vec3& operator+=(Vec3& a, Vec3 b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+static __forceinline Vec3& operator-=(Vec3& a, Vec3 b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+static __forceinline float Length(const Vec3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float Square(float value) { return value * value; }
+static __forceinline float Dot(const Vec3& a, const Vec3& b)
+{
+    float sum = a.x * b.x;
+    sum += a.z * b.z;
+    sum += a.y * b.y;
+    return sum;
+}
+
 struct Surface {
     virtual void t00(); virtual void t04(); virtual void t08(); virtual void t0c();
     virtual void t10(); virtual void t14();
-    virtual bool  Contains(Vec3* point);             // +0x18
+    virtual bool  Contains(const Vec3& point);       // +0x18
     virtual void  t1cdummy();
-    virtual float HeightAt(Vec3* point);             // +0x20
-    virtual void  NormalAt(Vec3* out, Vec3* point);  // +0x24
-    virtual void  DirectionAt(Vec3* out, Vec3* point); // +0x28
+    virtual float HeightAt(const Vec3& point);       // +0x20
+    virtual Vec3  NormalAt(const Vec3& point);       // +0x24
+    virtual Vec3  DirectionAt(const Vec3& point);    // +0x28
 };
 struct ParticleDesc {
     char     pad00[8];
@@ -3061,11 +3183,13 @@ struct ParticleDesc {
     float    mKillChance;                            // +0x1d8
 };
 struct ColliderParticle { char pad00[0x10]; Vec3 mPos; Vec3 mVel; };
-struct Collider {
+struct ColliderBase {                                // state shared with the other particle effects; name guessed
     char           pad00[0x24];
     ParticleDesc*  mpDesc;                           // +0x24
     char           pad28[0x100 - 0x28];
     Xform          mXform;                           // +0x100
+};
+struct Collider : ColliderBase {
     char           pad138[0x180 - 0x138];
     float          mDamping;                         // +0x180
     char           pad184[0x1b0 - 0x184];
@@ -3073,6 +3197,7 @@ struct Collider {
     char           pad1b4[0x1bc - 0x1b4];
     bool           mbLocal;                         // +0x1bc
     bool Collide(ColliderParticle* p, float dt);     // 0x00aa9050
+    __forceinline bool TestFlag(int bit) const { return (mpDesc->mFlags >> bit) & 1; }
 };
 
 } // namespace s00aa9050_ns
@@ -3085,200 +3210,97 @@ namespace s00aa9050_ns {
 // @ 0x00aa9050
 bool Collider::Collide(ColliderParticle* p, float dt)
 {
-    Vec3 normal;
-    Vec3 scratch;
-    Vec3 point;
-    scratch.x = -1.07374176e8f;
-    scratch.y = -1.07374176e8f;
-    scratch.z = -1.07374176e8f;
-    point.x = p->mPos.x;
-    point.y = p->mPos.y;
-    point.z = p->mPos.z;
-    if (mbLocal) {
-        if (mXform.mFlags & 2) {
-            float px = point.x, py = point.y, pz = point.z;
-            float* m = mXform.mMatrix;
-            float t = m[6] * pz;
-            float u = m[3] * py;
-            t = t + u;
-            u = m[0] * px;
-            float x = t + u;
-            t = m[7] * pz;
-            u = m[4] * py;
-            t = t + u;
-            u = m[1] * px;
-            float y = t + u;
-            t = m[8] * pz;
-            u = m[5] * py;
-            t = t + u;
-            u = m[2] * px;
-            float z = t + u;
-            point.x = x; point.y = y; point.z = z;
-            scratch.x = x; scratch.y = y; scratch.z = z;
-        }
-        float t = mXform.mScale * point.x;
-        point.x = mXform.mPosition.x + t;
-        t = mXform.mScale * point.y;
-        point.y = mXform.mPosition.y + t;
-        t = mXform.mScale * point.z;
-        point.z = mXform.mPosition.z + t;
-    }
-    if (!mpSurface->Contains(&point))
-        return !ColliderBit(mpDesc->mFlags, 17);
+    Vec3& position = p->mPos;
+    Vec3 point(position.x, position.y, position.z);
+    if (mbLocal)
+        mXform.TransformCopy(point);
+    if (!mpSurface->Contains(point))
+        return TestFlag(17) ? false : true;
 
-    ParticleDesc* desc = mpDesc;
-    unsigned flags = desc->mFlags;
-    if (ColliderBit(flags, 15)) {
-        mpSurface->DirectionAt(&scratch, &point);
+    if (TestFlag(15)) {
+        // the surface sets the velocity
+        Vec3 direction = mpSurface->DirectionAt(point);
         if (mbLocal)
-            mXform.InverseTransformDir(&scratch);
-        float strength = desc->mStrength;
-        float damping = mDamping;
-        float sx = scratch.x * strength;
-        float sy = scratch.y * strength;
-        float sz = scratch.z * strength;
-        p->mVel.x = sx * damping;
-        p->mVel.y = sy * damping;
-        p->mVel.z = sz * damping;
+            mXform.InverseTransformDir(&direction);
+        p->mVel = direction * mpDesc->mStrength * mDamping;
         return true;
     }
-    if (ColliderBit(flags, 16)) {
-        mpSurface->DirectionAt(&scratch, &point);
+    if (TestFlag(16)) {
+        // the surface accelerates the particle
+        Vec3 direction = mpSurface->DirectionAt(point);
         if (mbLocal)
-            mXform.InverseTransformDir(&scratch);
-        float strength = desc->mStrength;
-        float damping = mDamping;
-        float sx = scratch.x * strength;
-        float sy = scratch.y * strength;
-        float sz = scratch.z * strength;
-        float tx = sx * dt;
-        float ty = sy * dt;
-        float tz = sz * dt;
-        float px = tx * damping;
-        float py = ty * damping;
-        float pz = tz * damping;
-        p->mVel.x = p->mVel.x + px;
-        p->mVel.y = p->mVel.y + py;
-        p->mVel.z = p->mVel.z + pz;
+            mXform.InverseTransformDir(&direction);
+        const Vec3 change = direction * mpDesc->mStrength * dt * mDamping;
+        p->mVel.x += change.x;
+        p->mVel.y += change.y;
+        p->mVel.z += change.z;
         return true;
     }
-    if (ColliderBit(flags, 14)) {
-        float lookAhead = desc->mLookAhead;
-        float vx = p->mVel.x;
-        float vy = p->mVel.y;
-        float vz = p->mVel.z;
-        double sum = ((double)vx * vx + (double)vy * vy) + (double)vz * vz;
-        double root = _mm_cvtsd_f64(_mm_sqrt_sd(_mm_set_sd(sum), _mm_set_sd(sum)));
-        float len = (float)root;
-        float xs = vx * lookAhead;
-        float ys = vy * lookAhead;
-        float zs = vz * lookAhead;
-        if (len > 10.0f) {
-            float inv = 1.0f / len;
-            scratch.x = inv * xs;
-            scratch.y = inv * ys;
-            scratch.z = inv * zs;
-        } else {
-            scratch.x = xs * 0.1f;
-            scratch.y = ys * 0.1f;
-            scratch.z = zs * 0.1f;
-        }
+    if (TestFlag(14)) {
+        // look ahead and push the particle away before it reaches the surface
+        const float speed = Length(p->mVel);
+        Vec3 ahead = p->mVel * mpDesc->mLookAhead;
+        if (speed > 10.0f)
+            ahead *= 1.0f / speed;
+        else
+            ahead *= 0.1f;
         if (mbLocal)
-            mXform.Transform(&scratch);
-        scratch.x = scratch.x + point.x;
-        scratch.y = scratch.y + point.y;
-        scratch.z = scratch.z + point.z;
-        if (mpSurface->Contains(&scratch)) {
-            float height = mpSurface->HeightAt(&scratch);
-            float depth = scratch.z - height;
-            ParticleDesc* pd = mpDesc;
-            if (depth < pd->mKillBelow)
+            mXform.Transform(&ahead);
+        ahead.x += point.x;
+        ahead.y += point.y;
+        ahead.z += point.z;
+        if (mpSurface->Contains(ahead)) {
+            float depth = mpSurface->HeightAt(ahead);
+            depth = ahead.z - depth;
+            if (depth < mpDesc->mKillBelow)
                 return false;
-            if (depth < pd->mFloorMin) {
-                mpSurface->NormalAt(&normal, &scratch);
+            if (depth < mpDesc->mFloorMin) {
+                Vec3 normal = mpSurface->NormalAt(ahead);
                 if (mbLocal)
                     mXform.InverseRotate(&normal);
-                pd = mpDesc;
-                float t = pd->mFloorMin - depth;
-                float tt = t * t;
-                float nx = normal.x * tt;
-                float ny = normal.y * tt;
-                float nz = normal.z * tt;
-                float k = pd->mStrength * mDamping;
-                k = k * dt;
-                float ax = nx * k;
-                float ay = ny * k;
-                float az = pd->mScaleZ * nz;
-                az = az * k;
-                p->mVel.x = p->mVel.x + ax;
-                p->mVel.y = p->mVel.y + ay;
-                p->mVel.z = p->mVel.z + az;
-                return true;
+                const float weight = Square(mpDesc->mFloorMin - depth);
+                const Vec3 push = normal * weight;
+                p->mVel += Vec3(push.x, push.y, mpDesc->mScaleZ * push.z) * (mpDesc->mStrength * mDamping * dt);
             }
         }
         return true;
     }
 
-    if (desc->mBounce == 0.0f) {
-        float height = mpSurface->HeightAt(&point);
-        if (!ColliderBit(mpDesc->mFlags, 18) && !(height > point.z))
-            return true;
-        p->mPos.x = point.x;
-        p->mPos.y = point.y;
-        p->mPos.z = height;
-        mpSurface->NormalAt(&normal, &point);
-        if (mbLocal) {
-            mXform.InverseTransformPoint(&p->mPos);
-            mXform.InverseRotate(&normal);
+    if (mpDesc->mBounce == 0.0f) {
+        // slide along the surface
+        const float height = mpSurface->HeightAt(point);
+        if (TestFlag(18) || height > point.z) {
+            position = point;
+            position.z = height;
+            Vec3 normal = mpSurface->NormalAt(point);
+            if (mbLocal) {
+                reinterpret_cast<EA::Swarm::cTransform&>(mXform).BackTransformPoint(
+                    reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>&>(position));
+                mXform.InverseRotate(&normal);
+            }
+            const float speed = -Dot(p->mVel, normal);
+            if (speed > 0.0f)
+                p->mVel += normal * speed;
         }
-        float a = p->mVel.x * normal.x;
-        float b = p->mVel.z * normal.z;
-        a = a + b;
-        b = p->mVel.y * normal.y;
-        a = a + b;
-        float d = -a;
-        if (d > 0.0f) {
-            float t = normal.x * d;
-            p->mVel.x = p->mVel.x + t;
-            t = normal.y * d;
-            p->mVel.y = p->mVel.y + t;
-            t = normal.z * d;
-            p->mVel.z = p->mVel.z + t;
+    } else {
+        const float height = mpSurface->HeightAt(point);
+        if (height > point.z) {
+            if (mpDesc->mKillChance != 0.0f &&
+                (mpDesc->mKillChance == 1.0f || sRandom.RandomDoubleUniform() <= mpDesc->mKillChance))
+                return false;
+            position = point;
+            position.z = height;
+            Vec3 normal = mpSurface->NormalAt(point);
+            if (mbLocal) {
+                reinterpret_cast<EA::Swarm::cTransform&>(mXform).BackTransformPoint(
+                    reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>&>(position));
+                mXform.InverseRotate(&normal);
+            }
+            const float speed = Dot(p->mVel, normal) * (mpDesc->mBounce + 1.0f);
+            const Vec3 change = normal * speed;
+            p->mVel -= change;
         }
-        return true;
     }
-
-    float height = mpSurface->HeightAt(&point);
-    if (!(height > point.z))
-        return true;
-    float chance = mpDesc->mKillChance;
-    if (chance != 0.0f) {
-        if (chance == 1.0f)
-            return false;
-        if (!(mpDesc->mKillChance < sRandom.RandomDoubleUniform()))
-            return false;
-    }
-    p->mPos.x = point.x;
-    p->mPos.y = point.y;
-    p->mPos.z = height;
-    mpSurface->NormalAt(&normal, &point);
-    if (mbLocal) {
-        mXform.InverseTransformPoint(&p->mPos);
-        mXform.InverseRotate(&normal);
-    }
-    float a = p->mVel.x * normal.x;
-    float b = p->mVel.z * normal.z;
-    a = a + b;
-    b = p->mVel.y * normal.y;
-    a = a + b;
-    float bounce = mpDesc->mBounce + 1.0f;
-    a = a * bounce;
-    float t = normal.x * a;
-    p->mVel.x = p->mVel.x - t;
-    t = normal.y * a;
-    p->mVel.y = p->mVel.y - t;
-    t = normal.z * a;
-    p->mVel.z = p->mVel.z - t;
     return true;
 }
 
@@ -3325,23 +3347,27 @@ bool BeamAttachUpdater::UpdateAttachPoint(AttachPoint* io)
 // ---- slice s00aa9b70: per-mode basis-colour / normal builder ----
 namespace s00aa9b70_ns {
 
-static __forceinline double Len3(float a, float b, float c) {
-    return sqrt((double)a * a + (double)b * b + (double)c * c);
-}
-struct V3 { float x, y, z; };
+struct V3 {
+    float x, y, z;
+    V3() {}
+    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+    V3(const V3& o) { x = o.x; y = o.y; z = o.z; }
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+};
 struct VecXform { unsigned char data[0x38]; void Apply(float* v); };  // 0xa7d6b0
 struct BasisData {
     unsigned char pad00[0x5c];
-    float defaultBasis0, defaultBasis1, defaultBasis2;     // +0x5c
-    float caseBasis0, caseBasis1, caseBasis2;              // +0x68
-    float defaultNormal0, defaultNormal1, defaultNormal2;  // +0x74
+    V3 defaultBasis;                                       // +0x5c
+    V3 caseBasis;                                          // +0x68
+    V3 defaultNormal;                                      // +0x74
     unsigned char pad80[0x74];
-    float caseNormal0, caseNormal1, caseNormal2;           // +0xf4
+    V3 caseNormal;                                         // +0xf4
 };
 struct EffectParams {
     unsigned char pad00[0x2c];
-    float vecA0, vecA1, vecA2;                             // +0x2c
-    float vecB0, vecB1, vecB2;                             // +0x38
+    V3 vecA;                                               // +0x2c
+    V3 vecB;                                               // +0x38
     unsigned char pad44[0xee];
     unsigned char countX, countY, mode;                    // +0x132
     unsigned char pad135[0x4b];
@@ -3354,57 +3380,73 @@ struct BasisSource {
     VecXform transform0;                                   // +0xc8
     VecXform transform1;                                   // +0x100
 };
-extern float DAT_01679444, DAT_01679448, DAT_0167944c;
+extern V3 kUp;
 V3 DAT_016794a0[2];
 struct EffectOutput {
     V3 basis;                           // +0x00
     V3 normal;                          // +0x0c
     float color0, color1, color2, color3; // +0x18
-    unsigned char modeFlags;            // +0x28
+    bool modeFlags;                     // +0x28
     unsigned char pad29[3];
     float invCountX, invCountY;         // +0x2c
     int countX, countY, levels;         // +0x34
 };
+static __forceinline V3 operator+(const V3& a, const V3& b) { return V3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline V3 operator*(const V3& v, float s) { return V3(v.x * s, v.y * s, v.z * s); }
+static __forceinline V3 operator/(V3 v, float s)
+{
+    const float inv = 1.0f / s;
+    return V3(v.x * inv, v.y * inv, v.z * inv);
+}
+static __forceinline V3 Cross(const V3& a, const V3& b)
+{
+    V3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+// The same product with the first vector taken by value and built from its components.
+static __forceinline V3 CrossValue(V3 a, const V3& b)
+{
+    const float x = a.y * b.z - a.z * b.y;
+    const float y = a.z * b.x - a.x * b.z;
+    const float z = a.x * b.y - a.y * b.x;
+    return V3(x, y, z);
+}
+static __forceinline float Length(const V3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline void Normalize(V3& v)
+{
+    const float inv = 1.0f / (Length(v) + 0.1f);
+    for (int i = 0; i < 3; ++i)
+        v[i] = inv * v[i];
+}
+// The direction across the averaged vector, moved into place for mode 1.
+static __forceinline V3 SideOf(BasisSource* source, EffectParams* params)
+{
+    V3 v = (params->vecB + params->vecA) * 0.5f;
+    if (params->mode == 1) {
+        source->transform0.Apply(&v.x);
+        source->transform1.Apply(&v.x);
+    }
+    return Cross(v, kUp);
+}
 
 // @ 0x00aa9b70
-int FUN_00aa9b70(BasisSource* source, EffectParams* params, EffectOutput* out)
+void StreamerSetup(BasisSource* source, EffectParams* params, EffectOutput* out)
 {
-    float local_18, local_14, local_10, local_c, local_8, local_4;
-    float fVar6, fVar2;
-    double dInv;
-    int uVar5;
-    unsigned char uVar4;
-    (void)local_18; (void)local_14; (void)local_10; (void)local_c; (void)local_8; (void)local_4;
-
     switch (params->mode) {
     case 1:
     case 5: {
-        V3 v;
-        v.x = (params->vecB0 + params->vecA0) * 0.5f;
-        v.y = (params->vecB1 + params->vecA1) * 0.5f;
-        v.z = (params->vecB2 + params->vecA2) * 0.5f;
-        if (params->mode == 1) {
-            source->transform0.Apply(&v.x);
-            source->transform1.Apply(&v.x);
-        }
-        V3 c;
-        c.x = v.y * DAT_0167944c - v.z * DAT_01679448;
-        c.y = v.z * DAT_01679444 - v.x * DAT_0167944c;
-        c.z = v.x * DAT_01679448 - v.y * DAT_01679444;
-        fVar6 = (float)Len3(c.z, c.y, c.x);
-        if (!(fVar6 > 0.0001f)) {
+        V3 side;
+        side = SideOf(source, params);
+        const float len = Length(side);
+        if (len > 0.0001f) {
+            out->basis = side / len;
+            out->normal = CrossValue(kUp, out->basis);
+        } else {
             out->basis = DAT_016794a0[0];
             out->normal = DAT_016794a0[1];
-        } else {
-            fVar6 = 1.0f / fVar6;
-            v.x = fVar6 * c.x;
-            v.y = c.y * fVar6;
-            v.z = c.z * fVar6;
-            out->basis = v;
-            c.x = out->basis.z * DAT_01679448 - out->basis.y * DAT_0167944c;
-            c.y = out->basis.x * DAT_0167944c - out->basis.z * DAT_01679444;
-            c.z = out->basis.y * DAT_01679444 - out->basis.x * DAT_01679448;
-            out->normal = c;
         }
         if (params->mode == 5) {
             source->transform0.Apply(&out->basis.x);
@@ -3414,80 +3456,41 @@ int FUN_00aa9b70(BasisSource* source, EffectParams* params, EffectOutput* out)
         }
         break;
     }
-    case 6: {
-        float* pfVar1 = &out->normal.x;
-        *pfVar1 = DAT_01679444;
-        out->normal.y = DAT_01679448;
-        out->normal.z = DAT_0167944c;
-        source->transform0.Apply(pfVar1);
-        source->transform1.Apply(pfVar1);
-        out->basis.x = source->data->caseBasis0;
-        out->basis.y = source->data->caseBasis1;
-        out->basis.z = source->data->caseBasis2;
-        fVar6 = out->basis.y;
-        fVar2 = out->basis.x;
-        out->basis.x = out->normal.z * fVar6 - out->normal.y * out->basis.z;
-        out->basis.y = *pfVar1 * out->basis.z - out->normal.z * fVar2;
-        out->basis.z = out->normal.y * fVar2 - *pfVar1 * fVar6;
-        dInv = 1.0 / (Len3(out->basis.x, out->basis.y, out->basis.z) + 0.1f);
-        out->basis.x = (float)(dInv * out->basis.x);
-        out->basis.y = (float)(out->basis.y * dInv);
-        out->basis.z = (float)(dInv * out->basis.z);
+    case 6:
+        out->normal = kUp;
+        source->transform0.Apply(&out->normal.x);
+        source->transform1.Apply(&out->normal.x);
+        out->basis = source->data->caseBasis;
+        out->basis = Cross(out->basis, out->normal);
+        Normalize(out->basis);
         break;
-    }
-    case 7: {
-        out->normal.x = source->data->caseNormal0;
-        out->normal.y = source->data->caseNormal1;
-        out->normal.z = source->data->caseNormal2;
-        out->basis.x = source->data->caseBasis0;
-        out->basis.y = source->data->caseBasis1;
-        out->basis.z = source->data->caseBasis2;
-        fVar6 = out->basis.y;
-        fVar2 = out->basis.x;
-        out->basis.x = out->normal.z * fVar6 - out->normal.y * out->basis.z;
-        out->basis.y = out->normal.x * out->basis.z - out->normal.z * fVar2;
-        out->basis.z = out->normal.y * fVar2 - out->normal.x * fVar6;
-        dInv = 1.0 / (Len3(out->basis.x, out->basis.y, out->basis.z) + 0.1f);
-        out->basis.x = (float)(dInv * out->basis.x);
-        out->basis.y = (float)(out->basis.y * dInv);
-        out->basis.z = (float)(dInv * out->basis.z);
+    case 7:
+        out->normal = source->data->caseNormal;
+        out->basis = source->data->caseBasis;
+        out->basis = Cross(out->basis, out->normal);
+        Normalize(out->basis);
         break;
-    }
     default:
-        out->basis.x = source->data->defaultBasis0;
-        out->basis.y = source->data->defaultBasis1;
-        out->basis.z = source->data->defaultBasis2;
-        out->normal.x = source->data->defaultNormal0;
-        out->normal.y = source->data->defaultNormal1;
-        out->normal.z = source->data->defaultNormal2;
+        out->basis = source->data->defaultBasis;
+        out->normal = source->data->defaultNormal;
         break;
     }
 
-    if (params->colorA != 0 || params->colorC != 0) {
+    if (params->colorA | params->colorC) {
         out->color0 = (float)params->colorB * 0.003921569f;
         out->color1 = (float)params->colorA * 0.0627451f;
         out->color2 = (float)params->colorD * 0.003921569f;
         out->color3 = (float)params->colorC * 0.0627451f;
     }
-    if ((params->countX < 2) && (params->countY < 2)) {
-        uVar4 = 0;
-    } else {
-        uVar4 = 1;
-    }
-    out->modeFlags = uVar4;
+    out->modeFlags = params->countX > 1 || params->countY > 1;
     out->invCountX = 1.0f / (float)params->countX;
     out->invCountY = 1.0f / (float)params->countY;
-    out->countX = (int)params->countX - 1;
-    out->countY = (int)params->countY - 1;
+    out->countX = params->countX - 1;
+    out->countY = params->countY - 1;
     out->levels = 0;
-    uVar5 = (int)params->countX;
-    while (1 < uVar5) {
-        uVar5 >>= 1;
-        ++out->levels;
-    }
-    return uVar5;
+    for (int n = params->countX; n > 1; ++out->levels)
+        n >>= 1;
 }
-
 } // namespace s00aa9b70_ns
 
 // ---- slice s00aabc20: EA::Swarm particle quad streamers (namespaced stand-ins) ----
@@ -4000,6 +4003,7 @@ typedef int            i32;
 struct Vector3_s00aaf700 {
     float x, y, z;
     Vector3_s00aaf700() {}
+    Vector3_s00aaf700(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     Vector3_s00aaf700(const Vector3_s00aaf700& o) : x(o.x), y(o.y), z(o.z) {}
 };
 struct Matrix3_s00aaf700 {
@@ -4010,7 +4014,10 @@ struct Matrix3_s00aaf700 {
 };
 struct RawMatrix3_s00aaf700 { float f[9]; };
 
-extern Matrix3_s00aaf700 g_Identity3_s00aaf700;
+// the identity matrix at 0x01679540, one float at a time
+extern float g_IdentityXX, g_IdentityXY, g_IdentityXZ;
+extern float g_IdentityYX, g_IdentityYY, g_IdentityYZ;
+extern float g_IdentityZX, g_IdentityZY, g_IdentityZZ;
 extern float g_RadiansScale_s00aaf700;
 
 struct cTransform_s00aaf700 {
@@ -4019,8 +4026,8 @@ struct cTransform_s00aaf700 {
     Vector3_s00aaf700 mTranslation;
     float mScale;
     Matrix3_s00aaf700 mRotation;
-    void RotateZ(float angle);
-    void PostTransformBy(const cTransform_s00aaf700& parent);
+    __forceinline void RotateZ(float angle) { ((::SP::cTransform*)this)->RotateZ(angle); }
+    __forceinline void PostTransformBy(const cTransform_s00aaf700& parent) { ((::EA::Swarm::cTransform*)this)->PostTransformBy(*(const ::EA::Swarm::cTransform*)&parent); }
 };
 
 void __cdecl BuildBasisMode2_s00aaf700(const Vector3_s00aaf700* dir, Matrix3_s00aaf700* out);
@@ -4029,6 +4036,8 @@ void __cdecl BuildBasisMode4_s00aaf700(const Vector3_s00aaf700* dir, Matrix3_s00
 
 struct FloatVec_s00aaf700 { float* mpBegin; float* mpEnd; float* mpCap; };
 struct Vec3Vec_s00aaf700 { Vector3_s00aaf700* mpBegin; Vector3_s00aaf700* mpEnd; Vector3_s00aaf700* mpCap; };
+
+struct VertexRow { Vector3_s00aaf700 mAxis; float mUnused; };   // one row of a vertex's 4x4 matrix, w is not written
 
 struct Particle_s00aaf700 {
     Particle_s00aaf700* mpNext;
@@ -4041,7 +4050,7 @@ struct Particle_s00aaf700 {
     uint32_t pad2c;
     float mSpin;
     float mAlpha;
-    float mColorMul[3];
+    Vector3_s00aaf700 mColor;
 };
 
 struct EmitterInfo_s00aaf700 {
@@ -4063,34 +4072,63 @@ struct IVertexStream_s00aaf700 {
     virtual void Commit();
 };
 
-inline float EvalCurve(const FloatVec_s00aaf700& v, uint32_t n, float t)
+static __forceinline Vector3_s00aaf700 operator-(const Vector3_s00aaf700& a, const Vector3_s00aaf700& b) { return Vector3_s00aaf700(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vector3_s00aaf700 operator*(const Vector3_s00aaf700& a, const float& s) { return Vector3_s00aaf700(a.x * s, a.y * s, a.z * s); }
+static __forceinline Vector3_s00aaf700 operator*(const Vector3_s00aaf700& a, const Vector3_s00aaf700& b) { return Vector3_s00aaf700(a.x * b.x, a.y * b.y, a.z * b.z); }
+static __forceinline Vector3_s00aaf700& operator/=(Vector3_s00aaf700& v, float s)
 {
-    if (n == 0) return v.mpBegin[0];
-    float f = (float)n * t;
-    int i = (int)f;
-    float frac = f - (float)i;
+    const float inverse = 1.0f / s;
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+    return v;
+}
+static __forceinline float Length(const Vector3_s00aaf700& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline void SetIdentity(Matrix3_s00aaf700& m)
+{
+    m.row[0] = Vector3_s00aaf700(g_IdentityXX, g_IdentityXY, g_IdentityXZ);
+    m.row[1] = Vector3_s00aaf700(g_IdentityYX, g_IdentityYY, g_IdentityYZ);
+    m.row[2] = Vector3_s00aaf700(g_IdentityZX, g_IdentityZY, g_IdentityZZ);
+}
+static __forceinline float SampleCurve(const FloatVec_s00aaf700& v, uint32_t last, float t)
+{
+    if (last == 0)
+        return v.mpBegin[0];
+    t = (float)last * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        float a = v.mpBegin[i];
+        const float a = v.mpBegin[i];
         return (v.mpBegin[i + 1] - a) * frac + a;
     }
     return v.mpBegin[i];
 }
-inline Vector3_s00aaf700 operator-(const Vector3_s00aaf700& a, const Vector3_s00aaf700& b)
-{ Vector3_s00aaf700 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
-inline Vector3_s00aaf700 operator*(const Vector3_s00aaf700& a, float s)
-{ Vector3_s00aaf700 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
-inline Vector3_s00aaf700 operator+(const Vector3_s00aaf700& a, const Vector3_s00aaf700& b)
-{ Vector3_s00aaf700 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
-inline Vector3_s00aaf700 EvalColorCurve(const Vec3Vec_s00aaf700& v, uint32_t n, float t)
+static __forceinline Vector3_s00aaf700 SampleColorCurve(const Vec3Vec_s00aaf700& v, uint32_t last, float t)
 {
-    if (n == 0) return v.mpBegin[0];
-    float f = (float)n * t;
-    int i = (int)f;
-    float frac = f - (float)i;
+    if (last == 0)
+        return Vector3_s00aaf700(v.mpBegin[0].x, v.mpBegin[0].y, v.mpBegin[0].z);
+    t = (float)last * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        Vector3_s00aaf700 d = v.mpBegin[i + 1] - v.mpBegin[i];
-        return v.mpBegin[i] + d * frac;
+        const Vector3_s00aaf700 delta = v.mpBegin[i + 1] - v.mpBegin[i];
+        const Vector3_s00aaf700* a = &v.mpBegin[i];
+        const Vector3_s00aaf700 step(delta.x * frac, delta.y * frac, delta.z * frac);
+        return Vector3_s00aaf700(a->x + step.x, a->y + step.y, a->z + step.z);
     }
+    const Vector3_s00aaf700& a = v.mpBegin[i];
+    return Vector3_s00aaf700(a.x, a.y, a.z);
+}
+static __forceinline float SampleCurve(const FloatVec_s00aaf700& v, float t)
+{
+    const uint32_t last = (v.mpEnd - v.mpBegin) - 1;
+    if (last == 0)
+        return v.mpBegin[0];
+    const float f = (float)last * t;
+    const int i = SseTruncToInt(f);
+    const float frac = f - (float)i;
+    if (frac > 0.0f)
+        return v.mpBegin[i] + (v.mpBegin[i + 1] - v.mpBegin[i]) * frac;
     return v.mpBegin[i];
 }
 
@@ -4109,100 +4147,74 @@ struct cSwarmWriter_s00aaf700 {
     float mSizeMul;
     float mAlphaMul;
     uint32_t pad19c;
-    float mColorMul[3];
+    Vector3_s00aaf700 mColorMul;
     uint32_t pad1ac[34];
+    uint8_t mMatrixOffset;
     uint8_t mColorOffset;
-    uint8_t mAlphaOffset;
     void Write(IVertexStream_s00aaf700* pStream);
 };
 
 // @ 0x00aaf700
-void cSwarmWriter_s00aaf700::Write(IVertexStream_s00aaf700* pStream)
+void cSwarmWriter_s00aaf700::Write(IVertexStream_s00aaf700* s)
 {
-    EmitterInfo_s00aaf700* info = mpInfo;
     Particle_s00aaf700* p = mpHead;
-    uint32_t nColor = (uint32_t)(info->mColorCurve.mpEnd - info->mColorCurve.mpBegin) - 1;
-    uint32_t nScale = (uint32_t)(info->mScaleCurve.mpEnd - info->mScaleCurve.mpBegin) - 1;
-    uint32_t nAlpha = (uint32_t)(info->mAlphaCurve.mpEnd - info->mAlphaCurve.mpBegin) - 1;
-    uint32_t offMatrix = mColorOffset;
-    uint32_t offColor = mAlphaOffset;
+    const uint32_t lastColor = (mpInfo->mColorCurve.mpEnd - mpInfo->mColorCurve.mpBegin) - 1;
+    const uint32_t lastAlpha = (mpInfo->mAlphaCurve.mpEnd - mpInfo->mAlphaCurve.mpBegin) - 1;
+    const uint32_t lastScale = (mpInfo->mScaleCurve.mpEnd - mpInfo->mScaleCurve.mpBegin) - 1;
+    const int matrixOffset = mMatrixOffset;
+    const int colorOffset = mColorOffset;
     int remaining = mRemaining;
     while (remaining > 0) {
         char* buf;
         int stride;
-        int n = pStream->Acquire(remaining, &buf, &stride);
+        int n = s->Acquire(remaining, &buf, &stride);
         remaining -= n;
-        if (n > 0) {
-            do {
-                float t = p->mAge / p->mLifetime;
-                cTransform_s00aaf700 xf;
-                xf.mTranslation = p->mPos;
-                Vector3_s00aaf700 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
-                float cr = (mColorMul[0]) * (p->mColorMul[0] * c.x);
-                float cg = (mColorMul[1] * c.y) * mColorMul[1];
-                float cb = (mColorMul[2] * c.z) * mColorMul[2];
-                float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
-                float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
-                xf.mRotation = Matrix3_s00aaf700(g_Identity3_s00aaf700);
-                xf.mModificationCount = 2;
-                xf.mFlags = 4;
-                scale = (p->mSize * mSizeMul) * scale;
-                xf.mScale = scale;
-                uint8_t mode = mpInfo->mOrientMode;
-                if (mode >= 2 && mode <= 4) {
-                    Vector3_s00aaf700 dir;
-                    dir.x = p->mDir.x; dir.y = p->mDir.y; dir.z = p->mDir.z;
-                    Matrix3_s00aaf700 m(g_Identity3_s00aaf700);
-                    float len = (float)sqrt((dir.z * dir.z + dir.y * dir.y) + dir.x * dir.x);
-                    if (0.0f < len) {
-                        float inv = 1.0f / len;
-                        dir.x = inv * dir.x;
-                        dir.y = dir.y * inv;
-                        dir.z = dir.z * inv;
-                    }
-                    switch (mpInfo->mOrientMode) {
-                    case 2: BuildBasisMode2_s00aaf700(&dir, &m); break;
-                    case 3: BuildBasisMode3_s00aaf700(&dir, &m); break;
-                    case 4: BuildBasisMode4_s00aaf700(&dir, &m); break;
-                    }
-                    *(RawMatrix3_s00aaf700*)&xf.mRotation = *(RawMatrix3_s00aaf700*)&m;
-                    xf.mFlags = 6;
-                    xf.mModificationCount = 3;
+        for (int k = 0; k < n; ++k) {
+            SseRoundToInt(p->mAge / p->mLifetime);
+            const float t = p->mAge / p->mLifetime;
+            const Vector3_s00aaf700 pos = p->mPos;
+            const Vector3_s00aaf700 curve = SampleColorCurve(mpInfo->mColorCurve, lastColor, t);
+            const Vector3_s00aaf700 color = p->mColor * curve * mColorMul;
+            float alpha = SampleCurve(mpInfo->mAlphaCurve, lastAlpha, t);
+            alpha = p->mAlpha * mAlphaMul * alpha;
+            float scale = SampleCurve(mpInfo->mScaleCurve, lastScale, t);
+            cTransform_s00aaf700 xf;
+            SetIdentity(xf.mRotation);
+            xf.mScale = p->mSize * mSizeMul * scale;
+            xf.mTranslation = pos;
+            xf.mFlags = 4;
+            xf.mModificationCount = 2;
+            if (mpInfo->mOrientMode >= 2 && mpInfo->mOrientMode <= 4) {
+                Matrix3_s00aaf700 basis;
+                SetIdentity(basis);
+                Vector3_s00aaf700 dir = p->mDir;
+                const float len = Length(dir);
+                if (len > 0.0f)
+                    dir /= len;
+                switch (mpInfo->mOrientMode) {
+                case 2: BuildBasisMode2_s00aaf700(&dir, &basis); break;
+                case 3: BuildBasisMode3_s00aaf700(&dir, &basis); break;
+                case 4: BuildBasisMode4_s00aaf700(&dir, &basis); break;
                 }
-                float rot = EvalCurve(mpInfo->mSpinCurve,
-                                      (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
-                xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale_s00aaf700);
-                xf.PostTransformBy(mWorld);
-                float* d = (float*)(buf + offMatrix);
-                float s = xf.mScale;
-                float m0 = xf.mRotation.row[0].x * s;
-                float m1 = xf.mRotation.row[0].y * s;
-                d[0] = m0;
-                float m2 = xf.mRotation.row[0].z * s;
-                d[1] = m1;
-                d[2] = m2;
-                float m3 = xf.mRotation.row[1].x * s;
-                d[4] = m3;
-                float m4 = xf.mRotation.row[1].y * s;
-                d[5] = m4;
-                float m5 = xf.mRotation.row[1].z * s;
-                d[6] = m5;
-                float m6 = xf.mRotation.row[2].x * s;
-                d[8] = m6;
-                float m7 = xf.mRotation.row[2].y * s;
-                d[9] = m7;
-                float m8 = xf.mRotation.row[2].z * s;
-                d[10] = m8;
-                d[12] = xf.mTranslation.x;
-                d[13] = xf.mTranslation.y;
-                d[14] = xf.mTranslation.z;
-                float* e = (float*)(buf + offColor);
-                e[0] = cr; e[1] = cg; e[2] = cb; e[3] = alpha;
-                buf += stride;
-                p = p->mpNext;
-            } while (--n != 0);
+                (RawMatrix3_s00aaf700&)xf.mRotation = (RawMatrix3_s00aaf700&)basis;
+                xf.mFlags = 6;
+                xf.mModificationCount = 3;
+            }
+            float spin = SampleCurve(mpInfo->mSpinCurve, t);
+            xf.RotateZ((p->mSpin * spin + mpInfo->mSpinBase) * g_RadiansScale_s00aaf700);
+            xf.PostTransformBy(mWorld);
+            const float size = xf.mScale;
+            VertexRow* out = (VertexRow*)(buf + matrixOffset);
+            out++->mAxis = xf.mRotation.row[0] * size;
+            out++->mAxis = xf.mRotation.row[1] * size;
+            out++->mAxis = xf.mRotation.row[2] * size;
+            out->mAxis = xf.mTranslation;
+            *(Vector3_s00aaf700*)(buf + colorOffset) = color;
+            *(float*)(buf + colorOffset + 12) = alpha;
+            buf += stride;
+            p = p->mpNext;
         }
-        pStream->Commit();
+        s->Commit();
     }
     ++mFrame;
 }
@@ -4516,7 +4528,5 @@ Particle* sFreeParticles;   // 0x01679490
 
 // Globals this file owns
 namespace s00aa9b70_ns {
-float DAT_01679444;   // 0x01679444
-float DAT_01679448;   // 0x01679448
-float DAT_0167944c;   // 0x0167944c
+V3 kUp;   // 0x01679444
 }

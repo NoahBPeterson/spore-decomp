@@ -2088,7 +2088,7 @@ bool __cdecl FUN_00ec30e0(CCreature_s00ec30e0* c, int, int, int, int, JumpState_
                         ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, &destination->GetPosition(), range, range + c->spatial.GetRadius());
                         ((SP::cSPCreatureBase*)c)->Hover(true);
                     } else {
-                        ((cSPCreatureBase_s00c1_8b40*)c)->TryJumpToTarget(0, &destination->GetPosition(), (int)&g_016c74a0, 0.0f, false);
+                        ((cSPCreatureBase_s00c1_8b40*)c)->TryJumpToTarget(0, &destination->GetPosition(), (const Vec3f*)&g_016c74a0, 0.0f, false);
                     }
                 } else {
                     ((SP::cSPCreatureBase*)c)->Hover(false);

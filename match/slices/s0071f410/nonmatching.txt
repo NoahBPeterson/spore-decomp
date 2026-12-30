@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0071f8f0  855  SP::cMeshData (0x58) deserializer (format tag 3/4): complete; SEH frame + LTCG scheduling, ours 912 vs 998 bytes; equiv WEAK (283 valid, 8% coverage: the vtable-less soup stream faults the read helpers before any branch)

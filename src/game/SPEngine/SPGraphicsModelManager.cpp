@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "eastl/bitset.h"
 #include "SP/cModelWorld.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Manager.h"
@@ -2208,284 +2209,6 @@ struct MW6 {
     int AddOccluder(int* src, float f);
 };
 // ---- hand-kept items of s00750180 end
-
-// ---- items of slice s007507e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-}
-namespace SP {
-struct Matrix3 {
-    float m[9];
-    void Assign(const Matrix3& src);                    // 0x0041cb40
-};
-}
-namespace SP {
-struct cSPTransform {                                   // 0x38 bytes
-    uint16_t mFlags;                                    // +0x00
-    uint16_t mFlags2;                                   // +0x02
-    Vector3     mOffset;                                   // +0x04
-    float    mScale;                                    // +0x10
-    Matrix3  mRotation;                                 // +0x14
-    cSPTransform& operator=(const cSPTransform& o);     // 0x00537dc0
-    __forceinline void Accumulate(const cSPTransform* other) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)other); }         // 0x0040ccb0
-};
-}
-namespace SP {
-struct cMWMesh {
-    virtual void DeleteThis(int flags);                 // slot 0: scalar deleting destructor
-    int mnRefCount;                                     // +0x04
-    char pad08[0x70 - 8];
-    cSPTransform mTransform;                            // +0x70
-    char padA8[0xc8 - 0xa8];
-    uint8_t mDrawFlags;                                 // +0xc8 (bit 0: alpha)
-
-    void Release()
-    {
-        int n = (*(volatile int*)&mnRefCount += -1);
-        if (n == 0) {
-            mnRefCount = 1;
-            DeleteThis(1);
-        }
-    }
-};
-}
-namespace SP {
-struct cMWModelInternal_s0075_07e0 {
-    cMWModelInternal_s0075_07e0* mpNext;                           // +0x00 (model list hook)
-    char pad04[0xc - 4];
-    uint32_t mFlags;                                    // +0x0c
-    cSPTransform mTransform;                            // +0x10
-    char pad48[0x4c - 0x48];
-    uint32_t mGroupMask[2];                             // +0x4c
-    char pad54[0x60 - 0x54];
-    float mAlpha;                                       // +0x60
-    char pad64[0x74 - 0x64];
-    float mBoundingRadius;                              // +0x74
-    char pad78[0x8c - 0x78];
-    float mHorizonRadius;                               // +0x8c
-    float mLODDistance;                                 // +0x90
-    char pad94[0x9c - 0x94];
-    AutoRefCount<cMWMesh> mLODs[4];                     // +0x9c
-    char padAC[0xb0 - 0xac];
-    cMWMesh* mpLowLODMesh;                              // +0xb0
-    char padB4[0xd4 - 0xb4];
-    float* mpLODThresholds;                             // +0xd4
-    char padD8[0xe4 - 0xd8];
-    cSPTransform mExtraTransform;                       // +0xe4
-    char pad11c[0x128 - 0x11c];
-    uint8_t mLOD;                                       // +0x128
-    uint8_t mNumLODs;                                   // +0x129
-    char pad12a[0x130 - 0x12a];
-    uint32_t mLastVisibleFrame;                         // +0x130
-};
-}
-namespace SP {
-struct cDrawModelInfo_s0075_07e0 {
-    cMWModelInternal_s0075_07e0* mpModel;
-    float mDistance;
-};
-}
-namespace SP {
-struct DrawModelVector {                                // eastl::vector<cDrawModelInfo>
-    cDrawModelInfo_s0075_07e0* mpBegin;
-    cDrawModelInfo_s0075_07e0* mpEnd;
-    cDrawModelInfo_s0075_07e0* mpCapacity;
-    cDrawModelInfo_s0075_07e0* erase(cDrawModelInfo_s0075_07e0* first, cDrawModelInfo_s0075_07e0* last);       // 0x00d018d0
-    void DoInsertValue(cDrawModelInfo_s0075_07e0* position, const cDrawModelInfo_s0075_07e0& v);    // 0x006ec390
-    void push_back(const cDrawModelInfo_s0075_07e0& v)
-    {
-        if (mpEnd < mpCapacity) {
-            cDrawModelInfo_s0075_07e0* p = mpEnd++;
-            if (p) *p = v;
-        } else
-            DoInsertValue(mpEnd, v);
-    }
-};
-}
-__forceinline void* FUN_011e0744(void* dst, const void* src, unsigned n) { return memcpy(dst, src, n); }       // 0x011e0744
-namespace SP {
-struct ModelPtrVector {                                 // eastl::vector<cMWModelInternal*>
-    cMWModelInternal_s0075_07e0** mpBegin;
-    cMWModelInternal_s0075_07e0** mpEnd;
-    cMWModelInternal_s0075_07e0** mpCapacity;
-    void resize(int n);                                                         // 0x00758ee0
-    void DoInsertValue(cMWModelInternal_s0075_07e0** position, cMWModelInternal_s0075_07e0* const& v);  // 0x006ec4a0
-    cMWModelInternal_s0075_07e0** erase(cMWModelInternal_s0075_07e0** first, cMWModelInternal_s0075_07e0** last)
-    {
-        FUN_011e0744(first, last, (unsigned)((char*)mpEnd - (char*)last));
-        mpEnd -= (last - first);
-        return first;
-    }
-    void clear() { erase(mpBegin, mpEnd); }
-    void push_back(cMWModelInternal_s0075_07e0* const& v)
-    {
-        if (mpEnd < mpCapacity) {
-            cMWModelInternal_s0075_07e0** p = mpEnd++;
-            if (p) *p = v;
-        } else
-            DoInsertValue(mpEnd, v);
-    }
-};
-}
-namespace SP {
-struct cOccluderSlot {                                  // spstl::slot_vector entry (0x14 bytes)
-    uint32_t mFlags;                                    // bit 31: free
-    Vector3 mCenter;
-    float mRadius;
-};
-}
-namespace SP {
-struct cOccluder {
-    Vector3 mDir;
-    float mDistance;    // distance from the camera times cos(half angle)
-    float mSinAngle;
-    float mCosAngle;
-};
-}
-namespace SP {
-__forceinline void EA_operator_delete_array(void* p) { operator delete[](p); }
-}
-namespace SP {
-struct OccluderFixedVector {                            // eastl::fixed_vector<cOccluder, 16>
-    cOccluder* mpBegin;
-    cOccluder* mpEnd;
-    cOccluder* mpCapacity;
-    uint32_t mAllocator;
-    cOccluder* mpPoolBegin;
-    uint32_t mPad;
-    cOccluder mBuffer[16];
-
-    OccluderFixedVector()
-    {
-        cOccluder* p = mBuffer;
-        mpEnd = p;
-        mpPoolBegin = p;
-        mpBegin = p;
-        mpCapacity = (cOccluder*)((char*)mBuffer + sizeof(mBuffer));
-    }
-    ~OccluderFixedVector()
-    {
-        if (mpBegin && mpBegin != mpPoolBegin)
-            EA_operator_delete_array(mpBegin);
-    }
-    __forceinline void push_back(const cOccluder& v) { ((::Vec18*)this)->push_back((const E18*)&v); }                 // 0x0074cdd0
-};
-}
-namespace SP {
-typedef bool(__cdecl* OccluderCompare_s0075_07e0)(const cOccluder&, const cOccluder&);
-}
-namespace SP {
-extern "C" bool __cdecl CompareFloatAt10(const cOccluder& a, const cOccluder& b) throw(...);                       // 0x00743920
-}
-namespace SP {
-__forceinline void quick_sort(cOccluder* first, cOccluder* last, OccluderCompare_s0075_07e0 compare) { ::quick_sort((cOccluder_s0074_f200*)first, (cOccluder_s0074_f200*)last, (OccluderCompare)compare); }     // 0x0074f3a0
-}
-namespace SP {
-int __cdecl FUN_00745660(cOccluderSlot* first, cOccluderSlot* last, uint32_t frame);     // 0x00745660
-}
-namespace SP {
-struct cFrustumCull_s0075_07e0 {
-    __forceinline void FUN_006ffa80(float f) { ((VertexCtx*)this)->SubClip(f); }                         // 0x006ffa80
-    uint8_t TestSphere(const Vector3* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
-};
-}
-namespace SP {
-struct cHierGrid_s0075_07e0 {
-    __forceinline int FrustumQuery(cFrustumCull_s0075_07e0* cull, int maxCount, cMWModelInternal_s0075_07e0** out) { return ((SP::cHierGrid*)this)->FrustumQuery(*(SP::cFrustumCull*)cull, maxCount, (void**)out); }   // 0x007026d0
-};
-}
-namespace SP {
-struct cCamera {
-    char pad00[0xc0];
-    char mFrustum[1];                                   // +0xc0
-    __forceinline void GetTransform(cSPTransform* out) { ((SP::cViewer*)this)->GetTransform((::cSPTransform*)out); }               // 0x007c40f0
-};
-}
-namespace SP {
-struct Property_s0075_07e0 {
-    void* mpData;                                       // +0x00 (value in place for small types)
-    char pad04[0x10 - 4];
-    uint8_t mFlags;                                     // +0x10 (0x30: value behind mpData)
-    char pad11;
-    uint16_t mType;                                     // +0x12 (0xd: float)
-    float GetValueFloat() const { return *(const float*)((mFlags & 0x30) ? mpData : (const void*)this); }
-};
-}
-namespace SP {
-struct cModelTuning {
-    char pad00[0x2c];
-    int mCullLevel;                                     // +0x2c
-    char pad30[0x9c - 0x30];
-    float mLODScale;                                    // +0x9c
-    char padA0[0xe0 - 0xa0];
-    float mAlphaThreshold;                              // +0xe0
-};
-}
-namespace SP {
-struct cAppProperties {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08();
-    virtual bool GetProperty(uint32_t id, Property_s0075_07e0*& out);   // +0x24
-    char pad04[0x3c - 4];
-    cModelTuning* mpTuning;                             // +0x3c
-};
-}
-namespace SP {
-class cDirectPropertyList; extern cDirectPropertyList* sAppProperties;  // 0x015fd918
-}
-namespace SP {
-extern uint32_t g_FrameCounter;                         // 0x016f8cf8
-}
-namespace SP {
-extern "C" uint32_t g_AlphaFadeFlags;                       // 0x01537bf0
-}
-namespace SP {
-extern Matrix3 g_IdentityMatrix;                        // 0x0162ec4c
-}
-namespace SP {
-struct cDrawSetInfo_s0075_07e0 {                                   // 0x20 bytes
-    uint32_t mIncludeMask[2];
-    uint32_t mExcludeMask[2];
-    char pad10[0x10];
-};
-}
-namespace SP {
-class cModelWorld_s0075_07e0 {
-public:
-    char pad000[0x28];
-    cFrustumCull_s0075_07e0 mFrustumCuller;                        // +0x28
-    char pad029[0x118 - 0x29];
-    cHierGrid_s0075_07e0 mHierGrid;                                // +0x118
-    char pad119[0x138 - 0x119];
-    int mGridModelCount;                                // +0x138
-    void* mGridBegin;                                   // +0x13c
-    void* mGridEnd;                                     // +0x140
-    char pad144[0x19c - 0x144];
-    cMWModelInternal_s0075_07e0* mModelListHead;                   // +0x19c (intrusive list anchor)
-    char pad1a0[0x1bc - 0x1a0];
-    cDrawSetInfo_s0075_07e0 mDrawSets[(0x2b4 - 0x1bc) / 0x20];     // +0x1bc
-    char pad2bc_[0x2b4 - 0x1bc - sizeof(cDrawSetInfo_s0075_07e0) * ((0x2b4 - 0x1bc) / 0x20)];
-    float mHorizonCullFactor;                           // +0x2b4
-    float mLODScale;                                    // +0x2b8
-    cOccluderSlot* mOccludersBegin;                     // +0x2bc (spstl::slot_vector)
-    cOccluderSlot* mOccludersEnd;                       // +0x2c0
-    char pad2c4[0x2d0 - 0x2c4];
-    uint32_t mOccludersFirstUsed;                       // +0x2d0
-    char pad2d4[0x2d8 - 0x2d4];
-    ModelPtrVector mDrawList;                           // +0x2d8
-    char pad2e4[0x2ec - 0x2e4];
-    DrawModelVector mOpaqueDrawList;                    // +0x2ec
-    char pad2f8[0x300 - 0x2f8];
-    DrawModelVector mAlphaDrawList;                     // +0x300
-    char pad30c[0x8a0 - 0x30c];
-    int mNumDrawModels;                                 // +0x8a0
-    char pad8a4[0x8ac - 0x8a4];
-    int mNumMeshesDrawn;                                // +0x8ac
-
-    void UpdateVisibility(uint32_t flags, cCamera* camera, int drawSet);
-};
-}
-// ---- items of slice s007507e0 end
 
 // ---- hand-kept items of s00751560 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
 namespace SP {
@@ -8758,226 +8481,532 @@ int MW6::AddOccluder(int* src, float f)
     return idx;
 }
 
+// cSPVector3, cSPMatrix3 and cSPTransform as the model world's passes use them.
+namespace {
+struct Vector3_s00752620 {
+    float x, y, z;
+    Vector3_s00752620() {}
+    Vector3_s00752620(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_s00752620(const Vector3_s00752620& o) : x(o.x), y(o.y), z(o.z) {}
+};
+inline Vector3_s00752620 operator+(const Vector3_s00752620& a, const Vector3_s00752620& b) { return Vector3_s00752620(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3_s00752620 operator*(const Vector3_s00752620& a, float s) { return Vector3_s00752620(a.x * s, a.y * s, a.z * s); }
+struct Matrix3_s00752620 {
+    Vector3_s00752620 r[3];
+    Vector3_s00752620 Row(int i) const { return r[i]; }
+    Matrix3_s00752620(const Matrix3_s00752620& m) { r[0] = m.Row(0); r[1] = m.Row(1); r[2] = m.Row(2); }
+};
+struct cSPTransform_s00752620 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00752620 mOffset;
+    float mScale;
+    Matrix3_s00752620 mRotation;
+    cSPTransform_s00752620(const cSPTransform_s00752620& o)
+        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mOffset(o.mOffset),
+          mScale(o.mScale), mRotation(o.mRotation) {}
+    cSPTransform_s00752620& operator=(const cSPTransform_s00752620& o);    // 0x537dc0
+    __forceinline void Accumulate(const cSPTransform_s00752620& child) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)&child); }   // 0x40ccb0
+};
+inline Vector3_s00752620 operator*(const Vector3_s00752620& v, const Matrix3_s00752620& m)
+{
+    return Vector3_s00752620((m.r[2].x * v.z + m.r[1].x * v.y) + v.x * m.r[0].x,
+                             (m.r[0].y * v.x + m.r[2].y * v.z) + m.r[1].y * v.y,
+                             (m.r[0].z * v.x + m.r[2].z * v.z) + m.r[1].z * v.y);
+}
+}
+
+// The visibility pass of the model world: the records below hold the fields it reads, at their retail offsets.
+namespace SP {
+inline Vector3_s00752620 operator-(const Vector3_s00752620& a, const Vector3_s00752620& b) { return Vector3_s00752620(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3_s00752620 operator*(float s, const Vector3_s00752620& v) { return Vector3_s00752620(s * v.x, s * v.y, s * v.z); }
+inline float LengthSquared(const Vector3_s00752620& v) { return v.x * v.x + v.z * v.z + v.y * v.y; }
+inline float Length(const Vector3_s00752620& v) { return sqrtf(LengthSquared(v)); }
+inline float Distance(const Vector3_s00752620& a, const Vector3_s00752620& b) { const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z; return sqrtf((dx * dx + dz * dz) + dy * dy); }
+inline float Dot(const Vector3_s00752620& a, const Vector3_s00752620& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+inline void Assign(Vector3_s00752620& to, const Vector3_s00752620& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
+inline bool IsIdentity(const cSPTransform_s00752620& t) { return !(t.mScale != 1.0f || (t.mFlags & 6)); }
+
+// Tests of the engine's bit sets that read whole words.
+inline bool TestBit(const eastl::bitset<32>& flags, uint32_t n) { return (flags.mWord[0] >> n) & 1; }
+inline bool IsSet(const eastl::bitset<64>& mask) { return (mask.mWord[1] | mask.mWord[0]) != 0; }
+inline bool Overlaps(const eastl::bitset<64>& a, const eastl::bitset<64>& b) { return (*(const uint64_t*)a.mWord & *(const uint64_t*)b.mWord) != 0; }
+inline eastl::bitset<64>& operator&=(eastl::bitset<64>& a, const eastl::bitset<64>& b) { a.mWord[0] &= b.mWord[0]; a.mWord[1] &= b.mWord[1]; return a; }
+struct cMWMesh_s0075_07e0 {                             // cModelInstance
+    virtual ~cMWMesh_s0075_07e0();
+    int mnRefCount;                                     // +0x04
+    char pad08[0x70 - 8];
+    cSPTransform_s00752620 mTransform;                    // +0x70
+    char padA8[0xc8 - 0xa8];
+    uint8_t mDrawFlags;                                 // +0xc8 (bit 0: alpha)
+
+    void AddRef() { mnRefCount++; }
+    void Release()
+    {
+        const int count = mnRefCount;
+        mnRefCount = count + -1;
+        if (count + -1 == 0) {
+            mnRefCount = 1;
+            delete this;
+        }
+    }
+};
+struct cMWModelInternal_s0075_07e0 {
+    cMWModelInternal_s0075_07e0* mpNext;                // +0x00 (model list hook)
+    char pad04[0xc - 4];
+    eastl::bitset<32> mFlags;                           // +0x0c
+    cSPTransform_s00752620 mTransform;                    // +0x10
+    char pad48[0x4c - 0x48];
+    eastl::bitset<64> mGroupMask;                       // +0x4c
+    char pad54[0x60 - 0x54];
+    float mAlpha;                                       // +0x60
+    char pad64[0x74 - 0x64];
+    float mBoundingRadius;                              // +0x74
+    char pad78[0x8c - 0x78];
+    float mHorizonRadius;                               // +0x8c
+    float mLODDistance;                                 // +0x90
+    char pad94[0x9c - 0x94];
+    EA::AutoRefCount<cMWMesh_s0075_07e0> mLODs[4];      // +0x9c
+    char padAC[0xb0 - 0xac];
+    cMWMesh_s0075_07e0* mpLowLODMesh;                   // +0xb0
+    char padB4[0xd4 - 0xb4];
+    float* mpLODThresholds;                             // +0xd4
+    char padD8[0xe4 - 0xd8];
+    cSPTransform_s00752620 mExtraTransform;               // +0xe4
+    char pad11c[0x128 - 0x11c];
+    uint8_t mLOD;                                       // +0x128
+    uint8_t mNumLODs;                                   // +0x129
+    char pad12a[0x130 - 0x12a];
+    uint32_t mLastVisibleFrame;                         // +0x130
+    float GetRadius() const { return mTransform.mScale * mBoundingRadius; }
+};
+struct ModelListIterator_s0075_07e0 {                   // eastl::intrusive_list_iterator<cMWModelInternal>
+    cMWModelInternal_s0075_07e0* mpNode;
+    ModelListIterator_s0075_07e0(cMWModelInternal_s0075_07e0* node) : mpNode(node) {}
+    cMWModelInternal_s0075_07e0& operator*() const { return *mpNode; }
+    ModelListIterator_s0075_07e0& operator++() { mpNode = mpNode->mpNext; return *this; }
+    bool operator!=(const ModelListIterator_s0075_07e0& other) const { return mpNode != other.mpNode; }
+};
+struct cDrawModelInfo_s0075_07e0 {
+    cMWModelInternal_s0075_07e0* mpModel;
+    float mDistance;
+    cDrawModelInfo_s0075_07e0(cMWModelInternal_s0075_07e0* model, float distance) : mpModel(model), mDistance(distance) {}
+    cDrawModelInfo_s0075_07e0(const cDrawModelInfo_s0075_07e0& o)
+    {
+        const int distance = *(const int*)&o.mDistance;   // copied as a word, before the model
+        mpModel = o.mpModel;
+        *(int*)&mDistance = distance;
+    }
+};
+struct DrawModelVector_s0075_07e0 {                     // eastl::vector<cDrawModelInfo>
+    typedef cDrawModelInfo_s0075_07e0 value_type;
+    cDrawModelInfo_s0075_07e0* mpBegin;
+    cDrawModelInfo_s0075_07e0* mpEnd;
+    cDrawModelInfo_s0075_07e0* mpCapacity;
+    cDrawModelInfo_s0075_07e0* begin() { return mpBegin; }
+    cDrawModelInfo_s0075_07e0* end() { return mpEnd; }
+    cDrawModelInfo_s0075_07e0* erase(cDrawModelInfo_s0075_07e0* first, cDrawModelInfo_s0075_07e0* last);   // 0x00d018d0
+    void DoInsertValue(cDrawModelInfo_s0075_07e0* position, const cDrawModelInfo_s0075_07e0& value);       // 0x006ec390
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const cDrawModelInfo_s0075_07e0& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) value_type(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+template <typename T>
+inline T* copy(T* first, T* last, T* result)               // eastl::copy of a trivial type
+{
+    return (T*)memcpy(result, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct ModelPtrVector_s0075_07e0 {                      // eastl::vector<cMWModelInternal*>
+    typedef cMWModelInternal_s0075_07e0* value_type;
+    value_type* mpBegin;
+    value_type* mpEnd;
+    value_type* mpCapacity;
+    value_type* begin() { return mpBegin; }
+    value_type* end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    value_type& operator[](int n) { return mpBegin[n]; }
+    void resize(int n);                                                    // 0x00758ee0
+    void DoInsertValue(value_type* position, const value_type& value);     // 0x006ec4a0
+    value_type* erase(value_type* first, value_type* last)
+    {
+        copy(last, mpEnd, first);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) value_type(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct cOccluderInfo_s0075_07e0 {                       // an entry of the slot vector, 0x14 bytes
+    eastl::bitset<32> mSlotFlags;                       // +0x00 (bit 31: free)
+    Vector3_s00752620 mPosition;                       // +0x04
+    float mRadius;                                      // +0x10
+};
+struct SlotIteratorTag_s0075_07e0 { SlotIteratorTag_s0075_07e0() {} };
+int __cdecl FUN_00745660(cOccluderInfo_s0075_07e0* first, cOccluderInfo_s0075_07e0* last, SlotIteratorTag_s0075_07e0 tag);   // 0x00745660, eastl::distance_impl
+struct SlotIterator_s0075_07e0 { cOccluderInfo_s0075_07e0* mpSlot; explicit SlotIterator_s0075_07e0(cOccluderInfo_s0075_07e0* slot) : mpSlot(slot) {} };
+inline int distance(cOccluderInfo_s0075_07e0* first, cOccluderInfo_s0075_07e0* last) { return FUN_00745660(first, last, SlotIteratorTag_s0075_07e0()); }
+inline int distance(SlotIterator_s0075_07e0 first, SlotIterator_s0075_07e0 last) { return distance(first.mpSlot, last.mpSlot); }
+struct OccluderSlotVector_s0075_07e0 {                  // spstl::slot_vector<cOccluderInfo>
+    cOccluderInfo_s0075_07e0* mpBegin;
+    cOccluderInfo_s0075_07e0* mpEnd;
+    cOccluderInfo_s0075_07e0* mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mFirstUsed;                                // +0x14
+    uint32_t mFirstFree;                                // +0x18
+    typedef SlotIterator_s0075_07e0 iterator;
+    uint32_t capacity_used() const { return (uint32_t)(mpEnd - mpBegin); }
+    cOccluderInfo_s0075_07e0* begin() { return mFirstUsed < 0x3fffffff ? mpBegin + mFirstUsed : mpEnd; }
+    cOccluderInfo_s0075_07e0* end() { return mpEnd; }
+    int size() { return distance(iterator(begin()), iterator(end())); }
+    bool is_used(uint32_t n) const { return n < capacity_used() && !TestBit(mpBegin[n].mSlotFlags, 31); }
+    cOccluderInfo_s0075_07e0& operator[](int n) { return mpBegin[n]; }
+};
+struct cOccluder_s0075_07e0 {                           // the cone behind an occluder, seen from the camera
+    Vector3_s00752620 mDir;
+    float mDistance;                                    // to the plane where the sphere hides what is behind it
+    float mSinAngle;
+    float mCosAngle;
+};
+typedef bool (__cdecl* OccluderCompare_s0075_07e0)(const cOccluder_s0075_07e0&, const cOccluder_s0075_07e0&);
+extern "C" bool __cdecl CompareFloatAt10(const cOccluder_s0075_07e0& a, const cOccluder_s0075_07e0& b) throw(...);          // 0x00743920
+__forceinline void quick_sort(cOccluder_s0075_07e0* first, cOccluder_s0075_07e0* last, OccluderCompare_s0075_07e0 compare) { ::quick_sort((cOccluder_s0074_f200*)first, (cOccluder_s0074_f200*)last, (OccluderCompare)compare); }     // 0x0074f3a0
+struct OccluderFixedVector_s0075_07e0 {                 // eastl::fixed_vector<cOccluder, 16>
+    cOccluder_s0075_07e0* mpBegin;
+    cOccluder_s0075_07e0* mpEnd;
+    cOccluder_s0075_07e0* mpCapacity;
+    uint32_t mAllocator;
+    cOccluder_s0075_07e0* mpPoolBegin;
+    uint32_t mUnknown14;
+    char mBuffer[16 * sizeof(cOccluder_s0075_07e0)];    // raw storage for the elements
+
+    void Deallocate(cOccluder_s0075_07e0* p) { if (p != mpPoolBegin) operator delete[](p); }
+    cOccluder_s0075_07e0* GetBuffer() { return (cOccluder_s0075_07e0*)mBuffer; }
+    __forceinline OccluderFixedVector_s0075_07e0()
+    {
+        cOccluder_s0075_07e0* const buffer = GetBuffer();
+        mpPoolBegin = buffer;
+        mpBegin = mpEnd = buffer;
+        mpCapacity = mpBegin + 16;
+    }
+    __forceinline ~OccluderFixedVector_s0075_07e0()
+    {
+        if (mpBegin)
+            Deallocate(mpBegin);
+    }
+    cOccluder_s0075_07e0* begin() { return mpBegin; }
+    cOccluder_s0075_07e0* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const cOccluder_s0075_07e0& operator[](int n) const { return mpBegin[n]; }
+    __forceinline void push_back(const cOccluder_s0075_07e0& value) { ((::Vec18*)this)->push_back((const E18*)&value); }     // 0x0074cdd0
+};
+struct cFrustumCull_s0075_07e0 {
+    __forceinline void Build(const void* frustum) { ((SP::FrustumBuilder*)this)->Build((char*)frustum); }
+    __forceinline void OffsetPlanes(float distance) { ((VertexCtx*)this)->SubClip(distance); }            // 0x006ffa80
+    bool IsOutside(const Vector3_s00752620& center, float radius) { return (TestSphere((const Vector3*)&center, radius) & 0x40) != 0; }
+    uint8_t TestSphere(const Vector3* center, float radius);                                   // 0x006ffbd0 (bit 0x40: outside)
+};
+struct cHierGrid_s0075_07e0 {
+    char pad00[0x20];
+    int mNumObjects;                                    // +0x20
+    void* mpGridsBegin;                                 // +0x24
+    void* mpGridsEnd;                                   // +0x28
+    __forceinline int FrustumQuery(cFrustumCull_s0075_07e0* cull, int maxCount, cMWModelInternal_s0075_07e0** out) { return ((SP::cHierGrid*)this)->FrustumQuery(*(SP::cFrustumCull*)cull, maxCount, (void**)out); }   // 0x007026d0
+};
+struct cCamera {                                        // cViewer
+    char pad00[0xc0];
+    char mFrustum[1];                                   // +0xc0
+    __forceinline void GetTransform(Xf_s0074_9370* out) { ((SP::cViewer*)this)->GetTransform((::cSPTransform*)out); }               // 0x007c40f0
+};
+struct Property_s0075_07e0 {
+    void* mpData;                                       // +0x00 (value in place for small types)
+    char pad04[0x10 - 4];
+    uint8_t mFlags;                                     // +0x10 (0x30: value behind mpData)
+    char pad11;
+    uint16_t mType;                                     // +0x12 (0xd: float)
+    float GetValueFloat() const { return *(const float*)((mFlags & 0x30) ? mpData : (const void*)this); }
+};
+struct cModelTuning {
+    char pad00[0x2c];
+    int mCullLevel;                                     // +0x2c
+    char pad30[0x9c - 0x30];
+    float mLODScale;                                    // +0x9c
+    char padA0[0xe0 - 0xa0];
+    float mAlphaThreshold;                              // +0xe0
+};
+struct cAppProperties {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08();
+    virtual bool GetProperty(uint32_t id, Property_s0075_07e0*& out);   // +0x24
+    char pad04[0x3c - 4];
+    cModelTuning* mpTuning;                             // +0x3c
+    __forceinline bool GetFloat(uint32_t id, float& value)
+    {
+        Property_s0075_07e0* property;
+        if (GetProperty(id, property) && property->mType == 0xd) {
+            value = property->GetValueFloat();
+            return true;
+        }
+        return false;
+    }
+    const cModelTuning& GetTuning() const { return *mpTuning; }
+};
+extern uint32_t g_FrameCounter;                         // 0x016f8cf8
+extern "C" uint32_t g_AlphaFadeFlags;                   // 0x01537bf0
+struct cDrawSetInfo_s0075_07e0 {                        // 0x20 bytes
+    eastl::bitset<64> mIncludeMask;
+    eastl::bitset<64> mExcludeMask;
+    char pad10[0x10];
+};
+class cModelWorld_s0075_07e0 {
+public:
+    char pad000[0x28];
+    cFrustumCull_s0075_07e0 mFrustumCuller;             // +0x28
+    char pad029[0x118 - 0x29];
+    cHierGrid_s0075_07e0 mHierGrid;                     // +0x118
+    char pad144[0x19c - 0x144];
+    cMWModelInternal_s0075_07e0* mModelListHead;        // +0x19c (intrusive list anchor)
+    char pad1a0[0x1bc - 0x1a0];
+    cDrawSetInfo_s0075_07e0 mDrawSets[7];               // +0x1bc
+    char pad29c[0x2b4 - 0x29c];
+    float mHorizonCullFactor;                           // +0x2b4
+    float mLODScale;                                    // +0x2b8
+    OccluderSlotVector_s0075_07e0 mOccluders;           // +0x2bc
+    ModelPtrVector_s0075_07e0 mDrawList;                // +0x2d8
+    char pad2e4[0x2ec - 0x2e4];
+    DrawModelVector_s0075_07e0 mOpaqueDrawList;         // +0x2ec
+    char pad2f8[0x300 - 0x2f8];
+    DrawModelVector_s0075_07e0 mAlphaDrawList;          // +0x300
+    char pad30c[0x8a0 - 0x30c];
+    int mNumDrawModels;                                 // +0x8a0
+    char pad8a4[0x8ac - 0x8a4];
+    int mNumMeshesDrawn;                                // +0x8ac
+
+    __forceinline bool IsInDrawSet(const cMWModelInternal_s0075_07e0& model, int drawSet) const
+    {
+        if (!TestBit(model.mFlags, 0))
+            return false;
+        if (IsSet(mDrawSets[drawSet].mIncludeMask) && !Overlaps(model.mGroupMask, mDrawSets[drawSet].mIncludeMask))
+            return false;
+        eastl::bitset<64> excluded(model.mGroupMask);
+        excluded &= mDrawSets[drawSet].mExcludeMask;
+        return !(excluded.mWord[0] != 0 || excluded.mWord[1] != 0);
+    }
+    void UpdateVisibility(uint32_t flags, cCamera* camera, int drawSet);
+};
+
+inline Vector3_s00752620 Divide(const Vector3_s00752620& v, float length) { const float scale = 1.0f / length; return scale * v; }
+// The cone that a sphere covers, seen from the eye.
+__forceinline void SetOccluderCone(const Vector3_s00752620& toCenter, float length, float radius, cOccluder_s0075_07e0& occluder)
+{
+    if (length > radius) {
+        const float scale = 1.0f / length;
+        const float sine = scale * radius;
+        occluder.mSinAngle = sine;
+        occluder.mCosAngle = sqrtf(1.0f - sine * sine);
+        Assign(occluder.mDir, Divide(toCenter, length));
+        return;
+    }
+    occluder.mCosAngle = 0.0f;
+    occluder.mSinAngle = 1.0f;
+    const float scale = 1.0f / (length + 1e-06f);
+    Assign(occluder.mDir, toCenter * scale);
+}
+// False if the sphere looks too small to be worth testing against.
+__forceinline bool MakeOccluder(const Vector3_s00752620& center, float radius, const Vector3_s00752620& eye, cOccluder_s0075_07e0& occluder)
+{
+    Vector3_s00752620 toCenter;
+    toCenter.x = center.x - eye.x;
+    toCenter.y = center.y - eye.y;
+    toCenter.z = center.z - eye.z;
+    const float length = sqrtf((toCenter.x * toCenter.x + toCenter.z * toCenter.z) + toCenter.y * toCenter.y);
+    SetOccluderCone(toCenter, length, radius, occluder);
+    if (!(occluder.mSinAngle > 0.1f))
+        return false;
+    occluder.mDistance = Distance(eye, center) * occluder.mCosAngle;
+    return true;
+}
+__forceinline bool IsInCone(const Vector3_s00752620& pos, float radius, const Vector3_s00752620& eye, const Vector3_s00752620& dir, const float& sine, float cosine)
+{
+    const Vector3_s00752620& away = pos - eye;
+    const float along = dir.x * away.x + (dir.z * away.z + dir.y * away.y);
+    const float inside = along * sine - radius;
+    if (inside < 0.0f)
+        return false;
+    if (((away.y * away.y + (away.x * away.x + away.z * away.z)) - along * along) * cosine * cosine <= inside * inside)
+        return true;
+    return false;
+}
+// The occluders are sorted by the size of their cones: the first that looks smaller than the model ends the search.
+__forceinline bool IsOccluded(const OccluderFixedVector_s0075_07e0& occluders, const cMWModelInternal_s0075_07e0& model, const Vector3_s00752620& pos,
+                              const Vector3_s00752620& eye, float distance, float radius)
+{
+    int i = 0;
+    const int count = occluders.size();
+    const float ratio = model.mBoundingRadius / distance;
+    for (; i < count; i++) {
+        if (!(occluders[i].mSinAngle > ratio))
+            break;
+        if (distance > occluders[i].mDistance && IsInCone(pos, radius, eye, occluders[i].mDir, occluders[i].mSinAngle, occluders[i].mCosAngle))
+            return true;
+    }
+    return false;
+}
+__forceinline bool IsAboveHorizon(float height, float reach, float size, float horizon)
+{
+    const float limit = reach * size / sqrtf(size * size + horizon * horizon);
+    return height >= -limit;
+}
+}
+
 // @ 0x007507e0
 namespace SP {
 void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, int drawSet)
 {
-    cAppProperties* props = (cAppProperties*)SP::sAppProperties;
+    cAppProperties* const props = (cAppProperties*)SP::sAppProperties;
     mDrawList.clear();
-    mOpaqueDrawList.erase(mOpaqueDrawList.mpBegin, mOpaqueDrawList.mpEnd);
-    mAlphaDrawList.erase(mAlphaDrawList.mpBegin, mAlphaDrawList.mpEnd);
+    mOpaqueDrawList.clear();
+    mAlphaDrawList.clear();
 
-    cSPTransform camXf;
-    camXf.mFlags = 0;
-    camXf.mFlags2 = 0;
-    camXf.mOffset = (*(const Vector3*)gModelOrigin);
-    camXf.mScale = 1.0f;
-    camXf.mRotation.Assign(g_IdentityMatrix);
-    camera->GetTransform(&camXf);
+    Xf_s0074_9370 view;
+    camera->GetTransform(&view);
 
-    bool updateLOD = (flags >> 9) & 1;
-    bool useOccluders = (flags >> 10) & 1;
-    bool forceOpaque = (flags >> 16) & 1;
-    Vector3 camPos = camXf.mOffset;
-    int cullLevel = props->mpTuning->mCullLevel;
-    float lodScale = mLODScale * props->mpTuning->mLODScale;
-    uint32_t frame = g_FrameCounter;
-
-    OccluderFixedVector occluders;
+    const Vector3_s00752620 eye(view.mTranslation.x, view.mTranslation.y, view.mTranslation.z);
+    const eastl::bitset<32>& options = (const eastl::bitset<32>&)flags;
+    const bool updateLOD = TestBit(options, 9);
+    const bool useOccluders = TestBit(options, 10);
+    const bool forceOpaque = TestBit(options, 16);
+    const cModelTuning& tuning = props->GetTuning();
+    const int cullLevel = tuning.mCullLevel;
+    const uint32_t frame = g_FrameCounter;
+    const float tuningScale = props->GetTuning().mLODScale;
+    const float lodScale = mLODScale * tuningScale;
+    OccluderFixedVector_s0075_07e0 occluders;
     if (cullLevel > 2 && useOccluders) {
-        cOccluderSlot* first = mOccludersFirstUsed < 0x3fffffff ? mOccludersBegin + mOccludersFirstUsed
-                                                                 : mOccludersEnd;
-        int n = FUN_00745660(first, mOccludersEnd, frame);
-        for (int i = 0; i < n; i++) {
-            if ((uint32_t)i < (uint32_t)(mOccludersEnd - mOccludersBegin) &&
-                !((mOccludersBegin[i].mFlags >> 31) & 1)) {
-                const cOccluderSlot& e = mOccludersBegin[i];
-                float dx = e.mCenter.x - camPos.x;
-                float dy = e.mCenter.y - camPos.y;
-                float dz = e.mCenter.z - camPos.z;
-                float dist = sqrtf((dx * dx + dz * dz) + dy * dy);
-                cOccluder occ;
-                if (dist > e.mRadius) {
-                    float inv = 1.0f / dist;
-                    float s = inv * e.mRadius;
-                    occ.mSinAngle = s;
-                    occ.mCosAngle = sqrtf(1.0f - s * s);
-                    occ.mDir.x = inv * dx;
-                    occ.mDir.y = inv * dy;
-                    occ.mDir.z = inv * dz;
-                    if (!(s > 0.1f))
-                        continue;
-                } else {
-                    occ.mSinAngle = 1.0f;
-                    float inv = 1.0f / (dist + 1e-06f);
-                    occ.mCosAngle = 0.0f;
-                    occ.mDir.x = inv * dx;
-                    occ.mDir.y = inv * dy;
-                    occ.mDir.z = inv * dz;
-                }
-                float cx = camPos.x - e.mCenter.x;
-                float cy = camPos.y - e.mCenter.y;
-                float cz = camPos.z - e.mCenter.z;
-                occ.mDistance = sqrtf((cx * cx + cz * cz) + cy * cy) * occ.mCosAngle;
-                occluders.push_back(occ);
+        int i = 0;
+        const int numOccluders = mOccluders.size();
+        for (; i < numOccluders; i++) {
+            if (mOccluders.is_used(i)) {
+                const cOccluderInfo_s0075_07e0& info = mOccluders[i];
+                cOccluder_s0075_07e0 occluder;
+                if (!MakeOccluder(mOccluders[i].mPosition, info.mRadius, eye, occluder))
+                    continue;
+                occluders.push_back(occluder);
             }
         }
-        quick_sort(occluders.mpBegin, occluders.mpEnd, CompareFloatAt10);
+        quick_sort(occluders.begin(), occluders.end(), CompareFloatAt10);
     }
 
-    cFrustumCull_s0075_07e0* cull = &mFrustumCuller;
-    ((SP::FrustumBuilder*)cull)->Build(camera->mFrustum);
-    Property_s0075_07e0* prop;
-    if (props->GetProperty(0x13d7382, prop) && prop->mType == 0xd)
-        cull->FUN_006ffa80(prop->GetValueFloat());
+    cFrustumCull_s0075_07e0* const cull = &mFrustumCuller;
+    cull->Build(camera->mFrustum);
+    float nearClip;
+    if (props->GetFloat(0x13d7382, nearClip))
+        cull->OffsetPlanes(nearClip);
 
-    mNumDrawModels = 0;
-    int count;
-    if (mGridBegin != mGridEnd && cullLevel > 1) {
-        mDrawList.resize(mGridModelCount);
-        count = mHierGrid.FrustumQuery(cull, (int)(mDrawList.mpEnd - mDrawList.mpBegin), mDrawList.mpBegin);
+    memset(&mNumDrawModels, 0, sizeof(mNumDrawModels));
+    if (mHierGrid.mpGridsBegin != mHierGrid.mpGridsEnd && cullLevel > 1) {
+        ModelPtrVector_s0075_07e0& list = mDrawList;
+        list.resize(mHierGrid.mNumObjects);
+        mNumDrawModels = mHierGrid.FrustumQuery(cull, list.size(), list.begin());
     } else {
-        for (cMWModelInternal_s0075_07e0* node = mModelListHead; node != (cMWModelInternal_s0075_07e0*)&mModelListHead;
-             node = node->mpNext)
-            mDrawList.push_back(node);
-        count = (int)(mDrawList.mpEnd - mDrawList.mpBegin);
+        for (ModelListIterator_s0075_07e0 it(mModelListHead); it != ModelListIterator_s0075_07e0((cMWModelInternal_s0075_07e0*)&mModelListHead); ++it)
+            mDrawList.push_back(&*it);
+        mNumDrawModels = mDrawList.size();
     }
-    mNumDrawModels = count;
     mNumMeshesDrawn = 0;
 
     for (int i = 0; i < mNumDrawModels; i++) {
-        cMWModelInternal_s0075_07e0* model = mDrawList.mpBegin[i];
+        cMWModelInternal_s0075_07e0* const model = mDrawList[i];
+        bool visible = IsInDrawSet(*model, drawSet);
+        const Vector3_s00752620 pos(model->mTransform.mOffset);
+        const float radius = model->GetRadius();
+        if (cullLevel > 0)
+            visible = visible && !cull->IsOutside(pos, radius);
 
-        bool visible;
-        if (!(model->mFlags & 1)) {
-            visible = false;
-        } else {
-            const cDrawSetInfo_s0075_07e0& ds = mDrawSets[drawSet];
-            if ((ds.mIncludeMask[1] | ds.mIncludeMask[0]) != 0 &&
-                ((model->mGroupMask[0] & ds.mIncludeMask[0]) | (model->mGroupMask[1] & ds.mIncludeMask[1])) == 0)
-                visible = false;
-            else if ((model->mGroupMask[0] & ds.mExcludeMask[0]) != 0 ||
-                     (model->mGroupMask[1] & ds.mExcludeMask[1]) != 0)
-                visible = false;
-            else
-                visible = true;
-        }
-
-        Vector3 pos = model->mTransform.mOffset;
-        float radius = model->mTransform.mScale * model->mBoundingRadius;
-        if (cullLevel > 0) {
-            if (visible && !(cull->TestSphere(&pos, radius) & 0x40))
-                visible = true;
-            else
-                visible = false;
-        }
-
-        float dx = camPos.x - pos.x;
-        float dy = camPos.y - pos.y;
-        float dz = camPos.z - pos.z;
-        float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
+        const Vector3_s00752620 toEye(eye - pos);
+        const float distance = Length(toEye);
 
         if (visible) {
             float horizon = mHorizonCullFactor;
-            if (horizon != 0.0f && !((model->mFlags >> 4) & 1)) {
-                // Horizon test: is the model hidden behind the planet?
-                float p, q;
-                if ((model->mFlags >> 5) & 1) {
-                    float r = model->mHorizonRadius * model->mTransform.mScale;
-                    const float* axis = &model->mTransform.mRotation.m[6];
-                    p = (dz * axis[2] + dy * axis[1]) + dx * axis[0];
-                    q = (dist * r) / sqrtf(r * r + horizon * horizon);
+            if (horizon != 0.0f && !TestBit(model->mFlags, 4)) {
+                if (TestBit(model->mFlags, 5)) {
+                    const Vector3_s00752620& axis = model->mTransform.mRotation.r[2];
+                    const float size = model->mHorizonRadius * model->mTransform.mScale;
+                    horizon = mHorizonCullFactor;
+                    visible = IsAboveHorizon(Dot(toEye, axis), distance, size, horizon);
                 } else {
-                    float plen = sqrtf((pos.z * pos.z + pos.y * pos.y) + pos.x * pos.x);
-                    float clen = sqrtf((camPos.z * camPos.z + camPos.y * camPos.y) + camPos.x * camPos.x);
-                    float r2 = radius + radius;
-                    if (clen < plen) {
-                        float k = plen / clen;
-                        float tz = camPos.z * k - pos.z;
-                        float ty = camPos.y * k - pos.y;
-                        float tx = camPos.x * k - pos.x;
-                        p = (pos.z * tz + pos.y * ty) + pos.x * tx;
+                    const float altitude = Length(pos);
+                    const float eyeAltitude = Length(eye);
+                    if (eyeAltitude >= altitude) {
+                        const float size = radius + radius;
+                        horizon = mHorizonCullFactor;
+                        visible = IsAboveHorizon(Dot(pos, toEye), altitude * distance, size, horizon);
                     } else {
-                        p = (pos.z * dz + pos.y * dy) + pos.x * dx;
+                        const float scale = altitude / eyeAltitude;
+                        const Vector3_s00752620 raised(eye * scale - pos);
+                        const float size = radius + radius;
+                        horizon = mHorizonCullFactor;
+                        visible = IsAboveHorizon(Dot(raised, pos), altitude * distance, size, horizon);
                     }
-                    q = ((r2 * plen) * dist) / sqrtf(r2 * r2 + horizon * horizon);
                 }
-                if (p < -q)
-                    visible = false;
-                else
-                    visible = true;
             }
 
-            if (visible && occluders.mpBegin != occluders.mpEnd) {
-                // Occluder cones, sorted by decreasing angular size.
-                float ratio = model->mBoundingRadius / dist;
-                int n = (int)(occluders.mpEnd - occluders.mpBegin);
-                for (int j = 0; j < n; j++) {
-                    const cOccluder& o = occluders.mpBegin[j];
-                    if (!(o.mSinAngle > ratio))
-                        break;
-                    if (dist > o.mDistance) {
-                        float vy = pos.y - camPos.y;
-                        float vx = pos.x - camPos.x;
-                        float vz = pos.z - camPos.z;
-                        float proj = (o.mDir.z * vz + o.mDir.y * vy) + o.mDir.x * vx;
-                        float t = proj * o.mSinAngle - radius;
-                        if (!(0.0f > t)) {
-                            float perp = (((vx * vx + vz * vz) + vy * vy) - proj * proj) * o.mCosAngle * o.mCosAngle;
-                            if (t * t >= perp) {
-                                visible = false;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+            if (visible && !occluders.empty() && IsOccluded(occluders, *model, pos, eye, distance, radius))
+                visible = false;
         }
 
-        float lodDist = dist * lodScale;
+        const float lodDistance = distance * lodScale;
         if (updateLOD)
-            model->mLODDistance = lodDist;
+            model->mLODDistance = lodDistance;
         if (!visible)
             continue;
 
         if (updateLOD) {
-            float* thresholds = model->mpLODThresholds;
+            float* const thresholds = model->mpLODThresholds;
             model->mLastVisibleFrame = frame;
             if (thresholds) {
-                float d = lodDist / model->mTransform.mScale;
-                while (model->mLOD > 0 && thresholds[model->mLOD - 1] > d)
+                const float scaled = lodDistance / model->mTransform.mScale;
+                while (model->mLOD > 0 && thresholds[model->mLOD - 1] > scaled)
                     model->mLOD--;
-                while (model->mLOD < model->mNumLODs && d > thresholds[model->mLOD])
+                while (model->mLOD < model->mNumLODs && scaled > thresholds[model->mLOD])
                     model->mLOD++;
             }
         }
 
-        cMWMesh* mesh = (model->mLOD < 4 ? model->mLODs[model->mLOD] : AutoRefCount<cMWMesh>()).get();
-        if (model->mLOD == 0 && ((model->mFlags >> 13) & 1) && model->mpLowLODMesh)
+        cMWMesh_s0075_07e0* mesh = (model->mLOD < 4 ? model->mLODs[model->mLOD] : EA::AutoRefCount<cMWMesh_s0075_07e0>()).get();
+        if (model->mLOD == 0 && TestBit(model->mFlags, 13) && model->mpLowLODMesh)
             mesh = model->mpLowLODMesh;
         if (!mesh)
             continue;
 
-        if (model->mExtraTransform.mScale != 1.0f || (model->mExtraTransform.mFlags & 6)) {
-            cSPTransform xf = model->mTransform;
-            xf.Accumulate(&model->mExtraTransform);
-            mesh->mTransform = xf;
-        } else {
+        if (!IsIdentity(model->mExtraTransform)) {
+            cSPTransform_s00752620 world(model->mTransform);
+            world.Accumulate(model->mExtraTransform);
+            mesh->mTransform = world;
+        } else
             mesh->mTransform = model->mTransform;
-        }
 
-        cDrawModelInfo_s0075_07e0 info;
-        info.mpModel = model;
-        info.mDistance = dist;
         if (forceOpaque) {
-            mOpaqueDrawList.push_back(info);
-        } else if ((model->mFlags & g_AlphaFadeFlags) && 1.0f > model->mAlpha) {
-            if (model->mAlpha > props->mpTuning->mAlphaThreshold)
-                mAlphaDrawList.push_back(info);
-        } else if (!(mesh->mDrawFlags & 1) && !((model->mFlags >> 12) & 1)) {
-            mOpaqueDrawList.push_back(info);
+            mOpaqueDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
+        } else if ((model->mFlags.mWord[0] & g_AlphaFadeFlags) && 1.0f > model->mAlpha) {
+            if (model->mAlpha > props->GetTuning().mAlphaThreshold)
+                mAlphaDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
+        } else if (!(mesh->mDrawFlags & 1) && !TestBit(model->mFlags, 12)) {
+            mOpaqueDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
         } else {
-            mAlphaDrawList.push_back(info);
+            mAlphaDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
         }
     }
 }
@@ -9153,11 +9182,79 @@ void MWGroupDtorStub::F()
 }
 }  // namespace SP
 
+namespace BackgroundLoad {
+// A model that waits for a free loading slot; eastl::deque keeps them in blocks of eight.
+struct Counter {
+  virtual void AddRef();
+  virtual void Release();
+};
+struct QueuedModel {                         // 0x1c bytes
+  void* mpModel;                             // +0x00
+  Counter* mpCounter;                        // +0x04
+  uint32_t mUnknown08[5];
+  __forceinline ~QueuedModel() { Counter* const counter = mpCounter; if (counter) counter->Release(); }
+};
+struct QueueIterator {
+  QueuedModel* mpCurrent;
+  QueuedModel* mpBegin;
+  QueuedModel* mpEnd;
+  QueuedModel** mpArray;
+  __forceinline void SetSubarray(QueuedModel** array)
+  {
+    mpArray = array;
+    mpBegin = *array;
+    mpEnd = mpBegin + 8;
+  }
+};
+struct Queue {
+  QueuedModel** mpPtrArray;
+  uint32_t mnPtrArraySize;
+  QueueIterator mBegin;                      // +0x08
+  QueueIterator mEnd;                        // +0x18
+  __forceinline bool empty() const { return mBegin.mpCurrent == mEnd.mpCurrent; }
+  __forceinline QueuedModel& front() { return *mBegin.mpCurrent; }
+  __forceinline void pop_front()
+  {
+    if ((mBegin.mpCurrent + 1) != mBegin.mpEnd)
+      (mBegin.mpCurrent++)->~QueuedModel();
+    else {
+      mBegin.mpCurrent->~QueuedModel();
+      if (mBegin.mpBegin)
+        operator_delete__(mBegin.mpBegin);
+      mBegin.SetSubarray(mBegin.mpArray + 1);
+      mBegin.mpCurrent = mBegin.mpBegin;
+    }
+  }
+};
+struct LoadQueue {
+  World* mpWorld;                            // +0x000
+  cFeedbackJobs mSlots[8];                   // +0x004
+  Queue mWaiting;                            // +0x284
+  void Update();
+};
+}
+
 // @ 0x00751de0
-namespace SP {
-void FUN_00751de0(void* self)
-{ (void)self; }
-}  // namespace SP
+// Finishes the loads that are ready and gives the free slots to the models that wait.
+void BackgroundLoad::LoadQueue::Update()
+{
+  for (int i = 0; i < 8; ++i) {
+    cFeedbackJobs& slot = mSlots[i];
+    if (slot.mbStarted) {
+      const int status = ((SP::cJob*)slot.mJobB.mp)->GetStatus();
+      switch (status) {
+      case 7:
+      case 8:
+        mpWorld->FinishBackgroundLoad((BackgroundLoad::Entry*)&slot);
+        break;
+      }
+    }
+    while (!slot.mbStarted && !mWaiting.empty()) {
+      slot.Start((void**)&mWaiting.front());
+      mWaiting.pop_front();
+    }
+  }
+}
 
 namespace SP {
 // vector<cSPTransform>::resize
@@ -9217,43 +9314,14 @@ void cModelWorld_Shutdown(void* self)
 { (void)self; }
 }  // namespace SP
 
-// @ 0x00752620
+struct CountedRef;
+template <class T, int N> struct RefCountVector { void resize(unsigned int n); };        // 0x00473270
+
 // Stand-in reconstruction of SP::cModelWorld::Update.  The retail layout of the
 // world/model/group records is local to this function; the real SP::cModelWorld
 // header does not expose all of these fields, so the retail shapes are kept as
-// address-suffixed stand-ins.  This function is not yet byte-exact.
+// address-suffixed stand-ins.
 namespace {
-struct Vector3_s00752620 {
-    float x, y, z;
-    Vector3_s00752620() {}
-    Vector3_s00752620(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vector3_s00752620(const Vector3_s00752620& o) : x(o.x), y(o.y), z(o.z) {}
-};
-inline Vector3_s00752620 operator+(const Vector3_s00752620& a, const Vector3_s00752620& b) { return Vector3_s00752620(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline Vector3_s00752620 operator*(const Vector3_s00752620& a, float s) { return Vector3_s00752620(a.x * s, a.y * s, a.z * s); }
-struct Matrix3_s00752620 {
-    Vector3_s00752620 r[3];
-    Vector3_s00752620 Row(int i) const { return r[i]; }
-    Matrix3_s00752620(const Matrix3_s00752620& m) { r[0] = m.Row(0); r[1] = m.Row(1); r[2] = m.Row(2); }
-};
-struct cSPTransform_s00752620 {
-    uint16_t mFlags;
-    uint16_t mModificationCount;
-    Vector3_s00752620 mOffset;
-    float mScale;
-    Matrix3_s00752620 mRotation;
-    cSPTransform_s00752620(const cSPTransform_s00752620& o)
-        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mOffset(o.mOffset),
-          mScale(o.mScale), mRotation(o.mRotation) {}
-    cSPTransform_s00752620& operator=(const cSPTransform_s00752620& o);    // 0x537dc0
-    __forceinline void Accumulate(const cSPTransform_s00752620& child) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)&child); }   // 0x40ccb0
-};
-inline Vector3_s00752620 operator*(const Vector3_s00752620& v, const Matrix3_s00752620& m)
-{
-    return Vector3_s00752620((m.r[2].x * v.z + m.r[1].x * v.y) + v.x * m.r[0].x,
-                             (m.r[0].y * v.x + m.r[2].y * v.z) + m.r[1].y * v.y,
-                             (m.r[0].z * v.x + m.r[2].z * v.z) + m.r[1].z * v.y);
-}
 struct ColorRGBA_s00752620 {
     float r, g, b, a;
     ColorRGBA_s00752620() {}
@@ -9266,25 +9334,6 @@ struct bitset32_s00752620 {
     bitset32_s00752620& operator^=(const bitset32_s00752620& o) { mWord ^= o.mWord; return *this; }
 };
 inline bitset32_s00752620 operator^(const bitset32_s00752620& a, const bitset32_s00752620& b) { bitset32_s00752620 r(a); r ^= b; return r; }
-struct IEffect_s00752620 {
-    virtual void v00(); virtual void v04();
-    virtual void Start(int);                  // +8
-    virtual void Stop(int);                   // +0xc
-    virtual void v10(); virtual void v14();
-    virtual void SetTransform(const cSPTransform_s00752620& t); // +0x18
-    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void SetHidden(int hidden);       // +0x30
-};
-struct cEffectEntry_s00752620 {                         // 0x48 bytes
-    IEffect_s00752620* mpEffect;
-    cSPTransform_s00752620 mTransform;                  // +4
-    bool mbActive;                            // +0x3c
-    char pad[0x48 - 0x3d];
-};
-struct cEffectInfo_s00752620 {
-    char pad[8];
-    cEffectEntry_s00752620 mEntries[1];                 // +8, terminated by a null effect
-};
 struct cMWLightInfo_s00752620 {
     int mCount;                               // +0
     float* mIntensities;                      // +4
@@ -9334,7 +9383,7 @@ struct cMWModelInternal_s00752620 {
     char pad98[0xb4 - 0x98];
     cModelInstance_s00752620* mModelInstance[4];        // +0xb4
     char padc4[0xdc - 0xc4];
-    cEffectInfo_s00752620* mEffects;                    // +0xdc
+    cModelEffectEntry* mEffects;                    // +0xdc
     cMWLightInfo_s00752620* mLights;                    // +0xe0
     char pade4[0x11c - 0xe4];
     float mTimeScale;                         // +0x11c
@@ -9351,18 +9400,19 @@ struct cGroupElement_s00752620 {                        // 0x3c bytes
     cMWModel_s00752620* mpModel;
     cSPTransform_s00752620 mTransform;                  // +4
 };
+struct GroupElements_s00752620 {                       // eastl::vector<cGroupElement>
+    cGroupElement_s00752620* mpBegin;
+    cGroupElement_s00752620* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cGroupElement_s00752620& operator[](int i) { return mpBegin[i]; }
+};
 struct cMWGroupInternal_s00752620 {
     cMWGroupInternal_s00752620* mpNext;
     cMWGroupInternal_s00752620* mpPrev;
     char pad08[8];
     cSPTransform_s00752620 mTransform;                  // +0x10
     char pad48[4];
-    cGroupElement_s00752620* mElemsBegin;               // +0x4c
-    cGroupElement_s00752620* mElemsEnd;                 // +0x50
-};
-struct cHierGrid_s00752620 {
-    int Insert(float radius, const Vector3_s00752620& pos, cMWModelInternal_s00752620* m);   // 0x703d50
-    void Update(int id, float radius, const Vector3_s00752620& pos);              // 0x703b60
+    GroupElements_s00752620 mElems;                     // +0x4c
 };
 struct cPreloadModel_s00752620;
 struct IModelOwner_s00752620;
@@ -9398,7 +9448,7 @@ struct IModelOwner_s00752620 {
     virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c();
     virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15c();
     virtual void v160(); virtual void v164(); virtual void v168(); virtual void v16c();
-    virtual void DestroyModel(cPreloadModel_s00752620* m, int flag); // +0x170
+    virtual void DestroyModel(cPreloadModel_s00752620* m, bool flag); // +0x170
 };
 inline void cPreloadModel_s00752620::Release()
 {
@@ -9429,7 +9479,10 @@ struct ModelPtrVector_s00752620 {                       // eastl::vector<AutoRef
     ModelPtr_s00752620* mpCapacity;
     int mAllocator[2];
     void DoInsertValue(ModelPtr_s00752620* position, const ModelPtr_s00752620& value); // 0x423c40
-    void resize(int n);                                            // 0x473270
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    ModelPtr_s00752620* begin() { return mpBegin; }
+    ModelPtr_s00752620& operator[](uint32_t i) { return mpBegin[i]; }
     void push_back(const ModelPtr_s00752620& value)
     {
         if (mpEnd < mpCapacity) {
@@ -9443,9 +9496,6 @@ struct ModelPtrVector_s00752620 {                       // eastl::vector<AutoRef
             DoInsertValue(mpEnd, value);
     }
 };
-struct cLoadQueue_SP_s00752620 {
-    void Update();  // 0x751de0
-};
 struct cDirectPropertyList_s00752620 { char pad[0x3c]; char* mpData; };
 extern cDirectPropertyList_s00752620* sAppProperties_s00752620;  // 0x15fd918
 extern uint32_t g_FrameCounter_s00752620;                // 0x16f8cf8
@@ -9457,7 +9507,7 @@ struct cModelWorldInternal_s00752620 {
     char pad1c;
     bool mActive;                             // +0x1d
     char pad1e[0x118 - 0x1e];
-    cHierGrid_s00752620 mHierGrid;                      // +0x118
+    char mHierGrid[1];                                  // +0x118 (SP::cHierGrid)
     char pad119[0x13c - 0x119];
     void* mGridBegin;                         // +0x13c
     void* mGridEnd;                           // +0x140
@@ -9472,7 +9522,7 @@ struct cModelWorldInternal_s00752620 {
     char pad1d0[0x2b8 - 0x1d0];
     float mLODScale;                          // +0x2b8
     char pad2bc[0x314 - 0x2bc];
-    cLoadQueue_SP_s00752620 mLoadQueue;                 // +0x314
+    char mLoadQueue[1];                                 // +0x314
     char pad315[0x5cc - 0x315];
     bool mPreloadsDirty;                      // +0x5cc
     ModelPtrVector_s00752620 mPreloadModels[16];        // +0x5d0
@@ -9492,22 +9542,66 @@ struct cModelWorldInternal_s00752620 {
     int mNumModels;                           // +0x89c
 };
 } // anonymous namespace
+struct Point_s00752620 {
+    float x, y, z;
+    Point_s00752620() {}
+    Point_s00752620(float a, float b, float c) { x = a; y = b; z = c; }
+    Point_s00752620(const Point_s00752620& o) { x = o.x; y = o.y; z = o.z; }
+    Point_s00752620& operator=(const Point_s00752620& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static __forceinline Point_s00752620 Rotated(const Point_s00752620& v, const float* m)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    const float *r0 = m, *r1 = m + 3, *r2 = m + 6;
+    return Point_s00752620((r2[0] * z + r1[0] * y) + r0[0] * x, (r0[1] * x + r2[1] * z) + r1[1] * y, (r0[2] * x + r2[2] * z) + r1[2] * y);
+}
+static __forceinline bitset32_s00752620 operator^(const bitset32_s00752620& a, const bitset32_s00752620& b) { bitset32_s00752620 r(a); r.mWord ^= b.mWord; return r; }
+// Moves the loaded models of a preload list to the other list and closes the gaps; returns how many stay.
+static __forceinline int RemoveLoaded_s00752620(ModelPtr_s00752620* first, int count, ModelPtrVector_s00752620& loaded)
+{
+    int keep = 0;
+    ModelPtr_s00752620* const models = first;
+    const int size = count;
+    for (int i = 0; i < size; ++i) {
+        ModelPtr_s00752620& model = models[i];
+        if (!model.mpObject->mFlags.test(14)) {
+            if (keep < i)
+                models[keep] = model;
+            ++keep;
+        } else
+            loaded.push_back(model);
+    }
+    return keep;
+}
+static __forceinline float SampleCurve(const eastl::vector<float, eastl::sp_vector_allocator>& curve, float t)
+{
+    const uint32_t last = curve.size() - 1;
+    if (last == 0)
+        return curve[0];
+    t = (float)last * t;
+    const int index = SseTruncToInt(t);
+    t -= (float)index;
+    if (t > 0.0f)
+        return (curve[index + 1] - curve[index]) * t + curve[index];
+    return curve[index];
+}
 
+// @ 0x00752620
 void SP::cModelWorld::Update(float dt, float highlightDt)
 {
     cModelWorldInternal_s00752620* self = (cModelWorldInternal_s00752620*)this;
-    self->mLoadQueue.Update();
+    ((BackgroundLoad::LoadQueue*)self->mLoadQueue)->Update();
     if (!self->mActive)
         return;
 
     for (cMWGroupInternal_s00752620* group = self->mGroupListFirst; group != (cMWGroupInternal_s00752620*)&self->mGroupListFirst; group = group->mpNext) {
-        int count = (int)(group->mElemsEnd - group->mElemsBegin);
+        GroupElements_s00752620& elems = group->mElems;
+        const int count = elems.size();
         for (int i = 0; i < count; i++) {
-            cGroupElement_s00752620& e = group->mElemsBegin[i];
-            if (e.mpModel) {
+            if (elems[i].mpModel) {
                 cSPTransform_s00752620 t(group->mTransform);
-                t.Accumulate(e.mTransform);
-                group->mElemsBegin[i].mpModel->mTransform = t;
+                t.Accumulate(elems[i].mTransform);
+                elems[i].mpModel->mTransform = t;
             }
         }
     }
@@ -9522,14 +9616,15 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
         self->mNumModels++;
         bool changed = model->mLastModificationCount != model->mModel.mTransform.mModificationCount;
         float radius = model->mBoundingRadius * model->mModel.mTransform.mScale;
+        bitset32_s00752620 changedFlags;
+        changedFlags.mWord = model->mLastFlags.mWord ^ model->mModel.mFlags.mWord;
         Vector3_s00752620 pos(model->mModel.mTransform.mOffset);
-        bitset32_s00752620 changedFlags = model->mLastFlags ^ model->mModel.mFlags;
 
         if (self->mGridBegin != self->mGridEnd) {
             if (model->mGridID < 0)
-                model->mGridID = self->mHierGrid.Insert(radius, pos, model);
+                model->mGridID = ((SP::cHierGrid*)self->mHierGrid)->Add(radius, (const ::cSPVector3&)pos, model);
             else if (changed)
-                self->mHierGrid.Update(model->mGridID, radius, pos);
+                ((SP::cHierGrid*)self->mHierGrid)->Update(model->mGridID, radius, (const ::cSPVector3&)pos);
         }
 
         if (lightManager) {
@@ -9556,35 +9651,34 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
 
         if (model->mEffects) {
             if (changed) {
-                cEffectEntry_s00752620* e = model->mEffects->mEntries;
-                for (IEffect_s00752620* effect = e->mpEffect; effect; effect = (++e)->mpEffect) {
+                for (cModelEffectEntry* e = model->mEffects; e->mEffect; ++e) {
+                    EA::Swarm::cIVisualEffect* const effect = e->mEffect;
                     cSPTransform_s00752620 t(model->mModel.mTransform);
-                    t.Accumulate(e->mTransform);
-                    effect->SetTransform(t);
+                    t.Accumulate((const cSPTransform_s00752620&)e->mTransform);
+                    effect->SetSourceTransform((const EA::Swarm::cTransform&)t);
                 }
             }
             if (visible != model->mModel.mFlags.test(19)) {
-                cEffectEntry_s00752620* e = model->mEffects->mEntries;
+                cModelEffectEntry* e = model->mEffects;
                 if (visible) {
-                    for (; e->mpEffect; e++)
-                        if (e->mbActive)
-                            e->mpEffect->Start(1);
+                    for (; e->mEffect; ++e)
+                        if (e->mActive)
+                            e->mEffect->Start(EA::Swarm::cIVisualEffect::kHardTransition);
                 } else {
-                    for (; e->mpEffect; e++)
-                        if (e->mbActive)
-                            e->mpEffect->Stop(1);
+                    for (; e->mEffect; ++e)
+                        if (e->mActive)
+                            e->mEffect->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
                 }
             }
             if (changedFlags.test(0)) {
-                for (cEffectEntry_s00752620* e = model->mEffects->mEntries; e->mpEffect; e++)
-                    e->mpEffect->SetHidden(!model->mModel.mFlags.test(0));
+                for (cModelEffectEntry* e = model->mEffects; e->mEffect; ++e)
+                    e->mEffect->SetIsHidden(!model->mModel.mFlags.test(0));
             }
         }
         model->mModel.mFlags.set(19, visible);
 
-        cMWLightInfo_s00752620* lights = model->mLights;
-        if (lights) {
-            if (lights->mIDs[0] == -1) {
+        if (model->mLights) {
+            if (model->mLights->mIDs[0] == -1) {
                 Vector3_s00752620 lightPos(model->mModel.mTransform.mOffset);
                 float lightRadius = model->mModel.mTransform.mScale;
                 for (int i = 0; i < model->mLights->mCount; i++) {
@@ -9592,40 +9686,35 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
                     if (li->mOffsets) {
                         lightPos = li->mOffsets[i];
                         const cSPTransform_s00752620& xf = model->mModel.mTransform;
-                        float x, y, z;
-                        if (xf.mFlags & 2) {
-                            float vz = lightPos.z, vy = lightPos.y, vx = lightPos.x;
-                            const Matrix3_s00752620& m = xf.mRotation;
-                            x = (m.r[2].x * vz + m.r[1].x * vy) + vx * m.r[0].x;
-                            y = (m.r[0].y * vx + m.r[2].y * vz) + m.r[1].y * vy;
-                            z = (m.r[0].z * vx + m.r[2].z * vz) + m.r[1].z * vy;
-                        } else {
-                            z = lightPos.z;
-                            y = lightPos.y;
-                            x = lightPos.x;
+                        float scale = 1.0f;
+                        Point_s00752620 p;
+                        if (xf.mFlags & 2)
+                            p = Rotated(*(Point_s00752620*)&lightPos, (const float*)&xf.mRotation);
+                        else {
+                            p.z = lightPos.z;
+                            p.y = lightPos.y;
+                            p.x = lightPos.x;
                         }
-                        float s = xf.mScale;
-                        x *= s;
-                        y *= s;
-                        z *= s;
-                        lightPos.x = xf.mOffset.x + x;
-                        lightPos.y = xf.mOffset.y + y;
-                        lightPos.z = xf.mOffset.z + z;
+                        scale = xf.mScale;
+                        p.x *= scale;
+                        p.y *= scale;
+                        p.z *= scale;
+                        lightPos.x = xf.mOffset.x + p.x;
+                        lightPos.y = xf.mOffset.y + p.y;
+                        lightPos.z = xf.mOffset.z + p.z;
                     }
                     if (li->mRadii)
                         lightRadius = li->mRadii[i] * model->mModel.mTransform.mScale;
                     float intensity = li->mIntensities ? li->mIntensities[i] : 1.0f;
                     const Vector3_s00752620* color = li->mColors ? &li->mColors[i] : &kDefaultLightColor_s00752620;
-                    model->mLights->mIDs[i] = lightManager->AddLight(&lightPos, color, intensity, lightRadius);
+                    model->mLights->mIDs[i] = self->mpLightManager->AddLight(&lightPos, color, intensity, lightRadius);
                 }
             } else if (changed) {
                 for (int i = 0; i < model->mLights->mCount; i++) {
-                    Vector3_s00752620* offsets = model->mLights->mOffsets;
-                    const Vector3_s00752620& p = offsets
-                        ? offsets[i] + model->mModel.mTransform.mOffset
-                        : Vector3_s00752620(model->mModel.mTransform.mOffset);
-                    Vector3_s00752620 q(p);
-                    lightManager->MoveLight(model->mLights->mIDs[i], &q);
+                    Vector3_s00752620* offsets = (Vector3_s00752620*)model->mLights->mOffsets;
+                    const Vector3_s00752620& translation = *(const Vector3_s00752620*)&model->mModel.mTransform.mOffset;
+                    Vector3_s00752620 q(offsets ? Vector3_s00752620(offsets[i].x + translation.x, offsets[i].y + translation.y, offsets[i].z + translation.z) : Vector3_s00752620(translation));
+                    self->mpLightManager->MoveLight(model->mLights->mIDs[i], (const Vector3_s00752620*)&q);
                 }
             }
         }
@@ -9636,7 +9725,7 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
                     (*it)->OnTransformChanged(&model->mModel);
             }
             if (changedFlags.test(0)) {
-                bool shown = model->mModel.mFlags.test(0);
+                const bool shown = model->mModel.mFlags.test(0);
                 for (IModelListener_s00752620** it = self->mManager->mListeners.mpBegin, **end = self->mManager->mListeners.mpEnd; it != end; ++it)
                     (*it)->OnVisibilityChanged(&model->mModel, shown);
             }
@@ -9645,54 +9734,31 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
         if (changedFlags.test(15))
             model->mLastRenderFrame = frame;
         model->mFade = SseSaturate(((float)(uint32_t)(frame - model->mLastRenderFrame) - 4.0f) * (1.0f / 30.0f), 1.0f);
-        model->mLastFlags = model->mModel.mFlags;
         model->mLastModificationCount = model->mModel.mTransform.mModificationCount;
+        model->mLastFlags = model->mModel.mFlags;
     }
 
-    float t = self->mHighlightTime + highlightDt;
-    self->mHighlightTime = t;
-    if (t > (float)self->mHighlightLengthMS)
-        self->mHighlightAmplitude = self->mHoldAmplitude;
-    float scale = fabsf((sinf(t * self->mHighlightFreq) + 1.0f) * 0.5f) * self->mHighlightAmplitude + 1.0f;
-    if (self->mHighlightCurveBegin != self->mHighlightCurveEnd) {
-        float life = self->mHighlightLife;
-        if (t >= life) {
-            float step = life / (float)(uint32_t)((self->mHighlightCurveEnd - self->mHighlightCurveBegin) - 1);
-            self->mHighlightTime = life - (step + step);
-        }
-        int last = (int)(self->mHighlightCurveEnd - self->mHighlightCurveBegin) - 1;
-        float u = self->mHighlightTime / life;
-        if (last == 0)
-            scale = self->mHighlightCurveBegin[0] + 1.0f;
-        else {
-            float f = (float)(uint32_t)last * u;
-            int idx = (int)f;
-            float frac = f - (float)idx;
-            if (frac > 0.0f)
-                scale = (self->mHighlightCurveBegin[idx + 1] - self->mHighlightCurveBegin[idx]) * frac + self->mHighlightCurveBegin[idx] + 1.0f;
-            else
-                scale = self->mHighlightCurveBegin[idx] + 1.0f;
-        }
+    float t = mHighlightTime + highlightDt;
+    mHighlightTime = t;
+    if (t > (float)mHighlightLengthMS)
+        mHighlightAmplitude = mHoldAmplitude;
+    float scale = fabsf((sinf(t * mHightlightFreq) + 1.0f) * 0.5f) * mHighlightAmplitude + 1.0f;
+    if (!mHighlightCurve.empty()) {
+        const float life = mHighlightLife;
+        if (t >= life)
+            mHighlightTime = life - 2.0f * (life / (float)(mHighlightCurve.size() - 1));
+        scale = SampleCurve(mHighlightCurve, mHighlightTime / life) + 1.0f;
     }
     self->mHighlightColor = ColorRGBA_s00752620(scale, scale, scale, 1.0f);
 
     if (self->mPreloadsDirty) {
-        ModelPtrVector_s00752620* vec = self->mPreloadModels;
-        for (int n = 16; n != 0; n--, vec++) {
-            ModelPtr_s00752620* models = vec->mpBegin;
-            if (models == vec->mpEnd)
+        for (int n = 0; n < 16; ++n) {
+            ModelPtrVector_s00752620& vec = self->mPreloadModels[n];
+            ModelPtrVector_s00752620& loaded = self->mLoadedPreloadModels[n];
+            if (self->mPreloadModels[n].begin() == self->mPreloadModels[n].mpEnd)
                 continue;
-            int size = (int)(vec->mpEnd - models);
-            int keep = 0;
-            for (int i = 0; i < size; i++) {
-                if (!models[i].mpObject->mFlags.test(14)) {
-                    if (keep < i)
-                        models[keep] = models[i];
-                    keep++;
-                } else
-                    vec[16].push_back(models[i]);
-            }
-            vec->resize(keep);
+            const int keep = RemoveLoaded_s00752620(vec.mpBegin, (int)self->mPreloadModels[n].size(), loaded);
+            ((RefCountVector<CountedRef, 4>&)vec).resize(keep);
         }
         self->mPreloadsDirty = false;
     }

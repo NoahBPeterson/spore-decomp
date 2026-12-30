@@ -448,7 +448,7 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct cSPCreatureBase_s00c1_8b40 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int FUN_00c196a0(unsigned int, bool, bool);  // 0x00c196a0
-    bool TryJumpToTarget(const Vec3f*, const Vec3f*, int, float, bool);  // 0x00c190e0
+    bool TryJumpToTarget(int, const Vec3f*, const Vec3f*, float, bool);  // 0x00c190e0
 };
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
     bool Flag388();  // 0x00c0c0e0
@@ -2124,7 +2124,7 @@ class cSPCreatureCitizen_s00da_cd40 { public:
     __forceinline void MoveToPointAtSpeed(int mode, const cSPVector3* p, float s0, float s1) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)mode, (::Vec3f*)p, s0, s1); }  // 0x00c1c1d0
     __forceinline void MoveToPointAndFacingAtSpeed(int mode, const cSPVector3* p, const cSPVector3* facing, float s0, float s1) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAndFacingAtSpeed((void*)mode, (::Vec3f*)p, (::Vec3f*)facing, (float)s0, (float)s1); }  // 0x00c1c5c0
     __forceinline bool FUN_00c25480(int a, int b) { return (bool)((SP::cSPCreatureCitizen*)this)->ApplyOrder((unsigned int)a, b != 0); }  // 0x00c25480
-    __forceinline void TryJumpToTarget(int a, const cSPVector3* p, void* b, float c, int d) { ((::cSPCreatureBase_s00c1_8b40*)this)->TryJumpToTarget((const ::Vec3f*)a, (const ::Vec3f*)p, (int)b, (float)c, d != 0); }  // 0x00c190e0
+    __forceinline void TryJumpToTarget(int a, const cSPVector3* p, void* b, float c, int d) { ((::cSPCreatureBase_s00c1_8b40*)this)->TryJumpToTarget(a, (const ::Vec3f*)p, (const ::Vec3f*)b, c, d != 0); }  // 0x00c190e0
     __forceinline void d0c0(unsigned a, char b) { ((::CCB_s00c0_ce80*)this)->d0c0(a, b != 0); }  // 0x00c0d0c0
 };
 }

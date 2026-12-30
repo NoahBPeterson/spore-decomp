@@ -74,7 +74,8 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     __declspec(noalias) BasicString* append(char const*, char const*);  // 0x00455d60
 };
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+    // noalias: the call does not keep the vector's address, so its members stay in registers over later calls
+    __declspec(noalias) void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
 struct DateTime {  // defined in UTFSpore_Win32/EADateTime.cpp
     unsigned int SetDate(unsigned int, unsigned int, int, int, int, unsigned int);  // 0x0092e200
@@ -355,6 +356,7 @@ struct CfgVariant {
             flags = 0;
         }
     }
+    CfgVariant(int t, int f, const void* d, int itemSize, int count) : flags(0), type(0) { Set(t, f, d, itemSize, count); }
     template <typename T> explicit CfgVariant(const T& x) : flags(0), type(0) { *this = x; }
     template <typename T> CfgVariant& operator=(const T& x) { AsVariant() = x; return *this; }
     EA::Variant& AsVariant() { return *(EA::Variant*)this; }
@@ -702,6 +704,7 @@ struct EastlVectorMap : RA {
 
     value_compare mValueCompare;
 
+    bool empty() const { return this->mpBegin == this->mpEnd; }
     EastlPair<iterator, bool> insert(const value_type& value) {
         iterator itEnd = this->mpEnd;
         iterator itLB = EastlLowerBound(this->mpBegin, itEnd, value.first, mValueCompare);
@@ -2659,121 +2662,104 @@ void cConfigManager::GetOptionIDs(UIntVec* out)
     }
 }
 
+struct OptionValues : SpUIntVec {                               // eastl::vector<uint32_t> with its allocator's name and flags
+    int mAllocator[2];
+};
+
+// Group ID of an option setting's property list; mExternal counts the lists that depend on other property lists
+union OptionSettingGroup {
+    uint32_t mGroup;
+    struct {
+        uint32_t mSetting : 8;
+        uint32_t mBase : 16;
+        uint32_t mExternal : 5;
+        uint32_t mArea : 3;
+    };
+    OptionSettingGroup() : mGroup(0x40470100) {}
+};
+
 // @ 0x007ca1c0
 void cConfigManager::Initialize(const char* path)
 {
-    if (!mFileParser) {
-        IFileParser* fp = CreateFileParser();
-        IFileParser* oldFp = mFileParser;
-        if (fp != oldFp) {
-            if (fp)
-                fp->AddRef();
-            mFileParser = fp;
-            if (oldFp)
-                oldFp->Release();
-        }
-        fp->v2();
-        IParser* pa = CreateParser();
-        IParser* oldPa = mScriptParser;
-        if (pa != oldPa) {
-            if (pa)
-                pa->AddRef();
-            mScriptParser = pa;
-            if (oldPa)
-                oldPa->Release();
-        }
-        mFileParser->SetParser(mScriptParser);
+    IFileParser* const current = mFileParser;
+    if (!current) {
+        Hold(mFileParser, CreateFileParser());
+        mFileParser->v2();
+        Hold(mScriptParser, CreateParser());
+        IFileParser* const files = mFileParser;
+        IParser* const scripts = mScriptParser;
+        files->SetParser(scripts);
         mScriptParser->Reset(0, 0);
         mScriptParser->AddState(&mState);
-        mScriptParser->SetFlags(((ICheat*)::SP::CheatManager())->GetSub()->GetValue());
-        RegisterConfigScriptCommands(mScriptParser);
+        ICheatSub* const cheats = ((ICheat*)::SP::CheatManager())->GetSub();
+        IParser* const parser = mScriptParser;
+        SetParserFlags const* const setFlags = (SetParserFlags const*)(*(char**)parser + 0xbc);   // IParser::SetFlags
+        (*setFlags)(parser, cheats->GetValue());
+        IParser* const commands = mScriptParser;
+        RegisterConfigScriptCommands(commands);
     }
     mFileParser->Begin();
 
-    EaString str;
-    ((BasicString*)&str)->assign(path, path + strlen(path));
-    str.append("Options.txt", "Options.txt" + 11);
-    mFileParser->SetPath(str.mpBegin, 5);
+    OptionPath file;
+    file.assign(path);
+    file.append("Options.txt", "Options.txt" + 11);
+    mFileParser->SetPath(file.mpBegin, 5);
     if (!mFileParser->Run())
         return;
 
-    IResAreaMgr* mgr = (IResAreaMgr *)SP::ResourceManager();
-    void* area = SP_GetSaveArea(0x11ac19e);
-    SpUIntVec ids;
-    SpUIntVec firsts;
-    SpUIntVec counts;
-    int numOptions = (int)(mState.mOptionsEnd - mState.mOptionsBegin);
-    for (int oi = 0; oi != numOptions; oi++) {
-        cOptionView* o = &mState.mOptionsBegin[oi];
-        if (o->mID == 0x46170a2 || o->mID == 0x46170a1)
+    IResAreaMgr* const resources = (IResAreaMgr*)SP::ResourceManager();
+    void* const area = SP_GetSaveArea(0x11ac19e);
+    OptionValues ids;
+    OptionValues firsts;
+    OptionValues counts;
+    const int numOptions = (int)mState.Options().size();
+    for (int i = 0; i != numOptions; ++i) {
+        cOptionRetail& option = mState.Options().mpBegin[i];
+        if (option.mID == 0x46170a2 || option.mID == 0x46170a1)
             continue;
-        int n = (int)(o->mResEnd - o->mResBegin);
+        const int count = (int)option.mPropertySettings.size();
         int first = 0;
-        if (n > 0) {
-            PropList** pp = o->mResBegin;
-            while (*pp == 0) {
-                first++;
-                pp++;
-                if (first >= n)
-                    break;
+        while (first < count && !option.mPropertySettings.mpBegin[first].mpObject)
+            ++first;
+        ids.push_back(option.mID);
+        firsts.push_back(first);
+        counts.push_back(count);
+        Key key(option.mID, 0xb1b104, 0);
+        for (int setting = first; setting < count; ++setting) {
+            if (PropList* const propList = option.mPropertySettings.mpBegin[setting].mpObject) {
+                OptionSettingGroup settingGroup;
+                settingGroup.mSetting = setting;
+                key.mGroup = settingGroup.mGroup;
+                propList->mKey = key;
+                PropList* const added = option.mPropertySettings.mpBegin[setting].mpObject;   // read again, not propList
+                resources->Register(added, 0, area, 0, 0);
             }
-        }
-        ids.push_back(o->mID);
-        firsts.push_back((uint32_t)first);
-        counts.push_back((uint32_t)n);
-        uint32_t id = o->mID;
-        for (int k = first; k < n; k++) {
-            PropList* pl = o->mResBegin[k];
-            if (pl) {
-                pl->mKey.mInstance = id;
-                pl->mKey.mType = 0xb1b104;
-                pl->mKey.mGroup = (k & 0xff) | 0x40470100;
-                mgr->Register(o->mResBegin[k], 0, area, 0, 0);
-            }
-            MapElem* me = &o->mMapBegin[k];
-            if (me->mpBegin != me->mpEnd) {
-                int m = 1;
-                for (MapElem::Entry* e = me->mpBegin; e != me->mpEnd; e++) {
-                    Key key;
-                    key.mInstance = e->instanceID;
-                    key.mType = 0xb1b104;
-                    key.mGroup = e->groupID;
-                    PropList* epl = e->pl;
-                    {
-                        CfgVariant p;
-                        p.SetKey(key);
-                        epl->SetProperty(0x5daaffe, &p);
-                    }
-                    epl->mKey.mInstance = id;
-                    epl->mKey.mType = 0xb1b104;
-                    epl->mKey.mGroup = ((((m & 0x1f) << 24) | 0x40470100) & 0xffffff00) | (k & 0xff);
-                    m++;
-                    mgr->Register(epl, 0, area, 0, 0);
+            if (!option.mExternalSettings.mpBegin[setting].empty()) {
+                int external = 1;
+                for (PropPair_sCfgMgr *it = option.mExternalSettings.mpBegin[setting].mpBegin, *end = option.mExternalSettings.mpBegin[setting].mpEnd; it != end; ++it) {
+                    PropList* const propList = it->second.mpObject;
+                    Key targetKey;
+                    targetKey.mInstance = (uint32_t)it->first;
+                    targetKey.mGroup = ((const uint32_t*)&it->first)[1];
+                    targetKey.mType = 0xb1b104;
+                    propList->SetProperty(0x5daaffe, &CfgVariant(0x20, targetKey));
+                    OptionSettingGroup externalGroup;
+                    externalGroup.mExternal = external;
+                    key.mGroup = (externalGroup.mGroup & 0xffffff00) | (setting & 0xff);
+                    propList->mKey = key;
+                    ++external;
+                    resources->Register(propList, 0, area, 0, 0);
                 }
             }
         }
     }
 
-    PropList* list = new ("App/ConfigManager", 0, 0, 0, 0) PropList();
-    {
-        CfgVariant p;
-        p.Set(10, 0x98, ids.mpBegin, 4, (int)(ids.mpEnd - ids.mpBegin));
-        list->SetProperty(0x5daafff, &p);
-    }
-    {
-        CfgVariant p;
-        p.Set(10, 0x98, firsts.mpBegin, 4, (int)(firsts.mpEnd - firsts.mpBegin));
-        list->SetProperty(0x5dab000, &p);
-    }
-    {
-        CfgVariant p;
-        p.Set(10, 0x98, counts.mpBegin, 4, (int)(counts.mpEnd - counts.mpBegin));
-        list->SetProperty(0x5dab001, &p);
-    }
-    list->mKey.mInstance = 0;
-    list->mKey.mType = 0xb1b104;
-    list->mKey.mGroup = 0x40470000;
-    mgr->Register(list, 0, area, 0, 0);
+    PropList* const list = new ("App/ConfigManager", 0, 0, 0, 0) PropList();
+    list->SetProperty(0x5daafff, &CfgVariant(10, 0x98, ids.mpBegin, 4, (int)(ids.mpEnd - ids.mpBegin)));
+    list->SetProperty(0x5dab000, &CfgVariant(10, 0x98, firsts.mpBegin, 4, (int)(firsts.mpEnd - firsts.mpBegin)));
+    list->SetProperty(0x5dab001, &CfgVariant(10, 0x98, counts.mpBegin, 4, (int)(counts.mpEnd - counts.mpBegin)));
+    list->mKey = Key(0, 0xb1b104, 0x40470000);
+    resources->Register(list, 0, area, 0, 0);
 }
 
 // @ 0x007ca8e0 ??1MapVec@@QAE@XZ
@@ -3453,18 +3439,6 @@ void cConfigManager::PopulateScreenResolutionOptions()
     }
     externalSettings.resize(propertySettings.size());
 }
-
-// Group ID of an option setting's property list; mExternal counts the lists that depend on other property lists
-union OptionSettingGroup {
-    uint32_t mGroup;
-    struct {
-        uint32_t mSetting : 8;
-        uint32_t mBase : 16;
-        uint32_t mExternal : 5;
-        uint32_t mArea : 3;
-    };
-    OptionSettingGroup() : mGroup(0x40470100) {}
-};
 
 // @ 0x007cd340
 void cConfigManager::LoadOptionSetup()

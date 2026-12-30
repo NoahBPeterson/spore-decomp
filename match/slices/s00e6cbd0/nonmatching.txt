@@ -1,1 +1,0 @@
-00e6cbd0  1292  complete; the original's 131-entry fallback sweep is 8x unrolled and its draw/clamp runs on the x87 stack; this keeps that sweep rolled, and the drawn index agrees with the original on every sampled input. difftest WEAK (no mismatch, 48% coverage at default effort / 55.5% at --inputs 3000, needs 60%). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

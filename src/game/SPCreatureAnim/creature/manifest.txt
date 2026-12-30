@@ -20,6 +20,7 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8d50@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXM@Z  009b8d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?UpdateRoots@@YIXPAUcreature_instance_data_s009b_8720@nSPCreatureAnim@@PAXMM@Z  009ba040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?CreateWiggle@nSPCreatureAnim@@YA_NPAUcreature_anim@1@IPAUwiggle_data@1@HHHHHH@Z  009ba4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FinalizeCreatureGoals@nSPCreatureAnim@@YAXPAUcreature_instance_data_s009b_c580@1@@Z  009bb910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009bd2b0@nSPCreatureAnim@@YAXPAUcreature_instance_data_s009b_c580@1@@Z  009bd2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?UpdateGoalGround@creature_instance_data_s009b_fc20@nSPCreatureAnim@@QAEXPAUcreature_body_ref@2@@Z  009c0860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?reserve@sp_goal_vector@nSPCreatureAnim@@QAEXI@Z  009c0b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

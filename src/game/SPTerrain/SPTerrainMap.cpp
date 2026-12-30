@@ -19,6 +19,7 @@
 #include "EA/Swarm/cComponentBase.h"
 #include "EA/Swarm/cIModelParticleStreamer.h"
 #include "EA/Swarm/cITextureParticleStreamer.h"
+#include "SP/TransformCallees.h"
 #include "EA/Swarm/cTransform.h"
 #include "cSPVector4.h"
 #include "cSPQuaternion.h"
@@ -5239,9 +5240,6 @@ extern "C" char g_148ff14[];
 extern "C" char g_148fed8[];
 extern "C" char g_148fed4[];
 extern "C" char vtbl_GmeIComponent[];
-#define S00F7_A710_CT cTransform
-namespace SP { struct S00F7_A710_CT { void RotateZ(float); }; }  // defined in SPEngine/SPAppGameModelDescription.cpp, 0x007d1ac0
-#undef S00F7_A710_CT
 extern float g_RadiansScale;      // 0x0167952c
 struct Matrix3 {
     cSPVector3 row[3];
@@ -5250,14 +5248,25 @@ struct Matrix3 {
 };
 struct RawMatrix3 { float f[9]; };
 struct OutRow { cSPVector3 v; float w; };
-extern Matrix3 g_Identity3;       // 0x01679540
+// the identity matrix, one float at a time
+extern float g_IdentityXX, g_IdentityXY, g_IdentityXZ;   // 0x016c9b34
+extern float g_IdentityYX, g_IdentityYY, g_IdentityYZ;   // 0x016c9b40
+extern float g_IdentityZX, g_IdentityZY, g_IdentityZZ;   // 0x016c9b4c
 struct cTransform_s00f7_a710 {               // 0x38
     uint16_t mFlags;
     uint16_t mModificationCount;
     cSPVector3 mTranslation;
     float mScale;
     Matrix3 mRotation;
+    __forceinline void RotateZ(float angle) { ((::SP::cTransform*)this)->RotateZ(angle); }
+    __forceinline void PostTransformBy(const cTransform_s00f7_a710& parent) { ((::EA::Swarm::cTransform*)this)->PostTransformBy(*(const ::EA::Swarm::cTransform*)&parent); }
 };
+static __forceinline void SetIdentity(Matrix3& m)
+{
+    m.row[0] = cSPVector3(g_IdentityXX, g_IdentityXY, g_IdentityXZ);
+    m.row[1] = cSPVector3(g_IdentityYX, g_IdentityYY, g_IdentityYZ);
+    m.row[2] = cSPVector3(g_IdentityZX, g_IdentityZY, g_IdentityZZ);
+}
 void __cdecl BuildBasisMode2(const cSPVector3* dir, Matrix3* out);   // 0x00a81a20
 void __cdecl BuildBasisMode3(const cSPVector3* dir, Matrix3* out);   // 0x00a818f0
 void __cdecl BuildBasisMode4(const cSPVector3* dir, Matrix3* out);   // 0x00a81b80
@@ -5516,6 +5525,14 @@ public:
 };
 typedef char sizeof_check_cParticlesEffect_s00f7_a710[(sizeof(cParticlesEffect_s00f7_a710) == 0x230) ? 1 : -1];
 
+static __forceinline cSPVector3& operator/=(cSPVector3& v, float s)
+{
+    const float inverse = 1.0f / s;
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+    return v;
+}
 // @ 0x00f7a710
 void cSwarmWriterA::Write(IVertexStream* pStream)
 {
@@ -5539,29 +5556,21 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
                 cTransform_s00f7_a710 xf;
                 const cSPVector3 position(p->mPos);
                 cSPVector3 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
-                const cSPVector3 col = *(const cSPVector3*)mColorMul * (c * *(const cSPVector3*)p->mColorMul);
+                const cSPVector3 col = *(const cSPVector3*)p->mColorMul * c * *(const cSPVector3*)mColorMul;
                 float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
                 float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
-                xf.mRotation.row[0] = cSPVector3(g_Identity3.row[0]);
-                xf.mRotation.row[1] = cSPVector3(g_Identity3.row[1]);
-                xf.mRotation.row[2] = cSPVector3(g_Identity3.row[2]);
+                SetIdentity(xf.mRotation);
                 xf.mScale = (p->mSize * mSizeMul) * scale;
                 xf.mTranslation = position;
                 xf.mFlags = 4;
                 xf.mModificationCount = 2;
                 if (mpInfo->mOrientMode >= 2 && mpInfo->mOrientMode <= 4) {
                     Matrix3 m;
-                    m.row[0] = cSPVector3(g_Identity3.row[0]);
-                    m.row[1] = cSPVector3(g_Identity3.row[1]);
-                    m.row[2] = cSPVector3(g_Identity3.row[2]);
+                    SetIdentity(m);
                     cSPVector3 dir(p->mDir);
                     float len = LengthOf(dir);
-                    if (0.0f < len) {
-                        float* const f = &dir.x;
-                        const float inv = 1.0f / len;
-                        for (int i = 0; i < 3; ++i)
-                            f[i] *= inv;
-                    }
+                    if (len > 0.0f)
+                        dir /= len;
                     switch (mpInfo->mOrientMode) {
                     case 2: BuildBasisMode2(&dir, &m); break;
                     case 3: BuildBasisMode3(&dir, &m); break;
@@ -5572,17 +5581,14 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
                     xf.mModificationCount = 3;
                 }
                 float rot = EvalCurve(mpInfo->mSpinCurve, t);
-                ((SP::cTransform*)&xf)->RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
-                ((EA::Swarm::cTransform*)&xf)->PostTransformBy((*(EA::Swarm::cTransform const*)&(mWorld)));
-                OutRow* d = (OutRow*)(buf + offMatrix);
-                const float s = xf.mScale;
-                d->v = xf.mRotation.row[0] * s;
-                ++d;
-                d->v = xf.mRotation.row[1] * s;
-                ++d;
-                d->v = xf.mRotation.row[2] * s;
-                ++d;
-                d->v = xf.mTranslation;
+                xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
+                xf.PostTransformBy(*(const cTransform_s00f7_a710*)&mWorld);
+                const float size = xf.mScale;
+                OutRow* out = (OutRow*)(buf + offMatrix);
+                out++->v = xf.mRotation.row[0] * size;
+                out++->v = xf.mRotation.row[1] * size;
+                out++->v = xf.mRotation.row[2] * size;
+                out->v = xf.mTranslation;
                 *(cSPVector3*)(buf + offColor) = col;
                 *(float*)(buf + offColor + 12) = alpha;
                 buf += stride;

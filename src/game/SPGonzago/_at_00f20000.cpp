@@ -1382,42 +1382,54 @@ template <typename T> static inline const GameplayVector<T>& GetGameplayNouns(SP
 // @ 0x00f200c0
 float __cdecl FUN_00f200c0(uint32_t obj, int index)
 {
-    if (obj > 0x3a2511e) {
-        if (obj == 0x2399be55) {
-            switch (index) {
-            case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-            case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.2f;
-            case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
-            case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.3f;
-            }
-        } else if (obj == 0x24682294 || obj == 0x476a98c7) {
-            switch (index) {
-            case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-            case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.75f;
-            case kGameplayObjectMine: return 0.2f;
-            case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.5f;
-            case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
-            }
-        }
-    } else if (obj == 0x3a2511e) {
+    switch (obj) {
+    case 0:
+        return 1.0f;
+    case 0x18c88e4:
+    case 0x2a8fb3f:
         switch (index) {
-        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 2.5f;
-        case kGameplayObjectMine: return 1.5f;
-        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 5.0f;
-        case kGameplayObjectGate: case kGameplayObjectOpenGate: return 10.0f;
-        }
-    } else if (obj != 0 && (obj == 0x18c88e4 || obj == 0x2a8fb3f)) {
-        switch (index) {
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 2.5f;
         case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
         case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 1.25f;
         case kGameplayObjectMine: return 0.75f;
-        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 2.5f;
         case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.5f;
         case kGameplayObjectGate: case kGameplayObjectOpenGate: return 5.0f;
+        case kGameplayObjectSpawner: return 1.0f;
         }
+        return 1.0f;
+    case 0x3a2511e:
+        switch (index) {
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 5.0f;
+        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 2.5f;
+        case kGameplayObjectMine: return 1.5f;
+        case kGameplayObjectGate: case kGameplayObjectOpenGate: return 10.0f;
+        case kGameplayObjectSpawner: case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 1.0f;
+        }
+        return 1.0f;
+    case 0x24682294:
+    case 0x476a98c7:
+        switch (index) {
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.5f;
+        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.75f;
+        case kGameplayObjectMine: return 0.2f;
+        case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
+        case kGameplayObjectSpawner: case kGameplayObjectGate: case kGameplayObjectOpenGate: return 1.0f;
+        }
+        return 1.0f;
+    case 0x2399be55:
+        switch (index) {
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.3f;
+        case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
+        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.2f;
+        case kGameplayObjectSpawner: case kGameplayObjectGate: case kGameplayObjectOpenGate: return 1.0f;
+        }
+        return 1.0f;
+    default:
+        return 1.0f;
     }
-    return 1.0f;
 }
 // @ 0x00f20260
 void __cdecl FUN_00f20260(int a, int b, float c)

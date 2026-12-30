@@ -25,6 +25,7 @@
 #include "SP/cSettingsTab.h"
 #include <string.h>
 #include "SP/cString.h"
+#include "eastl/wide_string.h"
 #include <stdlib.h>
 #include "cSPUIPropertyLayout.h"
 #include "cSPVerbIconRollover.h"
@@ -91,7 +92,16 @@ struct F4;
 struct UIWindowInterface;
 F4* AttrP1c(UIWindowInterface*);  // 0x00805260
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
-wchar_t const* FindLastOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x005728f0
+__declspec(noinline) inline const wchar_t* FindLastOf(const wchar_t* pEnd, const wchar_t* pBegin, const wchar_t* setBegin, const wchar_t* setEnd)   // 0x005728f0
+{
+    for (; pEnd != pBegin; --pEnd) {
+        for (const wchar_t* p = setBegin; p != setEnd; ++p) {
+            if (pEnd[-1] == *p)
+                return pEnd;
+        }
+    }
+    return pBegin;
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* count);
@@ -1073,7 +1083,6 @@ struct WString {
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   WString() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  void erase(uint32_t position, uint32_t n);              // 0x004228e0
 };
 namespace SP {
 class ISaveArea {
@@ -1128,22 +1137,34 @@ class cGameTab_s0060_1fd0 : public cSettingsTab_s0060_1fd0 {
   bool mInitialTutorialsSettings;   // +0x24
   bool mInitialShowHints;           // +0x25
   bool mInitialMovieRes;            // +0x26
-  bool mInitialPhotoRes;            // +0x27
-  bool mInitialGameDifficulty;      // +0x28
+  uint8_t mInitialPhotoRes;         // +0x27
+  uint8_t mInitialGameDifficulty;   // +0x28
 };
 }
 static __forceinline IButton_s0060_1fd0* ButtonOf(IWindow_s0060_1fd0* w) { return w ? (IButton_s0060_1fd0*)w->Cast(0x8ed27e7a) : 0; }
-static __forceinline uint32_t RFind(WString& s, const wchar_t* lit) {
-  const wchar_t* pEnd = lit;
-  while (*pEnd) ++pEnd;
-  uint32_t length = (uint32_t)(s.mpEnd - s.mpBegin);
-  if (length) {
-    const wchar_t* pSearchEnd = s.mpBegin + (length - 1) + 1;
-    const wchar_t* r = FindLastOf(pSearchEnd, s.mpBegin, lit, pEnd);
-    if (r != s.mpBegin) return (uint32_t)(r - s.mpBegin) - 1;
+// The path separators are only declared: retail tests their first character at run time, so the literal is not in sight.
+extern const wchar_t kPathBackslash[];   // 0x013fa488 L"\\"
+extern const wchar_t kPathSlash[];       // 0x013fa030 L"/"
+static __forceinline const uint32_t& Lesser(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+struct PathString : eastl::wide_string {
+  explicit PathString(const wchar_t* text) : eastl::wide_string(text) {}
+  uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+  __declspec(noinline) PathString& Erase(uint32_t position, uint32_t n) {   // 0x004228e0
+    const uint32_t rest = size() - position;
+    erase(mpBegin + position, mpBegin + position + (rest < n ? rest : n));
+    return *this;
   }
-  return (uint32_t)-1;
-}
+  __forceinline uint32_t find_last_of(const wchar_t* set, uint32_t position, uint32_t count) const {
+    const uint32_t length = size();
+    if (length) {
+      const wchar_t* const end = mpBegin + Lesser(length - 1, position) + 1;
+      const wchar_t* const found = FindLastOf(end, mpBegin, set, set + count);
+      if (found != mpBegin) return (uint32_t)(found - 1 - mpBegin);
+    }
+    return (uint32_t)-1;
+  }
+  __forceinline uint32_t find_last_of(const wchar_t* set) const { return find_last_of(set, (uint32_t)-1, CharStrlen(set)); }
+};
 namespace EA {
 namespace UTFWin {
 struct Message_s0060_1fd0 {
@@ -3545,7 +3566,10 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
       IWindow_s0060_1fd0* label = mLayout.FindWindowByID(0x669ea05, true);
       if (label) {
         IColorable_s0060_1fd0* c = (IColorable_s0060_1fd0*)label->Cast(0xf15f4bd);
-        if (c) c->SetColor(::SP::Canvas()->IsFullscreen() ? 0xd6ffffff : 0x99999999);
+        if (c) {
+          const uint32_t color = ::SP::Canvas()->IsFullscreen() ? 0xd6ffffff : 0x99999999;
+          c->SetColor(color);
+        }
       }
     }
   }
@@ -3610,25 +3634,20 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
   if (SP::sAppProperties->BoolProp(0x61b67b6)) {
     text.Load(0xad7b2086, 0x6318d68, 0);
   } else {
-    WString path;
-    ((cWString*)&path)->RangeInitialize(((ISaveArea*)SP_GetSaveArea(0x11ac197))->GetPath());
+    PathString path(((ISaveArea*)SP_GetSaveArea(0x11ac197))->GetPath());
+    // Cut the path back to its parent folder, keeping the last separator.
     for (int i = 0; i < 2; ++i) {
-      uint32_t length = (uint32_t)(path.mpEnd - path.mpBegin);
-      uint32_t pos = RFind(path, L"\\");
-      if (pos == (uint32_t)-1) pos = RFind(path, L"/");
+      uint32_t pos = path.find_last_of(kPathBackslash);
+      if (pos == (uint32_t)-1) pos = path.find_last_of(kPathSlash);
       if (pos != (uint32_t)-1) {
-        uint32_t count = length - pos;
-        if (i) {
-          --count;
-          ++pos;
-        }
-        path.erase(pos, count);
+        if (i)
+          path.Erase(pos + 1, path.size() - pos - 1);
+        else
+          path.Erase(pos, path.size() - pos);
       }
     }
     SP::StatusDisplay()->GetTarget()->SetPath(path.mpBegin, 0);
     text.Load(0xad7b2086, 0x631825f, 0);
-    if (((((uint32_t)path.mpCapacity) - ((uint32_t)path.mpBegin)) & ~1u) > 2 && path.mpBegin)
-      operator delete[](path.mpBegin);
   }
 
   IWindow_s0060_1fd0* w = mLayout.FindWindowByID(0x6317e08, true);
