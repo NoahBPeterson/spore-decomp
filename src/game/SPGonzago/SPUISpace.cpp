@@ -156,7 +156,7 @@ struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };
 struct cEmpire_s00c3_0f90 { int* GetCityKey(); };
 class VPlanet { public: bool FUN_00c70b50(); };
 struct S_00c70de0 { void m(void* v); };
-class CPlanet { public: void* FUN_00c71e30(); void FUN_00c71da0(float f); };
+class CPlanet { public: void* FUN_00c71e30(); void SetWaterScore(float f); };
 class PlanetCls { public: char SetSpeciesAsScanned(void* key); void FUN_00c745d0(char flag, void* key); };
 struct Item_s00ce_6920 { float F0ce6920(); };
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };
@@ -2766,7 +2766,7 @@ public:
     void  F_c70a00(float);                              // 0xc70a00
     void  F_c70a50(float);                              // 0xc70a50
     float F_c71d30() { int e; return ::FUN_00c71d30((char*)this, e); }   // 0xc71d30
-    void  F_c71da0(float f) { ((::CPlanet*)this)->FUN_00c71da0(f); }   // 0xc71da0
+    void  F_c71da0(float f) { ((::CPlanet*)this)->SetWaterScore(f); }   // 0xc71da0
     char  F_c70a70();                                   // 0xc70a70
     void  F_c70aa0(float);                              // 0xc70aa0
     void* F_c71e30() { return ((::CPlanet*)this)->FUN_00c71e30(); }   // 0xc71e30
@@ -7224,7 +7224,7 @@ void TObj::FUN_00bbcf00(void* planet, float f2, float f3, int pTargetKey)
     t1005 = *(int*)((char*)t1004 + 316);
     ((cPlanet_s00c8_30f0*)t1004)->FUN_00c70a00((float)((float)f2));
     ((cPlanet_s00c8_30f0*)t1004)->FUN_00c70a50((float)((float)f3));
-    ((CPlanet*)t1004)->FUN_00c71da0((float)((float)((float (__fastcall*)(char*))&FUN_00c71d30)((char*)t1004)));
+    ((CPlanet*)t1004)->SetWaterScore((float)((float)((float (__fastcall*)(char*))&FUN_00c71d30)((char*)t1004)));
     t1023 = (int)SP::GetActivePlanet();
     if (t1004 == t1023) {
         t1023 = (int)GetUniverseContext();

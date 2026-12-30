@@ -539,7 +539,7 @@ public:
     void  GenerateDynamicAmbienceTags();                                                // @ 0x00e9f480
     void  Update(float dt);                                                             // @ 0x00e9f770
     bool  InsertTag(uint32_t key, float x, float y, float z, uint32_t id);              // @ 0x00e9f9c0
-    bool  FUN_00e9faa0(const char* name);                                               // @ 0x00e9faa0
+    bool  LoadLayer(const char* name);                                               // @ 0x00e9faa0
     void  ResetCubeMap();                                                               // @ 0x00e9fbc0
     void  AddFaceToAmbienceView(int face);                                              // inlined in 0x00e9ea40
     void  BuildCurrentAmbienceView();                                                   // @ 0x00e9ea40
@@ -1971,7 +1971,7 @@ struct AmbienceLayerName { const char* mpName; };
 typedef void (__fastcall* SetAmbienceLayerName)(cAmbienceLayer* pLayer, AmbienceLayerName name);
 
 // @ 0x00e9faa0
-bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
+bool cAmbienceLayerManager_s00e9_ed80::LoadLayer(const char* name)
 {
     uint32_t hash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     if (((cAmbienceLayerManager_s00e9_db10*)this)->FindLayerForMode(hash))
@@ -2065,7 +2065,7 @@ bool SP::Audio::cAmbienceLayerManager::SetupLayers()
         for (int i = 0; i < count; ++i)
         {
             ConfigString8 name;
-            ((cAmbienceLayerManager_s00e9_ed80*)this)->FUN_00e9faa0(EA::ConvertToString8(&name, pNames[i])->c_str());
+            ((cAmbienceLayerManager_s00e9_ed80*)this)->LoadLayer(EA::ConvertToString8(&name, pNames[i])->c_str());
         }
     }
     return true;

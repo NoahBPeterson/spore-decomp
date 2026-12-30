@@ -1433,7 +1433,7 @@ struct VT88_s00b308f0 { G33 virtual Vector3_s00b2f870* f88(); };
 struct VTB8_s00b308f0 { G45 virtual void* fB8(void* key); };
 struct CursorEffect_s00b308f0 {
     bool FUN_00bfc5d0();                                // 0x00bfc5d0
-    void FUN_00bfc5e0(int v);                           // 0x00bfc5e0
+    void SetIsHighlighting(int v);                           // 0x00bfc5e0
 };
 struct VTB8E_s00b308f0 { G45 virtual CursorEffect_s00b308f0* fB8E(void* key); };
 struct VT2CA_s00b308f0 { G10 virtual void* f2CA(void* msg); };
@@ -1854,7 +1854,7 @@ struct Obj_s00b328e0 {
     void  FUN_00fdc710();                 // 0x00fdc710
     void  FUN_00fe0160();                 // 0x00fe0160
     void  FUN_00fe0570();                 // 0x00fe0570
-    void  FUN_00fe19a0();                 // 0x00fe19a0
+    void  TransitionFromLoadToSolar();                 // 0x00fe19a0
     Obj_s00b328e0* FUN_00ac79d0();        // 0x00ac79d0
     void  FUN_00ac7a40(u32_s00b328e0);    // 0x00ac7a40
 };
@@ -2397,7 +2397,7 @@ void cGameTerrainCursor_s00b308f0::func5Ch_(int coll)
 }
 
 struct ObjVec_s00ad_92d0 { void Destroy(); };                       // 0x00ad92d0
-struct S_s00bf_c5e0 { void FUN_00bfc5e0(bool highlight); };        // 0x00bfc5e0
+struct S_s00bf_c5e0 { void SetIsHighlighting(bool highlight); };        // 0x00bfc5e0
 namespace s00b31030 {
 template <typename T> __forceinline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
 template <typename T> __forceinline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
@@ -2492,7 +2492,7 @@ int cGameTerrainCursor_s00b308f0::func7Ch_(bool select, bool highlight)
                         AudioSystem* const audio = (AudioSystem*)EA::Audio::GetSystemAT();
                         RecordEvent2(0x6a153fbf, audio ? audio->GetHandle() : 0);
                     }
-                    ((S_s00bf_c5e0*)combatant)->FUN_00bfc5e0(inside);
+                    ((S_s00bf_c5e0*)combatant)->SetIsHighlighting(inside);
                 }
             }
         }

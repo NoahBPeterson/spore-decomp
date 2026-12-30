@@ -76,9 +76,9 @@ using SP::cStarManager;
 struct V3_;
 struct wstr;
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cPlanet_s00c8_30f0 { void FUN_00c70bc0(int); int GetTechLevel(); int FUN_00c710c0(); };  // defined in SPGonzago/SPPlanet.cpp
+struct cPlanet_s00c8_30f0 { void SetNumDefenderUFOs(int); int GetTechLevel(); int FUN_00c710c0(); };  // defined in SPGonzago/SPPlanet.cpp
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
-    void FUN_00c70bc0(int v) { ((cPlanet_s00c8_30f0*)this)->FUN_00c70bc0(v); }  // 0x00c70bc0
+    void SetNumDefenderUFOs(int v) { ((cPlanet_s00c8_30f0*)this)->SetNumDefenderUFOs(v); }  // 0x00c70bc0
     int FUN_00c70e00();  // 0x00c70e00
     int FUN_00c710c0() { return ((cPlanet_s00c8_30f0*)this)->FUN_00c710c0(); }  // 0x00c710c0
 };
@@ -298,7 +298,7 @@ struct ILaneObject {  // defined in SPGonzago/SPCommunity.cpp
     void UpdateZone(bool);  // 0x00c01e20
 };
 struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
-    void FUN_00c34e70(Obj_s00c3_49e0*);  // 0x00c34e70
+    void AddPlanet(Obj_s00c3_49e0*);  // 0x00c34e70
 };
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     bool IsSoothingSongActive();  // 0x00c75650
@@ -752,10 +752,10 @@ struct GameObj_s00ebdc20;
 struct Effects_s00ebdc20 { void Update(GameObj_s00ebdc20* obj, float dt); };  // defined in SPGonzago/_at_00eb0000.cpp
 struct cField1b0 { void FUN_00ebdc20(void* obj, f32 dt) { ((Effects_s00ebdc20*)this)->Update((GameObj_s00ebdc20*)obj, dt); } };// 0x00ebdc20
 struct cSPSimPlanetHighLOD_s00ff_5d20 {
-    void FUN_00ff6190();                       // 0x00ff6190
+    void EndCVG2SPG();                       // 0x00ff6190
     void FUN_00ff6290();                       // 0x00ff6290
     void AbortUFOCelebration();                       // 0x00ff62d0
-    void FUN_00ff6200();                       // 0x00ff6200
+    void RevealUFOForUFOCelebration();                       // 0x00ff6200
     void FUN_00ff6450(Vec3*);                  // 0x00ff6450
     void FUN_00ff6520(void*, f32);             // 0x00ff6520
     cSPPlanetaryArtifact* SpawnArtifact(cArtifactParams*);   // 0x00ff5d20
@@ -2623,7 +2623,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::ShowUFOForTransition()
 }
 
 // @ 0x00ff6190
-void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6190()
+void cSPSimPlanetHighLOD_s00ff_5d20::EndCVG2SPG()
 {
     ((SP::cSPUISpace_s0106_6a40*)FUN_010666a0())->FUN_01066dd0();
     if (mpCity) {
@@ -2645,7 +2645,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6190()
 }
 
 // @ 0x00ff6200
-void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6200()
+void cSPSimPlanetHighLOD_s00ff_5d20::RevealUFOForUFOCelebration()
 {
     void* active = FUN_010212a0();
     cPlayerInventory* inv = 0;
@@ -4239,7 +4239,7 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
         }
         t1159 = (int)SP::GetPlayerEmpire();
         if (t1159 != 0) {
-            ((cEmpire_s00c3_49e0*)t1159)->FUN_00c34e70((Obj_s00c3_49e0 *)(((int)(*(int*)((char*)(int)SP::GetActivePlanet() + 316)))));
+            ((cEmpire_s00c3_49e0*)t1159)->AddPlanet((Obj_s00c3_49e0 *)(((int)(*(int*)((char*)(int)SP::GetActivePlanet() + 316)))));
         }
         if (v_l5 != 0) {
             ((il2c_vc2_s00ff9100*)(int)SP::MessageServer())->s5(71591219, 0, 0);
@@ -4572,13 +4572,13 @@ struct cPlanetRecordData_s00ff9800 {
 };
 struct cPlanet_s00c7_0c00 { bool FUN_00c70c00(); };  // defined in SPGonzago/SmallFunctions.cpp
 struct ListProvider_s00c7_1010 { char* GetPtrList(); };  // defined in SPGonzago/SmallFunctions.cpp
-struct PlanetCls { bool FUN_00c73250(); };  // defined in SPGonzago/SPPlanet.cpp
+struct PlanetCls { bool Explored(); };  // defined in SPGonzago/SPPlanet.cpp
 struct cPlanet_s00ff9800 {
     uint32_t mPad[0x130 / 4];
     int mPopulation;                                                         // +0x130
     uint32_t mPad134[2];
     cPlanetRecordData_s00ff9800* mpRecord;                                   // +0x13c
-    bool IsInitialized() { return ((PlanetCls*)this)->FUN_00c73250(); }                                                    // 0x00c73250
+    bool IsInitialized() { return ((PlanetCls*)this)->Explored(); }                                                    // 0x00c73250
     int GetPendingCount();                                                   // 0x00c70fb0
     void Initialize();                                                       // 0x00c74650
     cEmpire_s00ff9800* GetOwner() { return (cEmpire_s00ff9800*)((CPlanet*)this)->FUN_00c71e30(); }                                           // 0x00c71e30
@@ -5234,7 +5234,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffa2c0()
             } while (t1110 != t1112);
             t1005 = 0;
         }
-        ((cPlanet_s00c8_30f0*)v_l4)->FUN_00c70bc0((int)t1126);
+        ((cPlanet_s00c8_30f0*)v_l4)->SetNumDefenderUFOs((int)t1126);
         *(int*)((char*)v_l4 + 264) = t1132;
         HotSpotsShutdown();
         ((cGameNounManager_s00b2_5c30*)((cGameNounManager_s00b2_5c30*)t1079))->FUN_00b25fe0();

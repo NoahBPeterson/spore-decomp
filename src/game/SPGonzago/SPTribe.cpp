@@ -509,12 +509,12 @@ virtual void vac();
     void SetStimuli(int32_t nA1, int32_t nA2, float fA3, void* pA4);
     void FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB, float fC, void* pD);
     void FUN_00c8f660(int32_t nValue);
-    bool FUN_00c8f730(int32_t nId);
+    bool HasTool(int32_t nId);
     void ResetDefaultToolPlacement(int32_t nType);
     bool Write(SP::cIObjectDatabaseOStream* pStream);
     bool WriteCommunity(SP::cIObjectDatabaseOStream* pStream);  // 0x00c005b0
     bool FUN_00c8fa60();
-    void FUN_00c8fb50();
+    void CheatMotives();
 
 
     uint8_t mPad004[0x11c];                                 // 0x004
@@ -5724,7 +5724,7 @@ cTool* cTribe::GetToolOfType(int32_t nType)
 }
 
 // @ 0x00c8f730
-bool cTribe::FUN_00c8f730(int32_t nId)
+bool cTribe::HasTool(int32_t nId)
 {
     for (void** ppIt = mppToolBegin; ppIt != mppToolEnd; ++ppIt) {
         cTool* pTool = (cTool*)*ppIt;
@@ -5875,7 +5875,7 @@ bool cTribe::FUN_00c8fa60()
 }
 
 // @ 0x00c8fb50
-void cTribe::FUN_00c8fb50()
+void cTribe::CheatMotives()
 {
     cCreature** pPeonEnd = mppPeonEnd;
 
@@ -6014,7 +6014,7 @@ public:
     uint8_t     mbB5e;                                   // +0xb5e
 
     void SetSpecializedTool(int tool);                   // 0x00c279a0
-    void FUN_00c26310(int arg);                           // 0x00c26310
+    void SetCurrentToolEffectFromSpecializedTool(int arg);                           // 0x00c26310
 };
 void __fastcall FUN_00c0bbe0(cCitizenCreature_s00c8_fd50* pCreature); // 0x00c0bbe0
 }
@@ -6047,7 +6047,7 @@ void __thiscall cTribe_s00c8_fbb0::PromoteChieftain(cCitizenCreature_s00c8_fd50*
     FUN_00c0bbe0(pCreature);
     if (pCreature->mpFlagTarget)
         pCreature->mpFlagTarget->mFlags |= 0x20;
-    pCreature->FUN_00c26310(-1);
+    pCreature->SetCurrentToolEffectFromSpecializedTool(-1);
 }
 }  // namespace SP
 
