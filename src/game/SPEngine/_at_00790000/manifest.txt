@@ -8,3 +8,4 @@
 ../src/game/SPEngine/_at_00790000.cpp  ?BuildTransformB@@YAXPAUcBoundTransform@@@Z  00796800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?FUN_00796ed0@@YAHPBUBoneMatrixArray@@PBUBoneHierarchy@@PBUSkeletonPose@@PBUSkinConstantArray@@PBUBoneMatrix@@4@Z  00796ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?FUN_00796910@@YAHPBUBoneMatrixArray@@PBUBoneHierarchy@@PBUSkeletonPose@@PBUSkinConstantArray@@PBUBoneMatrix@@4@Z  00796910  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?FUN_00797a20@@YAHPBUBoneMatrixArray@@PBUBoneHierarchy@@PBUSkeletonPose@@PBUSkinConstantArray@@PBUBoneMatrix@@4PBUBoneAdjustment@@H@Z  00797a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

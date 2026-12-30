@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00797a20 5746 complete Ghidra transcription of FUN_00797a20; hand-scheduled SSE spherical-harmonic kernel (emits 6587 bytes vs 4873); equiv WEAK (767 valid inputs, 3.3% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00798d30 168 complete equivalence PASS; SSE identity rebuild / call dispatch schedule differs; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

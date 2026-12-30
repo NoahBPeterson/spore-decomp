@@ -56,7 +56,6 @@ typedef float* (__thiscall* FrameAtProc)(void*, unsigned int);
 // ---- items of slice s00798d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int DAT_01634370;
 extern int DAT_01634374;
-extern int __cdecl FUN_00797a20(int *, int *, int, int *, float *, float *, int, int);
 extern int V_13ebc60;
 extern int V_140f558;
 extern int V_140f560;
@@ -895,7 +894,7 @@ struct BonePose {
     float position[3];  // +0x10
     BoneScale scale;    // +0x1c
 };
-struct SkeletonPose { char pad00[0x14]; unsigned int mBoneCount; };                   // +0x14
+struct SkeletonPose { char pad00[0x10]; int mPoseSize; unsigned int mBoneCount; };  // +0x10, +0x14
 struct BoneHierarchy { const unsigned int* mpStackOps; int pad04; const int* mpIds; };  // +0x00, +0x08
 struct SkinConstants { float m[12]; };  // a 3x4 matrix in shader order (column vectors)
 struct BoneMatrixArray { const BoneMatrix* mpBegin; };
@@ -913,6 +912,9 @@ __forceinline float LaneY(__m128 v) { union { __m128 q; float f[4]; } u; u.q = v
 __forceinline float LaneZ(__m128 v) { union { __m128 q; float f[4]; } u; u.q = v; return u.f[2]; }
 __forceinline BoneVector operator*(const BoneVector& a, const BoneVector& b) { return _mm_mul_ps(a.v, b.v); }
 __forceinline BoneVector operator+(const BoneVector& a, const BoneVector& b) { return _mm_add_ps(a.v, b.v); }
+__forceinline BoneVector Yzx(const BoneVector& v) { return _mm_shuffle_ps(v.v, v.v, 0x09); }
+__forceinline BoneVector Zxy(const BoneVector& v) { return _mm_shuffle_ps(v.v, v.v, 0x12); }
+__forceinline BoneVector operator-(const BoneVector& a, const BoneVector& b) { return _mm_sub_ps(a.v, b.v); }
 
 // a * b for affine matrices (the last column is 0, 0, 0, 1).
 __forceinline BoneMatrix Multiply(const BoneMatrix& a, const BoneMatrix& b)
@@ -976,6 +978,83 @@ __forceinline BoneMatrix RotationMatrix(const __m128& rotation, const __m128 pos
 __forceinline BoneVector Reciprocal(const BoneVector& s)
 {
     return BoneVector(_mm_set1_ps(1.0f / LaneX(s.v)), _mm_set1_ps(1.0f / LaneY(s.v)), _mm_set1_ps(1.0f / LaneZ(s.v)));
+}
+
+// Bones that are adjusted at run time: plain float vectors and quaternion products.
+struct BoneVector3 {
+    float x, y, z;
+    BoneVector3() {}
+    BoneVector3(const BoneVector3& o) : x(o.x), y(o.y), z(o.z) {}
+    BoneVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+__forceinline BoneVector3 operator+(const BoneVector3& a, const BoneVector3& b) { BoneVector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+__forceinline BoneVector3 operator*(const BoneVector3& a, const BoneVector3& b) { const BoneVector3 r(a.x * b.x, a.y * b.y, a.z * b.z); return r; }
+__forceinline BoneVector3 Invert(const BoneVector3& s) { BoneVector3 r; r.x = 1.0f / s.x; r.y = 1.0f / s.y; r.z = 1.0f / s.z; return r; }
+__forceinline BoneVector3 ToVector3(const __m128& v) { BoneVector3 r; r.x = LaneX(v); r.y = LaneY(v); r.z = LaneZ(v); return r; }
+__forceinline BoneMatrix ScaleMatrix(const BoneVector3& s)
+{
+    return ScaleMatrix(BoneVector(s.x, s.y, s.z));
+}
+// The two frame layouts, told apart by SkeletonPose::mPoseSize.
+struct ScaledBonePose {
+    BoneVector rotation;   // +0x00 quaternion
+    BoneVector3 position;  // +0x10
+    BoneVector3 scale;     // +0x1c
+    float unknown28;
+    float unknown2c;
+};
+struct RigidBonePose {
+    __m128 rotation;
+    __m128 position;
+};
+struct BoneAdjustment {
+    BoneVector3 position;       // +0x00 added to the position of the frame
+    __m128 rotation;            // +0x10
+    BoneVector3 scale;          // +0x20
+    BoneVector3 positionScale;  // +0x2c
+    bool hasTransform;          // +0x38
+    BoneVector3 translation;    // +0x3c
+    BoneMatrix transform;       // +0x50
+    BoneVector3 transformScale; // +0x90
+};
+typedef void (__cdecl* AdjustedBoneCallback)(int boneId, BoneMatrix* bone, BoneVector3* scale, int userData);
+// The vector part of a quaternion.
+__forceinline BoneVector Xyz(const BoneVector& q)
+{
+    const __m128 xy = _mm_shuffle_ps(q.v, q.v, 0x10);
+    return _mm_shuffle_ps(xy, q.v, 0x28);
+}
+__forceinline BoneVector Cross(const BoneVector& a, const BoneVector& b)
+{
+    const BoneVector left = Zxy(b) * Yzx(a);
+    const BoneVector right = Yzx(b) * Zxy(a);
+    return left - right;
+}
+__forceinline BoneVector Dot(const BoneVector& a, const BoneVector& b)
+{
+    const BoneVector p = b * a;
+    return SplatX(BoneVector(_mm_shuffle_ps(p.v, p.v, 0x02)) + BoneVector(_mm_shuffle_ps(p.v, p.v, 0x01)) + p);
+}
+// A vector whose lanes are read back as floats.
+struct LaneVector {
+    union { __m128 q; float f[4]; };
+    __forceinline LaneVector(const __m128& a) { q = a; }
+};
+__forceinline BoneVector Splat(float s) { return _mm_set1_ps(s); }
+__forceinline __m128 PackQuaternion(const BoneVector& x, const BoneVector& y, const BoneVector& z, const BoneVector& w)
+{
+    const __m128 xy = _mm_shuffle_ps(x.v, y.v, 0x10);
+    const __m128 zw = _mm_shuffle_ps(z.v, w.v, 0x32);
+    return _mm_shuffle_ps(xy, zw, 0x88);
+}
+// The quaternion product a * b.
+__forceinline __m128 MultiplyRotation(const __m128& a, const __m128& b)
+{
+    const BoneVector av = Xyz(a);
+    const BoneVector bv = Xyz(b);
+    LaneVector xyz((Splat(b.m128_f32[3]) * av + Splat(a.m128_f32[3]) * bv + BoneVector(Cross(av, bv))).v);
+    const __m128 w = _mm_sub_ps((SplatW(a) * SplatW(b)).v, Dot(av, bv));
+    return PackQuaternion(Splat(xyz.f[0]), Splat(xyz.f[1]), Splat(xyz.f[2]), w);
 }
 
 // @ 0x00796910
@@ -1103,809 +1182,107 @@ int FUN_00796ed0(const BoneMatrixArray* bindMatrices, const BoneHierarchy* bones
 }
 
 // @ 0x00797a20
-int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pRootMatrix,float *pPostMatrix, int pSkeleton)
+// FUN_00796ed0 with an adjustment per bone, and optionally a transform between its position and translation.
+int FUN_00797a20(const BoneMatrixArray* bindMatrices, const BoneHierarchy* bones, const SkeletonPose* pose,
+                 const SkinConstantArray* output, const BoneMatrix* root, const BoneMatrix* post,
+                 const BoneAdjustment* adjustments, int adjustmentCount)
 {
-  int tableEntry;
-  float postRow1X;
-  float postRow1Y;
-  float *nextScaleStack;
-  unsigned int stackOp;
-  float *scaleStack;
-  float *outMatrix;
-  float *matrixStack;
-  float *nextMatrixStack;
-  float scaledQuatX;
-  float srcQuatX;
-  float scaledQuatY;
-  float srcQuatY;
-  float scaledQuatZ;
-  float srcQuatZ;
-  float srcQuatW;
-  float offsetQuatX;
-  float offsetQuatY;
-  float offsetQuatZ;
-  float crossAccX;
-  float poseRow2Z;
-  float rowAccX;
-  float rowAccY;
-  float rowAccZ;
-  float invScaleX;
-  float invScaleY;
-  float invScaleZ;
-  int itemIndex;
-  float *boneInfo;
-  int poseByteOffset;
-  float boneXformPosX;
-  float boneXformPosY;
-  float boneXformPosZ;
-  float boneXformScaleX;
-  float boneXformScaleY;
-  float boneXformScaleZ;
-  float boneXformExtraA;
-  float boneXformExtraB;
-  float scaleCopyX;
-  float scaleCopyY;
-  float scaleCopyZ;
-  int unitBits0;
-  int unitBits1;
-  int unitBits2;
-  float posCopyX;
-  float posCopyY;
-  float posCopyZ;
-  int itemCount;
-  float curWorldM00;
-  float curWorldM01;
-  float curWorldM02;
-  float curWorldM03;
-  float curWorldM04;
-  float curWorldM05;
-  float curWorldM06;
-  float curWorldM07;
-  float curWorldM08;
-  float curWorldM09;
-  float curWorldM10;
-  float curWorldM11;
-  float curWorldM12;
-  float curWorldM13;
-  float curWorldM14;
-  float curWorldM15;
-  float boneWorldM00;
-  float boneWorldM01;
-  float boneWorldM02;
-  float boneWorldM03;
-  float boneWorldM04;
-  float boneWorldM05;
-  float boneWorldM06;
-  float boneWorldM07;
-  float boneWorldM08;
-  float boneWorldM09;
-  float boneWorldM10;
-  float boneWorldM11;
-  float boneWorldM12;
-  float boneWorldM13;
-  float boneWorldM14;
-  float boneWorldM15;
-  float splatX;
-  float splatY;
-  float splatZ;
-  float splatW;
-  float rotQuatX;
-  float rotQuatY;
-  float rotQuatZ;
-  float rotQuatW;
-  float onesX;
-  float onesY;
-  float onesZ;
-  float onesW;
-  float rotRow1X;
-  float rotRow1Y;
-  float rotRow1Z;
-  float rotRow1W;
-  float rotRow2X;
-  float rotRow2Y;
-  float rotRow2Z;
-  float rotRow2W;
-  float finalRow1X;
-  float finalRow1Y;
-  float finalRow1Z;
-  float finalRow1W;
-  float posCopyBX;
-  float posCopyBY;
-  float posCopyBZ;
-  float posCopyBW;
-  float tailVecX;
-  float tailVecY;
-  float tailVecZ;
-  float tailVecW;
-  float zerosX;
-  float zerosY;
-  float zerosZ;
-  float zerosW;
-  float finalRow0X;
-  float finalRow0Y;
-  float finalRow0Z;
-  float finalRow0W;
-  float sqrt2X;
-  float sqrt2Y;
-  float sqrt2Z;
-  float sqrt2W;
-  float finalRow2X;
-  float finalRow2Y;
-  float finalRow2Z;
-  float finalRow2W;
-  float halvesX;
-  float halvesY;
-  float halvesZ;
-  int halfBits;
-  float copyRow0AX;
-  float copyRow0AY;
-  float copyRow0AZ;
-  float copyRow0AW;
-  float copyRow2AX;
-  float copyRow2AY;
-  float copyRow2AZ;
-  float copyRow2AW;
-  float finalRow3X;
-  float finalRow3Y;
-  float finalRow3Z;
-  float finalRow3W;
-  float copyRow3AX;
-  float copyRow3AY;
-  float copyRow3AZ;
-  float copyRow3AW;
-  float posCopyCX;
-  float posCopyCY;
-  float posCopyCZ;
-  float posCopyCW;
-  float copyRow1AX;
-  float copyRow1AY;
-  float copyRow1AZ;
-  float copyRow1AW;
-  float posCopyDX;
-  float posCopyDY;
-  float posCopyDZ;
-  float posCopyDW;
-  float copyRow0BX;
-  float copyRow0BY;
-  float copyRow0BZ;
-  float copyRow0BW;
-  float copyRow3BX;
-  float copyRow3BY;
-  float copyRow3BZ;
-  float copyRow3BW;
-  float copyRow2BX;
-  float copyRow2BY;
-  float copyRow2BZ;
-  float copyRow2BW;
-  float copyRow1BX;
-  float copyRow1BY;
-  float copyRow1BZ;
-  float copyRow1BW;
-  float localRowAX;
-  float localRowAY;
-  float localRowAZ;
-  float localRowAW;
-  float localRowBX;
-  float localRowBY;
-  float localRowBZ;
-  float localRowBW;
-  float scaledRowAX;
-  float scaledRowAY;
-  float scaledRowAZ;
-  float scaledRowAW;
-  float scaledRowBX;
-  float scaledRowBY;
-  float scaledRowBZ;
-  float scaledRowBW;
-  float parentRowAX;
-  float parentRowAY;
-  float parentRowAZ;
-  float parentRowAW;
-  float parentRowBX;
-  float parentRowBY;
-  float parentRowBZ;
-  float parentRowBW;
-  float scaledRowCX;
-  float scaledRowCY;
-  float scaledRowCZ;
-  float scaledRowCW;
-  float scaledRowDX;
-  float scaledRowDY;
-  float scaledRowDZ;
-  float scaledRowDW;
-  float outRowAX;
-  float outRowAY;
-  float outRowAZ;
-  float outRowAW;
-  float outRowBX;
-  float outRowBY;
-  float outRowBZ;
-  float outRowBW;
-  float outRowCX;
-  float outRowCY;
-  float outRowCZ;
-  float outRowCW;
-  float outRowDX;
-  float outRowDY;
-  float outRowDZ;
-  float outRowDW;
-  float paramRowAX;
-  float paramRowAY;
-  float paramRowAZ;
-  float paramRowAW;
-  float paramRowBX;
-  float paramRowBY;
-  float paramRowBZ;
-  float paramRowBW;
-  float crossVecX;
-  float crossVecY;
-  float crossVecZ;
-  float crossVecW;
-  float rowTmpX;
-  float rowTmpY;
-  float rowTmpZ;
-  float rowTmpW;
-  float scaleStackBuf [205];
-  float matrixStackBuf [1007];
-  int entryMarker;
-  
-  entryMarker = 0x797a30;
-  curWorldM00 = *pRootMatrix;
-  curWorldM01 = pRootMatrix[1];
-  curWorldM02 = pRootMatrix[2];
-  curWorldM03 = pRootMatrix[3];
-  itemCount = *(int *)(pJob + 0x14);
-  curWorldM04 = pRootMatrix[4];
-  curWorldM05 = pRootMatrix[5];
-  curWorldM06 = pRootMatrix[6];
-  curWorldM07 = pRootMatrix[7];
-  curWorldM08 = pRootMatrix[8];
-  curWorldM09 = pRootMatrix[9];
-  curWorldM10 = pRootMatrix[10];
-  curWorldM11 = pRootMatrix[0xb];
-  curWorldM12 = pRootMatrix[0xc];
-  curWorldM13 = pRootMatrix[0xd];
-  curWorldM14 = pRootMatrix[0xe];
-  curWorldM15 = pRootMatrix[0xf];
-  invScaleX = 1.0;
-  invScaleY = 1.0;
-  invScaleZ = 1.0;
-  itemIndex = 0;
-  if (0 < itemCount) {
-    sqrt2X = 1.4142135;
-    sqrt2Y = 1.4142135;
-    sqrt2Z = 1.4142135;
-    sqrt2W = 1.4142135;
-    outMatrix = (float *)(*pOutput + 8);
-    halvesX = 0.5;
-    halvesY = 0.5;
-    halvesZ = 0.5;
-    halfBits = 0x3f000000;
-    boneInfo = (float *)(pSkeleton + 0x24);
-    zerosX = 0.0;
-    zerosY = 0.0;
-    zerosZ = 0.0;
-    zerosW = 0.0;
-    onesX = 1.0;
-    onesY = 1.0;
-    onesZ = 1.0;
-    onesW = 1.0;
-    poseByteOffset = 0;
-    scaleStack = scaleStackBuf;
-    matrixStack = matrixStackBuf;
-    do {
-      if (*(int *)(pJob + 0x10) == 0x30) {
-        nextScaleStack = (float *)FUN_011fda50(itemIndex);
-        srcQuatX = *nextScaleStack;
-        srcQuatY = nextScaleStack[1];
-        srcQuatZ = nextScaleStack[2];
-        srcQuatW = nextScaleStack[3];
-        boneXformPosX = nextScaleStack[4];
-        boneXformPosY = nextScaleStack[5];
-        boneXformPosZ = nextScaleStack[6];
-        boneXformScaleX = nextScaleStack[7];
-        boneXformScaleY = nextScaleStack[8];
-        boneXformScaleZ = nextScaleStack[9];
-        boneXformExtraA = nextScaleStack[10];
-        boneXformExtraB = nextScaleStack[0xb];
-      }
-      else {
-        nextScaleStack = (float *)FUN_011fda50(itemIndex);
-        srcQuatX = *nextScaleStack;
-        srcQuatY = nextScaleStack[1];
-        srcQuatZ = nextScaleStack[2];
-        srcQuatW = nextScaleStack[3];
-        boneXformPosX = nextScaleStack[4];
-        boneXformPosY = nextScaleStack[5];
-        boneXformPosZ = nextScaleStack[6];
-        posCopyBW = nextScaleStack[7];
-        unitBits0 = 0x3f800000;
-        unitBits1 = 0x3f800000;
-        unitBits2 = 0x3f800000;
-        boneXformScaleX = 1.0;
-        boneXformScaleY = 1.0;
-        boneXformScaleZ = 1.0;
-        posCopyX = boneXformPosX;
-        posCopyY = boneXformPosY;
-        posCopyZ = boneXformPosZ;
-        posCopyBX = boneXformPosX;
-        posCopyBY = boneXformPosY;
-        posCopyBZ = boneXformPosZ;
-        posCopyCX = boneXformPosX;
-        posCopyCY = boneXformPosY;
-        posCopyCZ = boneXformPosZ;
-        posCopyCW = posCopyBW;
-        posCopyDX = boneXformPosX;
-        posCopyDY = boneXformPosY;
-        posCopyDZ = boneXformPosZ;
-        posCopyDW = posCopyBW;
-      }
-      offsetQuatX = boneInfo[-5];
-      offsetQuatY = boneInfo[-4];
-      offsetQuatZ = boneInfo[-3];
-      scaledQuatX = boneInfo[-2];
-      rotQuatX = (offsetQuatZ * srcQuatY - offsetQuatY * srcQuatZ) + (scaledQuatX * srcQuatX + srcQuatW * offsetQuatX);
-      rotQuatY = (offsetQuatX * srcQuatZ - offsetQuatZ * srcQuatX) + (scaledQuatX * srcQuatY + srcQuatW * offsetQuatY);
-      rotQuatZ = (offsetQuatY * srcQuatX - offsetQuatX * srcQuatY) + (scaledQuatX * srcQuatZ + srcQuatW * offsetQuatZ);
-      rotQuatW = (offsetQuatX * srcQuatX - offsetQuatX * srcQuatX) + (scaledQuatX * srcQuatX + srcQuatW * offsetQuatX);
-      boneXformScaleZ = boneInfo[1] * boneXformScaleZ;
-      boneXformScaleX = boneInfo[-1] * boneXformScaleX;
-      boneXformScaleY = boneXformScaleY * *boneInfo;
-      scaledQuatX = sqrt2X * rotQuatX;
-      scaledQuatY = sqrt2Y * rotQuatY;
-      scaledQuatZ = sqrt2Z * rotQuatZ;
-      srcQuatZ = sqrt2W *
-               (srcQuatW * boneInfo[-2] - ((offsetQuatZ * srcQuatZ + offsetQuatY * srcQuatY) + offsetQuatX * srcQuatX));
-      srcQuatW = (zerosX - scaledQuatX) * scaledQuatX + halvesX;
-      offsetQuatX = (zerosY - scaledQuatY) * scaledQuatY + halvesY;
-      offsetQuatY = (zerosZ - scaledQuatZ) * scaledQuatZ + halvesZ;
-      srcQuatX = srcQuatZ * scaledQuatZ + scaledQuatY * scaledQuatX;
-      srcQuatY = srcQuatZ * scaledQuatX + scaledQuatZ * scaledQuatY;
-      crossVecX = srcQuatZ * scaledQuatY + scaledQuatX * scaledQuatZ;
-      crossAccX = scaledQuatY * scaledQuatX - srcQuatZ * scaledQuatZ;
-      crossVecY = scaledQuatZ * scaledQuatY - srcQuatZ * scaledQuatX;
-      scaledQuatY = scaledQuatX * scaledQuatZ - srcQuatZ * scaledQuatY;
-      crossVecZ = offsetQuatX + srcQuatW;
-      offsetQuatX = offsetQuatY + offsetQuatX;
-      srcQuatW = srcQuatW + offsetQuatY;
-      scaledQuatX = (boneXformScaleX * offsetQuatX + zerosY * crossAccX) + zerosZ * crossVecX;
-      offsetQuatY = (boneXformScaleX * srcQuatX + zerosY * srcQuatW) + zerosZ * crossVecY;
-      offsetQuatZ = (boneXformScaleX * scaledQuatY + zerosY * srcQuatY) + zerosZ * crossVecZ;
-      rotRow1X = (zerosX * offsetQuatX + boneXformScaleY * crossAccX) + zerosZ * crossVecX;
-      rotRow1Y = (zerosX * srcQuatX + boneXformScaleY * srcQuatW) + zerosZ * crossVecY;
-      rotRow1Z = (zerosX * scaledQuatY + boneXformScaleY * srcQuatY) + zerosZ * crossVecZ;
-      rotRow1W = (zerosX * crossAccX + boneXformScaleY * srcQuatX) + zerosZ * crossVecZ;
-      rotRow2X = (zerosX * offsetQuatX + zerosY * crossAccX) + boneXformScaleZ * crossVecX;
-      rotRow2Y = (zerosX * srcQuatX + zerosY * srcQuatW) + boneXformScaleZ * crossVecY;
-      rotRow2Z = (zerosX * scaledQuatY + zerosY * srcQuatY) + boneXformScaleZ * crossVecZ;
-      rotRow2W = (zerosX * crossAccX + zerosY * srcQuatX) + boneXformScaleZ * crossVecZ;
-      srcQuatZ = ((zerosY * crossAccX + zerosX * offsetQuatX) + zerosZ * crossVecX) +
-               zerosX * onesX;
-      srcQuatX = ((zerosY * srcQuatW + zerosX * srcQuatX) + zerosZ * crossVecY) +
-               zerosY * onesY;
-      srcQuatY = ((zerosY * srcQuatY + zerosX * scaledQuatY) + zerosZ * crossVecZ) +
-               zerosZ * onesZ;
-      if (*(char *)(boneInfo + 5) == '\0') {
-        srcQuatW = (offsetQuatY * zerosX + scaledQuatX * invScaleX) + offsetQuatZ * zerosX;
-        offsetQuatX = (offsetQuatY * invScaleY + scaledQuatX * zerosY) + offsetQuatZ * zerosY;
-        scaledQuatX = (offsetQuatY * zerosZ + scaledQuatX * zerosZ) + offsetQuatZ * invScaleZ;
-        scaledRowCX = (rotRow1Y * zerosX + rotRow1X * invScaleX) + rotRow1Z * zerosX
-        ;
-        scaledRowCY = (rotRow1Y * invScaleY + rotRow1X * zerosY) +
-                      rotRow1Z * zerosY;
-        scaledRowCZ = (rotRow1Y * zerosZ + rotRow1X * zerosZ) +
-                      rotRow1Z * invScaleZ;
-        scaledRowCW = (rotRow1Y * zerosW + rotRow1X * zerosW) +
-                      rotRow1Z * zerosW;
-        scaledRowDX = (rotRow2Y * zerosX + rotRow2X * invScaleX) + rotRow2Z * zerosX
-        ;
-        scaledRowDY = (rotRow2Y * invScaleY + rotRow2X * zerosY) +
-                      rotRow2Z * zerosY;
-        scaledRowDZ = (rotRow2Y * zerosZ + rotRow2X * zerosZ) +
-                      rotRow2Z * invScaleZ;
-        scaledRowDW = (rotRow2Y * zerosW + rotRow2X * zerosW) +
-                      rotRow2Z * zerosW;
-        scaledQuatY = ((srcQuatX * zerosX + srcQuatZ * invScaleX) + srcQuatY * zerosX) +
-                 zerosX * onesX;
-        scaledQuatZ = ((srcQuatX * invScaleY + srcQuatZ * zerosY) + srcQuatY * zerosY) +
-                 zerosY * onesY;
-        crossAccX = ((srcQuatX * zerosZ + srcQuatZ * zerosZ) + srcQuatY * invScaleZ) +
-                 zerosZ * onesZ;
-        rowAccX = (offsetQuatX * zerosX + srcQuatW * onesX) + scaledQuatX * zerosX;
-        rowAccY = (offsetQuatX * onesY + srcQuatW * zerosY) + scaledQuatX * zerosY;
-        rowAccZ = (offsetQuatX * zerosZ + srcQuatW * zerosZ) + scaledQuatX * onesZ;
-        srcQuatX = (scaledRowCY * zerosX + scaledRowCX * onesX) + scaledRowCZ * zerosX;
-        srcQuatY = (scaledRowCY * onesY + scaledRowCX * zerosY) + scaledRowCZ * zerosY;
-        srcQuatZ = (scaledRowCY * zerosZ + scaledRowCX * zerosZ) + scaledRowCZ * onesZ;
-        outRowAW = (scaledRowCY * zerosW + scaledRowCX * zerosW) +
-                      scaledRowCZ * zerosW;
-        srcQuatW = (scaledRowDY * zerosX + scaledRowDX * onesX) + scaledRowDZ * zerosX;
-        offsetQuatX = (scaledRowDY * onesY + scaledRowDX * zerosY) + scaledRowDZ * zerosY;
-        offsetQuatZ = (scaledRowDY * zerosZ + scaledRowDX * zerosZ) + scaledRowDZ * onesZ;
-        outRowBW = (scaledRowDY * zerosW + scaledRowDX * zerosW) +
-                      scaledRowDZ * zerosW;
-        scaledQuatX = ((scaledQuatZ * zerosX + scaledQuatY * onesX) + crossAccX * zerosX) +
-                 (boneInfo[2] * (boneInfo[-9] + boneXformPosX)) * onesX;
-        offsetQuatY = ((scaledQuatZ * onesY + scaledQuatY * zerosY) + crossAccX * zerosY) +
-                 (boneInfo[3] * (boneInfo[-8] + boneXformPosY)) * onesY;
-        scaledQuatY = ((scaledQuatZ * zerosZ + scaledQuatY * zerosZ) + crossAccX * onesZ) +
-                 (boneInfo[4] * (boneInfo[-7] + boneXformPosZ)) * onesZ;
-        outRowAX = srcQuatX;
-        outRowAY = srcQuatY;
-        outRowAZ = srcQuatZ;
-        outRowBX = srcQuatW;
-        outRowBY = offsetQuatX;
-        outRowBZ = offsetQuatZ;
-      }
-      else {
-        srcQuatW = boneInfo[0x1b];
-        offsetQuatX = boneInfo[0x1d];
-        scaledQuatY = boneInfo[0x1c];
-        scaledQuatZ = (offsetQuatY * zerosX + scaledQuatX * srcQuatW) + offsetQuatZ * zerosX;
-        crossAccX = (offsetQuatY * scaledQuatY + scaledQuatX * zerosY) + offsetQuatZ * zerosY;
-        scaledQuatX = (offsetQuatY * zerosZ + scaledQuatX * zerosZ) + offsetQuatZ * offsetQuatX;
-        localRowAX = (rotRow1Y * zerosX + rotRow1X * srcQuatW) + rotRow1Z * zerosX;
-        localRowAY = (rotRow1Y * scaledQuatY + rotRow1X * zerosY) + rotRow1Z * zerosY;
-        localRowAZ = (rotRow1Y * zerosZ + rotRow1X * zerosZ) + rotRow1Z * offsetQuatX;
-        localRowAW = (rotRow1Y * zerosW + rotRow1X * zerosW) +
-                      rotRow1Z * zerosW;
-        localRowBX = (rotRow2Y * zerosX + rotRow2X * srcQuatW) + rotRow2Z * zerosX;
-        localRowBY = (rotRow2Y * scaledQuatY + rotRow2X * zerosY) + rotRow2Z * zerosY;
-        localRowBZ = (rotRow2Y * zerosZ + rotRow2X * zerosZ) + rotRow2Z * offsetQuatX;
-        localRowBW = (rotRow2Y * zerosW + rotRow2X * zerosW) +
-                      rotRow2Z * zerosW;
-        offsetQuatY = ((srcQuatX * zerosX + srcQuatZ * srcQuatW) + srcQuatY * zerosX) +
-                 zerosX * onesX;
-        offsetQuatZ = ((srcQuatX * scaledQuatY + srcQuatZ * zerosY) + srcQuatY * zerosY) +
-                 zerosY * onesY;
-        offsetQuatX = ((srcQuatX * zerosZ + srcQuatZ * zerosZ) + srcQuatY * offsetQuatX) +
-                 zerosZ * onesZ;
-        rowAccX = (crossAccX * zerosX + scaledQuatZ * onesX) + scaledQuatX * zerosX;
-        rowAccY = (crossAccX * onesY + scaledQuatZ * zerosY) + scaledQuatX * zerosY;
-        splatX = (crossAccX * zerosZ + scaledQuatZ * zerosZ) + scaledQuatX * onesZ;
-        scaledQuatY = (localRowAY * zerosX + localRowAX * onesX) + localRowAZ * zerosX;
-        scaledQuatZ = (localRowAY * onesY + localRowAX * zerosY) + localRowAZ * zerosY;
-        crossAccX = (localRowAY * zerosZ + localRowAX * zerosZ) + localRowAZ * onesZ;
-        tailVecX = zerosX;
-        tailVecY = zerosY;
-        tailVecZ = onesZ;
-        tailVecW = zerosW;
-        rowTmpX = (localRowBY * zerosX + localRowBX * onesX) + localRowBZ * zerosX
-        ;
-        rowTmpY = (localRowBY * onesY + localRowBX * zerosY) +
-                      localRowBZ * zerosY;
-        rowTmpZ = (localRowBY * zerosZ + localRowBX * zerosZ) +
-                      localRowBZ * onesZ;
-        rowTmpW = (localRowBY * zerosW + localRowBX * zerosW) +
-                      localRowBZ * zerosW;
-        srcQuatX = boneInfo[0xf];
-        srcQuatY = boneInfo[0x10];
-        srcQuatZ = boneInfo[0x11];
-        srcQuatW = ((offsetQuatZ * zerosX + offsetQuatY * onesX) + offsetQuatX * zerosX) +
-                 (boneInfo[-9] + boneXformPosX) * onesX;
-        scaledQuatX = ((offsetQuatZ * onesY + offsetQuatY * zerosY) + offsetQuatX * zerosY) +
-                 (boneInfo[-8] + boneXformPosY) * onesY;
-        offsetQuatX = ((offsetQuatZ * zerosZ + offsetQuatY * zerosZ) + offsetQuatX * onesZ) +
-                 (boneInfo[-7] + boneXformPosZ) * onesZ;
-        offsetQuatY = (rowAccX * boneInfo[0xb] + rowAccY * srcQuatX) + splatX * boneInfo[0x13];
-        offsetQuatZ = (rowAccX * boneInfo[0xc] + rowAccY * srcQuatY) + splatX * boneInfo[0x14];
-        rowAccX = (rowAccX * boneInfo[0xd] + rowAccY * srcQuatZ) + splatX * boneInfo[0x15];
-        parentRowAX = (scaledQuatY * boneInfo[0xb] + scaledQuatZ * srcQuatX) + crossAccX * boneInfo[0x13];
-        parentRowAY = (scaledQuatY * boneInfo[0xc] + scaledQuatZ * srcQuatY) + crossAccX * boneInfo[0x14];
-        parentRowAZ = (scaledQuatY * boneInfo[0xd] + scaledQuatZ * srcQuatZ) + crossAccX * boneInfo[0x15];
-        parentRowAW = (scaledQuatY * boneInfo[0xe] + scaledQuatZ * boneInfo[0x12]) +
-                      crossAccX * boneInfo[0x16];
-        parentRowBX = (rowTmpX * boneInfo[0xb] + rowTmpY * srcQuatX) +
-                     rowTmpZ * boneInfo[0x13];
-        parentRowBY = (rowTmpX * boneInfo[0xc] + rowTmpY * srcQuatY) +
-                      rowTmpZ * boneInfo[0x14];
-        parentRowBZ = (rowTmpX * boneInfo[0xd] + rowTmpY * srcQuatZ) +
-                      rowTmpZ * boneInfo[0x15];
-        parentRowBW = (rowTmpX * boneInfo[0xe] + rowTmpY * boneInfo[0x12]) +
-                      rowTmpZ * boneInfo[0x16];
-        srcQuatX = ((srcQuatW * boneInfo[0xb] + scaledQuatX * srcQuatX) + offsetQuatX * boneInfo[0x13]) +
-                 boneInfo[0x17] * onesX;
-        srcQuatY = ((srcQuatW * boneInfo[0xc] + scaledQuatX * srcQuatY) + offsetQuatX * boneInfo[0x14]) +
-                 boneInfo[0x18] * onesY;
-        srcQuatZ = ((srcQuatW * boneInfo[0xd] + scaledQuatX * srcQuatZ) + offsetQuatX * boneInfo[0x15]) +
-                 boneInfo[0x19] * onesZ;
-        srcQuatW = (offsetQuatZ * zerosX + offsetQuatY * invScaleX) + rowAccX * zerosX;
-        scaledQuatX = (offsetQuatZ * invScaleY + offsetQuatY * zerosY) + rowAccX * zerosY;
-        offsetQuatX = (offsetQuatZ * zerosZ + offsetQuatY * zerosZ) + rowAccX * invScaleZ;
-        scaledRowAX = (parentRowAY * zerosX + parentRowAX * invScaleX) + parentRowAZ * zerosX
-        ;
-        scaledRowAY = (parentRowAY * invScaleY + parentRowAX * zerosY) +
-                      parentRowAZ * zerosY;
-        scaledRowAZ = (parentRowAY * zerosZ + parentRowAX * zerosZ) +
-                      parentRowAZ * invScaleZ;
-        scaledRowAW = (parentRowAY * zerosW + parentRowAX * zerosW) +
-                      parentRowAZ * zerosW;
-        scaledRowBX = (parentRowBY * zerosX + parentRowBX * invScaleX) + parentRowBZ * zerosX
-        ;
-        scaledRowBY = (parentRowBY * invScaleY + parentRowBX * zerosY) +
-                      parentRowBZ * zerosY;
-        scaledRowBZ = (parentRowBY * zerosZ + parentRowBX * zerosZ) +
-                      parentRowBZ * invScaleZ;
-        scaledRowBW = (parentRowBY * zerosW + parentRowBX * zerosW) +
-                      parentRowBZ * zerosW;
-        scaledQuatY = ((srcQuatY * zerosX + srcQuatX * invScaleX) + srcQuatZ * zerosX) +
-                 zerosX * onesX;
-        scaledQuatZ = ((srcQuatY * invScaleY + srcQuatX * zerosY) + srcQuatZ * zerosY) +
-                 zerosY * onesY;
-        crossAccX = ((srcQuatY * zerosZ + srcQuatX * zerosZ) + srcQuatZ * invScaleZ) +
-                 zerosZ * onesZ;
-        rowAccX = (scaledQuatX * zerosX + srcQuatW * onesX) + offsetQuatX * zerosX;
-        rowAccY = (scaledQuatX * onesY + srcQuatW * zerosY) + offsetQuatX * zerosY;
-        rowAccZ = (scaledQuatX * zerosZ + srcQuatW * zerosZ) + offsetQuatX * onesZ;
-        srcQuatX = (scaledRowAY * zerosX + scaledRowAX * onesX) + scaledRowAZ * zerosX;
-        srcQuatY = (scaledRowAY * onesY + scaledRowAX * zerosY) + scaledRowAZ * zerosY;
-        srcQuatZ = (scaledRowAY * zerosZ + scaledRowAX * zerosZ) + scaledRowAZ * onesZ;
-        outRowCW = (scaledRowAY * zerosW + scaledRowAX * zerosW) +
-                      scaledRowAZ * zerosW;
-        srcQuatW = (scaledRowBY * zerosX + scaledRowBX * onesX) + scaledRowBZ * zerosX;
-        offsetQuatX = (scaledRowBY * onesY + scaledRowBX * zerosY) + scaledRowBZ * zerosY;
-        offsetQuatZ = (scaledRowBY * zerosZ + scaledRowBX * zerosZ) + scaledRowBZ * onesZ;
-        outRowDW = (scaledRowBY * zerosW + scaledRowBX * zerosW) +
-                      scaledRowBZ * zerosW;
-        scaledQuatX = ((scaledQuatZ * zerosX + scaledQuatY * onesX) + crossAccX * zerosX) +
-                 boneInfo[6] * onesX;
-        offsetQuatY = ((scaledQuatZ * onesY + scaledQuatY * zerosY) + crossAccX * zerosY) +
-                 boneInfo[7] * onesY;
-        scaledQuatY = ((scaledQuatZ * zerosZ + scaledQuatY * zerosZ) + crossAccX * onesZ) +
-                 boneInfo[8] * onesZ;
-        splatY = splatX;
-        splatZ = splatX;
-        splatW = splatX;
-        outRowCX = srcQuatX;
-        outRowCY = srcQuatY;
-        outRowCZ = srcQuatZ;
-        outRowDX = srcQuatW;
-        outRowDY = offsetQuatX;
-        outRowDZ = offsetQuatZ;
-      }
-      boneWorldM00 = (rowAccY * curWorldM04 + rowAccX * curWorldM00) + rowAccZ * curWorldM08;
-      boneWorldM01 = (rowAccY * curWorldM05 + rowAccX * curWorldM01) + rowAccZ * curWorldM09;
-      boneWorldM02 = (rowAccY * curWorldM06 + rowAccX * curWorldM02) + rowAccZ * curWorldM10;
-      boneWorldM03 = (rowAccY * curWorldM07 + rowAccX * curWorldM03) + rowAccZ * curWorldM11;
-      boneWorldM04 = (srcQuatY * curWorldM04 + srcQuatX * curWorldM00) + srcQuatZ * curWorldM08;
-      boneWorldM05 = (srcQuatY * curWorldM05 + srcQuatX * curWorldM01) + srcQuatZ * curWorldM09;
-      boneWorldM06 = (srcQuatY * curWorldM06 + srcQuatX * curWorldM02) + srcQuatZ * curWorldM10;
-      boneWorldM07 = (srcQuatY * curWorldM07 + srcQuatX * curWorldM03) + srcQuatZ * curWorldM11;
-      boneWorldM08 = (offsetQuatX * curWorldM04 + srcQuatW * curWorldM00) + offsetQuatZ * curWorldM08;
-      boneWorldM09 = (offsetQuatX * curWorldM05 + srcQuatW * curWorldM01) + offsetQuatZ * curWorldM09;
-      boneWorldM10 = (offsetQuatX * curWorldM06 + srcQuatW * curWorldM02) + offsetQuatZ * curWorldM10;
-      boneWorldM11 = (offsetQuatX * curWorldM07 + srcQuatW * curWorldM03) + offsetQuatZ * curWorldM11;
-      boneWorldM12 = ((offsetQuatY * curWorldM04 + scaledQuatX * curWorldM00) + scaledQuatY * curWorldM08) +
-                   curWorldM12 * onesX;
-      boneWorldM13 = ((offsetQuatY * curWorldM05 + scaledQuatX * curWorldM01) + scaledQuatY * curWorldM09) +
-                    curWorldM13 * onesY;
-      boneWorldM14 = ((offsetQuatY * curWorldM06 + scaledQuatX * curWorldM02) + scaledQuatY * curWorldM10) +
-                    curWorldM14 * onesZ;
-      boneWorldM15 = ((offsetQuatY * curWorldM07 + scaledQuatX * curWorldM03) + scaledQuatY * curWorldM11) +
-                    curWorldM15 * onesW;
-      tableEntry = *(int *)(pItemTables[2] + itemIndex * 4);
-      scaleCopyX = boneXformScaleX;
-      scaleCopyY = boneXformScaleY;
-      scaleCopyZ = boneXformScaleZ;
-      crossVecW = crossVecZ;
-      if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == tableEntry)) {
-        ((int (*)(...))DAT_01634378)(tableEntry,&boneWorldM00,&boneXformScaleX,gBoneCallbackUserData);
-      }
-      nextScaleStack = (float *)(*pPoseBase + poseByteOffset);
-      srcQuatX = nextScaleStack[6];
-      srcQuatY = *nextScaleStack;
-      srcQuatZ = nextScaleStack[1];
-      srcQuatW = nextScaleStack[2];
-      scaledQuatX = nextScaleStack[4];
-      offsetQuatX = (srcQuatZ * boneWorldM04 + srcQuatY * boneWorldM00) + srcQuatW * boneWorldM08;
-      offsetQuatY = (srcQuatZ * boneWorldM05 + srcQuatY * boneWorldM01) + srcQuatW * boneWorldM09;
-      offsetQuatZ = (srcQuatZ * boneWorldM06 + srcQuatY * boneWorldM02) + srcQuatW * boneWorldM10;
-      scaledQuatY = (srcQuatZ * boneWorldM07 + srcQuatY * boneWorldM03) + srcQuatW * boneWorldM11;
-      srcQuatY = nextScaleStack[5];
-      srcQuatZ = nextScaleStack[9];
-      scaledQuatZ = (srcQuatY * boneWorldM04 + scaledQuatX * boneWorldM00) + srcQuatX * boneWorldM08;
-      crossAccX = (srcQuatY * boneWorldM05 + scaledQuatX * boneWorldM01) + srcQuatX * boneWorldM09;
-      rowAccX = (srcQuatY * boneWorldM06 + scaledQuatX * boneWorldM02) + srcQuatX * boneWorldM10;
-      scaledQuatX = (srcQuatY * boneWorldM07 + scaledQuatX * boneWorldM03) + srcQuatX * boneWorldM11;
-      srcQuatX = nextScaleStack[8];
-      srcQuatY = nextScaleStack[10];
-      srcQuatW = nextScaleStack[0xd];
-      rowAccY = (srcQuatZ * boneWorldM04 + srcQuatX * boneWorldM00) + srcQuatY * boneWorldM08;
-      rowAccZ = (srcQuatZ * boneWorldM05 + srcQuatX * boneWorldM01) + srcQuatY * boneWorldM09;
-      poseRow2Z = (srcQuatZ * boneWorldM06 + srcQuatX * boneWorldM02) + srcQuatY * boneWorldM10;
-      srcQuatZ = (srcQuatZ * boneWorldM07 + srcQuatX * boneWorldM03) + srcQuatY * boneWorldM11;
-      srcQuatX = nextScaleStack[0xc];
-      srcQuatY = nextScaleStack[0xe];
-      finalRow3X = ((srcQuatW * boneWorldM04 + srcQuatX * boneWorldM00) + srcQuatY * boneWorldM08) +
-                    boneWorldM12 * onesX;
-      finalRow3Y = ((srcQuatW * boneWorldM05 + srcQuatX * boneWorldM01) + srcQuatY * boneWorldM09) +
-                    boneWorldM13 * onesY;
-      finalRow3Z = ((srcQuatW * boneWorldM06 + srcQuatX * boneWorldM02) + srcQuatY * boneWorldM10) +
-                    boneWorldM14 * onesZ;
-      finalRow3W = ((srcQuatW * boneWorldM07 + srcQuatX * boneWorldM03) + srcQuatY * boneWorldM11) +
-                    boneWorldM15 * onesW;
-      finalRow0X = offsetQuatX;
-      finalRow0Y = offsetQuatY;
-      finalRow0Z = offsetQuatZ;
-      finalRow0W = scaledQuatY;
-      finalRow1X = scaledQuatZ;
-      finalRow1Y = crossAccX;
-      finalRow1Z = rowAccX;
-      finalRow1W = scaledQuatX;
-      finalRow2X = rowAccY;
-      finalRow2Y = rowAccZ;
-      finalRow2Z = poseRow2Z;
-      finalRow2W = srcQuatZ;
-      if (pPostMatrix != (float *)0x0) {
-        srcQuatX = *pPostMatrix;
-        srcQuatY = pPostMatrix[1];
-        srcQuatW = pPostMatrix[2];
-        postRow1X = pPostMatrix[4];
-        postRow1Y = pPostMatrix[5];
-        finalRow0X = (srcQuatX * offsetQuatX + srcQuatY * scaledQuatZ) + srcQuatW * rowAccY;
-        finalRow0Y = (srcQuatX * offsetQuatY + srcQuatY * crossAccX) + srcQuatW * rowAccZ;
-        finalRow0Z = (srcQuatX * offsetQuatZ + srcQuatY * rowAccX) + srcQuatW * poseRow2Z;
-        finalRow0W = (srcQuatX * scaledQuatY + srcQuatY * scaledQuatX) + srcQuatW * srcQuatZ;
-        srcQuatX = pPostMatrix[6];
-        finalRow1X = (postRow1X * offsetQuatX + postRow1Y * scaledQuatZ) + srcQuatX * rowAccY;
-        finalRow1Y = (postRow1X * offsetQuatY + postRow1Y * crossAccX) + srcQuatX * rowAccZ;
-        finalRow1Z = (postRow1X * offsetQuatZ + postRow1Y * rowAccX) + srcQuatX * poseRow2Z;
-        finalRow1W = (postRow1X * scaledQuatY + postRow1Y * scaledQuatX) + srcQuatX * srcQuatZ;
-        srcQuatX = pPostMatrix[8];
-        srcQuatY = pPostMatrix[9];
-        srcQuatW = pPostMatrix[10];
-        finalRow2X = (srcQuatX * offsetQuatX + srcQuatY * scaledQuatZ) + srcQuatW * rowAccY;
-        finalRow2Y = (srcQuatX * offsetQuatY + srcQuatY * crossAccX) + srcQuatW * rowAccZ;
-        finalRow2Z = (srcQuatX * offsetQuatZ + srcQuatY * rowAccX) + srcQuatW * poseRow2Z;
-        finalRow2W = (srcQuatX * scaledQuatY + srcQuatY * scaledQuatX) + srcQuatW * srcQuatZ;
-        srcQuatX = pPostMatrix[0xc];
-        srcQuatY = pPostMatrix[0xd];
-        srcQuatW = pPostMatrix[0xe];
-        finalRow3X = ((srcQuatX * offsetQuatX + srcQuatY * scaledQuatZ) + srcQuatW * rowAccY) +
-                      finalRow3X * onesX;
-        finalRow3Y = ((srcQuatX * offsetQuatY + srcQuatY * crossAccX) + srcQuatW * rowAccZ) +
-                      finalRow3Y * onesY;
-        finalRow3Z = ((srcQuatX * offsetQuatZ + srcQuatY * rowAccX) + srcQuatW * poseRow2Z) +
-                      finalRow3Z * onesZ;
-        finalRow3W = ((srcQuatX * scaledQuatY + srcQuatY * scaledQuatX) + srcQuatW * srcQuatZ) +
-                      finalRow3W * onesW;
-        paramRowAX = finalRow1X;
-        paramRowAY = finalRow1Y;
-        paramRowAZ = finalRow1Z;
-        paramRowAW = finalRow1W;
-        paramRowBX = finalRow2X;
-        paramRowBY = finalRow2Y;
-        paramRowBZ = finalRow2Z;
-        paramRowBW = finalRow2W;
-      }
-      tableEntry = *pItemTables;
-      outMatrix[-2] = finalRow0X;
-      outMatrix[-1] = finalRow1X;
-      *outMatrix = finalRow2X;
-      outMatrix[1] = finalRow3X;
-      outMatrix[2] = finalRow0Y;
-      outMatrix[3] = finalRow1Y;
-      outMatrix[4] = finalRow2Y;
-      outMatrix[5] = finalRow3Y;
-      outMatrix[6] = finalRow0Z;
-      outMatrix[7] = finalRow1Z;
-      outMatrix[8] = finalRow2Z;
-      outMatrix[9] = finalRow3Z;
-      stackOp = *(unsigned int *)(tableEntry + itemIndex * 4) & 3;
-      if (stackOp == 2) {
-        *matrixStack = curWorldM00;
-        matrixStack[1] = curWorldM01;
-        matrixStack[2] = curWorldM02;
-        matrixStack[3] = curWorldM03;
-        *scaleStack = invScaleX;
-        matrixStack[4] = curWorldM04;
-        matrixStack[5] = curWorldM05;
-        matrixStack[6] = curWorldM06;
-        matrixStack[7] = curWorldM07;
-        scaleStack[1] = invScaleY;
-        matrixStack[8] = curWorldM08;
-        matrixStack[9] = curWorldM09;
-        matrixStack[10] = curWorldM10;
-        matrixStack[0xb] = curWorldM11;
-        matrixStack[0xc] = curWorldM12;
-        matrixStack[0xd] = curWorldM13;
-        matrixStack[0xe] = curWorldM14;
-        matrixStack[0xf] = curWorldM15;
-        scaleStack[2] = invScaleZ;
-        matrixStack = matrixStack + 0x10;
-        scaleStack = scaleStack + 3;
-      }
-      if (stackOp == 0 || stackOp == 2) {
-        curWorldM00 = boneWorldM00;
-        curWorldM01 = boneWorldM01;
-        curWorldM02 = boneWorldM02;
-        curWorldM03 = boneWorldM03;
-        curWorldM04 = boneWorldM04;
-        curWorldM05 = boneWorldM05;
-        curWorldM06 = boneWorldM06;
-        curWorldM07 = boneWorldM07;
-        curWorldM08 = boneWorldM08;
-        curWorldM09 = boneWorldM09;
-        curWorldM10 = boneWorldM10;
-        curWorldM11 = boneWorldM11;
-        nextScaleStack = scaleStack;
-        nextMatrixStack = matrixStack;
-        invScaleX = 1.0 / boneXformScaleX;
-        invScaleY = 1.0 / boneXformScaleY;
-        invScaleZ = 1.0 / boneXformScaleZ;
-        curWorldM12 = boneWorldM12;
-        curWorldM13 = boneWorldM13;
-        curWorldM14 = boneWorldM14;
-        curWorldM15 = boneWorldM15;
-      }
-      else if (stackOp == 1) {
-        curWorldM00 = matrixStack[-0x10];
-        curWorldM01 = matrixStack[-0xf];
-        curWorldM02 = matrixStack[-0xe];
-        curWorldM03 = matrixStack[-0xd];
-        invScaleX = scaleStack[-3];
-        nextMatrixStack = matrixStack + -0x10;
-        nextScaleStack = scaleStack + -3;
-        curWorldM04 = matrixStack[-0xc];
-        curWorldM05 = matrixStack[-0xb];
-        curWorldM06 = matrixStack[-10];
-        curWorldM07 = matrixStack[-9];
-        invScaleY = scaleStack[-2];
-        curWorldM08 = matrixStack[-8];
-        curWorldM09 = matrixStack[-7];
-        curWorldM10 = matrixStack[-6];
-        curWorldM11 = matrixStack[-5];
-        curWorldM12 = matrixStack[-4];
-        curWorldM13 = matrixStack[-3];
-        curWorldM14 = matrixStack[-2];
-        curWorldM15 = matrixStack[-1];
-        invScaleZ = scaleStack[-1];
-      }
-      else {
-        nextScaleStack = scaleStack;
-        nextMatrixStack = matrixStack;
-      }
-      poseByteOffset = poseByteOffset + 0x40;
-      itemIndex = itemIndex + 1;
-      boneInfo = boneInfo + 0x28;
-      outMatrix = outMatrix + 0xc;
-      scaleStack = nextScaleStack;
-      matrixStack = nextMatrixStack;
-      copyRow0AX = finalRow0X;
-      copyRow0AY = finalRow0Y;
-      copyRow0AZ = finalRow0Z;
-      copyRow0AW = finalRow0W;
-      copyRow2AX = finalRow2X;
-      copyRow2AY = finalRow2Y;
-      copyRow2AZ = finalRow2Z;
-      copyRow2AW = finalRow2W;
-      copyRow3AX = finalRow3X;
-      copyRow3AY = finalRow3Y;
-      copyRow3AZ = finalRow3Z;
-      copyRow3AW = finalRow3W;
-      copyRow1AX = finalRow1X;
-      copyRow1AY = finalRow1Y;
-      copyRow1AZ = finalRow1Z;
-      copyRow1AW = finalRow1W;
-      copyRow0BX = finalRow0X;
-      copyRow0BY = finalRow0Y;
-      copyRow0BZ = finalRow0Z;
-      copyRow0BW = finalRow0W;
-      copyRow3BX = finalRow3X;
-      copyRow3BY = finalRow3Y;
-      copyRow3BZ = finalRow3Z;
-      copyRow3BW = finalRow3W;
-      copyRow2BX = finalRow2X;
-      copyRow2BY = finalRow2Y;
-      copyRow2BZ = finalRow2Z;
-      copyRow2BW = finalRow2W;
-      copyRow1BX = finalRow1X;
-      copyRow1BY = finalRow1Y;
-      copyRow1BZ = finalRow1Z;
-      copyRow1BW = finalRow1W;
-    } while (itemIndex < itemCount);
-  }
-  return 1;
+    BoneMatrix bone;
+    BoneMatrix temp;
+    ScaledBonePose frame;
+    BoneVector3 scaleStack[kBoneStackDepth];
+    BoneMatrix stack[kBoneStackDepth];
+    BoneMatrix parent = *root;
+    int depth = 1;
+    const SkinConstantArray& constants = *output;
+    SkinConstants* const begin = constants.mpBegin;
+    BoneVector3 invScale(1.0f, 1.0f, 1.0f);
+    const int count = pose->mBoneCount;
+    for (int i = 0; i < count; ++i) {
+        const int poseSize = pose->mPoseSize;
+        if (poseSize == sizeof(ScaledBonePose)) {
+            frame = *(const ScaledBonePose*)((GetBonePoseProc)FUN_011fda50)(pose, i);
+        } else {
+            const RigidBonePose& rigid = *(const RigidBonePose*)((GetBonePoseProc)FUN_011fda50)(pose, i);
+            const __m128& rotation = rigid.rotation;
+            frame.rotation = rotation;
+            const __m128 position = rigid.position;
+            frame.position = ToVector3(position);
+            frame.scale = BoneVector3(1.0f, 1.0f, 1.0f);
+        }
+        const BoneAdjustment* const entry = adjustments + i;
+        const BoneAdjustment& adjustment = *entry;
+        frame.rotation = MultiplyRotation(frame.rotation, adjustment.rotation);
+        frame.position = adjustment.position + frame.position;
+        frame.scale = frame.scale * adjustment.scale;
+
+        temp = ScaleMatrix(frame.scale);
+        temp = Multiply(temp, RotationMatrix(frame.rotation, _mm_setzero_ps()));
+        const bool hasTransform = adjustment.hasTransform;
+        if (hasTransform) {
+            const BoneVector3& s = adjustment.transformScale;
+            temp = Multiply(temp, ScaleMatrix(BoneVector(s.x, s.y, s.z)));
+            __m128 position;
+            _mm_store_ps(position.m128_f32, _mm_set_ps(frame.position.x, frame.position.z, frame.position.y, frame.position.x));
+            temp = Multiply(temp, TranslationMatrix(position));
+            temp = Multiply(temp, adjustment.transform);
+            temp = Multiply(temp, ScaleMatrix(BoneVector(invScale.x, invScale.y, invScale.z)));
+            const BoneVector3& t = adjustment.translation;
+            temp = Multiply(temp, TranslationMatrix(BoneVector(t.x, t.y, t.z)));
+        } else {
+            temp = Multiply(temp, ScaleMatrix(BoneVector(invScale.x, invScale.y, invScale.z)));
+            const BoneVector3 t = frame.position * adjustment.positionScale;
+            temp = Multiply(temp, TranslationMatrix(BoneVector(t.x, t.y, t.z)));
+        }
+        bone = Multiply(temp, parent);
+
+        const int* ids = bones->mpIds;
+        const int& boneId = ids[i];
+        const int id = boneId;
+        const AdjustedBoneCallback callback = (AdjustedBoneCallback)DAT_01634378;
+        if (gBoneCallbackFilter == -1 || gBoneCallbackFilter == id) {
+            const int userData = gBoneCallbackUserData;
+            callback(id, &bone, &frame.scale, userData);
+        }
+
+        const BoneVector3 nextInvScale = Invert(frame.scale);
+        temp = Multiply(bindMatrices->mpBegin[i], bone);
+        if (post)
+            temp = Multiply(*post, temp);
+
+        const unsigned int* stackOps = bones->mpStackOps;
+        begin[i].m[0] = LaneX(temp.x);
+        begin[i].m[1] = LaneX(temp.y);
+        begin[i].m[2] = LaneX(temp.z);
+        begin[i].m[3] = LaneX(temp.w);
+        begin[i].m[4] = LaneY(temp.x);
+        begin[i].m[5] = LaneY(temp.y);
+        begin[i].m[6] = LaneY(temp.z);
+        begin[i].m[7] = LaneY(temp.w);
+        begin[i].m[8] = LaneZ(temp.x);
+        begin[i].m[9] = LaneZ(temp.y);
+        begin[i].m[10] = LaneZ(temp.z);
+        begin[i].m[11] = LaneZ(temp.w);
+
+        const unsigned int stackOp = stackOps[i] & 3;
+        switch (stackOp) {
+        case kBonePush:
+            stack[depth] = parent;
+            scaleStack[depth++] = invScale;
+            parent = bone;
+            invScale = nextInvScale;
+            break;
+        case kBoneSet:
+            parent = bone;
+            invScale = nextInvScale;
+            break;
+        case kBonePop:
+            parent = stack[--depth];
+            invScale = scaleStack[depth];
+            break;
+        }
+    }
+    return 1;
 }
 
 // @ 0x00798d30
@@ -1933,8 +1310,10 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
                          (const BoneMatrix *)gPoseTransform, (const BoneMatrix *)pExtraMatrix);
         }
     } else {
-        FUN_00797a20((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
-                     gPoseTransform, (float *)pExtraMatrix, DAT_01634370, DAT_01634374);
+        FUN_00797a20((const BoneMatrixArray *)pJob[4], (const BoneHierarchy *)pJob[3],
+                     (const SkeletonPose *)pSkeleton, (const SkinConstantArray *)pPoseOverride,
+                     (const BoneMatrix *)gPoseTransform, (const BoneMatrix *)pExtraMatrix,
+                     (const BoneAdjustment *)DAT_01634370, DAT_01634374);
     }
     gHasExtraPoseTransform = 0;
     DAT_01634370 = 0;
