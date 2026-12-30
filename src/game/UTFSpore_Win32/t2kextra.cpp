@@ -220,11 +220,198 @@ static void T2K_CastRaysOfLightAndDarkness(TVEffect* fx, u32* bits, int width, i
     }
 }
 
-// Stands for no retail function: the only caller, T2K_TV_Effects (0x008c2540), is still in match/slices/s008c2540.  A call in
-// this file keeps the static function above, with fx in eax.
-void T2K_CastRaysOfLightAndDarkness_caller(TVEffect* fx, u32* bits, int width, int height, int total)
+// Replaces the character's bitmap by a 32 bit one in the colour r, g, b, on top of an effect in the colour r2, g2, b2: a lit
+// edge (modes 1 and 2), an outline (3), or a shadow to the bottom left (4) or the bottom right (5).  Mode 0 draws no effect.
+// @ 0x008c2540
+void T2K_TV_Effects(T2KObj* t, TVEffect* fx)
 {
-    T2K_CastRaysOfLightAndDarkness(fx, bits, width, height, width, total);
+    u8 mode = fx->mode;
+    int dx = fx->dx;
+    int dy = fx->dy;
+    u32 r = fx->r;
+    u32 g = fx->g;
+    u32 b = fx->b;
+    u32 r2 = fx->r2;
+    u32 g2 = fx->g2;
+    u32 b2 = fx->b2;
+    u8* src = t->m_src;
+    u32* dest = 0;
+    const int isGrey = fx->isGrey != 0;
+    int height = t->m_height;
+    int width = t->m_width;
+    int rowBytes = t->m_rowBytes;
+    int dy2 = dy * 2;
+    int dx2 = dx * 2;
+    int outH = height;
+    int outW = width;
+
+    if (mode != 0) {
+        if (mode != 4 && mode != 5) {
+            outH += dy2;
+            outW += dx2;
+            t->m_light0 += dy * 0x40;
+            t->m_light1 += dy * 0x40;
+        } else {
+            outH += dy;
+            outW += dx;
+        }
+    }
+    if (height == 0)
+        outH = 0;
+    t->m_rowBytes = outW;
+    t->m_height = outH;
+    t->m_width = outW;
+
+    int total = src == 0 ? 0 : outW * outH;
+    t->m_allocated = 0;
+    u32* out;
+    if (t->m_allocFn == 0 ||
+        (out = (u32*)((AllocCallback)t->m_allocFn)(t->m_allocUser, total * 4)) == 0) {
+        out = (u32*)tsi_AllocMem((int)t->m_mem, total * 4);
+        t->m_allocated = 1;
+    }
+    t->m_out = out;
+
+    if (total != 0) {
+        for (int i = 0; i < total; i++)
+            out[i] = 0;
+
+        if (mode == 0) {
+            const u32 color = (((r << 8) | g) << 8) | b;
+            if (isGrey) {
+                for (int i = 0; i < total; i++) {
+                    const u32 v = src[i];
+                    out[i] = (((v << 6) + (v & ~31)) << 19) | color;
+                }
+            } else {
+                int o = 0;
+                for (int y = 0; y < height; y++) {
+                    for (int x = 0; x < width; x++) {
+                        out[o] = ((((0x80 >> (x & 7)) & src[(y * rowBytes * 8 + x) >> 3]) ? 0xffu : 0) << 24) | color;
+                        o++;
+                    }
+                }
+            }
+        } else {
+            // the coverage of the effect
+            if (mode != 4 && mode != 5) {
+                if (mode == 1 || mode == 2 || mode == 3) {
+                    dest = out + outW * dy * 2;
+                    for (int y = 0; y < height; y++) {
+                        for (int x = 0; x < width; x++) {
+                            const u32 v = isGrey ? src[x] : BitVal(src, x, 0x7e);
+                            if (v != 0) {
+                                for (int i = dy2; i > 0; i--) {
+                                    if (v > *dest) *dest = v;
+                                    dest -= outW;
+                                }
+                                for (int i = dx2; i > 0; i--) {
+                                    if (v > *dest) *dest = v;
+                                    dest++;
+                                }
+                                for (int i = dy2; i > 0; i--) {
+                                    if (v > *dest) *dest = v;
+                                    dest += outW;
+                                }
+                                for (int i = dx2; i > 0; i--) {
+                                    if (v > *dest) *dest = v;
+                                    dest--;
+                                }
+                            }
+                            dest++;
+                        }
+                        src += rowBytes;
+                        dest += outW - width;
+                    }
+                    if (mode == 1 || mode == 2) {
+                        // 0x7f marks the inside of the character
+                        dest = out + outW * dy + dx;
+                        src = t->m_src;
+                        for (int y = 0; y < height; y++) {
+                            for (int x = 0; x < width; x++) {
+                                const u32 v = isGrey ? src[x] : BitVal(src, x, 0x7e);
+                                if (v == 0x7e)
+                                    *dest = 0x7f;
+                                dest++;
+                            }
+                            src += rowBytes;
+                            dest += outW - width;
+                        }
+                    }
+                }
+            } else {
+                dest = out + outW * dy;
+                if (mode == 5)
+                    dest += dx;
+                for (int y = 0; y < height; y++) {
+                    for (int x = 0; x < width; x++) {
+                        const u32 v = isGrey ? src[x] : BitVal(src, x, 0x7e);
+                        *dest = v;
+                        dest++;
+                    }
+                    src += rowBytes;
+                    dest += outW - width;
+                }
+            }
+
+            // its colour
+            if (mode == 3 || mode == 4 || mode == 5) {
+                const u32 color = (((r2 << 8) | g2) << 8) | b2;
+                for (int i = 0; i < total; i++) {
+                    const u32 v = out[i];
+                    if (v > 0)
+                        out[i] = (((v << 6) + (v & ~31)) << 19) | color;
+                }
+            } else if (mode == 1 || mode == 2) {
+                T2K_CastRaysOfLightAndDarkness(fx, out, outW, outH, outW, total);
+            }
+
+            // the character itself
+            if (mode == 1 || mode == 2 || mode == 3 || mode == 4 || mode == 5) {
+                src = t->m_src;
+                if (mode == 1 || mode == 2 || mode == 3)
+                    dest = out + outW * dy + dx;
+                else if (mode == 4)
+                    dest = out + dx;
+                else if (mode == 5)
+                    dest = out;
+                for (int y = 0; y < height; y++) {
+                    for (int x = 0; x < width; x++) {
+                        const u32 v = isGrey ? src[x] : BitVal(src, x, 0x7e);
+                        if (v != 0) {
+                            u32 old = *dest;
+                            u32 a = old >> 24;
+                            u32 oldR = (old >> 16) & 0xff;
+                            u32 oldG = (old >> 8) & 0xff;
+                            u32 oldB = old & 0xff;
+                            const u32 k = (v >> 5) + v * 2 + 1;
+                            a += a >> 7;
+                            *dest = ((((r - oldR) * k) & 0xffffff00u) + oldR * 0x100) * 0x100 |
+                                    ((((g - oldG) * k) & 0xffffff00u) + oldG * 0x100) |
+                                    (((((0x100 - a) * k) >> 8) - 1 + a) * 0x1000000) |
+                                    ((((b - oldB) * k) >> 8) + oldB);
+                        }
+                        dest++;
+                    }
+                    src += rowBytes;
+                    dest += outW - width;
+                }
+            }
+        }
+    }
+
+    // the source bitmap is replaced by the new one
+    if (t->m_src != 0 && t->m_owned != 0) {
+        T2KMem* mem = t->m_mem;
+        if (t->m_src == mem->m_cache)
+            mem->m_flag9c = 1;
+        else
+            tsi_DeAllocMem(mem, t->m_src);
+        t->m_src = 0;
+        t->m_owned = 0;
+    }
+    if (t->m_out != 0)
+        t->m_rowBytes = t->m_width * 4;
 }
 
 // Draws the character once into a larger 32 bit bitmap as its own border (colour r2, g2, b2, widened by dx and dy on every
