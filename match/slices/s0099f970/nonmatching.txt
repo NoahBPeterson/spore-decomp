@@ -1,1 +1,1 @@
-0099f970 4789 complete Hermite/quat track eval; helper-inlined, not byte-exact
+0099f970 4789 regalloc: older source of EvaluateTrack; the current one is src/game/SPCreatureAnim/animation.cpp (c2force-equivalent, 33 lines differ), see its note

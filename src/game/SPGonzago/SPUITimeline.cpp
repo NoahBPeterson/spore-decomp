@@ -1312,6 +1312,7 @@ struct Rect_s00e4_23a0 {
     Rect_s00e4_23a0(const Rect_s00e4_23a0& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
     Rect_s00e4_23a0& operator=(const Rect_s00e4_23a0& o) { x1 = o.x1; y1 = o.y1; x2 = o.x2; y2 = o.y2; return *this; }
 };
+inline void OffsetRect(Rect_s00e4_23a0& r, float dx) { r.x1 += dx; r.x2 += dx; }
 inline float Width(const Rect_s00e4_23a0& r) { return r.x2 - r.x1; }
 struct ColorRGB { float r, g, b; };
 struct ColorRGBA {
@@ -8282,9 +8283,10 @@ void cTimelinePanel::Update(uint32_t dt)
             }
         }
         if (e->mpIcon) {
-            const float y = e->mY;
             const float x = e->mX;
-            const float bottom = e->mHeight + y;
+            const float y = e->mY;
+            const float height = e->mHeight;
+            const float bottom = height + y;
             const float edge = e->mWidth + x;
             Point_s00e4_23a0 span;  // left and right edge on the screen
             span.x = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(x, y)).x;
@@ -8318,23 +8320,19 @@ void cTimelinePanel::Update(uint32_t dt)
         }
         e->Update(dt);
     }
-    bool bRestart = true;
-    if (!bShowed) {
-        if (pending && DelayElapsed()) {
-            pending->Show();
-            pending->Update(dt);
-        } else if (!bHid) {
-            bRestart = false;
-        }
+    if (!bShowed && pending && DelayElapsed()) {
+        pending->Show();
+        pending->Update(dt);
+        bShowed = true;
     }
-    if (bRestart)
+    if (bShowed || bHid)
         mHoverTimer.Restart();
 
     Rect_s00e4_23a0 clip = mpClipWindow ? mpClipWindow->GetRealArea() : Rect_s00e4_23a0();
     Rect_s00e4_23a0 area = mpScrollWindow ? mpScrollWindow->GetRealArea() : Rect_s00e4_23a0();
 
     if (mpSlider) {
-        float overflow = (area.x2 - area.x1) - (clip.x2 - clip.x1);
+        float overflow = Width(area) - (clip.x2 - clip.x1);
         float limit = Min(mMaxScroll, overflow);
         float scroll = mScroll;
         Point_s00e4_23a0 pos;
@@ -8344,8 +8342,11 @@ void cTimelinePanel::Update(uint32_t dt)
             pos = mSliderMax;
         } else {
             const float t = Max(0.0f, (limit != mSliderMin.x) ? (scroll - mSliderMin.x) / (limit - mSliderMin.x) : 0.0f);
-            const Point_s00e4_23a0 delta(mSliderMax.x - mSliderMin.x, mSliderMax.y - mSliderMin.y);
-            pos = Point_s00e4_23a0(delta.x * t + mSliderMin.x, delta.y * t + mSliderMin.y);
+            const float maxX = mSliderMax.x;
+            const float minY = mSliderMin.y;
+            const Point_s00e4_23a0 delta(maxX - mSliderMin.x, mSliderMax.y - minY);
+            const Point_s00e4_23a0 step(delta.x * t, delta.y * t);
+            pos = Point_s00e4_23a0(step.x + mSliderMin.x, step.y + minY);
         }
         ((cSPUIAnimator_s00e3*)mpAnimator)->AddAnimation(
             SPUICreateWindowAnimationTargetPosition((IWindow_s00e3_7f90*)mpSlider.get(), pos, GetElapsedSeconds(), gMoveVerticalMarkerTimeSeconds, 0),
@@ -8356,13 +8357,11 @@ void cTimelinePanel::Update(uint32_t dt)
         float t = SseClamp01((float)dt * 0.008f);
         if (0.0f > mScroll)
             mScroll = ((0.0f - mScroll) * t) * 3.0f + mScroll;
-        float overflow = (area.x2 - area.x1) - (clip.x2 - clip.x1);
+        float overflow = Width(area) - (clip.x2 - clip.x1);
         if (mScroll > overflow)
             mScroll = ((overflow - mScroll) * t) * 3.0f + mScroll;
         mScrollSmoothed = (mScroll - mScrollSmoothed) * t + mScrollSmoothed;
-        float d = -area.x1 - (float)SseRoundToInt(mScrollSmoothed);
-        area.x1 = d + area.x1;
-        area.x2 = area.x2 + d;
+        OffsetRect(area, -area.x1 - (float)SseRoundToInt(mScrollSmoothed));
         mpScrollWindow->SetLayoutArea(area);
     }
 

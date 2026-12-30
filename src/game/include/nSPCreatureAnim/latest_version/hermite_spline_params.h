@@ -34,16 +34,10 @@ struct hermite_spline_params {
       float norm_tan_in;                                           // 0x000 relaid
       float norm_tan_out;                                          // 0x004 relaid
     };
-    struct {
-      float norm_tan[2];                                           // 0x000 relaid
-      unsigned char InTanFlags;                                    // 0x008 relaid
-      unsigned char OutTanFlags;                                   // 0x009 relaid
-    };
-    struct {
-      unsigned char _union_pad_2[0x8];
-      unsigned char TanFlags[2];                                   // 0x008 relaid
-    };
+    float norm_tan[2];                                           // 0x000 relaid
   };
+  unsigned char InTanFlags;                                    // 0x008 relaid
+  unsigned char OutTanFlags;                                   // 0x009 relaid
   unsigned short Flags;                                        // 0x00a relaid
   unsigned long Reserved;                                      // 0x00c relaid
 };

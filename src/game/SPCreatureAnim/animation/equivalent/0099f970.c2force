@@ -1,0 +1,5 @@
+# 0x0099f970: c2's choices that make cl 15.00 build retail's bytes from animation.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?EvaluateTrack@@YA_NMHPAUTrack@@PAIPAH@Z local1113 xmm5
+order ?EvaluateTrack@@YA_NMHPAUTrack@@PAIPAH@Z 113 2 < 1
+order ?EvaluateTrack@@YA_NMHPAUTrack@@PAIPAH@Z 115 14 < 13

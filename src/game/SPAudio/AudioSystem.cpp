@@ -15623,7 +15623,7 @@ struct System {
     Queue          mResponses;              // +0x3a4
     volatile bool  mbExchangeReady;         // +0x3f4
     volatile bool  mbResponseReady;
-    uint32_t       mn3f8;                   // +0x3f8
+    volatile uint32_t mn3f8;                // +0x3f8
     uint32_t       pad3fc[(0x12d974 - 0x3fc) / 4];
     IdSet_00a27ff0 mIdsInUse;               // +0x12d974
     uint32_t       pad12d984[(0x131840 - 0x12d984) / 4];
@@ -15648,13 +15648,23 @@ inline unsigned __int64 ReadPerformanceCounter()
     QueryPerformanceCounter(&counter);
     return counter;
 }
+// A 64-bit tick count and its halves.
+union TickCount {
+    unsigned __int64 mTicks;
+    struct { uint32_t mnLow, mnHigh; };
+    void Clear() { mnLow = mnHigh = 0; }
+};
 inline void Restart(EA::Stopwatch& watch)
 {
-    if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles)
-        watch.mnStartTime = __rdtsc();
-    else
-        watch.mnStartTime = ReadPerformanceCounter();
-    watch.mnTotalElapsedTime = 0;
+    if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles) {
+        const unsigned __int64 start = __rdtsc();
+        ((TickCount&)watch.mnTotalElapsedTime).Clear();
+        watch.mnStartTime = start;
+    } else {
+        const unsigned __int64 start = ReadPerformanceCounter();
+        ((TickCount&)watch.mnTotalElapsedTime).Clear();
+        watch.mnStartTime = start;
+    }
 }
 }
 

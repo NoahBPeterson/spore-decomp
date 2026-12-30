@@ -797,16 +797,18 @@ static __declspec(noinline) void DoHStrokes(FFT1HintClass* h, int first, int cou
 {
     int edgeLo = 0;                  // fitted lower edge
     int edgeHi = 0;                  // fitted upper edge
-    int zone = 0;
+    int zone;
     int half = h->numBlueValues >> 1;
     int nBottom, numZones, topZone;
     if (half <= 0) {
         nBottom = 0;
         numZones = 0;
+        zone = 0;
         topZone = 0;
     } else {
         nBottom = 1;
         numZones = half;
+        zone = 0;
         topZone = 1;
     }
     for (int i = first; i < count; i += 2) {

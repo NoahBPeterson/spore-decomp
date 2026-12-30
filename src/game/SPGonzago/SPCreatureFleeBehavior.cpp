@@ -1,3 +1,4 @@
+#define RW_MATH_CONSTRUCTORS
 // src/game/SPGonzago/SPCreatureFleeBehavior.cpp -- migrated from slice(s) s00d6b020, s00d6aa30 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCreatureFleeBehavior.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -12,6 +13,7 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include <math.h>
+#include "cSPVector3.h"
 #include "SP/GameMode.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/cViewer.h"
@@ -332,7 +334,7 @@ struct TargetRef_s00d6_b020 {                                     // result of c
 namespace SP {
 struct LocoState {
     uint32_t pad[0x14 / 4];
-    Vector3 mV14;                                         // +0x14
+    cSPVector3 mV14;                                         // +0x14
     uint32_t pad20[(0x5c - 0x20) / 4];
     int mHasPath;                                      // +0x5c
 };
@@ -404,7 +406,7 @@ struct HomeObj {
 namespace SP {
 struct SpotObj {
     uint32_t pad[0x5c / 4];
-    Vector3 mPos;                                         // +0x5c
+    cSPVector3 mPos;                                         // +0x5c
     float FUN_00aff550();                              // 0x00aff550
 };
 }
@@ -413,19 +415,12 @@ struct SpotEntry {
     uint32_t pad[3];
     SpotObj* mObj;                                     // +0x0c
 };
-}
-namespace SP {
-struct Pred {                                          // stateless filter functor (0x00c02600)
-    bool Test(NearEntry* e);                           // 0x00c02600 (thiscall ret 4)
-};
-}
-namespace SP {
-struct FilterRange {                                   // 0x00b41a40 / 0x00b3d850
-    NearEntry** mpCur;
-    NearEntry** mpEnd;
-    Pred mPred;
-    FilterRange* FUN_00b41a40(void* container, bool* unused);   // ret 8
-    void Advance() { ::FUN_00b3d850((void**)this); }  // 0x00b3d850
+struct SpotList {                                                     // the creature's hiding spots (a vector)
+    SpotEntry** mpBegin;
+    SpotEntry** mpEnd;
+    SpotEntry** begin() { return mpBegin; }
+    SpotEntry** end() { return mpEnd; }
+    SpotEntry*& front() { return *begin(); }
 };
 }
 namespace SP {
@@ -474,8 +469,7 @@ public:
     uint8_t pade80[(0xf90 - 0xe80)];
     uint8_t mF90;                                      // +0xf90
     uint8_t padf91[(0x108c - 0xf91)];
-    SpotEntry** mSpotsBegin;                           // +0x108c
-    SpotEntry** mSpotsEnd;                             // +0x1090
+    SpotList mSpots;                                   // +0x108c
     uint8_t pad1094[(0x1124 - 0x1094)];
     NearEntry** mNearBegin;                            // +0x1124
     NearEntry** mNearEnd;                              // +0x1128
@@ -521,7 +515,7 @@ struct FleeState {
     uint16_t pad16;
     int mFreakOut;     // +0x18
     float mTimer5;     // +0x1c
-    Vector3 mVec;         // +0x20
+    cSPVector3 mVec;         // +0x20
     float mF2c;        // +0x2c
     int mAnim;         // +0x30
 };
@@ -763,8 +757,100 @@ bool FUN_00d6ad60(cSPCreatureBase_s00c1_2310* p, int a2, int a3, unsigned a4, un
 }
 }  // namespace SP
 
+// ---- vector arithmetic by value
+typedef cSPVector3 V3;
+typedef Vector3 VectorValue;
+inline cSPVector3& cSPVector3::operator=(const VectorValue& v) { x = v.x; y = v.y; z = v.z; return *this; }
+static inline VectorValue operator-(VectorValue a, const VectorValue& b) {
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    VectorValue r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static inline VectorValue operator+(const VectorValue& a, const VectorValue& b) {
+    const float x = a.x + b.x, y = a.y + b.y, z = a.z + b.z;
+    VectorValue r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static inline VectorValue operator*(const V3& a, const float& s) {
+    const float x = a.x * s, y = a.y * s, z = a.z * s;
+    VectorValue r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static inline VectorValue operator*(float s, const V3& a) {
+    const float x = s * a.x, y = s * a.y, z = s * a.z;
+    VectorValue r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static inline float Dot(VectorValue a, VectorValue b) {
+    return (a.x * b.x + a.y * b.y) + a.z * b.z;
+}
+static inline const float& Min(const float& a, const float& b) { return b < a ? b : a; }
+static inline const float& Max(const float& a, const float& b) { return a < b ? b : a; }
+struct Matrix3x3 {
+    Vector3 xAxis, yAxis, zAxis;
+    Matrix3x3() {}
+    Matrix3x3(const Matrix3x3& m) : xAxis(m.xAxis), yAxis(m.yAxis), zAxis(m.zAxis) {}
+};
+static inline VectorValue operator*(const Matrix3x3& m, const VectorValue& v)
+{
+    const float x = m.xAxis.x * v.x + m.zAxis.x * v.z + m.yAxis.x * v.y, y = m.xAxis.y * v.x + m.zAxis.y * v.z + m.yAxis.y * v.y, z = m.xAxis.z * v.x + m.zAxis.z * v.z + m.yAxis.z * v.y;
+    VectorValue r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+typedef V3 (*NormalizeFunction)(const V3&);
+#define kNormalized ((NormalizeFunction)&::Vector3_Normalize)
+#define kNormalizedSafe ((NormalizeFunction)&SP::normalized_safe)
+typedef VectorValue (*RotateFunction)(const V3&, const SP::Quat&);
+#define kRotate ((RotateFunction)&mig59acb0::port59aed0::Rotate)
+namespace SP {
+struct LiveNeighbours {                                              // stateless, passed by address
+    LiveNeighbours() {}
+    bool IsValid(NearEntry* entry) const { return ((bool (__thiscall*)(const LiveNeighbours*, NearEntry*))::SP_IsValidNeighbourEntry)(this, entry); }
+};
+struct NearFilterIterator {
+    NearEntry** mpCur;
+    NearEntry** mpEnd;
+    LiveNeighbours mFilter;
+    NearFilterIterator* FUN_00b41a40(const void* list, const LiveNeighbours& filter);   // 0x00b41a40
+    NearFilterIterator& operator++() { ::FUN_00b3d850((void**)this); return *this; }
+};
+enum { kFleeCanFight = 0x100000, kFleeStartled = 0x2000000 };
+inline const cPlanetModel* Planet() { return (const cPlanetModel*)PlanetModel(); }
+}
+struct CreatureHead { char mPad00[0x5a8]; };
+struct CombatantPart { int mField00; };
+struct CreatureParts : CreatureHead, CombatantPart {};                // the creature's cCombatant base
+struct LocoByValue {
+    PV8 PV2_s00d6_b020 PV_s00d6_b020 PV8 PV2_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020
+    virtual V3 GetDirection();
+};
+static inline bool TestBit(unsigned flags, int bit) { return (bool)((flags >> bit) & 1); }
+static __forceinline V3 SafeNormalized(V3 v) { V3 r; ::SP::normalized_safe(&r, &v); return r; }
+static __forceinline V3 NormalizedCopy(const V3& v) { V3 r; ::Vector3_Normalize((cSPVector3*)&r, (const cSPVector3*)&v); return r; }
+static __forceinline void MoveOnSurface(SP::cSPCreatureBase_s00c1_8b40* self, const V3* myPos, const V3 target)
+{
+    V3 surface(SP::Planet()->DirectionToSurfacePosition(target));
+    ProjectToSurface(myPos, &surface);
+    self->MoveToPointAtSpeed(2, &surface, 1.0f, 2.0f);
+}
+
 // @ 0x00d6b020
-bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flags4, unsigned flags5, SP::FleeState* st, int, float dt)
+bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flags, unsigned flags5, SP::FleeState* st, int, float dt)
 {
     SP::TargetRef_s00d6_b020* tgtObj = (SP::TargetRef_s00d6_b020*)((SP::cSPCreatureBase*)self)->GetTargetObject();
     SP::cSPCreatureBase_s00c1_8b40* tgt = self->GetTargetAsCreature();
@@ -774,27 +860,21 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
         if (!ExtinguishTarget((::cSPCreatureBase*)tgt))
             return false;
         if (((SP::cSPCreatureBase*)tgt)->IsStealthed()) {
-            ((Stimuli*)((char*)self->mBehav + 8))->Add(0x1000000, 0, 10.0f, (StimulusTarget *)tgt);
+            ((Stimuli*)((char*)self->mBehav + 8))->Add(0x1000000, 0, 10.0f, (StimulusTarget*)tgt);
             return false;
         }
     }
+    const unsigned dramaFlag = flags5 & 1;
+    if (dramaFlag && !((SP::cSPDramaManager_s00d4_bc60*)SP::DramaManagerInstance())->IsDramaEventActive(3))
+        return false;
 
-    unsigned dramaFlag = flags5 & 1;
-    if (dramaFlag) {
-        if (!((SP::cSPDramaManager_s00d4_bc60*)SP::DramaManagerInstance())->IsDramaEventActive(3))
-            return false;
-    }
-
-    if ((self->mFlags >> 8) & 1) {
+    if (TestBit(self->mFlags, 8)) {
         SP::Avatar* avatar = (SP::Avatar*)SP::NounManager()->GetAvatar();
         if (avatar) {
-            Vector3* p = self->mLoco.GetPosition();
-            Vector3* q = avatar->mLoco.GetPosition();
-            float dx = q->x - p->x;
-            float dy = q->y - p->y;
-            float dz = q->z - p->z;
-            float lim = DAT_01582e18 + DAT_01582e08;
-            if (!(lim * lim > ((dx * dx + dy * dy) + dz * dz)))
+            const V3& from = (const V3&)*self->mLoco.GetPosition();
+            const V3 offset((const V3&)*avatar->mLoco.GetPosition() - from);
+            const float limit = DAT_01582e18 + DAT_01582e08;
+            if (!(limit * limit > Dot(offset, offset)))
                 return false;
         }
     }
@@ -802,83 +882,72 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
     SP::cSPCreatureBase_s00c1_8b40* animal = tgt ? tgt->Cast(0xd0036e08) : 0;
     SP::ThreatOwner_s00d6_b020* owner = tgtObj->GetOwner();
     SP::OwnerCastObj* ownerCast = owner ? (SP::OwnerCastObj*)owner->Cast(0xb033b403) : 0;
-    bool scaredOrCaster = owner->IsPlayerOwned() || ownerCast != 0;
+    const bool scaredOrCaster = owner->IsPlayerOwned() || ownerCast != 0;
 
-    void* props = ((SP::CreatureModeStrategy_s00d6_b020*)SP::g_CreatureModeStrategy)->mProperties;
-    uint32_t fleeHash;
-    if (flags4 & 0x2000000)
-        fleeHash = 0x1eb2ca6d;
+    const SP::cPropertyList* props = (const SP::cPropertyList*)((SP::CreatureModeStrategy_s00d6_b020*)SP::g_CreatureModeStrategy)->mProperties;
+    float fleeDist;
+    if (flags & kFleeStartled)
+        fleeDist = SP::GetPropertyFloat(props, 0x1eb2ca6d, 50.0f);
     else if (dramaFlag)
-        fleeHash = 0xd6379aa9;
+        fleeDist = SP::GetPropertyFloat(props, 0xd6379aa9, 50.0f);
     else
-        fleeHash = 0x679d56bb;
-    float fleeDist = SP::GetPropertyFloat((const SP::cPropertyList*)props, fleeHash, 50.0f);
-    float restTime = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x6a3e31f9, 5.0f);
-    float margin = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x322d5dd6, 0.25f);
-    float scaredTime = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x45ee098c, 3.0f);
-    SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x35cd8f0c, 30.0f);
-    float hideTime = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x3d3e2988, 10.0f);
-    float hideTime2 = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x2eba30a8, 10.0f);
-    float timerLimit = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x3757372c, 10.0f);
-    float timerReset = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x9c2ad71b, 5.0f);
-    float jumpTime = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x82fb1acc, 5.0f);
-    float randDist = SP::FUN_00d38a30(5, self);
-    float speedScale = SP::FUN_00d38a30(3, self);
-    float stopDist = ((speedScale > fleeDist) ? fleeDist : speedScale);
-    float neighbourWeight = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0xbd82fae8, 0.5f);
-    float dirScale = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x8836316c, 1.0f);
-    float viewWeight = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x82e52579, 1.0f);
-    float friendWeight = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0x5be9d5f9, 1.0f);
+        fleeDist = SP::GetPropertyFloat(props, 0x679d56bb, 50.0f);
+    const float restTime = SP::GetPropertyFloat(props, 0x6a3e31f9, 5.0f);
+    const float margin = SP::GetPropertyFloat(props, 0x322d5dd6, 0.25f);
+    const float scaredTime = SP::GetPropertyFloat(props, 0x45ee098c, 3.0f);
+    SP::GetPropertyFloat(props, 0x35cd8f0c, 30.0f);
+    const float hideTime = SP::GetPropertyFloat(props, 0x3d3e2988, 10.0f);
+    const float hideTime2 = SP::GetPropertyFloat(props, 0x2eba30a8, 10.0f);
+    const float timerLimit = SP::GetPropertyFloat(props, 0x3757372c, 10.0f);
+    const float timerReset = SP::GetPropertyFloat(props, 0x9c2ad71b, 5.0f);
+    float jumpTime = SP::GetPropertyFloat(props, 0x82fb1acc, 5.0f);
+    const float randDist = SP::FUN_00d38a30(5, self);
+    const float stopDist = Min(SP::FUN_00d38a30(3, self), fleeDist);
+    const float neighbourWeight = SP::GetPropertyFloat(props, 0xbd82fae8, 0.5f);
+    const float dirScale = SP::GetPropertyFloat(props, 0x8836316c, 1.0f);
+    const float viewWeight = SP::GetPropertyFloat(props, 0x82e52579, 1.0f);
+    const float friendWeight = SP::GetPropertyFloat(props, 0x5be9d5f9, 1.0f);
 
-    SP::Loco_s00d6_b020* loco = &self->mLoco;
-    Vector3* myPos = loco->GetPosition();
-    Vector3* ownerPos = owner->GetPosition();
-    Vector3 ownerDir;
-    ((SP::cPlanetModel_s00d6_b020*)SP::PlanetModel())->FUN_00b81630(&ownerDir, ownerPos);
-    float ownerRadius = owner->GetFootprintRadius();
-    float dist = DistanceBetweenBodies(myPos, loco->GetFootprintRadius(), &ownerDir, ownerRadius, true);
-    float scale1 = SP::FUN_00d38a30(1, self);
-    float scale2 = SP::FUN_00d38a30(2, self);
+    const V3& myPos = (const V3&)*self->mLoco.GetPosition();
+    const V3 ownerDir(((const SP::cPlanetModel*)PlanetModel())->DirectionToSurfaceOrWaterPosition((const V3&)*owner->GetPosition()));
+    const float dist = DistanceBetweenBodies(&myPos, self->mLoco.GetFootprintRadius(), &ownerDir, owner->GetFootprintRadius(), true);
+    const float scale1 = SP::FUN_00d38a30(1, self);
+    const float scale2 = SP::FUN_00d38a30(2, self);
+    const bool nearEnough = (tgt && (self->FUN_00c0d560(tgt, scale1, dist) || self->CanReach(tgt, scale2, dist))) ||
+                            (!tgt && self->FUN_00c11480(&ownerDir, dist, scale2));
 
-    bool nearEnough;
-    if (!tgt) {
-        nearEnough = self->FUN_00c11480(&ownerDir, dist, scale2);
-    } else {
-        nearEnough = self->FUN_00c0d560(tgt, scale1, dist) || self->CanReach(tgt, scale2, dist);
-    }
-
-    uint32_t selfCount = self->FUN_00c0cdb0();
+    const uint32_t selfCount = self->FUN_00c0cdb0();
     if (tgt) {
-        uint32_t tgtCount = tgt->FUN_00c0cdb0();
-        if (st->mState != 1 && !(tgtCount < selfCount) && dist < fleeDist && ((cSPCreatureBase_s00c0_b750*)self)->FUN_00c0b750() > 1) {
-            if (timerLimit <= st->mTimer3) {
+        const uint32_t tgtCount = tgt->FUN_00c0cdb0();
+        if (st->mState != 1 && tgtCount >= selfCount && dist < fleeDist && ((cSPCreatureBase_s00c0_b750*)self)->FUN_00c0b750() >= 2) {
+            if (st->mTimer3 >= timerLimit) {
                 st->mTimer2 = timerReset;
                 st->mTimer3 = 0.0f;
             }
             st->mTimer3 = st->mTimer3 + dt;
         }
     }
-    st->mTimer1 = st->mTimer1 - dt;
-    st->mTimer2 = st->mTimer2 - dt;
+    st->mTimer1 -= dt;
+    st->mTimer2 -= dt;
 
     if (SP::GetCurrentGameMode() == 0x1654c10 && ((CreatureBase_s00c0_45a0*)self)->Sub4750() != 0 &&
         *(int*)((char*)((CreatureBase_s00c0_45a0*)self)->Sub4750() + 0x4b8) == 1) {
         SP::PlayScaredAnimation((SP::cSPCreatureBase_s00c1_2310*)self, (SP::ThreatOwner*)owner, &st->mFreakOut);
-        if (0.0f < st->mTimer1)
-            return true;
-        if (self->FUN_00c0f570() < 1)
+        if (st->mTimer1 <= 0.0f) {
+            if (self->FUN_00c0f570() > 0) {
+                self->InterruptAnimation(0x3a74a08, -1, 0);
+                st->mState = 2;
+            }
             return false;
-        self->InterruptAnimation(0x3a74a08, -1, 0);
-        st->mState = 2;
-        return false;
+        }
+        return true;
     }
 
-    bool hasTimer = st->mTimer2 > 0.0f;
+    const bool hasTimer = st->mTimer2 > 0.0f;
     st->mB15 = hasTimer;
-    bool waitOk = !hasTimer || selfCount != 0;
-    unsigned freakFlag = (flags4 >> 25) & 1;
+    const bool waitOk = !hasTimer || selfCount > 0;
 
-    if (st->mAnim == 0 && (flags4 & 0x100000) && scaredOrCaster && nearEnough && !hasTimer && animal &&
+    if (st->mAnim == 0 && (flags & kFleeCanFight) && scaredOrCaster && nearEnough && !hasTimer && animal &&
         !dramaFlag && st->mState != 5 && st->mState != 1 && st->mState != 7) {
         uint32_t mask[3];
         mask[0] = 0; mask[1] = 0; mask[2] = 0;
@@ -890,338 +959,194 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
         mask[2] &= 0xffffff;
         if (animal->FUN_00c0c0e0())
             mask[0] &= 0x7fffffff;
-        int id = self->FUN_00c12410(mask, dist + margin, 0, 0, 0, 0, 0);
+        const int id = animal->FUN_00c12410(mask, dist + margin, 0, 0, 0, 0, 0);
         if (id != -1 && animal->GetObjectById(id)->m7c != 1) {
             st->mTimer1 = scaredTime;
             st->mState = 4;
             if (st->mB14)
-                st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (char)freakFlag);
+                st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (flags & SP::kFleeStartled) != 0);
         }
     }
 
-    // ---- keep-fleeing decision ----
-    bool scaredOn;
-    if (!(dist >= fleeDist)) {
-        scaredOn = (st->mState == 6 || st->mState == 1);
-    } else if (st->mState == 6) {
-        scaredOn = true;
-    } else {
-        if (st->mState != 1 && st->mState != 7) {
-            bool goOn = true;
-            if (dramaFlag) {
-                SP::FilterRange range;
-                range.FUN_00b41a40(&self->mNearBegin, &waitOk);
-                if (range.mpCur != range.mpEnd) {
-                    do {
-                        SP::NearEntry* e = *range.mpCur;
-                        if (e->mDistance < fleeDist) {
-                            SP::cSPCreatureBase_s00c1_8b40* c = e->mCreature;
-                            if (c != self->GetTargetAsCreature() && !c->mDead) {
-                                self->SetTarget(c ? (void*)((char*)c + 0x5a8) : 0, 0, 0);
-                                st->mState = 0;
-                                goOn = false;
-                            }
-                        }
-                        range.Advance();
-                    } while (range.mpCur != range.mpEnd);
+    if (dist >= fleeDist && st->mState != 6 && st->mState != 1 && st->mState != 7) {
+        bool runAway = true;
+        if (dramaFlag) {
+            SP::NearFilterIterator it;
+            for (it.FUN_00b41a40(&self->mNearBegin, SP::LiveNeighbours()); it.mpCur != it.mpEnd; ++it) {
+                const SP::NearEntry* e = *it.mpCur;
+                if (e->mDistance < fleeDist) {
+                    void* target = e->mCreature;
+                    SP::cSPCreatureBase_s00c1_8b40* creature = e->mCreature;
+                    if (target != self->GetTargetAsCreature() && !creature->mDead) {
+                        target = static_cast<CombatantPart*>((CreatureParts*)target);
+                        self->SetTarget(target, 0, 0);
+                        st->mState = 0;
+                        runAway = false;
+                    }
                 }
             }
-            if (goOn) {
-                st->mTimer1 = hideTime;
-                st->mState = 6;
-                Vector3 myDir;
-                ((SP::cPlanetModel_s00d6_b020*)SP::PlanetModel())->FUN_00b81630(&myDir, myPos);
-                Vector3 diff;
-                diff.x = ownerDir.x - myDir.x;
-                diff.y = ownerDir.y - myDir.y;
-                diff.z = ownerDir.z - myDir.z;
-                Vector3 facing;
-                self->MoveToPointAndFacingAtSpeed(2, &myDir, (Vector3*)::Vector3_Normalize((cSPVector3*)&facing, (const cSPVector3*)&diff), 1.0f, 2.0f);
-            }
         }
-        scaredOn = (st->mState == 6 || st->mState == 1);
+        if (runAway) {
+            st->mTimer1 = hideTime;
+            st->mState = 6;
+            const V3 myDir(((const SP::cPlanetModel*)PlanetModel())->DirectionToSurfaceOrWaterPosition(myPos));
+            self->MoveToPointAndFacingAtSpeed(2, &myDir, &(const V3&)kNormalized(ownerDir - myDir), 1.0f, 2.0f);
+        }
     }
-    self->mScared = scaredOn;
+    self->mScared = (st->mState == 6 || st->mState == 1) ? 1 : 0;
 
     switch (st->mState) {
     case 0:
         if (self->AnimationFinished(st->mAnim)) {
             st->mAnim = 0;
             st->mB14 = true;
-            st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (char)freakFlag);
+            st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (flags & SP::kFleeStartled) != 0);
             self->SetStealthed(0, 0);
             self->Hover(1);
             st->mState = 3;
         }
         break;
 
-    case 1: {
-        float t = st->mTimer4 + dt;
-        st->mTimer4 = t;
-        if (t > 1.0f) {
-            Vector3 d;
-            d.x = myPos->x - ownerDir.x;
-            d.y = myPos->y - ownerDir.y;
-            d.z = myPos->z - ownerDir.z;
-            Vector3 u;
-            SP::normalized_safe(&u, &d);
-            const float& pick = ((stopDist > dist) ? stopDist : dist);
-            float ownerR = owner->GetFootprintRadius();
-            float s = (loco->GetFootprintRadius() + ownerR) + pick;
-            Vector3 tp;
-            tp.x = ownerDir.x + u.x * s;
-            tp.y = ownerDir.y + u.y * s;
-            tp.z = ownerDir.z + u.z * s;
-            {
-            Vector3 surf;
-            ((SP::cPlanetModel_s00d6_b020*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &tp);
-            ProjectToSurface(myPos, &surf);
-            self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
-        }
+    case 1:
+        st->mTimer4 = st->mTimer4 + dt;
+        if (st->mTimer4 > 1.0f) {
+            const V3 away(SafeNormalized(myPos - ownerDir));
+            const float radius = (owner->GetFootprintRadius() + self->mLoco.GetFootprintRadius() + Max(dist, stopDist));
+            MoveOnSurface(self, &myPos, away * radius + ownerDir);
             st->mTimer4 = 0.0f;
         }
         SP::PlayScaredAnimation((SP::cSPCreatureBase_s00c1_2310*)self, (SP::ThreatOwner*)owner, &st->mFreakOut);
-        if (flags4 & 0x100000) {
-            if (0.0f < st->mTimer1)
-                break;
-            if (!(stopDist > dist)) {
-                if (!((CLocoObject*)loco)->IsNearGoal())
-                    break;
+        if (!(flags & kFleeCanFight) || (st->mTimer1 <= 0.0f && (stopDist > dist || ((CLocoObject*)&self->mLoco)->IsNearGoal()))) {
+            if (self->FUN_00c0f570() > 0) {
+                self->InterruptAnimation(0x3a74a08, -1, 0);
+                st->mState = 2;
+            }
+            else if ((flags & kFleeCanFight) && self->FUN_00c0c140() != -1 && self->mSpots.begin() != self->mSpots.end()) {
+                SP::SpotEntry* spot = self->mSpots.front();
+                st->mVec = spot->mObj->mPos;
+                st->mF2c = spot->mObj->FUN_00aff550();
+                st->mTimer1 = hideTime2;
+                st->mState = 7;
+                const V3 away(SafeNormalized(st->mVec - ownerDir));
+                const V3 spot2(st->mVec + away * (self->mLoco.GetFootprintRadius() + st->mF2c));
+                MoveOnSurface(self, &myPos, spot2);
+            }
+            else {
+                st->mB14 = true;
+                st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (flags & SP::kFleeStartled) != 0);
+                st->mState = 3;
+                self->Hover(1);
             }
         }
-        if (self->FUN_00c0f570() > 0) {
-            self->InterruptAnimation(0x3a74a08, -1, 0);
-            st->mState = 2;
-            break;
-        }
-        if ((flags4 & 0x100000) && self->FUN_00c0c140() != -1 && self->mSpotsBegin != self->mSpotsEnd) {
-            SP::SpotObj* o = (*self->mSpotsBegin)->mObj;
-            st->mVec = o->mPos;
-            st->mF2c = o->FUN_00aff550();
-            st->mTimer1 = hideTime2;
-            st->mState = 7;
-            Vector3 d;
-            d.x = st->mVec.x - ownerDir.x;
-            d.y = st->mVec.y - ownerDir.y;
-            d.z = st->mVec.z - ownerDir.z;
-            Vector3 u;
-            SP::normalized_safe(&u, &d);
-            float s = loco->GetFootprintRadius() + st->mF2c;
-            Vector3 tp;
-            tp.x = st->mVec.x + s * u.x;
-            tp.y = st->mVec.y + u.y * s;
-            tp.z = st->mVec.z + u.z * s;
-            {
-            Vector3 surf;
-            ((SP::cPlanetModel_s00d6_b020*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &tp);
-            ProjectToSurface(myPos, &surf);
-            self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
-        }
-            break;
-        }
-        st->mB14 = true;
-        st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (char)freakFlag);
-        st->mState = 3;
-        self->Hover(1);
         break;
-    }
 
     case 2:
-        if (!self->WaitForAnimEventOrEnd(0x81d12704, &jumpTime, -1, 0, 1) && !self->AnimationFinished2(0))
-            break;
-        self->FUN_00c19940(0);
-        st->mB14 = true;
-        st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (char)freakFlag);
-        st->mState = 3;
-        self->Hover(1);
+        if (self->WaitForAnimEventOrEnd(0x81d12704, &jumpTime, -1, 0, 1) || self->AnimationFinished2(0)) {
+            self->FUN_00c19940(0);
+            st->mB14 = true;
+            st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (flags & SP::kFleeStartled) != 0);
+            st->mState = 3;
+            self->Hover(1);
+        }
         break;
 
     case 3:
-        st->mTimer5 = st->mTimer5 - dt;
+        st->mTimer5 -= dt;
         self->FUN_00c19940(0);
-        if (waitOk) {
-            if (((CLocoObject*)loco)->IsNearGoal() || !(0.0f < st->mTimer1)) {
-                unsigned hideFlag = flags4 & 0x100000;
-                if (hideFlag && self->FUN_00c0c140() != -1 && self->mSpotsBegin != self->mSpotsEnd &&
-                    !(dist < stopDist * 0.5f)) {
-                    SP::SpotObj* o = (*self->mSpotsBegin)->mObj;
-                    st->mVec = o->mPos;
-                    st->mF2c = o->FUN_00aff550();
-                    st->mState = 7;
-                    Vector3 d;
-                    d.x = st->mVec.x - ownerDir.x;
-                    d.y = st->mVec.y - ownerDir.y;
-                    d.z = st->mVec.z - ownerDir.z;
-                    Vector3 u;
-                    SP::normalized_safe(&u, &d);
-                    float s = loco->GetFootprintRadius() + st->mF2c;
-                    Vector3 tp;
-                    tp.x = st->mVec.x + s * u.x;
-                    tp.y = st->mVec.y + u.y * s;
-                    tp.z = st->mVec.z + u.z * s;
-                    {
-            Vector3 surf;
-            ((SP::cPlanetModel_s00d6_b020*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &tp);
-            ProjectToSurface(myPos, &surf);
-            self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
-        }
-                    break;
-                }
-
-                Vector3* dirp;
-                Vector3 dbuf;
-                if (nearEnough) {
-                    Vector3 d;
-                    d.x = myPos->x - ownerDir.x;
-                    d.y = myPos->y - ownerDir.y;
-                    d.z = myPos->z - ownerDir.z;
-                    dirp = SP::normalized_safe(&dbuf, &d);
-                } else {
-                    dirp = loco->GetDirection(&dbuf);
-                }
-                Vector3 w;
-                w.x = dirp->x * dirScale;
-                w.y = dirp->y * dirScale;
-                w.z = dirp->z * dirScale;
+        if (waitOk && (((CLocoObject*)&self->mLoco)->IsNearGoal() || st->mTimer1 <= 0.0f)) {
+            const unsigned canFight = flags & kFleeCanFight;
+            if (canFight && self->FUN_00c0c140() != -1 && self->mSpots.begin() != self->mSpots.end() && dist >= stopDist * 0.5f) {
+                SP::SpotEntry* spot = self->mSpots.front();
+                st->mVec = spot->mObj->mPos;
+                st->mF2c = spot->mObj->FUN_00aff550();
+                st->mState = 7;
+                const V3 away(SafeNormalized(st->mVec - ownerDir));
+                const V3 spot2(st->mVec + away * (self->mLoco.GetFootprintRadius() + st->mF2c));
+                MoveOnSurface(self, &myPos, spot2);
+            }
+            else {
+                V3 direction;
+                if (nearEnough) direction = kNormalizedSafe(myPos - ownerDir) * dirScale;
+                else direction = ((LocoByValue*)&self->mLoco)->GetDirection() * dirScale;
                 SP::HomeObj* home = (SP::HomeObj*)((COps_s00c0_4590*)self)->FUN_00c04590();
-                if (!scaredOrCaster || (randDist < dist && (int)SP::sMathRandom.RandomUint32Uniform(100) < 0x32)) {
-                    Vector3* q = home->FUN_00c6acc0();
-                    Vector3 d;
-                    d.x = q->x - myPos->x;
-                    d.y = q->y - myPos->y;
-                    d.z = q->z - myPos->z;
-                    Vector3 n;
-                    SP::normalized_safe(&n, &d);
-                    w.x = n.x * neighbourWeight + w.x;
-                    w.y = n.y * neighbourWeight + w.y;
-                    w.z = n.z * neighbourWeight + w.z;
+                if (!scaredOrCaster || (dist > randDist && (int)SP::sMathRandom.RandomUint32Uniform(100) < 50))
+                {
+                    const V3 toHome(SafeNormalized((const V3&)*home->FUN_00c6acc0() - myPos));
+                    direction = toHome * neighbourWeight + direction;
                 }
-                if (scaredOrCaster && (self->mF90 || hideFlag)) {
-                    SP::NearEntry** cur = self->mNearEnd;
-                    SP::NearEntry** begin = self->mNearBegin;
-                    if (cur != begin) {
-                        do {
-                            SP::NearEntry* h = cur[-1];
-                            SP::cSPCreatureBase_s00c1_8b40* a = SP::interface_cast_animal(h->mCreature);
-                                                        if (SP_IsValidNeighbourEntry(h) && a && a->mGroup == self->mGroup && (SP::TargetRef_s00d6_b020*)((SP::cSPCreatureBase*)a)->GetTargetObject() == tgtObj &&
-                                a->mBehav->m1d8 == 0x2d852e0) {
-                                SP::LocoState* ls = a->mLoco.GetState();
-                                if (ls->mHasPath != 0) {
-                                    Vector3 d;
-                                    d.x = ls->mV14.x - myPos->x;
-                                    d.y = ls->mV14.y - myPos->y;
-                                    d.z = ls->mV14.z - myPos->z;
-                                    Vector3 n;
-                                    Vector3* np = (Vector3*)::Vector3_Normalize((cSPVector3*)&n, (const cSPVector3*)&d);
-                                    w.x = friendWeight * np->x + w.x;
-                                    w.y = np->y * friendWeight + w.y;
-                                    w.z = np->z * friendWeight + w.z;
-                                    break;
-                                }
+                if (scaredOrCaster && (self->mF90 || canFight)) {
+                    for (SP::NearEntry **it = self->mNearEnd, **begin = self->mNearBegin; it != begin; --it) {
+                        SP::NearEntry* e = it[-1];
+                        SP::cSPCreatureBase_s00c1_8b40* other = SP::interface_cast_animal(e->mCreature);
+                        SP::LiveNeighbours filter;
+                        if (filter.IsValid(e) && other && other->mGroup == self->mGroup &&
+                            (SP::TargetRef_s00d6_b020*)((SP::cSPCreatureBase*)other)->GetTargetObject() == tgtObj &&
+                            other->mBehav->m1d8 == 0x2d852e0) {
+                            const SP::LocoState* request = other->mLoco.GetState();
+                            if (request->mHasPath != 0) {
+                                direction = kNormalized(request->mV14 - myPos) * friendWeight + direction;
+                                break;
                             }
-                            cur = cur - 1;
-                        } while (cur != begin);
+                        }
                     }
                 }
-                if (loco->IsOnView() &&
-                    ((animal && ((animal->mFlags >> 9) & 1)) || (ownerCast && ownerCast->m714 == 0))) {
-                    SP::cViewer* viewer = ((SP::cApp*)SP::App())->GetViewer();
-                    Vector3 camPos, camDir;
-                    viewer->GetCameraLocationInfo((cSPVector3 *)&camPos, (cSPVector3 *)&camDir, 0, 0);
-                    Vector3 n;
-                    (Vector3*)::Vector3_Normalize((cSPVector3*)&n, (const cSPVector3*)myPos);
-                    float dp = (n.x * camDir.x + camDir.y * n.y) + camDir.z * n.z;
-                    n.x = camDir.x - dp * n.x;
-                    n.y = camDir.y - dp * n.y;
-                    n.z = camDir.z - dp * n.z;
-                    Vector3 n2buf;
-                    Vector3* n2 = (Vector3*)::Vector3_Normalize((cSPVector3*)&n2buf, (const cSPVector3*)&n);
-                    w.x = viewWeight * n2->x + w.x;
-                    w.y = n2->y * viewWeight + w.y;
-                    w.z = n2->z * viewWeight + w.z;
+                if (self->mLoco.IsOnView() && ((animal && TestBit(animal->mFlags, 9)) || (ownerCast && ownerCast->m714 == 0))) {
+                    V3 camPos, camDir;
+                    ((SP::cApp*)SP::App())->GetViewer()->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
+                    const V3 up(NormalizedCopy(myPos));
+                    direction = kNormalized(camDir - up * Dot(camDir, up)) * viewWeight + direction;
                 }
-                Vector3 wbuf;
-                Vector3* wn = SP::normalized_safe(&wbuf, &w);
-                w = *wn;
-                Vector3 tp;
-                tp.x = w.x * fleeDist + myPos->x;
-                tp.y = myPos->y + w.y * fleeDist;
-                tp.z = myPos->z + w.z * fleeDist;
-                {
-            Vector3 surf;
-            ((SP::cPlanetModel_s00d6_b020*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &tp);
-            ProjectToSurface(myPos, &surf);
-            self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
-        }
-                loco->GetState()->mHasPath = 2;
+                direction = kNormalizedSafe(direction);
+                MoveOnSurface(self, &myPos, direction * fleeDist + myPos);
+                self->mLoco.GetState()->mHasPath = 2;
                 st->mTimer1 = restTime;
-                break;
             }
         }
-        if (!((CLocoObject*)loco)->IsNearGoal() && !self->FUN_00c0c0e0()) {
-            if (!(0.0f < st->mTimer5)) {
+        else if (!((CLocoObject*)&self->mLoco)->IsNearGoal() && !self->FUN_00c0c0e0()) {
+            if (st->mTimer5 <= 0.0f) {
                 st->mTimer5 = jumpTime;
-                self->TryJumpToTarget(0, (Vector3*)((CLocoObject*)loco)->GetGoalPosition(), &DAT_0169ed0c, 0.0f, 0);
+                self->TryJumpToTarget(0, (Vector3*)((CLocoObject*)&self->mLoco)->GetGoalPosition(), &DAT_0169ed0c, 0.0f, 0);
             }
             self->FUN_00c0cff0(2);
         }
         break;
 
     case 4: {
-        Vector3 d;
-        d.x = myPos->x - ownerDir.x;
-        d.y = myPos->y - ownerDir.y;
-        d.z = myPos->z - ownerDir.z;
-        Vector3 w;
-        SP::normalized_safe(&w, &d);
-        if (rw::math::fpu::operator==(w, SP::DAT_0169ed0c)) {
-            cVec3 tmp = mig59acb0::port59aed0::Rotate((const cVec3&)DAT_0169ed58, *(const cQuat*)loco->GetOrientation());
-            w = (const Vector3&)tmp;
+        V3 direction(SafeNormalized(myPos - ownerDir));
+        if (rw::math::fpu::operator==(direction, SP::DAT_0169ed0c)) {
+            direction = kRotate((const V3&)DAT_0169ed58, *self->mLoco.GetOrientation());
         }
-        float angle = RandomSigned(DAT_01583f98);
-        Vector3 axis;
-        float m[9];
-        ::RotationMatrix(m, (Vector3*)::Vector3_Normalize((cSPVector3*)&axis, (const cSPVector3*)loco->GetPosition()), angle);
-        Vector3 r;
-        r.x = (m[0] * w.x + m[6] * w.z) + m[3] * w.y;
-        r.y = (m[7] * w.z + m[4] * w.y) + m[1] * w.x;
-        r.z = (m[8] * w.z + m[5] * w.y) + m[2] * w.x;
-        Vector3 wbuf;
-        w = *(Vector3*)::Vector3_Normalize((cSPVector3*)&wbuf, (const cSPVector3*)&r);
-        Vector3 tp;
-        tp.x = w.x * fleeDist + myPos->x;
-        tp.y = w.y * fleeDist + myPos->y;
-        tp.z = w.z * fleeDist + myPos->z;
-        Vector3 surf;
-        ((SP::cPlanetModel_s00d6_b020*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &tp);
-        ProjectToSurface(myPos, &surf);
-        self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
-        loco->GetState()->mHasPath = 2;
+        Matrix3x3 turn;
+        ::RotationMatrix((float*)&turn, &(const Vector3&)kNormalized((const V3&)*self->mLoco.GetPosition()), RandomSigned(DAT_01583f98));
+        direction = kNormalized(turn * direction);
+        V3 surface(((const SP::cPlanetModel*)PlanetModel())->DirectionToSurfacePosition(direction * fleeDist + myPos));
+        ProjectToSurface(&myPos, &surface);
+        self->MoveToPointAtSpeed(2, &surface, 1.0f, 2.0f);
+        self->mLoco.GetState()->mHasPath = 2;
         if (!self->Hover(1) && self->mGroup->mF58c > 1.52587890625e-05f) {
-            float p = SP::GetPropertyFloat((const SP::cPropertyList*)((SP::CreatureModeStrategy_s00d6_b020*)SP::g_CreatureModeStrategy)->mProperties, 0x04f7cf2c, 0.25f);
-            if (SP::sMathRandom.RandomDoubleUniform() < (double)p)
-                self->TryJumpToTarget(0, &surf, &DAT_0169ed0c, 0.0f, 0);
+            const float chance = SP::GetPropertyFloat((const SP::cPropertyList*)((SP::CreatureModeStrategy_s00d6_b020*)SP::g_CreatureModeStrategy)->mProperties, 0x04f7cf2c, 0.25f);
+            if (SP::sMathRandom.RandomDoubleUniform() < chance)
+                self->TryJumpToTarget(0, &surface, &DAT_0169ed0c, 0.0f, 0);
         }
         st->mState = 5;
         break;
     }
 
     case 5:
-        if (!(0.0f >= st->mTimer1) && !((CLocoObject*)loco)->IsNearGoal()) {
+        if (st->mTimer1 <= 0.0f || ((CLocoObject*)&self->mLoco)->IsNearGoal())
+            st->mState = 3;
+        else
             self->FUN_00c0cff0(2);
-            break;
-        }
-        st->mState = 3;
         break;
 
     case 6:
         self->Hover(0);
         SP::PlayScaredAnimation((SP::cSPCreatureBase_s00c1_2310*)self, (SP::ThreatOwner*)owner, &st->mFreakOut);
-        if (!(0.0f < st->mTimer1) && ((CLocoObject*)loco)->IsNearGoal())
+        if (st->mTimer1 <= 0.0f && ((CLocoObject*)&self->mLoco)->IsNearGoal())
             return false;
         if (nearEnough && stopDist > dist) {
             if (st->mB14)
-                st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (char)freakFlag);
+                st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (flags & SP::kFleeStartled) != 0);
             st->mState = 3;
             self->Hover(1);
             st->mTimer1 = 0.0f;
@@ -1231,48 +1156,23 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
     case 7:
         if (stopDist * 0.5f > dist) {
             st->mB14 = true;
-            st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (char)freakFlag);
+            st->mFreakOut = SP::FreakOut((SP::cSPCreatureBase_s00c1_2310*)self, (flags & SP::kFleeStartled) != 0);
             st->mState = 3;
-            break;
         }
-        if (!(0.0f > st->mTimer1)) {
-            Vector3 d1;
-            d1.x = myPos->x - st->mVec.x;
-            d1.y = myPos->y - st->mVec.y;
-            d1.z = myPos->z - st->mVec.z;
-            Vector3 u;
-            SP::normalized_safe(&u, &d1);
-            Vector3 d2;
-            d2.x = ownerDir.x - st->mVec.x;
-            d2.y = ownerDir.y - st->mVec.y;
-            d2.z = ownerDir.z - st->mVec.z;
-            Vector3 v;
-            SP::normalized_safe(&v, &d2);
-            if (!((u.y * v.y + u.z * v.z) + v.x * u.x >= 0.0f)) {
-                if (((CLocoObject*)loco)->IsNearGoal() && !self->FUN_00c0e0c0(0x52b0e04))
-                    self->PlayAnimation(0x52b0e04, 1, -1);
-            } else {
-                Vector3 d3;
-                d3.x = st->mVec.x - ownerDir.x;
-                d3.y = st->mVec.y - ownerDir.y;
-                d3.z = st->mVec.z - ownerDir.z;
-                Vector3 u2;
-                SP::normalized_safe(&u2, &d3);
-                float s = loco->GetFootprintRadius() + st->mF2c;
-                Vector3 tp;
-                tp.x = s * u2.x + st->mVec.x;
-                tp.y = st->mVec.y + s * u2.y;
-                tp.z = st->mVec.z + s * u2.z;
-                {
-            Vector3 surf;
-            ((SP::cPlanetModel_s00d6_b020*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &tp);
-            ProjectToSurface(myPos, &surf);
-            self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
-        }
-            }
-        } else {
+        else if (st->mTimer1 < 0.0f) {
             st->mTimer1 = hideTime;
             st->mState = 6;
+        }
+        else {
+            const V3 mine(SafeNormalized(myPos - st->mVec));
+            const V3 theirs(SafeNormalized(ownerDir - st->mVec));
+            if (Dot(mine, theirs) >= 0.0f) {
+                const V3 away(SafeNormalized(st->mVec - ownerDir));
+                const V3 spot2(st->mVec + away * (self->mLoco.GetFootprintRadius() + st->mF2c));
+                MoveOnSurface(self, &myPos, spot2);
+            }
+            else if (((CLocoObject*)&self->mLoco)->IsNearGoal() && !self->FUN_00c0e0c0(0x52b0e04))
+                self->PlayAnimation(0x52b0e04, 1, -1);
         }
         break;
     }

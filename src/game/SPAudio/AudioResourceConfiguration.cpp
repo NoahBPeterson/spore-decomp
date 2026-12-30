@@ -703,6 +703,18 @@ struct WrPropSet {
     }
 };
 
+static inline const char* CStr(const eastl::string8& s)
+{
+    return s.mpBegin;
+}
+
+static inline bool WriteLine(EA::IO::IStream* stream, const String8Buffer& text, int lineEnd)
+{
+    const char* const begin = text.mpBegin;
+    const int length = static_cast<int>(text.mpEnd - begin);
+    return EA::IO::WriteString(stream, begin, length, lineEnd);
+}
+
 // @ 0x00a17da0
 bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfiguration* cfg,
                                                     EA::ResourceMan::Record* record,
@@ -726,142 +738,140 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
     ConfigurationPropertyNode* cur =
         reinterpret_cast<ConfigurationPropertyNode*>(propSet.mAnchor.mpNodeLeft);
     ConfigurationPropertyNode* node = cur;
-    int zeroNode = 0;
-    if (zeroNode)
-        RBTreeIncrement(&node);
 
-    while (cur != reinterpret_cast<ConfigurationPropertyNode*>(&propSet.mAnchor)) {
-        {
-            uint32_t propId = cur->mValue;
-            WrStr8 line;
+    for (; cur != reinterpret_cast<ConfigurationPropertyNode*>(&propSet.mAnchor);
+         cur = static_cast<ConfigurationPropertyNode*>(RBTreeIncrement(node)), node = cur) {
+        uint32_t propId = cur->mValue;
+        WrStr8 line;
 
-            const char* propName = GetSystemAT()->ConvertIdToSymbol(propId);
-            const EA::Variant* payload;
-            if (propName != 0 && AsConfigInterface(cfg)->GetProperty(propId, &payload)) {
-                switch (payload->mTypeId) {
-                case EA::Variant::kTypeBool: {
-                    int n = payload->GetElementCount();
-                    if (n == 1)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop bool %s", propName);
-                    else
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop bools %s", propName);
-                    const char* boolElems = static_cast<const char*>(Sub_446ff0(payload));
-                    for (int i = 0; i < n; ++i) {
-                        if (boolElems[i])
-                            line.AppendRange(" true", " true" + 5);
-                        else
-                            line.AppendRange(" false", " false" + 6);
-                    }
-                    break;
-                }
-                case EA::Variant::kTypeInt32: {
-                    int n = payload->GetElementCount();
-                    if (n == 1)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop int %s", propName);
-                    else
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop ints %s", propName);
-                    const int* elems = static_cast<const int*>(Sub_446ff0(payload));
-                    for (int i = 0; i < n; ++i)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, " %d", elems[i]);
-                    break;
-                }
-                case EA::Variant::kTypeUint32: {
-                    int n = payload->GetElementCount();
-                    if (n == 1)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop uint %s", propName);
-                    else
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop uints %s", propName);
-                    const uint32_t* elems = static_cast<const uint32_t*>(Sub_446ff0(payload));
-                    for (int i = 0; i < n; ++i)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, " %d", elems[i]);
-                    break;
-                }
-                case EA::Variant::kTypeFloat: {
-                    int n = payload->GetElementCount();
-                    if (n == 1)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop float %s", propName);
-                    else
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop floats %s", propName);
-                    const float* elems = static_cast<const float*>(Sub_446ff0(payload));
-                    for (int i = 0; i < n; ++i)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, " %.3f", elems[i]);
-                    break;
-                }
-                case EA::Variant::kTypeString8: {
-                    int n = payload->GetElementCount();
-                    if (n == 1)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop string8 %s", propName);
-                    else
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop string8s %s", propName);
-                    const eastl::string8* strElems = static_cast<const eastl::string8*>(Sub_446ff0(payload));
-                    for (int i = 0; i < n; ++i)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, " %s", strElems[i].mpBegin);
-                    break;
-                }
-                case EA::Variant::kTypeString16: {
-                    int n = payload->GetElementCount();
-                    if (n == 1)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop string %s", propName);
-                    else
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop strings %s", propName);
-                    const eastl::string16* strElems = static_cast<const eastl::string16*>(Sub_446ff0(payload));
-                    for (int i = 0; i < n; ++i) {
-                        WrStr8 tmp = ConvertToString8Ret(&strElems[i]);
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, " %s", tmp.mpBegin);
-                    }
-                    break;
-                }
-                case EA::Variant::kTypeAuxRangeBegin: {
-                    int n = payload->GetElementCount();
-                    if (n == 1 && propId != 0x701ed91e && propId != 0xf58ca0be &&
-                        propId != 0x14043549 && propId != 0x7cb81a35)
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop key %s", propName);
-                    else
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, "prop keys %s", propName);
-                    EA::ResourceMan::Key* keyElems = static_cast<EA::ResourceMan::Key*>(Sub_446ff0(payload));
-                    for (int i = 0; i < n; ++i) {
-                        WrStr16 keyName;
-                        {
-                            DeadEh5 eh5;
-                            int zero = 0;
-                            if (zero)
-                                EA::ResourceMan::GetManager();
-                        }
-                        keyElems[i].mGroup = 0x21407ee;
-                        keyElems[i].mType = 0x2b9f662;
-                        ResourceManagerVtbl* rm = reinterpret_cast<ResourceManagerVtbl*>(EA::ResourceMan::GetManager());
-                        rm->GetNameFromKey(keyElems[i], keyName);
-                        if (keyName.find(L'!', 0) != -1) {
-                            GetNameFromDatabaseKey(&keyElems[i], &keyName, db);
-                            if (keyName.find(L'!', 0) != -1) {
-                                ok = false;
-                                break;
-                            }
-                        }
-                        WrStr8 s8 = ConvertToString8Ret(&keyName);
-                        int dot = s8.rfind('.', -1);
-                        if (dot > 0) {
-                            if (n != 0x7fffffff && n != 0x7ffffffe && n != 0x7ffffffd && n != 0x7ffffffc && n != 0x7ffffffb && i != 0x7fffffff)
-                                ((Str8*)&s8)->resize(dot);
-                            else
-                                ((Str8*)&s8)->resize(dot);
-                        }
-                        SprintfAppend((eastl::string8_s0084_0250*)&line, " %s", s8.mpBegin);
-                    }
-                    break;
-                }
-                default:
-                    break;
-                }
-
-                ok = ok && EA::IO::WriteString(stream, line.mpBegin, static_cast<int>(line.mpEnd - line.mpBegin), 3);
-            } else {
-                ok = false;
-            }
+        const char* propName = GetSystemAT()->ConvertIdToSymbol(propId);
+        const EA::Variant* payload;
+        if (propName == 0) {
+            ok = false;
+            continue;
+        }
+        if (!AsConfigInterface(cfg)->GetProperty(propId, &payload)) {
+            ok = false;
+            continue;
         }
 
-        cur = static_cast<ConfigurationPropertyNode*>(RBTreeIncrement(node));
-        node = cur;
+        switch (payload->mTypeId) {
+        case EA::Variant::kTypeBool: {
+            int n = payload->GetElementCount();
+            if (n == 1)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop bool %s", propName);
+            else
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop bools %s", propName);
+            const char* boolElems = static_cast<const char*>(Sub_446ff0(payload));
+            for (int i = 0; i < n; ++i) {
+                if (boolElems[i])
+                    line.AppendRange(" true", " true" + 5);
+                else
+                    line.AppendRange(" false", " false" + 6);
+            }
+            break;
+        }
+        case EA::Variant::kTypeInt32: {
+            int n = payload->GetElementCount();
+            if (n == 1)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop int %s", propName);
+            else
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop ints %s", propName);
+            const int* elems = static_cast<const int*>(Sub_446ff0(payload));
+            for (int i = 0; i < n; ++i)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, " %d", elems[i]);
+            break;
+        }
+        case EA::Variant::kTypeUint32: {
+            int n = payload->GetElementCount();
+            if (n == 1)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop uint %s", propName);
+            else
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop uints %s", propName);
+            const uint32_t* elems = static_cast<const uint32_t*>(Sub_446ff0(payload));
+            for (int i = 0; i < n; ++i)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, " %d", elems[i]);
+            break;
+        }
+        case EA::Variant::kTypeFloat: {
+            int n = payload->GetElementCount();
+            if (n == 1)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop float %s", propName);
+            else
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop floats %s", propName);
+            const float* elems = static_cast<const float*>(Sub_446ff0(payload));
+            for (int i = 0; i < n; ++i)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, " %.3f", elems[i]);
+            break;
+        }
+        case EA::Variant::kTypeString8: {
+            int n = payload->GetElementCount();
+            if (n == 1)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop string8 %s", propName);
+            else
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop string8s %s", propName);
+            const eastl::string8* strElems = static_cast<const eastl::string8*>(Sub_446ff0(payload));
+            for (int i = 0; i < n; ++i)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, " %s", CStr(strElems[i]));
+            break;
+        }
+        case EA::Variant::kTypeString16: {
+            int n = payload->GetElementCount();
+            if (n == 1)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop string %s", propName);
+            else
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop strings %s", propName);
+            const eastl::string16* strElems = static_cast<const eastl::string16*>(Sub_446ff0(payload));
+            for (int i = 0; i < n; ++i) {
+                WrStr8 tmp = ConvertToString8Ret(&strElems[i]);
+                SprintfAppend((eastl::string8_s0084_0250*)&line, " %s", tmp.mpBegin);
+            }
+            break;
+        }
+        case EA::Variant::kTypeAuxRangeBegin: {
+            int n = payload->GetElementCount();
+            if (n == 1 && propId != 0x701ed91e && propId != 0xf58ca0be &&
+                propId != 0x14043549 && propId != 0x7cb81a35)
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop key %s", propName);
+            else
+                SprintfAppend((eastl::string8_s0084_0250*)&line, "prop keys %s", propName);
+            EA::ResourceMan::Key* keyElems = static_cast<EA::ResourceMan::Key*>(Sub_446ff0(payload));
+            for (int i = 0; i < n; ++i) {
+                WrStr16 keyName;
+                {
+                    DeadEh5 eh5;
+                    int zero = 0;
+                    if (zero)
+                        EA::ResourceMan::GetManager();
+                }
+                keyElems[i].mGroup = 0x21407ee;
+                keyElems[i].mType = 0x2b9f662;
+                ResourceManagerVtbl* rm = reinterpret_cast<ResourceManagerVtbl*>(EA::ResourceMan::GetManager());
+                rm->GetNameFromKey(keyElems[i], keyName);
+                if (keyName.find(L'!', 0) != -1) {
+                    GetNameFromDatabaseKey(&keyElems[i], &keyName, db);
+                    if (keyName.find(L'!', 0) != -1) {
+                        ok = false;
+                        break;
+                    }
+                }
+                WrStr8 s8 = ConvertToString8Ret(&keyName);
+                int dot = s8.rfind('.', -1);
+                if (dot > 0) {
+                    if (n != 0x7fffffff && n != 0x7ffffffe && n != 0x7ffffffd && n != 0x7ffffffc && n != 0x7ffffffb && i != 0x7fffffff)
+                        ((Str8*)&s8)->resize(dot);
+                    else
+                        ((Str8*)&s8)->resize(dot);
+                }
+                SprintfAppend((eastl::string8_s0084_0250*)&line, " %s", s8.mpBegin);
+            }
+            break;
+        }
+        default:
+            break;
+        }
+
+        ok = ok && WriteLine(stream, line, 3);
     }
 
     cfg->mbGetLocalPropertiesOnly = false;
