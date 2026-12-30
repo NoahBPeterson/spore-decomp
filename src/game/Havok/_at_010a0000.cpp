@@ -5726,7 +5726,6 @@ static __declspec(noinline) void f010a8cf0(Feature* pCollider, Ctx* pCtx, Featur
 }
 
 // @ 0x010a90b0
-// The volatile parameters keep them on the stack, as retail passes them: only pA arrives in a register (edi).
 static __declspec(noinline) void f010a90b0(Ctx* volatile pCtx, Feature* volatile pB, Feature* volatile pC, SolverVector* volatile pOut, Feature* pA)
 {
     float f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13;
@@ -5910,6 +5909,7 @@ void f010a98c0(int* p)
         case 2: {
             SolverVector point;
             f010a8cf0(pCtx->m_recs[1].m_p[1], pCtx, StartPoint(pCtx), &point);
+            _ReadWriteBarrier();
             const hkBool_s010a_22b0 beyond = f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]);
             if (!beyond) {
                 pCtx->m_table->m_result = point;
@@ -5995,6 +5995,7 @@ void f010a98c0(int* p)
                 }
             }
             --pCtx->m_count;
+            _ReadWriteBarrier();
             SlotValue(pCtx->m_recs[0]) = 0;
             SlotValue(pCtx->m_recs[1]) = 0;
             SlotValue(pCtx->m_recs[2]) = 0;
