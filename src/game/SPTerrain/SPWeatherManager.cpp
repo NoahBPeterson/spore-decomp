@@ -2465,6 +2465,13 @@ struct Vec3Op {
     Vec3Op() {}
     Vec3Op(float px, float py, float pz) { x = px; y = py; z = pz; }
 };
+
+// back to the first of the six cube map faces after the last one
+inline void WrapFaceIndex(int& face)
+{
+    if (face >= 6)
+        face = 0;
+}
 }  // namespace
 
 // @ 0x00fc7430
@@ -2532,9 +2539,8 @@ void cWeatherManager::UpdateMapsOnTick()
         }
     }
 
-    mCurrentFaceIndex += 1;
-    if (mCurrentFaceIndex >= 6)
-        mCurrentFaceIndex = 0;
+    mCurrentFaceIndex++;
+    WrapFaceIndex(mCurrentFaceIndex);
 }
 
 // @ 0x00fc7950
