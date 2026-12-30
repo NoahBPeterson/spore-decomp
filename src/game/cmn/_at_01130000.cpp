@@ -791,6 +791,138 @@ int SndStream_parseHeader(unsigned char* data, unsigned len, int a2, SndStreamSt
 }
 }}}  // namespace rw::audio::core
 
+// What the player keeps of the current RIFF chunk: 24 bytes on retail's stack, of which it uses three fields.
+struct RiffChunk_01131730 {
+    unsigned short mnFormatTag;      // +0x00
+    unsigned short mnField02;
+    unsigned mnField04;
+    unsigned mnTag;                  // +0x08
+    unsigned mnField0c;
+    unsigned mnSize;                 // +0x10
+    unsigned mnField14;
+};
+
+// @ 0x01131730
+namespace rw { namespace audio { namespace core {
+extern System* gSystem;  // 0x016e61a8
+
+// Plays an MP3 file that is wholly in memory.
+Mp3Player* Mp3Player_create(Mp3Format* format, unsigned char* data, int length)
+{
+    FramePacket_s01130e50 packet = {};
+    const int eventSize = F_0113f1c0(0xb);
+    Mp3Player* const player = (Mp3Player*)gSystem->Alloc(eventSize + 0x104, "MP3 Player Instance", 0x10, 0);
+    player->mHandle = F_0113f1d0((int)&Mp3Player_processFrame, 0, (int)player, (int*)&player->mEvent, eventSize);
+    FUN_01132fe0((uint8_t*)&player->m24);
+    F_0113fca0(&player->m34);
+    player->mpFormat = format;
+    player->mPosition = 0;
+    player->mBytes = 0;
+    player->mpBase = (int)data;
+    player->mTotal = length;
+    player->mState = 0;
+    player->mField0c = 0;
+    player->mpExtra = 0;
+    player->mFieldec = 0;
+    for (int i = 0; i < 10; ++i)
+        player->mChunks[i] = 0;
+    player->mpOnFree = 0;
+
+    unsigned char* frame = data;
+    int header = Mp3Player_parseHeader(frame, player);
+    bool found = false;
+    do {
+        switch (header) {
+        case -3: {  // RIFF: find the data chunk
+            unsigned form;
+            ReadBE32_01131b70(frame + 8, &form);
+            if (form != 0x57415645) {  // 'WAVE'
+                player->mPosition = player->mTotal;
+                player->mState = 3;
+                return player;
+            }
+            frame += 0xc;
+            unsigned char* const end = data + length;
+            while (frame < end) {
+                RiffChunk_01131730 info;
+                ReadBE32_01131b70(frame, &info.mnTag);
+                ReadLE32_01131b70(frame + 4, &info.mnSize);
+                const unsigned tag = info.mnTag;
+                const unsigned size = info.mnSize;
+                if (tag == 0x666d7420) {  // 'fmt '
+                    if (size < 0x10)
+                        break;
+                    ReadLE16_01131b70(frame + 8, &info.mnFormatTag);
+                    if (info.mnFormatTag != 0x55) {  // WAVE_FORMAT_MPEGLAYER3
+                        player->mPosition = player->mTotal;
+                        player->mState = 3;
+                        return player;
+                    }
+                } else if (tag == 0x64617461) {  // 'data'
+                    frame += 8;
+                    break;
+                }
+                frame += size + 8;
+            }
+            player->mPosition += frame - data;
+            Mp3Player_parseHeader(frame, player);
+            break;
+        }
+        case -2: {  // ID3 tag: skip it
+            const int tagSize = ((((((frame[6] & 0x7f) << 7) | (frame[7] & 0x7f)) << 7) | (frame[8] & 0x7f)) << 7 |
+                                 (frame[9] & 0x7f)) + 10;
+            player->mPosition += tagSize;
+            frame += tagSize;
+            Mp3Player_parseHeader(frame, player);
+            break;
+        }
+        case -1:
+            player->mPosition = player->mTotal;
+            player->mState = 3;
+            return player;
+        case 0:
+            frame = (unsigned char*)Mp3Player_findSync(frame, (player->mpBase - (int)frame) + player->mTotal);
+            if (frame == 0) {
+                player->mPosition = player->mTotal;
+                player->mState = 3;
+                return player;
+            }
+            player->mPosition = (int)frame - player->mpBase;
+            found = true;
+            break;
+        default:
+            found = true;
+            break;
+        }
+        header = Mp3Player_parseHeader(frame, player);
+    } while (!found);
+
+    player->mField9b = 0x10;
+    player->m34.b5 = 0x7f;
+    player->m24.f0 = (uint8_t)SseRoundToInt(player->mpFormat->f0 * 127.0f);
+    player->m24.w8 = (int16_t)SseRoundToInt(player->mpFormat->f1 * 4096.0f);
+    player->m24.f3 = (uint8_t)SseRoundToInt(player->mpFormat->f2 * 127.0f);
+    player->m24.wc = (int16_t)SseRoundToInt(player->mpFormat->f4);
+    player->m24.we = (int16_t)SseRoundToInt(player->mpFormat->f5);
+    player->m24.f4 = (uint8_t)SseRoundToInt(player->mpFormat->p3[0] * 127.0f);
+    const uint8_t* const gains = g_014cafd2 + player->mChannels * 6;
+    for (int i = 0; i < player->mChannels; ++i)
+        player->m34.gain[i] = (uint16_t)(gains[i] << 8);
+    player->mStartHandle = F_0113f250(player->mHandle, (int*)&player->mSampleRate, (short*)&player->m34, (char*)&player->m24);
+
+    for (int i = 0; i < 10; ++i) {
+        unsigned char* const next = data + player->mPosition;
+        const int size = Mp3Player_parseHeader(next, player);
+        packet.mHeader.mSize = player->mField1c;
+        packet.mHeader.mFirst = i > 0;
+        packet.mpChannel[0] = next;
+        SNDPKTPLAY_submit_0113f5c0(player->mHandle, (int)&packet);
+        player->mPosition += size;
+    }
+    return player;
+}
+}}}  // namespace rw::audio::core
+
 // @ 0x01131e00
 namespace rw { namespace audio { namespace core {
 struct SndStreamInit {

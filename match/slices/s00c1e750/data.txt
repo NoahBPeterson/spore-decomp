@@ -1,0 +1,7 @@
+0157174c gBodyFacingAngle
+0157205c gAttackHitEventID
+01582e00 gAttackCooldown
+01582ef0 gAttackRangeSlack
+01601760 gAttackRandom
+0168d910 gAttackZeroVector
+016e42d0 gStopRushMessage
