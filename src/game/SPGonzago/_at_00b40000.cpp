@@ -46,6 +46,8 @@ extern float g_f1569648;   // 0x01569648
 #include "SP/cObstacleManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "SP/cSpatialObject.h"
+#include "cSPBoundingBox.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/SPEditorManipulationUtilities.h"
@@ -8088,32 +8090,40 @@ void __cdecl FUN_00b4dfe0(char* self, char* obj, float* pos)
     }
 }
 
-// @ 0x00b4e0c0
-void __cdecl FUN_00b4e0c0(char* self, char* obj, float* out)
+static inline bool HasAttachmentProperty(D961* body, int key)
 {
-    i32 key;
-    float x, y, z;
-    if (((HkObj*)obj)->find961(&key, 6)[0] != 0) {
-        float* p = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x2c))();
-        x = p[0]; y = p[1]; z = p[2];
+    D961::Value value;
+    return *body->Find(&value.first, key) != 0;
+}
+
+static inline void CopyPoint(cSPVector3& to, const cSPVector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
+// @ 0x00b4e0c0
+void __cdecl FUN_00b4e0c0(SP::cSpatialObject* object, D961* body, hkVector4* out)
+{
+    cSPVector3 point;
+    if (HasAttachmentProperty(body, 6)) {
+        CopyPoint(point, object->GetPosition());
     } else {
-        float* b = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x68))();
-        x = (b[0] + b[3]) * kHalf;
-        y = (b[4] + b[1]) * kHalf;
-        z = (b[5] + b[2]) * kHalf;
-        char* m = (char*)(((HkObj*)self)->*(PMemGetMatrix_s00b4)slotGetMatrix_s00b4(*(u32*)self + 0x30))();
-        float tmp[3];
-        tmp[0] = x; tmp[1] = y; tmp[2] = z;
-        float dst[4];
-        Obj_59aed0(dst, tmp, m);
-        x = dst[0]; y = dst[1]; z = dst[2];
-        float* p = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x2c))();
-        x += p[0]; y += p[1]; z += p[2];
+        __declspec(align(16)) cSPVector3 center;
+        const cSPBoundingBox* __restrict bounds = &object->GetLocalExtents();
+        CopyPoint(center, Scaled_00b47730(Add_00b47ee0(bounds->mMin, bounds->mMax), 0.5f));
+        typedef cSPVector3 (__cdecl* RotateFn)(const cSPVector3&, const cSPQuaternion&);
+        CopyPoint(center, ((RotateFn)&mig59acb0::port59aed0::Rotate)(center, object->GetOrientation()));
+        const cSPVector3& position = object->GetPosition();
+        point.x = position.x + center.x;
+        point.y = position.y + center.y;
+        point.z = position.z + center.z;
     }
-    out[0] = x;
-    out[3] = 0.0f;
-    out[2] = z;
-    out[1] = y;
+    out->x = point.x;
+    out->w = 0.0f;
+    out->z = point.z;
+    out->y = point.y;
 }
 
 struct SpatialObject_b4e1d0 {
