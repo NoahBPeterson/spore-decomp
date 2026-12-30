@@ -86,8 +86,8 @@ struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
   String8Local& assign(const char* p);  // 0x006a4380
 };
 namespace eastl {
-struct allocator_s0060_9790 {
-  allocator_s0060_9790() {}
+struct CookieStringAllocator {
+  CookieStringAllocator() {}
 };
 }
 namespace eastl {
@@ -123,8 +123,8 @@ I1 search(I1 first1, I1 last1, I2 first2, I2 last2) {
 }
 }
 namespace eastl {
-template <typename T, typename A = allocator_s0060_9790>
-struct basic_string_s0060_9790 {
+template <typename T, typename A = CookieStringAllocator>
+struct CookieString {
   typedef unsigned int size_type;
   enum { npos = -1 };
   T* mpBegin;
@@ -132,13 +132,13 @@ struct basic_string_s0060_9790 {
   T* mpCapacity;
   A mAllocator;
 
-  basic_string_s0060_9790() : mpBegin(0), mpEnd(0), mpCapacity(0) {
+  CookieString() : mpBegin(0), mpEnd(0), mpCapacity(0) {
     mpBegin = (T*)gEmptyString16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
-  basic_string_s0060_9790(const basic_string_s0060_9790& x);  // 0x0057cb10
-  __forceinline ~basic_string_s0060_9790() { DeallocateSelf(); }
+  CookieString(const CookieString& x);  // 0x0057cb10
+  __forceinline ~CookieString() { DeallocateSelf(); }
   __forceinline void DeallocateSelf() {
     if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, mpCapacity - mpBegin);
   }
@@ -147,16 +147,16 @@ struct basic_string_s0060_9790 {
   }
   size_type length() const { return (size_type)(mpEnd - mpBegin); }
   const T* c_str() const { return mpBegin; }
-  basic_string_s0060_9790& assign(const T* pBegin, const T* pEnd) {  // 0x00454cb0 (char)
+  CookieString& assign(const T* pBegin, const T* pEnd) {  // 0x00454cb0 (char)
     ((BasicString*)this)->assign(pBegin, pEnd);
     return *this;
   }
-  __forceinline basic_string_s0060_9790& assign(const T* p) { return assign(p, p + strlen(p)); }
-  basic_string_s0060_9790& operator=(const T* p) {  // 0x006a4380 (char)
+  __forceinline CookieString& assign(const T* p) { return assign(p, p + strlen(p)); }
+  CookieString& operator=(const T* p) {  // 0x006a4380 (char)
     ((String8Local*)this)->assign(p);
     return *this;
   }
-  __forceinline basic_string_s0060_9790& operator=(const basic_string_s0060_9790& x) {
+  __forceinline CookieString& operator=(const CookieString& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
   }
@@ -177,12 +177,12 @@ struct basic_string_s0060_9790 {
     const int cmp = Compare(pBegin1, pBegin2, (size_type)nMin);
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
   }
-  int compare(const basic_string_s0060_9790& x) const;
-  int comparei(const basic_string_s0060_9790& x) const;
+  int compare(const CookieString& x) const;
+  int comparei(const CookieString& x) const;
   size_type rfind(T c, size_type position) const;
-  size_type find(const basic_string_s0060_9790& x, size_type position) const;
+  size_type find(const CookieString& x, size_type position) const;
   size_type find(T c, size_type position) const;                      // 0x00607580
-  basic_string_s0060_9790 substr(size_type position, size_type n) const;  // 0x006082a0
+  CookieString substr(size_type position, size_type n) const;  // 0x006082a0
   size_type find(const T* p, size_type position, size_type n) const {
     T* const pBegin = mpBegin;
     T* const pEnd = mpEnd;
@@ -194,31 +194,31 @@ struct basic_string_s0060_9790 {
   }
 };
 }
-typedef eastl::basic_string_s0060_9790<char> string8_s0060_9790;
-typedef eastl::basic_string_s0060_9790<char> string8;
+typedef eastl::CookieString<char> string8;
 namespace EA {
 namespace Thread {
 template <typename T>
-class AtomicInt_s0060_a720 { public:
-  AtomicInt_s0060_a720() { _InterlockedExchange((volatile long*)&mValue, 0); }
+class CookieAtomicInt { public:
+  CookieAtomicInt() { _InterlockedExchange((volatile long*)&mValue, 0); }
   volatile T mValue;
 };
-}
-}
-namespace EA {
-namespace Thread {
-class Futex_s0060_a720 { public:
+class CookieFutex { public:
   uint32_t mCS[6];  // CRITICAL_SECTION
+};
+class ScopedFutex { public:
+  void* mpFutex;
+  ScopedFutex(void* p) : mpFutex(p) { EnterCriticalSection(p); }
+  ~ScopedFutex() { LeaveCriticalSection(mpFutex); }
 };
 }
 }
 namespace EA {
 namespace COM {
 template <typename T>
-class RefCountTemplate_s0060_a720 {
+class CookieRefCount {
  public:
-  RefCountTemplate_s0060_a720() : mRefCount(0) {}
-  virtual ~RefCountTemplate_s0060_a720() {}
+  CookieRefCount() : mRefCount(0) {}
+  virtual ~CookieRefCount() {}
   int AddRef() { int n = mRefCount + 1; mRefCount = n; return n; }
   int Release() {
     const int nOldCount = mRefCount;
@@ -233,21 +233,17 @@ class RefCountTemplate_s0060_a720 {
   }
   T mRefCount;
 };
-}
-}
-namespace EA {
-namespace COM {
 template <typename T>
-class AutoRefCount_s0060_a720 {
+class CookieAutoRefCount {
  public:
   T* mpObject;
-  AutoRefCount_s0060_a720() : mpObject(0) {}
-  AutoRefCount_s0060_a720(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-  AutoRefCount_s0060_a720(const AutoRefCount_s0060_a720& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount_s0060_a720() {
+  CookieAutoRefCount() : mpObject(0) {}
+  CookieAutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+  CookieAutoRefCount(const CookieAutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+  ~CookieAutoRefCount() {
     if (mpObject) mpObject->Release();
   }
-  AutoRefCount_s0060_a720& operator=(const AutoRefCount_s0060_a720& x);  // 0x00609ea0
+  CookieAutoRefCount& operator=(const CookieAutoRefCount& x);  // 0x00609ea0
   __forceinline operator T*() const { return mpObject; }
   __forceinline T* operator->() const { return mpObject; }
 };
@@ -255,9 +251,9 @@ class AutoRefCount_s0060_a720 {
 }
 namespace SP {
 namespace Pollen {
-class cCookie_s0060_a720 : public EA::COM::RefCountTemplate_s0060_a720<int> {
+class CookieRecord : public EA::COM::CookieRefCount<int> {
  public:
-  cCookie_s0060_a720();
+  CookieRecord();
   string8 mName;           // +0x8
   string8 mValue;          // +0x18
   string8 mDomain;         // +0x28
@@ -284,19 +280,10 @@ struct cURLParts {
 };
 }
 }
-struct ListNodeBase_s0060_a720 {
-  ListNodeBase_s0060_a720* mpNext;
-  ListNodeBase_s0060_a720* mpPrev;
+struct CookieListNodeBase {
+  CookieListNodeBase* mpNext;
+  CookieListNodeBase* mpPrev;
 };
-namespace EA {
-namespace Thread {
-class AutoFutex_s0060_a720 { public:
-  void* mpFutex;
-  AutoFutex_s0060_a720(void* p) : mpFutex(p) { EnterCriticalSection(p); }
-  ~AutoFutex_s0060_a720() { LeaveCriticalSection(mpFutex); }
-};  // namespace Thread
-}
-}
 namespace EA {
 namespace Internet {
 class HeaderMap { public:
@@ -333,7 +320,7 @@ struct FixedString512 {
 };
 extern "C" void FUN_00619510(FixedString512* pString, const char* pFormat, ...) throw(...);  // 0x00619510 (sprintf_append)
 struct FixedCookieVector {
-  typedef SP::Pollen::cCookie_s0060_a720* T;
+  typedef SP::Pollen::CookieRecord* T;
   typedef unsigned int size_type;
   T* mpBegin;
   T* mpEnd;
@@ -350,18 +337,10 @@ struct FixedCookieVector {
 __declspec(noinline) char* find_first_of_chars(char* first1, char* last1, const char* first2, const char* last2);  // 0x00609d50
 namespace SP {
 namespace Pollen {
-typedef EA::COM::AutoRefCount_s0060_a720<cCookie_s0060_a720> CookiePtr;
-}
-}
-namespace SP {
-namespace Pollen {
-struct CookieNode : public ListNodeBase_s0060_a720 {
+typedef EA::COM::CookieAutoRefCount<CookieRecord> CookiePtr;
+struct CookieNode : public CookieListNodeBase {
   CookiePtr mValue;
 };
-}
-}
-namespace SP {
-namespace Pollen {
 struct CookieIterator {
   CookieNode* mpNode;
   CookieIterator(CookieNode* p) : mpNode(p) {}
@@ -373,12 +352,8 @@ struct CookieIterator {
   __forceinline CookiePtr& operator*() const { return mpNode->mValue; }
   bool operator!=(const CookieIterator& x) const { return mpNode != x.mpNode; }
 };
-}
-}
-namespace SP {
-namespace Pollen {
 struct CookieList {
-  ListNodeBase_s0060_a720 mNode;
+  CookieListNodeBase mNode;
   uint32_t mAllocator;
   CookieIterator erase(CookieIterator position);  // 0x0060a5a0
   void DoClear();                                 // 0x0060a270
@@ -389,30 +364,18 @@ struct CookieList {
     mNode.mpPrev = &mNode;
   }
 };
-}
-}
-namespace SP {
-namespace Pollen {
 struct HTTPRequest {
   uint32_t pad0[12];
   cURLParts mURL;                        // +0x30
   char pad1[0x2f4 - 0x30 - sizeof(cURLParts)];
   EA::Internet::HeaderMap mHeaders;    // +0x2f4
 };
-}
-}
-namespace SP {
-namespace Pollen {
 struct HTTPResponse {
   uint32_t pad0[2];
   const char* mpURL;                     // +0x8
   char pad1[0x4a4 - 0xc];
   EA::Internet::HeaderMap mHeaders;    // +0x4a4
 };
-}
-}
-namespace SP {
-namespace Pollen {
 class IRequestResponseFilter {
  public:
   IRequestResponseFilter() {}
@@ -420,12 +383,8 @@ class IRequestResponseFilter {
   virtual const char* GetName() = 0;
   virtual bool Filter(HTTPResponse* pResponse) = 0;
   virtual bool Filter(HTTPRequest* pRequest) = 0;
-  EA::Thread::AtomicInt_s0060_a720<int> mRefCount;  // +0x4
+  EA::Thread::CookieAtomicInt<int> mRefCount;  // +0x4
 };
-}
-}
-namespace SP {
-namespace Pollen {
 class CookieHandler_s0060_a720 : public IRequestResponseFilter {
  public:
   CookieHandler_s0060_a720(unsigned short maxCookies, unsigned int bufferSize);
@@ -435,8 +394,8 @@ class CookieHandler_s0060_a720 : public IRequestResponseFilter {
   virtual bool Filter(HTTPResponse* pResponse);
 
   void Clear();  // 0x0060a960 (SP::Pollen::CookieHandler::Clear)
-  __declspec(noinline) cCookie_s0060_a720* ParseCookieHeader(const char* pHeader);  // 0x0060a340
-  __declspec(noinline) bool ApplyURLDefaults(cCookie_s0060_a720* pCookie, const char* pURL);  // 0x0060a720
+  __declspec(noinline) CookieRecord* ParseCookieHeader(const char* pHeader);  // 0x0060a340
+  __declspec(noinline) bool ApplyURLDefaults(CookieRecord* pCookie, const char* pURL);  // 0x0060a720
   void AddCookie(const char* pHeader, const char* pURL);
 
   char* mCookieParseBuffer;       // +0x8
@@ -445,7 +404,7 @@ class CookieHandler_s0060_a720 : public IRequestResponseFilter {
   CookieList mCookies;            // +0x14
   unsigned short mNumCookies;     // +0x20
   char pad24[4];
-  EA::Thread::Futex_s0060_a720 mFutex;       // +0x28
+  EA::Thread::CookieFutex mFutex;       // +0x28
 };
 }
 }
@@ -490,7 +449,7 @@ class InlineBufferAllocator {
 // Matched cookies, up to 32 without a heap allocation. Same layout as FixedCookieVector, whose DoInsertValue it uses.
 class MatchedCookiesBase {
  public:
-  typedef cCookie_s0060_a720* T;
+  typedef CookieRecord* T;
   MatchedCookiesBase(const InlineBufferAllocator& allocator)
       : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) {}
   __forceinline ~MatchedCookiesBase() { DoFree(mpBegin, (size_t)(mpCapacity - mpBegin)); }
@@ -540,58 +499,14 @@ static __forceinline FixedString512& AppendText(FixedString512& text, const char
 void operator delete(void* p, const char*);
 // ---- items of slice s0060a720 end
 
-// ---- items of slice s00609790 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void*, int, unsigned int);
 extern "C" char* __cdecl strcpy(char*, const char*);
 #pragma intrinsic(memset)
 #pragma intrinsic(strlen, strcpy)
-namespace SP {
-namespace Pollen {
-class cCookie_s0060_9790;  // namespace SP
-}
-}
-namespace EA {
-namespace COM {
-template <typename T>
-class RefCountTemplate_s0060_9790 {
- public:
-  RefCountTemplate_s0060_9790() : mRefCount(0) {}
-  virtual ~RefCountTemplate_s0060_9790() {}
-  int AddRef() { return mRefCount += 1; }
-  int Release() {
-    int n = (*(volatile int*)&mRefCount += -1);
-    if (n == 0) {
-      mRefCount = 1;
-      delete this;
-      return 0;
-    }
-    return n;
-  }
-  T mRefCount;
-};
-}
-}
-namespace SP {
-namespace Pollen {
-class cCookie_s0060_9790 : public EA::COM::RefCountTemplate_s0060_9790<int> {
- public:
-  cCookie_s0060_9790();
-  string8_s0060_9790 mName;           // +0x8
-  string8_s0060_9790 mValue;          // +0x18
-  string8_s0060_9790 mDomain;         // +0x28
-  bool mDomainDefaulted;   // +0x38
-  unsigned int mMaxAge;    // +0x3c
-  string8_s0060_9790 mPath;           // +0x40
-  bool mPathDefaulted;     // +0x50
-  unsigned short mVersion; // +0x52
-};
-}
-}
-// ---- items of slice s00609790 end
 
 // @ 0x0060a040
 namespace SP { namespace Pollen {
-cCookie_s0060_9790::cCookie_s0060_9790()
+CookieRecord::CookieRecord()
 {}
 }}  // namespace SP::Pollen
 
@@ -628,11 +543,11 @@ bool CookieHandler_s0060_a720::Filter(HTTPRequest* pRequest)
   const string8& host = pRequest->mURL.GetPart(3);
   const string8& path = pRequest->mURL.GetPart(5);
   if (host.mpBegin != host.mpEnd && path.mpBegin != path.mpEnd) {
-    EA::Thread::AutoFutex_s0060_a720 lock(&mFutex);
+    EA::Thread::ScopedFutex lock(&mFutex);
     int version = 1;
     MatchedCookies matches;
     for (CookieIterator it = mCookies.begin(); it != mCookies.end(); ++it) {
-      const cCookie_s0060_a720* const pCookie = *it;
+      const CookieRecord* const pCookie = *it;
       if (FindFirstOf(path, pCookie->mPath) == 0 && DomainMatchesInline(pCookie->mDomain, host)) {
         if (version > (*it)->mVersion) version = (*it)->mVersion;
         matches.push_back(*it);
@@ -641,7 +556,7 @@ bool CookieHandler_s0060_a720::Filter(HTTPRequest* pRequest)
     if (matches.mpBegin != matches.mpEnd) {
       CookieHeaderString header;
       if (version > 0) FUN_00619510(&header, "$Version=%d; ", version);
-      for (cCookie_s0060_a720** pp = matches.mpBegin; matches.mpEnd != pp; ++pp) {
+      for (CookieRecord** pp = matches.mpBegin; matches.mpEnd != pp; ++pp) {
         const char* const pName = (*pp)->mName.mpBegin;
         const char* const pValue = (*pp)->mValue.mpBegin;
         AppendText(AppendText(AppendText(AppendText(header, pName), "="), pValue), "; ");
@@ -667,7 +582,7 @@ bool CookieHandler_s0060_a720::Filter(HTTPRequest* pRequest)
 namespace SP { namespace Pollen {
 bool CookieHandler_s0060_a720::Filter(HTTPResponse* pResponse)
 {
-  EA::Thread::AutoFutex_s0060_a720 lock(&mFutex);
+  EA::Thread::ScopedFutex lock(&mFutex);
   const char* pHeader;
   for (int i = 0; ((HeaderVector*)&pResponse->mHeaders)->FindHeaderByField(0x34, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
   for (int i = 0; ((HeaderVector*)&pResponse->mHeaders)->FindHeaderByField(0x35, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
@@ -727,9 +642,9 @@ EA::Thread::AutoFutex::~AutoFutex()
 
 // @ 0x00609e50
 namespace SP { namespace Pollen {
-struct HostRef_00609e50 { const string8_s0060_9790* p; };
-static __declspec(noinline) bool DomainMatches(const string8_s0060_9790& domain, HostRef_00609e50 hostRef) {
-  const string8_s0060_9790& host = *hostRef.p;
+struct HostRef { const string8* p; };
+static __declspec(noinline) bool DomainMatches(const string8& domain, HostRef hostRef) {
+  const string8& host = *hostRef.p;
   const unsigned int offset = host.length() - domain.length();
   if (_stricmp(host.mpBegin + offset, domain.mpBegin) == 0) {
     if (offset == 0 || *domain.mpBegin == '.' || host.mpBegin[offset - 1] == '.') return true;
@@ -740,7 +655,7 @@ static __declspec(noinline) bool DomainMatches(const string8_s0060_9790& domain,
 
 // @ 0x00609ea0
 template <typename T>
-EA::COM::AutoRefCount_s0060_a720<T>& EA::COM::AutoRefCount_s0060_a720<T>::operator=(const AutoRefCount_s0060_a720& x) {
+EA::COM::CookieAutoRefCount<T>& EA::COM::CookieAutoRefCount<T>::operator=(const CookieAutoRefCount& x) {
   T* const pObject = x.mpObject;
   if (pObject != mpObject) {
     T* const pTemp = mpObject;
@@ -750,19 +665,19 @@ EA::COM::AutoRefCount_s0060_a720<T>& EA::COM::AutoRefCount_s0060_a720<T>::operat
   }
   return *this;
 }
-template EA::COM::AutoRefCount_s0060_a720<SP::Pollen::cCookie_s0060_a720>&
-EA::COM::AutoRefCount_s0060_a720<SP::Pollen::cCookie_s0060_a720>::operator=(const AutoRefCount_s0060_a720&);
+template EA::COM::CookieAutoRefCount<SP::Pollen::CookieRecord>&
+EA::COM::CookieAutoRefCount<SP::Pollen::CookieRecord>::operator=(const CookieAutoRefCount&);
 
 // @ 0x00609ee0
 template <>
-int eastl::basic_string_s0060_9790<char>::comparei(const basic_string_s0060_9790<char>& x) const {
+int eastl::CookieString<char>::comparei(const CookieString<char>& x) const {
   return comparei(mpBegin, mpEnd, x.mpBegin, x.mpEnd);
 }
 
 // @ 0x00609f40
 template <>
-eastl::basic_string_s0060_9790<char>::size_type
-eastl::basic_string_s0060_9790<char>::rfind(char c, size_type position) const {
+eastl::CookieString<char>::size_type
+eastl::CookieString<char>::rfind(char c, size_type position) const {
   const size_type nLength = (size_type)(mpEnd - mpBegin);
   if (nLength) {
     const char* const pEnd = mpBegin + min_alt(nLength - 1, position) + 1;
@@ -774,20 +689,20 @@ eastl::basic_string_s0060_9790<char>::rfind(char c, size_type position) const {
 
 // @ 0x00609f90
 template <>
-eastl::basic_string_s0060_9790<char>::size_type
-eastl::basic_string_s0060_9790<char>::find(const basic_string_s0060_9790<char>& x, size_type position) const {
+eastl::CookieString<char>::size_type
+eastl::CookieString<char>::find(const CookieString<char>& x, size_type position) const {
   return find(x.mpBegin, position, (size_type)(x.mpEnd - x.mpBegin));
 }
 
 // @ 0x00609fe0
 template <>
-int eastl::basic_string_s0060_9790<char>::compare(const basic_string_s0060_9790<char>& x) const {
+int eastl::CookieString<char>::compare(const CookieString<char>& x) const {
   return compare(mpBegin, mpEnd, x.mpBegin, x.mpEnd);
 }
 
 // @ 0x0060a080
 namespace SP { namespace Pollen {
-void DestroyCookie(cCookie_s0060_9790* p) { p->~cCookie_s0060_9790(); }
+void DestroyCookie(CookieRecord* p) { p->~CookieRecord(); }
 }}  // namespace SP::Pollen
 
 // @ 0x0060a100
@@ -860,7 +775,7 @@ static inline void SplitNameValue(char*& pName, char*& pValue) {
   pName = TrimWhitespace(pName);
 }
 
-cCookie_s0060_a720* CookieHandler_s0060_a720::ParseCookieHeader(const char* pHeader) {
+CookieRecord* CookieHandler_s0060_a720::ParseCookieHeader(const char* pHeader) {
   if (strlen(pHeader) >= mBufferSize) return 0;
   strcpy(mCookieParseBuffer, pHeader);
   char* pContext;
@@ -868,7 +783,7 @@ cCookie_s0060_a720* CookieHandler_s0060_a720::ParseCookieHeader(const char* pHea
   char* pValue;
   SplitNameValue(pName, pValue);
   if (!pName || *pName == '$') return 0;
-  cCookie_s0060_9790* pCookie = new ("UTFInternet/SessionCookie", 0, 0, 0, 0) cCookie_s0060_9790();
+  CookieRecord* pCookie = new ("UTFInternet/SessionCookie", 0, 0, 0, 0) CookieRecord();
   pCookie->mVersion = 0;
   pCookie->mMaxAge = 1;
   pCookie->mDomainDefaulted = true;
@@ -895,14 +810,14 @@ cCookie_s0060_a720* CookieHandler_s0060_a720::ParseCookieHeader(const char* pHea
       }
     }
   }
-  return (cCookie_s0060_a720*)pCookie;
+  return pCookie;
 }
 }}  // namespace SP::Pollen
 
 // @ 0x0060a5a0
 SP::Pollen::CookieIterator SP::Pollen::CookieList::erase(SP::Pollen::CookieIterator position) {
   ++position;
-  ListNodeBase_s0060_a720* const pNode = position.mpNode->mpPrev;
+  CookieListNodeBase* const pNode = position.mpNode->mpPrev;
   pNode->mpPrev->mpNext = pNode->mpNext;
   pNode->mpNext->mpPrev = pNode->mpPrev;
   ((SP::Pollen::CookieNode*)pNode)->~CookieNode();
@@ -945,7 +860,7 @@ static inline unsigned int FindFirst(const string8& s, char c) {
 }
 
 // @ 0x0060a720
-bool CookieHandler_s0060_a720::ApplyURLDefaults(cCookie_s0060_a720* pCookie, const char* pURL) {
+bool CookieHandler_s0060_a720::ApplyURLDefaults(CookieRecord* pCookie, const char* pURL) {
   cURLParts url(pURL);
   if (pCookie->mDomainDefaulted) {
     pCookie->mDomain = url.GetPart(3);
@@ -957,7 +872,7 @@ bool CookieHandler_s0060_a720::ApplyURLDefaults(cCookie_s0060_a720* pCookie, con
     }
   } else {
     string8 host(url.GetPart(3));
-    const HostRef_00609e50 hostRef = { &host };
+    const HostRef hostRef = { &host };
     const unsigned int nLength = pCookie->mDomain.length();
     unsigned int nDot;
     if (nLength > 1 && (nDot = pCookie->mDomain.find('.', 1)) != (unsigned int)-1 && nDot < nLength - 1) {
@@ -992,7 +907,7 @@ void CookieHandler_s0060_a720::AddCookie(const char* pHeader, const char* pURL)
     return;
   if (ApplyURLDefaults(ref.mpObject, pURL)) {
     for (CookieIterator it((CookieNode*)mCookies.mNode.mpNext); it.mpNode != (CookieNode*)&mCookies.mNode; ++it) {
-      cCookie_s0060_a720* pOld = it.mpNode->mValue.mpObject;
+      CookieRecord* pOld = it.mpNode->mValue.mpObject;
       if (string8::comparei(pOld->mName.mpBegin, pOld->mName.mpEnd,
                             ref.mpObject->mName.mpBegin, ref.mpObject->mName.mpEnd) == 0 &&
           pOld->mDomain.compare(ref.mpObject->mDomain) == 0 && pOld->mPath.comparei(ref.mpObject->mPath) == 0) {
@@ -1005,7 +920,7 @@ void CookieHandler_s0060_a720::AddCookie(const char* pHeader, const char* pURL)
         return;
       }
     }
-    ListNodeBase_s0060_a720* const pFirst = mCookies.mNode.mpNext;
+    CookieListNodeBase* const pFirst = mCookies.mNode.mpNext;
     CookieNode* const pNode = (CookieNode*)operator new[](sizeof(CookieNode), "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     ::new (&pNode->mValue) CookiePtr(ref);

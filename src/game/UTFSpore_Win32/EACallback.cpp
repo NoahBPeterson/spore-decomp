@@ -51,52 +51,14 @@ struct MutexParameters {
 namespace EA { namespace CallbackSystem { bool Init(); }}  // 0x0092a020 (defined below; used by a stub's inline body)
 namespace EA {
 namespace Thread {
-struct Mutex_s0092_15c0 {
-    unsigned __int64 data[6];
-    Mutex_s0092_15c0() {}
-    Mutex_s0092_15c0(const MutexParameters* p, bool bDefault);        // 0x9222a0
-    ~Mutex_s0092_15c0();                                              // 0x922130
- public:  // defined in UTFSpore_Win32/eathread_mutex.cpp
-    bool Init(EA::Thread::MutexParameters const*);
-};
-}
-}
-namespace EA {
-namespace Thread {
+struct Mutex_s0092_15c0 { bool Init(const MutexParameters*); };  // 0x00922150 (UTFSpore_Win32/eathread_mutex.cpp)
 struct ThreadParameters {
     unsigned pad[5];
     const char* mpName;                                    // +0x14
 };
-}
-}
-namespace EA {
-namespace Thread {
 struct IRunnable {
     virtual ~IRunnable() {}
     virtual int Run(void* ctx) = 0;
-};
-}
-}
-namespace EA {
-namespace Thread {
-struct Thread_s0092_9a70 {
-    void Wake();                                           // 0x922d10
-    void WaitForEnd(unsigned* pTimeout, int a);            // 0x922940
-    void Begin(IRunnable* r, void* ctx, ThreadParameters* p, int prio);  // 0x9231a0
-};
-}
-}
-namespace EA {
-namespace Thread {
-}
-}
-namespace EA {
-}
-namespace EA {
-namespace Random {
-struct RandomLinearCongruential_s0092_9a70 {
-    unsigned mnSeed;
-    RandomLinearCongruential_s0092_9a70(unsigned seed) { ((EA::Random::RandomLinearCongruential*)this)->SetSeed(seed); }
 };
 }
 }
@@ -106,51 +68,17 @@ struct IRefCount {
     virtual void AddRef() = 0;
     virtual void Release() = 0;
 };
-}
-}
-namespace EA {
-namespace CallbackSystem {
 struct Callback;
-}
-}
-namespace EA {
-namespace CallbackSystem {
 struct CallbackProcessor;
-}
-}
-namespace EA {
-namespace CallbackSystem {
 extern CallbackProcessor* g_pProcA;    // 0x1668eec  (polled, no thread)
-}
-}
-namespace EA {
-namespace CallbackSystem {
 extern CallbackProcessor* g_pProcB;    // 0x1668ef0  (own thread)
-}
-}
-namespace EA {
-namespace CallbackSystem {
-EA::Stopwatch* g_pStopwatch = 0;  // 0x1668ef4
-}
-}
-namespace EA {
-namespace CallbackSystem {
-int g_counterA = 0;    // 0x1668ef8
-}
-}
-namespace EA {
-namespace CallbackSystem {
-int g_counterB = 0;    // 0x1668efc
-}
-}
-namespace EA {
-namespace CallbackSystem {
+EA::Stopwatch* g_pStopwatch = 0;       // 0x1668ef4
+int g_counterA = 0;                    // 0x1668ef8
+int g_counterB = 0;                    // 0x1668efc
 typedef void (__cdecl *CallbackFn)(void* ctx, int time, int delta);
-}
-}
-namespace EA {
-namespace CallbackSystem {
-struct CallbackPtr_s0092_a5d0 {
+void CallbackCancel(Callback* cb);     // 0x00929d10
+
+struct CallbackPtr {
     Callback* mpObject;
 
     operator Callback*() const { return mpObject; }
@@ -159,12 +87,12 @@ struct CallbackPtr_s0092_a5d0 {
 struct Entry {
     int nextTime;
     int lastTime;
-    CallbackPtr_s0092_a5d0 cb;
+    CallbackPtr cb;
     union { bool oneShot; int mFlags; };
 
     // The empty pointer is made as a temporary: the null check in push_back then does not reuse its zero register.
-    Entry() : cb(CallbackPtr_s0092_a5d0()) {}
-    Entry(const Entry& o, CallbackPtr_s0092_a5d0 callback) : nextTime(o.nextTime), lastTime(o.lastTime), cb(callback), mFlags(o.mFlags) {}
+    Entry() : cb(CallbackPtr()) {}
+    Entry(const Entry& o, CallbackPtr callback) : nextTime(o.nextTime), lastTime(o.lastTime), cb(callback), mFlags(o.mFlags) {}
 };
 }
 }
@@ -229,6 +157,9 @@ struct Clock {
 }
 namespace EA {
 namespace CallbackSystem {
+struct SeededRandom : EA::Random::RandomLinearCongruential {
+    SeededRandom(unsigned seed) { SetSeed(seed); }
+};
 struct CallbackProcessor : EA::Thread::IRunnable {
     EntryVec mEntries;                    // +4
     int pad10[2];                         // +0x10 (vector allocator etc.)
@@ -237,14 +168,14 @@ struct CallbackProcessor : EA::Thread::IRunnable {
     int* mpCounterB;                      // +0x20
     bool mbRunning;                       // +0x24
     bool mbThreaded;                      // +0x25
-    EA::Random::RandomLinearCongruential_s0092_9a70 mRandom;  // +0x28
+    SeededRandom mRandom;                 // +0x28
     float mfScale;                        // +0x2c
     int mLast0;                           // +0x30
     int mLast1;                           // +0x34
     int mNextDue0;                        // +0x38
     int mNextDue1;                        // +0x3c
     EA::Thread::Mutex mMutex;             // +0x40
-    EA::Thread::Thread_s0092_9a70* mpThread;         // +0x70
+    EA::Thread::Thread* mpThread;         // +0x70
 
     CallbackProcessor(int* ca, int* cb, EA::Stopwatch* sw, bool threaded);   // 0x929f80
     virtual ~CallbackProcessor();                                           // 0x92a4c0
@@ -256,6 +187,24 @@ struct CallbackProcessor : EA::Thread::IRunnable {
 }
 namespace EA {
 namespace CallbackSystem {
+struct CallbackObjRef {
+    IRefCount* mpObject;
+    CallbackObjRef() : mpObject(0) {}
+    operator IRefCount*() const { return mpObject; }
+    IRefCount* operator->() const { return mpObject; }
+    CallbackObjRef& operator=(IRefCount* pObject)
+    {
+        if (pObject != mpObject) {
+            IRefCount* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
 struct Callback {
     int mProc;               // +4  (1 = threaded processor)
     int mTimeType;           // +8
@@ -263,26 +212,14 @@ struct Callback {
     int mJitter;             // +0x10
     CallbackFn mpFn;         // +0x14
     void* mpCtx;             // +0x18
-    IRefCount* mpObj;        // +0x1c
+    CallbackObjRef mpObj;    // +0x1c
     bool mbActive;           // +0x20
 
     virtual ~Callback();                                                    // 0x929d50 (body)
     Callback();                                                             // 0x929e00
     Callback(CallbackFn fn, void* ctx, int period, int jitter, int proc, int timeType, IRefCount* obj);  // 0x929e70
     bool Set(CallbackFn fn, void* ctx, IRefCount* obj);                     // 0x929da0
-    inline void SetObj(IRefCount* obj)
-    {
-        IRefCount* old = mpObj;
-        if (obj != old) {
-            if (obj) {
-                obj->AddRef();
-            }
-            mpObj = obj;
-            if (old) {
-                old->Release();
-            }
-        }
-    }
+    inline void SetObj(IRefCount* obj) { mpObj = obj; }
     bool Cancel();                                                          // 0x929c60
     bool Schedule(bool oneShot);                                            // 0x92a7a0
     bool SetProcessor(int proc);                                            // 0x92a7d0
@@ -368,97 +305,36 @@ bool Shutdown()
 }
 }}  // namespace EA::CallbackSystem
 
-// ---- functions between 0x929c60 and 0x929f80 (from slices s00929a70 / s00929e00) ----
-namespace mig_00929a70 {
-
-struct IRefCount_s00929a70 { virtual void AddRef() = 0; virtual void Release() = 0; };
-struct Callback_s00929a70;
-struct CallbackProcessor_s00929a70;
-
-CallbackProcessor_s00929a70* g_pProcA_s00929a70 = 0;  // 0x01668eec
-CallbackProcessor_s00929a70* g_pProcB_s00929a70 = 0;  // 0x01668ef0
-
-typedef void (__cdecl* CallbackFn_s00929a70)(void*, int, int);
-void CallbackCancel_s00929a70(Callback_s00929a70* cb);
-
-struct CallbackProcessor_s00929a70 { bool Remove(Callback_s00929a70* cb); };
-
-static inline CallbackProcessor_s00929a70* ProcFor_s00929a70(int proc)
-{
-    CallbackProcessor_s00929a70* p = g_pProcA_s00929a70;
-    if (proc == 1)
-        p = g_pProcB_s00929a70;
-    return p;
-}
-
-struct CbObjRef_s00929a70 {
-    IRefCount_s00929a70* mpObject;
-    CbObjRef_s00929a70() : mpObject(0) {}
-    operator IRefCount_s00929a70*() const { return mpObject; }
-    IRefCount_s00929a70* operator->() const { return mpObject; }
-    CbObjRef_s00929a70& operator=(IRefCount_s00929a70* pObject) {
-        if (pObject != mpObject) {
-            IRefCount_s00929a70* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-};
-
-struct Callback_s00929a70 {
-    int mProc; int mTimeType; int mPeriod; int mJitter;
-    CallbackFn_s00929a70 mpFn; void* mpCtx; CbObjRef_s00929a70 mpObj; bool mbActive;
-    virtual ~Callback_s00929a70();
-    bool Set(CallbackFn_s00929a70 fn, void* ctx, IRefCount_s00929a70* obj) {
-        if (fn == 0) {
-            mpFn = (CallbackFn_s00929a70)CallbackCancel_s00929a70;
-            mpCtx = this;
-        } else {
-            mpFn = fn;
-            mpCtx = ctx;
-        }
-        SetObj(obj);
-        return true;
-    }
-    inline void SetObj(IRefCount_s00929a70* obj) { mpObj = obj; }
-    bool Cancel() {
-        if (mbActive) {
-            ProcFor_s00929a70(mProc)->Remove(this);
-            mbActive = false;
-            _ReadWriteBarrier();
-            SetObj(0);
-        }
-        return true;
-    }
-    Callback_s00929a70();
-    Callback_s00929a70(CallbackFn_s00929a70 fn, void* ctx, int period, int jitter,
-                       int proc, int timeType, IRefCount_s00929a70* obj);
-};
-
 // @ 0x00929d10
-void CallbackCancel_s00929a70(Callback_s00929a70* cb)
+namespace EA { namespace CallbackSystem {
+void CallbackCancel(Callback* cb)
 {
-    cb->Cancel();
+    if (cb->mbActive) {
+        ProcFor(cb->mProc)->Remove(cb);
+        cb->mbActive = false;
+        _ReadWriteBarrier();
+        cb->SetObj(0);
+    }
 }
 
 // @ 0x00929d50
-Callback_s00929a70::~Callback_s00929a70()
+Callback::~Callback()
 {
-    Cancel();
+    if (mbActive) {
+        ProcFor(mProc)->Remove(this);
+        mbActive = false;
+        _ReadWriteBarrier();
+        SetObj(0);
+    }
     if (mpObj)
         mpObj->Release();
 }
 
-} // namespace mig_00929a70
-
 // @ 0x00929da0
-namespace EA { namespace CallbackSystem {
 bool Callback::Set(CallbackFn fn, void* ctx, IRefCount* obj)
 {
     if (fn == 0) {
-        mpFn = (CallbackFn)mig_00929a70::CallbackCancel_s00929a70;
+        mpFn = (CallbackFn)CallbackCancel;
         mpCtx = this;
     } else {
         mpFn = fn;
@@ -467,60 +343,31 @@ bool Callback::Set(CallbackFn fn, void* ctx, IRefCount* obj)
     SetObj(obj);
     return true;
 }
-}}  // namespace EA::CallbackSystem
-
-namespace mig_00929e00 {
-
-struct IRefCount_s00929e00 { virtual void AddRef() = 0; virtual void Release() = 0; };
-struct Callback_s00929e00;
-typedef void (__cdecl* CallbackFn_s00929e00)(void*, int, int);
-
-struct Callback_s00929e00 {
-    int mProc; int mTimeType; int mPeriod; int mJitter;
-    CallbackFn_s00929e00 mpFn; void* mpCtx; IRefCount_s00929e00* mpObj; bool mbActive;
-    virtual ~Callback_s00929e00();
-    void SetObj(IRefCount_s00929e00* obj) {
-        _ReadWriteBarrier();
-        IRefCount_s00929e00* old = mpObj;
-        if (obj != old) {
-            if (obj) obj->AddRef();
-            mpObj = obj;
-            if (old) old->Release();
-        }
-    }
-    void Set(CallbackFn_s00929e00 fn, void* ctx, IRefCount_s00929e00* obj) {
-        if (fn == 0) {
-            mpFn = (CallbackFn_s00929e00)mig_00929a70::CallbackCancel_s00929a70;
-            mpCtx = this;
-        } else {
-            mpFn = fn;
-            mpCtx = ctx;
-        }
-        SetObj(obj);
-    }
-    Callback_s00929e00();
-};
 
 // @ 0x00929e00
-Callback_s00929e00::Callback_s00929e00()
-    : mProc(2), mTimeType(0), mPeriod(1000), mJitter(500), mpObj(0), mbActive(false)
+Callback::Callback()
+    : mProc(2), mTimeType(0), mPeriod(1000), mJitter(500), mbActive(false)
 {
-    Set(0, 0, 0);
+    mpFn = (CallbackFn)CallbackCancel;
+    mpCtx = this;
+    _ReadWriteBarrier();
+    SetObj(0);
 }
-
-} // namespace mig_00929e00
-
-namespace mig_00929a70 {
 
 // @ 0x00929e70
-Callback_s00929a70::Callback_s00929a70(CallbackFn_s00929a70 fn, void* ctx, int period,
-                                       int jitter, int proc, int timeType, IRefCount_s00929a70* obj)
+Callback::Callback(CallbackFn fn, void* ctx, int period, int jitter, int proc, int timeType, IRefCount* obj)
     : mProc(proc), mTimeType(timeType), mPeriod(period), mJitter(jitter), mbActive(false)
 {
-    Set(fn, ctx, obj);
+    if (fn == 0) {
+        mpFn = (CallbackFn)CallbackCancel;
+        mpCtx = this;
+    } else {
+        mpFn = fn;
+        mpCtx = ctx;
+    }
+    SetObj(obj);
 }
-
-} // namespace mig_00929a70
+}}  // namespace EA::CallbackSystem
 
 // @ 0x00929f80
 namespace EA { namespace CallbackSystem {
@@ -572,11 +419,11 @@ int CallbackProcessor::Run(void* ctx)
     (void)ctx;
     if (mbRunning) {
         do {
-            ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeNone)));
+            mMutex.Lock(g_timeNone);
             _InterlockedIncrement((long*)mpCounterA);
             if (mEntries.b != mEntries.e) {
                 int c0 = _InterlockedExchangeAdd((long*)mpCounterA, 0);
-                int now = (int)((EA::Stopwatch*)mpStopwatch)->GetElapsedTime();
+                int now = (int)mpStopwatch->GetElapsedTime();
                 int c1 = _InterlockedExchangeAdd((long*)mpCounterB, 0);
                 if (mbThreaded && mLast0 + 1000 < now) {
                     mfScale = (float)(now - mLast0) / (float)(c0 - mLast1);
@@ -616,7 +463,7 @@ int CallbackProcessor::Run(void* ctx)
                                     e->nextTime = cb->mPeriod + t;
                                     int j = cb->mJitter;
                                     if (j) {
-                                        e->nextTime += (int)((EA::Random::RandomLinearCongruential*)&mRandom)->RandomUint32Uniform(j * 2) - j;
+                                        e->nextTime += (int)mRandom.RandomUint32Uniform(j * 2) - j;
                                     }
                                     if (mbThreaded) {
                                         if (*pc->pNextDue > e->nextTime) {
@@ -631,13 +478,13 @@ int CallbackProcessor::Run(void* ctx)
                     }
                 }
             }
-            ((EA::Thread::Mutex*)&mMutex)->Unlock();
+            mMutex.Unlock();
             if (!mbThreaded) {
                 break;
             }
             int sleepMs = 0x7fffffff;
             if (mEntries.b != mEntries.e) {
-                int el = (int)((EA::Stopwatch*)mpStopwatch)->GetElapsedTime();
+                int el = (int)mpStopwatch->GetElapsedTime();
                 int b = (int)((float)(mNextDue1 - el) * mfScale);
                 int a = mNextDue0 - el;
                 int v = ::MinRef(b, a);
@@ -679,7 +526,7 @@ CallbackProcessor::~CallbackProcessor()
 }}  // namespace EA::CallbackSystem
 
 namespace EA { namespace CallbackSystem {
-static inline int GetAtomicValue_s0092_a5d0(int* p) { return _InterlockedExchangeAdd((long*)p, 0); }
+static inline int GetAtomicValue(int* p) { return _InterlockedExchangeAdd((long*)p, 0); }
 }}
 
 // @ 0x0092a5d0
@@ -721,7 +568,7 @@ bool CallbackProcessor::Add(Callback* cb, bool oneShot)
             nextDue = &mNextDue0;
             break;
         case 1:
-            now = GetAtomicValue_s0092_a5d0(mpCounterA);
+            now = GetAtomicValue(mpCounterA);
             nextDue = &mNextDue1;
             break;
         }
@@ -730,7 +577,7 @@ bool CallbackProcessor::Add(Callback* cb, bool oneShot)
         if (cb->mJitter) {
             _ReadWriteBarrier();
             const int jitter = cb->mJitter;
-            entry->nextTime += (int)((EA::Random::RandomLinearCongruential*)&mRandom)->RandomUint32Uniform(jitter * 2) - jitter;
+            entry->nextTime += (int)mRandom.RandomUint32Uniform(jitter * 2) - jitter;
         }
         if (mbThreaded && *nextDue < entry->nextTime)
             *nextDue = entry->nextTime;
@@ -738,13 +585,13 @@ bool CallbackProcessor::Add(Callback* cb, bool oneShot)
 
     if (mbThreaded) {
         if (!mpThread) {
-            mpThread = (EA::Thread::Thread_s0092_9a70*)FUN_00922bd0();
+            mpThread = (EA::Thread::Thread*)FUN_00922bd0();
             EA::Thread::ThreadParameters parameters;
             ((ThreadParametersInit_fn)&FUN_00922900)(&parameters);
             parameters.mpName = "CallbackProcessor";
             ((RetailThread*)mpThread)->Start2(this, 0, (const ThreadParameters_s00922500*)&parameters, (void*)FUN_00922930());
         } else if ((uint64_t)mpStopwatch->GetElapsedTime() > (uint32_t)mNextDue0
-                   || GetAtomicValue_s0092_a5d0(mpCounterA) > mNextDue1) {
+                   || GetAtomicValue(mpCounterA) > mNextDue1) {
             FUN_00922d10((void***)mpThread);
         }
     }
