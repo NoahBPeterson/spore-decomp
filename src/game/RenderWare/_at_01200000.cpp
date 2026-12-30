@@ -332,166 +332,129 @@ struct SegVolume {
 
 class cMultiBlender { public: unsigned char* FrameAt(unsigned int index); };   // 0x011fda50
 
-// Per-frame transform builder.  For every frame i < count (ctl+0x14) it builds the
-// local 4x4 R from the frame's quaternion + translation, composes M = R * state,
-// emits the upper three rows (12 floats) and then updates the state:
-//   mode 0: state = M      mode 1: pop state      mode 2: push state, state = M
-//   mode 3: state unchanged
-// The frame comes from Ctl::FrameAt (011fda50); the per-frame input matrix is the
-// 0x40-byte block at *a + i*0x40, *b is the per-frame mode-word array, and *d is
-// the 12-floats-per-frame output cursor.  The state stack is the retail 1007-float
-// frame buffer.
+// One row of a bone matrix, kept in a register.
+struct PoseRow
+{
+    __m128 mV;
+    __forceinline PoseRow() {}
+    __forceinline PoseRow(const PoseRow& other) : mV(other.mV) {}
+    __forceinline PoseRow(const __m128& v) : mV(v) {}
+    __forceinline PoseRow(float x, float y, float z, float w) { mV = _mm_set_ps(w, z, y, x); }
+    __forceinline PoseRow& operator=(const PoseRow& other) { mV = other.mV; return *this; }
+};
+
+// A bone's 4x4 transform, row vectors.
+struct BonePose
+{
+    PoseRow right, up, at, pos;
+    __forceinline BonePose() {}
+    __forceinline BonePose(const PoseRow& x, const PoseRow& y, const PoseRow& z, const PoseRow& w)
+        : right(x), up(y), at(z), pos(w) {}
+    __forceinline BonePose& operator=(const BonePose& other)
+    {
+        right.mV = other.right.mV;
+        up.mV = other.up.mV;
+        at.mV = other.at.mV;
+        pos.mV = other.pos.mV;
+        return *this;
+    }
+};
+
+struct BoneFrame { __m128 mRotation, mTranslation; };       // a quaternion and a position
+
+// The skinning matrix handed to the shader: the transform's columns, without the last one.
+struct SkinRow { float x, y, z, w; };
+struct SkinMatrix { SkinRow right, up, at; };
+
+// The floats of a vector, read through a copy in memory.
+struct PoseLanes
+{
+    __m128 mV;
+    __forceinline PoseLanes(const __m128& v) : mV(v) {}
+    __forceinline float operator[](int lane) const { return ((const float*)&mV)[lane]; }
+};
+
+static __forceinline __m128 MulAdd_bp(__m128 a, __m128 b, __m128 c) { return _mm_add_ps(_mm_mul_ps(a, b), c); }
+#define SPLAT_LANE_BP(v, lane) _mm_shuffle_ps(v, v, (lane) * 0x55)
+
+static __forceinline BonePose Multiply(const BonePose& a, const BonePose& b)
+{
+    BonePose product;
+    product.right.mV = MulAdd_bp(b.at.mV, SPLAT_LANE_BP(a.right.mV, 2),
+        MulAdd_bp(b.up.mV, SPLAT_LANE_BP(a.right.mV, 1), _mm_mul_ps(b.right.mV, SPLAT_LANE_BP(a.right.mV, 0))));
+    product.up.mV = MulAdd_bp(b.at.mV, SPLAT_LANE_BP(a.up.mV, 2),
+        MulAdd_bp(b.up.mV, SPLAT_LANE_BP(a.up.mV, 1), _mm_mul_ps(b.right.mV, SPLAT_LANE_BP(a.up.mV, 0))));
+    product.at.mV = MulAdd_bp(b.at.mV, SPLAT_LANE_BP(a.at.mV, 2),
+        MulAdd_bp(b.up.mV, SPLAT_LANE_BP(a.at.mV, 1), _mm_mul_ps(b.right.mV, SPLAT_LANE_BP(a.at.mV, 0))));
+    product.pos.mV = MulAdd_bp(b.pos.mV, _mm_set_ps1(1.0f), MulAdd_bp(b.at.mV, SPLAT_LANE_BP(a.pos.mV, 2),
+        MulAdd_bp(b.up.mV, SPLAT_LANE_BP(a.pos.mV, 1), _mm_mul_ps(b.right.mV, SPLAT_LANE_BP(a.pos.mV, 0)))));
+    return product;
+}
+
+// Builds the skinning matrices of a skeleton from its blended frames.  aIn: the inverse bind poses, bIn: one word per
+// bone whose low two bits say how the hierarchy goes on, ctlIn: the blender, outIn: the matrices to fill.
+//   0: the next bone hangs off this one     1: back to the last saved parent
+//   2: save the parent, then as 0           3: the next bone has the same parent
+// The stack of saved parents has no bounds check, in the original either.
 // @ 0x012010e0
 int FUN_012010e0(int* aIn, int* bIn, int ctlIn, int* outIn)
 {
-    int** a = (int**)aIn;
-    int** b = (int**)bIn;
-    void* ctl = (void*)ctlIn;
-    int** out = (int**)outIn;
-    const float kSqrt2 = 1.4142135381698608f;
-    // The retail body keeps the 4x4 state (rows at +0x30..+0x60), the 0.5/zero/sqrt2
-    // constant vectors (+0x90/+0x120/+0x130) and the push stack (base +0x220, growing up)
-    // in one 0x11d4-byte frame.  Mode 1 pops *below* the stack base, so an unbalanced mode
-    // stream reads whatever that frame holds: the 0xCC stack fill for the first levels,
-    // then the per-iteration Vw/v2 temporaries at +0x190/+0x1c0.  Model the frame
-    // byte-for-byte (extra 0xCC guard past the top) so those retail reads reproduce.
-    unsigned char frame[0x3200];
-    // Fill with the harness/original stack poison (0xCC bytes).  A plain memset would
-    // become a CRT import call the original never makes, so splat it with SSE stores.
-    {
-        union { uint32_t u; float f; } cc;
-        cc.u = 0xCCCCCCCCu;
-        __m128 fill = _mm_set1_ps(cc.f);
-        for (int k = 0; k < (int)sizeof(frame); k += 16)
-            _mm_storeu_ps((float *)(frame + k), fill);
-    }
-    float *S = (float *)(frame + 0x30);
-    _mm_storeu_ps((float *)(frame + 0x90), _mm_set1_ps(0.5f));
-    _mm_storeu_ps((float *)(frame + 0x120), _mm_setzero_ps());
-    _mm_storeu_ps((float *)(frame + 0x130), _mm_set1_ps(kSqrt2));
-    float *sp = (float *)(frame + 0x220);
-    for (int k = 0; k < 16; ++k)
-        S[k] = (k == 0 || k == 5 || k == 10) ? 1.0f : 0.0f;
-    float *dst = (float *)*out;
-    unsigned count = *(unsigned *)((char *)ctl + 0x14);
+    const BonePose* const& inverseBind = *(const BonePose**)aIn;
+    const unsigned* const& modes = *(const unsigned**)bIn;
+    BonePose stack[64];
+    BonePose parent;
+    parent = BonePose(PoseRow(1.0f, 0.0f, 0.0f, 0.0f), PoseRow(0.0f, 1.0f, 0.0f, 0.0f),
+                      PoseRow(0.0f, 0.0f, 1.0f, 0.0f), PoseRow(_mm_setzero_ps()));
+    BonePose* top = &stack[1];
+    SkinMatrix* out = *(SkinMatrix**)outIn;
+    const unsigned count = *(const unsigned*)((const char*)ctlIn + 0x14);
 
     for (unsigned i = 0; i < count; ++i)
     {
-        const float *f = (const float *)((cMultiBlender*)ctl)->FrameAt(i);
-        // The retail body computes (0 - q*)*q* + 0.5 with a real `subps 0, q`; under /fp:fast
-        // cl rewrites the scalar `0.0f - qx` into a sign-bit negate, which flips the sign of an
-        // input NaN (the frame stride is caller-controlled and may be misaligned, so q can be
-        // any bit pattern).  Subtract from a volatile zero so a real subtraction is emitted and
-        // the NaN result keeps the operand's sign, exactly like the original.
-        volatile float vzero = 0.0f;
-        float qx = f[0] * kSqrt2;
-        float qy = f[1] * kSqrt2;
-        float qz = f[2] * kSqrt2;
-        float qw = f[3] * kSqrt2;
-        float tx = f[4], ty = f[5], tz = f[6];
-        float xx = (vzero - qx) * qx + 0.5f;
-        float yy = (vzero - qy) * qy + 0.5f;
-        float zz = (vzero - qz) * qz + 0.5f;
-        float xyp = qx * qy + qw * qz;
-        float yzp = qy * qz + qw * qx;
-        float zxp = qz * qx + qw * qy;
-        float xym = qx * qy - qw * qz;
-        float yzm = qy * qz - qw * qx;
-        float zxm = qz * qx - qw * qy;
-        float d0 = xx + yy;
-        float d1 = yy + zz;
-        float d2 = zz + xx;
+        const BoneFrame* const frame = (const BoneFrame*)((cMultiBlender*)ctlIn)->FrameAt(i);
 
-        float M[16];
-        for (int j = 0; j < 4; ++j)
-        {
-            float s0 = S[j], s1 = S[4 + j], s2 = S[8 + j], s3 = S[12 + j];
-            M[0 + j]  = s2 * zxm + (s1 * xyp + s0 * d1);
-            M[4 + j]  = s2 * yzp + (s1 * d2  + s0 * xym);
-            M[8 + j]  = s2 * d0  + (s1 * yzm + s0 * zxp);
-            M[12 + j] = s3 + (s2 * tz + (s1 * ty + s0 * tx));
-        }
+        // The rotation matrix of the quaternion; q * sqrt(2) saves the factor 2 of every product.
+        const __m128 q = _mm_mul_ps(_mm_set_ps1(1.4142135381698608f), frame->mRotation);
+        const __m128 squares = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(_mm_setzero_ps(), q), q), _mm_set_ps1(0.5f));
+        const __m128 products = _mm_mul_ps(q, _mm_shuffle_ps(q, q, 0x09));                                    // xy yz zx
+        const __m128 wProducts = _mm_mul_ps(_mm_shuffle_ps(q, q, 0xff), _mm_shuffle_ps(q, q, 0x12));          // wz wx wy
+        const __m128 sum = _mm_add_ps(products, wProducts);
+        const __m128 difference = _mm_sub_ps(products, wProducts);
+        const __m128 diagonal = _mm_add_ps(squares, _mm_shuffle_ps(squares, squares, 0x09));
+        BonePose local;
+        local.right.mV = _mm_shuffle_ps(_mm_shuffle_ps(diagonal, sum, 0x01), difference, 0x28);
+        local.up.mV = _mm_shuffle_ps(_mm_shuffle_ps(difference, diagonal, 0x20), sum, 0x18);
+        local.at.mV = _mm_shuffle_ps(_mm_shuffle_ps(sum, difference, 0x12), diagonal, 0x08);
+        local.pos.mV = frame->mTranslation;
 
-        const float *P = (const float *)((const char *)*a + i * 0x40);
-        float p0 = P[0], p1 = P[1], p2 = P[2];
-        float p4 = P[4], p5 = P[5], p6 = P[6];
-        float p8 = P[8], p9 = P[9], p10 = P[10];
-        float p12 = P[12], p13 = P[13], p14 = P[14];
-        for (int j = 0; j < 3; ++j)
-        {
-            float m0 = M[0 + j], m1 = M[4 + j], m2 = M[8 + j], m3 = M[12 + j];
-            dst[4 * j + 0] = m2 * p2 + (m1 * p1 + m0 * p0);
-            dst[4 * j + 1] = m2 * p6 + (m1 * p5 + m0 * p4);
-            dst[4 * j + 2] = m2 * p10 + (m1 * p9 + m0 * p8);
-            dst[4 * j + 3] = m3 + (m2 * p14 + (m1 * p13 + m0 * p12));
-        }
+        const BonePose world = Multiply(local, parent);
+        const BonePose skin = Multiply(inverseBind[i], world);
+        out->right.x = PoseLanes(skin.right.mV)[0];
+        out->up.x = PoseLanes(skin.right.mV)[1];
+        out->at.x = PoseLanes(skin.right.mV)[2];
+        out->right.y = PoseLanes(skin.up.mV)[0];
+        out->up.y = PoseLanes(skin.up.mV)[1];
+        out->at.y = PoseLanes(skin.up.mV)[2];
+        out->right.z = PoseLanes(skin.at.mV)[0];
+        out->up.z = PoseLanes(skin.at.mV)[1];
+        out->at.z = PoseLanes(skin.at.mV)[2];
+        out->right.w = PoseLanes(skin.pos.mV)[0];
+        out->up.w = PoseLanes(skin.pos.mV)[1];
+        out->at.w = PoseLanes(skin.pos.mV)[2];
 
-        // Retail caches the four packed column products v0..v3 and Vw in the frame; a
-        // pop below the stack base can land on any of those slots.
-        float v0[4], v1[4], v2[4], v3[4];
-        for (int j = 0; j < 4; ++j)
+        switch (modes[i] & 3)
         {
-            float m0 = M[0 + j], m1 = M[4 + j], m2 = M[8 + j], m3 = M[12 + j];
-            v0[j] = m2 * p2 + (m1 * p1 + m0 * p0);
-            v1[j] = m2 * p6 + (m1 * p5 + m0 * p4);
-            v2[j] = m2 * p10 + (m1 * p9 + m0 * p8);
-            v3[j] = m3 + (m2 * p14 + (m1 * p13 + m0 * p12));
+        case 2:
+            *top++ = parent;
+            // fall through
+        case 0:
+            parent = world;
+            break;
+        case 1:
+            parent = *--top;
+            break;
         }
-        _mm_storeu_ps((float *)(frame + 0x190), _mm_loadu_ps(&M[12]));
-        _mm_storeu_ps((float *)(frame + 0x1c0), _mm_loadu_ps(v2));
-        _mm_storeu_ps((float *)(frame + 0x140), _mm_loadu_ps(v0));
-        _mm_storeu_ps((float *)(frame + 0x110), _mm_loadu_ps(v0));
-        _mm_storeu_ps((float *)(frame + 0x0b0), _mm_loadu_ps(v0));
-        _mm_storeu_ps((float *)(frame + 0x150), _mm_loadu_ps(v2));
-        _mm_storeu_ps((float *)(frame + 0x080), _mm_loadu_ps(v2));
-        _mm_storeu_ps((float *)(frame + 0x0a0), _mm_loadu_ps(v2));
-        _mm_storeu_ps((float *)(frame + 0x0d0), _mm_loadu_ps(v1));
-        _mm_storeu_ps((float *)(frame + 0x0f0), _mm_loadu_ps(v1));
-        _mm_storeu_ps((float *)(frame + 0x070), _mm_loadu_ps(v1));
-        _mm_storeu_ps((float *)(frame + 0x0c0), _mm_loadu_ps(v3));
-        _mm_storeu_ps((float *)(frame + 0x0e0), _mm_loadu_ps(v3));
-        _mm_storeu_ps((float *)(frame + 0x100), _mm_loadu_ps(v3));
-
-        unsigned mode = (*(const unsigned **)b)[i] & 3u;
-        if (mode == 1)
-        {
-            sp -= 16;
-            __m128 t0 = _mm_loadu_ps(sp);
-            __m128 t1 = _mm_loadu_ps(sp + 4);
-            __m128 t2 = _mm_loadu_ps(sp + 8);
-            __m128 t3 = _mm_loadu_ps(sp + 12);
-            _mm_storeu_ps(S, t0);
-            _mm_storeu_ps(S + 4, t1);
-            _mm_storeu_ps(S + 8, t2);
-            _mm_storeu_ps(S + 12, t3);
-        }
-        else
-        {
-            if (mode == 2)
-            {
-                __m128 t0 = _mm_loadu_ps(S);
-                __m128 t1 = _mm_loadu_ps(S + 4);
-                __m128 t2 = _mm_loadu_ps(S + 8);
-                __m128 t3 = _mm_loadu_ps(S + 12);
-                _mm_storeu_ps(sp, t0);
-                _mm_storeu_ps(sp + 4, t1);
-                _mm_storeu_ps(sp + 8, t2);
-                _mm_storeu_ps(sp + 12, t3);
-                sp += 16;
-            }
-            if (mode != 3)
-            {
-                __m128 t0 = _mm_loadu_ps(M);
-                __m128 t1 = _mm_loadu_ps(M + 4);
-                __m128 t2 = _mm_loadu_ps(M + 8);
-                __m128 t3 = _mm_loadu_ps(M + 12);
-                _mm_storeu_ps(S, t0);
-                _mm_storeu_ps(S + 4, t1);
-                _mm_storeu_ps(S + 8, t2);
-                _mm_storeu_ps(S + 12, t3);
-            }
-        }
-        dst += 12;
+        ++out;
     }
     return 1;
 }
