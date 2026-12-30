@@ -4648,136 +4648,167 @@ static void __stdcall IKContext_WriteParticles(IKContext* self, BodyStatic** ppB
 
 void __thiscall IKContext::WriteParticles(BodyStatic** ppBody) { IKContext_WriteParticles(this, ppBody); }
 
+// Values of the particle pass below.  The getters matter: they decide which components an inlined operator reads through
+// a copy, and with that the order of its operands.
+namespace ik_particles {
+struct Position {
+    float x, y, z;
+
+    Position(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Position(const Position& v) : x(v.x), y(v.y), z(v.z) {}
+    Position& operator=(const Position& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+};
+
+struct Orientation {
+    float x, y, z, w;
+
+    Orientation() {}
+    Orientation(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    Orientation(const Orientation& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    Orientation& operator=(const Orientation& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    float GetW() const { return w; }
+};
+
+struct BodyVector {
+    Body* mpBegin;
+    Body* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Body& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+
+inline Position operator+(const Position& a, const Position& b) { return Position(a.x + b.GetX(), a.y + b.GetY(), a.z + b.GetZ()); }
+inline Position operator-(const Position& a, const Position& b) { return Position(a.GetX() - b.GetX(), a.GetY() - b.GetY(), a.GetZ() - b.GetZ()); }
+inline Position operator*(const Position& a, float s) { return Position(a.x * s, a.y * s, a.z * s); }
+inline Orientation operator+(const Orientation& a, const Orientation& b) { return Orientation(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline Orientation operator-(const Orientation& a, const Orientation& b) { return Orientation(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+inline Orientation operator*(const Orientation& a, float s) { return Orientation(a.x * s, a.y * s, a.z * s, a.w * s); }
+inline float DotProduct(const Orientation& a, const Orientation& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+
+inline float LengthOf(Orientation q) { return (float)sqrt((double)(((q.w * q.w + q.x * q.x) + q.z * q.z) + q.y * q.y)); }
+
+struct UnitOrientation : Orientation {
+    UnitOrientation(const Orientation& q) : Orientation(q) {}
+    UnitOrientation& operator/=(float s) { s = 1.0f / s; x *= s; y *= s; z *= s; w *= s; return *this; }
+};
+
+// The same as checkerlib::Normalize (0x0099cae0, animation.cpp), inlined here.
+inline Orientation Normalize(const Orientation& q, float* pLength)
+{
+    UnitOrientation result = q;
+    const float length = LengthOf(result);
+    if (pLength)
+        *pLength = length;
+    if (length != 0.0f)
+        result /= length;
+    return result;
+}
+
+// a + b with b flipped into the hemisphere of a (b and -b are the same rotation).
+inline Orientation QuaternionAddAligned(const Orientation& a, const Orientation& b)
+{
+    if (DotProduct(a, b) < 0.0f)
+        return a - b;
+    return a + b;
+}
+
+// The product a * b (the same as 0x0099c0b0, animation.cpp).  The three differ only in the components they read through
+// a getter.
+inline Orientation QuatMultiply(const Orientation& a, const Orientation& b)
+{
+    return Orientation(b.x * a.GetW() + a.x * b.w - b.y * a.z + b.z * a.y,
+                       a.z * b.x + b.y * a.GetW() + a.y * b.w - b.z * a.x,
+                       a.z * b.w - a.y * b.x + b.z * a.GetW() + b.y * a.x,
+                       a.GetW() * b.w - b.x * a.x - a.y * b.y - b.z * a.z);
+}
+inline Orientation TurnBy(const Orientation& a, const Orientation& b)
+{
+    Orientation q;
+    q.x = b.x * a.w + a.x * b.GetW() - b.y * a.z + b.z * a.y;
+    q.y = a.z * b.x + b.y * a.w + a.y * b.GetW() - b.z * a.x;
+    q.z = a.z * b.GetW() - a.y * b.x + b.z * a.w + b.y * a.x;
+    q.w = a.w * b.GetW() - b.x * a.x - a.y * b.y - b.z * a.z;
+    return q;
+}
+inline Orientation GoalOrientation(const Orientation& a, const Orientation& b)
+{
+    return Orientation(b.x * a.w + a.x * b.GetW() - b.y * a.GetZ() + b.z * a.GetY(),
+                       a.GetZ() * b.x + b.y * a.w + a.GetY() * b.GetW() - b.z * a.x,
+                       a.GetZ() * b.GetW() - a.GetY() * b.x + b.z * a.w + b.y * a.x,
+                       a.w * b.GetW() - b.x * a.x - a.GetY() * b.y - b.z * a.GetZ());
+}
+
+// v turned by the unit quaternion q (the same as 0x0099c1a0, animation.cpp).
+inline Position Rotate(const Orientation& q, const Position& v)
+{
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return Position(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                    2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                    2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+} // namespace ik_particles
+
+// After the children of the root have been solved: every body without a goal of its own takes its orientation from its
+// parent (solve mode 0: rigidly, 2: blended with its last one) and its position from that.
 // @ 0x009f2a00
 void __stdcall IKSolveParticles(IKContext* ctx, Body* root)
 {
-    uint32_t count = root->static_data->num_children;
+    using namespace ik_particles;
+
+    const uint32_t count = root->static_data->num_children;
     for (uint32_t i = 0; i < count; i++)
-        ctx->Update(&ctx->creature->bodies[root->static_data->first_child_bidx + i]);
+        ctx->Update(&((BodyVector&)ctx->creature->bodies)[root->static_data->first_child_bidx + i]);
 
-    unsigned int n = (unsigned int)(ctx->creature->bodiesEnd - ctx->creature->bodies);
-    if (n <= 1)
-        return;
-    n -= 1;
-    Body* P = ctx->creature->bodies + 1;
-    do {
-        if ((P->goal_mode & 7) == 4) {
-            BodyStatic* bone = P->static_data;
-            Body* Q = P->parent;
-            int mode = P->solveMode;
-            bool compute = true;
-            if (mode == 0) {
-                if (g_holdEnabled != 0 && ctx->creature->hold != 0) {
-                    P->holdCount++;
-                    compute = false;
+    const uint32_t n = ((BodyVector&)ctx->creature->bodies).size();
+    for (uint32_t i = 1; i < n; ++i) {
+        Body& body = ((BodyVector&)ctx->creature->bodies)[i];
+        if ((body.goal_mode & 7) == 4) {
+            const Body* const parent = body.parent;
+            switch (body.solveMode) {
+            case 0:
+                if (g_holdEnabled != 0 && ctx->creature->hold) {
+                    ++body.holdCount;
                 } else {
-                    float b0 = bone->restRelQ[0], b1 = bone->restRelQ[1], b2 = bone->restRelQ[2], b3 = bone->restRelQ[3];
-                    float q0 = Q->quat.x, q1 = Q->quat.y, q2 = Q->quat.z, q3 = Q->quat.w;
-                    float r0 = ((q0 * b3 + b0 * q3) - q2 * b1) + q1 * b2;
-                    float r1 = ((q1 * b3 + q2 * b0) + b1 * q3) - b2 * q0;
-                    float r2 = ((q2 * b3 - q1 * b0) + b1 * q0) + b2 * q3;
-                    float r3 = ((b3 * q3 - q0 * b0) - q1 * b1) - b2 * q2;
-                    P->quat.w = r3;
-                    P->quat.x = r0;
-                    P->quat.y = r1;
-                    P->quat.z = r2;
-                    P->holdCount = 0;
+                    (Orientation&)body.quat = QuatMultiply((const Orientation&)parent->quat, (const Orientation&)body.static_data->restRelQ);
+                    body.holdCount = 0;
                 }
-            } else if (mode == 2) {
-                float b0 = bone->restRelQ[0], b1 = bone->restRelQ[1], b2 = bone->restRelQ[2], b3 = bone->restRelQ[3];
-                float q0 = Q->quat.x, q1 = Q->quat.y, q2 = Q->quat.z, q3 = Q->quat.w;
-                if (g_blend <= 0.0f) {
-                    float r0 = ((b0 * q3 + q0 * b3) - b1 * q2) + b2 * q1;
-                    float r1 = ((q2 * b0 + b1 * q3) + q1 * b3) - b2 * q0;
-                    float r2 = ((q2 * b3 - q1 * b0) + b2 * q3) + b1 * q0;
-                    float r3 = ((q3 * b3 - b0 * q0) - q1 * b1) - b2 * q2;
-                    P->quat.w = r3;
-                    P->quat.x = r0;
-                    P->quat.y = r1;
-                    P->quat.z = r2;
+                break;
+            case 2:
+                if (g_blend > 0.0f) {
+                    const float goalWeight = 1.0f - g_blend;
+                    (Orientation&)body.quat = Normalize(
+                        QuaternionAddAligned((const Orientation&)body.quat * g_blend,
+                                             GoalOrientation((const Orientation&)parent->quat, (const Orientation&)body.static_data->restRelQ) * goalWeight),
+                        0);
                 } else {
-                    float s = 1.0f - g_blend;
-                    float n1 = (((b3 * q1 + q3 * b1) + q2 * b0) - q0 * b2) * s;
-                    float n2 = (((q2 * b3 - b0 * q1) + q0 * b1) + q3 * b2) * s;
-                    float n3 = (((q3 * b3 - b0 * q0) - q1 * b1) - q2 * b2) * s;
-                    float n0 = (((b0 * q3 + q0 * b3) - q2 * b1) + b2 * q1) * s;
-                    float p0 = P->quat.x * g_blend;
-                    float p1 = P->quat.y * g_blend;
-                    float p2 = P->quat.z * g_blend;
-                    float p3 = P->quat.w * g_blend;
-                    if (0.0f <= ((p0 * n0 + p3 * n3) + p2 * n2) + p1 * n1) {
-                        p2 = p2 + n2;
-                        p3 = p3 + n3;
-                        p0 = p0 + n0;
-                        p1 = p1 + n1;
-                    } else {
-                        p2 = p2 - n2;
-                        p3 = p3 - n3;
-                        p0 = p0 - n0;
-                        p1 = p1 - n1;
-                    }
-                    float len = sqrtf(p1 * p1 + (p2 * p2 + (p3 * p3 + p0 * p0)));
-                    if (len != 0.0f) {
-                        len = 1.0f / len;
-                        p0 = len * p0;
-                        p1 = p1 * len;
-                        p2 = p2 * len;
-                        p3 = p3 * len;
-                    }
-                    P->quat.x = p0;
-                    P->quat.y = p1;
-                    P->quat.z = p2;
-                    P->quat.w = p3;
+                    (Orientation&)body.quat = TurnBy((const Orientation&)parent->quat, (const Orientation&)body.static_data->restRelQ);
                 }
-                P->holdCount = 0;
+                body.holdCount = 0;
+                break;
             }
-            if (compute && P->holdCount == 0) {
-                BodyStatic* body = P->static_data;
-                Creature* w = ctx->creature;
-                float dt = w->scale;
-                float q3 = Q->quat.w;
-                float q1 = Q->quat.y;
-                float vx = body->local_pos.x * dt;
-                float vy = body->local_pos.y * dt;
-                float vz = body->local_pos.z * dt;
-                float q0 = Q->quat.x;
-                float q2 = Q->quat.z;
-                float px = Q->pivotPos.x;
-                float py = Q->pivotPos.y;
-                P->pos.z = Q->pivotPos.z +
-                    ((((-(q1 * q1) + -(q0 * q0)) * vz + (q2 * q1 + q0 * q3) * vy) +
-                      (q2 * q0 - q1 * q3) * vx) * 2.0f + vz);
-                P->pos.y = py + ((((-(q2 * q2) + -(q0 * q0)) * vy + (q2 * q1 - q0 * q3) * vz) +
-                                   (q1 * q0 + q2 * q3) * vx) * 2.0f + vy);
-                P->pos.x = ((((q2 * q0 + q1 * q3) * vz + (q1 * q0 - q2 * q3) * vy) +
-                              (-(q2 * q2) + -(q1 * q1)) * vx) * 2.0f + vx) + px;
-
-                body = P->static_data;
-                float dt2 = w->scale;
-                float s3 = P->quat.w;
-                float s1 = P->quat.y;
-                float wx = body->offset.x * dt2;
-                float wy = body->offset.y * dt2;
-                float wz = body->offset.z * dt2;
-                float s0 = P->quat.x;
-                float s2 = P->quat.z;
-                P->pivotPos.x = P->pos.x -
-                    ((((s2 * s0 + s1 * s3) * wz + (s1 * s0 - s2 * s3) * wy) +
-                      (-(s2 * s2) + -(s1 * s1)) * wx) * 2.0f + wx);
-                P->pivotPos.y = P->pos.y -
-                    ((((-(s2 * s2) + -(s0 * s0)) * wy + (s2 * s1 - s0 * s3) * wz) +
-                      (s1 * s0 + s2 * s3) * wx) * 2.0f + wy);
-                P->pivotPos.z = P->pos.z -
-                    ((((-(s1 * s1) + -(s0 * s0)) * wz + (s2 * s1 + s0 * s3) * wy) +
-                      (s2 * s0 - s1 * s3) * wx) * 2.0f + wz);
-                P->dirty = 1;
+            if (body.holdCount == 0) {
+                (Position&)body.pos = (const Position&)parent->pivotPos
+                    + Rotate((const Orientation&)parent->quat, (const Position&)body.static_data->local_pos * ctx->creature->scale);
+                (Position&)body.pivotPos = (const Position&)body.pos
+                    - Rotate((const Orientation&)body.quat, (const Position&)body.static_data->offset * ctx->creature->scale);
+                body.dirty = 1;
             }
         } else {
-            P->holdCount = 0;
+            body.holdCount = 0;
         }
-        ++P;
-        n -= 1;
-    } while (n != 0);
+    }
 }
 
 #include <math.h>
