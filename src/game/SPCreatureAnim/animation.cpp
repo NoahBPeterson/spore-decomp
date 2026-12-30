@@ -2309,6 +2309,7 @@ AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
     }
     cursor += groupCount * 4;
 
+    uint32_t kept = 0;
     for (uint32_t j = 0; j < groupCount; ++j) {
         const AnimGroup* const from = src->groups[groupIdx[j]];
         dst->groups[j] = (AnimGroup*)cursor;
@@ -2324,7 +2325,7 @@ AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
         *fixup++ = block.OffsetOf(&group->channels);
         cursor += 0xe4;
         group->channels = (AnimChannel_s0099_f0b0*)cursor;
-        uint32_t kept = 0;
+        kept = 0;
         uint32_t stride = 0;
         uint32_t channelIdx[9];
         for (uint32_t c = 0, count = from->channelCount; c < count; ++c) {
