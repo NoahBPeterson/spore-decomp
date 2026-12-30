@@ -5179,6 +5179,11 @@ void cTerrainEditor_s00f4_baa0::ApplyGlobalBrush(SP::cBrushTextureInfo* texInfo,
     }
 }
 
+struct FacePolys : RibbonPolyVector {
+    FacePolys() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~FacePolys() { mAllocator.deallocate(mpBegin, 0); }
+};
+
 // @ 0x00f6e120
 void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int numPolys, const SP::cRibbonBrushPoly* polys, int extra)
 {
@@ -5186,12 +5191,7 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
     target->mHeight = 0x200;
     target->mDepth = 0x200;
 
-    RibbonPolyVector faces[6];
-    for (int i = 0; i < 6; i++) {
-        faces[i].mpBegin = 0;
-        faces[i].mpEnd = 0;
-        faces[i].mpCapacity = 0;
-    }
+    FacePolys faces[6];
     AABox bounds[6];
     memset(bounds, 0, sizeof(bounds));
 
@@ -5241,8 +5241,8 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             RibbonPolyVector& polysOnFace = faces[face];
             if (polysOnFace.mpEnd < polysOnFace.mpCapacity) {
                 SP::cRibbonBrushPoly* p = polysOnFace.mpEnd++;
-                if (p != 0) {   // the null test of placement new
-                    const int count = out.mNumVertices;
+                if (p != 0) {
+                    p->mNumVertices = out.mNumVertices;
                     SP::cBrushVertex* const to = p->mVertices;
                     const SP::cBrushVertex* const from = out.mVertices;
                     for (int i = 0; i < 16; i++) {
@@ -5255,7 +5255,6 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
                         d.mIntensity = from[i].mIntensity;
                         d.mSize = from[i].mSize;
                     }
-                    p->mNumVertices = count;
                 }
             } else {
                 polysOnFace.DoInsertValue(polysOnFace.mpEnd, out);
@@ -5265,18 +5264,13 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
 
     for (int face = 0; face < 6; face++) {
         if (!faces[face].empty()) {
-            const AABox& b = bounds[face];
             EA::RectT<float> r;
-            r.mLeft = b.mMin.x;
-            r.mTop = b.mMin.y;
-            r.mRight = b.mMax.x;
-            r.mBottom = b.mMax.y;
+            r.mLeft = bounds[face].mMin.x;
+            r.mTop = bounds[face].mMin.y;
+            r.mRight = bounds[face].mMax.x;
+            r.mBottom = bounds[face].mMax.y;
             RenderFace(&faces[face], face, target, arg, &r, true, extra);
         }
-    }
-    for (int i = 0; i < 6; i++) {
-        if (faces[i].mpBegin)
-            faces[i].mAllocator.deallocate(faces[i].mpBegin, 0);
     }
 }
 
