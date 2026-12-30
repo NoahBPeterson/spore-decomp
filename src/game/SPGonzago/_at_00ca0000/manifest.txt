@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00ca0000.cpp  ?ApplyFacing@cFlyingLocomotion_s00caf650@@QAEXPAUcCreatureFlyer_s00caf650@@ABUcSPVector3@@M@Z  00caf650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
