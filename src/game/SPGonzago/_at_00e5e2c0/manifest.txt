@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00e5e2c0.cpp  ?sUpdateTileBackground@SP@@YAXABIMH@Z  00e5e2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e5e2c0.cpp  ?GridPopulate@SP@@YAXPBUcLevelGrid@1@H@Z  00e7c6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

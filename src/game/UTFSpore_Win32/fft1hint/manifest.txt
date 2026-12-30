@@ -8,3 +8,4 @@
 ../src/game/UTFSpore_Win32/fft1hint.cpp  ?DoVStrokes@@YAXPAUFFT1HintClass@@HHPAFPAHH@Z  008a8180  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fft1hint.cpp  ?SetInterpolation@@YAXPAUFFT1HintClass@@@Z  008a7e30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fft1hint.cpp  ?ApplyHints_FFT1HintClass@@YAXPAUFFT1HintClass@@FFPAUGlyphClass@@@Z  008a8880  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/fft1hint.cpp  ?SetupGlobalHints@@YAXPAUFFT1HintClass@@HHHHPAHHH11HH@Z  008abc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

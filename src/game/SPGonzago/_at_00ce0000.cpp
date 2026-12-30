@@ -345,7 +345,7 @@ struct VecObj18_s00cee7e0 {
 
 struct RefT_s00cee820 { void FUN_00c36230(void* o); };
 
-struct City_s00bd_7d00 { float FUN_00bd7d00(); };
+struct City_s00bd_7d00 { float GetHappiness(); };
 
 struct RelBook {
     int GetRelLevel(unsigned int a, unsigned int b, int c);
@@ -735,7 +735,7 @@ void __stdcall FUN_00cee920(void *obj, void *arg2, float c, void *arg4, float *o
     (void)arg2;
     (void)arg4;
 
-    f = (float)(((City_s00bd_7d00*)obj)->FUN_00bd7d00() * g_13eb960 - g_1471064);
+    f = (float)(((City_s00bd_7d00*)obj)->GetHappiness() * g_13eb960 - g_1471064);
     v = (c - f * 0.5f) - g_169cc1c;
     *out = v;
     v = *out * g_169cc1c;
@@ -850,7 +850,7 @@ int cCityPacing::GetSecondsToNextCity(int)
 // @ 0x00ceed50
 void __fastcall FUN_00ceed50(void *self, void *edx, void *a, int *out)
 {
-    float x = (float)((City_s00bd_7d00*)a)->FUN_00bd7d00() * 0.01f;
+    float x = (float)((City_s00bd_7d00*)a)->GetHappiness() * 0.01f;
     float r = (float)SP::sMathRandom.RandomDoubleUniform();
     if (r < pow((double)x, 3.0) + 0.2)
         *out = 1;

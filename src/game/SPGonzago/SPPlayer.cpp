@@ -327,7 +327,7 @@ public:
     uint8_t mPad00[0x84];                       // +0x00
     uint32_t mn84;                              // +0x84
     void FUN_00c322f0(uint32_t nArg);           // 0x00c322f0
-    void FUN_00c313a0(bool nArg);               // 0x00c313a0
+    void SetOpenToTrades(bool nArg);               // 0x00c313a0
 };
 class cMessageServer {
 public:
@@ -5426,7 +5426,7 @@ void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
         if ((uint32_t)((SP::cGameNounManager*)pObj)->GetAvatar() != SP::GetPlayerEmpireID()) {
             cEmpire_s00c7_93e0* pEmpire = GetEmpireOf(pObj);
             if (pEmpire != 0 && !((cHashTableD*)this)->Contains(0x5f1f0ca))
-                pEmpire->FUN_00c313a0(true);
+                pEmpire->SetOpenToTrades(true);
         }
     }
 

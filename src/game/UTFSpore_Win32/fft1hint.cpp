@@ -1206,7 +1206,7 @@ void Delete_FFT1HintClass(FFT1HintClass* h)
 }
 
 // @ 0x008a9220
-void SetupInput(FFT1HintClass* h)
+static void SetupInput(FFT1HintClass* h)
 {
     tsiMemObject* mem;
     int i;
@@ -1364,115 +1364,107 @@ void SetupInput(FFT1HintClass* h)
 }
 
 // @ 0x008abc50
-void SetupGlobalHints(FFT1HintClass* h, int numBlue, int* blueVals, int blueFuzz,
-                      int blueScale, int blueShift, int* stds, int* stems,
-                      int numStems, int refHV, int nSnap, int* snapVals,
-                      int nSnap2, int* snapVals2)
+void SetupGlobalHints(FFT1HintClass* h, int numBlueValues, int blueFuzz, int blueScale, int blueShift,
+                      int* blueValues, int stdVW, int stdHW, int* stemSnapV, int* stemSnapH,
+                      int numStemSnapV, int numStemSnapH)
 {
     int i;
+    int j;
+    int n;
+    int numZones;
+    int swapped;
 
-    h->numBlueValues = numBlue;
-    h->bluevalues[0] = blueVals[0];
-    h->bluevalues[1] = blueVals[1];
+    h->numBlueValues = numBlueValues;
     h->BlueFuzz = blueFuzz;
     h->BlueScale = blueScale;
     h->BlueShift = blueShift;
     h->BlueShiftPix = util_FixMul(blueShift, h->yScale);
 
-    for (i = 0; i < numBlue; i++)
-        h->bluevalues[i] = blueVals[i];
+    for (i = 0; i < numBlueValues; i++)
+        h->bluevalues[i] = blueValues[i];
 
-    int numZones = numBlue >> 1;
-    for (i = 0; i < numBlue; i += 2) {
-        short lo = (i == 0) ? 0 : (short)h->bluevalues[i];
-        h->pBlueZones[i / 2].maxPix = util_FixMul((int)lo, h->yScale);
-        h->pBlueZones[i / 2].minPix =
-            util_FixMul((int)(short)(h->bluevalues[i] - h->BlueFuzz), h->yScale);
-        h->pBlueZones[i / 2].refPix =
-            util_FixMul((int)(short)(h->bluevalues[i + 1] + h->BlueFuzz), h->yScale);
+    // Each pair of blue values is one zone; the first is the baseline zone, whose reference is 0.
+    numZones = numBlueValues >> 1;
+    for (j = 0, n = 0; j < numBlueValues; j += 2, n++) {
+        short orus = (j == 0) ? 0 : (short)h->bluevalues[j];
+        h->pBlueZones[n].refPix = util_FixMul(orus, h->yScale);
+        orus = (short)(h->bluevalues[j] - h->BlueFuzz);
+        h->pBlueZones[n].minPix = util_FixMul(orus, h->yScale);
+        orus = (short)(h->bluevalues[j + 1] + h->BlueFuzz);
+        h->pBlueZones[n].maxPix = util_FixMul(orus, h->yScale);
     }
 
-    // Bubble-sort the zones by minPix.
-    int k = numZones - 2;
-    bool swapped;
+    // Bubble-sort the zones by their lower edge.
     do {
-        swapped = false;
-        for (int j = k; j >= 0; j--) {
-            blueZone_tag* z = &h->pBlueZones[j];
-            if (z[1].minPix < z[0].minPix) {
-                int lo1 = z[0].minPix, hi1 = z[0].maxPix, rf1 = z[0].refPix;
-                z[0] = z[1];
-                z[1].minPix = lo1;
-                z[1].maxPix = hi1;
-                z[1].refPix = rf1;
-                swapped = true;
+        swapped = 0;
+        for (j = numZones - 2; j >= 0; j--) {
+            if (h->pBlueZones[j].minPix > h->pBlueZones[j + 1].minPix) {
+                swapped = 1;
+                blueZone_tag zone = h->pBlueZones[j];
+                h->pBlueZones[j] = h->pBlueZones[j + 1];
+                h->pBlueZones[j + 1] = zone;
             }
         }
     } while (swapped);
 
-    // Shrink each zone to a pixel (a "TCB") when vertical strict zones are on.
+    // Widen the zones by up to a quarter pixel (26.6) without letting neighbours overlap.
     if (h->num_tcb > 0 && numZones > 0) {
-        int lim = h->pBlueZones[0].maxPix - 0x10;
-        if (h->pBlueZones[0].minPix > lim)
-            h->pBlueZones[0].minPix = lim;
-        for (int j = 1; j < numZones; j++) {
-            blueZone_tag* z = &h->pBlueZones[j];
-            int mid = (z->minPix + z->refPix) >> 1;
-            int a0 = z->maxPix + 0x10;
-            if (a0 > mid) a0 = mid;
-            if (z->minPix < a0) z->minPix = a0;
-            int a1 = z->refPix - 0x10;
-            if (a1 < mid) a1 = mid;
-            if (z->refPix > a1) z->refPix = a1;
+        int limit = h->pBlueZones[0].refPix - 0x10;
+        if (h->pBlueZones[0].minPix > limit)
+            h->pBlueZones[0].minPix = limit;
+        for (i = 1; i < numZones; i++) {
+            int mid = (h->pBlueZones[i].minPix + h->pBlueZones[i - 1].maxPix) >> 1;
+            int edge = h->pBlueZones[i - 1].refPix + 0x10;
+            if (edge > mid)
+                edge = mid;
+            if (h->pBlueZones[i - 1].maxPix < edge)
+                h->pBlueZones[i - 1].maxPix = edge;
+            edge = h->pBlueZones[i].refPix - 0x10;
+            if (edge < mid)
+                edge = mid;
+            if (h->pBlueZones[i].minPix > edge)
+                h->pBlueZones[i].minPix = edge;
         }
-        int a2 = h->pBlueZones[numZones].minPix + 0x10;
-        if (h->pBlueZones[numZones].maxPix < a2)
-            h->pBlueZones[numZones].maxPix = a2;
+        if (h->pBlueZones[numZones - 1].maxPix < h->pBlueZones[numZones - 1].refPix + 0x10)
+            h->pBlueZones[numZones - 1].maxPix = h->pBlueZones[numZones - 1].refPix + 0x10;
     }
 
-    // Bubble-sort again (the snap above can reorder neighbours).
+    // Sort again: the edges may have moved.
     do {
-        swapped = false;
-        for (int j = k; j >= 0; j--) {
-            blueZone_tag* z = &h->pBlueZones[j];
-            if (z[1].minPix < z[0].minPix) {
-                int lo1 = z[0].minPix, hi1 = z[0].maxPix, rf1 = z[0].refPix;
-                z[0] = z[1];
-                z[1].minPix = lo1;
-                z[1].maxPix = hi1;
-                z[1].refPix = rf1;
-                swapped = true;
+        swapped = 0;
+        for (j = numZones - 2; j >= 0; j--) {
+            if (h->pBlueZones[j].minPix > h->pBlueZones[j + 1].minPix) {
+                swapped = 1;
+                blueZone_tag zone = h->pBlueZones[j];
+                h->pBlueZones[j] = h->pBlueZones[j + 1];
+                h->pBlueZones[j + 1] = zone;
             }
         }
     } while (swapped);
 
     if (h->num_tcb > 0)
-        h->suppressOvershoots = h->yPixelsPerEm - h->BlueScale < 0;
+        h->suppressOvershoots = h->yPixelsPerEm < h->BlueScale;
     else
-        h->suppressOvershoots =
-            h->yPixelsPerEm - util_FixMul(h->BlueScale, h->upem) < 0;
+        h->suppressOvershoots = h->yPixelsPerEm < util_FixMul(h->BlueScale, h->upem);
 
-    // Standard widths and snap zones.
-    if (nSnap < 1) {
+    if (numStemSnapV > 0) {
+        for (j = 0; j < numStemSnapV; j++)
+            h->snapVWVals[j] = stemSnapV[j];
+        h->numSnapV = numStemSnapV;
+    } else {
         h->numSnapV = 0;
-    } else {
-        for (i = 0; i < nSnap; i++)
-            h->snapVWVals[i] = snapVals[i];
-        h->numSnapV = nSnap;
     }
-    if (nSnap2 < 1) {
+    if (numStemSnapH > 0) {
+        for (j = 0; j < numStemSnapH; j++)
+            h->snapHWVals[j] = stemSnapH[j];
+        h->numSnapH = numStemSnapH;
+    } else {
         h->numSnapH = 0;
-    } else {
-        for (i = 0; i < nSnap2; i++)
-            h->snapHWVals[i] = snapVals2[i];
-        h->numSnapH = nSnap2;
     }
-    h->StdHW = stds[0];
-    h->StdVW = stds[1];
+    h->StdHW = stdHW;
+    h->StdVW = stdVW;
 
-    SetupStemWeights(h, h->xScale, h->snapVWVals, h->numSnapV, stds[1],
-                     (int*)h->pSnapV, &h->numSnapVZones);
-    SetupStemWeights(h, h->yScale, h->snapHWVals, h->numSnapH, h->StdHW,
-                     (int*)h->pSnapH, &h->numSnapHZones);
+    SetupStemWeights(h, h->xScale, h->snapVWVals, h->numSnapV, h->StdVW, (int*)h->pSnapV, &h->numSnapVZones);
+    SetupStemWeights(h, h->yScale, h->snapHWVals, h->numSnapH, h->StdHW, (int*)h->pSnapH, &h->numSnapHZones);
     SetupInput(h);
 }

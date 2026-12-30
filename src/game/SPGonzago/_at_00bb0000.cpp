@@ -9944,7 +9944,7 @@ struct EVec { void Insert_33da0(void* position, unsigned int n, void* value); };
 struct FF359A0 { void Setup(void* star, unsigned char flag); };
 struct cPlanet_s00c8_30f0 { int GetTechLevel(); };
 extern "C" float __fastcall FUN_00c71d30(char* self, int edx_unused);
-struct CPlanet { void FUN_00c71da0(float f); };
+struct CPlanet { void SetWaterScore(float f); };
 struct cEntry20;
 template <class T> class cVector_s00c7_7380 { public: void Reserve(unsigned int count); };
 bool __stdcall AdvanceIndex(void* p);
@@ -9983,7 +9983,7 @@ namespace n00bb1340 { __forceinline void C_00c359a0::FUN_00c359a0(unsigned int a
 namespace n00bb0ca0 { __forceinline void Empire_s00bb0ca0::FUN_00c359a0(int a, int b) { ((::FF359A0*)this)->Setup((void*)a, (unsigned char)b); } }
 __forceinline int PlanetRec_bbe740::FUN_00c70e00() { return ((::cPlanet_s00c8_30f0*)this)->GetTechLevel(); }
 __forceinline float PlanetRecord::GetField64() { return ((float (__fastcall*)(void*))&::FUN_00c71d30)(this); }
-__forceinline void PlanetRecord::SetField64(float v) { ((::CPlanet*)this)->FUN_00c71da0(v); }
+__forceinline void PlanetRecord::SetField64(float v) { ((::CPlanet*)this)->SetWaterScore(v); }
 __forceinline void PlanetRec_bbe740::GetCities(CityVec_bbe740* out) { ((::PlanetCls*)this)->FUN_00c73520((void**)out); }
 __forceinline void* TObj::F_c745d0(int a, void* k) { ((::PlanetCls*)this)->FUN_00c745d0((char)a, k); return 0; }
 namespace n00bb5d80 { __forceinline void RowVec14::FUN_00c77a00(uint n) { ((::cVector_s00c7_7380<cEntry20>*)this)->Reserve(n); } }

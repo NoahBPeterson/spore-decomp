@@ -1,5 +1,4 @@
 01103670 271 havok-equivalent
-01103930 180 havok-equivalent
 01103a10 117 havok-equivalent
 01103aa0 67 havok-equivalent
 01103b50 88 havok-equivalent

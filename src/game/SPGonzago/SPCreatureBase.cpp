@@ -232,7 +232,7 @@ struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureA
     float FUN_00a049f0(int);  // 0x00a049f0
     bool IsPlayingInfinite(int);  // 0x00a04990
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
-    void FUN_00a047d0(unsigned char);  // 0x00a047d0
+    void Teleport(unsigned char);  // 0x00a047d0
 };
 namespace SP {
 class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
@@ -3394,7 +3394,7 @@ public:
     cVObj* FUN_00c1d400(u32 a, u32 b);
     cVObj* FUN_00c1d430(u32 a);
     cVObj* FUN_00c1d460(u32 a, u32 b);
-    i32    FUN_00c1d5e0(char a, u32 b, u32 c);
+    i32    ConditionalOverheadEffect(char a, u32 b, u32 c);
 
     // ---- helpers called on this ----
     void  SetStealthed(i32 a, i32 b);                     // 0x00c1aed0
@@ -4292,7 +4292,7 @@ public:
     bool  PostDataLoad(unsigned int nID);                // 0x00c22470
     float GetBaseMaxHitPoints();                         // 0x00c22720
     char  IsDefaultSpecies();                                // 0x00c22750
-    void  FUN_00c227c0();                                // 0x00c227c0
+    void  ResetGateIndex();                                // 0x00c227c0
     void  FUN_00c227f0(int x, int y, int z);            // 0x00c227f0
     int   FUN_00c22830(int nValue);                      // 0x00c22830
     void  FUN_00c22870();                                // 0x00c22870
@@ -11539,7 +11539,7 @@ bool SetSpatialObjectPosRotCallback(EA::COM::IUnknown32* object, rw::math::fpu::
             const HeldVector offset = Rotate(centre, *(const HeldMatrix*)rotation);
             const HeldVector& old = creature->mSpatial.GetPosition();
             creature->mSpatial.SetPosition(old - offset);
-            creature->mpAnimatedCreature->FUN_00a047d0(1);
+            creature->mpAnimatedCreature->Teleport(1);
         } else {
             if (spatial->GetModel()) {
                 spatial->GetModel()->mTransform.SetTranslation(place);
@@ -16969,7 +16969,7 @@ cVObj* cSPCreatureBase_s00c1_c9f0::FUN_00c1d460(u32 a, u32 b)
 }
 
 // @ 0x00c1d5e0
-i32 cSPCreatureBase_s00c1_c9f0::FUN_00c1d5e0(char a, u32 b, u32 c)
+i32 cSPCreatureBase_s00c1_c9f0::ConditionalOverheadEffect(char a, u32 b, u32 c)
 {
     if (a != 0) {
         cVObj* p = FUN_00c14e70(c);

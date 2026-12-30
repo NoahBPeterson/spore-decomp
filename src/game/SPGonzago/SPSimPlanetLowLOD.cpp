@@ -422,7 +422,7 @@ struct CS {
     void      FUN_00c7ead0(int* out);
     void      FUN_00c7e280(void* a);
     void      FUN_00c7e2f0(char b);
-    void      FUN_00c7e5d0(int planet, int face, int x, int y, CubeCellFn fn, int userData);
+    void      SafeFilter(int planet, int face, int x, int y, CubeCellFn fn, int userData);
     int FUN_00c7e370(int, int* key, int, int, int, int, int);   // 0x00c7e370
     void      FUN_00c7e780(int planet, CubeCellFn fn, int userData);
     bool      FUN_00c7e8f0(SP::cIObjectDatabaseOStream* s);
@@ -1026,7 +1026,7 @@ static inline CubeCell* GetWrappedCell(CubeCell* cells, int face, int x, int y)
 }
 
 // @ 0x00c7e5d0
-void CS::FUN_00c7e5d0(int planet, int face, int x, int y, CubeCellFn fn, int userData)
+void CS::SafeFilter(int planet, int face, int x, int y, CubeCellFn fn, int userData)
 {
     CubeCell* neighbours[4];
     neighbours[0] = GetWrappedCell(h.mCells, face, x + 1, y);
@@ -1065,12 +1065,12 @@ void CS::FUN_00c7e780(int planet, CubeCellFn fn, int userData)
             cell += 2;
         }
         for (int y = 1; y < 3; ++y) {
-            FUN_00c7e5d0(planet, face, 0, y, fn, userData);
-            FUN_00c7e5d0(planet, face, 3, y, fn, userData);
+            SafeFilter(planet, face, 0, y, fn, userData);
+            SafeFilter(planet, face, 3, y, fn, userData);
         }
         for (int x = 0; x < 4; ++x) {
-            FUN_00c7e5d0(planet, face, x, 0, fn, userData);
-            FUN_00c7e5d0(planet, face, x, 3, fn, userData);
+            SafeFilter(planet, face, x, 0, fn, userData);
+            SafeFilter(planet, face, x, 3, fn, userData);
         }
     }
 }
