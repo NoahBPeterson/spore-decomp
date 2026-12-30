@@ -126,14 +126,7 @@ namespace nSPCreatureAnim {
 struct TargetFrame {  // defined in SPCreatureAnim/creature.cpp
     void Set(float const*, float const*);  // 0x009b3920
 }; }
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
-    void FUN_009b8f40(float);  // 0x009b8f40
-    void FUN_009b8720(float);  // 0x009b8720
-    void FUN_009b8760(float);  // 0x009b8760
-    void FUN_009b8d50(float);  // 0x009b8d50
-    void FUN_009b8e40(float);  // 0x009b8e40
-}; }
+#include "nSPCreatureAnim/CreatureInstanceCallees.h"
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
@@ -2226,8 +2219,8 @@ struct QueuedBlender_s00a0_0980 {
     void Activate(uint idx, char force);         // 00a00d50 0x00a00d50
     void Deactivate(uint idx);                   // 00a00f10
     void FUN_00a00f90(AnimCommand* cmd, uint x); // 00a00f90 0x00a00f90
-    void UpdateCreatureBodies(uint a2, float a3, float a4, bool a5,
-                              uint a6, uint a7, float a8); // 00a010c0
+    void UpdateCreatureBodies(EA::Swarm::cIEffectsWorld* pWorld, float dt, float power, bool bSkipBodies,
+                              bool bBake, unsigned long eventMask, float distSq); // 00a010c0
     void FUN_00a01050(unsigned int);  // 0x00a01050
 };
 struct RefB;
@@ -7010,7 +7003,7 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
             const uint slot = *(uint*)&creature->slots[body];
             const AnimOffset offset(OffsetOf(cameraPos, *(const Vector3_s00a0_5c20*)((char*)creature->instance + 0x18)));
             void* const effectsWorld = mEffectsWorld;
-            ((QueuedBlender_s00a0_0980*)creature->blender)->UpdateCreatureBodies((uint)(size_t)effectsWorld, dt, easing, body == 0, w21(), slot, Length2(offset));
+            ((QueuedBlender_s00a0_0980*)creature->blender)->UpdateCreatureBodies((EA::Swarm::cIEffectsWorld*)effectsWorld, dt, easing, body == 0, w21(), slot, Length2(offset));
             if (creature->instance) {
                 RegisterCreature(creature);
                 FUN_00a04630((cAnimatingCreature_s00a0_3da0*)creature, bakeBlends, !IsBaked(creature, bakeMode));

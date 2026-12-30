@@ -73,7 +73,7 @@ void* __cdecl operator new(unsigned int, const char*, int, int, int, int);      
 void* __cdecl operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
-void __cdecl operator delete[](void* p);                                            // 0x00f47380
+void __cdecl operator delete[](void* p) throw();                                            // 0x00f47380
 void __cdecl operator delete(void* p, const char*, int, int, const char*, int);
 void __cdecl operator_delete__(void* p) throw();                                    // 0x00f47380
 
@@ -566,11 +566,11 @@ struct cFixedVec64 : IntVec {
         if (mpBegin && mpBegin != mpPool)
             operator delete[](mpBegin);
     }
-    void push_back(const int& v) {
+    __forceinline void push_back(const int* v) {
         if (mpEnd < mpCap)
-            ::new (mpEnd++) int(v);
+            ::new (mpEnd++) int(*v);
         else
-            DoPushBackAux((uint32_t*)mpEnd, (const uint32_t&)v);
+            DoPushBackAux((uint32_t*)mpEnd, *(const uint32_t*)v);
     }
 };
 
@@ -2622,6 +2622,46 @@ bool cModelAnim::AbilityMethodE(float* out)
     return true;
 }
 
+// Homogeneous point the skinning loop below accumulates per bone.
+struct cBlendVec4 {
+    float x, y, z, w;
+    __forceinline cBlendVec4() {}
+    __forceinline cBlendVec4(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+    __forceinline cBlendVec4& operator=(const cBlendVec4& o)
+    {
+        x = o.x;
+        y = o.y;
+        z = o.z;
+        w = o.w;
+        return *this;
+    }
+    __forceinline cSPVector3 XYZ() const
+    {
+        const float* const c = &x;
+        return cSPVector3(c[0], c[1], c[2]);
+    }
+};
+__forceinline cBlendVec4 operator+(cBlendVec4 a, cBlendVec4 b)
+{
+    return cBlendVec4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+}
+__forceinline cBlendVec4 operator*(const cBlendVec4& v, float s)
+{
+    return cBlendVec4(v.x * s, v.y * s, v.z * s, v.w * s);
+}
+// The bone's three rows, with (0, 0, 0, 1) as the fourth.
+__forceinline cBlendVec4 TransformPoint(const SP::cMDBoneTransform& m, const cSPVector3& v)
+{
+    const cBlendVec4 r0(m.m0.x, m.m0.y, m.m0.z, m.m0.w);
+    const cBlendVec4 r1(m.m1.x, m.m1.y, m.m1.z, m.m1.w);
+    const cBlendVec4 r2(m.m2.x, m.m2.y, m.m2.z, m.m2.w);
+    const cBlendVec4 result(r0.w + r0.z * v.z + r0.y * v.y + r0.x * v.x,
+                            r1.w + r1.z * v.z + r1.y * v.y + r1.x * v.x,
+                            r2.w + r2.z * v.z + r2.y * v.y + r2.x * v.x,
+                            v.x * 0.0f + v.y * 0.0f + v.z * 0.0f + 1.0f);
+    return result;
+}
+
 // @ 0x0073cdf0
 bool SP::cModelInstanceRetail::FillTransform(float* out)
 {
@@ -2653,52 +2693,18 @@ bool SP::cModelInstanceRetail::FillTransform(float* out)
         if (!q.Find(sv.pos, 3, i, 1, -1))
             return false;
 
+        cSPVector3& dst = ((cSPVector3*)out)[i];
         if (SkinCollect((cModelSet*)&q, i, (uint32_t*)sv.boneIdx, sv.weight)) {
-            int k = 0;
-            SP::cMDBoneTransform* bones = *((cBoneMatrixBlock*)mResourceInfo.a.mAlloc[1])->mpBindInfo->mBoneMatrices;
-            float zero = 0.0f;
-            struct Wrap4 { float v; };
-            Wrap4 m0z = { zero }, m0y = { zero }, m0w = { zero };
-            Wrap4 m1z = { zero }, m1y = { zero }, m1w = { zero };
-            Wrap4 m2z = { zero }, m2y = { zero }, m2w = { zero };
-            Wrap4 dw = { zero };
-            float ww = zero;
-            float ow;
-            cSPVector4 r(zero, zero, zero, zero);
-            if ((i & 0x100) != 0) {
-                ow = (sv.pos[0] + sv.pos[1] + sv.pos[2]) * zero + kOne;
-            } else {
-                ow = (sv.pos[0] + sv.pos[1] + sv.pos[2]) * zero + kOne;
+            cBlendVec4 blended(0.0f, 0.0f, 0.0f, 0.0f);
+            for (int k = 0; k < 4; ++k) {
+                const SP::cMDBoneTransform& bone =
+                    (*((cBoneMatrixBlock*)mResourceInfo.a.mAlloc[1])->mpBindInfo->mBoneMatrices)[sv.boneIdx[k]];
+                const float& weight = sv.weight[k];
+                blended = blended + TransformPoint(bone, *(cSPVector3*)sv.pos) * weight;
             }
-            do {
-                uint32_t idx = sv.boneIdx[k];
-                const SP::cMDBoneTransform& bm = bones[idx];
-                m0y.v = bm.m0.y; m0z.v = bm.m0.z; m0w.v = bm.m0.w;
-                m1y.v = bm.m1.y; m1z.v = bm.m1.z; m1w.v = bm.m1.w;
-                m2y.v = bm.m2.y; m2z.v = bm.m2.z; m2w.v = bm.m2.w;
-                float px0 = bm.m0.x * sv.pos[0];
-                float px1 = bm.m1.x * sv.pos[0];
-                float px2 = bm.m2.x * sv.pos[0];
-                float ox = ((sv.pos[1] * m0y.v + sv.pos[2] * m0z.v) + px0) + m0w.v;
-                float oy = ((sv.pos[1] * m1y.v + sv.pos[2] * m1z.v) + px1) + m1w.v;
-                float oz = ((sv.pos[1] * m2y.v + sv.pos[2] * m2z.v) + px2) + m2w.v;
-                ww = sv.weight[k];
-                float rx0 = r.x;
-                float dx = ox * ww;
-                float dy = oy * ww;
-                float dz = oz * ww;
-                dw.v = ow * ww;
-                float nx = dx + rx0;
-                float ny = r.y + dy;
-                float nz = r.z + dz;
-                r.x = nx;
-                r.y = ny;
-                r.z = nz;
-                *(volatile float*)&r.w = r.w + dw.v;
-            } while (++k < 4);
-            *(cSPVector3*)&out[3 * i] = cSPVector3(r.x, r.y, r.z);
+            dst = blended.XYZ();
         } else {
-            *(cSPVector3*)&out[3 * i] = *(cSPVector3*)sv.pos;
+            dst = *(cSPVector3*)sv.pos;
         }
     }
 
@@ -4559,25 +4565,27 @@ cRefPtr* cRefPairMap::GetOrAdd(const int* key)
 int SP::cModelAnimData::GetBoneParents(int* out)
 {
     if (mSkinBegin != mSkinEnd) {
-        cSkinBinding* m = &mSkinBegin[0];
-        if (m && m->mInfo && m->mInfo->mBoneInfo) {
+        cSkinBinding* m = mSkinBegin;
+        if (m->mInfo && m->mInfo->mBoneInfo) {
             cBoneInfo* info = m->mInfo->mBoneInfo;
             cFixedVec64 stack(1, -1);
-            int cur = -1;
-            for (int i = 0; i < info->mCount; i++) {
-                out[i] = cur;
-                switch (info->mFlags[i] & 3) {
-                case 0:
-                    cur = i;
-                    break;
-                case 1:
-                    cur = stack.mpEnd[-1];
-                    stack.mpEnd -= 1;
-                    break;
-                case 2:
-                    stack.push_back(cur);
-                    cur = i;
-                    break;
+            {
+                int cur = -1;
+                for (int i = 0; i < (int)info->mCount; i++) {
+                    out[i] = cur;
+                    switch (info->mFlags[i] & 3) {
+                    case 0:
+                        cur = i;
+                        break;
+                    case 1:
+                        cur = stack.mpEnd[-1];
+                        stack.mpEnd -= 1;
+                        break;
+                    case 2:
+                        stack.push_back(&cur);
+                        cur = i;
+                        break;
+                    }
                 }
             }
             return info->mCount;

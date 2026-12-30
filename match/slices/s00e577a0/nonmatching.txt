@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e582c0  n/a  SP::sUpdateHealthUI: complete/faithful (1129B energy/health interpolation lattice with Clamp01 and cell-axis placement); no compiled symbol of similar size (size-filtered); x87 clamp calls interleave with SSE compares and the register/schedule differ throughout.

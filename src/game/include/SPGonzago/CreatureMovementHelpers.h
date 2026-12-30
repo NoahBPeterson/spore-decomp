@@ -6,7 +6,7 @@ struct Vec3f;
 
 class cSPCreatureBase_s00c1_8b40 {
 public:
-    bool TryJumpToTarget(const Vec3f* origin, const Vec3f* target, int direction, float radius, bool force); // 0x00c190e0
+    bool TryJumpToTarget(int strength, const Vec3f* target, const Vec3f* velocity, float radius, bool force); // 0x00c190e0
 };
 
 struct cSPCreatureBase_s00c1_bad0 {

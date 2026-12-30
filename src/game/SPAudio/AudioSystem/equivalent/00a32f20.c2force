@@ -1,0 +1,4 @@
+# 0x00a32f20: c2's choices that make cl 15.00 build retail's bytes from AudioSystem.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+csplit ?Tick@System@SystemTick_00a32f20@@QAEXMM@Z tv1059
+corder ?Tick@System@SystemTick_00a32f20@@QAEXMM@Z _delta$59003 < _watch$ < _it$59019 < _now$78532 < _now$78555 < tv1031 < _found$59056 < _sound$59088 < _timer$58986 < _timer$59008

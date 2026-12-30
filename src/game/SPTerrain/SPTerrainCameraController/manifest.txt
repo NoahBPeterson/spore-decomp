@@ -3,7 +3,7 @@
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  @FUN_00b0f950@12  00b0f950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  @FUN_00b0f9a0@8  00b0f9a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?SetFloats5@cTerrainCameraController@SP@@QAEXMMMMM@Z  00b0f720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainCameraController.cpp  ?b0fae0@Spring1f@SP@@QAEXABM_N@Z  00b0fa70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainCameraController.cpp  ?Set@Spring1f@SP@@QAEXABM_N@Z  00b0fa70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?BezierEval@@YAMPAM000MM@Z  00b0fc40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10200@cTerrainCameraController_s00b1_0200@@QAEPAMXZ  00b10200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10260@cTerrainCameraController_s00b1_0200@@QAEPAMXZ  00b10260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

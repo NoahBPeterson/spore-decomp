@@ -10,7 +10,8 @@ struct hkLinearParametricCurve {
     virtual void getTangent(float t, hkVector4& out) const;    // 0x01095320 (slot 4)
     char pad0[4];
     float m08;                  // +0x08
-    char pad1[0x10 - 0x0c];
+    bool m_closedLoop;          // +0x0c
+    char pad1[0x10 - 0x0d];
     hkVector4 m_dirNotParallelToTangentAlongWholePath;  // +0x10
     hkVector4* mpPoints;        // +0x20
     int   mPointCount;          // +0x24

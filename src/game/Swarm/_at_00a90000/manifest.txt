@@ -64,3 +64,8 @@
 
 ../src/game/Swarm/_at_00a90000.cpp  ?SetParameter@SwarmEmitter@@QAE_NHPAMH@Z  00a9ca50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?SpawnA@cEmitter@@QAEXM@Z  00a96cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?StreamTrail@@YAXPAUcParticlesEffect@@PAUcITextureParticleRenderer@@PBE@Z  00a94fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?Stream_Quad@@YAXPAUcParticlesEffect@@PAUcITextureParticleRenderer@@PBE@Z  00a954b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?WriteParticleQuads@@YAXPAUcParticlesEffect@@PAUcITextureParticleRenderer@@PBE@Z  00a95d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?WriteParticleQuadsUV@@YAXPAUcParticlesEffect@@PAUcITextureParticleRenderer@@PBE@Z  00a96520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?InitParticle@ParticleEmitter_s00a9_ddd0@@QAE_NPAUParticle_s00a9_ddd0@@@Z  00a9ddd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

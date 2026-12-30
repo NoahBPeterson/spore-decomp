@@ -16,7 +16,7 @@ namespace SP { class cPropertyList; }
 
 namespace SP {
 
-// dev size 0x278 -> retail size 0x278 (re-laid from the PDB, unverified in retail)
+// dev size 0x278 -> retail size 0x2c0 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 8)
 struct cTerrainDistributeInfo : public EA::COM::IUnknown32 /* +0x0 */, public EA::RefCountTemplate<int> /* +0x4 */ {
  public:
@@ -24,10 +24,10 @@ struct cTerrainDistributeInfo : public EA::COM::IUnknown32 /* +0x0 */, public EA
     kMaxResourceIDs = 5,
   };
   struct cTypeInfo;
-  // dev size 0x38 -> retail size 0x38 (re-laid from the PDB, unverified in retail)
+  // dev size 0x38 -> retail size 0x40 (re-laid from the PDB, unverified in retail)
   struct cTypeInfo {
    public:
-    ~cTypeInfo();                                                          // dev only
+    ~cTypeInfo() {}                                                        // dev only
     SP::cTerrainDistributeInfo::cTypeInfo & operator=(SP::cTerrainDistributeInfo::cTypeInfo const &); // dev only
     cTypeInfo();                                                           // dev only
 
@@ -37,8 +37,9 @@ struct cTerrainDistributeInfo : public EA::COM::IUnknown32 /* +0x0 */, public EA
     float mMaxEmitMap;                                           // 0x008 relaid
     float mSpriteScale;                                          // 0x00c relaid
     unsigned __int64 mResourceIDs[5];                            // 0x010 relaid
+    int mModCount;                                               // 0x038 relaid
   };
-  // sizeof(cTypeInfo) expected 0x38 (unverified)
+  // sizeof(cTypeInfo) expected 0x40 (unverified)
 
   // vtable retail address unknown ({for `EA::COM::IUnknown32'} (retail vtable not located)): 4 retail slots, 4 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot)
@@ -56,13 +57,13 @@ struct cTerrainDistributeInfo : public EA::COM::IUnknown32 /* +0x0 */, public EA
 
  public:  // data (retail offsets)
   SP::cTerrainDistributeInfo::cTypeInfo mTypeInfo[9];          // 0x010 relaid
-  unsigned short* mTypeMapData;                                // 0x208 relaid
-  int mTypeMapSize;                                            // 0x20c relaid
-  int mTypeMapModCount;                                        // 0x210 relaid
-  EA::RectT<float> mTypeMapDirtyFaces[6];                      // 0x214 relaid
+  unsigned short* mTypeMapData;                                // 0x250 relaid
+  int mTypeMapSize;                                            // 0x254 relaid
+  int mTypeMapModCount;                                        // 0x258 relaid
+  EA::RectT<float> mTypeMapDirtyFaces[6];                      // 0x25c relaid
 };
 #pragma pack(pop)
-// sizeof(cTerrainDistributeInfo) expected 0x278 (unverified)
+// sizeof(cTerrainDistributeInfo) expected 0x2c0 (unverified)
 
 }  // namespace SP
 

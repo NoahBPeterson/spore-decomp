@@ -1054,7 +1054,6 @@ struct cSpatialProxy
 };
 Matrix33&   Matrix3FromQuaternion(Matrix33& out, const Quaternion& q);        // 0x0059c190
 Quaternion& QuaternionFromMatrix33(Quaternion& out, const Matrix33& m, float w); // 0x00472b80
-void        FUN_00b3d8d0(float* out, void* a, void* b, float x, float y, float z);
 void        FUN_00b3d8d0(cSPVector3* out, const cSPVector3& a, const cSPVector3& b, cSPVector3 c);
 bool        FUN_0059ab70(float* v);
 void        eastl_vector_insert(void* vec, void* pos, int size);              // 0x011e0744
@@ -5145,7 +5144,7 @@ struct PickHitVector {
     u32 mPad14;
     PickHit_s00b38e50 mBuffer[16];
 
-    PickHitVector() { mpPoolBegin = mBuffer; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
+    PickHitVector() { mpPoolBegin = mBuffer; mpBegin = mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
     ~PickHitVector() { if (mpBegin && mpBegin != mpPoolBegin) operator_delete_array(mpBegin); }
     u32 size() const { return (u32)(mpEnd - mpBegin); }
     PickHit_s00b38e50* begin() { return mpBegin; }
@@ -5176,8 +5175,8 @@ template <class T> struct AutoRefCount {
 struct cCamera;
 struct cCameraOwner { VP4 VP VP VP virtual cCamera* GetCamera(); };  // 0x1c
 struct cApp { VP16 VP4 virtual cCameraOwner* GetCameraManager(); };  // 0x50
-struct cModelManager_s00b38e50 { VP4 VP4 VP virtual u32 GetGroupIndex(u32 id, int b); };  // 0x28
-struct cLightingManager_s00b38e50 { VP16 VP16 VP16 VP virtual void SetRolloverLight(void* light); };  // 0xc8
+struct cModelManager_s00b38e50 { VP4 VP4 VP VP virtual u32 GetGroupIndex(u32 id, int b); };  // 0x28
+struct cLightingManager_s00b38e50 { VP16 VP16 VP16 VP VP virtual void SetRolloverLight(void* light); };  // 0xc8
 struct cEditorThing { VP16 VP16 VP4 VP4 VP VP VP virtual Model* GetModel(); };  // 0xac
 struct cScenarioPlayTarget { __forceinline Object* GetEditTarget() { return (Object*)((::s00f3cf10::cSec3*)this)->FUN_00f3d880(); } };  // 0x00F3D880
 struct cScenarioModeData {
@@ -5221,17 +5220,41 @@ struct cGameViewManager {
 // @ 0x00b38e50
 Object* cGameViewManager::GetHoveredObject()
 {
+    struct V3 {
+        float x, y, z;
+        __forceinline V3() {}
+        __forceinline V3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+        __forceinline V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
+        __forceinline V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
+        __forceinline V3 operator-(const V3& o) const { V3 r; r.x = x - o.x; r.y = y - o.y; r.z = z - o.z; return r; }
+        __forceinline float Length() const { return sqrtf(z * z + y * y + x * x); }
+    };
+    struct Q {
+        static __forceinline bool HasOwner(const Model* m)
+        {
+            Object* const* const field = &m->mpOwner;
+            return *field != 0;
+        }
+        static __forceinline void* Cast(Object* p, u32 type) { return p ? p->Cast(type) : 0; }
+    };
     if (!SP::App()) { mHoveredObject = 0; return 0; }
 
     unsigned mode = SP::GetCurrentGameMode();
-    bool isScenarioPlay, isCreatureOrTribe;
-    if (mode == kScenarioMode && g_pScenarioMode->mMode == 1) {
-        isScenarioPlay = true;
-        isCreatureOrTribe = false;
-    } else {
-        isScenarioPlay = false;
-        isCreatureOrTribe = (mode == kGameCreature || mode == kGameTribe);
-    }
+    struct Mode {
+        static __forceinline bool IsCreatureOrTribe(unsigned m, bool& scenarioPlay)
+        {
+            if (m == kScenarioMode && g_pScenarioMode->mMode == 1) {
+                scenarioPlay = true;
+            } else {
+                scenarioPlay = false;
+                if (m == kGameCreature || m == kGameTribe)
+                    return true;
+            }
+            return false;
+        }
+    };
+    bool isScenarioPlay;
+    const bool isCreatureOrTribe = Mode::IsCreatureOrTribe(mode, isScenarioPlay);
 
     bool isContext1 = false;
     float maxRayLength = FLT_MAX;
@@ -5249,16 +5272,13 @@ Object* cGameViewManager::GetHoveredObject()
     Vec3 start, end;
     cCamera* camera = ((cApp*)SP::App())->GetCameraManager()->GetCamera();
     ((SP::cViewer*)camera)->GetWorldLineFromCursor((cSPVector3*)&start, (cSPVector3*)&end);
-    Vec3 dir;
-    dir.x = end.x - start.x;
-    dir.y = end.y - start.y;
-    dir.z = end.z - start.z;
-    float rayLength = sqrtf(dir.z * dir.z + dir.y * dir.y + dir.x * dir.x);
+    const V3 dir = *(V3*)&end - *(V3*)&start;
+    float rayLength = dir.Length();
     if (rayLength > maxRayLength) {
-        const float s = maxRayLength / rayLength;
-        end.x = dir.x * s + start.x;
-        end.y = dir.y * s + start.y;
-        end.z = dir.z * s + start.z;
+        const V3 clamped = dir * (maxRayLength / rayLength) + *(V3*)&start;
+        end.x = clamped.x;
+        end.y = clamped.y;
+        end.z = clamped.z;
         rayLength = maxRayLength;
     }
 
@@ -5273,9 +5293,9 @@ Object* cGameViewManager::GetHoveredObject()
         }
     }
 
-    PickHitVector hits;
     float bestDistance = maxPickDistance;
     int bestPriority = 10000;
+    PickHitVector hits;
     AutoRefCount<cIModelWorld_s00b38e50> world((cIModelWorld_s00b38e50*)SP::GonzagoModelWorld());
     const u32 groupBit = ((cModelManager_s00b38e50*)SP::ModelManager())->GetGroupIndex(kPickGroupId, 0);
     bool done = false;
@@ -5301,36 +5321,32 @@ Object* cGameViewManager::GetHoveredObject()
             info.start = start;
             info.end = end;
             info.flag = false;
-            const u32 count = hits.size();
-            for (u32 i = 0; i < count; i++) {
+            for (u32 i = 0, count = hits.size(); i < count; i++) {
                 Model* model = hits.mpBegin[i].model;
                 const float t = hits.mpBegin[i].t;
-                if (!model || !model->mpOwner)
-                    continue;
-                Object* owner = model->mpOwner;
-                if (!owner)
-                    continue;
-                cGameData* gameData = (cGameData*)owner->Cast(kTypeGameData);
-                if (!gameData)
-                    continue;
-                cSpatialObject* spatial = (cSpatialObject*)gameData->Cast(kTypeSpatialObject);
-                if (gameData->IsDestroyed() || !spatial->mbPickable)
-                    continue;
-                info.model = model;
-                info.t = t;
-                if (!mpFilterPickedObjectCallback || !mpFilterPickedObjectCallback(&info))
-                    continue;
+                if (model && Q::HasOwner(model)) {
+                    cGameData* gameData = (cGameData*)Q::Cast(model->mpOwner, kTypeGameData);
+                    if (!gameData)
+                        continue;
+                    cSpatialObject* spatial = (cSpatialObject*)gameData->Cast(kTypeSpatialObject);
+                    if (gameData->IsDestroyed() || !spatial->mbPickable)
+                        continue;
+                    info.model = model;
+                    info.t = t;
+                    if (!mpFilterPickedObjectCallback || !mpFilterPickedObjectCallback(&info))
+                        continue;
 
-                const bool inGroup = TestBit(model->mGroupBits, groupBit);
-                int priority = inGroup ? 100 : 1000;
-                if (gameData == GetTutorialObject() || ScenarioTutorials_HasObjectByKey(gameData))
-                    priority = 100;
-                const float distance = t * rayLength;
-                if ((inGroup || distance < maxPickDistance) &&
-                    (priority < bestPriority || (priority == bestPriority && distance < bestDistance))) {
-                    bestDistance = distance;
-                    bestPriority = priority;
-                    best = model->mpOwner;
+                    const bool inGroup = TestBit(model->mGroupBits, groupBit);
+                    int priority = inGroup ? 100 : 1000;
+                    if (gameData == GetTutorialObject() || ScenarioTutorials_HasObjectByKey(gameData))
+                        priority = 100;
+                    const float distance = t * rayLength;
+                    if ((inGroup || distance < maxPickDistance) &&
+                        (priority < bestPriority || (priority == bestPriority && distance < bestDistance))) {
+                        bestDistance = distance;
+                        bestPriority = priority;
+                        best = model->mpOwner;
+                }
                 }
             }
         }
@@ -5347,13 +5363,12 @@ Object* cGameViewManager::GetHoveredObject()
             filter.w0 = 0; filter.w1 = 0; filter.w2 = 0; filter.w3 = 0;
             filter.e = 0; filter.type = 0; filter.z = 1;
             mpSecondaryWorld->Raycast(start, end, secondaryHits, filter, 0.0f);
-            hits.insert(hits.end(), secondaryHits.begin(), secondaryHits.end());
+            InsertTag tag;
+            hits.DoInsertFromIterator(hits.end(), secondaryHits.begin(), secondaryHits.end(), tag);
         }
 
         const u32 count = hits.size();
-        if (count == 0)
-            done = true;
-        if (!done) {
+        if (count > 0) {
             PickInfo info;
             info.start = start;
             info.end = end;
@@ -5408,45 +5423,42 @@ Object* cGameViewManager::GetHoveredObject()
                 }
 
                 const float distance = t * rayLength;
-                bool better;
+                bool forcedBetter = false;
                 if (isContext1 && best && gameData && bestGameData &&
                     gameData->GetPickGroup() == bestGameData->GetPickGroup()) {
                     if (hitSphere) {
                         if (!bestHitSphere)
                             continue;
-                        better = priority < bestPriority || !best;
-                    } else if (bestHitSphere)
-                        better = true;
-                    else
-                        better = priority < bestPriority || !best;
-                } else
-                    better = priority < bestPriority || !best;
+                    } else if (bestHitSphere) {
+                        forcedBetter = true;
+                    }
+                }
+                const bool better = forcedBetter || priority < bestPriority || !best;
                 const bool closer = distance < bestDistance;
                 if (!TestBit(model->mGroupBits, groupBit) && !(distance < maxPickDistance))
                     continue;
-                if (isCreatureOrTribe) {
-                    if (!better)
-                        continue;
-                } else if (!better && !(priority == bestPriority && closer))
-                    continue;
-
-                bestDistance = distance;
-                bestPriority = priority;
-                best = owner;
-                bestGameData = gameData;
-                bestHitSphere = hitSphere;
+                if ((isCreatureOrTribe && better) || (!isCreatureOrTribe && (better || (priority == bestPriority && closer)))) {
+                    bestDistance = distance;
+                    bestPriority = priority;
+                    best = owner;
+                    bestGameData = gameData;
+                    bestHitSphere = hitSphere;
+                }
             }
         }
     }
 
-    if (best) {
-        cSpatialObject* spatial = (cSpatialObject*)best->Cast(kTypeSpatialObject);
+    {
+        cSpatialObject* spatial = (cSpatialObject*)Q::Cast(best, kTypeSpatialObject);
         if (spatial && best != mHoveredObject.get()) {
             if (context == 1) {
-                cLightingManager_s00b38e50* lighting = LightingManager();
-                lighting->SetRolloverLight(spatial->GetRolloverLight(0.75f, 1));
+                cLightingManager_s00b38e50& lighting = *LightingManager();
+                const float intensity = 0.75f;
+                lighting.SetRolloverLight(spatial->GetRolloverLight(intensity, 1));
             }
-            if ((unsigned)(SP::GetCurrentGameMode() - kGameCreature) > 1) {
+            int gm = (int)SP::GetCurrentGameMode();
+            bool inCreatureOrTribeMode = (gm >= (int)kGameCreature) && (gm <= (int)kGameTribe);
+            if (!inCreatureOrTribeMode) {
                 if (IsUIModal() || IsUIBusy() || ((cSomeGameState*)SP::TribeRelationshipManager())->IsBusy())
                     done = true;
             }
@@ -7124,37 +7136,42 @@ void* C101::M_d8c0()
     return this;
 }
 
-// @ 0x00b3d8d0
-void __cdecl FUN_00b3d8d0(float* out, float* b, float* c, float p4, float p5, float p6)
+static __forceinline cSPVector3 Subtract_s00b3d8d0(cSPVector3 a, const cSPVector3& b)
 {
-    float c0 = c[0], c1 = c[1], c2 = c[2];
-    float f1 = c0 - b[0];
-    float f2 = c1 - b[1];
-    float f3 = c2 - b[2];
-    p4 = p4 - c0;
-    p5 = p5 - c1;
-    p6 = p6 - c2;
-    float f4 = p6 * f2 - p5 * f3;
-    f2 = p5 * f1 - p4 * f2;
-    f3 = p4 * f3 - p6 * f1;
-    // The original sums the three squares on the x87 (24-bit mantissa, extended exponent, i.e. the
-    // device-thread FPCW) and takes fsqrt/fdivrp there; volatile doubles keep MSVC on the x87 path.
-    // In the float range sqrtf/1.0f reproduce fsqrt/fdivrp exactly; outside it the sqrt is scaled by
-    // a power of two so it still rounds to 24 bits before the reciprocal.
-    volatile double v4 = f4, v3 = f3, v2 = f2;
-    double d = v2 * v2 + v3 * v3 + v4 * v4;
-    float inv;
-    if (d >= 1.17549435e-38 && d <= 3.4028234663852886e38) {
-        inv = 1.0f / sqrtf((float)d);
-    } else {
-        double fwd = (d > 3.4028234663852886e38) ? 1.2621774483536189e-29
-                                                 : 3.402823669209385e38;
-        double sf = (float)(sqrt(d) * fwd);
-        inv = (float)((1.0 / sf) * fwd);
-    }
-    out[0] = inv * f4;
-    out[1] = f3 * inv;
-    out[2] = f2 * inv;
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    return a;
+}
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Cross_s00b3d8d0(const cSPVector3& a, const cSPVector3& b)
+{
+    const cSPVector3 r(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    return r;
+}
+static __forceinline float LengthSquared_s00b3d8d0(const cSPVector3& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
+static __forceinline void Store_s00b3d8d0(cSPVector3& to, const rw::math::fpu::Vector3Template<float, 0>& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+static __forceinline void Divide_s00b3d8d0(cSPVector3& v, float divisor)
+{
+    const float scale = 1.0f / divisor;
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+
+// Unit normal of the triangle a, b, c.
+// @ 0x00b3d8d0
+void __cdecl FUN_00b3d8d0(cSPVector3* out, const cSPVector3& a, const cSPVector3& b, cSPVector3 c)
+{
+    const cSPVector3 edge = Subtract_s00b3d8d0(b, a);
+    c = Subtract_s00b3d8d0(c, b);
+    Store_s00b3d8d0(c, Cross_s00b3d8d0(edge, c));
+    Divide_s00b3d8d0(c, (float)sqrt(LengthSquared_s00b3d8d0(c)));
+    Store_s00b3d8d0(*out, c);
 }
 
 // ---- items of slice s00b3dfa0: planet-model geometry helpers
@@ -7214,91 +7231,102 @@ struct Contact_s00b3dfa0 {
 void FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6);  // 0x00b3e620
 void FUN_00b55680(void* obj, int a, int b);                               // 0x00b55680
 
-// @ 0x00b3dfa0
-float FUN_00b3dfa0(const Vector3_s00b3dfa0* p1, const Vector3_s00b3dfa0* p2, const Vector3_s00b3dfa0* p3, const Vector3_s00b3dfa0* p4,
-                   Vector3_s00b3dfa0* out1, Vector3_s00b3dfa0* out2)
+static __forceinline cSPVector3 Add_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Subtract_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Multiply_s00b3dfa0(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static __forceinline void Store_s00b3dfa0(cSPVector3& to, const rw::math::fpu::Vector3Template<float, 0>& from)
 {
-    float d1x = p2->x - p1->x, d1y = p2->y - p1->y, d1z = p2->z - p1->z;
-    float d2x = p4->x - p3->x, d2y = p4->y - p3->y, d2z = p4->z - p3->z;
-    float rx = p1->x - p3->x, ry = p1->y - p3->y, rz = p1->z - p3->z;
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+// The dot products differ only in the order retail adds the three terms.
+static __forceinline float DotZYX_s00b3dfa0(rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b)
+{
+    const float t = a.z * b.z + a.y * b.y;
+    return t + a.x * b.x;
+}
+static __forceinline float DotZXY_s00b3dfa0(rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b)
+{
+    float t = a.z * b.z;
+    t += a.x * b.x;
+    t += a.y * b.y;
+    return t;
+}
+static __forceinline float DotXZY_s00b3dfa0(rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b)
+{
+    const float t = a.x * b.x + a.z * b.z;
+    return t + a.y * b.y;
+}
 
-    float A = d1z * d1z + d1x * d1x + d1y * d1y;
-    float B = d2z * d1z + d2y * d1y + d2x * d1x;
-    float C = d2z * d2z + d2y * d2y + d2x * d2x;
-    float D = rz * d1z + ry * d1y + rx * d1x;
-    float E = rz * d2z + ry * d2y + rx * d2x;
+// Distance between the segments start1-end1 and start2-end2; stores the closest point on each.
+// @ 0x00b3dfa0
+float FUN_00b3dfa0(const cSPVector3* start1, const cSPVector3* end1, const cSPVector3* start2, const cSPVector3* end2,
+                   cSPVector3* closest1, cSPVector3* closest2)
+{
+    const float kSmall = 1.52587890625e-05f;
+    const cSPVector3 u = Subtract_s00b3dfa0(*end1, *start1);
+    const cSPVector3 v = Subtract_s00b3dfa0(*end2, *start2);
+    const cSPVector3 w = Subtract_s00b3dfa0(*start1, *start2);
+    const float a = DotZXY_s00b3dfa0(u, u);
+    const float b = DotZYX_s00b3dfa0(u, v);
+    const float c = DotZYX_s00b3dfa0(v, v);
+    const float d = DotZYX_s00b3dfa0(u, w);
+    const float e = DotZYX_s00b3dfa0(v, w);
+    const float D = a * c - b * b;
+    float sc, sN, sD = D;    // sc = sN / sD
+    float tc, tN, tD = D;    // tc = tN / tD
 
-    float denom = C * A - B * B;
-
-    float sNum = 0.0f, sDen = denom, tNum = E, tDen = C;
-
-    if (denom >= DAT_01461154) {
-        float s1 = E * B - D * C;
-        if (s1 >= 0.0f) {
-            sNum = s1;
-            tNum = E * A - D * B;
-            if (denom < s1) {
-                sNum = denom;
-                tNum = E + B;
-                tDen = C;
-            }
-        } else {
-            sNum = 0.0f;
-            tNum = E;
-            tDen = C;
-        }
+    if (D < kSmall) {        // almost parallel: use start1
+        sN = 0.0f;
+        sD = 1.0f;
+        tN = e;
+        tD = c;
     } else {
-        sNum = 0.0f;
-        sDen = 1.0f;
-        tNum = E;
-        tDen = C;
+        sN = b * e - c * d;
+        tN = a * e - b * d;
+        if (sN < 0.0f) {
+            sN = 0.0f;
+            tN = e;
+            tD = c;
+        } else if (sN > sD) {
+            sN = sD;
+            tN = e + b;
+            tD = c;
+        }
     }
 
-    // The original branches to its clamp block from two places; a flag keeps the same control flow
-    // without any jump statement.
-    bool doClamp = false;
-    if (tNum >= 0.0f) {
-        if (tNum > tDen) {
-            sNum = B - D;
-            tNum = tDen;
-            doClamp = true;
-        }
-    } else {
-        sNum = -D;
-        tNum = 0.0f;
-        doClamp = true;
-    }
-    if (doClamp) {
-        if (sNum >= 0.0f) {
-            float old = sDen;
-            sDen = A;
-            if (A < sNum) {
-                sNum = old;
-                sDen = old;
-            }
+    if (tN < 0.0f) {
+        tN = 0.0f;
+        if (-d < 0.0f) {
+            sN = 0.0f;
+        } else if (-d > a) {
+            sN = sD;
         } else {
-            sNum = 0.0f;
+            sN = -d;
+            sD = a;
+        }
+    } else if (tN > tD) {
+        tN = tD;
+        if (-d + b < 0.0f) {
+            sN = 0.0f;
+        } else if (-d + b > a) {
+            sN = sD;
+        } else {
+            sN = -d + b;
+            sD = a;
         }
     }
 
-    float s = (fabsf(sNum) >= DAT_01461154) ? sNum / sDen : 0.0f;
-    float t = (fabsf(tNum) >= DAT_01461154) ? tNum / tDen : 0.0f;
+    sc = fabsf(sN) < kSmall ? 0.0f : sN / sD;
+    tc = fabsf(tN) < kSmall ? 0.0f : tN / tD;
 
-    if (out1) {
-        out1->x = p1->x + d1x * s;
-        out1->y = d1y * s + p1->y;
-        out1->z = p1->z + d1z * s;
-    }
-    if (out2) {
-        out2->x = p3->x + d2x * t;
-        out2->y = p3->y + d2y * t;
-        out2->z = p3->z + d2z * t;
-    }
-
-    float ex = (d1x * s + rx) - d2x * t;
-    float ey = (d1y * s + ry) - d2y * t;
-    float ez = (d1z * s + rz) - d2z * t;
-    return sqrtf(ey * ey + (ez * ez + ex * ex));
+    const cSPVector3 between = Subtract_s00b3dfa0(Add_s00b3dfa0(w, Multiply_s00b3dfa0(u, sc)), Multiply_s00b3dfa0(v, tc));
+    if (closest1)
+        Store_s00b3dfa0(*closest1, Add_s00b3dfa0(*start1, Multiply_s00b3dfa0(u, sc)));
+    if (closest2)
+        Store_s00b3dfa0(*closest2, Add_s00b3dfa0(*start2, Multiply_s00b3dfa0(v, tc)));
+    return (float)sqrt(DotXZY_s00b3dfa0(between, between));
 }
 
 // Vector helpers of the sphere contact below.

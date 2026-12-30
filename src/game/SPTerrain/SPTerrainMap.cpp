@@ -19,6 +19,7 @@
 #include "EA/Swarm/cComponentBase.h"
 #include "EA/Swarm/cIModelParticleStreamer.h"
 #include "EA/Swarm/cITextureParticleStreamer.h"
+#include "SP/TransformCallees.h"
 #include "EA/Swarm/cTransform.h"
 #include "cSPVector4.h"
 #include "cSPQuaternion.h"
@@ -28,6 +29,7 @@
 #include "SPCreatureAnim/GaitRecord.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPTerrain/TerrainHeightSampler.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cViewer.h"
 struct TuningRange;
@@ -784,14 +786,6 @@ struct CCubeQuery {
 // ---- Height / normal surface sampler helpers (0x00f73260) ----
 struct Mat33 { float m[9]; };
 
-struct Xform {
-    uint32_t flags;                 // +0x00 (bit 1: rotated, bit 2: biased)
-    Vec3f    t;                     // +0x04
-    float    scale;                 // +0x10
-    float    m[9];                  // +0x14
-    float    heightBias;            // +0x38
-    __forceinline void InverseTransformPoint(Vec3f* v) const { ((const EA::Swarm::cTransform*)this)->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)v); }
-};
 
 
 static __forceinline Vec3f ForwardPoint(const Xform* xf, float dx, float dy, float dz)
@@ -821,19 +815,6 @@ static __forceinline Vec3f RotateBy(const Xform* xf, const Vec3f& v)
     r.z = (xf->m[8] * z + xf->m[7] * y) + xf->m[6] * x;
     return r;
 }
-
-struct TerrainHeightSampler {
-    void*                  mReserved[3]; // +0x00
-    float                  base;         // +0x0c
-    float                  scale;        // +0x10
-    float                  minv;         // +0x14
-    cTerrainMap<uint16_t>* heightMap;    // +0x18
-    cTerrainMap<uint16_t>* normalMap;    // +0x1c
-
-    bool SampleHeight(const Vec3f* dir, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* xf, int); // 0x00f73260
-    bool SampleOffset(float extra, int, Vec3f* pos, Vec3f* outN, const Xform* xf, int);                 // 0x00f73760
-    bool SampleNormal(const Vec3f* dir, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* xf, int); // 0x00f73c10
-};
 
 // ---- Low-level terrain vector & destructor layout helpers (0x00f8f4d0..0x00f921d0) ----
 struct VecF {
@@ -2488,108 +2469,6 @@ bool cTerrainSphereProbe::FarthestPoint(const ProbeVector3* pPoint, ProbeVector3
     return false;
 }
 
-// ---- Terrain-contact helper on the simulator owner (0x00f72e00) ----
-struct Sim_s00f72e00 {
-    char                    m00[0xc];   // +0x00
-    float                   m0c;        // +0x0c
-    float                   m10;        // +0x10
-    float                   m14;        // +0x14
-    cTerrainMap<uint16_t>*  m18;        // +0x18
-
-    char FUN_00f72e00(float param_2, uint32_t param_3, float* param_4, float* param_5, void* param_6, int arg6);
-};
-
-// @ 0x00f72e00
-char Sim_s00f72e00::FUN_00f72e00(float param_2, uint32_t, float* param_4, float* param_5, void* param_6raw, int)
-{
-    Xform* b = static_cast<Xform*>(param_6raw);
-    Vec3f blk;
-    cCubeMapCoord uv;
-    float local_28, local_24, local_20, local_1c, local_18, local_14, local_10, local_8;
-    float fVar2, fVar3, fVar4, fVar5, fVar6;
-
-    fVar5 = param_4[0];
-    fVar6 = param_4[1];
-    fVar4 = param_4[2];
-    fVar3 = fVar6;
-    fVar2 = fVar5;
-    if ((b->flags & 2) != 0) {
-        fVar2 = (b->m[3] * fVar6 + b->m[6] * fVar4) + b->m[0] * fVar5;
-        fVar3 = (b->m[4] * fVar6 + b->m[7] * fVar4) + b->m[1] * fVar5;
-        fVar4 = (b->m[5] * fVar6 + b->m[8] * fVar4) + b->m[2] * fVar5;
-        blk.z = fVar4;
-        local_28 = fVar2;
-        local_24 = fVar3;
-        local_20 = fVar4;
-    }
-    fVar5 = b->scale;
-    blk.x = b->t.x + fVar5 * fVar2;
-    local_14 = (b->t.z + fVar5 * fVar4) + 1e-06f;
-    blk.y = b->t.y + fVar5 * fVar3;
-    fVar4 = sqrtf(blk.x * blk.x + (blk.y * blk.y + local_14 * local_14));
-    fVar6 = fabsf(blk.x);
-    fVar3 = fabsf(blk.y);
-    fVar5 = fabsf(local_14);
-    if ((fVar5 < fVar6) || (fVar5 < fVar3)) {
-        if (fVar3 < fVar6) {
-            uv.mU = (blk.y / blk.x + 1.0f) * 0.5f;
-            uv.mV = (local_14 / fVar6 + 1.0f) * 0.5f;
-            uv.mFace = 2;
-            if (blk.x < 0.0f)
-                uv.mFace = 3;
-        } else {
-            uv.mU = (local_14 / blk.y + 1.0f) * 0.5f;
-            uv.mV = (blk.x / fVar3 + 1.0f) * 0.5f;
-            if (blk.y < 0.0f)
-                uv.mFace = 5;
-            else
-                uv.mFace = 4;
-        }
-    } else {
-        uv.mU = (blk.x / local_14 + 1.0f) * 0.5f;
-        uv.mV = (blk.y / fVar5 + 1.0f) * 0.5f;
-        if (local_14 < 0.0f)
-            uv.mFace = 1;
-        else
-            uv.mFace = 0;
-    }
-    local_10 = m10 * m18->GetFloat(&uv);
-    if (local_10 <= m14)
-        local_10 = m14;
-    param_2 = ((b->heightBias + m0c) + local_10) + param_2;
-    if (fVar4 < param_2) {
-        fVar4 = 1.0f / fVar4;
-        fVar5 = fVar4 * blk.x;
-        fVar6 = fVar4 * blk.y;
-        local_20 = local_14 * fVar4;
-        blk.x = fVar5 * param_2;
-        blk.y = fVar6 * param_2;
-        blk.z = local_20 * param_2;
-        local_8 = local_20;
-        if ((b->scale != 1.0f) || ((b->flags & 6) != 0)) {
-            local_28 = fVar5;
-            local_24 = fVar6;
-            local_1c = blk.x;
-            local_18 = blk.y;
-            local_14 = blk.z;
-            b->InverseTransformPoint(&blk);
-            if ((b->flags & 2) != 0) {
-                fVar5 = (b->m[2] * local_20 + b->m[1] * local_24) + b->m[0] * local_28;
-                fVar6 = (b->m[5] * local_20 + b->m[4] * local_24) + b->m[3] * local_28;
-                local_8 = (b->m[8] * local_20 + b->m[7] * local_24) + b->m[6] * local_28;
-            }
-        }
-        param_4[0] = blk.x;
-        param_4[1] = blk.y;
-        param_4[2] = blk.z;
-        param_5[0] = fVar5;
-        param_5[1] = fVar6;
-        param_5[2] = local_8;
-        return 1;
-    }
-    return 0;
-}
-
 extern "C" const float g_015b0e84[3];   // a vector of ones
 typedef rw::math::fpu::Vector3Template<float, 0> SampleVector;
 static __forceinline SampleVector Rotated(const EA::Swarm::cTransform& t, const SampleVector& v)
@@ -2918,39 +2797,44 @@ PoolNode* AllocPoolNode()
 struct CardVector {
     float x, y, z;
     CardVector() {}
-    CardVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    CardVector(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline CardVector operator+(const CardVector& v) const { return CardVector(v.x + x, v.y + y, v.z + z); }
+    __forceinline CardVector operator*(float s) const { return CardVector(s * x, s * y, s * z); }
+    __forceinline CardVector operator/(float s) const
+    {
+        const float inv = 1.0f / s;
+        return CardVector(inv * x, y * inv, z * inv);
+    }
+    __forceinline CardVector Cross(const CardVector& v) const
+    {
+        return CardVector(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x);
+    }
+    __forceinline CardVector CrossLoop(const CardVector& v) const       // the same product, by components
+    {
+        const float* a = &x;
+        const float* b = &v.x;
+        CardVector result;
+        float* c = &result.x;
+        for (int i = 0; i < 3; ++i) {
+            const int j = (i + 1) % 3;
+            const int k = (i + 2) % 3;
+            c[i] = a[j] * b[k] - a[k] * b[j];
+        }
+        return result;
+    }
+    __forceinline float Length() const
+    {
+        const float c = z, b = y, a = x;
+        return (float)sqrt((double)(a * a + b * b + c * c));
+    }
+    __forceinline void NormalizeWithBias(float bias)
+    {
+        const float inv = 1.0f / (Length() + bias);
+        float* component = &x;
+        for (int i = 0; i < 3; ++i)
+            component[i] = component[i] * inv;
+    }
 };
-static __forceinline CardVector Cross(const CardVector& a, const CardVector& b)
-{
-    CardVector r;
-    r.x = b.z * a.y - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    r.z = a.x * b.y - b.x * a.y;
-    return r;
-}
-static __forceinline CardVector Sum(const CardVector& a, const CardVector& b)
-{
-    CardVector r;
-    r.x = a.x + b.x;
-    r.y = a.y + b.y;
-    r.z = a.z + b.z;
-    return r;
-}
-static __forceinline CardVector Scaled(const CardVector& v, float s)
-{
-    CardVector r;
-    r.x = s * v.x;
-    r.y = s * v.y;
-    r.z = s * v.z;
-    return r;
-}
-static __forceinline float Length(const CardVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
-static __forceinline void Normalize(CardVector& v)
-{
-    const float inv = 1.0f / (Length(v) + 0.1f);
-    for (int i = 0; i < 3; i++)
-        (&v.x)[i] *= inv;
-}
 
 // What the effect is drawn from, and the frame and texture layout to draw it with.
 struct CardCamera {
@@ -2976,9 +2860,8 @@ struct CardSource {
     uint8_t columns, rows;        // +0x132
     uint8_t mode;                 // +0x134
     char pad135[0x180 - 0x135];
-    struct TextureOffset {
-        uint8_t scroll, offset;
-    } u, v;                       // +0x180
+    uint8_t scrollU, offsetU;     // +0x180
+    uint8_t scrollV, offsetV;     // +0x182
 };
 struct CardFrame {
     CardVector side;              // +0x00
@@ -2992,36 +2875,37 @@ struct CardFrame {
 };
 static __forceinline void Rotate(char* transform, CardVector& v)
 {
-    cTransform_RotateVector(transform, 0, &v.x);
+    typedef void (__thiscall* RotateVectorFn)(EA::Swarm::cTransform*, CardVector*);
+    ((RotateVectorFn)(void (__fastcall*)(EA::Swarm::cTransform*, int, rw::math::fpu::Vector3Template<float, 0>*))
+         cTransform_RotateVector)((EA::Swarm::cTransform*)transform, &v);
 }
-static __forceinline CardVector Divided(const CardVector& v, float s) { const float inv = 1.0f / s; return Scaled(v, inv); }
 
 // @ 0x00f76000
-extern "C" void BuildDrawParams2(CardView* view, CardSource* source, CardFrame* frame)
+void StreamerSetup(CardView* view, CardSource* source, CardFrame* frame)
 {
     const CardVector& axis = *(const CardVector*)gReferenceAxis;
+    const CardVector& fallbackSide = *(const CardVector*)gDegenerateFrame;
+    const CardVector& fallbackUp = *(const CardVector*)(gDegenerateFrame + 3);
 
     switch (source->mode) {
     case 1:
     case 5: {
         CardVector normal;
         {
-            CardVector centre(Scaled(Sum(source->upper, source->lower), 0.5f));
+            CardVector centre = (source->lower + source->upper) * 0.5f;
             if (source->mode == 1) {
                 Rotate(view->toModel, centre);
                 Rotate(view->toWorld, centre);
             }
-            normal = Cross(centre, axis);
+            normal = centre.Cross(axis);
         }
-        float length = Length(normal);
+        float length = normal.Length();
         if (length > 0.0001f) {
-            CardVector& up = frame->up;
-            frame->side = Divided(normal, length);
-            up = Cross(axis, frame->side);
+            frame->side = normal / length;
+            frame->up = axis.CrossLoop(frame->side);
         } else {
-            const CardFrame* fallback = (const CardFrame*)gDegenerateFrame;
-            frame->side = fallback->side;
-            frame->up = fallback->up;
+            frame->side = fallbackSide;
+            frame->up = fallbackUp;
         }
         if (source->mode == 5) {
             Rotate(view->toModel, frame->side);
@@ -3035,43 +2919,49 @@ extern "C" void BuildDrawParams2(CardView* view, CardSource* source, CardFrame* 
         frame->up = axis;
         Rotate(view->toModel, frame->up);
         Rotate(view->toWorld, frame->up);
-        frame->side = view->camera->forward;
         CardVector& side = frame->side;
-        side = Cross(side, frame->up);
-        Normalize(side);
+        side = view->camera->forward;
+        side = side.Cross(frame->up);
+        side.NormalizeWithBias(0.1f);
         break;
     }
     case 7: {
         frame->up = view->camera->position;
-        frame->side = view->camera->forward;
         CardVector& side = frame->side;
-        side = Cross(side, frame->up);
-        Normalize(side);
+        side = view->camera->forward;
+        side = side.Cross(frame->up);
+        side.NormalizeWithBias(0.1f);
         break;
     }
-    default:
+    default: {
         frame->side = view->camera->right;
         frame->up = view->camera->up;
         break;
     }
-
-    if ((source->u.scroll | source->v.scroll) != 0) {
-        frame->offsetU = source->u.offset * 0.003921569f;
-        frame->scrollU = source->u.scroll * (16.0f / 255.0f);
-        frame->offsetV = source->v.offset * 0.003921569f;
-        frame->scrollV = source->v.scroll * (16.0f / 255.0f);
     }
 
-    frame->tiled = !(source->columns <= 1 && source->rows <= 1);
-    frame->tileWidth = 1.0f / source->columns;
-    frame->tileHeight = 1.0f / source->rows;
-    frame->lastColumn = source->columns - 1;
-    frame->lastRow = source->rows - 1;
+    if ((source->scrollU | source->scrollV) != 0) {
+        frame->offsetU = (float)source->offsetU * 0.003921569f;
+        frame->scrollU = (float)source->scrollU * 0.0627451f;
+        frame->offsetV = (float)source->offsetV * 0.003921569f;
+        frame->scrollV = (float)source->scrollV * 0.0627451f;
+    }
+
+    frame->tiled = (source->columns > 1 || source->rows > 1) ? 1 : 0;
+    frame->tileWidth = 1.0f / (float)source->columns;
+    frame->tileHeight = 1.0f / (float)source->rows;
+    frame->lastColumn = (int)source->columns - 1;
+    frame->lastRow = (int)source->rows - 1;
     frame->columnShift = 0;
-    int size = source->columns;
-    while (size > 1) {
-        size >>= 1;
-        frame->columnShift++;
+
+    int columns = source->columns;
+    if (columns > 1) {
+        int shift = 0;
+        do {
+            columns >>= 1;
+            ++shift;
+        } while (columns > 1);
+        frame->columnShift = shift;
     }
 }
 
@@ -3587,7 +3477,6 @@ extern "C" void __cdecl FUN_00a9aff0(float, unsigned int, unsigned int, unsigned
 
 extern "C" void __cdecl FUN_00f74b40(...);
 
-extern "C" void __cdecl FUN_00f76000(...);
 
 // @ 0x00f765a0
 extern "C" void __cdecl FUN_00f765a0(int a4, int a8, int a12)
@@ -4265,7 +4154,7 @@ extern "C" void __cdecl FUN_00f765a0(int a4, int a8, int a12)
     __declspec(align(16)) int il2c_al = 0;
     t1006 = (int)(*(int*)((char*)((int)(a4)) + 36));
     t1007 = (int)(&v_l372);
-    FUN_00f76000((unsigned int)((int)(a4)), (unsigned int)(t1006), (unsigned int)(t1007));
+    StreamerSetup((CardView*)a4, (CardSource*)t1006, (CardFrame*)t1007);
     t1012 = (int)(*(int*)((char*)(t1006) + 216));
     t1013 = (int)(t1012 - (int)*(int*)((char*)(t1006) + 212));
     t1024 = (int)(t1013 / (int)12);
@@ -5351,9 +5240,6 @@ extern "C" char g_148ff14[];
 extern "C" char g_148fed8[];
 extern "C" char g_148fed4[];
 extern "C" char vtbl_GmeIComponent[];
-#define S00F7_A710_CT cTransform
-namespace SP { struct S00F7_A710_CT { void RotateZ(float); }; }  // defined in SPEngine/SPAppGameModelDescription.cpp, 0x007d1ac0
-#undef S00F7_A710_CT
 extern float g_RadiansScale;      // 0x0167952c
 struct Matrix3 {
     cSPVector3 row[3];
@@ -5362,14 +5248,25 @@ struct Matrix3 {
 };
 struct RawMatrix3 { float f[9]; };
 struct OutRow { cSPVector3 v; float w; };
-extern Matrix3 g_Identity3;       // 0x01679540
+// the identity matrix, one float at a time
+extern float g_IdentityXX, g_IdentityXY, g_IdentityXZ;   // 0x016c9b34
+extern float g_IdentityYX, g_IdentityYY, g_IdentityYZ;   // 0x016c9b40
+extern float g_IdentityZX, g_IdentityZY, g_IdentityZZ;   // 0x016c9b4c
 struct cTransform_s00f7_a710 {               // 0x38
     uint16_t mFlags;
     uint16_t mModificationCount;
     cSPVector3 mTranslation;
     float mScale;
     Matrix3 mRotation;
+    __forceinline void RotateZ(float angle) { ((::SP::cTransform*)this)->RotateZ(angle); }
+    __forceinline void PostTransformBy(const cTransform_s00f7_a710& parent) { ((::EA::Swarm::cTransform*)this)->PostTransformBy(*(const ::EA::Swarm::cTransform*)&parent); }
 };
+static __forceinline void SetIdentity(Matrix3& m)
+{
+    m.row[0] = cSPVector3(g_IdentityXX, g_IdentityXY, g_IdentityXZ);
+    m.row[1] = cSPVector3(g_IdentityYX, g_IdentityYY, g_IdentityYZ);
+    m.row[2] = cSPVector3(g_IdentityZX, g_IdentityZY, g_IdentityZZ);
+}
 void __cdecl BuildBasisMode2(const cSPVector3* dir, Matrix3* out);   // 0x00a81a20
 void __cdecl BuildBasisMode3(const cSPVector3* dir, Matrix3* out);   // 0x00a818f0
 void __cdecl BuildBasisMode4(const cSPVector3* dir, Matrix3* out);   // 0x00a81b80
@@ -5628,6 +5525,14 @@ public:
 };
 typedef char sizeof_check_cParticlesEffect_s00f7_a710[(sizeof(cParticlesEffect_s00f7_a710) == 0x230) ? 1 : -1];
 
+static __forceinline cSPVector3& operator/=(cSPVector3& v, float s)
+{
+    const float inverse = 1.0f / s;
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+    return v;
+}
 // @ 0x00f7a710
 void cSwarmWriterA::Write(IVertexStream* pStream)
 {
@@ -5651,29 +5556,21 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
                 cTransform_s00f7_a710 xf;
                 const cSPVector3 position(p->mPos);
                 cSPVector3 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
-                const cSPVector3 col = *(const cSPVector3*)mColorMul * (c * *(const cSPVector3*)p->mColorMul);
+                const cSPVector3 col = *(const cSPVector3*)p->mColorMul * c * *(const cSPVector3*)mColorMul;
                 float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
                 float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
-                xf.mRotation.row[0] = cSPVector3(g_Identity3.row[0]);
-                xf.mRotation.row[1] = cSPVector3(g_Identity3.row[1]);
-                xf.mRotation.row[2] = cSPVector3(g_Identity3.row[2]);
+                SetIdentity(xf.mRotation);
                 xf.mScale = (p->mSize * mSizeMul) * scale;
                 xf.mTranslation = position;
                 xf.mFlags = 4;
                 xf.mModificationCount = 2;
                 if (mpInfo->mOrientMode >= 2 && mpInfo->mOrientMode <= 4) {
                     Matrix3 m;
-                    m.row[0] = cSPVector3(g_Identity3.row[0]);
-                    m.row[1] = cSPVector3(g_Identity3.row[1]);
-                    m.row[2] = cSPVector3(g_Identity3.row[2]);
+                    SetIdentity(m);
                     cSPVector3 dir(p->mDir);
                     float len = LengthOf(dir);
-                    if (0.0f < len) {
-                        float* const f = &dir.x;
-                        const float inv = 1.0f / len;
-                        for (int i = 0; i < 3; ++i)
-                            f[i] *= inv;
-                    }
+                    if (len > 0.0f)
+                        dir /= len;
                     switch (mpInfo->mOrientMode) {
                     case 2: BuildBasisMode2(&dir, &m); break;
                     case 3: BuildBasisMode3(&dir, &m); break;
@@ -5684,17 +5581,14 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
                     xf.mModificationCount = 3;
                 }
                 float rot = EvalCurve(mpInfo->mSpinCurve, t);
-                ((SP::cTransform*)&xf)->RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
-                ((EA::Swarm::cTransform*)&xf)->PostTransformBy((*(EA::Swarm::cTransform const*)&(mWorld)));
-                OutRow* d = (OutRow*)(buf + offMatrix);
-                const float s = xf.mScale;
-                d->v = xf.mRotation.row[0] * s;
-                ++d;
-                d->v = xf.mRotation.row[1] * s;
-                ++d;
-                d->v = xf.mRotation.row[2] * s;
-                ++d;
-                d->v = xf.mTranslation;
+                xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
+                xf.PostTransformBy(*(const cTransform_s00f7_a710*)&mWorld);
+                const float size = xf.mScale;
+                OutRow* out = (OutRow*)(buf + offMatrix);
+                out++->v = xf.mRotation.row[0] * size;
+                out++->v = xf.mRotation.row[1] * size;
+                out++->v = xf.mRotation.row[2] * size;
+                out->v = xf.mTranslation;
                 *(cSPVector3*)(buf + offColor) = col;
                 *(float*)(buf + offColor + 12) = alpha;
                 buf += stride;

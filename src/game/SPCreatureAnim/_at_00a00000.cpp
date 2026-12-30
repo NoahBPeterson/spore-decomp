@@ -8,10 +8,10 @@
 #include <string.h>
 #include <math.h>
 #include "nSPCreatureAnim/creature_body_passes.h"
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
-    void FUN_009b9090();  // 0x009b9090
-}; }
+#include "nSPCreatureAnim/CreatureInstanceCallees.h"
+#include "nSPCreatureAnim/creature_instance_data.h"
+#include "EA/AutoRefCount.h"
+namespace EA { namespace Swarm { class cIEffectsWorld; } }
 struct AnimGoal_s009f_fa00 {  // defined in SPCreatureAnim/_at_009f0000.cpp
     void Stop(char, char);  // 0x00a00670
     void Reset();  // 0x00a00490
@@ -21,10 +21,14 @@ void AdvanceTimer(void*, float);  // 0x009fbb80
 
 // ---- items of slice s009ffa00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct GoalObj {                 // refcounted payload of AnimGoal::field_00
-    char    pad_00[0xad];
-    char    field_ad;
-    char    pad_ae[0x0a];
-    double  field_b8;
+    char    pad_00[0xac];
+    bool    Playing;             // +0xac
+    char    field_ad;            // +0xad
+    char    pad_ae[2];
+    double  TotalPlayedTime;     // +0xb0
+    double  Duration;            // +0xb8
+    uint32_t seq;                // +0xc0
+    uint32_t loop_count;         // +0xc4
     void AddRef();               // 0x0099c970
     void Release();              // 0x009a3630
     void FUN_009a3080(int a);    // 0x009a3080
@@ -126,19 +130,21 @@ extern "C" int DAT_015509dc = 1;
 extern "C" int DAT_01550ad4 = 1;
 extern "C" int DAT_015509f4 = 1;
 extern "C" int DAT_0166bff0;
-extern "C" int DAT_0166cbec = 0;
 typedef unsigned int uint;
+struct S9a3220;
 struct QueuedBlender_s00a0_0980;
+typedef void (__cdecl* ChooseNextFn)(void* pData, QueuedBlender_s00a0_0980* pBlender, uint (*pDeferred)[3], int nCount, uint* pRecordID);
 struct AnimCommand {
-    void*         mAnim;            // +0x00
-    void*         mAnimBaked;       // +0x04
+    GoalObj*      mAnim;            // +0x00
+    EA::AutoRefCount<S9a3220> mAnimBaked;  // +0x04
     uint          mDeferred[8][3];  // +0x08 .. +0x68 (8 ids * 0xc)
     uint          mDeferredIdx;     // +0x68
     uint          mLinkedHandle;    // +0x6c
     float         mDurationOverride;// +0x70
-    uint          mHandle;          // +0x74
-    float         mDelay;           // +0x78
-    uint          mPad7c;           // +0x7c
+    float         mEndTime;         // +0x74
+    float         mBlendOutTime;    // +0x78
+    bool          mbReplacement;    // +0x7c started by another command's callback
+    char          mPad7d[3];        // +0x7d
     uint          mPad80;           // +0x80
     bool          mFlag84;          // +0x84
     char          mPad85[3];        // +0x85
@@ -148,7 +154,7 @@ struct AnimCommand {
     uint          mPad94;           // +0x94
     float         mWeight98;        // +0x98
     uint          mPad9c;           // +0x9c
-    float         mA0;              // +0xa0
+    float         mNumPlays;        // +0xa0
     uint          mPadA4[3];        // +0xa4 .. +0xb0
     uint          mSeq;             // +0xb0
     uint          mSeqGen;          // +0xb4
@@ -164,8 +170,8 @@ struct AnimCommand {
     int           mCb1;             // +0xdc callback fn ptr
     uint          mCb1a;            // +0xe0
     uint          mCb1b;            // +0xe4
-    int           mCb2;             // +0xe8 callback fn ptr
-    uint          mCb2a;            // +0xec
+    ChooseNextFn  mpChooseNext;     // +0xe8 picks the animations that follow this one
+    void*         mpChooseNextData; // +0xec
 };
 struct QueuedBlender_s00a0_0980 {
     uint        mSeq;               // +0x000
@@ -196,8 +202,8 @@ struct QueuedBlender_s00a0_0980 {
     void Deactivate(uint idx);                   // 00a00f10
     void FUN_00a00f90(AnimCommand* cmd, uint x); // 00a00f90
     void FUN_00a01050(uint x);                   // 00a01050
-    void UpdateCreatureBodies(uint a2, float a3, float a4, bool a5,
-                              uint a6, uint a7, float a8); // 00a010c0
+    void UpdateCreatureBodies(EA::Swarm::cIEffectsWorld* pWorld, float dt, float power, bool bSkipBodies,
+                              bool bBake, unsigned long eventMask, float distSq); // 00a010c0
 };
 struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x0099c970
@@ -239,7 +245,6 @@ extern "C" void  __cdecl UpdateGoalWeight(void*, void*) throw(...);
 extern "C" char  __cdecl LoadGoalChildren(void*, void*) throw(...);
 // Recycled "Anim/aid" objects: [0] = begin, [1] = end of the pointer stack (empty: allocate a new one).
 uint* gAnimObjectFreeList;
-extern "C" uint DAT_0166cbe8;
 uint FUN_00a009e0(QueuedBlender_s00a0_0980* b);
 AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint handle, uint a2);
 // ---- items of slice s00a00980 end
@@ -394,7 +399,7 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
         void* old = c->mAnim;
         if (nv != old) {
             if (nv) ((S_0099c970*)nv)->f();
-            c->mAnim = nv;
+            c->mAnim = (GoalObj*)nv;
             if (old) ((S9a3630*)old)->f();
         }
         cr = (uint*)b->mCreature;
@@ -403,7 +408,7 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
         void* old = c->mAnim;
         if (nv != old) {
             if (nv) ((S_0099c970*)nv)->f();
-            c->mAnim = nv;
+            c->mAnim = (GoalObj*)nv;
             if (old) ((S9a3630*)old)->f();
         }
         uint* tail = &gAnimObjectFreeList[1];
@@ -463,202 +468,178 @@ void QueuedBlender_s00a0_0980::FUN_00a00c40(uint param)
     }
 }
 
-// @ 0x00a010c0
-void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4, bool a5, uint a6, uint a7, float a8)
+static inline float Clamp01(float v) { return !(v > 0.0f) ? 0.0f : v > 1.0f ? 1.0f : v; }
+
+static inline uint ExtractBits(uint mask, uint value)
 {
-    bool bl = a5;
-    if (mFlagFac && !bl) {
+    uint result = 0;
+    uint bit = 1;
+    while (value && mask) {
+        uint rest = (mask - 1) & mask;
+        uint low = rest ^ mask;
+        result |= (low & value) ? bit : 0;
+        value &= ~low;
+        bit <<= 1;
+        mask = rest;
+    }
+    return result;
+}
+
+// @ 0x00a010c0
+void QueuedBlender_s00a0_0980::UpdateCreatureBodies(EA::Swarm::cIEffectsWorld* pWorld, float dt, float power, bool bSkipBodies,
+                                                    bool bBake, unsigned long eventMask, float distSq)
+{
+    if (mFlagFac && !bSkipBodies) {
         if (DAT_015509dc)
             FUN_009f9b40(mCreature);
         if (DAT_01550ad4)
-            AdvanceTimer(mCreature, a3);
-        void* cr = mCreature;
-        if (*(char*)((char*)cr + 0x260) && DAT_0166bff0 &&
-            !*(char*)((char*)(*(void**)cr) + 0x3f5) && *(char*)((char*)cr + 0x168c))
-            ((nSPCreatureAnim::creature_instance_data_s009b_8720*)cr)->FUN_009b9090();
+            AdvanceTimer(mCreature, dt);
+        nSPCreatureAnim::creature_instance_data* pCreature = mCreature;
+        if (pCreature->WalkingEnabled && DAT_0166bff0 && !*((char*)*(void**)pCreature + 0x3f5) &&
+            pCreature->mHeightAdjustmentEnabled)
+            ((nSPCreatureAnim::creature_instance_data_s009b_8720*)pCreature)->FUN_009b9090();
     }
-    if (!bl) {
-        float v = mEaseTime;
-        if (v > 0.0f) {
-            if (v > 1.0f) v = 1.0f;
-        } else v = 0.0f;
-        nSPCreatureAnim::FUN_009bcab0((nSPCreatureAnim::creature_instance_data_s009b_c580*)mCreature, 1.0f - v, v);
-        if ((a6 & 0xff) != 0 && mEaseTime > 0.0f) {
-            uint* p = mActive;
-            int n = 0x10;
-            do {
-                uint idx = *p;
-                if (idx < 0x10) {
-                    AnimCommand* c = &mCommands[idx];
-                    if (c->mAnim != 0 && c->mAnimBaked != 0 && c->mStatus != 0 &&
-                        c->mWeight98 > 0.0f) {
-                        float t = c->mWeight98 / mEaseTime;
-                        S9a3220* pBaked = (S9a3220*)c->mAnimBaked;
-                        pBaked->FUN_009afe90(pBaked->FUN_009ac2b0() * c->mBakeScale, (uint)mCreature, 1, 1.0f - t, t);
-                    }
-                }
-                p++;
-                n--;
-            } while (n != 0);
-        }
-        {
-            nSPCreatureAnim::creature_instance_data* cr = mCreature;
-            if (*(char*)((char*)cr + 0x260))
-                nSPCreatureAnim::FUN_009bd2b0((nSPCreatureAnim::creature_instance_data_s009b_c580*)cr);
-            nSPCreatureAnim::UpdateBodyTransforms((nSPCreatureAnim::creature_instance_data_s009b_c580*)cr, a3);
-            if (!(DAT_0166cbec & 1)) {
-                DAT_0166cbec |= 1;
-                uint ecx = 1;
-                uint edi = 7;
-                uint esi = 0x20007;
-                uint ebx = 0;
-                do {
-                    if (esi == 0) break;
-                    uint edx = (esi - 1) & esi;
-                    uint eax = edx ^ esi;
-                    esi = eax;
-                    esi &= edi;
-                    esi = (uint)(-(int)esi);
-                    esi = (uint)((int)esi >> 31);
-                    esi &= ecx;
-                    eax = ~eax;
-                    ebx |= esi;
-                    edi &= eax;
-                    ecx += ecx;
-                    esi = edx;
-                } while (edi != 0);
-                DAT_0166cbe8 = 1u << (ebx & 0x1f);
-            }
-            if ((mFlagFac || *(char*)((char*)cr + 0x2d5)) &&
-                *(char*)((char*)cr + 0x260) && (a7 & DAT_0166cbe8))
-                UpdateFootsteps(a2, cr);
-            if (DAT_015509dc)
-                nSPCreatureAnim::BlendBodyPoses(a3, a4, cr, true);
-            if (DAT_015509f4 && *(char*)((char*)cr + 0x168c))
-                nSPCreatureAnim::FloorBodies((nSPCreatureAnim::creature_instance_data_s009b_d340*)cr);
-            nSPCreatureAnim::UpdateAllEffects((nSPCreatureAnim::RetailCreatureInstanceData*)cr);
-            nSPCreatureAnim::UpdateDeforms(cr);
-        }
+    if (!bSkipBodies) {
+        float ease = Clamp01(mEaseTime);
+        nSPCreatureAnim::FUN_009bcab0((nSPCreatureAnim::creature_instance_data_s009b_c580*)mCreature, 1.0f - ease, ease);
     }
-    // L_a3
-    if (mPrimary >= 0x10 && mQueueHead < 0x10) {
-        if (mQueueHead == 0xffffffffu)
-            mPrimary = ((QueuedBlender*)this)->FindFreeSlot();
-        else
-            mPrimary = ((QueuedBlender*)this)->QueuedToActive();
-    }
-    {
-        uint* p = mActive;
-        int n = 0x10;
-        do {
-            uint idx = *p;
-            if (idx < 0x10) {
+    if (bBake && !bSkipBodies && mEaseTime > 0.0f) {
+        for (int n = 0; n < 16; n++) {
+            uint idx = mActive[n];
+            if (idx < 16) {
                 AnimCommand* c = &mCommands[idx];
-                if (c->mAnim != 0 && c->mStatus != 0)
-                    EvaluateAnimEvents(a2, mCreature, c->mAnim, a7, a8);
-            }
-            p++;
-            n--;
-        } while (n != 0);
-    }
-    uint i = 0;
-    for (;;) {
-        uint idx = mActive[i];
-        if (idx < 0x10) {
-            AnimCommand* c = &mCommands[idx];
-            if (c->mAnim != 0 && c->mStatus != 0) {
-                uint st = c->mStatus;
-                if (st == 1) {
-                    c->mTransition -= a3;
-                    if (!(c->mTransition > 0.0f))
-                        c->mStatus = 2;
-                } else if (st == 2) {
-                    if (c->mA0 == 0.0f) {
-                        FUN_00a00f90(c, 0);
-                    } else if (c->mA0 > 0.0f) {
-                        int li = (int)(long long)(ceil((double)c->mA0) - 1.0);
-                        if ((int)c->mSeq == li) {
-                            double q = *(double*)((char*)c->mAnim + 0xb0) /
-                                       *(double*)((char*)c->mAnim + 0xb8);
-                            double ip;
-                            double frac = modf(q, &ip);
-                            if (q < 0.0) frac = 1.0 - frac;
-                            double value =
-                                (double)c->mHandle / *(double*)((char*)c->mAnim + 0xb8) +
-                                ((double)c->mA0 - (double)c->mSeq);
-                            if (frac >= value)
-                                FUN_00a00f90(c, 0);
-                        }
-                    }
-                } else if (st == 3) {
-                    c->mTransition -= a3;
-                    if (!(c->mTransition > 0.0f))
-                        Deactivate(i);
+                if (c->mAnim && c->mAnimBaked && c->mStatus && c->mWeight98 > 0.0f) {
+                    float t = c->mWeight98 / mEaseTime;
+                    nSPCreatureAnim::creature_instance_data* pCreature = mCreature;
+                    const EA::AutoRefCount<S9a3220>& pBaked = c->mAnimBaked;
+                    pBaked->FUN_009afe90(pBaked->FUN_009ac2b0() * c->mBakeScale, (uint)pCreature, 1, 1.0f - t, t);
                 }
-                if (c->mEnabled == 0) {
-                    c->mSeq = *(uint*)((char*)c->mAnim + 0xc4);
-                } else if (c->mStatus != 3 &&
-                           (*(double*)((char*)c->mAnim + 0xb8) - (double)c->mDelay) <
-                           *(double*)((char*)c->mAnim + 0xb0)) {
-                    c->mSeq++;
-                    uint ni = FUN_00a009e0(this);
-                    if (ni >= 0x10) return;
-                    AnimCommand* nc = &mCommands[ni];
-                    ((AnimGoal_s009f_fa00*)nc)->operator=((AnimGoal_s009f_fa00*)c);
-                    c->mCb2a = 0;
-                    UpdateGoalWeight(c, nc);
-                    uint k = 0;
-                    uint* pp = mActive;
-                    do {
-                        if (*pp == 0xffffffffu) { mActive[k] = ni; break; }
-                        k++;
-                        pp++;
-                    } while (k < 0x10);
-                    if (c->mAnim != 0) {
-                        void* oa = c->mAnim;
-                        c->mAnim = 0;
-                        ((S9a3630*)oa)->f();
-                    }
-                    if (c->mAnimBaked != 0) {
-                        void* ob = c->mAnimBaked;
-                        c->mAnimBaked = 0;
-                        FUN_009ae1c0((int*)ob);
-                    }
-                    memset(&c->mDeferred[0][0], 0, 0x60);
-                    c->mDeferredIdx = 0;
-                    uint local = 0;
-                    ((void (__cdecl*)(uint, QueuedBlender_s00a0_0980*, void*, int, uint*))c->mCb2)
-                        (c->mCb2a, this, &c->mDeferred[0][0], 8, &local);
-                    if (LoadGoalChildren(this, c)) {
-                        if (c->mAnim != 0)
-                            FUN_009a1ad0((char*)c->mAnim);
-                        c->mTransition = 0.0f;
-                        c->mStatus = 0;
-                    } else {
-                        uint h = c->mSeqGen * 0x100 + 1 + (idx & 0xff);
-                        AnimCommand* ret = FUN_00a00b10(this, c, h, a2);
-                        if (c->mAnim != 0)
-                            FUN_009a1ad0((char*)c->mAnim);
-                        c->mTransition = 0.0f;
-                        c->mStatus = 0;
-                        mActive[i] = 0xffffffffu;
-                        ret->mPad7c = 1;
-                        uint ri = (uint)(((char*)ret - (char*)mCommands) / 0xf0);
-                        uint k2 = 0;
-                        uint* pp2 = mActive;
-                        do {
-                            if (*pp2 == 0xffffffffu) { mActive[k2] = ri; break; }
-                            k2++;
-                            pp2++;
-                        } while (k2 < 0x10);
+            }
+        }
+    }
+    if (!bSkipBodies) {
+        if (mCreature->WalkingEnabled)
+            nSPCreatureAnim::FUN_009bd2b0((nSPCreatureAnim::creature_instance_data_s009b_c580*)mCreature);
+        nSPCreatureAnim::UpdateBodyTransforms((nSPCreatureAnim::creature_instance_data_s009b_c580*)mCreature, dt);
+        static uint sFootstepMask = 1u << ExtractBits(0x20007, 7);
+        if ((mFlagFac || mCreature->mIsEpic) && mCreature->WalkingEnabled && (eventMask & sFootstepMask))
+            UpdateFootsteps((uint)pWorld, mCreature);
+        if (DAT_015509dc)
+            nSPCreatureAnim::BlendBodyPoses(dt, power, mCreature, true);
+        if (DAT_015509f4 && mCreature->mHeightAdjustmentEnabled)
+            nSPCreatureAnim::FloorBodies((nSPCreatureAnim::creature_instance_data_s009b_d340*)mCreature);
+        nSPCreatureAnim::UpdateAllEffects((nSPCreatureAnim::RetailCreatureInstanceData*)mCreature);
+        nSPCreatureAnim::UpdateDeforms(mCreature);
+    }
+
+    if (mPrimary >= 16 && mQueueHead < 16)
+        mPrimary = mQueueHead != 0xffffffffu ? ((QueuedBlender*)this)->QueuedToActive() : ((QueuedBlender*)this)->FindFreeSlot();
+
+    for (int n = 0; n < 16; n++) {
+        uint idx = mActive[n];
+        if (idx < 16) {
+            AnimCommand* c = &mCommands[idx];
+            if (c->mAnim && c->mStatus)
+                EvaluateAnimEvents((uint)pWorld, mCreature, c->mAnim, eventMask, distSq);
+        }
+    }
+
+    for (uint i = 0; i < 16; i++) {
+        uint idx = mActive[i];
+        if (idx >= 16)
+            continue;
+        AnimCommand* c = &mCommands[idx];
+        if (!c->mAnim || !c->mStatus)
+            continue;
+        GoalObj* pAnim = c->mAnim;
+        switch (c->mStatus) {
+        case 1:
+            c->mTransition -= dt;
+            if (c->mTransition <= 0.0f)
+                c->mStatus = 2;
+            break;
+        case 2: {
+            float plays = c->mNumPlays;
+            if (plays == 0.0f) {
+                FUN_00a00f90(c, 0);
+            } else if (plays > 0.0f && c->mSeq == (uint)(ceilf(plays) - 1.0f)) {
+                float lastPlay = c->mNumPlays - c->mSeq;
+                double whole;
+                float played = (float)(pAnim->TotalPlayedTime / pAnim->Duration);
+                double phase = modf(played, &whole);
+                if (!(played >= 0.0f))
+                    phase = 1.0f - phase;
+                if (phase >= c->mEndTime / pAnim->Duration + lastPlay)
+                    FUN_00a00f90(c, 0);
+            }
+            break;
+        }
+        case 3:
+            c->mTransition -= dt;
+            if (c->mTransition <= 0.0f)
+                Deactivate(i);
+            break;
+        }
+
+        if (!c->mpChooseNext) {
+            c->mSeq = pAnim->loop_count;
+        } else if (c->mStatus != 3 && pAnim->TotalPlayedTime > pAnim->Duration - c->mBlendOutTime) {
+            // hand the slot over to the animation the callback picks
+            c->mSeq++;
+            uint next = FUN_00a009e0(this);
+            if (next >= 16)
+                return;
+            AnimCommand* pOld = &mCommands[next];
+            *(AnimGoal_s009f_fa00*)pOld = (AnimGoal_s009f_fa00*)c;
+            pOld->mpChooseNext = 0;
+            UpdateGoalWeight(c, pOld);
+            for (int k = 0; k < 16; k++) {
+                if (mActive[k] == 0xffffffffu) {
+                    mActive[k] = next;
+                    break;
+                }
+            }
+            if (c->mAnim) {
+                GoalObj* old = c->mAnim;
+                c->mAnim = 0;
+                ((S9a3630*)old)->f();
+            }
+            if (c->mAnimBaked) {
+                S9a3220* old = c->mAnimBaked.mpObject;
+                c->mAnimBaked.mpObject = 0;
+                FUN_009ae1c0((int*)old);
+            }
+            uint recordID = 0;
+            memset(c->mDeferred, 0, sizeof(c->mDeferred));
+            c->mDeferredIdx = 0;
+            c->mpChooseNext(c->mpChooseNextData, this, c->mDeferred, 8, &recordID);
+            if (LoadGoalChildren(this, c)) {
+                if (c->mAnim)
+                    FUN_009a1ad0((char*)c->mAnim);
+                c->mTransition = 0.0f;
+                c->mStatus = 0;
+            } else {
+                uint handle = (c->mSeqGen << 8) + (unsigned char)(c - mCommands) + 1;
+                AnimCommand* pNew = FUN_00a00b10(this, c, handle, recordID);
+                if (c->mAnim)
+                    FUN_009a1ad0((char*)c->mAnim);
+                c->mTransition = 0.0f;
+                c->mStatus = 0;
+                mActive[i] = 0xffffffffu;
+                pNew->mbReplacement = true;
+                int newIdx = pNew - mCommands;
+                for (int k = 0; k < 16; k++) {
+                    if (mActive[k] == 0xffffffffu) {
+                        mActive[k] = newIdx;
                         if (mPrimary == i)
-                            mPrimary = k2;
+                            mPrimary = k;
+                        break;
                     }
                 }
             }
         }
-        i++;
-        if (i >= 0x10) return;
+        if (c->mStatus && !pAnim->Playing)
+            Deactivate(i);
     }
 }
 
@@ -744,4 +725,3 @@ void qb_set_query(anim_qb* qb, int index, int mode, bool idle)
 
 // globals this file uses, with the values the game starts with
 extern "C" int DAT_0166bff0 = 0;  // 0x0166bff0
-extern "C" uint DAT_0166cbe8 = 0;  // 0x0166cbe8

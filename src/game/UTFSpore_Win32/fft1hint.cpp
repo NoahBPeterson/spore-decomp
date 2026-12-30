@@ -186,44 +186,6 @@ extern "C" void  tsi_DeAllocMem(tsiMemObject* mem, void* p);        // 0x008d144
 static void DoVStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb);
 void FlipContourDirection(GlyphClass* g, short dir);                // 0x008a77b0
 static void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb);
-static void InterpolateAxis(FFT1HintClass* h, int start, short* markers, short* nInt, hints_t* hints,
-                            const short* src, int* dst, int plainScale)
-{
-    if (markers[0] == -999) {
-        markers[0] = (short)start;
-        markers[1] = (short)start;
-    } else {
-        markers[h->numHintSets] = (short)start;
-    }
-    int set = 0;                       // current hint set
-    for (int i = 0; i < start; i++) {
-        if (i < markers[set + 1]) {
-            int n = nInt[set];
-            if (n < 1) {
-                dst[i] = util_FixMul(src[i], plainScale);
-            } else {
-                hints_t* hs = &hints[set];
-                int k = 0;
-                if (n > 0) {
-                    const short* p = hs->IntOrus;
-                    k = 0;
-                    do {
-                        if (src[i] <= *p) break;
-                        k++;
-                        p++;
-                    } while (k < nInt[set]);
-                }
-                if (k == n)
-                    dst[i] = util_FixMul(src[i], hs->mult_ptr[n]) + hs->offset_ptr[nInt[set]];
-                else
-                    dst[i] = util_FixMul(src[i], hs->mult_ptr[k]) + hs->offset_ptr[k];
-            }
-        } else {
-            set++;
-            i--;
-        }
-    }
-}
 // ---- items of slice s008a8280 end
 
 // ---- items of slice s008a9220 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1031,6 +993,7 @@ void SetScale_FFT1HintClass(FFT1HintClass* h, int xppem, int yppem)
 // @ 0x008a8880
 void ApplyHints_FFT1HintClass(FFT1HintClass* h, short start, short count, GlyphClass* g)
 {
+    int i, k, set;
     if (h == 0) return;
     FlipContourDirection(g, 0);
     int*   px  = g->x;
@@ -1039,72 +1002,116 @@ void ApplyHints_FFT1HintClass(FFT1HintClass* h, short start, short count, GlyphC
     short* oy  = g->ooy;
     int    s   = start;
 
-    for (int i = s; i < count + s; i++) {
+    for (i = s; i < count + s; i++) {
         px[i] = util_FixMul(ox[i], h->xScale);
         py[i] = util_FixMul(oy[i], h->yScale);
     }
     if (h->numHintSets == 0) {
-        for (int i = 0; i < s; i++) {
+        for (i = 0; i < s; i++) {
             px[i] = util_FixMul(ox[i], h->xScale);
             py[i] = util_FixMul(oy[i], h->yScale);
         }
     } else {
-        InterpolateAxis(h, s, h->hintmarkers_x_ptr, h->nxIntOrus_ptr, h->x_hints, ox, px, h->xScale);
-        InterpolateAxis(h, s, h->hintmarkers_y_ptr, h->nyIntOrus_ptr, h->y_hints, oy, py, h->yScale);
+        if (h->hintmarkers_x_ptr[0] == -999) {
+            h->hintmarkers_x_ptr[0] = start;
+            h->hintmarkers_x_ptr[1] = start;
+        } else {
+            h->hintmarkers_x_ptr[h->numHintSets] = start;
+        }
+        set = 0;
+        for (i = 0; i < s; i++) {
+            if (i < h->hintmarkers_x_ptr[set + 1]) {
+                if (h->nxIntOrus_ptr[set] > 0) {
+                    for (k = 0; k < h->nxIntOrus_ptr[set]; k++) {
+                        if (ox[i] <= h->x_hints[set].IntOrus[k])
+                            break;
+                    }
+                    if (k != h->nxIntOrus_ptr[set])
+                        px[i] = util_FixMul(ox[i], h->x_hints[set].mult_ptr[k]) + h->x_hints[set].offset_ptr[k];
+                    else
+                        px[i] = util_FixMul(ox[i], h->x_hints[set].mult_ptr[h->nxIntOrus_ptr[set]]) + h->x_hints[set].offset_ptr[h->nxIntOrus_ptr[set]];
+                } else {
+                    px[i] = util_FixMul(ox[i], h->xScale);
+                }
+            } else {
+                set++;
+                i--;
+            }
+        }
+        if (h->hintmarkers_y_ptr[0] == -999) {
+            h->hintmarkers_y_ptr[0] = start;
+            h->hintmarkers_y_ptr[1] = start;
+        } else {
+            h->hintmarkers_y_ptr[h->numHintSets] = start;
+        }
+        set = 0;
+        for (i = 0; i < s; i++) {
+            if (i < h->hintmarkers_y_ptr[set + 1]) {
+                if (h->nyIntOrus_ptr[set] > 0) {
+                    for (k = 0; k < h->nyIntOrus_ptr[set]; k++) {
+                        if (oy[i] <= h->y_hints[set].IntOrus[k])
+                            break;
+                    }
+                    if (k != h->nyIntOrus_ptr[set])
+                        py[i] = util_FixMul(oy[i], h->y_hints[set].mult_ptr[k]) + h->y_hints[set].offset_ptr[k];
+                    else
+                        py[i] = util_FixMul(oy[i], h->y_hints[set].mult_ptr[h->nyIntOrus_ptr[set]]) + h->y_hints[set].offset_ptr[h->nyIntOrus_ptr[set]];
+                } else {
+                    py[i] = util_FixMul(oy[i], h->yScale);
+                }
+            } else {
+                set++;
+                i--;
+            }
+        }
     }
 
-    h->numxOrus = 0;
-    h->numybgcount = 0;
-    h->numextraYStroke = 0;
-    h->numyOrus = 0;
-    h->num_tcb = 0;
-    h->numextraXEdge = 0;
     h->numSnapV = 0;
     h->numSnapH = 0;
     h->numSnapVZones = 0;
     h->numSnapHZones = 0;
+    h->numxOrus = 0;
+    h->numyOrus = 0;
     h->numxbgcount = 0;
+    h->numybgcount = 0;
+    h->num_tcb = 0;
     h->numextraXStroke = 0;
+    h->numextraYStroke = 0;
+    h->numextraXEdge = 0;
     h->numextraYEdge = 0;
-    int* z;
-    z = (int*)h->ybgcount_ptr; for (int i = 0; i < 10; i++) z[i] = 0;
-    z = (int*)h->xbgcount_ptr; for (int i = 0; i < 10; i++) z[i] = 0;
-    z = (int*)h->ygcount_ptr;  for (int i = 0; i < 10; i++) z[i] = 0;
-    z = (int*)h->xgcount_ptr;  for (int i = 0; i < 10; i++) z[i] = 0;
+    memset(h->ybgcount_ptr, 0, 10 * sizeof(int));
+    memset(h->xbgcount_ptr, 0, 10 * sizeof(int));
+    memset(h->ygcount_ptr, 0, 10 * sizeof(int));
+    memset(h->xgcount_ptr, 0, 10 * sizeof(int));
 
     tsi_DeAllocMem(h->mem, h->hintmarkers_x_ptr);
     tsi_DeAllocMem(h->mem, h->hintmarkers_y_ptr);
     tsi_DeAllocMem(h->mem, h->nxIntOrus_ptr);
     tsi_DeAllocMem(h->mem, h->nyIntOrus_ptr);
-    for (int set = 0; set < h->numHintSets; set++) {
-        hints_t* xh = &h->x_hints[set];
-        tsi_DeAllocMem(h->mem, xh->hint_array);
-        tsi_DeAllocMem(h->mem, xh->hint_pix);
-        tsi_DeAllocMem(h->mem, xh->offset_ptr);
-        tsi_DeAllocMem(h->mem, xh->IntOrus);
-        tsi_DeAllocMem(h->mem, xh->mult_ptr);
-        hints_t* yh = &h->y_hints[set];
-        tsi_DeAllocMem(h->mem, yh->hint_array);
-        tsi_DeAllocMem(h->mem, yh->hint_pix);
-        tsi_DeAllocMem(h->mem, yh->offset_ptr);
-        tsi_DeAllocMem(h->mem, yh->IntOrus);
-        tsi_DeAllocMem(h->mem, yh->mult_ptr);
-        extraStroke_t* xs = &h->x_strokes[set];
-        if (xs->num_hints != 0)
-            tsi_DeAllocMem(h->mem, xs->hint_array);
+    for (set = 0; set < h->numHintSets; set++) {
+        tsi_DeAllocMem(h->mem, h->x_hints[set].hint_array);
+        tsi_DeAllocMem(h->mem, h->x_hints[set].hint_pix);
+        tsi_DeAllocMem(h->mem, h->x_hints[set].offset_ptr);
+        tsi_DeAllocMem(h->mem, h->x_hints[set].IntOrus);
+        tsi_DeAllocMem(h->mem, h->x_hints[set].mult_ptr);
+        tsi_DeAllocMem(h->mem, h->y_hints[set].hint_array);
+        tsi_DeAllocMem(h->mem, h->y_hints[set].hint_pix);
+        tsi_DeAllocMem(h->mem, h->y_hints[set].offset_ptr);
+        tsi_DeAllocMem(h->mem, h->y_hints[set].IntOrus);
+        tsi_DeAllocMem(h->mem, h->y_hints[set].mult_ptr);
+        if (h->x_strokes[set].num_hints != 0)
+            tsi_DeAllocMem(h->mem, h->x_strokes[set].hint_array);
         if (h->y_strokes[set].num_hints != 0)
             tsi_DeAllocMem(h->mem, h->y_strokes[set].hint_array);
-        extraEdge_t* xe = &h->x_edges[set];
-        if (xe->numEdges != 0) {
-            tsi_DeAllocMem(h->mem, xe->EdgeThresh);
-            tsi_DeAllocMem(h->mem, xe->EdgeDelta);
-            tsi_DeAllocMem(h->mem, xe->EdgeIndex);
+        if (h->x_edges[set].numEdges != 0) {
+            tsi_DeAllocMem(h->mem, h->x_edges[set].EdgeThresh);
+            tsi_DeAllocMem(h->mem, h->x_edges[set].EdgeDelta);
+            tsi_DeAllocMem(h->mem, h->x_edges[set].EdgeIndex);
         }
-        extraEdge_t* ye = &h->y_edges[set];
-        if (ye->numEdges != 0) {
-            tsi_DeAllocMem(h->mem, ye->EdgeThresh);
-            tsi_DeAllocMem(h->mem, ye->EdgeDelta);
-            tsi_DeAllocMem(h->mem, ye->EdgeIndex);
+        if (h->y_edges[set].numEdges != 0) {
+            tsi_DeAllocMem(h->mem, h->y_edges[set].EdgeThresh);
+            tsi_DeAllocMem(h->mem, h->y_edges[set].EdgeDelta);
+            tsi_DeAllocMem(h->mem, h->y_edges[set].EdgeIndex);
         }
     }
     h->numHintSets = 0;

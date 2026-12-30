@@ -2163,16 +2163,6 @@ extern "C" void FUN_00cd7d10(); extern "C" void Fn_00d3d420() throw(...); extern
 extern "C" void FUN_00b1e500(); struct VObj; bool CheckId(VObj*, int); extern "C" void FUN_00cdb110();
 struct Owner; struct Src; void FUN_00accc30(Owner*, Src*); extern "C" void FUN_00cdb620();
 extern "C" char g_01654c02;  // 0x01654c02
-__forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
-inline float MinF(float a, float b)
-{
-    __asm {
-        movss xmm0, a
-        minss xmm0, b
-        movss a, xmm0
-    }
-    return a;
-}
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -2183,6 +2173,7 @@ struct Vector3 {
 };
 struct Matrix3 { Vector3 r[3]; };
 struct BoundingBox { Vector3 lower, upper; };
+struct BitVector { uint32_t x, y, z; };
 struct Property {
     uint32_t mData[4];
     uint8_t  mFlags;      // +0x10
@@ -2205,8 +2196,9 @@ virtual void v1c();
 extern PropertyList* gDebugProps_01581288;
 extern PropertyList* gTribeTuning_0158128c;
 float GetPropertyFloat_004e1c70(PropertyList* list, uint32_t id, float def);   // SP::GetPropertyT<float>
-inline bool GetDebugBool(uint32_t id, Property*& prop)
+inline bool GetDebugBool(uint32_t id)
 {
+    Property* prop;
     return gDebugProps_01581288 && gDebugProps_01581288->GetProperty(id, prop) &&
            prop->mType == 1 && *prop->GetValueBool();
 }
@@ -2243,6 +2235,7 @@ virtual void v5c();
     uint32_t mFlags;                          // +0xb58
     char padb5c[2];
     bool mbBusy;                              // +0xb5e
+    __forceinline bool IsBusy() const { return mbBusy; }
 
     void f_00c1d5e0(int a, uint32_t b, uint32_t c) { ((cSPCreatureBase_s00c1_c9f0*)this)->FUN_00c1d5e0((char)a, b, c); }     // 0x00c1d5e0
     void f_00c0b370(int a) { ((SP::cSPCreatureBase*)this)->SetForcedIdleAnimation(a); }                         // 0x00c0b370
@@ -2568,7 +2561,7 @@ struct Vec3; extern Vec3 gDefaultOrigin;
 struct Mat3; extern Mat3 gDefaultRotation;
 struct cPlanetSub { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
                     virtual Vector3 GetUp(); };   // +0x10 (sret)
-struct cPlanetModel_s00cd_ef00 { char pad[0x24]; cPlanetSub* mpSub; };
+struct cPlanetModel_s00cd_ef00 { char pad[0x24]; cPlanetSub* mpSub; cPlanetSub* GetSub() const { return mpSub; } };
 cPlanetModel_s00cd_ef00* PlanetModel_00b3d350();
 struct cHotSpots { void f_00b76d20(const Vector3* pos, float radius, int a, int b, int c); };
 static __forceinline cHotSpots* FUN_00b3d3c0_s00cd_ef00() { return (cHotSpots*)SP::ObstacleManager(); }
@@ -11761,11 +11754,50 @@ void cModeSub::PostGameModeTransition(int oldMode, int newMode)
     vOn4c();
 }
 
+static __forceinline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline Vector3 CenterOf(const BoundingBox& box) { const Vector3 sum(box.lower + box.upper); return Vector3(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f); }
+static __forceinline void CopyBits(Vector3& to, const Vector3& from) { *(BitVector*)&to = *(const BitVector*)&from; }
+static __forceinline Vector3 UnitOf(const Vector3& v)
+{
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
+    return Vector3(inv * v.x, v.y * inv, v.z * inv);
+}
+static __forceinline void FaceListener(const Vector3& dir)
+{
+    Vector3 n;
+    n = UnitOf(dir);
+    ((cAudioListener*)SP::TextureManager_0067ddc0())->SetOrientation(&dir, &n);
+}
+static __forceinline void FaceListenerCopy(Vector3 dir) { FaceListener(dir); }
+struct cPlanetCenter_s00fe0f40 { RwVector3 GetPosition(); };   // 0x00fb8db0
+struct cPlanetSubCenter { virtual void v0(); virtual void v4(); virtual void v8(); virtual void vc(); virtual cPlanetCenter_s00fe0f40* GetCenter(); };
+typedef Simulator::tGameDataVectorT* (__cdecl* CreateDataFn)();
+typedef void (__cdecl* ClearDataFn)(cGameDataVector*);
+// The callbacks of a game data vector exist once per noun type; the linker kept one copy of each.
+template <typename T> Simulator::tGameDataVectorT* __cdecl CreateGameDataVector()       // 0x00cd7d10
+{
+    Simulator::tGameDataVectorT* p = (Simulator::tGameDataVectorT*)operator_new(
+        0x18, "Simulator/tGameDataVectorT", 0, 0, 0, 0);
+    if (p) {
+        ((void (__thiscall*)(void*))GameDataVectorBaseCtor)(p);
+        p->mValue04 = 0;
+        p->mValue08 = 0;
+        p->mValue0c = 0;
+        return p;
+    }
+    return 0;
+}
+template <typename T> void __cdecl ClearGameDataVector(cGameDataVector* pData)          // 0x00d3d420
+{
+    CitizenVector& objects = (CitizenVector&)pData->mData;
+    objects.erase_00e25bd0(objects.mpBegin, objects.mpEnd);
+}
+
 // @ 0x00cdef00
 void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float dtGame)
 {
-    int msGame = RoundToInt(dtGame * 1000.0f);
-    int msReal = RoundToInt(dtReal * 1000.0f);
+    int msGame = SseRoundToInt(dtGame * 1000.0f);
+    int msReal = SseRoundToInt(dtReal * 1000.0f);
 
     if (FUN_00b3d320_s00cd_ef00()->mbSkip) {
         FUN_00b3d230_s00cd_ef00()->f_00b5e9a0(msGame);
@@ -11806,7 +11838,8 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
             if (gtm->GetPauseGateCount(0x64beb65) > 0) {
                 gtm = SP::GameTimeManager();
                 gtm->DecPauseGate(0x64beb65);
-                GameInputManager_00b3d250()->mPauseCount--;
+                cGameInputManager* inputs = GameInputManager_00b3d250();
+                --inputs->mPauseCount;
             }
             FUN_00b3d4f0()->f_00e2f270(0);
             mpMusic->f_00b700f0(0x11ade9ce);
@@ -11830,18 +11863,22 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         } else {
             cCameraController* cam = FUN_00b3d280();
             if (cam) {
-                cSpatialSub* sp = &((cMember*)mpTracked)->mSpatial;
-                Vector3* dir = sp->GetDirection();
-                if (Dot3_004885d0(dir) > 0.0f)
-                    cam->f_00b14520(dir, (&((cMember*)mpTracked)->mSpatial)->GetVelocity_00d20610());
+                Vector3* dir = ((cMember*)mpTracked)->mSpatial.GetDirection();
+                if (Dot3_004885d0(dir) > 0.0f) {
+                    cMember* member = (cMember*)mpTracked;
+                    cam->f_00b14520(dir, member->mSpatial.GetVelocity_00d20610());
+                }
             }
         }
     }
 
     cGameNounManager_s00cd_ef00* nouns = NounManager_00b3d300();
     cTribe_s00cd_ef00* playerTribe = nouns->GetPlayerTribe_00bfc5f0();
-    if (playerTribe)
-        FUN_00b3d480_s00cd_ef00()->f_00acc700(playerTribe->mSub.v2c(75.0f, 112.5f));
+    cTribeSub120* spatial = playerTribe ? &playerTribe->mSub : 0;
+    if (playerTribe) {
+        void* place = spatial->v2c(75.0f, 112.5f);
+        FUN_00b3d480_s00cd_ef00()->f_00acc700(place);
+    }
 
     int gameMs = SP::GameTimeManager()->CeilScaledTime(msGame);
     FUN_00b3d230_s00cd_ef00()->Update2c(msGame);
@@ -11849,7 +11886,8 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
     playerTribe->GetPoliticalID();
 
     PtrVector<void>& tribes = nouns->GetGameDataVector_00b21340(
-        (void*)FUN_00cd7d10, (void*)Fn_00d3d420, (void*)FUN_00accbb0, (void*)FUN_00b1e500,
+        (void*)(CreateDataFn)&CreateGameDataVector<cTribe_s00cd_ef00>, (void*)(ClearDataFn)&ClearGameDataVector<cTribe_s00cd_ef00>,
+        (void*)FUN_00accbb0, (void*)FUN_00b1e500,
         0x18c6d19)->mData;
     for (void** it = tribes.mpBegin; it != tribes.mpEnd; ++it) {
         cTribe_s00cd_ef00* tribe = (cTribe_s00cd_ef00*)*it;
@@ -11890,7 +11928,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
             float cap = GetPropertyFloat_004e1c70(gTribeTuning_0158128c, 0xad06ca38, 20.0f);
             uint32_t n = tools->mTools.size();
             float v = (float)n * rate * dt + tribe->mFoodAccum;
-            tribe->mFoodAccum = MinF(v, cap);
+            tribe->mFoodAccum = SseMin(v, cap);
         }
     }
 
@@ -11901,7 +11939,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
             mSelectTimer -= dt;
             FUN_00b3d480_s00cd_ef00();
             cCitizen* leader = playerTribe->GetLeader_00c00650();
-            if (mSelectTimer > 0.0f && !leader->mbBusy) {
+            if (mSelectTimer > 0.0f && !leader->IsBusy()) {
                 for (uint32_t i = 0; i < sel.size(); i++) {
                     cCitizen* c = sel.mpBegin[i].p;
                     if (!c->mbBusy && c->mbActive && !c->IsDead()) {
@@ -11940,7 +11978,8 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
 
         nouns = NounManager_00b3d300();
         PtrVector<void>& objs = nouns->GetGameDataVector_00b21340(
-            (void*)FUN_00cd7d10, (void*)Fn_00d3d420, (void*)FUN_00cdb110, (void*)CheckId, 0xce9f6639)->mData;
+            (void*)(CreateDataFn)&CreateGameDataVector<cRefObj>, (void*)(ClearDataFn)&ClearGameDataVector<cRefObj>,
+            (void*)FUN_00cdb110, (void*)CheckId, 0xce9f6639)->mData;
         uint32_t count = objs.size();
         for (uint32_t i = 0; i < count; i++) {
             cRefObj* o = (cRefObj*)objs.mpBegin[i];
@@ -11954,8 +11993,9 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
 
         nouns = NounManager_00b3d300();
         PtrVector<void>& herds = nouns->GetGameDataVector_00b21340(
-            (void*)FUN_00cd7d10, (void*)Fn_00d3d420, (void*)FUN_00accc30, (void*)FUN_00b1e500, 0x1be418e)->mData;
-        for (void** it = herds.mpBegin; it != herds.mpEnd; ++it) {
+            (void*)(CreateDataFn)&CreateGameDataVector<cHerd>, (void*)(ClearDataFn)&ClearGameDataVector<cHerd>,
+            (void*)FUN_00accc30, (void*)FUN_00b1e500, 0x1be418e)->mData;
+        for (void **it = herds.mpBegin, **end = herds.mpEnd; it != end; ++it) {
             cHerd* h = (cHerd*)*it;
             if (h->f_00c6a020())
                 h->Update_00c6d7c0(gameMs);
@@ -11963,8 +12003,9 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
 
         nouns = NounManager_00b3d300();
         PtrVector<void>& traps = nouns->GetGameDataVector_00b21340(
-            (void*)FUN_00cd7d10, (void*)Fn_00d3d420, (void*)FUN_00cdb620, (void*)FUN_00b1e500, 0x61494be)->mData;
-        for (void** it = traps.mpBegin; it != traps.mpEnd; ++it)
+            (void*)(CreateDataFn)&CreateGameDataVector<cAnimalTrap>, (void*)(ClearDataFn)&ClearGameDataVector<cAnimalTrap>,
+            (void*)FUN_00cdb620, (void*)FUN_00b1e500, 0x61494be)->mData;
+        for (void **it = traps.mpBegin, **end = traps.mpEnd; it != end; ++it)
             ((cAnimalTrap*)*it)->f_00bcc230(gameMs);
 
         if (FUN_00b3d2b0()->f_00ac79d0()) {
@@ -11980,46 +12021,28 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         mpInputStrategy->mpEditor->HandleSimulationUpdate_00d124e0(msGame);
 
     if (((cAudioListener*)SP::TextureManager_0067ddc0())) {
-        Vector3 dir;
-        bool have = false;
         cCameraController* cam = FUN_00b3d280();
         if (cam) {
-            dir = *cam->GetAnchorDirection0_00b10200();
-            have = true;
+            FaceListenerCopy(*cam->GetAnchorDirection0_00b10200());
         } else if (((cApp*)SP::App())->GetCameraManager()->GetActiveControllerID() == 0x8916f92d) {
             cCameraLookup* ctl = ((cApp*)SP::App())->GetCameraManager()->GetActiveController();
             if (ctl) {
                 cCameraObj* o = ctl->Find(0x7ba6612);
                 if (o) {
-                    dir = o->mDirection;
-                    have = true;
+                    const Vector3 view = o->mDirection;
+                    FaceListener(view);
                 }
             }
-        }
-        if (have) {
-            float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + 1e-08f);
-            Vector3 n(inv * dir.x, dir.y * inv, dir.z * inv);
-            ((cAudioListener*)SP::TextureManager_0067ddc0())->SetOrientation(&dir, &n);
         }
 
         cCamera* camera = ((cApp*)SP::App())->GetCameraManager()->GetActiveCamera();
         if (camera) {
-            cCameraTransform t;
-            t.pos.x = gDefaultOrigin.x;
-            t.pos.y = gDefaultOrigin.y;
-            t.pos.z = gDefaultOrigin.z;
-            t.pos.w = 1.0f;
-            t.a = 0;
-            t.b = 0;
-            t.rot.r[0] = ((Matrix3*)&gDefaultRotation)[0].r[0];
-            t.rot.r[1] = ((Matrix3*)&gDefaultRotation)[0].r[1];
-            t.rot.r[2] = ((Matrix3*)&gDefaultRotation)[0].r[2];
+            ModelInstance t;
             ((const SP::cViewer*)camera)->GetTransform((cSPTransform*)&t);
-            ((cAudioListener*)SP::TextureManager_0067ddc0())->SetTransform(&t.pos);
+            ((cAudioListener*)SP::TextureManager_0067ddc0())->SetTransform((Vector4*)&t.mOrigin_04);
         }
-        Vector3 up = PlanetModel_00b3d350()->mpSub->GetUp();
-        up.Normalize_00fb8db0();
-        ((cAudioListener*)SP::TextureManager_0067ddc0())->SetUp(&up);
+        RwVector3 up = ((cPlanetSubCenter*)PlanetModel_00b3d350()->GetSub())->GetCenter()->GetPosition();
+        ((cAudioListener*)SP::TextureManager_0067ddc0())->SetUp((const Vector3*)&up);
         ((cAudioListener*)SP::TextureManager_0067ddc0())->Commit();
     }
 
@@ -12033,25 +12056,23 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         int st = FUN_00b3d4d0()->mState;
         if (st != 1 && st != 2) {
             cHotSpots* hs = FUN_00b3d3c0_s00cd_ef00();
-            Property* prop;
-            if (GetDebugBool(0x7a3da342, prop)) {
+            Vector3 c;
+            if (GetDebugBool(0x7a3da342)) {
                 PtrVector<cMember>* members = (PtrVector<cMember>*)playerTribe->GetMembers();
                 uint32_t n = members->size();
                 for (uint32_t i = 0; i < n; i++) {
                     cSpatialSub* sp = &members->mpBegin[i]->mSpatial;
                     if (sp->IsVisible()) {
-                        BoundingBox bb = sp->GetBoundingBox();
-                        Vector3 c((bb.lower.x + bb.upper.x) * 0.5f, (bb.upper.y + bb.lower.y) * 0.5f,
-                                  (bb.upper.z + bb.lower.z) * 0.5f);
+                        c = CenterOf(sp->GetBoundingBox());
                         hs->f_00b76d20(&c, sp->GetBoundingRadius(), 1, 1, 0);
                     }
                 }
             }
             Vector3 center = *(Vector3*)&gDefaultOrigin;
-            if (GetDebugBool(0x965f10f9, prop))
-                center = *FUN_00b3d280()->GetAnchorDirection0_00b10200();
+            if (GetDebugBool(0x965f10f9))
+                CopyBits(center, *FUN_00b3d280()->GetAnchorDirection0_00b10200());
             else
-                center = FUN_00b3d240()->GetCenter(1);
+                CopyBits(center, FUN_00b3d240()->GetCenter(1));
             hs->f_00b76d20(&center, 1.0f, 1, 0, 1);
         }
     }

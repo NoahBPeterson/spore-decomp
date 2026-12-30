@@ -1194,7 +1194,7 @@ __declspec(noinline) Rec7* CopyRec7(Rec7* first, Rec7* last, Rec7* dst)
 }
 
 // @ 0x00a78e90
-void cTransform::BackTransformDirection(Vector3& v) const
+void EA::Swarm::cTransform::BackTransformDirection(Vector3& v) const
 {    if (mScale != 1.0f) {
         float inv = 1.0f / mScale;
         v.x = v.x * inv;
@@ -1914,21 +1914,23 @@ float __stdcall ZeroStub(float, float, float)
     return 0.0f;
 }
 
+// name guessed: turns a vector back by the transform's rotation
 // @ 0x00a7ca50
-void __fastcall cTransform_InverseRotate(cTransform* self, int edx_unused, Vector3* v)
+void EA::Swarm::cTransform::BackTransformVector(Vector3& v) const
 {
-    if (!(self->mFlags & 2))
+    Vector3* const q = &v;
+    if (!(mFlags & kHasRotation))
         return;
-    const Vector3& p = *v;
+    const Vector3& p = *q;
     float x = p.x;
-    const Vector3& xAxis = self->mRotation.xAxis;
-    const Vector3& yAxis = self->mRotation.yAxis;
-    const Vector3& zAxis = self->mRotation.zAxis;
+    const Vector3& xAxis = mRotation.xAxis;
+    const Vector3& yAxis = mRotation.yAxis;
+    const Vector3& zAxis = mRotation.zAxis;
     Vector3 r;
     r.x = xAxis.x * x + xAxis.y * p.y + xAxis.z * p.z;
     r.y = yAxis.x * x + yAxis.y * p.y + yAxis.z * p.z;
     r.z = zAxis.x * x + zAxis.y * p.y + zAxis.z * p.z;
-    *v = r;
+    *q = r;
 }
 
 // @ 0x00a7cb00

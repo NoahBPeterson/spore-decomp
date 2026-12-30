@@ -1,2 +1,1 @@
 # <va> <diff-bytes> <reason>
-00e434a0 188 complete CollectSpeciesModelKeys(): GetGameDataVector + reserve + avatar-profile filter + push_back fast/slow + sort/unique/erase; only the game-data vector ebase differs (retail adds 4 to the pointer and uses disp 0/4, cl folds it into disp 4/8; +3 bytes) and one register name (eax vs ecx for the noun element); equiv UNSUPPORTED (the random inputs fault on the noun-manager chain)

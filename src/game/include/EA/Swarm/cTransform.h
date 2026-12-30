@@ -21,7 +21,7 @@ struct cTransform {
     kCompressed = 8,
   };
   void PreRotateX(float);                                                // 0x005a2d90
-  void PostTransformBy(EA::Swarm::cTransform const &);                   // 0x00a8a140
+  __declspec(noalias) void PostTransformBy(EA::Swarm::cTransform const &); // 0x00a8a140
   rw::math::fpu::Matrix33Template<float, 0> const & Rotation() const;    // dev only
   rw::math::fpu::Vector3Template<float, 0> const & Translation() const;  // dev only
   cTransform();                                                          // dev only

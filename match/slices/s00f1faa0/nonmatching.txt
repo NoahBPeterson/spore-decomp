@@ -1,1 +1,0 @@
-00f200c0 124 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast : complete; identical switch values/tables but VC2008 lays the 4 case groups out in a different order (ja/jbe vs ja/je block placement)

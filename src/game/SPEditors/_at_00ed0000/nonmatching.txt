@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00edc0e0 2017  complete tab-strip layout; fp/scheduling and block layout differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv: UNSUPPORTED only 0/400 inputs valid (354 fault(read), 42 fault(w
 00ed9150 7 regalloc: c2force-equivalent; only the xmm registers in the point loop differ (retail scales with xmm1 and keeps step x in xmm2, step z in xmm3); about 60 spellings of the step, the loop body and the append tried

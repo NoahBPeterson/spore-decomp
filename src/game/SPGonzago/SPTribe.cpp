@@ -4912,7 +4912,7 @@ bool __fastcall FUN_00c8e870(Tribe* pSelf)
 }
 
 // @ 0x00c8e890
-Vec6* __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
+Vec6* __fastcall FUN_00c8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
 {
     Vec6* __restrict result = pOut;
     Vec6 empty;
@@ -4970,7 +4970,7 @@ uint32_t __fastcall GetTribeDiet(Tribe* pSelf)
 }
 
 // @ 0x00c8e9f0
-uint32_t __fastcall F8e9f0(Tribe* pSelf)
+uint32_t __fastcall FUN_00c8e9f0(Tribe* pSelf)
 {
     if (GridHasB_8e930((Grid*)pSelf->mpGrid_18cc)) {
         if (GridHasA_8e930((Grid*)pSelf->mpGrid_18cc))
@@ -5009,7 +5009,7 @@ __declspec(noinline) int __fastcall Tribe_GetMaxPopulation(Tribe* pSelf)
 }
 
 // @ 0x00c8eb50
-bool __fastcall F8eb50(Tribe* pSelf, int, Vec3* pOut)
+bool __fastcall GetTribeSpeciesKey(Tribe* pSelf, int, Vec3* pOut)
 {
     Grid* pGrid = (Grid*)pSelf->mpGrid_18cc;
     if (pGrid != 0) {
@@ -5306,13 +5306,17 @@ __forceinline RwVector3 Rotate(const cSPVector3& v, const Quaternion& q)
                        2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
 }
 
+inline cVec3 operator*(const cVec3& v, float s) { return cVec3(v.x * s, v.y * s, v.z * s); }
+inline cVec3 operator+(const cVec3& a, const cVec3& b) { return cVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x00c8ef20
 // The point on the hut's edge that the hut faces.
 cSPVector3 TribeHut::GetEntrance()
 {
     const float radius = AsSpatial()->SpatialSlot29();
-    const RwVector3 offset = (const RwVector3&)AsSpatial()->GetFacing() * radius;
-    return cSPVector3((const RwVector3&)AsSpatial()->GetPosition() + offset);
+    const cVec3 offset = (const cVec3&)AsSpatial()->GetFacing() * radius;
+    const cVec3 entrance = (const cVec3&)AsSpatial()->GetPosition() + offset;
+    return (const cSPVector3&)entrance;
 }
 
 // 0x00c8efc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8efc0/s00c8efc0.cpp

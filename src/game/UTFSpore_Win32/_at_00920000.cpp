@@ -2879,321 +2879,7 @@ void* __cdecl Pool_AllocGlobal_s00927be0(unsigned size, unsigned* out)
     return r;
 }
 
-// @ 0x00927be0  pool malloc core
-void* cSPMemPool_s00927be0::AllocCore(uint32_s00927be0 req, uint32_s00927be0 flags)
-{
-    uint32_s00927be0 idx = 0;
-    uint32_s00927be0 retries = 0;
-    void* result = 0;
-    uint32_s00927be0 nb;
-
-    if (flags & 8)
-        return BigAlloc(req);
-    nb = EA::Allocator::PadRequest(req);
-    for (;;) {
-        uint32_s00927be0 rev = flags & 1;
-        uint32_s00927be0 noBins = flags & 0x200;
-        if (noBins == 0) {
-            if (nb <= maxFast && rev == 0) {
-                Chunk_s00927be0** fb = (Chunk_s00927be0**)((char*)this + (nb >> 3) * 4);
-                Chunk_s00927be0* p = *fb;
-                if (p != 0) {
-                    p->size &= 0x7ffffffb;
-                    *fb = p->bk;
-                    return &p->fd;
-                }
-            }
-            if (nb < 0x200) {
-                idx = nb >> 3;
-                Chunk_s00927be0* bin = Bin(idx);
-                Chunk_s00927be0* p = bin->fd;
-                if (p != bin) {
-                    bool ok = true;
-                    if (fence != 0) {
-                        if (rev == 0)
-                            ok = (uint32_s00927be0)p < fence;
-                        else
-                            ok = (uint32_s00927be0)p + nb >= fence;
-                    }
-                    if (ok) {
-                        *(uint32_s00927be0*)((char*)p + 4 + nb) |= 1;
-                        p->fd->bk = p->bk;
-                        p->bk->fd = p->fd;
-                        return &p->fd;
-                    }
-                }
-            } else {
-                if ((nb >> 6) <= 0x20)
-                    idx = (nb >> 6) + 0x38;
-                else if ((nb >> 9) <= 0x14)
-                    idx = (nb >> 9) + 0x5b;
-                else if ((nb >> 12) <= 10)
-                    idx = (nb >> 12) + 0x6e;
-                else if ((nb >> 15) <= 4)
-                    idx = (nb >> 15) + 0x77;
-                else if ((nb >> 18) <= 2)
-                    idx = (nb >> 18) + 0x7c;
-                else
-                    idx = 0x7e;
-                if (maxFast & 1)
-                    Shrink();
-            }
-        }
-        for (;;) {
-            if (noBins == 0) {
-                Chunk_s00927be0* unsorted = Bin(1);
-                Chunk_s00927be0* p = unsorted->fd;
-                while (p != unsorted) {
-                    uint32_s00927be0 fnc = fence;
-                    Chunk_s00927be0* nx = p->fd;
-                    uint32_s00927be0 sz = CHUNK_SIZE_927be0(p);
-                    bool ok = FenceOK_s00927be0(fnc, rev, p, sz);
-                    if (nb < 0x200 && p == lastRemainder && nx == unsorted && nb + 0x10 < sz && ok) {
-                        void* ret = &p->fd;
-                        p->fd->bk = p->bk;
-                        p->bk->fd = p->fd;
-                        uint32_s00927be0 rem = sz - nb;
-                        if (rem > 0xf) {
-                            Chunk_s00927be0* ub = unsorted->bk;
-                            Chunk_s00927be0* r = (Chunk_s00927be0*)((char*)p + nb);
-                            r->bk = ub;
-                            r->fd = unsorted;
-                            unsorted->bk = r;
-                            ub->fd = r;
-                            lastRemainder = r;
-                            p->size = nb | 1;
-                            r->size = rem | 1;
-                            ((Chunk_s00927be0*)((char*)r + rem))->prevSize = rem;
-                            return ret;
-                        }
-                        *(uint32_s00927be0*)((char*)p + 4 + sz) |= 1;
-                        return ret;
-                    }
-                    unsorted->fd = nx;
-                    nx->bk = unsorted;
-                    if (sz == nb && ok) {
-                        *(uint32_s00927be0*)((char*)p + 4 + sz) |= 1;
-                        return &p->fd;
-                    }
-                    PlaceInBin(p, sz, 0);
-                    p = unsorted->fd;
-                }
-                if (nb >= 0x200) {
-                    Chunk_s00927be0* bin = Bin(idx);
-                    for (Chunk_s00927be0* q = bin->fd; q != bin; q = q->fd) {
-                        uint32_s00927be0 sz = CHUNK_SIZE_927be0(q);
-                        if (nb <= sz) {
-                            uint32_s00927be0 fnc = fence;
-                            bool take = false;
-                            if (fnc == 0)
-                                take = true;
-                            else if (rev == 0)
-                                take = (uint32_s00927be0)q < fnc;
-                            else
-                                take = fnc <= sz + (uint32_s00927be0)q;
-                            if (take) {
-                                void* ret = &q->fd;
-                                q->fd->bk = q->bk;
-                                q->bk->fd = q->fd;
-                                uint32_s00927be0 rem = sz - nb;
-                                if (rem > 0xf) {
-                                    Chunk_s00927be0* ub = unsorted->bk;
-                                    Chunk_s00927be0* r = (Chunk_s00927be0*)((char*)q + nb);
-                                    r->fd = unsorted;
-                                    r->bk = ub;
-                                    unsorted->bk = r;
-                                    ub->fd = r;
-                                    q->size = nb | 1;
-                                    r->size = rem | 1;
-                                    ((Chunk_s00927be0*)((char*)r + rem))->prevSize = rem;
-                                    return ret;
-                                }
-                                *(uint32_s00927be0*)((char*)q + 4 + sz) |= 1;
-                                return ret;
-                            }
-                        }
-                    }
-                }
-                idx++;
-                Chunk_s00927be0* bin = Bin(idx);
-                uint32_s00927be0 word = (int)idx >> 5;
-                uint32_s00927be0 map = binMap[word];
-                uint32_s00927be0 bit = 1u << (idx & 0x1f);
-                bool noMoreBins = false;
-                while (!noMoreBins) {
-                    if (map < bit || bit == 0) {
-                        uint32_s00927be0* mp = &binMap[word];
-                        for (;;) {
-                            word++;
-                            mp++;
-                            if (word > 3) {
-                                noMoreBins = true;
-                                break;
-                            }
-                            map = *mp;
-                            if (map != 0)
-                                break;
-                        }
-                        if (noMoreBins)
-                            break;
-                        bin = (Chunk_s00927be0*)((char*)this + 0x28 + word * 0x100);
-                        bit = 1;
-                    }
-                    while ((map & bit) == 0) {
-                        bin = (Chunk_s00927be0*)((char*)bin + 8);
-                        bit = bit * 2;
-                    }
-                    Chunk_s00927be0* q = bin->fd;
-                    if (q == bin) {
-                        map &= ~bit;
-                        bin = (Chunk_s00927be0*)((char*)bin + 8);
-                        binMap[word] = map;
-                        bit = bit * 2;
-                        continue;
-                    }
-                    uint32_s00927be0 sz = q->size;
-                    uint32_s00927be0 fnc = fence;
-                    for (;;) {
-                        sz &= 0x7ffffff8;
-                        if (fnc == 0 || FenceOK_s00927be0(fnc, rev, q, sz)) {
-                            if (q == bin) {
-                                bin = (Chunk_s00927be0*)((char*)bin + 8);
-                                bit = bit * 2;
-                                break;
-                            }
-                            void* ret = &q->fd;
-                            q->fd->bk = q->bk;
-                            q->bk->fd = q->fd;
-                            uint32_s00927be0 rem = sz - nb;
-                            if (rem > 0xf) {
-                                Chunk_s00927be0* ub = unsorted->bk;
-                                Chunk_s00927be0* r = (Chunk_s00927be0*)((char*)q + nb);
-                                r->fd = unsorted;
-                                r->bk = ub;
-                                unsorted->bk = r;
-                                ub->fd = r;
-                                if (nb < 0x200)
-                                    lastRemainder = r;
-                                q->size = nb | 1;
-                                r->size = rem | 1;
-                                ((Chunk_s00927be0*)((char*)r + rem))->prevSize = rem;
-                                return ret;
-                            }
-                            *(uint32_s00927be0*)((char*)q + 4 + sz) |= 1;
-                            return ret;
-                        }
-                        q = q->fd;
-                        sz = q->size;
-                        if (q == bin) {
-                            bin = (Chunk_s00927be0*)((char*)bin + 8);
-                            bit = bit * 2;
-                            break;
-                        }
-                    }
-                }
-            }
-            {
-                Chunk_s00927be0* t = top;
-                uint32_s00927be0 tsz = CHUNK_SIZE_927be0(t);
-                if (nb + 0x10 <= tsz) {
-                    Chunk_s00927be0* rem;
-                    Chunk_s00927be0* ret;
-                    uint32_s00927be0 remSz;
-                    if (rev == 0) {
-                        remSz = tsz - nb;
-                        rem = (Chunk_s00927be0*)((char*)t + nb);
-                        t->size = nb | 1;
-                        rem->size = remSz | 1;
-                        ret = t;
-                    } else {
-                        ret = (Chunk_s00927be0*)((char*)t - nb + tsz);
-                        rem = t;
-                        if (((uint32_s00927be0)ret & 7) == 0) {
-                            remSz = tsz - nb;
-                            ret->size = nb;
-                            *(uint32_s00927be0*)((char*)ret + 4 + nb) |= 1;
-                            ((Chunk_s00927be0*)((char*)ret + nb))->prevSize = nb;
-                        } else {
-                            ret = (Chunk_s00927be0*)((uint32_s00927be0)ret & 0xfffffff8);
-                            remSz = (uint32_s00927be0)ret - (uint32_s00927be0)t;
-                            uint32_s00927be0 rsz = tsz - remSz;
-                            ret->size = rsz;
-                            *(uint32_s00927be0*)((char*)ret + 4 + rsz) |= 1;
-                            ((Chunk_s00927be0*)((char*)ret + rsz))->prevSize = rsz;
-                        }
-                    }
-                    top = rem;
-                    rem->bk = rem;
-                    rem->fd = rem;
-                    rem->size = remSz | 1;
-                    ((Chunk_s00927be0*)((char*)rem + remSz))->prevSize = remSz;
-                    if (fenceDisabled == 0)
-                        fence = (uint32_s00927be0)top + ((top->size >> 1) & 0x3ffffffc);
-                    return (char*)ret + 8;
-                }
-            }
-            if ((maxFast & 1) == 0)
-                break;
-            Shrink();
-            idx = nb >> 3;
-        }
-        if (noBins == 0) {
-            if (sysAllocEnabled != 0 && nb >= mmapThreshold && mmapCount < mmapMaxAllowed) {
-                result = BigAlloc(req);
-                if (result != 0)
-                    return result;
-            }
-            if ((flags & 0x40000000) == 0 && fenceDisabled == 0) {
-                if (rev == 0)
-                    flags |= 0x40000001;
-                else
-                    flags = (flags & 0xfffffffc) | 0x40000000;
-                idx = 0;
-                retries = 0;
-                result = 0;
-                if (flags & 8)
-                    return BigAlloc(req);
-            } else {
-                if (sysAllocEnabled != 0) {
-                    Chunk_s00927be0* c = SysAlloc(nb);
-                    if (c != 0) {
-                        *(uint32_s00927be0*)((char*)c + CHUNK_SIZE_927be0(c) + 4) |= 1;
-                        result = (char*)c + 8;
-                    }
-                }
-                if (result != 0)
-                    return result;
-                if (failFn == 0)
-                    return 0;
-                retries++;
-                if (retries >= maxFailCount)
-                    return 0;
-                int depth = mCS->ref;
-                int n = depth;
-                if (n > 0) {
-                    do {
-                        mCS->ref--;
-                        LeaveCriticalSection(mCS);
-                        n--;
-                    } while (n != 0);
-                }
-                bool okc = failFn(this, req, req + 0x40, failCtx);
-                if (depth > 0) {
-                    do {
-                        CriSec_s00927be0* cs = mCS;
-                        EnterCriticalSection(cs);
-                        cs->ref++;
-                        depth--;
-                    } while (depth != 0);
-                }
-                if (!okc)
-                    return 0;
-            }
-        } else {
-            flags &= 0xfffffdff;
-        }
-    }
-}
+typedef uint32_s00927be0 uint32;
 
 static inline Chunk_s00927be0* ChunkAt(Chunk_s00927be0* const& chunk, const uint32_s00927be0& offset)
 {
@@ -3201,6 +2887,262 @@ static inline Chunk_s00927be0* ChunkAt(Chunk_s00927be0* const& chunk, const uint
 }
 
 static inline uint32_s00927be0 ChunkSize(const Chunk_s00927be0* chunk) { return chunk->size & 0x7ffffff8; }
+
+// @ 0x00927be0
+// True if the block of `size` bytes at `chunk` lies on the side of the fence that this kind of request may use.
+static __forceinline bool IsInsideFence(const cSPMemPool_s00927be0* pool, uint32 high, const Chunk_s00927be0* chunk, uint32 size)
+{
+    const uint32 fence = pool->fence;
+    if (fence == 0)
+        return true;
+    if (high)
+        return (uint32)chunk + size >= fence;
+    return (uint32)chunk < fence;
+}
+
+static __forceinline void Unlink(Chunk_s00927be0* chunk)
+{
+    chunk->fd->bk = chunk->bk;
+    chunk->bk->fd = chunk->fd;
+}
+
+// Takes a free chunk out of its list and gives back its first `needed` bytes; the rest goes to the unsorted bin.
+static __forceinline void* TakeChunk(cSPMemPool_s00927be0* pool, Chunk_s00927be0* chunk, uint32 size, uint32 needed)
+{
+    void* const mem = &chunk->fd;
+    Unlink(chunk);
+    const uint32 restSize = size - needed;
+    if (restSize < 0x10) {
+        ChunkAt(chunk, size)->size |= 1;
+        return mem;
+    }
+    Chunk_s00927be0* const rest = ChunkAt(chunk, needed);
+    Chunk_s00927be0* const head = pool->Bin(1);
+    Chunk_s00927be0* const back = head->bk;
+    rest->fd = head;
+    rest->bk = back;
+    head->bk = rest;
+    back->fd = rest;
+    if (needed < 0x200)
+        pool->lastRemainder = rest;
+    chunk->size = needed | 1;
+    rest->size = restSize | 1;
+    ChunkAt(rest, restSize)->prevSize = restSize;
+    return mem;
+}
+
+// Allocates `size` bytes.  Flags: 1 = take high addresses, 8 = straight from the system, 0x200 = skip the bins once,
+// 0x40000000 = the other end of the heap has been tried already.
+void* cSPMemPool_s00927be0::AllocCore(uint32 size, uint32 flags)
+{
+    uint32 binIndex = 0;
+    uint32 retries = 0;
+    void* result = 0;
+    if (flags & 8)
+        return BigAlloc(size);
+
+    for (;;) {
+        uint32 needed = EA::Allocator::PadRequest(size);
+        uint32 high;
+        for (;;) {
+            high = flags & 1;
+            const uint32 skipBins = flags & 0x200;
+            if (skipBins == 0) {
+                if (needed <= maxFast && high == 0) {
+                    Chunk_s00927be0** const fastBin = (Chunk_s00927be0**)((char*)this + (needed >> 3) * 4);
+                    Chunk_s00927be0* const chunk = *fastBin;
+                    if (chunk) {
+                        chunk->size &= 0x7ffffffb;
+                        *fastBin = chunk->bk;
+                        return &chunk->fd;
+                    }
+                }
+                if (needed < 0x200) {
+                    binIndex = needed >> 3;
+                    Chunk_s00927be0* const bin = Bin(binIndex);
+                    Chunk_s00927be0* const chunk = bin->fd;
+                    if (chunk != bin && IsInsideFence(this, high, chunk, needed)) {
+                        ChunkAt(chunk, needed)->size |= 1;
+                        Unlink(chunk);
+                        return &chunk->fd;
+                    }
+                } else {
+                    if ((needed >> 6) <= 0x20)
+                        binIndex = (needed >> 6) + 0x38;
+                    else if ((needed >> 9) <= 0x14)
+                        binIndex = (needed >> 9) + 0x5b;
+                    else if ((needed >> 12) <= 10)
+                        binIndex = (needed >> 12) + 0x6e;
+                    else if ((needed >> 15) <= 4)
+                        binIndex = (needed >> 15) + 0x77;
+                    else if ((needed >> 18) <= 2)
+                        binIndex = (needed >> 18) + 0x7c;
+                    else
+                        binIndex = 0x7e;
+                    if (maxFast & 1)
+                        Shrink();
+                }
+            }
+
+            for (;;) {
+                if (skipBins == 0) {
+                    // Sort the chunks freed since the last time into their bins, taking one that fits exactly.
+                    // Both arms are the same; written as one expression the registers further down come out differently.
+                    Chunk_s00927be0* const unsorted = maxFast ? Bin(1) : Bin(1);
+                    Chunk_s00927be0* chunk;
+                    while ((chunk = unsorted->fd) != unsorted) {
+                        const uint32 chunkSize = CHUNK_SIZE_927be0(chunk);
+                        Chunk_s00927be0* const next = chunk->fd;
+                        const bool usable = IsInsideFence(this, high, chunk, chunkSize);
+                        if (needed < 0x200 && chunk == lastRemainder && next == unsorted && chunkSize > needed + 0x10 && usable) {
+                            return TakeChunk(this, chunk, chunkSize, needed);
+                        }
+                        unsorted->fd = next;
+                        next->bk = unsorted;
+                        if (chunkSize == needed && usable) {
+                            ChunkAt(chunk, chunkSize)->size |= 1;
+                            return &chunk->fd;
+                        }
+                        PlaceInBin(chunk, chunkSize, 0);
+                    }
+
+                    // The first chunk of the request's own bin that is large enough.
+                    if (needed >= 0x200) {
+                        Chunk_s00927be0* const bin = Bin(binIndex);
+                        for (chunk = bin->fd; chunk != bin; chunk = chunk->fd) {
+                            const uint32 chunkSize = CHUNK_SIZE_927be0(chunk);
+                            if (chunkSize >= needed && IsInsideFence(this, high, chunk, chunkSize))
+                                return TakeChunk(this, chunk, chunkSize, needed);
+                        }
+                    }
+
+                    // Then the next larger bins, found through the bit map of the bins in use.
+                    ++binIndex;
+                    Chunk_s00927be0* bin = Bin(binIndex);
+                    uint32 word = (int)binIndex >> 5;
+                    uint32 map = binMap[word];
+                    uint32 bit = 1u << (binIndex & 0x1f);
+                    for (;;) {
+                        if (bit > map || bit == 0) {
+                            do {
+                                if (++word >= 4)
+                                    break;
+                            } while ((map = binMap[word]) == 0);
+                            if (word >= 4)
+                                break;
+                            bin = Bin(word << 5);
+                            bit = 1;
+                        }
+                        while ((map & bit) == 0) {
+                            bit <<= 1;
+                            bin = (Chunk_s00927be0*)((char*)bin + 8);
+                        }
+                        chunk = bin->fd;
+                        if (chunk == bin) {
+                            map &= ~bit;
+                            bin = (Chunk_s00927be0*)((char*)bin + 8);
+                            binMap[word] = map;
+                            bit <<= 1;
+                        } else {
+                            uint32 chunkSize = CHUNK_SIZE_927be0(chunk);
+                            while (!IsInsideFence(this, high, chunk, chunkSize)) {
+                                chunk = chunk->fd;
+                                chunkSize = CHUNK_SIZE_927be0(chunk);
+                                if (chunk == bin)
+                                    break;
+                            }
+                            if (chunk != bin)
+                                return TakeChunk(this, chunk, chunkSize, needed);
+                            bin = (Chunk_s00927be0*)((char*)bin + 8);
+                            bit <<= 1;
+                        }
+                    }
+                }
+
+                // Cut the request from the chunk at the top of the heap: from its end for high addresses.
+                Chunk_s00927be0* chunk = top;
+                const uint32 topSize = CHUNK_SIZE_927be0(chunk);
+                if (topSize >= needed + 0x10) {
+                    Chunk_s00927be0* rest;
+                    uint32 restSize;
+                    if (high) {
+                        rest = chunk;
+                        chunk = (Chunk_s00927be0*)((char*)top - needed + topSize);
+                        if (((uint32)chunk & 7) == 0) {
+                            restSize = topSize - needed;
+                        } else {
+                            chunk = (Chunk_s00927be0*)((uint32)chunk & ~7);
+                            restSize = (uint32)chunk - (uint32)rest;
+                            needed = topSize - restSize;
+                        }
+                        chunk->size = needed;
+                        ChunkAt(chunk, needed)->prevSize = needed;
+                        ((Chunk_s00927be0*)((char*)chunk + needed))->size |= 1;
+                    } else {
+                        restSize = topSize - needed;
+                        chunk->size = needed | 1;
+                        rest = ChunkAt(chunk, needed);
+                        rest->size = restSize | 1;
+                    }
+                    top = rest;
+                    rest->bk = rest;
+                    rest->fd = rest;
+                    rest->size = restSize | 1;
+                    ChunkAt(rest, restSize)->prevSize = restSize;
+                    if (!fenceDisabled)
+                        fence = (uint32)top + ((top->size >> 1) & 0x3ffffffc);
+                    return &chunk->fd;
+                }
+                if ((maxFast & 1) == 0)
+                    break;
+                Shrink();
+                binIndex = needed >> 3;
+            }
+            if (skipBins == 0)
+                break;
+            flags &= ~0x200;
+        }
+
+        if (sysAllocEnabled && needed >= mmapThreshold && mmapCount < mmapMaxAllowed) {
+            result = BigAlloc(size);
+            if (result)
+                return result;
+        }
+        if ((flags & 0x40000000) == 0 && !fenceDisabled) {
+            flags |= 0x40000000;
+            if (high)
+                flags &= ~3;
+            else
+                flags |= 1;
+            return AllocCore(size, flags);
+        }
+        if (sysAllocEnabled) {
+            Chunk_s00927be0* const chunk = SysAlloc(needed);
+            if (chunk) {
+                ChunkAt(chunk, CHUNK_SIZE_927be0(chunk))->size |= 1;
+                result = &chunk->fd;
+            }
+        }
+        if (!result && failFn && ++retries < maxFailCount) {
+            // The handler runs with the pool unlocked.
+            const int depth = mCS->ref;
+            for (int i = 0; i < depth; ++i) {
+                CriSec_s00927be0* const cs = mCS;
+                cs->ref--;
+                LeaveCriticalSection(cs);
+            }
+            const bool retry = failFn(this, size, size + 0x40, failCtx);
+            for (int i = 0; i < depth; ++i) {
+                CriSec_s00927be0* const cs = mCS;
+                EnterCriticalSection(cs);
+                cs->ref++;
+            }
+            if (retry)
+                continue;
+        }
+        return result;
+    }
+}
 
 // frees a chunk that never belonged to the user, with the fill byte option (+0x478) switched off
 static __forceinline void FreeWithoutFill(cSPMemPool_s00927be0* pool, void* mem)

@@ -145,7 +145,7 @@ struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
 };
 struct V4 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void push_back(void**);  // 0x00c072f0
+    __declspec(noalias) void push_back(void**);  // 0x00c072f0
 };
 void operator delete[](void*);  // 0x00f47380
 bool FUN_00b52230(void*, void*);  // 0x00b52230
@@ -946,12 +946,28 @@ extern "C" void  __cdecl FUN_00b4d5d0(void* dst, int shape, float s, int kind, i
 extern "C" void  __cdecl FUN_01081bb0(float s);                // 0x01081bb0 (hkMatrix3::mul)
 extern "C" float DAT_01481064 = 1.9286893e+31f;                                 // 0.5f
 struct EastlFixedPool {     // eastl::fixed_hashtable_allocator
-    void*    mpHead;        // +0x00
+    struct Link { Link* mpNext; };
+    Link*    mpHead;        // +0x00
     uint32_t mn04;          // +0x04
     void*    mpPoolBegin;   // +0x08
     void*    mpPoolEnd;     // +0x0c
     uint32_t mnNodeSize;    // +0x10
     void*    mpBucketBuffer; // +0x14
+    void deallocate(void* p)
+    {
+        if (p != mpBucketBuffer) {
+            if (p >= mpPoolBegin && p < mpPoolEnd) {
+                ((Link*)p)->mpNext = mpHead;
+                mpHead = (Link*)p;
+            } else
+                operator delete[](p);
+        }
+    }
+};
+struct PoolHashNode {        // hash_node<pair<uint32_t, 4-byte value> >
+    uint32_t      mKey;      // +0x00
+    uint32_t      mValue;    // +0x04
+    PoolHashNode* mpNext;    // +0x08
 };
 struct PoolScratch {         // eastl::prime_rehash_policy
     union { uint32_t mfMaxLoadFactor; float mfMaxLoadFactorF; };
@@ -960,18 +976,25 @@ struct PoolScratch {         // eastl::prime_rehash_policy
 };
 class cPoolHolderA {
 public:
-    uint32_t pad00[2];                  // +0x00
-    uint32_t mnCapacity;                // +0x08
-    void*    mpBucketList;              // +0x0c
+    uint32_t pad00;                     // +0x00
+    PoolHashNode** mpBuckets;           // +0x04
+    uint32_t mnBucketCount;             // +0x08
+    uint32_t mnElementCount;            // +0x0c
     PoolScratch mRehash;                // +0x10
-    uint8_t  pad1c[0x34 - 0x1c];        // +0x1c
+    EastlFixedPool mAllocator;          // +0x1c
     uint32_t mArenaHead;                // +0x34
     uint8_t  pad38[0x43c - 0x38];       // +0x38
     uint8_t  mPoolBuf[0xc00];           // +0x43c
     uint32_t mArenaEnd;                 // +0x103c
     cPoolHolderA* Init(int a2, int a3);                 // thiscall, ret 8
     void* RegisterPool(void* p, int a2, const int* r1, const int* r2, int v, const int* r3, EastlFixedPool* pool); // 0x00b516d0
+    PoolHashNode** AllocateBuckets(uint32_t bucketCount); // 0x00b5d1b0
     void Resize(uint32_t n);                            // 0x00b5d220
+    void FreeBuckets(PoolHashNode** buckets, uint32_t count)
+    {
+        if (count > 1)
+            mAllocator.deallocate(buckets);
+    }
 };
 class cPoolHolderB {
 public:
@@ -1578,7 +1601,7 @@ class hkReferencedObject_s00b5_a750 {
 public:
     virtual ~hkReferencedObject_s00b5_a750();                                           // 0x00 (scalar deleting)
     u16 m_memSizeAndFlags;                                                   // 0x04
-    u16 m_referenceCount;                                                    // 0x06
+    short m_referenceCount;                                                  // 0x06
     __forceinline void removeReference()
     {
         if (m_memSizeAndFlags != 0)
@@ -1591,7 +1614,7 @@ public:
 };
 class hkShape_s00b5_a750 : public hkReferencedObject_s00b5_a750 {
 public:
-    void* operator new(size_t nbytes)
+    __forceinline void* operator new(size_t nbytes)
     {
         hkReferencedObject_s00b5_a750* b = (hkReferencedObject_s00b5_a750*)hkMemory_s00b5_a750::getInstance().allocateChunk((int)nbytes, 0x24);
         b->m_memSizeAndFlags = (u16)nbytes;
@@ -1723,14 +1746,17 @@ public:
     PV8 PV
     virtual bool GetProperty(u32 id, Property*& result);                     // 0x24
 };
-bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, u32 id, bool& value);               // 0x00407190
+// noalias overstates it: it calls the list's virtual GetProperty; its own only write is value.
+__declspec(noalias) bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, u32 id, bool& value);               // 0x00407190
 struct cModel { u8 pad[0x40]; int mRefCount; };                              // 0x40
 struct cModelPtr {
     cModel* mpModel;
     cModelPtr() : mpModel(0) {}
     cModelPtr(cModel* p) : mpModel(p) { if (p) p->mRefCount++; }
-    ~cModelPtr();                                                            // 0x005765e0
-    cModelPtr& operator=(cModel* p);                                         // 0x00478db0
+    // noalias overstates it: the destructor releases the model, and the last release destroys it.
+    __declspec(noalias) ~cModelPtr();                                        // 0x005765e0
+    // noalias overstates it: it does AddRef the new model and Release the old one.
+    __declspec(noalias) cModelPtr& operator=(cModel* p);                     // 0x00478db0
 };
 class cModelResource {
 public:
@@ -1807,7 +1833,7 @@ struct CityMap {
     u32 pad;
     CityNode** mpBucketArray;                                                // 0x04
     u32 mnBucketCount;                                                       // 0x08
-    CityIterator begin();                                                    // 0x00594410
+    __declspec(noalias) CityIterator begin();                                // 0x00594410
     CityNode* endNode() { return mpBucketArray[mnBucketCount]; }
 };
 class cCityObjects {
@@ -1828,12 +1854,32 @@ public:
     void BuildSurfaceOrientation(Quaternion& orientation, const cSPTransform_s00b5_a750& transform);   // 0x00b7f190
 };
 struct BodyNode { u32 mKey; hkRigidBody_s00ae_f610* mpBody; BodyNode* mpNext; };
-struct BodyIterator { BodyNode* mpNode; BodyNode** mpBucket; };
+struct BodyIterator {
+    BodyNode* mpNode;
+    BodyNode** mpBucket;
+    BodyIterator() {}
+    BodyIterator(BodyNode* node, BodyNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit BodyIterator(BodyNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    BodyIterator(const BodyIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+};
 struct BodyMap : FixedHashTable<BodyNode> {
-    u8 mBuffers[0x1440 - 0x34];
+    u8 mBuffers[0x1450 - 0x34];                                              // size 0x1450: the next global is at 0x016852e8
 
     BodyMap(const BodyMap& other);                                           // 0x00b54640
-    BodyIterator find(const u32& key);                                       // 0x00645ed0
+    BodyNode* DoFindNode(BodyNode* node, const u32& key) const
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->mKey)
+                return node;
+        return 0;
+    }
+    // eastl::hashtable::find; compiled here so that cl sees it leaves the caller's locals alone, as in retail
+    __declspec(noinline) BodyIterator find(const u32& key)                   // 0x00645ed0
+    {
+        const u32 n = key % mnBucketCount;
+        BodyNode* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? BodyIterator(node, mpBucketArray + n) : BodyIterator(mpBucketArray + mnBucketCount);
+    }
     BodyIterator erase(BodyIterator it);                                     // 0x00b51640
     hkRigidBody_s00ae_f610*& operator[](const u32& key);                                // 0x00b54750
     BodyNode* endNode() { return mpBucketArray[mnBucketCount]; }
@@ -1870,13 +1916,13 @@ struct IntSet {
         IntNode* pRangeEnd = &mAnchor;
         while (pCurrent)
         {
-            if (pCurrent->mValue < key)
-                pCurrent = pCurrent->mpNodeRight;
-            else
+            if (pCurrent->mValue >= key)
             {
                 pRangeEnd = pCurrent;
                 pCurrent = pCurrent->mpNodeLeft;
             }
+            else
+                pCurrent = pCurrent->mpNodeRight;
         }
         if (pRangeEnd != &mAnchor && !(key < pRangeEnd->mValue))
             return pRangeEnd;
@@ -1887,7 +1933,7 @@ struct BodyVector {
     hkRigidBody_s00ae_f610** mpBegin;
     hkRigidBody_s00ae_f610** mpEnd;
     bool empty() const { return mpBegin == mpEnd; }
-    void push_back(hkRigidBody_s00ae_f610* const& value);                               // 0x0062dee0
+    __declspec(noalias) void push_back(hkRigidBody_s00ae_f610* const& value);           // 0x0062dee0
 };
 struct PhantomVector {
     void push_back(hkSimpleShapePhantom* const& value);                      // 0x00c072f0
@@ -4114,8 +4160,8 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
     scratch.mfGrowthFactorF = DAT_01470f1c;
     scratch.mnNextResize = 0;
     mRehash = scratch;
-    uint32_t n = ((PoolRehashPolicy*)&scratch)->GetBucketCount((int)mpBucketList);
-    if (n > mnCapacity)
+    uint32_t n = ((PoolRehashPolicy*)&scratch)->GetBucketCount(mnElementCount);
+    if (n > mnBucketCount)
         Resize(n);
     }
     return this;
@@ -4250,87 +4296,158 @@ int* __cdecl FUN_00b54be0(int* param_1, int param_2)
     return param_1;
 }
 
-// @ 0x00b54c40
-cCollisionShape* GetCollisionShape(void* owner, float param_2, cCollisionRequest* request) throw(...)
+struct Rec74_s00b4d5d0 { Rec74_s00b4d5d0* FUN_00b4d5d0(char* key, u32 shape, float scale, u32 kind, u32 source, u32 contents); };   // 0x00b4d5d0
+#include "SPGonzago/Blk50.h"
+class hkInertiaMatrix { public: void mul(float s); };             // 0x01081bb0
+extern "C" const float gZero_00b54c40[3];                         // 0x0167ecf4
+namespace s00b54c40 {
+struct Vector {
+    float x, y, z;
+    Vector() {}
+    Vector(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector operator+(const Vector& v) const { return Vector(x + v.x, y + v.y, z + v.z); }
+    Vector operator*(float s) const { return Vector(x * s, y * s, z * s); }
+};
+struct TypeAndGroup { u32 mType, mGroup; };
+struct ResourceKey {
+    u32          mInstance;
+    TypeAndGroup mKind;
+    ResourceKey() {}
+    ResourceKey(u32 a, u32 b, u32 c) : mInstance(a) { mKind.mType = b; mKind.mGroup = c; }
+    ResourceKey(const ResourceKey& k) : mInstance(k.mInstance), mKind(k.mKind) {}
+    ResourceKey& operator=(const ResourceKey& k) { mInstance = k.mInstance; mKind = k.mKind; return *this; }
+};
+__declspec(align(16)) struct MassProperties {
+    float   mVolume;                                              // +0x00
+    float   mMass;                                                // +0x04
+    __declspec(align(16)) float mCenterOfMass[4];               // +0x10
+    float   mInertia[12];                                         // +0x20
+};
+__declspec(align(16)) struct ShapeRecord {                        // one cached shape
+    ResourceKey    mKey;                                          // +0x00
+    void*          mpShape;                                       // +0x0c
+    float          mScale;                                        // +0x10
+    int            mKind;                                         // +0x14
+    void*          mpContents;                                    // +0x18
+    MassProperties mMass;                                         // +0x20
+    ShapeRecord*   mpSource;                                      // +0x70 the shape this one was scaled from
+    ShapeRecord() { FUN_00b4d540((char*)this); }
+    ShapeRecord(const ResourceKey& key, void* shape, float scale, int kind, ShapeRecord* source, void* contents)
+    {
+        ((Rec74_s00b4d5d0*)this)->FUN_00b4d5d0((char*)&key, (u32)shape, scale, kind, (u32)source, (u32)contents);
+    }
+};
+struct Resource { char mPad00[8]; ResourceKey mKey; };
+struct Bounds { Vector mMin, mMax; Vector GetCenter() const { return (mMin + mMax) * 0.5f; } };
+struct Owner {
+    char      mPad00[0x70];
+    Bounds    mBounds;                                            // +0x70
+    char      mPad88[0x90 - 0x88];
+    Resource* mpResource;                                         // +0x90
+};
+struct Request {
+    void* mpGeometry;                                             // +0x00
+    int   mParameter;                                             // +0x04
+    int   mKind;                                                  // +0x08
+    int   mPad0c[3];
+    bool  mbComputeMass;                                          // +0x18
+};
+struct Iterator { char* mpNode; void* mpBucket; };
+struct IteratorRange { Iterator first, second; };
+struct SearchCursor {
+    IteratorRange mRange;                                         // +0x00
+    Iterator      mCurrent;                                       // +0x10
+    SearchCursor(const IteratorRange& range) : mRange(range) { mCurrent = mRange.first; }
+    void Reset() { mCurrent = mRange.first; }
+};
+static __forceinline ShapeRecord* Insert(const ShapeRecord& record)
 {
-    ShapeObj* param_1 = (ShapeObj*)owner;
-    ShapeReq* param_3 = (ShapeReq*)request;
-    ExtRec ext;
-    Key3   key;
-    ReqRec req;
-    WorkRec work;
+    Iterator it;
+    FUN_00b54be0((int*)&it, (int)&record);
+    return (ShapeRecord*)(it.mpNode + 0x10);
+}
+}
 
-    uint32_t endZ = *(uint32_t*)((uint8_t*)param_1->mpInfo + 0x10);
-    uint32_t cenY = *(uint32_t*)((uint8_t*)param_1->mpInfo + 8);
-    uint32_t cenZ = *(uint32_t*)((uint8_t*)param_1->mpInfo + 0xc);
-    bool built = false;
-    uint32_t m1b0 = 0;
-    uint32_t m1b4 = cenY;
-    ExtRec* pf = (ExtRec*)FUN_00b51780(&key, &m1b4);
-    ext = *pf; ext.w = pf->w;
-    uint32_t extcx = (uint32_t)&ext.x;
-    (void)extcx;
-    int r = (int)FindNear((Cursor*)&ext, param_2);
-    req.mpA = (void*)r;
-    if (r == 0)
-        r = (int)FindNear((Cursor*)&ext, 1.0f);
-    if (r == 0) {
-        key.a = 0; key.b = 0; key.c = 0;
-        char c = (char)GetPropertyAsKey_006a1250(param_1->mpInfo, 0x532d802, &key);
-        if (c != 0) {
-            FUN_00b4d540((char*)&work);
-            c = LoadHavokShape(*(u32*)&key, (Inner*)&work);
-            if (c != 0) {
-                req.m04 = m1b0;
-                req.m08 = cenZ;
-                req.mpA = (void*)cenY;
-                int* p = FUN_00b54be0((int*)&work, (int)&req);
-                r = (int)(p + 4);
-                built = true;
+// @ 0x00b54c40
+cCollisionShape* GetCollisionShape(void* pOwner, float scale, cCollisionRequest* pRequest) throw(...)
+{
+    using namespace s00b54c40;
+    Owner* const owner = (Owner*)pOwner;
+    Request* const request = (Request*)pRequest;
+    bool created = false;
+    const Resource* const resource = owner->mpResource;
+    TypeAndGroup kind = resource->mKey.mKind;
+    const u32 instance = resource->mKey.mInstance;
+    ResourceKey key;
+    key.mInstance = instance;
+    key.mKind = kind;
+    key.mKind.mType = 0;
+    typedef IteratorRange (TblA::*EqualRangeFn)(const u32* key);
+    SearchCursor cursor((((TblA*)g_1569c98)->*(EqualRangeFn)&TblA::equal_range)((const u32*)&key));
+    ShapeRecord* result = (ShapeRecord*)FindNear((Cursor*)&cursor, scale);
+    if (result) {
+        FUN_00b4d770((char*)result);
+        return (cCollisionShape*)result;
+    }
+    {
+        cursor.Reset();
+        ShapeRecord* base = (ShapeRecord*)FindNear((Cursor*)&cursor, 1.0f);
+        if (!base) {
+            ResourceKey shapeKey(0, 0, 0);
+            if (GetPropertyAsKey_006a1250(owner->mpResource, 0x532d802, &shapeKey)) {
+                ShapeRecord record;
+                if (((bool (__cdecl*)(const ResourceKey*, ShapeRecord*))&LoadHavokShape)(&shapeKey, &record)) {
+                    record.mKey.mInstance = instance;
+                    record.mKey.mKind = key.mKind;
+                    base = Insert(record);
+                    created = true;
+                }
+            }
+            if (!base && request) {
+                Vector center;
+                if (request->mKind == 1)
+                    center = owner->mBounds.GetCenter();
+                else
+                    center = *(const Vector*)&gZero_00b54c40;
+                void* const shape = (void*)FUN_00b4f660(request->mpGeometry, 1.0f, (int)&center, request->mParameter);
+                if (shape) {
+                    ShapeRecord record(key, shape, 1.0f, request->mKind, 0, 0);
+                    if (request->mbComputeMass)
+                        s01126f80::computeShapeVolumeMassProperties((const s01126f80::hkShape_s01126f80*)shape, 1.0f, (s01126f80::hkMassProperties*)&record.mMass);
+                    base = Insert(record);
+                    created = true;
+                }
             }
         }
-        if (r == 0) {
-            if (param_3 == 0)
-                return (cCollisionShape*)(uint32_t)r;
-            ext.x = sZeroVector.x; ext.y = sZeroVector.y; ext.z = sZeroVector.z;
-            if (param_3->mnFlags == 1) {
-                ext.x = (param_1->f70 + param_1->f7c) * DAT_01481064;
-                ext.y = (param_1->f80 + param_1->f74) * DAT_01481064;
-                ext.z = (param_1->f84 + param_1->f78) * DAT_01481064;
+        if (base) {
+            if (scale == 1.0f) {
+                if (!created)
+                    FUN_00b4d770((char*)base);
+                return (cCollisionShape*)base;
+            } else {
+                const float s = (float)(scale / 1.0);
+                void* const shape = (void*)BuildShapeFromWorld(base->mpShape, s);
+                if (shape) {
+                    ShapeRecord record(key, shape, scale, base->mKind, base, 0);
+                    if (base->mMass.mMass > 0.0f) {
+                        ((Blk50*)&record.mMass)->copyFrom(&base->mMass);
+                        const float cube = s * s * s;
+                        record.mMass.mCenterOfMass[0] *= s;
+                        record.mMass.mCenterOfMass[1] *= s;
+                        record.mMass.mCenterOfMass[2] *= s;
+                        record.mMass.mCenterOfMass[3] *= s;
+                        ((hkInertiaMatrix*)record.mMass.mInertia)->mul(cube);
+                        record.mMass.mMass *= cube;
+                        record.mMass.mVolume *= cube;
+                    }
+                    result = Insert(record);
+                    if (!created)
+                        FUN_00b4d770((char*)base);
+                }
             }
-            int shape = FUN_00b4f660((void*)param_3->mpShape, 1.0f, (int)&ext, param_3->m04);
-            if (shape == 0)
-                return (cCollisionShape*)(uint32_t)r;
-            FUN_00b4d5d0(&m1b4, shape, 1.0f, param_3->mnFlags, 0, 0);
-            if (param_3->mbFlag != 0)
-                s01126f80::computeShapeVolumeMassProperties((const s01126f80::hkShape_s01126f80 *)shape, 1.0f, (s01126f80::hkMassProperties *)&work);
-            int* p = FUN_00b54be0((int*)&work, 0);
-            r = (int)(p + 4);
-            built = true;
-            if (r == 0)
-                return (cCollisionShape*)(uint32_t)r;
         }
     }
-    if (param_2 != 1.0f) {
-        int s2 = BuildShapeFromWorld((void *)(*(int*)((uint8_t*)r + 0xc)), param_2);
-        int ret = r;
-        if (s2 != 0) {
-            FUN_00b4d5d0(&m1b4, s2, param_2, *(int*)((uint8_t*)r + 0x14), r, 0);
-            if (0.0f < *(float*)((uint8_t*)r + 0x24)) {
-                FUN_00b4d3f0((uint8_t*)r + 0x20);
-                float s = (param_2 * param_2) * param_2;
-                FUN_01081bb0(s);
-            }
-            int* p = FUN_00b54be0((int*)&work, 0);
-            ret = (int)(p + 4);
-            if (!built) {
-                FUN_00b4d770((char*)(void*)ret);
-                return (cCollisionShape*)(uint32_t)ret;
-            }
-        }
-        return (cCollisionShape*)(uint32_t)ret;
-    }
-    return (cCollisionShape*)(uint32_t)r;
+    return (cCollisionShape*)result;
 }
 
 // @ 0x00b55680
@@ -6264,6 +6381,59 @@ void __thiscall HavokSystem::FUN_00b5a410()
 // @ 0x00b5a750
 void RebuildStaticCollision()
 {
+    struct CityIter : CityIterator
+    {
+        __forceinline CityIter(const CityIterator& other) : CityIterator(other) {}
+        __forceinline CityIter(CityNode* node, CityNode** bucket) { mpNode = node; mpBucket = bucket; }
+    };
+    struct HavokVector : hkVector4_s00b5_a750
+    {
+        __forceinline HavokVector(const Vector3& v) { x = v.x; y = v.y; z = v.z; w = 0.0f; }
+    };
+    struct PropertyValue
+    {
+        unsigned __int64 m_data;
+        __forceinline PropertyValue(int i) { m_data = (__int64)i; }
+        __forceinline PropertyValue(void* p) { m_data = (u32)p; }
+    };
+    typedef void (hkWorldObject_s00b5_a750::*AddProperty)(u32, PropertyValue);
+#define ADD_PROPERTY(o, k, v) ((o)->*(AddProperty)&hkWorldObject_s00b5_a750::addProperty)(k, v)
+    typedef Quaternion* (*ToQuaternion33)(Quaternion*, const Matrix3&, float);
+    typedef Quaternion* (*ToQuaternion)(Quaternion*, const Matrix3&);
+    struct ScaleRange { float mA, mB; };
+    struct FloatValue { float m_value; };
+    struct ModelWorld
+    {
+        virtual void Slot00() = 0;
+        virtual void Slot04() = 0;
+        virtual void Slot08() = 0;
+        virtual cModel* FindModelAt(FloatValue x, FloatValue z, int) = 0;        // 0x0c
+    };
+    struct Float4 { float x, y, z, w; };
+    struct ModelInfos : cModelInfoList
+    {
+        __forceinline bool HasCollision(u32 key) const
+        {
+            cModelInfo_s00b5_a750* info = mpBegin;
+            bool atEnd = false;
+            for (;;)
+            {
+                if (info == mpEnd)
+                    atEnd = true;
+                if (atEnd)
+                    return false;
+                if (info->mModelKey == key)
+                    return (~(info->mFlags >> 1) & 1) != 0;
+                info++;
+            }
+        }
+    };
+    struct Planet : ::cPlanetModel_s00b7_ea80
+    {
+        __forceinline void GetOrientation(Quaternion& result, const Vector3& at) { BuildSurfaceOrientation(&result, (const Vec3*)&at); }
+    };
+    struct Float3 { float x, y, z; };
+
     if (!sRebuildBuildingBodies)
         return;
     sRebuildBuildingBodies = false;
@@ -6275,17 +6445,15 @@ void RebuildStaticCollision()
 
     hkRigidBodyCinfo_s00b5_a750 info;
     info.m_restitution = 0.0f;
-    info.m_friction = 0.1f;
     info.m_motionType = 7;
+    info.m_friction = 0.1f;
     info.m_shape = 0;
     info.m_collisionFilterInfo = 7;
 
     cModelInfoList* modelInfos = &((cModelInfoOwner*)SP::GamePlantManager())->mList;
     cCityObjects* cityObjects = (cCityObjects *)SP::ObstacleManager();
     CityMap* objectMap = cityObjects->GetObjectMap();
-    CityIterator it = objectMap->begin();
-    CityNode* end = objectMap->endNode();
-    for (; it.mpNode != end; it.increment())
+    for (CityIterator it = objectMap->begin(), end = CityIter(objectMap->endNode(), 0); it.mpNode != end.mpNode; it.increment())
     {
         cCityObject* object = it.mpNode->mpObject;
         if (object->IsDestroyed())
@@ -6304,78 +6472,93 @@ void RebuildStaticCollision()
             continue;
         }
 
-        float height = object->mHeight;
         hkShape_s00b5_a750* shape = 0;
+        float height = object->mHeight;
         cSPTransform_s00b5_a750* transform = object->GetTransform();
         Vector3 up = { 0.0f, 0.0f, height * 0.5f };
-        Vector3 offset = up * transform->mRotation;
+        const Matrix3& m = transform->mRotation;
+        Float3 rotated;
+        rotated.x = up.x * m.m[0][0] + up.y * m.m[1][0] + up.z * m.m[2][0];
+        rotated.y = up.x * m.m[0][1] + up.y * m.m[1][1] + up.z * m.m[2][1];
+        rotated.z = up.x * m.m[0][2] + up.y * m.m[1][2] + up.z * m.m[2][2];
+        Vector3 offset = { rotated.x, rotated.y, rotated.z };
         if (sUseModelCollision && object->mType == 3 && object->mModelKey != 0)
         {
-            cModelInfo_s00b5_a750* modelInfo = modelInfos->mpBegin;
-            for (; modelInfo != modelInfos->mpEnd; modelInfo++)
-                if (modelInfo->mModelKey == object->mModelKey)
-                    break;
-            if (modelInfo != modelInfos->mpEnd && !((modelInfo->mFlags >> 1) & 1))
+            if (((ModelInfos*)modelInfos)->HasCollision(object->mModelKey))
             {
-                cModelResource* resource = ModelManagerOps()->GetResource(0xeb9968);
-                if (resource)
-                    resource->AddRef();
-                u32 flags;
-                if (object->mType == 3)
-                    flags = sHutModelLoadFlags;
-                else
-                    flags = (sModelLoadFlags & 0xffff62ff) | 0x6200;
                 {
-                    cModelPtr model(resource->Load(object->mModelKey, flags, 0));
-                    cCollisionRequest request;
-                    request.mpOwner = model.mpModel;
-                    request.mA = sCollisionScaleA;
-                    request.mB = sCollisionScaleB;
-                    request.mFlag = false;
-                    cCollisionShape* collision = GetCollisionShape(model.mpModel, object->GetTransform()->mScale, &request);
-                    if (collision && collision->mpShape)
+                    cModelResource* resource = ModelManagerOps()->GetResource(0xeb9968);
+                    if (resource)
+                        resource->AddRef();
+                    u32 flags;
+                    if (object->mType == 3)
+                        flags = sHutModelLoadFlags;
+                    else
+                        flags = (sModelLoadFlags & 0xffff62ff) | 0x6200;
                     {
-                        shape = collision->mpShape;
-                        offset = sZeroVector;
+                        cModelPtr model(resource->Load(object->mModelKey, flags, 0));
+                        cCollisionRequest request;
+                        request.mpOwner = model.mpModel;
+                        *(ScaleRange*)&request.mA = *(const ScaleRange*)&sCollisionScaleA;
+                        request.mFlag = false;
+                        float scale = object->GetTransform()->mScale;
+                        cCollisionShape* collision = GetCollisionShape(model.mpModel, scale, &request);
+                        if (collision && collision->mpShape)
+                        {
+                            shape = collision->mpShape;
+                            offset = ::kZeroVec;
+                        }
                     }
+                    resource->Release();
                 }
-                resource->Release();
             }
         }
         if (!shape)
         {
             float halfHeight = object->mHeight * 0.5f;
-            if (halfHeight > object->mRadius)
+            float radius = object->mRadius;
+            if (halfHeight > radius)
             {
-                float d = halfHeight - object->mRadius;
-                Vector3 top = { sZeroVector.x, sZeroVector.y, d };
-                Vector3 bottom = { sZeroVector.x, sZeroVector.y, -d };
-                hkVector4_s00b5_a750 vertexB;
-                vertexB.set(bottom.x, bottom.y, bottom.z, 0.0f);
-                hkVector4_s00b5_a750 vertexA;
-                vertexA.set(top.x, top.y, top.z, 0.0f);
-                shape = new hkCapsuleShape(vertexA, vertexB, object->mRadius);
+                Vector3 top = { ::kZeroVec.x, ::kZeroVec.y, halfHeight - radius };
+                Vector3 bottom = { ::kZeroVec.x, ::kZeroVec.y, -(halfHeight - radius) };
+                shape = new hkCapsuleShape(HavokVector(top), HavokVector(bottom), object->mRadius);
             }
             else
+            {
                 shape = new hkSphereShape_s010c3770(object->mRadius);
+            }
         }
         info.m_shape = shape;
         hkRigidBody_s00ae_f610* body = (hkRigidBody_s00ae_f610 *)(CreateRigidBody(&info));
         shape->removeReference();
 
-        Quaternion q = rw::math::fpu::QuaternionFromMatrix33(transform->mRotation, 0.0f);
-        float invLength = (float)(1.0 / sqrt((double)q.w * q.w + (double)q.z * q.z + (double)q.y * q.y + (double)q.x * q.x));
+        Quaternion result;
+        const Quaternion& matrixRotation = *((ToQuaternion33)rw::math::fpu::QuaternionFromMatrix33)(&result, transform->mRotation, 0.0f);
+        Float4 q;
+        q.x = matrixRotation.x;
+        q.y = matrixRotation.y;
+        q.z = matrixRotation.z;
+        q.w = matrixRotation.w;
+        float invLength = 1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
         hkVector4_s00ae_f610 rotation;
-        rotation.m_vec.set(invLength * q.x, invLength * q.y, invLength * q.z, invLength * q.w);
+        Float4 unit;
+        unit.x = invLength * q.x;
+        unit.y = invLength * q.y;
+        unit.z = invLength * q.z;
+        unit.w = invLength * q.w;
+        rotation.m_vec.set(unit.x, unit.y, unit.z, unit.w);
         body->setRotation(rotation);
+        Float3 sum;
+        sum.x = object->mPosition.x + offset.x;
+        sum.y = object->mPosition.y + offset.y;
+        sum.z = object->mPosition.z + offset.z;
         hkVector4_s00b5_a750 position;
-        position.set(object->mPosition.x + offset.x, object->mPosition.y + offset.y,
-                     object->mPosition.z + offset.z, 0.0f);
+        position.set(sum.x, sum.y, sum.z, 0.0f);
         body->setPosition(position);
         body->m_userData = object;
-        body->addProperty(0, 2);
-        body->addProperty(1, (u32)&object);
-        body->addProperty(5, (__int64)((object->mType == 3) + 10));
+        ADD_PROPERTY(body, 0, PropertyValue(2));
+        ADD_PROPERTY(body, 1, PropertyValue(&object));
+        ADD_PROPERTY(body, 5, PropertyValue((object->mType == 3) + 10));
         body->setMotionType(7, 1, 0);
         sWorld->addEntity((hkRigidBody_s00ae_f610*)body, 1);
         sBuildingBodies[object->mID] = body;
@@ -6389,8 +6572,9 @@ void RebuildStaticCollision()
         ModelManagerOps()->GetResource(0x3fbae24);
         cPlanetObject** planetObjects;
         int count;
-        if (planet && planet->mpISphere)
-            count = planet->mpISphere->GetPlanetObjects(planetObjects);
+        cITerrainSphere_s00b5_a750* sphere;
+        if (planet && (sphere = planet->mpISphere) != 0)
+            count = sphere->GetPlanetObjects(planetObjects);
         else
             count = 0;
         for (int i = 0; i < count; i++)
@@ -6403,27 +6587,28 @@ void RebuildStaticCollision()
                 sProcessedPlanetObjects.insert(i);
                 continue;
             }
-            if (!((planetObject->mFlags >> 14) & 1))
+            if (!((unsigned char)(planetObject->mFlags >> 14) & 1))
             {
                 sRebuildBuildingBodies = true;
                 sRebuildPlanetBodies = true;
                 continue;
             }
 
-            Vector3 position = ((cPlanetObjectData*)planetObject->mpPropList)->mPosition;
+            cPlanetObjectData* data = (cPlanetObjectData*)planetObject->mpPropList;
             cModelPtr found;
+            Vector3 position = data->mPosition;
             Vector3* snapped = cityObjects->SnapToSurface(position);
             if (snapped)
             {
                 position = *snapped;
-                found = ((cGonzagoModelWorld*)SP::GonzagoModelWorld())->FindModelAt(position.x, position.z, 0);
-                cPlanetObject* foundObject = (cPlanetObject*)found.mpModel;
+                found = ((ModelWorld*)SP::GonzagoModelWorld())->FindModelAt(*(FloatValue*)&position.x, *(FloatValue*)&position.z, 0);
+                cPlanetObject* const& foundObject = (cPlanetObject* const&)found.mpModel;
                 if (!foundObject)
                 {
                     sProcessedPlanetObjects.insert(i);
                     continue;
                 }
-                if (!((foundObject->mFlags >> 14) & 1) || ((foundObject->mFlags >> 18) & 1))
+                if (!((unsigned char)(foundObject->mFlags >> 14) & 1) || ((unsigned char)(foundObject->mFlags >> 18) & 1))
                 {
                     sRebuildBuildingBodies = true;
                     sRebuildPlanetBodies = true;
@@ -6436,7 +6621,8 @@ void RebuildStaticCollision()
             sProcessedPlanetObjects.insert(i);
             {
                 Property* prop;
-                if (planetObject->mpPropList && planetObject->mpPropList->GetProperty(0x37575e5, prop) &&
+                cPropertyList_s00dd_85c0* propList = planetObject->mpPropList;
+                if (propList && propList->GetProperty(0x37575e5, prop) &&
                     prop->mType == 1 && !*prop->GetBool())
                     continue;
             }
@@ -6446,21 +6632,56 @@ void RebuildStaticCollision()
             float phantomRadius = sPhantomRadius;
             bool bPhantom = false;
             GetBoolProperty_s00dd_85c0(planetObject->mpPropList, 0x3f6d22a, bPhantom);
-            u32 objectType = 0;
-            if (SP::GetPropertyAsUint32((const SP::cPropertyList*)planetObject->mpPropList, 0x4ce873a, &objectType) && objectType == 0x4fc5ab9d)
+            bool isPhantom;
             {
-                phantomRadius = planetObject->mRadius;
-                phantomHeight = phantomRadius + sTreePhantomExtraHeight;
+                const SP::cPropertyList* typeList = (const SP::cPropertyList*)planetObject->mpPropList;
+                u32 objectType = 0;
+                if (SP::GetPropertyAsUint32(typeList, 0x4ce873a, &objectType) && objectType == 0x4fc5ab9d)
+                {
+                    phantomHeight = planetObject->mRadius + sTreePhantomExtraHeight;
+                    phantomRadius = planetObject->mRadius;
+                    isPhantom = true;
+                }
+                else
+                {
+                    isPhantom = bPhantom;
+                }
             }
-            else if (!bPhantom)
+
+            if (isPhantom)
+            {
+                // capsule phantom standing on the planet surface
+                Quaternion orientation;
+                ((::cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation(&orientation, (const Vec3*)&transform.mPosition);
+                hkVector4_s00b5_a750 base;
+                base.x = base.y = base.z = base.w = 0.0f;
+                hkVector4_s00b5_a750 top;
+                top.set(0.0f, 0.0f, phantomHeight, 0.0f);
+                hkShape_s00b5_a750* capsule = new hkCapsuleShape(base, top, phantomRadius);
+                hkVector4_s00ae_f610 hq;
+                hq.m_vec.set(orientation.x, orientation.y, orientation.z, orientation.w);
+                hkTransform_s00b5_a750 phantomTransform;
+                phantomTransform.m_translation.set(transform.mPosition.x, transform.mPosition.y, transform.mPosition.z, 0.0f);
+                phantomTransform.m_rotation.set(hq);
+                hkSimpleShapePhantom* phantom = new hkSimpleShapePhantom(capsule, phantomTransform, 10);
+                phantom->m_userData = planetObject;
+                ADD_PROPERTY(phantom, 0, PropertyValue(4));
+                sWorld->addPhantom(phantom);
+                phantom->removeReference();
+                capsule->removeReference();
+                ((V4*)&sPlanetPhantoms)->push_back((void**)&phantom);
+            }
+            else
             {
                 // fixed rigid body from the object's collision model
-                cCollisionRequest request;
-                request.mpOwner = planetObject;
-                request.mA = sCollisionScaleA;
-                request.mB = sCollisionScaleB;
-                request.mFlag = false;
-                cCollisionShape* collision = GetCollisionShape(planetObject, planetObject->mTransform.mScale, &request);
+                cCollisionShape* collision;
+                {
+                    cCollisionRequest request;
+                    request.mpOwner = planetObject;
+                    *(ScaleRange*)&request.mA = *(const ScaleRange*)&sCollisionScaleA;
+                    request.mFlag = false;
+                    collision = GetCollisionShape(planetObject, planetObject->mTransform.mScale, &request);
+                }
                 if (!collision)
                     continue;
                 hkShape_s00b5_a750* shape = collision->mpShape;
@@ -6469,9 +6690,12 @@ void RebuildStaticCollision()
                 info.m_shape = shape;
                 hkRigidBody_s00ae_f610* body = (hkRigidBody_s00ae_f610 *)(CreateRigidBody(&info));
                 shape->removeReference();
-                Matrix3 rotation;
-                rotation.Assign(transform.mRotation);
-                Quaternion q = QuaternionFromMatrix(rotation);
+                Quaternion q;
+                {
+                    Matrix3 rotation;
+                    rotation.Assign(transform.mRotation);
+                    ((ToQuaternion)QuaternionFromMatrix)(&q, rotation);
+                }
                 hkVector4_s00ae_f610 hq;
                 hq.m_vec.set(q.x, q.y, q.z, q.w);
                 body->setRotation(hq);
@@ -6479,36 +6703,14 @@ void RebuildStaticCollision()
                 bodyPosition.set(transform.mPosition.x, transform.mPosition.y, transform.mPosition.z, 0.0f);
                 body->setPosition(bodyPosition);
                 body->m_userData = 0;
-                body->addProperty(0, 2);
-                body->addProperty(1, 0);
-                body->addProperty(5, 0xb);
+                ADD_PROPERTY(body, 0, PropertyValue(2));
+                ADD_PROPERTY(body, 1, PropertyValue(0));
+                ADD_PROPERTY(body, 5, PropertyValue(0xb));
                 body->setMotionType(7, 1, 0);
                 sWorld->addEntity((hkRigidBody_s00ae_f610*)body, 1);
                 body->removeReference();
                 sPlanetBodies.push_back(body);
-                continue;
             }
-
-            // capsule phantom standing on the planet surface
-            Quaternion orientation;
-            planet->BuildSurfaceOrientation(orientation, transform);
-            hkVector4_s00b5_a750 base;
-            base.set(0.0f, 0.0f, 0.0f, 0.0f);
-            hkVector4_s00b5_a750 top;
-            top.set(0.0f, 0.0f, phantomHeight, 0.0f);
-            hkShape_s00b5_a750* capsule = new hkCapsuleShape(base, top, phantomRadius);
-            hkVector4_s00ae_f610 hq;
-            hq.m_vec.set(orientation.x, orientation.y, orientation.z, orientation.w);
-            hkTransform_s00b5_a750 phantomTransform;
-            phantomTransform.m_translation.set(transform.mPosition.x, transform.mPosition.y, transform.mPosition.z, 0.0f);
-            phantomTransform.m_rotation.set(hq);
-            hkSimpleShapePhantom* phantom = new hkSimpleShapePhantom(capsule, phantomTransform, 10);
-            phantom->m_userData = planetObject;
-            phantom->addProperty(0, 4);
-            sWorld->addPhantom(phantom);
-            phantom->removeReference();
-            capsule->removeReference();
-            ((V4*)&sPlanetPhantoms)->push_back((void**)phantom);
         }
     }
 
@@ -6516,8 +6718,13 @@ void RebuildStaticCollision()
     {
         BodyNode** bucket = oldBodies.mpBucketArray;
         BodyNode* node = *bucket;
-        while (node == 0)
-            node = *++bucket;
+        if (node == 0)
+        {
+            ++bucket;
+            while (*bucket == 0)
+                ++bucket;
+            node = *bucket;
+        }
         BodyNode* endNode = oldBodies.mpBucketArray[oldBodies.mnBucketCount];
         while (node != endNode)
         {
@@ -6529,6 +6736,7 @@ void RebuildStaticCollision()
                 node = *++bucket;
         }
     }
+
 }
 
 // @ 0x00b5b540
@@ -7471,7 +7679,6 @@ namespace EA { eastl::string8* ConvertToString8(eastl::string8* out, const eastl
 struct BasicString { BasicString* assign(const char* first, const char* last); };   // 0x00454cb0
 extern "C" bool  IsMouseButtonDown(unsigned code) throw(...);
 extern "C" float g_1686b00, g_1686b04, g_1686b08;
-void* __fastcall FUN_b5d1b0(void*, void*, unsigned);
 bool  __fastcall GetEditorName_5805e0(void*, void*, void*);
 void  __fastcall SetAvatarSpecies_4df310(void*, void*, void*);
 void* __fastcall FlushTelemetry_7ebce0(void*, void*, unsigned);
@@ -8006,41 +8213,19 @@ cGonzagoMode::cGonzagoMode()
 // @ 0x00b5d220
 void cPoolHolderA::Resize(uint32_t n)
 {
-    void* self = this;
-    void* nb = FUN_b5d1b0(self, 0, n);
-    int count = *(int*)((char*)self + 8);
-    for (int i = 0; i < count; ++i)
-    {
-        void** buckets = *(void***)((char*)self + 4);
-        void* node = buckets[i];
-        while (node)
-        {
-            unsigned key = *(unsigned*)node;
-            void* next = *(void**)((char*)node + 8);
-            buckets[i] = next;
-            unsigned r = key % n;
-            *(void**)((char*)node + 8) = ((void**)nb)[r];
-            ((void**)nb)[r] = node;
-            node = buckets[i];
+    PoolHashNode** const newBuckets = AllocateBuckets(n);
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        PoolHashNode* node;
+        while ((node = mpBuckets[i]) != 0) {
+            const uint32_t index = node->mKey % n;
+            mpBuckets[i] = node->mpNext;
+            node->mpNext = newBuckets[index];
+            newBuckets[index] = node;
         }
     }
-
-    unsigned old = *(unsigned*)((char*)self + 4);
-    if (count > 1 && old != *(unsigned*)((char*)self + 0x30))
-    {
-        if (old >= *(unsigned*)((char*)self + 0x24) &&
-            old <  *(unsigned*)((char*)self + 0x28))
-        {
-            *(unsigned*)old = *(unsigned*)((char*)self + 0x1c);
-            *(unsigned*)((char*)self + 0x1c) = old;
-        }
-        else
-        {
-            operator delete[]((void*)old);
-        }
-    }
-    *(void**)((char*)self + 4) = nb;
-    *(int*)((char*)self + 8) = (int)n;
+    FreeBuckets(mpBuckets, mnBucketCount);
+    mnBucketCount = n;
+    mpBuckets = newBuckets;
 }
 
 // EA::Variant::Construct is protected in the header; this thin subclass only gives the call site access

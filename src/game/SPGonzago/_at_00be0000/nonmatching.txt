@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00bec460 4 schedule: c2force-equivalent (one order directive), 504 of 504 bytes, 99% closeness. Rewritten with small vector helpers: indexing the gate list through an inline operator[] puts it before the position call. Left: retail alternates the stores of the offset with the x87 squares, ours issues each square first.
 00bed200  0  other: restored from match/slices/s00bec890/s00bec890.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

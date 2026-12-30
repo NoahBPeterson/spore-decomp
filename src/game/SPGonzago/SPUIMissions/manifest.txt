@@ -48,6 +48,7 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSortSimple_s00e14e60@USortFwd_s00e1a370@@@@YAXPAUSortRef@@0USortFwd_s00e1a370@@@Z  00e1a440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSort_s00e14d90@USortFwd_s00e1a510@@@@YAXPAUSortRef@@0USortFwd_s00e1a510@@@Z  00e1a510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Construct@cMissionPanelDerived@@QAEPAU1@XZ  00e1b2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?SetTracked@cUIMissionButton@SP@@QAEXXZ  00e1bbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Shutdown@cUIMissionButton@SP@@QAEXXZ  00e1ca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e1cb80@SP@@YAXPAUSortRef@@0USortCmp_e1cb80@@@Z  00e1cb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Destroy@cUIMissionButton@SP@@QAEXXZ  00e1cba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -128,3 +129,5 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?DoMessage@cUIMissionsHandler@@QAE_NPAXPAUMissionMessage@@@Z  00e1d7a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Refresh@cUIMissionCardPanel_s00e1_d020@@QAEXXZ  00e1d020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z  00e133b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?GetCardColor@CardLayout@@QAEIXZ  00e142c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ??0cMissionTrackerCard@@QAE@XZ  00e14810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

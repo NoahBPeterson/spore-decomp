@@ -27,6 +27,7 @@ extern "C" char g_147ffc8[];
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
+#include "SP/cTelemetryItem.h"
 #include "SP/cString.h"
 #include "SP/cCivData.h"
 #include "SP/cSPMissionManager.h"
@@ -272,7 +273,7 @@ public:
 };  // namespace UI
 }
 template <class T>
-struct AutoRefCount {
+struct RefMember {
     T* mpObject;
 
     T* Get() const { return mpObject; }
@@ -308,16 +309,16 @@ public:
     uint8_t mPad12[2];                 // 0x12
     float mOffsetX;                    // 0x14
     float mOffsetY;                    // 0x18
-    AutoRefCount<cSPUILayout> mLayout;         // 0x1c
+    RefMember<cSPUILayout> mLayout;         // 0x1c
     uint32_t mPad20;                   // 0x20
-    AutoRefCount<IWindow> mpMainWin;           // 0x24
+    RefMember<IWindow> mpMainWin;           // 0x24
     cSPUIAnimator_s00e1_4a30* mpAnimator;                 // 0x28
-    AutoRefCount<IWindow> mpDescriptionWin;    // 0x2c
-    AutoRefCount<IWindow> mpBackgroundWin;     // 0x30
-    AutoRefCount<IWindow> mpClipFrameWin;      // 0x34
-    AutoRefCount<IWindow> mpCompletedBackgroundWin;  // 0x38
-    AutoRefCount<IWindow> mpMissionIconWin;    // 0x3c
-    AutoRefCount<IWindow> mpJournalIconWin;    // 0x40
+    RefMember<IWindow> mpDescriptionWin;    // 0x2c
+    RefMember<IWindow> mpBackgroundWin;     // 0x30
+    RefMember<IWindow> mpClipFrameWin;      // 0x34
+    RefMember<IWindow> mpCompletedBackgroundWin;  // 0x38
+    RefMember<IWindow> mpMissionIconWin;    // 0x3c
+    RefMember<IWindow> mpJournalIconWin;    // 0x40
     uint32_t mPad44;
     EA::RectT_s00e1_4a30<float> mIconArea;                // 0x48
     EA::RectT_s00e1_4a30<float> mBackgroundInitialArea;   // 0x58
@@ -325,10 +326,10 @@ public:
     EA::RectT_s00e1_4a30<float> mCompletedBackgroundInitialArea;  // 0x78
     EA::RectT_s00e1_4a30<float> mDescriptionInitialArea;  // 0x88
 };
-typedef AutoRefCount<cUICard> CardRef;
+typedef RefMember<cUICard> CardRef;
 struct cUIMissionCardPanelBase {
     uint8_t mPad00[0x24];
-    AutoRefCount<IWindow> mpMainWin;           // 0x24
+    RefMember<IWindow> mpMainWin;           // 0x24
     __forceinline ~cUIMissionCardPanelBase();             // 0x00e132c0
 };
 namespace SP {
@@ -361,13 +362,13 @@ public:
     CardRef* mpCardsCapacity;
     void* mPad34;
     void* mPad38;
-    AutoRefCount<cUnlockPanel> mUnlockPanel;   // 0x3c
+    RefMember<cUnlockPanel> mUnlockPanel;   // 0x3c
     void* mpMsgHandler;                         // 0x40
     int mHandlerOwner;                          // 0x44
     int mHandlerId;                             // 0x48
     int mHandlerCount;                          // 0x4c
     int mHandlerExtra;                          // 0x50
-    AutoRefCount<cSPUILayout_s00e1_4a30> mPanelLayout;     // 0x54
+    RefMember<cSPUILayout_s00e1_4a30> mPanelLayout;     // 0x54
     float mCardSpacing;                         // 0x58
     float mCardStride;                          // 0x5c
     float mCardStartY;                          // 0x60
@@ -392,7 +393,7 @@ public:
     } mMissionId;                                 // 0x9c
     bool mFlagsA8[3];                             // 0xa8
     uint8_t mPadAB[0x49];
-    AutoRefCount<UI::TextZoomName> mpTextZoom;    // 0xf4
+    RefMember<UI::TextZoomName> mpTextZoom;    // 0xf4
 };
 enum eGameMode {
     eGameModeClg = 0x1654c00,
@@ -2130,7 +2131,6 @@ struct CardLayout {                                     // retail cards, 0xf8 by
     void UpdateButtonStateA(IWindow_s00e1_3b50* src);
     void UpdateButtonStateB(ISelectable* src);
     CardLayout* InitB();
-    CardLayout* InitC();
     void ShowCard();
     void UpdateScrollButtons();
     void HideButtons();
@@ -3582,28 +3582,33 @@ void CardLayout::RefreshChildWindows()
     ((cUICard_s00e1_2f80*)this)->Teardown();
 }
 
+static __forceinline IMissionBase* AsMission(IUIMission* const& mission) { return mission ? mission->Cast(0x2aa5ada) : 0; }
+// Grey-green for a finished mission, a red tint for a failed one.
+static __forceinline uint32_t MissionStateColor(IMissionBase* mission)
+{
+    if (mission->IsComplete())
+        return 0xff93bfa6;
+    return mission->IsFailed() ? 0xffbf90a6 : 0xffbbadbf;
+}
+
 // @ 0x00e142c0
 uint32_t CardLayout::GetCardColor()
 {
-    if (mpMission == 0)
-        return 0;
-    IUIMission* mi = mpMission;
-    if (mi == 0)
-        return 0;
-    IMissionBase* c = mi->Cast(0x2aa5ada);
-    if (!c)
-        return 0;
-    if (c->IsHighlighted()) {
-        IMissionBase* m = c->Cast(0x422227c);
-        if (!m)
-            return 0;
-        c = ((IMissionBase*)((cMissionMultiStep*)m)->GetCurrSubMission());
-        if (!c)
-            return 0;
+    if (mpMission) {
+        IMissionBase* const mission = AsMission(mpMission);
+        if (mission) {
+            if (mission->IsHighlighted()) {
+                IMissionBase* const steps = mission->Cast(0x422227c);
+                if (steps) {
+                    IMissionBase* const current = (IMissionBase*)((cMissionMultiStep*)steps)->GetCurrSubMission();
+                    if (current)
+                        return MissionStateColor(current);
+                }
+            } else
+                return MissionStateColor(mission);
+        }
     }
-    if (c->IsComplete())
-        return 0xff93bfa6;
-    return (c->IsFailed() ? 0x3e2e7 : 0) + 0xffbbadbf;
+    return 0;
 }
 
 struct il2c_so3_s00e14360 { int m0; int m1; int m2; };
@@ -3821,37 +3826,72 @@ __declspec(noinline) CardLayout* CardLayout::InitB()
     return this;
 }
 
+// The mission card with its real bases and members, as its constructor needs them (CardLayout above is the same object, flat).
+struct __declspec(novtable) IMissionCardWinProc {          // the slots of EA::UTFWin::IWinProc
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~IMissionCardWinProc() {}
+    virtual void* AsInterface(uint32_t id) = 0;
+    virtual int GetPriority() const = 0;
+    virtual uint32_t GetEventMask() const = 0;
+    virtual bool DoMessage(int unused, EventMsg* message) = 0;
+};
+struct __declspec(novtable) cMissionCardWindows : IMissionCardWinProc, EA::RefCountVTemplate<int> {
+    EA::AutoRefCount<cSPUILayout> mpContentLayout;      // +0x0c
+    bool     mVisible, mExpanded;                       // +0x10
+    float    mTargetX, mTargetY;                        // +0x14
+    EA::AutoRefCount<cSPUILayout> mpLayout;             // +0x1c
+    EA::AutoRefCount<cSPUILayout> mpLayout20;           // +0x20
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpMainWin;     // +0x24
+    cSPUIAnimator* mpAnimator;                          // +0x28
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpDescWin;     // +0x2c
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpTextWin;     // +0x30
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow34;    // +0x34
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow38;    // +0x38
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow3c;    // +0x3c
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow40;    // +0x40
+    EA::AutoRefCount<IWindow_s00e1_3b50> mpWindow44;    // +0x44
+
+    cMissionCardWindows()
+        : EA::RefCountVTemplate<int>(0), mVisible(false), mExpanded(false), mTargetX(0.0f), mTargetY(0.0f), mpAnimator(0) {}
+};
+struct cMissionTrackerCard : cMissionCardWindows {
+    uint32_t mPad48[0x50 / 4];                          // +0x48
+    float    m98;                                       // +0x98 (zero at the start)
+    IUIMission* mpMission;                              // +0x9c (not set here)
+    uint32_t mPadA0[0x10 / 4];                          // +0xa0
+    EA::LimitStopwatch mWatch0;                         // +0xb0
+    EA::LimitStopwatch mWatch1;                         // +0xd0
+    EA::AutoRefCount<cSPUILayout> mF0;                  // +0xf0
+    EA::AutoRefCount<cSPUILayout> mF4;                  // +0xf4
+
+    cMissionTrackerCard();                                      // 0x00e14810
+    // vtable 0x0147feac
+    virtual int AddRef() { return ++mRefCount; }
+    virtual int Release()
+    {
+        if (--mRefCount != 0)
+            return mRefCount;
+        mRefCount = 1;
+        delete this;
+        return 0;
+    }
+    virtual void* AsInterface(uint32_t id)                      // 0x00e13120
+    {
+        return id == 0xee3f516e || id == 0x7218a15 || id == 0x2f009dd0 ? this : 0;
+    }
+    virtual int GetPriority() const { return 0; }
+    virtual uint32_t GetEventMask() const { return 0xd3; }      // 0x00e13040
+    virtual bool DoMessage(int unused, EventMsg* message)       // retail's slot is OnEvent itself, 0x00e14a30
+    {
+        return ((SP::cUIMissionCardPanel*)this)->OnEvent(unused, message);
+    }
+};
+
 // @ 0x00e14810
-CardLayout* CardLayout::InitC()
+cMissionTrackerCard::cMissionTrackerCard()
+    : m98(0.0f), mWatch0(EA::Stopwatch::kUnitsSeconds, 0, false), mWatch1(EA::Stopwatch::kUnitsMilliseconds, 0, false)
 {
-    mpVtbl1 = (void*)&g_13ec458;
-    m08 = 0;
-    m0C = 0;
-    m10 = 0;
-    m11 = 0;
-    m14 = 0.0f;
-    m18 = 0.0f;
-    m1C = 0;
-    m20 = 0;
-    mpMainWin = 0;
-    mpAnimator = 0;
-    mpDescWin = 0;
-    mpTextWin = 0;
-    mp34 = 0;
-    mpWinA = 0;
-    mpWinB = 0;
-    mp40 = 0;
-    mpWinC = 0;
-    mpVtbl0 = (void*)0x0147feac;
-    mpVtbl1 = (void*)0x0147fe9c;
-    m98.f = 0.0f;
-    mWatch0.Init(5, false);
-    ((EA::LimitStopwatch*)&mWatch0)->SetTimeLimit(0, false);
-    mWatch1.Init(4, false);
-    ((EA::LimitStopwatch*)&mWatch1)->SetTimeLimit(0, false);
-    mF0 = 0;
-    mF4 = 0;
-    return this;
 }
 
 // @ 0x00e148d0
@@ -6573,386 +6613,329 @@ __declspec(noinline) void PartialSort_e1bae0(Ref_e1bae0* first, Ref_e1bae0* midd
     SortHeap_e1bae0(first, middle, compare);
 }
 
-// @ 0x00e1bbc0
-namespace SP {
-void cUIMissionButton::SetTracked()
+// ---- what cUIMissionButton::SetTracked (0x00e1bbc0) uses
+struct CursorFields { uint32_t a, b, c; CursorFields() {} CursorFields(uint32_t x, uint32_t y, uint32_t z) : a(x), b(y), c(z) {} };
+struct CursorProvider { char* FindFirst24(unsigned int key, CursorFields fields); };   // 0x00ba54f0
+struct AssetDiscovery_Data { void* ConstructPlain(); };                      // 0x00dd0da0
+struct AssetView_fa20 { char mData[0x108]; AssetView_fa20(); };                                 // 0x00657f70
+struct RCObj; struct RCRef { RCObj* p; RCRef& Assign(RCObj* q); };           // 0x006428c0
+namespace port_0082a500 { struct ScrollFrame { void UpdateVertical(bool reset); }; }   // 0x0082a500
+extern "C" CursorProvider* OnlineSystem() throw(...);                        // 0x0067de90
+extern "C" bool CreateImageFromResource2(const void* key, void** image, uint32_t group, int width, int height) throw(...);   // 0x00806230
+extern "C" void* __fastcall cEmpireFUN_00c30c80(void* empire) throw(...);        // 0x00c30c80
+extern "C" void* __fastcall cEmpireGetHomePlanet(void* empire) throw(...);        // 0x00c31730
+struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };                      // 0x00a16f40
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };                // 0x00ce6950
+struct Tribe; struct Vec3; bool __fastcall GetTribeSpeciesKey(Tribe* pSelf, int, Vec3* pOut);   // 0x00c8eb50
+namespace nTracked {
+struct cText {                                      // eastl wide string
+    wchar_t *mpBegin, *mpEnd, *mpCapacity;
+    uint32_t mAllocator;
+    cText(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(text); }
+    ~cText() { if ((mpCapacity - mpBegin) > 1 && mpBegin) delete[] mpBegin; }
+};
+struct cMissionFlags { uint8_t mPad[0x130]; uint32_t mFlags; };
+inline bool Bit(uint32_t flags, int n) { return (flags >> n) & 1; }
+struct cSpecies { uint8_t mPad[0x504]; CursorFields mKey; };                 // +0x504
+struct cEmpireView { uint8_t mPad00[0x10]; int mPoliticalID; uint8_t mPad14[0x84 - 0x14]; int mName; };   // +0x10, +0x84
+struct cInfo {                                      // SP::cTelemetryItem: a time, a type and a list of values
+    uint32_t mTime[2];
+    uint32_t mType;
+    int *mpValues, *mpEnd, *mpCapacity;             // +0x0c
+    uint32_t mAllocator[2];
+    cInfo() { ((::EA::DateTime::DateTime*)this)->Set(::EA::DateTime::kTimeFrameLocal); mpValues = 0; mpEnd = 0; mpCapacity = 0; }
+    ~cInfo() { if (mpValues && mpValues[-1]) delete[] mpValues; }
+};
+struct cButton {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual IWindow_s00e1_5c00* AsWindow();         // +0x10
+    virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
+    virtual void SetButtonState(int state, int on); // +0x28
+};
+struct cTextOption { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void SetWrap(int on); };   // +0x1c
+template <int N> struct cSlots : cSlots<N - 1> { virtual void Pad(char (*)[N]); };
+template <> struct cSlots<0> {};
+struct cSpaceMission : cSlots<0xc4 / 4> { virtual void GetTitle(cText* out); };                            // +0xc4
+struct cStageMission9c : cSlots<0x9c / 4> { virtual void GetTitle(cText* out); };                          // +0x9c
+struct cStageMissionB0 : cSlots<0xb0 / 4> { virtual void GetImage(void** out); };                          // +0xb0
+struct cFlagWindow : cSlots<0x7c / 4> { virtual void SetFlag(int flag, int on); };
+struct cImage { virtual void AddRef(); virtual void Release(); };
+template <class T> struct cRef {
+    T* p;
+    cRef() : p(0) {}
+    ~cRef() { if (p) p->Release(); }
+    cRef& operator=(T* q) { if (q != p) { T* const old = p; if (q) q->AddRef(); p = q; if (old) old->Release(); } return *this; }
+    T** Slot() { if (p) { T* const old = p; p = 0; old->Release(); } return &p; }
+    T* operator->() const { return p; }
+    operator T*() const { return p; }
+    bool Has() const { return p != 0; }
+};
+struct cDrawable : cSlots<0x14 / 4> { virtual void SetImage(cImage* image); };                             // +0x14
+struct cFace { CursorFields mKey; char* mpInfo; cFace(char* info) : mKey(0, 0, 0), mpInfo(info) {} };
+struct cPortrait : cSlots<1> { virtual void SetFace(const cFace* face); virtual void Release(); };          // +0x04, +0x08
+struct cPortraitView { virtual void AddRef(); virtual void Release(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18();
+    virtual void Show(IWindow_s00e1_5c00* window, cPortrait* portrait, int a, int b);                       // +0x1c
+    virtual void Stop(); virtual void s24(); virtual void SetActive(int on); virtual void s2c(); virtual void SetMode(int a, int b); };   // +0x20, +0x28, +0x30
+struct cImageWindow : cSlots<0x90 / 4> { virtual void Refresh(); };                                        // +0x90
+struct cDrawableWindow : cSlots<0xa8 / 4> { virtual IMission* GetDrawable(); };                            // +0xa8
+struct cItems { IMission **b, **e, **c; int size() const { return (int)(e - b); } IMission* operator[](int i) const { return b[i]; } };
+template <class T> __forceinline T* Ptr(T* p) { return p; }
+template <class T> struct cPtr { T* p; cPtr(T* q) : p(q) {} T* operator->() const { return p; } operator T*() const { return p; } };
+struct cButtonState {                               // cUIMissionButton as SetTracked uses it
+    uint8_t mPad00[0x10];
+    uint32_t mMissionType;                          // +0x10
+    uint32_t mPad14;
+    ::cSPUILayout* mpLayout;                        // +0x18
+    uint8_t mPad1c[0x44 - 0x1c];
+    cItems mItems;   // +0x44
+    uint8_t mPad50[0x58 - 0x50];
+    port_0082a500::ScrollFrame* mpScroll;                    // +0x58
+    LayoutPtr mpIcons;                              // +0x5c
+    StripPtr mpStrip;                               // +0x60
+    RCRef mpPortrait;                               // +0x64
+    cRef<cPortraitView> mpView;                     // +0x68
+    uint8_t mPad6c[0x90 - 0x6c];
+    int mIndex;                                     // +0x90
+
+    IWindow_s00e1_5c00* Find(uint32_t id) const { return (IWindow_s00e1_5c00*)mpLayout->FindWindowByID(id, true); }
+};
+inline bool IsTracked(void* mission) { return ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe50(mission, 0) != 0; }
+__forceinline void ResetLayout(LayoutPtr& slot)
 {
-    unsigned char* self;
-    unsigned char fr[0x68];
-    void* item;
-    void* w;
-    void* w2;
-    void* t;
-    void* s;
-    void* t2;
-    void* wnd;
-    void* wnd2;
-    void* wnd3;
-    void* wnd4;
-    void* wnd5;
-    void* esi;
-    void* ebp;
-    void* ebx_;
-    void* edi;
-    void* mgr;
-    void* empire;
-    void* home;
-    void* r;
-    void* r2;
-    void* obj;
-    void* ownA;
-    void* ownB;
-    void* m;
-    void* x;
-    void* newp;
-    void* o68;
-    void* obj64;
-    void* ecx5c;
-    void* esiA;
-    void* esiB;
-    void* sel;
-    void* newS;
-    unsigned char al;
-    unsigned f;
-    int idx;
-    int a;
-    int b;
-    int c;
-    int kind;
-    float fv;
-    unsigned tag;
-
-    self = (unsigned char*)this;
-    FR(0x14) = (int)self;
-    if (SPTR(self, 0x18) == 0) return;
-
-    // Item for this button's index: array of pointers at +0x44 .. +0x48 (end).
-    idx = SI(self, 0x90);
-    item = 0;
-    if (idx >= 0 && idx < ((SI(self, 0x48) - SI(self, 0x44)) >> 2))
-        item = ((void**)SPTR(self, 0x44))[idx];
-
-    FP(0x28) = item;
-    FP(0x20) = 0;   // mission
-    FP(0x10) = 0;   // sel
-    FR(0x1c) = 0;   // ownB
-    FP(0x24) = 0;   // ownA
-
-    tag = UI(self, 0x10);
-    if (tag == 0x1654c05) {
-        if (item) FP(0x20) = VC1(void*, item, 0xc, unsigned, 0x2aa5ada);
-    } else if (item) {
-        FP(0x10) = VC1(void*, item, 0xc, unsigned, 0x14066ce5);
-        if (FP(0x10)) {
-            VC0(void, FP(0x10), 0x80);
-            VC0(void, FP(0x10), 0x84);
-            FP(0x24) = VC1(void*, FP(0x10), 0xc, unsigned, 0x7406a570);
-            FR(0x1c) = (int)VC1(void*, FP(0x10), 0xc, unsigned, 0x34364118);
-        }
+    if (slot.p) {
+        cSPUILayout_s00e1_5c00* const old = slot.p;
+        slot.p = 0;
+        old->Release();
     }
-
-    // ---- window 0x51d2fb8: mission-type toggle ----
-    w = FIND_WIN(SPTR(self, 0x18), 0x51d2fb8);
-    if (w) {
-        w2 = VC1(void*, w, 0xc, unsigned, 0x8ed27e7a);
-        if (w2) {
-            if (FP(0x20) == 0) {
-                t = VC0(void*, w2, 0x10);
-                VC2(void, t, 0x7c, int, 1, int, 0);
-            } else {
-                t = VC0(void*, w2, 0x10);
-                VC2(void, t, 0x7c, int, 1, int, 1);
-                VC2(void, w2, 0x28, int, 1, int, 1);
-                mgr = ((void*(__stdcall*)(void*, int))(0xfeb9f0))(FP(0x20), 0);
-                al = ((unsigned char(__thiscall*)(void*))(0xfebe50))(mgr);
-                VC2(void, w2, 0x28, int, 4, int, (int)al);
-            }
-        }
-    }
-
-    // ---- window 0x3c4925e: enable flags ----
-    s = FIND_WIN(SPTR(self, 0x18), 0x3c4925e);
-    if (s) {
-        if (FP(0x20) == 0) {
-            VC2(void, s, 0x7c, int, 1, int, 0);
-        } else {
-            VC2(void, s, 0x7c, int, 1, int, 1);
-            f = UI(FP(0x20), 0x130);
-            if (((f >> 4) & 1) || (f & 1))
-                VC2(void, s, 0x7c, int, 2, int, 0);
-            else
-                VC2(void, s, 0x7c, int, 2, int, 1);
-        }
-    }
-
-    // ---- window 0x519cac8: title text ----
-    t = FIND_WIN(SPTR(self, 0x18), 0x519cac8);
-    if (t != 0) {
-        VC2(void, t, 0x7c, int, 2, int, 1);
-        FR(0x2c) = 0;   // wstring at 0x2c (begin), 0x30 (end), 0x34 (cap)
-        FR(0x30) = 0;
-        FR(0x34) = 0;
-        ((void(__thiscall*)(void*, const wchar_t*))(0x579a90))(&FR(0x2c), (const wchar_t*)0x13ec468);
-        if (FP(0x20) != 0) {
-            VC1(void, FP(0x20), 0xc4, void*, &FR(0x2c));
-        } else if (FP(0x10) != 0) {
-            VC1(void, FP(0x10), 0x9c, void*, &FR(0x2c));
-        } else if (FR(0x1c) != 0) {
-            VC1(void, (void*)FR(0x1c), 0x9c, void*, &FR(0x2c));
-        } else {
-            ((void(__thiscall*)(void*, unsigned, unsigned, int))(0x6b5770))(&FR(0x3c), 0x8b96f855, 0x667c672, 0);
-            obj = ((void*(__thiscall*)(void*))(0x6b55c0))(&FR(0x3c));
-            ((void(__thiscall*)(void*, void*))(0x5c3d90))(&FR(0x2c), obj);
-            ((void(__thiscall*)(void*))(0x6b5240))(&FR(0x3c));
-        }
-        VC1(void, t, 0x80, int, FR(0x2c));
-        r = VC1(void*, t, 0xc, unsigned, 0xf15f4bd);
-        if (r) VC1(void, r, 0x1c, int, 1);
-        if (SPTR(self, 0x58)) ((void(__stdcall*)(int))(0x82a500))(1);
-        if (((FR(0x34) - FR(0x2c)) & ~1) > 2 && FR(0x2c) != 0)
-            ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x2c));
-    }
-
-    // ---- window 0xf3ec5429: rewards text ----
-    t2 = FIND_WIN(SPTR(self, 0x18), 0xf3ec5429);
-    if (t2 != 0) {
-        VC2(void, t2, 0x7c, int, 2, int, 1);
-        FR(0x2c) = 0;
-        FR(0x30) = 0;
-        FR(0x34) = 0;
-        ((void(__thiscall*)(void*, const wchar_t*))(0x579a90))(&FR(0x2c), (const wchar_t*)0x13ec468);
-        if (FP(0x20) != 0) {
-            ((void(__thiscall*)(void*, void*))(0xc48c20))(FP(0x20), &FR(0x2c));
-        } else {
-            m = FP(0x10);
-            if (m != 0 && VC0(int, m, 0xa4)) {
-                VC1(void, m, 0xa8, void*, &FR(0x2c));
-            } else {
-                m = (void*)FR(0x1c);
-                if (m != 0 && VC0(int, m, 0xa4))
-                    VC1(void, m, 0xa8, void*, &FR(0x2c));
-            }
-        }
-        VC1(void, t2, 0x80, int, FR(0x2c));
-        if (((FR(0x34) - FR(0x2c)) & ~1) > 2 && FR(0x2c) != 0)
-            ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x2c));
-    }
-
-    // ---- release this+0x68 and this+0x64 ----
-    if (SPTR(self, 0x68)) VC0(void, SPTR(self, 0x68), 0x20);
-    if (SPTR(self, 0x64)) VC0(void, SPTR(self, 0x64), 0x8);
-
-    // ---- window 0x519ccf8 + date/time ----
-    ebx_ = FIND_WIN(SPTR(self, 0x18), 0x519ccf8);
-    ((void(__thiscall*)(void*, int))(0x92e3d0))(&FR(0x50), 2);
-    esi = 0;
-    FR(0x5c) = 0;
-    FR(0x60) = 0;
-    FR(0x64) = 0;
-    FR(0x18) = 0;
-    bool haveInfo = false;   // the info object in FR(0x18) was produced
-    if (ebx_ != 0) {
-        VC2(void, ebx_, 0x7c, int, 1, int, 0);
-        if (FP(0x20) != 0) {
-            empire = ((void*(__thiscall*)(void*))(0xc451e0))(FP(0x20));
-            if (empire != 0) {
-                esi = ((void*(__thiscall*)(void*))(0xc30c80))(empire);
-                if (esi != 0) {
-                    ((void(__thiscall*)(void*, int))(0x7eb820))(&FR(0x50), 0xc);
-                    SI((void*)FR(0x5c), 4) = SI(esi, 0x508);
-                    SI((void*)FR(0x5c), 8) = SI(esi, 0x504);
-                    SI((void*)FR(0x5c), 0xc) = SI(esi, 0x50c);
-                    home = ((void*(__thiscall*)(void*))(0xc31730))(empire);
-                    if (home) SI((void*)FR(0x5c), 0x14) = (int)((void*(__thiscall*)(void*))(0xce6950))(home);
-                    SI((void*)FR(0x5c), 0x18) = 5;
-                    SI((void*)FR(0x5c), 0x1c) = SI(empire, 0x10);
-                    SI((void*)FR(0x5c), 0x24) = SI(empire, 0x84);
-                    SI((void*)FR(0x5c), 0x28) = 0;
-                    FR(0x18) = (int)&FR(0x50);
-                    haveInfo = true;
-                }
-            }
-        } else if (FP(0x10) != 0 && ((void*(__cdecl*)())(0x67de90))() != 0) {
-            bool built = false;
-            ownA = FP(0x24);
-            if (ownA != 0 && ((void*(__thiscall*)(void*))(0xc2e780))(ownA) != 0) {
-                r = ((void*(__thiscall*)(void*))(0xc2e780))(ownA);
-                a = SI(r, 0x504);
-                b = SI(r, 0x508);
-                c = SI(r, 0x50c);
-                obj = ((void*(__stdcall*)(int, int, int, int))(0x67de90))(8, a, b, c);
-                built = true;
-            } else {
-                ownB = (void*)FR(0x1c);
-                if (ownB != 0 && ((void*(__thiscall*)(void*))(0xc2f680))(ownB) != 0) {
-                    FR(0x2c) = 0;
-                    FR(0x30) = 0;
-                    FR(0x34) = 0;
-                    r2 = ((void*(__thiscall*)(void*, int*))(0xc2f680))(ownB, &FR(0x2c));
-                    al = ((unsigned char(__thiscall*)(void*))(0xc8eb50))(r2);
-                    if (al != 0) {
-                        a = FR(0x2c);
-                        b = FR(0x30);
-                        c = FR(0x34);
-                        kind = (UI(self, 0x10) != 0x1654c02) ? 10 : 9;
-                        obj = ((void*(__stdcall*)(int, int, int, int))(0x67de90))(kind, a, b, c);
-                        built = true;
-                    }
-                }
-            }
-            if (built) {
-                FR(0x18) = (int)((void*(__thiscall*)(void*))(0xba54f0))(obj);
-                haveInfo = FR(0x18) != 0;
-            }
-        }
-        if (haveInfo) {
-            // ---- stash the 0x18 object's sub-fields, then the this+0x64 / +0x68 objects ----
-            esi = self + 0x64;
-            FR(0x48) = FR(0x18);
-            ecx5c = SPTR((void*)FR(0x18), 0xc);
-            FR(0x3c) = SI(ecx5c, 8);
-            FR(0x44) = SI(ecx5c, 0xc);
-            FR(0x40) = SI(ecx5c, 4);
-            if (SPTR(esi, 0) == 0) {
-                newp = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0x9c, (const char*)0x1480298, 0, 0, 0, 0);
-                if (newp) newp = ((void*(__thiscall*)(void*))(0xdd0da0))(newp);
-                ((void(__thiscall*)(void*, void*))(0x6428c0))(esi, newp);
-            }
-            obj64 = SPTR(esi, 0);
-            VC1(void, obj64, 0x4, void*, &FR(0x3c));
-            ebp = self + 0x68;
-            if (SPTR(ebp, 0) == 0) {
-                newp = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0x108, (const char*)0x1480280, 0, 0, 0, 0);
-                if (newp) newp = ((void*(__thiscall*)(void*))(0x657f70))(newp);
-                ((void*(__thiscall*)(void*, void*))(0xb5f950))(ebp, newp);
-            }
-            o68 = SPTR(ebp, 0);
-            ((void(__thiscall*)(void*, void*, void*, int, int))((*(void***)(o68))[0x1c / 4]))(o68, ebx_, SPTR(esi, 0), 0, 0);
-            VC2(void, o68, 0x30, int, 0, int, 0);
-            VC1(void, o68, 0x28, int, 1);
-            VC2(void, ebx_, 0x7c, int, 1, int, 1);
-            esi = 0;
-        }
-    }
-
-    // ---- window 0x94095992 ----
-    wnd2 = FIND_WIN(SPTR(self, 0x18), 0x94095992);
-    if (wnd2) VC2(void, wnd2, 0x7c, int, 1, int, 0);
-
-    // ---- window 0xaaa0012: relationship strip ----
-    wnd3 = FIND_WIN(SPTR(self, 0x18), 0xaaa0012);
-    if (wnd3 != 0) {
-        VC2(void, wnd3, 0x7c, int, 1, int, 0);
-        if (FR(0x18) == 0) {
-            FR(0x18) = 0;
-            bool haveStrip = true;
-            if (FP(0x20) != 0) {
-                ((void(__thiscall*)(void*, int*))(0xc45ca0))(FP(0x20), &FR(0x2c));
-                if (FR(0x18) != 0) {
-                    ecx5c = (void*)FR(0x18);
-                    FR(0x18) = 0;
-                    VC0(void, ecx5c, 0x4);
-                }
-                ((void(__cdecl*)(void*, void*, int, int, int))(0x806230))(&FR(0x2c), &FR(0x18), 0, -1, -1);
-            } else {
-                sel = FP(0x10);
-                if (sel == 0) {
-                    haveStrip = false;
-                } else {
-                    esiA = ((void*(__thiscall*)(void*))(0xa16f40))(&FR(0x18));
-                    VC1(void, sel, 0xb0, void*, esiA);
-                }
-            }
-            if (haveStrip && FR(0x18) != 0) {
-                if (wnd2) VC2(void, wnd2, 0x7c, int, 1, int, 1);
-                VC2(void, wnd3, 0x7c, int, 1, int, 1);
-                r = VC0(void*, wnd3, 0xa8);
-                if (r) {
-                    r2 = VC1(void*, r, 0xc, unsigned, 0xef3c47cf);
-                    if (r2) VC1(void, r2, 0x14, int, FR(0x18));
-                }
-                VC0(void, wnd3, 0x90);
-                if (FR(0x18)) VC0(void, (void*)FR(0x18), 0x4);
-            }
-        }
-    }
-
-    // ---- window 0x94a4a6ea: sub-widget ----
-    wnd4 = FIND_WIN(SPTR(self, 0x18), 0x94a4a6ea);
-    if (wnd4 != 0) {
-        VC2(void, wnd4, 0x7c, int, 1, int, 0);
-        ebx_ = (void*)FR(0x24);
-        ebp = (void*)FR(0x1c);
-        if (ebx_ != 0 || ebp != 0) {
-            edi = self + 0x60;
-            if (SPTR(edi, 0) == 0) {
-                newS = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0xc, (const char*)0x13f6b3c, 0, 0, 0, 0);
-                if (newS) newS = ((void*(__thiscall*)(void*))(0xe2ec40))(newS);
-                ((void(__thiscall*)(void*, void*))(0x572620))(edi, newS);
-                ((void(__thiscall*)(void*, void*))(0xe2ec60))(SPTR(edi, 0), wnd4);
-            }
-            if (ebx_ != 0) {
-                r = ((void*(__thiscall*)(void*))(0xc2e820))(ebx_);
-                ((void(__thiscall*)(void*, void*))(0xe2ed70))(SPTR(edi, 0), r);
-            } else if (ebp != 0) {
-                fv = ((float(__thiscall*)(void*))(0xc2f650))(ebp);
-                ((void(__thiscall*)(void*, float))(0xe2ef80))(SPTR(edi, 0), fv);
-            }
-            VC2(void, wnd4, 0x7c, int, 1, int, 1);
-        }
-    }
-
-    if (FP(0x10) != 0) {
-        sel = FP(0x10);
-        x = ((void*(__thiscall*)(void*))(0xc2ec80))(sel);
-        esi = self;
-        if (x != 0) {
-            wnd5 = FIND_WIN(SPTR(self, 0x18), (unsigned)x);
-            if (wnd5 != 0) {
-                FR(0x2c) = 0;
-                FR(0x30) = 0;
-                FR(0x34) = 0;
-                al = ((unsigned char(__thiscall*)(void*, int*))(0xc2e4f0))(sel, &FR(0x2c));
-                if (al != 0) {
-                    esiA = self + 0x5c;
-                    ecx5c = SPTR(esiA, 0);
-                    if (ecx5c != 0) {
-                        ((void(__thiscall*)(void*, int, int, int))(0x8121b0))(ecx5c, 0, 1, 0x5b598fa);
-                        ((void(__thiscall*)(void*, int))(0x811ad0))(SPTR(esiA, 0), 1);
-                        ecx5c = SPTR(esiA, 0);
-                        if (ecx5c != 0) {
-                            SPTR(esiA, 0) = 0;
-                            VC0(void, ecx5c, 0x8);
-                        }
-                    }
-                    newS = ((void*(__cdecl*)(unsigned, const char*, int, int, int, int))(0xf473a0))(0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
-                    if (newS) newS = ((void*(__thiscall*)(void*))(0x810000))(newS);
-                    ((void(__thiscall*)(void*, void*))(0x572620))(esiA, newS);
-                    ((void(__thiscall*)(void*, int*, int, int))(0x8120d0))(SPTR(esiA, 0), &FR(0x2c), 1, 0x5b598fa);
-                    ((void(__thiscall*)(void*, void*, int, int))(0x8121b0))(SPTR(esiA, 0), wnd5, 1, 0x5b598fa);
-                    VC0(void, wnd5, 0x94);
-                    VC2(void, wnd5, 0x7c, int, 1, int, 1);
-                    ((void(__cdecl*)(void*, void*))(0xe2e790))(SPTR(esiA, 0), item);
-                }
-            }
-        } else {
-            esiA = self + 0x5c;
-            if (SPTR(esiA, 0) != 0) {
-                ((void(__thiscall*)(void*, int))(0x811ad0))(SPTR(esiA, 0), 1);
-                ecx5c = SPTR(esiA, 0);
-                if (ecx5c != 0) {
-                    SPTR(esiA, 0) = 0;
-                    VC0(void, ecx5c, 0x8);
-                }
-            }
-        }
-        VC0(void, sel, 0x88);
-    }
-
-    if (FR(0x5c) != 0 && *(int*)(FR(0x5c) - 4) != 0)
-        ((void(__cdecl*)(void*))(0xf47380))((void*)FR(0x5c));
 }
-}  // namespace SP
+typedef cSpecies* (MissionStub::*GetSpecies)();
+inline cSpecies* TargetSpecies(void* mission) { return (((MissionStub*)mission)->*reinterpret_cast<GetSpecies>(&MissionStub::FUN_00c2e780))(); }
+struct cTribeMission { void* FUN_00c2f680(); };     // 0x00c2f680, the tribe the mission is about
+typedef bool (__thiscall* GetTribeKey)(void* tribe, CursorFields* out);
+}
+
+// @ 0x00e1bbc0
+void SP::cUIMissionButton::SetTracked()
+{
+    using namespace nTracked;
+    cButtonState* const state = (cButtonState*)this;
+    if (!state->mpLayout)
+        return;
+
+    IMission* item = state->mIndex >= 0 && state->mIndex < state->mItems.size() ? state->mItems[state->mIndex] : 0;
+    ::cSPMission* mission = 0;
+    IMission* stage = 0;
+    void* tribe = 0;
+    void* species = 0;
+    if (state->mMissionType == 0x1654c05)
+        mission = item ? (::cSPMission*)item->Cast(0x2aa5ada) : 0;
+    else {
+        stage = item ? (IMission*)item->Cast(0x14066ce5) : 0;
+        if (stage) {
+            stage->m80();
+            stage->OnShown();
+            species = stage->Cast(0x7406a570);
+            tribe = stage->Cast(0x34364118);
+        }
+    }
+
+    IWindow_s00e1_5c00* window = state->Find(0x51d2fb8);
+    if (window) {
+        cButton* button = (cButton*)window->Cast(0x8ed27e7a);
+        if (button) {
+            if (mission) {
+                button->AsWindow()->SetFlag(1, true);
+                button->SetButtonState(1, 1);
+                Ptr(button)->SetButtonState(4, ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe50(mission, 0));
+            } else
+                button->AsWindow()->SetFlag(1, false);
+        }
+    }
+
+    window = state->Find(0x3c4925e);
+    if (window) {
+        if (mission) {
+            window->SetFlag(1, true);
+            uint32_t flags;
+            // one value on both sides: cl joins them again, the extra block only ends the zero register earlier
+            if (state->mIndex)
+                flags = ((const cMissionFlags*)mission)->mFlags;
+            else
+                flags = ((const cMissionFlags*)mission)->mFlags;
+            ((cFlagWindow*)window)->SetFlag(2, Bit(flags, 4) || Bit(flags, 0) ? 0 : 1);
+        } else
+            window->SetFlag(1, false);
+    }
+
+    window = state->Find(0x519cac8);
+    if (window) {
+        window->SetFlag(2, true);
+        cText title(kEmptyString16);
+        if (mission)
+            ((cSpaceMission*)mission)->GetTitle(&title);
+        else if (stage)
+            ((cStageMission9c*)stage)->GetTitle(&title);
+        else if (tribe)
+            ((cStageMission9c*)tribe)->GetTitle(&title);
+        else
+            *(string16*)&title = SP::cString(0x8b96f855, 0x667c672, 0).c_str();
+        window->SetCaption(title.mpBegin);
+        cTextOption* option = (cTextOption*)window->Cast(0xf15f4bd);
+        if (option)
+            option->SetWrap(1);
+        if (state->mpScroll)
+            state->mpScroll->UpdateVertical(true);
+    }
+
+    window = state->Find(0xf3ec5429);
+    if (window) {
+        window->SetFlag(2, true);
+        cText rewards(kEmptyString16);
+        if (mission)
+            ((SP::cSPMission*)mission)->GetRewardsNames((eastl::basic_string<wchar_t, eastl::allocator>*)&rewards);
+        else if (stage && stage->GetStatusFill())
+            stage->GetStatusText((string16*)&rewards);
+        else if (tribe && ((IMission*)tribe)->GetStatusFill())
+            ((IMission*)tribe)->GetStatusText((string16*)&rewards);
+        window->SetCaption(rewards.mpBegin);
+    }
+
+    cRef<cPortraitView>& view = state->mpView;
+    if (view)
+        view->Stop();
+    RCRef& portrait = state->mpPortrait;
+    if (portrait.p)
+        ((cPortrait*)portrait.p)->Release();
+
+    IWindow_s00e1_5c00* face = state->Find(0x519ccf8);
+    cInfo ownInfo;
+    cInfo* info = 0;
+    if (face) {
+        face->SetFlag(1, false);
+        if (mission) {
+            SP::cEmpire* empire = (SP::cEmpire*)((SP::cSPMission*)mission)->GetOwnerEmpire();
+            if (empire) {
+                cSpecies* profile = (cSpecies*)cEmpireFUN_00c30c80(empire);
+                if (profile) {
+                    ((SP::cTelemetryItem*)&ownInfo)->SetDataSize(12);
+                    ownInfo.mpValues[1] = profile->mKey.b;
+                    ownInfo.mpValues[2] = profile->mKey.a;
+                    ownInfo.mpValues[3] = profile->mKey.c;
+                    void* const home = cEmpireGetHomePlanet(empire);
+                    if (home)
+                        ownInfo.mpValues[5] = (int)((cStarRecordRef_s00ce_6950*)home)->GetCommContext();
+                    ownInfo.mpValues[6] = 5;
+                    ownInfo.mpValues[7] = ((cEmpireView*)empire)->mPoliticalID;
+                    ownInfo.mpValues[9] = ((cEmpireView*)empire)->mName;
+                    ownInfo.mpValues[10] = 0;
+                    info = &ownInfo;
+                }
+            }
+        } else if (stage && OnlineSystem()) {
+            if (species && TargetSpecies(species))
+                info = (cInfo*)OnlineSystem()->FindFirst24(8, TargetSpecies(species)->mKey);
+            else if (tribe && ((cTribeMission*)tribe)->FUN_00c2f680()) {
+                CursorFields key(0, 0, 0);
+                if (((GetTribeKey)&GetTribeSpeciesKey)(((cTribeMission*)tribe)->FUN_00c2f680(), &key))
+                    info = (cInfo*)OnlineSystem()->FindFirst24(state->mMissionType != 0x1654c02 ? 10 : 9, key);
+            }
+        }
+        if (info) {
+            cFace shown((char*)info);
+            shown.mKey.a = info->mpValues[2];
+            shown.mKey.c = info->mpValues[3];
+            shown.mKey.b = info->mpValues[1];
+            if (!portrait.p) {
+                void* memory = operator new[](0x9c, "UI/AssetDiscovery_Data", 0, 0, 0, 0);
+                portrait.Assign(memory ? (RCObj*)((AssetDiscovery_Data*)memory)->ConstructPlain() : 0);
+            }
+            ((cPortrait*)portrait.p)->SetFace(&shown);
+            if (!view)
+                view = (cPortraitView*)new ("UI/AssetDiscovery_View", 0, 0, 0, 0) AssetView_fa20();
+            view->Show(face, (cPortrait*)portrait.p, 0, 0);
+            view->SetMode(0, 0);
+            view->SetActive(1);
+            face->SetFlag(1, true);
+        }
+    }
+
+    IWindow_s00e1_5c00* frame = state->Find(0x94095992);
+    if (frame)
+        frame->SetFlag(1, false);
+    window = state->Find(0xaaa0012);
+    if (window) {
+        window->SetFlag(1, false);
+        if (!info) {
+            cRef<cImage> image;
+            if (mission) {
+                CursorFields key;
+                ((SP::cSPMission*)mission)->GetMessageVector((::EA::ResourceMan::Key*)&key);
+                CreateImageFromResource2(&key, (void**)image.Slot(), 0, -1, -1);
+            } else if (stage)
+                Ptr((cStageMissionB0*)stage)->GetImage((void**)((::AutoRefCount*)&image)->AsPPTypeParam());
+            if (image) {
+                if (frame)
+                    frame->SetFlag(1, true);
+                window->SetFlag(1, true);
+                IMission* drawable = ((cDrawableWindow*)window)->GetDrawable();
+                if (drawable) {
+                    cDrawable* imageDrawable = (cDrawable*)drawable->Cast(0xef3c47cf);
+                    if (imageDrawable) {
+                        imageDrawable->SetImage(image);
+                        ((cImageWindow*)window)->Refresh();
+                    }
+                }
+            }
+        }
+    }
+
+    window = state->Find(0x94a4a6ea);
+    if (window) {
+        window->SetFlag(1, false);
+        if (species || tribe) {
+            StripPtr& strip = state->mpStrip;
+            if (!strip.p) {
+                strip.Set(new (kAllocNameUI, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
+                strip.p->Init(window);
+            }
+            if (species) {
+                ((::cSPUIRelationshipStrip*)strip.p)->FUN_00e2ed70(((SP::cSPCreatureSpeciesMission*)species)->GetRelationship());
+                window->SetFlag(1, true);
+            } else if (tribe) {
+                ((::cSPUIRelationshipStrip*)strip.p)->FUN_00e2ef80(((IMissionValue*)tribe)->FUN_00c2f650());
+                window->SetFlag(1, true);
+            }
+        }
+    }
+
+    if (stage) {
+        const uint32_t iconsID = ((MissionPropertyReader*)stage)->FUN_00c2ec80();
+        if (iconsID) {
+            IWindow_s00e1_5c00* icons = state->Find(iconsID);
+            if (icons) {
+                ResourceKey key = { 0, 0, 0 };
+                if (stage->GetProgressIconLayout(&key)) {
+                    LayoutPtr& slot = state->mpIcons;
+                    if (slot.p) {
+                        ((::cSPUILayout*)slot.p)->SetParentWin(0, true, 0x5b598fa);
+                        ((::cSPUILayout*)slot.p)->Shutdown(true);
+                        ResetLayout(slot);
+                    }
+                    slot.Set(new (kAllocNameUI, 0, 0, 0, 0) cSPUILayout_s00e1_5c00());
+                    slot.p->Init(&key, 1, 0x5b598fa);
+                    ((::cSPUILayout*)slot.p)->SetParentWin((::EA::UTFWin::IWindow*)icons, true, 0x5b598fa);
+                    icons->v94();
+                    icons->SetFlag(1, true);
+                    UpdateProgessIcons(slot.p, item);
+                }
+            }
+        } else if (state->mpIcons.p) {
+            ((::cSPUILayout*)state->mpIcons.p)->Shutdown(true);
+            ResetLayout(state->mpIcons);
+        }
+        stage->OnDone();
+    }
+}
 
 typedef Obj_e1a850 Obj_e1c570;
 typedef Ref_e1a850 Ref_e1c570;

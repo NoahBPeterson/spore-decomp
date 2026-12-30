@@ -1,2 +1,2 @@
 # source  symbol  original VA  [flags override]
-# No byte-exact functions in slice s00b444c0 (see nonmatching.txt). Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b444c0/s00b444c0.cpp  ?ApplyPlanetCorrection@@YAXABUVector3@@PAVcLocomotiveObject@SP@@@Z  00b444c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

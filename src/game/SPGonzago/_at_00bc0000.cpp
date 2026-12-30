@@ -512,7 +512,7 @@ extern "C" void FUN_00acdff0(); extern "C" void FUN_00accbb0();
 void FUN_00bbf9b0(Owner*, Src*);   // FUN_00b1e500 is declared extern "C" below (0x00b1e500)
 typedef void (*GameDataFn_s00bc0740)();
 extern char g_cityNounTypeId[];          // 0x018c43e8
-extern char kGameDataTypeB_s00bc0740;   // 0x018c6d19
+extern char kGameDataTypeB_018c6d19;   // 0x018c6d19
 struct cGameNounManager_s00bc0740 {
     GameDataVector_s00bc0740* GetGameDataVector(GameDataFn_s00bc0740 a, GameDataFn_s00bc0740 b,
         GameDataFn_s00bc0740 c, GameDataFn_s00bc0740 d, uint32_t type);   // 0x00b21340
@@ -574,6 +574,16 @@ struct StageManagerCe0 {
 };
 __forceinline StageManagerCe0* CoverageOwner_s00bc0740() { return (StageManagerCe0*)(void*)SP::GamePlantManager(); }
 bool MarkDisc(const Vector3_s00bc0740& center, float radius, cCoverageMap_s00bc0740* map);   // 0x00bbd2a0
+extern const float kMinPathStep;   // 0x0146663c = 1.52587891e-05
+
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);   // 0x00921580
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(rbtree_node_base const*);   // 0x009215c0
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor);   // 0x00921880
+}
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, int insertionSide);   // 0x009216a0
+extern "C" const char kEastlAllocFile[];   // 0x013ebb38
 
 namespace eastl_s00bc0740 {
 struct true_type {};
@@ -590,9 +600,77 @@ struct pair_iterator_bool {
 struct set_int {
     typedef rbtree_iterator_s32 iterator;
     int mCompare; eastl::rbtree_node_base mAnchor; unsigned mnSize; uint32_t mAllocator;
-    iterator find(const int& key);   // 0x00e39fb0
-    pair_iterator_bool DoInsertValue(const int& value, true_type);   // 0x007d0850
-    unsigned erase(const int& key);   // 0x00b36360
+    __forceinline iterator lower_bound(const int& key)
+    {
+        rbtree_node_s32* pCurrent = (rbtree_node_s32*)mAnchor.mpNodeParent;
+        eastl::rbtree_node_base* pRangeEnd = &mAnchor;
+        while (pCurrent)
+        {
+            if (!(pCurrent->mValue < key)) { pRangeEnd = pCurrent; pCurrent = (rbtree_node_s32*)pCurrent->mpNodeLeft; }
+            else pCurrent = (rbtree_node_s32*)pCurrent->mpNodeRight;
+        }
+        return iterator((rbtree_node_s32*)pRangeEnd);
+    }
+    __declspec(noinline) iterator find(const int& key)   // 0x00e39fb0
+    {
+        const iterator itLower(lower_bound(key));
+        if (itLower.mpNode != &mAnchor && !(key < itLower.mpNode->mValue))
+            return itLower;
+        return iterator((rbtree_node_s32*)&mAnchor);
+    }
+    __declspec(noinline) iterator DoInsertValueImpl(rbtree_node_s32* pNodeParent, const int& value, bool bForceToLeft)   // 0x007d05b0
+    {
+        const int side = (bForceToLeft || pNodeParent == &mAnchor || value < pNodeParent->mValue) ? 0 : 1;
+        rbtree_node_s32* const pNodeNew = (rbtree_node_s32*)operator new[](sizeof(rbtree_node_s32), "App", 0, 0, kEastlAllocFile, 0xd1);
+        if (&pNodeNew->mValue)
+            pNodeNew->mValue = value;
+        RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
+        ++mnSize;
+        return iterator(pNodeNew);
+    }
+    __declspec(noinline) pair_iterator_bool DoInsertValue(const int& value, true_type)   // 0x007d0850
+    {
+        rbtree_node_s32* pCurrent = (rbtree_node_s32*)mAnchor.mpNodeParent;
+        rbtree_node_s32* pLowerBound = (rbtree_node_s32*)&mAnchor;
+        bool bValueLessThanNode = true;
+        while (pCurrent)
+        {
+            bValueLessThanNode = value < pCurrent->mValue;
+            pLowerBound = pCurrent;
+            if (bValueLessThanNode) pCurrent = (rbtree_node_s32*)pCurrent->mpNodeLeft;
+            else pCurrent = (rbtree_node_s32*)pCurrent->mpNodeRight;
+        }
+        rbtree_node_s32* const pParent = pLowerBound;
+        if (bValueLessThanNode)
+        {
+            if (pLowerBound != (rbtree_node_s32*)mAnchor.mpNodeLeft)
+                pLowerBound = (rbtree_node_s32*)eastl::RBTreeDecrement(pLowerBound);
+            else
+            {
+                const iterator itResult(DoInsertValueImpl(pLowerBound, value, false));
+                return pair_iterator_bool(itResult, true);
+            }
+        }
+        if (pLowerBound->mValue < value)
+        {
+            const iterator itResult(DoInsertValueImpl(pParent, value, false));
+            return pair_iterator_bool(itResult, true);
+        }
+        return pair_iterator_bool(iterator(pLowerBound), false);
+    }
+    __declspec(noinline) unsigned erase(const int& key)   // 0x00b36360
+    {
+        const iterator it(find(key));
+        if (it.mpNode != &mAnchor)
+        {
+            --mnSize;
+            RBTreeIncrement((RBNode*)it.mpNode);
+            eastl::RBTreeErase(it.mpNode, &mAnchor);
+            operator delete[](it.mpNode);
+            return 1;
+        }
+        return 0;
+    }
     void DoNukeSubtree(eastl::rbtree_node_base* pNode);   // 0x009a9600
     iterator end() { return iterator((rbtree_node_s32*)&mAnchor); }
     pair_iterator_bool insert(const int& value) { return DoInsertValue(value, true_type()); }
@@ -2239,7 +2317,7 @@ struct RandomMersenneTwister
 	uint32_t mState[0x9c8 / 4];
 	RandomMersenneTwister(uint32_t seed);   // 0x00936300 (seeds the generator, ret 4)
 };
-inline void* operator new(unsigned int, void* p) { return p; }
+#include <new>
 extern RandomMersenneTwister g_0168AB80;   // 0x0168AB80 shared generator
 extern "C" void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* obj) throw(...);
 __forceinline void ResetFrames(int p4, double t, int p7, Node_s00bc_8ff0* node, Frame* frame) { ((void (__cdecl*)(int, double, int, Node_s00bc_8ff0*, Frame*))Grid_WalkInsert)(p4, t, p7, node, frame); }   // 0x00bc85b0
@@ -3258,9 +3336,62 @@ void sort_heap_step(HeapElem_s00bc0740* first, HeapElem_s00bc0740* last, HeapCom
     adjust_heap_s00bc0740(first, 0, (int)(last - first) - 1, 0, value, compare);
 }
 
+#include "SP/GameDataListOf.h"
+namespace SP { class cNest; }
+
 // @ 0x00bc08d0
 void TerraformingManager::Update(bool reset)
 {
+
+    typedef rw::math::fpu::Vector3Template<float, 0> RwVec3;
+    // The type the vector operators return (as in 0x00bbd730).
+    struct PathVector3 : RwVec3
+    {
+        PathVector3(float px, float py, float pz) { x = px; y = py; z = pz; }
+        static __forceinline PathVector3 Difference(const RwVec3& a, const RwVec3& b) { return PathVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+        static __forceinline PathVector3 Scaled(const RwVec3& v, float s) { return PathVector3(v.x * s, v.y * s, v.z * s); }
+        static __forceinline void Add(RwVec3& a, const RwVec3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+        static __forceinline float LengthOfCopy(cSPVector3 v) { float square = v.z * v.z; square += v.x * v.x; square += v.y * v.y; return (float)sqrt(square); }
+    };
+    struct PathPoint : RwVec3 { char mPad0c[0x18]; };   // 0x24 bytes
+    struct PathPoints { const PathPoint* mpBegin; const PathPoint* mpEnd; };
+    struct NounList { void** mpBegin; void** mpEnd; };
+    struct Cube
+    {
+        struct Cell { int x, y, face; };
+        // Cube face and cell a direction points at (the same steps as in 0x00bbd2a0).
+        static __forceinline void DirectionToCell(const RwVec3& dir, int size, Cell& cell)
+        {
+            const float half = (float)size * 0.5f;
+            const float ax = (float)fabs(dir.x);
+            const float ay = (float)fabs(dir.y);
+            const float az = (float)fabs(dir.z);
+            if (az >= ax && az >= ay) {
+                cell.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+                cell.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+                cell.face = dir.z >= 0.0f ? 0 : 1;
+            } else if (ay >= ax) {
+                cell.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+                cell.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+                cell.face = dir.y >= 0.0f ? 4 : 5;
+            } else {
+                cell.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+                cell.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+                cell.face = dir.x >= 0.0f ? 2 : 3;
+            }
+            if (cell.x == size)
+                --cell.x;
+            if (cell.y == size)
+                --cell.y;
+        }
+        static __forceinline int Index(const RwVec3& dir)
+        {
+            Cell cell;
+            DirectionToCell(dir, 128, cell);
+            return (cell.face * 128 + cell.y) * 128 + cell.x;
+        }
+    };
+
     if (SP::GetCurrentGameMode() == 0x1654c10)
         return;
 
@@ -3278,7 +3409,7 @@ void TerraformingManager::Update(bool reset)
         float step = ((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude() * (1.0f / 128.0f);
         uint8_t* cells = map->mpCells;
         int pathCount = planet->GetPathCount();
-        for (int i = 0; i < pathCount; i++)
+        for (int i = 0; i < pathCount; ++i)
         {
             PlanetPath_s00bc0740* path = planet->GetPath(i);
             if (path)
@@ -3288,33 +3419,27 @@ void TerraformingManager::Update(bool reset)
                     mRasterizedPaths.insert(i);
                     if (path->mpBegin != path->mpEnd)
                     {
-                        char* end = path->mpEnd;
-                        for (char* prev = path->mpBegin, *cur = prev + 0x24; cur != end; prev = cur, cur += 0x24)
+                        const PathPoints& points = *(const PathPoints*)&path->mpBegin;
+                        const PathPoint* it = points.mpBegin;
+                        const PathPoint* const end = points.mpEnd;
+                        for (const PathPoint* prev = it++; it != end; prev = it++)
                         {
-                            const Vector3_s00bc0740& a = *(const Vector3_s00bc0740*)prev;
-                            const Vector3_s00bc0740& b = *(const Vector3_s00bc0740*)cur;
-                            Vector3_s00bc0740 pos = a;
-                            Vector3_s00bc0740 d = b - pos;
-                            float len = d.Length();
-                            if (len > 1.5258789e-05f)
+                            cSPVector3 position = *prev;
+                            const cSPVector3 offset = PathVector3::Difference(*it, position);
+                            const float length = PathVector3::LengthOfCopy(offset);
+                            if (length > kMinPathStep)
                             {
-                                Vector3_s00bc0740 dir = d * (1.0f / len);
-                                float t = 0.0f;
-                                if (t < len)
+                                const cSPVector3 direction = PathVector3::Scaled(offset, 1.0f / length);
+                                for (float distance = 0.0f; distance < length; distance += step)
                                 {
-                                    Vector3_s00bc0740 delta = dir * step;
-                                    do
-                                    {
-                                        int texel = CubeMapTexel_s00bc0740(pos);
-                                        pos += delta;
-                                        t += step;
-                                        changed |= cells[texel] != 0xff;
-                                        cells[texel] = 0xff;
-                                    } while (t < len);
+                                    uint8_t& value = cells[Cube::Index(position)];
+                                    changed |= value != 0xff;
+                                    value = 0xff;
+                                    PathVector3::Add(position, PathVector3::Scaled(direction, step));
                                 }
-                                int texel = CubeMapTexel_s00bc0740(b);
-                                changed |= cells[texel] != 0xff;
-                                cells[texel] = 0xff;
+                                uint8_t& value = cells[Cube::Index(*it)];
+                                changed |= value != 0xff;
+                                value = 0xff;
                             }
                         }
                     }
@@ -3327,14 +3452,19 @@ void TerraformingManager::Update(bool reset)
 
     {
         cGameNounManager_s00bc0740* nouns = (cGameNounManager_s00bc0740*)SP::NounManager();
-        GameDataVector_s00bc0740* objects = nouns->GetGameDataVector(
-            (GameDataFn_s00bc0740)CreateGameDataVector, (GameDataFn_s00bc0740)Fn_00d3d420, FUN_00acdff0, FUN_00b1e500, (uint32_t)&g_cityNounTypeId[0]);
-        for (void** it = objects->mpBegin, **end = objects->mpEnd; it != end; ++it)
+        const NounList& objects = *(const NounList*)&nouns->GetGameDataVector(
+            (GameDataFn_s00bc0740)&SP::GameDataListOf<SP::cCity>::Create, (GameDataFn_s00bc0740)&SP::GameDataListOf<SP::cCity>::Clear,
+            FUN_00acdff0, FUN_00b1e500, (uint32_t)&g_cityNounTypeId[0])->mpBegin;
+        void** const end = objects.mpEnd;
+        for (void** it = objects.mpBegin; it != end; ++it)
         {
             cGameObjectA_s00bc0740* obj = (cGameObjectA_s00bc0740*)*it;
-            if (obj && obj->mpHolder)
+            if (!obj)
+                continue;
+            cGameObjectA_s00bc0740::Holder* const holder = obj->mpHolder;
+            if (holder)
             {
-                cModel_s00bc0740* model = obj->mpHolder->mSpatial.GetModel();
+                cModel_s00bc0740* model = holder->mSpatial.GetModel();
                 float extra;
                 if (!(model && GetFloatOutOfLine_s00bc0740(model->mpPropList.get(), 0x5d52e51, extra)))
                     extra = 48.0f;
@@ -3345,10 +3475,11 @@ void TerraformingManager::Update(bool reset)
 
     {
         cGameNounManager_s00bc0740* nouns = (cGameNounManager_s00bc0740*)SP::NounManager();
-        GameDataVector_s00bc0740* objects = nouns->GetGameDataVector(
-            (GameDataFn_s00bc0740)CreateGameDataVector, (GameDataFn_s00bc0740)Fn_00d3d420, FUN_00accbb0, FUN_00b1e500, (uint32_t)&kGameDataTypeB_s00bc0740);
-        void** end = objects->mpEnd;
-        for (void** it = objects->mpBegin; it != end; ++it)
+        const NounList& objects = *(const NounList*)&nouns->GetGameDataVector(
+            (GameDataFn_s00bc0740)&SP::GameDataListOf<SP::cTribe>::Create, (GameDataFn_s00bc0740)&SP::GameDataListOf<SP::cTribe>::Clear,
+            FUN_00accbb0, FUN_00b1e500, (uint32_t)&kGameDataTypeB_018c6d19)->mpBegin;
+        void** end = objects.mpEnd;
+        for (void** it = objects.mpBegin; it != end; ++it)
         {
             cGameObjectB_s00bc0740* obj = (cGameObjectB_s00bc0740*)*it;
             changed |= MarkDisc(obj->mSpatial.GetPosition(),
@@ -3371,20 +3502,22 @@ void TerraformingManager::Update(bool reset)
 
     {
         cGameNounManager_s00bc0740* nouns = (cGameNounManager_s00bc0740*)SP::NounManager();
-        GameDataVector_s00bc0740* objects = nouns->GetGameDataVector(
-            (GameDataFn_s00bc0740)CreateGameDataVector, (GameDataFn_s00bc0740)Fn_00d3d420, (GameDataFn_s00bc0740)FUN_00bbf9b0, FUN_00b1e500, 0x52aa6122);
-        void** end = objects->mpEnd;
-        for (void** it = objects->mpBegin; it != end; ++it)
+        const NounList& objects = *(const NounList*)&nouns->GetGameDataVector(
+            (GameDataFn_s00bc0740)&SP::GameDataListOf<SP::cNest>::Create, (GameDataFn_s00bc0740)&SP::GameDataListOf<SP::cNest>::Clear,
+            (GameDataFn_s00bc0740)FUN_00bbf9b0, FUN_00b1e500, 0x52aa6122)->mpBegin;
+        void** end = objects.mpEnd;
+        for (void** it = objects.mpBegin; it != end; ++it)
         {
-            cSpatialObject_s00bc0740* spatial = &((cGameObjectC_s00bc0740*)*it)->mSpatial;
-            cModel_s00bc0740* model = spatial->GetModel();
+            cGameObjectC_s00bc0740* obj = (cGameObjectC_s00bc0740*)*it;
+            cModel_s00bc0740* model = obj->mSpatial.GetModel();
             float scale = max_alt_s00bc0740(GetFloatDefault_s00bc0740(
                 ((model && model->mpPropList.get()) ? model->mpPropList : PropertyListPtr_s00bc0740()).get(),
                 0x49b71de, 1.0f), 1.0f);
-            changed |= MarkDisc(spatial->GetPosition(), scale, map);
+            changed |= MarkDisc(obj->mSpatial.GetPosition(), scale, map);
         }
     }
 
+    {
     cPlanetObject_s00bc0740** planetObjects;
     int count = planet->GetObjects(planetObjects);
     for (int i = 0; i < count; i++)
@@ -3394,12 +3527,16 @@ void TerraformingManager::Update(bool reset)
         if (obj && GetFloat_s00bc0740(obj->mpPropList, 0x49b71de, scale))
             changed |= MarkDisc(obj->mPosition, max_alt_s00bc0740(scale, 1.0f), map);
     }
+    }
 
     for (eastl_s00bc0740::hashtable_iterator_disc it = mDiscs.begin(), end = mDiscs.end(); it != end; ++it)
-        changed |= MarkDisc(it->second.mCenter, it->second.mRadius, map);
+    {
+        const eastl_s00bc0740::DiscEntry& disc = it->second;
+        changed |= MarkDisc(disc.mCenter, disc.mRadius, map);
+    }
 
     if (changed)
-        CoverageOwner_s00bc0740()->Apply(0xf);
+        ((::s00b29820::StageManagerCe0*)::SP::GamePlantManager())->Apply(0xf);
 }
 
 extern "C" char g_168a570[];                       // 0x0168a570 tool key

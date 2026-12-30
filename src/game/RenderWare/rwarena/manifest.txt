@@ -51,3 +51,4 @@
 ../src/game/RenderWare/rwarena.cpp  ?rw_arena_Arena_Initialize@@YAPAIPAIIHIIPAH1@Z  011e3f20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ?rwArenaOpen@@YAXIII@Z  011e4130  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ?Serialize@RefixContextImpl_s011e2b30@arena@core@rw@@QAEXPAUArenaDictEntry_s011e2b30@234@@Z  011e2e40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?FUN_011e3c70@@YAHPAUrwArena@arena@core@rw@@PAUArenaStream@234@PBIPAI@Z  011e3c70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

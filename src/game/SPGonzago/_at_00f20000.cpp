@@ -830,10 +830,7 @@ static __forceinline void* sub_f21bb0(void* a, void* b) throw() { return FUN_00f
 extern "C" int   GetImportExport(void) throw(...);
 extern "C" void* Pollinator_0067cb30(void) throw();
 namespace SP { namespace Pollen { int GetAssetState(class EA::ResourceMan::Key const&); } }  // 0x00552300
-extern float const kOne;
 float g_148c3b8 = 0.111110926f;   // 0x0148c3b8  0.111110926f
-extern float g_1471064;   // 0x01471064  0.5f
-extern float g_1488874;   // 0x01488874  0.1f
 #pragma intrinsic(sqrt)
 #ifndef PV
 #endif
@@ -987,14 +984,7 @@ struct EffectRoot {
   PV(0) PV(1) PV(2)
   virtual EffectComp* GetComponent(unsigned id);   // +0x0c
 };
-struct EffectOwner {                           // result of FUN_00ae6740
-  PV(0) PV(1)
-  virtual PosProvider* GetPosProvider();       // +0x08
-  PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
-  unsigned mPad04[9];                          // +0x04
-  void* mpSlot28;                              // +0x28
-};
-extern "C" void* FUN_00ae6740(void* p) throw(...);                              // 0x00ae6740
+extern "C" void* FUN_00ae6740(void* p) throw(...);                              // 0x00ae6740, its SP::cCombatant part
 extern "C" void* FUN_00f20240(void* pSlot) throw(...);                          // 0x00f20240
 void  FUN_00f24ae0(int* a1, int a2, float a3);            // 0x00f24ae0
 // ---- items of slice s00f24b30 end
@@ -1392,42 +1382,54 @@ template <typename T> static inline const GameplayVector<T>& GetGameplayNouns(SP
 // @ 0x00f200c0
 float __cdecl FUN_00f200c0(uint32_t obj, int index)
 {
-    if (obj > 0x3a2511e) {
-        if (obj == 0x2399be55) {
-            switch (index) {
-            case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-            case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.2f;
-            case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
-            case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.3f;
-            }
-        } else if (obj == 0x24682294 || obj == 0x476a98c7) {
-            switch (index) {
-            case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-            case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.75f;
-            case kGameplayObjectMine: return 0.2f;
-            case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.5f;
-            case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
-            }
-        }
-    } else if (obj == 0x3a2511e) {
+    switch (obj) {
+    case 0:
+        return 1.0f;
+    case 0x18c88e4:
+    case 0x2a8fb3f:
         switch (index) {
-        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
-        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 2.5f;
-        case kGameplayObjectMine: return 1.5f;
-        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 5.0f;
-        case kGameplayObjectGate: case kGameplayObjectOpenGate: return 10.0f;
-        }
-    } else if (obj != 0 && (obj == 0x18c88e4 || obj == 0x2a8fb3f)) {
-        switch (index) {
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 2.5f;
         case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
         case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 1.25f;
         case kGameplayObjectMine: return 0.75f;
-        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 2.5f;
         case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.5f;
         case kGameplayObjectGate: case kGameplayObjectOpenGate: return 5.0f;
+        case kGameplayObjectSpawner: return 1.0f;
         }
+        return 1.0f;
+    case 0x3a2511e:
+        switch (index) {
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 5.0f;
+        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 2.5f;
+        case kGameplayObjectMine: return 1.5f;
+        case kGameplayObjectGate: case kGameplayObjectOpenGate: return 10.0f;
+        case kGameplayObjectSpawner: case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 1.0f;
+        }
+        return 1.0f;
+    case 0x24682294:
+    case 0x476a98c7:
+        switch (index) {
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.5f;
+        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.75f;
+        case kGameplayObjectMine: return 0.2f;
+        case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
+        case kGameplayObjectSpawner: case kGameplayObjectGate: case kGameplayObjectOpenGate: return 1.0f;
+        }
+        return 1.0f;
+    case 0x2399be55:
+        switch (index) {
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.3f;
+        case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
+        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+        case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.2f;
+        case kGameplayObjectSpawner: case kGameplayObjectGate: case kGameplayObjectOpenGate: return 1.0f;
+        }
+        return 1.0f;
+    default:
+        return 1.0f;
     }
-    return 1.0f;
 }
 // @ 0x00f20260
 void __cdecl FUN_00f20260(int a, int b, float c)
@@ -4118,6 +4120,7 @@ void FUN_00f24ae0(int* ev, int target, float dt)
 }
 
 // @ 0x00f24b30
+// Sets off an explosive gameplay object; one hit by another explosive waits longer the farther away that one is.
 extern "C" void fn24b30(EffectRoot* root, unsigned mode) throw(...)
 {
   if (!root) return;
@@ -4126,31 +4129,22 @@ extern "C" void fn24b30(EffectRoot* root, unsigned mode) throw(...)
   if (comp->GetInner()->Check()) return;
   switch (comp->mKind) {
     case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectGrenade: case kGameplayObjectDestructible: {
-      EffectOwner* o = (EffectOwner*)FUN_00ae6740(root);
-      void* selected;
-      if (mode == 0x13) selected = o->mpSlot28;
-      else              selected = 0;
-      void* rec = FUN_00f20240(&o->mpSlot28);
-      float scale = 0.0f;
-      if (rec) {
-        unsigned t = *(unsigned*)((char*)rec + 4);
-        if (t == kGameplayObjectDestructible || t == kGameplayObjectMine || t == kGameplayObjectBomb || t == kGameplayObjectGrenade) {
-          Vector3 p1 = *(Vector3*)comp->GetPosProvider()->GetPos();
-          Vector3* p2 = (Vector3*)o->GetPosProvider()->GetPos();
-          Vector3 delta;
-          delta.z = p2->z - p1.z;
-          delta.x = p2->x - p1.x;
-          delta.y = p2->y - p1.y;
-          double d = sqrt((double)delta.z * delta.z + (double)delta.x * delta.x
-                          + (double)delta.y * delta.y);
-          d = (d - *(float*)&kOne) * g_148c3b8;
-          float v = (float)d;
-          if (v < 0.0f) v = 0.0f;
-          if (v > *(float*)&kOne) v = *(float*)&kOne;
-          scale = (float)((double)v * g_1471064 + g_1488874);
-        }
+      SP::cCombatant* combatant = (SP::cCombatant*)FUN_00ae6740(root);
+      EffectComp* attacker = (EffectComp*)FUN_00f20240(&combatant->mpLastAttacker);
+      SP::cCombatant* target = mode == 0x13 ? combatant->mpLastAttacker : EA::AutoRefCount<SP::cCombatant>();
+      float delay = 0.0f;
+      if (attacker && (attacker->mKind == kGameplayObjectDestructible || attacker->mKind == kGameplayObjectMine
+                       || attacker->mKind == kGameplayObjectBomb || attacker->mKind == kGameplayObjectGrenade)) {
+        cSPVector3 from = combatant->mpLastAttacker->AsSpatialObject()->GetPosition();
+        const cSPVector3& to = combatant->AsSpatialObject()->GetPosition();
+        cSPVector3 delta(to);
+        delta.y -= from.y;   // y first: the order retail's registers show
+        delta.x -= from.x;
+        delta.z -= from.z;
+        const float distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        delay = SseSaturate((distance - 1.0f) * g_148c3b8, 1.0f) * 0.5f + 0.1f;
       }
-      FUN_00f24ae0((int*)comp, (int)selected, scale);
+      FUN_00f24ae0((int*)comp, (int)target, delay);
       break;
     }
     default:

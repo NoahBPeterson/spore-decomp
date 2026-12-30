@@ -34,6 +34,7 @@ struct PerspectiveEffect {
 namespace EA {
 namespace UTFWinControls {
 struct BasicFactory_PerspectiveEffect {
+    const char* GetClassNameById(int);
     void* CreateInstance(void* ctx, void* allocator);
 };
 }
@@ -41,7 +42,9 @@ struct BasicFactory_PerspectiveEffect {
 // ---- items of slice s0097f390 end
 
 // @ 0x00980620
-const char* __stdcall FUN_00980620(int) { return "PerspectiveEffect"; }
+namespace EA { namespace UTFWinControls {
+const char* BasicFactory_PerspectiveEffect::GetClassNameById(int) { return "PerspectiveEffect"; }
+}}  // namespace EA::UTFWinControls
 extern "C" void* kWinProcBaseVtbl[];
 
 // @ 0x00980680

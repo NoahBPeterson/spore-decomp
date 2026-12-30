@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?WriteResource@FactoryConfiguration@Audio@EA@@QAE_NPAVResourceConfiguration@23@PAVRecord@ResourceMan@3@PAXI@Z  00a17da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioResourceConfiguration.cpp  ?ReadVariant@ResourceConfiguration@Audio@EA@@QAE_NPAVIStream@IO@3@AAUVariant@3@@Z  00a196f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -64,7 +64,6 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?AccumulateForce@cRWState@Swarm@EA@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a79300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?cTransform_RotateVector@@YIXPAUcTransform@Swarm@EA@@HPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a7d6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?OffsetScaleRotateOrigin@cTransform@Swarm@EA@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a72bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/_at_00a70000.cpp  ?cTransform_InverseRotate@@YIXPAUcTransform@Swarm@EA@@HPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a7ca50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ProjectPoint@@YG_NMPAXPAUVector3_s00a7d8a0@@1PAUcPlane_s00a7e080@@0@Z  00a7e080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?Load@Loader@@QAE_NPAUIVec3Source@@PAPAUCollectionResource@@HI@Z  00a7bba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?Set@Halton3@@QAEXH@Z  00a7c540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -82,3 +81,4 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?ClampToShell@@YG_NPAXAAUVector3_s00a7d8a0@@M1@Z  00a7cfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?TryAlignDirection@cSurface_00a7eec0@@QAE_NHPAUVec3_00a7e3b0@@0PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAXH@Z  00a7eba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7f5a0@@YADHHPAUElemVec_s00a7f2e0@@HMPAD1PAM_NHH@Z  00a7f5a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?BackTransformVector@cTransform@Swarm@EA@@QBEXAAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a7ca50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

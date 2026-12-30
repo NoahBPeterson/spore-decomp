@@ -73,3 +73,4 @@
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?HandleMessage@cTDS@@QAE_NIPAX@Z  00ccb420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cca3d0@cTribeDisplayStrategy@@QAEIPAX@Z  00cca3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00ccbd10@cTDS@@QAEXPAXIPBV?$Vector3Template@M$0A@@fpu@math@rw@@MH_N@Z  00ccbd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?Activate@TribeDisplay_s00cc_dd70@@QAEXXZ  00ccdd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

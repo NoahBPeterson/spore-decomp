@@ -34,7 +34,14 @@ struct Vector3 {
     Vector3(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
 };
 inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3 operator-(const Vector3& a, const Vector3& b)
+{
+    Vector3 r = a;
+    r.x -= b.x;
+    r.y -= b.y;
+    r.z -= b.z;
+    return r;
+}
 inline Vector3 operator*(const Vector3& a, float f) { return Vector3(a.x * f, a.y * f, a.z * f); }
 
 struct BoundingBox {
@@ -42,39 +49,22 @@ struct BoundingBox {
     Vector3 mMax;
     Vector3 GetCenter() const
     {
-        return Vector3((mMin.x + mMax.x) * 0.5f, (mMin.y + mMax.y) * 0.5f, (mMin.z + mMax.z) * 0.5f);
+        return (mMin + mMax) * 0.5f;
     }
 };
 
-// SSE max/min helpers of this module (maxss/minss through inline asm).
-inline float Max0(float value)
-{
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, value
-        movss value, xmm0
-    }
-    return value;
-}
-inline float Clamp(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
+#include "sse_helpers.h"
+#define Max0 SseMaxZero
+__forceinline float Clamp(float value, float minValue, float maxValue) { return SseClamp(value, minValue, maxValue); }
 inline double Clamp(double value, double minValue, double maxValue)
 {
     return value >= maxValue ? maxValue : (minValue > value ? minValue : value);
 }
 
-Vector3 normalized_safe(const Vector3& v);                                        // 0x00449c20
+__declspec(noalias) Vector3 normalized_safe(const Vector3& v);                    // 0x00449c20, writes only its result
 float RandomFloatRange(float a, float b);                                         // 0x00572a10
 
-extern Vector3 sZeroVector;              // 0x0168d910
+extern Vector3 sZeroVector_0168d910;              // 0x0168d910
 extern char sGameModeAdventure;          // 0x01654c10
 extern float sBabyAttackerDamageScale;   // 0x01582e78 (1.5)
 extern float sAdultDamageScale;          // 0x0150c888 (0.25, attacker not adult)
@@ -111,7 +101,7 @@ struct SlotMessage {
     uint32_t pad00[2];
     uint32_t mData[10];          // 0x08
     uint32_t mId;                // 0x30
-    uint32_t pad34[2];
+    uint32_t pad34[3];
     SlotMessage(uint32_t id);    // 0x00421c80
     ~SlotMessage();              // 0x00421cf0
 };
@@ -195,6 +185,7 @@ struct SpatialObjectVectorBase {
     cSpatialObjectPtr* mpBegin;
     cSpatialObjectPtr* mpEnd;
     cSpatialObjectPtr* mpCapacity;
+    uint32_t mAllocator[2];
 };
 cSpatialObjectPtr* unique(cSpatialObjectPtr* first, cSpatialObjectPtr* last);   // 0x00c0fc40 (eastl::unique)
 struct SpatialObjectVector : SpatialObjectVectorBase {
@@ -211,7 +202,6 @@ struct SpatialObjectVector : SpatialObjectVectorBase {
 };
 // eastl::fixed_vector<cSpatialObjectPtr, 8>
 struct FixedSpatialObjectVector : SpatialObjectVectorBase {
-    uint32_t mOverflowAllocator[2];
     uint32_t mNodeCount;
     cSpatialObject* mBuffer[8];
     FixedSpatialObjectVector()
@@ -221,6 +211,7 @@ struct FixedSpatialObjectVector : SpatialObjectVectorBase {
         mpEnd = (cSpatialObjectPtr*)mBuffer;
         mpCapacity = (cSpatialObjectPtr*)mBuffer + 8;
     }
+    uint32_t size() const { return mpEnd - mpBegin; }
     ~FixedSpatialObjectVector();                                         // 0x00ad92d0
 };
 
@@ -262,6 +253,16 @@ public:
     uint32_t pad004[(0x568 - 4) / 4];
 };
 
+// eastl::vector<uint32_t, sp_vector_allocator>
+struct IdVector {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocator[2];
+    int size() const { return mpEnd - mpBegin; }
+    uint32_t operator[](int i) const { return mpBegin[i]; }
+};
+
 class cCreatureAbility { public:
     uint32_t pad00[2];
     int mType;                       // 0x08
@@ -287,9 +288,13 @@ class cCreatureAbility { public:
     uint32_t padc0[3];
     float* mCombatEffectPercentagesBegin;       // 0xcc
     uint32_t padd0[4];
-    uint32_t* mCombatEffectEffectIdsBegin;      // 0xe0
-    uint32_t* mCombatEffectEffectIdsEnd;        // 0xe4
-    uint32_t pade8[3];
+    union {
+        struct {
+            uint32_t* mCombatEffectEffectIdsBegin;   // 0xe0
+            uint32_t* mCombatEffectEffectIdsEnd;     // 0xe4
+        };
+        IdVector mCombatEffectEffectIds;        // 0xe0
+    };
     float mRushingRange;             // 0xf4
     uint32_t mRushingAnimationID;    // 0xf8
     uint32_t padfc[(0x11c - 0xfc) / 4];
@@ -304,7 +309,8 @@ class cCreatureAbility { public:
 };
 CHECK_OFFSET(cCreatureAbility, mFollowerAnimationIDsBegin, 0x5c);
 CHECK_OFFSET(cCreatureAbility, mCombatEffectPercentagesBegin, 0xcc);
-CHECK_OFFSET(cCreatureAbility, mCombatEffectEffectIdsBegin, 0xe0);
+CHECK_OFFSET(cCreatureAbility, mCombatEffectEffectIds, 0xe0);
+CHECK_OFFSET(cCreatureAbility, mRushingRange, 0xf4);
 CHECK_OFFSET(cCreatureAbility, mpPropList, 0x130);
 
 struct cSpeciesProfile { uint32_t pad[0x63c / 4]; float mDamageBonus; };   // 0x63c
@@ -389,6 +395,12 @@ public:
     uint32_t GetCurrentAnimationGUID();                // 0x00c0e040
     void InterruptAnimation(uint32_t animID, int, int);    // 0x00c12310
 
+    __forceinline void DealDamage(cCombatant* target, float damage, cCombatant* attacker)
+    {
+        target->TakeDamage(damage, GetPoliticalID(), 2, sZeroVector_0168d910, attacker);
+    }
+    // the cast to the cCombatant base at 0x5a8, with the null check a pointer cast makes
+    static __forceinline cCombatant* AsCombatant(cSPCreatureBase* p) { return p ? &p->mCombatant : 0; }
     bool IsBaby() const { return (mGeneralFlags >> 9) & 1; }
 
     uint32_t pad004[(0xc0 - 4) / 4];
@@ -540,7 +552,7 @@ bool cSPCreatureBase::ApplyAttackEffect(cCombatant* target, uint32_t abilityInde
         {
             const Vector3& position = mLoco.GetPosition();
             Vector3 direction = normalized_safe(targetCreature->mLoco.GetPosition() - position);
-            float strength = Clamp(ability->mDamage * 0.01f, 0.1f, 1.0f);
+            float strength = SseClamp(ability->mDamage * 0.01f, 0.1f, 1.0f);
             Vector3 impulse = direction * strength * sKnockbackScale;
             targetCreature->mLoco.AddVelocity(impulse, 0);
         }
@@ -583,7 +595,7 @@ bool cSPCreatureBase::ApplyAttackEffect(cCombatant* target, uint32_t abilityInde
             continue;
 
         bool bWasDead = combatant->GetDamageState() == 2;
-        combatant->TakeDamage(damage, GetPoliticalID(), 2, sZeroVector, &mCombatant);
+        combatant->TakeDamage(damage, GetPoliticalID(), 2, sZeroVector_0168d910, &mCombatant);
         if (bAdventure && IsBaby())
         {
             SlotMessage msg(0x7c63e20);
@@ -606,8 +618,8 @@ bool cSPCreatureBase::ApplyAttackEffect(cCombatant* target, uint32_t abilityInde
     int effectCount = ability->mCombatEffectTypesEnd - ability->mCombatEffectTypesBegin;
     for (int i = 0; i < effectCount; i++)
     {
-        float chance = ability->mCombatEffectPercentagesBegin[i];
         int effectType = ability->mCombatEffectTypesBegin[i];
+        float chance = ability->mCombatEffectPercentagesBegin[i];
         if (!(chance > 0.0f))
             continue;
         if (!(Clamp(sMathRandom.RandomDoubleUniform(), 0.0, 1.0) <= chance))
@@ -617,7 +629,10 @@ bool cSPCreatureBase::ApplyAttackEffect(cCombatant* target, uint32_t abilityInde
         {
         case 0:
             if (!bDead)
-                target->TakeDamage(damage, GetPoliticalID(), 2, sZeroVector, &mCombatant);
+                {
+                    cCombatant* attacker = AsCombatant(this);
+                    DealDamage(target, damage, attacker);
+                }
             break;
         case 1:
             if (!bDead && targetCreature && !targetCreature->IsPlayerControlled())
@@ -660,9 +675,9 @@ bool cSPCreatureBase::ApplyAttackEffect(cCombatant* target, uint32_t abilityInde
             bool bStun = effectType == 4;
             if (bFound)
             {
-                float coneDamage = GetPropertyFloat(ability->mpPropList, 0x564f152, 1.0f) * damage;
-                uint32_t hitCount = hits.mpEnd - hits.mpBegin;
-                for (uint32_t j = 0; j < hitCount; j++)
+                PropertyList* propList = ability->mpPropList;
+                float coneDamage = GetPropertyFloat(propList, 0x564f152, 1.0f) * damage;
+                for (uint32_t j = 0, hitCount = hits.size(); j < hitCount; j++)
                 {
                     cSpatialObject* object = hits.mpBegin[j].mpObject;
                     if (!object)
@@ -688,7 +703,7 @@ bool cSPCreatureBase::ApplyAttackEffect(cCombatant* target, uint32_t abilityInde
                     }
                     else
                     {
-                        creature->mCombatant.TakeDamage(coneDamage, GetPoliticalID(), 2, sZeroVector, 0);
+                        creature->mCombatant.TakeDamage(coneDamage, GetPoliticalID(), 2, sZeroVector_0168d910, 0);
                     }
                 }
             }
@@ -698,16 +713,16 @@ bool cSPCreatureBase::ApplyAttackEffect(cCombatant* target, uint32_t abilityInde
             continue;
         }
 
-        if (i < ability->mCombatEffectEffectIdsEnd - ability->mCombatEffectEffectIdsBegin && targetCreature)
+        if (i < ability->mCombatEffectEffectIds.size() && targetCreature)
         {
-            cEffectObject* effect = targetCreature->CreateEffect(ability->mCombatEffectEffectIdsBegin[i]);
+            cEffectObject* effect = targetCreature->CreateEffect(ability->mCombatEffectEffectIds[i]);
             if (effect)
                 effect->Start(0);
         }
     }
 
-    bool bTargetDead = target->GetDamageState() == 2;
-    if (!bTargetDead && targetCreature && !targetCreature->IsPlayerControlled())
+    bDead = target->GetDamageState() == 2;
+    if (!bDead && targetCreature && !targetCreature->IsPlayerControlled())
     {
         cSPCreatureBase* creature = (cSPCreatureBase*)target->Cast(kCreatureBaseType);
         if (creature && creature->mCurrentAttackIdx == (uint32_t)-1)
@@ -717,32 +732,35 @@ bool cSPCreatureBase::ApplyAttackEffect(cCombatant* target, uint32_t abilityInde
             {
                 uint32_t numAnims = ability->mAnimationIDsEnd - ability->mAnimationIDsBegin;
                 uint32_t numFollowers = ability->mFollowerAnimationIDsEnd - ability->mFollowerAnimationIDsBegin;
-                uint32_t index;
-                if (ability->IsRushing() && animID == ability->mRushingAnimationID)
+                do
                 {
-                    if (numFollowers == 0)
-                        goto done;
-                    index = 0;
-                }
-                else
-                {
-                    if (numAnims != numFollowers)
-                        goto done;
-                    for (index = 0; index < numAnims; index++)
-                        if (ability->mAnimationIDsBegin[index] == animID)
+                    uint32_t index;
+                    if (ability->IsRushing() && animID == ability->mRushingAnimationID)
+                    {
+                        uint32_t first = 0;
+                        if (first >= numFollowers)
                             break;
-                }
-                if (index < numFollowers)
-                {
-                    uint32_t followerAnim = ability->mFollowerAnimationIDsBegin[index];
-                    if (creature->GetCurrentAnimationGUID() != followerAnim)
-                        creature->InterruptAnimation(followerAnim, -1, 0);
-                }
+                        index = first;
+                    }
+                    else
+                    {
+                        if (numAnims != numFollowers)
+                            break;
+                        for (index = 0; index < numAnims; index++)
+                            if (ability->mAnimationIDsBegin[index] == animID)
+                                break;
+                    }
+                    if (index < numFollowers)
+                    {
+                        uint32_t followerAnim = ability->mFollowerAnimationIDsBegin[index];
+                        if (creature->GetCurrentAnimationGUID() != followerAnim)
+                            creature->InterruptAnimation(followerAnim, -1, 0);
+                    }
+                } while (0);
             }
         }
     }
-done:
-    return bTargetDead;
+    return bDead;
 }
 
 } // namespace SP

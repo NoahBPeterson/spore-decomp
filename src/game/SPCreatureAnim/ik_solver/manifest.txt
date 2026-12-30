@@ -37,3 +37,6 @@
 
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?BuildIKContext@@YGPAUIKContext@@PAU1@PAUCreature@@PAUQuat@@@Z  009ed560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?IKSolveDistances@nSPCreatureAnim@mig_s009f3390@@YAXPAUcreature_instance_data_s009f_3390@12@PAUQuat@@@Z  009f3af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?FUN_009e9430@nSPCreatureAnim@mig_s009e9430@@YAXPAUcreature_body_instance_data_s009e_9430@12@PBVvector_3_s009e_9430@checkerlib@2@1_N222@Z  009e9430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?IKSolveSpineAlphas@nSPCreatureAnim@mig_s009f3390@@YAXPAUcreature_instance_data_s009f_3390@12@H@Z  009f3390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?IKSolveParticles@@YGXPAUIKContext@@PAUBody@@@Z  009f2a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

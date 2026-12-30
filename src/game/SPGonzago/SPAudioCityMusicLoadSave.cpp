@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPAudioCityMusicLoadSave.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/cRenderTargetRectID.h"
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
 #include "game/types.h"
@@ -175,7 +176,7 @@ extern "C" void* __cdecl Renderer_0067dd50() throw(...);            // window ma
 class cSPUILayout_s00e3_6150;
 class cSPUITooltipPanel {  // defined in SPGonzago/_at_00e30000.cpp
 public:
-    cSPUITooltipPanel(float fScale, cSPUILayout_s00e3_6150* pLayout, void* a, void* b);   // 0x00e36150
+    cSPUITooltipPanel(float fScale, cSPUILayout_s00e3_6150* pLayout, SP::cRenderTargetRectID renderTarget);   // 0x00e36150
     virtual int AddRef();                    // +0x00
     virtual int Release();                   // +0x04
     unsigned char mPad04[0x30 - 0x04];
@@ -805,7 +806,7 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
     ((IThumbnailDevice*)GraphicsSystem_0067dda0())->SetName(raster, "CityMusicThumbnail");
 
     EA::AutoRefCount<cSPUITooltipPanel> panel(new ("Audio", 0, 0, 0, 0) cSPUITooltipPanel(
-        128.0f, (cSPUILayout_s00e3_6150*)(cSPUILayout*)self->mpThumbnailLayout, raster.mpRaster, raster.mId));
+        128.0f, (cSPUILayout_s00e3_6150*)(cSPUILayout*)self->mpThumbnailLayout, (const SP::cRenderTargetRectID&)raster));
     EA::AutoRefCount<ThumbnailMessage> message(new ("Audio", 0, 0, 0, 0) ThumbnailMessage);
     message->mpOwner = this;
     ThumbnailRequest request;

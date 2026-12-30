@@ -1,5 +1,5 @@
 # 0x00b501d0: c2's choices that make cl 15.00 build retail's bytes from _at_00b50000.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-slot ?CastRay@TerrainSampler@@QAEXPBUVec4@@I_NMPAURayHitCollector@@@Z _ay$61301 -108
-slot ?CastRay@TerrainSampler@@QAEXPBUVec4@@I_NMPAURayHitCollector@@@Z _az$61302 -104
-slot ?CastRay@TerrainSampler@@QAEXPBUVec4@@I_NMPAURayHitCollector@@@Z _distance$44821 -96
+slot ?CastRay@TerrainSampler@@QAEXPBUVec4@@I_NMPAURayHitCollector@@@Z _ay$62030 -108
+slot ?CastRay@TerrainSampler@@QAEXPBUVec4@@I_NMPAURayHitCollector@@@Z _az$62031 -104
+slot ?CastRay@TerrainSampler@@QAEXPBUVec4@@I_NMPAURayHitCollector@@@Z _distance$45089 -96

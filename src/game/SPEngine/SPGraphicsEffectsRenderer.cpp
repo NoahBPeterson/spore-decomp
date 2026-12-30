@@ -54,11 +54,7 @@ extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 #include "EA/Swarm/cBoundingBox.h"
 using EA::AutoRefCount;
 void operator delete[](void*);  // 0x00f47380
-struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
-    void Flush();  // 0x007a4710
-    void SnapshotPending();  // 0x007a4650
-    unsigned int GetVertexBuffer(unsigned int, unsigned int*, unsigned int*);  // 0x007a47c0
-};
+#include "SPEngine/StaticBufferCallees.h"
 namespace SP {
 struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
     void Build(void const*);  // 0x006ffe00
@@ -663,8 +659,27 @@ struct R70 {
     R70* mabc0(const R70& src);   // 0x6eabc0 copy ctor
     R70* mac80(const R70& src);   // 0x6eac80 assign
 };
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+struct TexSlot;
+struct ModelSlot;
+struct IndexRange_006ea030 {
+    ushort* mpBegin;
+    ushort* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ushort operator[](int i) const { return mpBegin[i]; }
+};
 struct S6 {
-    char mBytes[0x380];
+    char mReserved0[0x48];
+    TexSlot* mTextures;                    // +0x48
+    char mReserved4c[0x5c - 0x4c];
+    IndexRange_006ea030 mActiveTextures;   // +0x5c
+    char mReserved64[0x174 - 0x64];
+    ModelSlot* mModels;                    // +0x174
+    char mReserved178[0x188 - 0x178];
+    IndexRange_006ea030 mActiveModels;     // +0x188
+    char mReserved190[0x1b8 - 0x190];
+    SingleEntryVector mSingleModels;       // +0x1b8
+    char mReserved1c0[0x380 - 0x1c0];
 
     // 0x6ea030 render pass A
     void m030(int a, int b, int c);
@@ -3525,16 +3540,6 @@ __declspec(noinline) void Host3::Method78b0(void* a, void* b, int c)
     ViewerAt(b)->EndUpdate();
 }
 
-// The label's world position and its projection.
-struct Point3_006e79b0 {
-    float x, y, z;
-    Point3_006e79b0() {}
-    Point3_006e79b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
-struct Viewer_006e79b0 {
-    void Project(Point3_006e79b0* out, const Point3_006e79b0* in);   // 0x007c4180
-    void ProjectRef(Point3_006e79b0& out, const Point3_006e79b0& in);   // 0x007c4180
-};
 struct ScreenSize_006e79b0 {
     int mWidth;
     int mHeight;
@@ -3553,14 +3558,12 @@ struct LabelOffset_006e79b0 { float x, y; };
 void Host3::Method79b0(int index, cSPVector3 position, float size, LabelStyle_006e79b0 style, LabelOffset_006e79b0 offset)
 {
     Elemc0* e = (Elemc0*)((uint8_t*)m224 + index * 0xc0);
-    Point3_006e79b0 world(position.x, position.y, position.z);
-    Point3_006e79b0 screen;
-    ((Viewer_006e79b0*)m20)->Project(&screen, &world);
+    const cSPVector3 screen = ((const SP::cViewer*)m20)->ProjectPoint(cSPVector3(position));
     const ScreenSize_006e79b0* sz = ((SizeSource_006e79b0*)Renderer_0067dd50())->GetScreenSize();
-    const float w = (float)sz->mWidth;
-    const float h = (float)sz->mHeight;
-    e->f9c = (1.0f - screen.y) * h * g_RealHalf + offset.y;
-    e->f98 = (screen.x + 1.0f) * w * g_RealHalf + offset.x;
+    const float labelX = (screen.x + 1.0f) * (float)sz->mWidth * 0.5f + offset.x;
+    const float labelY = (1.0f - screen.y) * (float)sz->mHeight * 0.5f + offset.y;
+    e->f98 = labelX;
+    e->f9c = labelY;
     e->fAc = size;
     *(LabelStyle_006e79b0*)&e->colorB0 = style;
 }
@@ -4615,13 +4618,19 @@ struct cTexBox006e9b { cTexVec006e9b lower, upper; cTexBox006e9b() {
         upper = cTexVec006e9b(-c, -c, -c);
     } };
 struct cTexColor006e9b { float r, g, b; cTexColor006e9b() {} cTexColor006e9b(float a, float c, float d) : r(a), g(c), b(d) {} };
-struct cTextureParticleSet006e9b {
-    uint mStreamer;
-    unsigned __int64 mResource;                // +0x08
+struct cDrawInfo006e9b {
+    unsigned __int64 mResource;
     uchar mFormat, mDrawMode, mDrawFlags, mBuffer;
     ushort mLayer;
     float mSortOffset;
-    unsigned __int64 mResource2;               // +0x20
+    unsigned __int64 mResource2;               // +0x18
+    cDrawInfo006e9b()
+        : mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
+          mResource2((unsigned __int64)-1) {}
+};
+struct cTextureParticleSet006e9b {
+    uint mStreamer;
+    cDrawInfo006e9b mDrawInfo;
     cTexPtr006e9b mTexture1;
     cTexPtr006e9b mTexture2;
     cTexBox006e9b mBounds;
@@ -4634,10 +4643,9 @@ struct cTextureParticleSet006e9b {
 };
 // @ 0x006e9b00
 cTextureParticleSet006e9b::cTextureParticleSet006e9b()
-    : mStreamer(0), mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
-      mResource2((unsigned __int64)-1), mTexture1(0), mTexture2(0), mBounds(),
+    : mStreamer(0), mBounds(),
       mActive(0), mInActiveList(0), mColor(1.0f, 1.0f, 1.0f), mAlpha(1.0f),
-      mMaterial(0), mMaterialInfo(0), mCodeSetParams(0), mLightingInfo(0), mStaticBuffer(0)
+      mMaterial(0), mMaterialInfo(0), mCodeSetParams(0), mLightingInfo(0)
 {
 }
 
@@ -4652,16 +4660,6 @@ template <> inline int EA::RefCountTemplate<int>::Release()
     delete this;
     return 0;
 }
-struct cDrawInfo006e9b {
-    unsigned __int64 mResource;
-    uchar mFormat, mDrawMode, mDrawFlags, mBuffer;
-    ushort mLayer;
-    float mSortOffset;
-    unsigned __int64 mResource2;               // +0x18
-    cDrawInfo006e9b()
-        : mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
-          mResource2((unsigned __int64)-1) {}
-};
 struct cModelParticleSet006e9b {
     uint mStreamer;
     cDrawInfo006e9b mDrawInfo;                 // +0x08
@@ -4780,71 +4778,93 @@ void S5::m9d50(void* out)
     mViewerState.mbCursorRayPending = 0;
 }
 
-// @ 0x006ea030
-__declspec(noinline) void S6::m030(int a, int b, int c)
+struct Ident4x4_006eae40 { Vector4 r[4]; };
+
+extern int g_16f96a0;                 // 0x016f96a0
+extern Ident4x4_006eae40 g_16fa4f0;   // 0x016fa4f0
+// Makes the identity the current transform.
+static __forceinline void SetIdentityTransform()
 {
-    char* self = (char*)this;
-    void* mm = SP::MaterialManager();
-    int debugMat = (int)((int(__thiscall*)(void*, int))VFN(mm, 0x28))(mm, 0);
-    if (!ViewerAt(b)->BeginUpdate())
+    Ident4x4_006eae40 identity;
+    identity.r[0].m = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    identity.r[1].m = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    identity.r[2].m = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    identity.r[3].m = _mm_setzero_ps();
+    g_softStateDirty |= 1;
+    g_16f96a0 = 4;
+    g_16fa380 = &g_16fa4f0;
+    g_16fa4f0 = identity;
+}
+struct BoxMaterials_006ea030 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual int GetMaterial(uint32_t id);   // +0x28
+};
+static __forceinline void DrawBox(const EA::Swarm::cBoundingBox& box, int material, const float& color, int arg)
+{
+    BuildMatrix4x4((float*)&box, (void*)material, *(const int*)&color, (void*)arg);
+}
+static __forceinline void InflateBox(EA::Swarm::cBoundingBox& box, float amount)
+{
+    if (box.IsMutable()) {
+        box.mMin.x -= amount; box.mMin.y -= amount; box.mMin.z -= amount;
+        box.mMax.x += amount; box.mMax.y += amount; box.mMax.z += amount;
+    }
+}
+struct BoxCopy_006ea030 {
+    cSPVector3 mMin;
+    cSPVector3 mMax;
+    BoxCopy_006ea030(const float* minimum, const float* maximum)
+        : mMin(minimum[0], minimum[1], minimum[2]), mMax(maximum[0], maximum[1], maximum[2]) {}
+    EA::Swarm::cBoundingBox& Box() { return *(EA::Swarm::cBoundingBox*)this; }
+};
+// @ 0x006ea030
+// Draws the boxes of all active effects, in a color for each kind.
+__declspec(noinline) void S6::m030(int, int region, int arg)
+{
+    BoxMaterials_006ea030* const materials = (BoxMaterials_006ea030*)SP::MaterialManager();
+    const uint32_t id = EA::Hash::FNV1_String8("GenericStatic", 0x811c9dc5, 1);
+    const int material = materials->GetMaterial(id);
+    if (!ViewerAt(region)->BeginUpdate())
         return;
     pushShaderDataNull();
-    int n = (*(int*)(self + 0x60) - *(int*)(self + 0x5c)) >> 1;
-    for (int i = 0; i < n; i++) {
-        int e = *(ushort*)(*(int*)(self + 0x5c) + i * 2) * 0x70 + *(int*)(self + 0x48);
-        if ((*(uchar*)(e + 0x12) & 4) == 0)
-            f6e6ee0((void*)(e + 0x30), debugMat, g1533c98, c);
+    SetIdentityTransform();
+    for (int i = 0, count = mActiveTextures.size(); i < count; ++i) {
+        const TexSlot& slot = mTextures[mActiveTextures[i]];
+        if (!(slot.mFlags & 4))
+            DrawBox((const EA::Swarm::cBoundingBox&)slot.mBox, material, g1533c98, arg);
     }
-    n = (*(int*)(self + 0x60) - *(int*)(self + 0x5c)) >> 1;
-    for (int i = 0; i < n; i++) {
-        int e = *(ushort*)(*(int*)(self + 0x5c) + i * 2) * 0x70 + *(int*)(self + 0x48);
-        if ((*(uchar*)(e + 0x12) & 4) != 0)
-            f6e6ee0((void*)(e + 0x30), debugMat, g1533c9c, c);
+    for (int i = 0, count = mActiveTextures.size(); i < count; ++i) {
+        const TexSlot& slot = mTextures[mActiveTextures[i]];
+        if ((slot.mFlags & 4))
+            DrawBox((const EA::Swarm::cBoundingBox&)slot.mBox, material, g1533c9c, arg);
     }
-    n = (*(int*)(self + 0x18c) - *(int*)(self + 0x188)) >> 1;
-    for (int i = 0; i < n; i++) {
-        int e = *(ushort*)(*(int*)(self + 0x188) + i * 2) * 0x70 + *(int*)(self + 0x174);
-        if ((*(uchar*)(e + 0x12) & 4) == 0) {
-            float box[6];
-            box[0] = *(float*)(e + 0x2c); box[1] = *(float*)(e + 0x30); box[2] = *(float*)(e + 0x34);
-            box[3] = *(float*)(e + 0x38); box[4] = *(float*)(e + 0x3c); box[5] = *(float*)(e + 0x40);
-            float d = *(float*)(*(int*)(e + 0x28) + 0x68) * *(float*)(e + 0x44);
-            if (box[0] != g1533c74 && box[0] != -g1533c74) {
-                box[0] -= d; box[1] -= d; box[2] -= d;
-                box[3] += d; box[4] += d; box[5] += d;
-            }
-            f6e6ee0(box, debugMat, g1533c98, c);
+    for (int i = 0, count = mActiveModels.size(); i < count; ++i) {
+        const ModelSlot& slot = mModels[mActiveModels[i]];
+        if (!(slot.mFlags & 4)) {
+            BoxCopy_006ea030 box(slot.mMin, slot.mMax);
+            InflateBox(box.Box(), slot.mpModel->mBoundingRadius * slot.mScale);
+            DrawBox(box.Box(), material, g1533c98, arg);
         }
     }
-    n = (*(int*)(self + 0x18c) - *(int*)(self + 0x188)) >> 1;
-    for (int i = 0; i < n; i++) {
-        int e = *(ushort*)(*(int*)(self + 0x188) + i * 2) * 0x70 + *(int*)(self + 0x174);
-        if ((*(uchar*)(e + 0x12) & 4) != 0) {
-            float box[6];
-            box[0] = *(float*)(e + 0x2c); box[1] = *(float*)(e + 0x30); box[2] = *(float*)(e + 0x34);
-            box[3] = *(float*)(e + 0x38); box[4] = *(float*)(e + 0x3c); box[5] = *(float*)(e + 0x40);
-            float d = *(float*)(*(int*)(e + 0x28) + 0x68) * *(float*)(e + 0x44);
-            if (box[0] != g1533c74 && box[0] != -g1533c74) {
-                box[0] -= d; box[1] -= d; box[2] -= d;
-                box[3] += d; box[4] += d; box[5] += d;
-            }
-            f6e6ee0(box, debugMat, g1533ca0, c);
+    for (int i = 0, count = mActiveModels.size(); i < count; ++i) {
+        const ModelSlot& slot = mModels[mActiveModels[i]];
+        if ((slot.mFlags & 4)) {
+            BoxCopy_006ea030 box(slot.mMin, slot.mMax);
+            InflateBox(box.Box(), slot.mpModel->mBoundingRadius * slot.mScale);
+            DrawBox(box.Box(), material, g1533ca0, arg);
         }
     }
-    n = (*(int*)(self + 0x1bc) - *(int*)(self + 0x1b8)) / 0x68;
-    for (int i = 0; i < n; i++) {
-        int e = *(int*)(self + 0x1b8) + i * 0x68;
-        if (*(uchar*)(e + 0x50) != 0 && *(int*)e != 0) {
-            float box[6];
-            int v = *(int*)e;
-            box[0] = *(float*)(v + 0x50); box[1] = *(float*)(v + 0x54); box[2] = *(float*)(v + 0x58);
-            box[3] = *(float*)(v + 0x5c); box[4] = *(float*)(v + 0x60); box[5] = *(float*)(v + 0x64);
-            ((EA::Swarm::cBoundingBox*)box)->Transform(*(const EA::Swarm::cTransform*)(e + 0x18));
-            f6e6ee0(box, debugMat, g1533ca4, c);
+    for (int i = 0, count = mSingleModels.size(); i < count; ++i) {
+        if (mSingleModels[i].mActive && mSingleModels[i].mModel) {
+            const float* const bounds = (const float*)&mSingleModels[i].mModel->mBounds;
+            BoxCopy_006ea030 box(bounds, bounds + 3);
+            box.Box().Transform(*(const EA::Swarm::cTransform*)(mSingleModels[i].mReserved04 + 0x14));
+            DrawBox(box.Box(), material, g1533ca4, arg);
         }
     }
     FUN_00777c10();
-    ViewerAt(b)->EndUpdate();
+    ViewerAt(region)->EndUpdate();
 }
 
 struct DrawStats;
@@ -5290,8 +5310,6 @@ void S6::mad40(int idx, void* xf)
         }
     }
 }
-
-struct Ident4x4_006eae40 { Vector4 r[4]; };
 
 // @ 0x006eae40
 int EffectsRenderer::ReleaseAndDrawModelBuffer()

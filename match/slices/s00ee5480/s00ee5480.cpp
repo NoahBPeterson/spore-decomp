@@ -18,19 +18,8 @@
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
 
-// EA math helper (SSE asm): round-up float to int
-__forceinline int CeilToInt(float f)
-{
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        add      ecx, 1
-        ucomiss  xmm1, xmm0
-        cmovb    eax, ecx
-    }
-}
+#include "sse_helpers.h"
+__forceinline int CeilToInt(float f) { return SseCeilToInt(f); }
 
 // ---------------------------------------------------------------------------------------------
 // UTFWin
@@ -38,7 +27,8 @@ __forceinline int CeilToInt(float f)
 struct Point {
     float x, y;
     Point() {}
-    Point(float _x, float _y) : x(_x), y(_y) {}
+    Point(const float& _x, const float& _y) : x(_x), y(_y) {}
+    Point(const Point& p) : x(p.x), y(p.y) {}
 };
 
 struct RectT {
@@ -48,7 +38,9 @@ struct RectT {
 
 class IWindow {
 public:
-    PV4
+    virtual int AddRef();                                       // +0x00
+    virtual int Release();                                      // +0x04
+    PV2
     virtual IWindow* GetParent();                               // +0x10
     PV2
     virtual uint32_t GetControlID();                            // +0x1c
@@ -61,7 +53,10 @@ public:
     virtual void SetLayoutLocation(float x, float y);           // +0x70
     PV
     virtual void SetCursorID(uint32_t id);                      // +0x78
-    PV16 PV
+    virtual void SetFlag(uint32_t flag, int enable);            // +0x7c
+    PV8 PV4 PV2
+    virtual void SetUserData(int object, int unknown);          // +0xb8
+    PV
     virtual Point ToGlobalCoordinates(Point local);             // +0xc0
     PV4 PV
     virtual void AddWindow(IWindow* window);                    // +0xd8
@@ -156,7 +151,11 @@ IValueControl* GetValueControl(IWindow* window);                             // 
 // Scenario
 // ---------------------------------------------------------------------------------------------
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
-struct Triple { int a, b, c; };
+struct Triple {
+    int a, b, c;
+    Triple() {}
+    Triple(const Triple& t) : a(t.a), b(t.b), c(t.c) {}
+};
 
 struct cScenarioAct {                       // 0x4e0 bytes
     uint8_t b00;
@@ -195,6 +194,7 @@ struct cScenarioData {
     Triple mValue50;                        // +0x50
     uint32_t pad5c[5];
     cScenarioAct* mpActs;                   // +0x70
+    cScenarioAct* GetAct(int index) { return mpActs + index; }
     bool Check25670();                      // 0x00f25670
     bool Check253e0();                      // 0x00f253e0
     bool Check27670();                      // 0x00f27670
@@ -206,7 +206,7 @@ struct cScenarioResource {
     cScenarioData* GetData(uint32_t id);    // 0x00f3e8a0
     int GetActCount();                      // 0x00f3be30
     void ClearAndPropagate();               // 0x00f40370
-    void Update41a10(uint32_t id);          // 0x00f41a10
+    void Update_00f41a10(uint32_t id);          // 0x00f41a10
     void CommitEdit();                      // 0x00f427c0
     void BeginEdit();                       // 0x00f45970
     void EndEdit();                         // 0x00f45a80
@@ -234,6 +234,7 @@ struct cScenarioMode {
     cScenarioTutorialsChecklistUI* mpChecklistUI; // +0xd4
 };
 extern cScenarioMode* gScenarioMode;        // 0x016c7aa4
+inline cScenarioResource* GetScenarioResource() { return gScenarioMode->mpResource; }
 
 int GetActiveAct();                         // 0x00efc520
 void SetActiveAct(int act);                 // 0x00efc8c0
@@ -246,7 +247,6 @@ struct IScriptHandler {
 };
 
 // helpers of this module (cdecl)
-bool GetDropTarget(int* target);                                                    // 0x00edd2d0
 int GetGoalIndex(IWindow* window);                                                  // 0x00edcce0
 void Checklist_PropertyDispatcher(cScenarioData* d, cScenarioAct* a, uint32_t id, int target, int goal); // 0x00ee0eb0
 bool CanDropGoal(cScenarioAct* a, uint32_t id, int target, int goal);               // 0x00eddf30
@@ -264,7 +264,6 @@ void OnSlider530(cScenarioData* d, cScenarioAct* a, float oldValue);            
 void OnSlider790(cScenarioData* d, cScenarioAct* a, float oldValue);                // 0x00ede790
 void OnSlider660(cScenarioData* d, cScenarioAct* a, float oldValue);                // 0x00ede660
 Triple PickObject(uint32_t kind, uint32_t id, cScenarioData* d);                    // 0x00eef810
-void PreparePicker(IWindow* window, int flags);                                     // 0x00edf2c0
 void PickerCallback();                                                              // 0x00edf370
 void CreateCallbackWinProc(IWindow* window, void (*callback)(), int a, int b, IScriptHandler* h); // 0x008085d0
 bool IsGoalButton(IWindow* window);                                                 // 0x00edcf30
@@ -305,6 +304,49 @@ public:
     uint32_t m08;
 };
 
+extern "C" int FUN_00efc8f0();              // 0x00efc8f0
+extern "C" int FUN_00efe5b0();              // 0x00efe5b0
+namespace s00f3cf10 { class cSec3 { public: void* FUN_00f3dc70(int id); }; }   // 0x00f3dc70
+
+// The body of 0x00edd2d0 (its matched definition is in _at_00ed0000.cpp), from the same original file: it writes
+// only through its argument, so cl keeps the drop target in a register after the call.
+inline __declspec(noinline) bool __cdecl f00edd2d0(int* param_1)
+{
+    bool result = false;
+    int* p = (int*)FUN_00efc8f0();
+    if (p != 0) {
+        cScenarioResource* m = gScenarioMode->mpResource;
+        int u = FUN_00efe5b0();
+        if (((s00f3cf10::cSec3*)m)->FUN_00f3dc70(u) != 0) {
+            *param_1 = *p;
+            result = true;
+        }
+    }
+    return result;
+}
+
+// For the two palette ids, adds or removes the user data of the child windows (the body of 0x00edf2c0;
+// static, so cl passes its first argument in a register).
+static __declspec(noinline) void __cdecl f00edf2c0(int obj, IWindow* window, int visible)
+{
+    IWindow** pWindow = &window;
+    int ids[2];
+    ids[0] = 0x3791005;
+    ids[1] = 0x3791004;
+    for (unsigned i = 0; i < 2; ++i) {
+        IWindow* e = (*pWindow)->FindWindowByID(ids[i], true);
+        if (e != 0) {
+            e->AddRef();
+            e->SetFlag(2, visible);
+            if ((char)visible != 0)
+                e->SetUserData(obj, 0);
+            else
+                e->SetUserData(obj, obj != 0 ? ((int (__thiscall*)(void*, uint32_t))(*(void***)(obj + 8))[0xc / 4])((void*)(obj + 8), 0xee3f516e) : 0);
+            e->Release();
+        }
+    }
+}
+
 namespace UI {
 class cScenarioEditModeScriptUI : public cScenarioEditModeUIBase, public IWinProc {
 public:
@@ -335,10 +377,10 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
 {
     if (mScenarioID == (uint32_t)-1 || mScenarioID == (uint32_t)-2)
         return false;
-    cScenarioData* data = gScenarioMode->mpResource->GetData(mScenarioID);
+    cScenarioData* data = GetScenarioResource()->GetData(mScenarioID);
     if (!data)
         return false;
-    cScenarioAct* act = data->mpActs + GetActiveAct();
+    cScenarioAct* act = data->GetAct(GetActiveAct());
 
     switch (msg.mType) {
     case kMsgMouseUp: {
@@ -346,13 +388,14 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
             break;
         EndDrag();
         int target;
-        if (GetDropTarget(&target)) {
-            Checklist_PropertyDispatcher(data, act, mScenarioID, target, GetGoalIndex(msg.mDst));
+        if (f00edd2d0(&target)) {
+            int goal = GetGoalIndex(msg.mDst);
+            Checklist_PropertyDispatcher(data, act, mScenarioID, target, goal);
             if (act->mSetting4B8 == 5 && target == -2)
                 gScenarioMode->mpChecklistUI->ToggleHint(0x4f, 0x50);
         }
         Refresh();
-        return false;
+        break;
     }
 
     case kMsgMouseDown: {
@@ -377,17 +420,23 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
         mpDragWindow->SetCursorID(0x747d67c);
         PlayUISound(0xc29e2486, GetRecorderState());
         gScenarioMode->mpEditView->GetHistory(0)->Undo7a80();
-        return false;
+        break;
     }
 
     case kMsgMouseMove: {
-        if (mpDragWindow != msg.mDst)
+        IWindow* w = msg.mDst;
+        if (mpDragWindow != w)
             break;
-        const RectT& area = msg.mDst->GetRealArea();
-        CenterWindow(msg.mDst, Point(area.x1 + msg.mouse.x, area.y1 + msg.mouse.y));
+        const RectT& area = w->GetRealArea();
+        const Point& mouse = *(const Point*)&msg.mouse.x;
+        const Point& corner = *(const Point*)&area.x1;
+        Point center;
+        center.x = corner.x + mouse.x;
+        center.y = corner.y + mouse.y;
+        CenterWindow(msg.mDst, center);
         uint32_t color = 0xffffffff;
         int target;
-        if (GetDropTarget(&target))
+        if (f00edd2d0(&target))
             color = CanDropGoal(act, mScenarioID, target, GetGoalIndex(mpDragParent)) ? 0xff00ff00 : 0xffff0000;
         msg.mDst->SetShadeColor(color);
         Point p = msg.mDst->ToGlobalCoordinates(Point(msg.mouse.x, msg.mouse.y));
@@ -395,7 +444,7 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
         m.mouse.x = p.x;
         m.mouse.y = p.y;
         WindowManager()->SendMsg(0, WindowManager()->GetMainWindow(), m, false);
-        return false;
+        break;
     }
 
     case kMsgButtonSelect: {
@@ -405,7 +454,7 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
             int current = secondary ? data->mMode48 : data->mMode24;
             if (mode == current)
                 break;
-            if (mode == 2 && (secondary ? data->mValue50.a == 0 : data->mValue28.a == 0)) {
+            if (mode == 2 && ((!secondary && data->mValue28.a == 0) || (secondary && data->mValue50.a == 0))) {
                 ShowModePicker(mScenarioID, mpHandler, secondary, mpMainWindow);
             } else {
                 gScenarioMode->mpResource->BeginEdit();
@@ -423,12 +472,12 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
                     gScenarioMode->mpEditView->mpSub->Update39a0(mScenarioID);
                     mpHandler->OnChanged(mScenarioID);
                 }
-                gScenarioMode->mpResource->Update41a10(mScenarioID);
+                gScenarioMode->mpResource->Update_00f41a10(mScenarioID);
                 gScenarioMode->mpResource->EndEdit();
             }
         }
         PlayUISound(0xe76c9b4f, GetRecorderState());
-        return false;
+        break;
     }
 
     case kMsgMouseLeave: {
@@ -447,7 +496,8 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
             }
         }
         if (mbTextEditing != 0) {
-            if (!FindChildByID(WindowManager()->GetMainWindowIndex(0), 0x742be58)) {
+            IWindow* mainWindow = WindowManager()->GetMainWindowIndex(0);
+            if (!FindChildByID(mainWindow, 0x742be58)) {
                 ClearSelection();
                 return false;
             }
@@ -472,34 +522,30 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
         if (msg.args.a0 != 0x742cd10)
             break;
         switch (GetSliderID(msg.mSrc)) {
-        case 0x7c8a7a8: mSliderStartValue = act->mValue490; break;
-        case 0x792bf78: mSliderStartValue = act->mValue484; break;
-        case 0x7918320: mSliderStartValue = act->mValue48C; break;
-        case 0x7c8a7d0: mSliderStartValue = act->mValue494; break;
-        case 0x8918320: mSliderStartValue = act->mValue49C; break;
-        case 0x892bf78: mSliderStartValue = act->mValue498; break;
-        case 0x9918320: mSliderStartValue = act->mValue4A0; break;
-        default: return false;
+        case 0x792bf78: mSliderStartValue = act->mValue484; gScenarioMode->mpResource->BeginEdit(); break;
+        case 0x7918320: mSliderStartValue = act->mValue48C; gScenarioMode->mpResource->BeginEdit(); break;
+        case 0x892bf78: mSliderStartValue = act->mValue498; gScenarioMode->mpResource->BeginEdit(); break;
+        case 0x8918320: mSliderStartValue = act->mValue49C; gScenarioMode->mpResource->BeginEdit(); break;
+        case 0x9918320: mSliderStartValue = act->mValue4A0; gScenarioMode->mpResource->BeginEdit(); break;
+        case 0x7c8a7a8: mSliderStartValue = act->mValue490; gScenarioMode->mpResource->BeginEdit(); break;
+        case 0x7c8a7d0: mSliderStartValue = act->mValue494; gScenarioMode->mpResource->BeginEdit(); break;
         }
-        gScenarioMode->mpResource->BeginEdit();
-        return false;
+        break;
     }
 
     case kMsgSliderRelease: {
         if (msg.args.a0 != 0x742cd10)
             break;
         switch (GetSliderID(msg.mSrc)) {
-        case 0x7c8a7a8: OnSlider8c0(data, act, mSliderStartValue); break;
-        case 0x792bf78: OnSlider400(data, act, mSliderStartValue); break;
-        case 0x7918320: OnSlider2b0(data, act, mSliderStartValue); break;
-        case 0x7c8a7d0: OnSlider9f0(data, act, mSliderStartValue); break;
-        case 0x9918320: OnSlider530(data, act, mSliderStartValue); break;
-        case 0x892bf78: OnSlider790(data, act, mSliderStartValue); break;
-        case 0x8918320: OnSlider660(data, act, mSliderStartValue); break;
-        default: return false;
+        case 0x792bf78: OnSlider400(data, act, mSliderStartValue); gScenarioMode->mpResource->CommitEdit(); break;
+        case 0x7918320: OnSlider2b0(data, act, mSliderStartValue); gScenarioMode->mpResource->CommitEdit(); break;
+        case 0x892bf78: OnSlider790(data, act, mSliderStartValue); gScenarioMode->mpResource->CommitEdit(); break;
+        case 0x8918320: OnSlider660(data, act, mSliderStartValue); gScenarioMode->mpResource->CommitEdit(); break;
+        case 0x9918320: OnSlider530(data, act, mSliderStartValue); gScenarioMode->mpResource->CommitEdit(); break;
+        case 0x7c8a7a8: OnSlider8c0(data, act, mSliderStartValue); gScenarioMode->mpResource->CommitEdit(); break;
+        case 0x7c8a7d0: OnSlider9f0(data, act, mSliderStartValue); gScenarioMode->mpResource->CommitEdit(); break;
         }
-        gScenarioMode->mpResource->CommitEdit();
-        return false;
+        break;
     }
 
     case kMsgComponentActivated: {
@@ -508,7 +554,7 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
         case 0x595e0a8:
             ShowGoalSummary();
             PlayUISound(0x1db24d95, GetRecorderState());
-            return false;
+            break;
 
         case 0x3791005: {
             PlayUISound(0x13bed0aa, GetRecorderState());
@@ -517,8 +563,9 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
                 return false;
             gScenarioMode->mpResource->BeginEdit();
             IWindow* mainWindow = mpMainWindow;
-            PreparePicker(mainWindow, 0);
-            CreateCallbackWinProc(mainWindow, PickerCallback, 2, 0, mpHandler);
+            IScriptHandler* handler = mpHandler;
+            f00edf2c0((int)handler, mainWindow, 0);
+            CreateCallbackWinProc(mainWindow, PickerCallback, 2, 0, handler);
             if (IsSecondaryButton(msg.mSrc)) {
                 data->mValue50 = picked;
                 Refresh();
@@ -527,14 +574,16 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
                 gScenarioMode->mpEditView->mpSub->Update39a0(mScenarioID);
                 mpHandler->OnChanged(mScenarioID);
             }
-            gScenarioMode->mpResource->Update41a10(mScenarioID);
+            gScenarioMode->mpResource->Update_00f41a10(mScenarioID);
             gScenarioMode->mpResource->EndEdit();
-            return false;
+            break;
         }
 
-        case 0x3791004:
-            ShowModePicker(mScenarioID, mpHandler, IsSecondaryButton(msg.mSrc), mpMainWindow);
-            return false;
+        case 0x3791004: {
+            IWindow* mainWindow = mpMainWindow;
+            ShowModePicker(mScenarioID, mpHandler, IsSecondaryButton(msg.mSrc), mainWindow);
+            break;
+        }
 
         case 0x742bd98:
         case 0x742bdb0:
@@ -547,7 +596,7 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
                 ClearSelection();
                 PlayUISound(0xcc089e57, GetRecorderState());
             }
-            return false;
+            break;
 
         case 0x742bde0: {
             bool goal = IsGoalButton(msg.mSrc);
@@ -558,7 +607,7 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
             }
             gScenarioMode->mpResource->CommitEdit();
             PlayUISound(0x7b802df5, GetRecorderState());
-            return false;
+            break;
         }
 
         case 0x791a7c0:
@@ -566,16 +615,16 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
             mGoalPage += (msg.args.a0 == 0x791a7c8) ? 1 : -1;
             PlayUISound(0xe10deda0, GetRecorderState());
             Refresh();
-            return false;
+            break;
 
         case 0x74656a0:
             ResetTerrain();
-            ApplyActData(gScenarioMode->mpResource->GetData(mScenarioID), 2);
+            ApplyActData(GetScenarioResource()->GetData(mScenarioID), 2);
             Refresh();
-            return false;
+            break;
 
         case 0x7ec82c0: {
-            cScenarioData* d = gScenarioMode->mpResource->GetData(mScenarioID);
+            cScenarioData* d = GetScenarioResource()->GetData(mScenarioID);
             cScenarioAct actCopy(d->mpActs[GetActiveAct()]);
             if (actCopy.mState4A4 == -1) {
                 PlayUISound(0x6e649e21, GetRecorderState());
@@ -585,34 +634,36 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
                 SetActState(mScenarioID, GetActiveAct(), -1);
             }
             Refresh();
-            return false;
+            break;
         }
 
         case 0x76a93c53: {
             bool value = !data->mbFlag20;
             ToggleBoolUndoable(&data->mbFlag20, &value);
             PlayUISound(0xe76c9b4f, GetRecorderState());
-            return false;
+            break;
         }
 
         case 0x76a93c50:
         case 0x76a93c51: {
+            cScenarioResource* resource = GetScenarioResource();
             cScenarioEditView* view = gScenarioMode->mpEditView;
-            cScenarioResource* resource = gScenarioMode->mpResource;
             if (!view || !resource)
                 return false;
             cScenarioTerrainUI* terrainUI = view->GetTerrainUI();
             if (!terrainUI)
                 return false;
-            SetActiveAct((GetActiveAct() + (msg.args.a0 == 0x76a93c51 ? 1 : -1)) % resource->GetActCount());
+            int current = GetActiveAct();
+            int count = resource->GetActCount();
+            SetActiveAct((current + (msg.args.a0 == 0x76a93c51 ? 1 : -1)) % count);
             terrainUI->Refresh31d0();
             Refresh();
             PlayUISound(0xe10deda0, GetRecorderState());
-            return false;
+            break;
         }
 
         default:
-            if (id >= 0x742cbe0 && id < 0x742cbe6) {
+            if (msg.args.a0 >= 0x742cbe0 && msg.args.a0 < 0x742cbe6) {
                 bool changed = false;
                 ClearSelection();
                 switch (msg.mSrc->GetParent()->GetParent()->GetControlID()) {
@@ -620,13 +671,13 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
                     int index = msg.args.a0 - 0x742cbe0;
                     if (msg.args.a3 == 2 && index != 5 && data->Check25670()) {
                         PrepareModeChange();
-                        ApplyModeChange(gScenarioMode->mpResource->GetData(mScenarioID), 1);
+                        ApplyModeChange(GetScenarioResource()->GetData(mScenarioID), 1);
                         Refresh();
                         break;
                     }
                     if (index == 5 && data->Check25670()) {
                         PrepareModeChange();
-                        ApplyModeChange(gScenarioMode->mpResource->GetData(mScenarioID), 0);
+                        ApplyModeChange(GetScenarioResource()->GetData(mScenarioID), 0);
                     } else {
                         ResetTerrain();
                     }
@@ -688,8 +739,10 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
         wchar_t text[0x20];
         switch (GetSliderID(msg.mSrc)) {
         case 0x7c8a7a8: {
+            int value = 0;
             IValueControl* control = GetValueControl(msg.mSrc);
-            int value = control ? control->GetValue() : 0;
+            if (control)
+                value = control->GetValue();
             uint32_t sound = 0;
             switch (data->mKey.typeID) {
             case 0x24682294:
@@ -724,8 +777,10 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
             break;
         }
         case 0x7918320: {
+            int value = 0;
             IValueControl* control = GetValueControl(msg.mSrc);
-            int value = control ? control->GetValue() : 0;
+            if (control)
+                value = control->GetValue();
             ReadSliderValue(value, &act->mValue48C, &act->mbFlag2, &act->mbFlag1, 0xf69d44ec);
             float display = ComputeSliderDisplay(data->mKey, act->mValue48C);
             FormatInteger(CeilToInt(display), text, 0x20);
@@ -735,8 +790,10 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
             return false;
         }
         case 0x7c8a7d0: {
+            int value = 0;
             IValueControl* control = GetValueControl(msg.mSrc);
-            int value = control ? control->GetValue() : 0;
+            if (control)
+                value = control->GetValue();
             bool changedA, changedB;
             ReadSliderValue(value, &act->mValue494, &changedA, &changedB, 0x7cc8a44);
             FormatNumber((double)(int)(act->mValue494 * 100.0f), text, 0x20, 0);
@@ -766,7 +823,7 @@ bool cScenarioEditModeScriptUI::HandleUIMessage(IWindow* window, const Message& 
         }
         if (changed)
             Refresh();
-        return false;
+        break;
     }
     }
     return false;

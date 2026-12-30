@@ -164,6 +164,7 @@ class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
   float ReadMaxRange() const;                                            // 0x00c45bd0
   int ReadNumJumps() const;                                              // 0x00c45c20
   bool ReadPickClosestStar() const;                                      // 0x00c45c60
+  EA::ResourceMan::Key * GetMessageVector(EA::ResourceMan::Key *);       // 0x00c45ca0
   SP::cPlanet * GetSourcePlanet() const;                                 // 0x00c45ce0
   void QueueConversation();                                              // 0x00c46800, protected
   void GiveOnAcceptItems();                                              // 0x00c46e20, protected

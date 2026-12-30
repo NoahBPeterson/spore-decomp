@@ -1,1 +1,0 @@
-00e7e6c0  161  SP::sUpdateInteraction: original receives its subject in EAX (custom register ABI) and reads it straight from eax at entry; a lone recompilation must take it as a stack parameter

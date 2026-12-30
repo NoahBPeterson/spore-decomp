@@ -2820,6 +2820,7 @@ class hkReferencedObject_s0108_40e0
 public:
     hkReferencedObject_s0108_40e0() { m_referenceCount = 1; }
     virtual ~hkReferencedObject_s0108_40e0() {}
+    virtual void calcStatistics(void* collector) const;
 
     void addReference()
     {
@@ -2877,14 +2878,46 @@ inline void hkArray_s0108_40e0<T>::pushBack(const T& t)
     m_size++;
 }
 
-struct __declspec(align(16)) hkVector4_s0108_40e0 { float x, y, z, w; };
-
-static inline hkReal length3(const hkVector4_s0108_40e0& v)
+struct __declspec(align(16)) hkVector4_s0108_40e0
 {
-    float x = v.x;
-    float y = v.y;
-    float z = v.z;
-    return sqrtf(x * x + y * y + z * z);
+    float x, y, z, w;
+    hkVector4_s0108_40e0() {}
+    __forceinline void operator=(const hkVector4_s0108_40e0& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+};
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+static __forceinline hkReal length3(const hkVector4_s0108_40e0& v)
+{
+    const hkReal lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
+    _ReadWriteBarrier();               // the original takes the root in a statement of its own
+    return (hkReal)sqrt(lengthSquared);
+}
+
+// Stores one value. The single pass makes cl keep the operands in registers of their own, as the original has them.
+template <class T> static __forceinline void hkStore(T* to, T value)
+{
+    for (int i = 0; i < 1; i++)
+        to[i] = value;
+}
+static __forceinline void hkStoreFlag(hkBool_s0108_40e0& flag, bool value) { hkStore(&flag.m_bool, (char)value); }
+
+// an enum value and a comparison's result, handed on by reference like Havok's hkEnum and hkBool
+struct hkEnumValue_s0108_40e0
+{
+    int m_value;
+    const int& m_reference;
+    __forceinline hkEnumValue_s0108_40e0(int value) : m_value(value), m_reference(m_value) {}
+};
+struct hkComparison_s0108_40e0
+{
+    char m_value;
+    const char& m_reference;
+    __forceinline hkComparison_s0108_40e0(bool value) : m_value(value), m_reference(m_value) {}
+};
+static __forceinline hkComparison_s0108_40e0 hkDiffers(const signed char& stored, const hkEnumValue_s0108_40e0& value)
+{
+    return hkComparison_s0108_40e0(stored != (signed char)value.m_reference);
 }
 
 // ---------------------------------------------------------------------------------------------- errors
@@ -2896,6 +2929,7 @@ public:
     hkOstream_s0108_40e0& operator<<(const char* s);                       // 0x0107ee30
     hkOstream_s0108_40e0& operator<<(int i);                               // 0x0107ee80
     hkOstream_s0108_40e0& operator<<(unsigned int u);                      // 0x0107eed0
+    uint32_t m_memSizeAndReferenceCount;
     uint32_t m_writer;
 };
 
@@ -3011,7 +3045,7 @@ class hkCollisionDispatcher_s0108_40e0 : public hkReferencedObject_s0108_40e0
 public:
     HK_DECLARE_CLASS_ALLOCATOR(HK_MEMORY_CLASS_AGENT_s0108_40e0)
     typedef void* (*CreateFunc)(void*, void*, void*, void*);
-    struct InitCollisionQualityInfo         // 0x1c (dev PDB)
+    struct InitCollisionQualityInfo         // 0x20
     {
         hkReal   m_gravityLength;
         hkReal   m_collisionTolerance;
@@ -3024,6 +3058,7 @@ public:
         hkBool_s0108_40e0   m_wantContinuousCollisionDetection;
         hkBool_s0108_40e0   m_enableNegativeManifoldTims;
         hkBool_s0108_40e0   m_enableNegativeToleranceToCreateNon4dContacts;
+        uint32_t m_pad1c;
     };
     hkCollisionDispatcher_s0108_40e0(CreateFunc defaultCreationFunction, hkContactMgrFactory_s0108_40e0* defaultContactMgrFactory);  // 0x010cd700
     void initCollisionQualityInfo(InitCollisionQualityInfo& input);    // 0x010cd030
@@ -3115,6 +3150,11 @@ public:
     HK_DECLARE_NONVIRTUAL_CLASS_ALLOCATOR(HK_MEMORY_CLASS_AGENT_s0108_40e0)
     hkTypedBroadPhaseDispatcher_s0108_40e0();          // 0x010cc4c0
     virtual ~hkTypedBroadPhaseDispatcher_s0108_40e0();
+    __forceinline void setBroadPhaseListener(hkBroadPhaseListener_s0108_40e0* listener, int typeA, int typeB)
+    {
+        for (int type = typeA; type <= typeA; ++type)
+            m_broadPhaseListeners[type][typeB] = listener;
+    }
     hkBroadPhaseListener_s0108_40e0* m_broadPhaseListeners[8][8];      // +0x04
 };
 
@@ -3379,12 +3419,31 @@ static __declspec(noinline) void hkWorld_registerContactMgrFactories(hkWorld_s01
     static_cast<hkContactMgrFactory_s0108_40e0*>(nullFactory)->removeReference();
 }
 
+// the version is compared through a reference
+static __forceinline bool hkIsOtherVersion(const unsigned int& sdkVersion) { return sdkVersion != 0x765c; }
+
+// `delete simulation`, with the vtable read in a step of its own as the original has it
+struct hkDeletable_s0108_40e0 { virtual void* destroy(unsigned int flags); };
+struct hkDeletableTable_s0108_40e0 { void* (hkDeletable_s0108_40e0::*m_destroy)(unsigned int flags); };
+static __forceinline void hkDeleteSimulation(hkSimulation_s0108_40e0* const& simulation)
+{
+    if (simulation)
+    {
+        hkDeletableTable_s0108_40e0* table;
+        hkStore(&table, *(hkDeletableTable_s0108_40e0**)simulation);
+        (((hkDeletable_s0108_40e0*)simulation)->*(table->m_destroy))(1);
+    }
+}
+static __forceinline void hkSetCollisionQualityInfo(hkProcessCollisionInput_s0108_40e0* input, hkCollisionDispatcher_s0108_40e0* dispatcher)
+{
+    for (int i = 0; i < 1; i++)
+        input->m_collisionQualityInfo = dispatcher->getCollisionQualityInfo(i);
+}
+
 // @ 0x010840e0
 hkWorld_s0108_40e0::hkWorld_s0108_40e0(const hkWorldCinfo_s0108_40e0& info, unsigned int sdkVersion)
+    : m_timeOfNextFrame(0.0f), m_timeOfLastPsi(0.0f), m_timeOfNextPsi(0.0f)
 {
-    m_timeOfNextFrame = 0.0f;
-    m_timeOfLastPsi = 0.0f;
-    m_timeOfNextPsi = 0.0f;
     m_lastEntityUid = 0xffffffff;
 
     m_pendingOperations = new hkWorldOperationQueue_s0108_40e0(this);
@@ -3395,15 +3454,16 @@ hkWorld_s0108_40e0::hkWorld_s0108_40e0(const hkWorldCinfo_s0108_40e0& info, unsi
     m_blockExecutingPendingOperations = false;
     m_criticalOperationsAllowed = true;
     m_pendingOperationQueueCount = 1;
+    _ReadWriteBarrier();
     m_modifyConstraintCriticalSection = 0;
     m_worldLock = 0;
 
-    if (sdkVersion != 0x765c)
+    if (hkIsOtherVersion(sdkVersion))
     {
         char buf[512];
         hkOstream_s0108_40e0 ostr(buf, sizeof(buf), true);
         ostr << "** Havok libs built with version [" << 0x765c << "], used with code built with [" << sdkVersion << "]. **";
-        hkError_s0108_40e0::s_instance->message(3, 0x53c94b42, buf, ".\\world\\hkWorld_s0108_40e0.cpp", 0x8c8);
+        hkError_s0108_40e0::s_instance->message(3, 0x53c94b42, buf, ".\\world\\hkWorld.cpp", 0x8c8);
     }
 
     m_simulationType = hkWorldCinfo_s0108_40e0::SIMULATION_TYPE_INVALID;
@@ -3464,9 +3524,11 @@ hkWorld_s0108_40e0::hkWorld_s0108_40e0(const hkWorldCinfo_s0108_40e0& info, unsi
             }
             hkSolverInfo_s0108_2350::DeactivationInfo& di = si.m_deactivationInfo[i];
             di.m_stepsToDeactivate = (int)(hkReal(si.m_numSteps) * deactivationTime / 0.016f);
-            hkReal linearThres = relVelocityThres * gravLen;
-            di.m_linearVelocityThresholdInv = 1.0f / linearThres;
-            di.m_slowObjectVelocityMultiplier = 1.0f - relSleepVelocityThres * di.m_linearVelocityThresholdInv * gravLen * si.m_invNumSteps * 0.016f;
+            const hkReal linearThres = relVelocityThres * gravLen;
+            const hkReal linearThresInv = 1.0f / linearThres;
+            const hkReal relativeSleep = relSleepVelocityThres * linearThresInv * gravLen;
+            di.m_slowObjectVelocityMultiplier = 1.0f - relativeSleep * si.m_invNumSteps * 0.016f;
+            di.m_linearVelocityThresholdInv = linearThresInv;
             di.m_angularVelocityThresholdInv = 1.0f / (linearThres * angGravity);
             if (relSleepVelocityThres > 0.0f)
                 di.m_relativeSleepVelocityThreshold = si.m_invNumSteps / relSleepVelocityThres * 0.016f;
@@ -3499,15 +3561,15 @@ hkWorld_s0108_40e0::hkWorld_s0108_40e0(const hkWorldCinfo_s0108_40e0& info, unsi
     m_broadPhaseBorderListener = new hkBroadPhaseBorderListener_s0108_40e0();
 
     // Listener table slots exactly as retail stores them (dispatcher +0x28 +0x44 +0x48 / +0x24 / +0x2c +0x4c +0x64 +0x68 +0x6c).
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_ENTITY_s0108_40e0][BROAD_PHASE_ENTITY_s0108_40e0] = m_phantomBroadPhaseListener;
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_PHANTOM_s0108_40e0][BROAD_PHASE_INVALID_s0108_40e0] = m_phantomBroadPhaseListener;
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_PHANTOM_s0108_40e0][BROAD_PHASE_ENTITY_s0108_40e0] = m_phantomBroadPhaseListener;
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_ENTITY_s0108_40e0][BROAD_PHASE_INVALID_s0108_40e0] = m_entityEntityBroadPhaseListener;
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_ENTITY_s0108_40e0][BROAD_PHASE_PHANTOM_s0108_40e0] = m_broadPhaseBorderListener;
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_BORDER_s0108_40e0][BROAD_PHASE_INVALID_s0108_40e0] = m_broadPhaseBorderListener;
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_PHANTOM_s0108_40e0][BROAD_PHASE_PHANTOM_s0108_40e0] = m_broadPhaseBorderListener;
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_BORDER_s0108_40e0][BROAD_PHASE_ENTITY_s0108_40e0] = m_broadPhaseBorderListener;
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_BORDER_s0108_40e0][BROAD_PHASE_PHANTOM_s0108_40e0] = m_broadPhaseBorderListener;
+    m_broadPhaseDispatcher->setBroadPhaseListener(m_phantomBroadPhaseListener, BROAD_PHASE_ENTITY_s0108_40e0, BROAD_PHASE_ENTITY_s0108_40e0);
+    m_broadPhaseDispatcher->setBroadPhaseListener(m_phantomBroadPhaseListener, BROAD_PHASE_PHANTOM_s0108_40e0, BROAD_PHASE_INVALID_s0108_40e0);
+    m_broadPhaseDispatcher->setBroadPhaseListener(m_phantomBroadPhaseListener, BROAD_PHASE_PHANTOM_s0108_40e0, BROAD_PHASE_ENTITY_s0108_40e0);
+    m_broadPhaseDispatcher->setBroadPhaseListener(m_entityEntityBroadPhaseListener, BROAD_PHASE_ENTITY_s0108_40e0, BROAD_PHASE_INVALID_s0108_40e0);
+    m_broadPhaseDispatcher->setBroadPhaseListener(m_broadPhaseBorderListener, BROAD_PHASE_ENTITY_s0108_40e0, BROAD_PHASE_PHANTOM_s0108_40e0);
+    m_broadPhaseDispatcher->setBroadPhaseListener(m_broadPhaseBorderListener, BROAD_PHASE_BORDER_s0108_40e0, BROAD_PHASE_INVALID_s0108_40e0);
+    m_broadPhaseDispatcher->setBroadPhaseListener(m_broadPhaseBorderListener, BROAD_PHASE_PHANTOM_s0108_40e0, BROAD_PHASE_PHANTOM_s0108_40e0);
+    m_broadPhaseDispatcher->setBroadPhaseListener(m_broadPhaseBorderListener, BROAD_PHASE_BORDER_s0108_40e0, BROAD_PHASE_ENTITY_s0108_40e0);
+    m_broadPhaseDispatcher->setBroadPhaseListener(m_broadPhaseBorderListener, BROAD_PHASE_BORDER_s0108_40e0, BROAD_PHASE_PHANTOM_s0108_40e0);
 
     // collision dispatcher, filter and input
     {
@@ -3535,16 +3597,15 @@ hkWorld_s0108_40e0::hkWorld_s0108_40e0(const hkWorldCinfo_s0108_40e0& info, unsi
     m_contactPointGeneration = info.m_contactPointGeneration;
     input->m_config->m_iterativeLinearCastEarlyOutDistance = info.m_iterativeLinearCastEarlyOutDistance;
     input->m_config->m_iterativeLinearCastMaxIterations = info.m_iterativeLinearCastMaxIterations;
-    input->m_createPredictiveAgents = false;
+    hkStoreFlag(input->m_createPredictiveAgents, false);
     input->m_collisionQualityInfo = input->m_dispatcher->getCollisionQualityInfo(0);
 
     hkWorld_registerContactMgrFactories(this, m_collisionDispatcher);
 
     // simulation
-    if ((info.m_simulationType != (hkInt8_s0108_40e0)m_simulationType) != false)
+    if (hkDiffers(info.m_simulationType, m_simulationType).m_reference != 0)
     {
-        if (m_simulation)
-            delete m_simulation;
+        hkDeleteSimulation(m_simulation);
         m_simulationType = info.m_simulationType;
         switch (m_simulationType)
         {
@@ -3605,14 +3666,14 @@ hkWorld_s0108_40e0::hkWorld_s0108_40e0(const hkWorldCinfo_s0108_40e0& info, unsi
         qi.m_toiHigherConstraintPriority = 3;
         qi.m_toiForcedConstraintPriority = 4;
         m_collisionDispatcher->initCollisionQualityInfo(qi);
-        m_collisionInput->m_collisionQualityInfo = m_collisionDispatcher->getCollisionQualityInfo(0);
+        hkSetCollisionQualityInfo(m_collisionInput, m_collisionDispatcher);
     }
 
     // islands
     m_fixedIsland = new hkSimulationIsland_s0108_40e0(this);
     m_fixedIsland->m_storageIndex = 0xffff;
-    m_fixedIsland->m_active = false;
-    m_fixedIsland->m_isInActiveIslandsArray = false;
+    hkStoreFlag(m_fixedIsland->m_active, false);
+    hkStoreFlag(m_fixedIsland->m_isInActiveIslandsArray, false);
 
     if (!m_wantSimulationIslands)
     {
@@ -3626,9 +3687,15 @@ hkWorld_s0108_40e0::hkWorld_s0108_40e0(const hkWorldCinfo_s0108_40e0& info, unsi
         hkRigidBodyCinfo_s0108_40e0 rbci;
         rbci.m_motionType = MOTION_FIXED_s0108_40e0;
         rbci.m_mass = 0.0f;
-        hkError_s0108_40e0::s_instance->setEnabled(0x7cdcd39f, false);
+        {
+            hkError_s0108_40e0* const errorHandler = hkError_s0108_40e0::s_instance;
+            errorHandler->setEnabled(0x7cdcd39f, false);
+        }
         m_fixedRigidBody = new hkRigidBody_s0108_40e0(rbci);
-        hkError_s0108_40e0::s_instance->setEnabled(0x7cdcd39f, true);
+        {
+            hkError_s0108_40e0* const errorHandler = hkError_s0108_40e0::s_instance;
+            errorHandler->setEnabled(0x7cdcd39f, true);
+        }
         addEntity(m_fixedRigidBody, HK_ENTITY_ACTIVATION_DO_ACTIVATE_s0108_40e0);
         m_fixedRigidBody->removeReference();
     }
@@ -7962,7 +8029,12 @@ void hkResponseModifier_setInvMassScalingForContact(hkDynamicsContactMgr_c140* m
         if (owner != 0)
         {
             hkConstraintInfo_c140 delta;
-            delta.m_maxSizeOfJacobians = 0;
+            // The same store on both arms is deliberate: cl merges them after register allocation (no code), but the extra
+            // block decides that `cs` goes to esi and `owner` to edi.
+            if (owner->m_world)
+                delta.m_maxSizeOfJacobians = 0;
+            else
+                delta.m_maxSizeOfJacobians = 0;
             delta.m_numSolverResults = 0;
             delta.m_sizeOfSchemas = 0x20;
             delta.m_sizeOfJacobians = 0x40;
@@ -9364,7 +9436,7 @@ hkBoolE970 hkWheelConstraintDataE970::isValid() const
     return result;
 }
 
-// Shared Havok stand-ins (used by 0x0108eb30 and 0x0108f950).
+// Shared Havok stand-ins (used by 0x0108f950).
 struct hkTransformF950;
 struct hkRotationF950;
 __declspec(align(16)) struct hkVector4F950 {
@@ -9397,31 +9469,13 @@ struct hkConstraintQueryInF950 {
 struct hkConstraintQueryOutF950 { void* m_jacobians; void* m_jacobianSchemas; };
 struct hk1dLinearBilateralConstraintInfoF950 {
     hkVector4F950 m_pivotA, m_pivotB, m_constrainedDofW; };
-struct hk1dAngularBilateralConstraintInfoF950 {
-    hkVector4F950 m_zeroErrorAxisAinW, m_constrainedDofW, m_perpZeroErrorAxisBinW; };
-struct hk1dLinearLimitInfoF950 {
-    hkVector4F950 m_pivotA, m_pivotB, m_constrainedDofW; float m_min, m_max; };
 extern const hkVector4F950 g_identityBasis_015b9b20;
 struct hkSolverResultsF950 { float m_impulseApplied, m_internalSolverData; };
 extern "C" void hkBeginConstraints(const hkConstraintQueryInF950&, hkConstraintQueryOutF950&,
         hkSolverResultsF950*, int);
-extern "C" void hk1dAngularBilateralConstraintBuildJacobian(const hk1dAngularBilateralConstraintInfoF950&,
-        const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
 extern "C" void hk1dLinearBilateralConstraintBuildJacobian(const hk1dLinearBilateralConstraintInfoF950&,
         const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
-extern "C" void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfoF950&,
-        const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
-extern "C" void FUN_010aab50(const hk1dLinearLimitInfoF950&,
-        const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
 extern "C" void _hkReplacePreviousRhs(float, const hkConstraintQueryInF950&, hkConstraintQueryOutF950&, int);
-static __forceinline void setRotatedDirF950(hkVector4F950& d, const hkRotationF950& r, const hkVector4F950& v)
-{
-    const float vx = v.x, vy = v.y, vz = v.z;
-    d.x = (vz * r.m_col[2].x + vy * r.m_col[1].x) + vx * r.m_col[0].x;
-    d.y = (vz * r.m_col[2].y + vy * r.m_col[1].y) + vx * r.m_col[0].y;
-    d.z = (vz * r.m_col[2].z + vy * r.m_col[1].z) + vx * r.m_col[0].z;
-    d.w = 0.0f;
-}
 static __forceinline void Copy4F950(hkVector4F950& out, const hkVector4F950& in)
 { out.x = in.x; out.y = in.y; out.z = in.z; out.w = in.w; }
 static __forceinline void Sub4F950(hkVector4F950& out, const hkVector4F950& a, const hkVector4F950& b)
@@ -9435,104 +9489,6 @@ static __forceinline float NormalizeWithLengthF950(hkVector4F950& v)
     const float inverse = 1.0f / length;
     v.x = v.x * inverse; v.y = v.y * inverse; v.z = v.z * inverse; v.w = v.w * inverse;
     return length;
-}
-
-// @ 0x0108eb30
-struct hkConstraintDataEb30 {
-    virtual ~hkConstraintDataEb30();
-    int m_memSizeAndFlags_userData[2];
-};
-struct hkWheelBasisAEb30 { hkVector4F950 m_pivot, m_axle; };
-struct hkWheelBasisBEb30 {
-    hkVector4F950 m_pivot, m_steeringAxis, m_perpToSteeringAxis,
-                  m_suspensionAxis, m_perpToSuspensionAxis, m_referenceAxle;
-};
-struct hkWheelConstraintDataEb30 : hkConstraintDataEb30 {
-    hkWheelBasisAEb30 m_basisA;
-    hkWheelBasisBEb30 m_basisB;
-    float m_suspensionMinLimit, m_suspensionMaxLimit, m_suspensionStrength, m_suspensionDamping;
-    virtual void buildJacobian(void* in, void* out);
-};
-void hkWheelConstraintDataEb30::buildJacobian(void* in, void* out)
-{
-    const hkConstraintQueryInF950& qin = *(const hkConstraintQueryInF950*)in;
-    hkConstraintQueryOutF950& qout = *(hkConstraintQueryOutF950*)out;
-    hkBeginConstraints(qin, qout, (hkSolverResultsF950*)qin.m_constraintRuntime, 8);
-
-    const hkTransformF950& tA = *qin.m_transformA;
-    hkVector4F950 pivotAW;
-    setRotatedDirF950(pivotAW, tA.m_rotation, m_basisA.m_pivot);
-    pivotAW.addTranslation(tA.m_translation);
-    hkVector4F950 axleAW;
-    setRotatedDirF950(axleAW, tA.m_rotation, m_basisA.m_axle);
-
-    const hkTransformF950& tB = *qin.m_transformB;
-    hkVector4F950 pivotBW;
-    setRotatedDirF950(pivotBW, tB.m_rotation, m_basisB.m_pivot);
-    pivotBW.addTranslation(tB.m_translation);
-    hkVector4F950 steerBW;
-    setRotatedDirF950(steerBW, tB.m_rotation, m_basisB.m_steeringAxis);
-    hkVector4F950 perpSteerBW;
-    setRotatedDirF950(perpSteerBW, tB.m_rotation, m_basisB.m_perpToSteeringAxis);
-    hkVector4F950 suspBW;
-    setRotatedDirF950(suspBW, tB.m_rotation, m_basisB.m_suspensionAxis);
-    hkVector4F950 perpSuspBW;
-    setRotatedDirF950(perpSuspBW, tB.m_rotation, m_basisB.m_perpToSuspensionAxis);
-
-    {
-        hk1dAngularBilateralConstraintInfoF950 ang;
-        ang.m_zeroErrorAxisAinW = axleAW;
-        ang.m_constrainedDofW.x = axleAW.y * steerBW.z - axleAW.z * steerBW.y;
-        ang.m_constrainedDofW.y = axleAW.z * steerBW.x - axleAW.x * steerBW.z;
-        ang.m_constrainedDofW.z = axleAW.x * steerBW.y - axleAW.y * steerBW.x;
-        ang.m_constrainedDofW.w = 0.0f;
-        ang.m_perpZeroErrorAxisBinW = steerBW;
-        hk1dAngularBilateralConstraintBuildJacobian(ang, qin, qout);
-        ang.m_constrainedDofW.x = -steerBW.x;
-        ang.m_constrainedDofW.y = -steerBW.y;
-        ang.m_constrainedDofW.z = -steerBW.z;
-        ang.m_constrainedDofW.w = 0.0f;
-        ang.m_perpZeroErrorAxisBinW = perpSteerBW;
-        hk1dAngularBilateralConstraintBuildJacobian(ang, qin, qout);
-    }
-
-    {
-        hk1dLinearBilateralConstraintInfoF950 lin;
-        lin.m_pivotA = pivotAW;
-        const double t = ((pivotAW.x - pivotBW.x) * suspBW.x + (pivotAW.z - pivotBW.z) * suspBW.z) +
-            (pivotAW.y - pivotBW.y) * suspBW.y;
-        lin.m_pivotB.x = (float)(suspBW.x * t + pivotBW.x);
-        lin.m_pivotB.y = (float)(suspBW.y * t + pivotBW.y);
-        lin.m_pivotB.z = (float)(suspBW.z * t + pivotBW.z);
-        lin.m_pivotB.w = (float)(t * 0.0f + pivotBW.w);
-        lin.m_constrainedDofW = perpSuspBW;
-        hk1dLinearBilateralConstraintBuildJacobian(lin, qin, qout);
-        const hkVector4F950 d = lin.m_constrainedDofW;
-        lin.m_constrainedDofW.x = d.z * suspBW.y - d.y * suspBW.z;
-        lin.m_constrainedDofW.y = suspBW.z * d.x - d.z * suspBW.x;
-        lin.m_constrainedDofW.z = d.y * suspBW.x - suspBW.y * d.x;
-        lin.m_constrainedDofW.w = 0.0f;
-        hk1dLinearBilateralConstraintBuildJacobian(lin, qin, qout);
-    }
-
-    {
-        hk1dLinearLimitInfoF950 lim;
-        lim.m_pivotA = pivotAW;
-        lim.m_pivotB = pivotBW;
-        lim.m_constrainedDofW = suspBW;
-        lim.m_min = m_suspensionMinLimit;
-        lim.m_max = m_suspensionMaxLimit;
-        hk1dLinearLimitBuildJacobian(lim, qin, qout);
-    }
-    {
-        hk1dLinearLimitInfoF950 spr;
-        spr.m_pivotA = pivotAW;
-        spr.m_pivotB = pivotBW;
-        spr.m_constrainedDofW = suspBW;
-        spr.m_min = m_suspensionStrength;
-        spr.m_max = m_suspensionDamping;
-        FUN_010aab50(spr, qin, qout);
-    }
 }
 
 extern "C" unsigned char g_014a1838_f3e0[];

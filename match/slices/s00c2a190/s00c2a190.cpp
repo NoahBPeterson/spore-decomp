@@ -6,62 +6,138 @@
 // the creature is the avatar), and when the goal is reached pops the next waypoint or stops.
 // Layouts: Spore ModAPI cCreatureBase / cLocomotiveObject / cLocomotionRequest (retail offsets
 // confirmed in the disassembly).
+// normalized_safe, OrientationTowards and SteerTowards have a body here because retail compiles them in this unit or
+// its headers: cl then knows that the locals passed to them do not escape.
 //
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 
-struct Vector3 {
+struct RwVector3 {
     float x, y, z;
-    Vector3() {}
-    Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-    float Dot(const Vector3& o) const { return x * o.x + y * o.y + z * o.z; }
-    float LengthSq() const { return x * x + y * y + z * z; }
-    bool operator==(const Vector3& o) const { return x == o.x && y == o.y && z == o.z; }
-    bool operator!=(const Vector3& o) const { return x != o.x || y != o.y || z != o.z; }
+    RwVector3() {}
+    RwVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    RwVector3(const RwVector3& v) : x(v.x), y(v.y), z(v.z) {}
 };
-inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
-inline Vector3 operator*(float s, const Vector3& a) { return Vector3(s * a.x, s * a.y, s * a.z); }
+struct cSPVector3 : public RwVector3 {
+    cSPVector3() {}
+    cSPVector3(float ax, float ay, float az) : RwVector3(ax, ay, az) {}
+    cSPVector3(const RwVector3& v) : RwVector3(v) {}
+    cSPVector3& operator=(const RwVector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+extern const cSPVector3 gSteeringZeroVector;   // 0x0168dd78
 
-extern const Vector3 kZeroVector;   // 0x0168dd78
+inline bool operator==(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+inline bool operator!=(const cSPVector3& a, const cSPVector3& b) { return !(a == b); }
+__forceinline RwVector3 operator+(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+__forceinline RwVector3 operator-(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+__forceinline RwVector3 operator*(const cSPVector3& a, float s)
+{
+    RwVector3 r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+__forceinline RwVector3 operator*(float s, const cSPVector3& a)
+{
+    RwVector3 r;
+    r.x = s * a.x;
+    r.y = s * a.y;
+    r.z = s * a.z;
+    return r;
+}
 
-// v / |v| with a tiny bias so a zero vector stays finite (inline twin of SP::normalized_safe)
-__forceinline Vector3 SafeNormalized(Vector3 v)
+__forceinline float Square(float v) { return v * v; }
+__forceinline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline float LengthSquared(const cSPVector3& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
+__forceinline float Length(const cSPVector3& a) { return sqrtf(LengthSquared(a)); }
+__forceinline float Distance(const cSPVector3& a, const cSPVector3& b) { return Length(a - b); }
+__forceinline float DistanceSquared(const cSPVector3& a, const cSPVector3& b) { return LengthSquared(a - b); }
+__forceinline cSPVector3 Normalized(cSPVector3 a)
 {
-    float inv = 1.0f / sqrtf(v.LengthSq() + 1e-8f);
-    return Vector3(v.x * inv, v.y * inv, v.z * inv);
+    cSPVector3 r(a * (1.0f / sqrtf(LengthSquared(a))));
+    return r;
 }
-__forceinline Vector3 Normalized(Vector3 v)
+// Unit vectors; the epsilon keeps a zero vector finite. DirectionOf converts to cSPVector3 first, as retail does for the goal.
+__forceinline cSPVector3 SafeNormalized(const RwVector3& a)
 {
-    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-    return Vector3(v.x * inv, v.y * inv, v.z * inv);
+    cSPVector3 r(a * (1.0f / sqrtf(LengthSquared(a) + 1e-8f)));
+    return r;
 }
+__forceinline cSPVector3 DirectionOf(const cSPVector3& a)
+{
+    cSPVector3 r(a * (1.0f / sqrtf(LengthSquared(a) + 1e-8f)));
+    return r;
+}
+__forceinline float HeightAlong(const RwVector3& up, const RwVector3& p) { return up.z * p.z + up.y * p.y + up.x * p.x; }
+__forceinline RwVector3 Reject(const cSPVector3& v, const cSPVector3& n) { return v - n * Dot(v, n); }
 
-// minss/maxss helper of the /arch:SSE modules
-inline float Clamp(float v, float lo, float hi)
+// The scaling helpers below differ in when they load the components; retail shows all three.
+__forceinline RwVector3 DividedBy(const RwVector3& a, const float& divisor) { return a * (1.0f / divisor); }
+__forceinline RwVector3 QuotientOf(const RwVector3& a, const float& divisor)
 {
-    __asm {
-        movss xmm0, v
-        maxss xmm0, lo
-        minss xmm0, hi
-        movss v, xmm0
-    }
-    return v;
+    const float scale = 1.0f / divisor;
+    const float x = a.x * scale;
+    const float y = a.y * scale;
+    const float z = a.z * scale;
+    RwVector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
 }
-inline bool IsPlayerControlled(const struct cCreatureBase* c);
+__forceinline cSPVector3 UnitFrom(const RwVector3& a, const float& length)
+{
+    cSPVector3 r(QuotientOf(a, length));
+    return r;
+}
+__forceinline RwVector3 ScaledBy(const RwVector3& a, const float& scale)
+{
+    const float x = a.x;
+    const float y = a.y;
+    const float z = a.z;
+    RwVector3 r;
+    r.x = x * scale;
+    r.y = y * scale;
+    r.z = z * scale;
+    return r;
+}
+__forceinline cSPVector3 ImpulseOver(float seconds, cSPVector3 force) { return seconds * force; }
+
 template <class T> inline const T& Min(const T& a, const T& b) { return (a < b) ? a : b; }
+template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+
+struct cSPQuaternion { float x, y, z, w; };
 
 namespace SP {
-Vector3 normalized_safe(const Vector3& v);   // 0x00449c20
+// 0x00449c20
+inline __declspec(noinline) cSPVector3 normalized_safe(const cSPVector3& v)
+{
+    const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x / length, v.y / length, v.z / length);
+}
 }
 
-extern "C" void __cdecl EA_Free(void* p);    // 0x00f47380
+void operator delete[](void* p);             // 0x00f47380
 
 struct cWaypoint {                           // 0x3c bytes, the vector element of a request
-    Vector3 dstPos;                          // +0x0
+    cSPVector3 dstPos;                          // +0x0
     float goalStopDistance;                  // +0xc
     uint32_t data[11];
 };
@@ -74,9 +150,11 @@ struct cWaypointVector {                     // eastl::vector<cWaypoint>
     ~cWaypointVector()
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EA_Free(mpBegin);
+            operator delete[](mpBegin);
     }
     bool empty() const { return mpBegin == mpEnd; }
+    cWaypoint& front() { return *mpBegin; }
+    cWaypoint* begin() { return mpBegin; }
     cWaypoint* erase(cWaypoint* it);         // 0x00b47520
 };
 
@@ -84,7 +162,7 @@ struct cLocomotionRequest {                  // size 0x74
     cLocomotionRequest();                    // 0x00ac9850
     cWaypointVector mWaypoints;              // +0x0
     cWaypoint mCurrent;                      // +0x14 (dstPos, goalStopDistance, ...)
-    Vector3 field_50;                        // +0x50
+    cSPVector3 field_50;                        // +0x50
     int field_5C;                            // +0x5c
     float acceptableStopDistance;            // +0x60
     float facingThreshold;                   // +0x64
@@ -98,11 +176,14 @@ public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
-    virtual const Vector3& GetPosition();                       // +0x2c
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual const cSPVector3& GetPosition();                       // +0x2c
+    virtual const cSPQuaternion& GetOrientation();                // +0x30
+    virtual void v34(); virtual void v38(); virtual void SetOrientation(const cSPQuaternion& q);        // +0x3c
+   
+    virtual void v40(); virtual void v44(); virtual bool SnapsToOrientation();                          // +0x48 (name guessed)
+    virtual void v4c();
     virtual void v50(); virtual void v54(); virtual void v58();
-    virtual Vector3 GetDirection();                             // +0x5c
+    virtual cSPVector3 GetDirection();                             // +0x5c
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
     virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
     virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
@@ -118,9 +199,9 @@ public:
 
     cLocomotionRequest* GetLocomotionRequest();                 // 0x00c41ec0
     bool IsNearGoal();                                          // 0x00c42e20
-    const Vector3& GetVelocity();                               // 0x00d20610
-    Vector3 GetSteeringVelocity();                              // 0x00c44080
-    void ApplyImpulse(const Vector3& impulse, bool b);          // 0x00c446d0
+    const cSPVector3& GetVelocity();                               // 0x00d20610
+    cSPVector3 ExecuteSteeringFunctions();                      // 0x00c44080
+    void AddImpulse(const cSPVector3& impulse, bool front);     // 0x00c446d0
 };
 
 struct cAnimLocomotion { void SetHeightAboveGround(float h); };   // 0x009ce740
@@ -148,18 +229,21 @@ struct cCreatureBase {
     bool field_B5C;                           // +0xb5c
     uint8_t padb5d[0xf90 - 0xb5d];
     bool field_F90;                           // +0xf90
+
+    int GetSimulationLOD();                   // 0x00c0c2f0
 };
 
 inline bool IsPlayerControlled(const cCreatureBase* c) { return (c->mGeneralFlags >> 9) & 1; }
 struct cPlanetModel {
-    float GetGravity();                                   // 0x00b7e490
-    Vector3 GetSurfacePoint(const Vector3& pos);          // 0x00b81630
+    float GetGravityConstant();                                               // 0x00b7e490
+    cSPVector3 DirectionToSurfaceOrWaterPosition(const cSPVector3& direction);   // 0x00b81630
+    void BuildSurfaceOrientation(cSPQuaternion& result, const cSPVector3& position, const cSPVector3& facing);   // 0x00b7f250
 };
 
-struct cGameTimeManager { uint64_t GetGameTimeMS(); };    // 0x00b316c0
+struct cGameTimeManager { uint64_t GetTimeAtStartOfFrame(); };    // 0x00b316c0
 
 struct cViewer {
-    void GetCameraLocationInfo(void* a, Vector3* position, void* b, void* c);   // 0x007c3d30
+    void GetCameraLocationInfo(void* a, cSPVector3* position, void* b, void* c);   // 0x007c3d30
 };
 struct cRenderer {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -183,31 +267,87 @@ cGameTimeManager* GameTimeManager();         // 0x00b3d380
 cGameNounManager* NounManager();             // 0x00b3d300
 cApp* App();                                 // 0x0067dd10
 }
-namespace cUIBanningContent { bool StartBanMode(int mode); }   // 0x008d2fb0
+extern "C" bool IsMouseButtonDown(unsigned code);   // 0x008d2fb0
 
-float SteerTowards(cCreatureBase* creature, Vector3* direction, const Vector3* target, float dt,
-                   float speed, float turnRate, bool playerControlled);   // 0x00c29b10
+cSPVector3 RotateVector(const cSPVector3& v, const cSPQuaternion& q);                  // 0x0059aed0
+cSPQuaternion Slerp(const cSPQuaternion& from, const cSPQuaternion& to, float t);      // 0x005b2500
+bool IsValidQuaternion(const cSPQuaternion& q);                                        // 0x00b3d550
+extern const cSPVector3 kForward;          // 0x0168de1c
+extern bool gPlayerTurnsFast;              // 0x01572480
+
+// 0x00c293f0
+// The orientation on the planet's surface that faces `target`; the present one when it is already there.
+inline __declspec(noinline) cSPQuaternion OrientationTowards(cLocomotiveObject& body, const cSPVector3& target)
+{
+    if (LengthSquared(target) > 0.0f) {
+        const cSPVector3& position = body.GetPosition();
+        cSPVector3 toTarget = target - position;
+        const float distance = Length(toTarget);
+        if (distance > 1.52587890625e-05f) {
+            cSPQuaternion result;
+            SP::PlanetModel()->BuildSurfaceOrientation(result, position, toTarget * (1.0f / distance));
+            return result;
+        }
+    }
+    return body.GetOrientation();
+}
+
+// 0x00c29b10
+// Turns the creature towards `target` by at most turnRate * dt (twice that for small angles or for the player) and returns
+// its speed scaled by how far it already faces `direction`.  At a low level of detail it may turn at once.
+inline __declspec(noinline) float SteerTowards(cCreatureBase* creature, cSPVector3* direction, const cSPVector3* target, float dt,
+                                               float speed, float turnRate, bool playerControlled)
+{
+    cLocomotiveObject& body = creature->mLocomotion;
+    cSPQuaternion rotation = OrientationTowards(body, *target);
+    if (!body.SnapsToOrientation() && (unsigned)creature->GetSimulationLOD() <= 1) {
+        body.SetOrientation(rotation);
+        return speed;
+    }
+    const float facing = Max(-1.0f, Min(1.0f, Dot(*direction, RotateVector(kForward, rotation))));
+    const float angle = (float)acos(facing);
+    if (angle > 0.0f) {
+        float t = dt * turnRate;
+        if ((gPlayerTurnsFast && playerControlled) || angle <= 0.5f)
+            t *= 2.0f;
+        else
+            t /= angle;
+        rotation = Slerp(body.GetOrientation(), rotation, Min(1.0f, t));
+        if (IsValidQuaternion(rotation))
+            body.SetOrientation(rotation);
+    }
+    return speed * Max(0.0f, facing);
+}
 
 extern float gFallingSpeedThreshold;       // 0x01582fc0 (10.0)
+extern float gAccelerationRate;            // 0x01572488 (2.0)
+extern float gHoverBobHeight;              // 0x0157248c (0.05)
+extern float gHoverBobRate;                // 0x01572490 (0.5)
 extern bool gPlayerSteerActive;            // 0x0169e381
 extern bool gPlayerSteerFaceMove;          // 0x0169e37f
-extern Vector3 gPlayerSteerDirection;      // 0x0169e388
+extern cSPVector3 gPlayerSteerDirection;      // 0x0169e388
 
 struct cMoveState {
-    Vector3 velocity;                      // +0x0
+    cSPVector3 velocity;                      // +0x0
     float pad;                             // +0xc
     float dt;                              // +0x10
 };
 
+enum { kRightMouseButton = 0x3ea };
+
+// @ 0x00c2a190
 void UpdateCreatureMoveVelocity(cMoveState* state, cCreatureBase* creature)
 {
+    float px, py, pz;   // position components, for its length here and again at the goal
     SP::GetCurrentGameMode();
     cPlanetModel* planet = SP::PlanetModel();
-    float gravity = planet->GetGravity();
+    float gravity = planet->GetGravityConstant();
     bool playerControlled = IsPlayerControlled(creature);
     cLocomotiveObject* loco = &creature->mLocomotion;
-    const Vector3& pos = loco->GetPosition();
-    Vector3 up = SafeNormalized(pos);
+    const cSPVector3& pos = loco->GetPosition();
+
+    const float lengthSquared = Square(pz = pos.z) + Square(py = pos.y) + Square(px = pos.x);
+    cSPVector3 up = UnitFrom(pos, sqrtf(lengthSquared + 1e-8f));
 
     cLocomotionRequest* request = loco->GetLocomotionRequest();
     bool hasGoal = request->field_5C != 0;
@@ -219,39 +359,32 @@ void UpdateCreatureMoveVelocity(cMoveState* state, cCreatureBase* creature)
     bool canFly = creature->mpSpeciesProfile->mCanFly > 0 || creature->mpSpeciesProfile->mFlySpeed > 0.0f;
 
     state->velocity = loco->GetVelocity();
-    Vector3 surface = planet->GetSurfacePoint(pos);
-    Vector3 h = surface - pos;
-    creature->mpAnimatedCreature->mpWorld->mLocomotion.SetHeightAboveGround(sqrtf(h.LengthSq()));
+    cSPVector3 surface = planet->DirectionToSurfaceOrWaterPosition(pos);
+    creature->mpAnimatedCreature->mpWorld->mLocomotion.SetHeightAboveGround(Distance(surface, pos));
     float distToGoal;
     if (hasGoal) {
-        Vector3 g = surface - request->mCurrent.dstPos;
-        distToGoal = sqrtf(g.LengthSq());
+        cSPVector3 toGoal = surface - request->mCurrent.dstPos;
+        distToGoal = sqrtf(LengthSquared(toGoal));
     } else {
         distToGoal = 0.0f;
     }
 
     // split the velocity along the planet normal
-    Vector3 velocity = state->velocity;
-    float vdot = velocity.Dot(up);
+    const cSPVector3& velocity = state->velocity;
+    float vdot = Dot(up, velocity);
     bool falling = vdot < 0.0f;
-    Vector3 vertical = up * vdot;
-    Vector3 finalVertical = vertical;
-    Vector3 horizontal = velocity - vertical;
-    float horizontalSq = horizontal.LengthSq();
+    cSPVector3 horizontal;
+    cSPVector3 vertical = up * vdot;
+    cSPVector3 finalVertical = vertical;
+    horizontal = velocity - vertical;
+    float horizontalSq = LengthSquared(horizontal);
     float horizontalSpeed = sqrtf(horizontalSq);
-    Vector3 direction = loco->GetDirection();
+    cSPVector3 direction = loco->GetDirection();
 
-    float approach = Clamp(10.0f / (distToGoal + 10.0f), 0.0f, 1.0f);
+    float approach = SseClamp(10.0f / (distToGoal + 10.0f), 0.0f, 1.0f);
     float turnFactor = approach * 0.25f + 0.75f;
 
-    bool arrived;
-    if (hasGoal) {
-        Vector3 g = surface - request->mCurrent.dstPos;
-        arrived = stopDistance * stopDistance > g.LengthSq();
-    } else {
-        arrived = true;
-    }
-
+    bool arrived = !hasGoal || DistanceSquared(surface, request->mCurrent.dstPos) < stopDistance * stopDistance;
     float climbSpeed = falling ? creature->mpSpeciesProfile->mFallSpeed : 0.0f;
     if (!playerControlled && arrived && done && request->mWaypoints.empty())
         climbSpeed = 0.0f;
@@ -260,61 +393,60 @@ void UpdateCreatureMoveVelocity(cMoveState* state, cCreatureBase* creature)
         climbSpeed = 0.0f;
         float bob = 0.0f;
         if (creature->field_F90) {
-            float seconds = (float)SP::GameTimeManager()->GetGameTimeMS() * 0.001f;
-            bob = cosf(seconds * 0.5f) * 0.5f * 0.05f;
+            float seconds = (float)SP::GameTimeManager()->GetTimeAtStartOfFrame() * 0.001f;
+            bob = gHoverBobHeight * (cosf(seconds * gHoverBobRate) * gHoverBobRate);
         }
-        Vector3 impulse = state->dt * (up * (bob - gravity));
-        loco->ApplyImpulse(impulse, false);
+        cSPVector3 impulse = ImpulseOver(state->dt, ScaledBy(up, bob - gravity));
+        loco->AddImpulse(impulse, false);
     }
-    Vector3 climb = up * (state->dt * climbSpeed);
+    float climbDistance = state->dt * climbSpeed;
+    cSPVector3 climb = up * climbDistance;
 
     // steering direction in the tangent plane
-    Vector3 steer = loco->GetSteeringVelocity();
-    Vector3 tangent = steer - up * steer.Dot(up);
-    Vector3 heading;
-    if (tangent == kZeroVector)
-        heading = SafeNormalized(horizontal);
+    cSPVector3 steer = loco->ExecuteSteeringFunctions();
+    cSPVector3 tangent = Reject(steer, up);
+    if (tangent == gSteeringZeroVector)
+        horizontal = SafeNormalized(horizontal);
     else
-        heading = SafeNormalized(tangent);
-    Vector3 newVelocity = state->velocity;
-    Vector3 target = pos + direction;
-
+        horizontal = SafeNormalized(tangent);
+    {
+    cSPVector3 newVelocity = velocity;
+    cSPVector3 target = pos + direction;
+    float speed = horizontalSpeed;
     float threshold;
     if (canFly && falling)
         threshold = gFallingSpeedThreshold;
     else
         threshold = loco->GetStandardSpeed() * 0.2f;
-    float speed = horizontalSpeed;
     if (threshold > horizontalSpeed) {
-        float k = state->dt * 2.0f;
+        float k = state->dt * gAccelerationRate;
         float one = 1.0f;
         speed = (threshold - horizontalSpeed) * Min(k, one) + horizontalSpeed;
     }
 
     if (playerControlled && gPlayerSteerActive) {
-        Vector3 steerDir = gPlayerSteerDirection;
         if (gPlayerSteerFaceMove) {
-            if (direction.Dot(steerDir) > 0.0f)
-                target = pos + steerDir;
+            if (Dot(direction, gPlayerSteerDirection) > 0.0f)
+                target = pos + gPlayerSteerDirection;
             else
-                target = pos - steerDir;
+                target = pos - gPlayerSteerDirection;
         }
-        newVelocity = SafeNormalized(steerDir) * speed + vertical;
-        Vector3 seek = target;
-        if (IsPlayerControlled(creature) && cUIBanningContent::StartBanMode(0x3ea)) {
+        newVelocity = SafeNormalized(gPlayerSteerDirection) * speed + vertical;
+        cSPVector3 seek(target);
+        if (IsPlayerControlled(creature) && IsMouseButtonDown(kRightMouseButton)) {
             cCreatureBase* avatar = SP::NounManager()->GetAvatar();
             cViewer* viewer = SP::App()->GetRenderer()->GetViewer();
-            Vector3 cameraPos;
+            cSPVector3 cameraPos;
             viewer->GetCameraLocationInfo(0, &cameraPos, 0, 0);
-            Vector3 avatarUp = SP::normalized_safe(avatar->mLocomotion.GetPosition());
-            avatarUp = cameraPos - avatarUp * avatarUp.Dot(cameraPos);
-            Vector3 toCamera = SP::normalized_safe(avatarUp);
-            seek = toCamera + pos;
+            cSPVector3 avatarUp = SP::normalized_safe(avatar->mLocomotion.GetPosition());
+            cSPVector3 side = cameraPos - avatarUp * HeightAlong(avatarUp, cameraPos);
+            cameraPos = SP::normalized_safe(side);
+            seek = pos + cameraPos;
         }
         SteerTowards(creature, &direction, &seek, state->dt, speed, turnFactor * turnScale,
                      IsPlayerControlled(creature));
     } else if (hasGoal) {
-        target = pos + heading;
+        target = pos + horizontal;
         SteerTowards(creature, &direction, &target, state->dt, speed, turnFactor * turnScale,
                      IsPlayerControlled(creature));
         newVelocity = direction * speed + vertical;
@@ -324,23 +456,27 @@ void UpdateCreatureMoveVelocity(cMoveState* state, cCreatureBase* creature)
     if (!hasGoal)
         return;
     if (!done) {
-        Vector3 toGoal = SafeNormalized(target - request->mCurrent.dstPos);
-        Vector3 n = Normalized(pos);
-        Vector3 t = toGoal - n * n.Dot(toGoal);
-        if (t != kZeroVector)
+        cSPVector3 toGoal = DirectionOf(target - request->mCurrent.dstPos);
+        px = pos.x;
+        py = pos.y;
+        pz = pos.z;
+        cSPVector3 n = DividedBy(pos, sqrtf(px * px + py * py + pz * pz));
+        const cSPVector3 t = Reject(toGoal, n);
+        if (t != gSteeringZeroVector)
             toGoal = Normalized(t);
-        done = toGoal.Dot(direction) > request->facingThreshold;
+        done = Dot(toGoal, direction) > request->facingThreshold;
     }
     if (!arrived)
         return;
-    if (!request->mWaypoints.empty()) {
-        request->mCurrent = *request->mWaypoints.mpBegin;
-        request->mWaypoints.erase(request->mWaypoints.mpBegin);
-        return;
+    if (request->mWaypoints.empty()) {
+        if (!done)
+            return;
+        loco->SetLocomotionRequest(cLocomotionRequest());
+        loco->SetDesiredSpeed(0.0f, 1);
+        state->velocity = finalVertical;
+    } else {
+        request->mCurrent = request->mWaypoints.front();
+        request->mWaypoints.erase(request->mWaypoints.begin());
     }
-    if (!done)
-        return;
-    loco->SetLocomotionRequest(cLocomotionRequest());
-    loco->SetDesiredSpeed(0.0f, 1);
-    state->velocity = finalVertical;
+    }
 }

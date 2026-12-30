@@ -78,11 +78,6 @@ struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
 struct GObj {  // defined in SPGonzago/SPLinkMissingB.cpp
     PtrList* FUN_00c420d0();  // 0x00c420d0
 };
-namespace SP {
-struct cTribe_s00c8_fbb0 {  // defined in SPGonzago/SPTribe.cpp
-    SP::tVec3* GetClosestWater();  // 0x00c8fe20
-    void* GetChieftain();  // 0x00c8fd30
-}; }
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void NoOp();  // 0x00c2e4e0

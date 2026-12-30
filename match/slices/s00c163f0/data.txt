@@ -1,0 +1,2 @@
+0168d964 gUpdateGraphicsIdentity
+0168d988 gUpdateGraphicsZeroVector

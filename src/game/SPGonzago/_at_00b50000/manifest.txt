@@ -152,3 +152,5 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b56fe0@@YGXPAUContactPair@@_NPAUContactSource@@@Z  00b56fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?UnregisterCell@@YAXPAXH@Z  00b530e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b5e3f0@C_00b5e3f0_b5f040@@QAEXI@Z  00b5e3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?Resize@cPoolHolderA@@QAEXI@Z  00b5d220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?RebuildStaticCollision@@YAXXZ  00b5a750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

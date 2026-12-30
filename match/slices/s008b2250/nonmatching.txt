@@ -1,1 +1,0 @@
-008b2250  927  complete but not byte-exact: register-ABI (this=edi, eax=ctx, edx=char-ctx); packed bitmap selector decode + allocator-hook path; size 642 vs 988; equiv UNSUPPORTED 0/400 (fault read=400)

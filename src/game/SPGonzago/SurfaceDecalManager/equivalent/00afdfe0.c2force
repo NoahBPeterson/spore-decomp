@@ -1,0 +1,5 @@
+# 0x00afdfe0: c2's choices that make cl 15.00 build retail's bytes from SurfaceDecalManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?EmitRing@cSurfaceDecal@@QAEXM@Z local1299 xmm2
+reg ?EmitRing@cSurfaceDecal@@QAEXM@Z local1301 xmm3
+reg ?EmitRing@cSurfaceDecal@@QAEXM@Z local1303 xmm4

@@ -10,7 +10,6 @@
 
 008cae30 425 diff; complete; snap the stroke glyph's y then x coordinates to the pixel grid; the 5th argument (the stroke width) is passed in EAX by the retail caller and the routine has only four stack parameters, so the standalone five-parameter form shifts the frame and re-schedules the used[128] clear plus both passes (size 528 vs 567); equiv UNSUPPORTED (original reads eax at entry but our declaration passes nothing there -- custom/LTCG register ABI)
 
-008cb070 261 diff; complete; stroke a whole glyph into a freshly allocated GlyphClass; the internal call to glyph_StrokeCtr needs the source glyph in EDI, which the standalone form cannot arrange, and the contourCount*2 / spBuffer-vs-alloc block is materialised with a different 16-bit/32-bit split (size 312 vs 311); equiv UNSUPPORTED (0/400 inputs valid: fault=215, import:longjmp=109, fault(write)=73)
 
 
 

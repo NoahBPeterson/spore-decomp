@@ -65,3 +65,4 @@
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ReadResponseData@HTTPClientImpl@@QAE_JPAURetailWorkerThreadInfo@@IID@Z  00942690  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ReadChunkedResponseData@HTTPClientImpl@@QAE_JPAURetailWorkerThreadInfo@@@Z  009428b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?DoJobUpdate@HTTPClient@Internet@EA@@QAE_NAAUJob@123@_J1AA_J@Z  00942530  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ??0HTTPClientCtor_s00943f60@Internet@EA@@QAE@XZ  00943f60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

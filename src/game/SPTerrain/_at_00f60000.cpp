@@ -1,3 +1,4 @@
+#include "SP/cPropertyList.h"
 #include <intrin.h>
 // src/game/SPTerrain/_at_00f60000.cpp -- migrated from slice(s) s00f6df40, s00f6c940, s00f66f80, s00f66050, s00f63a50 by tools/migrate/rewrite.py
 // Object file: SPTerrain/_at_00f60000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -2275,17 +2276,11 @@ void cParticleEffect_s00f61b40::Create(cEffectsWorld_s00f61b40* world, cIEffects
 }
 
 // @ 0x00f62b70
-// Constructor-shaped: original returns `this` in eax, so a non-void return keeps it live.
-unsigned __fastcall FUN_00f62b70(int* p) {
-    ((float*)p)[1] = 0.1f;
-    _ReadWriteBarrier();
-    ((float*)p)[2] = kMaxFloat;
-    p[0] = 0;
-    ((float*)p)[3] = 1.0f;
-    p[0xe] = 0;
-    p[4] = 0; p[5] = 0; p[6] = 0; p[7] = 0; p[8] = 0; p[9] = 0;
-    p[10] = 0; p[0xb] = 0; p[0xc] = 0; p[0xd] = 0;
-    return (unsigned)(size_t)p;
+SP::cTerrainDistributeInfo::cTypeInfo::cTypeInfo()
+    : mMinEmitMap(0.1f), mMaxEmitMap(kMaxFloat), mSpriteScale(1.0f), mModCount(0)
+{
+    for (int i = 0; i < 5; ++i)
+        mResourceIDs[i] = 0;
 }
 
 // @ 0x00f63da0

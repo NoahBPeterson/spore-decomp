@@ -1,0 +1,7 @@
+# 0x008b0920: c2's choices that make cl 15.00 build retail's bytes from pfrread.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+unspill _ReadPFRPointSet flags#4
+reg _ReadPFRPointSet flags#1 edx
+scratch _ReadPFRPointSet t816 esi
+order _ReadPFRPointSet 33 2 < 1
+order _ReadPFRPointSet 0 14 < 9

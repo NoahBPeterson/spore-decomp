@@ -211,107 +211,119 @@ int YUV_convert(const u8* y, const u8* u, const u8* v, int yStride, int width,
         return 1;
     if (yStride & 1)
         return 2;
+    u8* out;
     if (format == 1) {
         if (dstStride & 7)
             return 3;
+        out = dst;
         if ((int)dst & 7) {
             if ((int)dst & 3)
                 return 4;
-            dst += 4;
+            out = dst + 4;
+            width--;
         }
     } else {
         if (dstStride & 3)
             return 3;
+        out = dst;
         if ((int)dst & 3) {
             if ((int)dst & 1)
                 return 4;
-            dst += 2;
+            out = dst + 2;
+            width--;
         }
     }
-    int w = width & ~1;
-    if (format == 7 && w > 0x400)
+    width &= ~1;
+    if (format == 7 && width > 0x400)
         return 5;
-    if (w < 2 || height < 1)
+    if (width < 2 || height < 1)
         return 0;
-    const u8* vrow = v;
-    int bytesPerRow = (format == 0 || format == 2 || format == 3) ? w * 2 : w * 4;
-    int uStep = yStride >> 1;
-    int row;
+    const u8* yRow = y;
+    const u8* uRow = u;
+    const u8* vRow = v;
+    const int uvStride = yStride >> 1;
+    const int rowBytes = (format == 0 || format == 2 || format == 3) ? width * 2 : width * 4;
     switch (format) {
     case 0:
-        for (row = 0; row < height; row++) {
-            PackYuvPixels(y, u, vrow, (u32*)dst, (u32*)(dst + bytesPerRow));
-            y += yStride;
-            if (row & 1)
-                u += uStep;
-            vrow += yStride;
-            dst += dstStride;
+        for (int row = 0; row < height; row++) {
+            PackYuvPixels(yRow, uRow, vRow, (u32*)out, (u32*)(out + rowBytes));
+            yRow += yStride;
+            if (row & 1) {
+                uRow += uvStride;
+                vRow += uvStride;
+            }
+            out += dstStride;
         }
-        return 0;
+        break;
     case 1:
         setlut(0);
-        for (row = 0; row < height; row++) {
-            ConvertYuvToRgb555(y, u, vrow, (__m64*)dst, (__m64*)(dst + bytesPerRow));
-            y += yStride;
-            if (row & 1)
-                u += uStep;
-            vrow += yStride;
-            dst += dstStride;
+        for (int row = 0; row < height; row++) {
+            ConvertYuvToRgb555(yRow, uRow, vRow, out, out + rowBytes);
+            yRow += yStride;
+            if (row & 1) {
+                uRow += uvStride;
+                vRow += uvStride;
+            }
+            out += dstStride;
         }
         _mm_empty();
-        return 0;
+        break;
     case 2:
     case 3:
         setdepth(format & 1);
-        for (row = 0; row < height; row++) {
-            ConvertYuvDither(y, u, vrow, (u32*)dst, (u32*)(dst + bytesPerRow));
-            y += yStride;
-            if (row & 1)
-                u += uStep;
-            g_dither.d[0] ^= g_ditherSwitch.d[0];
-            g_dither.d[1] ^= g_ditherSwitch.d[1];
-            vrow += yStride;
-            dst += dstStride;
+        for (int row = 0; row < height; row++) {
+            ConvertYuvDither(yRow, uRow, vRow, (u32*)out, (u32*)(out + rowBytes));
+            yRow += yStride;
+            if (row & 1) {
+                uRow += uvStride;
+                vRow += uvStride;
+            }
+            out += dstStride;
+            g_dither.q ^= g_ditherSwitch.q;
         }
         _mm_empty();
-        return 0;
+        break;
     case 4:
     case 5:
         setdepth(format & 1);
-        for (row = 0; row < height; row++) {
-            ConvertYuvDither2(y, u, vrow, (u32*)dst, (u32*)(dst + bytesPerRow));
-            y += yStride;
-            if (row & 1)
-                u += uStep;
-            g_dither.d[0] ^= g_ditherSwitch.d[0];
-            g_dither.d[1] ^= g_ditherSwitch.d[1];
-            vrow += yStride;
-            dst += dstStride;
+        for (int row = 0; row < height; row++) {
+            ConvertYuvDither2(yRow, uRow, vRow, (u32*)out, (u32*)(out + rowBytes));
+            yRow += yStride;
+            if (row & 1) {
+                uRow += uvStride;
+                vRow += uvStride;
+            }
+            out += dstStride;
+            g_dither.q ^= g_ditherSwitch.q;
         }
         _mm_empty();
-        return 0;
+        break;
     case 6:
     case 7: {
+        // Two output rows per source row: the previous row, then the average with the next one.
         setdepth(format & 1);
-        ConvertYuvToRgb555(y, u, vrow, (__m64*)g_convertScratch2,
-                           (__m64*)(g_convertScratch2 + bytesPerRow));
-        for (row = 0; row < height; row++) {
-            ConvertYuvToRgb555(y, u, vrow, (__m64*)g_convertScratch,
-                               (__m64*)(g_convertScratch + bytesPerRow));
-            ConvertYuv422To16((u32*)g_convertScratch, (u32*)dst, (u32*)(dst + bytesPerRow));
-            g_dither.d[0] ^= g_ditherSwitch.d[0];
-            ConvertYuv422PairTo16((u32*)g_convertScratch, (u32*)g_convertScratch2, (u32*)dst,
-                                  (u32*)(dst + bytesPerRow));
-            g_dither.d[1] ^= g_ditherSwitch.d[1];
-            g_dither.d[0] ^= g_ditherSwitch.d[0];
-            y += yStride;
-            if (row & 1)
-                u += uStep;
-            vrow += yStride;
-            dst += dstStride;
+        u8* previous = g_convertScratch2;
+        u8* current = g_convertScratch;
+        ConvertYuvToRgb555(yRow, uRow, vRow, previous, previous + rowBytes);
+        for (int row = 0; row < height; row++) {
+            ConvertYuvToRgb555(yRow, uRow, vRow, current, current + rowBytes);
+            ConvertYuv422To16((u32*)previous, (u32*)out, (u32*)(out + rowBytes));
+            out += dstStride;
+            g_dither.q ^= g_ditherSwitch.q;
+            ConvertYuv422PairTo16((u32*)previous, (u32*)current, (u32*)out, (u32*)(out + rowBytes));
+            out += dstStride;
+            g_dither.q ^= g_ditherSwitch.q;
+            yRow += yStride;
+            if (row & 1) {
+                uRow += uvStride;
+                vRow += uvStride;
+            }
+            u8* const swapped = previous;
+            previous = current;
+            current = swapped;
         }
         _mm_empty();
-        return 0;
+        break;
     }
     }
     return 0;

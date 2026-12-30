@@ -1,6 +1,0 @@
-# 0x00e5f010: c2's choices that make cl 15.00 build retail's bytes from s00e5eb20_cell.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-slot ?sCellPullToward@SP@@YAXHHM_N@Z _origin$3814 -36
-slot ?sCellPullToward@SP@@YAXHHM_N@Z _delta$3815 -24
-slot ?sCellPullToward@SP@@YAXHHM_N@Z $T4061 -24
-order ?sCellPullToward@SP@@YAXHHM_N@Z 1 7 < 3 < 9 < 12 < 6

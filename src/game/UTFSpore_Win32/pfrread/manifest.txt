@@ -30,3 +30,4 @@
 ../src/game/UTFSpore_Win32/pfrread.cpp  _PFR_GetSbits  008b3440  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?BuildPFRMetricsEtc@@YAXPAUPFRClass@@@Z  008b4f00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  _PFR_ExtractStrokes  008b2630  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  ?PFR_ExtractBitMap@@YAXPAUpfrGlyphInfoData_tag@@PAUT2KSbitsCtx@@PAUPFRClass@@DH@Z  008b2250  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00ca0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#define RW_MATH_CONSTRUCTORS    // the vector and quaternion constructors of the original (rw/math/fpu/VectorTemplates.h)
 #include "game/types.h"
 #include <new>
 
@@ -15,23 +16,70 @@ extern float kPI;                   // 0x0157D2E8
 extern float kTwoPI;                // 0x0169A3F8
 #include <math.h>
 #include "sse_helpers.h"
+#include "cSPQuaternion.h"
 #include "cSPVector3.h"
 typedef cSPVector3 Vector3;
 
-// ---- items of slice s00caded0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
+// ---- vector helpers, as retail inlines them: sums, differences and products are built component by component in a named
+// result; RW_MATH_CONSTRUCTORS (above) gives the value types the constructors that copy it ----
+typedef rw::math::fpu::Vector3Template<float, 0> VectorValue;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> QuaternionValue;
+
+inline VectorValue operator-(const Vector3& a, const Vector3& b)
+{
+    VectorValue r;
+    r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z;
+    return r;
+}
+inline VectorValue operator+(const Vector3& a, const Vector3& b)
+{
+    VectorValue r;
+    r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z;
+    return r;
+}
+inline VectorValue operator*(const VectorValue& a, float s)
+{
+    VectorValue r;
+    r.x = a.x * s; r.y = a.y * s; r.z = a.z * s;
+    return r;
+}
 inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3 Cross(const Vector3& a, const Vector3& b)
 {
-    return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    Vector3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
 }
 inline Vector3 Normalized(const Vector3& v)
 {
-    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
-    return Vector3(v.x * inv, v.y * inv, v.z * inv);
+    Vector3 r(v * (1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)));
+    return r;
 }
+// The part of v at right angles to the unit vector n.
+inline VectorValue Reject(const Vector3& v, const Vector3& n) { return v - n * Dot(v, n); }
+// The direction away from the planet's centre (the origin) at a position.
+inline Vector3 UpAt(const Vector3& position)
+{
+    const float z = position.z;
+    const float y = position.y;
+    const float x = position.x;
+    const float lengthSquared = x * x + y * y + z * z;
+    return position * (1.0f / sqrtf(lengthSquared + 1e-8f));
+}
+inline QuaternionValue operator*(const QuaternionValue& q, float s)
+{
+    QuaternionValue r;
+    r.x = q.x * s; r.y = q.y * s; r.z = q.z * s; r.w = q.w * s;
+    return r;
+}
+inline cSPQuaternion Normalized(const QuaternionValue& q)
+{
+    cSPQuaternion r = q * (1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w));
+    return r;
+}
+
 extern float kPI;                   // 0x0157D2E8
 extern float kTwoPI;                // 0x0169A3F8
 namespace SP { float AngleBetweenNormalizedVectors(const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to, const rw::math::fpu::Vector3Template<float, 0>& axis); }   // 0x006994A0
@@ -46,9 +94,6 @@ extern "C" Vector3 RotateTowards_00b0fd00(const Vector3& from, const Vector3& to
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 
-struct Quaternion_s00caf650 { float x, y, z, w; };
-struct Matrix33_s00caf650 { float m[9]; };      // three rows of three floats
-
 // ---- unnamed retail globals ----
 extern float kRotateTowardsT;       // 0x0157D2D4 (0.5)
 extern float kBankSideScale;        // 0x0157D2D8 (0.3)
@@ -56,7 +101,7 @@ extern float kMaxTurnRate;          // 0x0157D2E4 (pi/4 per second)
 extern Vector3 kLocalAxis;          // 0x0169A3EC
 
 // ---- callees ----
-Vector3 RotateByQuat_s00caf650(const Vector3& v, const Quaternion_s00caf650& q);                    // 0x0059AED0 (out pointer first)
+VectorValue RotateByQuat_s00caf650(const Vector3& v, const cSPQuaternion& q);                    // 0x0059AED0 (out pointer first)
 namespace rw { namespace math { namespace fpu {
 template <class T, int Aligned>
 QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out,
@@ -66,9 +111,9 @@ QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Ali
 struct cLocomotiveObject_s00caf650 {
     PV8 PV2 PV
     virtual const Vector3* GetPosition();                         // +0x2c
-    virtual const Quaternion_s00caf650* GetOrientation();         // +0x30
+    virtual const cSPQuaternion* GetOrientation();         // +0x30
     PV2
-    virtual void SetOrientation(const Quaternion_s00caf650& q);   // +0x3c
+    virtual void SetOrientation(const cSPQuaternion& q);   // +0x3c
     PV4 PV2 PV
     virtual Vector3 GetFacing();                                  // +0x5c
 };
@@ -130,21 +175,43 @@ struct cVarListSerializer_s00cab210 {
 }  // namespace Simulator
 // ---- items of slice s00cab210 end
 
+inline cSPQuaternion MatrixToQuaternion(const rw::math::fpu::Matrix33Template<float, 0>& m)
+{
+    QuaternionValue rotation;
+    return *rw::math::fpu::QuaternionFromMatrix33(&rotation, &m, 0.0f);
+}
+
+// Angle a brought into [-pi, pi].
+inline float WrapAngle(float a)
+{
+    float r = fmodf(a, kTwoPI);
+    if (r > kPI)
+        return r - kTwoPI;
+    if (r < -kPI)
+        return r + kTwoPI;
+    return r;
+}
+
 // @ 0x00CAF650
 void cFlyingLocomotion_s00caf650::ApplyFacing(cCreatureFlyer_s00caf650* pFlyer, const Vector3& dir, float dt)
 {
     bool soften = pFlyer->mField_F0 > 0;
     cLocomotiveObject_s00caf650* loco = &pFlyer->mLocomotion;
     Vector3 facing = loco->GetFacing();
-    Vector3 up = Normalized(*loco->GetPosition());
+    Vector3 up(UpAt(*loco->GetPosition()));
     Vector3 lateral = RotateByQuat_s00caf650(kLocalAxis, *loco->GetOrientation());
     Vector3 side = Cross(facing, up);
 
-    Vector3 tangent = Normalized(dir - up * Dot(dir, up));
-    float sideness = Dot(tangent, side);
-    Vector3 d = dir;
-    if (soften)
-        d = RotateTowards_00b0fd00(tangent, dir, kRotateTowardsT);
+    float sideness;
+    Vector3 d;
+    {
+        Vector3 tangent = Normalized(Reject(dir, up));
+        sideness = Dot(tangent, side);
+        if (soften)
+            d = RotateTowards_00b0fd00(tangent, dir, kRotateTowardsT);
+        else
+            d = dir;
+    }
 
     float bank;
     if (sideness > 0.01f)
@@ -165,37 +232,23 @@ void cFlyingLocomotion_s00caf650::ApplyFacing(cCreatureFlyer_s00caf650* pFlyer, 
     mBank = bank;
 
     float scale = soften ? kBankSideScale : 1.0f;
-    Vector3 v;
-    if (bank > 0.2f)
-        v = Normalized(side - up * scale);
-    else if (bank < -0.2f)
-        v = Normalized(side + up * scale);
-    else
-        v = side;
+    Vector3 v = bank > 0.2f ? Normalized(side - up * scale) : bank < -0.2f ? Normalized(side + up * scale) : side;
 
-    float angle = fmodf(SP::AngleBetweenNormalizedVectors(v, lateral, facing), kTwoPI);
-    if (angle > kPI)
-        angle -= kTwoPI;
-    else if (angle < -kPI)
-        angle += kTwoPI;
+    float angle = SP::AngleBetweenNormalizedVectors(v, lateral, facing);
+    angle = WrapAngle(angle);
     float maxTurn = kMaxTurnRate * dt;
     if (fabsf(angle) > maxTurn)
-        v = RotateTowards_00b0fd00(lateral, v, maxTurn / fabsf(angle));
+        v = RotateTowards_00b0fd00(lateral, Vector3(v), maxTurn / fabsf(angle));
 
-    Vector3 x = Normalized(Cross(v, d));
+    VectorValue x = Normalized(Cross(v, d));
     Vector3 y = Normalized(Cross(d, x));
-    Matrix33_s00caf650 m;
-    m.m[0] = y.x; m.m[1] = y.y; m.m[2] = y.z;
-    m.m[3] = d.x; m.m[4] = d.y; m.m[5] = d.z;
-    m.m[6] = x.x; m.m[7] = x.y; m.m[8] = x.z;
-    Quaternion_s00caf650 result;
-    const Quaternion_s00caf650& q = *(const Quaternion_s00caf650*)rw::math::fpu::QuaternionFromMatrix33<float, 0>(
-        (rw::math::fpu::QuaternionTemplate<float, 0>*)&result,
-        (rw::math::fpu::Matrix33Template<float, 0>*)&m, 0.0f);
-    float inv = 1.0f / sqrtf(q.x * q.x + q.w * q.w + q.z * q.z + q.y * q.y);
-    Quaternion_s00caf650 qn;
-    qn.x = q.x * inv; qn.y = q.y * inv; qn.z = q.z * inv; qn.w = q.w * inv;
-    loco->SetOrientation(qn);
+    rw::math::fpu::Matrix33Template<float, 0> m;
+    m.xAxis = y;
+    m.yAxis = d;
+    m.zAxis = x;
+    cSPQuaternion orientation = MatrixToQuaternion(m);
+    cSPQuaternion unit = Normalized(orientation);
+    loco->SetOrientation(unit);
 }
 
 // globals this file uses, with the values the game starts with

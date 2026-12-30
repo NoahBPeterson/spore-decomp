@@ -203,3 +203,5 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ??0ScenarioResource@@QAE@XZ  00f2e7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?Build_00f2a6a0@TutCmds_s2a490@@QAEXXZ  00f2a6a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f213f0@@YAPAUNoun@@PAUtProperties_00f213f0@@PAUtScenarioObject_00f213f0@@H@Z  00f213f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  _fn24b30  00f24b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f200c0@@YAMIH@Z  00f200c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

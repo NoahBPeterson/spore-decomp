@@ -948,33 +948,27 @@ struct Vector3_s00c3_cd60 : cSPVector3 {
     Vector3_s00c3_cd60() {}
     Vector3_s00c3_cd60(float ax, float ay, float az) { x = ax; y = ay; z = az; }
     Vector3_s00c3_cd60(const Vector3_s00c3_cd60& o) { x = o.x; y = o.y; z = o.z; }
-    Vector3_s00c3_cd60 operator*(float f) const { return Vector3_s00c3_cd60(x * f, y * f, z * f); }
-    Vector3_s00c3_cd60 operator+(const Vector3_s00c3_cd60& o) const { return Vector3_s00c3_cd60(x + o.x, y + o.y, z + o.z); }
-    Vector3_s00c3_cd60 operator-(const Vector3_s00c3_cd60& o) const { return Vector3_s00c3_cd60(x - o.x, y - o.y, z - o.z); }
-    Vector3_s00c3_cd60& operator+=(const Vector3_s00c3_cd60& o) { x += o.x; y += o.y; z += o.z; return *this; }
-    Vector3_s00c3_cd60& operator-=(const Vector3_s00c3_cd60& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
-    float Dot(const Vector3_s00c3_cd60& o) const { return x * o.x + y * o.y + z * o.z; }
-    float SquaredLength() const { return x * x + y * y + z * z; }
 };
 struct Matrix3 { float m[9]; };
-__forceinline Matrix3 Quaternion_ToMatrix(const Quaternion& q)   // 0x004a9b40
-{ Matrix3 m; ::SP::QuaternionToMatrix(*(::rw::math::fpu::Matrix33Template<float, 0>*)&m, *(const ::rw::math::fpu::QuaternionTemplate<float, 0>*)&q); return m; }
+// SP::QuaternionToMatrix (0x004a9b40) as retail calls it here: the matrix is returned by value.
+typedef Matrix3 (__cdecl *QuaternionToMatrixFn)(const Quaternion&);
+typedef ::rw::math::fpu::Matrix33Template<float, 0>& (__cdecl *QuaternionToMatrixOutFn)(::rw::math::fpu::Matrix33Template<float, 0>&, const ::rw::math::fpu::QuaternionTemplate<float, 0>&);
 struct ResourceKey {
     uint32_t instanceID, typeID, groupID;
     ResourceKey(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
 };
-struct Transform {
+struct XformMsg {
     int16_t mnFlags;            // +0x00
     int16_t mnTransformCount;   // +0x02
     Vector3_s00c3_cd60 mOffset;            // +0x04
     float   mfScale;            // +0x10
     Matrix3 mRotation;          // +0x14
-    Transform();                                // 0x434040
+    XformMsg();                                 // 0x434040
     void SetOffset(const Vector3_s00c3_cd60& v);           // 0x571d40
     void SetScale(float v) { mfScale = v; mnTransformCount++; }
     __forceinline void SetRotation(const Quaternion& q)
     {
-        mRotation = Quaternion_ToMatrix(q);
+        mRotation = ((QuaternionToMatrixFn)(QuaternionToMatrixOutFn)::SP::QuaternionToMatrix)(q);
         mnFlags |= 2;
         mnTransformCount++;
     }
@@ -987,8 +981,8 @@ class cIVisualEffect_s00c3_cd60 { public:
     virtual void Start(int hardStart) = 0;                                  // 0x08
     virtual int  Stop(int) = 0;
     virtual int  IsRunning() = 0;
-    virtual void SetRigidTransform(const Transform& t) = 0;
-    virtual void SetSourceTransform(const Transform& t) = 0;                // 0x18
+    virtual void SetRigidTransform(const XformMsg& t) = 0;
+    virtual void SetSourceTransform(const XformMsg& t) = 0;                // 0x18
     virtual void v1c() = 0; virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0;
     virtual void v2c() = 0; virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0;
     virtual void v3c() = 0; virtual bool v40() = 0;
@@ -1020,7 +1014,8 @@ namespace EA {
 template <class T> class AutoRefCount_s00c3_cd60 { public:
     T* mpObject;
     AutoRefCount_s00c3_cd60() : mpObject(0) {}
-    explicit AutoRefCount_s00c3_cd60(T* p);        // 0x61df40 (tool instance)
+    // 0x61df40 (tool instance). Out of line in retail, but the caller knows the body: it keeps the object in a register.
+    __declspec(noinline) explicit AutoRefCount_s00c3_cd60(T* p) : mpObject(p) { if (p) p->AddRef(); }
     ~AutoRefCount_s00c3_cd60() { if (mpObject) mpObject->Release(); }
     T** AsPPTypeParam();                // 0xa16f40
     T* operator->() const { return mpObject; }
@@ -1167,11 +1162,6 @@ namespace SP {
 class cStarManager_s00c3_cd60 { public: cEmpire_s00c3_cd60* GetEmpireByID(int id); };    // 0xba9370
 }
 namespace SP {
-class cGameViewManager { public:
-    int  GetAccessFlags();                                  // 0xff0420
-};
-}
-namespace SP {
 class cSPUIEventLog { public:
     uint32_t PostFeedbackEvent(uint32_t a, uint32_t b, const float* c, bool d, int e, void* f);   // 0xdd8640
 };
@@ -1213,7 +1203,7 @@ namespace SP {
 struct cMessageData {
     cMessageData(cLocomotiveObject_s00c3_cd60* obj, int);              // 0xad7a30
     ~cMessageData();                                        // 0xad7ad0
-    uint32_t pad[8];
+    uint32_t mData[12];                                     // 48 bytes: the constructor links the owner at +0x2c
 };
 }
 namespace SP {
@@ -1261,7 +1251,7 @@ namespace SP {
 extern "C" cAchievementsController* GetController_00675250() throw(...);         // 0x675250
 }
 namespace SP {
-cGameViewManager* GameViewManager();                        // 0x1015df0
+extern "C" void* GetHud();                                  // 0x01015df0, defined in SPGonzago/SPClassGetters.cpp
 }
 namespace SP {
 }
@@ -1271,6 +1261,7 @@ namespace SP {
 }
 namespace SP {
 extern "C" cMission* FUN_00b67700(int id) throw(...);                           // 0xb67700
+__forceinline cMission* AsRaidMission(int mission) { return FUN_00b67700(mission); }
 }
 namespace SP {
 }
@@ -2896,10 +2887,8 @@ struct cSPGameDataUFO_s00c37a90 {
     bool WarpToDestination();
     void SetOffset(const Vector3_s00c37a90& offset);
     void DeactivateBehaviorTree();
-    bool TestFlag(U32m flag);
     void SetFlag(U32m flag, bool value);
     void SetupAI();
-    bool TickUFOBehaviorTree(float dt, double time);
     float GetStandardSpeedForAltitude();
     float GetMaxSpeedForAltitude();
     void ExitToSpace();
@@ -3279,17 +3268,21 @@ __declspec(noinline) void cSPGameDataUFO_s00c37a90::SetupAI()
     }
 }
 
+} // namespace mig_s00c37a90
 // @ 0x00c38740
-bool cSPGameDataUFO_s00c37a90::TickUFOBehaviorTree(float dt, double time)
+bool SP::cSPGameDataUFO::TickUFOBehaviorTree(float dt, double time)
 {
-    if (mpBehaviorTreeData == 0 || mpBehaviorTreeData->mInt000 == 0) return false;
-    U32m nFlags = mpBehaviorTreeData->mFlags5fc;
-    U32m nResult = FUN_00bc9980((char*)mpBehaviorTreeData + 8, dt);
-    cBehaviorTreeData_s00c37a90* tree = mpBehaviorTreeData;
+    using namespace mig_s00c37a90;
+    cSPGameDataUFO_s00c37a90* const self = (cSPGameDataUFO_s00c37a90*)this;
+    if (self->mpBehaviorTreeData == 0 || self->mpBehaviorTreeData->mInt000 == 0) return false;
+    U32m nFlags = self->mpBehaviorTreeData->mFlags5fc;
+    U32m nResult = mig_s00c37a90::FUN_00bc9980((char*)self->mpBehaviorTreeData + 8, dt);
+    cBehaviorTreeData_s00c37a90* tree = self->mpBehaviorTreeData;
     U32m treeValue = tree->mInt5e8;
     void* motion = &tree->mMotion1d0;
-    return FUN_00bc8ff0(dt, time, tree->mInt000, this, motion, treeValue, nFlags, nResult);
+    return mig_s00c37a90::FUN_00bc8ff0(dt, time, tree->mInt000, self, motion, treeValue, nFlags, nResult);
 }
+namespace mig_s00c37a90 {
 
 // @ 0x00c387b0
 float PlanetDistanceScale(cSPVector3 v)
@@ -3332,16 +3325,19 @@ float cSPGameDataUFO_s00c37a90::GetMaxSpeedForAltitude()
     return fBase * mf6b8;
 }
 
+} // namespace mig_s00c37a90
 // @ 0x00c38990
-bool cSPGameDataUFO_s00c37a90::TestFlag(U32m flag)
+bool SP::cSPGameDataUFO::TestFlag(SP::cSPGameDataUFO::eFlags eFlag) const
 {
+    const unsigned int flag = eFlag;
     if (flag <= 10) {
         if (flag >= 10)
             return false;
-        return (mFlags7dc & (1u << (flag & 0x1f))) ? true : false;
+        return (((const mig_s00c37a90::cSPGameDataUFO_s00c37a90*)this)->mFlags7dc & (1u << (flag & 0x1f))) ? true : false;
     }
     return false;
 }
+namespace mig_s00c37a90 {
 
 // @ 0x00c389c0
 void cSPGameDataUFO_s00c37a90::SetFlag(U32m flag, bool value)
@@ -5394,8 +5390,49 @@ cSPGameDataUFO::cSPGameDataUFO()
     ((Fn423650*)&mName)->f((void*)g_wsz_UninitUfoName, (void*)(g_wsz_UninitUfoName + length));
 }
 
-// @ 0x00c3cd60
+inline cSPVector3& cSPVector3::operator=(rw::math::fpu::Vector3Template<float, 0> const& v) { x = v.x; y = v.y; z = v.z; return *this; }
+
+// 0x00436ce0: a header inline that retail keeps out of line; cl still sees that it only reads the vector passed in.
+inline __declspec(noinline) cSPVector3 Vector3_Normalize(const cSPVector3& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    const float inverse = 1.0f / sqrtf(x * x + y * y + z * z);
+    return cSPVector3(x * inverse, y * inverse, z * inverse);
+}
+
 namespace SP {
+typedef ::rw::math::fpu::Vector3Template<float, 0> HitVector;
+typedef const ResourceKey* (__fastcall *EmpireUFOKeyFn)(void* empire);
+typedef bool (__fastcall *UFOTestFn)(Ufo* ufo);
+static __forceinline float Dot(const HitVector& a, const HitVector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSPVector3 Scaled(const HitVector& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline HitVector ScaledVector(const HitVector& v, const float& scale)
+{
+    const float x = v.x * scale, y = v.y * scale, z = v.z * scale;
+    HitVector r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static __forceinline HitVector Difference(const HitVector& a, const HitVector& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    HitVector r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static __forceinline void Accumulate(HitVector& sum, HitVector v)
+{
+    const float x = sum.x + v.x, y = sum.y + v.y, z = sum.z + v.z;
+    sum.x = x;
+    sum.y = y;
+    sum.z = z;
+}
+
+// @ 0x00c3cd60
 void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, int damageType, const Vector3_s00c3_cd60& direction, cCombatant_s00c3_cd60* pAttacker)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10 && mUFOType == 0)
@@ -5449,13 +5486,12 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     }
 
     if (GetUniverseContext() == 0 && damageType != 8) {
-        Vector3_s00c3_cd60 impulse = direction * damage;
-        float lengthSq = impulse.SquaredLength();
+        cSPVector3 impulse = Scaled(direction, damage);
+        const float lengthSq = Dot(impulse, impulse);
         if (lengthSq > 1.5258789e-05f) {
-            Vector3_s00c3_cd60 up;
-            Vector3_Normalize(&up, &GetPosition());
-            impulse -= up * up.Dot(impulse) * 0.9f;
-            Vector3_Normalize(&impulse, &impulse);
+            cSPVector3 up = Vector3_Normalize(GetPosition());
+            impulse = Difference(impulse, ScaledVector(ScaledVector(up, Dot(up, impulse)), 0.9f));
+            impulse = Vector3_Normalize(impulse);
             if (mbAtDestination)
                 mbRotateTowardsDestination = false;
             float scale1 = gpUFOTuning->mImpulseScale;
@@ -5464,13 +5500,9 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
             mbAtDestination = false;
             ((SP::cSPTimer*)&mHoverTimer)->Stop();
             float length = sqrtf(lengthSq);
-            float k1 = length * scale1 + base;
-            float k2 = length * scale2 + base;
-            Vector3_s00c3_cd60 a = impulse * k1;
-            mDestination += a;
-            Vector3_s00c3_cd60 b = impulse * k2;
-            mDamageVelocity += b;
-            mOffsetDueToDamage += b;
+            Accumulate(mDestination, Scaled(impulse, length * scale1 + base));
+            Accumulate(mDamageVelocity, Scaled(impulse, length * scale2 + base));
+            Accumulate(mOffsetDueToDamage, Scaled(impulse, length * scale2 + base));
         }
     }
 
@@ -5496,11 +5528,11 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     }
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode && attackerPoliticalID == SP::GetPlayerEmpireID()) {
-        cMission* mission = FUN_00b67700(mOwnerMission);
+        cMission* mission = AsRaidMission(mOwnerMission);
         if (!mission || !mission->mbIgnoreAwareness)
         {
-            cSimulatorUniverse* universe = cSimulatorUniverse::sInstance;
-            universe->AdjustAwareness(GetPoliticalID(), 5);
+            ::SimUniverse* universe = (::SimUniverse*)cSimulatorUniverse::sInstance;
+            universe->AdjustAwareness(GetPoliticalID(), (::eAwarenessAdjustment)5);
         }
     }
 
@@ -5509,12 +5541,12 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         if (mUFOType == 0) {
             SpaceGameGet()->f5180(10);
             GetController_00675250()->SetFlags(0xd456d958, 0x10, 1);
-            if (!((cHud_s00a9_8020*)GameViewManager())->IsActive() && !((EA::ResourceMan::DatabasePackedFile*)GameViewManager())->EA::ResourceMan::DatabasePackedFile::GetAccessFlags())
+            if (!((cHud_s00a9_8020*)SP::GetHud())->IsActive() && !((EA::ResourceMan::DatabasePackedFile*)SP::GetHud())->EA::ResourceMan::DatabasePackedFile::GetAccessFlags())
                 StartPlayerDeathSequence();
             ResourceKey key1(0, 0, 0);
             ResourceKey key2(0, 0, 0);
             ResourceKey key3(0, 0, 0);
-            PostUFOEvent(0x949ace8, 0, *(const ResourceKey*)FUN_00c326b0(SP::GetPlayerEmpire(), 0), &key3, 0, 0, &key2, &key1);
+            PostUFOEvent(0x949ace8, 0, *((EmpireUFOKeyFn)FUN_00c326b0)(SP::GetPlayerEmpire()), &key3, 0, 0, &key2, &key1);
             cSimulatorUniverse::sInstance->OnPlayerDeath(attackerPoliticalID);
         }
         else {
@@ -5543,7 +5575,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                     }
                     AutoRefCount effect;
                     if (((EA::Swarm::IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x3e2cc60, 0, effect.AsPPTypeParam())) {
-                        Transform transform;
+                        XformMsg transform;
                         transform.SetOffset(GetPosition());
                         effect->SetSourceTransform(transform);
                         effect->Start(0);
@@ -5553,7 +5585,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
             }
             else if (mUFOType != 0) {
                 if (GetPoliticalID() != -1 && attackerPoliticalID != -1) {
-                    cMission* mission = FUN_00b67700(mOwnerMission);
+                    cMission* mission = AsRaidMission(mOwnerMission);
                     if (!mission || !mission->mbIgnoreAwareness)
                         SP::RelationshipManager()->RecordEvent(GetPoliticalID(), attackerPoliticalID, SP::kRESpaceDestroyUFO, 1.0f);
                     cEmpire_s00c3_cd60* empire = ((cStarManager_s00c3_cd60*)SP::StarManager())->GetEmpireByID(GetPoliticalID());
@@ -5561,7 +5593,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                         ResourceKey key1(0, 0, 0);
                         ResourceKey key2(0, 0, 0);
                         ResourceKey key3(0, 0, 0);
-                        PostUFOEvent(0xbc7c7b37, empire, *(const ResourceKey*)FUN_00c326b0(empire, 0), &key3, 0, 0, &key2, &key1);
+                        PostUFOEvent(0xbc7c7b37, empire, *((EmpireUFOKeyFn)FUN_00c326b0)(empire), &key3, 0, 0, &key2, &key1);
                     }
                 }
             }
@@ -5576,7 +5608,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                 effect->SetIntParams(6, modelIDs, 2);
                 float radius = GetBoundingRadius();
                 effect->SetFloatParams(1, &radius, 1);
-                Transform transform;
+                XformMsg transform;
                 transform.SetRotation(GetOrientation());
                 transform.SetOffset(GetPosition());
                 transform.SetScale(radius);
@@ -5591,7 +5623,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     if (SP::GetCurrentGameMode() == SP::kSpaceMode && attackerPoliticalID == SP::GetPlayerEmpireID() && destroyed)
         GetController_00675250()->AutoTest(0x2a7c313d, 1);
 
-    if (mUFOType == 0 && ::FUN_00c372c0((Ufo*)this, 0)) {
+    if (mUFOType == 0 && ((UFOTestFn)::FUN_00c372c0)((Ufo*)this)) {
         if (((SP::cSPTimer*)SP::GetMissionManager())->IsRunning()) {
             cPlanet_s00c3_cd60* planet = ((cPlanet_s00c3_cd60*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
             if (planet && !((cHashTableD*)planet)->Contains(0x6627799)) {
@@ -6027,9 +6059,26 @@ void __stdcall GetMaxHeight(cSPGameDataUFO_s0105_c8d0* o)
     pos.z *= ratio;
 }
 
+namespace mig_s0105d790 {
+struct Vector3_s0105d790;
+struct cQueryObject_s0105d790;
+struct cSteered_s0105d790;
+class cSpatialObject_s0105d790;
+class cSpaceToolUFO_s0105d790;
+class cUFOLocomotion_s0105d790 {
+public:
+    void ApplyPush(cSteered_s0105d790*, const Vector3_s0105d790&, const Vector3_s0105d790&, int); // 0x0105c9d0
+    void CollideWithObject(cSpaceToolUFO_s0105d790*, cQueryObject_s0105d790*);                     // 0x0105dc60
+    void KeepInsideObject(cSteered_s0105d790*, cSpatialObject_s0105d790*, int);                    // 0x0105d790
+};
+}
+
 // @ 0x0105c9d0
-void __stdcall FUN_0105c9d0(cSteered* o, const cSPVector3* a2, const cSPVector3* a3, float a4)
+void mig_s0105d790::cUFOLocomotion_s0105d790::ApplyPush(cSteered_s0105d790* pSteered, const Vector3_s0105d790& push, const Vector3_s0105d790& direction, int reason)
 {
+    cSteered* o = (cSteered*)pSteered;
+    const cSPVector3* a2 = (const cSPVector3*)&push;
+    const cSPVector3* a3 = (const cSPVector3*)&direction;
     const cSPVector3* c = o->mAnchor.GetPosition();
     cSPVector3 pos = o->mPos;
     float iu = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + 1e-8f);
@@ -6113,9 +6162,10 @@ void __stdcall FUN_0105c9d0(cSteered* o, const cSPVector3* a2, const cSPVector3*
     }
     ((SP::cSPTimer*)&o->mTimerB)->Restart();
     float f = o->GetFollowDist();
-    float ia = 1.0f / sqrtf(a2->z * a2->z + (a2->y * a2->y + a2->x * a2->x) + 1e-8f);
-    cSPVector3 np(o->mPos.x - (a2->x * ia) * f, o->mPos.y - (a2->y * ia) * f, o->mPos.z - (a2->z * ia) * f);
-    o->SetFollow(a4, &np);
+    const cSPVector3 offset(*a2);
+    float ia = 1.0f / sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z + 1e-8f);
+    cSPVector3 np(o->mPos.x - (offset.x * ia) * f, o->mPos.y - (offset.y * ia) * f, o->mPos.z - (offset.z * ia) * f);
+    ((UFO*)o)->func3db50((void*)reason, &np);
 }
 
 // @ 0x0105d180
@@ -6258,6 +6308,7 @@ namespace SP { extern "C" void* GetUFOKinestheticsTuning() throw(...); }
 
 // ---- migrated from slice s0105d790: cUFOLocomotion::KeepInsideObject / CollideWithObject ----
 struct PartTransform { void Invert(); };   // defined in SPBake/SPEditorBaker.cpp, 0x0040efa0
+struct Transform;
 struct SpatialObjS_s00b308f0 { void LocalToWorldTransform(Transform* out); };   // defined in SPGonzago/SPSpatialObject.cpp
 namespace mig_s0105d790 {
 
@@ -6338,20 +6389,13 @@ __forceinline Vector3_s0105d790* normalized_safe(Vector3_s0105d790* out, const V
 { return (Vector3_s0105d790*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)out, (const ::rw::math::fpu::Vector3Template<float, 0>*)v); }
 __forceinline bool RayBoxHit(const Vector3_s0105d790* o, const Vector3_s0105d790* d, const float* box, float* t)   // 0x00698880
 { return ::SP::RayIntersectsBox(*(const ::rw::math::fpu::Vector3Template<float, 0>*)o, *(const ::rw::math::fpu::Vector3Template<float, 0>*)d, *(const cSPBoundingBox*)box, t); }
-extern const float kMinSpeed_s0105d790;                                                                               // 0x015b8df8
+extern const float kMinSpeed_015b8df8;                                                                               // 0x015b8df8
 static __forceinline Vector3_s0105d790 Unit(const Vector3_s0105d790& v)
 {
     const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
     return Vector3_s0105d790(v.x * s, v.y * s, v.z * s);
 }
 inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
-
-class cUFOLocomotion_s0105d790 {
-public:
-    void ApplyPush(cSteered_s0105d790*, const Vector3_s0105d790&, const Vector3_s0105d790&, int); // 0x0105c9d0
-    void CollideWithObject(cSpaceToolUFO_s0105d790*, cQueryObject_s0105d790*);                     // 0x0105dc60
-    void KeepInsideObject(cSteered_s0105d790*, cSpatialObject_s0105d790*, int);                    // 0x0105d790
-};
 
 static __forceinline void Set(RwVector3& to, const RwVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
 static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
@@ -6436,78 +6480,85 @@ void cUFOLocomotion_s0105d790::KeepInsideObject(cSteered_s0105d790* pSteered, cS
 // @ 0x0105dc60
 void cUFOLocomotion_s0105d790::CollideWithObject(cSpaceToolUFO_s0105d790* pUFO, cQueryObject_s0105d790* pObject)
 {
-    const Vector3_s0105d790& pos = pUFO->mPos;
-    Vector3_s0105d790 dir = Unit(pos);
-    Vector3_s0105d790 t = dir;
-    const float ufoRadius = pUFO->GetRadius();
-    const cBoundingBox_s0105d790* const pBox = pUFO->mSpatial.GetBoundingBox();
-    float halfHeight, halfWidth;
-    {
-        const Vector3_s0105d790 size = pBox->mMax - pBox->mMin;
-        halfHeight = size.z * 0.5f;
-        halfWidth = Larger(size.y, size.x) * 0.5f;
-    }
-    const Vector3_s0105d790& seg = pObject->mSegment;
-    int kind = 1;
-    const float extent = seg.Length() + pObject->mfExtend;
-    const Vector3_s0105d790 end = seg.Normalized() * extent;
-    const Vector3_s0105d790 mid = (seg + end) * 0.5f;
-    const float reachA = pObject->mfRadiusB + ufoRadius;
-    const float dist = PointSegmentDistanceKind(&pos, &mid, &end, &kind);
-    float depth;
-    if (reachA > dist) {
-        if (kind == 2) {
-            if (!(halfHeight > dist)) return;
-            depth = halfHeight - dist;
-            Vector3_s0105d790 offset;
-            offset = pos - end;
-            Vector3_s0105d790 axis;
-            *(RawVec_s0105d790*)&dir = *(const RawVec_s0105d790*)normalized_safe(&axis, &offset);
-        } else {
-            const float reachB = pObject->mfRadiusB + halfWidth;
-            if (!(reachB > dist)) return;
-            const float d = (end.x - pos.x) * dir.x + ((end.y - pos.y) * dir.y + (end.z - pos.z) * dir.z) + halfHeight;
-            if (d > 0.0f && d < reachB - dist) {
-                dir = t;
-                depth = d;
-            } else {
-                depth = reachB - dist;
-                const Vector3_s0105d790 offset = pos - mid;
-                const float k = offset.x * dir.x + offset.z * dir.z + offset.y * dir.y;
-                const Vector3_s0105d790 level = offset - dir * k;
-                Vector3_s0105d790 axis;
-                *(RawVec_s0105d790*)&dir = *(const RawVec_s0105d790*)normalized_safe(&axis, &level);
-            }
-        }
+  typedef cSPVector3 V;
+  struct H {
+    static __forceinline RwVector3 SubR(const RwVector3& a, const RwVector3& b) { return V(a.x - b.x, a.y - b.y, a.z - b.z); }
+    static __forceinline V Unit(const RwVector3& v) { const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); return V(v.x * s, v.y * s, v.z * s); }
+    static __forceinline V UnitP(const RwVector3& v) { const float xx = v.x * v.x; const float yy = v.y * v.y; const float zz = v.z * v.z; const float s = 1.0f / sqrtf(xx + yy + zz); return V(v.x * s, v.y * s, v.z * s); }
+    static __forceinline V Add(const RwVector3& a, const RwVector3& b) { return V(a.x + b.x, a.y + b.y, a.z + b.z); }
+    static __forceinline V Sub(const RwVector3& a, const RwVector3& b) { return V(a.x - b.x, a.y - b.y, a.z - b.z); }
+    static __forceinline V Mul(const RwVector3& a, float s) { return V(a.x * s, a.y * s, a.z * s); }
+    static __forceinline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.z * b.z + a.y * b.y; }
+    static __forceinline float Len(const RwVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+    static __forceinline RwVector3 Norm(const RwVector3& v) { return Mul(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+    static __forceinline void Set(RwVector3& to, const RwVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+    static __forceinline V MulV(const RwVector3& a, float s) { return V(a.x * s, a.y * s, a.z * s); }
+    static __forceinline float Dist(const RwVector3& p, const RwVector3& a, const RwVector3& b, int& k) { return ::SP::DistanceToLine(p, a, b, k); }
+    static __forceinline float Dist(const RwVector3& p, const RwVector3& a, const RwVector3& b) { return ::SP::DistanceToLine(p, a, b); }
+  };
+  V dir(H::UnitP((const V&)pUFO->mPos));
+  const V t(dir);
+  const float ufoRadius = pUFO->GetRadius();
+  const cBoundingBox_s0105d790* const pBox = pUFO->mSpatial.GetBoundingBox();
+  const V size(H::Sub((const V&)pBox->mMax, (const V&)pBox->mMin));
+  const V& pos = (const V&)pUFO->mPos;
+  const float halfHeight = size.z * 0.5f;
+  const float halfWidth = Larger(size.y, size.x) * 0.5f;
+  const float& radiusB = pObject->mfRadiusB;
+  const V& seg = (const V&)pObject->mSegment;
+  int kind = 1;
+  const float extent = H::Len(seg) + pObject->mfExtend;
+  const V end(H::Mul(H::Unit(seg), extent));
+  const V mid(H::Mul(H::Add(seg, end), 0.5f));
+  const float reachA = radiusB + ufoRadius;
+  const float dist = H::Dist(pos, mid, end, kind);
+  float depth;
+  if (reachA > dist) {
+    if (kind == 2) {
+      if (!(halfHeight > dist)) return;
+      depth = halfHeight - dist;
+      const V offset(H::SubR(pos, end));
+      V axis;
+      dir = *(const V*)::SP::normalized_safe(&axis, &offset);
     } else {
-        const float reachC = pObject->mfRadiusA + halfWidth;
-        const float d2 = PointSegmentDistance(&pos, &seg, &mid);
-        if (!(reachC > d2)) return;
-        const Vector3_s0105d790 offset = pos - seg;
-        depth = reachC - d2;
-        const float k = offset.z * dir.z + offset.x * dir.x + offset.y * dir.y;
-        Vector3_s0105d790 w;
-        w.x = offset.x - dir.x * k;
-        w.y = offset.y - dir.y * k;
-        w.z = offset.z - dir.z * k;
-        const float inv = 1.0f / sqrtf(w.x * w.x + (w.y * w.y + w.z * w.z) + 1e-8f);
-        w.x *= inv;
-        w.y *= inv;
-        w.z *= inv;
-        *(RawVec_s0105d790*)&dir = *(const RawVec_s0105d790*)&w;
+      const float reachB = radiusB + halfWidth;
+      if (!(reachB > dist)) return;
+      const float d = halfHeight + H::Dot(H::Sub(end, pos), dir);
+      if (d > 0.0f && d < reachB - dist) {
+        depth = d;
+        dir = t;
+      } else {
+        depth = reachB - dist;
+        V offset(H::Sub(pos, mid));
+        H::Set(offset, H::Sub(offset, H::Mul(dir, H::Dot(offset, dir))));
+        V axis;
+        dir = *(const V*)::SP::normalized_safe(&axis, &offset);
+      }
     }
-    if (pObject->mnPushMode == 0) {
-        if (pUFO->mVel.Length() > kMinSpeed_s0105d790) {
-            const Vector3_s0105d790 push = dir * depth;
-            Vector3_s0105d790 target = push;
-            const Vector3_s0105d790* n = normalized_safe(&dir, &target);
-            target = (push + pos) - *n * ufoRadius;
-            pUFO->QueueMove(2, &target);
-        }
-    } else {
-        const Vector3_s0105d790 push = dir * depth;
-        ApplyPush(pUFO, push, dir, 3);
+  } else {
+    const float reachC = pObject->mfRadiusA + halfWidth;
+    const float d2 = H::Dist(pos, seg, mid);
+    if (!(reachC > d2)) return;
+    depth = reachC - d2;
+    const V offset(H::Sub(pos, seg));
+    dir = V(H::Norm(H::Sub(offset, H::Mul(dir, H::Dot(offset, dir)))));
+  }
+  if (pObject->mnPushMode == 0) {
+    if (pUFO->mVel.Length() > kMinSpeed_015b8df8) {
+      const V push(H::MulV(dir, depth));
+      V moved;
+      {
+        V target(push);
+        V axis;
+        H::Set(moved, H::Sub(H::Add(push, pos), H::MulV(*::SP::normalized_safe(&axis, &target), ufoRadius)));
+      }
+      pUFO->QueueMove(2, (const Vector3_s0105d790*)&moved);
     }
+  } else {
+    V push;
+    H::Set(push, H::MulV(dir, depth));
+    ApplyPush(pUFO, (const Vector3_s0105d790&)push, (const Vector3_s0105d790&)dir, 3);
+  }
 }
 
 } // namespace mig_s0105d790

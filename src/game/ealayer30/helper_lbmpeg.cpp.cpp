@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include <mmintrin.h>
 #include <string.h>
+#include "cpuid_helpers.h"
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -81,12 +82,10 @@ void CMpegBase::Seek(u8* p)
 // @ 0x01170140
 bool CpuHasSSE()
 {
-    bool ok = true;
+    volatile bool ok = true;
     int features = 0;
     __try {
-        int regs[4];
-        __cpuid(regs, 1);
-        features = regs[3];
+        CPUID_LEAF1_EDX(features);
     } __except (1) {
         ok = false;
     }

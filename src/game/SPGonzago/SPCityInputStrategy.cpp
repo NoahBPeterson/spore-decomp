@@ -159,6 +159,7 @@ struct cBuilding {  // defined in SPGonzago/_at_00bd0000.cpp
     void PushCoord(unsigned int);  // 0x00bd1ab0
 };
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    rw::math::fpu::Vector3Template<float, 0>* GetWallsCenter(rw::math::fpu::Vector3Template<float, 0>* pOut);  // 0x00bd9480
     int CountEmptyBuildings();  // 0x00bd9bb0
 };
 struct cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
@@ -1397,7 +1398,7 @@ void cCityInputStrategy::FUN_00cf14d0()
 }
 
 // @ 0x00cf1500
-void cCityInputStrategy::SetGlobalUIVisibility(u32 visible)
+__declspec(noinline) void cCityInputStrategy::SetGlobalUIVisibility(u32 visible)
 {
     if (SP::GetCurrentGameMode() == 0x01654c04u)
     {
@@ -3510,11 +3511,15 @@ extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
 void* operator new(unsigned int size, const char* name, int, int, const char*, int);
 
+struct Quat_b137d0 { float x, y, z; };
+struct cTerrainCameraController_b137d0 { Quat_b137d0 GetTargetOrientation(); };   // 0x00b137d0
+
 namespace cf5540 {
 
 struct Vector3_s00cf5540 {
     float x, y, z;
     Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     Vector3 operator-(const Vector3& b) const { return Vector3(x - b.x, y - b.y, z - b.z); }
     float Length() const { return (float)sqrt((double)(z * z + y * y + x * x)); }
@@ -3589,7 +3594,6 @@ struct cCity_s00cf5540 : cSpatialGameData {
     float GetHappinessValue();                                // 00bd7d00
     cBuildingCityHall* GetCityHall();                         // 00bd9b40
     void GetBounds(Vector3* pCenter, float* pRadius);         // 00bd7f70
-    Vector3* GetCenter(Vector3* out);                           // 00bd9480 (ret 4)
 };
 
 struct cCityPlaced_s00cf5540 {
@@ -3619,6 +3623,7 @@ struct SpatialVector_s00cf5540 {
     SpatialRef* mpBegin;
     SpatialRef* mpEnd;
     SpatialRef* mpCapacity;
+    uint32_t mAllocator[2];
     SpatialVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~SpatialVector();                                         // 00ad92d0
 };
@@ -3680,7 +3685,6 @@ struct cTerrainCameraController_s00cf5540 {
     bool mbEdgeScroll;                                                  // +0x10
     const Vector3* GetAnchorDirection1();                               // 00b10260
     void MoveTo(const Vector3& pos, bool a, bool b);                    // 00b146a0
-    Vector3* GetTarget(Vector3* out);                                     // 00b137d0 (ret 4)
     void SetOrientation(const Vector3& pos, const Quaternion& q, int);  // 00b12dd0
     void SetZoom(float a, float b, float c);                            // 00b10340
 };
@@ -3757,6 +3761,7 @@ cSaveManager* SaveManager();                                            // 00b3d
 
 struct cCommunityEditor_s00cf5540 {
     uint32_t pad[0x40 / 4];
+    __forceinline int GetObjectID() const { return mObjectID; }
     int mObjectID;                                                      // +0x40
     uint32_t pad44[(0x2f4 - 0x44) / 4];
     int mDefaultIndex;                                                  // +0x2f4
@@ -3785,7 +3790,7 @@ struct string16_s00cf5540 {
 struct cCivUI_s00cf5540 {
     void ShowMessage(const string16& s);                                // 00af1450
     void ShowCityInfo(void* p);                                         // 00ce9c30
-    void SetMixedSelection(bool b);                                     // 00ce9550
+    void SetMixedSelection(int b);                                      // 00ce9550
     void HideTooltip();                                                 // 00ce9560
     void PointCompass(const Vector3* dir);                              // 00ce9d30
     void PlaceTradeMarker(const Vector3& pos);                          // 00cea6f0
@@ -3829,7 +3834,8 @@ extern bool g_bEditorLaunchedFromCiv;                                   // 01686
 // Smart pointer whose (inlined) destructor releases unconditionally, as in the binary.
 template <class T> struct RefHolder_s00cf5540 {
     T* mpObject;
-    RefHolder(T* p);           // 0061df40 (AddRef if non-null)
+    __declspec(noinline) RefHolder(T* p) : mpObject(p) { if (p) p->AddRef(); }   // 0061df40
+    __forceinline T* operator->() { return mpObject; }
     __forceinline ~RefHolder() { mpObject->Release(); }
 };
 
@@ -3856,6 +3862,7 @@ extern int g_BehaviorDebugState;                                        // 01581
 extern float g_CityCameraPitch;                                         // 01581814
 __forceinline bool Vector3Equal(const Vector3* a, const Vector3* b) { return ::rw::math::fpu::operator==(*(const ::rw::math::fpu::Vector3Template<float, 0>*)a, *(const ::rw::math::fpu::Vector3Template<float, 0>*)b) != 0; }  // 004232c0
 __forceinline bool Vector3NotEqual(const Vector3* a, const Vector3* b) { return ::rw::math::fpu::operator!=(*(const ::rw::math::fpu::Vector3Template<float, 0>*)a, *(const ::rw::math::fpu::Vector3Template<float, 0>*)b); }  // 0041dd30
+__forceinline Vector3 Difference(Vector3 a, Vector3 b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 Vector3 normalized_safe(const Vector3& v);                              // 00449c20
 bool IsValidTradeRoute(int commodityId, const Vector3* pos);            // 00bda2f0
 __forceinline int GetSpecialPowerId(uint32_t key) { return ::GetSuperweaponKind(key); }  // 00e053c0
@@ -3870,7 +3877,10 @@ void EndCommodityMode(int);                                             // 00e09
 void ShowCommodityInfo(cGameData* p);                                   // 00e09bf0
 
 struct cInputStrategyBase_s00cf5540 { virtual void vpad0(); };
-struct cInputControllerBase_s00cf5540 : IInputController { uint32_t pad[(0x3c - 0x8) / 4]; };   // at +4
+struct cInputControllerBase_s00cf5540 : IInputController {   // at +4
+    __forceinline IInputController* AsController() { return this; }
+    uint32_t pad[(0x3c - 0x8) / 4];
+};
 
 struct tGonzagoInputControllerStateMachine_s00cf5540 : IInputController { uint32_t pad[(0x3c - 4) / 4]; };
 
@@ -3945,8 +3955,27 @@ public:
     int mCommodityNodeSelected;                         // +0x140
 };
 
+__forceinline RealCivModeStrategy* CivMode() { return (RealCivModeStrategy*)::CivModeStrategy(); }  // 00cf74c0
+// Selects the special power, or closes its panel when it is already active.
+__forceinline void TogglePower(uint32_t key)
+{
+    int powerId = GetSpecialPowerId(key);
+    if (powerId != -1) {
+        if (((cCivModeStrategy*)::CivModeStrategy())->GetPowersPanel()->mActivePower != powerId)
+            ((cCivModeStrategy*)::CivModeStrategy())->GetPowersPanel()->SelectPower(powerId);
+        else
+            cCivModeStrategy::Get()->SetUIState(0x1b, 0);
+    }
+}
+// Moves it to the city after pCity; false when pCity is the last one or not in the list.
+__forceinline bool Advance(cCity**& it, cCity** end, cCity* pCity)
+{
+    while (it != end && *it != pCity)
+        ++it;
+    return it != end && ++it != end;
+}
 // @ 0x00cf5540
-bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
+bool cCityInputStrategy_s00cf5540::HandleMessage(uint32_t messageID, IMessage* pMessage)
 {
     if (messageID == 0x238de9c) {
         mbQuitRequested = true;
@@ -3990,19 +4019,23 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
             if (!mpCityHallSelected->mSpatial.IsPlayerOwned())
                 return true;
             mCommodityNodeSelected = -1;
-            cCivModeStrategy::Get()->SetCameraTrackObject(0);
+            CivMode()->SetCameraTrackObject(0);
             SetInputEnabled(false);
             mpBanner->Update();
             ScoreTarget()->Show(6, mpCityHallSelected->mSpatial.GetPosition());
-            mpCommunityEditor->Activate(ToGameData(mpCityHallSelected->GetOwnerObject()), false);
+            RealCommunityEditor* pEditor = (RealCommunityEditor*)mpCommunityEditor;
+            pEditor->Activate((::SP::cCommunity_s00d0_e170*)ToGameData(mpCityHallSelected->GetOwnerObject()), false);
             if (pMessage) {
                 int index = ((SlotMessage*)pMessage)->mValue;
-                if (index == -1) {
+                if (index != -1) {
+                    mpCommunityEditor->SelectIndex(index);
+                } else {
                     index = mpCommunityEditor->mDefaultIndex;
-                    if (index == -1)
-                        index = 0;
+                    if (index != -1)
+                        mpCommunityEditor->SelectIndex(index);
+                    else
+                        mpCommunityEditor->SelectIndex(0);
                 }
-                mpCommunityEditor->SelectIndex(index);
             }
             GameInputManager()->PushController(&mEditorMachine, 0, 0);
         }
@@ -4010,17 +4043,17 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
     }
     if (messageID == 0xb2699149) {
         if (mpCommunityEditor) {
-            cCityPlaced* pCity = EndObjectPlacement(mpCommunityEditor->mObjectID);
+            cCityPlaced* pCity = EndObjectPlacement(mpCommunityEditor->GetObjectID());
             if (pCity && GetCurrentGameMode() == &g_CivGameMode && pCity->mOwned.IsPlayerOwned()) {
                 if (pCity->GetPopulation() >= 400)
-                    cCivModeStrategy::Get()->DoNextCivTutorial(0x34646619, true);
+                    ((::Strat*)CivMode())->DoNext(0x34646619, true);
                 if (pCity->GetHappinessValue() >= 60.0f)
-                    cCivModeStrategy::Get()->DoNextCivTutorial(0xbb7368ed, true);
+                    ((::Strat*)CivMode())->DoNext(0xbb7368ed, true);
             }
             SetInputEnabled(true);
             mpCommunityEditor->Deactivate(0, 1);
-            GameInputManager()->PushController(static_cast<cInputControllerBase*>(this), 0, 0);
-            cCivModeStrategy::Get()->OnEditorExit();
+            GameInputManager()->PushController(AsController(), 0, 0);
+            ((cCivModeStrategy*)::CivModeStrategy())->OnEditorExit();
         }
         return true;
     }
@@ -4029,21 +4062,20 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
             mbLaunchEditorPending = false;
             GameTimeManager()->DecPauseGate(0x4bf38a7);
             GameTimeManager()->IncPauseGate(0x4bf38a6);
-            cCivModeStrategy::Get()->mbEditorLaunched = true;
+            ((cCivModeStrategy*)::CivModeStrategy())->mbEditorLaunched = true;
             RefHolder<cEditorLaunchData> data(new ("App", 0, 0, 0, 0) cEditorLaunchData());
-            cEditorLaunchData* p = data.mpObject;
-            p->mEditorID = 0x96b24187;
-            p->mModelType = 0x116d51d;
-            p->mb34 = false;
-            p->mb36 = true;
-            p->mb38 = true;
-            p->mb37 = true;
-            p->mb39 = false;
-            p->mb3b = false;
-            p->mb3c = true;
-            p->mb3d = true;
-            p->mb64 = true;
-            EditorLaunch(p);
+            data->mEditorID = 0x96b24187;
+            data->mModelType = 0x116d51d;
+            data->mb34 = false;
+            data->mb36 = true;
+            data->mb38 = true;
+            data->mb37 = true;
+            data->mb39 = false;
+            data->mb3b = false;
+            data->mb3c = true;
+            data->mb3d = true;
+            data->mb64 = true;
+            EditorLaunch(data.mpObject);
             g_bEditorLaunchedFromCiv = true;
         }
         return true;
@@ -4065,7 +4097,7 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
     if (messageID == 0x37033e2) {
         SpatialVector selection;
         GetGameTerrainCursor()->GetSelection(selection);
-        for (SpatialRef* it = selection.mpBegin; it != selection.mpEnd; ++it) {
+        for (SpatialRef *it = selection.mpBegin, *end = selection.mpEnd; it != end; ++it) {
             cVehicle* pVehicle = ToVehicle(it->mpObject);
             if (pVehicle)
                 pVehicle->DisbandUnit(true);
@@ -4085,6 +4117,7 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
 
     switch (messageID) {
     case 0x10f366c:
+        break;
     case 0x129736e:
         break;
     case 0x1284eb7:
@@ -4103,20 +4136,27 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         SetInputEnabled(true);
         break;
     }
-    case 0x15268fc:
-        if (nParam == 0) {
+    case 0x15268fc: {
+        bool bFollowing = false;
+        switch (nParam) {
+        case 0:
             mTrackingTimer.Reset();
             mObjectToCenterCameraOn.Clear();
-        } else if (nParam == 1) {
+            break;
+        case 1:
             mTrackingTimer.Restart();
             if (pGameData && !pGameData->Cast(0xed7fc07)) {
                 mObjectToCenterCameraOn = pGameData;
-                cCivModeStrategy::Get()->SetCameraTrackObject(0);
-                break;
+                CivMode()->SetCameraTrackObject(0);
+                bFollowing = true;
             }
+            break;
         }
-        cCivModeStrategy::Get()->SetCameraTrackObject(0);
+        if (bFollowing)
+            break;
+        CivMode()->SetCameraTrackObject(0);
         break;
+    }
     case 0x1590e88:
         result = OnMouseWheel(pGameData, nParam);
         break;
@@ -4127,9 +4167,7 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         break;
     case 0x1cbf999: {
         ::gCheatPlopStarted = true;
-        Vector3 pos = CameraManager()->PickTerrain(0, (*(Vector3*)&::gSelectionPoint));
-        (*(Vector3*)&::gCheatPlopPos) = pos;
-        (*(Vector3*)&::gCheatPlopStart) = pos;
+        (*(Vector3*)&::gCheatPlopStart) = (*(Vector3*)&::gCheatPlopPos) = CameraManager()->PickTerrain(0, (*(Vector3*)&::gSelectionPoint));
         break;
     }
     case 0x1cbf99a:
@@ -4144,13 +4182,13 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
     case 0x345b779: {
         SpatialVector selection;
         GetGameTerrainCursor()->GetSelection(selection);
-        NounManager()->GetTerrainSphere()->SetBanModePickPriorities(nParam, &selection);
+        ((cTerrainSphere*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->SetBanModePickPriorities(nParam, &selection);
         break;
     }
     case 0x345b784: {
         SpatialVector selection;
         GetGameTerrainCursor()->GetSelectionCount();
-        NounManager()->GetTerrainSphere()->SetPickPriorities(nParam, &selection);
+        ((cTerrainSphere*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->SetPickPriorities(nParam, &selection);
         GetGameTerrainCursor()->ClearSelection();
         GetGameTerrainCursor()->SetSelection(selection, 0);
         if (!GetGameTerrainCursor()->GetSelectionCount())
@@ -4160,7 +4198,7 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
     case 0x346048a: {
         cSpatialGameData* p = ToSpatialGameData(pGameData);
         if (p)
-            cCivModeStrategy::Get()->GetUI()->ShowCityInfo(p);
+            ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->ShowCityInfo(p);
         if (!GetGameTerrainCursor()->GetSelectionCount())
             result = 1;
         break;
@@ -4172,28 +4210,29 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
             break;
         bool bTrack = false;
         cCity* pNext;
-        cCity* pCurrent = ToCity(cCivModeStrategy::Get()->GetTrackedObject());
+        cCity* pCurrent = ToCity(((cCivModeStrategy*)::CivModeStrategy())->GetTrackedObject());
         if (!pCurrent) {
             SpatialVector selection;
             GetGameTerrainCursor()->GetSelectionFiltered(selection, g_SelectableCityFilter);
-            if (selection.mpBegin != selection.mpEnd) {
-                Vector3 anchor = *TerrainCameraController()->GetAnchorDirection1();
-                cSpatialGameData* pSel = (cSpatialGameData*)ToSelectedObject(*selection.mpBegin);
-                const Vector3& pos = pSel->mSpatial.GetPosition();
-                if ((pos - anchor).Length() > 100.0f) {
-                    TerrainCameraController()->MoveTo(pSel->mSpatial.GetPosition(), true, true);
-                    pNext = (cCity*)pSel;
-                } else if (!cCivModeStrategy::Get()->GetTrackedObject()) {
-                    pNext = (cCity*)pSel;
-                    bTrack = true;
-                } else {
-                    pNext = *pCiv->mCities.mpBegin;
-                    bTrack = true;
+            do {
+                if (selection.mpBegin != selection.mpEnd) {
+                    Vector3 anchor = *((cTerrainCameraController*)::SP::ActiveGameCamera())->GetAnchorDirection1();
+                    cSpatialGameData* pSel = (cSpatialGameData*)ToSelectedObject(*selection.mpBegin);
+                    const Vector3& pos = pSel->mSpatial.GetPosition();
+                    if ((pos - anchor).Length() > 100.0f) {
+                        ((cTerrainCameraController*)::SP::ActiveGameCamera())->MoveTo(pSel->mSpatial.GetPosition(), true, true);
+                        pNext = (cCity*)pSel;
+                        break;
+                    }
+                    if (!((cCivModeStrategy*)::CivModeStrategy())->GetTrackedObject()) {
+                        pNext = (cCity*)pSel;
+                        bTrack = true;
+                        break;
+                    }
                 }
-            } else {
                 pNext = *pCiv->mCities.mpBegin;
                 bTrack = true;
-            }
+            } while (0);
         } else {
             cCity** it = pCiv->mCities.mpBegin;
             cCity** end = pCiv->mCities.mpEnd;
@@ -4210,15 +4249,15 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
             bTrack = true;
         }
         if (bTrack)
-            cCivModeStrategy::Get()->SetCameraTrackObject(pNext ? &pNext->mSpatial : 0);
+            CivMode()->SetCameraTrackObject((RealSpatialObject*)(pNext ? &pNext->mSpatial : 0));
         else
-            cCivModeStrategy::Get()->SetCameraTrackObject(0);
+            CivMode()->SetCameraTrackObject(0);
         break;
     }
     case 0x34c6e46: {
         Vector3 pos;
-        if (EventLog()->GetPositionOfLastEvent(&pos) && TerrainCameraController())
-            TerrainCameraController()->MoveTo(pos, true, false);
+        if (((RealEventLog*)::SP::EventLog())->GetPositionOfLastEvent((float*)&pos) && TerrainCameraController())
+            ((cTerrainCameraController*)::SP::ActiveGameCamera())->MoveTo(pos, true, false);
         break;
     }
     case 0x3702b31: {
@@ -4226,11 +4265,9 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         if (pCamera) {
             pCamera->mbEdgeScroll = !pCamera->mbEdgeScroll;
             if (pCamera->mbEdgeScroll) {
-                string16 s(L"Edge Scroll ON");
-                cCivModeStrategy::Get()->GetUI()->ShowMessage(s);
+                ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->ShowMessage(string16(L"Edge Scroll ON"));
             } else {
-                string16 s(L"Edge Scroll OFF");
-                cCivModeStrategy::Get()->GetUI()->ShowMessage(s);
+                ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->ShowMessage(string16(L"Edge Scroll OFF"));
             }
         }
         break;
@@ -4238,63 +4275,56 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
     case 0x3702b35: {
         cGameTerrainCursor* pCursor = GetGameTerrainCursor();
         GetGameTerrainCursor()->SetRectangleSelect(!pCursor->IsRectangleSelect());
+
         if (GetGameTerrainCursor()->IsRectangleSelect()) {
-            string16 s(L"Rectangle Select ON");
-            cCivModeStrategy::Get()->GetUI()->ShowMessage(s);
+            ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->ShowMessage(string16(L"Rectangle Select ON"));
         } else {
-            string16 s(L"Rectangle Select OFF");
-            cCivModeStrategy::Get()->GetUI()->ShowMessage(s);
+            ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->ShowMessage(string16(L"Rectangle Select OFF"));
         }
         break;
     }
+    case 0x432408c:
+        CivMode()->SetCameraTrackObject(0);
+        break;
     case 0x3702d53: {
         // Cycle the selected city and move the camera to it.
         cCivilization* pCiv = NounManager()->GetPlayerCivilization();
         if (!pCiv)
             break;
-        bool bAdvanced = false;
         if (mpCitySelected) {
             CityVector& cities = pCiv->GetCities();
             cCity** it = cities.mpBegin;
             cCity** end = cities.mpEnd;
             if (it == end)
                 break;
-            while (*it != mpCitySelected) {
-                if (++it == end)
-                    break;
-            }
-            if (it != end && ++it != end) {
+            if (!Advance(it, end, mpCitySelected))
+                mpCitySelected = *pCiv->GetCities().mpBegin;
+            else
                 mpCitySelected = *it;
-                bAdvanced = true;
-            }
-        }
-        if (!bAdvanced)
+        } else {
             mpCitySelected = *pCiv->GetCities().mpBegin;
+        }
         if (mpCitySelected && TerrainCameraController()) {
-            Vector3 cityCenter;
-            TerrainCameraController()->MoveTo(*mpCitySelected->GetCenter(&cityCenter), true, true);
-            cCivModeStrategy::Get()->SetCameraTrackObject(0);
+            ((cTerrainCameraController*)::SP::ActiveGameCamera())->MoveTo((const Vector3&)*((::cCity_s00bd_91e0*)mpCitySelected)->GetWallsCenter(&::cSPVector3()), true, true);
+            CivMode()->SetCameraTrackObject(0);
         }
         break;
     }
-    case 0x432408c:
-        cCivModeStrategy::Get()->SetCameraTrackObject(0);
-        break;
     case 0x4910afb:
         // Frame the city under the camera target.
         if (TerrainCameraController()) {
-            Vector3 camTarget;
-            cCity* pCity = FindCityAt(NounManager()->GetPlanetRoot(), *TerrainCameraController()->GetTarget(&camTarget));
+            cCity* pCity = FindCityAt(((cGameNounManager*)::SP::NounManager())->GetPlanetRoot(), (const Vector3&)((::cTerrainCameraController_b137d0*)::SP::ActiveGameCamera())->GetTargetOrientation());
             if (pCity) {
                 Vector3 center;
                 float radius;
                 pCity->GetBounds(&center, &radius);
                 const Vector3& hallPos = pCity->GetCityHall()->mSpatial.GetPosition();
-                Vector3 dir = normalized_safe(hallPos - center);
+                Vector3 diff = Difference(hallPos, center);
+                Vector3 dir = normalized_safe(diff);
                 Quaternion q;
                 PlanetModel()->BuildSurfaceOrientation(&q, &center, &dir);
-                TerrainCameraController()->SetOrientation(center, q, 0);
-                TerrainCameraController()->SetZoom(0.0f, g_CityCameraPitch * 0.5f, radius);
+                ((cTerrainCameraController*)::SP::ActiveGameCamera())->SetOrientation(center, q, 0);
+                ((cTerrainCameraController*)::SP::ActiveGameCamera())->SetZoom(0.0f, g_CityCameraPitch * 0.5f, radius);
             }
         }
         break;
@@ -4312,10 +4342,12 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         if (pNode && pNode->GetOwner()) {
             SpatialVector selection;
             GetGameTerrainCursor()->GetSelectionFiltered(selection, g_SelectableCityFilter);
-            for (SpatialRef* it = selection.mpBegin; it != selection.mpEnd; ++it) {
-                if (ToSelectedObject(*it)->mPurpose == 2) {
-                    bFromCityHall = true;
-                    break;
+            if (selection.mpBegin != selection.mpEnd) {
+                for (SpatialRef *it = selection.mpBegin, *end = selection.mpEnd; it != end; ++it) {
+                    if (ToSelectedObject(*it)->mPurpose == 2) {
+                        bFromCityHall = true;
+                        break;
+                    }
                 }
             }
         }
@@ -4333,21 +4365,22 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         if (selection.mpBegin != selection.mpEnd) {
             bool bHasNeutral = false;
             bool bHasOwned = false;
-            for (SpatialRef* it = selection.mpBegin; it != selection.mpEnd; ++it) {
+            for (SpatialRef *it = selection.mpBegin, *end = selection.mpEnd; it != end; ++it) {
                 if (bHasNeutral && bHasOwned)
                     break;
-                int kind = ToSelectedObject(*it)->mOwnerKind;
+                cSelectedObject* pObject = ToSelectedObject(*it);
+                int kind = pObject->mOwnerKind;
                 bHasNeutral = bHasNeutral || kind == 0;
                 bHasOwned = bHasOwned || kind == 1;
             }
-            cCivModeStrategy::Get()->GetUI()->SetMixedSelection(!bHasOwned);
+            ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->SetMixedSelection(!bHasOwned);
         }
         break;
     }
     case 0x576439b: {
         Vector3 pos = CameraManager()->PickTerrain(0, (*(Vector3*)&::gSelectionPoint));
         if (!Vector3Equal(&pos, &(*(Vector3*)&::gSelectionPoint)) && IsValidTradeRoute(mCommodityNodeSelected, &pos)) {
-            cCivModeStrategy::Get()->GetUI()->PlaceTradeMarker(pos);
+            ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->PlaceTradeMarker(pos);
             cCivilization* pCiv = NounManager()->GetPlayerCivilization();
             if (pCiv)
                 pCiv->SetTradeRoute(mCommodityNodeSelected, pos);
@@ -4355,33 +4388,37 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         } else {
             result = 2;
             if (Vector3NotEqual(&pos, &(*(Vector3*)&::gSelectionPoint)))
-                EventLog()->PostFeedbackEvent(0x1ac1d4a1, 0xaa9a8ed7, 0, 0, 1, 0);
+                ((RealEventLog*)EventLog())->PostFeedbackEvent(0x1ac1d4a1, 0xaa9a8ed7, 0, false, 1, 0);
         }
         break;
     }
     case 0x5949f1d:
         if (!CheatManager()->IsActive())
-            Console()->Open(0);
+            ((::cPanel*)::SP::MissionUI())->ShowMissionUI(0);
         break;
     case 0x5baaaff:
         mpCityHallSelected = ToCityHall(pGameData);
         bFromCityHall = true;
         // fall through
     case 0x71d4dfc9: {
-        NounManager()->GetTerrainSphere()->SetPickMode(0x52da1f5);
+        ((cTerrainSphere*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->SetPickMode(0x52da1f5);
         SlotMessage* pNew = (SlotMessage*)operator new(0x40, "App", 0, 0, 0, 0);
         RefHolder<SlotMessage> msg(pNew ? pNew->Construct(0) : 0);
         SlotMessage* p = msg.mpObject;
         p->mMessageId = 0xb2699148;
-        int index;
-        if (bFromCityHall)
+        int index = 0;
+        if (bFromCityHall) {
             index = -1;
-        else if (nParam == 0x37e8514)
-            index = 1;
-        else if (nParam == 0x4d2b5fd)
-            index = 4;
-        else
-            index = 0;
+        } else {
+            switch (nParam) {
+            case 0x4d2b5fd:
+                index = 4;
+                break;
+            case 0x37e8514:
+                index = 1;
+                break;
+            }
+        }
         p->mValue = index;
         MessageServer()->PostMessage(p->mMessageId, p, 0, 0);
         GetGameTerrainCursor()->ClearSelection();
@@ -4391,12 +4428,12 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         result = OnTradeRouteClick(pGameData, nParam);
         break;
     case 0x5fa3b4d:
-        cCivModeStrategy::Get()->GetUI()->HideTooltip();
+        ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->HideTooltip();
         break;
     case 0x5fb4a1e:
         if (TerrainCameraController()) {
-            cCivModeStrategy::Get()->GetUI()->HideTooltip();
-            cCivModeStrategy::Get()->GetUI()->PointCompass(TerrainCameraController()->GetAnchorDirection1());
+            ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->HideTooltip();
+            ((cCivModeStrategy*)::CivModeStrategy())->GetUI()->PointCompass(((cTerrainCameraController*)::SP::ActiveGameCamera())->GetAnchorDirection1());
         }
         break;
     case 0x6264b4e:
@@ -4409,17 +4446,17 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         break;
     case 0x6396006:
         if (pGameData && cUIBanningContent::CanBan(pGameData))
-            CursorManager()->SetLocalCursor(0xf212a38b);
+            ((RealCursorManager*)CursorManager())->SetLocalCursor(0xf212a38b);
         else
-            CursorManager()->SetLocalCursor(0x5ecbdffd);
+            ((RealCursorManager*)CursorManager())->SetLocalCursor(0x5ecbdffd);
         break;
     case 0x6417055: {
         bool bReleased = (unsigned)nParam < 1;
         OnHover(ToGameData(CameraManager()->GetHoveredObject()), bReleased);
         if (!bReleased) {
             if (mpModeStrategy->HasCivTutorialOccurred(0x64e6671))
-                mpModeStrategy->DoNextCivTutorial(0x64e6673, true);
-            mpModeStrategy->SetCameraTrackObject(0);
+                ((::Strat*)mpModeStrategy)->DoNext(0x64e6673, true);
+            ((RealCivModeStrategy*)mpModeStrategy)->SetCameraTrackObject(0);
         }
         break;
     }
@@ -4431,32 +4468,22 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         if (mbTimeControlPaused && !bPaused && mpCommunityEditor && !mpCommunityEditor->IsBusy() &&
             mpModeStrategy && mpModeStrategy->HasCivTutorialOccurred(0x64e6666) &&
             !mpModeStrategy->HasCivTutorialOccurred(0x64e666f))
-            mpModeStrategy->DoNextCivTutorial(0x64e666f, true);
+            ((::Strat*)mpModeStrategy)->DoNext(0x64e666f, true);
         mbTimeControlPaused = bPaused;
         break;
     }
     case 0x68f1a98:
-    case 0x68f1a9b:
-    case 0x68f1a9e:
-    case 0x68f1aa1: {
-        uint32_t key;
-        if (messageID == 0x68f1a98)
-            key = 0x5a55b10;
-        else if (messageID == 0x68f1a9b)
-            key = 0x5a55b20;
-        else if (messageID == 0x68f1a9e)
-            key = 0x5a55b30;
-        else
-            key = 0x5a55b40;
-        int powerId = GetSpecialPowerId(key);
-        if (powerId != -1) {
-            if (cCivModeStrategy::Get()->GetPowersPanel()->mActivePower != powerId)
-                cCivModeStrategy::Get()->GetPowersPanel()->SelectPower(powerId);
-            else
-                cCivModeStrategy::Get()->SetUIState(0x1b, 0);
-        }
+        TogglePower(0x5a55b10);
         break;
-    }
+    case 0x68f1a9b:
+        TogglePower(0x5a55b20);
+        break;
+    case 0x68f1a9e:
+        TogglePower(0x5a55b30);
+        break;
+    case 0x68f1aa1:
+        TogglePower(0x5a55b40);
+        break;
     case 0x2ff25b8e:
         result = UpdateObjectPlacement(pGameData, nParam);
         break;
@@ -4474,14 +4501,14 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         result = DoObjectInteraction(pGameData, nParam);
         break;
     case 0x7035d3bd:
-        cCivModeStrategy::Get()->HandleCheat(pMessage);
+        ((cCivModeStrategy*)::CivModeStrategy())->HandleCheat(pMessage);
         break;
     case 0x71d4dfc8:
         if (mpCommunityEditor) {
-            if (!mpCommunityEditor->CanClose())
-                result = 2;
-            else
+            if (mpCommunityEditor->CanClose())
                 MessageServer()->PostMessage(0xb2699149, 0, 0, 0);
+            else
+                result = 2;
         }
         break;
     case 0x902074f6:
@@ -4494,7 +4521,7 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
     case 0x9020a144: {
         cSpatialGameData* p = ToSpatialGameData(pGameData);
         if (p)
-            cCivModeStrategy::Get()->SetCameraTrackObject(&p->mSpatial);
+            CivMode()->SetCameraTrackObject((RealSpatialObject*)&p->mSpatial);
         break;
     }
     case 0x90651625:
@@ -4510,7 +4537,8 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
     }
 
     IParameterList* pResults = pMessage->GetResults();
-    pResults->SetParameter(0, Variant(result));
+    Variant value(result);
+    pResults->SetParameter(0, value);
     return false;
 }
 

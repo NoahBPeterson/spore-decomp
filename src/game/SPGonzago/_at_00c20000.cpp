@@ -1718,8 +1718,9 @@ static cSPVector3 PathAverage(cCreatureFactory* self, const Vector3& direction, 
 		const cSPVector3 first = *previous;
 		float distance = VecLength(SubtractVector(position, first));
 		float weight = PathWeight(distance, range);
-		cSPVector3 sum(first.x * weight, first.y * weight, first.z * weight);
+		cSPVector3 sum(0.0f, 0.0f, 0.0f);
 		float total = weight;
+		AddTo(sum, ScaleVector(*previous, weight));
 		for (unsigned i = 0, count = path->end - path->begin; i < count; ++i)
 		{
 			const cSPVector3& point = (const cSPVector3&)path->begin[i].p;
@@ -1734,9 +1735,12 @@ static cSPVector3 PathAverage(cCreatureFactory* self, const Vector3& direction, 
 		if (total > 1e-06f)
 		{
 			const float inverse = 1.0f / total;
-			result.x = sum.x * inverse - position.x;
-			result.y = sum.y * inverse - position.y;
-			result.z = sum.z * inverse - position.z;
+			sum.x = sum.x * inverse - position.x;
+			sum.y = sum.y * inverse - position.y;
+			sum.z = sum.z * inverse - position.z;
+			result.x = sum.x;
+			result.y = sum.y;
+			result.z = sum.z;
 		}
 	}
 	return result;

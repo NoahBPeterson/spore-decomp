@@ -141,15 +141,14 @@ void Stopwatch_s011e76b0::SetUnits(int units)
 // @ 0x011e80a0
 void TimerInitialize()
 {
-    float swInv = (float)(1.0 / (double)(long long)g_swFreq);
-    g_f34 = swInv;
-    g_f5c = swInv * 0.016666668f;
+    g_f5c = (1.0f / (float)(long long)g_swFreq) * 0.016666668f;
+    g_f34 = 1.0f / (float)(long long)g_swFreq;
+    g_f48 = (1.0f / (float)(long long)g_swFreq) * 1000.0f;
+    g_f50 = (1.0f / (float)(long long)g_swFreq) * 1000000.0f;
+    g_f24 = (1.0f / (float)(long long)g_swFreq) * 1000000000.0f;
     g_f18 = 1.0f / g_f5c;
-    g_f30 = 1.0f / swInv;
-    g_f48 = swInv * 1000.0f;
+    g_f30 = 1.0f / g_f34;
     g_f40 = 1.0f / g_f48;
-    g_f50 = swInv * 1000000.0f;
-    g_f24 = swInv * 1000000000.0f;
     g_f58 = 1.0f / g_f50;
     g_f38 = 1.0f / g_f24;
 
@@ -160,21 +159,20 @@ void TimerInitialize()
         QueryPerformanceCounter(&t0);
         QueryPerformanceCounter(&t1);
         u64 d = (u64)t1 - (u64)t0;
-        if (d < best)
+        if (best > d)
             best = d;
     }
     g_overhead = best;
 
-    float cpuInv = (float)(1.0 / (double)(long long)g_cpuFreq);
-    g_f3c = cpuInv;
-    g_f20 = cpuInv * 0.016666668f;
-    g_f2c = cpuInv * 1000.0f;
-    g_f1c = cpuInv * 1000000.0f;
-    g_f4c = cpuInv * 1000000000.0f;
+    g_f20 = (1.0f / (float)(long long)g_cpuFreq) * 0.016666668f;
+    g_f3c = 1.0f / (float)(long long)g_cpuFreq;
+    g_f2c = (1.0f / (float)(long long)g_cpuFreq) * 1000.0f;
+    g_f1c = (1.0f / (float)(long long)g_cpuFreq) * 1000000.0f;
+    g_f4c = (1.0f / (float)(long long)g_cpuFreq) * 1000000000.0f;
     g_f28 = 1.0f / g_f4c;
     g_f64 = 1.0f / g_f1c;
     g_f54 = 1.0f / g_f2c;
-    g_f60 = 1.0f / cpuInv;
+    g_f60 = 1.0f / g_f3c;
     g_f44 = 1.0f / g_f20;
 
     u64 best2 = 0xffffffffffffffffull;
@@ -183,7 +181,7 @@ void TimerInitialize()
         u64 a = __rdtsc();
         u64 b = __rdtsc();
         u64 d = b - a;
-        if (d < best2)
+        if (best2 > d)
             best2 = d;
     }
     g_cycleOverhead = best2;

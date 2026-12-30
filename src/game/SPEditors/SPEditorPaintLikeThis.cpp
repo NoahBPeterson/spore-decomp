@@ -337,19 +337,13 @@ namespace SP {
 class cISPPaletteItemUI_s005c_0c00 {
  public:
   PV(0) PV(1) PV(2) PV(3)
-  virtual struct PaletteItemInfo* GetPaletteItem();     // +0x10
+  virtual cSPPaletteItem* GetPaletteItem();     // +0x10
   virtual void Release5();                              // +0x14 (name unknown)
   PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
   virtual void SetIsSelected(bool selected);            // +0x34
   virtual bool IsLocked();                              // +0x38
   void* mPaletteItem;  // +0x4
   int mInterfaceID;    // +0x8
-};
-}
-namespace SP {
-struct PaletteItemInfo {
-  char pad[0xc];
-  uint32_t mID;  // +0xc
 };
 }
 namespace SP {
@@ -538,7 +532,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::OnPaintThemeSelected(int paletteItemID, 
     SetIsSelected(false);
     return;
   }
-  if (paletteItemID == GetPaletteItem()->mID && window == mWinThumbnail)
+  if (paletteItemID == GetPaletteItem()->mItemKey.mInstance && window == mWinThumbnail)
     SetIsSelected(true);
   else
     SetIsSelected(false);
@@ -719,7 +713,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaintMessage()
 {
   cPaintMessage msg(0x5090434);
   PaintMessageFields* pData = (PaintMessageFields*)&msg;
-  pData->mItemID = GetPaletteItem()->mID;
+  pData->mItemID = GetPaletteItem()->mItemKey.mInstance;
   pData->mGroup = mPaintGroupId;
   pData->mpWindow = mWinThumbnail;
   MessageServer()->MessageSend(msg.mID, &msg, 0);

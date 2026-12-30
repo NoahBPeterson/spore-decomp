@@ -2725,8 +2725,19 @@ hkSimulationIsland_s0109_e8e0* hkWorldOperationUtil::internalMergeTwoIslands(hkW
 
 	// remove the merged island from the world array that holds it
 	{
-		const hkUint16 storageIndex = islandB->m_storageIndex;
-		hkArray_s0109_f870<hkSimulationIsland_s0109_e8e0*>& islands = islandB->m_active ? world->m_activeSimulationIslands : world->m_inactiveSimulationIslands;
+		hkUint16 storageIndex;
+		hkArray_s0109_f870<hkSimulationIsland_s0109_e8e0*>* holder;
+		if (islandB->m_active)
+		{
+			storageIndex = islandB->m_storageIndex;
+			holder = &world->m_activeSimulationIslands;
+		}
+		else
+		{
+			storageIndex = islandB->m_storageIndex;
+			holder = &world->m_inactiveSimulationIslands;
+		}
+		hkArray_s0109_f870<hkSimulationIsland_s0109_e8e0*>& islands = *holder;
 		if (storageIndex < islands.m_size - 1)
 		{
 			islands.m_data[storageIndex] = islands.m_data[islands.m_size - 1];
@@ -2736,8 +2747,9 @@ hkSimulationIsland_s0109_e8e0* hkWorldOperationUtil::internalMergeTwoIslands(hkW
 	}
 
 	islandA->m_actionListCleanupNeeded = islandA->m_actionListCleanupNeeded || islandB->m_actionListCleanupNeeded;
-	islandA->m_splitCheckRequested = islandA->m_splitCheckRequested || islandB->m_splitCheckRequested;
-	islandA->m_activeMark = activeMark;
+	// the two volatile stores keep retail's store order
+	*(volatile hkUint8*)&islandA->m_splitCheckRequested = islandA->m_splitCheckRequested || islandB->m_splitCheckRequested;
+	*(volatile hkUint8*)&islandA->m_activeMark = activeMark;
 
 	if (islandB->m_dirtyListIndex != 0xffff && islandA->m_dirtyListIndex == 0xffff)
 		putIslandOnDirtyList(world, islandA);
@@ -6119,107 +6131,162 @@ void f010a98c0(int* p)
     }
 }
 
+// Simplex solver: moves the output position along its velocity until the next plane is hit, then lets the
+// 1d-to-3d solver adjust the velocity to the planes that are in contact.
+struct __declspec(align(16)) SimplexVector
+{
+    float x, y, z, w;
+
+    SimplexVector() {}
+    SimplexVector(const SimplexVector& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    void operator=(const SimplexVector& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    void setSub(const SimplexVector& a, const SimplexVector& b)
+    {
+        x = a.x - b.x;
+        y = a.y - b.y;
+        z = a.z - b.z;
+        w = a.w - b.w;
+    }
+    void addMul(float s, const SimplexVector& v)
+    {
+        x += s * v.x;
+        y += s * v.y;
+        z += s * v.z;
+        w += s * v.w;
+    }
+    float dot3(const SimplexVector& v) const
+    {
+        const float zz = z * v.z;
+        return x * v.x + y * v.y + zz;
+    }
+};
+struct SimplexConstraint
+{
+    SimplexVector m_plane;                  // +0x00
+    SimplexVector m_velocity;               // +0x10
+    float m_other[8];                       // +0x20
+};
+struct SimplexInteraction
+{
+    bool m_touched;                         // +0x00
+    bool m_unused;                          // +0x01
+    float m_collisionTime;                  // +0x04
+    float m_penetrationDistance;            // +0x08
+    int m_status;                           // +0x0c
+};
+struct SimplexInput
+{
+    SimplexVector m_position;               // +0x00
+    SimplexVector m_velocity;               // +0x10
+    float m_other[8];                       // +0x20
+    float m_deltaTime;                      // +0x40
+    float m_minDeltaTime;                   // +0x44
+    SimplexConstraint* m_constraints;       // +0x48
+    int m_numConstraints;                   // +0x4c
+};
+struct SimplexOutput
+{
+    SimplexVector m_position;               // +0x00
+    SimplexVector m_velocity;               // +0x10
+    float m_deltaTime;                      // +0x20
+    SimplexInteraction* m_planeInteractions;  // +0x24
+};
+struct SimplexSupportPlane
+{
+    int m_index;
+    const SimplexConstraint* m_constraint;
+    SimplexInteraction* m_interaction;
+};
+struct SimplexSolverInfo
+{
+    SimplexSupportPlane m_supportPlanes[4];  // +0x00
+    int m_numSupportPlanes;                  // +0x30
+    float m_currentTime;                     // +0x34
+    const SimplexInput* m_input;             // +0x38
+    SimplexOutput* m_output;                 // +0x3c
+};
+
 // @ 0x010a9d30
 void f010a9d30(float* a, float* b)
 {
-    float l74 = a[0x10];
-    b[4] = a[4];
-    b[5] = a[5];
-    b[6] = a[6];
-    b[7] = a[7];
-    b[0] = a[0];
-    b[1] = a[1];
-    b[2] = a[2];
-    b[3] = a[3];
-    int i = 0;
-    // solver state handed to f010a98c0: 4 basis slots (3 words each), then
-    // count, lambda, context a, context b
-    int st[16];
-    st[12] = 0;
-    st[13] = 0;
-    st[14] = (int)a;
-    st[15] = (int)b;
-    float l1c = 0.0f;
-    if (0 < (int)a[0x13]) {
-        int off = 0;
-        do {
-            char* e = (char*)(int)b[9] + off;
-            e[0] = 0;
-            e[1] = 0;
-            *(int*)(e + 4) = 0;
-            *(int*)(e + 8) = 0;
-            *(int*)(e + 0xc) = 0;
-            i++;
-            off += 0x10;
-        } while (i < (int)a[0x13]);
+    const SimplexInput& input = *(const SimplexInput*)a;
+    SimplexOutput& output = *(SimplexOutput*)b;
+    float remainingTime = input.m_deltaTime;
+    SimplexSolverInfo info;
+    info.m_numSupportPlanes = 0;
+    info.m_currentTime = 0.0f;
+    info.m_input = &input;
+    info.m_output = &output;
+    output.m_velocity = input.m_velocity;
+    output.m_position = input.m_position;
+    for (int k = 0; k < input.m_numConstraints; ++k)
+    {
+        SimplexInteraction& interaction = output.m_planeInteractions[k];
+        interaction.m_unused = false;
+        interaction.m_touched = false;
+        interaction.m_collisionTime = 0.0f;
+        interaction.m_penetrationDistance = 0.0f;
+        interaction.m_status = 0;
     }
-    if (0.0f <= l74) {
-        for (;;) {
-            float l78 = l74;
-            int l70 = -1;
-            if (0 < (int)a[0x13]) {
-                int idx = 0, c64 = 0, i8 = 0;
-                do {
-                    if ((((st[12] < 1) || (st[0] != idx)) &&
-                         ((st[12] < 2 || (st[3] != idx)))) &&
-                        (((st[12] < 3 || (st[6] != idx)) &&
-                         (*(int*)((char*)(int)b[9] + 0xc + i8) == 0)))) {
-                        float* e = (float*)((char*)(int)a[0x12] + c64);
-                        float f1 = -((b[5] - e[5]) * e[1] +
-                                     ((b[4] - *(float*)((char*)(int)a[0x12] + 0x10 + c64)) * e[0] +
-                                      (b[6] - e[6]) * e[2]));
-                        if (f1 < 0.0f == (f1 == 0.0f)) {
-                            float f2 = -l1c;
-                            f2 = ((f2 * e[5] + b[1]) * e[1] +
-                                  ((f2 * e[4] + b[0]) * e[0] +
-                                   (f2 * e[6] + b[2]) * e[2])) + e[3];
-                            if (f2 < 1.1920929e-07f != (f2 == 1.1920929e-07f)) f2 = 0.0f;
-                            f2 = f2 + *(float*)((char*)(int)b[9] + 8 + i8);
-                            if (f2 < f1 * l78) {
-                                l78 = f2 / f1;
-                                l70 = idx;
-                            }
-                        }
-                    }
-                    c64 += 0x40;
-                    idx++;
-                    i8 += 0x10;
-                } while (idx < (int)a[0x13]);
+    while (remainingTime >= 0.0f)
+    {
+        int hitIndex = -1;
+        float hitTime = remainingTime;
+        for (int i = 0; i < input.m_numConstraints; ++i)
+        {
+            if (info.m_numSupportPlanes >= 1 && info.m_supportPlanes[0].m_index == i)
+                continue;
+            if (info.m_numSupportPlanes >= 2 && info.m_supportPlanes[1].m_index == i)
+                continue;
+            if (info.m_numSupportPlanes >= 3 && info.m_supportPlanes[2].m_index == i)
+                continue;
+            if (output.m_planeInteractions[i].m_status != 0)
+                continue;
+            const SimplexConstraint& constraint = input.m_constraints[i];
+            SimplexVector velocity;
+            velocity.setSub(output.m_velocity, constraint.m_velocity);
+            // How fast the body moves towards the plane.
+            const float approach = -velocity.dot3(constraint.m_plane);
+            if (approach <= 0.0f)
+                continue;
+            SimplexVector position = output.m_position;
+            const float time = -info.m_currentTime;
+            position.addMul(time, constraint.m_velocity);
+            float distance = position.dot3(constraint.m_plane) + constraint.m_plane.w;
+            if (distance <= 1.1920929e-07f)
+                distance = 0.0f;
+            distance += info.m_output->m_planeInteractions[i].m_penetrationDistance;
+            if (distance < approach * hitTime)
+            {
+                hitTime = distance / approach;
+                hitIndex = i;
             }
-            if (0.0001f < l78) {
-                l1c = l78 + l1c;
-                l74 = l74 - l78;
-                b[0] = l78 * b[4] + b[0];
-                b[1] = l78 * b[5] + b[1];
-                b[2] = l78 * b[6] + b[2];
-                b[3] = l78 * b[7] + b[3];
-                if (0 < st[12]) {
-                    int* pi = st + 2;
-                    int k = st[12];
-                    do {
-                        char* e = (char*)*pi;
-                        pi += 3;
-                        k--;
-                        *(float*)(e + 4) = l78 + *(float*)(e + 4);
-                        e[0] = 1;
-                    } while (k != 0);
-                }
-                b[8] = l1c;
-                if (a[0x11] < l1c) return;
-            }
-            if (l70 < 0) break;
-            int i7 = st[12] * 3;
-            st[12] = st[12] + 1;
-            st[i7 + 1] = l70 * 0x40 + (int)a[0x12];
-            int i8 = l70 * 0x10 + (int)b[9];
-            float f1 = *(float*)(l70 * 0x10 + 8 + (int)b[9]) + 1.1920929e-07f;
-            st[i7 + 2] = i8;
-            *(float*)(i8 + 8) = f1 + f1;
-            st[i7] = l70;
-            f010a98c0(st);
-            if (!(l74 >= 0.0f)) return;
         }
-        b[8] = a[0x10];
+        if (hitTime > 0.0001f)
+        {
+            info.m_currentTime += hitTime;
+            remainingTime -= hitTime;
+            output.m_position.addMul(hitTime, output.m_velocity);
+            for (int k = 0; k < info.m_numSupportPlanes; ++k)
+            {
+                info.m_supportPlanes[k].m_interaction->m_collisionTime += hitTime;
+                info.m_supportPlanes[k].m_interaction->m_touched = true;
+            }
+            output.m_deltaTime = info.m_currentTime;
+            if (info.m_currentTime > info.m_input->m_minDeltaTime)
+                return;
+        }
+        if (hitIndex < 0)
+        {
+            output.m_deltaTime = input.m_deltaTime;
+            return;
+        }
+        SimplexSupportPlane& plane = info.m_supportPlanes[info.m_numSupportPlanes++];
+        plane.m_constraint = &input.m_constraints[hitIndex];
+        plane.m_interaction = &output.m_planeInteractions[hitIndex];
+        plane.m_interaction->m_penetrationDistance = (plane.m_interaction->m_penetrationDistance + 1.1920929e-07f) * 2.0f;
+        plane.m_index = hitIndex;
+        f010a98c0((int*)&info);
     }
 }
 

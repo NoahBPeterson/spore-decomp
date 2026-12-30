@@ -236,13 +236,6 @@ void Unwind_01214c90(void* frame) {
   Clean<T_41e730>(frame, -0x38);
 }
 
-// @ 0x1214cc0
-void Unwind_01214cc0(void* frame) {
-  Rel(frame, -0x194);
-  Clean<T_7c4000>(frame, -0x180);
-  Del(frame, -0x20, "Graphics");
-}
-
 // @ 0x1214d30 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 void Unwind_01214d30(void* frame) {
   Clean<T_7a9610>(frame, -0x48);
@@ -357,11 +350,6 @@ void Unwind_012150f0(void* frame) {
   Clean<T_421230>(frame, 0x4c);
   Clean<T_7a9610>(frame, 0x60);
   Clean<T_41e090>(frame, 0x7c);
-}
-
-// @ 0x1215150
-void Unwind_01215150(void* frame) {
-  for (int i = 0; i < 9; ++i) Del(frame, -0x10, "Graphics");
 }
 
 // @ 0x1215230

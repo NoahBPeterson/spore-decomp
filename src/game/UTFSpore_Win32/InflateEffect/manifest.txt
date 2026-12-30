@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/InflateEffect.cpp  ?FUN_0097e590@@YGPBDH@Z  0097e590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/InflateEffect.cpp  ?Scale@InflateEffect@@QAEXHPAUSink33@@M@Z  0097e5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

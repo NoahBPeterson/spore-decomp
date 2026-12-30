@@ -9,6 +9,7 @@
 #include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 
+#include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Resource.h"
@@ -992,9 +993,10 @@ struct IRefCounted { virtual void AddRef(); virtual void Release(); };
 struct ResourceObject {
     virtual void AddRef(); virtual void Release(); virtual void Slot2();
     virtual void* QueryResource(uint32_t type);
-    uint8_t mHead[0x10];
-    void* mpArena;
+    uint8_t mHead[0x14];
+    Arena* mpArena;                      // +0x18
 };
+typedef EA::AutoRefCount<ResourceObject> AutoResource;
 struct ResourceManagerStub {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6();
@@ -1019,11 +1021,6 @@ struct ResourceDatabaseStub {
     virtual bool GetStream(const void* key, StreamHolder** out, int a, int b, int c, int d);
 };
 struct ResourceKey { uint32_t instance, type, group; };
-struct ExportElem { int a, b; ExportElem(); ~ExportElem(); };
-struct ExportedObject {
-    int type, value, mReserved8, mReservedC, mReserved10, mReserved14;
-    ExportElem elems[4];
-};
 struct ImageRef {
     void* mpObject;
     void SetFromResource(void* res);
@@ -1032,6 +1029,7 @@ struct TexVec {
     ImageRef* mpBegin; ImageRef* mpEnd;
     void resize(uint32_t n) { ((VecResize*)this)->resize(n); }   // 0x00711220
     ImageRef* begin() { return mpBegin; }
+    ImageRef& operator[](uint32_t i) { return mpBegin[i]; }
 };
 struct MaterialEntry;
 struct EntryRef {
@@ -3932,116 +3930,64 @@ void MaterialManagerImpl::RegisterMaterial(uint32_t key, int nFlags, const uint3
 }
 
 // @ 0x00713070
+// Reads the materials that a file lists by id: which textures each one uses and which state blocks, by their place in
+// the resource's arena.
 bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
 {
-    mMutex.Lock(kMutexTimeout);
+    MutexLock lock(mMutex, kMutexTimeout);
+    ((AutoResource&)mpResource).Reset();
 
-    ResourceObject* old = mpResource;
-    if (old) {
-        mpResource = 0;
-        old->Release();
-    }
-
-    ResourceKey key;
-    key.instance = mn200;
-    key.type = 0x2F4E681B;
-    key.group = gGroupMaterialsA;
-
-    ResourceObject* res = 0;
-    ResourceManagerStub* mgr = (ResourceManagerStub*)SP::ResourceManager();
-    if (res) {
-        ResourceObject* t = res;
-        res = 0;
-        t->Release();
-    }
-    if (mgr->GetResource(&key, &res, 0, db, 0, 0)) {
-        ResourceObject* obj = res ? (ResourceObject*)res->QueryResource(0x2F4E681B) : 0;
-        ResourceObject* prev = mpResource;
-        if (obj != prev) {
-            if (obj)
-                obj->AddRef();
-            mpResource = obj;
-            if (prev)
-                prev->Release();
-        }
-    }
-
-    if (!mpResource) {
-        if (res)
-            res->Release();
-        mMutex.Unlock();
+    EA::ResourceMan::Key stateKey((int32_t)mn200, 0x2F4E681B, gGroupMaterialsA);
+    AutoResource resource;
+    if (((ResourceManagerStub*)SP::ResourceManager())->GetResource(&stateKey, resource.AsPPTypeParam(), 0, db, 0, 0))
+        ((AutoResource&)mpResource) = resource ? (ResourceObject*)resource->QueryResource(0x2F4E681B) : 0;
+    if (!mpResource)
         return false;
-    }
 
-    ResourceKey key2;
-    key2.instance = mn200;
-    key2.type = 0x0469A3F7;
-    key2.group = gGroupMaterialsB;
-    StreamHolder* holder = 0;
-    if (!db->GetStream(&key2, &holder, 1, 6, 1, 0)) {
-        if (res)
-            res->Release();
-        mMutex.Unlock();
+    EA::ResourceMan::Key listKey((int32_t)mn200, 0x0469A3F7, gGroupMaterialsB);
+    EA::AutoRefCount<StreamHolder> record;
+    if (!db->GetStream(&listKey, record.AsPPTypeParam(), 1, 6, 1, 0))
         return false;
-    }
 
-    void* stream = holder->GetStream();
-    int version;
-    ReadInt32(stream, &version, 1, 0);
-    if ((uint32_t)version > 0) {
-        holder->Release();
-        if (res)
-            res->Release();
-        mMutex.Unlock();
-        return false;
+    void* const stream = record->GetStream();
+    uint32_t version;
+    ReadInt32(stream, (int*)&version, 1, 0);
+    if (version <= 0) {
+        int exportIndex = 0;
+        ImageFactoryStub* const factory = (ImageFactoryStub*)GetImageFactory();
+        uint32_t id;
+        ReadInt32(stream, (int*)&id, 1, 0);
+        while (id != 0xffffffff) {
+            MaterialEntry* const entry = mMaterialsMap.operator_index(&id);
+            entry->mnId = id;
+            ReadExact(stream, &entry->mnFlags, 1);
+            uint8_t textureCount;
+            ReadExact(stream, &textureCount, 1);
+            ((VecResize&)entry->mTextures).resize(textureCount);
+            const int textures = textureCount;
+            for (int i = 0; i < textures; ++i) {
+                int instance, group;
+                ReadInt32(stream, &instance, 1, 0);
+                ReadInt32(stream, &group, 1, 0);
+                entry->mTextures[i].SetFromResource(factory->GetImage(instance, group, 0));
+            }
+            for (int i = 0; i < entry->mnFlags; ++i) {
+                rw::core::arena::ArenaExportedObject object;
+                ((AutoResource&)mpResource)->mpArena->GetExportedObjectByIndex(exportIndex, &object);
+                if (object.typeId == 0x2000B)
+                    entry->mFlags[i] = (uint32_t)object.ptr;
+                ++exportIndex;
+            }
+            if (entry->mTextures.mpBegin != entry->mTextures.mpEnd) {
+                EntryRef ref(entry);
+                mRegistered.push_back(ref);
+            }
+            ReadInt32(stream, (int*)&id, 1, 0);
+        }
+        record->Close();
+        return true;
     }
-
-    int exportIndex = 0;
-    ImageFactoryStub* factory = (ImageFactoryStub*)GetImageFactory();
-    int id;
-    ReadInt32(stream, &id, 1, 0);
-    while (id != -1) {
-        MaterialEntry* e = mMaterialsMap.operator_index((const uint32_t*)&id);
-        e->mnId = id;
-        ReadExact(stream, e, 1);
-        uint8_t nTextures;
-        ReadExact(stream, &nTextures, 1);
-        e->mTextures.resize(nTextures);
-        for (int i = 0; i < nTextures; i++) {
-            int a, b;
-            ReadInt32(stream, &a, 1, 0);
-            ReadInt32(stream, &b, 1, 0);
-            void* img = factory->GetImage(a, b, 0);
-            e->mTextures.mpBegin[i].SetFromResource(img);
-        }
-        for (int i = 0; i < e->mnFlags; i++) {
-            ExportedObject obj;
-            obj.type = 0;
-            obj.value = 0;
-            obj.mReserved8 = 0;
-            obj.mReservedC = 0;
-            obj.mReserved10 = 0;
-            obj.mReserved14 = 0;
-            obj.elems[0].a = 0;
-            obj.elems[0].b = 1;
-            ((Arena*)mpResource->mpArena)->GetExportedObjectByIndex(exportIndex, reinterpret_cast<rw::core::arena::ArenaExportedObject*>(&obj));
-            if (obj.type == 0x2000B)
-                e->mFlags[i] = obj.value;
-            exportIndex++;
-        }
-        if (e->mTextures.mpBegin != e->mTextures.mpEnd) {
-            e->mnRefCount++;
-            EntryRef ref(e);
-            mRegistered.push_back(ref);
-        }
-        ReadInt32(stream, &id, 1, 0);
-    }
-    holder->Close();
-    holder->Release();
-    if (res)
-        res->Release();
-    mMutex.Unlock();
-    return true;
+    return false;
 }
 
 // @ 0x00713560

@@ -7,6 +7,7 @@
 // converted from degrees to radians (x 0.017453292).
 #include "types.h"
 #include <stddef.h>
+#include <intrin.h>
 
 #pragma warning(disable: 4100 4700 4701 4244)
 
@@ -57,6 +58,14 @@ struct Vector2 { float x, y; };
 
 #include "sse_helpers.h"
 #define FloatToInt SseRoundToInt
+
+// This file's own constants. Retail loads these from 0x0147da84..0x0147da98 (used only by functions 0x00dde9e0 to
+// 0x00ddfd50), not from the shared literals (20.0f is 0x013eecd8, 0.01f 0x013eb960, 800.0f 0x013fdcf4, -100.0f 0x013f9c6c).
+static const float kDefaultDistance = 800.0f;  // 0x0147da84
+static const float kDefaultDamping = 0.01f;    // 0x0147da8c
+static const float kDefaultTimer = 20.0f;      // 0x0147da90
+static const float kDefaultHeight = -100.0f;   // 0x0147da94
+static const float kDegToRad = 0.017453292f;   // 0x0147da98
 
 extern float gF3000;  // 0x015a3000
 extern float gF3004;  // 0x015a3004
@@ -123,14 +132,17 @@ static __forceinline bool ReadFloat(cPropertyList* list, uint32_t id, float& out
 void cViewConfig::LoadDefaultsAndProperties()
 {
     float a, b, x, y;
-    f34 = 0.001f;
     f28 = f2c = 1.0f;
-    n30 = FloatToInt(20.0f);
-    gV3048 = MakeVector3(0.0f, 0.0f, -100.0f);
-    gF3064 = 0.01f;
-    gV3054 = MakeVector3(0.0f, 0.0f, -100.0f);
-    gI3060 = FloatToInt(20.0f);
-    f18 = f1c = 1.0f;
+    f34 = 0.001f;
+    float timer = kDefaultTimer;
+    n30 = FloatToInt(timer);
+    gV3048 = MakeVector3(0.0f, 0.0f, kDefaultHeight);
+    gV3054 = MakeVector3(0.0f, 0.0f, kDefaultHeight);
+    gF3064 = kDefaultDamping;
+    timer = kDefaultTimer;
+    gI3060 = FloatToInt(timer);
+    f18 = 1.0f;
+    f1c = 1.0f;
 
     if (mpPropList->HasProperty(0x4a2f63fe))
         f18 = *GetValueFloat(mpPropList->GetPropertyObject(0x4a2f63fe));
@@ -143,20 +155,24 @@ void cViewConfig::LoadDefaultsAndProperties()
         gF3094 = *GetValueFloat(mpPropList->GetPropertyObject(0xc7c4fb));
     }
     if (mpPropList->HasProperty(0xc7c4fc)) {
-        Vector2 v = gV308c;
-        v.y = *GetValueFloat(mpPropList->GetPropertyObject(0xc7c4fc)) * 0.017453292f;
-        gV308c = v;
+        x = gV308c.x;
+        y = gV308c.y;
+        float v = *GetValueFloat(mpPropList->GetPropertyObject(0xc7c4fc)) * kDegToRad;
+        gV308c.x = x;
+        gV308c.y = v;
     }
     if (mpPropList->HasProperty(0xc7c4fd)) {
-        Vector2 v = gV308c;
-        v.x = *GetValueFloat(mpPropList->GetPropertyObject(0xc7c4fd)) * 0.017453292f;
-        gV308c = v;
+        x = gV308c.x;
+        y = gV308c.y;
+        gV308c.x = *GetValueFloat(mpPropList->GetPropertyObject(0xc7c4fd)) * kDegToRad;
+        gV308c.y = y;
     }
     if (mpPropList->HasProperty(0xfe243b))
-        a = *GetValueFloat(mpPropList->GetPropertyObject(0xfe243b)) * 0.017453292f;
-    b = a;
+        a = *GetValueFloat(mpPropList->GetPropertyObject(0xfe243b)) * kDegToRad;
     if (mpPropList->HasProperty(0xfe243f))
-        b = *GetValueFloat(mpPropList->GetPropertyObject(0xfe243f)) * 0.017453292f;
+        b = *GetValueFloat(mpPropList->GetPropertyObject(0xfe243f)) * kDegToRad;
+    else
+        b = a;
     gF307c = b;
     gF3078 = a;
     gF30ac = 0.0f;
@@ -174,13 +190,13 @@ void cViewConfig::LoadDefaultsAndProperties()
     ReadFloat(mpPropList, 0x1102b20, f38);
     ReadFloat(mpPropList, 0x1102b2f, f3c);
 
-    gF3080 = 800.0f;
+    gF3080 = kDefaultDistance;
     gF3084 = 1000.0f;
 
     ReadFloat(mpPropList, 0x12d3da88, x);
     ReadFloat(mpPropList, 0x6755710f, y);
-    gF3070 = y * 0.017453292f;
-    gF306c = x * 0.017453292f;
+    gF3070 = y * kDegToRad;
+    gF306c = x * kDegToRad;
 
     ReadFloat(mpPropList, 0x23970b2e, gF3024);
     ReadFloat(mpPropList, 0xaa8d130b, gF3028);

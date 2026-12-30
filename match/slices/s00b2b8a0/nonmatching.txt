@@ -1,1 +1,0 @@
-00b2bbe0 699 SP::cTerrainDistributeInfo::SetInfoFromProps; full port (world scan into the 3-bucket 0x1c-stride table, PropertyManager lookup + FUN_00f62ea0, per-cell rebuild, cTerrainSphere notify) but our stack frame is 757 vs 816 bytes and the FP/integer scheduling differs throughout

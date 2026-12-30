@@ -1,0 +1,7 @@
+# 0x00b66ed0: c2's choices that make cl 15.00 build retail's bytes from _at_00b60000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?FUN_00b66ed0@@YAXPBMPAXIPAUC103@@@Z 185
+swap ?FUN_00b66ed0@@YAXPBMPAXIPAUC103@@@Z 209
+swap ?FUN_00b66ed0@@YAXPBMPAXIPAUC103@@@Z 219
+swap ?FUN_00b66ed0@@YAXPBMPAXIPAUC103@@@Z 223
+swap ?FUN_00b66ed0@@YAXPBMPAXIPAUC103@@@Z 227

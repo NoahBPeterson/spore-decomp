@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast)
-00701e40  1562  cHierGrid::Query3: complete z/y/x slab traversal of the segment p0->p1 per level (third arg unused as in the original), `p1[2]` now read after the level test like the retail code. equiv FAIL on 3/15 mutated inputs, eax only: the original leaves p1 / a loop counter in eax, ours leaves another leftover; both callers (0x70280b, 0x702893) ignore eax

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a010c0 1408 complete; UpdateCreatureBodies reconstructed: facility bake/ease path, per-command weight bake, default-command refresh, directional-flag scan, animation tick/status 1/2/3 handling, command retirement/replacement and mPrimary/mActive maintenance; 1758 vs 1860 bytes, status==2 ceil/modf timing and the mA0/mSeq comparison are approximations. [equiv: FAIL 1/252 valid, memory pool mismatch at the mPrimary/mQueueHead fields] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

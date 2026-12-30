@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "eastl/bitset.h"
 #include "SP/cModelWorld.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Manager.h"
@@ -874,7 +875,7 @@ struct QNode {
     unsigned char pad4[0x0c - 4];
     uint32_t mFlags;                     // 0x0c
     unsigned char pad10[0x4c - 0x10];
-    unsigned __int64 mMask;              // 0x4c
+    struct { uint32_t lo, hi; } mMask;   // 0x4c (4-byte aligned, no padding)
     unsigned char pad54[0x65 - 0x54];
     unsigned char mLod;                  // 0x65
     unsigned char pad66[0x74 - 0x66];
@@ -898,8 +899,10 @@ __forceinline void ConsiderModel(QNode* m, int a, int b, QueryArg* q, float& bes
 {
     QXform local;
     if (!(m->mFlags & 1)) return;
-    if (!(q->incMask == 0 || (m->mMask & q->incMask) != 0)) return;
-    if ((m->mMask & q->excMask) != 0) return;
+    unsigned __int64 inc = q->incMask;
+    if (inc != 0 && ((m->mMask.lo & (uint32_t)inc) | (m->mMask.hi & (uint32_t)(inc >> 32))) == 0) return;
+    unsigned __int64 exc = q->excMask;
+    if (((m->mMask.lo & (uint32_t)exc) | (m->mMask.hi & (uint32_t)(exc >> 32))) != 0) return;
     if (q->filter != 0 && !q->filter((char*)m + 8)) return;
     int lod;
     if ((q->qflags & 1) && BitOf(m->mFlags, 8))
@@ -951,10 +954,6 @@ struct cModelWorld_s0074_8800 {
 // ---- hand-kept items of s00748800 end
 
 // ---- items of slice s00749370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPTransform_s0074_9370 {
-    unsigned short mFlags; unsigned short mModificationCount;
-    Vector3 mTranslation; float mScale; float mRotation[9];
-};
 __forceinline bool FUN_00700c80(const void* a, const void* b, const float* p, float r, void* out) { return SegmentIntersectsSphere(*(const cSPVector3*)a, *(const cSPVector3*)b, *(const cSPVector3*)p, r, (float*)out); }
 int   FUN_00744050(const void* a, const void* b, const void* xf, const void* box, void* out);
 static __forceinline int cModelInstance_PickLine(void* inst, const float* pos, float r, const void* xf, bool b)
@@ -977,60 +976,6 @@ struct Xf_s0074_9370 {                                                         /
     Xf_s0074_9370() throw() : mFlags(0), mModCount(0), mScale(g_f1485720), mRotation((*(const Matrix3_s0074_9370*)gIdentity3)) {}
     Xf_s0074_9370& operator=(const Xf_s0074_9370& rhs);                        // 0x00537dc0
 };
-struct CMWInstance_s0074_9370 {
-    char pad[0xcc];
-    void* mpField_cc;                                                         // +0xcc
-    bool Trace(const float* a, const float* b, const Xf_s0074_9370* xf, float* t,
-               float* point, float* dir, int* out1, int* out2);                // 0x0073e410
-};
-#pragma pack(push, 4)
-struct FilterArg64_s0074_9370 {
-    uint64_t   mInclude;     // +0x00
-    uint64_t   mExclude;     // +0x08
-    bool (__cdecl* mCallback)(void*);   // +0x10
-    uint8_t    mLevel;       // +0x14
-    uint8_t    mFlags;       // +0x15
-};
-struct CMWNode_s0074_9370 {
-    CMWNode_s0074_9370* mpNext;   // +0x00
-    uint8_t    pad04[8];
-    uint32_t   mFlags;       // +0x0c
-    Xf_s0074_9370 mWorld;    // +0x10
-    uint8_t    pad48[4];
-    uint64_t   mMask;        // +0x4c
-    uint8_t    pad54[0x11];
-    uint8_t    mLevel;       // +0x65
-    uint8_t    pad66[0xe];
-    float      mRadius;      // +0x74
-    float      mBoxMinX;     // +0x78
-    uint8_t    pad7c[8];
-    float      mBoxMaxX;     // +0x84
-    uint8_t    pad88[0x14];
-    CMWInstance_s0074_9370* mInst1;  // +0x9c
-    uint8_t    pada0[0xc];
-    CMWInstance_s0074_9370* mInst2;  // +0xac
-    uint8_t    padb0[0x34];
-    Xf_s0074_9370 mXform2;   // +0xe4
-};
-#pragma pack(pop)
-struct SpatialIndex_s0074_9370 {
-    __forceinline int Query(const float* a, const float* b, float r, int maxCount, CMWNode_s0074_9370** out) { return ((SP::cHierGrid*)this)->LineQuery(*(const cSPVector3*)a, *(const cSPVector3*)b, r, maxCount, (void**)out); }   // 0x00702860
-};
-__forceinline void* __cdecl translateXform_s0074_9370(void* out, const Xf_s0074_9370* a, const Xf_s0074_9370* b) { return (void*)translateTransform((void*)out, (void*)a, (void*)b); }   // 0x006271a0
-__forceinline bool  __cdecl SegmentSphere_s0074_9370(const float* a, const float* b, const float* center, float radius, float* t) { return SegmentIntersectsSphere(*(const cSPVector3*)a, *(const cSPVector3*)b, *(const cSPVector3*)center, radius, (float*)t); }   // 0x00700c80
-bool  __cdecl SegmentBox_s0074_9370(const float* a, const float* b, const Xf_s0074_9370* xf, const float* box, float* t);  // 0x00744050
-struct cModelWorld_s0074_9370 {
-    uint8_t pad000[0x118];
-    SpatialIndex_s0074_9370 mIndex;    // +0x118
-    uint8_t pad11c[0x20];
-    int     mField13c;       // +0x13c
-    int     mField140;       // +0x140
-    uint8_t pad144[0x58];
-    CMWNode_s0074_9370* mListHead;     // +0x19c
-    CMWNode_s0074_9370* FindClosestModelHit(const float* a, const float* b, float* outT, float* outPoint,
-                                            float* outNormal, FilterArg64_s0074_9370* arg, int* out1, int* out2);
-};
-inline unsigned TestBit_s0074_9370(uint32_t v, int bit) { return (v >> bit) & 1; }
 // ---- items of slice s00749370 end
 
 // ---- hand-kept items of s0074a290 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
@@ -1908,7 +1853,6 @@ struct ModelItem : Node {             // cMWModelInternal (intrusive list node f
     char pad5[0xac - 0xa0];
     LODData* mpLOD2;                  // +0xac
 };
-__forceinline bool __cdecl RaySphereHit(const cSPVector3* start, const cSPVector3* end, const cSPVector3* center, float radius, float* pDist) { return SegmentIntersectsSphere(*(const cSPVector3*)start, *(const cSPVector3*)end, *(const cSPVector3*)center, radius, (float*)pDist); }  // 0x00700c80
 bool __cdecl RayModelLOD(const cSPVector3* start, const cSPVector3* end, const cSPTransform_s0074_e2b0* xf, const float* bounds, const Matrix33_s0074_e2b0* basis,
                          ModelItem* item, int variant, float* pDist, float radius);   // 0x00748ad0
 bool __cdecl RayBox(const cSPVector3* start, const cSPVector3* end, const cSPTransform_s0074_e2b0* xf, float x0, float y0, float z0, float x1, float y1, float z1,
@@ -2039,12 +1983,13 @@ struct ShaderRef {              // intrusive ref (refcount at +4, deleting dtor 
     int mnRefCount;
     __forceinline int DrawBatch(void* arg, uint32_t drawArg) { return ((SP::cModelInstanceRetail*)this)->Dispatch((int)arg, (int)drawArg); }   // 0x0073fd20
 };
+static __forceinline int ReleaseRef(ShaderRef* ref) { const int count = ref->mnRefCount - 1; ref->mnRefCount = ref->mnRefCount - 1; return count; }
 struct ShaderRefPtr {
     ShaderRef* mp;
     ShaderRefPtr() : mp(0) {}
     ~ShaderRefPtr()
     {
-        if (mp && --mp->mnRefCount == 0) {
+        if (mp && ReleaseRef(mp) == 0) {
             mp->mnRefCount = 1;
             ((void(__thiscall*)(ShaderRef*, int))(*(void***)mp)[0])(mp, 1);
         }
@@ -2087,13 +2032,29 @@ struct Float4 {
         return *this;
     }
 };
-struct AlphaSortCompare {};
 struct Camera {
     void GetFrustumPlanes(Float4* out);                                     // 0x007c44e0
 };
-__forceinline void SortDrawList(DrawEntry* first, DrawEntry* last, AlphaSortCompare) { cAlphaSortLessComparator cmp; eastl::sort((cDrawModelInfo*)first, (cDrawModelInfo*)last, cmp); }   // 0x0074d000
-__forceinline void SortDrawListOpaque(DrawEntry* first, DrawEntry* last, AlphaSortCompare) { DrawGreater cmp; eastl::sort((cDrawModelInfo*)first, (cDrawModelInfo*)last, cmp); }   // 0x0074cf80
 __forceinline void SetBlendMode(uint32_t mode) { rw::graphics::GlobalState::SetBlendMode((rw::graphics::BlendMode)mode); }                                           // 0x011f1340
+// ---- Drawing one layer ----
+struct DrawColor {
+    float r, g, b, a;
+    DrawColor() {}
+    DrawColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {}
+};
+static __forceinline bool operator!=(const DrawColor& x, const DrawColor& y) { return x.r != y.r || x.g != y.g || x.b != y.b || x.a != y.a; }
+struct DrawVariant { uint32_t mVariant; DrawColor mColor; };
+struct DrawCompare { char mUnused; };     // passed as one zero byte
+static __forceinline bool HasDrawFlag(const cDrawModelInfo_s0074_f200* info, int bit) { return ((info->mFlags >> bit) & 1) != 0; }
+static __forceinline uint32_t GetSignBit(float f) { return *(const uint32_t*)&f >> 31; }
+static __forceinline int8_t GetSignCount(const DrawColor& v)
+{
+    int8_t count = (int8_t)GetSignBit(v.a);
+    count += (int8_t)GetSignBit(v.b);
+    count += (int8_t)GetSignBit(v.g);
+    count += (int8_t)GetSignBit(v.r);
+    return count;
+}
 struct cModelWorld_s0074_f200 {
     char pad0[0x8a4];
     int mnDrawnOpaque;       // +0x8a4
@@ -2102,11 +2063,6 @@ struct cModelWorld_s0074_f200 {
     __forceinline void SetViewport(uint8_t* pVariant) { ((cModelWorld_s0074_4ad0*)this)->FillColor((int*)pVariant); }       // 0x00745140 (thiscall on the world)
     void DrawLayer(bool bAlpha, DrawList* pList, uint32_t flags, void* pArg, Camera* pCamera);
 };
-static inline bool Differs(const Float4& a, const Float4& b)
-{
-    return a.x != b.x || a.y != b.y || a.z != b.z || a.w != b.w;
-}
-static inline uint32_t SignBit(float f) { return (*(uint32_t*)&f) >> 31; }
 struct RbAnchorBase {
     RbAnchorBase* mpNodeRight;
     RbAnchorBase* mpNodeLeft;
@@ -2253,284 +2209,6 @@ struct MW6 {
     int AddOccluder(int* src, float f);
 };
 // ---- hand-kept items of s00750180 end
-
-// ---- items of slice s007507e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-}
-namespace SP {
-struct Matrix3 {
-    float m[9];
-    void Assign(const Matrix3& src);                    // 0x0041cb40
-};
-}
-namespace SP {
-struct cSPTransform {                                   // 0x38 bytes
-    uint16_t mFlags;                                    // +0x00
-    uint16_t mFlags2;                                   // +0x02
-    Vector3     mOffset;                                   // +0x04
-    float    mScale;                                    // +0x10
-    Matrix3  mRotation;                                 // +0x14
-    cSPTransform& operator=(const cSPTransform& o);     // 0x00537dc0
-    __forceinline void Accumulate(const cSPTransform* other) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)other); }         // 0x0040ccb0
-};
-}
-namespace SP {
-struct cMWMesh {
-    virtual void DeleteThis(int flags);                 // slot 0: scalar deleting destructor
-    int mnRefCount;                                     // +0x04
-    char pad08[0x70 - 8];
-    cSPTransform mTransform;                            // +0x70
-    char padA8[0xc8 - 0xa8];
-    uint8_t mDrawFlags;                                 // +0xc8 (bit 0: alpha)
-
-    void Release()
-    {
-        int n = (*(volatile int*)&mnRefCount += -1);
-        if (n == 0) {
-            mnRefCount = 1;
-            DeleteThis(1);
-        }
-    }
-};
-}
-namespace SP {
-struct cMWModelInternal_s0075_07e0 {
-    cMWModelInternal_s0075_07e0* mpNext;                           // +0x00 (model list hook)
-    char pad04[0xc - 4];
-    uint32_t mFlags;                                    // +0x0c
-    cSPTransform mTransform;                            // +0x10
-    char pad48[0x4c - 0x48];
-    uint32_t mGroupMask[2];                             // +0x4c
-    char pad54[0x60 - 0x54];
-    float mAlpha;                                       // +0x60
-    char pad64[0x74 - 0x64];
-    float mBoundingRadius;                              // +0x74
-    char pad78[0x8c - 0x78];
-    float mHorizonRadius;                               // +0x8c
-    float mLODDistance;                                 // +0x90
-    char pad94[0x9c - 0x94];
-    AutoRefCount<cMWMesh> mLODs[4];                     // +0x9c
-    char padAC[0xb0 - 0xac];
-    cMWMesh* mpLowLODMesh;                              // +0xb0
-    char padB4[0xd4 - 0xb4];
-    float* mpLODThresholds;                             // +0xd4
-    char padD8[0xe4 - 0xd8];
-    cSPTransform mExtraTransform;                       // +0xe4
-    char pad11c[0x128 - 0x11c];
-    uint8_t mLOD;                                       // +0x128
-    uint8_t mNumLODs;                                   // +0x129
-    char pad12a[0x130 - 0x12a];
-    uint32_t mLastVisibleFrame;                         // +0x130
-};
-}
-namespace SP {
-struct cDrawModelInfo_s0075_07e0 {
-    cMWModelInternal_s0075_07e0* mpModel;
-    float mDistance;
-};
-}
-namespace SP {
-struct DrawModelVector {                                // eastl::vector<cDrawModelInfo>
-    cDrawModelInfo_s0075_07e0* mpBegin;
-    cDrawModelInfo_s0075_07e0* mpEnd;
-    cDrawModelInfo_s0075_07e0* mpCapacity;
-    cDrawModelInfo_s0075_07e0* erase(cDrawModelInfo_s0075_07e0* first, cDrawModelInfo_s0075_07e0* last);       // 0x00d018d0
-    void DoInsertValue(cDrawModelInfo_s0075_07e0* position, const cDrawModelInfo_s0075_07e0& v);    // 0x006ec390
-    void push_back(const cDrawModelInfo_s0075_07e0& v)
-    {
-        if (mpEnd < mpCapacity) {
-            cDrawModelInfo_s0075_07e0* p = mpEnd++;
-            if (p) *p = v;
-        } else
-            DoInsertValue(mpEnd, v);
-    }
-};
-}
-__forceinline void* FUN_011e0744(void* dst, const void* src, unsigned n) { return memcpy(dst, src, n); }       // 0x011e0744
-namespace SP {
-struct ModelPtrVector {                                 // eastl::vector<cMWModelInternal*>
-    cMWModelInternal_s0075_07e0** mpBegin;
-    cMWModelInternal_s0075_07e0** mpEnd;
-    cMWModelInternal_s0075_07e0** mpCapacity;
-    void resize(int n);                                                         // 0x00758ee0
-    void DoInsertValue(cMWModelInternal_s0075_07e0** position, cMWModelInternal_s0075_07e0* const& v);  // 0x006ec4a0
-    cMWModelInternal_s0075_07e0** erase(cMWModelInternal_s0075_07e0** first, cMWModelInternal_s0075_07e0** last)
-    {
-        FUN_011e0744(first, last, (unsigned)((char*)mpEnd - (char*)last));
-        mpEnd -= (last - first);
-        return first;
-    }
-    void clear() { erase(mpBegin, mpEnd); }
-    void push_back(cMWModelInternal_s0075_07e0* const& v)
-    {
-        if (mpEnd < mpCapacity) {
-            cMWModelInternal_s0075_07e0** p = mpEnd++;
-            if (p) *p = v;
-        } else
-            DoInsertValue(mpEnd, v);
-    }
-};
-}
-namespace SP {
-struct cOccluderSlot {                                  // spstl::slot_vector entry (0x14 bytes)
-    uint32_t mFlags;                                    // bit 31: free
-    Vector3 mCenter;
-    float mRadius;
-};
-}
-namespace SP {
-struct cOccluder {
-    Vector3 mDir;
-    float mDistance;    // distance from the camera times cos(half angle)
-    float mSinAngle;
-    float mCosAngle;
-};
-}
-namespace SP {
-__forceinline void EA_operator_delete_array(void* p) { operator delete[](p); }
-}
-namespace SP {
-struct OccluderFixedVector {                            // eastl::fixed_vector<cOccluder, 16>
-    cOccluder* mpBegin;
-    cOccluder* mpEnd;
-    cOccluder* mpCapacity;
-    uint32_t mAllocator;
-    cOccluder* mpPoolBegin;
-    uint32_t mPad;
-    cOccluder mBuffer[16];
-
-    OccluderFixedVector()
-    {
-        cOccluder* p = mBuffer;
-        mpEnd = p;
-        mpPoolBegin = p;
-        mpBegin = p;
-        mpCapacity = (cOccluder*)((char*)mBuffer + sizeof(mBuffer));
-    }
-    ~OccluderFixedVector()
-    {
-        if (mpBegin && mpBegin != mpPoolBegin)
-            EA_operator_delete_array(mpBegin);
-    }
-    __forceinline void push_back(const cOccluder& v) { ((::Vec18*)this)->push_back((const E18*)&v); }                 // 0x0074cdd0
-};
-}
-namespace SP {
-typedef bool(__cdecl* OccluderCompare_s0075_07e0)(const cOccluder&, const cOccluder&);
-}
-namespace SP {
-extern "C" bool __cdecl CompareFloatAt10(const cOccluder& a, const cOccluder& b) throw(...);                       // 0x00743920
-}
-namespace SP {
-__forceinline void quick_sort(cOccluder* first, cOccluder* last, OccluderCompare_s0075_07e0 compare) { ::quick_sort((cOccluder_s0074_f200*)first, (cOccluder_s0074_f200*)last, (OccluderCompare)compare); }     // 0x0074f3a0
-}
-namespace SP {
-int __cdecl FUN_00745660(cOccluderSlot* first, cOccluderSlot* last, uint32_t frame);     // 0x00745660
-}
-namespace SP {
-struct cFrustumCull_s0075_07e0 {
-    __forceinline void FUN_006ffa80(float f) { ((VertexCtx*)this)->SubClip(f); }                         // 0x006ffa80
-    uint8_t TestSphere(const Vector3* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
-};
-}
-namespace SP {
-struct cHierGrid_s0075_07e0 {
-    __forceinline int FrustumQuery(cFrustumCull_s0075_07e0* cull, int maxCount, cMWModelInternal_s0075_07e0** out) { return ((SP::cHierGrid*)this)->FrustumQuery(*(SP::cFrustumCull*)cull, maxCount, (void**)out); }   // 0x007026d0
-};
-}
-namespace SP {
-struct cCamera {
-    char pad00[0xc0];
-    char mFrustum[1];                                   // +0xc0
-    __forceinline void GetTransform(cSPTransform* out) { ((SP::cViewer*)this)->GetTransform((::cSPTransform*)out); }               // 0x007c40f0
-};
-}
-namespace SP {
-struct Property_s0075_07e0 {
-    void* mpData;                                       // +0x00 (value in place for small types)
-    char pad04[0x10 - 4];
-    uint8_t mFlags;                                     // +0x10 (0x30: value behind mpData)
-    char pad11;
-    uint16_t mType;                                     // +0x12 (0xd: float)
-    float GetValueFloat() const { return *(const float*)((mFlags & 0x30) ? mpData : (const void*)this); }
-};
-}
-namespace SP {
-struct cModelTuning {
-    char pad00[0x2c];
-    int mCullLevel;                                     // +0x2c
-    char pad30[0x9c - 0x30];
-    float mLODScale;                                    // +0x9c
-    char padA0[0xe0 - 0xa0];
-    float mAlphaThreshold;                              // +0xe0
-};
-}
-namespace SP {
-struct cAppProperties {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08();
-    virtual bool GetProperty(uint32_t id, Property_s0075_07e0*& out);   // +0x24
-    char pad04[0x3c - 4];
-    cModelTuning* mpTuning;                             // +0x3c
-};
-}
-namespace SP {
-class cDirectPropertyList; extern cDirectPropertyList* sAppProperties;  // 0x015fd918
-}
-namespace SP {
-extern uint32_t g_FrameCounter;                         // 0x016f8cf8
-}
-namespace SP {
-extern "C" uint32_t g_AlphaFadeFlags;                       // 0x01537bf0
-}
-namespace SP {
-extern Matrix3 g_IdentityMatrix;                        // 0x0162ec4c
-}
-namespace SP {
-struct cDrawSetInfo_s0075_07e0 {                                   // 0x20 bytes
-    uint32_t mIncludeMask[2];
-    uint32_t mExcludeMask[2];
-    char pad10[0x10];
-};
-}
-namespace SP {
-class cModelWorld_s0075_07e0 {
-public:
-    char pad000[0x28];
-    cFrustumCull_s0075_07e0 mFrustumCuller;                        // +0x28
-    char pad029[0x118 - 0x29];
-    cHierGrid_s0075_07e0 mHierGrid;                                // +0x118
-    char pad119[0x138 - 0x119];
-    int mGridModelCount;                                // +0x138
-    void* mGridBegin;                                   // +0x13c
-    void* mGridEnd;                                     // +0x140
-    char pad144[0x19c - 0x144];
-    cMWModelInternal_s0075_07e0* mModelListHead;                   // +0x19c (intrusive list anchor)
-    char pad1a0[0x1bc - 0x1a0];
-    cDrawSetInfo_s0075_07e0 mDrawSets[(0x2b4 - 0x1bc) / 0x20];     // +0x1bc
-    char pad2bc_[0x2b4 - 0x1bc - sizeof(cDrawSetInfo_s0075_07e0) * ((0x2b4 - 0x1bc) / 0x20)];
-    float mHorizonCullFactor;                           // +0x2b4
-    float mLODScale;                                    // +0x2b8
-    cOccluderSlot* mOccludersBegin;                     // +0x2bc (spstl::slot_vector)
-    cOccluderSlot* mOccludersEnd;                       // +0x2c0
-    char pad2c4[0x2d0 - 0x2c4];
-    uint32_t mOccludersFirstUsed;                       // +0x2d0
-    char pad2d4[0x2d8 - 0x2d4];
-    ModelPtrVector mDrawList;                           // +0x2d8
-    char pad2e4[0x2ec - 0x2e4];
-    DrawModelVector mOpaqueDrawList;                    // +0x2ec
-    char pad2f8[0x300 - 0x2f8];
-    DrawModelVector mAlphaDrawList;                     // +0x300
-    char pad30c[0x8a0 - 0x30c];
-    int mNumDrawModels;                                 // +0x8a0
-    char pad8a4[0x8ac - 0x8a4];
-    int mNumMeshesDrawn;                                // +0x8ac
-
-    void UpdateVisibility(uint32_t flags, cCamera* camera, int drawSet);
-};
-}
-// ---- items of slice s007507e0 end
 
 // ---- hand-kept items of s00751560 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
 namespace SP {
@@ -6186,30 +5864,82 @@ bool FUN_00748ad0(const float* p0, const float* p1, const PickSrc* xf, const cBB
 // @ 0x00748c30
 void* cModelWorld_s0074_8800::FindClosest(int a, int b, float* outDist, QueryArg* q)
 {
-    QNode* bestM = 0;
+    struct PickTransform {
+        unsigned short mFlags, mCount;
+        Vector3 mTranslation;
+        float mScale;
+        float mRot[9];
+        __forceinline PickTransform() {
+            mFlags = 0;
+            mCount = 0;
+            mTranslation.x = gModelOrigin[0];
+            mTranslation.y = gModelOrigin[1];
+            mTranslation.z = gModelOrigin[2];
+            mScale = g_f1485720;
+            cSPVector3* const rows = (cSPVector3*)mRot;
+            rows[0] = cSPVector3(gIdentity3[0], gIdentity3[1], gIdentity3[2]);
+            rows[1] = cSPVector3(gIdentity3[3], gIdentity3[4], gIdentity3[5]);
+            rows[2] = cSPVector3(gIdentity3[6], gIdentity3[7], gIdentity3[8]);
+        }
+    };
+    typedef bool (__cdecl* TransformedBoxHitFn)(const cSPVector3& start, const cSPVector3& end, const PickTransform& transform, const cSPBoundingBox& box, float* distance);
+    struct Pick {
+        static __forceinline bool Against(const ::cSPVector3& start, const ::cSPVector3& end, const SP::cMWModelInternal* model, float* distance, const SP::cMWPickInfo& info) {
+            int level;
+            PickTransform transform;
+            char world[sizeof(::cSPTransform)];
+            if (!GetPickSetup(model, info, level, (Xf_s0074_9370&)transform))
+                return false;
+            const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+            const float radius = model->mBoundingRadius * transform.mScale;
+            if (!SegmentIntersectsSphere(start, end, center, radius, distance))
+                return false;
+            if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[0].mpObject;
+                if (!instance->PickLineWithHit(&start.x, &end.x, (::cTransformData*)world, distance))
+                    return false;
+            } else if (level >= 2 && model->mModelInstance[4].mpObject && *(int*)((char*)model->mModelInstance[4].mpObject + 0xcc)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[4].mpObject;
+                if (!instance->PickLineWithHit(&start.x, &end.x, (::cTransformData*)world, distance))
+                    return false;
+            } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+                if (!((TransformedBoxHitFn)TransformTwo)(start, end, transform, model->mBoundingBox, distance))
+                    return false;
+            }
+            return true;
+        }
+        static __forceinline void Nearest(const SP::cMWModelInternal* model, const ::cSPVector3& start, const ::cSPVector3& end, const SP::cMWPickInfo& info, float& best, const SP::cMWModelInternal*& bestModel) {
+            float distance;
+            if (Against(start, end, model, &distance, info) && distance < best) {
+                best = distance;
+                bestModel = model;
+            }
+        }
+    };
+
+    const ::cSPVector3& start = *(const ::cSPVector3*)a;
+    const ::cSPVector3& end = *(const ::cSPVector3*)b;
+    const SP::cMWPickInfo& info = *(const SP::cMWPickInfo*)q;
+    const SP::cMWModelInternal* bestModel = 0;
     float best = g_f140d674_s0074_8800;
     if (mCountA == mCountB ||
-        *(int*)(*(int*)((int)SP::sAppProperties + 0x3c) + 0x2c) < 2) {
+        *(int*)(*(int*)((int)SP::sAppProperties + 0x3c) + 0x2c) <= 1) {
         QNode* anchor = &mList;
-        QNode* n = mList.mNext;
-        if (n == anchor) return 0;
-        do {
-            ConsiderModel(n, a, b, q, best, bestM);
-            n = n->mNext;
-        } while (n != anchor);
+        for (QNode* n = mList.mNext; n != anchor; n = n->mNext)
+            Pick::Nearest((const SP::cMWModelInternal*)n, start, end, info, best, bestModel);
     } else {
         QNode* list[0x400];
         int cnt = mTree.Query(a, b, 0.0f, 0x400, list);
-        if (cnt < 1) return 0;
-        int i = 0;
-        do {
-            ConsiderModel(list[i], a, b, q, best, bestM);
-            ++i;
-        } while (i < cnt);
+        for (int i = 0; i < cnt; ++i)
+            Pick::Nearest((const SP::cMWModelInternal*)list[i], start, end, info, best, bestModel);
     }
-    if (bestM == 0) return 0;
-    if (outDist) *outDist = best;
-    return (char*)bestM + 8;
+    if (bestModel != 0) {
+        if (outDist) *outDist = best;
+        return (char*)bestModel + 8;
+    }
+    return 0;
 }
 
 typedef bool (__cdecl* TransformedBoxHitFn)(const cSPVector3& start, const cSPVector3& end, const Xf_s0074_9370& transform, const cSPBoundingBox& box, float* distance);
@@ -6298,110 +6028,146 @@ bool SP::cModelWorld::BoxAgainstModel(const ::cSPBoundingBox& box, SP::cMWModel*
     return true;
 }
 
-__forceinline void ConsiderNode_s0074_9370(float& bestT, CMWNode_s0074_9370*& best, int& bestOut1, int& bestOut2,
-                                            float* bestPoint, float* bestDir, Xf_s0074_9370& local,
-                                            CMWNode_s0074_9370* n, const float* a, const float* b,
-                                            const FilterArg64_s0074_9370* arg, int* out1, int* out2)
+// ---- The first model along a line ----
+typedef Xf_s0074_9370 PickTransform;
+struct PickedInstance {
+    bool PickLine(const float* start, const float* end, const ::cTransformData* transform, float* distance, float* point, float* normal, int* region, int* triangle);   // 0x0073e410
+};
+struct GridList { char mUnused[0x24]; void* mpBegin; void* mpEnd; };
+typedef bool (__cdecl* LineHitsModelBoxFn)(const cSPVector3& start, const cSPVector3& end, const PickTransform& transform, const cSPBoundingBox& box, float* distance);
+
+// A vector whose three components are all worked out before the first one is stored.
+struct PickVector : ::cSPVector3 {
+    __forceinline PickVector(const float& px, const float& py, const float& pz) { x = px; y = py; z = pz; }
+};
+static __forceinline ::cSPVector3 Subtract(const ::cSPVector3& a, const ::cSPVector3& b) { return PickVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline ::cSPVector3 Add(const ::cSPVector3& a, const ::cSPVector3& b) { return PickVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline ::cSPVector3 Scale(const ::cSPVector3& v, const float& s) { return PickVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline ::cSPVector3 PointAlong(const ::cSPVector3& start, const ::cSPVector3& line, float t)
 {
-    if (!(n->mFlags & 1)) return;
-    if (arg->mInclude != 0 && (n->mMask & arg->mInclude) == 0)
-        return;
-    if ((n->mMask & arg->mExclude) != 0)
-        return;
-    if (arg->mCallback != 0 && !arg->mCallback((char*)n + 8))
-        return;
-    unsigned level;
-    if ((arg->mFlags & 1) && TestBit_s0074_9370(n->mFlags, 8))
-        level = n->mLevel;
-    else
-        level = arg->mLevel;
-
-    local = n->mWorld;
-    if (TestBit_s0074_9370(n->mFlags, 7) || (arg->mFlags & 2)) {
-        local.mModCount++;
-        local.mScale = g_f1485720;
-    }
-    Vector3 pos = local.mTranslation;
-    float hitT;
-    if (!SegmentSphere_s0074_9370(a, b, &pos.x, n->mRadius * local.mScale, &hitT))
-        return;
-
-    float point[3], dir[3];
-    char tmp[sizeof(Xf_s0074_9370)];
-    if (level >= 3 && n->mInst1 && n->mInst1->mpField_cc) {
-        translateXform_s0074_9370(tmp, &n->mXform2, &local);
-        if (!n->mInst1->Trace(a, b, (const Xf_s0074_9370*)tmp, &hitT, point, dir, out1, out2))
-            return;
-    } else if (level >= 2 && n->mInst2 && n->mInst2->mpField_cc) {
-        translateXform_s0074_9370(tmp, &n->mXform2, &local);
-        if (!n->mInst2->Trace(a, b, (const Xf_s0074_9370*)tmp, &hitT, point, dir, out1, out2))
-            return;
+    return PickVector(start.x + line.x * t, start.y + line.y * t, start.z + line.z * t);
+}
+static __forceinline bool HasLoadedInstance(const SP::cMWModelInternal* model, int index)
+{
+    return model->mModelInstance[index].mpObject && *(int*)((char*)model->mModelInstance[index].mpObject + 0xcc);
+}
+// Tests one model against the line, as closely as the pick level asks for: its mesh, or else its bounding box.
+static __forceinline bool PickModel(const SP::cMWModelInternal* model, const ::cSPVector3& start, const ::cSPVector3& end, const SP::cMWPickInfo& info,
+                                    PickTransform& transform, float& t, ::cSPVector3& point, ::cSPVector3& normal, int* region, int* triangle)
+{
+    int level;
+    char world[sizeof(::cSPTransform)];
+    if (!GetPickSetup(model, info, level, transform))
+        return false;
+    const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+    const float radius = model->mBoundingRadius * transform.mScale;
+    if (!SegmentIntersectsSphere(start, end, center, radius, &t))
+        return false;
+    if (level >= 3 && HasLoadedInstance(model, 0)) {
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        PickedInstance* const instance = (PickedInstance*)model->mModelInstance[0].mpObject;
+        if (!instance->PickLine(&start.x, &end.x, (const ::cTransformData*)world, &t, &point.x, &normal.x, region, triangle))
+            return false;
+    } else if (level >= 2 && HasLoadedInstance(model, 4)) {
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        PickedInstance* const instance = (PickedInstance*)model->mModelInstance[4].mpObject;
+        if (!instance->PickLine(&start.x, &end.x, (const ::cTransformData*)world, &t, &point.x, &normal.x, region, triangle))
+            return false;
     } else {
-        if (level >= 1 && !(n->mBoxMinX > n->mBoxMaxX)) {
-            if (!SegmentBox_s0074_9370(a, b, &local, &n->mBoxMinX, &hitT))
-                return;
-        }
-        dir[0] = b[0] - a[0];
-        dir[1] = b[1] - a[1];
-        dir[2] = b[2] - a[2];
-        point[0] = a[0] + dir[0] * hitT;
-        point[1] = a[1] + dir[1] * hitT;
-        point[2] = a[2] + dir[2] * hitT;
+        if (level >= 1 && !model->mBoundingBox.IsEmpty() && !((LineHitsModelBoxFn)TransformTwo)(start, end, transform, model->mBoundingBox, &t))
+            return false;
+        point = Add(start, Scale(Subtract(end, start), t));
+        normal.x = end.x - start.x;
+        normal.y = end.y - start.y;
+        normal.z = end.z - start.z;
     }
-
-    if (bestT > hitT) {
-        bestPoint[0] = point[0]; bestPoint[1] = point[1]; bestPoint[2] = point[2];
-        bestDir[0] = dir[0]; bestDir[1] = dir[1]; bestDir[2] = dir[2];
-        if (out1) bestOut1 = *out1;
-        bestT = hitT;
-        best = n;
-        if (out2) bestOut2 = *out2;
-    }
+    return true;
 }
 
 // @ 0x00749370
-CMWNode_s0074_9370* cModelWorld_s0074_9370::FindClosestModelHit(const float* a, const float* b, float* outT,
-                                                                  float* outPoint, float* outNormal,
-                                                                  FilterArg64_s0074_9370* arg, int* out1, int* out2)
+SP::cMWModel* SP::cModelWorld::FindFirstModelAlongLine(const ::cSPVector3& start, const ::cSPVector3& end, float* distance, ::cSPVector3* hitPoint,
+                                                       ::cSPVector3* hitNormal, const SP::cMWPickInfo& info, int* region, int* triangle)
 {
     float bestT = FLT_MAX;
-    CMWNode_s0074_9370* best = 0;
-    int bestOut1 = -1;
-    int bestOut2 = -1;
-    float bestPoint[3];
-    float bestDir[3];
-    Xf_s0074_9370 local;
-
-    if (mField13c != mField140 && ((cGlobalA*)SP::sAppProperties)->sub->f2c > 1) {
-        CMWNode_s0074_9370* results[0x400];
-        int count = mIndex.Query(a, b, 0.0f, 0x400, results);
-        if (count <= 0)
-            return 0;
-        for (int i = 0; i < count; ++i)
-            ConsiderNode_s0074_9370(bestT, best, bestOut1, bestOut2, bestPoint, bestDir, local, results[i], a, b, arg, out1, out2);
+    SP::cMWModelInternal* best = 0;
+    int bestRegion = -1;
+    int bestTriangle = -1;
+    ::cSPVector3 bestPoint, bestNormal;
+    float t;
+    ::cSPVector3 point, normal;
+    PickTransform transform;
+    if (((const GridList&)mHierGrid).mpBegin != ((const GridList&)mHierGrid).mpEnd && ((cGlobalA*)SP::sAppProperties)->sub->f2c > 1) {
+        SP::cMWModelInternal* models[0x400];
+        const int count = mHierGrid.LineQuery(start, end, 0.0f, 0x400, (void**)models);
+        for (int i = 0; i < count; ++i) {
+            SP::cMWModelInternal* const model = models[i];
+            if (PickModel(model, start, end, info, transform, t, point, normal, region, triangle) && t < bestT) {
+                bestT = t;
+                bestPoint = point;
+                bestNormal = normal;
+                if (region)
+                    bestRegion = *region;
+                if (triangle)
+                    bestTriangle = *triangle;
+                best = model;
+            }
+        }
     } else {
-        CMWNode_s0074_9370* anchor = (CMWNode_s0074_9370*)&mListHead;
-        CMWNode_s0074_9370* n = mListHead;
-        if (n == anchor)
-            return 0;
-        do {
-            ConsiderNode_s0074_9370(bestT, best, bestOut1, bestOut2, bestPoint, bestDir, local, n, a, b, arg, out1, out2);
-            n = n->mpNext;
-        } while (n != anchor);
+        // The same test, written out.
+        for (eastl::intrusive_list_node* node = mModelList.mAnchor.mpNext; node != &mModelList.mAnchor; node = node->mpNext) {
+            SP::cMWModelInternal* const model = static_cast<SP::cMWModelInternal*>(node);
+            int level;
+            char world[sizeof(::cSPTransform)];
+            if (!GetPickSetup(model, info, level, transform))
+                continue;
+            const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+            const float radius = model->mBoundingRadius * transform.mScale;
+            if (!SegmentIntersectsSphere(start, end, center, radius, &t))
+                continue;
+            if (level >= 3 && HasLoadedInstance(model, 0)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                PickedInstance* const instance = (PickedInstance*)model->mModelInstance[0].mpObject;
+                if (!instance->PickLine(&start.x, &end.x, (const ::cTransformData*)world, &t, &point.x, &normal.x, region, triangle))
+                    continue;
+            } else if (level >= 2 && HasLoadedInstance(model, 4)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                PickedInstance* const instance = (PickedInstance*)model->mModelInstance[4].mpObject;
+                if (!instance->PickLine(&start.x, &end.x, (const ::cTransformData*)world, &t, &point.x, &normal.x, region, triangle))
+                    continue;
+            } else {
+                if (level >= 1 && !model->mBoundingBox.IsEmpty() && !((LineHitsModelBoxFn)TransformTwo)(start, end, transform, model->mBoundingBox, &t))
+                    continue;
+                point = PointAlong(start, Subtract(end, start), t);
+                normal.x = end.x - start.x;
+                normal.y = end.y - start.y;
+                normal.z = end.z - start.z;
+            }
+            if (t < bestT) {
+                bestT = t;
+                bestPoint = point;
+                bestNormal = normal;
+                best = model;
+                if (region)
+                    bestRegion = *region;
+                if (triangle)
+                    bestTriangle = *triangle;
+            }
+        }
     }
-
-    if (!best)
-        return 0;
-    if (outT) *outT = bestT;
-    if (outPoint) {
-        outPoint[0] = bestPoint[0]; outPoint[1] = bestPoint[1]; outPoint[2] = bestPoint[2];
+    if (best) {
+        if (distance)
+            *distance = bestT;
+        if (hitPoint)
+            *hitPoint = bestPoint;
+        if (hitNormal)
+            *hitNormal = bestNormal;
+        if (region)
+            *region = bestRegion;
+        if (triangle)
+            *triangle = bestTriangle;
+        return best;
     }
-    if (outNormal) {
-        outNormal[0] = bestDir[0]; outNormal[1] = bestDir[1]; outNormal[2] = bestDir[2];
-    }
-    if (out1) *out1 = bestOut1;
-    if (out2) *out2 = bestOut2;
-    return (CMWNode_s0074_9370*)((char*)best + 8);
+    return 0;
 }
 
 static __forceinline void MakeIdentity_s0074a290(::cSPTransform& xf)
@@ -7838,8 +7604,109 @@ static __forceinline void SweepNode_s0074_d990(cModelNode* n, const float* p0, c
 bool cModelWorld_s0074_d4b0::CollectSweep(const float* p0, const float* p1, PtrVec* out,
                                           const cModelFilter* f, float radius)
 {
+  struct BoxArg {
+    cSPVector3 mMin, mMax;
+    BoxArg(const cSPBoundingBox& box) : mMin(box.mMin), mMax(box.mMax) {}
+    BoxArg(const BoxArg& box) : mMin(box.mMin), mMax(box.mMax) {}
+  };
+  typedef bool (__cdecl* TransformedBoxSweepFn)(const cSPVector3& start, const cSPVector3& end, const PickSrc& transform, BoxArg box, float* distance, float radius);
+  struct Sweep {
+    static __forceinline bool TestFlag(const uint32_t* words, unsigned int index)
+    {
+      bool result;
+      if (index < SP::cMWModel::kMaxFlags)
+      {
+        const uint32_t word = words[index / 32];
+        result = (word & (1u << (index % 32))) != 0;
+      }
+      else
+        result = false;
+      return result;
+    }
+    static __forceinline bool Setup(const SP::cMWModelInternal& model, const SP::cMWPickInfo& info, int& level, PickSrc& transform)
+    {
+      const uint32_t* const flags = (const uint32_t*)model.mFlags;
+      const PickGroups& groups = *(const PickGroups*)model.mGroups;
+      const PickGroups& included = *(const PickGroups*)info.mIncludedGroups;
+      if (!TestFlag(flags, SP::cMWModel::kFlagVisible))
+        return false;
+      if (included.any() && !(groups & included).any())
+        return false;
+      if ((groups & *(const PickGroups*)info.mExcludedGroups).any())
+        return false;
+      if (info.mFilter) {
+        SP::cMWModel* const base = (SP::cMWModel*)((char*)&model + 8);
+        if (!info.mFilter(base))
+          return false;
+      }
+      if ((info.mFlags & SP::cMWPickInfo::kFlagModelDependent) && TestFlag(flags, SP::cMWModel::kFlagCustomPickLevel))
+        level = model.mCustomPickLevel;
+      else
+        level = info.mLevel;
+      (::cSPTransform&)transform = model.mTransform;
+      if (TestFlag(flags, SP::cMWModel::kFlagVisualScale) || (info.mFlags & SP::cMWPickInfo::kFlagVisualScale)) {
+        transform.mModificationCount++;
+        transform.mScale = 1.0f;
+      }
+      return true;
+    }
+    static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+    static __forceinline float Length(const cSPVector3& v)
+    {
+      float sum = v.x * v.x;
+      sum += v.y * v.y;
+      sum += v.z * v.z;
+      return sqrtf(sum);
+    }
+    static __forceinline bool HitsSphere(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& center, const float& size, const float& scale, float margin)
+    {
+      const float scaled = size * scale;
+      const cSPVector3 offset(p0.x - center.x, p0.y - center.y, p0.z - center.z);
+      const float radius = scaled + margin;
+      const cSPVector3 direction(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z);
+      const float a = Dot(direction, direction);
+      const float b = Dot(direction, offset);
+      const float c = Dot(offset, offset) - radius * radius;
+      const float discriminant = b * b - c * a;
+      if (discriminant < 0.0f)
+        return false;
+      const float root = sqrtf(discriminant);
+      const float t0 = -b - root;
+      const float t1 = root - b;
+      if (t1 < 0.0f)
+        return false;
+      if (t0 > a)
+        return false;
+      return true;
+    }
+    static __forceinline bool HitsModel(const cSPVector3& p0, const cSPVector3& p1, cModelNode* node, const SP::cMWPickInfo& info, float radius,
+                                        PickSrc& transform, const cSPBoundingBox& box, const float* rot)
+    {
+      const SP::cMWModelInternal* const model = (const SP::cMWModelInternal*)node;
+      int level;
+      if (!Setup(*model, info, level, transform))
+        return false;
+      if (!HitsSphere(p0, p1, transform.mTranslation, model->mBoundingRadius, transform.mScale, radius))
+        return false;
+      if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+        if (!FUN_00748ad0(&p0.x, &p1.x, &transform, (const cBBoxPOD*)&box, rot, node, 0, 0, radius))
+          return false;
+      } else if (level >= 2 && model->mModelInstance[4].mpObject && *(int*)((char*)model->mModelInstance[4].mpObject + 0xcc)) {
+        if (!FUN_00748ad0(&p0.x, &p1.x, &transform, (const cBBoxPOD*)&box, rot, node, 4, 0, radius))
+          return false;
+      } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        if (!((TransformedBoxSweepFn)TransformTwoOffset)(p0, p1, transform, model->mBoundingBox, 0, radius))
+          return false;
+      }
+      return true;
+    }
+  };
+
   out->clear();
 
+  const cSPVector3& start = *(const cSPVector3*)p0;
+  const cSPVector3& end = *(const cSPVector3*)p1;
+  const SP::cMWPickInfo& info = *(const SP::cMWPickInfo*)f;
   cSPTransform_s0074_d990 xf;
   xf.mFlags = 0;
   xf.mModCount = 0;
@@ -7847,132 +7714,187 @@ bool cModelWorld_s0074_d4b0::CollectSweep(const float* p0, const float* p1, PtrV
   xf.mScale = g_f1485720;
   xf.mRot.FUN_0041cb40((*(const Mat3_s0074_d990*)gIdentity3));
 
-  cBBox_s0074_d990 box;
-  box.mn[0] = box.mn[1] = box.mn[2] = gFltMax;
-  box.mx[0] = box.mx[1] = box.mx[2] = gNegFltMax;
+  cSPBoundingBox box;
+  box.mMin = cSPVector3(gFltMax, gFltMax, gFltMax);
+  box.mMax = cSPVector3(gNegFltMax, gNegFltMax, gNegFltMax);
   float rot[9];
 
-  if (0.0f < radius) {
-    float d[3];
-    d[0] = p1[0] - p0[0];
-    d[1] = p1[1] - p0[1];
-    d[2] = p1[2] - p0[2];
-    float len = sqrtf((d[0] * d[0] + d[1] * d[1]) + d[2] * d[2]);
-    float up[3];
-    up[0] = 0.0f; up[1] = 0.0f; up[2] = g_f1485720;
-    float inv = g_f1485720 / (len + gEps_s0074_d990);
-    float dir[3];
-    dir[0] = inv * d[0];
-    dir[1] = inv * d[1];
-    dir[2] = inv * d[2];
+  if (radius > 0.0f) {
+    const float dx = end.x - start.x;
+    const float dy = end.y - start.y;
+    const float dz = end.z - start.z;
+    float sum = dx * dx;
+    sum += dy * dy;
+    sum += dz * dz;
+    const float length = sqrtf(sum);
+    const float denominator = length + 1e-10f;
+    const float inv = g_f1485720 / denominator;
+    const cSPVector3 dir(inv * dx, inv * dy, inv * dz);
+    const cSPVector3 up(0.0f, 0.0f, g_f1485720);
     float tmp[9];
-    const float* m = FUN_0069b1c0_s0074_d990(tmp, dir, up);
-    for (int i = 0; i < 9; ++i) rot[i] = m[i];
-    box.mn[0] = box.mn[1] = box.mn[2] = -radius;
-    box.mx[0] = radius;
-    box.mx[1] = radius;
-    box.mx[2] = len + radius;
+    *(Mat3_s0074_d990*)rot = *(const Mat3_s0074_d990*)FUN_0069b1c0_s0074_d990(tmp, &dir.x, &up.x);
+    cSPBoundingBox bounds;
+    bounds.mMin.x = -radius; bounds.mMin.y = -radius; bounds.mMin.z = -radius;
+    bounds.mMax.x = radius; bounds.mMax.y = radius; bounds.mMax.z = length + radius;
+    box.mMax = bounds.mMax;
+    box.mMin = bounds.mMin;
   }
 
-  if (mpIndexBegin == mpIndexEnd || ((cGlobalA*)SP::sAppProperties)->sub->f2c < 2) {
-    cModelNode* end = ListAEnd();
-    for (cModelNode* n = mListA_next; n != end; n = n->mpNext)
-      SweepNode_s0074_d990(n, p0, p1, out, f, radius, xf, box, rot);
+  if (mpIndexBegin == mpIndexEnd || ((cGlobalA*)SP::sAppProperties)->sub->f2c <= 1) {
+    cModelNode* last = ListAEnd();
+    for (cModelNode* n = mListA_next; n != last; n = n->mpNext) {
+      if (Sweep::HitsModel(start, end, n, info, radius, (PickSrc&)xf, box, rot))
+        out->PushObj(n->Obj());
+    }
   } else {
     cModelNode* hits[0x400];
     int count = mQuery.FUN_00702860(p0, p1, radius, 0x400, hits);
-    for (int i = 0; i < count; ++i)
-      SweepNode_s0074_d990(hits[i], p0, p1, out, f, radius, xf, box, rot);
+    for (int i = 0; i < count; ++i) {
+      cModelNode* const n = hits[i];
+      if (Sweep::HitsModel(start, end, n, info, radius, (PickSrc&)xf, box, rot))
+        out->PushObj(n->Obj());
+    }
   }
   return out->mpBegin != out->mpEnd;
 }
 
-// @ 0x0074e2b0
-bool cModelWorld_s0074_e2b0::RayCastModels(const cSPVector3* start, const cSPVector3* end, HitVec* out, const ModelFilter* filter, float radius)
+// ---- Picking models along a line ----
+struct PickBounds { ::cSPVector3 mMin, mMax; };
+struct PickBasis { float m[9]; };
+// A model's bounding box as it is passed by value, copied one float at a time.
+struct PickBox {
+    float mMin[3], mMax[3];
+    __forceinline PickBox(const PickBox& o) { mMin[0] = o.mMin[0]; mMin[1] = o.mMin[1]; mMin[2] = o.mMin[2]; mMax[0] = o.mMax[0]; mMax[1] = o.mMax[1]; mMax[2] = o.mMax[2]; }
+};
+typedef bool (__cdecl* LineHitsInstanceFn)(const ::cSPVector3& start, const ::cSPVector3& end, const PickTransform& transform, const PickBounds& bounds, const PickBasis& basis,
+                                           const SP::cMWModelInternal* model, int instance, float* distance, float radius);
+typedef bool (__cdecl* LineHitsBoxFn)(const ::cSPVector3& start, const ::cSPVector3& end, const PickTransform& transform, PickBox box, float* distance, float radius);
+
+static __forceinline bool HasFlag(const unsigned char (&words)[4], int bit)
 {
+    const uint32_t word = *(const uint32_t*)words;
+    const bool set = ((word >> bit) & 1) != 0;
+    return set;
+}
+// GetPickSetup for a line query.
+static __forceinline bool GetLinePickSetup(const SP::cMWModelInternal* model, const SP::cMWPickInfo& info, int& level, PickTransform& transform)
+{
+    const PickGroups& groups = *(const PickGroups*)model->mGroups;
+    const PickGroups& included = *(const PickGroups*)info.mIncludedGroups;
+    if (!HasFlag(model->mFlags, SP::cMWModel::kFlagVisible))
+        return false;
+    if (included.any() && !(groups & included).any())
+        return false;
+    if ((groups & *(const PickGroups*)info.mExcludedGroups).any())
+        return false;
+    if (info.mFilter && !info.mFilter((SP::cMWModel*)model))
+        return false;
+    if ((info.mFlags & SP::cMWPickInfo::kFlagModelDependent) && HasFlag(model->mFlags, SP::cMWModel::kFlagCustomPickLevel))
+        level = model->mCustomPickLevel;
+    else
+        level = info.mLevel;
+    (::cSPTransform&)transform = model->mTransform;
+    if (HasFlag(model->mFlags, SP::cMWModel::kFlagVisualScale) || (info.mFlags & SP::cMWPickInfo::kFlagVisualScale)) {
+        transform.mModCount++;
+        transform.mScale = 1.0f;
+    }
+    return true;
+}
+static __forceinline bool LineHitsSphere(const ::cSPVector3& start, const ::cSPVector3& end, const PickTransform& transform, float modelRadius, float lineRadius, float* distance)
+{
+    const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+    return SegmentIntersectsSphere(start, end, center, modelRadius * transform.mScale + lineRadius, distance);
+}
+static __forceinline ::cSPVector3 GetUnitVector(const ::cSPVector3& v, float& length)
+{
+    length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    const float scale = g_f1485720 / (length + 1e-10f);
+    return ::cSPVector3(scale * v.x, scale * v.y, scale * v.z);
+}
+// Tests one model against the line, as closely as the pick level asks for.
+static __forceinline bool LineHitsModel(const SP::cMWModelInternal* model, const ::cSPVector3& start, const ::cSPVector3& end, float lineRadius, const SP::cMWPickInfo& info,
+                                        const PickBounds& bounds, const PickBasis& basis, PickTransform& transform, float* distance)
+{
+    int level;
+    if (!GetLinePickSetup(model, info, level, transform))
+        return false;
+    if (!LineHitsSphere(start, end, transform, model->mBoundingRadius, lineRadius, distance))
+        return false;
+    if (level >= 3 && HasLoadedInstance(model, 0)) {
+        if (!((LineHitsInstanceFn)RayModelLOD)(start, end, transform, bounds, basis, model, 0, distance, lineRadius))
+            return false;
+    } else if (level >= 2 && HasLoadedInstance(model, 4)) {
+        if (!((LineHitsInstanceFn)RayModelLOD)(start, end, transform, bounds, basis, model, 4, distance, lineRadius))
+            return false;
+    } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        if (!((LineHitsBoxFn)RayBox)(start, end, transform, (const PickBox&)model->mBoundingBox, distance, lineRadius))
+            return false;
+    }
+    return true;
+}
+// Keeps the hits in order of distance.
+static __forceinline void InsertHit(HitVec& hits, const HitPair& hit, int& count)
+{
+    int position = 0;
+    while (position < count && hit.mDistance > hits.mpBegin[position].mDistance)
+        ++position;
+    hits.insert(hits.mpBegin + position, hit);
+    ++count;
+}
+
+// @ 0x0074e2b0
+// Finds the models along a line with a radius, nearest first.
+bool cModelWorld_s0074_e2b0::RayCastModels(const cSPVector3* pStart, const cSPVector3* pEnd, HitVec* out, const ModelFilter* filter, float radius)
+{
+    const ::cSPVector3& start = *pStart;
+    const ::cSPVector3& end = *pEnd;
+    const SP::cMWPickInfo& info = *(const SP::cMWPickInfo*)filter;
     out->erase(out->mpBegin, out->mpEnd);
-    cSPTransform_s0074_e2b0 xform((*(const cSPVector3*)gModelOrigin), (*(const Matrix33_s0074_e2b0*)gIdentity3));
     int count = 0;
-    float bounds[6];
-    Matrix33_s0074_e2b0 basis;
-    cSPVector3 bmin(gFltMax, gFltMax, gFltMax);
-    cSPVector3 bmax(gNegFltMax, gNegFltMax, gNegFltMax);
-    bounds[0] = bmin.x; bounds[1] = bmin.y; bounds[2] = bmin.z;
-    bounds[3] = bmax.x; bounds[4] = bmax.y; bounds[5] = bmax.z;
-    if (0.0f < radius) {
-        cSPVector3 d(end->x - start->x, end->y - start->y, end->z - start->z);
-        float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-        cSPVector3 up(0.0f, 0.0f, 1.0f);
-        float inv = 1.0f / (len + 1e-10f);
-        cSPVector3 dir(inv * d.x, inv * d.y, inv * d.z);
-        Matrix33_s0074_e2b0 tmp;
-        basis = *BuildBasis(&tmp, &dir, &up);
-        bounds[0] = -radius; bounds[1] = -radius; bounds[2] = -radius;
-        bounds[3] = radius; bounds[4] = radius; bounds[5] = len + radius;
+    PickTransform transform;
+    // The box around the line in its own space; empty for a line without a radius.
+    PickBounds bounds;
+    ::cSPVector3 vector;
+    vector.x = gFltMax;
+    vector.y = gFltMax;
+    vector.z = gFltMax;
+    bounds.mMin = vector;
+    vector.x = gNegFltMax;
+    vector.y = gNegFltMax;
+    vector.z = gNegFltMax;
+    bounds.mMax = vector;
+    PickBasis basis;
+    if (radius > 0.0f) {
+        const ::cSPVector3 line(end.x - start.x, end.y - start.y, end.z - start.z);
+        float length;
+        const ::cSPVector3 direction = GetUnitVector(line, length);
+        vector.x = 0.0f;
+        vector.y = 0.0f;
+        vector.z = g_f1485720;
+        PickBasis lineBasis;
+        basis = *(const PickBasis*)BuildBasis((Matrix33_s0074_e2b0*)&lineBasis, &direction, &vector);
+        const ::cSPVector3 low(-radius, -radius, -radius);
+        bounds.mMax = ::cSPVector3(radius, radius, length + radius);
+        bounds.mMin = low;
     }
     HitPair hit;
-    float dist;
     if (mHierGrid.mGridsBegin != mHierGrid.mGridsEnd && ((AppProperties*)SP::sAppProperties)->mpValues->mValue > 1) {
-        Node* items[0x400];
-        int n = mHierGrid.QueryRay(start, end, radius, 0x400, items);
-        for (int i = 0; i < n; ++i) {
-            ModelItem* item = (ModelItem*)items[i];
-            if (!(item->mFlags & 1)) continue;
-            if (!((filter->mInclude == 0 || (item->mMask & filter->mInclude) != 0) && (item->mMask & filter->mExclude) == 0))
-                continue;
-            if (filter->mpCallback && !filter->mpCallback((char*)item + 8)) continue;
-            int lod;
-            if ((filter->mFlags & 1) && ((item->mFlags >> 8) & 1)) lod = item->mLOD; else lod = filter->mDefaultLOD;
-            xform = item->mTransform;
-            if (((item->mFlags >> 7) & 1) || (filter->mFlags & 2)) {
-                ++xform.mModificationCount;
-                xform.mScale = 1.0f;
+        SP::cMWModelInternal* models[0x400];
+        const int found = mHierGrid.QueryRay(&start, &end, radius, 0x400, (Node**)models);
+        for (int i = 0; i < found; ++i) {
+            SP::cMWModelInternal* const model = models[i];
+            if (LineHitsModel(model, start, end, radius, info, bounds, basis, transform, &hit.mDistance)) {
+                hit.mpModel = (char*)model + 8;
+                InsertHit(*out, hit, count);
             }
-            cSPVector3 center(xform.mTranslation.x, xform.mTranslation.y, xform.mTranslation.z);
-            if (!RaySphereHit(start, end, &center, item->mBoundRadius * xform.mScale + radius, &dist)) continue;
-            if (lod >= 3 && item->mpLOD3 && item->mpLOD3->mValid) {
-                if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 0, &dist, radius)) continue;
-            } else if (lod >= 2 && item->mpLOD2 && item->mpLOD2->mValid) {
-                if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 4, &dist, radius)) continue;
-            } else if (lod >= 1 && item->mBox[0] <= item->mBox[3]) {
-                if (!RayBox(start, end, &xform, item->mBox[0], item->mBox[1], item->mBox[2], item->mBox[3], item->mBox[4], item->mBox[5], &dist, radius)) continue;
-            }
-            hit.mpModel = (char*)item + 8;
-            hit.mDistance = dist;
-            int idx = 0;
-            while (idx < count && !(dist <= out->mpBegin[idx].mDistance)) ++idx;
-            out->insert(out->mpBegin + idx, hit);
-            ++count;
         }
         return count != 0;
-    } else {
-        for (ModelItem* item = (ModelItem*)mGroupList.next; item != (ModelItem*)&mGroupList; item = (ModelItem*)item->next) {
-            if (!(item->mFlags & 1)) continue;
-            if (!((filter->mInclude == 0 || (item->mMask & filter->mInclude) != 0) && (item->mMask & filter->mExclude) == 0))
-                continue;
-            if (filter->mpCallback && !filter->mpCallback((char*)item + 8)) continue;
-            int lod;
-            if ((filter->mFlags & 1) && ((item->mFlags >> 8) & 1)) lod = item->mLOD; else lod = filter->mDefaultLOD;
-            xform = item->mTransform;
-            if (((item->mFlags >> 7) & 1) || (filter->mFlags & 2)) {
-                ++xform.mModificationCount;
-                xform.mScale = 1.0f;
-            }
-            cSPVector3 center(xform.mTranslation.x, xform.mTranslation.y, xform.mTranslation.z);
-            if (!RaySphereHit(start, end, &center, item->mBoundRadius * xform.mScale + radius, &dist)) continue;
-            if (lod >= 3 && item->mpLOD3 && item->mpLOD3->mValid) {
-                if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 0, &dist, radius)) continue;
-            } else if (lod >= 2 && item->mpLOD2 && item->mpLOD2->mValid) {
-                if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 4, &dist, radius)) continue;
-            } else if (lod >= 1 && item->mBox[0] <= item->mBox[3]) {
-                if (!RayBox(start, end, &xform, item->mBox[0], item->mBox[1], item->mBox[2], item->mBox[3], item->mBox[4], item->mBox[5], &dist, radius)) continue;
-            }
-            hit.mpModel = (char*)item + 8;
-            hit.mDistance = dist;
-            int idx = 0;
-            while (idx < count && !(dist <= out->mpBegin[idx].mDistance)) ++idx;
-            out->insert(out->mpBegin + idx, hit);
-            ++count;
+    }
+    for (Node* node = mGroupList.next; node != &mGroupList; node = node->next) {
+        SP::cMWModelInternal* const model = (SP::cMWModelInternal*)node;
+        if (LineHitsModel(model, start, end, radius, info, bounds, basis, transform, &hit.mDistance)) {
+            hit.mpModel = (char*)model + 8;
+            InsertHit(*out, hit, count);
         }
     }
     return out->mpBegin != out->mpEnd;
@@ -8226,23 +8148,14 @@ __declspec(noinline) void VecModelInfo::DoInsertValues(ModelInfo* position, uint
 // @ 0x0074f800
 void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t flags, void* pArg, Camera* pCamera)
 {
-    uint32_t tempGuard = 0;
-    Float4 planes;
-    pCamera->GetFrustumPlanes(&planes);
+    DrawColor planes;
+    pCamera->GetFrustumPlanes((Float4*)&planes);
 
-    Float4 color;
-    color.x = 0.0f;
-    color.y = 0.0f;
-    color.z = 0.0f;
-    color.w = 0.0f;
-    uint32_t lastVariant = 0;
-    int8_t lastSignCount = -1;
-    Float4 cacheA;           // last value sent as constant 0x20c
-    Float4 cacheB;           // last value sent as constant 0x22e
-    uint8_t dirtyB = 0;
-    uint8_t zeroByte;
-    (void)tempGuard;
-    (void)zeroByte;
+    int8_t signs = -1;
+    DrawVariant variant;
+    variant.mVariant = 0;
+    variant.mColor = DrawColor(0.0f, 0.0f, 0.0f, 0.0f);
+    DrawColor tint, material;
 
     if (!bAlpha)
         mnDrawnOpaque = 0;
@@ -8250,95 +8163,72 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
         mnDrawnAlpha = 0;
 
     if (flags & 0x800) {
-        SetBlendMode(bAlpha ? 0x60005 : 0x10002);
+        if (!bAlpha)
+            SetBlendMode(0x10002);
+        else
+            SetBlendMode(0x60005);
         g_renderStateDirty |= 0x40100;
         DAT_016f9244 = 8;
         gSkinnerRasterDelta = 0;
     }
 
     if (!(flags & 0x8000)) {
-        AlphaSortCompare cmp;
-        if (!bAlpha)
-            SortDrawList(pList->mpBegin, pList->mpEnd, cmp);
+        if (bAlpha)
+            eastl::sort((cDrawModelInfo*)pList->mpBegin, (cDrawModelInfo*)pList->mpEnd, (const DrawGreater&)DrawCompare());
         else
-            SortDrawListOpaque(pList->mpBegin, pList->mpEnd, cmp);
+            eastl::sort((cDrawModelInfo*)pList->mpBegin, (cDrawModelInfo*)pList->mpEnd, (const cAlphaSortLessComparator&)DrawCompare());
     }
 
-    const int nCount = (int)(pList->mpEnd - pList->mpBegin);
-    for (int i = 0; i < nCount; ++i) {
-        cDrawModelInfo_s0074_f200* pInfo = pList->mpBegin[i].pInfo;
-        const float fDistance = pList->mpBegin[i].fDistance;
+    const int count = (int)(pList->mpEnd - pList->mpBegin);
+    for (int i = 0; i < count; ++i) {
+        const cDrawModelInfo_s0074_f200* const info = pList->mpBegin[i].pInfo;
+        const float distance = pList->mpBegin[i].fDistance;
 
-        ShaderRef* pShader;
-        {
-            ShaderRefPtr nullRef;
-            const ShaderRefPtr& src = (pInfo->mLayerType < 4) ? pInfo->mShaders[pInfo->mLayerType] : nullRef;
-            pShader = src.mp;
-        }
-        if (pInfo->mLayerType == 0 && ((pInfo->mFlags >> 13) & 1) && pInfo->mpAltShader)
-            pShader = pInfo->mpAltShader;
+        ShaderRef* shader = (info->mLayerType < 4 ? info->mShaders[info->mLayerType] : ShaderRefPtr()).mp;
+        if (info->mLayerType == 0 && HasDrawFlag(info, 13) && info->mpAltShader)
+            shader = info->mpAltShader;
 
         pushShaderDataNull();
 
-        if ((pInfo->mFlags >> 3) & 1) {
-            const uint8_t variant = VariantByte(pInfo);
-            const bool bChanged = lastVariant != variant;
-            lastVariant = variant;
-            SetViewport((uint8_t*)&lastVariant);
-            FUN_00777ae0(0x202, &lastVariant, bChanged);
+        if (HasDrawFlag(info, 3)) {
+            const uint32_t next = VariantByte(info);
+            const bool changed = variant.mVariant != next;
+            variant.mVariant = next;
+            SetViewport((uint8_t*)&variant);
+            FUN_00777ae0(0x202, &variant, changed);
         }
 
-        const uint32_t f = pInfo->mFlags;
-        color.x = pInfo->mColor[0];
-        color.y = pInfo->mColor[1];
-        color.z = pInfo->mColor[2];
-        color.w = pInfo->mColor[3];
-
-        if ((f >> 2) & 1) {
-            if ((f >> 11) & 1)
-                color.w = 0.5f;
-            else if ((f >> 10) & 1)
-                color.w = 0.0f;
-            else
-                color.w = 1.0f;
-            dirtyB = Differs(cacheB, color) ? 1 : 0;
-            cacheB = color;
-            FUN_00777ae0(0x218, &zeroByte, false);
-            FUN_00777ae0(0x22e, &cacheB, dirtyB != 0);
+        DrawColor color(info->mColor[0], info->mColor[1], info->mColor[2], info->mColor[3]);
+        if (HasDrawFlag(info, 2)) {
+            color.a = HasDrawFlag(info, 11) ? 0.5f : HasDrawFlag(info, 10) ? 0.0f : g_f1485720;
+            bool changed = material != color;
+            material = color;
+            bool unused;
+            FUN_00777ae0(0x218, &unused, false);
+            FUN_00777ae0(0x22e, &material, changed);
             if (bAlpha) {
-                Float4 one;
-                one.x = 1.0f;
-                one.y = 1.0f;
-                one.z = 1.0f;
-                one.w = pInfo->mColor[3];
-                const bool bChanged = Differs(cacheA, one);
-                cacheA = one;
-                color = cacheA;
-                FUN_00777ae0(0x20c, &cacheA, bChanged);
+                color = DrawColor(g_f1485720, g_f1485720, g_f1485720, info->mColor[3]);
+                changed = tint != color;
+                tint = color;
+                FUN_00777ae0(0x20c, &tint, changed);
             }
-        } else if ((f >> 1) & 1) {
-            const bool bChanged = Differs(cacheA, color);
-            cacheA = color;
-            color = cacheA;
-            FUN_00777ae0(0x20c, &cacheA, bChanged);
+        } else if (HasDrawFlag(info, 1)) {
+            const bool tintChanged = tint != color;
+            tint = color;
+            FUN_00777ae0(0x20c, &tint, tintChanged);
         }
 
-        Float4 d;
-        d.x = planes.x - fDistance;
-        d.y = planes.y - fDistance;
-        d.z = planes.z - fDistance;
-        d.w = planes.w - fDistance;
-        const int8_t nSigns = (int8_t)(SignBit(d.x) + SignBit(d.y) + SignBit(d.z) + SignBit(d.w));
-        const bool bSignChanged = lastSignCount != nSigns;
-        lastSignCount = nSigns;
-        FUN_00777ae0(0x237, &lastSignCount, bSignChanged);
+        const int oldSigns = signs;
+        const DrawColor offsets(planes.r - distance, planes.g - distance, planes.b - distance, planes.a - distance);
+        signs = GetSignCount(offsets);
+        FUN_00777ae0(0x237, &signs, oldSigns != signs);
 
-        if (pInfo->mpExtra)
-            FUN_00777ae0(0x219, *pInfo->mpExtra, false);
+        if (info->mpExtra)
+            FUN_00777ae0(0x219, *info->mpExtra, false);
 
-        const int nDrawn = pShader->DrawBatch(pArg, pInfo->mDrawArg);
+        const int drawn = shader->DrawBatch(pArg, info->mDrawArg);
         FUN_00777c10();
-        mnDrawnTotal += nDrawn;
+        mnDrawnTotal += drawn;
         if (!bAlpha)
             ++mnDrawnOpaque;
         else
@@ -8591,226 +8481,532 @@ int MW6::AddOccluder(int* src, float f)
     return idx;
 }
 
+// cSPVector3, cSPMatrix3 and cSPTransform as the model world's passes use them.
+namespace {
+struct Vector3_s00752620 {
+    float x, y, z;
+    Vector3_s00752620() {}
+    Vector3_s00752620(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_s00752620(const Vector3_s00752620& o) : x(o.x), y(o.y), z(o.z) {}
+};
+inline Vector3_s00752620 operator+(const Vector3_s00752620& a, const Vector3_s00752620& b) { return Vector3_s00752620(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3_s00752620 operator*(const Vector3_s00752620& a, float s) { return Vector3_s00752620(a.x * s, a.y * s, a.z * s); }
+struct Matrix3_s00752620 {
+    Vector3_s00752620 r[3];
+    Vector3_s00752620 Row(int i) const { return r[i]; }
+    Matrix3_s00752620(const Matrix3_s00752620& m) { r[0] = m.Row(0); r[1] = m.Row(1); r[2] = m.Row(2); }
+};
+struct cSPTransform_s00752620 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00752620 mOffset;
+    float mScale;
+    Matrix3_s00752620 mRotation;
+    cSPTransform_s00752620(const cSPTransform_s00752620& o)
+        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mOffset(o.mOffset),
+          mScale(o.mScale), mRotation(o.mRotation) {}
+    cSPTransform_s00752620& operator=(const cSPTransform_s00752620& o);    // 0x537dc0
+    __forceinline void Accumulate(const cSPTransform_s00752620& child) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)&child); }   // 0x40ccb0
+};
+inline Vector3_s00752620 operator*(const Vector3_s00752620& v, const Matrix3_s00752620& m)
+{
+    return Vector3_s00752620((m.r[2].x * v.z + m.r[1].x * v.y) + v.x * m.r[0].x,
+                             (m.r[0].y * v.x + m.r[2].y * v.z) + m.r[1].y * v.y,
+                             (m.r[0].z * v.x + m.r[2].z * v.z) + m.r[1].z * v.y);
+}
+}
+
+// The visibility pass of the model world: the records below hold the fields it reads, at their retail offsets.
+namespace SP {
+inline Vector3_s00752620 operator-(const Vector3_s00752620& a, const Vector3_s00752620& b) { return Vector3_s00752620(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3_s00752620 operator*(float s, const Vector3_s00752620& v) { return Vector3_s00752620(s * v.x, s * v.y, s * v.z); }
+inline float LengthSquared(const Vector3_s00752620& v) { return v.x * v.x + v.z * v.z + v.y * v.y; }
+inline float Length(const Vector3_s00752620& v) { return sqrtf(LengthSquared(v)); }
+inline float Distance(const Vector3_s00752620& a, const Vector3_s00752620& b) { const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z; return sqrtf((dx * dx + dz * dz) + dy * dy); }
+inline float Dot(const Vector3_s00752620& a, const Vector3_s00752620& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+inline void Assign(Vector3_s00752620& to, const Vector3_s00752620& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
+inline bool IsIdentity(const cSPTransform_s00752620& t) { return !(t.mScale != 1.0f || (t.mFlags & 6)); }
+
+// Tests of the engine's bit sets that read whole words.
+inline bool TestBit(const eastl::bitset<32>& flags, uint32_t n) { return (flags.mWord[0] >> n) & 1; }
+inline bool IsSet(const eastl::bitset<64>& mask) { return (mask.mWord[1] | mask.mWord[0]) != 0; }
+inline bool Overlaps(const eastl::bitset<64>& a, const eastl::bitset<64>& b) { return (*(const uint64_t*)a.mWord & *(const uint64_t*)b.mWord) != 0; }
+inline eastl::bitset<64>& operator&=(eastl::bitset<64>& a, const eastl::bitset<64>& b) { a.mWord[0] &= b.mWord[0]; a.mWord[1] &= b.mWord[1]; return a; }
+struct cMWMesh_s0075_07e0 {                             // cModelInstance
+    virtual ~cMWMesh_s0075_07e0();
+    int mnRefCount;                                     // +0x04
+    char pad08[0x70 - 8];
+    cSPTransform_s00752620 mTransform;                    // +0x70
+    char padA8[0xc8 - 0xa8];
+    uint8_t mDrawFlags;                                 // +0xc8 (bit 0: alpha)
+
+    void AddRef() { mnRefCount++; }
+    void Release()
+    {
+        const int count = mnRefCount;
+        mnRefCount = count + -1;
+        if (count + -1 == 0) {
+            mnRefCount = 1;
+            delete this;
+        }
+    }
+};
+struct cMWModelInternal_s0075_07e0 {
+    cMWModelInternal_s0075_07e0* mpNext;                // +0x00 (model list hook)
+    char pad04[0xc - 4];
+    eastl::bitset<32> mFlags;                           // +0x0c
+    cSPTransform_s00752620 mTransform;                    // +0x10
+    char pad48[0x4c - 0x48];
+    eastl::bitset<64> mGroupMask;                       // +0x4c
+    char pad54[0x60 - 0x54];
+    float mAlpha;                                       // +0x60
+    char pad64[0x74 - 0x64];
+    float mBoundingRadius;                              // +0x74
+    char pad78[0x8c - 0x78];
+    float mHorizonRadius;                               // +0x8c
+    float mLODDistance;                                 // +0x90
+    char pad94[0x9c - 0x94];
+    EA::AutoRefCount<cMWMesh_s0075_07e0> mLODs[4];      // +0x9c
+    char padAC[0xb0 - 0xac];
+    cMWMesh_s0075_07e0* mpLowLODMesh;                   // +0xb0
+    char padB4[0xd4 - 0xb4];
+    float* mpLODThresholds;                             // +0xd4
+    char padD8[0xe4 - 0xd8];
+    cSPTransform_s00752620 mExtraTransform;               // +0xe4
+    char pad11c[0x128 - 0x11c];
+    uint8_t mLOD;                                       // +0x128
+    uint8_t mNumLODs;                                   // +0x129
+    char pad12a[0x130 - 0x12a];
+    uint32_t mLastVisibleFrame;                         // +0x130
+    float GetRadius() const { return mTransform.mScale * mBoundingRadius; }
+};
+struct ModelListIterator_s0075_07e0 {                   // eastl::intrusive_list_iterator<cMWModelInternal>
+    cMWModelInternal_s0075_07e0* mpNode;
+    ModelListIterator_s0075_07e0(cMWModelInternal_s0075_07e0* node) : mpNode(node) {}
+    cMWModelInternal_s0075_07e0& operator*() const { return *mpNode; }
+    ModelListIterator_s0075_07e0& operator++() { mpNode = mpNode->mpNext; return *this; }
+    bool operator!=(const ModelListIterator_s0075_07e0& other) const { return mpNode != other.mpNode; }
+};
+struct cDrawModelInfo_s0075_07e0 {
+    cMWModelInternal_s0075_07e0* mpModel;
+    float mDistance;
+    cDrawModelInfo_s0075_07e0(cMWModelInternal_s0075_07e0* model, float distance) : mpModel(model), mDistance(distance) {}
+    cDrawModelInfo_s0075_07e0(const cDrawModelInfo_s0075_07e0& o)
+    {
+        const int distance = *(const int*)&o.mDistance;   // copied as a word, before the model
+        mpModel = o.mpModel;
+        *(int*)&mDistance = distance;
+    }
+};
+struct DrawModelVector_s0075_07e0 {                     // eastl::vector<cDrawModelInfo>
+    typedef cDrawModelInfo_s0075_07e0 value_type;
+    cDrawModelInfo_s0075_07e0* mpBegin;
+    cDrawModelInfo_s0075_07e0* mpEnd;
+    cDrawModelInfo_s0075_07e0* mpCapacity;
+    cDrawModelInfo_s0075_07e0* begin() { return mpBegin; }
+    cDrawModelInfo_s0075_07e0* end() { return mpEnd; }
+    cDrawModelInfo_s0075_07e0* erase(cDrawModelInfo_s0075_07e0* first, cDrawModelInfo_s0075_07e0* last);   // 0x00d018d0
+    void DoInsertValue(cDrawModelInfo_s0075_07e0* position, const cDrawModelInfo_s0075_07e0& value);       // 0x006ec390
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const cDrawModelInfo_s0075_07e0& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) value_type(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+template <typename T>
+inline T* copy(T* first, T* last, T* result)               // eastl::copy of a trivial type
+{
+    return (T*)memcpy(result, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct ModelPtrVector_s0075_07e0 {                      // eastl::vector<cMWModelInternal*>
+    typedef cMWModelInternal_s0075_07e0* value_type;
+    value_type* mpBegin;
+    value_type* mpEnd;
+    value_type* mpCapacity;
+    value_type* begin() { return mpBegin; }
+    value_type* end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    value_type& operator[](int n) { return mpBegin[n]; }
+    void resize(int n);                                                    // 0x00758ee0
+    void DoInsertValue(value_type* position, const value_type& value);     // 0x006ec4a0
+    value_type* erase(value_type* first, value_type* last)
+    {
+        copy(last, mpEnd, first);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) value_type(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct cOccluderInfo_s0075_07e0 {                       // an entry of the slot vector, 0x14 bytes
+    eastl::bitset<32> mSlotFlags;                       // +0x00 (bit 31: free)
+    Vector3_s00752620 mPosition;                       // +0x04
+    float mRadius;                                      // +0x10
+};
+struct SlotIteratorTag_s0075_07e0 { SlotIteratorTag_s0075_07e0() {} };
+int __cdecl FUN_00745660(cOccluderInfo_s0075_07e0* first, cOccluderInfo_s0075_07e0* last, SlotIteratorTag_s0075_07e0 tag);   // 0x00745660, eastl::distance_impl
+struct SlotIterator_s0075_07e0 { cOccluderInfo_s0075_07e0* mpSlot; explicit SlotIterator_s0075_07e0(cOccluderInfo_s0075_07e0* slot) : mpSlot(slot) {} };
+inline int distance(cOccluderInfo_s0075_07e0* first, cOccluderInfo_s0075_07e0* last) { return FUN_00745660(first, last, SlotIteratorTag_s0075_07e0()); }
+inline int distance(SlotIterator_s0075_07e0 first, SlotIterator_s0075_07e0 last) { return distance(first.mpSlot, last.mpSlot); }
+struct OccluderSlotVector_s0075_07e0 {                  // spstl::slot_vector<cOccluderInfo>
+    cOccluderInfo_s0075_07e0* mpBegin;
+    cOccluderInfo_s0075_07e0* mpEnd;
+    cOccluderInfo_s0075_07e0* mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mFirstUsed;                                // +0x14
+    uint32_t mFirstFree;                                // +0x18
+    typedef SlotIterator_s0075_07e0 iterator;
+    uint32_t capacity_used() const { return (uint32_t)(mpEnd - mpBegin); }
+    cOccluderInfo_s0075_07e0* begin() { return mFirstUsed < 0x3fffffff ? mpBegin + mFirstUsed : mpEnd; }
+    cOccluderInfo_s0075_07e0* end() { return mpEnd; }
+    int size() { return distance(iterator(begin()), iterator(end())); }
+    bool is_used(uint32_t n) const { return n < capacity_used() && !TestBit(mpBegin[n].mSlotFlags, 31); }
+    cOccluderInfo_s0075_07e0& operator[](int n) { return mpBegin[n]; }
+};
+struct cOccluder_s0075_07e0 {                           // the cone behind an occluder, seen from the camera
+    Vector3_s00752620 mDir;
+    float mDistance;                                    // to the plane where the sphere hides what is behind it
+    float mSinAngle;
+    float mCosAngle;
+};
+typedef bool (__cdecl* OccluderCompare_s0075_07e0)(const cOccluder_s0075_07e0&, const cOccluder_s0075_07e0&);
+extern "C" bool __cdecl CompareFloatAt10(const cOccluder_s0075_07e0& a, const cOccluder_s0075_07e0& b) throw(...);          // 0x00743920
+__forceinline void quick_sort(cOccluder_s0075_07e0* first, cOccluder_s0075_07e0* last, OccluderCompare_s0075_07e0 compare) { ::quick_sort((cOccluder_s0074_f200*)first, (cOccluder_s0074_f200*)last, (OccluderCompare)compare); }     // 0x0074f3a0
+struct OccluderFixedVector_s0075_07e0 {                 // eastl::fixed_vector<cOccluder, 16>
+    cOccluder_s0075_07e0* mpBegin;
+    cOccluder_s0075_07e0* mpEnd;
+    cOccluder_s0075_07e0* mpCapacity;
+    uint32_t mAllocator;
+    cOccluder_s0075_07e0* mpPoolBegin;
+    uint32_t mUnknown14;
+    char mBuffer[16 * sizeof(cOccluder_s0075_07e0)];    // raw storage for the elements
+
+    void Deallocate(cOccluder_s0075_07e0* p) { if (p != mpPoolBegin) operator delete[](p); }
+    cOccluder_s0075_07e0* GetBuffer() { return (cOccluder_s0075_07e0*)mBuffer; }
+    __forceinline OccluderFixedVector_s0075_07e0()
+    {
+        cOccluder_s0075_07e0* const buffer = GetBuffer();
+        mpPoolBegin = buffer;
+        mpBegin = mpEnd = buffer;
+        mpCapacity = mpBegin + 16;
+    }
+    __forceinline ~OccluderFixedVector_s0075_07e0()
+    {
+        if (mpBegin)
+            Deallocate(mpBegin);
+    }
+    cOccluder_s0075_07e0* begin() { return mpBegin; }
+    cOccluder_s0075_07e0* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const cOccluder_s0075_07e0& operator[](int n) const { return mpBegin[n]; }
+    __forceinline void push_back(const cOccluder_s0075_07e0& value) { ((::Vec18*)this)->push_back((const E18*)&value); }     // 0x0074cdd0
+};
+struct cFrustumCull_s0075_07e0 {
+    __forceinline void Build(const void* frustum) { ((SP::FrustumBuilder*)this)->Build((char*)frustum); }
+    __forceinline void OffsetPlanes(float distance) { ((VertexCtx*)this)->SubClip(distance); }            // 0x006ffa80
+    bool IsOutside(const Vector3_s00752620& center, float radius) { return (TestSphere((const Vector3*)&center, radius) & 0x40) != 0; }
+    uint8_t TestSphere(const Vector3* center, float radius);                                   // 0x006ffbd0 (bit 0x40: outside)
+};
+struct cHierGrid_s0075_07e0 {
+    char pad00[0x20];
+    int mNumObjects;                                    // +0x20
+    void* mpGridsBegin;                                 // +0x24
+    void* mpGridsEnd;                                   // +0x28
+    __forceinline int FrustumQuery(cFrustumCull_s0075_07e0* cull, int maxCount, cMWModelInternal_s0075_07e0** out) { return ((SP::cHierGrid*)this)->FrustumQuery(*(SP::cFrustumCull*)cull, maxCount, (void**)out); }   // 0x007026d0
+};
+struct cCamera {                                        // cViewer
+    char pad00[0xc0];
+    char mFrustum[1];                                   // +0xc0
+    __forceinline void GetTransform(Xf_s0074_9370* out) { ((SP::cViewer*)this)->GetTransform((::cSPTransform*)out); }               // 0x007c40f0
+};
+struct Property_s0075_07e0 {
+    void* mpData;                                       // +0x00 (value in place for small types)
+    char pad04[0x10 - 4];
+    uint8_t mFlags;                                     // +0x10 (0x30: value behind mpData)
+    char pad11;
+    uint16_t mType;                                     // +0x12 (0xd: float)
+    float GetValueFloat() const { return *(const float*)((mFlags & 0x30) ? mpData : (const void*)this); }
+};
+struct cModelTuning {
+    char pad00[0x2c];
+    int mCullLevel;                                     // +0x2c
+    char pad30[0x9c - 0x30];
+    float mLODScale;                                    // +0x9c
+    char padA0[0xe0 - 0xa0];
+    float mAlphaThreshold;                              // +0xe0
+};
+struct cAppProperties {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08();
+    virtual bool GetProperty(uint32_t id, Property_s0075_07e0*& out);   // +0x24
+    char pad04[0x3c - 4];
+    cModelTuning* mpTuning;                             // +0x3c
+    __forceinline bool GetFloat(uint32_t id, float& value)
+    {
+        Property_s0075_07e0* property;
+        if (GetProperty(id, property) && property->mType == 0xd) {
+            value = property->GetValueFloat();
+            return true;
+        }
+        return false;
+    }
+    const cModelTuning& GetTuning() const { return *mpTuning; }
+};
+extern uint32_t g_FrameCounter;                         // 0x016f8cf8
+extern "C" uint32_t g_AlphaFadeFlags;                   // 0x01537bf0
+struct cDrawSetInfo_s0075_07e0 {                        // 0x20 bytes
+    eastl::bitset<64> mIncludeMask;
+    eastl::bitset<64> mExcludeMask;
+    char pad10[0x10];
+};
+class cModelWorld_s0075_07e0 {
+public:
+    char pad000[0x28];
+    cFrustumCull_s0075_07e0 mFrustumCuller;             // +0x28
+    char pad029[0x118 - 0x29];
+    cHierGrid_s0075_07e0 mHierGrid;                     // +0x118
+    char pad144[0x19c - 0x144];
+    cMWModelInternal_s0075_07e0* mModelListHead;        // +0x19c (intrusive list anchor)
+    char pad1a0[0x1bc - 0x1a0];
+    cDrawSetInfo_s0075_07e0 mDrawSets[7];               // +0x1bc
+    char pad29c[0x2b4 - 0x29c];
+    float mHorizonCullFactor;                           // +0x2b4
+    float mLODScale;                                    // +0x2b8
+    OccluderSlotVector_s0075_07e0 mOccluders;           // +0x2bc
+    ModelPtrVector_s0075_07e0 mDrawList;                // +0x2d8
+    char pad2e4[0x2ec - 0x2e4];
+    DrawModelVector_s0075_07e0 mOpaqueDrawList;         // +0x2ec
+    char pad2f8[0x300 - 0x2f8];
+    DrawModelVector_s0075_07e0 mAlphaDrawList;          // +0x300
+    char pad30c[0x8a0 - 0x30c];
+    int mNumDrawModels;                                 // +0x8a0
+    char pad8a4[0x8ac - 0x8a4];
+    int mNumMeshesDrawn;                                // +0x8ac
+
+    __forceinline bool IsInDrawSet(const cMWModelInternal_s0075_07e0& model, int drawSet) const
+    {
+        if (!TestBit(model.mFlags, 0))
+            return false;
+        if (IsSet(mDrawSets[drawSet].mIncludeMask) && !Overlaps(model.mGroupMask, mDrawSets[drawSet].mIncludeMask))
+            return false;
+        eastl::bitset<64> excluded(model.mGroupMask);
+        excluded &= mDrawSets[drawSet].mExcludeMask;
+        return !(excluded.mWord[0] != 0 || excluded.mWord[1] != 0);
+    }
+    void UpdateVisibility(uint32_t flags, cCamera* camera, int drawSet);
+};
+
+inline Vector3_s00752620 Divide(const Vector3_s00752620& v, float length) { const float scale = 1.0f / length; return scale * v; }
+// The cone that a sphere covers, seen from the eye.
+__forceinline void SetOccluderCone(const Vector3_s00752620& toCenter, float length, float radius, cOccluder_s0075_07e0& occluder)
+{
+    if (length > radius) {
+        const float scale = 1.0f / length;
+        const float sine = scale * radius;
+        occluder.mSinAngle = sine;
+        occluder.mCosAngle = sqrtf(1.0f - sine * sine);
+        Assign(occluder.mDir, Divide(toCenter, length));
+        return;
+    }
+    occluder.mCosAngle = 0.0f;
+    occluder.mSinAngle = 1.0f;
+    const float scale = 1.0f / (length + 1e-06f);
+    Assign(occluder.mDir, toCenter * scale);
+}
+// False if the sphere looks too small to be worth testing against.
+__forceinline bool MakeOccluder(const Vector3_s00752620& center, float radius, const Vector3_s00752620& eye, cOccluder_s0075_07e0& occluder)
+{
+    Vector3_s00752620 toCenter;
+    toCenter.x = center.x - eye.x;
+    toCenter.y = center.y - eye.y;
+    toCenter.z = center.z - eye.z;
+    const float length = sqrtf((toCenter.x * toCenter.x + toCenter.z * toCenter.z) + toCenter.y * toCenter.y);
+    SetOccluderCone(toCenter, length, radius, occluder);
+    if (!(occluder.mSinAngle > 0.1f))
+        return false;
+    occluder.mDistance = Distance(eye, center) * occluder.mCosAngle;
+    return true;
+}
+__forceinline bool IsInCone(const Vector3_s00752620& pos, float radius, const Vector3_s00752620& eye, const Vector3_s00752620& dir, const float& sine, float cosine)
+{
+    const Vector3_s00752620& away = pos - eye;
+    const float along = dir.x * away.x + (dir.z * away.z + dir.y * away.y);
+    const float inside = along * sine - radius;
+    if (inside < 0.0f)
+        return false;
+    if (((away.y * away.y + (away.x * away.x + away.z * away.z)) - along * along) * cosine * cosine <= inside * inside)
+        return true;
+    return false;
+}
+// The occluders are sorted by the size of their cones: the first that looks smaller than the model ends the search.
+__forceinline bool IsOccluded(const OccluderFixedVector_s0075_07e0& occluders, const cMWModelInternal_s0075_07e0& model, const Vector3_s00752620& pos,
+                              const Vector3_s00752620& eye, float distance, float radius)
+{
+    int i = 0;
+    const int count = occluders.size();
+    const float ratio = model.mBoundingRadius / distance;
+    for (; i < count; i++) {
+        if (!(occluders[i].mSinAngle > ratio))
+            break;
+        if (distance > occluders[i].mDistance && IsInCone(pos, radius, eye, occluders[i].mDir, occluders[i].mSinAngle, occluders[i].mCosAngle))
+            return true;
+    }
+    return false;
+}
+__forceinline bool IsAboveHorizon(float height, float reach, float size, float horizon)
+{
+    const float limit = reach * size / sqrtf(size * size + horizon * horizon);
+    return height >= -limit;
+}
+}
+
 // @ 0x007507e0
 namespace SP {
 void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, int drawSet)
 {
-    cAppProperties* props = (cAppProperties*)SP::sAppProperties;
+    cAppProperties* const props = (cAppProperties*)SP::sAppProperties;
     mDrawList.clear();
-    mOpaqueDrawList.erase(mOpaqueDrawList.mpBegin, mOpaqueDrawList.mpEnd);
-    mAlphaDrawList.erase(mAlphaDrawList.mpBegin, mAlphaDrawList.mpEnd);
+    mOpaqueDrawList.clear();
+    mAlphaDrawList.clear();
 
-    cSPTransform camXf;
-    camXf.mFlags = 0;
-    camXf.mFlags2 = 0;
-    camXf.mOffset = (*(const Vector3*)gModelOrigin);
-    camXf.mScale = 1.0f;
-    camXf.mRotation.Assign(g_IdentityMatrix);
-    camera->GetTransform(&camXf);
+    Xf_s0074_9370 view;
+    camera->GetTransform(&view);
 
-    bool updateLOD = (flags >> 9) & 1;
-    bool useOccluders = (flags >> 10) & 1;
-    bool forceOpaque = (flags >> 16) & 1;
-    Vector3 camPos = camXf.mOffset;
-    int cullLevel = props->mpTuning->mCullLevel;
-    float lodScale = mLODScale * props->mpTuning->mLODScale;
-    uint32_t frame = g_FrameCounter;
-
-    OccluderFixedVector occluders;
+    const Vector3_s00752620 eye(view.mTranslation.x, view.mTranslation.y, view.mTranslation.z);
+    const eastl::bitset<32>& options = (const eastl::bitset<32>&)flags;
+    const bool updateLOD = TestBit(options, 9);
+    const bool useOccluders = TestBit(options, 10);
+    const bool forceOpaque = TestBit(options, 16);
+    const cModelTuning& tuning = props->GetTuning();
+    const int cullLevel = tuning.mCullLevel;
+    const uint32_t frame = g_FrameCounter;
+    const float tuningScale = props->GetTuning().mLODScale;
+    const float lodScale = mLODScale * tuningScale;
+    OccluderFixedVector_s0075_07e0 occluders;
     if (cullLevel > 2 && useOccluders) {
-        cOccluderSlot* first = mOccludersFirstUsed < 0x3fffffff ? mOccludersBegin + mOccludersFirstUsed
-                                                                 : mOccludersEnd;
-        int n = FUN_00745660(first, mOccludersEnd, frame);
-        for (int i = 0; i < n; i++) {
-            if ((uint32_t)i < (uint32_t)(mOccludersEnd - mOccludersBegin) &&
-                !((mOccludersBegin[i].mFlags >> 31) & 1)) {
-                const cOccluderSlot& e = mOccludersBegin[i];
-                float dx = e.mCenter.x - camPos.x;
-                float dy = e.mCenter.y - camPos.y;
-                float dz = e.mCenter.z - camPos.z;
-                float dist = sqrtf((dx * dx + dz * dz) + dy * dy);
-                cOccluder occ;
-                if (dist > e.mRadius) {
-                    float inv = 1.0f / dist;
-                    float s = inv * e.mRadius;
-                    occ.mSinAngle = s;
-                    occ.mCosAngle = sqrtf(1.0f - s * s);
-                    occ.mDir.x = inv * dx;
-                    occ.mDir.y = inv * dy;
-                    occ.mDir.z = inv * dz;
-                    if (!(s > 0.1f))
-                        continue;
-                } else {
-                    occ.mSinAngle = 1.0f;
-                    float inv = 1.0f / (dist + 1e-06f);
-                    occ.mCosAngle = 0.0f;
-                    occ.mDir.x = inv * dx;
-                    occ.mDir.y = inv * dy;
-                    occ.mDir.z = inv * dz;
-                }
-                float cx = camPos.x - e.mCenter.x;
-                float cy = camPos.y - e.mCenter.y;
-                float cz = camPos.z - e.mCenter.z;
-                occ.mDistance = sqrtf((cx * cx + cz * cz) + cy * cy) * occ.mCosAngle;
-                occluders.push_back(occ);
+        int i = 0;
+        const int numOccluders = mOccluders.size();
+        for (; i < numOccluders; i++) {
+            if (mOccluders.is_used(i)) {
+                const cOccluderInfo_s0075_07e0& info = mOccluders[i];
+                cOccluder_s0075_07e0 occluder;
+                if (!MakeOccluder(mOccluders[i].mPosition, info.mRadius, eye, occluder))
+                    continue;
+                occluders.push_back(occluder);
             }
         }
-        quick_sort(occluders.mpBegin, occluders.mpEnd, CompareFloatAt10);
+        quick_sort(occluders.begin(), occluders.end(), CompareFloatAt10);
     }
 
-    cFrustumCull_s0075_07e0* cull = &mFrustumCuller;
-    ((SP::FrustumBuilder*)cull)->Build(camera->mFrustum);
-    Property_s0075_07e0* prop;
-    if (props->GetProperty(0x13d7382, prop) && prop->mType == 0xd)
-        cull->FUN_006ffa80(prop->GetValueFloat());
+    cFrustumCull_s0075_07e0* const cull = &mFrustumCuller;
+    cull->Build(camera->mFrustum);
+    float nearClip;
+    if (props->GetFloat(0x13d7382, nearClip))
+        cull->OffsetPlanes(nearClip);
 
-    mNumDrawModels = 0;
-    int count;
-    if (mGridBegin != mGridEnd && cullLevel > 1) {
-        mDrawList.resize(mGridModelCount);
-        count = mHierGrid.FrustumQuery(cull, (int)(mDrawList.mpEnd - mDrawList.mpBegin), mDrawList.mpBegin);
+    memset(&mNumDrawModels, 0, sizeof(mNumDrawModels));
+    if (mHierGrid.mpGridsBegin != mHierGrid.mpGridsEnd && cullLevel > 1) {
+        ModelPtrVector_s0075_07e0& list = mDrawList;
+        list.resize(mHierGrid.mNumObjects);
+        mNumDrawModels = mHierGrid.FrustumQuery(cull, list.size(), list.begin());
     } else {
-        for (cMWModelInternal_s0075_07e0* node = mModelListHead; node != (cMWModelInternal_s0075_07e0*)&mModelListHead;
-             node = node->mpNext)
-            mDrawList.push_back(node);
-        count = (int)(mDrawList.mpEnd - mDrawList.mpBegin);
+        for (ModelListIterator_s0075_07e0 it(mModelListHead); it != ModelListIterator_s0075_07e0((cMWModelInternal_s0075_07e0*)&mModelListHead); ++it)
+            mDrawList.push_back(&*it);
+        mNumDrawModels = mDrawList.size();
     }
-    mNumDrawModels = count;
     mNumMeshesDrawn = 0;
 
     for (int i = 0; i < mNumDrawModels; i++) {
-        cMWModelInternal_s0075_07e0* model = mDrawList.mpBegin[i];
+        cMWModelInternal_s0075_07e0* const model = mDrawList[i];
+        bool visible = IsInDrawSet(*model, drawSet);
+        const Vector3_s00752620 pos(model->mTransform.mOffset);
+        const float radius = model->GetRadius();
+        if (cullLevel > 0)
+            visible = visible && !cull->IsOutside(pos, radius);
 
-        bool visible;
-        if (!(model->mFlags & 1)) {
-            visible = false;
-        } else {
-            const cDrawSetInfo_s0075_07e0& ds = mDrawSets[drawSet];
-            if ((ds.mIncludeMask[1] | ds.mIncludeMask[0]) != 0 &&
-                ((model->mGroupMask[0] & ds.mIncludeMask[0]) | (model->mGroupMask[1] & ds.mIncludeMask[1])) == 0)
-                visible = false;
-            else if ((model->mGroupMask[0] & ds.mExcludeMask[0]) != 0 ||
-                     (model->mGroupMask[1] & ds.mExcludeMask[1]) != 0)
-                visible = false;
-            else
-                visible = true;
-        }
-
-        Vector3 pos = model->mTransform.mOffset;
-        float radius = model->mTransform.mScale * model->mBoundingRadius;
-        if (cullLevel > 0) {
-            if (visible && !(cull->TestSphere(&pos, radius) & 0x40))
-                visible = true;
-            else
-                visible = false;
-        }
-
-        float dx = camPos.x - pos.x;
-        float dy = camPos.y - pos.y;
-        float dz = camPos.z - pos.z;
-        float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
+        const Vector3_s00752620 toEye(eye - pos);
+        const float distance = Length(toEye);
 
         if (visible) {
             float horizon = mHorizonCullFactor;
-            if (horizon != 0.0f && !((model->mFlags >> 4) & 1)) {
-                // Horizon test: is the model hidden behind the planet?
-                float p, q;
-                if ((model->mFlags >> 5) & 1) {
-                    float r = model->mHorizonRadius * model->mTransform.mScale;
-                    const float* axis = &model->mTransform.mRotation.m[6];
-                    p = (dz * axis[2] + dy * axis[1]) + dx * axis[0];
-                    q = (dist * r) / sqrtf(r * r + horizon * horizon);
+            if (horizon != 0.0f && !TestBit(model->mFlags, 4)) {
+                if (TestBit(model->mFlags, 5)) {
+                    const Vector3_s00752620& axis = model->mTransform.mRotation.r[2];
+                    const float size = model->mHorizonRadius * model->mTransform.mScale;
+                    horizon = mHorizonCullFactor;
+                    visible = IsAboveHorizon(Dot(toEye, axis), distance, size, horizon);
                 } else {
-                    float plen = sqrtf((pos.z * pos.z + pos.y * pos.y) + pos.x * pos.x);
-                    float clen = sqrtf((camPos.z * camPos.z + camPos.y * camPos.y) + camPos.x * camPos.x);
-                    float r2 = radius + radius;
-                    if (clen < plen) {
-                        float k = plen / clen;
-                        float tz = camPos.z * k - pos.z;
-                        float ty = camPos.y * k - pos.y;
-                        float tx = camPos.x * k - pos.x;
-                        p = (pos.z * tz + pos.y * ty) + pos.x * tx;
+                    const float altitude = Length(pos);
+                    const float eyeAltitude = Length(eye);
+                    if (eyeAltitude >= altitude) {
+                        const float size = radius + radius;
+                        horizon = mHorizonCullFactor;
+                        visible = IsAboveHorizon(Dot(pos, toEye), altitude * distance, size, horizon);
                     } else {
-                        p = (pos.z * dz + pos.y * dy) + pos.x * dx;
+                        const float scale = altitude / eyeAltitude;
+                        const Vector3_s00752620 raised(eye * scale - pos);
+                        const float size = radius + radius;
+                        horizon = mHorizonCullFactor;
+                        visible = IsAboveHorizon(Dot(raised, pos), altitude * distance, size, horizon);
                     }
-                    q = ((r2 * plen) * dist) / sqrtf(r2 * r2 + horizon * horizon);
                 }
-                if (p < -q)
-                    visible = false;
-                else
-                    visible = true;
             }
 
-            if (visible && occluders.mpBegin != occluders.mpEnd) {
-                // Occluder cones, sorted by decreasing angular size.
-                float ratio = model->mBoundingRadius / dist;
-                int n = (int)(occluders.mpEnd - occluders.mpBegin);
-                for (int j = 0; j < n; j++) {
-                    const cOccluder& o = occluders.mpBegin[j];
-                    if (!(o.mSinAngle > ratio))
-                        break;
-                    if (dist > o.mDistance) {
-                        float vy = pos.y - camPos.y;
-                        float vx = pos.x - camPos.x;
-                        float vz = pos.z - camPos.z;
-                        float proj = (o.mDir.z * vz + o.mDir.y * vy) + o.mDir.x * vx;
-                        float t = proj * o.mSinAngle - radius;
-                        if (!(0.0f > t)) {
-                            float perp = (((vx * vx + vz * vz) + vy * vy) - proj * proj) * o.mCosAngle * o.mCosAngle;
-                            if (t * t >= perp) {
-                                visible = false;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+            if (visible && !occluders.empty() && IsOccluded(occluders, *model, pos, eye, distance, radius))
+                visible = false;
         }
 
-        float lodDist = dist * lodScale;
+        const float lodDistance = distance * lodScale;
         if (updateLOD)
-            model->mLODDistance = lodDist;
+            model->mLODDistance = lodDistance;
         if (!visible)
             continue;
 
         if (updateLOD) {
-            float* thresholds = model->mpLODThresholds;
+            float* const thresholds = model->mpLODThresholds;
             model->mLastVisibleFrame = frame;
             if (thresholds) {
-                float d = lodDist / model->mTransform.mScale;
-                while (model->mLOD > 0 && thresholds[model->mLOD - 1] > d)
+                const float scaled = lodDistance / model->mTransform.mScale;
+                while (model->mLOD > 0 && thresholds[model->mLOD - 1] > scaled)
                     model->mLOD--;
-                while (model->mLOD < model->mNumLODs && d > thresholds[model->mLOD])
+                while (model->mLOD < model->mNumLODs && scaled > thresholds[model->mLOD])
                     model->mLOD++;
             }
         }
 
-        cMWMesh* mesh = (model->mLOD < 4 ? model->mLODs[model->mLOD] : AutoRefCount<cMWMesh>()).get();
-        if (model->mLOD == 0 && ((model->mFlags >> 13) & 1) && model->mpLowLODMesh)
+        cMWMesh_s0075_07e0* mesh = (model->mLOD < 4 ? model->mLODs[model->mLOD] : EA::AutoRefCount<cMWMesh_s0075_07e0>()).get();
+        if (model->mLOD == 0 && TestBit(model->mFlags, 13) && model->mpLowLODMesh)
             mesh = model->mpLowLODMesh;
         if (!mesh)
             continue;
 
-        if (model->mExtraTransform.mScale != 1.0f || (model->mExtraTransform.mFlags & 6)) {
-            cSPTransform xf = model->mTransform;
-            xf.Accumulate(&model->mExtraTransform);
-            mesh->mTransform = xf;
-        } else {
+        if (!IsIdentity(model->mExtraTransform)) {
+            cSPTransform_s00752620 world(model->mTransform);
+            world.Accumulate(model->mExtraTransform);
+            mesh->mTransform = world;
+        } else
             mesh->mTransform = model->mTransform;
-        }
 
-        cDrawModelInfo_s0075_07e0 info;
-        info.mpModel = model;
-        info.mDistance = dist;
         if (forceOpaque) {
-            mOpaqueDrawList.push_back(info);
-        } else if ((model->mFlags & g_AlphaFadeFlags) && 1.0f > model->mAlpha) {
-            if (model->mAlpha > props->mpTuning->mAlphaThreshold)
-                mAlphaDrawList.push_back(info);
-        } else if (!(mesh->mDrawFlags & 1) && !((model->mFlags >> 12) & 1)) {
-            mOpaqueDrawList.push_back(info);
+            mOpaqueDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
+        } else if ((model->mFlags.mWord[0] & g_AlphaFadeFlags) && 1.0f > model->mAlpha) {
+            if (model->mAlpha > props->GetTuning().mAlphaThreshold)
+                mAlphaDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
+        } else if (!(mesh->mDrawFlags & 1) && !TestBit(model->mFlags, 12)) {
+            mOpaqueDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
         } else {
-            mAlphaDrawList.push_back(info);
+            mAlphaDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
         }
     }
 }
@@ -8986,11 +9182,79 @@ void MWGroupDtorStub::F()
 }
 }  // namespace SP
 
+namespace BackgroundLoad {
+// A model that waits for a free loading slot; eastl::deque keeps them in blocks of eight.
+struct Counter {
+  virtual void AddRef();
+  virtual void Release();
+};
+struct QueuedModel {                         // 0x1c bytes
+  void* mpModel;                             // +0x00
+  Counter* mpCounter;                        // +0x04
+  uint32_t mUnknown08[5];
+  __forceinline ~QueuedModel() { Counter* const counter = mpCounter; if (counter) counter->Release(); }
+};
+struct QueueIterator {
+  QueuedModel* mpCurrent;
+  QueuedModel* mpBegin;
+  QueuedModel* mpEnd;
+  QueuedModel** mpArray;
+  __forceinline void SetSubarray(QueuedModel** array)
+  {
+    mpArray = array;
+    mpBegin = *array;
+    mpEnd = mpBegin + 8;
+  }
+};
+struct Queue {
+  QueuedModel** mpPtrArray;
+  uint32_t mnPtrArraySize;
+  QueueIterator mBegin;                      // +0x08
+  QueueIterator mEnd;                        // +0x18
+  __forceinline bool empty() const { return mBegin.mpCurrent == mEnd.mpCurrent; }
+  __forceinline QueuedModel& front() { return *mBegin.mpCurrent; }
+  __forceinline void pop_front()
+  {
+    if ((mBegin.mpCurrent + 1) != mBegin.mpEnd)
+      (mBegin.mpCurrent++)->~QueuedModel();
+    else {
+      mBegin.mpCurrent->~QueuedModel();
+      if (mBegin.mpBegin)
+        operator_delete__(mBegin.mpBegin);
+      mBegin.SetSubarray(mBegin.mpArray + 1);
+      mBegin.mpCurrent = mBegin.mpBegin;
+    }
+  }
+};
+struct LoadQueue {
+  World* mpWorld;                            // +0x000
+  cFeedbackJobs mSlots[8];                   // +0x004
+  Queue mWaiting;                            // +0x284
+  void Update();
+};
+}
+
 // @ 0x00751de0
-namespace SP {
-void FUN_00751de0(void* self)
-{ (void)self; }
-}  // namespace SP
+// Finishes the loads that are ready and gives the free slots to the models that wait.
+void BackgroundLoad::LoadQueue::Update()
+{
+  for (int i = 0; i < 8; ++i) {
+    cFeedbackJobs& slot = mSlots[i];
+    if (slot.mbStarted) {
+      const int status = ((SP::cJob*)slot.mJobB.mp)->GetStatus();
+      switch (status) {
+      case 7:
+      case 8:
+        mpWorld->FinishBackgroundLoad((BackgroundLoad::Entry*)&slot);
+        break;
+      }
+    }
+    while (!slot.mbStarted && !mWaiting.empty()) {
+      slot.Start((void**)&mWaiting.front());
+      mWaiting.pop_front();
+    }
+  }
+}
 
 namespace SP {
 // vector<cSPTransform>::resize
@@ -9050,43 +9314,14 @@ void cModelWorld_Shutdown(void* self)
 { (void)self; }
 }  // namespace SP
 
-// @ 0x00752620
+struct CountedRef;
+template <class T, int N> struct RefCountVector { void resize(unsigned int n); };        // 0x00473270
+
 // Stand-in reconstruction of SP::cModelWorld::Update.  The retail layout of the
 // world/model/group records is local to this function; the real SP::cModelWorld
 // header does not expose all of these fields, so the retail shapes are kept as
-// address-suffixed stand-ins.  This function is not yet byte-exact.
+// address-suffixed stand-ins.
 namespace {
-struct Vector3_s00752620 {
-    float x, y, z;
-    Vector3_s00752620() {}
-    Vector3_s00752620(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vector3_s00752620(const Vector3_s00752620& o) : x(o.x), y(o.y), z(o.z) {}
-};
-inline Vector3_s00752620 operator+(const Vector3_s00752620& a, const Vector3_s00752620& b) { return Vector3_s00752620(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline Vector3_s00752620 operator*(const Vector3_s00752620& a, float s) { return Vector3_s00752620(a.x * s, a.y * s, a.z * s); }
-struct Matrix3_s00752620 {
-    Vector3_s00752620 r[3];
-    Vector3_s00752620 Row(int i) const { return r[i]; }
-    Matrix3_s00752620(const Matrix3_s00752620& m) { r[0] = m.Row(0); r[1] = m.Row(1); r[2] = m.Row(2); }
-};
-struct cSPTransform_s00752620 {
-    uint16_t mFlags;
-    uint16_t mModificationCount;
-    Vector3_s00752620 mOffset;
-    float mScale;
-    Matrix3_s00752620 mRotation;
-    cSPTransform_s00752620(const cSPTransform_s00752620& o)
-        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mOffset(o.mOffset),
-          mScale(o.mScale), mRotation(o.mRotation) {}
-    cSPTransform_s00752620& operator=(const cSPTransform_s00752620& o);    // 0x537dc0
-    __forceinline void Accumulate(const cSPTransform_s00752620& child) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)&child); }   // 0x40ccb0
-};
-inline Vector3_s00752620 operator*(const Vector3_s00752620& v, const Matrix3_s00752620& m)
-{
-    return Vector3_s00752620((m.r[2].x * v.z + m.r[1].x * v.y) + v.x * m.r[0].x,
-                             (m.r[0].y * v.x + m.r[2].y * v.z) + m.r[1].y * v.y,
-                             (m.r[0].z * v.x + m.r[2].z * v.z) + m.r[1].z * v.y);
-}
 struct ColorRGBA_s00752620 {
     float r, g, b, a;
     ColorRGBA_s00752620() {}
@@ -9099,25 +9334,6 @@ struct bitset32_s00752620 {
     bitset32_s00752620& operator^=(const bitset32_s00752620& o) { mWord ^= o.mWord; return *this; }
 };
 inline bitset32_s00752620 operator^(const bitset32_s00752620& a, const bitset32_s00752620& b) { bitset32_s00752620 r(a); r ^= b; return r; }
-struct IEffect_s00752620 {
-    virtual void v00(); virtual void v04();
-    virtual void Start(int);                  // +8
-    virtual void Stop(int);                   // +0xc
-    virtual void v10(); virtual void v14();
-    virtual void SetTransform(const cSPTransform_s00752620& t); // +0x18
-    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void SetHidden(int hidden);       // +0x30
-};
-struct cEffectEntry_s00752620 {                         // 0x48 bytes
-    IEffect_s00752620* mpEffect;
-    cSPTransform_s00752620 mTransform;                  // +4
-    bool mbActive;                            // +0x3c
-    char pad[0x48 - 0x3d];
-};
-struct cEffectInfo_s00752620 {
-    char pad[8];
-    cEffectEntry_s00752620 mEntries[1];                 // +8, terminated by a null effect
-};
 struct cMWLightInfo_s00752620 {
     int mCount;                               // +0
     float* mIntensities;                      // +4
@@ -9167,7 +9383,7 @@ struct cMWModelInternal_s00752620 {
     char pad98[0xb4 - 0x98];
     cModelInstance_s00752620* mModelInstance[4];        // +0xb4
     char padc4[0xdc - 0xc4];
-    cEffectInfo_s00752620* mEffects;                    // +0xdc
+    cModelEffectEntry* mEffects;                    // +0xdc
     cMWLightInfo_s00752620* mLights;                    // +0xe0
     char pade4[0x11c - 0xe4];
     float mTimeScale;                         // +0x11c
@@ -9184,18 +9400,19 @@ struct cGroupElement_s00752620 {                        // 0x3c bytes
     cMWModel_s00752620* mpModel;
     cSPTransform_s00752620 mTransform;                  // +4
 };
+struct GroupElements_s00752620 {                       // eastl::vector<cGroupElement>
+    cGroupElement_s00752620* mpBegin;
+    cGroupElement_s00752620* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cGroupElement_s00752620& operator[](int i) { return mpBegin[i]; }
+};
 struct cMWGroupInternal_s00752620 {
     cMWGroupInternal_s00752620* mpNext;
     cMWGroupInternal_s00752620* mpPrev;
     char pad08[8];
     cSPTransform_s00752620 mTransform;                  // +0x10
     char pad48[4];
-    cGroupElement_s00752620* mElemsBegin;               // +0x4c
-    cGroupElement_s00752620* mElemsEnd;                 // +0x50
-};
-struct cHierGrid_s00752620 {
-    int Insert(float radius, const Vector3_s00752620& pos, cMWModelInternal_s00752620* m);   // 0x703d50
-    void Update(int id, float radius, const Vector3_s00752620& pos);              // 0x703b60
+    GroupElements_s00752620 mElems;                     // +0x4c
 };
 struct cPreloadModel_s00752620;
 struct IModelOwner_s00752620;
@@ -9231,7 +9448,7 @@ struct IModelOwner_s00752620 {
     virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c();
     virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15c();
     virtual void v160(); virtual void v164(); virtual void v168(); virtual void v16c();
-    virtual void DestroyModel(cPreloadModel_s00752620* m, int flag); // +0x170
+    virtual void DestroyModel(cPreloadModel_s00752620* m, bool flag); // +0x170
 };
 inline void cPreloadModel_s00752620::Release()
 {
@@ -9262,7 +9479,10 @@ struct ModelPtrVector_s00752620 {                       // eastl::vector<AutoRef
     ModelPtr_s00752620* mpCapacity;
     int mAllocator[2];
     void DoInsertValue(ModelPtr_s00752620* position, const ModelPtr_s00752620& value); // 0x423c40
-    void resize(int n);                                            // 0x473270
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    ModelPtr_s00752620* begin() { return mpBegin; }
+    ModelPtr_s00752620& operator[](uint32_t i) { return mpBegin[i]; }
     void push_back(const ModelPtr_s00752620& value)
     {
         if (mpEnd < mpCapacity) {
@@ -9276,9 +9496,6 @@ struct ModelPtrVector_s00752620 {                       // eastl::vector<AutoRef
             DoInsertValue(mpEnd, value);
     }
 };
-struct cLoadQueue_SP_s00752620 {
-    void Update();  // 0x751de0
-};
 struct cDirectPropertyList_s00752620 { char pad[0x3c]; char* mpData; };
 extern cDirectPropertyList_s00752620* sAppProperties_s00752620;  // 0x15fd918
 extern uint32_t g_FrameCounter_s00752620;                // 0x16f8cf8
@@ -9290,7 +9507,7 @@ struct cModelWorldInternal_s00752620 {
     char pad1c;
     bool mActive;                             // +0x1d
     char pad1e[0x118 - 0x1e];
-    cHierGrid_s00752620 mHierGrid;                      // +0x118
+    char mHierGrid[1];                                  // +0x118 (SP::cHierGrid)
     char pad119[0x13c - 0x119];
     void* mGridBegin;                         // +0x13c
     void* mGridEnd;                           // +0x140
@@ -9305,7 +9522,7 @@ struct cModelWorldInternal_s00752620 {
     char pad1d0[0x2b8 - 0x1d0];
     float mLODScale;                          // +0x2b8
     char pad2bc[0x314 - 0x2bc];
-    cLoadQueue_SP_s00752620 mLoadQueue;                 // +0x314
+    char mLoadQueue[1];                                 // +0x314
     char pad315[0x5cc - 0x315];
     bool mPreloadsDirty;                      // +0x5cc
     ModelPtrVector_s00752620 mPreloadModels[16];        // +0x5d0
@@ -9325,22 +9542,66 @@ struct cModelWorldInternal_s00752620 {
     int mNumModels;                           // +0x89c
 };
 } // anonymous namespace
+struct Point_s00752620 {
+    float x, y, z;
+    Point_s00752620() {}
+    Point_s00752620(float a, float b, float c) { x = a; y = b; z = c; }
+    Point_s00752620(const Point_s00752620& o) { x = o.x; y = o.y; z = o.z; }
+    Point_s00752620& operator=(const Point_s00752620& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static __forceinline Point_s00752620 Rotated(const Point_s00752620& v, const float* m)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    const float *r0 = m, *r1 = m + 3, *r2 = m + 6;
+    return Point_s00752620((r2[0] * z + r1[0] * y) + r0[0] * x, (r0[1] * x + r2[1] * z) + r1[1] * y, (r0[2] * x + r2[2] * z) + r1[2] * y);
+}
+static __forceinline bitset32_s00752620 operator^(const bitset32_s00752620& a, const bitset32_s00752620& b) { bitset32_s00752620 r(a); r.mWord ^= b.mWord; return r; }
+// Moves the loaded models of a preload list to the other list and closes the gaps; returns how many stay.
+static __forceinline int RemoveLoaded_s00752620(ModelPtr_s00752620* first, int count, ModelPtrVector_s00752620& loaded)
+{
+    int keep = 0;
+    ModelPtr_s00752620* const models = first;
+    const int size = count;
+    for (int i = 0; i < size; ++i) {
+        ModelPtr_s00752620& model = models[i];
+        if (!model.mpObject->mFlags.test(14)) {
+            if (keep < i)
+                models[keep] = model;
+            ++keep;
+        } else
+            loaded.push_back(model);
+    }
+    return keep;
+}
+static __forceinline float SampleCurve(const eastl::vector<float, eastl::sp_vector_allocator>& curve, float t)
+{
+    const uint32_t last = curve.size() - 1;
+    if (last == 0)
+        return curve[0];
+    t = (float)last * t;
+    const int index = SseTruncToInt(t);
+    t -= (float)index;
+    if (t > 0.0f)
+        return (curve[index + 1] - curve[index]) * t + curve[index];
+    return curve[index];
+}
 
+// @ 0x00752620
 void SP::cModelWorld::Update(float dt, float highlightDt)
 {
     cModelWorldInternal_s00752620* self = (cModelWorldInternal_s00752620*)this;
-    self->mLoadQueue.Update();
+    ((BackgroundLoad::LoadQueue*)self->mLoadQueue)->Update();
     if (!self->mActive)
         return;
 
     for (cMWGroupInternal_s00752620* group = self->mGroupListFirst; group != (cMWGroupInternal_s00752620*)&self->mGroupListFirst; group = group->mpNext) {
-        int count = (int)(group->mElemsEnd - group->mElemsBegin);
+        GroupElements_s00752620& elems = group->mElems;
+        const int count = elems.size();
         for (int i = 0; i < count; i++) {
-            cGroupElement_s00752620& e = group->mElemsBegin[i];
-            if (e.mpModel) {
+            if (elems[i].mpModel) {
                 cSPTransform_s00752620 t(group->mTransform);
-                t.Accumulate(e.mTransform);
-                group->mElemsBegin[i].mpModel->mTransform = t;
+                t.Accumulate(elems[i].mTransform);
+                elems[i].mpModel->mTransform = t;
             }
         }
     }
@@ -9355,14 +9616,15 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
         self->mNumModels++;
         bool changed = model->mLastModificationCount != model->mModel.mTransform.mModificationCount;
         float radius = model->mBoundingRadius * model->mModel.mTransform.mScale;
+        bitset32_s00752620 changedFlags;
+        changedFlags.mWord = model->mLastFlags.mWord ^ model->mModel.mFlags.mWord;
         Vector3_s00752620 pos(model->mModel.mTransform.mOffset);
-        bitset32_s00752620 changedFlags = model->mLastFlags ^ model->mModel.mFlags;
 
         if (self->mGridBegin != self->mGridEnd) {
             if (model->mGridID < 0)
-                model->mGridID = self->mHierGrid.Insert(radius, pos, model);
+                model->mGridID = ((SP::cHierGrid*)self->mHierGrid)->Add(radius, (const ::cSPVector3&)pos, model);
             else if (changed)
-                self->mHierGrid.Update(model->mGridID, radius, pos);
+                ((SP::cHierGrid*)self->mHierGrid)->Update(model->mGridID, radius, (const ::cSPVector3&)pos);
         }
 
         if (lightManager) {
@@ -9389,35 +9651,34 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
 
         if (model->mEffects) {
             if (changed) {
-                cEffectEntry_s00752620* e = model->mEffects->mEntries;
-                for (IEffect_s00752620* effect = e->mpEffect; effect; effect = (++e)->mpEffect) {
+                for (cModelEffectEntry* e = model->mEffects; e->mEffect; ++e) {
+                    EA::Swarm::cIVisualEffect* const effect = e->mEffect;
                     cSPTransform_s00752620 t(model->mModel.mTransform);
-                    t.Accumulate(e->mTransform);
-                    effect->SetTransform(t);
+                    t.Accumulate((const cSPTransform_s00752620&)e->mTransform);
+                    effect->SetSourceTransform((const EA::Swarm::cTransform&)t);
                 }
             }
             if (visible != model->mModel.mFlags.test(19)) {
-                cEffectEntry_s00752620* e = model->mEffects->mEntries;
+                cModelEffectEntry* e = model->mEffects;
                 if (visible) {
-                    for (; e->mpEffect; e++)
-                        if (e->mbActive)
-                            e->mpEffect->Start(1);
+                    for (; e->mEffect; ++e)
+                        if (e->mActive)
+                            e->mEffect->Start(EA::Swarm::cIVisualEffect::kHardTransition);
                 } else {
-                    for (; e->mpEffect; e++)
-                        if (e->mbActive)
-                            e->mpEffect->Stop(1);
+                    for (; e->mEffect; ++e)
+                        if (e->mActive)
+                            e->mEffect->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
                 }
             }
             if (changedFlags.test(0)) {
-                for (cEffectEntry_s00752620* e = model->mEffects->mEntries; e->mpEffect; e++)
-                    e->mpEffect->SetHidden(!model->mModel.mFlags.test(0));
+                for (cModelEffectEntry* e = model->mEffects; e->mEffect; ++e)
+                    e->mEffect->SetIsHidden(!model->mModel.mFlags.test(0));
             }
         }
         model->mModel.mFlags.set(19, visible);
 
-        cMWLightInfo_s00752620* lights = model->mLights;
-        if (lights) {
-            if (lights->mIDs[0] == -1) {
+        if (model->mLights) {
+            if (model->mLights->mIDs[0] == -1) {
                 Vector3_s00752620 lightPos(model->mModel.mTransform.mOffset);
                 float lightRadius = model->mModel.mTransform.mScale;
                 for (int i = 0; i < model->mLights->mCount; i++) {
@@ -9425,40 +9686,35 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
                     if (li->mOffsets) {
                         lightPos = li->mOffsets[i];
                         const cSPTransform_s00752620& xf = model->mModel.mTransform;
-                        float x, y, z;
-                        if (xf.mFlags & 2) {
-                            float vz = lightPos.z, vy = lightPos.y, vx = lightPos.x;
-                            const Matrix3_s00752620& m = xf.mRotation;
-                            x = (m.r[2].x * vz + m.r[1].x * vy) + vx * m.r[0].x;
-                            y = (m.r[0].y * vx + m.r[2].y * vz) + m.r[1].y * vy;
-                            z = (m.r[0].z * vx + m.r[2].z * vz) + m.r[1].z * vy;
-                        } else {
-                            z = lightPos.z;
-                            y = lightPos.y;
-                            x = lightPos.x;
+                        float scale = 1.0f;
+                        Point_s00752620 p;
+                        if (xf.mFlags & 2)
+                            p = Rotated(*(Point_s00752620*)&lightPos, (const float*)&xf.mRotation);
+                        else {
+                            p.z = lightPos.z;
+                            p.y = lightPos.y;
+                            p.x = lightPos.x;
                         }
-                        float s = xf.mScale;
-                        x *= s;
-                        y *= s;
-                        z *= s;
-                        lightPos.x = xf.mOffset.x + x;
-                        lightPos.y = xf.mOffset.y + y;
-                        lightPos.z = xf.mOffset.z + z;
+                        scale = xf.mScale;
+                        p.x *= scale;
+                        p.y *= scale;
+                        p.z *= scale;
+                        lightPos.x = xf.mOffset.x + p.x;
+                        lightPos.y = xf.mOffset.y + p.y;
+                        lightPos.z = xf.mOffset.z + p.z;
                     }
                     if (li->mRadii)
                         lightRadius = li->mRadii[i] * model->mModel.mTransform.mScale;
                     float intensity = li->mIntensities ? li->mIntensities[i] : 1.0f;
                     const Vector3_s00752620* color = li->mColors ? &li->mColors[i] : &kDefaultLightColor_s00752620;
-                    model->mLights->mIDs[i] = lightManager->AddLight(&lightPos, color, intensity, lightRadius);
+                    model->mLights->mIDs[i] = self->mpLightManager->AddLight(&lightPos, color, intensity, lightRadius);
                 }
             } else if (changed) {
                 for (int i = 0; i < model->mLights->mCount; i++) {
-                    Vector3_s00752620* offsets = model->mLights->mOffsets;
-                    const Vector3_s00752620& p = offsets
-                        ? offsets[i] + model->mModel.mTransform.mOffset
-                        : Vector3_s00752620(model->mModel.mTransform.mOffset);
-                    Vector3_s00752620 q(p);
-                    lightManager->MoveLight(model->mLights->mIDs[i], &q);
+                    Vector3_s00752620* offsets = (Vector3_s00752620*)model->mLights->mOffsets;
+                    const Vector3_s00752620& translation = *(const Vector3_s00752620*)&model->mModel.mTransform.mOffset;
+                    Vector3_s00752620 q(offsets ? Vector3_s00752620(offsets[i].x + translation.x, offsets[i].y + translation.y, offsets[i].z + translation.z) : Vector3_s00752620(translation));
+                    self->mpLightManager->MoveLight(model->mLights->mIDs[i], (const Vector3_s00752620*)&q);
                 }
             }
         }
@@ -9469,7 +9725,7 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
                     (*it)->OnTransformChanged(&model->mModel);
             }
             if (changedFlags.test(0)) {
-                bool shown = model->mModel.mFlags.test(0);
+                const bool shown = model->mModel.mFlags.test(0);
                 for (IModelListener_s00752620** it = self->mManager->mListeners.mpBegin, **end = self->mManager->mListeners.mpEnd; it != end; ++it)
                     (*it)->OnVisibilityChanged(&model->mModel, shown);
             }
@@ -9478,54 +9734,31 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
         if (changedFlags.test(15))
             model->mLastRenderFrame = frame;
         model->mFade = SseSaturate(((float)(uint32_t)(frame - model->mLastRenderFrame) - 4.0f) * (1.0f / 30.0f), 1.0f);
-        model->mLastFlags = model->mModel.mFlags;
         model->mLastModificationCount = model->mModel.mTransform.mModificationCount;
+        model->mLastFlags = model->mModel.mFlags;
     }
 
-    float t = self->mHighlightTime + highlightDt;
-    self->mHighlightTime = t;
-    if (t > (float)self->mHighlightLengthMS)
-        self->mHighlightAmplitude = self->mHoldAmplitude;
-    float scale = fabsf((sinf(t * self->mHighlightFreq) + 1.0f) * 0.5f) * self->mHighlightAmplitude + 1.0f;
-    if (self->mHighlightCurveBegin != self->mHighlightCurveEnd) {
-        float life = self->mHighlightLife;
-        if (t >= life) {
-            float step = life / (float)(uint32_t)((self->mHighlightCurveEnd - self->mHighlightCurveBegin) - 1);
-            self->mHighlightTime = life - (step + step);
-        }
-        int last = (int)(self->mHighlightCurveEnd - self->mHighlightCurveBegin) - 1;
-        float u = self->mHighlightTime / life;
-        if (last == 0)
-            scale = self->mHighlightCurveBegin[0] + 1.0f;
-        else {
-            float f = (float)(uint32_t)last * u;
-            int idx = (int)f;
-            float frac = f - (float)idx;
-            if (frac > 0.0f)
-                scale = (self->mHighlightCurveBegin[idx + 1] - self->mHighlightCurveBegin[idx]) * frac + self->mHighlightCurveBegin[idx] + 1.0f;
-            else
-                scale = self->mHighlightCurveBegin[idx] + 1.0f;
-        }
+    float t = mHighlightTime + highlightDt;
+    mHighlightTime = t;
+    if (t > (float)mHighlightLengthMS)
+        mHighlightAmplitude = mHoldAmplitude;
+    float scale = fabsf((sinf(t * mHightlightFreq) + 1.0f) * 0.5f) * mHighlightAmplitude + 1.0f;
+    if (!mHighlightCurve.empty()) {
+        const float life = mHighlightLife;
+        if (t >= life)
+            mHighlightTime = life - 2.0f * (life / (float)(mHighlightCurve.size() - 1));
+        scale = SampleCurve(mHighlightCurve, mHighlightTime / life) + 1.0f;
     }
     self->mHighlightColor = ColorRGBA_s00752620(scale, scale, scale, 1.0f);
 
     if (self->mPreloadsDirty) {
-        ModelPtrVector_s00752620* vec = self->mPreloadModels;
-        for (int n = 16; n != 0; n--, vec++) {
-            ModelPtr_s00752620* models = vec->mpBegin;
-            if (models == vec->mpEnd)
+        for (int n = 0; n < 16; ++n) {
+            ModelPtrVector_s00752620& vec = self->mPreloadModels[n];
+            ModelPtrVector_s00752620& loaded = self->mLoadedPreloadModels[n];
+            if (self->mPreloadModels[n].begin() == self->mPreloadModels[n].mpEnd)
                 continue;
-            int size = (int)(vec->mpEnd - models);
-            int keep = 0;
-            for (int i = 0; i < size; i++) {
-                if (!models[i].mpObject->mFlags.test(14)) {
-                    if (keep < i)
-                        models[keep] = models[i];
-                    keep++;
-                } else
-                    vec[16].push_back(models[i]);
-            }
-            vec->resize(keep);
+            const int keep = RemoveLoaded_s00752620(vec.mpBegin, (int)self->mPreloadModels[n].size(), loaded);
+            ((RefCountVector<CountedRef, 4>&)vec).resize(keep);
         }
         self->mPreloadsDirty = false;
     }

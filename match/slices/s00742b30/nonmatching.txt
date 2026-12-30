@@ -1,1 +1,0 @@
-00743030  247  complete; original omits the final state=-1 store before the inline FixedVec64 dtor and reloads info after the null test [equiv: PASS]

@@ -544,13 +544,10 @@ typedef SimCivObject_c7_s00b8_dab0 TechLevelView;
 struct Slot_s00b8_dac0 { bool FUN_b8dac0(); };                          // 0x00b8dac0
 namespace EA { namespace ResourceMan { bool operator!=(const Key& a, const Key& b); } }  // 0x005f78f0
 extern "C" void*     FUN_005ca960(void* w) throw(...);                      // 0x005ca960  interface_cast
-uint32_t  FUN_00436ce0(float* a, float* b, float* out); // 0x00436ce0  Vector3_Normalize
-float     FUN_006994a0(void* a, void* b);             // 0x006994a0  RaySphereIntersect
 __forceinline void* FUN_01021260() { return ::SP::GetActivePlanet(); }   // 0x01021260
 extern "C" char      FUN_0102adf0(void* planet) throw(...);                 // 0x0102adf0  IsMissionActiveAtPlanet
 
 __forceinline void* FUN_01002bd0() { return (void*)::SpaceGameGet(); }                             // 0x01002bd0  SpaceGameGet
-void*     FUN_008414c0();                             // 0x008414c0
 extern "C" bool      FUN_00b187f0(void* p) throw(...);                      // 0x00b187f0
 extern "C" bool      FUN_00b18810(void* p) throw(...);                      // 0x00b18810
 extern "C" bool      FUN_00b187d0(void* p) throw(...);                      // 0x00b187d0
@@ -594,10 +591,6 @@ struct SPUIMeter {
 struct SPUIAnimator {
     void AddAnimation(void* target, void* win, int id) { ((SPUIAnimatorImpl*)this)->AddAnimation((const AnimationStorage*)target, (EA::COM::IRefCount*)win, id); }
 };
-class AnimRaw {                       // animation handle produced by SPUICreateWindowAnimationTargetScale
-public:
-    void Destroy();                   // 0x0059a1e0
-};
 struct CivBar {                        // meter object created through the 0x50-byte alloc
     char  pad_00[0x50];
     void* Ctor(int a, uint32_t b, uint32_t c, const wchar16* name, uint32_t e);  // 0x00e06a10
@@ -620,10 +613,6 @@ struct StarManager {
 struct SpaceTradeRouteManager {
     char  SystemHasTradeRouteWithPlayer(void* player, void* avatar);  // 0x01037d30
     float GetTradeRouteScore(void* player, void* avatar);             // 0x01037dd0
-};
-struct WideObj {
-    float GetScaleX();                 // 0x00c70a20
-    float GetScaleY();                 // 0x00c709d0
 };
 struct CGameNounManager {
     char pad_00[0x70];
@@ -7601,27 +7590,43 @@ void __stdcall FUN_01066310(int* src)
     d[5] = 0;
 }
 
-// @ 0x01066390
-float FUN_01066390(float* p, float s)
+static inline RwVector3 Scaled_s0106_6390(const RwVector3& v, float scale)
 {
-    void* viewer = ((AppObj*)SP::App())->GetViewer();
-    float cam[3];
-    ((SP::cViewer*)viewer)->GetCameraLocationInfo(0, 0, (cSPVector3*)cam, 0);
-    float a[3];
-    a[0] = p[0] + cam[0] * s;
-    a[1] = p[1] + cam[1] * s;
-    a[2] = p[2] + cam[2] * s;
+    RwVector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+static inline RwVector3 Sum_s0106_6390(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+
+// @ 0x01066390
+// Screen distance between a point and the point scale units from it along the camera's axis, at most a quarter of the window's height.
+float FUN_01066390(float* pPoint, float scale)
+{
+    const SP::cViewer* const pViewer = (SP::cViewer*)((AppObj*)SP::App())->GetViewer();
+    cSPVector3 axis;
+    pViewer->GetCameraLocationInfo(0, 0, &axis, 0);
+    const cSPVector3 moved = Sum_s0106_6390(*(const RwVector3*)pPoint, Scaled_s0106_6390(axis, scale));
     float x1, y1, x2, y2;
-    FUN_00e50750(p, &x1, &y1);
-    FUN_00e50750(a, &x2, &y2);
-    float dx = x2 - x1;
-    float dy = y2 - y1;
-    float d = sqrtf_s0106_5c30(dx * dx + dy * dy);
+    FUN_00e50750(pPoint, &x1, &y1);
+    FUN_00e50750((void*)&moved, &x2, &y2);
+    const float dx = x2 - x1;
+    const float dy = y2 - y1;
+    float distance = dx * dx;
+    distance += dy * dy;
+    distance = sqrtf(distance);
     float area[4];
-    float* r = (float*)GetMainWindowArea(area);
-    float lim = r[3] * 0.25f;
-    if (d > lim) d = lim;
-    return d;
+    const float limit = ((float*)GetMainWindowArea(area))[3] * 0.25f;
+    if (distance > limit) distance = limit;
+    return distance;
 }
 
 // @ 0x01066480
@@ -8067,100 +8072,117 @@ void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int param)
     ((VF0)(*(void***)w)[1])(w);
 }
 
+#include "SP/MathUtilities.h"
+#include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
+cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v);   // 0x00436ce0
+// The angle a window is turned to: an axis and the angle round it.
+struct WindowRotation {
+    float x, y, z;
+    float angle;
+};
+// A window area, copied component by component.
+struct WindowArea {
+    float left, top, right, bottom;
+    WindowArea(const EA::RectT<float>& r) : left(r.mLeft), top(r.mTop), right(r.mRight), bottom(r.mBottom) {}
+};
+// Room for the animation that SPUICreateWindowAnimationTargetScale builds in place.
+struct ScaleAnimationStorage {
+    uint32_t mData[sizeof(cSPUIAnimator::cAnimation) / 4];
+    ~ScaleAnimationStorage() { ((cSPUIAnimator::cAnimation*)this)->cSPUIAnimator::cAnimation::~cAnimation(); }
+};
+// The planet's simulation, as far as the bullseye reads it.
+struct PlanetClimate {
+    uint8_t pad_0000[0x1fd4];
+    float   mAtmosphere;               // +0x1fd4
+    float   mTemperature;              // +0x1fd8
+};
+
 // @ 0x01066f20
+// Places the marker on the terraforming bullseye, lights the three terraforming rings and turns the
+// arrow toward the way the planet's climate is moving.
 __declspec(noinline) void SP::cSPUISpace_s0106_6a40::UpdateTerraformingBullseye()
 {
-    float t = ::SPUIHelpers::GetElapsedSeconds();
-    if (!(gNextSoundTime <= t))
+    if (gNextSoundTime > ::SPUIHelpers::GetElapsedSeconds())
         return;
 
-    ::TerraformingManager* tfm = (::TerraformingManager*)FUN_00b3d430(0);
-    int   state = tfm->GetState();
-    void* wA    = mpGlobal->FindWindowByID(0xa80a7e44);
-    if (wA == 0) return;
-    if (state == -1) {
-        ((VF2)(*(void***)wA)[0x7c / 4])(wA, 1, 0);
+    const int terraformScore = ((::TerraformingManager*)::SP::TerraformingManager())->PlanetTerraformDist(0);
+    EA::UTFWin::IWindow* bullseye = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobal)->FindWindowByID((void*)0xa80a7e44);
+    if (bullseye == 0)
+        return;
+    if (terraformScore == -1) {
+        bullseye->SetFlag(1, false);
         return;
     }
-    void* planet = FUN_01021260();
-    if (planet == 0) return;
-    void* wB = mpGlobal->FindWindowByID(0xa80a7e45);
-    void* wC = mpGlobal->FindWindowByID(0x4d90456);
-    if (wB == 0 || wC == 0) return;
+    void* planet = ::SP::GetActivePlanet();
+    if (planet == 0)
+        return;
+    EA::UTFWin::IWindow* marker = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobal)->FindWindowByID((void*)0xa80a7e45);
+    EA::UTFWin::IWindow* arrow  = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobal)->FindWindowByID((void*)0x4d90456);
+    if (marker == 0 || arrow == 0)
+        return;
 
-    float* rA = (float*)((VFP)(*(void***)wA)[0x34 / 4])(wA);
-    float  a0 = rA[0], a1 = rA[1], a2 = rA[2], a3 = rA[3];
-    float* rB = (float*)((VFP)(*(void***)wB)[0x34 / 4])(wB);
-    float  b0 = rB[0], b1 = rB[1], b2 = rB[2], b3 = rB[3];
-    float* rC = (float*)((VFP)(*(void***)wC)[0x38 / 4])(wC);
-    float  c0 = rC[0], c1 = rC[1], c2 = rC[2], c3 = rC[3];
-
-    float tgt = (state < 1) ? gF_13ec4b0 : DAT_01485720;
-    if (tgt != mF52c) {
-        float secs = ::SPUIHelpers::GetElapsedSeconds();
-        AnimRaw anim;
-        SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)&anim, (IWindowMethods*)wA, a1, secs, DAT_01485720, 0);
-        mpAnimator->AddAnimation(&anim, wA, 0x5243cd6);
-        mF52c = tgt;
-        anim.Destroy();
-    }
-
-    float f10 = ((WideObj*)wB)->GetScaleX();
-    float f12 = ((WideObj*)wB)->GetScaleY();
-
-    ((VFMP2)(*(void***)wB)[0x64 / 4])(wB,
-        (a2 - a0) * f10 - (b2 - b0) * gF_1471064,
-        (a3 - a1) * (DAT_01485720 - f12) - (b3 - b1) * gF_1471064);
-    ((VFMP2)(*(void***)wC)[0x64 / 4])(wC,
-        (c2 - c0) * f10 - (a2 - a0) * gF_1471064,
-        (c3 - c1) * (DAT_01485720 - f12) - (a3 - a1) * gF_1471064);
-
-    void* btn1 = FUN_005ca960(mpGlobal->FindWindowByID(0x5233980));
-    void* btn2 = FUN_005ca960(mpGlobal->FindWindowByID(0x52339a8));
-    void* btn3 = FUN_005ca960(mpGlobal->FindWindowByID(0x52339c0));
-    ((VF2)(*(void***)btn1)[0x28 / 4])(btn1, 4, (state > 0) ? 1 : 0);
-    ((VF2)(*(void***)btn2)[0x28 / 4])(btn2, 4, (state > 1) ? 1 : 0);
-    ((VF2)(*(void***)btn3)[0x28 / 4])(btn3, 4, (state > 2) ? 1 : 0);
     {
-        void* d = (void*)((VFP)(*(void***)btn1)[0x10 / 4])(btn1);
-        ((VF1)(*(void***)d)[0x5c / 4])(d, (int)(size_t)FUN_01065ba0(1));
-    }
-    {
-        void* d = (void*)((VFP)(*(void***)btn2)[0x10 / 4])(btn2);
-        ((VF1)(*(void***)d)[0x5c / 4])(d, (int)(size_t)FUN_01065ba0(2));
-    }
-    {
-        void* d = (void*)((VFP)(*(void***)btn3)[0x10 / 4])(btn3);
-        ((VF1)(*(void***)d)[0x5c / 4])(d, (int)(size_t)FUN_01065ba0(3));
+        const WindowArea area       = bullseye->GetArea();
+        const WindowArea markerArea = marker->GetArea();
+        const WindowArea arrowArea  = arrow->GetPhysicalArea();
+
+        const float targetScale = terraformScore > 0 ? 1.0f : gF_13ec4b0;
+        if (targetScale != mF52c) {
+            ScaleAnimationStorage anim;
+            SPUICreateWindowAnimationTargetScale((AnimationInstance<WindowScaleAnimData>*)&anim, (IWindowMethods*)bullseye,
+                                                 targetScale, ::SPUIHelpers::GetElapsedSeconds(), 1.0f, 0);
+            mpAnimator->AddAnimation(&anim, bullseye, 0x5243cd6);
+            mF52c = targetScale;
+        }
+
+        const float x = (area.right - area.left) * ((::cPlanet_s00c8_30f0*)planet)->GetTemperatureScore();
+        const float y = (area.bottom - area.top) * (1.0f - ((::cPlanet_s00c8_30f0*)planet)->GetAtmosphereScore());
+        marker->SetPosition(x - (markerArea.right - markerArea.left) * 0.5f, y - (markerArea.bottom - markerArea.top) * 0.5f);
+        arrow->SetPosition(x - (arrowArea.right - arrowArea.left) * 0.5f, y - (arrowArea.bottom - arrowArea.top) * 0.5f);
     }
 
-    void* ob = FUN_008414c0();
-    float dx = *(float*)((char*)ob + 0x1fd4);
-    float dy = *(float*)((char*)ob + 0x1fd8);
-    float len = (float)sqrt((double)(dx * dx + dy * dy));
-    if (len <= gF_1485378) {
-        ((VF2)(*(void***)wA)[0x7c / 4])(wA, 1, 0);
-    } else {
-        ((VF2)(*(void***)wA)[0x7c / 4])(wA, 1, 1);
-        float v0[3];
-        float v1[3];
-        float v2[3];
-        v0[0] = 0.0f; v0[1] = 1.0f; v0[2] = 0.0f;
-        v1[0] = -dy / len; v1[1] = 0.0f; v1[2] = dx / len;
-        v2[0] = 0.0f; v2[1] = 0.0f; v2[2] = 0.0f;
-        FUN_00436ce0(v0, v1, v2);
-        float hit = FUN_006994a0(v1, v2);
-        float dist[1];
-        dist[0] = hit;
-        SetWindowRotation((UIWindowInterface*)wA, (const F4*)dist);
-        if (dist[0] > gF_1486374)
-            SetImageFromKey(wA, gImg_15b93a8);
-        else if (dist[0] > gF_13ec434)
-            SetImageFromKey(wA, gImg_15b939c);
-        else
-            SetImageFromKey(wA, gImg_15b9390);
+    EA::UTFWinControls::IWinButton* ring1 = (EA::UTFWinControls::IWinButton*)::FUN_005ca960(((::GlobalUI*)mpGlobal)->FindWindowByID((void*)0x5233980));
+    EA::UTFWinControls::IWinButton* ring2 = (EA::UTFWinControls::IWinButton*)::FUN_005ca960(((::GlobalUI*)mpGlobal)->FindWindowByID((void*)0x52339a8));
+    EA::UTFWinControls::IWinButton* ring3 = (EA::UTFWinControls::IWinButton*)::FUN_005ca960(((::GlobalUI*)mpGlobal)->FindWindowByID((void*)0x52339c0));
+    ring1->SetButtonStateFlag(4, terraformScore > 0);
+    ring2->SetButtonStateFlag(4, terraformScore > 1);
+    ring3->SetButtonStateFlag(4, terraformScore > 2);
+    ring1->AsIWindow()->SetShadeColor(((CTerrainIconOwner*)this)->GetTerrainIcon_01065ba0(1));
+    ring2->AsIWindow()->SetShadeColor(((CTerrainIconOwner*)this)->GetTerrainIcon_01065ba0(2));
+    ring3->AsIWindow()->SetShadeColor(((CTerrainIconOwner*)this)->GetTerrainIcon_01065ba0(3));
+
+    const PlanetClimate* climate = (const PlanetClimate*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();   // 0x008414c0, folded
+    {
+        const cSPVector3 change(climate->mTemperature, -climate->mAtmosphere, 0.0f);
+        const cSPVector3 axis(0.0f, 0.0f, 1.0f);
+        const cSPVector3 up(0.0f, -1.0f, 0.0f);
+        const float speed = sqrtf(change.x * change.x + change.y * change.y);
+        if (speed > 0.0f) {
+            arrow->SetFlag(1, true);
+            float angle;
+            {
+                cSPVector3 direction;
+                angle = SP::AngleBetweenNormalizedVectors(up, *Vector3_Normalize(&direction, &change), axis);
+            }
+            {
+                WindowRotation rotation;
+                rotation.x     = axis.x;
+                rotation.y     = axis.y;
+                rotation.z     = axis.z;
+                rotation.angle = angle;
+                SetWindowRotation((UIWindowInterface*)arrow, (const F4*)&rotation);
+            }
+            if (speed > gF_1486374)
+                SetImageFromKey(arrow, gImg_15b93a8);
+            else if (speed > gF_13ec434)
+                SetImageFromKey(arrow, gImg_15b939c);
+            else
+                SetImageFromKey(arrow, gImg_15b9390);
+        } else {
+            arrow->SetFlag(1, false);
+        }
     }
-    ((VF1)(*(void***)wA)[0x5c / 4])(wA, (int)(size_t)mpArr558[state]);
+    marker->SetShadeColor((uint32_t)mpArr558[terraformScore]);
 }
 
 // @ 0x010673f0

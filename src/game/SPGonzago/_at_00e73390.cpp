@@ -6,6 +6,7 @@
 #include "cSPVector3.h"
 #include "cSPTransform.h"
 #include "SP/cCellUI.h"
+#include "SPGonzago/CellCollisionParts.h"
 
 #pragma intrinsic(sqrt, log, exp)
 extern "C" double __cdecl sqrt(double);
@@ -48,22 +49,6 @@ struct cCell {
     CellKey mModelKey;           // +0x0fc
     uint32 pad108[(0x248 - 0x108) / 4];
     int mField248;                   // +0x248
-};
-
-// One collision part (stride 0x48) inside a cell definition's part set.
-struct cCollPart {
-    uint32 pad00;
-    int kind;                        // +0x04 (1 and 0xc are skipped)
-    cSPVector3 position;             // +0x08 local position
-    uint32 pad14[(0x38 - 0x14) / 4];
-    float radius;                    // +0x38
-    uint32 pad3c[(0x48 - 0x3c) / 4];
-};
-
-// Part set: count at +0x00, parts from +0x04 (first part's kind lands at +0x08).
-struct cPartSet {
-    int count;                       // +0x00
-    cCollPart parts[];
 };
 
 // ---------------------------------------------------------------- globals

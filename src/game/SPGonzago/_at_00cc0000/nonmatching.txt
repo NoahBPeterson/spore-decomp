@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00cce9b0 10 SP::cTribeInputStrategy::GiveGroupOrder: complete (empty-citizen vector -> 1, otherwise the per-citizen vt[0xb8] cast + GiveOrder(a, b, c) loop -> 0); identical size (90) and instruction sequence except the empty case, where retail returns the constant through `xor ecx,ecx; lea eax,[ecx+1]` and cl emits `mov eax,1`; equiv WEAK (214/400 valid, 30.0% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /GS- b15 lead: retail builds `return 1` from a zero it already holds (`xor ecx, ecx` ... `lea eax, [ecx + 1]`) where ours has `mov eax, 1`; untested

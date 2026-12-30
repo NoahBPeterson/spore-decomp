@@ -9,6 +9,7 @@
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPMatrix3.h"
+#include "cSPVector4.h"
 #include "cSPTransform.h"
 #include "eastl/vector.h"
 #include "EA/AutoRefCount.h"
@@ -127,13 +128,18 @@ static inline void FreeBlock(void* p)
         operator delete[](p);
 }
 
-static __forceinline double RandRange(double lo, double hi)
+static __forceinline double RandomBetween(double lo, double hi)
 {
-    double r = sRandom_Swarm.RandomDoubleUniform();
-    double v = r * (hi - lo) + lo;
-    if (v >= hi) return hi;
-    if (v < lo) return lo;
-    return v;
+    const double value = sRandom_Swarm.RandomDoubleUniform() * (hi - lo) + lo;
+    if (value >= hi) return hi;
+    if (value < lo) return lo;
+    return value;
+}
+
+// Random factor in [1 - vary, 1 + vary].
+static __forceinline double RandomFactor(float vary)
+{
+    return RandomBetween(1.0 - vary, 1.0 + vary);
 }
 
 static inline void FastSinCos(float a, float& s, float& c)
@@ -259,34 +265,74 @@ inline void EA::Swarm::cTransform::SetTranslation(const Vec3f& v)
     ++mModificationCount;
 }
 
-static __forceinline Vec3f Untransform(const EA::Swarm::cTransform& t, const Vec3f& p0)
+// Back rotation: v against the rows of the matrix.
+static __forceinline cSPVector3 BackRotated(const Mat33f& m, Vec3f v)
 {
-    Vec3f p = MakeVec3(p0.x - t.mTranslation.x, p0.y - t.mTranslation.y, p0.z - t.mTranslation.z);
-    if (t.mScale != 1.0f) {
-        float inv = 1.0f / t.mScale;
-        p = MakeVec3(inv * p.x, p.y * inv, p.z * inv);
-    }
-    if (t.mFlags & EA::Swarm::cTransform::kHasRotation)
-        p = MulRows(t.mRotation, p);
-    return p;
+    const Vec3f& xAxis = m.xAxis;
+    const Vec3f& yAxis = m.yAxis;
+    const Vec3f& zAxis = m.zAxis;
+    return cSPVector3(xAxis.x * v.x + (xAxis.y * v.y + xAxis.z * v.z),
+                      yAxis.x * v.x + (yAxis.y * v.y + yAxis.z * v.z),
+                      zAxis.x * v.x + (zAxis.y * v.y + zAxis.z * v.z));
 }
 
-
-static __forceinline Vec3f SampleCurve3(const SpVectorView<Vec3f>& c, float t)
+// Inline form of cTransform::BackTransformPoint.
+static __forceinline void BackTransformPointInline(const EA::Swarm::cTransform& t, cSPVector3& p)
 {
-    unsigned n = c.size() - 1;
-    if (n == 0)
-        return c.mpBegin[0];
-    t = static_cast<float>(n) * t;
-    int idx = static_cast<int>(t);
-    float frac = t - static_cast<float>(idx);
-    const Vec3f* a = c.mpBegin + idx;
-    if (frac > 0.0f) {
-        Vec3f d = a[1] - a[0];
-        _ReadWriteBarrier();   // make cl reload a[0] for the add (the original does not CSE it)
-        return MakeVec3(d.x * frac + a[0].x, d.y * frac + a[0].y, d.z * frac + a[0].z);
+    const Vec3f& origin = t.mTranslation;
+    p.x -= origin.x;
+    p.y -= origin.y;
+    p.z -= origin.z;
+    const float& scale = t.mScale;
+    if (scale != 1.0f) {
+        const float inv = 1.0f / scale;
+        p.x *= inv;
+        p.y *= inv;
+        p.z *= inv;
     }
-    return a[0];
+    if (t.mFlags & EA::Swarm::cTransform::kHasRotation) {
+        const Mat33f& rotation = t.mRotation;
+        p = BackRotated(rotation, p);
+    }
+}
+
+static __forceinline cSPVector4 Modulated(const Vec4f& a, const Vec4f& b)
+{
+    cSPVector4 r;
+    r.x = a.x * b.x;
+    r.y = a.y * b.y;
+    r.z = a.z * b.z;
+    r.w = a.w * b.w;
+    return r;
+}
+
+static __forceinline cSPVector3 SampleCurve3(const SpVectorView<Vec3f>& c, float t)
+{
+    cSPVector3 result;
+    unsigned n = c.size() - 1;
+    if (n == 0) {
+        result.x = c.mpBegin[0].x;
+        result.y = c.mpBegin[0].y;
+        result.z = c.mpBegin[0].z;
+        return result;
+    }
+    t = static_cast<float>(n) * t;
+    int idx = SseTruncToInt(t);
+    float frac = t - static_cast<float>(idx);
+    if (frac > 0.0f) {
+        const Vec3f delta = c.mpBegin[idx + 1] - c.mpBegin[idx];
+        const Vec3f* a = &c.mpBegin[idx];
+        const cSPVector3 step(delta.x * frac, delta.y * frac, delta.z * frac);
+        result.x = step.x + a->x;
+        result.y = a->y + step.y;
+        result.z = a->z + step.z;
+        return result;
+    }
+    const Vec3f& a = c.mpBegin[idx];
+    result.x = a.x;
+    result.y = a.y;
+    result.z = a.z;
+    return result;
 }
 
 static __forceinline Vec3f SampleCurve3P(const SpVectorView<Vec3f>& c, float t)
@@ -320,21 +366,6 @@ static __forceinline Vec3f SampleCurve3P(const SpVectorView<Vec3f>& c, float t)
     result.y = a.y;
     result.z = a.z;
     return result;
-}
-
-static __forceinline float SampleCurve1(const SpVectorView<float>& c, float t)
-{
-    unsigned n = c.size() - 1;
-    if (n == 0)
-        return c.mpBegin[0];
-    t = static_cast<float>(n) * t;
-    int idx = static_cast<int>(t);
-    float frac = t - static_cast<float>(idx);
-    if (frac > 0.0f) {
-        float a = c.mpBegin[idx];
-        return (c.mpBegin[idx + 1] - a) * frac + a;
-    }
-    return c.mpBegin[idx];
 }
 
 static __forceinline float SampleCurve1P(const SpVectorView<float>& c, float t)
@@ -1277,50 +1308,40 @@ void cDistributeEffect::ApplyColorAndAlpha(int first, int last)
     if (mSamples.empty())
         return;
 
-    float invCount = 1.0f / static_cast<float>(mTargetSampleCount);
+    const float invCount = 1.0f / static_cast<float>(mTargetSampleCount);
 
-    if (!mDesc->mColorCurve.empty() && first < last) {
+    if (!mDesc->mColorCurve.empty()) {
         for (int i = first; i < last; ++i) {
-            float t = SamplePosition(mSamples.mpBegin[i], invCount);
-            _ReadWriteBarrier();   // keeps t computed in SSE before the curve lookup (as in the original)
-            Vec3f c = SampleCurve3(mDesc->mColorCurve, t);
-            float v0 = mDesc->mColorVary.x;
-            float r0 = static_cast<float>(RandRange(1.0 - v0, v0 + 1.0));
-            float v1 = mDesc->mColorVary.y;
-            float r1 = static_cast<float>(RandRange(1.0 - v1, v1 + 1.0));
-            float v2 = mDesc->mColorVary.z;
-            float r2 = static_cast<float>(RandRange(1.0 - v2, v2 + 1.0));
-            mSamples.mpBegin[i].mColorAlpha.x = c.x * r0;
-            mSamples.mpBegin[i].mColorAlpha.y = c.y * r1;
-            mSamples.mpBegin[i].mColorAlpha.z = c.z * r2;
+            const float t = SamplePosition(mSamples[i], invCount);
+            const cSPVector3 color = SampleCurve3(mDesc->mColorCurve, t);
+            const float red = static_cast<float>(RandomFactor(mDesc->mColorVary.x));
+            const float green = static_cast<float>(RandomFactor(mDesc->mColorVary.y));
+            const float blue = static_cast<float>(RandomFactor(mDesc->mColorVary.z));
+            mSamples[i].mColorAlpha.x = color.x * red;
+            mSamples[i].mColorAlpha.y = color.y * green;
+            mSamples[i].mColorAlpha.z = color.z * blue;
         }
     }
 
-    if (!mDesc->mAlphaCurve.empty() && first < last) {
+    if (!mDesc->mAlphaCurve.empty()) {
         for (int i = first; i < last; ++i) {
-            float t = SamplePosition(mSamples.mpBegin[i], invCount);
-            _ReadWriteBarrier();   // keeps t computed in SSE before the curve lookup (as in the original)
-            float a = SampleCurve1(mDesc->mAlphaCurve, t);
-            float v = mDesc->mAlphaVary;
-            mSamples.mpBegin[i].mColorAlpha.w = static_cast<float>(RandRange(1.0 - v, v + 1.0)) * a;
+            const float t = SamplePosition(mSamples[i], invCount);
+            const float alpha = SampleCurve1P(mDesc->mAlphaCurve, t);
+            const float vary = static_cast<float>(RandomFactor(mDesc->mAlphaVary));
+            mSamples[i].mColorAlpha.w = vary * alpha;
         }
     }
 
-    if (mColorMap && first < last) {
+    if (mColorMap != 0) {
         for (int i = first; i < last; ++i) {
-            cDistributeSample* s = &mSamples.mpBegin[i];
-            Vec3f p = s->mTransform.mTranslation;
-            if (!((mFlags >> 8) & 1)) {
-                p = Untransform(mRigidTransform, p);
-                p = Untransform(mSourceTransform, p);
+            cSPVector3 p(mSamples[i].mTransform.mTranslation);
+            if (!static_cast<unsigned char>((mFlags >> 8) & 1)) {
+                BackTransformPointInline(mRigidTransform, p);
+                BackTransformPointInline(mSourceTransform, p);
             }
             if (mColorMap->PointInMap(p)) {
-                Vec4f c = mColorMap->ColorAlpha(p);
-                s = &mSamples.mpBegin[i];
-                s->mColorAlpha.x = c.x * s->mColorAlpha.x;
-                s->mColorAlpha.y = s->mColorAlpha.y * c.y;
-                s->mColorAlpha.z = s->mColorAlpha.z * c.z;
-                s->mColorAlpha.w = s->mColorAlpha.w * c.w;
+                cDistributeSample& sample = mSamples[i];
+                sample.mColorAlpha = Modulated(mColorMap->ColorAlpha(p), sample.mColorAlpha);
             }
         }
     }

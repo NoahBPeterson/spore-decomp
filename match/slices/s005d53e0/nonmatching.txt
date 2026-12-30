@@ -1,1 +1,0 @@
-005d59c0  3    cPathSegmentList::~cPathSegmentList: memmove size temp lands in ecx instead of eax

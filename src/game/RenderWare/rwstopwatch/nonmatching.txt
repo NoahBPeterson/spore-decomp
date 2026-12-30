@@ -1,1 +1,0 @@
-011e80a0  399  complete; TimerInitialize (derive per-unit scale factors from QPC/CPU freq, measure QPC and TSC read overhead over 8 samples, cpu ratio); codegen diverges (x87 scheduling + LTCG); equiv PASS 400 valid / 100.0% coverage

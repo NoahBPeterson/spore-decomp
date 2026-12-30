@@ -1265,25 +1265,6 @@ bool __cdecl SP::UpdateAirRaidSiren(SP::cCivilization* pCiv, SP::cCity* pCity)
     return bSirenDone;
 }
 
-// @ 0x00d54c10
-void __cdecl SP::ClearAllTargets(SP::SlotVector* pVec)
-{
-    SP::SlotIter it;
-    unsigned index = (unsigned)pVec->mCount;
-    if ((unsigned)index >= 0x3fffffffu)
-        index = SlotEnd(pVec);
-    it.mpVector = pVec;
-    it.mIndex = index;
-    while ((char*)pVec + SlotEnd(pVec) != (char*)it.mpVector + it.mIndex) {
-        void* pItem = it.mpVector->mpBuckets[it.mIndex >> 7]->mEntries[it.mIndex & 0x7f].mpItem;
-        SP::cTurret_s00bc_e480* pTurret = pItem
-            ? (SP::cTurret_s00bc_e480*)((SP::SPObject*)pItem)->QueryInterface(0x436f315) : 0;
-        pTurret->mEffect.Stop(0);
-        pTurret->FaceAtTarget(0);
-        it.increment();
-    }
-}
-
 struct TurretAgent { virtual int AddRef(); virtual int Release(); virtual void* AsInterface(void* type); };
 struct TurretAgentPtr {
     TurretAgent* mpObject;
@@ -1323,6 +1304,26 @@ struct TurretSlotVector {
 };
 inline const TurretAgentPtr& TurretSlotIterator::operator*() const { return mpVector->mpBlocks[mnIndex >> 7]->mSlots[mnIndex & 127].mpAgent; }
 static inline cCombatant* AsCombatant(const TurretAgentPtr& pAgent) { return pAgent ? (cCombatant*)pAgent->AsInterface(&gInteractionAgentTypeInfo) : 0; }
+// A walk over a slot vector that starts from another iterator's position.
+struct TurretSlotCursor : TurretSlotIterator {
+    explicit TurretSlotCursor(const TurretSlotIterator& start) { mpVector = start.mpVector; mnIndex = start.mnIndex; }
+};
+
+// @ 0x00d54c10
+void __cdecl SP::ClearAllTargets(SP::SlotVector* pVec)
+{
+    const TurretSlotVector& turrets = *(const TurretSlotVector*)pVec;
+    const TurretSlotIterator first = turrets.begin();
+    TurretSlotCursor it(first);
+    for (; turrets.end() != it; ++it) {
+        TurretAgent* const pAgent = *it;
+        SP::cTurret_s00bc_e480* const pTurret =
+            pAgent ? (SP::cTurret_s00bc_e480*)pAgent->AsInterface((void*)0x436f315) : 0;
+        pTurret->mEffect.Stop(0);
+        pTurret->FaceAtTarget(0);
+    }
+}
+
 // @ 0x00d54ce0
 int cBehaviorSpaceTurret::GetActiveTurretCount()
 {

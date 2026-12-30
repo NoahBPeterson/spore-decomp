@@ -13,10 +13,10 @@ struct cSPVector3;
 #pragma pack(push, 8)
 struct cSPQuaternion : public rw::math::fpu::QuaternionTemplate<float,0> /* +0x0 */ {
  public:
-  cSPQuaternion(rw::math::fpu::QuaternionTemplate<float, 0> const &);    // dev only
-  cSPQuaternion(cSPQuaternion const &);                                  // dev only
-  cSPQuaternion & operator=(rw::math::fpu::QuaternionTemplate<float, 0> const &); // dev only
-  cSPQuaternion();                                                       // dev only
+  cSPQuaternion(rw::math::fpu::QuaternionTemplate<float, 0> const & q) RW_QUATERNION_FROM(q)  // dev only
+  cSPQuaternion(cSPQuaternion const & q) RW_QUATERNION_FROM(q)  // dev only
+  cSPQuaternion & operator=(rw::math::fpu::QuaternionTemplate<float, 0> const & q) RW_QUATERNION_ASSIGN(q)  // dev only
+  cSPQuaternion() RW_NO_INIT  // dev only
   cSPQuaternion(float, float, float, float);                             // dev only
   cSPQuaternion(cSPVector3 const &, float);                              // dev only
 
