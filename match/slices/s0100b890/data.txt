@@ -1,0 +1,6 @@
+01654c10 g_SpaceGameMode
+016dc0fc g_p16dc0fc
+016dc150 k_interplanetarydrive
+016dc1f8 k_placecolony
+016dc3b4 k_CreatureCreate
+016dc3c0 k_CreatureEdit

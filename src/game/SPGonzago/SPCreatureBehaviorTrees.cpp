@@ -69,6 +69,7 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
@@ -136,9 +137,11 @@ struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
 };
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+    float CalculateAbsolute(unsigned int, unsigned int, int);  // 0x00d05a20
 };
 struct cScaleHelper {  // defined in SPGonzago/_at_00d90000.cpp
     void FUN_00d9ccc0(float, float);  // 0x00d9ccc0
+    void AddBandScore();  // 0x00d9cd90
 };
 struct cSPUISocialRainbow_s00e3_3270 {  // defined in SPGonzago/SPUISocialRainbow.cpp
     void Reset();  // 0x00e33ce0
@@ -5431,6 +5434,509 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
     }
 }
 }  // namespace SP
+
+// ---- a member of the tribe's band
+#include "SPGonzago/TribeBandCallees.h"
+namespace nTribeBand {
+#define BV1(n) virtual void s##n();
+#define BV4(n) virtual void s##n##a(); virtual void s##n##b(); virtual void s##n##c(); virtual void s##n##d();
+struct cSpatial {
+    BV4(0) BV4(4) BV1(8) BV1(9) BV1(10)
+    virtual const cSPVector3& GetPosition();                 // +0x2c
+    char     pad04[0x270 - 0x4];
+    uint32_t mMoveFlags;                                     // +0x270, bit 0: standing still
+    __forceinline bool IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }
+};
+struct cSocialAbility { char pad00[8]; int mType; };               // +0x08, eCommand
+struct cGoal { int mState; char pad04[0xac - 0x4]; };
+struct cGoalStack {                                          // the behaviours a creature is busy with
+    char     pad00[8];
+    uint32_t mBehavior;                                      // +0x08
+    int      mCount;                                         // +0x0c
+    char     pad10[0x2c];
+    cGoal    mGoals[1];                                      // +0x3c, what each behaviour remembers
+    __forceinline const cGoal& Top() const { return mGoals[mCount - 1]; }
+};
+struct cGroupOrder {
+    char     pad000[0x1a8];
+    uint32_t mBand;                                          // +0x1a8, index in gSocialBandPool
+    __forceinline bool IsFinished() { return ((::FindStuffState_s00a7_5010*)this)->IsFinished(); }
+    __forceinline uint32_t GetCurrent() { return ((::EntryState*)this)->CurrentId(); }
+};
+struct cBehaviorData {
+    char         pad000[8];
+    char         mStimuli[0x1d0 - 0x8];                      // +0x008
+    cGoalStack   mGoals;                                     // +0x1d0
+    char         pad2b8[0x600 - 0x1d0 - sizeof(cGoalStack)];
+    cGroupOrder* mpOrder;                                    // +0x600
+    __forceinline ::Stimuli& GetStimuli() { return *(::Stimuli*)mStimuli; }
+};
+struct cMemberBase {
+    BV1(0) BV1(1) BV1(2)
+    virtual void* AsInterface(uint32_t type);                // +0x0c
+    BV4(4) BV4(8) BV4(12) BV4(16) BV4(20) BV4(24) BV4(28) BV4(32) BV4(36) BV1(40)
+    BV4(41)
+    virtual cSocialAbility* GetAbility(uint32_t index);            // +0xb4
+    char     pad004[0xc0 - 0x4];
+};
+struct cMember : cMemberBase, cSpatial {                     // SP::cSPCreatureBase
+    char           pad334[0xb4c - 0x334];
+    cBehaviorData* mpBehavior;                               // +0xb4c
+    char           padb50[0xb58 - 0xb50];
+    uint32_t       mFlags;                                   // +0xb58
+    bool           mbArrived;                                // +0xb5c
+    __forceinline cSpatial& AsSpatial() { return *this; }
+    __forceinline SP::cSPCreatureCitizen* AsCitizen() { return (SP::cSPCreatureCitizen*)AsInterface(0x4f176642); }
+    __forceinline bool AnimationFinished(int id) { return ((bool (__thiscall*)(void*, int))(void (*)())::FUN_00c123f0)(this, id); }
+    __forceinline bool IsAnimationOver(const int& id) { return ((bool (__thiscall*)(void*, int))(void (*)())::FUN_00c12400)(this, id); }
+    __forceinline int PlayAnimation(uint32_t id, bool queued) { return ((::CreatureBase*)this)->PlayAnimation(id, queued, -1); }
+    __forceinline int InterruptAnimation(uint32_t id) { return ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, -1, 0); }
+    __forceinline void PickAnimation(uint32_t set, uint32_t* index) { ((void (__thiscall*)(void*, uint32_t, uint32_t*))&::FUN_00c0b270)(this, set, index); }
+    __forceinline void GetAnimation(uint32_t set, uint32_t index, uint32_t* id) { ((void (__thiscall*)(void*, uint32_t, uint32_t, uint32_t*))&::FUN_00c0b2f0)(this, set, index, id); }
+};
+struct cMemberList {
+    cMember** mpBegin;
+    cMember** mpEnd;
+};
+struct cGroup {                                              // SP::cTribe
+    BV4(0) BV4(4) BV4(8) BV4(12) BV1(16) BV1(17) BV1(18)
+    virtual uint32_t GetPoliticalID();                       // +0x4c
+    BV4(20) BV4(24) BV4(28) BV4(32)
+    virtual cMemberList& GetMembers();                       // +0x90
+    char     pad004[0x2cc - 0x4];
+    float    mSocialTimer;                                   // +0x2cc
+};
+struct cScoreView {                                          // the performance display above the band
+    __forceinline void SetPosition(float x, float y) { ((void (__thiscall*)(void*, float, float))&::FUN_00b267f0)(this, x, y); }
+    __forceinline void SetVisible(int visible) { ((::ModeStrategy*)this)->SetFlag(visible); }
+    __forceinline bool IsFull() { return (char)::FUN_00e31110((::CardView*)this) != 0; }
+    __forceinline void Finish() { ::FUN_00e31190((::CardView*)this); }
+    __forceinline bool IsBusy() { return ((::C_00e31210*)this)->Ne(); }
+};
+enum eBandState { kGather = 0, kWalk = 1, kArrived = 2, kTuneUp = 3, kWaitForMusic = 4, kPlaying = 5, kDone = 6 };
+enum eMemberState {
+    kStart = 0, kFindPlace = 1, kTakePlace = 2, kRaiseInstrument = 3, kIdle = 4, kPlay = 5, kPlayed = 7, kReact = 8, kFinished = 9
+};
+enum eGoal { kMakeFriends = 1, kMakeAllies = 2 };          // chosen by what the other tribe thinks when the show starts
+struct cBand {                                               // SP::cSocialBand
+    char        pad000[4];
+    int         mState;                                      // +0x004, eBandState
+    cGroup*     mpPlayers;                                   // +0x008
+    cGroup*     mpAudience;                                  // +0x00c
+    cSPVector3  mStagePosition;                              // +0x010
+    cSPVector3  mStageFacing;                                // +0x01c
+    cSPVector3  mViewPosition;                               // +0x028
+    char        pad034[4];
+    float       mScore;                                      // +0x038
+    char        pad03c[0x44 - 0x3c];
+    uint32_t    mBeat;                                       // +0x044
+    uint32_t    mBeatCount;                                  // +0x048
+    float       mBeatLength;                                 // +0x04c
+    bool        mbPlaying;                                   // +0x050
+    bool        mbWaitingForCommand;                         // +0x051
+    bool        mbMemberBusy;                                // +0x052
+    char        pad053;
+    float       mCommandTimer;                               // +0x054
+    char        pad058[0x5c - 0x58];
+    float       mSocialTimer;                                // +0x05c
+    int         mMissedCommands;                             // +0x060
+    cMemberList mMembers;                                    // +0x064
+    char        pad06c[0x78 - 0x6c];
+    cMemberList mListeners;                                  // +0x078
+    char        pad080[0xe8 - 0x80];
+    cScoreView* mpScoreView;                                 // +0x0e8
+    int         mGoal;                                       // +0x0ec, eGoal
+    int         mHintState;                                  // +0x0f0: 0 nothing, 1 the player gave a command, 2 hint removed
+    __forceinline void AnswerCommand() { ((::X*)this)->FUN_00da01a0(); }
+};
+struct cMemberState {
+    int      mState;                                         // +0x00, eMemberState
+    int      mAnimation;                                     // +0x04
+    char     pad08[4];
+    uint32_t mAnimationIndex;                                // +0x0c
+    bool     mbGaveCommand;                                  // +0x10
+};
+struct cBandSlot { uint32_t mIndex : 31; uint32_t mbUsed : 1; char mBand[0x20c]; };
+struct cBandPool {
+    cBandSlot* mpBegin;
+    cBandSlot* mpEnd;
+    __forceinline cBand* Get(uint32_t index) const
+    {
+        const uint32_t slot = index & 0xbfffffff;
+        if (slot < (uint32_t)(mpEnd - mpBegin)) {
+            const bool used = mpBegin[slot].mbUsed;
+            if (!used)
+                return (cBand*)mpBegin[slot].mBand;
+        }
+        return 0;
+    }
+};
+static __forceinline float SquaredBetween(const cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    float sum = z * z;
+    sum += y * y;
+    sum += x * x;
+    return sum;
+}
+static __forceinline bool AllReady(cBand* band)
+{
+    for (cMember **it = band->mMembers.mpBegin, **end = band->mMembers.mpEnd; it != end; ++it) {
+        const cGoalStack& goals = (*it)->mpBehavior->mGoals;
+        if (goals.mBehavior != 0xb46e8803 || goals.Top().mState != kFindPlace)
+            return false;
+    }
+    return true;
+}
+static __forceinline bool AllInPlace(cBand* band)
+{
+    for (cMember **it = band->mMembers.mpBegin, **end = band->mMembers.mpEnd; it != end; ++it) {
+        cMember* const member = *it;
+        if (!member->IsNearGoal()) {
+            if (member->mMoveFlags & 1)
+                ((::cSPCreatureBase_s00c1_bad0*)member)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&member->GetPosition(), (::Vec3f*)&band->mStageFacing, 1.0f, 2.0f);
+            return false;
+        }
+    }
+    return true;
+}
+static __forceinline bool AllIdle(cMember** it, cMember** end)
+{
+    for (; it != end; ++it) {
+        if ((*it)->mpBehavior->mGoals.Top().mState != kIdle)
+            return false;
+    }
+    return true;
+}
+static __forceinline void RaiseRelation(cBand* band, float target, float relation)
+{
+    const float change = target - relation;
+    if (change > g_zero)
+        SP::RelationshipManager()->RecordEvent(band->mpAudience->GetPoliticalID(), band->mpPlayers->GetPoliticalID(), (SP::eRelationshipEvents)0x530cf07, change);
+}
+static __forceinline void PlayIdleAnimation(cMember* self, SP::cSPCreatureCitizen* citizen)
+{
+    if (self->AnimationFinished(0) && citizen) {
+        if (citizen->IsLeader()) {
+            self->PlayAnimation(0xf477f9b6, true);
+        } else {
+            switch (citizen->GetSpecializedTool()) {
+            case SP::kTribeToolHorn: self->PlayAnimation(0xf477f9ba, true); break;
+            case SP::kTribeToolMaraca: self->PlayAnimation(0xf477f9bf, true); break;
+            case SP::kTribeToolDidgeridoo: self->PlayAnimation(0xf477f9b8, true); break;
+            default: self->PlayAnimation(0xf477f9bc, true); break;
+            }
+        }
+    }
+}
+#undef BV1
+#undef BV4
+}
+extern float gBandViewRange;             // 0x01581330
+extern float gBandSuccessScore;          // 0x01581320
+extern float g_1581368;                  // 0x01581368, the relationship a neutral tribe is raised to
+extern float gBandAllyRelation;          // 0x0158136c, the relationship a friendly tribe is raised to
+extern Vec3 g_0167ea30;                  // 0x0167ea30, the point the planet view looks at
+
+// @ 0x00da2fd0
+// A tribe member's part in the band that plays for another tribe. One member also runs the show for everybody: it waits until all have
+// found their place, follows the music, and at the end raises the relationship: a neutral tribe becomes a friend, a friend an ally.
+// Afterwards everybody celebrates or looks disappointed, depending on the score. (Name descriptive.)
+bool SOCIAL_BAND_MEMBER_Tick(nTribeBand::cMember* self, int, int, int, int, nTribeBand::cMemberState* state, int, float dt)
+{
+    using namespace nTribeBand;
+    SP::cSPCreatureCitizen* const citizen = self ? self->AsCitizen() : 0;
+    void* const animal = self ? self->AsInterface(0xd0036e08) : 0;
+    cGroupOrder* const order = self->mpBehavior->mpOrder;
+    cBand* const band = ((const cBandPool&)gSocialBandPool).Get(order->mBand);
+    if (order->IsFinished()) {
+        if (citizen)
+            FUN_00da6270((cSPCreatureCitizen_s00da_5900*)citizen, 0x1a);
+        return false;
+    }
+
+    if (order->GetCurrent() == (uint32_t)self) {
+        if (band->mpScoreView) {
+            float x, y;
+            FUN_00e50750((int)&band->mViewPosition, &x, &y);
+            band->mpScoreView->SetPosition(x, y);
+            cScoreView* const view = band->mpScoreView;
+            const float range = gBandViewRange;
+            if (SquaredBetween((const cSPVector3&)g_0167ea30, band->mViewPosition) < range * range)
+                view->SetVisible(1);
+            else
+                view->SetVisible(0);
+        }
+        if (band->mState != kDone) {
+            const cMemberList& audience = band->mpAudience->GetMembers();
+            for (cMember **it = audience.mpBegin, **end = audience.mpEnd; it != end; ++it) {
+                cMember* const member = *it;
+                cMember* const listener = (cMember*)FireTarget((cSPCreatureBase*)member);
+                if (listener && 400.0f > SquaredBetween(band->mStagePosition, listener->GetPosition()))
+                    listener->mpBehavior->GetStimuli().Add(0, 0x200000, g_1486110, (StimulusTarget*)self);
+            }
+        }
+        switch (band->mHintState) {
+        case 1:
+            band->mHintState = 2;
+            ((SP::cPlayer_s00c7_7380*)((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x157bdf98);
+            ((cUIHints*)SP::HintManager())->UnTriggerHint(0xe807e90c, true);
+            break;
+        case 2:
+            band->AnswerCommand();
+            band->mHintState = 0;
+            break;
+        }
+        if (band->mCommandTimer > 0.0f) {
+            band->mCommandTimer -= dt;
+            if (0.0f >= band->mCommandTimer) {
+                band->AnswerCommand();
+                ++band->mMissedCommands;
+                band->mCommandTimer = 0.0f;
+            }
+        }
+
+        switch (band->mState) {
+        case kGather:
+            if (!AllReady(band))
+                break;
+            if (!((cHashTableD*)((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x157bdf98))
+                ((cUIHints*)SP::HintManager())->TriggerHint(0xe807e90c);
+            SP::SOCIAL_BAND_PLAY_Tick((SP::cSocialBand*)band);
+            band->mState = kWalk;
+            break;
+
+        case kWalk:
+            if (AllInPlace(band))
+                band->mState = kArrived;
+            break;
+
+        case kArrived:
+            band->mState = kTuneUp;
+            break;
+
+        case kTuneUp: {
+            bool ready = true;
+            cMember** it = band->mMembers.mpBegin;
+            cMember** const end = band->mMembers.mpEnd;
+            for (; it != end; ++it) {
+                if ((*it)->mpBehavior->mGoals.Top().mState != kIdle) {
+                    ready = false;
+                    break;
+                }
+            }
+            if (!ready || band->mListeners.mpBegin == band->mListeners.mpEnd)
+                break;
+            SetGlobalProperty(0x3f9f7e1a, band->mStagePosition.x);
+            SetGlobalProperty(0x3f9f7e1b, band->mStagePosition.y);
+            SetGlobalProperty(0x3f9f7e18, band->mStagePosition.z);
+            uint32_t horns = 0;
+            uint32_t didgeridoos = 0;
+            uint32_t maracas = 0;
+            for (it = band->mMembers.mpBegin; it != end; ++it) {
+                cMember* const member = *it;
+                SP::cSPCreatureCitizen* const player = member ? member->AsCitizen() : 0;
+                if (player) {
+                    switch (player->GetSpecializedTool()) {
+                    case SP::kTribeToolHorn: ++horns; break;
+                    case SP::kTribeToolMaraca: ++maracas; break;
+                    case SP::kTribeToolDidgeridoo: ++didgeridoos; break;
+                    }
+                }
+            }
+            band->mbPlaying = true;
+            SetGlobalProperty(0x40f3a3b0, (float)maracas);
+            SetGlobalProperty(0x71d8757f, (float)didgeridoos);
+            SetGlobalProperty(0xe491e7a0, (float)horns);
+            band->mState = kWaitForMusic;
+            break;
+        }
+
+        case kWaitForMusic:
+            if (band->mBeatCount && band->mBeatLength > kSmallEpsilon) {
+                band->mState = kPlaying;
+                ((::cScaleHelper*)band)->AddBandScore();
+            }
+            break;
+
+        case kPlaying:
+            if (band->mpScoreView) {
+                if (band->mpScoreView->IsFull()) {
+                    if (band->mBeat < band->mBeatCount)
+                        SetGlobalProperty(0x203e9874, 1.0f);
+                    band->mpScoreView->Finish();
+                    const float relation = ((RelBook*)SP::RelationshipManager())->CalculateAbsolute(band->mpAudience->GetPoliticalID(), band->mpPlayers->GetPoliticalID(), 0);
+                    switch (band->mGoal) {
+                    case kMakeFriends: RaiseRelation(band, g_1581368, relation); break;
+                    case kMakeAllies: RaiseRelation(band, gBandAllyRelation, relation); break;
+                    }
+                    band->mpAudience->mSocialTimer = 0.0f;
+                    band->mSocialTimer = 0.0f;
+                    band->mState = kDone;
+                } else if (!band->mbMemberBusy && band->mBeat >= band->mBeatCount && !band->mpScoreView->IsBusy() && 0.0f >= band->mCommandTimer) {
+                    if (band->mpScoreView)
+                        ((::CardView*)band->mpScoreView)->show();
+                    band->mState = kDone;
+                }
+            } else if (!band->mbMemberBusy && band->mBeat >= band->mBeatCount && 0.0f >= band->mCommandTimer) {
+                band->mState = kDone;
+            }
+            break;
+        }
+        band->mbMemberBusy = false;
+    }
+
+    AnimHandle* const command = (AnimHandle*)((::Stimuli*)self->mpBehavior->mStimuli)->Find(0x10000000, 0);
+    if (command) {
+        const uint32_t index = command->mState;
+        cSocialAbility* const ability = self->GetAbility(index);
+        if (ability) {
+            const int type = ability->mType;
+            if (type == 7 || type == 6 || type == 5) {
+                state->mbGaveCommand = true;
+                band->mbWaitingForCommand = false;
+                if (band->mHintState == 0)
+                    band->mHintState = 1;
+            }
+        }
+        self->mpBehavior->GetStimuli().ClearAll(0x10000000, 0);
+    }
+
+    switch (state->mState) {
+    case kStart:
+        if (!citizen || citizen->ApplyToolOrder(0x2e000, true)) {
+            state->mState = kFindPlace;
+            return true;
+        }
+        break;
+
+    case kFindPlace:
+        if (band->mState >= kArrived) {
+            self->mFlags &= ~0x20u;
+            SP::GonzagoPhysics()->EnableCreatureCollisions((SP::cSpatialObject*)&self->AsSpatial());
+            state->mState = kTakePlace;
+            return true;
+        }
+        break;
+
+    case kTakePlace:
+        if (self->IsNearGoal()) {
+            self->mbArrived = true;
+            state->mState = kIdle;
+            if (citizen) {
+                const SP::eTribeToolType tool = citizen->GetSpecializedTool();
+                if (tool == SP::kTribeToolHorn || tool == SP::kTribeToolDidgeridoo || tool == SP::kTribeToolMaraca) {
+                    state->mState = kRaiseInstrument;
+                    return true;
+                }
+            }
+        }
+        break;
+
+    case kRaiseInstrument:
+        if (band->mState >= kArrived) {
+            if (citizen) {
+                uint32_t set = 0;
+                switch (citizen->GetSpecializedTool()) {
+                case SP::kTribeToolHorn: set = 0x1472ce9a; break;
+                case SP::kTribeToolMaraca: set = 0x547436f1; break;
+                case SP::kTribeToolDidgeridoo: set = 0x147436a2; break;
+                }
+                if (set) {
+                    uint32_t animation;
+                    self->PickAnimation(set, &state->mAnimationIndex);
+                    self->GetAnimation(set, state->mAnimationIndex, &animation);
+                    state->mAnimation = self->InterruptAnimation(animation);
+                }
+            }
+            state->mState = kIdle;
+            return true;
+        }
+        PlayIdleAnimation(self, citizen);
+        break;
+
+    case kIdle:
+        if (band->mState >= kWaitForMusic)
+            state->mState = kPlay;
+        PlayIdleAnimation(self, citizen);
+        break;
+
+    case kPlay:
+        if (citizen) {
+            if (citizen->IsLeader()) {
+                state->mAnimation = self->PlayAnimation(0xb51e24d4, true);
+            } else {
+                uint32_t set = 0;
+                switch (citizen->GetSpecializedTool()) {
+                case SP::kTribeToolHorn: set = 0xb508f7e9; break;
+                case SP::kTribeToolMaraca: set = 0xf508f8ee; break;
+                case SP::kTribeToolDidgeridoo: set = 0x5508f8cd; break;
+                }
+                if (set) {
+                    uint32_t animation;
+                    self->GetAnimation(set, state->mAnimationIndex, &animation);
+                    state->mAnimation = self->InterruptAnimation(animation);
+                } else {
+                    state->mAnimation = self->PlayAnimation(0x946ed014, true);
+                }
+            }
+        } else if (animal) {
+            SpeciesDB* const profile = (SpeciesDB*)((SP::cSPCreatureBase*)self)->GetSpeciesProfile();
+            const uint32_t index = profile->FindField10(1);
+            cSocialAbility* const ability = self->GetAbility(index);
+            if (ability) {
+                const uint32_t animation = ((::TuningObj*)ability)->GetAt(0);
+                self->PlayAnimation(animation, false);
+                self->PlayAnimation(animation, false);
+                self->PlayAnimation(animation, false);
+                state->mAnimation = self->PlayAnimation(animation, false);
+            }
+        }
+        state->mState = kPlayed;
+        return true;
+
+    case kPlayed:
+        band->mbMemberBusy = true;
+        if (band->mBeat < band->mBeatCount && band->mState != kDone)
+            break;
+        if (self->IsAnimationOver(state->mAnimation) || !band->mpScoreView || !band->mpScoreView->IsBusy()) {
+            band->mbPlaying = false;
+            if (citizen) {
+                uint32_t set = 0;
+                switch (citizen->GetSpecializedTool()) {
+                case SP::kTribeToolHorn: set = 0xd472ce9c; break;
+                case SP::kTribeToolMaraca: set = 0x547436f2; break;
+                case SP::kTribeToolDidgeridoo: set = 0x147436a3; break;
+                }
+                if (set) {
+                    uint32_t animation;
+                    self->GetAnimation(set, state->mAnimationIndex, &animation);
+                    state->mAnimation = self->InterruptAnimation(animation);
+                }
+            }
+            state->mState = kReact;
+            return true;
+        }
+        break;
+
+    case kReact:
+        if (self->IsAnimationOver(state->mAnimation) && !band->mbMemberBusy) {
+            if (band->mScore > gBandSuccessScore) {
+                if (citizen && citizen->IsLeader())
+                    state->mAnimation = self->PlayAnimation(0xd478051a, true);
+                else
+                    state->mAnimation = self->PlayAnimation(0x547462ff, true);
+            } else {
+                state->mAnimation = self->PlayAnimation(0x14780312, true);
+            }
+            state->mState = kFinished;
+        }
+        break;
+    }
+    return true;
+}
 
 // @ 0x00da3b90
 int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)

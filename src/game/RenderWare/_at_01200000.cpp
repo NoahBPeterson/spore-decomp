@@ -5360,28 +5360,7 @@ void FUN_0120cf90(Frame fp)
     CleanPtrAdd<TemplateRef_af30_s007a_9610>(fp, -0x10, 8);
 }
 
-// @ 0x0120d190  (FuncInfo 0x014faa3c)
-void FUN_0120d190(Frame fp)
-{
-    Clean<WideStr>(fp, -0x398);
-    Clean<WideStr>(fp, -0x354);
-    Clean<S_007c6190>(fp, -0x334);
-    Clean<Fc_FUN_00685980>(fp, -0x3ac);
-    Clean<TripleVector_004e19a0>(fp, -0x3c4);
-    Clean<mig_00614f20::cSubHolder>(fp, -0x39c);
-    Clean<T_5f96c0>(fp, -0x388);
-    Clean<T_57cb80>(fp, -0x320);
-    DelTagged(fp, -0x3d4, g_tag_1402f4c);
-    Clean<mig_00614f20::cSubHolder>(fp, -0x3cc);
-    Clean<mig_00614f20::cSubHolder>(fp, -0x3d4);
-    DelTagged(fp, -0x3d4, g_tag_1402f4c);
-    Clean<mig_00614f20::cSubHolder>(fp, -0x3d4);
-    Clean<mig_00614f20::cSubHolder>(fp, -0x3cc);
-    FreeTwo(*(void**)((char*)fp - 0x3c8),
-                      (char*)*(void**)((char*)fp - 0x3b0) + 8);
-    Clean<T_57cb80>(fp, -0x388);
-    Clean<T_57cb80>(fp, -0x388);
-}
+// @ 0x0120d190 (source in src/game/SPEngine/SPLocaleManager.cpp)
 
 // @ 0x0120d2c0 (source in src/game/SPEngine/SPLocaleManager.cpp)
 

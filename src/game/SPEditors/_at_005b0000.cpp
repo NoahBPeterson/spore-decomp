@@ -2113,10 +2113,6 @@ __forceinline void PrepareBlockForStacking(cSPEditorBlock_s005b_bb5a0* block, Bl
 __forceinline cSPEditorBlock_s005b_bb5a0* FindBlockByRigidBody(cSPEditorModel_s005b_bb5a0* model, hkRigidBody_s00ae_f610* body) {  // 0x004a4cf0
     return (cSPEditorBlock_s005b_bb5a0*)::FUN_4a4cf0((::cSPEditorModel_s004a_3dc0*)model, (int)body);
 }
-hkRigidBody_s00ae_f610* FindStackingTarget_s005b_bb5a0(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0* pile, cSPVector3_s005b_a320 rayOrigin,
-                                 cSPVector3_s005b_a320 rayDirection, cSPVector3_s005b_a320* outPosition);  // 0x005ba320
-void MoveBlockFree_s005b_bb5a0(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0* pile, cSPVector3_s005b_a320 rayOrigin,
-                               cSPVector3_s005b_a320 rayDirection, cSPVector3_s005b_a320* outPosition);  // 0x005b9b40
 extern float gLowAngleCosine;         // 0x0151379c
 extern float gStackRayLength;         // 0x015137a0
 class cSPEditorManipulationStacking_s005b_bb5a0 { public:
@@ -2193,7 +2189,8 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
     bool found = false;
     cSPVector3_s005b_a320 finalPosition;
     hkVector4_s00b6_5b10 localPos;
-    if (collector.hasHit()) {
+    bool hit = collector.hasHit();
+    if (hit) {
         collector.sortPoints();
         hkTransform_s00b6_5b10 rbTransform(rb->getTransform());
         eastl::vector_s005b_a320<hkRigidBody_s00ae_f610*> visited;
@@ -2201,7 +2198,7 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
         for (int i = 0; i < numHits; ++i) {
             hkRootCdPoint_s005b_a320& pt = collector.getHits()[i];
             hkRigidBody_s00ae_f610* hitBody = (hkRigidBody_s00ae_f610*)pt.m_rootCollidableB->getOwner();
-            hkContactPoint_s005b_a320 contact(pt.m_contact);
+            hkContactPoint_s005b_a320 contact(collector.getHits()[i].m_contact);
             int n = (int)visited.size();
             int j;
             for (j = 0; j < n; ++j)
@@ -2220,12 +2217,13 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
 
             hkAabb_s005b_a320 hitAabb;
             hitBody->getCollidable()->getShape()->getAabb(hkTransform_s00b6_5b10::getIdentity(), 0.0f, hitAabb);
-            float blockBottom = rbAabb.m_min(2) + p.z;
             float hitTop = hitBody->getPosition()(2) + hitAabb.m_max(2);
+            float blockBottom = rbAabb.m_min(2) + p.z;
             float rise = hitTop - minHeight;
             if (fabs(blockBottom - hitTop) < gStackingHeightTolerance && rise < gStackingHeightTolerance) {
-                finalPosition = p;
-                cSPVector3_s005b_a320 position(finalPosition);
+                finalPosition.Set(p.x, p.y, p.z);
+                cSPVector3_s005b_a320 position;
+                position = finalPosition;
                 found = true;
                 if (lowAngle) {
                     cSPPlane plane(mPlaneNormal, mPlanePoint);
@@ -2253,11 +2251,14 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
     if (!found) {
         block->SetPosition(savedPosition, true);
         block->SetOrientation(savedOrientation, true);
-        hkRigidBody_s00ae_f610* target = FindStackingTarget_s005b_bb5a0(block, pile, rayOrigin, rayDirection, &finalPosition);
+        hkRigidBody_s00ae_f610* target = ((cSPEditorManipulationStacking_s005b_a320*)this)->FindStackingTarget(
+            (cSPEditorBlock_s005b_a320*)block, (int)pile, rayOrigin, rayDirection, &finalPosition);
         if (target == 0) {
             block->SetPosition(savedPosition, true);
             block->SetOrientation(savedOrientation, true);
-            MoveBlockFree_s005b_bb5a0(block, pile, rayOrigin, rayDirection, &finalPosition);
+            ((cSPEditorManipulation56*)this)->Other1((cSPEditorBlock_s0043_a460*)block, (int)pile,
+                (const cSPVector3_s005b_94b0&)rayOrigin, (const cSPVector3_s005b_94b0&)rayDirection,
+                (cSPVector3_s005b_94b0*)&finalPosition);
             parent = 0;
         } else {
             if (model->GetPhysicsWorld()->mpFloorBody != target)
