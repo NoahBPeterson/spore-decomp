@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -45,7 +46,6 @@ struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
 struct AmbienceTagList;
 struct ObstaclePoint;
 struct PointerVec;
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace SP { namespace Audio {
 struct cAmbienceLayer {  // defined in SPAudio/SPAudioAmbienceLayer.cpp
     void UpdatePrimitives(float, int);  // 0x00a34ee0
@@ -71,10 +71,6 @@ struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
     void Stop();  // 0x0093a2e0
 }; }
-namespace EA { namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
-}; } }
 namespace EA {
 struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
@@ -648,7 +644,7 @@ static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag(bool dynamicTag = false
             tag->mInstanceId = 0;
             return tag;
         }
-    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_tagAllocator)->AddCore(0, 0));
+    } while (((EA::Allocator::FixedAllocatorBase*)&g_tagAllocator)->AddCore(0, 0));
     return 0;
 }
 struct PtrVec100

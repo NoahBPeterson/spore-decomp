@@ -6,6 +6,7 @@
 extern "C" char g_1565550[];
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -2479,8 +2480,7 @@ void SwarmModuleInit(char flag);                       // 0x00aae8c0
 bool UpdatePhysicsTimeStep(Particle* p, float dt, Desc* d, ParticleEffectB* e); // 0x00aae900
 
 
-} namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; struct FixedAllocatorBase_s0092_6410 { bool AddCore(CoreBlock_s0092_6410* pCore, unsigned int nSize); }; }} namespace s00aae8c0b_ns { using ::EA::Allocator::FixedAllocatorBase_s0092_6410; // 0x00926650
-extern FixedAllocatorBase_s0092_6410 sParticlePool;     // 0x01679480
+extern ::EA::Allocator::FixedAllocatorBase sParticlePool;     // 0x01679480
 extern Particle* sFreeParticles;                       // 0x01679490
 
 typedef bool (__cdecl* tUpdateParticleFn)(Particle*, float, Desc*, ParticleEffectB*);

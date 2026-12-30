@@ -1,7 +1,10 @@
 void operator delete(void*) throw();  // 0x00f47380
 
 #include "SP/Audio/cEmitterModelSound.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include <math.h>
+
+extern "C" void* FUN_006abeb0(unsigned int size) throw(...);  // 0x006abeb0
 
 inline EA::Audio::ITickable::ITickable() {}
 inline EA::Audio::IEmitter::IEmitter() {}
@@ -13,6 +16,9 @@ float gOneFloat = 1.0f;        // 0x1485720
 double gEpsilon = 1e-06;       // 0x13f11c0
 float gNegOneFloat = -1.0f;    // 0x13eb1bc
 float gDefaultGain = 1e+06f;   // 0x13ef548
+
+// Every emitter comes from this pool. A core block holds 128.
+EA::Allocator::FixedAllocatorBase gEmitterModelSoundAllocator(sizeof(cEmitterModelSound), 0, 128, 0, 0xffffffff, 0, 0, 0);  // 0x0166e5c8
 
 static const uint32_t kGain = 0x25df0108;
 static const uint32_t kDirectWetLevel = 0x26341ede;
@@ -96,6 +102,36 @@ void cEmitterModelSound::EnableAttenuation(bool enabled)
 void cEmitterModelSound::SetKey(const EA::ResourceMan::Key& key)
 {
     mKey = key;
+}
+
+// @ 0x00a37f70
+void* cEmitterModelSound::operator new(unsigned int size)
+{
+    if (size == sizeof(cEmitterModelSound)) {
+        do {
+            EA::Allocator::FixedAllocatorBase::Chunk* chunk = gEmitterModelSoundAllocator.mpHeadChunk;
+            if (chunk) {
+                gEmitterModelSoundAllocator.mpHeadChunk = chunk->mpNext;
+                return chunk;
+            }
+        } while (gEmitterModelSoundAllocator.AddCore(0, 0));
+        return 0;
+    }
+    return FUN_006abeb0(size);
+}
+
+// @ 0x00a37fb0
+void cEmitterModelSound::operator delete(void* p, unsigned int size)
+{
+    if (p) {
+        if (size == sizeof(cEmitterModelSound)) {
+            EA::Allocator::FixedAllocatorBase::Chunk* chunk = (EA::Allocator::FixedAllocatorBase::Chunk*)p;
+            chunk->mpNext = gEmitterModelSoundAllocator.mpHeadChunk;
+            gEmitterModelSoundAllocator.mpHeadChunk = chunk;
+            return;
+        }
+        ::operator delete(p);
+    }
 }
 
 // @ 0x00a37fe0

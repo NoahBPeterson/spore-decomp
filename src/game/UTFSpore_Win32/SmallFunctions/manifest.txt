@@ -32,7 +32,6 @@
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_009227f0@@YAIXZ  009227f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetDefaultAffinity@@YAIXZ  00922920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00922bf0@@YAIXZ  00922bf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_00926640  00926640  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetLastError@FileStreamV2_s0092_8f70@@QAEHXZ  00928f70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?StrtoU64@@YAXPAX00@Z  0092d6f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_0092d710  0092d710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

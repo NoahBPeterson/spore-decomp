@@ -621,9 +621,9 @@ void cSPUIChoiceDialog::Init(uint32_t imageID, bool bShowExtra)
 }
 
 // @ 0x006abeb0
-extern "C" void FUN_006abeb0(void* p) throw(...)
+extern "C" void* FUN_006abeb0(unsigned int size) throw(...)
 {
-    ((cSPMemPool*)g_cacheManager)->LockedAlloc((unsigned int)p, 0, 0, 0, 0, 0);
+    return ((cSPMemPool*)g_cacheManager)->LockedAlloc(size, 0, 0, 0, 0, 0);
 }
 
 // @ 0x00900900

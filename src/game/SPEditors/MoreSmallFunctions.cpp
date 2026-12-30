@@ -1,8 +1,8 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
 #include "EA/IO/IStream.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/Variant.h"
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; }}
 struct UIThing {  // defined in SPGonzago/SPUIGlobalUI.cpp
     void OnClick2();  // 0x00e02e80
 };
@@ -12,9 +12,6 @@ typedef unsigned int size_t;
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 
 struct W4 { float x, y, z, w; };
-
-namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 { bool AddCore(EA::Allocator::CoreBlock_s0092_6410 *, unsigned int); }; }} using ::EA::Allocator::FixedAllocatorBase_s0092_6410;
-
 
 struct P4 { int v; };
 
@@ -138,12 +135,11 @@ struct VariantOps { char pad[16]; unsigned short a, b; VariantOps* f(void* p); }
 VariantOps* VariantOps::f(void* p) { b = 9; a = 2; reinterpret_cast<EA::Variant*>(this)->operator=(*static_cast<const EA::Variant*>(p)); return this; }
 
 // @ 0x006158b0
-extern FixedAllocatorBase_s0092_6410 g_015f53e4;
-extern void** g_015f53f4;
-extern "C" void** FUN_006158b0() throw(...) {
+extern EA::Allocator::FixedAllocatorBase g_015f53e4;
+extern "C" void* FUN_006158b0() throw(...) {
   do {
-    void** p = g_015f53f4;
-    if (p) { g_015f53f4 = (void**)*p; return p; }
+    EA::Allocator::FixedAllocatorBase::Chunk* chunk = g_015f53e4.mpHeadChunk;
+    if (chunk) { g_015f53e4.mpHeadChunk = chunk->mpNext; return chunk; }
   } while (g_015f53e4.AddCore(0, 0));
   return 0;
 }
@@ -326,6 +322,5 @@ void FUN_00f084a0() { FUN_00f07c90(); }
 
 // Globals this file owns
 unsigned int g_015f1f38;   // 0x015f1f38
-FixedAllocatorBase_s0092_6410 g_015f53e4;   // 0x015f53e4
-void** g_015f53f4;   // 0x015f53f4
+EA::Allocator::FixedAllocatorBase g_015f53e4(240, 0, 128, 0, 0xffffffff, 0, 0, 0);   // 0x015f53e4
 unsigned int g_015f5628;   // 0x015f5628

@@ -2,6 +2,7 @@
 // Object file: SPTerrain/SPTerrainMap.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include <xmmintrin.h>
 #include <math.h>
 #include <float.h>
@@ -1249,12 +1250,6 @@ struct AttachPointUpdater {
         return true;
     }
 };
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
-namespace EA {
-namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
-}; } }
 struct PoolNode {
     PoolNode* mpNext;                                       // +0x00
     int       mField4;                                      // +0x04
@@ -2680,7 +2675,7 @@ PoolNode* AllocPoolNode()
         p = sPool.mpFreeHead;
         if (p)
             break;
-    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&sPool)->AddCore(0, 0));
+    } while (((EA::Allocator::FixedAllocatorBase*)&sPool)->AddCore(0, 0));
     if (!p)
         return 0;
     sPool.mpFreeHead = p->mpNext;
@@ -5874,7 +5869,7 @@ static __forceinline void* AllocateParticle()
             sPool.mpFreeHead = p->mpNext;
             break;
         }
-    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&sPool)->AddCore(0, 0));
+    } while (((EA::Allocator::FixedAllocatorBase*)&sPool)->AddCore(0, 0));
     return p;
 }
 static __forceinline void FreeParticle(void* p)
@@ -6057,7 +6052,7 @@ static inline GrowingParticle* TakeParticle()
             p->mpNext = 0;
             return p;
         }
-    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&sPool)->AddCore(0, 0));
+    } while (((EA::Allocator::FixedAllocatorBase*)&sPool)->AddCore(0, 0));
     return p;
 }
 static __forceinline void DestroyParticle(ParticlesEffect* self, GrowingParticle* p)

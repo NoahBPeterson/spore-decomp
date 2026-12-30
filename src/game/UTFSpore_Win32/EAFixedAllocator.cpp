@@ -7,84 +7,35 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include <windows.h>
 
-// ---- items of slice s00926410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int uint32;
-namespace EA {
-namespace Allocator {
-struct CoreBlock_s0092_6410;
-}
-}
-namespace EA {
-namespace Allocator {
-struct Chunk_s0092_6410;
-}
-}
-namespace EA {
-namespace Allocator {
-typedef void* (__cdecl *CoreAllocFn)(uint32 size, void* context);
-}
-}
-namespace EA {
-namespace Allocator {
-typedef void  (__cdecl *CoreFreeFn)(void* p, void* context);
-}
-}
-extern "C" void* FUN_006abeb0(uint32 size, void* context);  // 0x006abeb0
-namespace EA {
-namespace Allocator {
-class FixedAllocatorBase_s0092_6410 {
-public:
-    uint32 mnObjectSize;                  // +0x00
-    uint32 mnObjectAlignment;             // +0x04
-    uint32 mnCountPerCoreBlock;           // +0x08
-    CoreBlock_s0092_6410* mpHeadCoreBlock;           // +0x0c
-    Chunk_s0092_6410* mpHeadChunk;                   // +0x10
-    CoreAllocFn mpCoreAllocationFunction; // +0x14
-    CoreFreeFn  mpCoreFreeFunction;       // +0x18
-    void* mpCoreFunctionContext;          // +0x1c
+extern "C" void* FUN_006abeb0(unsigned int size, void* context);  // 0x006abeb0
 
-    bool SplitCore(CoreBlock_s0092_6410* pCoreBlock);   // @ 0x009265f0
-    bool AddCore(CoreBlock_s0092_6410* pCoreBlock, uint32 nSize);  // @ 0x00926650
-    bool Init(uint32 objectSize, uint32 objectAlignment, uint32 countPerCoreBlock,
-              CoreBlock_s0092_6410* pCoreBlock, uint32 nSize, CoreAllocFn allocFn, CoreFreeFn freeFn,
-              void* context);                  // @ 0x009266b0
-    FixedAllocatorBase_s0092_6410(uint32 objectSize, uint32 objectAlignment, uint32 countPerCoreBlock,
-                       CoreBlock_s0092_6410* pCoreBlock, uint32 nSize, CoreAllocFn allocFn, CoreFreeFn freeFn,
-                       void* context);         // @ 0x00926720
-};
+// @ 0x009265b0
+namespace EA { namespace Allocator {
+bool FixedAllocatorBase::Shutdown()
+{
+    while (mpHeadCoreBlock != 0) {
+        CoreBlock* pCoreBlock = mpHeadCoreBlock;
+        mpHeadCoreBlock = pCoreBlock->mpNext;
+        mpCoreFreeFunction(pCoreBlock, mpCoreFunctionContext);
+    }
+    mpHeadChunk = 0;
+    return true;
 }
-}
-namespace EA {
-namespace Allocator {
-struct CoreBlock_s0092_6410 {
-    CoreBlock_s0092_6410* mpNext;   // +0x00
-    uint32 mnSize;       // +0x04
-    char mData[4];       // +0x08
-};
-}
-}
-namespace EA {
-namespace Allocator {
-struct Chunk_s0092_6410 {
-    Chunk_s0092_6410* mpNext;       // +0x00
-};
-}
-}
-// ---- items of slice s00926410 end
+}}  // namespace EA::Allocator
 
 // @ 0x009265f0
 namespace EA { namespace Allocator {
-bool FixedAllocatorBase_s0092_6410::SplitCore(CoreBlock_s0092_6410* pCoreBlock)
+bool FixedAllocatorBase::SplitCore(CoreBlock* pCoreBlock)
 {
-    Chunk_s0092_6410* pChunk = (Chunk_s0092_6410*)((mnObjectAlignment + (uint32)pCoreBlock + 7) & ~(mnObjectAlignment - 1));
+    Chunk* pChunk = (Chunk*)((mnObjectAlignment + (unsigned int)pCoreBlock + 7) & ~(mnObjectAlignment - 1));
     char* pEnd = (char*)pCoreBlock + pCoreBlock->mnSize - 2 * mnObjectSize;
-    if (pChunk <= (Chunk_s0092_6410*)pEnd) {
+    if (pChunk <= (Chunk*)pEnd) {
         mpHeadChunk = pChunk;
         do {
-            Chunk_s0092_6410* pNext = (Chunk_s0092_6410*)((char*)pChunk + mnObjectSize);
+            Chunk* pNext = (Chunk*)((char*)pChunk + mnObjectSize);
             pChunk->mpNext = pNext;
             pChunk = pNext;
-        } while (pChunk <= (Chunk_s0092_6410*)pEnd);
+        } while (pChunk <= (Chunk*)pEnd);
         pChunk->mpNext = 0;
         return true;
     }
@@ -92,17 +43,26 @@ bool FixedAllocatorBase_s0092_6410::SplitCore(CoreBlock_s0092_6410* pCoreBlock)
 }
 }}  // namespace EA::Allocator
 
+// @ 0x00926640
+namespace EA { namespace Allocator {
+FixedAllocatorBase::~FixedAllocatorBase()
+{
+    Shutdown();
+}
+}}  // namespace EA::Allocator
+
 // @ 0x00926650
 namespace EA { namespace Allocator {
-bool FixedAllocatorBase_s0092_6410::AddCore(CoreBlock_s0092_6410* pCoreBlock, uint32 nSize)
+bool FixedAllocatorBase::AddCore(void* pCore, unsigned int nSize)
 {
-    if (pCoreBlock == 0) {
+    if (pCore == 0) {
         if (nSize == 0)
             return AddCore(0, (mnCountPerCoreBlock + 2) * mnObjectSize + 0xc);
         if (nSize != 0xffffffff)
-            pCoreBlock = (CoreBlock_s0092_6410*)(*mpCoreAllocationFunction)(nSize, mpCoreFunctionContext);
+            pCore = mpCoreAllocationFunction(nSize, mpCoreFunctionContext);
     }
-    if (pCoreBlock != 0) {
+    if (pCore != 0) {
+        CoreBlock* pCoreBlock = (CoreBlock*)pCore;
         pCoreBlock->mpNext = mpHeadCoreBlock;
         pCoreBlock->mnSize = nSize;
         mpHeadCoreBlock = pCoreBlock;
@@ -114,7 +74,9 @@ bool FixedAllocatorBase_s0092_6410::AddCore(CoreBlock_s0092_6410* pCoreBlock, ui
 
 // @ 0x009266b0
 namespace EA { namespace Allocator {
-bool FixedAllocatorBase_s0092_6410::Init(uint32 objectSize, uint32 objectAlignment, uint32 countPerCoreBlock, CoreBlock_s0092_6410* pCoreBlock, uint32 nSize, CoreAllocFn allocFn, CoreFreeFn freeFn, void* context)
+bool FixedAllocatorBase::Init(unsigned int objectSize, unsigned int objectAlignment, unsigned int countPerCoreBlock,
+                              void* pCore, unsigned int nSize, CoreAllocationFunction allocFn,
+                              CoreFreeFunction freeFn, void* context)
 {
     if (objectAlignment <= 0)
         objectAlignment = mnObjectAlignment;
@@ -132,14 +94,16 @@ bool FixedAllocatorBase_s0092_6410::Init(uint32 objectSize, uint32 objectAlignme
         mpCoreFreeFunction = freeFn;
     mpCoreFunctionContext = context;
     if (mpHeadCoreBlock == 0)
-        return AddCore(pCoreBlock, nSize);
+        return AddCore(pCore, nSize);
     return false;
 }
 }}  // namespace EA::Allocator
 
 // @ 0x00926720
 namespace EA { namespace Allocator {
-FixedAllocatorBase_s0092_6410::FixedAllocatorBase_s0092_6410(uint32 objectSize, uint32 objectAlignment, uint32 countPerCoreBlock, CoreBlock_s0092_6410* pCoreBlock, uint32 nSize, CoreAllocFn allocFn, CoreFreeFn freeFn, void* context)
+FixedAllocatorBase::FixedAllocatorBase(unsigned int objectSize, unsigned int objectAlignment, unsigned int countPerCoreBlock,
+                                       void* pCore, unsigned int nSize, CoreAllocationFunction allocFn,
+                                       CoreFreeFunction freeFn, void* context)
 {
     mnObjectSize = objectSize;
     mpHeadCoreBlock = 0;
@@ -149,6 +113,6 @@ FixedAllocatorBase_s0092_6410::FixedAllocatorBase_s0092_6410(uint32 objectSize, 
     mnCountPerCoreBlock = 0x80;
     mpCoreAllocationFunction = &FUN_006abeb0;
     mpCoreFreeFunction = &f_47410;
-    Init(objectSize, objectAlignment, countPerCoreBlock, pCoreBlock, nSize, allocFn, freeFn, context);
+    Init(objectSize, objectAlignment, countPerCoreBlock, pCore, nSize, allocFn, freeFn, context);
 }
 }}  // namespace EA::Allocator

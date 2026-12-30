@@ -1,4 +1,5 @@
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "sse_helpers.h"
 // src/game/Spui/SPUIHelpers.cpp -- migrated from slice(s) s00965230, s00828c30, s00829bc0, s00809700, s008087f0, s00807840, s008068d0, s00805940, s00804920 by tools/migrate/rewrite.py
 // Object file: Spui/SPUIHelpers.obj.  Types, members and virtual calls use the
@@ -100,16 +101,6 @@ using EA::ResourceMan::Key;
 using EA::UTFWin::Image;
 using EA::UTFWinControls::IButtonDrawable;
 using EA::UTFWinControls::IImageDrawable;
-
-namespace EA { namespace Allocator {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-struct CoreBlock_s0092_6410;
-class FixedAllocatorBase_s0092_6410 {
-public:
-    FixedAllocatorBase_s0092_6410(uint32_t objectSize, uint32_t objectAlignment, uint32_t countPerCoreBlock,
-        CoreBlock_s0092_6410* pCoreBlock, uint32_t nSize, void* (*allocFn)(uint32_t, void*), void (*freeFn)(void*, void*), void* context);  // 0x00926720
-    bool AddCore(CoreBlock_s0092_6410* pCoreBlock, uint32_t nSize);  // 0x00926650
-};
-} }
 
 // ---- forward declarations & basic geometry ----------------------------------
 
@@ -568,7 +559,7 @@ struct FixedAllocBin {
     void* mpFreeHead;                                               // +0x10
     __forceinline bool AddCore(void* pCore, unsigned int size)      // 0x00926650 FixedAllocationBin::AddCore
     {
-        return reinterpret_cast<EA::Allocator::FixedAllocatorBase_s0092_6410*>(this)->AddCore(static_cast<EA::Allocator::CoreBlock_s0092_6410*>(pCore), size);
+        return reinterpret_cast<EA::Allocator::FixedAllocatorBase*>(this)->AddCore(pCore, size);
     }
     __forceinline void* Allocate()                                  // inline: pop the free list, growing the bin as needed
     {
@@ -2835,7 +2826,7 @@ extern "C" int __fastcall FUN_00807760(char* self, int edx_unused)
         if (t1015 != (int)0) {
             t1016 = (int)(*(int*)((char*)(t1012)));
             t1017 = (int)(t1015);
-            t1020 = (int)::new (reinterpret_cast<void*>(t1017)) EA::Allocator::FixedAllocatorBase_s0092_6410((unsigned int)(t1006), (unsigned int)((int)0), (unsigned int)(t1016), 0, (unsigned int)((int)(-1)), reinterpret_cast<void* (*)(uint32_t, void*)>(AllocCoreBlock), FreeCoreBlock, 0);
+            t1020 = (int)::new (reinterpret_cast<void*>(t1017)) EA::Allocator::FixedAllocatorBase((unsigned int)(t1006), (unsigned int)((int)0), (unsigned int)(t1016), 0, (unsigned int)((int)(-1)), reinterpret_cast<void* (*)(uint32_t, void*)>(AllocCoreBlock), FreeCoreBlock, 0);
         } else {
             t1020 = (int)((int)0);
         }
@@ -2859,7 +2850,7 @@ FixedAlloc* __fastcall ConstructUIAllocator(FixedAlloc* p)
         FixedAllocBin* mem = static_cast<FixedAllocBin*>(operator new[](0x20, "UI/FixedAllocationBin", 0, 0, 0, 0));
         FixedAllocBin* obj = 0;
         if (mem != 0)
-            obj = reinterpret_cast<FixedAllocBin*>(::new (static_cast<void*>(mem)) EA::Allocator::FixedAllocatorBase_s0092_6410(binSize, 0, *chosen, 0, static_cast<uint32_t>(-1),
+            obj = reinterpret_cast<FixedAllocBin*>(::new (static_cast<void*>(mem)) EA::Allocator::FixedAllocatorBase(binSize, 0, *chosen, 0, static_cast<uint32_t>(-1),
                 reinterpret_cast<void* (*)(uint32_t, void*)>(AllocCoreBlock), FreeCoreBlock, 0));
         p->mBins[idx] = obj;
     }

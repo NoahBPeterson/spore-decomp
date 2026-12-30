@@ -2,6 +2,7 @@
 // Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "game/typedefs.h"
 #include <intrin.h>
 #include <math.h>
@@ -523,14 +524,6 @@ struct BspNodeBase {
     void Free();                                                // @ 0x00729870
 };
 
-namespace EA { namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {
-    char pad[0x10];
-    void* mpFree;                                               // +0x10
-    void* Malloc();                                             // @ 0x004fde40
-};
-} }
-
 struct ChartNode {
     char mPad0[8];                                              // +0x00
     float mSlotLo[3];                                           // +0x08
@@ -707,8 +700,7 @@ struct BspNode {
     BspNode* Init(BspNode* parent, float* box, int first, int count); // @ 0x00729820
     int Build(Box* const* items, unsigned* idx, unsigned n, int depth); // @ 0x0072a8c0
 };
-struct NodeAllocator : EA::Allocator::FixedAllocatorBase_s0092_6410 {};
-NodeAllocator gNodeAllocator;                                                   // @ 0x0162b1e0
+EA::Allocator::FixedAllocatorBase gNodeAllocator(sizeof(BspNode), 0, 128, 0, 0xffffffff, 0, 0, 0);   // 0x0162b1e0
 
 struct SpanIter {
     int count;
@@ -1323,17 +1315,20 @@ BspNode* BspNode::Init(BspNode* parent, float* box, int first, int count)
 // @ 0x00729870
 void BspNodeBase::Free()
 {
+    typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
     if (mpLeft) {
         mpLeft->Free();
         BspNodeBase* n = mpLeft;
-        *(void**)n = gNodeAllocator.mpFree;
-        gNodeAllocator.mpFree = n;
+        Chunk* chunk = (Chunk*)n;
+        chunk->mpNext = gNodeAllocator.mpHeadChunk;
+        gNodeAllocator.mpHeadChunk = chunk;
     }
     if (mpRight) {
         mpRight->Free();
         BspNodeBase* n = mpRight;
-        *(void**)n = gNodeAllocator.mpFree;
-        gNodeAllocator.mpFree = n;
+        Chunk* chunk = (Chunk*)n;
+        chunk->mpNext = gNodeAllocator.mpHeadChunk;
+        gNodeAllocator.mpHeadChunk = chunk;
     }
 }
 

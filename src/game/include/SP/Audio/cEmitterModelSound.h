@@ -14,7 +14,8 @@ namespace SP { namespace Audio {
 
 class cEmitterModelSound : public EA::Audio::ITickable, public EA::Audio::IEmitter, public EA::RefCountTemplate<int> {
 public:
-    static void* operator new(unsigned int size);  // 0x00a37f70
+    static void* operator new(unsigned int size);             // 0x00a37f70
+    static void operator delete(void* p, unsigned int size);  // 0x00a37fb0
     cEmitterModelSound();                         // 0x00a38c70
     virtual ~cEmitterModelSound();
 

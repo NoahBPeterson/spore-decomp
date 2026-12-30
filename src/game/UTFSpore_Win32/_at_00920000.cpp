@@ -2294,19 +2294,6 @@ void __fastcall FUN_00926410(void* self)
     }
 }
 
-// @ 0x009265b0
-bool __fastcall FUN_009265b0(void* self)
-{
-    while (*(void**)((char*)self + 0x0c) != 0) {
-        void* q = *(void**)((char*)self + 0x0c);
-        *(void**)((char*)self + 0x0c) = *(void**)q;
-        ((void(__cdecl*)(void*, void*))(*(void**)((char*)self + 0x18)))
-            (q, *(void**)((char*)self + 0x1c));
-    }
-    *(int*)((char*)self + 0x10) = 0;
-    return true;
-}
-
 // @ 0x00926790
 __declspec(noinline) int ChunkToMemory(int p)
 {
