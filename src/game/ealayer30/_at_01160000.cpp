@@ -62,15 +62,6 @@ public:
     void Process(cIIRBuffers* io);   // 0x01160e00
 };
 
-extern const float kDenormGuard;   // 0x014ce60c
-
-inline float IIRStep(const float* c, float x0, float x1, float x2, float x3, float x4,
-                     float y1, float y2, float y3, float y4)
-{
-    return (((((c[0] * x0 + c[1] * x1) + x2 * c[2]) + c[3] * x3) + x4 * c[4]) -
-            (((c[6] * y1 + c[7] * y2) + c[8] * y3) + c[9] * y4)) + kDenormGuard;
-}
-
 union cFloatBits
 {
     float    mFloat;
@@ -707,72 +698,76 @@ void ButterworthObj::FUN_01160910(float cutoff, int order, float sr, int type)
 #pragma function(memset)
 
 
+// One sample of the 4th-order filter: shift the input history, add up both halves of the difference equation and shift the
+// output history. The tiny constant keeps the feedback out of denormals.
+#define IIR_STEP(k)                                                     \
+    {                                                                   \
+        x4 = x3; x3 = x2; x2 = x1; x1 = x0;                             \
+        x0 = src[k];                                                    \
+        y0 = mCoef[0] * x0;                                             \
+        y0 += mCoef[1] * x1;                                            \
+        y0 += mCoef[2] * x2;                                            \
+        y0 += mCoef[3] * x3;                                            \
+        y0 += mCoef[4] * x4;                                            \
+        float feedback = mCoef[6] * y1;                                 \
+        feedback += mCoef[7] * y2;                                      \
+        feedback += mCoef[8] * y3;                                      \
+        feedback += mCoef[9] * y4;                                      \
+        y0 -= feedback;                                                 \
+        y0 += 1e-18f;                                                   \
+        y4 = y3; y3 = y2; y2 = y1; y1 = y0;                             \
+        dst[k] = y0;                                                    \
+    }
+
+// Filters one block of 256 samples per channel from mIn to mOut, then swaps the two buffers.
 // @ 0x01160e00
 void cIIRFilter::Process(cIIRBuffers* io)
 {
-    unsigned short xOff = mXOffset;
-    unsigned short yOff = mYOffset;
     cIIRBufferDesc* in = io->mIn;
     cIIRBufferDesc* out = io->mOut;
+    float (*inHistory)[5] = (float (*)[5])((char*)this + mXOffset);
+    float (*outHistory)[5] = (float (*)[5])((char*)this + mYOffset);
     for (uint32_t ch = 0; ch < mChannels; ++ch) {
-        float* xs = (float*)((char*)this + xOff) + ch * 5;
-        float* ys = (float*)((char*)this + yOff) + ch * 5;
         const float* src = in->mData + in->mStride * ch;
         float* dst = out->mData + out->mStride * ch;
-
-        float x1 = xs[0], x2 = xs[1], x3 = xs[2], x4 = xs[3];
-        float y1 = ys[1], y2 = ys[2], y3 = ys[3], y4 = ys[4];
-        float s0, s1, s2, s3 = 0, s4, s5, s6, s7 = 0;
-        float o0, o1, o2, o3, o4, o5, o6, o7;
-        for (int blk = 32; blk != 0; --blk) {
-            s0 = src[0];
-            o0 = IIRStep(mCoef, s0, x1, x2, x3, x4, y1, y2, y3, y4);
-            dst[0] = o0;
-            s1 = src[1];
-            o1 = IIRStep(mCoef, s1, s0, x1, x2, x3, o0, y1, y2, y3);
-            dst[1] = o1;
-            s2 = src[2];
-            o2 = IIRStep(mCoef, s2, s1, s0, x1, x2, o1, o0, y1, y2);
-            dst[2] = o2;
-            s3 = src[3];
-            o3 = IIRStep(mCoef, s3, s2, s1, s0, x1, o2, o1, o0, y1);
-            dst[3] = o3;
-            s4 = src[4];
-            o4 = IIRStep(mCoef, s4, s3, s2, s1, s0, o3, o2, o1, o0);
-            dst[4] = o4;
-            s5 = src[5];
-            o5 = IIRStep(mCoef, s5, s4, s3, s2, s1, o4, o3, o2, o1);
-            dst[5] = o5;
-            s6 = src[6];
-            o6 = IIRStep(mCoef, s6, s5, s4, s3, s2, o5, o4, o3, o2);
-            dst[6] = o6;
-            s7 = src[7];
-            o7 = IIRStep(mCoef, s7, s6, s5, s4, s3, o6, o5, o4, o3);
-            dst[7] = o7;
-            src += 8;
-            dst += 8;
-            x1 = s7; x2 = s6; x3 = s5; x4 = s4;
-            y1 = o7; y2 = o6; y3 = o5; y4 = o4;
+        float* xs = inHistory[ch];
+        float* ys = outHistory[ch];
+        float x0 = xs[0];
+        float x1 = xs[1];
+        float x2 = xs[2];
+        float x3 = xs[3];
+        float x4 = xs[4];
+        float y1 = ys[1];
+        float y2 = ys[2];
+        float y3 = ys[3];
+        float y4 = ys[4];
+        float y0;
+        for (int n = 0; n < 256; n += 8) {
+            IIR_STEP(n);
+            IIR_STEP(n + 1);
+            IIR_STEP(n + 2);
+            IIR_STEP(n + 3);
+            IIR_STEP(n + 4);
+            IIR_STEP(n + 5);
+            IIR_STEP(n + 6);
+            IIR_STEP(n + 7);
         }
-        xs[0] = s7;
-        xs[4] = s3;
-        xs[1] = s6;
-        xs[2] = s5;
-        xs[3] = s4;
+        xs[0] = x0;
+        xs[1] = x1;
+        xs[2] = x2;
+        xs[3] = x3;
+        xs[4] = x4;
         ys[1] = y1;
         ys[2] = y2;
         ys[3] = y3;
         ys[4] = y4;
     }
-    io->mIn = out;
-    io->mOut = in;
-    // The original keeps `this` in ecx for the whole routine (it never writes ecx), so a
-    // caller may keep a live value there. Without a use of `this` past the swap cl recycles
-    // ecx for one of the two stores; this read keeps the channel count alive instead. (The
-    // loop above would run 2^32 times for this count, so the store is unreachable in practice.)
-    if (mChannels == 0xFFFFFFFFu)
-        io->mIn = in;
+
+    cIIRBufferDesc* tmp = io->mIn;
+    io->mIn = io->mOut;
+    io->mOut = tmp;
 }
+#undef IIR_STEP
 
 // @ 0x01161540
 void FUN_01161540(float* input, float scale, float* laneScale, uint32_t* output, int count)
