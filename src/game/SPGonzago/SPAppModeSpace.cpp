@@ -147,7 +147,7 @@ unsigned int FUN_01041c50(int, void*, int);                                     
 namespace SP { class cIObjectDatabaseIStream; }
 class SimUniverse { public: void AdjustAwareness(unsigned int, eAwarenessAdjustment); };  // 0x01014a80
 class cSPSpaceGfx { public:
-    void FUN_01036590(void*);                          // 0x01036590
+    void PlanetGfxActivate(void*);                          // 0x01036590
     void UpdateSpaceColor(cSPVector3 position);        // 0x01036940
 };
 class cPropView { public:
@@ -166,7 +166,7 @@ struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c73cf0(int);  // 0x00c73cf0
     void FUN_00c73ff0();  // 0x00c73ff0
     void FUN_00c74280();  // 0x00c74280
-    bool FUN_00c73250();  // 0x00c73250
+    bool Explored();  // 0x00c73250
     void* find(int*);     // 0x0103ac40
 };
 namespace SP {
@@ -179,9 +179,9 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
 struct ICiv;
 namespace SP {
 struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
-    void CalcMaxTravelDistance();  // 0x00ffc6d0
+    void FindInterstellarDrive();  // 0x00ffc6d0
     __declspec(noinline) void SetPlanetDestination(float* dest, unsigned char a, unsigned char b, unsigned char c, unsigned char d);  // 0x00ffc350
-    bool CanReach(::ICiv* civ);  // 0x00ffc8d0
+    bool CanReachStar(::ICiv* star);  // 0x00ffc8d0
 }; }
 struct Behavior {  // defined in SPGonzago/_at_01030000.cpp
     void FUN_01034b90(void*);  // 0x01034b90
@@ -341,7 +341,7 @@ struct cEmpire_s00c3_2980 {  // defined in SPGonzago/SPEmpire.cpp
     void SetSpecies(void*);  // 0x00c33690
 }; }
 struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
-    void FUN_00c34e70(Obj_s00c3_49e0*);  // 0x00c34e70
+    void AddPlanet(Obj_s00c3_49e0*);  // 0x00c34e70
 };
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
@@ -375,7 +375,7 @@ struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
 }; }
 struct cSPSimulatorPlayerUFO_s00ff_d220 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void InitForPlanet();  // 0x00ffd390
-    bool FUN_00ffdbb0();  // 0x00ffdbb0
+    bool CalcMaxTravelDistance();  // 0x00ffdbb0
 };
 struct cSPSimulatorSpaceGame_s0100_77e0 {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void ChaseFromGalaxyToSolar();  // 0x010077e0
@@ -567,12 +567,12 @@ public:
     void SetPlanetTimeOnFirstEntry();
     int Write(void* stream);
     bool FUN_00fda1f0(float x, float y, int button);
-    bool FUN_00fda2e0(void* v);
+    bool PlanetOnMouseDownOverTerrain(void* v);
     void FUN_00fda480();
     void FUN_00fda5e0();
     __declspec(noinline) void FUN_00fda750();
     void FUN_00fda940();
-    __declspec(noinline) void FUN_00fda9f0();
+    __declspec(noinline) void ShutdownContext();
     bool FUN_00fdab40(void* arg);
     __declspec(noinline) void FUN_00fdabf0();
     uint8_t             pad000[0xa8];                    // +0x000 .. +0x0a7
@@ -1374,7 +1374,7 @@ struct cSelf_s00fd_cd40
     void FUN_00b32250(int id) { ((SP::cGameTimeManager*)this)->DecPauseGate(id); }                      // 0x00b32250
     bool  FUN_006a25a0(int id);                      // 0x006a25a0
     void  FUN_0102f660(Vector3* out);                // 0x0102f660
-    void  FUN_00fda2e0(void* v);                     // 0x00fda2e0
+    void  PlanetOnMouseDownOverTerrain(void* v);                     // 0x00fda2e0
     __forceinline void  FUN_01017270(void* v) { ((cSPCameraControllerSolarSystem*)this)->FUN_01017270((char)(int)v); }                     // 0x01017270
     void  FUN_00c4cb90(void* a, void* b);            // 0x00c4cb90
     void  FUN_00c50300(void* a, void* b);            // 0x00c50300
@@ -1643,7 +1643,7 @@ namespace SP
 {
 class cAppModeSpace_s00fd_f9f0 {
 public:
-    void  FUN_00fdf9f0();
+    void  InitHighLODSim();
     __declspec(noinline) void  HandleMessage();  // 0x00fdfbc0 (cAppModeSpace::HandleMessage)
     void  FUN_00fe0160();
 
@@ -3113,7 +3113,7 @@ struct cCivData_s00fd_eac0 {
 struct RenderMgr {
     char  pad00[0x6c];
     void* mpInterface6c;                        // +0x6c
-    __forceinline void FUN_01036590(void* planet) { ((::cSPSpaceGfx*)this)->FUN_01036590(planet); }            // 0x01036590
+    __forceinline void PlanetGfxActivate(void* planet) { ((::cSPSpaceGfx*)this)->PlanetGfxActivate(planet); }            // 0x01036590
 };
 struct IdVector {
     uint32_t* mpBegin;
@@ -3859,7 +3859,7 @@ public:
 
 
     __declspec(noinline) void CompleteTransitionFromSolarToPlanet();  // 0x00fe0c60 (cAppModeSpace::CompleteTransitionFromSolarToPlanet)
-    __declspec(noinline) void FUN_00fe0e10();
+    __declspec(noinline) void LoadPlanet();
 };
 // ---- items of slice s00fe0570_g7 end
 
@@ -4204,7 +4204,7 @@ bool __thiscall cAppModeSpace::FUN_00fda1f0(float x, float y, int button)
 // @ 0x00fda2e0
 
 namespace SP {
-bool __thiscall cAppModeSpace::FUN_00fda2e0(void* v)
+bool __thiscall cAppModeSpace::PlanetOnMouseDownOverTerrain(void* v)
 {
     if (((cSPSpaceGameState*)mpSpaceState)->mpEffect == 0)
         return false;
@@ -4329,7 +4329,7 @@ void __thiscall cAppModeSpace::SetPlanetTimeOnFirstEntry()
         if (!g_016dd3ff)
             return;
     } else {
-        if (!g_016dd3ff && ((PlanetCls*)::cSPLivingUniverse::GetActivePlanet_s00fd_eac0())->FUN_00c73250())
+        if (!g_016dd3ff && ((PlanetCls*)::cSPLivingUniverse::GetActivePlanet_s00fd_eac0())->Explored())
             return;
     }
     cPlayerInventory* pInv = (cPlayerInventory*)((cSelf*)FUN_00ffbe50())->FUN_00a1ad60();
@@ -4351,8 +4351,8 @@ void __thiscall cAppModeSpace::FUN_00fda5e0()
     SP_SomethingAllSaveAreas();
     ((V40p*)FUN_00401010())->X40(mpObj16c);
     ((V40p*)FUN_00401010())->X40((void*)0x609b763);
-    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->CalcMaxTravelDistance();
-    ((cSPSimulatorPlayerUFO_s00ff_d220*)FUN_00ffbe50())->FUN_00ffdbb0();
+    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->FindInterstellarDrive();
+    ((cSPSimulatorPlayerUFO_s00ff_d220*)FUN_00ffbe50())->CalcMaxTravelDistance();
     mpSpaceState->FUN_01009470(1, (void*)1, 0);
     cSPSpaceGameState* state = mpSpaceState;
     state->FUN_010039c0(FUN_01021230());
@@ -4518,7 +4518,7 @@ void __thiscall cAppModeSpace::FUN_00fda940()
 
 // @ 0x00fda9f0
 namespace SP {
-void __thiscall cAppModeSpace::FUN_00fda9f0()
+void __thiscall cAppModeSpace::ShutdownContext()
 {
     if (mpSpaceState != 0) {
         switch (FUN_01021080()) {
@@ -5056,7 +5056,7 @@ bool cAppModeSpace_s00fd_ade0::FUN_00fdb330(int a, float f1, float f2)
         S2_00fdb330* obj15 = obj14;
         buf1[2] = f2;
         rq1->s15((int)&buf1);
-        return (bool)(((SP::cAppModeSpace*)n2)->FUN_00fda2e0((void *)((int)&buf1)));
+        return (bool)(((SP::cAppModeSpace*)n2)->PlanetOnMouseDownOverTerrain((void *)((int)&buf1)));
     }
     return false;
 }
@@ -5555,7 +5555,7 @@ void cAppModeSpace_s00fd_bd60::ShutdownSPG()
 {
     int t1003 = (int)this;
     if (mbSpaceGameActive != 0) {
-        ((SP::cAppModeSpace*)this)->FUN_00fda9f0();
+        ((SP::cAppModeSpace*)this)->ShutdownContext();
         mbSpaceGameActive = (unsigned char)(0);
         _ReadWriteBarrier();
         int t1008 = *(int*)&mpGonzagoAsset;
@@ -5841,7 +5841,7 @@ bool cAppModeSpace_s00fd_bd60::OnMouseDown(int nButton, int nX, int nY, int nFla
                 t1137 = true;
                 return t1137;
             }
-            t1096 = ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)(((int)((int(__cdecl*)(...))&FUN_00ffbe50)())))->CanReach((::ICiv*)t1046);
+            t1096 = ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)(((int)((int(__cdecl*)(...))&FUN_00ffbe50)())))->CanReachStar((::ICiv*)t1046);
             if ((unsigned char)t1096 == (unsigned char)0) {
                 t1137 = true;
                 return (bool)t1137;
@@ -6016,7 +6016,7 @@ extern "C" unsigned char g_00eb9968[];
 extern "C" int __cdecl FUN_0067ddd0(...);
 extern "C" int __cdecl FUN_00b3d350(...);
 struct C_00b8c0f0_s00fdc980 { void FUN_00b8c0f0() { ((cPlanetModel*)this)->Shutdown(); } };
-struct C_00fda9f0_s00fdc980 { void FUN_00fda9f0() { ((SP::cAppModeSpace*)this)->FUN_00fda9f0(); } };
+struct C_00fda9f0_s00fdc980 { void ShutdownContext() { ((SP::cAppModeSpace*)this)->ShutdownContext(); } };
 struct C_00fdc150_s00fdc980 { void FUN_00fdc150() { ((cAppModeSpace_s00fd_bd60*)this)->ShutdownSPG(); } };
 
 // @ 0x00fdc980
@@ -6035,7 +6035,7 @@ extern "C" void __fastcall FUN_00fdc980(char* self, int edx_unused)
     int t1041;
     t1002 = (int)((int)(self));
     if ((int)*(int*)((char*)(t1002) + 348) != (int)0) {
-        ((C_00fda9f0_s00fdc980*)((int)(self)))->FUN_00fda9f0();
+        ((C_00fda9f0_s00fdc980*)((int)(self)))->ShutdownContext();
         t1008 = (int)FUN_00b3d350();
         t1009 = (int)(t1008);
         ((C_00b8c0f0_s00fdc980*)(t1009))->FUN_00b8c0f0();
@@ -6061,7 +6061,7 @@ extern "C" void __fastcall FUN_00fdc980(char* self, int edx_unused)
 // @ 0x00fdc9e0
 void cAppModeSpace_s00fd_bd60::PlanetOnMouseDown()
 {
-    ((SP::cAppModeSpace*)this)->FUN_00fda9f0();
+    ((SP::cAppModeSpace*)this)->ShutdownContext();
     ((cPlanetModel*)SP::PlanetModel())->Shutdown();
     ShutdownSPG();
 }
@@ -6451,7 +6451,7 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int previousMode, void* nex
             break;
         case 0x1654c08: {
             cHostHdr* const host = (cHostHdr*)this - 1;
-            ((SP::cAppModeSpace*)host)->FUN_00fda9f0();
+            ((SP::cAppModeSpace*)host)->ShutdownContext();
             ((cAppModeSpace_s00fd_bd60*)host)->ShutdownSPG();
             break;
         }
@@ -7202,7 +7202,7 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
         visitKey.instanceID = 0xae15a0c6; break;
     }
     if (visitKey != kDefaultKey) {
-        if (!((PlanetCls*)planet)->FUN_00c73250())
+        if (!((PlanetCls*)planet)->Explored())
             ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x18, 1);
         if (visits->GetVisitCount(&visitKey) != 1) {
             ((SP::cSPSpaceTrading_s0103_eff0*)visits)->FUN_0103fba0(&visitKey, 1);
@@ -7313,7 +7313,7 @@ void cAppModeSpace_s00fd_eac0::EnterPlanetTransition()
         if (solar)
             ((cSolarSystem_s00c8_6aa0*)solar)->ActivateGraphics(1);
 
-        renderMgr->FUN_01036590(planet);
+        renderMgr->PlanetGfxActivate(planet);
         ((::cSPSpaceGfx*)SP::SpaceGfx())->UpdateSpaceColor(*(const cSPVector3*)record->GetOwnerCiv()->GetCities());
         SP::UpdatePlanetLighting(planet);
 
@@ -7404,7 +7404,7 @@ void cAppModeSpace_s00fd_eac0::ExitPlanetTransition()
 }  // namespace SP
 
 // @ 0x00fdf9f0
-void cAppModeSpace_s00fd_f9f0::FUN_00fdf9f0()
+void cAppModeSpace_s00fd_f9f0::InitHighLODSim()
 {
     if (mp_15c->mp_54 == 0) {
         cSPSimPlanetHighLOD* p = (cSPSimPlanetHighLOD*)operator new[](0x1e8, "Simulator", 0, 0, 0, 0);
@@ -7735,7 +7735,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
     GameDataRefVec_fe0160 local(gv->mVec);
 
     cSelf_fe0160* civ = (cSelf_fe0160*)SP::NounManager()->GetPlayerCivilization();
-    ((cEmpire_s00c3_49e0*)SP::GetPlayerEmpire())->FUN_00c34e70((Obj_s00c3_49e0*)((cPlanet_fe0160*)(cSelf_fe0160*)planet)->GetRecord());
+    ((cEmpire_s00c3_49e0*)SP::GetPlayerEmpire())->AddPlanet((Obj_s00c3_49e0*)((cPlanet_fe0160*)(cSelf_fe0160*)planet)->GetRecord());
     ((::cEmpire*)SP::GetPlayerEmpire())->SetHomePlanet((struct cRewardTierOwner*)((cPlanet_fe0160*)(cSelf_fe0160*)planet)->mp13c);
     ((S_00c70de0*)(cSelf_fe0160*)planet)->m((void*)5);
     ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->SetAvatarProfile((SP::cSpeciesProfile_s004d_f2d0*)(((SP::cCivilization_s00be_eb70*)civ)->GetSpeciesProfile()));
@@ -7786,7 +7786,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
     ((cSPSimulatorPlayerUFO_s00ff_d220*)FUN_00ffbe50())->InitForPlanet();
     ((IMessageServer_s00fe_0570__g7*)SP::MessageServer())->Post(0x279a5da, 0, 0);
     ((SP::cSPSimulatorSpaceGame*)mp_15c)->FUN_01003690();
-    FUN_00fdf9f0();
+    InitHighLODSim();
 
     SlotMessage_00fdc710 msg;
     msg.mTarget = (uint32_t)(uintptr_t)(cSelf_fe0160*)planet;
@@ -7901,7 +7901,7 @@ void cAppModeSpace_s00fe_0570::InitSpaceMode()
         game->SetPlanetDestination(&pos, false, true, false, false);
         game->GetPlayerUFO()->PopToDestination();
         ((SP::cAppModeSpace*)this)->SetPlanetTimeOnFirstEntry();
-        ((SP::cAppModeSpace_s00fd_f9f0*)this)->FUN_00fdf9f0();
+        ((SP::cAppModeSpace_s00fd_f9f0*)this)->InitHighLODSim();
         SlotMessage msg;
         msg.mTarget = (uint32_t)GetActivePlanet_s00fe_0570();
         ((IMessageServer_s00fe_0570*)SP::MessageServer())->Post(0x248975f, &msg, 0);
@@ -7973,7 +7973,7 @@ void cAppModeSpace_s00fe_0570__g7::CompleteTransitionFromSolarToPlanet()
     ((SP::cSPSimulatorSpaceGame*)mpSimulatorSpaceGame)->FUN_01003690();
     ((cSPSimulatorPlayerUFO_s00ff_d220*)GetUFOSimulator_s00fe_0570__g7())->InitForPlanet();
     ((SP::cAppModeSpace*)this)->SetPlanetTimeOnFirstEntry();
-    ((SP::cAppModeSpace_s00fd_f9f0*)this)->FUN_00fdf9f0();
+    ((SP::cAppModeSpace_s00fd_f9f0*)this)->InitHighLODSim();
     ((cSPSimulatorSpaceGame_s0100_77e0*)mpSimulatorSpaceGame)->ChaseFromSolarToPlanet();
     if (cTerrainSphere_s00fe_0570__g7* sphere = ((cTerrainSphere_s00fe_0570__g7*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere()))
         ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x574ac67);
@@ -7987,7 +7987,7 @@ void cAppModeSpace_s00fe_0570__g7::CompleteTransitionFromSolarToPlanet()
 }
 
 // @ 0x00fe0e10
-void cAppModeSpace_s00fe_0570__g7::FUN_00fe0e10()
+void cAppModeSpace_s00fe_0570__g7::LoadPlanet()
 {
     ((cThingB3D360*)SP::PlanetImpostorManager())->FUN_00b7dec0();
     cPlanet_s00fe_0570__g7* planet = GetActivePlanet_s00fe_0570__g7();
@@ -8005,7 +8005,7 @@ void cAppModeSpace_s00fe_0570__g7::FUN_00fe0e10()
 
     SlotMessage msg;
     msg.mTarget = (uint32_t)GetActivePlanet_s00fe_0570__g7();
-    ((SP::cAppModeSpace_s00fd_f9f0*)this)->FUN_00fdf9f0();
+    ((SP::cAppModeSpace_s00fd_f9f0*)this)->InitHighLODSim();
     FUN_010213b0(-1);
     SP::NounManager()->OnIdle();
     ((IMessageServer_s00fe_0570__g7*)SP::MessageServer())->Post(0x248975f, &msg, 0);
@@ -8394,8 +8394,8 @@ public:
     void CompleteTransitionFromEntryToNewGame() { ((SP::cAppModeSpace_s00fd_ade0*)this)->CompleteTransitionFromEntryToNewGame(); }                            // 0x00fdbc20
     void TransitionFromCivToSpace(bool a, bool b) { ((SP::cAppModeSpace_s00fd_ade0*)this)->TransitionFromCivToSpace(a, b); }                          // 0x00fdba50
     void InitSpaceGame() { ((::cAppModeSpace_s00fd_bd60*)this)->InitSpaceGame(); }                                                   // 0x00fdbd60
-    void FUN_00fe0e10() { ((::cAppModeSpace_s00fe_0570__g7*)this)->FUN_00fe0e10(); }                                                    // 0x00fe0e10
-    void FUN_00fe19a0();                                                    // 0x00fe19a0
+    void LoadPlanet() { ((::cAppModeSpace_s00fe_0570__g7*)this)->LoadPlanet(); }                                                    // 0x00fe0e10
+    void TransitionFromLoadToSolar();                                                    // 0x00fe19a0
     void HandleSimulationUpdate(float delta1, float delta2);                // 0x00fe0f40
 };
 
@@ -8640,13 +8640,13 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
 }
 
 // @ 0x00fe19a0
-void cAppModeSpace_s00fe0f40::FUN_00fe19a0()
+void cAppModeSpace_s00fe0f40::TransitionFromLoadToSolar()
 {
     InitSpaceGame();
     ((::cSelf_s00fd_cd40*)SP::GonzagoSystem())->f(0x1103192);
     mpSimulatorSpaceGame->FUN_01003a50();
     if (!mpSimulatorSpaceGame->GetPlayerInventory()->HasTool(kInterplanetaryDrive_s00fe0f40)) {
-        FUN_00fe0e10();
+        LoadPlanet();
         return;
     }
     if (mpSimulatorSpaceGame->mpUI) {

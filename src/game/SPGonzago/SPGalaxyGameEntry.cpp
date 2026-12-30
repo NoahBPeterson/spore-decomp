@@ -4725,7 +4725,7 @@ struct SG {
     int mnActiveKey;                                        // +0x6c
     cSPUILayout* mpLayout;                                  // +0x70
     void  FUN_00de11a0();                                   // 0x00de11a0
-    char  FUN_00de13d0(int, int);                           // 0x00de13d0
+    char  HandleEditorLaunchButton(int, int);                           // 0x00de13d0
     void  FUN_00de0ae0(int);                                // 0x00de0ae0  $E441
     __forceinline void FUN_00de0670(int a, int b) { ((cInterfaceState*)this)->BeginSequence((uint8_t)a, (uint8_t)b); }                           // 0x00de0670
     __forceinline void  FUN_00de5330(int);                                // 0x00de5330
@@ -5579,7 +5579,7 @@ public:
     void     __thiscall FUN_00de11a0();
     void     __thiscall FUN_00de1320();
     void     __thiscall FUN_00de1330(uint32_t nKey);
-    void     __thiscall FUN_00de13d0(uint32_t nKey, uint32_t nArg);
+    void     __thiscall HandleEditorLaunchButton(uint32_t nKey, uint32_t nArg);
     void     __thiscall FUN_00de1600(uint32_t* pValues);
     __forceinline void FUN_00ddd970() { ((void (__thiscall*)(void*))::FUN_00ddd970)(this); }
     void   __thiscall FUN_00de41b0();
@@ -10727,7 +10727,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de1330(uint32_t param_1)
 }
 
 // @ 0x00de13d0
-void __thiscall cGalaxyGameEntryImpl::FUN_00de13d0(uint32_t param_1, uint32_t param_2)
+void __thiscall cGalaxyGameEntryImpl::HandleEditorLaunchButton(uint32_t param_1, uint32_t param_2)
 {
     if (param_1 == 0)
         return;
@@ -10935,7 +10935,7 @@ void SG::FUN_00de1a90(int nArg)
                         ? ((int(__thiscall*)(void*))((void**)(*(int**)pAudio))[0x20 / 4])(pAudio)
                         : 0;
         SP_cSPUISpace_KillSetiEffects(0x8e82b51c, nAudioState);
-        ((cGalaxyGameEntryImpl*)self)->FUN_00de13d0(*(int*)(self + 0x38), nArg);
+        ((cGalaxyGameEntryImpl*)self)->HandleEditorLaunchButton(*(int*)(self + 0x38), nArg);
     }
 }
 

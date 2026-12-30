@@ -90,3 +90,4 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  __unwindfunclet$?ReadCompiledShaders@MaterialManagerCore@@QAE_NPAVDatabase@ResourceMan@EA@@@Z$0  0120ff40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?ReadExternalReferences@MaterialManagerImpl@@QAE_NPAUResourceDatabaseStub@@@Z  00713070  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  __unwindfunclet$?WriteMaterials@cMaterialManager@SP@@UAE_NPAVDatabase@ResourceMan@EA@@@Z$0  0120fe00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?WriteMaterials@cMaterialManager@SP@@UAE_NPAVDatabase@ResourceMan@EA@@@Z  00710a50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

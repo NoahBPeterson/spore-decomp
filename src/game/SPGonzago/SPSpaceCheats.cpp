@@ -2369,7 +2369,7 @@ struct cVectorBase { void DtorSharedLibVec(); };                     // 0x005c7f
 struct ToolInventory_s0102_34a0 { bool AddToolByID(const ToolKey_s0102_34a0* key); };   // 0x00ff4840
 struct cSpaceInventory;
 void __fastcall FUN_00ff3e80(cSpaceInventory* inventory);           // 0x00ff3e80
-namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 { void CalcMaxTravelDistance(); }; }   // 0x00ffc6d0
+namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 { void FindInterstellarDrive(); }; }   // 0x00ffc6d0
 struct cSPPlayerInventory { void UseToolSet(unsigned int id); void FUN_00ff4b10(cInvItem* item); };   // 0x00ff4b90, 0x00ff4b10
 struct ToolUI_s0102_34a0 { void SetBusy(bool busy); };               // 0x01066170
 
@@ -2463,7 +2463,7 @@ void cCommandToolCheat::Execute(EA::ArgScript::cArgumentsView* args)
                     }
                 }
             }
-            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->CalcMaxTravelDistance();
+            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->FindInterstellarDrive();
         } else if (command == "disable") {
             cSPSimulatorSpaceGame* const game = SpaceGame();
             if (game) {
@@ -2483,7 +2483,7 @@ void cCommandToolCheat::Execute(EA::ArgScript::cArgumentsView* args)
                     }
                 }
             }
-            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->CalcMaxTravelDistance();
+            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->FindInterstellarDrive();
         }
     } else if (numArgs == 2) {
         const eastl::sim_string_s0102_3fc0 command((*args)[1]);

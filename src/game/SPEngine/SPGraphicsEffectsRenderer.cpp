@@ -69,6 +69,7 @@ void SetVertexDescriptor(VertexDescription*);   // 0x007611a0
 void FUN_00762a60(void*) throw();   // 0x00762a60
 void FUN_006ddee0() throw();   // 0x006ddee0
 extern "C" int __cdecl f6d0_006ec6d0(int, int, int) throw(...);   // 0x006ec6d0
+struct cViewer;
 class cRenderInstanceSet {   // defined in SPEngine/_at_006f0000.cpp
 public:
     bool CopyTo174(void*);          // 0x006f3ee0
@@ -76,6 +77,9 @@ public:
     bool IsRangeEmpty() const;      // 0x006f4170
     void GetRange(int*);                 // 0x006f4190
     void UpdateEffects(int);        // 0x006f4280
+    cViewer* Setup178(void*);      // 0x006f3f20
+    cViewer* Setup180(void*);      // 0x006f3fb0
+    cViewer* RenderRange(void*);   // 0x006f41e0
 };
 struct SnapshotWrap {   // defined in SPEngine/_at_00760000.cpp
     void Update(int);   // 0x0076cd30
@@ -116,6 +120,7 @@ unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 void pushShaderDataNull();  // 0x00777bf0
 namespace SP { void* ThumbnailManager(); }                     // 0x0067ddb0
 void FUN_00777ae0(unsigned short index, void* value, char force);   // 0x00777ae0
+extern void* g_shaderDataValues[];                             // 0x016f65a8
 int shaderDataStackNotEmpty();                                 // 0x00777c90
 void SetPrimitive(int, int);                                   // 0x006ddde0
 void SetActiveColor(const float*);                             // 0x006e6500
@@ -139,7 +144,6 @@ using SP::cModel_X16F_C4F;
 using SP::cTextRenderer;
 
 inline rw::graphics::VertexBuffer::BatchIterator::BatchIterator() {}
-using SP::cViewer;
 
 extern "C" void* Renderer_0067dd50() throw(...);  // 0x0067dd50
 
@@ -452,15 +456,12 @@ struct Ext {
     __forceinline cRenderInstanceSet* Instances() { return (cRenderInstanceSet*)this; }
     __forceinline void* r6f2050(int a, int b);
     __forceinline char r6f4170() { return (char)Instances()->IsRangeEmpty(); }
-    void* r6f41e0(int);
-    void* r6f3fe0();
+    bool r6f3fe0();                    // 0x006f3fe0
     __forceinline void r6f3ee0(int a) { Instances()->CopyTo174((void*)a); }   // 0x006f3ee0
-    void* r6f3f20(int);
-    float r6f3ff0(int);
-    float r6f4010(int);
-    float r6f4000(int);
+    float r6f3ff0();                   // 0x006f3ff0
+    float r6f4010();                   // 0x006f4010
+    float r6f4000();                   // 0x006f4000
     __forceinline void r6f4190(void* a) { Instances()->GetRange((int*)a); }
-    void* r6f3fb0(int);
     __forceinline void r7c50b0(void* a, int b, int c) { Viewer()->Copy((const SP::cViewer*)a, b != 0, c != 0); }
     __forceinline void r7c4ad0(float a, float b) { Viewer()->SetViewOffset(a, b); }
     __forceinline void r7c4ba0(float a) { Viewer()->SetNearClip(a); }
@@ -4105,124 +4106,128 @@ void CCreature::m8480(void* b)
     }
 }
 
+// The renderer as this function calls it (retail has one more slot before +0x40 than SP::cIRenderer.h).
+struct IModelRenderer {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void DrawModels(void* stats, int firstLayer, int lastLayer, const SP::cViewer* const* viewers,
+                            int viewerCount, uint filter) = 0;   // +0x40
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void SetInfoFlags(uint layer, uint flags) = 0;       // +0x5c
+};
 // @ 0x006e8810
 __declspec(noinline) void CCreature::m8810(uint* flags, void** p3, uint* p4)
 {
-    uint  fv = (uint)(intptr_t)flags;   // the flag word is the argument value itself
-    void* m = Renderer_0067dd50();
-    int   ddb0 = (int)(intptr_t)SP::ThumbnailManager();
-    (void)ddb0;
-#define MGR_0040(...)  ((void(__thiscall*)(void*, void*, int, int, void*, int, uint))VFN(m, 0x40))(m, __VA_ARGS__)
+    uint fv = (uint)(intptr_t)flags;   // the flag word is the argument value itself
+    const SP::cViewer* const* viewers = (const SP::cViewer* const*)p3;
+    IModelRenderer* renderer = (IModelRenderer*)Renderer_0067dd50();
+    void* rttManager = SP::ThumbnailManager();
     if (mpPrimaryHandler == 0 ||
         mpPrimaryHandler->r6f4170() != 0 ||
         (fv & 0x20) == 0) {
-        if (mpSecondaryHandler == 0)
-            return;
-        if ((fv & 8) == 0)
-            return;
-        mpSecondaryHandler->r776a60((int)fv, p3, p4);
+        if (mpSecondaryHandler != 0 && (fv & 8) != 0)
+            mpSecondaryHandler->r776a60((int)fv, p3, p4);
         return;
     }
 
-    void* handle = mpPrimaryHandler->r6f41e0((int)(intptr_t)p3[0]);
-    if (!handle)
+    SP::cViewer* rangeViewer = (SP::cViewer*)((cRenderInstanceSet*)mpPrimaryHandler)->RenderRange(p3[0]);
+    if (!rangeViewer)
         return;
-    uint v40    = (uint)(int)handle;
-    uint a3_1   = (uint)(intptr_t)p3[1];
-    uint a3_2   = (uint)(intptr_t)p3[2];
-    uint a3_3   = (uint)(intptr_t)p3[3];
-    Ext* viewer = mpBufferViewer;
+    const SP::cViewer* rangeViewers[4] = { rangeViewer, viewers[1], viewers[2], viewers[3] };
 
-    if (mpSecondaryHandler != 0 && (fv & 8) != 0) {
-        void* q = mpFilterChain;
-        if (!((char(__thiscall*)(void*))VFN(q, 0x104))(q))
-            mpSecondaryHandler->r776a60((int)fv, &v40, p4);
-    }
+    if (mpSecondaryHandler != 0 && (fv & 8) != 0 &&
+        !((bool(__thiscall*)(void*))VFN(mpFilterChain, 0x104))(mpFilterChain))
+        mpSecondaryHandler->r776a60((int)fv, rangeViewers, p4);
 
     if (mpPrimaryHandler->r6f3fe0()) {
-        MGR_0040(p4, 4, 0x15, &v40, 1, 0);
+        renderer->DrawModels(p4, 4, 0x15, rangeViewers, 1, 0);
+        void* savedShaderData = g_shaderDataValues[0x223];
         FUN_00777ae0(0x223, 0, 1);
-        uint  h3    = (uint)(int)mpPrimaryHandler->r6f3f20((int)(intptr_t)p3[0]);
-        float f3ff0 = mpPrimaryHandler->r6f3ff0((int)(intptr_t)p3[0]);
-        float f4010 = mpPrimaryHandler->r6f4010((int)(intptr_t)p3[0]);
-        float f4000 = mpPrimaryHandler->r6f4000((int)(intptr_t)p3[0]);
-        (void)f4010; (void)f4000;
-        FUN_00777ae0(0x231, &f3ff0, 0);
-        MGR_0040(p4, 8, 8, &h3, 1, 0x1000000);
-        MGR_0040(p4, 0xa, 0xa, &h3, 1, 0x1000000);
-        MGR_0040(p4, 0xc, 0xf, &h3, 1, 0x1000000);
-        MGR_0040(p4, 0x12, 0x12, &h3, 1, 0x1000000);
+        const SP::cViewer* depthViewers[4] = { (SP::cViewer*)((cRenderInstanceSet*)mpPrimaryHandler)->Setup178(p3[0]), viewers[1], viewers[2], viewers[3] };
+        float depthParams[3];
+        depthParams[0] = mpPrimaryHandler->r6f3ff0();
+        depthParams[2] = mpPrimaryHandler->r6f4010();
+        depthParams[1] = mpPrimaryHandler->r6f4000();
+        FUN_00777ae0(0x231, depthParams, 0);
+        renderer->DrawModels(p4, 8, 8, depthViewers, 1, 0x1000000);
+        renderer->DrawModels(p4, 0xa, 0xa, depthViewers, 1, 0x1000000);
+        renderer->DrawModels(p4, 0xc, 0xf, depthViewers, 1, 0x1000000);
+        renderer->DrawModels(p4, 0x12, 0x12, depthViewers, 1, 0x1000000);
         FUN_00777ae0(0x231, 0, 0);
-        FUN_00777ae0(0x223, &h3, 1);
-    } else if (!((char(__thiscall*)(void*))VFN(mpFilterChain, 0x104))(mpFilterChain)) {
-        MGR_0040(p4, 4, 0x15, &v40, 1, 0);
-    } else {
-        void* filterChain = mpFilterChain;
-        int passIndex = (int)((int(__thiscall*)(void*))VFN(filterChain, 0x10c))(filterChain);
-        SP::cDirectPropertyList* props = ::SP::sAppProperties;
-        float focalOffset = props->GetFloatProperty(0x637fee8);
-        int rttMode = props->GetIntProperty(0x628708c);
-        uint enablePrePass = props->BoolProp(0x6395f06);
-        uint enablePostPass = props->BoolProp(0x6395efa);
-        uint passFlags = (enablePostPass << 0x18) | (enablePrePass << 0x10);
-        if (mpSecondaryHandler != 0 && (fv & 8) != 0)
-            passFlags = (passFlags & 0xffff0000) | 0x100;
-        else
-            passFlags = passFlags & 0xffff0000;
+        FUN_00777ae0(0x223, savedShaderData, 1);
+    } else if (((bool(__thiscall*)(void*))VFN(mpFilterChain, 0x104))(mpFilterChain)) {
+        SP::cRenderTargetRectID sourceRect;
+        int passIndex = ((int(__thiscall*)(void*))VFN(mpFilterChain, 0x10c))(mpFilterChain);
+        float focalOffset = SP::sAppProperties->GetFloatProperty(0x637fee8);
+        int rttMode = SP::sAppProperties->GetIntProperty(0x628708c);
+        bool enablePrePass = SP::sAppProperties->BoolProp(0x6395f06);
+        bool enablePostPass = SP::sAppProperties->BoolProp(0x6395efa);
+        bool drawSecondary = mpSecondaryHandler != 0 && (fv & 8) != 0;
 
-        int slot0[2] = { -1, -1 };
         if (rttMode == 3) {
             void* gfx = SP::GraphicsSystem();
-            ((void(__thiscall*)(void*, int, void*, int))VFN(gfx, 0xa8))(gfx, 0, slot0, 0);
+            ((void(__thiscall*)(void*, int, void*, int))VFN(gfx, 0xa8))(gfx, 0, &sourceRect, 0);
         } else if (rttMode == 2) {
             void* gfx = SP::GraphicsSystem();
-            ((void(__thiscall*)(void*, int, void*, int))VFN(gfx, 0xa8))(gfx, 3, slot0, 0);
+            ((void(__thiscall*)(void*, int, void*, int))VFN(gfx, 0xa8))(gfx, 3, &sourceRect, 0);
         }
 
-        int slot1[2] = { -1, -1 };
-        mpPrimaryHandler->r6f4190(slot1);
-        viewer->r7c50b0(p3[0], 0, 0);
-        viewer->r7c4be0(slot0, 1);
-        viewer->r7c3c50(7);
-        uint vvec[4];
-        vvec[0] = (uint)(intptr_t)p3[1];
-        vvec[1] = (uint)(intptr_t)viewer;
-        vvec[2] = (uint)(intptr_t)p3[2];
-        vvec[3] = (uint)(intptr_t)p3[3];
-        float* camPos = (float*)mpPrimaryHandler->r6f3fb0((int)(intptr_t)p3[0]);
-        uint pvec[4];
-        pvec[0] = (uint)(intptr_t)p3[1];
-        pvec[1] = (uint)(intptr_t)p3[2];
-        pvec[2] = (uint)(intptr_t)p3[3];
-        pvec[3] = (uint)(intptr_t)camPos;
-        viewer->r7c4be0(slot0, 1);
-        float focalPlane = ((float(__thiscall*)(void*))VFN(filterChain, 0xf8))(filterChain);
-        viewer->r7c4ba0(focalPlane - focalOffset);
+        SP::cRenderTargetRectID targetRect;
+        mpPrimaryHandler->r6f4190(&targetRect);
+        mpBufferViewer->r7c50b0(p3[0], 0, 0);
+        mpBufferViewer->r7c4be0(&sourceRect, 1);
+        mpBufferViewer->r7c3c50(7);
+        const SP::cViewer* bufferViewers[4] = { mpBufferViewer->Viewer(), viewers[1], viewers[2], viewers[3] };
+        SP::cViewer* nearViewer = (SP::cViewer*)((cRenderInstanceSet*)mpPrimaryHandler)->Setup180(p3[0]);
+        nearViewer->SetRenderTarget(sourceRect, true);
+        nearViewer->SetNearClip(((float(__thiscall*)(void*))VFN(mpFilterChain, 0xf8))(mpFilterChain) - focalOffset);
+        const SP::cViewer* nearViewers[4] = { nearViewer, viewers[1], viewers[2], viewers[3] };
 
-        if (((passFlags >> 0x10) & 0xff) != 0) {
-            if (((passFlags >> 8) & 0xff) != 0)
-                mpSecondaryHandler->r776a60((int)fv, &vvec[1], p4);
-            MGR_0040(p4, 4, 7, &pvec[0], 1, 0);
+        if (enablePrePass) {
+            if (drawSecondary)
+                mpSecondaryHandler->r776a60((int)fv, bufferViewers, p4);
+            renderer->DrawModels(p4, 4, 7, bufferViewers, 1, 0);
             if (passIndex == 0) {
-                MGR_0040(p4, 8, 8, &pvec[0], 1, 0x4000000);
-                MGR_0040(p4, 0xa, 0xa, &slot1[1], 1, 0x4000000);
-                MGR_0040(p4, 0xc, 0x15, &slot0[1], 1, 0x4000000);
+                renderer->DrawModels(p4, 8, 8, nearViewers, 1, 0x4000000);
+                renderer->DrawModels(p4, 0xa, 0xa, nearViewers, 1, 0x4000000);
+                renderer->DrawModels(p4, 0xc, 0x15, nearViewers, 1, 0x4000000);
             }
             if (rttMode > 0)
-                ((void(__thiscall*)(void*, int*, int*, int))VFN(slot0, 0x5c))(
-                    slot0, slot0, slot1, 0);
+                ((void(__thiscall*)(void*, void*, void*, void*, int))VFN(rttManager, 0x5c))(
+                    rttManager, &sourceRect, &targetRect, p4, 0);
         }
-        if (((passFlags >> 0x18) & 0xff) != 0 && passIndex == 0) {
-            float focalPlane2 = ((float(__thiscall*)(void*))VFN(filterChain, 0xf8))(filterChain);
-            viewer->r7c4bc0(focalPlane2 + focalOffset);
-            viewer->r7c3c50(6);
-            MGR_0040(p4, 8, 0x15, &pvec[0], 1, 0x2000000);
+        if (enablePostPass && passIndex == 0) {
+            rangeViewer->SetFarClip(((float(__thiscall*)(void*))VFN(mpFilterChain, 0xf8))(mpFilterChain) + focalOffset);
+            rangeViewer->Clear(6);
+            const SP::cViewer* farViewers[4] = { rangeViewer, viewers[1], viewers[2], viewers[3] };
+            renderer->DrawModels(p4, 8, 0x15, farViewers, 1, 0x2000000);
         } else if (passIndex == 1) {
-            MGR_0040(p4, 8, 0x15, &vvec[0], 1, 0);
+            renderer->DrawModels(p4, 8, 0x15, rangeViewers, 1, 0);
         }
+    } else {
+        renderer->DrawModels(p4, 4, 0x15, rangeViewers, 1, 0);
     }
     if (mbCaptureActive)
-        ((void(__thiscall*)(void*, int, int))VFN(m, 0x5c))(m, 0x16, 2);
+        renderer->SetInfoFlags(0x16, 2);
 }
 
 // @ 0x006e8d70
@@ -7853,7 +7858,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
     CurrentColor() = g_whiteColor;
     for (int k = 0; k < 4; ++k)
         mLayerVecs[k].Clear();
-    cViewer* viewer = (cViewer*)pr->a;
+    SP::cViewer* viewer = (SP::cViewer*)pr->a;
     cSPVector3 cam;
     viewer->GetCameraLocationInfo(&cam, 0, 0, 0);
     int kept = 0;
