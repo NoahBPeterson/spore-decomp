@@ -437,7 +437,7 @@ struct Constraint_s0066_8d90 {
 };
 struct VecOps {
     void Reserve(int n);                       // 0x00642c70
-    void PushItem(void* pos, void* item);      // 0x006431b0
+    __declspec(noalias) void PushItem(void* pos, const void* item);      // 0x006431b0
 };
 extern "C" void* __cdecl ObjectTemplateDB_0067cb40(void) throw(...);                              // 0x0067cb40
 extern "C" void* __cdecl OnlineSystem() throw(...);                                      // 0x0067de90 SP::cTelemetry singleton
@@ -1841,8 +1841,13 @@ void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
 // @ 0x00668d90
 __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
 {
+    struct HitKey { int a, b, c; };                     // a resource key the query found
+    struct AssetData {
+        HitKey key;
+        void* item;
+    };
     struct LocalVec {
-        void* begin; void* end; void* cap;
+        HitKey* begin; HitKey* end; HitKey* cap;
         uint32_t alloc[2];
         __forceinline LocalVec() : begin(0), end(0), cap(0) {}
     };
@@ -1859,34 +1864,22 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
         static __forceinline void Query3(void** db, LocalVec* out, const Constraint_s0066_8d90& c3, const Constraint_s0066_8d90& c2, const Constraint_s0066_8d90& c1) {
             ((void(__cdecl*)(void*, LocalVec*, Constraint_s0066_8d90, Constraint_s0066_8d90, Constraint_s0066_8d90))VT(db)[0x34 / 4])(db, out, c3, c2, c1);
         }
+        // out->push_back(value)
+        static __forceinline void PushBack(Vec* out, const AssetData& value) {
+            AssetData* const end = (AssetData*)out->end;
+            if (end < (AssetData*)out->cap) {
+                out->end = end + 1;
+                if (end)
+                    *end = value;
+            } else {
+                ((VecOps*)out)->PushItem(end, &value);
+            }
+        }
         static __forceinline void CopyHits(LocalVec& local, Vec* out) {
-            int n = (int)((char*)local.end - (char*)local.begin) / 12;
-            ((VecOps*)out)->Reserve(n);
-
-            void* p = local.begin;
-            void* stop = local.end;
-            while (p != stop) {
-                void* end = *(void**)((char*)out + 4);
-                int a = *(int*)((char*)p + 0x0);
-                int b = *(int*)((char*)p + 0x4);
-                int c = *(int*)((char*)p + 0x8);
-                Item tmp;
-                tmp.a = a;
-                tmp.b = b;
-                tmp.c = c;
-                tmp.d = 0;
-                if (end < *(void**)((char*)out + 8)) {
-                    *(void**)((char*)out + 4) = (char*)end + 0x10;
-                    if (end) {
-                        *(int*)((char*)end + 0x0) = a;
-                        *(void**)((char*)end + 0xc) = tmp.d;
-                        *(int*)((char*)end + 0x8) = c;
-                        *(int*)((char*)end + 0x4) = b;
-                    }
-                } else {
-                    ((VecOps*)out)->PushItem(end, &tmp);
-                }
-                p = (char*)p + 12;
+            ((VecOps*)out)->Reserve((int)(local.end - local.begin));
+            for (const HitKey *key = local.begin, *last = local.end; key != last; ++key) {
+                AssetData asset = { *key, 0 };
+                PushBack(out, asset);
             }
         }
     };
