@@ -58,3 +58,4 @@
 ../src/game/SPEditors/SPUISettings.cpp  ?Destroy@SettingsDialogTeardown_s00601930@@QAEXXZ  00601930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Save@Sub10c@@QAEXXZ  00603de0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Init@cGameTab_s0060_1fd0@SP@@UAEXIPAVIWinProc_s0060_1fd0@UTFWin@EA@@I@Z  00601fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?DoMessageTab@GraphicsTabF10@@QAE_NPAXPBUMsg14@@@Z  006045c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
