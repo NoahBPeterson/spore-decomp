@@ -9109,14 +9109,15 @@ void FUN_00b9d820(void)
         ResourceKey tribeKey = { 0, 0, 0 };
         NounManager()->GetPlayerTribe()->FUN_00c8eb50(&tribeKey);
         u32 planetType = ((cTerrainInfo*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->mPlanetType;
-        if (planetType == 0xc2ca9495)
-            capitalInfo.mTerrainKind = 1;
-        else
+        if (planetType != 0xc2ca9495)
             capitalInfo.mTerrainKind = (planetType == 0x60a78928) ? 2 : 0;
+        else
+            capitalInfo.mTerrainKind = 1;
     } else {
-        int kind;
-        switch (((cTerrainInfo*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->mTerrainKind) {
-        case 0: kind = 0; break; case 1: kind = 2; break; case 2: kind = 1; break; default: kind = 0; break;
+        int terrainKind = ((cTerrainInfo*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->mTerrainKind;
+        int kind = 0;
+        switch (terrainKind) {
+        case 0: kind = 0; break; case 1: kind = 2; break; case 2: kind = 1; break;
         }
         capitalInfo.mTerrainKind = kind;
     }
