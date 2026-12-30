@@ -29,6 +29,7 @@ extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 #include <string.h>
 #include "EA/Messaging/IMessageRC.h"
 #include "SP/cPropertyManager.h"
+#include "SP/KeyModeMap.h"
 #include "SP/cTextureAsyncQueueEntry.h"
 #include "SP/Feed/FeedDescription.h"
 #include "SP/Pollen/cAssetDirectory.h"
@@ -44,14 +45,9 @@ extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 #include "SP/cICommandServer.h"
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
-namespace SP { struct KeyModePair; }
 struct S_005507a0 {  // defined in SPBake/SmallFunctions.cpp
     void* f();  // 0x005507a0
 };
-namespace SP {
-struct KeyModeMap {  // defined in SPAudio/SPAudioMixModeManager.cpp
-    SP::KeyModePair* find(unsigned int const&) const;  // 0x00ea9bb0
-}; }
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
@@ -4214,6 +4210,26 @@ void PollinatorRaw_s0061_1580::Destroy()
     *(int*)t1002 = (int)g_013eb394;
 }
 
+namespace SP {
+// The first pair in the sorted range whose key is not less than *pKey.
+__declspec(noalias) __declspec(noinline) KeyModePair* __cdecl LowerBound(KeyModePair* pFirst, KeyModePair* pLast, const uint32_t* pKey, uint8_t)
+{
+    int count = (int)(pLast - pFirst);
+    while (count > 0) {
+        KeyModePair* it = pFirst;
+        const int half = count >> 1;
+        it += half;
+        if (it->first < *pKey) {
+            pFirst = ++it;
+            count -= half + 1;
+        } else {
+            count = half;
+        }
+    }
+    return pFirst;
+}
+}
+
 // @ 0x00611860
 namespace SP {
 bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
@@ -4229,9 +4245,8 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x45883b0:
         if (mbPollinationEnabled && !sAppProperties->mpData->mbOffline) {
             const uint32_t assetID = *(uint32_t*)pMessage;
-            uint32_t key = assetID;
             uint32_t status = 5;
-            UIntPair* it = ((UIntPair*)((SP::KeyModeMap*)&mAssetStatus)->find(key));
+            UIntPair* it = ((UIntPair*)((SP::KeyModeMap*)&mAssetStatus)->find(assetID));
             if (it != mAssetStatus.end())
                 status = it->second;
             mTransactionQueue.Add(new Pollen::cAssetStatusTransaction(0, assetID, status, 0), false);
