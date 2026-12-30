@@ -1008,7 +1008,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
         if (st->mTimer4 > 1.0f) {
             const V3 away(SafeNormalized(myPos - ownerDir));
             const float radius = (owner->GetFootprintRadius() + self->mLoco.GetFootprintRadius() + Max(dist, stopDist));
-            V3 surface(((const SP::cPlanetModel*)PlanetModel())->DirectionToSurfacePosition(away * radius + ownerDir));
+            V3 surface(PlanetModel()->DirectionToSurfacePosition(away * radius + ownerDir));
             ProjectToSurface(&myPos, &surface);
             self->MoveToPointAtSpeed(2, &surface, 1.0f, 2.0f);
             st->mTimer4 = 0.0f;
@@ -1027,7 +1027,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
                 st->mState = 7;
                 const V3 away(SafeNormalized(st->mVec - ownerDir));
                 const V3 spot2(away * (self->mLoco.GetFootprintRadius() + st->mF2c) + st->mVec);
-                V3 surface(((const SP::cPlanetModel*)PlanetModel())->DirectionToSurfacePosition(spot2));
+                V3 surface(PlanetModel()->DirectionToSurfacePosition(spot2));
                 ProjectToSurface(&myPos, &surface);
                 self->MoveToPointAtSpeed(2, &surface, 1.0f, 2.0f);
             }
@@ -1062,7 +1062,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
                 st->mState = 7;
                 const V3 away(SafeNormalized(st->mVec - ownerDir));
                 const V3 spot2(away * (self->mLoco.GetFootprintRadius() + st->mF2c) + st->mVec);
-                V3 surface(((const SP::cPlanetModel*)PlanetModel())->DirectionToSurfacePosition(spot2));
+                V3 surface(PlanetModel()->DirectionToSurfacePosition(spot2));
                 ProjectToSurface(&myPos, &surface);
                 self->MoveToPointAtSpeed(2, &surface, 1.0f, 2.0f);
             }
@@ -1099,7 +1099,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
                     direction = kNormalized(camDir - up * Dot(camDir, up)) * viewWeight + direction;
                 }
                 direction = kNormalizedSafe(direction);
-                V3 surface(((const SP::cPlanetModel*)PlanetModel())->DirectionToSurfacePosition(direction * fleeDist + myPos));
+                V3 surface(PlanetModel()->DirectionToSurfacePosition(direction * fleeDist + myPos));
                 ProjectToSurface(&myPos, &surface);
                 self->MoveToPointAtSpeed(2, &surface, 1.0f, 2.0f);
                 self->mLoco.GetState()->mHasPath = 2;
@@ -1123,7 +1123,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
         Matrix3x3 turn;
         ::RotationMatrix((float*)&turn, &(const Vector3&)kNormalized((const V3&)*self->mLoco.GetPosition()), RandomSigned(DAT_01583f98));
         direction = kNormalized(turn * direction);
-        V3 surface(((const SP::cPlanetModel*)PlanetModel())->DirectionToSurfacePosition(direction * fleeDist + myPos));
+        V3 surface(PlanetModel()->DirectionToSurfacePosition(direction * fleeDist + myPos));
         ProjectToSurface(&myPos, &surface);
         self->MoveToPointAtSpeed(2, &surface, 1.0f, 2.0f);
         self->mLoco.GetState()->mHasPath = 2;
@@ -1173,7 +1173,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00c1_8b40* self, int, int, unsigned flag
             if (Dot(mine, theirs) >= 0.0f) {
                 const V3 away(SafeNormalized(st->mVec - ownerDir));
                 const V3 spot2(away * (self->mLoco.GetFootprintRadius() + st->mF2c) + st->mVec);
-                V3 surface(((const SP::cPlanetModel*)PlanetModel())->DirectionToSurfacePosition(spot2));
+                V3 surface(PlanetModel()->DirectionToSurfacePosition(spot2));
                 ProjectToSurface(&myPos, &surface);
                 self->MoveToPointAtSpeed(2, &surface, 1.0f, 2.0f);
             }
