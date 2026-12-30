@@ -121,11 +121,22 @@ class __declspec(align(16)) hkVector4
 {
 public:
 	hkReal x, y, z, w;
+
+	__forceinline void operator=(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
 };
 
 typedef hkVector4 hkCdVertex;
 
-class hkConvexShape;
+// Only the convex radius is read here; the three words before it are the vtable, the reference counts and the
+// user data.
+class hkConvexShape
+{
+public:
+	hkReal getRadius() const { return m_radius; }
+
+	int    m_base[3];
+	hkReal m_radius;        // +0x0c
+};
 
 class hkTransform
 {
@@ -133,6 +144,45 @@ public:
 	hkVector4 m_col0, m_col1, m_col2;   // rotation columns
 	hkVector4 m_translation;
 };
+
+// out = the rotation of t applied to v
+__forceinline void setRotatedDir(hkVector4& out, const hkTransform& t, const hkVector4& v)
+{
+	hkReal x = v.x * t.m_col0.x;
+	x += v.z * t.m_col2.x;
+	x += v.y * t.m_col1.x;
+	out.x = x;
+	hkReal y = v.x * t.m_col0.y;
+	y += v.z * t.m_col2.y;
+	y += v.y * t.m_col1.y;
+	out.y = y;
+	hkReal z = v.x * t.m_col0.z;
+	z += v.z * t.m_col2.z;
+	z += v.y * t.m_col1.z;
+	out.w = 0.0f;
+	out.z = z;
+}
+
+// out = the point v moved by t
+__forceinline void setTransformedPos(hkVector4& out, const hkTransform& t, const hkVector4& v)
+{
+	hkReal x = v.z * t.m_col2.x;
+	x += v.y * t.m_col1.x;
+	x += v.x * t.m_col0.x;
+	x += t.m_translation.x;
+	hkReal y = v.x * t.m_col0.y;
+	y += v.z * t.m_col2.y;
+	y += v.y * t.m_col1.y;
+	y += t.m_translation.y;
+	hkReal z = v.x * t.m_col0.z;
+	z += v.z * t.m_col2.z;
+	z += v.y * t.m_col1.z;
+	z += t.m_translation.z;
+	out.x = x;
+	out.y = y;
+	out.z = z;
+	out.w = 0.0f;
+}
 
 __forceinline hkReal dot3(const hkVector4& a, const hkVector4& b)
 {
@@ -292,8 +342,8 @@ struct hkPenetrationUtilHeader
 	hkTransform m_simplex;          // +0x000  64-byte block copied from the 5th argument
 	hkReal      m_tol[4];           // +0x040  four 1e-4 tolerances
 	hkReal      m_epsilon;          // +0x050  1e-8
-	const void* m_shapeA;           // +0x054
-	const void* m_shapeB;           // +0x058
+	const hkConvexShape* m_shapeA;  // +0x054
+	const hkConvexShape* m_shapeB;  // +0x058
 	int         m_i5c;              // +0x05c
 	hkVector4*  m_a;                // +0x060
 	hkVector4*  m_b;                // +0x064
@@ -303,9 +353,26 @@ struct hkPenetrationUtilHeader
 	hkVector4   m_bBuf[4];          // +0x0b0
 	hkVector4   m_wBuf[4];          // +0x0f0
 	int         m_numBuf;           // +0x130
-	const void* m_shapeB2;          // +0x134
+	const hkConvexShape* m_shapeB2; // +0x134
 	hkContactPoint* m_contactOut;   // +0x138
 	int         m_pad13c;           // +0x13c
+
+	__forceinline void init(const hkTransform& simplex, const hkConvexShape* shapeA, const hkConvexShape* shapeB)
+	{
+		m_simplex = simplex;
+		m_shapeA = shapeA;
+		m_shapeB = shapeB;
+		m_tol[0] = 1e-4f;
+		m_tol[1] = 1e-4f;
+		m_tol[2] = 1e-4f;
+		m_tol[3] = 1e-4f;
+		m_epsilon = 1e-4f * 1e-4f;
+		m_i5c = 0;
+		m_a = m_aBuf;
+		m_b = m_bBuf;
+		m_w = m_wBuf;
+		m_num = &m_numBuf;
+	}
 
 	// hkConvexPenetrationUtil members (this = the header), all thiscall
 	int  evolve(hkGskOut& out, int& status);                                              // 0x01121610
@@ -321,80 +388,68 @@ struct hkPenetrationSlot
 	hkWingedEdge            m_we;     // +0x140  (0x2ec0 bytes)
 };                                    // size 0x3000
 
-// Utility helpers used by hkCalcMultiPenetrationDepth (declared with the argument counts and
-// calling conventions the original call sites push).
+// The thread's stack allocator.
+static __forceinline void* hkAllocateStack(hkThreadMemory* tm, int bytes)
+{
+	uint8_t* cur = tm->m_current;
+	uint8_t* next = cur + bytes;
+	if (next <= tm->m_end)
+	{
+		tm->m_current = next;
+		return cur;
+	}
+	return tm->allocate(bytes);
+}
+
+static __forceinline void hkDeallocateStack(void* p)
+{
+	hkThreadMemory* tm = getThreadMemory();
+	tm->m_current = (uint8_t*)p;
+	if (p == tm->m_preallocStart)
+		tm->releaseBlock(p);
+}
+
 // @ 0x01121f30 hkCalcMultiPenetrationDepth
 hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape* shapeA,
                                      const hkConvexShape** shapesB, int numShapesB,
                                      const hkTransform& simplex, hkContactPoint** out)
 {
 	hkThreadMemory* tm = getThreadMemory();
-	const int bytes = (numShapesB * 0x3000 + 0x10) & ~0xf;
+	hkPenetrationSlot* slots =
+		(hkPenetrationSlot*)hkAllocateStack(tm, (numShapesB * sizeof(hkPenetrationSlot) + 0x10) & ~0xf);
 
-	hkPenetrationSlot* slots;
+	// ---- phase 1: fill one slot per penetrating shape ---------------------------------------
+	hkPenetrationSlot* slot = slots;
+	for (int i = 0; i < numShapesB; ++i)
 	{
-		uint8_t* cur = tm->m_current;
-		if ((uint32_t)(cur + bytes) > (uint32_t)tm->m_end)
-			slots = (hkPenetrationSlot*)tm->allocate(bytes);
+		hkPenetrationSlot* cur = slot;
+		cur->m_util.m_shapeB2    = shapesB[i];
+		cur->m_util.m_contactOut = out[i];
+		cur->m_util.m_numBuf     = 0;
+		cur->m_util.init(simplex, shapeA, shapesB[i]);
+
+		hkGskOut evolveOut;
+		int      evolveStatus;
+		if (cur->m_util.evolve(evolveOut, evolveStatus) == 1)
+		{
+			--numShapesB;
+		}
 		else
 		{
-			tm->m_current = cur + bytes;
-			slots = (hkPenetrationSlot*)cur;
+			++slot;
+			cur->m_we.initializeWithTetrahedron(cur->m_util.m_aBuf, cur->m_util.m_bBuf, cur->m_util.m_wBuf);
 		}
 	}
 
-	// ---- phase 1: fill one slot per shape ---------------------------------------------------
-	if (numShapesB > 0)
-	{
-		const hkConvexShape** pShape = shapesB;
-		hkContactPoint**      pOut   = out;
-		int                   i      = 0;
-		do
-		{
-			hkPenetrationSlot& slot = slots[i];
-
-			slot.m_util.m_simplex   = simplex;
-			slot.m_util.m_tol[0]    = 1e-4f;
-			slot.m_util.m_tol[1]    = 1e-4f;
-			slot.m_util.m_tol[2]    = 1e-4f;
-			slot.m_util.m_tol[3]    = 1e-4f;
-			slot.m_util.m_epsilon   = 1e-8f;
-			slot.m_util.m_shapeA    = shapeA;
-			slot.m_util.m_shapeB    = *pShape;
-			slot.m_util.m_i5c       = 0;
-			slot.m_util.m_numBuf    = 0;
-			slot.m_util.m_shapeB2   = *pShape;
-			slot.m_util.m_contactOut = *pOut;
-			slot.m_util.m_a = slot.m_util.m_aBuf;
-			slot.m_util.m_b = slot.m_util.m_bBuf;
-			slot.m_util.m_w = slot.m_util.m_wBuf;
-			slot.m_util.m_num = &slot.m_util.m_numBuf;
-
-			hkVector4 tmp;
-			hkGskOut evolveOut;
-			int evolveStatus;
-			if (slot.m_util.evolve(evolveOut, evolveStatus) == 1)
-			{
-				--numShapesB;
-			}
-			else
-			{
-				slot.m_we.initializeWithTetrahedron(slot.m_util.m_aBuf, slot.m_util.m_bBuf,
-				                                    slot.m_util.m_wBuf);
-			}
-
-			++i;
-			++pShape;
-			++pOut;
-		} while (i < numShapesB);
-	}
-
 	// ---- phase 2: expand at most two polytopes ----------------------------------------------
-	int count = numShapesB;
-	if (count >= 3)
+	if (numShapesB > 2)
 	{
 		numShapesB = 2;
-		count = numShapesB;
+	}
+	else if (numShapesB < 2)
+	{
+		hkDeallocateStack(slots);
+		return HK_RESULT_FAIL;
 	}
 
 	hkVector4 closest;
@@ -405,90 +460,55 @@ hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape
 		                           slots[0].m_we.m_scratch.m_triangle,
 		                           slots[1].m_we.m_scratch.m_triangle);
 		expanded = false;
+		for (int i = 0; i < numShapesB; ++i)
 		{
-			int i = 0;
-			if (count > 0)
+			hkWingedEdge& we = slots[i].m_we;
+			if (we.m_numVertices < 0x37)
 			{
-				do
+				hkWingedEdge::Vertex* v = &we.m_vertices[we.m_numVertices++];
+				v->m_edge = 0;
+				slots[i].m_util.getPointForSimplex(*we.m_scratch.m_points, *v);
+				int status;
+				if (slots[i].m_util.tryToExpandPolytope(we, we.m_scratch.m_triangle, v, status) == 1)
 				{
-					hkWingedEdge& we = slots[i].m_we;
-					if (we.m_numVertices < 0x37)
+					if (status == 3)
 					{
-						hkWingedEdge::Vertex* v = &we.m_vertices[we.m_numVertices++];
-						int st = 0;
-						v->m_edge = 0;
-						slots[i].m_util.getPointForSimplex(*we.m_scratch.m_points, *v);
-						if (slots[i].m_util.tryToExpandPolytope(we, we.m_scratch.m_triangle, v, st) == 1)
-						{
-							if (st == 3)
-							{
-								tm = getThreadMemory();
-								tm->m_current = (uint8_t*)slots;
-								if (slots == (hkPenetrationSlot*)tm->m_preallocStart)
-									tm->releaseBlock(slots);
-								return HK_RESULT_FAIL;
-							}
-						}
-						else
-						{
-							expanded = true;
-						}
+						hkDeallocateStack(slots);
+						return HK_RESULT_FAIL;
 					}
-					++i;
-				} while (i < count);
+				}
+				else
+				{
+					expanded = true;
+				}
 			}
 		}
 	} while (expanded);
 
-	if (count < 2)
-	{
-		tm = getThreadMemory();
-		tm->m_current = (uint8_t*)slots;
-		if (slots == (hkPenetrationSlot*)tm->m_preallocStart)
-			tm->releaseBlock(slots);
-		return HK_RESULT_FAIL;
-	}
+	// ---- phase 3: convert the closest features into contact points --------------------------
+	hkVector4 normal;
+	normal.x = -closest.x;
+	normal.y = -closest.y;
+	normal.z = -closest.z;
+	normal.w = -closest.w;
+	const hkReal radiusA = shapeA->getRadius();
 
-	// ---- phase 3: convert the two closest features into contact points ----------------------
+	for (int j = 0; j < numShapesB; ++j)
 	{
-		hkVector4 normal;
-		normal.x = -closest.x;
-		normal.y = -closest.y;
-		normal.z = -closest.z;
-		normal.w = -closest.w;
-		hkReal dist = -closest.w - ((const hkReal*)&aTb)[3];
-
+		hkPenetrationSlot& result = slots[j];
 		hkGskOut gskOut;
-		for (int i = 0; i < count; ++i)
-		{
-			hkPenetrationSlot& slot = slots[i];
-			slot.m_util.convertResultToFeature(slot.m_we, slot.m_we.m_scratch.m_triangle, gskOut);
-			hkContactPoint* cp = slot.m_util.m_contactOut;
+		result.m_util.convertResultToFeature(result.m_we, result.m_we.m_scratch.m_triangle, gskOut);
 
-			cp->m_normal.x = normal.z * aTb.m_col0.x + (normal.y * aTb.m_col1.x + normal.x * aTb.m_col2.x);
-			cp->m_normal.y = normal.z * aTb.m_col0.y + (normal.y * aTb.m_col1.y + normal.x * aTb.m_col2.y);
-			cp->m_normal.z = normal.z * aTb.m_col0.z + (normal.y * aTb.m_col1.z + normal.x * aTb.m_col2.z);
-			cp->m_normal.w = 0.0f;
-
-			cp->m_position.x = gskOut.m_normal.z * aTb.m_col0.x +
-			                   (gskOut.m_normal.y * aTb.m_col1.x + gskOut.m_normal.x * aTb.m_col2.x) +
-			                   aTb.m_translation.x;
-			cp->m_position.y = gskOut.m_normal.z * aTb.m_col0.y +
-			                   (gskOut.m_normal.y * aTb.m_col1.y + gskOut.m_normal.x * aTb.m_col2.y) +
-			                   aTb.m_translation.y;
-			cp->m_position.z = gskOut.m_normal.z * aTb.m_col0.z +
-			                   (gskOut.m_normal.y * aTb.m_col1.z + gskOut.m_normal.x * aTb.m_col2.z) +
-			                   aTb.m_translation.z;
-			cp->m_position.w = 0.0f;
-
-			cp->m_distance = dist - *(const hkReal*)&slot.m_util.m_shapeB;
-		}
+		setRotatedDir(result.m_util.m_contactOut->m_normal, aTb, normal);
+		const hkReal radiusB = result.m_util.m_shapeB2->getRadius();
+		hkContactPoint* contact = result.m_util.m_contactOut;
+		hkVector4 position;
+		setTransformedPos(position, aTb, gskOut.m_point);
+		contact->m_position = position;
+		result.m_util.m_contactOut->m_normal.w = (normal.w - radiusA) - radiusB;
 	}
 
-	tm = getThreadMemory();
-	tm->m_current = (uint8_t*)slots;
-	if (slots == (hkPenetrationSlot*)tm->m_preallocStart)
-		tm->releaseBlock(slots);
+	hkDeallocateStack(slots);
 	return HK_RESULT_OK;
 }
 
