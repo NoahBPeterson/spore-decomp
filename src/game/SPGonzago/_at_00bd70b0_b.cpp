@@ -107,7 +107,7 @@ struct Sim {
     int   FUN_00bd7ca0(int p2);
     void  FUN00bd7d10(int p2, float p3);
     void  FUN_00bd7f70(int* p2, float* p3);
-    bool  FUN_00bd7fc0(int p2);
+    bool  ReadyToBuy(int p2);
     bool  FUN_00bd7c60(int p1);
 
     // Partial retail prefix used by the upgrade-selection predicate.
@@ -174,7 +174,7 @@ void Sim::FUN_00bd7f70(int* p2, float* p3)
 }
 
 // @ 0x00bd7fc0 — predicate: selection matches and "needs upgrade" meter >= 100.
-bool Sim::FUN_00bd7fc0(int param_2)
+bool Sim::ReadyToBuy(int param_2)
 {
     int v = ((Fn_i_v)mpVtable[0x4c / 4])(this);
     if (param_2 == v)

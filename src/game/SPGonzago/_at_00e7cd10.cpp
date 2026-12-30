@@ -6,10 +6,9 @@
 #include "EA/UTFWin/CustomWinProc.h"
 
 extern char* gCellGame;                                  // 0x016b3c04  SP::cCellGame*
-struct cGridBlock;
+namespace SP { struct cLevelGrid; void GridPopulate(const cLevelGrid* grid, int a2); }   // 0x00e7c6c0
 
 void FUN_00e780a0(int handle, unsigned char flag, float a3, int a4);   // 0x00e780a0
-void FUN_00e7c6c0(cGridBlock* block, int a);                           // 0x00e7c6c0
 bool FUN_00e5cde0(SP::cSPCell* cell);                                  // 0x00e5cde0
 
 static __forceinline cObjectPool* CellPool() { return (cObjectPool*)(gCellGame + 0x1c); }
@@ -43,9 +42,9 @@ void sNormalizeOffscreenPopulation()
         }
     }
     it = First(GridPool());
-    cGridBlock* block;
-    while ((block = (cGridBlock*)GridPool()->Next(&it)) != 0)
-        FUN_00e7c6c0(block, 0);
+    cLevelGrid* block;
+    while ((block = (cLevelGrid*)GridPool()->Next(&it)) != 0)
+        GridPopulate(block, 0);
 }
 
 }  // namespace SP

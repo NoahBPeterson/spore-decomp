@@ -19,11 +19,12 @@ class hkAllCdPointCollector : public hkCdPointCollector /* +0x0 */ {
 
   // UNDECLARABLE (names hkArray, which no header defines): hkArray<hkRootCdPoint> & getHits(); // dev only
   void reset();                                                          // dev only
+  void sortPoints();                                                     // 0x010c2570
   hkAllCdPointCollector();                                               // dev only
   hkBool hasHit() const;                                                 // dev only
 
  public:  // data (retail offsets)
-  unsigned char m_hits[0x190] /* hkInplaceArray<hkRootCdPoint,8>: no hand template for hkInplaceArray */; // 0x010 relaid
+  __declspec(align(16)) unsigned char m_hits[0x190] /* hkInplaceArray<hkRootCdPoint,8>: no hand template for hkInplaceArray */; // 0x010 relaid
 };
 #pragma pack(pop)
 // sizeof(hkAllCdPointCollector) expected 0x1a0 (unverified)

@@ -1,7 +1,7 @@
-// Link-time stub for cGroupMovement::FUN_00db6ef0 0x00db6ef0 (tools/matching/ltcg.py): the vector's DoInsertValue (0x00bab900) copies the
+// Link-time stub for cGroupMovement::AddEntity 0x00db6ef0 (tools/matching/ltcg.py): the vector's DoInsertValue (0x00bab900) copies the
 // value it is given into the new storage and keeps no pointer to it; the map's FindOrAdd (0x00db5cf0) only reads its key.
 // Stub, not a decompilation.
-#pragma comment(linker, "/EXPORT:?FUN_00db6ef0@cGroupMovement_s00db_6e60@@QAEXPAVcLocomotiveObject_s00db_6e60@@@Z")
+#pragma comment(linker, "/EXPORT:?AddEntity@cGroupMovement_s00db_6e60@@QAEXPAVcLocomotiveObject_s00db_6e60@@@Z")
 #pragma comment(linker, "/EXPORT:?DoInsertValue@?$AutoRefVector@VcLocomotiveObject_s00db_6e60@@@@QAEXPAV?$AutoRefCount_s00db_6e60@VcLocomotiveObject_s00db_6e60@@@@ABV2@@Z")
 #pragma comment(linker, "/EXPORT:?FindOrAdd@cEntityInfoMap@@QAEPAVcEntityInfo@@ABQAVcLocomotiveObject_s00db_6e60@@@Z")
 

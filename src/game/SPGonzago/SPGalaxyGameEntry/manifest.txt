@@ -26,7 +26,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?IsIdle@cInterfaceState@@QAE_NXZ  00de0900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de0a90@cContentValidationSummarizer@@QAEPAXPAXE@Z  00de0a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de11a0@cGalaxyGameEntryImpl@@QAEXXZ  00de11a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de13d0@cGalaxyGameEntryImpl@@QAEXII@Z  00de13d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?HandleEditorLaunchButton@cGalaxyGameEntryImpl@@QAEXII@Z  00de13d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de1a90@SG@@QAEXH@Z  00de1a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de20e0@SG@@QAEXH@Z  00de20e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  _FUN_00de2350@8  00de2350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

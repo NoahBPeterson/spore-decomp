@@ -36,7 +36,7 @@ struct cSPCameraControllerSolarSystem {
     // members
     void FUN_010170e0();                               // 010170e0
     void FUN_01017170(float f);                        // 01017170 ret 4
-    void FUN_010171b0(float f);                        // 010171b0 ret 4
+    void PitchRotation(float f);                        // 010171b0 ret 4
     void FUN_01017200(void* out);                      // 01017200 ret 4
     u32  FUN_01017260();                               // 01017260
     void FUN_01017270(char b);                         // 01017270 ret 4

@@ -833,7 +833,7 @@ extern "C" void* __cdecl GetController_00675250(void) throw(...);        // 0x67
 extern "C" void* __cdecl Renderer_0067dd50(void) throw(...);        // 0x67dd50
 extern "C" void* __cdecl StatusDisplay(void) throw(...);        // 0x67de40
 struct C_00d20940 { int Get(); };                                              // SPGonzago/SmallFunctions.cpp
-struct cCamView { void FUN_00d272e0(); void FUN_00d26ed0(Vector3 const*, Vector4 const*, float, float, float); };                      // 0xd272e0  ToggleFreeCamera
+struct cCamView { void FUN_00d272e0(); void SetInitialCameraPositionOrientationAndPolarCoords(Vector3 const*, Vector4 const*, float, float, float); };                      // 0xd272e0  ToggleFreeCamera
 // 0xd20940: C_00d20940::Get                      // 0xd20940
 extern "C" void __fastcall SetFour(void*, float, float, float, float); // 0xb316d0
 struct cScenarioTutorials_s00ef_9e40;                      // 0xef9e40  cScenarioTutorials::Reset
@@ -4077,7 +4077,7 @@ extern "C" __declspec(noinline) void __cdecl FUN_00ef0cd0(void)
             t1060 = (int)((int)&v_l16);
             t1061 = (int)((int)&v_l28);
             t1062 = (int)(t1059);
-            ((cCamView*)(t1062))->FUN_00d26ed0((Vector3 const*)(t1061), (Vector4 const*)(t1060), (float)((float)0), (float)((float)0), (float)((float)0));
+            ((cCamView*)(t1062))->SetInitialCameraPositionOrientationAndPolarCoords((Vector3 const*)(t1061), (Vector4 const*)(t1060), (float)((float)0), (float)((float)0), (float)((float)0));
             t1066 = (int)(t1059);
             ((cCreatureCamera_s00d2_5ac0*)(t1066))->UpdateCamera((float)((float)(*(float*)g_013f6b68)));
             t1070 = (int)(t1059);

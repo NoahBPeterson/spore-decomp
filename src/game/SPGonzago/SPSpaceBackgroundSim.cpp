@@ -1286,7 +1286,7 @@ void InitBackgroundSimulator(void* pStar)
     ((n00bb5d80::cStarManager*)SP::StarManager())->FUN_00bb6700((n00bb5d80::cStarRecord*)pStar, (int)&planet);
     void* pEmpire = EmpireOfStar(pStar);
     SimState()->mnEmpireID = *(int*)((char*)pEmpire + 0x84);
-    ((cEmpire_s00c3_49e0*)pEmpire)->FUN_00c34e70((Obj_s00c3_49e0*)((PlanetWithRecord*)planet.mpObject)->mpRecord);
+    ((cEmpire_s00c3_49e0*)pEmpire)->AddPlanet((Obj_s00c3_49e0*)((PlanetWithRecord*)planet.mpObject)->mpRecord);
     ((cEmpire*)pEmpire)->SetHomePlanet((cRewardTierOwner*)((PlanetWithRecord*)planet.mpObject)->mpRecord);
     SimState()->mActivePlanet = planet;
     ((StarMgr*)SP::StarManager())->FUN_00bb3750((n00bb3750::GameObj*)pStar, (n00bb3750::cStarRecord**)SimState()->mActiveStar.AsPPTypeParam());

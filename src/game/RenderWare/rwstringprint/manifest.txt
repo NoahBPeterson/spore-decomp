@@ -21,3 +21,4 @@
 ../src/game/RenderWare/rwstringprint.cpp  ?VsnprintfCore@@YAHPADPBD0@Z  011e9a10  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/RenderWare/rwstringprint.cpp  ?Wrapper770@@YAHPADIZZ  011ea770  /O2 /MD /Gy /EHsc /TP /GS-
 ../src/game/RenderWare/rwstringprint.cpp  ?Wrapper790@@YAHPADIPBDZZ  011ea790  /O2 /MD /Gy /EHsc /TP /GS-
+../src/game/RenderWare/rwstringprint.cpp  ?ConvertfToA@@YAHPADNI@Z  011e8f10  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

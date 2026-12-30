@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00b53bc0  902  complete; symmetry-aware phantom query: hkBoxShape+hkConvexTranslateShape build, hkSimpleShapePhantom addPhantom, hkAllCdPointCollector query+sortPoints, per-point D961::Find/type-key scan, removePhantom + collector dealloc; size 1059 vs 1083; equiv UNSUPPORTED (0/400 valid inputs)
