@@ -91,3 +91,4 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?TickUFOBehaviorTree@cSPGameDataUFO@SP@@QAE_NMN@Z  00c38740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?TestFlag@cSPGameDataUFO@SP@@QBE_NW4eFlags@12@@Z  00c38990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?CollideWithObject@cUFOLocomotion_s0105d790@mig_s0105d790@@QAEXPAVcSpaceToolUFO_s0105d790@2@PAUcQueryObject_s0105d790@2@@Z  0105dc60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?TakeHit@cSPGameDataUFO_s00c3_cd60@SP@@UAEXMHHABUVector3_s00c3_cd60@@PAVcCombatant_s00c3_cd60@2@@Z  00c3cd60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
