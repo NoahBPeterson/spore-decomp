@@ -47,7 +47,7 @@ struct Vector3 : Vector3T {
 inline Vector3T operator+(const Vector3T& a, const Vector3T& b) { return Vector3T(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline Vector3T operator-(const Vector3T& a, const Vector3T& b) { return Vector3T(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3T operator-(const Vector3T& a) { return Vector3T(-a.x, -a.y, -a.z); }
-inline Vector3T operator*(const Vector3T& a, float s) { return Vector3T(a.x * s, a.y * s, a.z * s); }
+inline Vector3T operator*(const Vector3T& a, const float& s) { return Vector3T(a.x * s, a.y * s, a.z * s); }
 inline float Dot(const Vector3T& a, const Vector3T& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline float SquaredLength(const Vector3T& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 __forceinline float Length(const Vector3T& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -384,7 +384,8 @@ void SP::cUFOLocomotion::UpdatePlanetLocomotion(cLocomotionContext* pContext, un
     if (ufo->mUFOType == 0 && minAltitude < kNearbyMinAltitude) {
         float minDistSq = 3.402823466e+38F;
         cNearbyNoun* pNearest = NULL;
-        const tNounVector& nouns = NounManager()->GetGameDataVector(
+        cGameNounManager* pNounManager = NounManager();
+        const tNounVector& nouns = pNounManager->GetGameDataVector(
             (void*)GameDataTypeFn0, (void*)GameDataTypeFn1, (void*)GameDataTypeFn2,
             (void*)GameDataTypeFn3, &kNearbyNounTypeData)->mData;
         for (cNearbyNoun** it = nouns.begin(); it != nouns.end(); ++it) {
@@ -437,8 +438,7 @@ void SP::cUFOLocomotion::UpdatePlanetLocomotion(cLocomotionContext* pContext, un
             UpdateAltitude(ufo);
 
             // keep the horizontal position, take only the new altitude
-            float altitude = Length(ufo->mNextPosition);
-            ufo->mNextPosition = Normalized(oldPos) * altitude;
+            ufo->mNextPosition = Normalized(oldPos) * Length(ufo->mNextPosition);
             ufo->SetPosition(ufo->mNextPosition);
             return;
         }
