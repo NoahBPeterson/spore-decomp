@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write                # drops old credit caches (below)
   contents: read
   pull-requests: read
   pages: write
@@ -75,6 +76,20 @@ jobs:
             ${{ runner.temp }}/credit-facts.json
             ${{ runner.temp }}/burndown-cache.json
           key: site-credit-facts-${{ github.run_id }}
+      # one 39 MB cache a build filled GitHub's 10 GB, and then it drops the compilers' caches too. Only the newest is
+      # ever restored; the last ten stay for runs that are reading one. A few at a time: each delete is an API call,
+      # and the repository's hourly allowance is shared.
+      - name: Drop old credit caches
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for key in site-credit-facts- site-prs-; do
+            gh cache list --repo "$GITHUB_REPOSITORY" --key "$key" --ref refs/heads/main --sort created_at --order asc \
+              --limit 1000 --json id --jq '.[:-10] | .[:15] | .[].id' |
+              while read -r id; do gh cache delete "$id" --repo "$GITHUB_REPOSITORY" || true; done
+          done
       - name: PROGRESS.md (byte-exact counts by size band), served beside the pages
         run: |
           python3 -m pip install --quiet --break-system-packages pefile
