@@ -1598,4 +1598,3 @@ int Vsscanf16(wchar_t const * pString, wchar_t const * pFormat, char * arguments
     }
 }
 }  // namespace
-
