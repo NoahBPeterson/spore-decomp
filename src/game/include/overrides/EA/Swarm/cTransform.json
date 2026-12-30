@@ -5,6 +5,11 @@
         "decl": "void BackTransformPoint(rw::math::fpu::Vector3Template<float, 0> &) const",
         "replace": "__declspec(noalias) void BackTransformPoint(rw::math::fpu::Vector3Template<float, 0> &) const",
         "evidence": "0x004ff6d0 reads only its transform and changes only the point it is given; retail's 0x00f73c10 (TerrainHeightSampler::SampleNormal) keeps the point in the same stack slots across the call, which cl does only when it knows that the point's address does not escape"
+      },
+      {
+        "decl": "void PostTransformBy(EA::Swarm::cTransform const &)",
+        "replace": "__declspec(noalias) void PostTransformBy(EA::Swarm::cTransform const &)",
+        "evidence": "0x00a8a140 touches only its transform and the one it is given; retail's particle vertex writers 0x00aaf700, 0x00f5f7e0 and 0x00f7a710 keep values in registers across the call, which cl does only when it knows that the call changes no other memory"
       }
     ],
     "evidence": "declaration override only; layout is the PDB layout"
