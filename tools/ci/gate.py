@@ -6,7 +6,8 @@ For each manifest, every distinct (source, flags) is compiled once with tools/ma
 1.01 for /vc71), then every row must:
   - have a fingerprint,
   - not be an assembly transcription (tools/matching/asm_audit.py),
-  - match its fingerprint (size, relocations on masked offsets, hash of the masked bytes).
+  - match its fingerprint (size, relocations on masked offsets, hash of the masked bytes),
+  - use the strings, floats and tables retail uses (literals.py; tools/ci/known_literals.txt lists old exceptions).
 
 A row listed in --known (VA per line, default tools/ci/known_failures.txt: rows run_all.py counted byte-exact before the
 fingerprint check existed but that fail it) is reported without failing the check.  --keep FILE (VAs) requires each of
@@ -31,6 +32,7 @@ import asm_audit                # noqa: E402
 import fingerprint as F         # noqa: E402
 import ltcg                     # noqa: E402
 import targets as T             # noqa: E402
+import literals as L            # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "tools", "c2force"))
 import c2force as C2F           # noqa: E402
 
@@ -125,6 +127,7 @@ def main():
                       file=sys.stderr, flush=True)
     t1 = time.time()
     coffs, out, ok = {}, [], 0
+    lits, lit_known, lit_coff = L.load(), L.known(), (None, None)
     for src, sym, va, flags in rows:
         tb = []                     # names that claim another address than retail uses here (targets.py, #458)
         obj = objs.get((src, flags))
@@ -153,6 +156,14 @@ def main():
                     tb = T.describe(T.check(fps[va], obj, name, fps, src) or [])
                     if (src, va) in misnamed:
                         tb.append(misnamed[(src, va)])
+                if st == "PASS" and lits:
+                    if lit_coff[0] != obj:
+                        lit_coff = obj, T.Coff(obj)
+                    bad = [(at, ours) for at, ours in L.wrong(fps[va], lit_coff[1], name, lits)
+                           if (va, at) not in lit_known]
+                    if bad:
+                        st = "the bytes match, but not the data they use: " + "; ".join(
+                            "%s is not what retail has at 0x%08x" % (ours, at) for at, ours in bad[:4])
             asm = asm_audit.transcribed(os.path.join(ROOT, "match", src)).get("%08x" % va)
             if asm and st == "PASS":
                 st = "assembly transcription, not decompiled (%s)" % asm
