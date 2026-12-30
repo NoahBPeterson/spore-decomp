@@ -2030,7 +2030,7 @@ struct ByteVec {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
     }
-    void resize(unsigned n);            // 0x004c0410
+    __declspec(noalias) void resize(unsigned n);            // 0x004c0410: keeps no pointer to the vector
 };
 struct FactoryBase {
     void** vt;
