@@ -1,3 +1,6 @@
+#ifdef SP_AUDIO_COMMAND_UNWIND
+#pragma optimize("gt", on)
+#endif
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 // src/game/SPAudio/AudioSystem.cpp -- migrated from slice(s) s00e22860, s00a2f660, s00a2bfa0, s00a2af30, s00a290b0, s00a28120, s00a25c40, s00a17690, s00a26e10, s00a21130, s00a0f350, s00a32f20, s00a31f20, s00a31170, s00a30460, s00a2e650, s00a2d790, s00a2c6c0, s00a2a020, s00a24e10, s00a23360, s00a22220, s00a20060, s00432830 by tools/migrate/rewrite.py
@@ -421,7 +424,9 @@ struct AR {
 };
 // @ 0x00a22580  AR::operator= (out of line instance emitted by taking its address)
 AR& (AR::*g_arAssign)(const AR&) = &AR::operator=;
-struct RefBaseA22 {
+// The last destructor restores the shared base vtable at 0x013eb918.
+struct BaseA2 { virtual ~BaseA2() {} };
+struct RefBaseA22 : BaseA2 {
     virtual ~RefBaseA22() {}
     volatile long rc;
     RefBaseA22() { _InterlockedExchange(&rc, 0); }
@@ -15010,6 +15015,9 @@ bool cSystem::FUN_00a31dc0(uint32_t key, void* query)
     return added;
 }
 
+#ifdef SP_AUDIO_COMMAND_UNWIND
+#pragma code_seg(push, ".text$cmd")
+#endif
 // @ 0x00a31f20
 bool System_s00a3_1f20::DoCommandMainThread(EA::Audio::Command_s00a3_1f20* cmd)
 {
@@ -15073,8 +15081,48 @@ bool System_s00a3_1f20::DoCommandMainThread(EA::Audio::Command_s00a3_1f20* cmd)
     return true;
 }
 
+// @ 0x01218f10
+// VC9 groups both DoCommandMainThread message cleanups with the subscription map constructor.
+// The subscription map spans System offsets 0x1277b4 to 0x128ae0. Its
+// out-of-line constructor shares the command handler's unwind section.
+namespace FixedHash {
+template <>
+struct FixedHashMap<100, 40> : HashMap<HashTable<100, 40>, Allocator<100, 40> > {
+    enum { kBucketCount = 101 };
+    void* mBucketBuffer[kBucketCount + 1];
+    char mNodeBuffer[100 * 40];
+    char mUnknown[40 + (kBucketCount + 1) * sizeof(void*)];
+
+    FixedHashMap(const KeyHash& hash = KeyHash(), const KeyEqual& equal = KeyEqual());
+};
+
+template <>
+__forceinline HashTable<100, 40>::~HashTable()
+{
+    EaTable* subscriptions = (EaTable*)this;
+    subscriptions->FreeMiscNodes(subscriptions->mpBegin, subscriptions->mpEnd);
+    void** buckets = mpBucketArray;
+    mnElementCount = 0;
+    if (mnBucketCount > 1 && buckets != mAllocator.mpBucketBuffer) {
+        NodePool& pool = mAllocator.mPool;
+        if (buckets >= pool.mpBegin && buckets < pool.mpEnd) {
+            *buckets = pool.mpHead;
+            pool.mpHead = buckets;
+        } else
+            operator delete[](buckets);
+    }
+}
+
 // @ 0x00a32220 ??0?$FixedHashMap@$0GE@$0CI@$0GF@U?$HashTable@$0GE@$0CI@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
-template FixedHash::FixedHashMap<100, 40>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
+FixedHashMap<100, 40>::FixedHashMap(const KeyHash& hash, const KeyEqual& equal)
+    : HashMap<HashTable<100, 40>, Nodes>(GetPrevBucketCount(kBucketCount), hash, equal, Nodes(mNodeBuffer, mBucketBuffer))
+{
+    SetRehashPolicy(PrimeRehashPolicy(10000.0f));
+}
+} // namespace FixedHash
+#ifdef SP_AUDIO_COMMAND_UNWIND
+#pragma code_seg(pop)
+#endif
 
 struct HashTmpObj {
     uint32_t t0, t1;

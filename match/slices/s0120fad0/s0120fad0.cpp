@@ -44,8 +44,6 @@ void __cdecl FUN_01210630() {}
 void __cdecl FUN_01210960() {}
 // @ 0x01210980
 void __cdecl FUN_01210980() {}
-// @ 0x01210ad0
-void __cdecl FUN_01210ad0() {}
 // @ 0x01210ba0
 void __cdecl FUN_01210ba0() {}
 // @ 0x01210c40
