@@ -1541,7 +1541,7 @@ bool Sound2::Stop(int reason, bool force)
     } else {
     mStopReason = reason;
     mbHardStop = (mbHardStop || force) ? 1 : 0;
-    if (!mbHardStop && reason == 2 && (mFlags & 0x10)) {
+    if (!mbHardStop && reason == EA::Audio::Sound::kStopReasonRequested && (mFlags & 0x10)) {
         bool keepPlaying = false;
         if ((&mConfiguration)->GetPropertyAsBool(0xaeb34f7, &keepPlaying) && keepPlaying && !mbPauseOnLowGain)
             return true;
@@ -1549,7 +1549,7 @@ bool Sound2::Stop(int reason, bool force)
     mFlags |= 0x280;
     Stop_00a1bba0::System* const system = (Stop_00a1bba0::System*)GetSystemAT();
     if (system) {
-        if (mStopReason == 0 && mbLoopPlaylist) {
+        if (mStopReason == EA::Audio::Sound::kStopReasonCompleted && mbLoopPlaylist) {
             system->RemoveSound(this);
             system->RemoveMixable(this);
             mFlags &= ~0x2000u;
@@ -1557,7 +1557,7 @@ bool Sound2::Stop(int reason, bool force)
             if (system->StartSound(mSoundId, mInstanceId, Stop_00a1bba0::GetConfiguration(this), mPosition, &next))
                 next->Start(0.0);
         }
-        if (mStopReason != 0 || !mbLoopPlaylist)
+        if (mStopReason != EA::Audio::Sound::kStopReasonCompleted || !mbLoopPlaylist)
             system->PostEvent(0x3a129e8, mInstanceId, 0, 0, 0);
     }
     if ((mFlags & 0x10) && !Paused(0xffffffffu, 1)) {

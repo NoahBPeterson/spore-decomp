@@ -1306,7 +1306,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
             RKey key;
             key.lo = -1; key.hi = -1;
             VC(mp168, 0xdc, FnQDC, &key);
-            ((cViewer*)viewer)->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
+            viewer->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
         }
     } else if ((unsigned char)(kind - 2) <= 3) {
         int n = kind - 2;
@@ -1314,9 +1314,9 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
             RKey key;
             key.lo = -1; key.hi = -1;
             VC(mp168, 0xa8, FnQA8, n, &key, 1);
-            ((cViewer*)viewer)->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
+            viewer->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
             if (filter->mKindSeen[n] == 0) {
-                ((cViewer*)viewer)->Clear(1);
+                viewer->Clear(1);
                 filter->mKindSeen[n] = 1;
             }
         }
@@ -1329,7 +1329,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
             if (defIdx != 0xffff)
                 key = f1->mKeys[defIdx];
             if (VC(mp164, 0x18, FnRes18, key.lo, key.hi))
-                ((cViewer*)viewer)->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
+                viewer->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
         }
     } else {
         uint16_t k16 = kind;
@@ -1344,16 +1344,16 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
             RKey* ent = &filter->mKeys[node->mIdx];
             if (VC(mp164, 0x18, FnRes18, ent->lo, ent->hi)) {
                 _ReadWriteBarrier();
-                ((cViewer*)viewer)->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(filter->mKeys[node->mIdx]), true);
+                viewer->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(filter->mKeys[node->mIdx]), true);
                 if (FilterFlags(filter)[node->mIdx] == 0) {
-                    ((cViewer*)viewer)->Clear(1);
+                    viewer->Clear(1);
                     FilterFlags(filter)[node->mIdx] = 1;
                 }
             }
         }
     }
 
-    if (!((cViewer*)viewer)->BeginUpdate())
+    if (!viewer->BeginUpdate())
         return;
 
     BeginThumbRenderPass();
@@ -1478,7 +1478,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
     }
 
     SetupState(st, 2, mColor, mAlpha);
-    ((cViewer*)viewer)->EndUpdate();
+    viewer->EndUpdate();
 }
 #undef VC
 #undef VC0

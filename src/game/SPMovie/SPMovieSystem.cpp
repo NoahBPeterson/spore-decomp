@@ -41,8 +41,40 @@ using EA::ArgScript::cArgumentSpec;
 struct ResKey;
 bool SPKeyFromName(ResKey*, char const*, unsigned int, unsigned int);  // 0x0068d5a0
 void operator delete[](void*);  // 0x00f47380
+// Current video renderable. The decoder tracks its frame number at +0x34.
+struct MovieStreamInfo {
+    char mPad00[0x34];
+    int  mFrameCount;            // +0x34
+};
+struct ICoreAllocator;
 namespace rw { namespace movie {
-struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
+class MoviePlayer {  // defined in SPMovie/movieplayer.cpp
+public:
+    char mPad00[0xac];
+    unsigned int mWidth;                                                                      // +0xac
+    unsigned int mHeight;                                                                     // +0xb0
+    unsigned int mTotalFrames;                   // +0xb4
+    MovieStreamInfo* mpStreamInfo;               // +0xb8
+    char mPadBc[0xf0 - 0xbc];
+    float mFrameRate;                            // +0xf0
+
+    unsigned FrameCount() const { return mpStreamInfo ? mpStreamInfo->mFrameCount : 0; }
+    MoviePlayer* Ctor(ICoreAllocator* allocator);                                             // 0x00fca720
+    void SetStreamerParseFunc(void* func);                                                    // 0x00fca950
+    void SetStreamerVideoFilterFunc(void* func);                                              // 0x00fca970
+    void SetStreamerAudioFilterFunc(void* func);                                              // 0x00fca990
+    void SetDataCallback(void* callback);                                                     // 0x00fca9b0
+    void SetVideoFilter(void* filter);                                                        // 0x00fca9d0
+    void SetAudioCallback(void* callback);                                                    // 0x00fca9f0
+    void SetStreamerSubtitleFilter(void* filter);                                             // 0x00fcaa10
+    void SetAudioStreamFilter(void* filter);                                                  // 0x00fcaa40
+    int  ConfigureVideo(const char* path, unsigned int offsetLo, unsigned int offsetHi,
+                        unsigned int sizeLo, unsigned int sizeHi);                        // 0x00fcaa70
+    void OpenFiles(unsigned int bufferSize, int flags);                                       // 0x00fcab70
+    void SetVideoPositionX(float x);                                                          // 0x00fcb150
+    void SetVideoPositionY(float y);                                                          // 0x00fcb180
+    void SetVideoScaleX(float scale);                                                         // 0x00fcb1b0
+    void SetVideoScaleY(float scale);                                                         // 0x00fcb1e0
     void Decode();  // 0x00fcb490
     void Tick();  // 0x00fcb6e0
     void TickReverse();  // 0x00fcb710
@@ -205,28 +237,10 @@ void EAMutex_ctor(void* p, int, int);              // 0x009222a0
 void EAMutex_dtor(void* p);                        // 0x00922130
 void EAMutex_Lock(void* p, void* tag);             // 0x009221b0
 void EAMutex_Unlock(void* p);                      // 0x00922270
-// The movie stream header the player keeps at +0xb8.
-struct MovieStreamInfo {
-    char mPad00[0x34];
-    int  mFrameCount;            // +0x34
-};
+// Existing global playback entry points. CanPlay is defined in SmallFunctions.cpp.
 struct MoviePlayer {
-    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0;
-    virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0;
-    virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0;
-    virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
-    virtual void v30() = 0; virtual void v34() = 0;
-    virtual bool IsPlaying() = 0;                      // +0x38
-    virtual void v3c() = 0;
     bool CanPlay();                                    // 0x00fcb470
     void Render();                                     // 0x00fcb5e0
-    void Kill();                                       // 0x00fcb740
-    void Shutdown();                                   // 0x00fcb860
-
-    char             mPad04[0xb4];
-    MovieStreamInfo* mpStreamInfo;                      // +0xb8
-    char             mPadBc[0x34];
-    float            mFrameRate;                        // +0xf0
 };
 // cMovieSystem's bases and members; each base and member restores or releases itself in the destructor.
 class cMovieSystem;
@@ -236,10 +250,10 @@ struct MovieLayer : MovieLayerRoot { MovieLayer() {} };
 struct MovieHandlerBase { virtual void v00(); MovieHandlerBase() {} ~MovieHandlerBase() {} };
 struct MovieFlag { bool mbValue; MovieFlag() : mbValue(false) {} };
 struct MoviePlayerPtr {
-    MoviePlayer* mpObject;
+    rw::movie::MoviePlayer* mpObject;
     MoviePlayerPtr() : mpObject(0) {}
-    MoviePlayer* operator->() const { return mpObject; }
-    operator MoviePlayer*() const { return mpObject; }
+    rw::movie::MoviePlayer* operator->() const { return mpObject; }
+    operator MoviePlayer*() const { return reinterpret_cast<MoviePlayer*>(mpObject); }
 };
 struct MovieEncoderPtr {
     IVideoOps* mpObject;
@@ -406,7 +420,6 @@ struct IAudioEncoderSink {
     virtual void v30() = 0; virtual void v34() = 0;
     virtual void Submit(AudioPacketDesc* desc) = 0;   // +0x38
 };
-namespace rw { namespace movie { class MoviePlayer; } }
 class cMovieSystem_s00fd_8190 {
 public:
     void* mBases[3];            // +0x00
@@ -775,14 +788,6 @@ struct MovieColor_00fd7260 {                   // RwRGBARealTag
     MovieColor_00fd7260(float r, float g, float b, float a) : red(r), green(g), blue(b), alpha(a) {}
 };
 struct MovieMaterial_00fd7260 { void* mShader; rw::graphics::EmbeddedState* mState; };
-struct MoviePlayerView_00fd7260 {
-    char             pad00[0xb4];
-    unsigned int     mTotalFrames;             // +0xb4
-    MovieStreamInfo* mpStreamInfo;             // +0xb8
-    char             padbc[0xf0 - 0xbc];
-    float            mFrameRate;               // +0xf0
-    unsigned FrameCount() const { return mpStreamInfo ? mpStreamInfo->mFrameCount : 0; }
-};
 // The movie system as its layer interface sees it: every offset is 4 less than in cMovieSystem.
 struct MovieLayer_00fd7260 {
     char             pad00[0xc];
@@ -826,13 +831,13 @@ void MovieLayer_00fd7260::DrawLayer(int flags, int layer, SP::cViewer** viewers,
             MsgServer()->PostMsg(0x49731a9, 0, 0);
         }
         if (!mPlayer->CanPlay()) {
-            ((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->Decode();
+            ((rw::movie::MoviePlayer*)mPlayer)->Decode();
             MovieColor_00fd7260 color(1.0f, 1.0f, 1.0f, 1.0f);
             if (mFadeInTime > 0.0f)
                 color.alpha = SseClamp01(mTime / mFadeInTime);
             const float fadeOut = mFadeOutTime;
             if (fadeOut > 0.0f) {
-                const MoviePlayerView_00fd7260* const player = (const MoviePlayerView_00fd7260*)mPlayer;
+                const rw::movie::MoviePlayer* const player = reinterpret_cast<const rw::movie::MoviePlayer*>(mPlayer);
                 const unsigned total = player->mTotalFrames;
                 color.alpha *= SseClamp01((float)(total - player->FrameCount() - 1) / player->mFrameRate / fadeOut);
             }
@@ -877,18 +882,18 @@ char cMovieSystem::OnMovieMsg(int msg, int)
     case 0x1ee1008:
     case 0x1ee100f:
     case 0x44edd9a: {
-        MoviePlayer* pl = (MoviePlayer*)mSlots[2];
+        rw::movie::MoviePlayer* pl = static_cast<rw::movie::MoviePlayer*>(mSlots[2]);
         if (pl != 0 && !mField324.mField325) {
-            ((rw::movie::MoviePlayer_s00fc_b210*)pl)->Tick();
+            pl->Tick();
             mField324.mField325 = 1;
         }
         return 1;
     }
     case 0x1ee100e:
     case 0x44edd9c: {
-        MoviePlayer* pl = (MoviePlayer*)mSlots[2];
+        rw::movie::MoviePlayer* pl = static_cast<rw::movie::MoviePlayer*>(mSlots[2]);
         if (pl != 0 && mField324.mField325) {
-            ((rw::movie::MoviePlayer_s00fc_b210*)pl)->TickReverse();
+            pl->TickReverse();
             mField324.mField325 = 0;
         }
         return 1;
@@ -1059,9 +1064,9 @@ bool cMovieSystem::StopMovie()
             Renderer_0067dd50()->ShowHudMessage(0x1b);
         if (mFlag20.mbValue && GetSystemAT() != 0)
             FUN_011330f0();
-        ((rw::movie::MoviePlayer_s00fc_b210*)mPlayer.mpObject)->Shutdown();
-        if (MoviePlayer* pl = mPlayer) {
-            ((rw::movie::MoviePlayer_s00fc_b210*)pl)->Release();
+        mPlayer->Shutdown();
+        if (rw::movie::MoviePlayer* pl = mPlayer.mpObject) {
+            pl->Release();
             operator delete[](pl);
         }
         mPlayer.mpObject = 0;
@@ -1363,7 +1368,6 @@ uint8_t FUN_00fc8330(uint32_t* p);                                              
 bool IsMChunk(const char* tag);                                                               // 0x00fc8620
 unsigned __cdecl AVIStreamerParseFunc(unsigned* data, unsigned size, unsigned a2, unsigned a3,
                                       bool (__cdecl* cb)(unsigned*, unsigned), unsigned ctx, unsigned* out);  // 0x00fc81f0
-struct ICoreAllocator;
 namespace EA { namespace UTFWinControls { class IWinText; } }
 template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
 EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* p);   // 0x00b5f950
@@ -1373,28 +1377,7 @@ struct ChunkTracker;
 int  ValidateChunk(const int* header, unsigned int size, unsigned int type, ChunkTracker* tracker,
                    bool (*callback)(const int*, void*), void* context, unsigned int* consumed);   // 0x00fc85b0
 bool IsSCChunk(const char* data);                                                             // 0x00fc8640
-class MoviePlayer {  // defined in SPMovie/movieplayer.cpp
-public:
-    char mPad00[0xac];
-    unsigned int mWidth;                                                                      // +0xac
-    unsigned int mHeight;                                                                     // +0xb0
-    MoviePlayer* Ctor(ICoreAllocator* allocator);                                             // 0x00fca720
-    void SetStreamerParseFunc(void* func);                                                    // 0x00fca950
-    void SetStreamerVideoFilterFunc(void* func);                                              // 0x00fca970
-    void SetStreamerAudioFilterFunc(void* func);                                              // 0x00fca990
-    void SetDataCallback(void* callback);                                                     // 0x00fca9b0
-    void SetVideoFilter(void* filter);                                                        // 0x00fca9d0
-    void SetAudioCallback(void* callback);                                                    // 0x00fca9f0
-    void SetStreamerSubtitleFilter(void* filter);                                             // 0x00fcaa10
-    void SetAudioStreamFilter(void* filter);                                                  // 0x00fcaa40
-    int  ConfigureVideo(const char* path, unsigned int sizeLo, unsigned int sizeHi,
-                        unsigned int offsetLo, unsigned int offsetHi);                        // 0x00fcaa70
-    void OpenFiles(unsigned int bufferSize, int flags);                                       // 0x00fcab70
-    void SetVideoPositionX(float x);                                                          // 0x00fcb150
-    void SetVideoPositionY(float y);                                                          // 0x00fcb180
-    void SetVideoScaleX(float scale);                                                         // 0x00fcb1b0
-    void SetVideoScaleY(float scale);                                                         // 0x00fcb1e0
-}; } }
+} }
 struct MovieInfo_fd87c0 { int mWidth, mHeight, mPad, mCompressed; };
 struct IMovieRecord_fd87c0 {
     virtual void v00(); virtual void v04(); virtual void v08();
@@ -1480,21 +1463,21 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int movieKey, int* pParams)
 
     const char* const path = mPath[0];
     if ((mPlayer->*(int (rw::movie::MoviePlayer::*)(const char*, __int64, __int64))&rw::movie::MoviePlayer::ConfigureVideo)(path, width, height) != 0) {
-        ((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->Shutdown();
+        mPlayer->Shutdown();
         rw::movie::MoviePlayer* const player = mPlayer;
         if (player) {
-            ((rw::movie::MoviePlayer_s00fc_b210*)player)->Release();
+            player->Release();
             operator delete[](player);
         }
         mPlayer = 0;
         return false;
     }
     mPlayer->OpenFiles(0x400000, 0);
-    if (!((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->PreparePlayer(1)) {
-        ((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->Shutdown();
+    if (!mPlayer->PreparePlayer(1)) {
+        mPlayer->Shutdown();
         rw::movie::MoviePlayer* const player = mPlayer;
         if (player) {
-            ((rw::movie::MoviePlayer_s00fc_b210*)player)->Release();
+            player->Release();
             operator delete[](player);
         }
         mPlayer = 0;
@@ -1590,12 +1573,12 @@ void cMovieCheat::Execute(EA::ArgScript::cArguments* arguments)
         mpOwner->Resume();
     } else {
         if (mpOwner->IsRecording()) {
-            Output_00841000((EA::ArgScript::cIParser*)mParser, "Stopped recording %ls", mpOwner->GetRecordName());
+            Output_00841000((EA::ArgScript::cIParser*)mParser, "Stopped recording movie '%ls'\n", mpOwner->GetRecordName());
             mpOwner->StopRecording();
         }
         if (mpOwner->IsPlaying()) {
             mpOwner->Stop();
-            Output_00841000((EA::ArgScript::cIParser*)mParser, "Stopped playing movie");
+            Output_00841000((EA::ArgScript::cIParser*)mParser, "Stopped playing movie\n");
         }
         if (mpRecordName) {
             mState.mFieldF5 = IsOptionOn(mSpec, 5);
@@ -1603,7 +1586,7 @@ void cMovieCheat::Execute(EA::ArgScript::cArguments* arguments)
             MovieKey key;
             SPKeyFromName((ResKey*)&key, mpRecordName, 0, 0);
             if (!mpOwner->Play(key, mState))
-                Output_00841000((EA::ArgScript::cIParser*)mParser, "couldn't start movie");
+                Output_00841000((EA::ArgScript::cIParser*)mParser, "couldn't start movie\n");
         }
     }
 }
