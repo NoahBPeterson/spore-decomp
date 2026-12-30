@@ -26,15 +26,36 @@ struct Vector3 {
     float x, y, z;
 
     Vector3() {}
+    void Set(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
     Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3 operator-(const Vector3& b) const { return Vector3(x - b.x, y - b.y, z - b.z); }
+    Vector3 operator+(const Vector3& b) const { return Vector3(x + b.x, y + b.y, z + b.z); }
+    Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
     float SquaredLength() const { return x * x + y * y + z * z; }
 };
+__forceinline float DistanceSquared(const Vector3& a, const Vector3& b)
+{
+    return (a - b).SquaredLength();
+}
 struct Quaternion {
     float x, y, z, w;
+
+    Quaternion() {}
+    Quaternion(const Quaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
 };
 struct Matrix3 {
-    float m[9];
+    Vector3 xAxis, yAxis, zAxis;
+
+    Matrix3() {}
+    Matrix3(const Vector3& x, const Vector3& y, const Vector3& z) : xAxis(x), yAxis(y), zAxis(z) {}
+
+    Vector3 Transform(const Vector3& v) const
+    {
+        return Vector3(xAxis.x * v.x + yAxis.x * v.y + zAxis.x * v.z,
+                       xAxis.y * v.x + yAxis.y * v.y + zAxis.y * v.z,
+                       xAxis.z * v.x + yAxis.z * v.y + zAxis.z * v.z);
+    }
 };
 
 extern Vector3 g_Vector3Zero;      // 0x0167A548
@@ -42,9 +63,30 @@ extern Vector3 g_Vector3Up;        // 0x0167A600
 extern float g_DegToRad;           // 0x0167A5FC
 extern uint32_t g_InvalidModeID;   // 0x015663EC
 
-bool Vector3_NotEqual(const Vector3* a, const Vector3* b);              // 0x0041DD30
-bool Vector3Equal(const Vector3* a, const Vector3* b);                  // 0x004232C0
-Matrix3 Matrix3FromQuaternion(const Quaternion& q);                     // 0x004A9B40
+inline __declspec(noinline) bool Vector3_NotEqual(const Vector3* a, const Vector3* b)
+{
+    return !(a->x == b->x && a->y == b->y && a->z == b->z);
+}             // 0x0041DD30
+inline __declspec(noinline) bool Vector3Equal(const Vector3* a, const Vector3* b)
+{
+    return a->x == b->x && a->y == b->y && a->z == b->z;
+}
+                 // 0x004232C0
+inline __declspec(noinline) Matrix3 Matrix3FromQuaternion(const Quaternion& q)
+{
+    float xx = q.x * q.x;
+    float yy = q.y * q.y;
+    float zz = q.z * q.z;
+    float xy = q.x * q.y;
+    float xz = q.x * q.z;
+    float yz = q.y * q.z;
+    float wx = q.w * q.x;
+    float wy = q.w * q.y;
+    float wz = q.w * q.z;
+    return Matrix3(Vector3(1.0f - (yy + zz) * 2.0f, (xy + wz) * 2.0f, (xz - wy) * 2.0f),
+                   Vector3((xy - wz) * 2.0f, 1.0f - (xx + zz) * 2.0f, (yz + wx) * 2.0f),
+                   Vector3((xz + wy) * 2.0f, (yz - wx) * 2.0f, 1.0f - (xx + yy) * 2.0f));
+}                    // 0x004A9B40
 Quaternion QuaternionFromMatrix33(const Matrix3& m, float eps);         // 0x00472B80
 Vector3 RotateVectorByQuaternion(const Vector3& v, const Quaternion& q);// 0x0059AED0
 uint32_t SPIDFromName(const char* name);                                // 0x00571CF0
@@ -71,12 +113,13 @@ struct cTransform {
     float mScale;          // +0x10
     Matrix3 mRotation;     // +0x14
 
-    cTransform();                                    // 0x00434040
-    void SetOffset(const Vector3& v);                // 0x00571D40 (out of line here)
-    void PreRotateX(float radians);                  // 0x005A2D90
-    void RotateZ(float radians);                     // 0x007D1AC0
-    void RotateY(float radians);                     // 0x006B9050
+    __declspec(noalias) cTransform();                                    // 0x00434040
+    __declspec(noalias) void SetOffset(const Vector3& v);                // 0x00571D40 (out of line here)
+    __declspec(noalias) void PreRotateX(float radians);                  // 0x005A2D90
+    __declspec(noalias) void RotateZ(float radians);                     // 0x007D1AC0
+    __declspec(noalias) void RotateY(float radians);                     // 0x006B9050
 
+    Vector3 GetOffset() const { return mOffset; }
     void SetOffsetInline(const Vector3& v) { mOffset = v; mFlags |= 4; mChanges++; }
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mChanges++; }
     void AddOffset(const Vector3& v)
@@ -97,15 +140,11 @@ struct Transform {
     float mScale;          // +0x10
     Matrix3 mRotation;     // +0x14 (row 1 at +0x20)
 
-    Transform();                                     // 0x00409930
+    __declspec(noalias) Transform();                                     // 0x00409930
     void SetRotation(const Matrix3& m) { mRotation = m; }
-    Vector3 GetRow1() const
+    const Vector3& GetRow1() const
     {
-        Vector3 r;
-        r.x = mRotation.m[3];
-        r.y = mRotation.m[4];
-        r.z = mRotation.m[5];
-        return r;
+        return mRotation.yAxis;
     }
 };
 
@@ -331,6 +370,7 @@ public:
     uint32_t pad50;
     bool mbModal;            // +0x54
 
+    void SetCaption(const wchar_t* text) { mpTextWindow->SetCaption(text); }
     void SetText(const wchar_t* text);                               // 0x00AD7610
     void Show(bool show);                                            // 0x00AD7640
     void ShowTimed(const wchar_t* text, float duration, int a, int b, float fade); // 0x00AD7670
@@ -385,6 +425,13 @@ public:
     float GetFOV();                                                  // 0x007C4050
 };
 
+struct PathVector {
+    Vector3* mpBegin;
+    Vector3* mpEnd;
+    const Vector3* begin() const { return mpBegin; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
 // The camera description of a cinematic state (RefCountTemplate + IRefCount at +8).
 struct cCameraData {
     char pad0[0x0C];
@@ -415,14 +462,19 @@ struct cCameraData {
     float mFar;            // +0x64
     uint16_t mTransformFlags; // +0x68
     char pad6a[2];
-    Vector3* mPathBegin;   // +0x6C
-    Vector3* mPathEnd;     // +0x70
+    PathVector mPath;      // +0x6C
 };
 
 struct CameraDataPtr {
     cCameraData* mpObject;
     CameraDataPtr& operator=(cCameraData* p);                        // 0x00AD7320
     cCameraData* operator->() const { return mpObject; }
+};
+
+template <class T> struct AutoRefCount {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
 };
 
 class cPropertyTarget {
@@ -532,6 +584,8 @@ struct ActionDataVector {
     ActionDataPtr* mpEnd;
     ActionDataPtr* mpCapacity;
     uint32_t mAllocator[2];
+    ActionDataPtr* begin() { return mpBegin; }
+    ActionDataPtr* end() { return mpEnd; }
     void push_back(const ActionDataPtr& p);                          // 0x00ADE190
     void erase(ActionDataPtr* first, ActionDataPtr* last);           // 0x0103C4F0
 };
@@ -584,6 +638,7 @@ struct SoundEntry {
 struct SoundIterator {
     SoundNode* mpNode;
     SoundNode** mpBucket;
+    SoundIterator(const SoundIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
 };
 struct SoundInsertResult {   // retail returns it through a hidden pointer, so the type is not plain data
     SoundNode* mpNode;
@@ -596,9 +651,9 @@ struct SoundMap {
     uint32_t mnBucketCount;      // +0x08
     uint32_t mnElementCount;
     uint32_t mData[4];
-    SoundIterator find(const uint32_t& key);                         // 0x00685F30
-    SoundIterator erase(SoundIterator it);                           // 0x006859B0
-    SoundInsertResult FUN_00adb470(const SoundEntry& v);             // 0x00ADB470
+    __declspec(noalias) SoundIterator find(const uint32_t& key);                         // 0x00685F30
+    __declspec(noalias) SoundIterator erase(SoundIterator it);                           // 0x006859B0
+    __declspec(noalias) SoundInsertResult FUN_00adb470(const SoundEntry& v);             // 0x00ADB470
     SoundNode* end_node() const { return mpBucketArray[mnBucketCount]; }
 };
 
@@ -638,8 +693,8 @@ public:
     bool mForceStateSwitch;          // +0x3C
     bool mSkipRequested;             // +0x3D
     char pad3e[2];
-    cViewer* mViewerCopy;            // +0x40
-    cSPTutorialText* mTextPanel;     // +0x44
+    AutoRefCount<cViewer> mViewerCopy;            // +0x40
+    AutoRefCount<cSPTutorialText> mTextPanel;     // +0x44
     char pad48[0x7C - 0x48];
     ActionDataVector mActionDataList;   // +0x7C
     EffectMap mWaitEffects;          // +0x90
@@ -647,8 +702,8 @@ public:
     EffectMap mPersistingEffects;    // +0xD0
     SoundMap mSounds;                // +0xF0
     char pad110[0x13C - 0x110];
-    cPropertyTarget* mCameraProperties; // +0x13C
-    cCameraManager* mCameraManager;  // +0x140
+    AutoRefCount<cPropertyTarget> mCameraProperties; // +0x13C
+    AutoRefCount<cCameraManager> mCameraManager;  // +0x140
     char pad144[0x14C - 0x144];
     uint32_t mNextState;             // +0x14C
     uint32_t mExitState;             // +0x150
@@ -660,7 +715,7 @@ public:
     char pad15f;
     int mGamePausedStatus;           // +0x160
     char pad164[4];
-    cGameCinematicsCameraController* mController; // +0x168
+    AutoRefCount<cGameCinematicsCameraController> mController; // +0x168
     CameraDataPtr mCameraData;       // +0x16C
     char pad170;
     bool mb171;                      // +0x171
@@ -681,7 +736,7 @@ public:
     bool GetReferencedStringData(uint32_t id, cStringKey* out);      // 0x00ADB3D0
     void GetCameraOffsets(Vector3* offset, Quaternion* orientation,
                           float* scale, float* radius, float* height); // 0x00ADBCA0
-    void SetCameraTransform(const cTransform& t, uint16_t flags);    // 0x00AD89B0
+    __declspec(noalias) void SetCameraTransform(const cTransform& t, uint16_t flags);    // 0x00AD89B0
     void StartPauseEffect(uint32_t effectID);                        // 0x00AD8F20
     void StopPauseEffect();                                          // 0x00AD7D60
     void Skip();                                                     // 0x00ADFFD0
@@ -711,11 +766,11 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
         if (state == 0xc51a136a)
             return false;
         if (mNextState != 0 && state != mNextState) {
-            if (controller == (uint32_t)mCameraManager)
+            if (controller == (uint32_t)mCameraManager.mpObject)
                 mStatus = 2;
             return true;
         }
-        if (controller == (uint32_t)mCameraManager) {
+        if (controller == (uint32_t)mCameraManager.mpObject) {
             mStatus = 0;
             SP::MessageServer()->PostMessage(0x604c6f4, 0, 0);
         }
@@ -772,31 +827,21 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
                 Matrix3 rotation;
                 rotation = Matrix3FromQuaternion(orientation);
 
-                float ox = effectData->mOffset.x;
-                float oy = effectData->mOffset.y;
-                float oz = effectData->mOffset.z;
+                Vector3 offset = effectData->mOffset;
                 if (effectData->mbUseRadius && mCameraData->mbScaleByHeight)
-                    oz *= (radius > height) ? radius : height;
+                    offset.z *= (radius > height) ? radius : height;
                 else if (effectData->mbUseRadius)
-                    oz *= radius;
+                    offset.z *= radius;
                 else if (effectData->mbUseHeight)
-                    oz *= height;
+                    offset.z *= height;
 
-                ox += effectData->mExtraOffset.x;
-                oy += effectData->mExtraOffset.y;
-                oz += effectData->mExtraOffset.z;
-
-                Vector3 p;
-                p.x = ox * rotation.m[0] + oy * rotation.m[3] + oz * rotation.m[6] + position.x;
-                p.y = ox * rotation.m[1] + oy * rotation.m[4] + oz * rotation.m[7] + position.y;
-                p.z = ox * rotation.m[2] + oy * rotation.m[5] + oz * rotation.m[8] + position.z;
+                Vector3 p = rotation.Transform(offset + effectData->mExtraOffset) + position;
                 xform.SetOffsetInline(p);
                 xform.SetRotation(rotation);
 
                 if (effectData->mbPinToSurface) {
-                    xform.SetOffset(SP::PlanetModel()->GetSurfacePoint(p, 0));
-                    Vector3 surface = xform.mOffset;
-                    xform.SetRotation(Matrix3FromQuaternion(SP::PlanetModel()->BuildSurfaceOrientation(surface)));
+                    xform.SetOffset(SP::PlanetModel()->GetSurfacePoint(xform.GetOffset(), 0));
+                    xform.SetRotation(Matrix3FromQuaternion(SP::PlanetModel()->BuildSurfaceOrientation(xform.GetOffset())));
                 }
 
                 effectData->mEffect.mpObject->SetTransform(xform);
@@ -878,16 +923,16 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
                 mController->SetOrientationArg(QuaternionFromMatrix33(viewer.mRotation, 0.0f));
                 mController->SetDistance(0.0f);
                 mController->Apply();
-                mCameraData->mFOV = mViewerCopy->GetFOV() * 0.017453292f;
+                float viewerFOV = mViewerCopy->GetFOV() * 0.017453292f;
+                mCameraData->mFOV = viewerFOV;
                 break;
             }
 
             xform.AddOffset(offset);
-            uint32_t mode = mCameraData->mMode;
-            if (mCameraData->mbUseRadius && (mode == 4 || mode == 1)) {
+            if (mCameraData->mbUseRadius && (mCameraData->mMode == 4 || mCameraData->mMode == 1)) {
                 mController->mb109 = true;
                 mController->SetOrientation(orientation);
-            } else if (mCameraData->mbUseHeight && (mode == 4 || mode == 1)) {
+            } else if (mCameraData->mbUseHeight && (mCameraData->mMode == 4 || mCameraData->mMode == 1)) {
                 mController->mb109 = true;
                 orientation = SP::PlanetModel()->GetOrientation(offset, orientation);
                 mController->SetOrientation(orientation);
@@ -938,8 +983,7 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
             Transform t;
             t.SetRotation(Matrix3FromQuaternion(orientation));
             mController->SetUp(t.GetRow1());
-            mController->SetPath(mCameraData->mPathBegin,
-                                 (int)(mCameraData->mPathEnd - mCameraData->mPathBegin),
+            mController->SetPath(mCameraData->mPath.begin(), mCameraData->mPath.size(),
                                  g_Vector3Zero);
             mController->mb109 = false;
             xform.AddOffset(offset);
@@ -967,7 +1011,7 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
         cSPTutorialText* panel = mTextPanel;
         panel->mpTextWindow->SetFlag(1, true);
         panel->mpButtonWindow->SetFlag(1, false);
-        mTextPanel->mpTextWindow->SetCaption(text.GetText());
+        mTextPanel->SetCaption(text.GetText());
         return true;
     }
 
@@ -1010,8 +1054,9 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x445f6e8: {
         uint32_t waitType = msg->mParams[0].u;
+        float waitSecs = msg->mParams[1].f;
         mWaiting = true;
-        mWaitSecs = msg->mParams[1].f;
+        mWaitSecs = waitSecs;
         if (waitType == 1 || waitType == 2 || waitType == 3) {
             mWaitingForContinue = true;
             mWaitingForButton = false;
@@ -1039,7 +1084,8 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x4470a41: {
         cActionData* action = msg->mParams[0].p ? (cActionData*)((char*)msg->mParams[0].p - 8) : 0;
-        if (action->mpExecute(action->mpData, true) != 1) {
+        void* data = action->mpData;
+        if (action->mpExecute(data, true) != 1) {
             ActionDataPtr ref(action);
             mActionDataList.push_back(ref);
         }
@@ -1047,15 +1093,17 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x4485c77:
-        if (mInDemoMode)
+        if (!mInDemoMode) {
+            const char* stateName = msg->mParams[0].named->mpName;
+            mExitState = mCameraManager->GetStateID(stateName);
+        } else
             SkipToCurrentMode();
-        else
-            mExitState = mCameraManager->GetStateID(msg->mParams[0].named->mpName);
         mHasNextState = true;
         return true;
 
     case 0x449c44e: {
-        uint32_t labelID = SPIDFromName(msg->mParams[0].named->mpName);
+        const char* labelName = msg->mParams[0].named->mpName;
+        uint32_t labelID = SPIDFromName(labelName);
         int hardStop = 1;
         if (msg->mParams[1].u == 1)
             hardStop = 0;
@@ -1079,10 +1127,13 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x46ac986:
         if (mGamePausedStatus != 0) {
-            if (mGamePausedStatus == 2)
-                SP::GameTimeManager()->DecPauseGate(0x600c4ae);
-            else
-                SP::GameTimeManager()->DecPauseGate(0x4bf38a5);
+            if (mGamePausedStatus == 2) {
+                cGameTimeManager* time = SP::GameTimeManager();
+                time->DecPauseGate(0x600c4ae);
+            } else {
+                cGameTimeManager* time = SP::GameTimeManager();
+                time->DecPauseGate(0x4bf38a5);
+            }
             mGamePausedStatus = 0;
             StopPauseEffect();
         }
@@ -1091,10 +1142,13 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x46ac0ac: {
         int status = (msg->mParams[0].u != 0) + 1;
         if (status != mGamePausedStatus) {
-            if (mGamePausedStatus == 2)
-                SP::GameTimeManager()->DecPauseGate(0x600c4ae);
-            else if (mGamePausedStatus == 1)
-                SP::GameTimeManager()->DecPauseGate(0x4bf38a5);
+            if (mGamePausedStatus == 2) {
+                cGameTimeManager* time = SP::GameTimeManager();
+                time->DecPauseGate(0x600c4ae);
+            } else if (mGamePausedStatus == 1) {
+                cGameTimeManager* time = SP::GameTimeManager();
+                time->DecPauseGate(0x4bf38a5);
+            }
             mGamePausedStatus = status;
             cGameTimeManager* time = SP::GameTimeManager();
             if (status == 2)
@@ -1111,15 +1165,15 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x46d28ea: {
         uint32_t avatar = msg->mParams[1].u;
-        mLetAIRun = (msg->mParams[0].u != 0 && avatar == 0) ? true : false;
+        mLetAIRun = (msg->mParams[0].u != 0 && avatar == 0);
         mLetAvatarAIRun = avatar != 0;
         return true;
     }
 
     case 0x473eb8d: {
-        uint32_t stopType = msg->mParams[2].u;
         uint32_t soundID = msg->mParams[0].u;
         uint32_t audioID = msg->mParams[1].u;
+        uint32_t stopType = msg->mParams[2].u;
         uint32_t instanceID = NewAudioInstanceID();
         PlayCinematicSound(audioID, instanceID);
         SoundEntry entry;
@@ -1133,7 +1187,7 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x473eb91: {
         uint32_t soundID = msg->mParams[0].u;
         SoundIterator it = mSounds.find(soundID);
-        if (it.mpNode == mSounds.end_node())
+        if (mSounds.end_node() == it.mpNode)
             return true;
         tSoundData data = it.mpNode->value;
         mSounds.erase(it);
@@ -1174,14 +1228,15 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
         cSPTutorialText* panel = mTextPanel;
         panel->mpTextWindow->SetFlag(1, true);
         panel->mpButtonWindow->SetFlag(1, false);
-        mTextPanel->mpTextWindow->SetCaption(text.GetText());
+        mTextPanel->SetCaption(text.GetText());
         return true;
     }
 
     case 0x490cec8:
-        mActionDataList.erase(
-            RemoveActions(mActionDataList.mpBegin, mActionDataList.mpEnd, IsActionDone),
-            mActionDataList.mpEnd);
+        {
+            ActionDataPtr* newEnd = RemoveActions(mActionDataList.begin(), mActionDataList.end(), IsActionDone);
+            mActionDataList.erase(newEnd, mActionDataList.end());
+        }
         return true;
 
     case 0x493440d:
@@ -1214,7 +1269,7 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
                         cSpatialObject* spatial = &creature->mSpatial;
                         if (IsReferencedObject(spatial))
                             continue;
-                        if ((*spatial->GetPosition() - center).SquaredLength() <= radiusSq) {
+                        if (DistanceSquared(*spatial->GetPosition(), center) <= radiusSq) {
                             cCreatureAction* action =
                                 creature->mpMotive->mActions.Add(0, 0x2000000, 3.402823466e+38F, 0);
                             if (action) {
@@ -1232,7 +1287,8 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
                     cPlanetModel* planet = SP::PlanetModel();
                     bool teleport = (flags >> 2) & 1;
                     Quaternion surface = planet->BuildSurfaceOrientation(center);
-                    Vector3 up = RotateVectorByQuaternion(g_Vector3Up, surface);
+                    Vector3 up;
+                    up.Set(RotateVectorByQuaternion(g_Vector3Up, surface));
                     CreatureVector& animals = SP::NounManager()->GetAnimals();
                     int count = animals.size();
                     for (int i = 0; i < count; i++) {
@@ -1242,27 +1298,20 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
                         cSpatialObject* spatial = &creature->mSpatial;
                         if (IsReferencedObject(spatial))
                             continue;
-                        float cx = center.x;
-                        float cy = center.y;
-                        float cz = center.z;
-                        Vector3 dir = *spatial->GetPosition() - center;
-                        float distSq = dir.SquaredLength();
+                        const Vector3& position = *spatial->GetPosition();
+                        Vector3 delta = position - center;
+                        Vector3 dir = delta;
+                        float distSq = delta.SquaredLength();
                         if (distSq <= radiusSq) {
                             float inv = 1.0f / ((float)sqrt(distSq) + 1.5258789e-05f);
                             dir.x *= inv;
                             dir.y *= inv;
                             dir.z *= inv;
-                            Vector3 target;
-                            if (Vector3Equal(&dir, &g_Vector3Zero)) {
-                                target.x = radius * up.x + cx;
-                                target.y = cy + radius * up.y;
-                                target.z = cz + radius * up.z;
-                            } else {
-                                target.x = radius * dir.x + cx;
-                                target.y = cy + radius * dir.y;
-                                target.z = cz + radius * dir.z;
-                            }
-                            Vector3 ground = planet->ProjectToSurface(target);
+                            Vector3 ground;
+                            if (Vector3Equal(&dir, &g_Vector3Zero))
+                                ground = planet->ProjectToSurface(up * radius + center);
+                            else
+                                ground = planet->ProjectToSurface(dir * radius + center);
                             if (teleport) {
                                 spatial->SetPositionOrientation(ground, planet->BuildSurfaceOrientation(ground));
                                 spatial->UpdateModelTransform();
@@ -1280,7 +1329,7 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
                         cSpatialObject* spatial = &objects.mpBegin[i]->mSpatial;
                         if (!spatial->GetModelInfo())
                             continue;
-                        if ((*spatial->GetPosition() - center).SquaredLength() <= radiusSq) {
+                        if (DistanceSquared(*spatial->GetPosition(), center) <= radiusSq) {
                             spatial->GetModelInfo()->mFlags &= ~1u;
                             SpatialObjectPtr ref(spatial);
                             mCapturedObjects.push_back(ref);
@@ -1293,7 +1342,7 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
                         cSpatialObject* spatial = &others.mpBegin[i]->mSpatial;
                         if (!spatial->GetModelInfo())
                             continue;
-                        if ((*spatial->GetPosition() - center).SquaredLength() <= radiusSq) {
+                        if (DistanceSquared(*spatial->GetPosition(), center) <= radiusSq) {
                             spatial->GetModelInfo()->mFlags &= ~1u;
                             SpatialObjectPtr ref(spatial);
                             mCapturedObjects.push_back(ref);
@@ -1374,14 +1423,14 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x750d599:
-        if (mInDemoMode)
-            SkipToCurrentMode();
-        else {
+        if (!mInDemoMode) {
             uint32_t index = mStateNameParam;
             const char* name;
             if (index < 5)
                 name = msg->mParams[index].named->mpName;
             mExitState = mCameraManager->GetStateID(name);
+        } else {
+            SkipToCurrentMode();
         }
         mHasNextState = true;
         return true;
