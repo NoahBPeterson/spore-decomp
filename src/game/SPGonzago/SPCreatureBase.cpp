@@ -808,40 +808,13 @@ inline Quaternion AxisAngle(const Vector3& axis, float angle)
     float c = cosf(h);
     return Quaternion(axis.x * s, axis.y * s, axis.z * s, c);
 }
-// Clamp: the vetted SseClamp in sse_helpers.h
-
-inline float SmoothStep(float v)
-{
-    v = SseClamp(v, 0.0f, 1.0f);
-    return (3.0f - v * 2.0f) * v * v;
-}
-inline Vector3 NormalizeSafe(const Vector3& v)
-{
-    float inv = 1.0f / sqrtf(v.LengthSq() + 1e-8f);
-    return v * inv;
-}
-inline Vector3 Reject(const Vector3& v, const Vector3& n)
-{
-    float d = v.Dot(n);
-    return v - n * d;
-}
 Vector3 RotateVector(const Vector3& v, const Quaternion& q);                  // 0x0059aed0
-__forceinline float SignedAngle(const Vector3& a, const Vector3& b, const Vector3& axis) { return SignedAngleNormalized((const RwVector3*)&a, (const RwVector3*)&b, (const RwVector3*)&axis); }
 struct Vec3;
 struct cPlanetModel {
     static cPlanetModel* Get();                       // 0x00b3d350
     Vec3* GetNormalAt(Vec3*, const Vec3*);             // 0x00b7e3b0
     float GetScale();                                  // 0x00b7e490
 };
-static inline float WrapAngleMod(float a)
-{
-    float x = (float)fmod((double)a, (double)gTwoPi);
-    if (x > kPi)
-        return x - gTwoPi;
-    if (x < -kPi)
-        return x + gTwoPi;
-    return x;
-}
 // ---- items of slice s00c104d0 end
 
 // ---- items of slice s00c19b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -11295,59 +11268,6 @@ void __cdecl FUN_00c103f0(void)
         pm, 0x3bd27948u, 0x623d3400u, pSlot);
 }
 
-// @ 0x00c104d0
-extern "C" void FUN_00c104d0(Vector3* out, const Vector3& up, const Vector3& fwd, const Vector3& target, const Vector3& goal, float t) throw(...)
-{
-    Vector3 u = up;
-    float inv = 1.0f / sqrtf(u.LengthSq());
-    Vector3 n = u * inv;
-    Vector3 d = target - u;
-    Vector3 dp = Reject(d, n);
-    Vector3 fp = Reject(fwd, n);
-    Vector3 dpN = NormalizeSafe(dp);
-    float cosA = NormalizeSafe(fp).Dot(dpN);
-
-    Vector3 side = NormalizeSafe(dp.Cross(n));
-    float angle = WrapAngleMod(SignedAngle(dp, d, side));
-
-    Vector3 surfUp;
-    cPlanetModel::Get()->GetNormalAt((Vec3*)&surfUp, (const Vec3*)&up);
-    Vector3 fpSide = NormalizeSafe(fp.Cross(n));
-    float baseAngle = WrapAngleMod(SignedAngle(fp, Reject(fp, surfUp), fpSide));
-
-    if (cosA < 0.5f) {
-        float turn = WrapAngleMod(SignedAngle(fp, dpN, n));
-        if (turn > 0.0f)
-            turn = 1.0471976f;
-        else
-            turn = -1.0471976f;
-        Vector3 r = RotateVector(fp, AxisAngle(n, turn));
-        float w = SmoothStep((cosA + 1.0f) * 0.6666667f);
-        float iw = 1.0f - w;
-        dp = Vector3(r.x * w + fp.x * iw, r.y * w + fp.y * iw, r.z * w + fp.z * iw);
-        dpN = NormalizeSafe(dp);
-        angle = iw * baseAngle + w * angle;
-    }
-
-    float len = sqrtf(dp.LengthSq());
-    if (len < 1.0f) {
-        float w = SmoothStep(len);
-        float iw = 1.0f - w;
-        float k = iw * 3.0f;
-        dp = Vector3(dpN.x * w + fp.x * k, dpN.y * w + fp.y * k, dpN.z * w + fp.z * k);
-        angle = iw * baseAngle + w * angle;
-    }
-
-    Vector3 axis = NormalizeSafe(dp.Cross(n));
-    Vector3 r = RotateVector(dp, AxisAngle(axis, angle));
-    float f = (float)exp((double)(t * -3.0103f));
-    float g = 1.0f - f;
-    Vector3 p = up + r;
-    out->x = goal.x * f + p.x * g;
-    out->y = goal.y * f + p.y * g;
-    out->z = goal.z * f + p.z * g;
-}
-
 // 0x00c11410: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c11410/s00c11410_lifted.cpp
 void cSpatialObject_s00c1_1410::SetSpeedState(float a, float b)
 {
@@ -12258,9 +12178,9 @@ namespace nSPCreatureAnim {
 cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c310
 }
 static __forceinline cSPVector3 ScaledBy(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
-// 0x00c104d0 as this call site uses it: the smoothed look position is returned by value, and a last argument the body never reads
-typedef cSPVector3 (__cdecl* SmoothLookFn)(const cSPVector3& head, const cSPVector3& facing, const cSPVector3& target,
-                                           const cSPVector3& previous, float dt, int unused);
+// The smoothed look position (CreatureLookAt.cpp).  The last argument is never read.
+extern "C" cSPVector3 FUN_00c104d0(const cSPVector3& position, const cSPVector3& facing, const cSPVector3& target,
+                                   const cSPVector3& previous, float dt, int) throw(...);
 
 // cSPCreatureBase::SmoothLookAtPositionUpdate: moves the look-at point smoothly towards target.
 // @ 0x00c133d0
@@ -12280,7 +12200,7 @@ void __fastcall FUN_00c133d0(CCreature* self, void* edx, float dt, cSPVector3* t
         cSPVector3 head = ((SP::cSPCreatureBase*)self)->GetHeadPosition();
         ILoco* loco = (ILoco*)((char*)self + 0xc0);
         cSPVector3 previous = SumOf(offset, ScaledBy(*(const cSPVector3*)((Loco_s00d2_0610*)loco)->GetVelocity(), dt));
-        offset = ((SmoothLookFn)FUN_00c104d0)(head, loco->GetFacing(), *target, previous, dt, 0);
+        offset = FUN_00c104d0(head, loco->GetFacing(), *target, previous, dt, 0);
     }
 
     if (!direct)

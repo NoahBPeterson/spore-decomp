@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/CreatureLookAt.cpp  _FUN_00c104d0  00c104d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
