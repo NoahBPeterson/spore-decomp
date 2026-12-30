@@ -347,7 +347,7 @@ class cSPCreatureBase : public SP::cGameData /* +0x0 */, public SP::cGameBundleC
 
   void PlayIdleAnimation(bool);                                          // 0x00bc96a0
   SP::cSpeciesProfile const * GetSpeciesProfile() const;                 // 0x00c0bbd0
-  bool IsAnimationQueuedOrCurrent(unsigned int) const;                   // 0x00c0d240
+  bool IsAnimationQueuedOrCurrent() const;                               // 0x00c0d240
   unsigned int GetCurrentAnimationGUID() const;                          // 0x00c0e040
   static double GetTime();                                               // 0x00c0e480
   SP::eSocialGoals GetSocialGoal() const;                                // 0x00c0e6a0
@@ -485,7 +485,7 @@ class cSPCreatureBase : public SP::cGameData /* +0x0 */, public SP::cGameBundleC
   SP::cCombatant * GetTargetObject();                                    // dev only
   SP::cCombatant const * GetTargetObject() const;                        // dev only
   SP::cSPCreatureAnimal * GetTargetAsAnimal();                           // dev only
-  bool Jump();                                                           // dev only
+  bool Jump(int);                                                        // 0x00c18b40
   unsigned int UseAbility(unsigned int, bool, bool);                     // dev only
   void DoneUseAbility(unsigned int, bool);                               // dev only
   nSPCreatureAnim::anim_handle_t * InterruptAnimationWithTarget(unsigned int, cSPVector3 const &); // dev only

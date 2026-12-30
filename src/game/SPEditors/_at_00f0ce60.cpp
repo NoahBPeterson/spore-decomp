@@ -87,7 +87,6 @@ struct PaintColors : PaintVector<cSPVector3> {
     typedef void (Vec12Vector::*AssignFn)(const void* first, const void* last, AssignTag tag);
     ~PaintColors() { ((TripleVector_004e19a0*)this)->F(); }
 };
-struct PaintRamp { float pointA[3], pointB[3], stop3[3], stop2[3]; };
 
 // Reads a key array property into a vector.
 #define READ_KEYS(properties, id, keys) \
@@ -161,16 +160,16 @@ bool PaletteItemOneClickPaint::HandleMessage(unsigned int messageID, void* messa
                         sphere->Refresh();
                         sphere->State()->setRampEnabled(1);
                     } else {
-                        PaintRamp ramp;
+                        cSPVector3 pointA, pointB, stop3, stop2;
                         int heightCount = 0, colorCount = 0;
                         float* heightData = 0;
                         float* colorData = 0;
                         PaintHeights heights;
                         PaintColors colors;
-                        SP::GetPropertyAsVector3(properties, 0xb6929c95, (cSPVector3*)ramp.pointA);
-                        SP::GetPropertyAsVector3(properties, 0xb6929c94, (cSPVector3*)ramp.pointB);
-                        SP::GetPropertyAsVector3(properties, 0x968c496b, (cSPVector3*)ramp.stop3);
-                        SP::GetPropertyAsVector3(properties, 0x968c496a, (cSPVector3*)ramp.stop2);
+                        SP::GetPropertyAsVector3(properties, 0xb6929c95, &pointA);
+                        SP::GetPropertyAsVector3(properties, 0xb6929c94, &pointB);
+                        SP::GetPropertyAsVector3(properties, 0x968c496b, &stop3);
+                        SP::GetPropertyAsVector3(properties, 0x968c496a, &stop2);
                         SP::GetPropertyAsVector3Array_006a0990(properties, 0xb6929c93, &colorCount, &colorData);
                         SP::GetPropertyAsFloatArray(properties, 0xb6929c92, &heightCount, &heightData);
                         ((AutoRefVector*)&heights)->Resize4F(heightCount);
@@ -179,10 +178,10 @@ bool PaletteItemOneClickPaint::HandleMessage(unsigned int messageID, void* messa
                         ((V_00473810*)&colors)->FUN_00473810(colorCount);
                         (((Vec12Vector*)&colors)->*(PaintColors::AssignFn)&Vec12Vector::DoAssign)(colorData, colorData + colorCount * 3, AssignTag());
                         sphere->State()->setRampEnabled(1);
-                        sphere->Ramp()->SetPointA((const RampPoint&)ramp.pointA);
-                        sphere->Ramp()->SetPointB((const RampPoint&)ramp.pointB);
-                        sphere->Ramp()->SetStop2((const RampPoint&)ramp.stop2);
-                        sphere->Ramp()->SetStop3((const RampPoint&)ramp.stop3);
+                        sphere->Ramp()->SetPointA((const RampPoint&)pointA);
+                        sphere->Ramp()->SetPointB((const RampPoint&)pointB);
+                        sphere->Ramp()->SetStop2((const RampPoint&)stop2);
+                        sphere->Ramp()->SetStop3((const RampPoint&)stop3);
                         ((s00f338c0::cTerrainSphere*)sphere)->SetTerrainVectors((s00f338c0::FloatVector*)&heights, (s00f338c0::Vector3Vector*)&colors);
                     }
                     ((s00f373a0::SPObj*)sphere)->f374a0(&models);

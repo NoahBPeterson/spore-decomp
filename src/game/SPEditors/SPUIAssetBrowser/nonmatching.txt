@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 006478c0 - other: 2026-12-10: float constants now read from retail globals (g_13eb8c8 0.3, g_13ef74c 0.15, g_1471064 0.5, g_13f9428 0.001, g_1488874 0.1), GetElapsedSeconds is stdcall and nested into AddAnimation args, SetFlag takes bool; remaining: x87/SSE rect math scheduling and one extra call vs retail.
-0064dbd0 regalloc: cSPUIAssetBrowser::DoMessage, complete and c2force-equivalent: retail keeps the key code in ebp, ours in ebx (equal priority, ebx comes first in the order); nothing else differs

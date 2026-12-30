@@ -4057,9 +4057,10 @@ static inline void Assign_s0105_43e0(Vector3& destination, const Vector3& source
     destination.y = source.y;
     destination.z = source.z;
 }
-static inline Vector3 Scaled_s0105_43e0(const Vector3& v, float scale)
+struct UnsetVector3 : Vector3 { UnsetVector3() {} };                    // the vector type's written constructor sets nothing
+static inline UnsetVector3 Scaled_s0105_43e0(const Vector3& v, float scale)
 {
-    Vector3 scaled;
+    UnsetVector3 scaled;
     scaled.x = v.x * scale;
     scaled.y = v.y * scale;
     scaled.z = v.z * scale;
