@@ -1,0 +1,4 @@
+0168d910 gCreatureZeroVector
+0169e381 SP::g_KeyboardGoalActive
+0169e388 SP::g_KeyboardGoalDir
+0169e3b4 gStoredDirection
