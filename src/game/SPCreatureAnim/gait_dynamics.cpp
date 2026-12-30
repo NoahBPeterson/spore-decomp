@@ -12,7 +12,11 @@
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorSkinManager.h"
+// The viewer's const ray getter writes only through its two output pointers; declaring it noalias
+// for this translation unit lets c2 see that the loop's writes to tries[] cannot alias the ray.
+#define GetWorldRayFromScreenCoords __declspec(noalias) GetWorldRayFromScreenCoords
 #include "SP/cViewer.h"
+#undef GetWorldRayFromScreenCoords
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
