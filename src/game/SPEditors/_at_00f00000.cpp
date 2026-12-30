@@ -501,7 +501,7 @@ struct cPlanetModel_s00b82470 {
 bool __cdecl RayPlanet(Vector3* from, Vector3* dir, Vector3* zero, float maxT, float* t);  // 0x00ebaa20
 void __cdecl QuaternionFromDirections(Quaternion* out, const Vector3* a, const Vector3* b); // 0x00698180
 extern "C" void __cdecl FUN_007dcb00(void* out, const void* a, const void* b) throw(...);          // 0x007dcb00 (QuatMul)
-float* __cdecl SurfaceDir(float* out, float* dir, int lead, int* flag, int a5);  // 0x00eec2b0
+float* __cdecl SurfaceDir(float* out, float* dir, bool lead, int* flag, bool a5);  // 0x00eec2b0
 struct EntMgr {
   void Commit(char *e, void *arg);                         // 0x00f3da90 (ret 8)
 };
@@ -530,17 +530,24 @@ struct Services {
 #define g_Flag (*(char*)0x015acb40)        // 0x015acb40
 #define g_Zero (*(Vector3*)0x016c7b98)          // 0x016c7b98
 extern "C" Quaternion* __cdecl QuatMul_015b0(Quaternion* out, const Quaternion* a, const Quaternion* b); // 0x007dcb00
-static __forceinline void Reorient(Ent* e, const Vector3* oldPos, const Vector3* newPos) {
-  Quaternion q1;
-  q1.x = e->qx; q1.y = e->qy; q1.z = e->qz; q1.w = e->qw;
-  Quaternion dq, prod;
-  QuaternionFromDirections(&dq, oldPos, newPos);
-  Quaternion r = *QuatMul_015b0(&prod, &dq, &q1);
-  float inv = 1.0f / (float)sqrt((double)(r.w * r.w + r.z * r.z + r.y * r.y + r.x * r.x));
-  e->qx = r.x * inv;
-  e->qy = r.y * inv;
-  e->qz = r.z * inv;
-  e->qw = r.w * inv;
+// Turns the dragged object's orientation from its old direction to the new position's.
+static __forceinline void Reorient(Ent* e, const Vector3& newPos) {
+  Quaternion old;
+  old.x = e->qx; old.y = e->qy; old.z = e->qz; old.w = e->qw;
+  Vector3 oldPos;
+  oldPos.x = e->px; oldPos.y = e->py; oldPos.z = e->pz;
+  Quaternion turn, product;
+  SP::QuaternionFromDirections(&turn, oldPos, newPos);
+  const Quaternion* p = QuatMul_015b0(&product, &turn, &old);
+  Quaternion r;
+  r.x = p->x; r.y = p->y; r.z = p->z; r.w = p->w;
+  const float inv = 1.0f / (float)sqrt((double)(r.w * r.w + r.z * r.z + r.y * r.y + r.x * r.x));
+  Quaternion unit;
+  unit.x = r.x * inv;
+  unit.y = r.y * inv;
+  unit.z = r.z * inv;
+  unit.w = r.w * inv;
+  *(Quaternion*)&e->qx = unit;
 }
 class cRefCounted {
 public:
@@ -1807,14 +1814,7 @@ void BuildScene()
     }
 }
 
-// @ 0x00f015b0
-void DragObjectToSurface()
-{
-  unsigned h = g_UI->handle;
-  Thing* thing = GetThing(h);
-  Ent* e = f_00eebf80(h);
-  Vector3 plane;
-  ObjPlaneVec((Obj*)h, (V3_s00ef_d020*)&plane);
+static __forceinline bool IsLead(Ent* e, Thing* thing) {
   Query q;
   q.mode = 2;
   q.a = 0;
@@ -1822,77 +1822,134 @@ void DragObjectToSurface()
   q.c = 0.0f;
   q.flags = 0;
   f00eed720((cNoun*)e, (SpinOwner*)thing, (SpinOut*)&q);
-  bool lead = ((q.flags >> 4) & 1) != 0;
-  Vector3 origin, dir;
-  ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
-  Vector3 from;
-  from.x = plane.x + origin.x;
-  from.y = origin.y + plane.y;
-  from.z = origin.z + plane.z;
+  return ((q.flags >> 4) & 1) != 0;
+}
+static __forceinline Vector3 Snap_015b0(Ent* e, const Vector3& at, bool lead) {
+  float surface[3];
+  int scratch;
+  Vector3 target = at;
+  return *(const Vector3*)SurfaceDir(surface, &target.x, lead, &scratch, g_015acb40 == 0);
+}
+// @ 0x00f015b0
+void DragObjectToSurface()
+{
+  void* const selected = ((Mgr*)g_mgr)->mpSelected;
+  Thing* const thing = GetThing((unsigned)selected);
+  Ent* const e = f_00eebf80((unsigned)selected);
+  bool lead;
+  Vector3 from, dir;
+  {
+    Vec3_s00b82470 offset;
+    ObjPlaneVec_00efd8e0(selected, &offset);
+    lead = IsLead(e, thing);
+    Vector3 origin;
+    ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
+    from.x = ((Vector3*)&offset)->x + origin.x;
+    from.y = origin.y + ((Vector3*)&offset)->y;
+    from.z = origin.z + ((Vector3*)&offset)->z;
+  }
+
   SnapOpt opt;
   bool has = false;
   if (thing != 0 && thing->QueryInterface(0x137e8e0) != 0)
     has = true;
-  cPlanetModel_s00b82470* pm = (cPlanetModel_s00b82470*)SP::PlanetModel();
-  Vector3 sret;
   Vector3 hit;
-  if (lead) {
-    Vector3* r = pm->ProjectOpt(&sret, &from, &dir, has ? &opt : 0);
-    hit.x = r->x; hit.y = r->y; hit.z = r->z;
-  } else {
-    Vector3* r = pm->Project(&sret, &from, &dir);
-    hit.x = r->x; hit.y = r->y; hit.z = r->z;
-  }
-  bool moved;
-  if (hit.x == g_Zero.x && hit.y == g_Zero.y && hit.z == g_Zero.z)
-    moved = false;
-  else
-    moved = true;
-
-  if (0.1f < fabsf_(e->f220)) {
-    float t;
-    if (!RayPlanet(&from, &dir, &g_Zero, g_UI->maxT, &t))
-      return;
-    Vector3 p2;
-    p2.x = dir.x * t + from.x;
-    p2.y = dir.y * t + from.y;
-    p2.z = dir.z * t + from.z;
-    if (moved) {
-      float dx = hit.x - from.x, dy = hit.y - from.y, dz = hit.z - from.z;
-      float d = (float)sqrt((double)(dz * dz + dy * dy + dx * dx)) /
-                (float)sqrt((double)(dir.x * dir.x + dir.z * dir.z + dir.y * dir.y));
-      if (!(t > d))
-        hit = p2;
+  {
+    SnapOpt* const options = has ? &opt : 0;
+    cPlanetModel_s00b82470* const planet = (cPlanetModel_s00b82470*)SP::PlanetModel();
+    if (lead) {
+      Vector3 result;
+      hit = *planet->ProjectOpt(&result, &from, &dir, options);
     } else {
-      hit = p2;
+      Vector3 result;
+      hit = *planet->Project(&result, &from, &dir);
     }
-    Vector3 oldPos;
-    oldPos.x = e->px; oldPos.y = e->py; oldPos.z = e->pz;
-    Reorient(e, &oldPos, &hit);
-    Vector3 sdir = hit;
-    float scratch[3];
-    int dummy;
-    float* np = SurfaceDir(scratch, &sdir.x, lead, &dummy, g_Flag == 0);
-    e->px = np[0]; e->py = np[1]; e->pz = np[2];
+  }
+  const Vector3& none = *(const Vector3*)g_016c7b98;
+  bool found;
+  if (hit.x != none.x || hit.y != none.y || hit.z != none.z)
+    found = true;
+  else
+    found = false;
+
+  if (0.1f >= fabsf_(e->f220)) {
+    if (found) {
+      {
+        Quaternion old;
+        old.x = e->qx; old.y = e->qy; old.z = e->qz; old.w = e->qw;
+        Vector3 oldPos;
+        oldPos.x = e->px; oldPos.y = e->py; oldPos.z = e->pz;
+        Quaternion turn, product;
+        SP::QuaternionFromDirections(&turn, oldPos, hit);
+        const Quaternion* p = QuatMul_015b0(&product, &turn, &old);
+        Quaternion r;
+        r.x = p->x; r.y = p->y; r.z = p->z; r.w = p->w;
+        const float inv = 1.0f / (float)sqrt((double)(r.w * r.w + r.z * r.z + r.y * r.y + r.x * r.x));
+        Quaternion unit;
+        unit.x = r.x * inv;
+        unit.y = r.y * inv;
+        unit.z = r.z * inv;
+        unit.w = r.w * inv;
+        *(Vector3*)&e->px = hit;
+        *(Quaternion*)&e->qx = unit;
+      }
+      f_00eec440((int*)e);
+      ((Simulator*)gpGlobalUI)->p74->F3DA90(e, 0);
+      if (g_015acb40 != 0)
+        FUN_00eee760(e, (ListRange*)&((Mgr*)g_mgr)->begin8c);
+    }
+  } else {
+    float t;
+    if (!ray_sphere((const Vec3_s00b82470*)&from, (const Vec3_s00b82470*)&dir, (const Vec3_s00b82470*)g_016c7b98, ((Mgr*)g_mgr)->f78, &t))
+      return;
+    Vector3 onSphere;
+    onSphere.x = dir.x * t + from.x;
+    onSphere.y = dir.y * t + from.y;
+    onSphere.z = dir.z * t + from.z;
+    bool keepHit = false;
+    if (found) {
+      const float dx = hit.x - from.x, dy = hit.y - from.y, dz = hit.z - from.z;
+      const float distance = (float)sqrt((double)(dz * dz + dy * dy + dx * dx)) /
+                             (float)sqrt((double)(dir.x * dir.x + dir.z * dir.z + dir.y * dir.y));
+      keepHit = t > distance;
+    }
+    if (!keepHit)
+      hit = onSphere;
+    Vector3 target;
+    {
+      Quaternion old;
+      old.x = e->qx; old.y = e->qy; old.z = e->qz; old.w = e->qw;
+      Vector3 oldPos;
+      oldPos.x = e->px; oldPos.y = e->py; oldPos.z = e->pz;
+      Quaternion turn, product;
+      SP::QuaternionFromDirections(&turn, oldPos, hit);
+      const Quaternion* p = QuatMul_015b0(&product, &turn, &old);
+      Quaternion r;
+      r.x = p->x; r.y = p->y; r.z = p->z; r.w = p->w;
+      const float inv = 1.0f / (float)sqrt((double)(r.w * r.w + r.z * r.z + r.y * r.y + r.x * r.x));
+      Quaternion unit;
+      unit.x = r.x * inv;
+      unit.y = r.y * inv;
+      unit.z = r.z * inv;
+      unit.w = r.w * inv;
+      target = hit;
+      *(Quaternion*)&e->qx = unit;
+    }
+    *(Vector3*)&e->px = Snap_015b0(e, hit, lead);
     if (0.1f < fabsf_(e->f220)) {
-      float s = e->f220 / (float)sqrt((double)(e->px * e->px + e->py * e->py + e->pz * e->pz));
-      e->px = e->px + e->px * s;
-      e->py = e->py * s + e->py;
-      e->pz = e->pz * s + e->pz;
+      const float s = e->f220 / (float)sqrt((double)(e->px * e->px + e->py * e->py + e->pz * e->pz));
+      Vector3 lift;
+      lift.x = e->px * s;
+      lift.y = e->py * s;
+      lift.z = e->pz * s;
+      e->px += lift.x;
+      e->py += lift.y;
+      e->pz += lift.z;
     }
     f_00eec440((int*)e);
-    g_Svc->mgr->Commit((char *)e, 0);
-    if (g_Flag != 0)
-      FUN_00eee760(e, (ListRange*)g_UI->snapVec);
-  } else if (moved) {
-    Vector3 oldPos;
-    oldPos.x = e->px; oldPos.y = e->py; oldPos.z = e->pz;
-    Reorient(e, &oldPos, &hit);
-    e->px = hit.x; e->py = hit.y; e->pz = hit.z;
-    f_00eec440((int*)e);
-    g_Svc->mgr->Commit((char *)e, 0);
-    if (g_Flag != 0)
-      FUN_00eee760(e, (ListRange*)g_UI->snapVec);
+    ((Simulator*)gpGlobalUI)->p74->F3DA90(e, 0);
+    if (g_015acb40 != 0)
+      FUN_00eee760(e, (ListRange*)&((Mgr*)g_mgr)->begin8c);
   }
 }
 
