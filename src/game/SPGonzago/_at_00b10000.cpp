@@ -485,14 +485,31 @@ struct SpVectorV3 {
     __forceinline void resize(int n) { ((V_00473810*)this)->FUN_00473810(n); }
     Vec3_b172b0* erase(Vec3_b172b0* first, Vec3_b172b0* last);
 };
+// Storage for up to nine points inside the object (EASTL fixed_vector).
+struct OutlinePoints_b172b0 : SpVectorV3 {
+    Vec3_b172b0* mpCapacity;       // +0x08
+    uint32_t     mAllocator[2];    // +0x0c
+    uint32_t     mOverflow;        // +0x14
+    char         mBuffer[9 * sizeof(Vec3_b172b0)];   // +0x18
+
+    OutlinePoints_b172b0()
+    {
+        mOverflow = 0;
+        Vec3_b172b0* const first = (Vec3_b172b0*)mBuffer;
+        begin = first;
+        end = first;
+        mpCapacity = first + 9;
+    }
+};
+// The camera's position, frame and view window, and the outline of the window that is tested against the world.
 struct ToolShape {
-    float      f[15];
-    char       pad0[0x48 - 0x3c];
-    SpVectorV3 vec;
-    char       pad1[0xcc - 0x50];
-    float      radius;
+    float      f[15];                    // position, direction, up, right, near plane, window width and height
+    cSPVector3 mLookAt;                  // +0x3c
+    OutlinePoints_b172b0 vec;            // +0x48
+    float      radius;                   // +0xcc
     int        obj0;
     int        obj1;
+    explicit ToolShape(SP::cViewer* viewer);
     void FUN_00b172b0();
     void FUN_00b17790(char flag);
 };
@@ -2641,8 +2658,16 @@ char __cdecl FUN_00b16520(void* obj, void* pA, void* pB, void* flag, float* pOut
 // @ 0x00b16620
 void FUN_00b16620_s00b16620() {}
 
+extern const cSPVector3 kTransformOrigin;            // 0x0167bdb4
+
 // @ 0x00b16dc0
-void FUN_00b16dc0_s00b16620() {}
+ToolShape::ToolShape(SP::cViewer* viewer)
+    : mLookAt(kTransformOrigin), radius(0.0f), obj0(0), obj1(0)
+{
+    viewer->GetCameraLocationInfo((cSPVector3*)&f[0], (cSPVector3*)&f[3], (cSPVector3*)&f[6], (cSPVector3*)&f[9]);
+    f[12] = viewer->GetNearClip();
+    viewer->GetViewWindow(&f[13], &f[14]);
+}
 
 // @ 0x00b16e50
 void FUN_00b16e50_s00b16620() {}

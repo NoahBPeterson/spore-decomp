@@ -3400,11 +3400,6 @@ struct Layout
     void        AddStop(float v, void* p);          // 0x009d15e0
     void        EndGradient(void* p);               // 0x009d19b0
 };
-struct Box                                          // six contiguous floats
-{
-    float ex, ey, ez;                               // extents
-    float cx, cy, cz;                               // centres
-};
 static inline uint8_t* EntryOf(Atlas* a, int32_t i)
 {
     return a->base + i * 0x108;
@@ -4079,185 +4074,112 @@ void Layout::Apply(::Src* s)
     }
 }
 
+// The parts of the creature's animation data that AlignLines reads
+struct BodyMeasure_9d1c90 { float x, y, z; BodyMeasure_9d1c90() { x = y = z = 0.0f; } };
+struct CopyVec3_9d1c90 { float x, y, z; CopyVec3_9d1c90(const CopyVec3_9d1c90& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Limb_9d1c90 { uint8_t pad00[0x6c]; float phase; uint8_t pad70[0xc]; float x, y; };        // +0x7c position across and along the body
+struct Joint_9d1c90 { uint8_t pad00[0x10c]; CopyVec3_9d1c90 position; };
+struct LimbVector_9d1c90 {
+    Limb_9d1c90** mpBegin; Limb_9d1c90** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Limb_9d1c90*& operator[](int i) { return *(mpBegin + i); }
+};
+struct LimbGroup_9d1c90 { Joint_9d1c90** joints; LimbVector_9d1c90 limbs; uint8_t pad0c[0x2c]; };   // 0x38 bytes, a Group_s009d_1b40
+struct Part_9d1c90 { uint8_t raw[700]; };
+struct PartVector_9d1c90 { Part_9d1c90* mpBegin; Part_9d1c90* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+struct PartOwner_9d1c90 { uint8_t pad00[0x2e4]; PartVector_9d1c90 parts; };
+struct PartRecord_9d1c90 { int id; PartOwner_9d1c90* owner; uint8_t pad08[700 - 8]; };
+struct PartTable_9d1c90 { uint8_t pad00[0x2e4]; PartRecord_9d1c90* records; };
+struct Creature_9d1c90 { uint8_t pad00[0x58]; int recordIndex; uint8_t pad5c[0xc8 - 0x5c]; PartTable_9d1c90* table; };
+
+static inline float Fraction_9d1c90(float v) { return v - (float)floor((double)v); }
+// how far along the body y is, in stripes of the given height; 0 for a body without extent
+static inline float AlongBody_9d1c90(const float& y, const float& centre, const float& extent, const float& height)
+{
+    return extent > 0.0f ? (y - (centre - extent * 0.5f)) / height : 0.0f;
+}
+
+// Sets the gait phase of every limb from its place on the body, in one of five patterns.
 // @ 0x009d1c90
 void Layout::AlignLines()
 {
-    Box b;
-    ((const nSPCreatureAnimDynamics*)this)->getExtentAndCentre(*(Vec4*)&b.ex, *(Vec4*)&b.cx);
+    BodyMeasure_9d1c90 extent;
+    BodyMeasure_9d1c90 centre;
+    ((const nSPCreatureAnimDynamics*)this)->getExtentAndCentre(*(Vec4*)&extent, *(Vec4*)&centre);
 
-    int   count = boneIndices.size();
-    float fn    = (float)count;
-    if (count < 0)
-        fn += 4294967296.0f;
+    const float boneCount = (float)(uint32_t)boneIndices.size();
+    const float height = (boneCount + 2.0f) / boneCount * extent.y;
 
-    float lineH = ((fn + 2.0f) / fn) * b.ey;
-
-    uint32_t mode = (uint32_t)gAtlasLayoutMode;
-    if (gAtlasLayoutMode == 5)
-    {
-        uint8_t* a  = *(uint8_t**)((uint8_t*)f48 + 0x24);
-        uint8_t* c8 = *(uint8_t**)(a + 0xc8);
-        uint8_t* arr = *(uint8_t**)(c8 + 0x2e4);
-        uint8_t* rec = *(uint8_t**)(arr + *(int*)(a + 0x58) * 700 + 4);
-        int cnt = (*(int*)(rec + 0x2e8) - *(int*)(rec + 0x2e4)) / 700;
-        mode = (uint32_t)(cnt % 5);
+    uint32_t mode = gAtlasLayoutMode;
+    if (mode == 5) {
+        Creature_9d1c90* const creature = *(Creature_9d1c90**)&f48->base;
+        mode = (uint32_t)creature->table->records[creature->recordIndex].owner->parts.size() % mode;
     }
 
-    int groups = (int)(ge - gb);
-
-    switch (mode)
-    {
-    case 1:
-    {
-        if (groups <= 0)
-            return;
-        int off = 0;
-        int gc  = groups;
-        do
-        {
-            Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            int    cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                uint8_t** it = g->items;
-                int       k  = cnt;
-                do
-                {
-                    uint8_t* e    = *it;
-                    float    flag = (*(float*)(e + 0x7c) <= b.cx) ? 0.5f : 0.0f;
-                    float    x;
-                    if (b.ey > 0.0f)
-                        x = (*(float*)(e + 0x80) - (b.cy - b.ey * 0.5f)) / lineH;
-                    else
-                        x = 0.0f;
-                    float sum = x + flag;
-                    *(float*)(e + 0x6c) = sum - (float)floor((double)sum);
-                    ++it;
-                } while (--k);
+    const int groupCount = (int)(ge - gb);
+    switch (mode) {
+    case 1:   // along the body, the two sides half a cycle apart
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                const float side = limb.x > centre.x ? 0.0f : 0.5f;
+                limb.phase = Fraction_9d1c90(AlongBody_9d1c90(limb.y, centre.y, extent.y, height) + side);
             }
-            off += 0x38;
-        } while (--gc);
-        return;
-    }
-    case 2:
-    {
-        int base = 0;
-        if (groups <= 0)
-            return;
-        int off = 0;
-        do
-        {
-            Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            int    cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                uint8_t** it = g->items;
-                int       i  = 0;
-                do
-                {
-                    float v = (float)(i + base) * 0.5f;
-                    *(float*)(*it + 0x6c) = v - (float)floor((double)v);
-                    ++i;
-                    ++it;
-                } while (i < cnt);
+        }
+        break;
+    case 2:   // every other limb and every other group half a cycle apart
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                float phase = (float)(k + i);
+                phase *= 0.5f;
+                limb.phase = phase;
+                limb.phase = limb.phase - (float)floor((double)limb.phase);
             }
-            off += 0x38;
-            ++base;
-        } while (base < groups);
-        return;
-    }
-    case 3:
-    {
-        if (groups <= 0)
-            return;
-        int off = 0;
-        int gc  = groups;
-        do
-        {
-            Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            int    cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                uint8_t** it = g->items;
-                int       k  = cnt;
-                do
-                {
-                    uint8_t* e = *it;
-                    float    x;
-                    if (b.ey > 0.0f)
-                        x = (*(float*)(e + 0x80) - (b.cy - b.ey * 0.5f)) / lineH;
-                    else
-                        x = 0.0f;
-                    *(float*)(e + 0x6c) = x - (float)floor((double)x);
-                    ++it;
-                } while (--k);
+        }
+        break;
+    case 3:   // along the body, by limb
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                limb.phase = Fraction_9d1c90(AlongBody_9d1c90(limb.y, centre.y, extent.y, height));
             }
-            off += 0x38;
-        } while (--gc);
-        return;
-    }
-    case 4:
-    {
-        if (groups <= 0)
-            return;
-        int off = 0;
-        int gc  = groups;
-        do
-        {
-            Group_s009d_1b40*   g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            float    top = *(float*)((uint8_t*)g->head + 0x110);
-            int      cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                uint8_t** it = g->items;
-                int       k  = cnt;
-                do
-                {
-                    uint8_t* e = *it;
-                    float    x;
-                    if (b.ey > 0.0f)
-                        x = (top - (b.cy - b.ey * 0.5f)) / lineH;
-                    else
-                        x = 0.0f;
-                    *(float*)(e + 0x6c) = x - (float)floor((double)x);
-                    ++it;
-                } while (--k);
+        }
+        break;
+    case 4:   // along the body, by the group's joint
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const CopyVec3_9d1c90 joint((*group.joints)->position);
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                limb.phase = Fraction_9d1c90(AlongBody_9d1c90(joint.y, centre.y, extent.y, height));
             }
-            off += 0x38;
-        } while (--gc);
-        return;
-    }
-    default:
-    {
-        if (groups <= 0)
-            return;
-        int off = 0;
-        int gc  = groups;
-        do
-        {
-            Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            int    cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                float  d   = b.ex * 0.1f;
-                float  lo  = b.cx - d;
-                float  hi  = d + b.cx;
-                uint8_t** it = g->items;
-                int       k  = cnt;
-                do
-                {
-                    uint8_t* e = *it;
-                    float    add = 0.0f;
-                    if (lo <= *(float*)(e + 0x7c))
-                        add = (*(float*)(e + 0x7c) <= hi) ? 0.25f : 0.5f;
-                    float sum = *(float*)(e + 0x6c) + add;
-                    *(float*)(e + 0x6c) = sum - (float)floor((double)sum);
-                    ++it;
-                } while (--k);
+        }
+        break;
+    default:   // shift the phase by a quarter near the middle, by a half on the far side
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                float shift;
+                if (centre.x - extent.x * 0.1f > limb.x)
+                    shift = 0.0f;
+                else if (limb.x > centre.x + extent.x * 0.1f)
+                    shift = 0.5f;
+                else
+                    shift = 0.25f;
+                limb.phase = Fraction_9d1c90(limb.phase + shift);
             }
-            off += 0x38;
-        } while (--gc);
-    }
+        }
+        break;
     }
 }
 

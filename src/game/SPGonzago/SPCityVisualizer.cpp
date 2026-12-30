@@ -1555,7 +1555,6 @@ extern const char kAbandonedName[] = "Simulator/cAbandonedCitizenVisualizer";   
 extern void* g_154df28;          // 0x0154df28  empty bucket array (1 bucket)
 extern const float kOne;              // 0x01485720
 static const float kTwo = 2.0f;              // 0x01470f1c (a pooled literal in retail)
-extern const float DAT_01471064;             // 0x01471064
 extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
 extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
@@ -1709,12 +1708,6 @@ extern "C" void         __cdecl FUN_00acab70(cTribeEntry* first, cTribeEntry* la
 int*         FUN_00acc330(int end, int begin, int* out);                                        // 0xacc330
 struct EntryOps { cTribeEntry* FUN_00aca970(cTribeEntry* src); };   // 0xaca970
 void* __cdecl operator_new(size_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
-struct TileNode_s00ac_e5a0 {                     // value starts at +0x04
-    uint32_t mKey;                    // +0x00
-    Vector3     mPos;                    // +0x04
-    float    mDist;                   // +0x10
-};
-struct HFind { void* mpNode; void* mpBucket; };
 struct CellMap {                      // 0x20 bytes
     void*    mpUnused00;              // +0x00
     void**   mpBucketArray;           // +0x04  (empty -> g_154df28)
@@ -1724,15 +1717,7 @@ struct CellMap {                      // 0x20 bytes
     float    mGrowFactor;             // +0x14
     uint32_t mSize;                   // +0x18
     uint32_t mUnused1c;               // +0x1c
-    HFind* Find(HFind* out, const uint32_t* key);   // 0x00ac9d30
-    __forceinline TileNode_s00ac_e5a0* TileAt(const uint32_t* key) { return (TileNode_s00ac_e5a0*)((CSet*)this)->TileAt((int*)key); }   // 0x00ace170
 };
-struct PlanetModel {
-    float    GetWaterHeight();                          // 0x00b7e390
-    __forceinline float GetRadiusAt(const Vector3* dir) { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned int)dir); }   // 0x00b7ef70
-    Vector3*    SnapToSurface(Vector3* out, const Vector3* dir); // 0x00b81630
-};
-static __forceinline PlanetModel* SP_PlanetModel_s00ac_e5a0() { return (PlanetModel*)::SP::PlanetModel(); }   // 0x00b3d350
 namespace SP { void* GetActivePlanet(); }   // 0x01021260
 struct ResourceKey { uint32_t mA; uint32_t mB; };
 struct cSpeciesArchetype { char pad[0x10]; uint32_t mSpeciesKey; };
@@ -1741,7 +1726,6 @@ struct SpeciesManager_s00ac_e5a0 {
     void*              GetProfile(const ResourceKey* key);                 // 0x004df550
 };
 namespace SP { extern "C" cPollinator* Pollinator_0067cb30() throw(...); }    // 0x0067cb30
-struct Publication { StimulusTarget* mpObj; };
 struct P;
 struct W00e1c7f0 { void FUN_00e1c7f0(P const& ref); };   // 0x00e1c7f0
 struct RawVec3 { uint32_t x, y, z; };
@@ -4041,116 +4025,6 @@ void NounVisibility::Update(int unused, uint32_t dt)
     }
 }
 
-// @ 0x00acebd0
-void cCastingManager::CastNoun(NounObj3* pNoun, char bFlag)
-{
-    PlanetModel* pModel = SP_PlanetModel_s00ac_e5a0();
-    if (pModel == 0)
-        return;
-
-    const Vector3* p = pNoun->Func_c6acc0();
-    float nx = p->x;
-    float ny = p->y;
-    float nz = p->z;
-    float ax = fabsf(nx);
-    float ay = fabsf(ny);
-    float az = fabsf(nz);
-
-    int idxU;
-    int idxV;
-    unsigned face;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            idxU = (int)((ny / nx + kOne) * kTwo);
-            idxV = (int)((nz / ax + kOne) * kTwo);
-            face = (nx < kZero) ? 3 : 2;
-        } else {
-            idxU = (int)((nz / ny + kOne) * kTwo);
-            idxV = (int)((nx / ay + kOne) * kTwo);
-            face = (ny < kZero) ? 5 : 4;
-        }
-    } else {
-        idxU = (int)((nx / nz + kOne) * kTwo);
-        idxV = (int)((ny / az + kOne) * kTwo);
-        face = (nz < kZero) ? 1 : 0;
-    }
-    if (idxU == 4)
-        idxU = 3;
-    if (idxV == 4)
-        idxV = 3;
-
-    uint32_t key = (uint32_t)(idxU + (idxV + (int)face * 4) * 4);
-
-    HFind found;
-    CellMap* pCells = &mCells;
-    pCells->Find(&found, &key);
-
-    if (found.mpNode == pCells->mpBucketArray[pCells->mnBucketCount]) {
-        PlanetModel* pModel2 = SP_PlanetModel_s00ac_e5a0();
-        float water = ((SP::cPlanetModel*)pModel2)->GetWaterHeight();
-        float fcU = (float)idxU;
-        float fcV = (float)idxV;
-        uint32_t cellKey = (uint32_t)idxU + ((uint32_t)idxV + face * 4) * 4;
-
-        TileNode_s00ac_e5a0* pNode = pCells->TileAt(&cellKey);
-
-        float u = (fcU + DAT_01471064) * DAT_01471064 - kOne;
-        float v = (fcV + DAT_01471064) * DAT_01471064 - kOne;
-        float len = kOne / sqrtf(v * v + u * u + kOne);
-        float sl = len;
-        if (face & 1)
-            sl = -len;
-        const uint8_t* ax3 = &g_FaceAxes[(face >> 1) * 4];
-        float dir[3];
-        dir[ax3[0]] = sl * u;
-        dir[ax3[1]] = len * v;
-        dir[ax3[2]] = sl;
-
-        float rad = pModel2->GetRadiusAt((Vector3*)dir);
-        float r = rad > water ? rad : water;
-
-        float u2 = (fcU * kQuarter) * kTwo - kOne;
-        float v2 = (fcV * kQuarter) * kTwo - kOne;
-        float len2 = kOne / sqrtf(v2 * v2 + u2 * u2 + kOne);
-        float sl2 = len2;
-        if (face & 1)
-            sl2 = -len2;
-        float dir2[3];
-        dir2[ax3[0]] = sl2 * u2;
-        dir2[ax3[1]] = len2 * v2;
-        dir2[ax3[2]] = sl2;
-
-        float other[3];
-        pModel2->SnapToSurface((Vector3*)other, (Vector3*)dir2);
-
-        pNode->mPos.x = dir[0] * r;
-        pNode->mPos.y = dir[1] * r;
-        pNode->mPos.z = dir[2] * r;
-        float dx = pNode->mPos.x - other[0];
-        float dy = pNode->mPos.y - other[1];
-        float dz = pNode->mPos.z - other[2];
-        pNode->mDist = sqrtf(dy * dy + (dz * dz + dx * dx));
-
-        pCells->Find(&found, &key);
-    }
-
-    if (found.mpNode != pCells->mpBucketArray[pCells->mnBucketCount]) {
-        Publication pub;
-        pub.mpObj = (StimulusTarget*)(void*)pNoun;
-        if (bFlag == 0) {
-            if (pub.mpObj)
-                pub.mpObj->AddRef();
-            ((W00e1c7f0*)((char*)found.mpNode + 0x40))->FUN_00e1c7f0((const P&)pub.mpObj);
-        } else {
-            if (pub.mpObj)
-                pub.mpObj->AddRef();
-            ((W00e1c7f0*)((char*)found.mpNode + 0x54))->FUN_00e1c7f0((const P&)pub.mpObj);
-        }
-        if (pub.mpObj)
-            pub.mpObj->Release();
-    }
-}
-
 struct il2c_vc0_s00acf0b0 {
     virtual void s0();
 };
@@ -4472,6 +4346,7 @@ struct ActiveRegionVector : Vector<ActiveRegion> {
     __forceinline void push_back() { if (mpEnd < mpCapacity) ::new(mpEnd++) ActiveRegion; else DoInsertValue(mpEnd, ActiveRegion()); }
 };
 struct HerdVector : Vector<HerdRef> {
+    __forceinline void push_back(const EA::AutoRefCount<StimulusTarget>& noun) { ((W00e1c7f0*)this)->FUN_00e1c7f0((const P&)noun); }   // 0xe1c7f0
     void Append(HerdRef* position, uint32_t n, Herd* const& value);   // 0xbabb70
     __forceinline void insert(HerdRef* position, uint32_t n, Herd* value) { Append(position, n, value); }
     __forceinline void resize(uint32_t n)
@@ -4502,11 +4377,11 @@ struct AnimalStage {
     char animals[0x28 - 0x14];          // +0x14
     HerdVector herds;                   // +0x28, by index into the planet record's animalSpecies
     HerdVector castHerds;               // +0x3c, added by CastNoun, not saved
+    HerdVector castHerds2;              // +0x50, added by CastNoun when its flag is set
 };
 struct StageNode {
     uint32_t key;                       // +0x00
     AnimalStage stage;                  // +0x04
-    char pad[0x68 - 4 - sizeof(AnimalStage)];
     StageNode* next;                     // +0x68
 };
 
@@ -4540,6 +4415,7 @@ struct StageMap {
             return node;
         return 0;
     }
+    __declspec(noalias) StageIterator FindStage(const uint32_t& key);   // 0xac9d30, find out of line
     __forceinline StageIterator find(const uint32_t& key)
     {
         const uint32_t hash = GetHashCode(key);
@@ -4627,14 +4503,16 @@ static __forceinline float DistanceSquared(const RwVector3& a, const RwVector3& 
 static __forceinline int FaceOf(float major, int positive, int negative) { return major >= 0.0f ? positive : negative; }
 static __forceinline void ClampTexel(int& texel, int size) { if (texel == size) --texel; }
 struct CubeTexel { int x, y, face; };
+struct CubeTile { int x, y, face; CubeTile() {} };
 static __forceinline int ToTexel(float ratio, float half) { return SseTruncToInt((ratio + 1.0f) * half); }
 
-static __forceinline CubeTexel DirectionToCubeTexel(const RwVector3& dir, int size, float half)
+template <class Texel>
+static __forceinline Texel DirectionToCubeTexel(const RwVector3& dir, int size, float half)
 {
     const float ax = fabsf(dir[0]);
     const float ay = fabsf(dir[1]);
     const float az = fabsf(dir[2]);
-    CubeTexel texel;
+    Texel texel;
     if (az >= ax && az >= ay) {
         texel.x = ToTexel(dir[0] / dir[2], half);
         texel.y = ToTexel(dir[1] / az, half);
@@ -4653,6 +4531,13 @@ static __forceinline CubeTexel DirectionToCubeTexel(const RwVector3& dir, int si
     return texel;
 }
 
+// the tile a position is in, from a copy of the position
+static __forceinline CubeTile PositionToCubeTile(const RwVector3& position, int size, float half)
+{
+    const cSPVector3 pos(position);
+    return DirectionToCubeTexel<CubeTile>(pos, size, half);
+}
+
 // pos is inside a city's walls or too close to them
 static __forceinline bool IsTooClose(const cSPVector3& pos, TerritoryCity* city)
 {
@@ -4664,7 +4549,7 @@ static __forceinline bool IsTooClose(const cSPVector3& pos, TerritoryCity* city)
 static __forceinline bool CanPlaceHerdAt(const cSPVector3& pos, cPlanetModel* model, const uint8_t* texels, int mapSize, int faceSize, float maxSlope)
 {
     if ((model->GetTerrainFlags(pos) & 0x98000000) == 0) {
-        const CubeTexel texel = DirectionToCubeTexel(pos, mapSize, (float)mapSize * 0.5f);
+        const CubeTexel texel = DirectionToCubeTexel<CubeTexel>(pos, mapSize, (float)mapSize * 0.5f);
         if (!((float)texels[(texel.face * faceSize + texel.x + texel.y * mapSize) * 4 + 3] * (100.0f / 255.0f) > maxSlope)) {
             TerritoryCity* const city = model->GetCityAt(pos);
             if (!city || !IsTooClose(pos, city))
@@ -4702,6 +4587,50 @@ struct cAnimalStager {
     __forceinline void AddActiveRegion(const cSPVector3& center, float rx, float rz) { ((VO_s00ac_c140*)this)->FUN_00acc700((void*)&center, rx, rz); }   // 0xacc700
     void UpdateAnimalStages(uint32_t dt, uint32_t dtAlt);
 };
+
+// Adds a noun to the stage of the 4x4 cube-face cell it is in; the stage is created and measured if it doesn't exist yet.
+// @ 0x00acebd0
+void cCastingManager::CastNoun(NounObj3* pNoun, char bFlag)
+{
+    using namespace HerdPlacement;
+    if (SP::PlanetModel()) {
+        const CubeTile tile = PositionToCubeTile(*(const RwVector3*)pNoun->Func_c6acc0(), 4, 2.0f);
+        const int cell = tile.x + (tile.y + tile.face * 4) * 4;
+
+        StageIterator it = ((StageMap&)mCells).FindStage(cell);
+        if (it == ((StageMap&)mCells).end()) {
+            HerdPlacement::cPlanetModel* const model = (HerdPlacement::cPlanetModel*)SP::PlanetModel();
+            const float waterHeight = model->GetWaterHeight();
+            AnimalStage& stage = ((StageMap&)mCells)[cell];
+
+            const float x = (float)tile.x, y = (float)tile.y;
+            const float centerX = (x + 0.5f) * 0.5f - 1.0f;
+            const float centerY = (y + 0.5f) * 0.5f - 1.0f;
+            const cSPVector3 dir(CubeDirection(tile.face, centerY, centerX));
+            const float radius = Max(waterHeight, model->GetRadiusAt(dir));
+
+            RwVector2 corner;
+            corner.x = x * 0.25f;
+            corner.y = y * 0.25f;
+            const float cornerX = corner.x * 2.0f - 1.0f, cornerY = corner.y * 2.0f - 1.0f;
+            const cSPVector3 cornerPos(model->DirectionToSurfaceOrWaterPosition(CubeDirection(tile.face, cornerY, cornerX)));
+            Assign(stage.center, dir * radius);
+
+            const RwVector3 delta = stage.center - cornerPos;
+            stage.radius = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+
+            it = ((StageMap&)mCells).FindStage(cell);
+        }
+
+        if (!(it == ((StageMap&)mCells).end())) {
+            AnimalStage& stage = it.mpNode->stage;
+            if (bFlag)
+                stage.castHerds2.push_back(EA::AutoRefCount<StimulusTarget>((StimulusTarget*)(void*)pNoun));
+            else
+                stage.castHerds.push_back(EA::AutoRefCount<StimulusTarget>((StimulusTarget*)(void*)pNoun));
+        }
+    }
+}
 
 // @ 0x00acf4c0
 void cAnimalStager::UpdateAnimalStages(uint32_t dt, uint32_t dtAlt)
@@ -8162,17 +8091,24 @@ void ::SP::cCityVisualizer::CitizenNeedsRemoval(::SP::cSPCreatureCitizen* pCitiz
 
 // The creature's behavior agent is a base class at +0x58; passing the creature converts to it.
 struct CreatureHead_00d58c50 { char mReserved[0x58]; };
-struct BehaviorAgent_00d58c50 { uint32_t mAgentData; };
-struct CreatureBases_00d58c50 : CreatureHead_00d58c50, BehaviorAgent_00d58c50 {};
+struct BehaviorAgent_00d58c50 { uint32_t mAgentData; char mReserved[0x64]; };
+// The part that moves the creature is another base class, at +0xc0; its flags are the creature's +0x110.
+struct LocomotiveBase_00d58c50 {
+    char     mReserved[0x50];
+    uint32_t mObjectFlags;                       // +0x50
+    __forceinline void AddFlags(uint32_t flags) { mObjectFlags |= flags; }
+    __forceinline void SetLocomotion(void* locomotion) { ((ThisCall*)this)->FUN_00c421b0(locomotion); }
+};
+struct CreatureBases_00d58c50 : CreatureHead_00d58c50, BehaviorAgent_00d58c50, LocomotiveBase_00d58c50 {};
 // @ 0x00d58c50
 void __fastcall FUN_00d58c50(CityVis* self, void* edx, Creature* p)
 {
     (void)edx;
-    p->mFlags110 |= 0x80;
-    ThisCall* locoOwner = (ThisCall*)((char*)p + 0xc0);
+    CreatureBases_00d58c50* bases = (CreatureBases_00d58c50*)p;
+    bases->AddFlags(0x80);
     ((ThisCall*)SP::GonzagoPhysics())->FUN_00b48770(p, 1);
     p->mFBC = 1;
-    ((IBehaviorManager*)SP_BehaviorManager())->Slot3c(static_cast<BehaviorAgent_00d58c50*>((CreatureBases_00d58c50*)p));
+    ((IBehaviorManager*)SP_BehaviorManager())->Slot3c(static_cast<BehaviorAgent_00d58c50*>(bases));
     p->mFB8 = (uint32_t)(uintptr_t)self;
     FUN_00c0d3a0(p);
     ((ThisCall*)p->mpB4C)->FUN_00bcb660(&g_cityQueue);
@@ -8185,7 +8121,7 @@ void __fastcall FUN_00d58c50(CityVis* self, void* edx, Creature* p)
     } else {
         loco = ((ThisCall*)SP::GonzagoPhysics())->FUN_00c14350();
     }
-    locoOwner->FUN_00c421b0(loco);
+    bases->SetLocomotion(loco);
 }
 
 struct il2c_vc0_s00d58d50 {

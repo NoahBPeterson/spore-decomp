@@ -1644,20 +1644,27 @@ struct cGameObject_d20e70 {
     virtual void* IsType(unsigned int typeId);                             // +0xb8
 };
 
+// Nouns of these two types always pass the property query below.
+static inline bool IsAlwaysAllowedType(cGameObject_d20e70* obj)
+{
+    return obj && (obj->IsType(0xe9cb8ba) || obj->IsType(0x137e8e0));
+}
+
 // @ 0x00d20e70
 bool FUN_00d20e70(cGameObject_d20e70* obj)
 {
-    if (obj) {
-        if (obj->IsType(0xe9cb8ba) || obj->IsType(0x137e8e0))
-            return true;
-    }
-    bool result = false;
-    cPropertyOwner_d20e70* owner = obj->GetPropertyOwner();
-    if (owner) {
-        cPropertyList_s00d2_47f0* propList = owner->mpPropList;
-        Property* prop;
-        if (propList && propList->GetProperty(0x7ba2667, &prop) && prop->mnType == 1)
-            result = *prop->GetBool();
+    bool result;
+    if (!IsAlwaysAllowedType(obj)) {
+        result = false;
+        cPropertyOwner_d20e70* owner = obj->GetPropertyOwner();
+        if (owner) {
+            cPropertyList_s00d2_47f0* propList = owner->mpPropList;
+            Property* prop;
+            if (propList && propList->GetProperty(0x7ba2667, &prop) && prop->mnType == 1)
+                result = *prop->GetBool();
+        }
+    } else {
+        result = true;
     }
     return result;
 }
