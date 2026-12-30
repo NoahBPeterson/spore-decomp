@@ -21,6 +21,13 @@ struct cSPVector3 : public rw::math::fpu::Vector3Template<float,0> /* +0x0 */ {
   cSPVector3(float px, float py, float pz) RW_VECTOR3_FROM_XYZ(px, py, pz)   // dev only
   cSPVector3 & operator=(rw::math::fpu::Vector3Template<float, 0> const &); // dev only
   cSPVector3() {}                                                        // dev only
+#ifdef RW_MATH_MEMBER_OPERATORS
+  cSPVector3 operator-(cSPVector3 const & b) const { return cSPVector3(x - b.x, y - b.y, z - b.z); }
+  cSPVector3 operator+(cSPVector3 const & b) const { return cSPVector3(x + b.x, y + b.y, z + b.z); }
+  cSPVector3 operator*(float s) const { return cSPVector3(x * s, y * s, z * s); }
+  float SquaredLength() const { return x * x + y * y + z * z; }
+  void Set(cSPVector3 const & v) { x = v.x; y = v.y; z = v.z; }
+#endif
 
  public:  // data (retail offsets)
 };

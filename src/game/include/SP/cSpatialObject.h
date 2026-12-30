@@ -41,7 +41,7 @@ class cSpatialObject {
   virtual void SetPosition(cSPVector3 const &);                          // slot 14, 0x00c88670
   virtual void SetOrientation(cSPQuaternion const &);                    // slot 15, 0x00c886d0
   virtual void SetScale(float);                                          // slot 16, 0x00c884a0
-  virtual void SpatialSlot17();                                          // slot 17, 0x00c88740, retail-only slot
+  virtual void SetPositionAndOrientation(cSPVector3 const &, cSPQuaternion const &); // slot 17, 0x00c88740, retail-only slot
   virtual void SpatialSlot18();                                          // slot 18, 0x00c887e0, retail-only slot
   virtual void SpatialSlot19();                                          // slot 19, 0x00ad2790, retail-only slot
   virtual bool GetIsSelected() const;                                    // slot 20, 0x00ad27a0
