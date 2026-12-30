@@ -23,10 +23,8 @@ using EA::UTFWin::IWinProc;
 #include "EA/UTFWin/IWindowMgr.h"
 #include "SP/cString.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "SP/Audio/cCityMusicViewer.h"
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
-struct cCityMusicEditor {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
-    void UpdatePulseWindows();  // 0x00ea4610
-};
 namespace EA { namespace UTFWin { class IWindow; class IModalWindowCallback; } }
 namespace SPUIHelpers { bool EndModal(::EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 using EA::UTFWin::IWindow;
@@ -44,10 +42,6 @@ public:
 };
 }}
 
-struct IFace;
-struct Viewer {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
-    void SetMusic(IFace* p);  // 0x00ea4af0
-};
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int nId, int n);  // 0x00676e90
@@ -77,13 +71,7 @@ public:
     void SetDescription(const wchar_t* pDescription);   // 0x00eae0c0
     void SaveData(void* pWriter);
 };
-class cCityMusicViewer : public EA::Messaging::IHandler, public EA::RefCountVTemplate<int> {
-public:
-    cCityMusicViewer();                                 // 0x00ea4a10
-    bool Init(cSPUILayout* pLayout);
-    void SetMusic(cPlayerCityMusic* pMusic);
-    void Shutdown();
-};
+using SP::Audio::cCityMusicViewer;
 class cMessageServer {
 public:
     virtual void v00();
@@ -242,13 +230,6 @@ struct LoadSaveIface8 {
 };
 // ---- items of slice s00ea28f0 end
 
-namespace SP { namespace Audio {
-class cCityMusicViewer {
-public:
-    bool Init_00ea4f00(cSPUILayout* layout); // 0x00ea4f00
-    void SetNoteSounds(bool enabled);       // 0x00ea4330
-};
-}}
 EA::ResourceMan::Key kSaveDialogLayoutKey(0x3d96118dULL, 0x0510a95bu, 0x40464100u);
 EA::ResourceMan::Key kThumbnailLayoutKey(0xb5ab82d3ULL, 0x0510a95bu, 0x40464100u);
 
@@ -259,7 +240,7 @@ class cCityMusicLoadSave : public EA::RefCountVTemplate<int>,
     public EA::Messaging::IHandler {
 public:
     EA::AutoRefCount<cPlayerCityMusic> mpMusic;
-    SP::Audio::cCityMusicViewer* mpViewer;
+    cCityMusicViewer* mpViewer;
     cSPUILayout* mpThumbnailLayout;
     cSPUILayout* mpSaveDialogLayout;
     uint8_t mbWaitingForAssetBrowser;
@@ -329,10 +310,10 @@ bool RetailCityMusic::cCityMusicLoadSave::Init()
     bool initialized = false;
     if (mpSaveDialogLayout->Init(kSaveDialogLayoutKey, true, 0x5b598fau) &&
         mpThumbnailLayout->Init(kThumbnailLayoutKey, true, 0x5b598fau) &&
-        mpViewer->Init_00ea4f00(mpThumbnailLayout))
+        mpViewer->Init(mpThumbnailLayout))
     {
         mpSaveDialogLayout->SetVisibility(false);
-        mpViewer->SetNoteSounds(false);
+        mpViewer->SetVisibility(false);
         EA::Messaging::IHandler* handler = this;
         SP::MessageServer()->AddHandler(handler, 0x50b4709u);
         SP::MessageServer()->AddHandler(handler, 0x5132389u);
@@ -352,7 +333,7 @@ void cCityMusicLoadSave::SetMusic(cPlayerCityMusic* pMusic)
         if (pOldMusic != nullptr)
             pOldMusic->Release();
     }
-    ((Viewer*)(cCityMusicViewer*)mpViewer)->SetMusic((IFace*)pMusic);
+    mpViewer->SetMusic((cCityMusicViewer::cPlayerCityMusic*)pMusic);
 }
 
 class cResourceCityMusic {          // SPGonzago/SPAudioResourceCityMusic.cpp, 0x6c bytes
@@ -595,7 +576,6 @@ extern "C" bool __fastcall FUN_00ea2670(char* self, int edx_unused, int a4, int 
 // @ 0x00ea26f0
 // The waiting flags sit at +0x24..+0x26, the IHandler base at +0x10.
 struct C_0064ab20_s00ea26f0 { void FUN_0064ab20(); };
-struct C_00ea4b40_s00ea26f0 { void FUN_00ea4b40(); };
 
 void cCityMusicLoadSave::Shutdown()
 {
@@ -618,7 +598,7 @@ void cCityMusicLoadSave::Shutdown()
     pServer = (cMessageServer*)SP::MessageServer();
     pServer->UnregisterHandler(pHandler, 0x5132389u, 0xffffd8f1);
 
-    ((C_00ea4b40_s00ea26f0*)(cCityMusicViewer*)mpViewer)->FUN_00ea4b40();
+    mpViewer->Shutdown();
     mpThumbnailLayout->Shutdown(true);
     mpSaveDialogLayout->Shutdown(true);
 }
@@ -798,7 +778,7 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
     cCityMusicLoadSave* const self = (cCityMusicLoadSave*)this;
     self->mpThumbnailLayout->SetParentWin(0, true, 0x5b598fa);
     self->mpThumbnailLayout->SetVisibility(true);
-    ((cCityMusicEditor*)mpViewer_18)->UpdatePulseWindows();
+    ((cCityMusicViewer*)mpViewer_18)->Redraw();
     self->mpThumbnailLayout->SetParentWin(0, false, 0x5b598fa);
 
     ThumbnailRaster& raster = *(ThumbnailRaster*)&self->mThumbnailSize;

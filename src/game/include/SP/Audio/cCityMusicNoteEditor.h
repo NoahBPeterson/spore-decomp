@@ -111,14 +111,26 @@ struct cCityMusicNoteEditor {
       NoteCell* mpEnd_04;
       s32 size() const { return (s32)(mpEnd_04 - mpBegin_00); }
   };
+  struct IdVec {
+    u32* mpBegin_00;
+    u32* mpEnd_04;
+    s32 size() const { return mpEnd_04 - mpBegin_00; }
+    u32 operator[](u32 i) const { return mpBegin_00[i]; }
+  };
   struct cPlayerCityMusic {
-    void**    mpVtbl_00;            // 0x00
-    u8        mPad_04[0x124];
+    virtual void AddRef();          // +0x00
+    virtual void Release();         // +0x04
+
+    u8        mPad_04[0x110];
+    IdVec     mAmbienceLayers_114;  // 0x114  ambience id of each layer (0 = none)
+    u8        mPad_11c[0x0c];
     u32*      mpNoteIcons_128;      // 0x128
     u8        mPad_12c[0x2c];
     u32       mActiveNoteId_158;    // 0x158
     u32       mTempoBits_15c;       // 0x15c  tempo value forwarded to SetTempo
-    u8        mPad_160[0x6c];
+    u8        mPad_160[0x64];
+    u32       mRhythm_1c4;          // 0x1c4  rhythm id (0 = none)
+    u32       mInstrument_1c8;      // 0x1c8  instrument id (0 = none)
     NoteCellVec mCells_1cc;         // 0x1cc  per-note drag cell
     u8        mPad_1d4[0x0c];
     float*    mpNotePitches_1e0;    // 0x1e0  per-note pitch
@@ -130,8 +142,6 @@ struct cCityMusicNoteEditor {
     void AddUndoState();                                       // 0x00eb1170
     float FUN_00ead040();                                      // 0x00ead040
     void FUN_00eacf70(bool on);                                // 0x00eacf70
-    void AddRef() { ((void (__thiscall*)(cPlayerCityMusic*))mpVtbl_00[0])(this); }
-    void Release() { ((void (__thiscall*)(cPlayerCityMusic*))mpVtbl_00[1])(this); }
   };
   struct cNoteVec {
     RefElem* mpBegin_00;            // 0x00
@@ -186,8 +196,11 @@ struct cCityMusicNoteEditor {
   float   mfWheelCurrent_a8;      // 0xa8
   u32     mPad_ac;                // 0xac
   Stopwatch mWheelTimer_b0;       // 0xb0
+  u32     mPad_c0[2];             // 0xc0  the end of the 0x18-byte EA::Stopwatch
 
   cCityMusicNoteEditor(cPlayerCityMusicConfig* config);      // 0x00ea3c20
+  void AddRef()  { ((void (__thiscall*)(cCityMusicNoteEditor*))mpVtbl_00[0])(this); }
+  void Release() { ((void (__thiscall*)(cCityMusicNoteEditor*))mpVtbl_00[1])(this); }
   void Destroy();                                            // 0x00ea3ab0
   void Update();                                             // 0x00ea3b50
   void Shutdown();                                           // 0x00ea3ed0

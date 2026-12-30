@@ -1,1 +1,2 @@
-01486110 SP::Audio::gNoteScale
+014872dc SP::Audio::gVuMeterTracks
+0148730c SP::Audio::gCityMusicMessages

@@ -13,6 +13,7 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "SP/Audio/cCityMusicViewer.h"
 extern "C" char g_13ec458[];
 extern "C" char vtbl_cEditorResource[];
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
@@ -24,13 +25,6 @@ struct cPlayerCityMusic_s00ea_cda0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetState(int);  // 0x00eacda0
 };
 void operator delete[](void*);  // 0x00f47380
-struct IFace;
-struct Viewer {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
-    void SetMusic(IFace*);  // 0x00ea4af0
-};
-struct C_00ea4b40_s00ea26f0 {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
-    void FUN_00ea4b40();  // 0x00ea4b40
-};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::UTFWin::IWindow;
 using EA::UTFWin::IWinProc;
@@ -146,22 +140,7 @@ public:
 };
 namespace EA { namespace UTFWin { inline IWinProc::IWinProc() {} } }   // dev-only ctor: retail inlines it (its vtable stores are made by the derived ctor)
 
-class IViewerBase0 {                        // primary base at +0 (own vtable)
-public:
-    virtual void vb0();
-};
-class IRefCountedQI {                       // reference counting interface at +4 (slot 1 AddRef, slot 2 Release)
-public:
-    virtual void Query();
-    virtual void AddRef();
-    virtual void Release();
-};
-class cCityMusicViewer : public IViewerBase0, public IRefCountedQI {
-public:
-    cCityMusicViewer();   // 0x00ea4a10
-    bool Init(cSPUILayout_s00ea_1900* pLayout);
-    void Shutdown();
-};
+using SP::Audio::cCityMusicViewer;
 class cCityMusicLargeAssetView_s00ea_1900 : public cSPUIWinProc_s00ea_1900 {
 public:
     cCityMusicLargeAssetView_s00ea_1900* Construct();          // 0x00ea1900
@@ -290,7 +269,7 @@ cCityMusicLargeAssetView_s00ea_1900* cCityMusicLargeAssetView_s00ea_1900::Constr
     }
     int musicNow = *(int*)(r + 56);
     int viewerNow = *(int*)(r + 60);
-    ((Viewer*)viewerNow)->SetMusic((IFace*)musicNow);
+    ((cCityMusicViewer*)viewerNow)->SetMusic((cCityMusicViewer::cPlayerCityMusic*)musicNow);
     return (cCityMusicLargeAssetView_s00ea_1900*)r;
 }
 
@@ -401,7 +380,7 @@ void cCityMusicLargeAssetView_s00ea_1900::Hide()
 // @ 0x00ea1b40
 void cCityMusicLargeAssetView_s00ea_1900::Update(int)
 {
-    mpViewer->Shutdown();
+    mpViewer->Update();
 }
 
 // @ 0x00ea1b50
@@ -410,7 +389,7 @@ void cCityMusicLargeAssetView_s00ea_1900::ReleaseWindows()
     if (mIsVisible == 0)
         return;
 
-    ((C_00ea4b40_s00ea26f0*)mpViewer)->FUN_00ea4b40();
+    mpViewer->Shutdown();
 
     if (mpWindow18 != nullptr)
         mpWindow18->RemoveProc(this);
@@ -447,7 +426,6 @@ void cCityMusicLargeAssetView_s00ea_1900::ReleaseWindows()
     mIsVisible = 0;
 }
 class cSPUILayout;
-struct Viewer_s00ea_4f00 { bool SetMusic(cSPUILayout *); };
 
 struct il2c_vc0_s00ea1c10 {
     virtual void s0();
@@ -735,7 +713,7 @@ void cCityMusicLargeAssetView_s00ea_1900::BindWindows()
                 }
             }
         }
-        ((Viewer_s00ea_4f00*)(*(int*)&mpViewer))->SetMusic((cSPUILayout *)(*(int*)&mpLayout));
+        mpViewer->Init(mpLayout);
         mIsVisible = 1;
     }
 }
