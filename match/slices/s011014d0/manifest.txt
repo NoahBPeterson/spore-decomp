@@ -1,0 +1,2 @@
+# source  symbol  original VA  [flags override]
+slices/s011014d0/s011014d0.cpp  ?queryObbRecurse@hkMoppObbVirtualMachine@@QAEXPBUhkMoppObbState@@PBE@Z  011014d0  /vc71 /O2 /MD /Gy /TP
