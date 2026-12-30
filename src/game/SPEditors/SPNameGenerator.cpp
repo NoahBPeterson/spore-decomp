@@ -2208,7 +2208,7 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
         }
         if (!rejected) {
           WStr_s0042_92a0 lower;
-          for (int _z = 0; _z < 3; _z++) ((void**)&lower)[_z] = 0;
+          lower.b = 0; lower.e = 0; lower.c = 0;
           const wchar_t* sb0 = str.b;
           const wchar_t* se0 = str.e;
           lower.AllocateSelf(slen + 1);
