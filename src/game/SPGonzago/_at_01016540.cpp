@@ -42,6 +42,6 @@ struct cSPCameraControllerSolarSystem {
     void FUN_01017270(char b);                         // 01017270 ret 4
     void Write(void* stream);                          // 01017290 ret 4
     u8   Read(void* stream);                           // 01017300 ret 4
-    float FUN_01017410(int a);                         // 01017410 ret 4
+    float FUN_01017410(float distance);                // 01017410 ret 4
 };
 

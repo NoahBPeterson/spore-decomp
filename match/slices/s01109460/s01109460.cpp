@@ -1,228 +1,232 @@
-// Slice s01109460 — Havok 3.1 hkBoxBoxCollisionDetection separating-axis test (3182 bytes).
+// Slice s01109460: Havok 3.1 hkBoxBoxCollisionDetection separating-axis test.
 // Tests the 3 face axes of A, the 3 face axes of B and the 9 edge-edge axes
-// (A_i x B_j) for separation; stores the per-axis separating distances
-// (+0xe0..+0x12c) and returns 1 as soon as an axis separates the boxes, else 0.
-// Flags: /O2 /MD /Gy /TP (x87 FPU hkVector4, 16-byte aligned frame).
+// (A_i x B_j) for separation. Stores the separating distance of every axis in
+// m_sepDist and returns 1 as soon as one axis separates the boxes, else 0.
+// Flags: /vc71 /O2 /MD /Gy /TP (x87 FPU hkVector4).
+//
+// Matching notes: the x87 operand order follows the compiler's symbol numbers, so
+// the accessors (getColumn, operator()(row, column), getSimdAt), the reference
+// parameter of hkFabs and the way each helper stores its result all matter.
 #include "types.h"
-#include <math.h>
 
 typedef float hkReal;
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+
+static __forceinline hkReal hkFabs(const hkReal& r) { return ((hkReal)fabs(r)); }
+
+class hkSimdReal {
+public:
+    hkSimdReal(const hkReal& r) : m_real(r) {}
+    hkReal m_real;
+};
 
 struct __declspec(align(16)) hkVector4 {
+    enum { MASK_XYZ = 0xe };
+
+    hkVector4() {}
+    void operator=(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+
+    hkReal& operator()(int i) { return (&x)[i]; }
+    const hkReal& operator()(int i) const { return (&x)[i]; }
+    hkSimdReal getSimdAt(int i) const { return hkSimdReal((*this)(i)); }
+
+    __forceinline void set4(hkReal x_, hkReal y_, hkReal z_, hkReal w_) { x = x_; y = y_; z = z_; w = w_; }
+    __forceinline void setAbs4(const hkVector4& v) { x = hkFabs(v.x); y = hkFabs(v.y); z = hkFabs(v.z); w = hkFabs(v.w); }
+    __forceinline void setAdd4(const hkVector4& a, const hkVector4& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
+    __forceinline void setSub4(const hkVector4& a, const hkVector4& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+    __forceinline void addAssign4(const hkVector4& a) { setAdd4(*this, a); }
+    __forceinline void add4(const hkVector4& a) { x += a.x; y += a.y; z += a.z; w += a.w; }
+    __forceinline void sub4(const hkVector4& a) { x -= a.x; y -= a.y; z -= a.z; w -= a.w; }
+    __forceinline void mul4(const hkVector4& a) { x = x * a.x; y = y * a.y; z = z * a.z; w = w * a.w; }
+    __forceinline void setMul4(hkSimdReal scale, const hkVector4& v)
+    {
+        const hkReal s = scale.m_real;
+        x = s * v(0); y = s * v(1); z = s * v(2); w = s * v(3);
+    }
+
+    // One bit per component of this that is greater than a's: x 8, y 4, z 2, w 1.
+    __forceinline int compareGreaterThan4(const hkVector4& a) const
+    {
+        const bool bx = a.x < x, by = a.y < y, bz = a.z < z, bw = a.w < w;
+        return (bx * -8) | (by * 4) | (bz * 2) | (int)bw;
+    }
+
     hkReal x, y, z, w;
 };
 
-class hkMatrix3 { public:
-    hkVector4 c0, c1, c2;   // columns
-    void setTranspose(const hkMatrix3& m);   // 01081550
+class hkRotation {
+public:
+    hkRotation() {}
+    hkVector4& getColumn(int i) { return (&m_col0)[i]; }
+    const hkVector4& getColumn(int i) const { return (&m_col0)[i]; }
+    hkReal& operator()(int row, int column) { return getColumn(column)(row); }
+    const hkReal& operator()(int row, int column) const { return getColumn(column)(row); }
+    void setTranspose(const hkRotation& m);
+
+    hkVector4 m_col0, m_col1, m_col2;
 };
 
 // v = m * b
-inline void setRotatedDir(hkVector4& v, const hkMatrix3& m, const hkVector4& b)
+static __forceinline void setRotatedDir(hkVector4& v, const hkRotation& m, const hkVector4& b)
 {
-    const hkReal b0 = b.x;
-    const hkReal b1 = b.y;
-    const hkReal b2 = b.z;
-    v.x = m.c0.x * b0 + m.c1.x * b1 + m.c2.x * b2;
-    v.y = m.c0.y * b0 + m.c1.y * b1 + m.c2.y * b2;
-    v.z = m.c0.z * b0 + m.c1.z * b1 + m.c2.z * b2;
+    const hkReal x = b.x, y = b.y, z = b.z;
+    const hkReal rx = x * m.getColumn(0).x + y * m.getColumn(1).x + z * m.getColumn(2).x;
+    const hkReal ry = x * m.getColumn(0).y + y * m.getColumn(1).y + z * m.getColumn(2).y;
+    const hkReal rz = x * m.getColumn(0).z + y * m.getColumn(1).z + z * m.getColumn(2).z;
+    v.x = rx; v.y = ry; v.z = rz; v.w = 0.0f;
 }
 
-// v = m^T * b
-inline void setRotatedInverseDir(hkVector4& v, const hkMatrix3& m, const hkVector4& b)
+// v = transpose(m) * b
+static __forceinline void setRotatedInverseDir(hkVector4& v, const hkRotation& m, const hkVector4& b)
 {
-    const hkReal b0 = b.x;
-    const hkReal b1 = b.y;
-    const hkReal b2 = b.z;
-    v.x = m.c0.x * b0 + m.c0.y * b1 + m.c0.z * b2;
-    v.y = m.c1.x * b0 + m.c1.y * b1 + m.c1.z * b2;
-    v.z = m.c2.x * b0 + m.c2.y * b1 + m.c2.z * b2;
+    const hkReal x = b.x, y = b.y, z = b.z;
+    const hkReal rx = x * m.getColumn(0).x + y * m.getColumn(0).y + z * m.getColumn(0).z;
+    const hkReal ry = x * m.getColumn(1).x + y * m.getColumn(1).y + z * m.getColumn(1).z;
+    const hkReal rz = x * m.getColumn(2).x + y * m.getColumn(2).y + z * m.getColumn(2).z;
+    v.set4(rx, ry, rz, 0.0f);
 }
 
-inline hkReal hkFabs(hkReal r) { return (hkReal)fabs(r); }
-
-// The original's x87 fsub of |d| and the radius sum gives +0 when they are equal; cl can leave
-// the sign bit of -0 in the same expression. Normalise an exact zero to +0 (only the sign of a
-// zero changes).
-static inline hkReal noNegZero(hkReal v)
-{
-    union { hkReal f; uint32_t u; } bits;
-    bits.f = v;
-    if ((bits.u & 0x7fffffffu) == 0)
-        bits.u = 0;
-    return bits.f;
-}
-
-// hkVector4::compareGreaterThan4 style mask: x=8, y=4, z=2, w=1.
-__forceinline int compareGreaterThan4(const hkVector4& v, const hkVector4& a)
-{
-    return ((v.x > a.x) ? 8 : 0) | ((v.y > a.y) ? 4 : 0) | ((v.z > a.z) ? 2 : 0) | ((v.w > a.w) ? 1 : 0);
-}
-
-struct hkBoxBoxUtils {
-    static void cmpAllGT3(const hkVector4& v, const hkReal& r, int& mask);                                   // 01108660
-    static void rsqrtAll3(hkVector4& v);                                                                     // 011086a0
-    static void selectIfGT3(hkVector4& v, const hkReal& limit, const hkVector4& scale, const hkReal& bound);  // 011086f0
-};
-
-enum { HK_VECTOR3_COMPARE_MASK_XYZ = 0xe };
+void cmpAllGT3(const hkVector4& v, const hkReal& limit, int& mask);
+void rsqrtAll3(hkVector4& v);
+void selectIfGT3(hkVector4& v, const hkReal& value, const hkVector4& test, const hkReal& limit);
 
 class hkBoxBoxCollisionDetection {
 public:
-    uint32_t m_pad00[8];
-    hkMatrix3 m_aRb;                // +0x20 rotation of B in A
-    hkVector4 m_pad50;
-    hkVector4 m_radiusA;            // +0x60 box A half extents
-    hkVector4 m_radiusB;            // +0x70 box B half extents
-    hkVector4 m_pad80[3];
-    hkReal m_tolerance;             // +0xb0
-    uint32_t m_padb4[3];
-    hkVector4 m_dinA;               // +0xc0 B's centre in A
-    hkVector4 m_dinB;               // +0xd0 A's centre in B
-    hkVector4 m_sepDist[5];         // +0xe0 faceA, faceB, edges A_x, A_y, A_z
-
     int checkIntersection(const hkVector4& tolerance4);
+
+    uint32_t m_unknown00[8];
+    hkRotation m_aRb;         // +0x20  B's rotation expressed in A
+    hkVector4 m_aTb;          // +0x50  B's origin expressed in A
+    hkVector4 m_radiusA;      // +0x60  half extents
+    hkVector4 m_radiusB;      // +0x70
+    hkVector4 m_unknown80[3];
+    hkReal m_tolerance;       // +0xb0
+    uint32_t m_unknownb4[3];
+    hkVector4 m_dinA;         // +0xc0  centre offset in A's frame
+    hkVector4 m_dinB;         // +0xd0  centre offset in B's frame
+    hkVector4 m_sepDist[5];   // +0xe0  A's faces, B's faces, then A's x, y and z edges
 };
 
+// @ 0x01109460
 int hkBoxBoxCollisionDetection::checkIntersection(const hkVector4& tolerance4)
 {
-    const hkReal bound = 999.99994f;
-    const hkReal limit = -1e17f;
+    const hkReal maxInvLength = 999.99994f;   // longer: the edges are parallel
+    const hkReal invalidDistance = -1e17f;
 
-    hkMatrix3 absR;
-    absR.c0.x = hkFabs(m_aRb.c0.x);
-    absR.c0.y = hkFabs(m_aRb.c0.y);
-    absR.c0.z = hkFabs(m_aRb.c0.z);
-    absR.c1.x = hkFabs(m_aRb.c1.x);
-    absR.c1.y = hkFabs(m_aRb.c1.y);
-    absR.c1.z = hkFabs(m_aRb.c1.z);
-    absR.c2.x = hkFabs(m_aRb.c2.x);
-    absR.c2.y = hkFabs(m_aRb.c2.y);
-    absR.c2.z = hkFabs(m_aRb.c2.z);
+    hkRotation absR;
+    absR.getColumn(0).setAbs4(m_aRb.getColumn(0));
+    absR.getColumn(1).setAbs4(m_aRb.getColumn(1));
+    absR.getColumn(2).setAbs4(m_aRb.getColumn(2));
 
-    // ---- face axes of A
+    // A's face axes.
     {
-        hkVector4 proj;
-        setRotatedDir(proj, absR, m_radiusB);
-        hkVector4 sum;
-        sum.x = proj.x + m_radiusA.x;
-        sum.y = proj.y + m_radiusA.y;
-        sum.z = proj.z + m_radiusA.z;
-        sum.w = m_radiusA.w;
-        hkVector4 d;
-        d.x = noNegZero(hkFabs(m_dinA.x) - sum.x);
-        d.y = noNegZero(hkFabs(m_dinA.y) - sum.y);
-        d.z = noNegZero(hkFabs(m_dinA.z) - sum.z);
-        d.w = noNegZero(hkFabs(m_dinA.w) - sum.w);
-        if (compareGreaterThan4(d, tolerance4) & HK_VECTOR3_COMPARE_MASK_XYZ)
-            return 1;
-        m_sepDist[0] = d;
-    }
-
-    // ---- face axes of B
-    {
-        hkVector4 proj;
-        setRotatedInverseDir(proj, absR, m_radiusA);
-        hkVector4 sum;
-        sum.x = proj.x + m_radiusB.x;
-        sum.y = proj.y + m_radiusB.y;
-        sum.z = proj.z + m_radiusB.z;
-        sum.w = m_radiusB.w;
-        hkVector4 d;
-        d.x = noNegZero(hkFabs(m_dinB.x) - sum.x);
-        d.y = noNegZero(hkFabs(m_dinB.y) - sum.y);
-        d.z = noNegZero(hkFabs(m_dinB.z) - sum.z);
-        d.w = noNegZero(hkFabs(m_dinB.w) - sum.w);
-        if (compareGreaterThan4(d, tolerance4) & HK_VECTOR3_COMPARE_MASK_XYZ)
-            return 1;
-        m_sepDist[1] = d;
-    }
-
-    // ---- edge axes A_i x B_j (vector components are j)
-    hkMatrix3 rT;
-    rT.setTranspose(m_aRb);
-    hkVector4 sq0 = rT.c0;
-    sq0.x *= sq0.x; sq0.y *= sq0.y; sq0.z *= sq0.z; sq0.w *= sq0.w;
-    hkVector4 sq1 = rT.c1;
-    sq1.x *= sq1.x; sq1.y *= sq1.y; sq1.z *= sq1.z; sq1.w *= sq1.w;
-    hkVector4 sq2 = rT.c2;
-    sq2.x *= sq2.x; sq2.y *= sq2.y; sq2.z *= sq2.z; sq2.w *= sq2.w;
-
-    const hkVector4& rA = m_radiusA;
-    const hkVector4& rB = m_radiusB;
-    const hkVector4& t = m_dinA;
-
-    // A_x x B_j
-    {
-        hkVector4 a;
-        a.x = rT.c1.x * t.z; a.y = rT.c1.y * t.z; a.z = rT.c1.z * t.z; a.w = rT.c1.w * t.z;
-        hkVector4 b;
-        b.x = rT.c2.x * t.y; b.y = rT.c2.y * t.y; b.z = rT.c2.z * t.y; b.w = rT.c2.w * t.y;
+        hkVector4 radius;
         hkVector4 dist;
-        dist.x = hkFabs(a.x - b.x); dist.y = hkFabs(a.y - b.y);
-        dist.z = hkFabs(a.z - b.z); dist.w = hkFabs(a.w - b.w);
-        hkReal r0 = absR.c0.z * rA.y + absR.c0.y * rA.z + absR.c2.x * rB.y + absR.c1.x * rB.z;
-        hkReal r1 = absR.c1.z * rA.y + absR.c1.y * rA.z + absR.c0.x * rB.z + absR.c2.x * rB.x;
-        hkReal r2 = absR.c2.z * rA.y + absR.c2.y * rA.z + absR.c0.x * rB.y + absR.c1.x * rB.x;
-        hkVector4 len;
-        len.x = sq2.x + sq1.x; len.y = sq2.y + sq1.y; len.z = sq2.z + sq1.z; len.w = sq2.w + sq1.w;
-        dist.x -= r0; dist.y -= r1; dist.z -= r2;
-        hkBoxBoxUtils::rsqrtAll3(len);
-        dist.x = len.x * dist.x; dist.y = len.y * dist.y; dist.z = len.z * dist.z; dist.w = len.w * dist.w;
-        if (dist.x > m_tolerance || dist.y > m_tolerance || dist.z > m_tolerance)
-            return 1;
-        hkBoxBoxUtils::selectIfGT3(dist, limit, len, bound);
+        setRotatedDir(radius, absR, m_radiusB);
+        const hkVector4& dinA = m_dinA;
+        const hkVector4& radiusA = m_radiusA;
+        dist.setAbs4(dinA);
+        radius.add4(radiusA);
+        dist.sub4(radius);
+        if (dist.compareGreaterThan4(tolerance4) & hkVector4::MASK_XYZ) return 1;
+        m_sepDist[0] = dist;
+    }
+
+    // B's face axes.
+    {
+        hkVector4 radius;
+        hkVector4 dist;
+        setRotatedInverseDir(radius, absR, m_radiusA);
+        const hkVector4& dinB = m_dinB;
+        const hkVector4& radiusB = m_radiusB;
+        dist.setAbs4(dinB);
+        radius.addAssign4(radiusB);
+        dist.sub4(radius);
+        if (dist.compareGreaterThan4(tolerance4) & hkVector4::MASK_XYZ) return 1;
+        m_sepDist[1] = dist;
+    }
+
+    // Squared lengths of the edge cross products, from the squared rotation elements.
+    hkRotation bRa;
+    bRa.setTranspose(m_aRb);
+    hkVector4 sq0 = bRa.getColumn(0); sq0.mul4(sq0);
+    hkVector4 sq1 = bRa.getColumn(1); sq1.mul4(sq1);
+    hkVector4 sq2 = bRa.getColumn(2); sq2.mul4(sq2);
+
+    // Edge axes: A's x edge against B's three edges.
+    {
+        hkVector4 dist;
+        {
+            hkVector4 a; a.setMul4(m_dinA.getSimdAt(2), bRa.getColumn(1));
+            hkVector4 b; b.setMul4(m_dinA.getSimdAt(1), bRa.getColumn(2));
+            dist.setSub4(a, b);
+            dist.setAbs4(dist);
+        }
+        hkVector4 r;
+        r(0) = absR(2, 0) * m_radiusA(1) + absR(1, 0) * m_radiusA(2) + absR(0, 2) * m_radiusB(1) + absR(0, 1) * m_radiusB(2);
+        r(1) = absR(2, 1) * m_radiusA(1) + absR(1, 1) * m_radiusA(2) + absR(0, 2) * m_radiusB(0) + absR(0, 0) * m_radiusB(2);
+        r(2) = absR(2, 2) * m_radiusA(1) + absR(1, 2) * m_radiusA(2) + absR(0, 1) * m_radiusB(0) + absR(0, 0) * m_radiusB(1);
+        r(3) = 0.0f;
+        hkVector4 invLength; invLength.setAdd4(sq1, sq2);
+        dist.sub4(r);
+        rsqrtAll3(invLength);
+        dist.mul4(invLength);
+        const hkReal& tolerance = m_tolerance;
+        if (dist.x > tolerance || dist.y > tolerance || dist.z > tolerance) return 1;
+        selectIfGT3(dist, invalidDistance, invLength, maxInvLength);
         m_sepDist[2] = dist;
     }
 
-    // A_y x B_j
+    // A's y edge against B's three edges.
     {
-        hkVector4 a;
-        a.x = rT.c2.x * t.x; a.y = rT.c2.y * t.x; a.z = rT.c2.z * t.x; a.w = rT.c2.w * t.x;
-        hkVector4 b;
-        b.x = rT.c0.x * t.z; b.y = rT.c0.y * t.z; b.z = rT.c0.z * t.z; b.w = rT.c0.w * t.z;
         hkVector4 dist;
-        dist.x = hkFabs(a.x - b.x); dist.y = hkFabs(a.y - b.y);
-        dist.z = hkFabs(a.z - b.z); dist.w = hkFabs(a.w - b.w);
-        hkReal r0 = absR.c0.z * rA.x + absR.c2.y * rB.y + absR.c0.x * rA.z + absR.c1.y * rB.z;
-        hkReal r1 = absR.c1.z * rA.x + absR.c1.x * rA.z + absR.c0.y * rB.z + absR.c2.y * rB.x;
-        hkReal r2 = absR.c2.z * rA.x + absR.c0.y * rB.y + absR.c2.x * rA.z + absR.c1.y * rB.x;
-        hkVector4 len;
-        len.x = sq2.x + sq0.x; len.y = sq2.y + sq0.y; len.z = sq2.z + sq0.z; len.w = sq2.w + sq0.w;
-        dist.x -= r0; dist.y -= r1; dist.z -= r2;
-        hkBoxBoxUtils::rsqrtAll3(len);
-        dist.x = len.x * dist.x; dist.y = len.y * dist.y; dist.z = len.z * dist.z; dist.w = len.w * dist.w;
-        int mask = compareGreaterThan4(dist, tolerance4) & HK_VECTOR3_COMPARE_MASK_XYZ;
-        hkBoxBoxUtils::cmpAllGT3(dist, m_tolerance, mask);
-        if (mask)
-            return 1;
-        hkBoxBoxUtils::selectIfGT3(dist, limit, len, bound);
+        {
+            hkVector4 a; a.setMul4(m_dinA.getSimdAt(0), bRa.getColumn(2));
+            hkVector4 b; b.setMul4(m_dinA.getSimdAt(2), bRa.getColumn(0));
+            dist.setSub4(a, b);
+            dist.setAbs4(dist);
+        }
+        hkVector4 r;
+        r(0) = absR(2, 0) * m_radiusA(0) + absR(0, 0) * m_radiusA(2) + absR(1, 2) * m_radiusB(1) + absR(1, 1) * m_radiusB(2);
+        r(1) = absR(2, 1) * m_radiusA(0) + absR(0, 1) * m_radiusA(2) + absR(1, 2) * m_radiusB(0) + absR(1, 0) * m_radiusB(2);
+        r(2) = absR(2, 2) * m_radiusA(0) + absR(0, 2) * m_radiusA(2) + absR(1, 1) * m_radiusB(0) + absR(1, 0) * m_radiusB(1);
+        r(3) = 0.0f;
+        hkVector4 invLength; invLength.setAdd4(sq0, sq2);
+        dist.sub4(r);
+        rsqrtAll3(invLength);
+        dist.mul4(invLength);
+        int separated = dist.compareGreaterThan4(tolerance4) & hkVector4::MASK_XYZ;
+        cmpAllGT3(dist, m_tolerance, separated);
+        if (separated) return 1;
+        selectIfGT3(dist, invalidDistance, invLength, maxInvLength);
         m_sepDist[3] = dist;
     }
 
-    // A_z x B_j
+    // A's z edge against B's three edges.
     {
-        hkVector4 a;
-        a.x = rT.c0.x * t.y; a.y = rT.c0.y * t.y; a.z = rT.c0.z * t.y; a.w = rT.c0.w * t.y;
-        hkVector4 b;
-        b.x = rT.c1.x * t.x; b.y = rT.c1.y * t.x; b.z = rT.c1.z * t.x; b.w = rT.c1.w * t.x;
         hkVector4 dist;
-        dist.x = hkFabs(a.x - b.x); dist.y = hkFabs(a.y - b.y);
-        dist.z = hkFabs(a.z - b.z); dist.w = hkFabs(a.w - b.w);
-        hkReal r0 = absR.c2.z * rB.y + absR.c0.y * rA.x + absR.c0.x * rA.y + absR.c1.z * rB.z;
-        hkReal r1 = absR.c1.y * rA.x + absR.c1.x * rA.y + absR.c0.z * rB.z + absR.c2.z * rB.x;
-        hkReal r2 = absR.c0.z * rB.y + absR.c2.y * rA.x + absR.c2.x * rA.y + absR.c1.z * rB.x;
-        hkVector4 len;
-        len.x = sq1.x + sq0.x; len.y = sq1.y + sq0.y; len.z = sq1.z + sq0.z; len.w = sq1.w + sq0.w;
-        dist.x -= r0; dist.y -= r1; dist.z -= r2;
-        hkBoxBoxUtils::rsqrtAll3(len);
-        dist.x = len.x * dist.x; dist.y = len.y * dist.y; dist.z = len.z * dist.z; dist.w = len.w * dist.w;
-        int mask = compareGreaterThan4(dist, tolerance4) & HK_VECTOR3_COMPARE_MASK_XYZ;
-        hkBoxBoxUtils::cmpAllGT3(dist, m_tolerance, mask);
-        if (mask)
-            return 1;
-        hkBoxBoxUtils::selectIfGT3(dist, limit, len, bound);
+        {
+            hkVector4 a; a.setMul4(m_dinA.getSimdAt(1), bRa.getColumn(0));
+            hkVector4 b; b.setMul4(m_dinA.getSimdAt(0), bRa.getColumn(1));
+            dist.setSub4(a, b);
+            dist.setAbs4(dist);
+        }
+        hkVector4 r;
+        r(0) = absR(1, 0) * m_radiusA(0) + absR(0, 0) * m_radiusA(1) + absR(2, 2) * m_radiusB(1) + absR(2, 1) * m_radiusB(2);
+        r(1) = absR(1, 1) * m_radiusA(0) + absR(0, 1) * m_radiusA(1) + absR(2, 2) * m_radiusB(0) + absR(2, 0) * m_radiusB(2);
+        r(2) = absR(1, 2) * m_radiusA(0) + absR(0, 2) * m_radiusA(1) + absR(2, 1) * m_radiusB(0) + absR(2, 0) * m_radiusB(1);
+        r(3) = 0.0f;
+        hkVector4 invLength; invLength.setAdd4(sq0, sq1);
+        dist.sub4(r);
+        rsqrtAll3(invLength);
+        dist.mul4(invLength);
+        int separated = dist.compareGreaterThan4(tolerance4) & hkVector4::MASK_XYZ;
+        cmpAllGT3(dist, m_tolerance, separated);
+        if (separated) return 1;
+        selectIfGT3(dist, invalidDistance, invLength, maxInvLength);
         m_sepDist[4] = dist;
     }
+
     return 0;
 }

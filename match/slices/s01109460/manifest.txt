@@ -1,2 +1,2 @@
 # source  symbol  original VA  [flags override]
-# No byte-exact functions in slice s01109460 (see nonmatching.txt). Flags: /O2 /MD /Gy /TP /fp:fast
+slices/s01109460/s01109460.cpp  ?checkIntersection@hkBoxBoxCollisionDetection@@QAEHABUhkVector4@@@Z  01109460  /vc71 /O2 /MD /Gy /TP
