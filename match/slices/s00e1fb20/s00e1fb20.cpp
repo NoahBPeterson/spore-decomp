@@ -42,10 +42,15 @@ struct Group : RC {
     Sub* At(uint32 i);   // 0x005c1ce0
 };
 
+struct GroupList {
+    Group** first;       // 0x00
+    Group** last;        // 0x04
+    int size() const { return (int)(last - first); }
+};
+
 struct Categories {
     char pad[0xc];
-    Group** begin;       // 0x0c
-    Group** end;         // 0x10
+    GroupList groups;    // 0x0c
     Group* At(uint32 i); // 0x005c5de0
 };
 
@@ -282,6 +287,7 @@ static inline void EraseNode(LNode* n) {
     FreeNode(x);
 }
 
+// @ 0x00e1fb20
 void TestWin::Refresh()
 {
     slots.Reset();
@@ -289,9 +295,9 @@ void TestWin::Refresh()
 
     Group* group = 0;
     {
-        uint32 n = (uint32)(cats->end - cats->begin);
-        uint32 k = 0;
-        if ((int)n <= 0) return;
+        int n = cats->groups.size();
+        int k = 0;
+        if (n <= 0) return;
         for (;;) {
             Group* g = cats->At(k);
             if (g != group) {
@@ -302,7 +308,7 @@ void TestWin::Refresh()
             }
             if (group->id == groupId) break;
             ++k;
-            if ((int)n <= (int)k) {
+            if (k >= n) {
                 group->Release();
                 return;
             }
@@ -655,7 +661,7 @@ void TestWinEx::UpdateSlot(uint32 v)
         uint32 nNodes = 0;
         for (LNode* n = headNext; (LNode*)&headNext != n; n = n->next) ++nNodes;
         if (nNodes != 0) {
-            uint32 nCats = (uint32)(cats->end - cats->begin);
+            uint32 nCats = (uint32)(cats->groups.last - cats->groups.first);
             for (uint32 i = 0; i < nCats; ++i) {
                 Group* g = cats->At(i);
                 uint32 nPages = (uint32)(g->subsEnd - g->subsBegin);
