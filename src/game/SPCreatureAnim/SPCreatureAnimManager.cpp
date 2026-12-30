@@ -460,7 +460,7 @@ struct cAnimatingCreature_s00a0_3da0
 	Mgr193* m_scene190;         // +0x190
 
 	void FUN_00a04550(int index, const float* value);  // 0x00a04550 (cAnimatingCreature::FUN_00a04550)
-	void FUN_00a047d0(unsigned char param2);           // 0x00a047d0 (cAnimatingCreature::FUN_00a047d0)
+	void Teleport(unsigned char param2);           // 0x00a047d0 (cAnimatingCreature::Teleport)
 	int  FUN_00a048b0(int id, int a3, int a4, int a5);  // 0x00a048b0 (cAnimatingCreature::FUN_00a048b0)
 	bool FUN_00a04900(int unused);  // 0x00a04900 (cAnimatingCreature::FUN_00a04900)
 	bool IsBlendingOut(int id);  // 0x00a04940 (cAnimatingCreature::IsBlendingOut)
@@ -5922,7 +5922,7 @@ void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, uns
 
 // @ 0x00a047d0
 extern "C" const double g_1448b20;
-void cAnimatingCreature_s00a0_3da0::FUN_00a047d0(unsigned char param2)
+void cAnimatingCreature_s00a0_3da0::Teleport(unsigned char param2)
 {
 	m_body->FUN_009b3b20(m_frame04, m_frame10, 0);
 	((nSPCreatureAnim::TargetFrame*)m_body)->Set(&m_body->m_px, &m_body->m_qw);

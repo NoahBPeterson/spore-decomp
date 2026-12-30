@@ -29,7 +29,7 @@ struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
 };
 struct MissionManager_s00fe_ba60 {  // defined in SPGonzago/SmallFunctions.cpp
-    void FUN_00feba60(bool);  // 0x00feba60
+    void SetFlightSchoolFinished(bool);  // 0x00feba60
 };
 namespace SP { void* CastingManager(); }  // 0x00b3d480
 namespace SP { class cSPEditorSpeciesManager; }
@@ -401,7 +401,7 @@ void cSPMissionFlight101::Fulfill()
     cSPPlayerInventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr)
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
-    ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->FUN_00feba60(true);
+    ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->SetFlightSchoolFinished(true);
 }
 
 // @ 0x00c55920
@@ -414,7 +414,7 @@ void cSPMissionFlight101::OnReject()
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
         ((cSPPlayerInventory*)inventory)->FUN_00ff4310();
     }
-    ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->FUN_00feba60(true);
+    ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->SetFlightSchoolFinished(true);
 }
 
 // @ 0x00c55970
@@ -427,7 +427,7 @@ void cSPMissionFlight101::OnAccept()
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
         ((cSPPlayerInventory*)inventory)->FUN_00ff4310();
     }
-    ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->FUN_00feba60(true);
+    ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->SetFlightSchoolFinished(true);
 }
 
 // @ 0x00c559e0

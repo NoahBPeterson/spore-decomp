@@ -82,7 +82,7 @@ struct cGameData_s00ca_3030 { void FUN_00ca3350(char enable); };  // 0x00ca3350
 struct TimerOwner { TimerOwner* Ctor(); void Dtor(); };  // 0x00af14b0 / 0x00af1430, SPGonzago/_at_00af0000.cpp
 struct SubObject_b146a0 { void FUN_00b146a0_s00b146a0(float* arg1, bool arg2, int arg3); };  // 0x00b146a0
 struct C_00c9e870 { void Set(int a0); };  // 0x00c9e870
-struct S_s00bf_c5e0 { void FUN_00bfc5e0(bool a0); };  // 0x00bfc5e0
+struct S_s00bf_c5e0 { void SetIsHighlighting(bool a0); };  // 0x00bfc5e0
 struct Object71d0;
 extern "C" void* __fastcall FUN_00ca71d0(Object71d0* self) throw(...);  // 0x00ca71d0
 struct IWindow;
@@ -1961,9 +1961,9 @@ bool Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
                             ((cGameData_s00ca_3030*)vehicle)->FUN_00ca3350(false);
                         }
                         if (state & 2)
-                            vehicle->mCombatant.FUN_00bfc5e0(true);
+                            vehicle->mCombatant.SetIsHighlighting(true);
                         else
-                            vehicle->mCombatant.FUN_00bfc5e0(false);
+                            vehicle->mCombatant.SetIsHighlighting(false);
                         ((C_00c9e870*)vehicle)->Set(state);
                         ((TerrainCursor_s00ce9920*)SP_GetGameTerrainCursor())->v74();
                         ((TerrainCursor_s00ce9920*)SP_GetGameTerrainCursor())->vc8();

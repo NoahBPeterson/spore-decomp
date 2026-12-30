@@ -99,7 +99,7 @@ struct CPlanet {
 
     void FUN_00c71bf0(void* out);
     float FUN_00c71d30();
-    void  FUN_00c71da0(float f);
+    void  SetWaterScore(float f);
     void* FUN_00c71e30();
     void* FUN_00c71e70();
     void  FUN_00c72190(float a);

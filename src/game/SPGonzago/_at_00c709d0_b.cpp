@@ -115,16 +115,16 @@ struct cPlanet_s00c8_30f0 {
     void  FUN_00c70a50(float f);
     int   FUN_00c70a70();
     void  FUN_00c70aa0(float f);
-    bool  FUN_00c70b20(int a, int b);    bool  FUN_00c70b50();
-    void  FUN_00c70bc0(int v);
+    bool  HasColony(int a, int b);    bool  FUN_00c70b50();
+    void  SetNumDefenderUFOs(int v);
     int   FUN_00c70c10();
     int   FUN_00c70c90();
-    bool  FUN_00c70d10(uint32_t* key);
+    bool  HasAnimalSpecies(uint32_t* key);
     bool  FUN_00c70d40(uint32_t* key);
     int   FUN_00c70d70(uint32_t* key);
     int   GetTechLevel();
     void  FUN_00c70fb0();
-    int   FUN_00c70fd0(int a);
+    int   SpiceToPickup(int a);
     PlanetData* FUN_00c71040(int a);
     int   FUN_00c710c0();
     int   FUN_00c71120();
@@ -133,7 +133,7 @@ struct cPlanet_s00c8_30f0 {
     void  FUN_00c713c0(int a);
     void  FUN_00c713f0();
     bool  FUN_00c71400(int i);
-    cPlanet_s00c8_30f0* FUN_00c71430(int i, char on);
+    cPlanet_s00c8_30f0* PlanetFlagSet(int i, char on);
     float FUN_00c71470();
     void  FUN_00c71560(uint32_t mask);
     void  FUN_00c71680();
@@ -290,11 +290,11 @@ void cPlanet_s00fd_eac0::SetPlanetKey(const ResourceKey* a) {
 }
 struct cPlanet_s00fe_2ec0 { void Fn430(int, int); };  // 0x00c71430
 void cPlanet_s00fe_2ec0::Fn430(int i, int on) {
-    ((cPlanet_s00c8_30f0*)this)->FUN_00c71430(i, (char)on);
+    ((cPlanet_s00c8_30f0*)this)->PlanetFlagSet(i, (char)on);
 }
 struct cEventLog { void SetStoryFlag(int, int); };  // 0x00c71430
 void cEventLog::SetStoryFlag(int i, int on) {
-    ((cPlanet_s00c8_30f0*)this)->FUN_00c71430(i, (char)on);
+    ((cPlanet_s00c8_30f0*)this)->PlanetFlagSet(i, (char)on);
 }
 
 // Stand-in free-function names used by callers of 0x00c710c0.

@@ -48,7 +48,7 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@BiosphereCollapseEvent@SP@@QAEM_K@Z  0100f930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@HappinessDisasterEvent_s0100_f3e0@SP@@QAEPAXPAXH@Z  0100fdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100ffc0@@YAXPAURef_100ffc0@@HHHU1@UDistLess_100ffc0@@@Z  0100ffc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100fb00@cSimulatorUniverse@@QAEEPAX@Z  0100fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?PlanetCanHandleDisaster@cSimulatorUniverse@@QAEEPAX@Z  0100fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100fee0@@YAXPAPAXHHHUcAutoRef@@P6AHPAX2@Z@Z  0100fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?adjust_heap_grob@@YAXPAUGrob@@HHHU1@P6A_NABU1@2@Z@Z  01011900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?assign@VecAutoRef@@QAEPAU1@ABU1@@Z  01011cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

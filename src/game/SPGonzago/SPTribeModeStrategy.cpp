@@ -182,7 +182,7 @@ void __fastcall FUN_00c0bbe0(Simulator::cCreatureBase*);   // SPGonzago/SPCreatu
 struct CCB_s00c0_ce80 { void d950(char); };                // SPGonzago/SPCreatureBase.cpp
 struct cCombatantSlot;
 struct Simulator_cCreatureBase { cCombatantSlot* FindSlotByKey(int, unsigned int*); };   // SPGonzago/SPCreatureBase.cpp
-struct cSPCreatureBase_s00c1_c9f0 { int FUN_00c1d5e0(char, unsigned int, unsigned int); };   // SPGonzago/SPCreatureBase.cpp
+struct cSPCreatureBase_s00c1_c9f0 { int ConditionalOverheadEffect(char, unsigned int, unsigned int); };   // SPGonzago/SPCreatureBase.cpp
 class cMission { public: void FUN_00c30270(int); };        // SPGonzago/SPCreatureMissions.cpp
 class cSPMissionManagerBase { public: cSPMissionManagerBase(); };   // SPGonzago/_at_00b70000.cpp
 struct cVec3;
@@ -209,7 +209,7 @@ struct S_00c79f00 {  // defined in SPGonzago/SmallFunctions.cpp
     void set(int, int);  // 0x00c79f00
 };
 struct ObjV_s00c8_fee0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void* FUN_00c8fee0();  // 0x00c8fee0
+    void* GetDomesticatedAnimalsHerd();  // 0x00c8fee0
 };
 struct cFoodMatState_s00c9_0460 {  // defined in SPGonzago/SmallFunctions.cpp
     int IsEmpty();  // 0x00c90460
@@ -2237,7 +2237,7 @@ virtual void v5c();
     bool mbBusy;                              // +0xb5e
     __forceinline bool IsBusy() const { return mbBusy; }
 
-    void f_00c1d5e0(int a, uint32_t b, uint32_t c) { ((cSPCreatureBase_s00c1_c9f0*)this)->FUN_00c1d5e0((char)a, b, c); }     // 0x00c1d5e0
+    void f_00c1d5e0(int a, uint32_t b, uint32_t c) { ((cSPCreatureBase_s00c1_c9f0*)this)->ConditionalOverheadEffect((char)a, b, c); }     // 0x00c1d5e0
     void f_00c0b370(int a) { ((SP::cSPCreatureBase*)this)->SetForcedIdleAnimation(a); }                         // 0x00c0b370
     void f_00c17350(uint32_t, int);               // 0x00c17350
     void* f_00c04590() { return ((COps_s00c0_4590*)this)->FUN_00c04590(); }                           // 0x00c04590
@@ -2369,7 +2369,7 @@ virtual void v8c();
     char pad2c4[0x556 - 0x2c4];
     bool  mbSkipUpdate;                       // +0x556
 
-    cTribeTools* f_00c8fee0() { return (cTribeTools*)((ObjV_s00c8_fee0*)this)->FUN_00c8fee0(); }                    // 0x00c8fee0
+    cTribeTools* f_00c8fee0() { return (cTribeTools*)((ObjV_s00c8_fee0*)this)->GetDomesticatedAnimalsHerd(); }                    // 0x00c8fee0
     cCitizen* GetLeader_00c00650();
 };
 namespace ba5650 { struct TelemetryObject; void* FUN_00ba58e0(TelemetryObject*, int); }
@@ -8388,7 +8388,7 @@ void cTribeModeStrategy_s00cd_8e70::InitFromCreatureMode()
     }
 
     ProfileSet domesticatedProfiles;
-    SP::cHerd* const herd = (SP::cHerd*)((ObjV_s00c8_fee0*)tribe)->FUN_00c8fee0();
+    SP::cHerd* const herd = (SP::cHerd*)((ObjV_s00c8_fee0*)tribe)->GetDomesticatedAnimalsHerd();
     const cSPVector3 position = *(const cSPVector3*)((SP::cNearNoun*)herd)->GetPosition();
     for (int i = 0; i < posseCount; ++i) {
         cPosseInfo& info = mPosse.mpBegin[i];

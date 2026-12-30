@@ -44,7 +44,7 @@ bool FUN_00c87630(struct VSink*, struct VObj3**);   // 0x00c87630
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cbd0(int);  // 0x0104cbd0
-    void FUN_0104cc00(int);  // 0x0104cc00
+    void DecrementCurrentAmmoCount(int);  // 0x0104cc00
 }; }
 namespace SP { class cString; }
 namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
@@ -1063,7 +1063,7 @@ bool cSpaceInventory::TakeFromInventory(uint32_t index, AutoRefCount<cSpaceInven
             if (((ToolInst_s0104_cbc0*)pTool)->HasFlag()) {
                 int n = ((cTool_s00a0_2d30*)pTool)->GetStackCount();
                 if (n >= amount)
-                    ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104cc00(amount);
+                    ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->DecrementCurrentAmmoCount(amount);
                 if (pOutItem)
                     ((SP::cSPSpaceToolData_s0104_bcc0*)pOutItem)->FUN_0104cbd0(amount);
                 return true;
