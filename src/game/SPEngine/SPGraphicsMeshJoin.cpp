@@ -10419,9 +10419,29 @@ template SP::cMDSection* eastl::uninitialized_copy_ptr<SP::cMDSection>(SP::cMDSe
 // @ 0x0071f200
 template eastl::generic_iterator<SP::cMDSection> eastl::uninitialized_copy<SP::cMDSection>(eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>);
 
+// The block AllocEltBuffer hands out: a counted object with the elements behind it.
+struct EltBuffer : EA::COM::IRefCount {
+    int mUnused4;                   // +0x04
+    int mRefCount;                  // +0x08
+    unsigned char mElements[4];     // +0x0c
+};
+
 // @ 0x00720070
+// Gives an element array a data block of its own for the count and element size it holds.
 __declspec(noinline) void Obj15_20070(void* a)
-{ (void)a; _ReadWriteBarrier(); }   // a placeholder body: the barrier keeps callers from dropping the call
+{
+    SP::cEltArrayRef* const array = (SP::cEltArrayRef*)a;
+    if (array->mNumElts > 0) {
+        const int eltSize = array->mEltSize;
+        EltBuffer* const buffer = (EltBuffer*)AllocEltBuffer(array->mNumElts * eltSize);
+        array->mData = buffer->mElements;
+        array->mDataRC = buffer;
+        array->mEltStride = array->mEltSize;
+    } else {
+        array->mData = 0;
+        array->mDataRC = 0;
+    }
+}
 
 
 extern "C" char vtbl_cEditorResource[];       // 0x013eb938
