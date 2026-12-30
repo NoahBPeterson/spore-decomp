@@ -2078,7 +2078,7 @@ void* __cdecl FUN_00ed9040(int id, float* pos)
     return found;
 }
 
-struct Vec12 { void DoAssignValues(rw::math::fpu::Vector3Template<float, 0>* position, const rw::math::fpu::Vector3Template<float, 0>& value); };   // 0x00ac4720
+struct Vec12 { __declspec(noalias) void DoAssignValues(rw::math::fpu::Vector3Template<float, 0>* position, const rw::math::fpu::Vector3Template<float, 0>& value); };   // 0x00ac4720
 struct Points_00ed9150 {                    // eastl::fixed_vector<cSPVector3, 128>
     cSPVector3* mpBegin;
     cSPVector3* mpEnd;
@@ -2091,31 +2091,42 @@ struct Points_00ed9150 {                    // eastl::fixed_vector<cSPVector3, 1
     __forceinline ~Points_00ed9150() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
     __forceinline void push_back(const cSPVector3& value)
     {
-        if (mpEnd < mpCapacity)
-            ::new (mpEnd++) cSPVector3(value);
-        else
-            ((Vec12*)this)->DoAssignValues((rw::math::fpu::Vector3Template<float, 0>*)mpEnd, value);
-    }
-    __forceinline void Append(const cSPVector3& value)
-    {
-        if (mpEnd < mpCapacity)
-            ::new (mpEnd++) cSPVector3(value.x, value.y, value.z);
-        else
-            ((Vec12*)this)->DoAssignValues((rw::math::fpu::Vector3Template<float, 0>*)mpEnd, value);
+        if (mpEnd < mpCapacity) {
+            cSPVector3* const position = mpEnd;
+            mpEnd = position + 1;
+            ::new (position) cSPVector3(value);
+        } else {
+            ((Vec12*)this)->DoAssignValues(mpEnd, value);
+        }
     }
     __forceinline int size() const { return mpEnd - mpBegin; }
     __forceinline cSPVector3& back() { return *(mpEnd - 1); }
 };
 static __forceinline bool Same_00ed9150(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 static __forceinline cSPVector3 Minus_00ed9150(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-static __forceinline cSPVector3 Plus_00ed9150(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline cSPVector3 Scaled_00ed9150(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
-static __forceinline cSPVector3 Unit_00ed9150(const cSPVector3& v)
+
+// The operators of the math library return its own vector, which is converted where a cSPVector3 is wanted.
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3_00ed9150;
+static __forceinline Vector3_00ed9150 Plus_00ed9150(const Vector3_00ed9150& a, const Vector3_00ed9150& b)
 {
-    float p0 = 0.0f, p1 = 0.0f, p2 = 0.0f, p3 = 0.0f, p4 = 0.0f, p5 = 0.0f;
-    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
-    return Scaled_00ed9150(v, inverse);
+    Vector3_00ed9150 result;
+    result.x = a.x + b.x;
+    result.y = a.y + b.y;
+    result.z = a.z + b.z;
+    return result;
 }
+static __forceinline Vector3_00ed9150 Times_00ed9150(const Vector3_00ed9150& v, float s)
+{
+    Vector3_00ed9150 result;
+    result.x = v.x * s;
+    result.y = v.y * s;
+    result.z = v.z * s;
+    return result;
+}
+static __forceinline float InverseSqrt_00ed9150(float f) { return 1.0f / sqrtf(f); }
+static __forceinline float InverseLength_00ed9150(const Vector3_00ed9150& v) { return InverseSqrt_00ed9150(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+static __forceinline cSPVector3 Unit_00ed9150(const cSPVector3& v) { return Times_00ed9150(v, InverseLength_00ed9150(v)); }
 
 // @ 0x00ed9150
 // Lays the points of a dotted line effect evenly between two places, and restarts the effect when their number changes.
@@ -2151,7 +2162,7 @@ void __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f)
     const cSPVector3 step = Scaled_00ed9150(Unit_00ed9150(Minus_00ed9150(to, from)), f);
     Points_00ed9150 points;
     for (unsigned int i = 0; i < count; ++i)
-        points.Append(Plus_00ed9150(from, Scaled_00ed9150(step, (float)i)));
+        points.push_back(Plus_00ed9150(from, Scaled_00ed9150(step, (float)i)));
     if (!Same_00ed9150(points.back(), to))
         points.push_back(to);
 

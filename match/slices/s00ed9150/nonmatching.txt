@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ed9150 905  cursor-path polyline builder reconstructed (count/step/endpoint logic and cursor transition present) but MSVC register/SSE scheduling differs; equiv: UNSUPPORTED (fault(read) inputs, 0 valid)

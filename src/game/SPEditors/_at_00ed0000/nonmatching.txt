@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ed9150 7 regalloc: c2force-equivalent; only the xmm registers in the point loop differ (retail scales with xmm1 and keeps step x in xmm2, step z in xmm3); about 60 spellings of the step, the loop body and the append tried
