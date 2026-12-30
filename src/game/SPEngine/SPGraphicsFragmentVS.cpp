@@ -2,6 +2,12 @@
 // Object file: SPEngine/SPGraphicsFragmentVS.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#ifdef SP_FRAGMENT_UNWIND
+// Compile the two fragment sources together only for the shared unwind section.
+#pragma optimize("gt", on)
+#include "SPGraphicsFragmentShader.cpp"
+#endif
+
 // addresses retail relocates here, named so the build relocates them too
 
 #include "game/types.h"
@@ -175,11 +181,6 @@ struct VecU8 {
 };
 
 namespace {
-struct cVertexFragmentInfo;
-}
-void __fastcall DestroyVertexFragmentInfo(cVertexFragmentInfo* info);
-
-namespace {
 struct EString {
     char* begin;   // +0x00
     char* end;     // +0x04
@@ -210,9 +211,9 @@ struct cVertexFragmentInfo {   // 0x44
     unsigned char b40;         // +0x40
     unsigned char b41;         // +0x41
     unsigned char b42;         // +0x42
-    cVertexFragmentInfo() : f00(0), f38(0), f3c(0), b40(0), b41(0), b42(0) {}
+    __forceinline cVertexFragmentInfo() : f00(0), f38(0), f3c(0), b40(0), b41(0), b42(0) {}
     cVertexFragmentInfo& operator=(const cVertexFragmentInfo& o); // 0x006ff100
-    __forceinline ~cVertexFragmentInfo() { DestroyVertexFragmentInfo(this); }  // 0x006fe830
+    ~cVertexFragmentInfo();  // 0x006fe830
 };
 } // namespace
 
@@ -619,16 +620,16 @@ void* __fastcall InitVertexFragmentInfo(cVertexFragmentInfo* info)
 }
 
 // @ 0x006fe830
-__declspec(noinline) void __fastcall DestroyVertexFragmentInfo(cVertexFragmentInfo* info)
+__declspec(noinline) cVertexFragmentInfo::~cVertexFragmentInfo()
 {
-    Vec130* v = (Vec130*)&info->vec;
+    Vec130* v = (Vec130*)&vec;
     v->Destroy(v->begin, v->end);
     void* q = v->begin;
     if (q && ((int*)q)[-1]) operator delete[](q);
-    q = info->uni.begin;
-    if ((int)(info->uni.cap - (char*)q) > 1 && q) operator delete[](q);
-    q = info->name.begin;
-    if ((int)(info->name.cap - (char*)q) > 1 && q) operator delete[](q);
+    q = uni.begin;
+    if ((int)(uni.cap - (char*)q) > 1 && q) operator delete[](q);
+    q = name.begin;
+    if ((int)(name.cap - (char*)q) > 1 && q) operator delete[](q);
 }
 
 struct ShaderWordVector {
@@ -1000,6 +1001,9 @@ void __cdecl ReadVSFragments(void* io)
     }
 }
 
+#ifdef SP_FRAGMENT_UNWIND
+#pragma code_seg(push, ".text$fragment")
+#endif
 // @ 0x006ff680
 void __cdecl ClearVertexFragmentInfo(int idx)
 {
@@ -1012,3 +1016,9 @@ void __cdecl ClearVertexFragmentInfo(int idx)
     ((MapStr*)&dst->uni)->set_capacity(0);
     ((FragDeclVector*)&dst->vec)->set_capacity(0);
 }
+#ifdef SP_FRAGMENT_UNWIND
+#pragma code_seg(pop)
+#endif
+
+// @ 0x0120f790 __unwindfunclet$??1cFragmentShader@@QAE@XZ$0
+// The shader slot array and vertex fragment cleanups occupy 32 and 18 bytes.
