@@ -1,4 +1,0 @@
-# 0x00aaffd0: c2's choices that make cl 15.00 build retail's bytes from _at_00aa0000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-slot ?SetParameter@cParticlesEffectView_s00aaf700@s00aaf700_ns@@QAE_NHPBMH@Z _particle$29070 -72
-slot ?SetParameter@cParticlesEffectView_s00aaf700@s00aaf700_ns@@QAE_NHPBMH@Z $T29073 8
