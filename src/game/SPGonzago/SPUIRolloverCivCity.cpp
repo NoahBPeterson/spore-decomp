@@ -537,8 +537,8 @@ struct RolloverScores {
         }
     }
 };
-static __forceinline const wchar_t* EventText(cSPUIRolloverCivRelationship_s00e2_d6a0* t, uint32_t eventId) {
-    return (*(cStringMap*)&t->mStringMap)[eventId].c_str();
+static __forceinline SP::cString& EventString(cSPUIRolloverCivRelationship_s00e2_d6a0* t, uint32_t eventId) {
+    return (*(cStringMap*)&t->mStringMap)[eventId];
 }
 // ---- items of slice s00e2d6a0 end
 
@@ -2465,7 +2465,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
                     eventId = id;
                 }
                 if (pass == 0 ? (relation >= 0.1f) : (relation <= -0.1f)) {
-                    SetRowText(this, rows + 0x4d186b0, RolloverText(EventText(this, eventId), RolloverText::kInline));
+                    SetRowText(this, rows + 0x4d186b0, RolloverText(EventString(this, eventId).c_str(), RolloverText::kInline));
                     SetRowValue(this, rows, relation);
                     rows++;
                 }
