@@ -2854,3 +2854,6 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
 // vtables the callers share (zero storage until the classes are written)
 extern "C" { extern char vtbl_cEditorResource[]; }                  // 0x013eb938
 extern "C" void* const kRefCountBaseVtbl[];          // 0x013ef094
+
+// @ 0x01210e60 __unwindfunclet$?StreamMeshToRw@SP@@YAXPAUSourceMesh@@PAUStreamStats@@PAUShaderDataItem@@PAUShaderMap@@HPAUEmbeddedState@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0072ace0)

@@ -125,8 +125,8 @@ void __cdecl FUN_01210230() {}
 // @ 0x01210270 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210270() {}
 // @ 0x01210380 (source in src/game/SPEngine/SPGraphicsMeshBuilder.cpp)
-// @ 0x01210580
-void __cdecl FUN_01210580() {}
+// @ 0x01210580 (source in src/game/SPEngine/_at_00710000.cpp)
+
 // @ 0x01210630
 void __cdecl FUN_01210630() {}
 // @ 0x01210960 (source in match/slices/s0120ec10/s0120ec10.cpp)
@@ -140,8 +140,8 @@ void __cdecl FUN_01210ba0() {}
 void __cdecl FUN_01210c40() {}
 // @ 0x01210de0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210de0() {}
-// @ 0x01210e60
-void __cdecl FUN_01210e60() {}
+// @ 0x01210e60 (source in src/game/SPEngine/SPGraphicsMeshRenderware.cpp)
+
 // @ 0x01210ea0 (source in src/game/SPEngine/SPGraphicsMeshRenderware.cpp)
 // @ 0x01210f00
 void __cdecl FUN_01210f00() {}
@@ -766,22 +766,7 @@ void Unwind_01216090_handler()
 
 // @ 0x01216110 (source in src/game/SPEngine/SPAppPackManager.cpp)
 
-// @ 0x01216170  (seven destructor thunks, FuncInfo 0x01504188)
-void Unwind_01216170(Frame fp)
-{
-    Clean<T_4e1bf0>(fp, -0x48);
-    Clean<T_4e1bf0>(fp, -0x20);
-    Clean<T_4e1bf0>(fp, -0x48);
-    Clean<T_4e1bf0>(fp, -0x20);
-    Clean<T_4e1bf0>(fp, -0x48);
-    Clean<T_4e1bf0>(fp, -0x20);
-    Clean<T_4e1bf0>(fp, -0x34);
-}
-// the `mov eax,0x01504188; jmp __CxxFrameHandler3` record after the seven thunks
-void Unwind_01216170_handler()
-{
-    Handler_FuncInfo(0x01504188);
-}
+// @ 0x01216170 (source in src/game/SPEngine/SPAppSmoothCamera.cpp)
 
 // @ 0x012161c0 (source in src/game/SPEngine/SPAppSmoothCamera.cpp)
 
@@ -1016,8 +1001,8 @@ void __cdecl FUN_01218c40() {}
 // @ 0x01218d10 (source in src/game/SPAudio/AudioSound.cpp)
 // @ 0x01218d90 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218ce0 (source in src/game/SPAudio/AudioSystem.cpp)
-// @ 0x01218de0
-void __cdecl FUN_01218de0() {}
+// @ 0x01218de0 (source in src/game/SPAudio/AudioSystem.cpp)
+
 // @ 0x01218ea0
 void __cdecl FUN_01218ea0() {}
 // @ 0x01218f10
