@@ -1,5 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPPlanetModel.cpp  ?ComputeContinents@cPlanetModel_s00b8_7dc0@SP@@QAEXXZ  00b87dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?RebuildPoliticalZones@cPlanetModel_s00b8_a760@SP@@QAEXXZ  00b8a760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?BuildPathRibbonOnShell@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z  00b86a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?BuildPathRibbon@@YGXPAUPathVector@Ribbon_s00b86500@@I@Z  00b872c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

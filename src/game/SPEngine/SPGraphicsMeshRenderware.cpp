@@ -1962,8 +1962,9 @@ void StreamMeshToRw(SourceMesh* mesh, StreamStats* stats, ShaderDataItem* extraP
         vd->lockFlags |= 2;
         int numDecls = rwDecls.size();
         for (int k = 0; k < numDecls; ++k) {
-            vd->elements[k].rwDecl = rwDecls[k];
-            vd->elements[k].type = (uint8_t)d3dTypes[k];
+            VertexElement& element = vd->elements[k];
+            element.rwDecl = rwDecls[k];
+            element.type = (uint8_t)d3dTypes[k];
         }
         vd->Finalize();
         BuildState* bs = CreateVertexBuffer(0x80000002, 0);
@@ -1972,11 +1973,12 @@ void StreamMeshToRw(SourceMesh* mesh, StreamStats* stats, ShaderDataItem* extraP
         void* compiled = FUN_007617a0(bs);
         DestroyBuildState(bs);
 
-        int numPrims = mesh->mPrims.size();
+        SmallVector<PrimitiveGroup>& prims = mesh->mPrims;
+        int numPrims = prims.size();
         for (int p = 0; p < numPrims; ++p) {
-            if (mesh->mPrims[p].mSubMesh != i)
+            if (prims[p].mSubMesh != i)
                 continue;
-            const PrimitiveGroup* const pPrim = &mesh->mPrims[p];
+            const PrimitiveGroup* const pPrim = &prims[p];
             const PrimitiveGroup& prim = *pPrim;
             EmbeddedState* mat = defaultState;
             if (materials.mpData)

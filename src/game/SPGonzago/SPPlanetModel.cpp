@@ -4553,7 +4553,6 @@ void cPlanetModel_s00b8_7dc0::ComputeContinents()
   // Pass 1: classify every cell (land bit 30, partial-water bit 31, attribute word) from its
   // 2x2 block of height samples and label connected runs with union-find.
   const __m64 landLimit = _mm_set1_pi32((int)threshold - 1);
-  uint32_t* prev = cells - 1;
   for (int face = 0; face < 6; face++) {
     for (uint32_t row = 0; row < 0x80; row++) {
       const int rowBase = (face * 0x80 + row) * 0x80;
@@ -4561,6 +4560,8 @@ void cPlanetModel_s00b8_7dc0::ComputeContinents()
       uint32_t col = 0;
       const uint8_t* block = rowHeights;
       do {
+        uint32_t* const prev = &cells[rowBase + col - 1];
+        uint32_t upLabel = 0, leftLabel = 0;
         __m64 anyAbove = _mm_setzero_si64();
         __m64 allAbove = _mm_set1_pi32(-1);
         const uint8_t* sample = block;
@@ -4590,8 +4591,8 @@ void cPlanetModel_s00b8_7dc0::ComputeContinents()
 
         if (hasUp) {
           if (hasLeft) {
-            uint32_t upLabel = cells[rowBase + col - 0x80] & 0x3fff0000;
-            uint32_t leftLabel = prev[0] & 0x3fff0000;
+            upLabel = cells[rowBase + col - 0x80] & 0x3fff0000;
+            leftLabel = prev[0] & 0x3fff0000;
             if (upLabel == leftLabel)
               prev[1] = cell | upLabel;
             else
@@ -4607,7 +4608,6 @@ void cPlanetModel_s00b8_7dc0::ComputeContinents()
         }
         block += 8;
         col++;
-        prev++;
       } while (col < 0x80);
     }
   }
