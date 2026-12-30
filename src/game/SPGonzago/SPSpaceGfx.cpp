@@ -1413,7 +1413,7 @@ void cSpaceRenderLayer_s01035000::DrawLayer(int flags, int layerIndex, cViewer_s
                 local.y = xf.mOffset.y * 0.01f;
                 local.z = xf.mOffset.z * 0.01f;
                 Vector3 rotated;
-                const Vector3* r = RotateByQuaternion(&rotated, &local, planet->GetOrientation());
+                const Vector3* __restrict r = RotateByQuaternion(&rotated, &local, planet->GetOrientation());
                 const Vector3* pos = planet->GetPosition();
                 Assign_s01035000(position, Sum_s01035000(*pos, *r));
             }
