@@ -621,12 +621,18 @@ static __forceinline StackVec StackAdd(const LimbVectorData& a, const LimbVector
 static __forceinline StackVec StackSub(const LimbVectorData& a, const LimbVectorData& b) { return StackVec(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline StackVec StackMul(const LimbVectorData& a, float s) { return StackVec(a.x * s, a.y * s, a.z * s); }
 static __forceinline StackVec StackNeg(const LimbVectorData& a) { return StackVec(-a.x, -a.y, -a.z); }
-static __forceinline void EraseEffects(cEffectVec_s005b_ccc0& v, cIVisualEffect_s005b_ccc0** first, cIVisualEffect_s005b_ccc0** last) { memcpy(first, last, (char*)v.mpEnd - (char*)last); v.mpEnd -= (last - first); }
+template <class Vector, class Iterator>
+static __forceinline void EraseRange(Vector& list, Iterator first, Iterator last)
+{
+    memcpy(first, last, (char*)list.mpEnd - (char*)last);
+    list.mpEnd -= (last - first);
+}
+template <class Model>
 struct ModelRef {
-    cSPEditorModel_s005b_ccc0* mpObject;
-    ModelRef(cSPEditorModel_s005b_ccc0* model) : mpObject(model) { if (mpObject) mpObject->AddRef(); }
+    Model* mpObject;
+    ModelRef(Model* model) : mpObject(model) { if (mpObject) mpObject->AddRef(); }
     ~ModelRef() { if (mpObject) mpObject->rc.Release(); }
-    cSPEditorModel_s005b_ccc0* operator->() const { return mpObject; }
+    Model* operator->() const { return mpObject; }
 };
 
 // @ 0x005bccc0
@@ -637,7 +643,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     Block_s005ab7a0* block = mpBlock;
     mX = x;
     mY = y;
-    ModelRef model(block->mpModel);
+    ModelRef<cSPEditorModel_s005b_ccc0> model(block->mpModel);
     block = mpBlock;
     LimbVectorData startPos = block->mPosition;
     Mat3 localRot;
@@ -665,7 +671,9 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
         if (bit12) {
             mMouseOffset = mOriginalMouseOffset;
             // mEffectList.erase(begin, end)
-            EraseEffects(mEffectList, mEffectList.mpBegin, mEffectList.mpEnd);
+            cIVisualEffect_s005b_ccc0** last = mEffectList.mpEnd;
+            cIVisualEffect_s005b_ccc0** first = mEffectList.mpBegin;
+            EraseRange(mEffectList, first, last);
             block = mpBlock;
             if (TestFlagBit_s005b(block->mFlagsB, 12) || TestFlagBit_s005b(block->mFlagsB, 13)) {
                 cEffectVec_s005b_ccc0 tmp;
