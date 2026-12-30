@@ -530,39 +530,22 @@ struct T2K_s008bfac0 {                   /* size 0xa34 */
     unsigned int fielda30;               /* +0xa30 (0xa5fedc5a) */
 };
 
-// 13x13x13 byte lookup table filler (table pointer arrives in EAX: static register convention)
-static __declspec(noinline) void FillTable_s008bfac0(uint8_t* t)
+// Fills the lookup from 13-level (r, g, b) to palette index. Every colour first gets a weighted grey (indices 0 to 12);
+// then single colours get the palette entries 0 to 0x79, and some of their neighbours share one of those entries.
+// @ 0x008bf300  (register arg: eax = t)
+static __declspec(noinline) void T2K_FillLcdColorIndex(uint8_t* t)
 {
-    unsigned short uVar1;
-    unsigned short uVar2;
-    unsigned uVar3;
-    uint8_t* puVar4;
-    int iVar5, iVar6, iVar7, local_c, local_4;
-    local_c = 0;
-    uVar1 = 0;
-    local_4 = 0;
-    do {
-        iVar7 = 0;
-        uVar2 = 0;
-        iVar5 = local_4;
-        do {
-            uVar3 = ((iVar5 >> 1) + iVar7 + 2 + local_c) & 0xffff;
-            puVar4 = t + (unsigned)uVar2 + (unsigned)uVar1;
-            iVar6 = 13;
-            do {
-                *puVar4 = (uint8_t)((int)uVar3 >> 2);
-                uVar3 = uVar3 + 1;
-                puVar4 = puVar4 + 1;
-                iVar6 = iVar6 - 1;
-            } while (iVar6 != 0);
-            uVar2 = uVar2 + 13;
-            iVar7 = iVar7 + 1;
-            iVar5 = iVar5 + 1;
-        } while ((unsigned short)iVar7 < 13);
-        uVar1 = uVar1 + 0xa9;
-        local_c = local_c + 1;
-        local_4 = local_4 + 1;
-    } while ((unsigned short)local_c < 13);
+    unsigned short r, g, b;
+    unsigned short rowR, rowG;
+
+    for (r = 0, rowR = 0; r < 13; r++, rowR += 13 * 13) {
+        for (g = 0, rowG = 0; g < 13; g++, rowG += 13) {
+            unsigned short grey = r + g + ((r + g) >> 1) + 2;
+            for (b = 0; b < 13; b++)
+                t[rowR + rowG + b] = (uint8_t)((grey + b) >> 2);
+        }
+    }
+
     t[0] = 0; t[0xb7] = 1; t[0x16e] = 2; t[0x225] = 3; t[0x2dc] = 4; t[0x393] = 5; t[0x44a] = 6;
     t[0x501] = 7; t[0x5b8] = 8; t[0x66f] = 9; t[0x726] = 0xa; t[0x7dd] = 0xb; t[0x894] = 0xc;
     t[1] = 0xd; t[2] = 0xe; t[3] = 0xf; t[0x10] = 0x10; t[0xa9] = 0x11; t[0xb6] = 0x12; t[0xb8] = 0x13;
@@ -670,7 +653,7 @@ extern "C" T2K_s008bfac0* NewT2K(tsiMemObject* mem, T2KConfig_s008bfac0* cfg, in
         t->field18c = 0;
         t->field190 = 0;
         t->field194 = 0;
-        FillTable_s008bfac0(t->table);
+        T2K_FillLcdColorIndex(t->table);
         return t;
     }
     tsi_EmergencyShutDown(mem);

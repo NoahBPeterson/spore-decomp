@@ -554,7 +554,7 @@ public:
     uint8_t         pad140[0x78];
     uint8_t         mPendingEventCount;                // +0x1b8
     cEmpire_s00c5_62b0* GetEmpire();                   // 0x00c71e30
-    void FUN_00c71430(int32_t a, int32_t b);           // 0x00c71430
+    void PlanetFlagSet(int32_t a, int32_t b);           // 0x00c71430
     int32_t FUN_00c710c0();                            // 0x00c710c0 item group count
     void* FUN_00c71030(int32_t index);                 // 0x00c71030 item group by index
 };

@@ -443,7 +443,7 @@ struct cSimulatorUniverse : SimUniverseBase, SimUniverseSecond {
 
     void SetPropertyRef(void* def);                           // 0x0100e6e0
     bool FindEmbassyEntry(cStarRecordRef* pRef, char* pUniverse);   // 0x0100e730
-    unsigned char FUN_0100fb00(void* pNoun);                       // 0x0100fb00 HasVisibleAvatar
+    unsigned char PlanetCanHandleDisaster(void* pNoun);                       // 0x0100fb00 HasVisibleAvatar
     bool RemoveRaid(int param1, int pNoun, int pEmpire);      // 0x0100e780
     cEmpire* GetPlayerEmpire();                               // 0x01021300
     void UpdateEmpireAlliancesAndWars(cEmpire*, float);        // 0x010134d0
@@ -1789,7 +1789,7 @@ inline void PlanetRelease_s0100_fb00(void* p)
 }
 
 // @ 0x0100fb00
-unsigned char cSimulatorUniverse::FUN_0100fb00(void* pNoun)
+unsigned char cSimulatorUniverse::PlanetCanHandleDisaster(void* pNoun)
 {
     if (!pNoun)
         return false;
@@ -2081,7 +2081,7 @@ static __forceinline BannerList* StarManagerPushed_s0100_f3e0(void* pAvatar) { r
 double FUN_010103f0(void* pObject)
 {
     float fTotal = 0.0f;
-    if (!g_16dc798->FUN_0100fb00(pObject))
+    if (!g_16dc798->PlanetCanHandleDisaster(pObject))
         return 0.0f;
     int nGroups = (*(int*)((char*)pObject + 0x160) - *(int*)((char*)pObject + 0x15c)) >> 2;
     for (int i = 0; i < nGroups; ++i) {
@@ -2129,7 +2129,7 @@ int PirateRaidEvent::TryCreateMission(UniverseAction& action, RunningEventList& 
             if (SimCivObject_CountBuildings((SimCivObject_c7 *)pHomePlanet) <= (int)((cGameDataStub_s0096_7e70*)FUN_0107bcb0())->GetGameDataOwner())
                 continue;
         }
-        if (!g_16dc798->FUN_0100fb00(planets[i]))
+        if (!g_16dc798->PlanetCanHandleDisaster(planets[i]))
             continue;
         cStarTable* const stars = ((cSpaceGame*)SpaceGameGet())->mpStars_30;
         const float remoteness = CalculateRemoteness(planets[i], stars->mPlanets_54, false);
@@ -2170,7 +2170,7 @@ int GenericDisaster::TryCreateMission(UniverseAction& action, RunningEventList& 
         !planets->empty() ? planets->mpBegin[SP::sMathRandom.RandomUint32Uniform(planets->size())].mpObject : 0;
     ActivePlanet* const pActivePlanet = ((ActivePlanet*)::SP::GetActivePlanet());
     if (pPlanetRecord && pActivePlanet && pPlanetRecord != pActivePlanet->mpPlanetRecord
-        && g_16dc798->FUN_0100fb00(pPlanetRecord)) {
+        && g_16dc798->PlanetCanHandleDisaster(pPlanetRecord)) {
         ActivePlanetRef tempPlanet;
         ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)pPlanetRecord, (n00bb59b0::cPlanet**)&tempPlanet.mpObject);
         if (!tempPlanet.mpObject->PlanetFlagTest(kPlanetFlagGenericPressureTarget))
@@ -3365,7 +3365,7 @@ int WarAttackEvent::TryCreateMission(UniverseAction& action, RunningEventList& m
         if (pPlanetRecord == pHomePlanet
             && SimCivObject_CountBuildings((SimCivObject_c7*)pHomePlanet) <= (int)((cGameDataStub_s0096_7e70*)FUN_0107bcb0())->GetGameDataOwner())
             continue;
-        if (g_16dc798->FUN_0100fb00(pPlanetRecord))
+        if (g_16dc798->PlanetCanHandleDisaster(pPlanetRecord))
             targets.push_back(pPlanetRecord);
     }
     if (targets.mpBegin != targets.mpEnd) {
@@ -3394,7 +3394,7 @@ int GrobWarAttackEvent::TryCreateMission(UniverseAction& action, RunningEventLis
             || SimCivObject_CountBuildings((SimCivObject_c7 *)pHomePlanet) >= (int)((cGameDataStub_s0096_7e70*)FUN_0107bcb0())->GetGameDataOwner())
             pVictimPlanetRecord = planets.mpBegin[i].mpObject;
     }
-    if (pVictimPlanetRecord && g_16dc798->FUN_0100fb00(pVictimPlanetRecord))
+    if (pVictimPlanetRecord && g_16dc798->PlanetCanHandleDisaster(pVictimPlanetRecord))
         return action.Start(pVictimPlanetRecord, missions);
     return 0;
 }
@@ -3422,7 +3422,7 @@ int GrobTeaseRaidEvent::TryCreateMission(UniverseAction& action, RunningEventLis
     if (planetCount != 0) {
         SP::cPlanetRecord* const pVictimPlanetRecord =
             planets.mpBegin[SP::sMathRandom.RandomUint32Uniform(std::min(3, planetCount))].mpObject;
-        if (pVictimPlanetRecord && g_16dc798->FUN_0100fb00(pVictimPlanetRecord))
+        if (pVictimPlanetRecord && g_16dc798->PlanetCanHandleDisaster(pVictimPlanetRecord))
             return action.Start(pVictimPlanetRecord, missions);
     }
     return 0;

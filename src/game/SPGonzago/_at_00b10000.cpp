@@ -23,6 +23,8 @@
 #include "SP/cTerrainMapSet.h"
 #include "SP/cSpatialObject.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cIParser.h"
 #include "SP/GonzagoAccessor.h"
 struct PickSrc { void Accumulate(const PickSrc& o); };
 struct XForm2 { void PreRotateX(float angle); void PreRotateY(float angle); };
@@ -815,7 +817,7 @@ static __forceinline RBNodeBase_s00b1c8d0* RBTreeIncrement(RBNodeBase_s00b1c8d0*
 
 struct cStateMachineInfo {
   TransitionMap mTransitions;  // +0x00
-  uint32_t mPad18;             // +0x18
+  uint32_t mStates[7];         // +0x1c  the state names, a map<int, string>
 };
 
 // Two state tables held by a cStateMachineHost (each an eastl::map copy, 0x1c bytes).
@@ -888,6 +890,7 @@ public:
                      const eastl::string_s00b1c8d0& comment, bool stackOp);  // 0x00b1c8d0
   void ResetAndLoad(const char* name);  // 0x00b1caa0
   void SetTransitions(const Transitions_s00b1c8d0* pTransitions, int a, int b);  // 0x00b1cc00
+  void ParseLine(EA::ArgScript::cArguments& args);                               // 0x00b1cca0
 
   uint32_t pad[4];
   cStateMachineInfo* mpInfo;
@@ -4167,6 +4170,7 @@ struct String {
     {
         RangeInitialize(p, p + strlen(p));
     }
+    String() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
     String(unsigned n, ReserveTag) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         Reserve(n + 1);
@@ -4212,6 +4216,7 @@ struct String {
         }
         return *this;
     }
+    String& assign(const char* p) { ((BasicString*)this)->assign(p, p + strlen(p)); return *this; }
     const char* c_str() const { return mpBegin; }
     __forceinline ~String()
     {
@@ -5245,6 +5250,7 @@ struct StrIntMap {
   StrIntIter_s00b1b980 DoInsertValue(StrIntIter_s00b1b980 position, const StrIntPair_s00b1b980& value, StrIntTrueType_s00b1b980);  // 0x00b1b980
   StrIntIter_s00b1b980 end() { return StrIntIter_s00b1b980(&mAnchor); }
   StrIntIter_s00b1b980 insert(StrIntIter_s00b1b980 position, const StrIntPair_s00b1b980& value) { return DoInsertValue(position, value, StrIntTrueType_s00b1b980()); }
+  StrIntResult_s00b1b980 insert(const StrIntPair_s00b1b980& value) { return DoInsertUnique(value, StrIntTrueType_s00b1b980()); }
   char pad[4];
   RBNodeBase_s00b1b980 mAnchor;  // +4
   unsigned mnSize;     // +0x14
@@ -6101,6 +6107,178 @@ void cStateMachineHost_s00b1c8d0::SetTransitions(const Transitions_s00b1c8d0* pT
   mTransitions = *pTransitions;
   while (mPendingBegin != mPendingEnd) --mPendingEnd;
   return MessageServer()->Post5(0x7561116, 0, 0);
+}
+
+// supporting types for ParseLine (0x00b1cca0)
+struct cArguments {  // defined in Spui/_at_00837820.cpp
+  bool HasArgument(char const*);  // 0x00837ee0
+};
+struct IArgScriptParser;  // the parser's interface name where it is defined
+typedef port_00b1a290::String ScriptString;
+struct NameAllocator_s00b1cca0 { NameAllocator_s00b1cca0(const char* = 0) {} };
+struct cUnkEd80 { void* Init(void* text, void* allocator); };  // 0x0057ed80: the string constructor (SPAppModeEditorBase.cpp)
+struct MapStr {                                                // eastl::string (InteractionAgent.cpp)
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int mAllocator;
+  MapStr() {}
+  ~MapStr();  // 0x00530670
+};
+// Internal to the file, as retail's code shows: it is read before the state name's terminator is stored, so cl knew that
+// a char* cannot reach it.
+static int gNextStateIndex;                           // 0x0167be94
+// eastl::string with the destructor code retail has for the transition's comment.
+struct CommentString {
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int mAllocator;
+  CommentString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
+  __forceinline ~CommentString() {
+    char* const limit = mpCapacity;
+    char* const begin = mpBegin;
+    _ReadWriteBarrier();
+    const int capacity = limit - begin;
+    if (capacity > 1 && begin) delete[] begin;
+  }
+  void assign(const char* text) { ((BasicString*)this)->assign(text, text + strlen(text)); }
+};
+extern IArgScriptParser* gScriptParser;   // 0x0167be98
+extern StringIntMap gMessageNames;                      // 0x015682ec
+// The message map's pair. The constructor's body is here so that cl sees that it does not change the key; it is a class
+// of its own because 0x00b1c220 is built with a stub that defines StrIntPair_s00b1b980's constructor.
+struct MessagePair {
+  string8_s00b1b980 first;
+  int second;
+  __declspec(noinline) MessagePair(const string8_s00b1b980& key, const int& value)  // 0x006a3f40
+      : first(key.mpBegin, key.mpEnd), second(value) {}
+};
+
+// @ 0x00b1cca0
+void cStateMachineHost_s00b1c8d0::ParseLine(EA::ArgScript::cArguments& args)
+{
+  int numArgs = args.NumArguments();
+  if (numArgs <= 0) return;
+
+  ScriptString command(args[0]);
+
+  if ((command == "IncludeMachine") && (numArgs > 1)) LoadStateMachine(args[1]);
+
+  if (command == "DeclareState") {
+    if (numArgs > 1) {
+      ScriptString name(args[1]);
+      ((cStateMachineHost*)this)->DeclareState(gNextStateIndex, name.c_str());
+      ++gNextStateIndex;
+    }
+  } else if (command == "DeclareMessage") {
+    if (numArgs > 2) {
+      int id = ((EA::ArgScript::cIParser*)gScriptParser)->ParseInt(args[2]);
+      ScriptString name(args[1]);
+      ((StrIntMap&)gMessageNames).insert((const StrIntPair_s00b1b980&)MessagePair(*(const string8_s00b1b980*)&name, id));
+    }
+  } else if (command == "DeclareMenu") {
+    if (numArgs > 2) {
+      int id = ((EA::ArgScript::cIParser*)gScriptParser)->ParseInt(args[2]);
+      MapStr name;  // the one string whose constructor and destructor retail calls instead of inlining them
+      ((cUnkEd80*)&name)->Init((void*)args[1], &NameAllocator_s00b1cca0("EASTL basic_string"));
+      *((StrIntMap&)gMenuNames)[*(const string8_s00b1b980*)&name] = id;
+    }
+  }
+
+  if (command == "AddTransition") {
+    int count;
+    const char* const* p;
+
+    p = args.OptionArguments("FromState", 1);
+    int fromState = -1;
+    if (p) fromState = FUN_00b19b10(mpInfo->mStates, p[0]);
+
+    p = args.OptionArguments("Comment", 1);
+    CommentString comment;
+    if (p) comment.assign(p[0]);
+
+    int toState = -2;
+    p = args.OptionArguments("ToState", 1);
+    if (p) toState = FUN_00b19b10(mpInfo->mStates, p[0]);
+
+    int eventType = 12;
+    int eventValue = -1;
+    p = args.OptionArguments("Event", &count, 1, 2);
+    int eventMessage = 0;
+    if (p) {
+      ScriptString eventName(p[0]);
+      eventType = FUN_00b19a90((const string8_s00b19440*)&eventName);
+      if (count > 1) {
+        ScriptString valueName(p[1]);
+        if (eventType == 9)
+          eventValue = eventMessage = FUN_00b1a250((const string8_s00b19440*)&valueName);
+        else
+          eventValue = FUN_00b19ef0((const string8_s00b19440*)&valueName);
+      }
+    }
+
+    int keyMod = 0;
+    p = args.OptionArguments("KeyMod", &count, 1, 4);
+    if (p) {
+      do {
+        --count;
+        ScriptString modName(p[count]);
+        keyMod |= FUN_00b19a50((const string8_s00b19440*)&modName);
+      } while (count > 0);
+    }
+
+    int object = -1;
+    p = args.OptionArguments("Object", 1);
+    if (p) {
+      ScriptString objectName(p[0]);
+      object = port_00b1a290::FindByName(objectName);
+    }
+
+    int objectFlags = 0;
+    p = args.OptionArguments("ObjectFlags", &count, 1, 4);
+    if (p) {
+      for (int i = 0; i < count; ++i) {
+        ScriptString flagName(p[i]);
+        objectFlags |= FUN_00b19ad0((const string8_s00b19440*)&flagName);
+      }
+    }
+
+    int longMouseMove = 0;
+    p = args.OptionArguments("LongMouseMove", &count, 1, 0x7fffffff);
+    if (p) longMouseMove = ((EA::ArgScript::cIParser*)gScriptParser)->ParseInt(p[0]);
+
+    int messageId = 0;
+    int messageParam = 666;
+    p = args.OptionArguments("Message", &count, 1, 2);
+    if (p) {
+      ScriptString messageName(p[0]);
+      const port_00b1a290::NameMap& names = (const port_00b1a290::NameMap&)gMessageNames;
+      const port_00b1a290::ValueNode* const pMessage = (const port_00b1a290::ValueNode*)names.find(messageName).mpNode;
+      if (pMessage != names.end().mpNode) {
+        messageId = pMessage->mValue;
+        if (count > 1)
+          messageParam = ((EA::ArgScript::cIParser*)gScriptParser)->ParseInt(p[1]);
+        else if (eventType == 9)
+          messageParam = eventMessage;
+      } else {
+        return;  // unknown message: no transition
+      }
+    }
+
+    if (((cArguments*)&args)->HasArgument("Push")) {
+      args.OptionArguments("Push", 0);
+      AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, toState,
+                    longMouseMove, *(const eastl::string_s00b1c8d0*)&comment, true);
+    } else if (((cArguments*)&args)->HasArgument("Pop")) {
+      args.OptionArguments("Pop", 0);
+      AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, -3,
+                    longMouseMove, *(const eastl::string_s00b1c8d0*)&comment, false);
+    } else {
+      AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, toState,
+                    longMouseMove, *(const eastl::string_s00b1c8d0*)&comment, false);
+    }
+  }
 }
 
 // @ 0x00b1d770

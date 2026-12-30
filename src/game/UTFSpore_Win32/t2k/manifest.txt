@@ -16,3 +16,4 @@
 ../src/game/UTFSpore_Win32/t2k.cpp  ?scalePoints@@YAXPBUT2KScaleFactor@@HPBFPAH@Z  008bfc70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2k.cpp  ?ConcatFontMatrix@@YAXPAHPAUSfntFont@@@Z  008bfe80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2k.cpp  ?FUN_008c1910@@YAHPAUT2K@@IEI@Z  008c1910  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2k.cpp  ?T2K_FillLcdColorIndex@@YAXPAE@Z  008bf300  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

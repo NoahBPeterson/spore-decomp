@@ -179,7 +179,7 @@ void        __cdecl RecordEvent4(uint id, uint hash, float value, uint extra); /
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {
     void  FUN_00e9e220();                        // 0x00e9e220
-    void  FUN_00e9faa0(void* s);                 // 0x00e9faa0
+    void  LoadLayer(void* s);                 // 0x00e9faa0
     void  FUN_00e9fbc0();                        // 0x00e9fbc0
     void  FUN_00e9fca0();                        // 0x00e9fca0 (SetupLayers)
     void  ResetUndoBuffer();                     // 0x00eb10d0

@@ -122,7 +122,7 @@ void __stdcall FUN_00dd2240(void* obj, void* civ);      // 0x00dd2240
 }
 // views of the classes that define the methods this file reaches through its own stand-ins
 struct Empire_s00bc_e4c0 { void* FUN_00bce4c0(); };       // SPGonzago/SmallFunctions.cpp
-struct cEmpire_s00c3_13c0 { bool IsMilitaryEmpire(); };   // 0x00c313c0
+struct cEmpire_s00c3_13c0 { bool GetOpenToTrades(); };   // 0x00c313c0
 extern "C" void* __fastcall cEmpireGetHomePlanet(void* empire) throw(...);  // 0x00c31730
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();         // 0x00cd7d10
@@ -1483,7 +1483,7 @@ __declspec(noinline) bool cBanRelationText::GetRelationText(cPlayerEmpire* pEmpi
 {
     bool result = false;
     cPlayerEmpire* pPlayerEmpire = (cPlayerEmpire*)GetPlayerEmpire();
-    if (!((::cEmpire_s00c3_13c0*)pEmpire)->IsMilitaryEmpire()) {
+    if (!((::cEmpire_s00c3_13c0*)pEmpire)->GetOpenToTrades()) {
         *pOut = mNeutralText.GetText();
     } else if (pEmpire != pPlayerEmpire) {
         uint32_t playerId = pPlayerEmpire->mEmpireId;
