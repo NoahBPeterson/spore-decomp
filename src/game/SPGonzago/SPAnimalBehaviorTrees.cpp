@@ -7616,7 +7616,9 @@ extern "C" void Fn_00d3d420(cLogHolder* p) throw(...);                   // 0x00
 CivilizationTextMask cUFOLocomotion::GetTextConditions(TextCivilization* target, void*, void* city)
 {
     CivilizationTextMask result;
-    TextCivilization* const player = (TextCivilization*)SP::NounManager()->GetPlayerCivilization();
+    uint32_t* const bits = result.mBits;
+    SP::cGameNounManager* manager = SP::NounManager();
+    TextCivilization* const player = (TextCivilization*)manager->GetPlayerCivilization();
     if (target && player && target != player) {
         const int playerID = player->GetPoliticalID();
         const int targetID = target->GetPoliticalID();
@@ -7624,7 +7626,7 @@ CivilizationTextMask cUFOLocomotion::GetTextConditions(TextCivilization* target,
         const int empireID = SP::NounManager()->GetPlayerPoliticalID();
         const int id = target->GetPoliticalID();
         if (relations->GetRelLevel(id, empireID, 1) <= 1)
-            result.Set(6);
+            bits[0] |= 1u << 6;
         switch (relations->GetRelLevel(targetID, playerID, 1)) {
         case 0: result.Set(63); result.Set(71); result.Set(72); result.Set(73); break;
         case 1: result.Set(64); result.Set(68); result.Set(71); result.Set(72); result.Set(73); break;
