@@ -451,18 +451,8 @@ namespace audio {
 namespace core {
 static __forceinline void ScaleBatch(float* out, const short* xi, const float* xp, int cnt)
 {
-    int k = 0;
-    if (cnt >= 4) {
-        do {
-            out[xi[k]] = xp[k] * out[xi[k]];
-            out[xi[k + 1]] = xp[k + 1] * out[xi[k + 1]];
-            out[xi[k + 2]] = xp[k + 2] * out[xi[k + 2]];
-            out[xi[k + 3]] = xp[k + 3] * out[xi[k + 3]];
-            k += 4;
-        } while (k < cnt - 3);
-    }
-    for (; k < cnt; k++)
-        out[xi[k]] = xp[k] * out[xi[k]];
+    for (int k = 0; k < cnt; k++)
+        out[xi[k]] *= xp[k];
 }
 }
 }
@@ -853,26 +843,26 @@ namespace rw { namespace audio { namespace core {
 void HELPER_CEALayer3_s0115_a5b0::DecodeHuffman(int a, int b, float* out, int endBit)
 {
     const GranuleInfo* g = &mGranuleInfo[a][b];
-    endBit += g->part2And3Length;
+    const int end = g->part2And3Length + endBit;
     int n = 0;
     int region1Start, region2Start;
     if (g->windowSwitchingFlag && g->blockType == 2) {
         region1Start = 36;
         region2Start = 576;
     } else {
-        int base = sfreq * 30 + g->region0Count;
-        region1Start = kSfbBounds[base + 1];
-        region2Start = kSfbBounds[base + g->region1Count + 2];
+        const int band = sfreq * 30;
+        region1Start = kSfbBounds[band + g->region0Count + 1];
+        region2Start = kSfbBounds[band + (g->region0Count + g->region1Count) + 2];
     }
-    int bigValues = g->bigValues;
-    const float gain = *(kGainTable - g->globalGain);
-    const float negGain = -gain;
-    short idx = 0;
     short xi[32];
     __declspec(align(16)) float xp[32];
     short xv[32];
+    const int bigEnd = g->bigValues * 2;
+    const float gain = *(kGainTable - g->globalGain);
+    short idx = 0;
+    const float negGain = -gain;
     int i = 0;
-    if (bigValues * 2 > 0) {
+    if (bigEnd > 0) {
         do {
             int tbl;
             if (i < region1Start)
@@ -883,89 +873,92 @@ void HELPER_CEALayer3_s0115_a5b0::DecodeHuffman(int a, int b, float* out, int en
                 tbl = g->tableSelect[2];
             int linbits = kLinbits[tbl];
             if (kHuffTables[tbl]) {
-                int pos = (int)(mBufPtr - mBufPtrBase) * 8 - mShiftRegBits;
-                while (mShiftRegBits < 24 && pos + mShiftRegBits < endBit) {
+                const int& bits = mShiftRegBits;
+                int pos = (int)(mBufPtr - mBufPtrBase) * 8 - bits;
+                while (mShiftRegBits < 24 && pos + mShiftRegBits < end) {
                     mShiftReg |= (uint32_t)*mBufPtr++ << (24 - mShiftRegBits);
                     mShiftRegBits += 8;
                 }
                 const short* t = kHuffTables[tbl];
-                int v = *t;
-                while (v < 0) {
+                int y = *t;
+                while (y < 0) {
                     t++;
                     if (mShiftReg < 0)
-                        t -= v;
+                        t -= y;
                     mShiftRegBits += -1;
                     mShiftReg <<= 1;
-                    v = *t;
+                    y = *t;
                 }
-                int x = v >> 4;
-                int y = v & 15;
+                int x = y >> 4;
+                y &= 15;
                 if (x == 15 && linbits)
                     x = GetBits(linbits) + 15;
-                float* o = out + idx;
                 if (x) {
-                    *o = mShiftReg < 0 ? negGain : gain;
+                    if (mShiftReg < 0)
+                        out[idx] = negGain;
+                    else
+                        out[idx] = gain;
                     if (x < 32) {
-                        *o = kPow43Small[x] * *o;
+                        out[idx] *= kPow43Small[x];
                     } else {
                         xi[n] = idx;
                         xv[n] = (short)x;
                         n++;
                         if (n >= 32) {
-                            int cnt = n;
-                            SToPowerOf4over3(cnt, xv, xp);
-                            ScaleBatch(out, xi, xp, cnt);
+                            SToPowerOf4over3(n, xv, xp);
+                            ScaleBatch(out, xi, xp, n);
                             n = 0;
                         }
                     }
                     mShiftRegBits--;
                     mShiftReg <<= 1;
                 } else {
-                    *o = 0.0f;
+                    out[idx] = 0.0f;
                 }
                 if (y == 15 && linbits)
                     y = GetBits(linbits) + 15;
                 if (y) {
-                    o[1] = mShiftReg < 0 ? negGain : gain;
+                    if (mShiftReg < 0)
+                        out[idx + 1] = negGain;
+                    else
+                        out[idx + 1] = gain;
                     if (y < 32) {
-                        o[1] = kPow43Small[y] * o[1];
+                        out[idx + 1] *= kPow43Small[y];
                     } else {
                         xi[n] = idx + 1;
                         xv[n] = (short)y;
                         n++;
                         if (n >= 32) {
-                            int cnt = n;
-                            SToPowerOf4over3(cnt, xv, xp);
-                            ScaleBatch(out, xi, xp, cnt);
+                            SToPowerOf4over3(n, xv, xp);
+                            ScaleBatch(out, xi, xp, n);
                             n = 0;
                         }
                     }
                     mShiftRegBits--;
                     mShiftReg <<= 1;
                 } else {
-                    o[1] = 0.0f;
+                    out[idx + 1] = 0.0f;
                 }
             } else {
-                float* o = out + idx;
-                o[0] = 0.0f;
-                o[1] = 0.0f;
+                out[idx] = 0.0f;
+                out[idx + 1] = 0.0f;
             }
             idx += 2;
             i += 2;
-        } while (i < bigValues * 2);
+        } while (i < bigEnd);
     }
     {
-        int cnt = n;
-        SToPowerOf4over3(cnt, xv, xp);
-        ScaleBatch(out, xi, xp, cnt);
+        SToPowerOf4over3(n, xv, xp);
+        ScaleBatch(out, xi, xp, n);
     }
     const Count1Table* ct = &kCount1[g->count1TableSelect];
-    int pos = (int)(mBufPtr - mBufPtrBase) * 8 - mShiftRegBits;
-    if (pos < endBit) {
+    const int& bits = mShiftRegBits;
+    int pos = (int)(mBufPtr - mBufPtrBase) * 8 - bits;
+    if (pos < end) {
         do {
             if (idx >= 0x240)
                 break;
-            while (mShiftRegBits < 24 && mShiftRegBits + pos < endBit) {
+            while (mShiftRegBits < 24 && mShiftRegBits + pos < end) {
                 mShiftReg |= (uint32_t)*mBufPtr++ << (24 - mShiftRegBits);
                 mShiftRegBits += 8;
             }
@@ -973,48 +966,70 @@ void HELPER_CEALayer3_s0115_a5b0::DecodeHuffman(int a, int b, float* out, int en
             mShiftRegBits -= e[1];
             mShiftReg <<= e[1];
             if (e[0] & 8) {
-                out[idx] = mShiftReg < 0 ? negGain : gain;
+                if (mShiftReg < 0)
+                    out[idx] = negGain;
+                else
+                    out[idx] = gain;
                 mShiftReg <<= 1;
                 mShiftRegBits += -1;
             } else {
-                *(int*)&out[idx] = 0;
+                out[idx] = 0.0f;
             }
             if (e[0] & 4) {
-                out[idx + 1] = mShiftReg < 0 ? negGain : gain;
-                mShiftReg <<= 1;
-                mShiftRegBits += -1;
+                if (mShiftReg < 0) {
+                    out[idx + 1] = negGain;
+                    mShiftReg <<= 1;
+                    mShiftRegBits += -1;
+                } else {
+                    out[idx + 1] = gain;
+                    mShiftReg <<= 1;
+                    mShiftRegBits += -1;
+                }
             } else {
-                *(int*)&out[idx + 1] = 0;
+                out[idx + 1] = 0.0f;
             }
             if (e[0] & 2) {
-                out[idx + 2] = mShiftReg < 0 ? negGain : gain;
-                mShiftReg <<= 1;
-                mShiftRegBits += -1;
+                if (mShiftReg < 0) {
+                    out[idx + 2] = negGain;
+                    mShiftReg <<= 1;
+                    mShiftRegBits += -1;
+                } else {
+                    out[idx + 2] = gain;
+                    mShiftReg <<= 1;
+                    mShiftRegBits += -1;
+                }
             } else {
-                *(int*)&out[idx + 2] = 0;
+                out[idx + 2] = 0.0f;
             }
             if (e[0] & 1) {
-                out[idx + 3] = mShiftReg < 0 ? negGain : gain;
-                mShiftReg <<= 1;
-                mShiftRegBits += -1;
+                if (mShiftReg < 0) {
+                    out[idx + 3] = negGain;
+                    mShiftReg <<= 1;
+                    mShiftRegBits += -1;
+                } else {
+                    out[idx + 3] = gain;
+                    mShiftReg <<= 1;
+                    mShiftRegBits += -1;
+                }
             } else {
-                *(int*)&out[idx + 3] = 0;
+                out[idx + 3] = 0.0f;
             }
             idx += 4;
-            pos = (int)(mBufPtr - mBufPtrBase) * 8 - mShiftRegBits;
-        } while (pos < endBit);
+            pos = (int)(mBufPtr - mBufPtrBase) * 8 - bits;
+        } while (pos < end);
     }
-    if (pos > endBit) {
-        uint32_t u = pos + (mShiftRegBits - endBit);
-        mBufPtr -= u >> 3;
-        mShiftRegBits = u & 7;
-        if (mShiftRegBits)
-            mShiftReg = mBufPtr[-1] << (32 - mShiftRegBits);
+    if (pos > end) {
+        pos += mShiftRegBits - end;
+        mBufPtr -= (uint32_t)pos >> 3;
+        pos &= 7;
+        mShiftRegBits = pos;
+        if (pos)
+            mShiftReg = mBufPtr[-1] << (32 - pos);
         idx -= 4;
     }
-    pos = (int)(mBufPtr - mBufPtrBase) * 8 - mShiftRegBits;
-    if (pos < endBit)
-        GetBits(endBit - pos);
+    pos = (int)(mBufPtr - mBufPtrBase) * 8 - bits;
+    if (pos < end)
+        GetBits(end - pos);
     if (idx < 0x240)
         memset(out + idx, 0, (0x240 - idx) * 4);
 }

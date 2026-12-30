@@ -145,50 +145,56 @@ static void Imdct36(float* in, float* out, const float* win)
     IN(17) += IN(15); IN(15) += IN(13); IN(13) += IN(11); IN(11) += IN(9);
     IN(9)  += IN(7);  IN(7)  += IN(5);  IN(5)  += IN(3);  IN(3)  += IN(1);
 
-    // even half, even samples (2*cos(k*pi/18): c1 1.9696, c2 1.8794, c4 1.5321, c5 1.2856, c7 0.6840, c8 0.3473)
-    float t  = IN(12) + IN(0) * 2.0f;
-    float e1 = IN(4) * 1.8793852f + IN(8) * 1.5320889f + IN(16) * 0.34729636f + t;
-    float e2 = IN(4) + IN(0) * 2.0f - IN(8) - IN(12) - IN(12) - IN(16);
-    float e3 = t - IN(4) * 0.34729636f - IN(8) * 1.8793852f + IN(16) * 1.5320889f;
-    float e4 = t - IN(4) * 1.5320889f + IN(8) * 0.34729636f - IN(16) * 1.8793852f;
-    float e5 = IN(0) - IN(4) + IN(8) - IN(12) + IN(16);
-
-    // even half, odd samples
-    float s6 = IN(6) * 1.7320508f;
-    float o1 = IN(2) * 1.9696155f + s6 + IN(10) * 1.2855753f + IN(14) * 0.6840403f;
-    float o2 = (IN(2) - IN(10) - IN(14)) * 1.7320508f;
-    float o3 = IN(2) * 1.2855753f - s6 - IN(10) * 0.6840403f + IN(14) * 1.9696155f;
-    float o4 = IN(2) * 0.6840403f - s6 + IN(10) * 1.9696155f - IN(14) * 1.2855753f;
-
-    // odd half, even samples
-    float u  = IN(13) + IN(1) * 2.0f;
-    float f1 = IN(5) * 1.8793852f + IN(9) * 1.5320889f + IN(17) * 0.34729636f + u;
-    float f2 = IN(5) + IN(1) * 2.0f - IN(9) - IN(13) - IN(13) - IN(17);
-    float f3 = u - IN(5) * 0.34729636f - IN(9) * 1.8793852f + IN(17) * 1.5320889f;
-    float f4 = u - IN(5) * 1.5320889f + IN(9) * 0.34729636f - IN(17) * 1.8793852f;
-    float f5 = (IN(1) - IN(5) + IN(9) - IN(13) + IN(17)) * 0.70710677f;
-
-    // odd half, odd samples
-    float s7 = IN(7) * 1.7320508f;
-    float g1 = IN(3) * 1.9696155f + s7 + IN(11) * 1.2855753f + IN(15) * 0.6840403f;
-    float g2 = (IN(3) - IN(11) - IN(15)) * 1.7320508f;
-    float g3 = IN(3) * 1.2855753f - s7 - IN(11) * 0.6840403f + IN(15) * 1.9696155f;
-    float g4 = IN(3) * 0.6840403f - s7 + IN(11) * 1.9696155f - IN(15) * 1.2855753f;
-
-    // tfcos36 butterflies: sum0 + sum1 -> out[26-v], out[27+v];
-    //                      sum0 - sum1 -> out[8-v],  out[9+v]
-    float sum0, sum1;
-    float tmp[18];  // tmp[v] = sum (v = 0..8), tmp[17 - v] = difference
-    sum0 = o1 + e1; sum1 = (g1 + f1) * 0.5019099f;  tmp[0] = sum1 + sum0; tmp[17] = sum0 - sum1;
-    sum0 = o2 + e2; sum1 = (g2 + f2) * 0.51763809f; tmp[1] = sum1 + sum0; tmp[16] = sum0 - sum1;
-    sum0 = o3 + e3; sum1 = (g3 + f3) * 0.55168897f; tmp[2] = sum1 + sum0; tmp[15] = sum0 - sum1;
-    sum0 = o4 + e4; sum1 = (g4 + f4) * 0.61038727f; tmp[3] = sum1 + sum0; tmp[14] = sum0 - sum1;
-    sum0 = e5;      sum1 = f5;                       tmp[4] = sum1 + sum0; tmp[13] = sum0 - sum1;
-    sum0 = e4 - o4; sum1 = (f4 - g4) * 0.8717234f;  tmp[5] = sum1 + sum0; tmp[12] = sum0 - sum1;
-    sum0 = e3 - o3; sum1 = (f3 - g3) * 1.1831008f;  tmp[6] = sum1 + sum0; tmp[11] = sum0 - sum1;
-    sum0 = e2 - o2; sum1 = (f2 - g2) * 1.9318516f;  tmp[7] = sum1 + sum0; tmp[10] = sum0 - sum1;
-    sum0 = e1 - o1; sum1 = (f1 - g1) * 5.7368565f;  tmp[8] = sum1 + sum0; tmp[9] = sum0 - sum1;
-
+    float tmp[18];
+    float even0, even1, even2, even3, even4, odd0, odd1, odd2, odd3;
+    float even0o, even1o, even2o, even3o, even4o, odd0o, odd1o, odd2o, odd3o;
+    // even half, 5 points on even samples; factors are 2*cos(k*pi/18)
+    {
+        float i0 = IN(0) + IN(0);
+        float i0p12 = i0 + IN(12);
+        even0 = IN(4) * 1.8793852f; even0 += IN(8) * 1.5320889f; even0 += IN(16) * 0.34729636f; even0 += i0p12;
+        even1 = ((((i0 + IN(4)) - IN(8)) - IN(12)) - IN(12)) - IN(16);
+        even2 = ((i0p12 - IN(4) * 0.34729636f) - IN(8) * 1.8793852f) + IN(16) * 1.5320889f;
+        even3 = ((i0p12 - IN(4) * 1.5320889f) + IN(8) * 0.34729636f) - IN(16) * 1.8793852f;
+        even4 = (((IN(0) - IN(4)) + IN(8)) - IN(12)) + IN(16);
+    }
+    // even half, 4 points on odd samples
+    {
+        float i6 = IN(6) * 1.7320508f;
+        odd0 = ((IN(2) * 1.9696155f + i6) + IN(10) * 1.2855753f) + IN(14) * 0.6840403f;
+        odd1 = ((IN(2) - IN(10)) - IN(14)) * 1.7320508f;
+        odd2 = ((IN(2) * 1.2855753f - i6) - IN(10) * 0.6840403f) + IN(14) * 1.9696155f;
+        odd3 = ((IN(2) * 0.6840403f - i6) + IN(10) * 1.9696155f) - IN(14) * 1.2855753f;
+    }
+    // odd half, 5 points on even samples; even4o is already twiddled by cos(pi/4)
+    {
+        float i0 = IN(1) + IN(1);
+        float i0p12 = i0 + IN(13);
+        even0o = IN(5) * 1.8793852f; even0o += IN(9) * 1.5320889f; even0o += IN(17) * 0.34729636f; even0o += i0p12;
+        even1o = ((((i0 + IN(5)) - IN(9)) - IN(13)) - IN(13)) - IN(17);
+        even2o = ((i0p12 - IN(5) * 0.34729636f) - IN(9) * 1.8793852f) + IN(17) * 1.5320889f;
+        even3o = ((i0p12 - IN(5) * 1.5320889f) + IN(9) * 0.34729636f) - IN(17) * 1.8793852f;
+        even4o = ((((IN(1) - IN(5)) + IN(9)) - IN(13)) + IN(17)) * 0.70710677f;
+    }
+    // odd half, 4 points on odd samples
+    {
+        float i6 = IN(7) * 1.7320508f;
+        odd0o = ((IN(3) * 1.9696155f + i6) + IN(11) * 1.2855753f) + IN(15) * 0.6840403f;
+        odd1o = ((IN(3) - IN(11)) - IN(15)) * 1.7320508f;
+        odd2o = ((IN(3) * 1.2855753f - i6) - IN(11) * 0.6840403f) + IN(15) * 1.9696155f;
+        odd3o = ((IN(3) * 0.6840403f - i6) + IN(11) * 1.9696155f) - IN(15) * 1.2855753f;
+    }
+    // butterflies of the two halves with the 36 point twiddle factors
+    float e, o;
+    e = even0 + odd0; o = (even0o + odd0o) * 0.5019099f; tmp[0] = e + o; tmp[17] = e - o;
+    e = even1 + odd1; o = (even1o + odd1o) * 0.51763809f; tmp[1] = e + o; tmp[16] = e - o;
+    e = even2 + odd2; o = (even2o + odd2o) * 0.55168897f; tmp[2] = e + o; tmp[15] = e - o;
+    e = even3 + odd3; o = (even3o + odd3o) * 0.61038727f; tmp[3] = e + o; tmp[14] = e - o;
+    tmp[4] = even4 + even4o; tmp[13] = even4 - even4o;
+    e = even3 - odd3; o = (even3o - odd3o) * 0.8717234f; tmp[5] = e + o; tmp[12] = e - o;
+    e = even2 - odd2; o = (even2o - odd2o) * 1.1831008f; tmp[6] = e + o; tmp[11] = e - o;
+    e = even1 - odd1; o = (even1o - odd1o) * 1.9318516f; tmp[7] = e + o; tmp[10] = e - o;
+    e = even0 - odd0; o = (even0o - odd0o) * 5.7368565f; tmp[8] = e + o; tmp[9] = e - o;
     OUT(0)  = tmp[9] * win[0];
     OUT(1)  = win[1]  * tmp[10];
     OUT(2)  = win[2]  * tmp[11];
