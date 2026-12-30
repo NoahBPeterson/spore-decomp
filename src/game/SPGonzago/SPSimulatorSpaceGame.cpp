@@ -6750,10 +6750,13 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
     ((Raw*)FUN_00ffbe50())->Fffc230();
     ((Behavior*)SP::SpaceGfx())->FUN_01034950(0, -1);
 
-    void* const resources = SP::ResourceManager();
-    const cTypeFilter_0100a960 first(0x1c135da);
-    ((Call2_0100a960<28>*)resources)->Call(0, &first);
-    ((Call2_0100a960<28>*)resources)->Call(0, &cTypeFilter_0100a960(0xe6bce5));
+    {
+        void* const resources = SP::ResourceManager();
+        const cTypeFilter_0100a960 first(0x1c135da);
+        ((Call2_0100a960<28>*)resources)->Call(0, &first);
+        const cTypeFilter_0100a960 second(0xe6bce5);
+        ((Call2_0100a960<28>*)resources)->Call(0, &second);
+    }
 
     ((Raw*)SP::GamePathManager())->Fac4fe0();
     GetSimSingleton_0100a960()->SetSerializer();
@@ -6768,7 +6771,7 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
     FUN_00cfeac0();
     cMissionText_0100a960& texts = *(cMissionText_0100a960*)&mpFragBegin;
     texts.Erase(texts.mpBegin, texts.mpEnd);
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Notify();
+    ((void (__thiscall*)(void*))&::FUN_00addd90)(SP::TribeRelationshipManager());
 }
 
 static inline void ReadIntProperty(const SP::cPropertyList* list, uint32_t id, const EA::Variant*& property, int32_t& value)
