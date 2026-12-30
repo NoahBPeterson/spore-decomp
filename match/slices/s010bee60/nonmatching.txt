@@ -1,1 +1,1 @@
-010bee60 1770 complete hkSimpleConstraintUtil_InitInfo (effective-mass setup for 2 bodies + 3x3 inverse; 100% instruction coverage, memory outputs match); remaining replay/fresh-600 mismatch is only caller-saved EAX on this void function: orig returns info+0x10c, ours info+0x124 (4005010c vs 40050124); EDX matches. Cannot force the retail residual pointer without reworking the final loop/register allocation, so FAIL-KEPT EAX. x87 temp/frame layout (0x64 vs 0xe4) and operand orders differ; size 1755 vs 1974.
+

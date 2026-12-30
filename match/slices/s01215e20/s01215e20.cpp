@@ -206,7 +206,7 @@ void Unwind_01216110(Frame fp)
     Del(fp, -0x44, g_tag13ebc58);
 }
 
-// @ 0x01216170  (seven destructor thunks, FuncInfo 0x01504188)
+// @ 0x01216170 (source in src/game/SPEngine/SPAppSmoothCamera.cpp)
 void Unwind_01216170(Frame fp)
 {
     Clean<T_4e1bf0>(fp, -0x48);

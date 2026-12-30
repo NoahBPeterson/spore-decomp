@@ -15828,3 +15828,6 @@ __forceinline void Mutex_s00a2_5c40::Unlock() { ((EA::Thread::Mutex*)this)->Unlo
 
 // @ 0x01218950 __unwindfunclet$?Init@Submix_s00a2_af30@@QAE_NPAX@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a2b7d0)
+
+// @ 0x01218de0 __unwindfunclet$?PreloadConfigurations@System@Audio@EA@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a30940)

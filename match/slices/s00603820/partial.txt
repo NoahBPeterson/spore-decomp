@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006045c0  -  stub: placeholder body (ours 1 bytes, retail 671 bytes); needs real source: an earlier, fuller draft is in match/slices/s00603820/s00603820.cpp (left behind by the migration); start from it. Was noted as complete: cGraphicsTab::DoMessageTab: complete; large message dispatch; template/API inlining and register allocation differ (size 710 vs 671). [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 esp]
