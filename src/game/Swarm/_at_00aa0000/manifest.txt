@@ -42,3 +42,4 @@
 ../src/game/Swarm/_at_00aa0000.cpp  ?InitParticle@ParticleEffectB@s00aae8c0a_ns@@QAE_NPAUParticle@2@@Z  00aaeb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?Write@cSwarmWriter_s00aaf700@s00aaf700_ns@@QAEXPAUIVertexStream_s00aaf700@2@@Z  00aaf700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?SetParameter@cParticlesEffectView_s00aaf700@s00aaf700_ns@@QAE_NHPBMH@Z  00aaffd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00aa0000.cpp  ?StreamerSetup@s00aa9b70_ns@@YAXPAUBasisSource@1@PAUEffectParams@1@PAUEffectOutput@1@@Z  00aa9b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

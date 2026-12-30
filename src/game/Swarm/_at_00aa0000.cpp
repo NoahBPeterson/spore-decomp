@@ -3421,6 +3421,7 @@ static __forceinline void Normalize(V3& v)
     for (int i = 0; i < 3; ++i)
         v[i] = inv * v[i];
 }
+static __forceinline void StoreVector(V3* __restrict to, V3 from) { *to = from; }
 // The direction across the averaged vector, moved into place for mode 1.
 static __forceinline V3 SideOf(BasisSource* source, EffectParams* params)
 {
@@ -3442,8 +3443,10 @@ void StreamerSetup(BasisSource* source, EffectParams* params, EffectOutput* out)
         side = SideOf(source, params);
         const float len = Length(side);
         if (len > 0.0001f) {
-            out->basis = side / len;
-            out->normal = CrossValue(kUp, out->basis);
+            StoreVector(&out->basis, side / len);
+            const V3 normal = CrossValue(kUp, out->basis);
+            V3* __restrict outNormal = &out->normal;
+            *outNormal = normal;
         } else {
             out->basis = DAT_016794a0[0];
             out->normal = DAT_016794a0[1];
