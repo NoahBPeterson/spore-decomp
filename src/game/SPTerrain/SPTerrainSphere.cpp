@@ -11157,6 +11157,12 @@ static __forceinline bool ReadFloatValue(cPropertyList* props, uint32_t id, floa
     }
     return false;
 }
+static __forceinline void ReadAlpha(cPropertyList* props, uint32_t id, cTerrainSphereDecal* decal)
+{
+    float alpha;
+    if (ReadFloatValue(props, id, alpha))
+        decal->a = alpha;
+}
 struct DecalTint {
     float r, g, b;
     DecalTint(float x, float y, float z) : r(x), g(y), b(z) {}
@@ -11210,7 +11216,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
     Vector3 fp = { 10.0f, 0.0f, 0.1f };
     if (!bSpecial && GetPropertyAsVector3(props, 0x3b28c1d, &fp)) {
         const float width = fp.x;
-        const float angle = fp.y * kPi * 2.0f;
+        const float angle = kPi * (fp.y * 2.0f);
         const float z = fp.z;
         Transform xform(*modelXform);
         bool flag = false;
@@ -11227,6 +11233,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
                 void* res = GetResourceManager()->GetResource(key, 2);
                 img.GetImageResource(res);
                 image = img.mpImage;
+                _ReadWriteBarrier();   // keeps the pointer in one register, as in the original
             }
             if (image)
                 DrawFootprint(&xform, z, image, &off, flag, faceBoxes, a3);
@@ -11288,7 +11295,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
             if (GetPropertyAsColorRGB(props, 0x3abc383, col)) {
                 *(DecalColor*)&decal->r = DecalColor(col[0], col[1], col[2], decal->a);
             }
-            ReadFloatValue(props, 0x3abc384, decal->a);
+            ReadAlpha(props, 0x3abc384, decal);
             bool bTint = false;
             GetBoolValue(props, 0x3abc385, &bTint);
             if (bTint && mpLight) {
