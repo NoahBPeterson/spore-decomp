@@ -565,6 +565,12 @@ typedef void   (__thiscall *VFMP2)(void*, float, float);
 struct SPUIGlobalUI {                 // the global-UI object (pointer at cSPUISpace+0x224)
     char   IsTooltipVisible();        // 0x00e01380
     void   SetVisibility(int v) { ((::GlobalUI*)this)->SetVisibility((void*)v); }   // 0x00e01350
+    __forceinline void SetVisible(bool visible)     // 0x00e01350, called with its flag as a bool
+    {
+        typedef void (::GlobalUI::*SetFlagFn)(bool);
+        typedef void (::GlobalUI::*SetPtrFn)(void*);
+        (((::GlobalUI*)this)->*reinterpret_cast<SetFlagFn>(static_cast<SetPtrFn>(&::GlobalUI::SetVisibility)))(visible);
+    }
     void*  FindWindowByID(uint32_t id) { return ((::GlobalUI*)this)->FindWindowByID((void*)id); }  // 0x00e012b0
 };
 struct SPUIEventLog {
@@ -8026,29 +8032,39 @@ void SP::cSPUISpace_s0106_6a40::FUN_01066dd0()
 }
 
 // @ 0x01066e30
-void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int param)
+void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int step)
 {
-    float off = 0.0f;
-    int id;
-    switch (param) {
-    case 0: off = gF_13f9c6c; id = 0x30aa150; *(unsigned char*)&param = 1; break;
-    case 1: off = gF_13ec4d0; id = 0x30aa150; *(unsigned char*)&param = 0; break;
-    default: id = *(volatile int*)&param; break;
+    float offset = 0.0f;
+    // Only steps 0 and 1 are used; for any other value retail too reads these two without setting them.
+    int   windowID;
+    bool  visible;
+    switch (step) {
+    case 0:
+        windowID = 0x30aa150;
+        offset   = gF_13f9c6c;   // -100: move the window up
+        visible  = true;
+        break;
+    case 1:
+        windowID = 0x30aa150;
+        offset   = gF_13ec4d0;   // 100: and back down
+        visible  = false;
+        break;
     }
-    void* w = mpGlobal->FindWindowByID(id);
-    if (w != 0)
-        ((VF0)(*(void***)w)[0])(w);
-    float* r = (float*)((VFP)(*(void***)w)[0x34 / 4])(w);
-    float pos[4];
-    pos[0] = r[0];
-    pos[1] = r[1];
-    pos[2] = r[2];
-    pos[3] = r[3];
-    pos[1] += off;
-    pos[3] += off;
-    ((VFMP)(*(void***)w)[0x60 / 4])(w, pos);
-    mpGlobal->SetVisibility(param);
-    ((VF0)(*(void***)w)[1])(w);
+
+    EA::UTFWin::IWindow* window = (EA::UTFWin::IWindow*)mpGlobal->FindWindowByID(windowID);
+    if (window)
+        window->AddRef();
+    const EA::RectT<float>& current = window->GetArea();
+    EA::RectT<float> area;
+    area.mLeft   = current.mLeft;
+    area.mTop    = current.mTop;
+    area.mRight  = current.mRight;
+    area.mBottom = current.mBottom;
+    area.mTop    += offset;
+    area.mBottom += offset;
+    window->SetArea(area);
+    mpGlobal->SetVisible(visible);
+    window->Release();
 }
 
 #include "SP/MathUtilities.h"

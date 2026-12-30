@@ -596,27 +596,21 @@ void BuildLayerTree(LayerNode** cursor, LayerNode* parent, void* geo, QuadrantBo
     }
 }
 
+// Builds the layer tree under `self` for the square from (-1,-1) to (1,1); returns the number of nodes used.
 // @ 0x00e4d550
 unsigned FUN_00e4d550(void* self, void* geo, void* factory)
 {
-    float box[6];                        // local_18 .. local_4
-    box[3] = 1.0f;                       // local_c
-    *(float*)((char*)self + 0x20) = 1.0f;      // param_1[8]
-    box[0] = -1.0f;                      // local_18
-    box[1] = -1.0f;                      // local_14
-    box[4] = 1.0f;                       // local_8
-    *(float*)((char*)self + 0x24) = 1.0f;      // param_1[9]
-    *(float*)((char*)self + 0x14) = -1.0f;     // param_1[5]
-    box[5] = 0.0f;                       // local_4
-    *(float*)((char*)self + 0x28) = 0.0f;      // param_1[10]
-    *(float*)((char*)self + 0x18) = -1.0f;     // param_1[6]
-    box[2] = 0.0f;                       // local_10
-    *(float*)((char*)self + 0x1c) = 0.0f;      // param_1[7]
-    *(int*)self = 0;
+    LayerNode* root = static_cast<LayerNode*>(self);
+    LayerNode* cursor = root + 1;
+    LayerVec3 box[2];                    // low, high
+    SetVec3(box[0], -1.0f, -1.0f, 0.0f);
+    SetVec3(box[1], 1.0f, 1.0f, 0.0f);
+    root->bounds.high = box[1];
+    root->bounds.low = box[0];
+    memset(&root->parent, 0, sizeof(root->parent));
 
-    LayerNode* cursor = static_cast<LayerNode*>(self) + 1;
-    BuildLayerTree(&cursor, static_cast<LayerNode*>(self), geo, static_cast<QuadrantBoxProvider*>(factory), box, 0);
-    return (unsigned)((char*)cursor - (char*)self) / sizeof(LayerNode);
+    BuildLayerTree(&cursor, root, geo, static_cast<QuadrantBoxProvider*>(factory), &box[0].x, 0);
+    return (unsigned)((char*)cursor - (char*)root) / sizeof(LayerNode);
 }
 
 struct LayerPoint_00e4d600 : LayerVec3 {

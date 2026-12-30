@@ -5183,6 +5183,7 @@ class hkArray_s0108_7b00
 class hkVector4_s0108_7b00
 { public:
 	float x, y, z, w;
+	void set(float a, float b, float c, float d = 0.0f) { x = a; y = b; z = c; w = d; }
 	hkBool_s0108_7b00 isOk3() const;                     // 0x010812B0
 	hkBool_s0108_7b00 isNormalized3(float epsilon) const;// 0x010812F0
 	void setTransformedPos(const class hkTransform_s0108_7b00& t, const hkVector4_s0108_7b00& p);   // 0x01081360
@@ -5735,25 +5736,16 @@ void HKWorldCinfo::setSolverType(SolverType t)
 // @ 0x010880e0
 HKWorldCinfo::HKWorldCinfo()
 {
-    m_gravity.x = 0.0f;
-    m_gravity.y = -9.800000190734863f;           // 0xc11ccccd
-    m_gravity.z = 0.0f;
-    m_gravity.w = 0.0f;
+    m_gravity.set(0.0f, -9.800000190734863f, 0.0f);            // 0xc11ccccd
     m_enableSimulationIslands = true;
     m_broadPhaseQuerySize = 0x400;
-    m_broadPhaseWorldAabbMin.w = 0.0f;
-    m_broadPhaseWorldAabbMin.x = -500.0f;        // 0xc3fa0000
-    m_broadPhaseWorldAabbMin.y = -500.0f;
-    m_broadPhaseWorldAabbMin.z = -500.0f;
-    m_broadPhaseWorldAabbMax.w = 0.0f;
-    m_broadPhaseWorldAabbMax.x = 500.0f;         // 0x43fa0000
-    m_broadPhaseWorldAabbMax.y = 500.0f;
-    m_broadPhaseWorldAabbMax.z = 500.0f;
-    m_collisionTolerance = 0.10000000149011612f; // 0x3dcccccd
+    m_broadPhaseWorldAabbMin.set(-500.0f, -500.0f, -500.0f);   // 0xc3fa0000
+    m_broadPhaseWorldAabbMax.set(500.0f, 500.0f, 500.0f);      // 0x43fa0000
     m_collisionFilter = 0;
     m_broadPhaseNumMarkers = 0;
     m_solverTau = 0.6000000238418579f;           // 0x3f19999a
     m_solverDamp = 1.0f;
+    m_collisionTolerance = 0.10000000149011612f; // 0x3dcccccd
     m_contactRestingVelocity = HK_REAL_MAX;
     m_solverIterations = 4;
     m_broadPhaseBorderBehaviour = 0;
@@ -5764,7 +5756,8 @@ HKWorldCinfo::HKWorldCinfo()
     m_iterativeLinearCastMaxIterations = 20;
     m_enableDeactivation = true;
     m_shouldActivateOnRigidBodyTransformChange = true;
-    m_highFrequencyDeactivationPeriod = 0.10000000149011612f;
+    float& highFrequencyPeriod = m_highFrequencyDeactivationPeriod;
+    highFrequencyPeriod = 0.10000000149011612f;
     m_lowFrequencyDeactivationPeriod = 1.0f;
     m_contactPointGeneration = 2;
     m_simulationType = 4;

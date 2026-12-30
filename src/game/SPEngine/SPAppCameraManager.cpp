@@ -7,6 +7,7 @@
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cCameraManager.h"
+#include "SP/cViewer.h"
 #include "eastl/string.h"
 #include <xmmintrin.h>
 #include <ctype.h>
@@ -28,11 +29,6 @@ struct V4_;
 struct Viewer_s007c_3d00 {  // defined in SPEngine/SmallFunctions.cpp
     void SetColor1(V4_ const&);  // 0x007c3d00
 };
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetRenderType(int, int);  // 0x007c3ce0
-    void SetClearColor(cSPColorRGBA const&);  // 0x007c3c20
-}; }
 void operator delete[](void*) throw();  // 0x00f47380
 struct cSPVector4;
 namespace SP { class cPropertyList; }
@@ -207,18 +203,13 @@ void Mat4::CopyMat4(const Mat4* src)
 // ---- cViewer camera accessor (0x007c3c90) ----
 struct Camera_s007c3c90 {
     char pad[0x70];
-    float f70;                      // +0x70
-};
-struct cViewer_s007c3ba0 {
-    char pad[0x170];
-    Camera_s007c3c90* mCamera;      // +0x170
-    float FUN_007c3c90();
+    float f70;                      // +0x70  near clip distance
 };
 
 // @ 0x007c3c90
-float cViewer_s007c3ba0::FUN_007c3c90()
+float SP::cViewer::GetNearClip() const
 {
-    return mCamera->f70;
+    return ((const Camera_s007c3c90*)mCamera)->f70;
 }
 
 // @ 0x007c6110

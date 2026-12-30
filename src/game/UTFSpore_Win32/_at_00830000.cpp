@@ -478,7 +478,6 @@ struct SubSrv {
 #include "Spui/SPUIAnimation.h"
 #include "SP/SPUILayoutHelpers.h"
 extern "C" const char kAllocNameUI[];   // 0x013f6b3c: allocator name tag
-class cViewer_s007c3ba0 { public: float FUN_007c3c90(); };
 class cSPUIAnimator_s007f8c20 { public: virtual ~cSPUIAnimator_s007f8c20(); void ClearAll(); };
 struct AnimationStorage;
 struct AnimationTimerStorage;
@@ -1016,7 +1015,7 @@ void cSPUISwarmEffect::PositionSwarm(void* window)
         rw::math::fpu::Vector3Template<float, 0> direction;
         ((cAppWithCameras*)SP::App())->GetCameras()->GetViewer()->GetWorldRayFromScreenCoords(
             center.x, center.y, (cSPVector3*)&position, (cSPVector3*)&direction);
-        const float distance = ((cViewer_s007c3ba0*)((cAppWithCameras*)SP::App())->GetCameras()->GetViewer())->FUN_007c3c90() + 10.0f;
+        const float distance = ((SP::cViewer*)((cAppWithCameras*)SP::App())->GetCameras()->GetViewer())->GetNearClip() + 10.0f;
         AddTo(position, Scaled(direction, distance));
 
         EA::Swarm::cTransform transform;
