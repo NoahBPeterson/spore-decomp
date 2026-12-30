@@ -391,8 +391,8 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
         gs->xStretch = util_FixDiv(xScale, yScale);
     }
     u16 ppem = gs->pixelsPerEm;
-    gs->pointSize = ppem;
     gs->fpem = (u32)ppem << 16;
+    gs->pointSize = ppem;
     gs->engine0 = 0;
     gs->engine1 = 0;
     gs->engine2 = 0;
@@ -403,10 +403,10 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
 
     i32 n = (i32)t->cvtCount;
     s16 mul = scale.nScale;
-    i32 denom = scale.dScale;
-    i32 fix = scale.fixedScale;
     s16 sh = scale.dShift;
+    i32 denom = scale.dScale;
     i32 round = scale.dScaleDiv2;
+    i32 fix = scale.fixedScale;
 
     switch (scale.scaleType) {
     case 0:
@@ -429,8 +429,7 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
     case 2:
         gs->scaleFunc = &fnt_FixRound;
         for (i32 i = 0; i < n; ++i) {
-            i32 v = t->origCvt[i];
-            gs->controlValueTable[i] = util_FixMul(v, fix);
+            gs->controlValueTable[i] = util_FixMul(t->origCvt[i], fix);
         }
         break;
     }
@@ -460,7 +459,8 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
         gs->pgmIndex = 0;
         gs->init = 1;
         gs->unkCa = 0;
-        fnt_Execute((TTZone*)t->element, gs->pgmList[0], gs->pgmList[0] + t->pgmSize[0], (TTGraphicsState*)gs, 0);
+        fnt_Execute((TTZone*)t->element, gs->pgmList[gs->pgmIndex],
+                    gs->pgmList[gs->pgmIndex] + t->pgmSize[0], (TTGraphicsState*)gs, 0);
         gs->defaultParBlock = gs->localParBlock;
     }
 }
