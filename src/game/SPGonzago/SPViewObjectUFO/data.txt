@@ -2,3 +2,4 @@
 016c6934 kZeroVec
 015a8af8 kRadarPingTilt
 016c6858 kRadarToolID
+016c6910 g_baseRotation

@@ -24,9 +24,19 @@ using SP::cMDFormatEntry;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Bone;
-struct T12;
+struct T12 { uint32_t a, b, c; };
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* mpBegin;
+    T12* mpEnd;
+    T12* mpCapacity;
+    uint32_t mAlloc;
     T12* erase(T12*, T12*);  // 0x0050f740
+};
+// The three-component streams share the out-of-line erase for 12-byte elements.
+struct VertexStream : Vec12 {
+    uint32_t mAfter;
+    int size() const { return mpEnd - mpBegin; }
+    void clear() { erase(mpBegin, mpEnd); }
 };
 struct Vec30 {  // defined in SPEngine/_at_00710000.cpp
     void resize(unsigned int, void const*);  // 0x00717820
@@ -49,67 +59,6 @@ static inline void ea_del(void* p)
     if (p != 0 && ((int*)p)[-1] != 0)
         operator delete[](p);
 }
-struct cMeshBuilder {
-    void*    mVtbl;        // +0x000
-    void*    mp04;         // +0x004
-    void*    mp08;         // +0x008
-    void*    mp0c;         // +0x00c
-    void*    mp10;         // +0x010
-    void*    mp14;         // +0x014
-    void*    mp18;         // +0x018
-    void*    mp1c;         // +0x01c
-    void*    mp20;         // +0x020
-    void*    mp24;         // +0x024
-    u8       pad28[0x08];  // +0x028
-    u8       arr30[0x14 * 4];  // +0x030  five-array? (4 elements, 0x14 each)
-    u8       arr80[0x14 * 2];  // +0x080  (2 elements, 0x14 each)
-    void*    mpa8;         // +0x0a8
-    void*    mpac;         // +0x0ac
-    void*    mpb0;         // +0x0b0
-    void*    mpbc;         // +0x0bc
-    void*    mpc0;         // +0x0c0
-    void*    mpc4;         // +0x0c4
-    void*    mpd0;         // +0x0d0
-    void*    mpd4;         // +0x0d4
-    void*    mpd8;         // +0x0d8
-    void*    mpe4;         // +0x0e4
-    void*    mpe8;         // +0x0e8
-    void*    mpec;         // +0x0ec
-    void*    mpf8;         // +0x0f8
-    void*    mpfc;         // +0x0fc
-    void*    mp100;        // +0x100
-    void*    mp10c;        // +0x10c
-    void*    mp110;        // +0x110
-    void*    mp114;        // +0x114
-    void*    mp120;        // +0x120
-    void*    mp124;        // +0x124
-    void*    mp128;        // +0x128
-    void*    mp134;        // +0x134
-    void*    mp138;        // +0x138
-    void*    mp13c;        // +0x13c
-    void*    mp148;        // +0x148  refcounted object pointer
-    u32      m14c;         // +0x14c  magic 0x9f84a565
-    u8       m150;         // +0x150
-    u8       pad151[3];    // +0x151
-    void*    mp154;        // +0x154
-    int      m158;         // +0x158  -1
-    void*    mp15c;        // +0x15c
-    int      m160;         // +0x160  -1
-    void*    mp164;        // +0x164
-    void*    mp168;        // +0x168
-    void*    mp16c;        // +0x16c
-    void*    mp170[0x18 / 4]; // +0x170  (through +0x187)
-    void*    mp188[0x10 / 4]; // +0x188  (through +0x197)
-    void*    mp19c;        // +0x19c
-    void*    mp1a0;        // +0x1a0
-    void*    mp1a4;        // +0x1a4
-    void*    mp1a8;        // +0x1a8
-    u8       arr1b0[0x14 * 4]; // +0x1b0
-    u8       arr200[0x2 * 0x14]; // +0x200
-
-    cMeshBuilder();
-    ~cMeshBuilder();
-};
 void __stdcall eh_vector_ctor(void* base, unsigned elemSize, unsigned count,
                               void* ctor, void* dtor);
 void __stdcall eh_vector_dtor(void* base, unsigned elemSize, unsigned count, void* dtor);
@@ -153,7 +102,8 @@ struct spvec {
     uint32_t mAlloc[1];
     spvec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __forceinline ~spvec() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) SpFree(mpBegin); }
-    void clear();
+    int size() const { return mpEnd - mpBegin; }
+    void clear() { erase(mpBegin, mpEnd); }
     void erase(T* first, T* last);
     void resize(uint32_t n);
     void DoInsertValue(T* position, const T& value);
@@ -199,12 +149,6 @@ struct Mat34Vec {
     uint32_t mAlloc[1];    // +0x0c
     uint32_t mAfter;       // +0x10
 };
-struct Vec3Erase {
-    Vector3* mpBegin;   // +0x00
-    Vector3* mpEnd;     // +0x04
-    Vector3* mpCapacity; // +0x08
-    uint32_t    mAlloc[1]; // +0x0c
-};
 struct UVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
     void push_back(const uint32_t& value)
@@ -243,52 +187,41 @@ struct Batch {
     int      mEnd;           // +0x0c  -1 while open
     int      mExtra;         // +0x10
 };
-struct RefCounted {
-    void** mpVtbl;      // +0x0
-    long   mnRefCount;  // +0x4
-    int Release()
-    {
-        long n = _InterlockedDecrement(&mnRefCount);
-        if (n == 0) {
-            _InterlockedExchange(&mnRefCount, 1);
-            ((void (__thiscall*)(RefCounted*, int))mpVtbl[0])(this, 1);
-            return 0;
-        }
-        return n;
-    }
-};
+struct T80_mb;
+struct BuilderTarget_00715bb0;
 struct cMeshBuilder_s0071_9e10 {
     char pad_00[0x8];
-    spvec1<Vector3> mPositions;                   // +0x08
-    spvec1<Vector3> mNormals;                     // +0x1c
-    spvec1<Vector2> mTexCoords[4];                // +0x30
-    spvec1<tMDUByte4>  mColors[2];                   // +0x80
-    spvec1<int>        mV0;                          // +0xa8
-    spvec1<int>        mV1;                          // +0xbc
-    spvec1<T140_s0071_9e10>       mSections;                    // +0xd0
-    spvec1<Batch>      mV2;                          // +0xe4   draw batches (0x14-byte element)
-    spvec1<uint64_t>   mV3;                          // +0xf8   (8-byte element)
-    Mat34Vec           mV4;                          // +0x10c  0x30-byte transform records
-    spvec1<T28_s0071_9e10>        mV5;                          // +0x120
-    spvec1<int>        mV6;                          // +0x134
-    RefCounted*        mMeshData;                    // +0x148
-    uint32_t           mKey;                         // +0x14c
-    bool               mInMesh;                      // +0x150
+    VertexStream            mPositions;              // +0x08
+    VertexStream            mNormals;                // +0x1c
+    spvec1<Vector2>         mTexCoords[4];           // +0x30
+    spvec1<tMDUByte4>       mColors[2];              // +0x80
+    VertexStream            mTangents;               // +0xa8
+    VertexStream            mBinormals;              // +0xbc
+    spvec1<T140_s0071_9e10> mSections;               // +0xd0
+    spvec1<Batch>           mV2;                     // +0xe4   draw batches (0x14-byte element)
+    spvec1<uint64_t>        mSubsets;                // +0xf8   (8-byte element)
+    Mat34Vec                mBonePoses;              // +0x10c  0x30-byte transform records
+    Vec28_s0071_9e10        mBoneWeightsArray;       // +0x120
+    uint32_t                mBoneWeightsAfter;       // +0x130
+    spvec1<T80_mb>          mMorphTargetArray;       // +0x134
+    BuilderTarget_00715bb0* mMeshData;               // +0x148
+    uint32_t                mDefaultMaterialID;      // +0x14c
+    bool                    mInMesh;                 // +0x150
     char pad_151[3];
-    int                mPrimType;                    // +0x154  current primitive type (4 list, 9 polygon)
-    int                m158;                         // +0x158
-    int                m15c;                         // +0x15c
-    int                m160;                         // +0x160
-    int                m164;                         // +0x164
-    int                m168;                         // +0x168
-    int                m16c;                         // +0x16c
-    int                m170;                         // +0x170
-    int                m174;                         // +0x174
-    int                m178;                         // +0x178
-    int                m17c;                         // +0x17c
-    int                m180;                         // +0x180
-    int                m184;                         // +0x184
-    UVec               mPrim[8];                     // +0x188  per-vertex attribute indices of the current primitive
+    int                     mPrimType;               // +0x154  current primitive type (4 list, 9 polygon)
+    int                     m158;                    // +0x158  current subset index
+    int                     m15c;                    // +0x15c  last subset index
+    int                     m160;                    // +0x160  last section
+    int                     m164;                    // +0x164  section offset
+    int                     m168;                    // +0x168  position index offset
+    int                     m16c;                    // +0x16c  normal index offset
+    int                     m170;                    // +0x170  texcoord index offsets (four streams)
+    int                     m174;                    // +0x174
+    int                     m178;                    // +0x178
+    int                     m17c;                    // +0x17c
+    int                     m180;                    // +0x180  color index offsets (two streams)
+    int                     m184;                    // +0x184
+    UVec                    mPrim[8];                // +0x188  per-vertex attribute indices of the current primitive
                                                      //         (position, normal, 4x texcoord, 2x colour)
 
     void BeginMesh();
@@ -883,6 +816,13 @@ static inline void DestroyNop_mb(T* first, T* last)
         ;
 }
 template <typename T>
+void spvec<T>::erase(T* first, T* last)
+{
+    T* d = CopyRange_mb(last, mpEnd, first);
+    DestroyNop_mb(d, mpEnd);
+    mpEnd -= (last - first);
+}
+template <typename T>
 struct EraseView_mb {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
     void erase(T* first, T* last)
@@ -957,101 +897,68 @@ __declspec(noinline) void V6View_mb::DestroyRange(void* first, void* last)   // 
 // @ 0x0071a650
 void cMeshBuilder_s0071_9e10::ClearMeshInfo()
 {
-    // The four vertex-attribute streams whose erase stays out of line (0x50f740).
-    Vec3Erase* p0 = (Vec3Erase*)&mPositions.v;
-    ((::Vec12*)p0)->erase((T12*)p0->mpBegin, (T12*)p0->mpEnd);
-    Vec3Erase* p1 = (Vec3Erase*)&mNormals.v;
-    ((::Vec12*)p1)->erase((T12*)p1->mpBegin, (T12*)p1->mpEnd);
-    Vec3Erase* p2 = (Vec3Erase*)&mV0.v;
-    ((::Vec12*)p2)->erase((T12*)p2->mpBegin, (T12*)p2->mpEnd);
-    Vec3Erase* p3 = (Vec3Erase*)&mV1.v;
-    ((::Vec12*)p3)->erase((T12*)p3->mpBegin, (T12*)p3->mpEnd);
+    mPositions.clear();
+    mNormals.clear();
+    mTangents.clear();
+    mBinormals.clear();
 
-    for (int i = 0; i < 4; ++i) {
-        EraseView_mb<Vector2>* v = (EraseView_mb<Vector2>*)&mTexCoords[i].v;
-        v->clear();
-    }
-    for (int i = 0; i < 2; ++i) {
-        EraseView_mb<tMDUByte4>* v = (EraseView_mb<tMDUByte4>*)&mColors[i].v;
-        v->clear();
-    }
+    for (int i = 0; i < 4; ++i)
+        mTexCoords[i].v.clear();
+    for (int i = 0; i < 2; ++i)
+        mColors[i].v.clear();
 
-    ((::BoneVector*)&mV4)->erase((Bone*)mV4.mpBegin, (Bone*)mV4.mpEnd);                       // 0x009c69f0
-
-    V5View_mb* v5 = (V5View_mb*)&mV5.v;
-    v5->erase(v5->mpBegin, v5->mpEnd);
-    V6View_mb* v6 = (V6View_mb*)&mV6.v;
-    v6->erase(v6->mpBegin, v6->mpEnd);
-    SecView_mb* sec = (SecView_mb*)&mSections.v;
-    sec->erase(sec->mpBegin, sec->mpEnd);
-
-    EraseView_mb<Batch>* v2 = (EraseView_mb<Batch>*)&mV2.v;
-    v2->erase(v2->mpBegin, v2->mpEnd);
-    EraseView_mb<uint64_t>* v3 = (EraseView_mb<uint64_t>*)&mV3.v;
-    v3->erase(v3->mpBegin, v3->mpEnd);
+    ((::BoneVector*)&mBonePoses)->erase((Bone*)mBonePoses.mpBegin, (Bone*)mBonePoses.mpEnd);
+    V5View_mb* weights = (V5View_mb*)&mBoneWeightsArray;
+    weights->erase(weights->mpBegin, weights->mpEnd);
+    V6View_mb* targets = (V6View_mb*)&mMorphTargetArray.v;
+    targets->erase(targets->mpBegin, targets->mpEnd);
+    SecView_mb* sections = (SecView_mb*)&mSections.v;
+    sections->erase(sections->mpBegin, sections->mpEnd);
+    EraseView_mb<Batch>* batches = (EraseView_mb<Batch>*)&mV2.v;
+    batches->erase(batches->mpBegin, batches->mpEnd);
+    EraseView_mb<uint64_t>* subsets = (EraseView_mb<uint64_t>*)&mSubsets.v;
+    subsets->erase(subsets->mpBegin, subsets->mpEnd);
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-struct il2c_vc0_s0071aa20 {
-    virtual ~il2c_vc0_s0071aa20();
-};
-extern "C" long __cdecl _InterlockedDecrement(long volatile*);
-#pragma intrinsic(_InterlockedDecrement)
-extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
-#pragma intrinsic(_InterlockedExchange)
 // @ 0x0071aa20
 void cMeshBuilder_s0071_9e10::BeginMesh()
 {
-    int t1002 = (int)this;
-    *(unsigned char*)&mInMesh = 1;
-    if (*(int*)&mMeshData == 0) {
-        ((cMeshBuilder_s0071_9e10*)this)->ClearMeshInfo();
+    mInMesh = true;
+    if (!mMeshData)
+        ClearMeshInfo();
+
+    BuilderTarget_00715bb0* old = mMeshData;
+    if (old) {
+        mMeshData = 0;
+        old->Release();
     }
-    int t1006 = *(int*)&mMeshData;
-    if (t1006 != 0) {
-        int t1007 = t1006 + 4;
-        *(int*)&mMeshData = 0;
-        int t1012 = (int)_InterlockedDecrement((long volatile*)(t1007));
-        if (t1012 == 0) {
-            _InterlockedExchange((long volatile*)(t1007), (long)(1));
-            delete (il2c_vc0_s0071aa20*)t1006;
-        }
-    }
-    mKey = (int)((-1618696859));
-    int* lq1 = (int*)((char*)t1002 + 212);
-    m164 = ((*lq1 - *(int*)((char*)t1002 + 208)) / 208);
-    int* lq2 = (int*)((char*)t1002 + 12);
-    m168 = ((*lq2 - *(int*)((char*)t1002 + 8)) / 12);
-    int* lq3 = (int*)((char*)t1002 + 32);
-    m16c = ((*lq3 - *(int*)((char*)t1002 + 28)) / 12);
-    int* lq4 = (int*)((char*)t1002 + 52);
-    m170 = ((*lq4 - *(int*)&mTexCoords) >> 3);
-    int* lq5 = (int*)((char*)t1002 + 72);
-    m174 = ((*lq5 - *(int*)((char*)t1002 + 68)) >> 3);
-    int* lq6 = (int*)((char*)t1002 + 92);
-    m178 = ((*lq6 - *(int*)((char*)t1002 + 88)) >> 3);
-    int* lq7 = (int*)((char*)t1002 + 112);
-    m17c = ((*lq7 - *(int*)((char*)t1002 + 108)) >> 3);
-    int* lq8 = (int*)((char*)t1002 + 132);
-    m180 = ((*lq8 - *(int*)&mColors) >> 2);
-    int* lq9 = (int*)((char*)t1002 + 152);
-    m184 = ((*lq9 - *(int*)((char*)t1002 + 148)) >> 2);
+
+    mDefaultMaterialID = 0x9f84a565;
+    m164 = mSections.v.size();
+    m168 = mPositions.size();
+    m16c = mNormals.size();
+    m170 = mTexCoords[0].v.size();
+    m174 = mTexCoords[1].v.size();
+    m178 = mTexCoords[2].v.size();
+    m17c = mTexCoords[3].v.size();
+    m180 = mColors[0].v.size();
+    m184 = mColors[1].v.size();
+    // Keep the stream offsets ahead of the subset and section reset.
     _ReadWriteBarrier();
-    m158 = (int)((-1));
-    m15c = (int)((-1));
-    m160 = (int)((-1));
+    m158 = -1;
+    m15c = -1;
+    m160 = -1;
 }
 
 // @ 0x0071ab60
 void cMeshBuilder_s0071_9e10::TransformStreams(uint32_t param)
 {
-    ((Vec28_s0071_9e10*)&mV5.v)->resize(param);                        // 0x0071a930
+    mBoneWeightsArray.resize(param);
     Mat34 mtx;
     mtx.r[0] = Vec4_0071ab60(1.0f, 0.0f, 0.0f, 0.0f);
     mtx.r[1] = Vec4_0071ab60(0.0f, 1.0f, 0.0f, 0.0f);
     mtx.r[2] = Vec4_0071ab60(0.0f, 0.0f, 1.0f, 0.0f);
-    ((::Vec30*)&mV4)->resize(param, (void const*)&(mtx));                                            // 0x00717820
+    ((::Vec30*)&mBonePoses)->resize(param, &mtx);
 }
 
 // @ 0x0071ac50

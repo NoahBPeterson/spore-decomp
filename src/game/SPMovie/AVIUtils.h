@@ -1,4 +1,4 @@
-// The RIFF four-character codes and the two-character chunk-type codes of an AVI file.
+// RIFF chunk identifiers, AVI header flags and index flags.
 #pragma once
 
 namespace rw {
@@ -13,6 +13,12 @@ public:
     static const unsigned short TCC_chunkTypeDIBcompressed;  // 0x015b17e0
     static const unsigned short TCC_chunkTypePaletteChange;  // 0x015b17e4
     static const unsigned short TCC_chunkTypeWaveBytes;      // 0x015b17e8
+
+    static const unsigned AVIHEADERFLAG_HASINDEX;  // 0x014917f0
+    static const unsigned AVIHEADERFLAG_ISINTERLEAVED;  // 0x014917f8
+    static const unsigned AVIHEADERFLAG_COPYRIGHTED;  // 0x01491800
+    static const unsigned AVIINDEXFLAG_KEYFRAME;  // 0x01491808
+    static const unsigned AVIINDEXFLAG_NOTIME;  // 0x01491818
 };
 }
 }

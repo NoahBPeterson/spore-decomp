@@ -6,6 +6,7 @@
 extern "C" char g_1491b68[];
 
 #include "game/types.h"
+#include "AVIUtils.h"
 #include "rw/movie/BufferedWriter.h"
 #include <new>
 #ifndef NULL
@@ -14,105 +15,98 @@ extern "C" char g_1491b68[];
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const uint32_t FCC_RIFF[16]; // 0x015b179c
-extern uint32_t g_aviFlagA;   // 0x01491800
-extern uint32_t g_aviFlagB;   // 0x014917f0
-extern uint32_t g_aviFlagC;   // 0x014917f8 (audio present)
 extern uint16_t g_waveFormatTag; // 0x01491838
 #include <intrin.h>
 #pragma intrinsic(__rdtsc)
 
-// ---- items of slice s00fc9310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace rw {
-namespace core {
-namespace timer {
-}}} class Stopwatch
-{ public:
-    void* vftable;        // +0x00
-    void* mCallback;      // +0x04
-    int32_t mUnits;       // +0x08
-    int32_t pad_0c;       // +0x0c
-    int32_t mStartLo;     // +0x10
-    int32_t mStartHi;     // +0x14
-    int32_t mElapsedLo;   // +0x18
-    int32_t mElapsedHi;   // +0x1c
-    float mScale;         // +0x20
-    Stopwatch* Ctor(int units, int a);   // 0x011e82d0
-    void Stop();                         // 0x011e83a0
-}; namespace rw { namespace core { namespace timer { using ::Stopwatch;
-}
-}
-}
-using rw::core::timer::Stopwatch;
-unsigned long long GetStopwatchCycle();   // 0x011e8080
-namespace rw {
-namespace movie {
-struct ICoreAllocator
-{
-    virtual void  v0();                                                          // +0x00
-    virtual void* Alloc(unsigned int size, const char* name, int a, int b, int c);   // +0x04
-    virtual void* AllocBlock(unsigned int size, const char* name, int flag);      // +0x08
-    virtual void  Free(void* p, int a);                                          // +0x0c
+#include "EA/Allocator/ICoreAllocator.h"
+
+// RenderWare/rwstopwatch.cpp owns the constructor, cycle counter and Stop.
+struct Stopwatch_s011e76b0 {
+    virtual ~Stopwatch_s011e76b0();
+    void* mCallback;
+    int mUnits;
+    // The two cycle counters start at 0x10 and 0x18, as in rwstopwatch.cpp.
+    unsigned mReserved;
+    unsigned mStartLo, mStartHi;
+    unsigned mElapsedLo, mElapsedHi;
+    float mCoeff;
+    unsigned mReservedEnd;
+
+    Stopwatch_s011e76b0(int units, bool start) throw();
+    static unsigned long long GetStopwatchCycle();
+    void Stop();
+
+    void Start() {
+        unsigned long long now;
+        if (mUnits == 1)
+            now = __rdtsc();
+        else
+            now = GetStopwatchCycle();
+        mStartHi = now >> 32;
+        mStartLo = now & 0xffffffffu;
+    }
 };
-}
-}
+
 namespace rw {
 namespace movie {
+typedef Stopwatch_s011e76b0 Stopwatch;
+class MovieEncoder_Avi;
+struct AudioSamples;
+typedef void (__cdecl *EncodingErrorCallback)(const char*, void*);
+
 class IEncoder
-{ public:
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
+{
+public:
+    virtual ~IEncoder();
+    virtual void Init(EA::Allocator::ICoreAllocator*);
+    virtual void Shutdown();
+    virtual void BeginEncoding();
+    virtual void EndEncoding();
+    virtual void SetEncodingErrorCallback(EncodingErrorCallback, void*);
+    virtual EncodingErrorCallback GetEncodingErrorCallback();
 };
-}
-}
-namespace rw {
-namespace movie {
+
 class IVideoEncoder : public IEncoder
-{ public:
-virtual void v8();
-virtual void v9();
-    virtual uint32_t GetWidth();        // +0x28
-    virtual void v11();                 // +0x2c
-    virtual uint32_t GetHeight();       // +0x30
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-    virtual uint32_t GetQuality();      // +0x48
-    virtual uint32_t GetPlanes();       // +0x4c
-    virtual uint32_t GetBitCount();     // +0x50
-    virtual uint32_t GetBufferSize();   // +0x54
-    virtual void AddFrame(void* frame); // +0x58
-    virtual void v22();                 // +0x5c
+{
+public:
+    typedef void (__cdecl *Callback)(const void*, int, int, MovieEncoder_Avi*);
+    virtual void SetEncodedDataCallback(Callback, MovieEncoder_Avi*);
+    virtual Callback GetEncodedDataCallback();
+    virtual void SetWidth(unsigned int);
+    virtual uint32_t GetWidth();
+    virtual void SetHeight(unsigned int);
+    virtual uint32_t GetHeight();
+    virtual void SetFramesPerSecond(float);
+    virtual float GetFramesPerSecond();
+    virtual void SetBitsPerSecond(unsigned int);
+    virtual unsigned int GetBitsPerSecond();
+    virtual void SetQuality(unsigned int);
+    virtual uint32_t GetQuality();
+    virtual uint32_t GetNumPlanes();
+    virtual uint32_t GetBitsPerPixel();
+    virtual uint32_t GetSuggestedDecoderBufferSize();
+    virtual void Encode(void* frame);
 };
-}
-}
-namespace rw {
-namespace movie {
+
 class IAudioEncoder : public IEncoder
-{ public:
-virtual void v8();
-virtual void v9();
-    virtual uint32_t GetSlot28();       // +0x28
-    virtual void v11();                 // +0x2c
-    virtual uint32_t GetSlot30();       // +0x30
-    virtual uint32_t GetSlot34();       // +0x34
-    virtual uint32_t GetSlot38();       // +0x38
-    virtual uint32_t GetSlot3C();       // +0x3c
-    virtual uint32_t GetSlot40();       // +0x40
-    virtual uint32_t GetSlot44();       // +0x44
-    virtual void AddSamples(void* samples);   // +0x48
+{
+public:
+    typedef void (__cdecl *Callback)(const void*, int, MovieEncoder_Avi*);
+    virtual void SetEncodedDataCallback(Callback, MovieEncoder_Avi*);
+    virtual Callback GetEncodedDataCallback();
+    virtual void SetSamplesPerSecond(unsigned int);
+    virtual uint32_t GetSamplesPerSecond();
+    virtual void SetNumChannels(unsigned int);
+    virtual uint32_t GetNumChannels();
+    virtual uint32_t GetBitsPerSecond();
+    virtual uint32_t GetQuality();
+    virtual uint32_t GetBitsPerSample();
+    virtual uint32_t GetBlockAlignment();
+    virtual uint32_t GetSuggestedDecoderBufferSize();
+    virtual void Encode(AudioSamples* samples);
 };
-}
-}
-namespace rw {
-namespace movie {
+
 struct AviIndexEntry
 {
     uint32_t dwChunkId;    // +0x00
@@ -163,8 +157,8 @@ class MovieEncoder_Avi : public MovieEncoderBase_s00fca0b0
 { public:
     MovieEncoder_Avi();
     virtual ~MovieEncoder_Avi() {}
-    ICoreAllocator* mAllocator;          // +0x04
-    void* mEncodingErrorCallback;        // +0x08
+    EA::Allocator::ICoreAllocator* mAllocator; // +0x04
+    EncodingErrorCallback mEncodingErrorCallback; // +0x08
     void* mEncodingErrorCallbackData;    // +0x0c
     uint32_t mBufferSize;                // +0x10
     BufferedWriter mBufferedWriter;      // +0x14
@@ -191,17 +185,18 @@ class MovieEncoder_Avi : public MovieEncoderBase_s00fca0b0
     void AddAVIIndexEntry(const AviIndexEntry* e);   // 0x00fca160
     void FreeAVIIndexEntries();                      // 0x00fca250
     MovieEncoder_Avi* Ctor(uint32_t bufferSize);     // 0x00fca2c0
+    void Shutdown();
+    void EndEncoding();
+    void AllocateBuffer();
+    void Init(EA::Allocator::ICoreAllocator* allocator);
+    void SetAudioEncoder(IAudioEncoder* e);
+    void SetVideoEncoder(IVideoEncoder* e);
 };
 }
 }
 // Out-of-line constructor: emitting it makes the compiler emit MovieEncoder_Avi's vtable, and with it
 // the scalar deleting destructor at 0x00fca0b0.
 rw::movie::MovieEncoder_Avi::MovieEncoder_Avi() {}
-extern "C" const uint32_t FCC_RIFF[16]; // 0x015b179c
-extern uint32_t g_aviFlagA;   // 0x01491800
-extern uint32_t g_aviFlagB;   // 0x014917f0
-extern uint32_t g_aviFlagC;   // 0x014917f8 (audio present)
-extern uint16_t g_waveFormatTag; // 0x01491838
 struct AVIMainHeader
 {
     uint32_t dwMicroSecPerFrame, dwMaxBytesPerSec, dwPaddingGranularity, dwFlags, dwTotalFrames,
@@ -226,119 +221,20 @@ struct WaveFormat
     uint32_t nSamplesPerSec, nAvgBytesPerSec;
     uint16_t nBlockAlign, wBitsPerSample;
 };
-// ---- items of slice s00fc9310 end
 
-// ---- items of slice s00fca300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint16_t g_aviVideoFourccHi;   // 0x015b17e0
 extern uint16_t g_aviAudioFourccHi;   // 0x015b17e8
-uint32_t g_aviIndexFlagsA = 16;     // 0x01491818
-uint32_t g_aviIndexFlagsB = 16;     // 0x01491808
 extern uint32_t g_aviIdx1Fcc;         // 0x015b17d8 ("idx1")
 namespace rw {
-namespace core {
-namespace timer {
-class Stopwatch_s00fc_a300
-{ public:
-    void* vftable;        // +0x00
-    void* mCallback;      // +0x04
-    int32_t mUnits;       // +0x08
-    int32_t pad_0c;       // +0x0c
-    int32_t mStartLo;     // +0x10
-    int32_t mStartHi;     // +0x14
-    int32_t mElapsedLo;   // +0x18
-    int32_t mElapsedHi;   // +0x1c
-    float mScale;         // +0x20
-    Stopwatch_s00fc_a300* Ctor(int units, int a);   // 0x011e82d0
-    void Stop();                         // 0x011e83a0
-};
-}
-}
-}
-using rw::core::timer::Stopwatch_s00fc_a300;
-namespace rw {
 namespace movie {
-class IEncoder_s00fc_a300
-{ public:
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-    virtual void v4();   // +0x10
-virtual void v5();
-virtual void v6();
-    virtual void SetOutputBufferCallback(void* fn, void* ctx);   // +0x1c
-};
+void EncodeAudioData(const void* data, int size, MovieEncoder_Avi* self);   // 0x00fca460
 }
 }
 namespace rw {
 namespace movie {
-class IAudioEncoder_s00fc_a300 : public IEncoder_s00fc_a300 { public:
-};
+void EncodeVideoData(const void* data, int size, int type, MovieEncoder_Avi* self);   // 0x00fca510
 }
 }
-namespace rw {
-namespace movie {
-class IVideoEncoder_s00fc_a300 : public IEncoder_s00fc_a300 { public:
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-    virtual float GetFrameRate();   // +0x38
-};
-}
-}
-namespace rw {
-namespace movie {
-class MovieEncoder_Avi_s00fc_a300
-{ public:
-    void* vftable;                        // +0x00
-    void* mAllocator;                     // +0x04
-    void* mEncodingErrorCallback;         // +0x08
-    void* mEncodingErrorCallbackData;     // +0x0c
-    uint32_t mBufferSize;                 // +0x10
-    BufferedWriter mBufferedWriter;       // +0x14
-    IAudioEncoder_s00fc_a300* mAudioEncoder;         // +0x34
-    IVideoEncoder_s00fc_a300* mVideoEncoder;         // +0x38
-    uint32_t mMicrosecondsPerFrame;       // +0x3c
-    uint32_t mMicrosecondsAudioBuffered;  // +0x40
-    uint32_t mTotalFrames;                // +0x44
-    uint32_t mTotalAudioSamples;          // +0x48
-    AviIndexBlock mFirstIndexBlock;       // +0x4c
-    void* mActiveAVIIndexBlock;           // +0x58
-    uint32_t mNumAVIIndexEntries;         // +0x5c
-    uint32_t mNumAVIIndexEntriesPerBlock; // +0x60
-    uint32_t mRiffChunkSize;              // +0x64
-    uint32_t mNextChunkOffset;            // +0x68
-    Stopwatch_s00fc_a300* mStopwatch;                // +0x6c
-    float mTotalElapsedTime;              // +0x70
-
-    void Shutdown();  // 0x00fca300 (rw::movie::MovieEncoder_Avi::Shutdown)
-    void EndEncoding();   // 0x00fca360
-    void AllocateBuffer();  // 0x00fca5c0 (rw::movie::MovieEncoder_Avi::AllocateBuffer)
-    void Init(void* allocator);  // 0x00fca640 (rw::movie::MovieEncoder_Avi::Init)
-    void SetAudioEncoder(IAudioEncoder_s00fc_a300* e);  // 0x00fca6a0 (rw::movie::MovieEncoder_Avi::SetAudioEncoder)
-    void SetVideoEncoder(IVideoEncoder_s00fc_a300* e);  // 0x00fca6c0 (rw::movie::MovieEncoder_Avi::SetVideoEncoder)
-};
-}
-}
-namespace rw {
-namespace movie {
-void EncodeAudioData(const void* data, int size, MovieEncoder_Avi_s00fc_a300* self);   // 0x00fca460
-}
-}
-namespace rw {
-namespace movie {
-void EncodeVideoData(const void* data, int size, int type, MovieEncoder_Avi_s00fc_a300* self);   // 0x00fca510
-}
-}
-namespace rw {
-namespace movie {
-    void EndEncoding();   // 0x00fca360
-}
-}
-// ---- items of slice s00fca300 end
 
 // @ 0x00fc9950
 uint32_t rw::movie::MovieEncoder_Avi::NextDataExpected()
@@ -352,17 +248,10 @@ uint32_t rw::movie::MovieEncoder_Avi::NextDataExpected()
 // @ 0x00fc9970
 void rw::movie::MovieEncoder_Avi::AddAudioSamples(rw::movie::AudioSamples* samples)
 {
-    Stopwatch* sw = mStopwatch;
-    unsigned long long now;
-    if (sw->mUnits == 1)
-        now = __rdtsc();
-    else
-        now = GetStopwatchCycle();
-    sw->mStartHi = (int)(now >> 32);
-    sw->mStartLo = (int)now;
+    mStopwatch->Start();
 
     if (mAudioEncoder != 0) {
-        mAudioEncoder->AddSamples(samples);
+        mAudioEncoder->Encode(samples);
         mTotalAudioSamples += samples->mSize;
         mMicrosecondsAudioBuffered +=
             (unsigned int)((float)samples->mSize / (float)samples->mSampleRate * 1000000.0f);
@@ -373,17 +262,10 @@ void rw::movie::MovieEncoder_Avi::AddAudioSamples(rw::movie::AudioSamples* sampl
 // @ 0x00fc9a10
 void rw::movie::MovieEncoder_Avi::AddVideoFrame(void* frame)
 {
-    Stopwatch* sw = mStopwatch;
-    unsigned long long now;
-    if (sw->mUnits == 1)
-        now = __rdtsc();
-    else
-        now = GetStopwatchCycle();
-    sw->mStartHi = (int)(now >> 32);
-    sw->mStartLo = (int)now;
+    mStopwatch->Start();
 
     if (mVideoEncoder != 0) {
-        mVideoEncoder->AddFrame(frame);
+        mVideoEncoder->Encode(frame);
         ++mTotalFrames;
         mMicrosecondsAudioBuffered -= mMicrosecondsPerFrame;
     }
@@ -410,16 +292,16 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
     {
         AVIMainHeader mh;
         mh.dwMicroSecPerFrame = mMicrosecondsPerFrame;
-        mh.dwFlags = g_aviFlagA | g_aviFlagB;
+        mh.dwFlags = AVIUtils::AVIHEADERFLAG_HASINDEX | AVIUtils::AVIHEADERFLAG_COPYRIGHTED;
         if (mAudioEncoder)
-            mh.dwFlags |= g_aviFlagC;
+            mh.dwFlags |= AVIUtils::AVIHEADERFLAG_ISINTERLEAVED;
         mh.dwTotalFrames = mTotalFrames;
         mh.dwStreams = (mAudioEncoder != 0) + 1;
-        mh.dwSuggestedBufferSize = mVideoEncoder->GetBufferSize();
+        mh.dwSuggestedBufferSize = mVideoEncoder->GetSuggestedDecoderBufferSize();
         if (mAudioEncoder)
         {
-            if (mAudioEncoder->GetSlot44() > mVideoEncoder->GetBufferSize())
-                mh.dwSuggestedBufferSize = mAudioEncoder->GetSlot44();
+            if (mAudioEncoder->GetSuggestedDecoderBufferSize() > mVideoEncoder->GetSuggestedDecoderBufferSize())
+                mh.dwSuggestedBufferSize = mAudioEncoder->GetSuggestedDecoderBufferSize();
         }
         mh.dwWidth = mVideoEncoder->GetWidth();
         mh.dwHeight = mVideoEncoder->GetHeight();
@@ -451,7 +333,7 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
         sh.fccHandler = FCC_RIFF[10];
         sh.dwScale = mMicrosecondsPerFrame;
         sh.dwLength = mTotalFrames;
-        sh.dwSuggestedBufferSize = mVideoEncoder->GetBufferSize();
+        sh.dwSuggestedBufferSize = mVideoEncoder->GetSuggestedDecoderBufferSize();
         sh.dwQuality = mVideoEncoder->GetQuality();
         sh.rcRight = (uint16_t)mVideoEncoder->GetWidth();
         sh.rcBottom = (uint16_t)mVideoEncoder->GetHeight();
@@ -481,10 +363,10 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
         BitmapInfoHeader bi;
         bi.biWidth = mVideoEncoder->GetWidth();
         bi.biHeight = mVideoEncoder->GetHeight();
-        bi.biPlanes = (uint16_t)mVideoEncoder->GetPlanes();
-        bi.biBitCount = (uint16_t)mVideoEncoder->GetBitCount();
+        bi.biPlanes = (uint16_t)mVideoEncoder->GetNumPlanes();
+        bi.biBitCount = (uint16_t)mVideoEncoder->GetBitsPerPixel();
         bi.biCompression = FCC_RIFF[11];
-        bi.biSizeImage = (mVideoEncoder->GetWidth() * (mVideoEncoder->GetBitCount() * mVideoEncoder->GetHeight())) >> 3;
+        bi.biSizeImage = (mVideoEncoder->GetWidth() * (mVideoEncoder->GetBitsPerPixel() * mVideoEncoder->GetHeight())) >> 3;
         w->Write32(0x28);
         w->Write32(bi.biWidth);
         w->Write32(bi.biHeight);
@@ -509,12 +391,12 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
         {
             AVIStreamHeader sh;
             sh.fccType = FCC_RIFF[13];
-            sh.dwScale = mAudioEncoder->GetSlot40();
-            sh.dwRate = mAudioEncoder->GetSlot40() * mAudioEncoder->GetSlot28();
+            sh.dwScale = mAudioEncoder->GetBlockAlignment();
+            sh.dwRate = mAudioEncoder->GetBlockAlignment() * mAudioEncoder->GetSamplesPerSecond();
             sh.dwLength = mTotalAudioSamples;
-            sh.dwSuggestedBufferSize = mAudioEncoder->GetSlot44();
-            sh.dwQuality = mAudioEncoder->GetSlot38();
-            sh.dwSampleSize = mAudioEncoder->GetSlot40();
+            sh.dwSuggestedBufferSize = mAudioEncoder->GetSuggestedDecoderBufferSize();
+            sh.dwQuality = mAudioEncoder->GetQuality();
+            sh.dwSampleSize = mAudioEncoder->GetBlockAlignment();
             w->Write32(sh.fccType);
             w->Write32(0);
             w->Write32(0);
@@ -540,11 +422,11 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
         {
             WaveFormat wf;
             wf.wFormatTag = g_waveFormatTag;
-            wf.nChannels = (uint16_t)mAudioEncoder->GetSlot30();
-            wf.nSamplesPerSec = mAudioEncoder->GetSlot28();
-            wf.nAvgBytesPerSec = mAudioEncoder->GetSlot34() >> 3;
-            wf.nBlockAlign = (uint16_t)mAudioEncoder->GetSlot40();
-            wf.wBitsPerSample = (uint16_t)mAudioEncoder->GetSlot3C();
+            wf.nChannels = (uint16_t)mAudioEncoder->GetNumChannels();
+            wf.nSamplesPerSec = mAudioEncoder->GetSamplesPerSecond();
+            wf.nAvgBytesPerSec = mAudioEncoder->GetBitsPerSecond() >> 3;
+            wf.nBlockAlign = (uint16_t)mAudioEncoder->GetBlockAlignment();
+            wf.wBitsPerSample = (uint16_t)mAudioEncoder->GetBitsPerSample();
             w->Write16(wf.wFormatTag);
             w->Write16(wf.nChannels);
             w->Write32(wf.nSamplesPerSec);
@@ -576,15 +458,7 @@ void rw::movie::MovieEncoder_Avi::BeginEncoding()
     sw->mStartHi = 0;
     sw->mElapsedLo = 0;
     sw->mElapsedHi = 0;
-
-    Stopwatch* clock = mStopwatch;
-    unsigned long long now;
-    if (clock->mUnits == 1)
-        now = __rdtsc();
-    else
-        now = GetStopwatchCycle();
-    clock->mStartHi = (int)(now >> 32);
-    clock->mStartLo = (int)now;
+    mStopwatch->Start();
 
     if (mVideoEncoder != 0) {
         mMicrosecondsAudioBuffered = 0;
@@ -596,10 +470,10 @@ void rw::movie::MovieEncoder_Avi::BeginEncoding()
         mNextChunkOffset = 4;
         uint32_t headerSize = WriteAVIHeaders();
         mRiffChunkSize += headerSize - 8;
-        mVideoEncoder->v3();
+        mVideoEncoder->BeginEncoding();
     }
     if (mAudioEncoder != 0)
-        mAudioEncoder->v3();
+        mAudioEncoder->BeginEncoding();
     mStopwatch->Stop();
 }
 
@@ -612,15 +486,15 @@ void rw::movie::MovieEncoder_Avi::AddAVIIndexEntry(const rw::movie::AviIndexEntr
     if (mActiveAVIIndexBlock->count == mNumAVIIndexEntriesPerBlock) {
         if (mAllocator != 0) {
             mActiveAVIIndexBlock->next = (rw::movie::AviIndexBlock*)
-                mAllocator->AllocBlock(0xc, "AVI Index Block", 1);
+                mAllocator->Alloc(0xc, "AVI Index Block", 1);
             rw::movie::AviIndexBlock* block = mActiveAVIIndexBlock->next;
             block->data = 0;
             block->count = 0;
             block->next = 0;
         } else if (mEncodingErrorCallback != 0) {
-            ((void (__cdecl*)(const char*, void*))mEncodingErrorCallback)
-                ("MovieEncoder_Avi: Allocator is NULL - unable to allocate index block.",
-                 mEncodingErrorCallbackData);
+            mEncodingErrorCallback(
+                "MovieEncoder_Avi: Allocator is NULL - unable to allocate index block.",
+                mEncodingErrorCallbackData);
         }
         mActiveAVIIndexBlock = mActiveAVIIndexBlock->next;
     }
@@ -631,11 +505,11 @@ void rw::movie::MovieEncoder_Avi::AddAVIIndexEntry(const rw::movie::AviIndexEntr
     if (mActiveAVIIndexBlock->data == 0) {
         if (mAllocator != 0) {
             mActiveAVIIndexBlock->data = (rw::movie::AviIndexEntry*)
-                mAllocator->AllocBlock(mNumAVIIndexEntriesPerBlock << 4, "AVI Index Buffer", 1);
+                mAllocator->Alloc(mNumAVIIndexEntriesPerBlock << 4, "AVI Index Buffer", 1);
         } else if (mEncodingErrorCallback != 0) {
-            ((void (__cdecl*)(const char*, void*))mEncodingErrorCallback)
-                ("MovieEncoder_Avi: Allocator is NULL - unable to allocate index buffer.",
-                 mEncodingErrorCallbackData);
+            mEncodingErrorCallback(
+                "MovieEncoder_Avi: Allocator is NULL - unable to allocate index buffer.",
+                mEncodingErrorCallbackData);
         }
     }
 
@@ -671,9 +545,9 @@ void rw::movie::MovieEncoder_Avi::FreeAVIIndexEntries()
     }
 
     if (mEncodingErrorCallback != 0)
-        ((void (__cdecl*)(const char*, void*))mEncodingErrorCallback)
-            ("MovieEncoder_Avi: Allocator is NULL - unable to free index buffers.",
-             mEncodingErrorCallbackData);
+        mEncodingErrorCallback(
+            "MovieEncoder_Avi: Allocator is NULL - unable to free index buffers.",
+            mEncodingErrorCallbackData);
 }
 
 // @ 0x00fca2c0
@@ -698,48 +572,36 @@ rw::movie::MovieEncoder_Avi* rw::movie::MovieEncoder_Avi::Ctor(uint32_t bufferSi
 }
 
 // @ 0x00fca300
-void rw::movie::MovieEncoder_Avi_s00fc_a300::Shutdown()
+void rw::movie::MovieEncoder_Avi::Shutdown()
 {
     if (mStopwatch != 0) {
-        (*(void (__thiscall**)(void*, int))*(void**)mStopwatch)(mStopwatch, 0);
-        void* alloc = mAllocator;
-        Stopwatch_s00fc_a300* sw = mStopwatch;
-        (*(void (__thiscall**)(void*, Stopwatch_s00fc_a300*, int))((uint8_t*)(*(void**)alloc) + 0xc))(alloc, sw, 0);
+        mStopwatch->~Stopwatch();
+        mAllocator->Free(mStopwatch, 0);
         mStopwatch = 0;
     }
     uint8_t* buf = mBufferedWriter.GetBuffer();
     if (buf != 0) {
         if (mAllocator != 0) {
-            (*(void (__thiscall**)(void*, uint8_t*, int))((uint8_t*)(*(void**)mAllocator) + 0xc))(mAllocator, buf, 0);
+            mAllocator->Free(buf, 0);
             return;
         }
         if (mEncodingErrorCallback != 0) {
-            ((void (__cdecl*)(const char*, void*))mEncodingErrorCallback)
-                ("MovieEncoder_Avi: Allocator is NULL - unable to free compression buffer.",
-                 mEncodingErrorCallbackData);
+            mEncodingErrorCallback(
+                "MovieEncoder_Avi: Allocator is NULL - unable to free compression buffer.",
+                mEncodingErrorCallbackData);
         }
     }
 }
 
 // @ 0x00fca360
-void rw::movie::MovieEncoder_Avi_s00fc_a300::EndEncoding()
-{    struct SwHelper {
-        static void Start(Stopwatch_s00fc_a300* sw) {
-            unsigned long long now;
-            if (sw->mUnits == 1)
-                now = __rdtsc();
-            else
-                now = GetStopwatchCycle();
-            sw->mStartHi = (int)(now >> 32);
-            sw->mStartLo = (int)now;
-        }
-    };
-    SwHelper::Start(mStopwatch);
+void rw::movie::MovieEncoder_Avi::EndEncoding()
+{
+    mStopwatch->Start();
 
     if (mAudioEncoder != 0)
-        mAudioEncoder->v4();
+        mAudioEncoder->EndEncoding();
     if (mVideoEncoder != 0) {
-        mVideoEncoder->v4();
+        mVideoEncoder->EndEncoding();
         mBufferedWriter.Write32(g_aviIdx1Fcc);
         mBufferedWriter.Write32(mNumAVIIndexEntries * 16);
 
@@ -757,14 +619,15 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::EndEncoding()
         }
         mRiffChunkSize += mNumAVIIndexEntries * 16 + 8;
         mBufferedWriter.Seek(0, BufferedWriter::kSeekFromBeginning);
-        ((rw::movie::MovieEncoder_Avi*)this)->WriteAVIHeaders();
+        WriteAVIHeaders();
         mBufferedWriter.Flush();
-        ((rw::movie::MovieEncoder_Avi*)this)->FreeAVIIndexEntries();
+        FreeAVIIndexEntries();
     }
-    mStopwatch->Stop();}
+    mStopwatch->Stop();
+}
 
 // @ 0x00fca460
-void rw::movie::EncodeAudioData(const void* data, int size, rw::movie::MovieEncoder_Avi_s00fc_a300* self)
+void rw::movie::EncodeAudioData(const void* data, int size, rw::movie::MovieEncoder_Avi* self)
 {
     if (self == 0)
         return;
@@ -774,18 +637,18 @@ void rw::movie::EncodeAudioData(const void* data, int size, rw::movie::MovieEnco
     w.Write(data, size);
     int pad = ((size + 1) & ~1) - size;
     w.WriteFill(0xff, pad);
-    int entry[4];
-    entry[0] = (int)(((uint32_t)g_aviAudioFourccHi << 16) | 0x3130);
-    entry[1] = (int)(g_aviIndexFlagsA | g_aviIndexFlagsB);
-    entry[2] = (int)self->mNextChunkOffset;
-    entry[3] = size;
-    ((rw::movie::MovieEncoder_Avi*)self)->AddAVIIndexEntry((rw::movie::AviIndexEntry const*)entry);
+    AviIndexEntry entry;
+    entry.dwChunkId = (((uint32_t)g_aviAudioFourccHi << 16) | 0x3130);
+    entry.dwFlags = AVIUtils::AVIINDEXFLAG_KEYFRAME | AVIUtils::AVIINDEXFLAG_NOTIME;
+    entry.dwOffset = self->mNextChunkOffset;
+    entry.dwSize = size;
+    self->AddAVIIndexEntry(&entry);
     self->mNextChunkOffset += pad + size + 8;
     self->mRiffChunkSize += pad + size + 8;
 }
 
 // @ 0x00fca510
-void rw::movie::EncodeVideoData(const void* data, int size, int type, rw::movie::MovieEncoder_Avi_s00fc_a300* self)
+void rw::movie::EncodeVideoData(const void* data, int size, int type, rw::movie::MovieEncoder_Avi* self)
 {
     if (self == 0)
         return;
@@ -795,81 +658,74 @@ void rw::movie::EncodeVideoData(const void* data, int size, int type, rw::movie:
     w.Write(data, size);
     int pad = ((size + 1) & ~1) - size;
     w.WriteFill(0xff, pad);
-    int entry[4];
-    entry[0] = (int)(((uint32_t)g_aviVideoFourccHi << 16) | 0x3030);
-    entry[1] = (int)g_aviIndexFlagsB;
-    entry[2] = (int)self->mNextChunkOffset;
-    entry[3] = size;
-    ((rw::movie::MovieEncoder_Avi*)self)->AddAVIIndexEntry((rw::movie::AviIndexEntry const*)entry);
+    AviIndexEntry entry;
+    entry.dwChunkId = (((uint32_t)g_aviVideoFourccHi << 16) | 0x3030);
+    entry.dwFlags = AVIUtils::AVIINDEXFLAG_KEYFRAME;
+    entry.dwOffset = self->mNextChunkOffset;
+    entry.dwSize = size;
+    self->AddAVIIndexEntry(&entry);
     self->mNextChunkOffset += pad + size + 8;
     self->mRiffChunkSize += pad + size + 8;
 }
 
 // @ 0x00fca5c0
-void rw::movie::MovieEncoder_Avi_s00fc_a300::AllocateBuffer()
+void rw::movie::MovieEncoder_Avi::AllocateBuffer()
 {
     uint8_t* buf = mBufferedWriter.GetBuffer();
     if (buf != 0) {
         if (mAllocator != 0) {
-            (*(void (__thiscall**)(void*, uint8_t*, int))((uint8_t*)(*(void**)mAllocator) + 0xc))(mAllocator, buf, 0);
+            mAllocator->Free(buf, 0);
         }
         else if (mEncodingErrorCallback != 0) {
-            ((void (__cdecl*)(const char*, void*))mEncodingErrorCallback)
-                ("MovieEncoder_Avi: Allocator is NULL - unable to free compression buffer.",
-                 mEncodingErrorCallbackData);
+            mEncodingErrorCallback(
+                "MovieEncoder_Avi: Allocator is NULL - unable to free compression buffer.",
+                mEncodingErrorCallbackData);
         }
     }
     if (mAllocator != 0) {
-        void* p = (*(void* (__thiscall**)(void*, uint32_t, const char*, int))
-                   ((uint8_t*)(*(void**)mAllocator) + 8))(mAllocator, mBufferSize, "AVI Compression Buffer", 1);
+        void* p = mAllocator->Alloc(mBufferSize, "AVI Compression Buffer", 1);
         mBufferedWriter.SetBuffer(static_cast<uint8_t*>(p), mBufferSize);
         return;
     }
     if (mEncodingErrorCallback != 0) {
-        ((void (__cdecl*)(const char*, void*))mEncodingErrorCallback)
-            ("MovieEncoder_Avi: Allocator is NULL - unable to allocate compression buffer.",
-             mEncodingErrorCallbackData);
+        mEncodingErrorCallback(
+            "MovieEncoder_Avi: Allocator is NULL - unable to allocate compression buffer.",
+            mEncodingErrorCallbackData);
     }
 }
 
 // @ 0x00fca640
-void rw::movie::MovieEncoder_Avi_s00fc_a300::Init(void* allocator)
+void rw::movie::MovieEncoder_Avi::Init(EA::Allocator::ICoreAllocator* allocator)
 {
     mAllocator = allocator;
     AllocateBuffer();
     mNumAVIIndexEntriesPerBlock = 60000000u / mMicrosecondsPerFrame;
-    Stopwatch_s00fc_a300* sw = (Stopwatch_s00fc_a300*)(*(void* (__thiscall**)(void*, int, const char*, int, int, int))
-                ((uint8_t*)(*(void**)mAllocator) + 4))
-               (mAllocator, 0x28, "Stopwatch", 1, 4, 0);
-    mStopwatch = sw;
-    mStopwatch = sw ? sw->Ctor(3, 0) : 0;
+    void* memory = mAllocator->Alloc(sizeof(Stopwatch), "Stopwatch", 1, 4, 0);
+    mStopwatch = static_cast<Stopwatch*>(memory);
+    mStopwatch = ::new (memory) Stopwatch(3, false);
 }
 
 // @ 0x00fca6a0
-void rw::movie::MovieEncoder_Avi_s00fc_a300::SetAudioEncoder(rw::movie::IAudioEncoder_s00fc_a300* e)
+void rw::movie::MovieEncoder_Avi::SetAudioEncoder(rw::movie::IAudioEncoder* e)
 {
     mAudioEncoder = e;
     if (e != 0) {
-        e->SetOutputBufferCallback((void*)&rw::movie::EncodeAudioData, this);
+        e->SetEncodedDataCallback(&rw::movie::EncodeAudioData, this);
     }
 }
 
 // @ 0x00fca6c0
-void rw::movie::MovieEncoder_Avi_s00fc_a300::SetVideoEncoder(rw::movie::IVideoEncoder_s00fc_a300* e)
+void rw::movie::MovieEncoder_Avi::SetVideoEncoder(rw::movie::IVideoEncoder* e)
 {
     mVideoEncoder = e;
     if (mVideoEncoder != 0) {
         float us = 1000000.0f;
-        float fps = mVideoEncoder->GetFrameRate();
+        float fps = mVideoEncoder->GetFramesPerSecond();
         mMicrosecondsPerFrame = (uint32_t)(us / fps);
-        mVideoEncoder->SetOutputBufferCallback((void*)&rw::movie::EncodeVideoData, this);
+        mVideoEncoder->SetEncodedDataCallback(&rw::movie::EncodeVideoData, this);
     }
 }
 
-// globals this file uses, with the values the game starts with
-uint32_t g_aviFlagB = 16;  // 0x014917f0
-uint32_t g_aviFlagC = 256;  // 0x014917f8
-uint32_t g_aviFlagA = 0x20000u;  // 0x01491800
 uint16_t g_waveFormatTag = 1;  // 0x01491838
 uint32_t g_aviIdx1Fcc = 0x31786469u;  // 0x015b17d8
 uint16_t g_aviVideoFourccHi = 25444;  // 0x015b17e0
