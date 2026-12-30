@@ -594,63 +594,53 @@ extern "C" int ReadGimexApp0Marker(JpegCommon* cinfo) throw(...)
     return t1050;
 }
 
-// The marker reader's skip_input_data call is indirect.  The shim keeps the
-// retail ECX value (the callback itself here) while still calling the cdecl
-// callback with a balanced stack.
-#pragma optimize("y", off)
-static void __declspec(noinline) SkipInputLocal(void* ecxValue, void* edxValue, void* cinfo, int rem, void (*cb)(void*, int))
-{
-    volatile char pad[4];
-    pad[0] = 0;
-    ((void (__fastcall*)(void*, void*, void*, int))(unsigned)cb)(ecxValue, edxValue, cinfo, rem);
-    pad[0] = 1;
-}
-#pragma optimize("y", on)
-
+// EA's comment marker reader: keeps up to 0x3ff bytes of the comment in cinfo and skips the rest.
 // @ 0x00863d50
 extern "C" int ReadCommentMarker(JpegCommon* cinfo) throw(...)
 {
     JpegSourceMgr* src = cinfo->src;
-    const unsigned char* p = src->next_input_byte;
-    int n = src->bytes_in_buffer;
-    unsigned int len, i;
+    const unsigned char* nextByte = src->next_input_byte;
+    int bytesLeft = src->bytes_in_buffer;
 
-    if (n == 0) {
-        n = src->fill_input_buffer(cinfo);
-        if (n == 0) return 0;
-        p = src->next_input_byte;
-        n = src->bytes_in_buffer;
+    if (bytesLeft == 0) {
+        if (!src->fill_input_buffer(cinfo))
+            return 0;
+        nextByte = src->next_input_byte;
+        bytesLeft = src->bytes_in_buffer;
     }
-    {
-        unsigned char a = *p; n--; p++;
-        if (n == 0) {
-            n = src->fill_input_buffer(cinfo);
-            if (n == 0) return 0;
-            p = src->next_input_byte;
-            n = src->bytes_in_buffer;
-        }
-        len = ((static_cast<unsigned int>(a) << 8) | *p) - 2;
-        n--; p++;
+    bytesLeft--;
+    int length = static_cast<unsigned int>(*nextByte++) << 8;
+    if (bytesLeft == 0) {
+        if (!src->fill_input_buffer(cinfo))
+            return 0;
+        nextByte = src->next_input_byte;
+        bytesLeft = src->bytes_in_buffer;
     }
-    cinfo->comment_len = len;
-    if (len >= 0x400) cinfo->comment_len = 0x3ff;
-    i = 0;
-    while (i < cinfo->comment_len) {
-        if (i >= 0x400) break;
-        if (n == 0) {
-            n = src->fill_input_buffer(cinfo);
-            if (n == 0) return 0;
-            p = src->next_input_byte;
-            n = src->bytes_in_buffer;
+    bytesLeft--;
+    length += *nextByte++;
+    length -= 2;
+
+    cinfo->comment_len = length;
+    if (cinfo->comment_len >= sizeof(cinfo->comment_buf))
+        cinfo->comment_len = sizeof(cinfo->comment_buf) - 1;
+
+    unsigned int i;
+    for (i = 0; i < cinfo->comment_len && i < sizeof(cinfo->comment_buf); i++) {
+        if (bytesLeft == 0) {
+            if (!src->fill_input_buffer(cinfo))
+                return 0;
+            nextByte = src->next_input_byte;
+            bytesLeft = src->bytes_in_buffer;
         }
-        cinfo->comment_buf[i] = *p;
-        i++; n--; p++;
-        len--;
+        bytesLeft--;
+        cinfo->comment_buf[i] = *nextByte++;
+        length--;
     }
     cinfo->comment_buf[i] = 0;
-    src->next_input_byte = p;
-    src->bytes_in_buffer = n;
-    if (static_cast<int>(len) > 0)
-        SkipInputLocal((void*)(unsigned)src->skip_input_data, 0, cinfo, static_cast<int>(len), (void (*)(void*, int))(unsigned)src->skip_input_data);
+
+    src->next_input_byte = nextByte;
+    src->bytes_in_buffer = bytesLeft;
+    if (length > 0)
+        cinfo->src->skip_input_data(cinfo, length);
     return 1;
 }
