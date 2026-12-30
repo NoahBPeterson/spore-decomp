@@ -2,7 +2,7 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  @FUN_00ac8130_lift@8  00ac8130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?TileAt@CSet@@QAEHPAH@Z  00ace170  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?DoInsertValue@?$SpVector@UcTribeEntry@@@@QAEXPAUcTribeEntry@@ABU2@@Z  00acf0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?SpawnHerdFromProfile@cCastingManager@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  00acf3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?SpawnHerdFromProfile@cCastingManager@@QAEXABVKey@ResourceMan@EA@@ABUcSPVector3@@@Z  00acf3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Ad0510@CityVisualizer_s00ad0510@@QAEHPAXPBUVec3_s00ad0510@@@Z  00ad0510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d58080@@YIXPAX0@Z  00d58080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdatePolice@cCityVisualizer@@QAEXXZ  00d581b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -137,5 +137,5 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?AllegianceUpdate@cCityVisualizer@SP@@QAEXXZ  00d5d880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?EjectCitizens@cAbandonedCitizenVisualizer@@QAEXHHIUcSPVector3@@0@Z  00d5cfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?StartSpecialVignette@cCityVisualizer@@QAEXIPAUCCitizen@@@Z  00d5f4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?Update@cPlantSpawner@@QAEXII@Z  00acf4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateAnimalStages@cAnimalStager@@QAEXII@Z  00acf4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Update@Viz@@QAEX_K@Z  00d5fb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
