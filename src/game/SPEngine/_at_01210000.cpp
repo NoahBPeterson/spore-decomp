@@ -541,12 +541,6 @@ void Unwind_012150f0(Frame fp)
     ((T_41e090*)((char*)fp + 0x7c))->d();
 }
 
-// @ 0x01215150
-void Unwind_01215150(Frame fp)
-{
-    for (int i = 0; i < 9; ++i) cleanup_delete(Slot(fp, -0x10), g_013eb8a4);
-}
-
 // @ 0x01215230 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
 // ---- remaining funclets of s01214320, plus s0121577b / s01215e20 ----------------------------------------------
