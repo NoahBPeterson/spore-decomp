@@ -662,14 +662,26 @@ __forceinline void cDistributeEffect::AddSample(cTransform& sampleTransform, Vec
         MapSample(&pos);
     sampleTransform.SetTranslation(pos);
     const cTransform& descTransform = mDesc->mTransform;
-    if (descTransform.mScale == 1.0f &&
-        !(descTransform.mFlags & (cTransform::kHasRotation | cTransform::kHasTranslation))) {
-        cDistributeSample sample(sampleTransform, index);
-        mSamples.push_back(sample);
-    } else {
+    if (descTransform.mScale != 1.0f ||
+        (descTransform.mFlags & (cTransform::kHasRotation | cTransform::kHasTranslation))) {
         cTransform t(sampleTransform);
         t.PreTransformBy(descTransform);
-        cDistributeSample sample(t, index);
+        cDistributeSample sample;
+        sample.mTransform = t;
+        sample.mColorAlpha.x = gDefaultSampleColor.x;
+        sample.mColorAlpha.y = gDefaultSampleColor.y;
+        sample.mColorAlpha.z = gDefaultSampleColor.z;
+        sample.mColorAlpha.w = gDefaultSampleColor.w;
+        sample.mNumber = index;
+        mSamples.push_back(sample);
+    } else {
+        cDistributeSample sample;
+        sample.mTransform = sampleTransform;
+        sample.mColorAlpha.x = gDefaultSampleColor.x;
+        sample.mColorAlpha.y = gDefaultSampleColor.y;
+        sample.mColorAlpha.z = gDefaultSampleColor.z;
+        sample.mColorAlpha.w = gDefaultSampleColor.w;
+        sample.mNumber = index;
         mSamples.push_back(sample);
     }
 }
