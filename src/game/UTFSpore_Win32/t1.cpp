@@ -2129,7 +2129,7 @@ extern "C" __declspec(noinline) CFFIndex* tsi_NewCFFIndexClass(tsiMemObject* mem
 
 // @ 0x008bae70
 extern "C" { static uint8* tsi_GetCFFData(TsiStream* s, CFFIndex* ix, int index); }
-__declspec(noinline) uint8* tsi_GetCFFData(TsiStream* s, CFFIndex* ix, int index)
+uint8* tsi_GetCFFData(TsiStream* s, CFFIndex* ix, int index)
 {
     uint8* buf = 0;
     if (index >= 0 && index < (int)(uint16)ix->count) {
@@ -2702,64 +2702,54 @@ uint16 FF_GetAW_CFFClass(CFFClass_s008bb550* t, uint16 glyphIndex)
 
 extern "C" void BuildT2CMAP(CFFClass_s008bb550*);                          // 0x008be260
 
-static __forceinline uint8 T2KReadByte_s008beca0(InputStream_s008bb550* s)
+// Stands in for BuildT2CMAP, which sorts the table it built and is still in match/slices/s008be260: without a caller
+// in this file the static ShellSortT2Cmap is not emitted. Delete it when BuildT2CMAP moves here.
+void SortT2CmapStandIn(CFFClass_s008bb550* t)
 {
-    if (s->ptr == 0) {
-        uint32 pos = s->pos;
-        s->pos = pos + 1;
-        if (s->fn(s->arg, &s->byte, (int32)pos, 1) < 0) {
-            tsi_Error(s->mem, 0x2728);
-            return 0;
-        }
-        return s->byte;
-    }
-    if (s->fn == 0)
-        return s->ptr[s->pos++];
-    if ((uint32)(s->pos - s->cachePos + 1) > s->cacheCount)
-        PrimeT2KInputStream(s);
-    return s->ptr[s->pos++ - s->cachePos];
+    ShellSortT2Cmap(t->T2_CMAPTable, t->NumCharStrings);
 }
 
-static int32 CFFIndexBias_s008beca0(uint16 count)
+// Bias added to a Type 2 subroutine number, from the number of subroutines in the INDEX.
+static __forceinline void SetSubrBias(int32& bias, uint16 count)
 {
-    if (count < 0x4d8)
-        return 0x6b;
-    return (count < 0x846c) ? 0x46b : 0x8000;
+    if (count < 1240)
+        bias = 107;
+    else if (count < 33900)
+        bias = 1131;
+    else
+        bias = 32768;
 }
 
 // @ 0x008beca0
 static CFFClass_s008bb550* _tsi_NewCFFClass(InputStream_s008bb550* in, tsiMemObject* mem, int fontNum,
-                                            int flag, uint32 pos)
+                                            uint8 metricsOnly, uint32 pos)
 {
     CFFClass_s008bb550* t;
-    int major;
+    uint8 major;
     int i;
-    void* buf;
-    int32 len, save;
-    CFFIndexClass_s008bb550* ix;
+    TsiStream* stream = reinterpret_cast<TsiStream*>(in);
 
     Seek_InputStream(in, (int)pos);
-    major = T2KReadByte_s008beca0(in);
+    major = ts_readByte(stream);
     if (major != 1)
         tsi_Error(mem, 0x2726);
 
     t = static_cast<CFFClass_s008bb550*>(tsi_AllocMem(mem, 0x520));
     t->mem = mem;
-    t->major = (uint8)major;
-    t->minor = T2KReadByte_s008beca0(in);
-    t->hdrSize = T2KReadByte_s008beca0(in);
-    t->offSize = T2KReadByte_s008beca0(in);
+    t->major = major;
+    t->minor = ts_readInt8(stream);
+    t->hdrSize = ts_readInt8(stream);
+    t->offSize = ts_readInt8(stream);
     t->fontNum = fontNum;
     t->cffOffset = pos;
     Seek_InputStream(in, (int)(pos + t->hdrSize));
     t->in = in;
-    TsiStream* stream = reinterpret_cast<TsiStream*>(in);
 
     t->name = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
     t->topDict = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
     t->string = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
     t->gSubr = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
-    t->gSubrBias = CFFIndexBias_s008beca0(t->gSubr->count);
+    SetSubrBias(t->gSubrBias, t->gSubr->count);
 
     t->firstCharCode = 0;
     t->isFixedPitch = 0;
@@ -2776,7 +2766,7 @@ static CFFClass_s008bb550* _tsi_NewCFFClass(InputStream_s008bb550* in, tsiMemObj
     if (t->privateDictData.Subr != 0) {
         Seek_InputStream(in, (int)t->privateDictData.SubrOffset);
         t->lSubr = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass(mem, stream));
-        t->lSubrBias = CFFIndexBias_s008beca0(t->lSubr->count);
+        SetSubrBias(t->lSubrBias, t->lSubr->count);
     }
 
     BuildT2CMAP(t);
@@ -2784,34 +2774,27 @@ static CFFClass_s008bb550* _tsi_NewCFFClass(InputStream_s008bb550* in, tsiMemObj
 
     t->T2_StringsHash = 0;
     t->T2_SIDToCharCodeHash = 0;
-    if (flag == 0) {
-        t->T2_StringsHash = New_hashClass((int)mem, (int)(t->CharStrings->count + 0x187),
+    if (metricsOnly == 0) {
+        t->T2_StringsHash = New_hashClass((int)t->mem, (int)(t->CharStrings->count + 0x187),
                                           (int)tsi_CFFNameMatches, (int)t);
-        for (i = 0; i < 0x187; i++)
-            put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_StringsHash), (uint32)i,
-                          (uint16)i, g_cffStandardStrings[i]);
+        for (i = 0; i < 0x187; i++) {
+            int sid = (uint16)i;
+            put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_StringsHash), sid, sid, g_cffStandardStrings[i]);
+        }
 
-        Seek_InputStream(in, (int)t->topDictData.charset);
+        Seek_InputStream(t->in, (int)t->topDictData.charset);
         for (i = 0; i < (int)t->CharStrings->count; i++) {
-            ix = t->string;
-            if (i >= 0 && i < (int)ix->count) {
-                save = Tell_InputStream(in);
-                Seek_InputStream(in, (int)(ix->offsets[i] + ix->base));
-                len = (int32)(ix->offsets[i + 1] - ix->offsets[i]);
-                buf = tsi_AllocMem(ix->mem, (uint32)(len + 2));
-                PeekInt16(in, buf, (int)len);
-                reinterpret_cast<uint8*>(buf)[len] = 0;
-                reinterpret_cast<uint8*>(buf)[len + 1] = 0;
-                Seek_InputStream(in, (int)save);
-                if (buf != 0) {
-                    put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_StringsHash),
-                                  (uint32)(i + 0x187), (uint16)(i + 0x187), (const char*)buf);
-                    tsi_DeAllocMem(t->mem, buf);
-                }
+            TsiStream* cffStream = reinterpret_cast<TsiStream*>(t->in);
+            uint8* name = tsi_GetCFFData(cffStream, reinterpret_cast<CFFIndex*>(t->string), i);
+            if (name != 0) {
+                int sid = i + 0x187;
+                put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_StringsHash), sid, sid,
+                              reinterpret_cast<const char*>(name));
+                tsi_DeAllocMem(t->mem, name);
             }
         }
 
-        t->T2_SIDToCharCodeHash = New_hashClass((int)mem, 0x100, 0, (int)t);
+        t->T2_SIDToCharCodeHash = New_hashClass((int)t->mem, 0x100, 0, (int)t);
         for (i = 0; i < 0x100; i++)
             put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_SIDToCharCodeHash),
                           t->charCodeToSID[i], (uint16)i, 0);
@@ -2820,8 +2803,6 @@ static CFFClass_s008bb550* _tsi_NewCFFClass(InputStream_s008bb550* in, tsiMemObj
         t->maxPointCount = 0x20;
         t->NumCharStrings = t->CharStrings->count;
     }
-    if (flag == 0x7fffffff)
-        ShellSortT2Cmap(0, 0);
     return t;
 }
 

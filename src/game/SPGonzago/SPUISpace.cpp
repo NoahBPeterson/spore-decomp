@@ -156,7 +156,7 @@ struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };
 struct cEmpire_s00c3_0f90 { int* GetCityKey(); };
 class VPlanet { public: bool FUN_00c70b50(); };
 struct S_00c70de0 { void m(void* v); };
-class CPlanet { public: void* FUN_00c71e30(); void FUN_00c71da0(float f); };
+class CPlanet { public: void* FUN_00c71e30(); void SetWaterScore(float f); };
 class PlanetCls { public: char SetSpeciesAsScanned(void* key); void FUN_00c745d0(char flag, void* key); };
 struct Item_s00ce_6920 { float F0ce6920(); };
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };
@@ -237,7 +237,7 @@ public:
 };
 class cSPMissionManager { public: int FUN_00febf80(void* key); };
 class cSPSpaceTrading { public: void* PopValue(); };
-class cSPSimulatorPlayerUFO_s00ff_c230 { public: bool CanReach(ICiv* civ); };
+class cSPSimulatorPlayerUFO_s00ff_c230 { public: bool CanReachStar(ICiv* star); };
 void* GetMissionManager();
 void* GetActivePlanet();
 class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord();
@@ -2760,7 +2760,7 @@ public:
     void  F_c70a00(float);                              // 0xc70a00
     void  F_c70a50(float);                              // 0xc70a50
     float F_c71d30() { int e; return ::FUN_00c71d30((char*)this, e); }   // 0xc71d30
-    void  F_c71da0(float f) { ((::CPlanet*)this)->FUN_00c71da0(f); }   // 0xc71da0
+    void  F_c71da0(float f) { ((::CPlanet*)this)->SetWaterScore(f); }   // 0xc71da0
     char  F_c70a70();                                   // 0xc70a70
     void  F_c70aa0(float);                              // 0xc70aa0
     void* F_c71e30() { return ((::CPlanet*)this)->FUN_00c71e30(); }   // 0xc71e30
@@ -3485,7 +3485,7 @@ namespace SP {
 class cPlayerUFO {
 public:
     cPlayerInventory* GetPlayerInventory() { return (cPlayerInventory*)((::SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); }                          // 0x00A1AD60
-    bool FUN_00ffc8d0(cCivData_s0106_91e0* pCiv) { return ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->CanReach((::ICiv*)pCiv); }                               // 0x00FFC8D0
+    bool FUN_00ffc8d0(cCivData_s0106_91e0* pCiv) { return ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->CanReachStar((::ICiv*)pCiv); }                               // 0x00FFC8D0
     int  FUN_00ffc4e0(cCivData_s0106_91e0* a, cCivData_s0106_91e0* pCiv) { return ((int (__thiscall*)(void*, void*, void*))&::FUN_00ffc4e0)(this, a, pCiv); }                  // 0x00FFC4E0
 };
 }
@@ -7203,7 +7203,7 @@ void TObj::FUN_00bbcf00(void* planet, float f2, float f3, int pTargetKey)
     t1005 = *(int*)((char*)t1004 + 316);
     ((cPlanet_s00c8_30f0*)t1004)->FUN_00c70a00((float)((float)f2));
     ((cPlanet_s00c8_30f0*)t1004)->FUN_00c70a50((float)((float)f3));
-    ((CPlanet*)t1004)->FUN_00c71da0((float)((float)((float (__fastcall*)(char*))&FUN_00c71d30)((char*)t1004)));
+    ((CPlanet*)t1004)->SetWaterScore((float)((float)((float (__fastcall*)(char*))&FUN_00c71d30)((char*)t1004)));
     t1023 = (int)SP::GetActivePlanet();
     if (t1004 == t1023) {
         t1023 = (int)GetUniverseContext();
@@ -9756,7 +9756,7 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
         *(float*)&fr0.v_l112[3] = 0.2f;
         *(float*)&fr0.v_l112[4] = 0.67f;
         *(float*)&fr0.v_l112[5] = 0.05f;
-        t1079 = ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)::SP::GetUFOSimulator())->CanReach((::ICiv*)arg1);
+        t1079 = ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)::SP::GetUFOSimulator())->CanReachStar((::ICiv*)arg1);
         t1087 = ((int (__thiscall*)(void*, int, int))&::FUN_00ffc4e0)(::SP::GetUFOSimulator(), r2, arg1);
         if (t1079 == (unsigned char)0 || (t1088 = (int)::SP::GetPlayerEmpire(), t1091 = (int)(t1088), t1092 = (int)((::cEmpire_s00c3_0cb0*)(t1091))->FUN_00c30cb0(), t1087 > t1092)) {
             fr0.v_l88 = 0.67f;

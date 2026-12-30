@@ -2626,14 +2626,14 @@ void CB::func5a8h(int)
             ((cSPCreatureBase_s00c1_7350*)self)->CreateBodyEffectChecked(*(bool*)(self + 0xfb8) && active, 0, 0xe1a4bd93, 0xf20c24d8, 0);
             ((cCreatureFactory*)self)->FUN_00c201a0(((cAvatar_s00c0_c120*)self)->IsDisplayMode(), (void*)0xe55dc391, (void*)0x35052b7);
         }
-        ((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d5e0(*(char*)(self + 0xb5e) == 0
+        ((cSPCreatureBase_s00c1_c9f0*)self)->ConditionalOverheadEffect(*(char*)(self + 0xb5e) == 0
             && (*(cAgentOrderManager**)(self + 0xb48))->FindSlot(1, 1, 0, 0) != (unsigned int)-1, 0xdc5ed5b9, 0xdc5ed5b9);
         break;
     }
     case 0x1654c04:
     case 0x1654c05: {
         int active = *(float*)(self + 0x169c) > gF_1485378;
-        NotifyTarget_s00c05a80* effect = (NotifyTarget_s00c05a80*)((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d5e0((char)active,
+        NotifyTarget_s00c05a80* effect = (NotifyTarget_s00c05a80*)((cSPCreatureBase_s00c1_c9f0*)self)->ConditionalOverheadEffect((char)active,
             ((C_s00c0_bd70*)self)->Flag388() ? 0xbef426d4 : 0x1f750af4, 0x1f750af4);
         if (effect) {
             TransformMessage_s00c05a80 message;

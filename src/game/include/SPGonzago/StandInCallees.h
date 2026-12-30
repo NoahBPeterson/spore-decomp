@@ -290,7 +290,7 @@ public:
 };
 }
 struct MissionManager_s00fe_ba60 {       // SPGonzago/SmallFunctions.cpp
-    void FUN_00feba60(bool v);           // 0x00feba60
+    void SetFlightSchoolFinished(bool v);           // 0x00feba60
 };
 #endif
 #ifdef STANDIN_PLAYER_INNER_00bb9bb0      // guarded: an unconditional declaration renumbers c2force rows
@@ -379,7 +379,7 @@ struct cSPCreatureBase_s00c1_5310 {      // SPGonzago/SPCreatureBase.cpp
 struct cSPCreatureBase_s00c1_c9f0 {      // SPGonzago/SPCreatureBase.cpp
     void FUN_00c1cf20();                 // 0x00c1cf20
     cVObj* FUN_00c1d430(unsigned int);   // 0x00c1d430
-    int FUN_00c1d5e0(char, unsigned int, unsigned int);   // 0x00c1d5e0
+    int ConditionalOverheadEffect(char, unsigned int, unsigned int);   // 0x00c1d5e0
 };
 #endif
 struct cSPCreatureBase_s00c1_7350 {      // SPGonzago/SPCreatureBase.cpp

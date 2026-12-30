@@ -2843,7 +2843,7 @@ struct cAppModeSpace {
     void __thiscall TransitionFromGalaxyToSolar();
     void __thiscall TransitionFromCivToSpace(U32m id, U32m b);
     void __thiscall FUN_00fde3e0(U32m a);
-    void __thiscall FUN_00fe0e10();
+    void __thiscall LoadPlanet();
 };
 struct cBehaviorTreeData_s00c37a90 {
     U32m mInt000;
@@ -3200,16 +3200,16 @@ void cSPGameDataUFO_s00c37a90::ExitToSpace()
         PlanetImpostorManager()->FUN_00b7d580(::SP::GetActivePlanet());
         ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fde3e0(0);
         ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
-        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
+        ((cAppModeSpace*)FUN_00fd9c60())->LoadPlanet();
         break;
     case 1:
         ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
-        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
+        ((cAppModeSpace*)FUN_00fd9c60())->LoadPlanet();
         break;
     case 2:
         ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromGalaxyToSolar();
         ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
-        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
+        ((cAppModeSpace*)FUN_00fd9c60())->LoadPlanet();
         break;
     }
     FUN_01066dd0((void*)FUN_010666a0());

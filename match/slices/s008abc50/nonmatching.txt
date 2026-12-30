@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008abc50  799  complete; difftest UNSUPPORTED (no valid inputs: pool-limit). SetupGlobalHints with 12 real args + 2 phantom LTCG leading params (uninitialised eax). Body reconstructed from the dev source layout (blue-zone bubble sorts, TCB snap, StdHW/VW + SetupStemWeights/SetupInput tail calls); /O2 codegen differs throughout the sort loops.

@@ -51,7 +51,7 @@ struct cUILayeredObject_s0093_b6c0 {  // defined in UTFSpore_Win32/SmallFunction
     void* GetBuffer();  // 0x0093b6c0
 };
 struct S_s00bf_c5e0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void FUN_00bfc5e0(bool);  // 0x00bfc5e0
+    void SetIsHighlighting(bool);  // 0x00bfc5e0
 };
 struct Tree00eb6280 {  // defined in SPGonzago/SPLinkMissingB.cpp
     void Erase(Node00eb6280*);  // 0x00eb6280
@@ -3306,9 +3306,9 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
                             member->mSpatial.SetIsSelected(false);
                         }
                         if (state & 2)
-                            member->mCombatant.FUN_00bfc5e0(true);
+                            member->mCombatant.SetIsHighlighting(true);
                         else
-                            member->mCombatant.FUN_00bfc5e0(false);
+                            member->mCombatant.SetIsHighlighting(false);
                         ((cTDS*)StrategyOf(this))->MaintainSelectionState(member);
                         ((Cursor*)SP_GetGameTerrainCursor())->ClearHover();
                         ((CursorTail*)SP_GetGameTerrainCursor())->Refresh();

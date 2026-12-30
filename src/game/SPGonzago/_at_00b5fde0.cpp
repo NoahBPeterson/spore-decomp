@@ -81,7 +81,7 @@ void cSuperPowersCommand::FUN_00b5fde0(int a)
         S1_00b5fde0* obj1 = 0;
         *(unsigned char*)((char*)*(int*)((char*)r1 + 0x188) + 0x48) = (int)obj1;
         *(unsigned char*)((char*)*(int*)((char*)(int)AppModeSpace() + 0x188) + 0x49) = (int)obj1;
-        ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->FUN_00feba60(true);
+        ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->SetFlightSchoolFinished(true);
         ((cMissionMgr_s00fe_ba80*)SP::GetMissionManager())->FUN_00feba80(true);
         int n1 = (int)obj1;
         il2c_vc2_s00b5fde0* obj2 = (il2c_vc2_s00b5fde0*)SP::PropertyManager();

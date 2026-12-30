@@ -1423,7 +1423,7 @@ struct cCityCreature {
     __forceinline int AddRef() { return ((S_00a02c30*)this)->f(); }
     __forceinline int Release() { return ((cAnimatingCreature_s00a0_4d20*)this)->Release(); }
     __forceinline void SetTurnRate(int rate) { ((cAnimatingCreature_s00a0_4c80*)this)->SetTurnRate(rate); }
-    void FUN_00a047d0(u8 a);                           // 0x00a047d0
+    void Teleport(u8 a);                           // 0x00a047d0
     void SetColor(const CreatureColor& color) {
         float& r = mColor.r; float& g = mColor.g; float& b = mColor.b; float& a = mColor.a;
         r = color.r; g = color.g; b = color.b; a = 1.0f;
@@ -6838,7 +6838,7 @@ struct Sim_s00bd70b0 {
     int   FUN_00bd7ca0(int p2);
     void  FUN_00bd7d10(int p2, float p3);
     void  FUN_00bd7f70(int* p2, float* p3);
-    bool  FUN_00bd7fc0(int p2);
+    bool  ReadyToBuy(int p2);
     bool  FUN_00bd7c60(int p1);
     void** mpVtable;
     unsigned int mUnknown04[(0x758 - 4) / 4];
@@ -10205,7 +10205,7 @@ void CStub::FUN_00bdbc20(int* modelKey)
     int poseHandle = mCityCreature->PlayAnimation(0x8ff6177c, 0);
     mCityCreature->SetAnimationSpeed(poseHandle, kEmitScale);
     m7b4 = mCityCreature->PlayAnimation(0x64be2be, 0);
-    mCityCreature->FUN_00a047d0(1);
+    mCityCreature->Teleport(1);
 }
 
 // Declarations the functions below use (from _at_00bd0000.cpp).

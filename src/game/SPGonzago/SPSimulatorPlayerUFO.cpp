@@ -156,7 +156,7 @@ namespace SP { void* GetActivePlanet(); }                                       
 struct tHost_s0101_7000 { void FUN_01017000(); };                                              // SPGonzago/SmallFunctions.cpp
 struct cSPCameraControllerSolarSystem {                                                        // SPGonzago/SPSolarSystemCameraController.cpp
     void FUN_010170e0();
-    void FUN_010171b0(float f);
+    void PitchRotation(float f);
     unsigned int FUN_01017260();
     void FUN_01017270(char b);
 };
@@ -468,6 +468,18 @@ extern uint32_t kHealthUpgrade4;   // 0x016dbe74
 extern uint32_t kHealthUpgrade3;   // 0x016dbe68
 extern uint32_t kHealthUpgrade2;   // 0x016dbe5c
 extern uint32_t kHealthUpgrade1;   // 0x016dbe50
+// The interstellar drives, weakest first. The game's data gives the first five the ranges 3, 5, 8, 12 and 20 parsecs.
+extern "C" uint32_t kInterstellarDrive11;   // 0x016dbb14
+extern uint32_t kInterstellarDrive10;   // 0x016dbb08
+extern uint32_t kInterstellarDrive9;   // 0x016dbafc
+extern uint32_t kInterstellarDrive8;   // 0x016dbaf0
+extern uint32_t kInterstellarDrive7;   // 0x016dbae4
+extern uint32_t kInterstellarDrive6;   // 0x016dbad8
+extern uint32_t kInterstellarDrive5;   // 0x016dbacc
+extern uint32_t kInterstellarDrive4;   // 0x016dbac0
+extern uint32_t kInterstellarDrive3;   // 0x016dbab4
+extern uint32_t kInterstellarDrive2;   // 0x016dbaa8
+extern uint32_t kInterstellarDrive1;   // 0x016dba9c
 extern "C" uint32_t kEnergyUpgrade10;  // 0x016dbe14
 extern uint32_t kEnergyUpgrade9;   // 0x016dbe08
 extern uint32_t kEnergyUpgrade8;   // 0x016dbdfc
@@ -571,11 +583,11 @@ class cSPSimulatorPlayerUFO_s00ff_d220 {
 public:
     void*   mpVtable;         // +0x00
     uint8_t mPad04[0x18];     // +0x04
-    void*   mpPlanetRecord;   // +0x1c
+    SP::cSPSpaceToolData_s0104_bcc0* mpInterstellarDrive;   // +0x1c
     uint8_t mPad20[0x20];     // +0x20
     void*   mpGameDataUFO;    // +0x40
     uint8_t mPad44[0x04];     // +0x44
-    float   mf48;             // +0x48
+    float   mMaxTravelDistance;  // +0x48, in parsecs
     float   mf4c;             // +0x4c
     uint8_t mPad50[0x08];     // +0x50
     void*   mpHitSphereBegin; // +0x58
@@ -599,7 +611,7 @@ public:
     void  __thiscall FUN_00ffd830(void* pPlanet);  // 0x00ffd830 (cSPSimulatorPlayerUFO::FUN_00ffd830)
     float __thiscall CalculateMaxHealth();  // 0x00ffd8e0 (cSPSimulatorPlayerUFO::CalculateMaxHealth)
     float __thiscall CalculateMaxEnergy();  // 0x00ffda80 (cSPSimulatorPlayerUFO::CalculateMaxEnergy)
-    bool  __thiscall FUN_00ffdbb0();  // 0x00ffdbb0 (cSPSimulatorPlayerUFO::FUN_00ffdbb0)
+    bool  __thiscall CalcMaxTravelDistance();  // 0x00ffdbb0 (cSPSimulatorPlayerUFO::CalcMaxTravelDistance)
     void  __thiscall FlyToPlanet(SP::cPlanet* pPlanet);  // 0x00ffdc20 (cSPSimulatorPlayerUFO::FlyToPlanet)
     void  __thiscall FUN_00ffdde0(int nKind, cSPVector3 position);  // 0x00ffdde0 (cSPSimulatorPlayerUFO::FUN_00ffdde0)
 };
@@ -869,17 +881,6 @@ extern float          g_vecA[3];     // 0x016dba18  reference point
 float g_vecPrev[3];  // 0x016dc0e8  last camera point
 extern unsigned       g_vecInit;     // 0x016dc0f4  camera-point initialised flag
 void* g_player16dba14 = 0; // 0x016dba14  current player
-extern int            g_id16dba9c;   // 0x016dba9c
-extern int            g_id16dbaa8;   // 0x016dbaa8
-extern int            g_id16dbab4;   // 0x016dbab4
-extern int            g_id16dbac0;   // 0x016dbac0
-extern int            g_id16dbacc;   // 0x016dbacc
-extern int            g_id16dbad8;   // 0x016dbad8
-extern int            g_id16dbae4;   // 0x016dbae4
-extern int            g_id16dbaf0;   // 0x016dbaf0
-extern int            g_id16dbafc;   // 0x016dbafc
-extern int            g_id16dbb08;   // 0x016dbb08
-extern "C" int            g_id16dbb14;   // 0x016dbb14
 struct Vec3 { float x, y, z; };
 float  __cdecl FUN_00c376b0();                       // 0x00c376b0
 float  __fastcall FUN_0102fcf0(void* self);          // 0x0102fcf0  travel rate
@@ -1081,7 +1082,7 @@ struct StarRecord {
 namespace SP {
 struct cSPSimulatorPlayerUFO_s00ff_c230 {
     char        pad00[0x1c];
-    void*       mHandler;                  // +0x1c  auto-message handler
+    SP::cSPSpaceToolData_s0104_bcc0* mpInterstellarDrive;  // +0x1c  the best one the player owns
     char        pad20[0x40 - 0x20];
     SpaceGame*  mpGame;                    // +0x40
     char        pad44[0x58 - 0x44];
@@ -1097,9 +1098,9 @@ struct cSPSimulatorPlayerUFO_s00ff_c230 {
 
     void  SetPlanetDestination(float* dest, unsigned char a, unsigned char b,
                                unsigned char c, unsigned char d);
-    void  CalcMaxTravelDistance();  // 0x00ffc6d0 (SP::cSPSimulatorPlayerUFO::CalcMaxTravelDistance)
-    float ScaledTravelTime(void* param);
-    bool  CanReach(ICiv* civ);
+    void  FindInterstellarDrive();  // 0x00ffc6d0
+    float GetMaxTravelDistanceAt(void* pPosition);  // 0x00ffc7f0
+    bool  CanReachStar(ICiv* star);  // 0x00ffc8d0
     void  Update(float param);
     void  GetStarRecordUnderMouse();  // 0x00fff8e0 (SP::cSPSimulatorPlayerUFO::GetStarRecordUnderMouse)
 };
@@ -1405,7 +1406,7 @@ struct Cls {
     EffectRef eff;                 // +0x44
 
     int FUN_00ffc4e0(Civ* a, Civ* b);       // 0x00ffc4e0
-    __forceinline bool FUN_00ffdbb0() { return ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->FUN_00ffdbb0(); }   // 0x00ffdbb0
+    __forceinline bool CalcMaxTravelDistance() { return ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->CalcMaxTravelDistance(); }   // 0x00ffdbb0
     __forceinline void FUN_01001360(cSPVector3* p);          // 0x01001360
     void Run(Civ* target);
 };
@@ -1754,187 +1755,84 @@ namespace SP { void * GetActivePlanet(); }
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire * GetPlayerEmpire(); }
 
-struct R_s00ffc6d0 {
-    static int __cdecl FUN_01002bd0(...);
-};
-struct il2c_vc0_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc1_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc2_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc3_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc4_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc5_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc6_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc7_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc8_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc9_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc10_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25();
-    virtual int s26(int);
-};
-struct il2c_vc11_s00ffc6d0 {
-    virtual void s0(); virtual void s1(); virtual void s2();
-    virtual int s3(int);
-};
-extern "C" unsigned char g_016dba9c[];
-extern "C" unsigned char g_016dbaa8[];
-extern "C" unsigned char g_016dbab4[];
-extern "C" unsigned char g_016dbac0[];
-extern "C" unsigned char g_016dbacc[];
-extern "C" unsigned char g_016dbad8[];
-extern "C" unsigned char g_016dbae4[];
-extern "C" unsigned char g_016dbaf0[];
-extern "C" unsigned char g_016dbafc[];
-extern "C" unsigned char g_016dbb08[];
-extern "C" unsigned char g_016dbb14[];
+static __forceinline SP::cSPSpaceToolData_s0104_bcc0* BestInterstellarDrive()
+{
+    SP::cSPSimulatorSpaceGame* const pSpaceGame = (SP::cSPSimulatorSpaceGame*)SpaceGameGet();
+    if (pSpaceGame != 0) {
+        void* const pInventory = pSpaceGame->GetPlayerInventory();
+        if (pInventory != 0) {
+            void* pItem = InventoryFind(pInventory, &kInterstellarDrive11);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive10);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive9);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive8);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive7);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive6);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive5);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive4);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive3);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive2);
+            if (pItem == 0) pItem = InventoryFind(pInventory, &kInterstellarDrive1);
+            if (pItem != 0)
+                return (SP::cSPSpaceToolData_s0104_bcc0*)((InventoryItem*)pItem)->iface.Get(0x707459f0);
+        }
+    }
+    return 0;
+}
+
+// Remembers the best interstellar drive the player owns, or none.
 // @ 0x00ffc6d0
-__declspec(noinline) void SP::cSPSimulatorPlayerUFO_s00ff_c230::CalcMaxTravelDistance()
+__declspec(noinline) void SP::cSPSimulatorPlayerUFO_s00ff_c230::FindInterstellarDrive()
 {
-    int t1007, t1008, t1011, t1014, t1015, t1020, t1025, t1030, t1035, t1040, t1045, t1050, t1055, t1060, t1065, t1071, t1076;
-    int t1003 = (int)this;
-    int t1004 = (int)SpaceGameGet();
-    if (t1004 != 0 && (t1007 = t1004, t1008 = (int)((SP::cSPSimulatorSpaceGame*)t1007)->GetPlayerInventory(), t1011 = t1008, t1011 != 0) && (t1014 = t1011, t1015 = (int)((il2c_vc0_s00ffc6d0*)t1014)->s26((int)g_016dbb14), t1015 != 0 || (t1020 = t1011, t1015 = (int)((il2c_vc1_s00ffc6d0*)t1020)->s26((int)g_016dbb08), !(t1015 == 0 && (t1025 = t1011, t1015 = (int)((il2c_vc2_s00ffc6d0*)t1025)->s26((int)g_016dbafc), (t1015 == 0 && (t1030 = t1011, t1015 = (int)((il2c_vc3_s00ffc6d0*)t1030)->s26((int)g_016dbaf0), (t1015 == 0 && (t1035 = t1011, t1015 = (int)((il2c_vc4_s00ffc6d0*)t1035)->s26((int)g_016dbae4), (t1015 == 0 && (t1040 = t1011, t1015 = (int)((il2c_vc5_s00ffc6d0*)t1040)->s26((int)g_016dbad8), (t1015 == 0 && (t1045 = t1011, t1015 = (int)((il2c_vc6_s00ffc6d0*)t1045)->s26((int)g_016dbacc), (t1015 == 0 && (t1050 = t1011, t1015 = (int)((il2c_vc7_s00ffc6d0*)t1050)->s26((int)g_016dbac0), (t1015 == 0 && (t1055 = t1011, t1015 = (int)((il2c_vc8_s00ffc6d0*)t1055)->s26((int)g_016dbab4), (t1015 == 0 && (t1060 = t1011, t1015 = (int)((il2c_vc9_s00ffc6d0*)t1060)->s26((int)g_016dbaa8), (t1015 == 0 && (t1065 = t1011, t1015 = (int)((il2c_vc10_s00ffc6d0*)t1065)->s26((int)g_016dba9c), t1015 == 0))))))))))))))))))))) {
-        t1071 = (int)((il2c_vc11_s00ffc6d0*)(((int)(t1015 + 12))))->s3(1886673392);
-    } else {
-        t1071 = 0;
-    }
-    *(int*)&mHandler = t1071;
+    mpInterstellarDrive = BestInterstellarDrive();
 }
 
-struct R_s00ffc7f0 {
-    static float __cdecl FUN_00b0f060(float, float, float);
-    static int __cdecl FUN_00b3d2a0(...);
-    static int __cdecl FUN_00b3d300(...);
-    static float __cdecl FUN_010434e0(...);
+struct tCoreTravelRadii {
+    float mInner;                 // the limit is strongest up to here...
+    float mOuter;                 // ...and ends here
 };
-extern "C" unsigned char g_016dba18[];
-struct C_00f67d90_s00ffc7f0 { int FUN_00f67d90(); };
-struct C_0104be30_s00ffc7f0 { float FUN_0104be30(); };
+struct cStarManagerCoreTravel {   // the part of SP::cStarManager that limits travel near the galactic core
+    char  mPad000[0x1c8];
+    float mMinTravelDistance;     // +0x1c8, property 0x05f76a83
+    tCoreTravelRadii mRadii;      // +0x1cc, property 0x05f76a90
+};
+const uint32_t kEventMetSteve = 0x061f1454;   // occurs when Steve gives the player the Staff of Life
+
+// How far the ship can travel from a position, in parsecs. Until the player has met Steve at the galactic core, the
+// distance shrinks near the core.
 // @ 0x00ffc7f0
-__declspec(noinline) float SP::cSPSimulatorPlayerUFO_s00ff_c230::ScaledTravelTime(void* param)
+__declspec(noinline) float SP::cSPSimulatorPlayerUFO_s00ff_c230::GetMaxTravelDistanceAt(void* pPosition)
 {
-    int t1003 = *(int*)&mHandler;
-    if (t1003 == 0) {
-        ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->CalcMaxTravelDistance();
-        t1003 = *(int*)&mHandler;
-        if (t1003 == 0) {
-            return (float)((float)0);
+    if (mpInterstellarDrive == 0) {
+        FindInterstellarDrive();
+        if (mpInterstellarDrive == 0)
+            return 0.0f;
+    }
+    const float driveRange = (float)mpInterstellarDrive->GetMaxRange();
+    const bool bMetSteve = ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(kEventMetSteve);
+    if (!bMetSteve) {
+        const tCoreTravelRadii& radii = ((const cStarManagerCoreTravel*)SP::StarManager())->mRadii;
+        const float coreDistance = FUN_010434e0(pPosition, g_vecA);
+        if (radii.mOuter > coreDistance) {
+            const float minDistance = ((const cStarManagerCoreTravel*)SP::StarManager())->mMinTravelDistance;
+            if (driveRange > minDistance)
+                return minDistance + (driveRange - minDistance) * FUN_00b0f060(radii.mInner, radii.mOuter, coreDistance);
         }
     }
-    float t5 = (float)((C_0104be30_s00ffc7f0*)t1003)->FUN_0104be30();
-    bool bHasTool = ((cHashTableD*)((int)((C_00f67d90_s00ffc7f0*)((int)SP::NounManager()))->FUN_00f67d90()))->Contains(102700116);
-    if (!bHasTool) {
-        int t1020;
-        int t1028 = (int)SP::StarManager() + 460;
-        float t12 = (float)FUN_010434e0((void*)(*(int*)&(*(float*)&param)), (void*)g_016dba18);
-        *(float*)&((*(float*)&param)) = (float)t12;
-        if (*(float*)((char*)t1028 + 4) > t12) {
-            t1020 = (int)SP::StarManager();
-            float t1033 = *(float*)((char*)t1020 + 456);
-            if ((float)t5 > t1033) {
-                float t18 = (float)FUN_00b0f060((float)(*(float*)t1028), (float)(*(float*)((char*)t1028 + 4)), (float)((float)((*(float*)&param))));
-                return (float)(((float)t1033 + (((float)t5 - (float)t1033) * t18)));
-            }
-        }
-    }
-    return (float)(float)t5;
+    return driveRange;
 }
 
+// Whether the ship can fly to a star. Of the ranges at both ends of the trip, the larger one counts.
 // @ 0x00ffc8d0
-bool SP::cSPSimulatorPlayerUFO_s00ff_c230::CanReach(ICiv* civ)
+bool SP::cSPSimulatorPlayerUFO_s00ff_c230::CanReachStar(ICiv* star)
 {
     if (((SP::cSPTimer*)SP::GetMissionManager())->IsRunning()) {
-        void*  pcities = ((ICiv*)FUN_01021240())->GetCities();
-        void*  ccities = civ->GetCities();
-        float  f1      = ScaledTravelTime(pcities);
-        float  f2      = ScaledTravelTime(ccities);
-        float  mx      = *(f2 > f1 ? &f2 : &f1);
-        float  sq      = mx * mx;
-        float  d1      = FUN_010434c0((float*)ccities, (float*)pcities);
+        void* currentPosition = ((ICiv*)FUN_01021240())->GetCities();
+        void* starPosition = star->GetCities();
+        float currentRange = GetMaxTravelDistanceAt(currentPosition);
+        float starRange = GetMaxTravelDistanceAt(starPosition);
+        float maxRange = *(starRange > currentRange ? &starRange : &currentRange);
+        float maxRangeSquared = maxRange * maxRange;
+        float distanceSquared = FUN_010434c0((float*)starPosition, (float*)currentPosition);
         struct UFOView {
             char       pad000[0x718];
             cSPVector3 mDestination;
@@ -1944,22 +1842,22 @@ bool SP::cSPSimulatorPlayerUFO_s00ff_c230::CanReach(ICiv* civ)
             __forceinline const cSPVector3& GetDestination() const { return mDestination; }
         };
         if (((const UFOView*)mpGame)->IsAtRest()) {
-            if (sq >= d1)
+            if (maxRangeSquared >= distanceSquared)
                 return true;
         } else {
-            float d2 = FUN_010434c0((float*)civ->GetCities(), (float*)&((const UFOView*)mpGame)->GetDestination());
-            if (sq >= d1 && sq >= d2)
+            float destinationDistanceSquared = FUN_010434c0((float*)star->GetCities(), (float*)&((const UFOView*)mpGame)->GetDestination());
+            if (maxRangeSquared >= distanceSquared && maxRangeSquared >= destinationDistanceSquared)
                 return true;
         }
         return false;
     }
 
     void* mission = ((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x7bdbb97d);
-    void* x       = mission ? ((IMission*)mission)->Get(0x422227e) : 0;
+    void* x = mission ? ((IMission*)mission)->Get(0x422227e) : 0;
 
-    void* empire = ((SP::cEmpire*)(SP::GetPlayerEmpire()))->GetHomeStar();
-    if (civ == empire ||
-        (x != 0 && civ == FUN_00b8de30((void*)((Mission*)x)->FUN_00c5f3d0())))
+    void* homeStar = ((SP::cEmpire*)(SP::GetPlayerEmpire()))->GetHomeStar();
+    if (star == homeStar ||
+        (x != 0 && star == FUN_00b8de30((void*)((Mission*)x)->FUN_00c5f3d0())))
         return true;
     return false;
 }
@@ -2479,25 +2377,22 @@ __declspec(noinline) float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::Calculat
     return fScale * g_13ec4d0;
 }
 
+// Works out how far the ship can travel from the current star. Returns whether the galactic core reduces it.
 // @ 0x00ffdbb0
-__declspec(noinline) bool __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffdbb0()
+__declspec(noinline) bool __thiscall cSPSimulatorPlayerUFO_s00ff_d220::CalcMaxTravelDistance()
 {
-    if (mpPlanetRecord != 0)
-        goto haveRecord;
-    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->CalcMaxTravelDistance();
-    if (mpPlanetRecord != 0)
-        goto haveRecord;
-    mf48 = 0.0f;
+    if (mpInterstellarDrive == 0)
+        ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->FindInterstellarDrive();
+    if (mpInterstellarDrive != 0) {
+        void* const pPosition = ((tHost*)FUN_01021240())->FUN_005c65e0();
+        mMaxTravelDistance = ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->GetMaxTravelDistanceAt(pPosition);
+        mf4c = ((tHost*)mpInterstellarDrive)->FUN_00ce6930();
+        const float driveRange = mpInterstellarDrive->GetMaxRange();
+        return mMaxTravelDistance < driveRange;
+    }
+    mMaxTravelDistance = 0.0f;
     mf4c = kFive;
     return false;
-haveRecord:
-    {
-        void* pCities = ((tHost*)FUN_01021240())->FUN_005c65e0();
-        mf48 = ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->ScaledTravelTime(pCities);
-        mf4c = ((tHost*)mpPlanetRecord)->FUN_00ce6930();
-        float fMax = ((SP::cSPSpaceToolData*)mpPlanetRecord)->GetMaxRange();
-        return mf48 < fMax;
-    }
 }
 
 // @ 0x00ffdc20
@@ -3154,7 +3049,7 @@ void cSPSimulatorPlayerUFO_s00ffe860::UpdateUfoKeys(uint32_t deltaMS)
         float maxRot = 1.0f;
         SP::GetFloatProperty((const SP::cPropertyList*)mpCameraPropList, 0x195a067, maxRot);
         float rotSpeed = Lerp_s00ffe860(minRot, maxRot, t) * 0.05235988f;
-        ((cSPCameraControllerSolarSystem*)planetCam)->FUN_010171b0(-(rotSpeed * dtSec));
+        ((cSPCameraControllerSolarSystem*)planetCam)->PitchRotation(-(rotSpeed * dtSec));
     }
     if (GameInputManager_s00ffe860()->IsTriggered(8)) {
         float minRot = 1.0f;
@@ -3162,7 +3057,7 @@ void cSPSimulatorPlayerUFO_s00ffe860::UpdateUfoKeys(uint32_t deltaMS)
         float maxRot = 1.0f;
         SP::GetFloatProperty((const SP::cPropertyList*)mpCameraPropList, 0x195a067, maxRot);
         float rotSpeed = Lerp_s00ffe860(minRot, maxRot, t) * 0.05235988f;
-        ((cSPCameraControllerSolarSystem*)planetCam)->FUN_010171b0(rotSpeed * dtSec);
+        ((cSPCameraControllerSolarSystem*)planetCam)->PitchRotation(rotSpeed * dtSec);
     }
 }
 } // namespace SP
@@ -3322,18 +3217,12 @@ struct RefObj_s00fff6a0 {
     virtual void v08();                 // +0x08
     virtual void v0c(int);              // +0x0c
 };
-struct cStarMap_s00fff6a0 {
+struct cStarMap_s00fff6a0 : SP::cStarMap_s0104_88e0 {
     void FUN_01048e00(int);             // 0x01048e00 (ret 4)
-    __forceinline void FilterHelperRebuildAll() { ((SP::cStarMap_s0104_88e0*)this)->FilterHelperRebuildAll(); }   // 0x01048ce0
 };
-bool  FUN_00ffdbb0_s00fff6a0();                                             // 0x00ffdbb0
 cStarMap_s00fff6a0* StarMapGet_s00fff6a0();                                 // 0x01046fc0
-struct cTerrainSphere_s00fff6a0 {
-    __forceinline bool IsSpace() { return ((SP::cPlayer_s00c7_7380*)this)->IsSpace(); }                                 // 0x00c77410
+struct cTerrainSphere_s00fff6a0 : SP::cPlayer_s00c7_7380 {
     void RemoveStarFromPlayerCaptureProgressList(int); // 0x00c7ad40 (ret 4)
-};
-struct cNounManager_s00fff6a0 {
-    cTerrainSphere_s00fff6a0* GetCurrentTerrainSphere(); // 0x00f67d90
 };
 struct cActionTarget_s00fff6a0 {
     char data[0x30];
@@ -3350,13 +3239,14 @@ struct cSPSimulatorPlayerUFO_s00fff6a0 {
     char        pad00[0x44];
     RefObj_s00fff6a0* mpHitSphere;            // +0x44
     void        FUN_00ffdde0(int tag, Vec3_s00fff6a0 pos); // 0x00ffdde0 (ret 0x10)
+    __forceinline bool CalcMaxTravelDistance() { return ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->CalcMaxTravelDistance(); }   // 0x00ffdbb0
     void        OnStarMoveDone();
 };
 
 // @ 0x00fff6a0
 void cSPSimulatorPlayerUFO_s00fff6a0::OnStarMoveDone()
 {
-    if (FUN_00ffdbb0_s00fff6a0())
+    if (CalcMaxTravelDistance())
         FUN_01041c50((int)"SPG_TravelNearCore", (void*)0x5f776d6, 0);
 
     if (mpHitSphere) {
@@ -3369,7 +3259,7 @@ void cSPSimulatorPlayerUFO_s00fff6a0::OnStarMoveDone()
     }
 
     int id = FUN_01021240();
-    cStarData_s00fff6a0* pData = (cStarData_s00fff6a0*)(size_t)id;
+    cStarData_s00fff6a0* pData = (cStarData_s00fff6a0*)id;
 
     StarMapGet_s00fff6a0()->FUN_01048e00(id);
 
@@ -3670,7 +3560,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::ShowAmountEffect(bool gained, int amount)
 struct ResourceKey;
 struct Obj4c;
 struct PlanetData;
-struct cPlanet_s00c8_30f0 { int FUN_00c70fd0(int); };             // 0x00c70fd0, SpiceToPickup
+struct cPlanet_s00c8_30f0 { int SpiceToPickup(int); };             // 0x00c70fd0, SpiceToPickup
 struct cPlanetEco { struct Key* GetCommodityKey(); };             // 0x00b8dad0
 struct cSpaceEconomyTuning_s0102_ff00 { int GetMaxCargo(); };     // 0x0102ff00
 extern "C" bool FUN_0102adf0(Obj4c*) throw(...);                  // 0x0102adf0
@@ -3746,7 +3636,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
 
     SpiceCargo::Inventory* const inventory = (SpiceCargo::Inventory*)((SP::cSPSimulatorSpaceGame*)SP_SpaceGameGet())->GetPlayerInventory();
     const CommodityKey spice = *(const CommodityKey*)((cPlanetEco*)record)->GetCommodityKey();
-    int amount = ((cPlanet_s00c8_30f0*)planet)->FUN_00c70fd0(0);
+    int amount = ((cPlanet_s00c8_30f0*)planet)->SpiceToPickup(0);
     const int index = inventory->FindItem(4, &spice);
     if (index != -1) {
         Item* const item = inventory->GetItem(index);
@@ -3762,7 +3652,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
         return;
     }
 
-    const int taken = ((cPlanet_s00c8_30f0*)planet)->FUN_00c70fd0(amount);
+    const int taken = ((cPlanet_s00c8_30f0*)planet)->SpiceToPickup(amount);
     if (taken > 0) {
         if (((SP::cSPTimer*)SP::GetMissionManager())->IsRunning())
             FUN_01041c50((int)"SPG_FirstSpicePickup", (void*)0x338e034e, 1);
@@ -5166,7 +5056,7 @@ void Cls::Run(Civ* target)
     }
     cSPVector3 pos(*target->GetPos());
     ((B3d470*)SP::SpaceGfx())->FUN_01036940(pos);
-    if (flag && ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->FUN_00ffdbb0())
+    if (flag && ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->CalcMaxTravelDistance())
         FUN_01041c50((int)"SPG_TravelNearCore", (void*)0x5f776d6, 0);
     FUN_01001360(target->GetPos());
     ((SP::cStarMap_s0104_88e0*)FUN_01046fc0())->FilterHelperRebuildAll();
@@ -5358,16 +5248,16 @@ UFOEffectTransform gUFOEffectTransform;
 // globals this file uses, with the values the game starts with
 float g_vecA[3];  // 0x016dba18
 uint32_t kInterplanetaryDrive = 0;  // 0x016dba90
-int g_id16dba9c = 0;  // 0x016dba9c
-int g_id16dbaa8 = 0;  // 0x016dbaa8
-int g_id16dbab4 = 0;  // 0x016dbab4
-int g_id16dbac0 = 0;  // 0x016dbac0
-int g_id16dbacc = 0;  // 0x016dbacc
-int g_id16dbad8 = 0;  // 0x016dbad8
-int g_id16dbae4 = 0;  // 0x016dbae4
-int g_id16dbaf0 = 0;  // 0x016dbaf0
-int g_id16dbafc = 0;  // 0x016dbafc
-int g_id16dbb08 = 0;  // 0x016dbb08
+uint32_t kInterstellarDrive1 = 0;  // 0x016dba9c
+uint32_t kInterstellarDrive2 = 0;  // 0x016dbaa8
+uint32_t kInterstellarDrive3 = 0;  // 0x016dbab4
+uint32_t kInterstellarDrive4 = 0;  // 0x016dbac0
+uint32_t kInterstellarDrive5 = 0;  // 0x016dbacc
+uint32_t kInterstellarDrive6 = 0;  // 0x016dbad8
+uint32_t kInterstellarDrive7 = 0;  // 0x016dbae4
+uint32_t kInterstellarDrive8 = 0;  // 0x016dbaf0
+uint32_t kInterstellarDrive9 = 0;  // 0x016dbafc
+uint32_t kInterstellarDrive10 = 0;  // 0x016dbb08
 uint32_t kEnergyUpgrade1 = 0;  // 0x016dbda8
 uint32_t kEnergyUpgrade2 = 0;  // 0x016dbdb4
 uint32_t kEnergyUpgrade3 = 0;  // 0x016dbdc0
@@ -5389,4 +5279,4 @@ uint32_t kHealthUpgrade9 = 0;  // 0x016dbeb0
 SimUniverse* gSimUniverse = 0;  // 0x016dc798
 extern "C" uint32_t kHealthUpgrade10 = 0;  // 0x016dbebc
 extern "C" uint32_t kEnergyUpgrade10 = 0;  // 0x016dbe14
-extern "C" int g_id16dbb14 = 0;  // 0x016dbb14
+extern "C" uint32_t kInterstellarDrive11 = 0;  // 0x016dbb14

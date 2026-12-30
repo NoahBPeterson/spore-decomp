@@ -80,7 +80,7 @@ template <class R, class A, class B, class C> static inline R VC3(void* o, int s
     typedef R(__thiscall * Fn)(void*, A, B, C);
     return ((Fn)(*(void***)o)[slot])(o, a, b, c);
 }
-struct Creature { void FUN_00c227c0(); };               // 0x00c227c0
+struct Creature { void ResetGateIndex(); };               // 0x00c227c0
 typedef unsigned char u8;
 struct Node {
     char pad0[0x6c];

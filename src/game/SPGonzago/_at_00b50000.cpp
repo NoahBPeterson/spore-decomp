@@ -9244,11 +9244,11 @@ struct CivOps_s00b5f040 {
     int FUN_00bf23d0();                              // 0x00bf23d0
     int FUN_00bf0f40();                              // 0x00bf0f40
 };
-class cTribe { public: void FUN_00c8fb50(); };                // 0x00c8fb50
+class cTribe { public: void CheatMotives(); };                // 0x00c8fb50
 struct cSPPlayerInventory;
 namespace SP { class cSPSimulatorSpaceGame { public: ::cSPPlayerInventory* GetPlayerInventory(); }; }   // 0x00a1ad60
 struct cPlayerInventory_s00b5f040 { void FUN_0104e340(int*, int**); };  // 0x0104e340
-struct cMissionManager_s00b5f040 { void FUN_00feba60(int); };      // 0x00feba60
+struct cMissionManager_s00b5f040 { void SetFlightSchoolFinished(int); };      // 0x00feba60
 struct cMissionMgr_s00fe_ba80 { void FUN_00feba80(bool); };      // 0x00feba80
 namespace SP { struct cSpaceshipUFO { float IncrementEnergy(float); }; } using ::SP::cSpaceshipUFO;      // 0x00c389f0
 
@@ -9917,7 +9917,7 @@ void cSuperPowersCommand::FUN_00b5fa90(int a)
         if (obj4 == 0) {
             return;
         }
-        ((cTribe*)obj4)->FUN_00c8fb50();
+        ((cTribe*)obj4)->CheatMotives();
         return;
       case 4:
         r1 = ((S4_00b5fa90*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->v19();

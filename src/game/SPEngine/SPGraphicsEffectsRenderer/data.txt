@@ -5,6 +5,7 @@
 015fd918 SP::sAppProperties
 01618d10 g_pEffectsRendererSystem
 016f65a0 g_vertexDescriptor
+016f65a8 g_shaderDataValues
 016f85a8 g_primitiveType
 016f9110 g_softStateUpdated
 016f923c gRS_Mode

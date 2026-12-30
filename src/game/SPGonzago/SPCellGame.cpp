@@ -3090,7 +3090,7 @@ extern "C" void  FUN_00e51650(void);                                // 0x00e5165
 void  FUN_00e53460(int state);                                           // 0x00e53460 mission
 struct cCell_00e62340; namespace SP { void  sUIShowHealth(cCell_00e62340* cell, int v); }                   // 0x00e62340
 namespace SP { static void sPoisonNova_Start(cCell* cell, float arg); }              // 0x00e77d50
-namespace SP { void  GridPopulate(void* a, void* b); }                    // 0x00e7c6c0
+namespace SP { void  GridPopulate(const cLevelGrid* grid, int a); }        // 0x00e7c6c0
 extern "C" bool  FUN_00e509d0(int a, void* b);                      // 0x00e509d0 mode
 namespace SP { void  sOnEatEater(void* self, int b, float f); }          // 0x00e79320 sOnEatEater
 struct cSPUILayout_s00e7_ce10 : cSPUILayout {};
