@@ -16,6 +16,8 @@ extern "C" char g_1459e60[];
 extern "C" char g_1459e70[];
 
 #include "types.h"
+#include "../../../src/game/include/cSPVector3.h"
+#include "../../../src/game/include/SP/GonzagoSystems.h"
 #include <math.h>
 #include <new>
 
@@ -23,13 +25,28 @@ extern void __cdecl operator_delete__(void* p);     // 0x00f47380
 
 typedef unsigned int uint;
 
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+inline cSPVector3& cSPVector3::operator=(const RwVector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 operator*(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline bool operator!=(const cSPVector3& a, const cSPVector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+inline float Length(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+struct Vec3;                                                // a vector in SPGonzago/SPGonzagoDebug.cpp
+Vec3* CopyVec3Range(Vec3* first, Vec3* last, Vec3* result);     // 0x007ec550
+extern "C" char g_13ebb38[];                                // the allocator's file name
+extern "C" char g_13f09b4[];                                // the allocator's name
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+
+namespace SP {
+class cPlanetModel {
+public:
+    cSPVector3 DirectionToSurfaceOrWaterPosition(cSPVector3 const& direction) const;   // 0x00b81630
 };
-struct Vec3Plain { float x, y, z; };
+// 0x00698e00: the point of the segment nearest to `point`
+cSPVector3 ClosestPointOnLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd);
+}
 
 // inline-storage vector (eastl::fixed_vector); the 0xc00-byte pool follows the six bookkeeping
 // words.
@@ -50,6 +67,9 @@ struct fixed_vector {
         mpCapacity = mBuffer + N;
     }
     ~fixed_vector() {
+        FreeStorage();
+    }
+    void FreeStorage() {
         if (mpBegin && mpBegin != mpPoolBegin)
             operator_delete__(mpBegin);
     }
@@ -65,11 +85,41 @@ struct fixed_vector {
     }
     T& operator[](int i) { return mpBegin[i]; }
 };
-typedef fixed_vector<Vector3, 256> PointVec;
+// eastl::vector::DoInsertValue. Its body has to be visible: cl then knows that the pushed value's address does not
+// escape and keeps the value in registers between the three pushes of 0x00ac5590, as retail does.
+template <typename T, int N>
+__declspec(noinline) void fixed_vector<T, N>::DoInsertValue(T* position, const T& value)
+{
+    if (mpEnd != mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) T(*(mpEnd - 1));
+        T* pTo = mpEnd;
+        for (T* pFrom = mpEnd - 1; pFrom != position;)
+            *--pTo = *--pFrom;
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const int nPrevSize = (int)(mpEnd - mpBegin);
+        const int nNewSize = nPrevSize ? 2 * nPrevSize : 1;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), g_13f09b4, 0, 0, g_13ebb38, 0xd1) : 0;
+        T* const pOldBegin = mpBegin;
+        T* pNewEnd = (T*)CopyVec3Range((Vec3*)pOldBegin, (Vec3*)position, (Vec3*)pNewData);
+        ::new (pNewEnd) T(value);
+        T* const pOldEnd = mpEnd;
+        pNewEnd = (T*)CopyVec3Range((Vec3*)position, (Vec3*)pOldEnd, (Vec3*)(pNewEnd + 1));
+        FreeStorage();
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+typedef fixed_vector<cSPVector3, 256> PointVec;
 extern void __cdecl SwapPointVecs(PointVec* a, PointVec* b);        // 0x00ac54d0
 
 struct PathPoint {                 // 0x3c bytes
-    Vec3Plain pos;
+    RwVector3 pos;
     float rest[12];
 };
 struct PathPoints {                // eastl::vector<PathPoint>
@@ -79,30 +129,44 @@ struct PathPoints {                // eastl::vector<PathPoint>
 
 struct Callbacks {
     uint pad[3];
-    float (__cdecl *fn)(Vector3* origPos, uint dirCode);          // +0x0c
+    float (__cdecl *fn)(cSPVector3* origPos, uint dirCode);          // +0x0c
 };
-
-struct cPlanetModel {
-    Vec3Plain* Project(Vec3Plain* out, const Vector3* in);        // 0x00b81630 (thiscall, ret 8)
-};
-cPlanetModel* PlanetModel();                                      // 0x00b3d350
-
-extern void __cdecl ClosestPointOnSegment(Vector3* out, const Vector3* p, const Vector3* a, const Vector3* b);   // 0x00698e00
 
 extern int   gNumPasses;           // 0x01565bf4
 extern float gBlend;               // 0x01565bf0
 extern float gMaxMove;             // 0x01565bec
 extern float gRejectValue;         // 0x01565ba4
-extern const float kOne;           // 0x01485720
-extern const float kZero;          // 0x01485378
-extern const float kScale64;       // 0x0140f334
 
 // truncating float -> int: the module's asm helper (cvttss2si from the argument's stack slot)
+#include "sse_helpers.h"
 static __forceinline int TruncToInt(float f)
 {
-    __asm { cvttss2si eax, f }
+    return SseTruncToInt(f);
 }
-static inline float Quant(float num, float den) { return (num / den + kOne) * kScale64; }
+// The cube-map cell under a direction: the largest axis picks the face, the other two give the cell.
+static __forceinline uint CellFromDirection(const cSPVector3& dir)
+{
+    const float ax = fabsf(dir.x);
+    const float ay = fabsf(dir.y);
+    const float az = fabsf(dir.z);
+    int u, v, face;
+    if (az >= ax && az >= ay) {
+        u = TruncToInt((dir.x / dir.z + 1.0f) * 64.0f);
+        v = TruncToInt((dir.y / az + 1.0f) * 64.0f);
+        face = (dir.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        u = TruncToInt((dir.z / dir.y + 1.0f) * 64.0f);
+        v = TruncToInt((dir.x / ay + 1.0f) * 64.0f);
+        face = (dir.y >= 0.0f) ? 4 : 5;
+    } else {
+        u = TruncToInt((dir.y / dir.x + 1.0f) * 64.0f);
+        v = TruncToInt((dir.z / ax + 1.0f) * 64.0f);
+        face = (dir.x >= 0.0f) ? 2 : 3;
+    }
+    if (u == 0x80) u = 0x7f;
+    if (v == 0x80) v = 0x7f;
+    return ((((face << 9) | (v & 0xff)) << 8) | (u & 0xff));
+}
 
 // @ 0x00ac5590
 void __cdecl RelaxPath(PathPoints* pts, Callbacks* cb)
@@ -111,75 +175,43 @@ void __cdecl RelaxPath(PathPoints* pts, Callbacks* cb)
     if (n < 3)
         return;
 
-    PointVec orig;
-    PointVec next;
     PointVec cur;
+    PointVec next;
+    PointVec orig;
 
     for (int i = 0; i < (int)n; i++) {
-        PathPoint* pp = pts->mpBegin + i;
-        Vector3 v(pp->pos.x, pp->pos.y, pp->pos.z);
+        cSPVector3 v = pts->mpBegin[i].pos;
         cur.push_back(v);
         next.push_back(v);
         orig.push_back(v);
     }
 
-    uint key = n;
+    uint key;       // never set: retail keeps whatever bit 16 (the visited bit) happens to be
     for (int pass = 0; pass < gNumPasses; pass++) {
         for (int i = 1; i < (int)n - 1; i++) {
-            Vector3 p = cur[i];
-            Vector3 q;
-            ClosestPointOnSegment(&q, &p, &cur[i - 1], &cur[i + 1]);
-            Vector3 nw((q.x - p.x) * gBlend + p.x,
-                       (q.y - p.y) * gBlend + p.y,
-                       (q.z - p.z) * gBlend + p.z);
-            const Vector3* res = &nw;
-            if (!(p.x == nw.x && p.y == nw.y && p.z == nw.z)) {
-                Vector3 o = orig[i];
-                float dx = nw.x - o.x;
-                float dy = nw.y - o.y;
-                float dz = nw.z - o.z;
-                float len = sqrtf(dx * dx + (dy * dy + dz * dz));
-                if (len > gMaxMove) {
-                    float s = gMaxMove / len;
-                    nw.y = dy * s + o.y;
-                    nw.x = dx * s + o.x;
-                    nw.z = dz * s + o.z;
-                }
-                float ax = fabsf(nw.x);
-                float ay = fabsf(nw.y);
-                float az = fabsf(nw.z);
-                int u, v, face;
-                if (az < ax || az < ay) {
-                    if (ay < ax) {
-                        u = TruncToInt(Quant(nw.y, nw.x));
-                        v = TruncToInt(Quant(nw.z, ax));
-                        face = (nw.x < kZero) ? 3 : 2;
-                    } else {
-                        u = TruncToInt(Quant(nw.z, nw.y));
-                        v = TruncToInt(Quant(nw.x, ay));
-                        face = (nw.y < kZero) ? 5 : 4;
-                    }
-                } else {
-                    u = TruncToInt(Quant(nw.x, nw.z));
-                    v = TruncToInt(Quant(nw.y, az));
-                    face = (nw.z < kZero) ? 1 : 0;
-                }
-                if (u == 0x80) u = 0x7f;
-                if (v == 0x80) v = 0x7f;
-                key = (key & 0x10000) | (((v & 0xff) | (face << 9)) << 8) | (u & 0xff);
+            cSPVector3 p = cur[i];
+            cSPVector3 q = SP::ClosestPointOnLine(p, cur[i - 1], cur[i + 1]);
+            cSPVector3 nw;
+            nw = static_cast<const RwVector3&>((q - p) * gBlend + p);
+            if (p != nw) {
+                cSPVector3 o = orig[i];
+                const float len = Length(nw - o);
+                if (len > gMaxMove)
+                    nw = static_cast<const RwVector3&>((nw - o) * (gMaxMove / len) + o);
+                key = (key & 0x10000) | CellFromDirection(nw);
                 if (cb->fn(&o, key) == gRejectValue)
-                    res = &p;
+                    nw = p;
             }
-            next[i] = *res;
+            next[i] = nw;
         }
         SwapPointVecs(&cur, &next);
     }
 
-    cPlanetModel* pm = PlanetModel();
+    SP::cPlanetModel* pm = SP::PlanetModel();
     for (int i = 0; i < (int)n; i++) {
-        Vec3Plain tmp;
-        Vec3Plain* r = pm->Project(&tmp, &cur[i]);
-        pts->mpBegin[i].pos = *r;
+        const cSPVector3& position = cur[i];
+        PathPoint& point = pts->mpBegin[i];
+        point.pos = pm->DirectionToSurfaceOrWaterPosition(position);
     }
 }
 

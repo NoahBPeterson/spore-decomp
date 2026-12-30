@@ -6,6 +6,7 @@
 // retail renumbered eEditorTactileType (0xb/0xc cursor, 0xd transform). Helper names are Claude-coined.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-.
 #include "types.h"
+#include "sse_helpers.h"
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);    // 0x011e0744
 #pragma function(memcpy)
@@ -15,10 +16,7 @@ void operator delete[](void* p);                                                
 // cvtss2si helper (rounds with the current mode)
 inline int FloatToInt(float f)
 {
-    int i;
-    __asm cvtss2si eax, f
-    __asm mov i, eax
-    return i;
+    return SseRoundToInt(f);
 }
 
 // ---- math ----
@@ -30,8 +28,16 @@ struct cSPVector3 {
 };
 struct cSPMatrix3 {
     cSPVector3 xAxis, yAxis, zAxis;
+    __forceinline cSPMatrix3() {}
+    __forceinline cSPMatrix3& Assign(const cSPMatrix3& m) {              // 0x0041cb40
+        xAxis = cSPVector3(m.xAxis);
+        yAxis = cSPVector3(m.yAxis);
+        zAxis = cSPVector3(m.zAxis);
+        return *this;
+    }
+    __forceinline cSPMatrix3(const cSPMatrix3& m) { Assign(m); }
 };
-extern const cSPVector3 kZeroVector;                                             // 0x015ef03c
+extern "C" const cSPVector3 kZeroVector3_15ef03c;                                             // 0x015ef03c
 extern const cSPMatrix3 kIdentityMatrix;                                         // 0x015ef16c
 
 struct cSPTransform {                       // 0x38
@@ -40,9 +46,10 @@ struct cSPTransform {                       // 0x38
     cSPVector3 mTranslation;                // +0x04
     float mScale;                           // +0x10
     cSPMatrix3 mRotation;                   // +0x14
-    cSPTransform() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector), mScale(1.0f),
-                     mRotation(kIdentityMatrix) {}
-    cSPTransform& operator=(const cSPTransform& t);                              // 0x00537dc0
+    __forceinline cSPTransform() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_15ef03c), mScale(1.0f) {
+        mRotation.Assign(kIdentityMatrix);
+    }
+    __declspec(noalias) cSPTransform& operator=(const cSPTransform& t);                              // 0x00537dc0
     const cSPVector3& GetTranslation() const { return mTranslation; }
     void SetTranslation(const cSPVector3& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
@@ -62,8 +69,9 @@ template<class T> struct sp_vector {
     T* end() { return mpEnd; }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     T* erase(T* position) {
-        if ((position + 1) < mpEnd)
-            memcpy(position, position + 1, (unsigned int)((char*)mpEnd - (char*)(position + 1)));
+        T* next = position + 1;
+        if (next < mpEnd)
+            memcpy(position, next, (unsigned int)((char*)mpEnd - (char*)next));
         --mpEnd;
         return position;
     }
@@ -85,6 +93,7 @@ template<class K, class V> struct rbtree_node : rbtree_node_base {
 template<class K, class V> struct rbtree_iterator {
     rbtree_node<K, V>* mpNode;
     rbtree_iterator(rbtree_node<K, V>* p) : mpNode(p) {}
+    rbtree_iterator(const rbtree_iterator& x) : mpNode(x.mpNode) {}
     rbtree_iterator(rbtree_node_base* p) : mpNode((rbtree_node<K, V>*)p) {}
     rbtree_iterator& operator++() { mpNode = (rbtree_node<K, V>*)RBTreeIncrement(mpNode); return *this; }
     bool operator!=(const rbtree_iterator& x) const { return mpNode != x.mpNode; }
@@ -92,6 +101,7 @@ template<class K, class V> struct rbtree_iterator {
     rbtree_node<K, V>* operator->() const { return mpNode; }
 };
 
+struct true_type {};
 // eastl::map<K, V> (less<K>, eastl::allocator)
 template<class K, class V> struct map {
     typedef rbtree_node<K, V> node_type;
@@ -137,6 +147,13 @@ template<class K, class V> struct map {
         }
         return 0;
     }
+    struct value_type {                     // the mapped reference is still null here, so its release never runs
+        const K first;
+        void* second;
+        value_type(const K& k, void* v) : first(k), second(v) {}
+    };
+    iterator insert(iterator position, const value_type& value) { return DoInsertValue(position, value, true_type()); }
+    iterator DoInsertValue(iterator position, const value_type& value, true_type);   // 0x005d9490 (model-world map)
     V& operator[](const K& key);
 };
 
@@ -185,10 +202,10 @@ struct cMWModel {                           // retail SP::cMWModel (cMWObject ba
     bool IsFlag31() const { return (mFlags.mWord >> 31) & 1; }
     void AddRef() { ++mnRefCount; }
     void Release() {
-        if (mnRefCount < 2)
-            mpWorld->DestroyModel(this, IsFlag31());
-        else
+        if (mnRefCount > 1)
             --mnRefCount;
+        else
+            mpWorld->DestroyModel(this, IsFlag31());
     }
     void SetVisible(bool b) { mFlags.set(0, b); }
 };
@@ -274,6 +291,27 @@ typedef map<float*, ComponentVector> FloatComponentMap;
 template<> void ModelComponentMap::DoFreeNode(node_type* pNode);                  // 0x005d8d80
 template<> AutoRefCount<cIModelWorld>& ModelWorldMap::operator[](const AutoRefCount<cMWModel>& key);   // 0x005d9800
 
+// 0x005d9800: the model-world map's operator[], as in match/slices/s005d9800/s005d9800.cpp
+template<> __declspec(noinline) AutoRefCount<cIModelWorld>& ModelWorldMap::operator[](const AutoRefCount<cMWModel>& key)
+{
+    // lower_bound(key), inlined
+    node_type* pLower = (node_type*)&mAnchor;
+    node_type* pNode = (node_type*)mAnchor.mpNodeParent;
+    while (pNode) {
+        if (!(pNode->first.mpObject < key.mpObject)) {
+            pLower = pNode;
+            pNode = (node_type*)pNode->mpNodeLeft;
+        } else
+            pNode = (node_type*)pNode->mpNodeRight;
+    }
+    iterator it(pLower);
+    if (it.mpNode == (node_type*)&mAnchor || key.mpObject < it.mpNode->first.mpObject) {
+        cIModelWorld* empty = 0;
+        it = insert(it, value_type(key, empty));
+    }
+    return it.mpNode->second;
+}
+
 void __cdecl SetBlockPileTransform(cSPEditorBlock* block, sp_vector<AutoRefCount<cSPEditorBlock> >* piles,
                                    cSPVector3 translation, cSPMatrix3 rotation);          // 0x0049ecf0
 void __cdecl SetBlockScale(cSPEditorBlock* block, float scale, int a, int b);             // 0x0049e6a0
@@ -289,7 +327,7 @@ class cSPEditorTactilityManager {
 public:
     virtual void v0();
     void Update(uint32_t deltaTime);
-    bool UpdateComponent(cSPEditorTactileComponent* c, cSPTransform* out, float dt);          // 0x005d8f10
+    __declspec(noalias) bool UpdateComponent(cSPEditorTactileComponent* c, cSPTransform* out, float dt);          // 0x005d8f10
     bool UpdateComponent(cSPEditorTactileComponent* c, float* out, float initial, float dt);  // 0x005d87b0
 
     BlockComponentMap mBlockComponentList;  // +0x04
@@ -299,6 +337,42 @@ public:
     FloatComponentMap mFloatComponentList;  // +0x74
     cSPEditorTactileComponent mCursorAnimation;   // +0x90
 };
+
+extern "C" double __cdecl sin(double);
+#pragma intrinsic(sin)
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+
+__declspec(noinline) bool cSPEditorTactilityManager::UpdateComponent(cSPEditorTactileComponent* c, float* out, float initial, float dt)   // 0x005d87b0
+{
+    float t = (c->mTimeTotal - c->mTimeRemaining) / c->mTimeTotal;
+    bool bDone = false;
+    if (t >= 1.0f) {
+        t = 1.0f;
+        bDone = true;
+    }
+    switch (c->mLerp) {
+    case 2: {
+        const float finalValue = c->mFinalValue;
+        bool bArrived = false;
+        if ((float)fabs(initial - finalValue) <= 0.005f)
+            bArrived = true;
+        c->mVelocity = (finalValue - initial) + c->mVelocity * 0.9f;
+        *out = c->mVelocity * dt + initial;
+        return bArrived;
+    }
+    case 0:
+    case 1:
+        *out = (c->mFinalValue - c->mHistoryValue) * t + c->mHistoryValue;
+        return bDone;
+    case 3:
+        *out = (c->mFinalValue - c->mHistoryValue) * ((float)sin(c->mOverShootX * t) * c->mOverShootScale) + c->mHistoryValue;
+        return bDone;
+    default:
+        *out = (c->mFinalValue - c->mHistoryValue) * t + c->mHistoryValue;
+        return bDone;
+    }
+}
 
 // @ 0x005d9d10
 void cSPEditorTactilityManager::Update(uint32_t deltaTime)
@@ -321,17 +395,23 @@ void cSPEditorTactilityManager::Update(uint32_t deltaTime)
                     transform = tc->mFinalTransformValue;
                 SetBlockPileTransform(block, &tc->mPileList, transform.mTranslation, transform.mRotation);
             } else {
-                float initial = (c->mType == 8) ? block->mScale : 0.0f;
+                float initial = (c->mType != 8) ? 0.0f : block->mScale;
                 float value;
                 done = UpdateComponent(c, &value, initial, dt);
                 if (done)
                     value = c->mFinalValue;
                 cSPVector3 pos(block->mPosition);
                 switch (c->mType) {
-                case 4:
+                case 4: {
                     block->mModel->mAlpha = value;
-                    block->mModel->SetVisible(value != 0.0f);
+                    bool vis;
+                    if (value == 0.0f)
+                        vis = false;
+                    else
+                        vis = true;
+                    block->mModel->SetVisible(vis);
                     break;
+                }
                 case 5:
                     pos.x = value;
                     block->SetPosition(pos, false);
@@ -375,6 +455,16 @@ void cSPEditorTactilityManager::Update(uint32_t deltaTime)
             float value = 0.0f;
             bool done = UpdateComponent(c, &value, 0.0f, dt);
             switch (c->mType) {
+            case 4: {
+                model->mAlpha = value;
+                bool vis;
+                if (value == 0.0f)
+                    vis = false;
+                else
+                    vis = true;
+                model->SetVisible(vis);
+                break;
+            }
             case 1:
                 model->mColor[0] = value;
                 break;
@@ -384,23 +474,31 @@ void cSPEditorTactilityManager::Update(uint32_t deltaTime)
             case 3:
                 model->mColor[2] = value;
                 break;
-            case 4:
-                model->mAlpha = value;
-                model->SetVisible(value != 0.0f);
-                break;
             case 5: {
                 const cSPVector3& t = model->mTransform.GetTranslation();
-                model->mTransform.SetTranslation(cSPVector3(value, t.y, t.z));
+                cSPVector3 nt;
+                nt.y = t.y;
+                nt.z = t.z;
+                nt.x = value;
+                model->mTransform.SetTranslation(nt);
                 break;
             }
             case 6: {
                 const cSPVector3& t = model->mTransform.GetTranslation();
-                model->mTransform.SetTranslation(cSPVector3(t.x, value, t.z));
+                cSPVector3 nt;
+                nt.x = t.x;
+                nt.z = t.z;
+                nt.y = value;
+                model->mTransform.SetTranslation(nt);
                 break;
             }
             case 7: {
                 const cSPVector3& t = model->mTransform.GetTranslation();
-                model->mTransform.SetTranslation(cSPVector3(t.x, t.y, value));
+                cSPVector3 nt;
+                nt.x = t.x;
+                nt.y = t.y;
+                nt.z = value;
+                model->mTransform.SetTranslation(nt);
                 break;
             }
             case 9:
@@ -433,6 +531,9 @@ void cSPEditorTactilityManager::Update(uint32_t deltaTime)
             bool done = UpdateComponent(c, &value, 0.0f, dt);
             char channel = (char)FloatToInt(value);
             switch (c->mType) {
+            case 4:
+                window->SetFillColor(((int)channel << 24) | (color & 0x00ffffff));
+                break;
             case 1:
                 window->SetFillColor(((int)channel << 16) | (color & 0xff00ffff));
                 break;
@@ -441,9 +542,6 @@ void cSPEditorTactilityManager::Update(uint32_t deltaTime)
                 break;
             case 3:
                 window->SetFillColor((color & 0xffffff00) | (int)channel);
-                break;
-            case 4:
-                window->SetFillColor(((int)channel << 24) | (color & 0x00ffffff));
                 break;
             }
             if (done) {

@@ -2725,8 +2725,19 @@ hkSimulationIsland_s0109_e8e0* hkWorldOperationUtil::internalMergeTwoIslands(hkW
 
 	// remove the merged island from the world array that holds it
 	{
-		const hkUint16 storageIndex = islandB->m_storageIndex;
-		hkArray_s0109_f870<hkSimulationIsland_s0109_e8e0*>& islands = islandB->m_active ? world->m_activeSimulationIslands : world->m_inactiveSimulationIslands;
+		hkUint16 storageIndex;
+		hkArray_s0109_f870<hkSimulationIsland_s0109_e8e0*>* holder;
+		if (islandB->m_active)
+		{
+			storageIndex = islandB->m_storageIndex;
+			holder = &world->m_activeSimulationIslands;
+		}
+		else
+		{
+			storageIndex = islandB->m_storageIndex;
+			holder = &world->m_inactiveSimulationIslands;
+		}
+		hkArray_s0109_f870<hkSimulationIsland_s0109_e8e0*>& islands = *holder;
 		if (storageIndex < islands.m_size - 1)
 		{
 			islands.m_data[storageIndex] = islands.m_data[islands.m_size - 1];
@@ -2736,8 +2747,9 @@ hkSimulationIsland_s0109_e8e0* hkWorldOperationUtil::internalMergeTwoIslands(hkW
 	}
 
 	islandA->m_actionListCleanupNeeded = islandA->m_actionListCleanupNeeded || islandB->m_actionListCleanupNeeded;
-	islandA->m_splitCheckRequested = islandA->m_splitCheckRequested || islandB->m_splitCheckRequested;
-	islandA->m_activeMark = activeMark;
+	// the two volatile stores keep retail's store order
+	*(volatile hkUint8*)&islandA->m_splitCheckRequested = islandA->m_splitCheckRequested || islandB->m_splitCheckRequested;
+	*(volatile hkUint8*)&islandA->m_activeMark = activeMark;
 
 	if (islandB->m_dirtyListIndex != 0xffff && islandA->m_dirtyListIndex == 0xffff)
 		putIslandOnDirtyList(world, islandA);

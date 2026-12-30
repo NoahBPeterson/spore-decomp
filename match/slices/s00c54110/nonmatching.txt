@@ -1,2 +1,1 @@
 # va diff-bytes reason
-00c545f0  1678  complete FetchHandler::HandleMessage (pre-existing, preserved): the fetch-mission message switch with the ui-update/specimen/collect/validate cases; frame layout and tail merging not byte-exact, size 2119 vs 2136

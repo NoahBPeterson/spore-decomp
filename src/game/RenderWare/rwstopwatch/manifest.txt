@@ -4,3 +4,4 @@
 ../src/game/RenderWare/rwstopwatch.cpp  ?Stop@Stopwatch_s011e76b0@@QAEXXZ  011e83a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/RenderWare/rwstopwatch.cpp  ?GetFrequencies@@YAXPA_K0@Z  011e7d90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwstopwatch.cpp  ?GetStopwatchCycle@Stopwatch_s011e76b0@@SA_KXZ  011e8080  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwstopwatch.cpp  ?TimerInitialize@@YAXXZ  011e80a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
