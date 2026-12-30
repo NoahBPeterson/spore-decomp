@@ -129,11 +129,11 @@ static __forceinline void BlendNodesGeneric(Pose* dst, Pose* src, Pose* b, unsig
 }
 extern void* __cdecl ControllerCreateSimple(void** handle, unsigned size, unsigned desc, unsigned hasData); // 0x011fe0d0
 extern void __cdecl SetIdentityNodes(void* dst, ControllerFormat* fmt, unsigned count, int stride); // 0x0075a980
-struct Quaternion {
+struct SimdQuaternion {
     __m128 v;
-    explicit Quaternion(const __m128& q) : v(q) {}
+    explicit SimdQuaternion(const __m128& q) : v(q) {}
 };
-extern Quaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* threshold); // 0x0075ad80
+extern SimdQuaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* threshold); // 0x0075ad80
 extern void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags); // 0x0075b830
 
 struct SizeAlign_0075b190 {
@@ -557,7 +557,7 @@ static __forceinline __m128 Entry(const __m128* rows, int row, int column) { ret
 // @ 0x0075ad80
 // The rotation of a 3x3 matrix (three rows, each with a fourth value that is not read) as a quaternion.  Uses the trace
 // when it is above the threshold, else the largest diagonal element.
-Quaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* threshold) {
+SimdQuaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* threshold) {
     __m128 m00 = Entry(rows, 0, 0);
     __m128 trace = _mm_add_ps(_mm_add_ps(m00, Entry(rows, 1, 1)), Entry(rows, 2, 2));
     if (VecGreater(trace, *threshold)) {
@@ -567,7 +567,7 @@ Quaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* thre
         __m128 y = _mm_mul_ps(_mm_sub_ps(Entry(rows, 2, 0), Entry(rows, 0, 2)), inv);
         __m128 z = _mm_mul_ps(_mm_sub_ps(Entry(rows, 0, 1), Entry(rows, 1, 0)), inv);
         __m128 w = _mm_mul_ps(_mm_load1_ps(&kHalf), r);
-        return Quaternion(VecCombine(x, y, z, w));
+        return SimdQuaternion(VecCombine(x, y, z, w));
     }
     _ReadWriteBarrier();        // the original reads the matrix again from here on
     if (VecElement(rows[0], 0) > VecElement(rows[1], 1) && VecElement(rows[0], 0) > VecElement(rows[2], 2)) {
@@ -577,7 +577,7 @@ Quaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* thre
         __m128 y = _mm_mul_ps(_mm_add_ps(Entry(rows, 0, 1), Entry(rows, 1, 0)), inv);
         __m128 z = _mm_mul_ps(_mm_add_ps(Entry(rows, 0, 2), Entry(rows, 2, 0)), inv);
         __m128 w = _mm_mul_ps(_mm_sub_ps(Entry(rows, 1, 2), Entry(rows, 2, 1)), inv);
-        return Quaternion(VecCombine(x, y, z, w));
+        return SimdQuaternion(VecCombine(x, y, z, w));
     }
     _ReadWriteBarrier();
     if (VecElement(rows[1], 1) > VecElement(rows[2], 2)) {
@@ -587,7 +587,7 @@ Quaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* thre
         __m128 y = _mm_mul_ps(_mm_load1_ps(&kHalfAgain), r);
         __m128 z = _mm_mul_ps(_mm_add_ps(Entry(rows, 2, 1), Entry(rows, 1, 2)), inv);
         __m128 w = _mm_mul_ps(_mm_sub_ps(Entry(rows, 2, 0), Entry(rows, 0, 2)), inv);
-        return Quaternion(VecCombine(x, y, z, w));
+        return SimdQuaternion(VecCombine(x, y, z, w));
     } else {
         __m128 r = VecSqrt(_mm_add_ps(_mm_sub_ps(Entry(rows, 2, 2), _mm_add_ps(Entry(rows, 1, 1), m00)), One()), kHalf);
         __m128 inv = _mm_div_ps(_mm_load1_ps(&kHalf), r);
@@ -595,7 +595,7 @@ Quaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* thre
         __m128 y = _mm_mul_ps(_mm_add_ps(Entry(rows, 2, 1), Entry(rows, 1, 2)), inv);
         __m128 z = _mm_mul_ps(_mm_load1_ps(&kHalf), r);
         __m128 w = _mm_mul_ps(_mm_sub_ps(Entry(rows, 0, 1), Entry(rows, 1, 0)), inv);
-        return Quaternion(VecCombine(x, y, z, w));
+        return SimdQuaternion(VecCombine(x, y, z, w));
     }
 }
 
@@ -968,7 +968,7 @@ void cMultiBlender::RebuildBlend(int poseData, int* ops) {
             L[8 + c]  = (s2 * cur[c] + s6 * cur[4 + c]) + s10 * cur[8 + c];
             L[12 + c] = ((n0 * cur[c] + n1 * cur[4 + c]) + n2 * cur[8 + c]) + 1.0f * cur[12 + c];
         }
-        const Quaternion rotation = QuaternionFromMatrix33((const __m128*)L, (const __m128*)zero4);
+        const SimdQuaternion rotation = QuaternionFromMatrix33((const __m128*)L, (const __m128*)zero4);
         const float* const q = rotation.v.m128_f32;
 
         float* dst = (float*)(m_maxNodeSize * i + mPoseKeys);
