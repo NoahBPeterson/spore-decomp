@@ -411,6 +411,9 @@ struct cAnimatingCreature_s00a0_3da0 {   // SPCreatureAnim/SPCreatureAnimManager
 #ifdef GAME_STANDIN_CREATURE_SETTERS
     void SetIsAdult(unsigned char value);   // 0x00a04ca0
 #endif
+#ifdef STANDIN_CREATURE_00a04ab0         // only the file that calls it: keeps other files' builds as they were
+    void FUN_00a04ab0(unsigned char value);   // 0x00a04ab0
+#endif
     float FUN_00a049f0(int id);          // 0x00a049f0
 };
 #ifndef STANDIN_IN_SPUIHELPERS

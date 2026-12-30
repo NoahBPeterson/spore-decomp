@@ -2,6 +2,10 @@
 #include "EA/AutoRefCount.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cMWModel.h"
+#include "SPEngine/RefPtr.h"
+#define STANDIN_CREATURE_00a04ab0
+#include "SPGonzago/StandInCallees.h"
+#include "SPGonzago/SwatchViewCallees.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
 #include "sse_helpers.h"
 
@@ -24,7 +28,6 @@ struct CellKey { unsigned int instance, type, group; };
 
 // A creature on a cell's animation layer (retail vtable: only the slot called here is named).
 struct cCreature_s00a0_4a90 { void SetVisible(int visible); };              // 0x00a04a90
-struct cAnimatingCreature_s00a0_3da0 { void FUN_00a04ab0(unsigned char enabled); };   // 0x00a04ab0
 struct cEditorCreature_s00a0_4ce0 { void FUN_00a04ce0(int value); };        // 0x00a04ce0
 struct cEditorCreature_s00a0_4d00 { void FUN_00a04d00(int value); };        // 0x00a04d00
 struct CellCreature {
@@ -76,18 +79,18 @@ struct CellGfxDefinition {
     int mCount;                 // +0x18
 };
 struct CellDefinitionRef {
-    int mReference;
-    CellDefinitionRef();        // 0x00743b50
-    ~CellDefinitionRef() { FUN_00e82130(&mReference); }
+    EngineRefPtr mReference;
+    ~CellDefinitionRef() { FUN_00e82130((int*)&mReference); }
 };
 extern "C" CellGfxDefinition* __cdecl FUN_00e4cc40(const int* definition, CellDefinitionRef* reference);   // 0x00e4cc40
 
-struct CellModelRef : nSPCreatureAnim::EffectRefCount<SP::cMWModel> {
-    using nSPCreatureAnim::EffectRefCount<SP::cMWModel>::operator=;
+struct CellModelRef : RefPtr {
+    using RefPtr::operator=;                                        // 0x00478db0
+    SP::cMWModel* Model() const { return (SP::cMWModel*)mpObject; }
     __forceinline void Reset()
     {
         if (mpObject != 0) {
-            SP::cMWModel* const old = mpObject;
+            SP::cMWModel* const old = Model();
             mpObject = 0;
             if (old->mRefCount > 1)
                 old->mRefCount--;
@@ -195,9 +198,9 @@ void PartGfxInit(CellPartGfx* gfx, int cell, int layerKind, const int* definitio
             }
             gfx->mModel.Reset();
         } else if (key.type == 0x476a98c7) {    // a spaceship
-            gfx->mModel = CellGfx()->mpMainModels->CreateModel(key.instance, key.group, 0);
-            *(unsigned int*)gfx->mModel.mpObject->mFlags |= 4;
-            SetColor(gfx->mModel.mpObject->mColor, gModelWhite);
+            gfx->mModel = (Counted_s0047_8930*)CellGfx()->mpMainModels->CreateModel(key.instance, key.group, 0);
+            *(unsigned int*)gfx->mModel.Model()->mFlags |= 4;
+            SetColor(gfx->mModel.Model()->mColor, gModelWhite);
             gfx->mpCreature = 0;
         }
     } else {
