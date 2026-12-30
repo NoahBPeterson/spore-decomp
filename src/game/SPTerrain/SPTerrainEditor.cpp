@@ -5200,15 +5200,13 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
     for (int p = 0; p < numPolys; p++) {
         for (int face = 0; face < 6; face++) {
             const SP::cRibbonBrushPoly& poly = polys[p];
-            int numVerts = poly.mNumVertices;
-            for (int k = 0; k < numVerts; k++)
+            int numVerts;
+            int count = poly.mNumVertices;
+            for (int k = 0; k < count; ++k)
                 verts[k] = poly.mVertices[k];
-            int plane;
-            for (plane = 0; plane < 4; plane++) {
-                if (numVerts == 0)
-                    break;
+            numVerts = count;
+            for (int plane = 0; plane < 4 && numVerts != 0; plane++)
                 TerraSmooth((float *)verts, &numVerts, (float *)&gCubeFaceClipPlanes[face][plane]);
-            }
             if (numVerts == 0)
                 continue;
 
@@ -5224,9 +5222,9 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             float s2 = signs[axes[2]];
             float tmp[3];
             for (int v = 0; v < numVerts; v++) {
-                tmp[axes[0]] = verts[v].mPosition.x * s0;
-                tmp[axes[1]] = s1 * verts[v].mPosition.y;
-                tmp[axes[2]] = verts[v].mPosition.z * s2;
+                tmp[axes[0]] = s0 * verts[v].mPosition.x;
+                tmp[axes[1]] = verts[v].mPosition.y * s1;
+                tmp[axes[2]] = s2 * verts[v].mPosition.z;
                 float inv = 1.0f / tmp[2];
                 const cSPVector3 at((tmp[0] * inv + 1.0f) * 0.5f, (tmp[1] * inv + 1.0f) * 0.5f, 0.0f);
                 bounds[face].Extend(at);
@@ -5238,22 +5236,23 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             // faces[face].push_back(out), with the poly copied inline, vertex by vertex, as retail does here
             // (cRibbonBrushPoly's copy constructor copies the vertices through VectorCopyCtorIterator, as
             // DoInsertValue 0x00f4c180 does)
-            RibbonPolyVector& polysOnFace = faces[face];
+            FacePolys& polysOnFace = faces[face];
             if (polysOnFace.mpEnd < polysOnFace.mpCapacity) {
                 SP::cRibbonBrushPoly* p = polysOnFace.mpEnd++;
                 if (p != 0) {
-                    p->mNumVertices = out.mNumVertices;
-                    SP::cBrushVertex* const to = p->mVertices;
-                    const SP::cBrushVertex* const from = out.mVertices;
+                    const SP::cRibbonBrushPoly& value = out;
+                    p->mNumVertices = value.mNumVertices;
                     for (int i = 0; i < 16; i++) {
-                        SP::cBrushVertex& d = to[i];
-                        d.mPosition.x = from[i].mPosition.x;
-                        d.mPosition.y = from[i].mPosition.y;
-                        d.mPosition.z = from[i].mPosition.z;
-                        d.mUV.x = from[i].mUV.x;
-                        d.mUV.y = from[i].mUV.y;
-                        d.mIntensity = from[i].mIntensity;
-                        d.mSize = from[i].mSize;
+                        SP::cBrushVertex& d = p->mVertices[i];
+                        rw::math::fpu::Vector3Template<float, 0>& position = d.mPosition;
+                        position.x = value.mVertices[i].mPosition.x;
+                        position.y = value.mVertices[i].mPosition.y;
+                        position.z = value.mVertices[i].mPosition.z;
+                        rw::math::fpu::Vector2Template<float, 0>& uv = d.mUV;
+                        uv.x = value.mVertices[i].mUV.x;
+                        uv.y = value.mVertices[i].mUV.y;
+                        d.mIntensity = value.mVertices[i].mIntensity;
+                        d.mSize = value.mVertices[i].mSize;
                     }
                 }
             } else {
