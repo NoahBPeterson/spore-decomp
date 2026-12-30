@@ -180,7 +180,7 @@ public:
     void FUN_010367e0(char);            // 0x010367e0
     void FUN_010363a0();                // 0x010363a0
     void FUN_010364b0();                // 0x010364b0
-    void FUN_01036590(void* arg);       // 0x01036590
+    void PlanetGfxActivate(void* arg);       // 0x01036590
 
     // AutoRefCount<EA::Swarm::cIVisualEffect> galaxy effects
     void* mpGalaxyCrossfadeEffect;                     // +0x1c
@@ -1692,7 +1692,7 @@ void cSPSpaceGfx::FUN_010364b0()
 }
 
 // @ 0x01036590
-void cSPSpaceGfx::FUN_01036590(void* arg)
+void cSPSpaceGfx::PlanetGfxActivate(void* arg)
 {
     if (arg == 0)
         return;

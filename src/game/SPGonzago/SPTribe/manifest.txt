@@ -35,10 +35,10 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?SetStimuli@cTribe@@QAEXHHMPAX@Z  00c8f470  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f540@cTribe@@QAEXPAVcSPVector3_s00c8_ec60@@MHPAXM1@Z  00c8f540  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?GetToolOfType@cTribe@@QAEPAVcTool@@H@Z  00c8f6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f730@cTribe@@QAE_NH@Z  00c8f730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?HasTool@cTribe@@QAE_NH@Z  00c8f730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?ResetDefaultToolPlacement@cTribe@@QAEXH@Z  00c8f770  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8fa60@cTribe@@QAE_NXZ  00c8fa60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8fb50@cTribe@@QAEXXZ  00c8fb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?CheatMotives@cTribe@@QAEXXZ  00c8fb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?UpdateRoboTribeness@cTribe_s00c8_fbb0@SP@@QAEXXZ  00c8fbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8fc50@cTribe_s00c8_fbb0@SP@@QAEX_N@Z  00c8fc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?GetCenter@cTribe_s00c8_fbb0@SP@@QAEPAUtVec3@2@PAU32@@Z  00c8fcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

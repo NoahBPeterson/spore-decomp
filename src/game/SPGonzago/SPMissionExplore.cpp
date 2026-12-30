@@ -212,7 +212,7 @@ void FUN_00acdff0(Owner*, Src*);                      // 0x00acdff0
 extern "C" void FUN_00b1e500();                       // 0x00b1e500
 extern char g_cityNounTypeId[];                       // 0x018c43e8
 struct cPlanet_s00c8_30f0 { int GetTechLevel(); };                  // 0x00c70e00
-struct PlanetCls { bool FUN_00c73250(); };                          // 0x00c73250
+struct PlanetCls { bool Explored(); };                          // 0x00c73250
 extern "C" float* Normalize3(float*, const float*) throw(...);      // 0x006e6df0
 extern "C" char g_13f09b4[];                          // 0x013f09b4 allocation name
 extern "C" char const kEastlAllocFile[];              // 0x013ebb38
@@ -635,7 +635,7 @@ struct cCity_s00c50f00 {
 
 struct cPlanet_s00c50f00 {
     __forceinline int  UnkC70e00() { return ((cPlanet_s00c8_30f0*)this)->GetTechLevel(); }
-    __forceinline bool HasCommContextFlag() { return ((PlanetCls*)this)->FUN_00c73250(); }
+    __forceinline bool HasCommContextFlag() { return ((PlanetCls*)this)->Explored(); }
 };
 struct cPlanetRecord_s00c50f00 { bool UnkBB9d40(); };
 

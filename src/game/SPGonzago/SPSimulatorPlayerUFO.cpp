@@ -156,7 +156,7 @@ namespace SP { void* GetActivePlanet(); }                                       
 struct tHost_s0101_7000 { void FUN_01017000(); };                                              // SPGonzago/SmallFunctions.cpp
 struct cSPCameraControllerSolarSystem {                                                        // SPGonzago/SPSolarSystemCameraController.cpp
     void FUN_010170e0();
-    void FUN_010171b0(float f);
+    void PitchRotation(float f);
     unsigned int FUN_01017260();
     void FUN_01017270(char b);
 };
@@ -3049,7 +3049,7 @@ void cSPSimulatorPlayerUFO_s00ffe860::UpdateUfoKeys(uint32_t deltaMS)
         float maxRot = 1.0f;
         SP::GetFloatProperty((const SP::cPropertyList*)mpCameraPropList, 0x195a067, maxRot);
         float rotSpeed = Lerp_s00ffe860(minRot, maxRot, t) * 0.05235988f;
-        ((cSPCameraControllerSolarSystem*)planetCam)->FUN_010171b0(-(rotSpeed * dtSec));
+        ((cSPCameraControllerSolarSystem*)planetCam)->PitchRotation(-(rotSpeed * dtSec));
     }
     if (GameInputManager_s00ffe860()->IsTriggered(8)) {
         float minRot = 1.0f;
@@ -3057,7 +3057,7 @@ void cSPSimulatorPlayerUFO_s00ffe860::UpdateUfoKeys(uint32_t deltaMS)
         float maxRot = 1.0f;
         SP::GetFloatProperty((const SP::cPropertyList*)mpCameraPropList, 0x195a067, maxRot);
         float rotSpeed = Lerp_s00ffe860(minRot, maxRot, t) * 0.05235988f;
-        ((cSPCameraControllerSolarSystem*)planetCam)->FUN_010171b0(rotSpeed * dtSec);
+        ((cSPCameraControllerSolarSystem*)planetCam)->PitchRotation(rotSpeed * dtSec);
     }
 }
 } // namespace SP
@@ -3560,7 +3560,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::ShowAmountEffect(bool gained, int amount)
 struct ResourceKey;
 struct Obj4c;
 struct PlanetData;
-struct cPlanet_s00c8_30f0 { int FUN_00c70fd0(int); };             // 0x00c70fd0, SpiceToPickup
+struct cPlanet_s00c8_30f0 { int SpiceToPickup(int); };             // 0x00c70fd0, SpiceToPickup
 struct cPlanetEco { struct Key* GetCommodityKey(); };             // 0x00b8dad0
 struct cSpaceEconomyTuning_s0102_ff00 { int GetMaxCargo(); };     // 0x0102ff00
 extern "C" bool FUN_0102adf0(Obj4c*) throw(...);                  // 0x0102adf0
@@ -3636,7 +3636,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
 
     SpiceCargo::Inventory* const inventory = (SpiceCargo::Inventory*)((SP::cSPSimulatorSpaceGame*)SP_SpaceGameGet())->GetPlayerInventory();
     const CommodityKey spice = *(const CommodityKey*)((cPlanetEco*)record)->GetCommodityKey();
-    int amount = ((cPlanet_s00c8_30f0*)planet)->FUN_00c70fd0(0);
+    int amount = ((cPlanet_s00c8_30f0*)planet)->SpiceToPickup(0);
     const int index = inventory->FindItem(4, &spice);
     if (index != -1) {
         Item* const item = inventory->GetItem(index);
@@ -3652,7 +3652,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
         return;
     }
 
-    const int taken = ((cPlanet_s00c8_30f0*)planet)->FUN_00c70fd0(amount);
+    const int taken = ((cPlanet_s00c8_30f0*)planet)->SpiceToPickup(amount);
     if (taken > 0) {
         if (((SP::cSPTimer*)SP::GetMissionManager())->IsRunning())
             FUN_01041c50((int)"SPG_FirstSpicePickup", (void*)0x338e034e, 1);

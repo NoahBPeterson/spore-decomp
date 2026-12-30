@@ -74,11 +74,11 @@ class cPlanetModel_s00b7_ea80 { public: float GetRadiusAt(unsigned int dir); }; 
 struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int n, int a); };                     // 0x00b93c60
 extern "C" void __stdcall FUN_00afa150(void* first, void* last);                  // 0x00afa150
 // definitions elsewhere that the stand-ins below forward to
-struct City_s00bd_7d00 { float FUN_00bd7d00(); };                               // 0x00bd7d00
+struct City_s00bd_7d00 { float GetHappiness(); };                               // 0x00bd7d00
 class ActionCircle_s00d9_3fd0;
 struct City_s00bd_7f50 { ActionCircle_s00d9_3fd0* GetActions(); };              // 0x00bd7f50
 struct City_s00bd_8120 { int GetCreatureCount(); };                             // 0x00bd8120
-struct City_s00bd_8130 { int* FUN_00bd8130(); };                                // 0x00bd8130
+struct City_s00bd_8130 { int* GetCivicObject(); };                                // 0x00bd8130
 struct City_s00bd_8d60 { int FUN_00bd8d60(int i); };                            // 0x00bd8d60
 struct cCity;
 int __fastcall FUN_00bd8240(cCity* city, void* edx);                            // 0x00bd8240
@@ -103,7 +103,7 @@ struct cSPCreatureBase_s00c1_2310 { unsigned int InterruptAnimation(unsigned int
 class cSpeciesProfile_s00c2_2010;
 struct cSPCreatureBase_s00c2_2010 { void FUN_00c222f0(cSpeciesProfile_s00c2_2010* profile); };   // 0x00c222f0
 struct CCitizen_s00c2_27a0 { void UpdateEntry(int entry); };                    // 0x00c227a0
-struct cSPCreatureBase { void FUN_00c227c0(); };                                // 0x00c227c0
+struct cSPCreatureBase { void ResetGateIndex(); };                                // 0x00c227c0
 struct CStage_s00c2_32b0 { bool hasA(); };                                      // 0x00c232b0
 struct Citizen_s00c2_32c0 { bool IsValidTarget_c232c0(); };                     // 0x00c232c0
 struct cCreatureCitizen { void* GiveOrder(void* order, void* target, void* params); };   // 0x00c275b0
@@ -663,7 +663,7 @@ struct CityVisCity {
     uint8_t   mbPending648;                     // +0x648
 };
 struct CityVis {
-    void FUN_00d590b0(int eventKind, Vector3* center, float radius);   // 0x00d590b0
+    void QuickReaction(int eventKind, Vector3* center, float radius);   // 0x00d590b0
     __forceinline void FUN_00d60f00(void* city);   // 0x00d60f00 (Viz_s00d6_0ce0::SetCity)
     void FUN_00d57a60(void* v);                 // 0x00d57a60
     __forceinline void FUN_00d61880();             // 0x00d61880 (Viz_s00d6_0ce0::LayoutChanged)
@@ -1020,7 +1020,7 @@ struct cCityVisualizer {
     u8    pad_bd4[0xc24 - 0xbd4];
     VignetteSlot* mpVignetteSlots;                         // +0xc24 (mVignetteCircle.mSlots)
     // methods
-    char  FUN_00d5c470(void* a, void* b);
+    char  AuditionForVignette(void* a, void* b);
     void  FUN_00d5c580(void* citizen);
     void  FUN_00d5c620(void* vec, int count);
     void  FUN_00d5c720();
@@ -1029,7 +1029,7 @@ struct cCityVisualizer {
     void  UpdateAnimals();                                 // 0x00d58ea0
     void  AddNearbySentient(CCitizen* pSentient);          // 0x00d5ccf0
     void  AddAnimal(CCitizen* pAnimal);                    // 0x00d5f780
-    void  FUN_00d590b0(int nReaction, const Vector3* pPoint, float fRadius);   // 0x00d590b0 (QuickReaction)
+    void  QuickReaction(int nReaction, const Vector3* pPoint, float fRadius);   // 0x00d590b0 (QuickReaction)
     void  StartSpecialVignette(uint vignette_id, CCitizen* pSpecialActor);     // 0x00d5f4d0
     // external member callees
     void  FUN_00d57f80(VignetteInstance* pInstance);       // 0x00d57f80 (StopVignetteInstance)
@@ -5626,7 +5626,7 @@ struct CCitizen : CCitizenNoun, CBehaviorOwner /* +0x58 */, CCitizenMotion /* +0
     __forceinline void FUN_00c222f0(void* prof) { ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c222f0((cSpeciesProfile_s00c2_2010*)prof); }   // 0x00c222f0
     __forceinline void FUN_00c12310(uint nAnimation, int nTarget, int nArg) { ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(nAnimation, nTarget, (char)nArg); }   // 0x00c12310 (InterruptAnimation)
     __forceinline void UpdateEntry(int nEntry) { ((CCitizen_s00c2_27a0*)this)->UpdateEntry(nEntry); }                // 0x00c227a0
-    __forceinline void ClearEntry() { ((cSPCreatureBase*)this)->FUN_00c227c0(); }                           // 0x00c227c0
+    __forceinline void ClearEntry() { ((cSPCreatureBase*)this)->ResetGateIndex(); }                           // 0x00c227c0
 };
 struct CTribe {
     char mPad000[0x390];
@@ -5904,7 +5904,7 @@ struct City_s00d5_b0c0 {
     PV2 PV                                           // 0x60..0x68
     virtual cCityWalls* GetWalls();                  // 0x6c
     bool  FUN_00bd7df0();                            // 0x00bd7df0
-    __forceinline float FUN_00bd7d00() { return ((City_s00bd_7d00*)this)->FUN_00bd7d00(); }                            // 0x00bd7d00
+    __forceinline float GetHappiness() { return ((City_s00bd_7d00*)this)->GetHappiness(); }                            // 0x00bd7d00
     __forceinline bool FUN_00c004c0(int i) { return ((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(this, i); }                         // 0x00c004c0
     __forceinline bool  FUN_00bd8f30() { return ((bool (__fastcall*)(cCity*))&::FUN_00bd8f30)((cCity*)this); }                            // 0x00bd8f30
     __forceinline void* FUN_00bd8d60(int i) { return (void*)((City_s00bd_8d60*)this)->FUN_00bd8d60(i); }                       // 0x00bd8d60
@@ -5930,7 +5930,7 @@ extern u32 g_tab01583e6c[];                          // 0x01583e6c
 struct Viz_s00d5_b0c0 {
     void UpdateBackgroundNoise();                    // 0x00d5b0c0
     int  FUN_00d5b6c0();                             // 0x00d5b6c0
-    void FUN_00d5b8d0();                             // 0x00d5b8d0
+    void ReleaseGateCitizens();                             // 0x00d5b8d0
     void FUN_00d5b9f0();                             // 0x00d5b9f0
 
     // The member names are inferred.
@@ -6436,7 +6436,7 @@ struct SimA;
 struct SimB_s00d6_0ce0 { __forceinline void FUN_00bc5040(u32 id) { ((Reg_s00bc_4730*)this)->resetByKey(id); } };   // ret 4
 void  FUN_00bc8fa0(const void* p);                      // cdecl, one arg
 struct HostB { __forceinline void FUN_00bcb3d0() { ((cVarListEditor*)this)->Reset(); } };                  // 0x00bcb3d0
-struct Creature_s00d6_0ce0 { __forceinline void FUN_00c227c0() { ((cSPCreatureBase*)this)->FUN_00c227c0(); } };               // 0x00c227c0
+struct Creature_s00d6_0ce0 { __forceinline void ResetGateIndex() { ((cSPCreatureBase*)this)->ResetGateIndex(); } };               // 0x00c227c0
 struct SoundHandleList;
 void  StopAndClearSoundList(void* list);                // 0x00d5adf0 cdecl
 namespace SP { void StopAndClearSoundList(SoundHandleList* handles); }  // 0x00d5adf0
@@ -6477,10 +6477,10 @@ struct PtrVec_s00d6_0ce0 {
 };
 struct City_s00d6_0ce0 {
     __forceinline int GetCreatureCount() { return ((City_s00bd_8120*)this)->GetCreatureCount(); }       // 0x00bd8120
-    __forceinline float FUN_00bd7d00() { return ((City_s00bd_7d00*)this)->FUN_00bd7d00(); }           // 0x00bd7d00
+    __forceinline float GetHappiness() { return ((City_s00bd_7d00*)this)->GetHappiness(); }           // 0x00bd7d00
     __forceinline void FUN_00bd9e80(int i) { ((cCity*)this)->GetCultureTarget(i); }      // ret 4
     __forceinline u32 GetMembers() { return (u32)((City_s00c8_e810*)this)->GetMembers(); }             // 0x00c8e810 (as cTribe)
-    __forceinline u32 FUN_00bd8130() { return (u32)((City_s00bd_8130*)this)->FUN_00bd8130(); }           // 0x00bd8130
+    __forceinline u32 GetCivicObject() { return (u32)((City_s00bd_8130*)this)->GetCivicObject(); }           // 0x00bd8130
     SP::cActionCircle* FUN_00bd7f40();  // 0x00bd7f40 (returns this+0x3ec)
     Vector3* FUN_00bd9480(Vector3* out);// 0x00bd9480 (ret 4)
     void  FUN_00bd7f70(Vector3* center, float* radius);  // 0x00bd7f70 (ret 8)
@@ -6544,7 +6544,7 @@ struct Viz_s00d6_0ce0 {
 
     void FUN_00d57940(void* x);                 // ret 4
     void StopVignetteInstance(VigInfo* v);      // 0x00d57f80
-    void FUN_00d5b8d0();  // 0x00d5b8d0
+    void ReleaseGateCitizens();  // 0x00d5b8d0
     __forceinline void FUN_00d5bfa0(int a) { ((cCityVisualizer*)this)->FUN_00d5bfa0((char)a); }
     __forceinline void FUN_00d5c8c0() { ((cCityVisualizer*)this)->FUN_00d5c8c0(); }
     void UpdateSlotCircles();                   // 0x00d60ce0
@@ -8364,7 +8364,7 @@ __declspec(noinline) void cCityVisualizer::UpdateAnimals()
 
 float g_c0x13eb8a0 = 0.25f;   // 0x013eb8a0 priority of the stimulus
 // @ 0x00d590b0
-void CityVis::FUN_00d590b0(int eventKind, Vector3* center, float radius)
+void CityVis::QuickReaction(int eventKind, Vector3* center, float radius)
 {
     CityVis* self = this;
     struct Rng { void** b; void** e; } r = { self->mpVecA64, self->mpVecA68 };
@@ -8547,7 +8547,7 @@ void __fastcall FUN_00d59520(CityVis* self, void* edx, Vector3* pos)
         float dz = p->z - pos->z;
         float d = sqrtf(dy * dy + (dx * dx + dz * dz));
         if (d < gConst77FBC)
-            self->FUN_00d590b0(0, pos, d);
+            self->QuickReaction(0, pos, d);
     }
 }
 
@@ -9549,12 +9549,12 @@ __declspec(noinline) void Viz_s00d5_b0c0::UpdateBackgroundNoise()
 
     if (self->mpCity->FUN_00bd7df0())
         noise = 2;
-    if (self->mpCity->FUN_00bd7d00() > self->mHappyThreshold)
+    if (self->mpCity->GetHappiness() > self->mHappyThreshold)
         noise = 3;
 
     if (self->mTimedNoise < 8) {
-        const float change = ((City_s00bd_7d00*)self->mpCity)->FUN_00bd7d00() - self->mCachedHappiness;
-        self->mCachedHappiness = self->mpCity->FUN_00bd7d00();
+        const float change = ((City_s00bd_7d00*)self->mpCity)->GetHappiness() - self->mCachedHappiness;
+        self->mCachedHappiness = self->mpCity->GetHappiness();
         if (change > 2.0f)
             self->SetTimedNoise(5, 3000);
         else if (change < -2.0f)
@@ -9718,7 +9718,7 @@ int Viz_s00d5_b0c0::FUN_00d5b6c0()
     }
 
     IndexList_00d5b6c0 suitable;
-    const float happiness = self->mpCity->FUN_00bd7d00();
+    const float happiness = self->mpCity->GetHappiness();
     const int specialty = ((cCityVehicles*)self->mpCity)->FUN_00bd81d0() + 1;
     Vector3 center;
     cCity_s00bd_91e0* const centered = (cCity_s00bd_91e0*)self->mpCity;
@@ -9784,7 +9784,7 @@ struct Stage_s00d5b8d0 {
     bool mbStaged;
 };
 // @ 0x00d5b8d0
-__declspec(noinline) void Viz_s00d5_b0c0::FUN_00d5b8d0()
+__declspec(noinline) void Viz_s00d5_b0c0::ReleaseGateCitizens()
 {
     Stage_s00d5b8d0* self = (Stage_s00d5b8d0*)this;
     if (!self->mbStaged)
@@ -9804,7 +9804,7 @@ __declspec(noinline) void Viz_s00d5_b0c0::FUN_00d5b8d0()
                 FUN_00c0d3a0(o);                 // 0x00c0d3a0
                 ((HostB*)F<void*>(o, 0xb4c))->FUN_00bcb3d0();    // 0x00bcb3d0
                 ((VO*)SP::CastingManager())->FUN_00accf80(o);      // 0x00b3d480, 0x00accf80
-                ((Creature_s00d6_0ce0*)o)->FUN_00c227c0();       // 0x00c227c0
+                ((Creature_s00d6_0ce0*)o)->ResetGateIndex();       // 0x00c227c0
             }
             self->mSlots[i].mFlag00 = 0;
             self->mObjects[i].clear();
@@ -9896,7 +9896,7 @@ T* UninitializedCopyBackward(const T* first, const T* last, T* outEnd)
 __forceinline void Viz::UpdateBackgroundNoise() { ((Viz_s00d5_b0c0*)this)->UpdateBackgroundNoise(); }
 __forceinline void CityVis::FUN_00d60f00(void* city) { ((Viz_s00d6_0ce0*)this)->SetCity((City_s00d6_0ce0*)city); }
 __forceinline void CityVis::FUN_00d61880() { ((Viz_s00d6_0ce0*)this)->LayoutChanged(); }
-__forceinline void Viz_s00d6_0ce0::FUN_00d5b8d0() { ((Viz_s00d5_b0c0*)this)->FUN_00d5b8d0(); }
+__forceinline void Viz_s00d6_0ce0::ReleaseGateCitizens() { ((Viz_s00d5_b0c0*)this)->ReleaseGateCitizens(); }
 
 template tSlot_s00d5_b0c0* UninitializedCopy<tSlot_s00d5_b0c0>(const tSlot_s00d5_b0c0*, const tSlot_s00d5_b0c0*, tSlot_s00d5_b0c0*);
 
@@ -10068,7 +10068,7 @@ struct ElementVec_s00d5c470 {
     Element_s00d5c470& operator[](int n) { return mpBegin[n]; }
 };
 // @ 0x00d5c470
-char cCityVisualizer::FUN_00d5c470(void* a, void* b)
+char cCityVisualizer::AuditionForVignette(void* a, void* b)
 {
     char flag = mCity->m2a0;
     ElementVec_s00d5c470& elements = *(ElementVec_s00d5c470*)&mElemBegin;
@@ -10387,7 +10387,7 @@ void cCityVisualizer::AddNearbySentient(CCitizen* pSentient)
         pSentient->SetState(nPoliticalID);
         pSentient->mnState = nPoliticalID;
         pSentient->mpGrid->mRange.SetRange(0x1000, 0, 10.0f, 0);
-        FUN_00d590b0(0, pSentient->GetPosition(), 12.0f);
+        QuickReaction(0, pSentient->GetPosition(), 12.0f);
         return;
     }
 
@@ -10416,10 +10416,10 @@ void cCityVisualizer::AddNearbySentient(CCitizen* pSentient)
 
     if (bAngry) {
         pSentient->mpGrid->mnField5fc |= 0x80000;
-        FUN_00d590b0(2, pSentient->GetPosition(), 12.0f);
+        QuickReaction(2, pSentient->GetPosition(), 12.0f);
     } else {
         pSentient->mpGrid->mnField5fc |= 0x40000;
-        FUN_00d590b0(0, pSentient->GetPosition(), 12.0f);
+        QuickReaction(0, pSentient->GetPosition(), 12.0f);
     }
 }
 
@@ -11597,7 +11597,7 @@ void cCityVisualizer::AddAnimal(CCitizen* pAnimal)
     int nReaction = 0;
     if (FUN_00c0b780((CB*)pAnimal) && !pAnimal->FUN_00c0b7a0())
         nReaction = 2;
-    FUN_00d590b0(nReaction, pMotion->GetPosition(), 12.0f);
+    QuickReaction(nReaction, pMotion->GetPosition(), 12.0f);
 }
 
 // @ 0x00d5fb60
@@ -12062,10 +12062,10 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
                 FUN_00c0d3a0(c);
                 ((HostB*)F<void*>(c, 0xb4c))->FUN_00bcb3d0();
                 ((VO*)SP::CastingManager())->FUN_00accf80(c);
-                ((Creature_s00d6_0ce0*)c)->FUN_00c227c0();
+                ((Creature_s00d6_0ce0*)c)->ResetGateIndex();
             }
             ClearRefs((SpVec<IRef*>*)((char*)this + 0xac8));
-            FUN_00d5b8d0();
+            ReleaseGateCitizens();
             ClearRefs((SpVec<IRef*>*)((char*)this + 0x364));
             ClearRefs((SpVec<IRef*>*)((char*)this + 0x378));
 
@@ -12155,11 +12155,11 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
 
     City_s00d6_0ce0* c = F<City_s00d6_0ce0*>(this, 0xaf0);
     u32 want = c->GetCreatureCount();
-    F<float>(this, 0xb58) = F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd7d00();
+    F<float>(this, 0xb58) = F<City_s00d6_0ce0*>(this, 0xaf0)->GetHappiness();
     ((cSPTimer*)((char*)this + 0xb28))->Restart();
     F<u32>(this, 0xb20) = 0;
     ((CountVec*)((char*)this + 0x364))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->GetMembers());
-    ((CountVec*)((char*)this + 0x378))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd8130());
+    ((CountVec*)((char*)this + 0x378))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->GetCivicObject());
     FUN_00d5bfa0(1);
     F<u32>(this, 0xa28) = 0;
     F<u32>(this, 0xa30) = 0;
@@ -12253,7 +12253,7 @@ __declspec(noinline) void Viz_s00d6_0ce0::LayoutChanged()
 
     int slotCount = 4;
     const AutoRefVector<SP::cBuilding>& buildings = *(const AutoRefVector<SP::cBuilding>*)mpCity->GetMembers();
-    const AutoRefVector<CivicObject>& civicObjects = *(const AutoRefVector<CivicObject>*)mpCity->FUN_00bd8130();
+    const AutoRefVector<CivicObject>& civicObjects = *(const AutoRefVector<CivicObject>*)mpCity->GetCivicObject();
 
     for (RefRange<SP::cBuilding> range(buildings); range.mpCurrent != range.mpEnd; ++range.mpCurrent) {
         if (!mCachedBuildings.Contains(*range.mpCurrent)) {

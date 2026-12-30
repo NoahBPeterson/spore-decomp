@@ -1606,7 +1606,7 @@ struct cPlanet_s00c8_30f0 {                                           // SP::cPl
     virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
     virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
     virtual int Release();                                            // slot 48
-    void FUN_00c70bc0(int v);                                         // 0x00c70bc0, SetNumDefenderUFOs
+    void SetNumDefenderUFOs(int v);                                         // 0x00c70bc0, SetNumDefenderUFOs
 };
 struct cPlanetHolder {
     cPlanet_s00c8_30f0* mpObject;
@@ -1638,7 +1638,7 @@ void UpdatePosseMembers(void* pStar)
                     StartExitSequence(ufo);
             }
         }
-        planet.mpObject->FUN_00c70bc0(0);
+        planet.mpObject->SetNumDefenderUFOs(0);
     }
 }
 namespace Simulator { struct tGameDataVectorT; }

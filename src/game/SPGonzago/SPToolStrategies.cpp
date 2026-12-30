@@ -255,7 +255,7 @@ struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     unsigned char FUN_0104c010();  // 0x0104c010
     unsigned char FUN_0104cdb0(cIface* target);  // 0x0104cdb0
     double GetMaxRange();  // 0x0104be30
-    void FUN_0104cc00(int);  // 0x0104cc00
+    void DecrementCurrentAmmoCount(int);  // 0x0104cc00
     bool NeedsCharges();  // 0x0104e320
     bool IsInContext();  // 0x0104cb70
 }; }
@@ -6981,7 +6981,7 @@ bool cGetOutOfUFOToolStrategy_0105b240::DoToolAction(Strategy* self, void* a2, i
 {
     if (OnHit(self, a2, a3, 0)) {
         if (((::ToolInst_s0104_cbc0*)self)->HasFlag()) {
-            ((SP::cSPSpaceToolData_s0104_bcc0*)self)->FUN_0104cc00(-1);
+            ((SP::cSPSpaceToolData_s0104_bcc0*)self)->DecrementCurrentAmmoCount(-1);
             if (((::cTool_s00a0_2d30*)self)->GetStackCount() <= 0) {
                 void* taken;
                 int handle = ((Game*)SpaceGameGet())->GetPlayerInventory()->Find(self->f14, (int)self->GetKey());
