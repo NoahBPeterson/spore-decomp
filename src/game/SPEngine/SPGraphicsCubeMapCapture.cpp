@@ -37,7 +37,6 @@ struct cViewer {
     cViewer* UpdateTransforms(float* p);
 };
 extern "C" double sqrt(double);
-extern "C" void AddColourSample(float* colour, int n, float* dir, void* dst);
 // ---- items of slice s006e2b50 end
 
 // ---- items of slice s006e3100 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -290,79 +289,72 @@ Matrix44& Matrix44::Set(const AxisVec& x, const AxisVec& y, const AxisVec& z, co
 }
 
 // @ 0x006e2b50
+// Projects one face of an RGBA cube map onto five bands of spherical harmonics, brighter within one unit of
+// (px, py, pz).
+void SP_AddColourSample(float* colour, int bands, float* dir, float* shOut);   // 0x007948d0
+inline rw::math::vpu::Vector4::Vector4() {}
 namespace SP {
+static __forceinline __m128 SplatLanes(float f) { return _mm_set_ps(f, f, f, f); }
+static __forceinline __m128 SplatLane(float f) { return _mm_set1_ps(f); }
+static __forceinline __m128 WithLane(__m128 v, __m128 source, int lane, int sourceLane) { v.m128_f32[lane] = source.m128_f32[sourceLane]; return v; }
+static __forceinline void SetX(rw::math::vpu::Vector4& v, float f) { v.mV = WithLane(v.mV, SplatLanes(f), 0, 0); }
+static __forceinline void SetY(rw::math::vpu::Vector4& v, float f) { v.mV = WithLane(v.mV, SplatLanes(f), 1, 0); }
+static __forceinline void SetZ(rw::math::vpu::Vector4& v, float f) { v.mV = WithLane(v.mV, SplatLanes(f), 2, 0); }
+static __forceinline void SetW(rw::math::vpu::Vector4& v, float f) { v.mV = WithLane(v.mV, SplatLanes(f), 3, 0); }
+
 void PrefilterCube(rw::math::vpu::Vector4 * dst, int size, int face, unsigned char const * pixels, float px, float py, float pz, bool flag)
 {
-    int pixels_v = (int)pixels;
-    int y = 0;
-    if (0 < size) {
-        float half = (float)size * 0.5f;
-        byte* row = (byte*)(pixels_v + 2);
-        do {
-            float fy = ((float)y - half) / half;
-            float fy2 = fy * fy;
-            int x = 0;
-            byte* p = row;
-            do {
-                float fx = ((float)x - half) / half;
-                float fx2 = fx * fx;
-                float base = fx2 + fy2 + 1.0f;
-                // The original writes the direction only for faces 0..5; any other face reads
-                // the untouched stack slots (undefined in C, 0xCC under the harness).
-                float dir[4];
-                if (face == 0 || face == 2) {
-                    float n = (float)(1.0 / sqrt((double)base));
-                    dir[1] = n;
-                    dir[0] = n * fy;
-                    dir[2] = n * fx;
-                    if (face == 2) { dir[1] = -dir[1]; dir[0] = -dir[0]; }
-                } else if (face == 1 || face == 3) {
-                    float n = (float)(1.0 / sqrt((double)base));
-                    dir[0] = n;
-                    dir[1] = -(n * fy);
-                    dir[2] = n * fx;
-                    if (face == 3) { dir[0] = -dir[0]; dir[1] = -dir[1]; }
-                } else if (face == 4 || face == 5) {
-                    float n = (float)(1.0 / sqrt((double)base));
-                    dir[0] = n * fy;
-                    dir[1] = -(n * fx);
-                    dir[2] = n;
-                    if (face == 5) { dir[0] = -dir[0]; dir[1] = -dir[1]; }
+    float dirX, dirY, dirZ;
+    rw::math::vpu::Vector4 colour;
+    for (int y = 0; y < size; ++y) {
+        const float v = ((float)y - (float)size * 0.5f) / ((float)size * 0.5f);
+        const float v2 = v * v;
+        for (int x = 0; x < size; ++x) {
+            const float u = ((float)x - (float)size * 0.5f) / ((float)size * 0.5f);
+            const float u2 = u * u;
+            if (face == 0 || face == 2) {
+                dirX = (dirY = 1.0f / sqrtf(u2 + v2 + 1.0f)) * v;
+                dirZ = dirY * u;
+                if (face == 2) { dirY = -dirY; dirX = -dirX; }
+            }
+            if (face == 1 || face == 3) {
+                dirY = -((dirX = 1.0f / sqrtf(u2 + v2 + 1.0f)) * v);
+                dirZ = dirX * u;
+                if (face == 3) { dirX = -dirX; dirY = -dirY; }
+            }
+            if (face == 4 || face == 5) {
+                dirX = (dirZ = 1.0f / sqrtf(u2 + v2 + 1.0f)) * v;
+                dirY = -(dirZ * u);
+                if (face == 5) { dirZ = -dirZ; dirY = -dirY; }
+            }
+            const unsigned char* texel = pixels + y * size + x;
+            const float x2 = dirX * dirX, y2 = dirY * dirY;
+            const float weight = 4.0f / ((x2 + y2 + 1.0f) * (x2 + y2 + 1.0f) / sqrtf(x2 + y2 + 1.0f) * (float)(size * size));
+            SetZ(colour, texel[0] / 255.0f);
+            SetY(colour, texel[1] / 255.0f);
+            SetX(colour, texel[2] / 255.0f);
+            SetW(colour, texel[3] / 255.0f);
+            if (flag) {
+                const float dx = fabsf(dirX - px), dy = fabsf(dirY - py), dz = fabsf(dirZ - pz);
+                float distance = sqrtf(dx * dx + dy * dy + dz * dz);
+                if (distance < 1.0f) {
+                    const float amount = 1.0f - distance;
+                    const __m128 boost = _mm_load1_ps(&amount);
+                    rw::math::vpu::Vector4 brightened;
+                    brightened.mV = colour.mV;
+                    brightened.mV = WithLane(brightened.mV, _mm_add_ps(SplatLane(colour.mV.m128_f32[0]), boost), 0, 0);
+                    brightened.mV = WithLane(brightened.mV, _mm_add_ps(SplatLane(colour.mV.m128_f32[1]), boost), 1, 1);
+                    brightened.mV = WithLane(brightened.mV, _mm_add_ps(SplatLane(colour.mV.m128_f32[2]), boost), 2, 2);
+                    colour.mV = brightened.mV;
                 }
-                float n0 = dir[1];
-                float n1 = dir[0];
-                float n2 = dir[2];
-                float len3 = (n0 * n0 + n1 * n1) + 1.0f;
-                float c2 = (float)p[-2] * 0.003921569f;
-                float c1 = (float)p[-1] * 0.003921569f;
-                float c0 = (float)*p * 0.003921569f;
-                float ca = (float)p[1] * 0.003921569f;
-                float wt = 4.0f / (((len3 * len3) / (float)sqrt((double)len3)) *
-                                   (float)(size * size));
-                if (flag != '\0') {
-                    float dx = n1 - px, dy = n2 - py, dz = n0 - pz;
-                    float d = (float)sqrt((double)(dx * dx + (dy * dy + dz * dz)));
-                    if (d < 1.0f) {
-                        float t = 1.0f - d;
-                        c0 = c0 + t;
-                        c1 = c1 + t;
-                        c2 = c2 + t;
-                        ca = ca + t;
-                    }
-                }
-                float colour[5];
-                colour[0] = wt * c0;
-                colour[1] = wt * c1;
-                colour[2] = wt * c2;
-                colour[3] = wt * ca;
-                colour[4] = 0.0f;
-                AddColourSample(colour, 5, dir, dst);
-                x = x + 1;
-                p = p + 1;
-            } while (x < size);
-            row = row + size;
-            y = y + 1;
-        } while (y < size);
+            }
+            colour.mV = _mm_mul_ps(SplatLane(weight), colour.mV);
+            Vector3 dir;
+            dir.x = dirX;
+            dir.y = dirY;
+            dir.z = dirZ;
+            SP_AddColourSample(colour.mV.m128_f32, 5, &dir.x, (float*)dst);
+        }
     }
 }
 }  // namespace SP
