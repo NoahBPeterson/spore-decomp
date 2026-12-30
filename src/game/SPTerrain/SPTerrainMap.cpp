@@ -535,10 +535,6 @@ static inline cTerrainMap<uint32_t>* MapAsU32(cTerrainMapSet* set, SP::tMapType 
 }
 
 // ---- Terrain query and effect sampler helpers ----
-struct cCubeImage : public cTerrainMapBase {
-    float SampleBilinear(const cCubeMapCoord* uv);                  // 0x00f8de70
-};
-
 static inline cCubeImage* MapAsCubeImage(cTerrainMapSet* set, SP::tMapType slot)
 {
     return static_cast<cCubeImage*>(set->mMaps[slot].get());

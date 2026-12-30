@@ -109,4 +109,13 @@ public:
 };
 }  // namespace SP
 
+// A cube map of one byte per texel: the control map, the ambient map ...
+struct cCubeImage : public SP::cTerrainMapBase {
+    int GetTexelIndex(const SP::cCubeMapIndex& c);
+    uint8_t GetTexel(int faceRow, const SP::cCubeMapIndex& c);
+    float SampleBilinear(const SP::cCubeMapCoord* uv);              // 0x00f8de70
+
+    eastl::TerrainVector<uint8_t, allocator_128> mMapData;          // +0x10
+};
+
 #endif  // GAME_SPTERRAIN_CTERRAINMAP_H
