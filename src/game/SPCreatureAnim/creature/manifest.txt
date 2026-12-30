@@ -153,4 +153,5 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b6b10@@YAXPAUVector3@@0PBUcPartOwner@@@Z  009b6b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Clear@creature_instance_data@nSPCreatureAnim@@QAEX_N@Z  009c4d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8760@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXM@Z  009b8760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009be260@@YAXPAUcreature_instance_data@nSPCreatureAnim@@@Z  009be260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?UpdateGoalSpring@creature_instance_data_s009b_a4c0@nSPCreatureAnim@@QAEXPAUgoal_state@2@HMMM@Z  009ba990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2491,61 +2491,25 @@ void InitWiggleSpatialInfo(creature_anim* anim, wiggle_data* w);  // 0x009ba590
 // ---- items of slice s009bb360 end
 
 // ---- items of slice s009be260 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct AnimDesc {                       // *slot : creature animation descriptor
-    uint32_t pad0[0x10c / 4];           // 0x00..0x10b
-    float scaleX, scaleY, scaleZ;       // 0x10c..0x114
-    Vector4 tint;                            // 0x118..0x127
+// The rest pose of a body and the pose it is in (retail layout; nSPCreatureAnim::creature_body_static_data and
+// creature_body_instance_data still have the development build's).
+struct BodyRestPose {
+    uint32_t pad0[0x10c / 4];
+    checkerlib::vector_3 rest_center;           // 0x10c
+    checkerlib::vector_4 rest_orientation;      // 0x118
 };
-struct BoneSlot {                       // 700 bytes
-    AnimDesc* desc;                     // 0x00
-    uint32_t pad04[3];                  // 0x04..0x0f
-    RwVector3 pos;                             // 0x10
-    Vector4 tint;                            // 0x1c
-    RwVector3 zero;                            // 0x2c
-    uint8_t flag38;                     // 0x38
-    uint8_t pad39[3];
-    RwVector3 pos2;                            // 0x3c
+struct BodyPose {                       // 700 bytes
+    const BodyRestPose* static_data;            // 0x00
+    uint32_t pad04[3];
+    checkerlib::vector_3 center;                // 0x10
+    checkerlib::vector_4 orientation;           // 0x1c
+    checkerlib::vector_3 velocity;              // 0x2c
+    bool floored;                               // 0x38
+    checkerlib::vector_3 smoothed_center;       // 0x3c
     uint8_t pad48[0x2bc - 0x48];
 };
-struct CreatureAnim {
-    uint32_t pad00[6];                  // 0x00..0x17
-    RwVector3 a18;                             // 0x18
-    RwVector3 b24;                             // 0x24
-    RwVector3 c30;                             // 0x30
-    Vector4 d3c;                             // 0x3c
-    Vector4 e4c;                             // 0x4c
-    Vector4 f5c;                             // 0x5c
-    float g6c;                          // 0x6c
-    float h70;                          // 0x70
-    RwVector3 i74;                             // 0x74
-    RwVector3 j80;                             // 0x80
-    RwVector3 k8c;                             // 0x8c
-    RwVector3 l98;                             // 0x98
-    RwVector3 ma4;                             // 0xa4
-    RwVector3 nb0;                             // 0xb0
-    RwVector3 obc;                             // 0xbc
-    RwVector3 pc8;                             // 0xc8
-    float qd4;                          // 0xd4
-    uint8_t padD8[0x2e4 - 0xd8];
-    uint8_t* slotsBegin;                // 0x2e4
-    uint8_t* slotsEnd;                  // 0x2e8
-};
-static void InitSlot(BoneSlot* s, float t) {
-    s->pos.x = s->desc->scaleX * t;
-    s->pos.y = s->desc->scaleY * t;
-    s->pos.z = s->desc->scaleZ * t;
-    s->pos2.x = s->pos.x;
-    s->pos2.y = s->pos.y;
-    s->pos2.z = s->pos.z;
-    s->tint.x = s->desc->tint.x;
-    s->tint.y = s->desc->tint.y;
-    s->tint.z = s->desc->tint.z;
-    s->tint.w = s->desc->tint.w;
-    s->zero.x = 0.0f;
-    s->zero.y = 0.0f;
-    s->zero.z = 0.0f;
-    s->flag38 = 1;
-}
+__forceinline void SetVector(checkerlib::vector_3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+__forceinline void SetVector(checkerlib::vector_4& v, float x, float y, float z, float w) { v.x = x; v.y = y; v.z = z; v.w = w; }
 struct BodyVertex28 { int a; int b; float f[8]; };
 struct Matrix30 { float f[12]; };
 struct WiggleInstance {
@@ -7081,29 +7045,34 @@ void UpdateDeforms(creature_instance_data* c)
 }
 }  // namespace nSPCreatureAnim
 
-// @ 0x009be260
-void __cdecl FUN_009be260(CreatureAnim* c)
+// @ 0x009be260 -- puts a creature back at the origin, at rest, with every body in its rest pose.
+void __cdecl FUN_009be260(nSPCreatureAnim::creature_instance_data* creature)
 {
-    c->a18.x = 0.0f; c->a18.y = 0.0f; c->a18.z = 0.0f;
-    c->d3c.x = 0.0f; c->d3c.y = 0.0f; c->d3c.z = 0.0f; c->d3c.w = 1.0f;
-    c->i74.x = 0.0f; c->i74.y = 0.0f; c->i74.z = 0.0f;
-    c->k8c.x = 0.0f; c->k8c.y = 0.0f; c->k8c.z = 0.0f;
-    c->ma4.x = 0.0f; c->ma4.y = 0.0f; c->ma4.z = 0.0f;
-    c->nb0.x = 0.0f; c->nb0.y = 0.0f; c->nb0.z = 0.0f;
-    c->obc.x = 0.0f; c->obc.y = 0.0f; c->obc.z = 0.0f;
-    c->pc8.x = 0.0f; c->pc8.y = 0.0f; c->pc8.z = 0.0f;
-    c->qd4 = 1.0f;
-    c->h70 = c->g6c;
-    c->c30 = c->a18;
-    c->b24 = c->c30;
-    c->j80 = c->i74;
-    c->f5c = c->d3c;
-    c->e4c = c->f5c;
+    nSPCreatureAnim::creature_instance_data* const c = creature;
+    SetVector(c->requested_pos, 0.0f, 0.0f, 0.0f);
+    SetVector(c->requested_rot, 0.0f, 0.0f, 0.0f, 1.0f);
+    SetVector(c->velocity, 0.0f, 0.0f, 0.0f);
+    SetVector(c->smoothed_velocity, 0.0f, 0.0f, 0.0f);
+    SetVector(c->local_velocity, 0.0f, 0.0f, 0.0f);
+    SetVector(c->acceleration, 0.0f, 0.0f, 0.0f);
+    SetVector(c->local_acceleration, 0.0f, 0.0f, 0.0f);
+    SetVector(c->delta_rot, 0.0f, 0.0f, 0.0f, 1.0f);
+    c->requested_scale = c->speed_scale;
+    c->previous_requested_pos = c->requested_pos;
+    c->previous_pos = c->previous_requested_pos;
+    c->previous_velocity = c->velocity;
+    c->previous_requested_rot = c->requested_rot;
+    c->previous_rot = c->previous_requested_rot;
 
-    int n = (int)((c->slotsEnd - c->slotsBegin) / 700);
-    float t = c->h70;
-    BoneSlot* slots = (BoneSlot*)c->slotsBegin;
-    for (int i = 0; i < n; i++) InitSlot(&slots[i], t);
+    for (unsigned i = 0, count = c->Bodies.mpEnd - c->Bodies.mpBegin; i < count; ++i)
+    {
+        BodyPose* const body = (BodyPose*)&c->Bodies.mpBegin[i];
+        body->center = body->static_data->rest_center * c->requested_scale;
+        body->smoothed_center = body->center;
+        body->orientation = body->static_data->rest_orientation;
+        body->velocity = checkerlib::vector_3(0.0f, 0.0f, 0.0f);
+        body->floored = true;
+    }
 }
 
 // @ 0x009be750

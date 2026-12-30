@@ -1031,7 +1031,8 @@ struct hkCollisionInput_s010d_cd40 {
 struct hkProcessCollisionInput_s010d_cd40 : hkCollisionInput_s010d_cd40 {};
 struct hkLinearCastCollisionInput : hkCollisionInput_s010d_cd40 {
     hkVector4_s010d_cd40 m_path;                          // +0x10
-    uint32_t m_pad2[4];                        // total 0x30 bytes (12 dwords copied by the symmetric agent)
+    float m_maxExtraPenetration;               // +0x20
+    uint32_t m_pad2[3];                        // total 0x30 bytes (12 dwords copied by the symmetric agent)
 };
 struct hkCdPoint_s010d_cd40 { hkContactPoint_s010d_cd40 m_contact; const hkCdBody_s010e0000* m_cdBodyA; const hkCdBody_s010e0000* m_cdBodyB; };
 class hkCdPointCollector_s010d_cd40 { public:
@@ -1577,6 +1578,8 @@ class hkRayHitCollector
 	virtual void addRayHit(const hkCdBody_s010d_18c0__b& cdBody, const hkShapeRayCastOutput& hitInfo) = 0;   // 0
 	virtual ~hkRayHitCollector() {}                                                              // 1
 	float m_earlyOutHitFraction;               // +4
+	hkRayHitCollector() {}
+	explicit hkRayHitCollector(float earlyOutHitFraction) : m_earlyOutHitFraction(earlyOutHitFraction) {}
 };
 class hkShape_s010d_18c0__b : public hkReferencedObject_s010d_18c0__b { public:
 	int m_userData;                            // +8
@@ -2969,12 +2972,20 @@ struct hkAgentFuncs18 : hkAgentFuncs_s010d_9470 { uint16_t m_pad12; };
 
 // ---- items of slices s010dac50 / s010dbbe0 / s010dcbe0 / s010de110 begin ------------------------
 // hkHeightFieldAgent static query (0x010db380) and processCollision (0x010dc300).
+// The cast of one collision sphere against the height field: a ray cast with a radius.
+struct hkHeightFieldSphereCastInput : hkShapeRayCastInput {
+    float m_radius;                            // +0x30
+    float m_maxExtraPenetration;               // +0x34
+    uint32_t m_pad2[2];
+};
 class hkHeightFieldShape {
 public:
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6();
     struct CollideSpheresInput { const hkSphere* m_spheres; int m_numSpheres; hkReal m_tolerance; };
     virtual void collideSpheres(const CollideSpheresInput& input, hkVector4_s010d_cd40* outputArray) const;  // slot 7
+    virtual void castSphere(const hkHeightFieldSphereCastInput& input, const hkCdBody_s010e0000& cdBody,
+                            hkRayHitCollector& collector) const;                                             // slot 8
 };
 extern unsigned long g_hkThreadMemoryTls;                                                  // 0x016e4174
 extern const float hkRealZero;                                                             // 0x01485378
@@ -3078,6 +3089,30 @@ static __forceinline void hkHeightFieldAgentRotateDirection(hkVector4_s00b6_5b10
     float& w = self.w;
     w = 0.0f;
 }
+
+// The rotation of t applied backwards; w is left alone.
+static __forceinline void hkHeightFieldAgentRotateInverse3(hkVector4_s00b6_5b10& self, const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& a)
+{
+    const float vx = a.x, vy = a.y, vz = a.z;
+    self.x = t.m_basis[0].x * vx + t.m_basis[0].y * vy + t.m_basis[0].z * vz;
+    self.y = t.m_basis[1].x * vx + t.m_basis[1].y * vy + t.m_basis[1].z * vz;
+    self.z = t.m_basis[2].x * vx + t.m_basis[2].y * vy + t.m_basis[2].z * vz;
+}
+
+// Turns a hit of a cast sphere into a contact point in world space.
+class hkHeightFieldRayForwardingCollector : public hkRayHitCollector
+{
+public:
+    hkHeightFieldRayForwardingCollector() : hkRayHitCollector(1.0f) {}
+    virtual void addRayHit(const hkCdBody_s010d_18c0__b& cdBody, const hkShapeRayCastOutput& hitInfo);  // 0x010dbbe0
+    uint32_t m_pad[2];
+    hkVector4_s00b6_5b10 m_from;               // +0x10: the sphere's centre at the start of the cast
+    float m_radius;                            // +0x20
+    uint32_t m_pad2[3];
+    hkVector4_s00b6_5b10 m_path;               // +0x30
+    const hkCdBody_s010e0000* m_bodyA;         // +0x40
+    hkCdPointCollector_s010d_cd40* m_collector;  // +0x44
+};
 
 // hkHeightFieldAgentFns: statics of the hkHeightFieldAgent in the s010dac50 slice.
 namespace hkHeightFieldAgentFns
@@ -4919,23 +4954,63 @@ void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010e0
     HK_TIMER_SPLIT_LIST(hkTimerEndTag);
 }
 
-extern "C" int __cdecl FUN_010dbd30(...);   // 0x010dbd30 (hkHeightFieldAgent_staticLinearCast)
+// @ 0x010dbd30
+void __cdecl hkHeightFieldAgent_staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
+                                                 const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& collector,
+                                                 hkCdPointCollector_s010d_cd40* startCollector)
+{
+    HK_TIMER_BEGIN_LIST("LtHeightField", "ClosestPoints");
+    if (startCollector)
+        hkHeightFieldAgentFns::staticGetClosestPoints(bodyA, bodyB, input, *startCollector);
+
+    HK_TIMER_SPLIT_LIST("StGetSpheres");
+    const hkConvexShape_s010d_cd40* shapeA = (const hkConvexShape_s010d_cd40*)bodyA.m_shape;
+    const hkHeightFieldShape* shapeB = (const hkHeightFieldShape*)bodyB.m_shape;
+    hkTransform_s00b6_5b10 bTa;
+    bTa.setMulInverseMul((const hkTransform_s00b6_5b10&)*bodyB.m_motion, (const hkTransform_s00b6_5b10&)*bodyA.m_motion);
+
+    hkCollisionSpheresInfo info;
+    shapeA->getCollisionSpheresInfo(info);
+    const int numSpheres = info.m_numSpheres;
+    hkVector4_s00b6_5b10* sphereBuffer = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+    hkVector4_s00b6_5b10 path;
+    hkHeightFieldAgentRotateInverse3(path, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, (const hkVector4_s00b6_5b10&)input.m_path);
+    const hkVector4_s00b6_5b10* sphere = (const hkVector4_s00b6_5b10*)shapeA->getCollisionSpheres((hkSphere*)sphereBuffer);
+
+    HK_TIMER_SPLIT_LIST("StCastSpheres");
+    {
+        hkHeightFieldSphereCastInput castInput;
+        castInput.m_maxExtraPenetration = input.m_maxExtraPenetration;
+        castInput.m_filterInfo = 0;
+        castInput.m_rayShapeCollectionFilter = 0;
+        hkHeightFieldRayForwardingCollector forwarder;
+        forwarder.m_path = (const hkVector4_s00b6_5b10&)input.m_path;
+        forwarder.m_bodyA = &bodyA;
+        forwarder.m_collector = &collector;
+        for (int i = 0; i < numSpheres; i++, sphere++)
+        {
+            castInput.m_radius = sphere->w;
+            setTransformedPos((hkVector4_s00b6_5b10&)castInput.m_from, bTa, *sphere);
+            castInput.m_to.x = castInput.m_from.x + path.x;
+            castInput.m_to.y = castInput.m_from.y + path.y;
+            castInput.m_to.z = castInput.m_from.z + path.z;
+            castInput.m_to.w = 0.0f;
+            setTransformedPos(forwarder.m_from, (const hkTransform_s00b6_5b10&)*bodyA.m_motion, *sphere);
+            forwarder.m_radius = sphere->w;
+            shapeB->castSphere(castInput, bodyB, forwarder);
+        }
+    }
+
+    hkHeightFieldAgentDeallocateSpheres(sphereBuffer);
+    HK_TIMER_SPLIT_LIST(hkTimerEndTag);
+}
 
 // @ 0x010dc150
-extern "C" void __stdcall FUN_010dc150(int a4, int a8, int a12, int a16, int a20)
+extern "C" void __stdcall FUN_010dc150(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
+                                       const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& collector,
+                                       hkCdPointCollector_s010d_cd40* startCollector)
 {
-    int t1000;
-    int t1001;
-    int t1002;
-    int t1003;
-    int t1004;
-    t1000 = (int)((int)(a20));
-    t1001 = (int)((int)(a16));
-    t1002 = (int)((int)(a12));
-    t1003 = (int)((int)(a8));
-    t1004 = (int)((int)(a4));
-    FUN_010dbd30((unsigned int)(t1004), (unsigned int)(t1003), (unsigned int)(t1002), (unsigned int)(t1001), (unsigned int)(t1000));
-    return;
+    hkHeightFieldAgent_staticLinearCast(bodyA, bodyB, input, collector, startCollector);
 }
 
 // @ 0x010dc300
