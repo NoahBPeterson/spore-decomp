@@ -216,9 +216,6 @@ void hkMoppSphereVirtualMachine::querySphereRecurse(const hkMoppSphereState* sta
             }
 
             // Set a property. The original has room for property 0 only and does not check the index: properties
-            // 1..3 are written past the end of `local`, into the stack slot `os` uses below. Kept as shipped, since
-            // the bytes must match; a build that reads untrusted MOPP data needs a bounds check here.
-            // Set a property. The original has room for property 0 only and does not check the index: properties
             // 1..3 are written past the end of `local`, into stack slots that hold nothing at this point. Kept as
             // shipped, since the bytes must match; a build that reads untrusted MOPP data needs a bounds check here.
             case 0x60: case 0x61: case 0x62: case 0x63:
