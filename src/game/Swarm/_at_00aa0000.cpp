@@ -3211,6 +3211,7 @@ namespace s00aa9050_ns {
 bool Collider::Collide(ColliderParticle* p, float dt)
 {
     Vec3& position = p->mPos;
+    Vec3& velocity = p->mVel;
     Vec3 point(position.x, position.y, position.z);
     if (mbLocal)
         mXform.TransformCopy(point);
@@ -3230,10 +3231,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
         Vec3 direction = mpSurface->DirectionAt(point);
         if (mbLocal)
             mXform.InverseTransformDir(&direction);
-        const Vec3 change = direction * mpDesc->mStrength * dt * mDamping;
-        p->mVel.x += change.x;
-        p->mVel.y += change.y;
-        p->mVel.z += change.z;
+        velocity += direction * mpDesc->mStrength * dt * mDamping;
         return true;
     }
     if (TestFlag(14)) {
@@ -3260,7 +3258,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
                     mXform.InverseRotate(&normal);
                 const float weight = Square(mpDesc->mFloorMin - depth);
                 const Vec3 push = normal * weight;
-                p->mVel += Vec3(push.x, push.y, mpDesc->mScaleZ * push.z) * (mpDesc->mStrength * mDamping * dt);
+                velocity += Vec3(push.x, push.y, mpDesc->mScaleZ * push.z) * (mpDesc->mStrength * mDamping * dt);
             }
         }
         return true;
@@ -3280,7 +3278,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
             }
             const float speed = -Dot(p->mVel, normal);
             if (speed > 0.0f)
-                p->mVel += normal * speed;
+                velocity += normal * speed;
         }
     } else {
         const float height = mpSurface->HeightAt(point);
@@ -3298,7 +3296,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
             }
             const float speed = Dot(p->mVel, normal) * (mpDesc->mBounce + 1.0f);
             const Vec3 change = normal * speed;
-            p->mVel -= change;
+            velocity -= change;
         }
     }
     return true;
