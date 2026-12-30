@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00cfeeb0 2213 complete; compare tree, case order, constants and calls match; remaining diffs are cl tail-merge choices (target-city/reply tails), one 4-byte spill slot (frame 0x14 vs 0x18) and register choice for source; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 01361ef0 246 property-descriptor dynamic initializer; complete, extra callee-saved constant hoist (ebx) vs original flags /O2 /MD /Gy /EHsc /TP difftest PASS 100%
