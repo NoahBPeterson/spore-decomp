@@ -238,7 +238,7 @@ public:
 };
 class cSPMissionManager { public: int FUN_00febf80(void* key); };
 class cSPSpaceTrading { public: void* PopValue(); };
-class cSPSimulatorPlayerUFO_s00ff_c230 { public: bool CanReach(ICiv* civ); };
+class cSPSimulatorPlayerUFO_s00ff_c230 { public: bool CanReachStar(ICiv* star); };
 void* GetMissionManager();
 void* GetActivePlanet();
 class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord();
@@ -3491,7 +3491,7 @@ namespace SP {
 class cPlayerUFO {
 public:
     cPlayerInventory* GetPlayerInventory() { return (cPlayerInventory*)((::SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); }                          // 0x00A1AD60
-    bool FUN_00ffc8d0(cCivData_s0106_91e0* pCiv) { return ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->CanReach((::ICiv*)pCiv); }                               // 0x00FFC8D0
+    bool FUN_00ffc8d0(cCivData_s0106_91e0* pCiv) { return ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->CanReachStar((::ICiv*)pCiv); }                               // 0x00FFC8D0
     int  FUN_00ffc4e0(cCivData_s0106_91e0* a, cCivData_s0106_91e0* pCiv) { return ((int (__thiscall*)(void*, void*, void*))&::FUN_00ffc4e0)(this, a, pCiv); }                  // 0x00FFC4E0
 };
 }
@@ -9777,7 +9777,7 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
         *(float*)&fr0.v_l112[3] = 0.2f;
         *(float*)&fr0.v_l112[4] = 0.67f;
         *(float*)&fr0.v_l112[5] = 0.05f;
-        t1079 = ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)::SP::GetUFOSimulator())->CanReach((::ICiv*)arg1);
+        t1079 = ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)::SP::GetUFOSimulator())->CanReachStar((::ICiv*)arg1);
         t1087 = ((int (__thiscall*)(void*, int, int))&::FUN_00ffc4e0)(::SP::GetUFOSimulator(), r2, arg1);
         if (t1079 == (unsigned char)0 || (t1088 = (int)::SP::GetPlayerEmpire(), t1091 = (int)(t1088), t1092 = (int)((::cEmpire_s00c3_0cb0*)(t1091))->FUN_00c30cb0(), t1087 > t1092)) {
             fr0.v_l88 = 0.67f;
