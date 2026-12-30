@@ -232,10 +232,6 @@ public:
 
 // ---- items of slice s00c81ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl SP_PlanetModel();                        // 0x00b3d350 SP::PlanetModel
-void  __cdecl FUN_00b2bbe0();                          // 0x00b2bbe0
-void* __cdecl FUN_00b90410(void* cell);                // 0x00b90410
-s32   __cdecl FUN_00b8f860();                          // 0x00b8f860
-u32   __cdecl FUN_00b2a750(u32 a);                     // 0x00b2a750
 void* __cdecl FUN_004df550(void* key);                 // 0x004df550 GetProfile (thiscall, ecx=key)
 void  __cdecl FUN_00c805b0(void* self, void* pos, void* vec, u32 a); // 0x00c805b0 (thiscall)
 void  __cdecl FUN_00c732c0(void* key);                 // 0x00c732c0
@@ -1783,18 +1779,6 @@ __declspec(noinline) void __fastcall FUN_00c7ff00(void* self, void* dummy)
   }
 }
 
-// @ 0x00c7ff60
-__declspec(noinline) void* __fastcall FUN_00c7ff60(void* self, void* dummy, void* p)
-{
-  (void)dummy;
-  u32 next = (u32)p + 0x10;
-  u32 end = *(u32*)((char*)self + 4);
-  if (next < end) {
-    copy_705250((void*)next, (void*)end, p);
-  }
-  *(u32*)((char*)self + 4) -= 0x10;
-  return p;
-}
 
 
 
@@ -1969,6 +1953,7 @@ struct PlanetRecord_s00c80ce0 {
     char pad0[0x2c]; uint32_t mFlags;
     char pad1[0xbc - 0x30];
     char* mpABegin; char* mpAEnd;
+    int PlantCount() const { return (int)((Key_s00c80ce0*)mpAEnd - (Key_s00c80ce0*)mpABegin); }
     char pad2[0xd0 - 0xc4];
     char* mpBBegin; char* mpBEnd;
     int SortBanners();                                                            // 0x00b8de30
@@ -2015,8 +2000,23 @@ extern int g_FaunaCellCap;                                                      
 
 struct SpeciesSlot_s00c80ce0 { Key_s00c80ce0 key; int count; };
 struct SpeciesTable_s00c80ce0 { int mCount; SpeciesSlot_s00c80ce0 slots[6]; };
-struct DensityEntryCe0 { char pad[0xc]; SpeciesTable_s00c80ce0* table; };
-struct DensityList_s00c80ce0 { DensityEntryCe0* begin; DensityEntryCe0* end; };
+struct CellPosition_s00c81ab0 { int mColumn, mRow, mFace; };
+struct DensityEntryCe0 { CellPosition_s00c81ab0 mPosition; SpeciesTable_s00c80ce0* table; };
+struct DensityList_s00c80ce0 {
+    DensityEntryCe0* begin; DensityEntryCe0* end;
+    uint32_t size() const { return (uint32_t)(end - begin); }
+    DensityEntryCe0* Erase(DensityEntryCe0* position);                            // 0x00c7ff60
+};
+struct CellVector_s00c81ab0 : DensityList_s00c80ce0 {                             // eastl::vector, sp_vector_allocator
+    DensityEntryCe0* mpCapacity;
+    int mAllocator[2];
+    CellVector_s00c81ab0() { begin = 0; end = 0; mpCapacity = 0; }
+    ~CellVector_s00c81ab0() { if (begin && ((int*)begin)[-1]) operator delete[](begin); }
+};
+struct CubeSim_s00c81ab0 {
+    // noalias: it keeps no pointer to the vector, which stays private to the caller
+    __declspec(noalias) void FUN_00c805b0(const cSPVector3& position, CellVector_s00c81ab0& cells, bool anyDensity);   // 0x00c805b0
+};
 #define CELL_CALLBACK_CE0 ((void (*)())0x00c81070)
 
 struct SpeciesRename_s00c80780 {           // species that change their key
@@ -2035,7 +2035,10 @@ struct cSimPlanetLowLOD_s00c80ce0 {
     cSimPlanetLowLOD_s00c80ce0* Construct();   // 0x00c7ff90, the constructor
     char pad0[0x4c];
     cPlanet_s00c80ce0* mpPlanet;           // +0x4c
-    char pad50[0x2058 - 0x50];
+    SP::cCubeSim mCells;                   // +0x50
+    char pad1fd0[0x2031 - 0x1fd0];
+    bool mbPlantRowFilled;                 // +0x2031
+    char pad2032[0x2058 - 0x2032];
     bool mActive;                          // +0x2058
     int mLandCell;                         // +0x205c
     HashMap_s00c80ce0 mFlora;              // +0x2060
@@ -2067,6 +2070,7 @@ struct cSimPlanetLowLOD_s00c80ce0 {
     { ((SP::cSimPlanetLowLOD_s00c7_ff90*)this)->AddPlantSpecies((tSpeciesKey*)k); }
     void SetPlantDensity(SpeciesTable_s00c80ce0*, const Key_s00c80ce0*, int,
                          DensityList_s00c80ce0*);                                  // 0x00c81890
+    void SetSimPlantAt(const Key_s00c80ce0& species, const cSPVector3& position, bool notify);   // 0x00c81ab0
     void SetAnimalDensity(SpeciesTable_s00c80ce0*, const Key_s00c80ce0&, int,
                           DensityList_s00c80ce0*);                                 // 0x00c821b0
     void SeedCellPlants(SpeciesTable_s00c80ce0* cell);                             // 0x00c81f40
@@ -2556,6 +2560,15 @@ void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::UpdateBackgroundPlanet(SP::cPla
         ((cSimPlanetLowLOD_s00c80ce0*)this)->UpdateFloraAndFauna((cPlanet_s00c80ce0*)pPlanet, (ScratchState_s00c80ce0*)&results);
 }
 
+// @ 0x00c7ff60
+__declspec(noinline) DensityEntryCe0* DensityList_s00c80ce0::Erase(DensityEntryCe0* position)
+{
+    if (position + 1 < end)
+        copy_705250(position + 1, end, position);
+    --end;
+    return position;
+}
+
 // @ 0x00c81890
 void cSimPlanetLowLOD_s00c80ce0::SetPlantDensity(SpeciesTable_s00c80ce0* cell,
     const Key_s00c80ce0* species, int density, DensityList_s00c80ce0* neighbours)
@@ -2604,112 +2617,87 @@ void cSimPlanetLowLOD_s00c80ce0::SetPlantDensity(SpeciesTable_s00c80ce0* cell,
     }
 }
 
-// @ 0x00c81ab0
-u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, char flag)
+// The column, row and face of the cell a direction from the planet's centre falls in.
+static __forceinline void FindCell(const cSPVector3& dir, CellPosition_s00c81ab0& cell)
 {
-  char* p = (char*)self;
-  int* key = (int*)arg1;              // species/resource key (3 dwords)
-  float x = pos[0];
-  float y = pos[1];
-  float z = pos[2];
-
-  // Early-out: exact match against the "invalid position" sentinel.
-  if (x == gInvalidPosition[0]) {
-    if (y == gInvalidPosition[1]) {
-      if (z == gInvalidPosition[2]) {
-        return 1;
-      }
-    }
-  }
-  // Early-out: key equals sentinel.
-  if (key[0] == *(int*)0x01694bb8 && key[1] == *(int*)0x01694bbc &&
-      key[2] == *(int*)0x01694bc0) {
-    return 1;
-  }
-
-  // iVar15 = cell array base (mCubeSim at +0x4c, +0x13c -> array).
-  int* arr = *(int**)(*(int*)(p + 0x4c) + 0x13c);
-  int lo = arr[0xbc / 4];
-  int hi = arr[0xc0 / 4];
-  int cubeCount = (hi - lo) / 12;
-
-  float ax = (float)fabs(x);
-  float ay = (float)fabs(y);
-  float az = (float)fabs(z);
-
-  int local_20, local_1c, local_18;
-  if (az < ax || az < ay) {
-    if (ay < ax) {
-      local_20 = (int)((y / x + 1.0) * 2.0);
-      local_1c = (int)((z / ax + 1.0) * 2.0);
-      local_18 = (x < 0.0f) ? 3 : 2;
+    enum { kFaceSize = 4 };
+    const float ax = fabsf(dir.x);
+    const float ay = fabsf(dir.y);
+    const float az = fabsf(dir.z);
+    const float half = kFaceSize * 0.5f;
+    if (az >= ax && az >= ay) {
+        cell.mColumn = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+        cell.mRow = SseTruncToInt((dir.y / az + 1.0f) * half);
+        cell.mFace = (dir.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        cell.mColumn = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+        cell.mRow = SseTruncToInt((dir.x / ay + 1.0f) * half);
+        cell.mFace = (dir.y >= 0.0f) ? 4 : 5;
     } else {
-      local_20 = (int)((z / y + 1.0) * 2.0);
-      local_1c = (int)((x / ay + 1.0) * 2.0);
-      local_18 = (y < 0.0f) ? 5 : 4;
+        cell.mColumn = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+        cell.mRow = SseTruncToInt((dir.z / ax + 1.0f) * half);
+        cell.mFace = (dir.x >= 0.0f) ? 2 : 3;
     }
-  } else {
-    local_20 = (int)((x / z + 1.0) * 2.0);
-    local_1c = (int)((y / az + 1.0) * 2.0);
-    local_18 = (z < 0.0f) ? 1 : 0;
-  }
-  if (local_20 == 4) local_20 = 3;
-  if (local_1c == 4) local_1c = 3;
+    if (cell.mColumn == kFaceSize) cell.mColumn = kFaceSize - 1;
+    if (cell.mRow == kFaceSize) cell.mRow = kFaceSize - 1;
+}
+static __forceinline bool SamePosition(const cSPVector3& a, const float* b) { return a.x == b[0] && a.y == b[1] && a.z == b[2]; }
 
-  int* dens = &arr[(local_1c + local_18 * 4) * 4 + local_20];
+// Puts a plant species into the cell a position falls in, and into a second cell near it when that cell's count is 2 or
+// less.
+// @ 0x00c81ab0
+void cSimPlanetLowLOD_s00c80ce0::SetSimPlantAt(const Key_s00c80ce0& species, const cSPVector3& position, bool notify)
+{
+    if (SamePosition(position, gInvalidPosition) || SameSpecies(species, g_NoSpeciesKey))
+        return;
 
-  int* vec = 0;
-  int* vecEnd = 0;
-  u32 vecCap = 0;
-  ((void(__thiscall*)(void*, void*, void*, u32))FUN_00c805b0)(p + 0x50, pos, &vec, 0);
-  if ((u32)((char*)vecEnd - (char*)vec) / 16 < 3) {
-    ((void(__thiscall*)(void*, void*, void*, u32))FUN_00c805b0)(p + 0x50, pos, &vec, 1);
-  }
-  if (vec != vecEnd && vec[0] == local_20 && vec[1] == local_1c &&
-      vec[2] == local_18 && (int*)vec[3] == dens) {
-    FUN_00c7ff60(&vec, 0, vec);
-  }
-  int* first = vec;
-  FUN_00c821b0(p, 0, dens, key, 1, 0);  // SetPlantDensity
-  if (*dens < 3 && first != vecEnd) {
-    int* dens2 = (int*)first[3];
-    FUN_00c7ff60(&vec, 0, first);
-    FUN_00c821b0(p, 0, dens2, key, 1, 0);
-    first = vec;
-  }
+    PlanetRecord_s00c80ce0* const record = mpPlanet->mpRecord;
+    const int oldCount = record->PlantCount();
 
-  SP::GamePlantManager();
-  FUN_00b2bbe0();
-  SP::PlantSpeciesManager();
-  u32 ret = 0;
-  char* cell = (char*)FUN_00b90410(key);
-  if (cell != 0) {
-    u32 kind = 0;
-    s32 k = FUN_00b8f860();
-    if (k == 0x29c388a) kind = 2;
-    else if (k == 0x3a8be428) kind = 4;
-    else if (k == 0x6d60a1cc) kind = 1;
-    SP::GamePlantManager();
-    ret = FUN_00b2a750(kind);
-  }
+    CellPosition_s00c81ab0 coord;
+    FindCell(position, coord);
+    SpeciesTable_s00c80ce0* cell = (SpeciesTable_s00c80ce0*)&mCells.mData[(coord.mFace * 4 + coord.mRow) * 4 + coord.mColumn];
 
-  if (flag != 0) {
-    int n = *(int*)((char*)arr + 0xc0) - *(int*)((char*)arr + 0xbc);
-    u32 cnt = (u32)(n / 12);
-    if ((u32)((hi - lo) / 12) < cnt && (cnt % 3 == 0) &&
-        (*(u32*)((char*)arr + 0x2c) & 0x800) == 0) {
-      *(u32*)(p + 0x1f8) = 1;   // mExtinctionInfoMap field
-      char* nm = (char*)FUN_00b3d300();
-      void* sphere = (void*)0;
-      (void)nm; (void)sphere;
-      // UI feedback event path.
-      ((cHashTableD*)nm)->Contains(0x541a716);
+    CellVector_s00c81ab0 nearby;
+    CubeSim_s00c81ab0& cells = (CubeSim_s00c81ab0&)mCells;
+    cells.FUN_00c805b0(position, nearby, false);
+    if (nearby.size() < 3)
+        cells.FUN_00c805b0(position, nearby, true);
+    if (nearby.begin != nearby.end && nearby.begin->mPosition.mColumn == coord.mColumn && nearby.begin->mPosition.mRow == coord.mRow
+        && nearby.begin->mPosition.mFace == coord.mFace && nearby.begin->table == cell)
+        nearby.Erase(nearby.begin);
+
+    SetPlantDensity(cell, &species, 1, &nearby);
+    if (cell->mCount <= 2 && nearby.begin != nearby.end) {
+        cell = nearby.begin->table;
+        nearby.Erase(nearby.begin);
+        SetPlantDensity(cell, &species, 1, &nearby);
     }
-  }
-  if (first != 0 && first[-1] != 0) {
-    operator delete[](first);
-  }
-  return ret;
+
+    ((cTerrainDistributeInfo_s00c7_ff90*)SP::GamePlantManager())->SetInfoFromProps();
+    if (SpeciesA_s00c80ce0* profile = ((PlantSpeciesMgr_s00c80ce0*)SP::PlantSpeciesManager())->GetSpeciesFromID(&species)) {
+        unsigned int kinds = 0;
+        switch (profile->GetKind()) {
+        case 0x6d60a1cc: kinds = 1; break;
+        case 0x3a8be428: kinds = 4; break;
+        case 0x029c388a: kinds = 2; break;
+        }
+        ((s00b29820::StageManagerCe0*)SP::GamePlantManager())->Apply(kinds);
+    }
+
+    if (notify) {
+        const int count = record->PlantCount();
+        if (count > oldCount && count % 3 == 0 && (record->mFlags & 0x800) == 0) {
+            mbPlantRowFilled = true;
+            cTerrainSphere_s00c8_30f0* sphere = ::NounManager()->GetCurrentTerrainSphere();
+            if (sphere != 0 && !sphere->HasMusic(0x0541a716)) {
+                sphere->PlayMusic(0x0541a716);
+                ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0xbac0df3e);
+            } else {
+                SP::EventLog()->PostFeedbackEvent(0x0398341c, 0x131a9f54, 0, 0, 1, 0);
+            }
+        }
+    }
 }
 
 struct PlantRecord_s00c81f40 {             // the plants of a planet record
@@ -2900,7 +2888,7 @@ s32 __fastcall FUN_00c82400(void* self, void* /*edx*/, void* key, float* pos, ch
       FUN_00c805b0(p + 0x50, pos, &vec, 1);
     if (vec != vecEnd && vec[0] == l20 && vec[1] == l1c &&
         vec[2] == l18 && vec[3] == (int)base) {
-      FUN_00c7ff60(&vec, 0, vec);
+      ((DensityList_s00c80ce0*)&vec)->Erase((DensityEntryCe0*)vec);
     }
     int* first = vec;
     FUN_00c821b0(p, 0, base, key, 1, &vec);
