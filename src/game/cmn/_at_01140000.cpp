@@ -1312,7 +1312,7 @@ extern const short g_bitRateTable_s01148050[];          // 0x14ce430
 extern const unsigned short g_sampFreqTable_014ce43c[];// 0x14ce43c
 extern float g_16e8280_s01148050[32];                   // 0x16e8280
 extern const float g_15c2f00_s01148050[512];            // 0x15c2f00
-extern const float g_synthWindow_s01148050[];           // 0x14cc1b0
+extern const float gMpegSynthWindow[];                  // 0x14cc1b0
 extern const float g_mw0_s01148050[];                    // 0x14cc1f0
 extern const float g_mw1_s01148050[];                    // 0x14cca74
 extern const float g_mw2_s01148050[];                    // 0x14cd308
@@ -1370,51 +1370,88 @@ struct CMpegBase_s01148050 {
     void PolySynth2(int iChannel, float* pOutSamples, float* pInSamples);
 };
 void SynthesisMatrix_s01148050(int dst, float* out2, const float* in);
-extern "C" void FUN_01146dd0_s01146dd0(const float* in, float* outA, float* outB);
+static __declspec(noinline) void Dct32(float* outB, float* outA, const float* in);
 
 // @ 0x01148050
 void CMpegBase_s01148050::PolySynth(int iChannel, float* pOutSamples, float* pInSamples)
 {
-    int iPhase = (mBandOffset[iChannel] - 1) & 0xF;
-    mBandOffset[iChannel] = (unsigned char)iPhase;
-    int iOdd = iPhase & 1;
-    int iNotOdd = iOdd ^ 1;
-    int iCol = iPhase + iNotOdd;
-    float* pHistory = (float*)((char*)mpLoadedPolySynthHistory + iChannel * 0x900);
-    float* pColumnA = pHistory + iOdd * 288 + ((iPhase + iOdd) & 0xF);
-    float* pColumnB = pHistory + iNotOdd * 288 + iCol;
-    FUN_01146dd0_s01146dd0(pInSamples, pColumnB, pColumnA);
-    float* pBank = pHistory + iNotOdd * 288;
-    float* pWindow = (float*)g_synthWindow_s01148050 + 16 - iCol;
-    for (int j = 0; j < 16; ++j) {
-        float* pW = pWindow + 32 * j;
-        float* pH = pBank + 16 * j;
-        float acc = pW[0] * pH[0];
-        for (int t = 1; t < 16; ++t) {
-            float term = pW[t] * pH[t];
-            if ((t & 1) != 0) acc = acc - term; else acc = acc + term;
-        }
-        pOutSamples[j] = acc;
+    unsigned char n = (unsigned char)((mBandOffset[iChannel] - 1) & 0xf);
+    mBandOffset[iChannel] = n;
+    int even = n & 1;
+    int odd  = even ^ 1;
+    int off  = n + odd;
+
+    float* hist = static_cast<float*>(mpLoadedPolySynthHistory) + iChannel * 576;
+    float* base = hist + odd * 0x120;
+    float* src  = base;
+
+    Dct32(hist + (((n + even) & 0xf) + even * 0x120), base + off, pInSamples);   // fills the 16 coefficient windows
+
+    float* dst = pOutSamples;
+    const float* coef = gMpegSynthWindow + 16 - off;
+    int k = 16;
+    do {
+        float acc = coef[0] * src[0];
+        acc -= coef[1] * src[1];
+        acc += coef[2] * src[2];
+        acc -= coef[3] * src[3];
+        acc += coef[4] * src[4];
+        acc -= coef[5] * src[5];
+        acc += coef[6] * src[6];
+        acc -= coef[7] * src[7];
+        acc += coef[8] * src[8];
+        acc -= coef[9] * src[9];
+        acc += coef[10] * src[10];
+        acc -= coef[11] * src[11];
+        acc += coef[12] * src[12];
+        acc -= coef[13] * src[13];
+        acc += coef[14] * src[14];
+        acc -= coef[15] * src[15];
+        *dst = acc;
+        --k;
+        src += 16;
+        coef += 32;
+        ++dst;
+    } while (k);
+
+    {   // The centre sample uses only the even taps.
+        float acc = coef[2] * src[2] + coef[0] * src[0];
+        acc += coef[4] * src[4];
+        acc += coef[6] * src[6];
+        acc += coef[8] * src[8];
+        acc += coef[10] * src[10];
+        acc += coef[12] * src[12];
+        acc += coef[14] * src[14];
+        *dst = acc;
+        src -= 16;
+        coef += off * 2 - 32;
+        dst++;
     }
-    {
-        float* pW = pWindow + 512;
-        float* pH = pBank + 256;
-        float acc = 0.0f;
-        for (int u = 0; u < 8; ++u) acc = acc + pW[2 * u] * pH[2 * u];
-        pOutSamples[16] = acc;
-    }
-    {
-        float* pWindowRev = pWindow + 480 + 2 * iCol;
-        for (int k = 0; k < 15; ++k) {
-            float* pW2 = pWindowRev - 32 * k;
-            float* pH = pBank + 240 - 16 * k;
-            float acc = pW2[-1] * pH[0];
-            { union { float f; unsigned int u; } bits; bits.f = acc; bits.u ^= 0x80000000u; acc = bits.f; }
-            for (int t = 1; t < 15; ++t) acc = acc - pW2[-1 - t] * pH[t];
-            acc = acc - pW2[0] * pH[15];
-            pOutSamples[17 + k] = acc;
-        }
-    }
+
+    k = 15;
+    do {
+        float acc = -(coef[-1] * src[0]);
+        acc -= coef[-2]  * src[1];
+        acc -= coef[-3]  * src[2];
+        acc -= coef[-4]  * src[3];
+        acc -= coef[-5]  * src[4];
+        acc -= coef[-6]  * src[5];
+        acc -= coef[-7]  * src[6];
+        acc -= coef[-8]  * src[7];
+        acc -= coef[-9]  * src[8];
+        acc -= coef[-10] * src[9];
+        acc -= coef[-11] * src[10];
+        acc -= coef[-12] * src[11];
+        acc -= coef[-13] * src[12];
+        acc -= coef[-14] * src[13];
+        acc -= coef[-15] * src[14];
+        acc -= src[15] * coef[0];
+        *dst = acc;
+        --k;
+        src -= 16;
+        coef -= 32;
+        ++dst;
+    } while (k);
 }
 
 static __forceinline float DotRow_s01148050(const __m128* v, const float* row)
@@ -1636,7 +1673,7 @@ HELPER_CEALayer3DecF_s01148050::HELPER_CEALayer3DecF_s01148050()
 // ---- items of slice s01146dd0 begin
 static float g_s01146dd0[64]; // 0x16e8180
 // @ 0x01146dd0
-extern "C" void FUN_01146dd0_s01146dd0(const float* in, float* outA, float* outB)
+static __declspec(noinline) void Dct32(float* outB, float* outA, const float* in)
 {
     float t1 = in[0];
     float t2 = t1 + in[31];
