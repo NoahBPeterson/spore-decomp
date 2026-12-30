@@ -220,7 +220,7 @@ void SP::cTribeGameBehaviorFish::PreAction_A()
             mLastTime = (uint64_t)(uint32_t)cTribe_s00c9_afb0::SetupHotSpot(*spotPos, 0);
 
             cPlanetModel* planet = PlanetModel();
-            float fishRadius  = GetPropertyFloat(DAT_0158128c, 0xe87e0b26u, 100.0f);
+            float fishRadius  = GetPropertyFloat(DAT_0158128c, 0xe87e0b26u, 3e+01f);
             float fishSpacing = GetPropertyFloat(DAT_0158128c, 0xb8ff9702u, 3.0f);
 
             if (mLastTime != 0xffffffffffffffffull) {

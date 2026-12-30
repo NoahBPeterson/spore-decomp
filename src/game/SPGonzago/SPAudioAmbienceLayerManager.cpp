@@ -683,7 +683,7 @@ struct Vector12 {
 __forceinline Element12* DoAllocate(int n)
 {
     return n ? (Element12*)operator new[](n * sizeof(Element12), "Simulator", 0,
-                                         0, "Vector12", 209)
+                                         0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209)
              : 0;
 }
 // ---- items of slice s00e9e4f0 end
@@ -1038,7 +1038,7 @@ struct RefVector_s00e9_e8f0 {
     size_t GetNewCapacity(size_t n) { return (n > 0) ? (2 * n) : 1; }
     value_type_s00e9_e8f0* DoAllocate(size_t n)
     {
-        return n ? (value_type_s00e9_e8f0*)operator new[](n * sizeof(value_type_s00e9_e8f0), "EASTL", 0, 0, "EASTL/allocator.h", 0xd1) : 0;
+        return n ? (value_type_s00e9_e8f0*)operator new[](n * sizeof(value_type_s00e9_e8f0), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     }
     void DoInsertValue(value_type_s00e9_e8f0* position, const value_type_s00e9_e8f0& value);
 };

@@ -42,7 +42,7 @@ extern signed char g_PrimTab9c[12]; // 0x0140cf9c
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange)
 typedef unsigned int size_t_;
 #define NEW_ARRAY_BYTES(n) operator new[]((n), "Graphics", 0, 0, \
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL\\allocator.h", 0xd1)
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
 int*  CopyInts(int* first, int* last, int* dest);                 // 0x007eb060 (uninitialized_copy)
 void  FillInt(int* first, int* last, const int* value);           // 0x0071e5e0
 void  FillNInt(int* first, unsigned n, const int* value);         // 0x0071e7a0

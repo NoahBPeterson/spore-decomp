@@ -600,7 +600,7 @@ CmdVig::CmdVig() {
         "relative position (if no options specified, then relative to the actor)",
         "-relative^ <posType:positionType> <posName:cstring>", 0, &mStrEc, &mStrF0,
         "relative to a position",
-        "-face^ <facingType:positionType> <facingName:cstring> [facingOffset:v", 1, &mStrF4, &mStrF8, &mStrFC,
+        "-face^ <facingType:positionType> <facingName:cstring> [facingOffset:vector3]", 1, &mStrF4, &mStrF8, &mStrFC,
         "face a position with an optional offset",
         "-noWait^", 2, "state does not wait for routing to finish",
         "-useFootprintRadius^", 4, "uses the foot radius of the actor as an offset multiplier",

@@ -2037,7 +2037,7 @@ struct cFalseType_00eadee0 { unsigned char v; };
 void __stdcall FUN_00eada50(cListNode* sentinel, int* begin, int* end, cFalseType_00eadee0 dummy)
 {
     for (; begin != end; ++begin) {
-        cListNode* n = (cListNode*)operator new[](0xc, "Simulator", 0, 0, "allocator.h", 0xd1);
+        cListNode* n = (cListNode*)operator new[](0xc, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         if (&n->mKey_08)
             n->mKey_08 = *begin;
         n->mpNext_00 = sentinel;
@@ -2052,7 +2052,7 @@ void __stdcall FUN_00eadab0(cListNode* sentinel, unsigned count, const int* valu
 {
     if (count == 0) return;
     for (; count > 0; --count) {
-        cListNode* n = (cListNode*)operator new[](0xc, "Simulator", 0, 0, "allocator.h", 0xd1);
+        cListNode* n = (cListNode*)operator new[](0xc, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         if (&n->mKey_08)
             n->mKey_08 = *valuePtr;
         n->mpNext_00 = sentinel;
@@ -2170,7 +2170,7 @@ void cPlayerCityMusic_s00ea_d1a0::SelectAmbience(int state, u32* outIndex)
 void StarRecordVector::reserve(unsigned newCap)
 {
     if (newCap <= (unsigned)(mpCapacity - mpBegin)) return;
-    float* p = newCap ? (float*)operator new[](newCap * 4, "Simulator", 0, 0, "allocator.h", 0xd1) : 0;
+    float* p = newCap ? (float*)operator new[](newCap * 4, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     memcpy(p, mpBegin, (unsigned int)((char*)mpEnd - (char*)mpBegin));
     if (mpBegin)
         operator delete[](mpBegin);

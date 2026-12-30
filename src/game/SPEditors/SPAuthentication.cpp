@@ -2400,7 +2400,7 @@ namespace SP { namespace Pollen {
 void cConnectingDialog_s0060_7800::Show(const wchar_t* text)
 {
   EA::UTFWin::IWindow_s0060_7800* pText = mLayout.FindWindowByID(0x42e2e38, true);
-  if (pText) pText->SetCaption(string16(string16::CtorSprintf(), L"%ls", text).c_str());
+  if (pText) pText->SetCaption(string16(string16::CtorSprintf(), L"%hs", text).c_str());
   EA::UTFWin::IWindow_s0060_7800* pWindow = mLayout.FindWindowByID(0x431e538, true);
   if (pWindow) SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)pWindow, 0, true);
 }

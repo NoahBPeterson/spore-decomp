@@ -987,8 +987,8 @@ struct OptionsWindows : public OptionsBase {
 };
 // @ 0x00e00ec0
 OptionsWindows::OptionsWindows()
-    : mSaveOnPlanetText(0x2db6dad3, 0x657c8d4, L"Must leave planet to save"),
-      mSaveInTutorialText(0xb7b7acea, 0x6722c20, L"Can not save during tutorial")
+    : mSaveOnPlanetText(0x2db6dad3, 0x657c8d4, L"Must leave planet to save."),
+      mSaveInTutorialText(0xb7b7acea, 0x6722c20, L"Can not save during tutorial.")
 {
 }
 

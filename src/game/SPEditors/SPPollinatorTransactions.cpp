@@ -3876,7 +3876,7 @@ void promote_heap(unsigned* first, int topPosition, int position, const unsigned
 void string8::AllocateSelf(size_type n)
 {
     if (n > 1) {
-        mpBegin = (char*)operator new[](n, "Editor", 0, 0, "UTFKernel\\EASTL\\string.h", 0xd1);
+        mpBegin = (char*)operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         mpEnd = mpBegin;
         mpCapacity = mpBegin + n;
     } else {

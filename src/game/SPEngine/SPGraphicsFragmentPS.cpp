@@ -708,14 +708,14 @@ void cPixelFragmentInfo::Serialize(EA::IO::IStream* s)
 // @ 0x006fa730
 extern "C" __declspec(noinline) void* __stdcall allocN(size_t n)
 {
-  return n ? operator new(n * 0x1c, "Graphics", 0, 0, "", 0xd1) : 0;
+  return n ? operator new(n * 0x1c, "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
 }
 
 // @ 0x006fa770
 FragDeclVector* FragDeclVector::init(size_t n, const void* alloc)
 {
   (void)alloc;
-  FragDecl* p = n ? (FragDecl*)operator new(n * sizeof(FragDecl), "Graphics", 0, 0, "", 0xd1) : 0;
+  FragDecl* p = n ? (FragDecl*)operator new(n * sizeof(FragDecl), "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
   mpBegin = p;
   mpEnd = p;
   mpCap = p + n;

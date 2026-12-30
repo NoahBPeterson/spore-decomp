@@ -447,7 +447,7 @@ void cHerd::UpdateFromArchetype(int pArchetype, char bForce)
         mEggGoal = HerdMinI(mEggGoal, HerdMaxI(hi, zero));
     }
 
-    float respawnRoll = arch->mRespawnValue * 0.5f;
+    float respawnRoll = arch->mRespawnValue * 1e+03f;
     mRespawnRate = (u32)SseRoundToInt(respawnRoll);
 
     {

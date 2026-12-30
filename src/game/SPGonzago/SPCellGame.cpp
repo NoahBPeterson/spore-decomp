@@ -8189,7 +8189,7 @@ void SP::sTickSelectedPart(float dt)
 
     int ids[512];
     int n = collectSphere((EffTree*)gspCellGame->midPlayerCell, (const float*)from, (const float*)to,
-                          (void**)ids, 512, 3.4e38f);
+                          (void**)ids, 512, 3.402823466e+38f);
     FUN_00e50590(CellUIView_s00e62200()->mPendingIDs, &CellUIView_s00e62200()->mPendingCount, ids, n);
 
     for (int i = 0; i < n; ++i) {

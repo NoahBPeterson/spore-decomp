@@ -537,7 +537,7 @@ CVec* __fastcall FUN_00d59280(CVec* self, void* edx, int count, void* src)
     self->m10 = *(uint32_t*)((char*)src + 4);
     void** p;
     if (count != 0)
-        p = (void**)operator_new(count * 0xc, "Simulator", 0, 0, "EASTL/allocator.h", 0xd1);
+        p = (void**)operator_new(count * 0xc, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     else
         p = 0;
     self->mpBegin = p;

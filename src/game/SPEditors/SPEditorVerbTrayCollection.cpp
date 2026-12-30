@@ -118,7 +118,7 @@ template <typename T> inline T* uninitialized_copy_ptr_s005e_8470(T* first, T* l
 }
 struct sp_vector_allocator_s005e_8470 {
   void* allocate(unsigned int n) {
-    return ::operator new[](n, "Editor", 0, 0, "c:\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    return ::operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
   sp_vector_allocator_s005e_8470() {}
   explicit sp_vector_allocator_s005e_8470(const char*) {}

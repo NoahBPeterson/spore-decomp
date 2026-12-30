@@ -1017,7 +1017,7 @@ void SP::cSPColorSwatch::AddTooltip(unsigned int id)
     EA::UTFWin::IWindow* pRoot = mWinRoot.mpObject;
     float offset[2];          // where the tooltip pops up, relative to the swatch
     offset[0] = 5.0f;
-    offset[1] = -9.0f;
+    offset[1] = -15.0f;
     if (!pRoot)
         return;
 
@@ -1028,7 +1028,7 @@ void SP::cSPColorSwatch::AddTooltip(unsigned int id)
     void* pMemory = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
     if (pMemory != 0) {
         cSPUITooltipWinProc_s0063_4490_b* pProc = new (pMemory) cSPUITooltipWinProc_s0063_4490_b(
-            L"Tooltips", 0x3754e6c, text.c_str(), offset, 0, L"Tooltip", 0);
+            L"Tooltips", 0x3754e6c, text.c_str(), offset, 0, L"", 0);
         if (pProc != 0) {
             pProc->AddRef();
             pTooltip = pProc;

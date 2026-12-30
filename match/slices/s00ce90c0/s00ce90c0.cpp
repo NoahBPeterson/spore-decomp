@@ -714,7 +714,7 @@ void CDS::BuildEffectDesc(int type, int variant)
 void* __fastcall FUN_00cea030(void* unused1, void* unused2, void** src)
 {
     (void)unused1; (void)unused2;
-    char* obj = (char*)FUN_00f473a0(0x18, "Simulator", 0, 0, "c:\\BuildAgent", 0xd1);
+    char* obj = (char*)FUN_00f473a0(0x18, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     char* base = obj + 0x10;
     if (base != 0) {
         void* p0 = src[0];

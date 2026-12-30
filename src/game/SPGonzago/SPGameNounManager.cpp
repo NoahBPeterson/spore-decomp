@@ -4058,7 +4058,7 @@ void cEAString::FUN_00b230b0(uint32_t nSize)
     if (nSize != 0xffffffff && nSize > (uint32_t)(mpEnd - mpBegin))
     {
         uint8_t* pNew = (uint8_t*)operator new[](nSize, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
+                                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         uint32_t nOld = (uint32_t)(mpEnd - mpBegin);
         memcpy(pNew, mpBegin, nOld);
         uint8_t* pNewEnd = pNew + nOld;

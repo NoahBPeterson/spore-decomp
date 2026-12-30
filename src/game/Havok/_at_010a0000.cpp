@@ -4565,7 +4565,7 @@ void hkConstraintSolverSetup_initializeSolverState(hkStepInfo_s010a_3ed0& stepIn
 	p = (char*)(((uintptr_t)(p + (n * 10) / 0x3c) + 0xf) & ~(uintptr_t)0xf);
 	HK_RES(res, 8) = p;
 	HK_RES(res, 9) = p;
-	p = (char*)(((uintptr_t)(p - (int)((hkReal)(n * 10) * -0.01f)) + 0xf) & ~(uintptr_t)0xf);
+	p = (char*)(((uintptr_t)(p - (int)((hkReal)(n * 10) * -0.010000001f)) + 0xf) & ~(uintptr_t)0xf);
 	HK_RES(res, 0xe) = buffer + bufferSize;
 	HK_RES(res, 0xa) = p;
 	HK_RES(res, 0xd) = p;

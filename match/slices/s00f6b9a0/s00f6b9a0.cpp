@@ -255,7 +255,7 @@ void* __cdecl operator_new(uint32_t size, const char* name, int a, int b,
 void ListHead::PushFront(const void* arg)
 {
     ListNode* node = (ListNode*)operator_new(0x1f0, "Simulator", 0, 0,
-                                             "eastl/allocator.h", 0xd1);
+                                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     struct NodePayload { char pad[8]; TilePayload mPayload; };
     if (&node->mPayload != 0)
         ((TilePayload*)&node->mPayload)->Construct(arg);

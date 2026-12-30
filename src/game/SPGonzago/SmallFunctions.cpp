@@ -1416,7 +1416,7 @@ extern "C" void* memset(void*, int, size_t);
 struct Link { Link* mpNext; };
 
 struct Alloc { void* mCtx;
-  void* allocate(const char* nm) { return operator new[]((unsigned int)mCtx, nm, 0, 0, "allocator.h", 209); } };
+  void* allocate(const char* nm) { return operator new[]((unsigned int)mCtx, nm, 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209); } };
 
 struct Pool { Link* mpHead;
   void* allocate() { Link* l = mpHead; if (l) { mpHead = l->mpNext; return l; } return 0; } };
@@ -1703,7 +1703,7 @@ void ObjVec_s00ad_92d0::Destroy() {
 
 // @ 0x00ae3310
 extern "C" char gSig2;   // 0x0156ad88
-extern "C" bool FUN_00ae3310_00ae3310(ProfileParent* self, void* p) throw(...) { if (p) self->AddChild((unsigned int)p, &gSig2, L"n00ae3310"); return true; }
+extern "C" bool FUN_00ae3310_00ae3310(ProfileParent* self, void* p) throw(...) { if (p) self->AddChild((unsigned int)p, &gSig2, L"cGonzagoTimer"); return true; }
 
 // @ 0x00ae3350
 extern "C" void* FUN_00ae3350(VObj* p) throw(...) {
@@ -3359,7 +3359,7 @@ int* cTerrainSphere_s00c7_5770::GetPropertyListKey() { return &field; }
 
 // @ 0x00c763d0
 struct PairTimerTable { unsigned pad0[7]; Pool mPool; unsigned pad1[3]; Alloc mAlloc; void** mpBuf;
-  void* palloc() { void* p = mPool.allocate(); if (!p) { Alloc a = mAlloc; p = a.allocate("EASTL"); } return p; }
+  void* palloc() { void* p = mPool.allocate(); if (!p) { Alloc a = mAlloc; p = a.allocate("Simulator"); } return p; }
   void** DoAllocateBuckets(size_t n);
 };
 void** PairTimerTable::DoAllocateBuckets(size_t n) {
@@ -4103,7 +4103,7 @@ extern "C" void* FUN_00f20240(VObj* const& p) throw(...) {
 
 // @ 0x00f25b60
 extern char g_015aff90;
-bool FUN_00f25b60(ProfileParent* self, void* p) { if (p) self->AddChild((unsigned int)p, &g_015aff90, L"n00f25b60"); return true; }
+bool FUN_00f25b60(ProfileParent* self, void* p) { if (p) self->AddChild((unsigned int)p, &g_015aff90, L"cScenarioString"); return true; }
 
 // @ 0x00f31e40
 #pragma pack(push, 1)

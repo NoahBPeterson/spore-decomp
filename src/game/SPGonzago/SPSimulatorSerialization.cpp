@@ -207,7 +207,7 @@ extern char g_0156ad88;
 extern "C" bool FUN_00ae3310(Obj_00ae3310* self, void* p)
 {
     if (p)
-        ((::ProfileParent*)self)->AddChild((unsigned int)(p), &g_0156ad88, L"n00ae3310");
+        ((::ProfileParent*)self)->AddChild((unsigned int)(p), &g_0156ad88, L"cGonzagoTimer");
     return true;
 }
 

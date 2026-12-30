@@ -469,7 +469,7 @@ string8& string8::append(size_type n, char c)
 void string8::AllocateSelf(size_type n)
 {
     if (n > 1) {
-        mpBegin = (char*)EASTL_alloc(n, "Editor", 0, 0, "UTFKernel\\EASTL\\string.h", 0xd1);
+        mpBegin = (char*)EASTL_alloc(n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         mpEnd = mpBegin;
         mpCapacity = mpBegin + n;
     } else {

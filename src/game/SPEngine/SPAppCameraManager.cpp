@@ -820,7 +820,7 @@ void SP::cCameraManager::ClearControllers()
             mControllers[i]->Shutdown();
     }
     ((VecStub&)mControllers).clear();
-    ((cControllerVector&)mControllers).push_back((SP::cICameraController*)new ("SP_App", 0, 0, 0, 0) cNullCameraController);
+    ((cControllerVector&)mControllers).push_back((SP::cICameraController*)new ("App", 0, 0, 0, 0) cNullCameraController);
     ((cControllerIDMapInline&)mControllerIDMap)[SP::cICameraManager::kNullControllerID] = 0;
     mActiveControllerIndex = 0;
 }
@@ -833,8 +833,8 @@ bool SP::cCameraManager::Init(const char* cheatName)
         mCheatName.assign(cheatName, cheatName + strlen(cheatName));
         SP::cICheatManager* cheatManager = SP::CheatManager();
         if (cheatManager && !mCheatName.empty())
-            new ("SP_App", 0, 0, 0, 0) cCameraCheat(this);
-        ((cControllerVector&)mControllers).push_back((SP::cICameraController*)new ("SP_App", 0, 0, 0, 0) cNullCameraController);
+            new ("App", 0, 0, 0, 0) cCameraCheat(this);
+        ((cControllerVector&)mControllers).push_back((SP::cICameraController*)new ("App", 0, 0, 0, 0) cNullCameraController);
         ((cControllerNameVector&)mControllerNames).push_back(cControllerName(L"null"));
         ((cControllerIDMap&)mControllerIDMap)[SP::cICameraManager::kNullControllerID] = 0;
         mActiveControllerIndex = 0;

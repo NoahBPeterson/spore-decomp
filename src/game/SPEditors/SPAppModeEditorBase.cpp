@@ -15750,7 +15750,7 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
     case 2:
         if (mpSkinManager && mpUI) {
             if (mEditorMode != 1) {
-                ((SP::cSPEditorUI_s005d_bd20*)mpUI)->ShowGeneralMessage(L"You must switch to paint mode before exporting Z");
+                ((SP::cSPEditorUI_s005d_bd20*)mpUI)->ShowGeneralMessage(L"You must switch to paint mode before exporting ZPR.");
                 break;
             }
             cSkinObject_s0057_f6c0* pSkin = mpSkinManager->GetSkin(1);

@@ -10124,8 +10124,8 @@ static __forceinline void ReadFloatProperty(SP::cPropertyList* list, uint32_t id
 // @ 0x00bdb960
 float CStub::FUN_00bdb960()
 {
-    float base = 10.0f;
-    float perItem = 30.0f;
+    float base = 3e+01f;
+    float perItem = 1e+01f;
     EA::AutoRefCount<SP::cPropertyList> list;
     SP::cIPropertyManager* manager = SP::PropertyManager();
     if (manager->GetPropertyList(0x6b3f727b, list.AsPPTypeParam())) {

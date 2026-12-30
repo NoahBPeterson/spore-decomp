@@ -5922,7 +5922,7 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
         captureRaster[0] = -1;
         captureRaster[1] = -1;
         ((IRasterSource*)::SP::GraphicsSystem())->GetCaptureRaster(captureRaster);
-        float step = DegreesToRadians(360.0f / static_cast<float>(tileCount));
+        float step = DegreesToRadians(0.0055555557f / static_cast<float>(tileCount));
 
         for (unsigned int i = 0; i < tileCount; i++) {
             mpViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)tileRaster, true);

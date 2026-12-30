@@ -518,7 +518,7 @@ struct ResNodeList_6ac3c0 { ResNode_6ac3c0* DoCreateNode(const ResNodeRef_6ac3c0
 // @ 0x006ac3c0
 ResNode_6ac3c0* ResNodeList_6ac3c0::DoCreateNode(const ResNodeRef_6ac3c0& value)
 {
-    ResNode_6ac3c0* n = (ResNode_6ac3c0*)operator new[](sizeof(ResNode_6ac3c0), "EASTL", 0, 0,
+    ResNode_6ac3c0* n = (ResNode_6ac3c0*)operator new[](sizeof(ResNode_6ac3c0), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     new (&n->mValue) ResNodeRef_6ac3c0(value);
     return n;

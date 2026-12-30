@@ -1722,7 +1722,7 @@ void Deque134::GrowPush(Elem_s679ff0* other) {    struct S8 { int a, b; };
     int n = (*(int*)(thisp + 0x24) - *(int*)thisp) >> 2;
     if (n + 1 >= *(int*)(thisp + 4))
         ((mig_006775f0::DequeBaseB4*)thisp)->DoReallocPtrArray(1, 1);   // 0x006780a0
-    void* p = operator new[](0x4d0, "Editor", 0, 0, "allocator.h", 0xd1);
+    void* p = operator new[](0x4d0, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     *(void**)(*(int*)(thisp + 0x24) + 4) = p;
     if (*(int*)(thisp + 0x18) != 0)
         (*(Elem_s679ff0**)(thisp + 0x18))->CopyFrom((Elem_s679ff0*)&local);

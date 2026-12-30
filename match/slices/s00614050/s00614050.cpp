@@ -711,7 +711,7 @@ StrPair::~StrPair() {}
 void HandlerMap::DoReallocate(size_type n)
 {
     if (n > (size_type)(mpCapacity - mpBegin)) {
-        HandlerPair* p = n ? (HandlerPair*)EASTL_alloc(n * 16, "Editor", 0, 0, "UTFKernel\\EASTL\\vector.h", 0xd1) : 0;
+        HandlerPair* p = n ? (HandlerPair*)EASTL_alloc(n * 16, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         extern void MoveRange(HandlerPair*, HandlerPair*, HandlerPair*);   // 0x00c7ea30
         MoveRange(mpBegin, mpEnd, p);
         if (mpBegin) EASTL_free(mpBegin);

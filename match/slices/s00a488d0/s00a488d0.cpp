@@ -426,7 +426,7 @@ bool mess_init()
 // @ 0x00a49080
 t_clock* clock_new(void* owner, void* fn)
 {
-    t_clock* c = (t_clock*)getbytes(0x18, "clock");
+    t_clock* c = (t_clock*)getbytes(0x18, "EAPd/t_clock");
     c->c_settime = s_ctime;
     c->c_set = 0;
     c->c_owner = owner;

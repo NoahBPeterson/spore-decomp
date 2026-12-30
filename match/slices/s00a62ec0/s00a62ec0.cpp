@@ -188,7 +188,7 @@ bool XThisInstance::StoreFlag(uint8_t flag)
 {
     PgSymbol s;
     mbInstanceFlag = flag;
-    gEventSymbol = *gensym(&s, "--current--");
+    gEventSymbol = *gensym(&s, "pd");
     gGrpSymbol   = *gensym(&s, "grp");
     gGrandSymbol = *gensym(&s, "snr");
     gFieldSymbol = *gensym(&s, "sns");

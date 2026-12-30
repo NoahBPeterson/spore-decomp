@@ -7118,10 +7118,10 @@ hk3AxisSweep::hk3AxisSweep(const hkVector4_s010f94c0& worldMin, const hkVector4_
 	m_offsetLow.z = -worldMin.z;
 	m_offsetLow.w = -worldMin.w;
 	hkVector4_s010f94c0 tol;
-	tol.x = extent.x * 1.5258789e-05f;
-	tol.y = extent.y * 1.5258789e-05f;
-	tol.z = extent.z * 1.5258789e-05f;
-	tol.w = extent.w * 1.5258789e-05f;
+	tol.x = extent.x * 1.525972e-05f;
+	tol.y = extent.y * 1.525972e-05f;
+	tol.z = extent.z * 1.525972e-05f;
+	tol.w = extent.w * 1.525972e-05f;
 	m_offsetHigh.setAdd4(tol, m_offsetLow);
 	m_scale.w = 0.0f;
 	m_offsetLow.w = 0.0f;

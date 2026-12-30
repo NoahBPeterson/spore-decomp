@@ -88,7 +88,7 @@ void V27e8::set_capacity(unsigned n)
 {
     if (n > (unsigned)(mpCapacity - mpBegin)) {
         E27e8* pNewData = n ? (E27e8*)EA_Alloc(n * 0x27e8, "Simulator", 0, 0,
-                                               "allocator.h", 0xd1) : 0;
+                                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         E27e8* pOldEnd = mpEnd;
         E27e8* pOldBegin = mpBegin;
         MoveA(pOldBegin, pOldEnd, pNewData);
@@ -115,7 +115,7 @@ void V534::set_capacity(unsigned n)
 {
     if (n > (unsigned)(mpCapacity - mpBegin)) {
         E534* pNewData = n ? (E534*)EA_Alloc(n * 0x534, "Simulator", 0, 0,
-                                             "allocator.h", 0xd1) : 0;
+                                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         E534* pOldEnd = mpEnd;
         E534* pOldBegin = mpBegin;
         MoveA(pOldBegin, pOldEnd, pNewData);

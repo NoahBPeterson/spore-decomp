@@ -203,7 +203,7 @@ bool cRegistrationDialog::Show2(bool bEnterPressed) {
   IWindow* w = mLayout.FindWindowByID(0xffffffff, true);
   if (!w) return false;
   w->AddWinProc(this);
-  mpXHTMLFrameSet = new ("Pollinator", 0, 0, 0, 0) cXHTMLFrameSet((void*)FUN_00623f40);
+  mpXHTMLFrameSet = new ("UI/Registration/XHTMLFrameSet", 0, 0, 0, 0) cXHTMLFrameSet((void*)FUN_00623f40);
   mpXHTMLFrameSet.mpObject->SetEventIDs(0x1002, 0x1006, 0x1003, 0x1024);
   if (mpXHTMLFrameSet.mpObject->Attach(w, 0x451a4c0)) {
     MessageServer()->PostMSG(0x5bd6378, 0, 0);

@@ -8015,7 +8015,7 @@ void cTribeModeStrategy_s00cd8070::OnBabyBorn(Vector3_s00cd8070 position)
         spatial->SetPosition((const cSPVector3&)position);
         spatial->SetOrientation((const cSPQuaternion&)orientation);
         ((CAN*)baby)->fb80((int)&position, (int)&orientation);
-        ((cSPCreatureBase_s00c1_d640*)baby)->FUN_00c1d640("vcode_baby_born", 2, 0);
+        ((cSPCreatureBase_s00c1_d640*)baby)->FUN_00c1d640("vcode_baby_born_cry", 2, 0);
         SP::cTelemetryItem* item = (SP::cTelemetryItem*)((void* (__thiscall*)(void*, void*, cSPVector3))::FUN_00cd52e0)(gpTribeModeObject, (void*)3, (const cSPVector3&)position);
         if (item) {
             item->SetDataSize(8);

@@ -1435,7 +1435,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                 case 9: {
                     if (!CITIZEN->AnimationFinished2(pRec[9]))
                         break;
-                    float a = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, (int)0x69943cd, 1.2f);
+                    float a = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, (int)0x69943cd, 1.9f);
                     F32(self, 0xa0) = FUN_00c420f0(&DAT_0167ec50, a, SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, (int)0xbca45f07u, 3.9f));
                     pRec[9] = ((CreatureBase*)CITIZEN)->PlayAnimation((int)uVar6 + 0x2c39215 + bias, 1, ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage());
                     pRec[0] = 10;

@@ -182,7 +182,7 @@ struct Key24 { uint v[6]; };
 struct Node1c { Key24 key; uint f18; };
 // @ 0x00b73010 -- FUN_00b73010
 Node1c* __stdcall FUN_00b73010(const Key24* src) {
-    Node1c* n = (Node1c*)EAAllocate(0x1c, "Simulator", 0, 0, "allocator.h", 0xd1);
+    Node1c* n = (Node1c*)EAAllocate(0x1c, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (n)
         n->key = *src;
     n->f18 = 0;

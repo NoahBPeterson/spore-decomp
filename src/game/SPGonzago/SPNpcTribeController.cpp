@@ -1311,7 +1311,7 @@ bool __declspec(noinline) ForEach(cTimerFactory* pFactory, cTimerMap* pMap)
             pEvent->Activate(pFactory);
         cGonzagoTimer* pTimer = &pNode->mValue.mTimer;
         if (pTimer)
-            ((::ProfileParent*)pFactory)->AddChild((unsigned int)(pTimer), (void const*)((void*)gSig2), L"cGonzagoTime");
+            ((::ProfileParent*)pFactory)->AddChild((unsigned int)(pTimer), (void const*)((void*)gSig2), L"cGonzagoTimer");
         pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode);
     }
     return true;

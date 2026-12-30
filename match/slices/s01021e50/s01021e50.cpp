@@ -332,7 +332,7 @@ void cSPBackgroundSimManager::Read(cVarListSerializer* pSerializer)
         mpRequest = nullptr;
         pRequest->Release();
     }
-    cVarListSerializer serializer(this, "StarManager", 0x1a80d26);
+    cVarListSerializer serializer(this, "", 0x1a80d26);
     serializer.Serialize(pSerializer);
 }
 

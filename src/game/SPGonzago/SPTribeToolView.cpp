@@ -556,7 +556,7 @@ static __forceinline bool GetBool_e93380(void* const& properties, uint32_t id, b
 // @ 0x00e93380
 cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
 {
-    cTribeToolView_s00e9_2ca0* view = new("Simulator/cTribe_s00c9_a080", 0, 0, 0, 0) cTribeToolView_s00e9_2ca0();
+    cTribeToolView_s00e9_2ca0* view = new("Simulator/cTribeToolView", 0, 0, 0, 0) cTribeToolView_s00e9_2ca0();
 
     Simulator::cSpatialObject* obj = 0;
     if (gameData)
