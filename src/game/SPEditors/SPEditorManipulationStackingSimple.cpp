@@ -621,12 +621,6 @@ static __forceinline StackVec StackAdd(const LimbVectorData& a, const LimbVector
 static __forceinline StackVec StackSub(const LimbVectorData& a, const LimbVectorData& b) { return StackVec(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline StackVec StackMul(const LimbVectorData& a, float s) { return StackVec(a.x * s, a.y * s, a.z * s); }
 static __forceinline StackVec StackNeg(const LimbVectorData& a) { return StackVec(-a.x, -a.y, -a.z); }
-template <class Vector, class Iterator>
-static __forceinline void EraseRange(Vector& list, Iterator first, Iterator last)
-{
-    memcpy(first, last, (char*)list.mpEnd - (char*)last);
-    list.mpEnd -= (last - first);
-}
 
 // @ 0x005bccc0
 #pragma float_control(precise, off, push)
@@ -650,9 +644,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     block = mpBlock;
     {
         const float movedX = mMouseOffset.x + origin.x, movedY = mMouseOffset.y + origin.y, movedZ = mMouseOffset.z + origin.z;
-        origin.x = movedX;
-        origin.y = movedY;
-        origin.z = movedZ;
+        origin.x = movedX; origin.y = movedY; origin.z = movedZ;
     }
     uint32_t flagsA = block->mFlagsA;
     Block_s005ab7a0* oldParent = block->mpParent;
@@ -661,16 +653,18 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     bool attached = ((bool (*)(Block_s005ab7a0*, cSPEditorPileList*, LimbVectorData, LimbVectorData, LimbVectorData*))&SP::EditorUtils::SnapConnectors)(block, &mPileList, origin, dir, &snapOffset);
     bool bit12 = (flagsA >> 12) & 1;
 
+    LimbVectorData cand;
     if (!attached) {
-        LimbVectorData cand(startPos);
+        cand = startPos;
         if (bit12) {
             mMouseOffset = mOriginalMouseOffset;
             // mEffectList.erase(begin, end)
-            cIVisualEffect_s005b_ccc0** last = mEffectList.mpEnd;
             cIVisualEffect_s005b_ccc0** first = mEffectList.mpBegin;
-            EraseRange(mEffectList, first, last);
+            cIVisualEffect_s005b_ccc0** last = mEffectList.mpEnd;
+            memcpy(first, last, (char*)last - (char*)last);
+            mEffectList.mpEnd -= (last - first);
             block = mpBlock;
-            if (TestFlagBit_s005b(block->mFlagsB, 12) || TestFlagBit_s005b(block->mFlagsB, 13)) {
+            if ((bool)((block->mFlagsB >> 12) & 1) || (bool)((block->mFlagsB >> 13) & 1)) {
                 cEffectVec_s005b_ccc0 tmp;
                 cEffectVec_s005b_ccc0* r = (cEffectVec_s005b_ccc0*)((void* (*)(void*, cSPEditorModel_s005b_ccc0*, uint32_t))&FUN_004a37f0)(&tmp, block->mpModel, 0x6027fb5a);
                 reinterpret_cast<eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*>&>(mEffectList) = *(eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*>*)r;
@@ -678,18 +672,20 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
                     operator delete[](tmp.mpBegin);
             }
         }
-        if (mpBlock->mpParent)
-            mpBlock->mpParent->DetachFrom(mpBlock);
+        block = mpBlock;
+        if (block->mpParent)
+            (block->mpParent)->DetachFrom(block);
         AssignCollisionGroups((cSPEditorBlock_s004a_6690*)mpBlock, (BlockVector_s004a_6690*)&mPileList, 0, 1, 1);
         block = mpBlock;
         hkRigidBody_s005b_ccc0* body = block->mpBody;
 
         LimbVectorData bbox[2];
         (((RetailEditorBlock*)block)->*(void (RetailEditorBlock::*)(float*, int, int, int))&RetailEditorBlock::GetBBox)(&bbox[0].x, 0, 0, 0);
-        const StackVec offset = StackSub(StackAdd(StackMul(StackAdd(bbox[0], bbox[1]), 0.5f), StackVec(0.0f, 0.0f, 0.02f)), block->mPosition);
-        const StackVec T = StackAdd(offset, origin);
-        __declspec(align(16)) hkVector4 hp;
-        hp.set(T.x, T.y, T.z, 0.0f);
+        StackVec offset = StackMul(StackAdd(bbox[0], bbox[1]), 0.5f);
+        offset.z += 0.02f;
+        offset = StackSub(offset, block->mPosition);
+        const StackVec T = StackAdd(origin, offset);
+        __declspec(align(16)) hkVector4 hp(T.x, T.y, T.z, 0.0f);
         ((::hkRigidBody_s00ae_f610*)body)->setPosition(*(const hkVector4_s00ae_f610*)&hp);
 
         __declspec(align(16)) hkLinearCastInput_s005b_ccc0 in;
