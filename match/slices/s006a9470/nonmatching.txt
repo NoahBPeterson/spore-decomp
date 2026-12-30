@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP /GS-)
-006a9b60  999  cPropertyManager::Init complete; all calls/stores present, register allocation and EH-frame layout differ; difftest WEAK (313 valid, 3.5% coverage, no mismatch)
 006aa130  551  cPropertyManager Factory::WriteResource complete; register allocation / string-slot layout differ

@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/_at_00e40000.cpp  ?DoMessage@cSPUITimeline_s00e4_5760@@QAE_NPAVIWindow@UTFWin@EA@@PBUTimelineMessage_s00e4_5760@@@Z  00e45760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,0 +1,1 @@
+../src/game/SPEditors/_at_00ee7240.cpp  ?HandleMessage@TerrainPalette@@QAE_NIPBUPaletteMessage@@@Z  00ee7240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

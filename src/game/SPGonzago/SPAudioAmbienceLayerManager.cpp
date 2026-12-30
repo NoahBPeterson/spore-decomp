@@ -632,14 +632,17 @@ struct EAStopwatch
     LARGE_INTEGER_T mDeadline;                           // +0x18 (QPC deadline)
     void ctor(int units, bool b);
 };
-static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag()
+static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag(bool dynamicTag = false)
 {
     do
     {
         cAmbienceTag_s00e9_ed80* tag = (cAmbienceTag_s00e9_ed80*)gTagFreeListHead;
         if (tag != 0)
         {
-            gTagFreeListHead = (cAmbienceTag*)tag->mFlags;
+            cAmbienceTag* next = (cAmbienceTag*)tag->mFlags;
+            if (dynamicTag)
+                _ReadWriteBarrier();
+            gTagFreeListHead = next;
             tag->mFlags = 0;
             tag->mType = 0;
             tag->mInstanceId = 0;
@@ -1771,7 +1774,7 @@ void cAmbienceLayerManager_s00e9_ed80::InsertDynamicTag(cAmbienceTag_s00e9_ed80*
 {
     if (*pSlot == mDynamicViewTags.mpEnd)
     {
-        mDynamicViewTags.push_back(AcquireTag());
+        mDynamicViewTags.push_back(AcquireTag(true));
         *pSlot = mDynamicViewTags.mpEnd - 1;
     }
     cAmbienceTag_s00e9_ed80* tag = *(cAmbienceTag_s00e9_ed80**)*pSlot;

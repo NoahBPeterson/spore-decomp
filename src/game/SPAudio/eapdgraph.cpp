@@ -824,8 +824,8 @@ void canvas_resortinlets(t_glist* x)
                 if (*vp) {
                     gobj_getrect(*vp, x, &x1, &y1, &x2, &y2);
                     if (x1 > xmax) {
-                        maxp = vp;
                         xmax = x1;
+                        maxp = vp;
                     }
                 }
             }
@@ -833,7 +833,8 @@ void canvas_resortinlets(t_glist* x)
                 break;
             y = *maxp;
             *maxp = 0;
-            EA::Audio::Eapd::FUN_00a4a1e0((EA::Audio::Eapd::t_object*)x, ENGINE_get_destroy_function(y));
+            t_inlet* endpoint = ENGINE_get_destroy_function(y);
+            EA::Audio::Eapd::FUN_00a4a1e0((EA::Audio::Eapd::t_object*)x, endpoint);
         }
         EA::Audio::Eapd::freebytes(vec, ninlets * sizeof(*vec));
         if (x->gl_owner && glist_isvisible(x->gl_owner))
@@ -882,8 +883,8 @@ void canvas_resortoutlets(t_glist* x)
                 if (*vp) {
                     gobj_getrect(*vp, x, &x1, &y1, &x2, &y2);
                     if (x1 > xmax) {
-                        maxp = vp;
                         xmax = x1;
+                        maxp = vp;
                     }
                 }
             }
@@ -891,7 +892,8 @@ void canvas_resortoutlets(t_glist* x)
                 break;
             y = *maxp;
             *maxp = 0;
-            FUN_00a4a220(x, (t_outlet*)ENGINE_get_destroy_function(y));
+            t_inlet* endpoint = ENGINE_get_destroy_function(y);
+            FUN_00a4a220(x, (t_outlet*)endpoint);
         }
         EA::Audio::Eapd::freebytes(vec, noutlets * sizeof(*vec));
         if (x->gl_owner && glist_isvisible(x->gl_owner))

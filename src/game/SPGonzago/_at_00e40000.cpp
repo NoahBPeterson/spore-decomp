@@ -442,11 +442,11 @@ struct TimelineItem_s00e4_5760 : cCameraManager_s0098_f940 {
     bool          mbSelected;               // +0xf4
 };
 struct TimelineItemList_s00e4_5760 {
-    TimelineItem_s00e4_5760** mpBegin;
-    TimelineItem_s00e4_5760** mpEnd;
+    EA::AutoRefCount<TimelineItem_s00e4_5760>* mpBegin;
+    EA::AutoRefCount<TimelineItem_s00e4_5760>* mpEnd;
     int size() const { return mpEnd - mpBegin; }
-    TimelineItem_s00e4_5760*& operator[](int i) const { return mpBegin[i]; }
-    TimelineItem_s00e4_5760* at(int i) const { return mpBegin[i]; }
+    EA::AutoRefCount<TimelineItem_s00e4_5760>& operator[](int i) const { return mpBegin[i]; }
+    TimelineItem_s00e4_5760* at(int i) const { return mpBegin[i].mpObject; }
 };
 // the window message, with the fields the timeline reads
 struct TimelineMessage_s00e4_5760 {
@@ -2138,8 +2138,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(EA::UTFWin::IWindow* pWindow, const Tim
 
             RenderCtx* const pContext = pMessage->mpContext;
             Batch2D* const pBatch = pContext->Begin2D(0);
-            const int nEnd = last + 1;
-            for (int i = first - 1; i <= nEnd; ++i) {
+            for (int i = first - 1, nEnd = last + 1; i <= nEnd; ++i) {
                 if (i > 0 && i < mItems.size())
                     DAT_015a5a85 = mItems.at(i)->ActiveControllerIndex() != 0;
                 if (DAT_015a5a85) {

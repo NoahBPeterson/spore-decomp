@@ -1,5 +1,0 @@
-# 0x008a8880: c2's choices that make cl 15.00 build retail's bytes from fft1hint.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?ApplyHints_FFT1HintClass@@YAXPAUFFT1HintClass@@FFPAUGlyphClass@@@Z 361
-swap ?ApplyHints_FFT1HintClass@@YAXPAUFFT1HintClass@@FFPAUGlyphClass@@@Z 497
-swap ?ApplyHints_FFT1HintClass@@YAXPAUFFT1HintClass@@FFPAUGlyphClass@@@Z 498

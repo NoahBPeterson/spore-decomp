@@ -3157,6 +3157,9 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
                 default: loc = g1519988; break;
                 }
             }
+            mc8 = loc.a;
+            FUN_00809db0(mb4, &loc);
+            return;
         }
         mc8 = loc.a;
         FUN_00809db0(mb4, &loc);

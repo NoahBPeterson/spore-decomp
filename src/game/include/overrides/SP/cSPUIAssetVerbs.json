@@ -1,0 +1,11 @@
+{
+  "SP::cSPUIAssetVerbs": {
+    "decl_overrides": [
+      {
+        "decl": "void Update(unsigned int)",
+        "replace": "struct UpdateInfo; void Update(UpdateInfo const *);",
+        "evidence": "retail 0x00656770 takes the address of the caller's 16-byte settings (id, three flags, index, flag) and reads the id at +0 and the flag at +0xc through it; its caller 0x00656c70 keeps the id in a register across the call, which cl only does when it sees a pointer that the callee does not keep"
+      }
+    ]
+  }
+}
