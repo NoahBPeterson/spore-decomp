@@ -30,23 +30,31 @@ struct hkMonitorCommand { const char* m_command; hkUint32 m_time0; hkUint32 m_ti
 // plain begin/end command: {cmd, time0, time1}
 struct hkMonitorEnd { const char* m_command; hkUint32 m_time0; hkUint32 m_time1; };
 
-#define HK_TIMER_BEGIN2(cmd, sub) do { \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < TlsGetValue(g_hkMonitorStreamEndTls)) { \
-        hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
-        c_->m_command = cmd; c_->m_sub = sub; c_->m_time0 = HK_RDTSC(); \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
-
-#define HK_TIMER_BEGIN1(cmd) do { \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < TlsGetValue(g_hkMonitorStreamEndTls)) { \
-        hkMonitorEnd* c_ = (hkMonitorEnd*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
-        c_->m_command = cmd; c_->m_time0 = HK_RDTSC(); \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
-
-#define HK_TIMER_END1() do { \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < TlsGetValue(g_hkMonitorStreamEndTls)) { \
-        hkMonitorEnd* c_ = (hkMonitorEnd*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
-        c_->m_command = (const char*)&DAT_0143cd94; c_->m_time0 = HK_RDTSC(); \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
+// The timers read the end of the stream first, then where it is now.
+__forceinline void hkTimerBegin(const char* command, const char* subMonitor)
+{
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
+        hkMonitorCommand* current = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        current->m_command = command;
+        current->m_sub = subMonitor;
+        current->m_time0 = HK_RDTSC();
+        TlsSetValue(g_hkMonitorStreamCurrentTls, current + 1);
+    }
+}
+__forceinline void hkTimerCommand(const char* command)
+{
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
+        hkMonitorEnd* current = (hkMonitorEnd*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        current->m_command = command;
+        current->m_time0 = HK_RDTSC();
+        TlsSetValue(g_hkMonitorStreamCurrentTls, current + 1);
+    }
+}
+#define HK_TIMER_BEGIN2(cmd, sub) hkTimerBegin(cmd, sub)
+#define HK_TIMER_BEGIN1(cmd) hkTimerCommand(cmd)
+#define HK_TIMER_END1() hkTimerCommand(DAT_0143cd94)
 
 extern const char DAT_0143cd94[];
 extern const char DAT_0149cc34[];
@@ -54,22 +62,98 @@ extern const char DAT_0149cc34[];
 // ---- thread memory ------------------------------------------------------------------------------
 class hkThreadMemory {
 public:
-    hkUint8 pad00[0x20];
-    char*   m_stack;        // +0x20
-    hkUint8 pad24[0x2c - 0x24];
-    char*   m_stackEnd;     // +0x2c
-    hkUint8 pad30[0x40 - 0x30];
-    char*   m_highWater;    // +0x40
-    char* getStackAvailable() const { return m_stackEnd; }
-    void* allocTop(int nbytes);   // vtable +0x0c
-    void  freeTop(void* p);       // vtable +0x10
-    void  deallocateChunk(void* p, int nbytes, int cls);   // 0x0107db10 (thiscall)
+    virtual void vslot00();
+    virtual void vslot04();
+    virtual void vslot08();
+    virtual void* onStackOverflow(int nbytes);   // +0x0c
+    virtual void onStackUnderflow(void* p);      // +0x10
+    hkUint8 pad04[0x20 - 0x04];
+    char*   m_stackCurrent;                      // +0x20
+    char*   m_stackPrev;                         // +0x24
+    char*   m_stackBase;                         // +0x28
+    char*   m_stackEnd;                          // +0x2c
+    void  deallocateChunk(void* p, int nbytes, int memClass);   // 0x0107db10
+    static __forceinline hkThreadMemory& getInstance() { return *(hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls); }
 };
 
-// hkWorld::m_dispatcher (+0x68), the hkTypedBroadPhaseDispatcher
-struct hkTypedBroadPhaseDispatcherStub {
-    void addPairs(void* newPairs, int numNewPairs, const void* filter) const;   // 0x010cc410 (thiscall)
-    void removePairs(void* deletedPairs, int numDeletedPairs) const;            // 0x010cc480 (thiscall)
+template <typename T> __forceinline T* hkAllocateStack(int n)
+{
+    hkThreadMemory& memory = hkThreadMemory::getInstance();
+    int size = (n * (int)sizeof(T) + 0x10) & ~0xf;
+    char* current = memory.m_stackCurrent;
+    char* next = current + size;
+    if ((hkUint32)next <= (hkUint32)memory.m_stackEnd) {
+        memory.m_stackCurrent = next;
+        return (T*)current;
+    }
+    return (T*)memory.onStackOverflow(size);
+}
+template <typename T> __forceinline void hkDeallocateStack(T* p)
+{
+    hkThreadMemory& memory = hkThreadMemory::getInstance();
+    memory.m_stackCurrent = (char*)p;
+    if ((char*)p == memory.m_stackBase)
+        memory.onStackUnderflow(p);
+}
+
+template <typename T> class hkArray {
+public:
+    enum { CAPACITY_MASK = 0x3fffffff, DONT_DEALLOCATE_FLAG = (int)0x80000000 };
+    T*  m_data;               // +0x00
+    int m_size;               // +0x04
+    int m_capacityAndFlags;   // +0x08
+    __forceinline hkArray() : m_data(0), m_size(0), m_capacityAndFlags(DONT_DEALLOCATE_FLAG) {}
+    __forceinline ~hkArray()
+    {
+        if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
+            hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * (int)sizeof(T), 0x14);
+    }
+};
+
+// An array that starts in the thread's stack memory.
+template <typename T> class hkLocalArray : public hkArray<T> {
+public:
+    T* m_localMemory;         // +0x0c
+    __forceinline hkLocalArray(int capacity)
+    {
+        this->m_data = hkAllocateStack<T>(capacity);
+        this->m_capacityAndFlags = capacity | hkArray<T>::DONT_DEALLOCATE_FLAG;
+        m_localMemory = this->m_data;
+    }
+    __forceinline ~hkLocalArray() { hkDeallocateStack(m_localMemory); }
+};
+
+// ---- broad phase --------------------------------------------------------------------------------
+struct hkBroadPhaseHandle_s010cbaa0;
+struct hkBroadPhaseHandlePair_s010cbaa0 { hkBroadPhaseHandle_s010cbaa0* m_a; hkBroadPhaseHandle_s010cbaa0* m_b; };
+struct hkBroadPhaseHandlePair_d0b0;
+class hkCollidableCollidableFilter_d0b0;
+struct hkAabb { float m_min[4]; float m_max[4]; };
+
+// hkWorld::m_broadPhaseDispatcher (+0x68)
+class hkTypedBroadPhaseDispatcher_d0b0 {
+public:
+    void removePairs(hkBroadPhaseHandlePair_d0b0* deletedPairs, int numDeletedPairs) const;             // 0x010cc480
+    void addPairs(hkBroadPhaseHandlePair_d0b0* newPairs, int numNewPairs,
+                  const hkCollidableCollidableFilter_d0b0* filter) const;                               // 0x010cc410
+    static void removeDuplicates(hkArray<hkBroadPhaseHandlePair_s010cbaa0>& newPairs,
+                                 hkArray<hkBroadPhaseHandlePair_s010cbaa0>& deletedPairs);              // 0x010cc560
+};
+
+// hkMemory: only the byte counts read here
+struct hkMemoryUsage {
+    hkUint8 pad00[0x04];
+    int     m_status;           // +0x04  1 when an allocation would pass the limit
+    int     m_memoryLimit;      // +0x08
+    hkUint8 pad0c[0x14 - 0x0c];
+    int     m_usedInChunks;     // +0x14
+    hkUint8 pad18[0x28 - 0x18];
+    int     m_usedInBlocks;     // +0x28
+    __forceinline int getAvailable() const
+    {
+        int used = m_usedInBlocks + m_usedInChunks;
+        return m_memoryLimit <= used ? 0 : m_memoryLimit - used;
+    }
 };
 
 // ---- world / entity -----------------------------------------------------------------------------
@@ -94,26 +178,41 @@ public:
 class hkShape {
 public:
     virtual void v00(); virtual void v04(); virtual void v08();
-    virtual void computeAabb(void* a, float half, void* out);   // +0x0c
+    virtual void getAabb(const void* localToWorld, float tolerance, hkAabb& out) const;   // +0x0c
+};
+
+struct hkCollidable {
+    hkShape* m_shape;                 // +0x00
+    int      m_shapeKey;              // +0x04
+    void*    m_motion;                // +0x08
+    hkUint8  pad0c[0x14 - 0x0c];
+    hkUint8  m_broadPhaseHandle[8];   // +0x14
 };
 
 class hkEntity {
 public:
-    hkUint8  pad00[0x1c];
-    hkShape* m_shape;        // +0x1c
-    hkUint8  pad20[0x24 - 0x20];
-    hkUint8* m_shapeData;    // +0x24
-    hkUint8  pad28[0x30 - 0x28];
-    hkUint8  m_aabb[0x10];   // +0x30
-    hkUint8  pad40[0x58 - 0x40];
-    hkMotion* m_motion;      // +0x58
+    hkUint8      pad00[0x1c];
+    hkCollidable m_collidable;        // +0x1c
+    hkUint8      pad38[0x58 - 0x38];
+    hkMotion*    m_motion;            // +0x58
 };
 
 class hkBroadPhase {
 public:
     virtual void v00(); virtual void v04(); virtual void v08();
     virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
-    virtual void sweep(void* a, void* b, int n, void* outA, void* outB);   // +0x1c
+    virtual void updateAabbs(hkBroadPhaseHandle_s010cbaa0** objects, const hkAabb* aabbs, int numObjects,
+                             hkArray<hkBroadPhaseHandlePair_s010cbaa0>& newPairs,
+                             hkArray<hkBroadPhaseHandlePair_s010cbaa0>& deletedPairs);   // +0x1c
+};
+
+struct hkCollisionInputView {
+    hkUint8 pad00[0x08];
+    hkReal  m_tolerance;           // +0x08
+};
+struct hkCollisionFilterView {
+    hkUint8 pad00[0x08];
+    void*   m_collidableFilter;    // +0x08  the hkCollidableCollidableFilter base
 };
 
 class hkWorld {
@@ -126,18 +225,19 @@ public:
     hkUint8 pad1c[0x38 - 0x1c];
     void*   m_islands;      // +0x38
     int     m_numIslands;   // +0x3c
-    hkUint8 pad40[0x68 - 0x40];
-    hkTypedBroadPhaseDispatcherStub* m_dispatcher;   // +0x68
+    hkUint8 pad40[0x64 - 0x40];
+    hkBroadPhase* m_broadPhase;     // +0x64
+    hkTypedBroadPhaseDispatcher_d0b0* m_broadPhaseDispatcher;   // +0x68
     hkUint8 pad6c[0x78 - 0x6c];
     void*   m_simPtr;       // +0x78
-    void*   m_filter;       // +0x7c
+    hkCollisionFilterView* m_filter;   // +0x7c
     hkUint8 pad80[0x88 - 0x80];
     int     m_field88;      // +0x88
     int     m_field8c;      // +0x8c
     hkUint8 pad90[0x94 - 0x90];
     char    m_field94;      // +0x94
     hkUint8 pad95[0x2e8 - 0x95];
-    int     m_numBroadPhase; // +0x2e8
+    int     m_broadPhaseUpdateSize; // +0x2e8
 
     void executePendingOperations();   // 0x01082bf0
     void reportError(void* msg);       // 0x010829d0
@@ -169,79 +269,58 @@ void __cdecl hkDiscreteSimulation::collideEntitiesBroadPhaseDiscrete(hkEntity** 
 {
     HK_TIMER_BEGIN2("LtBroadPhase", "InitMem");
 
-    int n = world->m_numBroadPhase;
-    hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+    hkLocalArray<hkBroadPhaseHandlePair_s010cbaa0> newPairs(world->m_broadPhaseUpdateSize);
+    hkLocalArray<hkBroadPhaseHandlePair_s010cbaa0> deletedPairs(world->m_broadPhaseUpdateSize);
 
-    // two hkArray<void*> (8-byte elements) and one hkArray<0x20-byte> + one hkArray<void*> scratch
-    void** a1 = (void**)tm->m_stack;
-    int sz1 = (n * 8 + 0x10) & ~0xf;
-    if ((hkUint32)tm->m_stackEnd < (hkUint32)((char*)a1 + sz1)) a1 = (void**)tm->allocTop(sz1);
-    else tm->m_stack = (char*)a1 + sz1;
+    hkAabb* aabbs = hkAllocateStack<hkAabb>(numEntities);
+    hkBroadPhaseHandle_s010cbaa0** handles = hkAllocateStack<hkBroadPhaseHandle_s010cbaa0*>(numEntities);
 
-    void** a2 = (void**)tm->m_stack;
-    int sz2 = (n * 8 + 0x10) & ~0xf;
-    if ((hkUint32)tm->m_stackEnd < (hkUint32)((char*)a2 + sz2)) a2 = (void**)tm->allocTop(sz2);
-    else tm->m_stack = (char*)a2 + sz2;
-
-    char* a3 = tm->m_stack;
-    int sz3 = numEntities * 0x20 + 0x10;
-    if ((hkUint32)tm->m_stackEnd < (hkUint32)(a3 + sz3)) a3 = (char*)tm->allocTop(sz3);
-    else tm->m_stack = a3 + sz3;
-
-    char* a4 = tm->m_stack;
-    int sz4 = (numEntities * 4 + 0x10) & ~0xf;
-    if ((hkUint32)tm->m_stackEnd < (hkUint32)(a4 + sz4)) a4 = (char*)tm->allocTop(sz4);
-    else tm->m_stack = a4 + sz4;
-
-    float half = *(float*)((char*)world->m_simPtr + 8) * 0.5f;
+    float tolerance = ((hkCollisionInputView*)world->m_simPtr)->m_tolerance * 0.5f;
 
     HK_TIMER_BEGIN1("StCalcAabbs");
-    for (int i = 0; i < numEntities; ++i) {
-        hkEntity* e = entities[i];
-        *(void**)(a4 + i * 4) = e->m_aabb;
-        e->m_shape->computeAabb(e->m_shapeData, half, a3 + i * 0x20);
-    }
-    HK_TIMER_END1();
-
-    HK_TIMER_BEGIN1("St3AxisSweep");
-    ((hkBroadPhase*)world->m_simPtr)->sweep(a4, a1, numEntities, a2, a1);
-    HK_TIMER_END1();
-
-    tm->m_stack = a4;
-    if (a4 == tm->m_highWater) tm->freeTop(a4);
-    tm->m_stack = (char*)a1;
-    if (a1 == (void**)tm->m_highWater) tm->freeTop(a1);
-
-    bool addedPairs = false;
-    if (numEntities > 0) {
-        HK_TIMER_BEGIN1("StRemoveDup");
-        FUN_010cc560(0, &half);
-        HK_TIMER_BEGIN1("StRemoveAgt");
-        world->m_dispatcher->removePairs(a1, numEntities);
-        int freeMem = *(int*)(g_hkMemory + 0x28) + *(int*)(g_hkMemory + 0x14);
-        freeMem = (freeMem < *(int*)(g_hkMemory + 8)) ? (*(int*)(g_hkMemory + 8) - freeMem) : 0;
-        if (numEntities * 0x280 <= freeMem) {
-            HK_TIMER_BEGIN1("StAddAgt");
-            void* filter = world->m_filter ? (char*)world->m_filter + 8 : 0;
-            world->m_dispatcher->addPairs(a1, numEntities, filter);
-            addedPairs = true;
-        } else {
-            *(int*)(g_hkMemory + 4) = 1;
+    {
+        hkEntity** entity = entities;
+        hkBroadPhaseHandle_s010cbaa0** handle = handles;
+        hkAabb* aabb = aabbs;
+        for (int i = numEntities - 1; i >= 0; --i) {
+            hkCollidable* collidable = &(*entity)->m_collidable;
+            *handle = (hkBroadPhaseHandle_s010cbaa0*)&collidable->m_broadPhaseHandle;
+            collidable->m_shape->getAabb(collidable->m_motion, tolerance, *aabb);
+            ++aabb;
+            ++entity;
+            ++handle;
         }
     }
-    if (!addedPairs)
-        HK_TIMER_END1();
-    HK_TIMER_END1();
 
-    tm->m_stack = (char*)a1;
-    if ((hkUint32)a1 == (hkUint32)tm->m_highWater) tm->freeTop(a1);
-    if (((hkUint32)a2 & 0x80000000) == 0) tm->deallocateChunk(a2, (hkUint32)a2 << 3, 0x14);
-    tm->m_stack = (char*)a3;
-    if ((hkUint32)a3 == (hkUint32)tm->m_highWater) tm->freeTop(a3);
-    if (((hkUint32)a4 & 0x80000000) == 0) tm->deallocateChunk(a4, (hkUint32)a4 << 3, 0x14);
+    HK_TIMER_BEGIN1("St3AxisSweep");
+    world->m_broadPhase->updateAabbs(handles, aabbs, numEntities, newPairs, deletedPairs);
+
+    hkDeallocateStack(handles);
+    hkDeallocateStack(aabbs);
+
+    if (newPairs.m_size + deletedPairs.m_size > 0) {
+        HK_TIMER_BEGIN1("StRemoveDup");
+        hkTypedBroadPhaseDispatcher_d0b0::removeDuplicates(newPairs, deletedPairs);
+
+        HK_TIMER_BEGIN1("StRemoveAgt");
+        world->m_broadPhaseDispatcher->removePairs((hkBroadPhaseHandlePair_d0b0*)deletedPairs.m_data, deletedPairs.m_size);
+
+        // 0x280 bytes for each new agent
+        hkMemoryUsage* memory = (hkMemoryUsage*)g_hkMemory;
+        if (newPairs.m_size * 0x280 > memory->getAvailable()) {
+            memory->m_status = 1;
+            HK_TIMER_END1();
+            return;
+        }
+
+        HK_TIMER_BEGIN1("StAddAgt");
+        const hkCollidableCollidableFilter_d0b0* filter =
+            world->m_filter ? (const hkCollidableCollidableFilter_d0b0*)&world->m_filter->m_collidableFilter : 0;
+        world->m_broadPhaseDispatcher->addPairs((hkBroadPhaseHandlePair_d0b0*)newPairs.m_data, newPairs.m_size, filter);
+    }
+    HK_TIMER_END1();
 }
 
-// =================================================================================================
 // @ 0x0109a200
 void hkDiscreteSimulation::stepCollide(hkWorld* world, const hkStepInfo& stepInfo)
 {

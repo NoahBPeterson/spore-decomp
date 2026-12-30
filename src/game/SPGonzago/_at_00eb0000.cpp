@@ -3878,66 +3878,62 @@ static __forceinline ViewRotation operator*(const ViewRotation& a, const ViewRot
     return ViewRotation(v.x, v.y, v.z, a.w * b.w - Dot(av, bv));
 }
 
+static __forceinline cSPVector3& AsVector(Vec3_s00b82470& v) { return *(cSPVector3*)&v; }
+struct FacingPlane {
+    float x, y, z, d;
+    FacingPlane(const cSPVector3& normal, const cSPVector3& point) : x(normal.x), y(normal.y), z(normal.z), d(-Dot(normal, point)) {}
+};
+static __forceinline bool IntersectPlane(const cSPVector3& origin, const cSPVector3& direction, const FacingPlane& plane, float& t)
+{
+    float denominator = direction.z * plane.z;
+    denominator += direction.y * plane.y;
+    denominator += direction.x * plane.x;
+    if (denominator == 0.0f)
+        return false;
+    const float distance = origin.x * plane.x + origin.z * plane.z + origin.y * plane.y + plane.d;
+    t = -(distance / denominator);
+    return t >= 0.0f;
+}
+
 // @ 0x00ebacb0
 static __declspec(noinline) void __cdecl advance_to_surface(Tracked* self)
 {
-    Vec3_s00b82470 A, B, cam;
-    get_viewer((AppObj*)SP_App())->setup(&A, &B);
-    get_viewer((AppObj*)SP_App())->camera_location_info(0, &cam, 0, 0);
+    cSPVector3 direction, origin, camera;
+    get_viewer((AppObj*)SP_App())->setup(&origin, &direction);
+    get_viewer((AppObj*)SP_App())->camera_location_info(0, &camera, 0, 0);
 
-    float dx = self->dir.x;
-    float dy = self->dir.y;
-    float dz = self->dir.z;
+    cSPVector3 up;
+    SetVector(up, cSPVector3(-camera.x, -camera.y, -camera.z));
+    cSPVector3 facing;
+    SetVector(facing, UnitVector(AsVector(self->dir)));
 
-    float inv = 1.0f / sqrtf((dx * dx + dy * dy) + dz * dz);
-    float nx = dx * inv;
-    float ny = dy * inv;
-    float nz = dz * inv;
+    // the part of up that is perpendicular to the facing
+    const float along = Dot(facing, up);
+    const cSPVector3 parallel = Scaled(facing, along);
+    up.x -= parallel.x;
+    up.y -= parallel.y;
+    up.z -= parallel.z;
+    const float lengthSquared = up.x * up.x + up.y * up.y + up.z * up.z;
+    if (lengthSquared < 1.5258789e-05f)
+        return;
+    const float length = sqrtf(lengthSquared);
+    const cSPVector3 normal = Scaled(up, 1.0f / length);
 
-    float t = (nx * -cam.x + nz * -cam.z) + ny * -cam.y;
-    float px = -cam.x - nx * t;
-    float py = -cam.y - ny * t;
-    float pz = -cam.z - nz * t;
-
-    float l2 = (pz * pz + py * py) + px * px;
-    if (l2 < 1.5258789e-05f)
+    const FacingPlane plane(normal, AsVector(self->dir));
+    float t;
+    const cSPVector3 local(Difference(origin, AsVector(self->offset)));
+    if (!IntersectPlane(local, direction, plane, t))
         return;
 
-    float s = 1.0f / sqrtf(l2);
-    py = py * s;
-    pz = pz * s;
-    px = s * px;
-
-    float ux = A.x - self->offset.x;
-    float uy = A.y - self->offset.y;
-    float uz = A.z - self->offset.z;
-
-    float den = (B.x * px * s + B.z * pz * s) + B.y * py * s;
-    if (den == 0.0f)
-        return;
-
-    float num = ((ux * px * s + uz * pz * s) + uy * py * s)
-              - ((dz * pz * s + dy * py * s) + dx * px * s);
-    float u = -(num / den);
-    if (u < 0.0f)
-        return;
-
-    float d2x = self->dir2.x;
-    float d2y = self->dir2.y;
-    float d2z = self->dir2.z;
-
-    float scale = ((((ux + B.x * u) - d2x) * nx
-                  + ((uz + B.z * u) - d2z) * nz)
-                  + ((uy + B.y * u) - d2y) * ny)
-                + self->speed;
-
-    float inv2 = 1.0f / sqrtf((d2x * d2x + d2z * d2z) + d2y * d2y);
-    self->dir.x = (inv2 * d2x) * scale;
-    self->dir.y = (d2y * inv2) * scale;
-    self->dir.z = (d2z * inv2) * scale;
-
-    Vec3_s00b82470 tmp;
-    self->offset = *camera_project(&tmp, &self->dir);
+    const cSPVector3 step = Scaled(direction, t);
+    cSPVector3 target = Difference(origin, AsVector(self->offset));
+    target.x += step.x;
+    target.y += step.y;
+    target.z += step.z;
+    const cSPVector3 toTarget = Difference(target, AsVector(self->dir2));
+    const float distance = Dot(toTarget, facing) + self->speed;
+    SetVector(AsVector(self->dir), Scaled(UnitVector(AsVector(self->dir2)), distance));
+    ProjectOffset(self);
 }
 
 // @ 0x00ebafe0

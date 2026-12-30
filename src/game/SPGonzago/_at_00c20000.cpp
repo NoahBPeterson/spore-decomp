@@ -8,6 +8,7 @@ extern "C" void FUN_00c29ab0();
 
 #include "game/types.h"
 #include "SP/cActionCircle.h"
+#include "sse_helpers.h"
 #include "SP/cCommunity.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cGameData.h"
@@ -701,7 +702,6 @@ struct ArrObj {
     ~ArrObj() { if (p && ((int*)p)[-1] != 0) operator delete[](p); }
 };
 void F2a190(Ctx* ctx, Creature* c);   // 0xc2a190
-float F29d80(Vector3* heading, float f10, float speed, float turn);   // 0xc29d80
 struct TraceCache;
 extern "C" TraceCache* __cdecl FUN_00c2b110(unsigned key) throw(...);   // 0x00c2b110
 inline Info2b110* F2b110(Creature* c) { return (Info2b110*)FUN_00c2b110((unsigned)c); }
@@ -2012,99 +2012,77 @@ extern "C" __declspec(noinline) float __cdecl FUN_00c29b10(cOrientation* obj, fl
     return forwardSpeed;
 }
 
-// @ 0x00c29d80
-extern "C" void __cdecl FUN_00c29d80(cOrientation* self, float* dir, float param2, float param3, float param4) throw(...)
+static __forceinline TurnVector TurnCross(const TurnVector& a, const TurnVector& b)
 {
-    cOrientation* obj = self;
-    uchar* sub = obj ? (uchar*)obj + 0xc0 : 0;
+    TurnVector result;
+    result.x = a.y * b.z - a.z * b.y;
+    result.y = a.z * b.x - a.x * b.z;
+    result.z = a.x * b.y - a.y * b.x;
+    return result;
+}
+struct SpunRotation : TurnRotation { SpunRotation(float fx, float fy, float fz, float fw) { x = fx; y = fy; z = fz; w = fw; } SpunRotation(const SpunRotation& q) { x = q.x; y = q.y; z = q.z; w = q.w; } };
+static __forceinline void AssignRotation(TurnRotation& q, const TurnRotation& v) { q.x = v.x; q.y = v.y; q.z = v.z; q.w = v.w; }
+static __forceinline void Negate(TurnRotation& q) { AssignRotation(q, SpunRotation(-q.x, -q.y, -q.z, -q.w)); }
 
-    float local[8];
-    f_00c293f0((Vec4_s00c289b0*)local, sub, (Vec3_s00c289b0 const*)((int)dir));
+static __forceinline void TurnBetween(TurnRotation& out, const TurnRotation& from, const TurnRotation& to, float t) { SlerpWrap(&out, (void*)&from, (void*)&to, t); }
+static __forceinline float AxisDot(const TurnVector& u, const TurnVector& v) { const float* const a = &u.x; const float* const b = &v.x; return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+// @ 0x00c29d80
+// Turns the creature towards `target` like a damped spring (its turning velocity is kept from one update to the next) and
+// returns its speed, or 0 when it faces away from `heading`.
+static __declspec(noinline) float __cdecl FUN_00c29d80(cOrientation* obj, const Vec3_s00c289b0* target, const TurnVector& heading, float elapsed, float speed, float turnSpeed)
+{
+    TurnRotation rotation;
+    f_00c293f0(&rotation, obj ? &obj->m_sub : 0, target);
 
-    cOrientSub* s = (cOrientSub*)((uchar*)obj + 0xc0);
-    void* vt = s->vtbl;
-
-    bool b = ((bool (__thiscall*)(void*))(*(void**)((uchar*)vt + 0x48)))(s);
-    if (!b && (uint)obj->GetSubCount() < 2) {
-        ((void (__thiscall*)(void*, void*))(*(void**)((uchar*)vt + 0x3c)))(s, local);
-        return;
+    if (!((bool (__thiscall*)(void*))(*(void***)&obj->m_sub)[18])(&obj->m_sub) && (uint)obj->GetSubCount() <= 1) {
+        ((SP::cSpatialObject*)&obj->m_sub)->SetOrientation(*(const cSPQuaternion*)&rotation);
+        return speed;
     }
 
-    float ref[4];
-    float* pf = FUN_0059aed0(ref, &g_168de1c, local);
+    const TurnVector forward(Forward(rotation));
+    float facing = AxisDot(heading, forward);
+    facing = SseClamp(facing, -1.0f, 1.0f);
+    const float forwardSpeed = facing > 0.0f ? speed : 0.0f;
+    if (IsNotFinite(facing))
+        return forwardSpeed;
+    const float angle = (float)acos(facing);
+    if (IsNotFinite(angle))
+        return forwardSpeed;
 
-    float f0 = pf[0];
-    float f1 = pf[1];
-    float f2 = pf[2];
+    float turn = angle;
+    if (AxisDot(*(const TurnVector*)&((SP::cSpatialObject*)&obj->m_sub)->GetPosition(), TurnCross(forward, heading)) < 0.0f)
+        turn = -angle;
+    if (fabsf(turn) < 1e-6f)
+        return forwardSpeed;
 
-    float dot = (dir[0] * f0 + dir[2] * f2) + dir[1] * f1;
-    if (dot <= g_13eb1bc)
-        dot = g_13eb1bc;
-    if (DAT_01485720 <= dot)
-        dot = DAT_01485720;
-
-    uint dbits = *(uint*)&dot;
-    if ((dbits & 0x7fffffff) != 0 && 0x7effffff < ((dbits - 0x800000u) & 0x7f800000))
-        return;
-
-    float a = (float)acos(dot);
-    uint abits = *(uint*)&a;
-    if ((abits & 0x7fffffff) != 0 && 0x7effffff < ((abits - 0x800000u) & 0x7f800000))
-        return;
-
-    float cx = dir[2] * f1 - dir[1] * f2;
-    float cy = dir[0] * f2 - dir[2] * f0;
-    float cz = dir[1] * f0 - dir[0] * f1;
-
-    float* axis = ((float* (__thiscall*)(void*))(*(void**)((uchar*)vt + 0x2c)))(s);
-    if ((axis[2] * cz + axis[1] * cy) + axis[0] * cx < 0.0f)
-        a = -a;
-
-    if (fabsf(a) < 1e-6f)
-        return;
-
-    float rate  = obj->m_2ac;
-    float scale = g_1572484 * param4;                 // 1.5f * dt
-    float extra = 0.0f;
-    if (1e-6f < param4) {
-        float sign = g_168de28;
-        bool negate = true;
-        if (rate <= (g_1572420 - a) * scale) {
-            if ((-a - g_1572420) * scale <= rate)
-                negate = false;
-            else
-                sign = -g_168de28;
-        }
-        if (negate) {
-            *(uint*)&local[0] ^= 0x80000000;
-            *(uint*)&local[1] ^= 0x80000000;
-            *(uint*)&local[2] ^= 0x80000000;
-            *(uint*)&local[3] ^= 0x80000000;
-            extra = sign;
+    const float stiffness = g_1572484 * turnSpeed;
+    const float velocity = obj->m_2ac;
+    float goal = 0.0f;
+    if (turnSpeed > 1e-6f) {
+        if (velocity > (g_1572420 - turn) * stiffness) {        // quicker the long way round
+            goal = g_168de28;
+            Negate(rotation);
+        } else if (velocity < (-turn - g_1572420) * stiffness) {
+            goal = -g_168de28;
+            Negate(rotation);
         }
     }
+
+    const float change = turn - goal;
+    if (fabsf(change) < 1e-6f)
+        return forwardSpeed;
+    float t;
     {
-        float d = a - extra;
-        if (1e-6f <= fabsf(d)) {
-            void* fn = *(void**)((uchar*)vt + 0x30);
-            float w = (d * scale + rate) * param2;
-            float e = (float)exp(-(scale * param2));
-            obj->m_2ac = (rate - w * scale) * e;
-
-            float* q = ((float* (__thiscall*)(void*))fn)(s);
-            float cur[4];
-            cur[0] = q[0];
-            cur[1] = q[1];
-            cur[2] = q[2];
-            cur[3] = q[3];
-
-            float out[8];
-            SlerpWrap(out, cur, local, (a - ((w + d) * e + extra)) / d);
-
-            if (FUN_00b3d550(out))
-                ((void (__thiscall*)(void*, void*))(*(void**)((uchar*)vt + 0x3c)))(s, out);
-        }
+        const float step = (velocity + change * stiffness) * elapsed;
+        const float decay = (float)exp(-(stiffness * elapsed));
+        obj->m_2ac = (velocity - step * stiffness) * decay;
+        t = (turn - ((step + change) * decay + goal)) / change;
     }
+    TurnRotation result;
+    TurnBetween(result, TurnRotation(*(const Vec4_s00c289b0*)&((SP::cSpatialObject*)&obj->m_sub)->GetOrientation()), rotation, t);
+    if ((char)FUN_00b3d550(&result.x))
+        ((SP::cSpatialObject*)&obj->m_sub)->SetOrientation(*(const cSPQuaternion*)&result);
+    return forwardSpeed;
 }
 
 // @ 0x00c2b030
@@ -3196,7 +3174,7 @@ void __stdcall F00c2d220(Ctx* ctx)
         if (!F(uint8_t, F(char*, F(Anim*, c, 0xb54), 0x17c), 0x2d5))
             retSpeed = FUN_00c29b10((cOrientation*)c, (float*)&heading, (int)&goal, ctx->f10, speed, turn, 0);
         else
-            retSpeed = F29d80(&heading, ctx->f10, speed, turn);
+            retSpeed = FUN_00c29d80((cOrientation*)c, (const Vec3_s00c289b0*)&goal, *(const TurnVector*)&heading, ctx->f10, speed, turn);
     } else {
         retSpeed = speed;
         if (cc) {

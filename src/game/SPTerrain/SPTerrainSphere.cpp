@@ -6346,19 +6346,29 @@ struct SkyFloat4 {
     SkyFloat4(const SkyFloat4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
 };
 static __forceinline SkyFloat4 SkyFloat4Of(float x, float y, float z, float w) { return SkyFloat4(x, y, z, w); }
-// from + (to - from) * t
-static __forceinline SkyFloat4 Blend(const SkyFloat4& from, const SkyFloat4& to, float t)
+static __forceinline SkyFloat4 operator-(SkyFloat4 a, const SkyFloat4& b)
 {
-    SkyFloat4 r(to);
-    r.x -= from.x;
-    r.y -= from.y;
-    r.z -= from.z;
-    r.w -= from.w;
-    r.x *= t;
-    r.y *= t;
-    r.z *= t;
-    r.w *= t;
-    return SkyFloat4Of(from.x + r.x, from.y + r.y, from.z + r.z, from.w + r.w);
+    SkyFloat4 r(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
+    return r;
+}
+static __forceinline SkyFloat4 operator+(SkyFloat4 a, const SkyFloat4& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    a.w += b.w;
+    return a;
+}
+// from + (to - from) * t
+static __forceinline SkyFloat4 Blend(const SkyFloat4& from, SkyFloat4 to, float t)
+{
+    SkyFloat4 delta(to - from);
+    SkyFloat4 step(delta);
+    step.x *= t;
+    step.y *= t;
+    step.z *= t;
+    step.w *= t;
+    return step + from;
 }
 // Sky settings of the scene record, at +0x2f4.
 struct SkySettings {
@@ -6430,8 +6440,11 @@ __declspec(noinline) void SkyState::Update()
     const float cos3 = cosf(settings->coneAngles[3] * 0.017453292f);
     const float inner = 1.0f / (cos2 - cos3);
     const float outer = 1.0f / (cos0 - cos1);
-    sky.axis = SkyFloat4Of(sky.axisX, sky.axisY, sky.axisZ, cos2);
-    sky.cone = SkyFloat4Of(outer, inner, 0.0f - outer * cos1, 0.0f - inner * cos3);
+    const SkyFloat4 axis(sky.axisX, sky.axisY, sky.axisZ, cos2);
+    sky.axis = axis;
+    const float outerBias = 0.0f - outer * cos1;
+    const float innerBias = 0.0f - inner * cos3;
+    sky.cone = SkyFloat4Of(outer, inner, outerBias, innerBias);
 
     sky.transform = *(const SkyTransform*)settings->transform;
     sky.level = sky.levels[1];
@@ -8946,48 +8959,59 @@ cSurfaceOrientation cTS143::BuildSurfaceOrientationV(const cSPVector3& position,
     return orientation;
 }
 
-static __forceinline cSPVector3 PitchedSumOf(const cSPVector3& a, cSPVector3 b)
+// `a` moved by `distance` along `direction`.
+static __forceinline RwVector3 PitchedOffset(const cSPVector3& a, const cSPVector3& direction, float distance)
 {
-    cSPVector3 r;
-    r.x = a.x + b.x;
-    r.y = a.y + b.y;
-    r.z = a.z + b.z;
+    cSPVector3 r(direction);
+    r.x *= distance;
+    r.y *= distance;
+    r.z *= distance;
+    r.x += a.x;
+    r.y += a.y;
+    r.z += a.z;
     return r;
 }
 
-static __forceinline RwVector3 PitchedDifferenceOf(cSPVector3 a, const RwVector3& b)
+static __forceinline RwVector3 PitchedDifferenceOf(const RwVector3& a, const RwVector3& b)
 {
-    RwVector3 r;
-    r.x = a.x - b.x;
-    r.y = a.y - b.y;
-    r.z = a.z - b.z;
-    return r;
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
 static __forceinline cSPVector3 PitchedScaledBy(const RwVector3& a, float b)
 {
-    return cSPVector3(b * a.x, b * a.y, b * a.z);
+    cSPVector3 r;
+    r.x = b * a.x;
+    r.y = b * a.y;
+    r.z = b * a.z;
+    return r;
 }
 
-static __forceinline float PitchedSquaredLength(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 static __forceinline float PitchedSquaredLength(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
-static __forceinline cSPVector3 PitchedSafeUnitOf(const cSPVector3& v) { return Divide(v, sqrtf(PitchedSquaredLength(v) + 1e-08f)); }
-static __forceinline RwVector3 PitchedRaisedTo(const RwVector3& v, float h) { const RwVector3 u(PitchedSafeUnitOf(v)); return PitchedScaledBy(u, h); }
+// The point at height `h` in the direction of `v`.
+static __forceinline RwVector3 PitchedRaisedTo(const RwVector3& v, float h)
+{
+    float squared = v.y * v.y;
+    squared += v.z * v.z;
+    squared += v.x * v.x;
+    const float scale = 1.0f / sqrtf(squared + 1e-08f);
+    const RwVector3 unit(cSPVector3(v.x * scale, v.y * scale, v.z * scale));
+    return PitchedScaledBy(unit, h);
+}
 static __forceinline RwVector3 PitchedDirectionOf(const RwVector3& v) { return Divide(v, sqrtf(PitchedSquaredLength(v))); }
-static __forceinline cSPVector3 PitchedCrossOf(cSPVector3 a, const RwVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+static __forceinline RwVector3 PitchedCrossOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 
 // @ 0x00f9cc50
 cSurfaceOrientation cTS143::BuildPitchedSurfaceOrientation(const cSPVector3& position, const cSurfaceOrientation& reference, float pitch)
 {
     RwMatrix33 basis;
     ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
-    cSPVector3 ahead(PitchedSumOf(position, PitchedScaledBy(basis.yAxis, pitch)));
-    cSPVector3 side(PitchedSumOf(position, PitchedScaledBy(basis.xAxis, pitch)));
+    cSPVector3 ahead(PitchedOffset(position, basis.yAxis, pitch));
+    cSPVector3 side(PitchedOffset(position, basis.xAxis, pitch));
     const float height = (*(cTerrainMapSet_s00f9_c470**)((uint8_t*)this + 0x2c))->GetHeightAt((const Vec3*)&ahead);
     cSPVector3 ground(PitchedRaisedTo(ahead, height));
     cSPVector3 forward(PitchedDifferenceOf(ground, position));
     RwVector3 across(PitchedDifferenceOf(side, position));
-    cSPVector3 up(PitchedCrossOf(across, forward));
+    RwVector3 up(PitchedCrossOf(across, forward));
     const float upLength = PitchedSquaredLength(up);
     if (upLength < kEps)
         return reference;
@@ -9015,7 +9039,7 @@ static __forceinline RwVector3 SurfaceSumOf(const RwVector3& a, const RwVector3&
     return r;
 }
 
-static __forceinline RwVector3 SurfaceDifferenceOf(const RwVector3& a, const RwVector3& b)
+static __forceinline RwVector3 SurfaceDifferenceOf(const RwVector3& a, RwVector3 b)
 {
     RwVector3 r;
     r.x = a.x - b.x;
@@ -9026,18 +9050,31 @@ static __forceinline RwVector3 SurfaceDifferenceOf(const RwVector3& a, const RwV
 
 static __forceinline RwVector3 SurfaceScaledBy(const RwVector3& a, float b)
 {
-    RwVector3 r;
-    r.x = a.x * b;
-    r.y = a.y * b;
-    r.z = a.z * b;
-    return r;
+    const float x = a.x * b;
+    const float y = a.y * b;
+    const float z = a.z * b;
+    return cSPVector3(x, y, z);
 }
 
 static __forceinline float SurfaceSquaredLength(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
-static __forceinline RwVector3 SurfaceSafeUnitOf(const RwVector3& v) { return SurfaceScaledBy(v, 1.0f / sqrtf(SurfaceSquaredLength(v) + 1e-08f)); }
+static __forceinline RwVector3 SurfaceSafeUnitOf(const RwVector3& v) { return Divide(v, sqrtf(SurfaceSquaredLength(v) + 1e-08f)); }
 static __forceinline RwVector3 SurfaceRaisedTo(const cSPVector3& v, float h) { const cSPVector3 u(SurfaceSafeUnitOf(v)); return SurfaceScaledBy(u, h); }
 static __forceinline RwVector3 SurfaceDirectionOf(const RwVector3& v) { return Divide(v, sqrtf(SurfaceSquaredLength(v))); }
 static __forceinline RwVector3 SurfaceCrossOf(const cSPVector3& a, const cSPVector3& b) { RwVector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
+
+// The point at height `h` in the direction of `v`: normalized, then raised, component by component.
+static __forceinline RwVector3 SurfacePointOf(const cSPVector3& v, float h)
+{
+    const float scale = 1.0f / sqrtf(SurfaceSquaredLength(v) + 1e-08f);
+    cSPVector3 point(v);
+    point.x = point.x * scale;
+    point.y = v.y * scale;
+    point.z = v.z * scale;
+    point.x = point.x * h;
+    point.y = point.y * h;
+    point.z = point.z * h;
+    return point;
+}
 
 // @ 0x00f9d080
 namespace SP {
@@ -9048,7 +9085,7 @@ cSurfaceOrientation cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(con
     RwMatrix33 basis;
     ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
     const float height = mpMapSet->GetHeightAt(pos);
-    cSPVector3 ground(SurfaceRaisedTo(position, height));
+    cSPVector3 ground(SurfacePointOf(position, height));
     cSPVector3 ahead(SurfaceSumOf(ground, SurfaceScaledBy(basis.yAxis, pitch)));
     cSPVector3 side(SurfaceSumOf(ground, SurfaceScaledBy(basis.xAxis, pitch)));
     const float aheadHeight = mpMapSet->GetHeightAt((const Vector3&)ahead);
@@ -9434,13 +9471,13 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 
     const int side = face;
     bool flipX = false, flipY = false, alt = false;
-    switch (side) {
-    case 0: flipX = true; alt = false; flipY = true; break;
-    case 1:
-    case 2:
+    switch (side) {   // cases 1 to 3 are written out: the stack slots depend on how often each flag is used
+    case 0: flipX = true; flipY = true; alt = false; break;
+    case 1: flipX = false; flipY = false; alt = false; break;
+    case 2: flipX = false; flipY = false; alt = false; break;
     case 3: flipX = false; flipY = false; alt = false; break;
     case 4: flipX = true; flipY = false; alt = true; break;
-    case 5: flipX = false; alt = true; flipY = true; break;
+    case 5: flipX = false; flipY = true; alt = true; break;
     }
 
     const uint8_t* ax = &g_1490418[(side >> 1) * 4];
@@ -11120,6 +11157,12 @@ static __forceinline bool ReadFloatValue(cPropertyList* props, uint32_t id, floa
     }
     return false;
 }
+static __forceinline void ReadAlpha(cPropertyList* props, uint32_t id, cTerrainSphereDecal* decal)
+{
+    float alpha;
+    if (ReadFloatValue(props, id, alpha))
+        decal->a = alpha;
+}
 struct DecalTint {
     float r, g, b;
     DecalTint(float x, float y, float z) : r(x), g(y), b(z) {}
@@ -11173,7 +11216,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
     Vector3 fp = { 10.0f, 0.0f, 0.1f };
     if (!bSpecial && GetPropertyAsVector3(props, 0x3b28c1d, &fp)) {
         const float width = fp.x;
-        const float angle = fp.y * kPi * 2.0f;
+        const float angle = kPi * (fp.y * 2.0f);
         const float z = fp.z;
         Transform xform(*modelXform);
         bool flag = false;
@@ -11190,6 +11233,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
                 void* res = GetResourceManager()->GetResource(key, 2);
                 img.GetImageResource(res);
                 image = img.mpImage;
+                _ReadWriteBarrier();   // keeps the pointer in one register, as in the original
             }
             if (image)
                 DrawFootprint(&xform, z, image, &off, flag, faceBoxes, a3);
@@ -11251,7 +11295,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
             if (GetPropertyAsColorRGB(props, 0x3abc383, col)) {
                 *(DecalColor*)&decal->r = DecalColor(col[0], col[1], col[2], decal->a);
             }
-            ReadFloatValue(props, 0x3abc384, decal->a);
+            ReadAlpha(props, 0x3abc384, decal);
             bool bTint = false;
             GetBoolValue(props, 0x3abc385, &bTint);
             if (bTint && mpLight) {
@@ -14504,10 +14548,9 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
                 pU = verts[j].mPosition.x * s0;
                 pV = s1 * verts[j].mPosition.y;
                 pW = verts[j].mPosition.z * s2;
-                const float inv = 1.0f / p[2];
                 cSPVector2_s00fa_b2b0& to = poly[j].mPos;
-                to.x = (inv * p[0] + 1.0f) * 0.5f;
-                to.y = (inv * p[1] + 1.0f) * 0.5f;
+                to.x = (p[0] / p[2] + 1.0f) * 0.5f;
+                to.y = (p[1] / p[2] + 1.0f) * 0.5f;
                 poly[j].mTC = verts[j].mUV;
                 poly[j].mAlpha = verts[j].mIntensity;
             }

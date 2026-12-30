@@ -313,6 +313,8 @@ public:
     void FUN_00d239a0();                                     // 0x00d239a0
     void FUN_00d24070();                                     // 0x00d24070
     void FUN_00d24550();                                     // 0x00d24550
+    void UpdateCamera_StandardControl(float dt);             // 0x00d2a630
+    void SetTransform(float dt);                             // 0x00d2a980
 
     bool mbEnableInput;                       // +0x10
     bool mbSkipInit;                          // +0x11
@@ -3896,6 +3898,116 @@ bool CollectMessageHandlers(MsgSource* src, MsgMap* map)
         }
     }
     return map != 0 ? map->mSize != 0 : false;
+}
+
+extern bool  g_169de85;     // 0x0169de85  set while this file moves the camera
+extern float g_158280c;     // 0x0158280c  turn speed, radians per second
+extern float g_15827ec;     // 0x015827ec  time in which a tilt covers half of the way
+float FUN_005b4f20(float);  // 0x005b4f20  wraps an angle into -pi .. pi
+
+// What the camera does on its own, as mI1E8 holds it.
+enum CameraMove { kMoveTurnLeft = 1, kMoveTurnRight, kMoveRealign, kMoveCloser, kMoveFarther, kMoveTiltUp, kMoveTiltDown };
+
+static __forceinline bool IsKeyHeld(const cLocalInputState& state, unsigned int key) { return ((state.mKeys[key >> 5] >> (key & 31)) & 1) != 0; }
+static __forceinline float EaseTowards(float from, float to, float dt)
+{
+    return (to - from) * (1.0f - (float)exp(dt / g_15827ec * -0.30103f)) + from;
+}
+
+// One frame of the camera: the move it makes on its own, the zoom limits, the state of the input, then the control mode's
+// own update.
+// @ 0x00d2a980
+void cCreatureCamera::SetTransform(float dt)
+{
+    if (mb315)
+        mLftMouseDownDuration += dt;
+    else
+        mLftMouseDownDuration = 0.0f;
+
+    switch (mI1E8) {
+    case kMoveTurnLeft:
+        mF174 = mF174 - g_158280c * dt;
+        g_169de85 = true;
+        break;
+    case kMoveTurnRight:
+        mF174 = mF174 + g_158280c * dt;
+        g_169de85 = true;
+        break;
+    case kMoveCloser:
+        mF17C = (1.0f - dt) * mF17C;
+        break;
+    case kMoveFarther:
+        mF17C = (dt + 1.0f) * mF17C;
+        break;
+    case kMoveTiltUp:
+        g_169de85 = true;
+        mF178 = SseClamp(EaseTowards(mF178, mPitchLimits.y, dt), mPitchLimits.x, mPitchLimits.y);
+        break;
+    case kMoveTiltDown:
+        g_169de85 = true;
+        mF178 = SseClamp(EaseTowards(mF178, mPitchLimits.x, dt), mPitchLimits.x, mPitchLimits.y);
+        break;
+    case kMoveRealign: {
+        bool done = true;
+        static float sTurnSpeed = g_158280c;
+        const float heading = mF174;
+        const float turn = SseClamp(FUN_005b4f20(-heading), -(sTurnSpeed * dt), sTurnSpeed * dt);
+        if (fabsf(turn) > kEpsilon) {
+            done = false;
+            mF174 = turn + heading;
+        } else {
+            mF174 = 0.0f;
+        }
+        const float pitch = mF178;
+        const float target = ((tCamCtrl*)this)->RefinePitch(FollowDistance(Subtract(mV114, mV48)));
+        const float tilt = SseClamp(target - pitch, -(fabsf(mPitchLimits.x) * dt), mPitchLimits.y * dt);
+        if (fabsf(tilt) > kEpsilon) {
+            mF178 = tilt + pitch;
+            done = false;
+        } else {
+            mF178 = target;
+        }
+        mReferenceHeading = mVb8;
+        if (done)
+            mI1E8 = 0;
+        break;
+    }
+    }
+
+    if (IsKeyHeld(mLocalInputState, 0x12) && IsKeyHeld(mLocalInputState, 0x11))
+        mF17C = SseClamp(mF17C, mInitialDistance, 1500.0f);
+    else
+        mF17C = SseClamp(mF17C, mMinCameraPhi, mMaxCameraPhi);
+
+    mb105 = mb104 != mCameraReverse;
+    mb104 = mCameraReverse;
+
+    cGameInputManager* input = (cGameInputManager*)SP::GameInputManager();
+    if (input != 0) {
+        if (mbLockOutPlayerDeltas) {
+            if (input->vf18(1) || input->vf18(2)) {
+                if (!mb315) {
+                    mbB4 = false;
+                    mbLockOutPlayerDeltas = false;
+                }
+            }
+            mbAllowRealignment = true;
+        }
+        mbRealignAvatar = true;
+        mbB4 = true;
+        if (mb314)
+            g_169de85 = true;
+    }
+
+    switch ((int)mI1EC) {
+    case 0:
+    case 1:
+        UpdateCamera_StandardControl(dt);
+        break;
+    case 2:
+        ((cFreeCamera*)this)->Update(dt);
+        break;
+    }
 }
 
 // Data defined here (retail .data / .bss); initial values are retail's.

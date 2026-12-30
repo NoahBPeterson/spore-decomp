@@ -1,0 +1,4 @@
+# va  name
+01485378 kNoStageStart
+01485378 kNoStageEnd
+015a7bbc gModelWhite
