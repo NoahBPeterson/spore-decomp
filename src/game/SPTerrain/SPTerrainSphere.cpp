@@ -6346,19 +6346,29 @@ struct SkyFloat4 {
     SkyFloat4(const SkyFloat4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
 };
 static __forceinline SkyFloat4 SkyFloat4Of(float x, float y, float z, float w) { return SkyFloat4(x, y, z, w); }
-// from + (to - from) * t
-static __forceinline SkyFloat4 Blend(const SkyFloat4& from, const SkyFloat4& to, float t)
+static __forceinline SkyFloat4 operator-(SkyFloat4 a, const SkyFloat4& b)
 {
-    SkyFloat4 r(to);
-    r.x -= from.x;
-    r.y -= from.y;
-    r.z -= from.z;
-    r.w -= from.w;
-    r.x *= t;
-    r.y *= t;
-    r.z *= t;
-    r.w *= t;
-    return SkyFloat4Of(from.x + r.x, from.y + r.y, from.z + r.z, from.w + r.w);
+    SkyFloat4 r(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
+    return r;
+}
+static __forceinline SkyFloat4 operator+(SkyFloat4 a, const SkyFloat4& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    a.w += b.w;
+    return a;
+}
+// from + (to - from) * t
+static __forceinline SkyFloat4 Blend(const SkyFloat4& from, SkyFloat4 to, float t)
+{
+    SkyFloat4 delta(to - from);
+    SkyFloat4 step(delta);
+    step.x *= t;
+    step.y *= t;
+    step.z *= t;
+    step.w *= t;
+    return step + from;
 }
 // Sky settings of the scene record, at +0x2f4.
 struct SkySettings {
@@ -6430,8 +6440,11 @@ __declspec(noinline) void SkyState::Update()
     const float cos3 = cosf(settings->coneAngles[3] * 0.017453292f);
     const float inner = 1.0f / (cos2 - cos3);
     const float outer = 1.0f / (cos0 - cos1);
-    sky.axis = SkyFloat4Of(sky.axisX, sky.axisY, sky.axisZ, cos2);
-    sky.cone = SkyFloat4Of(outer, inner, 0.0f - outer * cos1, 0.0f - inner * cos3);
+    const SkyFloat4 axis(sky.axisX, sky.axisY, sky.axisZ, cos2);
+    sky.axis = axis;
+    const float outerBias = 0.0f - outer * cos1;
+    const float innerBias = 0.0f - inner * cos3;
+    sky.cone = SkyFloat4Of(outer, inner, outerBias, innerBias);
 
     sky.transform = *(const SkyTransform*)settings->transform;
     sky.level = sky.levels[1];

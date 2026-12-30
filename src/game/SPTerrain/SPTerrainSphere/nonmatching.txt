@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00f98970 2083 complete; /O2 register allocation (ebx/ebp vs esi/edi), rec+0x2f4 base hoisting and lerp scheduling differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00f9b620 376 ?FUN_00f9b620@cTS142@@QAEXIIIPAM00@Z (/O2 /MD /Gy /TP /arch:SSE /fp:fast): terrain colour sample over an a*b*s quad grid; size 458 target; x87 constant hoisting and float->uint index conversion scheduling with the loop-counter split across ebx/edi/esi/ebp (difftest equiv: FAIL, 5/6 valid inputs, first mismatch is a fault read at eip=300000e4 in ours) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f9e4d0 1059 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast complete (both modes: 6-face scatter refresh, and single-face quad draw with 5 textures); frame/regalloc and stack-temp shapes differ
 00fa3c10 1128 cTerrainSphere::ApplyModelFootprint: complete (34/34 calls and vcall slots in order, size 1627 vs 1740); stack slot assignment (frame 0xa4 vs 0xa0), this spilled to a different slot, and the null-image call-site duplication differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
