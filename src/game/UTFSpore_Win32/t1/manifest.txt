@@ -47,5 +47,6 @@
 ../src/game/UTFSpore_Win32/t1.cpp  ?GetGlyphYMax@@YAFPAUGlyphClass@@@Z  008b68c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  ?tsi_T1GetGlyphIndexFromAdobeCode@@YAHPAUT1Class@@F@Z  008b71a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  ?tsi_T2GetGlyphByIndex@@YAPAUGlyphClass_s008bb550@@PAUCFFClass_s008bb550@@GPAG1@Z  008bdca0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  ?New_T1kernSubTable0Data@@YAPAUkernSubTable0Data@@PAUT1Class@@PAUtsiMemObject@@PAEH@Z  008b9400  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  ?T2_CharCodeToGlyphIndex@@YAGPAUCFFClass_s008bb550@@G@Z  008bdfe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  ?_tsi_NewCFFClass@@YAPAUCFFClass_s008bb550@@PAUInputStream_s008bb550@@PAUtsiMemObject@@HEI@Z  008beca0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

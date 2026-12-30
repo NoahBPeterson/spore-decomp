@@ -15576,12 +15576,13 @@ struct AgentCombatant {
 };
 struct AgentBody : cNoun_s00be4c00 { u32 pad[(0x588 - sizeof(cNoun_s00be4c00)) / 4]; };
 struct CityAgent : AgentBody, AgentCombatant {};   // the combatant interface lives at +0x588
+// The conversion to the combatant interface is written out: a null check before and one after the offset is added.
 __forceinline cNoun_s00be4c00* CastAgent(CityAgent* agent)
 {
-  AgentCombatant* combatant = 0;
-  if (agent)
-    combatant = agent;
-  return combatant ? combatant->AsNoun(0x436f315) : 0;
+  char* combatant = (char*)agent;
+  if (combatant)
+    combatant += sizeof(AgentBody);
+  return combatant ? ((AgentCombatant*)combatant)->AsNoun(0x436f315) : 0;
 }
 __forceinline SP::cGameData* Data(cNoun_s00be4c00* n) { return (SP::cGameData*)n; }
 __forceinline bool IsEmpty(cSlotVec* v) { return v->begin == v->end; }
@@ -15665,10 +15666,11 @@ void __fastcall FUN_00be4c00(cRaidBeh* self, void* dummy)
   cSlotVec* visitors = &o->slot354;
   EmptyTag tag;
   while (!IsEmpty(&o->slot354)) {
-    cNoun_s00be4c00* agent = (cNoun_s00be4c00*)*visitors->begin;
-    u32* it = visitors->begin;
-    CityAgent* source = (CityAgent*)*it;
-    if (it != visitors->end && (agent != 0 || (agent = CastAgent(source)) != 0)) {
+    u32* next = visitors->begin;
+    ++next;
+    CityAgent* visitor = (CityAgent*)*visitors->begin;
+    cNoun_s00be4c00* agent = visitor;
+    if (next - 1 != visitors->end && (visitor != 0 || (agent = CastAgent((CityAgent*)next[-1])) != 0)) {
       o->circle4b4.RemoveAgent(agent);
       ::SP::NounManager()->RemoveNoun(Data(agent));
       EraseAgent(visitors, &agent, tag);

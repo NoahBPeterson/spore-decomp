@@ -11,8 +11,6 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?NotifyRemove@@YIXPAD@Z  00b18960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00b18e00@@YAPAXPAUVObj_00b18e00@@@Z  00b18e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?UpdateDebugUI@@YGPAUByteString@@PAU1@I@Z  00b20ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?Store3@KeySink@@QAEXHHH@Z  00bbc410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  @FUN_00bbc460@20  00bbc460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?StoreEmpty@KeySink@@QAIXXZ  00bbc4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?PlanetTerraformDist@TerraformingManager@@QAEHPAX@Z  00bbc670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?PlanetTerraformAtLeast@@YG_NHPAX@Z  00bbc6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -205,3 +203,6 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01066390@@YAMPAMM@Z  01066390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?UpdateTerraformingBullseye@cSPUISpace_s0106_6a40@SP@@QAEXXZ  01066f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106a280@cSPUISpace_s0106_a0a0@@QAEXXZ  0106a280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Store3@KeySink@@QAEXUKey_s0107_1a00@@@Z  00bbc410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Store3B@KeySink@@QAEXUKey_s0107_1a00@@@Z  00bbc460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?DoMessage@cSPUISpace_s0107_27e0@SP@@QAE_NPAXPAI@Z  01072d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

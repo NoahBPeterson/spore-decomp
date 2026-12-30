@@ -18,6 +18,7 @@
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPTimer.h"
 #include "SP/cSpatialObject.h"
+#include "SP/cTribe.h"
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
@@ -470,7 +471,6 @@ struct S00bfc720 { void __thiscall FUN_00bfc720(); };                   // cComb
 struct S00c3f2d0 { };         // intrusive-pointer assign on the hut noun
 struct S00ac0450 { void __thiscall FUN_00ac0450(); };                   // cInteractionTarget
 struct S00c8b2e0 { };                   // cSpatialObject
-namespace SP { class cTribe_s00c9_82a0 { public: void UpdateToolPosition(int toolType); }; }  // 00c987b0
 struct S00c3f160 { void __thiscall FUN_00c3f160(const void* pCenter, float fRadius); };  // cHitSphere::SetSphere
 struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
 static const float kHitGridWeight = 5.0f;                                      // 0x01486110
@@ -938,7 +938,7 @@ void cTribeTool::SetupTribeHut(int arg)
         t1046 = (int)((C_00c3f160_s00c9c500*)t1051)->FUN_00c3f160((unsigned int)((int)((il2c_vc4_s00c9c500*)(int)this)->s11()), (float)((t20 + t20)));
     }
     if (mDamageMdP2 != 0) {
-        ((SP::cTribe_s00c9_82a0*)mDamageMdP2)->UpdateToolPosition(12);
+        ((SP::cTribe*)mDamageMdP2)->UpdateToolPosition(SP::kTribeToolDefense);
         return;
     }
 }

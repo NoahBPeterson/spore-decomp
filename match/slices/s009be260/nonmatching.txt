@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-009be260  1333  ResetBoneSlots: logic complete (matches Ghidra structure incl. the /O2 4x-unrolled slot loop); byte diff is /O2 scheduling + register allocation (own 1384 vs 1188 bytes, 270 vs 282 insns). equivalence FAIL: ours clobbers ecx which the original preserves (pure codegen artifact of the same source semantics).
