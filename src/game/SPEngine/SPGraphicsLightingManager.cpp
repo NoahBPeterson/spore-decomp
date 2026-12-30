@@ -3796,7 +3796,15 @@ struct IConfigOwner_s0070_8f40 {
 static __forceinline Vec3 Rotated(const Vec3& p, const float* m)
 {
     const Vec3 v(p);
-    return Vec3((m[6] * v.z + m[3] * v.y) + m[0] * v.x, (m[1] * v.x + m[7] * v.z) + m[4] * v.y, (m[2] * v.x + m[8] * v.z) + m[5] * v.y);
+    const float vx = v.x;
+    const float vz = v.z;
+    // Columns are three floats apart. Anchor the Y and Z rows at the last column.
+    const float* lastY = m + 7;
+    const float* lastZ = m + 8;
+    const float vy = v.y;
+    return Vec3((m[6] * vz + m[3] * vy) + m[0] * vx,
+                (lastY[-6] * vx + lastY[0] * vz) + m[4] * vy,
+                (lastZ[-6] * vx + lastZ[0] * vz) + m[5] * vy);
 }
 static __forceinline Vec3 TransformPoint(const Xform_s0070_8f40& t, Vec3 v)
 {
@@ -3854,9 +3862,10 @@ void cLightingWorld_s0070_8f40::ApplyGlobalState(void* viewer)
             for (int i = 0, n = 0; i < 4; ++i) {
                 if (((const LightFlags*)&mCfg->mFlags)->test(i)) {
                     const Vec3 v = -*(const Vec3*)&mCfg->mLights[i].dx;
+                    const float* rotation = current.mRot.m;
                     Vec3 direction(v);
                     if (current.mFlags & 2)
-                        direction = Rotated(v, current.mRot.m);
+                        direction = Rotated(v, rotation);
                     Light_s0070_8f40* const light = (Light_s0070_8f40*)mDirLights.mpBegin[n];
                     light->mDir = ToVector4(direction);
                     ++n;
