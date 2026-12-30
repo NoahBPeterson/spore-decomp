@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/TreeView.cpp  ??0WinTreeView@UTFWinControls@EA@@QAE@XZ  00991a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

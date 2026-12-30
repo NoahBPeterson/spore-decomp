@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/TextEdit.cpp  ??0WinTextEdit@UTFWinControls@EA@@QAE@XZ  0098c110  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?RecalculateCursorPosition@WinTextEdit@UTFWinControls@EA@@QAEXXZ  0098e9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

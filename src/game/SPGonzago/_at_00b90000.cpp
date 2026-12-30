@@ -4322,12 +4322,33 @@ CA::CA(float lo, float hi)
 : mLo(lo), mHi(hi) {}
 
 struct cRadiusQuaternion : rw::math::fpu::QuaternionTemplate<float, 0> {
+  cRadiusQuaternion() {}
   cRadiusQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
   cRadiusQuaternion(const cRadiusQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
 };
 __forceinline cRadiusQuaternion QuaternionFromMatrix(const cSPMatrix3& m, float epsilon) {
   return ((cRadiusQuaternion (__cdecl*)(const cSPMatrix3&, float))&rw::math::fpu::QuaternionFromMatrix33<float, 0>)(m, epsilon); }   // 0x00472b80
 typedef rw::math::fpu::Vector3Template<float, 0> tVector3;
+struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct cQuat { float x, y, z, w; };
+namespace mig59acb0 { namespace port59aed0 {
+// 0x0059aed0: inline in the original, so its body is visible here (cl then knows that it keeps no reference to its arguments)
+inline cVec3 Rotate(const cVec3& v, const cQuat& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return cVec3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                   2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                   2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+} }
 __forceinline cSPVector3 RotateVector(const cSPVector3& v, const cRadiusQuaternion& q) {
   return ((cSPVector3 (__cdecl*)(const cSPVector3&, const cRadiusQuaternion&))&::mig59acb0::port59aed0::Rotate)(v, q); }   // 0x0059aed0
 static inline double RandomRadiusOffset(double lo, double hi) {
@@ -4338,9 +4359,11 @@ static inline double RandomRadiusOffset(double lo, double hi) {
 }
 static inline float VectorLengthV(cSPVector3 v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
 static inline cSPVector3 RotateM(const cSPVector3& v, const cSPMatrix3& m) { cRadiusQuaternion q(QuaternionFromMatrix(m, 0.0f)); return RotateVector(v, q); }
-struct cRadiusOffset : tVector3 { cRadiusOffset() {} cRadiusOffset(float a, float b, float c) { x = a; y = b; z = c; } cRadiusOffset(const cRadiusOffset& o) { x = o.x; y = o.y; z = o.z; } cRadiusOffset(const tVector3& o) { x = o.x; y = o.y; z = o.z; }
- cRadiusOffset& operator=(const cRadiusOffset& o) { x = o.x; y = o.y; z = o.z; return *this; }
- cRadiusOffset& operator+=(const tVector3& b) { x += b.x; y += b.y; z += b.z; return *this; } cRadiusOffset operator+(const tVector3& b) const { return cRadiusOffset(x + b.x, y + b.y, z + b.z); } };
+static __forceinline cSPVector3 Plus(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 TransformPoint(const cSPTransform& transform, const cSPVector3& point) {
+  cRadiusQuaternion q(QuaternionFromMatrix(transform.mRotation, 0.0f));
+  return Plus((const cSPVector3&)::mig59acb0::port59aed0::Rotate((const cVec3&)point, (const cQuat&)q), transform.mTranslation);
+}
 // @ 0x00b94be0
 void CA::funcBE0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second)
 {
@@ -4351,28 +4374,15 @@ void CA::funcBE0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTrans
     offset = cSPVector3((float)RandomRadiusOffset(-mHi, mHi), (float)RandomRadiusOffset(-mHi, mHi), 0.0f);
     length = VectorLengthV(offset);
   } while (length > mLo && length < mHi);
-  const cSPVector3 rotated = RotateM(offset, source.mRotation);
-  cRadiusOffset moved(rotated);
-  moved += source.mTranslation;
-  cRadiusOffset sum;
-  sum = moved;
-  cSPVector3 position;
-  position.x = sum.x;
-  position.y = sum.y;
-  position.z = sum.z;
+  const cSPVector3 moved(TransformPoint(source, offset));
+  const cSPVector3 position(moved.x, moved.y, moved.z);
   first.SetRotation(source.mRotation);
   second.SetRotation(source.mRotation);
   first.SetTranslation(position);
   second.SetTranslation(position);
 }
 
-namespace mig59acb0 { namespace port59aed0 { __declspec(noalias) cVec3 Rotate(cVec3 const &, cQuat const &); } }   // 0x0059aed0, only reads its arguments
-struct cEmitterQuaternion : rw::math::fpu::QuaternionTemplate<float, 0> {
-  cEmitterQuaternion() {}
-  cEmitterQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
-  cEmitterQuaternion(const cEmitterQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
-};
-typedef rw::math::fpu::Vector3Template<float, 0> tEmitterVector3; typedef rw::math::fpu::QuaternionTemplate<float, 0> tEmitterQuaternion;
+typedef rw::math::fpu::Vector3Template<float, 0> tEmitterVector3;
 static __forceinline double RandomInRange(double lo, double hi) {
   double v = sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
   if (v >= hi) return hi;
@@ -4384,10 +4394,8 @@ static __forceinline cSPVector3 ScaledBy(cSPVector3 v, float f) { v.x *= f; v.y 
 static __forceinline cSPVector3 TranslateBy(const cSPVector3& a, cSPVector3 b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline cSPVector3 OffsetBetween(cSPVector3 a, cSPVector3 b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 __forceinline void Copy(cSPVector3& a, const tEmitterVector3& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
-__forceinline void CopyQ(tEmitterQuaternion& a, const tEmitterQuaternion& b) { a.x = b.x; a.y = b.y; a.z = b.z; a.w = b.w; }
 static __forceinline cSPVector3 ScaledAxis(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
-static __forceinline cEmitterQuaternion AxisAngle(const cSPVector3& axis, float angle) { const float half = angle * g_fHalf; const cSPVector3 v = ScaledAxis(axis, sinf(half)); cEmitterQuaternion r; r.x = v.x; r.y = v.y; r.z = v.z; r.w = cosf(half); return r; }
-typedef tEmitterVector3* (__cdecl* tRotate)(tEmitterVector3*, const void*, const void*);
+static __forceinline cRadiusQuaternion AxisAngle(const cSPVector3& axis, float angle) { const float half = angle * g_fHalf; const cSPVector3 v = ScaledAxis(axis, sinf(half)); cRadiusQuaternion r; r.x = v.x; r.y = v.y; r.z = v.z; r.w = cosf(half); return r; }
 // @ 0x00b94ac0
 void CA::funcAC0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second)
 {
@@ -4402,18 +4410,11 @@ void CA::funcAC0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTrans
 // @ 0x00b94de0
 void CA::funcDE0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second)
 {
-  cEmitterQuaternion spin;
-  cEmitterQuaternion rotation;
-  cSPVector3 direction;
+  const cRadiusQuaternion spin(AxisAngle(*(const cSPVector3*)&g_168897c, RandomBelowRef(g_1465a50)));
+  cRadiusQuaternion rotation(QuaternionFromMatrix(source.mRotation, 0.0f));
+  cSPVector3 direction(RotateVector(*(const cSPVector3*)&g_168894c, spin));
+  Copy(direction, (const cSPVector3&)::mig59acb0::port59aed0::Rotate((const cVec3&)direction, (const cQuat&)rotation));
   cSPVector3 position;
-  CopyQ(spin, AxisAngle((*(const cSPVector3*)&g_168897c), RandomBelowRef(g_1465a50)));
-  {
-    tEmitterQuaternion q;
-    CopyQ(rotation, *rw::math::fpu::QuaternionFromMatrix33(&q, (const rw::math::fpu::Matrix33Template<float, 0>*)&source.mRotation, 0.0f));
-  }
-  tEmitterVector3 out;
-  Copy(direction, *((tRotate)&::mig59acb0::port59aed0::Rotate)(&out, g_168894c, &spin));
-  Copy(direction, *((tRotate)&::mig59acb0::port59aed0::Rotate)(&out, &direction, &rotation));
   Copy(position, TranslateBy(source.mTranslation, ScaledBy(direction, (float)RandomInRange(mLo, mHi))));
   first.SetTranslation(position);
   if (::SP::PlanetModel()) {

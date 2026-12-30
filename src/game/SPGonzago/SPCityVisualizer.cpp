@@ -8275,13 +8275,14 @@ static inline float DistanceBetween(const cSPVector3& a, const cSPVector3& b)
 // @ 0x00d58ea0
 __declspec(noinline) void cCityVisualizer::UpdateAnimals()
 {
+    int i = 0;
     int animalCount = mAnimals.size();
     if (animalCount <= 0)
         return;
     cSPVector3 cityCenter = mCity->FUN_00bd9480();
     cSPVector3 cityHallPos = *((CityStructure*)mCity->GetCityHall())->GetPosition();
     float cityRadius = mCity->GetWalls()->mOuterRadius;
-    for (int i = 0; i < animalCount;) {
+    for (i = 0; i < animalCount;) {
         CCitizen* pAnimal = mAnimals[i];
         bool bRemove = false;
         if (pAnimal->GetIsDestroyed() || pAnimal->mbDead) {

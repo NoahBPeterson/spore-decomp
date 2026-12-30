@@ -1143,36 +1143,28 @@ static inline void AssignWinXHTMLRef(T*& slot, T* p)
     }
 }
 
-static __forceinline void InitRect0(EA::RectT<float>& r, float l, float t, float ri, float b)
-{
-    r.mLeft = l;
-    r.mTop = t;
-    r.mRight = ri;
-    r.mBottom = b;
-}
-
-static __forceinline void InitPos0(float* p, float x, float y)
-{
-    p[0] = x;
-    p[1] = y;
-}
-
 static __forceinline bool InitWinXHTMLArg2(EA::UTFWinExtras::WinXHTML* self)
 {
     for (int i = 0; i < 5; ++i)
         self->mFormCtrlDrawable[i] = 0;
     self->mContentWindow = 0;
-    self->mScrollbars[0].mScrollbar = 0;
+    int horizontal = 0;
+    self->mScrollbars[horizontal].mScrollbar = 0;
     return true;
 }
 
 static __forceinline int InitWinXHTMLArg1(EA::UTFWinExtras::WinXHTML* self)
 {
-    InitRect0(self->mVisibleArea, 0.0f, 0.0f, 0.0f, 0.0f);
+    volatile EA::UTFWinExtras::WinXHTML& window = *self;
+    window.mVisibleArea.mLeft = 0.0f;
+    self->mVisibleArea.mTop = 0.0f;
+    self->mVisibleArea.mRight = 0.0f;
+    self->mVisibleArea.mBottom = 0.0f;
     self->mScrollbars[0].mDrawable = 0;
     self->mScrollbars[1].mScrollbar = 0;
-    self->mScrollbars[1].mDrawable = 0;
-    InitPos0(reinterpret_cast<float*>(self->mScrollPosition), 0.0f, 0.0f);
+    window.mScrollbars[1].mDrawable = 0;
+    RetailView(self)->mScrollPosX = 0.0f;
+    RetailView(self)->mScrollPosY = 0.0f;
     return EA::Stopwatch::kUnitsSeconds;
 }
 

@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00afdfe0  regalloc: EmitRing. The three rotated components have priority 608 and take XMM0 through XMM2 before the scaled point at 456. Retail keeps the point in XMM0 and XMM1. Base vector returns, separate rotate/add helpers and in-place accumulation keep the priorities. Scalar stores change the issue order. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

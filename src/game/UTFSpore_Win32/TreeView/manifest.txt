@@ -67,3 +67,4 @@
 ../src/game/UTFSpore_Win32/TreeView.cpp  ??1TreeNode@UTFWinControls@EA@@UAE@XZ  00991410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?SetFlagRecursive@TreeNode@UTFWinControls@EA@@QAEXI_N@Z  00991520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?CreateInstance@BasicFactory_TreeExpanderDrawable@UTFWinControls@EA@@QAEPAXPAXPAVICoreAllocator@Allocator@3@@Z  00991380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ??0WinTreeView@UTFWinControls@EA@@QAE@XZ  00991a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
