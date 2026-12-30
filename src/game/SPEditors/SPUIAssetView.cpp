@@ -1303,19 +1303,19 @@ struct il2c_Vf_s00658e00 { float x, y, z; };
 void AssetViewS68::SetPos(float x, float y, char snap)
 {
     il2c_Vf_s00658e00 il2c_v0;
-    int t1004 = *(int*)((char*)this + 40);
+    int pWindow = *(int*)((char*)this + 40);
     *(float*)((char*)this + 12) = (float)(float)x;
     *(float*)((char*)this + 16) = (float)(float)y;
-    if (t1004 != 0) {
+    if (pWindow != 0) {
         if (snap == 0) {
-            ((il2c_vc0_s00658e00*)t1004)->s25((float)((float)x), (float)((float)y));
+            ((il2c_vc0_s00658e00*)pWindow)->s25((float)((float)x), (float)((float)y));
         }
     }
-    int t1011 = *(int*)((char*)this + 40);
-    if (t1011 != 0) {
-        int t1014 = (int)((il2c_vc1_s00658e00*)t1011)->s13();
-        il2c_v0.x = (float)(*(float*)t1014);
-        il2c_v0.y = (float)(*(float*)((char*)t1014 + 4));
+    int pWindowPosSource = *(int*)((char*)this + 40);
+    if (pWindowPosSource != 0) {
+        int pWindowPos = (int)((il2c_vc1_s00658e00*)pWindowPosSource)->s13();
+        il2c_v0.x = (float)(*(float*)pWindowPos);
+        il2c_v0.y = (float)(*(float*)((char*)pWindowPos + 4));
         if (!(il2c_v0.x != *(float*)((char*)this + 12))) {
             if (il2c_v0.y == *(float*)((char*)this + 16)) {
                 return;
@@ -1470,258 +1470,258 @@ void eastl_iter_swap(intrusive_ptr<cSpaceInventoryItem>& a, intrusive_ptr<cSpace
 void AssetView_fa20::UnloadLayout()
 {
     char* self = (char*)this;
-    int t1003;
-    int t1004;
-    int t1005;
-    int t1008;
-    int t1013;
-    int t1018;
-    int t1023;
-    int t1028;
-    int t1031;
-    int t1034;
-    int t1037;
-    int t1040;
-    int t1045;
-    int t1050;
-    int t1055;
-    int t1060;
-    int t1065;
-    int t1070;
-    int t1075;
-    int t1080;
-    int t1085;
-    int t1090;
-    int t1095;
-    int t1100;
-    int t1105;
-    int t1110;
-    int t1115;
-    int t1120;
-    int t1125;
-    int t1130;
-    int t1135;
-    int t1140;
-    int t1145;
-    int t1150;
-    int t1155;
-    int t1160;
-    int t1165;
-    int t1170;
-    int t1171;
-    int t1172;
-    int t1174;
-    int t74;
-    int t75;
-    int t1175;
-    int t76;
-    int t1176;
-    int t1181;
-    int t1182;
-    int t1186;
-    int t1189;
-    int t1196;
-    t1003 = (int)((int)(self));
-    t1004 = (int)((int)0);
-    if ((unsigned char)*(unsigned char*)((char*)(t1003) + 245) != (unsigned char)(t1004)) {
-        *(unsigned char*)((char*)(t1003) + 245) = (unsigned char)((unsigned char)(t1004));
-        t1005 = (int)((C_00659340_s006593c0*)((int)(self)))->FUN_00659340();
-        t1008 = (int)(*(int*)((char*)(t1003) + 136));
-        if (t1008 != t1004) {
-            t1005 = vcr0((void*)t1008, 0x18);
-            t1013 = (int)(*(int*)((char*)(t1003) + 136));
-            if (t1013 != t1004) {
-                *(int*)((char*)(t1003) + 136) = (int)(t1004);
-                t1005 = vcr0((void*)t1013, 4);
+    int viewAddr;
+    int zero;
+    int callResult;
+    int p88FirstHead;
+    int p88FirstTail;
+    int winShineFirst;
+    int gameplayNameFirst;
+    int gameplayNameSecond;
+    int gameplayNameInner;
+    int gameplayNameOwner;
+    int gameplayNameInnerAddr;
+    int winShineReleased;
+    int thumbnailReleased;
+    int thumbnailBackdropReleased;
+    int nameReleased;
+    int authorReleased;
+    int timestampReleased;
+    int loadingReleased;
+    int publishedReleased;
+    int lockedReleased;
+    int gameplayContainerReleased;
+    int gameplayNameReleased;
+    int identityColorReleased;
+    int relationshipReleased;
+    int verbCollectionReleased;
+    int assetDataReleased;
+    int p6cReleased;
+    int p70Released;
+    int p74Released;
+    int p78Released;
+    int p7cReleased;
+    int p80Released;
+    int p84Released;
+    int p88SecondHead;
+    int p88SecondTail;
+    int p8cHead;
+    int p8cTail;
+    int layoutReleased;
+    int layoutEntryCount;
+    int layoutIndex;
+    int layoutEntries;
+    int layoutEndByteOffset;
+    int layoutEntriesEnd;
+    int lastLayoutEntry;
+    int layoutIndexByteOffset;
+    int currentLayoutEntry;
+    int layoutCountAfterPop;
+    int layoutForParentReset;
+    int layoutForReloadCallback;
+    int layoutCleared;
+    int layoutClearedAfterShutdown;
+    viewAddr = (int)((int)(self));
+    zero = (int)((int)0);
+    if ((unsigned char)*(unsigned char*)((char*)(viewAddr) + 245) != (unsigned char)(zero)) {
+        *(unsigned char*)((char*)(viewAddr) + 245) = (unsigned char)((unsigned char)(zero));
+        callResult = (int)((C_00659340_s006593c0*)((int)(self)))->FUN_00659340();
+        p88FirstHead = (int)(*(int*)((char*)(viewAddr) + 136));
+        if (p88FirstHead != zero) {
+            callResult = vcr0((void*)p88FirstHead, 0x18);
+            p88FirstTail = (int)(*(int*)((char*)(viewAddr) + 136));
+            if (p88FirstTail != zero) {
+                *(int*)((char*)(viewAddr) + 136) = (int)(zero);
+                callResult = vcr0((void*)p88FirstTail, 4);
             }
         }
-        t1018 = (int)(*(int*)((char*)(t1003) + 40));
-        if (t1018 != t1004) {
-            t1005 = vcr1((void*)t1018, 0x108, (int)(t1003));
+        winShineFirst = (int)(*(int*)((char*)(viewAddr) + 40));
+        if (winShineFirst != zero) {
+            callResult = vcr1((void*)winShineFirst, 0x108, (int)(viewAddr));
         }
-        t1023 = (int)(*(int*)((char*)(t1003) + 84));
-        if (t1023 != t1004) {
-            t1005 = vcr0((void*)t1023, 0x10);
-            if (t1005 != (int)0) {
-                t1028 = (int)(*(int*)((char*)(t1003) + 84));
-                t1031 = vcr0((void*)t1028, 0x10);
-                t1034 = (int)(*(int*)((char*)(t1003) + 84));
-                t1037 = (int)(t1031);
-                t1005 = vcr1((void*)t1037, 0xe0, (int)(t1034));
+        gameplayNameFirst = (int)(*(int*)((char*)(viewAddr) + 84));
+        if (gameplayNameFirst != zero) {
+            callResult = vcr0((void*)gameplayNameFirst, 0x10);
+            if (callResult != (int)0) {
+                gameplayNameSecond = (int)(*(int*)((char*)(viewAddr) + 84));
+                gameplayNameInner = vcr0((void*)gameplayNameSecond, 0x10);
+                gameplayNameOwner = (int)(*(int*)((char*)(viewAddr) + 84));
+                gameplayNameInnerAddr = (int)(gameplayNameInner);
+                callResult = vcr1((void*)gameplayNameInnerAddr, 0xe0, (int)(gameplayNameOwner));
             }
         }
-        t1040 = (int)(*(int*)((char*)(t1003) + 40));
-        if (t1040 != t1004) {
-            *(int*)((char*)(t1003) + 40) = (int)(t1004);
-            t1005 = vcr0((void*)t1040, 4);
+        winShineReleased = (int)(*(int*)((char*)(viewAddr) + 40));
+        if (winShineReleased != zero) {
+            *(int*)((char*)(viewAddr) + 40) = (int)(zero);
+            callResult = vcr0((void*)winShineReleased, 4);
         }
-        t1045 = (int)(*(int*)((char*)(t1003) + 48));
-        if (t1045 != t1004) {
-            *(int*)((char*)(t1003) + 48) = (int)(t1004);
-            t1005 = vcr0((void*)t1045, 4);
+        thumbnailReleased = (int)(*(int*)((char*)(viewAddr) + 48));
+        if (thumbnailReleased != zero) {
+            *(int*)((char*)(viewAddr) + 48) = (int)(zero);
+            callResult = vcr0((void*)thumbnailReleased, 4);
         }
-        t1050 = (int)(*(int*)((char*)(t1003) + 52));
-        if (t1050 != t1004) {
-            *(int*)((char*)(t1003) + 52) = (int)(t1004);
-            t1005 = vcr0((void*)t1050, 4);
+        thumbnailBackdropReleased = (int)(*(int*)((char*)(viewAddr) + 52));
+        if (thumbnailBackdropReleased != zero) {
+            *(int*)((char*)(viewAddr) + 52) = (int)(zero);
+            callResult = vcr0((void*)thumbnailBackdropReleased, 4);
         }
-        t1055 = (int)(*(int*)((char*)(t1003) + 56));
-        if (t1055 != t1004) {
-            *(int*)((char*)(t1003) + 56) = (int)(t1004);
-            t1005 = vcr0((void*)t1055, 4);
+        nameReleased = (int)(*(int*)((char*)(viewAddr) + 56));
+        if (nameReleased != zero) {
+            *(int*)((char*)(viewAddr) + 56) = (int)(zero);
+            callResult = vcr0((void*)nameReleased, 4);
         }
-        t1060 = (int)(*(int*)((char*)(t1003) + 60));
-        if (t1060 != t1004) {
-            *(int*)((char*)(t1003) + 60) = (int)(t1004);
-            t1005 = vcr0((void*)t1060, 4);
+        authorReleased = (int)(*(int*)((char*)(viewAddr) + 60));
+        if (authorReleased != zero) {
+            *(int*)((char*)(viewAddr) + 60) = (int)(zero);
+            callResult = vcr0((void*)authorReleased, 4);
         }
-        t1065 = (int)(*(int*)((char*)(t1003) + 64));
-        if (t1065 != t1004) {
-            *(int*)((char*)(t1003) + 64) = (int)(t1004);
-            t1005 = vcr0((void*)t1065, 4);
+        timestampReleased = (int)(*(int*)((char*)(viewAddr) + 64));
+        if (timestampReleased != zero) {
+            *(int*)((char*)(viewAddr) + 64) = (int)(zero);
+            callResult = vcr0((void*)timestampReleased, 4);
         }
-        t1070 = (int)(*(int*)((char*)(t1003) + 68));
-        if (t1070 != t1004) {
-            *(int*)((char*)(t1003) + 68) = (int)(t1004);
-            t1005 = vcr0((void*)t1070, 4);
+        loadingReleased = (int)(*(int*)((char*)(viewAddr) + 68));
+        if (loadingReleased != zero) {
+            *(int*)((char*)(viewAddr) + 68) = (int)(zero);
+            callResult = vcr0((void*)loadingReleased, 4);
         }
-        t1075 = (int)(*(int*)((char*)(t1003) + 72));
-        if (t1075 != t1004) {
-            *(int*)((char*)(t1003) + 72) = (int)(t1004);
-            t1005 = vcr0((void*)t1075, 4);
+        publishedReleased = (int)(*(int*)((char*)(viewAddr) + 72));
+        if (publishedReleased != zero) {
+            *(int*)((char*)(viewAddr) + 72) = (int)(zero);
+            callResult = vcr0((void*)publishedReleased, 4);
         }
-        t1080 = (int)(*(int*)((char*)(t1003) + 76));
-        if (t1080 != t1004) {
-            *(int*)((char*)(t1003) + 76) = (int)(t1004);
-            t1005 = vcr0((void*)t1080, 4);
+        lockedReleased = (int)(*(int*)((char*)(viewAddr) + 76));
+        if (lockedReleased != zero) {
+            *(int*)((char*)(viewAddr) + 76) = (int)(zero);
+            callResult = vcr0((void*)lockedReleased, 4);
         }
-        t1085 = (int)(*(int*)((char*)(t1003) + 80));
-        if (t1085 != t1004) {
-            *(int*)((char*)(t1003) + 80) = (int)(t1004);
-            t1005 = vcr0((void*)t1085, 4);
+        gameplayContainerReleased = (int)(*(int*)((char*)(viewAddr) + 80));
+        if (gameplayContainerReleased != zero) {
+            *(int*)((char*)(viewAddr) + 80) = (int)(zero);
+            callResult = vcr0((void*)gameplayContainerReleased, 4);
         }
-        t1090 = (int)(*(int*)((char*)(t1003) + 84));
-        if (t1090 != t1004) {
-            *(int*)((char*)(t1003) + 84) = (int)(t1004);
-            t1005 = vcr0((void*)t1090, 4);
+        gameplayNameReleased = (int)(*(int*)((char*)(viewAddr) + 84));
+        if (gameplayNameReleased != zero) {
+            *(int*)((char*)(viewAddr) + 84) = (int)(zero);
+            callResult = vcr0((void*)gameplayNameReleased, 4);
         }
-        t1095 = (int)(*(int*)((char*)(t1003) + 88));
-        if (t1095 != t1004) {
-            *(int*)((char*)(t1003) + 88) = (int)(t1004);
-            t1005 = vcr0((void*)t1095, 4);
+        identityColorReleased = (int)(*(int*)((char*)(viewAddr) + 88));
+        if (identityColorReleased != zero) {
+            *(int*)((char*)(viewAddr) + 88) = (int)(zero);
+            callResult = vcr0((void*)identityColorReleased, 4);
         }
-        t1100 = (int)(*(int*)((char*)(t1003) + 92));
-        if (t1100 != t1004) {
-            *(int*)((char*)(t1003) + 92) = (int)(t1004);
-            t1005 = vcr0((void*)t1100, 4);
+        relationshipReleased = (int)(*(int*)((char*)(viewAddr) + 92));
+        if (relationshipReleased != zero) {
+            *(int*)((char*)(viewAddr) + 92) = (int)(zero);
+            callResult = vcr0((void*)relationshipReleased, 4);
         }
-        t1105 = (int)(*(int*)((char*)(t1003) + 100));
-        if (t1105 != t1004) {
-            *(int*)((char*)(t1003) + 100) = (int)(t1004);
-            t1005 = vcr0((void*)t1105, 4);
+        verbCollectionReleased = (int)(*(int*)((char*)(viewAddr) + 100));
+        if (verbCollectionReleased != zero) {
+            *(int*)((char*)(viewAddr) + 100) = (int)(zero);
+            callResult = vcr0((void*)verbCollectionReleased, 4);
         }
-        t1110 = (int)(*(int*)((char*)(t1003) + 104));
-        if (t1110 != t1004) {
-            *(int*)((char*)(t1003) + 104) = (int)(t1004);
-            t1005 = vcr0((void*)t1110, 4);
+        assetDataReleased = (int)(*(int*)((char*)(viewAddr) + 104));
+        if (assetDataReleased != zero) {
+            *(int*)((char*)(viewAddr) + 104) = (int)(zero);
+            callResult = vcr0((void*)assetDataReleased, 4);
         }
-        t1115 = (int)(*(int*)((char*)(t1003) + 108));
-        if (t1115 != t1004) {
-            *(int*)((char*)(t1003) + 108) = (int)(t1004);
-            t1005 = vcr0((void*)t1115, 4);
+        p6cReleased = (int)(*(int*)((char*)(viewAddr) + 108));
+        if (p6cReleased != zero) {
+            *(int*)((char*)(viewAddr) + 108) = (int)(zero);
+            callResult = vcr0((void*)p6cReleased, 4);
         }
-        t1120 = (int)(*(int*)((char*)(t1003) + 112));
-        if (t1120 != t1004) {
-            *(int*)((char*)(t1003) + 112) = (int)(t1004);
-            t1005 = vcr0((void*)t1120, 4);
+        p70Released = (int)(*(int*)((char*)(viewAddr) + 112));
+        if (p70Released != zero) {
+            *(int*)((char*)(viewAddr) + 112) = (int)(zero);
+            callResult = vcr0((void*)p70Released, 4);
         }
-        t1125 = (int)(*(int*)((char*)(t1003) + 116));
-        if (t1125 != t1004) {
-            *(int*)((char*)(t1003) + 116) = (int)(t1004);
-            t1005 = vcr0((void*)t1125, 4);
+        p74Released = (int)(*(int*)((char*)(viewAddr) + 116));
+        if (p74Released != zero) {
+            *(int*)((char*)(viewAddr) + 116) = (int)(zero);
+            callResult = vcr0((void*)p74Released, 4);
         }
-        t1130 = (int)(*(int*)((char*)(t1003) + 120));
-        if (t1130 != t1004) {
-            *(int*)((char*)(t1003) + 120) = (int)(t1004);
-            t1005 = vcr0((void*)t1130, 4);
+        p78Released = (int)(*(int*)((char*)(viewAddr) + 120));
+        if (p78Released != zero) {
+            *(int*)((char*)(viewAddr) + 120) = (int)(zero);
+            callResult = vcr0((void*)p78Released, 4);
         }
-        t1135 = (int)(*(int*)((char*)(t1003) + 124));
-        if (t1135 != t1004) {
-            *(int*)((char*)(t1003) + 124) = (int)(t1004);
-            t1005 = vcr0((void*)t1135, 4);
+        p7cReleased = (int)(*(int*)((char*)(viewAddr) + 124));
+        if (p7cReleased != zero) {
+            *(int*)((char*)(viewAddr) + 124) = (int)(zero);
+            callResult = vcr0((void*)p7cReleased, 4);
         }
-        t1140 = (int)(*(int*)((char*)(t1003) + 128));
-        if (t1140 != t1004) {
-            *(int*)((char*)(t1003) + 128) = (int)(t1004);
-            t1005 = vcr0((void*)t1140, 4);
+        p80Released = (int)(*(int*)((char*)(viewAddr) + 128));
+        if (p80Released != zero) {
+            *(int*)((char*)(viewAddr) + 128) = (int)(zero);
+            callResult = vcr0((void*)p80Released, 4);
         }
-        t1145 = (int)(*(int*)((char*)(t1003) + 132));
-        if (t1145 != t1004) {
-            *(int*)((char*)(t1003) + 132) = (int)(t1004);
-            t1005 = vcr0((void*)t1145, 4);
+        p84Released = (int)(*(int*)((char*)(viewAddr) + 132));
+        if (p84Released != zero) {
+            *(int*)((char*)(viewAddr) + 132) = (int)(zero);
+            callResult = vcr0((void*)p84Released, 4);
         }
-        t1150 = (int)(*(int*)((char*)(t1003) + 136));
-        if (t1150 != t1004) {
-            t1005 = vcr0((void*)t1150, 0x18);
-            t1155 = (int)(*(int*)((char*)(t1003) + 136));
-            if (t1155 != t1004) {
-                *(int*)((char*)(t1003) + 136) = (int)(t1004);
-                t1005 = vcr0((void*)t1155, 4);
+        p88SecondHead = (int)(*(int*)((char*)(viewAddr) + 136));
+        if (p88SecondHead != zero) {
+            callResult = vcr0((void*)p88SecondHead, 0x18);
+            p88SecondTail = (int)(*(int*)((char*)(viewAddr) + 136));
+            if (p88SecondTail != zero) {
+                *(int*)((char*)(viewAddr) + 136) = (int)(zero);
+                callResult = vcr0((void*)p88SecondTail, 4);
             }
         }
-        t1160 = (int)(*(int*)((char*)(t1003) + 140));
-        if (t1160 != t1004) {
-            t1005 = vcr0((void*)t1160, 0x18);
-            t1165 = (int)(*(int*)((char*)(t1003) + 140));
-            if (t1165 != t1004) {
-                *(int*)((char*)(t1003) + 140) = (int)(t1004);
-                t1005 = vcr0((void*)t1165, 4);
+        p8cHead = (int)(*(int*)((char*)(viewAddr) + 140));
+        if (p8cHead != zero) {
+            callResult = vcr0((void*)p8cHead, 0x18);
+            p8cTail = (int)(*(int*)((char*)(viewAddr) + 140));
+            if (p8cTail != zero) {
+                *(int*)((char*)(viewAddr) + 140) = (int)(zero);
+                callResult = vcr0((void*)p8cTail, 4);
             }
         }
-        t1170 = (int)(*(int*)((char*)(t1003) + 32));
-        if (t1170 != t1004) {
-            if ((unsigned char)*(unsigned char*)((char*)(t1003) + 28) != (unsigned char)(t1004)) {
-                t1171 = (int)((int)(g_15f9f40));
-                t1172 = (int)((int)0);
-                if (t1171 > t1004) {
-                    t1174 = (int)((int)(*(int*)&g_sporeVec));
+        layoutReleased = (int)(*(int*)((char*)(viewAddr) + 32));
+        if (layoutReleased != zero) {
+            if ((unsigned char)*(unsigned char*)((char*)(viewAddr) + 28) != (unsigned char)(zero)) {
+                layoutEntryCount = (int)((int)(g_15f9f40));
+                layoutIndex = (int)((int)0);
+                if (layoutEntryCount > zero) {
+                    layoutEntries = (int)((int)(*(int*)&g_sporeVec));
                     for (;;) {
-                        if ((int)*(int*)((char*)(t1174) + (t1172)*4) != t1170) {
-                            t1172 = (int)(t1172 + (int)1);
-                            if (t1172 < t1171) {
+                        if ((int)*(int*)((char*)(layoutEntries) + (layoutIndex)*4) != layoutReleased) {
+                            layoutIndex = (int)(layoutIndex + (int)1);
+                            if (layoutIndex < layoutEntryCount) {
                                 continue;
                             }
-                        } else if (t1172 < t1171) {
-                            t74 = (int)(t1171 << (int)2);
-                            t75 = (int)(t1174 + t74);
-                            t1175 = (int)(t75 + (int)(-4));
-                            t76 = (int)(t1172 << (int)2);
-                            t1176 = (int)(t1174 + t76);
-                            eastl_iter_swap(*(intrusive_ptr<cSpaceInventoryItem>*)t1176, *(intrusive_ptr<cSpaceInventoryItem>*)t1175);
-                            t1171 = (int)((int)(g_15f9f40));
+                        } else if (layoutIndex < layoutEntryCount) {
+                            layoutEndByteOffset = (int)(layoutEntryCount << (int)2);
+                            layoutEntriesEnd = (int)(layoutEntries + layoutEndByteOffset);
+                            lastLayoutEntry = (int)(layoutEntriesEnd + (int)(-4));
+                            layoutIndexByteOffset = (int)(layoutIndex << (int)2);
+                            currentLayoutEntry = (int)(layoutEntries + layoutIndexByteOffset);
+                            eastl_iter_swap(*(intrusive_ptr<cSpaceInventoryItem>*)currentLayoutEntry, *(intrusive_ptr<cSpaceInventoryItem>*)lastLayoutEntry);
+                            layoutEntryCount = (int)((int)(g_15f9f40));
                         }
                         break;
                     }
                 }
-                t1181 = (int)(t1171 - (int)1);
-                g_15f9f40 = (int)(t1181);
-                t1182 = (int)(*(int*)((char*)(t1003) + 32));
-                ((cSPUILayout*)(t1182))->SetParentWin((EA::UTFWin::IWindow *)((unsigned int)(t1004)), (unsigned int)(t1004), (unsigned int)((int)95787258));
-                t1186 = (int)(*(int*)((char*)(t1003) + 32));
-                ((cSPUILayout*)(t1186))->SetReloadCallback(0, 0);
-                t1189 = (int)(*(int*)((char*)(t1003) + 32));
-                if (t1189 == t1004) {
+                layoutCountAfterPop = (int)(layoutEntryCount - (int)1);
+                g_15f9f40 = (int)(layoutCountAfterPop);
+                layoutForParentReset = (int)(*(int*)((char*)(viewAddr) + 32));
+                ((cSPUILayout*)(layoutForParentReset))->SetParentWin((EA::UTFWin::IWindow *)((unsigned int)(zero)), (unsigned int)(zero), (unsigned int)((int)95787258));
+                layoutForReloadCallback = (int)(*(int*)((char*)(viewAddr) + 32));
+                ((cSPUILayout*)(layoutForReloadCallback))->SetReloadCallback(0, 0);
+                layoutCleared = (int)(*(int*)((char*)(viewAddr) + 32));
+                if (layoutCleared == zero) {
                     return;
                 }
-                *(int*)((char*)(t1003) + 32) = (int)(t1004);
-                vc0((void*)t1189, 8);
+                *(int*)((char*)(viewAddr) + 32) = (int)(zero);
+                vc0((void*)layoutCleared, 8);
                 return;
             }
-            ((cSPUILayout*)(t1170))->Shutdown(true);
-            t1196 = (int)(*(int*)((char*)(t1003) + 32));
-            if (t1196 != t1004) {
-                *(int*)((char*)(t1003) + 32) = (int)(t1004);
-                vc0((void*)t1196, 8);
+            ((cSPUILayout*)(layoutReleased))->Shutdown(true);
+            layoutClearedAfterShutdown = (int)(*(int*)((char*)(viewAddr) + 32));
+            if (layoutClearedAfterShutdown != zero) {
+                *(int*)((char*)(viewAddr) + 32) = (int)(zero);
+                vc0((void*)layoutClearedAfterShutdown, 8);
                 return;
             }
         }
