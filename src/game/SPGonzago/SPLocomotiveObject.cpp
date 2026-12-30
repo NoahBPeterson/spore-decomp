@@ -800,9 +800,9 @@ struct tNavigationWaypointStub {
     int     m38;             // +0x38
 };
 struct tNavigationGoalStub {
-    void*   mpPathBegin;             // +0x00  eastl::vector<tNavigationWaypoint>
-    void*   mpPathEnd;               // +0x04
-    void*   mpPathCap;               // +0x08
+    tNavigationWaypointStub* mpPathBegin;             // +0x00  eastl::vector<tNavigationWaypoint>
+    tNavigationWaypointStub* mpPathEnd;               // +0x04
+    tNavigationWaypointStub* mpPathCap;               // +0x08
     u8      mPad0c[0x14 - 0x0c];
     tNavigationWaypointStub nextWaypoint;  // +0x14
     RwVector3 facing;                  // +0x50
@@ -815,7 +815,7 @@ struct tNavigationGoalStub {
     tNavigationGoalStub& operator=(tNavigationGoalStub const&);  // 0x00c43de0
     bool HasGoal() const { return movementMode != 0; }
     bool HasPath() const { return mpPathBegin != mpPathEnd; }
-    const tNavigationWaypointStub& LastWaypoint() const { return *((const tNavigationWaypointStub*)mpPathEnd - 1); }
+    const tNavigationWaypointStub& LastWaypoint() const { return mpPathEnd[-1]; }
     // where the path ends
     RwVector3 GetFinalDestination() const
     {
@@ -883,8 +883,9 @@ struct Simulator_cCreatureBase {
     u8 mPad04[0x1f4 - 0x04];
     tNavigationGoalStub mGoal;       // +0x1f4
     u8 mPad268[0x490 - 0x268];
-    void** mpFnBegin;                // +0x490  sp_fixed_vector<void (*)(tSteeringData&), 4>
-    void** mpFnEnd;                  // +0x494
+    typedef void (__cdecl* SteeringFunction)(tSteeringDataStub&);
+    SteeringFunction* mpFnBegin;                // +0x490  sp_fixed_vector<void (*)(tSteeringData&), 4>
+    SteeringFunction* mpFnEnd;                  // +0x494
 
     RwVector3 const& GetPosition();                    // vtable slot 11, 0x00c41e00-ish
     RwVector3 GetSteeringDirection();                  // vtable slot 23 (returns by value)
@@ -2330,8 +2331,8 @@ cSPVector3 Simulator_cCreatureBase::ExecuteSteeringFunctions()
     }
 
     if (mGoal.movementMode != 3 || !IsWithinGoalRadius(mGoal.nextWaypoint.radius)) {
-        for (void** it = mpFnBegin, **end = mpFnEnd; it != end; ++it)
-            ((void (__cdecl*)(tSteeringDataStub&))*it)(sd);
+        for (SteeringFunction* it = mpFnBegin, *end = mpFnEnd; it != end; ++it)
+            (*it)(sd);
     }
 
     // Nothing left a force: keep going the way this object faces.

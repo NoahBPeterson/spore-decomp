@@ -23,13 +23,13 @@
 ../src/game/SPMovie/movieplayer.cpp  ?SetVideoPositionY@MovieRenderer_s00fc_b210@movie@rw@@QAEXM@Z  00fcbf50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?SetVideoScaleX@MovieRenderer_s00fc_b210@movie@rw@@QAEXM@Z  00fcbf90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?SetVideoScaleY@MovieRenderer_s00fc_b210@movie@rw@@QAEXM@Z  00fcbfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPMovie/movieplayer.cpp  ?Tick@MoviePlayer_s00fc_b210@movie@rw@@QAEXXZ  00fcb6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPMovie/movieplayer.cpp  ?TickReverse@MoviePlayer_s00fc_b210@movie@rw@@QAEXXZ  00fcb710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPMovie/movieplayer.cpp  ?Release@MoviePlayer_s00fc_b210@movie@rw@@QAEXXZ  00fcb860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPMovie/movieplayer.cpp  ?Shutdown@MoviePlayer_s00fc_b210@movie@rw@@QAEXXZ  00fcb740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPMovie/movieplayer.cpp  ?Decode@MoviePlayer_s00fc_b210@movie@rw@@QAEXXZ  00fcb490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieplayer.cpp  ?Tick@MoviePlayer@movie@rw@@QAEXXZ  00fcb6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieplayer.cpp  ?TickReverse@MoviePlayer@movie@rw@@QAEXXZ  00fcb710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieplayer.cpp  ?Release@MoviePlayer@movie@rw@@QAEXXZ  00fcb860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieplayer.cpp  ?Shutdown@MoviePlayer@movie@rw@@QAEXXZ  00fcb740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieplayer.cpp  ?Decode@MoviePlayer@movie@rw@@QAEXXZ  00fcb490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?Prepare@MovieRenderer_s00fc_b210@movie@rw@@QAEXPAX000@Z  00fcbd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?ConfigureVideo@MoviePlayer@movie@rw@@QAEHPBDIIII@Z  00fcaa70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPMovie/movieplayer.cpp  ?PreparePlayer@MoviePlayer_s00fc_b210@movie@rw@@QAE_NH@Z  00fcb920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieplayer.cpp  ?PreparePlayer@MoviePlayer@movie@rw@@QAE_NH@Z  00fcb920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?OpenFiles@MoviePlayer@movie@rw@@QAEXIH@Z  00fcab70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPMovie/movieplayer.cpp  ?ParseAVIHeaders@MoviePlayer_s00fc_b210@movie@rw@@QAE_NH@Z  00fcb210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieplayer.cpp  ?ParseAVIHeaders@MoviePlayer@movie@rw@@QAE_NH@Z  00fcb210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
