@@ -15,13 +15,14 @@ struct hkCdPoint;
 class hkClosestCdPointCollector : public hkCdPointCollector /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 2 retail slots, 2 dev slots
-  virtual ~hkClosestCdPointCollector();                                  // slot 0, (no retail slot)
+  virtual ~hkClosestCdPointCollector() {}                                // slot 0, (no retail slot)
   virtual void addCdPoint(hkCdPoint const &);                            // slot 1, (no retail slot)
 
-  hkRootCdPoint const & getHit() const;                                  // dev only
+  hkClosestCdPointCollector() { m_hitPoint.m_rootCollidableA = 0; m_hitPoint.m_contact.m_separatingNormal.w = 3.40282e+38f; m_earlyOutDistance = 3.40282e+38f; }
+  hkRootCdPoint const & getHit() const { return m_hitPoint; }            // dev only
 
  public:  // data (retail offsets)
-  hkRootCdPoint m_hitPoint;                                    // 0x010 relaid
+  __declspec(align(16)) hkRootCdPoint m_hitPoint;                                    // 0x010 relaid
 };
 #pragma pack(pop)
 // sizeof(hkClosestCdPointCollector) expected 0x40 (unverified)

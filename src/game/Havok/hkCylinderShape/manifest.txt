@@ -1,2 +1,3 @@
 ../src/game/Havok/hkCylinderShape.cpp  ?convertVertexIdsToVertices@hkCylinderShape@@UBEXPBGHPAUhkCdVertex@@@Z  010c9360  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkCylinderShape.cpp  ?getAabb@hkCylinderShape@@UBEXABUhkTransform_s010c_90a0@@MAAUhkAabb_s010c_90a0@@@Z  010c9920  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkCylinderShape.cpp  ?getSupportingVertex@hkCylinderShape@@UBEXABVhkVector4@@AAUhkCdVertex@@@Z  010c90a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

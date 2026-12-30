@@ -1673,8 +1673,7 @@ struct cTribeModeStrategy {
 // ---- items of slice s00da5900 end
 
 // ---- items of slice s00da1330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_markerAngle = 0.7853982f;      // 0x01593470
-uint32_t g_vtxInit[3];    // 0x0169f32c
+static float sMarkerAngle = 0.7853982f;      // 0x01593470
 extern const float kBehaviorFloatMax;                          // 0x0147c190
 extern const float kSmallEpsilon;                      // 0x0147c194
 extern const float g_reactionTimer;                    // 0x0158132c
@@ -1790,10 +1789,6 @@ virtual void v8();
 struct RelationshipManager {
     int Classify(float score) { return ((::cRelationshipManager*)this)->Classify(score); }
 };
-struct LevelTable {
-    float Value(uint32_t id);                        // 0x00ce6a40 (thiscall, ret 4)
-};
-extern LevelTable g_levelTable;                      // global instance, address 0x01581208
 struct Effect {                                      // object embedded at +0x178
     void Init(const Vec3* pos, float f, const Vec3* dir, float g);   // 0x00af9cf0 (thiscall, ret 0x10)
     void SetMode(int mode, float v);                                 // 0x00afef10 (thiscall, ret 8)
@@ -1840,13 +1835,14 @@ struct SkinVec {                                       // vector at +0x8c
     void* mpBegin; void* mpEnd; void* mpCapacity;
     void Insert(const RefToSkin& v);                   // 0x00e26c40 (thiscall, ret 4)
 };
+typedef rw::math::fpu::Vector3Template<float, 0> ApproachPoint;
 struct CommunityApproach {
     char pad00[8];
     Community* mCommunity;       // +0x08
     Object2* mObj2;              // +0x0c
-    Vec3 mTarget;                // +0x10
-    Vec3 mDir;                   // +0x1c
-    Vec3 mAim;                   // +0x28
+    ApproachPoint mTarget;       // +0x10
+    ApproachPoint mDir;          // +0x1c
+    ApproachPoint mAim;          // +0x28
     char pad34[0x5c - 0x34];
     float mSavedF;               // +0x5c
     char pad60[0x8c - 0x60];
@@ -1856,7 +1852,7 @@ struct CommunityApproach {
     MarkerRef* mMarker;          // +0xe8
     int mMode;                   // +0xec
     char padF0[0xf4 - 0xf0];
-    Vec3* mVerts;                // +0xf4
+    ApproachPoint* mVerts;       // +0xf4
     char padF8[0x150 - 0xf8];
     uint32_t* mZeroes;           // +0x150
     char pad154[0x178 - 0x154];
@@ -4861,84 +4857,155 @@ void AnalysisInfoVector::assign(AnalysisInfo* first, AnalysisInfo* last, int tag
     mpEnd = Local::uninitialized_copy_ptr(position, last, mpEnd);
 }
 
+// The vector arithmetic of CommunityApproach::Start. Operand and component order follow the library's own unoptimised
+// copies (0x0041dba0, 0x0041dc10, 0x0041db10).
+static __forceinline void SetPoint(ApproachPoint& r, const float& x, const float& y, const float& z)
+{
+    r.x = x;
+    r.y = y;
+    r.z = z;
+}
+
+static __forceinline void StorePoint(ApproachPoint& d, const ApproachPoint& v)
+{
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
+}
+
+static __forceinline cSPVector3 PointScaled(const cSPVector3& v, const float& s)
+{
+    cSPVector3 r;
+    SetPoint(r, v.x * s, v.y * s, v.z * s);
+    return r;
+}
+
+static __forceinline cSPVector3 PointTimes(const cSPVector3& v, float s)
+{
+    cSPVector3 r(v.x * s, v.y * s, v.z * s);
+    return r;
+}
+
+static __forceinline cSPVector3 PointDifference(const cSPVector3& a, const ApproachPoint& b)
+{
+    cSPVector3 r(a.x - b.x, a.y - b.y, a.z - b.z);
+    return r;
+}
+
+static __forceinline cSPVector3 PointMinus(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    SetPoint(r, a.x - b.x, a.y - b.y, a.z - b.z);
+    return r;
+}
+
+static __forceinline cSPVector3 PointBehind(const cSPVector3& a, const cSPVector3& b)
+{
+    ApproachPoint r;
+    SetPoint(r, a.x - b.x, a.y - b.y, a.z - b.z);
+    return r;
+}
+
+static __forceinline cSPVector3 PointSum(const cSPVector3& a, const ApproachPoint& b)
+{
+    cSPVector3 r(a.x + b.x, a.y + b.y, a.z + b.z);
+    return r;
+}
+
+static __forceinline float PointLengthSquared(const cSPVector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+static __forceinline double PointLengthSquaredWide(const cSPVector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+static __forceinline ApproachPoint PointDivided(const cSPVector3& v, const float& s)
+{
+    const float inverse = 1.0f / s;
+    ApproachPoint r;
+    SetPoint(r, v.x * inverse, v.y * inverse, v.z * inverse);
+    return r;
+}
+
+static __forceinline cSPVector3 PointOver(const cSPVector3& v, const float& s)
+{
+    const float inverse = 1.0f / s;
+    cSPVector3 r(v.x * inverse, v.y * inverse, v.z * inverse);
+    return r;
+}
+
+// the direction between two points
+static __forceinline cSPVector3 PointDirection(const cSPVector3& v)
+{
+    return PointDivided(v, (float)sqrt(PointLengthSquaredWide(v) + 1e-8f));
+}
+
+// the planet's up direction at a point on its surface
+static __forceinline cSPVector3 PointUp(const cSPVector3& v)
+{
+    return PointScaled(v, 1.0f / sqrtf(PointLengthSquared(v) + 1e-8f));
+}
+
+static __forceinline cSPVector3 PointUpAgain(const cSPVector3& v)
+{
+    return PointOver(v, sqrtf(PointLengthSquared(v) + 1e-8f));
+}
+
+static __forceinline Quat_s00da_3b90 PointTurn(const cSPVector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const cSPVector3 v(PointTimes(axis, (float)sin((double)half)));
+    return Quat_s00da_3b90(v.x, v.y, v.z, (float)cos((double)half));
+}
+
+template <class T> static __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+
+static __forceinline int RelationClass(Object2* object, Community* community)
+{
+    RelationshipManager* const relations = (RelationshipManager*)SP::RelationshipManager();
+    return relations->Classify(((RelBook*)relations)->GetRel(object->GetKey(), community->GetKey(), 0));
+}
+
+static __forceinline void AssignMarker(MarkerRef*& slot, IRef* const& held)
+{
+    AssignRef<MarkerRef>(slot, (MarkerRef*)held);
+}
+
 // @ 0x00da1330
+// Sets up a band's approach to a community: the target point and the direction to it, the six corner points of the
+// approach area, the marker effect half way, the mode from how the two sides get on, and the commands that are allowed.
 void CommunityApproach::Start(Community* comm, Object2* o2, Entity* ent, Entity* other)
 {
     AssignRef<Community>(mCommunity, comm);
     AssignRef<Object2>(mObj2, o2);
     AssignRef<Entity>(mEntity, ent);
 
-    Vec3* ep = ent->sub.GetPos();
-    mTarget = *ep;
+    PosSub& place = ent->sub;
+    mTarget = *(const ApproachPoint*)place.GetPos();
+    mDir = PointDirection(PointDifference((const cSPVector3&)mTarget, *(const ApproachPoint*)comm->GetLeader()->sub.GetPos()));
 
-    Entity* leader = comm->GetLeader();
-    Vec3* lp = leader->sub.GetPos();
-    Vec3 d;
-    d.x = mTarget.x - lp->x;
-    d.z = mTarget.z - lp->z;
-    d.y = mTarget.y - lp->y;
-    float inv = 1.0f / sqrtf(d.y * d.y + (d.z * d.z + d.x * d.x) + 1e-8f);
-    Vec3* dir = &mDir;
-    dir->x = inv * d.x;
-    dir->y = d.y * inv;
-    dir->z = d.z * inv;
+    float skill = SP::gBandSkill.GetSkill(other->levelId);
+    skill = LargerOf(SP::gBandSkill.GetSkill(ent->levelId), skill);
 
-    float a = g_levelTable.Value(other->levelId);
-    float b = g_levelTable.Value(ent->levelId);
-    float r = (a > b) ? a : b;
+    mVerts[0] = (const ApproachPoint&)SP::kZeroVector;
+    StorePoint(mVerts[1], PointDifference((const cSPVector3&)mTarget, PointScaled((const cSPVector3&)mDir, skill * 2.0f + 15.0f)));
+    StorePoint(mVerts[4], PointDifference((const cSPVector3&)mTarget, PointScaled((const cSPVector3&)mDir, skill * 2.0f + 22.0f)));
 
-    Vec3* v = mVerts;
-    ((uint32_t*)v)[0] = g_vtxInit[0];
-    ((uint32_t*)v)[1] = g_vtxInit[1];
-    ((uint32_t*)v)[2] = g_vtxInit[2];
-
-    float len1 = r * 2.0f + 15.0f;
-    float len2 = r * 2.0f + 22.0f;
-    v = mVerts;
-    v[1].y = mTarget.y - mDir.y * len1;
-    v[1].x = mTarget.x - mDir.x * len1;
-    v[1].z = mTarget.z - mDir.z * len1;
-    v = mVerts;
-    v[4].x = mTarget.x - mDir.x * len2;
-    v[4].z = mTarget.z - mDir.z * len2;
-    v[4].y = mTarget.y - mDir.y * len2;
-
-    Vec3 rot;
-    Quaternion q;
-    float s, c;
+    typedef cSPVector3 (__cdecl *RotateFn)(const ApproachPoint&, const Quat_s00da_3b90&);
     {
-        float qi = 1.0f / sqrtf(mTarget.x * mTarget.x + mTarget.y * mTarget.y + mTarget.z * mTarget.z + 1e-8f);
-        s = sinf(g_markerAngle * 0.5f);
-        q.x = mTarget.x * qi * s;
-        q.y = mTarget.y * qi * s;
-        q.z = mTarget.z * qi * s;
-        c = cosf(g_markerAngle * 0.5f);
-        q.w = c;
-        Vec3* rv = ((Vec3* (*)(Vec3*, const Vec3*, const Quaternion*))&mig59acb0::port59aed0::Rotate)(&rot, &mDir, &q);
-        float rx = rv->x, ry = rv->y, rz = rv->z;
-        v = mVerts;
-        v[2].y = mTarget.y - ry * len1;
-        v[2].z = mTarget.z - rz * len1;
-        v[2].x = mTarget.x - rx * len1;
+        const cSPVector3 up(PointUp((const cSPVector3&)mTarget));
+        const ApproachPoint& turned = ((RotateFn)&mig59acb0::port59aed0::Rotate)(mDir, PointTurn(up, sMarkerAngle));
+        StorePoint(mVerts[2], PointMinus((const cSPVector3&)mTarget, PointScaled((const cSPVector3&)turned, skill * 2.0f + 15.0f)));
     }
     {
-        float qi = 1.0f / sqrtf(mTarget.x * mTarget.x + mTarget.y * mTarget.y + mTarget.z * mTarget.z + 1e-8f);
-        s = sinf(-g_markerAngle * 0.5f);
-        c = cosf(-g_markerAngle * 0.5f);
-        q.x = mTarget.x * qi * s;
-        q.y = mTarget.y * qi * s;
-        q.z = mTarget.z * qi * s;
-        q.w = c;
-        Vec3* rv = ((Vec3* (*)(Vec3*, const Vec3*, const Quaternion*))&mig59acb0::port59aed0::Rotate)(&rot, &mDir, &q);
-        float rx = rv->x, ry = rv->y, rz = rv->z;
-        v = mVerts;
-        v[3].x = mTarget.x - rx * len1;
-        v[3].y = mTarget.y - ry * len1;
-        v[3].z = mTarget.z - rz * len1;
+        const cSPVector3 up(PointUp((const cSPVector3&)mTarget));
+        const ApproachPoint& turned = ((RotateFn)&mig59acb0::port59aed0::Rotate)(mDir, PointTurn(up, -sMarkerAngle));
+        StorePoint(mVerts[3], PointMinus((const cSPVector3&)mTarget, PointScaled((const cSPVector3&)turned, skill * 2.0f + 15.0f)));
     }
-
-    v = mVerts;
-    v[5] = mTarget;
+    mVerts[5] = mTarget;
 
     mZeroes[0] = 0;
     mZeroes[1] = 0;
@@ -4946,61 +5013,41 @@ void CommunityApproach::Start(Community* comm, Object2* o2, Entity* ent, Entity*
     mZeroes[3] = 0;
     mZeroes[4] = 0;
 
-    Vec3 mid;
-    mid.x = mTarget.x - (mDir.x * len1) * 0.5f;
-    mid.y = mTarget.y - (mDir.y * len1) * 0.5f;
-    mid.z = mTarget.z - (mDir.z * len1) * 0.5f;
-    mEffect.Init(&mid, 45.0f, &mDir, 0.0f);
-    mEffect.SetMode(0, r * 1.5f);
+    const cSPVector3 middle(PointBehind((const cSPVector3&)mTarget, PointScaled(PointScaled((const cSPVector3&)mDir, skill * 2.0f + 15.0f), 0.5f)));
+    mEffect.Init((const Vec3*)&middle, 45.0f, (const Vec3*)&mDir, 0.0f);
+    mEffect.SetMode(0, skill * 1.5f);
     FUN_00d9aa20(&mEffect);
 
     ((IMessageServer*)SP::MessageServer())->Post(this, 0x41638ca);
 
-    RelationshipManager* rm = (RelationshipManager*)SP::RelationshipManager();
-    uint32_t k1 = comm->GetKey();
-    uint32_t k2 = o2->GetKey();
-    float score = ((RelBook*)rm)->GetRel(k2, k1, 0);
-    int rel = rm->Classify(score);
-    if (rel == 2)
+    const int relation = RelationClass(o2, comm);
+    switch (relation) {
+    case 2:
         mMode = 1;
-    else if (rel == 3)
+        break;
+    case 3:
         mMode = 2;
-    else
+        break;
+    default:
         mMode = 0;
+        break;
+    }
 
     if (mMode != 0) {
-        StrategyObj* so = Strategy::Instance()->GetObj();
-        MarkerRef* nm = (MarkerRef*)so->held;
-        MarkerRef* om = mMarker;
-        if (nm != om) {
-            if (nm)
-                nm->AddRef();
-            mMarker = nm;
-            if (om)
-                om->Release();
-        }
+        AssignMarker(mMarker, Strategy::Instance()->GetObj()->held);
         mMarker->Reset();
-        float* range = ent->sub.GetRange();
-        float dd = range[5] - range[2];
-        float qi = 1.0f / sqrtf(mTarget.x * mTarget.x + mTarget.y * mTarget.y + mTarget.z * mTarget.z + 1e-8f);
-        mAim.x = (qi * mTarget.x) * dd + mTarget.x;
-        mAim.y = mTarget.y + (qi * mTarget.y) * dd;
-        mAim.z = mTarget.z + (qi * mTarget.z) * dd;
-        mMarker->SetMode(rel);
+        const float* const range = place.GetRange();
+        const float reach = range[5] - range[2];
+        StorePoint(mAim, PointSum((const cSPVector3&)mTarget, PointTimes(PointUpAgain((const cSPVector3&)mTarget), reach)));
+        mMarker->SetMode(relation);
     }
 
-    if (Strategy::Instance()->Has(6)) {
-        const int val = 7;
-        mCommands.push_back(val);
-    }
-    if (Strategy::Instance()->Has(4)) {
-        const int val = 5;
-        mCommands.push_back(val);
-    }
-    if (Strategy::Instance()->Has(5)) {
-        const int val = 6;
-        mCommands.push_back(val);
-    }
+    if (((cTribeModeStrategy*)SP::TribeModeStrategy())->IsObjectAllowed(6))
+        mCommands.push_back(7);
+    if (((cTribeModeStrategy*)SP::TribeModeStrategy())->IsObjectAllowed(4))
+        mCommands.push_back(5);
+    if (((cTribeModeStrategy*)SP::TribeModeStrategy())->IsObjectAllowed(5))
+        mCommands.push_back(6);
 
     mSavedF = mObj2->f2cc;
     mObj2->f2cc = 0.0f;

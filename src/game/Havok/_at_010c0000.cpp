@@ -30,6 +30,7 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 #include <string.h>
 #include <math.h>
 #include "hkFpuVector4.h"
+#include "hkAllCdPointCollector.h"
 #include <new>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
@@ -1139,15 +1140,16 @@ public:
     hkConvexShape_s010c05d0() {}
     explicit hkConvexShape_s010c05d0(float radius) : m_radius(radius) {}
 };
-class hkBoxShape_s010c05d0 : public hkConvexShape_s010c05d0 {
+class hkVector4;
+class hkBoxShape : public hkConvexShape_s010c05d0 {
 public:
     hkVector4_s010c_2890 m_halfExtents; // +0x10
-    hkBoxShape_s010c05d0(const hkVector4_s010c_2890& halfExtents, float radius);
+    hkBoxShape(const hkVector4& halfExtents, float radius);
 };
 
 // @ 0x010c05d0
-hkBoxShape_s010c05d0::hkBoxShape_s010c05d0(const hkVector4_s010c_2890& halfExtents, float radius)
-    : hkConvexShape_s010c05d0(radius), m_halfExtents(halfExtents)
+hkBoxShape::hkBoxShape(const hkVector4& halfExtents, float radius)
+    : hkConvexShape_s010c05d0(radius), m_halfExtents((const hkVector4_s010c_2890&)halfExtents)
 {
     float m = (m_halfExtents.x < m_halfExtents.y) ? m_halfExtents.x : m_halfExtents.y;
     float& w = m_halfExtents.w;
@@ -2099,18 +2101,11 @@ void hkConvexVerticesShapeAssign_s010c19a0::assign(const void* src_)
 }
 
 struct hkCdPoint_s010c19a0 { hkUint32 m[12]; };
-class hkAllCdPointCollector_s010c19a0
-{ public:
-    virtual void addCdPoint(const hkCdPoint_s010c19a0& p);
-    char pad[0x10 - 4];
-    hkArray_s010c19a0<hkCdPoint_s010c19a0> m_points;                   // +0x10
-    void sortPoints();
-};
-
 // @ 0x010c2310  hkAllCdPointCollector::addCdPoint
-void hkAllCdPointCollector_s010c19a0::addCdPoint(const hkCdPoint_s010c19a0& p)
+void hkAllCdPointCollector::addCdPoint(const hkCdPoint& point)
 {
-    hkCdPoint_s010c19a0& out = m_points.expandOne();
+    const hkCdPoint_s010c19a0& p = (const hkCdPoint_s010c19a0&)point;
+    hkCdPoint_s010c19a0& out = ((hkArray_s010c19a0<hkCdPoint_s010c19a0>&)m_hits).expandOne();
     out.m[0] = p.m[0]; out.m[1] = p.m[1]; out.m[2] = p.m[2]; out.m[3] = p.m[3];
     out.m[4] = p.m[4]; out.m[5] = p.m[5]; out.m[6] = p.m[6]; out.m[7] = p.m[7];
     out.m[8] = hkCdBodyRoot_s010c19a0(p.m[8]);
@@ -2160,23 +2155,15 @@ void hkAlgorithm_s010c2570::quickSortRecursive(T* base, int lo, int hi, L less)
 }
 template void hkAlgorithm_s010c2570::quickSortRecursive<hkRootCdPoint_s010c2570, hkAlgorithm_s010c2570::lessRootCdPoint>(
     hkRootCdPoint_s010c2570*, int, int, hkAlgorithm_s010c2570::lessRootCdPoint);
-class hkAllCdPointCollector_s010c2570
-{
-public:
-    virtual void addCdPoint(const hkCdPoint_s010c2570& p);
-    char pad[0x10 - 4];
-    hkArray<hkCdPoint_s010c2570> m_points;   // +0x10
-    void sortPoints();
-};
-
 // @ 0x010c2570
-void hkAllCdPointCollector_s010c2570::sortPoints()
+void hkAllCdPointCollector::sortPoints()
 {
+    hkArray<hkCdPoint_s010c2570>& points = (hkArray<hkCdPoint_s010c2570>&)m_hits;
     hkAlgorithm_s010c2570::lessRootCdPoint less = hkAlgorithm_s010c2570::lessRootCdPoint();
-    if (m_points.m_size > 1)
+    if (points.m_size > 1)
     {
         hkAlgorithm_s010c2570::quickSortRecursive<hkRootCdPoint_s010c2570, hkAlgorithm_s010c2570::lessRootCdPoint>(
-            (hkRootCdPoint_s010c2570*)m_points.m_data, 0, m_points.m_size - 1, less);
+            (hkRootCdPoint_s010c2570*)points.m_data, 0, points.m_size - 1, less);
     }
 }
 
