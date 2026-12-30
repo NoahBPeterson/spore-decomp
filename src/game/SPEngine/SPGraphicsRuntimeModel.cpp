@@ -17,10 +17,6 @@ struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void push_back(Ref const&);  // 0x0041ef20
     ~RefVector();                // 0x0041eb80
 };
-namespace mig_s00424010 {
-struct Ref;
-struct RefVec { void DoInsertValue(Ref*, Ref const&); };   // defined in SPGonzago/_at_00420000.cpp
-}
 struct Tmp7c { ~Tmp7c(); };              // defined in SPGonzago/_at_00410000.cpp
 struct RecordEntry;
 template <class T> struct Vec { void push_back(const T& value); };   // defined in SPGonzago/_at_00410000.cpp
@@ -67,25 +63,44 @@ void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, co
 void operator delete(void*, const char*, int, int, int, int) {}
 void operator delete(void*, const char*, int, unsigned, const char*, int);   // 0x00f47410
 struct RCObj { void** vptr; volatile long rc; };
-inline void RC_AddRef(RCObj* o) { _InterlockedExchangeAdd(&o->rc, 1); }
-struct GmeRefCount {
-    volatile long rc;
-    __forceinline GmeRefCount() { _InterlockedExchange(&rc, 0); }
-    virtual ~GmeRefCount() {}
-};
-struct GmeObj : GmeRefCount {                                // sizeof 0x58
-    int f08, f0c, f10, p14[2], f1c, f20, f24, p28[2], f30, f34, f38, p3c[2], f44, f48, f4c, p50[2];
-    __forceinline GmeObj() {
-        f08 = f0c = f10 = 0; f1c = f20 = f24 = 0; f30 = f34 = f38 = 0; f44 = f48 = f4c = 0;
-    }
-    virtual ~GmeObj() {}
-};
-inline void GmeRelease(GmeObj* o) {
-    if (_InterlockedExchangeAdd(&o->rc, -1) == 1) {
-        _InterlockedExchange(&o->rc, 1);
-        delete o;                                            // vtable slot 0 (deleting dtor)
+// Atomic operations of the reference counts; AtomicAdd returns the new value.
+__forceinline long AtomicAdd(volatile long* value, long n) { return _InterlockedExchangeAdd(value, n) + n; }
+__forceinline void AtomicSet(volatile long* value, long n) { _InterlockedExchange(value, n); }
+inline void RC_AddRef(RCObj* o) { AtomicAdd(&o->rc, 1); }
+inline void RC_Release(RCObj* o)
+{
+    if (AtomicAdd(&o->rc, -1) == 0) {
+        AtomicSet(&o->rc, 1);
+        ((void (__thiscall*)(RCObj*, int))o->vptr[0])(o, 1);
     }
 }
+struct GmeRefCount {
+    volatile long rc;
+    __forceinline GmeRefCount() { AtomicSet(&rc, 0); }
+    virtual ~GmeRefCount() {}
+};
+struct GmeVec {                                              // an empty vector with its allocator
+    void* b; void* e; void* cap; int allocator[2];
+    __forceinline GmeVec() : b(0), e(0), cap(0) {}
+};
+struct GmeObj : GmeRefCount {                                // sizeof 0x58
+    GmeVec f08, f1c, f30, f44;
+    __forceinline GmeObj() {}
+    virtual ~GmeObj() {}
+    __forceinline void AddRef() { AtomicAdd(&rc, 1); }
+    __forceinline void Release()
+    {
+        if (AtomicAdd(&rc, -1) == 0) {
+            AtomicSet(&rc, 1);
+            delete this;                                     // vtable slot 0 (deleting dtor)
+        }
+    }
+};
+struct GmePtr {
+    GmeObj* p;
+    __forceinline GmePtr(GmeObj* o) : p(o) { if (p) p->AddRef(); }
+    __forceinline ~GmePtr() { if (p) p->Release(); }
+};
 struct IRefObj { virtual int AddRef() = 0; virtual int Release() = 0; virtual int v2() = 0; virtual void* GetSub(uint32_t type) = 0; };
 struct IResMgr { virtual int v0() = 0; virtual int v1() = 0; virtual int v2() = 0;
                  virtual bool GetResource(const void* key, IRefObj** out, int a, int b, int c, int d) = 0; };
@@ -93,41 +108,88 @@ struct ResPtr {
     IRefObj* p;
     ResPtr() : p(0) {}
     ~ResPtr() { if (p) p->Release(); }
-    void reset() { IRefObj* t = p; if (t) { p = 0; t->Release(); } }
+    __forceinline IRefObj** Receive() { if (p) { IRefObj* t = p; p = 0; t->Release(); } return &p; }
 };
 struct ResKey3 { uint32_t inst, type, group; };
+struct MeshPart {
+    char pad00[0x44]; uint32_t first, last; char pad4c[0x40];
+};
 struct Mesh : RCObj {
-    char pad08[0x14]; char* part;                             // +0x1c: sub-part table
+    char pad08[0x14]; MeshPart* parts;                        // +0x1c
 };
 struct RefVec {                                               // vector of intrusive refs
     RCObj** b; RCObj** e; RCObj** cap;
     RefVec() : b(0), e(0), cap(0) {}
     ~RefVec() { ((RefVector*)this)->~RefVector(); }
-    __forceinline void sub_424430(RCObj** pos, RCObj** val) {   // DoInsertValue, ret 8
-        ((mig_s00424010::RefVec*)this)->DoInsertValue((mig_s00424010::Ref*)pos, *(mig_s00424010::Ref*)val);
-    }
 };
-__forceinline void PushBack(RefVec* v, RCObj** src) {
-    RCObj** e = v->e;
-    if (e < v->cap) {
-        v->e = e + 1;
-        if (e) { RCObj* x = *src; *e = x; if (x) RC_AddRef(x); }
-    } else {
-        v->sub_424430(e, src);
+// A vector of meshes that frees its own storage.
+struct MeshVecBase {
+    RCObj** b; RCObj** e; RCObj** cap; int allocator[2];
+    MeshVecBase() : b(0), e(0), cap(0) {}
+    ~MeshVecBase() { if (b && ((int*)b)[-1]) operator delete[](b); }
+};
+struct MeshVec : MeshVecBase {
+    ~MeshVec() { DestroyRange(b, e); }                        // 0x0041eb80
+    operator RefVec*() { return (RefVec*)this; }
+    __declspec(noinline) void DestroyRange(RCObj** first, RCObj** last)       // 0x004243e0
+    {
+        for (; first < last; ++first)
+            if (*first) RC_Release(*first);
     }
-}
-struct FixBase { char* b; char* e; char* cap; uint32_t alloc; char* pool; uint32_t pad; };
-struct FixA : FixBase { uint32_t buf[256];    ~FixA() { if (b && b != pool) operator delete[](b); } };
-struct FixB : FixBase { uint32_t buf[12 * 256]; void sub_774df0(int n);
-    ~FixB() { if (b && b != pool) operator delete[](b); } };
-struct FixC : FixBase { uint32_t buf[44 * 256]; void sub_774e50(int n);
-    ~FixC() { if (b && b != pool) operator delete[](b); } };
-struct FixD : FixBase { uint32_t buf[12 * 256]; void sub_774eb0(int n);
-    ~FixD() { if (b && b != pool) operator delete[](b); } };
+    __declspec(noinline) void DoInsertValue(RCObj** position, RCObj* const& value)   // 0x00424430
+    {
+        if (e != cap) {
+            RCObj* const inserted = value;
+            if (inserted) RC_AddRef(inserted);
+            for (RCObj** p = e; p != position; --p)
+                *p = p[-1];
+            *position = inserted;
+            ++e;
+        } else {
+            const unsigned size = (unsigned)(e - b);
+            const unsigned capacity = size ? size * 2 : 1;
+            RCObj** const data = (RCObj**)operator new[](capacity * sizeof(RCObj*), "EASTL", 0, 0, 0, 0);
+            const unsigned index = (unsigned)(position - b);
+            memcpy(data, b, index * sizeof(RCObj*));
+            data[index] = value;
+            if (value) RC_AddRef(value);
+            memcpy(data + index + 1, position, (size - index) * sizeof(RCObj*));
+            if (b && ((int*)b)[-1]) operator delete[](b);
+            b = data;
+            e = data + size + 1;
+            cap = data + capacity;
+        }
+    }
+    __forceinline void Append(RCObj* const& value)
+    {
+        if (e < cap) {
+            RCObj** const p = e++;
+            if (p) {
+                *p = value;
+                if (*p) RC_AddRef(*p);
+            }
+        } else {
+            DoInsertValue(e, value);
+        }
+    }
+    __declspec(noinline) void push_back(RCObj* const& value) { Append(value); }      // 0x0041ef20
+};
+// Vectors with room for 256 elements in the object: bone numbers, matrices, pose blocks and bone transforms.
+struct FixBase {
+    char* b; char* e; char* cap; uint32_t alloc; char* pool; uint32_t pad;
+    void Free() { if (b && b != pool) operator delete[](b); }
+};
+struct __declspec(align(16)) Matrix34Block { float m[12]; };
+struct __declspec(align(16)) PoseBlock { float m[44]; };
+struct FixA : FixBase { int buf[256]; __forceinline FixA(int n, int value) { ((D_004c0570*)this)->FUN_004c0570(n, value); } ~FixA() { Free(); } };
+struct FixB : FixBase { Matrix34Block buf[256]; FixB(int n); ~FixB() { Free(); } };   // 0x00774df0
+struct FixC : FixBase { PoseBlock buf[256]; FixC(int n); ~FixC() { Free(); } };       // 0x00774e50
+struct FixD : FixBase { float buf[256][12]; FixD(int n); ~FixD() { Free(); } };       // 0x00774eb0
 struct SkelInfo { uint32_t pad[2]; int* ids; int count; };    // arena/rest-pose record
 struct BakeRec { uint32_t pad[3]; SkelInfo* rec; int valid; };
 struct SInfo {
     int M; int count; short w0, w1; IRefObj* ref;
+    SInfo(int n, short size) : M(n), count(0), w0(size), w1(size), ref(0) {}
     ~SInfo() { if (ref) ref->Release(); }
 };
 struct Drawer { };            // ret 4
@@ -1038,24 +1100,29 @@ extern "C" __declspec(noinline) void PushElem20(void* self, Elem20* src) throw(.
     ((Vec20*)((char*)self + 8))->push_back(*(const Elem20*)&tmp);
 }
 
+static __forceinline IRefObj* LoadArenaResource(IResMgr* mgr, const ResKey3& key, ResPtr& res)
+{
+    if (!mgr->GetResource(&key, res.Receive(), 0, 0, 0, 0))
+        return 0;
+    FUN_006ac0a0(9, res.p);
+    if (!res.p)
+        return 0;
+    return (IRefObj*)res.p->GetSub(0x2f4e681b);
+}
+
 // @ 0x00775760
 int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey3 key, int arg8)
 {
     if (!inst) return 1;
     key.type = 0x2f4e681b;
     ResPtr res;
-    IResMgr* mgr = (IResMgr*)SP::ResourceManager();
-    res.reset();
-    if (!mgr->GetResource(&key, &res.p, 0, 0, 0, 0)) return 1;
-    FUN_006ac0a0(9, res.p);
-    if (!res.p) return 1;
-    IRefObj* sub = (IRefObj*)res.p->GetSub(0x2f4e681b);
+    IRefObj* sub = LoadArenaResource((IResMgr*)SP::ResourceManager(), key, res);
     if (!sub) return 1;
     if (HasAnimatedMeshExport((SP::cArenaResource*)sub)) return 2;
 
-    RefVec v1;
-    RefVec v2;
-    FUN_0072fff0(sub, &v1);
+    MeshVec v1;
+    MeshVec v2;
+    FUN_0072fff0(sub, v1);
     if (!((SP::cModelInstanceRetail*)inst)->GetMeshes(&v2)) return 3;
     int n = (int)(v2.e - v2.b);
     if (n != (int)(v1.e - v1.b)) return 4;
@@ -1067,34 +1134,31 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
         int s1 = FUN_0071ddc0(a, 1, -1, 3, 0xe);
         int s2 = FUN_0071ddc0(b, 1, -1, 3, 0xe);
         if (s1 < 0 || s2 < 0) return 5;
-        int parts = ((ComplexityBlock*)a)->GetEntryCount();
-        uint32_t* q = (uint32_t*)(a->part + 0x44);
-        for (int j = 0; j < parts; ++j, q += 0x23) {
-            if (q[0] != q[1]) return 5;
-            if (((Obj13*)b)->func_dc90(j)) return 5;
+        int j = 0;
+        const int count = ((ComplexityBlock*)a)->GetEntryCount();
+        if (j < count) {
+            const MeshPart* part = a->parts;
+            do {
+                if (part->first != part->last) return 5;
+                if (((Obj13*)b)->func_dc90(j)) return 5;
+                ++j;
+                ++part;
+            } while (j < count);
         }
     }
 
     BakeRec* r1 = (BakeRec*)BakeToArena((int)sub);
     SkelInfo* rb = (r1 && r1->valid) ? r1->rec : 0;
     BakeRec* r2 = (BakeRec*)BakeToArena((int)inst->sub_73d160());
-    SkelInfo* arena;
-    int N;
-    if (r2 && r2->valid) {
-        arena = r2->rec;
-        N = arena ? arena->count : 0;
-    } else {
-        arena = 0;
-        N = 0;
-    }
+    SkelInfo* arena = (r2 && r2->valid) ? r2->rec : 0;
+    int N = arena ? arena->count : 0;
     int M = rb ? rb->count : 0;
 
-    FixA A; ((D_004c0570*)&A)->FUN_004c0570(N, -1);
-    FixB B; B.sub_774df0(M);
-    FixC C; C.sub_774e50(M);
-    FixD D; D.sub_774eb0(N);
-    SInfo S;
-    S.M = M; S.count = 0; S.w0 = 0x30; S.w1 = 0x30; S.ref = 0;
+    FixA A(N, -1);
+    FixB B(M);
+    FixC C(M);
+    FixD D(N);
+    SInfo S(M, 0x30);
     *out4 = 0;
     if (arena) {
         if (rb) {
@@ -1116,16 +1180,14 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
         }
     }
 
-    RefVec v3;
+    MeshVec v3;
     for (int i = 0; i < n; ++i) {
-        GmeObj* o = new ("Graphics", 0, 0, 0, 0) GmeObj();
-        if (o) _InterlockedExchangeAdd(&o->rc, 1);
-        if (arena && FUN_0073a110(D.b, v2.b[i], o)) {
-            ((::RefVector*)&v3)->push_back((*(Ref const*)(&o)));
+        GmePtr o(new ("Graphics", 0, 0, 0, 0) GmeObj());
+        if (arena && FUN_0073a110(D.b, v2.b[i], o.p)) {
+            v3.push_back((RCObj*&)o.p);
         } else {
-            PushBack(&v3, &v2.b[i]);
+            v3.Append(v2.b[i]);
         }
-        if (o) GmeRelease(o);
     }
     for (int i = 0; i < n; ++i) {
         void* m = v1.b[i];
@@ -1133,7 +1195,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
         if (S.count) PushElem20(m, (Elem20*)&S);
     }
     for (int i = 0; i < n; ++i)
-        PushBack(outMeshes, &v1.b[i]);
+        ((MeshVec*)outMeshes)->Append(v1.b[i]);
     sub->AddRef();
     *out3 = sub;
     return 0;
