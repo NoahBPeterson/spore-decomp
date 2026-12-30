@@ -1,39 +1,61 @@
-// Turn a cell to face a target point (optionally pulled onto the axis of the local frame) and step it.
+// Turn a cell to face a target point (optionally pulled onto the X axis through the cell) and step it.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+// Built with /GL and link /LTCG against ltcg/00e6f660.cpp: the step function takes its cell in esi.
 typedef unsigned int uint32;
+
+struct Vec3 {
+  float x, y, z;
+  Vec3() {}
+  Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+  Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
+  Vec3& operator=(const Vec3& v) {
+    z = v.z;
+    y = v.y;
+    x = v.x;
+    return *this;
+  }
+};
+inline Vec3 operator+(const Vec3& a, const Vec3& b) {
+  Vec3 sum;
+  sum.x = a.x + b.x;
+  sum.y = a.y + b.y;
+  sum.z = a.z + b.z;
+  return sum;
+}
+inline Vec3 operator-(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec3 operator*(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
+inline float Dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
 struct cEntity {
   char pad[0x4c];
-  float mX, mY, mZ;  // +0x4c
+  Vec3 mPosition;  // +0x4c
 };
 
-extern "C" float g_15a7c28[9];  // 0x015a7c28: three direction vectors of the local frame
+extern const Vec3 gCellAxisX;  // 0x015a7c28
+extern const Vec3 gCellAxisY;  // 0x015a7c34
+extern const Vec3 gCellAxisZ;  // 0x015a7c40
 
-void __cdecl FUN_00e56f80(void* cell, float* target);                              // 0x00e56f80 (face)
-void __cdecl FUN_00e6eec0(float dt, float f18, float f40, uint32 hash, int mode);  // 0x00e6eec0 (cell already in ESI)
+extern "C" void __cdecl FUN_00e56f80(void* cell, float* target);                      // 0x00e56f80 (face)
+void StepCell(cEntity* self, float dt, float f18, float f40, uint32 hash, int mode);  // 0x00e6eec0
 
 // @ 0x00e6f660
 void FUN_00e6f660(cEntity* self, const float* pos, float dt, float f18, float f40,
                   uint32 hash, int mode, unsigned char last) {
-  float p[3];
-  p[0] = pos[0];
-  p[1] = pos[1];
-  p[2] = pos[2];
+  Vec3 target;
+  target.x = pos[0];
+  target.y = pos[1];
+  target.z = pos[2];
   if (last) {
-    float dx = p[0] - self->mX;
-    float dy = p[1] - self->mY;
-    float dz = p[2] - self->mZ;
-    float a = dz * g_15a7c28[5] + dx * g_15a7c28[3] + dy * g_15a7c28[4];
-    float b = dz * g_15a7c28[8] + dx * g_15a7c28[6] + dy * g_15a7c28[7];
-    float t;
-    if (a > b)
-      t = a;
+    const Vec3& position = self->mPosition;
+    const Vec3 offset = *(const Vec3*)pos - position;
+    const float alongY = Dot(offset, gCellAxisY);
+    Vec3 pulled;
+    if (alongY > Dot(offset, gCellAxisZ))
+      pulled = position + gCellAxisX * alongY;
     else
-      t = dz * g_15a7c28[2] + g_15a7c28[0] * dx + g_15a7c28[1] * dy;
-    p[0] = self->mX + g_15a7c28[0] * t;
-    p[1] = self->mY + g_15a7c28[1] * t;
-    p[2] = self->mZ + g_15a7c28[2] * t;
+      pulled = position + gCellAxisX * Dot(offset, gCellAxisX);
+    target = pulled;
   }
-  FUN_00e56f80(self, p);
-  FUN_00e6eec0(dt, f18, f40, hash, mode);
+  FUN_00e56f80(self, &target.x);
+  StepCell(self, dt, f18, f40, hash, mode);
 }
