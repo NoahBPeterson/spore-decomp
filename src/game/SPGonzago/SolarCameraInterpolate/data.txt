@@ -1,0 +1,12 @@
+015b6d90 gCameraBlendDuration
+015b6dc8 gCameraFullCircle
+015b6dd4 gCameraHalfPi
+015b6dd8 gCameraPi
+015b6df4 gCameraUp
+016dd374 gGalaxyMaxZoomDistance
+016dd384 gGalaxyMinZoomDistance
+016dd3b4 gSolarMaxZoomDistance
+016dd3d0 gSolarMinZoomDistance
+016dda3c gCameraTwoPi
+016dda40 gCameraIdentity
+016dda64 gCameraOrigin
