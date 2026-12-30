@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00796910 3347 complete transcription of FUN_00796910 (goto removed, matrices named); hand-scheduled SSE matrix kernel, MSVC keeps a spilled scratch/frame (4221 bytes vs 1460); equiv FAIL only signed zero (-0.0 vs +0.0, 0 ULP) at first-iteration outputs 4a430000/4a430014, 5/107 valid flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00797a20 5746 complete Ghidra transcription of FUN_00797a20; hand-scheduled SSE spherical-harmonic kernel (emits 6587 bytes vs 4873); equiv WEAK (767 valid inputs, 3.3% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00798d30 168 complete equivalence PASS; SSE identity rebuild / call dispatch schedule differs; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
