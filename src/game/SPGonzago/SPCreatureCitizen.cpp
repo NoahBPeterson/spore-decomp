@@ -495,7 +495,7 @@ public:
     void  FUN_00c22240();                                // 0x00c22240
     float GetBaseMaxHitPoints();                         // 0x00c22720
     char  IsDefaultSpecies();                                // 0x00c22750
-    void  FUN_00c227c0();                                // 0x00c227c0
+    void  ResetGateIndex();                                // 0x00c227c0
     void  FUN_00c227f0(int x, int y, int z);            // 0x00c227f0
     int   FUN_00c22830(int nValue);                      // 0x00c22830
     void  FUN_00c22870();                                // 0x00c22870
@@ -1042,7 +1042,7 @@ public:
     void  FUN_00c25f80();  // 0x00c25f80 (cSPCreatureCitizen::FUN_00c25f80)
     i32_s00c2_5a50   FUN_00c26120();  // 0x00c26120 (cSPCreatureCitizen::FUN_00c26120)
     i32_s00c2_5a50   FUN_00c26170();  // 0x00c26170 (cSPCreatureCitizen::FUN_00c26170)
-    void  FUN_00c26310(void* pTree);  // 0x00c26310 (cSPCreatureCitizen::FUN_00c26310)
+    void  SetCurrentToolEffectFromSpecializedTool(void* pTree);  // 0x00c26310 (cSPCreatureCitizen::SetCurrentToolEffectFromSpecializedTool)
     bool  IsWaitingForTool(i32_s00c2_5a50 nTool);  // 0x00c26380 (cSPCreatureCitizen::IsWaitingForTool)
     void  ForceOrdersUpdate();  // 0x00c26450 (cSPCreatureCitizen::ForceOrdersUpdate)
 
@@ -1835,7 +1835,7 @@ char cSPCreatureBase::IsDefaultSpecies()
 }
 
 // @ 0x00c227c0
-void cSPCreatureBase::FUN_00c227c0()
+void cSPCreatureBase::ResetGateIndex()
 {
     mn0xFF8 = -1;
 }
@@ -3810,7 +3810,7 @@ static inline bool IsLeader_c26310(cSPCreatureCitizen_s00c2_5a50* who)
 }
 
 // @ 0x00c26310
-void cSPCreatureCitizen_s00c2_5a50::FUN_00c26310(void* pTree)
+void cSPCreatureCitizen_s00c2_5a50::SetCurrentToolEffectFromSpecializedTool(void* pTree)
 {
     i32_s00c2_5a50 eff;
     if (mnToolEffectIndex != 0) {
@@ -4024,7 +4024,7 @@ void cCreatureCitizen::CreateLocomotionStrategy()
 // @ 0x00c26c80
 __declspec(noinline) void SP::cSPCreatureCitizen::RebuildCitizenOrderListDefault()
 {
-    ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26310((void*)-1);
+    ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffectFromSpecializedTool((void*)-1);
 }
 
 // @ 0x00c26c90

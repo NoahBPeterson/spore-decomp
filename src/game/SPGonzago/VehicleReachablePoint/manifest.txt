@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/VehicleReachablePoint.cpp  ?FindNearestReachablePoint@cVehicle@SP@@QAE?AUcSPVector3@@ABU3@M@Z  00ca3770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

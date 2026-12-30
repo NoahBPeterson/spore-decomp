@@ -12,6 +12,5 @@
 00be92e0  1122  complete; size 1330 vs 1391, same call/branch sequence and field offsets (civ swap, 0x2e0..0x2e6 flags, 0x748..0x75c triples, 0x7d8..0x7ec raw float copies, tutorial/achievement/audio + CVG_Capture trigger posting); frame/register allocation differs (ebp/ebx/edi roles rotated, no ebp frame), stack-slot numbering and branch layout diverge; equiv.py UNSUPPORTED (unresolved ?GetCurrentTerrainSphere@TerrainEdSph@@QAEPAXXZ) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00be9d60 2608 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; complete (all paths; ordered call/vtable-slot sequence identical, 22 calls, size 3143 vs 3021); frame 0x17f0 vs 0x17d8 (push_back temporaries not sharing the slots[14] area) shifts every stack offset, plus regalloc
 00bd9d20  0  other: moved from match/slices/s00bd91e0/s00bd91e0.cpp
-00be4c00 UNSUPPORTED size 1259 vs 1322, 1074 bytes differ: full behaviour teardown reconstructed from the Ghidra decompile (block/target/agent pop loops, message broadcasts, universe teardown); 2 unresolved references (?MessageServer, ~MessageBasicRC<5>) so difftest builds no valid inputs
 00bdefa0  0  other: restored from match/slices/s00bdee20/s00bdee20.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00be4400  0  other: restored from match/slices/s00be4000/s00be4000.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

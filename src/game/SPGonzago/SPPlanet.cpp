@@ -2008,7 +2008,7 @@ struct PlanetCls {
     bool FUN_00c72d70(int key);
     void FUN_00c72dd0(int v);
     void AddCiv(cCivilizationView* pCiv);
-    bool FUN_00c73250();
+    bool Explored();
     void FUN_00c73270(int* key);
     void FUN_00c732c0(int* key);
     void FUN_00c73310();
@@ -11657,21 +11657,21 @@ struct VPlanet : VPlanetHead_s00c709d0, VPlanetData_s00c709d0 {
     void FUN_00c70a50(float f);
     int FUN_00c70a70();
     void FUN_00c70aa0(float f);
-    bool FUN_00c70b20(int a, int b); bool FUN_00c70b50();
-    void FUN_00c70bc0(int v);
+    bool HasColony(int a, int b); bool FUN_00c70b50();
+    void SetNumDefenderUFOs(int v);
     int FUN_00c70c10(); int FUN_00c70c90();
-    bool FUN_00c70d10(uint32_t* key);
+    bool HasAnimalSpecies(uint32_t* key);
     bool FUN_00c70d40(uint32_t* key);
     int FUN_00c70d70(uint32_t* key);
     int FUN_00c70e00();
     void FUN_00c70fb0();
-    int FUN_00c70fd0(int a);
+    int SpiceToPickup(int a);
     PlanetData_s00c709d0* FUN_00c71040(int a);
     int FUN_00c710c0(); int FUN_00c71120();
     void FUN_00c711e0(int id); void FUN_00c71370(int id);
     void FUN_00c713c0(int a); void FUN_00c713f0();
     bool FUN_00c71400(int i);
-    VPlanet* FUN_00c71430(int i, char on);
+    VPlanet* PlanetFlagSet(int i, char on);
     float FUN_00c71470();
     void FUN_00c71560(uint32_t mask);
     void FUN_00c71680();
@@ -11827,16 +11827,16 @@ struct cPlanet_s00c8_30f0 {
     void  FUN_00c70a50(float f);
     int   FUN_00c70a70();
     void  FUN_00c70aa0(float f);
-    bool  FUN_00c70b20(int a, int b);    bool  FUN_00c70b50();
-    void  FUN_00c70bc0(int v);
+    bool  HasColony(int a, int b);    bool  FUN_00c70b50();
+    void  SetNumDefenderUFOs(int v);
     int   FUN_00c70c10();
     int   FUN_00c70c90();
-    bool  FUN_00c70d10(uint32_t* key);
+    bool  HasAnimalSpecies(uint32_t* key);
     bool  FUN_00c70d40(uint32_t* key);
     int   FUN_00c70d70(uint32_t* key);
     int   GetTechLevel();
     void  FUN_00c70fb0();
-    int   FUN_00c70fd0(int a);
+    int   SpiceToPickup(int a);
     PlanetData* FUN_00c71040(int a);
     int   FUN_00c710c0();
     int   FUN_00c71120();
@@ -11845,7 +11845,7 @@ struct cPlanet_s00c8_30f0 {
     void  FUN_00c713c0(int a);
     void  FUN_00c713f0();
     bool  FUN_00c71400(int i);
-    cPlanet_s00c8_30f0* FUN_00c71430(int i, char on);
+    cPlanet_s00c8_30f0* PlanetFlagSet(int i, char on);
     float FUN_00c71470();
     void  FUN_00c71560(uint32_t mask);
     void  FUN_00c71680();
@@ -11900,7 +11900,7 @@ void cPlanet_s00c8_30f0::FUN_00c70aa0(float f)
 }
 
 // @ 0x00c70b20
-bool cPlanet_s00c8_30f0::FUN_00c70b20(int a, int b)
+bool cPlanet_s00c8_30f0::HasColony(int a, int b)
 {
     if (a == 0) return false;
     PlanetData* pd = mpPlanet;
@@ -11922,7 +11922,7 @@ bool VPlanet::FUN_00c70b50()
 }
 
 // @ 0x00c70bc0
-void cPlanet_s00c8_30f0::FUN_00c70bc0(int v) { if (mpPlanet != 0) mpPlanet->mField124 = v; }
+void cPlanet_s00c8_30f0::SetNumDefenderUFOs(int v) { if (mpPlanet != 0) mpPlanet->mField124 = v; }
 
 // @ 0x00c70c10
 int VPlanet::FUN_00c70c10()
@@ -11951,7 +11951,7 @@ int VPlanet::FUN_00c70c90()
 }
 
 // @ 0x00c70d10
-bool cPlanet_s00c8_30f0::FUN_00c70d10(uint32_t* key)
+bool cPlanet_s00c8_30f0::HasAnimalSpecies(uint32_t* key)
 {
     PlanetData* pd = mpPlanet;
     uint32_t* last = pd->mpD4;
@@ -12055,7 +12055,7 @@ void cPlanet_s00c8_30f0::FUN_00c70fb0()
 }
 
 // @ 0x00c70fd0
-int cPlanet_s00c8_30f0::FUN_00c70fd0(int a)
+int cPlanet_s00c8_30f0::SpiceToPickup(int a)
 {
     if (mp154 == 0) return 0;
     PlanetData* pd = mpPlanet;
@@ -12176,7 +12176,7 @@ bool cPlanet_s00c8_30f0::FUN_00c71400(int i)
 }
 
 // @ 0x00c71430
-cPlanet_s00c8_30f0* cPlanet_s00c8_30f0::FUN_00c71430(int i, char on)
+cPlanet_s00c8_30f0* cPlanet_s00c8_30f0::PlanetFlagSet(int i, char on)
 {
     if ((unsigned)i < 5) {
         uint32_t bit = 1u << (i & 0x1f);
@@ -12607,7 +12607,7 @@ struct CPlanet {
     uint32_t mField1BC;
     void FUN_00c71bf0(void* out);
     float FUN_00c71d30();
-    void FUN_00c71da0(float f);
+    void SetWaterScore(float f);
     void* FUN_00c71e30();
     cEmpire* GetEmpire() { return (cEmpire*)FUN_00c71e30(); }
     void* FUN_00c71e70();
@@ -12716,7 +12716,7 @@ cStarManager* StarManager();  // 0x00b3d2a0
 }
 
 // @ 0x00c71da0
-void CPlanet::FUN_00c71da0(float f)
+void CPlanet::SetWaterScore(float f)
 {
     PlanetData_s00c71bf0* pd = mpPlanet;
     if (pd != 0 && pd->mB8 >= 0.0f) {
@@ -13418,7 +13418,7 @@ void FUN_00c731a0(void* self, char b2, void* p3, uint16_t w4, char b5, int d6, i
 }
 
 // @ 0x00c73250
-bool PlanetCls::FUN_00c73250()
+bool PlanetCls::Explored()
 {
     return ((PlanetCls*)((SP::cTerrainEditor*)::SP::NounManager())
                 ->GetCurrentTerrainSphere())

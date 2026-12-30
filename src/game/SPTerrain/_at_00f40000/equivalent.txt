@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPTerrain/_at_00f40000.cpp  ?f46450@Scenario9@ns_f455e0@@QAEHH@Z  00f46450  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

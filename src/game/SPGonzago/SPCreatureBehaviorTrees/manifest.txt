@@ -77,3 +77,4 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SocialProposeActivate@@YA_NPAUCreatureEx@@HHHHPAUProposeResult@@@Z  00da4400  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SP_SOCIAL_PROPOSE_Tick@@YA_NPAUcSPCreatureBase_s00da_49f0@@HHHHPAUSocialProposeState@@HM@Z  00da49f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SOCIAL_BAND_MEMBER_Tick@@YA_NPAUcMember@nTribeBand@@HHHHPAUcMemberState@2@HM@Z  00da2fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Start@CommunityApproach@@QAEXPAUCommunity@@PAUObject2@@PAUEntity@@2@Z  00da1330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

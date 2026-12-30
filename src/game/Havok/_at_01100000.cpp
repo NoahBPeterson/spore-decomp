@@ -2012,10 +2012,10 @@ void __cdecl hkAgent1nMachine_WarpTime(hkAgent1nTrack& track, hkTime oldTime, hk
 {
     int nextSector = 1;
     hkAgent1nSector* sector = track.m_sectorsData[0];
+    uint8_t* entry = sector->m_data;
+    uint8_t* end = sector->m_data + sector->m_bytesAllocated;
     for (;;)
     {
-        uint8_t* entry = sector->m_data;
-        uint8_t* const end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
         do
         {
             uint8_t* const current = entry;
@@ -2053,7 +2053,11 @@ void __cdecl hkAgent1nMachine_WarpTime(hkAgent1nTrack& track, hkTime oldTime, hk
                 return;
             }
         } while (entry < end);
-        sector = track.m_sectorsData[nextSector++];
+        // the next sector: cl merges this with the first sector's setup above, so the index moves on last
+        sector = track.m_sectorsData[nextSector];
+        entry = sector->m_data;
+        end = sector->m_data + sector->m_bytesAllocated;
+        nextSector++;
     }
 }
 

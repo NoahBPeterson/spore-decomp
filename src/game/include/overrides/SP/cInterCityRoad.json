@@ -1,0 +1,12 @@
+{
+  "SP::cInterCityRoad": {
+    "insert": [
+      {
+        "name": "mRetailSpatialTail",
+        "desc": "arr:80:1:prim:unsigned char",
+        "size": 80
+      }
+    ],
+    "evidence": "constructor 0x00c40f10 builds the cGameData base (0x34 bytes), the cSpatialObject base at +0x34 and mDescriptor at +0x108; it writes mHasMoved +0x118, mpCity1 +0x11c, mpCity2 +0x120, mPathData +0x128 and mWidth +0x13c. cSpatialObject has 0xd4 bytes in retail, 0x50 more than its generated header, so the difference is kept here until that header is corrected."
+  }
+}

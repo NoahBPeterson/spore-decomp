@@ -2,7 +2,7 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  @FUN_00ac8130_lift@8  00ac8130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?TileAt@CSet@@QAEHPAH@Z  00ace170  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?DoInsertValue@?$SpVector@UcTribeEntry@@@@QAEXPAUcTribeEntry@@ABU2@@Z  00acf0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?SpawnHerdFromProfile@cCastingManager@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  00acf3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?SpawnHerdFromProfile@cCastingManager@@QAEXABVKey@ResourceMan@EA@@ABUcSPVector3@@@Z  00acf3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Ad0510@CityVisualizer_s00ad0510@@QAEHPAXPBUVec3_s00ad0510@@@Z  00ad0510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d58080@@YIXPAX0@Z  00d58080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdatePolice@cCityVisualizer@@QAEXXZ  00d581b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -73,7 +73,7 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?MakeCitizensAbandonVehicle@cAbandonedCitizenVisualizer@@QAEXPAUcAbandonCitizen@@@Z  00d5d360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5d430@cCityPointMap@@QAEPAUcCityPoint@@PBI@Z  00d5d430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  _FUN_00d58610  00d58610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d590b0@CityVis@@QAEXHPAV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z  00d590b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?QuickReaction@CityVis@@QAEXHPAV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z  00d590b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FindSlot@cPanel@@QAEHPAUcObject@@@Z  00d58130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ??0CastingManager_00acf230@@QAE@XZ  00acf230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ac8b60@@YGXPAX@Z  00ac8b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -87,8 +87,8 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d58510@@YGPAPAXPAX0PAM@Z  00d58510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?EraseRefValue@@YAHPAURefPtrVector@@PBURefPtr@@@Z  00d5aae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d57f80@cCityVisualizer@@QAEXPAUVignetteInstance@@@Z  00d57f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5b8d0@Viz_s00d5_b0c0@@QAEXXZ  00d5b8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5c470@cCityVisualizer@@QAEDPAX0@Z  00d5c470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?ReleaseGateCitizens@Viz_s00d5_b0c0@@QAEXXZ  00d5b8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?AuditionForVignette@cCityVisualizer@@QAEDPAX0@Z  00d5c470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?CitizenNeedsRemoval@cCityVisualizer@SP@@QAEXPAVcSPCreatureCitizen@2@@Z  00d58b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd2d0@VO@@QAEXPAX@Z  00acd2d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59170@CityVis@@QAEPAXPAX@Z  00d59170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -137,5 +137,5 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?AllegianceUpdate@cCityVisualizer@SP@@QAEXXZ  00d5d880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?EjectCitizens@cAbandonedCitizenVisualizer@@QAEXHHIUcSPVector3@@0@Z  00d5cfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?StartSpecialVignette@cCityVisualizer@@QAEXIPAUCCitizen@@@Z  00d5f4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?Update@cPlantSpawner@@QAEXII@Z  00acf4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateAnimalStages@cAnimalStager@@QAEXII@Z  00acf4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Update@Viz@@QAEX_K@Z  00d5fb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

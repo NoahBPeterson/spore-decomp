@@ -1,6 +1,33 @@
 // Hand-written (not generated): members of the file-local stand-in classes that SPGonzago/SPCity.cpp, SPPlanetSim.cpp,
 // SmallFunctions.cpp, SPWeapons.cpp, SPUIProgressBar.cpp and SPCreatureAnim/SPCreatureAnimManager.cpp define, declared once so that callers in
 // other files can name them.
+#if defined(STANDIN_HKROTATION_01209F50) && !defined(GAME_SPGONZAGO_STANDIN_HKROTATION_01209F50)
+#define GAME_SPGONZAGO_STANDIN_HKROTATION_01209F50
+class hkQuaternionOps;
+class hkRotation_s01209f50 {             // Havok/_at_01080000.cpp
+public:
+    void set(const hkQuaternionOps& q);   // 0x010824a0
+};
+#endif
+
+#if defined(STANDIN_HKENTITY_01088960) && !defined(GAME_SPGONZAGO_STANDIN_HKENTITY_01088960)
+#define GAME_SPGONZAGO_STANDIN_HKENTITY_01088960
+class hkBool_s0108_8960;
+struct hkEntity_s0108_8960 {             // Havok/_at_01080000.cpp
+    void activate();                      // 0x01088ae0
+    hkBool_s0108_8960 isActive() const;   // 0x01088ac0
+};
+#endif
+#if defined(STANDIN_HKWORLD_01083320) && !defined(GAME_SPGONZAGO_STANDIN_HKWORLD_01083320)
+#define GAME_SPGONZAGO_STANDIN_HKWORLD_01083320
+struct HkRef;
+class hkPhantom_s0108_2350;
+class hkWorld_s00ae_f610 {                // Havok/_at_01080000.cpp
+public:
+    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350* phantom);   // 0x01083320
+    void removePhantom(HkRef* phantom);   // 0x01083400
+};
+#endif
 #if defined(STANDIN_CTRIBEHUT) && !defined(GAME_SPGONZAGO_STANDIN_CTRIBEHUT)
 #define GAME_SPGONZAGO_STANDIN_CTRIBEHUT
 class cTribeHut {                        // SPGonzago/SPTribeHut.cpp
@@ -263,7 +290,7 @@ public:
 };
 }
 struct MissionManager_s00fe_ba60 {       // SPGonzago/SmallFunctions.cpp
-    void FUN_00feba60(bool v);           // 0x00feba60
+    void SetFlightSchoolFinished(bool v);           // 0x00feba60
 };
 #endif
 #ifdef STANDIN_PLAYER_INNER_00bb9bb0      // guarded: an unconditional declaration renumbers c2force rows
@@ -352,7 +379,7 @@ struct cSPCreatureBase_s00c1_5310 {      // SPGonzago/SPCreatureBase.cpp
 struct cSPCreatureBase_s00c1_c9f0 {      // SPGonzago/SPCreatureBase.cpp
     void FUN_00c1cf20();                 // 0x00c1cf20
     cVObj* FUN_00c1d430(unsigned int);   // 0x00c1d430
-    int FUN_00c1d5e0(char, unsigned int, unsigned int);   // 0x00c1d5e0
+    int ConditionalOverheadEffect(char, unsigned int, unsigned int);   // 0x00c1d5e0
 };
 #endif
 struct cSPCreatureBase_s00c1_7350 {      // SPGonzago/SPCreatureBase.cpp

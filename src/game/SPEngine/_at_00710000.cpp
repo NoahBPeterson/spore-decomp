@@ -3853,3 +3853,6 @@ template AppEditor* eastl::copy_backward_impl::do_copy<AppEditor>(AppEditor*, Ap
 
 // @ 0x00717960
 template void eastl::sort<int, RecordCmp>(int*, int*, RecordCmp);
+
+// @ 0x01210580 __unwindfunclet$?CompactAttributeVertices@MeshBuilderUV@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00718820)

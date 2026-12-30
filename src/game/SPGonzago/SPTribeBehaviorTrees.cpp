@@ -260,7 +260,7 @@ struct cSPCreatureCitizen_s00c2_5a50 {  // defined in SPGonzago/SPCreatureCitize
     void FUN_00c25f80();  // 0x00c25f80
     void ForceOrdersUpdate();  // 0x00c26450
     int FUN_00c26120();  // 0x00c26120
-    void FUN_00c26310(void*);  // 0x00c26310
+    void SetCurrentToolEffectFromSpecializedTool(void*);  // 0x00c26310
     bool IsWaitingForTool(int);  // 0x00c26380
 };
 struct cTribe_s00c9_7220 {  // defined in SPGonzago/SPTribe.cpp
@@ -521,7 +521,7 @@ struct cCreaturePart { void SetStimulusTarget(V3_ const&); };  // 0x00c41d60
 struct CLocoObject { bool IsNearGoal(); };  // 0x00c42e20
 struct FnC8E7C0_s00c8_e7c0 { bool f(); };  // 0x00c8e7c0
 struct S_00c8e820 { unsigned int get(int) const; };  // 0x00c8e820
-struct ObjV_s00c8_fee0 { void* FUN_00c8fee0(); };  // 0x00c8fee0
+struct ObjV_s00c8_fee0 { void* GetDomesticatedAnimalsHerd(); };  // 0x00c8fee0
 namespace SP {
 struct tVec3;
 class cTribe_s00c8_fbb0 { public: void* GetChieftain(); tVec3* GetClosestWater(); };  // 0x00c8fd30 0x00c8fe20
@@ -976,8 +976,8 @@ virtual void da8();
 
     __forceinline cSPCreatureCitizen* GetChieftain() { return (cSPCreatureCitizen*)((SP::cTribe_s00c8_fbb0*)this)->GetChieftain(); }  // 0x00c8fd30
     cTool*              GetToolOfType(int type);                 // 0x00c8f6e0
-    __forceinline char FUN_c8f730(u32 a) { return (char)FUN_00c8f730((int)a); }  // 0x00c8f730
-    bool                FUN_00c8f730(int nId);                   // 0x00c8f730
+    __forceinline char FUN_c8f730(u32 a) { return (char)HasTool((int)a); }  // 0x00c8f730
+    bool                HasTool(int nId);                   // 0x00c8f730
     int                 GetAdultPopulation();                    // 0x00c8f370
     void                SetStimuli(int nA1, int nA2, float fA3, void* pA4); // 0x00c8f470
 };
@@ -2457,7 +2457,7 @@ private:                // cSPCreatureCitizen
     __forceinline void* FUN_00c22dc0() { return (void*)((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); }  // 0x00c22dc0
     __forceinline void FUN_00c24f40(int a, int b) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffect((int)a, (unsigned int)b); }  // 0x00c24f40
     __forceinline void FUN_00c0b970(float f) { SetInteractionTarget(f); }  // 0x00c0b970
-    __forceinline void FUN_00c26310(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26310((void*)a); }  // 0x00c26310
+    __forceinline void SetCurrentToolEffectFromSpecializedTool(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffectFromSpecializedTool((void*)a); }  // 0x00c26310
 };
 struct HealState {                     // SP::TRIBE_HEAL_SELF_Tick arg 6
     int32_t  m00;                      // +0x00 state
@@ -2643,7 +2643,7 @@ class cSPCreatureBase : public IWin_s00db_2fd0 {
     void  MoveToPointAndFacingAtSpeed(int a, void* b, float c, float d); // 0x00c1c5c0
     __forceinline void* InterruptAnimation(int a, int b, int c) { return (void*)((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(a, b, (char)c); }  // 0x00c12310
     __forceinline void* FUN_00c22820() { return (void*)((SP::cSPCreatureCitizen*)this)->GetFavoredGrasperlikeAppendage(); }  // 0x00c22820
-    __forceinline void FUN_00c26310(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26310((void*)a); }  // 0x00c26310
+    __forceinline void SetCurrentToolEffectFromSpecializedTool(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffectFromSpecializedTool((void*)a); }  // 0x00c26310
 
     uint8_t pad00[0xbc];                                         // IWin's vptr occupies +0x00..+0x04
     cSimLoco mLoco_c0;                                           // +0xc0
@@ -3036,7 +3036,7 @@ class cSPCreatureCitizen_s00db_9380 {
     unsigned GetAnimationVariant();                          // 0xc22820
     __forceinline bool WaitForAnimEventOrEnd(unsigned nEvent, int* pOutValue, int nArg, int nAnimationId, int nFlag) { return (bool)((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd((int)nEvent, (unsigned int*)pOutValue, (int)nArg, (int)nAnimationId, (int)nFlag); }  // 0x00c14ef0
     __forceinline void SetCurrentToolEffect(int nEffect, int nArg) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffect((int)nEffect, (unsigned int)nArg); }  // 0x00c24f40
-    __forceinline void SetToolState(int nArg) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26310((void*)nArg); }  // 0xc26310
+    __forceinline void SetToolState(int nArg) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffectFromSpecializedTool((void*)nArg); }  // 0xc26310
     void     CancelTool(int nToolId, bool bA, bool bB);      // 0xc196a0
     void     MoveToPointAtSpeed(int nMode, const cSPVector3* pPoint);   // 0xc1c1d0
     void     SetFlag(int nId, void* pArg);                   // 0xc0b370
@@ -4899,7 +4899,7 @@ struct ObjV
     __forceinline char FUN_00c24560() { return (char)((::CitizenCall*)this)->FUN_00c24560(); }  // 0x00c24560
     __forceinline void* FUN_00c22f50() { return (void*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
     __forceinline char FUN_00c8e7c0() { return ((::FnC8E7C0_s00c8_e7c0*)this)->f(); }  // 0x00c8e7c0
-    __forceinline void* FUN_00c8fee0() { return ((::ObjV_s00c8_fee0*)this)->FUN_00c8fee0(); }  // 0x00c8fee0
+    __forceinline void* GetDomesticatedAnimalsHerd() { return ((::ObjV_s00c8_fee0*)this)->GetDomesticatedAnimalsHerd(); }  // 0x00c8fee0
     void  FUN_00c8fef0();                        // 0x00c8fef0  cTribe::InitDomesticatedAnimalsHerd
     __forceinline void* FUN_00c8e820(int i) { return (void*)((::S_00c8e820*)this)->get(i); }  // 0x00c8e820
     char  FUN_00feba90();                        // 0x00feba90  cSPTimer::IsRunning
@@ -5352,7 +5352,7 @@ public:
     cGroupMovement_s00db_6e60();                                 // 0x00db6c50
 
     void FUN_00db6e60(bool bSkipPoint);                          // 0x00db6e60 (ret 4)
-    void FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6ef0 (ret 4)
+    void AddEntity(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6ef0 (ret 4)
     void RemoveEntity(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6fa0 (ret 4)
 };
 struct cGroupMovementPool_s00db_6e60 {
@@ -5554,7 +5554,7 @@ virtual void v31();
   int e90;
   float e94;
   Vec vec;               // 0xe98
-    __forceinline void FUN_00c26310(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26310((void*)a); }
+    __forceinline void SetCurrentToolEffectFromSpecializedTool(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffectFromSpecializedTool((void*)a); }
   __forceinline void FUN_00c14750(int a0) { ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(a0); }  // 0x00c14750
   bool FUN_00c0c120();
   void FUN_00c1ad10(int);
@@ -5822,7 +5822,7 @@ struct MoveState {
     char mb244;                    // +0x244
     char pad245[3];
     int mI248;                     // +0x248
-    __forceinline void FUN_00db6ef0(void* loco) { ((cGroupMovement_s00db_6e60*)this)->FUN_00db6ef0((cLocomotiveObject_s00db_6e60*)loco); }  // ret 4
+    __forceinline void AddEntity(void* loco) { ((cGroupMovement_s00db_6e60*)this)->AddEntity((cLocomotiveObject_s00db_6e60*)loco); }  // ret 4
 };
 struct MoveStateOwner {
     char pad[0x1a4];
@@ -6053,7 +6053,7 @@ struct IdleBlock {
     Creature_s00db_86a0__b* mpTribeMember;                     // +0x14
 
     void   EnterWalk();
-    Vec3*  FUN_00db7d60(Vec3* out, const Vec3* in);   // 0x00db7d60
+    Vec3*  ChooseDestinationPoint(Vec3* out, const Vec3* in);   // 0x00db7d60
     void   PickNewActivity();                    // 0x00da7cc0
 };
 // ---- items of slice s00db86a0_b end
@@ -6342,10 +6342,10 @@ struct IdleBlock_s00db7d60 {
     float    mTimer;                         // +0x10
     Creature_s00db7d60* mpTribeMember;       // +0x14
 
-    Vec3_s00db7d60* FUN_00db7d60(Vec3_s00db7d60* out,
+    Vec3_s00db7d60* ChooseDestinationPoint(Vec3_s00db7d60* out,
                                  const Vec3_s00db7d60* in);
 };
-__forceinline Vec3* IdleBlock::FUN_00db7d60(Vec3* out, const Vec3* in) { return (Vec3*)((IdleBlock_s00db7d60*)this)->FUN_00db7d60((Vec3_s00db7d60*)out, (const Vec3_s00db7d60*)in); }
+__forceinline Vec3* IdleBlock::ChooseDestinationPoint(Vec3* out, const Vec3* in) { return (Vec3*)((IdleBlock_s00db7d60*)this)->ChooseDestinationPoint((Vec3_s00db7d60*)out, (const Vec3_s00db7d60*)in); }
 // ---- items of slice s00db7d60 end
 
 // ---- items of slice s00db7fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -12996,7 +12996,7 @@ char SP_TRIBE_DESTROY_TOOL_Activate(cCreature* a1, void* a2, void* a3, void* a4,
         a1->FUN_00c0b970(0.0f);
         return 1;
     }
-    a1->FUN_00c26310(-1);
+    a1->SetCurrentToolEffectFromSpecializedTool(-1);
     a1->FUN_00c0b970(0.0f);
     return 1;
 }
@@ -14760,7 +14760,7 @@ char FUN_00db2fd0(cSPCreatureBase* pCreature, void* a2, void* a3, void* a4, void
         int out = -1;
         if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0x7d7502fc, (unsigned int*)&out, 0, state->mAnim_08, 1))
         {
-            creature->FUN_00c26310(out);
+            creature->SetCurrentToolEffectFromSpecializedTool(out);
             state->mPhase_04 = 6;
         }
         break;
@@ -15056,7 +15056,7 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
     case kPutAway: {
         uint32_t tool = -1;
         if (((CreatureBase_s00c1_4350*)self)->WaitForAnimEventOrEnd(0x7d7502fc, &tool, 0, state->mAnimation, 1)) {
-            ((::cSPCreatureCitizen_s00c2_5a50*)self)->FUN_00c26310((void*)tool);
+            ((::cSPCreatureCitizen_s00c2_5a50*)self)->SetCurrentToolEffectFromSpecializedTool((void*)tool);
             state->mStep = kDone;
             return true;
         }
@@ -16124,11 +16124,11 @@ char __cdecl FUN_00db5e80(void* pAnimal, void* pTribe)
     u32 message = 0xab6fe2a9;
     bool domesticated = false;
 
-    HerdView_s00db_5e80* herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->FUN_00c8fee0();
+    HerdView_s00db_5e80* herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->GetDomesticatedAnimalsHerd();
     AnimalView_s00db_5e80* animal = (AnimalView_s00db_5e80*)pAnimal;
     if (!herd) {
         ((ObjV*)tribe)->FUN_00c8fef0();
-        herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->FUN_00c8fee0();
+        herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->GetDomesticatedAnimalsHerd();
     }
     if (herd && (HerdView_s00db_5e80*)((COps_s00c0_4590*)animal)->FUN_00c04590() != herd) {
         u32 count = 0;
@@ -16520,7 +16520,7 @@ void cGroupMovement_s00db_6e60::FUN_00db6e60(bool bSkipPoint)
 }
 
 // @ 0x00db6ef0
-void cGroupMovement_s00db_6e60::FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco)
+void cGroupMovement_s00db_6e60::AddEntity(cLocomotiveObject_s00db_6e60* loco)
 {
     {
         AutoRefCount_s00db_6e60<cLocomotiveObject_s00db_6e60> holder(loco);
@@ -16662,7 +16662,7 @@ void FUN_00db7050(cSPCreatureBase_s00db_6e60* creature, uint32_t a2, int32_t a3,
 void FUN_00db7b60(Player* self, int a2, int a3, int a4, int a5, Message* msg)
 {
   if (!self->flagB5E)
-    ((cSPCreatureCitizen_s00c2_5a50*)self)->FUN_00c26310((void*)-1);
+    ((cSPCreatureCitizen_s00c2_5a50*)self)->SetCurrentToolEffectFromSpecializedTool((void*)-1);
   self->FUN_00c14750(0);
   self->e8c = -1;
   self->e90 = -1;
@@ -16710,7 +16710,7 @@ void FUN_00db7b60(Player* self, int a2, int a3, int a4, int a5, Message* msg)
 }
 
 // @ 0x00db7d60
-__declspec(noinline) Vec3_s00db7d60* IdleBlock_s00db7d60::FUN_00db7d60(Vec3_s00db7d60* out, const Vec3_s00db7d60* in)
+__declspec(noinline) Vec3_s00db7d60* IdleBlock_s00db7d60::ChooseDestinationPoint(Vec3_s00db7d60* out, const Vec3_s00db7d60* in)
 {
     PlanetModel_s00db7d60* pm;
     float radius;
@@ -17052,7 +17052,7 @@ void IdleBlock::EnterWalk()
     }
 
     Vec3 buf;
-    ((cSPCreatureBase_s00c1_bad0*)mpTribeMember)->MoveToPointAtSpeed((void*)2, (::Vec3f*)((IdleBlock_s00db7d60*)this)->FUN_00db7d60((Vec3_s00db7d60*)&buf, (const Vec3_s00db7d60*)pos), 1.0f, 2.0f);
+    ((cSPCreatureBase_s00c1_bad0*)mpTribeMember)->MoveToPointAtSpeed((void*)2, (::Vec3f*)((IdleBlock_s00db7d60*)this)->ChooseDestinationPoint((Vec3_s00db7d60*)&buf, (const Vec3_s00db7d60*)pos), 1.0f, 2.0f);
     mState = 2;
 }
 
@@ -17199,7 +17199,7 @@ bool FUN_00db9380(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
     case 5: {
         int nTool = -1;
         if (((::CreatureBase_s00c1_4350*)self)->WaitForAnimEventOrEnd(0x7d7502fc, (unsigned int*)&nTool, 0, st->mAnimId, 1)) {
-            ((::cSPCreatureCitizen_s00c2_5a50*)self)->FUN_00c26310((void*)nTool);
+            ((::cSPCreatureCitizen_s00c2_5a50*)self)->SetCurrentToolEffectFromSpecializedTool((void*)nTool);
             ++st->mStep;
         }
         break;
@@ -19185,7 +19185,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                 gm->mb23c = 0;
             }
             MoveState* const movement = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(handle);
-            movement->FUN_00db6ef0(self ? &self->mLoco : 0);
+            movement->AddEntity(self ? &self->mLoco : 0);
             resOut = res;
         } else {
             MoveBlock blk;
@@ -19218,7 +19218,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             resOut = res;
             ((::cVarListEditor*)self->mpAnimMgr)->SetSelection((::SelItem*)st, (int)self, (int)resOut, (void*)&MatchesMoveOrder);
             MoveState* const movement = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(st->mMoveHandle);
-            movement->FUN_00db6ef0(self ? &self->mLoco : 0);
+            movement->AddEntity(self ? &self->mLoco : 0);
         }
 
         self->FUN_00c14750(1);
@@ -19683,7 +19683,7 @@ bool EquipToolTick(nTribeAttack::cAttacker* c, int, int, int, int, EquipToolStat
             unsigned event = -1;
             if (((CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0x7d7502fc, &event, -1, 0, 1)) {
                 ((cCreatureCitizen_s00c2_78e0*)c)->SetSpecializedTool(tool->GetToolType());
-                ((cSPCreatureCitizen_s00c2_5a50*)c)->FUN_00c26310((void*)event);
+                ((cSPCreatureCitizen_s00c2_5a50*)c)->SetCurrentToolEffectFromSpecializedTool((void*)event);
                 unsigned effect;
                 switch (tool->GetToolType()) {
                 case 8: effect = 0xcad01625; break;
