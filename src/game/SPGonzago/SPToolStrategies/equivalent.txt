@@ -2,4 +2,3 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?ActivateTool@cSPToolStrategy@@QAE_NPAUToolData@@@Z  010537e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?TurretFlak_StartTool@@YG_NPAVcSPToolStrategy_s0105_6f40@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01057460  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cSPToolStrategy_s0105_a110@@UAE_NPAVcSpaceToolData@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@HH@Z  0105a110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPToolStrategies.cpp  ?LaunchProjectile@SP@@YAXPAVcSPSpaceToolData@1@PAVcDefaultToolProjectile@1@ABUcSPVector3@@2@Z  010543e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
