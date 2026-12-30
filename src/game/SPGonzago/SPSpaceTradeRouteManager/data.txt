@@ -1,0 +1,3 @@
+015b7d08 gDetectableRange
+015b7dc0 gTradeRouteSerializerList
+015b7fe0 gTradeRouteManagerSerializerList

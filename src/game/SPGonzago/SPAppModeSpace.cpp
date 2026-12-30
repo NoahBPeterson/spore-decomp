@@ -4662,7 +4662,7 @@ void __thiscall cAppModeSpace::FUN_00fdabf0()
                 }
             }
         }
-        if (((::cSpaceTradeRouteManager*)((::cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo())->GetPlayerTradeRouteTarget() != 0) {
+        if (((::cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo()->GetPlayerCompletedTradeRouteStar() != 0) {
             if (!player->Contains(107114720)) {
                 ((SP::cPlayer_s00c7_7380*)player)->HasFlagOrInsert(107114720);
                 ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(1188330405);

@@ -164,7 +164,8 @@ extern "C" int __fastcall cEmpireGetWeaponryLevel(void* self) throw(...);
 extern "C" void* GetOrderManager() throw(...);
 struct FindStuffState_s00a7_5010 { bool IsFinished(); };
 struct cPlanetModel_s00b8_d190 { unsigned int FUN_00b8d8f0(); };
-struct cStarManager_s00ba_6490 { struct TradeInfo* GetTradeInfo(); };
+namespace SP { class cSpaceTradeRouteManager; }
+struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };
 extern "C" void** __fastcall FUN_00b3d850(void** self) throw(...);
 extern "C" void** __fastcall FUN_00b3d870(void** self) throw(...);
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* p); };
@@ -5098,8 +5099,8 @@ struct cStarManager {
     __forceinline struct TradeInfo* GetTradeInfo() { return (struct TradeInfo*)((::cStarManager_s00ba_6490*)this)->GetTradeInfo(); }                                          // 0x00ba6490
 };
 struct TradeInfo {
-    bool  CanTradeWith(int star, StarRef* s);                                  // 0x01037d30
-    float SystemHasTradeRouteWithPlayer(int star, StarRef* s);                 // 0x01037dd0
+    bool  SystemHasTradeRouteWithPlayer(int star, StarRef* s);                 // 0x01037d30
+    float GetPlayerProgressOnTradeRoute(int star, StarRef* s);                 // 0x01037dd0
 };
 struct cSPSpaceEconomyTuning {
     int   CalcAttackRequestCost(int rec);                                      // 0x01030650
@@ -7161,10 +7162,10 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                         out[1] &= ~0x10u;
                 }
                 StarRef* st1 = a->mpStar;
-                if (((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->CanTradeWith((int)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d8f0(), st1))
+                if (((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->SystemHasTradeRouteWithPlayer((int)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d8f0(), st1))
                     out[3] |= 0x40000;
                 StarRef* st2 = a->mpStar;
-                float fTrade = ((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->SystemHasTradeRouteWithPlayer((int)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d8f0(), st2);
+                float fTrade = ((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->GetPlayerProgressOnTradeRoute((int)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d8f0(), st2);
                 if (100.0f <= fTrade)
                     out[3] |= 0x80000;
             }

@@ -113,7 +113,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?push@O_00b8ef00@@QAEXI@Z  00b8ef00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?QueryList@cStarManager_s00ba_6300@@QAEPAUcStarManagerList@@XZ  00ba6300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetBadgeTree@tStarManager_s00ba_6430@@QAEPAVtU32Tree@@XZ  00ba6430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?GetTradeInfo@cStarManager_s00ba_6490@@QAEPAUTradeInfo@@XZ  00ba6490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?GetTradeInfo@cStarManager_s00ba_6490@@QAEPAVcSpaceTradeRouteManager@SP@@XZ  00ba6490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ba8250  00ba8250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bb9ad0@cSim_s00bb_9ad0@@QAEXH@Z  00bb9ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?TestFlag@cStarRecord_s00bb_9af0@@QAE_NI@Z  00bb9af0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

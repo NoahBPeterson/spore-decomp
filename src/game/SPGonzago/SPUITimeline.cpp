@@ -25,6 +25,7 @@ using SP::sMathRandom;
 #include "EA/LimitStopwatch.h"
 #include "SP/cCameraManager.h"
 #include "SP/cString.h"
+#include "SP/cTextProperty.h"
 #include "EA/Text/TextStyle.h"
 #include "SP/cIPropertyManager.h"
 using SP::cString;
@@ -4748,7 +4749,7 @@ EA::UTFWin::Image* GetImageFromTexture(int nInstance, int nGroup, int nWidth, in
 char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);                               // 0x008068d0
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* pArea);                                       // 0x00805ea0
 extern "C" void Pollinator_00806d10(UIWindowInterface* w, float* pArea) throw(...);                         // 0x00806d10
-extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey* pKey, SP::cString* pText) throw(...);                 // 0x006b56d0
+namespace SP { struct cTextProperty; bool LoadFromTextProperty(const cTextProperty& property, cString* string); }  // 0x006b56d0
 namespace EA { namespace Text {
 class StyleManager;
 StyleManager* GetStyleManager(bool bCreate);                                                                // 0x00885bd0
@@ -4757,7 +4758,6 @@ public:
     const TextStyle* GetStyle(uint32_t nStyleId, TextStyle* pStyle) const;                                  // 0x00894670
 };
 }}
-struct cStageText { uint8_t mData[0x208]; };              // one localized text of a property list
 struct cStageCaption {                                    // EA::UTFWin::IWinText
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
     VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11)
@@ -4822,14 +4822,14 @@ void cSPUITimeline_s00e3_a990::UpdateTransition(int32_t nGameMode)
 
         const EA::Variant& texts = pList->GetProperty(0xb3d5d002);
         if (GetVariantCount(texts) == GetTimelineStageCount() * kStageTextCount) {
-            const cStageText* const pTexts = (const cStageText*)GetVariantData(texts);
+            const SP::cTextProperty* const pTexts = (const SP::cTextProperty*)GetVariantData(texts);
             EA::Text::StyleManager* const pStyles = EA::Text::GetStyleManager(true);
             if (pStyles) {
                 for (uint32_t i = 0; i < kStageTextCount; ++i) {
                     EA::UTFWin::IWindow* pWindow = (EA::UTFWin::IWindow*)mpLeftLayout->FindWindowByID(0x5cbe0b0 + i, 1);
                     if (pWindow) {
                         SP::cString text;
-                        FUN_006b56d0((SP::ResourceKey*)&pTexts[nLevel * kStageTextCount + i], &text);
+                        SP::LoadFromTextProperty(pTexts[nLevel * kStageTextCount + i], &text);
                         pWindow->SetText(text.c_str());
                         cStageCaption* const pWinText = (cStageCaption*)pWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd);
                         if (pWinText) {
@@ -4842,7 +4842,7 @@ void cSPUITimeline_s00e3_a990::UpdateTransition(int32_t nGameMode)
                         pWindow = (EA::UTFWin::IWindow*)mpRightLayout->FindWindowByID(0x5cbe0b0 + i, 1);
                         if (pWindow) {
                             SP::cString text;
-                            FUN_006b56d0((SP::ResourceKey*)&pTexts[nLevel * kStageTextCount + i], &text);
+                            SP::LoadFromTextProperty(pTexts[nLevel * kStageTextCount + i], &text);
                             pWindow->SetText(text.c_str());
                             cStageCaption* const pWinText = (cStageCaption*)pWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd);
                             if (pWinText) {

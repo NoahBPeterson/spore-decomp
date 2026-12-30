@@ -1,29 +1,25 @@
-// src/game/SPGonzago/SPSpaceTradeRouteManager.cpp -- migrated from slice(s) s013a55c0, s010393a0, s010377f0 by tools/migrate/rewrite.py
-// Object file: SPGonzago/SPSpaceTradeRouteManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
-
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1499a30[];
+// src/game/SPGonzago/SPSpaceTradeRouteManager.cpp
+// Object file: SPGonzago/SPSpaceTradeRouteManager.obj (spspacetraderoutemanager.cpp): SP::cTradeRouteData, one trade route
+// between two star systems, and SP::cSpaceTradeRouteManager, the map of all of them.
 
 #include "game/types.h"
-#include "SP/cCivData.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cStarManager.h"
-#include "SP/cTerrainSphere.h"
 #include "SP/cTradeRouteData.h"
+#include "SP/cTradeRouteMap.h"
 #include "SP/cVarListSerializer.h"
-#include "EA/ResourceMan/Key.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
-#include "SP/cGonzagoTimer.h"
-#include "SP/cPlanetRecord.h"
-#include "SP/cPropertyManager.h"
-#include "SP/cSPSpaceEconomyTuning.h"
-#include "SP/cSPSpaceInventoryItem.h"
 #include "SP/cStarRecord.h"
 #include <math.h>
+#include <stddef.h>
+#include <string.h>
 #include <intrin.h>
+#include <new>
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
@@ -31,8 +27,6 @@ extern "C" char g_1499a30[];
 #include "EA/Messaging/Server.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "Simulator/Serialization.h"
-#include "SP/EditorBaseHelpers.h"
-#include "SP/cEditorModelParser.h"
 #include "SP/cSPUIEventLog.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/cSPSimulatorSpaceGame.h"
@@ -41,7 +35,6 @@ extern "C" char g_1499a30[];
 namespace SP { class cStarRecord; cStarRecord* GetActiveStarRecord(); }
 namespace SP { namespace cStarMap { void* Instance(); } }
 namespace SP { cRelationshipManager* RelationshipManager(); }
-namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 int GetUniverseContext();  // 0x01021080
 namespace SP { extern "C" void* GetSpaceRelationshipTuning(); }  // 0x010407c0
 namespace SP { extern "C" cSPSimulatorSpaceGame* SpaceGameGet(); }  // 0x01002bd0
@@ -65,185 +58,72 @@ struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* record, 
 namespace SP { struct cStarMap_s0104_8c10 { void FilterHelperRebuild(int flags); }; }  // 0x01048c10
 struct TokenTranslator;
 extern TokenTranslator* g_pTokenTranslator;  // 0x016e0d08
-namespace eastl { void RBTreeErase(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pAnchor); }  // 0x00921880
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(rbtree_node_base const*);  // 0x009215c0
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pAnchor);  // 0x00921880
+}
 enum RBTreeSide { kRBTreeSideLeft, kRBTreeSideRight };
 extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pParent,
                                       eastl::rbtree_node_base* pAnchor, RBTreeSide side) throw(...);  // 0x009216a0
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+void operator delete[](void*);  // 0x00f47380
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
-namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
-void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
-void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
-void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
-namespace eastl { class allocator; }
-void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
 struct ISerializer;
 bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
-namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
-namespace SP { struct cDataSerializerGeneric; }
-void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
-void operator delete[](void*);  // 0x00f47380
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace eastl { struct rbtree_node_base; }
-namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
-namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-// unnamed retail callees and globals (address in the comment)
-extern float gCityRadius;               // 0x015b7d08
-static const float gMinusOne = -1.0f;                 // 0x013eb1bc
-static const float gFullProgress = 100.0f;             // 0x013ec4d0
+// How far from the active star a route's nearer end may be for its merchant ships to show.
+extern float gDetectableRange;  // 0x015b7d08
+static const float gFullProgress = 100.0f;  // 0x013ec4d0
+// The saved fields of a route, and of the manager (its one field is the map).
+extern SP::cDataSerializerGeneric gTradeRouteSerializerList[8];  // 0x015b7dc0
+extern SP::cDataSerializerGeneric gTradeRouteManagerSerializerList[1];  // 0x015b7fe0
 
-// ---- items of slice s010377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 {
-    float mX;
-    float mY;
-    float mZ;
-};
-
-class cCivData {
-public:
-    const Vec3* GetCities();                                    // 0x005c65e0
-};
-class cStarManager {
-public:
-    cCivData* GetCivData(uint32_t nSystem);                     // 0x00ba6d80
-};
-class cTradeRouteData;
-class cStreamInterface;
-class cStreamHandle {
-public:
-    virtual void slot_0();
-    virtual void slot_1();
-    virtual void slot_2();
-    virtual void slot_3();
-    virtual void slot_4();
-    virtual void slot_5();
-    virtual void slot_6();
-    virtual bool EndEntry();                                    // slot 7, +0x1c
-    virtual cStreamInterface* GetStreamInterface();             // slot 8, +0x20
-};
-class cStreamInterface {
-public:
-    virtual void slot_0();
-    virtual void slot_1();
-    virtual void slot_2();
-    virtual void slot_3();
-    virtual void slot_4();
-    virtual void slot_5();
-    virtual void* GetRawStream();                              // slot 6, +0x18
-};
-struct cSerializerList {
-    uint32_t mnVersion;                                         // 0x00
-};
-static __forceinline void RBTreeEraseNode(void* pNode, void* pAnchor)
-{
-    eastl::RBTreeErase((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pAnchor);
-}
-extern float gCityRadius;               // 0x015b7d08
-extern cSerializerList gTradeRouteSerializerList;       // 0x015b7dc0
-extern "C" cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
-class cTradeRouteData {
-public:
-    bool Write(cStreamHandle* pStream);                         // 0x01037ae0
-    bool Read(cStreamHandle* pStream);                          // 0x01037b50
-
-    void* mpVtable;                     // 0x00
-    uint32_t mnEmpireA;                 // 0x04
-    uint32_t mnEmpireB;                 // 0x08
-    uint32_t mnSystemA;                 // 0x0c
-    uint32_t mnSystemB;                 // 0x10
-    float mfProgress;                   // 0x14
-    uint8_t mbReachable;                // 0x18
-    uint8_t mPad019[0x03];              // 0x19
-    uint32_t mnFlags1c;                 // 0x1c
-    uint32_t mnFlags20;                 // 0x20
-    float mfTiming24;                   // 0x24
-    uint32_t mnUnk28;                   // 0x28
-};
-class cTradeRoutePair {
-public:
-    cTradeRoutePair(const cTradeRoutePair& src);                // 0x01037a60
-
-    uint32_t mnKeyA;                    // 0x00
-    uint32_t mnKeyB;                    // 0x04
-    cTradeRouteData mData;              // 0x08
-};
-struct cRBNodeBase {
-    cRBNodeBase* mpNodeRight;           // 0x00
-    cRBNodeBase* mpNodeLeft;            // 0x04
-    cRBNodeBase* mpNodeParent;          // 0x08
-    uint8_t mColor;                     // 0x0c
-    uint8_t mPad00d[0x03];              // 0x0d
-};
-struct cRouteNode : cRBNodeBase, cTradeRoutePair {
-};
-class cTradeRouteTree {
-public:
-    void erase(cRBNodeBase* pNode);                             // 0x010380b0
-    void clear() {
-        erase(mAnchor.mpNodeParent);
-        mAnchor.mpNodeLeft = &mAnchor;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mColor = 0;
-        mnSize = 0;
-        mAnchor.mpNodeRight = &mAnchor;
-    }
-    cRouteNode** InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent,
-                    const cTradeRoutePair* pValue, uint8_t bSide);   // 0x010380f0
-    cRouteNode** DoInsertValue(cRouteNode** ppOut, const cTradeRoutePair* pValue,
-                               int nUnused);                    // 0x01038180
-
-    cRBNodeBase* begin() { return mAnchor.mpNodeLeft; }
-    cRBNodeBase* end() { return &mAnchor; }
-    // eastl rbtree::erase(iterator): unlink, destroy the value, free the node, return the next node.
-    cRBNodeBase* erase_node(cRBNodeBase* pNode)
+// SP/cStarRecord.h still has the development build's layout; these are the members this file uses, where retail has them.
+struct Vector3_s01038410 {
+    float x, y, z;
+    Vector3_s01038410() {}
+    Vector3_s01038410(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_s01038410(const Vector3_s01038410& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3_s01038410 operator-(const Vector3_s01038410& v) const { return Vector3_s01038410(x - v.x, y - v.y, z - v.z); }
+    Vector3_s01038410 operator*(float s) const { return Vector3_s01038410(x * s, y * s, z * s); }
+    Vector3_s01038410 Normalized() const
     {
-        --mnSize;
-        cRBNodeBase* pNext = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
-        RBTreeEraseNode(pNode, &mAnchor);
-        ((cRouteNode*)pNode)->mData.mpVtable = (void*)g_1499a30;
-        operator delete[](pNode);
-        return pNext;
+        float inv = 1.0f / sqrtf(x * x + y * y + z * z);
+        return Vector3_s01038410(inv * x, y * inv, z * inv);
     }
-
-    uint8_t mPad000[0x04];              // 0x00
-    cRBNodeBase mAnchor;                // 0x04
-    uint32_t mnSize;                    // 0x14
 };
-class cSpaceTradeRouteManager {
-public:
-    bool Write(cStreamHandle* pStream);                         // 0x01037bc0
-    bool Read(cStreamHandle* pStream);                          // 0x01038270
-    bool HasTradeRouteWithPlayer(uint32_t nSystem);             // 0x01037d90
-    bool IsTradeRouteBetween(uint32_t nSystem, uint32_t nEmpire);   // 0x01037d30
-    float SystemHasTradeRouteWithPlayer(uint32_t nSystem, uint32_t nEmpire);   // 0x01037dd0
-    void GetPlayerProgressOnTradeRoute(uint32_t nSystem, uint32_t nEmpire);    // 0x01037e40
-    void ResetPlayerProgressOnTradeRoute(uint32_t nSystem, uint32_t nEmpire,
-                                         float fProgress);      // 0x01037eb0
-    int GetNumberOfPlayerTradeRoutes();                         // 0x01037f20
-    cCivData* GetPlayerTradeRouteTarget();                      // 0x01037f60
-    int RemoveTradeRoute(void* pSystem);                        // 0x01038300
-    bool RemoveAllTradeRoutesFromSystem(void* pSystem);         // 0x010383a0
-    void Destroy();                                             // 0x01038250
-
-    void* mpVtable;                     // 0x00
-    cTradeRouteTree mRoutes;            // 0x04
-    uint32_t mnUnk1c;                   // 0x1c
-    uint32_t mnLastStarID;              // 0x20
+struct cStarRecord_s01038410 {
+    uint32_t pad00[0x70 / 4];
+    uint32_t mKey;                                    // +0x70
+    uint32_t GetPoliticalID();                        // 0xb1fdb0
+    const Vector3_s01038410& GetPosition();            // 0x5c65e0
+    struct CommEntry {
+        int GetType();                                // 0xb8dab0
+        int GetCommContext()                          // 0xce6950
+        {
+            return (int)((cStarRecordRef_s00ce_6950*)this)->GetCommContext();
+        }
+    };
+    struct CommVector { CommEntry** mpBegin; CommEntry** mpEnd; };
+    CommVector& GetCommEntries()                      // 0xbba790
+    {
+        return *((CommVector* (__thiscall*)(cStarRecord_s01038410*))&FUN_00bba790)(this);
+    }
 };
-// ---- items of slice s010377f0 end
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern cSerializerList gTradeRouteSerializerList;       // 0x015b7dc0
-extern "C" cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
+static __forceinline unsigned int GetStarKey(SP::cStarRecord* star)
+{
+    return ((cStarRecord_s01038410*)star)->mKey;
+}
+static __forceinline const Vector3_s01038410& GetStarPosition(SP::cStarRecord* star)
+{
+    return ((cStarRecord_s01038410*)star)->GetPosition();
+}
 
-// ---- items of slice s010393a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define VSLOT(n) virtual void _v##n();
+// ---- stand-ins of SP::cSpaceTradeRouteManager::AddTradeRoute (0x010393a0, proved equivalent)
 struct cSpatialEntity {
     const Vector3& GetPosition();                                            // 0x005c65e0
 };
@@ -282,501 +162,464 @@ struct cSpaceTradeRouteManager_s0103_93a0 {
     void AddTradeRoute(cStarRecord_s0103_93a0* pStar1, uint32_t politicalID1,
                        cStarRecord_s0103_93a0* pStar2, uint32_t politicalID2);
 };
-// ---- items of slice s010393a0 end
 
-// ---- items of slice s013a55c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct AttrRec {
-    const char* mpName;              // +0x00
-    uint32_t    mHash;               // +0x04
-    int32_t     mFieldOfs;           // +0x08
-    int32_t     mUnk0c;              // +0x0c  (left indeterminate, as in the original)
-    int32_t     mUnk10;              // +0x10
-    int32_t     mUnk14;              // +0x14
-    int32_t     mZero18;             // +0x18
-    int32_t     mZero1c;             // +0x1c
-    void*       mpFn20;              // +0x20
-    void*       mpFn24;              // +0x24
-    void*       mpFn28;              // +0x28
-    void*       mpFn2c;              // +0x2c
-    void*       mpFn30;              // +0x30
-    void*       mpFn34;              // +0x34
-    void*       mpFn38;              // +0x38
-};
-AttrRec g_t15b7dc0[8];
-// ---- items of slice s013a55c0 end
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Shared3_00b1fbf0();
+void Row6_00572810();
+// Retail keeps rows 6 and 7 apart here: a second name for this address stays.
+void Row7_00ac88f0();
+void Row7_00572810();
 
-// @ 0x01037a60
-cTradeRoutePair::cTradeRoutePair(const cTradeRoutePair& src)
+// The callbacks of a serializer row, as SP/cDataSerializerGeneric.h types them.
+typedef bool (__cdecl* ReadCallback)(SP::cIObjectDatabaseIStream&, void*);
+typedef bool (__cdecl* WriteCallback)(SP::cIObjectDatabaseOStream&, void*);
+typedef void (__cdecl* ReportCallback)(void*, void*);
+
+static __forceinline void SetSerializerRow(SP::cDataSerializerGeneric& row, char* name, unsigned int id, unsigned int offset,
+                                           ReadCallback read, WriteCallback write,
+                                           void (__cdecl* parse)(eastl::string8&, void*), void (__cdecl* format)(eastl::string8&, void*),
+                                           ReportCallback report, void* toXml)
 {
-    mnKeyA = src.mnKeyA;
-    mnKeyB = src.mnKeyB;
-    mData.mpVtable = (void*)g_1499a30;
-    mData.mnEmpireA = src.mData.mnEmpireA;
-    mData.mnEmpireB = src.mData.mnEmpireB;
-    mData.mnSystemA = src.mData.mnSystemA;
-    mData.mnSystemB = src.mData.mnSystemB;
-    mData.mfProgress = src.mData.mfProgress;
-    mData.mbReachable = src.mData.mbReachable;
-    mData.mnFlags1c = src.mData.mnFlags1c;
-    mData.mnFlags20 = src.mData.mnFlags20;
-    mData.mfTiming24 = src.mData.mfTiming24;
-    mData.mnUnk28 = src.mData.mnUnk28;
+    row.mpStaticFieldName = name;
+    row.mId = id;
+    row.mpBinderContext = 0;
+    row.mpSetDefaultValueFunc = 0;
+    row.mpDataBinderFunc = &Info_AddOffset;
+    row.mpReadFunc = read;
+    row.mpWriteFunc = write;
+    row.mpReadStringFunc = parse;
+    row.mpWriteStringFunc = format;
+    row.mpWriteWideFunc = report;
+    row.mpReserved38 = toXml;
+    row.mData[0] = offset;
+}
+
+static __forceinline void SetUint32Row(SP::cDataSerializerGeneric& row, char* name, unsigned int id, unsigned int offset)
+{
+    SetSerializerRow(row, name, id, offset, (ReadCallback)&Simulator::ReadInt32, (WriteCallback)&WriteUint32Value,
+                     &ParseULong, &FormatInt32, (ReportCallback)&SP::AlwaysTrue, (void*)&Simulator::ToXmlUint32);
+}
+
+static __forceinline void SetFloatRow(SP::cDataSerializerGeneric& row, char* name, unsigned int id, unsigned int offset,
+                                      void (*read)(), void (*write)())
+{
+    SetSerializerRow(row, name, id, offset, (ReadCallback)read, (WriteCallback)write,
+                     &ParseFloat, &FormatFloat, (ReportCallback)&Shared3_00b1fbf0, (void*)&Simulator::ToXmlFloat);
+}
+
+namespace SP {
+
+inline cTradeRouteData::cTradeRouteData()
+    : mPoliticalID1(0xffffffffu), mPoliticalID2(0xffffffffu), mStarID1(0xffffffffu), mStarID2(0xffffffffu),
+      mTradeRouteProgress(0.0f), mInDetectableRange(false), mTimeSinceLastUFOMS(0), mTimeSinceLastSimMS(0),
+      mRouteLength(0.0f), mLastMerchantVoyage(9)
+{
+}
+
+// @ 0x01037a60 is the compiler-written copy constructor of the map's value type (eastl::pair), which inlines this body.
+inline cTradeRouteData::cTradeRouteData(const cTradeRouteData& other)
+    : mPoliticalID1(other.mPoliticalID1), mPoliticalID2(other.mPoliticalID2), mStarID1(other.mStarID1),
+      mStarID2(other.mStarID2), mTradeRouteProgress(other.mTradeRouteProgress),
+      mInDetectableRange(other.mInDetectableRange), mTimeSinceLastUFOMS(other.mTimeSinceLastUFOMS),
+      mTimeSinceLastSimMS(other.mTimeSinceLastSimMS), mRouteLength(other.mRouteLength),
+      mLastMerchantVoyage(other.mLastMerchantVoyage)
+{
+}
+
+inline cTradeRouteData& cTradeRouteData::operator=(const cTradeRouteData& other)
+{
+    mPoliticalID1 = other.mPoliticalID1;
+    mPoliticalID2 = other.mPoliticalID2;
+    mStarID1 = other.mStarID1;
+    mStarID2 = other.mStarID2;
+    mTradeRouteProgress = other.mTradeRouteProgress;
+    mInDetectableRange = other.mInDetectableRange;
+    mTimeSinceLastUFOMS = other.mTimeSinceLastUFOMS;
+    mTimeSinceLastSimMS = other.mTimeSinceLastSimMS;
+    mRouteLength = other.mRouteLength;
+    mLastMerchantVoyage = other.mLastMerchantVoyage;
+    return *this;
+}
+
+// @ 0x01037ac0 is the compiler-written scalar deleting destructor (??_G), which inlines this body.
+inline cTradeRouteData::~cTradeRouteData()
+{
+}
+
+typedef cTradeRouteMap::iterator RouteIterator;
+
+// ---- eastl::rbtree and eastl::map, as EASTL has them
+
+inline cTradeRouteMap::iterator& cTradeRouteMap::iterator::operator++()
+{
+    mpNode = (node_type*)RBTreeIncrement((RBNode*)mpNode);
+    return *this;
+}
+
+inline void cTradeRouteMap::reset()
+{
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+    mAnchor.mColor = 0;
+    mnSize = 0;
+}
+
+inline cTradeRouteMap::cTradeRouteMap()
+{
+    memset(&mAnchor, 0, sizeof(mAnchor));
+    mnSize = 0;
+    reset();
+}
+
+inline cTradeRouteMap::~cTradeRouteMap()
+{
+    DoNukeSubtree((node_type*)mAnchor.mpNodeParent);
+}
+
+inline void cTradeRouteMap::clear()
+{
+    DoNukeSubtree((node_type*)mAnchor.mpNodeParent);
+    reset();
+}
+
+inline void cTradeRouteMap::DoFreeNode(node_type* pNode)
+{
+    pNode->~node_type();
+    operator delete[](pNode);
+}
+
+__forceinline cTradeRouteMap::iterator cTradeRouteMap::insert(iterator position, const value_type& value)
+{
+    return DoInsertValue(position, value, unique_keys());
+}
+
+inline cTradeRouteMap::iterator cTradeRouteMap::erase(iterator position)
+{
+    const iterator erased(position);
+    --mnSize;
+    ++position;
+    eastl::RBTreeErase(erased.mpNode, &mAnchor);
+    DoFreeNode(erased.mpNode);
+    return position;
+}
+
+// Whether a route runs between the star and the player, with the given empire at one end and the player at the other.
+static __forceinline bool IsPlayerRoute(const cTradeRouteData& route, unsigned int starID, unsigned int politicalID,
+                                        unsigned int playerID)
+{
+    return (route.mStarID1 == starID || route.mStarID2 == starID)
+        && ((route.mPoliticalID1 == politicalID && route.mPoliticalID2 == playerID)
+            || (route.mPoliticalID2 == politicalID && route.mPoliticalID1 == playerID));
 }
 
 // @ 0x01037ae0
-bool cTradeRouteData::Write(cStreamHandle* pStream)
+bool cTradeRouteData::Write(cIObjectDatabaseOStream& stream) const
 {
-    cStreamInterface* __restrict pInterface = pStream->GetStreamInterface();
-    uint32_t nVersion = 0x5527100;
-    void* pRaw = pInterface->GetRawStream();
-    EA::IO::WriteUint32((EA::IO::IStream*)pRaw, &nVersion, 1, 0);
-    SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&gTradeRouteSerializerList),
-        SP::cVarListSerializer::kSignature);
-    bool result = serializer.Serialize(*reinterpret_cast<SP::cIObjectDatabaseOStream*>(pStream)) ? true : false;
-    return result;
+    EA::ResourceMan::Record* __restrict record = stream.GetRecord();
+    unsigned int version = 0x5527100;
+    EA::IO::IStream* const output = record->GetStream();
+    EA::IO::WriteUint32(output, &version, 1, 0);
+    cVarListSerializer serializer(this, gTradeRouteSerializerList, cVarListSerializer::kSignature);
+    return serializer.Serialize(stream) ? true : false;
 }
 
 // @ 0x01037b50
-bool cTradeRouteData::Read(cStreamHandle* pStream)
+bool cTradeRouteData::Read(cIObjectDatabaseIStream& stream)
 {
-    void* pRaw = ((cStreamInterface*)pStream->GetStreamInterface())->GetRawStream();
-    uint32_t nVersion;
-    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)&nVersion, 1, 0);
-    SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&gTradeRouteSerializerList),
-        SP::cVarListSerializer::kSignature);
-    bool ok = serializer.Serialize(*reinterpret_cast<SP::cIObjectDatabaseIStream*>(pStream)) ? true : false;
-    return ok;
+    EA::IO::IStream* const input = stream.GetRecord()->GetStream();
+    int version;
+    EA::IO::ReadInt32(input, &version, 1, 0);
+    cVarListSerializer serializer(this, gTradeRouteSerializerList, cVarListSerializer::kSignature);
+    return serializer.Serialize(stream) ? true : false;
 }
 
 // @ 0x01037bc0
-bool cSpaceTradeRouteManager::Write(cStreamHandle* pStream)
+bool cSpaceTradeRouteManager::Write(cIObjectDatabaseOStream& stream) const
 {
-    cStreamInterface* __restrict pInterface = pStream->GetStreamInterface();
-    uint32_t nVersion = 0x5526a59;
-    void* pRaw = pInterface->GetRawStream();
-    EA::IO::WriteUint32((EA::IO::IStream*)pRaw, &nVersion, 1, 0);
-    SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&gRouteManagerSerializerList),
-        SP::cVarListSerializer::kSignature);
-    bool result = serializer.Serialize(*reinterpret_cast<SP::cIObjectDatabaseOStream*>(pStream)) ? true : false;
-    return result;
+    EA::ResourceMan::Record* __restrict record = stream.GetRecord();
+    unsigned int version = 0x5526a59;
+    EA::IO::IStream* const output = record->GetStream();
+    EA::IO::WriteUint32(output, &version, 1, 0);
+    cVarListSerializer serializer(this, gTradeRouteManagerSerializerList, cVarListSerializer::kSignature);
+    return serializer.Serialize(stream) ? true : false;
 }
 
 // @ 0x01037c30
 #pragma float_control(precise, off, push)
-bool __stdcall TradeRoute_UpdateProximity(cTradeRouteData* pRoute, float fX, float fY, float fZ)
+static __forceinline float DistanceBetween(const Vector3_s01038410& a, const cSPVector3& b)
 {
-    cCivData* pCiv = ((cStarManager*)SP::StarManager())->GetCivData(pRoute->mnSystemA);
-    if (pCiv != 0) {
-        const Vec3* pCity = pCiv->GetCities();
-        float fDX = pCity->mX - fX;
-        float fDY = pCity->mY - fY;
-        float fDZ = pCity->mZ - fZ;
-        float fDistance = (float)sqrt((double)(fDX * fDX + fDY * fDY + fDZ * fDZ));
-        if (fDistance <= gCityRadius) {
-            pRoute->mbReachable = 1;
-            return true;
-        }
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
+}
+
+bool cSpaceTradeRouteManager::MarkRouteInDetectableRange(cTradeRouteData& route, cSPVector3 position)
+{
+    cStarRecord* star = StarManager()->GetStarRecordFromKey(route.mStarID1);
+    if (star != 0 && DistanceBetween(GetStarPosition(star), position) <= gDetectableRange) {
+        route.mInDetectableRange = true;
+        return true;
     }
 
-    pCiv = ((cStarManager*)SP::StarManager())->GetCivData(pRoute->mnSystemB);
-    if (pCiv != 0) {
-        const Vec3* pCity = pCiv->GetCities();
-        float fDX = pCity->mX - fX;
-        float fDY = pCity->mY - fY;
-        float fDZ = pCity->mZ - fZ;
-        float fDistance = (float)sqrt((double)(fDX * fDX + fDY * fDY + fDZ * fDZ));
-        if (fDistance <= gCityRadius) {
-            pRoute->mbReachable = 1;
-            return true;
-        }
+    star = StarManager()->GetStarRecordFromKey(route.mStarID2);
+    if (star != 0 && DistanceBetween(GetStarPosition(star), position) <= gDetectableRange) {
+        route.mInDetectableRange = true;
+        return true;
     }
 
-    pRoute->mbReachable = 0;
+    route.mInDetectableRange = false;
     return false;
 }
 #pragma float_control(pop)
 
+// Adds each route to a serializer report (the manager's mpWriteWideFunc callback).
 // @ 0x01037ce0
-bool SP_SerializeTradeRouteList(void* pSerializer, cTradeRouteTree* pRoutes)
+bool ReportTradeRoutes(ProfileParent* report, cTradeRouteMap* routes)
 {
-    cRBNodeBase* pNode = pRoutes->mAnchor.mpNodeLeft;
-    cRBNodeBase* pEnd = &pRoutes->mAnchor;
-    while (pNode != pEnd) {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if (&pRoute->mData != 0)
-            ((::ProfileParent*)pSerializer)->AddChild((unsigned int)(&pRoute->mData),
-                                                           (void const*)(&gTradeRouteSerializerList),
-                                                           L"cTradeRouteData");
-        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
+    for (RouteIterator it = routes->begin(); it != routes->end(); ++it) {
+        cTradeRouteData* const route = &it->second;
+        if (route != 0)
+            report->AddChild((unsigned int)route, gTradeRouteSerializerList, L"cTradeRouteData");
     }
-    return 1;
+    return true;
 }
 
 // @ 0x01037d30
-bool cSpaceTradeRouteManager::IsTradeRouteBetween(uint32_t nSystem, uint32_t nEmpire)
+bool cSpaceTradeRouteManager::SystemHasTradeRouteWithPlayer(unsigned int starID, unsigned int politicalID)
 {
-    uint32_t nPlayer = SP::GetPlayerEmpireID();
-    cRBNodeBase* pEnd = &mRoutes.mAnchor;
-    for (cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode)) {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if ((pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
-            && ((pRoute->mData.mnEmpireA == nEmpire && pRoute->mData.mnEmpireB == nPlayer)
-                || (pRoute->mData.mnEmpireB == nEmpire && pRoute->mData.mnEmpireA == nPlayer)))
+    const unsigned int playerID = GetPlayerEmpireID();
+    for (RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ++it) {
+        if (IsPlayerRoute(it->second, starID, politicalID, playerID))
             return true;
     }
     return false;
 }
 
 // @ 0x01037d90
-bool cSpaceTradeRouteManager::HasTradeRouteWithPlayer(uint32_t nSystem)
+bool cSpaceTradeRouteManager::SystemHasTradeRoute(unsigned int starID)
 {
-    cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
-    cRBNodeBase* pEnd = &mRoutes.mAnchor;
-    while (pNode != pEnd) {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if (pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
+    for (RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ++it) {
+        if (it->second.mStarID1 == starID || it->second.mStarID2 == starID)
             return true;
-        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return false;
 }
 
 // @ 0x01037dd0
-float cSpaceTradeRouteManager::SystemHasTradeRouteWithPlayer(uint32_t nSystem, uint32_t nEmpire)
+float cSpaceTradeRouteManager::GetPlayerProgressOnTradeRoute(unsigned int starID, unsigned int politicalID)
 {
-    uint32_t nPlayer = SP::GetPlayerEmpireID();
-    cRBNodeBase* pEnd = &mRoutes.mAnchor;
-    for (cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode)) {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if ((pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
-            && ((pRoute->mData.mnEmpireA == nEmpire && pRoute->mData.mnEmpireB == nPlayer)
-                || (pRoute->mData.mnEmpireB == nEmpire && pRoute->mData.mnEmpireA == nPlayer)))
-            return pRoute->mData.mfProgress;
+    const unsigned int playerID = GetPlayerEmpireID();
+    for (RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ++it) {
+        if (IsPlayerRoute(it->second, starID, politicalID, playerID))
+            return it->second.mTradeRouteProgress;
     }
-    return gMinusOne;
+    return -1.0f;
 }
 
 // @ 0x01037e40
-void cSpaceTradeRouteManager::GetPlayerProgressOnTradeRoute(uint32_t nSystem, uint32_t nEmpire)
+void cSpaceTradeRouteManager::ResetPlayerProgressOnTradeRoute(unsigned int starID, unsigned int politicalID)
 {
-    uint32_t nPlayer = SP::GetPlayerEmpireID();
-    cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
-    cRBNodeBase* pEnd = &mRoutes.mAnchor;
-    if (pNode == pEnd)
-        return;
-    do {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if ((pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
-            && ((pRoute->mData.mnEmpireA == nEmpire && pRoute->mData.mnEmpireB == nPlayer)
-                || (pRoute->mData.mnEmpireB == nEmpire && pRoute->mData.mnEmpireA == nPlayer))) {
-            pRoute->mData.mfProgress = 0.0f;
+    const unsigned int playerID = GetPlayerEmpireID();
+    for (RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ++it) {
+        if (IsPlayerRoute(it->second, starID, politicalID, playerID)) {
+            it->second.mTradeRouteProgress = 0.0f;
             return;
         }
-        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
-    } while (pNode != pEnd);
+    }
 }
 
 // @ 0x01037eb0
-void cSpaceTradeRouteManager::ResetPlayerProgressOnTradeRoute(uint32_t nSystem, uint32_t nEmpire, float fProgress)
+void cSpaceTradeRouteManager::SetPlayerProgressOnTradeRoute(unsigned int starID, unsigned int politicalID, float progress)
 {
-    uint32_t nPlayer = SP::GetPlayerEmpireID();
-    cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
-    cRBNodeBase* pEnd = &mRoutes.mAnchor;
-    if (pNode == pEnd)
-        return;
-    do {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if ((pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
-            && ((pRoute->mData.mnEmpireA == nEmpire && pRoute->mData.mnEmpireB == nPlayer)
-                || (pRoute->mData.mnEmpireB == nEmpire && pRoute->mData.mnEmpireA == nPlayer))) {
-            pRoute->mData.mfProgress = fProgress;
+    const unsigned int playerID = GetPlayerEmpireID();
+    for (RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ++it) {
+        if (IsPlayerRoute(it->second, starID, politicalID, playerID)) {
+            it->second.mTradeRouteProgress = progress;
             return;
         }
-        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
-    } while (pNode != pEnd);
+    }
 }
 
 // @ 0x01037f20
 int cSpaceTradeRouteManager::GetNumberOfPlayerTradeRoutes()
 {
-    uint32_t nPlayer = SP::GetPlayerEmpireID();
-    cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
-    cRBNodeBase* pEnd = &mRoutes.mAnchor;
-    int nCount = 0;
-    while (pNode != pEnd) {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if (pRoute->mData.mnEmpireA == nPlayer || pRoute->mData.mnEmpireB == nPlayer)
-            ++nCount;
-        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
+    const unsigned int playerID = GetPlayerEmpireID();
+    int count = 0;
+    for (RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ++it) {
+        if (it->second.mPoliticalID1 == playerID || it->second.mPoliticalID2 == playerID)
+            ++count;
     }
-    return nCount;
+    return count;
 }
 
-struct cStarManager_01037f60 {
-    cCivData* GetCivData(uint32_t nSystem);                     // 0x00ba6d80
-};
-
 // @ 0x01037f60
-cCivData* cSpaceTradeRouteManager::GetPlayerTradeRouteTarget()
+cStarRecord* cSpaceTradeRouteManager::GetPlayerCompletedTradeRouteStar()
 {
-    uint32_t nPlayer = SP::GetPlayerEmpireID();
-    cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
-    cRBNodeBase* pEnd = &mRoutes.mAnchor;
-    while (pNode != pEnd) {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if (pRoute->mData.mfProgress >= gFullProgress) {
-            if (pRoute->mData.mnEmpireA == nPlayer)
-                return ((cStarManager_01037f60*)SP::StarManager())->GetCivData(pRoute->mData.mnSystemB);
-            if (pRoute->mData.mnEmpireB == nPlayer)
-                return ((cStarManager_01037f60*)SP::StarManager())->GetCivData(pRoute->mData.mnSystemA);
+    const unsigned int playerID = GetPlayerEmpireID();
+    for (RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ++it) {
+        const cTradeRouteData& route = it->second;
+        if (route.mTradeRouteProgress >= gFullProgress) {
+            if (route.mPoliticalID1 == playerID)
+                return StarManager()->GetStarRecordFromKey(route.mStarID2);
+            if (route.mPoliticalID2 == playerID)
+                return StarManager()->GetStarRecordFromKey(route.mStarID1);
         }
-        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return 0;
 }
 
-// Writes a map from a pair of ids to an object that writes itself (an eastl::map) to an object
-// database stream. Names are inferred.
-namespace PairMapWriter {
-
-struct Stream;
-struct Record {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual Stream* GetStream();  // +0x18
-};
-struct DatabaseStream {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void EndRecord();     // +0x1c
-    virtual Record* GetRecord();  // +0x20
-};
-struct NodeBase {
-    NodeBase* mpNodeRight;   // +0x00
-    NodeBase* mpNodeLeft;    // +0x04
-    NodeBase* mpNodeParent;  // +0x08
-    char mColor;             // +0x0c
-};
-struct Serializable {
-    virtual void Read(DatabaseStream* stream);   // +0x00
-    virtual void Write(DatabaseStream* stream);  // +0x04
-};
-struct Node : NodeBase {
-    unsigned mFirstId;    // +0x10
-    unsigned mSecondId;   // +0x14
-    Serializable mValue;  // +0x18
-};
-struct PairMap {
-    char mCompare;     // +0x00
-    NodeBase mAnchor;  // +0x04
-    unsigned mnSize;   // +0x14
-};
-
+// Writes the map: the number of routes, then each key and route.
 // @ 0x01037fd0
-void WritePairMap(DatabaseStream* stream, PairMap* map)
+bool WriteSTLMapT(cIObjectDatabaseOStream& stream, cTradeRouteMap& routes)
 {
-    const unsigned count = map->mnSize;
-    Record* __restrict countRecord = stream->GetRecord();
-    unsigned value = count;
-    Stream* const countStream = countRecord->GetStream();
-    EA::IO::WriteUint32((EA::IO::IStream*)countStream, &value, 1, 0);
+    const unsigned int count = routes.size();
+    EA::ResourceMan::Record* __restrict countRecord = stream.GetRecord();
+    unsigned int value = count;
+    EA::IO::IStream* const countStream = countRecord->GetStream();
+    EA::IO::WriteUint32(countStream, &value, 1, 0);
 
-    for (NodeBase* i = map->mAnchor.mpNodeLeft; i != &map->mAnchor; i = (NodeBase*)::RBTreeIncrement((::RBNode*)i)) {
-        Node* const node = static_cast<Node*>(i);
-        Record* __restrict firstRecord = stream->GetRecord();
-        value = node->mFirstId;
-        Stream* const firstStream = firstRecord->GetStream();
-        EA::IO::WriteUint32((EA::IO::IStream*)firstStream, &value, 1, 0);
-        Record* __restrict secondRecord = stream->GetRecord();
-        value = node->mSecondId;
-        Stream* const secondStream = secondRecord->GetStream();
-        EA::IO::WriteUint32((EA::IO::IStream*)secondStream, &value, 1, 0);
-        stream->EndRecord();
-        node->mValue.Write(stream);
-        stream->EndRecord();
+    for (RouteIterator it = routes.begin(); it != routes.end(); ++it) {
+        EA::ResourceMan::Record* __restrict firstRecord = stream.GetRecord();
+        value = it->first.first;
+        EA::IO::IStream* const firstStream = firstRecord->GetStream();
+        EA::IO::WriteUint32(firstStream, &value, 1, 0);
+        EA::ResourceMan::Record* __restrict secondRecord = stream.GetRecord();
+        value = it->first.second;
+        EA::IO::IStream* const secondStream = secondRecord->GetStream();
+        EA::IO::WriteUint32(secondStream, &value, 1, 0);
+        stream.IsGood();
+        it->second.Write(stream);
+        stream.IsGood();
     }
-    stream->EndRecord();
+    return stream.IsGood();
 }
 
-}  // namespace PairMapWriter
-
 // @ 0x010380b0
-void cTradeRouteTree::erase(cRBNodeBase* pNode)
+void cTradeRouteMap::DoNukeSubtree(node_type* pNode)
 {
-    while (pNode != 0) {
-        erase(pNode->mpNodeRight);
-        cRBNodeBase* pNext = pNode->mpNodeLeft;
-        ((cRouteNode*)pNode)->mData.mpVtable = (void*)g_1499a30;
-        operator delete[](pNode);
-        pNode = pNext;
+    while (pNode) {
+        DoNukeSubtree((node_type*)pNode->mpNodeRight);
+        node_type* const pNodeLeft = (node_type*)pNode->mpNodeLeft;
+        DoFreeNode(pNode);
+        pNode = pNodeLeft;
     }
 }
 
 // @ 0x010380f0
-__declspec(noinline) cRouteNode** cTradeRouteTree::InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent, const cTradeRoutePair* pValue, uint8_t bSide)
+__declspec(noinline) cTradeRouteMap::iterator cTradeRouteMap::DoInsertValueImpl(node_type* pNodeParent, const value_type& value, bool bForceToLeft)
 {
-    int bLeft;
-    do {
-        if (bSide == 0 && pParent != &mAnchor) {
-            uint32_t valueKey = pValue->mnKeyA;
-            uint32_t parentKey = ((cRouteNode*)pParent)->mnKeyA;
-            if (parentKey <= valueKey) {
-                if (parentKey < valueKey
-                    || pValue->mnKeyB >= ((cRouteNode*)pParent)->mnKeyB) {
-                    bLeft = 1;
-                    break;
-                }
-            }
-        }
-        bLeft = 0;
-    } while (0);
+    RBTreeSide side;
+    if (bForceToLeft || pNodeParent == &mAnchor || mCompare(value.first, pNodeParent->mValue.first))
+        side = kRBTreeSideLeft;
+    else
+        side = kRBTreeSideRight;
 
-    cRouteNode* pNode = (cRouteNode*)operator new[](sizeof(cRouteNode), "Simulator", 0, 0,
-                                                      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                                      0xd1);
-    cTradeRoutePair* pPair = (cTradeRoutePair*)((char*)pNode + sizeof(cRBNodeBase));
-    if (pPair != 0)
-        new (pPair) cTradeRoutePair(*pValue);
-
-    RBTreeInsert_009216a0((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pParent,
-                          (eastl::rbtree_node_base*)&mAnchor, (RBTreeSide)bLeft);
+    node_type* const pNodeNew = (node_type*)operator new[](sizeof(node_type), "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    new (&pNodeNew->mValue) value_type(value);
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
     ++mnSize;
-    *ppOut = pNode;
-    return ppOut;
+    return iterator(pNodeNew);
 }
 
 // @ 0x01038180
-__declspec(noinline) cRouteNode** cTradeRouteTree::DoInsertValue(cRouteNode** ppOut, const cTradeRoutePair* pValue, int nUnused)
+__declspec(noinline) cTradeRouteMap::insert_result cTradeRouteMap::DoInsertValue(const value_type& value, unique_keys)
 {
-    uint8_t bLeft = 1;
-    cRBNodeBase* pParent = &mAnchor;
-    cRBNodeBase* pNode = mAnchor.mpNodeParent;
-    if (pNode != 0) {
-        do {
-            pParent = pNode;
-            if (pValue->mnKeyA < ((cRouteNode*)pNode)->mnKeyA
-                || (pValue->mnKeyA <= ((cRouteNode*)pNode)->mnKeyA
-                    && pValue->mnKeyB < ((cRouteNode*)pNode)->mnKeyB))
-                bLeft = 1;
-            else
-                bLeft = 0;
-            if (bLeft)
-                pNode = pNode->mpNodeRight;
-            else
-                pNode = pNode->mpNodeLeft;
-        } while (pNode != 0);
+    node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
+    node_type* pLowerBound = (node_type*)&mAnchor;
+    node_type* pParent;
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = mCompare(value.first, pCurrent->mValue.first);
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = (node_type*)pCurrent->mpNodeLeft;
+        else
+            pCurrent = (node_type*)pCurrent->mpNodeRight;
     }
 
-    cRBNodeBase* pInsert = pParent;
-    if (bLeft) {
-        if (pParent == mAnchor.mpNodeLeft) {
-            InsertNode(ppOut, pParent, pValue, 0);
-            return ppOut;
+    pParent = pLowerBound;
+
+    if (bValueLessThanNode) {
+        if (pLowerBound != (node_type*)mAnchor.mpNodeLeft) {
+            pLowerBound = (node_type*)eastl::RBTreeDecrement(pLowerBound);
+        } else {
+            const iterator itResult(DoInsertValueImpl(pLowerBound, value, false));
+            return insert_result(itResult, true);
         }
-        pInsert = (cRBNodeBase*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pParent);
     }
 
-    if (((cRouteNode*)pInsert)->mnKeyA <= pValue->mnKeyA
-        && (((cRouteNode*)pInsert)->mnKeyA < pValue->mnKeyA
-            || ((cRouteNode*)pInsert)->mnKeyB <= pValue->mnKeyB)) {
-        *ppOut = (cRouteNode*)pInsert;
-        return ppOut;
+    if (mCompare(pLowerBound->mValue.first, value.first)) {
+        const iterator itResult(DoInsertValueImpl(pParent, value, false));
+        return insert_result(itResult, true);
     }
 
-    InsertNode(ppOut, pParent, pValue, 0);
-    return ppOut;
+    return insert_result(iterator(pLowerBound), false);
 }
 
-extern "C" unsigned char g_01499a3c[];
+// @ 0x010390a0 is the compiler-written scalar deleting destructor (??_G), which inlines this body.
 // @ 0x01038250
-void cSpaceTradeRouteManager::Destroy()
+cSpaceTradeRouteManager::~cSpaceTradeRouteManager()
 {
-    *(int*)&mpVtable = (int)g_01499a3c;
-    int t1002 = (int)this + 4;
-    ((cTradeRouteTree*)t1002)->erase((cRBNodeBase *)((unsigned int)*(int*)((char*)t1002 + 12)));
 }
 
 // @ 0x01038270
-bool cSpaceTradeRouteManager::Read(cStreamHandle* pStream)
+bool cSpaceTradeRouteManager::Read(cIObjectDatabaseIStream& stream)
 {
-    mnLastStarID = 0;
-    mRoutes.clear();
+    mLastStarID = 0;
+    mTradeRoutes.clear();
 
-    cStreamInterface* __restrict pInterface = pStream->GetStreamInterface();
-    uint32_t nVersion;
-    void* pRaw = pInterface->GetRawStream();
-    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)&nVersion, 1, 0);
-    SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&gRouteManagerSerializerList),
-        SP::cVarListSerializer::kSignature);
-    bool result = serializer.Serialize(*reinterpret_cast<SP::cIObjectDatabaseIStream*>(pStream)) ? true : false;
-    return result;
+    EA::IO::IStream* const input = stream.GetRecord()->GetStream();
+    int version;
+    EA::IO::ReadInt32(input, &version, 1, 0);
+    cVarListSerializer serializer(this, gTradeRouteManagerSerializerList, cVarListSerializer::kSignature);
+    return serializer.Serialize(stream) ? true : false;
 }
 
 // @ 0x01038300
-int cSpaceTradeRouteManager::RemoveTradeRoute(void* pSystem)
+int cSpaceTradeRouteManager::RemoveTradeRoute(cStarRecord* star)
 {
-    uint32_t nPlayer = SP::GetPlayerEmpireID();
-    uint32_t nSystem = *(uint32_t*)((char*)pSystem + 0x70);
-    int nRemoved = 0;
-    for (cRBNodeBase* pNode = mRoutes.begin(); pNode != mRoutes.end(); ) {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if ((pRoute->mData.mnSystemA == nSystem && pRoute->mData.mnEmpireB == nPlayer)
-            || (pRoute->mData.mnSystemB == nSystem && pRoute->mData.mnEmpireA == nPlayer)) {
-            pNode = mRoutes.erase_node(pNode);
-            ++nRemoved;
+    const unsigned int playerID = GetPlayerEmpireID();
+    const unsigned int starID = GetStarKey(star);
+    int removed = 0;
+    for (RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ) {
+        const cTradeRouteData& route = it->second;
+        if ((route.mStarID1 == starID && route.mPoliticalID2 == playerID)
+            || (route.mStarID2 == starID && route.mPoliticalID1 == playerID)) {
+            it = mTradeRoutes.erase(it);
+            ++removed;
         } else {
-            pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
+            ++it;
         }
     }
-    return nRemoved;
+    return removed;
 }
 
 // @ 0x010383a0
-bool cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem(void* pSystem)
+bool cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem(cStarRecord* star)
 {
-    uint32_t nSystem = *(uint32_t*)((char*)pSystem + 0x70);
-    bool bRemoved = false;
-    for (cRBNodeBase* pNode = mRoutes.begin(); pNode != mRoutes.end(); ) {
-        cRouteNode* pRoute = (cRouteNode*)pNode;
-        if (pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem) {
-            pNode = mRoutes.erase_node(pNode);
-            bRemoved = true;
+    const unsigned int starID = GetStarKey(star);
+    bool removed = false;
+    for (RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ) {
+        const cTradeRouteData& route = it->second;
+        if (route.mStarID1 == starID || route.mStarID2 == starID) {
+            it = mTradeRoutes.erase(it);
+            removed = true;
         } else {
-            pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
+            ++it;
         }
     }
-    return bRemoved;
+    return removed;
 }
 
-// ---- items of slice s01038410 begin (local stand-ins where the canonical header lacks the member) ----
-struct Vector3_s01038410 {
-    float x, y, z;
-    Vector3_s01038410() {}
-    Vector3_s01038410(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s01038410(const Vector3_s01038410& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3_s01038410 operator-(const Vector3_s01038410& v) const { return Vector3_s01038410(x - v.x, y - v.y, z - v.z); }
-    Vector3_s01038410 operator*(float s) const { return Vector3_s01038410(x * s, y * s, z * s); }
-    Vector3_s01038410 Normalized() const
-    {
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-        return Vector3_s01038410(inv * x, y * inv, z * inv);
-    }
-};
+}  // namespace SP
+
+// ---- stand-ins of SP::cSpaceTradeRouteManager::UpdateTradeRoutes (0x01038410, not matched yet)
 struct Quaternion_s01038410 { float x, y, z, w; };
 
 extern const Vector3_s01038410 kZAxis;                                                  // 0x15b7d0c
@@ -791,25 +634,6 @@ static __forceinline Vector3_s01038410 Vector3_Normalize(const Vector3_s01038410
     Vector3_s01038410 result;
     return *(Vector3_s01038410*)Vector3_Normalize((cSPVector3*)&result, (const cSPVector3*)&v);
 }
-
-struct cStarRecord_s01038410 {
-    uint32_t pad00[0x70 / 4];
-    uint32_t mKey;                                    // +0x70
-    uint32_t GetPoliticalID();                        // 0xb1fdb0
-    const Vector3_s01038410& GetPosition();            // 0x5c65e0
-    struct CommEntry {
-        int GetType();                                // 0xb8dab0
-        int GetCommContext()                          // 0xce6950
-        {
-            return (int)((cStarRecordRef_s00ce_6950*)this)->GetCommContext();
-        }
-    };
-    struct CommVector { CommEntry** mpBegin; CommEntry** mpEnd; };
-    CommVector& GetCommEntries()                      // 0xbba790
-    {
-        return *((CommVector* (__thiscall*)(cStarRecord_s01038410*))&FUN_00bba790)(this);
-    }
-};
 
 struct Mission {
     uint32_t pad00[0x50 / 4];
@@ -921,180 +745,18 @@ struct cCommManager_s01038410 { void ShowCommEvent(uint32_t polID, cStarRecord_s
 
 extern const int kMerchantSchedule_s01038410[10];                                          // 0x14999e0
 
-// Reads one uint32 through the stream handle's interface (the per-field pattern).
-static inline void ReadUint32FromStream(cStreamHandle* pStream, uint32_t* pValue)
-{
-    void* pRaw = pStream->GetStreamInterface()->GetRawStream();
-    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)pValue, 1, 0);
-}
-
-struct cTradeRouteData_s01038410 {
-    virtual ~cTradeRouteData_s01038410() {}
-    virtual bool Write(void* stream);
-    virtual bool Read(void* stream);
-
-    struct LateFieldsTag {};
-    cTradeRouteData_s01038410(LateFieldsTag)
-        : mTradeRouteProgress(0.0f), mRouteLength(0.0f), mLastMerchantVoyage(9) {}
-    cTradeRouteData_s01038410()
-        : mPoliticalID1(0xffffffffu), mPoliticalID2(0xffffffffu),
-          mStarID1(0xffffffffu), mStarID2(0xffffffffu),
-          mTradeRouteProgress(0.0f), mInDetectableRange(false),
-          mTimeSinceLastUFOMS(0), mTimeSinceLastSimMS(0),
-          mRouteLength(0.0f), mLastMerchantVoyage(9) {}
-    cTradeRouteData_s01038410(const cTradeRouteData_s01038410& src)
-        : mPoliticalID1(src.mPoliticalID1), mPoliticalID2(src.mPoliticalID2),
-          mStarID1(src.mStarID1), mStarID2(src.mStarID2),
-          mTradeRouteProgress(src.mTradeRouteProgress),
-          mInDetectableRange(src.mInDetectableRange),
-          mTimeSinceLastUFOMS(src.mTimeSinceLastUFOMS),
-          mTimeSinceLastSimMS(src.mTimeSinceLastSimMS),
-          mRouteLength(src.mRouteLength),
-          mLastMerchantVoyage(src.mLastMerchantVoyage) {}
-
-    uint32_t mPoliticalID1;          // +0x04
-    uint32_t mPoliticalID2;          // +0x08
-    uint32_t mStarID1;               // +0x0c
-    uint32_t mStarID2;               // +0x10
-    float mTradeRouteProgress;       // +0x14
-    bool mInDetectableRange;         // +0x18
-    uint32_t mTimeSinceLastUFOMS;    // +0x1c
-    uint32_t mTimeSinceLastSimMS;    // +0x20
-    float mRouteLength;              // +0x24
-    int mLastMerchantVoyage;         // +0x28
-};
-
-struct TradeKey_s01038410 { uint32_t first, second; };
-
-// The stored value_type: key first, then the route data (pair layout).
-struct TradeRoutePair_s01038410 {
-    TradeKey_s01038410 mKey;                   // +0x00
-    cTradeRouteData_s01038410 mValue;          // +0x08
-    TradeRoutePair_s01038410() {}
-    explicit TradeRoutePair_s01038410(const TradeKey_s01038410& k) : mKey(k) {}
-    TradeRoutePair_s01038410(const TradeKey_s01038410& k, const cTradeRouteData_s01038410& v) : mKey(k), mValue(v) {}
-};
-struct TradeRoutePairStage_s01038410 {
-    TradeKey_s01038410 mKey;                   // +0x00
-    void* mVtbl;                     // +0x08
-    uint32_t mPoliticalID1;          // +0x0c
-    uint32_t mPoliticalID2;          // +0x10
-    uint32_t mStarID1;               // +0x14
-    uint32_t mStarID2;               // +0x18
-    float mTradeRouteProgress;       // +0x1c
-    bool mInDetectableRange;         // +0x20
-    uint32_t mTimeSinceLastUFOMS;    // +0x24
-    uint32_t mTimeSinceLastSimMS;    // +0x28
-    float mRouteLength;              // +0x2c
-    int mLastMerchantVoyage;         // +0x30
-};
-
-struct InsertResult_s01038410 {
-    struct TradeRouteNode_s01038410* node;     // +0x00
-    bool inserted;                   // +0x04
-};
-struct TradeRouteNode_s01038410 : cRBNodeBase {
-    TradeKey_s01038410 mKey;                   // +0x10
-    cTradeRouteData_s01038410 mValue;          // +0x18
-
-    // Every field of the route but the vtable pointer.
-    void SetValue(const cTradeRouteData_s01038410& src)
-    {
-        mValue.mPoliticalID1 = src.mPoliticalID1;
-        mValue.mPoliticalID2 = src.mPoliticalID2;
-        mValue.mStarID1 = src.mStarID1;
-        mValue.mStarID2 = src.mStarID2;
-        mValue.mTradeRouteProgress = src.mTradeRouteProgress;
-        mValue.mInDetectableRange = src.mInDetectableRange;
-        mValue.mTimeSinceLastUFOMS = src.mTimeSinceLastUFOMS;
-        mValue.mTimeSinceLastSimMS = src.mTimeSinceLastSimMS;
-        mValue.mRouteLength = src.mRouteLength;
-        mValue.mLastMerchantVoyage = src.mLastMerchantVoyage;
-    }
-};
-
-struct TrueType_s01038410 {
-    bool v;
-    TrueType_s01038410(bool b = false) : v(b) {}
-};
-struct TradeRouteIter_s01038410 {
-    TradeRouteNode_s01038410* mpNode;
-    TradeRouteIter_s01038410() {}
-    TradeRouteIter_s01038410(TradeRouteNode_s01038410* p) : mpNode(p) {}
-    TradeRouteIter_s01038410(const TradeRouteIter_s01038410& x) : mpNode(x.mpNode) {}
-    TradeRouteIter_s01038410(TradeRouteNode_s01038410* p, TradeRoutePairStage_s01038410& st) : mpNode(p) {
-        new (&st.mVtbl) cTradeRouteData_s01038410(cTradeRouteData_s01038410::LateFieldsTag());
-    }
-};
-
-struct TradeRouteMap_s01038410 {
-    uint32_t mCompare;               // +0x00 (empty less<>)
-    cRBNodeBase mAnchor; // +0x04
-    uint32_t mnSize;                 // +0x14
-    uint32_t mAllocator;             // +0x18
-
-    TradeRouteMap_s01038410() : mAnchor(), mnSize(0)
-    {
-        mAnchor.mpNodeRight = (cRBNodeBase*)&mAnchor;
-        mAnchor.mpNodeLeft = (cRBNodeBase*)&mAnchor;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mColor = 0;
-        mnSize = 0;
-    }
-    ~TradeRouteMap_s01038410()
-    {
-        Clear((TradeRouteNode_s01038410*)mAnchor.mpNodeParent);
-    }
-
-    void Clear(TradeRouteNode_s01038410* pRoot)                                        // 0x10380b0
-    {
-        ((cTradeRouteTree*)this)->erase((cRBNodeBase*)pRoot);
-    }
-    void InsertNode(TradeRouteNode_s01038410** ppOut, TradeRouteNode_s01038410* pParent,
-                    const TradeRoutePair_s01038410* pValue, uint8_t bSide);            // 0x10380f0
-    InsertResult_s01038410* DoInsertValue(InsertResult_s01038410* pOut, const TradeRoutePair_s01038410* pValue,
-                                int nUnused);                                // 0x1038180
-    TradeRouteIter_s01038410 ReadSTLMapT(TradeRouteIter_s01038410 position,
-                               const TradeRoutePair_s01038410& value, TrueType_s01038410);       // 0x1038f50
-    TradeRouteIter_s01038410 Find(const TradeKey_s01038410& key);                                // 0x9a3760
-    __forceinline TradeRouteIter_s01038410 insert(TradeRouteIter_s01038410 position, const TradeRoutePair_s01038410& value)
-    {
-        return ReadSTLMapT(position, value, TrueType_s01038410(false));
-    }
-    cTradeRouteData_s01038410* GetOrInsertDefault(const TradeKey_s01038410& key);                // 0x10392f0
-
-    TradeRouteNode_s01038410* begin() { return (TradeRouteNode_s01038410*)mAnchor.mpNodeLeft; }
-    TradeRouteNode_s01038410* end() { return (TradeRouteNode_s01038410*)&mAnchor; }
-    void DoFreeNode(TradeRouteNode_s01038410* pNode)
-    {
-        pNode->~TradeRouteNode_s01038410();
-        operator delete[](pNode);   // 0xf47380
-    }
-    TradeRouteNode_s01038410* erase(TradeRouteNode_s01038410* position)
-    {
-        TradeRouteNode_s01038410* const iErase = position;
-        --mnSize;
-        position = (TradeRouteNode_s01038410*)RBTreeIncrement((RBNode*)position);
-        RBTreeEraseNode(iErase, &mAnchor);
-        DoFreeNode(iErase);
-        return position;
-    }
-};
-
-namespace SP { class cIObjectDatabaseOStream; class cIObjectDatabaseIStream; }
-
 struct cSpaceTradeRouteManager_s01038410 {
     virtual ~cSpaceTradeRouteManager_s01038410()
     {
     }
     virtual bool Write(SP::cIObjectDatabaseOStream& stream) const = 0;
     virtual bool Read(SP::cIObjectDatabaseIStream& stream) = 0;
-    TradeRouteMap_s01038410 mTradeRoutes;      // +0x04
-    uint32_t mLastStarID;            // +0x20
+    SP::cTradeRouteMap mTradeRoutes;  // +0x04
+    uint32_t mLastStarID;             // +0x20
 
-    void UpdateRouteLength(cTradeRouteData_s01038410* route, Vector3_s01038410 pos)    // 0x1037c30
+    void UpdateRouteLength(SP::cTradeRouteData* route, const Vector3_s01038410& pos)    // 0x1037c30
     {
-        TradeRoute_UpdateProximity((cTradeRouteData*)route, pos.x, pos.y, pos.z);
+        ((SP::cSpaceTradeRouteManager*)this)->MarkRouteInDetectableRange(*route, cSPVector3(pos.x, pos.y, pos.z));
     }
     void Update(uint32_t deltaMS);
 };
@@ -1104,35 +766,6 @@ static __forceinline void OrientTowardDestination(cSPGameDataUFO_s01038410* ufo)
     Vector3_s01038410 dir = (ufo->mDestination - ufo->mPosition).Normalized();
     ufo->mOrientation = QuaternionFromFacingAndUp(dir, kZAxis);
 }
-
-// eastl::less<pair<uint32,uint32>> for the route keys.
-static __forceinline bool KeyLess(const TradeKey_s01038410& a, const TradeKey_s01038410& b)
-{
-    return (a.first < b.first) || (!(b.first < a.first) && (a.second < b.second));
-}
-
-// The two tree helpers as retail returns them: an iterator and a pair<iterator, bool>, each through a hidden pointer.
-struct TradeRouteInsertResult_s01038410 {
-    TradeRouteIter_s01038410 it; bool inserted;
-    TradeRouteInsertResult_s01038410() {}
-    TradeRouteInsertResult_s01038410(const TradeRouteInsertResult_s01038410& o) : it(o.it) { inserted = o.inserted; }
-};
-struct TradeRouteInserter_s01038410 {
-    __forceinline TradeRouteIter_s01038410 DoInsertValueImpl(TradeRouteNode_s01038410* parent, const TradeRoutePair_s01038410* value, bool forceToLeft)   // 0x010380f0
-    {
-        TradeRouteIter_s01038410 result;
-        ((cTradeRouteTree*)this)->InsertNode((cRouteNode**)&result, parent,
-                                             (const cTradeRoutePair*)value, forceToLeft);
-        return result;
-    }
-    __forceinline TradeRouteInsertResult_s01038410 DoInsertValue(const TradeRoutePair_s01038410* value, TrueType_s01038410 tag)   // 0x01038180
-    {
-        TradeRouteInsertResult_s01038410 result;
-        ((cTradeRouteTree*)this)->DoInsertValue((cRouteNode**)&result,
-                                                (const cTradeRoutePair*)value, *(int*)&tag);
-        return result;
-    }
-};
 
 // @ 0x01038410
 void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
@@ -1153,8 +786,8 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
     uint32_t shipInterval = SseRoundToInt(SpaceEconomyTuning_s01038410()->GetTradeRouteShipInterval() * 1000.0f);
     uint32_t bundleInterval = SseRoundToInt(SpaceEconomyTuning_s01038410()->GetTradeRouteBundleInterval() * 1000.0f);
 
-    for (TradeRouteNode_s01038410* it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ) {
-        cTradeRouteData_s01038410& route = it->mValue;
+    for (SP::RouteIterator it = mTradeRoutes.begin(); it != mTradeRoutes.end(); ) {
+        SP::cTradeRouteData& route = it->second;
         route.mTimeSinceLastSimMS += deltaMS;
         route.mTimeSinceLastUFOMS += deltaMS;
         cStarRecord_s01038410* starA = starMgr->GetStarRecord(route.mStarID1);
@@ -1370,96 +1003,87 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
             }
         }
 
-        it = (TradeRouteNode_s01038410*)RBTreeIncrement((RBNode*)it);
+        ++it;
     }
 }
 
+namespace SP {
+
 // @ 0x01038f50
-TradeRouteIter_s01038410 TradeRouteMap_s01038410::ReadSTLMapT(TradeRouteIter_s01038410 position, const TradeRoutePair_s01038410& value, TrueType_s01038410)
+cTradeRouteMap::iterator cTradeRouteMap::DoInsertValue(iterator position, const value_type& value, unique_keys)
 {
-    TradeRouteInserter_s01038410* const inserter = (TradeRouteInserter_s01038410*)this;
-    TradeRouteNode_s01038410* rightmost = (TradeRouteNode_s01038410*)mAnchor.mpNodeRight;
-    if (position.mpNode == rightmost || position.mpNode == (TradeRouteNode_s01038410*)&mAnchor) {
-        if (mnSize != 0 && KeyLess(rightmost->mKey, value.mKey))
-            return inserter->DoInsertValueImpl(rightmost, &value, false);
-        TradeRouteInsertResult_s01038410 r = inserter->DoInsertValue(&value, TrueType_s01038410());
-        return r.it;
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        iterator itNext(position);
+        ++itNext;
+        if (mCompare(position.mpNode->mValue.first, value.first) && mCompare(value.first, itNext.mpNode->mValue.first)) {
+            if (position.mpNode->mpNodeRight)
+                return DoInsertValueImpl(itNext.mpNode, value, true);
+            return DoInsertValueImpl(position.mpNode, value, false);
+        }
+        const insert_result result = DoInsertValue(value, unique_keys());
+        return result.first;
     }
-    TradeRouteIter_s01038410 next((TradeRouteNode_s01038410*)RBTreeIncrement((RBNode*)position.mpNode));
-    if (KeyLess(position.mpNode->mKey, value.mKey) && KeyLess(value.mKey, next.mpNode->mKey)) {
-        if (position.mpNode->mpNodeRight)
-            return inserter->DoInsertValueImpl(next.mpNode, &value, true);
-        return inserter->DoInsertValueImpl(position.mpNode, &value, false);
-    }
-    {
-        TradeRouteInsertResult_s01038410 r = inserter->DoInsertValue(&value, TrueType_s01038410());
-        return r.it;
-    }
+
+    if (mnSize && mCompare(((node_type*)mAnchor.mpNodeRight)->mValue.first, value.first))
+        return DoInsertValueImpl((node_type*)mAnchor.mpNodeRight, value, false);
+    const insert_result result = DoInsertValue(value, unique_keys());
+    return result.first;
 }
 
 // @ 0x01039070
-SP::cSpaceTradeRouteManager::cSpaceTradeRouteManager()
+cSpaceTradeRouteManager::cSpaceTradeRouteManager()
+    : mLastStarID(0)
 {
-    TradeRouteMap_s01038410* const routes = (TradeRouteMap_s01038410*)&mTradeRoutes;
-    routes->TradeRouteMap_s01038410::TradeRouteMap_s01038410();
-    mLastStarID = 0;
 }
 
-// @ 0x010390a0 is the compiler-written scalar deleting destructor (??_G), which inlines this body.
-SP::cSpaceTradeRouteManager::~cSpaceTradeRouteManager()
+static __forceinline void ReadUint32(cIObjectDatabaseIStream& stream, unsigned int& value)
 {
-    ((TradeRouteMap_s01038410*)&mTradeRoutes)->~TradeRouteMap_s01038410();
+    EA::IO::IStream* const input = stream.GetRecord()->GetStream();
+    EA::IO::ReadInt32(input, (int*)&value, 1, 0);
 }
 
+// Reads the map WriteSTLMapT wrote.
 // @ 0x010390d0
-bool __cdecl ReadTradeRouteMap(cStreamHandle* pStream, TradeRouteMap_s01038410* pMap)
+bool ReadSTLMapT(cIObjectDatabaseIStream& stream, cTradeRouteMap& routes)
 {
-    pMap->Clear((TradeRouteNode_s01038410*)pMap->mAnchor.mpNodeParent);
-    pMap->mAnchor.mpNodeRight = (cRBNodeBase*)&pMap->mAnchor;
-    pMap->mAnchor.mpNodeLeft = (cRBNodeBase*)&pMap->mAnchor;
-    pMap->mAnchor.mpNodeParent = 0;
-    pMap->mAnchor.mColor = 0;
-    pMap->mnSize = 0;
+    routes.clear();
 
-    uint32_t count = 0;
-    ReadUint32FromStream(pStream, &count);
-    for (uint32_t i = 0; i < count; i++) {
-        TradeKey_s01038410 key = { 0, 0 };
-        cTradeRouteData_s01038410 data;
-        cTradeRouteData_s01038410* pData = &data;
-        ReadUint32FromStream(pStream, &key.first);
-        ReadUint32FromStream(pStream, &key.second);
-        pStream->EndEntry();
-        pData->Read(pStream);
-        pStream->EndEntry();
+    unsigned int count = 0;
+    ReadUint32(stream, count);
+    for (unsigned int i = 0; i < count; i++) {
+        cTradeRouteMap::key_type key = { 0, 0 };
+        cTradeRouteData route;
+        ReadUint32(stream, key.first);
+        ReadUint32(stream, key.second);
+        stream.IsGood();
+        cTradeRouteData* const pRoute = &route;
+        pRoute->Read(stream);
+        stream.IsGood();
 
-        TradeRoutePair_s01038410 value(key, data);
-        const TradeRouteInsertResult_s01038410 result = ((TradeRouteInserter_s01038410*)pMap)->DoInsertValue(&value, TrueType_s01038410());
-        if (!result.inserted)
-            result.it.mpNode->SetValue(data);
+        const cTradeRouteMap::value_type value = { key, route };
+        const cTradeRouteMap::insert_result result = routes.DoInsertValue(value, cTradeRouteMap::unique_keys());
+        if (!result.second)
+            result.first->second = route;
     }
-    return pStream->EndEntry();
-}
-// ---- items of slice s01038410 end
-
-static __forceinline bool IsLess(const TradeKey_s01038410& a, const TradeKey_s01038410& b)
-{
-    return (a.first < b.first) || (!(b.first < a.first) && (a.second < b.second));
+    return stream.IsGood();
 }
 
 // @ 0x010392f0
-// eastl::map::operator[]: the value of a key, a default route when the key is new.
-__declspec(noinline) cTradeRouteData_s01038410* TradeRouteMap_s01038410::GetOrInsertDefault(const TradeKey_s01038410& key)
+cTradeRouteData& cTradeRouteMap::operator[](const key_type& key)
 {
-    TradeRouteIter_s01038410 it;
+    iterator itLower;
     {
-        TradeRouteIter_s01038410 found(Find(key));
-        it.mpNode = found.mpNode;
+        const iterator found(lower_bound(key));
+        itLower = found;
     }
-    if (it.mpNode == TradeRouteIter_s01038410(end()).mpNode || IsLess(key, it.mpNode->mKey))
-        it = insert(it, TradeRoutePair_s01038410(key, cTradeRouteData_s01038410()));
-    return &it.mpNode->mValue;
+    if (itLower == end() || mCompare(key, itLower->first)) {
+        const value_type value = { key, cTradeRouteData() };
+        itLower = insert(itLower, value);
+    }
+    return itLower->second;
 }
+
+}  // namespace SP
 
 // The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
 struct MessageData_010393a0 {
@@ -1521,13 +1145,12 @@ struct RouteMap_010393a0 {
     RouteIterator_010393a0 find(const TradeKey_010393a0& key);        // 0x00d00f80
     SP::cTradeRouteData& GetOrInsertRoute(const TradeKey_010393a0& key)    // 0x010392f0
     {
-        return *(SP::cTradeRouteData*)((TradeRouteMap_s01038410*)this)->GetOrInsertDefault(
-            *(const TradeKey_s01038410*)&key);
+        return ((SP::cTradeRouteMap*)this)->operator[](*(const SP::cTradeRouteMap::key_type*)&key);
     }
 };
 // Retail calls 0x01037c30 as a member (ecx = this) with the position by value: declared only here, and
 // aliased for the link to the definition above.
-#pragma comment(linker, "/alternatename:?UpdateRouteLength@RouteManager_010393a0@@QAEXPAVcTradeRouteData@SP@@UVec3_010393a0@@@Z=?TradeRoute_UpdateProximity@@YG_NPAVcTradeRouteData@@MMM@Z")
+#pragma comment(linker, "/alternatename:?UpdateRouteLength@RouteManager_010393a0@@QAEXPAVcTradeRouteData@SP@@UVec3_010393a0@@@Z=?MarkRouteInDetectableRange@cSpaceTradeRouteManager@SP@@QAE_NAAVcTradeRouteData@2@UcSPVector3@@@Z")
 struct RouteManager_010393a0 {
     void* mpVtable;
     RouteMap_010393a0 mRoutes;                    // +0x04
@@ -1585,143 +1208,32 @@ void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* p
     }
 }
 
-// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
-// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
-// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Shared3_00b1fbf0();
-void Row6_00572810();
-// Retail keeps rows 6 and 7 apart here: a second name for this address stays.
-void Row7_00ac88f0();
-void Row7_00572810();
-
+// Builds gTradeRouteSerializerList (the compiler's initializer of the table).
 // @ 0x013a5c20
-void FUN_013a5c20(void)
+void InitTradeRouteSerializerList()
 {
-    AttrRec rec;
+    SP::cDataSerializerGeneric row;
 
-    rec.mpName     = "mPoliticalID1";
-    rec.mHash      = 0x55271b4;
-    rec.mZero18    = 0;
-    rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Simulator::ReadInt32;
-    rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&ParseULong;
-    rec.mpFn30     = (void*)&FormatInt32;
-    rec.mpFn34     = (void*)&SP::AlwaysTrue;
-    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
-    rec.mFieldOfs  = 4;
-    g_t15b7dc0[0] = rec;
-
-    rec.mpName     = "mPoliticalID2";
-    rec.mHash      = 0x55271ba;
-    rec.mZero18    = 0;
-    rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Simulator::ReadInt32;
-    rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&ParseULong;
-    rec.mpFn30     = (void*)&FormatInt32;
-    rec.mpFn34     = (void*)&SP::AlwaysTrue;
-    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
-    rec.mFieldOfs  = 8;
-    g_t15b7dc0[1] = rec;
-
-    rec.mpName     = "mStarID1";
-    rec.mHash      = 0x55271c0;
-    rec.mZero18    = 0;
-    rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Simulator::ReadInt32;
-    rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&ParseULong;
-    rec.mpFn30     = (void*)&FormatInt32;
-    rec.mpFn34     = (void*)&SP::AlwaysTrue;
-    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
-    rec.mFieldOfs  = 0xc;
-    g_t15b7dc0[2] = rec;
-
-    rec.mpName     = "mStarID2";
-    rec.mHash      = 0x55271c4;
-    rec.mZero18    = 0;
-    rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Simulator::ReadInt32;
-    rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&ParseULong;
-    rec.mpFn30     = (void*)&FormatInt32;
-    rec.mpFn34     = (void*)&SP::AlwaysTrue;
-    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
-    rec.mFieldOfs  = 0x10;
-    g_t15b7dc0[3] = rec;
-
-    rec.mpName     = "mTimeSinceLastUFOMS";
-    rec.mHash      = 0x5540e28;
-    rec.mZero18    = 0;
-    rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Simulator::ReadInt32;
-    rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&ParseULong;
-    rec.mpFn30     = (void*)&FormatInt32;
-    rec.mpFn34     = (void*)&SP::AlwaysTrue;
-    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
-    rec.mFieldOfs  = 0x1c;
-    g_t15b7dc0[4] = rec;
-
-    rec.mpName     = "mTimeSinceLastSimMS";
-    rec.mHash      = 0x5540e44;
-    rec.mZero18    = 0;
-    rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Simulator::ReadInt32;
-    rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&ParseULong;
-    rec.mpFn30     = (void*)&FormatInt32;
-    rec.mpFn34     = (void*)&SP::AlwaysTrue;
-    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
-    rec.mFieldOfs  = 0x20;
-    g_t15b7dc0[5] = rec;
-
-    rec.mpName     = "mTradeRouteProgress";
-    rec.mHash      = 0x55271c7;
-    rec.mZero18    = 0;
-    rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row6_00572810;
-    rec.mpFn28     = (void*)&FUN_00ac88f0;
-    rec.mpFn2c     = (void*)&ParseFloat;
-    rec.mpFn30     = (void*)&FormatFloat;
-    rec.mpFn34     = (void*)&Shared3_00b1fbf0;
-    rec.mpFn38     = (void*)&Simulator::ToXmlFloat;
-    rec.mFieldOfs  = 0x14;
-    g_t15b7dc0[6] = rec;
-
-    rec.mpName     = "mRouteLength";
-    rec.mHash      = 0x55555c7;
-    rec.mZero18    = 0;
-    rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row7_00572810;
-    rec.mpFn28     = (void*)&Row7_00ac88f0;
-    rec.mpFn2c     = (void*)&ParseFloat;
-    rec.mpFn30     = (void*)&FormatFloat;
-    rec.mpFn34     = (void*)&Shared3_00b1fbf0;
-    rec.mpFn38     = (void*)&Simulator::ToXmlFloat;
-    rec.mFieldOfs  = 0x24;
-    g_t15b7dc0[7] = rec;
+    SetUint32Row(row, "mPoliticalID1", 0x55271b4, offsetof(SP::cTradeRouteData, mPoliticalID1));
+    gTradeRouteSerializerList[0] = row;
+    SetUint32Row(row, "mPoliticalID2", 0x55271ba, offsetof(SP::cTradeRouteData, mPoliticalID2));
+    gTradeRouteSerializerList[1] = row;
+    SetUint32Row(row, "mStarID1", 0x55271c0, offsetof(SP::cTradeRouteData, mStarID1));
+    gTradeRouteSerializerList[2] = row;
+    SetUint32Row(row, "mStarID2", 0x55271c4, offsetof(SP::cTradeRouteData, mStarID2));
+    gTradeRouteSerializerList[3] = row;
+    SetUint32Row(row, "mTimeSinceLastUFOMS", 0x5540e28, offsetof(SP::cTradeRouteData, mTimeSinceLastUFOMS));
+    gTradeRouteSerializerList[4] = row;
+    SetUint32Row(row, "mTimeSinceLastSimMS", 0x5540e44, offsetof(SP::cTradeRouteData, mTimeSinceLastSimMS));
+    gTradeRouteSerializerList[5] = row;
+    SetFloatRow(row, "mTradeRouteProgress", 0x55271c7, offsetof(SP::cTradeRouteData, mTradeRouteProgress),
+                &Row6_00572810, &FUN_00ac88f0);
+    gTradeRouteSerializerList[6] = row;
+    SetFloatRow(row, "mRouteLength", 0x55555c7, offsetof(SP::cTradeRouteData, mRouteLength),
+                &Row7_00572810, &Row7_00ac88f0);
+    gTradeRouteSerializerList[7] = row;
 }
 
-bool cTradeRouteData_s01038410::Write(void* pStream)
-{
-    return ((cTradeRouteData*)this)->Write((cStreamHandle*)pStream);
-}
-
-bool cTradeRouteData_s01038410::Read(void* pStream)
-{
-    return ((cTradeRouteData*)this)->Read((cStreamHandle*)pStream);
-}
-
-// globals this file uses, with the values the game starts with
-float gCityRadius = 30.0f;  // 0x015b7d08
-cSerializerList gTradeRouteSerializerList;  // 0x015b7dc0
+float gDetectableRange = 30.0f;  // 0x015b7d08
+SP::cDataSerializerGeneric gTradeRouteSerializerList[8];  // 0x015b7dc0
+SP::cDataSerializerGeneric gTradeRouteManagerSerializerList[1];  // 0x015b7fe0

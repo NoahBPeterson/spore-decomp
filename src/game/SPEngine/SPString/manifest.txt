@@ -1,16 +1,18 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPString.cpp  ?SP_cString_SetColorLocalized@@YAX_N@Z  006b5030  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
-../src/game/SPEngine/SPString.cpp  _FUN_006b5040  006b5040  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ?SetColorLocalized@cString@SP@@SAX_N@Z  006b5030  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ?SetTextProperty@SP@@YAXIIPB_WAAUcTextProperty@1@@Z  006b5040  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??0cString@SP@@QAE@XZ  006b5060  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??4cString@SP@@QAEAAV01@ABV01@@Z  006b5430  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
-../src/game/SPEngine/SPString.cpp  _FUN_006b56d0  006b56d0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ?LoadFromTextProperty@SP@@YA_NABUcTextProperty@1@PAVcString@1@@Z  006b56d0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??0cString@SP@@QAE@ABV01@@Z  006b56f0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??1cString@SP@@QAE@XZ  006b5240  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??$uninitialized_copy_ptr@VcString@SP@@@eastl@@YAPAVcString@SP@@PAV12@00@Z  00aed430  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??AMapIDToString16@@QAEPAXABI@Z  0068d340  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
-../src/game/SPEngine/SPString.cpp  ?FUN_006b53a0@@YA?AUWideString_006b53a0@@_WABU1@@Z  006b53a0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ??H@YA?AUWideText@@_WABV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  006b53a0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ?LayoutYouTubeUploadButton@cSPPlayModeUI_s0063_7f80@SP@@QAEXXZ  00637f80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPString.cpp  ?FUN_006b50d0@@YAPAII@Z  006b50d0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
-../src/game/SPEngine/SPString.cpp  ?erase_key@HashMap@SP@@QAEIPAI@Z  006b5110  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ?find_placeholder@@YAPAV?$basic_string@_WVallocator@eastl@@@eastl@@I@Z  006b50d0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ?erase@MapIDToString16@@QAEIABI@Z  006b5110  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ?c_str@cString@SP@@QBEPB_WXZ  006b55c0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??0cString@SP@@QAE@IIPB_W@Z  006b5770  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ?alloc_placeholder@@YAIPB_W@Z  006b51a0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ?set_source_string@cString@SP@@QAEXPB_W_N@Z  006b5310  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include

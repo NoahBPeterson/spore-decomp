@@ -599,7 +599,7 @@ struct EmpireMap {
 struct TradeNode { char pad[0x24]; int idA; int idB; };
 struct TradeMgr {
   char pad[8]; int anchor; void* leftmost;
-  float SystemHasTradeRouteWithPlayer(uint32_t key, int avatar);   // 0x1037dd0
+  float GetPlayerProgressOnTradeRoute(uint32_t key, int avatar);   // 0x1037dd0
 };
 struct CStarManager {
   EmpireMap* FUN_00ba6430();         // 0xba6430
@@ -3242,7 +3242,7 @@ void cStarMap::FilterHelperEmpires(uint32_t filter)
         colorB = oldColor;
       }
       const uint32_t starKey = starA->key;
-      const float progress = trade->SystemHasTradeRouteWithPlayer(starKey, starA->GetAvatar());
+      const float progress = trade->GetPlayerProgressOnTradeRoute(starKey, starA->GetAvatar());
       if (progress > 0.0f) {
         if (progress >= 100.0f)
           AddObjectVisual(0, (cStarRecord*)starA, 0xce8e2034, 0, false, false);
