@@ -269,15 +269,17 @@ bool cSPUIAssetVerbs::IsVerb(int idx)
     return false;
 }
 
+// How the verbs are shown: the button that acts on its own, and which of the optional ones there are.
+struct SP::cSPUIAssetVerbs::UpdateInfo {
+    int mOnlyVerb;
+    bool mShowOthers, mCanEdit, mUnused;
+    int mIndex;
+    bool mCanPaintLike;
+};
+
 // @ 0x00656770
-void SP::cSPUIAssetVerbs::Update(unsigned int p)
+void SP::cSPUIAssetVerbs::Update(const UpdateInfo* p)
 {
-    struct UpdateInfo {
-        int id;
-        int pad1;
-        int pad2;
-        bool flag;
-    };
     const unsigned int* ids1 = (const unsigned int*)g_13ffc00;
     const unsigned int* ids2 = ids1 + 6;
     for (int i = 0; i < 6; ++i) {
@@ -285,7 +287,7 @@ void SP::cSPUIAssetVerbs::Update(unsigned int p)
         IWindow* w2 = mLayout->FindWindowByID(ids2[i], true);
         if (w1) w1->SetFlag(1, false);
         if (w2) {
-            if ((i == 5 && ((UpdateInfo*)p)->id != 0xad0e52) || (i == 3 && !((UpdateInfo*)p)->flag))
+            if ((i == 5 && p->mOnlyVerb != 0xad0e52) || (i == 3 && !p->mCanPaintLike))
                 w2->SetFlag(1, false);
             else
                 w2->SetFlag(1, true);
@@ -477,7 +479,7 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
     SetWindowAreaToParent_00806bf0((UIWindowInterface*)m30);
   }
   ((cSPUIAssetVerbs*)this)->UpdatePos(&s);
-  ((SP::cSPUIAssetVerbs*)this)->Update((unsigned int)&s);
+  ((SP::cSPUIAssetVerbs*)this)->Update((const SP::cSPUIAssetVerbs::UpdateInfo*)&s);
   if (m24 && m2c && s.f0) {
     m24->SetFlag(1, true);
     m2c->SetFlag(1, true);

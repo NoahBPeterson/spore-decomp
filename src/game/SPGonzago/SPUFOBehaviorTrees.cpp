@@ -1042,6 +1042,12 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
 }
 }  // namespace SP
 
+static __forceinline cSPVector3 FacingOffset(const cSPVector3& facing, float radius)
+{
+    const cSPVector3 offset = Scaled(facing, radius);
+    return cSPVector3(offset.x, offset.y, offset.z);
+}
+
 // @ 0x00dc2720
 namespace SP {
 bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00dc_2720* avatar, void* a3, int a4, int a5, UFO_FOLLOW_AVATAR_memory_block* mem, int a6, float dt)
@@ -1103,7 +1109,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
         mem->mState = 1;
         break;
     case 1:
-        Assign(target, Sum(Scaled(loco->GetFacing(), wanderRadius), loco->GetPosition()));
+        Assign(target, Sum(FacingOffset(loco->GetFacing(), wanderRadius), loco->GetPosition()));
         mem->mState = 2;
         break;
     case 2:

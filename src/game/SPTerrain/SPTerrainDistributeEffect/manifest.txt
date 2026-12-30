@@ -30,3 +30,4 @@
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?ActivateCell@cDistGrid@SP@@QAEXPAUcCell@2@HMMHII@Z  00f66560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?Init@cDistGrid@SP@@QAEXPAUcLevelInfo@2@H@Z  00f63eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?UpdateTypes@cDistGrid@SP@@QAEXXZ  00f65a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SetupEffect@cDistGrid@SP@@QAEXABUcCellEffectInfo@2@PAVcIVisualEffect_s@2@ABUcCell@2@HHHH@Z  00f64290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

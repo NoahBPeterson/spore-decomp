@@ -477,7 +477,10 @@ extern "C" GridRow* GetElem0066a800(int index) throw(...);                      
 IPropertyManager* PropertyManager();                 // 0x0067de30
 extern "C" void SetWindowAreaToParent_00806bf0(IWindow* w) throw(...);              // 0x00806bf0 (cdecl)
 struct cSPUIAssetGrid {
-    char pad00[0x18];
+    struct ScrollHandler { void* mpVTable; };       // the base class the scroll frame calls back
+    char pad00[0x08];
+    ScrollHandler mScrollHandler;                   // +0x08
+    char pad0c[0x0c];
     cSPUILayout_s0065_0630* mLayout;                           // +0x18
     AutoRefCount<IWindow> mWinParent;               // +0x1c
     AutoRefCount<IWindow> mWinRoot;                 // +0x20
@@ -3992,7 +3995,8 @@ void ReloadCallback(cSPUIAssetGrid* context, void* unused, bool bLoad)
 
     ScrollFrameVertical* sf = new ("UI/ScrollFrameVertical", 0, 0, 0, 0) ScrollFrameVertical();
     self->mScrollFrame = sf;
-    if (((SFV*)self->mScrollFrame.mpObject)->Create(0xaef7d6ba, false, (unsigned int)((char*)self + 8))) {
+    cSPUIAssetGrid::ScrollHandler* handler = self ? &self->mScrollHandler : 0;
+    if (((SFV*)self->mScrollFrame.mpObject)->Create(0xaef7d6ba, false, (unsigned int)handler)) {
         IWindow* host = ((IWindow*)((::cSPUILayout*)self->mLayout)->FindWindowByID(0x5460f69c, true));
         IWindow* scrollWin = self->mScrollFrame.mpObject->mpScrollWindow;
         IWindow* client = self->mScrollFrame.mpObject->mpClientParent;

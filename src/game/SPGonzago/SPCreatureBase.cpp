@@ -14579,6 +14579,18 @@ static __forceinline cSPVector3 Sum_00c17de0(const cSPVector3& a, const cSPVecto
 static __forceinline cSPVector3 Add_00c17de0(const cSPVector3& a, const cSPVector3& b) { RwVector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return cSPVector3(r.x, r.y, r.z); }
 static __forceinline bool IsDirection_00c17de0(const cSPVector3& v) { return rw::math::fpu::operator!=((const LookAtBase_00c17de0&)v, (const LookAtBase_00c17de0&)SP::kNoDirection); }
 
+static __forceinline cSPVector3 LookAhead(const cSPVector3& offset, const cSPVector3& position)
+{
+    RwVector3 point;
+    const float x = position.x + offset.x;
+    const float y = position.y + offset.y;
+    const float z = position.z + offset.z;
+    point.x = x;
+    point.y = y;
+    point.z = z;
+    return cSPVector3(point.x, point.y, point.z);
+}
+
 // @ 0x00c17de0
 // cSPCreatureBase::LookAtUpdate: chooses the point the creature looks at, then turns its head there.
 void LookAtCreature_00c17de0::LookAtUpdate(float blend)
@@ -14592,10 +14604,13 @@ void LookAtCreature_00c17de0::LookAtUpdate(float blend)
         LookAtNouns_00c17de0* const nouns = mpNouns;
         LookAtCreature_00c17de0* const other = nouns != 0 ? nouns->FindCreature(0xce9f6639) : 0;
         if (other != 0 && other->mpAnimatedCreature != 0) {
-            if (other->mbHasMouth)
-                ((CCB_s00c0_ce80*)this)->d200((int)other, ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(1, 0));
-            else
-                ((CCB_s00c0_ce80*)this)->d200((int)other, ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(2, 0));
+            if (other->mbHasMouth) {
+                const uint32_t index = ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(1, 0);
+                ((CCB_s00c0_ce80*)this)->d200((int)other, index);
+            } else {
+                const uint32_t index = ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(2, 0);
+                ((CCB_s00c0_ce80*)this)->d200((int)other, index);
+            }
         } else if (Spatial().IsFacing()) {
             if ((uint8_t)(mFlags >> 9) & 1) {
                 // the player's creature looks where it is going, or at the cursor
@@ -14603,7 +14618,7 @@ void LookAtCreature_00c17de0::LookAtUpdate(float blend)
                     ? LOOKAT_ONTO_SURFACE_00c17de0(Sum_00c17de0(Spatial().GetPosition(), Scale_00c17de0(Spatial().GetFacing(), 10.0f)))
                     : ((LookAtView_00c17de0*)SP::GameViewManager())->GetCursorPosition(1, SP::kNoDirection);
                 if (rw::math::fpu::operator==((const LookAtBase_00c17de0&)target, (const LookAtBase_00c17de0&)SP::kNoDirection))
-                    (LookAtBase_00c17de0&)target = LOOKAT_ONTO_SURFACE_00c17de0(Sum_00c17de0(Scale_00c17de0(Spatial().GetFacing(), 10.0f), Spatial().GetPosition()));
+                    (LookAtBase_00c17de0&)target = LOOKAT_ONTO_SURFACE_00c17de0(LookAhead(Scale_00c17de0(Spatial().GetFacing(), 10.0f), Spatial().GetPosition()));
             } else if (Spatial().IsMoving()) {
                 cAnimData* const goal = (cAnimData*)((::Spatial*)&mSpatial)->GetContext();
                 if (goal->mpTarget != 0)
@@ -14613,7 +14628,8 @@ void LookAtCreature_00c17de0::LookAtUpdate(float blend)
             }
         } else {
             ((CCB_s00c0_ce80*)this)->d240();
-            if (FUN_00ac80d0_00ac80d0((IObj*)this, 0x18eb45e)) {
+            IObj* const animal = FUN_00ac80d0_00ac80d0((IObj*)this, 0x18eb45e);
+            if (animal) {
                 if (cAnimData* context = ((cAnimationPlayer*)((char*)mpContext + 8))->Play(0x4000000, 0))
                     if (LookAtCreature_00c17de0* watched = (LookAtCreature_00c17de0*)WatchMemoryBlock((cStimulusContext*)context))
                         if (watched->mpAnimatedCreature)
@@ -14628,7 +14644,8 @@ void LookAtCreature_00c17de0::LookAtUpdate(float blend)
         if (!mbKeepLookAt) {
             const uint32_t noun = (uint32_t)((CCM*)this)->e040();
             cAnimData* const goal = (cAnimData*)((::Spatial*)&mSpatial)->GetContext();
-            if (((SP::cAnimatingCreature*)mpAnimatedCreature)->IsOrientIdleAnim(noun) && goal->mpTarget != 0) {
+            SP::cAnimatingCreature* const creature = (SP::cAnimatingCreature*)mpAnimatedCreature;
+            if (creature->IsOrientIdleAnim(noun) && goal->mpTarget != 0) {
                 SetGoal(goal);
                 return;
             }

@@ -2,6 +2,7 @@
 
 #include "game/types.h"
 #include "SP/Accessor.h"
+#include "SP/KeyModeMap.h"
 #include "SP/Audio/cMixMode.h"
 #include "SP/Audio/cMixModeManager.h"
 #include "EA/Allocator/ZoneObject.h"
@@ -124,30 +125,6 @@ public:
     uint32_t mField64;
     bool     mbFlag68;
 };
-
-struct KeyModePair {
-    uint32_t first;
-    uint32_t second;
-};
-
-struct KeyModeMap {
-    KeyModePair* mpBegin;
-    KeyModePair* mpEnd;
-    KeyModePair* mpCapacity;
-    uint32_t     mAlloc[2];
-    uint8_t      mbFlag14;
-    uint8_t      mReserved15[3];
-    uint32_t     mReserved18;
-    uint32_t     mReserved1c;
-
-    uint32_t* operator[](const uint32_t& nKey);
-    uint32_t& at(uint32_t nKey) { return *(*this)[nKey]; }
-    KeyModePair* find(const uint32_t& key) const;                            // 0x00ea9bb0
-    KeyModePair* end() const { return mpEnd; }
-};
-
-__declspec(noalias) KeyModePair* __cdecl LowerBound(KeyModePair* pFirst, KeyModePair* pLast,
-                                const uint32_t* pKey, uint8_t nFlag); // 0x005701b0
 
 namespace Audio {
 
@@ -494,18 +471,6 @@ void cMixModeManagerImpl::RegisterSound(uint32_t id)
     mSounds.insert(SoundPair(id, data), FalseTag());
 }
 }} // namespace SP::Audio
-
-// @ 0x00ea9bb0
-namespace SP {
-KeyModePair* KeyModeMap::find(const uint32_t& key) const
-{
-    KeyModePair* end = mpEnd;
-    KeyModePair* it = LowerBound(mpBegin, end, &key, mbFlag14);
-    if (it == end || key < it->first || it == it + 1)
-        it = end;
-    return it;
-}
-} // namespace SP
 
 // @ 0x00ea9c20
 namespace SP { namespace Audio {

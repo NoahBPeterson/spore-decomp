@@ -1,6 +1,0 @@
-# 0x00708f40: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsLightingManager.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?ApplyGlobalState@cLightingWorld_s0070_8f40@@QAEXPAX@Z 458
-swap ?ApplyGlobalState@cLightingWorld_s0070_8f40@@QAEXPAX@Z 466
-swap ?ApplyGlobalState@cLightingWorld_s0070_8f40@@QAEXPAX@Z 499
-swap ?ApplyGlobalState@cLightingWorld_s0070_8f40@@QAEXPAX@Z 507

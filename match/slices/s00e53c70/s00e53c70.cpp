@@ -267,7 +267,8 @@ void FUN_00e54270(char skipPreload) {
   key.b = 0x510a95b;
   key.c = 0x40464100;
   AssignAddRef(g_pCell->mLayout, new("Simulator/Cell/UI", 0, 0, 0, 0) UILayout());
-  g_pCell->mLayout->Init(&key, 1, 0x2edd95ca);
+  UILayout* layout = g_pCell->mLayout;
+  layout->Init(&key, 1, 0x2edd95ca);
 
   UIWindow* a = g_pCell->mLayout->FindWindowByID(0x5af4bf0, 1);
   UIWindow* b = g_pCell->mLayout->FindWindowByID(0x5af4af0, 1);
@@ -299,11 +300,13 @@ void FUN_00e54270(char skipPreload) {
   AssignAddRef(g_pCell->mOptions, new("Simulator/Cell/UI", 0, 0, 0, 0) UIOptions());
   g_pCell->mOptions->CreateDialog();
 
-  AssignRefCounted(g_pCell->mObj94, new("Simulator/Cell/UI", 0, 0, 0, 0) UIRefObj(g_pCell->mLayout, "\x02"));
+  AssignRefCounted(g_pCell->mObj94,
+    new("Simulator/Cell/UI", 0, 0, 0, 0) UIRefObj((layout = g_pCell->mLayout), "\x02"));
   UIRefObj* bar = g_pCell->mObj94;
   bar->Setup();
   g_pCell->mGrid.Init(0x38, 0x20);
-  g_pCell->mLayout->FindWindowByID(-1, 1)->ApplyStyle(gStyle15a8418);
+  layout = g_pCell->mLayout;
+  layout->FindWindowByID(-1, 1)->ApplyStyle(gStyle15a8418);
   g_pCell->mOptions->GetWindow()->ApplyStyle(gStyle15a8418);
 
   if (!g_pTestSystem || g_pTestSystem->mListHead == (char*)g_pTestSystem + 0x70 || !skipPreload) {
