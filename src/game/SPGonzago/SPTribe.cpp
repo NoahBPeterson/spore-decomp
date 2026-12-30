@@ -4528,7 +4528,6 @@ struct cGameData_s00c9_82a0 {                      // slice-local view: only +0x
 namespace SP {
 class cTribe_s00c9_82a0
 { public:
-    void UpdateToolPosition(int toolType);                     // 0x00c987b0
     void FindSpot(int spot, int index);                        // 0x00c98750
     void* ReserveToolSlot(int weight, int* outIndex, cGameData_s00c9_82a0* gameData);   // 0x00c986d0
     void GetToolPositionAndFacing(int type, Vec3* outPos, Vec3* outFacing);  // 0x00c905c0
@@ -9596,272 +9595,6 @@ void* SP::cTribe_s00c9_82a0::ReserveToolSlot(int weight, int* outIndex, cGameDat
     return circle->mPosition;
 }
 
-// ---- UpdateToolPosition (0x00c987b0): self-contained slice helpers ----
-extern "C" cReserveParams gReserveParams;                          // 0x01581208
-struct cPropertyValue_s00c987b0 {
-    char     pad0[0x12];
-    uint16_t mType;                     // +0x12
-};
-struct cPropertyHolder_s00c987b0 {
-    virtual void AddRef(); virtual void Release();          // +0x00 / +0x04
-    virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20();
-    virtual char GetProperty(unsigned key, void** out);     // +0x24
-};
-struct cPropertyManager_s00c987b0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28();
-    virtual char GetPropertyObject(unsigned keyA, unsigned keyB, void** out);  // +0x2c
-};
-struct cToolDef_s00c987b0 {
-    char pad0[0x3c];
-    int  mLayout;                       // +0x3c
-};
-extern "C" cToolDef_s00c987b0* __cdecl GetToolDef(int type);       // 0x00c9cec0
-struct cSlotRefNode_s00c987b0 {
-    int                    mIndex;     // +0x00
-    void*                  mpObject;   // +0x04
-    cSlotRefNode_s00c987b0* mpNext;    // +0x08
-};
-struct cSlotRefMap_s00c987b0 {
-    void*    mpPad00;                   // +0x00
-    void**   mpBuckets;                 // +0x04
-    unsigned mBucketCount;              // +0x08
-    char     mPad0C[0x1c - 0x0c];
-    void*    mpFreeList;                // +0x1c
-    char     mPad20[0x24 - 0x20];
-    void*    mpPoolBegin;               // +0x24
-    void*    mpPoolEnd;                 // +0x28
-    char     mPad2C[0x30 - 0x2c];
-    void*    mpPoolCap;                 // +0x30
-    char     mState[0x180 - 0x34];
-    void  Construct(const void* a, const void* b);   // 0x00d2d5c0
-    void** Find(int* key);                           // 0x00b76460
-    void  DestroyBuckets(void** buckets, unsigned count);  // 0x00a24480
-};
-
-// @ 0x00c987b0
-// Rebuild the action circle for `toolType` and refresh its entry in the reservation grid.
-void SP::cTribe_s00c9_82a0::UpdateToolPosition(int toolType)
-{
-    SP::cSpatialObject_s00c9_82a0* tool = (SP::cSpatialObject_s00c9_82a0*)((::cTribe*)this)->GetToolOfType(toolType);
-    if (toolType == 0xd && mpHut260 == 0)
-        return;
-    if (tool == 0 && toolType != 0xd && toolType != 0xc)
-        return;
-
-    int key = toolType;
-    SP::cActionCircle_s00c9_82a0* circle = (SP::cActionCircle_s00c9_82a0*)((::cActionCircleMap*)&mActionCircleMap)->FindOrAdd(&key);
-
-    // Snapshot every object the circle's slots currently hold so the rebuilt circle can
-    // get them back. The retail code keeps this in a scratch hash map; the observable
-    // effect is the AddRef/Release pairing plus the re-reserve below.
-    cSlotRefMap_s00c987b0 refs;
-    refs.Construct(&key, &key);
-
-    int slotCount = (int)(circle->mpSlotsEnd - circle->mpSlotsBegin);
-    for (int index = 0; index < slotCount; ++index) {
-        void* object = (circle->mpSlotsBegin + index)->GetObject();
-        if (object) {
-            void** value = refs.Find(&index);
-            void* old = *value;
-            if (object != old) {
-                static_cast<SP::cRefCounted*>(object)->AddRef();
-                *value = object;
-                if (old)
-                    static_cast<SP::cRefCounted*>(old)->Release();
-            }
-        }
-    }
-
-    switch (toolType) {
-    case 0xa: {
-        // The tool simply faces the hut: anchor it a fixed five units along the line.
-        const SP::Vec3* hut = mpHut368->mSpatial.GetPosition();
-        const SP::Vec3* toolPos = tool->mSpatial.GetPosition();
-        const void* id = (const void*)0xa;
-        mReservationGrid558.RemoveReservedByID(mReservationGrid558.GetReservedList(), id);
-        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(), toolPos, 5.0f, id);
-        float dx = hut->x - toolPos->x;
-        float dy = hut->y - toolPos->y;
-        float dz = hut->z - toolPos->z;
-        float dist = sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
-        float scale = 1.0f / dist;
-        mToolAnchor.x = toolPos->x + dx * scale * 5.0f;
-        mToolAnchor.y = toolPos->y + dy * scale * 5.0f;
-        mToolAnchor.z = toolPos->z + dz * scale * 5.0f;
-        break;
-    }
-    case 0xc: {
-        float radius = gReserveParams.GetRadius(mpProfile18CC);
-        float height = mpHut368->mSpatial.GetHeight();
-        SP::Vec3 scratch;
-        circle->SetAtCenter(mpHut368->mSpatial.GetPosition(), height + radius,
-                            mpHut368->mSpatial.GetFacing(&scratch), 0.0f);
-        circle->ConfigureSlots(radius, height,
-                               GetTutorialToolPrice((u32)gPropertyManager, 0x570b5bab, 8));
-        if (mpTool19C4) {
-            float toolHeight = mpTool19C4->mSpatial.GetHeight();
-            const SP::Vec3* toolPos = mpTool19C4->mSpatial.GetPosition();
-            float span = (toolHeight + radius) * (toolHeight + radius);
-            for (int index = 0; ; ++index) {
-                SP::cActionSlot* slot = circle->At(index);
-                if (!slot)
-                    break;
-                if (!slot->mbOccupied) {
-                    float dx = slot->mPlacement.x - toolPos->x;
-                    float dz = slot->mPlacement.z - toolPos->z;
-                    float dy = slot->mPlacement.y - toolPos->y;
-                    float dist2 = dx * dx + dz * dz + dy * dy;
-                    if (dist2 < span)
-                        slot->Reserve(mpTool19C4);
-                }
-            }
-        }
-        const void* id = (const void*)0xe;
-        mReservationGrid558.RemoveReservedByID(mReservationGrid558.GetReservedList(), id);
-        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(),
-                                        mpHut368->mSpatial.GetPosition(),
-                                        height + 2.0f * radius, id);
-        break;
-    }
-    case 0xd: {
-        float radius = gReserveParams.GetRadius(mpProfile18CC);
-        float height = mpHut260->mSpatial.GetHeight() + 0.4f;
-        if (mpTotem19D0) {
-            height = mpTotem19D0->mSpatial.GetHeight() + 0.4f;
-            cPropertyHolder_s00c987b0* holder = 0;
-            cPropertyManager_s00c987b0* manager = (cPropertyManager_s00c987b0*)::SP::PropertyManager();
-            if (holder) {
-                holder = 0;
-                holder->Release();
-            }
-            if (manager->GetPropertyObject(0x93256b8, 0xf37c24e6, (void**)&holder)) {
-                if (holder) {
-                    void* property = 0;
-                    if (holder->GetProperty(0x579ef6c, &property)) {
-                        cPropertyValue_s00c987b0* value = static_cast<cPropertyValue_s00c987b0*>(property);
-                        if (value->mType == 0xd)
-                            height = 0.4f + *((const EA::Variant*)value)->GetFloat();
-                    }
-                }
-            }
-            if (holder)
-                holder->Release();
-        }
-        const SP::Vec3* hutPos = mpHut260->mSpatial.GetPosition();
-        float slotSpan = 2.0f * radius;
-        float reservedSpan = slotSpan + height;
-        const SP::Vec3* center = mpTotem19D0 ? mpTotem19D0->mSpatial.GetPosition() : hutPos;
-        SP::Vec3 scratch;
-        const SP::Vec3* hutFacing = mpHut260->mSpatial.GetFacing(&scratch);
-        SP::Vec3 negFacing;
-        negFacing.x = -hutFacing->x;
-        negFacing.y = -hutFacing->y;
-        negFacing.z = -hutFacing->z;
-        circle->SetAtCenter(center, height + radius, &negFacing, 0.0f);
-        circle->ConfigureSlots(radius, height, 0);
-        if (mpTotem19D0) {
-            for (int index = 0; ; ++index) {
-                SP::cActionSlot* slot = circle->At(index);
-                if (!slot)
-                    break;
-                if (slot->GetObject() == mpHut260)
-                    slot->Clear();
-                if (!slot->mbOccupied) {
-                    float dx = slot->mPlacement.x - hutPos->x;
-                    float dz = slot->mPlacement.z - hutPos->z;
-                    float dy = slot->mPlacement.y - hutPos->y;
-                    float dot = dx * negFacing.x + dz * negFacing.z + dy * negFacing.y;
-                    if (!(dot > 0.0f)) {
-                        float dist2 = dx * dx + dz * dz + dy * dy;
-                        if (dist2 < slotSpan)
-                            slot->Reserve(mpHut260);
-                    }
-                }
-            }
-        }
-        const void* id = (const void*)0xd;
-        mReservationGrid558.RemoveReservedByID(mReservationGrid558.GetReservedList(), id);
-        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(), hutPos,
-                                        reservedSpan, id);
-        SP::Vec3 toolPos;
-        SP::Vec3 toolFacing;
-        GetToolPositionAndFacing(0xd, &toolPos, &toolFacing);
-        const SP::Vec3* anchor = mpHut260->mSpatial.GetPosition();
-        float dx = toolPos.x - anchor->x;
-        float dy = toolPos.y - anchor->y;
-        float dz = toolPos.z - anchor->z;
-        float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-        float span = slotSpan + dist * 0.5f;
-        float scale = 1.0f / (dist + 1.52587890625e-05f);
-        SP::Vec3 anchorPos;
-        anchorPos.x = anchor->x + dx * scale * span;
-        anchorPos.y = anchor->y + dy * scale * span;
-        anchorPos.z = anchor->z + dz * scale * span;
-        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(), &anchorPos,
-                                        span, id);
-        break;
-    }
-    default: {
-        cToolDef_s00c987b0* def = GetToolDef(toolType);
-        float radius = gReserveParams.GetRadius(mpProfile18CC);
-        float height = tool->mSpatial.GetHeight();
-        SP::Vec3 scratch;
-        circle->SetAtCenter(tool->mSpatial.GetPosition(), radius + height,
-                            tool->mSpatial.GetFacing(&scratch), 0.0f);
-        circle->ConfigureSlots(radius, height, def->mLayout);
-        const void* id = (const void*)toolType;
-        mReservationGrid558.RemoveReservedByID(mReservationGrid558.GetReservedList(), id);
-        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(),
-                                        tool->mSpatial.GetPosition(),
-                                        2.0f * radius + height, id);
-        break;
-    }
-    }
-
-    // Walk the scratch map (bucket chains, then next non-empty bucket) and give each held
-    // object back to the rebuilt circle before the map itself drops its references.
-    void** buckets = refs.mpBuckets;
-    cSlotRefNode_s00c987b0* node = reinterpret_cast<cSlotRefNode_s00c987b0*>(buckets[0]);
-    void** bucket = buckets;
-    if (!node) {
-        bucket = buckets + 1;
-        while (*bucket == 0)
-            ++bucket;
-        node = reinterpret_cast<cSlotRefNode_s00c987b0*>(*bucket);
-    }
-    cSlotRefNode_s00c987b0* end = reinterpret_cast<cSlotRefNode_s00c987b0*>(buckets[refs.mBucketCount]);
-    while (node != end) {
-        SP::cActionSlot* slot = circle->At(node->mIndex);
-        if (slot)
-            slot->Reserve(node->mpObject);
-        node = node->mpNext;
-        if (!node) {
-            do {
-                node = reinterpret_cast<cSlotRefNode_s00c987b0*>(bucket[1]);
-                ++bucket;
-            } while (!node);
-        }
-    }
-    refs.DestroyBuckets(buckets, refs.mBucketCount);
-    unsigned bucketCount = refs.mBucketCount;
-    refs.mBucketCount = 0;
-    if (bucketCount > 1) {
-        void* block = buckets;
-        if (block != refs.mpPoolCap) {
-            if ((uintptr_t)block < (uintptr_t)refs.mpPoolBegin ||
-                (uintptr_t)block >= (uintptr_t)refs.mpPoolEnd) {
-                operator delete[](block);
-            } else {
-                *reinterpret_cast<void**>(block) = refs.mpFreeList;
-            }
-        }
-    }
-}
-
 extern "C" TribeToolRef* __cdecl FUN_00c943f0(TribeToolRef* a, TribeToolRef* b, TribeToolRef* c);  // 0x00c943f0
 extern "C" void __cdecl FUN_00c95ab0(TribeToolRef* a, TribeToolRef* b, TribeToolRef* c);           // 0x00c95ab0
 
@@ -9899,7 +9632,7 @@ bool __thiscall cTribe_s00c9_9140::SetupTotemPole()
     return false;
 }
 
-__forceinline void cTribe_s00c9_9140::FinishTask(int task) { ((SP::cTribe_s00c9_82a0*)this)->UpdateToolPosition(task); }
+__forceinline void cTribe_s00c9_9140::FinishTask(int task) { ((SP::cTribe*)this)->UpdateToolPosition((SP::eTribeToolType)task); }
 
 struct R_s00c993f0 {
     static unsigned char g_013ebb38[];
@@ -10424,7 +10157,7 @@ void cTribeSpawnPart_s00c9_a8b0::Activate()
     ((cTribe_s00c9_9140*)tribe)->ReserveToolsSlots(false);
 
     mDirection = ((cPlanetModel_s9a8b0*)SP::PlanetModel())->FUN_00b815a0(mDirection);
-    ((SP::cTribe_s00c9_82a0*)tribe)->UpdateToolPosition(13);
+    ((SP::cTribe*)tribe)->UpdateToolPosition(SP::kMaxTribeTools);
 
     if (mpTarget && mpAspect) {
         mpAspect->mAspect.Refresh();
@@ -11030,7 +10763,7 @@ void SP::cTribe::HotSpotsUpdate(float dt)
 void SP::cTribe_s00c9_afb0::HandleEvent(void* a)
 {
     func54h(a);
-    ((SP::cTribe_s00c9_82a0*)mpTribeD8)->UpdateToolPosition(0xd);
+    ((SP::cTribe*)mpTribeD8)->UpdateToolPosition(SP::kMaxTribeTools);
 }
 
 // Declarations the functions below use (from _at_00c90000.cpp).
@@ -11164,7 +10897,7 @@ void cSpatialObject_s00c9_afb0::OnExtentsChanged(void* a, float b)
     RefCounted* outer = (RefCounted*)((char*)this - 0x34);
     void* r = outer->v58();
     if (r)
-        ((SP::cTribe_s00c9_82a0*)r)->UpdateToolPosition(0xc);
+        ((SP::cTribe*)r)->UpdateToolPosition(SP::kTribeToolDefense);
 }
 
 namespace Simulator {

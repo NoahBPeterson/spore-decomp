@@ -347,7 +347,7 @@ bool FUN_4a2060(Block2*);  // 0x004a2060
 bool IsKeyDown(unsigned int, unsigned int);  // 0x008d3200
 struct EditorVec3;
 struct EditorPlane;
-bool IntersectRayPlane(EditorVec3 const*, EditorVec3 const*, EditorPlane const*, float*);  // 0x0044e640
+__declspec(noalias) bool IntersectRayPlane(EditorVec3 const*, EditorVec3 const*, EditorPlane const*, float*);  // 0x0044e640
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace SP { struct cSPEditorBlock_s004a_5970; }
 namespace SP { namespace EditorUtils { SP::cSPEditorBlock_s004a_5970* GetRootBlock(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5db0
@@ -1453,7 +1453,7 @@ struct ResourceKey {
     uint32_t groupID;
     ResourceKey() : instanceID(0), typeID(0), groupID(0) {}
 };
-// 0x0057af00 and 0x00591fa0 have gotos, so their text stays as on main, with these names:
+// 0x0057af00 has gotos, so its text stays as on main; it and 0x00591fa0 use these names:
 typedef Vector3 Vector3_s0057_af00;
 typedef Vector3 Vector3_s0059_1fa0;
 typedef ResourceKey ResourceKey_s0059_1fa0;
@@ -8007,9 +8007,9 @@ namespace EA {
 template <class T> struct AutoRefCount_s0059_1fa0 {
     T* mpObject;
     AutoRefCount_s0059_1fa0() : mpObject(0) {}
-    AutoRefCount_s0059_1fa0(T* p);                                     // 0x0061df40 / 0x00572660 (out of line)
+    __declspec(noalias) AutoRefCount_s0059_1fa0(T* p);                                     // 0x0061df40 / 0x00572660 (out of line)
     ~AutoRefCount_s0059_1fa0() { if (mpObject) mpObject->Release(); }
-    AutoRefCount_s0059_1fa0& operator=(T* p);                          // 0x00572620 (out of line)
+    __declspec(noalias) AutoRefCount_s0059_1fa0& operator=(T* p);                          // 0x00572620 (out of line)
     __forceinline T** AsPPTypeParam() { return (T**)((::AutoRefCount*)this)->AsPPTypeParam(); }                                    // 0x00a16f40
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
@@ -8027,7 +8027,7 @@ using EA::AutoRefCount_s0059_1fa0;
 namespace SP {
 class cString_s0059_1fa0 {
 public:
-    uint32_t mData[8];
+    uint32_t mData[5];
     cString_s0059_1fa0(uint32_t tableID, int instanceID, const wchar_t* defaultText);   // 0x006b5770
     ~cString_s0059_1fa0();                                                             // 0x006b5240
     const wchar_t* GetText();                                              // 0x006b55c0
@@ -8040,10 +8040,11 @@ namespace SP {
 __forceinline bool GetPropertyAsKeyInstance(cPropertyList_s0059_1fa0* prop, uint32_t id, uint32_t* out) { return ::SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)prop, id, out); }   // 0x006a12a0
 }
 namespace SP {
-bool GetFloatProperty(cPropertyList_s0059_1fa0* prop, uint32_t id, float* out);              // 0x0040cf10
+__declspec(noalias) bool GetFloatProperty(cPropertyList_s0059_1fa0* prop, uint32_t id, float* out);              // 0x0040cf10
 }
 namespace SP {
 struct cFlagTable {
+    __forceinline bool GetFlag(int index) const { return mpFlags[index] != 0; }
     uint32_t pad0[0x38 / 4];
     uint32_t mCount;          // +0x38
     int* mpFlags;             // +0x3c
@@ -8180,6 +8181,7 @@ public:
 namespace SP {
 class cEditorResource_s0059_1fa0 : public Resource_s0059_1fa0 {
 public:
+    __forceinline uint32_t GetTypeID() const { return mTypeID; }
     uint32_t pad4[(0x18 - 4) / 4];
     uint32_t mTypeID;                                       // +0x18
     __forceinline void GetRequiredValidity(Flags128* out, Flags128 available, bool b) { ((::PartObj*)this)->CalculateValidity(out, *(::Bits128*)&available, b); }   // 0x004bac30
@@ -8216,13 +8218,30 @@ public:
 };
 }
 namespace SP {
+// The vector type HandleMessage (0x00591fa0) computes with: assigning a result copies it field by field.
+typedef rw::math::fpu::Vector3Template<float, 0> EditorPointBase;
+struct EditorPoint : EditorPointBase {
+    EditorPoint() {}
+    EditorPoint(float px, float py, float pz) { x = px; y = py; z = pz; }
+    EditorPoint(const EditorPointBase& v) { x = v.x; y = v.y; z = v.z; }
+    EditorPoint(const EditorPoint& v) { x = v.x; y = v.y; z = v.z; }
+    EditorPoint& operator=(const EditorPointBase& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+__forceinline EditorPointBase operator+(const EditorPointBase& a, const EditorPointBase& b) { const EditorPoint r(a.x + b.x, a.y + b.y, a.z + b.z); return r; }
+__forceinline EditorPointBase operator-(const EditorPointBase& a, const EditorPointBase& b) { EditorPoint r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+__forceinline EditorPointBase operator-(const EditorPointBase& v) { return EditorPoint(-v.x, -v.y, -v.z); }
+__forceinline EditorPointBase operator*(const EditorPointBase& v, float scale) { return EditorPoint(v.x * scale, v.y * scale, v.z * scale); }
+__forceinline float DotProduct(const EditorPointBase& a, const EditorPointBase& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline float LengthOf(const EditorPointBase& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+}
+namespace SP {
 class cSPEditorBlock_s0059_1fa0 {
 public:
     virtual void v00(); virtual void v04();
     virtual void Release();                                 // +0x08
     uint32_t pad4[(0x144 - 4) / 4];
     Vector3 mPosition;                                      // +0x144
-    BoundingBox_s0059_1fa0* GetBBox(BoundingBox_s0059_1fa0* out, int a, int b, int c);   // 0x0044ae00
+    __forceinline EditorPoint GetPosition() const { return (const EditorPoint&)mPosition; }
 };
 }
 namespace SP {
@@ -8249,6 +8268,15 @@ public:
 namespace SP {
 class cSPEditorUI_s0059_1fa0 {
 public:
+    __forceinline IWindow_s0059_1fa0* GetRootWindow() { return FindWindowByID(0xffffffff); }
+    __forceinline void ShowMessage(const wchar_t* text) { ((SP::cSPEditorUI_s005d_bd20*)this)->ShowGeneralMessage(text); }
+    __forceinline void UpdateSaveability() { ((SP::cSPEditorUI_s005d_cd80*)this)->UpdateUIBasedOnModelSaveability(); }
+    __forceinline void SelectKeyA() { ((SP::cSPEditorUI_s005d_bd20*)this)->SelectKeyA(); }
+    __forceinline void SelectKeyB() { ((SP::cSPEditorUI_s005d_bd20*)this)->SelectKeyB(); }
+    __forceinline bool IsPartsPaletteActive() { return ((cSPEditorUI_s005d_c2e0*)this)->IsPartsPaletteActive(); }
+    __forceinline bool IsPaintPaletteActive() { return ((cSPEditorUI_s005d_c2f0*)this)->IsPaintPaletteActive(); }
+    __forceinline bool IsActive() { return ((cPaletteUI_s005d_c450*)this)->IsActive(); }
+    __forceinline void RefreshMode() { ((EditorUI*)this)->FUN_005de9e0(); }
     __forceinline IWindow_s0059_1fa0* FindWindowByID(uint32_t id);                   // 0x005dc310
     __forceinline void ShowGeneralMessage(const wchar_t* text);           // 0x005dc460
     void HandleFileDrop(ResourceKey key);                   // 0x005df8f0
@@ -8263,25 +8291,29 @@ __forceinline void SP::cSPEditorUI_s0059_1fa0::ShowGeneralMessage(const wchar_t*
 __forceinline SP::IWindow_s0059_1fa0* SP::cSPEditorUI_s0059_1fa0::FindWindowByID(uint32_t id) { return (IWindow_s0059_1fa0*)((SP::cSPEditorUI_s005d_cd80*)this)->SP::cSPEditorUI_s005d_cd80::FindWindowByID(id); }
 namespace SP {
 struct cPaletteCategory_s0059_1fa0 {
+    __forceinline uint32_t GetID() const { return mCategoryID; }
     uint32_t pad0[0x74 / 4];
     uint32_t mCategoryID;                                   // +0x74
 };
 }
 namespace SP {
 struct cPaletteCategoryUI {
+    __forceinline cPaletteCategory_s0059_1fa0* GetCategory() const { return mpCategory; }
     uint32_t pad0[0x6c / 4];
     cPaletteCategory_s0059_1fa0* mpCategory;                           // +0x6c
 };
 }
 namespace SP {
 struct cCategoryInfo {
+    __forceinline uint32_t GetPropID() const { return mPropID; }
     uint32_t mPropID;
-    uint32_t mData[7];
+    uint32_t mData[6];
 };
 }
 namespace SP {
 class PaletteCtrl {
 public:
+    __forceinline void SelectCategory(int index) { ((SP::cSPPaletteUI_s005c_b060*)this)->SetCurrentCategoryIndex(index); }
     uint32_t pad0[0x34 / 4];
     cPaletteCategoryUI** mCategoriesBegin;                  // +0x34
     cPaletteCategoryUI** mCategoriesEnd;                    // +0x38
@@ -8296,6 +8328,7 @@ __forceinline bool SP::PaletteCtrl::IsPaintByNumber() { return ((SP::cSPPaletteU
 namespace SP {
 class cDetachedRollover {
 public:
+    __forceinline void SetPositionAndOffset(float x, float y, float offsetX, float offsetY) { ((::cSPUIPropertyLayout*)this)->SetPositionAndOffset(x, y, offsetX, offsetY); }
     void HideWin();                                         // 0x005cc0e0
     void Show(const wchar_t* text, int value, bool canAfford);   // 0x005cc120
 };
@@ -8306,6 +8339,8 @@ void WorldToScreen(const Vector3* pos, float* x, float* y);    // 0x004a3760
 namespace SP {
 class cSPPlayMode_s0059_1fa0 {
 public:
+    __forceinline cSPEditorUI_s0059_1fa0* GetUI() const { return mpUI; }
+    __forceinline int FindBabyAnimSlot(uint32_t creatureID) { return ((SP::cSPPlayMode_s0062_7d50*)this)->FindBabyAnimSlot(creatureID); }
     uint32_t pad0[0xc / 4];
     cSPEditorUI_s0059_1fa0* mpUI;                                      // +0x0c
     int GetCurrentBabyIndex();                              // 0x00628500
@@ -8336,6 +8371,7 @@ public:
 namespace SP {
 class cAbility {
 public:
+    __forceinline uint32_t GetAnimationID() const { return mAnimationID; }
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual eastl::wstring_s0059_1fa0 GetName(int index);              // +0x20
@@ -8348,6 +8384,8 @@ namespace SP {
 namespace SP {
 class cEditorLaunchData_s0059_1fa0 {
 public:
+    __forceinline const ResourceKey& GetKey() const { return mKey; }
+    __forceinline bool HasBrain() const { return mbHasBrain; }
     virtual void AddRef();
     virtual void Release();
     uint32_t pad4[(0x10 - 4) / 4];
@@ -8394,8 +8432,10 @@ struct XformMsg {
     float mScale;                                           // +0x10
     float mRotation[9];
     XformMsg();                                             // 0x00434040
-    void SetPosition(const Vector3& v) { mFlags |= 4; mChangeCount++; mPosition = v; }
-    void SetScale(float s) { mChangeCount++; mScale = s; }
+};
+struct cEffectTransform : XformMsg {
+    void SetPosition(const Vector3& v) { mPosition = v; mFlags |= 4; mChangeCount++; }
+    void SetScale(float s) { mScale = s; mChangeCount++; }
 };
 }
 namespace SP {
@@ -8472,7 +8512,7 @@ namespace SP {
 inline void UpdateModelValidity(uint32_t value, Flags128* validity) { FUN_004edf40((int)value, (int)validity); }   // 0x004edf40
 }
 namespace SP {
-class cBakeManager_s0059_1fa0 { };   // 0x005d60c0
+class cBakeManager_s0059_1fa0 { public: __forceinline void Invalidate(uint32_t value) { ((cBakeManager_s005d_60c0*)this)->Invalidate((wchar_t const*)value); } };   // 0x005d60c0
 }
 namespace SP {
 cBakeManager_s0059_1fa0* gBakeManager = 0;                          // 0x015eebec
@@ -8532,6 +8572,12 @@ struct cEditorModelMessage {
 };
 }
 namespace SP {
+struct BabyList {
+    cAnimatedBaby_s0059_1fa0* mpBegin;
+    cAnimatedBaby_s0059_1fa0* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    cAnimatedBaby_s0059_1fa0& operator[](uint32_t i) { return mpBegin[i]; }
+};
 class cAppModeEditorBase_s0059_1fa0 : public cIAppMode_s0059_1fa0, public cILayer_s0059_1fa0, public cIHintProcessor,
                            public cISPEditorNameProvider_s0059_1fa0, public EA::Messaging::IHandlerRC_s0059_1fa0,
                            public EA::RefCountVTemplate_s0059_1fa0<int> {
@@ -8543,10 +8589,10 @@ public:
     uint32_t pad30[(0x48 - 0x30) / 4];
     Flags128 mModelValidity;                                // +0x48
     uint32_t pad58[(0x78 - 0x58) / 4];
-    cSPEditorUI_s0059_1fa0* mUI;                                       // +0x78
-    cSPPlayMode_s0059_1fa0* mPlayMode;                                 // +0x7c
+    EA::AutoRefCount<cSPEditorUI_s0059_1fa0> mUI;                                       // +0x78
+    EA::AutoRefCount<cSPPlayMode_s0059_1fa0> mPlayMode;                                 // +0x7c
     uint32_t pad80[(0x98 - 0x80) / 4];
-    cSPEditorModel_s0059_1fa0* mEditorModel;                           // +0x98
+    EA::AutoRefCount<cSPEditorModel_s0059_1fa0> mEditorModel;                           // +0x98
     uint32_t pad9c[(0xcc - 0x9c) / 4];
     cSPEditorBlock_s0059_1fa0* mRolloverBlock;                         // +0xcc
     EA::AutoRefCount<cSPEditorBlock_s0059_1fa0> mpMovingPart;          // +0xd0
@@ -8554,8 +8600,8 @@ public:
     uint32_t padd8;
     AutoRefCount_s0059_1fa0<cSPEditorBlock_s0059_1fa0> mToBeSelectedBlock;        // +0xdc
     uint32_t pade0[(0x150 - 0xe0) / 4];
-    cSPEditorSkinManager_s0059_1fa0* mSkinManager;                     // +0x150
-    cSPEditorSkinManager_s0059_1fa0* mSaveSkinManager;                 // +0x154
+    EA::AutoRefCount<cSPEditorSkinManager_s0059_1fa0> mSkinManager;                     // +0x150
+    EA::AutoRefCount<cSPEditorSkinManager_s0059_1fa0> mSaveSkinManager;                 // +0x154
     uint32_t pad158[(0x1a0 - 0x158) / 4];
     int mTransitionAnimation;                               // +0x1a0
     uint32_t pad1a4;
@@ -8567,7 +8613,7 @@ public:
     wchar_t mCurrencyChar;                                  // +0x20c
     uint16_t pad20e;
     uint32_t pad210[(0x2a0 - 0x210) / 4];
-    cSPEditorPaintTheme_s0059_1fa0* mCurrentPaintTheme;                // +0x2a0
+    EA::AutoRefCount<cSPEditorPaintTheme_s0059_1fa0> mCurrentPaintTheme;                // +0x2a0
     void* mVerbIconTray;                                    // +0x2a4
     uint32_t mSaveExtension;                                // +0x2a8
     uint32_t mSaveDirectory;                                // +0x2ac
@@ -8595,17 +8641,17 @@ public:
     bool mbShowModelSaved;                                  // +0x399
     uint8_t pad39a[2];
     uint32_t pad39c[(0x3bc - 0x39c) / 4];
-    PaletteCtrl* mpPartsPaletteUI;                         // +0x3bc
+    EA::AutoRefCount<PaletteCtrl> mpPartsPaletteUI;                         // +0x3bc
     SP::cSPPalette* mpPartsPalette;                        // +0x3c0
-    PaletteCtrl* mpPaintPaletteUI;                         // +0x3c4
+    EA::AutoRefCount<PaletteCtrl> mpPaintPaletteUI;                         // +0x3c4
     uint32_t pad3c8[(0x430 - 0x3c8) / 4];
     bool mbNeedsBudgetUpdate;                               // +0x430
     uint8_t pad431[3];
-    IEditorLimits* mpEditorLimits;                          // +0x434
+    EA::AutoRefCount<IEditorLimits> mpEditorLimits;                          // +0x434
     uint32_t pad438[2];
     uint64_t mnModelStartTime;                              // +0x440
     uint32_t pad448[(0x4a0 - 0x448) / 4];
-    cDetachedRollover* mReplaceBlockRollover;               // +0x4a0
+    EA::AutoRefCount<cDetachedRollover> mReplaceBlockRollover;               // +0x4a0
     uint32_t pad4a4[(0x4b0 - 0x4a4) / 4];
     bool mbIsCreatureModel;                                 // +0x4b0
     bool pad4b1;
@@ -8620,6 +8666,41 @@ public:
 
     virtual bool HandleMessage(uint32_t messageID, void* pMessage);   // 0x00591fa0
 
+    __forceinline cPropertyList_s0059_1fa0* GetConfigProperties() const { return mCurrentConfigProperties; }
+    __forceinline IEditorLimits* GetEditorLimits() const { return mpEditorLimits; }
+    __forceinline PaletteCtrl* GetPartsPaletteUI() const { return mpPartsPaletteUI; }
+    __forceinline PaletteCtrl* GetPaintPaletteUI() const { return mpPaintPaletteUI; }
+    __forceinline cSPEditorPaintTheme_s0059_1fa0* GetPaintTheme() const { return mCurrentPaintTheme; }
+    __forceinline cDetachedRollover* GetReplaceBlockRollover() const { return mReplaceBlockRollover; }
+    __forceinline cSPEditorSkinManager_s0059_1fa0* GetSkinManager() const { return mSkinManager; }
+    __forceinline bool IsActive() const { return mIsActive; }
+    __forceinline cEditorLaunchData_s0059_1fa0* GetLaunchData() const { return mLaunchData; }
+    __forceinline uint32_t GetSaveExtension() const { return mSaveExtension; }
+    __forceinline uint32_t GetSaveDirectory() const { return mSaveDirectory; }
+    __forceinline wchar_t GetCurrencyChar() const { return mCurrencyChar; }
+    __forceinline cSPEditorModel_s0059_1fa0* GetEditorModel() const { return mEditorModel; }
+    __forceinline cSPPlayMode_s0059_1fa0* GetPlayMode() const { return mPlayMode; }
+    __forceinline uint32_t GetBrainLevel() const { return mBrainLevel; }
+    __forceinline cSPEditorUI_s0059_1fa0* GetUI() const { return mUI; }
+    __forceinline BabyList& GetAnimatedBabies() { return *(BabyList*)&mAnimatedBabiesBegin; }
+    __forceinline bool IsEditorModel(const cSPEditorModel_s0059_1fa0* model) const { return model == mEditorModel; }
+    __forceinline bool IsRolloverBlock(const cSPEditorBlock_s0059_1fa0* block) const { return block == mRolloverBlock; }
+    __forceinline bool IsToBeSelectedBlock(const cSPEditorBlock_s0059_1fa0* block) const { return block == mToBeSelectedBlock; }
+    __forceinline bool IsSelectedBlock(const cSPEditorBlock_s0059_1fa0* block) const { return block == mSelectedBlock; }
+    __forceinline bool IsEditing(int mode) const { return mMode == mode; }
+    __forceinline bool IsSaving() const { return mSaveState != 0 && mSaveState != 6; }
+    __forceinline bool IsTransitioning() const { return mTransitionState == 1; }
+    __forceinline void SetModelChanged(bool changed) { mbModelChanged = changed; }
+    __forceinline void SetModelPainted(bool painted) { mbModelPainted = painted; }
+    __forceinline void SetPendingSaveAction(int action) { mPendingSaveAction = action; }
+    __forceinline void ShowBudgetWindows(bool show) { ((SP::LaunchModeOps*)this)->ShowBudgetWindows(show); }
+    __forceinline void ExitEditorUI() { ((SP::LaunchModeOps*)this)->ExitEditorUI(); }
+    __forceinline void RefreshBlockTray() { ((SP::cAppModeEditorBase_s0057_bfb0*)this)->RefreshBlockTray(); }
+    __forceinline void ResetUndoList() { ((SP::cAppModeEditorBase_s0058_5d40*)this)->InitializeUndoList(); }
+    __forceinline void AddModelToUndoList(bool painted, SP::cStateRef_s0058_5d40* state) { ((SP::cAppModeEditorBase_s0058_5d40*)this)->AddModelToUndoList(painted, state); }
+    __forceinline void SelectBlock(cSPEditorBlock_s0059_1fa0* block, bool notify) { ((cEditorBase*)this)->SetSelectedBlock((::EditorBlock*)block, notify); }
+    __forceinline bool CanUseModel(cEditorResource_s0059_1fa0* res) { return ((cEditor*)this)->CanUseModel((ResourceKeyRec const*)res); }
+    __forceinline void SetValidityFlags(const ::eastl::bitset<128>& set, const ::eastl::bitset<128>& mask) { ((cAppModeEditorBase_s0057_9e20*)this)->HandleRects(set, mask); }
     __forceinline void SaveStateChanged(void* msg, bool b);               // 0x0057c530
     __forceinline void SetCurrentConfig(uint32_t config, ResourceKey key);   // 0x00579720
     void SwitchConfigFromMessage(uint32_t configID);        // 0x00589ce0
@@ -8661,52 +8742,56 @@ namespace SP {
 struct MsgBoolOut { uint32_t pad0[2]; bool* mpResult; };
 }
 namespace SP {
-struct MsgConfig { uint32_t pad0[2]; uint32_t mConfigID; };
+struct MsgConfig { uint32_t pad0[2]; uint32_t mConfigID; __forceinline uint32_t GetConfigID() const { return mConfigID; } };
 }
 namespace SP {
-struct MsgReplaceRollover { uint32_t pad0[2]; cSPEditorBlock_s0059_1fa0* mpBlock; uint32_t padc; float mCost; };
+struct MsgReplaceRollover { uint32_t pad0[2]; cSPEditorBlock_s0059_1fa0* mpBlock; uint32_t padc; float mCost; __forceinline float GetCost() const { return mCost; } __forceinline cSPEditorBlock_s0059_1fa0* GetBlock() const { return mpBlock; } };
 }
 namespace SP {
-struct MsgFileDrop { ResourceKey** mppKey; };
+struct MsgFileDrop { ResourceKey** mppKey; __forceinline ResourceKey** GetKeyPointer() const { return mppKey; } };
 }
 namespace SP {
-struct MsgAbility { cAbility* mpAbility; uint32_t pad4; void* mpSource; };
+struct MsgAbility { cAbility* mpAbility; uint32_t pad4; void* mpSource; __forceinline cAbility* GetAbility() const { return mpAbility; } __forceinline void* GetSource() const { return mpSource; } };
 }
 namespace SP {
-struct MsgCategory { uint32_t pad0[2]; uint32_t mCategoryID; };
+struct MsgCategory { uint32_t pad0[2]; uint32_t mCategoryID; __forceinline uint32_t GetCategoryID() const { return mCategoryID; } };
 }
 namespace SP {
 struct MsgInt8 { uint32_t pad0[2]; uint32_t mValue; };
 }
 namespace SP {
-struct MsgNameEdit { bool mbShow; ResourceKey mKey; };
+struct MsgNameEdit { bool mbShow; ResourceKey mKey; __forceinline bool GetShow() const { return mbShow; } };
 }
 namespace SP {
-struct MsgBudget { uint32_t mBudget; };
+struct MsgBudget { uint32_t mBudget; __forceinline uint32_t GetBudget() const { return mBudget; } };
 }
 namespace SP {
-struct MsgBlock { cSPEditorBlock_s0059_1fa0* mpBlock; };
+struct MsgBlock { cSPEditorBlock_s0059_1fa0* mpBlock; __forceinline cSPEditorBlock_s0059_1fa0* GetBlock() const { return mpBlock; } };
 }
 namespace SP {
-struct MsgModel { cSPEditorModel_s0059_1fa0* mpModel; uint32_t pad4; uint32_t mValue; };
+struct MsgModel { cSPEditorModel_s0059_1fa0* mpModel; uint32_t pad4; uint32_t mValue; __forceinline uint32_t GetValue() const { return mValue; } __forceinline cSPEditorModel_s0059_1fa0* GetModel() const { return mpModel; } };
 }
 namespace SP {
-struct MsgBrain { uint32_t pad0[2]; uint32_t mBrainLevel; uint32_t padc; uint32_t mInitLevel; };
+struct MsgBrain { uint32_t pad0[2]; uint32_t mBrainLevel; uint32_t padc; uint32_t mInitLevel; __forceinline uint32_t GetBrainLevel() const { return mBrainLevel; } __forceinline uint32_t GetInitLevel() const { return mInitLevel; } };
 }
 namespace SP {
-struct MsgPaint { uint32_t pad0[2]; uint32_t mColor; uint32_t padc[3]; int mRegion; uint32_t pad1c; int mbTheme; };
+struct MsgPaint { uint32_t pad0[2]; uint32_t mColor; uint32_t padc[3]; int mRegion; uint32_t pad1c; int mbTheme; __forceinline uint32_t GetColor() const { return mColor; } __forceinline int GetRegion() const { return mRegion; } __forceinline int GetTheme() const { return mbTheme; } };
 }
 namespace SP {
-struct MsgPaletteItem { uint32_t pad0[4]; uint32_t mID; uint32_t pad14[3]; ICastable* mpItem; };
+struct MsgPaletteItem { uint32_t pad0[4]; uint32_t mID; uint32_t pad14[3]; ICastable* mpItem; __forceinline ICastable* GetItem() const { return mpItem; } };
 }
 namespace SP {
-struct MsgAnimEvent { uint32_t pad0[3]; uint32_t mID; uint32_t pad10; cSPEditorModel_s0059_1fa0* mpModel; };
+struct MsgAnimEvent { uint32_t pad0[3]; uint32_t mID; uint32_t pad10; cSPEditorModel_s0059_1fa0* mpModel; __forceinline cSPEditorModel_s0059_1fa0* GetModel() const { return mpModel; } };
 }
 namespace SP {
-struct MsgMoney { uint32_t mAmount; uint32_t pad4; float x; uint32_t padc; float y; uint32_t pad14; float z; };
+__forceinline IWindow_s0059_1fa0* GetMainWindow() { return WindowManager_s0059_1fa0()->GetMainWindow(); }
+__forceinline bool IsModalWindowOpen() { return WindowManager_s0059_1fa0()->GetModalWindow() != 0; }
+__forceinline cViewer_s0059_1fa0* GetViewer() { return App_s0059_1fa0()->GetViewer(); }
+__forceinline bool GetAppBoolProperty(uint32_t id) { return SP::sAppProperties->BoolProp(id); }
+struct MsgMoney { uint32_t mAmount; uint32_t pad4; float x; uint32_t padc; float y; uint32_t pad14; float z; __forceinline float GetX() const { return x; } __forceinline float GetY() const { return y; } __forceinline float GetZ() const { return z; } __forceinline uint32_t GetAmount() const { return mAmount; } };
 }
 namespace SP {
-struct MsgKeyReplace { ResourceKey mKey; bool mbReplace; uint8_t padd[3]; ResourceKey mNewKey; };
+struct MsgKeyReplace { ResourceKey mKey; bool mbReplace; uint8_t padd[3]; ResourceKey mNewKey; __forceinline bool GetReplace() const { return mbReplace; } };
 }
 // ---- items of slice s00591fa0 end
 
@@ -23439,9 +23524,9 @@ __forceinline void SP::cAppModeEditorBase_s0059_1fa0::SetActionStatus(int action
 }
 __forceinline void SP::cAppModeEditorBase_s0059_1fa0::RepaintModel(cSPEditorModel_s0059_1fa0* model)
 {
-    if (!mSaveSkinManager || !((SP::cSPEditorSkinManager*)mSaveSkinManager)->IsSkinPaintRunning()) {
+    if (!mSaveSkinManager || !((SP::cSPEditorSkinManager*)(cSPEditorSkinManager_s0059_1fa0*)mSaveSkinManager)->IsSkinPaintRunning()) {
         if (model && mSkinManager)
-            ((Ed*)mSkinManager)->Update5200((SkinDesc*)model);
+            ((Ed*)(cSPEditorSkinManager_s0059_1fa0*)mSkinManager)->Update5200((SkinDesc*)model);
     }
 }
 
@@ -23458,13 +23543,13 @@ bool SP::cAppModeEditorBase_s0059_1fa0::HandlePaletteItemTriggerMessage(void* it
         case 0x17d37d90: {
             if (!mEditorModel || !mCurrentPaintTheme)
                 return true;
-            int region = mpPaintPaletteUI ? ((cSPPaletteUI_0059_1690*)mpPaintPaletteUI)->GetSelectedRegion() : 0;
-            ((SP::cSPEditorPaintThemeRetail*)mCurrentPaintTheme)->ReadFromProp(msg->mKey.instanceID);
+            int region = mpPaintPaletteUI ? ((cSPPaletteUI_0059_1690*)(PaletteCtrl*)mpPaintPaletteUI)->GetSelectedRegion() : 0;
+            ((SP::cSPEditorPaintThemeRetail*)(cSPEditorPaintTheme_s0059_1fa0*)mCurrentPaintTheme)->ReadFromProp(msg->mKey.instanceID);
             if (region != -1) {
-                cSPPaletteCategoryUI_0059_1690* cat = ((cSPPaletteUI_0059_1690*)mpPaintPaletteUI)->GetSelectedCategory();
+                cSPPaletteCategoryUI_0059_1690* cat = ((cSPPaletteUI_0059_1690*)(PaletteCtrl*)mpPaintPaletteUI)->GetSelectedCategory();
                 if (cat && !cat->IsColor1Default()) {
                     tSPEditorPaint_0059_1690 paint = cat->GetSelectedPaint();
-                    ((cSPEditorPaintTheme_0059_1690*)mCurrentPaintTheme)->SetRegionColor(paint.mColor1, region);
+                    ((cSPEditorPaintTheme_0059_1690*)(cSPEditorPaintTheme_s0059_1fa0*)mCurrentPaintTheme)->SetRegionColor(paint.mColor1, region);
                 }
             }
             mCurrentPaintTheme->WriteToProp(mEditorModel, region);
@@ -23500,7 +23585,7 @@ bool SP::cAppModeEditorBase_s0059_1fa0::HandlePaletteItemTriggerMessage(void* it
             else
                 break;
             theme->WriteToProp(mEditorModel, -1);
-            ((cSPEditorPaintTheme_0059_1690*)mCurrentPaintTheme)->ReadFromAsset(mEditorModel);
+            ((cSPEditorPaintTheme_0059_1690*)(cSPEditorPaintTheme_s0059_1fa0*)mCurrentPaintTheme)->ReadFromAsset(mEditorModel);
             mbModelPainted = true;
             UndoStateRef_0059_1690 undo;
             undo = new ("Editor", 0, 0, (const char*)0, 0) cSPEditorUndoState_0059_1690();
@@ -23522,11 +23607,11 @@ bool SP::cAppModeEditorBase_s0059_1fa0::HandlePaletteItemTriggerMessage(void* it
             break;
 
         case 0xdee3d8a8: {
-            int categoryID = mpPaintPaletteUI ? ((cSPPaletteUI_0059_1690*)mpPaintPaletteUI)->GetSelectedCategoryID() : 0;
+            int categoryID = mpPaintPaletteUI ? ((cSPPaletteUI_0059_1690*)(PaletteCtrl*)mpPaintPaletteUI)->GetSelectedCategoryID() : 0;
             if (!mEditorModel)
                 break;
             bool useColors = true;
-            cSPPaletteCategoryUI_0059_1690* cat = ((cSPPaletteUI_0059_1690*)mpPaintPaletteUI)->GetSelectedCategory();
+            cSPPaletteCategoryUI_0059_1690* cat = ((cSPPaletteUI_0059_1690*)(PaletteCtrl*)mpPaintPaletteUI)->GetSelectedCategory();
             if (cat && !cat->IsColor1Default())
                 useColors = false;
             uint32_t source = GetPaintThemeSource_0059_1690(mEditorModel->mModelType);
@@ -23626,13 +23711,49 @@ __forceinline void SP::cAppModeEditorBase_s0059_1fa0::SaveStateChanged(void* msg
 __forceinline void SP::cAppModeEditorBase_s0059_1fa0::SetCurrentConfig(uint32_t config, ResourceKey key) { ((SP::AppBase*)this)->SP::AppBase::SetCurrentConfig(config, *(const ResKeyFor579720*)&key); }
 
 // @ 0x00591fa0
+// 0x00436ce0: a header inline that retail keeps out of line; cl still sees that it only reads the vector passed in.
+inline __declspec(noinline) cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v)
+{
+    const float length = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
+    out->x = v->x / length;
+    out->y = v->y / length;
+    out->z = v->z / length;
+    return out;
+}
 namespace SP {
+struct EditorEffectPlane {
+    EditorPoint mNormal;
+    float mDistance;
+    __forceinline EditorEffectPlane(const EditorPoint& normal, const EditorPoint& point) : mNormal(normal), mDistance(-DotProduct(point, normal)) {}
+};
+__forceinline EditorPoint GetBoundsCenter(const cSPBoundingBox_s0058_be50& bounds) { return ((const EditorPoint&)bounds.mMax + (const EditorPoint&)bounds.mMin) * 0.5f; }
+struct ScreenArea {
+    float x1, y1, x2, y2;
+    __forceinline ScreenArea(const Rect& r) : x1(r.x1), y1(r.y1), x2(r.x2), y2(r.y2) {}
+    __forceinline float Width() const { return x2 - x1; }
+    __forceinline float Height() const { return y2 - y1; }
+};
+__forceinline void RepaintEditorModel(cAppModeEditorBase_s0059_1fa0* pEditor) { pEditor->RepaintModel(pEditor->mEditorModel); }
+__forceinline ResourceKey MakeResourceKey(uint32_t instanceID, uint32_t typeID, uint32_t groupID)
+{
+    ResourceKey key;
+    key.instanceID = instanceID;
+    key.typeID = typeID;
+    key.groupID = groupID;
+    return key;
+}
+// 0x00436ce0 returns through its first argument, which is how cl passes a returned vector.
+typedef EditorPoint (__cdecl *NormalizeFunction)(const EditorPoint&);
+typedef cSPVector3* (__cdecl *NormalizeInto)(cSPVector3*, const cSPVector3*);
+__forceinline bool IsAssetBrowserVisible() { return (cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mbVisible; }
 bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMessage)
 {
+    bool handled = false;
     switch (messageID) {
     case 0x0052f180:
         SaveStateChanged(pMessage, true);
-        return true;
+        handled = true;
+        break;
 
     case 0x01c94703:
         mbLeftMouseDragged = true;
@@ -23642,17 +23763,36 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         mbRightMouseDragged = true;
         return false;
 
+    case 0x01ee1009:
+    case 0x0657abe5:
+        // both messages clear their answer, then save (or queue the save while one is running)
+        if (messageID == 0x01ee1009) {
+            MsgBoolOut* msg = (MsgBoolOut*)pMessage;
+            *msg->mpResult = false;
+        } else {
+            MsgInt8* msg = (MsgInt8*)pMessage;
+            msg->mValue = 0;
+        }
+        if (IsSaving()) {
+            SetPendingSaveAction(3);
+            return false;
+        }
+        SP::MessageServer()->MessagePost(0x153c326, 0, 0, 0);
+        return false;
+
     case 0x022d308b: {
+        MsgConfig* msg = (MsgConfig*)pMessage;
         ResourceKey_s0059_1fa0 key;
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
-        SetCurrentConfig(((MsgConfig*)pMessage)->mConfigID, key);
-        return true;
+        SetCurrentConfig(msg->GetConfigID(), key);
+        handled = true;
+        break;
     }
 
     case 0x024ce123: {
-        if (!SP::sAppProperties->BoolProp(0x594a0fb)) return false;
+        if (!GetAppBoolProperty(0x594a0fb)) return false;
         cConfigMessage* msg = (cConfigMessage*)pMessage;
         if (!msg->GetConfig()) return false;
         ((SP::cAppModeEditorBase_s0058_9ce0*)this)->FUN_00589ce0((wchar_t const*)(msg->GetConfigID(0)));
@@ -23661,295 +23801,362 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
 
     case 0x029d57f4:
         mbShowModelSaved = false;
-        return true;
+        handled = true;
+        break;
 
     case 0x03fc3f13: {
         // "export baked model": write <save dir>/<model name>.xsf and report it
-        const wchar_t* dir = ((ISaveArea*)SP_GetSaveArea(mSaveDirectory))->GetPath();
-        wchar_t fileName[0x100];
-        SplitPath(mEditorModel->GetFileName(), 0, 0, fileName, 0, 4);
+        const wchar_t* dir = ((ISaveArea*)SP_GetSaveArea(GetSaveDirectory()))->GetPath();
+        wchar_t fileName[260];
+        SplitPath(GetEditorModel()->GetFileName(), 0, 0, fileName, 0, 4);
         eastl::wstring_s0059_1fa0 path;
         ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&path)->sprintf(L"%ls/%ls.xsf", dir, fileName);
-        ResourceKey_s0059_1fa0 key = mEditorModel->mKey;
-        ExportBakedModelToXMF(mEditorModel, dir, &key);
-        if (mUI) {
+        ResourceKey_s0059_1fa0 key = GetEditorModel()->mKey;
+        ExportBakedModelToXMF(GetEditorModel(), dir, &key);
+        if (GetUI()) {
             eastl::wstring_s0059_1fa0 text;
             ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&text)->sprintf(L"Model saved to %ls", path);
-            ((SP::cSPEditorUI_s005d_bd20*)mUI)->ShowGeneralMessage(text.c_str());
+            GetUI()->ShowMessage(text.c_str());
         }
         SP::MessageServer()->MessageSend(0x29d57f4, 0, 0);
-        return true;
+        handled = true;
+        break;
     }
 
     case 0x044ef2b8:
-        if (mMode == 1) {
-            ((SP::LaunchModeOps*)this)->ShowBudgetWindows(true);
-            PaletteCtrl* paletteUI = mpPaintPaletteUI;
-            if (paletteUI && paletteUI->IsPaintByNumber()) SetRolloverBlock(0, -1);
+        if (IsEditing(1)) {
+            ShowBudgetWindows(true);
+            PaletteCtrl* paletteUI = GetPaintPaletteUI();
+            if (paletteUI && paletteUI->IsPaintByNumber()) {
+                SetRolloverBlock(0, -1);
+                return false;
+            }
+        }
+        return false;
+
+    case 0x04519b5f:
+        if (App_s0059_1fa0()->GetActiveModeID() == 0xdbdba1) {
+            cSPEditorUI_s0059_1fa0* ui = GetUI();
+            if (ui) {
+                IWindow_s0059_1fa0* const window = ui->GetRootWindow();
+                window->SetFlag(1, true);
+            }
+            if (((cFlagTable*)SP::sAppProperties)->GetFlag(0x46)) {
+                ToggleDebugDraw(0);
+                return false;
+            }
         }
         return false;
 
     case 0x0462c656:
         mTransitionAnimation = 0;
-        return true;
-
-    case 0x04519b5f:
-        if (App_s0059_1fa0()->GetActiveModeID() == 0xdbdba1) {
-            cSPEditorUI_s0059_1fa0* ui = mUI;
-            if (ui) ui->FindWindowByID(0xffffffff)->SetFlag(1, true);
-            if (((cFlagTable*)SP::sAppProperties)->mpFlags[0x46] != 0) ToggleDebugDraw(0);
-        }
-        return false;
+        handled = true;
+        break;
 
     case 0x047d7cc6: {
         if (((IAppSystem*)AppSystem())->IsFullScreen()) ((IAppSystem*)AppSystem())->ToggleFullScreenWindowed();
-        cSPEditorUI_s0059_1fa0* ui = mUI;
-        ui->FindWindowByID(0xffffffff)->SetFlag(1, true);
-        UIHints_s0059_1fa0()->SetEnabled(true, true);
+        cSPEditorUI_s0059_1fa0* ui = GetUI();
+        ui->GetRootWindow()->SetFlag(1, true);
+        ((::cUIHints*)::SP::HintManager())->SetEnabled(1, 1);
         return false;
     }
 
     case 0x048e5911: {
         MsgReplaceRollover* msg = (MsgReplaceRollover*)pMessage;
-        float cost = msg->mCost;
-        cSPEditorBlock_s0059_1fa0* block = msg->mpBlock;
-        if (mReplaceBlockRollover) {
+        float cost = msg->GetCost();
+        cSPEditorBlock_s0059_1fa0* block = msg->GetBlock();
+        if (GetReplaceBlockRollover()) {
             cString_s0059_1fa0 text(0x496bfb26, 7, L"Replace for ");
-            ((SP::cSPEditorSellBackDetachedRollover*)mReplaceBlockRollover)->Show(text.GetText(), (int)cost, true);
-            const Rect& area = WindowManager_s0059_1fa0()->GetMainWindow()->GetArea();
-            float offsetX = (area.x2 - area.x1) * 0.0125f;
-            Vector3_s0059_1fa0 pos = kVector3Zero;
-            float offsetY = (area.y2 - area.y1) * -0.016666668f;
+            ((SP::cSPEditorSellBackDetachedRollover*)(cDetachedRollover*)mReplaceBlockRollover)->Show(text.GetText(), (int)cost, true);
+            IWindow_s0059_1fa0* const mainWindow = GetMainWindow();
+            const ScreenArea area = mainWindow->GetArea();
+            float offsetX = area.Width() * 0.0125f;
+            float offsetY = area.Height() * -0.016666668f;
+            EditorPoint pos = (const EditorPoint&)kVector3Zero;
             if (block) {
-                BoundingBox_s0059_1fa0 bbox;
-                const BoundingBox_s0059_1fa0* bb = block->GetBBox(&bbox, 0, 0, 0);
-                pos.x = block->mPosition.x + (bb->mMin.x + bb->mMax.x) * 0.5f;
-                pos.y = block->mPosition.y + (bb->mMax.y + bb->mMin.y) * 0.5f;
-                pos.z = block->mPosition.z + (bb->mMax.z + bb->mMin.z) * 0.5f;
+                const EditorPoint center = GetBoundsCenter(((cSPEditorBlock_s0044_8380*)block)->GetBBox(0, false, false));
+                pos = block->GetPosition() + center;
             }
             float screenX, screenY;
-            WorldToScreen(&pos, &screenX, &screenY);
-            ((::cSPUIPropertyLayout*)mReplaceBlockRollover)->SetPositionAndOffset(screenX, screenY, offsetX, offsetY);
+            WorldToScreen((const Vector3*)&pos, &screenX, &screenY);
+            GetReplaceBlockRollover()->SetPositionAndOffset(screenX, screenY, offsetX, offsetY);
         }
         return true;
     }
 
     case 0x048e5912:
-        if (mReplaceBlockRollover) mReplaceBlockRollover->HideWin();
+        if (GetReplaceBlockRollover()) GetReplaceBlockRollover()->HideWin();
         return true;
 
     case 0x04aca143: {
         MsgAbility* msg = (MsgAbility*)pMessage;
-        cAbility* ability = msg->mpAbility;
-        if (mVerbIconTray == FUN_00572730((VObj*)msg->mpSource) && ability && ability->mAnimationID) {
+        cAbility* const ability = msg->GetAbility();
+        void* const pSource = msg->GetSource();
+        if (mVerbIconTray == FUN_00572730((VObj*)pSource) && ability && ability->GetAnimationID()) {
             AutoRefCount_s0059_1fa0<cSPEditorAnimatedEventInfo_s0059_1fa0> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s0059_1fa0());
-            info->MessageSend(0x248dca26, 0, mEditorModel, mBrainLevel, 0, 0.0f, 0, ability->mAnimationID, 1.0f);
-        } else if (ability && !ability->mAnimationID) {
+            info->MessageSend(0x248dca26, 0, GetEditorModel(), GetBrainLevel(), 0, 0.0f, 0, ability->GetAnimationID(), 1.0f);
+        } else if (ability && !ability->GetAnimationID()) {
             // debug report (the assert that consumed it is compiled out)
             eastl::string_s0059_1fa0 text;
             text.sprintf("Ability %ls does not have an animation.\n", ability->GetName(0).c_str());
+            return false;
         }
         return false;
     }
 
     case 0x05132389: {
         // a model file was dropped on the editor window
-        ResourceKey_s0059_1fa0** ppKey = ((MsgFileDrop*)pMessage)->mppKey;
+        MsgFileDrop* msg = (MsgFileDrop*)pMessage;
+        ResourceKey_s0059_1fa0** ppKey = msg->GetKeyPointer();
         ResourceKey_s0059_1fa0 key;
         key.instanceID = 0;
         key.typeID = 0;
         key.groupID = 0;
         if (ppKey) key = **ppKey;
-        if (!mIsActive) return false;
-        bool browserOpen;
-        if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mbVisible) browserOpen = true;
-        else browserOpen = false;
-        bool paletteActive = false;
-        if (((cSPEditorUI_s005d_c2e0*)mUI)->IsPartsPaletteActive() || ((cSPEditorUI_s005d_c2f0*)mUI)->IsPaintPaletteActive() || SP::sAppProperties->BoolProp(0x678f3f1)) paletteActive = true;
+        if (!IsActive()) return false;
+        const bool browserOpen = IsAssetBrowserVisible();
+        const bool paletteActive = GetUI()->IsPartsPaletteActive() || GetUI()->IsPaintPaletteActive() || GetAppBoolProperty(0x678f3f1);
         if (browserOpen || !paletteActive) return false;
 
-        if (mMode == 2) {
-            if (!SP::sAppProperties || !SP::sAppProperties->BoolProp(0xd7f24dcf) || IsPaintDisabled()) {
-                mPlayMode->ShowPaintDisabled();
+        if (IsEditing(2)) {
+            if (!SP::sAppProperties || !GetAppBoolProperty(0xd7f24dcf) || IsPaintDisabled()) {
+                GetPlayMode()->ShowPaintDisabled();
                 return false;
             }
-            IResourceManager_s0059_1fa0* resMgr = GetManager_s0059_1fa0();
+            IResourceManager_s0059_1fa0* const resMgr = (IResourceManager_s0059_1fa0*)::SP::ResourceManager();
             AutoRefCount_s0059_1fa0<Resource_s0059_1fa0> res;
             if (!resMgr) return false;
-            if (resMgr->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
+            if (resMgr->GetResource(key, (Resource_s0059_1fa0**)((::AutoRefCount*)&res)->AsPPTypeParam(), 0, 0, 0, 0)) {
                 cEditorResource_s0059_1fa0* edRes = interface_cast_cEditorResource(&res);
                 if (edRes) {
                     Flags128 required;
-                    edRes->GetRequiredValidity(&required, GetModelValidity(), true);
-                    if (!IsValiditySatisfied(required, GetModelValidity())) {
-                        SetValidityFlags(MakeFlags128(0x4000000), MakeFlags128(0x4000000));
+                    ((::PartObj*)edRes)->CalculateValidity(&required, (const ::Bits128&)((const ::cAppModeEditorValidityView*)this)->GetDefaultValidity(), true);
+                    if (!FUN_004f3d60((const ::Bits128&)required, (const ::Bits128&)((const ::cAppModeEditorValidityView*)this)->GetDefaultValidity())) {
+                        eastl::bitset<128> flags;
+                        flags.set(26, true);
+                        eastl::bitset<128> mask;
+                        mask.set(26, true);
+                        SetValidityFlags(flags, mask);
                         return true;
                     }
-                    RemapTypeId(edRes->mTypeID);
-                    if (((cEditor*)this)->CanUseModel((ResourceKeyRec const*)edRes)) {
-                        UIHints_s0059_1fa0()->ShowHint(0xffc453c6);
+                    RemapTypeId(edRes->GetTypeID());
+                    if (CanUseModel(edRes)) {
+                        ((::cUIHints*)::SP::HintManager())->TriggerHint(0xffc453c6);
                         return true;
                     }
                     uint32_t layouts[3];
                     layouts[0] = 0x3e44efc;
                     layouts[1] = 0x445d380;
                     layouts[2] = 0x445d3c0;
-                    int index = mPlayMode->GetCurrentBabyIndex();
+                    int index = GetPlayMode()->GetCurrentBabyIndex();
                     bool selected = false;
-                    if (index < 0 || index > 3) {
+                    if (index < 0 || (uint32_t)index > 3) {
                         uint32_t oldest = 0xffffffff;
-                        for (int n = (int)(mAnimatedBabiesEnd - mAnimatedBabiesBegin), i = 0; i < n; ++i) {
-                            uint32_t id = mAnimatedBabiesBegin[i].mCreatureID;
-                            if (id < oldest) oldest = id;
+                        const uint32_t n = GetAnimatedBabies().size();
+                        for (uint32_t i = 0; i != n; ++i) {
+                            if (GetAnimatedBabies()[i].mCreatureID < oldest) oldest = GetAnimatedBabies()[i].mCreatureID;
                         }
-                        index = ((SP::cSPPlayMode_s0062_7d50*)mPlayMode)->FindBabyAnimSlot(oldest);
-                        mPlayMode->SelectBaby(index);
+                        index = GetPlayMode()->FindBabyAnimSlot(oldest);
+                        GetPlayMode()->SelectBaby(index);
                         selected = true;
                     }
-                    if (mPlayMode->RunSkinPaintOnEditorModel(index, &key)) {
-                        if (mPlayMode->mpUI && index >= 0 && index < 3) ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetCheckButtonSelected(layouts[index], true);
+                    if (GetPlayMode()->RunSkinPaintOnEditorModel(index, &key)) {
+                        if (GetPlayMode()->GetUI() && index >= 0 && index < sizeof(layouts) / sizeof(layouts[0]))
+                            ((SP::cSPPlayModeUI*)(cSPPlayMode_s0059_1fa0*)GetPlayMode()->GetUI())->SetCheckButtonSelected(layouts[index], true);
                     } else if (selected) {
-                        if (mPlayMode->mpUI && index >= 0 && index < 3) ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetCheckButtonSelected(layouts[index], false);
+                        if (GetPlayMode()->GetUI() && index >= 0 && index < sizeof(layouts) / sizeof(layouts[0]))
+                            ((SP::cSPPlayModeUI*)(cSPPlayMode_s0059_1fa0*)GetPlayMode()->GetUI())->SetCheckButtonSelected(layouts[index], false);
                     }
                 }
             }
+        } else if (GetUI()->IsActive() && !IsModalWindowOpen() && ppKey) {
+            GetUI()->HandleFileDrop(key);
             return false;
         }
-        if (((cPaletteUI_s005d_c450*)mUI)->IsActive() && WindowManager_s0059_1fa0()->GetModalWindow() == 0 && ppKey) mUI->HandleFileDrop(key);
         return false;
     }
 
     case 0x051cc0b8: {
         SetMode(0, true);
-        cSPEditorUI_s0059_1fa0* ui = mUI;
-        if (ui) ui->FindWindowByID(0xffffffff)->SetFlag(1, true);
-        mbIsCreatureModel = GetModelValidityState(&mLaunchData->mKey) == 1;
-        LoadModel(&mLaunchData->mKey, gAllValidity, true);
+        cSPEditorUI_s0059_1fa0* ui = GetUI();
+        if (ui) {
+            IWindow_s0059_1fa0* const window = ui->GetRootWindow();
+            window->SetFlag(1, true);
+        }
+        mbIsCreatureModel = GetModelValidityState(&GetLaunchData()->GetKey()) == 1;
+        LoadModel(&GetLaunchData()->GetKey(), gAllValidity, true);
         return false;
     }
 
     case 0x056d39e9:
-        ((EditorUI*)mUI)->FUN_005de9e0();
+        GetUI()->RefreshMode();
         return false;
 
+    case 0xf058b0f2: {
+        // money earned/spent: float a "+<amount>" effect at the given world point
+        MsgMoney* msg = (MsgMoney*)pMessage;
+        Vector3_s0059_1fa0 pos;
+        pos.x = msg->GetX();
+        pos.y = msg->GetY();
+        pos.z = msg->GetZ();
+        uint32_t amount = msg->GetAmount();
+        uint32_t effectID = 0;
+        float height = 0.5f;
+        GetFloatProperty(GetConfigProperties(), 0xb3a88b0b, &height);
+        if (!(amount > 0)) return false;
+        if (!GetPropertyAsKeyInstance(GetConfigProperties(), 0xd3a86351, &effectID)) return false;
+        ((D_0045ae10*)GetEditorEffectsWorld())->FUN_0045ae10(0x3f1bf52, 0);
+
+        EditorPoint camPos, camDir;
+        ((const SP::cViewer*)GetViewer())->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
+        const EditorPoint normal = -camDir;
+        const EditorPoint point = camPos + camDir * height;
+        const EditorEffectPlane plane(normal, point);
+        EditorPoint rayOrigin, rayDir;
+        ((SP::cViewer*)GetViewer())->GetWorldRayFromCursor((cSPVector3*)&rayOrigin, (cSPVector3*)&rayDir);
+        rayDir = ((NormalizeFunction)(NormalizeInto)&::Vector3_Normalize)((const EditorPoint&)pos - rayOrigin);
+        float t;
+        if (IntersectRayPlane((EditorVec3 const*)&rayOrigin, (EditorVec3 const*)&rayDir, (EditorPlane const*)&plane, &t)) {
+            AutoRefCount_s0059_1fa0<IVisualEffect> effect;
+            ((IEffectsManager*)::SP::EffectsManager())->CreateVisualEffect(0xa0b518b8, 0, (IVisualEffect**)((::AutoRefCount*)&effect)->AsPPTypeParam());
+            if (effect) {
+                cEffectTransform xform;
+                xform.SetPosition(pos);
+                effect->SetTransform(xform);
+                wchar_t moneyText[40];
+                moneyText[0] = 0;
+                const wchar_t currency[2] = { GetCurrencyChar(), 0 };
+                SetMoneyString_008822e0((double)amount, moneyText, 40, L"%-F%-p", currency);
+                moneyText[39] = 0;
+                AutoRefCount_s0059_1fa0<cEffectText> text(new ("Editor", 0, 0, 0, 0) cEffectText());
+                cEffectText* pText = text;
+                ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&pText->mText)->sprintf(L"%lc%ls", L'+', moneyText);
+                effect->SetParam(8, pText);
+                effect->Start(0);
+            }
+        }
+        GetEditorLimits()->AddCost(0, amount);
+        return false;
+    }
+
     case 0x05d02a72: {
-        uint32_t categoryID = ((MsgCategory*)pMessage)->mCategoryID;
-        PaletteCtrl* paletteUI = mpPartsPaletteUI;
+        MsgCategory* msg = (MsgCategory*)pMessage;
+        uint32_t categoryID = msg->GetCategoryID();
+        PaletteCtrl* paletteUI = GetPartsPaletteUI();
         if (!paletteUI) return false;
         int count = paletteUI->GetCategoryCount();
         for (int i = 0; i < count; ++i) {
-            cPaletteCategoryUI* cat = mpPartsPaletteUI->GetCategory(i);
-            if (cat && cat->mpCategory && cat->mpCategory->mCategoryID == categoryID) {
-                ((SP::cSPPaletteUI_s005c_b060*)mpPartsPaletteUI)->SetCurrentCategoryIndex(i);
+            cPaletteCategoryUI* cat = GetPartsPaletteUI()->GetCategory(i);
+            if (cat && cat->GetCategory() && cat->GetCategory()->GetID() == categoryID) {
+                GetPartsPaletteUI()->SelectCategory(i);
                 return false;
             }
         }
         return false;
     }
 
-    case 0x060b3d03:
-        SetValidityFlags(MakeFlags128(0x4000000), MakeFlags128(0x4000000));
+    case 0x060b3d03: {
+        eastl::bitset<128> flags;
+        flags.set(26, true);
+        eastl::bitset<128> mask;
+        mask.set(26, true);
+        SetValidityFlags(flags, mask);
         return false;
+    }
 
     case 0x062628f0:
         mbNeedsBudgetUpdate = false;
         return false;
 
-    case 0x01ee1009:
-    case 0x0657abe5:
-        // both messages clear their answer, then save (or queue the save while one is running)
-        if (messageID == 0x01ee1009)
-            *((MsgBoolOut*)pMessage)->mpResult = false;
-        else
-            ((MsgInt8*)pMessage)->mValue = 0;
-        if (mSaveState != 0 && mSaveState != 6) {
-            mPendingSaveAction = 3;
-            return false;
-        }
-        SP::MessageServer()->MessagePost(0x153c326, 0, 0, 0);
-        return false;
-
     case 0x068cd252: {
         MsgNameEdit* msg = (MsgNameEdit*)pMessage;
-        if (!FUN_004eb930(&msg->mKey, &mEditorModel->mKey)) return false;
-        ((SP::LaunchModeOps*)this)->ExitEditorUI();
-        if (msg->mbShow) ((SP::cSPEditorUI_s005d_bd20*)mUI)->SelectKeyA();
-        else ((SP::cSPEditorUI_s005d_bd20*)mUI)->SelectKeyB();
-        return false;
-    }
-
-    case 0x685309be:
-        mpEditorLimits->SetBudget(((MsgBudget*)pMessage)->mBudget);
-        return false;
-
-    case 0x33a87f7e: {
-        // spawn the "block placed" effect sized to the block's bounding box
-        cSPEditorBlock_s0059_1fa0* block = ((MsgBlock*)pMessage)->mpBlock;
-        uint32_t effectID = 0;
-        GetPropertyAsKeyInstance(mCurrentConfigProperties, 0xd3a86352, &effectID);
-        if (!block || !effectID) return false;
-        BoundingBox_s0059_1fa0 bb;
-        block->GetBBox(&bb, 0, 0, 0);
-        Vector3_s0059_1fa0 center;
-        center.x = (bb.mMin.x + bb.mMax.x) * 0.5f;
-        center.y = (bb.mMax.y + bb.mMin.y) * 0.5f;
-        float cz = (bb.mMax.z + bb.mMin.z) * 0.5f;
-        float scale = sqrtf((bb.mMax.x - bb.mMin.x) * (bb.mMax.x - bb.mMin.x) +
-                            (bb.mMax.y - bb.mMin.y) * (bb.mMax.y - bb.mMin.y) +
-                            (bb.mMax.z - bb.mMin.z) * (bb.mMax.z - bb.mMin.z)) * 0.1f;
-        center.z = cz - scale * 2.0f;
-        XformMsg xform;
-        xform.SetPosition(center);
-        xform.SetScale(scale);
-        GetEditorEffectsWorld()->SetEffectTransform(effectID, 1, &xform, block);
+        if (!FUN_004eb930(&msg->mKey, &mEditorModel.mpObject->mKey)) return false;
+        ExitEditorUI();
+        if (msg->GetShow()) GetUI()->SelectKeyA();
+        else GetUI()->SelectKeyB();
         return false;
     }
 
     case 0x14418c3f: {
         MsgModel* msg = (MsgModel*)pMessage;
-        if (msg->mpModel != mEditorModel) return false;
-        mbModelChanged = true;
-        ((SP::cSPEditorUI_s005d_cd80*)mUI)->UpdateUIBasedOnModelSaveability();
+        if (!IsEditorModel(msg->GetModel())) return false;
+        SetModelChanged(true);
+        GetUI()->UpdateSaveability();
         cEditorModelMessage out;
         out.mFlags = 0;
-        out.mpSender = this;
-        out.mValue = msg->mValue;
-        SP::MessageServer()->MessageSend(0x14418c3f, &out, 0);
-        return true;
+        cISPEditorNameProvider_s0059_1fa0* const pSender = this;
+        out.mpSender = pSender;
+        out.mValue = msg->GetValue();
+        EA::Messaging::Server* const server = SP::MessageServer();
+        server->MessageSend(0x14418c3f, &out, 0);
+        handled = true;
+        break;
+    }
+
+    case 0x33a87f7e: {
+        // spawn the "block placed" effect sized to the block's bounding box
+        MsgBlock* msg = (MsgBlock*)pMessage;
+        cSPEditorBlock_s0059_1fa0* block = msg->GetBlock();
+        uint32_t effectID = 0;
+        GetPropertyAsKeyInstance(GetConfigProperties(), 0xd3a86352, &effectID);
+        if (!block || !effectID) return false;
+        const cSPBoundingBox_s0058_be50 bbox = ((cSPEditorBlock_s0044_8380*)block)->GetBBox(0, false, false);
+        EditorPoint center = ((const EditorPoint&)bbox.mMax + (const EditorPoint&)bbox.mMin) * 0.5f;
+        const EditorPoint size = (const EditorPoint&)bbox.mMax - (const EditorPoint&)bbox.mMin;
+        const float scale = LengthOf(size) * 0.1f;
+        center.z -= scale * 2.0f;
+        cEffectTransform xform;
+        xform.SetPosition((const Vector3&)center);
+        xform.SetScale(scale);
+        ((::cSwarmManager*)::SP::EditorEffects())->Play((int)effectID, 1, (void*)&xform, (int)block);
+        return false;
+    }
+
+    case 0x685309be: {
+        MsgBudget* msg = (MsgBudget*)pMessage;
+        GetEditorLimits()->SetBudget(msg->GetBudget());
+        return false;
     }
 
     case 0x7aa519dc: {
         MsgModel* msg = (MsgModel*)pMessage;
-        if (msg->mpModel != mEditorModel) return false;
-        uint32_t value = msg->mValue;
-        ((cBakeManager_s005d_60c0*)gBakeManager)->Invalidate((wchar_t const*)value);
+        if (!IsEditorModel(msg->GetModel())) return false;
+        uint32_t value = msg->GetValue();
+        gBakeManager->Invalidate(value);
         UpdateModelValidity(value, &mModelValidity);
-        mbModelChanged = true;
-        if (mUI) ((SP::cSPEditorUI_s005d_cd80*)mUI)->UpdateUIBasedOnModelSaveability();
+        SetModelChanged(true);
+        if (GetUI()) GetUI()->UpdateSaveability();
         cEditorModelMessage out;
         out.mFlags = 0;
-        out.mpSender = this;
+        cISPEditorNameProvider_s0059_1fa0* const pSender = this;
+        out.mpSender = pSender;
         out.mValue = value;
-        SP::MessageServer()->MessageSend(0x7aa519dc, &out, 0);
-        return true;
-    }
-
-    case 0x90a03fdf: {
-        MsgBrain* msg = (MsgBrain*)pMessage;
-        mpEditorLimits->SetBrainLevel(0, msg->mBrainLevel);
-        InitBrain(msg->mInitLevel);
-        cEditorLaunchData_s0059_1fa0* launch = mLaunchData;
-        if (launch && launch->mbHasBrain) ((SP::cAppModeEditorBase_s0057_bfb0*)this)->RefreshBlockTray();
-        ((SP::cAppModeEditorBase_s0058_5d40*)this)->InitializeUndoList();
-        return false;
+        EA::Messaging::Server* const server = SP::MessageServer();
+        server->MessageSend(0x7aa519dc, &out, 0);
+        handled = true;
+        break;
     }
 
     case 0x7f18f481: {
         // a block is being removed: drop every reference to it
-        cSPEditorBlock_s0059_1fa0* block = ((MsgBlock*)pMessage)->mpBlock;
-        if (block == mRolloverBlock) SetRolloverBlock(0, -1);
-        if (block == mToBeSelectedBlock) mToBeSelectedBlock.Clear();
-        if (block == mSelectedBlock) ((cEditorBase*)this)->SetSelectedBlock(0, true);
+        MsgBlock* msg = (MsgBlock*)pMessage;
+        cSPEditorBlock_s0059_1fa0* block = msg->GetBlock();
+        if (IsRolloverBlock(block)) SetRolloverBlock(0, -1);
+        if (IsToBeSelectedBlock(block)) mToBeSelectedBlock.Clear();
+        if (IsSelectedBlock(block)) {
+            SelectBlock(0, true);
+            return false;
+        }
+        return false;
+    }
+
+    case 0x90a03fdf: {
+        MsgBrain* msg = (MsgBrain*)pMessage;
+        GetEditorLimits()->SetBrainLevel(0, msg->GetBrainLevel());
+        InitBrain(msg->GetInitLevel());
+        cEditorLaunchData_s0059_1fa0* launch = GetLaunchData();
+        if (launch && launch->HasBrain()) RefreshBlockTray();
+        ResetUndoList();
         return false;
     }
 
@@ -23957,40 +24164,40 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         // paint a region with a color (or a whole paint theme)
         MsgPaint* msg = (MsgPaint*)pMessage;
         Vector3_s0059_1fa0 color;
-        ColorFromRGB(&color, msg->mColor);
-        cSPEditorSkinManager_s0059_1fa0* skinMgr = mSkinManager;
-        if (skinMgr && skinMgr->GetSkin(1) && mEditorModel) {
-            int region = msg->mRegion;
+        ColorFromRGB(&color, msg->GetColor());
+        cSPEditorSkinManager_s0059_1fa0* skinMgr = GetSkinManager();
+        if (skinMgr && skinMgr->GetSkin(1) && GetEditorModel()) {
+            int region = msg->GetRegion();
             if (region == -1) region = 0;
             if (region >= 0 && region <= 2) {
-                mEditorModel->SetRegionColor(region, color);
-                mbModelPainted = true;
-                ((SP::cAppModeEditorBase_s0058_5d40*)this)->AddModelToUndoList(false, 0);
-                cSPEditorModel_s0059_1fa0* model = mEditorModel;
-                if (!(mSaveSkinManager && ((SP::cSPEditorSkinManager*)mSaveSkinManager)->IsSkinPaintRunning()) && model && mSkinManager)
-                    ((Ed*)mSkinManager)->Update5200((SkinDesc*)model);
+                GetEditorModel()->SetRegionColor(region, color);
+                SetModelPainted(true);
+                AddModelToUndoList(false, 0);
+                RepaintEditorModel(this);
             }
-        } else if (mCurrentPaintTheme && mEditorModel && msg->mRegion != -1) {
-            int region = msg->mRegion;
-            bool useTheme = msg->mbTheme != 0;
+        } else if (GetPaintTheme() && GetEditorModel() && msg->GetRegion() != -1) {
+            int region = msg->GetRegion();
+            bool useTheme = msg->GetTheme() != 0;
             if (useTheme) {
                 cCategoryInfo info;
-                mpPaintPaletteUI->GetCategoryInfo(&info);
-                if (info.mPropID) {
+                GetPaintPaletteUI()->GetCategoryInfo(&info);
+                if (info.GetPropID()) {
                     AutoRefCount_s0059_1fa0<cSPEditorPaintTheme_s0059_1fa0> theme(new ("Editor", 0, 0, 0, 0) cSPEditorPaintTheme_s0059_1fa0());
-                    theme->SetSource(mSaveExtension);
-                    theme->ReadFromProp(info.mPropID);
-                    theme->WriteToProp(mEditorModel, region);
-                    mbModelPainted = true;
+                    theme->SetSource(GetSaveExtension());
+                    theme->ReadFromProp(info.GetPropID());
+                    theme->WriteToProp(GetEditorModel(), region);
+                    SetModelPainted(true);
                 }
             } else {
-                mCurrentPaintTheme->SetRegionColor(color, region);
-                mCurrentPaintTheme->WriteToProp(mEditorModel, region);
-                mbModelPainted = true;
+                GetPaintTheme()->SetRegionColor(color, region);
+                GetPaintTheme()->WriteToProp(GetEditorModel(), region);
+                SetModelPainted(true);
             }
-            ((SP::cAppModeEditorBase_s0058_5d40*)this)->AddModelToUndoList(true, 0);
+            AddModelToUndoList(true, 0);
         }
-        RecordEvent4(0x1d6253c0, 0x717e837a, color.y * 2.0f + color.x + color.z * 4.0f, 0);
+        float value = color.x + color.y * 2.0f;
+        value += color.z * 4.0f;
+        RecordEvent4(0x1d6253c0, 0x717e837a, value, 0);
         PlayUISound(0x2570ae6d);
         return false;
     }
@@ -23998,108 +24205,50 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
     case 0xb03bc30c: {
         mLaunchData = (cEditorLaunchData_s0059_1fa0*)pMessage;
         if (mbPreserveLineage) {
-            mParentModelKey = mLaunchData->mKey;
+            mParentModelKey = GetLaunchData()->GetKey();
         } else {
-            mParentModelKey.instanceID = 0;
-            mParentModelKey.typeID = 0;
-            mParentModelKey.groupID = 0;
+            mParentModelKey = ResourceKey();
         }
-        IWindow_s0059_1fa0* mainWin = WindowManager_s0059_1fa0()->GetMainWindow();
+        IWindow_s0059_1fa0* mainWin = GetMainWindow();
         mnModelStartTime = static_cast<cSPUIMainWin_s0059_1fa0*>(mainWin)->NonIdleSeconds();
         return false;
     }
 
     case 0xb2e18705: {
         MsgPaletteItem* msg = (MsgPaletteItem*)pMessage;
-        if (msg->mpItem) return HandlePaletteItemTriggerMessage(msg->mpItem->Cast(0x72d44e3a), msg->mID);
-        return HandlePaletteItemTriggerMessage(0, msg->mID);
+        void* pItem;
+        if (msg->GetItem())
+            pItem = msg->GetItem()->Cast(0x72d44e3a);
+        else
+            pItem = 0;
+        return HandlePaletteItemTriggerMessage(pItem, msg->mID);
     }
 
     case 0xd1511790: {
         MsgAnimEvent* msg = (MsgAnimEvent*)pMessage;
-        if (mTransitionState == 1) return false;
-        if (!mIsActive) return false;
-        if (msg->mpModel && msg->mpModel != mEditorModel) return false;
-        if (HandleAnimEvent(msg->mID)) {
+        if (IsTransitioning()) return false;
+        if (!IsActive()) return false;
+        if (msg->GetModel() && !IsEditorModel(msg->GetModel())) return false;
+        if (((cAppModeEditorBase_s0057_3520*)this)->HasEffect(msg->mID)) {
             PlayAnimEvent((cEditorAnimEvent*)msg);
-            return true;
+            handled = true;
+            break;
         }
         mpAnimEvent = (cEditorAnimEvent*)msg;
-        return true;
-    }
-
-    case 0xf058b0f2: {
-        // money earned/spent: float a "+<amount>" effect at the given world point
-        MsgMoney* msg = (MsgMoney*)pMessage;
-        Vector3_s0059_1fa0 pos;
-        pos.x = msg->x;
-        pos.y = msg->y;
-        pos.z = msg->z;
-        uint32_t amount = msg->mAmount;
-        float height = 0.5f;
-        uint32_t effectID = 0;
-        GetFloatProperty(mCurrentConfigProperties, 0xb3a88b0b, &height);
-        if (amount == 0) return false;
-        if (!GetPropertyAsKeyInstance(mCurrentConfigProperties, 0xd3a86351, &effectID)) return false;
-        ((D_0045ae10*)GetEditorEffectsWorld())->FUN_0045ae10(0x3f1bf52, 0);
-
-        Vector3_s0059_1fa0 camPos, camDir;
-        App_s0059_1fa0()->GetViewer()->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
-        Plane plane;
-        plane.n.x = -camDir.x;
-        plane.n.y = -camDir.y;
-        plane.n.z = -camDir.z;
-        Vector3_s0059_1fa0 p;
-        p.x = camPos.x + height * camDir.x;
-        p.y = camPos.y + camDir.y * height;
-        p.z = camPos.z + camDir.z * height;
-        plane.d = -(p.x * plane.n.x + p.z * plane.n.z + p.y * plane.n.y);
-
-        Vector3_s0059_1fa0 rayOrigin, rayDir;
-        ((SP::cViewer*)App_s0059_1fa0()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&rayOrigin, (cSPVector3*)&rayDir);
-        Vector3_s0059_1fa0 toPoint;
-        toPoint.x = pos.x - rayOrigin.x;
-        toPoint.y = pos.y - rayOrigin.y;
-        toPoint.z = pos.z - rayOrigin.z;
-        Vector3_s0059_1fa0 normalized;
-        rayDir = *Vector3_Normalize(&normalized, &toPoint);
-        float t;
-        if (IntersectRayPlane((EditorVec3 const*)&rayOrigin, (EditorVec3 const*)&rayDir, (EditorPlane const*)&plane, &t)) {
-            AutoRefCount_s0059_1fa0<IVisualEffect> effect;
-            EffectsManager_s0059_1fa0()->CreateVisualEffect(0xa0b518b8, 0, effect.AsPPTypeParam());
-            if (effect) {
-                XformMsg xform;
-                xform.SetPosition(pos);
-                effect->SetTransform(xform);
-                wchar_t moneyText[40];
-                wchar_t currency[2];
-                moneyText[0] = 0;
-                currency[1] = 0;
-                currency[0] = mCurrencyChar;
-                SetMoneyString_008822e0((double)amount, moneyText, 40, L"%-F%-p", currency);
-                moneyText[39] = 0;
-                AutoRefCount_s0059_1fa0<cEffectText> text(new ("Editor", 0, 0, 0, 0) cEffectText());
-                cEffectText* t2 = text;
-                ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&t2->mText)->sprintf(L"%lc%ls", L'+', moneyText);
-                effect->SetParam(8, t2);
-                effect->Start(0);
-            }
-        }
-        mpEditorLimits->AddCost(0, amount);
-        return false;
+        handled = true;
+        break;
     }
 
     case 0xf1ff568b: {
         MsgKeyReplace* msg = (MsgKeyReplace*)pMessage;
-        if (!msg->mbReplace) return false;
-        if (!FUN_004eb930(&msg->mKey, &mEditorModel->mKey)) return false;
-        msg->mNewKey.instanceID = 0xa6c97621;
-        msg->mNewKey.typeID = 0xb1b104;
-        msg->mNewKey.groupID = 0x490f6945;
+        if (!msg->GetReplace()) return false;
+        if (!FUN_004eb930(&msg->mKey, &mEditorModel.mpObject->mKey)) return false;
+        msg->mNewKey = MakeResourceKey(0xa6c97621, 0xb1b104, 0x490f6945);
         msg->mbReplace = false;
         return false;
     }
     }
+    if (handled) return true;
     return false;
 }
 }  // namespace SP

@@ -14,7 +14,7 @@ extern "C" char g_14a43a4[];
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
-#include "sse_helpers.h"
+#include "x87_helpers.h"
 #pragma intrinsic(sqrt, fabs)
 
 
@@ -132,7 +132,8 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkCdVertex
     float cosine = m_perpendicular2.dot3(direction);
     const float length2 = sine * sine + cosine * cosine;
     if (length2 >= 1.4210855e-14f) {
-        const float inverse = 1.0f / (float)sqrt(length2);
+        const float length = (float)sqrt(length2);
+        const float inverse = 1.0f / length;
         cosine *= inverse;
         sine *= inverse;
     } else {
@@ -145,9 +146,10 @@ void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkCdVertex
     const float absSine = (float)fabs(sine);
     const int cosineSmaller = (absCosine <= absSine) ? 1 : 0;
     const float smaller = cosineSmaller ? absCosine : absSine;
-    const int onVertexA = (axis.dot3(direction) <= 0.0f) ? 1 : 0;
-    // retail rounds with a 32-bit fistp here, for which there is no approved helper; the 64-bit one gives the same value
-    const int step = (int)X87RoundToInt64(smaller * g_hkSupportScale - g_hkFpuRoundingValue + 0.05f);
+    const float distance = axis.x * direction.x + axis.y * direction.y + axis.z * direction.z;
+    const int onVertexA = (distance <= 0.0f) ? 1 : 0;
+    const float scaled = smaller * g_hkSupportScale - g_hkFpuRoundingValue + 0.05f;
+    const int step = X87RoundToInt(scaled);
     const int id = step + ((cosineSmaller + 2 * (sinePositive + 2 * (cosinePositive + 2 * onVertexA))) << 4);
     decodeVertexId((uint16_t)id, vertex);
     setInt24W_s010c90a0(vertex, id);
