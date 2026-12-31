@@ -981,8 +981,9 @@ bool cCommunityEditor::HandleMessage(uint32_t messageID, void* pMessage)
             if (!pDecor)
                 break;
             pObject = &pDecor->mSpatial;
-            pDecor->SetModelProperty(0x2ae5ba7,
-                                     pCity->GetCivilization()->GetModelTypeForItem(pItem->mInstanceID));
+            cCivilization* pCiv = pCity->GetCivilization();
+            uint32_t decorItemId = pItem->mInstanceID;
+            pDecor->SetModelProperty(0x2ae5ba7, pCiv->GetModelTypeForItem(decorItemId));
             pDecor->mbIsBeingPlaced = true;
             pCity->AddDecoration(pDecor);
             SetManipulatedObject(pObject);

@@ -1492,7 +1492,8 @@ namespace hkMatrixFpu
         __forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
         __forceinline void setAbs4(const Vector& a) { x = (float)fabs(a.x); y = (float)fabs(a.y); z = (float)fabs(a.z); w = (float)fabs(a.w); }
     };
-    struct Rotation { Vector m_col0, m_col1, m_col2; };
+    struct Matrix3 { Vector m_col0, m_col1, m_col2; };
+    struct Rotation : public Matrix3 {};
 
     __forceinline void setMul4(hkVector4_s00b6_5b10& self, const float& r, const Vector& a)
     {
@@ -1538,7 +1539,7 @@ namespace hkMatrixFpu
         return (greaterThan(difference, epsilon) & MASK_XYZ) == 0;
     }
 
-    __forceinline void setRotatedDir(hkVector4_s00b6_5b10& self, const Rotation& r, const hkVector4_s00b6_5b10& v)
+    __forceinline void setRotatedDir(hkVector4_s00b6_5b10& self, const Matrix3& r, const hkVector4_s00b6_5b10& v)
     {
         const float v0 = v(0), v1 = v(1), v2 = v(2);
         self(0) = r.m_col0(0) * v0 + r.m_col1(0) * v1 + r.m_col2(0) * v2;
@@ -1548,9 +1549,9 @@ namespace hkMatrixFpu
     }
 
     // hkVector4Util::rotatePoints: works on a copy of the rotation, since the output may alias it
-    __forceinline void rotatePoints(const Rotation& rotation, const hkVector4_s00b6_5b10* vectorsIn, int numVectors, hkVector4_s00b6_5b10* vectorsOut)
+    __forceinline void rotatePoints(const Matrix3& rotation, const hkVector4_s00b6_5b10* vectorsIn, int numVectors, hkVector4_s00b6_5b10* vectorsOut)
     {
-        Rotation r;
+        Matrix3 r;
         r = rotation;
         for (int i = 0; i < numVectors; i++)
             setRotatedDir(vectorsOut[i], r, vectorsIn[i]);
@@ -1576,7 +1577,7 @@ namespace hkMatrixFpu
 
     __forceinline void rotateColumns(hkTransform_s00b6_5b10& self, const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b)
     {
-        rotatePoints(reinterpret_cast<const Rotation&>(a), &b.m_col0, 4, &self.m_col0);
+        rotatePoints(reinterpret_cast<const Matrix3&>(a), &b.m_col0, 4, &self.m_col0);
     }
 }
 // ---- items of slices s01080450 (part 2) / s010813d0 end

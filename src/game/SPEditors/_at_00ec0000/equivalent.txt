@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec1830@SP@@YA_NPAVcSPCreatureBase@1@HIHMPAUcPickUpState@1@@Z  00ec1830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
