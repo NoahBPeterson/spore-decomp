@@ -301,11 +301,23 @@ static void __stdcall AccumulateReference(Body* self, Body* other, Vec3* sumGoal
 
 static __forceinline void SetColumns(Mat3& m, const float* a, const float* b, const float* c)
 {
-    for (int i = 0; i < 3; i++) {
+    int i = 0;
+    do {
         m.m[i * 3 + 0] = a[i];
         m.m[i * 3 + 1] = b[i];
         m.m[i * 3 + 2] = c[i];
-    }
+    } while (++i < 3);
+}
+
+// Matrix copy, one column per turn: retail keeps it a loop.
+static __forceinline void CopyColumns(Mat3& d, const Mat3& s)
+{
+    int i = 0;
+    do {
+        d.m[i] = s.m[i];
+        d.m[i + 3] = s.m[i + 3];
+        d.m[i + 6] = s.m[i + 6];
+    } while (++i < 3);
 }
 
 static __forceinline void QuatMul(Quat& o, const Quat& q, const Quat& r)
@@ -3775,9 +3787,70 @@ __forceinline Quat* Quat::FromAxisSC(const Vec3* axis, float s, float c, int fla
 // a vector that is copied float by float
 struct SplineVec : Vec3 {
     SplineVec() {}
+    SplineVec(const SplineVec& v) { x = v.x; y = v.y; z = v.z; }
     SplineVec(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
     SplineVec& operator=(const Vec3& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
+
+static __forceinline void SetIdentity(Mat3& m)
+{
+    memset(m.m, 0, sizeof(m.m));
+    m.m[8] = 1.0f; m.m[4] = 1.0f; m.m[0] = 1.0f;
+}
+
+// the spline terms are temporaries: retail stores each product before summing
+static __forceinline SplineVec operator*(const SplineVec& v, float s)
+{
+    SplineVec r;
+    r.x = v.x * s; r.y = v.y * s; r.z = v.z * s;
+    return r;
+}
+static __forceinline SplineVec operator+(const SplineVec& a, const SplineVec& b)
+{
+    SplineVec r;
+    r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z;
+    return r;
+}
+
+extern float g_zero;                    // 0x01485378 (the half turn's sine)
+
+// the rotation about the unit vector (x, y, z) from the cosine and sine of its angle, as checkerlib::matrix_3x3::InitWith
+static __forceinline void SetRotation(Mat3& m, const Vec3& axis, float cosine, float sine)
+{
+    const float x = axis.x, y = axis.y, z = axis.z;
+    const float x2 = x * x, y2 = y * y, z2 = z * z;
+
+    m.m[0] = x2 + (1.0f - x2) * cosine;
+    m.m[1] = x * y * (1.0f - cosine) - z * sine;
+    m.m[2] = x * z * (1.0f - cosine) + y * sine;
+
+    m.m[3] = x * y * (1.0f - cosine) + z * sine;
+    m.m[4] = y2 + (1.0f - y2) * cosine;
+    m.m[5] = y * z * (1.0f - cosine) - x * sine;
+
+    m.m[6] = x * z * (1.0f - cosine) - y * sine;
+    m.m[7] = y * z * (1.0f - cosine) + x * sine;
+    m.m[8] = z2 + (1.0f - z2) * cosine;
+}
+
+static __forceinline SplineVec Cross(const Vec3& a, const Vec3& b)
+{
+    SplineVec r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+
+// rows of m applied to v
+static __forceinline SplineVec operator*(const Mat3& m, const SplineVec& v)
+{
+    SplineVec r;
+    r.x = (v.x * m.m[0] + m.m[2] * v.z) + m.m[1] * v.y;
+    r.y = (m.m[3] * v.x + m.m[5] * v.z) + m.m[4] * v.y;
+    r.z = (m.m[6] * v.x + m.m[8] * v.z) + m.m[7] * v.y;
+    return r;
+}
 
 // @ 0x009eddc0
 void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
@@ -3861,15 +3934,15 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
             b->splinePos.x = px;
             b->splinePos.y = py;
             b->splinePos.z = pz;
-            b->pos.x = ((((y * x - w * z) * 2.0f) * b->offset.y
-                         + ((w * y + z * x) * 2.0f) * b->offset.z)
-                        + (1.0f - (y * y + z * z) * 2.0f) * b->offset.x) + px;
-            b->pos.y = ((((w * z + y * x) * 2.0f) * b->offset.x
-                         + (1.0f - (z * z + x * x) * 2.0f) * b->offset.y)
-                        + ((z * y - w * x) * 2.0f) * b->offset.z) + py;
-            b->pos.z = ((((z * x - w * y) * 2.0f) * b->offset.x
-                         + ((w * x + z * y) * 2.0f) * b->offset.y)
-                        + (1.0f - (y * y + x * x) * 2.0f) * b->offset.z) + pz;
+            Mat3 m;
+            QuatToMat3(m, x, y, z, w);
+            Vec3 r;
+            r.x = (b->offset.y * m.m[1] + b->offset.z * m.m[2]) + b->offset.x * m.m[0];
+            r.y = (b->offset.x * m.m[3] + b->offset.y * m.m[4]) + b->offset.z * m.m[5];
+            r.z = (b->offset.x * m.m[6] + b->offset.y * m.m[7]) + b->offset.z * m.m[8];
+            b->pos.x = r.x + px;
+            b->pos.y = r.y + py;
+            b->pos.z = r.z + pz;
             Quat q = { x, y, z, w };
             QuatMul(b->quat, q, b->localRot);
             UpdatePivotPos(b, so);
@@ -3900,10 +3973,7 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
             float h3 = (t4 * 7.0f - t3 * 4.0f) - t5 * 3.0f;
             float h4 = (((t2 - t3 * 3.0f) + t4 * 3.0f) - t5) * 0.5f;
             float h5 = ((t3 - t4 * 2.0f) + t5) * 0.5f;
-            Vec3 sp;
-            sp.x = ((((p0.x * h0 + p1.x * h1) + vel0.x * h2) + vel1.x * h3) + acc0.x * h4) + acc1.x * h5;
-            sp.y = ((((p0.y * h0 + p1.y * h1) + vel0.y * h2) + vel1.y * h3) + acc0.y * h4) + acc1.y * h5;
-            sp.z = ((((p0.z * h0 + p1.z * h1) + vel0.z * h2) + vel1.z * h3) + acc0.z * h4) + acc1.z * h5;
+            SplineVec sp = p0 * h0 + p1 * h1 + vel0 * h2 + vel1 * h3 + acc0 * h4 + acc1 * h5;
 
             // derivative basis
             float d1 = (t2 * 30.0f - t3 * 60.0f) + t4 * 30.0f;
@@ -3912,10 +3982,7 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
             float d3 = (t3 * 28.0f - t2 * 12.0f) - t4x15;
             float d5 = ((t2 * 3.0f - t3 * 8.0f) + t4 * 5.0f) * 0.5f;
             float d4 = (((t * 2.0f - t2 * 9.0f) + t3 * 12.0f) - t4 * 5.0f) * 0.5f;
-            Vec3 dv;
-            dv.x = ((((p0.x * d0 + p1.x * d1) + vel0.x * d2) + vel1.x * d3) + acc0.x * d4) + acc1.x * d5;
-            dv.z = ((((p0.z * d0 + p1.z * d1) + vel0.z * d2) + vel1.z * d3) + acc0.z * d4) + acc1.z * d5;
-            dv.y = ((((p0.y * d0 + p1.y * d1) + vel0.y * d2) + vel1.y * d3) + acc0.y * d4) + acc1.y * d5;
+            SplineVec dv = p0 * d0 + p1 * d1 + vel0 * d2 + vel1 * d3 + acc0 * d4 + acc1 * d5;
 
             float inv = 1.0f / (sqrtf(dv.z * dv.z + (dv.y * dv.y + dv.x * dv.x)) + 1e-08f);
             Vec3 tan;
@@ -3953,27 +4020,13 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
                 rot.m[7] = sax + ayazomc;
                 rot.m[8] = (1.0f - az * az) * c + az * az;
             } else if (c > 0.0f) {
-                rot.m[0] = 1.0f; rot.m[1] = 0.0f; rot.m[2] = 0.0f;
-                rot.m[3] = 0.0f; rot.m[4] = 1.0f; rot.m[5] = 0.0f;
-                rot.m[6] = 0.0f; rot.m[7] = 0.0f; rot.m[8] = 1.0f;
+                SetIdentity(rot);
             } else {
                 // antiparallel: half turn about any axis perpendicular to tan0
                 Vec3 axis = { 0.0f, 0.0f, 0.0f };
                 Vec3 other;
                 PerpPair((float*)&tan0, (float*)&axis, (float*)&other);
-                float x = axis.x, y = axis.y, z = axis.z;
-                float xy2 = (y * x) * 2.0f;
-                float zx2 = (z * x) * 2.0f;
-                float yz2 = (y * z) * 2.0f;
-                rot.m[0] = x * x - (1.0f - x * x);
-                rot.m[1] = xy2;
-                rot.m[2] = zx2;
-                rot.m[3] = xy2;
-                rot.m[4] = y * y - (1.0f - y * y);
-                rot.m[5] = yz2;
-                rot.m[6] = zx2;
-                rot.m[7] = yz2;
-                rot.m[8] = z * z - (1.0f - z * z);
+                SetRotation(rot, axis, -1.0f, g_zero);
             }
 
             tan0 = tan;
@@ -3984,10 +4037,8 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
             up0 = up;
 
             b->splinePos = sp;
-            side.x = up.y * tan.z - up.z * tan.y;
-            side.y = up.z * tan.x - tan.z * up.x;
-            side.z = tan.y * up.x - up.y * tan.x;
-            SetColumns(basis, &up.x, &tan.x, &side.x);
+            SplineVec sd = Cross(up, tan);
+            SetColumns(basis, &up.x, &tan.x, &sd.x);
             checkerlib_matrix_to_quaternion(&q1, &basis);
 
             float ox = b->offset.x, oy = b->offset.y, oz = b->offset.z;
@@ -4008,13 +4059,12 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
     axis.z = up1.y * up0.x - up0.y * up1.x;
     if (axis.x * axis.x + (axis.z * axis.z + axis.y * axis.y) > 1e-06) {
         Mat3 step;
-        step.m[1] = 0.0f; step.m[2] = 0.0f; step.m[3] = 0.0f;
-        step.m[5] = 0.0f; step.m[6] = 0.0f; step.m[7] = 0.0f;
-        step.m[8] = 1.0f; step.m[4] = 1.0f; step.m[0] = 1.0f;
+        SetIdentity(step);
         float y = axis.y * tan1.y + axis.z * tan1.z + tan1.x * axis.x;
         float x = up1.x * up0.x + (up1.y * up0.y + up1.z * up0.z);
         step.RotateY(atan2f(y, x) / ctx->count);
-        Mat3 accum = step;
+        Mat3 accum;
+        CopyColumns(accum, step);
 
         Body* n = ctx->start->parent;
         if (n == ctx->end->parent)
