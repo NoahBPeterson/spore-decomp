@@ -924,7 +924,7 @@ template <> struct SlotsBefore<0> {};
 struct TribePoliticalSlots : SlotsBefore<19> { virtual uint32_t GetPoliticalID(); };                     // +0x4c
 template <int N, class Base> struct MoreSlots : MoreSlots<N - 1, Base> { virtual void Slot(MoreSlots<N, Base>*); };
 template <class Base> struct MoreSlots<0, Base> : Base {};
-struct cTribe_s00cd_8e70 : MoreSlots<16, TribePoliticalSlots> {
+struct TribeMembersView : MoreSlots<16, TribePoliticalSlots> {
     virtual const CreatureList& GetMembers();           // +0x90
 
     uint32_t mPad04[0x8c];                              // +0x04 .. +0x233
@@ -933,7 +933,7 @@ struct cTribe_s00cd_8e70 : MoreSlots<16, TribePoliticalSlots> {
 }
 namespace SP {
 struct cGameNounManager_s00cd_8e70 {
-    cTribe_s00cd_8e70* GetPlayerTribe() { return (cTribe_s00cd_8e70*)((SP::cGameNounManager*)this)->GetPlayerTribe(); }                           // 0x00bfc5f0
+    TribeMembersView* GetPlayerTribe() { return (TribeMembersView*)((SP::cGameNounManager*)this)->GetPlayerTribe(); }                           // 0x00bfc5f0
 };
 }
 namespace SP {
@@ -3575,13 +3575,11 @@ struct VillageView : VillageHead, cGameObject /* +0x120 */, VillageFill124,
     virtual int Release();
     virtual const cSPVector3& GetPosition();
 
-    cPlanetRecord_s00cd_bb10* GetRecord_00c8e820(int index);
     bool GetSpawnInfo_00c8eb50(ResourceKey* out);
     cHut* GetToolOfType_00c8f6e0(int type);                                           // 0x00c8f6e0
     cCreature* GetChieftain_00c8fd30();                                               // 0x00c8fd30
     uint32_t GetPopulation_00c8f3a0();
     uint32_t GetMaxPopulation() { return Tribe_GetMaxPopulation((Tribe*)this); }                                             // 0x00c8eae0
-    void AddFood_00c94b50(float amount);
 };
 struct ISimBase {
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6();
@@ -8389,7 +8387,7 @@ void cTribeModeStrategy_s00cd_8e70::InitFromCreatureMode()
 {
     cGameNounManager_s00cd_8e70* const nounManager = NounManager_s00cd_8e70();
     void* const avatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-    cTribe_s00cd_8e70* const tribe = nounManager->GetPlayerTribe();
+    TribeMembersView* const tribe = nounManager->GetPlayerTribe();
     const int posseCount = mPosse.mpEnd - mPosse.mpBegin;
     int posseIndex = 0;
 
@@ -9860,7 +9858,7 @@ bool SP::cTribeModeStrategy_s00cd_bb10::DoMessage(EA::UTFWin::IWindow* window, c
                 if (population < tribe->GetMaxPopulation()) {
                     if (amount > kFoodEpsilon_01477434) {
                         ((cFoodSource*)SP::BundleManager())->Consume_00ac7d10(amount, (VillageFoodStore*)tribe, 0);
-                        tribe->AddFood_00c94b50(-amount);
+                        ((cTribe_s00c9_47d0*)tribe)->SquirtFishingSplash(-amount);
                     }
                     cHut* hut = tribe->GetTribeHut();
                     AutoRefCount_s00cd_bb10<IVisualEffect> effect;
@@ -9900,8 +9898,8 @@ bool SP::cTribeModeStrategy_s00cd_bb10::DoMessage(EA::UTFWin::IWindow* window, c
                     break;
                 }
                 {
-                    uint32_t data230 = ((VillageView*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetID();
-                    PlayEndSequence_00e398e0(sequence, &((VillageView*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetRecord_00c8e820(0)->mData504, &EmptyKey(), &EmptyKey(), data230, 0, 0);
+                    uint32_t playerID = ((VillageView*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetID();
+                    PlayEndSequence_00e398e0(sequence, &((cPlanetRecord_s00cd_bb10*)((S_00c8e820*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->get(0))->mData504, &EmptyKey(), &EmptyKey(), playerID, 0, 0);
                 }
 
                 ::cAchievementsController* ach = (::cAchievementsController*)SP::Achievements::GetController_00675250();
