@@ -1400,10 +1400,11 @@ template <typename T> static inline const GameplayVector<T>& GetGameplayNouns(SP
 }
 
 // @ 0x00f200c0
-// The size of a gameplay object, by the noun it is made as and its kind.
-float __cdecl FUN_00f200c0(uint32_t nounID, int powerupType)
+// The scale factor of a gameplay object, by its kind and by an object type: a noun ID, or the file type of a creation
+// (vehicle, UFO or building). 0x00f21850 multiplies the scale and its limits by it.
+float __cdecl FUN_00f200c0(uint32_t objectType, int powerupType)
 {
-    switch (nounID) {
+    switch (objectType) {
     case 0:
         return 1.0f;
     case 0x18c88e4:
