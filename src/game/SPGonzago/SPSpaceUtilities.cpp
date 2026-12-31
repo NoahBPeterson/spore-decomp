@@ -785,6 +785,27 @@ static __forceinline float DotReversed(const Vector3& a, const Vector3& b)
     sum += a.x * b.x;
     return sum;
 }
+static __forceinline float LengthSquaredYXZ(const Vector3& v)
+{
+    float sum = v.y * v.y;
+    sum += v.x * v.x;
+    sum += v.z * v.z;
+    return sum;
+}
+static __forceinline float DotYZX(const Vector3& a, const Vector3& b)
+{
+    float sum = a.y * b.y;
+    sum += a.z * b.z;
+    sum += a.x * b.x;
+    return sum;
+}
+static __forceinline float DotXZY(const Vector3& a, const Vector3& b)
+{
+    float sum = a.x * b.x;
+    sum += a.z * b.z;
+    sum += a.y * b.y;
+    return sum;
+}
 static inline const float& MinOf(const float& a, const float& b) { return a > b ? b : a; }
 
 // Scalar velocity approach with max speed / max acceleration and arrival damping.
@@ -879,87 +900,67 @@ void ArcStep(float* pos, float* dir, float* target, float* centre, float* params
              float p6, float p7, float dt)
 {
     if (dt != 0.0f) {
-        float dy = target[1] - pos[1];
-        float dz = target[2] - pos[2];
-        float dx = target[0] - pos[0];
-        if ((dy * dy + dx * dx) + dz * dz < 1.5258789e-05f) {
-            pos[0] = target[0];
-            pos[1] = target[1];
-            pos[2] = target[2];
-            dir[0] = g_fStationaryVelocity[0];
-            dir[1] = g_fStationaryVelocity[1];
-            dir[2] = g_fStationaryVelocity[2];
-            return;
+        Vector3& position = *(Vector3*)pos;
+        Vector3& heading = *(Vector3*)dir;
+        const Vector3& goal = *(const Vector3*)target;
+        const Vector3& middle = *(const Vector3*)centre;
+
+        {
+            const cSPVector3 gap = Difference(goal, position);
+            if (LengthSquaredYXZ(gap) < 1.5258789e-05f) {
+                position = goal;
+                heading = *(const Vector3*)g_fStationaryVelocity;
+                return;
+            }
         }
-        float tx = target[0] - centre[0];
-        float py = pos[1] - centre[1];
-        float ty = target[1] - centre[1];
-        float pz = pos[2] - centre[2];
-        float px = pos[0] - centre[0];
-        float r2 = (px * px + pz * pz) + py * py;
-        float tz = target[2] - centre[2];
-        float r = sqrtf(r2);
-        float dirY = dir[1];
-        float inv = 1.0f / r;
-        float nz = pz * inv;
-        float ny = py * inv;
-        float nx = inv * px;
-        float d = (ny * dirY + nz * dir[2]) + dir[0] * nx;
-        float perpX = dir[0] - nx * d;
-        float perpY = dirY - ny * d;
-        float perpZ = dir[2] - nz * d;
-        float tr = sqrtf(ty * ty + (tz * tz + tx * tx));
-        float t2 = ty * ty + (tz * tz + tx * tx);
-        float s = 0.0f;
-        FUN_01042570(&s, &d, tr - r, p6, params[0] * p7, dt);
-        float newZ = nz * s + pos[2];
-        float newY = ny * s + pos[1];
-        float newX = nx * s + pos[0];
-        pos[0] = newX;
-        pos[2] = newZ;
-        pos[1] = newY;
-        float len = sqrtf(newX * newX + (newY * newY + newZ * newZ));
-        volatile float i1v = 1.0f / sqrtf(r2 + 1e-08f);
-        float i1 = i1v;
-        volatile float i2v = 1.0f / sqrtf(t2 + 1e-08f);
-        float i2 = i2v;
-        float c = ((i2 * tx) * (i1 * px) + (tz * i2) * (pz * i1)) + (ty * i2) * (py * i1);
-        c = SseClamp(c, -1.0f, 1.0f);
-        float ang = acosf(c);
-        float* m = &tr;
-        if (r <= tr) m = &r;
-        float dot = ((tx - px) * nx + (tz - pz) * nz) + (ty - py) * ny;
-        float qx = (tx - px) - dot * nx;
-        float qz = (tz - pz) - nz * dot;
-        float qy = (ty - py) - ny * dot;
-        float arc = *m * ang;
-        float ql = sqrtf(qy * qy + (qz * qz + qx * qx));
-        float pl = sqrtf(perpY * perpY + (perpZ * perpZ + perpX * perpX));
-        float ox, oy, oz;
-        if (ql > 1.5258789e-05f) {
-            float k = arc / ql;
-            ox = qx * k; oy = qy * k; oz = qz * k;
-        } else if (pl > 1.5258789e-05f) {
-            float k = arc / pl;
-            ox = perpX * k; oy = perpY * k; oz = perpZ * k;
+        const cSPVector3 toTarget = Difference(goal, middle);
+        const cSPVector3 toPosition = Difference(position, middle);
+        const float radiusSq = LengthSquaredXZY(toPosition);
+        const float radius = sqrtf(radiusSq);
+        const float targetRadiusSq = LengthSquaredXZY(toTarget);
+        const float targetRadius = sqrtf(targetRadiusSq);
+        const cSPVector3 normal = ScaledBy(toPosition, 1.0f / radius);
+        float radialSpeed = DotYZX(heading, normal);
+        const cSPVector3 tangent = Difference(heading, ScaledBy(normal, radialSpeed));
+        cSPVector3 velocity(tangent);
+
+        float rise = 0.0f;
+        FUN_01042570(&rise, &radialSpeed, targetRadius - radius, p6, params[0] * p7, dt);
+        const float newZ = normal.z * rise + position.z;
+        const float newY = normal.y * rise + position.y;
+        const float newX = normal.x * rise + position.x;
+        position.x = newX;
+        position.z = newZ;
+        position.y = newY;
+        const float newRadius = sqrtf(newX * newX + (newY * newY + newZ * newZ));
+
+        float angle;
+        {
+            const cSPVector3 fromDirection = Normalized(toPosition, radiusSq);
+            const cSPVector3 toDirection = Normalized(toTarget, targetRadiusSq);
+            angle = acosf(SseClamp(DotXZY(toDirection, fromDirection), -1.0f, 1.0f));
+        }
+        const float arc = MinOf(radius, targetRadius) * angle;
+
+        const cSPVector3 delta = Difference(toTarget, toPosition);
+        const cSPVector3 across = Difference(delta, ScaledBy(normal, DotXZY(delta, normal)));
+        const float acrossLength = sqrtf(LengthSquaredXZY(across));
+        const float tangentLength = sqrtf(LengthSquaredXZY(tangent));
+        cSPVector3 offset;
+        if (acrossLength > 1.5258789e-05f) {
+            Assign(offset, ScaledBy(across, arc / acrossLength));
+        } else if (tangentLength > 1.5258789e-05f) {
+            Assign(offset, ScaledBy(tangent, arc / tangentLength));
         } else {
-            float* o = ((float* (*)(float* a, float* b))&SP::FindOrthoVector)(&qx, &nx);
-            ox = o[0] * arc; oy = o[1] * arc; oz = o[2] * arc;
+            cSPVector3 ortho;
+            Assign(offset, ScaledBy(*SP::FindOrthoVector(&ortho, normal), arc));
         }
-        float v[3] = { g_fStationaryVelocity[0], g_fStationaryVelocity[1], g_fStationaryVelocity[2] };
-        float off[3] = { ox, oy, oz };
-        float vel[3] = { perpX, perpY, perpZ };
-        FUN_010426a0(v, vel, off, p6, params[1] * p7, dt);
-        v[2] = v[2] + pos[2];
-        v[1] = v[1] + pos[1];
-        v[0] = v[0] + pos[0];
-        float f = 1.0f / sqrtf((v[0] * v[0] + (v[1] * v[1] + v[2] * v[2])) + 1e-08f);
-        pos[0] = (v[0] * f) * len;
-        pos[1] = (v[1] * f) * len;
-        pos[2] = (v[2] * f) * len;
-        dir[0] = nx * d + vel[0];
-        dir[1] = ny * d + vel[1];
-        dir[2] = nz * d + vel[2];
+
+        cSPVector3 step(*(const Vector3*)g_fStationaryVelocity);
+        FUN_010426a0(&step.x, &velocity.x, &offset.x, p6, params[1] * p7, dt);
+        const cSPVector3 moved = Sum(step, position);
+        Assign(position, ScaledBy(Normalized(moved, LengthSquaredZYX(moved)), newRadius));
+        Assign(heading, Sum(ScaledBy(normal, radialSpeed), velocity));
     }
 }
 
