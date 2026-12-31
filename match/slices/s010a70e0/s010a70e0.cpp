@@ -21,6 +21,8 @@ typedef unsigned short hkUint16;
 
 #pragma intrinsic(sqrt)
 
+static __forceinline hkReal hkFabs(hkReal value) { return (hkReal)fabs(value); }
+static __forceinline hkReal hkNegate(hkReal value) { return -value; }
 static __forceinline hkReal hkSqrt(hkReal value) { return (hkReal)sqrt((double)value); }
 
 __declspec(align(16)) struct hkVector4
@@ -71,6 +73,8 @@ __declspec(align(16)) struct hkMatrix3
 	hkVector4 m_col0;   // +0x00
 	hkVector4 m_col1;   // +0x10
 	hkVector4 m_col2;   // +0x20
+
+	__forceinline hkVector4& getColumn(int i) { return (&m_col0)[i]; }
 };
 
 // hkTransform: three rotation columns followed by the translation column.
@@ -108,6 +112,9 @@ class hkContactPoint
 public:
 	hkVector4 m_position;           // +0x00
 	hkVector4 m_separatingNormal;   // +0x10 (w = separating distance)
+
+	__forceinline const hkVector4& getPosition() const { return m_position; }
+	__forceinline const hkVector4& getNormal() const { return m_separatingNormal; }
 };
 
 // hkpBodyVelocity: the linear and angular velocity, both in world space.
@@ -172,6 +179,11 @@ public:
 	virtual void slot15();
 	virtual void setLinearVelocity(const hkVector4& velocity);    // +0x58
 	virtual void setAngularVelocity(const hkVector4& velocity);   // +0x5c
+
+	__forceinline const hkSweptTransform& getSweptTransform() const { return m_motionState.m_sweptTransform; }
+	__forceinline hkReal getMassInv() const { return m_massInv; }
+	__forceinline const hkVector4& getLinearVelocity() const { return m_linearVelocity; }
+	__forceinline const hkVector4& getAngularVelocity() const { return m_angularVelocity; }
 
 	hkMotionState m_motionState;           // +0x10
 	float m_massInv;                       // +0xc0
@@ -239,6 +251,14 @@ public:
 	                               SolveSingleOutput& output);
 };
 
+// The velocity that moves a keyframed body along its swept transform.
+static __forceinline void hkGetKeyframedVelocity(const hkRigidMotion* body, hkpBodyVelocity& velocity)
+{
+	velocity.m_linear.setSub4(body->m_motionState.m_sweptTransform.m_centerOfMass1, body->m_motionState.m_sweptTransform.m_centerOfMass0);
+	velocity.m_linear.setMul4(body->m_motionState.m_sweptTransform.m_centerOfMass1.w, velocity.m_linear);
+	velocity.m_angular.setMul4(body->m_motionState.m_sweptTransform.m_centerOfMass1.w, body->m_motionState.m_deltaAngle);
+}
+
 // hkpSimpleCollisionResponse::solveSingleContact.
 // @ 0x010a70e0
 void hkpSimpleCollisionResponse::solveSingleContact(const hkContactPoint& cp, float time,
@@ -258,53 +278,45 @@ void hkpSimpleCollisionResponse::solveSingleContact(const hkContactPoint& cp, fl
 
 	// ---- body A: contact point in the centre-of-mass frame and inverse inertia ----
 	{
-		const hkSweptTransform& s = bodyA->m_motionState.m_sweptTransform;
-		inA.m_invMass = bodyA->m_massInv;
-		const hkReal t = (time - s.m_centerOfMass0.w) * s.m_centerOfMass1.w;
+		inA.m_invMass = bodyA->getMassInv();
+		const hkReal t = (time - bodyA->getSweptTransform().m_centerOfMass0.w) * bodyA->getSweptTransform().m_centerOfMass1.w;
 		hkVector4 centre;
-		centre.setInterpolate4(s.m_centerOfMass0, s.m_centerOfMass1, t);
-		inA.m_massRelPos.setSub4(cp.m_position, centre);
+		centre.setInterpolate4(bodyA->getSweptTransform().m_centerOfMass0, bodyA->getSweptTransform().m_centerOfMass1, t);
+		inA.m_massRelPos.setSub4(cp.getPosition(), centre);
 	}
 	bodyA->getInertiaInvWorld(inA.m_invInertia);
 
 	// ---- body B ----
 	{
-		const hkSweptTransform& s = bodyB->m_motionState.m_sweptTransform;
-		inB.m_invMass = bodyB->m_massInv;
-		const hkReal t = (time - s.m_centerOfMass0.w) * s.m_centerOfMass1.w;
+		inB.m_invMass = bodyB->getMassInv();
+		const hkReal t = (time - bodyB->getSweptTransform().m_centerOfMass0.w) * bodyB->getSweptTransform().m_centerOfMass1.w;
 		hkVector4 centre;
-		centre.setInterpolate4(s.m_centerOfMass0, s.m_centerOfMass1, t);
-		inB.m_massRelPos.setSub4(cp.m_position, centre);
+		centre.setInterpolate4(bodyB->getSweptTransform().m_centerOfMass0, bodyB->getSweptTransform().m_centerOfMass1, t);
+		inB.m_massRelPos.setSub4(cp.getPosition(), centre);
 	}
 	bodyB->getInertiaInvWorld(inB.m_invInertia);
 
 	// ---- current velocities (the solver updates these in place) ----
-	velA.m_linear = bodyA->m_linearVelocity;
-	velA.m_angular = bodyA->m_angularVelocity;
-	velB.m_linear = bodyB->m_linearVelocity;
-	velB.m_angular = bodyB->m_angularVelocity;
+	velA.m_linear = bodyA->getLinearVelocity();
+	velA.m_angular = bodyA->getAngularVelocity();
+	velB.m_linear = bodyB->getLinearVelocity();
+	velB.m_angular = bodyB->getAngularVelocity();
 
 	// ---- keyframed velocities reconstructed from the swept transforms ----
 	{
-		const hkSweptTransform& s = bodyA->m_motionState.m_sweptTransform;
-		keyframedVelA.m_linear.setSub4(s.m_centerOfMass1, s.m_centerOfMass0);
-		keyframedVelA.m_linear.setMul4(s.m_centerOfMass1.w, keyframedVelA.m_linear);
-		keyframedVelA.m_angular.setMul4(s.m_centerOfMass1.w, bodyA->m_motionState.m_deltaAngle);
+		hkGetKeyframedVelocity(bodyA, keyframedVelA);
 	}
 	{
-		const hkSweptTransform& s = bodyB->m_motionState.m_sweptTransform;
-		keyframedVelB.m_linear.setSub4(s.m_centerOfMass1, s.m_centerOfMass0);
-		keyframedVelB.m_linear.setMul4(s.m_centerOfMass1.w, keyframedVelB.m_linear);
-		keyframedVelB.m_angular.setMul4(s.m_centerOfMass1.w, bodyB->m_motionState.m_deltaAngle);
+		hkGetKeyframedVelocity(bodyB, keyframedVelB);
 	}
 
 	// ---- reference frame: the contact normal and two tangents ----
-	directions.m_col0 = cp.m_separatingNormal;
+	directions.getColumn(0) = cp.getNormal();
 	{
-		const hkVector4& normal = cp.m_separatingNormal;
-		hkReal smallestValue = (float)fabs(normal.x);
-		const hkReal ay = (float)fabs(normal.y);
-		const hkReal az = (float)fabs(normal.z);
+		const hkVector4& normal = cp.getNormal();
+		hkReal smallestValue = hkFabs(normal(0));
+		const hkReal ay = hkFabs(normal(1));
+		const hkReal az = hkFabs(normal(2));
 
 		// Zero the normal's smallest component and swap the other two, negating one.
 		int smallest = 0;
@@ -322,13 +334,13 @@ void hkpSimpleCollisionResponse::solveSingleContact(const hkContactPoint& cp, fl
 			smallest = 2;
 		}
 
-		hkVector4& tangent = directions.m_col1;
+		hkVector4& tangent = directions.getColumn(1);
 		tangent(smallest) = 0.0f;
-		tangent.w = 0.0f;
+		tangent(3) = 0.0f;
 		tangent(second) = normal(third);
-		tangent(third) = -normal(second);
+		tangent(third) = hkNegate(normal(second));
 		tangent.normalize3();
-		directions.m_col2.setCross(normal, tangent);
+		directions.getColumn(2).setCross(normal, tangent);
 	}
 
 	contactMgr->toiCollisionResponseBeginCallback(cp, inA, velA, inB, velB);
@@ -348,8 +360,8 @@ void hkpSimpleCollisionResponse::solveSingleContact(const hkContactPoint& cp, fl
 	hkSimpleConstraintUtil_getPointVelocity(info, keyframedVelA, velB, pointVelocityA);
 	hkSimpleConstraintUtil_getPointVelocity(info, velA, keyframedVelB, pointVelocityB);
 
-	output.m_velocityKeyframedA = pointVelocityA.x;
-	output.m_velocityKeyframedB = pointVelocityB.x;
+	output.m_velocityKeyframedA = pointVelocityA(0);
+	output.m_velocityKeyframedB = pointVelocityB(0);
 	}
 
 	bodyA->setLinearVelocity(velA.m_linear);
