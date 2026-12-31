@@ -296,11 +296,6 @@ struct CPlanet {  // defined in SPGonzago/SPPlanet.cpp
 };
 struct SimCivObject_c7;
 int SimCivObject_Func705c0(SimCivObject_c7*, int);  // 0x00c705c0
-namespace n00bb9950 {  // defined in SPGonzago/_at_00bb0000.cpp
-struct cStarRecord {
-    int GetStarSystemPurchaseValue();  // 0x00bba990
-    void* GetPlanetRecord(int);        // 0x00bbaa60
-}; }
 namespace n00bb59b0 {  // defined in SPGonzago/_at_00bb0000.cpp
 struct cPlanetRecord_s00bb59b0;
 struct cPlanet;
@@ -456,8 +451,8 @@ struct Tuning {
     float m_1030560();                // GetTradeCaptureRemainingPlanetRatio
 };
 struct PaintSystemHost {
-    int m_bba990() { return ((n00bb9950::cStarRecord*)this)->GetStarSystemPurchaseValue(); }
-    PaintSystemHost* m_bbaa60(int i) { return (PaintSystemHost*)((n00bb9950::cStarRecord*)this)->GetPlanetRecord(i); }
+    int m_bba990() { return ((SP::cStarRecord*)this)->GetStarSystemPurchaseValue(); }
+    PaintSystemHost* m_bbaa60(int i) { return (PaintSystemHost*)((SP::cStarRecord*)this)->GetPlanetRecord(i); }
     bool m_c70c00() { return ((cPlanet_s00c7_0c00*)this)->FUN_00c70c00(); }                   // planet: sim active?
     void m_c71e70() { ((CPlanet*)this)->FUN_00c71e70(); }                  // cPlanet::PlanetSimActivate
     void SetTransitionData(struct IEditorData* a);             // 0x00b1dee0

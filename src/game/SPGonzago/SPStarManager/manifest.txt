@@ -54,3 +54,21 @@
 ../src/game/SPGonzago/SPStarManager.cpp  _QuickSortCmp  0050f950  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?InitRenderJob@RenderJobSink@@QAEXPAURenderCfg@@PAIIPAM2II@Z  00512400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?Project@cDecalBuilder@@QAEXABUMesh@@ABUDecalParams@@@Z  00512840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?Write@cStarRecord@SP@@UBE_NAAVcIObjectDatabaseOStream@2@@Z  00bb9a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?SetNoMonolith@cStarRecord@SP@@QAEXXZ  00bb9b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?HasPlanets@cStarRecord@SP@@QBE_NXZ  00bb9c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?GetName@cStarRecord@SP@@QBEABV?$basic_string@_WVallocator@eastl@@@eastl@@XZ  00bb9de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?UpdateSETI@cStarRecord@SP@@QAE_NXZ  00bb9eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?HasMonolith@cStarRecord@SP@@QAE_NXZ  00bb9fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ??0cStarRecord@SP@@QAE@XZ  00bba130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ??1cStarRecord@SP@@UAE@XZ  00bba220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?SetName@cStarRecord@SP@@QAEXABV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00bba4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?GetCitizenSpecies@cStarRecord@SP@@QBEPBUcSpeciesProfile@2@XZ  00bba500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?Read@cStarRecord@SP@@UAE_NAAVcIObjectDatabaseIStream@2@@Z  00bba570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?CachePlanetRecords@cStarRecord@SP@@QBEXXZ  00bba640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?HasActivePlanets@cStarRecord@SP@@QBE_N_N@Z  00bba870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?HasUndiscoveredPlanets@cStarRecord@SP@@QBE_NXZ  00bba8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?GetStarSystemPurchaseValue@cStarRecord@SP@@QAEHXZ  00bba990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?GetPlanetRecord@cStarRecord@SP@@QBEPAVcPlanetRecord@2@H@Z  00bbaa60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?CheckHomeWorldTerrainConsistency@cStarRecord@SP@@QAE_N_N@Z  00bbaa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?SetStarterWorldID@cStarRecord@SP@@QAEXI_N@Z  00bbac80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

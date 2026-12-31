@@ -3107,3 +3107,266 @@ int g_fieldNameZeroF4;                      // 0x01689df4
 unsigned int g_buildVersionOnSaveGuard;     // 0x01689e0c
 unsigned int g_buildVersionOnGenerateGuard; // 0x01689e20
 }
+
+// ---- SP::cStarRecord ------------------------------------------------------------------------------------------------
+#include "SPGonzago/StarRecordCallees.h"
+
+// Bits of cStarRecord::flags
+enum eStarRecordFlags {
+    kStarVisited         = 0x10,
+    kStarKnown           = 0x20,
+    kStarSETIRollFailed  = 0x2000,
+    kStarSETIRollPassed  = 0x4000,
+};
+
+// @ 0x00bb9a70
+bool SP::cStarRecord::Write(SP::cIObjectDatabaseOStream& stream) const
+{
+    citizenSpecies = 0;
+    SP::cVarListSerializer serializer(this, gStarRecordSerializerList, SP::cVarListSerializer::kSignature);
+    return serializer.Serialize(stream);
+}
+
+// @ 0x00bb9b30
+void SP::cStarRecord::SetNoMonolith()
+{
+    flags = (flags & ~kStarSETIRollPassed) | kStarSETIRollFailed;
+}
+
+// @ 0x00bb9c90
+bool SP::cStarRecord::HasPlanets() const
+{
+    return planetCount > 0 || !c8b520(type) || BlownUpBit(flags);
+}
+
+// @ 0x00bb9de0
+eastl::basic_string<wchar_t, eastl::allocator> const & SP::cStarRecord::GetName() const
+{
+    if (name.empty())
+        SP_GenerateNewStarName((::cStar*)this);
+    return name;
+}
+
+// @ 0x00bb9eb0
+bool SP::cStarRecord::UpdateSETI()
+{
+    if (!(flags & (kStarSETIRollFailed | kStarSETIRollPassed))) {
+        bool failed = true;
+        if (!(flags & (kStarVisited | kStarKnown)) && c8b520(type) && empireID != SP::GetPlayerEmpireID()) {
+            EA::AutoRefCount<SP::cPropertyList> tuning;
+            SP::PropertyManager()->GetPropertyList(k_seti_01689fe0, 0x30608f0b, tuning.AsPPTypeParam());
+            if (tuning) {
+                if (techLevel == kTechLevelSpace) {
+                    if (RollChance(tuning, 0x5b07986)) {
+                        flags |= kStarSETIRollPassed;
+                        failed = false;
+                    }
+                } else if (RollChance(tuning, 0x5b07984)) {
+                    flags |= kStarSETIRollPassed;
+                    failed = false;
+                }
+            }
+        }
+        if (failed)
+            flags |= kStarSETIRollFailed;
+    }
+    return FlagBit(flags, 13);
+}
+
+// @ 0x00bb9fb0
+bool SP::cStarRecord::HasMonolith()
+{
+    const bool isEmpire = techLevel == kTechLevelSpace;
+    return !Visited() && (UpdateSETI() ? isEmpire : !isEmpire);
+}
+
+// @ 0x00bba130
+SP::cStarRecord::cStarRecord()
+    : EA::RefCountVTemplate<int>(0), lastObservedTime(0), position(gStarRecordDefaultPosition), type((SP::eStarType)0),
+      techLevel((SP::eTechLevel)0), mbCitizenSpeciesMissing(false), empireID((unsigned int)-1), mStarterWorldID(0),
+      flags(0), citizenSpecies(0)
+{
+    cachedPlanetRecords.mpBegin = 0;
+    cachedPlanetRecords.mpEnd = 0;
+    cachedPlanetRecords.mpCapacity = 0;
+    limitedPlanetRecords.mpBegin = 0;
+    limitedPlanetRecords.mpEnd = 0;
+    limitedPlanetRecords.mpCapacity = 0;
+    planetCount = 0;
+}
+
+// @ 0x00bba220
+SP::cStarRecord::~cStarRecord()
+{
+}
+
+// @ 0x00bba4b0
+void SP::cStarRecord::SetName(eastl::basic_string<wchar_t, eastl::allocator> const & newName)
+{
+    if (!newName.empty()) {
+        if (this == (SP::cStarRecord*)FUN_01021240()) {
+            S_00c8b770* const star = (S_00c8b770*)SP::GetActiveStarID();
+            if (star) {
+                SP::SolarSystem* const solarSystem = (SP::SolarSystem*)star->Get();
+                if (solarSystem)
+                    solarSystem->InitBinarySystem((n00bb9950::String16*)&newName);
+            }
+        }
+        if (&newName != &name)
+            name.assign(newName.mpBegin, newName.mpEnd);
+    }
+}
+
+// @ 0x00bba500
+SP::cSpeciesProfile const * SP::cStarRecord::GetCitizenSpecies() const
+{
+    if (citizenSpeciesKey.mInstance == 0) {
+        const bool hasCitizens = techLevel > SP::kTechLevelCreature;
+        _ReadWriteBarrier();
+        if (hasCitizens)
+            ((::cStarRecord*)this)->OnBan();
+        _ReadWriteBarrier();
+    } else if (citizenSpecies == 0 || citizenSpecies->animatedCreatureKey.mInstance != citizenSpeciesKey.mInstance) {
+        citizenSpecies = FindSpecies(citizenSpeciesKey);
+        if (citizenSpecies == 0)
+            ((::cStarRecord*)this)->OnBan();
+    }
+    return citizenSpecies;
+}
+
+// @ 0x00bba570
+bool SP::cStarRecord::Read(SP::cIObjectDatabaseIStream& stream)
+{
+    SP::cVarListSerializer serializer(this, gStarRecordSerializerList, SP::cVarListSerializer::kSignature);
+    const bool ok = serializer.Serialize(stream);
+    citizenSpecies = 0;
+    if (FindSpecies(citizenSpeciesKey) == 0)
+        mbCitizenSpeciesMissing = true;
+    if (wcscmp(GetName().c_str(), gDefaultStarName) == 0) {
+        SP_GenerateNewStarName((::cStar*)this);
+        SetName(GetName());
+    }
+    return ok;
+}
+
+// @ 0x00bba640
+__declspec(noinline) void SP::cStarRecord::CachePlanetRecords() const
+{
+    PlanetRecordCache& cache = (PlanetRecordCache&)cachedPlanetRecords;
+    if ((int)cachedPlanetRecords.size() != planetCount) {
+        cache.clear();
+        for (int i = 0; i < planetCount; ++i) {
+            const unsigned int planetKey = mKey + (i << 24);
+            EA::AutoRefCount<EA::ResourceMan::Resource> resource;
+            SP::ResourceManager()->GetResource(EA::ResourceMan::Key(planetKey, 0x5220cb8, 1), resource.AsPPTypeParam(), 0, 0, 0, 0);
+            SP::cPlanetRecord* record;
+            if (resource)
+                record = (SP::cPlanetRecord*)resource->AsInterface((EA::COM::InterfaceId)0x3e434e1);
+            else
+                record = 0;
+            cache.push_back(PlanetRecordRef(record));
+        }
+    }
+}
+
+// @ 0x00bba870
+bool SP::cStarRecord::HasActivePlanets(bool checkMission) const
+{
+    const PlanetRecords& planets = PlanetRecordsOf(this);
+    for (const EA::AutoRefCount<SP::cPlanetRecord>* it = planets.mpBegin; it != planets.mpEnd; ++it) {
+        SP::cPlanetRecord* const planet = *it;
+        if (((cPlanetModel_s00b8_d190*)planet)->FUN_00b8d9b0()) {
+            if (checkMission && ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->FindMissionByTargetPlanet(planet))
+                return false;
+            return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x00bba8c0
+bool SP::cStarRecord::HasUndiscoveredPlanets() const
+{
+    if (!EvolutionSimDisabled()) {
+        const PlanetRecords& planets = PlanetRecordsOf(this);
+        for (const EA::AutoRefCount<SP::cPlanetRecord>* it = planets.mpBegin; it != planets.mpEnd; ++it) {
+            if (((cPlanetModel_s00b8_d190*)it->mpObject)->IsColonizable())
+                return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x00bba990
+int SP::cStarRecord::GetStarSystemPurchaseValue()
+{
+    const PlanetRecords& planets = PlanetRecordsOf(this);
+    SP::TerraformingManager();
+    int value = 0;
+    int buildings = 0;
+    int turrets = 0;
+    const int count = planets.size();
+    for (int i = 0; i < count; ++i) {
+        SP::cPlanetRecord* const planet = planets[i];
+        if (planet->type == SP::kSPGasGiant || planet->type == SP::kSPAsteroidBelt)
+            continue;
+        if (((cNoun_s00b8_d970*)planet)->FUN_00b8d970())
+            continue;
+        const int tScore = ((::TerraformingManager*)SP::TerraformingManager())->PlanetTerraformDist(planet);
+        value += SP::GetSpaceEconomyTuning()->GetTradeCaptureCostForPlanet(tScore);
+        GetTurretAndBuildingCounts((SimCivObject_c7*)planet, &buildings, &turrets);
+    }
+    const float turretValue = SP::GetSpaceEconomyTuning()->GetTradeCaptureCostTurretCountFactor() * turrets;
+    return SseRoundToInt(SP::GetSpaceEconomyTuning()->GetTradeCaptureCostBuildingCountFactor() * buildings + value + turretValue);
+}
+
+// @ 0x00bbaa60
+SP::cPlanetRecord* SP::cStarRecord::GetPlanetRecord(int index) const
+{
+    CachePlanetRecords();
+    return cachedPlanetRecords[index];
+}
+
+// The home world's terrain must come from the script its starter world names; if it does not, generate it again.
+// @ 0x00bbaa80
+bool SP::cStarRecord::CheckHomeWorldTerrainConsistency(bool)
+{
+    if (planetCount == 0)
+        return true;
+    CachePlanetRecords();
+    SP::cPlanetRecord* const planet = cachedPlanetRecords.mpBegin[0];
+    if (planet == 0)
+        return true;
+    if (!*((const bool*)planet + 0x130))   // homeWorld: 4 bytes further than in SP/cPlanetRecord.h
+        return true;
+    const unsigned int expected = n00bb9950::StarRecord_GetTerrainScript(StarterWorldOf(this));
+    cKey3 current;
+    GetTerrainKey(planet, &current);
+    const bool consistent = (expected == current.mInstance);
+    if (!consistent) {
+        eastl::cleared_string16 currentName;
+        SP::ResourceManager()->GetNameFromKey((EA::ResourceMan::Key&)current, currentName);
+        eastl::cleared_string16 expectedName;
+        cKey3 expectedKey = current;
+        expectedKey.mInstance = expected;
+        SP::ResourceManager()->GetNameFromKey((EA::ResourceMan::Key&)expectedKey, expectedName);
+        ClearedString8 message;
+        StrSprintf((BasicString8*)&message, " failed consistency check (0x%08x - 0x%08x)!\n", expected, current.mInstance);
+        message = FUN_00618890(((ConvertToString8Value)(ConvertToString8Slot)&EA::ConvertToString8)(name), message);
+        planet->SetGeneratedTerrainKey(SP::StarManager()->GenerateStarterWorldTerrain(StarterWorldOf(this)), true);
+    }
+    return consistent;
+}
+
+// @ 0x00bbac80
+__declspec(noinline) void SP::cStarRecord::SetStarterWorldID(unsigned int id, bool)
+{
+    if (id != mStarterWorldID) {
+        if (planetCount && !FlagBit(flags, 15)) {
+            CachePlanetRecords();
+            SP::cPlanetRecord* const homeWorld = cachedPlanetRecords[0];
+            homeWorld->SetGeneratedTerrainKey(SP::StarManager()->GenerateStarterWorldTerrain(id), true);
+        }
+        mStarterWorldID = id;
+    }
+}

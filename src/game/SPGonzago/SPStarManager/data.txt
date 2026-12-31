@@ -7,3 +7,6 @@
 01689df4 Simulator::g_fieldNameZeroF4
 01689e0c Simulator::g_buildVersionOnSaveGuard
 01689e20 Simulator::g_buildVersionOnGenerateGuard
+0151ac94 gDefaultStarName
+0156cb70 gStarRecordSerializerList
+01689ec8 gStarRecordDefaultPosition

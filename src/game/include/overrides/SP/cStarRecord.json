@@ -1,0 +1,175 @@
+{
+  "SP::cStarRecord": {
+    "size": 176,
+    "align": 4,
+    "members": [
+      [
+        "lastObservedTime",
+        12,
+        4,
+        "prim:uint"
+      ],
+      [
+        "savedGameVersionMajor",
+        16,
+        4,
+        "prim:uint"
+      ],
+      [
+        "savedGameVersionMinor",
+        20,
+        4,
+        "prim:uint"
+      ],
+      [
+        "savedGameTimeStamp",
+        24,
+        36,
+        "struct:tm"
+      ],
+      [
+        "position",
+        60,
+        12,
+        "struct:cSPVector3"
+      ],
+      [
+        "type",
+        72,
+        4,
+        "enum:SP::eStarType"
+      ],
+      [
+        "techLevel",
+        76,
+        4,
+        "enum:SP::eTechLevel"
+      ],
+      [
+        "mbCitizenSpeciesMissing",
+        80,
+        1,
+        "prim:bool"
+      ],
+      [
+        "empireID",
+        84,
+        4,
+        "prim:uint"
+      ],
+      [
+        "mStarterWorldID",
+        88,
+        4,
+        "prim:uint"
+      ],
+      [
+        "flags",
+        92,
+        4,
+        "prim:uint"
+      ],
+      [
+        "name",
+        96,
+        16,
+        "struct:eastl::cleared_string16"
+      ],
+      [
+        "mKey",
+        112,
+        4,
+        "prim:uint"
+      ],
+      [
+        "citizenSpeciesKey",
+        116,
+        12,
+        "struct:EA::ResourceMan::Key"
+      ],
+      [
+        "citizenSpecies",
+        128,
+        4,
+        "ptr:struct:SP::cSpeciesProfile const"
+      ],
+      [
+        "cachedPlanetRecords",
+        132,
+        20,
+        "struct:eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>,eastl::sp_vector_allocator>"
+      ],
+      [
+        "limitedPlanetRecords",
+        152,
+        20,
+        "struct:eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>,eastl::sp_vector_allocator>"
+      ],
+      [
+        "planetCount",
+        172,
+        1,
+        "prim:uchar"
+      ]
+    ],
+    "evidence": "Retail moved the saved-game fields in front of the position, put a bool after techLevel and moved flags behind mStarterWorldID. The start-up code 0x013277d0 fills the star record's serializer list (0x0156cb70) with each saved field's name and offset: mKey +0x70, mPosition +0x3c, mType +0x48, mTechLevel +0x4c, name +0x60, mFlags +0x5c, citizenSpeciesKey +0x74, mStarterWorldID +0x58, empireID +0x54, lastObservedTime +0x0c, savedGameTimeStamp +0x18, savedGameVersionMajor +0x10, savedGameVersionMinor +0x14, planetCount +0xac. The constructor 0x00bba130 writes the rest: the bool at +0x50, citizenSpecies +0x80 and the two planet record vectors at +0x84 and +0x98. Read 0x00bba570 sets the bool when no species has the record's citizenSpeciesKey. The constructor 0x00bba130 points name at the shared empty string and the destructor 0x00bba220 frees it, both in line: eastl::cleared_string16.",
+    "mutable": [
+      {
+        "name": "citizenSpecies",
+        "evidence": "Write 0x00bb9a70 clears it and GetCitizenSpecies 0x00bba500 fills it; the dev build declares both const"
+      },
+      {
+        "name": "cachedPlanetRecords",
+        "evidence": "CachePlanetRecords 0x00bba640, const in the dev build, erases and refills it"
+      },
+      {
+        "name": "limitedPlanetRecords",
+        "evidence": "GetPlanetRecords 0x00bba790, const in the dev build, erases and refills it"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "void UpdateSETI()",
+        "replace": "bool UpdateSETI()",
+        "evidence": "0x00bb9eb0 returns bit 13 of flags and HasMonolith 0x00bb9fb0 tests the result"
+      },
+      {
+        "decl": "bool HasBlownUpPlanets() const",
+        "replace": "bool HasBlownUpPlanets() const { return (flags >> 6) & 1; }",
+        "evidence": "0x00bb9c60: mov eax,[ecx+5ch]; shr eax,6; and al,1"
+      },
+      {
+        "decl": "bool Visited() const",
+        "replace": "bool Visited() const { return (flags >> 4) & 1; }",
+        "evidence": "0x00bb9bd0: shr eax,4; and al,1; HasMonolith 0x00bb9fb0 has it inlined"
+      },
+      {
+        "decl": "bool EvolutionSimDisabled() const",
+        "replace": "bool EvolutionSimDisabled() const { return (flags >> 3) & 1; }",
+        "evidence": "0x00bb9c30: shr eax,3; and al,1, the same bit as the dev build's; HasUndiscoveredPlanets 0x00bba8c0 has it inlined"
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "bool HasMonolith()",
+        "va": "00bb9fb0",
+        "evidence": "a member of the star record in retail with no dev build counterpart; the name is the one upstream used"
+      },
+      {
+        "decl": "void SetNoMonolith()",
+        "va": "00bb9b30",
+        "evidence": "the same"
+      },
+      {
+        "decl": "bool HasActivePlanets(bool) const",
+        "va": "00bba870",
+        "evidence": "the same"
+      },
+      {
+        "decl": "bool HasUndiscoveredPlanets() const",
+        "va": "00bba8c0",
+        "evidence": "the same"
+      }
+    ]
+  }
+}

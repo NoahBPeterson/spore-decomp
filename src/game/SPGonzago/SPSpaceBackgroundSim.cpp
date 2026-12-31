@@ -1294,9 +1294,10 @@ void InitBackgroundSimulator(void* pStar)
     if (SP::GetCurrentGameMode() != SP::kCellMode && SP::GetCurrentGameMode() != kBackgroundScenarioMode) {
         ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c79fa0((cPlayerInner*)pStar);
         ((MC_s00bb_9b90*)pStar)->f_00bb9b90(*(const V3_*)((S_004df400*)SP::GetSpeciesManagerInstance())->f());
-        if (!((n00bb9950::cStarRecord*)pStar)->GetCitizenSpecies())
+        SP::cStarRecord* const star = (SP::cStarRecord*)pStar;
+        if (!star->GetCitizenSpecies())
             ((MC_s00bb_9b90*)pStar)->f_00bb9b90(*(const V3_*)((char*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0xfc5a17bc) + 0x504));
-        ((SP::cEmpire_s00c3_2980*)pEmpire)->SetSpecies(((n00bb9950::cStarRecord*)pStar)->GetCitizenSpecies());
+        ((SP::cEmpire_s00c3_2980*)pEmpire)->SetSpecies((void*)star->GetCitizenSpecies());
         ((SimPlanet*)planet.mpObject)->Func70860();
         if (SP::cSPEditorSpeciesManager* pManager = SP::GetSpeciesManagerInstance())
             ((SP::cSPEditorSpeciesManager_s004d_f2d0*)pManager)->SetAvatarSpecies(*(const EA::ResourceMan::Key*)((S_004df400*)SP::GetSpeciesManagerInstance())->f());
