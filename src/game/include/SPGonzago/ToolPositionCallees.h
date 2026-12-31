@@ -29,7 +29,7 @@ extern "C" void* gPropertyManager;                                              
 uint32_t FUN_00c9cec0(int type);                                                           // _at_00c90000.cpp
 namespace SP {
 class cGameData_s00af_9aa0;
-class cGameData_s00c9_82a0;
+struct cGameData_s00c9_82a0;
 class cTribe_s00c9_82a0 { public: void* ReserveToolSlot(int weight, int* outIndex, cGameData_s00c9_82a0* gameData); };   // SPTribe.cpp, 0x00c986d0
 class cActionCircle_s00af_9aa0 {                                                           // SPFormationUtilities.cpp
 public:
