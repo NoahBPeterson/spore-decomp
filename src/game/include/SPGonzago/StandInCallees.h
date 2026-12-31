@@ -104,6 +104,12 @@ public:
 // STANDIN_ONLY: nothing but the classes the other STANDIN_ macros below ask for, for files whose own declarations clash
 // with the rest of this header.
 #ifdef STANDIN_ONLY
+#ifdef STANDIN_COMMUNITY_BUBBLE
+struct Point3;
+struct cCommunity_s00bd_fd30 {           // SPGonzago/SPCity.cpp
+    void EmitBubbleAt(const Point3* pPosition, float fRadius, int nPoliticalID);   // 0x00bdff50
+};
+#endif
 #ifdef STANDIN_PLANET_SNAP
 struct Vec3_s00b82470;
 struct cPlanetModel_s00b82470 {          // SPGonzago/SPPlanetModel.cpp
@@ -123,6 +129,7 @@ public:
 struct cAgentOrder {                     // SPGonzago/_at_00bc0000.cpp
     cAgentOrder();                       // 0x00bca470
     ~cAgentOrder();                      // 0x00bca120
+    int operator_eq(cAgentOrder const&); // 0x00bca180
 };
 #endif
 #ifdef STANDIN_PLANET_ORIENT
@@ -236,6 +243,9 @@ struct cCommunity_s00bd_fd30 {           // SPGonzago/SPCity.cpp
 struct cSPVector3;
 struct cTribe_s00c9_47d0 {               // SPGonzago/SPTribe.cpp
     void AddPanicBubble(const cSPVector3& position, float fRadius, int nPoliticalID);   // 0x00c95540
+#ifdef STANDIN_TRIBE_SPLASH               // only its caller sees it: an extra member moves other files' c2force rows
+    void SquirtFishingSplash(float radius);   // 0x00c94b50
+#endif
 };
 struct cAnimatingCreature_s00a0_27a0 {   // SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Detach(int v);                  // 0x00a02b00
@@ -345,6 +355,9 @@ struct cSPTransform_s00e7_2430 {         // SPBake/_at_00400000.cpp
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {      // SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void* pMode, Vec3f* pPoint, float fStopDistance, float fSpeed);   // 0x00c1c1d0
+#ifdef STANDIN_CSPCREATUREBASE_FACING
+    void MoveToPointAndFacingAtSpeed(void* mode, Vec3f* point, Vec3f* facing, float stopDistance, float speed);   // 0x00c1c5c0
+#endif
 };
 #ifndef STANDIN_IN_SPWEAPONS             // SPWeapons.cpp has these itself
 namespace SP {
@@ -492,8 +505,14 @@ struct cStarMap_s0104_88e0 {             // SPGonzago/SPStarmap.cpp
     void FilterHelper(int index, int mode);   // 0x01048b40
 };
 #endif
+#ifdef STANDIN_CTRIBE_RESERVETOOLSLOT
+struct cGameData_s00c9_82a0;
+#endif
 struct cTribe_s00c9_82a0 {               // SPGonzago/SPTribeGameBehaviorFish.cpp
     void FindSpot(int kind, int id);     // 0x00c98750
+#ifdef STANDIN_CTRIBE_RESERVETOOLSLOT
+    void* ReserveToolSlot(int weight, int* outIndex, cGameData_s00c9_82a0* gameData);   // 0x00c986d0, SPGonzago/SPTribe.cpp
+#endif
 };
 class cTribe_s00c9_afb0 {                // SPGonzago/SPTribe.cpp
 public:
@@ -528,9 +547,8 @@ public:
 #endif
 
 #ifdef STANDIN_TRADE_01037F60             // callees of SPAppModeSpace.cpp that ask for them
-class cCivData;
-class cSpaceTradeRouteManager { public: cCivData* GetPlayerTradeRouteTarget(); };   // SPGonzago/SPSpaceTradeRouteManager.cpp, 0x01037f60
-struct cStarManager_s00ba_6490 { struct TradeInfo* GetTradeInfo(); };                // SPGonzago/SmallFunctions.cpp, 0x00ba6490
+namespace SP { class cSpaceTradeRouteManager; }
+struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };   // SPGonzago/SmallFunctions.cpp, 0x00ba6490
 #endif
 #ifdef STANDIN_STARITEM_00BB5990
 namespace n00bb4f30 {                    // SPGonzago/_at_00bb0000.cpp

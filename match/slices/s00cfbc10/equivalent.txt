@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00cfbc10/s00cfbc10.cpp  ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z  00cfbc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/SPGonzago /Isrc/game/include

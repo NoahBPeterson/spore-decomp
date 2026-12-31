@@ -21,7 +21,6 @@ struct E48_s00502ee0;
 E48_s00502ee0 * destroy_E48(E48_s00502ee0 *, E48_s00502ee0 *, E48_s00502ee0 *);
 void * RelocateCommit(void *, void *, void *);
 namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
-namespace SP { int sHash(char const *); }
 struct Ed8_s00502ee0;
 Ed8_s00502ee0 * destroy_Ed8(Ed8_s00502ee0 *, Ed8_s00502ee0 *, Ed8_s00502ee0 *);
 
@@ -1847,7 +1846,7 @@ struct AbilityCache_s00505850 {
 };
 
 struct cCreatureAbility_s00505850 {
-    void* mVtbl;            // +0x00
+    const void* mVtbl;      // +0x00
     int*  mField4;          // +0x04
     cPaintListEx_1d70* mObj;  // +0x08
     cPaintListEx_1d70* mObj2; // +0x0c
@@ -1886,9 +1885,9 @@ extern "C" const float g_1471064;       // 0x01471064 0.5f
 cCreatureAbility_s00505850* __fastcall cCreatureAbility_ctor(cCreatureAbility_s00505850* self)
 {
     int i;
-    self->mVtbl = (void*)kRefCountBaseVtbl;
+    self->mVtbl = kRefCountBaseVtbl;
     self->mField4 = 0;
-    self->mVtbl = (void*)g_13f188c;
+    self->mVtbl = g_13f188c;
     self->mObj = new (g_13f116c, 0, 0, 0, 0) cPaintListEx_1d70();
     self->mObj2 = new (g_13f116c, 0, 0, 0, 0) cPaintListEx_1d70();
     self->mParam = 0;
@@ -1901,7 +1900,8 @@ cCreatureAbility_s00505850* __fastcall cCreatureAbility_ctor(cCreatureAbility_s0
     for (i = 0; i < 3; ++i) {
         self->mSlots[i] = 0;
     }
-    self->mKey = SP::sHash(g_13f187c);
+    int FUN_007c3af0(const char* name);  // SPAppCameraManager.cpp
+    self->mKey = FUN_007c3af0(g_13f187c);
     self->mHandle = Lookup(self->mKey, 0x8ca1, 1, 0);
     return self;
 }
@@ -3932,17 +3932,17 @@ struct __declspec(align(4)) NWB_s00508fd0 {
     void Erase(NW_s00508fd0* first, NW_s00508fd0* last);
     void Copy(const NWB_s00508fd0& x);
     void Dtor();
-    unsigned Count() { return ((char*)mpEnd - (char*)mpBegin) / 12; }
+    unsigned Count() { return mpEnd - mpBegin; }
     __forceinline void Clear() { unsigned v0, v1, v2; Erase(mpBegin, mpEnd); }
     __forceinline void SetSlotData(int* p) { mpEnd[-1].mSlotData = *p; }
     __forceinline void SetSlot(int* p) { mpEnd[-1].mSlot = *p; }
 };
 struct NWV_s00508fd0 : NWB_s00508fd0 {
-    NW_s00508fd0 mStorage[0xd8 / 12];
+    NW_s00508fd0 mStorage[18];
     void Ctor(const AL_s00508fd0& alloc);
-    void Initialize_00503630();
+    void Init_0050cf70();  // fixed-vector initialization, as in s00508fd0_builderA.h
     void Add();
-    __forceinline void Create() { AL_s00508fd0 cur; Ctor(cur); Initialize_00503630(); }
+    void Create() { AL_s00508fd0 cur; Ctor(cur); Init_0050cf70(); }
     __forceinline unsigned TakeSlot() { unsigned d0, d1, d2, d3, d4, d5; return Count(); }
     __forceinline void Sweep() { for (NW_s00508fd0* p = mpBegin; p < mpEnd; p += 1) {} }
 };

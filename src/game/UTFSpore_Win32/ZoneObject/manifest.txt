@@ -1,6 +1,7 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/ZoneObject.cpp  ?Alloc@ZoneAllocWrap@Trace@EA@@QAEPAXIHH@Z  00925f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ZoneObject.cpp  ?Destroy@FixedPoolAllocator@Allocator@EA@@QAEXXZ  00925e60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ZoneObject.cpp  ?Alloc@FixedPoolAllocator@Allocator@EA@@QAEPAXIPBDI@Z  00925f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ZoneObject.cpp  ??2ZoneObject@Allocator@EA@@SAPAXIPAVICoreAllocator@12@PBD@Z  00925fe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ZoneObject.cpp  ??2ZoneObject@Allocator@EA@@SAPAXIPBDHH0H@Z  00926020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ZoneObject.cpp  ?F@C25f30@Trace@EA@@QAEPAU123@HHH@Z  00925f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ZoneObject.cpp  ??0FixedPoolAllocator@Allocator@EA@@QAE@PAVICoreAllocator@12@II@Z  00925f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ZoneObject.cpp  _ZoneObject_delete  00926060  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

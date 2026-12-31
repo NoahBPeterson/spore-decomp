@@ -1,0 +1,3 @@
+../src/game/SPEditors/SPEditorSpineRoutes.cpp  ?FindBestPoint@SP@@YA_NAAV?$sp_vector@VcPathShape@@@eastl@@ABUVector2@@ABVcPathShape@@_NAAU4@AAH@Z  005ce7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpineRoutes.cpp  ?CalcSpineSurfaceRoutes@cSPEditorSpine@SP@@QAE_NXZ  005d4970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorSpineRoutes.cpp  ?CalcSpineRoute@cSPEditorSpine@SP@@QAE_NAAVcPerimeterRoute@2@AAV?$vector@VcVertebraCircle@SP@@Usp_vector_allocator@eastl@@@eastl@@HUcSPVector2@@_N@Z  005ce9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

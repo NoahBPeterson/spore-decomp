@@ -611,51 +611,59 @@ bool PointInPolygon(const RwVector3* polygon, int n, const RwVector3& point)
 }
 }  // namespace SP
 
-// @ 0x0069a240
 namespace SP {
+static __forceinline float Perp(const RwVector3& u, const RwVector3& v) { return u.x * v.y - u.y * v.x; }
+// the offset from `origin` to (x, y) in the plane; reads the point through the references it is given
+static __forceinline cSPVector3 PlanarOffset(const float& x, const float& y, const RwVector3& origin)
+{
+  cSPVector3 r;
+  r.y = y - origin.y;
+  r.x = x - origin.x;
+  r.z = 0.0f;
+  return r;
+}
+
+// @ 0x0069a240
+// clips the segment to a closed polygon (the first point repeated at the end) in the xy plane
 bool LineIntersectsConvexPolygon(const RwVector3& start, const RwVector3& end, const RwVector3* polygon, int n,
                                  RwVector3& outStart, RwVector3& outEnd)
 {
+  const float kSmall = 1.0f / 65536.0f;
   if (start.x == end.x && start.y == end.y && start.z == end.z) {
     outStart = start;
     outEnd = start;
     return PointInPolygon(polygon, n, start);
   }
-  float dx = end.x - start.x;
-  float dy = end.y - start.y;
-  float dz = end.z - start.z;
-  int edges = n - 1;
-  float tmin = 0.0f, tmax = 1.0f;
+  float tEnter = 0.0f, tLeave = 1.0f;
+  const float& startY = start.y;
+  const RwVector3 delta(end - start);
+  const cSPVector3 dir(delta);
+  const int edges = n - 1;
   for (int i = 0; i < edges; ++i) {
-    const RwVector3& a = polygon[i];
-    const RwVector3& b = polygon[i + 1];
-    float ex = b.x - a.x;
-    float ey = b.y - a.y;
-    float ez = b.z - a.z;
-    if (ex * ex + ey * ey + ez * ez < 1.5258789e-05f) continue;
-    float num = (start.y - a.y) * ex - ey * (start.x - a.x);
-    float den = -(dy * ex - ey * dx);
-    if (1.5258789e-05f <= fabsf(den)) {
-      float t = num / den;
-      if (0.0f <= den) {
-        if (!(t < tmax)) continue;
-        tmax = t;
-        if (tmin > t) return false;
-      } else {
-        if (!(tmin < t)) continue;
-        tmin = t;
-        if (t > tmax) return false;
+    const cSPVector3 edge = polygon[i + 1] - polygon[i];
+    if (LengthSquaredByValue(edge) < kSmall) continue;
+    const cSPVector3 toStart(PlanarOffset(start.x, startY, polygon[i]));
+    const float numerator = Perp(edge, toStart);
+    const float denominator = -Perp(edge, dir);
+    if (fabsf(denominator) < kSmall) {
+      if (numerator < 0.0f) return false;
+      continue;
+    }
+    const float t = numerator / denominator;
+    if (denominator < 0.0f) {
+      if (t > tEnter) {
+        tEnter = t;
+        if (tEnter > tLeave) return false;
       }
     } else {
-      if (0.0f > num) return false;
+      if (t < tLeave) {
+        tLeave = t;
+        if (tLeave < tEnter) return false;
+      }
     }
   }
-  outStart.x = start.x + dx * tmin;
-  outStart.y = start.y + dy * tmin;
-  outStart.z = start.z + dz * tmin;
-  outEnd.x = start.x + dx * tmax;
-  outEnd.y = start.y + dy * tmax;
-  outEnd.z = start.z + dz * tmax;
+  ReturnVector(&outStart, start + dir * tEnter);
+  ReturnVector(&outEnd, start + dir * tLeave);
   return edges > 0;
 }
 }  // namespace SP

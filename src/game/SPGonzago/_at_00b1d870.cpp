@@ -47,7 +47,8 @@ struct TerrainMgr {
     int  Fn2();
 };
 
-// @ 0x00b1daf0  (complete, near miss)
+// @ 0x00b1daf0
+// The property list with a mode's settings: the one for the player's difficulty (0 easy, 1 normal, 2 hard), or for normal without flag or player.
 int TerrainMgr::Fn1(int id, bool flag) {
     int idx = 1;
     if (flag) {
@@ -63,7 +64,8 @@ int TerrainMgr::Fn1(int id, bool flag) {
     return *(int*)((char*)this + 0x90 + idx * 4);
 }
 
-// @ 0x00b1de80  (complete, near miss)
+// @ 0x00b1de80
+// The property list with the current mode's settings, for the player's difficulty.
 int TerrainMgr::Fn2() {
     void* id = mId;
     int idx = 1;

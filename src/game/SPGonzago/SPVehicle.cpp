@@ -173,7 +173,6 @@ namespace eastl { class allocator; }
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
 void NoOp();  // 0x00c2e4e0
 namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool ReadObjectPtr_017f243b(Simulator::ISerializerReadStream*, void*); }  // 0x00aca060
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
     void Set4(float*);  // 0x00c886d0
@@ -323,7 +322,6 @@ extern "C" void __fastcall FUN_00c448a0(char* self, int edx, SP::cIObjectDatabas
 namespace Simulator {
 class ISerializerReadStream;
 class ISerializerWriteStream;
-bool Read_00bceb00_s01357f40(ISerializerReadStream* stream, void* data);                // 0x00bceb00
 bool WriteObjectId_lookup(ISerializerWriteStream* stream, void* data);                  // 0x00bd1780
 bool Valid_00b6f550(unsigned int a, IRefLite** p);                                      // 0x00b6f550
 }
@@ -3464,14 +3462,17 @@ extern void U_01352460_0_38();   // 0x00b1fbf0
 struct PropDesc {
     const char* mName;   // +0x00
     u32 mHash;   // +0x04
-    u32 mType;   // +0x08
+    u32 mOffset;   // +0x08
     u32 mPad0C;   // +0x0c
     u32 mPad10;   // +0x10
     u32 mPad14;   // +0x14
     u32 mZero18;   // +0x18
     u32 mZero1C;   // +0x1c
     void* mDefault;   // +0x20
-    void (*mFn24)();   // +0x24
+    union {   // +0x24
+        bool (*mRead)(Simulator::ISerializerReadStream*, void*);
+        bool (*mReadWaterStatus)(void*, void**);
+    };
     void (*mFn28)();   // +0x28
     void (*mFn2C)();   // +0x2c
     void (*mFn30)();   // +0x30
@@ -12278,13 +12279,13 @@ void FUN_01352460(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void (*)())FUN_00c7e9f0;
+    d.mReadWaterStatus = FUN_00c7e9f0;
     d.mFn28 = (void (*)())&TM::F_cd44e0;
     d.mFn2C = NoOp;
     d.mFn30 = (void (*)())ClearBuffer;
     d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
     d.mFn38 = U_01352460_0_38;
-    d.mType = 0x0;
+    d.mOffset = 0x0;
     g_1579c58 = d;
 }
 
@@ -12537,8 +12538,7 @@ struct Vector3_s01357f40;
 enum VehicleLocomotion_s01357f40 {};
 enum VehiclePurpose_s01357f40 {};
 enum CargoType_s01357f40 {};
-bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*);
-bool Read_00bceb00_s01357f40(ISerializerReadStream*, void*);
+bool ReadCityPtr(ISerializerReadStream*, void*);
 bool ReadObjectPtr_02e71a5a(ISerializerReadStream*, void*);
 bool Read_00cab0e0_s01357f40(ISerializerReadStream*, void*);
 bool Read_00ca75e0_s01357f40(ISerializerReadStream*, void*);
@@ -12570,9 +12570,9 @@ void InitVehicleAttributes()
     ADD_s01357f40(3,  "mEvents", 0x02620f9a, 0xb2c, Read_00ca75e0_s01357f40, Write_00ca4420_s01357f40, (ReadTextFunction_t_s01357f40)::NoOp,
             (WriteTextFunction_t_s01357f40)ClearBuffer, (ValidateFunction_t_s01357f40)::IsStarRecordDequeEmpty, (ToXmlFunction_t_s01357f40)&ContainerWriter::WriteContents<ContainerWriter::List<ContainerWriter::Unwritten<ContainerWriter::Record<4> > >, ContainerWriter::Deque<ContainerWriter::List<ContainerWriter::Unwritten<ContainerWriter::Record<4> > >::Element> >)
     ADD_s01357f40(4,  "mCargoUnits", 0x02620f98, 0xb58, FLOAT_ATTR_s01357f40)
-    ADD_s01357f40(5,  "mpNearestCity", 0x02620f99, 0xb5c, Read_00ae9e00_s01357f40, (WriteFunction_t_s01357f40)::FUN_00bca960, (ReadTextFunction_t_s01357f40)::NoOp,
+    ADD_s01357f40(5,  "mpNearestCity", 0x02620f99, 0xb5c, ReadCityPtr, (WriteFunction_t_s01357f40)::FUN_00bca960, (ReadTextFunction_t_s01357f40)::NoOp,
             (WriteTextFunction_t_s01357f40)ClearBuffer, (ValidateFunction_t_s01357f40)Valid_00b6f550, ToXmlObjectPtr)
-    ADD_s01357f40(6,  "mpWeapon", 0x02620f9b, 0xb60, Read_00bceb00_s01357f40, (WriteFunction_t_s01357f40)WriteObjectId_lookup, (ReadTextFunction_t_s01357f40)::NoOp,
+    ADD_s01357f40(6,  "mpWeapon", 0x02620f9b, 0xb60, ReadToolPtr, (WriteFunction_t_s01357f40)WriteObjectId_lookup, (ReadTextFunction_t_s01357f40)::NoOp,
             (WriteTextFunction_t_s01357f40)ClearBuffer, (ValidateFunction_t_s01357f40)::WriteSingleItem, ToXmlObjectPtr)
     ADD_s01357f40(7,  "mOrders", 0x03b0af2a, 0xb68, Read_00cab0e0_s01357f40, Write_00ca0710_s01357f40, (ReadTextFunction_t_s01357f40)::NoOp,
             (WriteTextFunction_t_s01357f40)ClearBuffer, Validate_00ca07b0_s01357f40, (ToXmlFunction_t_s01357f40)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::Object<ContainerWriter::Record<24> > > >)
@@ -12811,13 +12811,13 @@ void FUN_01357d00(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void (__cdecl*)())&Simulator::ReadObjectPtr_017f243b;
+    d.mRead = Simulator::ReadGameDataPtr;
     d.mFn28 = FUN_00bca960;
     d.mFn2C = NoOp;
     d.mFn30 = (void (__cdecl*)())&ClearBuffer;
     d.mFn34 = (void (*)())&Simulator::Valid_00b6f550;
     d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlObjectPtr;
-    d.mType = 0x0;
+    d.mOffset = 0x0;
     gTargetPropDesc = d;
 
     d.mName = "mAction";
@@ -12825,13 +12825,13 @@ void FUN_01357d00(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void (__cdecl*)())&Simulator::ReadInt32;
+    d.mRead = Simulator::ReadInt32;
     d.mFn28 = (void (__cdecl*)())&WriteUint32Value;
     d.mFn2C = (void (__cdecl*)())&ParseLong;
     d.mFn30 = (void (__cdecl*)())&FormatUInt32;
     d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
     d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlInt32;
-    d.mType = 0x10;
+    d.mOffset = 0x10;
     gActionPropDesc = d;
 
     d.mName = "mMovePoint";
@@ -12839,13 +12839,13 @@ void FUN_01357d00(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void (__cdecl*)())&Simulator::ReadInt32x3;
+    d.mRead = Simulator::ReadInt32x3;
     d.mFn28 = (void (__cdecl*)())&Simulator::WriteInt32x3;
     d.mFn2C = (void (__cdecl*)())&ParseVector3;
     d.mFn30 = (void (__cdecl*)())&FormatVector3;
     d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
     d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlInt32x3;
-    d.mType = 0x4;
+    d.mOffset = 0x4;
     gMovePointPropDesc = d;
 
     d.mName = "mPlayerID";
@@ -12853,13 +12853,13 @@ void FUN_01357d00(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void (__cdecl*)())&Simulator::ReadInt32;
+    d.mRead = Simulator::ReadInt32;
     d.mFn28 = (void (__cdecl*)())&WriteUint32Value;
     d.mFn2C = (void (__cdecl*)())&ParseULong;
     d.mFn30 = (void (__cdecl*)())&FormatInt32;
     d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
     d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlUint32;
-    d.mType = 0x14;
+    d.mOffset = 0x14;
     gPlayerIDPropDesc = d;
 }
 
@@ -12873,13 +12873,13 @@ void FUN_01357eb0(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void (*)())&Simulator::Read_00bceb00_s01357f40;
+    d.mRead = Simulator::ReadToolPtr;
     d.mFn28 = (void (*)())&Simulator::WriteObjectId_lookup;
     d.mFn2C = NoOp;
     d.mFn30 = (void (__cdecl*)())&ClearBuffer;
     d.mFn34 = WriteSingleItem;
     d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlObjectPtr;
-    d.mType = 0x0;
+    d.mOffset = 0x0;
     g_157ca50 = d;
 }
 

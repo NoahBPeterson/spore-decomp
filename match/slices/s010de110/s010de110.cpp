@@ -31,24 +31,43 @@ extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern unsigned long g_hkThreadMemoryTls;           // 0x016e4174
 extern const char hkTimerEndListTag[];              // 0x0143cd94 ("lt")
 
+#include <intrin.h>
+// Havok's timers keep only the low 32 bits of the time stamp counter.
+typedef unsigned int (__cdecl* ReadTicksLow)(void);
+
 struct hkMonitorCommand  { const char* m_commandAndMonitor; uint32_t m_time0; uint32_t m_pad; };   // 12 bytes
 struct hkMonitorCommand2 { hkMonitorCommand m_first; const char* m_secondCommand; };               // 16 bytes
 
-#define HK_READ_TICKS(dst) { uint32_t ticks_; __asm { rdtsc } __asm { mov ticks_, eax } (dst) = ticks_; }
-#define HK_TIMER_CMD(name) do { \
-    void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
-        hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
-        c_->m_commandAndMonitor = name; \
-        HK_READ_TICKS(c_->m_time0); \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
+// The calling thread's timer stream. The capacity is read before the current end.
+static __forceinline char* hkMonitorStreamGetEnd() { char* p = (char*)TlsGetValue(g_hkMonitorStreamCurrentTls); return p; }
+static __forceinline char* hkMonitorStreamGetCapacity() { char* p = (char*)TlsGetValue(g_hkMonitorStreamEndTls); return p; }
+static __forceinline void hkMonitorStreamSetEnd(void* p) { TlsSetValue(g_hkMonitorStreamCurrentTls, p); }
+static __forceinline bool hkMonitorStreamMemoryAvailable()
+{
+    char* capacity = hkMonitorStreamGetCapacity();
+    char* end = hkMonitorStreamGetEnd();
+    return end < capacity;
+}
+static __forceinline void hkMonitorCommandSetTime(hkMonitorCommand& command)
+{
+    // written as a whole word into a slot of another type: the store does not end the old value of the slot,
+    // as with the inline assembly of Havok's own timer
+    volatile float ticks;
+    (volatile uint32_t&)ticks = ((ReadTicksLow)__rdtsc)();
+    command.m_time0 = (volatile uint32_t&)ticks;
+}
 #define HK_TIMER_BEGIN_LIST(a, b) do { \
-    void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
-        hkMonitorCommand2* c_ = (hkMonitorCommand2*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
+    if (hkMonitorStreamMemoryAvailable()) { \
+        hkMonitorCommand2* c_ = (hkMonitorCommand2*)hkMonitorStreamGetEnd(); \
         c_->m_first.m_commandAndMonitor = "Lt" a; c_->m_secondCommand = b; \
-        HK_READ_TICKS(c_->m_first.m_time0); \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
+        hkMonitorCommandSetTime(c_->m_first); \
+        hkMonitorStreamSetEnd(c_ + 1); } } while (0)
+#define HK_TIMER_CMD(name) do { \
+    if (hkMonitorStreamMemoryAvailable()) { \
+        hkMonitorCommand* c_ = (hkMonitorCommand*)hkMonitorStreamGetEnd(); \
+        c_->m_commandAndMonitor = name; \
+        hkMonitorCommandSetTime(*c_); \
+        hkMonitorStreamSetEnd(c_ + 1); } } while (0)
 #define HK_TIMER_SPLIT_LIST(name)  HK_TIMER_CMD("St" name)
 #define HK_TIMER_END_LIST()        HK_TIMER_CMD(hkTimerEndListTag)
 
@@ -87,15 +106,22 @@ template <typename T> __forceinline void hkDeallocateStack(T* p)
 }
 
 // ---- shapes / bodies --------------------------------------------------------------------------------------
-class hkReferencedObject
+class hkBaseObject { public: virtual ~hkBaseObject() {} };
+class hkReferencedObject : public hkBaseObject
 { public:
-    virtual ~hkReferencedObject() {}
     uint16_t m_memSizeAndFlags;
     int16_t  m_referenceCount;
+    hkReferencedObject() : m_referenceCount(1) {}
 };
-class hkShape : public hkReferencedObject { public: uint32_t m_userData; };   // +8
+class hkShape : public hkReferencedObject
+{ public:
+    uint32_t m_userData;                                         // +8
+    hkShape() : m_userData(0) {}
+};
+extern float g_hkConvexShapeDefaultRadius;                       // 0x015ba104
 class hkConvexShape : public hkShape { public:
     float m_radius;                                              // +0xc
+    hkConvexShape(float radius = g_hkConvexShapeDefaultRadius) : m_radius(radius) {}
     virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
     virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
 };
@@ -106,29 +132,23 @@ struct hkConvexListConvexShape : hkConvexShape
 {
     hkConvexShapeRef* m_subShapesData;                           // +0x10
     int m_subShapesSize;                                         // +0x14
-    inline hkConvexListConvexShape(const hkConvexListShape& list, int);   // radius 0 form
-    inline hkConvexListConvexShape(const hkConvexListShape& list);        // radius of the first child
+    hkConvexListConvexShape() {}
+    hkConvexListConvexShape(hkConvexShapeRef* children, int count, float radius)
+        : hkConvexShape(radius), m_subShapesData(children), m_subShapesSize(count) {}
+    inline void setHull(const hkConvexListShape& list);          // takes the radius of the first child
+    virtual void s1();
 };
 struct hkConvexListShape : hkConvexListConvexShape
 {
     int m_subShapesCapacity;                                     // +0x18
     float m_minDistanceToUseConvexHullForGsk;                    // +0x1c
 };
-inline hkConvexListConvexShape::hkConvexListConvexShape(const hkConvexListShape& list, int)
+inline void hkConvexListConvexShape::setHull(const hkConvexListShape& list)
 {
-    m_userData = 0;
-    m_referenceCount = 1;
-    m_radius = 0.0f;
+    float radius = list.m_subShapesData[0].m_shape->m_radius;
     m_subShapesData = list.m_subShapesData;
     m_subShapesSize = list.m_subShapesSize;
-}
-inline hkConvexListConvexShape::hkConvexListConvexShape(const hkConvexListShape& list)
-{
-    m_userData = 0;
-    m_referenceCount = 1;
-    m_radius = list.m_subShapesData[0].m_shape->m_radius;
-    m_subShapesData = list.m_subShapesData;
-    m_subShapesSize = list.m_subShapesSize;
+    m_radius = radius;
 }
 
 class hkSweptTransform { public: hkVector4 m_centerOfMass0, m_centerOfMass1, m_rotation0, m_rotation1, m_centerOfMassLocal; };
@@ -145,6 +165,9 @@ class hkCdBody
     uint32_t             m_shapeKey;                    // +4
     const hkMotionState* m_motion;                      // +8 (hkMotionState* on a root body)
     const hkCdBody*      m_parent;                      // +0xc
+    hkCdBody() {}
+    hkCdBody(const hkCdBody* parent) : m_motion(parent->m_motion), m_parent(parent) {}
+    void setShape(const hkShape* shape, uint32_t key) { m_shape = shape; m_shapeKey = key; }
 };
 class hkStepInfo { public: hkReal m_startTime, m_endTime, m_deltaTime, m_invDeltaTime; };
 struct hkProcessCollisionInput
@@ -179,7 +202,7 @@ struct hkProcessCollisionOutputBackup
     hkProcessCdPoint* m_firstFreeContactPoint;
     uint32_t m_potentialContacts[0x402];       // +4 .. +0x100c
     uint32_t m_pad;
-    uint32_t m_toiContact[8];
+    hkContactPoint m_toiContact;                        // +0x1010
     hkTime   m_toiTime;                                 // +0x1030
     uint32_t m_toiProperties;
     hkProcessCollisionOutputBackup(const hkProcessCollisionOutput& out);   // 0x010dd1d0
@@ -204,6 +227,9 @@ struct hkGskManifold
     uint8_t m_numVertsA, m_numVertsB, m_numContactPoints, m_pad;
     struct ContactPoint { uint8_t m_dimA, m_dimB; hkUint16 m_id; uint32_t m_allVerts; } m_contactPoints[4];
     uint8_t m_padding[32];
+    // the vertex ids follow the contact points; a point stores its vertices as index * 16
+    __forceinline hkUint16 getVertexId(uint8_t vertex) const
+    { return *(const hkUint16*)((const char*)&m_contactPoints[m_numContactPoints] + (vertex >> 3)); }
 };
 extern void __cdecl hkGskManifold_cleanup(hkGskManifold* manifold, hkContactMgr* mgr);                       // 0x0110fdd0
 extern void __cdecl hkAgent1nMachine_Destroy(void* track, hkCollisionDispatcher* dispatcher, hkContactMgr* mgr);  // 0x01104760
@@ -262,6 +288,13 @@ struct hkConvexListAgent : hkPredGskfAgent
     uint32_t m_pad4[2];
     virtual void processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                   const hkProcessCollisionInput& input, hkProcessCollisionOutput& result);   // 0x010de110
+    void processStream(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input,
+                       const hkConvexListShape& list, const hkVector4& timInfo, hkAgent3ProcessInput& in, hkProcessCollisionOutput& result);
+    bool leaveStreamMode(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input,
+                         const hkConvexListShape& list, hkProcessCollisionOutputBackup& backup, hkProcessCollisionOutput& result);
+    bool isTimApart(const hkProcessCollisionInput& input, const hkVector4& timInfo);
+    void enterStreamMode(hkProcessCollisionOutputBackup& backup, hkProcessCollisionOutput& result);
+    void processModes(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input, hkProcessCollisionOutput& result);
     // The list agent called with bodyA/bodyB swapped (the list is bodyA in the caller's frame).
     void processCollisionFlip(const hkCdBody& bodyA, const hkCdBody& bodyB,
                               const hkProcessCollisionInput& input, hkProcessCollisionOutput& result);   // 0x010de760
@@ -276,12 +309,10 @@ struct hkConvexListAgent : hkPredGskfAgent
 struct hkConvexListHullBody : hkCdBody
 {
     hkConvexListConvexShape m_hull;
-    hkConvexListHullBody(const hkCdBody& B) : m_hull(*(const hkConvexListShape*)B.m_shape)
+    hkConvexListHullBody(const hkCdBody& B) : hkCdBody(&B)
     {
-        m_shape = &m_hull;
-        m_shapeKey = B.m_shapeKey;
-        m_motion = B.m_motion;
-        m_parent = &B;
+        m_hull.setHull(*(const hkConvexListShape*)B.m_shape);
+        setShape(&m_hull, B.m_shapeKey);
     }
 };
 
@@ -455,146 +486,180 @@ public:
     hkCollisionAgentV* m_inlineAgents[4];  // +0x18 (inline storage of m_agents)
 };
 
+static __forceinline float& elem(hkVector4& v, int i) { return (&v.x)[i]; }
+static __forceinline const float& elem(const hkVector4& v, int i) { return (&v.x)[i]; }
+static __forceinline void set4(hkVector4& out, const hkVector4& a) { out.x = a.x; out.y = a.y; out.z = a.z; out.w = a.w; }
+static __forceinline float dot3(const hkVector4& a, const hkVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline hkReal lengthSquared3(const hkVector4& v) { return (v.x * v.x) + (v.y * v.y) + (v.z * v.z); }
+static __forceinline hkReal length3(const hkVector4& v) { return (hkReal)sqrt(lengthSquared3(v)); }
+
+static __forceinline void hkSetSub4(hkVector4& r, const hkVector4& a, const hkVector4& b) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w; }
+static __forceinline void hkSetMul4(hkVector4& r, float s, const hkVector4& a) { r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; }
+static __forceinline void hkAddMul4(hkVector4& r, float s, const hkVector4& a) { r.x = r.x + s * a.x; r.y = r.y + s * a.y; r.z = r.z + s * a.z; r.w = r.w + s * a.w; }
+
+// hkSweptTransformUtil::calcTimInfo: linear movement (xyz) and worst-case angular movement (w)
+static __forceinline void calcTimInfo(const hkMotionState& msA, const hkMotionState& msB, hkReal deltaTime, hkVector4& timInfo)
+{
+    const hkSweptTransform& a = msA.m_sweptTransform;
+    const hkSweptTransform& b = msB.m_sweptTransform;
+    hkVector4 moveA;
+    hkSetSub4(moveA, a.m_centerOfMass0, a.m_centerOfMass1);
+    hkVector4 moveB;
+    elem(moveB, 0) = elem(b.m_centerOfMass1, 0) - elem(b.m_centerOfMass0, 0);
+    elem(moveB, 1) = elem(b.m_centerOfMass1, 1) - elem(b.m_centerOfMass0, 1);
+    elem(moveB, 2) = elem(b.m_centerOfMass1, 2) - elem(b.m_centerOfMass0, 2);
+    elem(moveB, 3) = elem(b.m_centerOfMass1, 3) - elem(b.m_centerOfMass0, 3);
+    const float partA = deltaTime * a.m_centerOfMass1.w;
+    const float partB = deltaTime * b.m_centerOfMass1.w;
+    hkSetMul4(timInfo, partA, moveA);
+    hkAddMul4(timInfo, partB, moveB);
+    timInfo.w = (msA.m_objectRadius * msA.m_deltaAngle.w) * partA + (msB.m_objectRadius * msB.m_deltaAngle.w) * partB;
+}
+
+
+// One child after the other, by the agent track.
+__forceinline void hkConvexListAgent::processStream(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input,
+                                                    const hkConvexListShape& list, const hkVector4& timInfo, hkAgent3ProcessInput& in, hkProcessCollisionOutput& result)
+{
+    in.m_bodyA = &bodyA;
+    in.m_bodyB = &bodyB;
+    float& distance = HK_HULL_DISTANCE(this);
+    distance = distance - length3(timInfo);
+    in.m_contactMgr = m_contactMgr;
+    in.m_input = &input;
+    set4(in.m_linearTimInfo, timInfo);
+    in.m_aTb.setMulInverseMul(bodyA.m_motion->m_transform, bodyB.m_motion->m_transform);
+
+    const int n = list.m_subShapesSize;
+    int* keys = hkAllocateStack<int>(n + 1);
+    for (int i = 0; i < n; i++)
+        keys[i] = i;
+    keys[n] = -1;
+    hkAgent1nMachine_Process(HK_AGENT_TRACK(this), in, &list, (const hkShapeKey*)keys, n, result);
+    hkDeallocateStack(keys);
+}
+
+// Stream mode: every 25 steps, is the hull of the list separated from body A? If so the agent goes to gsk mode.
+__forceinline bool hkConvexListAgent::leaveStreamMode(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input,
+                                                      const hkConvexListShape& list, hkProcessCollisionOutputBackup& backup, hkProcessCollisionOutput& result)
+{
+    hkConvexListConvexShape hull(list.m_subShapesData, list.m_subShapesSize, 0.0f);
+    hkTransform aTb;
+    aTb.setMulInverseMul(bodyA.m_motion->m_transform, bodyB.m_motion->m_transform);
+    const hkShape* const shapeA = bodyA.m_shape;
+    const hkMotionState* const motionA = bodyA.m_motion;
+    const hkReal tolerance = input.m_tolerance;
+    hkGskInfo info;
+    info.m_shapeA = shapeA;
+    info.m_shapeB = &hull;
+    info.m_aTb = &aTb;
+    info.m_transformA = motionA;
+    info.m_tolerance = tolerance;
+    hkVector4 closest;
+    if (!hkGsk_closestPoints(&info, &m_cache, &m_separatingNormal, &closest))
+        return false;
+    hkAgent1nMachine_Destroy(HK_AGENT_TRACK(this), m_dispatcher, m_contactMgr);
+    void*& track = *(void**)HK_AGENT_TRACK(this);
+    track = 0;
+    m_inGskMode = 1;
+    backup.restore(result);
+    return true;
+}
+
+// Gsk mode: does the time of impact estimate keep the hull apart?
+__forceinline bool hkConvexListAgent::isTimApart(const hkProcessCollisionInput& input, const hkVector4& timInfo)
+{
+    if (m_separatingNormal.w > input.m_tolerance)
+    {
+        float& dist = m_separatingNormal.w;
+        dist = dist - (dot3(timInfo, m_separatingNormal) + timInfo.w);
+        if (m_separatingNormal.w > input.m_tolerance)
+            return true;
+    }
+    return false;
+}
+
+__forceinline void hkConvexListAgent::enterStreamMode(hkProcessCollisionOutputBackup& backup, hkProcessCollisionOutput& result)
+{
+    hkGskManifold_cleanup(&m_manifold, m_contactMgr);
+    m_inGskMode = 0;
+    void* const track = HK_AGENT_TRACK(this);
+    new (track) hkAgent1nTrackInit();
+    hkAgent1nMachine_Create(track);
+    m_hullCheckCountdown = 25;
+    HK_HULL_DISTANCE(this) = 0.0f;
+    backup.restore(result);
+}
+
+// Runs the agent in its mode, switching between the two when needed.
+__forceinline void hkConvexListAgent::processModes(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkProcessCollisionInput& input,
+                                                   hkProcessCollisionOutput& result)
+{
+    const hkConvexListShape& list = *(const hkConvexListShape*)bodyB.m_shape;
+    const hkMotionState& msB = *bodyB.m_motion;
+    const hkMotionState& msA = *bodyA.m_motion;
+    hkVector4 timInfo;
+    calcTimInfo(msA, msB, input.m_stepInfo.m_deltaTime, timInfo);
+
+    hkProcessCollisionOutputBackup backup(result);
+
+    hkAgent3ProcessInput in;
+    // the loop is entered in the agent's current mode; every pass that switches the mode goes on in the other one
+    switch (m_inGskMode)
+    {
+        for (;;)
+        {
+        case 0:
+            HK_TIMER_SPLIT_LIST("Stream");
+            if (m_hullCheckCountdown-- >= 0)
+                break;
+            m_hullCheckCountdown = 25;
+            if (leaveStreamMode(bodyA, bodyB, input, list, backup, result))
+            {
+        default:
+                if (isTimApart(input, timInfo))
+                {
+                    if (m_manifold.m_numContactPoints)
+                        hkGskManifold_cleanup(&m_manifold, m_contactMgr);
+                    return;
+                }
+
+                HK_TIMER_SPLIT_LIST("Gsk");
+                hkConvexListHullBody hullB(bodyB);
+                hkPredGskfAgent::processCollision(bodyA, hullB, input, result);
+                if (result.m_toiTime == backup.m_toiTime)
+                {
+                    if (!m_manifold.m_numContactPoints)
+                        return;
+
+                    // one child is enough: stay in gsk mode unless the manifold touches a second one
+                    const hkGskManifold::ContactPoint& cp = m_manifold.m_contactPoints[0];
+                    const uint8_t* allVerts = (const uint8_t*)&cp.m_allVerts;
+                    const int firstChild = m_manifold.getVertexId(allVerts[cp.m_dimA]) & 0xff00;
+                    for (int i = cp.m_dimA + 1;; i++)
+                    {
+                        if (i >= cp.m_dimA + cp.m_dimB)
+                            return;
+                        if (firstChild != (m_manifold.getVertexId(allVerts[i]) & 0xff00))
+                            break;
+                    }
+                }
+                enterStreamMode(backup, result);
+                continue;
+            }
+            HK_HULL_DISTANCE(this) = -m_separatingNormal.w;
+            break;
+        }
+    }
+    processStream(bodyA, bodyB, input, list, timInfo, in, result);
+}
+
 // @ 0x010de110
 void hkConvexListAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                          const hkProcessCollisionInput& input, hkProcessCollisionOutput& result)
 {
     HK_TIMER_BEGIN_LIST("CvxLst", "Tim");
-
-    const hkConvexListShape* shapeB = (const hkConvexListShape*)bodyB.m_shape;
-    const hkMotionState* msA = bodyA.m_motion;
-    const hkMotionState* msB = bodyB.m_motion;
-
-    // hkSweptTransformUtil::calcTimInfo: linear movement (xyz) and worst-case angular movement (w)
-    hkVector4 timInfo;
-    {
-        const hkReal deltaTime = input.m_stepInfo.m_deltaTime;
-        hkVector4 diffB;
-        timInfo.x = msA->m_sweptTransform.m_centerOfMass0.x - msA->m_sweptTransform.m_centerOfMass1.x;
-        timInfo.y = msA->m_sweptTransform.m_centerOfMass0.y - msA->m_sweptTransform.m_centerOfMass1.y;
-        timInfo.z = msA->m_sweptTransform.m_centerOfMass0.z - msA->m_sweptTransform.m_centerOfMass1.z;
-        diffB.x = msB->m_sweptTransform.m_centerOfMass1.x - msB->m_sweptTransform.m_centerOfMass0.x;
-        diffB.y = msB->m_sweptTransform.m_centerOfMass1.y - msB->m_sweptTransform.m_centerOfMass0.y;
-        diffB.z = msB->m_sweptTransform.m_centerOfMass1.z - msB->m_sweptTransform.m_centerOfMass0.z;
-        const hkReal scaleA = deltaTime * msA->m_sweptTransform.m_centerOfMass1.w;
-        const hkReal scaleB = deltaTime * msB->m_sweptTransform.m_centerOfMass1.w;
-        timInfo.x = timInfo.x * scaleA;
-        timInfo.y = timInfo.y * scaleA;
-        timInfo.z = timInfo.z * scaleA;
-        timInfo.x = diffB.x * scaleB + timInfo.x;
-        timInfo.y = diffB.y * scaleB + timInfo.y;
-        timInfo.z = diffB.z * scaleB + timInfo.z;
-        timInfo.w = msB->m_objectRadius * msB->m_deltaAngle.w * scaleB + msA->m_objectRadius * msA->m_deltaAngle.w * scaleA;
-    }
-
-    hkProcessCollisionOutputBackup backup(result);
-
-    if (m_inGskMode)
-        goto GSK_MODE;
-
-STREAM_MODE:
-    HK_TIMER_SPLIT_LIST("Stream");
-    if (m_hullCheckCountdown-- >= 0)
-        goto STREAM_PROCESS;
-    {
-        // every 25 steps: is the hull of the list separated from body A?
-        m_hullCheckCountdown = 25;
-        hkConvexListConvexShape hull(*shapeB, 0);
-        hkTransform aTb;
-        aTb.setMulInverseMul(msA->m_transform, msB->m_transform);
-        hkGskInfo info;
-        info.m_aTb = &aTb;
-        info.m_transformA = msA;
-        info.m_shapeA = bodyA.m_shape;
-        info.m_shapeB = &hull;
-        info.m_tolerance = input.m_tolerance;
-        hkVector4 closest;
-        if (!hkGsk_closestPoints(&info, &m_cache, &m_separatingNormal, &closest))
-            goto HULL_NOT_SEPARATED;
-        // hull is separated: switch to gsk mode
-        hkAgent1nMachine_Destroy(HK_AGENT_TRACK(this), m_dispatcher, m_contactMgr);
-        *(void**)HK_AGENT_TRACK(this) = 0;
-        m_inGskMode = 1;
-        backup.restore(result);
-    }
-
-GSK_MODE:
-    if (m_separatingNormal.w > input.m_tolerance)
-    {
-        m_separatingNormal.w = m_separatingNormal.w
-            - (((timInfo.z * m_separatingNormal.z + timInfo.y * m_separatingNormal.y) + timInfo.x * m_separatingNormal.x) + timInfo.w);
-        if (*(volatile hkReal*)&m_separatingNormal.w > input.m_tolerance)
-            goto TIM_KEEPS_APART;
-    }
-
-    HK_TIMER_SPLIT_LIST("Gsk");
-    {
-        hkConvexListHullBody hullB(bodyB);
-        hkPredGskfAgent::processCollision(bodyA, hullB, input, result);
-    }
-    if (backup.m_toiTime == result.m_toiTime)
-    {
-        // stay in gsk mode unless the contact manifold touches more than one child of the list
-        if (!m_manifold.m_numContactPoints)
-            goto END;
-        const hkGskManifold::ContactPoint& cp = m_manifold.m_contactPoints[0];
-        // per-vertex byte (index * 16) into the vertex id array that follows the contact points
-        const uint8_t* allVerts = (const uint8_t*)&cp.m_allVerts;
-        const char* ids = (const char*)&m_manifold.m_contactPoints[m_manifold.m_numContactPoints];
-        unsigned firstChild = *(const hkUint16*)(ids + (allVerts[cp.m_dimA] >> 3)) & 0xff00;
-        for (int i = cp.m_dimA + 1; i < cp.m_dimA + cp.m_dimB; i++)
-        {
-            unsigned child = *(const hkUint16*)(ids + (allVerts[i] >> 3)) & 0xff00;
-            if (firstChild != child)
-                goto SWITCH_TO_STREAM;
-        }
-        goto END;
-    }
-
-SWITCH_TO_STREAM:
-    {
-        hkGskManifold_cleanup(&m_manifold, m_contactMgr);
-        m_inGskMode = 0;
-        new (HK_AGENT_TRACK(this)) hkAgent1nTrackInit();
-        hkAgent1nMachine_Create(HK_AGENT_TRACK(this));
-        m_hullCheckCountdown = 25;
-        HK_HULL_DISTANCE(this) = 0.0f;
-        backup.restore(result);
-    }
-    goto STREAM_MODE;
-
-TIM_KEEPS_APART:
-    // time of impact estimate keeps the hull apart
-    if (m_manifold.m_numContactPoints)
-        hkGskManifold_cleanup(&m_manifold, m_contactMgr);
-    goto END;
-
-HULL_NOT_SEPARATED:
-    HK_HULL_DISTANCE(this) = -m_separatingNormal.w;
-
-STREAM_PROCESS:
-    {
-        // the hull distance shrinks by the movement of the bodies
-        HK_HULL_DISTANCE(this) = HK_HULL_DISTANCE(this) - (hkReal)sqrt((double)((timInfo.x * timInfo.x + timInfo.z * timInfo.z) + timInfo.y * timInfo.y));
-
-        hkAgent3ProcessInput in;
-        in.m_bodyA = &bodyA;
-        in.m_bodyB = &bodyB;
-        in.m_input = &input;
-        in.m_contactMgr = m_contactMgr;
-        in.m_aTb.setMulInverseMul(msA->m_transform, msB->m_transform);
-        in.m_linearTimInfo = timInfo;
-
-        const int n = shapeB->m_subShapesSize;
-        int* keys = hkAllocateStack<int>(n + 1);
-        for (int i = 0; i < n; i++)
-            keys[i] = i;
-        keys[n] = -1;
-        hkAgent1nMachine_Process(HK_AGENT_TRACK(this), in, shapeB, (const hkShapeKey*)keys, n, result);
-        hkDeallocateStack(keys);
-    }
-
-END:
+    processModes(bodyA, bodyB, input, result);
     HK_TIMER_END_LIST();
 }
 

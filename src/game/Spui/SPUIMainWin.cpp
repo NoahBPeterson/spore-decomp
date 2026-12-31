@@ -71,7 +71,6 @@ void RegisterLayoutCheat();  // 0x008129c0
 void FUN_00956d90();  // 0x00956d90
 void f_8005f0();  // 0x008005f0
 void FUN_0096ef80();  // 0x0096ef80
-void SP_cString_SetColorLocalized(bool);  // 0x006b5030
 void cDropShadowDescriptor_SetQuality(int, int);  // 0x0096e500
 namespace EA { namespace Text { class FontServer; } }
 namespace EA { namespace Text { ::EA::Text::FontServer* GetFontServer(bool); } }  // 0x00885a60
@@ -3494,7 +3493,7 @@ void ColorLocalizedCheat::ExecuteColor(EA::ArgScript::cArguments* args)
     EA::UTFWin::WindowMgr* wm = SP_WindowManager();
     if (wm) {
         wm->SetColorLocalized(mEnable);
-        SP_cString_SetColorLocalized(mEnable);
+        SP::cString::SetColorLocalized(mEnable);
     }
 }
 
@@ -4177,7 +4176,7 @@ bool SPUIMainWin::Init()
                 il2c_vc40_s00815dd0* obj17 = (il2c_vc40_s00815dd0*)SP::WindowManager();
                 if (obj17 != 0) {
                     obj17->s36(1);
-                    SP_cString_SetColorLocalized(true);
+                    SP::cString::SetColorLocalized(true);
                 }
             }
         }

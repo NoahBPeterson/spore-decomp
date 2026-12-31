@@ -18,3 +18,4 @@
 ../src/game/SPGonzago/_at_00d60000.cpp  _FUN_00d6dc40  00d6dc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00d60000.cpp  _FUN_00d6f7d0  00d6f7d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00d60000.cpp  ?FUN_00d6f590@SP@@YA_NHHHHHHH@Z  00d6f590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d60000.cpp  ?BehaviorTick_00d64200@ns_00d63fd0@@YA_NPAUCCM@1@NIIPAUMemBlock_00d63fd0@1@PAXM@Z  00d64200  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

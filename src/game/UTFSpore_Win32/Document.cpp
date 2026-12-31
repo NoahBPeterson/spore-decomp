@@ -36,13 +36,6 @@ void operator delete[](void*);  // 0x00f47380
 struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void Fn8e42e0(void*);  // 0x008e42e0
 };
-namespace EA { namespace Allocator {
-struct Block_s0092_8b00;
-class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
- public:
-    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
-    void Init(Block_s0092_8b00* pBlock, unsigned int blockSize, void* (*alloc)(unsigned int, unsigned int*, void*), void (*free)(void*, void*), void* ctx);  // 0x00928b00
-}; } }
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -222,7 +215,7 @@ struct StackAllocHelper : public StackAllocator {
 inline void* RawAlloc(StackAllocator* a, unsigned n)
 {
     if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - (int)n < 0) {
-        if (!((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(n))
+        if (!a->AllocateNewBlock(n))
             return 0;
     }
     char* p = a->mpCurrentObjectBegin;
@@ -867,7 +860,6 @@ extern "C" unsigned char g_01436ddc[];
 // The file's ResetStackAllocator/DestroyIntrusiveList are __cdecl; retail calls 0x00928dc0 and
 // 0x00620230 with thiscall, so keep two minimal thiscall stand-ins (named for their addresses).
 namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }                     // 0x00620230
-namespace EA { namespace Allocator { void __fastcall Reset(class LinearAllocator*); } }              // 0x00928dc0
 
 extern "C" void __fastcall FUN_008e2b90(char* self, int edx_unused)
 {
@@ -896,7 +888,7 @@ extern "C" void __fastcall FUN_008e2b90(char* self, int edx_unused)
     }
     t1014 = (int)(t1003 + (int)8);
     t1015 = (int)(t1014);
-    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(t1015));
+    ((EA::Allocator::StackAllocator*)(t1015))->Reset();
     t1019 = (int)(t1003 + (int)264);
     ((FixedPtrVec*)(t1019))->Free();
     t1023 = (int)(t1005);
@@ -906,7 +898,7 @@ extern "C" void __fastcall FUN_008e2b90(char* self, int edx_unused)
     t1031 = (int)(t1003 + (int)80);
     ((FixedPtrVec*)(t1031))->Free();
     t1035 = (int)(t1014);
-    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(t1035));
+    ((EA::Allocator::StackAllocator*)(t1035))->Reset();
     *(int*)((char*)(t1003)) = (int)((int)(unsigned char*)vtbl_cEditorResource);
     return;
 }
@@ -1005,7 +997,7 @@ struct DocumentMembers_s008e2dd0 {
         *(int*)((char*)(selfAddr) + 264) = (int)(listStart);
         listEnd = (int)(listStart + (int)508);
         *(int*)((char*)(selfAddr) + 272) = (int)(listEnd);
-        ((EA::Allocator::LinearAllocator*)this)->Init((EA::Allocator::Block_s0092_8b00*)zeroValue, zeroValue, 0, 0, (void*)zeroValue);
+        ((EA::Allocator::StackAllocator*)this)->Init((void*)zeroValue, zeroValue, 0, 0, (void*)zeroValue);
     }
 };
 

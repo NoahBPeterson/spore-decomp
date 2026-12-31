@@ -9440,11 +9440,6 @@ bool cCommandTeardown_s00b5f040::FUN_00b5f1d0()
     int t1324;
     int t1331;
     int t1335;
-    int t1341;
-    int t1344;
-    int t1348;
-    int t1351;
-    bool t1369;
     t1004 = (int)((int)(self));
     t1005 = (int)(*(int*)((char*)(t1004) + 52));
     t1006 = (int)((int)0);
@@ -9697,19 +9692,16 @@ bool cCommandTeardown_s00b5f040::FUN_00b5f1d0()
         }
         *(int*)&DAT_0168df68 = (int)(t1006);
     }
-    t1341 = (int)SP::GetSpaceRelationshipTuning();
-    t1344 = (int)(t1341);
-    ((cSpaceRelationshipTuning*)t1344)->FUN_010408f0();
-    t1348 = (int)GetEffectRegistry();
-    t1351 = (int)(t1348);
-    ((SP::cTuningEntrySet*)t1351)->Release();
+    cSpaceRelationshipTuning* tuning = static_cast<cSpaceRelationshipTuning*>(SP::GetSpaceRelationshipTuning());
+    tuning->FUN_010408f0();
+    SP::cTuningEntrySet* effects = static_cast<SP::cTuningEntrySet*>(GetEffectRegistry());
+    effects->Release();
     DestroyPool();
     FUN_00d1f3c0();
     DestroyTribeToolData();
     FUN_00b5b730();
     *(int*)((char*)(t1025)) = (int)(t1006);
-    t1369 = true;
-    return (bool)(t1369);
+    return true;
 }
 
 struct C_00bf23d0_s00b5f670 { void FUN_00bf23d0(); };

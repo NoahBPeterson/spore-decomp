@@ -57,7 +57,7 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  _Grid_HasValidIndex  00bc8fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?UpdateStimuli@Stimuli@@QAEPAIM@Z  00bc9980  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Has@State1c@@QAE_NI@Z  00bc9a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc9bc0@IntArray@@QAEXHI@Z  00bc9a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?SetWord@IntArray@@QAEXHI@Z  00bc9a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Find@State44@@QAEPAURec44@@I@Z  00bc9a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?CurrentId@EntryState@@QAEIXZ  00bc9b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?SetCurrent@EntryState@@QAE_NI@Z  00bc9b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

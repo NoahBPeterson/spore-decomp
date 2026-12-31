@@ -5189,7 +5189,6 @@ struct EntryVec_s00ebd220 {
 
 struct Noun_s00ebd220 { bool IsNear(const Vec3_s00b82470* pos, float radius); };
 struct NounList_s00ebd220 { Noun_s00ebd220** mpBegin; Noun_s00ebd220** mpEnd; };
-unsigned GetCurrentGameMode_s00ebd220();                  // 0x00b5b800
 
 struct Effects_s00ebd220 {
     unsigned pad00[2]; EntryVec mEntries; unsigned pad14[2]; SP::cSPTimer* mTimers;
@@ -5403,14 +5402,11 @@ void Effects_s00ebd220::PreUpdate(float dt)
 
 // ---- cPlanetHelper68_s00ff9800 (byte-exact 0xebd220 / 0xebd340) --------------------------------------------
 #define VPAD(n) virtual void vpad##n##_s00ebd220()
-struct ShaderEntry_s00ebd220 { unsigned char m_pad[0x54]; };
-struct ShaderData_s00ebd220 {
-    unsigned char m_pad0[0x18]; ShaderEntry_s00ebd220* m_begin; ShaderEntry_s00ebd220* m_end;
-    void RegisterShaderDataInfo();                // 0x010414c0
-};
-void* GetEffectRegistry();
+struct cShaderManager_s010414c0;
+void __fastcall RegisterShaderDataInfo(cShaderManager_s010414c0* manager); // SPGraphicsMaterialScript.cpp
 struct AI {
-    SP::cSPTimer* m_timers; void EnsureElementCount(unsigned int count); // 0x00bf7760
+    SP::cSPTimer* m_timers;
+    void EnsureElementCount(unsigned int count);  // resize the timer vector
 };
 struct PropertyOwner_s00ebd220 {
     VPAD(0); VPAD(1); VPAD(2); VPAD(3); VPAD(4); VPAD(5); VPAD(6); VPAD(7); VPAD(8);
@@ -5439,14 +5435,14 @@ extern float g_ebd220_1;
 // @ 0x00ebd220
 void cPlanetHelper68_s00ff9800::UpdateHelper()
 {
-    ShaderData_s00ebd220* shaderData = (ShaderData_s00ebd220*)GetEffectRegistry();
-    shaderData->RegisterShaderDataInfo();
-    int count = (int)(shaderData->m_end - shaderData->m_begin);
+    EffectDefTable_s00ebc2f0* effects = GetEffectDefTable_s00ebc2f0();
+    RegisterShaderDataInfo(reinterpret_cast<cShaderManager_s010414c0*>(effects));
+    const int count = effects->end - effects->begin;
     AI& timers = m_timers1c;
     timers.EnsureElementCount(count);
     for (int i = 0; i < count; ++i)
         timers.m_timers[i].Restart();
-    switch (GetCurrentGameMode_s00ebd220()) {
+    switch (SP::GetCurrentGameMode()) {
     case 0x1654c05:
         g_ebd220_0 = 0.2f;
         g_ebd220_1 = 0.8f;
@@ -5605,6 +5601,168 @@ static __forceinline cSPVector3 OffsetBetween(const cSPVector3& a, const cSPVect
     out.y = a.y - b.y;
     out.z = a.z - b.z;
     return cSPVector3(out);
+}
+
+// ---- the tool effects that move over the planet surface ---------------------------------------
+extern float gWanderAccelScale;      // 0x015a960c
+extern float gLibraryDirectionSpeed; // 0x015a9610
+struct SurfaceDirections_s00ebe3e0 {
+    PVC2F0(0) PVC2F0(1) PVC2F0(2) PVC2F0(3) PVC2F0(4) PVC2F0(5) PVC2F0(6) PVC2F0(7) PVC2F0(8) PVC2F0(9)
+    virtual const cSPVector3* GetDirection(cSPVector3* out, const cSPVector3* pos);
+};
+struct EffectsManager_s00ebe3e0 {
+    PVC2F0(0) PVC2F0(1) PVC2F0(2) PVC2F0(3) PVC2F0(4) PVC2F0(5) PVC2F0(6) PVC2F0(7) PVC2F0(8) PVC2F0(9)
+    PVC2F0(10) PVC2F0(11) PVC2F0(12) PVC2F0(13) PVC2F0(14) PVC2F0(15) PVC2F0(16) PVC2F0(17) PVC2F0(18) PVC2F0(19)
+    PVC2F0(20) PVC2F0(21) PVC2F0(22) PVC2F0(23) PVC2F0(24) PVC2F0(25) PVC2F0(26) PVC2F0(27) PVC2F0(28) PVC2F0(29)
+    PVC2F0(30) PVC2F0(31) PVC2F0(32) PVC2F0(33) PVC2F0(34)
+    virtual SurfaceDirections_s00ebe3e0* GetLibrary(unsigned id, int flags);
+};
+struct PlainVector { float x, y, z; };
+struct MatrixRow {
+    float x, y, z;
+    MatrixRow() {}
+    MatrixRow(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct EffectTransform {
+    unsigned short flags; unsigned short count; PlainVector pos; float scale; MatrixRow rot[3];
+};
+static __forceinline cSPVector3 ScalarTimes(float s, const cSPVector3& v) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 TimesOf(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 MovedBy(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 out;
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+    return out;
+}
+static __forceinline cSPVector3 CrossByParts(const cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.y * b.z - a.z * b.y;
+    const float y = a.z * b.x - a.x * b.z;
+    const float z = a.x * b.y - a.y * b.x;
+    return cSPVector3(x, y, z);
+}
+// The same normalise, with the squares added in the order each caller needs.
+static __forceinline float SafeLengthXThenYZ(const cSPVector3& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z) + 1e-8f); }
+static __forceinline float SafeLengthXYZ(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+static __forceinline float LengthXZY(const cSPVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sqrtf(sum);
+}
+static __forceinline cSPVector3 SafeUnitXThenYZ(const cSPVector3& v) { return ScalarTimes(1.0f / SafeLengthXThenYZ(v), v); }
+static __forceinline cSPVector3 SafeUnitXYZ(const cSPVector3& v) { return ScalarTimes(1.0f / SafeLengthXYZ(v), v); }
+static __forceinline cSPVector3 UnitXZY(const cSPVector3& v) { return ScaledByValue(v, 1.0f / LengthXZY(v)); }
+static __forceinline cSPVector3 UnitOfCopyYThenXZ(cSPVector3 v) { return ScaledByValue(v, 1.0f / sqrtf(v.y * v.y + (v.x * v.x + v.z * v.z))); }
+__forceinline void DestroyEntry(Entry_s00ebdc20* entry)
+{
+    EffectHandle_s00ebdc20* const secondary = entry->effect2;
+    if (secondary)
+        secondary->Release();
+    EffectHandle_s00ebdc20* const primary = entry->effect1;
+    if (primary)
+        primary->Release();
+    ((SP::cGonzagoTimer*)&entry->timer)->SP::cGonzagoTimer::~cGonzagoTimer();
+}
+
+// @ 0x00ebe3e0
+void Effects_s00ebdc20::Tick(float dt)
+{
+    ((Effects_s00ebd220*)this)->PreUpdate(dt);
+    const bool isActive = AreEffectsActive();
+    ToolEffect_s00ebdc20*& end = (ToolEffect_s00ebdc20*&)mpEnd;
+    for (ToolEffect_s00ebdc20* entry = (ToolEffect_s00ebdc20*)mpBegin; entry != end;) {
+        bool isDone = !isActive;
+        const float seconds = entry->timer.GetElapsedTime() * 0.001f;
+        switch (entry->state) {
+        case 0:
+            if (seconds > entry->def->startDelay) {
+                entry->timer.Restart();
+                entry->state = 1;
+            }
+            break;
+        case 1:
+        case 2:
+            if (seconds > entry->def->lifetime)
+                isDone = true;
+            break;
+        }
+        switch (entry->def->type) {
+        case 1: {
+            PlainVector newVelocity;
+            cSPVector3& velocity = (cSPVector3&)newVelocity;
+            if (((EffectDef_s00ebdc20*)entry->def)->followFocus) {
+                cSPVector3 target, axis;
+                GetFocusPoint((int*)&target, (float*)&axis);
+                SetVector(velocity, ScaledFields(SafeUnitXThenYZ(Difference(target, entry->pos)), entry->def->accel));
+            } else if (((EffectDef_s00ebdc20*)entry->def)->useLibrary) {
+                cSPVector3 result;
+                const cSPVector3* const found = ((EffectsManager_s00ebe3e0*)SP::EffectsManager())->GetLibrary(0x354a47b, 0)->GetDirection(&result, &entry->pos);
+                const cSPVector3& direction = *found;
+                SetVector(velocity, TimesOf(direction, gLibraryDirectionSpeed));
+            } else {
+                const cSPVector3 up = UnitByFields(entry->pos);
+                cSPVector3 ortho;
+                const cSPVector3 side = UnitByCall((const cSPVector3&)*SP::FindOrthoVector(&ortho, up));
+                const cSPVector3 cross = CrossByParts(up, side);
+                const cSPVector3 front = UnitOfCopyYThenXZ(cross);
+                DiskPoint_s00ebd220 disk;
+                FUN_00ebbb40(&disk.x);
+                const cSPVector3 frontPart = ScaledFields(front, disk.y);
+                const cSPVector3 heading = Sum(TimesOf(side, disk.x), frontPart);
+                const float accel = entry->def->accel * gWanderAccelScale;
+                const RwVector3 force = ScaledVector(accel, SafeUnitXYZ(heading));
+                const cSPVector3& oldVelocity = entry->vel;
+                const cSPVector3 change = ScaledByValue(force, dt);
+                SetVector(velocity, SumFields(oldVelocity, change));
+            }
+            const cSPVector3 moved = MovedBy(entry->pos, Product(entry->vel, dt));
+            SetVector(entry->pos, ScaledFields(UnitXZY(moved), entry->radius));
+            (PlainVector&)entry->vel = (const PlainVector&)velocity;
+            break;
+        }
+        case 2:
+        case 3: {
+            Vec3_s00b82470 surface;
+            (PlainVector&)entry->pos = *(const PlainVector*)((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->SnapToSurface(&surface, (const Vec3_s00b82470*)&entry->pos);
+            break;
+        }
+        }
+        EffectTransform transform;
+        transform.flags = 0;
+        transform.count = 0;
+        transform.scale = 1.0f;
+        const Matrix3& identity = g_16c741c;
+        transform.rot[0] = MatrixRow(identity.m[0], identity.m[1], identity.m[2]);
+        transform.rot[1] = MatrixRow(identity.m[3], identity.m[4], identity.m[5]);
+        transform.rot[2] = MatrixRow(identity.m[6], identity.m[7], identity.m[8]);
+        transform.pos = (const PlainVector&)entry->pos;
+        transform.flags = 4;
+        transform.count = 1;
+        transform.scale = entry->def->scale;
+        transform.count = 2;
+        rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+        rw::math::fpu::Matrix33Template<float, 0> rotation;
+        (Matrix3&)transform.rot = (const Matrix3&)*SP::Matrix3FromQuaternion(&rotation,
+            *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vec3*)&entry->pos));
+        transform.flags |= 2;
+        transform.count++;
+        entry->effect1->SetTransform(&transform);
+        if (isDone) {
+            ((EffectHandle_s00ebdc20*)entry->effect1.mpObject)->Stop(0);
+            if (entry->effect2)
+                ((EffectHandle_s00ebdc20*)entry->effect2.mpObject)->Stop(0);
+            const Entry_s00ebdc20* const last = mpEnd - 1;
+            *(Entry_s00ebdc20*)entry = *last;
+            --mpEnd;
+            DestroyEntry(mpEnd);
+        } else {
+            ++entry;
+        }
+    }
 }
 
 // @ 0x00ebdc20
@@ -6334,6 +6492,8 @@ float g_16c7344;   // 0x016c7344
 Matrix3 g_16c741c;   // 0x016c741c
 Vec3_s00b82470 g_16c7440;   // 0x016c7440
 extern "C" char g_14887b8[] = "UI/scenario/cSPAdventureCreatureLargeView";   // 0x014887b8
+float gWanderAccelScale = 0.3f;   // 0x015a960c
+float gLibraryDirectionSpeed = 50.0f;   // 0x015a9610
 extern "C" unsigned DAT_015a9614 = 0x77ffffffu;   // 0x015a9614
 extern "C" Vector3_s00eb6490 g_16c7284;   // 0x016c7284
 extern "C" Matrix3 g_16c7304;   // 0x016c7304

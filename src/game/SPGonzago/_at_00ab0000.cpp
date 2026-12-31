@@ -3229,8 +3229,8 @@ struct Big_s00ab9220 {
     char* base() { return (char*)this; }
 };
 namespace mig_00ab3370 { class cRibbonEffect; class cIRibbonStream; void cRibbonEffect_StreamQuads(cRibbonEffect*, cIRibbonStream*); }
-namespace mig_00ab7720 { struct TrailData; struct VertexSink; void Trail_FillStrip(TrailData*, VertexSink*); }
-namespace ribbon_quads { struct TrailData; void Trail_FillVertices(TrailData*, mig_00ab7720::VertexSink*); }
+namespace mig_00ab7720 { struct TrailData; struct VertexSink; }
+namespace ribbon_quads { struct TrailData; void Trail_FillStrip(TrailData*, mig_00ab7720::VertexSink*); void Trail_FillVertices(TrailData*, mig_00ab7720::VertexSink*); }
 
 
 // @ 0x00ab9220
@@ -3240,7 +3240,7 @@ void __cdecl FUN_00ab9220(char param_1)
         operator_new_arr(::SP::EA::Swarm::g_ribbonStreamers, 0, sizeof(::SP::EA::Swarm::g_ribbonStreamers));
         operator_new_arr(::SP::EA::Swarm::g_ribbonStreamersAlt, 0, sizeof(::SP::EA::Swarm::g_ribbonStreamersAlt));
         ::SP::EA::Swarm::g_ribbonStreamersAlt[0] = (::SP::EA::Swarm::StreamFn)ribbon_quads::Trail_FillVertices;
-        ::SP::EA::Swarm::g_ribbonStreamersAlt[8] = (::SP::EA::Swarm::StreamFn)mig_00ab7720::Trail_FillStrip;
+        ::SP::EA::Swarm::g_ribbonStreamersAlt[8] = (::SP::EA::Swarm::StreamFn)ribbon_quads::Trail_FillStrip;
         ::SP::EA::Swarm::g_ribbonStreamers[0] = (::SP::EA::Swarm::StreamFn)mig_00ab3370::cRibbonEffect_StreamQuads;
     }
 }
@@ -5739,7 +5739,7 @@ inline float LerpF(const float* a, unsigned cnt, float t)
     return a[i];
 }
 
-inline void LerpV(const Vec3f* a, unsigned cnt, float t, Vec3f* out)
+static __forceinline void LerpV(const Vec3f* a, unsigned cnt, float t, Vec3f* out)
 {
     if (cnt == 0) {
         *out = a[0];
@@ -5774,144 +5774,11 @@ inline uint32_t ToByte(float v)
     return (uint32_t)_mm_cvtss_si32(_mm_set_ss(x)) & 0xff;
 }
 
-inline uint32_t PackArgb(float a, float r, float g, float b)
+static __forceinline uint32_t PackArgb(float a, float r, float g, float b)
 {
     return (((ToByte(a) << 8 | ToByte(r)) << 8 | ToByte(g)) << 8) | ToByte(b);
 }
 
-// @ 0x00ab86d0
-void Trail_FillStrip(TrailData* self, VertexSink* sink)
-{
-    if (self->pathBeg == self->pathEnd)
-        return;
-    if (!(0 < self->quadCount))
-        return;
-
-    TrailCurves* cv = self->curves;
-    unsigned colorN = (unsigned)((cv->colorEnd - cv->colorBeg) - 1);
-    unsigned widthN = (unsigned)((cv->widthEnd - cv->widthBeg) - 1);
-    unsigned pathN = (unsigned)((self->pathEnd - self->pathBeg) - 1);
-    unsigned alphaN = (unsigned)((cv->alphaEnd - cv->alphaBeg) - 1);
-    Vec3f up = self->emitter->up;
-
-    float dx0 = self->pos.x - self->pathBeg[0].x;
-    float dy0 = self->pos.y - self->pathBeg[0].y;
-    float dz0 = self->pos.z - self->pathBeg[0].z;
-    float segLen = (1.0f / cv->lengthScale) * (float)sqrt(dy0 * dy0 + (dz0 * dz0 + dx0 * dx0));
-
-    float stepA = 0.0f;
-    float invStepA = 0.0f;
-    if (pathN != 0) {
-        stepA = segLen / (float)pathN;
-        invStepA = 1.0f / stepA;
-    }
-
-    Vec3f tint = self->tint;
-    float alphaScale = self->alphaScale;
-    float duStep = cv->uvLength / (float)self->quadCount;
-    float invPathSegs = 1.0f / (float)(int)pathN;
-
-    char* cursor;
-    int stride;
-    int n = sink->Lock(pathN + 1, &cursor, &stride) - 1;
-    if (!(0 < n))
-        return;
-
-    float invN = invPathSegs;
-    if (self->fixedUvStep == 0) {
-        if (n < 2)
-            invN = 1.0f;
-        else
-            invN = 1.0f / (((float)n + segLen) - 1.0f);
-    }
-
-    float halfW = self->xf.scale * 0.5f;
-    Vec3f prev = self->pos;
-
-    int i = 0;
-    do {
-        float u = (float)i * invPathSegs;
-        float t = Clamp01((float)i * invN);
-
-        float alpha = LerpF(cv->alphaBeg, alphaN, t);
-        Vec3f col;
-        LerpV(cv->colorBeg, colorN, t, &col);
-        alpha = alpha * alphaScale;
-        col.x = col.x * tint.x;
-        col.y = col.y * tint.y;
-        col.z = col.z * tint.z;
-        float size = self->sizeScale * LerpF(cv->widthBeg, widthN, t);
-
-        Vec3f cur;
-        float fade;
-        if (stepA <= u) {
-            float c = Clamp01(u - stepA);
-            LerpV(self->pathBeg, pathN, c, &cur);
-            fade = LerpF(self->fade, pathN, c);
-        } else {
-            float f = t * invStepA;
-            cur.x = self->pos.x + (self->pathBeg[0].x - self->pos.x) * f;
-            cur.z = self->pos.z + (self->pathBeg[0].z - self->pos.z) * f;
-            cur.y = self->pos.y + (self->pathBeg[0].y - self->pos.y) * f;
-            fade = (self->fade[0] - 1.0f) * f + 1.0f;
-        }
-
-        if (self->xf.flags & 2) {
-            float a0 = (self->xf.m[1][0] * cur.y + self->xf.m[2][0] * cur.z) + cur.x * self->xf.m[0][0];
-            float a1 = (self->xf.m[1][1] * cur.y + self->xf.m[2][1] * cur.z) + self->xf.m[0][1] * cur.x;
-            float a2 = (self->xf.m[1][2] * cur.y + self->xf.m[2][2] * cur.z) + self->xf.m[0][2] * cur.x;
-            cur.x = a0;
-            cur.y = a1;
-            cur.z = a2;
-        }
-        float s = self->xf.scale;
-        cur.z = self->xf.offset.z + s * cur.z;
-        cur.x = self->xf.offset.x + s * cur.x;
-        cur.y = self->xf.offset.y + s * cur.y;
-
-        float half = size * halfW;
-        uint32_t color = PackArgb(fade * alpha, col.x, col.y, col.z);
-
-        float dx = cur.x - prev.x;
-        float dy = cur.y - prev.y;
-        float dz = cur.z - prev.z;
-        float nA = dz * up.y - dy * up.z;
-        float nC = dy * up.x - dx * up.y;
-        float nB = dx * up.z - dz * up.x;
-        float inv = 1.0f / (float)sqrt((nA * nA + (nB * nB + nC * nC)) + 1e-08f);
-
-        float ox = (inv * nA) * half;
-        float oy = (nB * inv) * half;
-        float oz = (nC * inv) * half;
-
-        char* p = cursor + self->posOff;
-        Vec3f* v = (Vec3f*)p;
-        v->x = ox + cur.x;
-        v->y = oy + cur.y;
-        v->z = oz + cur.z;
-        v = (Vec3f*)(p + stride);
-        v->x = cur.x - ox;
-        v->y = cur.y - oy;
-        v->z = cur.z - oz;
-
-        float uCur = (float)i * duStep + self->uStart;
-        float* uv = (float*)(cursor + self->uvOff);
-        uv[0] = uCur;
-        uv[1] = 1.0f;
-        uv = (float*)((char*)uv + stride);
-        uv[0] = uCur;
-        uv[1] = 0.0f;
-
-        uint32_t* cp = (uint32_t*)(cursor + self->colOff);
-        *cp = color;
-        *(uint32_t*)((char*)cp + stride) = color;
-
-        cursor += stride * 2;
-        prev = cur;
-        ++i;
-    } while (i <= n);
-    sink->Unlock();
-}
 } // namespace mig_00ab7720
 
 // Quad version of the ribbon builder: locks the vertex sink for one quad per path step. Every step samples the
@@ -6247,6 +6114,111 @@ void Trail_FillVertices(TrailData* self, VertexSink* sink)
         u = nextU;
     }
 
+    sink->Unlock();
+}
+namespace {
+__forceinline Vec3f StripRotate(const Vec3f& v, const Matrix3& r)
+{
+    return Vec3f((r.m[1][0] * v.y + r.m[2][0] * v.z) + r.m[0][0] * v.x, (r.m[1][1] * v.y + r.m[2][1] * v.z) + r.m[0][1] * v.x, (r.m[1][2] * v.y + r.m[2][2] * v.z) + r.m[0][2] * v.x);
+}
+__forceinline void StripApply(const RibbonXform& xf, Vec3f& p)
+{
+    if (xf.flags & 2)
+        p = StripRotate(p, xf.rotation);
+    Vec3f q(p.x * xf.scale, p.y * xf.scale, p.z * xf.scale);
+    p.x = xf.offset.x + q.x;
+    p.y = xf.offset.y + q.y;
+    p.z = xf.offset.z + q.z;
+}
+}
+// @ 0x00ab86d0
+void Trail_FillStrip(TrailData* self, VertexSink* sink)
+{
+    if (self->path.empty())
+        return;
+    int quads = self->quadCount;
+    if (quads < 1)
+        return;
+    TrailCurves* cv = self->curves;
+    unsigned alphaN = cv->alphaCurve.size() - 1;
+    unsigned colorN = cv->colorCurve.size() - 1;
+    unsigned widthN = cv->widthCurve.size() - 1;
+    unsigned pathN = self->path.size() - 1;
+    unsigned posOff = self->posOff;
+    unsigned colOff = self->colOff;
+    unsigned uvOff = self->uvOff;
+    Vec3f up = self->emitter->up;
+    float segLen = sqrtf(LengthSquared(self->pos - self->path[0])) * (1.0f / cv->lengthScale);
+    float stepA = 0.0f;
+    float invStepA = 0.0f;
+    if (pathN > 0) {
+        stepA = segLen / (float)pathN;
+        invStepA = 1.0f / stepA;
+    }
+    Vec3f tint = self->tint;
+    float alphaScale = self->alphaScale;
+    float duStep = cv->uvLength / (float)quads;
+    char* cursor;
+    int stride;
+    int pathCount = (int)self->path.size() - 1;
+    float invPath = 1.0f / (float)pathCount;
+    int n = sink->Lock(pathCount + 1, &cursor, &stride) - 1;
+    if (n <= 0)
+        return;
+    float invN;
+    if (!self->fixedUvStep) {
+        if (n > 1)
+            invN = 1.0f / ((float)n + segLen - 1.0f);
+        else
+            invN = 1.0f;
+    } else {
+        invN = invPath;
+    }
+    float halfScale = self->xf.scale * 0.5f;
+    Vec3f prev = self->pos;
+    for (int i = 0; i <= n; ++i) {
+        float along = (float)i * invPath;
+        float t = SseClamp01((float)i * invN);
+        float alpha = EvalCurve(cv->alphaCurve, alphaN, t);
+        Vec3f color = EvalCurve(cv->colorCurve, colorN, t);
+        alpha *= alphaScale;
+        color = color * tint;
+        float size = self->sizeScale * EvalCurve(cv->widthCurve, widthN, t);
+        Vec3f cur;
+        float fade;
+        if (along < stepA) {
+            float f = t * invStepA;
+            cur = Lerp(self->pos, self->path[0], f);
+            fade = (self->fade[0] - 1.0f) * f + 1.0f;
+        } else {
+            float c = SseClamp01(along - stepA);
+            const Vec3f* path = self->path.mpBegin;
+            cur = SampleAt(path, (float)pathN * c);
+            fade = SampleAt(self->fade.mpBegin, (float)pathN * c);
+        }
+        StripApply(self->xf, cur);
+        float halfWidth = size * halfScale;
+        uint32_t packed = PackColor(color, fade * alpha);
+        Vec3f normal = Normalize(Cross(up, cur - prev));
+        Vec3f curL = cur - normal * halfWidth;
+        Vec3f curR = normal * halfWidth + cur;
+        float u = (float)i * duStep + self->uStart;
+        char* p = cursor + posOff;
+        *(Vec3f*)p = curR;
+        p += stride;
+        *(Vec3f*)p = curL;
+        p = cursor + uvOff;
+        ((float*)p)[0] = u;
+        ((float*)p)[1] = 1.0f;
+        p += stride;
+        ((float*)p)[0] = u;
+        ((float*)p)[1] = 0.0f;
+        p = cursor + colOff;
+        *(uint32_t*)p = packed;
+        *(uint32_t*)(p + stride) = packed;
+        cursor += stride * 2;
+        prev = cur;
+    }
     sink->Unlock();
 }
 } // namespace ribbon_quads

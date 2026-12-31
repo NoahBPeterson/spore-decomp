@@ -1582,15 +1582,26 @@ extern "C" int __cdecl FUN_007f7a60(int a4, int a8, int a12)
     return t1044;
 }
 
-// Lifted byte-exact copy of eastl::vector<cAnimationInfo>'s copy body (RefAssign on each element).
-struct il2c_vc0_s007f7b30 { virtual void s0(); };
-struct il2c_vc1_s007f7b30 { virtual void s0(); virtual void s1(); };
-struct il2c_vc2_s007f7b30 { virtual void s0(); };
-struct il2c_vc3_s007f7b30 { virtual void s0(); virtual void s1(); };
+struct IRef_s007f8c20 {
+    virtual void AddRef();
+    virtual void Release();
+};
+typedef void (__cdecl *AnimActionFn_s007f8c20)(void* self, float a, float b, int c, int d);
+struct AInfo88_s007f8c20 {
+    IRef_s007f8c20* mpObject;              // +0
+    uint32_t mType;                        // +4
+    void* animVf;                          // +8
+    AnimActionFn_s007f8c20 animAction;     // +0xc
+    void* timerVf;                         // +0x10
+    IRef_s007f8c20* mpTimeFunction;        // +0x14
+    uint32_t mData[(0x88 - 0x18) / 4];     // +0x18
+};
+
 template<class HsT> __forceinline HsT& hs_bind_s007f7b30(HsT& x) { HsT& r = x; return r; }
 
 // @ 0x007f7b30
-extern "C" int __cdecl FUN_007f7b30(int a4, int a8, int a12)
+extern "C" AInfo88_s007f8c20* __cdecl FUN_007f7b30(
+    AInfo88_s007f8c20* first, AInfo88_s007f8c20* last, AInfo88_s007f8c20* dest)
 {
     int t1000;
     int t1001;
@@ -1613,9 +1624,9 @@ extern "C" int __cdecl FUN_007f7b30(int a4, int a8, int a12)
     int t1040;
     int t1041;
     int t1042;
-    t1000 = (int)((a4));
-    t1001 = (int)((a12));
-    if (t1000 != (int)(a8)) {
+    t1000 = (int)((first));
+    t1001 = (int)((dest));
+    if (t1000 != (int)(last)) {
         t1006 = (int)(t1000 + (int)20);
         t1007 = (int)(t1001 + (int)20);
         do {
@@ -1624,13 +1635,13 @@ extern "C" int __cdecl FUN_007f7b30(int a4, int a8, int a12)
             if (t1008 != t1009) {
                 if (t1008 != (int)0) {
                     t1012 = (int)(t1008);
-                    ((il2c_vc0_s007f7b30*)(t1012))->s0();
+                    reinterpret_cast<IRef_s007f8c20*>(t1012)->AddRef();
                 }
-                t1016 = (int)((a12));
+                t1016 = (int)((dest));
                 *(int*)((char*)(t1016)) = (int)(t1008);
                 if (t1009 != (int)0) {
                     t1019 = (int)(t1009);
-                    ((il2c_vc1_s007f7b30*)(t1019))->s1();
+                    reinterpret_cast<IRef_s007f8c20*>(t1019)->Release();
                 }
             }
             t1023 = (int)(*(int*)((char*)(t1006) - 16));
@@ -1642,12 +1653,12 @@ extern "C" int __cdecl FUN_007f7b30(int a4, int a8, int a12)
             if (t1025 != t1026) {
                 if (t1025 != (int)0) {
                     t1029 = (int)(t1025);
-                    ((il2c_vc2_s007f7b30*)(t1029))->s0();
+                    reinterpret_cast<IRef_s007f8c20*>(t1029)->AddRef();
                 }
                 *(int*)((char*)(t1007)) = (int)(t1025);
                 if (t1026 != (int)0) {
                     t1034 = (int)(t1026);
-                    ((il2c_vc3_s007f7b30*)(t1034))->s1();
+                    reinterpret_cast<IRef_s007f8c20*>(t1034)->Release();
                 }
             }
             t1037 = (int)(t1006);
@@ -1660,17 +1671,17 @@ extern "C" int __cdecl FUN_007f7b30(int a4, int a8, int a12)
                 t1038 = (int)(t1038 + (int)1);
                 t1040 = (int)(t1040 - (int)1);
             } while (t1040 != (int)0);
-            t1041 = (int)((a4));
-            t1042 = (int)((a12));
+            t1041 = (int)((first));
+            t1042 = (int)((dest));
             t1000 = (int)(t1041 + (int)136);
             t1001 = (int)(t1042 + (int)136);
             t1007 = (int)(t1007 + (int)136);
             t1006 = (int)(t1006 + (int)136);
-            *(int*)&(a12) = (int)(t1001);
-            *(int*)&(a4) = (int)(t1000);
-        } while (t1000 != (int)(a8));
+            dest = reinterpret_cast<AInfo88_s007f8c20*>(t1001);
+            first = reinterpret_cast<AInfo88_s007f8c20*>(t1000);
+        } while (t1000 != (int)(last));
     }
-    return (int)(t1001);
+    return reinterpret_cast<AInfo88_s007f8c20*>(t1001);
 }
 
 // 0x007f7b30: not byte-exact; the byte-exact version is the lifted one in match/slices/s007f7b30/s007f7b30.cpp
@@ -2264,20 +2275,6 @@ void AnimInfoVector::InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* va
 
 
 // Stand-ins mirroring the retail cSPUIAnimator layout used by its dtor and ClearAll.
-struct IRef_s007f8c20 {
-    virtual void AddRef();
-    virtual void Release();
-};
-typedef void (__cdecl *AnimActionFn_s007f8c20)(void* self, float a, float b, int c, int d);
-struct AInfo88_s007f8c20 {
-    IRef_s007f8c20* mpObject;              // +0
-    uint32_t mType;                        // +4
-    void* animVf;                          // +8
-    AnimActionFn_s007f8c20 animAction;     // +0xc
-    void* timerVf;                         // +0x10
-    IRef_s007f8c20* mpTimeFunction;        // +0x14
-    uint32_t mData[(0x88 - 0x18) / 4];     // +0x18
-};
 struct Vec88_s007f8c20 {
     AInfo88_s007f8c20* mpBegin;
     AInfo88_s007f8c20* mpEnd;
@@ -2287,8 +2284,6 @@ struct Vec88_s007f8c20 {
     void DoDestroy(AInfo88_s007f8c20* first, AInfo88_s007f8c20* last);  // 0x007f78c0
     int size() const { return (int)((char*)mpEnd - (char*)mpBegin) / 0x88; }
 };
-extern "C" AInfo88_s007f8c20* __cdecl copy_animinfo88_s007f8c20(
-    AInfo88_s007f8c20* first, AInfo88_s007f8c20* last, AInfo88_s007f8c20* dst);  // 0x007f7b30
 
 class cSPUIAnimator_s007f8c20 {
   public:
@@ -2390,7 +2385,7 @@ cSPUIAnimator_s007f8c20::~cSPUIAnimator_s007f8c20()
     for (uint32_t i = 0; i < (uint32_t)v->size(); ++i) {
         AInfo88_s007f8c20* e = v->mpBegin + i;
         if (e->mpObject != 0) {
-            e->animAction((char*)e + 8, 0.0f, 0.0f, 1, 0);
+            e->animAction(&e->animVf, 0.0f, 0.0f, 1, 0);
             if (e->mpObject != 0) {
                 IRef_s007f8c20* p = e->mpObject;
                 e->mpObject = 0;
@@ -2400,7 +2395,7 @@ cSPUIAnimator_s007f8c20::~cSPUIAnimator_s007f8c20()
     }
     AInfo88_s007f8c20* first = v->mpBegin;
     AInfo88_s007f8c20* last = v->mpEnd;
-    AInfo88_s007f8c20* ne = copy_animinfo88_s007f8c20(last, last, first);
+    AInfo88_s007f8c20* ne = FUN_007f7b30(last, last, first);
     v->DoDestroy(ne, v->mpEnd);
     v->mpEnd -= (last - first);
     _ReadWriteBarrier();
@@ -2462,7 +2457,7 @@ void cSPUIAnimator_s007f8c20::ClearAll()
     Vec88_s007f8c20* v = &mAnimationInfos;
     for (uint32_t i = 0; i < (uint32_t)v->size(); ++i) {
         AInfo88_s007f8c20* e = v->mpBegin + i;
-        e->animAction((char*)e + 8, 0.0f, 0.0f, 1, 0);
+        e->animAction(&e->animVf, 0.0f, 0.0f, 1, 0);
         if (e->mpObject != 0) {
             IRef_s007f8c20* p = e->mpObject;
             e->mpObject = 0;
@@ -2471,7 +2466,7 @@ void cSPUIAnimator_s007f8c20::ClearAll()
     }
     AInfo88_s007f8c20* first = v->mpBegin;
     AInfo88_s007f8c20* last = v->mpEnd;
-    AInfo88_s007f8c20* ne = copy_animinfo88_s007f8c20(last, last, first);
+    AInfo88_s007f8c20* ne = FUN_007f7b30(last, last, first);
     v->DoDestroy(ne, v->mpEnd);
     v->mpEnd -= (last - first);
     mB1c = false;

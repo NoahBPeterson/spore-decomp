@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
-00f6bd70 - register: cTerrainEditor::UpdateCPUFromGPU: complete, same calls in the same order. 337 lines of the listing differ, 81 when registers and stack slots are left out. What is left: retail bases the pointer of the second loop on mDirty[0].mTop, ours on another field; it keeps 0 in ebp for the whole function; and it converts the four edges in the order bottom, right, top, left. Flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 
 # Note: byte-exact 00f6bd20 (ListHead::PushFront) passes the masked-byte comparison; the
 # equivalence harness reports a single arg mismatch on the allocating call's *string pointer*

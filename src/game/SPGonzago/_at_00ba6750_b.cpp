@@ -1,9 +1,8 @@
 // Functions near 0x00ba6750 whose own source file is not known yet.
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "SP/cStarRecord.h"
 #include <math.h>
-
-namespace n00bb9950 { class cStarRecord { public: void* GetPlanetRecord(int index); }; }  // 0xbbaa60
 
 struct GameObj {
   int  AddRef();                    // 0x801920
@@ -45,7 +44,7 @@ int BannerList::FUN_00ba6dc0(unsigned id) {
   void** inner = (void**)mC8;
   void* row = inner[(lo >> 0xc) * 5];
   GameObj* cell = (GameObj*)(*(int*)((char*)row + (lo & 0xfff) * 4));
-  return (int)((n00bb9950::cStarRecord*)cell)->GetPlanetRecord((int)(id >> 0x18));
+  return (int)((SP::cStarRecord*)cell)->GetPlanetRecord((int)(id >> 0x18));
 }
 
 int FUN_00ba6e00(BannerList* self, void* arg);

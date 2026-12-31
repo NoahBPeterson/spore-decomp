@@ -1,6 +1,7 @@
 // Functions near 0x00900410 whose own source file is not known yet.
 #include <new>
 #include <intrin.h>
+#include "EA/Allocator/StackAllocator.h"
 
 typedef unsigned int uint32;
 typedef unsigned short uint16;
@@ -12,34 +13,6 @@ extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 
 namespace EA { namespace Allocator {
 class ICoreAllocator;
-class StackAllocator {
-public:
-    uint32 mnDefaultBlockSize;       // +0x00
-    void*  mpCurrentBlock;           // +0x04
-    char*  mpCurrentBlockEnd;        // +0x08
-    char*  mpCurrentObjectBegin;     // +0x0c
-    char*  mpCurrentObjectEnd;       // +0x10
-    void*  mpCoreAllocationFunction; // +0x14
-    void*  mpCoreFreeFunction;       // +0x18
-    void*  mpCoreFunctionContext;    // +0x1c
-    void*  mpTopBookmark;            // +0x20
-
-    StackAllocator(void* pBlock = 0, uint32 blockSize = 0xffffffff, void* alloc = 0,
-                   void* free = 0, void* ctx = 0);                 // 0x00928cd0
-    bool AllocateNewBlock(uint32 size);                            // 0x00928ba0
-    void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx); // 0x00928b00
-    void Reset();                                                  // 0x00928dc0
-    void* Allocate(uint32 size) {
-        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
-            if (!AllocateNewBlock(size))
-                return 0;
-        }
-        char* p = mpCurrentObjectBegin;
-        mpCurrentObjectBegin = p + size;
-        mpCurrentObjectEnd = p + size;
-        return p;
-    }
-};
 ICoreAllocator* GetDefaultAllocator();   // 0x00925cb0
 }}
 

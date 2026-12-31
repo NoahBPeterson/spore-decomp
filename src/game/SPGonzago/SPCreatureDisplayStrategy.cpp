@@ -2572,8 +2572,8 @@ extern "C" bool __fastcall TextStyleRemove(cTextStyleManager* self, int, unsigne
 extern "C" void* CursorManager_0067caf0() throw(...);                                                    // 0x0067caf0
 bool __fastcall FUN_00678ed0(char* cursor);                                                              // 0x00678ed0
 extern "C" void SetMoneyString_008822e0(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* symbol) throw(...);   // 0x008822e0
-double GetTierBaseHeight(int tier);                                                                      // 0x00d2e410
-double GetTierHeight(int tier);                                                                          // 0x00d2e380
+double GetEvoPointsSinceLevel(int brainLevel);                                                           // 0x00d2e410
+double GetEvoPointsToNextLevel(int brainLevel);                                                          // 0x00d2e380
 extern float g_01582e48;                                                                                 // 0x01582e48  5
 extern float g_01582e4c;                                                                                 // 0x01582e4c  10
 extern float g_01582e50;  // 0x01582e50, 30.0f (SPCreatureModeStrategy.cpp)
@@ -2626,8 +2626,8 @@ void cRoundedQueue::Tick(unsigned int)
             void* strategy = ((void* (*)())CreatureModeStrategy)();
             if (GetCurrentGameMode() != 0x1654c10) {
                 ((cCreatureModeStrategy_s00d3_c970*)strategy)->SignalCreatureEvent(0x533535d8);
-                const float dna = (float)GetTierBaseHeight(avatar->GetCurrentBrainLevel());
-                const float needed = (float)GetTierHeight(-1);
+                const float dna = (float)GetEvoPointsSinceLevel(avatar->GetCurrentBrainLevel());
+                const float needed = (float)GetEvoPointsToNextLevel(-1);
                 if (needed > 0.0f && dna >= needed && avatar->GetCurrentBrainLevel() < 4) {
                     cCreatureEventInfo info;
                     info.mpVictim = avatar;

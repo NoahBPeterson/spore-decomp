@@ -121,9 +121,6 @@ struct cMissionManager_s0089_7670 { void* GetOtherVec(); };
 struct S_00c8b770 { int Get(); };
 struct cPlanetRange;
 void SortPlanetsByRadius(cPlanetRange* pRange);
-namespace n00bb9950 {
-struct String16;
-}
 
 __forceinline bool* MissionBoolProperty::GetBool()
 { return reinterpret_cast<EA::Variant*>(this)->GetBool(); }
@@ -2690,7 +2687,7 @@ struct cPlanetVector {
     cPlanet** mpCap;
 };
 
-} namespace n00bb9950 { using namespace ::s00c47e20; struct String16; struct cStarRecord { String16* EnsureName();
+} namespace n00bb9950 { using namespace ::s00c47e20; struct cStarRecord {
     virtual int AddRef();
     virtual int Release();
 
@@ -3658,7 +3655,7 @@ extern "C" bool __fastcall FUN_00c491c0(char* self, int edx_unused, int tag, Mis
             t1004 = (int)((cBioElemSort*)t1003)->SortBanners();
             if (t1004 != (int)0) {
                 t1007 = (int)(t1004);
-                t1008 = (int)((n00bb9950::cStarRecord*)t1007)->EnsureName();
+                t1008 = (int)&((SP::cStarRecord*)t1007)->GetName();
                 t1011 = (int)(*(int*)((char*)(t1008) + 4));
                 t1012 = (int)(*(int*)((char*)(t1008)));
                 ((MissionWideStringAlloc*)a8)->assign((const wchar_t*)t1012, (const wchar_t*)t1011);
@@ -4040,8 +4037,7 @@ struct UIntVecOut {
             ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
     }
 };
-// The star's ID is the word at +0x70.
-static inline unsigned int StarID(const SP::cStarRecord* star) { return star->citizenSpeciesKey.mInstance; }
+static inline unsigned int StarID(const SP::cStarRecord* star) { return star->mKey; }
 struct SPVecFloat_s00455660 {  // defined in UTFSpore_Win32/instantiate.cpp
     __declspec(noalias) void DoInsertValue(float* position, const float& value);  // 0x00455660
 };
@@ -5262,11 +5258,11 @@ const char gPlanetClueAttributes = 0;   // 0x01574d38
 }
 
 __forceinline MissionWideString* PlanetNameHolder::FUN_00bb9de0()
-{ return reinterpret_cast<MissionWideString*>(reinterpret_cast<n00bb9950::cStarRecord*>(this)->EnsureName()); }
+{ return (MissionWideString*)&reinterpret_cast<SP::cStarRecord*>(this)->GetName(); }
 __forceinline MissionWideString* Species::FUN_00bb9de0()
-{ return reinterpret_cast<MissionWideString*>(reinterpret_cast<n00bb9950::cStarRecord*>(this)->EnsureName()); }
+{ return (MissionWideString*)&reinterpret_cast<SP::cStarRecord*>(this)->GetName(); }
 __forceinline MissionWideStringAlloc* SorterObj::FUN_00bb9de0()
-{ return reinterpret_cast<MissionWideStringAlloc*>(reinterpret_cast<n00bb9950::cStarRecord*>(this)->EnsureName()); }
+{ return (MissionWideStringAlloc*)&reinterpret_cast<SP::cStarRecord*>(this)->GetName(); }
 __forceinline void SP::cSpeciesExportImpl::v0(int a, void* b)
 { reinterpret_cast<cMissionMultiStep*>(this)->FUN_00c59f90(a, reinterpret_cast<unsigned int>(b)); }
 __forceinline void SP::cSpeciesExportImpl::FUN_00c59fd0(uint32_t flags, const void* pPayload)

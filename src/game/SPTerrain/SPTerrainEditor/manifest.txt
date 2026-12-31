@@ -71,3 +71,5 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?TessellateBrush@TerrainEditorStub_s00f68d50@TE@@QAEXPAUQuadVertex_s00f68d50@2@PAXPBUVec3_s00f68d50@2@HHHH@Z  00f687f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?SynthesizeAboveTextureDecal@TerrainEditorStub_s00f691d0@TE@@QAE_NPAUILayer_s00f691d0@2@PAUDecalInfo_s00f691d0@2@PBIHURectF_s00f691d0@2@PAX@Z  00f691d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Init@cTerrainEditor_s00fc1d0@SP@@QAEXXZ  00f67e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?SplitPolysToCubeFaces@BrushCubeSplitter@@QAEXHPAUBrushTarget@@HPBUcRibbonBrushPoly@SP@@H@Z  00f6e120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?UpdateCPUFromGPU@cTerrainEditor@TE@@QAE_NM@Z  00f6bd70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

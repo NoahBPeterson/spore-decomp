@@ -2933,7 +2933,11 @@ void PhotoBrowser::RefreshAfterDelete()
 void PhotoBrowser::NextPhoto()
 {
     ++mCurrentSelectedPhotoIndex;
-    if (mCurrentSelectedPhotoIndex >= Size()) {
+    _ReadWriteBarrier();
+    uint32_t index = mCurrentSelectedPhotoIndex;
+    if (index >= (uint32_t)((int)(static_cast<volatile uint32_t&>(mPhotosEnd) - mPhotosBegin) >> 2)) {
+        // Reload the photo count for the clamp.
+        _ReadWriteBarrier();
         mCurrentSelectedPhotoIndex = Size() - 1;
         UpdateViewerImage();
         UpdatePhotoCountText();

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00d64200  4  schedule: rewritten from retail (break per case, Iter loop, vector temporaries; the result of 0x00b815a0 goes back into the water position). Left: load order in the three position + direction * radius sums and in the water - position difference; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00d64a90  0  other: restored from match/slices/s00d63fd0/s00d63fd0.cpp; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00d65330 86 regalloc: complete, c2force-equivalent with three directives: the list, the iterator and the target position trade edi, ebp and ebx (priorities 87, 92, 96; retail allocates the list first).

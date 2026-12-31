@@ -1,12 +1,12 @@
 // Slice s00e5ce90 (batch bfs3, slice 19). Region 0xe5ce90-0xe5db85.
-// Cell-game creature-pickup / box-distance UI helpers. Optimised:
+// Cell-game Escape mission / box-distance UI helpers. Optimised:
 // /O2 /MD /Gy /TP /arch:SSE /fp:fast.  Guard = 0x743b50/0xe82130.
 #include "types.h"
 #include <stddef.h>
 
 struct cGuard19 { void* p; cGuard19(); ~cGuard19(); };
 
-// Bounded retail prefix used by the cell-game pickup predicate.
+// Bounded retail prefix used by the test for cells that can start the Escape mission.
 // The complete candidate owner class is not yet recovered.
 struct PickupCandidatePrefix {
     uint32_t mUnknown[0xfc / 4];
@@ -107,7 +107,7 @@ bool FUN_00e5d340() {
   return r * r >= d;
 }
 
-// Also at 0x00e5d580 (src/game/SPGonzago/SPCellGame.cpp); kept here for the pickup search below.
+// Also at 0x00e5d580 (src/game/SPGonzago/SPCellGame.cpp); kept here for the Escape search below.
 bool FUN_00e5d580(PickupCandidatePrefix* p) {
   if (p->mPickupState_fc == 0)
     return false;
@@ -156,8 +156,8 @@ struct Pool_00e5d5b0 : CMgr19 {
   void* At(int handle) { return CMgr19::FUN_00b72210(handle); }
 };
 // @ 0x00e5d5b0
-// Counts the pickup timer down; when nothing is being picked up, looks around the middle of the view for the
-// nearest thing in reach that can be, and starts on it.
+// Starts the Escape mission. Counts a timer down and, when no Escape is running, looks around the middle of the view for a cell
+// that can start one (triggersEscapeMission) and is close enough to the player's (escapeMinDistance).
 void FUN_00e5d5b0(float dt) {
   *(float*)(g_16b3c04 + 0x51bc) -= dt;
   int player = *(int*)(g_16b3c04 + 0x411c);

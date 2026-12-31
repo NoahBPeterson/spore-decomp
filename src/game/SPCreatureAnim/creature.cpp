@@ -8638,21 +8638,36 @@ void creature_static_data_s009c_1f60::InitWiggles()
 
 // Rotates v by the quaternion q.
 namespace nSPCreatureAnim {
-__forceinline checkerlib::vector_3 RotateVector(const checkerlib::vector_4& q, const checkerlib::vector_3& v)
+__forceinline checkerlib::vector_3 RotateVector(const checkerlib::vector_4& q, checkerlib::vector_3 v)
 {
     const float wx = q.w * q.x;
-    const float xx = -q.x * q.x;
-    const float yy = -q.y * q.y;
     const float wy = q.w * q.y;
-    const float xy = q.x * q.y;
-    const float yz = q.y * q.z;
     const float wz = q.w * q.z;
+    const float xx = -(q.x * q.x);
+    const float xy = q.x * q.y;
     const float xz = q.x * q.z;
-    const float zz = -q.z * q.z;
-    return checkerlib::vector_3(2.0f * ((yy + zz) * v.GetX() + (xy - wz) * v.GetY() + (wy + xz) * v.GetZ()) + v.GetX(),
-                                2.0f * ((wz + xy) * v.GetX() + (xx + zz) * v.GetY() + (yz - wx) * v.GetZ()) + v.GetY(),
-                                2.0f * ((xz - wy) * v.GetX() + (wx + yz) * v.GetY() + (xx + yy) * v.GetZ()) + v.GetZ());
+    const float yy = -(q.y * q.y);
+    const float yz = q.y * q.z;
+    const float zz = -(q.z * q.z);
+    const float x = 2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x;
+    const float y = 2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y;
+    const float z = 2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z;
+    return checkerlib::vector_3(x, y, z);
 }
+
+// The rotation that applies b first, then a.
+__forceinline checkerlib::vector_4 MultiplyRotations(const checkerlib::vector_4& a, const checkerlib::vector_4& b)
+{
+    const float x = a.GetW() * b.GetX() + a.GetX() * b.GetW() + a.GetY() * b.GetZ() - a.GetZ() * b.GetY();
+    const float y = a.GetW() * b.GetY() + a.GetY() * b.GetW() + a.GetZ() * b.GetX() - a.GetX() * b.GetZ();
+    const float z = a.GetW() * b.GetZ() + a.GetZ() * b.GetW() + a.GetX() * b.GetY() - a.GetY() * b.GetX();
+    const float w = a.GetW() * b.GetW() - a.GetX() * b.GetX() - a.GetY() * b.GetY() - a.GetZ() * b.GetZ();
+    return checkerlib::vector_4(x, y, z, w);
+}
+
+template <class T> __forceinline unsigned CountOf(const vec3p<T>& items) { return (unsigned)(items.mpEnd - items.mpBegin); }
+template <class T> __forceinline T* BeginOf(const vec3p<T>& items) { return items.mpBegin; }
+template <class T> __forceinline T& ElementAt(const vec3p<T>& items, unsigned i) { return *(BeginOf(items) + i); }
 }
 
 // @ 0x009c2c20
@@ -8660,21 +8675,25 @@ namespace nSPCreatureAnim {
 void creature_instance_data_s009c_1f60::InitWiggles()
 {
     typedef checkerlib::vector_3 Vec;
+    typedef checkerlib::vector_4 Rotation;
     wiggle_instance_vec& instances = mWiggles;
     const wiggle_vec& statics = static_data->mWiggles;
-    instances.resize((unsigned)(statics.mpEnd - statics.mpBegin));
+    instances.resize(CountOf(statics));
 
-    const unsigned count = (unsigned)(instances.mpEnd - instances.mpBegin);
+    const unsigned count = CountOf(instances);
     for (unsigned i = 0; i < count; ++i) {
-        wiggle_instance_data& e = instances.mpBegin[i];
-        wiggle_static_data& sw = static_data->mWiggles.mpBegin[i];
+        wiggle_instance_data& e = ElementAt(instances, i);
+        wiggle_static_data& sw = ElementAt(static_data->mWiggles, i);
         e.flag4 = 0;
         e.flag5 = 0;
         e.wiggle = &sw;
-        const creature_body_instance_data_s009c_1f60& body = Bodies.mpBegin[sw.body];
+        const creature_body_instance_data_s009c_1f60& body = ElementAt(Bodies, sw.body);
         const Vec rest = requested_scale * (const Vec&)body.static_data->rest_center;
         (Vec&)e.zero = Vec(0.0f, 0.0f, 0.0f);
-        (Vec&)e.pos = (const Vec&)position + RotateVector((const checkerlib::vector_4&)orientation, rest);
+        // The wiggle starts at the body's rest placement; only its position is kept.
+        const Rotation restRotation = (const Rotation&)body.static_data->rest_orientation_q;
+        const Rotation placedRotation = MultiplyRotations((const Rotation&)orientation, restRotation);
+        (Vec&)e.pos = (const Vec&)position + RotateVector((const Rotation&)orientation, rest);
         (Vec&)e.pos_copy = (Vec&)e.pos;
     }
 

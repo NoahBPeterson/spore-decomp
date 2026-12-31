@@ -10595,12 +10595,22 @@ struct cB2 { virtual ~cB2() {} virtual void b2() = 0; };
 extern char g_disabledFlag;       // 0x16c89a8
 extern uint32_t g_stats[12];      // 0x16c87bc
 
-// Why an entity cannot take the place of one that needs another kind (names descriptive: the kinds and part types are hashes).
-enum EntityKind {
-    kKindCreature = (int)0xe34e8a60,
-    kKindBuilding = (int)0xd37c1045,
-    kKindVehicle  = 0x5b3d1d0d,
-    kKindGameplay = 0x6031c03a
+// What a cast member of an adventure is; each is the hash of the word beside it.
+enum EntityKind : uint32_t {
+    kKindCreature       = 0xe34e8a60,   // scenariocreature
+    kKindBuilding       = 0xb10e526f,   // scenariobuilding
+    kKindVehicle        = 0x5b3d1d0d,   // scenariovehicle
+    kKindUFO            = 0xd37c1045,   // scenarioufo
+    kKindFixedObject    = 0x6031c03a,   // scenariofixedobject
+    kKindGameplayObject = 0xcf56099a,   // scenariofixedobjectgameplay
+    kKindEffect         = 0x7998ce71,   // scenariofixedobjecteffect
+    kKindSound          = 0xe137ff08    // scenariofixedobjectaudio
+};
+// The sorts of fixed object.
+enum FixedObjectKind : uint32_t {
+    kFixedObjectStatic  = 0x167b1f54,   // scenariofixedobjectstatic
+    kFixedObjectRock    = 0x897f78ad,   // scenariofixedobjectrock
+    kFixedObjectHeld    = 0x0b7e477a    // one that a creature can hold (name descriptive)
 };
 
 struct cX : cB0, cB1, cB2 {
@@ -11103,12 +11113,12 @@ int cX::GetMismatchReason(const int* needed, const int* icon, const int* neededI
     volatile int reason = 0;
     uint32_t neededPart = 0;
     uint32_t part = 0;
-    if (*needed == kKindGameplay) {
+    if (*needed == kKindFixedObject) {
         const ResourceKey* const key = (const ResourceKey*)FUN_00f3e8a0(*neededId);
         if (key)
             neededPart = f_00eed010(key);
     }
-    if (*icon == kKindGameplay) {
+    if (*icon == kKindFixedObject) {
         const ResourceKey* const key = (const ResourceKey*)FUN_00f3e8a0(*id);
         if (key)
             part = f_00eed010(key);
@@ -11124,7 +11134,7 @@ int cX::GetMismatchReason(const int* needed, const int* icon, const int* neededI
         }
         break;
     case kKindVehicle:
-    case kKindBuilding:
+    case kKindUFO:
         switch (part) {
         case 0x27100213: reason = 0x10; break;
         case 0xe782b1b7: reason = 0xe; break;
@@ -11134,11 +11144,11 @@ int cX::GetMismatchReason(const int* needed, const int* icon, const int* neededI
         case 0xa20b0db0: reason = 0xf; break;
         }
         break;
-    case kKindGameplay:
+    case kKindFixedObject:
         switch (neededPart) {
         case 0x27100213:
             switch (*icon) {
-            case kKindGameplay:
+            case kKindFixedObject:
                 switch (part) {
                 case 0xa20b0db0: reason = 0x1a; break;
                 case 0x27100213: reason = 0x1b; break;
@@ -11164,7 +11174,7 @@ int cX::GetMismatchReason(const int* needed, const int* icon, const int* neededI
             break;
         case 0xa20b0db0:
             switch (*icon) {
-            case kKindGameplay:
+            case kKindFixedObject:
                 switch (part) {
                 case 0xa20b0db0: reason = 0x16; break;
                 case 0x27100213: reason = 0x17; break;
@@ -11206,7 +11216,7 @@ bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* ne
     FUN_00f3ecb0((cEntity_s00f3de30*)key, (cGameData_s00b1_81d0*)pData, (uint32_t*)&icon);
 
     const int kind = icon.m_image;
-    const bool bMoves = kind == kKindBuilding || kind == kKindVehicle;
+    const bool bMoves = kind == kKindUFO || kind == kKindVehicle;
     uint32_t common[1];                                      // eastl::bitset's operator& goes over the words in a loop
     for (int i = 0; i < 1; ++i)
         common[i] = (&needed->m_acts.m_bits)[i] & (&icon.m_acts.m_bits)[i];
@@ -11215,23 +11225,23 @@ bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* ne
     const bool bLocked = g_bCheckLocked_015acb40 && bCheckLocked && (object->m_flags & 0x2000);
 
     switch ((int)needed->m_image) {
-    case (int)0xcf56099a:
+    case kKindGameplayObject:
         if (bMoves)
             REFUSE_IF_BLOCKED(false, 0x1e)
         break;
 
-    case (int)0xb10e526f:
+    case kKindBuilding:
         if (bMoves)
             REFUSE_IF_BLOCKED(false, 8)
         if (g_bCheckLocked_015acb40 && bCheckLocked) {
             switch (kind) {
             case kKindCreature:
                 REFUSE_IF_BLOCKED(bLocked, 9)
-            case kKindGameplay:
+            case kKindFixedObject:
                 switch ((int)icon.m_frame) {
-                case 0x0b7e477a:
+                case kFixedObjectHeld:
                     REFUSE_IF_BLOCKED(bLocked, 0xa)
-                case (int)0x897f78ad:
+                case kFixedObjectRock:
                     REFUSE_IF_BLOCKED(bLocked, 0xa)
                 }
             }
@@ -11239,9 +11249,9 @@ bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* ne
         break;
 
     case kKindCreature:
-        if (kind == (int)0xb10e526f || (kind == kKindGameplay && icon.m_frame == 0x167b1f54) || bMoves)
+        if (kind == kKindBuilding || (kind == kKindFixedObject && icon.m_frame == kFixedObjectStatic) || bMoves)
             break;
-        if (kind == (int)0xe137ff08 || kind == 0x7998ce71 || kind == (int)0xcf56099a || (kind == kKindGameplay && (icon.m_frame == 0x0b7e477a || icon.m_frame == 0x167b1f54)))
+        if (kind == kKindSound || kind == kKindEffect || kind == kKindGameplayObject || (kind == kKindFixedObject && (icon.m_frame == kFixedObjectHeld || icon.m_frame == kFixedObjectStatic)))
             break;
         {
             const bool bBlocked = IS_BLOCKED(false);
@@ -11250,12 +11260,12 @@ bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* ne
                 case kKindCreature:
                     track->m_reason = 3;
                     break;
-                case kKindBuilding:
+                case kKindUFO:
                 case kKindVehicle:
                     track->m_reason = 1;
                     break;
-                case kKindGameplay:
-                    if (icon.m_frame == 0x897f78ad)
+                case kKindFixedObject:
+                    if (icon.m_frame == kFixedObjectRock)
                         track->m_reason = MISMATCH_REASON();
                     break;
                 }
@@ -11263,23 +11273,23 @@ bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* ne
             return !bBlocked;
         }
 
-    case kKindBuilding:
+    case kKindUFO:
     case kKindVehicle:
-        if (!(kind == (int)0xe137ff08 || kind == 0x7998ce71 || (kind == kKindGameplay && (icon.m_frame == 0x0b7e477a || icon.m_frame == 0x897f78ad)) || kind == kKindCreature)) {
+        if (!(kind == kKindSound || kind == kKindEffect || (kind == kKindFixedObject && (icon.m_frame == kFixedObjectHeld || icon.m_frame == kFixedObjectRock)) || kind == kKindCreature)) {
             const bool bBlocked = IS_BLOCKED(false);
             if (bBlocked) {
                 switch (kind) {
-                case (int)0xcf56099a:
+                case kKindGameplayObject:
                     track->m_reason = 0x12;
                     break;
-                case (int)0xb10e526f:
+                case kKindBuilding:
                     track->m_reason = 0xc;
                     break;
-                case kKindGameplay:
-                    if (icon.m_frame == 0x167b1f54)
+                case kKindFixedObject:
+                    if (icon.m_frame == kFixedObjectStatic)
                         track->m_reason = MISMATCH_REASON();
                     break;
-                case kKindBuilding:
+                case kKindUFO:
                 case kKindVehicle:
                     track->m_reason = 0xb;
                     break;
@@ -11291,24 +11301,24 @@ bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* ne
             switch (kind) {
             case kKindCreature:
                 REFUSE_IF_BLOCKED(bLocked, 0xd)
-            case kKindGameplay:
+            case kKindFixedObject:
                 switch ((int)icon.m_frame) {
-                case 0x0b7e477a:
+                case kFixedObjectHeld:
                     REFUSE_IF_BLOCKED(bLocked, 0xf)
-                case (int)0x897f78ad:
+                case kFixedObjectRock:
                     REFUSE_IF_BLOCKED(bLocked, 0x10)
                 }
             }
         }
         break;
-    case kKindGameplay:
+    case kKindFixedObject:
         switch ((int)needed->m_frame) {
-        case 0x167b1f54:
+        case kFixedObjectStatic:
             if (bMoves) {
                 const bool bBlocked = IS_BLOCKED(false);
                 if (bBlocked) {
                     switch (kind) {
-                    case kKindBuilding:
+                    case kKindUFO:
                     case kKindVehicle:
                         track->m_reason = MISMATCH_REASON();
                         break;
@@ -11320,24 +11330,24 @@ bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* ne
                 switch (kind) {
                 case kKindCreature:
                     REFUSE_IF_BLOCKED(bLocked, 0x14)
-                case kKindGameplay:
+                case kKindFixedObject:
                     switch ((int)icon.m_frame) {
-                    case 0x0b7e477a:
+                    case kFixedObjectHeld:
                         REFUSE_IF_BLOCKED(bLocked, 0)
-                    case (int)0x897f78ad:
+                    case kFixedObjectRock:
                         REFUSE_IF_BLOCKED(bLocked, 0)
                     }
                 }
             }
             break;
 
-        case 0x0b7e477a:
-            if (kind == kKindGameplay && (icon.m_frame == 0x0b7e477a || icon.m_frame == 0x897f78ad)) {
+        case kFixedObjectHeld:
+            if (kind == kKindFixedObject && (icon.m_frame == kFixedObjectHeld || icon.m_frame == kFixedObjectRock)) {
                 const bool bBlocked = IS_BLOCKED(false);
                 if (bBlocked) {
                     switch ((int)icon.m_frame) {
-                    case 0x0b7e477a:
-                    case (int)0x897f78ad:
+                    case kFixedObjectHeld:
+                    case kFixedObjectRock:
                         track->m_reason = MISMATCH_REASON();
                         break;
                     }
@@ -11346,8 +11356,8 @@ bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* ne
             }
             break;
 
-        case (int)0x897f78ad:
-            if (bMoves || kind == (int)0xe137ff08 || kind == 0x7998ce71 || kind == (int)0xb10e526f || kind == (int)0xcf56099a || (kind == kKindGameplay && icon.m_frame == 0x167b1f54))
+        case kFixedObjectRock:
+            if (bMoves || kind == kKindSound || kind == kKindEffect || kind == kKindBuilding || kind == kKindGameplayObject || (kind == kKindFixedObject && icon.m_frame == kFixedObjectStatic))
                 break;
             {
                 const bool bBlocked = IS_BLOCKED(false);
@@ -11356,16 +11366,16 @@ bool cX::FUN_00f3f110(const PlacedObject_s00f3f110* object, const EntityIcon* ne
                     case kKindCreature:
                         track->m_reason = MISMATCH_REASON();
                         break;
-                    case kKindBuilding:
+                    case kKindUFO:
                     case kKindVehicle:
                         track->m_reason = MISMATCH_REASON();
                         break;
-                    case kKindGameplay:
+                    case kKindFixedObject:
                         switch ((int)icon.m_frame) {
-                        case 0x0b7e477a:
+                        case kFixedObjectHeld:
                             track->m_reason = MISMATCH_REASON();
                             break;
-                        case (int)0x897f78ad:
+                        case kFixedObjectRock:
                             track->m_reason = MISMATCH_REASON();
                             break;
                         }

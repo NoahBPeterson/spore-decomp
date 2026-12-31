@@ -78,7 +78,7 @@ struct WStr {
     void assign(const wchar_t* b, const wchar_t* e);             // 00423650
     unsigned size() const { return mpEnd - mpBegin; }
 };
-extern "C" void* __cdecl FUN_0067de50() throw(...);                            // 0067de50
+namespace SP { class cStringManager; cStringManager* StringManager(); }        // 0067de50
 namespace SP { class cPropertyList; bool GetFloatProperty(const cPropertyList* list, uint32_t id, float& out); }  // 0x0040cf10
 extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370
 namespace EA { namespace Locale { int SetNumberString(__int64 value, wchar_t* buf, int cap); } }  // 0x00881ae0
@@ -167,7 +167,8 @@ struct EmptyString {                                              // the same st
 bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
 {
     bool result = false;
-    if (wcsncmp(tok, L"^p", 2) == 0) {
+    static const wchar_t pluralPrefix[2] = { L'^', L'p' };
+    if (wcsncmp(tok, pluralPrefix, 2) == 0) {
         TokenString s(tok);
         unsigned positions[3];
         int position = 1;
@@ -188,7 +189,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         EmptyString value;
         const wchar_t* const token = s.mpBegin + positions[0] + 1;
         if (((TokenTranslatorSlots*)this)->TranslateToken(token, &value)
-            || ((TokenServiceSlots*)FUN_0067de50())->Translator()->TranslateToken(token, &value)) {
+            || ((TokenServiceSlots*)SP::StringManager())->Translator()->TranslateToken(token, &value)) {
             if (LanguageEquals(&value, L"1"))
                 out->append(s.mpBegin + positions[1] + 1);
             else
@@ -1260,7 +1261,7 @@ struct cModeTuning {
 #define TCV_s00b335d0(fn)    ((void (__thiscall*)(void*))(fn))
 #define TCVp_s00b335d0(fn)    ((void (__thiscall*)(void*, void*))(fn))
 void __cdecl FUN_00e15b60();
-extern void* g_015e4ef0;                                   // 0x015e4ef0
+extern void* gEditorModeInstance;                                   // 0x015e4ef0
 static bool IsFrontState_s00b335d0(int v)
 {
     switch (v) {
@@ -1391,10 +1392,6 @@ void FUN_00bcb6c0();
 }
 
 namespace ns00b328e0 {
-extern SpaceTool* gLayoutMgr_s00b328e0;
-}
-
-namespace ns00b328e0 {
 static inline void vcall1_s328(void* p, int slot, u32_s00b328e0 a)
 {
     typedef void (VObj_s00b328e0::*PMF)(u32_s00b328e0);
@@ -1421,7 +1418,7 @@ __declspec(noinline) void ns00b328e0::FUN_00b32dd0(u32_s00b328e0 mode)
     if (mode != kMode00) GameViewManagerOps()->FUN_00b33d40(mode);
     vcall1_s328(GonzagoPhysicsOps(), 0x14, mode);
     PlantSpeciesManagerOps()->FUN_00b90480();
-    vcall0_s328(gLayoutMgr_s00b328e0, 0x50);
+    vcall0_s328(gEditorModeInstance, 0x50);
     FUN_00bc8000()->FUN_00bc8200();
     CreateLayoutManager()->BuildTables();
 }
@@ -1666,7 +1663,7 @@ __declspec(noinline) void ns00b328e0::FUN_00b334e0()
     GameViewManagerOps()->FUN_00b33d40(kMode10);
     vcall1_s328(GonzagoPhysicsOps(), 0x14, kMode10);
     PlantSpeciesManagerOps()->FUN_00b90480();
-    vcall0_s328(gLayoutMgr_s00b328e0, 0x50);
+    vcall0_s328(gEditorModeInstance, 0x50);
     FUN_00bc8000()->FUN_00bc8200();
     CreateLayoutManager()->BuildTables();
 }
@@ -1736,9 +1733,9 @@ void __cdecl FUN_00b33970(void* from, void* to)
         }
     }
     if (f0f)
-        VSLOT_s00b335d0(g_015e4ef0, 0x58, void(__thiscall*)(void*))(g_015e4ef0);
+        VSLOT_s00b335d0(gEditorModeInstance, 0x58, void(__thiscall*)(void*))(gEditorModeInstance);
     if (f10)
-        VSLOT_s00b335d0(g_015e4ef0, 0x54, void(__thiscall*)(void*))(g_015e4ef0);
+        VSLOT_s00b335d0(gEditorModeInstance, 0x54, void(__thiscall*)(void*))(gEditorModeInstance);
     if (f11)
         ns00b328e0::FUN_00b334e0();
     if (f16)

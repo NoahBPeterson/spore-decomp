@@ -18,8 +18,8 @@ extern const char g_monitorStreamEndMarker[];      // 0x0143CD94
 #include <string.h>
 #include "_at_010a0000/hk31_world_mig.h"
 class hkPhantom_s0108_2350;
-struct Ctx;
-void FUN_010a8b90(Ctx*);  // 0x010a8b90
+struct SimplexSolverInfo;
+void sortInfo(SimplexSolverInfo& info);  // 0x010a8b90
 #if _MSC_VER >= 1400
 #include <windows.h>
 #else
@@ -1479,76 +1479,156 @@ struct Node {
 
 // ---- items of slice s010a8b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_zero;   // 0x01485378   0.0f
-float kP2 = 1.1920929e-07f;       // 0x014a2394   1.1920929e-07f  (FLT_EPSILON)
-extern const float _HK_REAL_ONE;   // 0x01485720
-float kP4 = 0.001f;       // 0x013f9428   0.001f
-float kP5 = 0.5f;       // 0x01471064   0.5f
-float kNegTiny = -0.001f;  // 0x013ef56c  -0.001f
-struct Vec4
+#define SIMPLEX_EPSILON 1.1920929e-07f
+inline float simplexSquare(float r) { return r * r; }
+inline float simplexAbs(float r) { return (float)fabs(r); }
+struct __declspec(align(16)) SimplexVector
 {
     float x, y, z, w;
+
+    SimplexVector() {}
+    void operator=(const SimplexVector& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    float& operator()(int i) { return (&x)[i]; }
+    const float& operator()(int i) const { return (&x)[i]; }
+    __forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+    void setSub(const SimplexVector& a, const SimplexVector& b)
+    {
+        x = a.x - b.x;
+        y = a.y - b.y;
+        z = a.z - b.z;
+        w = a.w - b.w;
+    }
+    void addMul(float s, const SimplexVector& v)
+    {
+        x += s * v.x;
+        y += s * v.y;
+        z += s * v.z;
+        w += s * v.w;
+    }
+    float dot3(const SimplexVector& v) const
+    {
+        const float zz = z * v.z;
+        return x * v.x + y * v.y + zz;
+    }
+    __forceinline void setCross(const SimplexVector& a, const SimplexVector& b)
+    {
+        const float nx = a(1) * b(2) - a(2) * b(1), ny = a(2) * b(0) - a(0) * b(2), nz = a(0) * b(1) - a(1) * b(0);
+        set(nx, ny, nz, 0.0f);
+    }
+    __forceinline void setAdd(const SimplexVector& a, const SimplexVector& b)
+    {
+        x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w;
+    }
+    __forceinline void subMul(const float& s, const SimplexVector& v)
+    {
+        x -= s * v.x; y -= s * v.y; z -= s * v.z; w -= s * v.w;
+    }
+    __forceinline void mul(float s) { setMul(s, *this); }
+    __forceinline void setMul(const float& s, const SimplexVector& v)
+    {
+        x = s * v.x; y = s * v.y; z = s * v.z; w = s * v.w;
+    }
+    __forceinline void setAddMul(const SimplexVector& a, const SimplexVector& b, const float& s)
+    {
+        x = a.x + b.x * s; y = a.y + b.y * s; z = a.z + b.z * s; w = a.w + b.w * s;
+    }
+    __forceinline float lengthSquared3() const { return (*this)(0) * (*this)(0) + (*this)(1) * (*this)(1) + (*this)(2) * (*this)(2); }
+    // The same product; the named terms decide the order in which the compiler adds them.
+    __forceinline float dotYZNamed(const SimplexVector& v) const { const float yy = y * v.y, zz = z * v.z; return x * v.x + (yy + zz); }
+    __forceinline float dotXNamed(const SimplexVector& v) const { const float xx = x * v.x; return xx + (y * v.y + z * v.z); }
+    __forceinline float dotInOrder(const SimplexVector& v) const { return (*this)(0) * v(0) + (*this)(1) * v(1) + (*this)(2) * v(2); }
+    __forceinline float dotYNamed(const SimplexVector& v) const { const float yy = y * v.y; return x * v.x + (z * v.z + yy); }
+    __forceinline float lengthSquaredInOrder() const { return x * x + y * y + z * z; }
+    __forceinline float dot(const SimplexVector& v) const { const float r = x * v.x + (y * v.y + z * v.z); return r; }
+    __forceinline void setAbs(const SimplexVector& v)
+    {
+        x = simplexAbs(v.x); y = simplexAbs(v.y); z = simplexAbs(v.z); w = simplexAbs(v.w);
+    }
+    // One bit per component that is below the limit: 8 for x, 4 for y, 2 for z, 1 for w.
+    __forceinline int compareLessThan(const SimplexVector& limit) const
+    {
+        const bool bx = x < limit.x, by = y < limit.y, bz = z < limit.z, bw = w < limit.w;
+        return (bx * -8) | (by * 4) | (bz * 2) | (int)bw;
+    }
+    enum { MASK_XYZ = 0xe };
+    // m times v
+    __forceinline void setRotated(const struct SimplexMatrix& m, const SimplexVector& v);
+    __forceinline void setRotatedInOrder(const struct SimplexMatrix& m, const SimplexVector& v);
 };
-struct __declspec(align(16)) SolverVector
+struct SimplexMatrix
 {
-    float x, y, z, w;
+    SimplexVector m_col0, m_col1, m_col2;
 };
-struct Feature
+__forceinline void SimplexVector::setRotated(const SimplexMatrix& m, const SimplexVector& v)
 {
-    float m_v0[4];      // +0x00  plane normal / point coordinates
-    float m_v1[4];      // +0x10  plane origin / surface normal
-    float m_radius;     // +0x20
-    float m_marginA;    // +0x24
-    float m_marginB;    // +0x28
-    float m_scale;      // +0x2c
-    int   m_id;         // +0x30
-};
-struct Rec
-{
-    Feature* m_p[3];    // +0x00  (stride 0x0c)
-};
-struct Shape
-{
-    char  m_pad0[0x10];
-    SolverVector m_point;   // +0x10  the point the solver starts from
-    float m_tol[4];     // +0x20  per-axis tolerance (xyz used)
-    float m_dir[4];     // +0x30  reference direction (xyz used)
-    char  m_pad1[0x8];
-    char* m_base;       // +0x48  support-array base for the flag-index computation
-};
-struct IdTable
-{
-    char  m_pad0[0x10];
-    SolverVector m_result;  // +0x10  the solver's answer
-    char  m_pad20[0x4];
-    char* m_slots;      // +0x24
-};
-struct Ctx
-{
-    Rec      m_recs[4]; // +0x00
-    int      m_count;   // +0x30
-    char     m_pad0[4]; // +0x34
-    Shape*   m_shape;   // +0x38
-    IdTable* m_table;   // +0x3c
-};
-inline void MarkFeature(Shape* pShape, IdTable* pTable, const void* pFeature, int value)
-{
-    char* pSlot = pTable->m_slots +
-                  ((((char*)pFeature - pShape->m_base) >> 6) << 4) + 0xc;
-    *(int*)pSlot = value;
+    const float vx = v.x, vy = v.y, vz = v.z;
+    set(m.m_col0.x * vx + m.m_col1.x * vy + m.m_col2.x * vz, m.m_col0.y * vx + m.m_col1.y * vy + m.m_col2.y * vz,
+        m.m_col2.z * vz + (m.m_col0.z * vx + m.m_col1.z * vy), 0.0f);
 }
-inline float LenSq(const Feature* pKey)
+__forceinline void SimplexVector::setRotatedInOrder(const SimplexMatrix& m, const SimplexVector& v)
 {
-    return pKey->m_v1[0] * pKey->m_v1[0] + pKey->m_v1[1] * pKey->m_v1[1] + pKey->m_v1[2] * pKey->m_v1[2];
+    const float vx = v.x, vy = v.y, vz = v.z;
+    set(m.m_col0.x * vx + m.m_col1.x * vy + m.m_col2.x * vz, m.m_col0.y * vx + m.m_col1.y * vy + m.m_col2.y * vz,
+        m.m_col0.z * vx + m.m_col1.z * vy + m.m_col2.z * vz, 0.0f);
 }
-inline float Abs(float x)
+struct SimplexConstraint
 {
-    return x < 0.0f ? -x : x;
+    SimplexVector m_plane;                  // +0x00
+    SimplexVector m_velocity;               // +0x10
+    float m_staticFriction;                 // +0x20
+    float m_extraUpStaticFriction;          // +0x24
+    float m_extraDownStaticFriction;        // +0x28
+    float m_dynamicFriction;                // +0x2c
+    int m_priority;                         // +0x30
+};
+struct SimplexInteraction
+{
+    bool m_touched;                         // +0x00
+    bool m_unused;                          // +0x01
+    float m_collisionTime;                  // +0x04
+    float m_penetrationDistance;            // +0x08
+    int m_status;                           // +0x0c
+};
+struct SimplexInput
+{
+    SimplexVector m_position;               // +0x00
+    SimplexVector m_velocity;               // +0x10
+    SimplexVector m_maxSurfaceVelocity;     // +0x20
+    SimplexVector m_up;                     // +0x30
+    float m_deltaTime;                      // +0x40
+    float m_minDeltaTime;                   // +0x44
+    SimplexConstraint* m_constraints;       // +0x48
+    int m_numConstraints;                   // +0x4c
+};
+struct SimplexOutput
+{
+    SimplexVector m_position;               // +0x00
+    SimplexVector m_velocity;               // +0x10
+    float m_deltaTime;                      // +0x20
+    SimplexInteraction* m_planeInteractions;  // +0x24
+};
+struct SimplexSupportPlane
+{
+    int m_index;
+    const SimplexConstraint* m_constraint;
+    SimplexInteraction* m_interaction;
+};
+struct SimplexSolverInfo
+{
+    SimplexSupportPlane m_supportPlanes[4];  // +0x00
+    int m_numSupportPlanes;                  // +0x30
+    float m_currentTime;                     // +0x34
+    const SimplexInput* m_input;             // +0x38
+    SimplexOutput* m_output;                 // +0x3c
+};
+// Notes in the output how the solver used a plane.
+__forceinline void setStatus(SimplexSolverInfo& info, const SimplexConstraint& constraint, int status)
+{
+    info.m_output->m_planeInteractions[&constraint - info.m_input->m_constraints].m_status = status;
 }
 // ---- items of slice s010a8b90 end
 
 // ---- items of slice s010a98c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_14a23a4 = 1.1920929e-07f;                                      // 1.1920929e-07f
-static inline float M(int p, int off) { return *(float*)(p + off); }
 struct hk1Lin2AngJacobian {
     char pad[0x30];
     hkJacobianElement* next(int i);      // 0x010aa040
@@ -5570,435 +5650,355 @@ static __forceinline void SchemaFloat(uint32_t* s, float f)
 { *(float*)s = f; }
 
 // @ 0x010a8b90
-void FUN_010a8b90(Ctx* pCtx)
+// Sorts the support planes by priority, then by the speed of the plane.
+void sortInfo(SimplexSolverInfo& info)
 {
-    for (int i = 0; i < pCtx->m_count - 1; i++)
+    for (int i = 0; i < info.m_numSupportPlanes - 1; i++)
     {
-        for (int j = i + 1; j < pCtx->m_count; j++)
+        for (int j = i + 1; j < info.m_numSupportPlanes; j++)
         {
-            if (!(pCtx->m_recs[i].m_p[1]->m_id < pCtx->m_recs[j].m_p[1]->m_id
-                  || (pCtx->m_recs[i].m_p[1]->m_id == pCtx->m_recs[j].m_p[1]->m_id
-                      && LenSq(pCtx->m_recs[i].m_p[1]) < LenSq(pCtx->m_recs[j].m_p[1]))))
+            if (!(info.m_supportPlanes[i].m_constraint->m_priority < info.m_supportPlanes[j].m_constraint->m_priority
+                  || (info.m_supportPlanes[i].m_constraint->m_priority == info.m_supportPlanes[j].m_constraint->m_priority
+                      && info.m_supportPlanes[i].m_constraint->m_velocity.lengthSquaredInOrder() < info.m_supportPlanes[j].m_constraint->m_velocity.lengthSquaredInOrder())))
             {
-                const Rec tmp = pCtx->m_recs[i];
-                pCtx->m_recs[i] = pCtx->m_recs[j];
-                pCtx->m_recs[j] = tmp;
+                const SimplexSupportPlane tmp = info.m_supportPlanes[i];
+                info.m_supportPlanes[i] = info.m_supportPlanes[j];
+                info.m_supportPlanes[j] = tmp;
             }
         }
     }
 }
 
 // @ 0x010a8cb0
-static __declspec(noinline) hkBool_s010a_22b0 f010a8cb0(const Feature* pPoint, const Feature* pPlane)
+// Does the velocity move into the plane?
+static __declspec(noinline) hkBool_s010a_22b0 isViolated(const SimplexVector& velocity, const SimplexConstraint& constraint)
 {
-    Vec4 d;
-    d.x = pPoint->m_v0[0] - pPlane->m_v1[0];
-    d.y = pPoint->m_v0[1] - pPlane->m_v1[1];
-    d.z = pPoint->m_v0[2] - pPlane->m_v1[2];
-    const float dist = d.x * pPlane->m_v0[0] + d.y * pPlane->m_v0[1] + d.z * pPlane->m_v0[2];
+    SimplexVector relative;
+    relative.x = velocity.x - constraint.m_velocity.x;
+    relative.y = velocity.y - constraint.m_velocity.y;
+    relative.z = velocity.z - constraint.m_velocity.z;
+    const float dist = relative.x * constraint.m_plane.x + relative.y * constraint.m_plane.y + relative.z * constraint.m_plane.z;
     if (dist >= -0.001f)
         return false;
     return true;
 }
 
 // @ 0x010a8cf0
-static __declspec(noinline) void f010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, SolverVector* pOut)
+// The velocity against one plane, with the plane's friction applied.
+static __declspec(noinline) void solve1d(const SimplexConstraint& constraint, SimplexSolverInfo& info, const SimplexVector& velocityIn, SimplexVector& velocityOut)
 {
-    float rad;      // collider radius
-    float scale;    // collider normalised direction scale
-    float margin;   // active margin (+0x24 or +0x28)
-    float dx, dy, dz, dw;   // tangential part of (point - origin)
-    float len2;     // |point - origin|^2
-    float distSq;   // squared distance along the plane normal
-    float proj;     // signed projection of (dy,dz,dw) onto the disc normal
-    float invLen;   // 1/|disc normal|
-    float nx, ny, nz;
-    float tmp;
-    int   outOrigin = 0;
-    Shape* pShape;
+    const float staticFriction = constraint.m_staticFriction;
+    const float dynamicFriction = constraint.m_dynamicFriction;
+    SimplexVector relative;
+    relative.setSub(velocityIn, constraint.m_velocity);
+    const float planeVelocity = relative.dotYZNamed(constraint.m_plane);
+    const float originalVelocity2 = relative.lengthSquared3();
+    relative.subMul(planeVelocity, constraint.m_plane);
+    const float planeVelocity2 = planeVelocity * planeVelocity;
 
-    rad    = pCollider->m_radius;
-    scale  = pCollider->m_scale;
-    pShape = pCtx->m_shape;
-
-    dx = pPoint->m_v0[0] - pCollider->m_v1[0];
-    dy = pPoint->m_v0[1] - pCollider->m_v1[1];
-    dz = pPoint->m_v0[2] - pCollider->m_v1[2];
-
-    distSq = dx * pCollider->m_v0[0] +
-             (dz * pCollider->m_v0[2] + dy * pCollider->m_v0[1]);
-    len2 = dx * dx + (dy * dy + dz * dz);
-
-    dx = dx - distSq * pCollider->m_v0[0];
-    dy = dy - distSq * pCollider->m_v0[1];
-    dz = dz - distSq * pCollider->m_v0[2];
-    dw = (pPoint->m_v0[3] - pCollider->m_v1[3]) - distSq * pCollider->m_v0[3];
-    distSq = distSq * distSq;
-
-    if (dx * pShape->m_dir[0] +
-        (dy * pShape->m_dir[1] + dz * pShape->m_dir[2]) <= g_zero)
-        margin = pCollider->m_marginB;
-    else
-        margin = pCollider->m_marginA;
-
-    nx = 0.0f;
-    ny = 0.0f;
-    nz = 0.0f;
-    invLen = 0.0f;
-    proj = 0.0f;
-
-    if (margin <= g_zero)
+    // static friction
+    const float extraStaticFriction = relative.dot(info.m_input->m_up) > 0.0f ? constraint.m_extraUpStaticFriction : constraint.m_extraDownStaticFriction;
+    if (extraStaticFriction > 0.0f)
     {
-        if (len2 <= (rad * rad + _HK_REAL_ONE) * distSq)
-            outOrigin = 1;
-    }
-    else
-    {
-        nx = pShape->m_dir[1] * pCollider->m_v0[2] - pShape->m_dir[2] * pCollider->m_v0[1];
-        ny = pShape->m_dir[2] * pCollider->m_v0[0] - pShape->m_dir[0] * pCollider->m_v0[2];
-        nz = pShape->m_dir[0] * pCollider->m_v0[1] - pCollider->m_v0[0] * pShape->m_dir[1];
-        tmp = nx * nx + (ny * ny + nz * nz);
-        if (kP2 < tmp)
+        SimplexVector horizontal;
+        horizontal.setCross(info.m_input->m_up, constraint.m_plane);
+        float horizontalVelocity = 0.0f;
+        const float horizontal2 = horizontal.lengthSquared3();
+        if (horizontal2 > SIMPLEX_EPSILON)
         {
-            invLen = _HK_REAL_ONE / sqrtf(tmp);
-            nx = nx * invLen;
-            ny = ny * invLen;
-            nz = nz * invLen;
-            invLen = invLen * g_zero;
-            proj = nx * dx + (ny * dy + nz * dz);
-            tmp = (rad * rad) * distSq;
-            if ((proj * proj < tmp) != (proj * proj == tmp))
+            horizontal.mul(1.0f / (float)sqrt(horizontal2));
+            horizontalVelocity = relative.dot(horizontal);
+            if ((staticFriction * staticFriction) * planeVelocity2 >= horizontalVelocity * horizontalVelocity)
             {
-                dx = dx - nx * proj;
-                dy = dy - ny * proj;
-                dz = dz - nz * proj;
-                tmp = invLen * proj;
-                proj = g_zero;
-                dw = dw - tmp;
+                relative.subMul(horizontalVelocity, horizontal);
+                horizontalVelocity = 0.0f;
             }
         }
-        rad = ((margin + rad) * (margin + rad)) * distSq;
-        distSq = (len2 - proj * proj) - distSq;
-        if ((distSq < rad) != (distSq == rad))
+        const float vertical2 = originalVelocity2 - horizontalVelocity * horizontalVelocity - planeVelocity2;
+        const float friction = extraStaticFriction + staticFriction;
+        if (friction * friction * planeVelocity2 >= vertical2)
         {
-            if (proj == g_zero)
+            if (horizontalVelocity == 0.0f)
             {
-                outOrigin = 1;
-            }
-            else
-            {
-                dx = nx * proj;
-                dy = ny * proj;
-                dz = nz * proj;
-                dw = invLen * proj;
-            }
-        }
-    }
-
-    if (outOrigin)
-    {
-        pOut->x = pCollider->m_v1[0];
-        pOut->y = pCollider->m_v1[1];
-        pOut->z = pCollider->m_v1[2];
-        pOut->w = pCollider->m_v1[3];
-        return;
-    }
-
-    if (scale < _HK_REAL_ONE)
-    {
-        rad = dx * dx + (dy * dy + dz * dz);
-        if (kP2 <= rad && len2 * kP4 < rad)
-        {
-            scale = (_HK_REAL_ONE - scale) * sqrtf(len2 / rad) + scale;
-            tmp = (scale * dx) * pCollider->m_v0[0] +
-                  ((dz * scale) * pCollider->m_v0[2] + (dy * scale) * pCollider->m_v0[1]);
-            dx = scale * dx - tmp * pCollider->m_v0[0];
-            dy = dy * scale - tmp * pCollider->m_v0[1];
-            dz = dz * scale - tmp * pCollider->m_v0[2];
-            dw = dw * scale - tmp * pCollider->m_v0[3];
-        }
-    }
-
-    pOut->x = dx + pCollider->m_v1[0];
-    pOut->y = dy + pCollider->m_v1[1];
-    pOut->z = dz + pCollider->m_v1[2];
-    pOut->w = dw + pCollider->m_v1[3];
-}
-
-// @ 0x010a90b0
-static __declspec(noinline) void f010a90b0(Ctx* volatile pCtx, Feature* volatile pB, Feature* volatile pC, SolverVector* volatile pOut, Feature* pA)
-{
-    float f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13;
-    int   bX, bY, bZ;
-    Shape* pShape;
-
-    f2 = pA->m_v0[2] * pB->m_v0[1] - pB->m_v0[2] * pA->m_v0[1];
-    f4 = pB->m_v0[2] * pA->m_v0[0] - pA->m_v0[2] * pB->m_v0[0];
-    f5 = pA->m_v0[1] * pB->m_v0[0] - pA->m_v0[0] * pB->m_v0[1];
-    f3 = f2 * f2 + (f5 * f5 + f4 * f4);
-
-    if (f3 > kP2)
-    {
-        f3 = _HK_REAL_ONE / sqrtf(f3);
-        f2 = f2 * f3;
-        f4 = f4 * f3;
-        f5 = f5 * f3;
-        f6 = f3 * g_zero;
-        pShape = pCtx->m_shape;
-
-        f7 = ((pB->m_v0[0] + pA->m_v0[0]) * f2 +
-              ((pA->m_v0[2] + pB->m_v0[2]) * f5 +
-               (pA->m_v0[1] + pB->m_v0[1]) * f4)) * kP5;
-        f10 = pB->m_v1[0] * pB->m_v0[0] +
-              (pB->m_v1[1] * pB->m_v0[1] + pB->m_v1[2] * pB->m_v0[2]);
-        f8 = pA->m_v0[0] * pA->m_v1[0] +
-             (pA->m_v1[1] * pA->m_v0[1] + pA->m_v1[2] * pA->m_v0[2]);
-
-        f12 = ((pA->m_v0[2] * pB->m_v0[1] - pB->m_v0[2] * pA->m_v0[1]) * f7 +
-               ((f5 * pA->m_v0[1] - f4 * pA->m_v0[2]) * f10 +
-                (f4 * pB->m_v0[2] - f5 * pB->m_v0[1]) * f8)) * f3;
-        f11 = ((pB->m_v0[2] * pA->m_v0[0] - pA->m_v0[2] * pB->m_v0[0]) * f7 +
-               ((f2 * pA->m_v0[2] - f5 * pA->m_v0[0]) * f10 +
-                (f5 * pB->m_v0[0] - f2 * pB->m_v0[2]) * f8)) * f3;
-        f3  = ((f2 * pB->m_v0[1] - f4 * pB->m_v0[0]) * f8 +
-               ((pA->m_v0[1] * pB->m_v0[0] - pA->m_v0[0] * pB->m_v0[1]) * f7 +
-                (f4 * pA->m_v0[0] - f2 * pA->m_v0[1]) * f10)) * f3;
-
-        bZ = Abs(f3)  < pShape->m_tol[2];
-        bY = Abs(f11) < pShape->m_tol[1];
-        bX = Abs(f12) < pShape->m_tol[0];
-        if (bX && bY && bZ)
-        {
-            f7  = pC->m_v0[0] - f12;
-            f9  = pC->m_v0[1] - f11;
-            f8  = pC->m_v0[2] - f3;
-            f10 = f9 * f9 + (f8 * f8 + f7 * f7);
-            f13 = f2 * pShape->m_dir[0] +
-                  (f5 * pShape->m_dir[2] + f4 * pShape->m_dir[1]);
-            f7  = f7 * f2 + (f8 * f5 + f9 * f4);
-
-            if (f7 * f13 <= g_zero)
-                f8 = pB->m_marginB + pA->m_marginB;
-            else
-                f8 = pB->m_marginA + pA->m_marginA;
-
-            f9  = (f8 * f13 + (pB->m_radius + pA->m_radius)) * kP5;
-            f13 = (pB->m_scale + pA->m_scale) * kP5;
-            f8  = f7 * f7;
-
-            if (f8 <= (f9 * f9) * (f10 - f8))
-            {
-                pOut->w = f6;
-                pOut->x = f12;
-                pOut->y = f11;
-                pOut->z = f3;
+                velocityOut = constraint.m_velocity;
                 return;
             }
-
-            if (f13 < _HK_REAL_ONE && f10 * kP4 < f8)
-                f7 = ((_HK_REAL_ONE - f13) * (sqrtf(f10) * Abs(_HK_REAL_ONE / f7)) + f13) * f7;
-
-            pOut->x = f2 * f7 + f12;
-            pOut->y = f4 * f7 + f11;
-            pOut->z = f5 * f7 + f3;
-            pOut->w = f6 * f7 + f6;
+            relative.setMul(horizontalVelocity, horizontal);
+        }
+    }
+    else
+    {
+        if ((staticFriction * staticFriction + 1.0f) * planeVelocity2 >= originalVelocity2)
+        {
+            velocityOut = constraint.m_velocity;
             return;
         }
     }
 
-    MarkFeature(pCtx->m_shape, pCtx->m_table, pB, 2);
-    MarkFeature(pCtx->m_shape, pCtx->m_table, pA, 2);
-
-    if (pA->m_id < pB->m_id)
+    if (dynamicFriction < 1.0f)
     {
-        f010a8cf0(pA, pCtx, pC, pOut);
-        f010a8cf0(pB, pCtx, (Feature*)pOut, pOut);
+        const float tangent2 = relative.lengthSquared3();
+        if (tangent2 >= SIMPLEX_EPSILON && originalVelocity2 * 0.001f < tangent2)
+        {
+            const float ratio = (float)sqrt(originalVelocity2 / tangent2);
+            const float scale = (1.0f - dynamicFriction) * ratio + dynamicFriction;
+            relative.mul(scale);
+            const float outOfPlane = relative.dotYNamed(constraint.m_plane);
+            relative.subMul(outOfPlane, constraint.m_plane);
+        }
+    }
+    velocityOut.setAdd(relative, constraint.m_velocity);
+}
+
+// @ 0x010a90b0
+// The velocity along the line where two planes meet, or the two planes one after the other when they are parallel.
+static __declspec(noinline) void solve2d(SimplexSolverInfo& info, const SimplexConstraint& constraint0, const SimplexConstraint& constraint1, const SimplexVector& velocityIn, SimplexVector& velocityOut)
+{
+    do
+    {
+        SimplexVector axis;
+        axis.setCross(constraint0.m_plane, constraint1.m_plane);
+        const float axis2 = axis.lengthSquared3();
+        if (axis2 <= SIMPLEX_EPSILON)
+            break;
+        const float invAxisLength = 1.0f / (float)sqrt(axis2);
+        axis.mul(invAxisLength);
+
+        // the velocity of the line itself
+        SimplexVector axisVelocity;
+        {
+            SimplexMatrix m;
+            m.m_col0.setCross(constraint0.m_plane, constraint1.m_plane);
+            m.m_col1.setCross(constraint1.m_plane, axis);
+            m.m_col2.setCross(axis, constraint0.m_plane);
+            SimplexVector sum;
+            sum.setAdd(constraint0.m_velocity, constraint1.m_velocity);
+            SimplexVector t;
+            const float half = 0.5f;
+            t.x = axis.dot(sum) * half;
+            t.y = constraint0.m_plane.dot(constraint0.m_velocity);
+            t.z = constraint1.m_plane.dot(constraint1.m_velocity);
+            axisVelocity.setRotated(m, t);
+            axisVelocity.mul(invAxisLength);
+        }
+        SimplexVector absVelocity;
+        absVelocity.setAbs(axisVelocity);
+        if ((absVelocity.compareLessThan(info.m_input->m_maxSurfaceVelocity) & SimplexVector::MASK_XYZ) != SimplexVector::MASK_XYZ)
+            break;
+
+        SimplexVector relative;
+        relative.setSub(velocityIn, axisVelocity);
+        const float relative2 = relative.lengthSquared3();
+        const float axisUp = info.m_input->m_up.dot(axis);
+        float velocity = relative.dot(axis);
+        float staticFriction = constraint0.m_staticFriction + constraint1.m_staticFriction;
+        if (axisUp * velocity > 0.0f)
+            staticFriction += axisUp * (constraint0.m_extraUpStaticFriction + constraint1.m_extraUpStaticFriction);
+        else
+            staticFriction += axisUp * (constraint0.m_extraDownStaticFriction + constraint1.m_extraDownStaticFriction);
+        staticFriction *= 0.5f;
+        const float dynamicFriction = (constraint0.m_dynamicFriction + constraint1.m_dynamicFriction) * 0.5f;
+        const float velocity2 = velocity * velocity;
+        if ((staticFriction * staticFriction) * (relative2 - velocity2) >= velocity2)
+        {
+            velocityOut = axisVelocity;
+            return;
+        }
+        if (dynamicFriction < 1.0f && relative2 * 0.001f < simplexSquare(velocity))
+        {
+            velocity *= (1.0f - dynamicFriction) * ((float)fabs(1.0f / velocity) * (float)sqrt(relative2)) + dynamicFriction;
+        }
+        velocityOut.setAddMul(axisVelocity, axis, velocity);
+        return;
+    } while (false);
+
+    setStatus(info, constraint0, 2);
+    setStatus(info, constraint1, 2);
+    if (constraint0.m_priority > constraint1.m_priority)
+    {
+        solve1d(constraint1, info, velocityIn, velocityOut);
+        solve1d(constraint0, info, velocityOut, velocityOut);
     }
     else
     {
-        f010a8cf0(pB, pCtx, pC, pOut);
-        f010a8cf0(pA, pCtx, (Feature*)pOut, pOut);
+        solve1d(constraint0, info, velocityIn, velocityOut);
+        solve1d(constraint1, info, velocityOut, velocityOut);
     }
 }
 
 // @ 0x010a9580
-static __declspec(noinline) void f010a9580(Feature* pCollider, Feature* pA, Ctx* pCtx, Feature* pB, int p4, Feature* p5, SolverVector* pOut)
+// The velocity of the corner where three planes meet, or pairs of planes when the corner is not well defined.
+static __declspec(noinline) void solve3d(SimplexSolverInfo& info, const SimplexConstraint* constraint0, const SimplexConstraint* constraint1, const SimplexConstraint* constraint2, int allowSort, const SimplexVector& velocityIn, SimplexVector& velocityOut)
 {
-    float f2, f3, f4, f5, f6, f7, f8, f9;
-    int   bX, bY, bZ;
-    int   snapshot;
-    Shape* pShape;
-
-    f2 = pB->m_v0[2] * pA->m_v0[1] - pA->m_v0[2] * pB->m_v0[1];
-    f3 = pA->m_v0[2] * pB->m_v0[0] - pB->m_v0[2] * pA->m_v0[0];
-    f7 = pA->m_v0[0] * pB->m_v0[1] - pB->m_v0[0] * pA->m_v0[1];
-    f5 = f3 * pCollider->m_v0[1] +
-         (f7 * pCollider->m_v0[2] + f2 * pCollider->m_v0[0]);
-
-    if (kP2 <= Abs(f5))
+    do
     {
-        f9 = pCollider->m_v0[0] * pCollider->m_v1[0] +
-             (pCollider->m_v1[1] * pCollider->m_v0[1] +
-              pCollider->m_v1[2] * pCollider->m_v0[2]);
-        f6 = pA->m_v1[0] * pA->m_v0[0] +
-             (pA->m_v1[1] * pA->m_v0[1] + pA->m_v1[2] * pA->m_v0[2]);
-        f8 = pB->m_v0[0] * pB->m_v1[0] +
-             (pB->m_v1[1] * pB->m_v0[1] + pB->m_v1[2] * pB->m_v0[2]);
-        f5 = _HK_REAL_ONE / f5;
+        SimplexMatrix m;
+        SimplexVector& row0 = m.m_col0;
+        SimplexVector& row1 = m.m_col1;
+        SimplexVector& row2 = m.m_col2;
+        row0.setCross(constraint1->m_plane, constraint2->m_plane);
+        row1.setCross(constraint2->m_plane, constraint0->m_plane);
+        row2.setCross(constraint0->m_plane, constraint1->m_plane);
+        const float determinant = m.m_col0.dotInOrder(constraint0->m_plane);
+        if ((float)fabs(determinant) < SIMPLEX_EPSILON)
+            break;
+        SimplexVector t;
+        t.x = constraint0->m_velocity.dotXNamed(constraint0->m_plane);
+        t.y = constraint1->m_velocity.dotYZNamed(constraint1->m_plane);
+        t.z = constraint2->m_velocity.dotXNamed(constraint2->m_plane);
+        SimplexVector pointVelocity;
+        pointVelocity.setRotatedInOrder(m, t);
+        pointVelocity.setMul(1.0f / determinant, pointVelocity);
 
-        f4 = (f2 * f9 +
-              ((pB->m_v0[1] * pCollider->m_v0[2] - pB->m_v0[2] * pCollider->m_v0[1]) * f6 +
-               (pA->m_v0[2] * pCollider->m_v0[1] - pCollider->m_v0[2] * pA->m_v0[1]) * f8)) * f5;
-        f3 = (f3 * f9 +
-              ((pB->m_v0[2] * pCollider->m_v0[0] - pB->m_v0[0] * pCollider->m_v0[2]) * f6 +
-               (pA->m_v0[0] * pCollider->m_v0[2] - pA->m_v0[2] * pCollider->m_v0[0]) * f8)) * f5;
-        f2 = (f7 * f9 +
-              ((pCollider->m_v0[1] * pB->m_v0[0] - pCollider->m_v0[0] * pB->m_v0[1]) * f6 +
-               (pCollider->m_v0[0] * pA->m_v0[1] - pA->m_v0[0] * pCollider->m_v0[1]) * f8)) * f5;
-
-        pShape = pCtx->m_shape;
-        bX = Abs(f4) < pShape->m_tol[0];
-        bY = Abs(f3) < pShape->m_tol[1];
-        bZ = Abs(f2) < pShape->m_tol[2];
-        if (bX && bY && bZ)
-        {
-            pOut->w = f5 * g_zero;
-            pOut->x = f4;
-            pOut->y = f3;
-            pOut->z = f2;
-            return;
-        }
-    }
-
-    if (p4 != 0)
-    {
-        FUN_010a8b90(pCtx);
-        pCollider = pCtx->m_recs[0].m_p[1];
-        pA = pCtx->m_recs[1].m_p[1];
-        pB = pCtx->m_recs[2].m_p[1];
-    }
-
-    MarkFeature(pCtx->m_shape, pCtx->m_table, pCollider, 1);
-    MarkFeature(pCtx->m_shape, pCtx->m_table, pA, 1);
-    MarkFeature(pCtx->m_shape, pCtx->m_table, pB, 1);
-
-    snapshot = pCtx->m_count;
-    f010a90b0(pCtx, pCollider, p5, pOut, pA);
-    if (snapshot == pCtx->m_count)
-        f010a90b0(pCtx, pCollider, (Feature*)pOut, pOut, pB);
-    if (snapshot != pCtx->m_count)
+        SimplexVector absVelocity;
+        absVelocity.setAbs(pointVelocity);
+        if ((absVelocity.compareLessThan(info.m_input->m_maxSurfaceVelocity) & SimplexVector::MASK_XYZ) != SimplexVector::MASK_XYZ)
+            break;
+        velocityOut = pointVelocity;
         return;
-    f010a90b0(pCtx, pA, (Feature*)pOut, pOut, pB);
+    } while (false);
+
+    if (allowSort)
+    {
+        sortInfo(info);
+        constraint0 = info.m_supportPlanes[0].m_constraint;
+        constraint1 = info.m_supportPlanes[1].m_constraint;
+        constraint2 = info.m_supportPlanes[2].m_constraint;
+    }
+    setStatus(info, *constraint0, 1);
+    setStatus(info, *constraint1, 1);
+    setStatus(info, *constraint2, 1);
+
+    const int numSupportPlanes = info.m_numSupportPlanes;
+    solve2d(info, *constraint0, *constraint1, velocityIn, velocityOut);
+    if (numSupportPlanes == info.m_numSupportPlanes)
+        solve2d(info, *constraint0, *constraint2, velocityOut, velocityOut);
+    if (numSupportPlanes == info.m_numSupportPlanes)
+        solve2d(info, *constraint1, *constraint2, velocityOut, velocityOut);
 }
 
-// The value MarkFeature stores in the feature's slot of the id table.
-inline int& SlotValue(const Rec& rec) { return *(int*)((char*)rec.m_p[2] + 0xc); }
-
-// The solver's start point, in the form the contact kernels take.
-inline Feature* StartPoint(Ctx* pCtx) { return (Feature*)&pCtx->m_shape->m_point; }
-
 // @ 0x010a98c0
-void f010a98c0(int* p)
+void examineActivePlanes(SimplexSolverInfo& info)
 {
-    Ctx* const pCtx = (Ctx*)p;
-    for (;;) {
-        switch (pCtx->m_count) {
+    for (;;)
+    {
+        switch (info.m_numSupportPlanes)
+        {
         case 1:
-            f010a8cf0(pCtx->m_recs[0].m_p[1], pCtx, StartPoint(pCtx), &pCtx->m_table->m_result);
+            solve1d(*info.m_supportPlanes[0].m_constraint, info, info.m_input->m_velocity, info.m_output->m_velocity);
             return;
-        case 2: {
-            SolverVector point;
-            f010a8cf0(pCtx->m_recs[1].m_p[1], pCtx, StartPoint(pCtx), &point);
+        case 2:
+        {
+            // is the newer plane enough?
+            SimplexVector velocity;
+            solve1d(*info.m_supportPlanes[1].m_constraint, info, info.m_input->m_velocity, velocity);
+            const hkBool_s010a_22b0 violated = isViolated(velocity, *info.m_supportPlanes[0].m_constraint);
             _ReadWriteBarrier();
-            const hkBool_s010a_22b0 beyond = f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]);
-            if (!beyond) {
-                pCtx->m_table->m_result = point;
-                pCtx->m_recs[0] = pCtx->m_recs[1];
-                pCtx->m_count = 1;
-                return;
+            if (!violated)
+            {
+                info.m_output->m_velocity = velocity;
+                info.m_supportPlanes[0] = info.m_supportPlanes[1];
+                info.m_numSupportPlanes = 1;
             }
-            f010a90b0(pCtx, pCtx->m_recs[0].m_p[1], StartPoint(pCtx), &pCtx->m_table->m_result, pCtx->m_recs[1].m_p[1]);
+            else
+            {
+                solve2d(info, *info.m_supportPlanes[0].m_constraint, *info.m_supportPlanes[1].m_constraint, info.m_input->m_velocity, info.m_output->m_velocity);
+            }
             return;
         }
-        case 3: {
-            SolverVector point;
-            f010a8cf0(pCtx->m_recs[2].m_p[1], pCtx, StartPoint(pCtx), &point);
-            const hkBool_s010a_22b0 beyondFirst = f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]);
-            if (!beyondFirst) {
-                const hkBool_s010a_22b0 beyondSecond = f010a8cb0((Feature*)&point, pCtx->m_recs[1].m_p[1]);
-                if (!beyondSecond) {
-                    pCtx->m_table->m_result = point;
-                    pCtx->m_recs[0] = pCtx->m_recs[2];
-                    pCtx->m_count = 1;
-                    return;
+        case 3:
+        {
+            {
+                SimplexVector velocity;
+                solve1d(*info.m_supportPlanes[2].m_constraint, info, info.m_input->m_velocity, velocity);
+                const hkBool_s010a_22b0 violated0 = isViolated(velocity, *info.m_supportPlanes[0].m_constraint);
+                if (!violated0)
+                {
+                    const hkBool_s010a_22b0 violated1 = isViolated(velocity, *info.m_supportPlanes[1].m_constraint);
+                    if (!violated1)
+                    {
+                        info.m_output->m_velocity = velocity;
+                        info.m_supportPlanes[0] = info.m_supportPlanes[2];
+                        info.m_numSupportPlanes = 1;
+                        return;
+                    }
                 }
             }
-            int i;
-            for (i = 0; i < 2 && pCtx->m_count >= 3; i++) {
-                SolverVector edge;
-                f010a90b0(pCtx, pCtx->m_recs[i].m_p[1], StartPoint(pCtx), &edge, pCtx->m_recs[2].m_p[1]);
-                const hkBool_s010a_22b0 beyondEdge = f010a8cb0((Feature*)&edge, pCtx->m_recs[1 - i].m_p[1]);
-                if (!beyondEdge) {
-                    pCtx->m_recs[1 - i] = pCtx->m_recs[1];
-                    pCtx->m_recs[1] = pCtx->m_recs[2];
-                    pCtx->m_count = 2;
+            for (int i = 0; i < 2 && info.m_numSupportPlanes >= 3; i++)
+            {
+                SimplexVector velocity;
+                solve2d(info, *info.m_supportPlanes[i].m_constraint, *info.m_supportPlanes[2].m_constraint, info.m_input->m_velocity, velocity);
+                const hkBool_s010a_22b0 violated = isViolated(velocity, *info.m_supportPlanes[1 - i].m_constraint);
+                if (!violated)
+                {
+                    info.m_supportPlanes[1 - i] = info.m_supportPlanes[1];
+                    info.m_supportPlanes[1] = info.m_supportPlanes[2];
+                    info.m_numSupportPlanes = 2;
                     break;
                 }
             }
-            if (pCtx->m_count >= 3) {
-                f010a9580(pCtx->m_recs[0].m_p[1], pCtx->m_recs[1].m_p[1], pCtx, pCtx->m_recs[2].m_p[1], 1, StartPoint(pCtx), &pCtx->m_table->m_result);
+            if (info.m_numSupportPlanes >= 3)
+            {
+                solve3d(info, info.m_supportPlanes[0].m_constraint, info.m_supportPlanes[1].m_constraint, info.m_supportPlanes[2].m_constraint, 1, info.m_input->m_velocity, info.m_output->m_velocity);
                 return;
             }
             continue;
         }
-        case 4: {
-            SolverVector corner;
-            FUN_010a8b90(pCtx);
+        case 4:
+        {
+            sortInfo(info);
             int i;
-            for (i = 0; i < 3; i++) {
-                f010a9580(pCtx->m_recs[(i + 1) % 3].m_p[1], pCtx->m_recs[(i + 2) % 3].m_p[1], pCtx, pCtx->m_recs[3].m_p[1], 0, StartPoint(pCtx), &corner);
-                const hkBool_s010a_22b0 beyondCorner = f010a8cb0((Feature*)&corner, pCtx->m_recs[i].m_p[1]);
-                if (!beyondCorner) {
-                    pCtx->m_recs[i] = pCtx->m_recs[2];
-                    pCtx->m_recs[2] = pCtx->m_recs[3];
-                    pCtx->m_count = 3;
+            for (i = 0; i < 3; i++)
+            {
+                SimplexVector velocity;
+                solve3d(info, info.m_supportPlanes[(i + 1) % 3].m_constraint, info.m_supportPlanes[(i + 2) % 3].m_constraint, info.m_supportPlanes[3].m_constraint, 0, info.m_input->m_velocity, velocity);
+                const hkBool_s010a_22b0 violated = isViolated(velocity, *info.m_supportPlanes[i].m_constraint);
+                if (!violated)
+                {
+                    info.m_supportPlanes[i] = info.m_supportPlanes[2];
+                    info.m_supportPlanes[2] = info.m_supportPlanes[3];
+                    info.m_numSupportPlanes = 3;
                     i = 10;
                 }
             }
             if (i >= 10)
                 continue;
-            Feature* const pFirst = pCtx->m_recs[0].m_p[1];
-            Feature* const pSecond = pCtx->m_recs[1].m_p[1];
-            SolverVector result = pCtx->m_shape->m_point;
-            Feature* const pLast = pCtx->m_recs[3].m_p[1];
-            Feature* const pThird = pCtx->m_recs[2].m_p[1];
-            const int count = pCtx->m_count;
-            f010a9580(pFirst, pSecond, pCtx, pThird, 0, (Feature*)&result, &result);
-            if (count == pCtx->m_count)
-                f010a9580(pFirst, pSecond, pCtx, pLast, 0, (Feature*)&result, &result);
-            if (count == pCtx->m_count)
-                f010a9580(pFirst, pThird, pCtx, pLast, 0, (Feature*)&result, &result);
-            if (count == pCtx->m_count)
-                f010a9580(pSecond, pThird, pCtx, pLast, 0, (Feature*)&result, &result);
-            pCtx->m_table->m_result = result;
 
-            // drop the plane whose slot (m_p[2]) holds the highest value
+            const SimplexConstraint* const constraint0 = info.m_supportPlanes[0].m_constraint;
+            const SimplexConstraint* const constraint1 = info.m_supportPlanes[1].m_constraint;
+            SimplexVector velocity = info.m_input->m_velocity;
+            const SimplexConstraint* const constraint2 = info.m_supportPlanes[2].m_constraint;
+            const SimplexConstraint* const constraint3 = info.m_supportPlanes[3].m_constraint;
+            const int numSupportPlanes = info.m_numSupportPlanes;
+            solve3d(info, constraint0, constraint1, constraint2, 0, velocity, velocity);
+            if (numSupportPlanes == info.m_numSupportPlanes)
+                solve3d(info, constraint0, constraint1, constraint3, 0, velocity, velocity);
+            if (numSupportPlanes == info.m_numSupportPlanes)
+                solve3d(info, constraint0, constraint2, constraint3, 0, velocity, velocity);
+            if (numSupportPlanes == info.m_numSupportPlanes)
+                solve3d(info, constraint1, constraint2, constraint3, 0, velocity, velocity);
+            info.m_output->m_velocity = velocity;
+
+            // drop the plane with the highest status
             int highest = 0;
-            for (i = 0; i < 4; i++) {
-                if (highest <= SlotValue(pCtx->m_recs[i]))
-                    highest = SlotValue(pCtx->m_recs[i]);
+            for (i = 0; i < 4; i++)
+            {
+                if (highest <= info.m_supportPlanes[i].m_interaction->m_status)
+                    highest = info.m_supportPlanes[i].m_interaction->m_status;
             }
-            for (i = 0; i < 4; i++) {
-                if (highest == SlotValue(pCtx->m_recs[i])) {
-                    pCtx->m_recs[i] = pCtx->m_recs[3];
+            for (i = 0; i < 4; i++)
+            {
+                if (highest == info.m_supportPlanes[i].m_interaction->m_status)
+                {
+                    info.m_supportPlanes[i] = info.m_supportPlanes[3];
                     break;
                 }
             }
-            --pCtx->m_count;
+            --info.m_numSupportPlanes;
             _ReadWriteBarrier();
-            SlotValue(pCtx->m_recs[0]) = 0;
-            SlotValue(pCtx->m_recs[1]) = 0;
-            SlotValue(pCtx->m_recs[2]) = 0;
+            info.m_supportPlanes[0].m_interaction->m_status = 0;
+            info.m_supportPlanes[1].m_interaction->m_status = 0;
+            info.m_supportPlanes[2].m_interaction->m_status = 0;
             return;
         }
         default:
@@ -6009,79 +6009,6 @@ void f010a98c0(int* p)
 
 // Simplex solver: moves the output position along its velocity until the next plane is hit, then lets the
 // 1d-to-3d solver adjust the velocity to the planes that are in contact.
-struct __declspec(align(16)) SimplexVector
-{
-    float x, y, z, w;
-
-    SimplexVector() {}
-    SimplexVector(const SimplexVector& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
-    void operator=(const SimplexVector& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
-    void setSub(const SimplexVector& a, const SimplexVector& b)
-    {
-        x = a.x - b.x;
-        y = a.y - b.y;
-        z = a.z - b.z;
-        w = a.w - b.w;
-    }
-    void addMul(float s, const SimplexVector& v)
-    {
-        x += s * v.x;
-        y += s * v.y;
-        z += s * v.z;
-        w += s * v.w;
-    }
-    float dot3(const SimplexVector& v) const
-    {
-        const float zz = z * v.z;
-        return x * v.x + y * v.y + zz;
-    }
-};
-struct SimplexConstraint
-{
-    SimplexVector m_plane;                  // +0x00
-    SimplexVector m_velocity;               // +0x10
-    float m_other[8];                       // +0x20
-};
-struct SimplexInteraction
-{
-    bool m_touched;                         // +0x00
-    bool m_unused;                          // +0x01
-    float m_collisionTime;                  // +0x04
-    float m_penetrationDistance;            // +0x08
-    int m_status;                           // +0x0c
-};
-struct SimplexInput
-{
-    SimplexVector m_position;               // +0x00
-    SimplexVector m_velocity;               // +0x10
-    float m_other[8];                       // +0x20
-    float m_deltaTime;                      // +0x40
-    float m_minDeltaTime;                   // +0x44
-    SimplexConstraint* m_constraints;       // +0x48
-    int m_numConstraints;                   // +0x4c
-};
-struct SimplexOutput
-{
-    SimplexVector m_position;               // +0x00
-    SimplexVector m_velocity;               // +0x10
-    float m_deltaTime;                      // +0x20
-    SimplexInteraction* m_planeInteractions;  // +0x24
-};
-struct SimplexSupportPlane
-{
-    int m_index;
-    const SimplexConstraint* m_constraint;
-    SimplexInteraction* m_interaction;
-};
-struct SimplexSolverInfo
-{
-    SimplexSupportPlane m_supportPlanes[4];  // +0x00
-    int m_numSupportPlanes;                  // +0x30
-    float m_currentTime;                     // +0x34
-    const SimplexInput* m_input;             // +0x38
-    SimplexOutput* m_output;                 // +0x3c
-};
-
 // @ 0x010a9d30
 void f010a9d30(float* a, float* b)
 {
@@ -6125,7 +6052,8 @@ void f010a9d30(float* a, float* b)
             const float approach = -velocity.dot3(constraint.m_plane);
             if (approach <= 0.0f)
                 continue;
-            SimplexVector position = output.m_position;
+            SimplexVector position;
+            position = output.m_position;
             const float time = -info.m_currentTime;
             position.addMul(time, constraint.m_velocity);
             float distance = position.dot3(constraint.m_plane) + constraint.m_plane.w;
@@ -6162,7 +6090,7 @@ void f010a9d30(float* a, float* b)
         plane.m_interaction = &output.m_planeInteractions[hitIndex];
         plane.m_interaction->m_penetrationDistance = (plane.m_interaction->m_penetrationDistance + 1.1920929e-07f) * 2.0f;
         plane.m_index = hitIndex;
-        f010a98c0((int*)&info);
+        examineActivePlanes(info);
     }
 }
 

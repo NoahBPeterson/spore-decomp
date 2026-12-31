@@ -1,2 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-00c18740 813 nonmatching: SP::cSPCreatureBase::UpdateWaveMotion 1023-byte wave-motion driver (ours 997); range test, idle-animation check, amount scaling and the displacement block are reconstructed, but the two stack arguments are modelled as (float, uint32_t) and the x87 sqrt/reciprocal scheduling and 0xb7e500 range query shape are guessed. difftest UNSUPPORTED 0/400 valid (fault(read)=371); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

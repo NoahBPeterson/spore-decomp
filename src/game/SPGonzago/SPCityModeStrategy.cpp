@@ -1,4 +1,5 @@
 #include "sse_helpers.h"
+#include "EA/IO/StreamAdapter.h"
 // src/game/SPGonzago/SPCityModeStrategy.cpp -- migrated from slice(s) s00cf7dc0, s00cfe160, s00cfd3a0, s00cfab90, s00cf9ba0, s00cf8d70, s00cf6df0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCityModeStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -213,8 +214,6 @@ extern const float kDefaultTerrainC;   // 0x169ca84
 void __fastcall FUN_00e2f270(void *self, void *edx, int v);       // 0x00e2f270
 
 extern "C" void  FUN_00697b20();        // 0x00697b20 cLocalInputState::OnMouseWheel (thiscall)
-extern "C" bool WriteUint32();          // 0x0093aa70 EA::IO::WriteUint32 (cdecl)
-extern "C" bool ReadInt32();            // 0x0093a780 EA::IO::ReadInt32 (cdecl)
 extern "C" void *AchievementsController();      // 0x00675250
 extern "C" void  FUN_00676e90();                // 0x00676e90 Achievements::Controller::AutoTest (thiscall)
 extern "C" void  FUN_00676710();                // 0x00676710 Achievements::Controller::AwardAchievement (thiscall)
@@ -1701,7 +1700,6 @@ void cCivModeStrategy::DoCVGCompletionAchievements()
 }
 
 // The serializer stream and the IO stream it hands out: the slots FUN_00cf7710/7770 call.
-struct CivIOStream;
 struct CivSerBase;
 struct CivSerStream {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -1711,20 +1709,19 @@ struct CivSerStream {
 struct CivSerBase {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
-    virtual CivIOStream *GetStream();                   // +0x18
+    virtual EA::IO::IStream *GetStream();                   // +0x18
 };
 struct CivSerRecord { u8 mData[0x1c]; };
 extern "C" CivSerRecord g_168caf0[3];                  // serialized civ-event records
-typedef bool (__cdecl *CivIOFn)(CivIOStream *, u32 *, int, int);
 
 // @ 0x00cf7710
 bool __stdcall FUN_00cf7710(void *stream)
 {
-    void *o1 = ((void *(__thiscall *)(void *))(*(void ***)stream)[0x20 / 4])(stream);
-    void ** __restrict vt = *(void ***)o1;
+    CivSerBase* base = static_cast<CivSerStream*>(stream)->GetBase();
+    void ** __restrict vt = *(void ***)base;
     u32 version = 3;
-    void *o2 = ((void *(__thiscall *)(void *))vt[0x18 / 4])(o1);
-    ((bool (__cdecl *)(void *, u32 *, int, int))WriteUint32)(o2, &version, 1, 0);
+    EA::IO::IStream* io = ((EA::IO::IStream* (__thiscall *)(CivSerBase*))vt[0x18 / 4])(base);
+    EA::IO::WriteUint32(io, &version, 1, 0);
     for (int i = 0; i < 3; ++i)
         FUN_00befc00(stream, &g_168caf0[i]);
     return true;
@@ -1735,10 +1732,10 @@ bool __stdcall FUN_00cf7770(void *stream)
 {
     bool result = true;
     if (g_serVersion >= 0x1c0007) {
-        u32 version = 0;
+        int32_t version = 0;
         CivSerStream *s = (CivSerStream *)stream;
-        CivIOStream *io = s->GetBase()->GetStream();
-        ((CivIOFn)ReadInt32)(io, &version, 1, 0);
+        EA::IO::IStream *io = s->GetBase()->GetStream();
+        EA::IO::ReadInt32(io, &version, 1, 0);
         if (version == 3) {
             for (int i = 0; i < 3; ++i)
                 FUN_00befbc0(stream, &g_168caf0[i]);
@@ -5000,9 +4997,8 @@ void cEditorAvatarColors_s00cf_b890::BuildPalettes()
 }
 }
 
-// @ 0x00cfbc10  -- SP::cCivModeStrategy::ContinueLoading stays nonmatching; the
-// complete /O2 source lives in match/slices/s00cfbc10/s00cfbc10.cpp (326/326 calls).
-// Its register allocation, frame size (0x1dc vs 0x164) and block order differ.
+// @ 0x00cfbc10  -- SP::cCivModeStrategy::ContinueLoading: the complete /O2 source lives in
+// match/slices/s00cfbc10/s00cfbc10.cpp and is recorded there as a c2force-equivalent row.
 
 namespace mig_cf_d220 {
 extern "C" void __cdecl FUN_0137e8e0_s00cf_d220(...);

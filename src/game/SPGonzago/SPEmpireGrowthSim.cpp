@@ -898,7 +898,7 @@ public:
 
     uint32_t GetEmpireID();                 // 0x00b1fdb0: returns mEmpireID
     int GetFlags();                         // 0x00c87040
-    bool HasUndiscoveredPlanets();               // 0x00bba8c0
+    bool HasUndiscoveredPlanets() { return ((::SP::cStarRecord*)this)->HasUndiscoveredPlanets(); }   // 0x00bba8c0
     __forceinline PlanetVector& GetPlanets()  // 0x00bba790
     {
         return *(PlanetVector*)((int(__thiscall*)(void*))FUN_00bba790)(this);

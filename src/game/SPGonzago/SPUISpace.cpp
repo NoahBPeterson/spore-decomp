@@ -139,7 +139,7 @@ __forceinline void* operator new(size_t, void* p, InPlaceTag) { return p; }
 __forceinline void operator delete(void*, void*, InPlaceTag) {}
 #include "SP/cPlayerViews.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
-struct cKey3; struct TradeInfo; struct cTribeList; struct PlanetRecord; struct VObj; struct cLogHolder; struct ILink;
+struct cKey3; struct cTribeList; struct PlanetRecord; struct VObj; struct cLogHolder; struct ILink;
 struct MissionKey; struct cPaletteGrid; struct IWin; struct CB; struct cEmpire; struct Ufo;
 extern "C" void __fastcall FUN_00e0a5c0(cPaletteGrid* grid, void* edx) throw(...);  // 0x00e0a5c0
 bool __fastcall FUN_00e0a4c0(cPaletteGrid* grid, void* edx, IWin* win, const EA::ResourceMan::Key* key);   // 0x00e0a4c0
@@ -148,9 +148,9 @@ int __stdcall FUN_00fe3df0(unsigned int id);                                   /
 class cBioElemSort { public: uint32_t SortBanners(); };
 class cPlanetModel_s00b8_d190 { public: cKey3* FUN_00b8e090(); int32_t FUN_00b8d9b0(); cKey3* FUN_00b8dd60(cKey3* out); };
 struct S { int FUN_00b8f860(); };
-struct cStarManager_s00ba_6490 { TradeInfo* GetTradeInfo(); };
+namespace SP { class cSpaceTradeRouteManager; }
+struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };
 class cStarManager_s00ba_8830 { public: int GetEmpireByID(unsigned int empireID); };
-namespace n00bb9950 { class cStarRecord { public: int HasMonolith(); }; }
 struct S_00bf01e0 { int Count() const; };
 struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };
 struct cEmpire_s00c3_0f90 { int* GetCityKey(); };
@@ -612,7 +612,7 @@ struct StarManager {
 };
 struct SpaceTradeRouteManager {
     char  SystemHasTradeRouteWithPlayer(void* player, void* avatar);  // 0x01037d30
-    float GetTradeRouteScore(void* player, void* avatar);             // 0x01037dd0
+    float GetPlayerProgressOnTradeRoute(void* player, void* avatar);  // 0x01037dd0
 };
 struct CGameNounManager {
     char pad_00[0x70];
@@ -1226,7 +1226,7 @@ struct Engine {
     void* FUN_00e012b0(int id) { return ((::GlobalUI*)this)->FindWindowByID((void*)id); }                    // 0xe012b0 cSPUIGlobalUI::FindWindowByID
     void* FUN_00fe24c90(int item);                 // 0xe24c90 cSPUIPosse::FindItem
     void* FUN_00e259d0(void* arg) { return ((::cSPUIPosseItemSpace_s00e2_5710*)this)->ctor((int)arg); }                 // 0xe259d0 cSPUIPosseItemSpace ctor
-    char  FUN_00bb9fb0() { return (char)((::n00bb9950::cStarRecord*)this)->HasMonolith(); }                          // 0xbb9fb0
+    char  FUN_00bb9fb0() { return (char)((::SP::cStarRecord*)this)->HasMonolith(); }                          // 0xbb9fb0
     float FUN_00ffbfd0();                          // 0xffbfd0 Simulator::cSpatialObject::GetMaxZ
     void  FUN_00c389c0();                          // 0xc389c0
     char  FUN_00d09660() { return (char)((::CommunityEditor_s00d0_9660*)this)->IsActive(); }                          // 0xd09660
@@ -3637,7 +3637,7 @@ void  SPUIHelpers_SetTooltipText(IWindow_s0106_91e0* w, const wchar_t* text);   
 namespace SP {
 class cSpaceTradeRouteManager_s0106_91e0 {
 public:
-    float SystemHasTradeRouteWithPlayer(int starID, void* pAvatar);  // 0x01037DD0
+    float GetPlayerProgressOnTradeRoute(int starID, void* pAvatar);  // 0x01037DD0
 };
 }
 namespace SP {
@@ -6958,54 +6958,38 @@ void __stdcall fn_bbc870(int* out, int n, int code, void* rec)
 // Declarations the functions below use (from s00bbb9d0.cpp).
 namespace port_00bbc950 {
 struct ResourceKey { int mInstanceID, mTypeID, mGroupID; };
-}
 
-namespace port_00bbc950 {
-}
 
-namespace port_00bbc950 {
 struct SpeciesProfile {
     char     pad000[0x608];
     unsigned mnVariantCount;                            // +0x608
 };
-}
 
-namespace port_00bbc950 {
 struct SpeciesManager {
     SpeciesProfile* GetProfile(const ResourceKey* key); // 0x004df550
 };
-}
 
-namespace port_00bbc950 {
-__forceinline SpeciesManager* GetSpeciesManager() { return (SpeciesManager*)::SP::GetActivePlanet(); }   // 0x01021260
-}
+inline SpeciesManager* GetSpeciesManager() { return (SpeciesManager*)::SP::GetSpeciesManagerInstance(); }   // 0x00401090
 
-namespace port_00bbc950 {
 struct PlanetRecord {
     char         pad000[0xd0];
     ResourceKey* mpProfilesBegin;                       // +0xd0
     ResourceKey* mpProfilesEnd;                         // +0xd4
 };
-}
 
-namespace port_00bbc950 {
-__forceinline PlanetRecord* GetActivePlanet() { return (PlanetRecord*)::SP::GetActivePlanet(); }   // 0x01021260
-}
+inline PlanetRecord* GetActivePlanetRecord() { return (PlanetRecord*)::SP::GetActivePlanetRecord(); }   // 0x010212a0
 
-namespace port_00bbc950 {
 struct PlanetPanel {
     ResourceKey GetProfileKey(int index, int slot, PlanetRecord* planet);
 };
-}
 
-namespace port_00bbc950 {
 // The key of the profile shown in the given slot (two per index), counting only profiles without variants.
 // @ 0x00bbc950
 ResourceKey PlanetPanel::GetProfileKey(int index, int slot, PlanetRecord* planet)
 {
     PlanetRecord* record = planet;
     if (planet == 0)
-        record = GetActivePlanet();
+        record = GetActivePlanetRecord();
     int count = 0;
     SpeciesManager* manager = GetSpeciesManager();
     const int n = record->mpProfilesEnd - record->mpProfilesBegin;
@@ -8291,7 +8275,7 @@ __declspec(noinline) void SP::cSPUISpace_s0106_6a40::FUN_010677b0(CGameNounManag
         void* sysMgr = ((::cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo();
         void* player = mgr->mpPlayer;
         void* avatar = ((SP::cGameNounManager*)mgr)->GetAvatar();
-        float v      = ((SpaceTradeRouteManager*)sysMgr)->GetTradeRouteScore(player, avatar);
+        float v      = ((SpaceTradeRouteManager*)sysMgr)->GetPlayerProgressOnTradeRoute(player, avatar);
         ((::cSPUILoyaltyMeter*)m5ac.mpMeter)->SetValue((int)v, -1);
         SPUIMeter* trade = m5ac.mpMeter;
         trade->SetPos(pos);
@@ -9943,7 +9927,7 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
     if (pTrade) {
         SP::cSpaceTradeRouteManager_s0106_91e0* pMgr = SP::StarManager_s0106_91e0()->FUN_00ba6490();
         int starID = *(int*)((char*)SP::FUN_01021240() + 0x70);
-        float fTrade = pMgr->SystemHasTradeRouteWithPlayer(
+        float fTrade = pMgr->GetPlayerProgressOnTradeRoute(
             starID, ((SP::cGameNounManager_s0106_91e0*)SP::FUN_01021240())->GetAvatar());
         pTrade->SetFlag(1, fTrade >= 100.0f);
         if (fTrade >= 100.0f) {
@@ -10485,7 +10469,7 @@ void cSPUISpace_s0106_ada0::ManageSeti(const ::SP::cCivData* star, float)
         if (star) {
             const float distance = FUN_010434e0((void*)&((const ::SP::cCivData*)::FUN_01021240())->GetCities(), (void*)&star->GetCities());
             if (((Engine*)::SP::GetUFOSimulator())->FUN_00ffbfd0() >= distance) {
-                const uint8_t found = (uint8_t)((::n00bb9950::cStarRecord*)star)->HasMonolith();
+                const uint8_t found = (uint8_t)((::SP::cStarRecord*)star)->HasMonolith();
                 if (!Seti::IsPlaying((uint32_t)mSetiHandle)) {
                     mSetiHandle = (void*)NewHandle();
                     RecordEvent2(found ? 0x40ffb540 : 0x61fcea3d, (uint32_t)mSetiHandle);

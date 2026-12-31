@@ -52,6 +52,8 @@ extern "C" char g_145c748[];
 #include "EA/Messaging/Server.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+// Said again for this file only: with noalias a transform whose rotation is assigned stays in registers (0x00b02fa0).
+template <> __declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const rw::math::fpu::Matrix33Template<float, 0>& m);   // 0x0041cb40
 #include "SPGonzago/VectorOperators.h"
 #define STANDIN_PLANET_CIVS
 #define STANDIN_PLANETDATA
@@ -67,6 +69,25 @@ template<> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::
 #include "cSPBoundingBox.h"
 #include <float.h>
 #include "cSPTransform.h"
+extern "C" __declspec(noalias) bool __cdecl NotEqual(const void* a, const void* b) throw(...);   // 0x0041dd90
+// The body SPBlobShadow.cpp has as 0x00537dc0, seen here as in the original's header: the compiler then knows that a call
+// does not keep the address of a transform (0x00b02fa0).
+__declspec(noinline) inline cSPTransform& cSPTransform::operator=(const cSPTransform& x)
+{
+    if (mFlags != x.mFlags
+        || mTranslation.x != x.mTranslation.x || mTranslation.y != x.mTranslation.y || mTranslation.z != x.mTranslation.z
+        || mScale != x.mScale
+        || ((mFlags & kHasRotation) != 0 && NotEqual(&mRotation, &x.mRotation))) {
+        ++mModificationCount;
+        mFlags = x.mFlags;
+        mTranslation.x = x.mTranslation.x;
+        mTranslation.y = x.mTranslation.y;
+        mTranslation.z = x.mTranslation.z;
+        mScale = x.mScale;
+        mRotation.Assign(x.mRotation);
+    }
+    return *this;
+}
 #include "SP/LoadSaveHelp.h"
 #include "SP/SpeciesManagerTypes.h"
 #include "EA/Variant.h"
@@ -932,7 +953,7 @@ void __cdecl FUN_00b015c0(void* first, void* last, int holeIndex, void* top,
                           float px, float py, float pz);
 void __cdecl FUN_00b01690(void* first, void* last, int holeIndex, void* top,
                           float px, float py, float pz);
-void* __cdecl translateTransform(void* dst, void* src, void* outDst);  // 0x006271a0
+__declspec(noalias) void* __cdecl translateTransform(void* dst, void* src, void* outDst);  // 0x006271a0
 struct Op_s00b0_2830 {
     __forceinline void* M18660() { return (((SP::cGameData_s00b1_81d0*)this)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0(), this); }                    // 0x00b18660 SP::cGameData::cGameData
     __forceinline void  M8550(int v) { ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)v); }               // 0x00b18550 cGameData SetGameDataOwner2
@@ -1040,8 +1061,13 @@ struct cFruitGroup {
     uint32 pad08[0x2c / 4];  // +0x08 .. +0x33
     void*  targetVtbl;       // +0x34  embedded cInteractionTarget vtable
     uint32 pad38[0x10 / 4];  // +0x38 .. +0x47
-    uint32 m48;              // +0x48  low half of the 64-bit used-slot mask
-    int    m4c;              // +0x4c  high half / -1 sentinel
+    union {
+        struct {
+            uint32 m48;      // +0x48
+            int    m4c;      // +0x4c  -1 sentinel
+        };
+        uint64 mUsedSlots;   // +0x48  one bit per fruit slot
+    };
     uint32 m50;              // +0x50  species key (init 0x3a8be428)
     int    m54;              // +0x54
     uint32 m58;              // +0x58  (low half m58, high half m5a)
@@ -1050,7 +1076,11 @@ struct cFruitGroup {
     float  f64;              // +0x64  position z
     float  f68;              // +0x68  scale
     float  mRot[9];          // +0x6c  orientation matrix
-    uint32 m90;              // +0x90  state flags
+    enum { kHasModel = 1 };
+    union {
+        uint32 m90;          // +0x90  state flags
+        uint8  mHasModel : 1;
+    };
     uint32 m94;              // +0x94
     uint32 m98;              // +0x98
     uint32 m9c;              // +0x9c
@@ -1074,6 +1104,12 @@ struct cFruitGroup {
     int    m1cc;             // +0x1cc  mode (1/2)
     void*  m1d0;             // +0x1d0  attached object handle
     void FillSlots(cFruitGroup* group);   // 0x00b033b0 (thiscall: ecx=this)
+    bool IsSlotUsed(uint32 slot) const
+    {
+        const uint64 used = mUsedSlots & ((uint64)1 << slot);
+        return (uint32)used != 0 || (uint32)(used >> 32) != 0;
+    }
+    void UseSlot(uint32 slot) { mUsedSlots |= (uint64)1 << slot; }
 };
 struct cSPTransform_s00b0_2830 {
     uint16 flags;         // +0x00
@@ -1118,10 +1154,30 @@ struct cFruitTreeNode {
     TreeApplyTarget* mpTarget; // +0x2c
     cTreeSlot* mpSlots;        // +0x30
 };
+struct cFruitModelMap {
+    uint32 mCompare;
+    uint32 mEndNode;           // the end node starts here
+    __declspec(noalias) void find(void** out, const uint32& key);   // 0x00e5c780
+};
 struct cFruitTreeRoot {
     uint32 pad00[0x8080 / 4];  // +0x0000
-    uint32 mHeader;            // +0x8080  find entry (this)
-    uint32 mEndNode;           // +0x8084  end sentinel
+    union {
+        struct {
+            uint32 mHeader;    // +0x8080  find entry (this)
+            uint32 mEndNode;   // +0x8084  end sentinel
+        };
+        cFruitModelMap mModels;   // +0x8080
+    };
+    __forceinline void SetFruitVisibility(uint32 key, uint32 index, float visibility)
+    {
+        if (key != 0 && index != 0xffffffff) {
+            void* found;
+            mModels.find(&found, key);
+            cFruitTreeNode* model = (cFruitTreeNode*)found;
+            if ((void*)model != (void*)&mModels.mEndNode && model->mpSlots != 0 && model->key > index)
+                model->mpTarget->SetKey(index, visibility);
+        }
+    }
 };
 struct cFruitGroupOps {
     uint32 pad00[0x34 / 4];
@@ -2246,7 +2302,24 @@ namespace Simulator {
 #define LIST_ATTR  Read_00aeba50, Write_00ae9e60, ((Simulator::ReadTextFunction_t)::NoOp), CB_ClearBuffer, Validate_00ae9ed0, ToXml_00aeacc0
 }
 namespace Simulator {
-struct Vector3 { float x, y, z; Vector3() {} Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {} };
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3& operator*=(float scale)
+    {
+        x *= scale;
+        y *= scale;
+        z *= scale;
+        return *this;
+    }
+};
+inline Vector3 operator*(const Vector3& v, float scale)
+{
+    Vector3 result(v);
+    result *= scale;
+    return result;
+}
 }
 namespace Simulator {
 struct Matrix3 {
@@ -2270,6 +2343,18 @@ struct cSPTransform {
     cSPTransform() : mFlags(0), mModificationCount(0), mOffset(kDefaultOffset), mScale(1.0f)
     {
         mRotation.Assign(kDefaultRotation);
+    }
+    void SetRotation(const Matrix3& rotation)
+    {
+        mRotation = rotation;
+        mFlags |= ::cSPTransform::kHasRotation;
+        mModificationCount++;
+    }
+    void SetTranslation(const Vector3& translation)
+    {
+        mOffset = translation;
+        mFlags |= ::cSPTransform::kHasTranslation;
+        mModificationCount++;
     }
     __forceinline cSPTransform& operator=(const cSPTransform& other) { return *(cSPTransform*)&((::cSPTransform*)this)->operator=(*(const ::cSPTransform*)&other); }  // 0x00537dc0
 };
@@ -5997,7 +6082,11 @@ void cFruitGroupSlots::GetFruitPos(float* out, int idx)
 {
     void* r2 = ((Op_s00b0_2830*)SP::PlantSpeciesManager())->M90410(&this->p5c);        // GetSpeciesFromID
     cModelWorld* mw = (cModelWorld*)((Op_s00b0_2830*)r2)->M2830();  // GetModelWorld
-    void* dst = (char*)mw->mpPieces + idx * 0x38;
+    // Read the slot index and X coordinate before looking up the model pieces.
+    const int index = static_cast<volatile int&>(idx);
+    const float x = f10;
+    _ReadWriteBarrier();
+    void* pieces = mw->mpPieces;
     struct Position { float x, y, z; };
     struct FruitTransform {
         uint16 a, b;
@@ -6005,9 +6094,12 @@ void cFruitGroupSlots::GetFruitPos(float* out, int idx)
         float scale;
         float matrix[9];
     } tmp;
+    void* dst = (char*)pieces + index * 0x38;
     tmp.a = mW0;
     tmp.b = mW1;
-    tmp.pos = *(Position*)&f10;
+    tmp.pos.x = x;
+    tmp.pos.y = f14;
+    tmp.pos.z = f18;
     tmp.scale = f1c;
     ((RwMatrix33*)tmp.matrix)->Assign(*(const RwMatrix33*)this->mTransform);
     ((PickSrc*)&tmp)->Accumulate(*(const PickSrc*)dst);
@@ -6203,83 +6295,65 @@ void __fastcall cFruitGroup_SetGameDataOwner(cFruitGroup* self)
 }
 
 // @ 0x00b02fa0
+// cFruitGroup::UpdateFruitForCreatureTree: places the fruit of each slot on the creature that stands for the plant.
 void __fastcall FUN_00b02fa0(cFruitGroup* self)
 {
-    void* mgr = (void*)FUN_00b3d3b0();       // 0x0167eb10 singleton
-    cModelHolder* ch = (cModelHolder*)((Op_s00b0_2830*)mgr)->M2a690(self->m50, self->m4c, self->m54);
-    int owner = (ch != 0) ? (int)ch->mpChild : 0;
-    if (owner == 0) {
-        if ((self->m90 & 1) == 0)
-            return;
-        self->m90 &= 0xfffffffe;
-    } else {
-        self->m90 |= 1;
-    }
-    cSpeciesProfile* prof = (cSpeciesProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)::SP::GetSpeciesManagerInstance())->GetPlantProfile(*(const EA::ResourceMan::Key*)&self->m94);
-    if (prof == 0)
+    void* owner = 0;
+    cModelHolder* const holder = (cModelHolder*)((SgEntryList*)::SP::GamePlantManager())->FUN_00b2a690(self->m50, self->m4c, self->m54);
+    if (holder != 0)
+        owner = holder->mpChild;
+
+    if (owner == 0 && !self->mHasModel)
         return;
-    if ((int)((Model_s004d_9070*)prof)->GetCount() == 0)
+    if (owner != 0)
+        self->m90 |= cFruitGroup::kHasModel;
+    else
+        self->m90 &= ~cFruitGroup::kHasModel;
+
+    cSpeciesProfile* const profile = (cSpeciesProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)::SP::GetSpeciesManagerInstance())->GetPlantProfile(*(const EA::ResourceMan::Key*)&self->m94);
+    if (profile == 0 || (uint32)((Model_s004d_9070*)profile)->GetCount() <= 0)
         return;
-    uint32 n = (uint32)((Model_s004d_9070*)prof)->GetCount();
-    if (n == 0)
-        return;
-    uint32 idx = 0;
-    uint32 off = 0;
-    do {
-        cSPTransform_s00b0_2830* dst = (cSPTransform_s00b0_2830*)((char*)self->ma4 + off);
-        if (self->m1c8 != 0) {
-            cSPTransform_s00b0_2830 tf;
-            tf.flags = 0;
-            tf.modCount = 0;
-            tf.tx = Simulator::kDefaultOffset.x;
-            tf.ty = Simulator::kDefaultOffset.y;
-            tf.tz = Simulator::kDefaultOffset.z;
-            tf.scale = kOne;
-            ((RwMatrix33*)tf.rot)->Assign(*(const RwMatrix33*)&Simulator::kDefaultRotation);
-            if (owner == 0) {
-                ((cSPTransform*)&tf)->operator=(*(const cSPTransform*)((char*)prof->mpTransforms + off));
-                tf.flags |= 4;
-                ++tf.modCount;
-            } else {
-                cCreature* crea = (cCreature*)((Op_s00b0_2830*)(uintptr_t)owner)->Mc3e790();
-                if (crea != 0 && crea->mpModel != 0) {
-                    cCreatureModel* model = crea->mpModel;
-                    int* pp = (int*)((Op_s00b0_2830*)prof)->Md9010(crea);
-                    uint32 ei = *(uint32*)(*pp + idx * 4);
-                    if ((uint32)(((char*)model->mpElemEnd - (char*)model->mpElemBegin) / 700) <= ei)
-                        ei = 0;
-                    cPieceElem* elem = &model->mpElemBegin[ei];
-                    float mat[9];
-                    ::SP::Matrix3FromQuaternion((RwMatrix33*)mat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)elem->quat);
-                    float inv = kOne / model->scale;
-                    tf.tx = elem->x * inv;
-                    tf.ty = elem->y * inv;
-                    tf.tz = elem->z * inv;
-                    for (int k = 0; k < 9; ++k)
-                        tf.rot[k] = mat[k];
-                    tf.flags |= 6;
-                    tf.modCount += 2;
-                }
+
+    for (uint32 slot = 0, count = (uint32)((Model_s004d_9070*)profile)->GetCount(); slot < count; ++slot) {
+        Simulator::cSPTransform& target = ((Simulator::cSPTransform*)self->ma4)[slot];
+        if (self->m1c8 == 0)
+            continue;
+
+        Simulator::cSPTransform transform;
+        if (owner != 0) {
+            cCreature* const creature = (cCreature*)((Op_s00c3_e790*)owner)->Mc3e790();
+            if (creature != 0 && creature->mpModel != 0) {
+                const uint32* const pieces = *(const uint32**)((Op_s00b0_2830*)profile)->Md9010(creature);
+                uint32 piece = pieces[slot];
+                cCreatureModel* const model = creature->mpModel;
+                if (!((uint32)(creature->mpModel->mpElemEnd - creature->mpModel->mpElemBegin) > piece))
+                    piece = 0;
+                const cPieceElem& elem = model->mpElemBegin[piece];
+                Simulator::Matrix3 rotation;
+                transform.SetRotation((const Simulator::Matrix3&)*::SP::Matrix3FromQuaternion((RwMatrix33*)&rotation, (const rw::math::fpu::QuaternionTemplate<float, 0>&)elem.quat));
+                transform.SetTranslation((const Simulator::Vector3&)elem.x * (1.0f / creature->mpModel->scale));
             }
-            if (tf.tx != Simulator::kDefaultOffset.x || tf.ty != Simulator::kDefaultOffset.y || tf.tz != Simulator::kDefaultOffset.z) {
-                cFruitTreeRoot* tree = (cFruitTreeRoot*)SP::FruitManager();
-                uint32 found[2];
-                ((Op_s00b0_2830*)&tree->mHeader)->M5c780(found, &self->m1c8);
-                cFruitTreeNode* node = (cFruitTreeNode*)found[0];
-                if ((char*)node != (char*)&tree->mEndNode && node->mpSlots != 0) {
-                    uint32 k2 = *(uint32*)((char*)self->m19c + idx * 4);
-                    if (k2 < node->key) {
-                        char tmp[0x38];
-                        translateTransform(tmp, &tf, &self->m58);
-                        ((cSPTransform*)&node->mpSlots[k2])->operator=(*(const cSPTransform*)tmp);
-                    }
-                }
-                ((cSPTransform*)dst)->operator=(*(const cSPTransform*)&tf);
-            }
+        } else {
+            transform = ((const Simulator::cSPTransform*)profile->mpTransforms)[slot];
+            transform.SetTranslation(Simulator::Vector3(transform.mOffset));
         }
-        ++idx;
-        off += 0x38;
-    } while (idx < n);
+
+        if (transform.mOffset.x != Simulator::kDefaultOffset.x || transform.mOffset.y != Simulator::kDefaultOffset.y || transform.mOffset.z != Simulator::kDefaultOffset.z) {
+            cFruitModelMap& models = ((cFruitTreeRoot*)SP::FruitManager())->mModels;
+            void* found;
+            models.find(&found, (const uint32&)self->m1c8);
+            cFruitTreeNode* const model = (cFruitTreeNode*)found;
+            if ((void*)model != (void*)&models.mEndNode) {
+                const uint32 index = ((const uint32*)self->m19c)[slot];
+                if (model->mpSlots != 0 && model->key > index) {
+                    cSPTransform_s00b0_2830 placed;
+                    translateTransform(&placed, &transform, &self->m58);
+                    (Simulator::cSPTransform&)model->mpSlots[index] = (const Simulator::cSPTransform&)placed;
+                }
+            }
+            target = transform;
+        }
+    }
 }
 
 // eastl::distance and the walk of an rbtree iterator, over the range that 0x00b02430 returns
@@ -6319,38 +6393,26 @@ uint32 cFruitGroupOps::FindNth(uint32 a, uint32 b, uint32 c) // a=m58, b=m50, c=
     return result;
 }
 
-uint32 __cdecl FUN_011e08d0(uint32 hi, uint32 lo, int sh);   // 0x011e08d0 (64-bit shift right)
-void  __cdecl FUN_011e06e0(uint32* out, int sh);          // 0x011e06e0 (returns edx:eax)
+static inline uint32 CountSetBits(uint32 value)
+{
+    value = value - (value >> 1 & 0x55555555);
+    value = (value >> 2 & 0x33333333) + (value & 0x33333333);
+    return ((value >> 4) + value & 0x0f0f0f0f) * 0x01010101 >> 24;
+}
+
 // @ 0x00b033b0
 void cFruitGroup::FillSlots(cFruitGroup* group)
 {
-    cFruitGroup* node = (cFruitGroup*)(uintptr_t)((cFruitGroupOps*)this)->FindNth(
-        group->m58, group->m50, group->m54);
-    if (node == 0)
+    cFruitGroup* plant = (cFruitGroup*)((cFruitGroupOps*)this)->FindNth(group->m58, group->m50, group->m54);
+    if (plant == 0)
         return;
-    // popcount of the high dword of the 64-bit "used slot" mask at +0x48/+0x4c
-    uint32 hi = FUN_011e08d0(group->m4c, group->m48, 0x20);
-    uint32 v = hi - (hi >> 1 & 0x55555555);
-    v = (v >> 2 & 0x33333333) + (v & 0x33333333);
-    uint32 count = ((v >> 4) + v & 0x0f0f0f0f) * 0x01010101 >> 24;
-    for (uint32 i = 0; i < count; ++i) {
-        uint64 mask;
-        FUN_011e06e0((uint32*)&mask, (int)i);  // mask = 1 << i
-        uint32 ml = (uint32)mask;
-        uint32 mh = (uint32)(mask >> 32);
-        if ((ml & group->m48) != 0 || (mh & group->m4c) != 0)
-            continue;
-        group->m48 |= ml;
-        group->m4c |= mh;
-        uint32 key = (uint32)(uintptr_t)node->m1c8;                       // find key
-        uint32 v6  = *(uint32*)((char*)node->m19c + i * 4);               // slot key
-        cFruitTreeRoot* r = (cFruitTreeRoot*)SP::FruitManager();
-        if (key != 0 && v6 != 0xffffffff) {
-            uint32 found[2];
-            ((Op_s00b0_2830*)&r->mHeader)->M5c780(found, &key);
-            cFruitTreeNode* fn = (cFruitTreeNode*)found[0];
-            if ((char*)fn != (char*)&r->mEndNode && fn->mpSlots != 0 && v6 < fn->key)
-                fn->mpTarget->SetKey(v6, kOne);
+    // the high half of the mask holds the slots that exist
+    for (uint32 slot = 0, count = CountSetBits((uint32)(group->mUsedSlots >> 32)); slot < count; ++slot) {
+        if (!group->IsSlotUsed(slot)) {
+            group->UseSlot(slot);
+            const uint32 model = (uint32)plant->m1c8;
+            const uint32 index = ((const uint32*)plant->m19c)[slot];
+            ((cFruitTreeRoot*)SP::FruitManager())->SetFruitVisibility(model, index, 1.0f);
         }
     }
 }

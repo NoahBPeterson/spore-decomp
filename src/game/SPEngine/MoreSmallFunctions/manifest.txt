@@ -10,7 +10,7 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cc40  0067cc40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067dde0  0067dde0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?EffectsResources@@YAIXZ  0067ddf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067de50  0067de50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?StringManager@SP@@YAPAVcStringManager@1@XZ  0067de50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067de80  0067de80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067deb0  0067deb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067dec0  0067dec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

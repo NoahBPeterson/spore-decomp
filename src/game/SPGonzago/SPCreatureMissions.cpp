@@ -711,7 +711,7 @@ void MissionStub::RefreshCreatureMissionProps(int* pSocialPropsID, int* pCombatP
                 self->mSpeciesKey, EA::ResourceMan::Key(), EA::ResourceMan::Key());
             ((MissionMethod)self->mpVTable->mPrecedingMethods[0x6c / 4])(self);
 
-            self->mRewardValue = SseRoundToInt(FUN_00c03440(self->mRewardLevel) * self->mSocialEvoPointReward);
+            self->mRewardValue = SseRoundToInt(FUN_00c03440(self->mFoodChainLevel) * self->mSocialEvoPointReward);
             float reward = (float)self->mRewardValue;
             cCreatureModeStrategy::NotifyEvent(reward);
             ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->AddTraitProgress(reward, true);
@@ -728,7 +728,7 @@ void MissionStub::RefreshCreatureMissionProps(int* pSocialPropsID, int* pCombatP
                 self->mSpeciesKey, EA::ResourceMan::Key(), EA::ResourceMan::Key());
             ((MissionMethod)self->mpVTable->mPrecedingMethods[0x6c / 4])(self);
 
-            self->mRewardValue = SseRoundToInt(FUN_00c03440(self->mRewardLevel) * self->mCombatEvoPointReward);
+            self->mRewardValue = SseRoundToInt(FUN_00c03440(self->mFoodChainLevel) * self->mCombatEvoPointReward);
             float reward = (float)self->mRewardValue;
             cCreatureModeStrategy::NotifyEvent(reward);
             ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->AddTraitProgress(reward, false);
@@ -750,9 +750,9 @@ void MissionStub::RefreshCreatureMissionProps(int* pSocialPropsID, int* pCombatP
     else if (self->mRelationship == 5)
     {
         *pSocialPropsID = 0x0a0065a8;
-        *pCombatPropsID = self->mbArchetypeByte389 ? 0xffc71ce3 : 0x281fbe06;
+        *pCombatPropsID = self->mbMiniBoss ? 0xffc71ce3 : 0x281fbe06;
     }
-    else if (self->mbArchetypeByte389)
+    else if (self->mbMiniBoss)
     {
         *pSocialPropsID = 0x240d5188;
         *pCombatPropsID = 0xffc71ce3;
@@ -876,12 +876,12 @@ int SP::cSPCreatureSpeciesMission::GetRewardValue()
                 properties->Release();
             return 0;
         }
-        float scale = FUN_00c03440(mRewardLevel);
+        float scale = FUN_00c03440(mFoodChainLevel);
         reward = SseRoundToInt(scale * mSocialEvoPointReward);
     }
     else if (properties == mpCombatMissionProps)
     {
-        float scale = FUN_00c03440(mRewardLevel);
+        float scale = FUN_00c03440(mFoodChainLevel);
         reward = SseRoundToInt(scale * mCombatEvoPointReward);
     }
     else
@@ -1824,8 +1824,8 @@ void SP::cSPCreatureSpeciesMission::Init(SP::cSPCreatureBase* pCreature)
         mNumToImpressForBestFriends = o[0x40c / 4];
         mSocialEvoPointReward = o[0x418 / 4];
         mCombatEvoPointReward = o[0x420 / 4];
-        mRewardLevel = o[0x330 / 4];
-        mbArchetypeByte389 = *(u8*)((char*)o + 0x389);
+        mFoodChainLevel = o[0x330 / 4];
+        mbMiniBoss = *(u8*)((char*)o + 0x389);
     }
     FUN_00c2fa50((int*)this);
 }

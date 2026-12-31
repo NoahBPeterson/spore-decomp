@@ -10,6 +10,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/LoadSaveHelp.h"
+#include "SP/cStarRecord.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
@@ -66,10 +67,6 @@ struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
 };
 namespace port_00b8f030 { struct PropertyList {  // defined in SPGonzago/_at_00b80000.cpp
     void AssignCopy(PropertyList const& src);  // 0x00b8f030
-}; }
-namespace n00bb9950 { class cStarRecord {  // defined in SPGonzago/_at_00bb0000.cpp
-public:
-    void* GetPlanetRecord(int index);  // 0x00bbaa60
 }; }
 void FUN_00ddc8d0();                             // 0x00ddc8d0  final teardown
 bool IsKeyDown(unsigned int, unsigned int);      // 0x008d3200
@@ -1579,7 +1576,7 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     if (*(int*)t1006 == ((int)((int)this + 4))) {
         int v_l8[2];
         t1019 = ((int)((C_00ba6d80_s00de6f20*)((int)SP::StarManager()))->FUN_00ba6d80(0));
-        t1023 = ((int)((n00bb9950::cStarRecord*)t1019)->GetPlanetRecord(0));
+        t1023 = ((int)((SP::cStarRecord*)t1019)->GetPlanetRecord(0));
         t1024 = (int)operator new[](432, (char const *)g_0147e100, 0, 0, (char const *)0, 0);
         if (t1024 != 0) {
             t1031 = ((int)((C_00b8e180_s00de6f20*)t1024)->FUN_00b8e180());

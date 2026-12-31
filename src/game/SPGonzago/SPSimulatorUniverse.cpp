@@ -162,8 +162,8 @@ namespace SP { extern "C" void* GetSpaceRelationshipTuning() throw(...); }  // S
 struct cGameDataStub_s0096_7e70 { int GetGameDataOwner(); };         // UTFSpore_Win32/SmallFunctions.cpp
 struct Obj_s0088_5c90 { int m_885c90(); };                           // UTFSpore_Win32/SmallFunctions.cpp
 struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };          // SPGonzago/SmallFunctions.cpp
-struct TradeInfo;
-struct cStarManager_s00ba_6490 { TradeInfo* GetTradeInfo(); };       // SPGonzago/SmallFunctions.cpp
+namespace SP { class cSpaceTradeRouteManager; }
+struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };       // SPGonzago/SmallFunctions.cpp
 namespace eastl {
 class allocator_s0056_df80;
 template<class T, class A> class basic_string_s0056_df80 {           // SPGonzago/SPCastingManager.cpp

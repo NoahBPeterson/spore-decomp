@@ -71,13 +71,6 @@ public:
 struct IHitMask : EA::COM::IUnknown32 {
     virtual const EA::Point2DT<int>& GetSize() const;    // +0x10
 };
-namespace EA {
-namespace Allocator {
-class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
- public:
-    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
-    void Reset(void*);  // 0x00928c40
-}; } }
 struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
     void BuildAssign(int const*, UShortVec*);  // 0x009574c0
 };
@@ -87,15 +80,10 @@ using EA::Allocator::StackAllocator;
 
 // ---- items of slice s00829bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 unsigned short g_abWord = 0;   // 0x141a154
-struct Bookmark_s0082_cd30 {
-    Bookmark_s0082_cd30* mpPrev;       // +0x00
-    char* mpAddress;        // +0x04
-    char* mpObjectEnd;      // +0x08
-};
 // Marks the allocator on entry and frees everything allocated since on every exit.
 struct cAutoStackAllocatorBookmark {
     StackAllocator* mAlloc;
-    explicit cAutoStackAllocatorBookmark(StackAllocator* alloc) : mAlloc(alloc) { mAlloc->AllocateNewBlock(0); }
+    explicit cAutoStackAllocatorBookmark(StackAllocator* alloc) : mAlloc(alloc) { mAlloc->PushBookmark(0); }
     ~cAutoStackAllocatorBookmark();
 };
 struct TableEntry { const unsigned short* mpName; uint32_t mValue; };
@@ -118,31 +106,15 @@ struct Blk {
   uint32_t mPad10;    // +0x10
   uint32_t mCount;    // +0x14
 };
-struct StackAllocator_s0082_9bc0 {
-  char pad0[0x08];
-  uint32_t mCap;    // +0x08
-  uint32_t mBase;   // +0x0c
-  uint32_t mCur;    // +0x10
-  bool AllocateNewBlock(unsigned size);   // 0x928ba0
-};
 struct Alloc {
   char pad0[0x10];
-  StackAllocator_s0082_9bc0 mAlloc;   // +0x10
+  EA::Allocator::StackAllocator mAlloc;   // +0x10
   uint32_t AddBlock(Blk* b);
 };
 // ---- items of slice s00829bc0 end
 
 // ---- items of slice s0082acb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const unsigned char g_strTable[];   // 0x141a1c0 pairs {char16* name; ushort code;}
-struct StackAlloc {
-  char pad0[8];
-  uint32_t mLimit;   // +0x08
-  uint32_t mCur;     // +0x0c
-  uint32_t mCur2;    // +0x10
-  char pad14[0xc];
-  void* mpTop;       // +0x20
-  bool Grow(uint32_t n);
-};
 // ---- items of slice s0082acb0 end
 
 // ---- items of slice s0082b9c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -210,7 +182,7 @@ __forceinline void* EA::Allocator::StackAllocator::Malloc(unsigned int bytes, bo
 {
     const unsigned int aligned = (bytes + kMinAlignmentMask) & kMinAlignmentMaskInverse;
     if ((int)(mpCurrentBlockEnd - aligned - mpCurrentObjectBegin) < 0 &&
-        !((LinearAllocator*)this)->AllocateNewBlock(aligned))
+        !AllocateNewBlock(aligned))
         return 0;
     char* const block = mpCurrentObjectBegin;
     mpCurrentObjectBegin = block + aligned;
@@ -418,16 +390,16 @@ public:
 cAutoStackAllocatorBookmark::~cAutoStackAllocatorBookmark()
 {
     StackAllocator* const alloc = mAlloc;
-    Bookmark_s0082_cd30* const top = reinterpret_cast<Bookmark_s0082_cd30*>(alloc->mpTopBookmark);
+    Bookmark* const top = alloc->mpTopBookmark;
     if (top) {
-        char* const begin = top->mpAddress;
+        char* const begin = (char*)top->mpAddress;
         char* const end = top->mpObjectEnd;
-        alloc->mpTopBookmark = reinterpret_cast<Bookmark*>(top->mpPrev);
+        alloc->mpTopBookmark = top->mpPrevBookmark;
         if (begin > (char*)alloc->mpCurrentBlock && begin < alloc->mpCurrentBlockEnd) {
             alloc->mpCurrentObjectBegin = begin;
             alloc->mpCurrentObjectEnd = begin;
         } else {
-            ((EA::Allocator::LinearAllocator*)alloc)->Reset(begin);
+            alloc->FreeObjectsEx(begin);
         }
         alloc->mpCurrentObjectEnd = end;
     }
@@ -547,7 +519,24 @@ cSPUISerializeHelper::Value* cSPUISerializeHelper::NewArrayValue(int count)
   return values;
 }
 
-__forceinline void* Malloc_b0d0(StackAlloc* a, uint32_t n) { if (a->mCur != a->mCur2) { a->mCur2 = (a->mCur2 + 7) & ~7u; if (a->mCur2 > a->mLimit) a->mCur2 = a->mLimit; a->mCur = a->mCur2; } if ((int)(a->mLimit - a->mCur - n) < 0) { if (!((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(n)) return 0; } const uint32_t p = a->mCur; a->mCur2 = a->mCur = p + n; return (void*)p; }
+// StackAllocator::Malloc for a new object: the current one is closed first (rounded up to 8, within the block).
+__forceinline void* MallocNewObject(EA::Allocator::StackAllocator& a, unsigned int n)
+{
+    n = (n + 7) & ~7u;
+    if (a.mpCurrentObjectBegin != a.mpCurrentObjectEnd) {
+        a.mpCurrentObjectEnd = (char*)(((uint32_t)a.mpCurrentObjectEnd + 7) & ~7u);
+        if (a.mpCurrentObjectEnd > a.mpCurrentBlockEnd)
+            a.mpCurrentObjectEnd = a.mpCurrentBlockEnd;
+        a.mpCurrentObjectBegin = a.mpCurrentObjectEnd;
+    }
+    if ((int)(a.mpCurrentBlockEnd - a.mpCurrentObjectBegin - n) < 0) {
+        if (!a.AllocateNewBlock(n))
+            return 0;
+    }
+    char* const p = a.mpCurrentObjectBegin;
+    a.mpCurrentObjectEnd = a.mpCurrentObjectBegin = p + n;
+    return p;
+}
 
 inline bool EA::UTFWin::SerPropertyInfo::IsVariableLength() const { return (type >> 15) & 1; }
 
@@ -1035,14 +1024,13 @@ bool cSPUISerializeHelper::WriteProp(Prop* p)
 struct TexMgr { void Dtor(); };                 // SPEngine/SPGraphicsTextureManager.cpp, 0x00833a80
 struct ImageAux { ImageAux* Init(); };          // SPEngine/SPGraphicsTextureManager.cpp, 0x00833790
 struct FixedPtrVec { void Free(); };            // UTFSpore_Win32/Document.cpp, 0x008e2b20
-namespace EA { namespace Allocator { class LinearAllocator; void __fastcall Reset(LinearAllocator* self); } }  // 0x00928dc0
 extern "C" char g_014613b8[];                   // ISerializer vtable
 
 // @ 0x0082c550
 void __fastcall SerializeHelperNuke(cSPUIDeserializeHelper* self)
 {
     ((TexMgr*)self->mImageBinder)->Dtor();
-    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4));
+    ((EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4))->Reset();
     *(void**)&self->mTempAlloc = g_014613b8;
     self->mStringLocalizer.SP::cString::~cString();
     ((FixedPtrVec*)&self->mObjects)->Free();
@@ -1069,7 +1057,7 @@ void __fastcall SerializeHelperNuke2(cSPUISerializeHelper* self)
     FreeArray_0082c5a0(&self->mAllValues);
     FreeArray_0082c5a0(&self->mAllObjects);
     ((WorldMapStorage*)&self->mTopLevelObjects)->~WorldMapStorage();
-    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4));
+    ((EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4))->Reset();
     *(void**)&self->mTempAlloc = g_014613b8;
     _ReadWriteBarrier();
     EA::IO::IStream* pStream = *(EA::IO::IStream**)&self->mStream;
@@ -1690,7 +1678,7 @@ struct il2c_m2_0082abd0 {
         t1013 = (int)(t1009 + t1012);
         do {
             if ((unsigned int)(t1013) > (unsigned int)*(int*)((char*)((int)this) + 8)) {
-                t1015 = (int)((EA::Allocator::LinearAllocator*)((int)this))->AllocateNewBlock((unsigned int)t1012);
+                t1015 = (int)((EA::Allocator::StackAllocator*)((int)this))->AllocateNewBlock((unsigned int)t1012);
                 if ((unsigned char)(t1015) == (unsigned char)0) {
                     break;
                 }
@@ -1724,7 +1712,7 @@ __declspec(noinline) const wchar_t* cSPUISerializeHelper::GetTokenText(EA::XML::
             }
             do {
                 if ((unsigned int)(*(int*)((char*)t1024 + 16) + 2) > (unsigned int)*(int*)((char*)t1024 + 8)) {
-                    if ((unsigned char)((int)((EA::Allocator::LinearAllocator*)t1024)->AllocateNewBlock(2)) == (unsigned char)0) {
+                    if ((unsigned char)((int)((EA::Allocator::StackAllocator*)t1024)->AllocateNewBlock(2)) == (unsigned char)0) {
                         break;
                     }
                 }
@@ -1751,20 +1739,19 @@ __declspec(noinline) const wchar_t* cSPUISerializeHelper::GetTokenText(EA::XML::
 
 
 // @ 0x0082b0d0
-__declspec(noinline) void EA::Allocator::StackAllocator::AllocateNewBlock(unsigned int bookmark)
+__declspec(noinline) void EA::Allocator::StackAllocator::PushBookmark(const void* bookmark)
 {
-  StackAlloc* const self = (StackAlloc*)this;
-  Bookmark* const b = (Bookmark*)bookmark;
-  uint32_t begin, end;
-  if (b) {
-    begin = end = (uint32_t)b;
+  char* begin;
+  char* end;
+  if (bookmark) {
+    begin = end = (char*)bookmark;
   } else {
-    begin = self->mCur;
-    end = self->mCur2;
+    begin = mpCurrentObjectBegin;
+    end = mpCurrentObjectEnd;
   }
-  void** const q = (void**)Malloc_b0d0(self, 0x10);
-  q[0] = self->mpTop;
-  q[1] = (void*)begin;
-  q[2] = (void*)end;
-  self->mpTop = q;
+  Bookmark* const top = (Bookmark*)MallocNewObject(*this, sizeof(Bookmark));
+  top->mpPrevBookmark = mpTopBookmark;
+  top->mpAddress = begin;
+  top->mpObjectEnd = end;
+  mpTopBookmark = top;
 }

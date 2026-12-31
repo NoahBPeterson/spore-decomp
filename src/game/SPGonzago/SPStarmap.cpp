@@ -360,7 +360,6 @@ extern "C" int __fastcall FUN_00bba790(char* self, int unused);       // 0x00bba
 struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };          // 0x00b8dab0
 bool   __cdecl FUN_00fee3d0(void* a, void* b, void* c);               // 0x00fee3d0
 long double FUN_010434c0(float* a, float* b);                         // 0x010434c0
-namespace n00bb9950 { struct cStarRecord { bool HasActivePlanets(bool checkMission); }; }   // 0x00bba870
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct V3 { float x, y, z; };
 struct VecPtr {                 // std::vector<ptr> header (12 bytes)
@@ -599,7 +598,7 @@ struct EmpireMap {
 struct TradeNode { char pad[0x24]; int idA; int idB; };
 struct TradeMgr {
   char pad[8]; int anchor; void* leftmost;
-  float SystemHasTradeRouteWithPlayer(uint32_t key, int avatar);   // 0x1037dd0
+  float GetPlayerProgressOnTradeRoute(uint32_t key, int avatar);   // 0x1037dd0
 };
 struct CStarManager {
   EmpireMap* FUN_00ba6430();         // 0xba6430
@@ -2530,7 +2529,7 @@ void cPropView::Pump_010468f0(uint32_t filter)
     ((StarGrid*)SP::StarManager())->FUN_00bb1080((float*)((C_005c65e0*)FUN_01021240())->Get(), &criteria, (EAVec*)&stars);
     for (StarRef_01046160* it = stars.mpBegin; it != stars.mpEnd; ++it) {
         cStarRecord* star = it->mpObject;
-        if (((n00bb9950::cStarRecord*)star)->HasActivePlanets(true))
+        if (((SP::cStarRecord*)star)->HasActivePlanets(true))
             ((VisualMaker_01046160*)this)->CreateStarVisual(star, filter, 0x57dfe741);
     }
 }
@@ -3242,7 +3241,7 @@ void cStarMap::FilterHelperEmpires(uint32_t filter)
         colorB = oldColor;
       }
       const uint32_t starKey = starA->key;
-      const float progress = trade->SystemHasTradeRouteWithPlayer(starKey, starA->GetAvatar());
+      const float progress = trade->GetPlayerProgressOnTradeRoute(starKey, starA->GetAvatar());
       if (progress > 0.0f) {
         if (progress >= 100.0f)
           AddObjectVisual(0, (cStarRecord*)starA, 0xce8e2034, 0, false, false);

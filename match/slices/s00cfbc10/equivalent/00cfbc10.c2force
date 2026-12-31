@@ -1,0 +1,12 @@
+# 0x00cfbc10: c2's choices that make cl 15.00 build retail's bytes from s00cfbc10.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z territory ebx
+cjoin ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z civ propList
+cjoin ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z colorKey propList
+cjoin ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z civs propList
+cjoin ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z count0 propList
+cjoin ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z c propList
+cjoin ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z camDistance propList
+cjoin ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z tv987 propList
+cjoin ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z tv2533 propList
+cjoin ?ContinueLoading@cCivModeStrategy@SP@@QAEXH@Z tv2535 propList

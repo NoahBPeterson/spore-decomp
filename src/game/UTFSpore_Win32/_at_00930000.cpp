@@ -507,7 +507,7 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl _ultow(unsigned long value, wc
 extern wchar_t gEmptyString16[];
 typedef unsigned int eastl_size_t;
 namespace eastl {
-class allocator_s0093_e5f0 { public:};
+class allocator_s0093_e5f0 { public: allocator_s0093_e5f0() {} };
 }
 namespace eastl {
 struct string {
@@ -724,365 +724,353 @@ __forceinline void FromString(double* pDest, const char* p)            { *pDest 
 namespace EA {
 __forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest = ::SP::Pollen::ToDouble(p); }
 }
-namespace EA {
-template <typename T>
-__forceinline bool ConvertToScalar(Variant_s0093_e5f0* pDest, Variant_s0093_e5f0* pSrc, unsigned short srcType)
-{
-    T* pResult = (T*)pDest->GetData();
-    if (!pResult) {
-        T value = 0;
-        *pDest = VariantT<T>(value);
-        pResult = (T*)pDest->GetData();
-    }
-
-    switch (srcType) {
-        case Variant_s0093_e5f0::kTypeBool: {
-            const bool* p = (const bool*)pSrc->GetData();
-            if (p) { *pResult = (T)(*(const char*)p != 0); return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeChar8: {
-            const char* p = (const char*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeChar16: {
-            const wchar_t* p = (const wchar_t*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt8: {
-            const int8_t* p = (const int8_t*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint8: {
-            const uint8_t* p = (const uint8_t*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt16: {
-            const int16_t* p = (const int16_t*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint16: {
-            const uint16_t* p = (const uint16_t*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt32: {
-            const int32_t* p = (const int32_t*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint32: {
-            const uint32_t* p = (const uint32_t*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt64: {
-            const int64_t* p = (const int64_t*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint64: {
-            const uint64_t* p = (const uint64_t*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeFloat: {
-            const float* p = (const float*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeDouble: {
-            const double* p = (const double*)pSrc->GetData();
-            if (p) { *pResult = (T)*p; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeString8: {
-            const eastl::string* p = (const eastl::string*)pSrc->GetData();
-            if (p && p->size()) { FromString(pResult, p->data()); return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeString16: {
-            const eastl::wstring* p = (const eastl::wstring*)pSrc->GetData();
-            if (p && p->size()) { FromString(pResult, p->data()); return true; }
-            break;
-        }
-        default:
-            return true;
-    }
-
-    *pResult = 0;
-    return true;
+// The conversion cases of the default type proc. They are macros, not inline functions: retail's
+// frame gives every class temporary made here its own stack slot, which cl 15.00 does only for
+// temporaries written in the function's own body (an inline function's temporaries share slots).
+#define EA_VARIANT_CONVERT_TO_SCALAR(T) \
+{ \
+    T* pResult = (T*)pDest->GetData(); \
+    if (!pResult) { \
+        *pDest = VariantT<T>((T)0); \
+        pResult = (T*)pDest->GetData(); \
+    } \
+    switch (srcType) { \
+        case Variant_s0093_e5f0::kTypeBool: { \
+            const bool* p = (const bool*)pSrc->GetData(); \
+            if (p) { *pResult = (T)(*(const char*)p != 0); return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeChar8: { \
+            const char* p = (const char*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeChar16: { \
+            const wchar_t* p = (const wchar_t*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt8: { \
+            const int8_t* p = (const int8_t*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint8: { \
+            const uint8_t* p = (const uint8_t*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt16: { \
+            const int16_t* p = (const int16_t*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint16: { \
+            const uint16_t* p = (const uint16_t*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt32: { \
+            const int32_t* p = (const int32_t*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint32: { \
+            const uint32_t* p = (const uint32_t*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt64: { \
+            const int64_t* p = (const int64_t*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint64: { \
+            const uint64_t* p = (const uint64_t*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeFloat: { \
+            const float* p = (const float*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeDouble: { \
+            const double* p = (const double*)pSrc->GetData(); \
+            if (p) { *pResult = (T)*p; return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeString8: { \
+            const eastl::string* p = (const eastl::string*)pSrc->GetData(); \
+            if (p && p->size()) { FromString(pResult, p->data()); return true; } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeString16: { \
+            const eastl::wstring* p = (const eastl::wstring*)pSrc->GetData(); \
+            if (p && p->size()) { FromString(pResult, p->data()); return true; } \
+            break; \
+        } \
+        default: \
+            return true; \
+    } \
+    *pResult = 0; \
+    return true; \
 }
-}
-namespace EA {
-__forceinline bool ConvertToBool(Variant_s0093_e5f0* pDest, Variant_s0093_e5f0* pSrc, unsigned short srcType)
-{
-    bool* pResult = (bool*)pDest->GetData();
-    if (!pResult) {
-        bool value = true;
-        *pDest = VariantT<bool>(value);
-        pResult = (bool*)pDest->GetData();
-    }
 
-    switch (srcType) {
-        case Variant_s0093_e5f0::kTypeUndefined:
-            break;
-        case Variant_s0093_e5f0::kTypeChar8:
-        case Variant_s0093_e5f0::kTypeInt8:
-        case Variant_s0093_e5f0::kTypeUint8: {
-            const char* p = (const char*)pSrc->GetData();
-            if (p && *p != 0) { *pResult = true; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeChar16:
-        case Variant_s0093_e5f0::kTypeInt16:
-        case Variant_s0093_e5f0::kTypeUint16: {
-            const int16_t* p = (const int16_t*)pSrc->GetData();
-            if (p && *p != 0) { *pResult = true; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt32:
-        case Variant_s0093_e5f0::kTypeUint32: {
-            const int32_t* p = (const int32_t*)pSrc->GetData();
-            if (p && *p != 0) { *pResult = true; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt64: {
-            const int64_t* p = (const int64_t*)pSrc->GetData();
-            if (p && *p != 0) { *pResult = true; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint64: {
-            const uint64_t* p = (const uint64_t*)pSrc->GetData();
-            if (p && *p != 0) { *pResult = true; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeFloat: {
-            const float* p = (const float*)pSrc->GetData();
-            if (p && *p != 0.0f) { *pResult = true; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeDouble: {
-            const double* p = (const double*)pSrc->GetData();
-            if (p && *p != 0.0) { *pResult = true; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeString8: {
-            const eastl::string* p = (const eastl::string*)pSrc->GetData();
-            if (p && p->size() != 0) { *pResult = true; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeString16: {
-            const eastl::wstring* p = (const eastl::wstring*)pSrc->GetData();
-            if (p && p->size() != 0) { *pResult = true; return true; }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeIUnknown32:
-            *pResult = (pSrc->GetData() != 0);
-            return true;
-        default:
-            return true;
-    }
+#define EA_VARIANT_CONVERT_TO_BOOL() \
+{ \
+    bool* pResult = (bool*)pDest->GetData(); \
+    if (!pResult) { \
+        *pDest = VariantT<bool>(true); \
+        pResult = (bool*)pDest->GetData(); \
+    } \
+    switch (srcType) { \
+        case Variant_s0093_e5f0::kTypeUndefined: \
+            break; \
+        case Variant_s0093_e5f0::kTypeChar8: \
+        case Variant_s0093_e5f0::kTypeInt8: \
+        case Variant_s0093_e5f0::kTypeUint8: { \
+            const char* p = (const char*)pSrc->GetData(); \
+            *pResult = p && *p != 0; \
+            return true; \
+        } \
+        case Variant_s0093_e5f0::kTypeChar16: \
+        case Variant_s0093_e5f0::kTypeInt16: \
+        case Variant_s0093_e5f0::kTypeUint16: { \
+            const int16_t* p = (const int16_t*)pSrc->GetData(); \
+            *pResult = p && *p != 0; \
+            return true; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt32: \
+        case Variant_s0093_e5f0::kTypeUint32: { \
+            const int32_t* p = (const int32_t*)pSrc->GetData(); \
+            *pResult = p && *p != 0; \
+            return true; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt64: { \
+            const int64_t* p = (const int64_t*)pSrc->GetData(); \
+            *pResult = p && *p != 0; \
+            return true; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint64: { \
+            const uint64_t* p = (const uint64_t*)pSrc->GetData(); \
+            *pResult = p && *p != 0; \
+            return true; \
+        } \
+        case Variant_s0093_e5f0::kTypeFloat: { \
+            const float* p = (const float*)pSrc->GetData(); \
+            *pResult = p && *p != 0.0f; \
+            return true; \
+        } \
+        case Variant_s0093_e5f0::kTypeDouble: { \
+            const double* p = (const double*)pSrc->GetData(); \
+            *pResult = p && *p != 0.0; \
+            return true; \
+        } \
+        case Variant_s0093_e5f0::kTypeString8: { \
+            const eastl::string* p = (const eastl::string*)pSrc->GetData(); \
+            *pResult = p && p->size() != 0; \
+            return true; \
+        } \
+        case Variant_s0093_e5f0::kTypeString16: { \
+            const eastl::wstring* p = (const eastl::wstring*)pSrc->GetData(); \
+            *pResult = p && p->size() != 0; \
+            return true; \
+        } \
+        case Variant_s0093_e5f0::kTypeIUnknown32: \
+            *pResult = (pSrc->GetData() != 0); \
+            return true; \
+        default: \
+            return true; \
+    } \
+    *pResult = false; \
+    return true; \
+}
 
-    *pResult = false;
-    return true;
+#define EA_VARIANT_CONVERT_TO_STRING8() \
+{ \
+    eastl::string* pResult = (eastl::string*)pDest->GetData(); \
+    if (!pResult) { \
+        *pDest = VariantT<eastl::string>(eastl::string((eastl_size_t)0, (char)0)); \
+        pResult = (eastl::string*)pDest->GetData(); \
+    } \
+    char buffer[64]; \
+    switch (srcType) { \
+        case Variant_s0093_e5f0::kTypeBool: { \
+            const bool* p = (const bool*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(1, (char)(*(const char*)p ? 'T' : 0)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt8: { \
+            const int8_t* p = (const int8_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(_ltoa(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint8: { \
+            const uint8_t* p = (const uint8_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(_ultoa(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt16: { \
+            const int16_t* p = (const int16_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(_ltoa(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint16: { \
+            const uint16_t* p = (const uint16_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(_ultoa(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt32: { \
+            const int32_t* p = (const int32_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(_ltoa(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint32: { \
+            const uint32_t* p = (const uint32_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(_ultoa(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt64: { \
+            const int64_t* p = (const int64_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(UInt64ToStrAuto(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint64: { \
+            const uint64_t* p = (const uint64_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(UInt64ToStrNoSign(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeFloat: { \
+            const float* p = (const float*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(StdC::FtoaEnglish(*p, buffer, 64, 16, false)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeDouble: { \
+            const double* p = (const double*)pSrc->GetData(); \
+            if (p) *pDest = eastl::string(StdC::FtoaEnglish(*p, buffer, 64, 16, false)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeString16: { \
+            const eastl::wstring* p = (const eastl::wstring*)pSrc->GetData(); \
+            if (p) { \
+                const eastl_size_t n = p->size(); \
+                if (n) { \
+                    for (const wchar_t* pc = p->data(), *pEnd = pc + n; pc < pEnd; ++pc) \
+                        pResult->append(1, (char)*pc); \
+                } \
+            } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeChar8: \
+            pResult->assign((const char*)pSrc->GetData(), pSrc->GetElementCount()); \
+            break; \
+        case Variant_s0093_e5f0::kTypeChar16: { \
+            const wchar_t* p = (const wchar_t*)pSrc->GetData(); \
+            unsigned n = pSrc->GetElementCount(); \
+            pResult->clear(); \
+            for (; n > 0; --n) \
+                pResult->append(1, (char)*p++); \
+            break; \
+        } \
+    } \
+    return true; \
 }
-}
-namespace EA {
-__forceinline bool ConvertToString8(Variant_s0093_e5f0* pDest, Variant_s0093_e5f0* pSrc, unsigned short srcType)
-{
-    eastl::string* pResult = (eastl::string*)pDest->GetData();
-    if (!pResult) {
-        *pDest = VariantT<eastl::string>(eastl::string((eastl_size_t)0, (char)0));
-        pResult = (eastl::string*)pDest->GetData();
-    }
 
-    char buffer[64];
+#define EA_VARIANT_CONVERT_TO_STRING16() \
+{ \
+    eastl::wstring* pResult = (eastl::wstring*)pDest->GetData(); \
+    if (!pResult) { \
+        *pDest = VariantT<eastl::wstring>(eastl::wstring((eastl_size_t)0, (wchar_t)0)); \
+        pResult = (eastl::wstring*)pDest->GetData(); \
+    } \
+    wchar_t buffer[64]; \
+    switch (srcType) { \
+        case Variant_s0093_e5f0::kTypeBool: { \
+            const bool* p = (const bool*)pSrc->GetData(); \
+            if (p) { \
+                const char c = *(const char*)p ? 'T' : 0; \
+                *pDest = eastl::wstring(1, (wchar_t)c); \
+            } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt8: { \
+            const int8_t* p = (const int8_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(_ltow(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint8: { \
+            const uint8_t* p = (const uint8_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(_ultow(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt16: { \
+            const int16_t* p = (const int16_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(_ltow(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint16: { \
+            const uint16_t* p = (const uint16_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(_ultow(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt32: { \
+            const int32_t* p = (const int32_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(_ltow(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint32: { \
+            const uint32_t* p = (const uint32_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(_ultow(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeInt64: { \
+            const int64_t* p = (const int64_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(StdC::UInt64ToStrW(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeUint64: { \
+            const uint64_t* p = (const uint64_t*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(StdC::UInt64ToStrW2(*p, buffer, 10)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeFloat: { \
+            const float* p = (const float*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(StdC::FtoaEnglish(*p, buffer, 64, 16, false)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeDouble: { \
+            const double* p = (const double*)pSrc->GetData(); \
+            if (p) *pDest = eastl::wstring(StdC::FtoaEnglish(*p, buffer, 64, 16, false)); \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeString8: { \
+            const eastl::string* p = (const eastl::string*)pSrc->GetData(); \
+            if (p) { \
+                const char* pc = p->mpBegin; \
+                const char* pEnd = p->mpEnd; \
+                if (pEnd - pc) { \
+                    for (; pc < pEnd; ++pc) \
+                        pResult->append(1, (wchar_t)*pc); \
+                } \
+            } \
+            break; \
+        } \
+        case Variant_s0093_e5f0::kTypeChar16: \
+            pResult->assign((const wchar_t*)pSrc->GetData(), pSrc->GetElementCount()); \
+            break; \
+        case Variant_s0093_e5f0::kTypeChar8: { \
+            const char* p = (const char*)pSrc->GetData(); \
+            unsigned n = pSrc->GetElementCount(); \
+            pResult->clear(); \
+            for (; n > 0; --n) \
+                pResult->append(1, (wchar_t)*p++); \
+            break; \
+        } \
+    } \
+    return true; \
+}
 
-    switch (srcType) {
-        case Variant_s0093_e5f0::kTypeBool: {
-            const bool* p = (const bool*)pSrc->GetData();
-            if (p) *pDest = eastl::string(1, (char)(*(const char*)p ? 'T' : 0));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt8: {
-            const int8_t* p = (const int8_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(_ltoa(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint8: {
-            const uint8_t* p = (const uint8_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(_ultoa(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt16: {
-            const int16_t* p = (const int16_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(_ltoa(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint16: {
-            const uint16_t* p = (const uint16_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(_ultoa(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt32: {
-            const int32_t* p = (const int32_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(_ltoa(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint32: {
-            const uint32_t* p = (const uint32_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(_ultoa(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt64: {
-            const int64_t* p = (const int64_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(UInt64ToStrAuto(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint64: {
-            const uint64_t* p = (const uint64_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(UInt64ToStrNoSign(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeFloat: {
-            const float* p = (const float*)pSrc->GetData();
-            if (p) *pDest = eastl::string(StdC::FtoaEnglish(*p, buffer, 64, 16, false));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeDouble: {
-            const double* p = (const double*)pSrc->GetData();
-            if (p) *pDest = eastl::string(StdC::FtoaEnglish(*p, buffer, 64, 16, false));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeString16: {
-            const eastl::wstring* p = (const eastl::wstring*)pSrc->GetData();
-            if (p) {
-                const eastl_size_t n = p->size();
-                if (n) {
-                    for (const wchar_t* pc = p->data(), *pEnd = pc + n; pc < pEnd; ++pc)
-                        pResult->append(1, (char)*pc);
-                }
-            }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeChar8:
-            pResult->assign((const char*)pSrc->GetData(), pSrc->GetElementCount());
-            break;
-        case Variant_s0093_e5f0::kTypeChar16: {
-            const wchar_t* p = (const wchar_t*)pSrc->GetData();
-            unsigned n = pSrc->GetElementCount();
-            pResult->clear();
-            for (; n > 0; --n)
-                pResult->append(1, (char)*p++);
-            break;
-        }
-    }
-    return true;
-}
-}
-namespace EA {
-__forceinline bool ConvertToString16(Variant_s0093_e5f0* pDest, Variant_s0093_e5f0* pSrc, unsigned short srcType)
-{
-    eastl::wstring* pResult = (eastl::wstring*)pDest->GetData();
-    if (!pResult) {
-        *pDest = VariantT<eastl::wstring>(eastl::wstring((eastl_size_t)0, (wchar_t)0));
-        pResult = (eastl::wstring*)pDest->GetData();
-    }
-
-    wchar_t buffer[64];
-
-    switch (srcType) {
-        case Variant_s0093_e5f0::kTypeBool: {
-            const bool* p = (const bool*)pSrc->GetData();
-            if (p) {
-                const char c = *(const char*)p ? 'T' : 0;
-                *pDest = eastl::wstring(1, (wchar_t)c);
-            }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt8: {
-            const int8_t* p = (const int8_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(_ltow(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint8: {
-            const uint8_t* p = (const uint8_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(_ultow(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt16: {
-            const int16_t* p = (const int16_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(_ltow(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint16: {
-            const uint16_t* p = (const uint16_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(_ultow(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt32: {
-            const int32_t* p = (const int32_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(_ltow(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint32: {
-            const uint32_t* p = (const uint32_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(_ultow(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeInt64: {
-            const int64_t* p = (const int64_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(StdC::UInt64ToStrW(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeUint64: {
-            const uint64_t* p = (const uint64_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(StdC::UInt64ToStrW2(*p, buffer, 10));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeFloat: {
-            const float* p = (const float*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(StdC::FtoaEnglish(*p, buffer, 64, 16, false));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeDouble: {
-            const double* p = (const double*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(StdC::FtoaEnglish(*p, buffer, 64, 16, false));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeString8: {
-            const eastl::string* p = (const eastl::string*)pSrc->GetData();
-            if (p) {
-                const char* pc = p->mpBegin;
-                const char* pEnd = p->mpEnd;
-                if (pEnd - pc) {
-                    for (; pc < pEnd; ++pc)
-                        pResult->append(1, (wchar_t)*pc);
-                }
-            }
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeChar16:
-            pResult->assign((const wchar_t*)pSrc->GetData(), pSrc->GetElementCount());
-            break;
-        case Variant_s0093_e5f0::kTypeChar8: {
-            const char* p = (const char*)pSrc->GetData();
-            unsigned n = pSrc->GetElementCount();
-            pResult->clear();
-            for (; n > 0; --n)
-                pResult->append(1, (wchar_t)*p++);
-            break;
-        }
-    }
-    return true;
-}
-}
 // ---- items of slice s0093e5f0 end
 
 // @ 0x00931770
@@ -2148,23 +2136,26 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
         case kOpConvert: {
             Variant_s0093_e5f0* pDest = ppResults[0];
             const unsigned short srcType = ppArgs[0]->mUint16;
+            // The construct case takes pThis's address, so the conversions read a copy of it,
+            // which can stay in a register as retail's does.
+            Variant_s0093_e5f0* const pSrc = pThis;
 
             switch (pDest->mTypeId) {
-                case Variant_s0093_e5f0::kTypeBool:     return ConvertToBool(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeChar8:    return ConvertToScalar<char>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeChar16:   return ConvertToScalar<wchar_t>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeInt8:     return ConvertToScalar<int8_t>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeUint8:    return ConvertToScalar<uint8_t>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeInt16:    return ConvertToScalar<int16_t>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeUint16:   return ConvertToScalar<uint16_t>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeInt32:    return ConvertToScalar<int32_t>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeUint32:   return ConvertToScalar<uint32_t>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeInt64:    return ConvertToScalar<int64_t>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeUint64:   return ConvertToScalar<uint64_t>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeFloat:    return ConvertToScalar<float>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeDouble:   return ConvertToScalar<double>(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeString8:  return ConvertToString8(pDest, pThis, srcType);
-                case Variant_s0093_e5f0::kTypeString16: return ConvertToString16(pDest, pThis, srcType);
+                case Variant_s0093_e5f0::kTypeBool:     EA_VARIANT_CONVERT_TO_BOOL()
+                case Variant_s0093_e5f0::kTypeChar8:    EA_VARIANT_CONVERT_TO_SCALAR(char)
+                case Variant_s0093_e5f0::kTypeChar16:   EA_VARIANT_CONVERT_TO_SCALAR(wchar_t)
+                case Variant_s0093_e5f0::kTypeInt8:     EA_VARIANT_CONVERT_TO_SCALAR(int8_t)
+                case Variant_s0093_e5f0::kTypeUint8:    EA_VARIANT_CONVERT_TO_SCALAR(uint8_t)
+                case Variant_s0093_e5f0::kTypeInt16:    EA_VARIANT_CONVERT_TO_SCALAR(int16_t)
+                case Variant_s0093_e5f0::kTypeUint16:   EA_VARIANT_CONVERT_TO_SCALAR(uint16_t)
+                case Variant_s0093_e5f0::kTypeInt32:    EA_VARIANT_CONVERT_TO_SCALAR(int32_t)
+                case Variant_s0093_e5f0::kTypeUint32:   EA_VARIANT_CONVERT_TO_SCALAR(uint32_t)
+                case Variant_s0093_e5f0::kTypeInt64:    EA_VARIANT_CONVERT_TO_SCALAR(int64_t)
+                case Variant_s0093_e5f0::kTypeUint64:   EA_VARIANT_CONVERT_TO_SCALAR(uint64_t)
+                case Variant_s0093_e5f0::kTypeFloat:    EA_VARIANT_CONVERT_TO_SCALAR(float)
+                case Variant_s0093_e5f0::kTypeDouble:   EA_VARIANT_CONVERT_TO_SCALAR(double)
+                case Variant_s0093_e5f0::kTypeString8:  EA_VARIANT_CONVERT_TO_STRING8()
+                case Variant_s0093_e5f0::kTypeString16: EA_VARIANT_CONVERT_TO_STRING16()
             }
             return true;
         }

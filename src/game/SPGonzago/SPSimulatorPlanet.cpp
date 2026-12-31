@@ -1877,7 +1877,6 @@ extern "C" long __cdecl _InterlockedExchange(volatile long* target, long value);
 #pragma intrinsic(_InterlockedExchange)
 typedef unsigned short char16;
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-extern const char16 gEmptyString16[1];                              // 0x01667bac
 struct Vector3 {
     float x, y, z;
     Vector3() {}

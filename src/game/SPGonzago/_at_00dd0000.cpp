@@ -41,6 +41,7 @@ static const float gMinusOneFloat = -1.0f;                                      
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 #include "SP/cSPIdentity.h"
+#include "SP/cStarRecord.h"
 int GetUniverseContext();                           // 0x01021080
 extern wchar_t gEmptyString16[];
 void operator delete[](void*);
@@ -373,7 +374,6 @@ extern "C" void* __cdecl GetPropertyAsKey_006a1250(void* pHandle, uint32_t key, 
 void* __fastcall FUN_00b8d8e0(void* p);                        // 0x00b8d8e0 (ecx=this)
 void* __cdecl FUN_00b8d8f0(void* p);                        // 0x00b8d8f0
 void* __fastcall FUN_00b8de30(void* p);                        // 0x00b8de30 (ecx=p)
-namespace n00bb9950 { struct String16; struct cStarRecord { String16* EnsureName(); }; }  // 0x00bb9de0
 void* __cdecl FUN_00bb9ae0(void* p);                        // 0x00bb9ae0
 void* __cdecl CivData_GetCities(void* pCiv);                              // 0x005c65e0
 struct AvatarNameObj;
@@ -1721,7 +1721,7 @@ uint32_t AssetDiscovery_Data::GetCreatureName()
     if (p != 0) {
         void* q = FUN_00b8de30(p);
         if (q != 0) {
-            uint32_t* pRef = (uint32_t*)((n00bb9950::cStarRecord*)q)->EnsureName();
+            uint32_t* pRef = (uint32_t*)&((SP::cStarRecord*)q)->GetName();
             result = *pRef;
         }
     }

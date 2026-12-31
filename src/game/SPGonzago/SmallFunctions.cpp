@@ -19,6 +19,7 @@ struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
 namespace SP {
 struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetStarterWorldID() const;  // 0x00989360
+    const eastl::basic_string<wchar_t, eastl::allocator>& GetName() const;  // 0x00bb9de0, SPStarManager.cpp
 }; }
 struct RBTree {  // defined in SPGonzago/_at_00af0000.cpp
     Node* Clone(Node*, void*);  // 0x00af09a0
@@ -2220,11 +2221,11 @@ struct tStarManager_s00ba_6430 { char pad[0x150]; int field; tU32Tree* GetBadgeT
 tU32Tree* tStarManager_s00ba_6430::GetBadgeTree() { return (tU32Tree*)&field; }
 
 // @ 0x00ba6490
-struct TradeInfo;
+namespace SP { class cSpaceTradeRouteManager; }
 #pragma pack(push, 1)
-struct cStarManager_s00ba_6490 { char pad[0x1e0]; int field; TradeInfo* GetTradeInfo(); };
+struct cStarManager_s00ba_6490 { char pad[0x1e0]; int field; SP::cSpaceTradeRouteManager* GetTradeInfo(); };
 #pragma pack(pop)
-TradeInfo* cStarManager_s00ba_6490::GetTradeInfo() { return (TradeInfo*)&field; }
+SP::cSpaceTradeRouteManager* cStarManager_s00ba_6490::GetTradeInfo() { return (SP::cSpaceTradeRouteManager*)&field; }
 
 // @ 0x00ba8250
 extern "C" bool FUN_00ba8250(VSink* s, VObj3** pp) throw(...) {
@@ -2246,11 +2247,9 @@ bool cStarRecord_s00bb_9af0::TestFlag(unsigned mask) { return (m & mask) != 0; }
 
 // @ 0x00bb9b00
 namespace n00bb9950 {
-struct String16;
 struct cStarRecord {
     unsigned char mPad00[0x5c];                                 // +0x00
     unsigned int mFlags;                                        // +0x5c
-    String16* EnsureName();                                     // _at_00bb0000.cpp
     void SetFlags(unsigned int mask, bool on);
 };
 void cStarRecord::SetFlags(unsigned int mask, bool on)
@@ -3420,7 +3419,7 @@ struct EditObj { char pad[72]; M_00c8b370_00989360* p; void Active(); };
 void EditObj::Active() { ((SP::cStarRecord*)p)->GetStarterWorldID(); }
 
 // @ 0x00c8b540
-struct M_00c8b540_00bb9de0 { __forceinline void FUN_00bb9de0() { ((n00bb9950::cStarRecord*)this)->EnsureName(); } };
+struct M_00c8b540_00bb9de0 { __forceinline void FUN_00bb9de0() { ((SP::cStarRecord*)this)->GetName(); } };
 struct Obj48 { char pad[72]; M_00c8b540_00bb9de0* p; void GetName(); };
 void Obj48::GetName() { p->FUN_00bb9de0(); }
 

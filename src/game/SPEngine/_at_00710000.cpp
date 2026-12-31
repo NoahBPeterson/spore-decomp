@@ -1070,7 +1070,6 @@ static const int s_boxQuads[6][4] = {
 // ---- items of slice s0071d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
 extern "C" const float g_angleStep;    // 0x0162a8e0  sphere row angle step scale
-extern const float DAT_01471064;      // 0x01471064  segment falloff scale
 extern const float g_discStep;     // 0x015366f0  disc row angle step scale
 #pragma intrinsic(sin, cos, fabs)
 struct Rend {
@@ -1111,7 +1110,6 @@ struct Rend {
     virtual void v34() = 0;                         // +0x88
     virtual void v35(int a, int b, float f) = 0;    // +0x8C
 };
-extern Vector3 g_axis;             // 0x01536718  fixed normal for the sphere cap
 // ---- items of slice s0071d550 end
 
 // ---- items of slice s0071e390 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2926,7 +2924,7 @@ extern "C" __declspec(noinline) Elem28_s0071_8640* copyBack28(Elem28_s0071_8640*
 // @ 0x00718680
 void MeshBuilder8::addIndices0(int count, const int* values, int delta)
 {
-    v188[0].v.insert(v188[0].v.mpEnd, values, values + count, count);
+    v188[0].v.insert(v188[0].v.mpEnd, values, values + count, static_cast<volatile int&>(count));
     if (delta != 0) {
         int* p = (int*)v188[0].v.mpEnd - count;
         while (p != (int*)v188[0].v.mpEnd) {
@@ -3658,114 +3656,68 @@ void __cdecl CreateMesh_d2f0(IVt* self, float size)
     mesh->v4();
 }
 
+// Builds a sphere as a grid of count x count vertices with its two caps. With seg blend segments, each vertex also gets a
+// falloff weight for the segments near its height.
 // @ 0x0071d550
 extern "C" void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, int seg, int subdiv, char flag) throw(...)
 {
     w->v3();
-    if (flag == 0)
+    if (!flag)
         w->v19(0);
     if (seg != 0)
         w->v32(seg + 1);
 
-    Vector3 p;
-    Vector3 n;
-    Vector3 uv;
     float angle = 0.0f;
-    float invCount = 1.0f / (float)count;
+    const float invCount = 1.0f / (float)count;
     int vert = 0;
-    int rowIdx = 0;
-    if (count > 0) {
-        float invLast = (float)(count - 1);
-        do {
-            float cosA = (float)cos(angle);
-            float sinA = (float)sin(angle);
-            float rowN = (float)rowIdx * invCount;
-            int col = 0;
-            do {
-                float colN = (float)col / invLast;
-                p.x = cosA * r;
-                p.y = sinA * r;
-                p.z = ((colN * 2.0f - 1.0f) * zscale) * r;
-                w->v6(&p);
-                n.x = cosA;
-                n.y = sinA;
-                n.z = 0.0f;
-                w->v7(&n);
-                uv.x = rowN;
-                uv.y = colN;
-                w->v8(&uv, 0);
-
-                float base = (float)(seg - 1) * colN;
-                float denom = (float)subdiv * DAT_01471064;
-                for (int k = 0; k < seg; ++k) {
-                    double f = 1.0 - fabs((double)base - (double)k) / (double)denom;
-                    if (f > 0.0)
-                        w->v35(k + 1, vert, (float)f);
-                }
-                ++vert;
-                ++col;
-            } while (col < count);
-            angle = g_angleStep * invCount + angle;
-            ++rowIdx;
-        } while (rowIdx < count);
+    for (int row = 0; row < count; ++row) {
+        for (int col = 0; col < count; ++col) {
+            const float v = (float)col / (float)(count - 1);
+            AddPosition(w, Scale(cSPVector3(cosf(angle), sinf(angle), (v * 2.0f - 1.0f) * zscale), r));
+            AddNormal(w, cSPVector3(cosf(angle), sinf(angle), 0.0f));
+            AddTexCoord(w, (float)row * invCount, v);
+            for (int k = 0; k < seg; ++k) {
+                const float weight = 1.0f - fabsf((float)(seg - 1) * v - (float)k) / ((float)subdiv * 0.5f);
+                if (weight > 0.0f)
+                    w->v35(k + 1, vert, weight);
+            }
+            ++vert;
+        }
+        angle += g_angleStep * invCount;
     }
 
-    Vector3 neg;
-    w->v7(&g_axis);
-    neg.x = -g_axis.x;
-    neg.y = -g_axis.y;
-    neg.z = -g_axis.z;
-    w->v7(&neg);
+    AddNormal(w, g_axisZ);
+    AddNormal(w, Negative(g_axisZ));
+
     if (flag)
         w->v19(0);
     w->v20(9);
     w->v22(vert);
-
-    if (count > 0) {
-        int e = count - 1;
-        int m = count;
-        do {
-            w->v25(5, e);
-            e += count;
-        } while (--m);
-    }
+    for (int i = 0; i < count; ++i)
+        w->v25(5, i * count + count - 1);
     w->v31();
 
     if (flag)
         w->v19(1);
     w->v20(9);
     w->v22(vert + 1);
-    if (count > 0) {
-        int e = (count - 1) * count;
-        int m = count;
-        do {
-            w->v25(5, e);
-            e -= count;
-        } while (--m);
-    }
+    for (int i = 0; i < count; ++i)
+        w->v25(5, (count - 1 - i) * count);
     w->v31();
 
-    if (count > 0) {
-        int rowBase = 0;
-        int fourI = 0;
-        int i = 0;
-        do {
-            if (flag)
-                w->v19(fourI / count + 2);
-            int a = (i == count - 1) ? 0 : (rowBase + count);
-            for (int j = 0; j < count - 1; ++j) {
-                int idx = a + 1 + j;
-                w->v20(9);
-                w->v25(7, idx - 1);
-                w->v25(7, idx);
-                w->v25(7, (rowBase - a) + idx);
-                w->v25(7, rowBase + j);
-                w->v31();
-            }
-            ++i;
-            rowBase += count;
-            fourI += 4;
-        } while (i < count);
+    for (int i = 0; i < count; ++i) {
+        if (flag)
+            w->v19(i * 4 / count + 2);
+        const int rowStart = i * count;
+        const int next = (i == count - 1) ? 0 : rowStart + count;
+        for (int j = 0; j < count - 1; ++j) {
+            w->v20(9);
+            w->v25(7, next + j);
+            w->v25(7, next + j + 1);
+            w->v25(7, rowStart + j + 1);
+            w->v25(7, rowStart + j);
+            w->v31();
+        }
     }
 
     w->v4();

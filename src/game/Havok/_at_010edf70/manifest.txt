@@ -5,3 +5,6 @@
 ../src/game/Havok/_at_010edf70.cpp  ??0hkRagdollConstraintData@@QAE@H@Z  010eedd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010edf70.cpp  ?buildLimits@hkRagdollLimitsData@@QAEXABVhkVector4@@00ABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  010ee1b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010edf70.cpp  ?buildLimits@hkRagdollConstraintData@@QAEXABVhkVector4@@00ABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  010eea50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010edf70.cpp  ?buildJacobian@hkRagdollLimitsData@@UAEXABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  010ee550  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010edf70.cpp  ?buildJacobian@hkRagdollConstraintData@@UAEXABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  010eee10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010edf70.cpp  ?buildJacobian@hkPoweredRagdollConstraintData@@UAEXABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  010ef580  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

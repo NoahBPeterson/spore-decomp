@@ -12,7 +12,7 @@
 #include "cSPColorRGB.h"
 #include "cSPColorRGBA.h"
 namespace SP { struct ResourceKey; }
-extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
+namespace SP { struct cTextProperty; bool LoadFromTextProperty(const cTextProperty& property, cString* string); }  // 0x006b56d0
 extern bool g_defaultBool;       // 0x015d115d
 
 namespace SP {
@@ -227,7 +227,7 @@ extern "C" bool GetPropertyAsText(cPropertyList const * list, unsigned int key, 
   EA::Variant const * prop;
   if (!list->GetProperty(key, &prop)) return false;
   if (prop->mTypeId == kTypeText) {
-    FUN_006b56d0((SP::ResourceKey*)(prop->GetText()), out);
+    LoadFromTextProperty(*(const cTextProperty*)prop->GetText(), out);
     return true;
   }
   return false;

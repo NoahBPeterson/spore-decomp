@@ -102,3 +102,5 @@
 ../src/game/Havok/_at_01110000.cpp  ?markRedundantVertices@@YAXAAUhkGeomHull@@HHABUhkGeomConvexHullTolerances@@AAVhkBool_s0111_87d0@@@Z  011187d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?initializeWithVertex@hkGeomHull_s0111_bc80@@QAEXH@Z  0111c6e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?hkGeomConvexHullBuilder_buildHullRecursive@@YAXABUhkGeomConvexHullTolerances_s0111_bc80@@AAV?$hkArray_s0111_bc80@UhkVector4_s0111_bc80@@@@HHAAVhkGeomHull_s0111_bc80@@@Z  0111bc80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?hk4dGskCollideInitMatrices@@YAXABUhk4dGskVertexCollidePointsInput@@MAAUhk4dGskCollideMatrices@@@Z  01112230  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?mergeHulls@hkGeomConvexHullBuilder_s0111_b170@@SA?AW4hkResult@@ABUhkGeomConvexHullTolerances_s0111_b170@@AAVhkGeomHull_s0111_b170@@11@Z  0111b170  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

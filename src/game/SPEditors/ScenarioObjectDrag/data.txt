@@ -1,0 +1,3 @@
+016c7aa4 gpGlobalUI
+016c7b88 gpScenarioCursor
+016c7b98 gVectorZero

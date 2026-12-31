@@ -23,6 +23,7 @@ extern "C" char g_15acd1c[];
 extern "C" char g_1654c10[];                             // 0x01654c10
 
 #include "game/types.h"
+#include "SP/cGonzagoPhysics.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "SP/FunctionalMatch/Constraint.h"
@@ -5238,14 +5239,13 @@ void cSim::FUN_00ef1ca0(void)
 // @ 0x00ef1e00
 void cSim::FUN_00ef1e00(void)
 {
-    void* tick = SP::GonzagoPhysics();
-    *(u8*)((char*)tick + 0x24) = 0;
+    SP::GonzagoPhysics()->mbApplyGravity = false;
     char* base = (char*)this;
     void* self = base ? base + 4 : 0;
     void* server = SP::MessageServer();
-    *(void**)(base + 0x80) = server;
-    *(void**)(base + 0x84) = self;
-    *(void**)(base + 0x88) = (void*)G_148b018;
+    p80 = server;
+    p84 = self;
+    p88 = (void*)G_148b018;
     *(u32*)(base + 0x8c) = 8;
     *(u32*)(base + 0x90) = 0;
     if (server && self) {
@@ -5253,7 +5253,7 @@ void cSim::FUN_00ef1e00(void)
             VFN(server, 0x24, TC_vpp)(server, self, *(void**)((char*)G_148b018 + off));
     }
     *(int*)(base + 0xd0) = G_15accf0;
-    SETREF(*(void**)(base + 0x18), 0x1cc, "Simulator", FUN_00f33f90_c, 0, 8, 0xc);
+    SETREF(p18, 0x1cc, "Simulator", FUN_00f33f90_c, 0, 8, 0xc);
     (*(s00f373a0::SPObj**)(base + 0x18))->f37f20((int)G_15accc8);
     FUN_00f02c10();
     SETREF(*(void**)(base + 0x78), 0x108, "Simulator", FUN_00f1e450_c, 4, 4, 8);
@@ -5283,9 +5283,9 @@ void cSim::FUN_00ef1e00(void)
     FUN_00ebf160();
     ((cSelf_s00fd_cd40*)::SP::GonzagoSystem())->f(0);
     FUN_00f09580();
-    SETREF(*(void**)(base + 0x6c), 0x308, "Simulator", FUN_00f0fef0_c, 0x38, 0, 4);
-    SETREF(*(void**)(base + 0x68), 0x120, "Simulator", FUN_00f11b60_c, 0x3c, 4, 8);
-    VFN(*(void**)(base + 0x68), 4, TC_v)(*(void**)(base + 0x68));
+    SETREF(p6c, 0x308, "Simulator", FUN_00f0fef0_c, 0x38, 0, 4);
+    SETREF(p68, 0x120, "Simulator", FUN_00f11b60_c, 0x3c, 4, 8);
+    VFN(p68, 4, TC_v)(p68);
     if (*(int*)(base + 0xd0) == 0) {
         SETREF(*(void**)(base + 0xd4), 0x740, "Simulator/cScenarioTutorials",
                FUN_00ef9d90_c, 4, 4, 8);
@@ -5293,20 +5293,20 @@ void cSim::FUN_00ef1e00(void)
         SETREF(*(void**)(base + 0xd8), 0x120, "Simulator/cScenarioYouTube",
                FUN_00f04740_c, 0, 0, 4);
         (*(s00f05ee0_ns::cSPPlayModeSubModeMovie_s00f0_6ce0**)(base + 0xd8))->RegisterMessageHandlers();
-        SETREF(*(void**)(base + 0x10), 0x70, "Simulator/cScenarioEditModeInputStrategy",
+        SETREF(p10, 0x70, "Simulator/cScenarioEditModeInputStrategy",
                FUN_00edaa80_c, 0x3c, 4, 8);
-        VFN(*(void**)(base + 0x10), 4, TC_v)(*(void**)(base + 0x10));
-        SETREF(*(void**)(base + 0x14), 0x98, "Simulator/cScenarioEditModeDisplayStrategy",
+        VFN(p10, 4, TC_v)(p10);
+        SETREF(p14, 0x98, "Simulator/cScenarioEditModeDisplayStrategy",
                FUN_00ed5220_c, 0, 4, 8);
         (*(Panel_s00ed_57e0**)(base + 0x14))->SyncState();
         CreateMarkerTextDialogs();
         FUN_00ec92b0();
     }
-    if (*(int*)(base + 0x70) == 0) {
-        ShaderMsgHandler_Init((ShaderMsgHandler *)GetEffectRegistry());
-        SETREF(*(void**)(base + 0x70), 0x68, "Simulator", FUN_00ebc120_c, 0, 4, 8);
+    if (!p70) {
+        ShaderMsgHandler_Init(static_cast<ShaderMsgHandler*>(GetEffectRegistry()));
+        SETREF(p70, 0x68, "Simulator", FUN_00ebc120_c, 0, 4, 8);
     }
-    (*(cPlanetHelper68_s00ff9800**)(base + 0x70))->UpdateHelper();
+    static_cast<cPlanetHelper68_s00ff9800*>(p70)->UpdateHelper();
     *(int*)(base + 0xcc) = 0;
     ((Strategy*)base)->FUN_00ef12d0(G_15accec);
     void* posse = PosseSim_Instance();

@@ -1398,17 +1398,20 @@ namespace SP {
 bool cSPMissionMultiDelivery_s00c5_62b0::Validate()
 {
     if (cSPMission_s00c5_62b0::Validate()) {
+        int32_t buyerIndex = 0;
         int32_t numBuyers = (int32_t)((char*)mpBuyerItemsEnd - (char*)mpBuyerItems) / 20;
-        for (int32_t i = 0; i < numBuyers; ++i) {
-            if (((::cNoun_s00b8_d970*)mpBuyerItems[i].mpPlanet->mpStarRecord)->FUN_00b8d970()) {
+        for (; buyerIndex < numBuyers; ++buyerIndex) {
+            cStarRecordRef* star = mpBuyerItems[buyerIndex].mpPlanet->mpStarRecord;
+            if (((::cNoun_s00b8_d970*)star)->FUN_00b8d970()) {
                 ((::cSPMission_s00c4_7a10*)this)->SetState(1);
                 return false;
             }
         }
 
+        int32_t runnerIndex = 0;
         int32_t numItems = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
-        for (int32_t i = 0; i < numItems; ++i) {
-            cStarRecordRef* pStarRecord = mpRunnerItems[i].mpPlanet->mpStarRecord;
+        for (; runnerIndex < numItems; ++runnerIndex) {
+            cStarRecordRef* pStarRecord = mpRunnerItems[runnerIndex].mpPlanet->mpStarRecord;
             if (((::cNoun_s00b8_d970*)pStarRecord)->FUN_00b8d970() || ((::SimCivObject_c7_s00b8_dab0*)pStarRecord)->GetRecordType() != 5) {
                 ((::cSPMission_s00c4_7a10*)this)->SetState(1);
                 return false;

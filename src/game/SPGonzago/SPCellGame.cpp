@@ -123,7 +123,6 @@ extern char* gCellUI;      // 0x016b3c0c  SP::cCellUI*
 #define g_16b3c30_s00e7_2430 (*(int*)&gCellWorldCenter.z)
 #define gT_016b3c28 ((float*)&gCellWorldCenter)
 #define gR_016b3c60 ((float*)&gCellWorldOrient)
-#define sVisibleBackgroundBBox (*(cBoundingBox*)&gCellGameExtents)
 #define gCellTileOrient (*(Matrix3_s00e6_db70*)gCellIdentityRotation)
 #define gMatrix_016b3dac (*(float*)gCellIdentityRotation)
 #define gMatrix_16b3dac gCellIdentityRotation[0]
@@ -414,7 +413,8 @@ struct CellGame {
     char pad516a[0x516c - 0x516a];
     int mCameraCell;                     // 0x516c
     char mRandomCreatureKeys[0x18];      // 0x5170  an eastl::map
-    char pad5188[0x5190 - 0x5188];
+    char pad5188[0x518c - 0x5188];
+    bool mField_518c;                    // 0x518c
     cCellSerializableData* mpSerializableData;   // 0x5190
     int mDeathInteraction;               // 0x5194
     char pad5198[0x51b0 - 0x5198];
@@ -2413,7 +2413,6 @@ struct cSPFluidParticles_s00e7_3f60 {
     char field_1c210[4];                      // +0x1c210
 };
 struct cCellUI_s00e7_3f60 { uint32 pad[0x48 / 4]; Vector3f mCursorPosition; };   // +0x48
-struct cBoundingBox { Vector3f lower; Vector3f upper; };
 void FUN_00e64e10();                                                   // 0x00e64e10
 void LoadEffectMap();                                                  // 0x00e63560
 namespace SP { void sUpdateBackgroundMap(); }                                                   // 0x00e55080
@@ -2727,9 +2726,9 @@ struct IterObj {                       // resource-iterator handle (first dword 
     void Init();                       // 0x00743b50: mpNode = 0
     __forceinline void Release() { ReleaseHandle(this); }                    // 0x00e82130: if (mpNode) --mpNode->refcount (+0xc)
 };
-namespace SP { void     sPlayEffect(int a, int b); }                               // 0x00e61b90
+namespace SP { __declspec(noinline) static void sPlayEffect(int bBackground, const uint32* pEffectID, const Vector3* pPos, const Vector3* pTarget); }   // 0x00e61b90
 bool     FUN_00e699b0(int* a, int b);                             // 0x00e699b0
-char     FUN_00e5d340();                                           // 0x00e5d340
+extern "C" bool FUN_00e5d340();                                    // 0x00e5d340
 int      FUN_00e50990(int a);                                      // 0x00e50990
 void     FUN_00e780a0(int handle, u8 flag, float a3, int a4);            // 0x00e780a0
 namespace SP { static cSPVector3 sRandomDirection2(); }                                  // 0x00e5cae0
@@ -2805,7 +2804,8 @@ struct cSpawnCell {
     int mField1b0;
     char pad1b4[0x248 - 0x1b4];
     int mPoolHandle;      // 0x248
-    char pad24c[0x358 - 0x24c];
+    char pad24c[0x354 - 0x24c];
+    char mField354;       // 0x354
     int mField358;        // 0x358
     int mField35c;        // 0x35c
     int mField360;        // 0x360
@@ -2824,8 +2824,7 @@ void FUN_00e61370(void* out, void* in, float t);// 0x00e61370
 int sCreateCellAttachment(void* obj, char flag, float* pos, int a4, int a5, int a6); // 0x00e76d70
 int  FUN_00e74a20(int a1, int a2, float f1, int type, int count, float f2, float f3,
                   int one, const void* def, int neg1);   // 0x00e74a20
-void sDropLoot(int a1, void* key, int a3, void* pos, float radius, int lvl, int a7, int a8,
-               void* out, int* count);                  // 0x00e771d0
+void sDropLoot(int type, void* key, int effectGroup, float* pos, float radius, int level, int loot, float startTime, void* out, int* outCount);   // 0x00e771d0
 namespace SP { int  sExpel(void* a, int b, int c); }        // 0x00e76540
 namespace SP { int  sExpel(void* a, int b, int entry, void* center, float x, float y, float z); } // 0x00e76540 (full argument list)
 inline int GetStageLevel(int stage)
@@ -14338,7 +14337,9 @@ void sUpdateGfx()
         zoomed = gspCellGame_s00e7_3f60->field_4120 ? 1.0f : 0.0f;
     } else {
         fluidSpeed = SP::FluidParticlesSampleVelMagnitude(gspCellGame_s00e7_3f60->mpFluidParticles,
-            (sVisibleBackgroundBBox.upper + sVisibleBackgroundBBox.lower) * 0.5f);
+            Vector3f(gCellGameExtents.min.x + gCellGameExtents.max.x,
+                     gCellGameExtents.min.y + gCellGameExtents.max.y,
+                     gCellGameExtents.min.z + gCellGameExtents.max.z) * 0.5f);
         health = 0.0f;
         zoomed = 0.0f;
         if (gspCellGame_s00e7_3f60->field_5158 == 4)
@@ -15446,154 +15447,162 @@ __declspec(noinline) int sCreateCellAttachment(void* obj, char flag, float* pos,
     return nCell;
 }
 
-// @ 0x00e771d0
-void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int a7, int a8, void* out, int* outCount)
+extern "C" int __cdecl FUN_00e76480(int type, int effectGroup, int level, int position, int velocity, int orientation, float arg,
+                                    float startTime, float duration, float fadeTime, int marker);   // 0x00e76480 SP::sSpawn_Start
+
+static __forceinline const int& Max_s00e780a0(const int& a, const int& b) { return a < b ? b : a; }
+static __forceinline const int& Min_s00e780a0(const int& a, const int& b) { return b < a ? b : a; }
+
+// A point with member-wise copies, as the loot code handles positions and speeds.
+struct LootPoint_s00e771d0 {
+    float x, y, z;
+    LootPoint_s00e771d0() {}
+    LootPoint_s00e771d0(float a, float b, float c) : x(a), y(b), z(c) {}
+    LootPoint_s00e771d0(const LootPoint_s00e771d0& v) : x(v.x), y(v.y), z(v.z) {}
+    LootPoint_s00e771d0& operator=(const LootPoint_s00e771d0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline const LootPoint_s00e771d0& AsLootPoint_s00e771d0(const cSPVector3& v) { return *(const LootPoint_s00e771d0*)&v; }
+// One line of a loot table: a cell to make or another table to draw from.
+struct LootEntry_s00e771d0 {
+    int mKind;            // 0x00  0 nothing, 1 a cell, 2 another loot table
+    int mCell;            // 0x04
+    int mLoot;            // 0x08
+    float mWeight;        // 0x0c
+    int mCount;           // 0x10
+    int mExtraCount;      // 0x14  up to this many more
+    int mLevelOffset;     // 0x18
+};
+struct LootTable_s00e771d0 {
+    LootEntry_s00e771d0* mpEntries;   // 0x00
+    int mEntryCount;                  // 0x04
+    float mMinDistance;               // 0x08
+    float mMaxDistance;               // 0x0c  0 stands for the radius of the cell
+    float mField10;                   // 0x10
+    float mSpeed;                     // 0x14
+    uint32 mEffect;                   // 0x18
+    bool mbOnlyFromOwners;            // 0x1c  parts drop only from creatures that have them
+    float mDuration;                  // 0x20
+};
+
+static __forceinline int UnlockedPart_s00e771d0(int type)
 {
-    if (a7 == 0)
+    cHandleRef ref;
+    const SP::cSPCellData* definition = (const SP::cSPCellData*)FUN_00e4cc40(type, &ref);
+    if ((int)definition->cellType != 6)
+        return 0;
+    return (int)definition->unlockType;
+}
+
+static __forceinline LootPoint_s00e771d0 Plus(const LootPoint_s00e771d0& a, const LootPoint_s00e771d0& b) { return LootPoint_s00e771d0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline LootPoint_s00e771d0 Minus_s00e771d0(const LootPoint_s00e771d0& a, const LootPoint_s00e771d0& b) { return LootPoint_s00e771d0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline LootPoint_s00e771d0 Times(const LootPoint_s00e771d0& v, float s) { return LootPoint_s00e771d0(v.x * s, v.y * s, v.z * s); }
+static __forceinline LootPoint_s00e771d0 TimesL(float s, const LootPoint_s00e771d0& v) { return LootPoint_s00e771d0(s * v.x, v.y * s, v.z * s); }
+// The play area as two corner points.
+struct ViewBox_s00e771d0 {
+    LootPoint_s00e771d0 min;
+    LootPoint_s00e771d0 max;
+    ViewBox_s00e771d0(const LootPoint_s00e771d0& a, const LootPoint_s00e771d0& b) : min(a), max(b) {}
+};
+// True when the point is inside the play area shrunk around its centre.
+static __forceinline bool InView_s00e771d0(const Vector3& point, float scale)
+{
+    const ViewBox_s00e771d0 box(*(const LootPoint_s00e771d0*)&gCellGameExtents.min, *(const LootPoint_s00e771d0*)&gCellGameExtents.max);
+    const LootPoint_s00e771d0& lower = box.min;
+    const LootPoint_s00e771d0& upper = box.max;
+    const LootPoint_s00e771d0 c = Times(Plus(upper, lower), 0.5f);
+    const LootPoint_s00e771d0 lo = Plus(Times(Minus_s00e771d0(lower, c), scale), c);
+    const LootPoint_s00e771d0 hi = Plus(Times(Minus_s00e771d0(upper, c), scale), c);
+    return point.x >= lo.x && hi.x >= point.x &&
+           point.y >= lo.y && hi.y >= point.y &&
+           point.z >= lo.z && hi.z >= point.z;
+}
+// A part that is still locked drops near the middle of the view only, and not while a golden cell is there.
+static __forceinline bool MayDrop_s00e771d0(const LootTable_s00e771d0* table, const LootEntry_s00e771d0& entry, void* key, const float* pos)
+{
+    if (entry.mKind != 1)
+        return true;
+    const int part = UnlockedPart_s00e771d0(entry.mCell);
+    if (part == 0)
+        return true;
+    if (((const int*)((const char*)gspCellGame->mpSerializableData + 0x34))[part] != 0)
+        return false;
+    if (table->mbOnlyFromOwners && !FUN_00e699b0((int*)key, part))
+        return false;
+    if (FUN_00e5d340())
+        return false;
+    return InView_s00e771d0(*(const Vector3*)pos, 0.75f) || gspCellGame->mField_518c;
+}
+
+static __forceinline int RandomCount(int n){ return (int)SP::sMathRandom.RandomUint32Uniform(n);}
+static __forceinline LootPoint_s00e771d0 HeadingTimes_s00e771d0(const LootPoint_s00e771d0& h, float s) { const LootPoint_s00e771d0 hv(h.x, h.y, h.z); return Times(hv, s); }
+// @ 0x00e771d0
+// Draws one line of a loot table by weight and makes what it says around a position.
+void sDropLoot(int type, void* key, int effectGroup, float* pos, float radius, int level, int loot, float startTime, void* out, int* outCount)
+{
+    if (loot == 0)
         return;
-    if (B_s00e7_6880(gCellGame, 0x518c) != 0 && a1 != SP::StaticResourceHandle(1))
+    if (gspCellGame->mField_518c && type != SP::StaticResourceHandle(1))
         return;
 
-    IterObj itbuf[2];
-    IterObj* const it = itbuf;
-    it->Init();
-    int* tbl = (int*)FUN_00e4cc40(a7, it);
-    if (tbl[6] != 0)
-        SP::sPlayEffect(a3 != I(gCellGame, 0x40fc) ? 1 : 0, 0);
+    cHandleRef ref;
+    const LootTable_s00e771d0* const table = (const LootTable_s00e771d0*)FUN_00e4cc40(loot, &ref);
+    if (table->mEffect != 0)
+        SP::sPlayEffect(effectGroup != gspCellGame->midPlayerCell, &table->mEffect, (const Vector3*)pos, 0);
 
-    int count = tbl[1];
+    float total = 0.0f;
     int chosen = -1;
-    float acc = 0.0f;
-    if (0 < count) {
-        int off = 0;
-        int i = 0;
-        do {
-            int* e = (int*)(tbl[0] + off);
-            bool skip = false;
-            if (*e != 1) {
-                skip = true;
-            } else {
-                IterObj it2buf[2];
-                IterObj* const it2 = it2buf;
-                it2->Init();
-                const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(FUN_00e4cc40(e[1], it2));
-                if (definition->cellType != 6) {
-                    it2->Release();
-                    skip = true;
-                } else {
-                    int sub = definition->unlockType;
-                    it2->Release();
-                    if (sub == 0) {
-                        skip = true;
-                    } else if (I(I(gCellGame, 0x5190), 0x34 + sub * 4) == 0) {
-                        if ((B_s00e7_6880(tbl, 0x1c) == 0 || FUN_00e699b0((int*)key, sub)) &&
-                            !FUN_00e5d340()) {
-                            float minY = GF(0x016b3c8c);
-                            float minZ = GF(0x016b3c90);
-                            float maxX = GF(0x016b3c94);
-                            float maxY = GF(0x016b3c98);
-                            float maxZ = GF(0x016b3c9c);
-                            float cy = (maxY + minY) * 0.5f;
-                            float cz = (maxZ + minZ) * 0.5f;
-                            float cx = (maxX + minY) * 0.5f;
-                            float loY = (minY - cy) * 0.75f + cy;
-                            float loZ = (minZ - cz) * 0.75f + cz;
-                            bool inside =
-                                ((maxX - cx) * 0.75f + cx <= pos[0] && pos[0] <= cx) &&
-                                loY <= pos[1] &&
-                                pos[1] <= (maxY - cy) * 0.75f + cy &&
-                                loZ <= pos[2] &&
-                                pos[2] <= (maxZ - cz) * 0.75f + cz;
-                            if (inside || B_s00e7_6880(gCellGame, 0x518c) != 0)
-                                skip = true;
-                        }
-                    }
-                }
-            }
-            if (skip) {
-                acc += (float)e[3];
-                double r = SP::sMathRandom.RandomDoubleUniform() * (double)acc;
-                if (r < 0.0)
-                    r = 0.0;
-                if (r < (double)(float)e[3])
-                    chosen = i;
-            }
-            off += 0x1c;
-            i++;
-        } while (i < count);
+    for (int i = 0; i < table->mEntryCount; i++) {
+        const LootEntry_s00e771d0& entry = table->mpEntries[i];
+        if (!MayDrop_s00e771d0(table, entry, key, pos))
+            continue;
+        total += entry.mWeight;
+        if (entry.mWeight > RandomUpTo_s00e5fb50(total))
+            chosen = i;
     }
-
-    if (chosen != -1) {
-        int base = tbl[0] + chosen * 0x1c;
-        int kind = I(base, 0);
-        if (kind == 2) {
-            int n = (int)SP::sMathRandom.RandomUint32Uniform(U(base, 0x14));
-            int num = I(base, 0x10) + n;
-            if (0 < num) {
-                do {
-                    sDropLoot(a1, key, a3, pos, radius, lvl, I(base, 8), a8, out, outCount);
-                    num--;
-                } while (num != 0);
-                it->Release();
-                return;
-            }
-        } else if (kind == 1) {
-            float lo = (float)I(base, 8);
-            float hi = (float)I(base, 0xc);
-            if (hi == 0.0f)
-                hi = radius;
-            int n = (int)SP::sMathRandom.RandomUint32Uniform(U(base, 0x14));
-            int num = I(base, 0x10) + n;
-            int hasPool = 0;
-            int r = FUN_00e50990(I(base, 4));
-            if (r != 0) {
-                int ex = I(gCellGame, 0x516c);
-                int c = (int)((cCellPool*)((char*)gCellGame + 0x1c))->GetSafe(ex);
-                if (c != 0) {
-                    B_s00e7_6880(c, 0x354) = 0;
-                    FUN_00e780a0(ex, 0, 0, 0);
-                    I(gCellGame, 0x516c) = 0;
-                }
-                hasPool = 1;
-            }
-            if (0 < num) {
-                int cnt = num;
-                do {
-                    double rnd = SP::sMathRandom.RandomDoubleUniform();
-                    float t = (float)((double)(hi - lo) * rnd + (double)lo);
-                    const cSPVector3 direction = SP::sRandomDirection2();
-                    const float* o1 = &direction.x;
-                    float p0 = pos[0] + t * o1[0];
-                    float p1 = pos[1] + o1[1] * t;
-                    float p2 = pos[2] + o1[2] * t;
-                    const cSPVector3 speed = SP::sRandomDirection2();
-                    const float* o2 = &speed.x;
-                    float rr = (float)tbl[5];
-                    float r0 = o2[0] * rr;
-                    float r1 = o2[1] * rr;
-                    float r2 = o2[2] * rr;
-                    int sub = I(base, 0x18) + a7;
-                    if (sub < 0 || 0x13 < sub)
-                        sub = 0x13;
-                    int made = FUN_00e76480(I(base, 4), a3, &sub, &p0, &r0, 0, tbl[4],
-                                            a8, tbl[8], 0x3f400000, -1);
-                    if (hasPool) {
-                        int c2 = (int)((cCellPool*)((char*)gCellGame + 0x1c))->GetSafe(
-                                     I(gCellGame, 0x516c));
-                        if (c2 != 0)
-                            *(int*)((char*)c2 + *outCount * 4) = made;
-                        (void)c2;
+    if (chosen == -1)
+        return;
+    {
+        const LootEntry_s00e771d0& entry = table->mpEntries[chosen];
+        if (entry.mKind != 0) {
+            if (entry.mKind == 2) {
+                const int count = entry.mCount + RandomCount(entry.mExtraCount);
+                for (int i = 0; i < count; i++)
+                    sDropLoot(type, key, effectGroup, pos, radius, level, entry.mLoot, startTime, out, outCount);
+            } else if (entry.mKind == 1) {
+                const float minDistance = table->mMinDistance;
+                float maxDistance = table->mMaxDistance;
+                if (maxDistance == 0.0f)
+                    maxDistance = radius;
+                const int count = entry.mCount + RandomCount(entry.mExtraCount);
+                int made;
+                int* pMade = &made;
+                if (FUN_00e50990(entry.mCell) != 0) {
+                    cSpawnCell* const last = (cSpawnCell*)gspCellGame->mCellPool.GetSafe(gspCellGame->mCameraCell);
+                    if (last) {
+                        last->mField354 = 0;
+                        FUN_00e780a0(gspCellGame->mCameraCell, 0, 0.0f, 0);
+                        gspCellGame->mCameraCell = 0;
                     }
-                    cnt--;
-                } while (cnt != 0);
+                    pMade = &gspCellGame->mCameraCell;
+                }
+                for (int i = 0; i < count; i++) {
+                    const float distance = (float)(SP::sMathRandom.RandomDoubleUniform() * (maxDistance - minDistance) + minDistance);
+                    LootPoint_s00e771d0 position;
+                    position = Plus(*(const LootPoint_s00e771d0*)pos, TimesL(distance, AsLootPoint_s00e771d0(SP::sRandomDirection2())));
+                    const LootPoint_s00e771d0 velocity = HeadingTimes_s00e771d0(AsLootPoint_s00e771d0(SP::sRandomDirection2()), table->mSpeed);
+                    const int cellLevel = Min_s00e780a0(Max_s00e780a0(entry.mLevelOffset + level, 0), 0x13);
+                    const int cell = FUN_00e76480(entry.mCell, effectGroup, cellLevel, (int)&position, (int)&velocity, 0, table->mField10,
+                                                  startTime, table->mDuration, 0.75f, -1);
+                    *pMade = cell;
+                    if (out)
+                        ((int*)out)[(*outCount)++] = cell;
+                }
+                cSpawnCell* const last = (cSpawnCell*)gspCellGame->mCellPool.GetSafe(gspCellGame->mCameraCell);
+                if (last)
+                    last->mField354 = 1;
             }
-            int ex2 = I(gCellGame, 0x516c);
-            int c3 = (int)((cCellPool*)((char*)gCellGame + 0x1c))->GetSafe(ex2);
-            if (c3 != 0)
-                B_s00e7_6880(c3, 0x354) = 1;
         }
     }
-    it->Release();
 }
 
 // @ 0x00e778b0
@@ -15610,8 +15619,6 @@ bool FUN_00e778b0(int* p)
     return true;
 }
 
-extern "C" int __cdecl FUN_00e76480(int type, int effectGroup, int level, int position, int velocity, int orientation, float arg,
-                                    float startTime, float duration, float fadeTime, int marker);   // 0x00e76480 SP::sSpawn_Start
 
 extern const float kThreeTenths;   // 0x013eb8c8
 
@@ -15669,10 +15676,7 @@ static __declspec(noinline) void sPoisonNova_Start(cCell* cell, float arg)
 }
 }  // namespace SP
 
-static __forceinline const int& Max_s00e780a0(const int& a, const int& b) { return a < b ? b : a; }
-static __forceinline const int& Min_s00e780a0(const int& a, const int& b) { return b < a ? b : a; }
 
-void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int a7, float a8, void* out, int* count);
 static __forceinline char* PoolGetSafe_s00e780a0(cCellPool& pool, int handle) { return (char*)pool.cObjectPool::Get(handle); }
 static __forceinline char* PoolGet_s00e780a0(cCellPool& pool, int handle) { return (char*)pool.At(handle); }
 
@@ -23047,8 +23051,7 @@ __declspec(noinline) void SP::sDigestionOutput(int cellp, int loot, float dt)
     const float scale = cell->mScale;
     CellVector_s00e791f0 pos;
     pos = (*(CellVector_s00e791f0*)&cell->mPos) + dir * scale;
-    ((void (*)(int, void*, int, float*, float, int, int, float, int, int))static_cast<void (*)(int, void*, int, float*, float, int, int, int, void*, int*)>(&::sDropLoot))(
-        cell->mCatalogId, &cell->mKey, cell->mGroup, &pos.x, scale * 0.25f, cell->mLevel, loot, dt, 0, 0);
+    ::sDropLoot(cell->mCatalogId, &cell->mKey, cell->mGroup, &pos.x, scale * 0.25f, cell->mLevel, loot, dt, 0, 0);
 }
 
 // The level record for the cell game's eat mode; the default record stands in for an absent one.

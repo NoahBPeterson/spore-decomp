@@ -1491,13 +1491,6 @@ void    DestroyCircleRange(Circle* first, Circle* last, Circle* dest);    // 0x0
 namespace SPB {
 }
 namespace SPB {
-struct PathObj {         // 0x18 bytes, allocated with the EA "Editor" allocator
-  PathObj();             // 0x005D57B0
-  ~PathObj();            // 0x005D59C0
-  uint32_t mSegments[6];   // the curve: a vector of segments and its length
-};
-}
-namespace SPB {
 struct SpineNode {
   char pad0[0x64];
   float m64, m68, m6c;
@@ -1509,15 +1502,6 @@ struct SpineNode {
 }
 namespace SPB {
 SpineNode* NextNode(SpineNode* n);   // 0x004A5970 (cdecl)
-}
-namespace SPB {
-float gDirX = 0.0f;   // 0x01517F44
-}
-namespace SPB {
-float gDirY = 1.0f;   // 0x01517F48
-}
-namespace SPB {
-float gDirZ = 0.0f;   // 0x01517F4C
 }
 namespace SPB {
 struct HkVector4 { float x, y, z, w; };
@@ -1584,51 +1568,18 @@ struct SpineHandle_s005d_4630 {
   char padE4[0xe8 - 0xe4];
   SpineNode* n1;         // +0xe8
   SpineNode* n2;         // +0xec
-  char pad1[0x120 - 0xf0];
-  PathObj* c1;           // +0x120
-  PathObj* c2;           // +0x124
 
-  bool FUN_005d4970();
   bool Drag(SpineNode** pBlock, cSPVector3 origin, cSPVector3 dir);          // 0x005D4630
   float Mass();                                                                                  // 0x005D3100
   uint32_t* NearestParam(RwVector2* res, SpineNode* o);                                              // 0x005CF110 (thiscall, ret 8)
-  bool WalkBelt(PathObj* out, const CircleVec* v, int idx, Vector2 p, unsigned flag);        // 0x005CE9B0 (thiscall, ret 0x18; this unused)
 };
-}
-namespace SPB {
-__declspec(noalias) char FindEnd(const CircleVec* v, RwVector2* dir, Circle* from, char flag, RwVector2* out, uint32_t* idx);       // 0x005CE7B0 (cdecl)
 }
 // ---- items of slice s005d4630 end
 
 // ---- items of slice s005d53e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kTwoPi;  // 0x015ee798
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-struct Vector2 {
-  float x, y;
-  Vector2() {}
-  Vector2(float x_, float y_) : x(x_), y(y_) {}
-  Vector2(const Vector2& v) : x(v.x), y(v.y) {}
-  Vector2& operator+=(const Vector2& v) { x += v.x; y += v.y; return *this; }
-};
-inline Vector2 operator+(const Vector2& a, const Vector2& b) { return Vector2(a) += b; }
-inline Vector2 operator-(const Vector2& a, Vector2 b) { return Vector2(a.x - b.x, a.y - b.y); }
-inline float Dot(const Vector2& a, const Vector2& b) { return a.x * b.x + a.y * b.y; }
-inline float Length(const Vector2& v) { return sqrtf(Dot(v, v)); }
-struct Point2 {
-  float x, y;
-};
-namespace eastl {
-template <typename T>
-inline const T& min(const T& a, const T& b) {
-  return (b < a) ? b : a;
-}
-}
-namespace eastl {
-template <typename T>
-inline const T& max(const T& a, const T& b) {
-  return (a < b) ? b : a;
-}
-}
+#include "SPEditors/SpinePathShape.h"
 // Flat 0x14-byte curve endpoint record iterated by CopyE20Range. PathIntersection in
 // the shipping build; the fields are only reached through the pointers.
 struct E20 {
@@ -1647,99 +1598,6 @@ struct CircXY {
 };
 struct E20;
 E20* CopyE20Range(E20* first, E20* last, E20* dest);
-namespace eastl {
-template <typename T>
-T* uninitialized_copy_ptr(T* first, T* last, T* result);  // 0x005d5120
-
-template <typename T>
-class sp_vector {
- public:
-  T* mpBegin;
-  T* mpEnd;
-  T* mpCapacity;
-  int mAllocator[2];
-  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
-  T* DoAllocate(unsigned int n) {
-    return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0,
-                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
-             : 0;
-  }
-  void DoFree(T* p) {
-    if (p && ((int*)p)[-1] != 0)
-      operator delete[](p);
-  }
-  T& operator[](unsigned int i) { return mpBegin[i]; }
-  void DoInsertValue(T* position, const T& value);
-  void push_back(const T& value);
-  void push_back_inline(const T& value) {
-    if (mpEnd < mpCapacity)
-      ::new (mpEnd++) T(value);
-    else
-      DoInsertValue(mpEnd, value);
-  }
-};
-}
-class cPathShape;
-struct PathIntersection {
-  PathIntersection() {}
-  PathIntersection(cPathShape* shape, cPathShape* other, const Vector2& position, int flags)
-      : mpShape(shape), mpOther(other), mFlags(flags) {
-    mPosition = position;
-  }
-  cPathShape* mpShape;   // +0x0
-  cPathShape* mpOther;   // +0x4
-  Vector2 mPosition;     // +0x8
-  int mFlags;            // +0x10
-};
-extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result) throw(...);  // below
-struct Circle_s005d_53e0 {
-  Vector2 mCenter;
-  float mRadius;
-  int Intersect(const Circle_s005d_53e0& other, Vector2* points);  // 0x005d5250
-};
-class cPathShape {
- public:
-  cPathShape(int type, const void* desc);
-  float FindNextIntersection(const Vector2& point, bool clockwise, PathIntersection** result);
-  void AddIntersection(const Vector2& position, int flags, cPathShape* other);
-  void IntersectWith(cPathShape* other);
-  void IntersectLine(const Vector2& p1, const Vector2& p2, cPathShape* other);
-
-  int mType;                                       // +0x0
-  Circle_s005d_53e0 mCircle;                                  // +0x4
-  eastl::sp_vector<PathIntersection> mIntersections;  // +0x10
-};
-class cPathSegment {
- public:
-  virtual float GetLength() = 0;
-};
-class cArcSegment : public cPathSegment {
- public:
-  cArcSegment(const Point2& center, float sweep, const Point2& start, float radius)
-      : mCenter(center), mStart(start), mRadius(radius), mSweep(sweep) {}
-  virtual float GetLength();
-  Point2 mCenter;  // +0x4
-  Point2 mStart;   // +0xc
-  float mRadius;    // +0x14
-  float mSweep;     // +0x18
-};
-class cLineSegment : public cPathSegment {
- public:
-  cLineSegment(const Point2& start, const Point2& end) : mStart(start), mEnd(end) {}
-  virtual float GetLength();
-  Point2 mStart;  // +0x4
-  Point2 mEnd;    // +0xc
-};
-class cPathSegmentList {
- public:
-  cPathSegmentList();
-  ~cPathSegmentList();
-  void AddArc(const Point2& center, float sweep, const Point2& start, float radius);
-  void AddLine(const Point2& start, const Point2& end);
-
-  eastl::sp_vector<cPathSegment*> mSegments;  // +0x0
-  float mLength;                              // +0x14
-};
 // ---- items of slice s005d53e0 end
 
 inline hkVector4& Column(hkRotation& rotation, int i) { return (&rotation.m_col0)[i]; }
@@ -2435,175 +2293,6 @@ void SP::s005b_df70_Spine::CalcVertebraPhysicsBoundingBox(float scale, unsigned 
   LocalVec3(c.x + offset, c.y + offset, c.z + offset).store(out + 3);
 }
 
-
-// Finds where the line from `start` along `direction` leaves the outline of the vertebra circles: the first circle,
-// from the front or the back of the list, whose exit point on that side lies inside no other circle.
-// @ 0x005ce7b0
-namespace SP {
-int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, Vector2* points);  // 0x005d5630
-__declspec(noinline) bool FindBestPoint(eastl::sp_vector<cPathShape>& circles, const Vector2& direction, const cPathShape& start,
-                   bool fromFront, Vector2& outPoint, int& outId)
-{
-  for (unsigned int i = 0; i < circles.size(); ++i) {
-    unsigned int index = fromFront ? i : circles.size() - i - 1;
-    cPathShape& circle = circles[index];
-    Vector2 hits[2];
-    if (CircleLineIntersection(start.mCircle.mCenter, start.mCircle.mCenter + direction, circle.mCircle.mCenter,
-                               circle.mCircle.mRadius, hits) == 2) {
-      Vector2 point;
-      if (Dot(direction, hits[0] - circle.mCircle.mCenter) > 0.0f)
-        point = hits[0];
-      else
-        point = hits[1];
-
-      bool isOutside = true;
-      for (unsigned int j = 0; j < circles.size(); ++j) {
-        if (index != j) {
-          Vector2 offset(point - circles[j].mCircle.mCenter);
-          if (Length(offset) < circles[j].mCircle.mRadius - 1.5258789e-05f) {
-            isOutside = false;
-            break;
-          }
-        }
-      }
-      if (isOutside) {
-        outPoint = point;
-        outId = circle.mType;
-        return true;
-      }
-    }
-  }
-  return false;
-}
-}  // namespace SP
-
-// @ 0x005ce9b0
-int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px, float py, unsigned flag)
-{
-  SP::Circle* cur = v->begin + idx;
-  SP::Vec2 pt;
-  pt.x = px;
-  pt.y = py;
-  uint32_t id = cur->id;
-  SP::Hit* hit;
-  float ang = cur->FindHit(&pt, flag, &hit);
-  int kind = hit->kind;
-  for (;;) {
-    if (kind == 2) {
-      SP::Vec2 c;
-      c.x = cur->x;
-      c.y = cur->y;
-      out->Arc(&c, cur->r, &pt, ang);
-      return 1;
-    }
-    SP::Circle* next = 0;
-    if (kind == 0) {
-      next = hit->a;
-      if (next->id == id) next = hit->b;
-      SP::Vec2 c;
-      c.x = cur->x;
-      c.y = cur->y;
-      out->Arc(&c, cur->r, &pt, ang);
-      pt.x = hit->x;
-      pt.y = hit->y;
-    } else if (kind == 1) {
-      uint32_t j = hit->b->id;
-      SP::Circle* c2 = v->begin + j;
-      float dx, dy;
-      do {
-        next = c2;
-        if (j >= (uint32_t)(v->end - v->begin)) return 0;
-        dx = next->x - cur->x;
-        dy = next->y - cur->y;
-        float dist2 = dx * dx + dy * dy;
-        ++j;
-        c2 = next + 1;
-        if (!(cur->r > sqrtf(dist2))) break;
-      } while (true);
-      float r2 = next->r;
-      float r1 = cur->r;
-      float dist = sqrtf(dx * dx + dy * dy);
-      float a = acosf(fabsf(r2 - r1) / dist);
-      if (r1 < r2) a = 3.14159265f - a;
-      if ((char)flag == 0) a = -a;
-      float cs = cosf(a), sn = sinf(a);
-      float ry = dx * sn + dy * cs;
-      float rx = dx * cs - dy * sn;
-      float inv = 1.0f / sqrtf(ry * ry + rx * rx + 1e-8f);
-      rx = inv * rx;
-      ry = inv * ry;
-      SP::Vec2 q, q2;
-      q.x = cur->x + rx * r1;
-      q.y = cur->y + ry * r1;
-      q2.x = next->x + rx * next->r;
-      q2.y = next->y + ry * next->r;
-      float ex = pt.x - cur->x, ey = pt.y - cur->y;
-      float inv2 = 1.0f / sqrtf(ex * ex + ey * ey + 1e-8f);
-      float nx = inv2 * ex, ny = inv2 * ey;
-      SP::Vec2 cc;
-      cc.x = cur->x;
-      cc.y = cur->y;
-      char c = CrossSideCcw(&cc.x, &pt.x, &q.x);
-      if ((char)flag == 0) c = (c == 0);
-      if (c) {
-        float a2 = acosf(nx * rx + ny * ry);
-        if ((char)flag == 0) a2 = -a2;
-        SP::Vec2 c3;
-        c3.x = cur->x;
-        c3.y = cur->y;
-        out->Arc(&c3, cur->r, &pt, a2);
-      } else {
-        q.x = pt.x;
-        q.y = pt.y;
-      }
-      float bx = q2.x - q.x, by = q2.y - q.y;
-      float best = sqrtf(bx * bx + by * by);
-      SP::Vec2 bp = q2;
-      for (uint32_t k = 0; k < (uint32_t)(v->end - v->begin); ++k) {
-        if (k != cur->id) {
-          SP::Circle* o = v->begin + k;
-          SP::Vector3_s00b43d50 oc;
-          oc.x = o->x;
-          oc.y = o->y;
-          oc.z = o->r;
-          float res[4];
-          if (FUN_005d5630(q, q2, oc, res) == 2) {
-            float vx = res[0] - q.x, vy = res[1] - q.y;
-            if (vy * by + vx * bx > -1.5258789e-05f) {
-              float l = sqrtf(vx * vx + vy * vy);
-              if (l > 1.5258789e-05f && best > l) {
-                bp.x = res[0];
-                bp.y = res[1];
-                best = l;
-                next = o;
-              }
-            }
-            vx = res[2] - q.x;
-            vy = res[3] - q.y;
-            if (vy * by + vx * bx > -1.5258789e-05f) {
-              float l = sqrtf(vx * vx + vy * vy);
-              if (l > 1.5258789e-05f && best > l) {
-                bp.x = res[2];
-                bp.y = res[3];
-                best = l;
-                next = o;
-              }
-            }
-          }
-        }
-      }
-      out->Join(&q, &bp);
-      pt = bp;
-    } else {
-      // kind other than 0/1/2: nothing emitted, fall through to the loop guard
-    }
-    if ((int)(out->end - out->begin) > (int)(v->end - v->begin) * 4) return 0;
-    cur = next;
-    id = cur->id;
-    ang = cur->FindHit(&pt, flag, &hit);
-    kind = hit->kind;
-  }
-}
 
 // SP::ClosestPointOnLine with the address of its return value spelled out, which is how it is called.
 typedef void (*ClosestPointInto)(SP::Vec2* out, const SP::Vec2* point, const SP::Vec2* lineStart, const SP::Vec2* lineEnd);
@@ -4581,128 +4270,6 @@ void CircleVec::DoInsertValue(Circle* position, const Circle& value)
   }
 }
 }  // namespace SPB
-
-// @ 0x005d4970
-static __forceinline const Vector2& Center_005d4970(const SPB::Circle& c)
-{
-  return reinterpret_cast<const Vector2&>(c.x);
-}
-
-static __forceinline bool CircleContains_005d4970(const SPB::Circle& c, const Vector2& p)
-{
-  Vector2 offset(Center_005d4970(c) - p);
-  const float distance = Length(offset);
-  const float reach = c.r + 1.5258789e-05f;
-  return reach > distance;
-}
-
-bool SPB::SpineHandle_s005d_4630::FUN_005d4970()
-{
-  SPB::CircleVec circles;
-  {
-    int i = 0;
-    for (SPB::SpineNode* n = n1; n; n = SPB::NextNode(n), ++i)
-    {
-      const SPB::Circle circle(i, n);
-      circles.push_back(circle);
-    }
-  }
-  unsigned count = (unsigned)circles.size();
-  if (count) {
-    unsigned k = 1;
-    SPB::Circle* a = circles.mpBegin;
-    unsigned rem = count;
-    do {
-      if (k < count) {
-        SPB::Circle* q = a + 1;
-        unsigned m = count - k;
-        do {
-          a->FUN_005d5be0(q);
-          ++q;
-        } while (--m);
-      }
-      unsigned m = count - 1;
-      if (m) {
-        SPB::Circle* q = circles.mpBegin + 1;
-        do {
-          RwVector2 p1;
-          p1.x = q->x;
-          p1.y = q->y;
-          RwVector2 p0;
-          p0.x = q[-1].x;
-          p0.y = q[-1].y;
-          a->FUN_005d5cf0(&p0, &p1, q);
-          ++q;
-        } while (--m);
-      }
-      ++k;
-      ++a;
-    } while (--rem);
-  }
-  Vector2 hitB;
-  uint32_t idxB;
-  {
-    RwVector2 dirEnd;
-    float x = n2->m70 * SPB::gDirY;
-    x += n2->m7c * SPB::gDirZ;
-    x += n2->m64 * SPB::gDirX;
-    float y = n2->m74 * SPB::gDirY;
-    y += n2->m80 * SPB::gDirZ;
-    y += n2->m68 * SPB::gDirX;
-    dirEnd.x = x;
-    dirEnd.y = y;
-    if (!SPB::FindEnd(&circles, &dirEnd, circles.mpBegin + count - 1, 0, (RwVector2*)&hitB, &idxB))
-      return false;
-  }
-  circles.mpBegin[idxB].FUN_005d5b60((RwVector2*)&hitB, 2, 0);
-
-  Vector2 hitA;
-  uint32_t idxA;
-  {
-    const float negX = -SPB::gDirX, negY = -SPB::gDirY, negZ = -SPB::gDirZ;
-    float x = n1->m64 * negX;
-    x += n1->m70 * negY;
-    x += n1->m7c * negZ;
-    float y = n1->m68 * negX;
-    y += n1->m74 * negY;
-    y += n1->m80 * negZ;
-    RwVector2 dirStart;
-    dirStart.x = x;
-    dirStart.y = y;
-    if (!SPB::FindEnd(&circles, &dirStart, circles.mpBegin, 1, (RwVector2*)&hitA, &idxA))
-      return false;
-  }
-
-  const SPB::Circle* pc = circles.mpBegin;
-  for (unsigned j = 0; j < count; ++j, ++pc) {
-    const SPB::Circle& c = *pc;
-    if (c.id != idxA && CircleContains_005d4970(c, hitA))
-      return false;
-    if (c.id != idxB && CircleContains_005d4970(c, hitB))
-      return false;
-  }
-
-  delete c1;
-  c1 = new ("Editor", 0, 0, 0, 0) SPB::PathObj();
-  bool ok = true;
-  ok &= WalkBelt(c1, &circles, idxA, hitA, 1);
-  delete c2;
-  c2 = new ("Editor", 0, 0, 0, 0) SPB::PathObj();
-  ok &= WalkBelt(c2, &circles, idxA, hitA, 0);
-  if (ok) {
-    for (SPB::SpineNode* n = n1; n; n = SPB::NextNode(n)) {
-      uint32_t* r = NearestParam((RwVector2*)&hitA, n);
-      n->param0 = r[0];
-      n->param1 = r[1];
-    }
-  } else {
-    delete c1;
-    c1 = 0;
-    delete c2;
-    c2 = 0;
-  }
-  return ok;
-}
 
 // @ 0x005d4fe0
 float __fastcall AbsAngleTimes(void* p)

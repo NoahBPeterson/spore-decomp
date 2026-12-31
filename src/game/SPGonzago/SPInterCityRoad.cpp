@@ -797,7 +797,7 @@ extern "C" void FUN_00bca960();                                                 
 void NoOp(void);
 void* Info_AddOffset(SP::cDataSerializerGeneric*);
 extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
-namespace Simulator { bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*); }
+namespace Simulator { bool ReadCityPtr(ISerializerReadStream*, void*); }
 
 typedef bool (__cdecl *VectorWriteFn)(ContainerWriter::Writer*, const char*,
     const ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Vector3Type> >::Vector*);
@@ -809,7 +809,7 @@ void FUN_0133a0f0()
       a.mpStaticFieldName = (char*)"mpCity1"; a.mId = 0x0418d5cc;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
       a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::Read_00ae9e00_s01357f40;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadCityPtr;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960;
       a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))NoOp;
       a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
@@ -821,7 +821,7 @@ void FUN_0133a0f0()
       a.mpStaticFieldName = (char*)"mpCity2"; a.mId = 0x0418d5cd;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
       a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::Read_00ae9e00_s01357f40;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadCityPtr;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960_1;
       a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))NoOp;
       a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;

@@ -4139,196 +4139,130 @@ void hkSweptTransformUtil::lerp2Ha(const hkSweptTransform& s, float t0, float t1
     hkSweptLerp2Ha::Lerp2Swept(s, ((t0 - s.m_centerOfMass0.f[3]) + t1) * s.m_centerOfMass1.f[3], out);
 }
 
+namespace hkSweptMotionState
+{
+typedef __declspec(align(16)) hkVector4 AlignedVector4;
+__forceinline float hkMax2f(float a, float b)
+{
+    return a > b ? a : b;
+}
+__forceinline void copy4(hkVector4& v, const hkVector4& a)
+{
+    v.x = a.x;
+    v.y = a.y;
+    v.z = a.z;
+    v.w = a.w;
+}
+__forceinline void setSub4(hkVector4& v, const hkVector4& a, const hkVector4& b)
+{
+    v.x = a.x - b.x;
+    v.y = a.y - b.y;
+    v.z = a.z - b.z;
+    v.w = a.w - b.w;
+}
+__forceinline void mul4(hkVector4& v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    v.w *= s;
+}
+__forceinline float lengthSquared4(const hkVector4& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w;
+}
+__forceinline float lengthInverse4(const hkVector4& v)
+{
+    const float l2 = lengthSquared4(v);
+    return l2 != 0.0f ? 1.0f / sqrtf(l2) : 0.0f;
+}
+__forceinline void setInterpolate4(hkVector4& v, const hkVector4& a, const hkVector4& b, float t)
+{
+    const float s = 1.0f - t;
+    v(0) = s * a(0) + t * b(0);
+    v(1) = s * a(1) + t * b(1);
+    v(2) = s * a(2) + t * b(2);
+    v(3) = s * a(3) + t * b(3);
+}
+__forceinline void setRotatedDir(hkVector4& d, const hkRotation_s01209f50& r, const hkVector4& v)
+{
+    const float x = v.x;
+    const float y = v.y;
+    const float z = v.z;
+    d.x = r.f[0] * x + r.f[4] * y + r.f[8] * z;
+    d.y = r.f[1] * x + r.f[5] * y + r.f[9] * z;
+    d.z = r.f[2] * x + r.f[6] * y + r.f[10] * z;
+    d.w = 0.0f;
+}
+__forceinline void setScaled(hkVector4& v, float x, float y, float z, float w, float s)
+{
+    float* const o = &v.x;
+    o[0] = x * s;
+    v.y = y * s;
+    o[2] = z * s;
+    v.w = w * s;
+}
+__forceinline void interpolateRotation(const hkVector4& r0, const hkVector4& r1, float t, hkVector4& out)
+{
+    AlignedVector4 q0 = r0;
+    AlignedVector4 q1 = r1;
+    float r = 0.0f;
+    const float x = q1(0) + q0(0);
+    const float y = q0(1) + q1(1);
+    const float z = q0(2) + q1(2);
+    const float w = q0(3) + q1(3);
+    const float len2 = x * x + y * y + z * z + w * w;
+    const float estimate = 0.75f - 0.125f * len2;
+    r = (1.5f - (((estimate * estimate) * len2) * 0.5f)) * estimate;
+    setScaled(out, x, y, z, w, r);
+    if (t < 0.5f)
+        setInterpolate4(out, q0, out, t + t);
+    else
+        setInterpolate4(out, out, q1, t + t - 1.0f);
+    const float inverse = lengthInverse4(out);
+    mul4(out, inverse);
+}
+__forceinline void calcTransform(const hkSweptTransform& s, const hkQuaternionOps& rotation, hkTransform_s01209f50& transform)
+{
+    transform.m_rotation.set(rotation);
+    AlignedVector4 shift;
+    setRotatedDir(shift, transform.m_rotation, (const hkVector4&)s.m_translation);
+    setSub4((hkVector4&)transform.m_translation, (const hkVector4&)s.m_centerOfMass1, shift);
+}
+}
+
 // @ 0x0120a260
 void hkSweptTransformUtil::backStepMotionState(float time, hkMotionState& ms)
 {
     hkSweptTransform& s = ms.m_swept;
-    float t = (time - s.m_centerOfMass0.f[3]) * s.m_centerOfMass1.f[3];
-    if (t <= 1.1920929e-07f)
-        t = 1.1920929e-07f;
-
-    float x0 = s.m_rotation0.f[0];
-    float y0 = s.m_rotation0.f[1];
-    float z0 = s.m_rotation0.f[2];
-    float w0 = s.m_rotation0.f[3];
-    float x1 = s.m_rotation1.f[0];
-    float y1 = s.m_rotation1.f[1];
-    float z1 = s.m_rotation1.f[2];
-    float w1 = s.m_rotation1.f[3];
-    float invdt = s.m_centerOfMass1.f[3];
-
-    float sx = x1 + x0;
-    float sy = y1 + y0;
-    float sz = z1 + z0;
-    float sw = w1 + w0;
-    float mag = sy * sy + (sx * sx + (sz * sz + sw * sw));
-    float corr = 0.75f - mag * 0.125f;
-    corr = (1.5f - ((corr * corr) * mag) * 0.5f) * corr;
-
-    s.m_rotation1.f[0] = sx * corr;
-    s.m_rotation1.f[1] = sy * corr;
-    s.m_rotation1.f[2] = sz * corr;
-    s.m_rotation1.f[3] = sw * corr;
-
-    float a = t + t;
-    float v, wsrc;
-    if (0.5f <= t) {
-        float u = a - 1.0f;
-        v = 1.0f - u;
-        s.m_rotation1.f[0] = u * x1 + v * s.m_rotation1.f[0];
-        s.m_rotation1.f[1] = v * s.m_rotation1.f[1] + y1 * u;
-        s.m_rotation1.f[2] = z1 * u + v * s.m_rotation1.f[2];
-        wsrc = w1;
-        v = v * s.m_rotation1.f[3];
-        s.m_rotation1.f[3] = wsrc * u + v;
-    } else {
-        v = 1.0f - a;
-        s.m_rotation1.f[0] = v * x0 + a * s.m_rotation1.f[0];
-        s.m_rotation1.f[1] = a * s.m_rotation1.f[1] + y0 * v;
-        s.m_rotation1.f[2] = z0 * v + a * s.m_rotation1.f[2];
-        wsrc = w0;
-        s.m_rotation1.f[3] = wsrc * (1.0f - a) + a * s.m_rotation1.f[3];
-    }
-
-    float len = s.m_rotation1.f[1] * s.m_rotation1.f[1] +
-        (s.m_rotation1.f[0] * s.m_rotation1.f[0] +
-         (s.m_rotation1.f[2] * s.m_rotation1.f[2] + s.m_rotation1.f[3] * s.m_rotation1.f[3]));
-    if (len == 0.0f)
-        len = 0.0f;
-    else
-        len = 1.0f / sqrtf(len);
-    s.m_rotation1.f[0] = len * s.m_rotation1.f[0];
-    s.m_rotation1.f[1] = len * s.m_rotation1.f[1];
-    s.m_rotation1.f[2] = len * s.m_rotation1.f[2];
-    s.m_rotation1.f[3] = len * s.m_rotation1.f[3];
-
-    float inv = 1.0f - t;
-    s.m_centerOfMass1.f[0] = t * s.m_centerOfMass1.f[0] + inv * s.m_centerOfMass0.f[0];
-    s.m_centerOfMass1.f[1] = t * s.m_centerOfMass1.f[1] + inv * s.m_centerOfMass0.f[1];
-    s.m_centerOfMass1.f[2] = t * s.m_centerOfMass1.f[2] + inv * s.m_centerOfMass0.f[2];
-    s.m_centerOfMass1.f[3] = inv * s.m_centerOfMass0.f[3] + t * s.m_centerOfMass1.f[3];
-    s.m_centerOfMass1.f[3] = invdt / t;
-
-    ms.m_linearVelocity.f[0] = t * ms.m_linearVelocity.f[0];
-    ms.m_linearVelocity.f[1] = t * ms.m_linearVelocity.f[1];
-    ms.m_linearVelocity.f[2] = t * ms.m_linearVelocity.f[2];
-    ms.m_linearVelocity.f[3] = t * ms.m_linearVelocity.f[3];
-
-    ms.m_transform.m_rotation.set(s.m_rotation1);
-
-    float tx = s.m_translation.f[0];
-    float ty = s.m_translation.f[1];
-    float tz = s.m_translation.f[2];
-    ms.m_transform.m_translation.f[0] = s.m_centerOfMass1.f[0] -
-        (tx * ms.m_transform.m_rotation.f[0] +
-         (ty * ms.m_transform.m_rotation.f[4] + tz * ms.m_transform.m_rotation.f[8]));
-    ms.m_transform.m_translation.f[1] = s.m_centerOfMass1.f[1] -
-        (tx * ms.m_transform.m_rotation.f[1] +
-         (ty * ms.m_transform.m_rotation.f[5] + tz * ms.m_transform.m_rotation.f[9]));
-    ms.m_transform.m_translation.f[2] = s.m_centerOfMass1.f[2] -
-        (tx * ms.m_transform.m_rotation.f[2] +
-         (ty * ms.m_transform.m_rotation.f[6] + tz * ms.m_transform.m_rotation.f[10]));
-    ms.m_transform.m_translation.f[3] = s.m_centerOfMass1.f[3];
+    const float t = hkSweptMotionState::hkMax2f((time - s.m_centerOfMass0.f[3]) * s.m_centerOfMass1.f[3], 1.1920929e-07f);
+    hkQuaternionOps& rotation = s.m_rotation1;
+    hkSweptMotionState::interpolateRotation((const hkVector4&)s.m_rotation0, (const hkVector4&)rotation, t, (hkVector4&)rotation);
+    const float invDeltaTime = s.m_centerOfMass1.f[3];
+    hkSweptMotionState::setInterpolate4((hkVector4&)s.m_centerOfMass1, (const hkVector4&)s.m_centerOfMass0, (const hkVector4&)s.m_centerOfMass1, t);
+    s.m_centerOfMass1.f[3] = invDeltaTime / t;
+    hkSweptMotionState::mul4((hkVector4&)ms.m_linearVelocity, t);
+    hkSweptMotionState::calcTransform(ms.m_swept, rotation, ms.m_transform);
 }
 
 // @ 0x0120a570
 void hkSweptTransformUtil::freezeMotionState(float time, hkMotionState& ms)
 {
     hkSweptTransform& s = ms.m_swept;
-    float t0 = s.m_centerOfMass0.f[3];
-    if (time <= t0)
-        time = t0;
-
-    float x0 = s.m_rotation0.f[0];
-    float y0 = s.m_rotation0.f[1];
-    float z0 = s.m_rotation0.f[2];
-    float w0 = s.m_rotation0.f[3];
-    float x1 = s.m_rotation1.f[0];
-    float y1 = s.m_rotation1.f[1];
-    float z1 = s.m_rotation1.f[2];
-    float w1 = s.m_rotation1.f[3];
-
-    float t = (time - s.m_centerOfMass0.f[3]) * s.m_centerOfMass1.f[3];
-
-    float sx = x1 + x0;
-    float sy = y1 + y0;
-    float sz = z1 + z0;
-    float sw = w1 + w0;
-    float mag = sy * sy + (sx * sx + (sz * sz + sw * sw));
-    float corr = 0.75f - mag * 0.125f;
-    corr = (1.5f - ((corr * corr) * mag) * 0.5f) * corr;
-
-    s.m_rotation1.f[0] = sx * corr;
-    s.m_rotation1.f[1] = sy * corr;
-    s.m_rotation1.f[2] = sz * corr;
-    s.m_rotation1.f[3] = sw * corr;
-
-    float a = t + t;
-    float v, wsrc;
-    if (0.5f <= t) {
-        float u = a - 1.0f;
-        v = 1.0f - u;
-        s.m_rotation1.f[0] = u * x1 + v * s.m_rotation1.f[0];
-        s.m_rotation1.f[1] = v * s.m_rotation1.f[1] + y1 * u;
-        s.m_rotation1.f[2] = z1 * u + v * s.m_rotation1.f[2];
-        wsrc = w1;
-        v = v * s.m_rotation1.f[3];
-        s.m_rotation1.f[3] = wsrc * u + v;
-    } else {
-        v = 1.0f - a;
-        s.m_rotation1.f[0] = v * x0 + a * s.m_rotation1.f[0];
-        s.m_rotation1.f[1] = a * s.m_rotation1.f[1] + y0 * v;
-        s.m_rotation1.f[2] = z0 * v + a * s.m_rotation1.f[2];
-        wsrc = w0;
-        v = a * s.m_rotation1.f[3];
-        s.m_rotation1.f[3] = wsrc * (1.0f - a) + a * 0.0f;
-    }
-
-    float len = s.m_rotation1.f[1] * s.m_rotation1.f[1] +
-        (s.m_rotation1.f[0] * s.m_rotation1.f[0] +
-         (s.m_rotation1.f[2] * s.m_rotation1.f[2] + s.m_rotation1.f[3] * s.m_rotation1.f[3]));
-    if (len == 0.0f)
-        len = 0.0f;
-    else
-        len = 1.0f / sqrtf(len);
-    s.m_rotation1.f[0] = len * s.m_rotation1.f[0];
-    s.m_rotation1.f[1] = len * s.m_rotation1.f[1];
-    s.m_rotation1.f[2] = len * s.m_rotation1.f[2];
-    s.m_rotation1.f[3] = len * s.m_rotation1.f[3];
-
-    s.m_rotation0.f[0] = s.m_rotation1.f[0];
-    s.m_rotation0.f[1] = s.m_rotation1.f[1];
-    s.m_rotation0.f[2] = s.m_rotation1.f[2];
-    s.m_rotation0.f[3] = s.m_rotation1.f[3];
-
-    float inv = 1.0f - t;
-    s.m_centerOfMass1.f[0] = inv * s.m_centerOfMass0.f[0] + t * s.m_centerOfMass1.f[0];
-    s.m_centerOfMass1.f[1] = inv * s.m_centerOfMass0.f[1] + t * s.m_centerOfMass1.f[1];
-    s.m_centerOfMass1.f[2] = inv * s.m_centerOfMass0.f[2] + t * s.m_centerOfMass1.f[2];
-    s.m_centerOfMass1.f[3] = inv * s.m_centerOfMass0.f[3] + t * s.m_centerOfMass1.f[3];
-
-    s.m_centerOfMass0.f[0] = s.m_centerOfMass1.f[0];
-    s.m_centerOfMass0.f[1] = s.m_centerOfMass1.f[1];
-    s.m_centerOfMass0.f[2] = s.m_centerOfMass1.f[2];
-    s.m_centerOfMass0.f[3] = time;
+    time = hkSweptMotionState::hkMax2f(time, s.m_centerOfMass0.f[3]);
+    const float t = (time - s.m_centerOfMass0.f[3]) * s.m_centerOfMass1.f[3];
+    hkQuaternionOps& rotation = s.m_rotation1;
+    hkSweptMotionState::interpolateRotation((const hkVector4&)s.m_rotation0, (const hkVector4&)rotation, t, (hkVector4&)rotation);
+    hkSweptMotionState::copy4((hkVector4&)s.m_rotation0, (const hkVector4&)s.m_rotation1);
+    hkVector4& com0 = (hkVector4&)s.m_centerOfMass0;
+    hkVector4& com1 = (hkVector4&)s.m_centerOfMass1;
+    hkSweptMotionState::setInterpolate4(com1, com0, com1, t);
+    hkSweptMotionState::copy4((hkVector4&)s.m_centerOfMass0, (const hkVector4&)s.m_centerOfMass1);
+    ((hkVector4&)s.m_centerOfMass0)(3) = time;
     s.m_centerOfMass1.f[3] = 0.0f;
-
-    ms.m_transform.m_rotation.set(s.m_rotation1);
-
-    float tx = s.m_translation.f[0];
-    float ty = s.m_translation.f[1];
-    float tz = s.m_translation.f[2];
-    ms.m_transform.m_translation.f[0] = s.m_centerOfMass0.f[0] -
-        (tx * ms.m_transform.m_rotation.f[0] +
-         (ty * ms.m_transform.m_rotation.f[4] + tz * ms.m_transform.m_rotation.f[8]));
-    ms.m_transform.m_translation.f[1] = s.m_centerOfMass0.f[1] -
-        (tx * ms.m_transform.m_rotation.f[1] +
-         (ty * ms.m_transform.m_rotation.f[5] + tz * ms.m_transform.m_rotation.f[9]));
-    ms.m_transform.m_translation.f[2] = s.m_centerOfMass0.f[2] -
-        (tx * ms.m_transform.m_rotation.f[2] +
-         (ty * ms.m_transform.m_rotation.f[6] + tz * ms.m_transform.m_rotation.f[10]));
-    ms.m_transform.m_translation.f[3] = s.m_centerOfMass0.f[3];
+    hkSweptMotionState::calcTransform(s, rotation, ms.m_transform);
 }
+
 
 static __forceinline void SetQuad(hkVector4_s01209f50& out, const hkVector4_s01209f50& in)
 {

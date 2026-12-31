@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?SetupSplat@cThumbnailManagerSplat@SPL@@QAEXHPBUcRenderTargetRectID@SP@@HHHHHHH00H@Z  007c1c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

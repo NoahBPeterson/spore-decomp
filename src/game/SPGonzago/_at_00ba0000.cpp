@@ -122,6 +122,7 @@ namespace SP {
     class cStarManager; class cPlanetModel; class cPlanetRecord; class cGameNounManager; class cTerraformingManager;
     cStarManager* StarManager(); cGameNounManager* NounManager();
     cTerraformingManager* TerraformingManager(); void* SpeciesRelationshipManager(); cPlanetRecord* GetActivePlanetRecord();
+    void* GetActivePlanet();
 }
 extern "C" void* Pollinator_0067cb30() throw(...);
 extern "C" void* IDGenerator_0067de60() throw(...);
@@ -515,11 +516,7 @@ class CivCounterMap { public: unsigned int& GetCounter(cCivilization* const& pKe
 struct TerraformingManager { int unlocked_count(int param); };                      // 0x00bbe470
 struct Key;
 struct cSPColorRGB_s00c3_2980;
-namespace n00bb9950 {
-struct String16;
-class cStarRecord { char mData[0xb0]; public: cStarRecord(); String16* EnsureName(); void SetFlags(unsigned int mask, bool on); bool HasVisitableObject(); };
-}
-namespace n00bbaa80 { struct StarRecordState { void SetStarterWorldID(unsigned int id, bool update); }; }
+namespace n00bb9950 { class cStarRecord { public: void SetFlags(unsigned int mask, bool on); }; }   // 0x00bb9b00
 namespace SP {
 struct Vec3;
 class cNearNoun { public: const Vec3* GetPosition(); void SetEnabled(); };          // 0x00c6acc0, 0x00c6ad30
@@ -1555,7 +1552,6 @@ static inline int RecKey(int* rec) { return *(int*)((char*)rec + 0x28); }
 extern const char gSimulatorName[];                                      // 0x013f09b4  "Simulator"
 extern const char gAllocatorFile[];                                      // 0x013ebb38  EASTL/allocator.h
 typedef unsigned short wchar_t16;
-extern const wchar_t16 gEmptyString16[];                                // 0x01667bac
 uint8_t gbTypeCheckEnabled = 0;                                       // 0x015d8b58
 extern const wchar_t16 gDbReadInitiated[];                               // 0x0145fc38  L"dbreadinitiated"
 extern const wchar_t16 gDbReadCompleted[];                               // 0x0145fc18  L"dbreadcompleted"
@@ -4516,7 +4512,12 @@ char* GoalVec::FindOrAdd(uint* key)
 
 namespace SP { struct cAchievementsController { void AutoTest(unsigned int id, int n); }; }
 namespace SP { namespace Pollen { class IAuthManager; IAuthManager* AuthManager(); } }
-struct PlanetCls { char SetSpeciesAsScanned(void* key); };
+struct ComCtxRef;
+struct PlanetCls {
+    char mPad000[0x13c];
+    ComCtxRef* mPData;   // active planet record, as in SPPlanet.cpp
+    char SetSpeciesAsScanned(void* key);
+};
 struct MgrCard { void Add(void** out, int p); };
 struct HashInsertResult;
 struct UIntHashTable { HashInsertResult* DoInsertValue(HashInsertResult* pResult, const unsigned int* pKey, bool); };
@@ -4580,7 +4581,7 @@ struct S10_00ba4f30 {
 // @ 0x00ba4f30
 extern "C" bool __stdcall FUN_00ba4f30(int arg1)
 {
-    int r1 = (int)SP::GetActivePlanetRecord();
+    PlanetCls* planet = static_cast<PlanetCls*>(SP::GetActivePlanet());
     S1_00ba4f30* obj1 = (S1_00ba4f30*)arg1;
     if (obj1 != 0) {
         COps_s00c0_4590* obj2 = (COps_s00c0_4590*)obj1->v3(-805081592);
@@ -4589,16 +4590,16 @@ extern "C" bool __stdcall FUN_00ba4f30(int arg1)
             if (obj3 != 0) {
                 S7_00ba4f30* obj4 = obj3->f_160;
                 if (obj4 != 0) {
-                    *&obj4->f_124 |= 1;
+                    obj4->f_124 |= 1;
                 }
             }
         }
     }
-    if (!((PlanetCls*)r1)->SetSpeciesAsScanned((S3_00ba4f30*)::FUN_00c0bc00(obj1))) {
+    if (!planet->SetSpeciesAsScanned(::FUN_00c0bc00(obj1))) {
         if ((int)SP::GetCurrentGameMode() != (int)&g_1654c10) {
             S8_00ba4f30* obj5 = &obj1->f_c0;
             *(unsigned char*)&arg1 = obj5->v22();
-            int r2 = (int)((cStarRecordRef_s00ce_6950*)*(int*)((char*)r1 + 0x13c))->GetCommContext();
+            int r2 = (int)reinterpret_cast<cStarRecordRef_s00ce_6950*>(planet->mPData)->GetCommContext();
             int r3 = (int)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
             int r4 = (int)((GoalVec*)(r3 + 4544))->FindOrAdd((uint*)&r2);
             S1_00ba4f30* obj6 = obj1;
@@ -5876,20 +5877,20 @@ OrbitRange_ba68f0 FUN_00ba68f0(int mode, int kind, float scale)
     return range;
 }
 
-extern float g_13ef54c;               // 0x13ef54c
 __forceinline void StarManager() { SP::StarManager(); }  // 0x00b3d2a0
-extern "C" unsigned char g_013ef54c[];
-extern "C" unsigned char g_0156c638[];
-struct C_005c65e0_s00ba6bb0 { int FUN_005c65e0(); };
+} // namespace ba6750
+
+extern const float g_13ef54c;
+long double FUN_010434c0(float*, float*);  // SPSpaceUtilities.cpp
+
+namespace ba6750 {
+struct C_005c65e0_s00ba6bb0 { float* FUN_005c65e0(); };
 struct C_00bb9ae0_s00ba6bb0 { int FUN_00bb9ae0(); };
 struct C_00bb9c60_s00ba6bb0 { int FUN_00bb9c60(); };
 // @ 0x00ba6bb0
 bool FUN_00ba6bb0(float* pos, GameObj* obj, unsigned* crit, float* out)
 {
     int t1029, t1030, t1035, t1036;
-    float t1039, t1042, t1043;
-    float v_l4;
-    float v_l8;
     bool t1061;
     if (((int)(*(int*)(char*)crit & ((int)((1) << (((int)(((int)((::C_00801920*)obj)->Get()) & 31))))))) != 0) {
         if (((int)(*(int*)((char*)crit + 4) & ((int)((1) << (((int)(((int)((C_00bb9ae0_s00ba6bb0*)obj)->FUN_00bb9ae0()) & 31))))))) != 0) {
@@ -5904,25 +5905,19 @@ bool FUN_00ba6bb0(float* pos, GameObj* obj, unsigned* crit, float* out)
                     return t1061;
                 }
             }
-            if (!(((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)((char*)crit + 8)))) >> 1))) & (unsigned char)1)) != (unsigned char)0 && (t1029 = (int)obj, t1030 = (int)((n00bb9950::cStarRecord*)t1029)->HasVisitableObject(), (unsigned char)t1030 == (unsigned char)0))) {
+            if (!(((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)((char*)crit + 8)))) >> 1))) & (unsigned char)1)) != (unsigned char)0 && (t1029 = (int)obj, t1030 = (int)((SP::cStarRecord*)t1029)->HasRare(), (unsigned char)t1030 == (unsigned char)0))) {
                 if (!(((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)((char*)crit + 8)))) >> 2))) & (unsigned char)1)) != (unsigned char)0 && (t1035 = (int)obj, t1036 = (int)((cStarRecord_s00bb_9af0*)t1035)->TestFlag(131072), (unsigned char)t1036 == (unsigned char)0))) {
-                    t1039 = *(float*)((char*)crit + 12);
-                    if (t1039 >= (float)0) {
-                        t1042 = t1039 * t1039;
-                    } else {
-                        t1042 = -1.0f;
-                    }
-                    t1043 = *(float*)((char*)crit + 16);
-                    if (!(t1043 > (float)0)) {
-                        t1043 = *(float*)g_0156c638 * *(float*)g_013ef54c;
-                    }
-                    v_l4 = t1043 * t1043;
-                    v_l8 = (float)((float(__cdecl*)(...))&FUN_010434c0)((unsigned int)((int)((C_005c65e0_s00ba6bb0*)(int)obj)->FUN_005c65e0()), pos);
-                    if ((int)out != 0) {
-                        *(float*)(char*)out = v_l8;
-                    }
-                    if (!(t1042 >= v_l8)) {
-                        if (!(v_l8 >= v_l4)) {
+                    const float minDistance = *reinterpret_cast<float*>(&crit[3]);
+                    const float minSquared = minDistance >= 0.0f ? minDistance * minDistance : -1.0f;
+                    float maxDistance = *reinterpret_cast<float*>(&crit[4]);
+                    if (!(maxDistance > 0.0f))
+                        maxDistance = g_13ef54c * g_156c638;
+                    const float maxSquared = maxDistance * maxDistance;
+                    const float distanceSquared = ::FUN_010434c0(reinterpret_cast<C_005c65e0_s00ba6bb0*>(obj)->FUN_005c65e0(), pos);
+                    if (out)
+                        *out = distanceSquared;
+                    if (!(minSquared >= distanceSquared)) {
+                        if (!(distanceSquared >= maxSquared)) {
                             return true;
                         }
                     }
@@ -8911,7 +8906,7 @@ public:
     int GetType() { return ((C_00801920*)this)->Get(); }
     void SetCitizenSpeciesKey(const ResourceKey_bae6f0& key) { ((MC_s00bb_9b90*)this)->f_00bb9b90((const V3_&)key); }
     void ResetFlags() { ((PAggC_s00a1_6a30*)this)->SetMessageServer(0); }
-    void SetStarterWorldID(unsigned int id, bool update) { ((n00bbaa80::StarRecordState*)this)->SetStarterWorldID(id, update); }
+    void SetStarterWorldID(unsigned int id, bool update) { ((SP::cStarRecord*)this)->SetStarterWorldID(id, update); }
     void SetEmpireID(int id) { ((PAggC_s00a1_6a90*)this)->SetMethod(id); }
     void SetFlag8(bool on) { ((PlanetNameHolder_s00bb_9c10*)this)->FUN_00bb9c10(on); }
     void SetPosition(const cSPVector3& position);     // 0x00bb9ab0
@@ -8953,7 +8948,7 @@ struct StarTool_e6f0 {
 // @ 0x00bae6f0
 void StarTool_e6f0::Build()
 {
-    mStar = (StarRecord_bae6f0*)new("Simulator/cStarRecord", 0, 0, 0, 0) n00bb9950::cStarRecord();
+    mStar = (StarRecord_bae6f0*)new("Simulator/cStarRecord", 0, 0, 0, 0) SP::cStarRecord();
     mStar->SetType(SP::kTypeBlueGiant);
     mStar->SetCitizenSpeciesKey(ResourceKey_bae6f0());
     mStar->mName = WideText(SP::cString(0x2db6dad3, 0x3f5a0b0, 0).c_str());

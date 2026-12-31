@@ -9,11 +9,8 @@
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/SharedPointer.h"
-#include "EA/Allocator/ZoneObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" unsigned __cdecl strlen(const char*);
-extern "C" unsigned __cdecl wcslen(const wchar_t*);
 extern void* g_vtbl_bg;        // 0x0143eb74 (BackgroundLoading vtable, +0)
 extern void* g_vtbl_bg2;       // 0x0143eb70 (BackgroundLoading vtable, +4)
 extern void* g_vtbl_gfar;      // 0x013f3a68 (base vtable)
@@ -21,14 +18,11 @@ extern void* g_vtbl_gfar_b;    // 0x0143eb78 (MemoryStreamOps vtable)
 #include <intrin.h>
 #include "sse_helpers.h"
 #include <new>
-extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* const kRefCountBaseVtbl[];
 extern "C" void* const g_vtblBackgroundLoading[];
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
-#pragma intrinsic(strlen)
-#pragma intrinsic(wcslen)
 
 // ---- items of slice s0093b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -115,8 +109,12 @@ public:
     bool WriteBuffer(const void* pData, size_type nSize);  // 0x0093c150 (EA::IO::MemoryStream::WriteBuffer)
     int  ReadBuffer(void* pData, size_type nSize);  // 0x0093bbf0 (EA::IO::MemoryStream::ReadBuffer)
     bool SetSizeEx(size_type size);  // 0x0093c130 (EA::IO::MemoryStream::SetSizeEx)
-    virtual bool SetSize(size_type size);  // 0x0093c370 (EA::IO::MemoryStream::SetSize)
-    virtual bool SetPosition(int distance, int type);  // 0x0093c0c0 (EA::IO::MemoryStream::SetPosition)
+    virtual bool SetSize(size_type size) {
+        return reinterpret_cast<MemoryStream*>(this)->MemoryStream::SetSize(size);
+    }
+    virtual bool SetPosition(int distance, int type) {
+        return reinterpret_cast<MemoryStream*>(this)->MemoryStream::SetPosition(distance, static_cast<PositionType>(type));
+    }
     virtual int  Write(const void* pData, size_t nSize) = 0;
 
     SharedPointer_s0093_b9e0* mpSharedPointer;  // +04
@@ -167,6 +165,8 @@ void* g_vtbl_bg = 0;           // stand-in storage: the real vtable lives in ano
 extern void* g_vtbl_gfar;      // 0x013f3a68 (base vtable)
 extern void* g_vtbl_gfar_b;    // 0x0143eb78 (MemoryStreamOps vtable)
 // ---- items of slice s0093b9e0 end
+
+static inline EA::IO::MemoryStream_s0093_b9e0& StreamStorage(EA::IO::MemoryStream&);
 
 // @ 0x0093bc40
 namespace EA { namespace IO {
@@ -241,12 +241,12 @@ void* EA::IO::SharedPointer_s0093_b9e0::Destroy(unsigned char flags)
     return this;
 }
 
+inline EA::IO::IStream::~IStream() {}
+
 // @ 0x0093bde0
-void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self)
+EA::IO::MemoryStream::~MemoryStream()
 {
-    self->mpVtbl = (void*)&g_vtbl_gfar_b;
-    EA::IO::SharedRelease(self->mpData);
-    self->mpVtbl = (void*)&g_vtbl_gfar;
+    SharedRelease(reinterpret_cast<SharedPointer_s0093_b9e0*>(mpSharedPointer));
 }
 
 struct StreamAllocator_0093be30 {
@@ -377,42 +377,40 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Grow(size_type nSize)
 }
 
 // @ 0x0093c0c0
-bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetPosition(int distance, int type)
+bool EA::IO::MemoryStream::SetPosition(long distance, PositionType type)
 {
-    int t1011;
-    int t1000 = (int)type;
-    int t1005 = mnPosition;
-    int t1007 = t1005;
-    switch ((unsigned int)(t1000)) {
-      case 2:
-        t1000 = mnSize;
-        t1011 = t1000 + (int)distance;
-        mnPosition = t1011;
+    const size_type previous = mnPosition;
+    switch (type) {
+    case kPositionTypeEnd:
+        mnPosition = mnSize + distance;
         break;
-      case 1:
-        t1000 = (int)distance;
-        mnPosition = (t1005 + t1000);
+    case kPositionTypeCurrent:
+        mnPosition += distance;
         break;
-      case 0:
-        t1011 = (int)distance;
-        mnPosition = t1011;
+    case kPositionTypeBegin:
+        mnPosition = distance;
+        break;
     }
-    int t1014 = mnPosition;
-    t1005 = mnSize;
-    if ((unsigned int)t1014 > t1005) {
-        if (mbResizeEnabled != 0) {
-            t1011 = (int)this;
-            *(bool*)&t1014 = (bool)((EA::IO::MemoryStream_s0093_b9e0*)t1011)->Grow((unsigned int)t1014);
-            if ((unsigned char)t1014 == (unsigned char)0) {
-                mnPosition = t1007;
-                return (bool)((unsigned char)t1014);
+
+    if (mnPosition > mnSize) {
+        if (mbResizeEnabled) {
+            const bool grown = StreamStorage(*this).Grow(mnPosition);
+            if (!grown) {
+                mnPosition = previous;
+                return grown;
             }
         } else {
-            mnPosition = t1005;
+            mnPosition = mnSize;
             return false;
         }
     }
     return true;
+}
+
+// The retail implementation exposes Grow and the lock byte after mbResizeEnabled.
+static inline EA::IO::MemoryStream_s0093_b9e0& StreamStorage(EA::IO::MemoryStream& stream)
+{
+    return reinterpret_cast<EA::IO::MemoryStream_s0093_b9e0&>(stream);
 }
 
 // @ 0x0093c130
@@ -513,9 +511,9 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Clear()
 }
 
 // @ 0x0093c370
-bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetSize(size_type size)
+bool EA::IO::MemoryStream::SetSize(size_type size)
 {
-    if (mbLocked)
+    if (StreamStorage(*this).mbLocked)
         return false;
     bool result = true;
     if (size != mnSize) {
@@ -525,7 +523,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetSize(size_type size)
                 if (mnPosition > size)
                     mnPosition = size;
             } else {
-                result = Grow(size);
+                result = StreamStorage(*this).Grow(size);
                 if (result)
                     mnSize = size;
             }

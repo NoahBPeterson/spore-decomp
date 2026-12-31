@@ -32,6 +32,7 @@ extern "C" char g_156dba8[];
 extern "C" char g_156dbe4[];
 extern "C" char gInteractableSpatialSerializerList[];  // 0x0157a1f8
 
+#include "ObjectPointerWriter.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "write_container.h"
@@ -376,7 +377,7 @@ class cToolExtra {
     uint8_t pad00[0x104];
     float   mPlacement[3];                                      // +0x104, handed to slot 0x94 of the object this part belongs to
     void bcc650(int param);
-    struct cSpatial_s00bcece0* GetSpatial() { return (cSpatial_s00bcece0*)((char*)this - 0xec); }
+    struct Spatial* GetSpatial() { return (Spatial*)((char*)this - 0xec); }
 };
 // ---- items of slice s00bcc010 end
 
@@ -614,10 +615,9 @@ class ISerializerReadStream;
 class ISerializerWriteStream;
 bool ReadInt32(ISerializerReadStream*, void*);
 bool ReadTimer(ISerializerReadStream*, void*);
-bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*);
-bool Read_00bceb00_s01357f40(ISerializerReadStream*, void*);
+bool ReadCityPtr(ISerializerReadStream*, void*);
 bool ReadObjectPtr_02e71a5a(ISerializerReadStream*, void*);
-bool ReadObjectPtr_013f94d4(ISerializerReadStream*, void*);
+bool ReadCombatantPtr(ISerializerReadStream*, void*);
 bool WriteKey(ISerializerWriteStream*, void*);
 bool WriteTimer(ISerializerWriteStream*, void*);
 bool WriteObjectId_direct(ISerializerWriteStream*, void*);
@@ -632,7 +632,6 @@ bool WriteUint32Value(struct ISerializer*, const unsigned int*);
 void ReadStarRecordDeque(struct SaveReaderView_s00bd16d0*, struct StarDeque&);
 extern "C" bool FUN_00ac8750(void*, void*);
 extern "C" bool FUN_00ac8780(void*, void*);
-extern "C" bool FUN_00bca960(void*, void*);
 extern "C" bool ReadKey_00ae3430(void*, void*);
 extern "C" bool FUN_00ae3310_00ae3310(void*, void*);
 extern "C" bool WriteSingleItem(void*, void*);
@@ -967,8 +966,8 @@ struct Spatial {
     virtual void s60();
     virtual void s64();
     virtual const BBox& GetLocalExtents();        // 0x68
-    virtual void s6c();
-    virtual void s70();
+    virtual BBox GetBoundingBox();                 // 0x6c
+    virtual float GetBoundingRadius();              // 0x70
     virtual void s74();
     virtual void s78();
     virtual void s7c();
@@ -1632,7 +1631,7 @@ using SP::FunctionalMatch::Constraint2;
 // ---- items of slice s00bce740 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef signed int     i32;
 typedef float          f32;
-extern "C" u8  g_1466ee4;    // 0x01466ee4  allocation tag
+extern "C" const char g_01466ee4[];    // 0x01466ee4  allocation tag
 u8  gTurretVarDescs[0x2d0];   // 0x0156dc20  serializer descriptor
 extern "C" u8  g_13ec458;    // 0x013ec458  base vtable stored by the ctor
 extern "C" u8  g_1466c50;    // 0x01466c50  primary vtable of the new object
@@ -3096,7 +3095,7 @@ bool cTurret_s00bc_e740::Read(void* stream)
             (*(void***)&mLoco)[0x94 / 4])(&mLoco, mC4);
 
     m224 = 5;
-    NewLoco* loco = (NewLoco*)operator new[](0x24, (const char*)&g_1466ee4,
+    NewLoco* loco = (NewLoco*)operator new[](0x24, g_01466ee4,
                                          0, 0, 0, 0);
     if (loco) {
         *(void* volatile*)&loco->m08 = &g_13ec458;
@@ -3269,67 +3268,21 @@ Vector3* FUN_00bcec50()
     return &g_v756d760;
 }
 
+namespace port_00bd0510 {
+static inline cSPVector3 Scaled(const RwVector3& v, const float& s);
+static inline cSPVector3 Sum(const RwVector3& a, const RwVector3& b);
+}
+static __forceinline EffectsMgr* EffectsManagerView() { return (EffectsMgr*)::SP::EffectsManager(); }
+
 // ---- items of slice s00bcece0/s00bcece0.cpp begin (vehicle-like TakeHit wrapper)
 #define VPAD_BCECE0(n) virtual void vpad##n()
-struct Vec3_s00bcece0 {
-    float x, y, z;
-    Vec3_s00bcece0() {}
-    Vec3_s00bcece0(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vec3_s00bcece0(const Vec3_s00bcece0& o) : x(o.x), y(o.y), z(o.z) {}
-};
-struct RawVec3_s00bcece0 { float x, y, z; };
-struct Mat3_s00bcece0 { float m[9]; };
-struct BBox_s00bcece0 { float minx, miny, minz, maxx, maxy, maxz; };
-struct XformMsg_s00bcece0 {
-    uint16_t flags;
-    uint16_t count;
-    RawVec3_s00bcece0 pos;
-    float scale;                 // +0x10
-    uint32_t pad14[3];
-    Mat3_s00bcece0 rot;          // +0x20
-    XformMsg_s00bcece0();        // 00434040
-};
-struct cIVisualEffect_s00bcece0 {
-    VPAD_BCECE0(0);
-    virtual void Release();                                      // +0x04
-    virtual void Func8(int a);                                   // +0x08
-    VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
-    virtual void Apply(XformMsg_s00bcece0* m);                   // +0x18
-};
-template <class T> struct AutoRefCount_s00bcece0 {
-    T* mp;
-    AutoRefCount_s00bcece0() : mp(0) {}
-    ~AutoRefCount_s00bcece0() { if (mp) mp->Release(); }
-    T** AsPPTypeParam();   // 00a16f40
-};
-struct EffectsMgr_s00bcece0 {
-    VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
-    VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
-    virtual bool CreateEffect(uint32_t id, int a, cIVisualEffect_s00bcece0** out);   // +0x2c
-};
 struct SoundMgr_s00bcece0 {
     VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
     VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
     VPAD_BCECE0(11); VPAD_BCECE0(12); VPAD_BCECE0(13); VPAD_BCECE0(14); VPAD_BCECE0(15);
     VPAD_BCECE0(16); VPAD_BCECE0(17); VPAD_BCECE0(18); VPAD_BCECE0(19); VPAD_BCECE0(20);
     VPAD_BCECE0(21); VPAD_BCECE0(22); VPAD_BCECE0(23);
-    virtual void Play(uint32_t id, const Vec3_s00bcece0* pos, const Vec3_s00bcece0* dir);   // +0x60
-};
-struct cSpatial_s00bcece0 {
-    VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
-    VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
-    virtual Vec3_s00bcece0* GetPosition();                         // +0x2c
-    VPAD_BCECE0(12); VPAD_BCECE0(13); VPAD_BCECE0(14); VPAD_BCECE0(15); VPAD_BCECE0(16); VPAD_BCECE0(17);
-    virtual bool IsVisible();                                      // +0x48
-    VPAD_BCECE0(19); VPAD_BCECE0(20); VPAD_BCECE0(21); VPAD_BCECE0(22);
-    virtual Vec3_s00bcece0* GetFacing(Vec3_s00bcece0* out);        // +0x5c
-    VPAD_BCECE0(24); VPAD_BCECE0(25);
-    virtual BBox_s00bcece0* GetBounds();                           // +0x68
-    virtual BBox_s00bcece0* GetBoundsCopy(BBox_s00bcece0* out);    // +0x6c
-    virtual float GetRadius();                                     // +0x70
-    VPAD_BCECE0(29); VPAD_BCECE0(30); VPAD_BCECE0(31); VPAD_BCECE0(32); VPAD_BCECE0(33); VPAD_BCECE0(34);
-    VPAD_BCECE0(35); VPAD_BCECE0(36);
-    virtual void SetPlacement(const float* placement);             // +0x94
+    virtual void Play(uint32_t id, const RwVector3& pos, const RwVector3& dir);   // +0x60
 };
 struct FlagTarget_s00bcece0 { uint8_t pad[0x8e]; uint8_t mFlag8e; void SetFlag8e(); };   // 00bef880
 struct Parent_s00bcece0 {
@@ -3351,35 +3304,26 @@ struct HitSource_s00bcece0 {
     VPAD_BCECE0(21); VPAD_BCECE0(22);
     virtual void* Cast(uint32_t id);                               // +0x5c
 };
-struct Inventory_s00bcece0 { uint32_t pad[0x508 / 4]; };
 struct cSPTimer_s00bcece0 {
     bool IsRunning() { return ((SP::cSPTimer*)this)->IsRunning(); }                             // 00feba90
     unsigned long long GetElapsedTime() { return ((SP::cSPTimer*)this)->GetElapsedTime(); }     // 00bc3190
     void Restart() { ((SP::cSPTimer*)this)->Restart(); }                                        // 00bc3130
 };
-struct GameSim_s00bcece0 { void* GetPlayerInventory() { return ((SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); } void Func_ffd830(void* owner) { ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->FUN_00ffd830(owner); } }; // 00a1ad60 / 00ffd830
-struct RelMgr_s00bcece0 { float RecordFoughtEnemyEvent(int a, int b, unsigned int c, float d) { return ((SP::cRelationshipManager*)this)->RecordFoughtEnemyEvent(a, b, (SP::eRelationshipEvents)c, d); } };  // 00d06270
 struct Tuning_s00bcece0 { float Func_102a4a0(); };                  // 0102a4a0
+#define STANDIN_ONLY
+#define STANDIN_COMMUNITY_BUBBLE
+#include "SPGonzago/StandInCallees.h"
+#undef STANDIN_COMMUNITY_BUBBLE
+#undef STANDIN_ONLY
 struct Aggro_s00bcece0 {
     VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
     VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
     virtual bool IsDone();                                         // +0x2c
-    void Func_bdff50(const Vec3_s00bcece0* pos, float r, int who); // 00bdff50
     void Func_bd9e50();                                            // 00bd9e50
 };
-static __forceinline int GetCurrentGameMode_s00bcece0() { return SP::GetCurrentGameMode(); }  // 00b5b800
-static __forceinline int GetPlayerEmpireID_s00bcece0() { return SP::GetPlayerEmpireID(); }  // 01021090
-GameSim_s00bcece0* GetUFOSimulator_s00bcece0();                     // 00ffbe50
-static __forceinline EffectsMgr_s00bcece0* GetEffectsManager_s00bcece0() { return (EffectsMgr_s00bcece0*)SP::EffectsManager(); }  // 0067ddd0
-static __forceinline SoundMgr_s00bcece0* GetSoundMgr_s00bcece0() { return (SoundMgr_s00bcece0*)SP::GameViewManager(); }  // 00b3d240
-static __forceinline RelMgr_s00bcece0* GetRelationshipManager_s00bcece0() { return (RelMgr_s00bcece0*)SP::RelationshipManager(); }  // 00b3d2c0
-static __forceinline SP::cGameNounManager* GetNounManager_s00bcece0() { return SP::NounManager(); }  // 00b3d300
-static __forceinline Vec3_s00bcece0* normalized_safe_s00bcece0(Vec3_s00bcece0* out, const Vec3_s00bcece0* v) { return (Vec3_s00bcece0*)SP::normalized_safe((Vec3_t*)out, (const Vec3_t*)v); }  // 00449c20
-static __forceinline Mat3_s00bcece0* Matrix3FromFacingAndUp_s00bcece0(Mat3_s00bcece0* out, const Vec3_s00bcece0* facing, const Vec3_s00bcece0* up) { return (Mat3_s00bcece0*)SP::Matrix3FromFacingAndUp((Mat33_t*)out, *(const Vec3_t*)facing, *(const Vec3_t*)up); }  // 0069b440
 Tuning_s00bcece0* GetSpaceCombatTuning_s00bcece0();                 // 01029940
 struct Planet_s00bcece0 { int Func_c70e00() { return ((cPlanet_s00c8_30f0*)this)->GetTechLevel(); } };  // 00c70e00
 static __forceinline Planet_s00bcece0* GetActivePlanet_s00bcece0() { return (Planet_s00bcece0*)SP::GetActivePlanet(); }  // 01021260
-static __forceinline void* GetActivePlanetRecord_s00bcece0() { return SP::GetActivePlanetRecord(); }  // 010212a0
 struct Empire_s00bcece0 { uint8_t pad[0x44]; uint8_t mFlag44; };
 Empire_s00bcece0* Func_1021230_s00bcece0();                         // 01021230
 bool Func_1029a10_s00bcece0(int empire, void* planetRecord);        // 01029a10
@@ -3412,7 +3356,7 @@ struct Combatant_s00bcece0 {
     uint8_t pad30[0x38 - 0x30];
     float mF38;                                                    // +0x38
     uint8_t pad3c[0xd0 - 0x3c];
-    Aggro_s00bcece0* mpAggro;                                      // +0xd0
+    Aggro_s00bcece0* mpCommunity;                                      // +0xd0
     uint8_t padd4[0x118 - 0xd4];
     cSPTimer_s00bcece0 mTimer118;                                  // +0x118
     uint8_t pad119[0x138 - 0x119];
@@ -3420,7 +3364,7 @@ struct Combatant_s00bcece0 {
     uint8_t pad139[0x200 - 0x139];
     cSPTimer_s00bcece0 mStunTimer;                                 // +0x200
     Owner_s00bcece0* GetOwner() { return (Owner_s00bcece0*)((char*)this - 0x120); }
-    cSpatial_s00bcece0* GetSpatial() { return (cSpatial_s00bcece0*)((char*)this - 0xec); }
+    Spatial* GetSpatial() { return (Spatial*)((char*)this - 0xec); }
     int GetDamageState() { return ((SP::cCombatant*)this)->GetDamageState(); }  // 008e7f80
     void TakeHit(float dmg, int attacker, int type, uint32_t extra, HitSource_s00bcece0* src);   // 00bfcdd0
     void AddStun(int ms) { ((SP::cCombatant*)this)->AddStunTime(ms); }  // 00bfc640
@@ -3434,88 +3378,83 @@ __forceinline void BldCombatant::TakeDamageBase(float damage, uint attackerID, i
 void cToolExtra::bcc650(int param)
 {
     ((cGameData*)this)->IsDestroyed(param);
-    GetSpatial()->SetPlacement(mPlacement);
-    Vec3_s00bcece0 facing;
-    ((SoundMgr_s00bcece0*)GameViewManager())->Play(0x3704925, GetSpatial()->GetPosition(), GetSpatial()->GetFacing(&facing));
+    GetSpatial()->SetModelKey(mPlacement);
+    ((SoundMgr_s00bcece0*)GameViewManager())->Play(0x3704925, GetSpatial()->GetPosition(), GetSpatial()->GetDirection());
 }
 
+static inline cSPVector3 ScaledBy(const RwVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Center(const BBox& box) { return port_00bd0510::Scaled(port_00bd0510::Sum(box.hi, box.lo), 0.5f); }
+
 // @ 0x00bcece0
-void Combatant_s00bcece0::Hit(float dmg, int attacker, int type, uint32_t extra, HitSource_s00bcece0* src)
+void Combatant_s00bcece0::Hit(float damage, int attacker, int type, uint32_t extra, HitSource_s00bcece0* src)
 {
     if (GetOwner()->IsDead())
         return;
     if (type == 0xb) {
         if (GetOwner()->GetClassID() != 0x1a56aba)
             return;
-        AddStun(SseRoundToInt(dmg * 1000.0f));
+        AddStun(SseRoundToInt(damage * 1000.0f));
         Func_be2440_s00bcece0(GetOwner()->GetParent(), 0, 0);
         return;
     }
     if (src && src->Cast(0x436f315))
         return;
-    if (GetCurrentGameMode_s00bcece0() == 0x1654c05 && src) {
-        void* u = src->Cast(0xb033b403);
-        if (u && *(int*)((char*)u + 0x714) == 3)
-            attacker = GetPlayerEmpireID_s00bcece0();
+    if (SP::GetCurrentGameMode() == 0x1654c05 && src) {
+        ShipInfo* ship = (ShipInfo*)src->Cast(0xb033b403);
+        if (ship && ship->mKind == 3)
+            attacker = SP::GetPlayerEmpireID();
     }
     bool countable;
     if (type == 10) {
         if (attacker != GetOwner()->GetOwnerEmpire())
             return;
-        if (dmg > 0.0f && mF2c > mF38) {
-            SoundMgr_s00bcece0* sm = GetSoundMgr_s00bcece0();
-            BBox_s00bcece0 tmp;
-            BBox_s00bcece0* b = GetSpatial()->GetBoundsCopy(&tmp);
-            Vec3_s00bcece0 pos((b->minx + b->maxx) * 0.5f, (b->miny + b->maxy) * 0.5f, (b->minz + b->maxz) * 0.5f);
-            Vec3_s00bcece0 fwd;
-            sm->Play(0x3704925, &pos, GetSpatial()->GetFacing(&fwd));
-        }
+        if (damage > 0.0f && mF2c > mF38)
+            ((SoundMgr_s00bcece0*)::SP::GameViewManager())->Play(0x3704925, Center(((Spatial*)((char*)this - 0xec))->GetBoundingBox()),
+                                                                   ((Spatial*)((char*)this - 0xec))->GetDirection());
         countable = false;
     } else if (type == 0xc || type == 0x10 || type == 4 || type == 0xf) {
         countable = false;
     } else {
         countable = true;
-        if (attacker == GetPlayerEmpireID_s00bcece0() && GetCurrentGameMode_s00bcece0() != 0x1654c10)
+        if (attacker == SP::GetPlayerEmpireID() && SP::GetCurrentGameMode() != 0x1654c10)
             GetOwner()->GetParent()->Func_bdbf10();
         OnHitSource(src);
-        if (GetCurrentGameMode_s00bcece0() == 0x1654c05) {
-            void* inv = GetUFOSimulator_s00bcece0()->GetPlayerInventory();
-            Inventory_s00bcece0* pi = inv ? (Inventory_s00bcece0*)((char*)inv + 0x508) : 0;
-            if ((void*)src == (void*)pi) {
-                int o = GetOwner()->GetOwnerEmpire();
-                if (o != GetPlayerEmpireID_s00bcece0())
-                    GetUFOSimulator_s00bcece0()->Func_ffd830(GetOwner()->GetParent());
+        if (SP::GetCurrentGameMode() == 0x1654c05) {
+            char* inventory = (char*)((::SP::cSPSimulatorSpaceGame*)::SP::GetUFOSimulator())->GetPlayerInventory();
+            if ((void*)src == (inventory ? inventory + 0x508 : 0)) {
+                if (GetOwner()->GetOwnerEmpire() != SP::GetPlayerEmpireID())
+                    ((::cSPSimulatorPlayerUFO_s00ff_d220*)::SP::GetUFOSimulator())->FUN_00ffd830(GetOwner()->GetParent());
             }
         }
-        if (attacker != -1 && GetCurrentGameMode_s00bcece0() == 0x1654c04 && dmg > 0.0f &&
+        if (attacker != -1 && SP::GetCurrentGameMode() == 0x1654c04 && damage > 0.0f &&
             GetOwner()->GetOwnerEmpire() != attacker) {
-            GetRelationshipManager_s00bcece0()->RecordFoughtEnemyEvent(GetOwner()->GetOwnerEmpire(), attacker, 0x526e501, 1.0f);
-            if (attacker == GetNounManager_s00bcece0()->GetPlayerPoliticalID()) {
+            ((::SP::cRelationshipManager*)::SP::RelationshipManager())->RecordFoughtEnemyEvent(GetOwner()->GetOwnerEmpire(), attacker, (::SP::eRelationshipEvents)0x526e501, 1.0f);
+            if (attacker == ::SP::NounManager()->GetPlayerPoliticalID()) {
                 bool skip = false;
                 if (mStunTimer.IsRunning() && mStunTimer.GetElapsedTime() <= 5000)
                     skip = true;
                 if (!skip) {
-                    if (GetSpatial()->IsVisible()) {
-                        AutoRefCount_s00bcece0<cIVisualEffect_s00bcece0> fx;
-                        if (GetEffectsManager_s00bcece0()->CreateEffect(0x69a49c25, 0, fx.AsPPTypeParam())) {
-                            XformMsg_s00bcece0 msg;
-                            float h = GetSpatial()->GetBounds()->maxz + 2.0f;
-                            Vec3_s00bcece0 tmp;
-                            Vec3_s00bcece0* n = normalized_safe_s00bcece0(&tmp, GetSpatial()->GetPosition());
-                            float ox = n->x * h, oy = n->y * h, oz = n->z * h;
-                            Vec3_s00bcece0* p = GetSpatial()->GetPosition();
-                            Vec3_s00bcece0 np(p->x + ox, p->y + oy, p->z + oz);
-                            msg.flags |= 4;
-                            msg.count += 1;
-                            msg.pos = *(RawVec3_s00bcece0*)&np;
-                            Vec3_s00bcece0 fwd;
-                            Mat3_s00bcece0 mt;
-                            msg.rot = *Matrix3FromFacingAndUp_s00bcece0(&mt, GetSpatial()->GetFacing(&fwd), GetSpatial()->GetPosition());
-                            msg.flags |= 2;
-                            msg.count += 2;
-                            msg.scale = 4.0f;
-                            fx.mp->Apply(&msg);
-                            fx.mp->Func8(0);
+                    if (GetSpatial()->IsOnView()) {
+                        EffectRef fx;
+                        fx.p = 0;
+                        if (EffectsManagerView()->CreateEffect(0x69a49c25, 0, fx.AsPPTypeParam())) {
+                            XformMsg msg;
+                            const RwVector3& extentsMax = GetSpatial()->GetLocalExtents().hi;
+                            cSPVector3 pos;
+                            {
+                                cSPVector3 tmp;
+                                cSPVector3 offset = ScaledBy(*::SP::normalized_safe(&tmp, &GetSpatial()->GetPosition()), extentsMax.z + 2.0f);
+                                const RwVector3& p = GetSpatial()->GetPosition();
+                                pos.x = p.x + offset.x;
+                                pos.y = p.y + offset.y;
+                                pos.z = p.z + offset.z;
+                            }
+                            msg.SetPos(pos);
+                            Mat33_t rot;
+                            msg.SetRot(*(const Matrix3*)::SP::Matrix3FromFacingAndUp(&rot, GetSpatial()->GetDirection(), GetSpatial()->GetPosition()));
+                            msg.SetScale(4.0f);
+                            fx.p->SetTransform(&msg);
+                            fx.p->Start(0);
                         }
                         mStunTimer.Restart();
                     }
@@ -3525,37 +3464,36 @@ void Combatant_s00bcece0::Hit(float dmg, int attacker, int type, uint32_t extra,
     }
 
     int before = GetDamageState();
-    TakeHit(dmg, attacker, type, extra, src);
+    TakeHit(damage, attacker, type, extra, src);
     if (countable) {
-        FlagTarget_s00bcece0* ft = GetOwner()->GetFlagTarget();
-        if (ft)
-            ft->SetFlag8e();
+        FlagTarget_s00bcece0* flagTarget = GetOwner()->GetFlagTarget();
+        if (flagTarget)
+            flagTarget->SetFlag8e();
         mTimer118.Restart();
     }
     bool killed = false;
-    if (GetDamageState() == 2 && before != 2) {
+    int after = GetDamageState();
+    if (after == 2 && before != after) {
         if (before == 0) {
-            if (type == 0 || type == 2) {
-                SoundMgr_s00bcece0* sm = GetSoundMgr_s00bcece0();
-                Vec3_s00bcece0 fwd;
-                sm->Play(0x1b559d7, GetSpatial()->GetPosition(), GetSpatial()->GetFacing(&fwd));
-            }
+            if (type == 0 || type == 2)
+                ((SoundMgr_s00bcece0*)::SP::GameViewManager())->Play(0x1b559d7, ((Spatial*)((char*)this - 0xec))->GetPosition(),
+                                                                       ((Spatial*)((char*)this - 0xec))->GetDirection());
             killed = true;
         }
-        if (mpAggro) {
+        if (mpCommunity) {
             bool doIt = true;
-            if (GetCurrentGameMode_s00bcece0() == 0x1654c05) {
-                if (GetActivePlanet_s00bcece0()->Func_c70e00() == 4 && attacker == GetPlayerEmpireID_s00bcece0())
+            if (SP::GetCurrentGameMode() == 0x1654c05) {
+                if (GetActivePlanet_s00bcece0()->Func_c70e00() == 4 && attacker == SP::GetPlayerEmpireID())
                     doIt = false;
             }
-            if (doIt && (attacker != GetPlayerEmpireID_s00bcece0() || Func_1021230_s00bcece0()->mFlag44)) {
+            if (doIt && (attacker != SP::GetPlayerEmpireID() || Func_1021230_s00bcece0()->mFlag44)) {
                 float mult = 1.0f;
-                if (GetCurrentGameMode_s00bcece0() == 0x1654c05)
+                if (SP::GetCurrentGameMode() == 0x1654c05)
                     mult = GetSpaceCombatTuning_s00bcece0()->Func_102a4a0();
-                if (Func_1029a10_s00bcece0(attacker, GetActivePlanetRecord_s00bcece0())) {
-                    Parent_s00bcece0* o = GetOwner()->GetParent();
-                    Func_be9b20_s00bcece0(GetActivePlanetRecord_s00bcece0(), GetOwner()->GetParent(), GetOwner()->GetParent()->Func_bd81f0(),
-                                 o->GetOwnerEmpire(), Func_bd7fb0_s00bcece0() * mult, attacker, 0);
+                if (Func_1029a10_s00bcece0(attacker, SP::GetActivePlanetRecord())) {
+                    Parent_s00bcece0* parent = GetOwner()->GetParent();
+                    Func_be9b20_s00bcece0(SP::GetActivePlanetRecord(), GetOwner()->GetParent(), GetOwner()->GetParent()->Func_bd81f0(),
+                                 parent->GetOwnerEmpire(), Func_bd7fb0_s00bcece0() * mult, attacker, 0);
                 }
             }
         }
@@ -3563,20 +3501,20 @@ void Combatant_s00bcece0::Hit(float dmg, int attacker, int type, uint32_t extra,
         GetOwner()->Func_bcda90();
     }
 
-    if (mpAggro && !mpAggro->IsDone()) {
+    Aggro_s00bcece0* community = mpCommunity;
+    if (community && !community->IsDone()) {
         GetOwner()->PossiblyEjectCitizensFromBuilding(killed, type);
         if (type == 0) {
-            Vec3_s00bcece0* p = GetSpatial()->GetPosition();
-            Vec3_s00bcece0 pos = *p;
-            Aggro_s00bcece0* a = mpAggro;
-            mpAggro->Func_bdff50(&pos, GetSpatial()->GetRadius() * 2.0f, attacker);
+            cSPVector3 pos(GetSpatial()->GetPosition());
+            Aggro_s00bcece0* target = mpCommunity;
+            ((cCommunity_s00bd_fd30*)target)->EmitBubbleAt((const Point3*)&pos, GetSpatial()->GetBoundingRadius() * 2.0f, attacker);
         }
         if (mF38 < 1.5258789e-05f) {
             if (type == 0xd && (float)SP::sMathRandom.RandomDoubleUniform() < 0.5f)
                 GetOwner()->Func_bcd550(1);
             Func_be2440_s00bcece0(GetOwner()->GetParent(), 0, 0);
         }
-        mpAggro->Func_bd9e50();
+        mpCommunity->Func_bd9e50();
     }
 }
 
@@ -3730,12 +3668,7 @@ void cBuilding_s00bcf530::FUN_00bcf530(void* owner)
 }  // namespace port_00bcf530
 // ---- items of slice s00bcece0 (SetOwnerCity1) end
 
-static __forceinline EffectsMgr* EffectsManagerView() { return (EffectsMgr*)::SP::EffectsManager(); }
 static __forceinline RelMgr* RelationshipManagerView() { return (RelMgr*)::SP::RelationshipManager(); }
-namespace port_00bd0510 {
-static inline cSPVector3 Scaled(const RwVector3& v, const float& s);
-static inline cSPVector3 Sum(const RwVector3& a, const RwVector3& b);
-}
 typedef void (__cdecl *ApplyCityDamage)(PlanetRec*, City*, int, uint, float, int, bool);
 typedef void (__thiscall *ExtendCityTimer)(void*, int);
 
@@ -6065,7 +5998,7 @@ void* __fastcall FUN_00bd6180(char* self)
 void FUN_0132abc0()
 {
     ADD_ATTR(sBuildingsAttributes, 0, "mIsOn", 0x02416eb8, 0x1f4, (ReadFunction_t)&FUN_00ac8750, (WriteFunction_t)&FUN_00ac8780, (ReadTextFunction_t)&ParseULong, (WriteTextFunction_t)&FormatBool8, Valid<TBld0>, (ToXmlFunction_t)&Simulator::ToXmlBool)              // 0xac8750 0xac8780 0x693090 0x694fa0 0xb1fbf0 0x57ce00
-    ADD_ATTR(sBuildingsAttributes, 1, "mpOwnerCity", 0x02416ebb, 0x1f0, (ReadFunction_t)&Simulator::Read_00ae9e00_s01357f40, (WriteFunction_t)&FUN_00bca960, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, (ToXmlFunction_t)&Simulator::ToXmlObjectPtr)       // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
+    ADD_ATTR(sBuildingsAttributes, 1, "mpOwnerCity", 0x02416ebb, 0x1f0, (ReadFunction_t)&Simulator::ReadCityPtr, (WriteFunction_t)&FUN_00bca960, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, (ToXmlFunction_t)&Simulator::ToXmlObjectPtr)       // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
     ADD_ATTR(sBuildingsAttributes, 2, "mEvents", 0x041614aa, 0x1f8, (ReadFunction_t)&ReadStarRecordDeque, (WriteFunction_t)&Simulator_bd0bb0::WriteStarRecordDeque, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&IsStarRecordDequeEmpty, (ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >, ContainerWriter::Deque<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >::Element> >)           // 0xbd16d0 0xbd0bb0 0xc2e4e0 0x692fb0 0xbd0c80 0xbd2840
     ADD_ATTR(sBuildingsAttributes, 3, "mAttackTimer", 0x04ac7af1, 0x238, (ReadFunction_t)&Simulator::ReadTimer, (WriteFunction_t)&Simulator::WriteTimer, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00ae3310_00ae3310, (ToXmlFunction_t)&Simulator::ToXmlObjectPtr)       // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
     ADD_ATTR(sBuildingsAttributes, 4, "mDestroyTimer", 0x05b9555b, 0x258, (ReadFunction_t)&Simulator::ReadTimer, (WriteFunction_t)&Simulator::WriteTimer, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00ae3310_00ae3310, (ToXmlFunction_t)&Simulator::ToXmlObjectPtr)      // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
@@ -6082,20 +6015,19 @@ void FUN_0132abc0()
 // @ 0x0132b1f0
 void FUN_0132b1f0()
 {
-    ADD_ATTR(sBuildingWeaponsAttributes, 0, "mpCity", 0x044585b1, 0x688, (ReadFunction_t)&Simulator::Read_00ae9e00_s01357f40, (WriteFunction_t)&FUN_00bca960, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)                    // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 1, "mpWeapon", 0x044585b2, 0x68c, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)                  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 2, "mpCivTurretWeapon", 0x04c5a1ef, 0x690, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)         // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 3, "mpSpaceBeamWeapon", 0x04c5a1f5, 0x694, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)          // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 4, "mpSpaceDefenseMissileWeapon", 0x05790752, 0x698, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 5, "mpSpaceTurretFlak", 0x0579fa14, 0x69c, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)           // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 0, "mpCity", 0x044585b1, 0x688, (ReadFunction_t)&Simulator::ReadCityPtr, (WriteFunction_t)&FUN_00bca960, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)                    // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 1, "mpWeapon", 0x044585b2, 0x68c, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)                  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 2, "mpCivTurretWeapon", 0x04c5a1ef, 0x690, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)         // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 3, "mpSpaceBeamWeapon", 0x04c5a1f5, 0x694, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)          // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 4, "mpSpaceDefenseMissileWeapon", 0x05790752, 0x698, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 5, "mpSpaceTurretFlak", 0x0579fa14, 0x69c, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)           // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
     ADD_ATTR(sBuildingWeaponsAttributes, 6, "mDestroyTimer", 0x04161444, 0x660, (ReadFunction_t)&Simulator::ReadTimer, (WriteFunction_t)&Simulator::WriteTimer, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)             // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
     ADD_ATTR(sBuildingWeaponsAttributes, 7, "mFreezeCount", 0x04161445, 0x684, (ReadFunction_t)&Simulator::ReadInt32, (WriteFunction_t)&WriteUint32Value, (ReadTextFunction_t)&ParseLong, (WriteTextFunction_t)&FormatUInt32, (ValidateFunction_t)&SP::AlwaysTrue, (ToXmlFunction_t)&Simulator::ToXmlInt32)                    // 0x572810 0x572840 0x692ff0 0x694ee0 0xb1fbf0 0x57cde0
     ADD_ATTR(sBuildingWeaponsAttributes, 8, "mpHitSphere", 0x04161446, 0x6a0, (ReadFunction_t)&Simulator::ReadObjectPtr_02e71a5a, (WriteFunction_t)&FUN_00bca960, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)                // 0xbd0cb0 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 9, "mpFacingTarget", 0x04161447, 0x6a4, (ReadFunction_t)&Simulator::ReadObjectPtr_013f94d4, (WriteFunction_t)&Simulator::WriteObjectId_direct, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00bcd450, Simulator::ToXmlObjectPtr)             // 0xbd0d50 0xbd17b0 0xc2e4e0 0x692fb0 0xbcd450 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 9, "mpFacingTarget", 0x04161447, 0x6a4, (ReadFunction_t)&Simulator::ReadCombatantPtr, (WriteFunction_t)&Simulator::WriteObjectId_direct, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00bcd450, Simulator::ToXmlObjectPtr)             // 0xbd0d50 0xbd17b0 0xc2e4e0 0x692fb0 0xbcd450 0xac8050
 }
 
 // globals this file uses, with the values the game starts with
-extern "C" u8 g_1466ee4 = 83;  // 0x01466ee4
 extern "C" char g_1485544[4] = { 0, 0, 64, 63 };  // 0x01485544
 AttrSlot sBuildingsAttributes[13];  // 0x0156d770
 AttrSlot sBuildingWeaponsAttributes[10];  // 0x0156dc20

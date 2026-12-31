@@ -1064,33 +1064,18 @@ extern "C" char const kEastlTag[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 struct TextStyleCopy_s008ec0e0 { void FUN_008945a0(unsigned int); };  // 0x008945a0
 
-namespace EA { namespace Allocator { class LinearAllocator {  // size 0x24
-public:
-    bool AllocateNewBlock(unsigned int nSize);  // 0x00928BA0
-    void Reset(void* p);                        // 0x00928c40
-
-    __forceinline void* Malloc(unsigned int nSize)
-    {
-        if ((mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)nSize < 0) {
-            if (!AllocateNewBlock(nSize))
-                return 0;
-        }
-        char* p = mpCurrentObjectBegin;
-        mpCurrentObjectBegin = p + nSize;
-        mpCurrentObjectEnd = p + nSize;
-        return p;
+// Retail expands Malloc in place: take a new block only when nSize (already rounded) does not fit, then bump.
+static __forceinline void* StackMalloc(EA::Allocator::StackAllocator& a, unsigned int nSize)
+{
+    if ((a.mpCurrentBlockEnd - a.mpCurrentObjectBegin) - (int)nSize < 0) {
+        if (!a.AllocateNewBlock(nSize))
+            return 0;
     }
-
-    unsigned int mnDefaultBlockSize;  // +0x00
-    void* mpCurrentBlock;             // +0x04
-    char* mpCurrentBlockEnd;          // +0x08
-    char* mpCurrentObjectBegin;       // +0x0c
-    char* mpCurrentObjectEnd;         // +0x10
-    void* mpCoreAllocationFunction;   // +0x14
-    void* mpCoreFreeFunction;         // +0x18
-    void* mpCoreFunctionContext;      // +0x1c
-    void* mpTopBookmark;              // +0x20
-}; }}
+    char* p = a.mpCurrentObjectBegin;
+    a.mpCurrentObjectBegin = p + nSize;
+    a.mpCurrentObjectEnd = p + nSize;
+    return p;
+}
 
 // @ 0x008ec0e0
 EA::XHTML::Layout::TextStyleHashNode* EA::XHTML::Layout::TextStyleHashtable::AllocNode(
@@ -1506,7 +1491,7 @@ EA::XHTML::Layout::Page::~Page()
     ResourceTableOps& table = static_cast<ResourceTableOps&>(mResourceTable);
     table.Erase(table.mpBegin, table.mpEnd);
 
-    ((EA::Allocator::LinearAllocator*)this)->Reset(0);
+    ((EA::Allocator::StackAllocator*)this)->FreeObjectsEx(0);
 
     TextStyleHashtable& c = *reinterpret_cast<TextStyleHashtable*>(mStyleCache);
 
@@ -1601,20 +1586,6 @@ static inline void RuleVecPush_s008ec970(EA::XHTML::Layout::RuleVec* v, EA::XHTM
     }
 }
 
-// The slice's StackAllocator::Malloc is force-inlined: grow via AllocateNewBlock
-// only when the current object cannot hold nSize, then bump begin/end in place.
-static __forceinline void* StackAllocMalloc_s008ec970(EA::Allocator::StackAllocator& a, unsigned int nSize)
-{
-    if ((a.mpCurrentBlockEnd - a.mpCurrentObjectBegin) - (int)nSize < 0) {
-        if (!((EA::Allocator::LinearAllocator*)&a)->AllocateNewBlock(nSize))
-            return 0;
-    }
-    char* p = a.mpCurrentObjectBegin;
-    a.mpCurrentObjectBegin = p + nSize;
-    a.mpCurrentObjectEnd = p + nSize;
-    return p;
-}
-
 // @ 0x008ec970
 void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA::XHTML::Layout::RuleVec* pOut)
 {
@@ -1646,21 +1617,21 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
     props.mpFirst = 0;
     ((EA::XHTML::Layout::Page*)this)->CreateAttributeStyles(pElement, props);
     if (props.mpFirst) {
-        PropertyCollection* pc = new (StackAllocMalloc_s008ec970(mAllocator, 8)) PropertyCollection;
+        PropertyCollection* pc = new (StackMalloc(mAllocator, 8)) PropertyCollection;
         pc->mList[0].Prepend(props.mpFirst);
-        RuleVecPush_s008ec970(pOut, new (StackAllocMalloc_s008ec970(mAllocator, 0x10)) Rule(pc, 0));
+        RuleVecPush_s008ec970(pOut, new (StackMalloc(mAllocator, 0x10)) Rule(pc, 0));
     }
 
     const wchar_t* pStyle = pElement->GetAttrValue(L"style");
     if (!pStyle)
         return;
 
-    PropertyCollection* pcInline = new (StackAllocMalloc_s008ec970(mAllocator, 8)) PropertyCollection;
+    PropertyCollection* pcInline = new (StackMalloc(mAllocator, 8)) PropertyCollection;
     void* pListener = mpDocument->mpErrorListener;
     if (!CSSParser_ParsePropertyCollection(pStyle, this, pcInline, pListener))
         return;
 
-    Rule* pRule = new (StackAllocMalloc_s008ec970(mAllocator, 0x10)) Rule(pcInline, 0x3e8);
+    Rule* pRule = new (StackMalloc(mAllocator, 0x10)) Rule(pcInline, 0x3e8);
     RuleVecPush_s008ec970(pOut, pRule);
 }
 
@@ -1934,7 +1905,7 @@ public:
 
 }  // namespace eastl_s008ecfa0
 
-} namespace ns008ecfa0 { using ::EA::Allocator::LinearAllocator;
+} namespace ns008ecfa0 { using ::EA::Allocator::StackAllocator;
 
 namespace DOM_s008ecfa0 {
 
@@ -2136,7 +2107,7 @@ public:
 
 class Page_s008ecfa0 {
 public:
-    LinearAllocator mAllocator;  // +0x00
+    StackAllocator mAllocator;  // +0x00
     uint32_t pad24[(0x40 - 0x24) / 4];
     TextItem_s008ecfa0* mpLastWS;         // +0x40
     uint32_t pad44[(0x268 - 0x44) / 4];
@@ -2157,11 +2128,11 @@ public:
 }  // namespace ns008ecfa0
 
 // Placement allocation helpers at global scope so class-scope `new` lookup finds them.
-__forceinline void* operator new(unsigned int nSize, ns008ecfa0::LinearAllocator& allocator) throw()
+__forceinline void* operator new(unsigned int nSize, ns008ecfa0::StackAllocator& allocator) throw()
 {
-    return allocator.Malloc(nSize);
+    return StackMalloc(allocator, nSize);
 }
-inline void operator delete(void*, ns008ecfa0::LinearAllocator&) throw() {}
+inline void operator delete(void*, ns008ecfa0::StackAllocator&) throw() {}
 void* operator new(unsigned int nSize, ns008ecfa0::Page_s008ecfa0* pPage) throw();  // 0x008E2540
 inline void operator delete(void*, ns008ecfa0::Page_s008ecfa0*) throw() {}
 
@@ -2209,7 +2180,7 @@ ContainerItem_s008ecfa0* Page_s008ecfa0::CreateLayoutItems(DOM_s008ecfa0::Elemen
     rules.clear();
     CollectMatchingRules(pElement, rules);
     const int nRules = rules.size();
-    EA::XHTML::Style::Rule** pRules = (EA::XHTML::Style::Rule**)mAllocator.Malloc((nRules * sizeof(EA::XHTML::Style::Rule*) + 7) & ~7);
+    EA::XHTML::Style::Rule** pRules = (EA::XHTML::Style::Rule**)StackMalloc(mAllocator, (nRules * sizeof(EA::XHTML::Style::Rule*) + 7) & ~7);
     memcpy(pRules, rules.begin(), nRules * sizeof(EA::XHTML::Style::Rule*));
     ApplyStyles_s008ecfa0(pElement, pRules, nRules, state);
 
@@ -2486,7 +2457,7 @@ void PageView_s008edc90::SetDocument(void* document)
     ((EA::XHTML::Layout::Page*)this)->CancelLoads();
     ((EA::XHTML::Layout::Page*)this)->DestroyLayoutItems((EA::XHTML::Layout::Item*)mpLayout3c);
     ((BlockVector_s008edc90*)&mBlocks44)->f((void**)mBlocks44.mpBegin, (void**)mBlocks44.mpEnd);
-    ((EA::Allocator::LinearAllocator*)this)->Reset(0);
+    ((EA::Allocator::StackAllocator*)this)->FreeObjectsEx(0);
     void* old = mpNode24;
     if (document != old) {
         if (document)

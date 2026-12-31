@@ -20,37 +20,6 @@ struct FileStreamV2 {
 
 namespace EA { namespace Allocator {
 
-struct Bookmark;
-struct Block {
-    Block* mpPrevBlock;  // +0x00
-    char*  mpEnd;        // +0x04
-    char   mData[4];     // +0x08
-};
-
-typedef void* (__cdecl *CoreAllocFn)(uint32 size, uint32* pActualSize, void* context);
-typedef void  (__cdecl *CoreFreeFn)(void* p, void* context);
-
-class StackAllocator {
-public:
-    uint32 mnDefaultBlockSize;       // +0x00
-    Block* mpCurrentBlock;           // +0x04
-    char*  mpCurrentBlockEnd;        // +0x08
-    char*  mpCurrentObjectBegin;     // +0x0c
-    char*  mpCurrentObjectEnd;       // +0x10
-    CoreAllocFn mpCoreAllocationFunction; // +0x14
-    CoreFreeFn  mpCoreFreeFunction;       // +0x18
-    void*  mpCoreFunctionContext;    // +0x1c
-    Bookmark* mpTopBookmark;         // +0x20
-
-    void Init(Block* pBlock, uint32 blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx);
-    bool AllocateNewBlock(uint32 size);
-    int  MallocAligned(int size, int align, int offset, char flag);
-    StackAllocator(void* pBlock = 0, uint32 blockSize = 0xffffffff, CoreAllocFn alloc = 0,
-                   CoreFreeFn free = 0, void* ctx = 0);
-    void Reset(void* p);
-    ~StackAllocator();
-};
-
 extern "C" void* SP_Pool_AllocGlobal(uint32 size, uint32* pActual, void* ctx); // 0x00928ad0
 extern "C" void  operator_delete__f47410(void* p, void* ctx);                  // 0x00f47410
 void operator_delete__(void* p);                                                 // 0x00f47380
@@ -120,8 +89,6 @@ char BigFile::FUN_00929290()
     *(int*)((char*)this + 0x440) = 0;
     return 1;
 }
-
-void __fastcall FUN_00928dc0(StackAllocator* self);
 
 void FUN_00928de0(const char* s);
 
