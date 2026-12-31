@@ -3070,7 +3070,7 @@ template void port_0064f410::vector_s0064_f410<SP::cSPAssetGridEntry_s0064_eb60,
 // The compiler emits it where an Entry is assigned (e.g. InsertionSortEntries / PromoteHeapEntries), with the
 // same AddRef-before-Release ordering as EA::AutoRefCount_s0064_eb60::operator= above.
 
-extern "C" const bool g_defaultBool;   // returned by EA::Variant's bool accessor for a non-bool value 0x015d9c70
+extern const bool gVariantDefaultBool;   // returned by EA::Variant's bool accessor for a non-bool value 0x015d9c70
 
 // @ 0x0064f350
 bool ParseHelper(SP::cPropertyList* list, uint32_t id, bool def)
@@ -3085,7 +3085,7 @@ bool ParseHelper(SP::cPropertyList* list, uint32_t id, bool def)
             else
                 pValue = value->mTypeId ? &value->mBool : 0;
         } else {
-            pValue = &g_defaultBool;
+            pValue = &gVariantDefaultBool;
         }
         return *pValue;
     }
@@ -4118,7 +4118,7 @@ template <typename It, typename Distance, typename T, typename Compare> __declsp
         *(first + position) = *(first + (childPosition - 1));
         position = childPosition - 1;
     }
-    ((void (__cdecl*)(It, Distance, Distance, T, Compare))&::PromoteHeapEntries)(first, topPosition, position, value, compare);   // 0x0064f990
+    promote_heap(first, topPosition, position, value, compare);
 }
 }  // namespace eastl
 
