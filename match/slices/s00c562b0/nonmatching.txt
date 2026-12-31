@@ -1,1 +1,0 @@
-00c56ef0 226 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 61 bytes and 5 bytes shorter - the runner/buyer validation loops keep their base pointers in different registers (retail re-addresses both vectors from `this`), so the loop skeletons, the item-count compare and the tail that returns the boolean all schedule differently
