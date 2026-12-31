@@ -1238,7 +1238,7 @@ __declspec(noinline) bool EA::Text::OTF::ReadGdef()
   if (mGdef.mOffsetGlyphClassDef != 0)
   {
     mGdef.mOffsetGlyphClassDef = FromBigEndian(mGdef.mOffsetGlyphClassDef);
-    ReadClassDef(mGdef.mGlyphClassDef, (uint32_t)mGdef.mOffsetGlyphClassDef + mGdefTableOffset);
+    ReadClassDef(mGdef.mGlyphClassDef, mGdefTableOffset + mGdef.mOffsetGlyphClassDef);
   }
 
   if (mGdef.mOffsetAttachList != 0)
