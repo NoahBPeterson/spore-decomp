@@ -1,0 +1,4 @@
+# 0x00e97bf0: c2's choices that make cl 15.00 build retail's bytes from SPViewObjectPlanet.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Update@cCreatureCameraEffects_s00e9_7bf0@@QAEXHH@Z local979 xmm2
+order ?Update@cCreatureCameraEffects_s00e9_7bf0@@QAEXHH@Z 3 32 < 31
