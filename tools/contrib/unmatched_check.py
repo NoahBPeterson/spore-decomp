@@ -1501,7 +1501,7 @@ def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset(), kep
                     # local only (the image): share of instructions in common with retail, base and head
                     try:
                         rb = bytes(retail.get(va, size)[0][:size])
-                        r["closeness"] = (closeness.score(fb["data"], rb), closeness.score(fh["data"], rb))
+                        r["closeness"] = (closeness.score(fb["data"], rb, va), closeness.score(fh["data"], rb, va))
                     except Exception:       # noqa: BLE001 (advice; never breaks the check)
                         pass
     return results

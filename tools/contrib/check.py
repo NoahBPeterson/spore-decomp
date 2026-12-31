@@ -131,7 +131,7 @@ def main():
                 import closeness
                 print("\ncloseness: %.2f%% of instructions in common with the original, order ignored (tools/contrib/"
                       "closeness.py; a pull request that only gets closer needs a maintainer's `closer-verified`)"
-                      % closeness.score(data, closeness.retail_bytes(va, fp["size"], IMAGE)))
+                      % closeness.score(data, closeness.retail_bytes(va, fp["size"], IMAGE), va))
             except Exception as e:      # advice only; it must never break check.py
                 print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
             if not raw and not stub:

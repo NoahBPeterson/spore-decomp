@@ -28,9 +28,45 @@ def keys(code):
     return out
 
 
-def score(ours, retail):
+_TABLE = re.compile(r"\[(?:\w+\*4 \+ |\w+ \+ )?0x([0-9a-f]+)\]")
+
+
+def code_sizes(ours, retail, va):
+    """(bytes of ours, bytes of retail) that are instructions, when retail ends in switch tables (jump tables and byte
+    index tables, which cl puts after the function's code); None when it has none.  Tables are data: disassembled,
+    retail's addresses and our unrelocated zeros (`add byte ptr [eax], al`) read as hundreds of unrelated
+    instructions and pull a switch function's score down.  Retail's tables start at the lowest address inside the
+    function that an indexed `jmp` / `movzx` / `mov` reads; ours start after our last `ret` or `jmp` (zeros and small
+    index bytes never decode to one)."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    start = None
+    for i in md.disasm(bytes(retail), va):
+        if start is not None and i.address >= start:
+            break
+        if i.mnemonic in ("jmp", "movzx", "mov"):
+            for m in _TABLE.findall(i.op_str):
+                t = int(m, 16)
+                if i.address < t < va + len(retail) and (start is None or t < start):
+                    start = t
+    if start is None:
+        return None
+    end = 0
+    for i in md.disasm(bytes(ours), 0):
+        if i.mnemonic in ("ret", "jmp"):
+            end = i.address + i.size
+    return (end or len(ours)), start - va
+
+
+def score(ours, retail, va=None):
     """percentage (0-100, float) of instructions ours and retail share, of the longer of the two (bytes are compared
-    with addresses in place, so only a byte-identical function scores 100)"""
+    with addresses in place, so only a byte-identical function scores 100).  With retail's address `va`, switch tables
+    at the end of the function are left out on both sides (code_sizes)."""
+    if bytes(ours) == bytes(retail):
+        return 100.0
+    cut = code_sizes(ours, retail, va) if va is not None else None
+    if cut:
+        ours, retail = bytes(ours)[:cut[0]], bytes(retail)[:cut[1]]
     a, b = Counter(keys(ours)), Counter(keys(retail))
     n = max(sum(a.values()), sum(b.values()))
     if bytes(ours) == bytes(retail):
