@@ -6788,7 +6788,11 @@ hkArray<hkVariant>& hkBinaryPackfileReader::getLoadedObjects()
                 classes.reserve(numClasses);
                 const hkPackfileClassIndex* index = (const hkPackfileClassIndex*)getSectionDataByIndex(classSection, 0);
                 for (int i = 0; i < numClasses && index[i].m_section != -1; ++i)
-                    classes.pushBackUnchecked((hkClass*)getSectionDataByIndex(index[i].m_section, index[i].m_offset));
+                {
+                    const int section = index[i].m_section;
+                    const int offset = index[i].m_offset;
+                    classes.pushBackUnchecked((hkClass*)getSectionDataByIndex(section, offset));
+                }
             }
             if (m_header->m_fileVersion == 1)
             {
