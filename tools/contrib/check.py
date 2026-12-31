@@ -143,6 +143,13 @@ def main():
                       % closeness.score(data, closeness.retail_bytes(va, fp["size"], IMAGE), va))
             except Exception as e:      # advice only; it must never break check.py
                 print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
+            try:
+                print("differing bytes: %d (the number for the note in nonmatching.txt: positions where yours and the "
+                      "original's bytes differ, addresses masked on both sides, plus the difference in size; after "
+                      "the first size change it says little, so rank variants by closeness and in place)"
+                      % _differing(data, rel, closeness.retail_bytes(va, fp["size"], IMAGE), fp))
+            except Exception:           # noqa: BLE001 (advice only)
+                pass
             if not raw and not stub:
                 kept = _keep(obj, va, fp["size"], sym)
                 _in_place(kept, obj, sym)
@@ -331,6 +338,14 @@ def _keep(obj, va, size, sym=None):
     except Exception as e:      # advice only; it must never break check.py
         print("listing: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
         return None
+
+
+def _differing(data, rel, retail, fp):
+    """Positions where our bytes and retail's differ, the fingerprint's address positions and our relocations masked,
+    plus the difference in length."""
+    skip = F.unpack_mask(fp["mask"]) | set(rel)
+    n = min(len(data), len(retail))
+    return sum(1 for i in range(n) if i not in skip and data[i] != retail[i]) + abs(len(data) - len(retail))
 
 
 def _in_place(listing, obj, sym):
