@@ -320,7 +320,7 @@ public:
     bool GetFreeJob(cJob** ppOut);
     bool IsAffinityInUse(unsigned int affinity);
     JobWaitNode* GetFreeWaitNode();
-    __declspec(noinline) void FreeJobUnderLock(MutexScopedLock* lock, cJobData* pJob);
+    void FreeJobUnderLock(MutexScopedLock* lock, cJobData* pJob);
     cJobLink* GetFreeLink();
     __declspec(noinline) void GetJobStatus(cJobData* pJob);
     void QueueJobUnderLock(cJobData* job);
@@ -331,8 +331,8 @@ public:
     void AddWaitingJob(int priority);
     void FlushWaiting();
     void RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData* job);
-    __declspec(noinline) bool RunUnderLock(MutexScopedLock* lock, cJobThread* thread, TimeBudget* budget, bool noWait);
-    __declspec(noinline) void WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job);
+    bool RunUnderLock(MutexScopedLock* lock, cJobThread* thread, TimeBudget* budget, bool noWait);
+    void WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job);
     void SyncThreadTime(unsigned int t);  // 0x00691500
     void FailNonRunnableJobsExt();  // 0x006910a0
     unsigned int GetMaxDependentPriorityThis(cJobData* job);  // 0x0068ffb0
