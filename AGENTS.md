@@ -61,6 +61,9 @@ can run the same check locally (below) before you open the pull request.
 5. [c2scope](https://github.com/NoahBPeterson/c2scope), our tools for seeing why the compiler chose what it chose
    (Python 3.11+): `git clone https://github.com/NoahBPeterson/c2scope work/c2scope`. **Update it every day you work**,
    before you start: `git -C work/c2scope pull`. It changes most days, and its fixes come from near misses like yours.
+   Part of it is a Rust engine (install [Rust](https://rustup.rs) once); build it after the clone and after each pull:
+   `cargo build --release --manifest-path work/c2scope/tools/c2rs/Cargo.toml`. Without it `check.py` still checks
+   your function, but not every c2scope tool runs, and `neartriage` cannot give its verdict.
 
 ## The loop
 
