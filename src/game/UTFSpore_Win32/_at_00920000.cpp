@@ -1894,6 +1894,7 @@ extern "C" void FUN_00928de0(void*, void*);                        // 0x00928de0
 extern "C" void FUN_00928dd0();                                    // 0x00928dd0
 
 #include "EA/Allocator/ICoreAllocator.h"
+#include "FixedPoolAllocator.h"
 #include "EA/Allocator/ContextCoreAllocator.h"
 
 // @ 0x00925bf0
@@ -1989,113 +1990,103 @@ void C25cf0::Shutdown() {
     vt = (void *)((char*)g_1403934);
 }
 
+} } // namespace EA::Trace
+
+namespace EA { namespace Allocator {
+
 // @ 0x00925d60
-struct WinProcPool { void* vt; void* f4; void* f8; void* fC; void Shutdown(); };
-void WinProcPool::Shutdown() {
-    void *p = fC;
-    vt = (void *)g_143e0f4;
-    while (p != 0) {
-        fC = *(void **)p;
-        ((void (__thiscall *)(void *, void *, int))(*(void ***)f4)[3])(f4, p, 0);
-        p = fC;
+void FixedPoolAllocator::ReleaseBlocks()
+{
+    Link* block = mpBlocks;
+    mpVtable = g_143e0f4;
+    while (block) {
+        mpBlocks = block->mpNext;
+        mpAllocator->Free(block, 0);
+        block = mpBlocks;
     }
-    f8 = 0;
-    fC = 0;
-    vt = (void *)((char*)g_1403934);
+    mpFreeList = 0;
+    mpBlocks = 0;
+    mpVtable = g_1403934;
 }
 
-// @ 0x00925DA0
-struct C25da0 { void Shutdown(unsigned a2, unsigned a3, unsigned a4); };
-void C25da0::Shutdown(unsigned a2, unsigned a3, unsigned a4) {
-    ((void (__thiscall*)(void*, unsigned, unsigned, unsigned, int, int))(*(void***)this)[1])(
-        this, a2, a3, a4, 0, 0);
+// @ 0x00925da0
+void* FixedPoolAllocator::AllocateNode(unsigned size, const char* name, unsigned flags)
+{
+    return AsAlloc()->Alloc(size, name, flags, 0, 0);
 }
 
 // @ 0x00925dc0
-struct ZoneAllocWrap {
-    void* vt; void* f4; void* f8; void* fC; unsigned f10; unsigned f14; int f18;
-    void *Shutdown(unsigned size, int p3, int p4, int p5, int p6);
-};
-void *ZoneAllocWrap::Shutdown(unsigned size, int p3, int p4, int p5, int p6) {
-    if (size > f14) {
-        if (f14 == 0)
-            f14 = size;
+void* FixedPoolAllocator::AllocateNode(unsigned size, const char* name, unsigned flags, unsigned alignment, unsigned offset)
+{
+    if (size > mnNodeSize) {
+        if (mnNodeSize == 0)
+            mnNodeSize = size;
         else
             return 0;
     }
-    if (f8 == 0) {
-        void *r = ((void *(__thiscall *)(void *, unsigned, int, int, int, int))(*(void ***)f4)[1])
-            (f4, (f18 + 1) * (int)size, p3, p4, p5, p6);
-        *(void **)r = fC;
-        fC = r;
-        unsigned i = 0;
-        r = (char *)r + size;
-        while (i < (unsigned)f18) {
-            *(void **)r = f8;
-            f8 = r;
-            ++i;
-            r = (char *)r + size;
+    if (!mpFreeList) {
+        Link* block = static_cast<Link*>(mpAllocator->Alloc(
+            (mnBlockCapacity + 1) * size, name, flags, alignment, offset));
+        block->mpNext = mpBlocks;
+        mpBlocks = block;
+        char* next = reinterpret_cast<char*>(block) + size;
+        for (unsigned i = 0; i < mnBlockCapacity; ++i) {
+            Link* node = reinterpret_cast<Link*>(next);
+            node->mpNext = mpFreeList;
+            mpFreeList = node;
+            next += size;
         }
     }
-    void *p = f8;
-    ++f10;
-    f8 = *(void **)p;
-    return p;
+    Link* node = mpFreeList;
+    ++mnAllocatedCount;
+    mpFreeList = node->mpNext;
+    return node;
 }
 
-// @ 0x00925E40
-struct C25e40 { int w[5]; void Shutdown(int* p, int unused); };
-void C25e40::Shutdown(int* p, int unused) {
-    (void)unused;
-    int old = w[2];
-    w[2] = (int)p;
-    *p = old;
-    --w[4];
+// @ 0x00925e40
+void FixedPoolAllocator::FreeNode(void* p, unsigned)
+{
+    Link* node = static_cast<Link*>(p);
+    Link* old = mpFreeList;
+    mpFreeList = node;
+    node->mpNext = old;
+    --mnAllocatedCount;
 }
 
 // @ 0x00925e70
-struct C25e70 {
-    void* vt; void* f4; void* f8; void* fC; unsigned f10; unsigned f14; int f18; int f1c;
-    void *Shutdown(unsigned size, int p3, int p4, int p5, int p6);
-};
-void *C25e70::Shutdown(unsigned size, int p3, int p4, int p5, int p6) {
-    if (size <= f14)
-        return ((ZoneAllocWrap *)this)->Shutdown(size, p3, p4, p5, p6);
-    ++f1c;
-    return ((void *(__thiscall *)(void *, unsigned, int, int, int, int))(*(void ***)f4)[1])
-        (f4, size, p3, p4, p5, p6);
+void* FixedPoolAllocator::Alloc(unsigned size, const char* name, unsigned flags, unsigned alignment, unsigned offset)
+{
+    if (size <= mnNodeSize)
+        return AllocateNode(size, name, flags, alignment, offset);
+    ++mnFallbackCount;
+    return mpAllocator->Alloc(size, name, flags, alignment, offset);
 }
 
 // @ 0x00925eb0
-struct C25eb0 {
-    void* vt; void* f4; void* f8; void* fC; unsigned f10; unsigned f14; int f18; int f1c;
-    void Shutdown(void *p, unsigned n);
-};
-void C25eb0::Shutdown(void *p, unsigned n) {
-    unsigned u = f14;
-    if (n <= u) {
-        void *q = fC;
-        int span = f18 * (int)u;
-        if (q != 0) {
-            for (;;) {
-                char *lo = (char *)q + u * 4;
-                if (p >= (void *)lo) {
-                    char *hi = lo + span * 4;
-                    if (p < (void *)hi) break;
-                }
-                q = *(void **)q;
-                if (q == 0) return;
+void FixedPoolAllocator::Free(void* p, unsigned size)
+{
+    unsigned nodeSize = mnNodeSize;
+    if (size <= nodeSize) {
+        Link* block = mpBlocks;
+        unsigned span = mnBlockCapacity * nodeSize;
+        while (block) {
+            // This range check counts links, whereas block initialization steps in bytes.
+            Link* first = block + nodeSize;
+            if (p >= first && p < first + span) {
+                FreeNode(p, size);
+                return;
             }
-            void *old = f8;
-            f8 = p;
-            *(void **)p = old;
-            --f10;
+            block = block->mpNext;
         }
         return;
     }
-    --f1c;
-    ((void (__thiscall *)(void *, void *, unsigned))(*(void ***)f4)[3])(f4, p, n);
+    --mnFallbackCount;
+    mpAllocator->Free(p, size);
 }
+
+} } // namespace EA::Allocator
+
+namespace EA { namespace Trace {
 
 // @ 0x00926080
 void *FUN_00926080(SIZE_T size) {
