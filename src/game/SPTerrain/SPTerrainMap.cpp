@@ -7368,32 +7368,33 @@ template <> void cTerrainMap<unsigned int>::BlendMapEdges()
     MapData blended;
     blended.resize(faceArea * 6);
     const int lastRow = (size - 1) * size;
+    Vec4f blend;    // one slot for all eight blends
 
     int faceBase = 0;
     for (int face = 0; face < 6; ++face) {
         // left and right columns
         for (int y = 1; y < size - 1; ++y) {
             blended[faceBase + y * size] =
-                BlendTexels(face, 1, y, -2, y);
+                BlendTexels(face, 1, y, -2, y, blend);
             blended[faceBase + y * size + size - 1] =
-                BlendTexels(face, size - 2, y, size + 1, y);
+                BlendTexels(face, size - 2, y, size + 1, y, blend);
         }
         // top and bottom rows
         for (int x = 1; x < size - 1; ++x) {
             blended[faceBase + x] =
-                BlendTexels(face, x, 1, x, -2);
+                BlendTexels(face, x, 1, x, -2, blend);
             blended[faceBase + lastRow + x] =
-                BlendTexels(face, x, size - 2, x, size + 1);
+                BlendTexels(face, x, size - 2, x, size + 1, blend);
         }
         // corners (diagonal neighbours)
         blended[faceBase] =
-            BlendTexels(face, 1, 1, -2, -2);
+            BlendTexels(face, 1, 1, -2, -2, blend);
         blended[faceBase + size - 1] =
-            BlendTexels(face, size - 2, 1, size + 1, -2);
+            BlendTexels(face, size - 2, 1, size + 1, -2, blend);
         blended[faceBase + lastRow] =
-            BlendTexels(face, 1, size - 2, -2, size + 1);
+            BlendTexels(face, 1, size - 2, -2, size + 1, blend);
         blended[faceBase + faceArea - 1] =
-            BlendTexels(face, size - 2, size - 2, size + 1, size + 1);
+            BlendTexels(face, size - 2, size - 2, size + 1, size + 1, blend);
         faceBase += faceArea;
     }
 
