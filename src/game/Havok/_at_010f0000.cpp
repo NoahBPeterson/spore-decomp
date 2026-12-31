@@ -2232,7 +2232,7 @@ void ContinuousSim::collideIsland(SimIsland* island, ProcessCollisionInput* inpu
 {
     hkTimerCommand("TtNarrowPhase");
     AgentOutput output;
-    output.m3994Bits = 0x7f7fffee;
+    output.m3994 = 3.40282e+38f;
 
     for (int i = 0; i < island->m_agentTrack.m_numSectors; )
     {
@@ -2243,13 +2243,14 @@ void ContinuousSim::collideIsland(SimIsland* island, ProcessCollisionInput* inpu
             : (AgentEntry*)((char*)agent + island->m_agentTrack.m_sectorSize);
         for (; agent < sectorEnd; agent = (AgentEntry*)((char*)agent + agent->mSize))
         {
-            const int ownerArg0 = agent->mOwnerArg0;
-            const int ownerArg1 = agent->mOwnerArg1;
+            const int* const ownerArgs = &agent->mOwnerArg0;
+            const int ownerArg0 = ownerArgs[0];
+            const int ownerArg1 = ownerArgs[1];
             JobTableEntry* job = (JobTableEntry*)(agent->mState * 0x3c + 0x1a14 + input->mTableBase);
             input->mpJob = (int)job;
             input->mField0c = job->mKind;
             output.mData = output.mInline;
-            output.m3994Bits = 0x7f7fffee;
+            output.m3994 = 3.40282e+38f;
             output.m3998 = 0;
             hkAgentNnMachine_processAgent(agent, input, &output);
             if (hkMemoryExhausted())

@@ -3099,6 +3099,8 @@ static __forceinline void hkHeightFieldAgentRotateInverse3(hkVector4_s00b6_5b10&
     self.z = t.m_basis[2].x * vx + t.m_basis[2].y * vy + t.m_basis[2].z * vz;
 }
 
+static __forceinline float hkMath_min2(float a, float b) { return b < a ? b : a; }
+
 // Turns a hit of a cast sphere into a contact point in world space.
 class hkHeightFieldRayForwardingCollector : public hkRayHitCollector
 {
@@ -4952,6 +4954,24 @@ void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010e0
     hkHeightFieldAgentDeallocateSpheres(results);
     hkHeightFieldAgentDeallocateSpheres(sphereBuffer);
     HK_TIMER_SPLIT_LIST(hkTimerEndTag);
+}
+
+// @ 0x010dbbe0
+void hkHeightFieldRayForwardingCollector::addRayHit(const hkCdBody_s010d_18c0__b& cdBody, const hkShapeRayCastOutput& hitInfo)
+{
+    __declspec(align(16)) hkCdPoint_s010d_cd40 cp;
+    cp.m_cdBodyA = m_bodyA;
+    cp.m_cdBodyB = (const hkCdBody_s010e0000*)&cdBody;
+    hkVector4_s00b6_5b10& position = (hkVector4_s00b6_5b10&)cp.m_contact.m_position;
+    hkVector4_s00b6_5b10& normal = (hkVector4_s00b6_5b10&)cp.m_contact.m_separatingNormal;
+    hkFpu::copy4(position, m_from);
+    const float fraction = hitInfo.m_hitFraction;
+    hkFpu::addMul4(position, fraction, m_path);
+    hkHeightFieldAgentRotateDirection(normal, *(const hkTransform_s00b6_5b10*)cdBody.m_motion, (const hkVector4_s00b6_5b10&)hitInfo.m_normal);
+    hkFpu::addMul4(position, -m_radius, normal);
+    normal.w = hitInfo.m_hitFraction;
+    m_collector->addCdPoint(cp);
+    m_earlyOutHitFraction = hkMath_min2(m_earlyOutHitFraction, m_collector->m_earlyOutDistance);
 }
 
 // @ 0x010dbd30
