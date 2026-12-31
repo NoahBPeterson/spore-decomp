@@ -594,8 +594,8 @@ public:
     u8                  padb5c[0xfc8 - 0xb5c];
     u32                 mStealthTime_fc8;                // +0xfc8
 
-    bool                   IsAvatar() const { return (mFlags_b58 >> 8) & 1; }
-    bool                   IsInAvatarsPack() const { return (mFlags_b58 >> 9) & 1; }
+    bool                   IsPosse() const { return (mFlags_b58 >> 8) & 1; }          // kGeneralFlag_IsPosse (SP/cSPCreatureBase.h)
+    bool                   IsAvatar() const { return (mFlags_b58 >> 9) & 1; }         // kGeneralFlag_IsAvatar
     bool                   IsTargeting(cSPCreatureBase* target) { return ((::Simulator_cCreatureBase*)this)->GetTargetAsCreature() == target; }
     void*                  ApplyCombatTarget();          // 0x00c0ee90
     cSPCreatureBase*       GetTargetAsCreature();        // 0x00c0ee70
@@ -3213,13 +3213,14 @@ float SOCIAL_RESPOND_memory_block::FUN_00d9c100(cSPCreatureBase* c, cAbility* ab
 }
 
 // @ 0x00d9c1a0
-// Answers another creature's social: walk to it, wait for its turn, play the social it expects.
+// Answers another creature's social: walk to it, wait for its turn, play the social it expects. A posse member only does so
+// while the avatar has the same target; when the avatar answers, the rest of the posse joins in.
 bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* owner, int, int, int, int, SOCIAL_RESPOND_memory_block* memory, int, float dt)
 {
     cSPCreatureBase* const creature = owner;
     if (!creature->IsTargeting(memory->Target()) || !ExtinguishTarget(memory->Target()))
         return false;
-    if (creature->IsAvatar()) {
+    if (creature->IsPosse()) {
         cSPCreatureBase* avatar = (cSPCreatureBase*)SP::NounManager()->GetAvatar();
         if (!avatar->IsTargeting(memory->Target()))
             return false;
@@ -3236,7 +3237,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* owner, int, int, int, int, SOC
         if (ComputeBodyDistance((cSpatialObject*)&creature->mLoco_c0, memory->Target() ? (cSpatialObject*)&memory->Target()->mLoco_c0 : 0, 1) < kArrivalDistance
             || (arrived && creature->mLoco_c0.IsNearGoal())) {
             creature->mLoco_c0.FUN_ec();
-            if (creature->IsInAvatarsPack()) {
+            if (creature->IsAvatar()) {
                 if (SP::GetCurrentGameMode() == 0x1654c10)
                     memory->mAnimHandle = creature->PlayAnimation(0x7a3d058, 1, -1);
                 else
@@ -3270,7 +3271,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* owner, int, int, int, int, SOC
                 memory->mAbilityType = ability->mField_08;
                 memory->mExpectedAbilityType = ability->mField_10;
                 memory->mState = 3;
-                if (creature->IsInAvatarsPack()) {
+                if (creature->IsAvatar()) {
                     ((cSPCreatureBase_s00c1_5310*)creature)->ApplyWave(ability->mFloat_104);
                     memory->Target()->mpTree_b4c->mStimuli_08.Add(0x10000000, 0, 3.402823466e+38f, 0);
                     SocialStimulus* response = (SocialStimulus*)((::Stimuli*)&memory->Target()->mpTree_b4c->mStimuli_08)->Find(0x10000000, 0);
@@ -3279,7 +3280,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* owner, int, int, int, int, SOC
                     response->mResponse = ability->mField_10;
                     response->mGroupContribution = memory->FUN_00d9c100(creature, ability);
                     response->mAnimHandle = memory->mAnimHandle;
-                    // the rest of the pack joins in
+                    // the rest of the posse joins in
                     cSPCreatureBase*** pack = (cSPCreatureBase***)((cNounManager*)SP::NounManager())->GetItemID();
                     for (cSPCreatureBase **it = pack[0], **end = pack[1]; it != end; ++it) {
                         cSPCreatureBase* member = *it;
@@ -3300,7 +3301,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* owner, int, int, int, int, SOC
     }
     case 3:   // answering
         if (creature->AnimationFinished(memory->mAnimHandle)) {
-            if (creature->IsInAvatarsPack()) {
+            if (creature->IsAvatar()) {
                 memory->Target()->mpTree_b4c->mStimuli_08.Add(0x10000000, 0, 3.402823466e+38f, 0);
                 SocialStimulus* response = (SocialStimulus*)((::Stimuli*)&memory->Target()->mpTree_b4c->mStimuli_08)->Find(0x10000000, 0);
                 response->mKind = 2;

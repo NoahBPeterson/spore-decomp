@@ -837,23 +837,43 @@ float g_148c3b8 = 0.111110926f;   // 0x0148c3b8  0.111110926f
 typedef unsigned int uint_s00f2_4b30;
 struct Obj;
 enum : uint_s00f2_4b30 {
-  kType24682294 = 0x24682294,
-  kType2B978C46 = 0x2b978c46,
-  kType476A98C7 = 0x476a98c7,
-  kType2399BE55 = 0x2399be55,
-  kType90C48D09 = 0x90c48d09,
-  kType3144B430 = 0x3144b430,
-  kTypeB1B104   = 0xb1b104,
-  kType2F7D0004 = 0x2f7d0004,
+  // file types: a creation, a list of properties (.prop) and a picture
+  kTypeVehicle = 0x24682294,          // .vcl
+  kTypeCreature = 0x2b978c46,          // .crt
+  kTypeUFO = 0x476a98c7,          // .ufo
+  kTypeBuilding = 0x2399be55,          // .bld
+  kTypeProperties = 0xb1b104,
+  kTypePNG = 0x2f7d0004,
   kType65928944 = 0x65928944,
-  kTypeCF56099A = 0xcf56099a,
-  kTypeB10E526F = 0xb10e526f,
-  kTypeD37C1045 = 0xd37c1045,
-  kTypeE34E8A60 = 0xe34e8a60,
-  kType5B3D1D0D = 0x5b3d1d0d,
-  kType6031C03A = 0x6031c03a,
-  kType7998CE71 = 0x7998ce71,
-  kTypeE137FF08 = 0xe137ff08,
+  // what a cast member of an adventure is; each is the hash of the word beside it
+  kKindCreature = 0xe34e8a60,         // scenariocreature
+  kKindBuilding = 0xb10e526f,         // scenariobuilding
+  kKindVehicle = 0x5b3d1d0d,          // scenariovehicle
+  kKindUFO = 0xd37c1045,              // scenarioufo
+  kKindFixedObject = 0x6031c03a,      // scenariofixedobject
+  kKindGameplayObject = 0xcf56099a,   // scenariofixedobjectgameplay
+  kKindEffect = 0x7998ce71,           // scenariofixedobjecteffect
+  kKindSound = 0xe137ff08,            // scenariofixedobjectaudio
+  // gameplay objects; each is the hash of its name in the expansion's data
+  kObjectTeleporter = 0x90c48d09,     // ep1_powerup_teleporter
+  kObjectJumpPad = 0x3144b430,        // ep1_powerup_jumppad
+  kObjectMine = 0xf70ab170,           // ep1_powerup_mine
+  kObjectBombShort = 0x48b8e425,      // ep1_gmp_bombshort
+  kObjectBombMedium = 0xc7c9cc8d,     // ep1_gmp_bomb
+  kObjectBombLong = 0xd41f216b,       // ep1_gmp_bomblong
+  kObjectGrenade = 0x812057c5,        // ep1_gmp_grenade
+  kObjectBarrel = 0xa0ebd95a,         // ep1_gmp_explosivebarrel
+  kObjectCrate = 0x93512140,          // ep1_gmp_destructiblecrate
+  kObjectGateBlue = 0x4117bf2c,       // ep1_gmp_gateblue
+  kObjectGateGreen = 0x7d14bb49,
+  kObjectGateRed = 0x8e83d305,
+  kObjectGateYellow = 0x34fb4ab0,
+  kObjectGateWhite = 0x21329a37,
+  kObjectKeyBlue = 0xff562b48,        // ep1_gmp_keycardblue
+  kObjectKeyRed = 0x35e79d51,
+  kObjectKeyGreen = 0x293fc645,
+  kObjectKeyYellow = 0x979592bc,
+  kObjectKeyWhite = 0xfd7178fb,
 };
 extern "C" const char g_15aed38[];
 struct VarKey3 {
@@ -1069,11 +1089,11 @@ struct DramaEvent_s00f22710;
 struct Creature_s00f22710;
 void FUN_00f22710(DramaEvent_s00f22710* event, Creature_s00f22710* creature);   // 0x00f22710
 
-// 0x00f22930: editor verb applying a property to every inventory item
+// 0x00f22930: the energy power-up
 struct Owner_s00f2_2930 {
     char pad[0xe58];
-    float mCurrent;                            // +0xe58
-    float mPending;                            // +0xe5c
+    float mEnergy;                             // +0xe58
+    float mMaxEnergy;                          // +0xe5c
 };
 struct PartA_s00f2_2930 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -1380,14 +1400,15 @@ template <typename T> static inline const GameplayVector<T>& GetGameplayNouns(SP
 }
 
 // @ 0x00f200c0
-float __cdecl FUN_00f200c0(uint32_t obj, int index)
+// The size of a gameplay object, by the noun it is made as and its kind.
+float __cdecl FUN_00f200c0(uint32_t nounID, int powerupType)
 {
-    switch (obj) {
+    switch (nounID) {
     case 0:
         return 1.0f;
     case 0x18c88e4:
     case 0x2a8fb3f:
-        switch (index) {
+        switch (powerupType) {
         case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 2.5f;
         case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
         case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 1.25f;
@@ -1398,7 +1419,7 @@ float __cdecl FUN_00f200c0(uint32_t obj, int index)
         }
         return 1.0f;
     case 0x3a2511e:
-        switch (index) {
+        switch (powerupType) {
         case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 5.0f;
         case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
         case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 2.5f;
@@ -1409,7 +1430,7 @@ float __cdecl FUN_00f200c0(uint32_t obj, int index)
         return 1.0f;
     case 0x24682294:
     case 0x476a98c7:
-        switch (index) {
+        switch (powerupType) {
         case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.5f;
         case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
         case kGameplayObjectPowerupArmor: case kGameplayObjectDestructible: return 0.75f;
@@ -1419,7 +1440,7 @@ float __cdecl FUN_00f200c0(uint32_t obj, int index)
         }
         return 1.0f;
     case 0x2399be55:
-        switch (index) {
+        switch (powerupType) {
         case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.3f;
         case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
         case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
@@ -2733,9 +2754,10 @@ void FUN_00f22630(Owner* owner, uint32_t id)
 }
 
 // @ 0x00f22930
+// Fills up the energy of the avatar that touched the power-up; everyone in the posse gets the same amount.
 void __cdecl FUN_00f22930(Verb_s00f2_2930* verb, Owner_s00f2_2930* owner)
 {
-    owner->mCurrent = owner->mPending;
+    owner->mEnergy = owner->mMaxEnergy;
     PartA_s00f2_2930* const a = (PartA_s00f2_2930*)verb->GetPart();
     PartB_s00f2_2930* const b = (PartB_s00f2_2930*)verb->GetPart();
     PartC_s00f2_2930* const c = (PartC_s00f2_2930*)verb->GetPart();
@@ -2745,7 +2767,7 @@ void __cdecl FUN_00f22930(Verb_s00f2_2930* verb, Owner_s00f2_2930* owner)
     const ItemRange& items = *((cInventory_s00f2_2930*)SP::NounManager())->GetItemID();
     for (Owner_s00f2_2930** it = items.mpBegin, **end = items.mpEnd; it != end; ++it) {
         Owner_s00f2_2930* const item = *it;
-        item->mCurrent = owner->mPending;
+        item->mEnergy = owner->mMaxEnergy;
         FUN_00f22630((Owner*)item, ValueOf_s00f2_2930(verb->mpLookup, gUseEffect_onPlayerId));
     }
     cSPEditorVerbTray_s00f2_2930* tray = ((GameGlobals_s00f2_2930*)gpGlobalUI)->mpTray;
@@ -3349,12 +3371,12 @@ Noun* __cdecl FUN_00f213f0(tProperties_00f213f0* properties, tScenarioObject_00f
     gameplay->m24 = 0.0f;
     gameplay->m28 = 0.0f;
     gameplay->AsSpatial()->m77 = false;
-    uint32_t effect;
-    if (ReadUint32_00f213f0(properties, 0x93336c12, effect))
-        gameplay->AsSpatial()->m58 = effect;
-    float radius;
-    if (ReadFloat_00f213f0(properties, 0x4a0ca460, radius))
-        gameplay->AsSpatial()->m8c = radius;
+    uint32_t materialType;
+    if (ReadUint32_00f213f0(properties, 0x93336c12, materialType))
+        gameplay->AsSpatial()->m58 = materialType;
+    float soundMassScale;   // how much heavier than it is it sounds when it hits something (0x00b4e820)
+    if (ReadFloat_00f213f0(properties, 0x4a0ca460, soundMassScale))
+        gameplay->AsSpatial()->m8c = soundMassScale;
     return gameplay->AsNoun();
 }
 
@@ -4279,8 +4301,8 @@ __declspec(noinline) Vec3i Obj::fn25110(bool* flag)
 Vec3i Obj::fn25160()
 {
   Vec3i o = *(Vec3i*)this;
-  if ((uint_s00f2_4b30)o.y == kTypeB1B104) o.z = (int)kType65928944;
-  o.y = (int)kType2F7D0004;
+  if ((uint_s00f2_4b30)o.y == kTypeProperties) o.z = (int)kType65928944;
+  o.y = (int)kTypePNG;
   return o;
 }
 
@@ -4295,8 +4317,8 @@ Vec3i Obj::fn25190(bool* flag)
   } else {
     out = *(Vec3i*)this;
   }
-  if ((uint_s00f2_4b30)out.y == kTypeB1B104) out.z = (int)kType65928944;
-  out.y = (int)kType2F7D0004;
+  if ((uint_s00f2_4b30)out.y == kTypeProperties) out.z = (int)kType65928944;
+  out.y = (int)kTypePNG;
   return out;
 }
 
@@ -4307,8 +4329,8 @@ Vec3i Obj::fn251f0()
   o.x = 0; o.y = 0; o.z = 0;
   Vec3i tmp;
   o = *(Vec3i*)sub_f21bb0(&tmp, this);
-  if ((uint_s00f2_4b30)o.y == kTypeB1B104) o.z = (int)kType65928944;
-  o.y = (int)kType2F7D0004;
+  if ((uint_s00f2_4b30)o.y == kTypeProperties) o.z = (int)kType65928944;
+  o.y = (int)kTypePNG;
   return o;
 }
 
@@ -4324,35 +4346,38 @@ Vec3i Obj::fn25240(bool* flag)
     Vec3i tmp;
     o = *(Vec3i*)sub_f21bb0(&tmp, this);
   }
-  if ((uint_s00f2_4b30)o.y == kTypeB1B104) o.z = (int)kType65928944;
-  o.y = (int)kType2F7D0004;
+  if ((uint_s00f2_4b30)o.y == kTypeProperties) o.z = (int)kType65928944;
+  o.y = (int)kTypePNG;
   return o;
 }
 
 // @ 0x00f252c0
+// Which looks the object can have: 0 none to choose, 1 normal or invisible, 3 also disguised.
 int Obj::fn252c0()
 {
-  if (ResourceKeyToIcon((int*)this) == (int)kTypeCF56099A)
-    return (f00 != kType3144B430) * 2 + 1;
+  if (ResourceKeyToIcon((int*)this) == (int)kKindGameplayObject)
+    return (f00 != kObjectJumpPad) * 2 + 1;
   return 0;
 }
 
 // @ 0x00f252f0
+// The same for its second look: a teleporter's exit, or an opened gate.
 int Obj::fn252f0()
 {
   uint_s00f2_4b30 t = f00;
-  if (t == kType90C48D09) return 1;
-  if (t == 0x4117bf2c || t == 0x7d14bb49 || t == 0x8e83d305 ||
-      t == 0x34fb4ab0 || t == 0x21329a37) return 3;
+  if (t == kObjectTeleporter) return 1;
+  if (t == kObjectGateBlue || t == kObjectGateGreen || t == kObjectGateRed ||
+      t == kObjectGateYellow || t == kObjectGateWhite) return 3;
   return 0;
 }
 
 // @ 0x00f25330
+// A creature, building, vehicle or UFO.
 bool Obj::fn25330()
 {
   bool r = false;
   switch (f04) {
-    case 0x2b978c46: case 0x2399be55: case 0x24682294: case 0x476a98c7:
+    case kTypeCreature: case kTypeBuilding: case kTypeVehicle: case kTypeUFO:
       r = true; break;
   }
   return r;
@@ -4362,22 +4387,23 @@ bool Obj::fn25330()
 bool Obj::fn25360()
 {
   bool r = false;
-  if (f04 == kType2B978C46) r = true;
+  if (f04 == kTypeCreature) r = true;
   return r;
 }
 
 // @ 0x00f25370
+// Whether it can take damage in an adventure (asked by SP::cCombatant::TakeHit, 0x00bfcdd0).
 bool Obj::fn25370()
 {
   bool r = false;
   switch (f04) {
-    case 0x2b978c46: case 0x2399be55: case 0x24682294: case 0x476a98c7:
+    case kTypeCreature: case kTypeBuilding: case kTypeVehicle: case kTypeUFO:
       r = true; break;
   }
   if (!r) {
     switch (f00) {
-      case 0xa0ebd95a: case 0x48b8e425: case 0x812057c5: case 0x93512140:
-      case 0xc7c9cc8d: case 0xd41f216b: case 0xf70ab170:
+      case kObjectBarrel: case kObjectBombShort: case kObjectGrenade: case kObjectCrate:
+      case kObjectBombMedium: case kObjectBombLong: case kObjectMine:
         r = true; break;
     }
   }
@@ -4385,42 +4411,46 @@ bool Obj::fn25370()
 }
 
 // @ 0x00f253e0
+// The teleporter, which has an exit to place.
 char Obj::fn253e0()
 {
-  return (char)(f00 == kType90C48D09);
+  return (char)(f00 == kObjectTeleporter);
 }
 
 // @ 0x00f253f0
 char Obj::fn253f0()
 {
-  if (f04 != kTypeB1B104) return 0;
+  if (f04 != kTypeProperties) return 0;
   uint_s00f2_4b30 local[3];
   sub_eeca60(local, this);
   return local[1] == 0xf0000001;
 }
 
 // @ 0x00f25420
+// The jump pad: the only one whose jump force can be set.
 char Obj::fn25420()
 {
-  return (char)(f00 == kType3144B430);
+  return (char)(f00 == kObjectJumpPad);
 }
 
 // @ 0x00f25430
+// Whether its damage and blast radius can be set. The crate explodes too, but without damage.
 bool Obj::fn25430()
 {
   uint_s00f2_4b30 t = f00;
-  if (t == 0xc7c9cc8d || t == 0x48b8e425 || t == 0xd41f216b ||
-      t == 0xa0ebd95a || t == 0x812057c5 || t == 0xf70ab170)
+  if (t == kObjectBombMedium || t == kObjectBombShort || t == kObjectBombLong ||
+      t == kObjectBarrel || t == kObjectGrenade || t == kObjectMine)
     return true;
   return false;
 }
 
 // @ 0x00f25470
+// A creature, vehicle or UFO.
 bool Obj::fn25470()
 {
   bool r = false;
   uint_s00f2_4b30 t = f04;
-  if (t == kType24682294 || t == kType2B978C46 || t == kType476A98C7)
+  if (t == kTypeVehicle || t == kTypeCreature || t == kTypeUFO)
     r = true;
   return r;
 }
@@ -4430,21 +4460,22 @@ bool Obj::fn25490()
 {
   bool r = false;
   switch (ResourceKeyToIcon((int*)this)) {
-    case (int)0xe34e8a60: case (int)0xb10e526f: case (int)0xcf56099a:
-    case (int)0xd37c1045: case (int)0x5b3d1d0d: case (int)0x6031c03a:
+    case (int)kKindCreature: case (int)kKindBuilding: case (int)kKindGameplayObject:
+    case (int)kKindUFO: case (int)kKindVehicle: case (int)kKindFixedObject:
       r = true; break;
   }
   return r;
 }
 
 // @ 0x00f254d0
+// Whether a creature can hold it.
 bool Obj::fn254d0()
 {
   if (sub_eecf10(this) == 0x0b7e477a) return true;
   uint_s00f2_4b30 t = f00;
-  if (t == 0xc7c9cc8d || t == 0x48b8e425 || t == 0xd41f216b ||
-      t == 0x812057c5 || t == 0xff562b48 || t == 0x35e79d51 ||
-      t == 0x293fc645 || t == 0x979592bc || t == 0xfd7178fb)
+  if (t == kObjectBombMedium || t == kObjectBombShort || t == kObjectBombLong ||
+      t == kObjectGrenade || t == kObjectKeyBlue || t == kObjectKeyRed ||
+      t == kObjectKeyGreen || t == kObjectKeyYellow || t == kObjectKeyWhite)
     return true;
   return false;
 }
@@ -4453,7 +4484,7 @@ bool Obj::fn254d0()
 int Obj::fn25530()
 {
   uint_s00f2_4b30 t = f04;
-  if (t == kType24682294 || t == kType2B978C46 || t == kType476A98C7 || fn254d0())
+  if (t == kTypeVehicle || t == kTypeCreature || t == kTypeUFO || fn254d0())
     return 1;
   return 0;
 }
@@ -4462,7 +4493,7 @@ int Obj::fn25530()
 bool Obj::fn25560()
 {
   int t = ResourceKeyToIcon((int*)this);
-  if (t == (int)kTypeE137FF08 || t == (int)kType7998CE71) return false;
+  if (t == (int)kKindSound || t == (int)kKindEffect) return false;
   return true;
 }
 
@@ -4470,16 +4501,16 @@ bool Obj::fn25560()
 bool Obj::fn25580()
 {
   switch (ResourceKeyToIcon((int*)this)) {
-  case (int)0xcf56099a: {
+  case (int)kKindGameplayObject: {
     bool off = fn254d0() == 0;
     return off;
   }
-  case (int)0x6031c03a:
+  case (int)kKindFixedObject:
     if (sub_eecf10(this) == 0x167b1f54)
       return true;
     break;
-  case (int)0xb10e526f:
-  case (int)0x7998ce71:
+  case (int)kKindBuilding:
+  case (int)kKindEffect:
     return true;
   }
   return false;
@@ -4490,20 +4521,21 @@ bool Obj::fn255d0()
 {
   int t = ResourceKeyToIcon((int*)this);
   switch (t) {
-    case (int)kTypeE34E8A60:
-    case (int)kTypeD37C1045:
-    case (int)kTypeE137FF08:
-    case (int)kType5B3D1D0D:
+    case (int)kKindCreature:
+    case (int)kKindUFO:
+    case (int)kKindSound:
+    case (int)kKindVehicle:
       return false;
   }
   return true;
 }
 
 // @ 0x00f25600
+// Whether it can be made to respawn: all but the teleporter, and two sorts of fixed object (sounds and effects).
 bool Obj::fn25600()
 {
-  if (f00 == kType90C48D09) return false;
-  if (f04 == kTypeB1B104) {
+  if (f00 == kObjectTeleporter) return false;
+  if (f04 == kTypeProperties) {
     int t = sub_eecf10(this);
     return t != (int)0x8b8556d8 && t != (int)0x8adff558;
   }
@@ -4513,7 +4545,7 @@ bool Obj::fn25600()
 // @ 0x00f25640
 bool Obj::fn25640()
 {
-  if (f04 == kTypeB1B104) {
+  if (f04 == kTypeProperties) {
     int t = sub_eecf10(this);
     return t != (int)0x8b8556d8 && t != (int)0x8adff558;
   }
@@ -4523,14 +4555,14 @@ bool Obj::fn25640()
 // @ 0x00f25670
 bool Obj::fn25670()
 {
-  return f04 == kType2B978C46;
+  return f04 == kTypeCreature;
 }
 
 // @ 0x00f25680
 int Obj::fn25680()
 {
   uint_s00f2_4b30 t = f04;
-  if (t == kType24682294 || t == kType476A98C7) return 1;
+  if (t == kTypeVehicle || t == kTypeUFO) return 1;
   return 0;
 }
 
@@ -4583,25 +4615,25 @@ bool Obj::fn256e0()
 // @ 0x00f25720
 bool Obj::fn25720()
 {
-  return f04 == kType2399BE55;
+  return f04 == kTypeBuilding;
 }
 
 // @ 0x00f25730
 bool Obj::fn25730()
 {
-  return ResourceKeyToIcon((int*)this) == (int)kTypeCF56099A;
+  return ResourceKeyToIcon((int*)this) == (int)kKindGameplayObject;
 }
 
 // @ 0x00f25750
 int Obj::fn25750()
 {
   switch (ResourceKeyToIcon((int*)this)) {
-    case (int)kTypeE34E8A60: return 5;
-    case (int)kTypeB10E526F: return 7;
-    case (int)kTypeCF56099A: return 10;
-    case (int)kTypeD37C1045: return 6;
-    case (int)kType5B3D1D0D: return 6;
-    case (int)kType6031C03A: return 8;
+    case (int)kKindCreature: return 5;
+    case (int)kKindBuilding: return 7;
+    case (int)kKindGameplayObject: return 10;
+    case (int)kKindUFO: return 6;
+    case (int)kKindVehicle: return 6;
+    case (int)kKindFixedObject: return 8;
   }
   return -1;
 }

@@ -3510,7 +3510,7 @@ struct TimeOfDay {
 };
 struct TuningRange;
 namespace SP { float RandomInRange(const TuningRange& range); }       // 0x004df2d0
-double GetTerrainHeight();                                            // 0x00d2e360 cSPCreatureAnimal::GetTotalEvolutionPoints
+double GetTotalEvolutionPoints();                                     // 0x00d2e360
 namespace {
 // Whether the time of day (in seconds) is in a range given in hours; a range that ends before it starts wraps past midnight.
 // @ 0x00d4ac40
@@ -3601,7 +3601,7 @@ void DramaMgr::TickDramaEvents(float dt)
                 if (!pAvatar)
                     continue;
                 const float threshold = SP::RandomInRange((const TuningRange&)pEvent->mActivationThreshold);
-                if (threshold > (float)GetTerrainHeight())
+                if (threshold > (float)GetTotalEvolutionPoints())
                     continue;
                 break;
             }
@@ -6160,7 +6160,7 @@ __forceinline void CallMate(cSPDramaManager* const self, Animal* avatar)
 // Lets go of a mate that is no longer fit, and finds another when it is time.
 __forceinline void KeepMate(cSPDramaManager* const self, Animal* avatar, float dt)
 {
-    GetTerrainHeight();
+    GetTotalEvolutionPoints();
     int state = kWaitForMate;
     if (((cCreature_s00c0_2c70*)avatar)->GetValue2c70() > 0)
         state = kLeaveMate;

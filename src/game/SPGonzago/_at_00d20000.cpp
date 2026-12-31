@@ -109,9 +109,9 @@ struct ObjVec_s00ad_92d0 { void Destroy(); };  // 0x00ad92d0, defined in SPGonza
 // ---- items of slice s00d1f650 end
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kTier0Height;     // 0x01582e38
-extern float kTier1Height;     // 0x01582e3c
-extern float kTier2Height;     // 0x01582e40
+extern float kEvoPointsToLevel1;     // 0x01582e38
+extern float kEvoPointsToLevel2;     // 0x01582e3c
+extern float kEvoPointsToLevel3;     // 0x01582e40
 #pragma pack(push, 4)
 #pragma pack(pop)
 class cAvatar;

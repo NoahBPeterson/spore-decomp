@@ -54,8 +54,8 @@ public:
     uint32_t mNumToImpressForCurious;           // 0xb4
     uint32_t mNumToImpressForFriendly;          // 0xb8
     uint32_t mNumToImpressForBestFriends;       // 0xbc
-    int mRewardLevel;                           // 0xc0
-    uint8_t mbArchetypeByte389;                 // 0xc4 (copied from byte +0x389 of the archetype InitFromCreature reads)
+    int mFoodChainLevel;                        // 0xc0
+    uint8_t mbMiniBoss;                         // 0xc4 (bIsMiniBoss, byte +0x389, of the archetype InitFromCreature reads)
     uint8_t mPad0c5[3];                         // 0xc5
     cSpeciesIcon* mpIcon;                       // 0xc8
 

@@ -156,8 +156,8 @@ struct Pool_00e5d5b0 : CMgr19 {
   void* At(int handle) { return CMgr19::FUN_00b72210(handle); }
 };
 // @ 0x00e5d5b0
-// Counts the pickup timer down; when nothing is being picked up, looks around the middle of the view for the
-// nearest thing in reach that can be, and starts on it.
+// Starts the Escape mission. Counts a timer down and, when no Escape is running, looks around the middle of the view for a cell
+// that can start one (triggersEscapeMission) and is close enough to the player's (escapeMinDistance).
 void FUN_00e5d5b0(float dt) {
   *(float*)(g_16b3c04 + 0x51bc) -= dt;
   int player = *(int*)(g_16b3c04 + 0x411c);

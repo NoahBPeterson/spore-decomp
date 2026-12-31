@@ -1062,11 +1062,12 @@ extern float g_13f4fd0;        // 0x013f4fd0  4.2949673e+09f (int -> float, nega
 float kFloatMax = 3.402823466e+38f;        // 0x0147a528  3.402823466e+38F
 extern "C" float DAT_01485720;         // 0x01485720  _HK_REAL_ONE
 extern float kRealZero;        // 0x01485378  _HK_REAL_ZERO
-float kTier0Height = 1000.0f;     // 0x01582e38
-float kTier1Height = 2000.0f;     // 0x01582e3c
-float kTier2Height = 3000.0f;     // 0x01582e40
-float kTier3Height = 4000.0f;     // 0x01582e44
-float kTierMaxHeight = 9999.0f;   // 0x01582e54  clamp ceiling for mClampedValue
+// The DNA each brain level takes, on top of the level before it: creatureEvoPointsToLevel_1 to _4 in the mode's settings, read at 0x00d3d870.
+float kEvoPointsToLevel1 = 1000.0f;   // 0x01582e38
+float kEvoPointsToLevel2 = 2000.0f;   // 0x01582e3c
+float kEvoPointsToLevel3 = 3000.0f;   // 0x01582e40
+float kEvoPointsToLevel4 = 4000.0f;   // 0x01582e44
+float kMaxEvoPoints = 9999.0f;        // 0x01582e54  creatureMaxEvoPoints: the most DNA that can be waiting to be spent
 extern float kViewScale1;      // 0x01582fc4
 extern float kViewScale2;      // 0x01582fc8
 extern float kViewScale3;      // 0x01582fcc
@@ -1086,7 +1087,7 @@ struct CreatureModeState {
     float         mViewScale;       // +0x08
     unsigned char mPad0c[0x24 - 0x0c];
     int           mMode;            // +0x24  (set to 1 by the reset)
-    float         mClampedValue;    // +0x28
+    float         mCurrentDNA;      // +0x28  the DNA there is to spend
     unsigned char mPad2c[0x38 - 0x2c];
     unsigned int  mFlags38;         // +0x38
     unsigned int  mFlags3c;         // +0x3c
@@ -1099,7 +1100,7 @@ class cAvatar;
 class cTerrainSphere {
 public:
     unsigned char mPad00[0x10f0];
-    float         mHeight;      // +0x10f0
+    float         mCurrentGoalProgress;   // +0x10f0  all the DNA ever earned (Maxis's name, from the save table of SP::cPlayer)
     float         mHeightMax;   // +0x10f4
 };
 class cGameNounManager_s00d2_dd20 {
@@ -1323,8 +1324,8 @@ public:
 };
 struct GoalMgrStub { void FUN_00ba4350(void* p, int mode); };   // 0x00ba4350 Goal::Set10 (pops 8)
 GoalMgrStub* FUN_00b3d4c0();                              // 0x00b3d4c0 (takes no argument)
-double GetTerrainHeight();                               // 0x00d2e360  (this file)
-__declspec(noinline) double GetTierHeight(int tier);     // 0x00d2e380  (this file)
+double GetTotalEvolutionPoints();                               // 0x00d2e360  (this file)
+__declspec(noinline) double GetEvoPointsToNextLevel(int brainLevel);     // 0x00d2e380  (this file)
 int    RecomputeZoom();                                  // 0x00d2e720  (this file)
 // ---- items of slice s00d2dd20 end
 
@@ -1504,8 +1505,8 @@ public:
     cARC   mDisplayedTutorialMission;      // +0x6c
     u8     mbMissionDataDirty;             // +0x70
     u8     mPad71[3];                      // +0x71
-    cARC   mNestMission;                   // +0x74
-    u8     mNestFlag78;                    // +0x78
+    cARC   mpFindMission;                  // +0x74
+    u8     bUnlockedPart;                  // +0x78
     u8     mPad79[3];                      // +0x79
     cARC   mSpeciesMission;                // +0x7c
 public:
@@ -2539,12 +2540,12 @@ struct cSpeciesKeyStub { __forceinline void* FUN_00c0bc00() { return ::FUN_00c0b
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& mat, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x004a9b40
 extern "C" float       __cdecl FUN_00c0b440(int);       // 0x00c0b440 (float result in st0)
 extern "C" float       __cdecl GetCurrentDNA() throw(...);          // 0x00d2e350
-double GetTierHeight(int tier);  // 0x00d2e380
-void SetClampedValue(float value);                      // 0x00d2e480
+double GetEvoPointsToNextLevel(int brainLevel);  // 0x00d2e380
+void SetCurrentDNA(float dna);                        // 0x00d2e480
 int RecomputeZoom();                                    // 0x00d2e720
 class cAvatar;
 extern "C" double GetRecomputedZoom(cAvatar* avatar) throw(...);  // 0x00d2e800
-int GetTierForTerrain();  // 0x00d2e830
+int GetBrainLevelForEvoPoints();  // 0x00d2e830
 extern "C" void* __cdecl op_new(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
 __forceinline void op_delete_array(void* p) { operator delete[](p); }  // 0x00f47380
 void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
@@ -3471,10 +3472,10 @@ virtual void v8();
 virtual void v9();
                    virtual void v10(); virtual void v11(); virtual int Query(uint32_t id); };   // +0x30
 __forceinline ConfigMgr* ConfigManager() { return (ConfigMgr*)::SP::ConfigManager(); }
-double GetTerrainHeight();                                             // 0x00d2e360
+double GetTotalEvolutionPoints();                                             // 0x00d2e360
 int __stdcall HasCreatureTutorialOccurred(int param_1);   // 0x00d38980
 void __stdcall FUN_00d389d0(int param_1, int param_2);    // 0x00d389d0
-bool FUN_00d38900();                                      // 0x00d38900
+bool CanAdvanceToTribe();                                      // 0x00d38900
 void __stdcall FUN_00d38930(int param_1);                 // 0x00d38930
 struct cCreatureModeStrategy_s00d399b0;
 namespace SP {
@@ -3489,7 +3490,7 @@ public:
     void SignalCreatureEvent(uint32_t eventId);                 // 0x00d3cdc0
     __forceinline bool HasCreatureTutorialOccurred(uint32_t id) { return ((bool (__thiscall*)(void*, uint32_t))&::HasCreatureTutorialOccurred)(this, id); }   // 0x00d38980
     __forceinline void StartTutorial(const char* name, uint32_t id) { ((void (__thiscall*)(void*, const char*, uint32_t))&::FUN_00d389d0)(this, name, id); }   // 0x00d389d0
-    __forceinline bool FUN_00d38900() { return ((bool (__thiscall*)(void*))&::FUN_00d38900)(this); }                                                          // 0x00d38900
+    __forceinline bool CanAdvanceToTribe() { return ((bool (__thiscall*)(void*))&::CanAdvanceToTribe)(this); }                                                          // 0x00d38900
     __forceinline void FUN_00d38930(uint32_t id) { ((void (__thiscall*)(void*, uint32_t))&::FUN_00d38930)(this, id); }                                        // 0x00d38930
     char mPad00[0xdd];
     bool mbDD;                                                  // +0xdd
@@ -4494,7 +4495,7 @@ namespace SP {
 int32_t __stdcall ScaleTicks(int64_t ticks, int32_t scale, int32_t flags); // 0x011e0970
 }
 namespace SP {
-double GetTerrainHeight();                                        // 0x00d2e360
+double GetTotalEvolutionPoints();                                        // 0x00d2e360
 }
 namespace SP {
 extern "C" float GetCurrentDNA() throw(...);                                        // 0x00d2e350
@@ -4666,48 +4667,51 @@ void cPlanetModel_s00b8_c330::UpdateMinimap(int arg0, int arg1, int modeOverride
 }
 
 // @ 0x00d2e360
-__declspec(noinline) double GetTerrainHeight()
+// All the DNA the player has earned in the creature stage, spent or not: it decides the brain level.
+__declspec(noinline) double GetTotalEvolutionPoints()
 {
-    return NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mHeight;
+    return NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mCurrentGoalProgress;
 }
 
 // @ 0x00d2e380
-__declspec(noinline) double GetTierHeight(int tier)
+// The DNA it takes to get from a brain level to the next one (-1: from the avatar's level).
+__declspec(noinline) double GetEvoPointsToNextLevel(int brainLevel)
 {
-    float v = 0.0f;
-    if (tier == -1)
-        tier = NounManager_s00d2_dd20()->GetAvatar()->FUN_00D8();
-    switch (tier) {
-    case 0: v = kTier0Height; break;
-    case 1: v = kTier1Height; break;
-    case 2: v = kTier2Height; break;
-    case 3: v = kTier3Height; break;
+    float evoPoints = 0.0f;
+    if (brainLevel == -1)
+        brainLevel = NounManager_s00d2_dd20()->GetAvatar()->FUN_00D8();
+    switch (brainLevel) {
+    case 0: evoPoints = kEvoPointsToLevel1; break;
+    case 1: evoPoints = kEvoPointsToLevel2; break;
+    case 2: evoPoints = kEvoPointsToLevel3; break;
+    case 3: evoPoints = kEvoPointsToLevel4; break;
     }
-    return v;
+    return evoPoints;
 }
 
 // @ 0x00d2e410
-double GetTierBaseHeight(int tier)
+// The DNA earned since a brain level was reached: the total without what the levels before it took.
+double GetEvoPointsSinceLevel(int brainLevel)
 {
-    float base = ((cGameNounManager_s00d2_dd20*)SP::NounManager())->GetCurrentTerrainSphere()->mHeight;
-    switch (tier) {
+    float evoPoints = ((cGameNounManager_s00d2_dd20*)SP::NounManager())->GetCurrentTerrainSphere()->mCurrentGoalProgress;
+    switch (brainLevel) {
     case 1:
-        base = base - kTier0Height;
+        evoPoints = evoPoints - kEvoPointsToLevel1;
         break;
     case 2:
-        base = base - (kTier1Height + kTier0Height);
+        evoPoints = evoPoints - (kEvoPointsToLevel2 + kEvoPointsToLevel1);
         break;
     case 3:
-        base = base - ((kTier2Height + kTier1Height) + kTier0Height);
+        evoPoints = evoPoints - ((kEvoPointsToLevel3 + kEvoPointsToLevel2) + kEvoPointsToLevel1);
         break;
     }
-    return base;
+    return evoPoints;
 }
 
 // @ 0x00d2e480
-__declspec(noinline) void SetClampedValue(float value)
+__declspec(noinline) void SetCurrentDNA(float dna)
 {
-    gCreatureModeState.mClampedValue = value;
+    gCreatureModeState.mCurrentDNA = dna;
 }
 
 // @ 0x00d2e4a0
@@ -4866,30 +4870,32 @@ extern "C" __declspec(noinline) double GetRecomputedZoom(cAvatar* avatar) throw(
 }
 
 // @ 0x00d2e830
-int GetTierForTerrain()
+// The brain level (0 to 4) that goes with all the DNA earned so far.
+int GetBrainLevelForEvoPoints()
 {
-    float height = NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mHeight;
-    float acc = 0.0f;
-    int i = 0;
+    float evoPoints = NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mCurrentGoalProgress;
+    float needed = 0.0f;
+    int brainLevel = 0;
     do {
-        acc = (float)GetTierHeight(i) + acc;
-        if (acc > height)
-            return i;
-        ++i;
-    } while (i < 4);
+        needed = (float)GetEvoPointsToNextLevel(brainLevel) + needed;
+        if (needed > evoPoints)
+            return brainLevel;
+        ++brainLevel;
+    } while (brainLevel < 4);
     return 4;
 }
 
 // @ 0x00d2e8a0
+// Earns DNA: adds it to what there is to spend, up to a maximum, and to the total that decides the brain level.
 void cCreatureModeStrategy::NotifyEvent(float amount)
 {
     if (amount != kRealZero) {
-        float v = gCreatureModeState.mClampedValue + amount;
-        float hi = kTierMaxHeight;
-        float* pf = (hi > v) ? &v : &kTierMaxHeight;
-        gCreatureModeState.mClampedValue = *pf;
+        float dna = gCreatureModeState.mCurrentDNA + amount;
+        float maximum = kMaxEvoPoints;
+        float* pNewDNA = (maximum > dna) ? &dna : &kMaxEvoPoints;
+        gCreatureModeState.mCurrentDNA = *pNewDNA;
 
-        NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mHeight += amount;
+        NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mCurrentGoalProgress += amount;
 
         if (SP::GetCurrentGameMode() != 0x1654c10) {
             cCreatureModeStrategy* inst = Instance();
@@ -4943,10 +4949,10 @@ bool cVarListSerializer_s00d2_dd20::Load(unsigned int version)
 // @ 0x00d37f10
 __declspec(noinline) void cSPCreatureMissionManager::SetCardArea(EA::ResourceMan::Key itemKey)
 {
-    if (mNestFlag78 == 0 && mNestMission.mpObj != 0)
+    if (bUnlockedPart == 0 && mpFindMission.mpObj != 0)
     {
-        mNestFlag78 = 1;
-        ((cMission*)mNestMission.mpObj)->FUN_c2ebc0();
+        bUnlockedPart = 1;
+        ((cMission*)mpFindMission.mpObj)->FUN_c2ebc0();
     }
     ((cMissionCardPanel*)X_GetCardPanel())->SetPanelArea((const RectT_M&)itemKey);
 }
@@ -4961,8 +4967,8 @@ void* cSPCreatureMissionManager::ScalarDeletingDtor(u32 flags)
 
     if (mSpeciesMission.mpObj != 0)
         ((FnV0)VTBL(mSpeciesMission.mpObj)[1])(mSpeciesMission.mpObj);
-    if (mNestMission.mpObj != 0)
-        ((FnV0)VTBL(mNestMission.mpObj)[1])(mNestMission.mpObj);
+    if (mpFindMission.mpObj != 0)
+        ((FnV0)VTBL(mpFindMission.mpObj)[1])(mpFindMission.mpObj);
 
     ((MissionMgr*)this)->Dtor();
 
@@ -5121,7 +5127,8 @@ void cCreatureModeStrategy_s00d3_77f0::OnMouseButton(int a, float b, float c, in
 }
 
 // @ 0x00d38900
-bool FUN_00d38900()
+// SP::cCreatureModeStrategy::CanAdvanceToTribe: whether the avatar has the highest brain level. Callers pass the strategy in ecx; it isn't used.
+bool CanAdvanceToTribe()
 {
     cGameNounManager_s00d3_77f0* nm = (cGameNounManager_s00d3_77f0*)SP::NounManager();
     void* av = nm->GetAvatar();
@@ -5576,7 +5583,7 @@ cTelemetryItem_s00d3_9670* cCreatureModeStrategy_s00d3_9670::AddStat(unsigned in
     int64_t ticks = GameTimeManager_s00d3_9670()->GetTicks();
     pItem->mpData->mTicks = ScaleTicks(ticks, 1000, 0);
     pItem->mpData->mNounId = pAvatar->GetNounID();
-    pItem->mpData->mTimeA = (float)::GetTerrainHeight();
+    pItem->mpData->mTimeA = (float)::GetTotalEvolutionPoints();
     pItem->mpData->mTimeB = GetCurrentDNA();
     pItem->mpData->mNounCount = pNouns->GetNounList()->size();
     // Retail copies the three floats separately, reloading the payload pointer
@@ -7936,10 +7943,10 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
         }
         cSPCreatureBase_s00d3_c970* avatar = NounManager_s00d3_c970()->GetAvatar();
         float* pThresh = DAT_0169e35c;
-        if (pThresh != DAT_0169e360 && ::GetTerrainHeight() >= *pThresh && avatar->FUN_c0b770() &&
+        if (pThresh != DAT_0169e360 && ::GetTotalEvolutionPoints() >= *pThresh && avatar->FUN_c0b770() &&
             !avatar->mbB5e && !HasCreatureTutorialOccurred(0x56b6c955))
             state->SetStageB(0x85aca414);
-        if (FUN_00d38900()) {
+        if (CanAdvanceToTribe()) {
             state->SetStageB(0xf3e5f2c5);
             return;
         }
@@ -8122,15 +8129,15 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0xb67c4f9au, kCheckForMate);
         GetFloat(pl, 0xf5c2bf12u, g_01582f8c);
         GetFloat(pl, 0x3964a33du, g_01582f90);
-        GetFloat(pl, 0x11074694u, kTier0Height);
-        GetFloat(pl, 0x2c73027u, kTier1Height);
-        GetFloat(pl, 0x2c73028u, kTier2Height);
-        GetFloat(pl, 0x2c73029u, kTier3Height);
+        GetFloat(pl, 0x11074694u, kEvoPointsToLevel1);
+        GetFloat(pl, 0x2c73027u, kEvoPointsToLevel2);
+        GetFloat(pl, 0x2c73028u, kEvoPointsToLevel3);
+        GetFloat(pl, 0x2c73029u, kEvoPointsToLevel4);
         GetFloat(pl, 0x12292735u, g_0169e27c);
         GetFloat(pl, 0x32292736u, g_01582e48);
         GetFloat(pl, 0x92292737u, g_01582e4c);
         GetFloat(pl, 0x12292738u, g_01582e50);
-        GetFloat(pl, 0x8c248961u, kTierMaxHeight);
+        GetFloat(pl, 0x8c248961u, kMaxEvoPoints);
         GetInt(pl, 0xf15cd7e4u, g_01582e58);
         GetInt(pl, 0x51cbead0u, g_01582e5c);
         g_01582e58 *= 1000;
@@ -8424,7 +8431,7 @@ struct BrainCreature_00d3fcf0 : BrainSlots_00d3fcf0<32> {
     virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8();
     virtual void vcc(); virtual void vd0(); virtual void vd4();
     virtual int GetBrainLevel();                                 // +0xd8
-    virtual void SetTier(int tier);                              // +0xdc
+    virtual void SetBrainLevel(int brainLevel);                              // +0xdc
     char pad004[0xc0 - 4];
     BrainScalable_00d3fcf0 mScalable;                            // +0xc0
     char pad0c4[0x135 - 0xc4];
@@ -8480,10 +8487,10 @@ struct BrainMessageServer_00d3fcf0 : BrainSlots_00d3fcf0<5> {
     virtual void Post(uint32_t id, uint32_t message, int options);   // +0x14
 };
 // The same choice as 0x00d38800, which retail keeps out of line elsewhere.
-static __forceinline const char* UpgradeCinematic_00d3fcf0(int tier)
+static __forceinline const char* UpgradeCinematic_00d3fcf0(int brainLevel)
 {
     const char* name = 0;
-    switch (tier) {
+    switch (brainLevel) {
     case 1: name = "CRG_BrainUpgrade1"; break;
     case 2: name = "CRG_BrainUpgrade2"; break;
     case 3: name = "CRG_BrainUpgrade3"; break;
@@ -8495,17 +8502,17 @@ static __forceinline const uint32_t& Larger_00d3fcf0(const uint32_t& a, const ui
 
 extern "C" float g_01687a00;                                    // 0x01687a00
 
-// The avatar's brain has grown: a new tier of the planet opens, everyone of its kind grows and heals, and the upgrade
+// The avatar's brain has grown: it gets the level that goes with its DNA, everyone of its kind grows and heals, and the upgrade
 // cinematic plays (or, at the last level, the one in which the species migrates).
 // @ 0x00d3fcf0
 void Scenario::FUN_00d3fcf0()
 {
     ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     BrainCreature_00d3fcf0* const avatar = (BrainCreature_00d3fcf0*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
-    GetTierHeight(-1);
+    GetEvoPointsToNextLevel(-1);
     const int level = avatar->GetBrainLevel();
-    const int tier = GetTierForTerrain();
-    avatar->SetTier(tier);
+    const int newLevel = GetBrainLevelForEvoPoints();
+    avatar->SetBrainLevel(newLevel);
     const bool isLastLevel = level == 4;
     ((BrainMessageServer_00d3fcf0*)SP_MessageServer())->Post(0x6579712, 0x24947c07, 0);
     BrainStrategy_00d3fcf0* const strategy = (BrainStrategy_00d3fcf0*)SP::g_CreatureModeStrategy;
@@ -8513,7 +8520,7 @@ void Scenario::FUN_00d3fcf0()
     if (posse)
         posse->mBrainLevel = Larger_00d3fcf0(posse->mBrainLevel, avatar->GetBrainLevel());
 
-    float scale = FUN_00c0b440(tier) / FUN_00c0b440(level);
+    float scale = FUN_00c0b440(newLevel) / FUN_00c0b440(level);
     const float oldZoom = (float)GetRecomputedZoom(0);
     RecomputeZoom();
     scale = scale / oldZoom * (float)GetRecomputedZoom(0);
@@ -8552,7 +8559,7 @@ void Scenario::FUN_00d3fcf0()
         FUN_00ba5e10(avatar, 7);
         FUN_00e39710(0xf00048a9, (RwVector3*)::FUN_00c0bc00((::CB*)avatar), (RwVector3*)&EA::ResourceMan::Key(),
                      (RwVector3*)&EA::ResourceMan::Key(), (RwVector3*)&EA::ResourceMan::Key());
-        ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)UpgradeCinematic_00d3fcf0(tier), 1, 1, 0, 0, 0);
+        ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)UpgradeCinematic_00d3fcf0(newLevel), 1, 1, 0, 0, 0);
     }
 }
 
@@ -8691,8 +8698,9 @@ static __forceinline float DistanceSquared_00d40230(const cSPVector3& a, const c
 }
 
 // @ 0x00d40230
-// Runs the scenario for one frame. After a death: the cut scene, the lost DNA and the clock wound back; while the avatar is
-// at brain level 4 or 5, an effect every five seconds that points to the nearest nest.
+// Runs the scenario for one frame. After a death: the cut scene and the loss of DNA (a share of the DNA there is to spend, and
+// the total goes back to the last whole step); while the avatar is at brain level 4 or 5, an effect every five seconds that
+// points to the nearest nest.
 bool Scenario::EvaluateEvent(float dt)
 {
     tScenario_00d40230* const self = (tScenario_00d40230*)this;
@@ -8705,17 +8713,17 @@ bool Scenario::EvaluateEvent(float dt)
                 StartDeathCutScreen(miTag);
                 SP_NounManager()->GetAvatar();
                 float value = 1.0f;
-                ::SP::GetFloatProperty((const SP::cPropertyList*)spInstance_cCreatureModeStrategy->mpCreaturePropList, 0x57ae947d, value);
-                SetClampedValue(GetCurrentDNA() * value);
+                ::SP::GetFloatProperty((const SP::cPropertyList*)spInstance_cCreatureModeStrategy->mpCreaturePropList, 0x57ae947d, value);   // avatarDeathEvoPointsKeptPercentage
+                SetCurrentDNA(GetCurrentDNA() * value);
 
-                char* const sphere = (char*)SP_NounManager()->GetCurrentTerrainSphere();
+                char* const player = (char*)SP_NounManager()->GetCurrentTerrainSphere();
                 value = 1.0f;                                          // no store above can change the list
                 cPropertyList_s00d3_a830* const* __restrict const properties = &spInstance_cCreatureModeStrategy->mpCreaturePropList;
-                ::SP::GetFloatProperty((const SP::cPropertyList*)*properties, 0x98c83c48, value);
-                const float larger = Larger_00d40230(value, 1.0f);
-                _ReadWriteBarrier();                                   // the step is read before the time
-                float& time = *(float*)(sphere + 0x10f0);
-                time -= fmodf(time, larger);
+                ::SP::GetFloatProperty((const SP::cPropertyList*)*properties, 0x98c83c48, value);   // avatarDeathMaxProgressEvoPointsRemoved
+                const float step = Larger_00d40230(value, 1.0f);
+                _ReadWriteBarrier();                                   // the step is read before the total
+                float& evoPoints = *(float*)(player + 0x10f0);         // mCurrentGoalProgress: all the DNA earned
+                evoPoints -= fmodf(evoPoints, step);
             }
             break;
         case 2:
@@ -9249,9 +9257,9 @@ struct AnimalVector {
 static __forceinline bool IsMigrating(SP::cPlayer_s00c7_7380* player, int& value) { return player->GetFlagValue(0x514a219, &value) && value == 1; }
 
 // @ 0x00d40ff0
-// Puts the avatar and its pack in the avatar's nest as they hatch. At the brain levels listed in the mode's
-// properties the herd is ready to move on: its animals leave if another nest is wanted, and the migration
-// is shown instead of the usual fade from the egg.
+// Puts the avatar and its pack in the avatar's nest as they hatch. When all the DNA earned passes one of the totals listed
+// in the mode's properties (MigrationDNALevels) the herd is ready to move on: its animals leave if another nest is wanted,
+// and the migration is shown instead of the usual fade from the egg.
 void SP::SetupHatchAtNest()
 {
     using namespace HatchAtNest;
@@ -9313,17 +9321,17 @@ void SP::SetupHatchAtNest()
     SP::cPlayer_s00c7_7380* const player = (SP::cPlayer_s00c7_7380*)((::SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     if (!player->GetFlagValue(0x514a219, &migrating)) {
         int count = 0;
-        uint32_t* levels = 0;
-        if (SP::GetPropertyAsInt32Array(PointerAs<HatchAtNest::cStrategy>(SP::g_CreatureModeStrategy)->mpProperties.get(), 0x4098097, &count, (int**)&levels)) {
-            uint32_t lastLevel = 0;
-            const uint32_t level = SseRoundToInt((float)::GetTerrainHeight());
-            player->GetFlagValue(0x54fb6bf, (int*)&lastLevel);
+        uint32_t* totals = 0;
+        if (SP::GetPropertyAsInt32Array(PointerAs<HatchAtNest::cStrategy>(SP::g_CreatureModeStrategy)->mpProperties.get(), 0x4098097, &count, (int**)&totals)) {
+            uint32_t lastEvoPoints = 0;
+            const uint32_t evoPoints = SseRoundToInt((float)::GetTotalEvolutionPoints());
+            player->GetFlagValue(0x54fb6bf, (int*)&lastEvoPoints);
             bool reached = false;
             for (int i = 0; i < count && !reached; i++)
-                reached = levels[i] > lastLevel && levels[i] <= level;
+                reached = totals[i] > lastEvoPoints && totals[i] <= evoPoints;
             if (reached) {
                 ((cTerrainSphere_s00cd8070*)player)->FUN_00c79f00(0x514a219, 1);
-                ((cTerrainSphere_s00cd8070*)player)->FUN_00c79f00(0x54fb6bf, level);
+                ((cTerrainSphere_s00cd8070*)player)->FUN_00c79f00(0x54fb6bf, evoPoints);
                 herd->mDeactivateBrainLevel = -1;
                 herd->mActivateBrainLevel = 5;
             }
@@ -9623,7 +9631,7 @@ public:
     void* mpPlanetRecord;            // +0x10e8
     int   mPendingEvoPoints;         // +0x10ec
     uint32_t pad10f0;
-    float mTimeScale;                // +0x10f4
+    float mGoalProgressTotal;        // +0x10f4
     uint32_t pad10f8;
     uint32_t mTerrainKeys[4];        // +0x10fc
 };
@@ -10178,8 +10186,8 @@ void SP::cCreatureModeStrategy::ContinueLoading(IHandlerRC_s00d43e30* handler)
         }
         SetupCreatureGame();
 
-        float timeScale = ::kTier0Height + ::kTier1Height + ::kTier2Height + ::kTier3Height;
-        ((cTerrainSphere*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->mTimeScale = timeScale;
+        float evoPointsToLastLevel = ::kEvoPointsToLevel1 + ::kEvoPointsToLevel2 + ::kEvoPointsToLevel3 + ::kEvoPointsToLevel4;
+        ((cTerrainSphere*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->mGoalProgressTotal = evoPointsToLastLevel;
 
         GameInputManager()->LoadTriggerConfig("TriggerConfigCreatureGame", 0, 1);
         const char* wasd = "TriggerConfigWASD";
@@ -10273,7 +10281,7 @@ void SP::cCreatureModeStrategy::ContinueLoading(IHandlerRC_s00d43e30* handler)
                     ((::SP::cAchievementsController*)::SP::Achievements::GetController_00675250())->AutoTest(0x6e36e67f, 1);
                 if (sphere != 0)
                 {
-                    ::SetClampedValue((float)sphere->mPendingEvoPoints);
+                    ::SetCurrentDNA((float)sphere->mPendingEvoPoints);
                     sphere->mPendingEvoPoints = 0;
                     BroadcastToScenarios(0x61b1320, cAvatarEvent(avatar, sphere, 0));
                 }
@@ -10356,7 +10364,7 @@ void SP::cCreatureModeStrategy::ContinueLoading(IHandlerRC_s00d43e30* handler)
                     float progressAfter = (float)::GetRecomputedZoom(0);
                     if (avatar->mpSpecies->mBonus > 0.0f)
                         ((::SP::cAchievementsController*)::SP::Achievements::GetController_00675250())->AutoTest(0x6e36e67f, 1);
-                    ::SetClampedValue((float)mEditorResult->mEvoPoints);
+                    ::SetCurrentDNA((float)mEditorResult->mEvoPoints);
 
                     if (!mbReturningFromEditor)
                     {
@@ -11581,7 +11589,7 @@ struct cStrategyView {
     char pad6c[0xde - 0x6c];
     bool mbDelayedTransitionFromCLG;                                     // +0xde
 
-    bool CanAdvanceToTribe() { return ((bool (__thiscall*)(void*))&::FUN_00d38900)(this); }
+    bool CanAdvanceToTribe() { return ((bool (__thiscall*)(void*))&::CanAdvanceToTribe)(this); }
 };
 
 struct cDramaState {
@@ -14308,7 +14316,7 @@ float FUN_00d386a0()
     float b = ((cPlayer*)((::SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(1);
 
     float t = 0.0f;
-    float total = ((::kTier2Height + ::kTier3Height) + ::kTier1Height) + ::kTier0Height;
+    float total = ((::kEvoPointsToLevel3 + ::kEvoPointsToLevel4) + ::kEvoPointsToLevel2) + ::kEvoPointsToLevel1;
     if (0.0f < total)
         t = (a - b) / total;
 

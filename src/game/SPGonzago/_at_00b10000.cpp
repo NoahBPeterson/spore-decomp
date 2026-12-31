@@ -6536,8 +6536,8 @@ public:
     PaintHandler_s00b1d870* HandlerView() { return static_cast<PaintHandler_s00b1d870*>(this); }
     static PaintSystemHost* HostOf(PaintHandler_s00b1d870* pHandler) { return static_cast<PaintSystemHost*>(pHandler); }
 
-    RCObj* mEffects[21];
-    RCObj* mWorldEffects[3];
+    RCObj* mTuning[21];            // the settings of the seven modes from 0x1654c00: easy, normal and hard for each
+    RCObj* mAdventureTuning[3];    // the same for adventures (0x1654c10)
 };
 
 // destroys an array of refcounted members from the last element back
@@ -6554,13 +6554,14 @@ static void ReleaseRefArray(RCObj** pArray, int nCount)
 
 PaintHandler_s00b1d870::~PaintHandler_s00b1d870() {}
 
-// property table of the transition effects: { tag, id0, id1, id2 } per play mode (0x0145d5c0)
-struct EffectRow {
-    uint32_t mTag;
+// The property lists with a mode's settings: their group, and the list for easy, normal and hard. In the tribal stage these are
+// TribeTuning_easy, TribeTuning and TribeTuning_hard in tribegame; most other modes name one list three times.
+struct TuningRow {
+    uint32_t mGroup;
     uint32_t mIds[3];
 };
-extern const EffectRow gEffectRows[7];        // 0x0145d5c0
-extern const EffectRow gWorldEffectRow;       // 0x01568448
+extern const TuningRow gTuningRows[7];        // 0x0145d5c0
+extern const TuningRow gAdventureTuningRow;   // 0x01568448
 const char kBlockingWinName[] = "UI/cTransitionBlockingWin";
 const char kTransitionWorldName[] = "TransitionEffectWorld";
 
@@ -6594,16 +6595,16 @@ PaintSystemHost::PaintSystemHost()
     mpTransitionData = 0;
     mpBlockingWin = 0;
     for (int i = 0; i < 21; ++i)
-        mEffects[i] = 0;
+        mTuning[i] = 0;
     for (int i = 0; i < 3; ++i)
-        mWorldEffects[i] = 0;
+        mAdventureTuning[i] = 0;
 }
 
 // @ 0x00b1d970
 PaintSystemHost::~PaintSystemHost() throw()
 {
-    ReleaseRefArray(mWorldEffects, 3);
-    ReleaseRefArray(mEffects, 21);
+    ReleaseRefArray(mAdventureTuning, 3);
+    ReleaseRefArray(mTuning, 21);
     if (mpBlockingWin)
         mpBlockingWin->Release();
     if (mpTransitionData)
@@ -6635,7 +6636,7 @@ void PaintSystemHost::ClearTransition()
             pOldEffect->Release();
         }
     }
-    RCObj** pSlot = mEffects;
+    RCObj** pSlot = mTuning;
     for (int row = 0; row < 7; ++row) {
         for (int i = 0; i < 3; ++i, ++pSlot) {
             RCObj* pEffect = *pSlot;
@@ -6646,7 +6647,7 @@ void PaintSystemHost::ClearTransition()
         }
     }
     if (IsWorldLayoutFlagSet(2)) {
-        RCObj** pWorldSlot = mWorldEffects;
+        RCObj** pWorldSlot = mAdventureTuning;
         for (int i = 0; i < 3; ++i, ++pWorldSlot) {
             RCObj* pEffect = *pWorldSlot;
             if (pEffect != 0) {
@@ -6777,7 +6778,7 @@ void Host::Fn2() {
     }
 }
 
-enum { kNumEffectRows = 7 };
+enum { kNumTuningRows = 7 };
 // Lets go of what a slot holds, for a call that fills it.
 static __forceinline RCObj** ReleaseAndGetSlot(RCObj*& rSlot)
 {
@@ -6790,26 +6791,26 @@ static __forceinline RCObj** ReleaseAndGetSlot(RCObj*& rSlot)
 }
 
 // @ 0x00b1dc60
-// Loads the effects of every play mode, makes the transition effect and puts the blocking window up.
+// Loads the settings of every play mode for each difficulty, makes the transition effect and puts the blocking window up.
 void PaintSystemHost::InitTransition()
 {
     IFat* pProperties = PropertyManager();
     int row;
-    for (row = 0; row < kNumEffectRows; ++row) {
-        const uint32_t nTag = gEffectRows[row].mTag;
+    for (row = 0; row < kNumTuningRows; ++row) {
+        const uint32_t nGroup = gTuningRows[row].mGroup;
         for (int i = 1; i <= 3; ++i) {
-            const uint32_t nId = gEffectRows[row].mIds[i - 1];
+            const uint32_t nId = gTuningRows[row].mIds[i - 1];
             if (nId != 0)
-                pProperties->s11(nId, nTag, ReleaseAndGetSlot(mEffects[row * 3 + i - 1]));
+                pProperties->s11(nId, nGroup, ReleaseAndGetSlot(mTuning[row * 3 + i - 1]));
         }
     }
     if (IsWorldLayoutFlagSet(2)) {
-        // row goes on from the last one: the world's row has its own table, and the next three slots
-        const uint32_t nTag = gWorldEffectRow.mTag;
+        // row goes on from the last one: the adventures' row has its own table, and the next three slots
+        const uint32_t nGroup = gAdventureTuningRow.mGroup;
         for (int i = 1; i <= 3; ++i) {
-            const uint32_t nId = (&gWorldEffectRow)[row - kNumEffectRows].mIds[i - 1];
+            const uint32_t nId = (&gAdventureTuningRow)[row - kNumTuningRows].mIds[i - 1];
             if (nId != 0)
-                pProperties->s11(nId, nTag, ReleaseAndGetSlot(mEffects[row * 3 + i - 1]));
+                pProperties->s11(nId, nGroup, ReleaseAndGetSlot(mTuning[row * 3 + i - 1]));
         }
     }
     IEffect* pNewEffect = (IEffect*)EffectsManagerPtr()->s19(0x05e5284a, kTransitionWorldName);
