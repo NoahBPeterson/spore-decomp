@@ -354,6 +354,7 @@ struct Vector3 {
     Vector3 operator-() const { return Vector3(-x, -y, -z); }
     Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
     Vector3& operator+=(const Vector3& b) { x += b.x; y += b.y; z += b.z; return *this; }
+    void Set(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
 };
 inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline Vector3 Cross(const Vector3& a, const Vector3& b)
@@ -544,6 +545,7 @@ public:
     char* mRotateSoundString;                   // +0x494 (string mpBegin)
     char pad498[0xdcc - 0x498];
     uint32_t mFlags;                            // +0xdcc
+    bool HasLargeScale() const { return (mFlags >> 2) & 1; }
 
     int  IsPinned();                            // 0x0044f220
     void SetSymmetrySign(int sign) { ((mig_0044e980::TransformSource*)this)->SetSymmetrySign(sign); }   // 0x0044e980
@@ -1326,10 +1328,12 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
 
         Vector3 axis = kZeroVector;
         uint32_t ringAxis = ring->mRingAxis;
-        if (ringAxis == 0x1d369ee)
+        if (ringAxis != 0x1d369ee) {
+            if (ringAxis == 0x67489dc || ringAxis == 0x3bc16bcd)
+                axis = xf.mRotation.row[2];
+        } else {
             axis = xf.mRotation.row[1];
-        else if (ringAxis == 0x67489dc || ringAxis == 0x3bc16bcd)
-            axis = xf.mRotation.row[2];
+        }
 
         if (snapping) {
             int i;
@@ -1387,19 +1391,19 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             int symA, symB;
             ((Blk_s0044_bcf0*)mBlock)->C0e0(symAxis, symA, symB);
             ballAxis[symAxis] = 0.0f;
-            down = -kUpVector;
+            Vector3 symmetricDown = -kUpVector;
             Matrix3 symmetricOrientation;
-            ballOrientation = *MatrixFromDirections(&symmetricOrientation, down, Normalize(ballAxis));
+            ballOrientation = *MatrixFromDirections(&symmetricOrientation, symmetricDown, Normalize(ballAxis));
             Plane plane(kGroundNormal, center);
             float t;
             if (!IntersectRayPlane((EditorVec3 const*)((EditorVec3 const*)&origin), (EditorVec3 const*)((EditorVec3 const*)&dir), (EditorPlane const*)((EditorPlane const*)&plane), (float*)&t))
                 return;
-            delta = origin + dir * t - center;
+            delta.Set(origin + dir * t - center);
         } else {
             float t = 0.0f;
             float radius = Length(block->mPosition - mRotationHandle->GetPosition());
             if (IntersectRaySphere(*(const Vec3_s00b82470*)&origin, *(const Vec3_s00b82470*)&dir, *(const Vec3_s00b82470*)&block->mPosition, radius, &t)) {
-                delta = origin + dir * t - block->mPosition;
+                delta.Set(origin + dir * t - block->mPosition);
             } else {
                 Plane plane(dir, block->mPosition);
                 float tPlane;
@@ -1412,7 +1416,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
                 block = mBlock;
                 if (!IntersectRaySphere(*(const Vec3_s00b82470*)&rayOrigin, *(const Vec3_s00b82470*)&toward, *(const Vec3_s00b82470*)&block->mPosition, radius, &t))
                     return;
-                delta = toward * t + hit - block->mPosition;
+                delta.Set(toward * t + hit - block->mPosition);
             }
         }
 
@@ -1442,7 +1446,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
     {
         TransformSource* block = mBlock;
         float scale = 1.0f;
-        if ((block->mFlags >> 2) & 1)
+        if (block->HasLargeScale())
             scale = 1.5f;
         Vector3 position = block->mPosition;
         Matrix3 oldOrientation(block->mBaseOrientation);
