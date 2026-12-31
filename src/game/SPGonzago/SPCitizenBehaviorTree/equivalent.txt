@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?Policeman_Tick@CitizenTree@SP@@YA_NPAUCCB_s00c0_ce80@@HHHHPAUPolicemanState@12@HM@Z  00d964a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ReactToEditorObject_Tick@CitizenTree@SP@@YA_NPAVcSPCreatureCitizen@2@M@Z  00d93880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
