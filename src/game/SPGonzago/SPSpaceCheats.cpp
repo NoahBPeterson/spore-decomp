@@ -45,10 +45,11 @@ extern "C" char g_1495c6c[];
 #include "SP/cVehicle.h"
 #include "SP/cSPMission.h"
 #include "eastl/string.h"
+#include "sse_helpers.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cSPGameDataUFO.h"
 using SP::cSPGameDataUFO;
-#include "rw/math/vpu/Quaternion.h"
+#include "cSPQuaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Messaging/Server.h"
 #include "eastl/map.h"
@@ -84,7 +85,7 @@ struct BasicString8;
 struct InstanceTypeGroupKey;
 InstanceTypeGroupKey* GetValidatedSpeciesKey(InstanceTypeGroupKey* out, unsigned int instance, bool flora);  // 0x004da3d0
 BasicString8* StrSprintf(BasicString8* self, const char* fmt, ...);  // 0x00472fe0
-using rw::math::vpu::Quaternion;
+typedef cSPQuaternion Quaternion;
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -341,7 +342,7 @@ struct Vec14 {
 // ---- items of slice s01024fd0 end
 
 // ---- items of slice s01025840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int __cdecl _stricmp(const char* a, const char* b);   // msvcr90 import
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);   // msvcr90 import
 extern "C" int __cdecl strcmp(const char* a, const char* b);
 extern "C" double __cdecl fabs(double x);
 #pragma intrinsic(strlen, memcpy, strcmp, fabs)
@@ -365,13 +366,6 @@ struct ResourceKey {
     uint32_t typeID;
     uint32_t groupID;
 };
-inline int FloatToIntRound(float f)
-{
-    int r;
-    __asm cvtss2si eax, f
-    __asm mov r, eax
-    return r;
-}
 inline float Max(float a, float b) { return a > b ? a : b; }
 inline float Min(float a, float b) { return a < b ? a : b; }
 namespace eastl {
@@ -841,9 +835,9 @@ extern "C" void FUN_00b96f40(cPlanetData* data, int techLevel) throw(...);      
 }
 namespace SP {
 class cEllipticalOrbitView { public:
-    char pad0[0x20];
+    int pad0[8];
     float mfPeriod;                                             // +0x20
-    char pad24[0x50 - 0x24];
+    int pad24[11];
     cEllipticalOrbitView(const cEllipticalOrbitView& x);                // 0x01022BB0
 };
 }
@@ -976,7 +970,7 @@ struct tStarSearchCriteriaView {
     uint32_t mFlags;                                            // +0x08
     float mMinDistance;                                         // +0x0C
     float mMaxDistance;                                         // +0x10
-    char pad14[0x3c - 0x14];
+    int pad14[10];                                              // +0x14 (not a char array: no /GS cookie)
     tStarSearchCriteriaView();                                      // 0x00BA6880
     __forceinline void SetStarType(int type)
     {
@@ -3184,7 +3178,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     if ((opt = args->OptionArguments("siderealDay", 1)) != 0) {
         handled = true;
         float day = mpFormatParser->ParseFloat(opt[0]);
-        int ms = FloatToIntRound(day * 1000.0f);
+        int ms = SseRoundToInt(day * 1000.0f);
         cPlanetView* planet = ActivePlanetView();
         if (planet && ms >= 0) {
             planet->SetRotationPeriod(day);
