@@ -18,7 +18,7 @@
 #include "EA/Thread/Mutex.h"
 #include "EA/ResourceMan/PFDatabaseHeader.h"
 #include "EA/ResourceMan/PFHeaderRecord.h"
-#include "EA/ResourceMan/PFIndexModifiable.h"
+#include "PackedFileNodePool.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/PFRecordWrite.h"
@@ -32,11 +32,6 @@
 #include "EA/ResourceMan/DatabasePackedFile_v2.h"
 typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
 using EA::IO::MemoryStream;
-namespace EA {
-namespace Trace {
-struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
-    EA::Trace::C25f30* F(int, int, int);  // 0x00925f30
-}; } }
 struct T008da3a0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
     void* FUN_008da3a0(void*, int);  // 0x008da3a0
 };
@@ -76,9 +71,6 @@ struct HashTable {  // defined in UTFSpore_Win32/Manager.cpp
 struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
     void GetRehashRequired(unsigned char*, int, int, int);  // 0x00921440
     unsigned mWords[3];
-};
-struct WinProcPool {  // defined in UTFSpore_Win32/Window.cpp
-    void Destroy();  // 0x00925e60
 };
 struct O_008db390 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
     void FUN_008db390();  // 0x008db390
@@ -664,7 +656,7 @@ typedef eastl::vector<Key, eastl::sp_vector_allocator> PackedFileKeys;
 class PFIndexModifiableV1 : public PFIndex {
 public:
     EA::Allocator::ICoreAllocator* mpAllocator; // +0x04
-    unsigned char mPoolAllocator[0x20]; // +0x08
+    PFIndexModifiable::NodePool mPoolAllocator; // +0x08
     HT mItemsMap; // +0x28
 
     virtual bool IsModifiable() const;
@@ -678,7 +670,6 @@ public:
     PFIndexModifiableV1(EA::Allocator::ICoreAllocator* alloc); // 0x008db730
     virtual ~PFIndexModifiableV1();
     void* ScalarDeletingDestructor(unsigned flags); // 0x008db7b0
-    void ReleaseStorage();
     virtual PFRecordInfo* FindRecord(const Key& key); // 0x008db810
     virtual bool DeleteRecord(const Key& key, PFRecordInfo& out); // 0x008db850
     virtual bool ReadFromMemory(const void* data, unsigned int size, unsigned int count, bool saved); // 0x008db9b0
@@ -3122,13 +3113,12 @@ extern "C" void FUN_008db630(int* lo, int* mid, int* hi, int d)
 
 // @ 0x008db730
 EA::ResourceMan::PFIndexModifiableV1::PFIndexModifiableV1(EA::Allocator::ICoreAllocator* alloc)
-    : mpAllocator(alloc)
+    : mpAllocator(alloc), mPoolAllocator(alloc, 0x80, sizeof(HTNode))
 {
-    reinterpret_cast<EA::Trace::C25f30*>(mPoolAllocator)->F((int)alloc, 0x80, sizeof(HTNode));
     mItemsMap.mfMaxLoadFactor = 1.0f;
     mItemsMap.mfGrowthFactor = 2.0f;
     _ReadWriteBarrier();
-    mItemsMap.mpCoreAllocator = reinterpret_cast<EA::Allocator::ICoreAllocator*>(mPoolAllocator);
+    mItemsMap.mpCoreAllocator = reinterpret_cast<EA::Allocator::ICoreAllocator*>(&mPoolAllocator);
     mItemsMap.mnFlags = 0;
     mItemsMap.mnElementCount = 0;
     mItemsMap.mnNextResize = 0;
@@ -3136,21 +3126,16 @@ EA::ResourceMan::PFIndexModifiableV1::PFIndexModifiableV1(EA::Allocator::ICoreAl
     mItemsMap.mpBucketArray = reinterpret_cast<HTNode**>(eastl::gpEmptyBucketArray);
 }
 
-inline void EA::ResourceMan::PFIndexModifiableV1::ReleaseStorage()
-{
-    mItemsMap.FreeBuckets();
-    reinterpret_cast<WinProcPool*>(mPoolAllocator)->Destroy();
-}
-
 inline EA::ResourceMan::PFIndexModifiableV1::~PFIndexModifiableV1()
 {
-    ReleaseStorage();
+    mItemsMap.FreeBuckets();
 }
 
 // @ 0x008db7b0
 void* EA::ResourceMan::PFIndexModifiableV1::ScalarDeletingDestructor(unsigned flags)
 {
-    ReleaseStorage();
+    mItemsMap.FreeBuckets();
+    mPoolAllocator.~NodePool();
     this->PFIndex::~PFIndex();
     if (flags & 1)
         EA::Trace::ZoneObject_delete(this);

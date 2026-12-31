@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "EA/ResourceMan/PFIndexModifiable.h"
+#include "PackedFileNodePool.h"
 #include "EA/CompressionRefpack.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/Allocator/ICoreAllocator.h"
@@ -82,10 +82,6 @@ struct HoleSet_s008d_a140 {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
     void Erase(void**, void*);  // 0x008dae70
 };
 namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base*, rbtree_node_base*); extern void* gpEmptyBucketArray[]; }
-namespace EA { namespace Trace {
-struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
-    C25f30* F(int, int, int);  // 0x00925f30
-}; } }
 static __forceinline void sub_921880(void* node, void* anchor)  // 0x00921880
 {
     eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)anchor);
@@ -808,10 +804,6 @@ typedef char CheckRecordNodeSize[sizeof(RecordNode) == 0x30 ? 1 : -1];
 
 inline EA::Allocator::ZoneObject::ZoneObject() {}
 inline EA::ResourceMan::PFIndex::PFIndex() {}
-inline EA::ResourceMan::PFIndexModifiable::NodePool::NodePool(EA::Allocator::ICoreAllocator* allocator, unsigned int units, unsigned int nodeSize)
-{
-    reinterpret_cast<EA::Trace::C25f30*>(this)->F((int)allocator, units, nodeSize);
-}
 inline EA::ResourceMan::PFIndexModifiable::RecordTable::RehashPolicy::RehashPolicy()
     : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0)
 {
@@ -844,12 +836,6 @@ EA::ResourceMan::PFIndexModifiable::PFIndexModifiable(EA::Allocator::ICoreAlloca
 inline EA::Allocator::ZoneObject::~ZoneObject() {}
 inline EA::ResourceMan::PFIndex::~PFIndex() {}
 // @ 0x006bf430
-struct WinProcPool { void Destroy(); };  // 0x00925e60, fixed-pool teardown
-inline EA::ResourceMan::PFIndexModifiable::NodePool::~NodePool()
-{
-    reinterpret_cast<WinProcPool*>(this)->Destroy();
-}
-
 inline void EA::ResourceMan::PFIndexModifiable::RecordTable::FreeBuckets()
 {
     reinterpret_cast<HT*>(this)->DoFreeNodes(reinterpret_cast<uint32*>(mpBucketArray), mnBucketCount);
