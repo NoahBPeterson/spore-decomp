@@ -1388,7 +1388,7 @@ int cDistGrid::UpdateCell(int level, int face, unsigned x, unsigned y)
 
     const float minHeight = cell->mMinHeight * mHeightRange16 + mHeightBase;
     const float maxHeight = cell->mMaxHeight * mHeightRange16 + mHeightBase;
-    const float height = SseClamp(mCameraH, minHeight, maxHeight);
+    const float& height = SseClamp(mCameraH, minHeight, maxHeight);
 
     const Vector3 toCamera = Minus(mCameraPos, cell->mDirection * height);
     const float distance2 = toCamera.x * toCamera.x + toCamera.y * toCamera.y + toCamera.z * toCamera.z;
@@ -1397,8 +1397,7 @@ int cDistGrid::UpdateCell(int level, int face, unsigned x, unsigned y)
     const float cosAngle = Dot(mCameraDir, cell->mDirection);
     float angle = (float)(SP_AngleToCos(cosAngle) - sqrt(2.0) * (1.0 / (double)(1 << level)) * g_quarterPi);
     angle = SseMaxZero(angle);
-    const float arc = height * angle;
-    const float childDistance = (float)sqrt((double)(arc * arc + heightDistance * heightDistance));
+    const float childDistance = (float)sqrt((double)((height * angle) * (height * angle) + heightDistance * heightDistance));
 
     const double inverse = 1.0 / (sqrt((double)distance2) + g_angleEpsilon);
     const float facing = g_one - g_one * (float)(DotD(cell->mDirection, toCamera) * inverse);

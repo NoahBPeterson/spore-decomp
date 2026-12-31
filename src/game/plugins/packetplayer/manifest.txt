@@ -4,3 +4,4 @@
 ../src/game/plugins/packetplayer.cpp  _FUN_0113bcf0  0113bcf0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/packetplayer.cpp  ?FUN_0113bc60@SlotPool@@QAE_NXZ  0113bc60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/packetplayer.cpp  ?FUN_0113bd60@@YAXPAE@Z  0113bd60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/plugins/packetplayer.cpp  ?FUN_0113be10@@YA_NPAE@Z  0113be10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

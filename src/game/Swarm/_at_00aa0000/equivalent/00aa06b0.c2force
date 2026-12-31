@@ -1,3 +1,0 @@
-# 0x00aa06b0: c2's choices that make cl 15.00 build retail's bytes from _at_00aa0000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?on_msg@GObj@@QAEXPAX@Z t154 eax

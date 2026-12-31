@@ -385,10 +385,10 @@ bool FUN_0113be10(uint8_t* p)
     player->mpRequests = player->mpSystem->Alloc(8, "PacketPlayer RequestExternal array", 0x10, 0);
     bool failed = true;
     if (player->mpRequests) {
-        const unsigned char channels = player->mnChannels;
+        const unsigned char& channels = player->mnChannels;
         const double zero = 0.0;
-        player->mAttributes[0].f64 = zero;
         player->mnField164 = channels;
+        player->mAttributes[0].f64 = zero;
         player->mbField152 = false;
         player->mnField140 = 0;
         player->mnField144 = 0;

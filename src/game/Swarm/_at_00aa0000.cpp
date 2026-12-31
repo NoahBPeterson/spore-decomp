@@ -401,6 +401,7 @@ void GObj::on_msg(void* msg)
         const int deathEffect = self->mpDescription->mDeathEffect;
         if (deathEffect >= 0 && self->mHardStop == 0 && self->mbVisible &&
             *((TextRef*)&death)->assign(self->mpWorld->Make(deathEffect, self->mPage, self->mpParams))) {
+            ::RefVecObj* const dying = (::RefVecObj*)self->mDyingEffects;
             XformMsg transform;
             transform.SetPosition(particle->mPosition);
             if (self->mpDescription->Flag(2)) {
@@ -420,7 +421,7 @@ void GObj::on_msg(void* msg)
                 death->SetUnknownParam(EA::Swarm::cIVisualEffect::kParamMessageData, (EA::COM::IUnknown32*)self->mMessageData);
             death->SetIsHidden(!self->mbVisible);
             death->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
-            ((::RefVecObj*)self->mDyingEffects)->push_back((const P&)death);
+            dying->push_back((const P&)death);
         }
 
         if (self->mIndexStride != 0) {
