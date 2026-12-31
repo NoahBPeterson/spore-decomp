@@ -468,10 +468,6 @@ unsigned int GetDefaultAffinity() { return g_01668898; }
 // @ 0x00922bf0
 unsigned int FUN_00922bf0() { return 0x4u; }
 
-// @ 0x00926640
-namespace EA { namespace Allocator { bool __fastcall FUN_009265b0(void* self); } }
-extern "C" void FUN_00926640() throw(...) { ((void (__cdecl*)())&EA::Allocator::FUN_009265b0)(); }
-
 // @ 0x00928f70
 #pragma pack(push, 1)
 struct FileStreamV2_s0092_8f70 { char pad[0x444]; int field; int GetLastError(); };

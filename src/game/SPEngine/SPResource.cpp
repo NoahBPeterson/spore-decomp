@@ -2,7 +2,6 @@
 // Object file: SPEngine/SPResource.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#define STANDIN_FIXEDALLOCATOR_00926720
 #include "game/types.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SPGonzago/StandInCallees.h"
@@ -395,18 +394,18 @@ int FUN_006ac0d0(CacheHolder* obj)
     return 0;
 }
 
-extern "C" void FUN_006abeb0(void* p) throw(...);   // SPGonzago/MemoryMan.cpp
+extern "C" void* FUN_006abeb0(unsigned int size) throw(...);   // SPGonzago/MemoryMan.cpp
 void f_47410(void* p, void* pContext);              // 0x00f47410, SPGonzago/MemoryMan.cpp
 struct PoolHolder_s006ac140 {
-    EA::Allocator::FixedAllocatorBase_s0092_6410 mPool;
+    EA::Allocator::FixedAllocatorBase mPool;
     PoolHolder_s006ac140(int unused);
 };
 // @ 0x006ac140
 PoolHolder_s006ac140::PoolHolder_s006ac140(int unused)
     : mPool(0, 0, 128, 0, (unsigned int)-1, 0, 0, 0)
 {
-    ((EA::Allocator::FixedAllocatorBase_s0092_6410*)this)->Init(20, 0, 512, 0, (unsigned int)-1,
-        (EA::Allocator::FixedAllocatorBase_s0092_6410::CoreAllocFn)&FUN_006abeb0, &f_47410, this);
+    mPool.Init(20, 0, 512, 0, (unsigned int)-1,
+        (EA::Allocator::FixedAllocatorBase::CoreAllocationFunction)&FUN_006abeb0, &f_47410, this);
 }
 
 // Resource hash table on a fixed-size node pool: hash_map<ResourceKey, intrusive_ptr<IResource>>.

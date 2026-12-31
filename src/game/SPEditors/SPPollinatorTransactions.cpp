@@ -146,13 +146,8 @@ struct cImportExportView {  // defined in SPEditors/SPThumbnailImportExport.cpp
 namespace SP {
 namespace Pollen {
  } }
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace SP { namespace Pollen {
  } }
-namespace EA { namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
-}; } }
 namespace EA { namespace IO {
 struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetResize(int, float);  // 0x0093bb40
@@ -5724,16 +5719,6 @@ void FixedString8::swap(FixedString8& x)
 }
 }}  // namespace SP::Pollen
 
-__forceinline void* EA::Allocator::FixedAllocatorBase::Malloc() {
-  do {
-    if (mpHeadChunk) {
-      void* const pChunk = mpHeadChunk;
-      mpHeadChunk = mpHeadChunk->mpNext;
-      return pChunk;
-    }
-  } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)this)->AddCore((EA::Allocator::CoreBlock_s0092_6410*)0, 0));
-  return 0;
-}
 namespace SP { namespace Pollen {
 // The resource database slot a record is opened into.
 extern EA::Allocator::FixedAllocatorBase gImageTransactionPool;  // 0x015f5254
@@ -5763,7 +5748,16 @@ class cGetFeedEntryImageTransaction : public cITransaction_s0061_96c0 {
   uint32_t mnImageIndex;              // +0x10
   ResourceKey_s0061_6360 mAssetKey;   // +0x14
   ImageRecordPtr mpRecord;            // +0x20
-  static __forceinline void* operator new(size_t) { return gImageTransactionPool.Malloc(); }
+  static __forceinline void* operator new(size_t) {
+    do {
+      if (gImageTransactionPool.mpHeadChunk) {
+        void* const pChunk = gImageTransactionPool.mpHeadChunk;
+        gImageTransactionPool.mpHeadChunk = gImageTransactionPool.mpHeadChunk->mpNext;
+        return pChunk;
+      }
+    } while (gImageTransactionPool.AddCore(0, 0));
+    return 0;
+  }
   cGetFeedEntryImageTransaction(AtomDocument* pFeed, uint32_t nEntryIndex, const uint32_t& nImageIndex, ResourceKey_s0061_6360 assetKey)
       : mpFeed(pFeed), mnEntryIndex(nEntryIndex), mnImageIndex(nImageIndex), mAssetKey(assetKey), mpRecord() {
   }

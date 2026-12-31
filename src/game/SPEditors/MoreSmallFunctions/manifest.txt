@@ -37,3 +37,5 @@
 ../src/game/SPEditors/MoreSmallFunctions.cpp  _FUN_00efc510  00efc510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/MoreSmallFunctions.cpp  _FUN_00efe5a0  00efe5a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00f084a0@@YAXXZ  00f084a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ??__Eg_015f53e4@@YAXXZ  012a23b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ??__Fg_015f53e4@@YAXXZ  013bdd70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

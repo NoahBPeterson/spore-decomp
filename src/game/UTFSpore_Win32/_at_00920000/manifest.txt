@@ -68,7 +68,6 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?CriticalSectionDestroy@Trace@EA@@YAXPAX@Z  00926340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Init@C26190@Trace@EA@@QAEPAU123@IIDDD@Z  00926350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00926410@Allocator@EA@@YIXPAX@Z  00926410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_009265b0@Allocator@EA@@YI_NPAX@Z  009265b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?ChunkToMemory@Allocator@EA@@YAHH@Z  00926790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?PadRequest@Allocator@EA@@YAIH@Z  009267a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?PreviousChunk@Allocator@EA@@YAHPAH@Z  009267c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

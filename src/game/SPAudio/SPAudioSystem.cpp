@@ -13,6 +13,7 @@
 #include "EA/Messaging/Server.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/Audio/cAudioPreferences.h"
+#include "SP/Audio/cEmitterModelSound.h"
 #include "SP/Audio/cEventModifier.h"
 #include "SP/Audio/cSystem.h"
 #include "SP/cPlayerViews.h"
@@ -99,8 +100,7 @@ namespace SP {
 struct cSystemTuning;  // defined below with the slice layout
 }
 namespace SP { namespace Audio { unsigned int StaticConvertSymbolToId(char const*); } }  // 0x00a42200
-namespace SP { namespace Audio { class cEmitterModelSound; } }
-SP::Audio::cEmitterModelSound* ConstructcEmitterModelSound();  // 0x00a42190
+EA::Audio::IEmitter* ConstructcEmitterModelSound();  // 0x00a42190
 namespace eastl {
 struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
     eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
@@ -782,13 +782,6 @@ public:
     int      mReserved2bb4;
 };
 
-class cEmitterModelSound {
-public:
-    static void* operator new(unsigned int size); // 0x00a37f70
-    cEmitterModelSound(); // 0x00a38c70
-    uint8_t mData[0xe18];
-};
-
 } // namespace Audio
 } // namespace SP
 
@@ -1243,10 +1236,9 @@ extern "C" double FUN_00a41fc0() throw(...)
 }
 
 // @ 0x00a42190
-SP::Audio::cEmitterModelSound* ConstructcEmitterModelSound()
+EA::Audio::IEmitter* ConstructcEmitterModelSound()
 {
-    SP::Audio::cEmitterModelSound* p = new SP::Audio::cEmitterModelSound();
-    return p ? (SP::Audio::cEmitterModelSound*)((char*)p + 4) : 0;
+    return new SP::Audio::cEmitterModelSound();
 }
 
 // @ 0x00a42200

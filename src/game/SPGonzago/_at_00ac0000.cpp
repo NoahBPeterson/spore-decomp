@@ -14,6 +14,7 @@ extern "C" char g_1459bd0[] = "Interaction History:\n";   // ""
 extern "C" char g_15661a8[];
 
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "map_index.h"
 #include "write_typed_value.h"
 #include "game/types.h"
@@ -3817,7 +3818,6 @@ void CAStar::drain()
 // ---- 0x00ac52d0 .. 0x00ac54d0: open-list resize, path client teardown, finder destructor, point-vector swap ----
 namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }   // 0x00620230
 struct LightMemPool { void Release(int pBlock); };                           // 0x009276c0
-extern "C" void FUN_00926640() throw(...);                                   // 0x00926640 (thiscall in retail)
 extern "C" void __fastcall Fd018d0(void* self, int, int* first, int* last);   // 0x00d018d0
 struct GaitFoot;                                                             // 0x009e0480 is GaitVec<GaitFoot>::erase
 template <class T> struct GaitVec { T* erase(T* first, T* last); };
@@ -3853,7 +3853,7 @@ CAStar::~CAStar()
     drain();
     FixedAllocatorBase_s5c00* pAllocator = alloc;
     if (pAllocator != 0) {
-        ((void (__fastcall*)(void*))&FUN_00926640)(pAllocator);
+        ((EA::Allocator::FixedAllocatorBase*)pAllocator)->~FixedAllocatorBase();
         operator delete[](pAllocator);
     }
     ((LightMemPool*)g_mempool_16c8b44)->Release((int)mpCostBits);

@@ -24,7 +24,6 @@
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "cSPTransform.h"
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410* block, unsigned int size); }; } }
 extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);    // 0x007d27d0
 extern "C" void* ReadVec3Vec(void* stream, void* vec) throw(...);      // 0x007ed920
 extern "C" void* FUN_00a85b00(void* stream, void* curve) throw(...);
@@ -3801,7 +3800,7 @@ static inline cParticle* AllocateParticle()
             p->mpNext = 0;
             return p;
         }
-    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0));
+    } while (sParticlePool.AddCore(0, 0));
     return p;
 }
 inline bool StepBallistic_s00ab0590(cParticle* p, float dt, cParticlesDescription* d, cParticlesEffect* e);

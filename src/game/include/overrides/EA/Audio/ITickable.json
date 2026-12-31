@@ -1,0 +1,22 @@
+{
+  "EA::Audio::ITickable": {
+    "decl_overrides": [
+      {
+        "decl": "virtual int AddRef()",
+        "replace": "virtual int AddRef() = 0",
+        "evidence": "Pure slot 0 in the development interface, named from EA::Audio::Sound."
+      },
+      {
+        "decl": "virtual int Release()",
+        "replace": "virtual int Release() = 0",
+        "evidence": "Pure slot 1 in the development interface, named from EA::Audio::Sound."
+      },
+      {
+        "decl": "virtual void Tick(float, float)",
+        "replace": "virtual void Tick(float, float) = 0",
+        "evidence": "Pure slot 2 in the development interface, named from EA::Audio::Sound."
+      }
+    ],
+    "evidence": "The PDB identifies the interface slots as pure. The base vtable emitted by the cEmitterModelSound constructor at 0x00a38c70 must not reference undefined interface implementations."
+  }
+}

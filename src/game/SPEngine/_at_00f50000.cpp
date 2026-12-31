@@ -40,10 +40,6 @@ struct cVec4 {
 struct cMat4 { void SetColumns(cVec4 v); };     // 0x00f4fe50
 namespace SP { float RandomInRange(const TuningRange& r); }
 namespace ns_f4ef20 { namespace SP { class cGameCameraController { public: void UpdateBrushSize(); void DragUpdate(float dt); }; } }
-namespace EA { namespace Allocator {
-struct CoreBlock_s0092_6410;
-class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410 *, unsigned int); };
-} }
 extern "C" void* g_particleFreeList;                           // 0x016c9478
 extern "C" void* __fastcall ZeroLocalInputState(void* self);   // 0x00697960
 extern "C" float g_1488874;                                    // 0x01488874  0.1f
@@ -2390,7 +2386,7 @@ bool cParticlesForceEval_s00f59e40::PlaceOnSurface(cParticle_s00f59370* particle
 }
 
 // @ 0x00f5a1c0
-extern "C" EA::Allocator::FixedAllocatorBase_s0092_6410 g_allocatorCore;       // 0x016c9468
+extern "C" EA::Allocator::FixedAllocatorBase g_allocatorCore;       // 0x016c9468
 
 void** __cdecl FUN_00f5a1c0()
 {

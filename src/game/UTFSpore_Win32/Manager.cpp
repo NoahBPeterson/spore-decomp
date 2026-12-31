@@ -4,6 +4,7 @@
 extern "C" char g_1436ab8[];
 
 #include "game/types.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "EA/AutoRefCount.h"
@@ -32,11 +33,6 @@ bool LanguageEquals(void const *, wchar_t const *);
 namespace EA { namespace Text { void StackAllocatorCoreFree(void *, void *); }}
 void operator delete[](void*);  // 0x00f47380
 void operator delete(void*);    // 0x00f47380
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
-namespace EA { namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
-}; } }
 struct AutoRefObj;
 struct AutoRefCount;  // defined below; its AsPPTypeParam is the real function at 0x00a16f40
 AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
@@ -1954,7 +1950,7 @@ void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
             il2c_f1 = 1;
             break;
         }
-    } while ((unsigned char)((int)((EA::Allocator::FixedAllocatorBase_s0092_6410*)t1013)->AddCore((EA::Allocator::CoreBlock_s0092_6410 *)0, 0)) != (unsigned char)0);
+    } while (((EA::Allocator::FixedAllocatorBase*)t1013)->AddCore(0, 0));
     if (il2c_f1 != 0) {
         t1018 = *(volatile int*)((char*)t1013 + 16);
         *(int*)((char*)t1013 + 16) = *(int*)t1018;

@@ -595,23 +595,6 @@ struct Transform {                       // SPBake/SPEditorBaker.cpp
 };
 #endif
 
-#ifdef STANDIN_FIXEDALLOCATOR_00926720  // the retail-address view of EA::Allocator::FixedAllocatorBase
-namespace EA { namespace Allocator {
-struct CoreBlock_s0092_6410;
-class FixedAllocatorBase_s0092_6410 {    // UTFSpore_Win32/EAFixedAllocator.cpp
-public:
-    typedef void* (*CoreAllocFn)(unsigned int, void*);
-    typedef void (*CoreFreeFn)(void*, void*);
-    bool Init(unsigned int objectSize, unsigned int objectAlignment, unsigned int countPerCoreBlock,
-              CoreBlock_s0092_6410* pCoreBlock, unsigned int nSize, CoreAllocFn allocFn, CoreFreeFn freeFn, void* context);   // 0x009266b0
-    FixedAllocatorBase_s0092_6410(unsigned int objectSize, unsigned int objectAlignment, unsigned int countPerCoreBlock,
-              CoreBlock_s0092_6410* pCoreBlock, unsigned int nSize, CoreAllocFn allocFn, CoreFreeFn freeFn, void* context);   // 0x00926720
-    ~FixedAllocatorBase_s0092_6410();    // 0x00926640
-    char mData[0x20];
-};
-} }
-#endif
-
 #ifdef STANDIN_CPLANETMODEL_00B7F1F0     // other files have their own stand-in of this name
 namespace rw { namespace math { namespace fpu { template <typename T, int Tag> class QuaternionTemplate; } } }
 struct Vec3;

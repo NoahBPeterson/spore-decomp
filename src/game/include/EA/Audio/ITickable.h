@@ -8,14 +8,18 @@
 namespace EA {
 namespace Audio {
 
-// dev size 0x4 -> retail size 0x4 (re-laid from the PDB, unverified in retail)
+// dev size 0x4 -> retail size 0x4 (override)
+// evidence: override applied: The PDB identifies the interface slots as pure. The base vtable emitted by the cEmitterModelSound constructor at 0x00a38c70 must not reference undefined interface implementations.
+// evidence: declaration virtual int AddRef() -> virtual int AddRef() = 0: Pure slot 0 in the development interface, named from EA::Audio::Sound.
+// evidence: declaration virtual int Release() -> virtual int Release() = 0: Pure slot 1 in the development interface, named from EA::Audio::Sound.
+// evidence: declaration virtual void Tick(float, float) -> virtual void Tick(float, float) = 0: Pure slot 2 in the development interface, named from EA::Audio::Sound.
 #pragma pack(push, 4)
 class ITickable {
  public:
   // vtable retail address unknown ((retail vtable not located)): 3 retail slots, 3 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::Audio::Sound)
-  virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::Audio::Sound)
-  virtual void Tick(float, float);                                       // slot 2, (no retail slot), pure (name from EA::Audio::Sound)
+  virtual int AddRef() = 0;                                              // slot 0, (no retail slot), pure (name from EA::Audio::Sound)
+  virtual int Release() = 0;                                             // slot 1, (no retail slot), pure (name from EA::Audio::Sound)
+  virtual void Tick(float, float) = 0;                                   // slot 2, (no retail slot), pure (name from EA::Audio::Sound)
 
   ITickable();                                                           // dev only
 

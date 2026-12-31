@@ -1,0 +1,34 @@
+{
+  "EA::Allocator::FixedAllocatorBase": {
+    "extra_methods": [
+      {
+        "decl": "bool SplitCore(EA::Allocator::FixedAllocatorBase::CoreBlock *)",
+        "va": "009265f0",
+        "evidence": "AddCore (0x00926650) links the new core block, then calls 0x009265f0 with this in ecx and the block as its argument. It threads the block's chunks onto mpHeadChunk and returns a bool."
+      },
+      {
+        "decl": "typedef void * (__cdecl *CoreAllocationFunction)(unsigned int, void *)",
+        "evidence": "AddCore (0x00926650) calls +0x14 as cdecl with the size and mpCoreFunctionContext and uses the result as the block."
+      },
+      {
+        "decl": "typedef void (__cdecl *CoreFreeFunction)(void *, void *)",
+        "evidence": "Shutdown (0x009265b0) calls +0x18 as cdecl with the block and mpCoreFunctionContext."
+      }
+    ],
+    "retype": [
+      {
+        "name": "mpCoreAllocationFunction",
+        "type": "prim:CoreAllocationFunction",
+        "size": 4,
+        "evidence": "AddCore (0x00926650) calls +0x14 as cdecl with the size and mpCoreFunctionContext and uses the result as the block."
+      },
+      {
+        "name": "mpCoreFreeFunction",
+        "type": "prim:CoreFreeFunction",
+        "size": 4,
+        "evidence": "Shutdown (0x009265b0) calls +0x18 as cdecl with the block and mpCoreFunctionContext."
+      }
+    ],
+    "evidence": "The core functions have real types: AddCore and Shutdown call them, and Init (0x009266b0) and the constructor (0x00926720) store parameters of those types."
+  }
+}

@@ -80,10 +80,6 @@ struct IAmbienceAggregate {
 };
 
 void* __cdecl AllocPrimitiveAggregate(int size);
-namespace EA { namespace Allocator {   // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-struct CoreBlock_s0092_6410;
-class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410*, unsigned int); };  // 0x00926650
-}}
 struct PrimitiveAggregateObj : IRetailAudioPrimitive, IAmbienceAggregate {
     uint8_t mPadding[0x64];
     int AddRef();
@@ -1393,7 +1389,7 @@ void* __cdecl AllocPrimitiveAggregate(int size)
                 gPrimitiveAggregateAllocator.mpHeadChunk = chunk->mpNext;
                 return chunk;
             }
-            added = ((EA::Allocator::FixedAllocatorBase_s0092_6410*)&gPrimitiveAggregateAllocator)->AddCore(0, 0);
+            added = gPrimitiveAggregateAllocator.AddCore(0, 0);
         } while (added);
         return 0;
     }

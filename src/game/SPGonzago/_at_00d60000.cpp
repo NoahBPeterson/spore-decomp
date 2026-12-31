@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cCity.h"
@@ -58,10 +59,6 @@ class cPlanetModel_s00b8_15a0__match { public: cSPVector3* DirectionToSurfacePos
 struct Vec3;
 class cNearNoun { public: const Vec3* GetPosition(); };           // SPGonzago/SPNest.cpp
 }
-namespace EA { namespace Allocator {
-struct CoreBlock_s0092_6410;
-struct FixedAllocatorBase_s0092_6410 { bool AddCore(CoreBlock_s0092_6410*, unsigned int); };
-} }
 namespace rw { namespace math { namespace fpu { template <class T, int N> struct Vector3Template; } } }
 namespace SP {
 rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*);
@@ -1007,11 +1004,6 @@ void* Pool::Alloc(IRef** object)
 }
 
 struct il2c_vc0_s00d652a0 { virtual void s0(); };
-struct FixedAllocatorBase_s0092_6410 {
-    int FUN_00926650(unsigned int a, unsigned int b) {
-        return ((EA::Allocator::FixedAllocatorBase_s0092_6410*)this)->AddCore((EA::Allocator::CoreBlock_s0092_6410*)a, b);
-    }
-};
 
 // @ 0x00d652a0
 ListNode* IntrusiveList::DoCreateNode(IRef* const& value)
@@ -1035,7 +1027,7 @@ ListNode* IntrusiveList::DoCreateNode(IRef* const& value)
             break;
         }
         t1003 = t1002;
-        t1004 = (int)((FixedAllocatorBase_s0092_6410*)(t1003))->FUN_00926650(0, 0);
+        t1004 = ((EA::Allocator::FixedAllocatorBase*)t1003)->AddCore(0, 0);
     } while ((unsigned char)(t1004) != (unsigned char)0);
     if (il2c_f1 != 0) {
         t1018 = *(int*)((char*)(t1002) + 16);

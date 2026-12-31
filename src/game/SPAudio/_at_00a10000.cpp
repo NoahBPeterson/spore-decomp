@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "fixed_hash_map.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "game/types.h"
 #include "SP/cSPCreatureAnimManager.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -1535,7 +1536,6 @@ class TimerManager_s00a168c0 { public: bool AddTimer(TimerHandle_0113cbf0* key, 
 } } }
 int FUN_00899480(void*, void*);
 extern "C" void* FUN_006abeb0(uint32_t size);
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410* pCoreBlock, unsigned int nSize); }; } }   // 0x00926650
 extern "C" void* g_freeList_6d900;
 extern "C" void* g_freeList_6d948;
 extern "C" char  g_alloc_166d8f0;
@@ -1741,7 +1741,7 @@ void* FUN_00a17090(uint32_t size)
                 g_freeList_6d948 = *(void**)p;
                 return p;
             }
-        } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_alloc_166d938)->AddCore(0, 0));
+        } while (((EA::Allocator::FixedAllocatorBase*)&g_alloc_166d938)->AddCore(0, 0));
         return 0;
     }
     return FUN_006abeb0(size);
@@ -2046,21 +2046,19 @@ extern "C" void* g_freeList_6d948 = 0;   // 0x0166d948
 
 // cEmitterEAPD class allocator: pops the class's fixed-size pool; other sizes go to the general allocator.
 class cEmitterEAPD { public: static void* operator new(unsigned int size); };
-// the pool's FixedAllocatorBase, seen for its free-list head
-struct EmitterPool_s00a37a70 { char mUnknown0[0x10]; void* mpHeadChunk; };
-extern EmitterPool_s00a37a70 g_166e490;       // 0x0166e490
+extern EA::Allocator::FixedAllocatorBase g_166e490;       // 0x0166e490
 
 // @ 0x00a37a70
 void* cEmitterEAPD::operator new(unsigned int size)
 {
     if (size == 0x38) {
         do {
-            void* p = g_166e490.mpHeadChunk;
-            if (p != 0) {
-                g_166e490.mpHeadChunk = *(void**)p;
-                return p;
+            EA::Allocator::FixedAllocatorBase::Chunk* chunk = g_166e490.mpHeadChunk;
+            if (chunk != 0) {
+                g_166e490.mpHeadChunk = chunk->mpNext;
+                return chunk;
             }
-        } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_166e490)->AddCore(0, 0));
+        } while (g_166e490.AddCore(0, 0));
         return 0;
     }
     return FUN_006abeb0(size);
