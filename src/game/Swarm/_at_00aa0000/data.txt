@@ -3,3 +3,7 @@
 01485378 g_zero
 015e8814 mig5a9d40::g_zero
 01679444 s00aa9b70_ns::kUp
+01677840 s00aabc20_ns::gSinCosTable
+01679468 s00aabc20_ns::gSinCosInvStep
+01679518 s00aabc20_ns::gSinCosStep
+0167952c s00aabc20_ns::gDegToRad

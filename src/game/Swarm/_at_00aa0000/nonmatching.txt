@@ -5,3 +5,4 @@
 00aa1610  0  other: restored from match/slices/s00aa0ed0/s00aa0ed0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00aa88c0  0  other: restored from match/slices/s00aa83b0/s00aa83b0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00aa06b0 regalloc: c2force-equivalent (one register: the cast of the dying effect loads its pointer into eax in retail, ecx in ours). flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+00aaa110 1889 regalloc: complete and behaves as retail on 1500 randomised effects (float ulps only); Stream_Quad_V3F_C4B_T2F (CPU billboard quads). 93.6% closeness, size 6899 of 6918; left: xmm register choice, frame 0x344 vs 0x284 (temporaries not shared), colour multiply stored after the alpha sample; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
