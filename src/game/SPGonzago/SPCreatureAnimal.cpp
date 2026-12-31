@@ -16,6 +16,9 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/SpeciesTuningStandIns.h"
+#include "SPGonzago/NodePool.h"
+#include "nSPBehaviorTree/Stimuli.h"
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s013329c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -163,25 +166,13 @@ float SP::cGameBundleContainer::GetRank(SP::cSPCreatureBase * param_2)
 
 // What the greeting decision (0x00c09410) calls in other files, declared as those files define it.
 struct cSPCreatureBase;
-struct StimulusTarget;
-struct Stimulus;
-struct Stimuli {
-	void* Find(unsigned int, unsigned int);                               // 0x00bc96a0
-	Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);    // 0x00bc97f0
-	unsigned int* UpdateStimuli(float);                                   // 0x00bc9980
-};
 struct cAgentOrderManager { unsigned int FindSlot(int, int, int, int); };   // 0x00bca0c0
-struct NodePool {
-	unsigned char* Cur();                                                 // 0x00c05e80
-	void Pop();                                                           // 0x00c05ea0
-};
 struct C_s00c0_bd70 {
 	float GetA();                                                         // 0x00c0c010, the field of view in degrees
 	float GetB();                                                         // 0x00c0c040, how well it notices noise
 	int   CallFind13();                                                   // 0x00c0c140, the index of the stealth ability
 };
 struct CCM { float e4f0(); };                                           // 0x00c0e4f0
-struct TuningObj { float GetBound(bool); };                             // 0x004d3d70
 struct VErase { void** erase(void** first, void** last); };             // 0x00c06bf0
 struct V4 { void** mpBegin; void** mpEnd; void** mpCapacity; void push_back(void** p); };   // 0x00c072f0
 struct NearerSighting_00c07320 { NearerSighting_00c07320() {} };        // stateless comparator
@@ -232,23 +223,15 @@ struct GreetAbility
 	char  pad00[0xa8];
 	float mRange;                      // +0xa8
 };
-// The sightings of other creatures, a deque; the entry in front names its creature.
+// An entry of the deque of sightings, and that deque.
 struct CCM_s00c0_9410;
 struct GreetSighting { char pad00[0x10]; CCM_s00c0_9410* mpCreature; };
-struct GreetSightings
-{
-	void*          mpPtrArray;
-	unsigned       mnPtrArraySize;
-	GreetSighting* mpBegin;            // +0x08
-	char           pad0c[0x18 - 0x0c];
-	GreetSighting* mpEnd;              // +0x18
-	bool empty() const { return mpBegin == mpEnd; }
-};
+struct GreetSightings : NodePool { bool empty() const { return mpPoolCur == mpPoolBegin; } };
 struct GreetBehavior
 {
 	void*    mpTree;
 	char     pad04[4];
-	char     mStimuli[0x1c8];          // +0x008
+	Stimuli  mStimuli;                 // +0x008
 	char     mMemory[0x5e8 - 0x1d0];   // +0x1d0
 	void*    mpTimers;                 // +0x5e8
 	char     pad5ec[0x5fc - 0x5ec];
@@ -351,7 +334,7 @@ void CCM_s00c0_9410::FUN_00c09410(float timeArg)
 		else
 		{
 			// Replace what is remembered of the avatar and of creatures that are gone.
-			NodePool* const sightings = (NodePool*)&mSightings;
+			GreetSightings* const sightings = &mSightings;
 			if (!mSightings.empty() && ((GreetSighting*)sightings->Cur())->mpCreature == avatar)
 				sightings->Pop();
 			void** const first = mSighted.mpBegin;
@@ -363,24 +346,24 @@ void CCM_s00c0_9410::FUN_00c09410(float timeArg)
 
 			target = avatar;
 			greets = true;
-			((Stimuli*)mpBehavior->mStimuli)->Add(0x4000000, 0, 5.0f, (StimulusTarget*)avatar);
+			mpBehavior->mStimuli.Add(0x4000000, 0, 5.0f, (StimulusTarget*)avatar);
 		}
 	}
 
 	if (avatar)
 	{
-		if (((Stimuli*)mpBehavior->mStimuli)->Find(0x4000000, 0) == 0)
+		if (mpBehavior->mStimuli.Find(0x4000000, 0) == 0)
 			mbStimulusSpent = true;
 		if (greets)
 		{
 			if (target && target->IsStealthed())
-				((Stimuli*)mpBehavior->mStimuli)->Add(0, 8, 10.0f, (StimulusTarget*)target);
+				mpBehavior->mStimuli.Add(0, 8, 10.0f, (StimulusTarget*)target);
 			mGreetState = 1;
 		}
 		else if (notices)
 		{
 			if (target && target->IsStealthed())
-				((Stimuli*)mpBehavior->mStimuli)->Add(0x100, 0, 10.0f, (StimulusTarget*)target);
+				mpBehavior->mStimuli.Add(0x100, 0, 10.0f, (StimulusTarget*)target);
 			mGreetState = 2;
 		}
 		else
@@ -398,7 +381,7 @@ void CCM_s00c0_9410::FUN_00c09410(float timeArg)
 	}
 	flags |= mpAgentOrders->FindSlot(1, 1, 0, 0) != -1 ? 0x2000000 : 0;
 	flags |= mpAgentOrders->FindSlot(2, 1, 0, 0) != -1 ? 0x4000000 : 0;
-	void* const stimuli = ((Stimuli*)mpBehavior->mStimuli)->UpdateStimuli(timeArg);
+	void* const stimuli = mpBehavior->mStimuli.UpdateStimuli(timeArg);
 	const double now = (unsigned __int64)((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() * 0.001f;
 	GreetBehavior* const behavior = Behavior();
 	ForwardWalkTree(timeArg, now, behavior->mpTree, this, behavior->mMemory, behavior->mpTimers, (void*)flags, stimuli);
