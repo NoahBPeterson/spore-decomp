@@ -84,7 +84,7 @@ using EA::AutoRefCount;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "EA/Locale/EALocale.h"
-void FUN_00f0c310_s00f0bb90(float a); void FUN_00f204c0(float a); void FUN_00ecb690(float a);
+void UpdateMarkerTextDialog(float dt); void FUN_00f204c0(float a); void FUN_00ecb690(float a);
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "cSPUILayoutManager.h"
@@ -3522,7 +3522,6 @@ void FUN_00ef0570();
 void FUN_00ef2b20(float);
 void FUN_00ef8590();
 void FUN_00efe240(float);
-void FUN_00f0c310_s00f0bb90(float);
 void FUN_00f204c0(float);
 void fn24dc0(float);
 namespace s00f3c060 { void CallD(); }
@@ -6173,7 +6172,7 @@ void PlayMode::Tick(float a, float b)
             t1221 = (int)this;
             ((PlayMode*)t1221)->TickBase((int)t1069);
             FUN_00ecb690((float)((float)b));
-            FUN_00f0c310_s00f0bb90((float)((float)b));
+            UpdateMarkerTextDialog(b);
             s00f3c060::CallD();
             ((cChecklist*)(((int)mpMovieD8)))->f_efbf00();
             FUN_00ef8590();
@@ -11052,74 +11051,65 @@ extern int* g_16c7d1c;                                    // 0x016c7d1c
 bool __fastcall FUN_00ef72a0(char* p);
            // 0x00ef72a0 (extern: the local FUN_00ef72a0 inlines)
 
-struct il2c_vc0_s00efcec0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11();
-    virtual int s12(int);
-};
-extern "C" unsigned char g_0148b650[];
-extern "C" unsigned char g_0148b660[];
-extern "C" unsigned char g_016c7aa4[];
-extern "C" unsigned char g_016c7d1c[];
-struct C_0067c830_s00efcec0 { void FUN_0067c830(unsigned int); };
-extern "C" int __cdecl FUN_0067cac0(...);
-extern "C" int __cdecl FUN_0067dd30(...);
+extern "C" int g_0148b650[];
+extern "C" int g_0148b660[];
+extern "C" int g_016c7d1c;
+
 // @ 0x00efcec0
-bool __cdecl FUN_00efcec0_s00efc270(void* a, void* b)
+bool __cdecl FUN_00efcec0(void* a, void* b)
 {
-    int t1026;
-    bool t1001 = false;
-    if (((int)((il2c_vc0_s00efcec0*)(int)SP::ConfigManager())->s12(95796062)) != 0) {
-        if ((int)b != 0) {
-            if (*(unsigned char*)((char*)b + 110) != t1001) {
-                if ((unsigned char)((int)FUN_00ef72a0((char *)(*(int*)((char*)(*(int*)g_016c7aa4) + 212)))) == (unsigned char)0) {
-                    int t1020 = (int)GetEnt((XGet *)a);
-                    int t1023 = *(int*)((char*)t1020 + 548);
+    int hint;
+    bool handled = false;
+    if (SP::ConfigManager()->GetOption(95796062) != 0) {
+        if (b) {
+            if (*(unsigned char*)((char*)b + 110) != 0) {
+                if (!FUN_00ef72a0(*(char**)(*(char**)g_016c7aa4 + 212))) {
+                    int entry = (int)GetEnt((XGet *)a);
+                    int flags = *(int*)((char*)entry + 548);
                     do {
-                        if ((unsigned char)((unsigned char)((unsigned int)t1023 >> 4) & (unsigned char)1) != (unsigned char)0) {
-                            t1001 = true;
-                            t1026 = (-1621974769);
+                        if ((unsigned char)((unsigned char)((unsigned int)flags >> 4) & (unsigned char)1) != (unsigned char)0) {
+                            handled = true;
+                            hint = (-1621974769);
                         } else {
-                            if ((unsigned char)((unsigned char)((unsigned int)t1023 >> 1) & (unsigned char)1) != (unsigned char)0) {
-                                int t1029 = *(int*)((char*)t1020 + 556);
-                                if (t1029 <= (-1)) {
+                            if ((unsigned char)((unsigned char)((unsigned int)flags >> 1) & (unsigned char)1) != (unsigned char)0) {
+                                int index = *(int*)((char*)entry + 556);
+                                if (index <= (-1)) {
                                     break;
                                 }
-                                if ((unsigned int)t1029 >= 3) {
+                                if ((unsigned int)index >= 3) {
                                     break;
                                 }
-                                t1026 = *(int*)((char*)(t1029*4) + (int)g_0148b650);
+                                hint = g_0148b650[index];
                             } else {
-                                if ((unsigned char)((unsigned char)((unsigned int)t1023 >> 2) & (unsigned char)1) == (unsigned char)0) {
+                                if ((unsigned char)((unsigned char)((unsigned int)flags >> 2) & (unsigned char)1) == (unsigned char)0) {
                                     break;
                                 }
-                                int t1031 = *(int*)((char*)t1020 + 560);
-                                if (t1031 <= (-1)) {
+                                int index = *(int*)((char*)entry + 560);
+                                if (index <= (-1)) {
                                     break;
                                 }
-                                if ((unsigned int)t1031 >= 32) {
+                                if ((unsigned int)index >= 32) {
                                     break;
                                 }
-                                t1026 = *(int*)((char*)(t1031*4) + (int)g_0148b660);
+                                hint = g_0148b660[index];
                             }
-                            t1001 = true;
-                            if (t1026 == 0) {
+                            handled = true;
+                            if (hint == 0) {
                                 break;
                             }
                         }
-                        int t1032 = (int)(*(int*)g_016c7d1c);
-                        if (t1032 != 0) {
-                            ((cUIHints*)((int)FUN_0067cac0()))->UnTriggerHint((unsigned int)t1032, false);
+                        int previous = (int)(g_016c7d1c);
+                        if (previous != 0) {
+                            ((cUIHints*)SP::HintManager())->UnTriggerHint((unsigned int)previous, false);
                         }
-                        ((cUIHints*)((C_0067c830_s00efcec0*)((int)FUN_0067cac0())))->TriggerHint((unsigned int)t1026);
-                        *(int*)g_016c7d1c = t1026;
+                        ((cUIHints*)SP::HintManager())->TriggerHint((unsigned int)hint);
+                        g_016c7d1c = hint;
                     } while (0);
                 }
             }
         }
     }
-    return t1001;
+    return handled;
 }
 
 struct il2c_vr_s00efcfb0 { __forceinline int d4_s00efcfb0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00efcfb0() { return *(int*)((char*)this + 8) - *(int*)this; } };
@@ -11517,7 +11507,7 @@ void __cdecl FUN_00efdee0()
         int n1 = g_015ad348;
         if (obj1->f_308 != n1) {
             ((cTerrainCameraController*)obj1)->LoadZoomProgram((void *)n1);
-            ((cTerrainCameraController_s00b1_0200*)((cTerrainCameraController_s00b1_0200*)obj1))->FUN_00b10760(0.0f, g_015ad2ac * g_013ec4b4, 1400.0f);
+            ((cTerrainCameraController_s00b1_0200*)obj1)->FUN_00b10760(0.0f, g_013ec4b4 * g_015ad2ac, 1400.0f);
         }
     }
     S5_00efdee0* obj3 = (S5_00efdee0*)R_s00efdee0::g_016c7aa4;
@@ -11562,7 +11552,7 @@ void __cdecl FUN_00efdee0()
     }
     obj1->FUN_00b12dd0((int)&fr0.v_l44, (int)&fr0.v_l16, 1);
     ((cTerrainCameraController_b137d0*)((cTerrainCameraController_b137d0*)obj1))->FUN_00b13bb0((Quat_b137d0 *)((Quat_b137d0 *)((int)&fr0.v_l44)), 1);
-    ((cTerrainCameraController_s00b1_0200*)((cTerrainCameraController_s00b1_0200*)obj1))->FUN_00b104c0(f1);
+    ((cTerrainCameraController_s00b1_0200*)obj1)->FUN_00b104c0(f1);
 }
 
 struct il2c_fr0_s00efe110 {

@@ -1244,7 +1244,7 @@ uint32_t g_gameFlags[8];         // 0x016a1848 bit set of live game entries
 struct cGalaxyUIState;
 #define g_pPanelIDs GALAXY_UI_AS(::cGalaxyUIState*)     // 0x016a1344 the global UI panel block
 namespace SP { class cPropertyList; } extern SP::cPropertyList* gpAppPreferences;
-extern "C" { uint8_t g_defaultBool = 0; }         // 0x015d9c70 fallback byte for unknown value types
+extern const bool gVariantDefaultBool;         // 0x015d9c70 fallback byte for unknown value types
 extern uint8_t  g_bGalaxyIntroA;        // 0x016a0e08
 uint8_t g_bGalaxyIntroB = 0;   // 0x016a0e18
 extern "C" void* gpGlobalUI;   // 0x016c7aa4
@@ -6876,8 +6876,7 @@ static __forceinline void vec34UninitCopy(void** out, void* f, void* l,
 static __forceinline void FUN_00423650(void* self, int dummy, void* b, void* e) { ((eastl::basic_string<wchar_t, eastl::allocator>*)self)->assign((const wchar_t*)b, (const wchar_t*)e); }  // 0x00423650 (ret 8)
 extern "C" void* __fastcall FUN_00c06b10(void* self, int dummy, const void* src); // 0x00c06b10
 static __forceinline void* FUN_006b5430(void* self, int, const void* src) { return &AsString(self)->operator=(*AsString(src)); }
-extern "C" void* __cdecl UninitCopyD(void* out, const void* first, const void* last,
-                                     void* dest, const void* pAlloc);   // 0x00dfb8e0
+#include "SPGonzago/UninitCopyD.h"
 extern "C" void* __cdecl placeCopy20(void** cur, void* first, void* last, void* dst,
                                      const void* pAlloc);               // 0x00c04920
 extern "C" void  __fastcall FUN_00dfaaf0(void* self, int dummy, void* first, void* last); // 0x00dfaaf0
@@ -14615,17 +14614,17 @@ void cWatcherBase::FUN_00dea7b0(cProperty* pProperty)
     if (pProperty->v24(this->mn08, (void**)&pValue))
     {
         uint16_t nType = pValue->mn12;
-        uint8_t* pByte;
+        const uint8_t* pByte;
         if (nType == 1 || nType == 0x10)
         {
             if ((pValue->mb10 & 0x30) != 0)
                 pByte = pValue->mp00;
             else
-                pByte = nType != 0 ? (uint8_t*)pValue : (uint8_t*)0;
+                pByte = nType ? reinterpret_cast<const uint8_t*>(pValue) : 0;
         }
         else
         {
-            pByte = &g_defaultBool;
+            pByte = reinterpret_cast<const uint8_t*>(&gVariantDefaultBool);
         }
         this->mb00 = *pByte;
     }
@@ -24356,20 +24355,21 @@ TypeB* TypeB::CopyCtorA(const TypeB* o)
 }
 
 // @ 0x00dfb8e0
-// first/last are by-value iterator structs (they stay in their stack homes, as in retail)
-struct ItD { const TypeD* p; };
-__declspec(noinline) void* UninitCopyD_5(void* outP, ItD first, ItD last, void* dest, int n)
+TypeDResult UninitCopyD(ItD first, ItD last, void* dest, NonTrivialCopy)
 {
-  (void)n;  // the element count is passed but never read by the original
-  TypeD** out = (TypeD**)outP;
-  *out = (TypeD*)dest;
-  while (first.p != last.p) {
-    TypeD* d = *out;
-    if (d) { const TypeD* f = first.p; d->f0 = f->f0; d->c.CopyCtor(&f->c); d->f40 = f->f40; }
-    *out = (TypeD*)((char*)*out + 0x44);
-    first.p = (const TypeD*)((const char*)first.p + 0x44);
-  }
-  return outP;
+    TypeDResult out(static_cast<TypeD*>(dest));
+    while (first.p != last.p) {
+        TypeD* d = out.p;
+        if (d) {
+            const TypeD* src = static_cast<const TypeD*>(first.p);
+            d->f0 = src->f0;
+            d->c.CopyCtor(&src->c);
+            d->f40 = src->f40;
+        }
+        ++out.p;
+        first.p = static_cast<const TypeD*>(first.p) + 1;
+    }
+    return out;
 }
 
 void* CopyAssignD(void* first, void* last, void* dest);  // 0x00dfb930 (declaration-only alias: untyped spelling used by s00dfc5b0)
