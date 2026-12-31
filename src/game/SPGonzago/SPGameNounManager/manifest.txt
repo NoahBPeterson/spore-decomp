@@ -92,3 +92,4 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?ValidateClassSets@cGameNounManager_s00b2_5c30@@QAEXXZ  00b222a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b25fe0@cGameNounManager_s00b2_5c30@@QAEXXZ  00b25fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b26320@cGameNounManager_s00b2_5c30@@QAEXXZ  00b26320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?ClassCountsMatch@@YA_NPAUSetMap@@0@Z  00b21a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
