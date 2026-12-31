@@ -829,7 +829,7 @@ public:
     virtual void v1();   // +0x04
     virtual void v2();   // +0x08
 };
-class cCamObj { public: char pad[0xc]; Vec3 pos; };
+class cCamObj { public: char pad[0xc]; Vec3_s00b82470 pos; };
 class cBlockInfo {
 public:
     bool F4adc40();            // 0x004adc40 (thiscall)
@@ -842,9 +842,9 @@ public:
     char pad[0x28 - 4];
     cBlockInfo* mInfo;         // +0x28
     char pad2[0x48 - 0x2c];
-    Vec3 pos;                  // +0x48
+    Vec3_s00b82470 pos;        // +0x48
     char pad3[0x78 - 0x54];
-    Vec3 up2;                  // +0x78
+    Vector3C up2;              // +0x78
     char pad4[0x3f0 - 0x84];
     cCamObj* mCam;             // +0x3f0
     bool F_43bc40(float f);     // 0x0043bc40
@@ -938,105 +938,93 @@ public:
 #pragma intrinsic(sqrt)
 #define sqrtf(x) ((float)sqrt((double)(x)))
 
+namespace mig5a9d40 {
+typedef MathVector_s005b_5470 MathVec;
+
+__forceinline MathVec RayPoint(const Vec3_s00b82470& origin, const Vec3_s00b82470& dir, float t)
+{
+    return MathVec(dir.x * t + origin.x, dir.y * t + origin.y, dir.z * t + origin.z);
+}
+__forceinline MathVec Offset(const Vector3C& v, const Vec3_s00b82470& from)
+{
+    return MathVec(v.x - from.x, v.y - from.y, v.z - from.z);
+}
+__forceinline MathVec Offset(const Vec3_s00b82470& v, const Vector3C& from)
+{
+    return MathVec(v.x - from.x, v.y - from.y, v.z - from.z);
+}
+__forceinline float CameraDistance(const cBlock* block)
+{
+    Vec3_s00b82470 d = block->pos - block->mCam->pos;
+    return sqrtf(d.Dot(d));
+}
+inline void LookAt(Mat3& out, const Vector3C& dir, const Vector3C& up)
+{
+    ((void (*)(Mat3*, const Vector3C*, const Vector3C*))&SP::EditorUtils::GetLookAtRotation)(&out, &dir, &up);
+}
+__forceinline void Repin(cBlock* block, MathVec pos, const Mat3& rotation)
+{
+    ((void (*)(cBlock*, MathVec, Mat3, bool))&::RepinBlockToTorso)(block, pos, rotation, false);
+}
+}  // namespace mig5a9d40
+
 // @ 0x005a9d40
 bool mig5a9d40::cManipDrag::OnMouse(float x, float y, int)
 {
-    if (!mBlock)
-        return false;
-    Vec3 org, dir, v;
+    if (mBlock) {
+    Vec3_s00b82470 origin, dir;
     Mat3 mat;
+    MathVec v;
     SP::cViewer* viewer = ((cAppStub* (*)())&SP::App)()->GetViewer();
-    viewer->GetWorldRayFromScreenCoords(x, y, (cSPVector3 *)&org, (cSPVector3 *)&dir);
-    cBlock* b;
-    float t;
-    bool skipped = false;
+    viewer->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
     if (mBlock->mInfo->F4adc40() && mBlock->F_43bc40(1.0f) && ((m00435d40::Entity*)mBlock)->HasAnyBlockFlag()) {
-        b = mBlock;
-        float plane[4];
-        plane[0] = g_planeNormal.x;
-        plane[1] = g_planeNormal.y;
-        plane[2] = g_planeNormal.z;
-        plane[3] = -((b->pos.y * g_planeNormal.y + b->pos.z * g_planeNormal.z) + b->pos.x * g_planeNormal.x);
-        if (IntersectRayPlane((EditorVec3 const*)&org, (EditorVec3 const*)&dir, (EditorPlane const*)plane, (float*)&t)) {
-            v.x = (dir.x * t + org.x) - b->pos.x;
-            v.y = (dir.y * t + org.y) - b->pos.y;
-            v.z = (dir.z * t + org.z) - b->pos.z;
-            ((void (*)(Mat3* out, const Vec3* dir, const Vec3* up))&SP::EditorUtils::GetLookAtRotation)(&mat, &v, &g_up);
-        } else
-            skipped = true;
+        cBlock* block = mBlock;
+        Plane_s005b_5470 plane((const Vector3C&)g_planeNormal, (const Vector3C&)block->pos);
+        float t;
+        if (IntersectRayPlane((EditorVec3 const*)&origin, (EditorVec3 const*)&dir, (EditorPlane const*)&plane, &t)) {
+            v.x = dir.x * t + origin.x - block->pos.x;
+            v.y = dir.y * t + origin.y - block->pos.y;
+            v.z = dir.z * t + origin.z - block->pos.z;
+            LookAt(mat, v, (const Vector3C&)g_up);
+            Repin(mBlock, (const MathVec&)mBlock->pos, mat);
+        }
     } else {
-        b = mBlock;
-        cCamObj* cam = b->mCam;
-        float dx = b->pos.x - cam->pos.x;
-        float dy = b->pos.y - cam->pos.y;
-        float dz = b->pos.z - cam->pos.z;
-        float r = sqrtf((dx * dx + dy * dy) + dz * dz);
-        if (IntersectRaySphere(*(const Vec3_s00b82470*)&org, *(const Vec3_s00b82470*)&dir, *(const Vec3_s00b82470*)&b->pos, r, &t)) {
-            v.x = (org.x + dir.x * t) - b->pos.x;
-            v.y = (org.y + dir.y * t) - b->pos.y;
-            v.z = (org.z + dir.z * t) - b->pos.z;
-            float inv = 1.0f / sqrtf((v.x * v.x + v.y * v.y) + v.z * v.z);
-            v.x = inv * v.x;
-            v.y = inv * v.y;
-            v.z = inv * v.z;
-            float d = (v.y * g_up.y + v.z * g_up.z) + v.x * g_up.x;
-            if (0.97 < d)
-                v = g_up;
-            Vec3 up2 = b->up2;
-            ((void (*)(Mat3* out, const Vec3* dir, const Vec3* up))&SP::EditorUtils::GetLookAtRotation)(&mat, &v, &up2);
+        cBlock* block = mBlock;
+        float t = 0.0f;
+        if (IntersectRaySphere(origin, dir, block->pos, CameraDistance(block), &t)) {
+            Assign(v, Normalized(Vector3C(dir.x * t + origin.x - block->pos.x, dir.y * t + origin.y - block->pos.y,
+                                          dir.z * t + origin.z - block->pos.z)));
+            if (Dot((const Vector3C&)g_up, v) > 0.97)
+                v = (const MathVec&)g_up;
+            MathVec up = block->up2;
+            LookAt(mat, v, up);
+            Repin(mBlock, (const MathVec&)mBlock->pos, mat);
         } else {
-            float a = (dir.x * dir.x + dir.z * dir.z) + dir.y * dir.y;
-            float pd = (b->pos.z * dir.z + b->pos.y * dir.y) + b->pos.x * dir.x;
-            pd = -pd;
-            if (a == 0.0f)
-                skipped = true;
-            else {
-                float tt = ((org.x * dir.x + org.z * dir.z) + org.y * dir.y + pd) / a;
-                tt = -tt;
-                if (tt < 0.0f)
-                    skipped = true;
-                else {
-                    Vec3 q;
-                    q.x = tt * dir.x + org.x;
-                    q.y = org.y + dir.y * tt;
-                    q.z = org.z + dir.z * tt;
-                    Vec3 w;
-                    w.x = b->pos.x - q.x;
-                    w.y = b->pos.y - q.y;
-                    w.z = b->pos.z - q.z;
-                    float winv = 1.0f / sqrtf((w.x * w.x + w.y * w.y) + w.z * w.z);
-                    Vec3 wn;
-                    wn.x = winv * w.x;
-                    wn.y = winv * w.y;
-                    wn.z = winv * w.z;
-                    cam = b->mCam;
-                    dx = b->pos.x - cam->pos.x;
-                    dy = b->pos.y - cam->pos.y;
-                    dz = b->pos.z - cam->pos.z;
-                    r = sqrtf((dx * dx + dy * dy) + dz * dz);
-                    if (!IntersectRaySphere(*(const Vec3_s00b82470*)&q, *(const Vec3_s00b82470*)&wn, *(const Vec3_s00b82470*)&b->pos, r, &t))
-                        skipped = true;
-                    else {
-                        Vec3 h;
-                        h.x = (wn.x * t + q.x) - b->pos.x;
-                        h.y = (wn.y * t + q.y) - b->pos.y;
-                        h.z = (wn.z * t + q.z) - b->pos.z;
-                        Vector3_Normalize((cSPVector3 *)&v, (const cSPVector3 *)&h);
-                        float d = v.x * g_up.x + (v.z * g_up.z + v.y * g_up.y);
-                        if (0.97 < d)
-                            v = g_up;
-                        Vec3 up2 = b->up2;
-                        ((void (*)(Mat3* out, const Vec3* dir, const Vec3* up))&SP::EditorUtils::GetLookAtRotation)(&mat, &v, &up2);
-                    }
+            Plane_s005b_5470 plane((const Vector3C&)dir, (const Vector3C&)block->pos);
+            float tPlane;
+            if (IntersectRayPlaneInline((const Vector3C*)&origin, (const Vector3C*)&dir, &plane, &tPlane)) {
+                MathVec point = RayPoint(origin, dir, tPlane);
+                MathVec toCentre = Normalized(Offset(block->pos, point));
+                if (IntersectRaySphere(Vec3_s00b82470(point.x, point.y, point.z),
+                                       Vec3_s00b82470(toCentre.x, toCentre.y, toCentre.z),
+                                       block->pos, CameraDistance(block), &t)) {
+                    MathVec hit = Offset(MathVec(toCentre.x * t + point.x, toCentre.y * t + point.y,
+                                                 toCentre.z * t + point.z), block->pos);
+                    Vector3_Normalize((cSPVector3*)&v, (const cSPVector3*)&hit);
+                    if (Dot((const Vector3C&)g_up, v) > 0.97)
+                        v = (const MathVec&)g_up;
+                    MathVec up = block->up2;
+                    LookAt(mat, v, up);
+                    Repin(mBlock, (const MathVec&)mBlock->pos, mat);
                 }
             }
         }
     }
-    if (!skipped)
-        ((void (*)(cBlock*, Vec3, Mat3, int))&::RepinBlockToTorso)(mBlock, mBlock->pos, mat, 0);
     if (!mMoved)
         mMoved = true;
     return true;
+    }
+    return false;
 }
 
 #undef sqrtf
