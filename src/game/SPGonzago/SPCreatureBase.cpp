@@ -6026,7 +6026,7 @@ virtual void c44();
 
     void      LookAtUpdate(float fBlend);                         // 0x00c17de0
     void      UpdateNetDirection();                               // 0x00c18370
-    void      UpdateWaveMotion(float fBlend, uint32_t nAmount);    // 0x00c18740
+    void      UpdateWaveMotion(uint32_t nDelta, bool bWaving);     // 0x00c18740
     void      ClearLookAt();                                      // 0x00c0d240
     __declspec(noalias) void LookAtTo(float fBlend, cSPVector3& vPoint, int nMode); // 0x00c133d0 (does not keep vPoint)
     int       FindIndex(int nID);                                 // 0x00c0c080
@@ -14715,102 +14715,67 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateNetDirection()
     }
 }
 
-// @ 0x00c18740
-void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(float fBlend, uint32_t nAmount)
+// normalized_safe as the vector type used here
+static __forceinline tVec_00c0eec0 NormalizedSafe_00c18740(const tVec_00c0eec0& v)
 {
-    cSPVector3* pPos = mLocomotion.GetPosition();
-    float fDist = sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z);
-    float fRange = ((cPlanetModel_s00c1_7de0*)SP::PlanetModel())->GetLookAtRange();
+    tVec_00c0eec0 result;
+    SP::normalized_safe((RwVector3*)&result, (const RwVector3*)&v);
+    return result;
+}
 
-    if (fDist > fRange)
-    {
-        mbWaveFinished = false;
+// @ 0x00c18740
+// Carries a creature on a wave for this frame, as UpdateGlideMotion does for a glide. The wave costs glide energy; when
+// that runs out, or bWaving is false, the wave animation ends.
+void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(uint32_t nDelta, bool bWaving)
+{
+    tGlider_00c0eec0* const self = (tGlider_00c0eec0*)this;
+    if (sqrtf(LengthSquared_00c0eec0(self->mBody.GetPosition())) > ((cPlanetModel_s00c1_7de0*)SP::PlanetModel())->GetLookAtRange()) {
+        self->mbGlideEnded = false;
         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x7982fb2, -1, 0);
     }
-
-    if ((nAmount & 0xff) == 0)
-    {
-        uint32_t nAnim = 0;
-        if (mpAnimTarget)
-        {
-            mpAnimTarget->GetCurrentAnimation(&nAnim, 0, 0, 0);
-            if (nAnim == 0x772ff58)
+    if (bWaving) {
+        const char* part = (const char*)GetPartData(((C_s00c0_bd70*)this)->FindIndex(0x53));
+        const float amount = *(const float*)(part + 0x104) * (float)nDelta * 0.001f;
+        if (self->mGlideEnergy > amount) {
+            ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(amount);
+            tVec_00c0eec0 offset = *(const tVec_00c0eec0*)&SP::kNoDirection;
+            const uint32_t flags = self->mFlags;
+            const bool bLeaping = self->mbLeaping;
+            if (GetBit(flags, 9) && SP::g_KeyboardGoalActive) {
+                const tVec_00c0eec0& velocity = self->mBody.GetVelocity();
+                if (LengthSquared_00c0eec0(velocity) == 0.0f)
+                    offset = *(const tVec_00c0eec0*)&gGravityDirection * gGravityScale;
+            }
+            float speed = self->mpSpecies->mGlideSpeed;
+            if (!bLeaping) {
+                const tVec_00c0eec0 velocity = self->mBody.GetVelocity();
+                const tVec_00c0eec0 up = NormalizedSafe_00c18740(self->mBody.GetPosition());
+                if (LengthSquaredXZY_00c0eec0(velocity) > 0.0f) {
+                    float along = up.x * velocity.x;
+                    along += velocity.z * up.z;
+                    along += velocity.y * up.y;
+                    const tVec_00c0eec0 climb(up.x * along, up.y * along, up.z * along);
+                    float down = climb.x * up.x;
+                    down += climb.y * up.y;
+                    down += climb.z * up.z;
+                    if (down < 0.0f)
+                        speed += sqrtf(LengthSquaredXZY_00c0eec0(climb));
+                }
+            }
+            const float delta = (float)nDelta;
+            offset += SafeUnit_00c0eec0(self->mBody.GetPosition()) * speed * delta * 0.001f * kNetScaleB;
+            self->mBody.OffsetPosition(offset, false);
+            return;
+        }
+    } else {
+        uint32_t animation = 0;
+        if (self->mpAnimated) {
+            self->mpAnimated->GetCurrentAnimation(&animation, 0, 0, 0);
+            if (animation == 0x772ff58)
                 return;
         }
-        mbWaveFinished = false;
-        ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x7982fb2, -1, 0);
-        return;
     }
-
-    void* pPart = GetPartData(((C_s00c0_bd70*)this)->FindIndex(0x53));
-    float fAmount = *(float*)((char*)pPart + 0x104) * (float)(uint32_t)nAmount * kMilli;
-
-    if (mWaveHeight > fAmount)
-    {
-        ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(fAmount);
-
-        cSPVector3 vDir;
-        cSPVector3 vVel;
-
-        vDir = SP::kNoDirection;
-
-        uint32_t nFlags = mFlags;
-        bool bSteering = mbSteering;
-
-        if ((nFlags & 0x200) != 0 && SP::g_KeyboardGoalActive)
-        {
-            cSPVector3* pVelocity = ((cSPVector3*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
-            float fLenSq = pVelocity->x * pVelocity->x + pVelocity->y * pVelocity->y
-                           + pVelocity->z * pVelocity->z;
-            if (fLenSq == kZero)
-            {
-                vDir.x = gGravityDirection.x * gGravityScale;
-                vDir.y = gGravityDirection.y * gGravityScale;
-                vDir.z = gGravityDirection.z * gGravityScale;
-            }
-        }
-
-        float fRadius = mpSpecies->mLookAtRadius;
-
-        if (!bSteering)
-        {
-            cSPVector3* pVelocity = ((cSPVector3*)((Loco_s00d2_0610*)&mLocomotion)->GetVelocity());
-            vVel = *pVelocity;
-
-            cSPVector3 vUp;
-            cSPVector3* pPosition = mLocomotion.GetPosition();
-            SP::normalized_safe((RwVector3*)&vUp, (const RwVector3*)pPosition);
-
-            float fVelSq = vVel.x * vVel.x + vVel.y * vVel.y + vVel.z * vVel.z;
-            if (kZero < fVelSq)
-            {
-                float fDot = vUp.x * vVel.x + vUp.z * vVel.z + vUp.y * vVel.y;
-                cSPVector3 vProj;
-                vProj.x = vUp.x * fDot;
-                vProj.y = vUp.y * fDot;
-                vProj.z = vUp.z * fDot;
-                if (kZero > (vProj.x * vUp.x + vProj.z * vUp.z + vProj.y * vUp.y))
-                    fRadius = sqrtf(vProj.z * vProj.z + (vProj.y * vProj.y + vProj.x * vProj.x))
-                              + fRadius;
-            }
-        }
-
-        cSPVector3* pPos2 = mLocomotion.GetPosition();
-        float fInv = 1.0f / sqrtf(pPos2->x * pPos2->x + pPos2->y * pPos2->y + pPos2->z * pPos2->z
-                                  + kEpsilon);
-        cSPVector3 vPush;
-        vPush.x = pPos2->x * fInv;
-        vPush.y = pPos2->y * fInv;
-        vPush.z = pPos2->z * fInv;
-        vDir.x = vPush.x * fRadius * fBlend * kMilli * kNetScaleB + vDir.x;
-        vDir.y = vPush.y * fRadius * fBlend * kMilli * kNetScaleB + vDir.y;
-        vDir.z = vPush.z * fRadius * fBlend * kMilli * kNetScaleB + vDir.z;
-
-        mLocomotion.OffsetPosition(vDir, 0);
-        return;
-    }
-
-    mbWaveFinished = false;
+    self->mbGlideEnded = false;
     ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x7982fb2, -1, 0);
 }
 
