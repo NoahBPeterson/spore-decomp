@@ -1470,10 +1470,11 @@ static HK_FORCE_INLINE void applyImpulse(const hk2AngJacobian_s010b8b30& j, hkVe
 }
 
 // 2x2 LCP for a pair of contacts: apply both impulses if both are positive, else solve one alone.
-static HK_FORCE_INLINE void solvePairContact(const hkJacobianPairContactSchema_s010b8b30& s,
+static HK_FORCE_INLINE void solvePairContact(const hkJacobianSchema_s010b8b30* schema,
                                     const hk1Lin2AngJacobian_s010b8b30* j, hkVelocityAccumulator_s010b8b30& a,
                                     hkVelocityAccumulator_s010b8b30& b, hkSolverElemTemp_s010b8b30* tmp)
 {
+	const hkJacobianPairContactSchema_s010b8b30& s = *static_cast<const hkJacobianPairContactSchema_s010b8b30*>(schema);
 	float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
 	float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
 	float i0 = r0 * j[0].m_angular[1].w + r1 * s.m_coupling;
@@ -1574,7 +1575,7 @@ static HK_FORCE_INLINE int compareGreaterThan4(const hkVector4& v, float s)
 	const bool y = s < v.y;
 	const bool z = s < v.z;
 	const bool w = s < v.w;
-	return (x << 3) | (y << 2) | (z << 1) | (int)w;
+	return (x << 3) | (y << 2) | (z << 1) | w;
 }
 
 // Per-substep integration of the accumulated velocities (shared by both accumulator types).
@@ -1850,14 +1851,14 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 			case 0x05:          // contact pair: 2x2 LCP, then usually its 3D friction
 			{
 				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
-				solvePairContact(*static_cast<const hkJacobianPairContactSchema_s010b8b30*>(schema), j, a, b, tmp);
+				solvePairContact(schema, j, a, b, tmp);
 				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
 				j += 2;
 				tmp += 2;
 				jac = j;
 				if (schema->m_type != 0x05)
 					break;
-				solvePairContact(*static_cast<const hkJacobianPairContactSchema_s010b8b30*>(schema), j, a, b, tmp);
+				solvePairContact(schema, j, a, b, tmp);
 				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
 				j += 2;
 				tmp += 2;
