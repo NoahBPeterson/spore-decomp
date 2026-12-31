@@ -2,12 +2,14 @@
 // Object file: Havok/_at_01100000.obj.  cl 13.10: /vc71 /O2 /MD /Gy /TP.
 #include "game/types.h"
 #include "hkVector4.h"
+#include "hkBool.h"
 #include <math.h>
 
 #pragma intrinsic(sqrt, fabs)
 class hkConvexShape;
 class hkTransform;
-class GskBool { public: __forceinline GskBool(bool b) { m_bool = b; } __forceinline operator bool() const { return m_bool != 0; } private: char m_bool; };
+__forceinline hkBool::hkBool(bool b) { m_bool = b; }
+__forceinline hkBool::operator bool() const { return m_bool != 0; }
 class hkTransform_s0110_e510 {
 public:
     hkVector4 m_col0, m_col1, m_col2;   // rotation columns
@@ -129,7 +131,7 @@ extern const signed char g_triEdgeTable[];      // 0x014a5e70: end vertex of edg
 struct hkVector4_s0110c330;
 struct hkGsk_s0110c330 {  // defined in Havok/_at_01100000.cpp
     int checkTriangleBoundaries(const hkVector4_s0110c330& point, hkVector4_s0110c330* tri, int supportType);  // 0x0110c330
-    int subdivideTriangle(hkVector4_s0110c330* edge, hkVector4_s0110c330* tri, int* edgeDim, int* triDim, GskBool wasEdge, int supportType);  // 0x0110c720
+    int subdivideTriangle(hkVector4_s0110c330* edge, hkVector4_s0110c330* tri, int* edgeDim, int* triDim, hkBool wasEdge, int supportType);  // 0x0110c720
 };
 class hkGsk { protected: void handlePenetration(const class hkConvexShape* shapeA, const hkConvexShape* shapeB, const class hkTransform& aTb); friend class hkGsk_s0110_e510; };  // 0x0110dd70, hkGskPenetration.cpp
 typedef int hkBool32;
