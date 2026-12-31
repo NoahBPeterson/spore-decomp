@@ -49,7 +49,7 @@ struct SVector3;
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* p); };
 struct cPlanetModel_s00b8_bb70 { bool FindClosestWater(const SVector3* origin, float dir, SVector3* out); };
 struct IP_00bab900;
-struct V_00bab900 { void f(IP_00bab900* pos, const IP_00bab900& v); };
+struct V_00bab900 { __declspec(noalias) void f(IP_00bab900* pos, const IP_00bab900& v); };
 namespace port_006f2710 { void ApplyStateFromProperty(void* propList, float threshold); }
 extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...);
 namespace eastl { int Compare(const char* a, const char* b, unsigned int n); }
@@ -2818,40 +2818,15 @@ extern char __cdecl FUN_00b16520(void* a, void* b, void* c, void* d, float* out)
 extern char __cdecl FUN_00b16620(void* shape, void* obj, float* out);       // 0x00b16620
 extern void* g_1567e1c;                                                            // 0x01567e1c
 extern const float g_13ef54c;                                                      // 0x013ef54c  1.1f
-float g_167bdb4 = 0, g_167bdb8 = 0, g_167bdbc = 0;                                     // 0x0167bdb4
 typedef void (__thiscall *FnVoid_b172b0)(void*);
 static inline FnVoid_b172b0 VtV_b172b0(void* o, int off) { return *(FnVoid_b172b0*)(*(char**)o + off); }
 struct ShapeSubObj_b172b0 { char pad0[0x84]; unsigned flags; char pad1[0x258 - 0x88]; float f258, f25c; };
 struct HitResult_b172b0 { Vec3_b172b0 p; int type; };
-struct MemberRange_b172b0 { int** begin; int** end; };
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();  // 0x00cd7d10
+extern "C" void __cdecl Fn_00d3d420();                        // 0x00d3d420
 struct Vec;
 struct City_s00c8_e810 { Vec* GetMembers(); };  // defined in SPGonzago/SmallFunctions.cpp
-struct cTribeLike_b172b0 {
-  char raw[0x340];
-  __forceinline MemberRange_b172b0* GetMembers() { return (MemberRange_b172b0*)((City_s00c8_e810*)this)->GetMembers(); }   // 0x00c8e810
-  MemberRange_b172b0* GetSubList();   // 0x00bd8130
-};
-struct HitReport_b172b0 {
-  void** begin; void** end; void** cap;
-  char pad0c[0x38 - 0x0c];
-  float acc[3];
-  __forceinline void PushSlot(void** slot, void** val) { ((V_00bab900*)this)->f((IP_00bab900*)slot, *(const IP_00bab900*)val); }   // 0x00bab900
-};
-static inline void PushHit_b172b0(HitReport_b172b0* o, void* ref, const float* loc) {
-  if (ref) VtV_b172b0(ref, 0xbc)(ref);
-  if (o->end < o->cap) {
-    void** slot = o->end;
-    o->end = slot + 1;
-    if (slot) { *slot = ref; if (ref) VtV_b172b0(ref, 0xbc)(ref); }
-  } else {
-    o->PushSlot(o->end, &ref);
-  }
-  if (ref) VtV_b172b0(ref, 0xc0)(ref);
-  o->acc[0] += loc[0];
-  o->acc[1] += loc[1];
-  o->acc[2] += loc[2];
-}
-
 // The order of the squares in a length differs from one use to the next in retail, hence the four spellings.
 static __forceinline cSPVector3 ReachDifference_b17810(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline float ReachLength_b17810(const cSPVector3& v)
@@ -2976,112 +2951,160 @@ char __cdecl FUN_00b17810(ToolShape* t, HitResult_b172b0* out)
     return 0;
 }
 
+// The spatial part of a game noun sits behind its GameData base.
+struct GameDataBase_b17c10 { virtual void v0(); char mPad004[0x30]; };
+struct SpatialNoun_b17c10 : GameDataBase_b17c10, SP::cSpatialObject {};
+struct BuildingNoun_b17c10 { char mPad000[0x70]; char mShape[0x50]; unsigned mnFlags; };
+struct NounArray_b17c10 {
+    SpatialNoun_b17c10** mpBegin;
+    SpatialNoun_b17c10** mpEnd;
+    SpatialNoun_b17c10** begin() const { return mpBegin; }
+    SpatialNoun_b17c10** end() const { return mpEnd; }
+};
+struct Building_b17c10Array {
+    BuildingNoun_b17c10** mpBegin;
+    BuildingNoun_b17c10** mpEnd;
+    BuildingNoun_b17c10** begin() const { return mpBegin; }
+    BuildingNoun_b17c10** end() const { return mpEnd; }
+};
+struct CityBuildings_b17c10 { Building_b17c10Array* GetBuildings(); };                 // 0x00bd8130
+struct NounOwner_b17c10 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41();
+    virtual void v42();
+    virtual SpatialNoun_b17c10* GetLeader();            // +0xac
+    virtual void v44(); virtual void v45(); virtual void v46();
+    virtual NounArray_b17c10* GetNouns();               // +0xbc
+};
+
+struct SpatialRef_b17c10 {
+    SP::cSpatialObject* mpObject;
+    __forceinline SpatialRef_b17c10(SP::cSpatialObject* p) : mpObject(p) { if (p) p->AddRef(); }
+    __forceinline SpatialRef_b17c10(const SpatialRef_b17c10& r) : mpObject(r.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~SpatialRef_b17c10() { if (mpObject) mpObject->Release(); }
+};
+inline void* operator new(size_t, SpatialRef_b17c10* p, int) { return p; }
+struct HitReport_b172b0 {
+    SP::cSpatialObject** mpBegin;
+    SP::cSpatialObject** mpEnd;
+    SP::cSpatialObject** mpCapacity;
+    char mPad00c[0x38 - 0x0c];
+    cSPVector3 mSum;                                    // +0x38
+    __forceinline void push_back(const SpatialRef_b17c10& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((SpatialRef_b17c10*)mpEnd++, 0) SpatialRef_b17c10(value);
+        else
+            ((V_00bab900*)this)->f((IP_00bab900*)mpEnd, *(const IP_00bab900*)&value);   // 0x00bab900
+    }
+};
+static __forceinline float LengthInOrder_b17c10(const cSPVector3& v)
+{
+    const float z = v.z, y = v.y, x = v.x;
+    float sum = x * x;
+    sum += y * y;
+    sum += z * z;
+    return sqrtf(sum);
+}
+static __forceinline void AddTo_b17c10(cSPVector3& sum, const cSPVector3& v)
+{
+    sum.x += v.x;
+    sum.y += v.y;
+    sum.z += v.z;
+}
+static __forceinline void AddHit_b17c10(HitReport_b172b0* out, SP::cSpatialObject* pObject, const cSPVector3& contact)
+{
+    out->push_back(SpatialRef_b17c10(pObject));
+    AddTo_b17c10(out->mSum, contact);
+}
+
+extern "C" void FUN_00ae72d0();
+
+// Which of the nouns around a tool's shape it touches; collects them and the sum of the contact points.
 // @ 0x00b17c10
 char __cdecl FUN_00b17c10(ToolShape* t, HitReport_b172b0* out)
 {
-  float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
-  cPlanetModel* pm = PlanetModel();
-  float bound = pm->GetRadiusAt((const Vec3_b181d0*)t) + cfg;
+    typedef void* (__thiscall *GetVecFn)(void*, void*, void*, void*, void*, uint32_t);
+    const cSPVector3& position = *(const cSPVector3*)t;
+    const float fHeight = *(float*)((char*)FUN_00bcebc0() + 8);
+    const float fLimit = PlanetModel()->GetRadiusAt((const Vec3_b181d0*)t) + fHeight;
+    if (LengthInOrder_b17c10(position) < fLimit) {
+        if (t->vec.begin == t->vec.end)
+            t->FUN_00b172b0();
+        t->radius = ReachLengthXZY_b17810(ReachDifference_b17810((const cSPVector3&)t->vec.begin[0], (const cSPVector3&)t->vec.begin[8])) * 0.5f;
+        if (t->obj1 == 0 && t->obj0 == 0)
+            FUN_00b175e0(t, (Vec3_b172b0*)t);
+        if (out)
+            out->mSum = kTransformOrigin;
 
-  double dx = (double)t->f[0];
-  double dy = (double)t->f[1];
-  double dz = (double)t->f[2];
-  do {
-    if (sqrt(dx * dx + dy * dy + dz * dz) >= (double)bound)
-      break;
+        if (t->obj1 != 0) {
+            const NounArray_b17c10& members = *(const NounArray_b17c10*)((City_s00c8_e810*)t->obj1)->GetMembers();
+            for (SpatialNoun_b17c10** it = members.begin(); it != members.end(); ++it) {
+                SpatialNoun_b17c10* pNoun = *it;
+                cSPVector3 contact;
+                if (FUN_00b16620(t, (SP::cSpatialObject*)pNoun, &contact.x)) {
+                    if (!out)
+                        return 1;
+                    AddHit_b17c10(out, pNoun, contact);
+                }
+            }
 
-    if (t->vec.begin == t->vec.end)
-      t->FUN_00b172b0();
+            const Building_b17c10Array& buildings = *((CityBuildings_b17c10*)t->obj1)->GetBuildings();
+            for (BuildingNoun_b17c10** it = buildings.begin(); it != buildings.end(); ++it) {
+                BuildingNoun_b17c10* pBuilding = *it;
+                if ((pBuilding->mnFlags & 0x10) == 0 || (pBuilding->mnFlags & 0x20) != 0) {
+                    SP::cSpatialObject* pShape = (SP::cSpatialObject*)pBuilding->mShape;
+                    cSPVector3 contact;
+                    if (FUN_00b16620(t, pShape, &contact.x)) {
+                        if (!out)
+                            return 1;
+                        AddHit_b17c10(out, pShape, contact);
+                    }
+                }
+            }
+        }
 
-    Vec3_b172b0* v = t->vec.begin;
-    double ax = (double)v[0].x - (double)v[8].x;
-    double az = (double)v[0].z - (double)v[8].z;
-    double ay = (double)v[0].y - (double)v[8].y;
-    t->radius = (float)(sqrt(ax * ax + az * az + ay * ay) * 0.5f);
+        if (t->obj0 != 0) {
+            {
+                SpatialNoun_b17c10* pLeader = ((NounOwner_b17c10*)t->obj0)->GetLeader();
+                cSPVector3 contact;
+                if (FUN_00b16620(t, (SP::cSpatialObject*)pLeader, &contact.x)) {
+                    if (!out)
+                        return 1;
+                    AddHit_b17c10(out, pLeader, contact);
+                }
+            }
 
-    if (t->obj1 == 0 && t->obj0 == 0)
-      FUN_00b175e0(t, (Vec3_b172b0*)t);
+            const NounArray_b17c10& nouns = *((NounOwner_b17c10*)t->obj0)->GetNouns();
+            for (SpatialNoun_b17c10** it = nouns.begin(); it != nouns.end(); ++it) {
+                SpatialNoun_b17c10* pNoun = *it;
+                cSPVector3 contact;
+                if (FUN_00b16620(t, (SP::cSpatialObject*)pNoun, &contact.x)) {
+                    if (!out)
+                        return 1;
+                    AddHit_b17c10(out, pNoun, contact);
+                }
+            }
+        }
 
-    if (out) {
-      out->acc[0] = g_167bdb4;
-      out->acc[1] = g_167bdb8;
-      out->acc[2] = g_167bdbc;
+        void* pManager = SP_NounManager();
+        eastl::vector<void*, eastl::sp_vector_allocator>& vehicles = ((SP::GameDataListOf<void>*)((GetVecFn)&FUN_00b21340)(pManager, (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0, (void*)&FUN_00b1e500, 0x18c6de8))->mNouns;
+        for (void** it = vehicles.begin(); it != vehicles.end(); ++it) {
+            SpatialNoun_b17c10* pNoun = (SpatialNoun_b17c10*)*it;
+            cSPVector3 contact;
+            if (FUN_00b16620(t, (SP::cSpatialObject*)pNoun, &contact.x)) {
+                if (!out)
+                    return 1;
+                AddHit_b17c10(out, pNoun, contact);
+            }
+        }
     }
-
-    if (t->obj1 != 0) {
-      cTribeLike_b172b0* obj = (cTribeLike_b172b0*)t->obj1;
-
-      MemberRange_b172b0* mem = obj->GetMembers();
-      for (int** it = mem->begin; it != mem->end; ++it) {
-        int m = (int)*it;
-        void* shape = m ? (char*)m + 0x34 : 0;
-        float local[3];
-        if (FUN_00b16620(t, shape, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, shape, local);
-        }
-      }
-
-      MemberRange_b172b0* sub = obj->GetSubList();
-      for (int** it = sub->begin; it != sub->end; ++it) {
-        int e = (int)*it;
-        unsigned fl = *(unsigned*)((char*)e + 0xc0);
-        if ((fl & 0x10) != 0 && (fl & 0x20) == 0)
-          continue;
-        void* shape = (char*)e + 0x70;
-        float local[3];
-        if (FUN_00b16620(t, shape, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, shape, local);
-        }
-      }
-    }
-
-    if (t->obj0 != 0) {
-      void* o0 = (void*)t->obj0;
-
-      void* x = VtP_b175e0(o0, 0xac)(o0);
-      void* shape = x ? (char*)x + 0x34 : 0;
-      {
-        float local[3];
-        if (FUN_00b16620(t, shape, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, shape, local);
-        }
-      }
-
-      MemberRange_b172b0* list = (MemberRange_b172b0*)VtP_b175e0(o0, 0xbc)(o0);
-      for (int** it = list->begin; it != list->end; ++it) {
-        int m = (int)*it;
-        void* sh = m ? (char*)m + 0x34 : 0;
-        float local[3];
-        if (FUN_00b16620(t, sh, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, sh, local);
-        }
-      }
-    }
-
-    {
-      cGameNounManager_b175e0* nm = (cGameNounManager_b175e0*)SP_NounManager();
-      NounRange_b175e0* r = nm->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
-                                           (void*)0xae72d0, (void*)0xb1e500,
-                                           (void*)0x18c6de8);
-      for (void** it = r->begin; it != r->end; ++it) {
-        int e = (int)*it;
-        void* shape = e ? (char*)e + 0x34 : 0;
-        float local[3];
-        if (FUN_00b16620(t, shape, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, shape, local);
-        }
-      }
-    }
-  } while (0);
-
-  if (out != 0 && out->begin != out->end)
-    return 1;
-  return 0;
+    return (out != 0 && out->mpBegin != out->mpEnd) ? 1 : 0;
 }
 
 // @ 0x00b181d0

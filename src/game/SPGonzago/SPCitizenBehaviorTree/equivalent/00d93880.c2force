@@ -1,0 +1,5 @@
+# 0x00d93880: c2's choices that make cl 15.00 build retail's bytes from SPCitizenBehaviorTree.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?ReactToEditorObject_Tick@CitizenTree@SP@@YA_NPAVcSPCreatureCitizen@2@M@Z 159
+swap ?ReactToEditorObject_Tick@CitizenTree@SP@@YA_NPAVcSPCreatureCitizen@2@M@Z 199
+tailmerge ?ReactToEditorObject_Tick@CitizenTree@SP@@YA_NPAVcSPCreatureCitizen@2@M@Z L56,L60 on

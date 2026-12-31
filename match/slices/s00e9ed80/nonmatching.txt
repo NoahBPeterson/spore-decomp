@@ -1,1 +1,1 @@
-00e9ed80 800 complete; x87/SSE scheduling and inlined quaternion rotation temps differ (size 1283 vs 1602)
+00e9ed80 800 frame: rewritten from retail with normalise, axis-angle quaternion and rotate helpers (1496 vs 1602 bytes, closeness 80 -> 88%). Left: frame 0x9c vs 0x90, the three normalisations multiply in x87 where retail stores the reciprocal and uses mulss, and the rotation temporaries differ; tried dropping the copy of the right vector, a named float reciprocal and const float& constructor arguments (no change).

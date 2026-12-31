@@ -7396,94 +7396,128 @@ static Vec2* FUN_00b69bd0(Vec2* result, const Vec2* a, const Vec2* pt)
     return r;
 }
 
+static __forceinline void TransformPoint_00b69cf0(Vec3& r, const Matrix_00b67dc0& m, const Vec3& v)
+{
+	const float x = v.x, y = v.y, z = v.z;
+	float sx = z * m.zAxis.x;
+	sx += y * m.yAxis.x;
+	sx += x * m.xAxis.x;
+	r.x = sx + m.wAxis.x;
+	float sy = x * m.xAxis.y;
+	sy += z * m.zAxis.y;
+	sy += y * m.yAxis.y;
+	r.y = sy + m.wAxis.y;
+	float sz = x * m.xAxis.z;
+	sz += z * m.zAxis.z;
+	sz += y * m.yAxis.z;
+	r.z = sz + m.wAxis.z;
+}
+
+static __forceinline bool ProjectToViewport_00b69cf0(const Vec3* in, Vec2* out)
+{
+	App_s00b6_77e0* app = (App_s00b6_77e0*)((void*)SP::App());
+	Camera* cam = (Camera*)app->vt->m58(app);
+	const Vec3 point = MakeVec3_00b67dc0(in->x, in->y, in->z);
+	Vec3 clip;
+	TransformPoint_00b69cf0(clip, ((const Viewer_00b67dc0*)cam)->mTransform, point);
+	float w = clip.z * DAT_01687948;
+	w += clip.y * DAT_01687944;
+	w += clip.x * DAT_01687940;
+	if (w < 0.0f)
+		return false;
+
+	Vec3 p;
+	cam->Transform((Vec2*)&p, in);
+	out->x = p.x;
+	out->y = p.y;
+	return p.x <= 1.0f && p.x >= -1.0f && p.y <= 1.0f && p.y >= -1.0f;
+}
+
+static __forceinline void ViewportToWindow_00b69cf0(Vec2& s, const Vec2& p)
+{
+    Vector4 area;
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)(&area));
+    s.x = ((p.x + 1.0f) * area.z) * 0.5f;
+    s.y = ((1.0f - p.y) * area.w) * 0.5f;
+}
+
+// The copy constructor and passing by value into Normalized decide the order retail has.
+struct Axis_00b69cf0 : Vec3
+{
+    Axis_00b69cf0(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Axis_00b69cf0(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    Axis_00b69cf0(const Axis_00b69cf0& v) { x = v.x; y = v.y; z = v.z; }
+    Axis_00b69cf0 operator*(float s) const { return Axis_00b69cf0(x * s, y * s, z * s); }
+};
+
+static __forceinline Axis_00b69cf0 Normalized_00b69cf0(Axis_00b69cf0 v)
+{
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return v * inv;
+}
+
+static __forceinline void RadialPoint_00b69cf0(Vec3& r, const Vec3& dir, float height, const Vec3& origin)
+{
+    const Vec3 point = MakeVec3_00b67dc0(dir.x * height + origin.x, dir.y * height + origin.y, dir.z * height + origin.z);
+    SetVec3_00b67dc0(r, point.x, point.y, point.z);
+}
+
 // @ 0x00b69cf0
 static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* pOut, Vec2* pOut2)
 {
-    Vec2* const& out = pOut;
-    Vec2* const& out2 = pOut2;
-    if (ctx->CtxE30()) return 0;
-    float r[6];
-    r[0] = g_neg05; r[1] = g_neg05; r[2] = 0.0f; r[3] = g_half; r[4] = g_half; r[5] = gkOne;
-    unsigned flags = *(unsigned*)((char*)ctx + 0x50);
-    float* pv;
-    if ((flags & 0x10) && !(flags & 0x20))
-        pv = r;
-    else
-        pv = (float*)((void*(__thiscall*)(IV_s00b6_94a0*))VT(ctx, 0x68))(ctx);
-    float h = pv[5];
+    if (ctx->CtxE30()) return false;
+    float h;
+    {
+        float r[6] = { g_neg05, g_neg05, 0.0f, g_half, g_half, gkOne };
+        unsigned flags = *(unsigned*)((char*)ctx + 0x50);
+        const bool ownBox = !(flags & 0x10) || (flags & 0x20);
+        float* pv = ownBox ? (float*)((void*(__thiscall*)(IV_s00b6_94a0*))VT(ctx, 0x68))(ctx) : r;
+        h = pv[5];
+    }
 
-    Vec3* d = (Vec3*)((void*(__thiscall*)(IV_s00b6_94a0*))VT(ctx, 0x2c))(ctx);
-    float dx = d->x, dy = d->y, dz = d->z;
-    float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz);
-    float ux = dx * inv, uy = dy * inv, uz = dz * inv;
-    Vec3 dir; dir.x = ux; dir.y = uy; dir.z = uz;
+    const Vec3* world = (const Vec3*)((void*(__thiscall*)(IV_s00b6_94a0*))VT(ctx, 0x2c))(ctx);
+    const Axis_00b69cf0 d(*world);
+    const Axis_00b69cf0 dir = Normalized_00b69cf0(d);
     Vec3 pos;
-    pos.x = ux * h + dx;
-    pos.y = uy * h + dy;
-    pos.z = uz * h + dz;
+    RadialPoint_00b69cf0(pos, dir, h, d);
 
     Vec2 cur;
+    Vec2 screen;
     bool vis = FUN_00b67dc0(&pos, &cur);
-    float step = h * 0.14285715f;
+    const bool topVisible = vis;
+    const float step = h * 0.14285715f;
     h -= step;
-    char cv = vis;
-    for (;;) {
-        if (cv) {
-            Vector4 area;
-            SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)(&area));
-            out->x = ((cur.x + gkOne) * area.z) * g_half;
-            out->y = ((gkOne - cur.y) * area.w) * g_half;
-            if (out2) { out2->x = out->x; out2->y = out->y; }
-            if (!vis) {
-                pos.x = ux * h + dx;
-                pos.y = uy * h + dy;
-                pos.z = uz * h + dz;
-                vis = FUN_00b67dc0(&pos, &cur);
-                if (vis) {
-                    Vector4 a2;
-                    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)(&a2));
-                    Vec2 t;
-                    t.x = ((cur.x + gkOne) * a2.z) * g_half;
-                    t.y = ((gkOne - cur.y) * a2.w) * g_half;
-                    Vec2* q = FUN_00b69bd0(&cur, (Vec2*)out, &t);
-                    out->x = q->x;
-                    out->y = q->y;
-                }
-            }
-            if (out2) {
-                pos.x = ux * step + dx;
-                pos.y = uy * step + dy;
-                pos.z = uz * step + dz;
-                vis = FUN_00b67dc0(&pos, &cur);
-                if (vis) {
-                    Vector4 a3;
-                    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)(&a3));
-                    out2->x = ((cur.x + gkOne) * a3.z) * g_half;
-                    out2->y = ((gkOne - cur.y) * a3.w) * g_half;
-                }
-            }
-            return cv;
-        }
-        if (h <= 0.0f) return 0;
-        pos.x = ux * h + dx;
-        pos.y = uy * h + dy;
-        pos.z = uz * h + dz;
-        void* app = ((void*)SP::App());
-        char* cam = (char*)((void*(__thiscall*)(void*))VT(app, 0x58))(app);
-        float z = (((*(float*)(cam + 0x48) * pos.x + *(float*)(cam + 0x68) * pos.z) +
-                    *(float*)(cam + 0x58) * pos.y) + *(float*)(cam + 0x78)) * g_1687948;
-        float y = (((*(float*)(cam + 0x44) * pos.x + *(float*)(cam + 0x64) * pos.z) +
-                    *(float*)(cam + 0x54) * pos.y) + *(float*)(cam + 0x74)) * g_1687944;
-        float x = (((*(float*)(cam + 0x40) * pos.x + *(float*)(cam + 0x60) * pos.z) +
-                    *(float*)(cam + 0x50) * pos.y) + *(float*)(cam + 0x70)) * g_1687940;
-        float s = z + y + x;
-        if (0.0f > s) { cv = 0; continue; }
-        Vec2 t;
-        ((Camera*)cam)->Transform(&t, &pos);
-        if (!(gkOne >= t.x && t.x >= g_neg1 && gkOne >= t.y && t.y >= g_neg1)) { cv = 0; continue; }
-        cur = t;
-        cv = 1;
+    while (!vis && h > 0.0f) {
+        RadialPoint_00b69cf0(pos, dir, h, d);
+        vis = ProjectToViewport_00b69cf0(&pos, &cur);
+        h -= step;
     }
+    if (vis) {
+        Vec2 window;
+        ViewportToWindow_00b69cf0(window, cur);
+        *pOut = window;
+        if (pOut2)
+            *pOut2 = window;
+        if (!topVisible) {
+            Vec3 lower;
+            RadialPoint_00b69cf0(lower, dir, h, d);
+            if (FUN_00b67dc0(&lower, &screen)) {
+                ViewportToWindow_00b69cf0(cur, screen);
+                Vec2 edge;
+                *pOut = *FUN_00b69bd0(&edge, pOut, &cur);
+            }
+        }
+        if (pOut2) {
+            Vec3 base;
+            RadialPoint_00b69cf0(base, dir, step, d);
+            if (FUN_00b67dc0(&base, &cur)) {
+                Vec2 window;
+                ViewportToWindow_00b69cf0(window, cur);
+                *pOut2 = window;
+            }
+        }
+    }
+    return vis;
 }
 
 // @ 0x00b6a200

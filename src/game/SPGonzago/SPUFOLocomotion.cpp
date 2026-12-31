@@ -700,7 +700,7 @@ public:
     void ClampAltitude(cGameDataUFO* ufo, Vector3_s0106_0df0* pos, float minAltitude);  // 0x0105C7E0
     void UpdateAltitude(cSPGameDataUFO_s00c37a90* ufo);                                  // 0x0105C8D0
     void ResolvePlanetaryCollisions(cSPGameDataUFO_s00c37a90* ufo, float dt);            // 0x01060150
-    Vector3_s0059aed0 GetTargetPosition(cSPGameDataUFO_s00c37a90* ufo);                            // 0x0105FBC0
+    cSPVector3 GetTargetPosition(cSPGameDataUFO_s00c37a90* ufo);                            // 0x0105FBC0
     // 0x0105F760: defined in this file as the C-linkage UpdateSolarAvoidance.
 
     uint32_t pad[4];
@@ -1189,140 +1189,100 @@ extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, uns
     }
 }
 
-// @ 0x0105fbc0
-cSPVector3* __stdcall UpdateSolarBody(cSPVector3* pOut, cUFOShipState* pShip)
+static __forceinline cSPVector3 Sub3(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Add3(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Scale3(const RwVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float Dot3(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float DotZYX3(const RwVector3& a, const RwVector3& b)
 {
-    pOut->x = pShip->mSolarDestination.x;
-    pOut->y = pShip->mSolarDestination.y;
-    pOut->z = pShip->mSolarDestination.z;
+    float sum = a.z * b.z;
+    sum += a.y * b.y;
+    sum += a.x * b.x;
+    return sum;
+}
+static __forceinline float LengthSquared3(const RwVector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sum;
+}
+static __forceinline float Length3(const RwVector3& v) { return sqrtf(LengthSquared3(v)); }
+static __forceinline float LengthOfCopy3(const cSPVector3 v) { return sqrtf(LengthSquared3(v)); }
+static __forceinline cSPVector3 UnitNeverZero3(const RwVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(LengthSquared3(v) + 1e-8f);
+    return cSPVector3(inverse * v.x, v.y * inverse, v.z * inverse);
+}
 
-    if (pShip->mnSolarTarget == 0 || pShip->mbSolarActive)
-        return pOut;
+// @ 0x0105fbc0
+// Where a UFO heading for a point in a solar system should steer: the destination, bent around any other UFO in the way.
+struct cUFORange { cUFOShipState** mpBegin; cUFOShipState** mpEnd; };
+extern "C" void FUN_00ad48b0();                                      // 0x00ad48b0
 
-    float fDistX = pOut->x - pShip->mSolarPosition.x;
-    float fDistY = pOut->y - pShip->mSolarPosition.y;
-    float fDistZ = pOut->z - pShip->mSolarPosition.z;
-    float fDistance = sqrtf(fDistX * fDistX + fDistY * fDistY + fDistZ * fDistZ);
-    if (fDistance <= 1.0f)
-        return pOut;
+cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s00c37a90* ufo)
+{
+    cUFOShipState* pShip = (cUFOShipState*)ufo;
+    cSPVector3 result = pShip->mSolarDestination;
+    const RwVector3& dest = result;
 
-    // walk every game-data object that shares our parent collection
-    void* context = SP::NounManager();                        // 0x00b3d300
-    cGameDataVector* pCollection = FindGameDataVector(context, &g_ufoBodyFilter);
-
-    cGameDataObject** pIt = pCollection->mpBegin;
-    cGameDataObject** pEnd = pCollection->mpEnd;
-    while (pIt != pEnd) {
-        cGameDataObject* pOther = *pIt;
-        if (pOther != (cGameDataObject*)pShip) {
-            cSPVector3* pOtherPos = pOther->GetCollisionPosition();  // vtable +0x2c
-
-            float fOtherX = pOtherPos->x - pShip->mSolarPosition.x;
-            float fOtherY = pOtherPos->y - pShip->mSolarPosition.y;
-            float fOtherZ = pOtherPos->z - pShip->mSolarPosition.z;
-            float fOutX = pOut->x - pShip->mSolarPosition.x;
-            float fOutY = pOut->y - pShip->mSolarPosition.y;
-            float fOutZ = pOut->z - pShip->mSolarPosition.z;
-            float fAlong = fOutX * fOtherX + fOutY * fOtherY + fOutZ * fOtherZ;
-
-            if (0.0f < fAlong) {
-                cSPVector3 closest;
-                ClosestPointOnSegment(&closest, pOtherPos,
-                                      &pShip->mSolarPosition, pOut);
-
-                float fPosLength = sqrtf(pShip->mSolarPosition.x
-                                             * pShip->mSolarPosition.x
-                                       + pShip->mSolarPosition.y
-                                             * pShip->mSolarPosition.y
-                                       + pShip->mSolarPosition.z
-                                             * pShip->mSolarPosition.z);
-                float fClosestLength = sqrtf(closest.x * closest.x
-                                           + closest.y * closest.y
-                                           + closest.z * closest.z
-                                           + 1e-8f);
-                float fInvClosest = 1.0f / fClosestLength;
-
-                cSPVector3 vRadial;
-                vRadial.x = closest.x * fInvClosest * fPosLength - pOtherPos->x;
-                vRadial.y = closest.y * fInvClosest * fPosLength - pOtherPos->y;
-                vRadial.z = closest.z * fInvClosest * fPosLength - pOtherPos->z;
-
-                float fRadialLength = sqrtf(vRadial.x * vRadial.x
-                                          + vRadial.y * vRadial.y
-                                          + vRadial.z * vRadial.z);
-                if (fRadialLength < g_fSolarBodyRadius) {
-                    cSPVector3 vDelta;
-                    vDelta.x = pOut->x - pOtherPos->x;
-                    vDelta.y = pOut->y - pOtherPos->y;
-                    vDelta.z = pOut->z - pOtherPos->z;
-                    if (vDelta.x * vDelta.x + vDelta.y * vDelta.y
-                            + vDelta.z * vDelta.z < 1.5258789e-05f) {
-                        vDelta.x = pOut->x - pShip->mSolarPosition.x;
-                        vDelta.y = pOut->y - pShip->mSolarPosition.y;
-                        vDelta.z = pOut->z - pShip->mSolarPosition.z;
+    if (pShip->mnSolarTarget != 0 && !pShip->mbSolarActive) {
+        const float distance = Length3(Sub3(dest, pShip->mSolarPosition));
+        if (distance > 1.0f) {
+            SP::GameDataMgrLocal* pMgr = (SP::GameDataMgrLocal*)SP::NounManager();
+            SP::tGameDataVector_s0106_0df0* pList = pMgr->GetGameDataVector(
+                (void*)CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)&FUN_00ad48b0,
+                (void*)SP::FUN_00b1e500, (void*)0x018ebadc);
+            const cUFORange& ufos = *(const cUFORange*)&pList->mpBegin;
+            for (cUFOShipState** it = ufos.mpBegin; it != ufos.mpEnd; ++it) {
+                cUFOShipState* pOther = *it;
+                if (pOther == pShip)
+                    continue;
+                const cSPVector3* const pOtherPos = (const cSPVector3*)pOther->GetPosition();
+                const cSPVector3 start = pShip->mSolarPosition;
+                const cSPVector3 toOther = Sub3(*pOtherPos, start);
+                const cSPVector3 toDestination = Sub3(dest, start);
+                if (DotZYX3(toDestination, toOther) > 0.0f) {
+                    const cSPVector3 closest = SP::ClosestPointOnLine((const Vector3&)*pOtherPos,
+                                                                      (const Vector3&)pShip->mSolarPosition,
+                                                                      *(const Vector3*)&result);
+                    const cSPVector3 position = pShip->mSolarPosition;
+                    const float orbitRadius = Length3(position);
+                    const cSPVector3 otherPos = *pOtherPos;
+                    const cSPVector3 onOrbit = Scale3(UnitNeverZero3(closest), orbitRadius);
+                    if (Length3(Sub3(onOrbit, otherPos)) < g_fSolarBodyRadius) {
+                        const cSPVector3 goal = result;
+                        cSPVector3 delta = Sub3(goal, otherPos);
+                        if (LengthSquared3(delta) < kMinTargetLength)
+                        {
+                            Assign(delta, Sub3(goal, position));
+                        }
+                        const cSPVector3 radial = Sub3(onOrbit, otherPos);
+                        cSPVector3 unit;
+                        const cSPVector3& away = *(const cSPVector3*)SP::normalized_safe(&unit, &delta);
+                        const cSPVector3 tangent = Sub3(radial, Scale3(away, Dot3(radial, away)));
+                        cSPVector3 up;
+                        const cSPVector3& axis = *Vector3_Normalize(&up, pOtherPos);
+                        cSPVector3 flat;
+                        Assign(flat, Sub3(tangent, Scale3(axis, Dot3(tangent, axis))));
+                        cSPVector3 flatUnit;
+                        SP::normalized_safe(&flatUnit, &flat);
+                                                cSPVector3 around;
+                        Assign(around, Sub3(Add3(Scale3(flatUnit, g_fSolarBodyRadius), otherPos), position));
+                        cSPVector3 aroundUnit;
+                        const cSPVector3& heading = *(const cSPVector3*)SP::normalized_safe(&aroundUnit, &around);
+                        cSPVector3 target;
+                        Assign(target, Add3(Scale3(heading, distance), position));
+                        const float length = Length3(goal);
+                        cSPVector3 targetUnit;
+                        const cSPVector3* direction = Vector3_Normalize(&targetUnit, &target);
+                        Assign(result, Scale3(*direction, length));
                     }
-
-                    cSPVector3 vDeltaNormalized;
-                    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vDeltaNormalized, (const rw::math::fpu::Vector3Template<float, 0>*)&vDelta);
-
-                    float fDot = vRadial.x * vDeltaNormalized.x
-                               + vRadial.y * vDeltaNormalized.y
-                               + vRadial.z * vDeltaNormalized.z;
-                    cSPVector3 vTangential;
-                    vTangential.x = vRadial.x - vDeltaNormalized.x * fDot;
-                    vTangential.y = vRadial.y - vDeltaNormalized.y * fDot;
-                    vTangential.z = vRadial.z - vDeltaNormalized.z * fDot;
-
-                    cSPVector3 vOtherNormalized;
-                    Vector3_Normalize((cSPVector3*)&vOtherNormalized, (const cSPVector3*)pOtherPos);
-
-                    float fDot2 = vTangential.x * vOtherNormalized.x
-                                + vTangential.y * vOtherNormalized.y
-                                + vTangential.z * vOtherNormalized.z;
-                    cSPVector3 vPlane;
-                    vPlane.x = vTangential.x - vOtherNormalized.x * fDot2;
-                    vPlane.y = vTangential.y - vOtherNormalized.y * fDot2;
-                    vPlane.z = vTangential.z - vOtherNormalized.z * fDot2;
-
-                    cSPVector3 vPlaneNormalized;
-                    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vPlaneNormalized, (const rw::math::fpu::Vector3Template<float, 0>*)&vPlane);
-
-                    cSPVector3 vPush;
-                    vPush.x = vPlaneNormalized.x * g_fSolarBodyRadius
-                             + pOtherPos->x - pShip->mSolarPosition.x;
-                    vPush.y = vPlaneNormalized.y * g_fSolarBodyRadius
-                             + pOtherPos->y - pShip->mSolarPosition.y;
-                    vPush.z = vPlaneNormalized.z * g_fSolarBodyRadius
-                             + pOtherPos->z - pShip->mSolarPosition.z;
-
-                    cSPVector3 vPushNormalized;
-                    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vPushNormalized, (const rw::math::fpu::Vector3Template<float, 0>*)&vPush);
-
-                    cSPVector3 target;
-                    target.x = vPushNormalized.x * fDistance
-                              + pShip->mSolarPosition.x;
-                    target.y = vPushNormalized.y * fDistance
-                              + pShip->mSolarPosition.y;
-                    target.z = vPushNormalized.z * fDistance
-                              + pShip->mSolarPosition.z;
-
-                    float fOutLength = sqrtf(pOut->x * pOut->x
-                                           + pOut->y * pOut->y
-                                           + pOut->z * pOut->z);
-
-                    cSPVector3 vTargetNormalized;
-                    Vector3_Normalize((cSPVector3*)&vTargetNormalized, (const cSPVector3*)&target);
-
-                    pOut->x = vTargetNormalized.x * fOutLength;
-                    pOut->y = vTargetNormalized.y * fOutLength;
-                    pOut->z = vTargetNormalized.z * fOutLength;
                 }
             }
         }
-        ++pIt;
     }
-
-    return pOut;
+    return result;
 }
 
 // @ 0x01060df0
@@ -1438,7 +1398,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
             ufo->mDamageVelocity = ufo->mDamageVelocity.Normalized() * maxDamageSpeed;
 
         Vector3_s0059aed0 desiredVel = ufo->mDamageVelocity + ufo->mNextVelocity;
-        target = GetTargetPosition(ufo);
+        *(cSPVector3*)&target = GetTargetPosition(ufo);
 
         float seekSpeed;
         bool bSeek;

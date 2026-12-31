@@ -627,7 +627,8 @@ struct KeyLookup {                    // a ref-counted slot: the held pointer at
     void Reset();                                   // 0x00dc4c60 (thiscall, no args)
 };
 struct CityWalls {
-    uint8_t  mPad00[0x25c];
+    uint8_t  mPad00[0x258];
+    float    mRadius_258;                                  // +0x258
     float    mRadius_25c;                                  // +0x25c
     bool     PointInsideInnerWall(const Vector3* p);          // 0x00bec140
 };
@@ -705,7 +706,9 @@ namespace SP {
 class CircleCity {                              // owning city (creature + 0x1010)
  public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-    PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26)
+    PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
+    virtual cSPVector3 GetPoliticalCenter();           // +0x58 (slot 22)
+    PV(23) PV(24) PV(25) PV(26)
     virtual CityWalls* GetWalls();                     // +0x6c (slot 27)
     uint8_t  pad70[0x11c];                             // +0x04 .. 0x120
     CircleLocomotion mCityLoco_120;                          // +0x120
@@ -3052,106 +3055,117 @@ void  __cdecl FUN_00b815a0_3230(f32*, const f32*);      // 0x00b815a0 DirectionT
 struct cCityData_s00d9_3230 { f32 m258; };              // +0x258
 
 // @ 0x00d93880
-u8 __cdecl FUN_00d93880(cObj* a1, f32 a2)
+// The citizen reacts to the object being dragged around in the city planner.
+namespace SP {
+namespace CitizenTree {
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
 {
-    cSub* sub = a1->mFB8;
-    f32 radius = sub->mA24;
-    if (radius <= 0.0f)
-        return 0;
-    f32 lx = sub->mA14;
-    f32 ly = sub->mA18;
-    f32 lz = sub->mA1c;
-    f32* p = (f32*)((void* (__thiscall*)(void*))VT(a1->mC0)[0x2c / 4])(a1->mC0);
-    f32 px = p[0], py = p[1], pz = p[2];
-    f32 dx = lx - px;
-    f32 dy = ly - py;
-    f32 dz = lz - pz;
-    f32 dist = sqrtf(dy * dy + (dz * dz + dx * dx)) - a2;
-
-    if (dist < g_1488874) {
-        f32 ex = px - lx;
-        f32 ey = py - ly;
-        f32 ez = pz - lz;
-        f32 inv = 1.0f / sqrtf(ey * ey + (ez * ez + ex * ex) + g_13ec4b8);
-        f32 ux = inv * ex;
-        f32 uy = ey * inv;
-        f32 uz = ez * inv;
-        f32 reach = ((f32 (__thiscall*)(void*))VT(a1->mC0)[0x74 / 4])(a1->mC0) + a2;
-        f32 tx = ux * reach + lx;
-        f32 ty = uy * reach + ly;
-        f32 tz = uz * reach + lz;
-
-        void* city = MOPS(a1)->GetCity();
-        f32 cityPos[3];
-        f32* cp = (f32*)((void* (__thiscall*)(void*, f32*))VT(city)[0x58 / 4])(city, cityPos);
-        f32 cx = tx - cp[0];
-        f32 cy = ty - cp[1];
-        f32 cz = tz - cp[2];
-        dist = sqrtf(cy * cy + (cz * cz + cx * cx));
-
-        void* city2 = MOPS(a1)->GetCity();
-        void* cityData = (void*)((void* (__thiscall*)(void*))VT(city2)[0x6c / 4])(city2);
-        f32 limit = ((cCityData_s00d9_3230*)cityData)->m258;
-        if (limit < dist) {
-            dist -= limit;
-            void* city3 = MOPS(a1)->GetCity();
-            f32 cityPos2[3];
-            f32* cp2 = (f32*)((void* (__thiscall*)(void*, f32*))VT(city3)[0x58 / 4])(city3, cityPos2);
-            f32 sx = cp2[0] - tx;
-            f32 sy = cp2[1] - ty;
-            f32 sz = cp2[2] - tz;
-            f32 ndir[3];
-            f32* np = FUN_00449c20(ndir, &sx);
-            tx = np[0] * dist + tx;
-            ty = np[1] * dist + ty;
-            tz = np[2] * dist + tz;
-        }
-        ((void (__thiscall*)(void*, f32*))VT(a1->mC0)[0x38 / 4])(a1->mC0, &tx);
-    }
-
-    if (dist < radius * kPointTwo) {
-        f32 ex = px - lx;
-        f32 ey = py - ly;
-        f32 ez = pz - lz;
-        f32 inv = 1.0f / sqrtf(ex * ex + (ey * ey + ez * ez) + g_13ec4b8);
-        f32 tx = (inv * ex) * kSeven + px;
-        f32 ty = (ey * inv) * kSeven + py;
-        f32 tz = (ez * inv) * kSeven + pz;
-        f32 out[3];
-        f32* rp = FUN_00449c20(out, &tx);
-        void* planet = SP::PlanetModel();
-        FUN_00b815a0_3230(out, &tx);
-        f32* lim = &sub->mA20;
-        if (*lim < g_kTwenty) {
-            MOPS(a1)->MoveToPointAtSpeed(2, &lx, 1.0f, g_f1470f1c);
-            MOPS(a1)->SetSprinting(dist < g_fHalf);
-            MOPS(a1)->InterruptAnimation(0x2481db0, 0xffffffff, 0);
-            return 1;
-        }
-        MOPS(a1)->MoveToPointAtSpeed(2, &lx, 1.0f, g_f1470f1c);
-        MOPS(a1)->SetSprinting(1);
-        MOPS(a1)->InterruptAnimation(0x2481dc8, 0xffffffff, 0);
-        return 1;
-    }
-
-    if (MOPS(a1->mC0)->IsNearGoal()) {
-        f32 vx = lx - px;
-        f32 vy = ly - py;
-        f32 vz = lz - pz;
-        f32 nv[3];
-        FUN_00449c20(nv, &vx);
-        f32 out[3];
-        f32* face = (f32*)((void* (__thiscall*)(void*, f32*))VT(a1->mC0)[0x5c / 4])(a1->mC0, out);
-        f32 dot = (face[1] * nv[0] + face[2] * nv[1]) + nv[2] * face[0];
-        if (dot < gkSettleTime) {
-            MOPS(a1)->SetSprinting(0);
-            MOPS(a1)->MoveToPointAndFacingAtSpeed(2, &vz, &nv[0], 1.0f, g_f1470f1c);
-            return 1;
-        }
-        MOPS(a1)->PlayAnimation(0x2481de3, 1, 0xffffffff);
-    }
-    return 1;
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
+static __forceinline cSPVector3 Add(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static __forceinline cSPVector3 Scale(const cSPVector3& v, float s)
+{
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline float LengthSquaredXZY(const cSPVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline float LengthSquaredZYX(const cSPVector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sum;
+}
+static __forceinline float Length(const cSPVector3& v) { return sqrtf(LengthSquaredXZY(v)); }
+static __forceinline float FacingDot(const cSPVector3& a, const cSPVector3& b)
+{
+    return a.y * b.y + a.z * b.z + a.x * b.x;
+}
+static __forceinline cSPVector3 NormalizedXZY(const cSPVector3& v)
+{
+    const float scale = 1.0f / sqrtf(LengthSquaredXZY(v) + 1e-8f);
+    return Scale(v, scale);
+}
+static __forceinline void Assign(cSPVector3& out, const cSPVector3& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+bool __cdecl ReactToEditorObject_Tick(cSPCreatureCitizen* citizen, float deltaTime)
+{
+    const float radius = citizen->mpVisualizer->mDraggedObjectRadius;
+    if (radius > 0.0f) {
+    cSPVector3 center = citizen->mpVisualizer->mDraggedObjectPosition;
+    const cSPVector3 position = citizen->GetPosition();
+    const float distance = Length(Difference(center, position)) - radius;
+
+    if (distance < 0.1f) {
+        // Inside the object: step out to its edge, but not past the city walls.
+        cSPVector3 direction;
+        Assign(direction, NormalizedXZY(Difference(position, center)));
+        const float reach = citizen->SpatialSlot29() + radius;
+        cSPVector3 target = Add(Scale(direction, reach), center);
+
+        const float cityDistance =
+            Length(Difference(target, ((CircleCity*)citizen->GetCity())->GetPoliticalCenter()));
+        const float wallRadius = ((CircleCity*)citizen->GetCity())->GetWalls()->mRadius_258;
+        if (cityDistance > wallRadius) {
+            const float excess = cityDistance - wallRadius;
+            cSPVector3 inward;
+            Assign(inward, Difference(((CircleCity*)citizen->GetCity())->GetPoliticalCenter(), target));
+            Vector3 unit;
+            const Vector3* n = SP::normalized_safe(&unit, &inward);
+            Assign(target, Add(Scale(*(const cSPVector3*)n, excess), target));
+        }
+        citizen->SetPosition(target);
+    }
+
+    if (radius * 0.2f > distance) {
+        const cSPVector3 away(position.x - center.x, position.y - center.y, position.z - center.z);
+        const float scale = 1.0f / sqrtf(LengthSquaredZYX(away) + 1e-8f);
+        const cSPVector3 direction(scale * away.x, away.y * scale, away.z * scale);
+        const cSPVector3 flee = Add(Scale(direction, 7.0f), position);
+        const cSPVector3 goal = SP::PlanetModel()->DirectionToSurfacePosition(flee);
+        if (citizen->mpVisualizer->mDraggedObjectSpeed < 20.0f) {
+            citizen->MoveToPointAtSpeed(cSPCreatureBase::kStandardSpeed, goal, 1.0f, g_f1470f1c);
+            citizen->SetSprinting(distance < 0.5f);
+            MOPS(citizen)->InterruptAnimation(0x2481db0, 0xffffffff, 0);
+            return true;
+        }
+        citizen->MoveToPointAtSpeed(cSPCreatureBase::kStandardSpeed, goal, 1.0f, g_f1470f1c);
+        citizen->SetSprinting(true);
+        MOPS(citizen)->InterruptAnimation(0x2481dc8, 0xffffffff, 0);
+        return true;
+    }
+
+    if (citizen->IsNearGoal()) {
+        cSPVector3 toCenter;
+        Assign(toCenter, Difference(center, position));
+        Vector3 unit;
+        SP::normalized_safe(&unit, &toCenter);
+        if (FacingDot(*(const cSPVector3*)&unit, citizen->GetFacing()) < 0.8f) {
+            citizen->SetSprinting(false);
+            citizen->MoveToPointAndFacingAtSpeed(cSPCreatureBase::kStandardSpeed, position, *(const cSPVector3*)&unit,
+                                                 1.0f, g_f1470f1c);
+            return true;
+        }
+        MOPS(citizen)->PlayAnimation(0x2481de3, 1, 0xffffffff);
+    }
+    return true;
+    }
+    return false;
+}
+}  // namespace CitizenTree
+}  // namespace SP
 
 // @ 0x00d93df0
 f32 __cdecl FUN_00d93df0(cObj* a1)

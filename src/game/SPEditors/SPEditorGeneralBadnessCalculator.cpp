@@ -29,6 +29,7 @@ public:
 }; }
 namespace SP {
 struct cSPEditorBlock_s0043_a460 {  // defined in SPBake/_at_00430000.cpp
+    float Length1();  // 0x0043a460
     float Length2();  // 0x0043a500
 }; }
 
@@ -137,6 +138,36 @@ public:
 };
 }
 namespace SP { SP::cIPropertyManager * PropertyManager(); }
+namespace SP {
+static __forceinline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline cSPVector3 operator-(const cSPVector3& v)
+{
+    return cSPVector3(-v.x, -v.y, -v.z);
+}
+static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static __forceinline float Length(const cSPVector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static __forceinline cSPVector3 Normalized(const cSPVector3& v)
+{
+    const float scale = 1.0f / Length(v);
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+struct cPointNormalPlane {
+    cSPVector3 mNormal;
+    float mOffset;
+    __forceinline cPointNormalPlane(const cSPVector3& normal, const cSPVector3& point)
+        : mNormal(normal), mOffset(-Dot(normal, point)) {}
+    __forceinline float Distance(const cSPVector3& point) const { return Dot(mNormal, point) + mOffset; }
+};
+}
 // ---- items of slice s005a7d00 end
 
 // @ 0x005a7920
@@ -198,61 +229,50 @@ void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::LoadTuning(uint32_t propL
 void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(D_004878e0* j, cSPVector3 a, cSPVector3 b, cSPVector3 c)
 {
     if (!j) return;
-    SetMode(GetMode());
-    cSPVector3 U, L;
-    j->GetUpperDirection(&U, 3);
-    j->GetLowerDirection((int)&L, 3);
-    mUpperLimbLength = sqrtf((a.x - U.x) * (a.x - U.x) + (a.y - U.y) * (a.y - U.y) + (a.z - U.z) * (a.z - U.z));
-    mLowerLimbLength = sqrtf((a.x - L.x) * (a.x - L.x) + (a.y - L.y) * (a.y - L.y) + (a.z - L.z) * (a.z - L.z));
-    cSPVector3 d1(j->mOriginalPosition.x - U.x, j->mOriginalPosition.y - U.y, j->mOriginalPosition.z - U.z);
-    cSPVector3 d2(j->mOriginalPosition.x - L.x, j->mOriginalPosition.y - L.y, j->mOriginalPosition.z - L.z);
-    float maxLen = ((SP::cSPEditorBlock_s0043_a460*)j->mJointBlock)->Length2();
-    float minLen = ((SP::cSPEditorBlock_s0043_a460*)j->mJointBlock)->Length2();
-    float dx = a.x - j->mOriginalPosition.x, dy = a.y - j->mOriginalPosition.y, dz = a.z - j->mOriginalPosition.z;
-    float up = mUpperLimbLength;
+    const unsigned mode = GetMode();
+    SetMode(mode);
+    cSPVector3 upper;
+    cSPVector3 lower;
+    j->GetUpperDirection(&upper, 3);
+    j->GetLowerDirection((int)&lower, 3);
+    mUpperLimbLength = Length(a - upper);
+    mLowerLimbLength = Length(a - lower);
+    cSPVector3 upperOffset = j->mOriginalPosition - upper;
+    cSPVector3 lowerOffset = j->mOriginalPosition - lower;
+    float maxLength = ((SP::cSPEditorBlock_s0043_a460*)j->mJointBlock)->Length2();
+    float minLength = ((SP::cSPEditorBlock_s0043_a460*)j->mJointBlock)->Length1();
     mInvalidLength = 0.0f;
-    mDistanceFromOriginalPosition = sqrtf(dx * dx + dy * dy + dz * dz);
-    mChangeInUpperLimb = fabsf(up - sqrtf(d1.x * d1.x + d1.y * d1.y + d1.z * d1.z));
-    float lo = mLowerLimbLength;
-    mChangeInLowerLimb = fabsf(lo - sqrtf(d2.x * d2.x + d2.y * d2.y + d2.z * d2.z));
-    if (maxLen < up || maxLen < lo || up < minLen || lo < minLen)
-        mInvalidLength = fabsf(lo * 10.0f + up);
-    cSPVector3 P(j->mOriginalPosition.x, j->mOriginalPosition.y, j->mOriginalPosition.z);
-    D_004878e0* j2 = ((D_004878e0*)((SP::EditorLimbJoint*)j)->GetUpperUpperJoint());
-    float nx = -c.x, ny = -c.y, nz = -c.z;
-    float d = -((U.y * ny + nx * U.x) + nz * U.z);
-    float cp = ((nx * a.x + nz * a.z) + ny * a.y) + d;
-    mDistanceFromCameraPlane = cp;
-    mChangeInDistanceFromParallelPlane = fabsf((((nz * P.z + ny * P.y) + nx * P.x) + d) - cp);
-    float arm;
-    if (!j2) {
-        arm = 0.0f;
-    } else {
-        float ax = a.x - U.x, ay = a.y - U.y, az = a.z - U.z;
-        float i1 = 1.0f / sqrtf(ax * ax + (ay * ay + az * az));
-        float bx = j2->mOriginalPosition.x - U.x, by = j2->mOriginalPosition.y - U.y, bz = j2->mOriginalPosition.z - U.z;
-        float i2 = 1.0f / sqrtf(by * by + (bz * bz + bx * bx));
-        arm = ((i2 * bx) * (i1 * ax) + (i2 * bz) * (i1 * az)) + (i2 * by) * (i1 * ay);
+    mDistanceFromOriginalPosition = Length(a - j->mOriginalPosition);
+    mChangeInUpperLimb = fabsf(mUpperLimbLength - Length(upperOffset));
+    mChangeInLowerLimb = fabsf(mLowerLimbLength - Length(lowerOffset));
+    if (mUpperLimbLength > maxLength || mLowerLimbLength > maxLength || minLength > mUpperLimbLength ||
+        minLength > mLowerLimbLength)
+        mInvalidLength = fabsf(mLowerLimbLength * 10.0f + mUpperLimbLength);
+    cSPVector3 original = j->mOriginalPosition;
+    D_004878e0* parent = ((D_004878e0*)((SP::EditorLimbJoint*)j)->GetUpperUpperJoint());
+    cPointNormalPlane cameraPlane(-c, upper);
+    const float cameraDistance = cameraPlane.Distance(a);
+    mDistanceFromCameraPlane = cameraDistance;
+    mChangeInDistanceFromParallelPlane = fabsf(cameraPlane.Distance(original) - cameraDistance);
+    float armAngle = 0.0f;
+    if (parent) {
+        const cSPVector3 toHandle = Normalized(a - upper);
+        const cSPVector3 toParent = Normalized(parent->mOriginalPosition - upper);
+        armAngle = Dot(toHandle, toParent);
     }
-    mArmAngle = arm;
-    float qx = b.x - U.x, qy = b.y - U.y, qz = b.z - U.z;
-    float iq = 1.0f / sqrtf(qx * qx + (qy * qy + qz * qz));
-    float rx = P.x - U.x, ry = P.y - U.y, rz = P.z - U.z;
-    float ir = 1.0f / sqrtf(rx * rx + (ry * ry + rz * rz));
-    mCameraAngle = ((ir * rz) * (iq * qz) + (ir * ry) * (iq * qy)) + (ir * rx) * (iq * qx);
-    const cSPVector3& G = gSymmetryPlaneNormal;
-    float sd = -(U.z * G.z + (U.y * G.y + U.x * G.x));
-    float ex = b.x - P.x, ey = b.y - P.y, ez = b.z - P.z;
+    mArmAngle = armAngle;
+    const cSPVector3 toCamera = Normalized(b - upper);
+    const cSPVector3 toOriginal = Normalized(original - upper);
+    mCameraAngle = Dot(toCamera, toOriginal);
+    const float symmetryOffset = -Dot(gSymmetryPlaneNormal, upper);
     mChangeInDistanceFromSymmetryPlane =
-        fabsf(((P.z * G.z + (P.y * G.y + P.x * G.x)) + sd) - ((G.y * a.y + (G.z * a.z + a.x * G.x)) + sd));
-    float ie = 1.0f / sqrtf(ey * ey + (ez * ez + ex * ex));
-    mPlaneOfSymmetryAlignment = ((ie * ex) * G.x + (ie * ey) * G.y) + (ie * ez) * G.z;
-    if (j2) {
-        float ux = j2->mOriginalPosition.x - U.x, uy = j2->mOriginalPosition.y - U.y, uz = j2->mOriginalPosition.z - U.z;
-        float i3 = 1.0f / sqrtf(ry * ry + (rz * rz + rx * rx));
-        float i4 = 1.0f / sqrtf(ux * ux + (uy * uy + uz * uz));
-        mArmAngleChange = fabsf((((uz * i4) * (i3 * rz) + (uy * i4) * (i3 * ry)) + (i4 * ux) * (i3 * rx)) - mArmAngle);
-    } else {
-        mArmAngleChange = fabsf(0.0f - mArmAngle);
+        fabsf((Dot(gSymmetryPlaneNormal, original) + symmetryOffset) - (Dot(gSymmetryPlaneNormal, a) + symmetryOffset));
+    mPlaneOfSymmetryAlignment = Dot(Normalized(b - original), gSymmetryPlaneNormal);
+    float newArmAngle = 0.0f;
+    if (parent) {
+        const cSPVector3 newToHandle = Normalized(original - upper);
+        const cSPVector3 newToParent = Normalized(parent->mOriginalPosition - upper);
+        newArmAngle = Dot(newToHandle, newToParent);
     }
+    mArmAngleChange = fabsf(newArmAngle - mArmAngle);
 }

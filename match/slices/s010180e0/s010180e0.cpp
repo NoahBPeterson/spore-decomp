@@ -1,5 +1,6 @@
 // Slice s010180e0 -- 0x010180e0: clips a point against a four-plane wedge built around a direction
-// (ConeClip). thiscall, 8 stack arguments (ret 0x20), the 8th is unused by the original.
+// (ConeClip). thiscall: returns a Vector3 (hidden pointer), takes point and dir by value and a float the
+// original does not use (ret 0x20).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 #include "types.h"
 #include <math.h>
@@ -11,100 +12,90 @@ template <class T> inline const T &Min(const T &a, const T &b) { return (b < a) 
 extern float g_016dd390;   // 0x016dd390
 extern float g_016dd38c;   // 0x016dd38c
 
-struct ConeClip {
-    char  pad00[0x8c];
-    float cx, cy, cz;       // +0x8c, +0x90, +0x94
-    char  pad98[0xbc - 0x98];
-    float mRatio;           // +0xbc
+namespace SP {
 
-    void Clip(float *out, float px, float py, float pz, float dx, float dy, float dz, float unused);
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Vector3(const Vector3 &v) : x(v.x), y(v.y), z(v.z) {}
 };
 
-// ConeClip::Clip @ 0x010180e0
-void ConeClip::Clip(float *out, float px, float py, float pz, float dx, float dy, float dz, float unused)
+inline Vector3 operator+(const Vector3 &a, const Vector3 &b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3 operator-(const Vector3 &a, const Vector3 &b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3 operator-(const Vector3 &a) { return Vector3(-a.x, -a.y, -a.z); }
+inline Vector3 operator*(const Vector3 &a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
+inline Vector3 ScaleAdd(const Vector3 &d, float s, const Vector3 &a) { return Vector3(d.x * s + a.x, d.y * s + a.y, d.z * s + a.z); }
+inline Vector3 ScaleSub(const Vector3 &d, float s, const Vector3 &a) { return Vector3(d.x * s - a.x, d.y * s - a.y, d.z * s - a.z); }
+inline float Dot(const Vector3 &a, const Vector3 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline Vector3 Cross(const Vector3 &a, const Vector3 &b)
 {
-    float r = mRatio;
-    float t0 = 1.0f - r;
-    float ey = py - cy;
-    float ez = pz - cz;
-    float ex = px - cx;
-    out[0] = px;
-    out[1] = py;
-    out[2] = pz;
-    if (1.0f < (ez * ez + ey * ey) + ex * ex) {
-        float s3c = px - (cx + dx);
-        float s38 = py - (cy + dy);
-        float s34 = pz - (cz + dz);
-        float s48 = px - cx;
-        float s44 = py - cy;
-        float s40 = pz - cz;
+    return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+inline Vector3 Normalize(Vector3 v)
+{
+    float inv = 1.0f / sqrtf(Dot(v, v));
+    v.x *= inv;
+    v.y *= inv;
+    v.z *= inv;
+    return v;
+}
 
-        float inv = 1.0f / sqrtf(dy * dy + (dz * dz + dx * dx));
-        dz = inv * dz;
-        dx = inv * dx;
-        dy = dy * inv;
-        float ny = -dy;
-        inv = 1.0f / sqrtf(dx * dx + ny * ny);
-        float a2c = dx * inv;
-        float a28 = inv * 0.0f;
-        inv = inv * ny;
-        float a24 = -dz * a2c - ny * a28;
-        float a20 = a28 * -dx - -dz * inv;
-        float a1c = ny * inv - a2c * -dx;
+}  // namespace SP
 
-        float k = r * g_016dd390;
-        float a4 = dz * k + a1c;
-        float ac = dx * k + a24;
-        float a8 = dy * k + a20;
-        float n = 1.0f / sqrtf(ac * ac + (a8 * a8 + a4 * a4));
-        ac = n * ac;
-        a8 = a8 * n;
-        a4 = a4 * n;
-        a1c = dz * k - a1c;
-        a24 = dx * k - a24;
-        a20 = dy * k - a20;
-        n = 1.0f / sqrtf(a24 * a24 + (a20 * a20 + a1c * a1c));
-        a24 = n * a24;
-        a20 = a20 * n;
-        a1c = a1c * n;
+struct ConeClip {
+    char        pad00[0x8c];
+    SP::Vector3 mCenter;        // +0x8c
+    char        pad98[0xbc - 0x98];
+    float       mRatio;         // +0xbc
 
-        k = r * g_016dd38c;
-        float a18 = dx * k + inv;
-        float a10 = dz * k + a28;
-        float a14 = dy * k + a2c;
-        n = 1.0f / sqrtf(a14 * a14 + (a10 * a10 + a18 * a18));
-        a10 = a10 * n;
-        a14 = a14 * n;
-        float f2 = dx * k - inv;
-        a28 = dz * k - a28;
-        a2c = dy * k - a2c;
-        float n2 = 1.0f / sqrtf(a2c * a2c + (a28 * a28 + f2 * f2));
+    SP::Vector3 Clip(SP::Vector3 point, SP::Vector3 dir, float unused);
+};
 
-        float t = (ac * s3c + a4 * s34) + a8 * s38;
+// @ 0x010180e0
+SP::Vector3 ConeClip::Clip(SP::Vector3 point, SP::Vector3 dir, float unused)
+{
+    using namespace SP;
+    float ratio = mRatio;
+    float scale = 1.0f - ratio;
+    Vector3 offset = point - mCenter;
+    Vector3 result = point;
+    if (1.0f < Dot(offset, offset)) {
+        Vector3 fromTip = point - (mCenter + dir);
+        Vector3 fromCenter = point - mCenter;
+
+        dir = Normalize(dir);
+        Vector3 back = -dir;
+        Vector3 side = Normalize(Vector3(back.y, -back.x, 0.0f));
+        Vector3 up = Cross(side, back);
+
+        float k = ratio * g_016dd390;
+        Vector3 planeUp = Normalize(ScaleAdd(dir, k, up));
+        Vector3 planeDown = Normalize(ScaleSub(dir, k, up));
+        float k2 = ratio * g_016dd38c;
+        Vector3 planeRight = Normalize(ScaleAdd(dir, k2, side));
+        Vector3 planeLeft = Normalize(ScaleSub(dir, k2, side));
+
+        float t = Dot(planeUp, fromTip);
         if (0.0f < t)
-            t0 = Max(t0, t / ((ac * s48 + a4 * s40) + a8 * s44));
-        t = (a24 * s3c + a1c * s34) + a20 * s38;
+            scale = Max(scale, t / Dot(planeUp, fromCenter));
+        t = Dot(planeDown, fromTip);
         if (0.0f < t)
-            t0 = Max(t0, t / ((a24 * s48 + a1c * s40) + a20 * s44));
-        t = ((n * a18) * s3c + a10 * s34) + a14 * s38;
+            scale = Max(scale, t / Dot(planeDown, fromCenter));
+        t = Dot(planeRight, fromTip);
         if (0.0f < t)
-            t0 = Max(t0, t / (((n * a18) * s48 + a10 * s40) + a14 * s44));
-        t = ((a28 * n2) * s34 + (a2c * n2) * s38) + (n2 * f2) * s3c;
+            scale = Max(scale, t / Dot(planeRight, fromCenter));
+        t = Dot(planeLeft, fromTip);
         if (0.0f < t)
-            t0 = Max(t0, t / (((a28 * n2) * s40 + (a2c * n2) * s44) + (n2 * f2) * s48));
+            scale = Max(scale, t / Dot(planeLeft, fromCenter));
 
-        float f = Min(t0, 1.0f);
-        float oy = cy, oz = cz;
-        out[0] = cx + (px - cx) * f;
-        out[1] = oy + (py - oy) * f;
-        out[2] = oz + (pz - oz) * f;
+        result = mCenter + (point - mCenter) * Min(scale, 1.0f);
     }
+    return result;
 }
 
 // ---------------------------------------------------------------- planet camera
 namespace SP {
-
-struct Vector3 { float x, y, z; };
 
 // Camera rig hung off the player inventory at +0x34.
 class cInventoryCamera {

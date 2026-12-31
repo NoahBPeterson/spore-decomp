@@ -273,223 +273,219 @@ void __cdecl FUN_00ed8950(int id, int effect)
 
 // ================================================================ 0x00ed8a30
 // Per-noun effect/indicator update for the ability UI (players' "selected / hovered" markers).
-struct Fx8a30 {                                   // effects component of a noun (entries are 0x3c bytes at +0xc0)
+struct Fx8a30 {                                   // effects component of a noun
     struct Eff { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
                  virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
                  virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-                 virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void SetPtr(int, void*);
-                 virtual void v20(); virtual void v21(); virtual void v22(); virtual void* GetPtr(int);
-                 virtual unsigned long long GetKey(); };
+                 virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
+                 virtual void SetItem(int, void*);          // +0x4c
+                 virtual void v20(); virtual void v21(); virtual void v22();
+                 virtual void* GetItem(int);                // +0x5c
+                 virtual unsigned long long GetKey(); };    // +0x60
     Eff*  FindEff(unsigned id);                   // 0x00c888e0
     bool  IsActive(unsigned id);                  // 0x00c88940
     void  Remove(unsigned id, int);               // 0x00c8ad30
-    void  Add(unsigned lo, unsigned hi, unsigned id);  // 0x00c8b130
+    void  Add(unsigned long long key, unsigned id);    // 0x00c8b130
     void  SetMax(unsigned id, float);             // 0x00c88a00
     void  SetScale(unsigned id, float);           // 0x00c8a200
     void  SetVis(unsigned id, int);               // 0x00c8a110
 };
+struct PlayerRecord8a30 {
+    char pad0[0x4a4];
+    int  mCount;          // +0x4a4
+    int  mStateIndex;     // +0x4a8
+    int  mMarkerIndex;    // +0x4ac
+    char pad4b0[0x4e0 - 0x4b0];
+};
 struct GData8a30 {                                // per-player data holder (SP::cGameData-like)
+    char pad0[0x70];
+    PlayerRecord8a30* mpRecords;                  // +0x70
     bool IsKind1();                               // 0x00f25330
     bool IsKind2();                               // 0x00f25470
 };
-struct Noun8a30 {
+struct Node8a30 { Node8a30* mpNext; Node8a30* mpPrev; };
+struct NounBase8a30 {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual Fx8a30* GetComponent(unsigned id);
+    int pad[2];
+};
+struct Noun8a30 : NounBase8a30, Node8a30 {
     int*       Owner();                           // 0x006c0200
     GData8a30* GetGameData();                     // 0x00b18530
 };
-struct NounMgr8a30 { int* GetAllNouns(); };      // 0x00b1f9b0
+struct NounList8a30 { Node8a30 mAnchor; };
+struct NounMgr8a30 { NounList8a30& GetAllNouns(); };      // 0x00b1f9b0
+struct Choice8a30 {                               // one row of the player's choice list
+    int  mKind;
+    int  mOwnerA;
+    int  mOwnerB;
+    char pad[0x188 - 0xc];
+};
+struct ChoiceList8a30 {
+    Choice8a30* mpBegin;
+    Choice8a30* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
 NounMgr8a30* __cdecl NounManager8a30(void);       // 0x00b3d300
 int* __cdecl FUN_00efc910(void);                  // 0x00efc910 current-selection owner
 void __cdecl FUN_00ed82e0(Fx8a30*, unsigned id, unsigned hi, int enable, float scale, int vis);
-void __cdecl FUN_00ed8350(Fx8a30*, unsigned id, unsigned lo, unsigned hi, int enable, float scale, int vis);
-unsigned* __cdecl FUN_00ed83f0(Noun8a30*, int, float, int);
+void __cdecl FUN_00ed8350(Fx8a30*, unsigned id, unsigned long long value, bool enable, float scale, int vis);
+unsigned long long* __cdecl FUN_00ed83f0(Noun8a30*);
 void __cdecl SetNumberString8a30(long long v, wchar_t* buf, int n);   // 0x00881ae0 EA::Locale::SetNumberString
-struct WStr8a30 { void assign(const wchar_t* b, const wchar_t* e); };  // 0x00423650
-void* __cdecl operator_new8a30(unsigned sz, const char* name, int, int, int, int);  // 0x00f473a0
-struct UiVal8a30 { virtual void* GetItem(int); /* slot 0x5c is 23 */ };
-struct Slot8a30 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
-    virtual void SetItem(int, void*);             // +0x4c
-    virtual void v20(); virtual void v21(); virtual void v22();
-    virtual void* GetItem(int);                   // +0x5c
+void* __cdecl operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl operator delete(void*, const char*, int, unsigned, const char*, int);
+extern "C" wchar_t g_1667bac[];
+struct WStr8a30 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    WStr8a30() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
+    void assign(const wchar_t* b, const wchar_t* e);  // 0x00423650
+    static int length(const wchar_t* text)
+    {
+        const wchar_t* c = text;
+        while (*c) c++;
+        return (int)(c - text);
+    }
+    void assign(const wchar_t* text) { assign(text, text + length(text)); }
 };
-struct Msg8a30 {
+struct IText8a30 {
     virtual void AddRef();
     virtual void Release();
-    int pad[1];
 };
-extern unsigned g_tab108[];                       // 0x0148a108: {lo,hi} * 3 per kind
-extern unsigned g_tab0d8[];                       // 0x0148a0d8: {lo,hi} per slot
+struct RefCounted8a30 {
+    virtual void Destroy() {}
+    int mRefCount;
+    RefCounted8a30() : mRefCount(0) {}
+};
+struct Msg8a30 : IText8a30, RefCounted8a30 {
+    WStr8a30 mText;       // +0xc
+    virtual void AddRef();
+    virtual void Release();
+};
+struct MsgRef8a30 {
+    Msg8a30* p;
+    MsgRef8a30() : p(0) {}
+    MsgRef8a30& operator=(Msg8a30* m)
+    {
+        if (m != p) {
+            Msg8a30* old = p;
+            if (m) m->AddRef();
+            p = m;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    ~MsgRef8a30() { if (p) p->Release(); }
+};
+extern unsigned long long g_tab108[][3];          // 0x0148a108
+extern unsigned long long g_tab0d8[];             // 0x0148a0d8
 
-static inline int count188(char* vec)             // (end - begin) / 0x188 as signed
+// Makes sure the effect slot holds the given effect.
+static __forceinline void SetEffect8a30(Fx8a30* fx, unsigned id, unsigned long long key, float scale, int vis)
 {
-    return (*(int*)(vec + 4) - *(int*)vec) / 0x188;
+    Fx8a30::Eff* e = fx->FindEff(id);
+    if (e != 0) {
+        if (e->GetKey() == key)
+            return;
+        fx->Remove(id, 0);
+    }
+    fx->Add(key, id);
+    fx->SetMax(id, 3.402823466e+38f);
+    fx->SetScale(id, scale);
+    fx->SetVis(id, vis);
 }
 
-// FUN_00ed8a30 @ 0x00ed8a30
+static __forceinline void ShowEffect8a30(Fx8a30* fx, unsigned id, bool show)
+{
+    bool active = fx->IsActive(id);
+    if (!show) {
+        if (active)
+            fx->Remove(id, 0);
+    } else if (!active) {
+        fx->Add(id, id);
+        fx->SetMax(id, 3.402823466e+38f);
+        fx->SetScale(id, 1.0f);
+        fx->SetVis(id, 0);
+    }
+}
+
+// @ 0x00ed8a30
 void __cdecl FUN_00ed8a30(int a, int b)
 {
     int owner64 = -1, owner60 = -1, owner5c = -1;
     GData8a30* gd0 = g_game8a30->holder->GetData(b);
     int* sel = FUN_00efc910();
     if (gd0 != 0) {
-        char* rec = *(char**)((char*)gd0 + 0x70) + a * 0x4e0;
+        PlayerRecord8a30* rec = &gd0->mpRecords[a];
         owner64 = FUN_00ed8490((int)rec);
         owner60 = FUN_00ed8500((int)rec);
         owner5c = FUN_00ed8570((int)rec);
     }
-    char* player = g_game8a30->holder->GetPlayer(a);
-    char* vec = player + 0x84;
     bool isMinus2 = (b == -2);
+    ChoiceList8a30* choices = (ChoiceList8a30*)(g_game8a30->holder->GetPlayer(a) + 0x84);
 
-    NounMgr8a30* nm = NounManager8a30();
-    int* v = nm->GetAllNouns();
-    int* end = (int*)((char*)v - 0xc);
-    Noun8a30* it = (*v == 0) ? 0 : (Noun8a30*)((char*)*v - 0xc);
-    while ((int*)it != end) {
-        Fx8a30* fx = 0;
-        if (it != 0)
-            fx = it->GetComponent(0x1186577);
+    NounList8a30& list = NounManager8a30()->GetAllNouns();
+    Noun8a30* it = static_cast<Noun8a30*>(list.mAnchor.mpNext);
+    Noun8a30* end = static_cast<Noun8a30*>(&list.mAnchor);
+    for (; it != end; it = static_cast<Noun8a30*>(it->mpNext)) {
+        Fx8a30* fx = it != 0 ? it->GetComponent(0x1186577) : 0;
         int* ownerp = it->Owner();
-        if (ownerp != 0) {
-            int kind = *ownerp;
-            if (it != 0 && it->GetComponent(0xce9f6639) != 0)
-                FUN_00ed82e0(fx, 0x1d5458be, 0, ownerp == sel, 0.0f, 1);
-            if (kind == -2) {
-                Fx8a30::Eff* e = fx->FindEff(0xd79308d);
-                bool skip = false;
-                if (e != 0) {
-                    unsigned long long k = e->GetKey();
-                    if (k == 0x329fef20ULL) skip = true;
-                    else fx->Remove(0xd79308d, 0);
-                }
-                if (!skip) {
-                    fx->Add(0x329fef20, 0, 0xd79308d);
-                    fx->SetMax(0xd79308d, 3.402823466e+38f);
-                    fx->SetScale(0xd79308d, 0.0f);
-                    fx->SetVis(0xd79308d, 1);
-                }
-            } else {
-                GData8a30* gd = it->GetGameData();
-                char* rec = *(char**)((char*)gd + 0x70) + a * 0x4e0;
-                int en = 0;
-                if (gd->IsKind1() && *(int*)(rec + 0x4a8) != 1)
-                    en = 1;
-                unsigned* t = FUN_00ed83f0(it, en, 0.0f, 1);
-                int ix = *(int*)(rec + 0x4a8);
-                FUN_00ed8350(fx, 0xd79308d, t[ix * 2], t[ix * 2 + 1], en, 0.0f, 1);
-                int en2 = (gd->IsKind2() && kind == b) ? 1 : 0;
-                int jx = *(int*)(rec + 0x4ac);
-                FUN_00ed8350(fx, 0x25e2b68, g_tab0d8[jx * 2], g_tab0d8[jx * 2 + 1], en2, 1.0f, 0);
-                int cnt = *(int*)(rec + 0x4a4);
-                float fcnt = (float)cnt;
-                FUN_00ed82e0(fx, 0x7c1c3d38, 0, cnt != -1, 1.0f, 0);
-                Fx8a30::Eff* e = fx->FindEff(0x7c1c3d38);
-                if (e != 0) {
-                    wchar_t buf[0x20];
-                    SetNumberString8a30((long long)fcnt, buf, 0x20);
-                    Slot8a30* sl = (Slot8a30*)(void*)e;
-                    int* m = (int*)sl->GetItem(8);
-                    if (m == 0) {
-                        int* n = (int*)operator_new8a30(0x1c, "Simulator", 0, 0, 0, 0);
-                        if (n != 0) {
-                            n[1] = 0x13ef094;
-                            n[2] = 0;
-                            n[0] = 0x13f585c;
-                            n[1] = 0x13f5858;
-                            n[3] = 0x1667bac;
-                            n[4] = 0x1667bac;
-                            n[5] = 0x1667bae;
-                            ((Msg8a30*)(void*)n)->AddRef();
-                        }
-                        m = n;
-                    } else {
-                        ((Msg8a30*)(void*)m)->AddRef();
-                    }
-                    const wchar_t* pe = buf;
-                    while (*pe) pe++;
-                    ((WStr8a30*)(void*)(m + 3))->assign(buf, pe);
-                    sl->SetItem(8, m);
-                    if (m != 0)
-                        ((Msg8a30*)(void*)m)->Release();
-                }
-            }
-            // owner-colour markers
-            bool isOwner64 = (kind == owner64);
-            bool act = fx->IsActive(0xe1b86fea);
-            if (isOwner64) {
-                if (!act) {
-                    fx->Add(0xe1b86fea, 0, 0xe1b86fea);
-                    fx->SetMax(0xe1b86fea, 3.402823466e+38f);
-                    fx->SetScale(0xe1b86fea, 1.0f);
-                    fx->SetVis(0xe1b86fea, 0);
-                }
-            } else if (act) {
-                fx->Remove(0xe1b86fea, 0);
-            }
-            bool isOwner60 = (kind == owner60);
-            act = fx->IsActive(0xfeacc46f);
-            if (isOwner60) {
-                if (!act) {
-                    fx->Add(0xfeacc46f, 0, 0xfeacc46f);
-                    fx->SetMax(0xfeacc46f, 3.402823466e+38f);
-                    fx->SetScale(0xfeacc46f, 1.0f);
-                    fx->SetVis(0xfeacc46f, 0);
-                }
-            } else if (act) {
-                fx->Remove(0xfeacc46f, 0);
-            }
-            unsigned lo = (isOwner64 || kind == owner60) ? 0x841f707au : 0xad89ad7du;
-            FUN_00ed8350(fx, 0xd55fed1a, lo, 0, kind == owner5c, 1.0f, 0);
-
-            unsigned k = 0;
-            bool fill = true;
-            if (isMinus2) {
-                unsigned i = 0;
-                if (count188(vec) != 0) {
-                    unsigned id = 0xcaf390f3u;
-                    int off = 0;
-                    do {
-                        char* el = *(char**)vec + off;
-                        if (kind == *(int*)(el + 4) || kind == *(int*)(el + 8)) {
-                            int ti = *(int*)el * 3 + (int)k;
-                            unsigned lo2 = g_tab108[ti * 2];
-                            unsigned hi2 = g_tab108[ti * 2 + 1];
-                            Fx8a30::Eff* e = fx->FindEff(id);
-                            bool done = false;
-                            if (e != 0) {
-                                unsigned long long key = e->GetKey();
-                                if (key == (((unsigned long long)hi2 << 32) | lo2)) done = true;
-                                else fx->Remove(id, 0);
-                            }
-                            if (!done) {
-                                fx->Add(lo2, hi2, id);
-                                fx->SetMax(id, 3.402823466e+38f);
-                                fx->SetScale(id, 1.0f);
-                                fx->SetVis(id, 0);
-                            }
-                            k++;
-                            id++;
-                        }
-                        i++;
-                        off += 0x188;
-                    } while (i < (unsigned)count188(vec));
-                    if (k >= 3) fill = false;
-                }
-            }
-            if (fill) {
-                do {
-                    fx->Remove(0xcaf390f3u + k, 0);
-                    k++;
-                } while (k < 3);
+        if (ownerp == 0)
+            continue;
+        int kind = *ownerp;
+        if (it != 0 && it->GetComponent(0xce9f6639) != 0)
+            FUN_00ed82e0(fx, 0x1d5458be, 0, ownerp == sel, 0.0f, 1);
+        if (kind == -2) {
+            SetEffect8a30(fx, 0xd79308d, 0x329fef20, 0.0f, 1);
+        } else {
+            GData8a30* gd = it->GetGameData();
+            PlayerRecord8a30* rec = &gd->mpRecords[a];
+            FUN_00ed8350(fx, 0xd79308d, FUN_00ed83f0(it)[rec->mStateIndex],
+                         gd->IsKind1() && rec->mStateIndex != 1, 0.0f, 1);
+            FUN_00ed8350(fx, 0x25e2b68, g_tab0d8[rec->mMarkerIndex], gd->IsKind2() && kind == b, 1.0f, 0);
+            int count = rec->mCount;
+            // volatile: retail stores the float and converts it back through x87 rather than folding the two casts.
+            volatile float shown = (float)count;
+            FUN_00ed82e0(fx, 0x7c1c3d38, 0, count != -1, 1.0f, 0);
+            Fx8a30::Eff* e = fx->FindEff(0x7c1c3d38);
+            if (e != 0) {
+                wchar_t buf[0x20];
+                SetNumberString8a30((long long)shown, buf, 0x20);
+                MsgRef8a30 ref;
+                Msg8a30* msg = (Msg8a30*)e->GetItem(8);
+                if (msg == 0)
+                    msg = new ("Simulator", 0, 0, 0, 0) Msg8a30;
+                ref = msg;
+                ref.p->mText.assign(buf);
+                e->SetItem(8, ref.p);
             }
         }
-        int nxt = ((int*)it)[3];
-        it = (nxt == 0) ? 0 : (Noun8a30*)((char*)nxt - 0xc);
+        // owner-colour markers
+        bool isOwner64 = (kind == owner64);
+        ShowEffect8a30(fx, 0xe1b86fea, isOwner64);
+        bool isOwner60 = (kind == owner60);
+        ShowEffect8a30(fx, 0xfeacc46f, isOwner60);
+        unsigned lo = (isOwner64 || kind == owner60) ? 0x841f707au : 0xad89ad7du;
+        FUN_00ed8350(fx, 0xd55fed1a, lo, kind == owner5c, 1.0f, 0);
+
+        unsigned k = 0;
+        if (isMinus2) {
+            for (unsigned i = 0; i < choices->size(); i++) {
+                const Choice8a30& choice = choices->mpBegin[i];
+                if (kind == choice.mOwnerA || kind == choice.mOwnerB) {
+                    SetEffect8a30(fx, 0xcaf390f3u + k, g_tab108[choice.mKind][k], 1.0f, 0);
+                    k++;
+                }
+            }
+        }
+        if (k < 3) {
+            unsigned id = 0xcaf390f3u + k;
+            do {
+                fx->Remove(id++, 0);
+            } while (++k < 3);
+        }
     }
 }
 
