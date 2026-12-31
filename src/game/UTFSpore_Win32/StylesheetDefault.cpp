@@ -117,13 +117,6 @@ namespace XHTML {
 namespace Style {
 class Stylesheet_s008f_9220 : public StylesheetBase {
 public:
-    Stylesheet_s008f_9220(void* p);
-    // @ 0x008f9e20 Stylesheet::~Stylesheet (deleting dtor inlined)
-    virtual ~Stylesheet_s008f_9220() {
-        mAllocator.Reset();
-        if (mVecBegin != 0 && mVecBegin != (void**)mField44)
-            operator delete(mVecBegin);
-    }
     RuleNode* AddRule(const wchar_t* pName, void* pDecl);  // 0x008f9cd0
     RuleNode* AddRule2(Selector* pSel, void* pDecl);  // 0x008f9c20
     void AppendNode(void* pNode);                     // 0x008f9bf0
@@ -454,18 +447,26 @@ __declspec(noinline) RuleNode* Stylesheet_s008f_9220::AddRule(const wchar_t* pNa
 
 // @ 0x008f9db0
 namespace EA { namespace XHTML { namespace Style {
-__declspec(noinline) Stylesheet_s008f_9220::Stylesheet_s008f_9220(void* p)
-: mAllocator(0, -1, 0, 0, 0) {
-    *(int*)&mpFirst = 0;
-    char* op1 = (char*)this + 0x30;
-    *(int*)op1 = 0;
-    int t1009 = (int)this + 0x4c;
-    *(volatile int*)&mField44 = t1009;
-    *(volatile int*)&mVecEnd = t1009;
-    *(int*)&mVecBegin = t1009;
-    *(int*)&mVecCap = t1009 + 0x20;
-    mField6c = p;
+__declspec(noinline) Stylesheet::Stylesheet(const wchar_t* pBaseURI)
+    : mAllocator(0, 0xffffffff, 0, 0, 0)
+{
+    EA::XHTML::Style::Rule** const ppLast = &mpLast;
+    mpFirst = 0;
+    *ppLast = 0;
+    *(void* volatile*)&mImportURLs.mpPoolBegin = mImportURLs.mBuffer;
+    *(const wchar_t** volatile*)&mImportURLs.mpEnd = mImportURLs.mBuffer;
+    mImportURLs.mpBegin = mImportURLs.mBuffer;
+    mImportURLs.mpCapacity = mImportURLs.mpBegin + 8;
+    mpBaseURI = (wchar_t*)pBaseURI;
     mAllocator.Init(0, 0, 0, 0, 0);
+}
+
+// @ 0x008f9e20
+inline Stylesheet::~Stylesheet()
+{
+    mAllocator.Reset();
+    if (mImportURLs.mpBegin != 0 && mImportURLs.mpBegin != mImportURLs.mpPoolBegin)
+        operator delete(mImportURLs.mpBegin);
 }
 }}}  // namespace EA::XHTML::Style
 
@@ -535,7 +536,7 @@ __declspec(noinline) NameListProp* CreateNameListPropertyFunc(EA::Allocator::Sta
 namespace EA { namespace XHTML { namespace Style {
 Stylesheet_s008fa050* CreateDefaultStylesheet() {
     void* pMem = operator new[](0x70, "XHTML/Style/CreateDefaultStylesheet", 0, 0, 0, 0);
-    Stylesheet_s008fa050* pSS = pMem ? (Stylesheet_s008fa050*)new (pMem) Stylesheet_s008f_9220(0) : 0;
+    Stylesheet_s008fa050* pSS = pMem ? (Stylesheet_s008fa050*)new (pMem) Stylesheet(0) : 0;
     StackAllocator* pAlloc = &pSS->mAllocator;
     pSS->AddRef();
     Rule_s008fa050* pRule;
