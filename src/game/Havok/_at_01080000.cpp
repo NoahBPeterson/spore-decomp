@@ -334,6 +334,13 @@ public:
     {
         return (float)((hkX87Real)x * a.x + ((hkX87Real)y * a.y + (hkX87Real)z * a.z));
     }
+    // The same sum with the y and z products rounded on their own, x added last.
+    __forceinline float dot3YZX(const hkVector4_s0108_8960& a) const
+    {
+        const float yy = y * a.y;
+        const float zz = z * a.z;
+        return yy + zz + x * a.x;
+    }
 };
 class hkReferencedObject_s0108_8960 { public:
     uint16_t m_memSizeAndFlags;
@@ -6444,8 +6451,8 @@ void hkGenericConstraintData_s0108_a3f0::setAngularMotorW( int*& currentCommand,
     const hkVector4_s0108_a3f0& axisW = vars.m_angularBasisAw[ axis ];
     const hkVector4_s0108_8960* rows = (const hkVector4_s0108_8960*)&vars;
     const hkVector4_s0108_8960& w = rows[ s_mod3[axis + 1] + 5 ];
-    const float d1 = rows[ s_mod3[axis + 2] + 8 ].dot3( w );
-    const float d2 = rows[ s_mod3[axis + 1] + 8 ].dot3( w );
+    const float d1 = rows[ s_mod3[axis + 2] + 8 ].dot3YZX( w );
+    const float d2 = rows[ s_mod3[axis + 1] + 8 ].dot3YZX( w );
     const float angle = hkMath::atan2fApproximation( -d1, -d2 ) + 3.1415927f;
 
     // Count the full turns, so that the motor sees a continuous angle.
@@ -8651,9 +8658,11 @@ uint16_t hkSimpleConstraintContactMgr_d0b0::addContactPoint(const hkCollidable_d
     newProps->m_material.setFriction(hkContactPointMaterial_d0b0::getCombined(bodyA->m_friction, bodyB->m_friction));
     newProps->m_material.setRestitution(hkContactPointMaterial_d0b0::getCombined(bodyA->m_restitution, bodyB->m_restitution));
     newProps->m_impulse[0] = 0;
+    hkContactPointProperties_d0b0* const props = newProps;   // read back once the impulse is written
+    _ReadWriteBarrier();
     hkContactPointAddedEvent_d0b0 ev;
     ev.m_bodyA = &a; ev.m_bodyB = &b; ev.m_type = 1; ev.m_contactPoint = &cp;
-    ev.m_material = &newProps->m_material; ev.m_projectedVelocity = projectedVelocity;
+    ev.m_material = &props->m_material; ev.m_projectedVelocity = projectedVelocity;
     ev.m_rejected = 0; ev.m_mgr = this; ev.m_contactPointId = id; ev.m_nextSkipDelay = 0;
     hkWorldCallbackUtil_fireContactPointAdded_d0b0(m_world, ev);
     if (bodyA->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointAddedInternal_d0b0(bodyA, ev);

@@ -4,3 +4,5 @@
 016c7488 kScenarioEditIconLayout
 015a93f0 sLerpEaseScale
 015a93f4 SP::gSnapToSurface
+015a960c gWanderAccelScale
+015a9610 gLibraryDirectionSpeed

@@ -159,52 +159,6 @@ static __forceinline void transformSpheres(const hkTransform& tr, const hkSphere
 namespace hkHeightFieldAgentFns
 {
 
-// @ 0x010DAC90
-void __cdecl staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input,
-                                   hkCdBodyPairCollector& collector)
-{
-    HK_TIMER_BEGIN_LIST("LtHeightField", "GetSpheres");
-
-    const hkShape* shapeA = bodyA.m_shape;
-    const hkHeightFieldShape* shapeB = (const hkHeightFieldShape*)bodyB.m_shape;
-    hkTransform aTb;
-    aTb.setMulInverseMul(*bodyB.m_motion, *bodyA.m_motion);
-
-    hkCollisionSpheresInfo info;
-    shapeA->getCollisionSpheresInfo(info);
-    const int numSpheres = info.m_numSpheres;
-    hkSphere* sphereBuffer = hkAllocateStackSpheres(numSpheres + 1);
-
-    HK_TIMER_SPLIT_LIST("StgetSpheres");
-    const hkSphere* spheres = shapeA->getCollisionSpheres(sphereBuffer);
-
-    HK_TIMER_SPLIT_LIST("Sttransform");
-    transformSpheres(aTb, spheres, sphereBuffer, numSpheres);
-
-    HK_TIMER_SPLIT_LIST("StCollide");
-    hkVector4* results = (hkVector4*)hkAllocateStackSpheres(numSpheres + 1);
-    hkHeightFieldShape::CollideSpheresInput csi;
-    csi.m_spheres = sphereBuffer;
-    csi.m_numSpheres = numSpheres;
-    csi.m_tolerance = input.m_tolerance;
-    shapeB->collideSpheres(csi, results);
-
-    HK_TIMER_SPLIT_LIST("StExamine");
-    const hkVector4* r = results;
-    for (int i = numSpheres - 1; i >= 0; --i, ++r)
-    {
-        if (r->w < hkRealZero)
-        {
-            collector.addCdBodyPair(bodyA, bodyB);
-            break;
-        }
-    }
-
-    hkDeallocateStackSpheres(results);
-    hkDeallocateStackSpheres(sphereBuffer);
-    HK_TIMER_END_LIST();
-}
-
 // @ 0x010DB380
 void __cdecl staticGetClosestPoints(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input,
                                     hkCdPointCollector& collector)

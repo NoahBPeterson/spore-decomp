@@ -1341,52 +1341,6 @@ int hkConvexPenetrationUtil::calculatePenetrationDepth(hkGskOut& out)
     }
     return result;
 }
-
-// @ 0x01123710 (HkDepthHelper::computeDepth)
-struct HkDepthOut
-{
-    hkVector4_s0112 m_point0;
-    hkVector4_s0112 m_point1;
-    hkVector4_s0112 m_normal;
-    float    m_depth;
-};
-class HkDepthHelper
-{
-public:
-    virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03();
-    virtual void slot04(); virtual void slot05(); virtual void slot06(); virtual void slot07();
-    virtual void slot08();
-    virtual void transform(const hkVector4_s0112& in, hkVector4_s0112* out);
-    void computeDepth(HkDepthHelper* obj, const hkVector4_s0112& plane,
-                      const hkTransform_s0112& xform, HkDepthOut& out);
-};
-void HkDepthHelper::computeDepth(HkDepthHelper* obj, const hkVector4_s0112& plane,
-                                 const hkTransform_s0112& xform, HkDepthOut& out)
-{
-    out.m_normal.x = plane.x;
-    out.m_normal.y = plane.y;
-    out.m_normal.z = plane.z;
-    out.m_normal.w = plane.w;
-
-    __declspec(align(16)) hkVector4_s0112 negDir;
-    negDir.x = -plane.x; negDir.y = -plane.y; negDir.z = -plane.z; negDir.w = -plane.w;
-    transform(negDir, &out.m_point0);
-
-    __declspec(align(16)) hkVector4_s0112 dirB;
-    dirB.x = plane.x * xform.m_col0.x + plane.z * xform.m_col0.z + plane.y * xform.m_col0.y;
-    dirB.y = plane.x * xform.m_col1.x + plane.z * xform.m_col1.z + plane.y * xform.m_col1.y;
-    dirB.z = plane.x * xform.m_col2.x + plane.z * xform.m_col2.z + plane.y * xform.m_col2.y;
-    dirB.w = 0.0f;
-    obj->transform(dirB, &out.m_point1);
-
-    const float bx = out.m_point1.x, by = out.m_point1.y, bz = out.m_point1.z;
-    const float wx = by * xform.m_col1.x + bz * xform.m_col2.x + bx * xform.m_col0.x + xform.m_col3.x;
-    const float wy = by * xform.m_col1.y + bz * xform.m_col2.y + bx * xform.m_col0.y + xform.m_col3.y;
-    const float wz = by * xform.m_col1.z + bz * xform.m_col2.z + bx * xform.m_col0.z + xform.m_col3.z;
-
-    out.m_normal.w = (out.m_point0.z - wz) * out.m_normal.z + (out.m_point0.y - wy) * out.m_normal.y +
-                     (out.m_point0.x - wx) * out.m_normal.x;
-}
 } // namespace s01120f40
 
 // ===================================================================================================
@@ -2028,8 +1982,36 @@ namespace s01123850 {
 typedef float hkReal;
 #define HK_REAL_MAX 3.40282e+38f
 
-struct hkVector4_s0112 { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4_s0112
+{
+    float x, y, z, w;
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
+    __forceinline void mul4(float s) { x *= s; y *= s; z *= s; w *= s; }
+    __forceinline void setAdd4(const hkVector4_s0112& a, const hkVector4_s0112& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
+    __forceinline void setSub4(const hkVector4_s0112& a, const hkVector4_s0112& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+    __forceinline void setNeg4(const hkVector4_s0112& v) { x = -v.x; y = -v.y; z = -v.z; w = -v.w; }
+    __forceinline void copy4(const hkVector4_s0112& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    __forceinline float lengthSquared3() const { return x * x + y * y + z * z; }
+    __forceinline float lengthInverse3() const { const float len2 = lengthSquared3(); return len2 != 0.0f ? 1.0f / (float)sqrt((double)len2) : 0.0f; }
+    __forceinline void setCross(const hkVector4_s0112& a, const hkVector4_s0112& b)
+    {
+        const float nx = a.y * b.z - a.z * b.y;
+        const float ny = a.z * b.x - a.x * b.z;
+        const float nz = a.x * b.y - a.y * b.x;
+        x = nx; y = ny; z = nz; w = 0.0f;
+    }
+};
 struct hkConvexShape_s0112 {
+    virtual void slot0() const = 0;
+    virtual void slot1() const = 0;
+    virtual void slot2() const = 0;
+    virtual void slot3() const = 0;
+    virtual void slot4() const = 0;
+    virtual void slot5() const = 0;
+    virtual void slot6() const = 0;
+    virtual void slot7() const = 0;
+    virtual void slot8() const = 0;
     virtual void getSupportingVertex(const hkVector4_s0112& dir, void* out) const = 0;
 };
 struct hkTransform_s0112 { hkVector4_s0112 m_rot[3]; hkVector4_s0112 m_trans; };
@@ -2045,7 +2027,24 @@ struct __declspec(align(16)) hkSample_s0112 {
     }
 };
 
-static __declspec(noinline) void FUN_01123710(const hkConvexShape_s0112* shapeA, const hkConvexShape_s0112* shapeB,
+static __forceinline void rotateInverse(hkVector4_s0112& out, const hkTransform_s0112& t, const hkVector4_s0112& v)
+{
+    float* const o = &out.x;
+    const float vx = v.x, vy = v.y, vz = v.z;
+    o[0] = t.m_rot[0].x * vx + t.m_rot[0].y * vy + t.m_rot[0].z * vz;
+    out.y = t.m_rot[1].x * vx + t.m_rot[1].y * vy + t.m_rot[1].z * vz;
+    o[2] = t.m_rot[2].x * vx + t.m_rot[2].y * vy + t.m_rot[2].z * vz;
+    o[3] = 0.0f;
+}
+static __forceinline void transformPos(hkVector4_s0112& out, const hkTransform_s0112& t, const hkVector4_s0112& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    out.x = t.m_rot[0].x * vx + t.m_rot[1].x * vy + t.m_rot[2].x * vz + t.m_trans.x;
+    out.y = t.m_rot[0].y * vx + t.m_rot[1].y * vy + t.m_rot[2].y * vz + t.m_trans.y;
+    out.z = t.m_rot[0].z * vx + t.m_rot[1].z * vy + t.m_rot[2].z * vz + t.m_trans.z;
+}
+// @ 0x01123710  support points of both shapes along dir, and their signed distance in m_normal.w
+static __declspec(noinline) void sampleSupportDistance(const hkConvexShape_s0112* shapeA, const hkConvexShape_s0112* shapeB,
                      const hkTransform_s0112* BtoA, const hkVector4_s0112& dir, hkSample_s0112& out)
 {
     out.m_normal.x = dir.x; out.m_normal.y = dir.y; out.m_normal.z = dir.z; out.m_normal.w = dir.w;
@@ -2054,25 +2053,29 @@ static __declspec(noinline) void FUN_01123710(const hkConvexShape_s0112* shapeA,
     shapeA->getSupportingVertex(negDir, (void*)&out.m_pointA);
 
     __declspec(align(16)) hkVector4_s0112 dirB;
-    dirB.x = dir.x * BtoA->m_rot[0].x + dir.z * BtoA->m_rot[0].z + dir.y * BtoA->m_rot[0].y;
-    dirB.y = dir.x * BtoA->m_rot[1].x + dir.z * BtoA->m_rot[1].z + dir.y * BtoA->m_rot[1].y;
-    dirB.z = dir.x * BtoA->m_rot[2].x + dir.z * BtoA->m_rot[2].z + dir.y * BtoA->m_rot[2].y;
-    dirB.w = 0.0f;
+    rotateInverse(dirB, *BtoA, dir);
     shapeB->getSupportingVertex(dirB, (void*)&out.m_pointB);
-
-    const float bx = out.m_pointB.x, by = out.m_pointB.y, bz = out.m_pointB.z;
-    const float wx = by * BtoA->m_rot[1].x + bz * BtoA->m_rot[2].x + bx * BtoA->m_rot[0].x + BtoA->m_trans.x;
-    const float wy = by * BtoA->m_rot[1].y + bz * BtoA->m_rot[2].y + bx * BtoA->m_rot[0].y + BtoA->m_trans.y;
-    const float wz = by * BtoA->m_rot[1].z + bz * BtoA->m_rot[2].z + bx * BtoA->m_rot[0].z + BtoA->m_trans.z;
-    out.m_normal.w = (out.m_pointA.z - wz) * out.m_normal.z + (out.m_pointA.y - wy) * out.m_normal.y +
-                     (out.m_pointA.x - wx) * out.m_normal.x;
+    hkVector4_s0112 pointB;
+    transformPos(pointB, *BtoA, out.m_pointB);
+    hkVector4_s0112 diff;
+    diff(0) = out.m_pointA.x - pointB.x; diff(1) = out.m_pointA.y - pointB.y; diff(2) = out.m_pointA.z - pointB.z;
+    out.m_normal.w = diff(0) * out.m_normal.x + diff(1) * out.m_normal.y + diff(2) * out.m_normal.z;
 }
 
 struct hkSamplingResult_s0112 { hkVector4_s0112 m_normal, m_pointA; hkReal m_distance, m_half; };
 
-static inline void mul4(hkVector4_s0112& v, hkReal f)
+// A vector perpendicular to v: zero the smallest component, swap the other two and negate one of them.
+static __forceinline void calculatePerpendicularVector(const hkVector4_s0112& v, hkVector4_s0112& perp)
 {
-    v.x *= f; v.y *= f; v.z *= f; v.w *= f;
+    int smallest = 0, other1 = 1, other2 = 2;
+    float absV[3];
+    absV[0] = fabsf(v.x); absV[1] = fabsf(v.y); absV[2] = fabsf(v.z);
+    if (absV[1] < absV[0]) { other1 = 0; smallest = 1; absV[0] = absV[1]; }
+    if (absV[2] < absV[0]) { other2 = smallest; smallest = 2; }
+    perp(smallest) = 0.0f;
+    perp(3) = 0.0f;
+    perp(other1) = v(other2);
+    perp(other2) = -v(other1);
 }
 
 // @ 0x01123850  _hkCvxCvxDistByHeuristicSampling: sample the three axis directions, keep the best
@@ -2081,75 +2084,55 @@ void _hkCvxCvxDistByHeuristicSampling(const hkConvexShape_s0112* shapeA, const h
                                       const hkTransform_s0112* BtoA, hkVector4_s0112* pointA,
                                       hkVector4_s0112* pointB, hkSamplingResult_s0112* result)
 {
-    hkSample_s0112 best, cur;
+    hkSample_s0112 best;
     best.m_normal.w = -HK_REAL_MAX;
-    for (const hkVector4_s0112* d = ((const hkVector4_s0112*)g_hkTransformIdentity); d < ((const hkVector4_s0112*)g_hkTransformIdentity) + 3; ++d)
+    hkSample_s0112 cur;
+    for (int i = 0; i < 3; ++i)
     {
-        __declspec(align(16)) hkVector4_s0112 dir = *d;
-        FUN_01123710(shapeA, shapeB, BtoA, dir, cur);
+        hkVector4_s0112 dir = ((const hkTransform_s0112*)g_hkTransformIdentity)->m_rot[i];
+        sampleSupportDistance(shapeA, shapeB, BtoA, dir, cur);
         if (cur.m_normal.w > best.m_normal.w) best = cur;
-        dir.x = -dir.x; dir.y = -dir.y; dir.z = -dir.z; dir.w = -dir.w;
-        FUN_01123710(shapeA, shapeB, BtoA, dir, cur);
+        dir.setNeg4(dir);
+        sampleSupportDistance(shapeA, shapeB, BtoA, dir, cur);
         if (cur.m_normal.w > best.m_normal.w) best = cur;
     }
     hkReal scale = 1.0f;
     do
     {
-        scale = scale * 0.99f;
-        __declspec(align(16)) hkVector4_s0112 n = best.m_normal;
-        const hkReal ax = fabsf(n.x), ay = fabsf(n.y), az = fabsf(n.z);
-        int i0 = 0, i1 = 1, i2 = 2;
-        hkReal m = ax;
-        if (ay < ax) { i0 = 1; i1 = 0; m = ay; }
-        if (az < m) { i2 = i0; i0 = 2; }
-        const float* np = &n.x;
-        __declspec(align(16)) hkVector4_s0112 t;
-        float* tp = &t.x;
-        tp[i0] = 0.0f; tp[3] = 0.0f; tp[i1] = np[i2]; tp[i2] = -np[i1];
-        hkReal len2 = t.x * t.x + t.z * t.z + t.y * t.y;
-        hkReal inv;
-        if (len2 == 0.0f) inv = 0.0f; else inv = 1.0f / (hkReal)sqrt((double)len2);
-        mul4(t, inv);
-        __declspec(align(16)) hkVector4_s0112 s;
-        s.x = t.z * n.y - t.y * n.z;
-        s.y = n.z * t.x - t.z * n.x;
-        s.z = t.y * n.x - n.y * t.x;
-        s.w = 0.0f;
-        mul4(t, scale);
-        mul4(s, scale);
-        __declspec(align(16)) hkVector4_s0112 c1, c2, c3, c4;
-        c1.x = n.x + t.x; c1.y = t.y + n.y; c1.z = t.z + n.z; c1.w = t.w + n.w;
-        c2.x = n.x - t.x; c2.y = n.y - t.y; c2.z = n.z - t.z; c2.w = n.w - t.w;
-        c3.x = n.x + s.x; c3.y = s.y + n.y; c3.z = s.z + n.z; c3.w = s.w + n.w;
-        c4.x = n.x - s.x; c4.y = n.y - s.y; c4.z = n.z - s.z; c4.w = n.w - s.w;
-        hkReal l2 = c1.x * c1.x + c1.z * c1.z + c1.y * c1.y;
-        hkReal inv2;
-        if (l2 == 0.0f) inv2 = 0.0f; else inv2 = 1.0f / (hkReal)sqrt((double)l2);
-        mul4(c1, inv2); mul4(c2, inv2); mul4(c3, inv2); mul4(c4, inv2);
-        FUN_01123710(shapeA, shapeB, BtoA, c1, cur);
-        if (cur.m_normal.w > best.m_normal.w) best = cur;
-        else
-        {
-            FUN_01123710(shapeA, shapeB, BtoA, c2, cur);
-            if (cur.m_normal.w > best.m_normal.w) best = cur;
-            else
-            {
-                FUN_01123710(shapeA, shapeB, BtoA, c3, cur);
-                if (cur.m_normal.w > best.m_normal.w) best = cur;
-                else
-                {
-                    FUN_01123710(shapeA, shapeB, BtoA, c4, cur);
-                    if (cur.m_normal.w > best.m_normal.w) best = cur;
-                    else scale = scale * 0.5f;
-                }
-            }
-        }
+        scale *= 0.99f;
+        const hkVector4_s0112& n = best.m_normal;
+        hkVector4_s0112 t;
+        calculatePerpendicularVector(n, t);
+        t.mul4(t.lengthInverse3());
+        hkVector4_s0112 s;
+        s.setCross(n, t);
+        t.mul4(scale);
+        s.mul4(scale);
+        hkVector4_s0112 dirs[4];
+        dirs[0].setAdd4(n, t);
+        dirs[2].setSub4(n, t);
+        dirs[1].setAdd4(n, s);
+        dirs[3].setSub4(n, s);
+        const hkReal inv = dirs[0].lengthInverse3();
+        dirs[0].mul4(inv);
+        dirs[2].mul4(inv);
+        dirs[1].mul4(inv);
+        dirs[3].mul4(inv);
+        sampleSupportDistance(shapeA, shapeB, BtoA, dirs[0], cur);
+        if (cur.m_normal.w > best.m_normal.w) { best = cur; continue; }
+        sampleSupportDistance(shapeA, shapeB, BtoA, dirs[2], cur);
+        if (cur.m_normal.w > best.m_normal.w) { best = cur; continue; }
+        sampleSupportDistance(shapeA, shapeB, BtoA, dirs[1], cur);
+        if (cur.m_normal.w > best.m_normal.w) { best = cur; continue; }
+        sampleSupportDistance(shapeA, shapeB, BtoA, dirs[3], cur);
+        if (cur.m_normal.w > best.m_normal.w) { best = cur; continue; }
+        scale *= 0.5f;
     } while (scale > 0.001f);
-    *pointA = best.m_pointA;
-    *pointB = best.m_pointB;
+    pointA->copy4(best.m_pointA);
+    pointB->copy4(best.m_pointB);
     result->m_distance = best.m_normal.w;
-    result->m_normal = best.m_normal;
-    result->m_pointA = best.m_pointA;
+    result->m_normal.copy4(best.m_normal);
+    result->m_pointA.copy4(best.m_pointA);
     result->m_half = 0.5f;
 }
 } // namespace s01123850

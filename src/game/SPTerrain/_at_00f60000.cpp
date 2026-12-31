@@ -1729,7 +1729,7 @@ public:
     float mfAlphaMul;                                      // +0x168
     float mfAspect;                                        // +0x16c
     float mfAlphaBase;                                     // +0x170
-    uint32_t mColor[3];                                    // +0x174
+    Vector3_s00f61b40 mColor;                                  // +0x174
     int mFrameStart;                                       // +0x180
     Vector2_s00f61b40 mParamAltitudeRange;                           // +0x184
     float mfOutSize;                                       // +0x18c
@@ -1737,7 +1737,7 @@ public:
     float mfOutFade;                                       // +0x194
     float mfOutAspect;                                     // +0x198
     float mfOutAlphaBase;                                  // +0x19c
-    uint32_t mOutColor[3];                                 // +0x1a0
+    Vector3_s00f61b40 mOutColor;                               // +0x1a0
     EA::AutoRefCount<cTerrainMap_s00f61b40> mpHeightMap;   // +0x1ac
     cIMap_s00f61b40* mpForceMap;                                     // +0x1b0
     cIMap_s00f61b40* mpEmitRateMap;                                  // +0x1b4
@@ -1769,32 +1769,90 @@ public:
     unsigned char mCurrentFormat;                          // +0x23c
 
     cParticle_s00f61b40* ListEnd() { return (cParticle_s00f61b40*)&mpHead; }
-    cParticle_s00f61b40* RemoveParticle(cParticle_s00f61b40* p)
-    {
-        cParticle_s00f61b40* prev = p->mpPrev;
-        cParticle_s00f61b40* next = p->mpNext;
-        prev->mpNext = next;
-        next->mpPrev = prev;
-        p->mpNext = 0;
-        p->mpPrev = 0;
-        --mnParticles;
-        return next;
-    }
 };
+
+// Vector arithmetic of the inlined ballistic step; views a particle's position and velocity.
+struct ParticleVector {
+    float x, y, z;
+    __forceinline ParticleVector(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    __forceinline ParticleVector(const ParticleVector& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    __forceinline ParticleVector operator*(const float& s) const { return ParticleVector(s * x, s * y, s * z); }
+    __forceinline ParticleVector operator+(const ParticleVector& v) const { return ParticleVector(x + v.x, y + v.y, z + v.z); }
+    __forceinline ParticleVector& operator+=(const ParticleVector& v) { Set(v.x + x, v.y + y, v.z + z); return *this; }
+    __forceinline ParticleVector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+static __forceinline float SquaredDistance(const Vector3_s00f61b40& a, const Vector3_s00f61b40& b)
+{
+    const Vector3_s00f61b40 d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return d.x * d.x + d.y * d.y + d.z * d.z;
+}
+static __forceinline Vector3_s00f61b40 Scaled(const Vector3_s00f61b40& v, float s) { return Vector3_s00f61b40(v.x * s, v.y * s, v.z * s); }
+static __forceinline void AddTo(Vector3_s00f61b40& sum, const Vector3_s00f61b40& v)
+{
+    const float x = v.x + sum.x, y = v.y + sum.y, z = v.z + sum.z;
+    sum.x = x; sum.y = y; sum.z = z;
+}
+static __forceinline float Lerp(const float* range, float t) { return (range[1] - range[0]) * t + range[0]; }
+static __forceinline void ScaleBy(float& value, const float& scale) { value *= scale; }
+static __forceinline void ResetBounds(BoundingBox_s00f61b40& box)
+{
+    const float big = gMaxEffectFloat;
+    box.lower = Vector3_s00f61b40(big, big, big);
+    box.upper = Vector3_s00f61b40(-big, -big, -big);
+}
+// Either of the two "ignore LOD" flags (bits 0 and 1).
+static __forceinline bool IgnoresLod(const cParticleDescription_s00f61b40* desc)
+{
+    const uint32_t flags = desc->mFlags;
+    const bool ignore0 = (flags & 1) != 0, ignore1 = ((flags >> 1) & 1) != 0;
+    return ignore0 || ignore1;
+}
+// Takes a dead particle out of the list and returns the one after it.
+static __forceinline cParticle_s00f61b40* UnlinkParticle(cParticle_s00f61b40* p)
+{
+    cParticle_s00f61b40* const prev = p->mpPrev;
+    cParticle_s00f61b40* const next = p->mpNext;
+    prev->mpNext = next;
+    next->mpPrev = prev;
+    p->mpNext = 0;
+    p->mpPrev = 0;
+    return next;
+}
+static __forceinline void RemoveParticle(cParticleEffect_s00f61b40* effect, cParticle_s00f61b40* p)
+{
+    --effect->mnParticles;
+    effect->FreeParticle(p);
+}
+static __forceinline bool StepParticle(cParticle_s00f61b40* p, const float dt, cParticleDescription_s00f61b40* desc, const Vector3_s00f61b40& force)
+{
+    p->mfAge += dt;
+    if (p->mfAge >= p->mfLifetime)
+        return false;
+    ParticleVector& velocity = (ParticleVector&)p->mVelocity;
+    const ParticleVector old(p->mVelocity.x, p->mVelocity.y, p->mVelocity.z);
+    const ParticleVector next((const ParticleVector&)force * dt + velocity);
+    velocity.Set(next.x, next.y, next.z);
+    const float drag = desc->mfDrag * dt;
+    velocity *= 1.0f - drag;
+    const ParticleVector move((velocity + old) * (dt * 0.5f));
+    p->mPosition.x = move.x + p->mPosition.x;
+    p->mPosition.y = move.y + p->mPosition.y;
+    p->mPosition.z = move.z + p->mPosition.z;
+    return true;
+}
 
 // @ 0x00f61b40
 void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b40* stats)
 {
     if (mbFirstUpdate) {
-        if (mpDesc->Flag(28)) {
+        if (mpDesc->Flag(28))
             mdProgress = 1.0;
-            mbFirstUpdate = false;
-        } else {
-            dt = mpDesc->mfPreroll + dt;
-            mbFirstUpdate = false;
-        }
+        else
+            dt += mpDesc->mfPreroll;
+        mbFirstUpdate = false;
     } else if (mnSpawned > mnCounted) {
-        int n = (mnSpawned - mnCounted) * mnParticles;
+        const int n = (mnSpawned - mnCounted) * mnParticles;
         if (mpDesc->Flag(21))
             stats->mnScreenSpawned += n;
         else
@@ -1805,7 +1863,7 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
     if (dt < 0.0f)
         return;
 
-    cParticleDescription_s00f61b40* desc = mpDesc;
+    cParticleDescription_s00f61b40* const desc = mpDesc;
     if (desc->Flag(28) && !mbStopping) {
         float limit = (float)(1.0 - mdProgress) * desc->mRateCurveTime - 0.01f;
         if (limit <= 0.0f)
@@ -1814,16 +1872,14 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
             dt = limit;
     }
 
-    Vector3_s00f61b40 position(mTransform.mOffset);
-    if ((position - mLastPosition).SquaredLength() > g_fMinMoveSquared_s00f61b40)
+    const Vector3_s00f61b40 position = mTransform.mOffset;
+    if (SquaredDistance(position, mLastPosition) > g_fMinMoveSquared_s00f61b40)
         mLastPosition = position;
 
-    mfOutSize = ((mSizeRange[1] - mSizeRange[0]) * t + mSizeRange[0]) * mfSize;
-    float alpha = ((mAlphaRange[1] - mAlphaRange[0]) * t + mAlphaRange[0]) * mfAlphaMul;
-    mOutColor[0] = mColor[0];
-    mOutColor[1] = mColor[1];
-    mfOutAspect = ((mAspectRange[1] - mAspectRange[0]) * t + mAspectRange[0]) * mfAspect;
-    mOutColor[2] = mColor[2];
+    mfOutSize = Lerp(mSizeRange, t) * mfSize;
+    const float alpha = Lerp(mAlphaRange, t) * mfAlphaMul;
+    mfOutAspect = Lerp(mAspectRange, t) * mfAspect;
+    mOutColor = mColor;
     mfOutAlphaBase = desc->mfAlphaScale * mfAlphaBase;
     if (desc->Flag(25)) {
         mfOutAlpha = 1.0f;
@@ -1833,30 +1889,37 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
         mfOutFade = 1.0f;
     }
     if (desc->Flag(11))
-        mfOutAlpha = mTransform.mfScale * mfOutAlpha;
+        mfOutAlpha *= mTransform.mfScale;
 
-    cParticleSource_s00f61b40* source;
-    uint32_t flags = desc->mFlags;
-    if ((!(flags & 1) && !((flags >> 1) & 1))
-        || (source = mpSource, *desc->mRateCurve.mpBegin > (float)source->mnLevel))
-    {
-        source = mpSource;
-        mfOutAlpha = source->mfColorScale * mfOutAlpha;
-        mfOutSize = mfOutSize * source->mfSizeScale;
+    // The global scales apply to every effect with LOD, and to the others above the threshold.
+    if (!IgnoresLod(desc)) {
+        const cParticleSource_s00f61b40* const source = mpSource;
+        ScaleBy(mfOutAlpha, source->mfColorScale);
+        ScaleBy(mfOutSize, source->mfSizeScale);
+    } else if (*desc->mRateCurve.mpBegin > (float)mpSource->mnLevel) {
+        mfOutAlpha *= mpSource->mfColorScale;
+        float& size = mfOutSize;
+        size *= mpSource->mfSizeScale;
     }
 
-    if (((uint8_t*)&desc->mFlags)[3] & 1) {
+    if (desc->Flag(24)) {
         mDirection = desc->mDirection;
         mTransform.TransformVectorByMatrix(&mDirection.x);
         mfDirectionW = 1.0f;
     }
 
-    source = mpSource;
-    mdTime = dt + mdTime;
-    mAccel = source->mGravityDir * mpDesc->mfGravityStrength;
-    mAccel += source->mWindDir * mpDesc->mfWindStrength;
+    mdTime += dt;
+
+    {
+        const float gravity = mpDesc->mfGravityStrength;
+        mAccel = mpSource->mGravityDir * gravity;
+    }
+    {
+        const float wind = mpDesc->mfWindStrength;
+        (ParticleVector&)mAccel += (const ParticleVector&)Scaled(mpSource->mWindDir, wind);
+    }
     mWorldTransform.Rotate(mAccel);
-    mAccel += mpDesc->mWind;
+    AddTo(mAccel, mpDesc->mWind);
     if (mpDesc->Flag(19))
         mEmitTimer.Advance(mAccel);
 
@@ -1869,56 +1932,40 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
     if (mpDesc != mpBaseDesc)
         mfAge += dt;
 
-    float big = gMaxEffectFloat;
-    mBounds.lower = Vector3_s00f61b40(big, big, big);
-    mBounds.upper = Vector3_s00f61b40(-big, -big, -big);
-
     cParticle_s00f61b40* p = mpHead;
+    ResetBounds(mBounds);
+
     if (g_particleUpdateFns_s00f61b40[mpDesc->mUpdateMode]) {
-        cParticleEffect_s00f61b40* effect = this;
         while (p != ListEnd()) {
-            cParticle_s00f61b40* cur = p;
-            if (g_particleUpdateFns_s00f61b40[mpDesc->mUpdateMode](p, dt, mpDesc, effect)) {
-                mBounds.AddPoint(p->mPosition);
+            cParticle_s00f61b40* const cur = p;
+            if (g_particleUpdateFns_s00f61b40[mpDesc->mUpdateMode](cur, dt, mpDesc, this)) {
+                mBounds.AddPoint(cur->mPosition);
                 p = p->mpNext;
             } else {
-                p = effect->RemoveParticle(p);
-                effect->FreeParticle(cur);
+                p = UnlinkParticle(p);
+                RemoveParticle(this, cur);
             }
         }
     } else if (mpDesc->mfDrag * dt > 0.05f) {
-        cParticleEffect_s00f61b40* effect = this;
         while (p != ListEnd()) {
-            cParticle_s00f61b40* cur = p;
-            if (UpdateParticleFull_s00f61b40(p, dt, mpDesc, effect)) {
-                mBounds.AddPoint(p->mPosition);
+            cParticle_s00f61b40* const cur = p;
+            if (UpdateParticleFull_s00f61b40(cur, dt, mpDesc, this)) {
+                mBounds.AddPoint(cur->mPosition);
                 p = p->mpNext;
             } else {
-                p = effect->RemoveParticle(p);
-                effect->FreeParticle(cur);
+                p = UnlinkParticle(p);
+                RemoveParticle(this, cur);
             }
         }
     } else {
         while (p != ListEnd()) {
-            cParticleDescription_s00f61b40* d = mpDesc;
-            p->mfAge += dt;
-            cParticle_s00f61b40* cur = p;
-            if (p->mfAge >= p->mfLifetime) {
-                p = RemoveParticle(p);
-                FreeParticle(cur);
-            } else {
-                Vector3_s00f61b40 oldVel(p->mVelocity);
-                p->mVelocity += mAccel * dt;
-                float damp = 1.0f - d->mfDrag * dt;
-                p->mVelocity.x = damp * p->mVelocity.x;
-                p->mVelocity.y = damp * p->mVelocity.y;
-                p->mVelocity.z = damp * p->mVelocity.z;
-                float half = dt * 0.5f;
-                p->mPosition.x = (oldVel.x + p->mVelocity.x) * half + p->mPosition.x;
-                p->mPosition.y = (oldVel.y + p->mVelocity.y) * half + p->mPosition.y;
-                p->mPosition.z = (oldVel.z + p->mVelocity.z) * half + p->mPosition.z;
-                mBounds.AddPoint(p->mPosition);
+            cParticle_s00f61b40* const cur = p;
+            if (StepParticle(cur, dt, mpDesc, mAccel)) {
+                mBounds.AddPoint(cur->mPosition);
                 p = p->mpNext;
+            } else {
+                p = UnlinkParticle(p);
+                RemoveParticle(this, cur);
             }
         }
     }
@@ -1927,7 +1974,9 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
         Spawn(dt);
 
     mBounds.Transform(mWorldTransform);
-    float renderAlpha = mWorldTransform.mfScale * mfMaxParticleSize * mfOutAlpha * mfOutFade;
+    float renderAlpha = mWorldTransform.mfScale * mfMaxParticleSize;
+    renderAlpha *= mfOutFade;
+    renderAlpha *= mfOutAlpha;
     if (mnRenderId >= 0)
         mpWorld->GetRenderer()->UpdateBounds(mnRenderId, mBounds, renderAlpha);
     else if (mnRenderId2 >= 0)
@@ -1945,7 +1994,7 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
     }
 
     if (mpDesc->Flag(19)) {
-        mEmitTimer.mfTime = mEmitTimer.mfTime - dt;
+        mEmitTimer.mfTime -= dt;
         while (mEmitTimer.mfTime < 0.0f)
             mEmitTimer.Step(mpDesc->mEmitCurve);
     }

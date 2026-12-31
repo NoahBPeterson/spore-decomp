@@ -35,3 +35,4 @@
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?Update@cRaidEvent@@QAEHH@Z  00c5e260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5d640@SP@@YAXPAXPAURecVec@1@PAH22@Z  00c5d640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?DoBuildingDamage@SP@@YAXPAUcForceList@1@PAUcBattle@1@HPAH2HPAM3PA_NI@Z  00c5c860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5d140@SP@@YAXPAXPAUElemVec_s00c5_c860__g7@1@H0UcSPVector3@@_N3@Z  00c5d140  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

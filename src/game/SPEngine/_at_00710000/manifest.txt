@@ -87,3 +87,4 @@
 ../src/game/SPEngine/_at_00710000.cpp  _CreateDiscMesh  0071c9e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?CompactAttributeVertices@MeshBuilderUV@@QAEXXZ  00718820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  __unwindfunclet$?CompactAttributeVertices@MeshBuilderUV@@QAEXXZ$0  01210580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  _EmitSphere  0071d550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

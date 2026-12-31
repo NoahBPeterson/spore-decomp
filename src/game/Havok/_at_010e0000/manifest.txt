@@ -137,3 +137,4 @@
 ../src/game/Havok/_at_010e0000.cpp  ?processCollisionNoTim@hkGskfAgent_s010ec0a0@ns_010ec0a0@@QAEXABVhkCdBody_s010ec0a0@2@0ABUhkProcessCollisionInput_s010ec0a0@2@AAUhkProcessCollisionOutput_s010ec0a0@2@@Z  010ec700  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?prepareCollisionPartners@hkBvTreeAgent@@IAEXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0000@@@Z  010e2270  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?prepareCollisionPartnersLinearCast@hkBvTreeAgent@@IAEXABVhkCdBody_s010e0000@@0ABUhkLinearCastCollisionInput@@@Z  010e2be0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?staticLinearCast@hkMoppAgent@@SAXABVhkCdBody_s010e0000@@0ABUhkLinearCastCollisionInput@@AAVhkCdPointCollector_s010e0000@@PAV4@@Z  010e17e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
