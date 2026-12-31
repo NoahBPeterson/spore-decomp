@@ -355,24 +355,6 @@ struct Token {
 
     explicit Token(int type) : mToken(type) {}
 };
-namespace EA { namespace IO { class MemoryStreamOps; } }
-void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* stream);  // 0x0093bde0
-struct MemoryStream_s0090_0410 {
-    void** vftable;             // +0x00
-    void*  mpSharedPointer;     // +0x04
-    int    mnRefCount;          // +0x08
-    uint32 mnSize;              // +0x0c
-    uint32 mnCapacity;          // +0x10
-    uint32 mnPosition;          // +0x14
-    bool   mbResizeEnabled;     // +0x18
-    float  mfResizeFactor;      // +0x1c
-    int    mnResizeIncrement;   // +0x20
-    void FUN_0093bd50(int);
-    MemoryStream_s0090_0410(int);                                          // 0x0093bd50
-    void SetData(const void* p, uint32 size, int a, int b, int c); // 0x0093be30
-    void Reset() { FUN_0093bde0((EA::IO::MemoryStreamOps*)this); }  // 0x0093bde0
-    bool Grow(uint32 size);                                     // 0x00928ba0-ish
-};
 void OnStartElement2(XmlTextReader* t, void* a2, void* a3, void* a4);   // 0x00900db0
 void OnStartElement(XmlTextReader* t, void* a2, int* a3);               // 0x00900e60
 void OnEndElement(XmlTextReader* t, void* a2);                          // 0x00900f70
@@ -681,14 +663,13 @@ XmlReader::~XmlReader()
     t->vftable = (void**)&g_vtblXmlReader;
     ((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))->Reset();
     if (t->mpInputStream != 0) {
-        int* p = (int*)t->mpInputStream;
+        EA::IO::IStream* input = t->mpInputStream;
         t->mpInputStream = 0;
-        (*(void(__thiscall**)(int*))((char*)*p + 8))(p);
+        input->Release();
     }
-    ((MemoryStream_s0090_0410*)(t->mMemoryStream))->Reset();
+    reinterpret_cast<EA::IO::MemoryStream*>(t->mMemoryStream)->MemoryStream::~MemoryStream();
     if (t->mpInputStream != 0) {
-        int* p = (int*)t->mpInputStream;
-        (*(void(__thiscall**)(int*))((char*)*p + 8))(p);
+        t->mpInputStream->Release();
     }
     ((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))->Reset();
 }
@@ -736,7 +717,7 @@ void* XmlReader::DeletingDtor(char flags)
         t->mpInputStream = 0;
         p->Release();
     }
-    ((MemoryStream_s0090_0410*)t->mMemoryStream)->Reset();
+    reinterpret_cast<EA::IO::MemoryStream*>(t->mMemoryStream)->MemoryStream::~MemoryStream();
     if (t->mpInputStream != 0)
         t->mpInputStream->Release();
     ((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->Reset();
