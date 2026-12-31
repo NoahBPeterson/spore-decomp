@@ -50,7 +50,8 @@ struct cX { bool FUN_00f3e6d0(SP::cGameData_s00b1_81d0* obj, uint32_t* info, int
 namespace s00f3ede0 { struct Subject; struct Rule; struct Context; struct Mgr { bool Evaluate(Subject*, Rule*, Context*, int id, char useDebug); }; }
 namespace s00f3fa20 { struct Noun; struct ActionRec; struct ActionItem; Noun* FUN_00f3fa20(ActionRec* rec, ActionItem* item, void* thisArg, void* active); }
 namespace s00f3fd90 { struct Noun; struct C { void FUN_00f3fd90(int* p); char FUN_00f3ff70(Noun* n); }; }
-struct Obj { bool fn25360(); bool fn25670(); bool fn25730(); };
+struct Obj { bool fn25330(); bool fn25360(); bool fn25370(); bool fn25490(); bool fn254d0(); int fn25530(); bool fn25670(); bool fn25730(); int fn25750(); };
+bool __fastcall fn27730(void* creature);   // 0x00f27730
 struct DataObj { char fn25ed0(); };
 void __fastcall fn26230(void* self);
 void __fastcall fn27d80(void* a);
@@ -409,7 +410,9 @@ struct UIntVec {
     void DoInsertKey4(uint32_t* pos, const uint32_t* value);
 };
 } namespace s00f3b0c0 { bool __cdecl FUN_00f3b2f0(int a); } namespace ns_f3fd90 { using ::s00f3b0c0::FUN_00f3b2f0;
-int __cdecl FUN_00ba28a0(void* n, int idx, int flag);
+} int __cdecl FUN_00ba28a0(void* mgr, int idx, void* other); namespace s00f3de30 { struct cTrack; }
+int __fastcall FUN_00f416b0(void* self, int, int index, int* action, int key, ::s00f3de30::cTrack* extra, bool ignoreRules, bool any, bool* pFound, char flag);
+namespace ns_f3fd90 {
 
 
 struct Vec3p {
@@ -497,7 +500,7 @@ struct C {
     bool  FUN_00f401a0();
     bool  FUN_00f40240(Noun* n, uint32_t* pstart);
     uint8_t FUN_00f40370();
-    uint8_t FUN_00f40500(int idx, int* p, char flag);
+    uint8_t FUN_00f40500(int* pAction, int act, char checkMissing);
     int   AddPosseMember(void* species);                 // 0x00f40ae0
     void  FUN_00f40c20(uint32_t key, UIntVec* out);
     void  FUN_00f40bb0(int* a, void* b);
@@ -619,113 +622,196 @@ uint8_t C::FUN_00f40370()
     return result;
 }
 
-static uint8_t tail_00f40500(Noun*& cur, char& result, int* p)
+struct NounAct {                                   // 0x4e0 bytes: what a noun does in one act
+    bool    mbPresent;                             // +0x000
+    bool    mbLocked;                              // +0x001
+    bool    mbLeft;                                // +0x002
+    char    pad003[0x4ac - 0x003];
+    int     mBehavior;                             // +0x4ac
+    char    pad4b0[0x4e0 - 0x4b0];
+};
+struct RuledNoun : ::Obj {
+    char     pad000[0x24];
+    int      mKind;                                // +0x024
+    char     pad028[0x70 - 0x28];
+    NounAct* mActs;                                // +0x070
+    __forceinline NounAct* GetAct(int act) { return &mActs[act]; }
+    __forceinline int GetBehavior(int act) { NounAct* const nounAct = GetAct(act); return nounAct ? nounAct->mBehavior : 0; }
+};
+struct RuledAction {
+    int  mType;                                    // +0x000
+    int  mParam1;                                  // +0x004, the noun that acts
+    int  mParam2;                                  // +0x008, the noun it acts on
+    char pad00c[0x184 - 0x00c];
+    int  mState;                                   // +0x184, why the action is not possible
+};
+
+static __forceinline RuledNoun* FindNoun(C* manager, int id)
 {
-    if (cur == 0) return (uint8_t)result;
-    if (cur->m25730()) { result = 1; return (uint8_t)result; }
-    result = 0;
-    p[0x61] = cur->m25750();
-    return (uint8_t)result;
+    return (RuledNoun*)((::s00f3de30::cX*)manager)->FUN_00f3e8a0(id);
 }
-static uint8_t lab4063e_00f40500(Noun* nA, Noun*& cur, char& result, int* p)
+
+static __forceinline bool NeedsTarget(int type)
 {
-    if (nA->m25730()) return (uint8_t)result;
-    return tail_00f40500(cur, result, p);
+    return type == 9 || type == 6 || type == 10;
+}
+
+static __forceinline void SetNounFailure(RuledAction* action, RuledNoun* noun)
+{
+    if (noun)
+        action->mState = noun->fn25750();
+    else if (action->mParam1 == -2)
+        action->mState = 0xb;
 }
 
 // @ 0x00f40500
-uint8_t C::FUN_00f40500(int idx, int* p, char flag)
+uint8_t C::FUN_00f40500(int* pAction, int act, char checkMissing)
 {
-    int idA = p[1];
-    Noun* nA = (Noun*)m_f3e8a0(idA);
-    Noun* nB = (Noun*)m_f3e8a0(p[2]);
-    Noun* cur = nB;
-    char result = 0;
-    if (flag != 0 &&
-        ((nA == 0 && idA != -2) ||
-         ((nB == 0 && p[2] != -2) && ((p[0] == 9 || p[0] == 6) || p[0] == 10)))) {
-        p[0x61] = 1;
-        return 0;
+    RuledAction* const action = (RuledAction*)pAction;
+    bool ok = false;
+    const int id = action->mParam1;
+    RuledNoun* const noun = FindNoun(this, id);
+    RuledNoun* const target = FindNoun(this, action->mParam2);
+    if (checkMissing && ((!noun && id != -2) || (!target && action->mParam2 != -2 && NeedsTarget(action->mType)))) {
+        action->mState = 1;
+        return false;
     }
-    if (nA != 0) {
-        char* nd = (char*)(*(int*)((char*)nA + 0x70) + idx * 0x4e0);
-        if (*nd == 0 || (p[0] != 1 && *(int*)((char*)nA + 0x24) == 1)) {
-            p[0x61] = 2;
-            return 0;
+    if (noun) {
+        NounAct& nounAct = *noun->GetAct(act);
+        if (!nounAct.mbPresent) {
+            action->mState = 2;
+            return false;
         }
-        if (nd[2] != 0) {
-            char c1 = nA->m25670();
-            if (c1 == 0 || FUN_00f3b2f0(p[0]) == 0) {
-                p[0x61] = 3;
-                return 0;
+        if (action->mType != 1 && noun->mKind == 1) {
+            action->mState = 2;
+            return false;
+        }
+        if (noun->mActs[act].mbLeft && (!noun->fn25670() || !FUN_00f3b2f0(action->mType))) {
+            action->mState = 3;
+            return false;
+        }
+    }
+    switch (action->mType) {
+    case 1:
+        ok = noun && noun->fn25490();
+        if (!ok)
+            SetNounFailure(action, noun);
+        break;
+    case 7:
+        ok = noun && noun->fn25490() && !noun->fn25730();
+        if (!ok)
+            SetNounFailure(action, noun);
+        break;
+    case 2:   // another check with the same code as fn25490: the linker kept one copy of both
+        ok = noun && ((Noun*)noun)->m25490() && !noun->fn25730();
+        if (!ok)
+            SetNounFailure(action, noun);
+        break;
+    case 3:
+        ok = noun && noun->fn25370() && !noun->fn25730();
+        if (!ok) {
+            SetNounFailure(action, noun);
+        } else if (noun->mActs[act].mbLocked) {
+            action->mState = 4;
+            ok = false;
+        }
+        break;
+    case 11:
+        ok = noun && noun->fn25370() && !noun->fn25730();
+        if (!ok)
+            SetNounFailure(action, noun);
+        break;
+    case 4:
+    case 5:
+        ok = noun && noun->fn25670();
+        if (!ok) {
+            SetNounFailure(action, noun);
+        } else if (FUN_00ba28a0(noun, act, 0) == 5) {
+            action->mState = 0x10;
+            ok = false;
+        }
+        break;
+    case 8:
+        ok = noun && noun->fn254d0() && (fn27730(noun) || !noun->fn25730());
+        if (!ok)
+            SetNounFailure(action, noun);
+        break;
+    case 9:
+        ok = (!noun || (noun->fn254d0() && (fn27730(noun) || !noun->fn25730()))) && (!target || target->fn25330());
+        if (!ok) {
+            if (noun)
+                action->mState = noun->fn25750();
+            else if (target)
+                action->mState = target->fn25750();
+        }
+        if (action->mParam1 == -2 || action->mParam2 == -2) {
+            ok = false;
+            action->mState = 0xb;
+        }
+        if (target) {
+            NounAct& targetAct = *target->GetAct(act);
+            if (!targetAct.mbPresent) {
+                action->mState = 2;
+                ok = false;
+            } else if (target->mKind == 1) {
+                action->mState = 2;
+                ok = false;
+            } else if (target->mActs[act].mbLeft) {
+                if (!target->fn25670() || !FUN_00f3b2f0(action->mType)) {
+                    action->mState = 3;
+                    ok = false;
+                }
+            } else if (target->fn25670()) {
+                if (FUN_00ba28a0(target, act, 0) == 5) {
+                    action->mState = 0x10;
+                    ok = false;
+                }
+            } else {
+                const int behavior = target->GetBehavior(act);
+                if (behavior == 4 || behavior == 5) {
+                    action->mState = 0xe;
+                    ok = false;
+                }
             }
         }
-    }
-    switch (p[0]) {
-    case 1:
-        if (nA == 0) return (uint8_t)result;
-        if (nA->m25490()) { result = 1; return (uint8_t)result; }
-        result = 0; p[0x61] = nA->m25750(); return (uint8_t)result;
-    case 2:
-        if (nA == 0) return (uint8_t)result;
-        if (nA->m25490()) return lab4063e_00f40500(nA, cur, result, p);
-        result = 0; p[0x61] = nA->m25750(); return (uint8_t)result;
-    case 3:
-        if (nA == 0) return (uint8_t)result;
-        if (nA->m25370()) return lab4063e_00f40500(nA, cur, result, p);
-        result = 0; p[0x61] = nA->m25750(); return (uint8_t)result;
-    case 4:
-    case 5: {
-        if (nA == 0 || nA->m25670() == 0) return (uint8_t)result;
-        result = 1;
-        cur = nA;
-        if (FUN_00ba28a0(cur, idx, 0) != 5) return (uint8_t)result;
-        result = 0; p[0x61] = 0x10; return (uint8_t)result;
-    }
+        break;
     case 6:
-    case 10: {
-        if (nA == 0) return (uint8_t)result;
-        if (nA->m25490() == 0) result = 1;
-        nA->m25490();
-        nA->m25730();
-        nA->m25730();
-        nA->m25530();
-        nA->m25530();
-        if (m_f416b0(idx, p, p[1], 0, 1, 0, 0, 1) < 2)
-            p[0x61] = 0x13;
-        if (cur == 0) return (uint8_t)result;
-        if (cur->m254d0()) {
-            if (cur->m27730()) return (uint8_t)result;
-            return tail_00f40500(cur, result, p);
+    case 10:
+        if ((!noun || noun->fn25490()) && (!target || target->fn25490())) {
+            if ((noun && noun->fn25730()) || (target && target->fn25730())) {
+                ok = false;
+                action->mState = 0xa;
+            } else if (noun && !(char)noun->fn25530() && target && !(char)target->fn25530()) {
+                ok = false;
+                action->mState = 0xc;
+            } else if (action->mParam1 == action->mParam2) {
+                ok = ((int(__thiscall*)(void*, int, int*, int, ::s00f3de30::cTrack*, bool, bool, bool*, char))FUN_00f416b0)(this, act, pAction, action->mParam1, 0, true, false, 0, true) >= 2;
+                if (!ok)
+                    action->mState = 0x13;
+            } else {
+                ok = true;
+            }
+        } else {
+            ok = false;
+            if (noun)
+                action->mState = noun->fn25750();
         }
-        if (cur->m25730() != 0) return tail_00f40500(cur, result, p);
-        return (uint8_t)result;
-    }
-    case 7:
-        if (nA == 0) return (uint8_t)result;
-        if (nA->m25490()) return lab4063e_00f40500(nA, cur, result, p);
-        return tail_00f40500(cur, result, p);
-    case 8:
-    case 9: {
-        if (nA == 0) return (uint8_t)result;
-        if (nA->m254d0()) {
-            if (nA->m27730()) return (uint8_t)result;
-            return tail_00f40500(cur, result, p);
+        if (target) {
+            NounAct& targetAct = *target->GetAct(act);
+            if (!targetAct.mbPresent) {
+                action->mState = 2;
+                ok = false;
+            } else if (target->mKind == 1) {
+                action->mState = 2;
+                ok = false;
+            } else if (target->mActs[act].mbLeft && (!target->fn25670() || !FUN_00f3b2f0(action->mType))) {
+                action->mState = 3;
+                ok = false;
+            }
         }
-        if (nA->m25730()) return (uint8_t)result;
-        if (p[0] == 9) {
-            int e = *(int*)((char*)p + 0x18);
-            if (e != 0 && nA->m25330(e) != 0) return (uint8_t)result;
-        }
-        return tail_00f40500(cur, result, p);
+        break;
     }
-    case 11:
-        if (nA == 0) return (uint8_t)result;
-        if (nA->m25370()) return lab4063e_00f40500(nA, cur, result, p);
-        return tail_00f40500(cur, result, p);
-    default:
-        return (uint8_t)result;
-    }
+    return ok;
 }
 
 // @ 0x00f409a0
@@ -1296,7 +1382,7 @@ int __fastcall FUN_00f416b0(void* self, int, int index, int* action, int key, ::
         const RuleNoun* const rule = (const RuleNoun*)((::s00f3de30::cX*)self)->FUN_00f3e8a0(key);
         single = rule == 0 || rule->mpLayouts[index * 0x4e0 + 2] == 0;
     }
-    if (ignoreRules || ((ns_f3fd90::C*)self)->FUN_00f40500((int)action, (int*)index, flag)) {
+    if (ignoreRules || ((ns_f3fd90::C*)self)->FUN_00f40500(action, index, flag)) {
         void* const owner = ((::s00f3de30::cX*)self)->FUN_00f3e8a0(key);
         const bool stop = owner != 0 && ((::DataObj*)owner)->fn25ed0() && !any;
         NounRefList nouns;
@@ -5460,7 +5546,7 @@ __forceinline void __fastcall ns_f40d00::FUN_00f3da90(void* self, int, void* p, 
 __forceinline char CardLayout::f3b420() { return (char)As<s00f3b0c0::CardLayout>(this)->f3b420(); }
 __forceinline bool s00f3fd90::Noun::m25670() { return As< ::Obj>(this)->fn25670(); }
 __forceinline char CardLayout::f3ff70(int n) { return As<s00f3fd90::C>(this)->FUN_00f3ff70((s00f3fd90::Noun*)n); }
-__forceinline char __fastcall ns_f40d00::FUN_00f40500(void* self, int, void* a, int b, int c) { return As<ns_f3fd90::C>(self)->FUN_00f40500((int)a, (int*)b, (char)c); }
+__forceinline char __fastcall ns_f40d00::FUN_00f40500(void* self, int, void* a, int b, int c) { return As<ns_f3fd90::C>(self)->FUN_00f40500((int*)a, b, (char)c); }
 __forceinline ns_f42a50b::FmRecord* ns_f42a50b::FmRecord::FUN_00f2aac0() { return As<ns_f42a50b::FmRecord>(As<TutCmds_s2a490>(this)->Build_00f2aac0()); }
 __forceinline int PanelItems::FUN_00f2ed20(const int* key) { return AssignAt(As<void>(key)); }
 __forceinline int cSphere::FUN_00f3be60(int i) { return F3be60(i); }
