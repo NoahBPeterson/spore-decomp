@@ -3917,6 +3917,8 @@ struct ResourceRef {
     virtual void Start(bool hardStart);
     virtual void Stop(bool hardStop);
     virtual bool IsRunning();
+    virtual void Refresh();
+    virtual void SetSourceTransform(const void* transform);   // an EA::Swarm::cTransform
 };
 
 struct __declspec(novtable) EditorRes : EditorResInterfaces {                     // 0x34 bytes
@@ -6199,6 +6201,8 @@ struct Transform_s00adbca0 {
     float    scale;
     Matrix3  rot;
     __forceinline Transform_s00adbca0() : flags(0), mod(0), pos(g_167a5a4), scale(1.0f) { rot.Assign(g_167a5b0); }
+    void SetTranslation(const PoseVector& p) { pos = p; flags |= 4; ++mod; }
+    void SetRotation(const Matrix3& r) { rot = r; flags |= 2; ++mod; }
 };
 
 // Object found by id; vtable slots as used here.
@@ -6491,7 +6495,13 @@ struct BigNode {                                 // 0x3c-byte payload node
     uint8_t  pad14[0x38 - 0x14];
     BigNode* mpNext;                             // +0x38
 };
-struct IterA { BigNode* mpNode; BigNode** mpBucket; };
+// eastl's iterator: passed by value through its copy constructor, which builds the argument in place on the stack.
+struct IterA {
+    BigNode* mpNode; BigNode** mpBucket;
+    IterA() {}
+    IterA(BigNode* node, BigNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    IterA(const IterA& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+};
 
 struct NameInsertTag {}; // empty hashtable dispatch tag
 // eastl::hash_map<uint32_t, SmallMapped>: the pieces operator[] uses (0x00adc900).
@@ -8869,7 +8879,6 @@ extern "C" void** __cdecl FUN_00ad81b0(void**, void**, void**, char (__cdecl*)(v
     void  op0F6F0();                 // 0x00b0f6f0
     char  op5C0DD0() { return ((::cAchievementsController_s005c_0dd0*)this)->IsDisabled(); }   // 0x005c0dd0
     void  setupB10(int, int);        // 0x00ad8b10
-    int   fnD1A0();                  // 0x00add1a0
     int   fnC490();                  // 0x00adc490
     void  fnDC60();                  // 0x00addc60
     void  fnDB50();                  // 0x00addb50
@@ -8923,6 +8932,8 @@ struct EditorResourceIter {
     void IncrementBucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
     void Increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
     bool operator!=(const EditorResourceIter& x) const { return mpNode != x.mpNode; }
+    EditorResourceIter(const ::s00adbca0::IterA& i)
+        : mpNode((EditorResourceNode*)i.mpNode), mpBucket((EditorResourceNode**)i.mpBucket) {}
 };
 struct EditorResourceMap {
     int mFunctors;                                   // +0x00
@@ -8933,6 +8944,11 @@ struct EditorResourceMap {
     EditorResourceIter begin() { EditorResourceIter i(mpBucketArray); if (!i.mpNode) i.IncrementBucket(); return i; }
     EditorResourceIter end() { return EditorResourceIter(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
     void clear() { ((HashTable*)this)->vecDestroy(mpBucketArray, (void*)mnBucketCount); mnElementCount = 0; }
+    __forceinline EditorResourceIter erase(const EditorResourceIter& i)
+    {
+        return EditorResourceIter(((::s00adbca0::HTbl*)this)->eraseA(
+            ::s00adbca0::IterA((::s00adbca0::BigNode*)i.mpNode, (::s00adbca0::BigNode**)i.mpBucket)));   // 0x00adc9f0
+    }
     // find-or-insert (0x00addfa0)
     EditorRes& operator[](const u32& key)
     {
@@ -9084,6 +9100,7 @@ struct Sim {
     int  enterMode(int, u8, u8, u8, int);            // 0x00adfd60
     void resetAll();                                 // 0x00adffd0
     void start();                                    // 0x00ae0080
+    int  updateEffects();                            // 0x00add1a0, true when no effect is left
     void step(int n) { ((void(__thiscall*)(void*, unsigned int))&::s00adaad0::FUN_00adb0b0)(this, n); }                                  // 0x00adb0b0
     void stopCinematic() { ((::s00ad79d0::Sim*)this)->stopCinematic(); }   // 0x00ad7d60
 };
@@ -9120,6 +9137,60 @@ struct TribeMgr {
     char raw[0x40];
     void update();                                   // 0x00ae0700
 };
+
+// ================================================================================================
+// Moves every effect of one map that follows a cinematic target to where that target is now, and drops the ones
+// that have stopped or whose target is nowhere.
+template <bool kModeEffects>
+static __forceinline void UpdateFollowingEffects(Sim* self)
+{
+    EditorResourceMap& effects = kModeEffects ? self->mModeEffects : self->mEffects;
+    EditorResourceIter it = (kModeEffects ? self->mModeEffects : self->mEffects).begin();
+    while (it != effects.end()) {
+        EditorRes effect(it.mpNode->mValue);
+        if (!effect.mpEffect || !effect.mpEffect->IsRunning()) {
+            it = effects.erase(it);
+        } else if (!effect.b28 || !effect.f30) {
+            it.Increment();
+        } else {
+            ::s00adbca0::Holder target;
+            ((::s00adbca0::Placer*)self)->Lookup(effect.f30, &target);
+            const ::s00adbca0::Vector3_s00adbca0* position = target.obj ? target.obj->GetPosition() : &target.pos;
+            const ::s00adbca0::Quat* orientation = target.obj ? target.obj->GetOrientation() : &target.rot;
+            ::s00adbca0::Matrix3 buffer;
+            const ::s00adbca0::Matrix3 rotation = *::s00adbca0::QuatToMatrix(&buffer, orientation);
+            if (kModeEffects) {
+                if (target.obj)
+                    target.obj->GetScaleB();
+                if (target.obj)
+                    target.obj->GetBounds();
+            }
+            if (position->x == ::s00adbca0::g_156649c.x && position->y == ::s00adbca0::g_156649c.y &&
+                position->z == ::s00adbca0::g_156649c.z) {
+                effect.mpEffect->Stop(true);
+                effect.mpEffect = 0;
+                it = effects.erase(it);
+            } else {
+                ::s00adbca0::Transform_s00adbca0 transform;
+                const ::s00adbca0::PoseVector turned =
+                    rotation.Rotate(::s00adbca0::PoseVector(effect.f10, effect.f14, effect.f18));
+                transform.SetTranslation(::s00adbca0::PoseVector(position->x + turned.x, position->y + turned.y,
+                                                                 position->z + turned.z));
+                transform.SetRotation(rotation);
+                effect.mpEffect->SetSourceTransform(&transform);
+                it.Increment();
+            }
+        }
+    }
+}
+
+// @ 0x00add1a0
+int Sim::updateEffects()
+{
+    UpdateFollowingEffects<true>(this);
+    UpdateFollowingEffects<false>(this);
+    return mEffects.mnElementCount == 0;
+}
 
 // ================================================================================================
 // @ 0x00adf840

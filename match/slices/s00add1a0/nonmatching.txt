@@ -1,1 +1,0 @@
-00add1a0 1897 other: complete draft restored from history (it was dropped when s00adccb0.cpp was rewritten): walks the two hash tables of attached objects and re-places each one; 84.66% closeness, 367 of 551 instructions in place; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

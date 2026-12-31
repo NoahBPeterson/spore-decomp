@@ -3,3 +3,4 @@
 00ad5ac0  0  other: moved from s00ad5ac0
 00ad5fa0  0  other: moved from s00ad5ec0
 00ad63e0  0  other: moved from s00ad6960
+00add1a0 1434 regalloc: complete body as Sim::updateEffects (moves effects that follow a cinematic target); calls, stores and 288-byte frame agree, 551/551 instructions, 98.92% closeness, 514 in place; left: register choice, rotation issue order, the second pass's orientation branch (one call merged differently) and the erase argument build order
