@@ -1427,9 +1427,6 @@ int NounMgrWrapper::FUN_00ae0e00(int param)
 
 }  // namespace Ns00ae08b0
 
-// cCinematicManager::HandleMessage is defined in its slice, not here.
-// @ 0x00ae0e30  (source in match/slices/s00ae0e30/s00ae0e30.cpp)
-
 // Declarations the functions below use (from s00ae2e20.cpp).
 struct cCity_s00ae_00d0 {
               // 0x00bd8120  (thiscall)

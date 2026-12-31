@@ -33,8 +33,8 @@
       },
       {
         "decl": "virtual cSPQuaternion const & GetOrientation() const",
-        "replace": "virtual void SpatialSlot17()",
-        "evidence": "retail vtable 0x01473758, slot 17"
+        "replace": "#ifdef SPATIALOBJECT_SLOT17_ARGS\n  virtual void SetPositionAndOrientation(cSPVector3 const &, cSPQuaternion const &);\n#else\n  virtual void SpatialSlot17();\n#endif",
+        "evidence": "retail vtable 0x01473758, slot 17; 0x00ae0e30 calls it with a position and an orientation. Opt-in: the parameter list moves cl symbol numbering and broke five c2force rows of other files when declared for everyone"
       },
       {
         "decl": "virtual bool GetIsInView() const",
