@@ -10,6 +10,7 @@
 #define RW_MATH_CONSTRUCTORS
 #define STANDIN_TRANSFORM_00409930
 #define RW_MATH_MEMBER_OPERATORS
+#define SPATIALOBJECT_SLOT17_ARGS
 #include "game/types.h"
 #include "cSPVector3.h"
 #include "cSPQuaternion.h"
