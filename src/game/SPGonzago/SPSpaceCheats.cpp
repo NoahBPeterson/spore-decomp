@@ -462,6 +462,7 @@ public:
 };
 }
 namespace eastl {
+struct sim_fill_tag {};                                        // selects the inline fill constructor
 template <typename T>
 class sim_vector {
 public:
@@ -473,6 +474,16 @@ public:
 
     sim_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     sim_vector(size_t n, const T& value);
+    // the fill constructor where retail expands it (n is a constant there, so no null test)
+    __forceinline sim_vector(size_t n, const T& value, sim_fill_tag)
+    {
+        mpBegin = (T*)operator new[](n * sizeof(T), "Simulator", 0, 0, EASTL_SIM_FILE, 0xd1);
+        mpCapacity = mpBegin + n;
+        T* p = mpBegin;
+        for (size_t i = 0; i < n; i++)
+            *p++ = value;
+        mpEnd = mpBegin + n;
+    }
     sim_vector(const sim_vector& x);
     ~sim_vector();
     T* begin() { return mpBegin; }
@@ -3468,8 +3479,10 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             totalRepeats += repeats;
             int* pTotals = totals.begin();
             const int* pCompleted = completedAfter.begin();
-            for (int i = 0; i < 8; i++)
-                pTotals[i] += pCompleted[i];
+            int left = 8;
+            do {
+                *pTotals++ += *pCompleted++;
+            } while (--left);
         } while (--runs);
         EA::ArgScript::Output(mpFormatParser, "Found %.1f rares with %.1f repeats\n", totalRares * 0.01, totalRepeats * 0.01);
         EA::ArgScript::Output(mpFormatParser, "Collections completed: ");
@@ -3701,7 +3714,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             eastl::sim_vector<int> planetsPerTech(6, zero);
             eastl::sim_vector<eastl::sim_vector<int> > typePerTech;
             for (int k = 7; k; k--) {
-                eastl::sim_vector<int> row(6, 0);
+                eastl::sim_vector<int> row(6, 0, eastl::sim_fill_tag());
                 typePerTech.push_back(row);
             }
             eastl::sim_vector<cPlanetView*>& allPlanets = Stars()->mPlanets;
@@ -3916,7 +3929,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         cPlanetView* planet = ActivePlanetView();
         if (planet->GetTechLevel() == 5) {
             cEmpireView* empire = planet->GetEmpire();
-            int archetype;
+            int archetype = -1;
             if (_stricmp(opt[0], "warrior") == 0)
                 archetype = 0;
             else if (_stricmp(opt[0], "trader") == 0)
@@ -3935,12 +3948,12 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 archetype = 7;
             else if (_stricmp(opt[0], "grob") == 0 || _stricmp(opt[0], "grox") == 0)
                 archetype = 8;
-            else {
-                EA::ArgScript::Output(mpFormatParser, "Valid archetypes: warrior, trader, scientist, shaman, bard, zealot, diplomat, ecologist, grob,\n");
-                return;
+            if (archetype != -1) {
+                empire->mArchetype = archetype;
+                EA::ArgScript::Output(mpFormatParser, "Succesfully changed archetype of %ls to %s\n", empire->GetName(), opt[0]);
+            } else {
+                    EA::ArgScript::Output(mpFormatParser, "Valid archetypes: warrior, trader, scientist, shaman, bard, zealot, diplomat, ecologist, grob,\n");
             }
-            empire->mArchetype = archetype;
-            EA::ArgScript::Output(mpFormatParser, "Succesfully changed archetype of %ls to %s\n", empire->GetName(), opt[0]);
         } else {
             EA::ArgScript::Output(mpFormatParser, "This command is usable only when you are at empire planets\n");
         }
@@ -3951,19 +3964,19 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         cPlanetView* planet = ActivePlanetView();
         if (planet->GetTechLevel() == 5) {
             cEmpireView* empire = planet->GetEmpire();
-            int trait;
+            int trait = -1;
             if (_stricmp(opt[0], "Stingy") == 0)
                 trait = 1;
             else if (_stricmp(opt[0], "Generous") == 0)
                 trait = 2;
             else if (_stricmp(opt[0], "AccidentProne") == 0)
                 trait = 3;
-            else {
-                EA::ArgScript::Output(mpFormatParser, "Valid traits: Stingy, Generous, AccidentProne\n");
-                return;
+            if (trait != -1) {
+                empire->mTrait = trait;
+                EA::ArgScript::Output(mpFormatParser, "Succesfully changed trait of %ls to %s\n", empire->GetName(), opt[0]);
+            } else {
+                    EA::ArgScript::Output(mpFormatParser, "Valid traits: Stingy, Generous, AccidentProne\n");
             }
-            empire->mTrait = trait;
-            EA::ArgScript::Output(mpFormatParser, "Succesfully changed trait of %ls to %s\n", empire->GetName(), opt[0]);
         } else {
             EA::ArgScript::Output(mpFormatParser, "This command is usable only when you are at empire planets\n");
         }
