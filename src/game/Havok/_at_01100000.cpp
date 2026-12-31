@@ -3006,7 +3006,9 @@ void selectIfGT3(hkVector4_s0110_8460& v, const hkReal& limit, const hkVector4_s
 // @ 0x01108750
 static __forceinline int compareLessThanZero4_s0110(const hkVector4_s0110_8460& a)
 {
-    const bool x = a.x < 0.0f, y = a.y < 0.0f, z = a.z < 0.0f, w = a.w < 0.0f;
+    const hkReal ax = a.x, ay = a.y, az = a.z, aw = a.w;
+    const hkReal& zero = 0.0f;
+    const bool x = ax < zero, y = ay < zero, z = az < zero, w = aw < zero;
     return (x * -8) | (y * 4) | (z * 2) | (int)w;
 }
 static void hkPackSigns2(const hkVector4_s0110_8460& a, const hkVector4_s0110_8460& b, hkSignBytes* out, int loSel, int hiSel)

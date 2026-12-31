@@ -937,7 +937,11 @@ static __forceinline float LengthSquared(const hkVector4_s0112& v)
     t += z * z;
     return t;
 }
-static __forceinline float Length(const hkVector4_s0112& v) { return sqrtf(LengthSquared(v)); }
+static __forceinline float Length(const hkVector4_s0112& v)
+{
+    const float z = v.z, y = v.y, x = v.x;
+    return sqrtf(((x * x) + (y * y)) + (z * z));
+}
 static __forceinline void CopyVector(hkVector4_s0112& out, const hkVector4_s0112& v) { out.x = v.x; out.y = v.y; out.z = v.z; out.w = v.w; }
 // @ 0x011211a0
 hkBool_s0112 hkConvexPenetrationUtil::case0To1(hkGskOut& out)
