@@ -652,11 +652,11 @@ struct cRaidEvent : cSPMission_s00c5_b9c0 {
   u8    b214, b215;
   u16   pad216;
   u32   f218;
-  u8    b21c, b21d, b21e; u8 pad21f;
+  bool  b21c; u8 b21d, b21e; u8 pad21f;
   u32   f220;
   Vec3_s00c5_b9c0  v224;
   u32   f230;
-  u8    b234; u8 pad235[3];
+  bool  b234; u8 pad235[3];
   u32   f238, f23c, f240;
 };
 struct cStarRef {
