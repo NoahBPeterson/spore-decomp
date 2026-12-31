@@ -68,6 +68,7 @@ namespace SP { SP::cTerrainSphere * ActiveTerrainSphere(); }
 class cITextureParticleRenderer_s00f5bba0;
 class cParticlesEffect_s00f5bba0;
 namespace s00f5bba0 { void Stream_Quad_V4F_N4F_C4B_T2F_Old(cParticlesEffect_s00f5bba0 *, cITextureParticleRenderer_s00f5bba0 *, unsigned char *); }
+namespace s00f5a7a0 { void Stream_Quad_V3F_C4B_T2F(cParticlesEffect_s00f5bba0 *, cITextureParticleRenderer_s00f5bba0 *, unsigned char *); }
 struct EmitterContext_s00f5ccf0;
 struct VertexFormat_s00f5ccf0;
 struct VertexWriter_s00f5ccf0;
@@ -2629,7 +2630,12 @@ struct cParticlesDescription_s00f5bba0 {
     SPVector_s00f5bba0<Vector3_s00f5bba0> mColorCurve;
     Vector3_s00f5bba0 mColorVary;
     SPVector_s00f5bba0<float> mAlphaCurve;
-    uint32_t pad104[(0x15c - 0x104) / 4];
+    uint32_t pad104[(0x12c - 0x104) / 4];
+    u8_s00f5bba0 pad12c[2];
+    u8_s00f5bba0 mFrameCount;                                        // +0x12e
+    u8_s00f5bba0 pad12f;
+    float mFrameRate;                                                // +0x130
+    uint32_t pad134[(0x15c - 0x134) / 4];
     float mVelocityStretch;
     float mScrewRate;
     SPVector_s00f5bba0<cWiggle_s00f5bba0> mWiggles;
@@ -2687,9 +2693,13 @@ struct StreamerInfo_s00f5bba0 {
     float mBloomAlphaRate;
     float mBloomSizeBase;
     float mBloomSizeRate;
-    uint32_t mPad28[6];
+    u8_s00f5bba0 mAnimated;                 // sprite sheet has more than one tile
+    float mInvWidth;
+    float mInvHeight;
+    uint32_t mWidthMask;
+    uint32_t mHeightMask;
+    uint32_t mWidthShift;
     u8_s00f5bba0 mBloomInverted;
-    u8_s00f5bba0 mPad41[7];
 };
 
 extern void StreamerSetup(cParticlesEffect_s00f5bba0* effect, cParticlesDescription_s00f5bba0* desc,
@@ -2992,6 +3002,308 @@ void Stream_Quad_V4F_N4F_C4B_T2F_Old(cParticlesEffect_s00f5bba0* effect,
 }
 
 } // namespace s00f5bba0
+
+namespace s00f5a7a0 {
+
+// The float curves are sampled by index; the last index is (size - 1), unsigned.
+static __forceinline float SampleCurve(const SPVector_s00f5bba0<float>& curve, const unsigned int& last, float t)
+{
+    if (last == 0) return curve.mpBegin[0];
+    const float f = (float)last * t;
+    const int i = SseTruncToInt(f);
+    const float frac = f - (float)i;
+    if (frac > 0.0f) return (curve.mpBegin[i + 1] - curve.mpBegin[i]) * frac + curve.mpBegin[i];
+    return curve.mpBegin[i];
+}
+
+static __forceinline Vector3_s00f5bba0 SampleColorCurve(const SPVector_s00f5bba0<Vector3_s00f5bba0>& curve,
+                                                        const unsigned int& last, float t)
+{
+    int i = 0;
+    if (last != 0) {
+        const float f = (float)last * t;
+        i = SseTruncToInt(f);
+        const float frac = f - (float)i;
+        if (frac > 0.0f) {
+            Vector3_s00f5bba0 v;
+            v.x = curve.mpBegin[i].x + (curve.mpBegin[i + 1].x - curve.mpBegin[i].x) * frac;
+            v.y = curve.mpBegin[i].y + (curve.mpBegin[i + 1].y - curve.mpBegin[i].y) * frac;
+            v.z = curve.mpBegin[i].z + (curve.mpBegin[i + 1].z - curve.mpBegin[i].z) * frac;
+            return v;
+        }
+    }
+    return curve.mpBegin[i];
+}
+
+static __forceinline Vector3_s00f5bba0 operator+(const Vector3_s00f5bba0& a, const Vector3_s00f5bba0& b)
+{
+    Vector3_s00f5bba0 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline Vector3_s00f5bba0 operator-(const Vector3_s00f5bba0& a, const Vector3_s00f5bba0& b)
+{
+    Vector3_s00f5bba0 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3_s00f5bba0 operator*(const Vector3_s00f5bba0& a, float s)
+{
+    Vector3_s00f5bba0 r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+
+struct ClipXY { float x, y; };
+
+// A point through the view-projection matrix and the divide by w.
+static __forceinline ClipXY ProjectPoint(const Matrix44_s00f5bba0& m, const Vector3_s00f5bba0& pos)
+{
+    float sw = m.m[2][3] * pos.z + m.m[1][3] * pos.y + m.m[0][3] * pos.x + m.m[3][3];
+    float invW = 1.0f / sw;
+    float sy = m.m[2][0] * pos.z + m.m[1][0] * pos.y + m.m[0][0] * pos.x + m.m[3][0];
+    float sx = m.m[2][1] * pos.z + m.m[1][1] * pos.y + m.m[0][1] * pos.x + m.m[3][1];
+    ClipXY out;
+    out.y = invW * sy;
+    out.x = invW * sx;
+    return out;
+}
+
+struct QuadUV { float u, v; };
+
+// Turn the two quad axes in their plane.
+static __forceinline void RotateAxes(Vector3_s00f5bba0& axis0, Vector3_s00f5bba0& axis1, float s, float cs)
+{
+    const Vector3_s00f5bba0 side = axis0 * s;
+    Vector3_s00f5bba0 rotated1;
+    rotated1.x = axis1.x * cs - side.x;
+    rotated1.y = axis1.y * cs - side.y;
+    rotated1.z = axis1.z * cs - side.z;
+    Vector3_s00f5bba0 rotated0;
+    rotated0.x = axis0.x * cs + axis1.x * s;
+    rotated0.y = axis0.y * cs + axis1.y * s;
+    rotated0.z = axis0.z * cs + axis1.z * s;
+    axis0 = rotated0;
+    axis1 = rotated1;
+}
+
+// Point axis1 along the velocity as seen on screen, and stretch it when the particle is fast.
+static __forceinline void AlignToVelocity(Vector3_s00f5bba0& axis0, Vector3_s00f5bba0& axis1,
+                                          const StreamerInfo_s00f5bba0& info, const Vector3_s00f5bba0& vel,
+                                          float velocityStretch)
+{
+    float v1 = vel.x * info.mAxis1.x + (vel.z * info.mAxis1.z + vel.y * info.mAxis1.y);
+    float v0 = vel.x * info.mAxis0.x + (vel.y * info.mAxis0.y + vel.z * info.mAxis0.z);
+    float len = sqrtf(v0 * v0 + v1 * v1);
+    if (len > 1e-6f) {
+        float inv = 1.0f / len;
+        float cs = inv * v0;
+        float sn = inv * v1;
+        Vector3_s00f5bba0 along;
+        along.x = info.mAxis1.x * sn + info.mAxis0.x * cs;
+        along.y = info.mAxis1.y * sn + info.mAxis0.y * cs;
+        along.z = info.mAxis1.z * sn + info.mAxis0.z * cs;
+        Vector3_s00f5bba0 across;
+        across.x = info.mAxis0.x * sn - info.mAxis1.x * cs;
+        across.y = info.mAxis0.y * sn - info.mAxis1.y * cs;
+        across.z = info.mAxis0.z * sn - info.mAxis1.z * cs;
+        axis0 = across;
+        axis1 = along;
+        if (len > velocityStretch) {
+            const float stretch = len / velocityStretch;
+            axis1.x = axis1.x * stretch;
+            axis1.y = axis1.y * stretch;
+            axis1.z = axis1.z * stretch;
+        }
+    }
+}
+
+static __forceinline void WriteCorners(u8_s00f5bba0* p, int stride, const Vector3_s00f5bba0& corner,
+                                       const Vector3_s00f5bba0& axis0, const Vector3_s00f5bba0& axis1)
+{
+    *(Vector3_s00f5bba0*)p = corner + axis1;
+    p += stride;
+    *(Vector3_s00f5bba0*)p = corner;
+    p += stride;
+    const Vector3_s00f5bba0 right = corner + axis0;
+    *(Vector3_s00f5bba0*)p = right;
+    p += stride;
+    *(Vector3_s00f5bba0*)p = right + axis1;
+}
+
+// @ 0x00f5a7a0
+void Stream_Quad_V3F_C4B_T2F(cParticlesEffect_s00f5bba0* effect,
+                             cITextureParticleRenderer_s00f5bba0* renderer,
+                             u8_s00f5bba0* offsets)
+{
+    cParticlesDescription_s00f5bba0* desc = effect->mDesc;
+    StreamerInfo_s00f5bba0 info;
+    s00f5a200::BuildDrawParams((int)effect, (s00f5a200::EffectObject_s00f5a200*)desc,
+                               (s00f5a200::DrawParams_s00f5a200*)&info);
+
+    cParticle_s00f5bba0* particle = effect->mParticlesFirst;
+    unsigned int colorLast    = desc->mColorCurve.size() - 1;
+    unsigned int alphaLast    = desc->mAlphaCurve.size() - 1;
+    unsigned int sizeLast     = desc->mSizeCurve.size() - 1;
+    unsigned int aspectLast   = desc->mAspectCurve.size() - 1;
+    unsigned int rotationLast = desc->mRotationCurve.size() - 1;
+
+    const unsigned int posOffset = offsets[0];
+    const unsigned int colorOffset = offsets[1];
+    const unsigned int uvOffset = offsets[2];
+
+    int remaining = effect->mParticleCount;
+    while (remaining > 0) {
+        u8_s00f5bba0* buffer;
+        int stride;
+        int count = renderer->GetBuffer(remaining, &buffer, &stride);
+        remaining -= count;
+
+        for (; count > 0; count--) {
+            const float t = particle->mAge / particle->mLife;
+
+            float aspect = particle->mOverallAspect
+                         * SampleCurve(desc->mAspectCurve, aspectLast, t);
+            float size = particle->mOverallSize * effect->mCurrentSizeScale
+                       * SampleCurve(desc->mSizeCurve, sizeLast, t);
+            float rotation = particle->mOverallRotation
+                           * SampleCurve(desc->mRotationCurve, rotationLast, t)
+                           + desc->mRotationOffset;
+
+            Vector3_s00f5bba0 c = SampleColorCurve(desc->mColorCurve, colorLast, t);
+            Vector3_s00f5bba0 color;
+            color.x = particle->mOverallColor.x * c.x * effect->mCurrentColorScale.x;
+            color.y = particle->mOverallColor.y * c.y * effect->mCurrentColorScale.y;
+            color.z = particle->mOverallColor.z * c.z * effect->mCurrentColorScale.z;
+
+            float alpha = particle->mOverallAlpha
+                        * SampleCurve(desc->mAlphaCurve, alphaLast, t)
+                        * effect->mCurrentAlphaScale;
+
+            Vector3_s00f5bba0 pos = particle->mPosition;
+
+            const float screwRate = desc->mScrewRate;
+            if (screwRate != 0.0f) {
+                const Vector3_s00f5bba0& origin = effect->mSourceTransform.mTranslation;
+                float dx = pos.x - origin.x;
+                float dy = pos.y - origin.y;
+                float dz = pos.z - origin.z;
+                float s, cs;
+                if (desc->IsSet(cParticlesDescription_s00f5bba0::kFlagScrewCylindrical)) {
+                    float angle = sqrtf(dx * dx + dy * dy) * screwRate;
+                    FastSinCos_s00f5bba0(angle, s, cs);
+                } else {
+                    FastSinCos_s00f5bba0(dz * screwRate, s, cs);
+                }
+                pos.x = dx * cs - dy * s + origin.x;
+                pos.y = dy * cs + dx * s + origin.y;
+            }
+
+            if (desc->mWiggles.mpBegin != desc->mWiggles.mpEnd)
+                WigglePoint((float)(desc->mRateCurveTime * effect->mOverallTime), desc->mWiggles,
+                            effect->mSourceTransform.mTranslation, pos);
+
+            if (desc->IsSet(cParticlesDescription_s00f5bba0::kFlagLoopBox))
+                ApplyLoopBox(effect, desc, &pos, &color, &alpha);
+
+            const cTransform_s00f5bba0& rigid = effect->mRigidTransform;
+            if (rigid.mFlags & 2)
+                pos = Rotate_s00f5bba0(pos, rigid.mRotation);
+            const float scale = rigid.mScale;
+            pos.x = rigid.mTranslation.x + pos.x * scale;
+            pos.y = rigid.mTranslation.y + pos.y * scale;
+            pos.z = rigid.mTranslation.z + pos.z * scale;
+            size = size * scale;
+
+            if (desc->mScreenBloomAlphaRate | desc->mScreenBloomSizeRate) {
+                const ClipXY screen = ProjectPoint(effect->mGlobalParams->mProjectionMatrix, pos);
+                float ay = fabsf(screen.y);
+                float ax = fabsf(screen.x);
+                float d = 1.0f - MaxRef_s00f5bba0(ay, ax);
+                float sizeFactor;
+                if (d > 0.0f) {
+                    alpha = alpha * (info.mBloomInverted
+                        ? MinRef_s00f5bba0((1.0f - d) * info.mBloomAlphaRate + info.mBloomAlphaBase, 1.0f)
+                        : MinRef_s00f5bba0(info.mBloomAlphaRate * d + info.mBloomAlphaBase, 1.0f));
+                    float one2 = 1.0f;
+                    float b = info.mBloomSizeRate * d + info.mBloomSizeBase;
+                    sizeFactor = MinRef_s00f5bba0(b, one2);
+                } else {
+                    alpha = info.mBloomAlphaBase * alpha;
+                    sizeFactor = info.mBloomSizeBase;
+                }
+                size = sizeFactor * size;
+            }
+
+            u8_s00f5bba0 r = SseSaturate255ToByte(color.x);
+            u8_s00f5bba0 g = SseSaturate255ToByte(color.y);
+            u8_s00f5bba0 b = SseSaturate255ToByte(color.z);
+            u8_s00f5bba0 a = SseSaturate255ToByte(alpha);
+            uint32_t packed = ((((uint32_t)a << 8 | r) << 8 | g) << 8) | b;
+
+            Vector3_s00f5bba0 axis0 = info.mAxis0;
+            Vector3_s00f5bba0 axis1 = info.mAxis1;
+            if (desc->mVelocityStretch != 0.0f) {
+                Vector3_s00f5bba0 vel = particle->mVelocity;
+                if (rigid.mFlags & 2)
+                    vel = Rotate_s00f5bba0(vel, rigid.mRotation);
+                AlignToVelocity(axis0, axis1, info, vel, desc->mVelocityStretch);
+            }
+
+            if (fabsf(rotation) > 1e-6f) {
+                float s, cs;
+                FastSinCos_s00f5bba0(gDegToRad * rotation, s, cs);
+                RotateAxes(axis0, axis1, s, cs);
+            }
+
+            axis1 = axis1 * size;
+            axis0 = axis0 * (size * aspect);
+            const Vector3_s00f5bba0 corner = pos - (axis0 + axis1) * 0.5f;
+
+            WriteCorners(buffer + posOffset, stride, corner, axis0, axis1);
+
+            u8_s00f5bba0* p;
+            p = buffer + uvOffset;
+            if (info.mAnimated) {
+                unsigned int frame = SseFloorToInt(desc->mFrameRate * particle->mAge);
+                if (desc->mFrameCount)
+                    frame %= desc->mFrameCount;
+                frame += particle->mFrame;
+                const float u0 = (float)(frame & info.mWidthMask) * info.mInvWidth;
+                const float v0 = (float)((frame >> info.mWidthShift) & info.mHeightMask) * info.mInvHeight;
+                const float u1 = u0 + info.mInvWidth;
+                const float v1 = v0 + info.mInvHeight;
+                ((QuadUV*)p)->u = u0; ((QuadUV*)p)->v = v0; p += stride;
+                ((QuadUV*)p)->u = u0; ((QuadUV*)p)->v = v1; p += stride;
+                ((QuadUV*)p)->u = u1; ((QuadUV*)p)->v = v1; p += stride;
+                ((QuadUV*)p)->u = u1; ((QuadUV*)p)->v = v0;
+            } else {
+                ((QuadUV*)p)->u = 0.0f; ((QuadUV*)p)->v = 0.0f; p += stride;
+                ((QuadUV*)p)->u = 0.0f; ((QuadUV*)p)->v = 1.0f; p += stride;
+                ((QuadUV*)p)->u = 1.0f; ((QuadUV*)p)->v = 1.0f; p += stride;
+                ((QuadUV*)p)->u = 1.0f; ((QuadUV*)p)->v = 0.0f;
+            }
+
+            p = buffer + colorOffset;
+            for (int i = 0; i < 4; i++) {
+                *(uint32_t*)p = packed;
+                p += stride;
+            }
+
+            buffer += stride * 4;
+            particle = particle->mpNext;
+        }
+        renderer->ReleaseAndDrawBuffer();
+    }
+}
+
+} // namespace s00f5a7a0
 
 // ---------------------------------------------------------------------------------------------
 // slice s00f5ccf0 -- height/edge evaluation
@@ -3707,9 +4019,6 @@ bool UpdateParticleMotion(cParticle* particle, float dt,
 // ---------------------------------------------------------------------------------------------
 namespace s00f5e910_swarm {
 
-extern "C" void FUN_00f5a7a0();
-
-
 struct Vector2_s00f5e910
 {
     float x, y;
@@ -4224,7 +4533,7 @@ void InitParticleQuadTables(bool init)
 {
     if (init) {
         memset(&g_particleGlobals.mQuadTable, 0, 0x80);
-        g_particleGlobals.mQuadTable.mSlot0 = (void*)FUN_00f5a7a0;
+        g_particleGlobals.mQuadTable.mSlot0 = (void*)s00f5a7a0::Stream_Quad_V3F_C4B_T2F;
         g_particleGlobals.mQuadTable.mSlot8 = (void*)s00f5bba0::Stream_Quad_V4F_N4F_C4B_T2F_Old;
         g_particleGlobals.mQuadTable.mSlotC = (void*)s00f5dbb0::WriteParticleQuadsHeight;
         g_particleGlobals.mSlot0 = (void*)s00f5ccf0::WriteParticleQuads;
