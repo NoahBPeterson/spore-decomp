@@ -426,6 +426,18 @@ def open_prs(va):
                   if ("%08x" % va) in (i["title"] + " " + (i.get("body") or "")).lower())
 
 
+def changes_files(pr):
+    """does the open pull request change any file?  One that changes none claims nothing, whatever its description
+    lists (tools/site/claims.py).  True when GitHub could not be asked."""
+    try:
+        req = urllib.request.Request("https://api.github.com/repos/NoahBPeterson/spore-decomp/pulls/%d" % pr,
+                                     headers={"Accept": "application/vnd.github+json", "User-Agent": "task.py"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.load(r).get("changed_files", 1) > 0
+    except Exception:
+        return True
+
+
 def stale(claim):
     """claim: one (pr, author, date), or a function's list of them (stale only when all are)"""
     if isinstance(claim, list):
@@ -656,7 +668,11 @@ def main():
             "STALE claim:" if stale(c) else "already in open pull request", c[0], c[1], c[2],
             "" if stale(c) else ": unless that is yours, pick another function"))
     for n, who, upd, title in prs or []:
-        if n not in {c[0] for c in listed}:
+        if n in {c[0] for c in listed}:
+            continue
+        if not changes_files(n):
+            print("named      in open pull request #%d by %s, which changes no file: not a claim (claims.py)" % (n, who))
+        else:
             print("claimed    open pull request #%d by %s names this address (last update %s): unless that is yours, "
                   "pick another function\n           %s" % (n, who, upd, title[:100]))
     if cl is None and prs is None:
