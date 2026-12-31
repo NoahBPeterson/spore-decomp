@@ -275,6 +275,34 @@ def _ours_listing(obj, sym, path):
     return path
 
 
+_FLOAT_OPS = {"movss": 4, "addss": 4, "subss": 4, "mulss": 4, "divss": 4, "comiss": 4, "ucomiss": 4, "maxss": 4,
+              "minss": 4, "sqrtss": 4, "cvtss2sd": 4, "movsd": 8, "addsd": 8, "subsd": 8, "mulsd": 8, "divsd": 8,
+              "comisd": 8, "ucomisd": 8, "cvtsd2ss": 8}
+_X87_OPS = ("fld", "fadd", "fsub", "fsubr", "fmul", "fdiv", "fdivr", "fcom", "fcomp")
+
+
+def _float_note(ins):
+    """`   ; = 0.00392157f` for a scalar float instruction that reads a constant at a fixed address: the original's
+    listing shows only `[0x13f26dc]`, ours shows `__real@3b808081`, and the value is what the source needs."""
+    m = re.search(r"(dword|qword) ptr \[(0x[0-9a-f]+)\]$", ins.op_str)
+    if not m:
+        return ""
+    n = _FLOAT_OPS.get(ins.mnemonic) or (ins.mnemonic in _X87_OPS and (4 if m.group(1) == "dword" else 8))
+    if not n or n != (4 if m.group(1) == "dword" else 8):
+        return ""
+    try:
+        import struct
+        import closeness
+        raw = closeness.retail_bytes(int(m.group(2), 16), n, IMAGE)
+        if raw is None or len(raw) < n:
+            return ""
+        v = struct.unpack("<f" if n == 4 else "<d", bytes(raw[:n]))[0]
+        return "   ; = %s%s" % (repr(struct.unpack("<f", struct.pack("<f", v))[0]) if n == 8 else "%.9g" % v,
+                                "f" if n == 4 else "")
+    except Exception:       # noqa: BLE001 (not in the image's data: say nothing)
+        return ""
+
+
 def _keep(obj, va, size, sym=None):
     """Leave the original's listing and our object where the c2scope tools can be pointed at them:
     work/scratch/orig/<va>.s (`VA mnemonic operands`, what --asm-vs takes), <va>.obj and our listing <va>.ours.s. Returns the listing's path, or
@@ -293,7 +321,7 @@ def _keep(obj, va, size, sym=None):
         lst = os.path.join(d, "%08x.s" % va)
         with open(lst, "w") as f:
             for i in md.disasm(bytes(code), va):
-                f.write("%08x %s %s\n" % (i.address, i.mnemonic, i.op_str))
+                f.write("%08x %s %s%s\n" % (i.address, i.mnemonic, i.op_str, _float_note(i)))
         shutil.copy(obj, os.path.join(d, "%08x.obj" % va))
         ours = _ours_listing(obj, sym, lst[:-2] + ".ours.s") if sym else None
         print("\noriginal's listing: %s   our object: %s%s" % (
