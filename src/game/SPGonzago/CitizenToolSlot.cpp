@@ -7,8 +7,7 @@
 #include "cSPVector3.h"
 #include "SP/cActionCircle.h"
 #include "SP/cSpatialObject.h"
-#include "SPGonzago/CreatureMovementHelpers.h"
-#include "SPGonzago/ToolPositionCallees.h"
+#include "SPGonzago/StandInCallees.h"
 
 namespace {
 
@@ -54,6 +53,9 @@ const int kGatherMode = 2;
 }
 
 extern "C" float gGroupMaxSpeed;                // 0x0157206c, 0.6f
+namespace SP { extern float kPartyWalkSpeedA; }  // 0x01572070, 0.4f
+class cActionCircle;
+struct cActionCircleMap { __declspec(noalias) cActionCircle* FindOrAdd(int* type); };   // _at_00c20000.cpp, 0x00c27d20
 
 // The part of SP::cTribe that is used here.
 struct cSlotTribe : SP::cTribe_s00c9_82a0 {
