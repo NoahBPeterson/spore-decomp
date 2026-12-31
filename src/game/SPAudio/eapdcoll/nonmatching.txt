@@ -1,4 +1,4 @@
 # Slice s00a59690 -- EA::Audio::Eapd: functions reconstructed and complete in
-00a57d20 53 Symbol_(x,a,b): LookupKey(2, a, b) followed by outlet_symbol and outlet_list; regalloc differs. flags /O2 /MD /Gy /EHsc /TP; difftest PASS (202 valid, 61.4% coverage)
+00a57d20 53 Symbol_(x,a,b): lookup + outlet_symbol + outlet_list; regalloc differs. flags /O2 /MD /Gy /EHsc /TP; difftest PASS (202 valid, 61.4% coverage)
 00a592f0 130 flags: /O2 /MD /Gy /EHsc /TP
 00a57750  0  other: restored from match/slices/s00a576c0/s00a576c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE
