@@ -90,6 +90,7 @@ public:
 struct hkArrayUtil_s0107
 {
 	static void _reserveExactly(void* arrayBase, int numElem, int elemSize);   // 0x0107f4a0
+	static void _reserveMore(void* arrayBase, int elemSize);                   // 0x0107f530
 	// Shrinks the array into its inplace storage (or a smaller block) once its size halves.
 	static void _reduce(void* arrayBase, int elemSize, void* inplaceStorage, int inplaceCapacity);   // 0x0107f5d0
 };
@@ -122,8 +123,6 @@ class hkArray_s010f_add0
 		m_size = n;
 	}
 	__forceinline void pushBackUnchecked(const T& t) { m_data[m_size] = t; m_size++; }
-	// Inserts every element of src before index (0x010fbb80 for hkArray<hkClass*>).
-	void insertAt(int index, const hkArray_s010f_add0<T>& src);
 };
 template <typename T>
 struct hkFixedArray { T* m_data; int m_size; };
@@ -594,6 +593,11 @@ class hkArray
 	T& operator[](int i) { return m_data[i]; }
 	const T& operator[](int i) const { return m_data[i]; }
 	__forceinline void pushBackUnchecked(const T& t) { m_data[m_size] = t; m_size++; }
+	__forceinline void reserveOne()
+	{
+		if (m_size == (m_capacityAndFlags & CAPACITY_MASK))
+			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
+	}
 };
 
 template <typename T>
@@ -683,6 +687,13 @@ class hkBroadPhaseHandle_s010f9f30
 public:
 	hkUint32 m_id;                // +0
 };
+class hkBroadPhaseHandlePair
+{
+public:
+	hkBroadPhaseHandle_s010f9f30* m_a;   // +0 (null in a query's result)
+	hkBroadPhaseHandle_s010f9f30* m_b;   // +4
+	__forceinline hkBroadPhaseHandlePair(hkBroadPhaseHandle_s010f9f30* a, hkBroadPhaseHandle_s010f9f30* b) : m_a(a), m_b(b) {}
+};
 class hkReferencedObject_s010f9f30
 {
 public:
@@ -740,6 +751,7 @@ public:
 		hkBpEndPoint* find(hkBpEndPoint* start, hkBpEndPoint* end, BpInt value);   // 0x010f4e10
 	};
 
+	virtual void querySingleAabb(const hkAabb_s010f9f30& aabb, hkArray<hkBroadPhaseHandlePair>& pairsOut);
 	virtual void calcAabbCache(const hkAabb_s010f9f30& aabb, char* aabbCacheOut);
 
 	hk3AxisSweep(const hkVector4_s010f9f30& offsetLow, const hkVector4_s010f9f30& offsetHigh, int numMarkers);   // 0x010f94c0
@@ -784,12 +796,6 @@ static __forceinline void hkToggleBit(hkUint32* bitField, int index)
 	const int word = index >> 5;
 	const hkUint32 bit = 1 << (index & 0x1f);
 	bitField[word] ^= bit;
-}
-static __forceinline void hkClearBit(hkUint32* bitField, int index)
-{
-	const int word = index >> 5;
-	const hkUint32 bit = 1 << (index & 0x1f);
-	bitField[word] &= ~bit;
 }
 __forceinline void hk3AxisSweep::convertAabb(const hkAabb_s010f9f30& aabb, hkBpAabb& aabbOut) const
 {
@@ -1010,6 +1016,158 @@ void hk3AxisSweep::calcAabbCache(const hkAabb_s010f9f30& aabb, char* aabbCacheOu
 	lists[0].pushBackUnchecked(ep);
 	lists[1].pushBackUnchecked(ep);
 	lists[2].pushBackUnchecked(ep);
+}
+
+// Appends (null, handle) to a query's result, unless the handle is a marker.
+static __forceinline void addUnlessMarker(hkArray<hkBroadPhaseHandlePair>& pairs, hkBroadPhaseHandle_s010f9f30* handle)
+{
+	if (!(int(handle) & 1))
+	{
+		pairs.reserveOne();
+		pairs.pushBackUnchecked(hkBroadPhaseHandlePair(0, handle));
+	}
+}
+
+// @ 0x010f62e0
+void hk3AxisSweep::querySingleAabb(const hkAabb_s010f9f30& aabb, hkArray<hkBroadPhaseHandlePair>& pairsOut)
+{
+	hkTimerBeginList("LtquerySingleAabb", "marker");
+	{
+		int numNodes = m_nodes.getSize();
+		hkLocalBuffer<hkUint32> bitFieldBuffer((numNodes >> 5) + 8);
+		hkUint32* bitField = bitFieldBuffer.begin();
+		{
+			hkVector4_s010f9f30 zero;
+			zero.setZero4();
+			hkVector4_s010f9f30* quad = (hkVector4_s010f9f30*)bitField;
+			for (int i = numNodes >> 7; i >= 0; i--)
+			{
+				hkVector4_s010f9f30& q = *quad;
+				quad++;
+				q.copy4(zero);
+			}
+		}
+
+		hkBpAabb box;
+		convertAabb(aabb, box);
+
+		// x axis: toggle a bit for every node whose interval starts before box.m_min[0] (markers give a head start)
+		{
+			const hkBpEndPoint* ep = &m_axis[0].m_endPoints[1];
+			if (m_numMarkers)
+			{
+				const int shift = 16 - m_ld2NumMarkers;
+				int markerIndex = int(box.m_min[0]) >> shift;
+				if (markerIndex > 0)
+				{
+					const hkBpMarker& marker = m_markers[markerIndex - 1];
+					{
+						const int nodeIndex = marker.m_nodeIndex;
+						const int word = nodeIndex >> 5;
+						const hkUint32 bit = 1 << (nodeIndex & 0x1f);
+						bitField[word] ^= bit;
+					}
+					const BpInt* o = marker.m_overlappingObjects.begin();
+					const int numOverlapping = marker.m_overlappingObjects.getSize();
+					for (int i = numOverlapping - 1; i >= 0; i--)
+					{
+						{
+							const int nodeIndex = *o;
+							const int word = nodeIndex >> 5;
+							const hkUint32 bit = 1 << (nodeIndex & 0x1f);
+							bitField[word] ^= bit;
+						}
+						o++;
+					}
+					const hkBpNode& markerNode = m_nodes[marker.m_nodeIndex];
+					ep = &m_axis[0].m_endPoints[markerNode.min_x + 1];
+					const hkBpEndPoint* end = &m_axis[0].m_endPoints[markerNode.max_x];
+					for (; ep < end; ep++)
+					{
+						if (!ep->isMaxPoint())
+						{
+							const int nodeIndex = ep->m_nodeIndex;
+							const int word = nodeIndex >> 5;
+							const hkUint32 bit = 1 << (nodeIndex & 0x1f);
+							bitField[word] &= ~bit;
+						}
+					}
+					ep = &m_axis[0].m_endPoints[markerNode.min_x + 1];
+				}
+			}
+			while (ep->m_value < box.m_min[0])
+			{
+				{
+					const int nodeIndex = ep->m_nodeIndex;
+					const int word = nodeIndex >> 5;
+					const hkUint32 bit = 1 << (nodeIndex & 0x1f);
+					bitField[word] ^= bit;
+				}
+				ep++;
+			}
+			while (ep->m_value < box.m_max[0])
+			{
+				if (!(ep->m_value & 1))
+				{
+					const int nodeIndex = ep->m_nodeIndex;
+					const int word = nodeIndex >> 5;
+					const hkUint32 bit = 1 << (nodeIndex & 0x1f);
+					bitField[word] ^= bit;
+				}
+				ep++;
+			}
+		}
+
+		hkTimerSplitList("Styz-Axis");
+
+		// y/z axes: endpoint index range of the query aabb
+		hkBpNode refNode;
+		{
+			hkBpAxis& axis = m_axis[1];
+			hkBpEndPoint* begin = axis.m_endPoints.begin();
+			hkBpEndPoint* end = begin + axis.m_endPoints.getSize() - 2;
+			const BpInt minValue = BpInt(box.m_min[1]);
+			refNode.min_y = BpInt(axis.find(begin + 1, end, minValue) - begin);
+			const BpInt maxValue = BpInt(box.m_max[1]);
+			refNode.max_y = BpInt(axis.find(begin + 1, end, maxValue) - 1 - begin);
+		}
+		{
+			hkBpAxis& axis = m_axis[2];
+			hkBpEndPoint* begin = axis.m_endPoints.begin();
+			hkBpEndPoint* end = begin + axis.m_endPoints.getSize() - 2;
+			const BpInt minValue = BpInt(box.m_min[2]);
+			refNode.min_z = BpInt(axis.find(begin + 1, end, minValue) - begin);
+			const BpInt maxValue = BpInt(box.m_max[2]);
+			refNode.max_z = BpInt(axis.find(begin + 1, end, maxValue) - 1 - begin);
+		}
+
+		hkTimerSplitList("StScanBitfield");
+
+		{
+			const hkUint32* p = bitField;
+			const hkBpNode* nodes = m_nodes.begin();
+			const hkUint32* bitEnd = bitField + (m_nodes.getSize() >> 5) + 1;
+			for (; p < bitEnd; nodes += 32, p++)
+			{
+				const hkBpNode* n = nodes;
+				for (hkUint32 bits = *p; bits; bits >>= 4, n += 4)
+				{
+					if (bits & 0xf)
+					{
+						if ((bits & 1) && !refNode.yzDisjoint(n[0]))
+							addUnlessMarker(pairsOut, n[0].m_handle);
+						if ((bits & 2) && !refNode.yzDisjoint(n[1]))
+							addUnlessMarker(pairsOut, n[1].m_handle);
+						if ((bits & 4) && !refNode.yzDisjoint(n[2]))
+							addUnlessMarker(pairsOut, n[2].m_handle);
+						if ((bits & 8) && !refNode.yzDisjoint(n[3]))
+							addUnlessMarker(pairsOut, n[3].m_handle);
+					}
+				}
+			}
+		}
+	}
+	hkTimerSplitList(hkTimerEndTag);
 }
 
 
