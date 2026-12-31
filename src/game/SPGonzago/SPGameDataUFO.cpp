@@ -6408,7 +6408,6 @@ struct IRefLite;
 struct cSpaceInventoryItem;
 namespace Simulator {
 bool Valid_00b6f550(unsigned int, ::IRefLite**);                          // SPGonzago/SPMissionManagerBase.cpp
-bool Read_00bceb00_s01357f40(ISerializerReadStream*, void*);            // SPGonzago/SPSimulatorSerialization.cpp
 }
 extern "C" bool ReadKey_00ae3430(::Simulator::ISerializerReadStream*, void*) throw(...);
 extern "C" bool FUN_00ac8750(::Simulator::ISerializerReadStream*, void*) throw(...);
@@ -6543,12 +6542,12 @@ void InitGameDataUFOAttributes()
     ADD(19, "mNPCOrbitOffset", 0x053ff93c, 0x6a0, VEC3_ATTR)
     ADD(20, "mNPCZoomOffset", 0x05824001, 0x6ac, FLOAT_ATTR)
     ADD(21, "mNPCFlockIndex", 0x053ed0f8, 0x6b0, INT_ATTR)
-    ADD(22, "mNPCWeapon", 0x05823a4c, 0x790, PTR_ATTR(cWeapon_s013388f0, &::Simulator::Read_00bceb00_s01357f40, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
-    ADD(23, "mNPCGroundWeapon", 0x05823a79, 0x794, PTR_ATTR(cWeapon_s013388f0, &::Simulator::Read_00bceb00_s01357f40, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
-    ADD(24, "mNPCNearAirWeapon", 0x05823a7b, 0x798, PTR_ATTR(cWeapon_s013388f0, &::Simulator::Read_00bceb00_s01357f40, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
-    ADD(25, "mNPCMediumAirWeapon", 0x0615d246, 0x79c, PTR_ATTR(cWeapon_s013388f0, &::Simulator::Read_00bceb00_s01357f40, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
-    ADD(26, "mNPCFarAirWeapon", 0x0615d248, 0x7a0, PTR_ATTR(cWeapon_s013388f0, &::Simulator::Read_00bceb00_s01357f40, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
-    ADD(27, "mNPCAbductWeapon", 0x05823a7d, 0x7a4, PTR_ATTR(cWeapon_s013388f0, &::Simulator::Read_00bceb00_s01357f40, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
+    ADD(22, "mNPCWeapon", 0x05823a4c, 0x790, PTR_ATTR(cWeapon_s013388f0, &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
+    ADD(23, "mNPCGroundWeapon", 0x05823a79, 0x794, PTR_ATTR(cWeapon_s013388f0, &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
+    ADD(24, "mNPCNearAirWeapon", 0x05823a7b, 0x798, PTR_ATTR(cWeapon_s013388f0, &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
+    ADD(25, "mNPCMediumAirWeapon", 0x0615d246, 0x79c, PTR_ATTR(cWeapon_s013388f0, &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
+    ADD(26, "mNPCFarAirWeapon", 0x0615d248, 0x7a0, PTR_ATTR(cWeapon_s013388f0, &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
+    ADD(27, "mNPCAbductWeapon", 0x05823a7d, 0x7a4, PTR_ATTR(cWeapon_s013388f0, &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, &::WriteSingleItem))
     ADD(28, "sNPCHomeStarKey", 0x05823afe, &g_168df70, STATIC_UINT_ATTR)
     ADD(29, "mEnergy", 0x0581e106, 0x7f4, FLOAT_ATTR)
     ADD(30, "mMaxEnergy", 0x0581e107, 0x7f8, FLOAT_ATTR)

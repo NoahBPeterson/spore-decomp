@@ -8,6 +8,7 @@ extern "C" char g_1494d68[];
 extern "C" char kSpaceInventorySerializerList[];  // 0x01579ed8
 
 #include "game/types.h"
+#include "Simulator/Serialization.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);               // SP::GetSpaceEconomyTuning()
@@ -124,7 +125,7 @@ struct InvItem                                     // a sub-object with a +0x0c 
 };
 class cSpaceInventoryItem;
 template <class T> struct AutoRefCount;
-namespace Simulator { class ISerializerReadStream; bool Read_00c95780(ISerializerReadStream* stream, void* data); bool Read_00bceb00_s01357f40(ISerializerReadStream* stream, void* data); }
+namespace Simulator { class ISerializerReadStream; bool Read_00c95780(ISerializerReadStream* stream, void* data); }
 struct cSpaceInventory                             // +0x00 vptr
 {
     cSpaceInventory();                             // 0x00c87b20
@@ -442,13 +443,13 @@ struct PropDesc {
     uint        f14;     // +0x14  (uninitialised in the original)
     void*       f18;     // +0x18
     void        (*f1c)(CbObj*); // +0x1c  init hook (0x00ff3cf0 for mbHasAddedItem)
-    void*       f20;     // +0x20
-    void*       f24;     // +0x24
-    void*       f28;     // +0x28
-    void*       f2c;     // +0x2c
-    void*       f30;     // +0x30
-    void*       f34;     // +0x34
-    void*       f38;     // +0x38
+    void*       getOffset; // +0x20
+    void*       readFunction; // +0x24
+    void*       writeFunction; // +0x28
+    void*       readTextFunction; // +0x2c
+    void*       writeTextFunction; // +0x30
+    void*       validateFunction; // +0x34
+    void*       toXmlFunction; // +0x38
 };
 extern PropDesc g_props_99700[7];   // 0x15b5ed8  (stride 0x3c)
 extern "C" void FUN_00ac8750() throw(...);
@@ -1383,64 +1384,64 @@ void PropTableInit_99700()
     PropDesc d;
     d.name = "mUnlockableTools"; d.hash = 0x3851188u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c87f80;
-    d.f28 = (void*)&WriteEntryList; d.f2c = (void*)&NoOp;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteItemList;
-    d.f38 = (void*)&FUN_00c6c390;
+    d.getOffset = (void*)&Info_AddOffset; d.readFunction = (void*)&FUN_00c87f80;
+    d.writeFunction = (void*)&WriteEntryList; d.readTextFunction = (void*)&NoOp;
+    d.writeTextFunction = (void*)&ClearBuffer; d.validateFunction = (void*)&WriteItemList;
+    d.toXmlFunction = (void*)&FUN_00c6c390;
     d.offset = 0x4cu;
     g_props_99700[0] = d;
 
     d.name = "mUpgradedToolIds"; d.hash = 0x6786ec4u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::Read_00c95780;
-    d.f28 = (void*)&FUN_00c6adc0; d.f2c = (void*)&NoOp;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)(bool (*)())&AlwaysValid<void*>;
-    d.f38 = (void*)&FUN_00c6c4e0;
+    d.getOffset = (void*)&Info_AddOffset; d.readFunction = (void*)&Simulator::Read_00c95780;
+    d.writeFunction = (void*)&FUN_00c6adc0; d.readTextFunction = (void*)&NoOp;
+    d.writeTextFunction = (void*)&ClearBuffer; d.validateFunction = (void*)(bool (*)())&AlwaysValid<void*>;
+    d.toXmlFunction = (void*)&FUN_00c6c4e0;
     d.offset = 0x74u;
     g_props_99700[1] = d;
 
     d.name = "mpDropCargoTool"; d.hash = 0x61c7e21u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::Read_00bceb00_s01357f40;
-    d.f28 = (void*)&Simulator::WriteObjectId_lookup; d.f2c = (void*)&NoOp;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
-    d.f38 = (void*)&Simulator::ToXmlObjectPtr;
+    d.getOffset = (void*)&Info_AddOffset; d.readFunction = (void*)&Simulator::ReadToolPtr;
+    d.writeFunction = (void*)&Simulator::WriteObjectId_lookup; d.readTextFunction = (void*)&NoOp;
+    d.writeTextFunction = (void*)&ClearBuffer; d.validateFunction = (void*)&WriteSingleItem;
+    d.toXmlFunction = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 0x88u;
     g_props_99700[2] = d;
 
     d.name = "mpActiveTool"; d.hash = 0x61c7e4au;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::Read_00bceb00_s01357f40;
-    d.f28 = (void*)&Simulator::WriteObjectId_lookup; d.f2c = (void*)&NoOp;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
-    d.f38 = (void*)&Simulator::ToXmlObjectPtr;
+    d.getOffset = (void*)&Info_AddOffset; d.readFunction = (void*)&Simulator::ReadToolPtr;
+    d.writeFunction = (void*)&Simulator::WriteObjectId_lookup; d.readTextFunction = (void*)&NoOp;
+    d.writeTextFunction = (void*)&ClearBuffer; d.validateFunction = (void*)&WriteSingleItem;
+    d.toXmlFunction = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 0x8cu;
     g_props_99700[3] = d;
 
     d.name = "mpActiveCargoItem"; d.hash = 0x61c7e5du;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c87630;
-    d.f28 = (void*)&Simulator::WriteObjectId_lookup; d.f2c = (void*)&NoOp;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
-    d.f38 = (void*)&Simulator::ToXmlObjectPtr;
+    d.getOffset = (void*)&Info_AddOffset; d.readFunction = (void*)&FUN_00c87630;
+    d.writeFunction = (void*)&Simulator::WriteObjectId_lookup; d.readTextFunction = (void*)&NoOp;
+    d.writeTextFunction = (void*)&ClearBuffer; d.validateFunction = (void*)&WriteSingleItem;
+    d.toXmlFunction = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 0x90u;
     g_props_99700[4] = d;
 
     d.name = "mMaxItemCountPerItem"; d.hash = 0x649014bu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
-    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseLong;
-    d.f30 = (void*)&FormatUInt32; d.f34 = (void*)(bool (*)())&AlwaysValid<uint32_t>;
-    d.f38 = (void*)&Simulator::ToXmlInt32;
+    d.getOffset = (void*)&Info_AddOffset; d.readFunction = (void*)&Simulator::ReadInt32;
+    d.writeFunction = (void*)&WriteUint32Value; d.readTextFunction = (void*)&ParseLong;
+    d.writeTextFunction = (void*)&FormatUInt32; d.validateFunction = (void*)(bool (*)())&AlwaysValid<uint32_t>;
+    d.toXmlFunction = (void*)&Simulator::ToXmlInt32;
     d.offset = 0x48u;
     g_props_99700[5] = d;
 
     d.name = "mbHasAddedItem"; d.hash = 0x68398c2u;
     d.f18 = 0; d.f1c = &FUN_00ff3cf0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00ac8750;
-    d.f28 = (void*)&FUN_00ac8780; d.f2c = (void*)&ParseULong;
-    d.f30 = (void*)&FormatBool8; d.f34 = (void*)(bool (*)())&AlwaysValid<bool>;
-    d.f38 = (void*)&Simulator::ToXmlBool;
+    d.getOffset = (void*)&Info_AddOffset; d.readFunction = (void*)&FUN_00ac8750;
+    d.writeFunction = (void*)&FUN_00ac8780; d.readTextFunction = (void*)&ParseULong;
+    d.writeTextFunction = (void*)&FormatBool8; d.validateFunction = (void*)(bool (*)())&AlwaysValid<bool>;
+    d.toXmlFunction = (void*)&Simulator::ToXmlBool;
     d.offset = 0x94u;
     g_props_99700[6] = d;
 
