@@ -3075,7 +3075,6 @@ static __forceinline ClipXY ProjectPoint(const Matrix44_s00f5bba0& m, const Vect
     return out;
 }
 
-struct QuadUV { float u, v; };
 
 // Turn the two quad axes in their plane.
 static __forceinline void RotateAxes(Vector3_s00f5bba0& axis0, Vector3_s00f5bba0& axis1, float s, float cs)
@@ -3279,15 +3278,15 @@ void Stream_Quad_V3F_C4B_T2F(cParticlesEffect_s00f5bba0* effect,
                 const float v0 = (float)((frame >> info.mWidthShift) & info.mHeightMask) * info.mInvHeight;
                 const float u1 = u0 + info.mInvWidth;
                 const float v1 = v0 + info.mInvHeight;
-                ((QuadUV*)p)->u = u0; ((QuadUV*)p)->v = v0; p += stride;
-                ((QuadUV*)p)->u = u0; ((QuadUV*)p)->v = v1; p += stride;
-                ((QuadUV*)p)->u = u1; ((QuadUV*)p)->v = v1; p += stride;
-                ((QuadUV*)p)->u = u1; ((QuadUV*)p)->v = v0;
+                ((T2F_s00f5bba0*)p)->u = u0; ((T2F_s00f5bba0*)p)->v = v0; p += stride;
+                ((T2F_s00f5bba0*)p)->u = u0; ((T2F_s00f5bba0*)p)->v = v1; p += stride;
+                ((T2F_s00f5bba0*)p)->u = u1; ((T2F_s00f5bba0*)p)->v = v1; p += stride;
+                ((T2F_s00f5bba0*)p)->u = u1; ((T2F_s00f5bba0*)p)->v = v0;
             } else {
-                ((QuadUV*)p)->u = 0.0f; ((QuadUV*)p)->v = 0.0f; p += stride;
-                ((QuadUV*)p)->u = 0.0f; ((QuadUV*)p)->v = 1.0f; p += stride;
-                ((QuadUV*)p)->u = 1.0f; ((QuadUV*)p)->v = 1.0f; p += stride;
-                ((QuadUV*)p)->u = 1.0f; ((QuadUV*)p)->v = 0.0f;
+                ((T2F_s00f5bba0*)p)->u = 0.0f; ((T2F_s00f5bba0*)p)->v = 0.0f; p += stride;
+                ((T2F_s00f5bba0*)p)->u = 0.0f; ((T2F_s00f5bba0*)p)->v = 1.0f; p += stride;
+                ((T2F_s00f5bba0*)p)->u = 1.0f; ((T2F_s00f5bba0*)p)->v = 1.0f; p += stride;
+                ((T2F_s00f5bba0*)p)->u = 1.0f; ((T2F_s00f5bba0*)p)->v = 0.0f;
             }
 
             p = buffer + colorOffset;
