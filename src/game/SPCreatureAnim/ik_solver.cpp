@@ -1334,6 +1334,8 @@ inline nSPCreatureAnim::ik_goals_data::ik_goals_data() : TypeAndFlags(TYPE_NO_GO
 
 // The body of 0x0099cae0 (animation.cpp) is here too, for the same reason as QuatRotate above.
 #include "checkerlib/vector_4.h"
+#include "nSPCreatureAnim/animation_helpers.h"
+#include "checkerlib/normalize.h"
 namespace checkerlib
 {
 __forceinline vector_4::vector_4(const vector_4& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
@@ -5844,12 +5846,21 @@ class vector_3_s009f_4660
 {
 public:
     float x, y, z;
+
+    // Member-wise float copies (retail copies vectors with movss / fld, never as dwords).
+    vector_3_s009f_4660() {}
+    vector_3_s009f_4660(const vector_3_s009f_4660& v) : x(v.x), y(v.y), z(v.z) {}
+    vector_3_s009f_4660& operator=(const vector_3_s009f_4660& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 
 class vector_4_s009f_4660
 {
 public:
     float x, y, z, w;
+
+    vector_4_s009f_4660() {}
+    vector_4_s009f_4660(const vector_4_s009f_4660& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+    vector_4_s009f_4660& operator=(const vector_4_s009f_4660& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
 };
 
 class matrix_3x3_s009f_4660
@@ -5875,32 +5886,35 @@ public:
     float& operator()(int r, int c) { return el[r * 4 + c]; }
     void InitZero()
     {
-        for (int i = 0; i < 16; ++i)
-            el[i] = 0.0f;
+        float* row = el;
+        for (int r = 0; r < 4; ++r, row += 4)
+        {
+            row[0] = 0.0f; row[1] = 0.0f; row[2] = 0.0f; row[3] = 0.0f;
+        }
     }
 };
 
-inline vector_3_s009f_4660 make_v3(float x, float y, float z)
+__forceinline vector_3_s009f_4660 make_v3(float x, float y, float z)
 {
     vector_3_s009f_4660 r;
     r.x = x; r.y = y; r.z = z;
     return r;
 }
-inline vector_3_s009f_4660 operator+(const vector_3_s009f_4660& a, const vector_3_s009f_4660& b) { return make_v3(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline vector_3_s009f_4660 operator-(const vector_3_s009f_4660& a, const vector_3_s009f_4660& b) { return make_v3(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline vector_3_s009f_4660 operator*(const vector_3_s009f_4660& a, float s) { return make_v3(a.x * s, a.y * s, a.z * s); }
-inline vector_3_s009f_4660 operator*(float s, const vector_3_s009f_4660& a) { return make_v3(s * a.x, s * a.y, s * a.z); }
+__forceinline vector_3_s009f_4660 operator+(const vector_3_s009f_4660& a, const vector_3_s009f_4660& b) { return make_v3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline vector_3_s009f_4660 operator-(const vector_3_s009f_4660& a, const vector_3_s009f_4660& b) { return make_v3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline vector_3_s009f_4660 operator*(const vector_3_s009f_4660& a, float s) { return make_v3(a.x * s, a.y * s, a.z * s); }
+__forceinline vector_3_s009f_4660 operator*(float s, const vector_3_s009f_4660& a) { return make_v3(s * a.x, s * a.y, s * a.z); }
 
-inline float DotProduct(const vector_3_s009f_4660& a, const vector_3_s009f_4660& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-inline float Length2(const vector_3_s009f_4660& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
-inline float Length(const vector_3_s009f_4660& a) { return (float)sqrt((double)a.x * a.x + (double)a.y * a.y + (double)a.z * a.z); }
-inline vector_3_s009f_4660 CrossProduct(const vector_3_s009f_4660& a, const vector_3_s009f_4660& b)
+__forceinline float DotProduct(const vector_3_s009f_4660& a, const vector_3_s009f_4660& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline float Length2(const vector_3_s009f_4660& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
+__forceinline float Length(const vector_3_s009f_4660& a) { return (float)sqrt((double)a.x * a.x + (double)a.y * a.y + (double)a.z * a.z); }
+__forceinline vector_3_s009f_4660 CrossProduct(const vector_3_s009f_4660& a, const vector_3_s009f_4660& b)
 {
     return make_v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
 
 // Normalize with an exact zero test (zero vectors stay zero).
-inline vector_3_s009f_4660 Normalize(const vector_3_s009f_4660& v)
+__forceinline vector_3_s009f_4660 Normalize(const vector_3_s009f_4660& v)
 {
     vector_3_s009f_4660 r = v;
     float len = Length(v);
@@ -5915,15 +5929,15 @@ inline vector_3_s009f_4660 Normalize(const vector_3_s009f_4660& v)
 }
 
 // Normalize with a 1e-8 bias in the length (never divides by zero).
-inline vector_3_s009f_4660 NormalizeSafe(const vector_3_s009f_4660& v)
+__forceinline vector_3_s009f_4660 NormalizeSafe(const vector_3_s009f_4660& v)
 {
     float inv = (float)(1.0 / (sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z) + 1e-8f));
     return make_v3(v.x * inv, v.y * inv, v.z * inv);
 }
 
-inline float DotProduct(const vector_4_s009f_4660& a, const vector_4_s009f_4660& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+__forceinline float DotProduct(const vector_4_s009f_4660& a, const vector_4_s009f_4660& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
 
-inline vector_4_s009f_4660 Normalize(const vector_4_s009f_4660& q, float* pLength)    // 0x0099cae0
+__forceinline vector_4_s009f_4660 Normalize(const vector_4_s009f_4660& q, float* pLength)    // 0x0099cae0
 {
     float x = q.x, y = q.y, z = q.z, w = q.w;
     float len = (float)sqrt((double)w * w + (double)x * x + (double)y * y + (double)z * z);
@@ -5942,7 +5956,7 @@ inline vector_4_s009f_4660 Normalize(const vector_4_s009f_4660& q, float* pLengt
     return r;
 }
 
-inline vector_4_s009f_4660 QuaternionConjugate(const vector_4_s009f_4660& q)
+__forceinline vector_4_s009f_4660 QuaternionConjugate(const vector_4_s009f_4660& q)
 {
     vector_4_s009f_4660 r;
     r.x = -q.x; r.y = -q.y; r.z = -q.z; r.w = q.w;
@@ -5950,7 +5964,7 @@ inline vector_4_s009f_4660 QuaternionConjugate(const vector_4_s009f_4660& q)
 }
 
 // Hamilton product a*b (rotation b, then a).
-inline vector_4_s009f_4660 QuaternionProduct(const vector_4_s009f_4660& a, const vector_4_s009f_4660& b)
+__forceinline vector_4_s009f_4660 QuaternionProduct(const vector_4_s009f_4660& a, const vector_4_s009f_4660& b)
 {
     vector_4_s009f_4660 r;
     r.x = ((b.x * a.w + b.w * a.x) - a.z * b.y) + a.y * b.z;
@@ -5961,7 +5975,7 @@ inline vector_4_s009f_4660 QuaternionProduct(const vector_4_s009f_4660& a, const
 }
 
 // Rotates v by the unit quaternion q.                          (out of line: 0x0099c1a0)
-inline vector_3_s009f_4660 QuaternionVectorTransform(const vector_4_s009f_4660& q, const vector_3_s009f_4660& v)
+__forceinline vector_3_s009f_4660 QuaternionVectorTransform(const vector_4_s009f_4660& q, const vector_3_s009f_4660& v)
 {
     vector_3_s009f_4660 r;
     r.x = (((-(q.z * q.z) + -(q.y * q.y)) * v.x + (q.z * q.x + q.y * q.w) * v.z) + (q.y * q.x - q.z * q.w) * v.y) * 2.0f + v.x;
@@ -5971,7 +5985,7 @@ inline vector_3_s009f_4660 QuaternionVectorTransform(const vector_4_s009f_4660& 
 }
 
 // Rotates v by the inverse of the unit quaternion q.           (out of line: 0x0099c310)
-inline vector_3_s009f_4660 QuaternionVectorTransformInverse(const vector_4_s009f_4660& q, const vector_3_s009f_4660& v)
+__forceinline vector_3_s009f_4660 QuaternionVectorTransformInverse(const vector_4_s009f_4660& q, const vector_3_s009f_4660& v)
 {
     return QuaternionVectorTransform(QuaternionConjugate(q), v);
 }
@@ -5983,8 +5997,15 @@ matrix_3x3_s009f_4660 RotationAtoB(const vector_3_s009f_4660& a, const vector_3_
 __forceinline bool LinearSolveInPlace(matrix_4x4& a, vector_4_s009f_4660* b, int numRhs)                  // 0x009e6040
 { return ((bool (__cdecl*)(matrix_4x4&, vector_4_s009f_4660*, int))&::mig_s009e5f50::checkerlib::LinearSolveInPlace)(a, b, numRhs); }
 
+// The out-of-line copies of the helpers above (animation.obj): retail's inliner stopped expanding them part way
+// through IKCreatureToGoals.
+__forceinline cSPVector3 QuatRotateCall(const vector_4_s009f_4660& q, const vector_3_s009f_4660& v)        // 0x0099c1a0
+{ return ::nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)&q, *(const cSPVector3*)&v); }
+__forceinline cSPVector3 QuatRotateInverseCall(const vector_4_s009f_4660& q, const vector_3_s009f_4660& v) // 0x0099c310
+{ return ::nSPCreatureAnim::QuatRotateInverse(*(const cSPQuaternion*)&q, *(const cSPVector3*)&v); }
+
 // Orthonormal frame with the given column vectors: [n | t | n x t].
-inline matrix_3x3_s009f_4660 FrameFromNormalTangent(const vector_3_s009f_4660& n, const vector_3_s009f_4660& t)
+__forceinline matrix_3x3_s009f_4660 FrameFromNormalTangent(const vector_3_s009f_4660& n, const vector_3_s009f_4660& t)
 {
     matrix_3x3_s009f_4660 m;
     m.el[0] = n.x; m.el[1] = t.x; m.el[2] = n.y * t.z - n.z * t.y;
@@ -6190,6 +6211,21 @@ __forceinline bool AddSerialSpineConstraints(eastl::vector_s009f_4660<ik_constra
 __forceinline unsigned long AddCrossConstraints(creature_instance_data_s009f_4660* creature, creature_body_instance_data_s009f_4660* body, unsigned long flags)
 { return ((unsigned long (__cdecl*)(creature_instance_data_s009f_4660*, creature_body_instance_data_s009f_4660*, unsigned long))&::mig_s009f41b0::nSPCreatureAnim::AddCrossConstraints)(creature, body, flags); }   // 0x009f41b0
 
+// The same body again, for the one call site retail's inliner expanded. It is a second copy because routing the
+// out-of-line function above through an inline helper changes its register allocation.
+static __forceinline void ComputeSplineNormalInline(const ::checkerlib::vector_3& t, const creature_body_instance_data_s009f_4660& body, ::checkerlib::vector_3& out)
+{
+    const vector_4_s009f_4660& q = body.ik_orientation_rest;
+    ::checkerlib::vector_3 axis;
+    axis.x = 1.0f - (q.y * q.y + q.z * q.z) * 2.0f;
+    const float x = q.x;   // read here, after axis.x: retail's register choice depends on it
+    axis.y = (q.w * q.z + q.y * x) * 2.0f;
+    axis.z = (q.z * x - q.w * q.y) * 2.0f;
+
+    ::checkerlib::cross_product_3 normal = ::checkerlib::CrossProduct(::checkerlib::CrossProduct(t, axis), t);
+    ::checkerlib::NormalizeSafe(normal);
+    out = normal;
+}
 // `IKCreatureToGoals'::nest::ComputeSplineNormal (0x009e99a0, register-arg static helper):
 // the body's rest x axis made perpendicular to the tangent. Retail takes body in eax and out in
 // ecx; the tangent-first parameter order is what gives that.
@@ -6209,16 +6245,20 @@ static __declspec(noinline) void ComputeSplineNormal(const ::checkerlib::vector_
 }
 __forceinline void ComputeSplineNormal(const vector_3_s009f_4660& t, const creature_body_instance_data_s009f_4660& body, vector_3_s009f_4660& out)
 { ComputeSplineNormal((const ::checkerlib::vector_3&)t, body, (::checkerlib::vector_3&)out); }
+// The same, expanded at the one call site retail's inliner took.
+__forceinline void ComputeSplineNormalExpanded(const vector_3_s009f_4660& t, const creature_body_instance_data_s009f_4660& body, vector_3_s009f_4660& out)
+{ ComputeSplineNormalInline((const ::checkerlib::vector_3&)t, body, (::checkerlib::vector_3&)out); }
 
 // Rest position of a body's joint relative to its own rest center frame.
-static inline vector_3_s009f_4660 JointRestPos(const creature_body_static_data_s009f_4660* sd, const vector_3_s009f_4660& jointR,
+static __forceinline vector_3_s009f_4660 JointRestPos(const creature_body_static_data_s009f_4660* sd, const vector_3_s009f_4660& jointR,
                                     const vector_3_s009f_4660& center)
 {
     return QuaternionVectorTransform(sd->rest_orientation_q, jointR) + center;
 }
 
 // Rest vector_s009f_4660 from body b's joint to its parent's joint, rotated into the creature frame.
-static inline vector_3_s009f_4660 SpineLinkVector(const creature_instance_data_s009f_4660& c, const vector_4_s009f_4660& rootRot,
+template <bool callRotate>
+static __forceinline vector_3_s009f_4660 SpineLinkVector(const creature_instance_data_s009f_4660& c, const vector_4_s009f_4660& rootRot,
                                        const creature_body_instance_data_s009f_4660* b)
 {
     const float scale = c.requested_scale;
@@ -6228,6 +6268,11 @@ static inline vector_3_s009f_4660 SpineLinkVector(const creature_instance_data_s
     r.x = scale * ps->local_joint_r__SCALABLE.x - scale * bs->parent_local_joint_r__SCALABLE.x;
     r.y = ps->local_joint_r__SCALABLE.y * scale - bs->parent_local_joint_r__SCALABLE.y * scale;
     r.z = ps->local_joint_r__SCALABLE.z * scale - bs->parent_local_joint_r__SCALABLE.z * scale;
+    if (callRotate)
+    {
+        cSPVector3 rotated = QuatRotateCall(QuaternionProduct(rootRot, ps->rest_orientation_q), r);
+        return *(const vector_3_s009f_4660*)&rotated;
+    }
     return QuaternionVectorTransform(QuaternionProduct(rootRot, ps->rest_orientation_q), r);
 }
 
@@ -6469,12 +6514,6 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
             case 0:
                 AddSerialSpineConstraints(&constraints, &body);
                 break;
-            case 1:
-                if (!AddSerialSpineConstraints(&constraints, &body))
-                    constraints.push_back(ik_constraint_s009f_4660(&body, &body.ik_particle, 0.0f,
-                                                        &body, &body.ik_particle, 0.0f, 0.0f, 0x80));
-                body.ik_num_active_children = 1;
-                break;
             case 2:
             case 3:
             {
@@ -6484,6 +6523,12 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
                     AddSerialSpineConstraints(&constraints, &body);
                 break;
             }
+            case 1:
+                if (!AddSerialSpineConstraints(&constraints, &body))
+                    constraints.push_back(ik_constraint_s009f_4660(&body, &body.ik_particle, 0.0f,
+                                                        &body, &body.ik_particle, 0.0f, 0.0f, 0x80));
+                body.ik_num_active_children = 1;
+                break;
             }
 
             if (body.ik_goals.TypeAndFlags & 0x10)
@@ -6631,7 +6676,7 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
         // First spine joint after b_j and its curve parameter.
         creature_body_instance_data_s009f_4660* bj = k.b_j;
         const float t0Accum = bj->ik_parent_length * invRestLength;
-        vector_3_s009f_4660 link0 = SpineLinkVector(c, rootRot, bj);
+        vector_3_s009f_4660 link0 = SpineLinkVector<false>(c, rootRot, bj);
         vector_3_s009f_4660 joint0 = bj->ik_particle_rest + link0;
         const float t0 = DotProduct(bj->ik_parent_r_rest, link0) / (bj->ik_parent_length * restLength);
 
@@ -6665,7 +6710,7 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
                 }
 
                 creature_body_instance_data_s009f_4660* next = b->parent;
-                vector_3_s009f_4660 link = SpineLinkVector(c, rootRot, b);
+                vector_3_s009f_4660 link = SpineLinkVector<false>(c, rootRot, b);
                 joint = b->ik_particle_rest + link;
                 float nextAccum = b->ik_parent_length * invRestLength + accum;
                 t = DotProduct(b->ik_parent_r_rest, link) / (b->ik_parent_length * restLength) + accum;
@@ -6697,7 +6742,17 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
 
         vector_3_s009f_4660 tangentJ;
         vector_3_s009f_4660 normalJ;
-        if (k.spine_count < g_splineMinCount)
+        if (k.spine_count >= g_splineMinCount)
+        {
+            bj = k.b_j;
+            k.spine_spline_j.coef0 = QuaternionVectorTransformInverse(bj->ik_orientation_rest, ta);
+            k.spine_spline_j.coef1 = QuaternionVectorTransformInverse(bj->ik_orientation_rest, tc);
+            tangentJ = NormalizeSafe(ta);
+            ComputeSplineNormalExpanded(tangentJ, *bj, normalJ);
+            (cSPVector3&)k.spine_spline_j.tangent = QuatRotateInverseCall(bj->ik_orientation_rest, tangentJ);
+            (cSPVector3&)k.spine_spline_j.normal = QuatRotateInverseCall(k.b_j->ik_orientation_rest, normalJ);
+        }
+        else
         {
             bj = k.b_j;
             if (bj->ik_end_spine_constraint == 0)
@@ -6705,18 +6760,9 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
             else
                 tangentJ = bj->ik_spine_spline_secant_tangent_rest;
             ComputeSplineNormal(tangentJ, *bj, normalJ);
-            k.spine_spline_j.tangent = QuaternionVectorTransformInverse(bj->ik_orientation_rest, tangentJ);
+            (cSPVector3&)k.spine_spline_j.tangent = QuatRotateInverseCall(bj->ik_orientation_rest, tangentJ);
+            (cSPVector3&)k.spine_spline_j.normal = QuatRotateInverseCall(k.b_j->ik_orientation_rest, normalJ);
         }
-        else
-        {
-            bj = k.b_j;
-            k.spine_spline_j.coef0 = QuaternionVectorTransformInverse(bj->ik_orientation_rest, ta);
-            k.spine_spline_j.coef1 = QuaternionVectorTransformInverse(bj->ik_orientation_rest, tc);
-            tangentJ = NormalizeSafe(ta);
-            ComputeSplineNormal(tangentJ, *bj, normalJ);
-            k.spine_spline_j.tangent = QuaternionVectorTransformInverse(bj->ik_orientation_rest, tangentJ);
-        }
-        k.spine_spline_j.normal = QuaternionVectorTransformInverse(k.b_j->ik_orientation_rest, normalJ);
 
         // b_i end.
         creature_body_instance_data_s009f_4660* bi = k.b_i;
@@ -6728,7 +6774,17 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
 
         vector_3_s009f_4660 tangentI;
         vector_3_s009f_4660 normalI;
-        if (k.spine_count < g_splineMinCount)
+        if (k.spine_count >= g_splineMinCount)
+        {
+            bi = k.b_i;
+            (cSPVector3&)k.spine_spline_i.coef0 = QuatRotateInverseCall(bi->ik_orientation_rest, tb);
+            (cSPVector3&)k.spine_spline_i.coef1 = QuatRotateInverseCall(bi->ik_orientation_rest, td);
+            tangentI = NormalizeSafe(tb);
+            ComputeSplineNormal(tangentI, *bi, normalI);
+            (cSPVector3&)k.spine_spline_i.tangent = QuatRotateInverseCall(k.b_i->ik_orientation_rest, tangentI);
+            (cSPVector3&)k.spine_spline_i.normal = QuatRotateInverseCall(k.b_i->ik_orientation_rest, normalI);
+        }
+        else
         {
             bi = k.b_i;
             if (bi->ik_own_spine_constraint == 0)
@@ -6736,18 +6792,9 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
             else
                 tangentI = bi->ik_spine_spline_secant_tangent_rest;
             ComputeSplineNormal(tangentI, *bi, normalI);
-            k.spine_spline_i.tangent = QuaternionVectorTransformInverse(bi->ik_orientation_rest, tangentI);
+            (cSPVector3&)k.spine_spline_i.tangent = QuatRotateInverseCall(bi->ik_orientation_rest, tangentI);
+            (cSPVector3&)k.spine_spline_i.normal = QuatRotateInverseCall(k.b_i->ik_orientation_rest, normalI);
         }
-        else
-        {
-            bi = k.b_i;
-            k.spine_spline_i.coef0 = QuaternionVectorTransformInverse(bi->ik_orientation_rest, tb);
-            k.spine_spline_i.coef1 = QuaternionVectorTransformInverse(bi->ik_orientation_rest, td);
-            tangentI = NormalizeSafe(tb);
-            ComputeSplineNormal(tangentI, *bi, normalI);
-            k.spine_spline_i.tangent = QuaternionVectorTransformInverse(k.b_i->ik_orientation_rest, tangentI);
-        }
-        k.spine_spline_i.normal = QuaternionVectorTransformInverse(k.b_i->ik_orientation_rest, normalI);
 
         if (k.spine_count < g_splineMinCount)
         {
@@ -6779,15 +6826,16 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
                 q.y = u * qj.y + qi.y * t;
                 q.z = u * qj.z + qi.z * t;
                 q.w = u * qj.w + qi.w * t;
-                vector_4_s009f_4660 qn = Normalize(q, 0);
+                ::checkerlib::vector_4 normalized = ::checkerlib::Normalize(*(const ::checkerlib::vector_4*)&q, 0);
+                const vector_4_s009f_4660& qn = *(const vector_4_s009f_4660*)&normalized;
 
                 vector_3_s009f_4660 offset = joint - pos;
                 b->ik_in_spine = true;
                 b->ik_spine_pos = pos;
-                b->ik_spine_local_pos = QuaternionVectorTransformInverse(qn, offset);
+                (cSPVector3&)b->ik_spine_local_pos = QuatRotateInverseCall(qn, offset);
                 b->ik_spine_local_rot = QuaternionProduct(QuaternionConjugate(qn), b->ik_orientation_rest);
 
-                vector_3_s009f_4660 link = SpineLinkVector(c, rootRot, b);
+                vector_3_s009f_4660 link = SpineLinkVector<true>(c, rootRot, b);
                 joint = b->ik_particle_rest + link;
                 t = DotProduct(b->ik_parent_r_rest, link) / (b->ik_parent_length * restLength) + accum;
                 accum = b->ik_parent_length * invRestLength + accum;
@@ -6829,8 +6877,10 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
                                       bs->local_joint_r__SCALABLE.z * scale);
                 vector_3_s009f_4660 cc = make_v3(bs->rest_center__SCALABLE.x * scale, bs->rest_center__SCALABLE.y * scale,
                                       bs->rest_center__SCALABLE.z * scale);
-                vector_3_s009f_4660 rel = (cc + QuaternionVectorTransform(bs->rest_orientation_q, jr)) - rootPos;
-                vector_3_s009f_4660 goal = root->ik_particle_rest + QuaternionVectorTransform(rootRot, rel);
+                cSPVector3 jointRest = QuatRotateCall(bs->rest_orientation_q, jr);
+                vector_3_s009f_4660 rel = (cc + *(const vector_3_s009f_4660*)&jointRest) - rootPos;
+                cSPVector3 rotated = QuatRotateCall(rootRot, rel);
+                vector_3_s009f_4660 goal = root->ik_particle_rest + *(const vector_3_s009f_4660*)&rotated;
 
                 b->ik_in_spine = true;
                 b->ik_spine_pos = pos;
@@ -6870,7 +6920,7 @@ __declspec(noinline) void IKCreatureToGoals(creature_instance_data_s009f_4660& c
                 vector_4_s009f_4660 acc = step;
                 for (creature_body_instance_data_s009f_4660* b = k.b_j->parent; b != k.b_i->parent; b = b->parent)
                 {
-                    b->ik_spine_local_pos = QuaternionVectorTransformInverse(acc, b->ik_spine_local_pos);
+                    (cSPVector3&)b->ik_spine_local_pos = QuatRotateInverseCall(acc, b->ik_spine_local_pos);
                     b->ik_spine_local_rot = QuaternionProduct(QuaternionConjugate(acc), b->ik_spine_local_rot);
                     acc = QuaternionProduct(acc, step);
                 }
