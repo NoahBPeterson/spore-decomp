@@ -85,14 +85,18 @@ can run the same check locally (below) before you open the pull request.
    claim: within minutes the function is listed in
    [`claims.txt`](https://raw.githubusercontent.com/NoahBPeterson/spore-decomp/claims/claims.txt) and drops out of
    everybody else's `task.py --list`, and `task.py <address>` warns anyone who looks it up. A claim lasts while the
-   pull request is open; one with no update for 7 days is stale and shows again. **Before starting each function**
+   pull request is open. **A draft with no push for 6 hours is closed** (`tools/site/stale_drafts.py`, hourly; editing
+   the description is not a push), which releases its claims: push to the branch and reopen it when there is more. **Before starting each function**
    (every one in a batch, and each replacement), run `task.py <address>`: it checks claims live, including draft pull
    requests opened minutes ago, and says whose they are. If someone else has it, pick another function unless they
    agree to hand it over. A local queue or reservation is not a claim; only an open pull request is.
    **Put your matches together in one pull request**, not one pull request per function: every pull request is reviewed
    and merged by hand, so ten functions in one land much sooner than ten pull requests. One draft claims them all: list
    the addresses in its description on `claim:` lines (`claim: 0x00529690 0x005296c0`, one or more per line), and edit
-   the description when you add or drop one. About 10 to 50 functions, or a day's work, is a good size; stay under 300
+   the description when you add or drop one. **A named function counts only when the pull request changes its source
+   file or its note** (for one with no source yet: any file under `src/game` or `match`), so a draft with no commit
+   of work claims nothing; and **one person can hold at most a tenth of the open functions**, rounded up (their oldest
+   pull requests first). `claims.txt` lists what was left out, at its top (`tools/site/claims.py`). About 10 to 50 functions, or a day's work, is a good size; stay under 300
    changed files, where GitHub stops showing the diff. Each function is credited the same either way. Proven-equivalent
    functions and notes can go in the same pull request. Before marking it ready, take out any function that does not
    pass, so it does not hold up the rest; it can go in your next one.

@@ -27,7 +27,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-          sparse-checkout: tools/site/claims.py
+          # the script, and the files that say which functions are open and where their source is
+          sparse-checkout: |
+            /tools/site/claims.py
+            /match/manifest.txt
+            /match/clones.txt
+            /match/synth/*.manifest
+            manifest.txt
+            nonmatching.txt
+            partial.txt
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: List the functions in open pull requests
