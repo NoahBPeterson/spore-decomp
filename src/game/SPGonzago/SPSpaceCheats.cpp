@@ -49,7 +49,6 @@ extern "C" char g_1495c6c[];
 #include "EA/AutoRefCount.h"
 #include "SP/cSPGameDataUFO.h"
 using SP::cSPGameDataUFO;
-#include "cSPQuaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Messaging/Server.h"
 #include "eastl/map.h"
@@ -85,7 +84,7 @@ struct BasicString8;
 struct InstanceTypeGroupKey;
 InstanceTypeGroupKey* GetValidatedSpeciesKey(InstanceTypeGroupKey* out, unsigned int instance, bool flora);  // 0x004da3d0
 BasicString8* StrSprintf(BasicString8* self, const char* fmt, ...);  // 0x00472fe0
-typedef cSPQuaternion Quaternion;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -970,7 +969,8 @@ struct tStarSearchCriteriaView {
     uint32_t mFlags;                                            // +0x08
     float mMinDistance;                                         // +0x0C
     float mMaxDistance;                                         // +0x10
-    int pad14[10];                                              // +0x14 (not a char array: no /GS cookie)
+    float mMaxTravelDistance;                                   // +0x14
+    uint32_t mNumJumps;                                         // +0x18
     tStarSearchCriteriaView();                                      // 0x00BA6880
     __forceinline void SetStarType(int type)
     {
@@ -3216,7 +3216,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         float amount = mpFormatParser->ParseFloat(opt[0]);
         const float kMinRelationship = -10.0f;
         const float kMaxRelationship = 10.0f;
-        amount = Min(Max(amount, kMinRelationship), kMaxRelationship);
+        amount = SseClamp(amount, kMinRelationship, kMaxRelationship);
         cStarRecordView* star = ActiveStarView()->mpStarRecord;
         if (star->GetTechLevel() != 5)
             return;
@@ -3262,8 +3262,9 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 species->MakeInventoryItem(item.AsPPTypeParam());
         } else if (strcmp(opt[0], "rare") == 0) {
             eastl::string name(opt[1]);
+            eastl::sim_string16 name16 = EA::ConvertToString16(name);
             ResourceKey key;
-            key.instanceID = IDFromName16(EA::ConvertToString16(name).c_str());
+            key.instanceID = IDFromName16(name16.c_str());
             key.typeID = 0;
             key.groupID = 0;
             SpaceTradingView()->CreateCommodityFromID(item.AsPPTypeParam(), key, true, 1.0f);
@@ -3465,8 +3466,10 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             }
             totalRares += rares;
             totalRepeats += repeats;
+            int* pTotals = totals.begin();
+            const int* pCompleted = completedAfter.begin();
             for (int i = 0; i < 8; i++)
-                totals[i] += completedAfter[i];
+                pTotals[i] += pCompleted[i];
         } while (--runs);
         EA::ArgScript::Output(mpFormatParser, "Found %.1f rares with %.1f repeats\n", totalRares * 0.01, totalRepeats * 0.01);
         EA::ArgScript::Output(mpFormatParser, "Collections completed: ");
@@ -3577,7 +3580,6 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         EA::ArgScript::Output(mpFormatParser, "Number of empires: %d\n", empireMap.size());
         EA::ArgScript::Output(mpFormatParser, "Number of uniques empire ids found: %d\n", starsPerEmpire.size());
         int minSize = 999999;
-        int maxSize = 0;
         unsigned int total = 0;
         eastl::rbtree_iterator_s0102_5840<uint32_t, uint32_t> rit;
         for (rit.mpNode = starsPerEmpire.begin_node(); rit.mpNode != starsPerEmpire.end_node(); ++rit) {
@@ -3588,8 +3590,6 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             if (size != 0 && size != 1) {
                 if (minSize > size)
                     minSize = size;
-                if (maxSize < size)
-                    maxSize = size;
             }
             total += size;
         }
@@ -3605,7 +3605,6 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             EA::ArgScript::Output(mpFormatParser, "%d empires with %d stars\n", hit.mpNode->second, hit.mpNode->first);
         for (hit.mpNode = histogram.begin_node(); hit.mpNode != histogram.end_node(); ++hit)
             EA::ArgScript::Output(mpFormatParser, "%d,%d\n", hit.mpNode->first, hit.mpNode->second);
-        (void)maxSize;
         (void)minSize;
         return;
     }
