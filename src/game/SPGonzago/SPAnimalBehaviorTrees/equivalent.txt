@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d86130@@YAXPAVCitizen@@PAX111PAUStateSit@@@Z  00d86130  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?SP_LOCATING_CALL_Tick@@YA_NPAUcCreature_s00d8_e8d0@@IIEIPAUTickStateLocate@@@Z  00d8ed40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
