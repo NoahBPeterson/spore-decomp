@@ -26,7 +26,10 @@
 typedef unsigned int uint;
 typedef unsigned char uint8;
 
+#include <string.h>
 #include <xmmintrin.h>
+
+#pragma intrinsic(memset)
 
 // ------------------------------------------------------------------ callees
 extern "C" {
@@ -169,7 +172,11 @@ struct SweepNode { char pad00[0x44]; uint mMaterial; char pad48[0xc]; int m54; i
     void m01202020(__m128* normal, int flags);   // 0x01202020
 };   // +0x44 .. +0x58
 
-struct SweepFrame { unsigned base; unsigned z[3]; };
+struct SweepFrame {
+    unsigned base;
+    unsigned z[3];
+    SweepFrame() { memset(this, 0, sizeof(*this)); }
+};
 
 struct SweepCtx2 {
     char        pad00[0x24];
@@ -183,21 +190,37 @@ struct SweepCtx2 {
     int Generate(struct SweepRay* ray, const struct SweepXf& xf);   // 0x01204d00
 };
 
-static __forceinline __m128 SweepSetX(__m128 v, __m128 s)
+// Four lanes of a row; a scalar is a row with the same value in every lane, as in rw::math::vpu.
+struct __declspec(align(16)) SweepRow {
+    __m128 m;
+    SweepRow() {}
+    explicit SweepRow(const __m128& v) : m(v) {}
+};
+template <int Lanes>
+static __forceinline SweepRow SweepShuffle(const SweepRow& a, const SweepRow& b)
 {
-    __m128 t = _mm_shuffle_ps(v, s, 0x05);
-    return _mm_shuffle_ps(t, v, 0xe2);
+    SweepRow result;
+    result.m = _mm_shuffle_ps(a.m, b.m, Lanes);
+    return result;
 }
-static __forceinline __m128 SweepSetY(__m128 v, __m128 s)
+// Write one lane of a row from lane 0 of another row; the other three stay.
+static __forceinline void SweepSetX(SweepRow& row, const SweepRow& from)
 {
-    __m128 t = _mm_shuffle_ps(v, s, 0x00);
-    return _mm_shuffle_ps(t, v, 0xe8);
+    row = SweepShuffle<0xe2>(SweepShuffle<0x05>(row, from), row);
 }
-static __forceinline __m128 SweepSetZ(__m128 v, __m128 s)
+static __forceinline void SweepSetY(SweepRow& row, const SweepRow& from)
 {
-    __m128 t = _mm_shuffle_ps(v, s, 0x0f);
-    return _mm_shuffle_ps(v, t, 0x24);
+    row = SweepShuffle<0xe8>(SweepShuffle<0x00>(row, from), row);
 }
+static __forceinline void SweepSetZ(SweepRow& row, const SweepRow& from)
+{
+    row = SweepShuffle<0x24>(row, SweepShuffle<0x0f>(row, from));
+}
+static __forceinline SweepRow operator*(const SweepRow& a, const SweepRow& b) { return SweepRow(_mm_mul_ps(a.m, b.m)); }
+static __forceinline SweepRow operator+(const SweepRow& a, const SweepRow& b) { return SweepRow(_mm_add_ps(a.m, b.m)); }
+static __forceinline SweepRow operator-(const SweepRow& a, const SweepRow& b) { return SweepRow(_mm_sub_ps(a.m, b.m)); }
+template <int Lane>
+static __forceinline SweepRow SweepSplat(const SweepRow& v) { return SweepRow(_mm_shuffle_ps(v.m, v.m, _MM_SHUFFLE(Lane, Lane, Lane, Lane))); }
 
 // The rigid inverse of m: the 3x3 part transposed, the translation negated through it.
 static __forceinline SweepXf SweepInvert(const SweepXf& m)
@@ -210,23 +233,14 @@ static __forceinline SweepXf SweepInvert(const SweepXf& m)
     inv.row[1] = _mm_shuffle_ps(_mm_shuffle_ps(r0, r1, 0x11), r2, 0x18);
     inv.row[2] = _mm_shuffle_ps(_mm_shuffle_ps(r0, r1, 0x22), r2, 0x28);
 
-    const __m128 r3 = m.row[3];
-    const __m128 tz = _mm_shuffle_ps(r3, r3, 0xaa);
-    const __m128 ty = _mm_shuffle_ps(r3, r3, 0x55);
-    const __m128 tx = _mm_shuffle_ps(r3, r3, 0x00);
-    const __m128 zero = _mm_setzero_ps();
-    const __m128 x = _mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(tx, _mm_shuffle_ps(r0, r0, 0x00)),
-                                                            _mm_mul_ps(ty, _mm_shuffle_ps(r0, r0, 0x55))),
-                                                 _mm_mul_ps(tz, _mm_shuffle_ps(r0, r0, 0xaa))));
-    inv.row[3] = SweepSetX(inv.row[3], x);
-    const __m128 y = _mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(tx, _mm_shuffle_ps(r1, r1, 0x00)),
-                                                            _mm_mul_ps(ty, _mm_shuffle_ps(r1, r1, 0x55))),
-                                                 _mm_mul_ps(tz, _mm_shuffle_ps(r1, r1, 0xaa))));
-    inv.row[3] = SweepSetY(inv.row[3], y);
-    const __m128 z = _mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(tx, _mm_shuffle_ps(r2, r2, 0x00)),
-                                                            _mm_mul_ps(ty, _mm_shuffle_ps(r2, r2, 0x55))),
-                                                 _mm_mul_ps(tz, _mm_shuffle_ps(r2, r2, 0xaa))));
-    inv.row[3] = SweepSetZ(inv.row[3], z);
+    const SweepRow& r3 = (const SweepRow&)m.row[3];
+    const SweepRow tz = SweepSplat<2>(r3);
+    const SweepRow ty = SweepSplat<1>(r3);
+    const SweepRow tx = SweepSplat<0>(r3);
+    const SweepRow zero(_mm_setzero_ps());
+    SweepSetX((SweepRow&)inv.row[3], zero - (tx * SweepSplat<0>((const SweepRow&)r0) + ty * SweepSplat<1>((const SweepRow&)r0) + tz * SweepSplat<2>((const SweepRow&)r0)));
+    SweepSetY((SweepRow&)inv.row[3], zero - (tx * SweepSplat<0>((const SweepRow&)r1) + ty * SweepSplat<1>((const SweepRow&)r1) + tz * SweepSplat<2>((const SweepRow&)r1)));
+    SweepSetZ((SweepRow&)inv.row[3], zero - (tx * SweepSplat<0>((const SweepRow&)r2) + ty * SweepSplat<1>((const SweepRow&)r2) + tz * SweepSplat<2>((const SweepRow&)r2)));
     return inv;
 }
 
@@ -262,10 +276,13 @@ int SweepCtx2::GeneratePre(int workArg, float* xfArg)
     for (;;) {
         result = work->mFrames < work->mFramesMax && work->mEmitted < work->mEmitMax;
         if (!result) break;
-        uint next;
-        if (sub->m012045a0(&next) == 0)
-            break;
-        const uint idx = next;
+        uint idx;
+        {
+            uint next;
+            if (sub->m012045a0(&next) == 0)
+                break;
+            idx = next;
+        }
         const uint* rec = mRecords + idx * 4;
         __m128 pts[3];
         pts[0] = *(const __m128*)(mVertices + rec[0] * 16);
@@ -291,7 +308,7 @@ int SweepCtx2::GeneratePre(int workArg, float* xfArg)
 
         const uint base = work->mPoolBase + work->mFrames * 0x60;
         work->mFrames = work->mFrames + 1;
-        SweepFrame frame = { 0 };
+        SweepFrame frame;
         frame.base = base;
         SweepNode* node = (SweepNode*)FUN_01202260(&frame, &pts[0], &pts[1], &pts[2]);
         node->m54 = (int)rec[3];
@@ -329,6 +346,14 @@ struct SweepHit {
 
 struct SweepRayQuery {
     int  m01204380(uint* out);                                             // 0x01204380
+    __forceinline int Next(uint& index)
+    {
+        uint next;
+        if (m01204380(&next) == 0)
+            return 0;
+        index = next;
+        return 1;
+    }
     void m01204420(float maxDistance);                                     // 0x01204420
 };
 
@@ -394,7 +419,7 @@ int SweepCtx2::Generate(SweepRay* ray, const SweepXf& xf)
         result = ray->mHitCount < ray->mHitMax && ray->mFrames < ray->mFramesMax;
         if (!result) break;
         uint idx;
-        if (query->m01204380(&idx) == 0)
+        if (query->Next(idx) == 0)
             break;
         SweepHit* hit = &ray->mHits[ray->mHitCount];
         const uint* rec = mRecords + idx * 4;
@@ -407,7 +432,7 @@ int SweepCtx2::Generate(SweepRay* ray, const SweepXf& xf)
         ray->mHitCount = ray->mHitCount + 1;
         const uint base = ray->mPoolBase + ray->mFrames * 0x60;
         ray->mFrames = ray->mFrames + 1;
-        SweepFrame frame = { 0 };
+        SweepFrame frame;
         frame.base = base;
         SweepNode* node = (SweepNode*)FUN_01202260(&frame, &p0, &p1, &p2);
         node->m54 = (int)rec[3];
