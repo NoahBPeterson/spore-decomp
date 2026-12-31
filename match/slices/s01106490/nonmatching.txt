@@ -1,1 +1,0 @@
-01106490  1419  complete; stricter recheck (x87 fpcw 0x007F = 24-bit precision) shows /fp:fast regroups the additive chains: projA 1 ulp -> n0.x 78 ulp on 5/52 inputs; flags /O2 /MD /Gy /EHsc /TP /fp:strict; difftest WEAK (no mismatch, 400/400 valid, 99.9% cov, 771/772 insns); /fp:strict leaves the inlined helpers out of line so ours is 4217 vs the 2798-byte original

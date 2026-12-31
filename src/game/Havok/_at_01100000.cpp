@@ -518,6 +518,8 @@ struct __declspec(align(16)) hkVector4_s0110_6490 {
 class hkContactPoint_s0110_6490 { public:
     hkVector4_s0110_6490 m_position;
     hkVector4_s0110_6490 m_separatingNormal;   // w = distance
+    // component i of the normal, indexed from the start of the contact as retail does
+    __forceinline float& normalAt(int i) { return (&m_position.x)[4 + i]; }
 };
 static const float HK_REAL_EPSILON = 1.1920929e-07f;   // 0x014a5e90
 static __forceinline float dot3(const hkVector4_s0110_6490& a, const hkVector4_s0110_6490& b)
@@ -2214,269 +2216,274 @@ extern "C" void __cdecl hkAgent1nMachine_DestroyWalker(
     }
 }
 
+template <class T> __forceinline T hkMax2(T a, T b) { return a > b ? a : b; }
+
+static __forceinline float capsDot3(const hkVector4_s0110_6490& a, const hkVector4_s0110_6490& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static __forceinline void capsSetSub4(hkVector4_s0110_6490& v, const hkVector4_s0110_6490& a, const hkVector4_s0110_6490& b)
+{
+    v.x = a.x - b.x;
+    v.y = a.y - b.y;
+    v.z = a.z - b.z;
+    v.w = a.w - b.w;
+}
+static __forceinline void capsSetNeg4(hkVector4_s0110_6490& v)
+{
+    v.x = -v.x;
+    v.y = -v.y;
+    v.z = -v.z;
+    v.w = -v.w;
+}
+static __forceinline void capsCopy4(hkVector4_s0110_6490& v, const hkVector4_s0110_6490& a)
+{
+    float* const o = &v.x;
+    o[0] = a.x;
+    v.y = a.y;
+    o[2] = a.z;
+    o[3] = a.w;
+}
+static __forceinline void capsAddMul4(hkVector4_s0110_6490& v, const float& s, const hkVector4_s0110_6490& a)
+{
+    v.x += s * a.x;
+    v.y += s * a.y;
+    v.z += s * a.z;
+    v.w += s * a.w;
+}
+// Havok's scalar wrapper: copying it is a 4-byte move, not an x87 load and store
+struct hkSimdReal_s0110_6490
+{
+    float r;
+    __forceinline hkSimdReal_s0110_6490(const float& x) : r(x) {}
+    __forceinline operator float() const { return r; }
+};
+// hkVector4Util::calculatePerpendicularVector into the contact's normal: zero the smallest component, swap the others
+static __forceinline void setPerpendicularNormal(const hkVector4_s0110_6490& v, hkContactPoint_s0110_6490& contact)
+{
+    int smallest = 0, other1 = 1, other2 = 2;
+    float a0 = fabsf((&v.x)[0]);
+    const float a1 = fabsf((&v.x)[1]);
+    const float a2 = fabsf((&v.x)[2]);
+    if (a1 < a0) { other1 = 0; smallest = 1; a0 = a1; }
+    if (a2 < a0) { other2 = smallest; smallest = 2; }
+    contact.normalAt(smallest) = 0.0f;
+    contact.normalAt(3) = 0.0f;
+    contact.normalAt(other1) = (&v.x)[other2];
+    contact.normalAt(other2) = -(&v.x)[other1];
+}
+
 // @ 0x01106490
 extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_6490* capsA, float capsARadius, const hkVector4_s0110_6490* capsB, float capsBRadius, hkContactPoint_s0110_6490* pointsOut)
 {
     hkVector4_s0110_6490 dA;
-    hkFpu::setSub4(dA, capsA[1], capsA[0]);
+    capsSetSub4(dA, capsA[1], capsA[0]);
     hkVector4_s0110_6490 dB;
-    hkFpu::setSub4(dB, capsB[1], capsB[0]);
+    capsSetSub4(dB, capsB[1], capsB[0]);
 
     // orient segment A along B
-    float dAdBExact = dot3(dB, dA);
-    float dAdB = dAdBExact;
+    float dAdB = capsDot3(dB, dA);
     hkVector4_s0110_6490 segA[2];
-    if (dAdBExact < 0.0f) {
+    if (dAdB < 0.0f)
+    {
         dAdB = -dAdB;
-        segA[0] = capsA[1];
-        dA.x = -dA.x;
-        dA.y = -dA.y;
-        dA.z = -dA.z;
-        dA.w = -dA.w;
-        segA[1] = capsA[0];
-    } else {
-        segA[0] = capsA[0];
-        segA[1] = capsA[1];
+        capsCopy4(segA[0], capsA[1]);
+        capsSetNeg4(dA);
+        capsCopy4(segA[1], capsA[0]);
+    }
+    else
+    {
+        capsCopy4(segA[0], capsA[0]);
+        capsCopy4(segA[1], capsA[1]);
     }
 
-    // --- closest points between the segments (hkLineSegmentUtil::closestLineSegLineSeg) ---------
-    float dx, dy, dz;
-    dx = capsB[0].x - segA[0].x;
-    dy = capsB[0].y - segA[0].y;
-    dz = capsB[0].z - segA[0].z;
-    float projA = dx * dA.x + dz * dA.z + dy * dA.y;
-    float projB = dx * dB.x + dz * dB.z + dy * dB.y;
-    float dA2 = dot3(dA, dA);
-    float dB2Exact = dot3(dB, dB);
-    float dB2 = dB2Exact;
-    float dA2dB2 = dB2Exact * dA2;
-    float dAdB2 = dAdB * dAdB;
-    float det = fabs(dA2dB2 - dAdB2);
-    float numExact = dB2 * projA - projB * dAdB;
-    float num = numExact;
+    hkVector4_s0110_6490 r;
+    capsSetSub4(r, capsB[0], segA[0]);
+    const float projA = capsDot3(r, dA);
+    const float projB = capsDot3(r, dB);
+    const float dA2 = capsDot3(dA, dA);
+    const float dB2 = capsDot3(dB, dB);
+    const float product = dB2 * dA2;
+    const float dotSquared = dAdB * dAdB;
+    const float det = fabsf(product - dotSquared);
+    float num = dB2 * projA - projB * dAdB;
 
     int flags;
     float t;
-    if (det * det <= numExact * det) {
+    float u;
+    if (num * det >= det * det)
+    {
         t = 1.0f;
         flags = 1;
-    } else if (num <= 0.0f) {
+    }
+    else if (num <= 0.0f)
+    {
         t = 0.0f;
         flags = 2;
-    } else if ((fabs(dA2dB2) + dAdB2) * 9.5367432e-07f < det) {
+    }
+    else if ((fabsf(product) + dotSquared) * (1.1920929e-07f * 8.0f) < det)
+    {
         t = num / det;
         flags = 0;
-    } else {
+    }
+    else
+    {
         t = 1.0f;
         flags = 1;
     }
 
-    float uExact = dAdB * t - projB;
-    float u = uExact;
-    bool uClamped = true;
-    if (uExact >= dB2) {
-        u = 1.0f;
-        flags = 4;
-    } else if (u <= 0.0f) {
-        u = 0.0f;
-        flags = 8;
-    } else {
-        u = u / dB2;
-        uClamped = false;
-    }
-    if (uClamped) {
-        float tExact = u * dAdB + projA;
-        float tr = tExact;
-        if (tExact <= 0.0f) {
+    u = t * dAdB - projB;
+    do
+    {
+        if (u >= dB2)
+        {
+            u = 1.0f;
+            flags = 4;
+        }
+        else if (u <= 0.0f)
+        {
+            u = 0.0f;
+            flags = 8;
+        }
+        else
+        {
+            u = u / dB2;
+            break;
+        }
+        num = u * dAdB + projA;
+        if (num <= 0.0f)
+        {
             t = 0.0f;
             flags |= 2;
-        } else if (tr >= dA2) {
+        }
+        else if (num >= dA2)
+        {
             t = 1.0f;
             flags |= 1;
-        } else {
-            t = tr / dA2;
         }
-    }
+        else
+        {
+            t = num / dA2;
+        }
+    } while (false);
 
-    hkVector4_s0110_6490 closestA;
-    closestA.x = dA.x * t + segA[0].x;
-    closestA.y = dA.y * t + segA[0].y;
-    closestA.z = dA.z * t + segA[0].z;
-    closestA.w = dA.w * t + segA[0].w;
-    hkVector4_s0110_6490 closestB;
-    closestB.x = dB.x * u + capsB[0].x;
-    closestB.y = dB.y * u + capsB[0].y;
-    closestB.z = dB.z * u + capsB[0].z;
-    closestB.w = dB.w * u + capsB[0].w;
-    float diffX = closestA.x - closestB.x;
-    hkVector4_s0110_6490 diff;
-    diff.y = closestA.y - closestB.y;
-    diff.z = closestA.z - closestB.z;
-    diff.w = closestA.w - closestB.w;
-
-    // --- point 0 ---------------------------------------------------------------------------------
-    float radiusSum = capsARadius + capsBRadius;
-    float maxDist = radiusSum + pointsOut[0].m_separatingNormal.w;
-    if (maxDist < HK_REAL_EPSILON)
-        maxDist = HK_REAL_EPSILON;
-    hkVector4_s0110_6490& n0 = pointsOut[0].m_separatingNormal;
-    n0.y = diff.y;
-    n0.w = diff.w;
-    float dist2Exact = diffX * diffX + diff.z * diff.z + diff.y * diff.y;
-    float dist2 = dist2Exact;
-    n0.z = diff.z;
-    if (!(dist2Exact < maxDist * maxDist)) {
-        // separated: only the plane
-        float inv = 1.0f / sqrt(dist2);
-        n0.x = diffX;
-        n0.x = inv * n0.x;
-        n0.y = inv * n0.y;
-        n0.z = inv * n0.z;
-        n0.w = inv * n0.w;
-        n0.w = inv * dist2 - radiusSum;
-        return;
-    }
-    n0.x = diffX;
-    float dist;
-    if (dist2 < HK_REAL_EPSILON) {
-        // the segments intersect: any normal perpendicular to A
-        dist = 0.0f;
-        int i0 = 0, i1 = 1, i2 = 2;
-        float ax = fabsf(dA.x);
-        float ay = fabsf(dA.y);
-        float az = fabsf(dA.z);
-        float m = ax;
-        if (ay < ax) {
-            i1 = 0;
-            m = ay;
-            i0 = 1;
-        }
-        if (az < m) {
-            i2 = i0;
-            i0 = 2;
-        }
-        float* dAv = &dA.x;
-        float* nv = &n0.x;
-        float v = -dAv[i1];
-        nv[i0] = 0.0f;
-        n0.w = 0.0f;
-        nv[i1] = dAv[i2];
-        nv[i2] = v;
-        normalize3(n0);
-    } else {
-        float invExact = 1.0f / sqrt(dist2);
-        float inv = invExact;
-        dist = invExact * dist2;
-        n0.x = inv * n0.x;
-        n0.y = inv * n0.y;
-        n0.z = inv * n0.z;
-        n0.w = inv * n0.w;
-    }
     {
-        hkVector4_s0110_6490& p0 = pointsOut[0].m_position;
-        float s = capsBRadius - dist;
-        p0 = closestA;
-        p0.x = s * n0.x + closestA.x;
-        p0.y = s * n0.y + closestA.y;
-        p0.z = s * n0.z + closestA.z;
-        p0.w = s * n0.w + closestA.w;
-        n0.w = dist - radiusSum;
-    }
+        hkVector4_s0110_6490 closestA;
+        capsCopy4(closestA, segA[0]);
+        capsAddMul4(closestA, t, dA);
+        hkVector4_s0110_6490 closestB;
+        capsCopy4(closestB, capsB[0]);
+        capsAddMul4(closestB, u, dB);
+        hkVector4_s0110_6490 diff;
+        capsSetSub4(diff, closestA, closestB);
 
-    // --- end-point contacts (skipped when the segments are close to parallel) -------------------
-    if (dA2dB2 * 0.2f < det)
-        return;
-
-    float invDet = 1.0f / dA2dB2;
-    hkVector4_s0110_6490 p = segA[0];
-    hkVector4_s0110_6490 q = capsB[0];
-    float qx = q.x;
-    float kA = dB2 * invDet;
-    float kB = invDet * dA2;
-    int mask = 10;
-    hkContactPoint_s0110_6490* out = pointsOut + 1;
-    for (int i = 0;; ++i, ++out) {
-        if ((mask & flags) == 0) {
-            // a, b: projections of the end-point pair (unrounded); the second pair's are
-            // (dA2 - a) - dAdB and (dB2 - b) - dAdB
-            float a = i ? (dA2 - projA) - dAdB : projA;
-            float b = i ? (dB2 + projB) - dAdB : -projB;
-            bool emit = true;
-            bool moveP = false;
-            bool moveQ = false;
-            if (b > 0.0f) {
-                if (b > dB2) {
-                    emit = false;
-                } else if (a > 0.0f && a > dA2) {
-                    emit = false;
-                } else if (a > 0.0f && a * a * kA < b * b * kB) {
-                    moveP = true;
-                } else {
-                    moveQ = true;
-                }
-            } else if (a > 0.0f) {
-                if (a > dA2)
-                    emit = false;
-                else
-                    moveP = true;
-            }
-            if (emit) {
-                if (moveQ) {
-                    float s = b * kB;
-                    qx = dB.x * s + qx;
-                    q.y = dB.y * s + q.y;
-                    q.z = dB.z * s + q.z;
-                    q.w = dB.w * s + q.w;
-                } else if (moveP) {
-                    float s = a * kA;
-                    p.x = dA.x * s + p.x;
-                    p.y = dA.y * s + p.y;
-                    p.z = dA.z * s + p.z;
-                    p.w = dA.w * s + p.w;
-                }
+        const hkSimdReal_s0110_6490 radiusSum = capsARadius + capsBRadius;
+        const hkSimdReal_s0110_6490 radii = radiusSum;
+        const float maxDist = hkMax2(HK_REAL_EPSILON, radii + pointsOut->m_separatingNormal.w);
+        const float dist2 = capsDot3(diff, diff);
+        if (dist2 < maxDist * maxDist)
+        {
+            capsCopy4(pointsOut->m_separatingNormal, diff);
+            float dist;
+            hkVector4_s0110_6490& normal = pointsOut->m_separatingNormal;
+            if (dist2 < HK_REAL_EPSILON)
             {
-                float rs = radiusSum;
-                hkVector4_s0110_6490 pq;
-                pq.x = p.x - qx;
-                pq.y = p.y - q.y;
-                pq.z = p.z - q.z;
-                pq.w = p.w - q.w;
-                float maxD = rs + out->m_separatingNormal.w;
-                float d2Exact = pq.z * pq.z + pq.y * pq.y + pq.x * pq.x;
-                float d2 = d2Exact;
-                if (d2Exact < maxD * maxD) {
-                    float len = sqrt(d2);
-                    hkVector4_s0110_6490& n = out->m_separatingNormal;
-                    n = pq;
-                    if (d2 > HK_REAL_EPSILON)
-                        normalize3(n);
-                    else
-                        n = pointsOut[0].m_separatingNormal;
-                    float s = capsBRadius - len;
-                    out->m_position = p;
-                    out->m_position.x = s * n.x + p.x;
-                    out->m_position.y = s * n.y + p.y;
-                    out->m_position.z = s * n.z + p.z;
-                    out->m_position.w = s * n.w + p.w;
-                    n.w = len - rs;
-                }
+                dist = 0.0f;
+                setPerpendicularNormal(dA, *pointsOut);
+                hkFpu::normalize3(normal);
             }
+            else
+            {
+                const float inv = 1.0f / sqrtf(dist2);
+                dist = inv * dist2;
+                hkFpu::mul4(pointsOut->m_separatingNormal, inv);
+            }
+            capsCopy4(pointsOut->m_position, closestA);
+            capsAddMul4(pointsOut->m_position, capsBRadius - dist, pointsOut->m_separatingNormal);
+            pointsOut->m_separatingNormal.w = dist - radii;
+
+            // the end points matter only when the segments are nearly parallel
+            if (!(product * 0.2f < det))
+            {
+                const float invProduct = 1.0f / product;
+                hkVector4_s0110_6490 p = segA[0];
+                hkVector4_s0110_6490 q = capsB[0];
+                int i = 0;
+                int mask = 10;
+                hkContactPoint_s0110_6490* out = pointsOut + 1;
+                const float invA = dB2 * invProduct;
+                const float invB = invProduct * dA2;
+                float b = -projB;
+                float a = projA;
+                for (;;)
+                {
+                    do
+                    {
+                        if (mask & flags)
+                            break;
+                        if (b > 0.0f)
+                        {
+                            if (b > dB2)
+                                break;
+                            if (a > 0.0f)
+                            {
+                                if (a > dA2)
+                                    break;
+                                if (b * b * invB > a * a * invA)
+                                    capsAddMul4(p, a * invA, dA);
+                                else
+                                    capsAddMul4(q, b * invB, dB);
+                            }
+                            else
+                            {
+                                capsAddMul4(q, b * invB, dB);
+                            }
+                        }
+                        else if (a > 0.0f)
+                        {
+                            if (a > dA2)
+                                break;
+                            capsAddMul4(p, a * invA, dA);
+                        }
+                        hkVector4_s0110_6490 diff;
+                        diff.x = p.x - q.x; diff.y = p.y - q.y; diff.z = p.z - q.z; diff.w = p.w - q.w;
+                        const hkSimdReal_s0110_6490 radii = radiusSum;
+                        const float maxDist = radii + out->m_separatingNormal.w;
+                        const float dist2 = capsDot3(diff, diff);
+                        if (dist2 < maxDist * maxDist)
+                        {
+                            const float dist = sqrtf(dist2);
+                            capsCopy4(out->m_separatingNormal, diff);
+                            if (dist2 > HK_REAL_EPSILON)
+                                hkFpu::normalize3(out->m_separatingNormal);
+                            else
+                                capsCopy4(out->m_separatingNormal, pointsOut[0].m_separatingNormal);
+                            capsCopy4(out->m_position, p);
+                            capsAddMul4(out->m_position, capsBRadius - dist, out->m_separatingNormal);
+                            out->m_separatingNormal.w = dist - radii;
+                        }
+                    } while (false);
+                    if (i == 1)
+                        break;
+                    capsCopy4(p, segA[1]);
+                    capsCopy4(q, capsB[1]);
+                    b = dB2 - b - dAdB;
+                    a = dA2 - a - dAdB;
+                    capsSetNeg4(dA);
+                    capsSetNeg4(dB);
+                    out++;
+                    i++;
+                    mask = 5;
+                }
             }
         }
-        if (i == 1)
-            return;
-        p = segA[1];
-        q = capsB[1];
-        qx = q.x;
-        dA.x = -dA.x;
-        dA.y = -dA.y;
-        dA.z = -dA.z;
-        dA.w = -dA.w;
-        mask = 5;
-        dB.x = -dB.x;
-        dB.y = -dB.y;
-        dB.z = -dB.z;
-        dB.w = -dB.w;
+        else
+        {
+            const float inv = 1.0f / sqrtf(dist2);
+            capsCopy4(pointsOut->m_separatingNormal, diff);
+            hkFpu::mul4(pointsOut->m_separatingNormal, inv);
+            pointsOut->m_separatingNormal.w = inv * dist2 - radii;
+        }
     }
 }
 
