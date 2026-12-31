@@ -2268,48 +2268,59 @@ void Swarm::FUN_00dd9a10(Boid* b)
     Start3dSoundByName(0x44f21a5d, (unsigned int)b->mD0, b->mPos.x, b->mPos.y, b->mPos.z);
 }
 
+// v / |v|, the squares added in x, y, z order.
+static __forceinline Vector3 UnitVectorXYZ(const Vector3& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    float lengthSquared = x * x;
+    lengthSquared += y * y;
+    lengthSquared += z * z;
+    float inverse = 1.0f / sqrtf(lengthSquared + 1e-8f);
+    Vector3 r; r.x = x * inverse; r.y = y * inverse; r.z = z * inverse;
+    return r;
+}
+static __forceinline Vector3 TimesVector(const Vector3& v, float s)
+{
+    Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s;
+    return r;
+}
+static __forceinline void StoreVector(Vec3& out, const Vector3& v)
+{
+    out.x = v.x; out.y = v.y; out.z = v.z;
+}
+static __forceinline void NormalizeXZY(Vector3& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    float inverse = 1.0f / sqrtf(x * x + z * z + y * y + 1e-8f);
+    v.x = x * inverse; v.y = y * inverse; v.z = z * inverse;
+}
 // @ 0x00dd9c10
 bool Swarm::FUN_00dd9c10(Boid* b, int unused)
 {
-    b->mV24.x = g_v0b0c.x;
-    b->mV24.y = g_v0b0c.y;
-    b->mV24.z = g_v0b0c.z;
+    (Vector3&)b->mV24 = g_v0b0c;
 
-    float px = b->mPos.x, py = b->mPos.y, pz = b->mPos.z;
-    float inv1 = 1.0f / sqrtf((px * px + py * py) + pz * pz + 1e-08f);
-    float ux = px * inv1;
-    float uy = py * inv1;
-    float uz = pz * inv1;
-
-    float ax = b->mV30.x, ay = b->mV30.y, az = b->mV30.z;
-    float inv2 = 1.0f / sqrtf((ax * ax + ay * ay) + az * az + 1e-08f);
-    float wx = ax * inv2;
-    float wy = ay * inv2;
-    float wz = az * inv2;
-
-    float cross = wy * ux - uy * wx;
-    float dot = (wx * ux + wy * uy) + wz * uz;
-    if (dot > 1.0f) dot = 1.0f;
-    if (dot < -1.0f) dot = -1.0f;
+    const Vector3 direction = UnitVectorXYZ((const Vector3&)b->mPos);
+    float cross;
+    float dot;
+    {
+        const Vector3 heading = UnitVectorXYZ((const Vector3&)b->mV30);
+        cross = heading.y * direction.x - direction.y * heading.x;
+        dot = SseClamp(heading.x * direction.x + heading.y * direction.y + heading.z * direction.z, -1.0f, 1.0f);
+    }
     float ang = (float)acos(dot);
     if (cross < 0.0f) {
         ang = -ang;
     }
 
-    float t = 1.0f - ang / b->mA4;
-    float blend = (b->mA0 - b->m9C) * t + b->m9C;
-    b->mPos.x = ux * blend;
-    b->mPos.y = uy * blend;
-    b->mPos.z = uz * blend;
+    const float t = 1.0f - ang / b->mA4;
+    StoreVector(b->mPos, TimesVector(direction, (b->mA0 - b->m9C) * t + b->m9C));
 
-    float e = b->mA4 * 0.5f;
-    e = (ang - e) / e;
+    const float half = b->mA4 * 0.5f;
+    float e = (ang - half) / half;
     if (e > 0.99f) {
         e = 0.99f;
     } else if (e < -1.0f) {
-        b->mV18.x = g_v0b0c.x;
-        b->mV18.y = g_v0b0c.y;
-        b->mV18.z = g_v0b0c.z;
+        (Vector3&)b->mV18 = g_v0b0c;
         return false;
     }
     float s = 1.0f - fabsf(e);
@@ -2320,27 +2331,19 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
         s = -0.1f;
     }
 
-    float c1 = uz * g_v0ba4.y - uy * g_v0ba4.z;
-    float c2 = uy * g_v0ba4.x - ux * g_v0ba4.y;
-    float c3 = ux * g_v0ba4.z - uz * g_v0ba4.x;
-    float inv3 = 1.0f / sqrtf((c1 * c1 + c2 * c2) + c3 * c3 + 1e-08f);
-    float r1 = c1 * inv3;
-    float r2 = c2 * inv3;
-    float r3 = c3 * inv3;
+    Vector3 side;
+    CrossProductTo(side, g_v0ba4, direction);
+    NormalizeXZY(side);
     if (cross < 0.0f) {
-        r1 = -r1;
-        r2 = -r2;
-        r3 = -r3;
+        side.x = -side.x;
+        side.y = -side.y;
+        side.z = -side.z;
     }
-    Vec3 axisDir(r1, r3, r2);
-    b->mV18.x = (r1 * g_15a2cec) * s;
-    b->mV18.y = (r3 * g_15a2cec) * s;
-    b->mV18.z = (r2 * g_15a2cec) * s;
+    StoreVector(b->mV18, TimesVector(TimesVector(side, g_15a2cec), s));
 
     // retail passes the normalised (unscaled) direction; the quaternion goes straight into the first slot
-    Vec4 out;
-    Vec4* q = (Vec4*)FUN_00dd91b0((Quat*)&out, (const Vector3&)axisDir, g_v0ba4);
-    b->mM48[0] = *q;
+    __declspec(align(16)) Quat rotation;
+    b->mM48[0] = *(Vec4*)FUN_00dd91b0(&rotation, side, g_v0ba4);
 
     if (gUFOScaleInterval > t) {
         b->m98 = t / gUFOScaleInterval;
