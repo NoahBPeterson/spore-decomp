@@ -1,1 +1,1 @@
-009abe90 2 regalloc: baked animation manager, size exact, c2force-equivalent (one register directive): retail keeps this in ebx and the baked animation in ebp, ours the reverse
+009abe90 2 regalloc: size exact, c2force-equivalent (one register directive): retail keeps this in ebx and the baked animation in ebp, ours the reverse
