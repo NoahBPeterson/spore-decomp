@@ -22,8 +22,73 @@
       },
       {
         "decl": "virtual void slot_15()",
-        "replace": "virtual void SetIsSaved()",
+        "replace": "virtual void SetIsSaved() = 0",
         "evidence": "see PFIndexModifiable"
+      },
+      {
+        "decl": "virtual bool IsModifiable() const",
+        "replace": "virtual bool IsModifiable() const = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual bool IsEmpty() const",
+        "replace": "virtual bool IsEmpty() const = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual unsigned int GetSize() const",
+        "replace": "virtual unsigned int GetSize() const = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual bool Clear()",
+        "replace": "virtual bool Clear() = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual unsigned int GetKeyList(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *, EA::ResourceMan::KeyFilter *) const",
+        "replace": "virtual unsigned int GetKeyList(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *, EA::ResourceMan::KeyFilter *) const = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual unsigned int GetKeysSortedByPosition(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *) const",
+        "replace": "virtual unsigned int GetKeysSortedByPosition(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *) const = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual EA::ResourceMan::PFRecordInfo * FindRecord(EA::ResourceMan::Key const &)",
+        "replace": "virtual EA::ResourceMan::PFRecordInfo * FindRecord(EA::ResourceMan::Key const &) = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual void AddRecord(EA::ResourceMan::Key const &, EA::ResourceMan::PFRecordInfo const &)",
+        "replace": "virtual void AddRecord(EA::ResourceMan::Key const &, EA::ResourceMan::PFRecordInfo const &) = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual bool DeleteRecord(EA::ResourceMan::Key const &, EA::ResourceMan::PFRecordInfo &)",
+        "replace": "virtual bool DeleteRecord(EA::ResourceMan::Key const &, EA::ResourceMan::PFRecordInfo &) = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual bool ReadFromMemory(void const *, unsigned int, unsigned int, bool)",
+        "replace": "virtual bool ReadFromMemory(void const *, unsigned int, unsigned int, bool) = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual bool WriteToMemory(void *&, unsigned int &, unsigned int, bool)",
+        "replace": "virtual bool WriteToMemory(void *&, unsigned int &, unsigned int, bool) = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual bool Validate(unsigned int, unsigned int) const",
+        "replace": "virtual bool Validate(unsigned int, unsigned int) const = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+      },
+      {
+        "decl": "virtual bool ValidateFreeSpace(unsigned int, unsigned int) const",
+        "replace": "virtual bool ValidateFreeSpace(unsigned int, unsigned int) const = 0",
+        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
       }
     ]
   }

@@ -20,7 +20,7 @@ namespace EA {
 namespace ResourceMan {
 
 // dev size 0x30 -> retail size 0x4c (override)
-// evidence: override applied: retail embeds a 0x20-byte pool allocator at +0x8 before the hash_map (mItemsMap at +0x28; FUN_008db730 calls FUN_00925f30(this+8, 0x80, 0x20) and sets mAllocator.mpCoreAllocator = &this->mPoolAllocator); byte-exact CreateIndex allocates 0x4c (leafsizes.py)
+// evidence: override applied: 0x006bc130 allocates 0x4c for the v2 index. 0x006bf370 builds a 0x20 fixed pool at +0x08 and a 0x24 table at +0x28 with its policy at +0x38 and allocator at +0x44.
 // evidence: declaration virtual unsigned int GetAllocatedBytes() const -> virtual unsigned __int64 GetAllocatedBytes() const: retail 0x6beb00 (vtable slot 5) walks the record nodes summing [node+0x18] into edx:eax (add eax,ebx / adc edx,0) and returns the 64-bit sum; the dev PDB declares unsigned int
 // evidence: declaration virtual unsigned int GetFarthestFileExtent() const -> virtual unsigned __int64 GetFarthestFileExtent() const: retail 0x6bea90 (vtable slot 6) keeps the 64-bit maximum of ([node+0x10]:[node+0x14]) + [node+0x18] in edx:eax (add/adc/cmp/ja/jb) and returns it; the dev PDB declares unsigned int
 // evidence: declaration virtual void slot_15() -> virtual void SetIsSaved(): retail-only virtual 0x6bed90: walks every record node of the hash map and stores 1 at [node+0x22]; the name is the slice's (s006bde30), semantics unverified
@@ -61,8 +61,40 @@ class PFIndexModifiable : public EA::ResourceMan::PFIndex /* +0x0 */ {
 
  public:  // data (retail offsets)
   EA::Allocator::ICoreAllocator* mpAllocator;                  // 0x004 relaid
-  unsigned char mPoolAllocator[32];                            // 0x008 relaid
-  eastl::hash_map<EA::ResourceMan::Key,EA::ResourceMan::PFRecordInfo,EA::ResourceMan::KeyHash,eastl::equal_to<EA::ResourceMan::Key>,EA::Allocator::EASTLCoreAllocator,0> mIndex; // 0x028 relaid
+  struct NodePool {
+    NodePool(EA::Allocator::ICoreAllocator*, unsigned int units, unsigned int nodeSize);
+    ~NodePool();
+    void* mpVtable;
+    EA::Allocator::ICoreAllocator* mpAllocator;
+    void* mpFreeList;
+    void* mpBlocks;
+    unsigned int mnAllocatedCount;
+    unsigned int mnNodeSize;
+    unsigned int mnBlockCapacity;
+    unsigned int mnFallbackCount;
+  } mPoolAllocator; // 0x008 relaid
+  struct RecordTable {
+    struct RehashPolicy {
+        float mfMaxLoadFactor;
+        float mfGrowthFactor;
+        unsigned int mnNextResize;
+        RehashPolicy();
+    };
+    struct PoolAllocator {
+        NodePool* mpPool;
+        unsigned int mnFlags;
+        PoolAllocator(NodePool* pool);
+    };
+    unsigned int mFunctors;
+    void** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    RehashPolicy mRehashPolicy;
+    PoolAllocator mAllocator;
+    RecordTable(NodePool* pool);
+    void reset();
+    void FreeBuckets();
+  } mIndex; // 0x028 relaid
 };
 #pragma pack(pop)
 // sizeof(PFIndexModifiable) expected 0x4c (unverified)

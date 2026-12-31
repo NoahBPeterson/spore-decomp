@@ -197,13 +197,14 @@ struct HoleTable {
     bool AllocateAt(uint64 start, uint64 size);                         // 0x6bff90
     void FUN_006bff10(HoleTable* other);                                 // 0x6bff10
 };
-struct RecordInfo {
-    uint64 mOffset;
-    u32    mSize;
-    u32    mnMemorySize;
-    u32    mnFlags;
+struct PFRecordInfoV2 {
+    uint64   mOffset;
+    u32      mSize;
+    u32      mnMemorySize;
+    uint16_t mnCompressionType;
+    bool     mbSaved;
 };
-struct RecordValue { u32 mKey[4]; RecordInfo mInfo; };
+struct RecordValue { EA::ResourceMan::Key mKey; PFRecordInfoV2 mInfo; };
 struct RecordNode {
     RecordValue mValue;
     RecordNode* mpNext;        // +0x28
@@ -240,7 +241,7 @@ struct RecordConstIterator : RecordIteratorBase {
     const RecordValue* operator->() const { return &mpNode->mValue; }
     RecordConstIterator& operator++() { Increment(); return *this; }
 };
-// eastl::hash_map<Key, RecordInfo>
+// eastl::hash_map<Key, PFRecordInfoV2>
 struct RecordMap {
     void*        mHashCode;
     RecordNode** mpBucketArray;
@@ -470,8 +471,8 @@ void HT::rehash(uint32 newBucketCount)
 // @ 0x006bea90
 unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() const
 {
-    HashNode** p = reinterpret_cast<HashNode**>(mIndex.mpBucketArray);
-    HashNode* node = *p;
+    RecordNode** p = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray);
+    RecordNode* node = *p;
     uint64 best = 0;
     if (node == 0) {
         ++p;
@@ -481,12 +482,12 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() con
     }
     const uint32 count = mIndex.mnBucketCount;
     _ReadWriteBarrier();
-    HashNode* const end = reinterpret_cast<HashNode**>(mIndex.mpBucketArray)[count];
+    RecordNode* const end = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray)[count];
     while (node != end) {
-        const uint64 v = *reinterpret_cast<const uint64*>(&node->startLo) + node->sizeLo;
+        const uint64 v = node->mValue.mInfo.mOffset + node->mValue.mInfo.mSize;
         if (best < v)
             best = v;
-        node = node->next;
+        node = node->mpNext;
         while (node == 0)
             node = *++p;
     }
@@ -496,8 +497,8 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() con
 // @ 0x006beb00
 unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetAllocatedBytes() const
 {
-    HashNode** bucket = reinterpret_cast<HashNode**>(mIndex.mpBucketArray);
-    HashNode* node = *bucket;
+    RecordNode** bucket = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray);
+    RecordNode* node = *bucket;
     uint64 sum = 0;
     if (node == 0) {
         ++bucket;
@@ -506,24 +507,15 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetAllocatedBytes() const
         node = *bucket;
     }
     _ReadWriteBarrier();
-    HashNode* end = reinterpret_cast<HashNode*>(mIndex.mpBucketArray[mIndex.mnBucketCount]);
+    RecordNode* end = reinterpret_cast<RecordNode*>(mIndex.mpBucketArray[mIndex.mnBucketCount]);
     while (node != end) {
-        sum += node->sizeLo;
-        node = node->next;
+        sum += node->mValue.mInfo.mSize;
+        node = node->mpNext;
         while (node == 0)
             node = *++bucket;
     }
     return sum;
 }
-
-// The index's hash map of records, as its insert functions see it.
-struct IndexRecordInfo {
-    uint64         mnPosition;              // +0x00
-    uint32         mnSize;                  // +0x08
-    uint32         mnMemorySize;            // +0x0c
-    unsigned short mnCompressionType;       // +0x10
-    bool           mbSaved;                 // +0x12
-};
 
 // The map's end, its last bucket read through a pointer as retail does.
 static __forceinline RecordIterator EndOf(const RecordMap& map)
@@ -547,16 +539,16 @@ bool EA::ResourceMan::PFIndexModifiable::WriteToMemory(void *& data, unsigned in
 
     RecordIterator it = records.begin();
     if (mIndex.mnElementCount != 0) {
-        type = it->mKey[1];
-        group = it->mKey[2];
+        type = it->mKey.mType;
+        group = it->mKey.mGroup;
         ++it;
     } else {
         constantType = false;
         constantGroup = false;
     }
     for (const RecordIterator end = EndOf(records); it != end; ++it) {
-        constantType = constantType && it->mKey[1] == type;
-        constantGroup = constantGroup && it->mKey[2] == group;
+        constantType = constantType && it->mKey.mType == type;
+        constantGroup = constantGroup && it->mKey.mGroup == group;
     }
 
     uint32 recordSize = 9 * sizeof(uint32);
@@ -588,16 +580,16 @@ bool EA::ResourceMan::PFIndexModifiable::WriteToMemory(void *& data, unsigned in
 
         for (RecordConstIterator record = records.begin(), end = EndOf(records); record != end; ++record) {
             if (!constantType)
-                words[index++] = record->mKey[1];
+                words[index++] = record->mKey.mType;
             if (!constantGroup)
-                words[index++] = record->mKey[2];
-            words[index++] = record->mKey[0];
+                words[index++] = record->mKey.mGroup;
+            words[index++] = record->mKey.mInstance;
             const uint64 offset = record->mInfo.mOffset;
             words[index++] = (uint32)offset;
             words[index++] = (uint32)(offset >> 32);
             words[index++] = record->mInfo.mSize;
             words[index++] = record->mInfo.mnMemorySize;
-            const IndexRecordInfo& info = (const IndexRecordInfo&)record->mInfo;
+            const PFRecordInfoV2& info = record->mInfo;
             words[index++] = info.mnCompressionType | ((info.mbSaved || allSaved) ? 0x10000 : 0);
         }
         return true;
@@ -608,8 +600,8 @@ bool EA::ResourceMan::PFIndexModifiable::WriteToMemory(void *& data, unsigned in
 // @ 0x006bed90
 void EA::ResourceMan::PFIndexModifiable::SetIsSaved()
 {
-    uint32* p = ((uint32 *)mIndex.mpBucketArray);
-    uint32 node = *p;
+    RecordNode** p = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray);
+    RecordNode* node = *p;
     if (node == 0) {
         ++p;
         while (*p == 0) {
@@ -619,16 +611,16 @@ void EA::ResourceMan::PFIndexModifiable::SetIsSaved()
     }
     uint32 count = mIndex.mnBucketCount;
     _ReadWriteBarrier();
-    uint32 end = ((uint32 *)mIndex.mpBucketArray)[count];
+    RecordNode* end = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray)[count];
     if (node != end) {
         do {
-            *(uint8*)(node + 0x22) = 1;
-            node = *(uint32*)(node + 0x28);
+            node->mValue.mInfo.mbSaved = true;
+            node = node->mpNext;
             while (node == 0) {
                 ++p;
                 node = *p;
             }
-        } while (node != ((uint32 *)mIndex.mpBucketArray)[mIndex.mnBucketCount]);
+        } while (node != reinterpret_cast<RecordNode**>(mIndex.mpBucketArray)[mIndex.mnBucketCount]);
     }
 }
 
@@ -738,8 +730,8 @@ void PFHoleTable::FUN_006bef70(uint32 a, uint32 b)
 
 struct IndexRecord {
     EA::ResourceMan::Key mKey;              // +0x00
-    IndexRecordInfo      mInfo;             // +0x10
-    __forceinline IndexRecord(const EA::ResourceMan::Key& key, const IndexRecordInfo& info) : mKey(key), mInfo(info) {}
+    PFRecordInfoV2       mInfo;             // +0x10
+    __forceinline IndexRecord(const EA::ResourceMan::Key& key, const PFRecordInfoV2& info) : mKey(key), mInfo(info) {}
 };
 struct IndexRecordNode {
     IndexRecord      mValue;                // +0x00
@@ -823,104 +815,91 @@ IndexInsertResult IndexRecordMap::DoInsertValue(const IndexRecord& value, Unique
 void FUN_006bf1e0(void*)
 {}
 
-struct NodePool_006bf370 {
-    char mData[0x20];
-    __forceinline NodePool_006bf370(EA::Allocator::ICoreAllocator* allocator, unsigned int units, unsigned int size)   // 0x00925f30
-    {
-        reinterpret_cast<EA::Trace::C25f30*>(this)->F((int)allocator, units, size);
-    }
-};
-struct RehashPolicy_006bf370 {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    unsigned int mnNextResize;
-    RehashPolicy_006bf370() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
-};
-struct PoolAllocator_006bf370 {
-    NodePool_006bf370* mpPool;
-    EA::Allocator::ICoreAllocator* mpCore;
-    PoolAllocator_006bf370(NodePool_006bf370* pool) : mpPool(pool), mpCore(0) {}
-};
-struct RecordMap_006bf370 {
-    int mnFunctors;                  // +0x00
-    void** mpBucketArray;            // +0x04
-    unsigned int mnBucketCount;      // +0x08
-    unsigned int mnElementCount;     // +0x0c
-    RehashPolicy_006bf370 mRehashPolicy;
-    PoolAllocator_006bf370 mAllocator;
-    RecordMap_006bf370(NodePool_006bf370* pool) : mnElementCount(0), mAllocator(pool) { reset(); }
-    void reset() { mnBucketCount = 1; mpBucketArray = eastl::gpEmptyBucketArray; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
-};
-struct IndexBase_006bf370 {
-    IndexBase_006bf370() {}
-    virtual ~IndexBase_006bf370();
-};
-struct Index_006bf370 : IndexBase_006bf370 {
-    EA::Allocator::ICoreAllocator* mpAllocator;   // +0x04
-    NodePool_006bf370 mPool;                // +0x08
-    RecordMap_006bf370 mRecords;            // +0x28
-    Index_006bf370(EA::Allocator::ICoreAllocator* allocator);
-    virtual ~Index_006bf370();
-};
-// @ 0x006bf370
-Index_006bf370::Index_006bf370(EA::Allocator::ICoreAllocator* allocator)
-    : mpAllocator(allocator), mPool(allocator, 0x80, 0x30), mRecords(&mPool)
+typedef char CheckNodePoolSize[sizeof(EA::ResourceMan::PFIndexModifiable::NodePool) == 0x20 ? 1 : -1];
+typedef char CheckRecordTableSize[sizeof(EA::ResourceMan::PFIndexModifiable::RecordTable) == 0x24 ? 1 : -1];
+typedef char CheckIndexSize[sizeof(EA::ResourceMan::PFIndexModifiable) == 0x4c ? 1 : -1];
+typedef char CheckRecordNodeSize[sizeof(RecordNode) == 0x30 ? 1 : -1];
+
+inline EA::Allocator::ZoneObject::ZoneObject() {}
+inline EA::ResourceMan::PFIndex::PFIndex() {}
+inline EA::ResourceMan::PFIndexModifiable::NodePool::NodePool(EA::Allocator::ICoreAllocator* allocator, unsigned int units, unsigned int nodeSize)
+{
+    reinterpret_cast<EA::Trace::C25f30*>(this)->F((int)allocator, units, nodeSize);
+}
+inline EA::ResourceMan::PFIndexModifiable::RecordTable::RehashPolicy::RehashPolicy()
+    : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0)
 {
 }
 
+inline EA::ResourceMan::PFIndexModifiable::RecordTable::PoolAllocator::PoolAllocator(NodePool* pool)
+    : mpPool(pool), mnFlags(0)
+{
+}
+
+inline void EA::ResourceMan::PFIndexModifiable::RecordTable::reset()
+{
+    mnBucketCount = 1;
+    mpBucketArray = eastl::gpEmptyBucketArray;
+    mnElementCount = 0;
+    mRehashPolicy.mnNextResize = 0;
+}
+inline EA::ResourceMan::PFIndexModifiable::RecordTable::RecordTable(NodePool* pool)
+    : mnElementCount(0), mAllocator(pool)
+{
+    reset();
+}
+
+// @ 0x006bf370
+EA::ResourceMan::PFIndexModifiable::PFIndexModifiable(EA::Allocator::ICoreAllocator* allocator)
+    : mpAllocator(allocator), mPoolAllocator(allocator, 0x80, sizeof(RecordNode)), mIndex(&mPoolAllocator)
+{
+}
+
+inline EA::Allocator::ZoneObject::~ZoneObject() {}
+inline EA::ResourceMan::PFIndex::~PFIndex() {}
 // @ 0x006bf430
-// Destructor of the v2 index (Index_006bf370 above): frees the record hash table at +0x28, then the node pool at +0x08.
-// Retail stores no vtable pointer here, so this is a novtable view of the object.
-struct il2c_vc0_s006bf430 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3(int, int);
-};
-struct WinProcPool { void Destroy(); };                             // 0x00925e60
-struct S0_006bf430 { virtual void v0(); char pad[4]; __forceinline ~S0_006bf430() {} };
-struct S1_006bf430 { char pad[4]; __forceinline ~S1_006bf430() { ((WinProcPool*)this)->Destroy(); } };
-struct __declspec(novtable) FUN_006bf430 : public S0_006bf430 { virtual void v0(); S1_006bf430 mPool; ~FUN_006bf430(); };
-struct il2c_m1_006bf430 {
-    __forceinline void f() {
-        int t1012;
-        int t1013;
-        int t1014;
-        int t5;
-        ((HT*)this)->DoFreeNodes((uint32*)(*(int*)((char*)this + 4)), (uint32)(*(int*)((char*)this + 8)));
-        t1012 = (int)(*(int*)((char*)((int)this) + 8));
-        t1013 = (int)(*(int*)((char*)((int)this) + 4));
-        *(int*)((char*)((int)this) + 12) = (int)((int)0);
-        if ((unsigned int)(t1012) > (unsigned int)1) {
-            t1014 = (int)(*(int*)((char*)((int)this) + 28));
-            t5 = (int)(t1012 * (int)4);
-            ((il2c_vc0_s006bf430*)(t1014))->s3((int)(t1013), (int)((int)(t5 + (int)4)));
-        }
+struct WinProcPool { void Destroy(); };  // 0x00925e60, fixed-pool teardown
+inline EA::ResourceMan::PFIndexModifiable::NodePool::~NodePool()
+{
+    reinterpret_cast<WinProcPool*>(this)->Destroy();
+}
+
+inline void EA::ResourceMan::PFIndexModifiable::RecordTable::FreeBuckets()
+{
+    reinterpret_cast<HT*>(this)->DoFreeNodes(reinterpret_cast<uint32*>(mpBucketArray), mnBucketCount);
+    const unsigned int count = mnBucketCount;
+    void** buckets = mpBucketArray;
+    mnElementCount = 0;
+    if (count > 1) {
+        EA::Allocator::ICoreAllocator* pool = reinterpret_cast<EA::Allocator::ICoreAllocator*>(mAllocator.mpPool);
+        pool->Free(buckets, (count + 1) * sizeof(void*));
     }
+}
+
+// The non-deleting teardown does not install a vtable. Use the same
+// storage members as the complete object for this destructor view.
+struct __declspec(novtable) FUN_006bf430 : EA::ResourceMan::PFIndex {
+    EA::Allocator::ICoreAllocator* mpAllocator;
+    EA::ResourceMan::PFIndexModifiable::NodePool mPoolAllocator;
+    EA::ResourceMan::PFIndexModifiable::RecordTable mIndex;
+    ~FUN_006bf430();
 };
 FUN_006bf430::~FUN_006bf430()
 {
-    ((il2c_m1_006bf430*)((char*)this + 40))->f();
+    mIndex.FreeBuckets();
 }
 
-// The v2 index stores the 64-bit-position record layout. The shared
-// PFRecordInfo header describes the older 16-byte record; this one is 24 bytes.
-struct PFRecordInfoV2 {
-    uint64 mnPosition;
-    uint32 mnSize;
-    uint32 mnSizeDecompressed;
-    uint16_t mnCompressionType;
-    uint8 mbCommitted;
-};
+// The public PFRecordInfo is the older 16-byte view. This index stores
+// 24-byte records with a 64-bit file position.
 struct PFItemsMapV2 {
     struct Iterator {
-        void* mpNode;
-        void** mpBucket;
+        RecordNode* mpNode;
+        RecordNode** mpBucket;
         Iterator() {}
         Iterator(const Iterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
     };
     uint32 mFunctors;
-    void** mpBucketArray;
+    RecordNode** mpBucketArray;
     uint32 mnBucketCount;
     void Find(Iterator* out, const EA::ResourceMan::Key& key); // 0x006befb0
     void Erase(Iterator* out, Iterator position); // 0x006be820
@@ -930,23 +909,23 @@ struct PFItemsMapV2 {
 // @ 0x006bf4e0
 EA::ResourceMan::PFRecordInfo * EA::ResourceMan::PFIndexModifiable::FindRecord(EA::ResourceMan::Key const & key)
 {
-    PFItemsMapV2* map = (PFItemsMapV2*)&mIndex;
+    PFItemsMapV2& map = reinterpret_cast<PFItemsMapV2&>(mIndex);
     PFItemsMapV2::Iterator it;
-    map->Find(&it, key);
-    if (it.mpNode != map->mpBucketArray[map->mnBucketCount])
-        return (EA::ResourceMan::PFRecordInfo*)((char*)it.mpNode + 0x10);
+    map.Find(&it, key);
+    if (it.mpNode != map.mpBucketArray[map.mnBucketCount])
+        return reinterpret_cast<EA::ResourceMan::PFRecordInfo*>(&it.mpNode->mValue.mInfo);
     return 0;
 }
 
 // @ 0x006bf520
 bool EA::ResourceMan::PFIndexModifiable::DeleteRecord(EA::ResourceMan::Key const & key, EA::ResourceMan::PFRecordInfo & out)
 {
-    PFItemsMapV2* map = (PFItemsMapV2*)&mIndex;
+    PFItemsMapV2& map = reinterpret_cast<PFItemsMapV2&>(mIndex);
     PFItemsMapV2::Iterator it;
-    map->Find(&it, key);
-    if (it.mpNode != map->mpBucketArray[map->mnBucketCount]) {
-        *(PFRecordInfoV2*)&out = *(const PFRecordInfoV2*)((char*)it.mpNode + 0x10);
-        map->Erase(&it, it);
+    map.Find(&it, key);
+    if (it.mpNode != map.mpBucketArray[map.mnBucketCount]) {
+        reinterpret_cast<PFRecordInfoV2&>(out) = it.mpNode->mValue.mInfo;
+        map.Erase(&it, it);
         return true;
     }
     return false;
@@ -1033,14 +1012,14 @@ bool EA::ResourceMan::PFIndexModifiable::ReadFromMemory(void const * data, unsig
 
     for (unsigned int i = 0; i < count; ++i) {
         EA::ResourceMan::Key key;
-        IndexRecordInfo info;
+        PFRecordInfoV2 info;
         key.mType = constantType ? type : words[index++];
         key.mGroup = constantGroup ? group : words[index++];
         key.mInstance = words[index++];
         const uint64 positionLow = words[index++];
         const uint64 positionHigh = (uint64)words[index++] << 32;
-        info.mnPosition = positionHigh | positionLow;
-        info.mnSize = words[index++];
+        info.mOffset = positionHigh | positionLow;
+        info.mSize = words[index++];
         info.mnMemorySize = words[index++];
         const uint32 flags = words[index++];
         info.mnCompressionType = (unsigned short)flags;
@@ -1152,9 +1131,9 @@ unsigned int EA::ResourceMan::PFIndexModifiable::GetKeysSortedByPosition(eastl::
 // @ 0x006bfbc0
 void EA::ResourceMan::PFIndexModifiable::AddRecord(EA::ResourceMan::Key const & key, EA::ResourceMan::PFRecordInfo const & info)
 {
-    PFRecordInfoV2 value = *(const PFRecordInfoV2*)&info;
-    PFItemsMapV2* map = (PFItemsMapV2*)&mIndex;
-    *map->FindOrInsert(key) = value;
+    const PFRecordInfoV2 value = reinterpret_cast<const PFRecordInfoV2&>(info);
+    PFItemsMapV2& map = reinterpret_cast<PFItemsMapV2&>(mIndex);
+    *map.FindOrInsert(key) = value;
 }
 
 // @ 0x006bfc20

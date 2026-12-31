@@ -667,6 +667,10 @@ public:
     unsigned char mPoolAllocator[0x20]; // +0x08
     HT mItemsMap; // +0x28
 
+    virtual bool IsModifiable() const;
+    virtual bool IsEmpty() const;
+    virtual unsigned int GetSize() const { return mItemsMap.mnElementCount; }
+    virtual bool Clear();
     virtual bool WriteToMemory(void*& data, unsigned int& size, unsigned int count, bool allSaved); // 0x008daff0
     virtual void SetIsSaved(); // 0x008db230
     virtual bool Validate(unsigned start, unsigned end) const; // 0x008db280
