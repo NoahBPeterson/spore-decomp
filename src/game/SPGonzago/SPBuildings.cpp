@@ -3310,11 +3310,12 @@ struct cSPTimer_s00bcece0 {
     void Restart() { ((SP::cSPTimer*)this)->Restart(); }                                        // 00bc3130
 };
 struct Tuning_s00bcece0 { float Func_102a4a0(); };                  // 0102a4a0
+struct Point3;
+struct cCommunity_s00bd_fd30 { void EmitBubbleAt(const Point3* p, float w, int id); };   // 0x00bdff50
 struct Aggro_s00bcece0 {
     VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
     VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
     virtual bool IsDone();                                         // +0x2c
-    void Func_bdff50(const cSPVector3& pos, float r, int who); // 00bdff50
     void Func_bd9e50();                                            // 00bd9e50
 };
 Tuning_s00bcece0* GetSpaceCombatTuning_s00bcece0();                 // 01029940
@@ -3503,7 +3504,7 @@ void Combatant_s00bcece0::Hit(float damage, int attacker, int type, uint32_t ext
         if (type == 0) {
             cSPVector3 pos(GetSpatial()->GetPosition());
             Aggro_s00bcece0* target = mpCommunity;
-            target->Func_bdff50(pos, GetSpatial()->GetBoundingRadius() * 2.0f, attacker);
+            ((cCommunity_s00bd_fd30*)target)->EmitBubbleAt((const Point3*)&pos, GetSpatial()->GetBoundingRadius() * 2.0f, attacker);
         }
         if (mF38 < 1.5258789e-05f) {
             if (type == 0xd && (float)SP::sMathRandom.RandomDoubleUniform() < 0.5f)
