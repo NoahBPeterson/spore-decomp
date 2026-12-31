@@ -177,6 +177,11 @@ struct hk1dAngularLimitInfo
 	hkReal m_tau;                  // +0x1c
 };
 
+extern bool g_ragdollLimitsKeycodeOk;        // 0x016E5AAC
+bool hkSolverCheckKeycode(int level);        // 0x010BFBE0
+
+extern "C" void f010aa080(const hkConstraintQueryIn* in, hkConstraintQueryOut* out, int solverResults,
+	int solverResultStriding);    // 0x010AA080: hkBeginConstraints
 extern "C" void FUN_010ab0e0(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
 	hkConstraintQueryOut& out);   // 0x010AB0E0: hk1dAngularLimitBuildJacobian
 
@@ -209,6 +214,7 @@ public:
 	hkReal m_angularLimitsTauFactor; // +0x68
 
 	virtual hkBool isValid() const;                                                  // 0x010EE410
+	virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);  // 0x010EE550
 	void buildLimits(const hkVector4& twistAxisAinWorld, const hkVector4& twistAxisBinWorld,
 		const hkVector4& planeAxisBinWorld, const hkConstraintQueryIn& in,
 		hkConstraintQueryOut& out);                                              // 0x010EE1B0
@@ -382,6 +388,136 @@ hkBool hkRagdollLimitsData::isValid() const
 	if (m_twistMinAngle > m_twistMaxAngle) { result.m_bool = 0; return result; }
 	result.m_bool = 1;
 	return result;
+}
+
+// ===========================================================================
+// 0x010EE550  hkRagdollLimitsData::buildJacobian
+// ===========================================================================
+static __forceinline void CopyDirection(hkVector4& out, const hkVector4& v)
+{
+	out.x = v.x;
+	out.y = v.y;
+	out.z = v.z;
+}
+static __forceinline void CopyRotation(hkRotation& out, const hkRotation& r)
+{
+	CopyDirection(out.m_col0, r.m_col0);
+	CopyDirection(out.m_col1, r.m_col1);
+	CopyDirection(out.m_col2, r.m_col2);
+}
+// Turns a body's plane and twist axes into world space.
+template <class Basis>
+static __forceinline void RotateBasis(const hkRotation& r, const Basis& local, Basis& world)
+{
+	float x = local.m_planeAxis.x, y = local.m_planeAxis.y, z = local.m_planeAxis.z;
+	world.m_planeAxis.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	world.m_planeAxis.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	world.m_planeAxis.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	world.m_planeAxis.w = 0.0f;
+	x = local.m_twistAxis.x; y = local.m_twistAxis.y; z = local.m_twistAxis.z;
+	world.m_twistAxis.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	world.m_twistAxis.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	world.m_twistAxis.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	world.m_twistAxis.w = 0.0f;
+}
+static __forceinline float Length3(const hkVector4& v) { return (float)sqrt((double)((v.x * v.x) + v.y * v.y + v.z * v.z)); }
+// The unit vector along v, whose length is given, and half that length.
+static __forceinline void HalveAndNormalize(const hkVector4& v, float length, hkVector4& unit, float& halfLength)
+{
+	halfLength = length * 0.5f;
+	const float inverse = 1.0f / length;
+	unit.x = v.x * inverse;
+	unit.y = v.y * inverse;
+	unit.z = v.z * inverse;
+	unit.w = v.w * inverse;
+}
+static __forceinline void SetCross(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	const float x = a.y * b.z - a.z * b.y;
+	const float y = a.z * b.x - a.x * b.z;
+	const float z = a.x * b.y - a.y * b.x;
+	out.x = x;
+	out.y = y;
+	out.z = z;
+	out.w = 0.0f;
+}
+static __forceinline void SetCrossYzx(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.y = a.z * b.x - a.x * b.z;
+	out.z = a.x * b.y - a.y * b.x;
+	out.x = a.y * b.z - a.z * b.y;
+	out.w = 0.0f;
+}
+static __forceinline float Dot3(const hkVector4& a, const hkVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float Dot3Real(const hkVector4& a, const hkVector4& b) { return Dot3(a, b); }
+// @ 0x010ee550
+void hkRagdollLimitsData::buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out)
+{
+	if (!g_ragdollLimitsKeycodeOk)
+	{
+		g_ragdollLimitsKeycodeOk = hkSolverCheckKeycode(1);
+		if (!g_ragdollLimitsKeycodeOk)
+			return;
+	}
+
+	const hkTransform& transformA = *in.m_transformA;
+	__declspec(align(16)) hkRotation rotationA;
+	CopyRotation(rotationA, transformA.m_rotation);
+	__declspec(align(16)) BasisA worldA;
+	RotateBasis(rotationA, m_basisA, worldA);
+
+	const hkTransform& transformB = *in.m_transformB;
+	__declspec(align(16)) hkRotation rotationB;
+	CopyRotation(rotationB, transformB.m_rotation);
+	__declspec(align(16)) BasisB worldB;
+	RotateBasis(rotationB, m_basisB, worldB);
+
+	f010aa080(&in, &out, (int)in.m_constraintRuntime, 8);
+
+	{
+		hk1dAngularLimitInfo info;
+		info.m_constrainedDofW.x = worldA.m_twistAxis.x;
+		info.m_constrainedDofW.y = worldA.m_twistAxis.y;
+		info.m_constrainedDofW.z = worldA.m_twistAxis.z;
+		info.m_constrainedDofW.w = 0.0f;
+		info.m_min = m_twistMinAngle;
+		info.m_max = m_twistMaxAngle;
+
+		// The twist axis lies halfway between the bodies' twist axes; a short sum weakens the limit.
+		__declspec(align(16)) hkVector4 twistAxis;
+		twistAxis.x = worldA.m_twistAxis.x + worldB.m_twistAxis.x;
+		twistAxis.y = worldA.m_twistAxis.y + worldB.m_twistAxis.y;
+		twistAxis.z = worldA.m_twistAxis.z + worldB.m_twistAxis.z;
+		twistAxis.w = 0.0f;
+		float weight;
+		const float length = Length3(twistAxis);
+		if (length > 1e-16f)
+		{
+			HalveAndNormalize(twistAxis, length, twistAxis, weight);
+		}
+		else
+		{
+			weight = 0.0f;
+			twistAxis.x = worldB.m_twistAxis.x;
+			twistAxis.y = worldB.m_twistAxis.y;
+			twistAxis.z = worldB.m_twistAxis.z;
+			twistAxis.w = 0.0f;
+		}
+
+		// How far body A's plane axis is turned about the twist axis from body B's.
+		__declspec(align(16)) hkVector4 sine;
+		__declspec(align(16)) hkVector4 cosine;
+		SetCross(sine, twistAxis, worldB.m_planeAxis);
+		SetCrossYzx(cosine, sine, twistAxis);
+		info.m_computedAngle = hkMath::atan2fApproximation(
+			Dot3Real(sine, worldA.m_planeAxis),
+			worldA.m_planeAxis.x * cosine.x + (cosine.y * worldA.m_planeAxis.y + cosine.z * worldA.m_planeAxis.z));
+		info.m_constrainedDofW = twistAxis;
+		info.m_tau = (float)sqrt((double)weight) * in.m_tau * weight;
+		FUN_010ab0e0(info, in, out);
+	}
+
+	buildLimits(worldA.m_twistAxis, worldB.m_twistAxis, worldB.m_planeAxis, in, out);
 }
 
 // ===========================================================================
