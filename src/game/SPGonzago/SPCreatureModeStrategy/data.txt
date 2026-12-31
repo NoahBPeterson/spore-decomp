@@ -1,8 +1,8 @@
-01582e38 kTier0Height
-01582e3c kTier1Height
-01582e40 kTier2Height
-01582e44 kTier3Height
-01582e54 kTierMaxHeight
+01582e38 kEvoPointsToLevel1
+01582e3c kEvoPointsToLevel2
+01582e40 kEvoPointsToLevel3
+01582e44 kEvoPointsToLevel4
+01582e54 kMaxEvoPoints
 01582e90 kForageRadiusScaleMode3
 01582e94 kForageRadiusScaleMode4
 01582e98 kForageRadiusScaleMode5
