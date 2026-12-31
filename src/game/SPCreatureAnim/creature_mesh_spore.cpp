@@ -7,6 +7,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "rw/math/vpu/Matrix44Affine.h"
 #include "cSPTransform.h"
 #include "SP/Accessor.h"
 #include "EA/AutoRefCount.h"
@@ -353,7 +354,8 @@ void UpdateBodyShapes2(int, float* m, int, void* state);                        
 void   GetBonePos(void* self, float* out, int, int);                             // 0x009cd580
 // The ground reference used by UpdateBodyShapes2 is the runtime-initialised world
 // up vector (0,0,1,0) at 0x0166c350 (set by 0x01302200 during startup).
-#define g_upVector ((float*)0x0166c350)
+extern "C" float g_upVector[4];   // 0x0166c350
+extern float gCreatureLeanAngle;  // 0x01550fb0, 30 degrees in radians
 void   ElemDestroy(uint32_t* first, uint32_t* last);                             // 0x009c67e0
 
 static inline void ApplyDeform(cIModelWorld* w, cMWModel* m, uint32_t id, const Deform* d, int sub)
@@ -404,119 +406,146 @@ void creature_mesh_instance_data::UpdateBodyShapes(InstBody* body, cMWModel* mod
     }
 }
 
-static float rsqrt_fast(float x)
+static __forceinline __m128 VecSin(__m128 angle) { return _mm_set1_ps(sinf(angle.m128_f32[0])); }
+static __forceinline __m128 VecCos(__m128 angle) { return _mm_set1_ps(cosf(angle.m128_f32[0])); }
+
+// The vpu vector operations UpdateBodyShapes2 is built from: a vector is (x, y, z, x) and a scalar result is
+// copied into all four lanes.
+static __forceinline __m128 MakeVector3(float x, float y, float z)
 {
-    float r = _mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(x)));
-    r = (1.0f - (r * r) * x) * (r * 0.5f) + r;
-    r = (1.0f - (r * r) * x) * (r * 0.5f) + r;
+    return _mm_setr_ps(x, y, z, x);
+}
+
+static __forceinline __m128 SplatX(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(0, 0, 0, 0)); }
+static __forceinline __m128 SplatY(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(1, 1, 1, 1)); }
+static __forceinline __m128 SplatZ(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 2, 2, 2)); }
+
+static __forceinline __m128 Dot3(__m128 a, __m128 b)
+{
+    __m128 product = _mm_mul_ps(a, b);
+    __m128 sum = _mm_add_ps(_mm_add_ps(_mm_shuffle_ps(product, product, 2), _mm_shuffle_ps(product, product, 1)),
+                            product);
+    return _mm_shuffle_ps(sum, sum, 0);
+}
+
+// Reciprocal square root estimate refined by two Newton-Raphson steps.
+static __forceinline __m128 InvSqrt(__m128 value)
+{
+    const __m128 half = _mm_set1_ps(0.5f);
+    const __m128 one = _mm_set1_ps(1.0f);
+    __m128 r = _mm_rsqrt_ps(value);
+    r = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(_mm_mul_ps(r, r), value)), _mm_mul_ps(r, half)), r);
+    r = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(_mm_mul_ps(r, r), value)), _mm_mul_ps(r, half)), r);
     return r;
 }
 
-// Dot product with the ground reference, written with SSE intrinsics so that the
-// multiply by zero (and therefore 0*Inf/NaN) is not folded away under /fp:fast.
-static float DotUp(float x0, float x1, float x2)
+static __forceinline __m128 Normalize3(__m128 v)
 {
-    __m128 s = _mm_mul_ss(_mm_set_ss(g_upVector[0]), _mm_set_ss(x0));
-    s = _mm_add_ss(s, _mm_mul_ss(_mm_set_ss(g_upVector[1]), _mm_set_ss(x1)));
-    s = _mm_add_ss(s, _mm_mul_ss(_mm_set_ss(g_upVector[2]), _mm_set_ss(x2)));
-    return _mm_cvtss_f32(s);
+    return _mm_mul_ps(InvSqrt(Dot3(v, v)), v);
+}
+
+static __forceinline __m128 Cross3(__m128 a, __m128 b)
+{
+    return _mm_sub_ps(_mm_mul_ps(_mm_shuffle_ps(a, a, _MM_SHUFFLE(0, 0, 2, 1)),
+                                 _mm_shuffle_ps(b, b, _MM_SHUFFLE(0, 1, 0, 2))),
+                      _mm_mul_ps(_mm_shuffle_ps(a, a, _MM_SHUFFLE(0, 1, 0, 2)),
+                                 _mm_shuffle_ps(b, b, _MM_SHUFFLE(0, 0, 2, 1))));
+}
+
+// row.x * r0 + row.y * r1 + row.z * r2
+static __forceinline __m128 TransformRow(__m128 row, const __m128& r0, const __m128& r1, const __m128& r2)
+{
+    return _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatY(row), r1), _mm_mul_ps(SplatX(row), r0)),
+                      _mm_mul_ps(SplatZ(row), r2));
 }
 
 // @ 0x009c5e90
-// Rotates the three basis rows of `m` (a 4x4 with the w column carried along)
-// so that they lean `angle` away from the ground plane, after lifting them by the
-// pose offset stored on `state`.
+// Turns the three basis rows of `m` 30 degrees about the axis at right angles to the world up vector
+// (taken through `m`) and to the first bone's offset from the creature, rotated by its orientation.
 void UpdateBodyShapes2(int, float* m, int, void* state)
 {
     creature_instance_data* s = (creature_instance_data*)state;
 
-    float v[3] = { 0.0f, 0.0f, 0.0f };
-    GetBonePos(state, v, 0, 0);
+    float bone[3];
+    bone[0] = bone[1] = bone[2] = 0.0f;
+    GetBonePos(state, bone, 0, 0);
 
-    float vx = v[0] - s->pos[0];
-    float vy = v[1] - s->pos[1];
-    float vz = v[2] - s->pos[2];
+    const float vx = bone[0] - s->pos[0];
+    const float vy = bone[1] - s->pos[1];
+    const float vz = bone[2] - s->pos[2];
 
-    float a = s->quat[0];
-    float b = s->quat[3];
-    float c = s->quat[1];
-    float d = s->quat[2];
+    const float* const q = s->quat;
 
-    float nx = 2.0f * (((-(d * d) + -(c * c)) * vx + (c * a + d * b) * vy) +
-                       (d * a - c * b) * vz) + vx;
-    float ny = 2.0f * (((c * a - d * b) * vx + (-(d * d) + -(a * a)) * vy) +
-                       (d * c + a * b) * vz) + vy;
-    float nz = 2.0f * (((d * a + c * b) * vx + (-(c * c) + -(a * a)) * vz) +
-                       (d * c - a * b) * vy) + vz;
+    // The products of the rotation by the quaternion, with the w terms and the squares negated.
+    const float xw = -(q[0] * q[3]);
+    const float yw = -(q[1] * q[3]);
+    const float zw = -(q[2] * q[3]);
+    const float xx = -(q[0] * q[0]);
+    const float xy = q[1] * q[0];
+    const float xz = q[2] * q[0];
+    const float yy = -(q[1] * q[1]);
+    const float yz = q[2] * q[1];
+    const float zz = -(q[2] * q[2]);
 
-    float r0x = m[0], r0y = m[1], r0z = m[2];
-    float r1x = m[4], r1y = m[5], r1z = m[6];
-    float r2x = m[8], r2y = m[9], r2z = m[10];
+    const float nx = 2.0f * ((zz + yy) * vx + (xy - zw) * vy + (xz + yw) * vz) + vx;
+    const float ny = 2.0f * ((xy + zw) * vx + (zz + xx) * vy + (yz - xw) * vz) + vy;
+    const float nz = 2.0f * ((xz - yw) * vx + (yz + xw) * vy + (yy + xx) * vz) + vz;
 
-    float ux = DotUp(r0x, r1x, r2x);
-    float uy = DotUp(r0y, r1y, r2y);
-    float uz = DotUp(r0z, r1z, r2z);
+    const __m128 offset = MakeVector3(nx, ny, nz);
 
-    float len2 = uz * uz + uy * uy + ux * ux;
-    float inv = rsqrt_fast(len2);
-    ux *= inv;
-    uy *= inv;
-    uz *= inv;
+    rw::math::vpu::Matrix44Affine& matrix = *(rw::math::vpu::Matrix44Affine*)m;
+    const __m128 row0 = matrix.xAxis.mV;
+    const __m128 row1 = matrix.yAxis.mV;
+    const __m128 row2 = matrix.zAxis.mV;
 
-    float m00, m01, m02;
-    float m10, m11, m12;
-    float m20, m21, m22;
+    const __m128 up = Normalize3(_mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(g_upVector[0]), row0),
+                                                       _mm_mul_ps(_mm_set1_ps(g_upVector[1]), row1)),
+                                            _mm_mul_ps(_mm_set1_ps(g_upVector[2]), row2)));
 
-    // The original's `comiss`/`jb` also takes this branch when the sum is
-    // unordered (a NaN length), so the test is written the way the flags behave
-    // rather than as a plain `n2 < 1e-8f`.
-    float n2 = nz * nz + ny * ny + nx * nx;
-    if (!(n2 >= 1.0e-8f)) {
-        m00 = 1.0f; m01 = 0.0f; m02 = 0.0f;
-        m10 = 0.0f; m11 = 1.0f; m12 = 0.0f;
-        m20 = 0.0f; m21 = 0.0f; m22 = 1.0f;
-    } else {
-        float cx = uy * nz - uz * ny;
-        float cy = uz * nx - ux * nz;
-        float cz = ux * ny - uy * nx;
+    __m128 r0, r1, r2;
+    if (Dot3(offset, offset).m128_f32[0] >= 1.0e-8f) {
+        const __m128 axis = Normalize3(Cross3(up, offset));
+        const __m128 angle = _mm_set1_ps(gCreatureLeanAngle);
+        const __m128 sn = VecSin(angle);
+        const __m128 cs = VecCos(angle);
+        const __m128 om = _mm_sub_ps(_mm_set1_ps(1.0f), cs);
 
-        float clen2 = cz * cz + cy * cy + cx * cx;
-        float cinv = rsqrt_fast(clen2);
-        cx *= cinv;
-        cy *= cinv;
-        cz *= cinv;
+        const __m128 ax = SplatX(axis);
+        const __m128 ay = SplatY(axis);
+        const __m128 az = SplatZ(axis);
+        const __m128 ty = _mm_mul_ps(ay, om);
+        const __m128 tx = _mm_mul_ps(ax, om);
+        const __m128 tz = _mm_mul_ps(az, om);
+        const __m128 xs = _mm_mul_ps(ax, sn);
+        const __m128 ys = _mm_mul_ps(ay, sn);
+        const __m128 zs = _mm_mul_ps(az, sn);
 
-        float sn = sinf(0.523598790f);
-        float cs = cosf(0.523598790f);
-        float om = 1.0f - cs;
+        const __m128 e22 = _mm_add_ps(_mm_mul_ps(az, tz), cs);
+        const __m128 e21 = _mm_sub_ps(_mm_mul_ps(ay, tz), xs);
+        const __m128 e20 = _mm_add_ps(_mm_mul_ps(ax, tz), ys);
+        const __m128 e12 = _mm_add_ps(_mm_mul_ps(az, ty), xs);
+        const __m128 e11 = _mm_add_ps(_mm_mul_ps(ay, ty), cs);
+        const __m128 e02 = _mm_sub_ps(_mm_mul_ps(az, tx), ys);
+        const __m128 e01 = _mm_add_ps(_mm_mul_ps(ay, tx), zs);
+        const __m128 e10 = _mm_sub_ps(_mm_mul_ps(ax, ty), zs);
+        const __m128 e00 = _mm_add_ps(_mm_mul_ps(ax, tx), cs);
 
-        float t0 = cy * om;
-        float t1 = cx * om;
-        float t2 = cz * om;
-
-        m22 = cz * t2 + cs;
-        m21 = cy * t2 - cx * sn;
-        m12 = cz * t0 + cx * sn;
-        m11 = cy * t0 + cs;
-        m02 = cz * t1 - cy * sn;
-        m01 = cy * t1 + cz * sn;
-        m00 = cx * t1 + cs;
-        m10 = cx * t0 - cz * sn;
-        m20 = t2 * cx + cy * sn;
+        r0 = MakeVector3(e00.m128_f32[0], e01.m128_f32[0], e02.m128_f32[0]);
+        r1 = MakeVector3(e10.m128_f32[0], e11.m128_f32[0], e12.m128_f32[0]);
+        r2 = MakeVector3(e20.m128_f32[0], e21.m128_f32[0], e22.m128_f32[0]);
+    }
+    else {
+        r0 = MakeVector3(1.0f, 0.0f, 0.0f);
+        r1 = MakeVector3(0.0f, 1.0f, 0.0f);
+        r2 = MakeVector3(0.0f, 0.0f, 1.0f);
     }
 
-    m[0] = (r0y * m10 + r0x * m00) + r0z * m20;
-    m[1] = (r0y * m11 + r0x * m01) + r0z * m21;
-    m[2] = (r0y * m12 + r0x * m02) + r0z * m22;
-    m[3] = (r0y * m10 + r0x * m00) + r0z * m20;
-    m[4] = (r1x * m00 + r1y * m10) + r1z * m20;
-    m[5] = (r1x * m01 + r1y * m11) + r1z * m21;
-    m[6] = (r1x * m02 + r1y * m12) + r1z * m22;
-    m[7] = (r1x * m00 + r1y * m10) + r1z * m20;
-    m[8] = (r2x * m00 + r2y * m10) + r2z * m20;
-    m[9] = (r2x * m01 + r2y * m11) + r2z * m21;
-    m[10] = (r2x * m02 + r2y * m12) + r2z * m22;
-    m[11] = (r2x * m00 + r2y * m10) + r2z * m20;
+    const __m128 newRow0 = TransformRow(row0, r0, r1, r2);
+    const __m128 newRow1 = TransformRow(row1, r0, r1, r2);
+    const __m128 newRow2 = TransformRow(row2, r0, r1, r2);
+    matrix.xAxis.mV = newRow0;
+    matrix.yAxis.mV = newRow1;
+    matrix.zAxis.mV = newRow2;
 }
 
 // @ 0x009c6440
