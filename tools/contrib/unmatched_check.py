@@ -1639,6 +1639,15 @@ def main(argv=None):
     log = lambda s: print("# " + s, file=sys.stderr, flush=True)
     a.base_sha = git(a.repo, "rev-parse", a.base + "^{commit}").strip()
     a.head_sha = git(a.repo, "rev-parse", a.head + "^{commit}").strip()
+    # compare with the commit the branch started from, not with the base branch's tip: once the base has moved, its tip
+    # makes every file it changed since look changed here (hundreds of files to build, none of them this branch's)
+    try:
+        fork = git(a.repo, "merge-base", a.base_sha, a.head_sha).strip()
+    except Exception:       # noqa: BLE001 (unrelated histories, a shallow clone: keep the base as given)
+        fork = ""
+    if fork and fork != a.base_sha:
+        log("base %s has moved since this branch started: comparing with the merge base %s" % (a.base_sha[:10], fork[:10]))
+        a.base_sha = fork
     changed = [l for l in git(a.repo, "diff", "--name-only", "--no-renames", a.base_sha, a.head_sha).split("\n") if l]
     trees = [GitTree(a.repo, a.base_sha), GitTree(a.repo, a.head_sha)]
     files = select_files(trees, changed)
