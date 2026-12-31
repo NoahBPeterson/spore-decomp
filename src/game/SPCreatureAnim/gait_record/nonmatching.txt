@@ -5,5 +5,4 @@
 009e4c00 446 complete; Gcmdst::BuildFromSource(const void*) (build the 0x0c elem list and the ordered Entry list from the source object); complete port, both loops and all callees match; residual is register allocation and the inlined Inner assign chains; equiv WEAK (135 valid, 21.5% coverage); /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 009dc7a0  other: fixed st0/x87-state float-rounding on the clamp path (21/26 inputs agree); size 197 vs 187
 009dc930 87 regalloc: c2force-equivalent in src/game; only edi and ebp are swapped (retail keeps the later key in ebp and the key count and earlier neighbour in edi); priorities 113 against 103
-009dd780 1147 /O2 /MD /Gy /TP /arch:SSE equiv=WEAK(249 valid,5.7% coverage) Track2::Grids: the GAIT blob serialiser; my straight-line header/array copies expand to 1116 bytes vs retail's 1057 because cl does not merge the three per-group copy blocks the way the original loop did. flags: /O2 /MD /Gy /TP /arch:SSE
 009e0480  0  other: restored from match/slices/s009dfc40/s009dfc40.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
