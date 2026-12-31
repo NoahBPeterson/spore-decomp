@@ -210,3 +210,4 @@
 ../src/game/Havok/_at_010c0000.cpp  ?convertVertexIdsToVertices@hkConvexTransformShape@@QAEXPBXHPAVhkVector4_s010c_aa30@@@Z  010caa30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getChildShape@hkConvexPieceMeshShape@@QAEPAXIAAY0MA@D@Z  010cb250  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getCollisionSpheres@hkCylinderShape_s010c90a0@@UBEPBUhkSphere_s010c90a0@@PAU2@@Z  010c9520  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getCollisionSpheres@hkBoxShape_s010c0060@@UBEPBVhkSphere_s010c0060@@PAV2@@Z  010c0910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
