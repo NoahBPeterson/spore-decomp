@@ -1412,14 +1412,18 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       // Limb root sliding over the body.
       EditorLimbJoint* joint = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)mBlock));
       float t;
-      if (!IntersectRayPlane(&origin, &direction, &EditorPlane(kSPEditorUpAxis, kSPEditorOrigin), &t))
-        return;
+      {
+        EditorPlane groundPlane(kSPEditorUpAxis, kSPEditorOrigin);
+        if (!IntersectRayPlane(&origin, &direction, &groundPlane, &t))
+          return;
+      }
       EditorVec3 planePos = GetLimbPlanePosition(mBlock);
       float s = (planePos.z - origin.z) / direction.z;
       EditorVec3 hit = origin + direction * s;
       float x = hit.x;
       if (mBlock->mFlags.test(15) && usingSymmetry) {
-        if (IntersectRayPlane(&origin, &direction, &EditorPlane(kSPEditorRightAxis, kSPEditorOrigin), &t)) {
+        EditorPlane sidePlane(kSPEditorRightAxis, kSPEditorOrigin);
+        if (IntersectRayPlane(&origin, &direction, &sidePlane, &t)) {
           EditorVec3 center = origin + direction * t;
           const EditorVec3& pos = mBlock->mPosition;
           float toCenter = EditorLength(center - pos);
@@ -1536,7 +1540,8 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         float maxHeight = GetMaxLimbPlacementHeight();
         EditorVec3 target;
         float t;
-        if (IntersectRayPlane(&origin, &direction, &EditorPlane(mLimbMissPlaneNormal, mLimbMissPlanePosition), &t))
+        EditorPlane missPlane(mLimbMissPlaneNormal, mLimbMissPlanePosition);
+        if (IntersectRayPlane(&origin, &direction, &missPlane, &t))
           target = origin + direction * t;
         if (target.z > maxHeight)
           target.z = maxHeight;
