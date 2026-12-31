@@ -1100,7 +1100,7 @@ class cAvatar;
 class cTerrainSphere {
 public:
     unsigned char mPad00[0x10f0];
-    float         mCurrentGoalProgress;   // +0x10f0  all the DNA earned; a death takes some back (Maxis's name, from the save table of SP::cPlayer)
+    float         mCurrentGoalProgress;   // +0x10f0  all the DNA earned; with the game's settings a death only takes the fraction (Maxis's name, from the save table of SP::cPlayer)
     float         mHeightMax;   // +0x10f4
 };
 class cGameNounManager_s00d2_dd20 {
@@ -4667,7 +4667,7 @@ void cPlanetModel_s00b8_c330::UpdateMinimap(int arg0, int arg1, int modeOverride
 }
 
 // @ 0x00d2e360
-// All the DNA earned in the creature stage, spent or not (a death takes some back): it decides the brain level. The name is inferred.
+// All the DNA earned in the creature stage, spent or not: it decides the brain level. With the game's settings a death only takes the fraction. The name is inferred.
 __declspec(noinline) double GetTotalEvolutionPoints()
 {
     return NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mCurrentGoalProgress;
@@ -8699,8 +8699,8 @@ static __forceinline float DistanceSquared_00d40230(const cSPVector3& a, const c
 }
 
 // @ 0x00d40230
-// Runs the scenario for one frame. After a death: the cut scene and the loss of DNA (a share of the DNA there is to spend, and
-// the total goes back to the last whole step); while the avatar is at brain level 4 or 5, an effect every five seconds that
+// Runs the scenario for one frame. After a death: the cut scene and the loss of DNA, which the game's settings turn off (all the DNA
+// to spend is kept, and the total goes back to the last whole step, which is 1); while the avatar is at brain level 4 or 5, an effect every five seconds that
 // points to the nearest nest.
 bool Scenario::EvaluateEvent(float dt)
 {
