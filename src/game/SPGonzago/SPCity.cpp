@@ -6655,11 +6655,9 @@ struct ActionTarget {
   ~ActionTarget() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); }                  // 0xad7ad0
   __forceinline void* GetPtr() { return ((CamInfo*)this)->getPtr(); }
 };
-struct cHashTableD { bool Contains(unsigned int); };                           // 0x00c772c0, SPGonzago/SPPlayer.cpp
-namespace SP { class cPlayer_s00c7_7380 { public: bool HasFlagOrInsert(unsigned int); }; }   // 0x00c77bf0, SPGonzago/SPPlayer.cpp
 struct TerrainSphere {
-  __forceinline bool Contains(uint32_t flag) { return ((cHashTableD*)this)->Contains(flag); }
-  __forceinline bool HasFlagOrInsert(uint32_t flag) { return ((SP::cPlayer_s00c7_7380*)this)->HasFlagOrInsert(flag); }
+  bool Contains(uint32_t flag);            // 0xc772c0 thiscall ret 4
+  bool HasFlagOrInsert(uint32_t flag);     // 0xc77bf0 thiscall ret 4
 };
 struct TerrainEdSph { __forceinline void* GetCurrentTerrainSphere() { return ((SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); } }; // 0xf67d90
 __forceinline NounMgr_s00be_88d0__g7* NounManager_s00be_88d0__g7() { return (NounMgr_s00be_88d0__g7*)SP::NounManager(); }                     // 0xb3d300
