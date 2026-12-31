@@ -5380,12 +5380,14 @@ template<class T> static __forceinline const T& Max_s00bd40a0(const T& a, const 
 struct Vector3_s00bd40a0 {
     float x, y, z;
     __forceinline Vector3_s00bd40a0() {}
-    __forceinline Vector3_s00bd40a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    __forceinline Vector3_s00bd40a0(const float& ax, const float& ay, const float& az) : x(ax), y(ay), z(az) {}
     __forceinline Vector3_s00bd40a0(const Vector3_s00bd40a0& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
     __forceinline Vector3_s00bd40a0 operator+(const Vector3_s00bd40a0& v) const { return Vector3_s00bd40a0(x + v.x, y + v.y, z + v.z); }
     __forceinline Vector3_s00bd40a0 operator*(float s) const { return Vector3_s00bd40a0(x * s, y * s, z * s); }
 };
-static __forceinline Vector3_s00bd40a0 Normalized_s00bd40a0(const Vector3_s00bd40a0& v)
+static __forceinline Vector3_s00bd40a0 Add_s00bd40a0(Vector3_s00bd40a0 a, const Vector3_s00bd40a0& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+static __forceinline Vector3_s00bd40a0 Normalized_s00bd40a0(Vector3_s00bd40a0 v)
 {
     float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
     return Vector3_s00bd40a0(v.x * inv, v.y * inv, v.z * inv);
@@ -5421,9 +5423,6 @@ struct cSPTransform_s00bd40a0 {
         mRotation.row[1] = Vector3_s00bd40a0(g_IdentityMatrix3_s00bd40a0.row[1]);
         mRotation.row[2] = Vector3_s00bd40a0(g_IdentityMatrix3_s00bd40a0.row[2]);
     }
-    __forceinline cSPTransform_s00bd40a0(const cSPTransform_s00bd40a0& t)
-        : mFlags(t.mFlags), mModificationCount(t.mModificationCount), mTranslation(t.mTranslation),
-          mScale(t.mScale), mRotation(t.mRotation) {}
     cSPTransform_s00bd40a0& operator=(const cSPTransform_s00bd40a0& x);   // 0x00537dc0
     __forceinline void SetScale(float s) { mModificationCount++; mScale = s; }
 };
@@ -5473,7 +5472,7 @@ struct PointFixedVector_s00bd40a0 {
     __forceinline void push_back(const Vector3_s00bd40a0& value)
     {
         if (mpEnd < mpCapacity)
-            *(mpEnd++) = value;
+            ::new (mpEnd++) Vector3_s00bd40a0(value);
         else
             DoInsertValue(mpEnd, value);
     }
@@ -5488,7 +5487,7 @@ struct OutlineVector_s00bd40a0 {
     __forceinline void push_back(const Vector3_s00bd40a0& value)
     {
         if (mpEnd < mpCapacity)
-            *(mpEnd++) = value;
+            ::new (mpEnd++) Vector3_s00bd40a0(value);
         else
             DoInsertValue(mpEnd, value);
     }
@@ -5500,7 +5499,7 @@ struct Region_s00bd40a0 {
     Vector3_s00bd40a0 mCenter;
     OutlineVector_s00bd40a0 mOutline;
     Vector3_s00bd40a0 mBuffer[256];
-    __forceinline void Construct()
+    __forceinline Region_s00bd40a0()
     {
         mOutline.mpBegin = mBuffer;
         mOutline.mpEnd = mBuffer;
@@ -5526,17 +5525,12 @@ struct RegionVector_s00bd40a0 {
         return first;
     }
     __forceinline void clear() { erase(mpBegin, mpEnd); }
-    __forceinline Region_s00bd40a0& push_back()
+    __forceinline void push_back()
     {
-        if (mpEnd < mpCapacity) {
-            Region_s00bd40a0* r = mpEnd++;
-            r->Construct();
-        } else {
-            Region_s00bd40a0 tmp;
-            tmp.Construct();
-            DoInsertValue(mpEnd, tmp);
-        }
-        return *(mpEnd - 1);
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Region_s00bd40a0();
+        else
+            DoInsertValue(mpEnd, Region_s00bd40a0());
     }
 };
 struct cSPTransformHolder_s00bd40a0 { unsigned int pad[2]; cSPTransform_s00bd40a0 mTransform; };
@@ -5583,6 +5577,14 @@ public:
 };
 // ---- items of slice s00bd40a0/s00bd40a0.cpp end
 
+static __forceinline bool RowIsFree_s00bd40a0(const int* cells, int first, int end)
+{
+    for (int c = first; c < end; ++c)
+        if (cells[c] != 1)
+            return false;
+    return true;
+}
+
 // @ 0x00BD40A0
 void cBuildingScenario_s00bd40a0::BuildFootprintRegions()
 {
@@ -5595,7 +5597,7 @@ void cBuildingScenario_s00bd40a0::BuildFootprintRegions()
 
     float half = diameter * 0.5f;
     int maxCells = 16;
-    int numCells = SseCeilToInt(half);
+    int numCells = SseCeilToInt(diameter * 0.5f);
     int n = Min_s00bd40a0(numCells, maxCells);
     float cell = diameter / (float)n;
     float halfCell = cell * 0.5f;
@@ -5637,11 +5639,7 @@ void cBuildingScenario_s00bd40a0::BuildFootprintRegions()
             int width = c - col;
             int r = row + 1;
             for (; r < n; ++r) {
-                int cc = col;
-                for (; cc < width + col; ++cc)
-                    if (grid.mpBegin[r * n + cc] != 1)
-                        break;
-                if (cc < width + col)
+                if (!RowIsFree_s00bd40a0(&grid.mpBegin[r * n], col, width + col))
                     break;
             }
             int height = r - row;
@@ -5653,23 +5651,28 @@ void cBuildingScenario_s00bd40a0::BuildFootprintRegions()
                         __stosd((unsigned long*)&grid.mpBegin[rr * n + col], (unsigned long)label, end - col);
                 }
 
-                Region_s00bd40a0& region = mRegions.push_back();
+                mRegions.push_back();
+                Region_s00bd40a0& region = mRegions.mpEnd[-1];
                 region.mWeight = 1.0f;
                 float h = (float)height * cell;
                 float w = (float)width * cell;
                 region.mRadius = Max_s00bd40a0(w, h) * 0.5f;
                 float rowOff = (float)row * cell - halfCell - 0.1f;
                 float colOff = (float)col * cell - halfCell - 0.1f;
-                Vector3_s00bd40a0 corner = pPlanet->ProjectToSurface(dir * rowOff + origin + right * colOff);
+                Vector3_s00bd40a0 corner = dir * rowOff + origin + right * colOff;
+                corner = pPlanet->ProjectToSurface(corner);
                 Vector3_s00bd40a0 sideW = right * (w + 0.2f);
                 Vector3_s00bd40a0 sideH = dir * (h + 0.2f);
                 region.mOutline.push_back(corner);
-                region.mOutline.push_back(sideW + corner);
-                region.mOutline.push_back(sideW + corner + sideH);
-                region.mOutline.push_back(sideH + corner);
+                { const Vector3_s00bd40a0& p1 = Add_s00bd40a0(sideW, corner); region.mOutline.push_back(p1); }
+                { const Vector3_s00bd40a0& p2 = Add_s00bd40a0(Add_s00bd40a0(sideW, corner), sideH); region.mOutline.push_back(p2); }
+                { const Vector3_s00bd40a0& p3 = Add_s00bd40a0(sideH, corner); region.mOutline.push_back(p3); }
                 region.mOutline.push_back(corner);
                 ++label;
-                region.mCenter = corner + sideW * 0.5f + sideH * 0.5f;
+                const Vector3_s00bd40a0 center = corner + sideW * 0.5f + sideH * 0.5f;
+                region.mCenter.x = center.x;
+                region.mCenter.y = center.y;
+                region.mCenter.z = center.z;
             }
         }
     }
@@ -5680,20 +5683,25 @@ void cBuildingScenario_s00bd40a0::BuildFootprintRegions()
         for (int col = 0; col < n; ++col) {
             if (grid.mpBegin[k++] != 1)
                 continue;
-            Region_s00bd40a0& region = mRegions.push_back();
+            mRegions.push_back();
+            Region_s00bd40a0& region = mRegions.mpEnd[-1];
             region.mWeight = 1.0f;
             region.mRadius = halfCell;
             float rowOff = (float)row * cell - halfCell;
             float colOff = (float)col * cell - halfCell;
-            Vector3_s00bd40a0 corner = pPlanet->ProjectToSurface(origin + dir * rowOff + right * colOff);
+            Vector3_s00bd40a0 corner = origin + dir * rowOff + right * colOff;
+            corner = pPlanet->ProjectToSurface(corner);
             Vector3_s00bd40a0 sideW = right * cell;
             Vector3_s00bd40a0 sideH = dir * cell;
             region.mOutline.push_back(corner);
-            region.mOutline.push_back(sideW + corner);
-            region.mOutline.push_back(sideW + corner + sideH);
-            region.mOutline.push_back(sideH + corner);
+            { const Vector3_s00bd40a0& p1 = Add_s00bd40a0(sideW, corner); region.mOutline.push_back(p1); }
+            { const Vector3_s00bd40a0& p2 = Add_s00bd40a0(Add_s00bd40a0(sideW, corner), sideH); region.mOutline.push_back(p2); }
+            { const Vector3_s00bd40a0& p3 = Add_s00bd40a0(sideH, corner); region.mOutline.push_back(p3); }
             region.mOutline.push_back(corner);
-            region.mCenter = sideW * 0.5f + corner + sideH * 0.5f;
+            const Vector3_s00bd40a0 center = sideW * 0.5f + corner + sideH * 0.5f;
+            region.mCenter.x = center.x;
+            region.mCenter.y = center.y;
+            region.mCenter.z = center.z;
         }
     }
 
@@ -5705,9 +5713,7 @@ void cBuildingScenario_s00bd40a0::BuildFootprintRegions()
         for (int j = 0; j < numPoints; ++j) {
             Vector3_s00bd40a0& p = region.mOutline.mpBegin[j];
             const cSPTransform_s00bd40a0& t = mModelTransform;
-            p.x = p.x - t.mTranslation.x;
-            p.y = p.y - t.mTranslation.y;
-            p.z = p.z - t.mTranslation.z;
+            p.Set(p.x - t.mTranslation.x, p.y - t.mTranslation.y, p.z - t.mTranslation.z);
             if (t.mScale != 1.0f) {
                 float inv = 1.0f / t.mScale;
                 p.x = p.x * inv;
