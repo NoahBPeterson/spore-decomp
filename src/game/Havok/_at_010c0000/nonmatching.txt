@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 010c0910 0 havok-equivalent
 010c4f50 889 queryAabb@hkTriSampledHeightFieldBvTreeShape: complete; flags /vc71 /O2 /MD /Gy /EHsc /TP; equiv not run. Not byte-exact: retail is 1296 bytes; my C++ version is 1004 bytes (no same-size symbol for chk to attribute). The grid-range clamp, the rejection-test variants and the hkArray grow/reserve calls follow the decompilation but the x87 integer-conversion scheduling and the two duplicated grow sequences differ.
-010c9520  0  migrate: moved from match/slices/s010c90a0/s010c90a0.cpp (nonmatching there too, 854 bytes differ): complete, writes the 16 bounding spheres; schedule differs
