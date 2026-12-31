@@ -2924,7 +2924,7 @@ extern "C" __declspec(noinline) Elem28_s0071_8640* copyBack28(Elem28_s0071_8640*
 // @ 0x00718680
 void MeshBuilder8::addIndices0(int count, const int* values, int delta)
 {
-    v188[0].v.insert(v188[0].v.mpEnd, values, values + count, count);
+    v188[0].v.insert(v188[0].v.mpEnd, values, values + count, static_cast<volatile int&>(count));
     if (delta != 0) {
         int* p = (int*)v188[0].v.mpEnd - count;
         while (p != (int*)v188[0].v.mpEnd) {

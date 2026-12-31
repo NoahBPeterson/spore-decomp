@@ -9,4 +9,3 @@
 # scheduling and the inlined eastl rbtree/handle sequences are emitted differently by our
 # compiler run.  The per-row verdict is the equivalence-gate result measured with the flags above.
 
-00b02b90 163 cFruitGroupSlots::GetFruitPos: complete object-heavy slot-position read; the original faults on every synthetic input (needs a live slot tree), so the gate cannot run (orig 169 vs 186 emitted) ; equiv UNSUPPORTED only 0/400 inputs valid (discards: fault(read)=400)

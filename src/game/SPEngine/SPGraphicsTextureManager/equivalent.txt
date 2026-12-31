@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??0cLoadQueue_s007a_bc90@@QAE@XZ  007ac0f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?UpdateCounterInt@TextureLoaderStub@@QAE_NPAXH0HH@Z  00833ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

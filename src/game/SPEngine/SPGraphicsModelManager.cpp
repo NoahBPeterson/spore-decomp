@@ -9930,11 +9930,22 @@ void* CspVec_753810::Init(void* p0, int count, void** arr)
 
 // @ 0x00753880
 __declspec(noinline) cLoadQueue_00753880::cLoadQueue_00753880()
-: m0(0) {
-  mDeque.m[0] = 0; mDeque.m[1] = 0; mDeque.m[2] = 0; mDeque.m[3] = 0; mDeque.m[4] = 0;
-  mDeque.m[5] = 0; mDeque.m[6] = 0; mDeque.m[7] = 0; mDeque.m[8] = 0; mDeque.m[9] = 0;
-  mDeque.Init(0);
-  m2b0 = 0;
+    : m0(0)
+{
+    uint32_t* data = mDeque.m;
+    data[0] = 0;
+    data[1] = 0;
+    data[2] = 0;
+    data[3] = 0;
+    data[4] = 0;
+    data[5] = 0;
+    // The exception state changes between the sixth and seventh clears.
+    static_cast<volatile uint32_t&>(data[6]) = 0;
+    data[7] = 0;
+    data[8] = 0;
+    data[9] = 0;
+    mDeque.Init(0);
+    m2b0 = 0;
 }
 
 struct WorldFloat_00753900 {

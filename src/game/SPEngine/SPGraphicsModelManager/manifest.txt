@@ -199,3 +199,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$_InitializeModelAnimations$0  01211d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FindClosest@cModelWorld_s0074_8800@@QAEPAXHHPAMPAUQueryArg@@@Z  00748c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CollectSweep@cModelWorld_s0074_d4b0@@QAE_NPBM0PAUPtrVec@@PBUcModelFilter@@M@Z  0074d990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0cLoadQueue_00753880@@QAE@XZ  00753880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

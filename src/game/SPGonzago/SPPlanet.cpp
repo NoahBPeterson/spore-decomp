@@ -6082,7 +6082,11 @@ void cFruitGroupSlots::GetFruitPos(float* out, int idx)
 {
     void* r2 = ((Op_s00b0_2830*)SP::PlantSpeciesManager())->M90410(&this->p5c);        // GetSpeciesFromID
     cModelWorld* mw = (cModelWorld*)((Op_s00b0_2830*)r2)->M2830();  // GetModelWorld
-    void* dst = (char*)mw->mpPieces + idx * 0x38;
+    // Read the slot index and X coordinate before looking up the model pieces.
+    const int index = static_cast<volatile int&>(idx);
+    const float x = f10;
+    _ReadWriteBarrier();
+    void* pieces = mw->mpPieces;
     struct Position { float x, y, z; };
     struct FruitTransform {
         uint16 a, b;
@@ -6090,9 +6094,12 @@ void cFruitGroupSlots::GetFruitPos(float* out, int idx)
         float scale;
         float matrix[9];
     } tmp;
+    void* dst = (char*)pieces + index * 0x38;
     tmp.a = mW0;
     tmp.b = mW1;
-    tmp.pos = *(Position*)&f10;
+    tmp.pos.x = x;
+    tmp.pos.y = f14;
+    tmp.pos.z = f18;
     tmp.scale = f1c;
     ((RwMatrix33*)tmp.matrix)->Assign(*(const RwMatrix33*)this->mTransform);
     ((PickSrc*)&tmp)->Accumulate(*(const PickSrc*)dst);
