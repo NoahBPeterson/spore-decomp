@@ -17,7 +17,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
-struct cSPColorRGB;
+#include "cSPColorRGB.h"
+#include "SP/cSPEditorHandle.h"
 namespace SP { class cPropertyList; }
 namespace SP { extern "C" bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*) throw(...); }  // 0x006a11b0
 using EA::COM::IUnknown32;
@@ -198,78 +199,7 @@ virtual void s13();
 // ---- items of slice s0047e4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_const_zero;   // 0x015d4578 (equiv t3)
 extern const float gkOne;           // 0x01485720
-struct Bitset32_s0047_e4b0 {
-    uint32_t mWord[1];
-    void set(int i, bool value)
-    {
-        if (i < 32) {
-            if (value)
-                mWord[i / 32] |= (1u << (i % 32));
-            else
-                mWord[i / 32] &= ~(1u << (i % 32));
-        }
-    }
-    bool test(int i) const { return (mWord[i / 32] & (1u << (i % 32))) != 0; }
-};
-struct cSPEditorBlock_s0047_e4b0;
-struct cSPTransform_s0047_e4b0 {
-    uint16_t pad0;                 // +0x00
-    uint16_t mModificationCount;   // +0x02
-    char     pad4[0x0c];
-    float    mScale;               // +0x10
-};
-struct cMWModel_s0047_e4b0 {
-    void* mWorld;                 // +0x00
-    Bitset32_s0047_e4b0 mFlags;              // +0x04
-    cSPTransform_s0047_e4b0 mTransform;      // +0x08
-    uint32_t pad1c[9];            // +0x1c
-    int    mRefCount;             // +0x40
-    uint32_t pad44[2];            // +0x44
-    Vector3 mColor;               // +0x4c
-    float  mAlpha;                // +0x58
-    void AddRef() { mRefCount = mRefCount + 1; }
-    void Release();
-    void SetFlag(bool b);         // @ 0x00437f70
-};
-struct cSPEditorHandle_s0047_e4b0 {
-    void** vptr;                  // +0x00
-    void** vptr2;                 // +0x04
-    int    mUnk8;                 // +0x08
-    cPropertyList* mPropList;     // +0x0c
-    cSPEditorBlock_s0047_e4b0* mBlock;       // +0x10
-    cMWModel_s0047_e4b0* mModel;             // +0x14
-    cMWModel_s0047_e4b0* mOverdrawModel;     // +0x18
-    int    mCurrentState;         // +0x1c
-    float  mFadeInTime;           // +0x20
-    float  mFadeOutTime;          // +0x24
-    float  mAnimateInTime;        // +0x28
-    float  mAnimateOutTime;       // +0x2c
-    uint32_t mDefaultModelKey[3]; // +0x30
-    uint32_t mDefaultOverdrawKey[3]; // +0x3c
-    bool   mHasOverdraw;          // +0x48
-    float  mDefaultScale;         // +0x4c
-
-    uint32_t SetModelFlags(bool flag, uint8_t highlight);  // 0x0047e4b0 (cSPEditorHandle::SetModelFlags)
-    void* GetPosition(void* out);
-    void* GetZeroVector(void* out);
-    float GetHandleAlphaForState(int state);  // 0x0047e6e0 (cSPEditorHandle::GetHandleAlphaForState)
-    float GetOverdrawHandleAlphaForState(int state);  // 0x0047e830 (cSPEditorHandle::GetOverdrawHandleAlphaForState)
-    void* GetHandleColorForState(void* out, int state);  // 0x0047e980 (cSPEditorHandle::GetHandleColorForState)
-    void* GetOverdrawHandleColorForState(void* out, int state);  // 0x0047eaa0 (cSPEditorHandle::GetOverdrawHandleColorForState)
-    bool IsFlagSet();
-    void SetStateFlags();
-    uint32_t SetScale(float s);
-    void SetState(int state, bool animate);
-    cMWModel_s0047_e4b0* GetModel() { return mModel; }
-    cMWModel_s0047_e4b0* GetOverdrawModel() { return mOverdrawModel; }
-    void BaseConstruct();
-    cSPEditorHandle_s0047_e4b0* ConstructDerived();
-};
-struct cSPEditorBlock_s0047_e4b0 {
-    char pad[0x48];
-    float mPosX, mPosY, mPosZ;    // +0x48
-};
-inline void GetFloatProperty_s0047_e4b0(cPropertyList* pl, uint32_t key, float* out)
+inline void GetHandleFloatProperty(cPropertyList* pl, uint32_t key, float* out)
 {
     if (pl) {
         EA::Variant const* prop;
@@ -849,73 +779,105 @@ void cSPEditorHandle::Shutdown()
 #pragma optimize("", on)
 
 // @ 0x0047e6e0
-float cSPEditorHandle_s0047_e4b0::GetHandleAlphaForState(int state)
+float SP::cSPEditorHandle::GetHandleAlphaForState(eEditorHandleState state)
 {
     float result = gkOne;
-    if (((ModelRef*)&this->mPropList)->get()) {
+    if (mPropList.get()) {
         switch (state) {
-        case 1: result = g_const_zero; break;
-        case 3: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d0, &result); ScratchSlots<1>(); break;
-        case 2: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d2, &result); ScratchSlots<1>(); break;
-        case 0: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d4, &result); ScratchSlots<1>(); break;
+        case kEditorHandleHidden:
+            result = g_const_zero;
+            break;
+        case kEditorHandleDefault:
+            GetHandleFloatProperty(mPropList.get(), 0x050fc1d0, &result);
+            ScratchSlots<1>();
+            break;
+        case kEditorHandleActive:
+            GetHandleFloatProperty(mPropList.get(), 0x050fc1d2, &result);
+            ScratchSlots<1>();
+            break;
+        case kEditorHandleRollover:
+            GetHandleFloatProperty(mPropList.get(), 0x050fc1d4, &result);
+            ScratchSlots<1>();
+            break;
         }
     }
     return result;
 }
 
 // @ 0x0047e830
-float cSPEditorHandle_s0047_e4b0::GetOverdrawHandleAlphaForState(int state)
+float SP::cSPEditorHandle::GetOverdrawHandleAlphaForState(eEditorHandleState state)
 {
     float result = gkOne;
-    if (((ModelRef*)&this->mPropList)->get()) {
+    if (mPropList.get()) {
         switch (state) {
-        case 1: result = g_const_zero; break;
-        case 3: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d1, &result); ScratchSlots<1>(); break;
-        case 2: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d3, &result); ScratchSlots<1>(); break;
-        case 0: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d5, &result); ScratchSlots<1>(); break;
+        case kEditorHandleHidden:
+            result = g_const_zero;
+            break;
+        case kEditorHandleDefault:
+            GetHandleFloatProperty(mPropList.get(), 0x050fc1d1, &result);
+            ScratchSlots<1>();
+            break;
+        case kEditorHandleActive:
+            GetHandleFloatProperty(mPropList.get(), 0x050fc1d3, &result);
+            ScratchSlots<1>();
+            break;
+        case kEditorHandleRollover:
+            GetHandleFloatProperty(mPropList.get(), 0x050fc1d5, &result);
+            ScratchSlots<1>();
+            break;
         }
     }
     return result;
 }
 
 // @ 0x0047e980
-void* cSPEditorHandle_s0047_e4b0::GetHandleColorForState(void* out, int state)
+cSPColorRGB SP::cSPEditorHandle::GetHandleColorForState(eEditorHandleState state)
 {
-    Vector3 color;
+    cSPColorRGB color;
     color.x = g_defaultHandleColor.x;
     color.y = g_defaultHandleColor.y;
     color.z = g_defaultHandleColor.z;
-    if (((ModelRef*)&this->mPropList)->get()) {
+    if (mPropList.get()) {
         switch (state) {
-        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc187, (cSPColorRGB*)&color); break;
-        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc187, (cSPColorRGB*)&color); break;
-        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc189, (cSPColorRGB*)&color); break;
-        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc18b, (cSPColorRGB*)&color); break;
+        case kEditorHandleHidden:
+            SP::GetPropertyAsColorRGB(mPropList.get(), 0x050fc187, &color);
+            break;
+        case kEditorHandleDefault:
+            SP::GetPropertyAsColorRGB(mPropList.get(), 0x050fc187, &color);
+            break;
+        case kEditorHandleActive:
+            SP::GetPropertyAsColorRGB(mPropList.get(), 0x050fc189, &color);
+            break;
+        case kEditorHandleRollover:
+            SP::GetPropertyAsColorRGB(mPropList.get(), 0x050fc18b, &color);
+            break;
         }
     }
-    ((float*)out)[0] = color.x;
-    ((float*)out)[1] = color.y;
-    ((float*)out)[2] = color.z;
-    return out;
+    return color;
 }
 
 // @ 0x0047eaa0
-void* cSPEditorHandle_s0047_e4b0::GetOverdrawHandleColorForState(void* out, int state)
+cSPColorRGB SP::cSPEditorHandle::GetOverdrawHandleColorForState(eEditorHandleState state)
 {
-    Vector3 color;
+    cSPColorRGB color;
     color.x = g_defaultHandleColor.x;
     color.y = g_defaultHandleColor.y;
     color.z = g_defaultHandleColor.z;
-    if (((ModelRef*)&this->mPropList)->get()) {
+    if (mPropList.get()) {
         switch (state) {
-        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc188, (cSPColorRGB*)&color); break;
-        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc188, (cSPColorRGB*)&color); break;
-        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc18a, (cSPColorRGB*)&color); break;
-        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc18c, (cSPColorRGB*)&color); break;
+        case kEditorHandleHidden:
+            SP::GetPropertyAsColorRGB(mPropList.get(), 0x050fc188, &color);
+            break;
+        case kEditorHandleDefault:
+            SP::GetPropertyAsColorRGB(mPropList.get(), 0x050fc188, &color);
+            break;
+        case kEditorHandleActive:
+            SP::GetPropertyAsColorRGB(mPropList.get(), 0x050fc18a, &color);
+            break;
+        case kEditorHandleRollover:
+            SP::GetPropertyAsColorRGB(mPropList.get(), 0x050fc18c, &color);
+            break;
         }
     }
-    ((float*)out)[0] = color.x;
-    ((float*)out)[1] = color.y;
-    ((float*)out)[2] = color.z;
-    return out;
+    return color;
 }

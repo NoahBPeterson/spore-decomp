@@ -3,11 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "hkVector4.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorModel.h"
+#include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
@@ -190,6 +192,7 @@ struct cSPEditorModel_s005b_ccc0 {
     RefCountV rc;                   // +4 vptr, +8 count
     char pad0[0x24];
     void AddRef() { rc.AddRef(); }
+    void Release() { rc.Release(); }
     cSPEditorPhysicsWorld_s005b_ccc0* GetWorld();   // @ 0x004ad450
     void SetFlag(int v);                 // @ 0x004ad470
     void SetColliding(bool b);           // @ 0x004adc20
@@ -272,8 +275,6 @@ struct cLimb { void Unk48a4c0(); };   // @ 0x0048a4c0
 }
 namespace SP {
 struct cSPEditorManipulationBase { virtual ~cSPEditorManipulationBase() {} char pad[0x10]; };
-}
-namespace SP {
 struct cRefCountBase { virtual ~cRefCountBase() {} int mnRefCount; };
 }
 namespace SP {
@@ -348,57 +349,41 @@ struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbt
     Iter insert(Iter position, const Value& value) { return DoInsertValue(position, value, true_type()); }
 };
 }
-namespace SP {
-struct ModelRef {                      // EA::AutoRefCount<cSPEditorModel>
-    cSPEditorModel_s005b_ccc0* mpObject;
-    ~ModelRef() { if (mpObject) mpObject->rc.Release(); }
-    ModelRef& operator=(cSPEditorModel_s005b_ccc0* p)
-    {
-        if (p != mpObject) {
-            cSPEditorModel_s005b_ccc0* const pTemp = mpObject;
-            if (p)
-                p->AddRef();
-            mpObject = p;
-            if (pTemp)
-                pTemp->rc.Release();
-        }
-        return *this;
-    }
+namespace eastl {
+template <typename T>
+class sp_vector {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  int mAllocator[2];
+  sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~sp_vector() {
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+  }
+  int size() const { return (int)(mpEnd - mpBegin); }
+  T& operator[](int i) { return mpBegin[i]; }
+  void DoInsertValue(T* position, const T& value);
+  void push_back(const T& value);
 };
 }
-namespace SP {
-struct SpineRef {                      // EA::AutoRefCount<cSPEditorSpine>
-    cSPEditorSpine_s005b_ccc0* mpObject;
-    ~SpineRef() { if (mpObject) mpObject->Release(); }
-    SpineRef& operator=(cSPEditorSpine_s005b_ccc0* p)
-    {
-        if (p != mpObject) {
-            cSPEditorSpine_s005b_ccc0* const pTemp = mpObject;
-            if (p)
-                p->AddRef();
-            mpObject = p;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
+struct cSPBoundingBox_s005b_eaf0 {
+  cSPVector3_s005b_eaf0 mMin;
+  cSPVector3_s005b_eaf0 mMax;
+  cSPBoundingBox_s005b_eaf0();
 };
-}
-namespace SP {
-struct cSPVec { cSPEditorBlock_s005b_ccc0** mpBegin; cSPEditorBlock_s005b_ccc0** mpEnd; cSPEditorBlock_s005b_ccc0** mpCapacity;
-                ~cSPVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); } };
-}
 namespace SP {
 class cSPEditorManipulationTranslateCreature : public cSPEditorManipulationBase, public cRefCountBase {
  public:
-  ModelRef mModel;                   // +0x1c
-  SpineRef mSpine;                   // +0x20
-  cSPVec mLimbs;                     // +0x24
-  char pad30[0x38 - 0x30];
-  bool mModelUsingSymmetry;          // +0x38
+  EA::AutoRefCount<cSPEditorModel_s005b_ccc0> mModel;         // +0x1c
+  EA::AutoRefCount<cSPEditorSpine_s005b_ccc0> mSpine;         // +0x20
+  eastl::sp_vector<cSPEditorLimbStructure_s0048_8600*> mLimbs; // +0x24
+  bool mModelUsingSymmetry;                                   // +0x38
   char pad39[3];
-  cSPVector3_s005b_eaf0 mOriginalPlanarPosition;      // +0x3c
-  PosMap mOriginalPositions;         // +0x48
+  cSPVector3_s005b_eaf0 mOriginalPlanarPosition;              // +0x3c
+  PosMap mOriginalPositions;                                  // +0x48
+  cSPBoundingBox_s005b_eaf0 mCurrModelBounds;                 // +0x64
 
   // @ 0x005bd650
   bool OnMouseUp(int a, int b, int c, int d);
@@ -408,22 +393,19 @@ class cSPEditorManipulationTranslateCreature : public cSPEditorManipulationBase,
   cSPVector3_s005b_eaf0 PickPlaneOfSymmetry(float x, float y, bool unused);
   // @ 0x005bdad0
   ~cSPEditorManipulationTranslateCreature();
+  bool DoOnMouseDown(int button, float x, float y, int modifiers);
+  bool DoOnMouseMove(float x, float y, unsigned int modifiers);
 };
 }
 // ---- items of slice s005bccc0 end
 
 // ---- items of slice s005beaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-struct cSPMatrix3_s005b_eaf0 { float m[9]; };
-struct cSPBoundingBox_s005b_eaf0 {
-  cSPVector3_s005b_eaf0 mMin;  // +0x0
-  cSPVector3_s005b_eaf0 mMax;  // +0xc
-  cSPBoundingBox_s005b_eaf0() {
+inline cSPBoundingBox_s005b_eaf0::cSPBoundingBox_s005b_eaf0() {
     mMin = cSPVector3_s005b_eaf0(FLT_MAX, FLT_MAX, FLT_MAX);
     mMax = cSPVector3_s005b_eaf0(-FLT_MAX, -FLT_MAX, -FLT_MAX);
-  }
-  cSPBoundingBox_s005b_eaf0(const cSPVector3_s005b_eaf0& mn, const cSPVector3_s005b_eaf0& mx) { mMin = mn; mMax = mx; }
-};
+}
+struct cSPMatrix3_s005b_eaf0 { float m[9]; };
 namespace EA {
 template <typename T>
 class AutoRefCount_s005b_eaf0 {
@@ -444,33 +426,9 @@ class AutoRefCount_s005b_eaf0 {
   }
 };
 }
-namespace EA {
-template <typename T>
-class RefCountVTemplate_s005b_eaf0 {
- public:
-  virtual ~RefCountVTemplate_s005b_eaf0() {}
-  virtual int AddRef();
-  virtual int Release();
-  T mRefCount;
-};
-}
 namespace eastl {
-template <typename T>
-class sp_vector {
- public:
-  T* mpBegin;
-  T* mpEnd;
-  T* mpCapacity;
-  int mAllocator[2];
-  sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~sp_vector() {
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      operator delete[](mpBegin);
-  }
-  int size() const { return (int)(mpEnd - mpBegin); }
-  T& operator[](int i) { return mpBegin[i]; }
-  void DoInsertValue(T* position, const T& value);
-  void push_back(const T& value) {
+template<typename T>
+void sp_vector<T>::push_back(const T& value) {
     if (mpEnd < mpCapacity) {
       T* p = mpEnd++;
       if (p) *p = value;
@@ -478,7 +436,6 @@ class sp_vector {
     else
       DoInsertValue(mpEnd, value);
   }
-};  // namespace eastl
 }
 namespace eastl {
 // 0x00630b30: every pointer vector's insert is folded onto it. This copy is not verified against retail.
@@ -535,57 +492,9 @@ class cSPEditorModel_s005b_eaf0 {
 };
 }
 namespace SP {
-class cSPEditorSpine_s005b_eaf0 {
- public:
-};
-}
-namespace SP {
-class cSPEditorLimbStructure_s005b_eaf0 {
- public:
-  cSPEditorLimbStructure_s005b_eaf0();                                   // FUN_00488850
-  char pad[0x54];
-};
-}
-namespace SP {
 namespace EditorUtils {
 void GetAllLimbs(cSPEditorBlock_s005b_eaf0* root, eastl::sp_vector<cSPEditorBlock_s005b_eaf0*>& limbs, int flags);
 }
-}
-namespace SP {
-class BlockPositionMap {
- public:
-  cSPVector3_s005b_eaf0& operator[](cSPEditorBlock_s005b_eaf0* const& key);  // FUN_005bded0
-  char pad[0x1c];
-};
-}
-namespace SP {
-class cSPEditorManipulationObject_s005b_eaf0 {
- public:
-  virtual ~cSPEditorManipulationObject_s005b_eaf0() {}
-  bool mChangedObject;         // +0x4
-  bool mUseDeadZone;           // +0x5
-  bool mMovedOutsideDeadZone;  // +0x6
-  float mDeadZoneSize;         // +0x8
-  float mInitialX;             // +0xc
-  float mInitialY;             // +0x10
-};
-}
-namespace SP {
-class cSPEditorManipulationTranslateCreature_s005b_eaf0 : public cSPEditorManipulationObject_s005b_eaf0, public EA::RefCountVTemplate_s005b_eaf0<int> {
- public:
-  cSPEditorModel_s005b_eaf0* mModel;                                  // +0x1c (AutoRefCount)
-  cSPEditorSpine_s005b_eaf0* mSpine;                                  // +0x20 (AutoRefCount)
-  eastl::sp_vector<cSPEditorLimbStructure_s005b_eaf0*> mLimbs;        // +0x24
-  bool mModelUsingSymmetry;                                // +0x38
-  cSPVector3_s005b_eaf0 mOriginalPlanarPosition;                      // +0x3c
-  BlockPositionMap mOriginalPositions;                     // +0x48
-  cSPBoundingBox_s005b_eaf0 mCurrModelBounds;                         // +0x64
-
-  cSPVector3_s005b_eaf0 PickPlaneOfSymmetry(float x, float y, bool b);  // 0x005bd7c0 (SP::cSPEditorManipulationTranslateCreature::PickPlaneOfSymmetry)
-  void CalcBoundsForMovement(const cSPVector3_s005b_eaf0& delta, cSPBoundingBox_s005b_eaf0& bounds, cSPBoundingBox_s005b_eaf0& limits, bool b);  // FUN_005bdf70
-  bool DoOnMouseDown(int button, float x, float y, int modifiers);
-  bool DoOnMouseMove(float x, float y, unsigned int modifiers);
-};
 }
 // ---- items of slice s005beaf0 end
 
@@ -993,13 +902,13 @@ static __forceinline void SetUsingSymmetry(cSPEditorModel_s005b_eaf0* model, boo
 
 // @ 0x005be500
 namespace SP {
-bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseMove(float x, float y, unsigned int modifiers)
+bool cSPEditorManipulationTranslateCreature::DoOnMouseMove(float x, float y, unsigned int modifiers)
 {
-  cSPEditorModel_s005b_eaf0* const model = mModel;
-  if (!model || !mSpine)
+  cSPEditorModel* const model = (cSPEditorModel*)mModel.mpObject;
+  if (!model || !mSpine.mpObject)
     return false;
 
-  const cSPVector3_s005b_eaf0 picked = ((cSPEditorManipulationTranslateCreature*)this)->PickPlaneOfSymmetry(x, y, false);
+  const cSPVector3_s005b_eaf0 picked = PickPlaneOfSymmetry(x, y, false);
   const float offsetX = picked.x - mOriginalPlanarPosition.x;
   const float offsetY = picked.y - mOriginalPlanarPosition.y;
   const float offsetZ = picked.z - mOriginalPlanarPosition.z;
@@ -1012,9 +921,9 @@ bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseMove(float x, f
 
   // Keep the creature inside the editor's volume. The lower limit does not apply below where the creature already is.
   cSPVector3_s005b_eaf0 correction(0.0f, 0.0f, 0.0f);
-  const float halfWidth = ((cSPEditorModel*)mModel)->GetBounds() * 0.5f;
-  const float minHeight = ((cSPEditorModel*)mModel)->GetMinHeight();
-  const float maxHeight = ((cSPEditorModel*)mModel)->GetMaxHeight();
+  const float halfWidth = ((cSPEditorModel*)mModel.mpObject)->GetBounds() * 0.5f;
+  const float minHeight = ((cSPEditorModel*)mModel.mpObject)->GetMinHeight();
+  const float maxHeight = ((cSPEditorModel*)mModel.mpObject)->GetMaxHeight();
   if (limits.mMin.y < -halfWidth)
     correction.y = -(limits.mMin.y + halfWidth);
   else if (limits.mMax.y > halfWidth)
@@ -1041,43 +950,46 @@ bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseMove(float x, f
     block->SetPosition((const cSPVector3&)position, true);
   }
 
-  const bool usingSymmetry = IsUsingSymmetry(mModel);
-  SetUsingSymmetry(mModel, false);
+  const bool usingSymmetry = IsUsingSymmetry((cSPEditorModel_s005b_eaf0*)mModel.mpObject);
+  SetUsingSymmetry((cSPEditorModel_s005b_eaf0*)mModel.mpObject, false);
   for (i = 0, count = mLimbs.size(); i < count; ++i) {
-    cSPEditorBlock_s005b_eaf0* block = ((cSPEditorLimbStructure_s0048_8600*)mLimbs[i])->GetBaseBlock();
+    cSPEditorBlock_s005b_eaf0* block = mLimbs[i]->GetBaseBlock();
     cSPEditorBlock_s005b_eaf0* key = block;
     if (block)
       ((RepinFunction)&::RepinBlockToTorso)((cSPEditorBlock_s0049_fbd0*)block, *(const cSPVector3_s005b_eaf0*)((cSPEditorManipulationTranslateCreature_s005b_dca0*)&mOriginalPositions)->fn5ded0((float*)&key) + total,
                           *(const RepinOrientation*)&block->mBaseOrientation, false);
-    ((cSPEditorLimbStructure_s0048_8600*)mLimbs[i])->Refresh(true);
+    mLimbs[i]->Refresh(true);
     ((D_00489ae0*)mLimbs[i])->FUN_00489ae0();
   }
-  SetUsingSymmetry(mModel, usingSymmetry);
+  SetUsingSymmetry((cSPEditorModel_s005b_eaf0*)mModel.mpObject, usingSymmetry);
 
-  for (i = 0, count = ((cSPEditorModel*)mModel)->GetBlockCount(); i < count; ++i) {
-    cSPEditorBlock_s005b_eaf0* block = (cSPEditorBlock_s005b_eaf0*)((cSPEditorModel*)mModel)->GetBlock(i);
+  for (i = 0, count = ((cSPEditorModel*)mModel.mpObject)->GetBlockCount(); i < count; ++i) {
+    cSPEditorBlock_s005b_eaf0* block = (cSPEditorBlock_s005b_eaf0*)((cSPEditorModel*)mModel.mpObject)->GetBlock(i);
     block->mHistoryPosition = block->mPosition;
     block->mHistoryOrientation = block->mOrientation;
     block->mHistoryBaseOrientation = block->mBaseOrientation;
   }
 
-  if (!mChangedObject)
-    mChangedObject = true;
-  FUN_004a6d20(*(int**)((char*)mSpine + 0xe8), 0, 0, 0, 0, 0, 1, 1);
+  // The generated base describes the changed flag, while the local base keeps the inlined destructor.
+  cSPEditorManipulationObject* manipulation = (cSPEditorManipulationObject*)this;
+  if (!manipulation->mChangedObject)
+    manipulation->mChangedObject = true;
+  // The spine view calls the first vertebra pointer mnVertebrae.
+  FUN_004a6d20((int*)mSpine.mpObject->mnVertebrae, 0, 0, 0, 0, 0, 1, 1);
   return true;
 }
 }  // namespace SP
 
 // @ 0x005beaf0
 namespace SP {
-bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseDown(int button, float x, float y, int modifiers)
+bool cSPEditorManipulationTranslateCreature::DoOnMouseDown(int button, float x, float y, int modifiers)
 {
-  if (mModel) {
-    mModelUsingSymmetry = ((cSPEditorModel*)mModel)->UsingSymmetry();
-    mModel->SetUsingSymmetry(false);
-    int numBlocks = ((cSPEditorModel*)mModel)->GetBlockCount();
+  if (mModel.mpObject) {
+    mModelUsingSymmetry = ((cSPEditorModel*)mModel.mpObject)->UsingSymmetry();
+    ((cSPEditorModel_s005b_eaf0*)mModel.mpObject)->SetUsingSymmetry(false);
+    int numBlocks = ((cSPEditorModel*)mModel.mpObject)->GetBlockCount();
     for (int i = 0; i < numBlocks; i++) {
-      EA::AutoRefCount_s005b_eaf0<cSPEditorBlock_s005b_eaf0> block((cSPEditorBlock_s005b_eaf0*)((cSPEditorModel*)mModel)->GetBlock(i));
+      EA::AutoRefCount<cSPEditorBlock_s005b_eaf0> block((cSPEditorBlock_s005b_eaf0*)((cSPEditorModel*)mModel.mpObject)->GetBlock(i));
       cSPVector3_s005b_eaf0& history = block->mHistoryPosition;
       const cSPVector3_s005b_eaf0& position = block->mPosition;
       history = position;
@@ -1088,18 +1000,18 @@ bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseDown(int button
     }
     if (numBlocks > 0) {
       eastl::sp_vector<cSPEditorBlock_s005b_eaf0*> limbs;
-      cSPEditorModel* model = (cSPEditorModel*)mModel;
+      cSPEditorModel* model = (cSPEditorModel*)mModel.mpObject;
       ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)model->GetBlock(0), (LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, false);
       int numLimbs = limbs.size();
       for (int i = 0; i < numLimbs; i++) {
-        cSPEditorLimbStructure_s005b_eaf0* limb = (cSPEditorLimbStructure_s005b_eaf0*)new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s0048_8600();
-        ((cSPEditorLimbStructure_s0048_8600*)limb)->BuildLimb((cSPEditorBlock_s0048_8600*)limbs[i], false, false);
+        cSPEditorLimbStructure_s0048_8600* limb = new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s0048_8600();
+        limb->BuildLimb((cSPEditorBlock_s0048_8600*)limbs[i], false, false);
         mLimbs.push_back(limb);
       }
     }
-    if (mSpine)
-      ((cSpine75*)mSpine)->SetFlag(false, true);
-    mOriginalPlanarPosition = ((cSPEditorManipulationTranslateCreature*)this)->PickPlaneOfSymmetry(x, y, false);
+    if (mSpine.mpObject)
+      ((cSpine75*)mSpine.mpObject)->SetFlag(false, true);
+    mOriginalPlanarPosition = PickPlaneOfSymmetry(x, y, false);
     cSPBoundingBox_s005b_eaf0 limits;
     ((cSPEditorManipulationTranslateCreature_s005b_dca0*)this)->CalcBoundsForMovement((float*)&cSPVector3_s005b_eaf0(0.0f, 0.0f, 0.0f), (float*)&mCurrModelBounds, (float*)&limits, 0);
   }

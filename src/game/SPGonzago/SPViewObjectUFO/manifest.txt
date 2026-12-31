@@ -7,13 +7,13 @@
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?FUN_00e990f0@@YAPAUcEffectInfo@@PAU1@00@Z  00e990f0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  _FUN_00e99140  00e99140  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?FUN_00e994f0@@YGPAVcSPUFOGfx@@PAX@Z  00e994f0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateAOERepairEffect@cSPUFOGfx_s00e9_98d0@@QAEXPAUcSpatialObj@@@Z  00e99f90  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateRallyCallEffect@cSPUFOGfx_s00e9_98d0@@QAEXPAUcSpatialObj@@@Z  00e9a0c0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateE9A1F0@cSPUFOGfx_s00e9_98d0@@QAEXPAUcSpatialObj@@@Z  00e9a1f0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateShieldEffect@cSPUFOGfx_s00e9_98d0@@QAEXPAUcSpatialObj@@@Z  00e9a360  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateE9A470@cSPUFOGfx_s00e9_98d0@@QAEXPAUcSpatialObj@@@Z  00e9a470  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateCloakEffect@cSPUFOGfx_s00e9_98d0@@QAEXPAUcSpatialObj@@@Z  00e9a590  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateE9A6A0@cSPUFOGfx_s00e9_98d0@@QAEXPAUcSpatialObj@@@Z  00e9a6a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateAOERepairEffect@cSPUFOGfx@@QAEXPAUcSpatialObj@@@Z  00e99f90  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateRallyCallEffect@cSPUFOGfx@@QAEXPAUcSpatialObj@@@Z  00e9a0c0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateUnlockEffect@cSPUFOGfx@@QAEXPAUcSpatialObj@@@Z  00e9a1f0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateShieldEffect@cSPUFOGfx@@QAEXPAUcSpatialObj@@@Z  00e9a360  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateStunEffect@cSPUFOGfx@@QAEXPAUcSpatialObj@@@Z  00e9a470  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateCloakEffect@cSPUFOGfx@@QAEXPAUcSpatialObj@@@Z  00e9a590  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateFlag8Effect@cSPUFOGfx@@QAEXPAUcSpatialObj@@@Z  00e9a6a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?Insert@AssetInfoVector@@QAEXPAUAssetInfo@cSPObjectTemplateDB@SP@@PBU234@@Z  00e9b030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?ClearEffects@cSPUFOGfx_s00e9_b2b0@@QAEXXZ  00e9b8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ??1cSPUFOGfx_s00e9_bb40@SP@@UAE@XZ  00e9c530  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -31,9 +31,9 @@
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?SetUFOModel@cSPUFOGfx_s00e9_a7c0@@QAEXPAUResourceKey@@_N@Z  00e9a940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?FUN_00e9c9a0@@YA_NABV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@M@Z  00e9c9a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?FUN_00e9cb50@@YA_NABV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@M@Z  00e9cb50  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateRadarEffect@cSPUFOGfx_s00e9_98d0@@QAEXPAUcSpatialObj@@@Z  00e9cf30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateRing@cSPUFOGfx_s00e9_98d0@@QAEXPAX@Z  00e99c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateShadow@cSPUFOGfx_s00e9_98d0@@QAEXXZ  00e998d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateRadarEffect@cSPUFOGfx@@QAEXPAUcSpatialObj@@@Z  00e9cf30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateRing@cSPUFOGfx@@QAEXPAX@Z  00e99c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateShadow@cSPUFOGfx@@QAEXXZ  00e998d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateTrail@cSPUFOGfx@@QAEXXZ  00e99550  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?CreateHitEffects@cSPUFOGfx_s00e9_bb40@SP@@QAEXXZ  00e9bb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?HandleMessage@cUfoListener@@QAE_NIPAX@Z  00e9a7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -28,6 +28,7 @@
 #include "SP/cModelWorld.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPGameDataUFO.h"
+#include "SPGonzago/RepairToolCallees.h"
 #include "SP/cStarManager.h"
 #include "SP/cPlayerViews.h"
 #include <new>
@@ -52,6 +53,9 @@ using SP::cSPMission;
 #include "SP/GonzagoSystems.h"
 #include "SP/cCombatant.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
 #include "cSPVector4.h"
 #include "EA/UTFWinControls/IWinText.h"
 int GetUniverseContext();                           // 0x01021080
@@ -215,134 +219,19 @@ public:
     cMission** m_pBegin;                         // +0x00
     cMission** m_pEnd;                           // +0x04
 };
-class cSpatialObject {
-public:
-virtual void P00();
-virtual void P04();
-virtual void P08();
-virtual void P0c();
-virtual void P10();
-virtual void P14();
-virtual void P18();
-virtual void P1c();
-virtual void P20();
-virtual void P24();
-virtual void P28();
-virtual void P2c();
-virtual void P30();
-virtual void P34();
-virtual void P38();
-virtual void P3c();
-virtual void P40();
-virtual void P44();
-virtual void P48();
-virtual void P4c();
-virtual void P50();
-virtual void P54();
-virtual void P58();
-virtual void P5c();
-virtual void P60();
-virtual void P64();
-virtual void P68();
-virtual void P6c();
-virtual void P70();
-virtual void P74();
-virtual void P78();
-virtual void P7c();
-virtual void P80();
-virtual void P84();
-virtual void P88();
-virtual void P8c();
-virtual void P90();
-virtual void P94();
-virtual void P98();
-virtual void P9c();
-virtual void Pa0();
-virtual void Pa4();
-virtual void Pa8();
-virtual void Pac();
-virtual void Pb0();
-virtual void Pb4();
-    virtual void* Pb8(uint32_t nId);             // +0xb8
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;
+typedef EA::Swarm::cIVisualEffect IEffect;
+class cIVisualEffect;  // audio interface
+struct cSpatialObj;
 
-    uint8_t m_pad004[0x714 - 0x004];             // +0x004
-    int32_t m_nKind714;                          // +0x714
-    uint8_t m_pad718[0x74c - 0x718];             // +0x718
-    uint8_t m_bFlag74c;                          // +0x74c
-    uint8_t m_pad74d[0x76c - 0x74d];             // +0x74d
-    int32_t m_nMode76c;                          // +0x76c
-};
 class cRenderInstance {
 public:
-    uint8_t m_pad00[4];                          // +0x00
-    uint32_t m_nFlags;                           // +0x04
-    uint8_t m_pad08[4];                          // +0x08
-    float m_fX;                                  // +0x0c
-    float m_fY;                                  // +0x10
-    float m_fZ;                                  // +0x14
-    float m_fScale;                              // +0x18
-    float m_aMatrix[9];                          // +0x1c
-};
-class cIVisualEffect {
-public:
-    virtual void V00();                          // +0x00
-    virtual void V04();                          // +0x04
-    virtual void V08(bool bFlag);                // +0x08
-    virtual void V0c(bool bFlag);                // +0x0c
-virtual void V10();
-virtual void V14();
-    virtual void V18(void* pSample);             // +0x18
-virtual void V1c();
-virtual void V20();
-virtual void V24();
-virtual void V28();
-virtual void V2c();
-virtual void V30();
-virtual void V34();
-virtual void V38();
-virtual void V3c();
-virtual void V40();
-    virtual void V44(int32_t nSlot, const float* pValue, int32_t nCount);  // +0x44
-virtual void V48();
-virtual void V4c();
-virtual void V50();
-virtual void V54();
-virtual void V58();
-virtual void V5c();
-    virtual unsigned __int64 V60();              // +0x60 the effect's key
-};
-class cEffectsManager {
-public:
-virtual void V00();
-virtual void V04();
-virtual void V08();
-virtual void V0c();
-virtual void V10();
-virtual void V14();
-virtual void V18();
-virtual void V1c();
-virtual void V20();
-virtual void V24();
-virtual void V28();
-    virtual void CreateV2c(unsigned __int64 nKey, cIVisualEffect** ppOut);  // +0x2c
-};
-class cLocomotiveObject {
-public:
-virtual void V00();
-virtual void V04();
-virtual void V08();
-virtual void V0c();
-virtual void V10();
-virtual void V14();
-virtual void V18();
-virtual void V1c();
-virtual void V20();
-virtual void V24();
-virtual void V28();
-    virtual Vector3* GetPositionV2c();           // +0x2c
-    virtual void V30();
-    virtual float GetScaleV34();                 // +0x34
-
+    uint8_t m_pad00[4];                               // +0x00
+    uint32_t m_nFlags;                                // +0x04
+    uint8_t m_pad08[4];                               // +0x08
+    Vector3 mPosition;                                // +0x0c
+    float m_fScale;                                   // +0x18
+    Matrix3 mRotation;                                // +0x1c
 };
 class cAudioSystem {
 public:
@@ -367,39 +256,62 @@ virtual void S14();
 virtual void S18();
 virtual void S1c();
     virtual void S20();
-    virtual void S24(void* pOwner);              // +0x24
-    virtual void S28();                           // +0x28
-    virtual cRenderInstance* GetRenderS2c();      // +0x2c
+    virtual void S24(void* pOwner);                   // +0x24
+    virtual void S28();                               // +0x28
+    virtual cRenderInstance* GetRenderS2c();          // +0x2c
 
-    uint8_t m_pad04[8];                          // +0x04
-    cSpatialObject* m_pObject;                   // +0x0c
-    uint8_t m_pad10[8];                          // +0x10
+    uint8_t m_pad04[8];                               // +0x04
+    SP::cSpatialObject* m_pObject;                    // +0x0c
+    uint8_t m_pad10[8];                               // +0x10
 
-    void SetIsVisible(bool bVisible);            // 0x00e889f0
+    void SetIsVisible(bool bVisible);                 // 0x00e889f0
 };
+// Radar uses the out-of-line handle accessor defined in SPAudioMixMode.
+struct AutoRefCount {
+    IEffect* mpObject;
+    AutoRefCount* AsPPTypeParam();              // 0x00a16f40
+};
+
 class cSPUFOGfx : public cSpatialObjectView {
 public:
-    float m_fScaleA;                             // +0x18
-    float m_fScaleB;                             // +0x1c
-    float m_fScaleC;                             // +0x20
-    uint32_t m_nHash;                            // +0x24
-    int32_t m_nMode;                             // +0x28
-    int32_t m_nModeB;                            // +0x2c
-    uint8_t m_pad30[0x78 - 0x30];                // +0x30
-    uint8_t m_bShadowed;                         // +0x78
-    uint8_t m_pad79[0x7c - 0x79];                // +0x79
-    cIVisualEffect* m_pRingEffect;               // +0x7c
-    cIVisualEffect* m_pFilterRangeEffect;        // +0x80
-    cIVisualEffect* m_pSelectionEffect;          // +0x84
-    cIVisualEffect* m_pRolloverEffect;           // +0x88
-    uint8_t m_pad8c[0x94 - 0x8c];                // +0x8c
-    cLocomotiveObject* m_pLocomotive;            // +0x94
-    uint8_t m_pad98[0xd4 - 0x98];                // +0x98
-    int32_t m_nTrailId;                          // +0xd4
+    Vector3 mColor;                                   // +0x18
+    uint8_t m_pad24[0x58 - 0x24];                     // +0x24
+    SP::cSPTimer mRadarTimer;                         // +0x58
+    bool mIsVisible;                                  // +0x78
+    uint8_t m_pad79[3];
+    uint32_t mUFOTravelSoundInstanceId;               // +0x7c
+    EA::AutoRefCount<IEffect> mTrailEffect;           // +0x80
+    EA::AutoRefCount<IEffect> mShadowEffect;          // +0x84
+    EA::AutoRefCount<IEffect> mRingEffect;            // +0x88
+    EA::AutoRefCount<IEffect> mFilterRangeEffect;     // +0x8c
+    EA::AutoRefCount<IEffect> mSelectionEffect;       // +0x90
+    EA::AutoRefCount<IEffect> mRolloverEffect;        // +0x94
+    AutoRefCount mRadarEffect;                        // +0x98
+    EA::AutoRefCount<IEffect> mAOERepairEffect;       // +0x9c
+    EA::AutoRefCount<IEffect> mRallyCallEffect;       // +0xa0
+    EA::AutoRefCount<IEffect> mShieldEffect;          // +0xa4
+    EA::AutoRefCount<IEffect> mCloakEffect;           // +0xa8
+    EA::AutoRefCount<IEffect> mUnlockEffect;          // +0xac
+    uint32_t m_padB0;
+    EA::AutoRefCount<IEffect> mFlag8Effect;           // +0xb4
+    uint32_t m_padB8;
+    EA::AutoRefCount<IEffect> mStunEffect;            // +0xbc
+    uint8_t m_padC0[0xd4 - 0xc0];                     // +0xc0
+    int32_t m_nTrailId;                               // +0xd4
 
-    void SetVisible(bool bVisible);              // 0x00e98db0
-    void UpdateTrail();                          // 0x00e99550
-    cSPUFOGfx* Construct();                      // 0x00e993c0
+    void UpdateShadow();                              // 0x00e998d0
+    void UpdateRing(void* unused);                    // 0x00e99c50
+    void UpdateAOERepairEffect(cSpatialObj* obj);     // 0x00e99f90
+    void UpdateRallyCallEffect(cSpatialObj* obj);     // 0x00e9a0c0
+    void UpdateUnlockEffect(cSpatialObj* obj);        // 0x00e9a1f0
+    void UpdateShieldEffect(cSpatialObj* obj);        // 0x00e9a360
+    void UpdateStunEffect(cSpatialObj* obj);          // 0x00e9a470
+    void UpdateCloakEffect(cSpatialObj* obj);         // 0x00e9a590
+    void UpdateFlag8Effect(cSpatialObj* obj);         // 0x00e9a6a0
+    void UpdateRadarEffect(cSpatialObj* obj);         // 0x00e9cf30
+    void SetVisible(bool bVisible);                   // 0x00e98db0
+    void UpdateTrail();                               // 0x00e99550
+    cSPUFOGfx* Construct();                           // 0x00e993c0
 };
 class cUFOKeys {
 public:
@@ -510,39 +422,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          i16;
 typedef int            i32;
-struct Matrix3 {
-    u32 m[9];
-    Matrix3& Assign(const Matrix3& m);   // 0x0041cb40
-};
-struct IEffect {                     // EA::Swarm::cIVisualEffect instance
-    virtual void v00();
-    virtual void Release();                  // 0x04
-    virtual void Start(int flag);            // 0x08
-    virtual void Stop(int flag);             // 0x0c
-    virtual bool IsActive();                 // 0x10
-    virtual void SetRigidTransform(void* msg);   // 0x14
-    virtual void SetTransform(void* msg);    // 0x18
-virtual void v1c();
-virtual void v20();
-};
-template <class T> struct AutoRefCount {     // intrusive ref-count handle
-    T* mpObject;                             // +0x00
-    void Clear();
-    T** AsPPTypeParam();
-};
-template <class T> void AutoRefCount<T>::Clear()
-{
-    T* p = mpObject;
-    if (p) {
-        mpObject = 0;
-        p->Release();
-    }
-}
-template <class T> __declspec(noinline) T** AutoRefCount<T>::AsPPTypeParam()   // 0x00a16f40
-{
-    Clear();
-    return &mpObject;
-}
 struct XformMsg {                    // 0x38 bytes; ctor @0x434040
     u16 flags;                       // +0x00  |4 = has position, |2 = has matrix
     i16 count;                       // +0x02
@@ -550,81 +429,50 @@ struct XformMsg {                    // 0x38 bytes; ctor @0x434040
     float scale;                     // +0x10  (1.0f from the ctor)
     Matrix3 mat;                     // +0x14
     XformMsg();                      // defined out of slice @0x434040
-    __forceinline XformMsg(const Vector3& p, float s, const Matrix3& m) : flags(0), count(0)
+    inline XformMsg(const Vector3& p, float s, const Matrix3& m) : flags(0), count(0)
     {
         pos.x = p.x; pos.y = p.y; pos.z = p.z;
         scale = s;
         mat.Assign(m);
     }
+    // XformMsg uses the constructor in SPUISpace and shares the five fields of Swarm::cTransform.
+    const EA::Swarm::cTransform& AsSwarmTransform() const {
+        return reinterpret_cast<const EA::Swarm::cTransform&>(*this);
+    }
     void SetPosition(const Vector3& p) { pos = p; flags |= 4; count++; }
     void SetMatrix(const Matrix3& m) { mat = m; flags |= 2; count++; }
     void SetScale(float s) { scale = s; count++; }
 };
-struct EffectsMgr {                  // SP::EffectsManager (singleton)
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-    virtual bool CreateEffect(int key, int unused, IEffect** out);   // +0x2c
-};
-struct cTransformSub {               // embedded spatial transform, at target+0x34
-virtual void t00();
-virtual void t04();
-virtual void t08();
-virtual void t0c();
-virtual void t10();
-virtual void t14();
-virtual void t18();
-virtual void t1c();
-virtual void t20();
-virtual void t24();
-virtual void t28();
-    virtual Vector3* GetPosition();              // +0x2c
-    virtual void*    GetOrientation();           // +0x30
-virtual void t34();
-virtual void t38();
-virtual void t3c();
-virtual void t40();
-virtual void t44();
-virtual void t48();
-virtual void t4c();
-virtual void t50();
-virtual void t54();
-virtual void t58();
-    virtual cSPVector3 GetFacing();              // +0x5c
-};
-struct cContactState {               // embedded collision state, at target+0x508
-    u8 opaque[0x20c];
-    u8 IsLatched();                  // @0xbfc480
-};
-struct cSpatialObj {                 // creature / flying-saucer spatial object
-    u8            pad00[0x34];       // +0x000
-    cTransformSub m_transform;       // +0x034
-    u8            pad38[0x4d0];      // +0x038
-    cContactState m_contact;         // +0x508  (0x20c bytes)
-    i32           m_state714;        // +0x714  motion/UI state
-    float         m_v718;            // +0x718  local position
-    float         m_v71c;            // +0x71c
-    float         m_v720;            // +0x720
-    u8            pad724[0x28];      // +0x724
-    u8            m_flag74c;         // +0x74c  "use city position"
+struct cCombatantData_s0b40 { bool IsStealthed(); };  // 0x00bfc480, SmallFunctions.cpp
 
-    u8   HasFlag(int id);            // @0xc38990
-    void SetFlag(int id, int value); // @0xc389c0
+// The SP::cSPGameDataUFO header has the development offsets. The retail subobjects
+// are shared with SPGameDataUFO, SPSimulatorPlayerUFO and SPUFOLocomotion.
+struct cSpatialObj {
+    u8 pad00[0x34];
+    SP::cSpatialObject mSpatial;                      // +0x034
+    u8 padB8[0x508 - 0x34 - sizeof(SP::cSpatialObject)];
+    SP::cCombatant mCombatant;                        // +0x508
+    u8 pad5D0[0x714 - 0x508 - sizeof(SP::cCombatant)];
+    SP::eUFOType mUFOType;                            // +0x714
+    Vector3 mNextPosition;                            // +0x718
+    u8 pad724[0x74c - 0x724];
+    bool mbAtDestination;                             // +0x74c
+    u8 pad74D[0x76c - 0x74d];
+    SP::eWarpMode mWarpMode;                          // +0x76c
+
+    // The retail flag accessors support ten entries. The development enum stops at six.
+    bool HasFlag(int flag) const {
+        return reinterpret_cast<const SP::cSPGameDataUFO*>(this)->TestFlag(static_cast<SP::cSPGameDataUFO::eFlags>(flag));
+    }
+    void ClearFlag(unsigned int flag) {
+        reinterpret_cast<mig_s00c37a90::cSPGameDataUFO_s00c37a90*>(this)->SetFlag(flag, false);
+    }
 };
 extern Vector3 g_camDefault;         // @0x16c6350
 extern Vector3 g_spawnOffset;        // @0x16c6934
 extern Matrix3 g_baseRotation;       // @0x16c6910
 extern "C" const float kUFOUpAxis[];     // @0x15a8afc: (0, 1, 0) then (0, 0, 1) (GlobalConstants.cpp)
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* position); };   // @0xb7e3e0 (cPlanetModel::IsUnderWater)
-Matrix3 SP_Matrix3FromQuaternion(const void* quat);                    // @0x59c190
 namespace SP { void* GetUFOSimulator(); }
 struct cSPSimulatorPlayerUFO {
     float GetMaxTravelDistance();    // 0x00ffbfc0
@@ -633,47 +481,6 @@ struct cSPSimulatorPlayerUFO {
 extern "C" void*   FUN_01021240() throw(...);                                           // @0x1021240
 namespace SP { struct cStarMap_s0104_4360 { bool IsSlotSet(int slot); }; }   // @0x10449e0
 SP::cStarMap_s0104_4360* SP_FUN_1046fc0();                         // 0x1046fc0 (cStarMap::Instance)
-struct cSPUFOGfx_s00e9_98d0 {
-    u8      pad00[0x0c];                 // +0x000
-    cSpatialObject* mpNoun;              // +0x00c the UFO shown
-    u8      pad10[0x48];                 // +0x010
-    SP::cSPTimer mRadarTimer;            // +0x058 time since the last radar ping
-    u8      m_flag78;                    // +0x078 effects-enabled flag
-    u8      pad79[0x0b];                 // +0x079
-    AutoRefCount<IEffect> mShadow;       // +0x084
-    AutoRefCount<IEffect> mRing;         // +0x088 shows the largest travel distance
-    AutoRefCount<IEffect> mZRing;        // +0x08c shows the largest Z
-    u8      pad90[0x08];                 // +0x090
-    AutoRefCount<IEffect> mRadarPing;    // +0x098
-    AutoRefCount<IEffect> m_9c;          // +0x09c AOE repair
-    AutoRefCount<IEffect> m_a0;          // +0x0a0 rally call
-    AutoRefCount<IEffect> m_a4;          // +0x0a4 shield
-    AutoRefCount<IEffect> m_a8;          // +0x0a8 cloak
-    AutoRefCount<IEffect> m_ac;          // +0x0ac unlock notice
-    u8      padB0[0x04];                 // +0x0b0
-    AutoRefCount<IEffect> m_b4;          // +0x0b4
-    u8      padB8[0x04];                 // +0x0b8
-    AutoRefCount<IEffect> m_bc;          // +0x0bc re-entry streak
-
-    void UpdateShadow();
-    void UpdateRing(void* unused);               // 0x00e99c50
-    void UpdateAOERepairEffect(cSpatialObj* obj);  // 0x00e99f90 (cSPUFOGfx::UpdateAOERepairEffect)
-    void UpdateRallyCallEffect(cSpatialObj* obj);  // 0x00e9a0c0 (cSPUFOGfx::UpdateRallyCallEffect)
-    void UpdateE9A1F0(cSpatialObj* obj);  // 0x00e9a1f0 (cSPUFOGfx::UpdateE9A1F0)
-    void UpdateShieldEffect(cSpatialObj* obj);  // 0x00e9a360 (cSPUFOGfx::UpdateShieldEffect)
-    void UpdateE9A470(cSpatialObj* obj);  // 0x00e9a470 (cSPUFOGfx::UpdateE9A470)
-    void UpdateCloakEffect(cSpatialObj* obj);  // 0x00e9a590 (cSPUFOGfx::UpdateCloakEffect)
-    void UpdateE9A6A0(cSpatialObj* obj);  // 0x00e9a6a0 (cSPUFOGfx::UpdateE9A6A0)
-    void UpdateRadarEffect(cSpatialObj* obj);  // 0x00e9cf30
-};
-#define DROP_EFFECT(ref)                                        \
-    do {                                                        \
-        if ((ref).mpObject) {                                   \
-            IEffect* _drop = (ref).mpObject;                    \
-            (ref).mpObject = 0;                                 \
-            _drop->Release();                                   \
-        }                                                       \
-    } while (0)
 // ---- items of slice s00e998d0 end
 
 // ---- items of slice s00e97bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1592,22 +1399,6 @@ public:
     void UpdateHitEffects();                    // 0x00e9b2b0
     void ClearEffects();                        // 0x00e9b8e0
 };
-__forceinline void ReleaseEffect(cIVisualEffect_s00e9_b2b0*& slot)
-{
-    cIVisualEffect_s00e9_b2b0* effect = slot;
-    if (effect != 0) {
-        void* vtable = *(void**)effect;
-        void* stop = ((void**)vtable)[0x0c / 4];
-        ((void (__thiscall*)(void*, int))stop)(effect, 0);
-        effect = slot;
-        if (effect != 0) {
-            slot = 0;
-            vtable = *(void**)effect;
-            void* release = ((void**)vtable)[0x04 / 4];
-            ((void (__thiscall*)(void*))release)(effect);
-        }
-    }
-}
 // ---- items of slice s00e9b2b0 end
 
 // ---- items of slice s00e9bb40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2870,20 +2661,10 @@ cSPUFOGfx* __stdcall FUN_00e994f0(void* pOwner)
 // The trail effects by detail level, on a planet and in space.
 static const unsigned int kLandedTrailEffects[4] = { 0x3d6f0bf, 0x3d6f444, 0x3d6f446, 0x3d6f448 };          // 0x01486fb8
 static const unsigned int kSpaceTrailEffects[4] = { 0x9debcf7f, 0x9debcf7e, 0x9debcf7d, 0x9debcf7c };      // 0x01486fc8
-static __forceinline void DropEffect(cIVisualEffect*& effect)
+static inline cSpatialObj* AsUFO(SP::cSpatialObject* noun)
 {
-    cIVisualEffect* const old = effect;
-    if (old) {
-        effect = 0;
-        old->V04();
-    }
+    return noun ? static_cast<cSpatialObj*>(noun->AsInterface(static_cast<EA::COM::InterfaceId>(0xb033b403))) : 0;
 }
-static __forceinline cIVisualEffect** EffectOut(cIVisualEffect*& effect)
-{
-    DropEffect(effect);
-    return &effect;
-}
-static __forceinline cSpatialObject* CastToUFO(cSpatialObject* noun) { return noun ? (cSpatialObject*)noun->Pb8(0xb033b403) : 0; }
 static __forceinline float VelocityLength(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 
 // @ 0x00e99550
@@ -2891,8 +2672,8 @@ static __forceinline float VelocityLength(const Vector3& v) { return sqrtf(v.x *
 void cSPUFOGfx::UpdateTrail()
 {
     float scale;
-    cSpatialObject* const ufo = CastToUFO(m_pObject);
-    const bool landed = ufo->m_nKind714 == 0;
+    cSpatialObj* const ufo = AsUFO(m_pObject);
+    const bool landed = ufo->mUFOType == SP::kUFOAvatar;
     SP::LivingUniverse();
     const int context = GetUniverseContext();
 
@@ -2901,42 +2682,42 @@ void cSPUFOGfx::UpdateTrail()
     if (landed || context != 2)
         key = effects[GetCreatureDetailLevel((SimPlanetOrbitView*)ufo)];
     if (landed && context == 2) {
-        switch (ufo->m_nMode76c) {
-        case 0:
-        case 1:
-        case 4:
+        switch (ufo->mWarpMode) {
+        case SP::kWarpUndecided:
+        case SP::kSlowWarp:
+        case SP::kPostWarp:
             key = effects[GetCreatureDetailLevel((SimPlanetOrbitView*)ufo)];
             break;
-        case 2:
+        case SP::kPreWarp:
             key = 0x5c95b24;
             break;
-        case 3:
+        case SP::kFastWarp:
             key = 0x5c95b28;
             break;
         }
     }
 
-    cIVisualEffect* const current = m_pFilterRangeEffect;
-    if (key != (current ? current->V60() : 0)) {
-        if (cIVisualEffect* effect = m_pFilterRangeEffect) {
-            effect->V0c(false);
-            DropEffect(m_pFilterRangeEffect);
+    IEffect* const current = mTrailEffect.get();
+    if (key != (current ? current->GetEffectID() : 0)) {
+        if (IEffect* effect = mTrailEffect.get()) {
+            effect->Stop(IEffect::kSoftTransition);
+            mTrailEffect.Reset();
         }
         if (key)
-            ((cEffectsManager*)SP::EffectsManager())->CreateV2c(key, EffectOut(m_pFilterRangeEffect));
-        if (!m_bShadowed) {
-            if (cIVisualEffect* effect = m_pFilterRangeEffect)
-                effect->V0c(true);
+            SP::EffectsManager()->CreateVisualEffect((uint32_t)key, (uint32_t)(key >> 32), mTrailEffect.AsPPTypeParam());
+        if (!mIsVisible) {
+            if (IEffect* effect = mTrailEffect.get())
+                effect->Stop(IEffect::kHardTransition);
         }
     }
 
-    if (m_bShadowed && m_pFilterRangeEffect) {
-        if (!((C_00c37500*)GetUFOKinestheticsTuning())->Get() && ufo->m_bFlag74c) {
-            m_pFilterRangeEffect->V0c(false);
+    if (mIsVisible && mTrailEffect) {
+        if (!((C_00c37500*)GetUFOKinestheticsTuning())->Get() && ufo->mbAtDestination) {
+            mTrailEffect->Stop(IEffect::kSoftTransition);
             return;
         }
-        m_pFilterRangeEffect->V44(5, &m_fScaleA, 3);
-        m_pFilterRangeEffect->V08(false);
+        mTrailEffect->SetFloatParams(IEffect::kParamColor, &mColor.x, 3);
+        mTrailEffect->Start(IEffect::kSoftTransition);
 
         float topSpeed = 1.0f;
         switch (GetUniverseContext()) {
@@ -2954,17 +2735,17 @@ void cSPUFOGfx::UpdateTrail()
         if (topSpeed <= 1.5258789e-05f)
             topSpeed = 1.0f;
 
-        cLocomotiveObject* const loco = (cLocomotiveObject*)((uint8_t*)ufo + 0x34);
-        scale = loco->GetScaleV34();
+        SP::cSpatialObject* const loco = &ufo->mSpatial;
+        scale = loco->GetScale();
         const float speed = SseClamp(VelocityLength(*(const Vector3*)((Loco_s00d2_0610*)loco)->GetVelocity()) / topSpeed,
                                      ((CamObj_s00c3_7540*)GetUFOKinestheticsTuning())->f_c37540(), 1.0f);
         const cRenderInstance* const render = GetRenderS2c();
         XformMsg transform(g_spawnOffset, 1.0f, g_baseRotation);
-        transform.SetPosition(*(const Vector3*)&render->m_fX);
-        transform.SetMatrix(*(const Matrix3*)render->m_aMatrix);
+        transform.SetPosition(render->mPosition);
+        transform.SetMatrix(render->mRotation);
         transform.SetScale(speed * scale);
-        m_pFilterRangeEffect->V18(&transform);
-        m_pFilterRangeEffect->V44(0, &scale, 1);
+        mTrailEffect->SetSourceTransform(transform.AsSwarmTransform());
+        mTrailEffect->SetFloatParams(IEffect::kParamEmitStrength, &scale, 1);
     }
 }
 
@@ -2976,7 +2757,6 @@ struct AppWithCameraManager {
     virtual void v48(); virtual void v4c();
     virtual SP::cICameraManager* CameraManager();   // +0x50
 };
-static __forceinline cSpatialObj* AsUFO(cSpatialObject* noun) { return noun ? (cSpatialObj*)noun->Pb8(0xb033b403) : 0; }
 static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static __forceinline cSPVector3 Cross(const Vector3& a, const Vector3& b)
 {
@@ -3007,11 +2787,11 @@ static __forceinline float HeightAbove(const cSPVector3& position, const cSPVect
 
 // @ 0x00e998d0
 // Draws the UFO's shadow on the water below it, on the side of the planet the camera looks at.
-void cSPUFOGfx_s00e9_98d0::UpdateShadow()
+void cSPUFOGfx::UpdateShadow()
 {
-    cSpatialObj* ufo = AsUFO(mpNoun);
+    cSpatialObj* ufo = AsUFO(m_pObject);
     if (GetUniverseContext() != 0) {
-        mShadow.mpObject->Stop(1);
+        mShadowEffect->Stop(IEffect::kHardTransition);
         return;
     }
 
@@ -3020,308 +2800,283 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
     cSPVector3 cameraTarget(g_camDefault);
     if (viewer)
         viewer->GetCameraLocationInfo(&cameraPosition, &cameraTarget, 0, 0);
-    if (Dot(cameraPosition, *ufo->m_transform.GetPosition()) < 0.0f || !m_flag78) {
-        mShadow.mpObject->Stop(1);
+    if (Dot(cameraPosition, ufo->mSpatial.GetPosition()) < 0.0f || !mIsVisible) {
+        mShadowEffect->Stop(IEffect::kHardTransition);
         return;
     }
 
-    const cSPVector3& position = *(const cSPVector3*)ufo->m_transform.GetPosition();
+    const cSPVector3& position = ufo->mSpatial.GetPosition();
     cSPVector3 surface = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(position);
     if (GetUniverseContext() == 0 && ((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)&position)
         && HeightAbove(position, surface) < kMaxShadowHeight) {
-        if (!mShadow.mpObject->IsActive())
-            mShadow.mpObject->Start(0);
-        cSPVector3 facing = ufo->m_transform.GetFacing();
+        if (!mShadowEffect->IsRunning())
+            mShadowEffect->Start(IEffect::kSoftTransition);
+        cSPVector3 facing = ufo->mSpatial.GetFacing();
         cSPVector3 up;
-        Vector3_Normalize(&up, (const cSPVector3*)ufo->m_transform.GetPosition());
+        Vector3_Normalize(&up, &ufo->mSpatial.GetPosition());
         cSPVector3 ground = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(up);
         Vector3 side;
         const Vector3& across = *SP::normalized_safe(&side, &Cross(facing, up));
         Vector3 unit;
-        facing = *(cSPVector3*)SP::normalized_safe(&unit, &Cross(up, across));
+        static_cast<Vector3&>(facing) = *SP::normalized_safe(&unit, &Cross(up, across));
 
         XformMsg transform;
         transform.SetPosition(ground);
         Matrix3 rotation;
-        transform.SetMatrix(*(Matrix3*)SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, facing, up));
-        mShadow.mpObject->SetTransform(&transform);
-    } else if (mShadow.mpObject->IsActive()) {
-        mShadow.mpObject->Stop(0);
+        transform.SetMatrix(*SP::Matrix3FromFacingAndUp(&rotation, facing, up));
+        mShadowEffect->SetSourceTransform(transform.AsSwarmTransform());
+    } else if (mShadowEffect->IsRunning()) {
+        mShadowEffect->Stop(IEffect::kSoftTransition);
     }
 }
 
 // @ 0x00e99c50
 // Shows how far the UFO can travel and climb in space, as two rings around the city or the UFO, while the player steers.
-void cSPUFOGfx_s00e9_98d0::UpdateRing(void* /*unused*/)
+void cSPUFOGfx::UpdateRing(void* /*unused*/)
 {
-    cSpatialObj* const& ufo = AsUFO(mpNoun);
-    if (ufo->m_state714 == 0 && GetUniverseContext() == 2
+    cSpatialObj* const& ufo = AsUFO(m_pObject);
+    if (ufo->mUFOType == SP::kUFOAvatar && GetUniverseContext() == 2
         && (SP_FUN_1046fc0()->IsSlotSet(5) || SP_FUN_1046fc0()->IsSlotSet(0) || SP_FUN_1046fc0()->IsSlotSet(1)
             || SP_FUN_1046fc0()->IsSlotSet(4) || SP_FUN_1046fc0()->IsSlotSet(2) || SP_FUN_1046fc0()->IsSlotSet(3))) {
-        if (!mRing.mpObject->IsActive() && m_flag78)
-            mRing.mpObject->Start(0);
-        ((cSpatialObjectView*)this)->GetRenderS2c();
+        if (!mRingEffect->IsRunning() && mIsVisible)
+            mRingEffect->Start(IEffect::kSoftTransition);
+        GetRenderS2c();
 
         XformMsg transform(g_spawnOffset, 1.0f, g_baseRotation);
         // 0x005c65e0 returns this+0x3c; retail's linker shares it between classes, and here a position is read there.
-        if (ufo->m_flag74c)
+        if (ufo->mbAtDestination)
             transform.SetPosition((const Vector3&)((SP::cCivData*)FUN_01021240())->GetCities());
         else
-            transform.SetPosition(*(const Vector3*)&ufo->m_v718);
+            transform.SetPosition(ufo->mNextPosition);
 
         const Vector3& axis = ((const Vector3*)kUFOUpAxis)[1];
         const float axisX = axis.x, axisY = axis.y, axisZ = axis.z;
-        const cSPVector3 inward(-ufo->m_v718, -ufo->m_v71c, -ufo->m_v720);
+        const cSPVector3 inward(-ufo->mNextPosition.x, -ufo->mNextPosition.y, -ufo->mNextPosition.z);
         const float height = Dot(inward, cSPVector3(axisX, axisY, axisZ));
         const cSPVector3 along(height * axisX, height * axisY, height * axisZ);
         const cSPVector3 flat(inward.x - along.x, inward.y - along.y, inward.z - along.z);
         const cSPVector3 forward = SafeNormalized(flat);
         Matrix3 rotation;
-        transform.SetMatrix(*(Matrix3*)SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, forward, axis));
-        transform.SetScale(((cSPSimulatorPlayerUFO*)SP::GetUFOSimulator())->GetMaxTravelDistance());
-        mRing.mpObject->SetTransform(&transform);
+        transform.SetMatrix(*SP::Matrix3FromFacingAndUp(&rotation, forward, axis));
+        transform.SetScale(static_cast<cSPSimulatorPlayerUFO*>(SP::GetUFOSimulator())->GetMaxTravelDistance());
+        mRingEffect->SetSourceTransform(transform.AsSwarmTransform());
 
-        if (!mZRing.mpObject->IsActive() && m_flag78)
-            mZRing.mpObject->Start(0);
-        transform.SetScale(((cSPSimulatorPlayerUFO*)SP::GetUFOSimulator())->GetMaxZ());
-        mZRing.mpObject->SetTransform(&transform);
+        if (!mFilterRangeEffect->IsRunning() && mIsVisible)
+            mFilterRangeEffect->Start(IEffect::kSoftTransition);
+        transform.SetScale(static_cast<cSPSimulatorPlayerUFO*>(SP::GetUFOSimulator())->GetMaxZ());
+        mFilterRangeEffect->SetSourceTransform(transform.AsSwarmTransform());
     } else {
-        mRing.mpObject->Stop(1);
-        mZRing.mpObject->Stop(1);
+        mRingEffect->Stop(IEffect::kHardTransition);
+        mFilterRangeEffect->Stop(IEffect::kHardTransition);
     }
 }
 
 // @ 0x00e99f90
-void cSPUFOGfx_s00e9_98d0::UpdateAOERepairEffect(cSpatialObj* obj)
+void cSPUFOGfx::UpdateAOERepairEffect(cSpatialObj* obj)
 {
     if (obj == 0)
         return;
 
-    if (obj->HasFlag(2)) {
-        obj->SetFlag(2, 0);
-        i32 key = obj->m_state714 != 0 ? (i32)(0xa0018993 + 0xb8438bce)
-                                       : (i32)0xa0018993;
-        DROP_EFFECT(m_9c);
-        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
-        DROP_EFFECT(m_9c);
-        mgr->CreateEffect(key, 0, &m_9c.mpObject);
-        if (m_9c.mpObject)
-            m_9c.mpObject->Start(0);
+    if (obj->HasFlag(SP::cSPGameDataUFO::kFlagStartAOERepair)) {
+        obj->ClearFlag(SP::cSPGameDataUFO::kFlagStartAOERepair);
+        const uint32_t key = obj->mUFOType == SP::kUFOAvatar ? 0xa0018993 : 0x58451561;
+        mAOERepairEffect.Reset();
+        EA::Swarm::cIEffectsManager* mgr = SP::EffectsManager();
+        mgr->CreateVisualEffect(key, 0, mAOERepairEffect.AsPPTypeParam());
+        if (IEffect* effect = mAOERepairEffect.get())
+            effect->Start(IEffect::kSoftTransition);
     }
 
-    if (m_9c.mpObject) {
-        if (m_9c.mpObject->IsActive()) {
+    if (IEffect* effect = mAOERepairEffect.get()) {
+        if (effect->IsRunning()) {
             XformMsg msg;
-            Vector3* p = obj->m_transform.GetPosition();
-            msg.pos = *p;
-            msg.flags |= 4; msg.count += 1;
-            m_9c.mpObject->SetTransform(&msg);
+            msg.SetPosition(obj->mSpatial.GetPosition());
+            mAOERepairEffect->SetSourceTransform(msg.AsSwarmTransform());
             return;
         }
-        DROP_EFFECT(m_9c);
+        mAOERepairEffect.Reset();
     }
 }
 
 // @ 0x00e9a0c0
-void cSPUFOGfx_s00e9_98d0::UpdateRallyCallEffect(cSpatialObj* obj)
+void cSPUFOGfx::UpdateRallyCallEffect(cSpatialObj* obj)
 {
     if (obj == 0)
         return;
 
-    if (obj->HasFlag(3)) {
-        obj->SetFlag(3, 0);
-        i32 key = obj->m_state714 != 0 ? (i32)(0x2c860712 + 0xf3ab5d75)
-                                       : (i32)0x2c860712;
-        DROP_EFFECT(m_a0);
-        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
-        DROP_EFFECT(m_a0);
-        mgr->CreateEffect(key, 0, &m_a0.mpObject);
-        if (m_a0.mpObject)
-            m_a0.mpObject->Start(0);
+    if (obj->HasFlag(SP::cSPGameDataUFO::kFlagStartRallyCall)) {
+        obj->ClearFlag(SP::cSPGameDataUFO::kFlagStartRallyCall);
+        const uint32_t key = obj->mUFOType == SP::kUFOAvatar ? 0x2c860712 : 0x20316487;
+        mRallyCallEffect.Reset();
+        EA::Swarm::cIEffectsManager* mgr = SP::EffectsManager();
+        mgr->CreateVisualEffect(key, 0, mRallyCallEffect.AsPPTypeParam());
+        if (IEffect* effect = mRallyCallEffect.get())
+            effect->Start(IEffect::kSoftTransition);
     }
 
-    if (m_a0.mpObject) {
-        if (m_a0.mpObject->IsActive()) {
+    if (IEffect* effect = mRallyCallEffect.get()) {
+        if (effect->IsRunning()) {
             XformMsg msg;
-            Vector3* p = obj->m_transform.GetPosition();
-            msg.pos = *p;
-            msg.flags |= 4; msg.count += 1;
-            m_a0.mpObject->SetTransform(&msg);
+            msg.SetPosition(obj->mSpatial.GetPosition());
+            mRallyCallEffect->SetSourceTransform(msg.AsSwarmTransform());
             return;
         }
-        DROP_EFFECT(m_a0);
+        mRallyCallEffect.Reset();
     }
 }
 
 // @ 0x00e9a1f0
-void cSPUFOGfx_s00e9_98d0::UpdateE9A1F0(cSpatialObj* obj)
+void cSPUFOGfx::UpdateUnlockEffect(cSpatialObj* obj)
 {
     if (obj == 0)
         return;
 
     int key = 0;
     if (obj->HasFlag(7)) {
-        obj->SetFlag(7, 0);
+        obj->ClearFlag(7);
         key = EA::Hash::FNV1_String8("UI_unlock_space_rare", 0x811c9dc5, 1);
     } else if (obj->HasFlag(5)) {
-        obj->SetFlag(5, 0);
+        obj->ClearFlag(5);
         key = EA::Hash::FNV1_String8("UI_unlock_space_tool", 0x811c9dc5, 1);
     } else if (obj->HasFlag(6)) {
-        obj->SetFlag(6, 0);
+        obj->ClearFlag(6);
     }
 
     if (key != 0) {
-        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
-        DROP_EFFECT(m_ac);
-        mgr->CreateEffect(key, 0, &m_ac.mpObject);
-        if (m_ac.mpObject) {
+        EA::Swarm::cIEffectsManager* mgr = SP::EffectsManager();
+        mgr->CreateVisualEffect(key, 0, mUnlockEffect.AsPPTypeParam());
+        if (mUnlockEffect.mpObject) {
             XformMsg msg;
             FUN_00e99280((cSPUFOGfx*)obj, (cSPTransform*)&msg);
-            m_ac.mpObject->SetTransform(&msg);
-            m_ac.mpObject->Start(0);
+            mUnlockEffect->SetSourceTransform(msg.AsSwarmTransform());
+            mUnlockEffect->Start(IEffect::kSoftTransition);
         }
     }
 
-    if (m_ac.mpObject) {
-        if (m_ac.mpObject->IsActive()) {
+    if (IEffect* effect = mUnlockEffect.get()) {
+        if (effect->IsRunning()) {
             XformMsg msg;
             FUN_00e99280((cSPUFOGfx*)obj, (cSPTransform*)&msg);
-            m_ac.mpObject->SetTransform(&msg);
+            mUnlockEffect->SetSourceTransform(msg.AsSwarmTransform());
             return;
         }
-        DROP_EFFECT(m_ac);
+        mUnlockEffect.Reset();
     }
 }
 
 // @ 0x00e9a360
-void cSPUFOGfx_s00e9_98d0::UpdateShieldEffect(cSpatialObj* obj)
+void cSPUFOGfx::UpdateShieldEffect(cSpatialObj* obj)
 {
     if (obj == 0)
         return;
 
-    if (!obj->m_contact.IsLatched() || obj->m_state714 == 1) {
-        if (m_a4.mpObject) {
-            m_a4.mpObject->Stop(0);
-            DROP_EFFECT(m_a4);
+    // SmallFunctions names this combatant test IsStealthed. Here it gates the shield.
+    if (!reinterpret_cast<cCombatantData_s0b40&>(obj->mCombatant).IsStealthed() || obj->mUFOType == SP::kUFOUberTurret) {
+        if (IEffect* effect = mShieldEffect.get()) {
+            effect->Stop(IEffect::kSoftTransition);
+            mShieldEffect.Reset();
         }
-    } else if (m_a4.mpObject == 0) {
-        // An AutoRefCount::Clear() here, not the DROP_EFFECT macro: the macro
-        // would be folded away (the guard already implies the slot is null).
-        m_a4.Clear();
-        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
-        m_a4.Clear();
-        mgr->CreateEffect((i32)0xdc08f952, 0, &m_a4.mpObject);
-        if (m_a4.mpObject)
-            m_a4.mpObject->Start(0);
+    } else if (mShieldEffect.mpObject == 0) {
+        mShieldEffect.Reset();
+        EA::Swarm::cIEffectsManager* mgr = SP::EffectsManager();
+        mgr->CreateVisualEffect(0xdc08f952, 0, mShieldEffect.AsPPTypeParam());
+        if (IEffect* effect = mShieldEffect.get())
+            effect->Start(IEffect::kSoftTransition);
     }
 
-    if (m_a4.mpObject) {
-        if (m_a4.mpObject->IsActive()) {
+    if (IEffect* effect = mShieldEffect.get()) {
+        if (effect->IsRunning()) {
             XformMsg msg;
-            Vector3* p = obj->m_transform.GetPosition();
-            msg.pos = *p;
-            msg.flags |= 4; msg.count += 1;
-            m_a4.mpObject->SetTransform(&msg);
+            msg.SetPosition(obj->mSpatial.GetPosition());
+            mShieldEffect->SetSourceTransform(msg.AsSwarmTransform());
         }
     }
 }
 
 // @ 0x00e9a470
-void cSPUFOGfx_s00e9_98d0::UpdateE9A470(cSpatialObj* obj)
+void cSPUFOGfx::UpdateStunEffect(cSpatialObj* obj)
 {
     if (obj == 0)
         return;
 
-    if (((unsigned char)((SP::cCombatant*)(&obj->m_contact))->IsStunned())) {
-        if (m_bc.mpObject == 0) {
-            EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
-            DROP_EFFECT(m_bc);
-            mgr->CreateEffect((i32)0x46cca23c, 0, &m_bc.mpObject);
-            if (m_bc.mpObject)
-                m_bc.mpObject->Start(0);
+    if (static_cast<unsigned char>(obj->mCombatant.IsStunned())) {
+        if (mStunEffect.mpObject == 0) {
+            EA::Swarm::cIEffectsManager* mgr = SP::EffectsManager();
+            mgr->CreateVisualEffect(0x46cca23c, 0, mStunEffect.AsPPTypeParam());
+            if (IEffect* effect = mStunEffect.get())
+                effect->Start(IEffect::kSoftTransition);
         }
-    } else if (m_bc.mpObject) {
-        m_bc.mpObject->Stop(0);
-        DROP_EFFECT(m_bc);
+    } else if (IEffect* effect = mStunEffect.get()) {
+        effect->Stop(IEffect::kSoftTransition);
+        mStunEffect.Reset();
     }
 
-    if (m_bc.mpObject) {
-        if (m_bc.mpObject->IsActive()) {
+    if (IEffect* effect = mStunEffect.get()) {
+        if (effect->IsRunning()) {
             XformMsg msg;
-            Vector3* p = obj->m_transform.GetPosition();
-            msg.pos = *p;
-            msg.flags |= 4; msg.count += 1;
+            msg.SetPosition(obj->mSpatial.GetPosition());
 
-            void* q = obj->m_transform.GetOrientation();
-            Matrix3 basis = SP_Matrix3FromQuaternion(q);
-            msg.mat = basis;
-            msg.flags |= 2; msg.count += 1;
-            m_bc.mpObject->SetTransform(&msg);
+            Matrix3 basis;
+            msg.SetMatrix(*SP::Matrix3FromQuaternion(&basis, obj->mSpatial.GetOrientation()));
+            mStunEffect->SetSourceTransform(msg.AsSwarmTransform());
         }
     }
 }
 
 // @ 0x00e9a590
-void cSPUFOGfx_s00e9_98d0::UpdateCloakEffect(cSpatialObj* obj)
+void cSPUFOGfx::UpdateCloakEffect(cSpatialObj* obj)
 {
     if (obj == 0)
         return;
 
-    if (!obj->HasFlag(1) && obj->m_state714 != 5) {
-        if (m_a8.mpObject) {
-            m_a8.mpObject->Stop(0);
-            DROP_EFFECT(m_a8);
+    if (!obj->HasFlag(SP::cSPGameDataUFO::kFlagCloaked) && obj->mUFOType != SP::kUFORaidPirate) {
+        if (IEffect* effect = mCloakEffect.get()) {
+            effect->Stop(IEffect::kSoftTransition);
+            mCloakEffect.Reset();
         }
-    } else if (m_a8.mpObject == 0) {
-        // AutoRefCount::Clear() rather than DROP_EFFECT; see UpdateShieldEffect.
-        m_a8.Clear();
-        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
-        m_a8.Clear();
-        mgr->CreateEffect((i32)0xaa0ddbdf, 0, &m_a8.mpObject);
-        if (m_a8.mpObject)
-            m_a8.mpObject->Start(0);
+    } else if (mCloakEffect.mpObject == 0) {
+        mCloakEffect.Reset();
+        EA::Swarm::cIEffectsManager* mgr = SP::EffectsManager();
+        mgr->CreateVisualEffect(0xaa0ddbdf, 0, mCloakEffect.AsPPTypeParam());
+        if (IEffect* effect = mCloakEffect.get())
+            effect->Start(IEffect::kSoftTransition);
     }
 
-    if (m_a8.mpObject) {
-        if (m_a8.mpObject->IsActive()) {
+    if (IEffect* effect = mCloakEffect.get()) {
+        if (effect->IsRunning()) {
             XformMsg msg;
-            Vector3* p = obj->m_transform.GetPosition();
-            msg.pos = *p;
-            msg.flags |= 4; msg.count += 1;
-            m_a8.mpObject->SetTransform(&msg);
+            msg.SetPosition(obj->mSpatial.GetPosition());
+            mCloakEffect->SetSourceTransform(msg.AsSwarmTransform());
         }
     }
 }
 
 // @ 0x00e9a6a0
-void cSPUFOGfx_s00e9_98d0::UpdateE9A6A0(cSpatialObj* obj)
+void cSPUFOGfx::UpdateFlag8Effect(cSpatialObj* obj)
 {
     if (obj == 0)
         return;
 
     if (obj->HasFlag(8)) {
-        obj->SetFlag(8, 0);
-        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
-        DROP_EFFECT(m_b4);
-        mgr->CreateEffect((i32)0x4338a32d, 0, &m_b4.mpObject);
-        if (m_b4.mpObject) {
+        obj->ClearFlag(8);
+        EA::Swarm::cIEffectsManager* mgr = SP::EffectsManager();
+        mgr->CreateVisualEffect(0x4338a32d, 0, mFlag8Effect.AsPPTypeParam());
+        if (mFlag8Effect.mpObject) {
             XformMsg msg;
             FUN_00e99280((cSPUFOGfx*)obj, (cSPTransform*)&msg);
-            m_b4.mpObject->SetTransform(&msg);
-            m_b4.mpObject->Start(0);
+            mFlag8Effect->SetSourceTransform(msg.AsSwarmTransform());
+            mFlag8Effect->Start(IEffect::kSoftTransition);
         }
     }
 
-    if (m_b4.mpObject) {
-        if (m_b4.mpObject->IsActive()) {
+    if (IEffect* effect = mFlag8Effect.get()) {
+        if (effect->IsRunning()) {
             XformMsg msg;
-            Vector3* p = obj->m_transform.GetPosition();
-            msg.pos = *p;
-            msg.flags |= 4; msg.count += 1;
-            m_b4.mpObject->SetTransform(&msg);
+            msg.SetPosition(obj->mSpatial.GetPosition());
+            mFlag8Effect->SetSourceTransform(msg.AsSwarmTransform());
             return;
         }
-        DROP_EFFECT(m_b4);
+        mFlag8Effect.Reset();
     }
 }
 
@@ -4179,10 +3934,10 @@ struct cRadarTool {
     float NearPingTime() { return ((Strategy_s00ce_6940*)this)->GetRate(); }
     float FarPingTime() { return ((SpaceTool_s0104_bdc0*)this)->Get0b(); }
 };
-static __forceinline void StopEffect(AutoRefCount<IEffect>& effect)
+static __forceinline void StopEffect(AutoRefCount& effect)
 {
     if (IEffect* p = effect.mpObject) {
-        p->Stop(1);
+        p->Stop(IEffect::kHardTransition);
         if (IEffect* last = effect.mpObject) {
             effect.mpObject = 0;
             last->Release();
@@ -4192,15 +3947,15 @@ static __forceinline void StopEffect(AutoRefCount<IEffect>& effect)
 
 // @ 0x00e9cf30
 // While the player carries a radar, pings towards the nearest target: the closer it is, the faster and stronger.
-void cSPUFOGfx_s00e9_98d0::UpdateRadarEffect(cSpatialObj* obj)
+void cSPUFOGfx::UpdateRadarEffect(cSpatialObj* obj)
 {
-    if (obj == 0 || obj->m_state714 != 0)
+    if (obj == 0 || obj->mUFOType != SP::kUFOAvatar)
         return;
 
     cRadarTool* tool = ((cRadarTool* (__thiscall*)(void*, const Key_s0107_1a00*))&GetToolFromToolID)(
         ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory(), &kRadarToolID);
     if (GetUniverseContext() != 0)
-        StopEffect(mRadarPing);
+        StopEffect(mRadarEffect);
     if (!((bool (__thiscall*)(void*, const Key_s0107_1a00*))&FUN_00ff3bb0)(
             ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory(), &kRadarToolID) || GetUniverseContext() != 0)
         return;
@@ -4209,7 +3964,9 @@ void cSPUFOGfx_s00e9_98d0::UpdateRadarEffect(cSpatialObj* obj)
     float maxRange = tool->MaxRange();
     float nearTime = tool->NearPingTime();
     float farTime = tool->FarPingTime();
-    cRadarPosition position(*(const Vector3*)&((cSpatialObj*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory())->m_v718);
+    // This accessor is folded with GetPlayerInventory. On the UFO simulator its slot is the player ship.
+    cSpatialObj* player = (cSpatialObj*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
+    cRadarPosition position(player->mNextPosition);
     cRadarPosition target(g_camDefault);
     if (!FUN_00e9cb50(*(const Vector3*)&position, (Vector3*)&target, maxRange))
         return;
@@ -4226,27 +3983,25 @@ void cSPUFOGfx_s00e9_98d0::UpdateRadarEffect(cSpatialObj* obj)
         SP::MessageServer()->MessageSend(0x5cbe8ff, &strength, 0);
         if ((float)mRadarTimer.GetElapsedTime() > nearTime + (farTime - nearTime) * farness) {
             mRadarTimer.Restart();
-            StopEffect(mRadarPing);
-            ((EffectsMgr*)SP::EffectsManager())->CreateEffect(0x687d824e, 0, mRadarPing.AsPPTypeParam());
-            if (IEffect* ping = mRadarPing.mpObject)
-                ping->Start(0);
+            StopEffect(mRadarEffect);
+            SP::EffectsManager()->CreateVisualEffect(0x687d824e, 0, &mRadarEffect.AsPPTypeParam()->mpObject);
+            if (IEffect* ping = mRadarEffect.mpObject)
+                ping->Start(IEffect::kSoftTransition);
         }
     }
 
-    if (mRadarPing.mpObject) {
+    if (mRadarEffect.mpObject) {
         XformMsg msg;
-        msg.pos = *(const Vector3*)&position;
-        msg.flags |= 4; msg.count += 1;
+        msg.SetPosition(*(const Vector3*)&position);
         target = target - position;                       // the way the ping points
         Matrix3 facing;
-        SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&facing, *(const Vector3*)&target, *(const Vector3*)&position);
+        SP::Matrix3FromFacingAndUp(&facing, *(const Vector3*)&target, *(const Vector3*)&position);
         target = cRadarPosition(1.0f, 0.0f, 0.0f);        // the axis that lays the effect along it
         Matrix3 tilt;
         RotationMatrix(&tilt, *(const Vector3*)&target, -kRadarPingTilt);
         Matrix3 turned;
-        msg.mat = *(Matrix3*)CopyRangeRet(&turned, &tilt, &facing);
-        msg.flags |= 2; msg.count += 1;
-        mRadarPing.mpObject->SetRigidTransform(&msg);
+        msg.SetMatrix(*static_cast<Matrix3*>(CopyRangeRet(&turned, &tilt, &facing)));
+        mRadarEffect.mpObject->SetRigidTransform(msg.AsSwarmTransform());
     }
 }
 
