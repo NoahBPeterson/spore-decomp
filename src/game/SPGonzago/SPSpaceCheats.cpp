@@ -354,10 +354,11 @@ struct Vector3 : public ::Vector3 {
     Vector3(const ::Vector3& v);                                // 0x004098A0
 };
 }
+namespace rw { namespace math { namespace vpu { class Quaternion; } } }
 namespace Math {
 struct Quaternion : public ::Quaternion {
     Quaternion() {}
-    Quaternion& operator=(const ::Quaternion& q);               // 0x00572600
+    Quaternion& operator=(const rw::math::vpu::Quaternion& q);  // 0x00572600 (copies four floats)
 };
 }
 struct ResourceKey {
@@ -3480,10 +3481,8 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             totalRepeats += repeats;
             int* pTotals = totals.begin();
             const int* pCompleted = completedAfter.begin();
-            int left = 8;
-            do {
+            for (unsigned int left = 8; left > 0; left--)
                 *pTotals++ += *pCompleted++;
-            } while (--left);
         } while (--runs);
         EA::ArgScript::Output(mpFormatParser, "Found %.1f rares with %.1f repeats\n", totalRares * 0.01, totalRepeats * 0.01);
         EA::ArgScript::Output(mpFormatParser, "Collections completed: ");
@@ -3993,7 +3992,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         ResourceKey modelKey = civ->GetModelTypeKey(RadiusTableValue(0, 2));
         Math::Vector3 position(GetUFOSimulator()->GetUFO()->mSpatial.GetPosition());
         Math::Quaternion orientation;
-        orientation = GetUFOSimulator()->GetUFO()->mSpatial.GetOrientation();
+        orientation = *(const rw::math::vpu::Quaternion*)&GetUFOSimulator()->GetUFO()->mSpatial.GetOrientation();
         for (int i = 4; i; i--) {
             EA::AutoRefCount_s0102_5840<cVehicle_s0102_5840> vehicle(GameNounManager()->CreateVehicle());
             cVehicle_s0102_5840* v = vehicle.get();
