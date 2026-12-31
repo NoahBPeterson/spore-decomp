@@ -50,7 +50,6 @@ public:
     void SetResize(int, float);  // 0x0093bb40
 }; } }
 #include "EA/IO/MemoryStreamStandIns.h"
-void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self);  // 0x0093bde0
 using rw::graphics::DeviceInfo;
 using EA::ResourceMan::Key;
 
@@ -905,9 +904,6 @@ struct PFRecordWrite {
 void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
 extern void* g_pMemAlloc;                           // 0x16c8b44
 extern "C" void* __cdecl FUN_00609d90(void* a, void* b, void* c, void* d);  // 0x609d90 eastl::search
-struct PFRecordWriteOps {
-    void IStreamDestroy();                                                  // 0x008dcbf0
-};
 extern "C" unsigned int __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement)
 #pragma intrinsic(wcslen)
@@ -2231,9 +2227,9 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
     vtbl20 = (void**)vtbl_PFRecordWrite_IStream;
     if (mField1c != 0)
         ((IDb_8dd1f0*)mpDatabase)->CloseRecord(this);
-    ((PFRecordWriteOps*)this)->IStreamDestroy();
+    reinterpret_cast<EA::ResourceMan::PFRecordWrite*>(this)->PFRecordWrite::DoPostClose();
     ((EA::IO::FileStream*)mFileStream)->EA::IO::FileStream::~FileStream();
-    FUN_0093bde0(reinterpret_cast<EA::IO::MemoryStreamOps*>(mMemStream));
+    reinterpret_cast<EA::IO::MemoryStream*>(mMemStream)->MemoryStream::~MemoryStream();
     vtbl20 = (void**)vtbl_IStream_default;
     vtbl = (void**)&g_vtblBackgroundLoading;
     if (flags & 1)

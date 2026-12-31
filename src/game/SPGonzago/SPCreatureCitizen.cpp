@@ -1454,7 +1454,7 @@ namespace Simulator {
 class ISerializerReadStream;
 bool ReadInt32(ISerializerReadStream*, void*);             // 0x00572810
 bool ReadObjectPtr_4f396a66(ISerializerReadStream*, void*);  // 0x00aca090
-bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*);  // 0x00ae9e00
+bool ReadCityPtr(ISerializerReadStream*, void*);  // 0x00ae9e00
 bool ReadObjectPtr_02e71a5a(ISerializerReadStream*, void*);  // 0x00bd0cb0
 bool ToXmlInt32(void*, const char*, int);                  // 0x0057cde0
 bool ToXmlBool(void*, const char*, int);                   // 0x0057ce00
@@ -5100,7 +5100,7 @@ void FUN_01335fe0(void)
     REC401(4, "mAffectedByRecruiting",       0x2e6e1ab, 0x1000,
            Info_AddOffset, FUN_00ac8750, FUN_00ac8780, H_693090_4, FormatBool8, H_b1fbf0_4, Simulator::ToXmlBool)
     REC401(5, "mpOwnerCity",                 0x2e6e1ad, 0x1010,
-           Info_AddOffset, Simulator::Read_00ae9e00_s01357f40, FUN_00bca960, NoOp, ClearBuffer, Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)
+           Info_AddOffset, Simulator::ReadCityPtr, FUN_00bca960, NoOp, ClearBuffer, Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)
     REC401(6, "mpOwnerTribe",                0x2e6e1af, 0x1014,
            Info_AddOffset, Simulator::ReadObjectPtr_4f396a66, FUN_00bca960, NoOp, ClearBuffer, Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)
     REC401(7, "mpHitSphere",                 0x6a814a9, 0x1030,

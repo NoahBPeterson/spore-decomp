@@ -157,9 +157,9 @@ extern void f_013c0c00(void);
 extern void f_013c0c50(void);
 
 extern void* EAAlloc(unsigned int size, void* name, int a, int b, const char* file, int line);
+#include "../UTFSpore_Win32/FixedPoolAllocator.h"
 namespace EA { namespace Trace {
 extern "C" void* GetDefaultAllocatorX() throw(...);        // 0x00925cb0
-struct C25f30 { C25f30* F(int a2, int a3, int a4); };     // 0x00925f30 initialises it
 } }
 
 struct KeyVec { int* mpBegin; int* mpEnd; int* mpCapacity; };
@@ -522,14 +522,18 @@ void init_164e9f8()
 // @ 0x012fede0
 void init_164f018()
 {
-    ((EA::Trace::C25f30*)g_164f018)->F((int)EA::Trace::GetDefaultAllocatorX(), 0x20, 0x14);
+    EA::Allocator::FixedPoolAllocator* pool = reinterpret_cast<EA::Allocator::FixedPoolAllocator*>(g_164f018);
+    pool->FixedPoolAllocator::FixedPoolAllocator(
+        static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX()), 0x20, 0x14);
     atexit(&FUN_013c0930);
 }
 
 // @ 0x012fee10
 void init_164f03c()
 {
-    ((EA::Trace::C25f30*)g_164f03c)->F((int)EA::Trace::GetDefaultAllocatorX(), 0x80, 0x14);
+    EA::Allocator::FixedPoolAllocator* pool = reinterpret_cast<EA::Allocator::FixedPoolAllocator*>(g_164f03c);
+    pool->FixedPoolAllocator::FixedPoolAllocator(
+        static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX()), 0x80, 0x14);
     atexit(&FUN_013c0940);
 }
 

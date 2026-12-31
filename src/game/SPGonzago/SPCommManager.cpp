@@ -9,7 +9,7 @@ struct VObj3;
 struct VSink;
 bool FUN_00ae97b0(VSink*, VObj3**);  // 0x00ae97b0
 namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool Read_00ae9e00_s01357f40(Simulator::ISerializerReadStream*, void*); }  // 0x00ae9e00
+namespace Simulator { bool ReadCityPtr(Simulator::ISerializerReadStream*, void*); }  // 0x00ae9e00
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
@@ -995,8 +995,8 @@ void InitCommEventAttributes()
     ADD(5,  "mDialogID", 0x037add3f, 0x3c, INT_ATTR(Int_mDialogID))
     ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00ae97b0, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
     ADD(7,  "mPriority", 0x037add41, 0x44, INT_ATTR(Int_mPriority))
-    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Simulator::Read_00ae9e00_s01357f40, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
-    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Simulator::Read_00ae9e00_s01357f40, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
+    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Simulator::ReadCityPtr, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
+    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Simulator::ReadCityPtr, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
     ADD(10, "mpTargetCivilization", 0x037add45, 0x2c, PTR_ATTR(cCivilization, ReadObjectPtr_901f1362, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
     ADD(11, "mpSourceCivilization", 0x037add46, 0x28, PTR_ATTR(cCivilization, ReadObjectPtr_901f1362, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
     ADD(12, "mbVisibleInGalaxy", 0x037add47, 0x30, BOOL_ATTR)

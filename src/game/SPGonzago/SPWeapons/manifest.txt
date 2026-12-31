@@ -70,7 +70,7 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb94b0@TObj@@QAEPAV1@XZ  00cb94b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Update@cResourceProjectile_s00cb_a050@SP@@QAE_NXZ  00cbac80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb9780@TObj@@QAE?AUIter@1@PAXPAPAXD@Z  00cb9780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cbad90@@YAXPAUObj_s00cb_a050@@PAUPropertyList@@@Z  00cbad90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?WriteDamagedObjects@@YAXPAVcIObjectDatabaseOStream@SP@@PBUDamagedObjectSet@@@Z  00cbad90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?SetBallistic@GameObject@@QAEXPBI@Z  00cb7040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8760@cSpaceDefenseMissile@@QAEXPBUVector3@@PAVIVtblObject@@@Z  00cb8760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Update@cICBM@SP@@QAE_NXZ  00cbad00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -78,7 +78,7 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?f00cb5090@@YGXPIAUVector3@@@Z  00cb5090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8dd0@cCulturalProjectile_s00cb_7e50@@QAEPAXXZ  00cb8dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Write@CDefaultToolProjectile@@QAE_NPAVcIObjectDatabaseOStream@SP@@@Z  00cb5330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cbb4c0@@YAXPAUObj@@PAURefList_s00cbb020@@@Z  00cbb4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?ReadDamagedObjects@@YAXPAVcIObjectDatabaseIStream@SP@@PAURefList_s00cbb020@@@Z  00cbb4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ??$WriteTree@U?$Set@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00cbb590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cbb6f0@cGameData_s00cb_b020@Simulator@@QAEXXZ  00cbb6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?InitDefaultToolProjectileAttributes@Simulator@@YAXXZ  0135a630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

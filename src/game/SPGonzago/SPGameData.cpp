@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "Simulator/Serialization.h"
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -18,13 +19,7 @@ void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006
 void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
 namespace eastl { class allocator; }
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
-namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
-namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
-namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
-namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool ReadObjectPtr_017f243b(Simulator::ISerializerReadStream*, void*); }  // 0x00aca060
 void NoOp();  // 0x00c2e4e0
-namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 struct ISerializer;
 bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
 void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
@@ -622,7 +617,7 @@ cGameData_s00b1_81d0::cGameData_s00b1_81d0()
 namespace Simulator {
 void InitGameDataAttributes()
 {
-    { Attribute a("mpGameDataOwner", 0x240e421, 0x2c, Simulator::ReadObjectPtr_017f243b, FUN_00bca960, (void (__cdecl*)(const string8_s0131_8c70&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, (ValidateFunction_t)Valid_00b6f550, Simulator::ToXmlObjectPtr); *(Attribute*)&GameData_sAttributes[0] = a; }
+    { Attribute a("mpGameDataOwner", 0x240e421, 0x2c, Simulator::ReadGameDataPtr, FUN_00bca960, (void (__cdecl*)(const string8_s0131_8c70&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, (ValidateFunction_t)Valid_00b6f550, Simulator::ToXmlObjectPtr); *(Attribute*)&GameData_sAttributes[0] = a; }
     { Attribute a("mIsDestroyed", 0x240e422, 0x21, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (void (__cdecl*)(char*, void*))&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool); *(Attribute*)&GameData_sAttributes[1] = a; }
     { Attribute a("mPoliticalID", 0x240e423, 0x30, Simulator::ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&::ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[2] = a; }
     { Attribute a("mDefinitionID", 0x2e9efd3, 0x28, Simulator::ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&::ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[3] = a; }

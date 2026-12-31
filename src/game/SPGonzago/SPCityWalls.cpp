@@ -143,7 +143,7 @@ extern "C" char g_name_mWallOffset[] = "mWallOffset";   // 0x014691b0
 extern "C" void FUN_00ac8750();   // 0x00ac8750
 extern "C" void FUN_00ac8780();   // 0x00ac8780
 extern "C" void FUN_00bca960();   // 0x00bca960
-namespace Simulator { bool Read_00ae9e00_s01357f40(ISerializerReadStream* pStream, void* pData); }  // 0x00ae9e00
+namespace Simulator { bool ReadCityPtr(ISerializerReadStream* pStream, void* pData); }  // 0x00ae9e00
 #define g_fn692ca0 Info_AddOffset
 #define e0_f24 Simulator::ReadInt32x3
 #define e0_f28 Simulator::WriteInt32x3
@@ -152,7 +152,7 @@ namespace Simulator { bool Read_00ae9e00_s01357f40(ISerializerReadStream* pStrea
 #define e0_f34 SP::AlwaysTrue
 #define e0_f38 Simulator::ToXmlInt32x3
 
-#define e1_f24 Simulator::Read_00ae9e00_s01357f40
+#define e1_f24 Simulator::ReadCityPtr
 #define e1_f28 FUN_00bca960
 #define e1_f2c NoOp
 #define e1_f30 ClearBuffer
