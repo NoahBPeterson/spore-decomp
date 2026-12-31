@@ -709,7 +709,8 @@ public:
     virtual int AddRef();
     virtual int Release();                                      // +0x08
     virtual void vf0C();
-    uint32_t mInventoryFlags;                                   // +0x10 (? 0x0A written)
+    uint32_t pad04[3];                                          // +0x04
+    uint32_t mInventoryFlags;                                   // +0x10 (0x0A written)
 };
 }
 namespace SP {
