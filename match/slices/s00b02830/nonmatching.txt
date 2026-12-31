@@ -11,4 +11,3 @@
 
 00b02b90 163 cFruitGroupSlots::GetFruitPos: complete object-heavy slot-position read; the original faults on every synthetic input (needs a live slot tree), so the gate cannot run (orig 169 vs 186 emitted) ; equiv UNSUPPORTED only 0/400 inputs valid (discards: fault(read)=400)
 00b02fa0 712 cFruitGroup::UpdateFruitForCreatureTree: large per-slot walk with an inlined rbtree find and per-slot writes; the loop-carried register allocation diverges (orig 885 vs 837 emitted) ; equiv WEAK 241 valid inputs (need 200), 12.4% coverage (need 60%)
-00b033b0 231 cFruitGroup::FillSlots: the slot-fill loop and the 64-bit mask set sequence diverge (orig 315 vs 310 emitted) ; equiv WEAK 361 valid inputs (need 200), 15.4% coverage (need 60%)

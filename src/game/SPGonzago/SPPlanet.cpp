@@ -1040,8 +1040,13 @@ struct cFruitGroup {
     uint32 pad08[0x2c / 4];  // +0x08 .. +0x33
     void*  targetVtbl;       // +0x34  embedded cInteractionTarget vtable
     uint32 pad38[0x10 / 4];  // +0x38 .. +0x47
-    uint32 m48;              // +0x48  low half of the 64-bit used-slot mask
-    int    m4c;              // +0x4c  high half / -1 sentinel
+    union {
+        struct {
+            uint32 m48;      // +0x48
+            int    m4c;      // +0x4c  -1 sentinel
+        };
+        uint64 mUsedSlots;   // +0x48  one bit per fruit slot
+    };
     uint32 m50;              // +0x50  species key (init 0x3a8be428)
     int    m54;              // +0x54
     uint32 m58;              // +0x58  (low half m58, high half m5a)
@@ -1074,6 +1079,12 @@ struct cFruitGroup {
     int    m1cc;             // +0x1cc  mode (1/2)
     void*  m1d0;             // +0x1d0  attached object handle
     void FillSlots(cFruitGroup* group);   // 0x00b033b0 (thiscall: ecx=this)
+    bool IsSlotUsed(uint32 slot) const
+    {
+        const uint64 used = mUsedSlots & ((uint64)1 << slot);
+        return (uint32)used != 0 || (uint32)(used >> 32) != 0;
+    }
+    void UseSlot(uint32 slot) { mUsedSlots |= (uint64)1 << slot; }
 };
 struct cSPTransform_s00b0_2830 {
     uint16 flags;         // +0x00
@@ -1118,10 +1129,30 @@ struct cFruitTreeNode {
     TreeApplyTarget* mpTarget; // +0x2c
     cTreeSlot* mpSlots;        // +0x30
 };
+struct cFruitModelMap {
+    uint32 mCompare;
+    uint32 mEndNode;           // the end node starts here
+    __declspec(noalias) void find(void** out, const uint32& key);   // 0x00e5c780
+};
 struct cFruitTreeRoot {
     uint32 pad00[0x8080 / 4];  // +0x0000
-    uint32 mHeader;            // +0x8080  find entry (this)
-    uint32 mEndNode;           // +0x8084  end sentinel
+    union {
+        struct {
+            uint32 mHeader;    // +0x8080  find entry (this)
+            uint32 mEndNode;   // +0x8084  end sentinel
+        };
+        cFruitModelMap mModels;   // +0x8080
+    };
+    __forceinline void SetFruitVisibility(uint32 key, uint32 index, float visibility)
+    {
+        if (key != 0 && index != 0xffffffff) {
+            void* found;
+            mModels.find(&found, key);
+            cFruitTreeNode* model = (cFruitTreeNode*)found;
+            if ((void*)model != (void*)&mModels.mEndNode && model->mpSlots != 0 && model->key > index)
+                model->mpTarget->SetKey(index, visibility);
+        }
+    }
 };
 struct cFruitGroupOps {
     uint32 pad00[0x34 / 4];
@@ -6319,38 +6350,26 @@ uint32 cFruitGroupOps::FindNth(uint32 a, uint32 b, uint32 c) // a=m58, b=m50, c=
     return result;
 }
 
-uint32 __cdecl FUN_011e08d0(uint32 hi, uint32 lo, int sh);   // 0x011e08d0 (64-bit shift right)
-void  __cdecl FUN_011e06e0(uint32* out, int sh);          // 0x011e06e0 (returns edx:eax)
+static inline uint32 CountSetBits(uint32 value)
+{
+    value = value - (value >> 1 & 0x55555555);
+    value = (value >> 2 & 0x33333333) + (value & 0x33333333);
+    return ((value >> 4) + value & 0x0f0f0f0f) * 0x01010101 >> 24;
+}
+
 // @ 0x00b033b0
 void cFruitGroup::FillSlots(cFruitGroup* group)
 {
-    cFruitGroup* node = (cFruitGroup*)(uintptr_t)((cFruitGroupOps*)this)->FindNth(
-        group->m58, group->m50, group->m54);
-    if (node == 0)
+    cFruitGroup* plant = (cFruitGroup*)((cFruitGroupOps*)this)->FindNth(group->m58, group->m50, group->m54);
+    if (plant == 0)
         return;
-    // popcount of the high dword of the 64-bit "used slot" mask at +0x48/+0x4c
-    uint32 hi = FUN_011e08d0(group->m4c, group->m48, 0x20);
-    uint32 v = hi - (hi >> 1 & 0x55555555);
-    v = (v >> 2 & 0x33333333) + (v & 0x33333333);
-    uint32 count = ((v >> 4) + v & 0x0f0f0f0f) * 0x01010101 >> 24;
-    for (uint32 i = 0; i < count; ++i) {
-        uint64 mask;
-        FUN_011e06e0((uint32*)&mask, (int)i);  // mask = 1 << i
-        uint32 ml = (uint32)mask;
-        uint32 mh = (uint32)(mask >> 32);
-        if ((ml & group->m48) != 0 || (mh & group->m4c) != 0)
-            continue;
-        group->m48 |= ml;
-        group->m4c |= mh;
-        uint32 key = (uint32)(uintptr_t)node->m1c8;                       // find key
-        uint32 v6  = *(uint32*)((char*)node->m19c + i * 4);               // slot key
-        cFruitTreeRoot* r = (cFruitTreeRoot*)SP::FruitManager();
-        if (key != 0 && v6 != 0xffffffff) {
-            uint32 found[2];
-            ((Op_s00b0_2830*)&r->mHeader)->M5c780(found, &key);
-            cFruitTreeNode* fn = (cFruitTreeNode*)found[0];
-            if ((char*)fn != (char*)&r->mEndNode && fn->mpSlots != 0 && v6 < fn->key)
-                fn->mpTarget->SetKey(v6, kOne);
+    // the high half of the mask holds the slots that exist
+    for (uint32 slot = 0, count = CountSetBits((uint32)(group->mUsedSlots >> 32)); slot < count; ++slot) {
+        if (!group->IsSlotUsed(slot)) {
+            group->UseSlot(slot);
+            const uint32 model = (uint32)plant->m1c8;
+            const uint32 index = ((const uint32*)plant->m19c)[slot];
+            ((cFruitTreeRoot*)SP::FruitManager())->SetFruitVisibility(model, index, 1.0f);
         }
     }
 }
