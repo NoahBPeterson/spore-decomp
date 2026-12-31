@@ -1782,126 +1782,138 @@ hkWingedEdge::Triangle* hkWingedEdge::findTriangleNearestOrigin(Triangle* startT
     return triangle;
 }
 
-// @ 0x011231a0
-void find2ClosestMultiTriangles(hkWingedEdge& we1, hkWingedEdge& we2, hkVector4_s0112& out,
-                                hkWingedEdge::Triangle*& triA, hkWingedEdge::Triangle*& triB)
+static __forceinline hkReal hkMax2(hkReal a, hkReal b) { return a > b ? a : b; }
+static __forceinline hkReal lengthInverse3(const hkVector4_s0112& v)
 {
-    hkReal best   = HK_REAL_MAX;
-    hkReal outA   = 0.0f;
-    hkReal outB   = 0.0f;
+    const hkReal l2 = v.x * v.x + v.y * v.y + v.z * v.z;
+    return l2 != 0.0f ? 1.0f / hkSqrt(l2) : 0.0f;
+}
+static __forceinline void mul4(hkVector4_s0112& v, hkReal r)
+{
+    v.x = r * v.x;
+    v.y = r * v.y;
+    v.z = r * v.z;
+    v.w = r * v.w;
+}
+static __forceinline void setMul4(hkVector4_s0112& v, hkReal r, const hkVector4_s0112& a)
+{
+    v.x = r * a.x;
+    v.y = r * a.y;
+    v.z = r * a.z;
+    v.w = r * a.w;
+}
+static __forceinline void addMul4(hkVector4_s0112& v, hkReal r, const hkVector4_s0112& a)
+{
+    v.x += r * a.x;
+    v.y += r * a.y;
+    v.z += r * a.z;
+    v.w += r * a.w;
+}
+static __forceinline hkReal dot3(const hkVector4_s0112& a, const hkVector4_s0112& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
 
-    int count1 = we1.m_numAllocatedTriangles;
-    if (count1 - 1 >= 0)
+// @ 0x011231a0  triangle pair whose combined plane is nearest the origin (Minkowski sum)
+void find2ClosestMultiTriangles(hkWingedEdge& we1, hkWingedEdge& we2, hkVector4_s0112& out,
+                                hkWingedEdge::Triangle*& triA,
+                                hkWingedEdge::Triangle*& triB)
+{
+    hkReal best = HK_REAL_MAX;
+    hkReal weights[2];
+
+    for (int i = we1.m_numAllocatedTriangles - 1; i >= 0; i--)
     {
-        hkWingedEdge::Triangle* t1 = &we1.m_triangles[count1 - 1];
-        do
+        hkWingedEdge::Triangle& triangleA = we1.m_triangles[i];
+        if (triangleA.m_dist * triangleA.m_dist > best)
+            continue;
+
+        for (int j = we2.m_numAllocatedTriangles - 1; j >= 1; j--)
         {
-            if (t1->m_dist * t1->m_dist <= best)
+            hkWingedEdge::Triangle& triangleB = we2.m_triangles[j];
+            if (triangleB.m_dist * triangleB.m_dist > best)
+                continue;
+
+            hkReal cosAngle = dot3(triangleA.m_normal, triangleB.m_normal);
+            if (cosAngle < -0.5f)
+                continue;
+
+            hkReal distA = triangleA.m_dist;
+            hkReal distB = triangleB.m_dist;
+            hkReal restA = distA - distB * cosAngle;
+            hkReal restB = distB - distA * cosAngle;
+            hkReal weightA;
+            hkReal weightB;
+            hkReal distance2;
+
+            if (restA > 1.1920929e-07f)
             {
-                int count2 = we2.m_numAllocatedTriangles - 1;
-                if (count2 > 0)
+                if (restB > 1.1920929e-07f)
                 {
-                    hkWingedEdge::Triangle* t2 = &we2.m_triangles[count2];
-                    do
+                    hkReal along;
+                    hkReal across;
+                    if (restA > restB)
                     {
-                        if (t2->m_dist * t2->m_dist <= best)
-                        {
-                            hkReal dot = t2->m_normal.x * t1->m_normal.x
-                                       + (t1->m_normal.y * t2->m_normal.y
-                                       +  t2->m_normal.z * t1->m_normal.z);
-                            if (-0.5f <= dot)
-                            {
-                                hkReal d1 = t1->m_dist;
-                                hkReal d2 = t2->m_dist;
-                                hkReal a  = d1 - d2 * dot;
-                                hkReal b  = d2 - d1 * dot;
-                                hkReal wa;
-                                hkReal wb;
-                                hkReal metric;
-                                if (a <= 1.1920929e-07f)
-                                {
-                                    if (d1 <= 1.1920929e-07f)
-                                    {
-                                        wa = 0.5f; wb = 0.5f; metric = -(dot * dot);
-                                    }
-                                    else
-                                    {
-                                        wa = 0.0f; wb = 1.0f; metric = d2 * d2;
-                                    }
-                                }
-                                else if (b <= 1.1920929e-07f)
-                                {
-                                    if (d2 <= 0.0f)
-                                    {
-                                        wa = 0.5f; wb = 0.5f; metric = -(dot * dot);
-                                    }
-                                    else
-                                    {
-                                        wa = 1.0f; wb = 0.0f; metric = d1 * d1;
-                                    }
-                                }
-                                else if (a > b)
-                                {
-                                    hkReal t  = b / a;
-                                    hkReal s  = 1.0f / (t * dot + 1.0f);
-                                    wb = t * s; wa = s;
-                                    hkReal ct = s * d1;
-                                    hkReal bt = t * ct;
-                                    hkReal dd = ct + bt * dot;
-                                    metric = dd * dd + ((1.0f - dot * dot) * bt) * bt;
-                                }
-                                else
-                                {
-                                    hkReal t  = a / b;
-                                    hkReal s  = 1.0f / (t * dot + 1.0f);
-                                    wb = s; wa = t * s;
-                                    hkReal ct = s * d2;
-                                    hkReal bt = t * ct;
-                                    hkReal dd = bt + ct * dot;
-                                    metric = dd * dd + ((1.0f - dot * dot) * ct) * ct;
-                                }
-                                if (metric < best)
-                                {
-                                    outA = wa;
-                                    outB = wb;
-                                    triA = t1;
-                                    triB = t2;
-                                    best = metric;
-                                }
-                            }
-                        }
-                        --t2;
-                    } while (--count2 != 0);
+                        const hkReal ratio = restB / restA;
+                        const hkReal scale = 1.0f / (ratio * cosAngle + 1.0f);
+                        weightB = ratio * scale;
+                        weightA = scale;
+                        along = scale * distA;
+                        across = ratio * along;
+                    }
+                    else
+                    {
+                        const hkReal ratio = restA / restB;
+                        const hkReal denominator = ratio * cosAngle + 1.0f;
+                        weightB = 1.0f / denominator;
+                        weightA = ratio * weightB;
+                        across = distB / denominator;
+                        along = ratio * across;
+                    }
+                    const hkReal distance = along + across * cosAngle;
+                    distance2 = distance * distance + (1.0f - cosAngle * cosAngle) * across * across;
+                }
+                else if (distB > 0.0f)
+                {
+                    weightA = 1.0f;
+                    weightB = 0.0f;
+                    distance2 = distA * distA;
+                }
+                else
+                {
+                    weightA = 0.5f;
+                    weightB = 0.5f;
+                    distance2 = -(cosAngle * cosAngle);
                 }
             }
-            --t1;
-        } while (--count1 != 0);
+            else if (distA > 1.1920929e-07f)
+            {
+                weightA = 0.0f;
+                weightB = 1.0f;
+                distance2 = distB * distB;
+            }
+            else
+            {
+                weightA = 0.5f;
+                weightB = 0.5f;
+                distance2 = -(cosAngle * cosAngle);
+            }
+
+            if (distance2 < best)
+            {
+                weights[0] = weightA;
+                weights[1] = weightB;
+                triA = &triangleA;
+                triB = &triangleB;
+                best = distance2;
+            }
+        }
     }
 
-    out.x = outA * triA->m_normal.x;
-    out.y = outA * triA->m_normal.y;
-    out.z = outA * triA->m_normal.z;
-    out.w = outA * triA->m_normal.w;
-    out.x = out.x + outB * triB->m_normal.x;
-    out.y = out.y + outB * triB->m_normal.y;
-    out.z = out.z + outB * triB->m_normal.z;
-    out.w = out.w + outB * triB->m_normal.w;
-
-    hkReal len2 = out.x * out.x + (out.y * out.y + out.z * out.z);
-    hkReal inv;
-    if (len2 == 0.0f)
-        inv = 0.0f;
-    else
-        inv = 1.0f / hkSqrt(len2);
-    out.x = out.x * inv;
-    out.y = out.y * inv;
-    out.z = out.z * inv;
-    out.w = out.w * inv;
-
-    if (best >= 0.0f)
-        out.w = hkSqrt(best);
-    else
-        out.w = 0.0f;
+    setMul4(out, weights[0], triA->m_normal);
+    addMul4(out, weights[1], triB->m_normal);
+    mul4(out, lengthInverse3(out));
+    out.w = hkSqrt(hkMax2(0.0f, best));
 }
 
 // @ 0x01123510
