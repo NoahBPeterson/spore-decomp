@@ -443,6 +443,10 @@ virtual void s44();
     uint8_t m_isPlanetSurface;     // +0x77
 };
 struct cSpatialObjectComponent { uint8_t pad[0xb1c]; int m_state; };   // +0xb1c
+struct Vec3;
+struct cPlanetModel {
+    Vec3* GetNormalAt(Vec3* out, const Vec3* in);          // 0x00b7e3b0
+};
 struct IAppLayer {
 virtual void a0();
 virtual void a1();
@@ -3175,7 +3179,6 @@ struct __declspec(align(4)) BillboardTransforms {   // eastl::fixed_vector<cSPTr
     ~BillboardTransforms() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
     void push_back() { ((ElemVector*)this)->push_back(); }
     cSPTransform& back() { return *(mpEnd - 1); }
-    cSPTransform& at(int n) { return mpBegin[n]; }
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
 };
@@ -3292,7 +3295,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
     if (gs->m_mode == 1 || gs->m_mode == 2)
         return;
 
-    SP::cPlanetModel* planet = SP::PlanetModel();
+    cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
     bool terrainMode = (SP::GetCurrentGameMode() == SP::kTribeMode);
     BillboardTransforms transforms;
     BillboardAlphas alphas;
@@ -3342,7 +3345,8 @@ void cBillboardRenderer::Render(IVertexSink* sink)
             // standing on the ground, turned about its normal
             const cSPVector3& pos = obj->GetPosition();
             const bool onSurface = terrainMode && obj->m_isPlanetSurface;
-            cSPVector3 up = onSurface ? planet->GetNormal(pos) : Normalized(pos);
+            cSPVector3 up = onSurface ? *(const cSPVector3*)planet->GetNormalAt((Vec3*)&cSPVector3(), (const Vec3*)&pos)
+                                      : Normalized(pos);
             cSPVector3 facing;
             if (hasCamera) {
                 if (DotFromZ(up, cameraDirection) > 0.0f)
@@ -3378,7 +3382,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
             break;
         int limit = locked + i;
         for (; i < limit; ++i) {
-            const cSPTransform& t = transforms.at(i);
+            const cSPTransform& t = transforms.mpBegin[i];
             cSPVector3 right(1.0f, 0.0f, 0.0f);
             cSPVector3 up(0.0f, 1.0f, 0.0f);
             TransformAxis(t, right.x, right.y, right.z);
