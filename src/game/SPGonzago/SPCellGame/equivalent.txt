@@ -4,3 +4,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e71520@@YAXPADHPAHH@Z  00e71520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?CreateCell@@YAHHPBV?$Vector3Template@M$0A@@fpu@math@rw@@MHHMMTP8@@PBUQuat@@H@Z  00e74a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sExpel@SP@@YAHPAXHH0MMM@Z  00e76540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sDropLoot@@YAXHPAXHPAMMHHM0PAH@Z  00e771d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
