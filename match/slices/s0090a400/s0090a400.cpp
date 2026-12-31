@@ -9,11 +9,8 @@
 // The XML namespace binding the original build keeps in .rdata at 0x0143ac78 (implicitContext).
 // expat defines it in this translation unit; keeping the definition here (rather than an extern
 // reference) reproduces the original's argument-setup schedule at the setContext call sites.
-static const XML_Char g_nsValue[] = {
-  'x', 'm', 'l', '=', 'h', 't', 't', 'p', ':', '/', '/', 'w', 'w', 'w', '.',
-  'w', '3', '.', 'o', 'r', 'g', '/', 'X', 'M', 'L', '/', '1', '9', '9', '8',
-  '/', 'n', 'a', 'm', 'e', 's', 'p', 'a', 'c', 'e', '\0'
-};
+// Retail stores it as 16-bit characters.
+static const wchar_t g_nsValue[] = L"xml=http://www.w3.org/XML/1998/namespace";
 
 // ---- prolog state handlers that live outside this slice ----
 // internalSubset (0x90c240) is defined by slice s0090c240; externalSubset1 (0x90c3d0) and the
@@ -429,7 +426,7 @@ XML_ParserReset(XML_Parser parser, const XML_Char *encodingName)
   poolClear(&temp2Pool);
   parserInit(parser, encodingName);
   FA_dtdReset(_dtd, &parser->m_mem);
-  return FA_setContext(parser, g_nsValue);
+  return FA_setContext(parser, (const XML_Char*)g_nsValue);
 }
 
 // ============================================================================
@@ -719,7 +716,7 @@ XML_ParserCreate_MM(const XML_Char *encodingName,
     /* implicit context only set for root parser, since child
        parsers (i.e. external entity parsers) will inherit it
     */
-    if (!FA_setContext(parser, g_nsValue)) {
+    if (!FA_setContext(parser, (const XML_Char*)g_nsValue)) {
       XML_ParserFree(parser);
       return NULL;
     }

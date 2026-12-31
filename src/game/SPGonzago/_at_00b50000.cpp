@@ -34,9 +34,11 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "cSPVector3.h"
 #include "SP/cSpatialObject.h"
 #include "hkAabb.h"
+#include "hkBoxShape.h"
 #include "hkCdPointCollector.h"
 #include "hkClosestCdPointCollector.h"
 #include "hkLinearCastInput.h"
+#include "hkMemory.h"
 #include "hkMotion.h"
 #include "hkQuaternion.h"
 #include "hkReferencedObject.h"
@@ -79,6 +81,7 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include <string.h>
 #include "SP/cTerrainEditor.h"
 #define STANDIN_COMMAND_00b5f000
+#define STANDIN_HKENTITY_01088960
 #include "SPGonzago/StandInCallees.h"
 #include "EA/Trace/LogReporterVector.h"
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
@@ -140,10 +143,6 @@ struct TableB {  // defined in SPGonzago/_at_00b40000.cpp
 };
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
-};
-struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
-    void activate();  // 0x01088ae0
-    class hkBool_s0108_8960 isActive() const;  // 0x01088ac0
 };
 struct V4 {  // defined in SPGonzago/SPCreatureBase.cpp
     __declspec(noalias) void push_back(void**);  // 0x00c072f0
@@ -323,12 +322,6 @@ struct TerrainSampler {
 };
 extern "C" Vector3 g_normalBias;                                       // 0x1569b1c
 typedef short s16;
-class hkMemory { public:
-    VP4
-    virtual void* allocateChunk(int size, int type);            // 0x10
-    virtual void  deallocateChunk(void* p, int size, int type); // 0x14
-public: static hkMemory* s_instance;
-};
 class hkReferencedObject_s00b5_09b0 { public:
     virtual ~hkReferencedObject_s00b5_09b0() {}
     u16 memSize;                                                // +4
@@ -770,11 +763,7 @@ int g_1569ca0 = 1;
 extern int* g_arr12;   // 0x1569cbc
 int g_cnt12 = 1;   // 0x1569cc0
 int g_cc4 = 0;     // 0x1569cc4
-extern "C" void*  FUN_010c05d0(const float* v, float f);// 0x010c05d0  hkBoxShape::hkBoxShape
-extern "C" void*  FUN_010bfeb0(void* self, const void* shape, const float* v); // 0x010bfeb0
 extern "C" void*  FUN_01083320(void* world, void* phantom);  // 0x01083320 hkWorld::addPhantom
-extern "C" void   FUN_0109ae60(void* self);             // 0x0109ae60 removeReference
-extern "C" void   FUN_010c2570(void* collector);        // 0x010c2570 hkAllCdPointCollector::sortPoints
 extern "C" char DAT_01569aba = 1;                         // 0x01569aba  symmetry enabled flag
 extern "C" float  DAT_015ba104;                         // 0x015ba104  box hull thickness
 float g_convexRadius = 0.05f;                                             // 0x015ba104
@@ -885,7 +874,6 @@ struct S12   { uint key; int b, c; };
 struct HT12  { EIt12 find(const uint& k) const; void** add(const S12* k); };
 void __fastcall FUN_00b4d770(char* self);                            // 0x00b4d770
 extern HT12 g_ht12;    // 0x1569cb8
-extern "C" void*  FUN_0108c750(void* self, void* shape, const void* xform, uint info); // 0x0108c750
 extern "C" void   FUN_0107db10(void* mem, uint size, uint align);  // 0x0107db10 deallocateChunk
 extern "C" void*  TlsGetValue_fn(uint idx);             // [0x13cc2bc] kernel32!TlsGetValue
 struct HkMemory {
@@ -907,36 +895,6 @@ struct EditEntity {
     char  _pad20[0x58 - 0x20];
     void* mBodyTransform; // +0x58  body transform (shape at +0x10)
     int*  Find(int* out, int which);        // 0x00496140
-};
-struct HkPhantomQuery {
-virtual void* q00();
-virtual void* q01();
-virtual void* q02();
-virtual void* q03();
-virtual void* q04();
-virtual void* q05();
-virtual void* q06();
-virtual void* q07();
-virtual void* q08();
-virtual void* q09();
-virtual void* q10();
-virtual void* q11();
-    virtual void  query(const void* a, void* collector, int flag);   // +0x30
-};
-struct HkPointCollector {
-    char  _pad00[0x08];
-    void* mVtable;       // +0x08
-    float mRadius;       // +0x0c
-    void* mPoints;       // +0x10
-    int   mCount;        // +0x14
-    char  _pad18[0x1c - 0x18];
-    int   mCapacity;     // +0x1c
-};
-struct HkCdPoint {
-    float mPos[3];       // +0x00 contact position
-    char  _pad0c[0x28 - 0x0c];
-    void* mBody;         // +0x28
-    char  _pad2c[0x30 - 0x2c];
 };
 struct HkPhantom {
     void*          mVtable;        // +0x00
@@ -1273,8 +1231,7 @@ void __cdecl FUN_00b4dd70(void* self, void* proxy);                 // 0x00b4dd7
 void __cdecl FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6); // 0x00b3e620
 void* GetTableValue(void* key);                                     // 0x00b532b0
 class cSpatialObject;
-class hkRigidBody_s00b5_2690;
-void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, bool useCenterDistance, int orientMode, int optA, int optB, int optC);   // 0x00b52690
+void PlaceObjectOnSurface(SP::cSpatialObject* obj, hkRigidBody* body, bool useCenterDistance, int orientMode, int optA, int optB, int optC);   // 0x00b52690
 extern "C" int __cdecl FUN_00b33e40(void* self);                    // 0x00b33e40
 struct PhantomRef_s00b5_5680 {
     void* mpName; float mValue; unsigned mHit; float mWeight;
@@ -2100,70 +2057,9 @@ public:
     void* m_userData;                                                        // 0x0c
     void removeReference();                                                  // 0x0109ae60 (out of line here)
 };
-class hkMotion_s00b5_2690 {
-public:
-    PV8 PV8 PV4 PV2                                                          // slots 0..21
-    virtual void setAngularVelocity(const hkVector4_s00b5_2690& v);                     // 0x58
-    virtual void setLinearVelocity(const hkVector4_s00b5_2690& v);                      // 0x5c
-    u8 pad[0x80 - 4];                                                        // motion state: transform at +0x10 (position +0x40)
-    hkQuaternionOps m_rotation;                                                 // 0x80
-};
 extern "C" const hkVector4_s00b5_2690 hkVector4_zero;                                       // 0x016e42d0
-extern "C" const hkVector4_s00b5_2690 g_hkQuadRealMinusHalf;                                                // 0x0149d620 (-0.5 x4)
-class hkRigidBody_s00b5_2690 : public hkWorldObject_s00b5_2690 {
-public:
-    u8 pad10[0x1c - 0x10];
-    hkShape_s00b5_2690* m_shape;                                                        // 0x1c (collidable's shape)
-    u8 pad20[0x58 - 0x20];
-    hkMotion_s00b5_2690* m_motion;                                                      // 0x58
-    __forceinline void setPosition(const hkVector4_s00b5_2690& p) { ((hkRigidBody_s00ae_f610*)this)->setPosition(*(const hkVector4_s00ae_f610*)&p); }   // 0x01087820
-    void activate();                                                         // 0x01088ae0
-    __forceinline void setLinearVelocity(const hkVector4_s00b5_2690& v)
-    {
-        ((hkEntity_s0108_8960*)this)->activate();
-        m_motion->setLinearVelocity(v);
-    }
-    __forceinline void setAngularVelocity(const hkVector4_s00b5_2690& v)
-    {
-        ((hkEntity_s0108_8960*)this)->activate();
-        m_motion->setAngularVelocity(v);
-    }
-};
-struct hkLinearCastInput_s00b5_2690 {
-    hkVector4_s00b5_2690 m_to;
-    hkReal m_maxExtraPenetration;
-    hkReal m_startPointTolerance;
-    hkLinearCastInput_s00b5_2690() {}
-};
-struct hkRootCdPoint_s00b5_2690 {
-    hkVector4_s00b5_2690 m_position;
-    hkVector4_s00b5_2690 m_separatingNormal;   // w = distance
-    const void* m_rootCollidableA;
-    unsigned m_shapeKeyA;
-    const void* m_rootCollidableB;
-    unsigned m_shapeKeyB;
-};
-class hkCdPointCollector_s00b5_2690 {
-public:
-    hkReal m_earlyOutDistance;
-    virtual ~hkCdPointCollector_s00b5_2690() {}
-    virtual void addCdPoint(const void* event) = 0;
-    virtual void reset() = 0;
-};
-class hkClosestCdPointCollector_s00b5_2690 : public hkCdPointCollector_s00b5_2690 {   // vtable 0x013ef52c
-public:
-    hkRootCdPoint_s00b5_2690 m_hitPoint;                                    // +0x10
-    __forceinline hkClosestCdPointCollector_s00b5_2690()
-    {
-        m_hitPoint.m_rootCollidableA = 0;
-        m_hitPoint.m_separatingNormal.w = 3.40282e+038f;
-        m_earlyOutDistance = 3.40282e+038f;
-    }
-    virtual ~hkClosestCdPointCollector_s00b5_2690() {}
-    virtual void addCdPoint(const void* event);
-    virtual void reset();
-    bool hasHit() const { return m_hitPoint.m_rootCollidableA != 0; }
-};
+struct hkLinearCastInput_s00b5_2690;
+class hkCdPointCollector_s00b5_2690;
 class hkPhantom_s00b5_2690 : public hkWorldObject_s00b5_2690 {};
 class hkSimpleShapePhantom_s00b5_2690 : public hkPhantom_s00b5_2690 {
 public:
@@ -2185,15 +2081,6 @@ public:
     void* construct(const hkShape_s00b5_2690* shape, const hkTransform_s00b5_2690& transform, u32 collisionFilterInfo);
     u8 pad[0x130 - 0x10];
 };
-class hkWorld_s00b5_2690 {
-public:
-    hkPhantom_s00b5_2690* addPhantom(hkPhantom_s00b5_2690* phantom);                               // 0x01083320
-    void removePhantom(hkPhantom_s00b5_2690* phantom);                                  // 0x01083400
-};
-inline hkPhantom_s00b5_2690* hkWorld_s00b5_2690::addPhantom(hkPhantom_s00b5_2690* p)
-{ return (hkPhantom_s00b5_2690*)((hkWorld_s00ae_f610*)this)->addPhantom((hkPhantom_s0108_2350*)p); }
-inline void hkWorld_s00b5_2690::removePhantom(hkPhantom_s00b5_2690* p)
-{ ((hkWorld_s00ae_f610*)this)->removePhantom((HkRef*)p); }
 class cSpatialObject {
 public:
     PV8 PV2 PV
@@ -2317,21 +2204,6 @@ public:
     }
 };
 
-struct hkVector4_s010c_2890;
-class hkBoxShape_s010c05d0 : public hkShape_s00b5_2690 {
-public:
-    void* operator new(size_t nbytes)
-    {
-        hkReferencedObject_s00b5_2690* b = (hkReferencedObject_s00b5_2690*)hkMemory_s00b5_2690::getInstance().allocateChunk((int)nbytes, 0x24);
-        b->m_memSizeAndFlags = (u16)nbytes;
-        return b;
-    }
-    void operator delete(void*) {}
-    hkBoxShape_s010c05d0(const hkVector4_s010c_2890& halfExtents, float radius);   // 0x010c05d0
-    u32   m_userData;       // +0x08
-    float m_radius;         // +0x0c
-    float m_halfExtents[4]; // +0x10
-};
 struct ContactHit_s00b52e00 {
     u32   mf0;
     u32   mf4;
@@ -2463,6 +2335,14 @@ static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3
 static __forceinline PlainVector3 ScaledPlain(const rw::math::fpu::Vector3Template<float, 0>& v, float s) { return PlainVector3(v.x * s, v.y * s, v.z * s); }
 static __forceinline bool IsSamePoint(const cSPVector3& a, const Vector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
+// How far along the segment (0 to 1) a point on its line lies; the largest float when it is past the segment's end.
+static __forceinline float SegmentFraction(const cSPVector3& point, const cSPVector3& start, const cSPVector3& offset)
+{
+    const float distance = LengthZYX(Difference(point, start));
+    const float length = LengthXZY(offset);
+    return length >= distance ? distance / length : 3.402823466e+38f;
+}
+
 // @ 0x00b501d0
 // Finds where the segment meets the ground and reports the hit when it is nearer than the collector's best one.
 void TerrainSampler::CastRay(const Vec4* segment, unsigned id, bool testStart, float margin, RayHitCollector* collector)
@@ -2482,22 +2362,17 @@ void TerrainSampler::CastRay(const Vec4* segment, unsigned id, bool testStart, f
         hit = start;
         fraction = 0.0f;
     } else {
-        float distance;
         if (LengthXZY(offset) > 0.001f) {
             const cSPVector3 direction(ScaledPlain(offset, 1.0f / LengthXZY(offset)));
             const SP::cPlanetModel* const surface = (const SP::cPlanetModel*)planet;
             hit = planet->hasWater ? surface->WorldRayToSurfaceOrWaterPosition(start, direction) : surface->WorldRayToSurfacePosition(start, direction);
             if (IsSamePoint(hit, kZeroVec))
                 return;
-            distance = LengthZYX(Difference(hit, start));
+            fraction = SegmentFraction(hit, start, offset);
         } else {
             hit = end;
-            distance = LengthZYX(Difference(end, start));
+            fraction = SegmentFraction(end, start, offset);
         }
-        const float length = LengthXZY(offset);
-        if (!(length >= distance))
-            return;
-        fraction = distance / length;
         if (fraction == 3.402823466e+38f)
             return;
     }
@@ -3584,123 +3459,12 @@ void __cdecl FUN_00b523e0(void* a1, void* a2)
     }
 }
 
-// @ 0x00b52690
-__declspec(noinline) void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, bool useCenterDistance, int orientMode, int optA, int optB, int optC)
-{
-    cPlanetModel* planet = (cPlanetModel *)SP::PlanetModel();
-
-    Quaternion tmp1, tmp2, tmp3;
-    const Quaternion* r = 0;
-    switch (orientMode) {
-    case 3:
-        r = planet->BuildSurfaceNormalOrientation(&tmp3, &obj->GetPosition(), &obj->GetOrientation(),
-                                                  obj->GetBoundingRadius());
-        break;
-    case 2:
-        r = planet->BuildPitchedSurfaceOrientation(&tmp2, &obj->GetPosition(), &obj->GetOrientation(),
-                                                   obj->GetBoundingRadius());
-        break;
-    case 1:
-        r = planet->BuildSurfaceOrientation(&tmp1, &obj->GetPosition(), &obj->GetOrientation());
-        break;
-    default:
-        break;
-    }
-    if (r) {
-        Quaternion q = *r;
-        obj->SetOrientation(q);
-    }
-    FUN_00b523e0(obj, body);
-
-    hkMotion_s00b5_2690* motion = body->m_motion;
-
-    // rotation of the body relative to the surface orientation at its position
-    Quaternion surfTmp;
-    Quaternion* sq = planet->BuildSurfaceOrientation(&surfTmp, (const Vector3*)((char*)motion + 0x40));
-    float ax = sq->x, ay = sq->y, az = sq->z, aw = sq->w;
-    motion = body->m_motion;
-    hkQuaternionOps rel;
-    rel.w = ((aw * motion->m_rotation.w + motion->m_rotation.y * ay) + motion->m_rotation.x * ax) +
-            az * motion->m_rotation.z;
-    rel.x = (motion->m_rotation.x * aw + (az * motion->m_rotation.y - ay * motion->m_rotation.z)) -
-            motion->m_rotation.w * ax;
-    rel.y = (aw * motion->m_rotation.y + (motion->m_rotation.z * ax - az * motion->m_rotation.x)) -
-            ay * motion->m_rotation.w;
-    rel.z = (aw * motion->m_rotation.z + (ay * motion->m_rotation.x - motion->m_rotation.y * ax)) -
-            az * motion->m_rotation.w;
-
-    hkTransform_s00b5_2690 tx;
-    tx.m_rotation.m_col0 = hkVector4_s00b5_2690(1.0f, 0.0f, 0.0f, 0.0f);
-    tx.m_rotation.m_col1 = hkVector4_s00b5_2690(0.0f, 1.0f, 0.0f, 0.0f);
-    tx.m_rotation.m_col2 = hkVector4_s00b5_2690(0.0f, 0.0f, 1.0f, 0.0f);
-    tx.m_translation = hkVector4_s00b5_2690(0.0f, 0.0f, 0.0f, 0.0f);
-    tx.m_rotation.set(rel);
-
-    hkAabb_s00b5_2690 aabb;
-    body->m_shape->getAabb(tx, 0.0f, aabb);
-
-    // lowest point of the shape: AABB minimum plus the rotated center of the local extents
-    const BoundingBox* ext = &obj->GetLocalExtents();
-    float cx = (ext->upper.x + ext->lower.x) * 0.5f;
-    float cy = (ext->upper.y + ext->lower.y) * 0.5f;
-    float cz = (ext->upper.z + ext->lower.z) * 0.5f;
-    hkVector4_s00b5_2690 k = g_hkQuadRealMinusHalf;
-    float dot = (cz * rel.z + cy * rel.y) + cx * rel.x;
-    float rotatedZ = ((dot * rel.z + (rel.w * rel.w + k.z) * cz) + (cy * rel.x - rel.y * cx) * rel.w) * 2.0f;
-    float heightOffset = aabb.m_min.z + rotatedZ;
-
-    Vector3 up;
-    ((cPlanetModel_s00b82470*)planet)->ProjectToSurface((Vec3_s00b82470*)&up, (const Vec3_s00b82470*)((char*)body->m_motion + 0x40), optA, optB, optC, 0);
-    float dist = (float)sqrt((double)up.y * up.y + (double)up.z * up.z + (double)up.x * up.x);
-    obj->GetBoundingRadius();
-    float inv = 1.0f / dist;
-    float nx = inv * up.x;
-    float ny = up.y * inv;
-    float nz = up.z * inv;
-    float nw = inv * 0.0f;
-    if (useCenterDistance) {
-        hkMotion_s00b5_2690* m = body->m_motion;
-        const float* p = (const float*)((char*)m + 0x40);
-        dist = (float)sqrt((double)p[0] * p[0] + (double)p[1] * p[1] + (double)p[2] * p[2]);
-    }
-    float d1 = dist - heightOffset;
-    float d2 = dist - 0.05f;
-    hkVector4_s00b5_2690 from(nx * d1, ny * d1, nz * d1, nw * d1);
-    hkVector4_s00b5_2690 to(nx * d2, ny * d2, nz * d2, nw * d2);
-
-    hkSimpleShapePhantom_s00b5_2690* phantom =
-        new hkSimpleShapePhantom_s00b5_2690(body->m_shape, *(const hkTransform_s00b5_2690*)((char*)body->m_motion + 0x10), 0xc);
-    ((hkWorld_s00b5_2690*)sWorld)->addPhantom(phantom);
-    phantom->removeReference();
-
-    hkLinearCastInput_s00b5_2690 input;
-    input.m_to = to;
-    input.m_maxExtraPenetration = 0.05f;
-    input.m_startPointTolerance = 0.05f;
-    hkClosestCdPointCollector_s00b5_2690 collector;
-    phantom->setPositionAndLinearCast(from, input, collector, 0);
-    if (collector.hasHit()) {
-        float t = collector.m_hitPoint.m_separatingNormal.w;
-        float s = 1.0f - t;
-        hkVector4_s00b5_2690 hit;
-        hit.x = t * to.x + s * from.x;
-        hit.y = t * to.y + s * from.y;
-        hit.z = t * to.z + s * from.z;
-        hit.w = t * to.w + s * from.w;
-        body->setPosition(hit);
-        FUN_00b52230(obj, body);
-        body->setLinearVelocity(hkVector4_zero);
-        body->setAngularVelocity(hkVector4_zero);
-    }
-    ((hkWorld_s00ae_f610*)phantom->m_world)->removePhantom((HkRef*)phantom);
-}
-
 // @ 0x00b52e00
 void SweepShapeOnSurface(const Vector3* extents, const hkQuaternionOps* orientation, void* physObj, const Vector3* positions, u32* results, int count)
 {
     Vector3 size = Scaled_s00b52e00(*extents, 0.5f);
     hkVector4_s00b5_2690 half(size.x, size.y, size.z, 0.0f);
-    hkShape_s00b5_2690* shape = new hkBoxShape_s010c05d0(*(const hkVector4_s010c_2890*)&half, g_convexRadius);
+    hkShape_s00b5_2690* shape = (hkShape_s00b5_2690*)new hkBoxShape(*(const hkVector4*)&half, g_convexRadius);
 
     hkTransform_s00b5_2690 transform;
     transform.m_translation = hkVector4_s00b5_2690(positions[0].x, positions[0].y, positions[0].z, 0.0f);
@@ -3715,7 +3479,7 @@ void SweepShapeOnSurface(const Vector3* extents, const hkQuaternionOps* orientat
 
     hkSimpleShapePhantom_s00b5_2690* phantom = new hkSimpleShapePhantom_s00b5_2690(shape, transform, 6);
     shape->removeReference();
-    ((hkWorld_s00b5_2690*)sWorld)->addPhantom(phantom);
+    sWorld->addPhantom((hkPhantom_s0108_2350*)phantom);
     phantom->removeReference();
 
     HkContactCollector collector;
@@ -4136,112 +3900,6 @@ extern "C" void FUN_00b53b20(void)
             }
         } while (t1003 != t1007);
     }
-}
-
-// @ 0x00b53bc0
-extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
-{
-    SP::PlanetModel();                                     // SP::PlanetModel()
-    EditEntity* ent = (EditEntity*)FUN_00b53940(p);
-    if (ent == 0)
-        return 0;
-
-    float dir[4];                                       // local_1f0..local_1e4
-    dir[0] = a2[0]; dir[1] = a2[1]; dir[2] = a2[2]; dir[3] = 0.0f;
-    float origin[3];                                    // local_200..local_1f8
-    origin[0] = a3[0]; origin[1] = a3[1]; origin[2] = a3[2];
-
-    void* shape;                                        // local_1e0 result
-    if (DAT_01569aba != 0) {
-        float* bb = (float*)p->m26();                   // body AABB
-        float size[4];                                  // +0x60
-        size[0] = bb[3] - bb[0];
-        size[1] = bb[4] - bb[1];
-        size[2] = bb[5] - bb[2];
-        size[3] = 0.0f;
-
-        void* boxMem = ((HkMemory*)hkMemory::s_instance)->alloc(0x20, 0x24);
-        *(unsigned short*)((char*)boxMem + 4) = 0x20;
-        void* box = FUN_010c05d0(size, DAT_015ba104);   // hkBoxShape
-
-        float offset[4];                                // +0x20
-        offset[0] = 0.0f; offset[1] = 0.0f; offset[2] = 0.0f; offset[3] = 0.0f;
-        int fbuf[1];
-        int* found = ((D961*)ent)->Find(fbuf, 6);
-        if (*found != 0) {
-            float* bb2 = (float*)p->m26();
-            offset[0] = (bb2[3] + bb2[0]) * DAT_01471064;
-            offset[1] = (bb2[4] + bb2[1]) * DAT_01471064;
-            offset[2] = (bb2[5] + bb2[2]) * DAT_01471064;
-            offset[3] = 0.0f;
-        }
-        void* convMem = ((HkMemory*)hkMemory::s_instance)->alloc(0x30, 0x24);
-        *(unsigned short*)((char*)convMem + 4) = 0x30;
-        shape = FUN_010bfeb0(convMem, box, offset);     // hkConvexTranslateShape
-        if (*(unsigned short*)((char*)box + 4) != 0 &&
-            (*(unsigned short*)((char*)box + 6) -= 1) == 0)
-            (**(void (***)(int))box)(1);
-    } else {
-        shape = ent->mShape;                            // +0x1c fallback
-    }
-
-    void* phMem = ((HkMemory*)hkMemory::s_instance)->alloc(0x130, 0x2e);
-    *(unsigned short*)((char*)phMem + 4) = 0x130;
-    void* phantom = FUN_0108c750(phMem, shape, (void*)((char*)ent->mBodyTransform + 0x10),
-                                 a5 != 0 ? 7u : 4u);
-    FUN_01083320(HKWORLD_S_INSTANCE, phantom);
-    FUN_0109ae60(phantom);
-
-    float sweep[4];                                     // hkVector4 at +0x70
-    sweep[0] = origin[0]; sweep[1] = origin[1]; sweep[2] = origin[2]; sweep[3] = 0.0f;
-
-    char collectorMem[0x2c];                            // hkAllCdPointCollector at +0x90
-    HkPointCollector* coll = (HkPointCollector*)collectorMem;
-    coll->mVtable = (void*)0x013ef55c;
-    coll->mRadius = DAT_01461294;
-    coll->mPoints = collectorMem + 0x24;                // local point array
-    coll->mCount = 0;
-    coll->mCapacity = 0x80000008;
-
-    ((HkPhantomQuery*)phantom)->query(dir, sweep, 0);   // virtual slot 12
-
-    char hit = 0;
-    if (coll->mCount > 0) {
-        int other = p != 0 ? p->m46(0x17f243b) : 0;
-        FUN_010c2570(coll);                             // sortPoints
-        for (int i = 0, off = 0; i < coll->mCount; ++i, off += 0x30) {
-            if (hit != 0)
-                break;
-            HkCdPoint* pt = (HkCdPoint*)((char*)coll->mPoints + off);
-            int id = *(int*)((char*)pt->mBody + 0x10);
-            int rbuf[1];
-            int* f = FUN_00496140(rbuf, 0);
-            void* cand = (*f == 3) ? *(void**)((char*)pt->mBody + id + 0xc) : 0;
-            if (cand != (void*)other && (cand == 0 || ((HkBodyKey*)cand)->match((void*)0xce9f6639) == 0)) {
-                if (a4 != 0) {
-                    a4[0] = pt->mPos[0];
-                    a4[1] = pt->mPos[1];
-                    a4[2] = pt->mPos[2];
-                }
-                hit = 1;
-            }
-        }
-    }
-
-    ((hkWorld_s00ae_f610*)HKWORLD_S_INSTANCE)->removePhantom((HkRef*)phantom);
-    if (DAT_01569aba != 0 && *(unsigned short*)((char*)shape + 4) != 0 &&
-        (*(unsigned short*)((char*)shape + 6) -= 1) == 0)
-        (**(void (***)(int))shape)(1);
-
-    ((HkPointCollector*)collectorMem)->mVtable = (void*)0x013ef55c;
-    {
-        uint cap = ((HkPointCollector*)collectorMem)->mCapacity;
-        if ((int)cap >= 0) {
-            TlsGetValue_fn(0);
-            FUN_0107db10(collectorMem + 0x18, (cap & 0x3fffffff) * 0x30, 0x14);
-        }
-    }
-    return hit;
 }
 
 // Pushing what stands in a building's bounds away from it.
@@ -4959,7 +4617,7 @@ void __cdecl FUN_00b55680(Actor_s00b5_5680* self, hkRigidBody_s00b5_5680* otherA
             FUN_00b54230(self, (CObj*)other);
         } else if (self->mFieldAC == 1) {
             bVar9 = flag != 0;
-            PlaceObjectOnSurface((cSpatialObject*)self, (hkRigidBody_s00b5_2690*)other, flag != 0, (int)organism, bit4, bit1, bit2);
+            PlaceObjectOnSurface((SP::cSpatialObject*)self, (hkRigidBody*)other, flag != 0, (int)organism, bit4, bit1, bit2);
         }
     } else {
         FUN_00b3e620(self, (int)organism, bit4, bit1, bit2, flag);
@@ -5001,10 +4659,14 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index
 
 } namespace sp7a0 { struct Vec_s005ab7a0 { float x, y, z; }; } namespace s00b57c40 { using ::sp7a0::Vec_s005ab7a0;
 typedef Vec_s005ab7a0 Vector3;
-struct __declspec(align(16)) hkVector4 { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4 {
+    float x, y, z, w;
+    hkVector4() {}
+    hkVector4(const hkVector4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+};
 struct Quat { float x, y, z, w; };
 
-namespace SP { Vector3 normalized_safe(const Vector3& v); }
+namespace SP { Vector3* normalized_safe(Vector3* out, const Vector3* v); }
 
 static inline Vector3 InvRotate(const Quat& q, const Vector3& d)
 {
@@ -5044,15 +4706,40 @@ static inline void NormalizeIfNotZero3(hkVector4& v)
 {
     float len2 = (v.z * v.z + v.y * v.y) + v.x * v.x;
     float inv;
-    if (len2 == 0.0f)
-        inv = 0.0f;
-    else
+    if (len2 != 0.0f)
         inv = 1.0f / sqrtf(len2);
+    else
+        inv = 0.0f;
     v.x = inv * v.x;
     v.y = inv * v.y;
     v.z = inv * v.z;
     v.w = inv * v.w;
 }
+static inline Vector3 Scale(const Vector3& v, float s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static inline Vector3 Add(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static inline Vector3 Sub(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static inline float LengthSq(const Vector3& v) { return (v.x * v.x + v.y * v.y) + v.z * v.z; }
 static inline const float& Max(const float& a, const float& b) { return (a < b) ? b : a; }
 static inline const float& Min(const float& a, const float& b) { return (b < a) ? b : a; }
 
@@ -5086,7 +4773,7 @@ public:
     virtual void v26(); virtual void v27();
     virtual void applyForce(float deltaTime, const hkVector4& force);
     float getMass() const;
-    uint32_t pad04[(0x40 - 0x04) / 4];
+    uint32_t pad04[(0x40 - 0x10) / 4];   // cl starts the members at 0x10 (16-byte aligned class)
     hkVector4 m_position;
     uint32_t pad50[(0x60 - 0x50) / 4];
     hkVector4 m_centerOfMass;
@@ -5135,13 +4822,17 @@ public:
 };
 typedef hkEntity hkRigidBody;
 struct OverlapHit { uint32_t a, b; hkCollidable* m_collidable; uint32_t c; };
+template <typename T>
+inline void hkDeallocateChunk(T* p, int count, int memoryClass)
+{
+    hkThreadMemory::getInstance().deallocateChunk(p, count * (int)sizeof(T), memoryClass);
+}
 class OverlapCollector {
 public:
     virtual ~OverlapCollector()
     {
-        if (m_capacityAndFlags >= 0)
-            hkThreadMemory::getInstance().deallocateChunk(
-                m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(OverlapHit), 0x14);
+        if (!(m_capacityAndFlags & 0x80000000))
+            hkDeallocateChunk(m_data, m_capacityAndFlags & 0x3fffffff, 0x14);
     }
     virtual void addCdBodyPair(const void* a, const void* b);
     OverlapCollector() : m_earlyOut(0), m_data(m_storage), m_size(0), m_capacityAndFlags((int)0x80000010) {}
@@ -5190,7 +4881,10 @@ struct cCollisionInfo {
     cGameData* pGameDataB;
     cCollisionInfo();
 };
-struct cHitTarget { uint32_t pad[0xb58 / 4]; uint32_t mFlags; };
+struct cHitTarget {
+    uint32_t pad[0xb58 / 4]; uint32_t mFlags;
+    bool IsOverridden() const { return (mFlags >> 9) & 1; }
+};
 class cSpatialObject {
 public:
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -5237,17 +4931,22 @@ public:
     uint32_t padf8[(0x1f0 - 0xf8) / 4];
     int mMovementType;
     uint32_t pad1f4[(0x268 - 0x1f4) / 4];
-    uint8_t mbJumping;
+    bool mbJumping;
     uint8_t pad269[0x274 - 0x269];
     uint8_t mbInWater;
-    void ClearForces()
+    // eastl::vector::clear() is erase(begin(), end())
+    void ClearForces() { EraseForces(mForcesBegin, mForcesEnd); }
+    __forceinline ForceEntry* EraseForces(ForceEntry* first, ForceEntry* last)
     {
-        ForceEntry* first = mForcesBegin;
-        ForceEntry* last = mForcesEnd;
-        ForceEntry* d = first;
-        for (ForceEntry* s = last; s != mForcesEnd; ++s, ++d)
-            *d = *s;
+        CopyForces(last, mForcesEnd, first);
         mForcesEnd -= (last - first);
+        return first;
+    }
+    static __forceinline ForceEntry* CopyForces(ForceEntry* first, ForceEntry* last, ForceEntry* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
     }
 };
 class SPCreatureProxy {
@@ -5315,6 +5014,9 @@ struct cPropertyRegistry {
     uint32_t mnBucketCount;
     struct iterator {
         N* mpNode; N** mpBucket;
+        iterator() {}
+        iterator(N* node, N** bucket) : mpNode(node), mpBucket(bucket) {}
+        iterator(N** bucket) : mpNode(*bucket), mpBucket(bucket) {}
         void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
     };
     iterator begin()
@@ -5327,12 +5029,19 @@ struct cPropertyRegistry {
     }
     N* endNode() { return mpBucketArray[mnBucketCount]; }
     template <typename K>
-    N* findNode(K key)
+    // EASTL hashtable::find: the two results are separate iterator temporaries
+    iterator find(K key)
     {
         uint32_t n = (uint32_t)key % mnBucketCount;
-        for (N* p = mpBucketArray[n]; p; p = p->mpNext)
+        N* p = findInBucket(mpBucketArray[n], key);
+        return p ? iterator(p, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    template <typename K2>
+    static N* findInBucket(N* p, K2 key)
+    {
+        for (; p; p = p->mpNext)
             if (p->first == key) return p;
-        return mpBucketArray[mnBucketCount];
+        return 0;
     }
 };
 template <typename K, typename V>
@@ -5440,32 +5149,36 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
     for (cLocomotiveObject** it = mEntitiesBegin; it != mEntitiesEnd; ++it)
     {
         cLocomotiveObject* entity = *it;
-        MapNode<cLocomotiveObject*, SPCreatureProxy*>* node = g_CreatureProxies.findNode(entity);
-        SPCreatureProxy* proxy = (node == g_CreatureProxies.endNode()) ? 0 : node->second;
+        cPropertyRegistry<MapNode<cLocomotiveObject*, SPCreatureProxy*> >::iterator found =
+            g_CreatureProxies.find(entity);
+        SPCreatureProxy* proxy = (found.mpNode != g_CreatureProxies.endNode()) ? found.mpNode->second : 0;
 
         cHitTarget* target = entity ? (cHitTarget*)entity->Cast(0xd0036e08) : 0;
         if (proxy)
         {
             void* other = entity ? entity->Cast(0x137e8e0) : 0;
-            proxy->SetEnabled((target && ((target->mFlags >> 9) & 1) && mbHitTargetOverride) || other);
+            if ((target && target->IsOverridden() && mbHitTargetOverride) || other)
+                proxy->SetEnabled(true);
+            else
+                proxy->SetEnabled(false);
         }
 
-        if (!entity->mbPhysicsEnabled)
+        if (entity->mbPhysicsEnabled)
         {
-            if (proxy)
-                proxy->SetActive(false);
-            continue;
-        }
 
         bool onSurface = entity->IsOnPlanetSurface();
-        bool jumping = entity->mbJumping != 0;
+        bool jumping = entity->mbJumping;
 
         // restructured from a forward jump to the fixed label: when the entity is fixed we skip
         // the kinematic block below and land directly on the fixed/else dispatch.
         if (!entity->mbFixed && proxy &&
             (mbForceKinematic || (entity->IsMoving() && entity->GetAltitude() < g_MaxSpeedForIdle)))
         {
-            Vector3 oldVel = entity->GetVelocity();
+            const Vector3& current = entity->GetVelocity();
+            Vector3 oldVel;
+            oldVel.x = current.x;
+            oldVel.y = current.y;
+            oldVel.z = current.z;
             entity->GetPosition();
 
             if (onSurface)
@@ -5473,7 +5186,7 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
                 if (jumping)
                 {
                     entity->UpdateJump(deltaMs);
-                    jumping = entity->mbJumping != 0;
+                    jumping = entity->mbJumping;
                     if (entity->mFlags & 1)
                     {
                         entity->mFlags &= ~1u;
@@ -5529,15 +5242,21 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
             }
             else
             {
-                Vector3 newVel = entity->GetVelocity();
+                const Vector3& newVel = entity->GetVelocity();
                 Vector3 accel;
-                accel.x = (newVel.x - oldVel.x) * invDt;
-                accel.y = (newVel.y - oldVel.y) * invDt;
-                accel.z = (newVel.z - oldVel.z) * invDt;
-                Vector3 accelDir = accel;
+                accel = Scale(Sub(newVel, oldVel), invDt);
+                Vector3 accelDir;
+                accelDir.x = accel.x;
+                accelDir.y = accel.y;
+                accelDir.z = accel.z;
                 bool speedingUp =
                     (accel.z * oldVel.z + accel.y * oldVel.y) + oldVel.x * accel.x > 0.0f;
-                Vector3 vel = newVel;
+                Vector3 vel;
+                vel.x = newVel.x;
+                vel.y = newVel.y;
+                vel.z = newVel.z;
+                Vector3 unitAccel;
+                Vector3 unitDecel;
 
                 if (!ignoreGround)
                 {
@@ -5547,13 +5266,11 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
                         if (mag > entity->GetMaxAcceleration())
                         {
                             float lim = entity->GetMaxAcceleration();
-                            const Vector3 n = SP::normalized_safe(accelDir);
-                            accelDir.x = n.x * lim;
-                            accelDir.y = n.y * lim;
-                            accelDir.z = n.z * lim;
-                            vel.x = oldVel.x + accelDir.x * dt;
-                            vel.y = accelDir.y * dt + oldVel.y;
-                            vel.z = accelDir.z * dt + oldVel.z;
+                            const Vector3* unit = SP::normalized_safe(&unitAccel, &accelDir);
+                            accelDir.x = unit->x * lim;
+                            accelDir.y = unit->y * lim;
+                            accelDir.z = unit->z * lim;
+                            vel = Add(oldVel, Scale(accelDir, dt));
                         }
                     }
                     else
@@ -5561,22 +5278,18 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
                         if (mag > entity->GetMaxDeceleration())
                         {
                             float lim = entity->GetMaxDeceleration();
-                            const Vector3 n = SP::normalized_safe(accelDir);
-                            accelDir.x = n.x * lim;
-                            accelDir.y = n.y * lim;
-                            accelDir.z = n.z * lim;
-                            vel.x = oldVel.x + accelDir.x * dt;
-                            vel.y = accelDir.y * dt + oldVel.y;
-                            vel.z = accelDir.z * dt + oldVel.z;
+                            const Vector3* unit = SP::normalized_safe(&unitDecel, &accelDir);
+                            accelDir.x = unit->x * lim;
+                            accelDir.y = unit->y * lim;
+                            accelDir.z = unit->z * lim;
+                            vel = Add(oldVel, Scale(accelDir, dt));
                         }
                     }
                 }
 
                 float d = (vel.z * up.z + vel.y * up.y) + vel.x * up.x;
                 Vector3 tangent;
-                tangent.x = vel.x - d * up.x;
-                tangent.y = vel.y - up.y * d;
-                tangent.z = vel.z - up.z * d;
+                tangent = Sub(vel, Scale(up, d));
 
                 if (proxy->mGroundContacts <= 0 && (entity->mFlags & 0x1000) &&
                     (target || proxy->mbHovering))
@@ -5614,15 +5327,16 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
             if (entity->mForcesBegin != entity->mForcesEnd)
             {
                 ForceEntry* end = entity->mForcesEnd;
-                Vector3 sum = g_Vector3Zero;
+                Vector3 sum;
+                sum.x = g_Vector3Zero.x;
+                sum.y = g_Vector3Zero.y;
+                sum.z = g_Vector3Zero.z;
                 bool cancelVelocity = false;
                 for (ForceEntry* f = entity->mForcesBegin; f != end; ++f)
                 {
                     if (f->type == 1)
                         cancelVelocity = true;
-                    sum.x = f->force.x + sum.x;
-                    sum.y = f->force.y + sum.y;
-                    sum.z = f->force.z + sum.z;
+                    sum = Add(f->force, sum);
                 }
                 entity->ClearForces();
                 if (!IsValidDirection_s005ab7a0(&sum))
@@ -5659,24 +5373,17 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
         {
             if (proxy)
                 proxy->SetActive(false);
-            if (mbSimulateObjects)
-            {
-                const Vector3& p = entity->GetPosition();
-                if ((p.x * p.x + p.y * p.y) + p.z * p.z > waterHeightSq)
-                    FUN_00b4b040(entity, deltaMs, true);
-                else
-                    FUN_00b4b040(entity, deltaMs, false);
-            }
-            else
-            {
-                FUN_00b4b040(entity, deltaMs, false);
-            }
+            FUN_00b4b040(entity, deltaMs,
+                         mbSimulateObjects && LengthSq(entity->GetPosition()) > waterHeightSq);
         }
         if (entity->mFlags & 1)
         {
             entity->mFlags &= ~1u;
             ::FUN_00b537f0((CObj*)entity, (int)proxy, true, true);
         }
+        }
+        else if (proxy)
+            proxy->SetActive(false);
     }
 
     // ---- 2. simulated spatial objects (rigid bodies) ----
@@ -5689,10 +5396,10 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
             if (!obj->mbPhysicsEnabled)
                 continue;
 
-            MapNode<cSpatialObject*, hkRigidBody*>* node = g_RigidBodies.findNode(obj);
-            if (node == g_RigidBodies.endNode())
+            cPropertyRegistry<MapNode<cSpatialObject*, hkRigidBody*> >::iterator found = g_RigidBodies.find(obj);
+            if (found.mpNode == g_RigidBodies.endNode())
                 continue;
-            hkRigidBody* body = node->second;
+            hkRigidBody* body = found.mpNode->second;
             if (!body)
                 continue;
 
@@ -5827,12 +5534,21 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
 
                         if (body->findProperty(4).lo != 0)
                         {
-                            hkRigidMotion* m = body->m_motion;
-                            float f = m->getMass() * stepDt;
-                            dir.x = f * (g_JumpPadSpeed * dir.x - m->m_linearVelocity.x);
-                            dir.y = f * (g_JumpPadSpeed * dir.y - m->m_linearVelocity.y);
-                            dir.z = f * (g_JumpPadSpeed * dir.z - m->m_linearVelocity.z);
-                            dir.w = f * (g_JumpPadSpeed * dir.w - m->m_linearVelocity.w);
+                            float mass = body->m_motion->getMass();
+                            hkVector4 velocity = body->m_motion->m_linearVelocity;
+                            float f = mass * stepDt;
+                            dir.x *= g_JumpPadSpeed;
+                            dir.y *= g_JumpPadSpeed;
+                            dir.z *= g_JumpPadSpeed;
+                            dir.w *= g_JumpPadSpeed;
+                            dir.x -= velocity.x;
+                            dir.y -= velocity.y;
+                            dir.z -= velocity.z;
+                            dir.w -= velocity.w;
+                            dir.x *= f;
+                            dir.y *= f;
+                            dir.z *= f;
+                            dir.w *= f;
                             FUN_00b65820((int)body, (float *)&dir);
 
                             hkVector4 out = body->m_motion->m_position;
@@ -5857,12 +5573,21 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
                         }
                         else
                         {
-                            hkRigidMotion* m = body->m_motion;
-                            float f = m->getMass() * stepDt;
-                            dir.x = f * (g_PhantomPushStrength * dir.x - m->m_linearVelocity.x);
-                            dir.y = f * (g_PhantomPushStrength * dir.y - m->m_linearVelocity.y);
-                            dir.z = f * (g_PhantomPushStrength * dir.z - m->m_linearVelocity.z);
-                            dir.w = f * (g_PhantomPushStrength * dir.w - m->m_linearVelocity.w);
+                            float mass = body->m_motion->getMass();
+                            hkVector4 velocity = body->m_motion->m_linearVelocity;
+                            float f = mass * stepDt;
+                            dir.x *= g_PhantomPushStrength;
+                            dir.y *= g_PhantomPushStrength;
+                            dir.z *= g_PhantomPushStrength;
+                            dir.w *= g_PhantomPushStrength;
+                            dir.x -= velocity.x;
+                            dir.y -= velocity.y;
+                            dir.z -= velocity.z;
+                            dir.w -= velocity.w;
+                            dir.x *= f;
+                            dir.y *= f;
+                            dir.z *= f;
+                            dir.w *= f;
                             body->activate();
                             body->m_motion->applyPointImpulse(dir, center);
                         }
@@ -9589,11 +9314,11 @@ struct CivOps_s00b5f040 {
     int FUN_00bf23d0();                              // 0x00bf23d0
     int FUN_00bf0f40();                              // 0x00bf0f40
 };
-class cTribe { public: void FUN_00c8fb50(); };                // 0x00c8fb50
+class cTribe { public: void CheatMotives(); };                // 0x00c8fb50
 struct cSPPlayerInventory;
 namespace SP { class cSPSimulatorSpaceGame { public: ::cSPPlayerInventory* GetPlayerInventory(); }; }   // 0x00a1ad60
 struct cPlayerInventory_s00b5f040 { void FUN_0104e340(int*, int**); };  // 0x0104e340
-struct cMissionManager_s00b5f040 { void FUN_00feba60(int); };      // 0x00feba60
+struct cMissionManager_s00b5f040 { void SetFlightSchoolFinished(int); };      // 0x00feba60
 struct cMissionMgr_s00fe_ba80 { void FUN_00feba80(bool); };      // 0x00feba80
 namespace SP { struct cSpaceshipUFO { float IncrementEnergy(float); }; } using ::SP::cSpaceshipUFO;      // 0x00c389f0
 
@@ -10262,7 +9987,7 @@ void cSuperPowersCommand::FUN_00b5fa90(int a)
         if (obj4 == 0) {
             return;
         }
-        ((cTribe*)obj4)->FUN_00c8fb50();
+        ((cTribe*)obj4)->CheatMotives();
         return;
       case 4:
         r1 = ((S4_00b5fa90*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->v19();

@@ -426,9 +426,9 @@ void AtomParser::EndElementHandler(void* pUserData, const wchar_t* name) {    st
         EndElementMap::iterator it = Helper::Find(name);
         if (it != sAtomEndElementMap.end()) {
             string16& s = pThis->mCharacterData;
-            s.erase(0, s.find_first_not_of(L" \t\n\r"));
+            s.erase(0, s.find_first_not_of(L" \t\n\f\r"));
             Helper::Pad2();
-            s.erase(s.find_last_not_of(L" \t\n\r") + 1);
+            s.erase(s.find_last_not_of(L" \t\n\f\r") + 1);
             Helper::Pad2();
             it->second(pThis);
         }

@@ -198,7 +198,12 @@ namespace SP { extern "C" void* CreatureModeStrategy() throw(...); }   // 0x00d3
 // ---- items of slice s00d661a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(asin)
 namespace SP {
-struct Vec3 { float x, y, z; };
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
+};
 }
 struct SlotPayload {
     uint32_t mNounID;    // +0x00
@@ -833,16 +838,16 @@ struct FindKey {
 
 // ---- items of slice s00d67d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-static inline Vec3 operator-(const Vec3& a, const Vec3& b) { Vec3 r = { a.x - b.x, a.y - b.y, a.z - b.z }; return r; }
+static inline Vec3 operator-(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
 }
 namespace SP {
-static inline Vec3 operator+(const Vec3& a, const Vec3& b) { Vec3 r = { a.x + b.x, a.y + b.y, a.z + b.z }; return r; }
+static inline Vec3 operator+(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
 }
 namespace SP {
-static inline Vec3 operator*(const Vec3& a, float s) { Vec3 r = { s * a.x, s * a.y, s * a.z }; return r; }
+static inline Vec3 operator*(const Vec3& a, float s) { return Vec3(s * a.x, s * a.y, s * a.z); }
 }
 namespace SP {
-static inline Vec3 operator-(const Vec3& a) { Vec3 r = { -a.x, -a.y, -a.z }; return r; }
+static inline Vec3 operator-(const Vec3& a) { return Vec3(-a.x, -a.y, -a.z); }
 }
 namespace SP {
 static inline float Dot(const Vec3& a, const Vec3& b) { return a.y * b.y + a.z * b.z + b.x * a.x; }
@@ -850,8 +855,10 @@ static inline float Dot(const Vec3& a, const Vec3& b) { return a.y * b.y + a.z *
 namespace SP {
 static inline float DistSq(const Vec3& a, const Vec3& b)
 {
-    Vec3 d = a - b;
-    return d.z * d.z + d.y * d.y + d.x * d.x;
+    float x = a.x - b.x;
+    float y = a.y - b.y;
+    float z = a.z - b.z;
+    return z * z + y * y + x * x;
 }
 }
 namespace SP {
@@ -3054,19 +3061,21 @@ bool FIGHT_Activate(Creature* c, int, int, int, U32 bits, FightAction* fa, Fight
 
 // @ 0x00d67d30
 namespace SP {
+// Both callees return their vector through a hidden pointer. Where the result is only passed on, the call site uses
+// normalize-safe as returning it by value; where it is kept, the site passes the address of the variable.
+typedef Vec3 (*NormalizeByValue)(const Vec3&);
+typedef cSPVector3* (*NormalizeOut)(cSPVector3*, cSPVector3 const*);
+typedef FpuVector3* (*NormalizeSafeOut)(FpuVector3*, FpuVector3 const*);
+#define kNormalizedSafe ((NormalizeByValue)static_cast<NormalizeSafeOut>(&SP::normalized_safe))
+static inline bool TestStateBit(uint32_t flags, int bit) { return (bool)((flags >> bit) & 1); }
 bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint32_t flags2, FightMem_s00d6_7d30* mem, int, float dt)
 {
     TargetObj_s00d6_7d30* target = ((TargetObj_s00d6_7d30*)((SP::cSPCreatureBase*)self)->GetTargetObject());
     cSPCreatureBase_s00d6_7d30* targetCreature = FUN_00d99470_s00d6_7d30(((int)((::Simulator_cCreatureBase*)self)->GetTargetAsCreature()));
     int targetCitizen = FUN_00d99500(targetCreature);
 
-    Spatial* targetOwner = 0;
-    float dist = 0.0f;
-    if (target) {
-        targetOwner = target->GetOwner();
-        if (targetOwner)
-            dist = FUN_00d99ac0(self ? &self->mLoco : 0, targetOwner, 1);
-    }
+    Spatial* targetOwner = target ? target->GetOwner() : 0;
+    float dist = targetOwner ? FUN_00d99ac0(self ? &self->mLoco : 0, targetOwner, 1) : 0.0f;
 
     int* attackAnim = &mem->mAttackAnim;
     float* pDist = &mem->mDistance;
@@ -3098,7 +3107,8 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                 Loco_s00d6_7d30* loco = &self->mLoco;
                 const Vec3* myPos = loco->GetPosition();
                 const Vec3* tgtPos = targetOwner->GetPosition();
-                Vec3 toTarget = normalized_safe(*tgtPos - *myPos);
+                Vec3 toTarget;
+                ((NormalizeSafeOut)&SP::normalized_safe)((FpuVector3*)&toTarget, (const FpuVector3*)&(const Vec3&)(*tgtPos - *myPos));
                 Vec3 facingBuf;
                 const Vec3* facing = loco->GetFacing(&facingBuf);
                 if (Dot(*facing, toTarget) > 0.85f && idx != -1)
@@ -3106,11 +3116,11 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                 return true;
             }
             void* newTarget;
-            if (!((Sim*)((CreatureBase_s00c0_45a0*)self)->Sub4750())->mUseOtherTargeting) {
-                newTarget = SimSingleton::Get()->FindTarget(self->mTargetable, 0.0f, 0.0f);
-            } else {
+            if (((Sim*)((CreatureBase_s00c0_45a0*)self)->Sub4750())->mUseOtherTargeting) {
                 TargetQuery* q = ((TargetQuery*)((cTargetList*)&self->mTargetSrc)->FindTargetThunk());
                 newTarget = q ? q->Get(DAT_013f94d4) : 0;
+            } else {
+                newTarget = SimSingleton::Get()->FindTarget(self->mTargetable, 0.0f, 0.0f);
             }
             self->SetTarget(newTarget, 1, 0);
             return true;
@@ -3164,7 +3174,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                     break;
                 newTarget = found->mTargetable;
             } else {
-                if (((self->mStateFlags >> 9) & 1) || ((self->mStateFlags >> 8) & 1) || !(self->mFlags330 & 0x21))
+                if (TestStateBit(self->mStateFlags, 9) || TestStateBit(self->mStateFlags, 8) || !(self->mFlags330 & 0x21))
                     break;
                 int h = target->GetHandle()->m24;
                 KeyPair inserted;
@@ -3260,10 +3270,10 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
         }
         for (CooldownIter it = mem->mCooldowns.begin(); it != mem->mCooldowns.end(); ) {
             it.mpNode->second = it.mpNode->second - dt;
-            if (0.0f < it.mpNode->second)
-                ++it;
-            else
+            if (!(0.0f < it.mpNode->second))
                 it = mem->mCooldowns.erase(it);
+            else
+                ++it;
         }
     }
 
@@ -3279,15 +3289,16 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
             return true;
         Ability* ab = self->GetAbility(self->mActiveTarget);
         float scale = FUN_00d38a30(0, self);
-        bool b = (self->mStateFlags >> 9) & 1;
+        bool b = TestStateBit(self->mStateFlags, 9);
         float bound = ((TuningObj*)ab)->GetBound(b) * scale;
         if (IsCreatureGame() && bound > *pDist) {
             // too close: back off to the edge of the range
-            Vec3 away = Vector3_Normalize(*loco->GetPosition() - targetPos);
+            Vec3 away;
+            ((NormalizeOut)&::Vector3_Normalize)((cSPVector3*)&away, (const cSPVector3*)&(const Vec3&)(*loco->GetPosition() - targetPos));
             float over = bound - *pDist;
-            Vec3 off = { over * away.x, away.y * over, away.z * over };
+            Vec3 off(over * away.x, away.y * over, away.z * over);
             Vec3 dest = *loco->GetPosition() + off;
-            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(dest), (Vec3f*)&(normalized_safe(targetPos - *loco->GetPosition())), 1.0f, 2.0f);
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(dest), (Vec3f*)&(kNormalizedSafe(targetPos - *loco->GetPosition())), 1.0f, 2.0f);
             return true;
         }
         float ownerR = owner->GetRadius();
@@ -3302,7 +3313,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
             speed = speed + d;
             speedMax = d + speedMax;
         }
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(goal), (Vec3f*)&(normalized_safe(targetPos - *loco->GetPosition())), speed, speedMax);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(goal), (Vec3f*)&(kNormalizedSafe(targetPos - *loco->GetPosition())), speed, speedMax);
         cLocomotiveObject_s00d6_7d30* ol = FUN_00b33e40(owner);
         if (!ol)
             return true;
@@ -3345,12 +3356,14 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
         if (FUN_00d65fe0(mem, self, target, minR, maxR))
             return false;
         bool targetValid = FUN_00d998f0(target) != 0;
-        Vec3 toTarget = normalized_safe(targetPos - *loco->GetPosition());
-        Vec3 up = normalized_safe(*loco->GetPosition());
+        Vec3 toTarget;
+        ((NormalizeSafeOut)&SP::normalized_safe)((FpuVector3*)&toTarget, (const FpuVector3*)&(const Vec3&)(targetPos - *loco->GetPosition()));
+        Vec3 up;
+        ((NormalizeSafeOut)&SP::normalized_safe)((FpuVector3*)&up, (const FpuVector3*)&(const Vec3&)(*loco->GetPosition()));
         float d = up.x * toTarget.x + toTarget.y * up.y + toTarget.z * up.z;
-        Vec3 flat = { toTarget.x - d * up.x, toTarget.y - d * up.y, toTarget.z - d * up.z };
+        Vec3 flat(toTarget.x - d * up.x, toTarget.y - d * up.y, toTarget.z - d * up.z);
         if (flat != kZeroVec)
-            toTarget = normalized_safe(flat);
+            toTarget = kNormalizedSafe(flat);
 
         Vec3 facingBuf;
         if (targetValid && maxR >= *pDist && *pDist >= minR
@@ -3376,21 +3389,22 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
         float scale = FUN_00d38a30(0, self);
         Ability* ab = self->GetAbility(idx);
         float maxRange = (ab->mF4 + ab->mRange) * scale;
-        bool b = (self->mStateFlags >> 9) & 1;
+        bool b = TestStateBit(self->mStateFlags, 9);
         float bound = ((TuningObj*)ab)->GetBound(b) * scale;
         bool moved;
         if (IsCreatureGame() && bound > *pDist) {
             // too close: back off to a quarter of the way into the range
-            Vec3 away = Vector3_Normalize(*loco->GetPosition() - targetPos);
+            Vec3 away;
+            ((NormalizeOut)&::Vector3_Normalize)((cSPVector3*)&away, (const cSPVector3*)&(const Vec3&)(*loco->GetPosition() - targetPos));
             float over = ((maxRange - bound) * 0.25f + bound) - *pDist;
-            Vec3 off = { over * away.x, over * away.y, over * away.z };
+            Vec3 off(over * away.x, over * away.y, over * away.z);
             Vec3 dest = *loco->GetPosition() + off;
-            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(dest), (Vec3f*)&(normalized_safe(targetPos - *loco->GetPosition())), 1.0f, 2.0f);
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(dest), (Vec3f*)&(kNormalizedSafe(targetPos - *loco->GetPosition())), 1.0f, 2.0f);
             moved = loco->SlotF8();
         } else {
             float jumpChance = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x4f7cf2c, 0.25f);
             if (!((C_s00c0_bd70*)self)->Flag388() && self->mpTuning->m58c > 1.5258789e-05f
-                && (((self->mStateFlags >> 8) & 1) || self->FUN_00c0b780())
+                && (TestStateBit(self->mStateFlags, 8) || self->FUN_00c0b780())
                 && jumpChance > SP::sMathRandom.RandomDoubleUniform()
                 && targetCreature && self->CanReach(targetCreature, mem->m54, 0.0f)) {
                 Loco_s00d6_7d30* tl = &targetCreature->mLoco;
@@ -3425,7 +3439,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                         approach = approach + d2;
                         approachMax = d2 + approachMax;
                     }
-                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(goal), (Vec3f*)&(normalized_safe(goal - *loco->GetPosition())), approach, approachMax);
+                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(goal), (Vec3f*)&(kNormalizedSafe(goal - *loco->GetPosition())), approach, approachMax);
                 }
             }
             cLocomotiveObject_s00d6_7d30* tl = FUN_00bfc6c0(((TargetObj_s00d6_7d30*)((SP::cSPCreatureBase*)self)->GetTargetObject()));
@@ -3452,10 +3466,11 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
             ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)&(targetPos), keep, keep + 0.2f);
             loco->GetState()->mMoveFlags |= 4;
         } else {
-            Vec3 dir = normalized_safe(targetPos - *loco->GetPosition());
+            Vec3 dir;
+            ((NormalizeSafeOut)&SP::normalized_safe)((FpuVector3*)&dir, (const FpuVector3*)&(const Vec3&)(targetPos - *loco->GetPosition()));
             Vec3 off = -dir * keep;
             const Vec3* op = owner->GetPosition();
-            Vec3 dest = { off.x + op->x, op->y + off.y, op->z + off.z };
+            Vec3 dest(off.x + op->x, op->y + off.y, op->z + off.z);
             dest = FUN_00d65580(self, dest);
             ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)&(dest), loco->GetRadius() * 0.5f, loco->GetRadius());
         }

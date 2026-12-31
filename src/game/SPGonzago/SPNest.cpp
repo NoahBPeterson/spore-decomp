@@ -730,7 +730,6 @@ class cHerd_s00c6_b660 : public HerdGameData
 // ---- items of slice s00c6b660 end
 
 // ---- helpers for the moved cHerd_s00c6_b660 methods (Claim/SetPosition/ctor)
-extern "C" void FUN_00926640() throw(...);               // 0x00926640 FixedAllocatorBase dtor (register argument)
 extern float const kOne;    // 0x01485720  1.0f
 extern float gFLTMax;      // 0x014718e8  FLT_MAX
 
@@ -914,7 +913,7 @@ void SP::cHerd_s00c6_b660::SetPosition(const SP::Vec3* pos)
 
 extern "C" char g_1471c00[];            // 0x01471c00 cHerd's cISerializableObject vtable
 extern "C" char g_1471c10[];            // 0x01471c10 cHerd's vtable
-extern "C" void FUN_006abeb0(void*) throw(...);                  // 0x006abeb0 operator new of the pool
+extern "C" void* FUN_006abeb0(unsigned int) throw(...);          // 0x006abeb0 operator new of the pool
 void f_47410(void*, void*);                                      // 0x00f47410 operator delete of the pool
 
 inline SP::HerdGameData::HerdGameData()
@@ -935,7 +934,7 @@ inline SP::HerdListAllocator::HerdListAllocator()
 }
 inline SP::HerdListAllocator::~HerdListAllocator()
 {
-    ((void (__fastcall*)(void*))FUN_00926640)(this);
+    ((EA::Allocator::FixedAllocatorBase*)this)->~FixedAllocatorBase();
 }
 
 // @ 0x00c6c110
@@ -2843,7 +2842,7 @@ SP::cHerd_s00c6_b660::~cHerd_s00c6_b660()
     {
         char* listBase = (char*)this + 0x168;
         FUN_00c6bd60(listBase);
-        ((void (__fastcall*)(void*))FUN_00926640)(listBase + 8);
+        ((EA::Allocator::FixedAllocatorBase*)(listBase + 8))->~FixedAllocatorBase();
     }
     if (mpHerdMom) {
         void* m = mpHerdMom;

@@ -1417,6 +1417,10 @@ struct cSPVector3_s005b_94b0 {
   cSPVector3_s005b_94b0 operator+(const cSPVector3_s005b_94b0& v) const { return cSPVector3_s005b_94b0(x + v.x, y + v.y, z + v.z); }
   cSPVector3_s005b_94b0 operator-(const cSPVector3_s005b_94b0& v) const { return cSPVector3_s005b_94b0(x - v.x, y - v.y, z - v.z); }
   cSPVector3_s005b_94b0 operator*(float f) const { return cSPVector3_s005b_94b0(x * f, y * f, z * f); }
+  cSPVector3_s005b_94b0 Normalized() const {
+    float inv = 1.0f / (float)sqrt(x * x + y * y + z * z);
+    return cSPVector3_s005b_94b0(inv * x, inv * y, inv * z);
+  }
   bool operator==(const cSPVector3_s005b_94b0& v) const { return x == v.x && y == v.y && z == v.z; }
   float Dot(const cSPVector3_s005b_94b0& v) const { return x * v.x + y * v.y + z * v.z; }
 };
@@ -1459,7 +1463,9 @@ namespace SP {
 struct cSPMatrix3_s005b_94b0 { float m[9]; cSPMatrix3_s005b_94b0(); cSPMatrix3_s005b_94b0(const cSPMatrix3_s005b_94b0& o); };
 class cSPRigidBody_s005b_94b0 {
  public:
-  char pad0[0x58];
+  char pad0[0x1c];
+  hkShape* mpShape;                   // +0x1c (collidable shape)
+  char pad20[0x58 - 0x20];
   void* m_pMotion;                    // +0x58 (hkMotion*)
   const cSPVector3_s005b_94b0& GetPosition() const {
     return *(const cSPVector3_s005b_94b0*)((const char*)m_pMotion + 0x40);
@@ -1667,84 +1673,71 @@ void cSPEditorManipulation56::Update(float dt) {
 }
 }  // namespace SP
 
-// @ 0x005b9b40
 namespace SP {
-void cSPEditorManipulation56::Other1(cSPEditorBlock_s0043_a460* block, int mode, cSPVector3_s005b_94b0 rayOrigin,
-                                     cSPVector3_s005b_94b0 rayDirection, cSPVector3_s005b_94b0* out) {
-  (void)mode;
-  cSPRigidBody_s005b_94b0* body = block->mpRigidBody;
-  cSPAabbScratch_s005b_94b0 aabb;
-  cSPVector3_s005b_94b0 bodyPos = body->GetPosition();
-  float zDiff = block->mPosition3.z - bodyPos.z;
-  void* shape = *(void**)((char*)body + 0x1c);
-  void** shapeVt = *(void***)shape;
-  GetAabbFn getAabb = (GetAabbFn)shapeVt[3];
-  getAabb(shape, 0, (void*)g_hkTransformIdentity, 0.0f, &aabb);
-
-  cSPEditorModel_s005b_94b0* model = (cSPEditorModel_s005b_94b0*)block->mEditorModel;
-  float scale = g_013f781c;
-  if (model) scale = model->GetGridSize() * g_01485548;
-
-  cSPVector3_s005b_94b0 dir = rayDirection;
-  cSPVector3_s005b_94b0 origin = rayOrigin;
-  float dirxySq = dir.x * dir.x + dir.y * dir.y;
-  float dirLenSq = dirxySq + dir.z * dir.z;
-
-  cSPVector3_s005b_94b0 nd(-dir.x, -dir.y, -dir.z);
-  float s2 = -(dir.x * scale * nd.x + dir.y * scale * nd.y);
-  float num1 = origin.x * nd.x + origin.y * nd.y + origin.z * nd.z + s2;
-  float t = -(num1 / -dirLenSq);
-  if (!(t >= 0.0f)) return;
-
-  cSPVector3_s005b_94b0 hit = origin + dir * t;
-  out->x = hit.x;
-  out->y = hit.y;
-  out->z = hit.z;
-
-  float v = zDiff + hit.z - aabb.mMaxZ;
-  if (g_015ea5a8 > v)
-    out->z = hit.z + (g_015ea5a8 - v);
-
-  cSPVector3_s005b_94b0 up(kSPUpAxis.x, kSPUpAxis.y, kSPUpAxis.z);
-  float g = g_015ea5a8;
-  float planeD = -(g * up.z + up.y * g_015ea5d4 + up.x * g_015ea5d0);
-  float denom2 = dir.z * up.z + dir.y * up.y + dir.x * up.x;
-
-  float dl = 0.0f;
-  if (denom2 != 0.0f) {
-    float t2 = -((origin.y * up.y + origin.z * up.z + origin.x * up.x + planeD) / denom2);
-    if (t2 >= 0.0f) {
-      cSPVector3_s005b_94b0 h2 = origin + dir * t2;
-      float len = _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(dirxySq)));
-      float len2 = _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(h2.x * h2.x + h2.y * h2.y + h2.z * h2.z)));
-      float r = 1.0f / (len * len2);
-      float proj = r * h2.x * (t2 * dir.x) + r * h2.y * (t2 * dir.y);
-      dl = (proj < 0.0f) ? 1.0f : 0.0f;
+// Where the ray meets the plane Dot(normal, p) + d == 0, in front of the ray's origin.
+struct cSPPlane_s005b_94b0 {
+  cSPVector3_s005b_94b0 normal;
+  float d;
+  __forceinline cSPPlane_s005b_94b0(const cSPVector3_s005b_94b0& point, const cSPVector3_s005b_94b0& n)
+      : normal(n), d(-point.Dot(n)) {}
+};
+__forceinline bool IntersectRayPlane_s005b_94b0(const cSPVector3_s005b_94b0& origin, const cSPVector3_s005b_94b0& dir,
+                                                const cSPPlane_s005b_94b0& plane, cSPVector3_s005b_94b0& hit) {
+  float denom = plane.normal.Dot(dir);
+  if (denom != 0.0f) {
+    float t = -((plane.normal.Dot(origin) + plane.d) / denom);
+    if (t >= 0.0f) {
+      hit = origin + dir * t;
+      return true;
     }
   }
+  return false;
+}
 
-  if (0.0f > origin.z)
-    dl = (dl == 0.0f) ? 1.0f : 0.0f;
-  if (dl == 0.0f) return;
+// @ 0x005b9b40
+void cSPEditorManipulation56::Other1(cSPEditorBlock_s0043_a460* block, int mode, cSPVector3_s005b_94b0 rayOrigin,
+                                     cSPVector3_s005b_94b0 rayDirection, cSPVector3_s005b_94b0* out) {
+  cSPRigidBody_s005b_94b0* body = block->mpRigidBody;
+  float zDiff = block->mPosition3.z - body->GetPosition().z;
+  cSPAabbScratch_s005b_94b0 aabb;
+  body->mpShape->getAabb(*reinterpret_cast<const hkTransform*>(g_hkTransformIdentity), 0.0f, reinterpret_cast<hkAabb&>(aabb));
 
-  out->z = aabb.mMaxZ + g_015ea5a8;
+  float scale = g_013f781c;
+  cSPEditorModel_s005b_94b0* model = (cSPEditorModel_s005b_94b0*)block->mEditorModel;
+  if (model) scale = model->GetGridSize() * g_01485548;
 
-  cSPVector3_s005b_94b0 A = mV6c;
-  cSPVector3_s005b_94b0 B = mV78;
-  float c = kFloat100;
-  float nAB = -(A.x * B.x + A.y * B.y + A.z * B.z);
-  float px = out->x - c * dir.x;
-  float py = out->y - c * dir.y;
-  float pz = out->z - c * dir.z;
+  // The plane facing the ray, one grid scale along its ground direction.
+  cSPVector3_s005b_94b0 facing(-rayDirection.x, -rayDirection.y, -rayDirection.z);
+  cSPVector3_s005b_94b0 facingPoint(rayDirection.x * scale, rayDirection.y * scale, 0.0f * scale);
+  if (!IntersectRayPlane_s005b_94b0(rayOrigin, rayDirection, cSPPlane_s005b_94b0(facingPoint, facing), *out)) return;
 
-  float dotB = dir.z * B.z + dir.y * B.y + dir.x * B.x;
-  if (!(dotB != 0.0f)) return;
+  float bottom = aabb.mMinZ + out->z - zDiff;
+  if (g_015ea5a8 > bottom)
+    out->z += g_015ea5a8 - bottom;
 
-  float val = -(px * B.x + py * B.y + pz * B.z + nAB) / dotB;
-  if (val < 0.0f) return;
+  bool onGround = false;
+  {
+    cSPVector3_s005b_94b0 up(kSPUpAxis.x, kSPUpAxis.y, kSPUpAxis.z);
+    cSPVector3_s005b_94b0 groundPoint(g_015ea5d0, g_015ea5d4, g_015ea5a8);
+    cSPVector3_s005b_94b0 groundHit;
+    if (IntersectRayPlane_s005b_94b0(rayOrigin, rayDirection, cSPPlane_s005b_94b0(groundPoint, up), groundHit)) {
+      cSPVector3_s005b_94b0 heading = cSPVector3_s005b_94b0(rayDirection.x, rayDirection.y, 0.0f).Normalized();
+      if (groundHit.Normalized().Dot(heading) < 0.0f) onGround = true;
+    }
+  }
+  if (0.0f > rayOrigin.z) onGround = !onGround;
+  if (!onGround) return;
 
-  out->x = px + dir.x * val;
-  out->y = py + dir.y * val;
+  out->z = zDiff + g_015ea5a8;
+
+  cSPVector3_s005b_94b0 normal = mV78;
+  cSPPlane_s005b_94b0 plane(mV6c, normal);
+  cSPVector3_s005b_94b0 start = *out - rayDirection * kFloat100;
+  cSPVector3_s005b_94b0 hit;
+  if (IntersectRayPlane_s005b_94b0(start, rayDirection, plane, hit)) {
+    out->x = hit.x;
+    out->y = hit.y;
+  }
 }
 }  // namespace SP
 
@@ -2113,10 +2106,6 @@ __forceinline void PrepareBlockForStacking(cSPEditorBlock_s005b_bb5a0* block, Bl
 __forceinline cSPEditorBlock_s005b_bb5a0* FindBlockByRigidBody(cSPEditorModel_s005b_bb5a0* model, hkRigidBody_s00ae_f610* body) {  // 0x004a4cf0
     return (cSPEditorBlock_s005b_bb5a0*)::FUN_4a4cf0((::cSPEditorModel_s004a_3dc0*)model, (int)body);
 }
-hkRigidBody_s00ae_f610* FindStackingTarget_s005b_bb5a0(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0* pile, cSPVector3_s005b_a320 rayOrigin,
-                                 cSPVector3_s005b_a320 rayDirection, cSPVector3_s005b_a320* outPosition);  // 0x005ba320
-void MoveBlockFree_s005b_bb5a0(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0* pile, cSPVector3_s005b_a320 rayOrigin,
-                               cSPVector3_s005b_a320 rayDirection, cSPVector3_s005b_a320* outPosition);  // 0x005b9b40
 extern float gLowAngleCosine;         // 0x0151379c
 extern float gStackRayLength;         // 0x015137a0
 class cSPEditorManipulationStacking_s005b_bb5a0 { public:
@@ -2193,7 +2182,8 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
     bool found = false;
     cSPVector3_s005b_a320 finalPosition;
     hkVector4_s00b6_5b10 localPos;
-    if (collector.hasHit()) {
+    bool hit = collector.hasHit();
+    if (hit) {
         collector.sortPoints();
         hkTransform_s00b6_5b10 rbTransform(rb->getTransform());
         eastl::vector_s005b_a320<hkRigidBody_s00ae_f610*> visited;
@@ -2201,7 +2191,7 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
         for (int i = 0; i < numHits; ++i) {
             hkRootCdPoint_s005b_a320& pt = collector.getHits()[i];
             hkRigidBody_s00ae_f610* hitBody = (hkRigidBody_s00ae_f610*)pt.m_rootCollidableB->getOwner();
-            hkContactPoint_s005b_a320 contact(pt.m_contact);
+            hkContactPoint_s005b_a320 contact(collector.getHits()[i].m_contact);
             int n = (int)visited.size();
             int j;
             for (j = 0; j < n; ++j)
@@ -2220,12 +2210,13 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
 
             hkAabb_s005b_a320 hitAabb;
             hitBody->getCollidable()->getShape()->getAabb(hkTransform_s00b6_5b10::getIdentity(), 0.0f, hitAabb);
-            float blockBottom = rbAabb.m_min(2) + p.z;
             float hitTop = hitBody->getPosition()(2) + hitAabb.m_max(2);
+            float blockBottom = rbAabb.m_min(2) + p.z;
             float rise = hitTop - minHeight;
             if (fabs(blockBottom - hitTop) < gStackingHeightTolerance && rise < gStackingHeightTolerance) {
-                finalPosition = p;
-                cSPVector3_s005b_a320 position(finalPosition);
+                finalPosition.Set(p.x, p.y, p.z);
+                cSPVector3_s005b_a320 position;
+                position = finalPosition;
                 found = true;
                 if (lowAngle) {
                     cSPPlane plane(mPlaneNormal, mPlanePoint);
@@ -2253,11 +2244,14 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
     if (!found) {
         block->SetPosition(savedPosition, true);
         block->SetOrientation(savedOrientation, true);
-        hkRigidBody_s00ae_f610* target = FindStackingTarget_s005b_bb5a0(block, pile, rayOrigin, rayDirection, &finalPosition);
+        hkRigidBody_s00ae_f610* target = ((cSPEditorManipulationStacking_s005b_a320*)this)->FindStackingTarget(
+            (cSPEditorBlock_s005b_a320*)block, (int)pile, rayOrigin, rayDirection, &finalPosition);
         if (target == 0) {
             block->SetPosition(savedPosition, true);
             block->SetOrientation(savedOrientation, true);
-            MoveBlockFree_s005b_bb5a0(block, pile, rayOrigin, rayDirection, &finalPosition);
+            ((cSPEditorManipulation56*)this)->Other1((cSPEditorBlock_s0043_a460*)block, (int)pile,
+                (const cSPVector3_s005b_94b0&)rayOrigin, (const cSPVector3_s005b_94b0&)rayDirection,
+                (cSPVector3_s005b_94b0*)&finalPosition);
             parent = 0;
         } else {
             if (model->GetPhysicsWorld()->mpFloorBody != target)

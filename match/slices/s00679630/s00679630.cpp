@@ -334,7 +334,7 @@ void Container::Push(Elem* other) {    struct S8 { int a, b; };
     int n = (*(int*)(thisp + 0x24) - *(int*)thisp) >> 2;
     if (n + 1 >= *(int*)(thisp + 4))
         ((Grow*)thisp)->GrowVec(1, 1);
-    void* p = OperatorNew(0x4d0, "Editor", 0, 0, "allocator.h", 0xd1);
+    void* p = OperatorNew(0x4d0, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     *(void**)(*(int*)(thisp + 0x24) + 4) = p;
     if (*(int*)(thisp + 0x18) != 0)
         (*(Elem**)(thisp + 0x18))->CopyFrom((Elem*)&local);

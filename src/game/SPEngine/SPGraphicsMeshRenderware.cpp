@@ -2,6 +2,7 @@
 // Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "game/typedefs.h"
 #include <intrin.h>
 #include <math.h>
@@ -523,14 +524,6 @@ struct BspNodeBase {
     void Free();                                                // @ 0x00729870
 };
 
-namespace EA { namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {
-    char pad[0x10];
-    void* mpFree;                                               // +0x10
-    void* Malloc();                                             // @ 0x004fde40
-};
-} }
-
 struct ChartNode {
     char mPad0[8];                                              // +0x00
     float mSlotLo[3];                                           // +0x08
@@ -707,8 +700,7 @@ struct BspNode {
     BspNode* Init(BspNode* parent, float* box, int first, int count); // @ 0x00729820
     int Build(Box* const* items, unsigned* idx, unsigned n, int depth); // @ 0x0072a8c0
 };
-struct NodeAllocator : EA::Allocator::FixedAllocatorBase_s0092_6410 {};
-NodeAllocator gNodeAllocator;                                                   // @ 0x0162b1e0
+EA::Allocator::FixedAllocatorBase gNodeAllocator(sizeof(BspNode), 0, 128, 0, 0xffffffff, 0, 0, 0);   // 0x0162b1e0
 
 struct SpanIter {
     int count;
@@ -1323,17 +1315,20 @@ BspNode* BspNode::Init(BspNode* parent, float* box, int first, int count)
 // @ 0x00729870
 void BspNodeBase::Free()
 {
+    typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
     if (mpLeft) {
         mpLeft->Free();
         BspNodeBase* n = mpLeft;
-        *(void**)n = gNodeAllocator.mpFree;
-        gNodeAllocator.mpFree = n;
+        Chunk* chunk = (Chunk*)n;
+        chunk->mpNext = gNodeAllocator.mpHeadChunk;
+        gNodeAllocator.mpHeadChunk = chunk;
     }
     if (mpRight) {
         mpRight->Free();
         BspNodeBase* n = mpRight;
-        *(void**)n = gNodeAllocator.mpFree;
-        gNodeAllocator.mpFree = n;
+        Chunk* chunk = (Chunk*)n;
+        chunk->mpNext = gNodeAllocator.mpHeadChunk;
+        gNodeAllocator.mpHeadChunk = chunk;
     }
 }
 
@@ -1962,8 +1957,9 @@ void StreamMeshToRw(SourceMesh* mesh, StreamStats* stats, ShaderDataItem* extraP
         vd->lockFlags |= 2;
         int numDecls = rwDecls.size();
         for (int k = 0; k < numDecls; ++k) {
-            vd->elements[k].rwDecl = rwDecls[k];
-            vd->elements[k].type = (uint8_t)d3dTypes[k];
+            VertexElement& element = vd->elements[k];
+            element.rwDecl = rwDecls[k];
+            element.type = (uint8_t)d3dTypes[k];
         }
         vd->Finalize();
         BuildState* bs = CreateVertexBuffer(0x80000002, 0);
@@ -1972,11 +1968,12 @@ void StreamMeshToRw(SourceMesh* mesh, StreamStats* stats, ShaderDataItem* extraP
         void* compiled = FUN_007617a0(bs);
         DestroyBuildState(bs);
 
-        int numPrims = mesh->mPrims.size();
+        SmallVector<PrimitiveGroup>& prims = mesh->mPrims;
+        int numPrims = prims.size();
         for (int p = 0; p < numPrims; ++p) {
-            if (mesh->mPrims[p].mSubMesh != i)
+            if (prims[p].mSubMesh != i)
                 continue;
-            const PrimitiveGroup* const pPrim = &mesh->mPrims[p];
+            const PrimitiveGroup* const pPrim = &prims[p];
             const PrimitiveGroup& prim = *pPrim;
             EmbeddedState* mat = defaultState;
             if (materials.mpData)
@@ -2854,3 +2851,6 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
 // vtables the callers share (zero storage until the classes are written)
 extern "C" { extern char vtbl_cEditorResource[]; }                  // 0x013eb938
 extern "C" void* const kRefCountBaseVtbl[];          // 0x013ef094
+
+// @ 0x01210e60 __unwindfunclet$?StreamMeshToRw@SP@@YAXPAUSourceMesh@@PAUStreamStats@@PAUShaderDataItem@@PAUShaderMap@@HPAUEmbeddedState@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0072ace0)

@@ -7,4 +7,3 @@
 # are byte-exact and listed in manifest.txt.  difftest verdicts from tools/difftest/equiv.py
 # (DEFAULT inputs).
 #
-008f43f0  368  reconstruction (CSSParser::MatchURL); flags /O2 /MD /Gy /TP /GS- /arch:SSE; difftest UNSUPPORTED (1 unresolved reference: __imp_?iswctype@@YAHII@Z) -- not proven equivalent

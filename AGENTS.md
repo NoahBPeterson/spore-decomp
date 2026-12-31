@@ -17,6 +17,9 @@ check never sees the game. Because addresses are masked, the bytes match whateve
 also compares each name that claims an address (`g_15b7458`, `FUN_00abcdef`, or a mangled name `symbols/` records)
 with the address retail uses at that spot, and fails a new match whose name points elsewhere (`tools/ci/targets.py`). It
 also fails a plain number where retail has an address (the fingerprint lists retail's relocated offsets): name it.
+It also compares the strings, floats and tables a function uses with hashes of retail's (`tools/ci/literals.py`), and
+fails one that differs: the bytes match with any text or number there. `check.py` shows what retail has. The wrong ones
+that were on `main` when this landed are in `tools/ci/known_literals.txt`; fixing them is welcome.
 
 `symbols/` maps retail addresses to names. The addresses come from functions that matched retail's bytes, but the
 names, and the types and signatures inside them, are our reconstruction: our tools wrote them from our own source at
@@ -82,14 +85,18 @@ can run the same check locally (below) before you open the pull request.
    claim: within minutes the function is listed in
    [`claims.txt`](https://raw.githubusercontent.com/NoahBPeterson/spore-decomp/claims/claims.txt) and drops out of
    everybody else's `task.py --list`, and `task.py <address>` warns anyone who looks it up. A claim lasts while the
-   pull request is open; one with no update for 7 days is stale and shows again. **Before starting each function**
+   pull request is open. **A draft with no push for 6 hours is closed** (`tools/site/stale_drafts.py`, hourly; editing
+   the description is not a push), which releases its claims: push to the branch and reopen it when there is more. **Before starting each function**
    (every one in a batch, and each replacement), run `task.py <address>`: it checks claims live, including draft pull
    requests opened minutes ago, and says whose they are. If someone else has it, pick another function unless they
    agree to hand it over. A local queue or reservation is not a claim; only an open pull request is.
    **Put your matches together in one pull request**, not one pull request per function: every pull request is reviewed
    and merged by hand, so ten functions in one land much sooner than ten pull requests. One draft claims them all: list
    the addresses in its description on `claim:` lines (`claim: 0x00529690 0x005296c0`, one or more per line), and edit
-   the description when you add or drop one. About 10 to 50 functions, or a day's work, is a good size; stay under 300
+   the description when you add or drop one. **A named function counts only when the pull request changes its source
+   file or its note** (for one with no source yet: any file under `src/game` or `match`), so a draft with no commit
+   of work claims nothing; and **one person can hold at most a tenth of the open functions**, rounded up (their oldest
+   pull requests first). `claims.txt` lists what was left out, at its top (`tools/site/claims.py`). About 10 to 50 functions, or a day's work, is a good size; stay under 300
    changed files, where GitHub stops showing the diff. Each function is credited the same either way. Proven-equivalent
    functions and notes can go in the same pull request. Before marking it ready, take out any function that does not
    pass, so it does not hold up the rest; it can go in your next one.
@@ -103,7 +110,7 @@ can run the same check locally (below) before you open the pull request.
    that differs, `check.py` also runs c2scope's **`neartriage.py`** (setup, step 5). Start from its answer: it names the
    kind of difference (a wrong value, a missing call, a register, the instruction order, ...) and prints the c2scope
    command to run next, so you do not have to guess which tool fits. Run that command inside `work/c2scope`;
-   where it names `orig.s`, that is the original's listing (format: its `docs/c2/neartriage.md`; keep it in `work/`). `structure` or `calls` means the source is not the
+   `check.py` leaves the original's listing and your object in `work/scratch/orig/<address>.s` and `.obj` for it. `structure` or `calls` means the source is not the
    original's yet: fix that before any codegen lever. Before inventing source shapes, look
    up the difference in `docs/codegen.md`: most residual diffs are a known lever (`__restrict`, a single-expression
    virtual call, `_ReadWriteBarrier()`, declaration order, ...).

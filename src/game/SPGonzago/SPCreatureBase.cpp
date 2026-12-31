@@ -232,7 +232,7 @@ struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureA
     float FUN_00a049f0(int);  // 0x00a049f0
     bool IsPlayingInfinite(int);  // 0x00a04990
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
-    void FUN_00a047d0(unsigned char);  // 0x00a047d0
+    void Teleport(unsigned char);  // 0x00a047d0
 };
 namespace SP {
 class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
@@ -2827,15 +2827,10 @@ bool __cdecl FUN_00c1a110(uint32_t eventId, uint32_t part, cSPCreatureBase_s00c1
 // ---- items of slice s00c17350 end
 
 // ---- items of slice s00c18b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kRealZero;      // 0x01485378  _HK_REAL_ZERO
 
 #define kSqrtEpsilon g_13ec4b8
-extern const float kThree;         // 0x013eb95c
 bool gB_1572050 = true;          // 0x01572050
 bool gB_1572051 = true;          // 0x01572051
-extern float  gF_169e388;          // 0x0169e388
-float gF_169e38c = 0.0f;          // 0x0169e38c
-extern float  gF_169e390;          // 0x0169e390
 extern const char* gBodyPartsString; // 0x015716e8
 extern "C" char const kEastlAllocFile[];
 #define gAbilityStatesAllocator kEastlAllocFile[0]
@@ -3065,7 +3060,6 @@ virtual void vac();
     void FUN_00c15bd0(int index, int a, int b);                       // 0x00c15bd0 (ret 0xc)
     float FUN_00c0ce80(int a, int b);                                 // 0x00c0ce80 (ret 8)
 
-    int  FUN_00c18b40(int arg);                                       // 0x00c18b40 (ret 4)
     bool TryJumpToTarget(int strength, const Vec3f* target,
                          const Vec3f* velocity, float radius, bool force);                  // 0x00c190e0 (ret 0x14)
     uint32 FUN_00c196a0(uint32 index, bool a2, bool a3);              // 0x00c196a0 (ret 0xc)
@@ -3394,7 +3388,7 @@ public:
     cVObj* FUN_00c1d400(u32 a, u32 b);
     cVObj* FUN_00c1d430(u32 a);
     cVObj* FUN_00c1d460(u32 a, u32 b);
-    i32    FUN_00c1d5e0(char a, u32 b, u32 c);
+    i32    ConditionalOverheadEffect(char a, u32 b, u32 c);
 
     // ---- helpers called on this ----
     void  SetStealthed(i32 a, i32 b);                     // 0x00c1aed0
@@ -4292,7 +4286,7 @@ public:
     bool  PostDataLoad(unsigned int nID);                // 0x00c22470
     float GetBaseMaxHitPoints();                         // 0x00c22720
     char  IsDefaultSpecies();                                // 0x00c22750
-    void  FUN_00c227c0();                                // 0x00c227c0
+    void  ResetGateIndex();                                // 0x00c227c0
     void  FUN_00c227f0(int x, int y, int z);            // 0x00c227f0
     int   FUN_00c22830(int nValue);                      // 0x00c22830
     void  FUN_00c22870();                                // 0x00c22870
@@ -11539,7 +11533,7 @@ bool SetSpatialObjectPosRotCallback(EA::COM::IUnknown32* object, rw::math::fpu::
             const HeldVector offset = Rotate(centre, *(const HeldMatrix*)rotation);
             const HeldVector& old = creature->mSpatial.GetPosition();
             creature->mSpatial.SetPosition(old - offset);
-            creature->mpAnimatedCreature->FUN_00a047d0(1);
+            creature->mpAnimatedCreature->Teleport(1);
         } else {
             if (spatial->GetModel()) {
                 spatial->GetModel()->mTransform.SetTranslation(place);
@@ -14579,6 +14573,18 @@ static __forceinline cSPVector3 Sum_00c17de0(const cSPVector3& a, const cSPVecto
 static __forceinline cSPVector3 Add_00c17de0(const cSPVector3& a, const cSPVector3& b) { RwVector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return cSPVector3(r.x, r.y, r.z); }
 static __forceinline bool IsDirection_00c17de0(const cSPVector3& v) { return rw::math::fpu::operator!=((const LookAtBase_00c17de0&)v, (const LookAtBase_00c17de0&)SP::kNoDirection); }
 
+static __forceinline cSPVector3 LookAhead(const cSPVector3& offset, const cSPVector3& position)
+{
+    RwVector3 point;
+    const float x = position.x + offset.x;
+    const float y = position.y + offset.y;
+    const float z = position.z + offset.z;
+    point.x = x;
+    point.y = y;
+    point.z = z;
+    return cSPVector3(point.x, point.y, point.z);
+}
+
 // @ 0x00c17de0
 // cSPCreatureBase::LookAtUpdate: chooses the point the creature looks at, then turns its head there.
 void LookAtCreature_00c17de0::LookAtUpdate(float blend)
@@ -14592,10 +14598,13 @@ void LookAtCreature_00c17de0::LookAtUpdate(float blend)
         LookAtNouns_00c17de0* const nouns = mpNouns;
         LookAtCreature_00c17de0* const other = nouns != 0 ? nouns->FindCreature(0xce9f6639) : 0;
         if (other != 0 && other->mpAnimatedCreature != 0) {
-            if (other->mbHasMouth)
-                ((CCB_s00c0_ce80*)this)->d200((int)other, ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(1, 0));
-            else
-                ((CCB_s00c0_ce80*)this)->d200((int)other, ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(2, 0));
+            if (other->mbHasMouth) {
+                const uint32_t index = ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(1, 0);
+                ((CCB_s00c0_ce80*)this)->d200((int)other, index);
+            } else {
+                const uint32_t index = ((cSPCreatureBase_s00c1_7350*)other)->GetBodyPartIndex(2, 0);
+                ((CCB_s00c0_ce80*)this)->d200((int)other, index);
+            }
         } else if (Spatial().IsFacing()) {
             if ((uint8_t)(mFlags >> 9) & 1) {
                 // the player's creature looks where it is going, or at the cursor
@@ -14603,7 +14612,7 @@ void LookAtCreature_00c17de0::LookAtUpdate(float blend)
                     ? LOOKAT_ONTO_SURFACE_00c17de0(Sum_00c17de0(Spatial().GetPosition(), Scale_00c17de0(Spatial().GetFacing(), 10.0f)))
                     : ((LookAtView_00c17de0*)SP::GameViewManager())->GetCursorPosition(1, SP::kNoDirection);
                 if (rw::math::fpu::operator==((const LookAtBase_00c17de0&)target, (const LookAtBase_00c17de0&)SP::kNoDirection))
-                    (LookAtBase_00c17de0&)target = LOOKAT_ONTO_SURFACE_00c17de0(Sum_00c17de0(Scale_00c17de0(Spatial().GetFacing(), 10.0f), Spatial().GetPosition()));
+                    (LookAtBase_00c17de0&)target = LOOKAT_ONTO_SURFACE_00c17de0(LookAhead(Scale_00c17de0(Spatial().GetFacing(), 10.0f), Spatial().GetPosition()));
             } else if (Spatial().IsMoving()) {
                 cAnimData* const goal = (cAnimData*)((::Spatial*)&mSpatial)->GetContext();
                 if (goal->mpTarget != 0)
@@ -14613,7 +14622,8 @@ void LookAtCreature_00c17de0::LookAtUpdate(float blend)
             }
         } else {
             ((CCB_s00c0_ce80*)this)->d240();
-            if (FUN_00ac80d0_00ac80d0((IObj*)this, 0x18eb45e)) {
+            IObj* const animal = FUN_00ac80d0_00ac80d0((IObj*)this, 0x18eb45e);
+            if (animal) {
                 if (cAnimData* context = ((cAnimationPlayer*)((char*)mpContext + 8))->Play(0x4000000, 0))
                     if (LookAtCreature_00c17de0* watched = (LookAtCreature_00c17de0*)WatchMemoryBlock((cStimulusContext*)context))
                         if (watched->mpAnimatedCreature)
@@ -14628,7 +14638,8 @@ void LookAtCreature_00c17de0::LookAtUpdate(float blend)
         if (!mbKeepLookAt) {
             const uint32_t noun = (uint32_t)((CCM*)this)->e040();
             cAnimData* const goal = (cAnimData*)((::Spatial*)&mSpatial)->GetContext();
-            if (((SP::cAnimatingCreature*)mpAnimatedCreature)->IsOrientIdleAnim(noun) && goal->mpTarget != 0) {
+            SP::cAnimatingCreature* const creature = (SP::cAnimatingCreature*)mpAnimatedCreature;
+            if (creature->IsOrientIdleAnim(noun) && goal->mpTarget != 0) {
                 SetGoal(goal);
                 return;
             }
@@ -14801,133 +14812,6 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(float fBl
 
     mbWaveFinished = false;
     ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x7982fb2, -1, 0);
-}
-
-// @ 0x00c18b40
-int cSPCreatureBase_s00c1_8b40::FUN_00c18b40(int arg)
-{
-    SpeciesProfile* prof = mpProfile;
-    if (prof->sprintLevel == 0)
-        return 0;
-
-    bool bLeap = mbLeaping;
-    float range;
-    if (bLeap) {
-        range = prof->jumpingAbility;
-    } else {
-        if (mFlags & 0x1000)
-            return 0;
-        range = prof->flappingAbility;
-    }
-    if (range <= kRealZero)
-        return 0;
-
-    bool isAvatar = ((mGeneralFlags >> 9) & 1) != 0;
-
-    const Vec3f* pos = mBody.GetPos();
-    Vec3f res = { gCreatureZeroVector.x, gCreatureZeroVector.y, gCreatureZeroVector.z };
-
-    float inv = 1.0f / sqrtf(pos->x*pos->x + pos->y*pos->y + pos->z*pos->z
-                             + kSqrtEpsilon);
-    Vec3f fwd = { pos->x*inv, pos->y*inv, pos->z*inv };
-
-    Vec3f face;
-    mBody.GetForward(&face);
-
-    const Vec3f* vel = ((const Vec3f*)((Loco_s00d2_0610*)&mBody)->GetVelocity());
-    float speed = sqrtf(vel->x*vel->x + vel->y*vel->y + vel->z*vel->z);
-
-    float dot = (fwd.x*vel->y + fwd.y*vel->z) + range*vel->x;
-    float q  = range * dot;
-    float projX = vel->x - q;
-    float t  = fwd.y * dot;
-    float projZ = vel->z - t;
-    float u  = fwd.x * dot;
-    float projY = vel->y - u;
-    float projLen = sqrtf(projY*projY + (projZ*projZ + projX*projX));
-
-    float radius = mBody.GetF_0xc8();
-
-    if (gB_1572051 && isAvatar && SP::g_KeyboardGoalActive &&
-        Vector3Equal(vel, (const Vec3f*)&gCreatureZeroVector)) {
-        res.x = gF_169e388 * g_169e384;
-        res.y = gF_169e38c * g_169e384;
-        res.z = gF_169e390 * g_169e384;
-    }
-
-    if (bLeap) {
-        Vec3f r;
-        r.z = fwd.z*range + vel->z;
-        r.y = fwd.y*range + vel->y;
-        r.x = fwd.x*range + vel->x;
-        float len = sqrtf(r.z*r.z + r.y*r.y + r.x*r.x);
-        float lim = (speed > range) ? speed : range;
-        if (len > lim) {
-            float s = lim / len;
-            r.x *= s;
-            r.y *= s;
-            r.z *= s;
-        }
-        r.x -= vel->x;
-        r.y -= vel->y;
-        r.z -= vel->z;
-        res = r;
-    } else {
-        Vec3f dir = fwd;
-        if (radius > projLen) {
-            Vec3f a = { face.x + fwd.x*kThree,
-                          face.y + fwd.y*kThree,
-                          face.z + fwd.z*kThree };
-            SP::normalized_safe((RwVector3*)&dir, (const RwVector3*)&a);
-        }
-        res.x = dir.x * range;
-        res.y = dir.y * range;
-        res.z = dir.z * range;
-        if (gB_1572050 && speed > kRealZero &&
-            (projX*fwd.x + projY*fwd.y + projZ*fwd.z) < kRealZero) {
-            res.x -= projX;
-            res.y -= projY;
-            res.z -= projZ;
-        }
-    }
-
-    ((cMarkerOwner*)&mBody)->AddMarker((float const*)&res, 0);
-
-    if (isAvatar) {
-        LocomotionRequest req;
-        mBody.Submit(&req);
-        if (req.mpBegin && ((int*)req.mpBegin)[-1] != 0)
-            operator delete[](req.mpBegin);
-    }
-
-    ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave((float)arg);
-
-    if (!bLeap) {
-        if (prof->mCount698 == 0)
-            ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x5485a4cu, -1, 0);
-        else
-            ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x77300ffu, -1, 0);
-        return 1;
-    }
-
-    uint32 id;
-    if (prof->preferredSocialType == 0) {
-        id = (prof->mCount6a0 == 0) ? 0x25b3bc0u : 0x7995fdcu;
-    } else if (prof->mCount6a0 != 0) {
-        id = 0x7995fdcu;
-    } else {
-        id = (prof->mCount698 != 0) ? 0x77300f2u : 0x5261d56u;
-    }
-    ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, -1, 0);
-
-    mState = 3;
-    mbLeaping = false;
-    if (isAvatar) {
-        gStoredDirection.x = pos->x;
-        gStoredDirection.y = pos->y;
-        gStoredDirection.z = pos->z;
-    }
-    return 1;
 }
 
 static __forceinline float Dot_00c1b020(const cSPVector3& a, const cSPVector3& b)
@@ -15263,7 +15147,7 @@ void cCreatureCombatant::TakeHit(float damage, unsigned int attackerPID, SP::cCo
     if (IsGameMode(SP::kSpaceMode)) {
         SP::StarManager();
         if (FUN_00ba6650(attackerPID) && !IsEpic())
-            damage = 10000.0f;
+            damage = 9999.0f;
     }
 
     if (IsGameMode(0x1654c10) && damageType != 7) {
@@ -15661,7 +15545,7 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
             }
         }
     }
-    ((cSPCreatureBase_s00c1_8b40*)this)->FUN_00c18b40(arg);
+    ((SP::cSPCreatureBase*)this)->Jump(arg);
 }
 
 // ----- creature goal vector (60-byte records) ------------------------------
@@ -16952,7 +16836,7 @@ cVObj* cSPCreatureBase_s00c1_c9f0::FUN_00c1d460(u32 a, u32 b)
 }
 
 // @ 0x00c1d5e0
-i32 cSPCreatureBase_s00c1_c9f0::FUN_00c1d5e0(char a, u32 b, u32 c)
+i32 cSPCreatureBase_s00c1_c9f0::ConditionalOverheadEffect(char a, u32 b, u32 c)
 {
     if (a != 0) {
         cVObj* p = FUN_00c14e70(c);

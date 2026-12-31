@@ -30,7 +30,7 @@
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d23840@cCreatureCamera_s00d2_2f30@@QAEXXZ  00d23840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?Activate@cCamView@@QAEXXZ  00d26bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?UpdateAvatarAlpha@cCreatureCamera_s00d2_5ac0@SP@@QAEXXZ  00d25e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d26ed0@cCamView@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PBV?$Vector4Template@M$0A@@345@MMM@Z  00d26ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?SetInitialCameraPositionOrientationAndPolarCoords@cCamView@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PBV?$Vector4Template@M$0A@@345@MMM@Z  00d26ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?CalculateCameraToWorldMatrix@cCamView@@QAEXXZ  00d26c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?ReloadTuning@cCreatureCamera_s00d2_47f0@SP@@QAEXXZ  00d247f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d20c70@tCamCtrl@@QAEXXZ  00d20c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -49,3 +49,4 @@
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d22f30@cCreatureCamera_s00d2_2f30@@QAEXXZ  00d22f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?EnsureAvatarVisibility@tCamCtrl@@QAEXXZ  00d20f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d24070@cCreatureCamera@@QAEXXZ  00d24070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d20e70@@YA_NPAUcGameObject_d20e70@@@Z  00d20e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

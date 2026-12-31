@@ -435,36 +435,6 @@ namespace checkerlib {
 vector_3_s009b_a4c0* QuaternionVectorTransform(vector_3_s009b_a4c0* out, const Vector4* q, const vector_3_s009b_a4c0* v);  // 0x0099c1a0
 vector_3_s009b_a4c0 QuaternionVectorTransform(const Vector4& q, const vector_3_s009b_a4c0& v);  // 0x0099c1a0
 }
-namespace checkerlib {
-__forceinline Vector4 QuaternionProduct_s009b_a4c0(const Vector4& a, const Vector4& b)
-{
-    Vector4 r;
-    r.x = ((a.w * b.x + b.w * a.x) - a.z * b.y) + a.y * b.z;
-    r.y = ((a.w * b.y + a.z * b.x) + a.y * b.w) - b.z * a.x;
-    r.z = ((a.z * b.w - a.y * b.x) + a.w * b.z) + b.y * a.x;
-    r.w = ((a.w * b.w - b.x * a.x) - a.y * b.y) - a.z * b.z;
-    return r;
-}
-}
-namespace checkerlib {
-__forceinline vector_3_s009b_a4c0 QuaternionVectorTransformInverse_s009b_a4c0(const Vector4& q, const vector_3_s009b_a4c0& v)
-{
-    float nxw = -(q.x * q.w);
-    float nzw = -(q.z * q.w);
-    float nxx = -(q.x * q.x);
-    float nyw = -(q.y * q.w);
-    float zx = q.z * q.x;
-    float yx = q.y * q.x;
-    float nyy = -(q.y * q.y);
-    float zy = q.z * q.y;
-    float nzz = -(q.z * q.z);
-    vector_3_s009b_a4c0 r;
-    r.x = (((yx - nzw) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * 2.0f + v.x;
-    r.y = (((nzz + nxx) * v.y + (zy - nxw) * v.z) + (yx + nzw) * v.x) * 2.0f + v.y;
-    r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - nyw) * v.x) * 2.0f + v.z;
-    return r;
-}
-}
 namespace nSPCreatureAnim {
 struct goal_pos_rot_s009b_a4c0 {                    // size 0x24
     checkerlib::vector_3_s009b_a4c0 pos;          // +0x00
@@ -578,9 +548,6 @@ namespace nSPCreatureAnim {
 int g_GoalClampAboveGround = 0;     // 0x0166c014
 }
 namespace nSPCreatureAnim {
-extern const float kGoalMaxDistScale = 0.4f;    // 0x013ec434 (0.4)
-}
-namespace nSPCreatureAnim {
 extern const float kOne;                 // 0x01485720
 }
 namespace nSPCreatureAnim {
@@ -588,17 +555,7 @@ extern const float kZero;                // 0x01485378
 }
 
 namespace nSPCreatureAnim {
-extern const float kMinSpeed2 = 0.0001f;           // 0x013ebca0 (1e-4)
-}
-namespace nSPCreatureAnim {
 char g_GoalUseAltFlags = 1;          // 0x01550c2c (use flags_150 instead of flags_154)
-}
-namespace nSPCreatureAnim {
-static __forceinline void MarkBodyGoal(creature_body_instance_data_s009b_a4c0* body)
-{
-    unsigned long bit = body->static_data->bidx * 2;
-    body->creature->body_goal_bits[bit >> 3] |= (uint8_t)(1 << (bit & 7));
-}
 }
 namespace nSPCreatureAnim {
 struct anim_body_data {                    // stride 0x468
@@ -2468,33 +2425,7 @@ float FUN_009b39e0(float angle);                                          // 0x0
 void  __cdecl FUN_0099cae0(void* out, void* in, int mode);               // 0x0099cae0 quat normalize
 int   __cdecl GetPoliticalID(void* g);                                   // 0x0097e850
 __forceinline float GetFootprintRadius(void* o) { return ((C_00c37030*)o)->Get(); }                               // 0x00c37030
-void __cdecl FUN_009b9ac0(void* a, int b, int c);
 int* __fastcall FUN_0097e850(int this_);                                 // 0x0097e850
-struct Body {
-    unsigned char pad0[0x7c];
-    float mVelX;                    // +0x7c
-    float mVelY;                    // +0x80
-    float mVelZ;                    // +0x84
-    float mVelW;                    // +0x88
-    float mRadX;                    // +0x8c
-    float mRadY;                    // +0x90
-    float mRadZ;                    // +0x94
-    float mRadW;                    // +0x98
-    float mBlend;                   // +0x9c
-    float mScaleX;                  // +0xa0
-    float mScaleY;                  // +0xa4
-    float mScaleZ;                  // +0xa8
-};
-struct Quat { float x, y, z, w; };
-static inline Quat qmul(const Quat& a, const Quat& b)
-{
-    Quat r;
-    r.x = ((a.x * b.w + a.w * b.x) - a.y * b.z) + a.z * b.y;
-    r.y = ((a.y * b.w + a.w * b.y) + a.z * b.x) - a.x * b.z;
-    r.z = ((a.z * b.w - a.y * b.x) + a.x * b.y) + a.w * b.z;
-    r.w = ((a.w * b.w - a.x * b.x) - a.y * b.y) - a.z * b.z;
-    return r;
-}
 // ---- items of slice s009b95d0 end
 
 // ---- items of slice s009bb360 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2534,61 +2465,25 @@ void InitWiggleSpatialInfo(creature_anim* anim, wiggle_data* w);  // 0x009ba590
 // ---- items of slice s009bb360 end
 
 // ---- items of slice s009be260 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct AnimDesc {                       // *slot : creature animation descriptor
-    uint32_t pad0[0x10c / 4];           // 0x00..0x10b
-    float scaleX, scaleY, scaleZ;       // 0x10c..0x114
-    Vector4 tint;                            // 0x118..0x127
+// The rest pose of a body and the pose it is in (retail layout; nSPCreatureAnim::creature_body_static_data and
+// creature_body_instance_data still have the development build's).
+struct BodyRestPose {
+    uint32_t pad0[0x10c / 4];
+    checkerlib::vector_3 rest_center;           // 0x10c
+    checkerlib::vector_4 rest_orientation;      // 0x118
 };
-struct BoneSlot {                       // 700 bytes
-    AnimDesc* desc;                     // 0x00
-    uint32_t pad04[3];                  // 0x04..0x0f
-    RwVector3 pos;                             // 0x10
-    Vector4 tint;                            // 0x1c
-    RwVector3 zero;                            // 0x2c
-    uint8_t flag38;                     // 0x38
-    uint8_t pad39[3];
-    RwVector3 pos2;                            // 0x3c
+struct BodyPose {                       // 700 bytes
+    const BodyRestPose* static_data;            // 0x00
+    uint32_t pad04[3];
+    checkerlib::vector_3 center;                // 0x10
+    checkerlib::vector_4 orientation;           // 0x1c
+    checkerlib::vector_3 velocity;              // 0x2c
+    bool floored;                               // 0x38
+    checkerlib::vector_3 smoothed_center;       // 0x3c
     uint8_t pad48[0x2bc - 0x48];
 };
-struct CreatureAnim {
-    uint32_t pad00[6];                  // 0x00..0x17
-    RwVector3 a18;                             // 0x18
-    RwVector3 b24;                             // 0x24
-    RwVector3 c30;                             // 0x30
-    Vector4 d3c;                             // 0x3c
-    Vector4 e4c;                             // 0x4c
-    Vector4 f5c;                             // 0x5c
-    float g6c;                          // 0x6c
-    float h70;                          // 0x70
-    RwVector3 i74;                             // 0x74
-    RwVector3 j80;                             // 0x80
-    RwVector3 k8c;                             // 0x8c
-    RwVector3 l98;                             // 0x98
-    RwVector3 ma4;                             // 0xa4
-    RwVector3 nb0;                             // 0xb0
-    RwVector3 obc;                             // 0xbc
-    RwVector3 pc8;                             // 0xc8
-    float qd4;                          // 0xd4
-    uint8_t padD8[0x2e4 - 0xd8];
-    uint8_t* slotsBegin;                // 0x2e4
-    uint8_t* slotsEnd;                  // 0x2e8
-};
-static void InitSlot(BoneSlot* s, float t) {
-    s->pos.x = s->desc->scaleX * t;
-    s->pos.y = s->desc->scaleY * t;
-    s->pos.z = s->desc->scaleZ * t;
-    s->pos2.x = s->pos.x;
-    s->pos2.y = s->pos.y;
-    s->pos2.z = s->pos.z;
-    s->tint.x = s->desc->tint.x;
-    s->tint.y = s->desc->tint.y;
-    s->tint.z = s->desc->tint.z;
-    s->tint.w = s->desc->tint.w;
-    s->zero.x = 0.0f;
-    s->zero.y = 0.0f;
-    s->zero.z = 0.0f;
-    s->flag38 = 1;
-}
+__forceinline void SetVector(checkerlib::vector_3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+__forceinline void SetVector(checkerlib::vector_4& v, float x, float y, float z, float w) { v.x = x; v.y = y; v.z = z; v.w = w; }
 struct BodyVertex28 { int a; int b; float f[8]; };
 struct Matrix30 { float f[12]; };
 struct WiggleInstance {
@@ -5957,60 +5852,64 @@ float* QuatFromAxisAngle(float angle, float* __restrict out, float unused)
 }
 
 // @ 0x009b9ac0
-void __fastcall FUN_009b9ac0(int* self, int* inst, int h, int prim, float dt)
+void nSPCreatureAnim::creature_instance_data::UpdateRootRotation(nSPCreatureAnim::dynamics_root* pRoot,
+                                                                 nSPCreatureAnim::dynamics_phasegroup* pGroup, float dt)
 {
-    Body* body = *(Body**)((char*)inst + 0);
-    const checkerlib::vector_4 goal = ((nSPCreatureAnim::creature_instance_data*)self)->CalcRootGoalRotDelta(
-        (nSPCreatureAnim::dynamics_root*)inst, (nSPCreatureAnim::dynamics_phasegroup*)prim);
-    const Quat& a = (const Quat&)goal;
-    Quat b;
-    QuatFromAxisAngle(*(float*)((char*)self + 0x15c4), (float*)&b, 0.0f);
-    Quat q = qmul(b, a);
-    if (body->mBlend <= 1e-06f) {
-        Quat w = qmul(a, *(Quat*)((char*)body + 0));
-        Quat n;
-        FUN_0099cae0((void*)&n, (void*)&w, 0);
-        body->mVelX = n.x * dt;
-        body->mVelY = n.y * dt;
-        body->mVelZ = n.z * dt;
-        body->mVelW = n.w * dt;
-        body->mBlend = dt;
-    } else {
-        float len = sqrtf(((body->mVelX * body->mVelX + body->mVelY * body->mVelY) +
-                           body->mVelZ * body->mVelZ) + body->mVelW * body->mVelW);
-        if (len != 0.0f) {
-            float inv = g_1485720 / len;
-            body->mVelX = body->mVelX * inv;
-            body->mVelY = body->mVelY * inv;
-            body->mVelZ = body->mVelZ * inv;
-            body->mVelW = body->mVelW * inv;
+    BoneInst* body = (BoneInst*)pRoot->mBody;
+    const checkerlib::vector_4& delta = CalcRootGoalRotDelta(pRoot, pGroup);
+    ::Vector4 leanBuffer;
+    const ::Vector4& lean = *(const ::Vector4*)QuatFromAxisAngle(
+        ((dynamics_walking*)mWalk)->mFilteredAngVel, (float*)&leanBuffer, 0.0f);
+    const ::Vector4 turn = QuatMul(lean, (const ::Vector4&)delta);
+
+    goal_pos_rot& goal = body->goal_extra;
+    ::Vector4& rot = *(::Vector4*)&goal.rot;
+    if (goal.rot_weight > 1e-06f) {
+        {
+            const float x = rot.x, y = rot.y, z = rot.z, w = rot.w;
+            const float len = sqrtf(x * x + y * y + z * z + w * w);
+            if (len != 0.0f) {
+                const float inv = 1.0f / len;
+                rot.x = x * inv;
+                rot.y = y * inv;
+                rot.z = z * inv;
+                rot.w = w * inv;
+            }
         }
-        Quat cur = *(Quat*)((char*)body + 0x0);
-        Quat n;
-        FUN_0099cae0((void*)&n, (void*)&cur, 0);
-        n.x = n.x * dt;
-        n.y = n.y * dt;
-        n.z = n.z * dt;
-        n.w = n.w * dt;
-        if (0.0f <= ((body->mVelX * n.x + body->mVelY * n.y) + body->mVelZ * n.z) + body->mVelW * n.w) {
-            body->mVelX = body->mVelX + n.x;
-            body->mVelY = body->mVelY + n.y;
-            body->mVelZ = body->mVelZ + n.z;
-            body->mVelW = body->mVelW + n.w;
+        ::Vector4 current = QuatMul(turn, rot);
+        ::Vector4 buffer;
+        const ::Vector4* unit = checkerlib::Normalize(&buffer, &current, 0);
+        ::Vector4 step;
+        step.x = unit->x * dt;
+        step.y = unit->y * dt;
+        step.z = unit->z * dt;
+        step.w = unit->w * dt;
+        if (0.0f > rot.x * step.x + rot.y * step.y + rot.z * step.z + rot.w * step.w) {
+            rot.x -= step.x;
+            rot.y -= step.y;
+            rot.z -= step.z;
+            rot.w -= step.w;
         } else {
-            body->mVelX = body->mVelX - n.x;
-            body->mVelY = body->mVelY - n.y;
-            body->mVelZ = body->mVelZ - n.z;
-            body->mVelW = body->mVelW - n.w;
+            rot.x += step.x;
+            rot.y += step.y;
+            rot.z += step.z;
+            rot.w += step.w;
         }
-        body->mBlend = body->mBlend + dt;
+        goal.rot_weight += dt;
+    } else {
+        ::Vector4 seed = QuatMul(turn, ((const creature_body_static_data_s009b_a4c0*)body->static_data)->rest_orientation_q);
+        ::Vector4 buffer;
+        const ::Vector4* unit = checkerlib::Normalize(&buffer, &seed, 0);
+        rot.x = unit->x * dt;
+        rot.y = unit->y * dt;
+        rot.z = unit->z * dt;
+        rot.w = unit->w * dt;
+        goal.rot_weight = dt;
     }
-    if (0.0f < dt) {
-        unsigned int idx = *(unsigned int*)((char*)body + 4 - 4);
-        (void)idx;
-        unsigned int link = *(unsigned int*)(*(int*)((char*)body + 0) + 0x1f8);
-        unsigned char* p = (unsigned char*)(*(int*)((char*)body + 4) + 0x1b8 + ((link & 0x7fffffff) >> 2));
-        *p = *p | (unsigned char)(2 << ((link * 2) & 7));
+
+    if (dt > 0.0f) {
+        const unsigned int bit = body->static_data->bidx * 2;
+        body->creature->body_goal_bits[bit >> 3] |= 2 << (bit & 7);
     }
 }
 
@@ -6257,164 +6156,189 @@ bool GoalStateIsActive(creature_instance_data_s009b_a4c0* c, goal_state* st, flo
 }
 }  // namespace nSPCreatureAnim
 
+// Value classes and operators of the goal spring below.  A rotation is a position plus w, as in checkerlib::vector_4,
+// which holds a vector_3 beside its components.
+namespace nSPCreatureAnim {
+namespace goal_spring {
+struct Position {
+    float x, y, z;
+    Position() {}
+    Position(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Position(const Position& v) : x(v.x), y(v.y), z(v.z) {}
+    Position& operator=(const Position& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    Position& operator+=(const Position& o) { x += o.GetX(); y += o.GetY(); z += o.GetZ(); return *this; }
+    Position& operator-=(const Position& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    Position& operator*=(float s) { x = s * x; y = s * y; z = s * z; return *this; }
+    Position& operator/=(float s) { return *this *= 1.0f / s; }
+};
+struct Rotation : Position {
+    float w;
+    Rotation() {}
+    Rotation(float x_, float y_, float z_, float w_) : Position(x_, y_, z_), w(w_) {}
+    Rotation(const Rotation& q) : Position(q), w(q.w) {}
+    Rotation& operator=(const Rotation& q) { Position::operator=(q); w = q.w; return *this; }
+    Rotation& operator+=(const Rotation& o) { x += o.x; y += o.y; z += o.z; w += o.w; return *this; }
+};
+inline Position operator+(const Position& a, const Position& b) { return Position(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Position operator-(const Position& a, const Position& b) { return Position(a.GetX() - b.GetX(), a.GetY() - b.GetY(), a.GetZ() - b.GetZ()); }
+inline Position operator*(const Position& a, const float& s) { return Position(a.x * s, a.y * s, a.z * s); }
+inline Position operator*(float s, const Position& a) { return a * s; }
+inline Rotation operator*(const Rotation& a, const float& s) { return Rotation(a.x * s, a.y * s, a.z * s, a.w * s); }
+inline Position Difference(const Position& a, const Position& b) { return Position(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline float DotProduct(const Position& a, const Position& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float LengthSquared(const Position& a) { return a.GetX() * a.GetX() + a.GetY() * a.GetY() + a.GetZ() * a.GetZ(); }
+inline void AddTo(Position& sum, const Position& v)
+{
+    sum.x = sum.GetX() + v.x;
+    sum.y = sum.GetY() + v.y;
+    sum.z = sum.GetZ() + v.z;
+}
+
+// The rotation b, then a.
+inline Rotation Multiply(const Rotation& a, const Rotation& b)
+{
+    Rotation r;
+    r.x = b.x * a.w + a.x * b.w - b.y * a.z + b.z * a.y;
+    r.y = a.z * b.x + b.y * a.w + a.y * b.w - b.z * a.x;
+    r.z = a.z * b.w - a.y * b.x + b.z * a.w + b.y * a.x;
+    r.w = a.w * b.w - b.x * a.x - a.y * b.y - b.z * a.z;
+    return r;
+}
+// The same as QuatRotateInverse (0x0099c310, animation.cpp), inlined here.
+__forceinline Position RotateInverse(const Rotation& q, const Position& v)
+{
+    const float wx = -q.w * q.x;
+    const float wy = -q.w * q.y;
+    const float wz = -q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return Position(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                    2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                    2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+// A point of the creature's frame in the world.
+inline Position ToWorld(const creature_instance_data_s009b_a4c0& creature, const Position& point)
+{
+    return (const Position&)creature.position + (const Position&)QuatRotate((const cSPQuaternion&)creature.orientation, (const cSPVector3&)point);
+}
+}  // namespace goal_spring
+}  // namespace nSPCreatureAnim
+
+// Pulls a goal towards its rest place with a damped spring, nSteps steps of dt, and gives the body the resulting
+// position and rotation as its goal, blended in at the given rate from time t.
 // @ 0x009ba990
 namespace nSPCreatureAnim {
 void creature_instance_data_s009b_a4c0::UpdateGoalSpring(goal_state* st, int nSteps, float dt, float t, float rate)
 {
-    goal_def* def = st->def;
+    using namespace goal_spring;
+
+    const goal_def* const def = st->def;
     if (def->bidx >= Bodies.size())
         return;
-    creature_body_instance_data_s009b_a4c0* bodies = Bodies.mpBegin;
-    creature_body_instance_data_s009b_a4c0* body = &bodies[def->bidx];
-    if (!GoalStateIsActive(this, st, t)) {
-        st->initialized = false;
-        return;
-    }
+    creature_body_instance_data_s009b_a4c0* const bodies = Bodies.mpBegin;
+    creature_body_instance_data_s009b_a4c0& body = bodies[def->bidx];
 
-    checkerlib::vector_3_s009b_a4c0 lpos;
-    Vector4 lrot;
-    if (body->goal.pos_weight > 0.0f && body->goal.rot_weight > 0.0f) {
-        float inv = kOne / body->goal.pos_weight;
-        float px = body->goal.pos.x * inv;
-        float py = body->goal.pos.y * inv;
-        float pz = body->goal.pos.z * inv;
-        inv = kOne / body->goal.rot_weight;
-        float rx = body->goal.rot.x * inv;
-        float ry = body->goal.rot.y * inv;
-        float rz = body->goal.rot.z * inv;
-        float rw = body->goal.rot.w * inv;
-        lpos.x = px; lpos.y = py; lpos.z = pz;
-        lrot.x = rx; lrot.y = ry; lrot.z = rz; lrot.w = rw;
-    } else if (def->parent_bidx == -1) {
-        creature_body_static_data_s009b_a4c0* sd = body->static_data;
-        float s = requested_scale;
-        float px = sd->rest_center__SCALABLE.x * s;
-        float py = sd->rest_center__SCALABLE.y * s;
-        float pz = sd->rest_center__SCALABLE.z * s;
-        lrot = sd->rest_orientation_q;
-        lpos.x = px; lpos.y = py; lpos.z = pz;
-    } else {
-        creature_body_instance_data_s009b_a4c0* parent = &bodies[def->parent_bidx];
-        checkerlib::vector_3_s009b_a4c0 tmp;
-        checkerlib::vector_3_s009b_a4c0* r = checkerlib::QuaternionVectorTransform(&tmp, &parent->orientation, &def->offset);
-        float s = requested_scale;
-        lpos.x = parent->pos.x + r->x * s;
-        lpos.y = parent->pos.y + r->y * s;
-        lpos.z = parent->pos.z + r->z * s;
-        lrot = checkerlib::QuaternionProduct_s009b_a4c0(parent->orientation, def->rot);
-    }
+    if (GoalStateIsActive(this, st, t)) {
+        // Where the goal rests, in the creature's frame: the goal the body has already, its rest pose, or a place on its parent.
+        Position goalPos;
+        Rotation goalRot;
+        if (body.goal.pos_weight > 0.0f && body.goal.rot_weight > 0.0f) {
+            goalPos = (1.0f / body.goal.pos_weight) * (const Position&)body.goal.pos;
+            const float rotScale = 1.0f / body.goal.rot_weight;
+            goalRot = (const Rotation&)body.goal.rot * rotScale;
+        } else if (def->parent_bidx == -1) {
+            const float scale = requested_scale;
+            goalPos = (const Position&)body.static_data->rest_center__SCALABLE * scale;
+            goalRot = (const Rotation&)body.static_data->rest_orientation_q;
+        } else {
+            creature_body_instance_data_s009b_a4c0& parent = bodies[def->parent_bidx];
+            goalPos = (const Position&)QuatRotate((const cSPQuaternion&)parent.orientation, (const cSPVector3&)def->offset) * requested_scale + (const Position&)parent.pos;
+            goalRot = (const Rotation&)parent.orientation;
+            goalRot = Multiply(goalRot, (const Rotation&)def->rot);
+        }
 
-    checkerlib::vector_3_s009b_a4c0 target;
-    target = checkerlib::QuaternionVectorTransform(orientation, lpos) + position;
+        const Position target = ToWorld(*this, goalPos);
 
-    if (!st->initialized) {
-        GoalStateInit(this, st, 1);
-        st->initialized = true;
-    }
+        if (!st->initialized) {
+            GoalStateInit(this, st, 1);
+            st->initialized = true;
+        }
 
-    float maxDist;
-    if (st->def->parent_bidx == -1)
-        maxDist = g_GoalSpringMaxDist;
-    else
-        maxDist = (st->def->max_dist * requested_scale) * kGoalMaxDistScale;
+        float maxDist;
+        if (st->def->parent_bidx == -1)
+            maxDist = g_GoalSpringMaxDist;
+        else
+            maxDist = st->def->max_dist * requested_scale * 0.4f;
 
-    checkerlib::vector_3_s009b_a4c0 p;
-    p.x = st->pos.x;
-    p.y = st->pos.y;
-    p.z = st->pos.z;
-    if (nSteps > 0) {
-        float maxDist2 = maxDist * maxDist;
-        do {
-            float ax = (target.x - st->pos.x) * g_GoalSpringK - st->vel.x * g_GoalSpringDamp;
-            float az = ((target.z - st->pos.z) * g_GoalSpringK - st->vel.z * g_GoalSpringDamp) + g_GoalGravity;
-            float ay = (target.y - st->pos.y) * g_GoalSpringK - st->vel.y * g_GoalSpringDamp;
-            float vx = st->vel.x + ax * dt;
-            float vz = st->vel.z + az * dt;
-            st->vel.y = ay * dt + st->vel.y;
-            st->vel.z = vz;
-            st->vel.x = vx;
-            p.x = st->vel.x * dt + st->pos.x;
-            p.y = st->pos.y + st->vel.y * dt;
-            p.z = st->pos.z + st->vel.z * dt;
-            float dx = p.x - target.x;
-            float dy = p.y - target.y;
-            float dz = p.z - target.z;
-            float l2 = (dx * dx + dy * dy) + dz * dz;
-            if (l2 > maxDist2) {
-                float inv = 1.0f / sqrtf(l2);
-                float nz = dz * inv;
-                float ny = dy * inv;
-                float nx = inv * dx;
-                p.z = nz * maxDist + target.z;
-                p.x = nx * maxDist + target.x;
-                p.y = ny * maxDist + target.y;
-                float v2 = (st->vel.x * st->vel.x + st->vel.y * st->vel.y) + st->vel.z * st->vel.z;
-                float dot = (st->vel.z * nz + st->vel.y * ny) + st->vel.x * nx;
-                if (v2 > kMinSpeed2 && dot > kZero) {
-                    float f = dot / sqrtf(v2);
-                    float fx = f * st->vel.x;
-                    float fy = st->vel.y * f;
-                    float fz = st->vel.z * f;
-                    st->vel.y = st->vel.y - fy;
-                    st->vel.x = st->vel.x - fx;
-                    st->vel.z = st->vel.z - fz;
+        Position pos = (const Position&)st->pos;
+        for (int i = 0; i < nSteps; ++i) {
+            const Position toTarget = target - (const Position&)st->pos;
+            Position accel = toTarget * g_GoalSpringK - (const Position&)st->vel * g_GoalSpringDamp;
+            accel.z += g_GoalGravity;
+            accel *= dt;
+            (Position&)st->vel += accel;
+
+            pos = (const Position&)st->vel * dt + (const Position&)st->pos;
+            const Position delta = Difference(pos, target);
+            const float distSquared = LengthSquared(delta);
+            if (distSquared > maxDist * maxDist) {
+                // Stop at the longest distance and drop the speed that leads away from the target.
+                Position direction = delta;
+                direction /= (float)sqrt(distSquared);
+                pos = direction * maxDist + target;
+                const float speedSquared = LengthSquared((const Position&)st->vel);
+                const float outward = DotProduct(direction, (const Position&)st->vel);
+                if (speedSquared > 0.0001f && outward > 0.0f)
+                    (Position&)st->vel -= (const Position&)st->vel * (outward / (float)sqrt(speedSquared));
+            }
+            (Position&)st->prev = (const Position&)st->pos;
+            (Position&)st->pos = pos;
+        }
+
+        Position local = RotateInverse((const Rotation&)orientation, pos - (const Position&)position);
+        if (g_GoalClampAboveGround && local.z < 0.0f)
+            local.z = 0.0f;
+
+        if (t > body.goal_time || st->reset) {
+            if (st->reset) {
+                body.goal_blend = t * rate;
+                body.goal_time = 0.0f;
+                _ReadWriteBarrier();
+                if (body.goal_blend > 0.0f) {
+                    (Position&)body.goal.pos = local * body.goal_blend;
+                    body.goal.pos_weight = body.goal_blend;
+                    (Rotation&)body.goal.rot = goalRot * body.goal_blend;
+                    body.goal.rot_weight = body.goal_blend;
+                    const uint32_t byte = body.static_data->bidx * 2 >> 3;
+                    body.creature->body_goal_bits[byte] |= 1 << (body.static_data->bidx * 2 & 7);
+                }
+            } else {
+                body.goal_blend += (t - body.goal_time) * rate;
+                if (body.goal_blend > 0.0f) {
+                    const uint32_t byte = body.static_data->bidx * 2 >> 3;
+                    const uint8_t mask = (uint8_t)(1 << (body.static_data->bidx * 2 & 7));
+                    if (t > body.goal.pos_weight) {
+                        AddTo((Position&)body.goal.pos, local * body.goal_blend);
+                        body.goal.pos_weight += body.goal_blend;
+                        body.creature->body_goal_bits[byte] |= mask;
+                    }
+                    if (t > body.goal.rot_weight) {
+                        (Rotation&)body.goal.rot += goalRot * body.goal_blend;
+                        body.goal.rot_weight += body.goal_blend;
+                        body.creature->body_goal_bits[byte] |= mask;
+                    }
                 }
             }
-            st->prev = st->pos;
-            st->pos.x = p.x;
-            st->pos.y = p.y;
-            st->pos.z = p.z;
-        } while (--nSteps);
-    }
-
-    checkerlib::vector_3_s009b_a4c0 d;
-    d.x = p.x - position.x;
-    d.y = p.y - position.y;
-    d.z = p.z - position.z;
-    checkerlib::vector_3_s009b_a4c0 g = checkerlib::QuaternionVectorTransformInverse_s009b_a4c0(orientation, d);
-    if (g_GoalClampAboveGround != 0 && 0.0f > g.z)
-        g.z = 0.0f;
-
-    if (!(t > body->goal_time) && !st->reset)
-        return;
-    if (st->reset) {
-        body->goal_blend = t * rate;
-        body->goal_time = 0.0f;
-        if (body->goal_blend > 0.0f) {
-            float w = body->goal_blend;
-            body->goal.pos.x = w * g.x;
-            body->goal.pos.y = w * g.y;
-            body->goal.pos.z = w * g.z;
-            body->goal.pos_weight = body->goal_blend;
-            w = body->goal_blend;
-            body->goal.rot.x = w * lrot.x;
-            body->goal.rot.y = w * lrot.y;
-            body->goal.rot.z = w * lrot.z;
-            body->goal.rot.w = w * lrot.w;
-            body->goal.rot_weight = body->goal_blend;
-            MarkBodyGoal(body);
         }
-        return;
-    }
-    float w = (t - body->goal_time) * rate + body->goal_blend;
-    body->goal_blend = w;
-    if (w > 0.0f) {
-        if (t > body->goal.pos_weight) {
-            body->goal.pos.x = w * g.x + body->goal.pos.x;
-            body->goal.pos.z = w * g.z + body->goal.pos.z;
-            body->goal.pos.y = body->goal.pos.y + w * g.y;
-            body->goal.pos_weight = body->goal.pos_weight + body->goal_blend;
-            MarkBodyGoal(body);
-        }
-        if (t > body->goal.rot_weight) {
-            float b = body->goal_blend;
-            body->goal.rot.x = body->goal.rot.x + b * lrot.x;
-            body->goal.rot.y = b * lrot.y + body->goal.rot.y;
-            body->goal.rot.z = b * lrot.z + body->goal.rot.z;
-            body->goal.rot.w = b * lrot.w + body->goal.rot.w;
-            body->goal.rot_weight = body->goal.rot_weight + body->goal_blend;
-            MarkBodyGoal(body);
-        }
+    } else {
+        st->initialized = false;
     }
 }
 }  // namespace nSPCreatureAnim
@@ -7099,29 +7023,34 @@ void UpdateDeforms(creature_instance_data* c)
 }
 }  // namespace nSPCreatureAnim
 
-// @ 0x009be260
-void __cdecl FUN_009be260(CreatureAnim* c)
+// @ 0x009be260 -- puts a creature back at the origin, at rest, with every body in its rest pose.
+void __cdecl FUN_009be260(nSPCreatureAnim::creature_instance_data* creature)
 {
-    c->a18.x = 0.0f; c->a18.y = 0.0f; c->a18.z = 0.0f;
-    c->d3c.x = 0.0f; c->d3c.y = 0.0f; c->d3c.z = 0.0f; c->d3c.w = 1.0f;
-    c->i74.x = 0.0f; c->i74.y = 0.0f; c->i74.z = 0.0f;
-    c->k8c.x = 0.0f; c->k8c.y = 0.0f; c->k8c.z = 0.0f;
-    c->ma4.x = 0.0f; c->ma4.y = 0.0f; c->ma4.z = 0.0f;
-    c->nb0.x = 0.0f; c->nb0.y = 0.0f; c->nb0.z = 0.0f;
-    c->obc.x = 0.0f; c->obc.y = 0.0f; c->obc.z = 0.0f;
-    c->pc8.x = 0.0f; c->pc8.y = 0.0f; c->pc8.z = 0.0f;
-    c->qd4 = 1.0f;
-    c->h70 = c->g6c;
-    c->c30 = c->a18;
-    c->b24 = c->c30;
-    c->j80 = c->i74;
-    c->f5c = c->d3c;
-    c->e4c = c->f5c;
+    nSPCreatureAnim::creature_instance_data* const c = creature;
+    SetVector(c->requested_pos, 0.0f, 0.0f, 0.0f);
+    SetVector(c->requested_rot, 0.0f, 0.0f, 0.0f, 1.0f);
+    SetVector(c->velocity, 0.0f, 0.0f, 0.0f);
+    SetVector(c->smoothed_velocity, 0.0f, 0.0f, 0.0f);
+    SetVector(c->local_velocity, 0.0f, 0.0f, 0.0f);
+    SetVector(c->acceleration, 0.0f, 0.0f, 0.0f);
+    SetVector(c->local_acceleration, 0.0f, 0.0f, 0.0f);
+    SetVector(c->delta_rot, 0.0f, 0.0f, 0.0f, 1.0f);
+    c->requested_scale = c->speed_scale;
+    c->previous_requested_pos = c->requested_pos;
+    c->previous_pos = c->previous_requested_pos;
+    c->previous_velocity = c->velocity;
+    c->previous_requested_rot = c->requested_rot;
+    c->previous_rot = c->previous_requested_rot;
 
-    int n = (int)((c->slotsEnd - c->slotsBegin) / 700);
-    float t = c->h70;
-    BoneSlot* slots = (BoneSlot*)c->slotsBegin;
-    for (int i = 0; i < n; i++) InitSlot(&slots[i], t);
+    for (unsigned i = 0, count = c->Bodies.mpEnd - c->Bodies.mpBegin; i < count; ++i)
+    {
+        BodyPose* const body = (BodyPose*)&c->Bodies.mpBegin[i];
+        body->center = body->static_data->rest_center * c->requested_scale;
+        body->smoothed_center = body->center;
+        body->orientation = body->static_data->rest_orientation;
+        body->velocity = checkerlib::vector_3(0.0f, 0.0f, 0.0f);
+        body->floored = true;
+    }
 }
 
 // @ 0x009be750

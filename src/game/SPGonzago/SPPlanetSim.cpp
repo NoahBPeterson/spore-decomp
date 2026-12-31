@@ -1482,7 +1482,7 @@ struct ElemVec {
     }
     TElement* DoAllocate(uint n)
     {
-        return n ? (TElement*)operator new[](n * 0x38, "EASTL", 0, 0, (char const*)((int)g_13ebb38), 0xd1) : 0;
+        return n ? (TElement*)operator new[](n * 0x38, "Simulator", 0, 0, (char const*)((int)g_13ebb38), 0xd1) : 0;
     }
     void DoFree(TElement* p)
     {
@@ -1528,7 +1528,7 @@ struct OrnamentVec {
     }
     TElement_s00ff_18a0* DoAllocate(uint n)
     {
-        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "EASTL", 0, 0, (char const*)((int)(unsigned char*)kEastlAllocFile), 0xd1) : 0;
+        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "Simulator", 0, 0, (char const*)((int)(unsigned char*)kEastlAllocFile), 0xd1) : 0;
     }
     void DoFree(TElement_s00ff_18a0* p)
     {
@@ -3933,8 +3933,8 @@ static __forceinline void AddBuilding(VectorEC& v, const cBuildingData& record)
 }
 struct Ext { int __thiscall V_bd8110(); };                       // 0x00bd8110 defined in SPGonzago/_at_00bd70b0_b.cpp
 int __fastcall FUN_00bd8b80(cCity* ecx_this, void* edx);         // 0x00bd8b80 defined in SPGonzago/SPCity.cpp
-struct City_s00bd_7d00 { float FUN_00bd7d00(); };                // 0x00bd7d00 defined in SPGonzago/SmallFunctions.cpp
-struct City_s00bd_8130 { int* FUN_00bd8130(); };                 // 0x00bd8130 defined in SPGonzago/SmallFunctions.cpp
+struct City_s00bd_7d00 { float GetHappiness(); };                // 0x00bd7d00 defined in SPGonzago/SmallFunctions.cpp
+struct City_s00bd_8130 { int* GetCivicObject(); };                 // 0x00bd8130 defined in SPGonzago/SmallFunctions.cpp
 struct C_00bd7f60 { int* Get(); };                               // 0x00bd7f60 defined in SPGonzago/SmallFunctions.cpp
 
 // Views of the objects cCityData::Update reads.
@@ -4025,7 +4025,7 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
     ecx_this->u20 = ((Ext*)city)->V_bd8110();
     ecx_this->u24 = Count(*(VecHolder*)&city->mVecBeg354) + Count(*(VecHolder*)&city->mVecBeg340);
     ecx_this->u2c = ((int (__thiscall*)(cCity*))FUN_00bd8b80)(city);
-    ((SP::cCityData_s00fe_ff80*)ecx_this)->SetThreatLevel(((City_s00bd_7d00*)city)->FUN_00bd7d00(), (SP::cCityData_s00fe_ff80*)arg);
+    ((SP::cCityData_s00fe_ff80*)ecx_this)->SetThreatLevel(((City_s00bd_7d00*)city)->GetHappiness(), (SP::cCityData_s00fe_ff80*)arg);
     ecx_this->u38 = city->u74c;
     ecx_this->f3c = city->GetF748();
 
@@ -4053,7 +4053,7 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
     }
 
     ClearOrnaments(ecx_this->mOrnaments);
-    const VecHolder* const ornaments = (const VecHolder*)((City_s00bd_8130*)city)->FUN_00bd8130();
+    const VecHolder* const ornaments = (const VecHolder*)((City_s00bd_8130*)city)->GetCivicObject();
     for (u32 i = 0; i < (u32)(ornaments->mEnd - ornaments->mBegin); ++i) {
         cOrnamentView* const ornament = (cOrnamentView*)ornaments->mBegin[i];
         OrnamentRecord record;
@@ -4108,7 +4108,7 @@ extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* e
         ecx_this->u20 = ((Ext*)city)->V_bd8110();
         ecx_this->u24 = Count(*(VecHolder*)&city->mVecBeg354) + Count(*(VecHolder*)&city->mVecBeg340);
         ecx_this->u2c = ((int (__thiscall*)(cCity*))FUN_00bd8b80)(city);
-        ecx_this->f30 = ((City_s00bd_7d00*)city)->FUN_00bd7d00();
+        ecx_this->f30 = ((City_s00bd_7d00*)city)->GetHappiness();
         ecx_this->u34 = ((cCity_s00bd_81d0*)city)->GetVehicleSpecialty();
         ecx_this->u38 = city->u74c;
         ecx_this->f3c = city->GetF748();
@@ -4136,7 +4136,7 @@ extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* e
             AddBuilding(ecx_this->mBuildings, record);
         }
 
-        const VecHolder* const ornaments = (const VecHolder*)((City_s00bd_8130*)city)->FUN_00bd8130();
+        const VecHolder* const ornaments = (const VecHolder*)((City_s00bd_8130*)city)->GetCivicObject();
         for (u32 i = 0; i < (u32)(ornaments->mEnd - ornaments->mBegin); ++i) {
             cOrnamentView* const ornament = (cOrnamentView*)ornaments->mBegin[i];
             OrnamentRecord record;

@@ -211,7 +211,8 @@ bool cSPCasual_Path::GetNextPathPoint(Vec2* out)
   PathNode* node = mCurrentPathNode;
   bool atGoal = false;
   if (node == mGoalNode) atGoal = true;
-  float x = node->mPosition.x + mPositionOffset.x;
+  Vec2 pos = PathSum(node->mPosition, mPositionOffset);
+  float x = pos.x;
   float y = node->mPosition.y + mPositionOffset.y;
   out->x = x;
   out->y = y;

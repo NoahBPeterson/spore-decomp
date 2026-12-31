@@ -1,1 +1,0 @@
-00fa3c10  1241  register: cTerrainSphere::ApplyModelFootprint: complete, same frame and same calls (size 1738 vs 1740); left: the image pointer is read through eax before esi, the first angle loads pi before fp.y, and the decal's alpha is copied with fld/fstp instead of movss

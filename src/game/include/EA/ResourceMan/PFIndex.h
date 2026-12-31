@@ -23,23 +23,23 @@ class PFIndex : public EA::Allocator::ZoneObject /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 17 retail slots, 17 dev slots
   virtual ~PFIndex();                                                    // slot 0, (no retail slot), dtor body dev only
-  virtual bool IsModifiable() const;                                     // slot 1, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual bool IsEmpty() const;                                          // slot 2, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual unsigned int GetSize() const;                                  // slot 3, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual bool Clear();                                                  // slot 4, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual bool IsModifiable() const = 0;                                     // slot 1, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual bool IsEmpty() const = 0;                                          // slot 2, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual unsigned int GetSize() const = 0;                                  // slot 3, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual bool Clear() = 0;                                                  // slot 4, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
   virtual unsigned __int64 GetAllocatedBytes() const;                    // slot 5, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
   virtual unsigned __int64 GetFarthestFileExtent() const;                // slot 6, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual unsigned int GetKeyList(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *, EA::ResourceMan::KeyFilter *) const; // slot 7, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual unsigned int GetKeysSortedByPosition(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *) const; // slot 8, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual unsigned int GetKeyList(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *, EA::ResourceMan::KeyFilter *) const = 0; // slot 7, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual unsigned int GetKeysSortedByPosition(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *) const = 0; // slot 8, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
   virtual bool PopulateHoleTable(EA::ResourceMan::PFHoleTable &, long, long); // slot 9, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual EA::ResourceMan::PFRecordInfo * FindRecord(EA::ResourceMan::Key const &); // slot 10, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual void AddRecord(EA::ResourceMan::Key const &, EA::ResourceMan::PFRecordInfo const &); // slot 11, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual bool DeleteRecord(EA::ResourceMan::Key const &, EA::ResourceMan::PFRecordInfo &); // slot 12, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual bool ReadFromMemory(void const *, unsigned int, unsigned int, bool); // slot 13, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual bool WriteToMemory(void *&, unsigned int &, unsigned int, bool); // slot 14, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual void SetIsSaved();                                             // slot 15, (no retail slot), UNNAMED, retail-only slot (layout_overrides vtable_insert)
-  virtual bool Validate(unsigned int, unsigned int) const;               // slot 16, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual bool ValidateFreeSpace(unsigned int, unsigned int) const;      // slot 17, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual EA::ResourceMan::PFRecordInfo * FindRecord(EA::ResourceMan::Key const &) = 0; // slot 10, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual void AddRecord(EA::ResourceMan::Key const &, EA::ResourceMan::PFRecordInfo const &) = 0; // slot 11, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual bool DeleteRecord(EA::ResourceMan::Key const &, EA::ResourceMan::PFRecordInfo &) = 0; // slot 12, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual bool ReadFromMemory(void const *, unsigned int, unsigned int, bool) = 0; // slot 13, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual bool WriteToMemory(void *&, unsigned int &, unsigned int, bool) = 0; // slot 14, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  virtual void SetIsSaved() = 0;                                             // slot 15, (no retail slot), UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  // Validate belongs to each version of the index;                      // slot 16, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  // ValidateFreeSpace belongs to each version of the index;             // slot 17, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
 
   PFIndex();                                                             // dev only
 

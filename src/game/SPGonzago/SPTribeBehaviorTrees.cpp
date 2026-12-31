@@ -260,7 +260,7 @@ struct cSPCreatureCitizen_s00c2_5a50 {  // defined in SPGonzago/SPCreatureCitize
     void FUN_00c25f80();  // 0x00c25f80
     void ForceOrdersUpdate();  // 0x00c26450
     int FUN_00c26120();  // 0x00c26120
-    void FUN_00c26310(void*);  // 0x00c26310
+    void SetCurrentToolEffectFromSpecializedTool(void*);  // 0x00c26310
     bool IsWaitingForTool(int);  // 0x00c26380
 };
 struct cTribe_s00c9_7220 {  // defined in SPGonzago/SPTribe.cpp
@@ -521,7 +521,7 @@ struct cCreaturePart { void SetStimulusTarget(V3_ const&); };  // 0x00c41d60
 struct CLocoObject { bool IsNearGoal(); };  // 0x00c42e20
 struct FnC8E7C0_s00c8_e7c0 { bool f(); };  // 0x00c8e7c0
 struct S_00c8e820 { unsigned int get(int) const; };  // 0x00c8e820
-struct ObjV_s00c8_fee0 { void* FUN_00c8fee0(); };  // 0x00c8fee0
+struct ObjV_s00c8_fee0 { void* GetDomesticatedAnimalsHerd(); };  // 0x00c8fee0
 namespace SP {
 struct tVec3;
 class cTribe_s00c8_fbb0 { public: void* GetChieftain(); tVec3* GetClosestWater(); };  // 0x00c8fd30 0x00c8fe20
@@ -976,8 +976,8 @@ virtual void da8();
 
     __forceinline cSPCreatureCitizen* GetChieftain() { return (cSPCreatureCitizen*)((SP::cTribe_s00c8_fbb0*)this)->GetChieftain(); }  // 0x00c8fd30
     cTool*              GetToolOfType(int type);                 // 0x00c8f6e0
-    __forceinline char FUN_c8f730(u32 a) { return (char)FUN_00c8f730((int)a); }  // 0x00c8f730
-    bool                FUN_00c8f730(int nId);                   // 0x00c8f730
+    __forceinline char FUN_c8f730(u32 a) { return (char)HasTool((int)a); }  // 0x00c8f730
+    bool                HasTool(int nId);                   // 0x00c8f730
     int                 GetAdultPopulation();                    // 0x00c8f370
     void                SetStimuli(int nA1, int nA2, float fA3, void* pA4); // 0x00c8f470
 };
@@ -2457,7 +2457,7 @@ private:                // cSPCreatureCitizen
     __forceinline void* FUN_00c22dc0() { return (void*)((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); }  // 0x00c22dc0
     __forceinline void FUN_00c24f40(int a, int b) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffect((int)a, (unsigned int)b); }  // 0x00c24f40
     __forceinline void FUN_00c0b970(float f) { SetInteractionTarget(f); }  // 0x00c0b970
-    __forceinline void FUN_00c26310(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26310((void*)a); }  // 0x00c26310
+    __forceinline void SetCurrentToolEffectFromSpecializedTool(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffectFromSpecializedTool((void*)a); }  // 0x00c26310
 };
 struct HealState {                     // SP::TRIBE_HEAL_SELF_Tick arg 6
     int32_t  m00;                      // +0x00 state
@@ -2633,6 +2633,7 @@ class cSimLoco {
 class cSPCreatureBase : public IWin_s00db_2fd0 {
  public:
     int FUN_00c22dd0();  // 0x00c22dd0
+    void FUN_00c22ae0(); // 0x00c22ae0
  public:
     __forceinline void* PlayAnimation(int animId, int a, int b) { return (void*)((::CreatureBase*)this)->PlayAnimation(animId, a != 0, b); }  // 0x00c12190
     __forceinline char WaitForAnimEventOrEnd(int ev, int* out, int a, int anim, int b) { return (char)((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd((int)ev, (unsigned int*)out, (int)a, (int)anim, (int)b); }  // 0x00c14ef0
@@ -2642,7 +2643,7 @@ class cSPCreatureBase : public IWin_s00db_2fd0 {
     void  MoveToPointAndFacingAtSpeed(int a, void* b, float c, float d); // 0x00c1c5c0
     __forceinline void* InterruptAnimation(int a, int b, int c) { return (void*)((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(a, b, (char)c); }  // 0x00c12310
     __forceinline void* FUN_00c22820() { return (void*)((SP::cSPCreatureCitizen*)this)->GetFavoredGrasperlikeAppendage(); }  // 0x00c22820
-    __forceinline void FUN_00c26310(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26310((void*)a); }  // 0x00c26310
+    __forceinline void SetCurrentToolEffectFromSpecializedTool(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffectFromSpecializedTool((void*)a); }  // 0x00c26310
 
     uint8_t pad00[0xbc];                                         // IWin's vptr occupies +0x00..+0x04
     cSimLoco mLoco_c0;                                           // +0xc0
@@ -3035,7 +3036,7 @@ class cSPCreatureCitizen_s00db_9380 {
     unsigned GetAnimationVariant();                          // 0xc22820
     __forceinline bool WaitForAnimEventOrEnd(unsigned nEvent, int* pOutValue, int nArg, int nAnimationId, int nFlag) { return (bool)((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd((int)nEvent, (unsigned int*)pOutValue, (int)nArg, (int)nAnimationId, (int)nFlag); }  // 0x00c14ef0
     __forceinline void SetCurrentToolEffect(int nEffect, int nArg) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffect((int)nEffect, (unsigned int)nArg); }  // 0x00c24f40
-    __forceinline void SetToolState(int nArg) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26310((void*)nArg); }  // 0xc26310
+    __forceinline void SetToolState(int nArg) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffectFromSpecializedTool((void*)nArg); }  // 0xc26310
     void     CancelTool(int nToolId, bool bA, bool bB);      // 0xc196a0
     void     MoveToPointAtSpeed(int nMode, const cSPVector3* pPoint);   // 0xc1c1d0
     void     SetFlag(int nId, void* pArg);                   // 0xc0b370
@@ -4898,7 +4899,7 @@ struct ObjV
     __forceinline char FUN_00c24560() { return (char)((::CitizenCall*)this)->FUN_00c24560(); }  // 0x00c24560
     __forceinline void* FUN_00c22f50() { return (void*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
     __forceinline char FUN_00c8e7c0() { return ((::FnC8E7C0_s00c8_e7c0*)this)->f(); }  // 0x00c8e7c0
-    __forceinline void* FUN_00c8fee0() { return ((::ObjV_s00c8_fee0*)this)->FUN_00c8fee0(); }  // 0x00c8fee0
+    __forceinline void* GetDomesticatedAnimalsHerd() { return ((::ObjV_s00c8_fee0*)this)->GetDomesticatedAnimalsHerd(); }  // 0x00c8fee0
     void  FUN_00c8fef0();                        // 0x00c8fef0  cTribe::InitDomesticatedAnimalsHerd
     __forceinline void* FUN_00c8e820(int i) { return (void*)((::S_00c8e820*)this)->get(i); }  // 0x00c8e820
     char  FUN_00feba90();                        // 0x00feba90  cSPTimer::IsRunning
@@ -5351,7 +5352,7 @@ public:
     cGroupMovement_s00db_6e60();                                 // 0x00db6c50
 
     void FUN_00db6e60(bool bSkipPoint);                          // 0x00db6e60 (ret 4)
-    void FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6ef0 (ret 4)
+    void AddEntity(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6ef0 (ret 4)
     void RemoveEntity(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6fa0 (ret 4)
 };
 struct cGroupMovementPool_s00db_6e60 {
@@ -5553,7 +5554,7 @@ virtual void v31();
   int e90;
   float e94;
   Vec vec;               // 0xe98
-    __forceinline void FUN_00c26310(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26310((void*)a); }
+    __forceinline void SetCurrentToolEffectFromSpecializedTool(int a) { ((::cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffectFromSpecializedTool((void*)a); }
   __forceinline void FUN_00c14750(int a0) { ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(a0); }  // 0x00c14750
   bool FUN_00c0c120();
   void FUN_00c1ad10(int);
@@ -5821,7 +5822,7 @@ struct MoveState {
     char mb244;                    // +0x244
     char pad245[3];
     int mI248;                     // +0x248
-    __forceinline void FUN_00db6ef0(void* loco) { ((cGroupMovement_s00db_6e60*)this)->FUN_00db6ef0((cLocomotiveObject_s00db_6e60*)loco); }  // ret 4
+    __forceinline void AddEntity(void* loco) { ((cGroupMovement_s00db_6e60*)this)->AddEntity((cLocomotiveObject_s00db_6e60*)loco); }  // ret 4
 };
 struct MoveStateOwner {
     char pad[0x1a4];
@@ -6052,7 +6053,7 @@ struct IdleBlock {
     Creature_s00db_86a0__b* mpTribeMember;                     // +0x14
 
     void   EnterWalk();
-    Vec3*  FUN_00db7d60(Vec3* out, const Vec3* in);   // 0x00db7d60
+    Vec3*  ChooseDestinationPoint(Vec3* out, const Vec3* in);   // 0x00db7d60
     void   PickNewActivity();                    // 0x00da7cc0
 };
 // ---- items of slice s00db86a0_b end
@@ -6341,10 +6342,10 @@ struct IdleBlock_s00db7d60 {
     float    mTimer;                         // +0x10
     Creature_s00db7d60* mpTribeMember;       // +0x14
 
-    Vec3_s00db7d60* FUN_00db7d60(Vec3_s00db7d60* out,
+    Vec3_s00db7d60* ChooseDestinationPoint(Vec3_s00db7d60* out,
                                  const Vec3_s00db7d60* in);
 };
-__forceinline Vec3* IdleBlock::FUN_00db7d60(Vec3* out, const Vec3* in) { return (Vec3*)((IdleBlock_s00db7d60*)this)->FUN_00db7d60((Vec3_s00db7d60*)out, (const Vec3_s00db7d60*)in); }
+__forceinline Vec3* IdleBlock::ChooseDestinationPoint(Vec3* out, const Vec3* in) { return (Vec3*)((IdleBlock_s00db7d60*)this)->ChooseDestinationPoint((Vec3_s00db7d60*)out, (const Vec3_s00db7d60*)in); }
 // ---- items of slice s00db7d60 end
 
 // ---- items of slice s00db7fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -12995,7 +12996,7 @@ char SP_TRIBE_DESTROY_TOOL_Activate(cCreature* a1, void* a2, void* a3, void* a4,
         a1->FUN_00c0b970(0.0f);
         return 1;
     }
-    a1->FUN_00c26310(-1);
+    a1->SetCurrentToolEffectFromSpecializedTool(-1);
     a1->FUN_00c0b970(0.0f);
     return 1;
 }
@@ -14759,7 +14760,7 @@ char FUN_00db2fd0(cSPCreatureBase* pCreature, void* a2, void* a3, void* a4, void
         int out = -1;
         if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0x7d7502fc, (unsigned int*)&out, 0, state->mAnim_08, 1))
         {
-            creature->FUN_00c26310(out);
+            creature->SetCurrentToolEffectFromSpecializedTool(out);
             state->mPhase_04 = 6;
         }
         break;
@@ -15055,7 +15056,7 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
     case kPutAway: {
         uint32_t tool = -1;
         if (((CreatureBase_s00c1_4350*)self)->WaitForAnimEventOrEnd(0x7d7502fc, &tool, 0, state->mAnimation, 1)) {
-            ((::cSPCreatureCitizen_s00c2_5a50*)self)->FUN_00c26310((void*)tool);
+            ((::cSPCreatureCitizen_s00c2_5a50*)self)->SetCurrentToolEffectFromSpecializedTool((void*)tool);
             state->mStep = kDone;
             return true;
         }
@@ -16123,11 +16124,11 @@ char __cdecl FUN_00db5e80(void* pAnimal, void* pTribe)
     u32 message = 0xab6fe2a9;
     bool domesticated = false;
 
-    HerdView_s00db_5e80* herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->FUN_00c8fee0();
+    HerdView_s00db_5e80* herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->GetDomesticatedAnimalsHerd();
     AnimalView_s00db_5e80* animal = (AnimalView_s00db_5e80*)pAnimal;
     if (!herd) {
         ((ObjV*)tribe)->FUN_00c8fef0();
-        herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->FUN_00c8fee0();
+        herd = (HerdView_s00db_5e80*)((ObjV_s00c8_fee0*)tribe)->GetDomesticatedAnimalsHerd();
     }
     if (herd && (HerdView_s00db_5e80*)((COps_s00c0_4590*)animal)->FUN_00c04590() != herd) {
         u32 count = 0;
@@ -16519,7 +16520,7 @@ void cGroupMovement_s00db_6e60::FUN_00db6e60(bool bSkipPoint)
 }
 
 // @ 0x00db6ef0
-void cGroupMovement_s00db_6e60::FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco)
+void cGroupMovement_s00db_6e60::AddEntity(cLocomotiveObject_s00db_6e60* loco)
 {
     {
         AutoRefCount_s00db_6e60<cLocomotiveObject_s00db_6e60> holder(loco);
@@ -16661,7 +16662,7 @@ void FUN_00db7050(cSPCreatureBase_s00db_6e60* creature, uint32_t a2, int32_t a3,
 void FUN_00db7b60(Player* self, int a2, int a3, int a4, int a5, Message* msg)
 {
   if (!self->flagB5E)
-    ((cSPCreatureCitizen_s00c2_5a50*)self)->FUN_00c26310((void*)-1);
+    ((cSPCreatureCitizen_s00c2_5a50*)self)->SetCurrentToolEffectFromSpecializedTool((void*)-1);
   self->FUN_00c14750(0);
   self->e8c = -1;
   self->e90 = -1;
@@ -16709,7 +16710,7 @@ void FUN_00db7b60(Player* self, int a2, int a3, int a4, int a5, Message* msg)
 }
 
 // @ 0x00db7d60
-__declspec(noinline) Vec3_s00db7d60* IdleBlock_s00db7d60::FUN_00db7d60(Vec3_s00db7d60* out, const Vec3_s00db7d60* in)
+__declspec(noinline) Vec3_s00db7d60* IdleBlock_s00db7d60::ChooseDestinationPoint(Vec3_s00db7d60* out, const Vec3_s00db7d60* in)
 {
     PlanetModel_s00db7d60* pm;
     float radius;
@@ -17051,7 +17052,7 @@ void IdleBlock::EnterWalk()
     }
 
     Vec3 buf;
-    ((cSPCreatureBase_s00c1_bad0*)mpTribeMember)->MoveToPointAtSpeed((void*)2, (::Vec3f*)((IdleBlock_s00db7d60*)this)->FUN_00db7d60((Vec3_s00db7d60*)&buf, (const Vec3_s00db7d60*)pos), 1.0f, 2.0f);
+    ((cSPCreatureBase_s00c1_bad0*)mpTribeMember)->MoveToPointAtSpeed((void*)2, (::Vec3f*)((IdleBlock_s00db7d60*)this)->ChooseDestinationPoint((Vec3_s00db7d60*)&buf, (const Vec3_s00db7d60*)pos), 1.0f, 2.0f);
     mState = 2;
 }
 
@@ -17198,7 +17199,7 @@ bool FUN_00db9380(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
     case 5: {
         int nTool = -1;
         if (((::CreatureBase_s00c1_4350*)self)->WaitForAnimEventOrEnd(0x7d7502fc, (unsigned int*)&nTool, 0, st->mAnimId, 1)) {
-            ((::cSPCreatureCitizen_s00c2_5a50*)self)->FUN_00c26310((void*)nTool);
+            ((::cSPCreatureCitizen_s00c2_5a50*)self)->SetCurrentToolEffectFromSpecializedTool((void*)nTool);
             ++st->mStep;
         }
         break;
@@ -18458,6 +18459,426 @@ bool TRIBE_ATTACK_BUILDINGS_Tick(nTribeAttack::cAttacker* creature, int, int, in
     return true;
 }
 
+// ---- a tribe member gathering food, with the views above
+#include "SPGonzago/TribeGatherCallees.h"
+namespace nTribeGather {
+#define AV1(n) virtual void s##n();
+#define AV4(n) virtual void s##n##a(); virtual void s##n##b(); virtual void s##n##c(); virtual void s##n##d();
+struct cSpatial {
+    AV4(0) AV4(4) AV1(8) AV1(9) AV1(10)
+    virtual const cSPVector3& GetPosition();                 // +0x2c
+    AV4(12) AV4(16) AV1(20) AV1(21)
+    virtual bool GetIsPlayerOwned();                         // +0x58
+    virtual cSPVector3 GetFacing();                          // +0x5c
+    AV4(24) AV1(28)
+    virtual float GetRadius();                               // +0x74
+    AV4(30) AV4(34) AV4(38) AV4(42) AV4(46) AV4(50) AV4(54) AV1(58)
+    virtual void StopMoving();                               // +0xec
+    __forceinline bool IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }
+    __forceinline cSpatial& AsSpatial() { return *this; }
+    __forceinline float GetSearchRadius() { return ((::cLocomotive_s0104_c040*)this)->GetExtra(); }
+};
+struct cInteractor { virtual int AddRef(); virtual int Release(); };
+template <class T> struct cRef {         // EA::AutoRefCount<T>
+    T* mpObject;
+    __forceinline T* get() const { return mpObject; }
+    __forceinline T* operator->() const { return mpObject; }
+    __forceinline operator T*() const { return mpObject; }
+    __forceinline void Reset()
+    {
+        T* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+    // The assignment the game did not inline.
+    __forceinline void Assign(void* object) { ((RefCountWinText*)this)->operator=((EA::UTFWinControls::IWinText*)object); }
+};
+struct cGameObject {
+    virtual int AddRef();
+    virtual int Release();
+    AV4(2) AV4(6) AV1(10)
+    virtual bool IsDestroyed();                              // +0x2c
+};
+template <int kSize> struct cGameObjectPart : cGameObject { char pad004[kSize - 0x4]; };
+struct cAnimal : cGameObjectPart<0xc0>, cSpatial {
+    char     pad0c4[0x135 - 0xc4];
+    bool     mbInWorld;                                      // +0x135
+    char     pad136[0xb50 - 0x136];
+    cRef<cInteractor> mpWhoIsInteractingWithMe;              // +0xb50
+    char     padb54[0xb84 - 0xb54];
+    float    mFoodValue;                                     // +0xb84
+    __forceinline float GetFoodValue() { return ((::cSPCreatureBase_s00c0_bb10*)this)->SomeValue(); }
+    __forceinline void SetFoodValue(float food) { ((SP::cSPCreatureBase*)this)->SetFoodValue(food); }
+};
+struct cEggHerd { virtual int AddRef(); virtual int Release(); char pad04[0x94]; uint32_t mSpecies[3]; };    // SP::cHerd
+struct cNestEgg : cGameObjectPart<0x34>, cSpatial {
+    char     pad038[0x1e8 - 0x38];
+    int      mState;                                         // +0x1e8, SP::cEgg::EggState
+    char     pad1ec[0x1f4 - 0x1ec];
+    cRef<cEggHerd> mpHerd;                                   // +0x1f4
+    char     pad1f8[0x21c - 0x1f8];
+    cRef<cInteractor> mpWhoIsInteractingWithMe;              // +0x21c
+    __forceinline bool IsWhole() const { return mState == SP::cEgg_s00c6_a550::kWell || mState == SP::cEgg_s00c6_a550::kLaid; }
+};
+struct cBundleHead { virtual int AddRef(); char pad004[0x34 - 0x4]; };
+struct cFoodBundle : cBundleHead, cSpatial {
+    char     pad038[0x12c - 0x38];
+    int      mKind;                                          // +0x12c, eFood
+    char     pad130[4];
+    float    mAmount;                                        // +0x134
+    __forceinline float GetAmount() const { return mAmount; }
+    __forceinline int GetKind() const { return mKind; }
+};
+struct cCarrier {                        // SP::cGameBundleContainer
+    AV4(0) AV4(4) AV4(8) AV1(12) AV1(13)
+    virtual float GetCapacity(int kind);                     // +0x38
+    virtual float GetTotalCapacity();                        // +0x3c
+    __forceinline cCarrier& AsCarrier() { return *this; }
+    __forceinline cFoodBundle* GetBundle() { return (cFoodBundle*)((const SP::cGameBundleContainer_s00cee330*)this)->GetBundle(); }
+};
+struct cFirePit { char pad00[0x34]; cSpatial mSpatial; };
+struct cIdentity {
+    void*    mpVTable;
+    uint32_t mPoliticalID;
+    __forceinline const cIdentity& AsIdentity() const { return *this; }
+};
+struct cTribeHead {
+    char      pad000[0x20c];
+    char      mFoodPile[0x230 - 0x20c];                      // +0x20c, SP::cGameBundleContainer
+};
+struct cHomeTribe : cTribeHead, cIdentity {
+    char      pad238[0x260 - 0x238];
+    cFirePit* mpFirePit;                                     // +0x260
+};
+struct cCarrierPart : cCarrier { char pad038[0xc0 - 0x38]; };
+struct cGatherer : cGameObjectPart<0x34>, cCarrierPart, cSpatial {
+    char     pad0c4[0xfc8 - 0xc4];
+    int      mHand;                                          // +0xfc8, the limb that holds things
+    __forceinline cHomeTribe* GetTribe() { return (cHomeTribe*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }
+    __forceinline bool Fail() { return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)this, 0x1b); }
+    __forceinline bool AnimationFinished(int id) { return ((bool (__thiscall*)(void*, int))(void (*)())::FUN_00c123f0)(this, id); }
+    __forceinline void InterruptAnimation(uint32_t id, cSpatial* target, int slot) { ((int (__thiscall*)(void*, uint32_t, void*, int, int))::FUN_00c149c0)(this, id, target, -1, slot); }
+    __forceinline void PlayAnimation(uint32_t id, cSpatial* target, int slot) { ((int (__thiscall*)(void*, uint32_t, void*, int, int))::FUN_00c14940)(this, id, target, -1, slot); }
+    __forceinline bool WaitForAnimation(uint32_t* event) { return ((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(0xbfa50b5a, event, -1, 0, 1) != 0; }
+};
+enum eState {
+    kStart = 0, kWalk = 1, kReachAnimal = 2, kTakeMeat = 3, kReachEgg = 4, kTakeEgg = 5, kPickUp = 6, kPickedUp = 7,
+    kWalkHome = 8, kGoHome = 9, kDropOff = 10, kFindAnimal = 11
+};
+enum eFood { kMeat = 2, kEggs = 4 };
+struct cGatherState {
+    int            mState;                                   // +0x00
+    float          mWait;                                    // +0x04
+    float          mEggFood;                                 // +0x08, food in the egg; 0 when gathering meat
+    cRef<cAnimal>  mpAnimal;                                 // +0x0c
+    cRef<cNestEgg> mpEgg;                                    // +0x10
+    cSPVector3     mSearchPosition;                          // +0x14
+    int            mSpot;                                    // +0x20, the place beside the food pile
+    __forceinline cSpatial* GetAnimalSpatial() { return mpAnimal ? &mpAnimal->AsSpatial() : 0; }
+    __forceinline void ReleaseAnimal(cGatherer* self)
+    {
+        if (mpAnimal && mpAnimal->mpWhoIsInteractingWithMe.get() == (cInteractor*)self)
+            mpAnimal->mpWhoIsInteractingWithMe.Reset();
+    }
+};
+// eastl::fixed_vector<EA::AutoRefCount<T>, 8>
+struct cFoundList {
+    void**   mpBegin;
+    void**   mpEnd;
+    void**   mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mCount;
+    void*    mElements[8];
+    __forceinline cFoundList() { mCount = 0; mpBegin = mElements; mpEnd = mElements; mpCapacity = mElements + 8; }
+    __forceinline ~cFoundList() { ((::ObjVec_s00ad_92d0*)this)->Destroy(); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline void* operator[](uint32_t i) const { return mpBegin[i]; }
+};
+struct cGameView {
+    AV4(0) AV4(4) AV4(8) AV4(12) AV1(16) AV1(17)
+    virtual bool FindObjects(const cSPVector3& center, float radius, cFoundList* found, int a, void* filter, int b);   // +0x48
+};
+static __forceinline bool IsZero(const cSPVector3& v)
+{
+    return ((const EggVector&)v == *(const EggVector*)g_169f3b8) != 0;
+}
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline float SumOfRadii(cSpatial& a, cSpatial& b) { const float radius = a.GetRadius(); return b.GetRadius() + radius; }
+static __forceinline cSPVector3 VectorTo(cSpatial& from, cSpatial& to)
+{
+    const cSPVector3& start = from.GetPosition();
+    const cSPVector3& end = to.GetPosition();
+    return nTribeAttack::Offset(end, start);
+}
+static __forceinline void GetDirectionTo(cSPVector3& direction, cSpatial& from, cSpatial& to)
+{
+    const cSPVector3 offset = VectorTo(from, to);
+    SP::normalized_safe((rwVec3*)&direction, (const rwVec3*)&offset);
+}
+static __forceinline float SquaredBetween(const cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    float sum = z * z;
+    sum += y * y;
+    sum += x * x;
+    return sum;
+}
+#undef AV1
+#undef AV4
+}
+
+// @ 0x00dbd4d0
+// A tribe member gathers food: walks to a dead animal or a nest's egg, takes a load, and brings it to the tribe's food pile.
+// Someone else at the food: it waits a second or picks another animal. After meat it looks for the next dead animal near
+// the first one; an egg is a single trip. (Name descriptive.)
+bool TRIBE_GATHER_FOOD_Tick(nTribeGather::cGatherer* self, int, int, int, int, nTribeGather::cGatherState* state, int, float dt)
+{
+    using namespace nTribeGather;
+    cHomeTribe* const tribe = self->GetTribe();
+    if (state->mpEgg && state->mpEgg->IsDestroyed())
+        return self->Fail();
+    if (state->mpAnimal && (state->mpAnimal->IsDestroyed() || !state->mpAnimal->mbInWorld)) {
+        if (state->mpAnimal->mpWhoIsInteractingWithMe.get() == (cInteractor*)self)
+            state->mpAnimal->mpWhoIsInteractingWithMe.Reset();
+        state->mpAnimal.Reset();
+        state->mState = kFindAnimal;
+    }
+
+    switch (state->mState) {
+    case kStart: {
+        const float margin = self->GetRadius() * 2.0f;
+        const cSPVector3& position = state->mpAnimal ? state->mpAnimal->GetPosition() : state->mpEgg->GetPosition();
+        const float radius = state->mpAnimal ? state->mpAnimal->GetRadius() : state->mpEgg->GetRadius();
+        const float reach = self->GetRadius() + radius + margin;
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)3, (::Vec3f*)&position, reach, reach + k157206c);
+        state->mState = kWalk;
+        return true;
+    }
+
+    case kWalk: {
+        if (!((SP::cSPCreatureCitizen*)self)->ApplyToolOrder(0x6000e, true) || !self->IsNearGoal())
+            break;
+        cFoodBundle* const carried = self->GetBundle();
+        if (carried && carried->GetAmount() == self->GetCapacity(carried->GetKind())) {
+            self->StopMoving();
+            state->mState = kGoHome;
+            return true;
+        }
+        state->mWait -= dt;
+        if (state->mWait > 0.0f)
+            break;
+        const float extra = k1572070;
+        cSPVector3 direction;
+        if (state->mpAnimal) {
+            if (!(state->mpAnimal->mFoodValue > 0.0f) || (state->mpAnimal->mpWhoIsInteractingWithMe && state->mpAnimal->mpWhoIsInteractingWithMe.get() != (cInteractor*)self)) {
+                state->mState = kFindAnimal;
+                return true;
+            }
+            state->mpAnimal->mpWhoIsInteractingWithMe.Assign(self);
+            const float range = SumOfRadii(self->AsSpatial(), state->mpAnimal->AsSpatial()) + extra;
+            GetDirectionTo(direction, self->AsSpatial(), state->mpAnimal->AsSpatial());
+            if (IsZero(direction))
+                direction = self->GetFacing();
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)3, (::Vec3f*)&state->mpAnimal->GetPosition(), (::Vec3f*)&direction, range, range);
+            state->mState = kReachAnimal;
+            return true;
+        }
+        if (state->mpEgg->IsDestroyed() || !state->mpEgg->IsWhole())
+            return self->Fail();
+        if (state->mpEgg->mpWhoIsInteractingWithMe && state->mpEgg->mpWhoIsInteractingWithMe.get() != (cInteractor*)self) {
+            state->mState = kFindAnimal;
+            return true;
+        }
+        state->mpEgg->mpWhoIsInteractingWithMe.Assign(self);
+        const float range = SumOfRadii(self->AsSpatial(), state->mpEgg->AsSpatial()) + extra;
+        GetDirectionTo(direction, self->AsSpatial(), state->mpEgg->AsSpatial());
+        if (IsZero(direction))
+            direction = self->GetFacing();
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)3, (::Vec3f*)&state->mpEgg->GetPosition(), (::Vec3f*)&direction, range, range);
+        state->mState = kReachEgg;
+        return true;
+    }
+
+    case kReachAnimal:
+        if (!self->IsNearGoal())
+            break;
+        self->InterruptAnimation(0x2c39201, state->GetAnimalSpatial(), -1);
+        state->mState = kTakeMeat;
+        return true;
+
+    case kTakeMeat:
+        if (!self->AnimationFinished(0x2c39201))
+            break;
+        self->PlayAnimation(0x2796b30, state->GetAnimalSpatial(), self->mHand);
+        state->mState = kPickUp;
+        break;
+
+    case kReachEgg:
+        if (!self->IsNearGoal())
+            break;
+        if (!state->mpEgg->IsWhole())
+            return self->Fail();
+        ((::CreatureBase*)self)->InterruptAnimationWithTarget(0x2c3920d, (void*)&state->mpEgg->GetPosition(), -1);
+        state->mState = kTakeEgg;
+        return true;
+
+    case kTakeEgg:
+        if (!self->AnimationFinished(0))
+            break;
+        ((::CreatureBase_s00c1_4350*)self)->PlayAnimationWithTarget(0x2796b30, (void*)&state->mpEgg->GetPosition(), self->mHand);
+        ((SP::cEgg_s00c6_a550*)state->mpEgg.get())->SetState(SP::cEgg_s00c6_a550::kBroken);
+        if (self->GetIsPlayerOwned()) {                      // the eggs' species turns against the player
+            cEggHerd* const nest = state->mpEgg->mpHerd;
+            if (nest && nest != ((::ObjV_s00c8_fee0*)((SP::cSPCreatureCitizen*)self)->GetTribe())->GetDomesticatedAnimalsHerd())
+                ((::CModeObj*)SP::SpeciesRelationshipManager())->Method(7, (uint)state->mpEgg->mpHerd->mSpecies, 0);
+        }
+        state->mState = kPickUp;
+        return true;
+
+    case kPickUp: {
+        uint32_t event;
+        if (!self->WaitForAnimation(&event))
+            break;
+        const int kind = state->mpEgg ? kEggs : kMeat;
+        float amount = state->mpEgg ? state->mEggFood : state->mpAnimal->GetFoodValue();
+        amount = Smaller(amount, self->GetCapacity(kind));
+        cFoodBundle* const carried = self->GetBundle();
+        if (carried) {
+            const float load = carried->mAmount;
+            amount = Smaller(self->GetTotalCapacity() - load, amount);
+        }
+        if (amount > 0.0f)
+            ((COrder*)SP::BundleManager())->FUN_00ac7ab0(amount, (COrder*)&self->AsCarrier(), kind);
+        cAnimal* const animal = state->mpAnimal;
+        if (animal)
+            animal->SetFoodValue(animal->GetFoodValue() - amount);
+        state->mState = kPickedUp;
+        return true;
+    }
+
+    case kPickedUp:
+        if (!self->AnimationFinished(0))
+            break;
+        if (state->mpAnimal) {
+            state->mpAnimal->mpWhoIsInteractingWithMe.Reset();
+            state->mpAnimal.Reset();
+        } else if (state->mpEgg) {
+            state->mpEgg->mpWhoIsInteractingWithMe.Reset();
+            state->mpEgg.Reset();
+        } else {
+            return false;
+        }
+        ((::cSPCreatureBase*)self)->FUN_00c22ae0();          // eats some of the load when hungry
+        if (!self->GetBundle()) {
+            state->mState = kFindAnimal;
+            return true;
+        }
+        self->StopMoving();
+        state->mState = kGoHome;
+        return true;
+
+    case kGoHome:
+        state->mSpot = FUN_00dba630((Citizen_s00dba630*)self, 13);
+        if (state->mSpot == -1)
+            break;
+        state->mState = kWalkHome;
+        return true;
+
+    case kWalkHome: {
+        if (!self->IsNearGoal())
+            break;
+        cFoodBundle* const carried = self->GetBundle();
+        if (!carried)
+            return self->Fail();
+        int hand = self->mHand;
+        int* const slot = (int*)((::Simulator_cCreatureBase*)self)->FindSlotByCombatant((int)(cSpatial*)carried, 0);
+        if (slot)
+            hand = *slot;
+        self->InterruptAnimation(0x4ffb325, tribe->mpFirePit ? &tribe->mpFirePit->mSpatial : 0, hand);
+        state->mState = kDropOff;
+        return true;
+    }
+
+    case kDropOff: {
+        uint32_t event;
+        if (!self->WaitForAnimation(&event))
+            break;
+        cFoodBundle* const carried = self->GetBundle();
+        if (carried) {
+            if (self->GetIsPlayerOwned()) {
+                uint32_t effect = 0;
+                switch (carried->mKind) {
+                case kMeat: effect = 0x2f9d3836; break;
+                case kEggs: effect = 0xabce4576; break;
+                }
+                if (effect) {
+                    const float amount = carried->mAmount;
+                    const u32 id = ((cHomeTribe*)((SP::cSPCreatureCitizen*)self)->GetTribe())->AsIdentity().mPoliticalID;
+                    ((void (__cdecl*)(u32, const void*, const void*, const void*, u32, u32, u32))FUN_00e398e0)(
+                        effect, (const char*)((::S_00c8e820*)((SP::cSPCreatureCitizen*)self)->GetTribe())->get(0) + 0x504, &SpeciesKey_s00db_5e80(), &SpeciesKey_s00db_5e80(),
+                        id, 0, (u32)amount);
+                }
+            }
+            ((::cTribe_s00c9_47d0*)((SP::cSPCreatureCitizen*)self)->GetTribe())->SquirtFishingSplash(carried->mAmount);
+            cHomeTribe* const home = self->GetTribe();
+            ((COrder*)SP::BundleManager())->FUN_00ac7eb0((COrder*)carried, home ? (COrder*)home->mFoodPile : 0);
+        }
+        ((SP::cTribe_s00c9_82a0*)tribe)->FindSpot(13, state->mSpot);
+        state->mState = kFindAnimal;
+        return true;
+    }
+
+    case kFindAnimal: {
+        if (state->mEggFood > 0.0f)
+            return self->Fail();
+        state->ReleaseAnimal(self);
+        state->mpAnimal.Reset();
+
+        cAnimal* second = 0;
+        cAnimal* best = 0;
+        cFoundList found;
+        cSpatial* const locomotion = &self->AsSpatial();
+        const float searchRadius = locomotion->GetSearchRadius();
+        if (((cGameView*)SP::GameViewManager())->FindObjects(state->mSearchPosition, searchRadius, &found, 0, (void*)&FUN_00dac5d0, 0)) {
+            float nearest = 3.402823466e+38f;
+            for (uint32_t i = 0, count = found.size(); i < count; ++i) {
+                cAnimal* const animal = (cAnimal*)FUN_00b4d960((VObj*)found[i]);
+                const float distance = SquaredBetween(state->mSearchPosition, animal->GetPosition());
+                if (nearest > distance) {
+                    nearest = distance;
+                    second = best;
+                    if (!animal->mpWhoIsInteractingWithMe)
+                        best = animal;
+                    else if (!best)
+                        second = animal;
+                }
+            }
+        }
+        if (!best)
+            best = second;
+        if (best) {
+            state->ReleaseAnimal(self);
+            state->mpAnimal.Assign(best);
+            state->mWait = best->mpWhoIsInteractingWithMe ? k1485720 : 0.0f;
+            state->mState = kStart;
+            FUN_00da8370((Creature*)self, 0x1b, best);
+            return true;
+        }
+        if (self->GetBundle()) {
+            locomotion->StopMoving();
+            state->mState = kGoHome;
+            break;
+        }
+        return self->Fail();
+    }
+    }
+    return true;
+}
+
 struct R_s00dbe140 {
     static void __cdecl FUN_00da82a0(...);
     static void __cdecl FUN_00db99a0(...);
@@ -18764,7 +19185,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                 gm->mb23c = 0;
             }
             MoveState* const movement = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(handle);
-            movement->FUN_00db6ef0(self ? &self->mLoco : 0);
+            movement->AddEntity(self ? &self->mLoco : 0);
             resOut = res;
         } else {
             MoveBlock blk;
@@ -18797,7 +19218,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             resOut = res;
             ((::cVarListEditor*)self->mpAnimMgr)->SetSelection((::SelItem*)st, (int)self, (int)resOut, (void*)&MatchesMoveOrder);
             MoveState* const movement = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(st->mMoveHandle);
-            movement->FUN_00db6ef0(self ? &self->mLoco : 0);
+            movement->AddEntity(self ? &self->mLoco : 0);
         }
 
         self->FUN_00c14750(1);
@@ -19262,7 +19683,7 @@ bool EquipToolTick(nTribeAttack::cAttacker* c, int, int, int, int, EquipToolStat
             unsigned event = -1;
             if (((CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0x7d7502fc, &event, -1, 0, 1)) {
                 ((cCreatureCitizen_s00c2_78e0*)c)->SetSpecializedTool(tool->GetToolType());
-                ((cSPCreatureCitizen_s00c2_5a50*)c)->FUN_00c26310((void*)event);
+                ((cSPCreatureCitizen_s00c2_5a50*)c)->SetCurrentToolEffectFromSpecializedTool((void*)event);
                 unsigned effect;
                 switch (tool->GetToolType()) {
                 case 8: effect = 0xcad01625; break;

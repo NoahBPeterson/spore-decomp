@@ -1,21 +1,14 @@
 // src/game/SPTerrain/TerrainHeightSampler.cpp -- the terrain sphere's push-out test against the height map.
-// Apart from SPTerrainMap.cpp because that file defines cTerrainMap<uint16_t>::GetFloat, which the original's object
-// did not: with the body in sight the compiler reuses the stack slots of the cube-map coordinate.
+// No body of cTerrainMap<uint16_t>::GetFloat may be in sight here: with it the compiler reuses the stack slots of the
+// cube-map coordinate, which the original did not.
 #include "game/types.h"
 #include <math.h>
-#include "SP/cCubeMapCoord.h"
 #include "cSPVector3.h"
 #include "sse_helpers.h"
 #include "SPTerrain/TerrainHeightSampler.h"
+#include "SPTerrain/cTerrainMap.h"
 
 typedef rw::math::fpu::Vector3Template<float, 0> SampleVector;
-
-namespace SP {
-template <class T> class cTerrainMap {
-public:
-    float GetFloat(const cCubeMapCoord* uv);   // 0x00f8d620
-};
-}
 
 static __forceinline void DirToCube(SP::cCubeMapCoord& r, const SampleVector& v)
 {

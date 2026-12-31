@@ -128,7 +128,10 @@ public:
 
 // @ 0x0055A550
 uint32_t cCityMusicSummarizer::GetParamId(uint32_t index) {
-    static const uint32_t s_table[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    static const uint32_t s_table[8] = {
+        0x2399be55u, 0x2b978c46u, 0x24682294u, 0x476a98c7u,
+        0x438f6347u, 0x3d97a8e4u, 0x04f684a4u, 0x366a930du
+    };
     if (index < 8)
         return s_table[index];
     return 0xffffffff;
@@ -136,7 +139,10 @@ uint32_t cCityMusicSummarizer::GetParamId(uint32_t index) {
 
 // @ 0x0055A9D0
 uint32_t cCityMusicSummarizer::GetParamType(uint32_t index) {
-    static const uint32_t s_table[6] = { 0, 0, 0, 0, 0, 0 };
+    static const uint32_t s_table[6] = {
+        0x2399be55u, 0x2b978c46u, 0x24682294u, 0x476a98c7u,
+        0x438f6347u, 0x3d97a8e4u
+    };
     if (index < 6)
         return s_table[index];
     return 0xffffffff;

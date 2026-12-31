@@ -34,7 +34,8 @@ extern unsigned int* gAnimObjectFreeList;       // 0x0166c064
 struct cSPVector3;
 struct cSPQuaternion;
 namespace checkerlib { class vector_4; vector_4 __cdecl Normalize(const vector_4&, float*); }
-namespace port_0099cba0 { struct Quaternion; Quaternion __cdecl QuatAccumulate(const Quaternion&, const Quaternion&); }
+namespace checkerlib { class vector_4; }
+namespace port_0099cba0 { checkerlib::vector_4 __cdecl QuatAccumulate(const checkerlib::vector_4&, const checkerlib::vector_4&); }
 namespace e110 {
 struct CreatureInstance;
 struct AnimSet;
@@ -2631,7 +2632,7 @@ struct CreatureAnim {
   void RefreshDirty(float);             // 0x009b8f40 thiscall
 };
 extern int g_15509f0, g_015509dc;
-extern void __cdecl FUN_009be260(CreatureAnim*);
+extern void __cdecl FUN_009be260(nSPCreatureAnim::creature_instance_data*);
 extern float* __cdecl QuaternionVectorTransform(float* out, const float* q, const float* v);
 extern "C" void __cdecl FUN_009f9b40(CreatureAnim*);
 
@@ -2669,7 +2670,7 @@ void FUN_009a9c00(CreatureAnim* c, AnimState* a, float t) {
   float speed = a->desc->tint.y;
   FUN_009a1d90((int)a, t, 1, 0);
   const uint32_t flags = a->info->flags;
-  if ((flags & 1) && (flags & 2)) FUN_009be260(c);
+  if ((flags & 1) && (flags & 2)) FUN_009be260((nSPCreatureAnim::creature_instance_data*)c);
   nSPCreatureAnim::ResetBodies((nSPCreatureAnim::creature_instance_data*)c);
   nSPCreatureAnim::FUN_009b3bc0((int)c);
   H::Clear(&a->blockA);

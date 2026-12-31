@@ -4815,7 +4815,7 @@ namespace TE {
 void ListHead::PushFront(const void* arg)
 {
     ListNode* node = (ListNode*)::operator new[](0x1f0, "Simulator", 0, 0,
-                                             "eastl/allocator.h", 0xd1);
+                                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     struct NodePayload { char pad[8]; TilePayload mPayload; };
     if (&node->mPayload != 0)
         ((TilePayload*)&node->mPayload)->Construct(arg);
@@ -4829,16 +4829,19 @@ void ListHead::PushFront(const void* arg)
 
 // @ 0x00f6bd70
 namespace TE {
+inline bool HasArea(const EA::RectT<float>& r) { return r.mLeft != r.mRight && r.mTop != r.mBottom; }
 inline const uint16_t& SmallerOf(const uint16_t& a, const uint16_t& b) { return b < a ? b : a; }
 inline const uint16_t& LargerOf(const uint16_t& a, const uint16_t& b) { return a < b ? b : a; }
 bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
 {
     cTerrainSphere* const sphere = mpSphere;
-    if (sphere == 0 || (void*)g_gateList.mpNext != (void*)&g_gateList)
+    if (sphere == 0)
+        return false;
+    if ((void*)g_gateList.mpNext != (void*)&g_gateList)
         return false;
 
     bool dirty = false;
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 6; ++i)
         if (mDirty[i].mLeft != mDirty[i].mRight && mDirty[i].mTop != mDirty[i].mBottom) {
             EA::RectT<float>& r = mDirty[i];
             if (RectWidth(r) < 0.001953125f || RectHeight(r) < 0.001953125f)
@@ -4846,10 +4849,8 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
             else
                 dirty = true;
         }
-    }
-    if (!dirty) {
+    if (!dirty)
         return true;
-    }
     sphere->Relevel(*(void**)&elapsed, 0);
 
     rw::graphics::Raster* const raster = mHeightRaster[0];
@@ -4860,30 +4861,24 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
     bool anyUpdated = false;
 
     for (int face = 0; face < 6; ++face) {
-        if (mDirty[face].mLeft != mDirty[face].mRight && mDirty[face].mTop != mDirty[face].mBottom) {
+        if (HasArea(mDirty[face])) {
             EA::RectT<float>& r = mDirty[face];
             uint16_t mn;
             uint16_t mx;
-            const float h = RectHeight(r);
-            const float w = RectWidth(r);
+            const float h = mDirty[face].mBottom - mDirty[face].mTop;
+            const float w = mDirty[face].mRight - mDirty[face].mLeft;
             static float sFullFraction = kMinTileFraction;
             if (w < sFullFraction && h < sFullFraction) {
                 // small dirty area: read it back in 64x64 tiles
-                const int row1 = SseTruncToInt(mDirty[face].mBottom * height);
-                const int col1 = SseTruncToInt(mDirty[face].mRight * width);
-                const int row0 = SseTruncToInt(mDirty[face].mTop * height);
-                const int col0 = SseTruncToInt(mDirty[face].mLeft * width);
+                const uint32_t row1 = SseTruncToInt(mDirty[face].mBottom * height);
+                const uint32_t col1 = SseTruncToInt(mDirty[face].mRight * width);
+                const uint32_t row0 = SseTruncToInt(mDirty[face].mTop * height);
+                const uint32_t col0 = SseTruncToInt(mDirty[face].mLeft * width);
                 const int nrows = ((uint32_t)(row1 - row0 - 1) >> 6) + 1;
                 const int ncols = ((uint32_t)(col1 - col0 - 1) >> 6) + 1;
                 for (int rb = 0; rb < nrows; ++rb) {
                     for (int cb = 0; cb < ncols; ++cb) {
-                        const int x = col0 + cb * 0x40;
-                        const int y = row0 + rb * 0x40;
-                        int tile[4];
-                        tile[0] = x;
-                        tile[1] = y;
-                        tile[2] = x + 0x40;
-                        tile[3] = y + 0x40;
+                        const int tile[4] = { col0 + cb * 0x40, row0 + rb * 0x40, col0 + cb * 0x40 + 0x40, row0 + rb * 0x40 + 0x40 };
                         if (!ReadTile(face, tile, *(void**)&elapsed))
                             return false;
                     }
@@ -4927,8 +4922,12 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
         }
     }
 
-    for (int i = 0; i < 6; ++i)
-        ClearRect(mDirty[i]);
+    ClearRect(mDirty[0]);
+    ClearRect(mDirty[1]);
+    ClearRect(mDirty[2]);
+    ClearRect(mDirty[3]);
+    ClearRect(mDirty[4]);
+    ClearRect(mDirty[5]);
 
     if (anyUpdated) {
         uint16_t lo = 0xffff;
@@ -5180,6 +5179,11 @@ void cTerrainEditor_s00f4_baa0::ApplyGlobalBrush(SP::cBrushTextureInfo* texInfo,
     }
 }
 
+struct FacePolys : RibbonPolyVector {
+    FacePolys() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~FacePolys() { mAllocator.deallocate(mpBegin, 0); }
+};
+
 // @ 0x00f6e120
 void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int numPolys, const SP::cRibbonBrushPoly* polys, int extra)
 {
@@ -5187,12 +5191,7 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
     target->mHeight = 0x200;
     target->mDepth = 0x200;
 
-    RibbonPolyVector faces[6];
-    for (int i = 0; i < 6; i++) {
-        faces[i].mpBegin = 0;
-        faces[i].mpEnd = 0;
-        faces[i].mpCapacity = 0;
-    }
+    FacePolys faces[6];
     AABox bounds[6];
     memset(bounds, 0, sizeof(bounds));
 
@@ -5201,15 +5200,13 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
     for (int p = 0; p < numPolys; p++) {
         for (int face = 0; face < 6; face++) {
             const SP::cRibbonBrushPoly& poly = polys[p];
-            int numVerts = poly.mNumVertices;
-            for (int k = 0; k < numVerts; k++)
+            int numVerts;
+            int count = poly.mNumVertices;
+            for (int k = 0; k < count; ++k)
                 verts[k] = poly.mVertices[k];
-            int plane;
-            for (plane = 0; plane < 4; plane++) {
-                if (numVerts == 0)
-                    break;
+            numVerts = count;
+            for (int plane = 0; plane < 4 && numVerts != 0; plane++)
                 TerraSmooth((float *)verts, &numVerts, (float *)&gCubeFaceClipPlanes[face][plane]);
-            }
             if (numVerts == 0)
                 continue;
 
@@ -5220,14 +5217,12 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             signs[0] = sign;
             signs[1] = 1.0f;
             signs[2] = sign;
-            float s0 = signs[axes[0]];
-            float s1 = signs[axes[1]];
-            float s2 = signs[axes[2]];
+            const cSPVector3 scale(signs[axes[0]], signs[axes[1]], signs[axes[2]]);
             float tmp[3];
             for (int v = 0; v < numVerts; v++) {
-                tmp[axes[0]] = verts[v].mPosition.x * s0;
-                tmp[axes[1]] = s1 * verts[v].mPosition.y;
-                tmp[axes[2]] = verts[v].mPosition.z * s2;
+                tmp[axes[0]] = scale.x * verts[v].mPosition.x;
+                tmp[axes[1]] = scale.y * verts[v].mPosition.y;
+                tmp[axes[2]] = scale.z * verts[v].mPosition.z;
                 float inv = 1.0f / tmp[2];
                 const cSPVector3 at((tmp[0] * inv + 1.0f) * 0.5f, (tmp[1] * inv + 1.0f) * 0.5f, 0.0f);
                 bounds[face].Extend(at);
@@ -5239,24 +5234,25 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             // faces[face].push_back(out), with the poly copied inline, vertex by vertex, as retail does here
             // (cRibbonBrushPoly's copy constructor copies the vertices through VectorCopyCtorIterator, as
             // DoInsertValue 0x00f4c180 does)
-            RibbonPolyVector& polysOnFace = faces[face];
+            FacePolys& polysOnFace = faces[face];
             if (polysOnFace.mpEnd < polysOnFace.mpCapacity) {
                 SP::cRibbonBrushPoly* p = polysOnFace.mpEnd++;
-                if (p != 0) {   // the null test of placement new
-                    const int count = out.mNumVertices;
-                    SP::cBrushVertex* const to = p->mVertices;
-                    const SP::cBrushVertex* const from = out.mVertices;
+                if (p != 0) {
+                    const SP::cRibbonBrushPoly& value = out;
+                    p->mNumVertices = value.mNumVertices;
                     for (int i = 0; i < 16; i++) {
-                        SP::cBrushVertex& d = to[i];
-                        d.mPosition.x = from[i].mPosition.x;
-                        d.mPosition.y = from[i].mPosition.y;
-                        d.mPosition.z = from[i].mPosition.z;
-                        d.mUV.x = from[i].mUV.x;
-                        d.mUV.y = from[i].mUV.y;
-                        d.mIntensity = from[i].mIntensity;
-                        d.mSize = from[i].mSize;
+                        SP::cBrushVertex& d = p->mVertices[i];
+                        rw::math::fpu::Vector3Template<float, 0>& position = d.mPosition;
+                        position.x = value.mVertices[i].mPosition.x;
+                        position.y = value.mVertices[i].mPosition.y;
+                        position.z = value.mVertices[i].mPosition.z;
+                        rw::math::fpu::Vector2Template<float, 0>& uv = d.mUV;
+                        const rw::math::fpu::Vector2Template<float, 0>& fromUV = value.mVertices[i].mUV;
+                        uv.x = fromUV.x;
+                        uv.y = fromUV.y;
+                        p->mVertices[i].mIntensity = value.mVertices[i].mIntensity;
+                        d.mSize = value.mVertices[i].mSize;
                     }
-                    p->mNumVertices = count;
                 }
             } else {
                 polysOnFace.DoInsertValue(polysOnFace.mpEnd, out);
@@ -5266,18 +5262,13 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
 
     for (int face = 0; face < 6; face++) {
         if (!faces[face].empty()) {
-            const AABox& b = bounds[face];
             EA::RectT<float> r;
-            r.mLeft = b.mMin.x;
-            r.mTop = b.mMin.y;
-            r.mRight = b.mMax.x;
-            r.mBottom = b.mMax.y;
+            r.mLeft = bounds[face].mMin.x;
+            r.mTop = bounds[face].mMin.y;
+            r.mRight = bounds[face].mMax.x;
+            r.mBottom = bounds[face].mMax.y;
             RenderFace(&faces[face], face, target, arg, &r, true, extra);
         }
-    }
-    for (int i = 0; i < 6; i++) {
-        if (faces[i].mpBegin)
-            faces[i].mAllocator.deallocate(faces[i].mpBegin, 0);
     }
 }
 

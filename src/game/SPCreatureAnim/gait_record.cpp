@@ -1715,177 +1715,103 @@ i32 GaitStaticTable::ItemCount()
     return total;
 }
 
-// @ 0x009dd780
-void GaitStaticTable::WriteGaitKeysBinary(void* dstp)
+__forceinline void CopyFloats(GaitPosVal& dst, const GaitPosVal& src)
 {
-    u8*  dst = (u8*)dstp;
-    u8*  cur;
-    u32  bi;
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+}
 
-    *(i32*)(dst + 0x14) = (i32)arr.count;
-    cur = dst + 0x18 + *(i32*)(dst + 0x10) * 8;
-    bi = 0;
-    if (arr.count == 0) return;
+__forceinline void CopyFloats(GaitRotVal& dst, const GaitRotVal& src)
+{
+    dst.a = src.a;
+    dst.b = src.b;
+    dst.c = src.c;
+    dst.d = src.d;
+}
 
-    for (;;) {
-        Block* b = (Block*)((u8*)arr.v.b + bi * 0xa4);
-        u8*  tmp = cur;
-
-        bool skip = b->mHitTest == -1;
-        if (!skip) {
-
-        // header copy: 0x1c words
-        {
-            u8* s = (u8*)b;
-            *(u32*)(cur + 0x00) = *(u32*)(s + 0x00);
-            *(u32*)(cur + 0x04) = *(u32*)(s + 0x04);
-            *(u32*)(cur + 0x08) = *(u32*)(s + 0x08);
-            *(u32*)(cur + 0x0c) = *(u32*)(s + 0x38);
-            *(u32*)(cur + 0x10) = *(u32*)(s + 0x3c);
-            *(u32*)(cur + 0x14) = *(u32*)(s + 0x40);
-            *(u32*)(cur + 0x18) = *(u32*)(s + 0x44);
-            *(u32*)(cur + 0x1c) = *(u32*)(s + 0x48);
-            *(u32*)(cur + 0x20) = *(u32*)(s + 0x4c);
-            *(u32*)(cur + 0x24) = *(u32*)(s + 0x50);
-            *(u32*)(cur + 0x28) = *(u32*)(s + 0x54);
-            *(u32*)(cur + 0x2c) = *(u32*)(s + 0x58);
-            *(u32*)(cur + 0x30) = *(u32*)(s + 0x5c);
-            *(u32*)(cur + 0x34) = *(u32*)(s + 0x60);
-            *(u32*)(cur + 0x38) = *(u32*)(s + 0x64);
-            *(u32*)(cur + 0x3c) = *(u32*)(s + 0x68);
-            *(u32*)(cur + 0x40) = *(u32*)(s + 0x6c);
-            *(u32*)(cur + 0x44) = *(u32*)(s + 0x70);
-            *(u32*)(cur + 0x48) = *(u32*)(s + 0x74);
-            *(u32*)(cur + 0x4c) = *(u32*)(s + 0x78);
-            *(u32*)(cur + 0x50) = *(u32*)(s + 0x7c);
-            *(u32*)(cur + 0x54) = *(u32*)(s + 0x80);
-            *(u32*)(cur + 0x58) = *(u32*)(s + 0x84);
-            *(u32*)(cur + 0x5c) = *(u32*)(s + 0x88);
-            *(u32*)(cur + 0x60) = *(u32*)(s + 0x8c);
-            *(u32*)(cur + 0x64) = *(u32*)(s + 0x90);
-            *(u32*)(cur + 0x68) = *(u32*)(s + 0x94);
-            *(u32*)(cur + 0x6c) = *(u32*)(s + 0x98);
-            *(u32*)(cur + 0x70) = *(u32*)(s + 0x9c);
+// @ 0x009dd780
+// Writes the gait records after the step-length pairs: the reverse of Load below.
+void GaitStaticTable::WriteGaitKeysBinary(void* dst)
+{
+    BinaryGaitHeader* header = (BinaryGaitHeader*)dst;
+    header->gaitKeyCount = arr.count;
+    BinaryGaitRecord* r = (BinaryGaitRecord*)(header->pairs + header->stepLengthCount);
+    for (unsigned i = 0; i < arr.count; i++) {
+        const GaitKeyEntry& entry = arr.v.b[i];
+        if (entry.in.f8 == -1) continue;
+        r->key = entry.key;
+        r->stepHeight = entry.in.f4;
+        r->taxon = entry.in.f8;
+        r->p[0] = entry.in.p[0];
+        r->p[1] = entry.in.p[1];
+        r->p[2] = entry.in.p[2];
+        r->p[3] = entry.in.p[3];
+        r->p[4] = entry.in.p[4];
+        r->p[5] = entry.in.p[5];
+        r->p[6] = entry.in.p[6];
+        r->p[7] = entry.in.p[7];
+        r->p[8] = entry.in.p[8];
+        r->p[9] = entry.in.p[9];
+        r->p[10] = entry.in.p[10];
+        r->p[11] = entry.in.p[11];
+        r->p[12] = entry.in.p[12];
+        r->p[13] = entry.in.p[13];
+        r->p[14] = entry.in.p[14];
+        r->p[15] = entry.in.p[15];
+        r->p[16] = entry.in.p[16];
+        r->p[17] = entry.in.p[17];
+        r->p[18] = entry.in.p[18];
+        r->p[19] = entry.in.p[19];
+        r->p[20] = entry.in.p[20];
+        r->p[21] = entry.in.p[21];
+        r->p[22] = entry.in.p[22];
+        r->p[23] = entry.in.p[23];
+        r->p[24] = entry.in.p[24];
+        r->p[25] = entry.in.p[25];
+        r->nItems = entry.in.items.size();
+        BinaryFootPair* ri = r->items;
+        for (unsigned k = 0; k < r->nItems; k++) {
+            ri->trigger = entry.in.items.mpBegin[k].trigger;
+            ri->dutyFactor = entry.in.items.mpBegin[k].dutyFactor;
+            ri++;
         }
-
-        // point-pair count and the static pair array (0x74 = (end-begin)/0xc)
-        {
-            i32 n = (*(i32*)((u8*)b + 0x14) - *(i32*)((u8*)b + 0x10)) / 0xc;
-            i32* ptr = (i32*)((u8*)b + 0x10);
-            i32* dst74 = (i32*)(cur + 0x74);
-            *dst74 = n;
-            tmp = (u8*)b + 0x7c;
-            if (n != 0) {
-                i32 j = 0;
-                u8* o = (u8*)cur + 0x7c;
-                for (i32 i = 0; i < n; ++i) {
-                    *(float*)o = *(float*)(*ptr + j);
-                    *(float*)(o + 4) = *(float*)(*ptr + j + 4);
-                    o += 8;
-                    j += 0xc;
+        r->nGaits = entry.in.gaits.size();
+        BinaryPathCounts* gr = (BinaryPathCounts*)ri;
+        for (unsigned gi = 0; gi < r->nGaits; gi++) {
+            const GaitPath& g = entry.in.gaits.mpBegin[gi];
+            gr->nA = g.a.size();
+            gr->nB = g.b.size();
+            gr->nC = g.c.size();
+            GaitPosKey* pa = (GaitPosKey*)(gr + 1);
+            for (unsigned k = 0; k < gr->nA; k++) {
+                pa->id = g.a.mpBegin[k].id;
+                CopyFloats(pa->pos, g.a.mpBegin[k].pos);
+                for (int j = 0; j < 3; j++) {
+                    pa->s[j] = g.a.mpBegin[k].s[j];
                 }
-                tmp = o;
+                ++pa;
             }
-            (void)dst74;
-        }
-
-        // item-group count (+0x78 = (end-begin)>>6)
-        {
-            i32 ngroups = (*(i32*)((u8*)b + 0x28) - *(i32*)((u8*)b + 0x24)) >> 6;
-            *(i32*)(cur + 0x78) = ngroups;
-            u32 gi = 0;
-            u8* out = tmp;
-            if (ngroups != 0) {
-
-            for (;;) {
-                u8* g = (u8*)(*(i32*)((u8*)b + 0x24) + gi * 0x40);
-                i32 na, nb, nc;
-                *(i32*)out = (*(i32*)(g + 8) - *(i32*)(g + 4)) / 0x44;
-                *(i32*)(out + 4) = (*(i32*)(g + 0x1c) - *(i32*)(g + 0x18)) / 0x58;
-                *(i32*)(out + 8) = (*(i32*)(g + 0x30) - *(i32*)(g + 0x2c)) / 0x1c;
-                na = *(i32*)out;
-                nb = *(i32*)(out + 4);
-                nc = *(i32*)(out + 8);
-
-                u8* p = out + 0xc;                        // item array start
-
-                // item headers: 0x44 bytes each, 0x11 dwords copied
-                for (i32 i = 0; i < na; ++i) {
-                    u8* src = (u8*)(*(i32*)(g + 4) + i * 0x44);
-                    u8* d = p + i * 0x44;
-                    *(u32*)(d + 0x00) = *(u32*)(src + 0x04);
-                    *(u32*)(d + 0x04) = *(u32*)(src + 0x08);
-                    *(u32*)(d + 0x08) = *(u32*)(src + 0x0c);
-                    *(u32*)(d + 0x0c) = *(u32*)(src + 0x10);
-                    *(u32*)(d + 0x10) = *(u32*)(src + 0x14);
-                    *(u32*)(d + 0x14) = *(u32*)(src + 0x18);
-                    *(u32*)(d + 0x18) = *(u32*)(src + 0x1c);
-                    *(u32*)(d + 0x1c) = *(u32*)(src + 0x20);
-                    *(u32*)(d + 0x20) = *(u32*)(src + 0x24);
-                    *(u32*)(d + 0x24) = *(u32*)(src + 0x28);
-                    *(u32*)(d + 0x28) = *(u32*)(src + 0x2c);
-                    *(u32*)(d + 0x2c) = *(u32*)(src + 0x30);
-                    *(u32*)(d + 0x30) = *(u32*)(src + 0x34);
-                    *(u32*)(d + 0x34) = *(u32*)(src + 0x38);
-                    *(u32*)(d + 0x38) = *(u32*)(src + 0x3c);
-                    *(u32*)(d + 0x3c) = *(u32*)(src + 0x40);
-                    *(u32*)(d + 0x40) = *(u32*)(src + 0x44);
+            GaitRotKey* pb = (GaitRotKey*)pa;
+            for (unsigned k = 0; k < gr->nB; k++) {
+                pb->id = g.b.mpBegin[k].id;
+                CopyFloats(pb->rot, g.b.mpBegin[k].rot);
+                for (int j = 0; j < 4; j++) {
+                    pb->s[j] = g.b.mpBegin[k].s[j];
                 }
-                p += na * 0x44;
-
-                // cone groups: 0x58 bytes each, 0x16 dwords copied
-                for (i32 i = 0; i < nb; ++i) {
-                    u8* src = (u8*)(*(i32*)(g + 0x18) + i * 0x58);
-                    u8* d = p + i * 0x58;
-                    *(u32*)(d + 0x00) = *(u32*)(src + 0x04);
-                    *(u32*)(d + 0x04) = *(u32*)(src + 0x08);
-                    *(u32*)(d + 0x08) = *(u32*)(src + 0x0c);
-                    *(u32*)(d + 0x0c) = *(u32*)(src + 0x10);
-                    *(u32*)(d + 0x10) = *(u32*)(src + 0x14);
-                    *(u32*)(d + 0x14) = *(u32*)(src + 0x18);
-                    *(u32*)(d + 0x18) = *(u32*)(src + 0x1c);
-                    *(u32*)(d + 0x1c) = *(u32*)(src + 0x20);
-                    *(u32*)(d + 0x20) = *(u32*)(src + 0x24);
-                    *(u32*)(d + 0x24) = *(u32*)(src + 0x28);
-                    *(u32*)(d + 0x28) = *(u32*)(src + 0x2c);
-                    *(u32*)(d + 0x2c) = *(u32*)(src + 0x30);
-                    *(u32*)(d + 0x30) = *(u32*)(src + 0x34);
-                    *(u32*)(d + 0x34) = *(u32*)(src + 0x38);
-                    *(u32*)(d + 0x38) = *(u32*)(src + 0x3c);
-                    *(u32*)(d + 0x3c) = *(u32*)(src + 0x40);
-                    *(u32*)(d + 0x40) = *(u32*)(src + 0x44);
-                    *(u32*)(d + 0x44) = *(u32*)(src + 0x48);
-                    *(u32*)(d + 0x48) = *(u32*)(src + 0x4c);
-                    *(u32*)(d + 0x4c) = *(u32*)(src + 0x50);
-                    *(u32*)(d + 0x50) = *(u32*)(src + 0x54);
-                }
-                p += nb * 0x58;
-
-                // weight records: 0x1c bytes each, header at p, 4 dwords after a 2-dword gap
-                for (i32 i = 0; i < nc; ++i) {
-                    u8* src = (u8*)(*(i32*)(g + 0x2c) + i * 0x1c);
-                    u8* d = p + i * 0x1c;
-                    *(u32*)(d + 0x04) = *(u32*)(src + 0x04);
-                    *(u32*)(d + 0x08) = *(u32*)(src + 0x08);
-                    *(u32*)(d + 0x0c) = *(u32*)(src + 0x0c);
-                    *(u32*)(d + 0x10) = *(u32*)(src + 0x10);
-                    *(u32*)(d + 0x14) = *(u32*)(src + 0x14);
-                    *(u32*)(d + 0x18) = *(u32*)(src + 0x18);
-                }
-                p += nc * 0x1c;
-
-                out = p;
-                if (++gi >= (u32)ngroups) break;
+                ++pb;
             }
-            tmp = out;
+            GaitBndKey* pc = (GaitBndKey*)pb;
+            for (unsigned k = 0; k < gr->nC; k++) {
+                pc->id = g.c.mpBegin[k].id;
+                pc->x.x = g.c.mpBegin[k].x.x;
+                pc->s = g.c.mpBegin[k].s;
+                ++pc;
             }
+            gr = (BinaryPathCounts*)pc;
         }
-
-        cur = tmp;
-        }
-        if (++bi >= arr.count) break;
+        r = (BinaryGaitRecord*)gr;
     }
-    return;
 }
 
 // The evaluated-argument host used by the Self::Cmd* helpers.  MainArguments is

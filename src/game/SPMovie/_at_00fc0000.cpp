@@ -114,7 +114,7 @@ extern const int kDctTokenBaseValue[12] = { 0, 1, 2, 3, 4, 5, 7, 11, 19, 35, 67,
 extern const int kCoeffContextBand[65] = {
     -1, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2,
     3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
 };
 // Reference frame (0 intra, 1 previous, 2 golden) each macroblock coding mode predicts from.
 extern const int kRefFrameForMode[16] = { 1, 0, 1, 1, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 0, 0 };

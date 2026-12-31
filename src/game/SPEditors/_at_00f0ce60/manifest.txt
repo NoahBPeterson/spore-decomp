@@ -1,0 +1,1 @@
+../src/game/SPEditors/_at_00f0ce60.cpp  ?HandleMessage@PaletteItemOneClickPaint@@UAE_NIPAX@Z  00f0ce60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -12,7 +12,11 @@
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorSkinManager.h"
+// The viewer's const ray getter writes only through its two output pointers; declaring it noalias
+// for this translation unit lets c2 see that the loop's writes to tries[] cannot alias the ray.
+#define GetWorldRayFromScreenCoords __declspec(noalias) GetWorldRayFromScreenCoords
 #include "SP/cViewer.h"
+#undef GetWorldRayFromScreenCoords
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
@@ -99,6 +103,7 @@ struct EditorVec3 : public rw::math::fpu::Vector3Template<float, 0> {
   typedef rw::math::fpu::Vector3Template<float, 0> base;
   EditorVec3() {}
   EditorVec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+  EditorVec3(const EditorVec3& v) { x = v.x; y = v.y; z = v.z; }
   EditorVec3(const base& v) { x = v.x; y = v.y; z = v.z; }
   EditorVec3& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
@@ -1407,14 +1412,18 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       // Limb root sliding over the body.
       EditorLimbJoint* joint = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)mBlock));
       float t;
-      if (!IntersectRayPlane(&origin, &direction, &EditorPlane(kSPEditorUpAxis, kSPEditorOrigin), &t))
-        return;
+      {
+        EditorPlane groundPlane(kSPEditorUpAxis, kSPEditorOrigin);
+        if (!IntersectRayPlane(&origin, &direction, &groundPlane, &t))
+          return;
+      }
       EditorVec3 planePos = GetLimbPlanePosition(mBlock);
       float s = (planePos.z - origin.z) / direction.z;
       EditorVec3 hit = origin + direction * s;
       float x = hit.x;
       if (mBlock->mFlags.test(15) && usingSymmetry) {
-        if (IntersectRayPlane(&origin, &direction, &EditorPlane(kSPEditorRightAxis, kSPEditorOrigin), &t)) {
+        EditorPlane sidePlane(kSPEditorRightAxis, kSPEditorOrigin);
+        if (IntersectRayPlane(&origin, &direction, &sidePlane, &t)) {
           EditorVec3 center = origin + direction * t;
           const EditorVec3& pos = mBlock->mPosition;
           float toCenter = EditorLength(center - pos);
@@ -1467,99 +1476,129 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       return;
     }
 
-    case 1:
-    case 2:
-    case 3: {
-      // Single joint (knee, foot, hand...).
-      EditorVec3 target;
-      if (mModifiers & 0x20) {
-        // Camera-facing plane through the block.
-        EditorPlane plane(-direction, mBlock->mPosition);
-        float t;
-        if (IntersectRayPlane(&origin, &direction, &plane, &t))
-          target = origin + direction * t;
-        else
-          target = mBlock->mPosition;
-      } else {
-        EditorLimbJoint* joint = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)mBlock));
-        EditorVec3 lineStart, lineEnd;
-        GetLineForJoint(mBlock, origin, direction, &lineStart, &lineEnd);
-        mBestTry = PickOptimalPointOnLine(joint, lineStart, lineEnd, 400, mTries, &mWorstTry, &mBestIndex);
-        if (mBadnessCalculator && mBadnessCalculator->IsEnabled()) {
-          EditorVec3 offset;
-          if (ConstrainOffset(mBestTry.mLoc - joint->GetUpperDirection(2), &offset, 1.0f))
-            mBestTry.mLoc = joint->GetUpperDirection(2) + offset;
-        }
-        target = mBestTry.mLoc;
+    case 7:
+      // Whole limb from its root: only with the modifier, or when the root block itself is dragged.
+      if (!(mModifiers & 2) && mBlock != mLimbStructure->GetRootBlock())
+        return;
+      // fall through
+    case 6: {
+      EditorBlock* parent = mBlock->mpParent;
+      if (parent && !parent->mFlags.test(7) && !(mModifiers & 2))
+        return;
+      oldSign = mManipulatingJoints[0]->GetSign(true);
+      EditorMatrix3 orientation;
+      ((rw::math::fpu::Matrix33Template<float, 0>*)&orientation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(mBlock->mOrientation)));
+      EditorVec3 stackPos, stackNormal, blockPos;
+      EditorBlock* stackTarget = PickStackTarget(mBlock, origin, direction, SkinRef(mSkin), &stackPos, &stackNormal,
+                                                 ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
+      EditorBlock* hitBlock = PickBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), origin, direction, &blockPos);
+      bool placed = false;
+      bool useBlock = false;
+      if (stackTarget) {
+        if (hitBlock && EditorLength(stackPos - origin) > EditorLength(blockPos - origin) && !hitBlock->mFlags.test(7))
+          useBlock = true;
+      } else if (hitBlock) {
+        useBlock = true;
       }
-      int count = mManipulatingJoints.size();
-      for (int i = 0; i < count; i++)
-        mManipulatingJoints[i]->SetTargetPosition(target);
-      bool clamped = mLimbStructure->ClampJoints(&mManipulatingJoints);
-      UpdateSymmetricJointPositions();
-      int newSign = mManipulatingJoints[0]->GetSign(true);
-      bool signChanged = false;
-      if (!mBlock->IsPinned() && AdjacentDir(oldSign, newSign, false)) {
-        RefreshJointLists();
-        mLimbStructure->RefreshTargets(&mManipulatingJoints, false);
+      bool repin = (mModifiers >> 1) & 1;
+      if (useBlock && repin) {
+        if (hitBlock != mBlock->mpParent) {
+          SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
+          RepinBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), hitBlock);
+          mMouseOffset = mMouseOffset + (mBlock->mPosition - blockPos);
+          MessageServer()->MessageSend(0x52f180, (void*)0x12, 0);
+        }
+      } else {
+        if (mBlock->mFlags.test(12)) {
+          UnpinBlock(mBlock);
+          mMouseOffset = mOriginalMouseOffset;
+        }
+        SetPileState(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
+        EditorVec3 placePos;
+        placed = PlaceBlockOnBody(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), origin, direction, SkinRef(mSkin), &placePos,
+                                  0, 0, 1);
+        if (mBlock->HasAnyBlockFlag()) {
+          EditorBlock* block = mBlock;
+          bool childFlagged = false;
+          int n = block->mChildren.size();
+          for (int i = 0; i < n; i++) {
+            if (block->mChildren.mpBegin[i]->mFlags.test(44))
+              childFlagged = true;
+          }
+          if (!childFlagged && block->mpParent->mFlags.test(7))
+            mManipType = EditorUtils::GetFirstFootBlock(block) ? 4 : 5;
+          if (mManipType != 5 && mManipType != 4)
+            PlaceBlock(mBlock, 0, 1.0f, 0);
+          EditorEffects()->SetBool(0x3f1bf5d, false);
+        } else {
+          EditorEffects()->SetBool(0x3f1bf5d, true);
+        }
+      }
+
+      if (!mBlock->mpParent) {
+        // Free-floating limb: follow the limb miss plane, capped at the placement height.
+        float maxHeight = GetMaxLimbPlacementHeight();
+        EditorVec3 target;
+        float t;
+        EditorPlane missPlane(mLimbMissPlaneNormal, mLimbMissPlanePosition);
+        if (IntersectRayPlane(&origin, &direction, &missPlane, &t))
+          target = origin + direction * t;
+        if (target.z > maxHeight)
+          target.z = maxHeight;
+        int count = mManipulatingJoints.size();
+        for (int i = 0; i < count; i++) {
+          mManipulatingJoints[i]->mTargetPosition = target;
+          ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)mManipulatingJoints[i], (SP::cSPEditorLimbJoint_s0048_8600*)mManipulatingJoints[i]);
+        }
+        UpdateSymmetricJointPositions();
+        if (mSymmetricLimbStructure) {
+          int n = mSymmetricJoints.size();
+          for (int i = 0; i < n; i++)
+            ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)mSymmetricJoints[i], (SP::cSPEditorLimbJoint_s0048_8600*)mSymmetricJoints[i]);
+        }
+      } else {
+        ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->UpdateTargetPositions(false);
         if (mSymmetricLimbStructure)
-          mSymmetricLimbStructure->RefreshTargets(&mSymmetricJoints, true);
-        CopyJointsToSymmetricLimbs();
+          ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->UpdateTargetPositions(false);
+      }
+
+      EditorVec3 oldTarget = mManipulatingJoints[0]->mTargetPosition;
+      bool clamped = false;
+      if (mBlock->mpParent)
+        clamped = mLimbStructure->ClampJoints(&mManipulatingJoints);
+      EditorVec3 newTarget = mManipulatingJoints[0]->mTargetPosition;
+      if (clamped) {
+        EditorVec3 delta = newTarget - oldTarget;
+        int count = mManipulatingJoints.size();
+        for (int i = 0; i < count; i++) {
+          EditorLimbJoint*& joint = mManipulatingJoints[i];
+          joint->Translate(delta);
+        }
+      }
+      int newSign = mManipulatingJoints[0]->GetSign(true);
+      UpdateSymmetricJointPositions();
+      bool signChanged = false;
+      if (AdjacentDir(oldSign, newSign, false)) {
+        mLimbStructure->RefreshBlockTargets(mBlock, false);
+        if (mSymmetricLimbStructure)
+          mSymmetricLimbStructure->RefreshBlockTargets(mBlock->mSymmetricBlock, true);
         signChanged = true;
       }
-      if (!clamped)
-        mLimbStructure->ResolveJoints(&mManipulatingJoints);
-      bool blocked = mLimbStructure->CheckJoints(&mManipulatingJoints);
-      UpdateSymmetricJointPositions();
-      bool hasFeet;
-      if (((EditorLimbStructure_s0048_8a20*)mLimbStructure)->GetFootCount() > 0 ||
-          (mSymmetricLimbStructure && ((EditorLimbStructure_s0048_8a20*)mSymmetricLimbStructure)->GetFootCount() > 0) ||
-          (mMirrorLimbStructure && ((EditorLimbStructure_s0048_8a20*)mMirrorLimbStructure)->GetFootCount() > 0)) {
-        hasFeet = true;
-      } else {
-        hasFeet = false;
-        int n = mManipulatingJoints.size();
-        for (int i = 0; i < n; i++) {
-          EditorLimbJoint* joint = mManipulatingJoints[i];
-          if (joint->mJointType != 2)
-            ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
-        }
-        if (mSymmetricLimbStructure) {
-          n = mSymmetricJoints.size();
-          for (int i = 0; i < n; i++) {
-            EditorLimbJoint* joint = mSymmetricJoints[i];
-            if (joint->mJointType != 2)
-              ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
-          }
-        }
-        if (mMirrorLimbStructure) {
-          n = mMirrorJoints.size();
-          for (int i = 0; i < n; i++) {
-            EditorLimbJoint* joint = mMirrorJoints[i];
-            if (joint->mJointType != 2)
-              ((SP::cSPEditorLimbStructure_s0048_8600*)mMirrorLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
-          }
-        }
+      if (mBlock->mpParent) {
+        ((::EditorLimbStructure_s0048_b1c0*)mLimbStructure)->UpdatePositions();
+        if (mSymmetricLimbStructure)
+          ((::EditorLimbStructure_s0048_b1c0*)mSymmetricLimbStructure)->UpdatePositions();
       }
-      ((::EditorLimbStructure_s0048_b1c0*)mLimbStructure)->UpdatePositions();
-      bool tooLong = mLimbStructure->UpdateAllLengths(false);
-      SetOutsideBounds(blocked || tooLong);
-      mLimbStructure->SetFeetTargets(false);
-      SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
+      mLimbStructure->UpdateFeetTargets();
+      bool floating = mBlock->mpParent == 0;
+      mLimbStructure->UpdateAllLengths(floating);
       ((::EditorLimbStructure_s0048_9cd0*)mLimbStructure)->UpdateBlocks();
+      ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->UpdateSymmetryModels(0, 0);
       if (mSymmetricLimbStructure) {
-        ((::EditorLimbStructure_s0048_b1c0*)mSymmetricLimbStructure)->UpdatePositions();
-        mSymmetricLimbStructure->UpdateAllLengths(false);
-        mSymmetricLimbStructure->SetFeetTargets(false);
-        SetPileState(mSymmetricLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mSymmetricLimbStructure)->Self()));
+        mSymmetricLimbStructure->UpdateFeetTargets();
+        mSymmetricLimbStructure->UpdateAllLengths(floating);
         ((::EditorLimbStructure_s0048_9cd0*)mSymmetricLimbStructure)->UpdateBlocks();
-      }
-      if (mMirrorLimbStructure) {
-        ((::EditorLimbStructure_s0048_b1c0*)mMirrorLimbStructure)->UpdatePositions();
-        mMirrorLimbStructure->UpdateAllLengths(false);
-        mMirrorLimbStructure->SetFeetTargets(false);
-        SetPileState(mMirrorLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mMirrorLimbStructure)->Self()));
-        ((::EditorLimbStructure_s0048_9cd0*)mMirrorLimbStructure)->UpdateBlocks();
+        ((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->UpdateSymmetryModels(0, 0);
       }
       if (signChanged) {
         ClearSymmetricHighlights();
@@ -1567,11 +1606,11 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         RefreshHighlights(highlights);
         RefreshHighlights(symHighlights);
       }
-      ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->UpdateSymmetryModels(0, 0);
       FinishUpdate();
-      UpdateSkin(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), mIsStacking, mSkin, 0, 0, 1, 1);
-      if (mManipType != 2 && !hasFeet)
-        ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->MoveToBlock((SP::cSPEditorBlock_s0048_8600*)mBlock);
+      bool stacking = !placed;
+      UpdateSkin(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), stacking, mSkin, 0, 0, 1, 1);
+      EditorEffects()->SetBlock(0x3f1bf5d, mBlock);
+      mIsStacking = stacking;
       return;
     }
 
@@ -1680,127 +1719,100 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       return;
     }
 
-    case 7:
-      // Whole limb from its root: only with the modifier, or when the root block itself is dragged.
-      if (!(mModifiers & 2) && mBlock != mLimbStructure->GetRootBlock())
-        return;
-      // fall through
-    case 6: {
-      EditorBlock* parent = mBlock->mpParent;
-      if (parent && !parent->mFlags.test(7) && !(mModifiers & 2))
-        return;
-      oldSign = mManipulatingJoints[0]->GetSign(true);
-      EditorMatrix3 orientation;
-      ((rw::math::fpu::Matrix33Template<float, 0>*)&orientation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(mBlock->mOrientation)));
-      EditorVec3 stackPos, stackNormal, blockPos;
-      EditorBlock* stackTarget = PickStackTarget(mBlock, origin, direction, SkinRef(mSkin), &stackPos, &stackNormal,
-                                                 ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
-      EditorBlock* hitBlock = PickBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), origin, direction, &blockPos);
-      bool placed = false;
-      bool useBlock = false;
-      if (stackTarget) {
-        if (hitBlock && EditorLength(stackPos - origin) > EditorLength(blockPos - origin) && !hitBlock->mFlags.test(7))
-          useBlock = true;
-      } else if (hitBlock) {
-        useBlock = true;
-      }
-      bool repin = (mModifiers >> 1) & 1;
-      if (useBlock && repin) {
-        if (hitBlock != mBlock->mpParent) {
-          SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
-          RepinBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), hitBlock);
-          mMouseOffset = mMouseOffset + (mBlock->mPosition - blockPos);
-          MessageServer()->MessageSend(0x52f180, (void*)0x12, 0);
-        }
-      } else {
-        if (mBlock->mFlags.test(12)) {
-          UnpinBlock(mBlock);
-          mMouseOffset = mOriginalMouseOffset;
-        }
-        SetPileState(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
-        EditorVec3 placePos;
-        placed = PlaceBlockOnBody(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), origin, direction, SkinRef(mSkin), &placePos,
-                                  0, 0, 1);
-        if (mBlock->HasAnyBlockFlag()) {
-          EditorBlock* block = mBlock;
-          bool childFlagged = false;
-          int n = block->mChildren.size();
-          for (int i = 0; i < n; i++) {
-            if (block->mChildren.mpBegin[i]->mFlags.test(44))
-              childFlagged = true;
-          }
-          if (!childFlagged && block->mpParent->mFlags.test(7))
-            mManipType = EditorUtils::GetFirstFootBlock(block) ? 4 : 5;
-          if (mManipType != 5 && mManipType != 4)
-            PlaceBlock(mBlock, 0, 1.0f, 0);
-          EditorEffects()->SetBool(0x3f1bf5d, false);
-        } else {
-          EditorEffects()->SetBool(0x3f1bf5d, true);
-        }
-      }
-
-      if (!mBlock->mpParent) {
-        // Free-floating limb: follow the limb miss plane, capped at the placement height.
-        float maxHeight = GetMaxLimbPlacementHeight();
-        EditorVec3 target;
+    case 1:
+    case 2:
+    case 3: {
+      // Single joint (knee, foot, hand...).
+      EditorVec3 target;
+      if (mModifiers & 0x20) {
+        // Camera-facing plane through the block.
+        EditorPlane plane(-direction, mBlock->mPosition);
         float t;
-        if (IntersectRayPlane(&origin, &direction, &EditorPlane(mLimbMissPlaneNormal, mLimbMissPlanePosition), &t))
-          target = origin + direction * t;
-        if (target.z > maxHeight)
-          target.z = maxHeight;
-        int count = mManipulatingJoints.size();
-        for (int i = 0; i < count; i++) {
-          mManipulatingJoints[i]->mTargetPosition = target;
-          ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)mManipulatingJoints[i], (SP::cSPEditorLimbJoint_s0048_8600*)mManipulatingJoints[i]);
-        }
-        UpdateSymmetricJointPositions();
-        if (mSymmetricLimbStructure) {
-          int n = mSymmetricJoints.size();
-          for (int i = 0; i < n; i++)
-            ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)mSymmetricJoints[i], (SP::cSPEditorLimbJoint_s0048_8600*)mSymmetricJoints[i]);
-        }
+        if (IntersectRayPlane(&origin, &direction, &plane, &t)) {
+          EditorVec3 planeHit = origin + direction * t;
+          target = planeHit;
+        } else
+          target = mBlock->mPosition;
       } else {
-        ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->UpdateTargetPositions(false);
-        if (mSymmetricLimbStructure)
-          ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->UpdateTargetPositions(false);
-      }
-
-      EditorVec3 oldTarget = mManipulatingJoints[0]->mTargetPosition;
-      bool clamped = false;
-      if (mBlock->mpParent)
-        clamped = mLimbStructure->ClampJoints(&mManipulatingJoints);
-      if (clamped) {
-        EditorVec3 delta = mManipulatingJoints[0]->mTargetPosition - oldTarget;
-        int count = mManipulatingJoints.size();
-        for (int i = 0; i < count; i++) {
-          EditorLimbJoint*& joint = mManipulatingJoints[i];
-          joint->Translate(delta);
+        EditorLimbJoint* joint = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)mBlock));
+        EditorVec3 lineStart, lineEnd;
+        GetLineForJoint(mBlock, origin, direction, &lineStart, &lineEnd);
+        mBestTry = PickOptimalPointOnLine(joint, lineStart, lineEnd, 400, mTries, &mWorstTry, &mBestIndex);
+        if (mBadnessCalculator && mBadnessCalculator->IsEnabled()) {
+          EditorVec3 offset;
+          if (ConstrainOffset(mBestTry.mLoc - joint->GetUpperDirection(2), &offset, 1.0f))
+            mBestTry.mLoc = joint->GetUpperDirection(2) + offset;
         }
+        target = mBestTry.mLoc;
       }
-      int newSign = mManipulatingJoints[0]->GetSign(true);
+      int count = mManipulatingJoints.size();
+      for (int i = 0; i < count; i++)
+        mManipulatingJoints[i]->SetTargetPosition(target);
+      bool clamped = mLimbStructure->ClampJoints(&mManipulatingJoints);
       UpdateSymmetricJointPositions();
+      int newSign = mManipulatingJoints[0]->GetSign(true);
       bool signChanged = false;
-      if (AdjacentDir(oldSign, newSign, false)) {
-        mLimbStructure->RefreshBlockTargets(mBlock, false);
+      if (!mBlock->IsPinned() && AdjacentDir(oldSign, newSign, false)) {
+        RefreshJointLists();
+        mLimbStructure->RefreshTargets(&mManipulatingJoints, false);
         if (mSymmetricLimbStructure)
-          mSymmetricLimbStructure->RefreshBlockTargets(mBlock->mSymmetricBlock, true);
+          mSymmetricLimbStructure->RefreshTargets(&mSymmetricJoints, true);
+        CopyJointsToSymmetricLimbs();
         signChanged = true;
       }
-      if (mBlock->mpParent) {
-        ((::EditorLimbStructure_s0048_b1c0*)mLimbStructure)->UpdatePositions();
-        if (mSymmetricLimbStructure)
-          ((::EditorLimbStructure_s0048_b1c0*)mSymmetricLimbStructure)->UpdatePositions();
+      if (!clamped)
+        mLimbStructure->ResolveJoints(&mManipulatingJoints);
+      bool blocked = mLimbStructure->CheckJoints(&mManipulatingJoints);
+      UpdateSymmetricJointPositions();
+      bool hasFeet;
+      if (((EditorLimbStructure_s0048_8a20*)mLimbStructure)->GetFootCount() > 0 ||
+          (mSymmetricLimbStructure && ((EditorLimbStructure_s0048_8a20*)mSymmetricLimbStructure)->GetFootCount() > 0) ||
+          (mMirrorLimbStructure && ((EditorLimbStructure_s0048_8a20*)mMirrorLimbStructure)->GetFootCount() > 0)) {
+        hasFeet = true;
+      } else {
+        hasFeet = false;
+        int n = mManipulatingJoints.size();
+        for (int i = 0; i < n; i++) {
+          EditorLimbJoint* joint = mManipulatingJoints[i];
+          if (joint->mJointType != 2)
+            ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
+        }
+        if (mSymmetricLimbStructure) {
+          n = mSymmetricJoints.size();
+          for (int i = 0; i < n; i++) {
+            EditorLimbJoint* joint = mSymmetricJoints[i];
+            if (joint->mJointType != 2)
+              ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
+          }
+        }
+        if (mMirrorLimbStructure) {
+          n = mMirrorJoints.size();
+          for (int i = 0; i < n; i++) {
+            EditorLimbJoint* joint = mMirrorJoints[i];
+            if (joint->mJointType != 2)
+              ((SP::cSPEditorLimbStructure_s0048_8600*)mMirrorLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
+          }
+        }
       }
-      mLimbStructure->UpdateFeetTargets();
-      bool floating = mBlock->mpParent == 0;
-      mLimbStructure->UpdateAllLengths(floating);
+      ((::EditorLimbStructure_s0048_b1c0*)mLimbStructure)->UpdatePositions();
+      bool tooLong = mLimbStructure->UpdateAllLengths(false);
+      SetOutsideBounds(blocked || tooLong);
+      mLimbStructure->SetFeetTargets(false);
+      SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
       ((::EditorLimbStructure_s0048_9cd0*)mLimbStructure)->UpdateBlocks();
-      ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->UpdateSymmetryModels(0, 0);
       if (mSymmetricLimbStructure) {
-        mSymmetricLimbStructure->UpdateFeetTargets();
-        mSymmetricLimbStructure->UpdateAllLengths(floating);
+        ((::EditorLimbStructure_s0048_b1c0*)mSymmetricLimbStructure)->UpdatePositions();
+        mSymmetricLimbStructure->UpdateAllLengths(false);
+        mSymmetricLimbStructure->SetFeetTargets(false);
+        SetPileState(mSymmetricLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mSymmetricLimbStructure)->Self()));
         ((::EditorLimbStructure_s0048_9cd0*)mSymmetricLimbStructure)->UpdateBlocks();
-        ((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->UpdateSymmetryModels(0, 0);
+      }
+      if (mMirrorLimbStructure) {
+        ((::EditorLimbStructure_s0048_b1c0*)mMirrorLimbStructure)->UpdatePositions();
+        mMirrorLimbStructure->UpdateAllLengths(false);
+        mMirrorLimbStructure->SetFeetTargets(false);
+        SetPileState(mMirrorLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mMirrorLimbStructure)->Self()));
+        ((::EditorLimbStructure_s0048_9cd0*)mMirrorLimbStructure)->UpdateBlocks();
       }
       if (signChanged) {
         ClearSymmetricHighlights();
@@ -1808,11 +1820,11 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         RefreshHighlights(highlights);
         RefreshHighlights(symHighlights);
       }
+      ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->UpdateSymmetryModels(0, 0);
       FinishUpdate();
-      bool stacking = !placed;
-      UpdateSkin(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), stacking, mSkin, 0, 0, 1, 1);
-      EditorEffects()->SetBlock(0x3f1bf5d, mBlock);
-      mIsStacking = stacking;
+      UpdateSkin(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), mIsStacking, mSkin, 0, 0, 1, 1);
+      if (mManipType != 2 && !hasFeet)
+        ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->MoveToBlock((SP::cSPEditorBlock_s0048_8600*)mBlock);
       return;
     }
   }
@@ -1886,7 +1898,7 @@ float biasedSigmoid(float value, float inMin, float inMax, float outMin, float o
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cddc0
-static float SignWithEpsilon(float /*unused*/, float v)
+static __declspec(noinline) float SignWithEpsilon(float /*unused*/, float v)
 {
     if (kEpsilonSmall > v)
         return -1.0f;
@@ -3396,11 +3408,6 @@ struct Layout
     void        AddStop(float v, void* p);          // 0x009d15e0
     void        EndGradient(void* p);               // 0x009d19b0
 };
-struct Box                                          // six contiguous floats
-{
-    float ex, ey, ez;                               // extents
-    float cx, cy, cz;                               // centres
-};
 static inline uint8_t* EntryOf(Atlas* a, int32_t i)
 {
     return a->base + i * 0x108;
@@ -4075,185 +4082,112 @@ void Layout::Apply(::Src* s)
     }
 }
 
+// The parts of the creature's animation data that AlignLines reads
+struct BodyMeasure_9d1c90 { float x, y, z; BodyMeasure_9d1c90() { x = y = z = 0.0f; } };
+struct CopyVec3_9d1c90 { float x, y, z; CopyVec3_9d1c90(const CopyVec3_9d1c90& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Limb_9d1c90 { uint8_t pad00[0x6c]; float phase; uint8_t pad70[0xc]; float x, y; };        // +0x7c position across and along the body
+struct Joint_9d1c90 { uint8_t pad00[0x10c]; CopyVec3_9d1c90 position; };
+struct LimbVector_9d1c90 {
+    Limb_9d1c90** mpBegin; Limb_9d1c90** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Limb_9d1c90*& operator[](int i) { return *(mpBegin + i); }
+};
+struct LimbGroup_9d1c90 { Joint_9d1c90** joints; LimbVector_9d1c90 limbs; uint8_t pad0c[0x2c]; };   // 0x38 bytes, a Group_s009d_1b40
+struct Part_9d1c90 { uint8_t raw[700]; };
+struct PartVector_9d1c90 { Part_9d1c90* mpBegin; Part_9d1c90* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+struct PartOwner_9d1c90 { uint8_t pad00[0x2e4]; PartVector_9d1c90 parts; };
+struct PartRecord_9d1c90 { int id; PartOwner_9d1c90* owner; uint8_t pad08[700 - 8]; };
+struct PartTable_9d1c90 { uint8_t pad00[0x2e4]; PartRecord_9d1c90* records; };
+struct Creature_9d1c90 { uint8_t pad00[0x58]; int recordIndex; uint8_t pad5c[0xc8 - 0x5c]; PartTable_9d1c90* table; };
+
+static inline float Fraction_9d1c90(float v) { return v - (float)floor((double)v); }
+// how far along the body y is, in stripes of the given height; 0 for a body without extent
+static inline float AlongBody_9d1c90(const float& y, const float& centre, const float& extent, const float& height)
+{
+    return extent > 0.0f ? (y - (centre - extent * 0.5f)) / height : 0.0f;
+}
+
+// Sets the gait phase of every limb from its place on the body, in one of five patterns.
 // @ 0x009d1c90
 void Layout::AlignLines()
 {
-    Box b;
-    ((const nSPCreatureAnimDynamics*)this)->getExtentAndCentre(*(Vec4*)&b.ex, *(Vec4*)&b.cx);
+    BodyMeasure_9d1c90 extent;
+    BodyMeasure_9d1c90 centre;
+    ((const nSPCreatureAnimDynamics*)this)->getExtentAndCentre(*(Vec4*)&extent, *(Vec4*)&centre);
 
-    int   count = boneIndices.size();
-    float fn    = (float)count;
-    if (count < 0)
-        fn += 4294967296.0f;
+    const float boneCount = (float)(uint32_t)boneIndices.size();
+    const float height = (boneCount + 2.0f) / boneCount * extent.y;
 
-    float lineH = ((fn + 2.0f) / fn) * b.ey;
-
-    uint32_t mode = (uint32_t)gAtlasLayoutMode;
-    if (gAtlasLayoutMode == 5)
-    {
-        uint8_t* a  = *(uint8_t**)((uint8_t*)f48 + 0x24);
-        uint8_t* c8 = *(uint8_t**)(a + 0xc8);
-        uint8_t* arr = *(uint8_t**)(c8 + 0x2e4);
-        uint8_t* rec = *(uint8_t**)(arr + *(int*)(a + 0x58) * 700 + 4);
-        int cnt = (*(int*)(rec + 0x2e8) - *(int*)(rec + 0x2e4)) / 700;
-        mode = (uint32_t)(cnt % 5);
+    uint32_t mode = gAtlasLayoutMode;
+    if (mode == 5) {
+        Creature_9d1c90* const creature = *(Creature_9d1c90**)&f48->base;
+        mode = (uint32_t)creature->table->records[creature->recordIndex].owner->parts.size() % mode;
     }
 
-    int groups = (int)(ge - gb);
-
-    switch (mode)
-    {
-    case 1:
-    {
-        if (groups <= 0)
-            return;
-        int off = 0;
-        int gc  = groups;
-        do
-        {
-            Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            int    cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                uint8_t** it = g->items;
-                int       k  = cnt;
-                do
-                {
-                    uint8_t* e    = *it;
-                    float    flag = (*(float*)(e + 0x7c) <= b.cx) ? 0.5f : 0.0f;
-                    float    x;
-                    if (b.ey > 0.0f)
-                        x = (*(float*)(e + 0x80) - (b.cy - b.ey * 0.5f)) / lineH;
-                    else
-                        x = 0.0f;
-                    float sum = x + flag;
-                    *(float*)(e + 0x6c) = sum - (float)floor((double)sum);
-                    ++it;
-                } while (--k);
+    const int groupCount = (int)(ge - gb);
+    switch (mode) {
+    case 1:   // along the body, the two sides half a cycle apart
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                const float side = limb.x > centre.x ? 0.0f : 0.5f;
+                limb.phase = Fraction_9d1c90(AlongBody_9d1c90(limb.y, centre.y, extent.y, height) + side);
             }
-            off += 0x38;
-        } while (--gc);
-        return;
-    }
-    case 2:
-    {
-        int base = 0;
-        if (groups <= 0)
-            return;
-        int off = 0;
-        do
-        {
-            Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            int    cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                uint8_t** it = g->items;
-                int       i  = 0;
-                do
-                {
-                    float v = (float)(i + base) * 0.5f;
-                    *(float*)(*it + 0x6c) = v - (float)floor((double)v);
-                    ++i;
-                    ++it;
-                } while (i < cnt);
+        }
+        break;
+    case 2:   // every other limb and every other group half a cycle apart
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                float phase = (float)(k + i);
+                phase *= 0.5f;
+                limb.phase = phase;
+                limb.phase = limb.phase - (float)floor((double)limb.phase);
             }
-            off += 0x38;
-            ++base;
-        } while (base < groups);
-        return;
-    }
-    case 3:
-    {
-        if (groups <= 0)
-            return;
-        int off = 0;
-        int gc  = groups;
-        do
-        {
-            Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            int    cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                uint8_t** it = g->items;
-                int       k  = cnt;
-                do
-                {
-                    uint8_t* e = *it;
-                    float    x;
-                    if (b.ey > 0.0f)
-                        x = (*(float*)(e + 0x80) - (b.cy - b.ey * 0.5f)) / lineH;
-                    else
-                        x = 0.0f;
-                    *(float*)(e + 0x6c) = x - (float)floor((double)x);
-                    ++it;
-                } while (--k);
+        }
+        break;
+    case 3:   // along the body, by limb
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                limb.phase = Fraction_9d1c90(AlongBody_9d1c90(limb.y, centre.y, extent.y, height));
             }
-            off += 0x38;
-        } while (--gc);
-        return;
-    }
-    case 4:
-    {
-        if (groups <= 0)
-            return;
-        int off = 0;
-        int gc  = groups;
-        do
-        {
-            Group_s009d_1b40*   g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            float    top = *(float*)((uint8_t*)g->head + 0x110);
-            int      cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                uint8_t** it = g->items;
-                int       k  = cnt;
-                do
-                {
-                    uint8_t* e = *it;
-                    float    x;
-                    if (b.ey > 0.0f)
-                        x = (top - (b.cy - b.ey * 0.5f)) / lineH;
-                    else
-                        x = 0.0f;
-                    *(float*)(e + 0x6c) = x - (float)floor((double)x);
-                    ++it;
-                } while (--k);
+        }
+        break;
+    case 4:   // along the body, by the group's joint
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const CopyVec3_9d1c90 joint((*group.joints)->position);
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                limb.phase = Fraction_9d1c90(AlongBody_9d1c90(joint.y, centre.y, extent.y, height));
             }
-            off += 0x38;
-        } while (--gc);
-        return;
-    }
-    default:
-    {
-        if (groups <= 0)
-            return;
-        int off = 0;
-        int gc  = groups;
-        do
-        {
-            Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-            int    cnt = (int)(g->end - g->items);
-            if (cnt > 0)
-            {
-                float  d   = b.ex * 0.1f;
-                float  lo  = b.cx - d;
-                float  hi  = d + b.cx;
-                uint8_t** it = g->items;
-                int       k  = cnt;
-                do
-                {
-                    uint8_t* e = *it;
-                    float    add = 0.0f;
-                    if (lo <= *(float*)(e + 0x7c))
-                        add = (*(float*)(e + 0x7c) <= hi) ? 0.25f : 0.5f;
-                    float sum = *(float*)(e + 0x6c) + add;
-                    *(float*)(e + 0x6c) = sum - (float)floor((double)sum);
-                    ++it;
-                } while (--k);
+        }
+        break;
+    default:   // shift the phase by a quarter near the middle, by a half on the far side
+        for (int i = 0; i < groupCount; ++i) {
+            LimbGroup_9d1c90& group = ((LimbGroup_9d1c90*)gb)[i];
+            const int count = group.limbs.size();
+            for (int k = 0; k < count; ++k) {
+                Limb_9d1c90& limb = *group.limbs[k];
+                float shift;
+                if (centre.x - extent.x * 0.1f > limb.x)
+                    shift = 0.0f;
+                else if (limb.x > centre.x + extent.x * 0.1f)
+                    shift = 0.5f;
+                else
+                    shift = 0.25f;
+                limb.phase = Fraction_9d1c90(limb.phase + shift);
             }
-            off += 0x38;
-        } while (--gc);
-    }
+        }
+        break;
     }
 }
 
@@ -4593,7 +4527,6 @@ extern const float kAmpA;              // 0x15514e8  1.0
 extern const float kAmpB;              // 0x15514ec  1.0
 static float kEpsSq = 2.0f;             // 0x15514bc  2.0
 static float kEpsK = 0.11f;              // 0x15514c0  0.11
-extern const float kHalfPi;            // 0x1447a08
 extern "C" const float g_1485548;      // 0x1485548  1.5
 extern const float kZero;              // 0x1485378  0.0
 extern const float kMaxAngle;          // 0x1447a2c  7.853982
@@ -4619,7 +4552,9 @@ struct Limb {                      // 0x104 bytes
     uint32_t pad04[(0x4c - 4) / 4];
     LimbPoint* mPointsBegin;       // +0x4c
     LimbPoint* mPointsEnd;         // +0x50
-    uint32_t pad54[(0x84 - 0x54) / 4];
+    uint32_t pad54[(0x64 - 0x54) / 4];
+    float mDownRatio;              // +0x64
+    uint32_t pad68[(0x84 - 0x68) / 4];
     float mAccum;                  // +0x84
     float mPhase;                  // +0x88
     uint32_t pad8c[(0xbc - 0x8c) / 4];
@@ -5041,7 +4976,7 @@ float nSPCreatureAnim::dynamics_walking::GetSpeed()
 // @ 0x009d3580
 float Locomotion::GetStepScale(float f)
 {
-    float s = Sin(mLimbsBegin->mPhase * kHalfPi) * *(float*)((uint8_t*)mLimbsBegin + 0x64);
+    float s = Sin(mLimbsBegin->mPhase * kHalfPi_01447a08) * mLimbsBegin->mDownRatio;
     if ((mItemsEnd - mItemsBegin) / 0x108 != 0 && (mWaypointsEnd - mWaypointsBegin) == 0)
     {
         float r = ((Layout*)mLimbsBegin)->AngleScale(mSpeed);
@@ -5093,7 +5028,7 @@ float Locomotion::GetStepRate(MoveObj* o, float f, float angle)
 float Locomotion::GetStepScale2(float f)
 {
     Limb* limb = mLimbsBegin;
-    float s = Sin(limb->mPhase * kHalfPi) * *(float*)((uint8_t*)limb + 0x64);
+    float s = Sin(limb->mPhase * kHalfPi_01447a08) * limb->mDownRatio;
     if ((mItemsEnd - mItemsBegin) / 0x108 != 0 && (mWaypointsEnd - mWaypointsBegin) == 0)
     {
         float r = limb->GetStepTime2(*(Vec3Arg*)&mVelocity);
@@ -5325,6 +5260,13 @@ void pop_heap(RetailDynamicsFoot* first, RetailDynamicsFoot* last, SAGreater com
     adjust_heap(first, 0, static_cast<int>(last - first - 1), 0, tempBottom, compare);
 }
 
+// The bend range and how far the rest angle reaches past the body's limit.
+static inline void GetReach(const float* limits, float x, float& range, float& excess)
+{
+    range = limits[1];
+    excess = fabsf(x) - limits[0];
+}
+
 // @ 0x009d42b0
 void RetailDynamicsFoot::UpdateFootOffset(RetailGaitParams* p)
 {
@@ -5333,72 +5275,86 @@ void RetailDynamicsFoot::UpdateFootOffset(RetailGaitParams* p)
     else
         ff8 = 0.0f;
 
-    float half = ff8 * -0.5f;
-    float t    = phase;
-    off.z = t * (p->f_b0 * half);
-    off.x = t * (p->f_a8 * half);
-    off.y = t * (p->f_ac * half);
+    {
+        float x = p->f_a8;
+        float y = p->f_ac;
+        float z = p->f_b0;
+        const float half = ff8 * -0.5f;
+        x *= half;
+        y *= half;
+        z *= half;
+        const float t = phase;
+        off.x = x * t;
+        off.y = y * t;
+        off.z = z * t;
+    }
     ffc = 1.0f;
-    fec = (p->f_b4 * t) * -0.5f;
+    fec = (p->f_b4 * phase) * -0.5f;
 
-    if (gEnableCurveGait == 0 || curve_64 == 0 || curve_68 == 0) {
+    if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0) {
+        rw::math::fpu::Vector3Template<float, 0> rest;
+        rest.x = rest_angle[0];
+        rest.y = rest_angle[1];
+        rest.z = rest_angle[2];
+        rw::math::fpu::Vector4Template<float, 0> out;
+        SampleBlendPos(&out, 0.0f);
+
+        const float ext = creature->WalkExtent()->GetMaxExtent();
+        const float e = CalcBendBlendFactor(p, ext);
+        ff4   = e;
+        rest.z = e * out.z + rest.z;
+
+        const float f15 = p->f_f8;
+        float s = 1.0f;
+        if (gEnableGaitBend != 0)
+            s = 1.0f - SmoothStep5(ext, 0.0f, kHermiteRange, 0.0f, 1.0f) * f_c0;
+
+        float xa = ((rest.x - f15) * p->f_84) * s + f15;
+        const float x = rest_angle[0];
+        const float sg = (1e-06f > x) ? -1.0f : ((x > 1e-06f) ? 1.0f : 0.0f);
+        rest.x = sg * e * out.x + xa;
+
+        FootSpan* span = &creature->mFootSpan;
+        if (span != 0 && span->Count() == 2) {
+            const RetailBodyStatic* body = &creature->static_data->bodies_begin[index];
+            float B;
+            float fv2;
+            GetReach(&body->f138, x, B, fv2);
+            if (fv2 > 1e-06f && B / fv2 <= 1.0f) {
+                const float r = LengthSqVec3(&d.x);
+                if (r > DAT_01551258) {
+                    const float dx = d.x;
+                    const float ratio = fabsf(dx) / sqrtf(r);
+                    float bf = SignWithEpsilon(fv2, x);
+                    if (fv2 > 1e-06f)
+                        bf = dx / fv2 * bf;
+                    bf = bf > -1.0f ? (bf > 1.0f ? 1.0f : bf) : -1.0f;
+                    rest.y = rest.y - bf * kBendBlendScale * ratio * B;
+                }
+            }
+        }
+
+        const float X  = d.x * out.y + rest.x;
+        const float Y  = d.y * out.y + rest.y;
+        const float Z  = d.z * out.y + rest.z;
+        const float sn = sinf(fec);
+        const float cs = cosf(fec);
+        rw::math::fpu::Vector3Template<float, 0> turned;
+        turned.x = cs * X - sn * Y;
+        turned.y = cs * Y + sn * X;
+        turned.z = Z;
+        rw::math::fpu::Vector3Template<float, 0> offset;
+        offset.x = pos[0] - turned.x;
+        offset.y = pos[1] - turned.y;
+        offset.z = pos[2] - turned.z;
+        vel_pos[0] = offset.x;
+        vel_pos[1] = offset.y;
+        vel_pos[2] = offset.z;
+    } else {
         vel_pos[0] = 0.0f;
         vel_pos[1] = 0.0f;
         vel_pos[2] = 0.0f;
-        return;
     }
-
-    float restY = rest_angle[1];
-    float restZ = rest_angle[2];
-    Vec4f out;
-    SampleBlendPos(&out, 0.0f);
-
-    float ext = creature->WalkExtent()->GetMaxExtent();
-    float e = CalcBendBlendFactor(p, ext);
-    ff4   = e;
-    restZ = e * out.z + restZ;
-
-    float f15 = p->f_f8;
-    float s   = 1.0f;
-    if (gEnableGaitBend != 0) {
-        float r = SmoothStep5(ext, 0.0f, kHermiteRange, 0.0f, 1.0f);
-        s = 1.0f - r * f_c0;
-    }
-
-    float x  = rest_angle[0];
-    float sg = (x < 1e-06f) ? -1.0f : ((x > 1e-06f) ? 1.0f : 0.0f);
-    float xa = ((x - f15) * p->f_84) * s + f15;
-    xa = (sg * e * out.x) + xa;
-
-    if (creature->mFootSpan.Count() == 2) {
-        RetailBodyStatic* body = &creature->static_data->bodies_begin[index];
-        float B   = body->f13c;
-        float A   = body->f138;
-        float fv2 = fabsf(rest_angle[0]) - A;
-        if (fv2 > 1e-06f && B / fv2 <= 1.0f) {
-            float r = LengthSqVec3(&d.x);
-            if (DAT_01551258 < r) {
-                float sg2 = SignWithEpsilon(fv2, rest_angle[0]);
-                float bf  = d.x;
-                if (fv2 > 1e-06f)
-                    bf = (bf / fv2) * sg2;
-                if (bf <= -1.0f)
-                    bf = -1.0f;
-                else if (bf > 1.0f)
-                    bf = 1.0f;
-                restY = restY - ((bf * kBendBlendScale) * (fabsf(d.x) / sqrtf(r))) * B;
-            }
-        }
-    }
-
-    float X  = d.x * out.y + xa;
-    float Y  = d.y * out.y + restY;
-    float Z  = d.z * out.y + restZ;
-    float sn = sinf(fec);
-    float cs = cosf(fec);
-    vel_pos[0] = pos[0] - (cs * X - sn * Y);
-    vel_pos[1] = pos[1] - (cs * Y + sn * X);
-    vel_pos[2] = pos[2] - Z;
 }
 
 // @ 0x009d46d0

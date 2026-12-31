@@ -38,6 +38,7 @@ extern "C" char g_13ec458[];
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/LoadSaveHelp.h"
+#include "SPGonzago/SolarCamera.h"
 int GetUniverseContext();                           // 0x01021080
 struct cBounds;
 bool WaterClearance(cBounds *, float *);
@@ -166,13 +167,13 @@ struct cSPCameraControllerSolarSystem {
     // members
     void FUN_010170e0();                               // 010170e0
     void FUN_01017170(float f);                        // 01017170 ret 4
-    void FUN_010171b0(float f);                        // 010171b0 ret 4
+    void PitchRotation(float f);                        // 010171b0 ret 4
     void FUN_01017200(void* out);                      // 01017200 ret 4
     u32  FUN_01017260();                               // 01017260
     void FUN_01017270(char b);                         // 01017270 ret 4
     void Write(void* stream);                          // 01017290 ret 4
     u8   Read(struct ISerStream_1017* stream);                           // 01017300 ret 4
-    float FUN_01017410(int a);                         // 01017410 ret 4
+    float FUN_01017410(float distance);                // 01017410 ret 4
 };
 // ---- items of slice s01016540 end
 
@@ -379,12 +380,15 @@ namespace SP {
 cSPSimulatorSpaceGame_s0101_9090* GetUFOSimulator();           // 0x00ffbe50
 }
 namespace SP {
+class cSPSpacePlanetCameraController {
+public:
+    void UpdateCameraPitchRotation(float seconds, float pitch, cSPVector3* lookAt, cSPVector3* eye);  // 0x01019950, PlanetCameraPitch.cpp
+};
 class cSPSpacePlanetCameraController_s0101_9090 {
 public:
     void UpdateYaw(float seconds);                                                       // 0x01019090
-    void UpdateCameraPitchRotation(float seconds, float pitch, Vector3* lookAt, Vector3* eye);  // 0x01019950
 
-    // ---- retail layout (offsets verified against 0x0101d130 / 0x01019090 / 0x01019950) ----
+    // ---- retail layout (offsets verified against 0x0101d130 / 0x01019090) ----
     uint32_t pad00[0x78 / 4];
     float    mPitch;                   // +0x78 (camera pitch angle)
     uint32_t pad7c[(0x90 - 0x7c) / 4];
@@ -397,43 +401,6 @@ public:
     uint8_t  pad13d[(0x198 - 0x13d)];
     uint32_t mFlags;                   // +0x198 (bit 0 = pitch tracking, bit 1 = yaw follow)
 };
-}
-static __forceinline void RotateEyeAroundLookAt(float angle, const Vector3* lookAt, Vector3* eye)
-{
-    Vector3 ax;
-    ax.x = lookAt->y * eye->z - lookAt->z * eye->y;
-    ax.y = lookAt->z * eye->x - lookAt->x * eye->z;
-    ax.z = eye->y * lookAt->x - lookAt->y * eye->x;
-    float axInv = 1.0f / sqrtf(ax.y * ax.y + (ax.z * ax.z + ax.x * ax.x));
-    float half = angle * 0.5f;
-    Vector3 an;
-    an.x = axInv * ax.x;
-    an.y = axInv * ax.y;
-    an.z = axInv * ax.z;
-    float s = sinf(half);
-    Quaternion q;
-    q.x = s * an.x;
-    q.y = s * an.y;
-    q.z = s * an.z;
-    float c = cosf(half);
-    volatile float cMem = c;    // the original rounds cos() to float before the final multiply
-    Vector3 toEye;
-    toEye.x = eye->x - lookAt->x;
-    toEye.y = eye->y - lookAt->y;
-    toEye.z = eye->z - lookAt->z;
-    volatile float qInvMem = 1.0f / sqrtf(q.y * q.y + (q.z * q.z + (q.x * q.x + c * c)));
-    float qInv = qInvMem;
-    Quaternion qn;
-    qn.x = qInv * q.x;
-    qn.y = qInv * q.y;
-    qn.z = qInv * q.z;
-    qn.w = qInv * cMem;
-    Vector3 rotated;
-    const Vector3* r = QuaternionRotate(&rotated, &toEye, &qn);
-    Vector3 origin = *lookAt;
-    eye->x = r->x + origin.x;
-    eye->y = r->y + origin.y;
-    eye->z = r->z + origin.z;
 }
 // ---- items of slice s01019090 end
 
@@ -1252,7 +1219,6 @@ virtual void v58();
     __forceinline void FUN_0101aea0(float dt) { AsUFO()->aea0(dt); }
     __forceinline void FUN_0101b160(float a, float b) { AsUFO()->b160(a, b); }
     void FUN_01017390();
-    void FUN_0101a330(int ms, int zero);        // ret 8
     __forceinline float GetZoomSpeed(bool a, bool b) { return reinterpret_cast<::cSPSpacePlanetCameraController*>(this)->GetZoomSpeed(a, b); }
     void FUN_010180e0(Vector3* out, Vector3 pos, Vector3 dir, int zero);   // ret 0x20
 
@@ -1352,7 +1318,7 @@ public:
     void FUN_0101c780(float a1, float* a2, float* a3, float* a4,
                       float a5, int a6, float a7, float a8);
     __forceinline float* GetUFOPosition() { return static_cast<float*>(reinterpret_cast<::cSPSpacePlanetCameraController*>(this)->FUN_01017b70()); }  // 0x1017b70
-    void UpdateCameraPitchRotation(float a1, float a8, cSPVector3* a3, cSPVector3* a2);  // 0x1019950
+    __forceinline void UpdateCameraPitchRotation(float seconds, float pitch, cSPVector3* lookAt, cSPVector3* eye) { reinterpret_cast<cSPSpacePlanetCameraController*>(this)->UpdateCameraPitchRotation(seconds, pitch, lookAt, eye); }  // 0x01019950
 };
 }
 namespace SP {
@@ -1455,7 +1421,7 @@ void cSPCameraControllerSolarSystem::FUN_01017170(float f)
 }
 
 // @ 0x010171b0
-void cSPCameraControllerSolarSystem::FUN_010171b0(float f)
+void cSPCameraControllerSolarSystem::PitchRotation(float f)
 {
     if (mFlag_140 == 0 && mFlag_13d == 0) {
         mFlags_198 |= 1;
@@ -1553,7 +1519,7 @@ void FUN_01017390()
 extern float const kOne;
 
 // @ 0x01017410
-float cSPCameraControllerSolarSystem::FUN_01017410(int a)
+float cSPCameraControllerSolarSystem::FUN_01017410(float distance)
 {
     float f0 = kOne;      // property 0x195e020
     void* prop = mpProperty_84;
@@ -1587,7 +1553,7 @@ float cSPCameraControllerSolarSystem::FUN_01017410(int a)
             out->mType_12 == 0xd)
             f3 = *((EA::Variant*)out)->GetFloat();
     }
-    float r = FUN_01041cd0(f0, f1, *(float*)&a);
+    float r = FUN_01041cd0(f0, f1, distance);
     r = SseClamp(r, 0.0f, 1.0f);
     return ((f3 - f2) * r + f2) * g_13ebca0;
 }
@@ -2059,54 +2025,6 @@ void SP::cSPSpacePlanetCameraController_s0101_9090::UpdateYaw(float seconds)
                 dir = *r;
             }
         }
-    }
-}
-
-// @ 0x01019950
-void SP::cSPSpacePlanetCameraController_s0101_9090::UpdateCameraPitchRotation(float seconds, float pitch, Vector3* lookAt, Vector3* eye)
-{
-    SP::cSPGameDataUFO_s00c37a90* ufo = ((cSPGameDataUFO_s00c37a90*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
-
-    if (mFlags & 1)
-    {
-        // Pitch tracks the angle between the eye and the horizon; clamp the stored pitch to it.
-        Vector3 d = *eye - *lookAt;
-        float dInv = 1.0f / sqrtf(d.x * d.x + (d.z * d.z + d.y * d.y));
-        Vector3 dn;
-        dn.x = dInv * d.x;
-        dn.y = d.y * dInv;
-        dn.z = d.z * dInv;
-        float lInv = 1.0f / sqrtf(lookAt->x * lookAt->x + (lookAt->y * lookAt->y + lookAt->z * lookAt->z));
-        Vector3 ln;
-        ln.x = lookAt->x * lInv;
-        ln.y = lookAt->y * lInv;
-        ln.z = lookAt->z * lInv;
-        float dot = (ln.x * dn.x + ln.z * dn.z) + ln.y * dn.y;
-        float c = ((((dn.x - ln.x * dot) * -1.0f) * dn.x + ((dn.z - ln.z * dot) * -1.0f) * dn.z) +
-                   ((dn.y - ln.y * dot) * -1.0f) * dn.y);
-        float lo = -1.0f;
-        float hi = 1.0f;
-        c = MinSS(MaxSS(c, lo), hi);
-        double angle = acos(c);
-        float cur = mPitch;
-        float minPitch = (float)(1.5882496f - angle);
-        float maxPitch = (float)(3.1241393f - angle);
-        mPitch = MinSS(MaxSS(cur, minPitch), maxPitch);
-
-        RotateEyeAroundLookAt(mPitch, lookAt, eye);
-
-        if (!ufo->At<bool>(0x74c) && mZooming && !((IGameInputManager*)::SP::GameInputManager())->IsRotateInputActive(0xcdcdcdcd))
-            mFlags &= ~1u;
-    }
-    else
-    {
-        float one = 1.0f;
-        float t = seconds * 2.0f;
-        const float& ratio = (1.0f > t) ? t : one;
-        float cur = mPitch;
-        mPitch = (pitch - cur) * ratio + cur;
-
-        RotateEyeAroundLookAt(mPitch, lookAt, eye);
     }
 }
 
@@ -2889,7 +2807,7 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::Update(int ms, SP::cViewer_s
 
     Vector3 dir;
     SP::OffsetFromZoom(&dir, &t3);
-    FUN_0101a330(ms, 0);
+    ((SP::cSPCameraControllerSolarSystem*)this)->Interpolate((uint32_t)ms);
     Vector3 out;
     FUN_010180e0(&out, mFocus, dir, 0);
     Vector3 target;
@@ -2902,137 +2820,6 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::Update(int ms, SP::cViewer_s
     SP::ResetEffectStates();
 }
 
-// @ 0x0101c780
-namespace SP {
-void cSPSpacePlanetCameraController_s0101_c780::FUN_0101c780(float a1, float* a2, float* a3, float* a4, float a5, int a6, float a7, float a8)
-{
-    (void)a5; (void)a6;
-
-    cSPVector3 P(a2[0], a2[1], a2[2]);
-    if (Len3(P) >= ((SP::cPlanetModel*)::SP::PlanetModel())->GetMinAltitude() + g_1477fbc)
-        return;
-
-    // Bring up a camera frame for the current viewer.
-    void* app = SP::App();
-    if (app != 0) {
-        void* viewer = VCall0(app, 0x50);
-        if (viewer != 0) {
-            void* viewer2 = VCall0(viewer, 0x1c);
-            cCameraFrame frame;
-            frame.Initialize(viewer2);
-        }
-    }
-
-    cSPVector3 A(a3[0], a3[1], a3[2]);
-    cSPVector3 B(a4[0], a4[1], a4[2]);
-
-    ToolShape query;
-    query.origin = P;
-    cSPVector3 savedA = A;
-
-    bool want_debug = (mWantDebugSolarPullOut != 0.0f) || (a7 != 0.0f);
-    bool flag = false;
-    bool moved = false;
-
-    char hit = BoundsQuery((cBounds *)&query, (void *)0x18);
-    if (hit == 0) {
-        hit = FUN_00b17c10(&query, 0);
-        if (hit == 0)
-            hit = FUN_00b17810(&query, 0);
-    }
-    if (hit != 0) {
-        flag = true;
-        moved = true;
-    }
-
-    if (want_debug && flag) {
-        cSPSimulatorSpaceGame_s0101_c780* sim = (cSPSimulatorSpaceGame_s0101_c780*)GetUFOSimulator_s0101_c780();
-        if (sim != 0)
-            ((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory();
-
-        float* ufo = GetUFOPosition();
-        if (ufo != 0) {
-            cSPVector3 U(ufo[0], ufo[1], ufo[2]);
-            float inv = 1.0f / Len3(U);
-            float half = -(mWantDebugSolarPullOut * 0.5f);
-            float s = (float)sin((double)half);
-            float c = (float)cos((double)half);
-            Vec4_s0101_c780 rotq(s * inv * U.x, s * inv * U.y, s * inv * U.z, c);
-
-            float rotq_n[4];
-            FUN_00799320(rotq_n, &rotq.x);
-
-            Vec4_s0101_c780 galres;
-            FUN_0059aed0(&galres.x, &mGalaxyZoom.x, rotq_n);
-            mGalaxyZoom = cSPVector3(galres.x, galres.y, galres.z);
-
-            float neg = mPlanetFarZoomHeight * g_13eb1bc;
-            cSPVector3 target(A.x + galres.x * neg, A.y + galres.y * neg, A.z + galres.z * neg);
-
-            cSPVector3 axis = Cross3(target, A);
-            float inv2 = 1.0f / Len3(axis);
-            float half2 = -(mSolarZoomRateMax * 0.5f);
-            float s2 = (float)sin((double)half2);
-            float c2 = (float)cos((double)half2);
-            Vec4_s0101_c780 rot2(s2 * inv2 * axis.x, s2 * inv2 * axis.y, s2 * inv2 * axis.z, c2);
-
-            float rot2_n[4];
-            FUN_00799320(rot2_n, &rot2.x);
-
-            cSPVector3 delta = Sub3(target, A);
-            Vec4_s0101_c780 deltaq(delta.x, delta.y, delta.z, 0.0f);
-            float out2[4];
-            FUN_0059aed0(out2, &deltaq.x, rot2_n);
-            cSPVector3 p3(A.x + out2[0], A.y + out2[1], A.z + out2[2]);
-
-            float solar_min = mSolarMinZoom;
-            mCurrentMatrixYAxisX.u |= 1u;
-            mSolarMinZoom = solar_min - a7;
-
-            UpdateCameraPitchRotation(a1, a8, &A, &p3);
-            savedA = A;
-            query.FUN_00b17790(1);
-        }
-    }
-
-    float clearance = 0.0f;
-    if (WaterClearance((cBounds *)&query, &clearance) != 0) {
-        FUN_00b16490(&query, clearance);
-        query.FUN_00b17790(1);
-    }
-
-    char bufA[0x100];
-    char bufB[0x40];
-    struct PathOut { void* p1; void* p2; void* p3; int pad; } po;
-    po.p1 = bufA;
-    po.p2 = bufA;
-    po.p3 = bufB;
-    po.pad = 0;
-    if (FUN_00b17c10(&query, &po) != 0) {
-        moved = true;
-        FUN_00b16450(&query, &po);
-        query.FUN_00b17790(1);
-    }
-
-    struct AuxOut { int pad; char data[0x80]; } aux;
-    aux.pad = 0;
-    if (FUN_00b17810(&query, &aux) != 0) {
-        moved = true;
-        FUN_00b16e50(&query, &aux);
-        query.FUN_00b17790(1);
-    }
-
-    a2[0] = query.origin.x;
-    a2[1] = query.origin.y;
-    a2[2] = query.origin.z;
-    a3[0] = savedA.x;
-    a3[1] = savedA.y;
-    a3[2] = savedA.z;
-
-    if (moved)
-        mSolarMinZoom = mSolarMinZoom - g_15b6dbc * a1;
-}
-}  // namespace SP
 
 // ---- complete planet-camera Update moved from slice s0101d130 ----
 // Kept in its own namespace so its stand-ins cannot collide with the other slices' stand-ins.
@@ -3042,18 +2829,28 @@ namespace {
 
 struct Vector3 {
     float x, y, z;
+    Vector3() {}
+    Vector3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
 };
 
 struct Quaternion {
     float x, y, z, w;
+    Quaternion() {}
+    Quaternion(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+    Quaternion(const Quaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
 };
 
 struct Matrix3 {
     float m[3][3];
 };
 
+struct Vector4 {
+    float x, y, z, w;
+};
+
 struct Matrix44Raw {
-    float m[4][4];
+    Vector4 xAxis, yAxis, zAxis, wAxis;
 };
 
 struct __declspec(align(16)) Matrix44 {
@@ -3062,25 +2859,40 @@ struct __declspec(align(16)) Matrix44 {
     explicit Matrix44(const Matrix3& rot);   // rw::math::fpu::Matrix44Template<float,0>(Matrix33)
 };
 
-inline float Min(const float& a, const float& b) { return (b < a) ? b : a; }
-inline float Max(const float& a, const float& b) { return (a < b) ? b : a; }
+inline const float& Min(const float& a, const float& b) { return (b < a) ? b : a; }
+inline const float& Max(const float& a, const float& b) { return (a < b) ? b : a; }
 
-inline Vector3 Cross(const Vector3& a, const Vector3& b)
+__forceinline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
+
+__forceinline Vector3 Cross(const Vector3& a, const Vector3& b)
 {
-    Vector3 r;
-    r.x = a.y * b.z - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    r.z = a.x * b.y - a.y * b.x;
-    return r;
+    return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
 
-inline Vector3 Negate(const Vector3& a)
+__forceinline Vector3 Normalized(const Vector3& v)
 {
-    Vector3 r;
-    r.x = -a.x;
-    r.y = -a.y;
-    r.z = -a.z;
-    return r;
+    float inv = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y);
+    return v * inv;
+}
+
+__forceinline Quaternion QuaternionFromAxisAngle(const Vector3& axis, float angle)
+{
+    float half = angle * 0.5f;
+    float s = sinf(half);
+    return Quaternion(s * axis.x, s * axis.y, s * axis.z, cosf(half));
+}
+
+__forceinline Quaternion Normalized(const Quaternion& q)
+{
+    float inv = 1.0f / sqrtf(q.x * q.x + q.w * q.w + q.z * q.z + q.y * q.y);
+    return Quaternion(q.x * inv, q.y * inv, q.z * inv, q.w * inv);
+}
+
+__forceinline Vector3 Negate(const Vector3& a)
+{
+    return Vector3(-a.x, -a.y, -a.z);
 }
 
 __forceinline ::cSPVector3* Real(Vector3* p) { return reinterpret_cast<::cSPVector3*>(p); }
@@ -3203,7 +3015,7 @@ public:
     void  GetUFOAnchor(float seconds, Vector3* out);                // 0x01017ce0
     __forceinline ::SP::cSPSpacePlanetCameraController_s0101_9090* Base9090() { return reinterpret_cast<::SP::cSPSpacePlanetCameraController_s0101_9090*>(this); }
     __forceinline void UpdateYaw(float seconds) { Base9090()->UpdateYaw(seconds); }  // 0x01019090
-    __forceinline void UpdateCameraPitchRotation(float seconds, float pitch, Vector3* lookAt, Vector3* eye) { Base9090()->UpdateCameraPitchRotation(seconds, pitch, Real(lookAt), Real(eye)); }  // 0x01019950
+    __forceinline void UpdateCameraPitchRotation(float seconds, float pitch, Vector3* lookAt, Vector3* eye) { reinterpret_cast<::SP::cSPSpacePlanetCameraController*>(this)->UpdateCameraPitchRotation(seconds, pitch, Real(lookAt), Real(eye)); }  // 0x01019950
     void  ApplyZoom(float seconds, Vector3* eye, Vector3* lookAt, Vector3* up, Vector3* anchor,
                     float maxZoom, float zoomDelta, float extra);   // 0x0101c780
     void  ComputeApproachFrame(Vector3* outAxis, const Vector3* worldUp, float radius,
@@ -3263,6 +3075,43 @@ public:
 
 using namespace SP;
 
+__forceinline Quaternion OrientationFromFacing(const Vector3& facing, const Vector3& up)
+{
+    Matrix3 frame;
+    Quaternion q;
+    return *QuaternionFromMatrix33(&q, Matrix3FromFacingAndUp(&frame, &facing, &up), 0.0f);
+}
+
+__forceinline Matrix44 MatrixFromQuaternion(const Quaternion& q)
+{
+    Matrix3 rot;
+    return Matrix44(*Matrix3FromQuaternion(&rot, &q));
+}
+
+__forceinline Vector3 RotatedForward(const Quaternion* orientation)
+{
+    Vector3 dir;
+    return *QuaternionRotate(&dir, &kUFOForward, orientation);
+}
+
+__forceinline Vector3 Rotated(const Vector3& v, const Quaternion& q)
+{
+    Vector3 out;
+    return *QuaternionRotate(&out, &v, &q);
+}
+
+__forceinline Quaternion Slerped(const Quaternion& a, const Quaternion& b, float t)
+{
+    Quaternion out;
+    return *QuaternionSlerp(&out, &a, &b, t);
+}
+
+// Through sqrt(double) retail's x87 form of the row length comes out.
+__forceinline float Magnitude(const Vector4& v)
+{
+    return (float)sqrt((double)(v.x * v.x + v.w * v.w + v.z * v.z + v.y * v.y));
+}
+
 // @ 0x0101d130
 void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* viewer)
 {
@@ -3299,24 +3148,20 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
     n.z = p.z * invLen;
     const Vector3& vel = ufo->Velocity();
     float radial = vel.x * n.x + vel.y * n.y + vel.z * n.z;
-    Vector3 tangent;
-    tangent.x = vel.x - n.x * radial;
-    tangent.y = vel.y - n.y * radial;
-    tangent.z = vel.z - n.z * radial;
+    Vector3 tangent = vel - n * radial;
     float zero = 0.0f;
     float maxSpeed = ufo->GetStandardSpeedForAltitude();
     float speed = sqrtf(tangent.z * tangent.z + tangent.y * tangent.y + tangent.x * tangent.x);
-    speed = Min(Max(speed, zero), maxSpeed);
+    speed = SseClamp(speed, zero, maxSpeed);
     float t = speed / maxSpeed;
     float hover = planetCam->GetHoverHeight();
     float targetHeight = (3.0f - (t + t)) * t * t * hover;
     targetHeight = GetReferenceHeight() + targetHeight;
 
-    bool nearGroundPlanet;
-    if (FUN_0102adf0(cSPLivingUniverse_GetActivePlanet()))
+    bool nearGroundPlanet = false;
+    if (FUN_0102adf0(cSPLivingUniverse_GetActivePlanet()) || PlanetIsColonized(cSPLivingUniverse_GetActivePlanet())) {
         nearGroundPlanet = true;
-    else
-        nearGroundPlanet = PlanetIsColonized(cSPLivingUniverse_GetActivePlanet());
+    }
 
     bool avatarOnSurface = SpaceGameGet()->GetAvatar() ? SpaceGameGet()->GetAvatar()->IsOnPlanetSurface()
                                                        : false;
@@ -3363,19 +3208,12 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
         mDistance = wantDistance;
         mSurfaceDistance = wantSurfaceDistance;
         mTuningBlend = 0.0f;
-        Vector3 dir;
-        const Vector3* r = QuaternionRotate(&dir, &kUFOForward, spatial->GetOrientation());
-        Vector3 d = *r;
+        Vector3 d = RotatedForward(spatial->GetOrientation());
         mSnapTuning = false;
         float inv = 1.0f / sqrtf(d.z * d.z + d.y * d.y + d.x * d.x);
-        d.x = inv * d.x;
-        d.y = inv * d.y;
-        d.z = inv * d.z;
+        mEyeDirection = d * inv;
         sLastZoom = mZoom;
-        mEyeDirection.x = d.x;
         mLookAtHeight = wantLookAtHeight;
-        mEyeDirection.y = d.y;
-        mEyeDirection.z = d.z;
         mPitch = wantPitch;
     } else {
         if (!mZooming)
@@ -3390,22 +3228,23 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
         }
 
         float one = 1.0f;
-        float rate = gPlanetCamTuningInRate * seconds;
         float v;
         bool reversed = fabsf(pullOut) > 1.5258789e-05f && fabsf(simTimeDelta) > 0.0f &&
                         (pullOut > 0.0f) == (simTimeAfter > simTimeBefore);
-        if (reversed)
+        if (reversed) {
             mZooming = false;
+            blendIn = false;
+        }
 
-        if (!reversed && blendIn &&
+        if (blendIn &&
             (fabsf((mDistance - wantDistance) / wantDistance) > gPlanetCamTuningTolerance ||
              fabsf((mLookAtHeight - wantLookAtHeight) / wantLookAtHeight) > gPlanetCamTuningTolerance ||
              fabsf((mSurfaceDistance - wantSurfaceDistance) / wantSurfaceDistance) > gPlanetCamTuningTolerance ||
              fabsf((mPitch - wantPitch) / wantPitch) > gPlanetCamTuningTolerance) &&
-            (v = Min(gPlanetCamTuningInRate * seconds + mTuningBlend, one)) > 0.0f) {
+            (v = Min(one, gPlanetCamTuningInRate * seconds + mTuningBlend)) > 0.0f) {
             mTuningBlend = v;
         } else {
-            v = mTuningBlend - rate;
+            v = mTuningBlend - gPlanetCamTuningInRate * seconds;
             mTuningBlend = Max(v, zero);
         }
 
@@ -3426,46 +3265,23 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
     // the horizontal axis through the look-at point.
     float inv = 1.0f / sqrtf(anchor.x * anchor.x + anchor.z * anchor.z + anchor.y * anchor.y + 1e-08f);
     Vector3 up;
-    up.x = inv * anchor.x;
-    up.y = inv * anchor.y;
-    up.z = inv * anchor.z;
-    Vector3 lookAt;
-    lookAt.x = up.x * mLookAtHeight + anchor.x;
-    lookAt.y = up.y * mLookAtHeight + anchor.y;
-    lookAt.z = up.z * mLookAtHeight + anchor.z;
+    up = anchor * inv;
+    Vector3 lookAt = up * mLookAtHeight + anchor;
     Vector3 lookAtCopy = lookAt;
-    float back = mDistance * -1.0f;
-    Vector3 eye;
-    eye.x = mEyeDirection.x * back + lookAt.x;
-    eye.y = mEyeDirection.y * back + lookAt.y;
-    eye.z = mEyeDirection.z * back + lookAt.z;
-    Vector3 axis = Cross(lookAt, eye);
-    Vector3 toEye;
-    toEye.x = eye.x - lookAt.x;
-    toEye.y = eye.y - lookAt.y;
-    toEye.z = eye.z - lookAt.z;
-    float axisInv = 1.0f / sqrtf(axis.x * axis.x + axis.z * axis.z + axis.y * axis.y);
-    float halfPitch = -mPitch * 0.5f;
-    Vector3 an;
-    an.x = axisInv * axis.x;
-    an.y = axisInv * axis.y;
-    an.z = axisInv * axis.z;
-    float sn = sinf(halfPitch);
-    Quaternion pitchQ;
-    pitchQ.x = sn * an.x;
-    pitchQ.y = sn * an.y;
-    pitchQ.z = sn * an.z;
-    pitchQ.w = cosf(halfPitch);
-    float qInv = 1.0f / sqrtf(pitchQ.x * pitchQ.x + pitchQ.w * pitchQ.w + pitchQ.z * pitchQ.z + pitchQ.y * pitchQ.y);
-    pitchQ.x = qInv * pitchQ.x;
-    pitchQ.y = qInv * pitchQ.y;
-    pitchQ.z = qInv * pitchQ.z;
-    pitchQ.w = qInv * pitchQ.w;
-    Vector3 rotated;
-    const Vector3* re = QuaternionRotate(&rotated, &toEye, &pitchQ);
-    eye.x = lookAtCopy.x + re->x;
-    eye.y = lookAtCopy.y + re->y;
-    eye.z = lookAtCopy.z + re->z;
+    Vector3 eye = mEyeDirection * (mDistance * -1.0f) + lookAt;
+    {
+        Vector3 axis = Cross(lookAt, eye);
+        Vector3 toEye = eye - lookAt;
+        Quaternion pitchQ = QuaternionFromAxisAngle(Normalized(axis), -mPitch);
+        Quaternion unitQ = Normalized(pitchQ);    // retail copies it back member by member
+        pitchQ.x = unitQ.x;
+        pitchQ.y = unitQ.y;
+        pitchQ.z = unitQ.z;
+        pitchQ.w = unitQ.w;
+        Vector3 rotated;
+        const Vector3* re = QuaternionRotate(&rotated, &toEye, &pitchQ);
+        eye = lookAtCopy + *re;
+    }
 
     UpdateCameraPitchRotation(seconds, 0.0f, &lookAt, &eye);
     ApplyZoom(seconds, &eye, &lookAt, &up, &anchor, mMaxZoom, mZoom - sLastZoom, 0.0f);
@@ -3504,35 +3320,17 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
                     Vector3 tmp;
                     mApproachAnchor = *Vector3_Normalize(&tmp, spatial->GetPosition());
                     if (gPlanetCamApproachFromSun) {
-                        Vector3 sunPos;
-                        sunPos.x = kCamUp.x * kSunDistance;
-                        sunPos.y = kCamUp.y * kSunDistance;
-                        sunPos.z = kCamUp.z * kSunDistance;
+                        Vector3 sunPos = kCamUp * kSunDistance;
                         const Vector3* sn2 = Vector3_Normalize(&tmp, &sun);
-                        sunPos.x = -sn2->x + sunPos.x;
-                        sunPos.y = -sn2->y + sunPos.y;
-                        sunPos.z = -sn2->z + sunPos.z;
                         Vector3 tmp2;
-                        mApproachTo = *Vector3_Normalize(&tmp2, &sunPos);
+                        mApproachTo = *Vector3_Normalize(&tmp2, &(Negate(*sn2) + sunPos));
                     } else {
-                        Vector3 w;
-                        w.x = mApproachFrom.x - sun.x * 0.001f;
-                        w.y = mApproachFrom.y - sun.y * 0.001f;
-                        w.z = mApproachFrom.z - sun.z * 0.001f;
-                        Vector3 sunPos;
-                        sunPos.x = kCamUp.x * kSunDistance;
-                        sunPos.y = kCamUp.y * kSunDistance;
-                        sunPos.z = kCamUp.z * kSunDistance;
+                        Vector3 w = mApproachFrom - sun * 0.001f;
+                        Vector3 sunPos = kCamUp * kSunDistance;
                         float d = w.z * kCamUp.z + w.y * kCamUp.y + w.x * kCamUp.x;
-                        w.x = w.x - d * kCamUp.x;
-                        w.y = w.y - d * kCamUp.y;
-                        w.z = w.z - d * kCamUp.z;
                         Vector3 tmp2;
-                        const Vector3* wn = Vector3_Normalize(&tmp2, &w);
-                        w.x = wn->x + sunPos.x;
-                        w.y = wn->y + sunPos.y;
-                        w.z = wn->z + sunPos.z;
-                        mApproachTo = *Vector3_Normalize(&sunPos, &w);
+                        Vector3 tmp3;
+                        mApproachTo = *Vector3_Normalize(&tmp3, &(*Vector3_Normalize(&tmp2, &(w - kCamUp * d)) + sunPos));
                     }
                 }
 
@@ -3541,28 +3339,25 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
                 Quaternion fromToQ;
                 QuaternionFromDirections(&fromToQ, &mApproachFrom, &mApproachTo);
 
-                Vector3 view;
-                view.x = fromLookAt.x - fromEye.x;
-                view.y = fromLookAt.y - fromEye.y;
-                view.z = fromLookAt.z - fromEye.z;
-                Vector3 viewN;
-                Vector3_Normalize(&viewN, &view);
-                Vector3 negFrom = Negate(mApproachFrom);
-                Quaternion q;
-                mApproachOrientation = *QuaternionFromDirections(&q, &negFrom, &viewN);
+                {
+                    Vector3 view = fromLookAt - fromEye;
+                    Vector3 viewN;
+                    Vector3_Normalize(&viewN, &view);
+                    Quaternion q;
+                    mApproachOrientation = *QuaternionFromDirections(&q, &Negate(mApproachFrom), &viewN);
 
-                Vector3 negTo = Negate(mApproachTo);
-                Vector3 side = Cross(viewN, fromUp);
-                Vector3 trueUp = Cross(side, viewN);
-                normalized_safe(&fromUp, &trueUp);
-                Vector3 rotUp = *QuaternionRotate(&tmp, &fromUp, &fromToQ);
+                    Vector3 negTo = Negate(mApproachTo);
+                    Vector3 side = Cross(viewN, fromUp);
+                    Vector3 trueUp = Cross(side, viewN);
+                    normalized_safe(&fromUp, &trueUp);
+                    Vector3 rotUp = Rotated(fromUp, fromToQ);
 
-                Vector3 side2 = Cross(negTo, kCamUp);
-                Vector3 trueUp2 = Cross(side2, negTo);
-                mApproachUp = *normalized_safe(&tmp, &trueUp2);
+                    Vector3 side2 = Cross(negTo, kCamUp);
+                    Vector3 trueUp2 = Cross(side2, negTo);
+                    mApproachUp = *normalized_safe(&tmp, &trueUp2);
 
-                Vector3 negTo2 = Negate(mApproachTo);
-                mApproachTwist = AngleWrap(SignedAngleAround(&mApproachUp, &rotUp, &negTo2));
+                    mApproachTwist = AngleWrap(SignedAngleAround(&mApproachUp, &rotUp, &Negate(mApproachTo)));
+                }
             }
 
             float frac = (targetHeight - approachHeight) / (gPlanetCamApproachTopHeight - approachHeight);
@@ -3570,12 +3365,10 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
             RotateTowards(&dirNow, &mApproachFrom, &mApproachTo, frac);
             Quaternion orient;
             SlerpWrap(&orient, &mApproachOrientation, &kIdentityQuat, frac);
-            Vector3 negDir = Negate(dirNow);
-            Vector3 tmp;
-            Vector3 viewDir = *QuaternionRotate(&tmp, &negDir, &orient);
+            Vector3 viewDir = Rotated(Negate(dirNow), orient);
             Quaternion toNow;
             QuaternionFromDirections(&toNow, &mApproachTo, &dirNow);
-            Vector3 upNow = *QuaternionRotate(&tmp, &mApproachUp, &toNow);
+            Vector3 upNow = Rotated(mApproachUp, toNow);
 
             float halfTwist = (1.0f - frac) * mApproachTwist * 0.5f;
             float st = sinf(halfTwist);
@@ -3592,13 +3385,17 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
             lookAt.x = eye.x + viewDir.x;
             lookAt.y = eye.y + viewDir.y;
             lookAt.z = eye.z + viewDir.z;
-            up = *QuaternionRotate(&tmp, &upNow, &twist);
+            Vector3 tmp;
+            const Vector3* rotatedUp = QuaternionRotate(&tmp, &upNow, &twist);
+            up.x = rotatedUp->x;
+            up.y = rotatedUp->y;
+            up.z = rotatedUp->z;
 
-            if (!mApproachDone) {
+            if (mApproachDone) {
+                ufo->SetCameraAnchor(&kCamUp);
+            } else {
                 ufo->SetCameraAnchor(&mApproachAnchor);
                 mEyeDirection = viewDir;
-            } else {
-                ufo->SetCameraAnchor(&kCamUp);
             }
         } else {
             if (mApproaching) {
@@ -3611,14 +3408,8 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
     }
 
     // Orientation from the view frame, blended in from the previous frame's camera.
-    Vector3 facing;
-    facing.x = lookAt.x - eye.x;
-    facing.y = lookAt.y - eye.y;
-    facing.z = lookAt.z - eye.z;
-    Matrix3 frame;
-    Quaternion qtmp;
-    const Quaternion* fq = QuaternionFromMatrix33(&qtmp, Matrix3FromFacingAndUp(&frame, &facing, &up), 0.0f);
-    Quaternion orientation = *fq;
+    Vector3 facing = lookAt - eye;
+    Quaternion orientation = OrientationFromFacing(facing, up);
 
     mBlendIn = deltaMs / (mBlendInTime * 1000.0f) + mBlendIn;
     Vector3 camPos = eye;
@@ -3626,14 +3417,12 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
     float blend = Min(mBlendIn, one);
     mBlendIn = blend;
     if (blend != 1.0f) {
-        camPos.x = (eye.x - mPrevEye.x) * blend + mPrevEye.x;
-        camPos.y = (eye.y - mPrevEye.y) * blend + mPrevEye.y;
-        camPos.z = (eye.z - mPrevEye.z) * blend + mPrevEye.z;
-        orientation = *QuaternionSlerp(&qtmp, &mPrevOrientation, &orientation, blend);
+        Vector3 prevEye = mPrevEye;
+        camPos = (eye - prevEye) * blend + prevEye;
+        orientation = Slerped(mPrevOrientation, orientation, blend);
     }
 
-    Matrix3 rot;
-    Matrix44 m(*Matrix3FromQuaternion(&rot, &orientation));
+    Matrix44 m = MatrixFromQuaternion(orientation);
     Matrix44 cameraToWorld = m;
     cameraToWorld.m[3][0] = camPos.x;
     cameraToWorld.m[3][1] = camPos.y;
@@ -3655,9 +3444,8 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
     if (((cAudioListener*)::SP::ActiveGameCamera()))
         ((cAudioListener*)::SP::ActiveGameCamera())->SetPosition(listener.y, listener.z, listener.x * 0.5f);
 
-    const float* row3 = mCameraToWorld.m[3];
     int prop = mAltitudeProperty;
-    float camDist = sqrtf(row3[0] * row3[0] + row3[3] * row3[3] + row3[2] * row3[2] + row3[1] * row3[1]);
+    float camDist = Magnitude(mCameraToWorld.wAxis);
     ApplyStateFromProperty((void *)prop, camDist - ::SP::PlanetModel()->GetWaterHeight());
 
     mPullOutUp = 0.0f;
@@ -4031,6 +3819,175 @@ void SP::cSPSpacePlanetCameraController::UpdateOrbit(uint32_t deltaTime, cViewer
 }
 
 } // namespace mig_0101ed80
+
+// ---- 0x0101c780: after the namespace above, whose cCameraLocation it shares ----
+namespace SP {
+// Points the location from pos at lookAt, building its frame from the given up vector.
+static __forceinline void SetFrame_0101c780(mig_0101ed80::SP::cCameraLocation& loc, const mig_0101ed80::Vector3& pos, const mig_0101ed80::Vector3& lookAt, const mig_0101ed80::Vector3& up)
+{
+    mig_0101ed80::Vector3 d;
+    d.x = lookAt.x - pos.x;
+    d.y = lookAt.y - pos.y;
+    d.z = lookAt.z - pos.z;
+    loc.mPosition = pos;
+    float dInv = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    d.x = dInv * d.x;
+    d.y = d.y * dInv;
+    d.z = d.z * dInv;
+    mig_0101ed80::Vector3 right;
+    right.x = d.y * up.z - d.z * up.y;
+    right.y = d.z * up.x - d.x * up.z;
+    right.z = d.x * up.y - d.y * up.x;
+    loc.mDirection = d;
+    float rInv = 1.0f / sqrtf(right.x * right.x + right.z * right.z + right.y * right.y);
+    right.x = rInv * right.x;
+    right.y = right.y * rInv;
+    right.z = right.z * rInv;
+    mig_0101ed80::Vector3 u;
+    u.x = right.y * d.z - right.z * d.y;
+    u.y = right.z * d.x - right.x * d.z;
+    u.z = right.x * d.y - right.y * d.x;
+    loc.mRight = right;
+    float uInv = 1.0f / sqrtf(u.x * u.x + u.z * u.z + u.y * u.y);
+    u.x = uInv * u.x;
+    u.y = u.y * uInv;
+    u.z = u.z * uInv;
+    loc.mUp = u;
+    loc.mLookAt = lookAt;
+}
+}
+namespace SP {
+}
+struct ObjVec_s00ad_92d0 { void Destroy(); };  // 0x00ad92d0, SmallFunctions.cpp
+namespace SP {
+// Result list of the 0x00b17c10 test (inline storage for eight entries), freed by 0x00ad92d0.
+struct CameraHitList_s0101_c780 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  pad0c[2];
+    int* mpPool;
+    int  mBuffer[8];
+    CameraHitList_s0101_c780() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 8), mpPool(0) {}
+    ~CameraHitList_s0101_c780() { ((::ObjVec_s00ad_92d0*)this)->Destroy(); }
+};
+struct CameraHit_s0101_c780 {
+    int mCount;
+    int pad04[3];
+    CameraHit_s0101_c780() : mCount(0) {}
+};
+}
+// @ 0x0101c780
+namespace SP {
+void cSPSpacePlanetCameraController_s0101_c780::FUN_0101c780(float a1, float* a2, float* a3, float* a4, float a5, int a6, float a7, float a8)
+{
+    (void)a5; (void)a6;
+
+    mig_0101ed80::Vector3& eye = *(mig_0101ed80::Vector3*)a2;
+    mig_0101ed80::Vector3& lookAt = *(mig_0101ed80::Vector3*)a3;
+
+    float eyeDist = sqrtf(eye.x * eye.x + eye.y * eye.y + eye.z * eye.z);
+    if (eyeDist < ((SP::cPlanetModel*)::SP::PlanetModel())->GetMinAltitude() + g_1477fbc)
+    {
+        mig_0101ed80::SP::cCameraLocation loc((mig_0101ed80::SP::cViewer*)VCall0(VCall0(SP::App(), 0x50), 0x1c));
+        SetFrame_0101c780(loc, eye, lookAt, *(const mig_0101ed80::Vector3*)a4);
+
+        bool wantPullOut = mWantDebugSolarPullOut != 0.0f || a7 != 0.0f;
+        bool hit = false;
+        if (BoundsQuery((cBounds*)&loc, (void*)0x18) || FUN_00b17c10(&loc, 0) || FUN_00b17810(&loc, 0))
+            hit = true;
+
+        if (wantPullOut && hit)
+        {
+            ((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s0101_c780())->GetPlayerInventory();
+            const mig_0101ed80::Vector3& ufo = *(const mig_0101ed80::Vector3*)GetUFOPosition();
+            {
+            float inv = 1.0f / sqrtf(ufo.x * ufo.x + ufo.y * ufo.y + ufo.z * ufo.z);
+            float x = inv * ufo.x;
+            float y = inv * ufo.y;
+            float z = inv * ufo.z;
+            float half = -(mWantDebugSolarPullOut * 0.5f);
+            float s = sinf(half);
+            Vec4_s0101_c780 rotation(s * x, s * y, s * z, cosf(half));
+            float inverse[4];
+            FUN_00799320(inverse, &rotation.x);
+            float rotated[4];
+            const mig_0101ed80::Vector3* galaxy = (const mig_0101ed80::Vector3*)FUN_0059aed0(rotated, &mGalaxyZoom.x, inverse);
+            mGalaxyZoom.x = galaxy->x;
+            mGalaxyZoom.y = galaxy->y;
+            mGalaxyZoom.z = galaxy->z;
+            }
+
+            float neg = mPlanetFarZoomHeight * g_13eb1bc;
+            eye.x = lookAt.x + mGalaxyZoom.x * neg;
+            eye.y = lookAt.y + mGalaxyZoom.y * neg;
+            eye.z = lookAt.z + mGalaxyZoom.z * neg;
+
+            {
+            mig_0101ed80::Vector3 target = eye;
+            mig_0101ed80::Vector3 center = lookAt;
+            mig_0101ed80::Vector3 axis;
+            axis.x = center.y * target.z - center.z * target.y;
+            axis.y = center.z * target.x - center.x * target.z;
+            axis.z = center.x * target.y - center.y * target.x;
+            float inv2 = 1.0f / sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+            float x2 = inv2 * axis.x;
+            float y2 = inv2 * axis.y;
+            float z2 = inv2 * axis.z;
+            float half2 = -(mSolarZoomRateMax * 0.5f);
+            float s2 = sinf(half2);
+            Vec4_s0101_c780 rotation2(s2 * x2, s2 * y2, s2 * z2, cosf(half2));
+            float inverse2[4];
+            FUN_00799320(inverse2, &rotation2.x);
+            mig_0101ed80::Vector3 delta;
+            delta.x = target.x - center.x;
+            delta.y = target.y - center.y;
+            delta.z = target.z - center.z;
+            float rotated2[4];
+            const mig_0101ed80::Vector3* offset = (const mig_0101ed80::Vector3*)FUN_0059aed0(rotated2, &delta.x, inverse2);
+            eye.x = center.x + offset->x;
+            eye.y = center.y + offset->y;
+            eye.z = center.z + offset->z;
+            }
+
+            mCurrentMatrixYAxisX.u |= 1u;
+            mSolarMinZoom = mSolarMinZoom - a7;
+            UpdateCameraPitchRotation(a1, a8, (cSPVector3*)a3, (cSPVector3*)a2);
+
+            SetFrame_0101c780(loc, eye, lookAt, *(const mig_0101ed80::Vector3*)a4);
+            loc.Commit(1);
+        }
+
+        float clearance = 0.0f;
+        if (WaterClearance((cBounds*)&loc, &clearance))
+        {
+            mig_0101ed80::SP::ApplyWaterClearance(&loc, clearance);
+            loc.Commit(1);
+        }
+
+        CameraHitList_s0101_c780 hits;
+        if (FUN_00b17c10(&loc, &hits))
+        {
+            hit = true;
+            FUN_00b16450(&loc, &hits);
+            loc.Commit(1);
+        }
+
+        CameraHit_s0101_c780 obstacle;
+        if (FUN_00b17810(&loc, &obstacle))
+        {
+            hit = true;
+            FUN_00b16e50(&loc, &obstacle);
+            loc.Commit(1);
+        }
+
+        eye = loc.mPosition;
+        lookAt = loc.mLookAt;
+        if (hit)
+            mSolarMinZoom = mSolarMinZoom - g_15b6dbc * a1;
+    }
+}
+}
 
 // @ 0x0101ec40
 void S::FUN_0101ec40(void* param_2, void* param_3)

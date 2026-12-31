@@ -72,7 +72,6 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     __declspec(noalias) void Invert();  // 0x0040efa0 (touches only this object)
 };
-float* FUN_00e0b580(float*, void*, float*, float*, float*, float, void*);  // 0x00e0b580
 struct IV_s00b6_94a0;
 void FUN_00b69aa0(IV_s00b6_94a0*, float, float, unsigned int);  // 0x00b69aa0
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
@@ -268,7 +267,9 @@ static inline const float& MinOf(const float& a, const float& b) { return a > b 
 struct cMapPoint;
 struct cMapDirection;
 cMapPoint GetZoomedMiniMapUVFromPos2(int, const cMapDirection& pos, const cMapDirection& center, float zoom, float* outsideAngle);  // 0x00e0b350
-float* __cdecl FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float f6, void* a7);
+struct cSPVector3;
+cMapPoint FUN_00e0b580(void* mapSet, const cSPVector3& position, const cSPVector3& forward, const cSPVector3& up, float zoom, float* outsideAngle);  // 0x00e0b580
+typedef float* (__cdecl* MapPointFn)(float*, void*, float*, float*, float*, float, void*);     // FUN_00e0b580 with its hidden result pointer
 static inline void RefAddRef(void* p) {
     ((void (__thiscall*)(void*))*((void***)*(void**)p + 0))(p);
 }
@@ -990,14 +991,6 @@ struct MinimapWin_s00e0_d100 {
     __forceinline float RemapX(float x, float y) { return ((cPaletteGrid*)this)->RemapX(x, y); }
     bool DrawCameraArrow(RenderContext* ctx, int unused);  // 0x00e0d2e0 (MinimapWin::DrawCameraArrow)
 };
-static __forceinline float WrapNearest(float x, float ref) {
-    float c = x - 1.0f;
-    if (fabs(x - ref) <= fabs(c - ref)) {
-        c = x;
-        if (fabs((x + 1.0f) - ref) < fabs(x - ref)) c = x + 1.0f;
-    }
-    return c;
-}
 struct IMinimapIcon;                     // icon / window object drawn on the minimap
 struct IMinimapIcon {                    // vtable slots used by this slice
     virtual void s00();                  // +0x00
@@ -2360,56 +2353,36 @@ cMapPoint GetZoomedMiniMapUVFromPos2(int, const cMapDirection& pos, const cMapDi
 }
 
 // @ 0x00e0b580
-float* FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float f6, void* a7)
+// Where a direction lies on the map around `center`: across, its angle about the centre measured from the axis; along,
+// its angle from the centre. Outside of the space and civilization modes the map is the plain zoomed one.
+cMapPoint FUN_00e0b580(void* mapSet, const cSPVector3& position, const cSPVector3& forward, const cSPVector3& up, float zoom, float* outsideAngle)
 {
-    (void)a2;
-    SP::eGameMode gm = SP::GetCurrentGameMode();
-    if (gm != SP::kSpaceMode && gm != SP::kCivMode)
-        return ((float* (__cdecl*)(float*, void*, float*, float*, float, float*))&GetZoomedMiniMapUVFromPos2)(out, a2, a3, a4, f6, (float*)a7);
-
-    float v6 = a3[0];
-    float v7 = a3[1];
-    float v11 = a3[2];
-    float n2 = 1.0f / sqrtf(v11 * v11 + (v7 * v7 + v6 * v6) + 1e-08f);
-    float u14 = a5[1];
-    float u13 = a5[2];
-    float u1  = a5[0];
-    float w8  = u13 * a4[1] - u14 * a4[2];
-    float w9  = u1 * a4[2] - a4[0] * u13;
-    float w12 = a4[0] * u14 - u1 * a4[1];
-    float n3 = 1.0f / sqrtf(w9 * w9 + (w12 * w12 + w8 * w8) + 1e-08f);
-    float dot = (u14 * (v7 * n2) + u13 * (v11 * n2)) + u1 * (v6 * n2);
-    v11 = v11 * n2 - u13 * dot;
-    u13 = v6 * n2 - u1 * dot;
-    u14 = v7 * n2 - u14 * dot;
-    float n4 = 1.0f / sqrtf(u14 * u14 + (v11 * v11 + u13 * u13) + 1e-08f);
-    float ang1 = (float)acos((double)((float)((n4 * u13) * (n3 * w8)) +
-                                       (float)((v11 * n4) * (w12 * n3)) +
-                                       (float)((u14 * n4) * (w9 * n3))));
-    if ((n4 * u13) * (n3 * w8) + (v11 * n4) * (w12 * n3) + (u14 * n4) * (w9 * n3) < 0.0f)
-        ang1 = *(float*)0x16a2024 - ang1;
-    float a1 = ang1 / (f6 * 2.0f);
-    float a0 = (float)((double)acos(0.0) / (double)f6);
-    if (f6 < *(float*)0x15a4c00) {
-        float c0 = 0.0f;
-        if (0.0f <= a0)
-            c0 = a0;
-        if (1.0f <= c0)
-            c0 = 1.0f;
-        a0 = c0;
-        float c1 = 0.0f;
-        if (0.0f <= a1)
-            c1 = a1;
-        if (1.0f <= c1)
-            c1 = 1.0f;
-        a1 = c1;
-        out[0] = a0;
-        out[1] = a1;
-        return out;
+    const SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode != SP::kSpaceMode && mode != SP::kCivMode) {
+        return GetZoomedMiniMapUVFromPos2((int)mapSet, (const cMapDirection&)position, (const cMapDirection&)forward, zoom, outsideAngle);
     }
-    out[0] = a1;
-    out[1] = a0;
-    return out;
+    const cSPVector3 from = position;
+    const float positionScale = 1.0f / sqrtf(from.y * from.y + (from.z * from.z + from.x * from.x) + 1e-08f);
+    const cSPVector3 direction(from.x * positionScale, from.y * positionScale, from.z * positionScale);
+    cSPVector3 side(up.z * forward.y - forward.z * up.y, up.x * forward.z - forward.x * up.z, up.y * forward.x - forward.y * up.x);
+    const float sideScale = 1.0f / sqrtf(side.x * side.x + side.z * side.z + side.y * side.y + 1e-08f);
+    const cSPVector3 right(side.x * sideScale, side.y * sideScale, side.z * sideScale);
+    const float height = up.y * direction.y + (up.z * direction.z + up.x * direction.x);
+    side.x = direction.x - up.x * height;
+    side.y = direction.y - up.y * height;
+    side.z = direction.z - up.z * height;
+    const float levelScale = 1.0f / sqrtf(side.x * side.x + side.y * side.y + side.z * side.z + 1e-08f);
+    side.x *= levelScale;
+    side.y *= levelScale;
+    side.z *= levelScale;
+    float angle = acosf(-ClampToUnit(forward.y * side.y + forward.z * side.z + forward.x * side.x));
+    if (side.x * right.x + (side.y * right.y + side.z * right.z) < 0.0f)
+        angle = g_16a2024 - angle;
+    const float across = angle / (zoom * 2.0f);
+    const float along = acosf(ClampToUnit(up.y * direction.y + up.z * direction.z + up.x * direction.x)) / zoom;
+    if (zoom < kMapPi)
+        return cMapPoint(SseClamp01(across), SseClamp01(along));
+    return cMapPoint(across, along);
 }
 
 // @ 0x00e0b970
@@ -3137,80 +3110,89 @@ cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3&
     return result;
 }
 
+// Moves a map coordinate that wraps at 1 to the copy of it nearest to `ref`.
+static __forceinline void WrapToward(float& x, float ref) {
+    float c = x - 1.0f;
+    if (fabs(x - ref) > fabs(c - ref)) {
+        x = c;
+    } else {
+        c = x + 1.0f;
+        if (fabs(c - ref) < fabs(x - ref)) x = c;
+    }
+}
+static __forceinline Vec2 ToVec2(const cMapPoint& point) { return *(const Vec2*)&point; }
+static __forceinline float Distance(const Vec2& a, const Vec2& b) {
+    return sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+}
+static __forceinline cSPVector3 Scaled(const Vector3& v, float k) { return cSPVector3(v.x * k, v.y * k, v.z * k); }
+static __forceinline cSPVector3 Sum(const Vector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Difference(const Vector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float SquaredLength(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline ITerrain* TerrainOf(PlanetModel_s00e0_d100* planet) { return planet ? planet->mpTerrain : 0; }
+static __forceinline void SetVertex(Vertex2D& v, float u, float w) {
+    v.x = 0.0f; v.y = 0.0f; v.color = 0xffffffff; v.u = u; v.v = w;
+}
+
 // @ 0x00e0d2e0
 bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
 {
     const Vector3* pc = &mCenter;
-    if ((pc->x * pc->x + pc->y * pc->y) + pc->z * pc->z <= 0.1f) return true;
-    if ((mUp.x * mUp.x + mUp.y * mUp.y) + mUp.z * mUp.z <= 0.9f) return true;
+    if (SquaredLength(*pc) > 0.1f && SquaredLength(mUp) > 0.9f) {
+        Target2D* tgt = (Target2D*)((RenderCtx*)ctx)->Begin2D(0);
+        Vertex2D v[4];
+        SetVertex(v[0], 0.0f, 0.0f);
+        SetVertex(v[1], 1.0f, 0.0f);
+        SetVertex(v[2], 1.0f, 1.0f);
+        SetVertex(v[3], 0.0f, 1.0f);
 
-    Target2D* tgt = ((Target2D*)((RenderCtx*)ctx)->Begin2D(0));
-    Vertex2D v[4];
-    v[0].x = 0.0f; v[0].y = 0.0f; v[0].color = 0xffffffff; v[0].u = 0.0f; v[0].v = 0.0f;
-    v[1].color = 0xffffffff; v[1].u = 1.0f; v[1].v = 0.0f;
-    v[2].color = 0xffffffff; v[2].u = 1.0f; v[2].v = 1.0f;
-    v[3].color = 0xffffffff; v[3].u = 0.0f; v[3].v = 1.0f;
+        Vec2 p;
+        ProjectCenter(pc, &p, 0);
 
-    Vec2 p;
-    ProjectCenter(pc, &p, 0);
+        Vec2 delta;                     // (uninitialised in the original when there is no terrain)
+        PlanetModel_s00e0_d100* pm = (PlanetModel_s00e0_d100*)SP::PlanetModel();
+        ITerrain* ter = TerrainOf(pm);
+        if (ter) {
+            Vec2 center, ahead, behind;
+            center = ToVec2(FUN_00e0b580(ter->GetTerrainMapSet(), *(const cSPVector3*)pc, (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
+            ahead = ToVec2(FUN_00e0b580(ter->GetTerrainMapSet(), Sum(*pc, Scaled(mUp, 0.3f)), (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
+            behind = ToVec2(FUN_00e0b580(ter->GetTerrainMapSet(), Difference(*pc, Scaled(mUp, 0.3f)), (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
 
-    float dx, dy;                       // (uninitialised in the original when there is no terrain)
-    PlanetModel_s00e0_d100* pm = (PlanetModel_s00e0_d100*)SP::PlanetModel();
-    ITerrain* ter = pm ? pm->mpTerrain : 0;
-    if (ter) {
-        Vec2 t0, t1, t2;
-        Vec2 tmp;
-        t0 = *(Vec2*)FUN_00e0b580((float*)&tmp, ter->GetTerrainMapSet(), (float*)pc, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
-        Vector3 q;
-        q.x = mUp.x * 0.3f + pc->x;
-        q.y = pc->y + mUp.y * 0.3f;
-        q.z = pc->z + mUp.z * 0.3f;
-        t1 = *(Vec2*)FUN_00e0b580((float*)&tmp, ter->GetTerrainMapSet(), (float*)&q, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
-        Vector3 r;
-        r.x = pc->x - mUp.x * 0.3f;
-        r.y = pc->y - mUp.y * 0.3f;
-        r.z = pc->z - mUp.z * 0.3f;
-        t2 = *(Vec2*)FUN_00e0b580((float*)&tmp, ter->GetTerrainMapSet(), (float*)&r, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
-
-        float rx, ry;
-        unsigned int mode = SP::GetCurrentGameMode();
-        bool plain = true;
-        if (mode == 0x1654c05 || mode == 0x1654c04) {
-            t1.x = WrapNearest(t1.x, t0.x);
-            t2.x = WrapNearest(t2.x, t0.x);
-            float d1 = sqrt((t1.x - t0.x) * (t1.x - t0.x) + (t1.y - t0.y) * (t1.y - t0.y));
-            float d2 = sqrt((t0.x - t2.x) * (t0.x - t2.x) + (t0.y - t2.y) * (t0.y - t2.y));
-            if (!(d1 < d2)) {
-                float mx = t0.x * 2.0f;
-                float my = t0.y * 2.0f - t2.y;
-                float cy = my;
-                if (cy <= 0.0f) cy = 0.0f;
-                if (0.999f <= cy) cy = 0.999f;
-                float yy = (float)mH * cy;
-                ry = my * (float)mH;
-                rx = RemapX((float)mW * (mx - t2.x), yy);
-                plain = false;
+            unsigned int mode = SP::GetCurrentGameMode();
+            bool mirror = false;
+            if (mode == 0x1654c05 || mode == 0x1654c04) {
+                WrapToward(ahead.x, center.x);
+                WrapToward(behind.x, center.x);
+                if (!(Distance(ahead, center) < Distance(center, behind))) mirror = true;
+            }
+            if (!mirror) {
+                ahead.y = (float)mH * ahead.y;
+                ahead.x = RemapX((float)mW * ahead.x, ahead.y);
+                delta.x = ahead.x - p.x;
+                delta.y = ahead.y - p.y;
+            } else {
+                Vec2 reflected;
+                reflected.x = center.x * 2.0f - behind.x;
+                reflected.y = center.y * 2.0f - behind.y;
+                float cy = SseClamp(reflected.y, 0.0f, 0.999f);
+                behind.y = reflected.y * (float)mH;
+                behind.x = RemapX((float)mW * reflected.x, (float)mH * cy);
+                delta.x = behind.x - p.x;
+                delta.y = behind.y - p.y;
             }
         }
-        if (plain) {
-            ry = (float)mH * t1.y;
-            rx = RemapX((float)mW * t1.x, ry);
-        }
-        dy = ry - p.y;
-        dx = rx - p.x;
+        Image_s00e0_d100* img = mpImage;
+        float nx = -delta.x;
+        float s1 = ((float)img->mH / sqrt(delta.x * delta.x + delta.y * delta.y)) * 0.4f;
+        float A = delta.x * s1, B = delta.y * s1;
+        float s2 = ((float)img->mW / sqrt(nx * nx + delta.y * delta.y)) * 0.4f;
+        float P = delta.y * s2, Q = nx * s2;
+        v[0].x = (p.x + A) - P;  v[0].y = (B + p.y) - Q;
+        v[1].x = (P + p.x) + A;  v[1].y = (Q + B) + p.y;
+        v[2].x = ((p.x - A) + P); v[2].y = Q + (p.y - B);
+        v[3].x = ((p.x - A) - P); v[3].y = (p.y - B) - Q;
+        tgt->DrawQuads(v, 1, img);
+        ((RenderCtx*)ctx)->End2D();
     }
-    Image_s00e0_d100* img = mpImage;
-    float nx = -dx;
-    float s1 = ((float)img->mH / sqrt(dx * dx + dy * dy)) * 0.4f;
-    float A = dx * s1, B = dy * s1;
-    float s2 = ((float)img->mW / sqrt(nx * nx + dy * dy)) * 0.4f;
-    float P = dy * s2, Q = nx * s2;
-    v[0].x = (p.x + A) - P;  v[0].y = (B + p.y) - Q;
-    v[1].x = (P + p.x) + A;  v[1].y = (Q + B) + p.y;
-    v[2].x = ((p.x - A) + P); v[2].y = Q + (p.y - B);
-    v[3].x = ((p.x - A) - P); v[3].y = (p.y - B) - Q;
-    tgt->DrawQuads(v, 1, img);
-    ((RenderCtx*)ctx)->End2D();
     return true;
 }
 
@@ -3589,7 +3571,7 @@ void MinimapWin::Update()
         const Vector3* nv = SP::normalized_safe(&tmp, &v3);
         v3 = *nv;
         char outb[8];
-        const float* rr = FUN_00e0b580((float*)outb, 0, (float*)&v3, (float*)m338, (float*)m344, m350, 0);
+        const float* rr = ((MapPointFn)FUN_00e0b580)((float*)outb, 0, (float*)&v3, (float*)m338, (float*)m344, m350, 0);
         int rot = FtoI(rr[0] * g_13f1160) - 0x40;
         if ((rot != m360 && SP::GetCurrentGameMode() != SP::kTribeMode) || g_16a40b8 != 0 || (g_16a40c0 & 1) != 0) {
             m360 = rot;

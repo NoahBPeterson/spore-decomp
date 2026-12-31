@@ -310,47 +310,47 @@ extern "C" unsigned char g_013f829c[];  // 0x013f829c
 extern float const kOne;
 
 // @ 0x005c7f50
-extern "C" int __fastcall FUN_005c7f50(char* self, int edx_unused)
+extern "C" int __fastcall FUN_005c7f50(char* self, int unusedEdx)
 {
-    float t1001;
-    int t1003;
-    int t1004;
-    float t1005;
-    t1001 = (float)((float)0);
-    t1003 = (int)((int)(self));
-    int& t1003_r = t1003;
-    t1004 = (int)((int)0);
-    *(int*)((char*)(t1003_r) + 4) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 8) = (int)((int)(unsigned char*)vtbl_cILayer);
-    *(float*)((char*)(t1003_r) + 20) = (float)(t1001);
-    *(float*)((char*)(t1003_r) + 24) = (float)(t1001);
-    *(float*)((char*)(t1003_r) + 28) = (float)(t1001);
-    *(float*)((char*)(t1003_r) + 32) = (float)(t1001);
-    *(float*)((char*)(t1003_r) + 36) = (float)(t1001);
-    *(float*)((char*)(t1003_r) + 40) = (float)(t1001);
-    t1005 = (float)((float)(*(float*)(unsigned char*)&kOne));
-    *(int*)((char*)(t1003_r)) = (int)((int)g_013f829c);
-    *(int*)((char*)(t1003_r) + 8) = (int)((int)g_013f828c);
-    *(int*)((char*)(t1003_r) + 12) = (int)((int)(-671062521));
-    *(int*)((char*)(t1003_r) + 16) = (int)(t1004);
-    *(unsigned char*)((char*)(t1003_r) + 44) = (unsigned char)((unsigned char)(t1004));
-    *(unsigned char*)((char*)(t1003_r) + 45) = (unsigned char)((unsigned char)(t1004));
-    *(unsigned char*)((char*)(t1003_r) + 72) = (unsigned char)((unsigned char)(t1004));
-    *(unsigned char*)((char*)(t1003_r) + 73) = (unsigned char)((unsigned char)(t1004));
-    *(unsigned char*)((char*)(t1003_r) + 74) = (unsigned char)((unsigned char)(t1004));
-    *(float*)((char*)(t1003_r) + 76) = (float)(t1005);
-    *(int*)((char*)(t1003_r) + 80) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 84) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 88) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 92) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 96) = (int)((int)(-1));
-    *(int*)((char*)(t1003_r) + 100) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 104) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 108) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 112) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 116) = (int)(t1004);
-    *(int*)((char*)(t1003_r) + 120) = (int)(t1004);
-    return (int)(t1003_r);
+    float zeroFloat;
+    int selfAddr;
+    int zeroInt;
+    float oneFloat;
+    zeroFloat = (float)((float)0);
+    selfAddr = (int)((int)(self));
+    int& selfRef = selfAddr;
+    zeroInt = (int)((int)0);
+    *(int*)((char*)(selfRef) + 4) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 8) = (int)((int)(unsigned char*)vtbl_cILayer);
+    *(float*)((char*)(selfRef) + 20) = (float)(zeroFloat);
+    *(float*)((char*)(selfRef) + 24) = (float)(zeroFloat);
+    *(float*)((char*)(selfRef) + 28) = (float)(zeroFloat);
+    *(float*)((char*)(selfRef) + 32) = (float)(zeroFloat);
+    *(float*)((char*)(selfRef) + 36) = (float)(zeroFloat);
+    *(float*)((char*)(selfRef) + 40) = (float)(zeroFloat);
+    oneFloat = (float)((float)(*(float*)(unsigned char*)&kOne));
+    *(int*)((char*)(selfRef)) = (int)((int)g_013f829c);
+    *(int*)((char*)(selfRef) + 8) = (int)((int)g_013f828c);
+    *(int*)((char*)(selfRef) + 12) = (int)((int)(-671062521));
+    *(int*)((char*)(selfRef) + 16) = (int)(zeroInt);
+    *(unsigned char*)((char*)(selfRef) + 44) = (unsigned char)((unsigned char)(zeroInt));
+    *(unsigned char*)((char*)(selfRef) + 45) = (unsigned char)((unsigned char)(zeroInt));
+    *(unsigned char*)((char*)(selfRef) + 72) = (unsigned char)((unsigned char)(zeroInt));
+    *(unsigned char*)((char*)(selfRef) + 73) = (unsigned char)((unsigned char)(zeroInt));
+    *(unsigned char*)((char*)(selfRef) + 74) = (unsigned char)((unsigned char)(zeroInt));
+    *(float*)((char*)(selfRef) + 76) = (float)(oneFloat);
+    *(int*)((char*)(selfRef) + 80) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 84) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 88) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 92) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 96) = (int)((int)(-1));
+    *(int*)((char*)(selfRef) + 100) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 104) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 108) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 112) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 116) = (int)(zeroInt);
+    *(int*)((char*)(selfRef) + 120) = (int)(zeroInt);
+    return (int)(selfRef);
 }
 
 // @ 0x005c7ff0
@@ -687,446 +687,446 @@ extern "C" void _ReadWriteBarrier(void);
 // @ 0x005c85d0
 bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_7500* key, uint32_t flags)
 {
-    int t1002;
-    int t1005;
-    int t1006;
-    int t1009;
-    int t1010;
-    int t1018;
-    int t1019;
-    int t1020;
-    int t1021;
-    int t1022;
-    int t1026;
-    int t1030;
-    int t1031;
-    int t1034;
-    int t1035;
-    int t1036;
-    int t1039;
-    int t1042;
-    int t1043;
-    int t1046;
-    int t1047;
-    int t1052;
-    int t1053;
-    int t1056;
-    int t1057;
-    int t1062;
-    int t1063;
-    int t1066;
-    int t1067;
-    int t1072;
-    int t1073;
-    int t1076;
-    int t1077;
-    int t1082;
-    int t1083;
-    int t1086;
-    int t1087;
-    int t1092;
-    int t1093;
-    int t1096;
-    int t1097;
-    unsigned char t1100;
-    int t1101;
-    int t1102;
-    float t1105;
-    float t1106;
-    float t1107;
-    float t1108;
-    int t1109;
-    int t1112;
-    int t1113;
-    int t1116;
-    int t1117;
-    int t1122;
-    int t1123;
-    int t1126;
-    int t1127;
-    float t1130;
-    int t1131;
-    int t1134;
-    int t1135;
-    int t1138;
-    int t1139;
-    int t1144;
-    int t1145;
-    int t1148;
-    int t1149;
-    int t1150;
-    unsigned char t1153;
-    int t1156;
-    int t1157;
-    int t1160;
-    int t1161;
-    unsigned char t1164;
-    int t1167;
-    int t1168;
-    int t1171;
-    int t1172;
-    int t1175;
-    int t1178;
-    int t1179;
-    int t1182;
-    int t1183;
-    int t1186;
-    int t1187;
-    int t1191;
-    int t1194;
-    int t1195;
-    int t1198;
-    int t1199;
-    int t1202;
-    int t1205;
-    int t1206;
-    int t1209;
-    int t1210;
-    int t1213;
-    int t1214;
-    int t1215;
-    int t1221;
-    int t1222;
-    int t1225;
-    int t1226;
-    unsigned char t1229;
-    int t1232;
-    int t1233;
-    int t1236;
-    int t1237;
-    unsigned char t1240;
-    int t1241;
-    int t1242;
-    int t1243;
-    int t1244;
-    int t1245;
-    int t1246;
-    int t1247;
-    int t1248;
-    int t1252;
-    int t1258;
-    int t1259;
-    bool t1268;
-    bool t1272;
-    int v_l20;
-    int v_l16[4];
-    t1002 = (int)((int)0);
-    t1005 = (int)((int)this);
-    v_l20 = (int)(t1002);
-    t1006 = (int)SP::PropertyManager();
-    t1009 = (int)(v_l20);
-    t1010 = (int)(t1006);
-    if (t1009 != t1002) {
-        IVt_s005c85d0_0* __restrict rq1 = (IVt_s005c85d0_0*)(t1009);
-        v_l20 = (int)(t1002);
+    int zero;
+    int self;
+    int propertyManager;
+    int oldPropertyList;
+    int managerObj;
+    int propertyListOut;
+    int keyPtr;
+    int keyType;
+    int keyInstance;
+    int manager2;
+    int propertyList;
+    int keyAddr;
+    int hasProperty;
+    int floatTypeCode;
+    int variant;
+    int floatPtr;
+    int propList;
+    int keyAddr2;
+    int hasProperty2;
+    int variant2;
+    int floatPtr2;
+    int keyAddr3;
+    int hasProperty3;
+    int variant3;
+    int floatPtr3;
+    int keyAddr4;
+    int hasProperty4;
+    int variant4;
+    int floatPtr4;
+    int keyAddr5;
+    int hasProperty5;
+    int variant5;
+    int floatPtr5;
+    int keyAddr6;
+    int hasProperty6;
+    int variant6;
+    int floatPtr6;
+    int keyAddr7;
+    int hasProperty7;
+    int variant7;
+    int boolPtr7;
+    unsigned char boolValue7;
+    int vector4Out;
+    int hasVector4;
+    float vector4Value0;
+    float vector4Value1;
+    float vector4Value2;
+    float vector4Value3;
+    int propListA;
+    int keyAddr8;
+    int hasProperty8;
+    int variant8;
+    int floatPtr8;
+    int keyAddr9;
+    int hasProperty9;
+    int variant9;
+    int floatPtr9;
+    float oneFloat;
+    int intNine;
+    int keyAddr10;
+    int hasProperty10;
+    int variant10;
+    int floatPtr10;
+    int keyAddr11;
+    int hasProperty11;
+    int oneInt;
+    int variant11;
+    int boolPtr11;
+    unsigned char boolValue11;
+    int keyAddr12;
+    int hasProperty12;
+    int variant12;
+    int boolPtr12;
+    unsigned char boolValue12;
+    int keyAddr13;
+    int hasProperty13;
+    int variant13;
+    int intPtr13;
+    int intValue13;
+    int keyAddr14;
+    int hasProperty14;
+    int variant14;
+    int intPtr14;
+    int intValue14;
+    int keyInstanceOut;
+    int propListB;
+    int keyAddr15;
+    int hasProperty15;
+    int variant15;
+    int uintPtr15;
+    int uintValue15;
+    int keyAddr16;
+    int hasProperty16;
+    int variant16;
+    int intPtr16;
+    int intValue16;
+    int flagsValue;
+    int keyInstanceField;
+    int keyAddr17;
+    int hasProperty17;
+    int variant17;
+    int boolPtr17;
+    unsigned char boolValue17;
+    int keyAddr18;
+    int hasProperty18;
+    int variant18;
+    int boolPtr18;
+    unsigned char boolValue18;
+    int rowCount;
+    int itemCount;
+    int index;
+    int handlerVec;
+    int slotRef;
+    int nextSlot;
+    int emptySlot;
+    int handlerVecView;
+    int slotObject;
+    int rowCount2;
+    int itemCount2;
+    bool successResult;
+    bool failResult;
+    int propertyListLocal;
+    int vector4Local[4];
+    zero = (int)((int)0);
+    self = (int)((int)this);
+    propertyListLocal = (int)(zero);
+    propertyManager = (int)SP::PropertyManager();
+    oldPropertyList = (int)(propertyListLocal);
+    managerObj = (int)(propertyManager);
+    if (oldPropertyList != zero) {
+        IVt_s005c85d0_0* __restrict rq1 = (IVt_s005c85d0_0*)(oldPropertyList);
+        propertyListLocal = (int)(zero);
         _ReadWriteBarrier();
         rq1->s1();
     }
-    t1018 = (int)((int)&v_l20);
-    t1019 = (int)key;
-    t1020 = (int)(*(int*)((char*)(t1019) + 8));
-    t1021 = (int)(*(int*)((char*)(t1019)));
-    t1022 = (int)(t1010);
-    ((IVt_s005c85d0_1*)(t1022))->s11((int)(t1021), (int)(t1020), (int)(t1018));
-    t1026 = (int)(v_l20);
-    if (t1026 != t1002) {
-        t1030 = (int)((int)&*(int*)&key);
-        t1031 = (int)((IVt_s005c85d0_2*)(t1026))->s9((int)((int)35214313), (int)(t1030));
-        t1034 = (int)((int)13);
-        if ((unsigned char)(t1031) != (unsigned char)0) {
-            t1035 = (int)(*(int*)&key);
-            if ((unsigned short)*(unsigned short*)((char*)(t1035) + 18) == (unsigned short)(t1034)) {
-                t1036 = (int)((const EA::Variant*)(t1035))->GetFloat();
-                *(float*)((char*)(t1005) + 20) = (float)(*(float*)((char*)(t1036)));
+    propertyListOut = (int)((int)&propertyListLocal);
+    keyPtr = (int)key;
+    keyType = (int)(*(int*)((char*)(keyPtr) + 8));
+    keyInstance = (int)(*(int*)((char*)(keyPtr)));
+    manager2 = (int)(managerObj);
+    ((IVt_s005c85d0_1*)(manager2))->s11((int)(keyInstance), (int)(keyType), (int)(propertyListOut));
+    propertyList = (int)(propertyListLocal);
+    if (propertyList != zero) {
+        keyAddr = (int)((int)&*(int*)&key);
+        hasProperty = (int)((IVt_s005c85d0_2*)(propertyList))->s9((int)((int)35214313), (int)(keyAddr));
+        floatTypeCode = (int)((int)EA::Variant::kTypeFloat);
+        if ((unsigned char)(hasProperty) != (unsigned char)0) {
+            variant = (int)(*(int*)&key);
+            if ((unsigned short)*(unsigned short*)((char*)(variant) + 18) == (unsigned short)(floatTypeCode)) {
+                floatPtr = (int)((const EA::Variant*)(variant))->GetFloat();
+                *(float*)((char*)(self) + 20) = (float)(*(float*)((char*)(floatPtr)));
             }
         }
-        t1039 = (int)(v_l20);
-        if (t1039 != t1002) {
-            t1042 = (int)((int)&*(int*)&key);
-            t1043 = (int)((IVt_s005c85d0_3*)(t1039))->s9((int)((int)35214314), (int)(t1042));
-            if ((unsigned char)(t1043) != (unsigned char)0) {
-                t1046 = (int)(*(int*)&key);
-                if ((unsigned short)*(unsigned short*)((char*)(t1046) + 18) == (unsigned short)(t1034)) {
-                    t1047 = (int)((const EA::Variant*)(t1046))->GetFloat();
-                    *(float*)((char*)(t1005) + 24) = (float)(*(float*)((char*)(t1047)));
+        propList = (int)(propertyListLocal);
+        if (propList != zero) {
+            keyAddr2 = (int)((int)&*(int*)&key);
+            hasProperty2 = (int)((IVt_s005c85d0_3*)(propList))->s9((int)((int)35214314), (int)(keyAddr2));
+            if ((unsigned char)(hasProperty2) != (unsigned char)0) {
+                variant2 = (int)(*(int*)&key);
+                if ((unsigned short)*(unsigned short*)((char*)(variant2) + 18) == (unsigned short)(floatTypeCode)) {
+                    floatPtr2 = (int)((const EA::Variant*)(variant2))->GetFloat();
+                    *(float*)((char*)(self) + 24) = (float)(*(float*)((char*)(floatPtr2)));
                 }
             }
-            t1039 = (int)(v_l20);
-            if (t1039 != t1002) {
-                t1052 = (int)((int)&*(int*)&key);
-                t1053 = (int)((IVt_s005c85d0_4*)(t1039))->s9((int)((int)(-1331601142)), (int)(t1052));
-                if ((unsigned char)(t1053) != (unsigned char)0) {
-                    t1056 = (int)(*(int*)&key);
-                    if ((unsigned short)*(unsigned short*)((char*)(t1056) + 18) == (unsigned short)(t1034)) {
-                        t1057 = (int)((const EA::Variant*)(t1056))->GetFloat();
-                        *(float*)((char*)(t1005) + 40) = (float)(*(float*)((char*)(t1057)));
+            propList = (int)(propertyListLocal);
+            if (propList != zero) {
+                keyAddr3 = (int)((int)&*(int*)&key);
+                hasProperty3 = (int)((IVt_s005c85d0_4*)(propList))->s9((int)((int)(-1331601142)), (int)(keyAddr3));
+                if ((unsigned char)(hasProperty3) != (unsigned char)0) {
+                    variant3 = (int)(*(int*)&key);
+                    if ((unsigned short)*(unsigned short*)((char*)(variant3) + 18) == (unsigned short)(floatTypeCode)) {
+                        floatPtr3 = (int)((const EA::Variant*)(variant3))->GetFloat();
+                        *(float*)((char*)(self) + 40) = (float)(*(float*)((char*)(floatPtr3)));
                     }
                 }
-                t1039 = (int)(v_l20);
-                if (t1039 != t1002) {
-                    t1062 = (int)((int)&*(int*)&key);
-                    t1063 = (int)((IVt_s005c85d0_5*)(t1039))->s9((int)((int)(-1331601143)), (int)(t1062));
-                    if ((unsigned char)(t1063) != (unsigned char)0) {
-                        t1066 = (int)(*(int*)&key);
-                        if ((unsigned short)*(unsigned short*)((char*)(t1066) + 18) == (unsigned short)(t1034)) {
-                            t1067 = (int)((const EA::Variant*)(t1066))->GetFloat();
-                            *(float*)((char*)(t1005) + 36) = (float)(*(float*)((char*)(t1067)));
+                propList = (int)(propertyListLocal);
+                if (propList != zero) {
+                    keyAddr4 = (int)((int)&*(int*)&key);
+                    hasProperty4 = (int)((IVt_s005c85d0_5*)(propList))->s9((int)((int)(-1331601143)), (int)(keyAddr4));
+                    if ((unsigned char)(hasProperty4) != (unsigned char)0) {
+                        variant4 = (int)(*(int*)&key);
+                        if ((unsigned short)*(unsigned short*)((char*)(variant4) + 18) == (unsigned short)(floatTypeCode)) {
+                            floatPtr4 = (int)((const EA::Variant*)(variant4))->GetFloat();
+                            *(float*)((char*)(self) + 36) = (float)(*(float*)((char*)(floatPtr4)));
                         }
                     }
-                    t1039 = (int)(v_l20);
-                    if (t1039 != t1002) {
-                        t1072 = (int)((int)&*(int*)&key);
-                        t1073 = (int)((IVt_s005c85d0_6*)(t1039))->s9((int)((int)(-1331601139)), (int)(t1072));
-                        if ((unsigned char)(t1073) != (unsigned char)0) {
-                            t1076 = (int)(*(int*)&key);
-                            if ((unsigned short)*(unsigned short*)((char*)(t1076) + 18) == (unsigned short)(t1034)) {
-                                t1077 = (int)((const EA::Variant*)(t1076))->GetFloat();
-                                *(float*)((char*)(t1005) + 32) = (float)(*(float*)((char*)(t1077)));
+                    propList = (int)(propertyListLocal);
+                    if (propList != zero) {
+                        keyAddr5 = (int)((int)&*(int*)&key);
+                        hasProperty5 = (int)((IVt_s005c85d0_6*)(propList))->s9((int)((int)(-1331601139)), (int)(keyAddr5));
+                        if ((unsigned char)(hasProperty5) != (unsigned char)0) {
+                            variant5 = (int)(*(int*)&key);
+                            if ((unsigned short)*(unsigned short*)((char*)(variant5) + 18) == (unsigned short)(floatTypeCode)) {
+                                floatPtr5 = (int)((const EA::Variant*)(variant5))->GetFloat();
+                                *(float*)((char*)(self) + 32) = (float)(*(float*)((char*)(floatPtr5)));
                             }
                         }
-                        t1039 = (int)(v_l20);
-                        if (t1039 != t1002) {
-                            t1082 = (int)((int)&*(int*)&key);
-                            t1083 = (int)((IVt_s005c85d0_7*)(t1039))->s9((int)((int)(-1331601140)), (int)(t1082));
-                            if ((unsigned char)(t1083) != (unsigned char)0) {
-                                t1086 = (int)(*(int*)&key);
-                                if ((unsigned short)*(unsigned short*)((char*)(t1086) + 18) == (unsigned short)(t1034)) {
-                                    t1087 = (int)((const EA::Variant*)(t1086))->GetFloat();
-                                    *(float*)((char*)(t1005) + 28) = (float)(*(float*)((char*)(t1087)));
+                        propList = (int)(propertyListLocal);
+                        if (propList != zero) {
+                            keyAddr6 = (int)((int)&*(int*)&key);
+                            hasProperty6 = (int)((IVt_s005c85d0_7*)(propList))->s9((int)((int)(-1331601140)), (int)(keyAddr6));
+                            if ((unsigned char)(hasProperty6) != (unsigned char)0) {
+                                variant6 = (int)(*(int*)&key);
+                                if ((unsigned short)*(unsigned short*)((char*)(variant6) + 18) == (unsigned short)(floatTypeCode)) {
+                                    floatPtr6 = (int)((const EA::Variant*)(variant6))->GetFloat();
+                                    *(float*)((char*)(self) + 28) = (float)(*(float*)((char*)(floatPtr6)));
                                 }
                             }
-                            t1039 = (int)(v_l20);
+                            propList = (int)(propertyListLocal);
                         }
                     }
                 }
             }
         }
-        *(unsigned char*)((char*)(t1005) + 72) = (unsigned char)((unsigned char)(t1002));
-        if (t1039 != t1002) {
-            t1092 = (int)((int)&*(int*)&key);
-            t1093 = (int)((IVt_s005c85d0_8*)(t1039))->s9((int)((int)95274299), (int)(t1092));
-            if ((unsigned char)(t1093) != (unsigned char)0) {
-                t1096 = (int)(*(int*)&key);
-                if ((unsigned short)*(unsigned short*)((char*)(t1096) + 18) == (unsigned short)1) {
-                    t1097 = (int)((const EA::Variant*)(t1096))->GetBool();
-                    t1100 = (unsigned char)(*(unsigned char*)((char*)(t1097)));
-                    *(unsigned char*)((char*)(t1005) + 72) = (unsigned char)(t1100);
+        *(unsigned char*)((char*)(self) + 72) = (unsigned char)((unsigned char)(zero));
+        if (propList != zero) {
+            keyAddr7 = (int)((int)&*(int*)&key);
+            hasProperty7 = (int)((IVt_s005c85d0_8*)(propList))->s9((int)((int)95274299), (int)(keyAddr7));
+            if ((unsigned char)(hasProperty7) != (unsigned char)0) {
+                variant7 = (int)(*(int*)&key);
+                if ((unsigned short)*(unsigned short*)((char*)(variant7) + 18) == (unsigned short)1) {
+                    boolPtr7 = (int)((const EA::Variant*)(variant7))->GetBool();
+                    boolValue7 = (unsigned char)(*(unsigned char*)((char*)(boolPtr7)));
+                    *(unsigned char*)((char*)(self) + 72) = (unsigned char)(boolValue7);
                 }
             }
-            t1039 = (int)(v_l20);
+            propList = (int)(propertyListLocal);
         }
-        t1101 = (int)((int)&v_l16);
-        t1102 = (int)SP::GetPropertyAsVector4((const SP::cPropertyList*)t1039, 95273289, (cSPVector4*)t1101);
-        if ((unsigned char)(t1102) != (unsigned char)0) {
-            t1105 = (float)((*(float*)&v_l16));
-            *(float*)((char*)(t1005) + 56) = (float)(t1105);
-            t1106 = (float)((*(float*)&v_l16[1]));
-            *(float*)((char*)(t1005) + 48) = (float)(t1106);
-            t1107 = (float)((*(float*)&v_l16[2]));
-            *(float*)((char*)(t1005) + 60) = (float)(t1107);
-            t1108 = (float)((*(float*)&v_l16[3]));
-            *(float*)((char*)(t1005) + 52) = (float)(t1108);
+        vector4Out = (int)((int)&vector4Local);
+        hasVector4 = (int)SP::GetPropertyAsVector4((const SP::cPropertyList*)propList, 95273289, (cSPVector4*)vector4Out);
+        if ((unsigned char)(hasVector4) != (unsigned char)0) {
+            vector4Value0 = (float)((*(float*)&vector4Local));
+            *(float*)((char*)(self) + 56) = (float)(vector4Value0);
+            vector4Value1 = (float)((*(float*)&vector4Local[1]));
+            *(float*)((char*)(self) + 48) = (float)(vector4Value1);
+            vector4Value2 = (float)((*(float*)&vector4Local[2]));
+            *(float*)((char*)(self) + 60) = (float)(vector4Value2);
+            vector4Value3 = (float)((*(float*)&vector4Local[3]));
+            *(float*)((char*)(self) + 52) = (float)(vector4Value3);
         }
-        t1109 = (int)(v_l20);
-        if (t1109 != t1002) {
-            t1112 = (int)((int)&*(int*)&key);
-            t1113 = (int)((IVt_s005c85d0_9*)(t1109))->s9((int)((int)96052809), (int)(t1112));
-            if ((unsigned char)(t1113) != (unsigned char)0) {
-                t1116 = (int)(*(int*)&key);
-                if ((unsigned short)*(unsigned short*)((char*)(t1116) + 18) == (unsigned short)(t1034)) {
-                    t1117 = (int)((const EA::Variant*)(t1116))->GetFloat();
-                    *(float*)((char*)(t1005) + 76) = (float)(*(float*)((char*)(t1117)));
+        propListA = (int)(propertyListLocal);
+        if (propListA != zero) {
+            keyAddr8 = (int)((int)&*(int*)&key);
+            hasProperty8 = (int)((IVt_s005c85d0_9*)(propListA))->s9((int)((int)96052809), (int)(keyAddr8));
+            if ((unsigned char)(hasProperty8) != (unsigned char)0) {
+                variant8 = (int)(*(int*)&key);
+                if ((unsigned short)*(unsigned short*)((char*)(variant8) + 18) == (unsigned short)(floatTypeCode)) {
+                    floatPtr8 = (int)((const EA::Variant*)(variant8))->GetFloat();
+                    *(float*)((char*)(self) + 76) = (float)(*(float*)((char*)(floatPtr8)));
                 }
             }
-            t1109 = (int)(v_l20);
-            if (t1109 != t1002) {
-                t1122 = (int)((int)&*(int*)&key);
-                t1123 = (int)((IVt_s005c85d0_10*)(t1109))->s9((int)((int)95273330), (int)(t1122));
-                if ((unsigned char)(t1123) != (unsigned char)0) {
-                    t1126 = (int)(*(int*)&key);
-                    if ((unsigned short)*(unsigned short*)((char*)(t1126) + 18) == (unsigned short)(t1034)) {
-                        t1127 = (int)((const EA::Variant*)(t1126))->GetFloat();
-                        *(float*)((char*)(t1005) + 64) = (float)(*(float*)((char*)(t1127)));
+            propListA = (int)(propertyListLocal);
+            if (propListA != zero) {
+                keyAddr9 = (int)((int)&*(int*)&key);
+                hasProperty9 = (int)((IVt_s005c85d0_10*)(propListA))->s9((int)((int)95273330), (int)(keyAddr9));
+                if ((unsigned char)(hasProperty9) != (unsigned char)0) {
+                    variant9 = (int)(*(int*)&key);
+                    if ((unsigned short)*(unsigned short*)((char*)(variant9) + 18) == (unsigned short)(floatTypeCode)) {
+                        floatPtr9 = (int)((const EA::Variant*)(variant9))->GetFloat();
+                        *(float*)((char*)(self) + 64) = (float)(*(float*)((char*)(floatPtr9)));
                     }
                 }
-                t1109 = (int)(v_l20);
+                propListA = (int)(propertyListLocal);
             }
         }
-        t1130 = (float)((float)(1.0f));
-        *(float*)((char*)(t1005) + 68) = (float)(t1130);
-        t1131 = (int)((int)9);
+        oneFloat = (float)((float)(1.0f));
+        *(float*)((char*)(self) + 68) = (float)(oneFloat);
+        intNine = (int)((int)9);
         do {
-            if (t1109 != t1002) {
-                t1134 = (int)((int)&*(int*)&key);
-                t1135 = (int)((IVt_s005c85d0_11*)(t1109))->s9((int)((int)95273357), (int)(t1134));
-                if ((unsigned char)(t1135) != (unsigned char)0) {
-                    t1138 = (int)(*(int*)&key);
-                    if ((unsigned short)*(unsigned short*)((char*)(t1138) + 18) == (unsigned short)(t1034)) {
-                        t1139 = (int)((const EA::Variant*)(t1138))->GetFloat();
-                        *(float*)((char*)(t1005) + 68) = (float)(*(float*)((char*)(t1139)));
+            if (propListA != zero) {
+                keyAddr10 = (int)((int)&*(int*)&key);
+                hasProperty10 = (int)((IVt_s005c85d0_11*)(propListA))->s9((int)((int)95273357), (int)(keyAddr10));
+                if ((unsigned char)(hasProperty10) != (unsigned char)0) {
+                    variant10 = (int)(*(int*)&key);
+                    if ((unsigned short)*(unsigned short*)((char*)(variant10) + 18) == (unsigned short)(floatTypeCode)) {
+                        floatPtr10 = (int)((const EA::Variant*)(variant10))->GetFloat();
+                        *(float*)((char*)(self) + 68) = (float)(*(float*)((char*)(floatPtr10)));
                     }
                 }
-                t1109 = (int)(v_l20);
-                if (t1109 != t1002) {
-                    t1144 = (int)((int)&*(int*)&key);
-                    t1145 = (int)((IVt_s005c85d0_12*)(t1109))->s9((int)((int)95770222), (int)(t1144));
-                    t1148 = (int)((int)1);
-                    if ((unsigned char)(t1145) != (unsigned char)0) {
-                        t1149 = (int)(*(int*)&key);
-                        if ((unsigned short)*(unsigned short*)((char*)(t1149) + 18) == (unsigned short)(t1148)) {
-                            t1150 = (int)((const EA::Variant*)(t1149))->GetBool();
-                            t1153 = (unsigned char)(*(unsigned char*)((char*)(t1150)));
-                            *(unsigned char*)((char*)(t1005) + 73) = (unsigned char)(t1153);
+                propListA = (int)(propertyListLocal);
+                if (propListA != zero) {
+                    keyAddr11 = (int)((int)&*(int*)&key);
+                    hasProperty11 = (int)((IVt_s005c85d0_12*)(propListA))->s9((int)((int)95770222), (int)(keyAddr11));
+                    oneInt = (int)((int)1);
+                    if ((unsigned char)(hasProperty11) != (unsigned char)0) {
+                        variant11 = (int)(*(int*)&key);
+                        if ((unsigned short)*(unsigned short*)((char*)(variant11) + 18) == (unsigned short)(oneInt)) {
+                            boolPtr11 = (int)((const EA::Variant*)(variant11))->GetBool();
+                            boolValue11 = (unsigned char)(*(unsigned char*)((char*)(boolPtr11)));
+                            *(unsigned char*)((char*)(self) + 73) = (unsigned char)(boolValue11);
                         }
                     }
-                    t1109 = (int)(v_l20);
-                    if (t1109 == t1002) {
+                    propListA = (int)(propertyListLocal);
+                    if (propListA == zero) {
                         break;
                     }
-                    t1156 = (int)((int)&*(int*)&key);
-                    t1157 = (int)((IVt_s005c85d0_13*)(t1109))->s9((int)((int)95772041), (int)(t1156));
-                    if ((unsigned char)(t1157) != (unsigned char)0) {
-                        t1160 = (int)(*(int*)&key);
-                        if ((unsigned short)*(unsigned short*)((char*)(t1160) + 18) == (unsigned short)(t1148)) {
-                            t1161 = (int)((const EA::Variant*)(t1160))->GetBool();
-                            t1164 = (unsigned char)(*(unsigned char*)((char*)(t1161)));
-                            *(unsigned char*)((char*)(t1005) + 74) = (unsigned char)(t1164);
+                    keyAddr12 = (int)((int)&*(int*)&key);
+                    hasProperty12 = (int)((IVt_s005c85d0_13*)(propListA))->s9((int)((int)95772041), (int)(keyAddr12));
+                    if ((unsigned char)(hasProperty12) != (unsigned char)0) {
+                        variant12 = (int)(*(int*)&key);
+                        if ((unsigned short)*(unsigned short*)((char*)(variant12) + 18) == (unsigned short)(oneInt)) {
+                            boolPtr12 = (int)((const EA::Variant*)(variant12))->GetBool();
+                            boolValue12 = (unsigned char)(*(unsigned char*)((char*)(boolPtr12)));
+                            *(unsigned char*)((char*)(self) + 74) = (unsigned char)(boolValue12);
                         }
                     }
-                    t1109 = (int)(v_l20);
-                    if (t1109 == t1002) {
+                    propListA = (int)(propertyListLocal);
+                    if (propListA == zero) {
                         break;
                     }
-                    t1167 = (int)((int)&*(int*)&key);
-                    t1168 = (int)((IVt_s005c85d0_14*)(t1109))->s9((int)((int)816403735), (int)(t1167));
-                    if ((unsigned char)(t1168) != (unsigned char)0) {
-                        t1171 = (int)(*(int*)&key);
-                        if ((unsigned short)*(unsigned short*)((char*)(t1171) + 18) == (unsigned short)(t1131)) {
-                            t1172 = (int)((const EA::Variant*)(t1171))->GetInt();
-                            t1175 = (int)(*(int*)((char*)(t1172)));
-                            *(int*)((char*)(t1005) + 80) = (int)(t1175);
+                    keyAddr13 = (int)((int)&*(int*)&key);
+                    hasProperty13 = (int)((IVt_s005c85d0_14*)(propListA))->s9((int)((int)816403735), (int)(keyAddr13));
+                    if ((unsigned char)(hasProperty13) != (unsigned char)0) {
+                        variant13 = (int)(*(int*)&key);
+                        if ((unsigned short)*(unsigned short*)((char*)(variant13) + 18) == (unsigned short)(intNine)) {
+                            intPtr13 = (int)((const EA::Variant*)(variant13))->GetInt();
+                            intValue13 = (int)(*(int*)((char*)(intPtr13)));
+                            *(int*)((char*)(self) + 80) = (int)(intValue13);
                         }
                     }
-                    t1109 = (int)(v_l20);
-                    if (t1109 == t1002) {
+                    propListA = (int)(propertyListLocal);
+                    if (propListA == zero) {
                         break;
                     }
-                    t1178 = (int)((int)&*(int*)&key);
-                    t1179 = (int)((IVt_s005c85d0_15*)(t1109))->s9((int)((int)54169282), (int)(t1178));
-                    if ((unsigned char)(t1179) != (unsigned char)0) {
-                        t1182 = (int)(*(int*)&key);
-                        if ((unsigned short)*(unsigned short*)((char*)(t1182) + 18) == (unsigned short)(t1131)) {
-                            t1183 = (int)((const EA::Variant*)(t1182))->GetInt();
-                            t1186 = (int)(*(int*)((char*)(t1183)));
-                            *(int*)((char*)(t1005) + 84) = (int)(t1186);
+                    keyAddr14 = (int)((int)&*(int*)&key);
+                    hasProperty14 = (int)((IVt_s005c85d0_15*)(propListA))->s9((int)((int)54169282), (int)(keyAddr14));
+                    if ((unsigned char)(hasProperty14) != (unsigned char)0) {
+                        variant14 = (int)(*(int*)&key);
+                        if ((unsigned short)*(unsigned short*)((char*)(variant14) + 18) == (unsigned short)(intNine)) {
+                            intPtr14 = (int)((const EA::Variant*)(variant14))->GetInt();
+                            intValue14 = (int)(*(int*)((char*)(intPtr14)));
+                            *(int*)((char*)(self) + 84) = (int)(intValue14);
                         }
                     }
-                    t1109 = (int)(v_l20);
+                    propListA = (int)(propertyListLocal);
                     break;
                 }
             }
-            t1148 = (int)((int)1);
+            oneInt = (int)((int)1);
         } while (0);
-        t1187 = (int)(t1005 + (int)100);
-        GetPropertyAsKey_006a1250((const SP::cPropertyList*)t1109, (unsigned int)-935303177, (EA::ResourceMan::Key*)t1187);
-        t1191 = (int)(v_l20);
-        if (t1191 != t1002) {
-            t1194 = (int)((int)&*(int*)&key);
-            t1195 = (int)((IVt_s005c85d0_16*)(t1191))->s9((int)((int)156835687), (int)(t1194));
-            if ((unsigned char)(t1195) != (unsigned char)0) {
-                t1198 = (int)(*(int*)&key);
-                if ((unsigned short)*(unsigned short*)((char*)(t1198) + 18) == (unsigned short)10) {
-                    t1199 = (int)((const EA::Variant*)(t1198))->GetUint32();
-                    t1202 = (int)(*(int*)((char*)(t1199)));
-                    *(int*)((char*)(t1005) + 88) = (int)(t1202);
+        keyInstanceOut = (int)(self + (int)100);
+        GetPropertyAsKey_006a1250((const SP::cPropertyList*)propListA, (unsigned int)-935303177, (EA::ResourceMan::Key*)keyInstanceOut);
+        propListB = (int)(propertyListLocal);
+        if (propListB != zero) {
+            keyAddr15 = (int)((int)&*(int*)&key);
+            hasProperty15 = (int)((IVt_s005c85d0_16*)(propListB))->s9((int)((int)156835687), (int)(keyAddr15));
+            if ((unsigned char)(hasProperty15) != (unsigned char)0) {
+                variant15 = (int)(*(int*)&key);
+                if ((unsigned short)*(unsigned short*)((char*)(variant15) + 18) == (unsigned short)10) {
+                    uintPtr15 = (int)((const EA::Variant*)(variant15))->GetUint32();
+                    uintValue15 = (int)(*(int*)((char*)(uintPtr15)));
+                    *(int*)((char*)(self) + 88) = (int)(uintValue15);
                 }
             }
-            t1191 = (int)(v_l20);
-            if (t1191 != t1002) {
-                t1205 = (int)((int)&*(int*)&key);
-                t1206 = (int)((IVt_s005c85d0_17*)(t1191))->s9((int)((int)461838038), (int)(t1205));
-                if ((unsigned char)(t1206) != (unsigned char)0) {
-                    t1209 = (int)(*(int*)&key);
-                    if ((unsigned short)*(unsigned short*)((char*)(t1209) + 18) == (unsigned short)(t1131)) {
-                        t1210 = (int)((const EA::Variant*)(t1209))->GetInt();
-                        t1213 = (int)(*(int*)((char*)(t1210)));
-                        *(int*)((char*)(t1005) + 92) = (int)(t1213);
+            propListB = (int)(propertyListLocal);
+            if (propListB != zero) {
+                keyAddr16 = (int)((int)&*(int*)&key);
+                hasProperty16 = (int)((IVt_s005c85d0_17*)(propListB))->s9((int)((int)461838038), (int)(keyAddr16));
+                if ((unsigned char)(hasProperty16) != (unsigned char)0) {
+                    variant16 = (int)(*(int*)&key);
+                    if ((unsigned short)*(unsigned short*)((char*)(variant16) + 18) == (unsigned short)(intNine)) {
+                        intPtr16 = (int)((const EA::Variant*)(variant16))->GetInt();
+                        intValue16 = (int)(*(int*)((char*)(intPtr16)));
+                        *(int*)((char*)(self) + 92) = (int)(intValue16);
                     }
                 }
-                t1191 = (int)(v_l20);
+                propListB = (int)(propertyListLocal);
             }
         }
-        t1214 = (int)((int)flags);
-        if (t1214 != t1002) {
-            *(int*)((char*)(t1005) + 12) = (int)(t1214);
+        flagsValue = (int)((int)flags);
+        if (flagsValue != zero) {
+            *(int*)((char*)(self) + 12) = (int)(flagsValue);
         } else {
-            t1215 = (int)(t1005 + (int)12);
-            SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)t1191, 900803620, (unsigned int*)t1215);
-            t1191 = (int)(v_l20);
+            keyInstanceField = (int)(self + (int)12);
+            SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)propListB, 900803620, (unsigned int*)keyInstanceField);
+            propListB = (int)(propertyListLocal);
         }
-        if (t1191 != t1002) {
-            t1221 = (int)((int)&*(int*)&key);
-            t1222 = (int)((IVt_s005c85d0_18*)(t1191))->s9((int)((int)86800782), (int)(t1221));
-            if ((unsigned char)(t1222) != (unsigned char)0) {
-                t1225 = (int)(*(int*)&key);
-                if ((unsigned short)*(unsigned short*)((char*)(t1225) + 18) == (unsigned short)(t1148)) {
-                    t1226 = (int)((const EA::Variant*)(t1225))->GetBool();
-                    t1229 = (unsigned char)(*(unsigned char*)((char*)(t1226)));
-                    *(unsigned char*)((char*)(t1005) + 44) = (unsigned char)(t1229);
+        if (propListB != zero) {
+            keyAddr17 = (int)((int)&*(int*)&key);
+            hasProperty17 = (int)((IVt_s005c85d0_18*)(propListB))->s9((int)((int)86800782), (int)(keyAddr17));
+            if ((unsigned char)(hasProperty17) != (unsigned char)0) {
+                variant17 = (int)(*(int*)&key);
+                if ((unsigned short)*(unsigned short*)((char*)(variant17) + 18) == (unsigned short)(oneInt)) {
+                    boolPtr17 = (int)((const EA::Variant*)(variant17))->GetBool();
+                    boolValue17 = (unsigned char)(*(unsigned char*)((char*)(boolPtr17)));
+                    *(unsigned char*)((char*)(self) + 44) = (unsigned char)(boolValue17);
                 }
             }
-            t1191 = (int)(v_l20);
-            if (t1191 != t1002) {
-                t1232 = (int)((int)&*(int*)&key);
-                t1233 = (int)((IVt_s005c85d0_19*)(t1191))->s9((int)((int)91129431), (int)(t1232));
-                if ((unsigned char)(t1233) != (unsigned char)0) {
-                    t1236 = (int)(*(int*)&key);
-                    if ((unsigned short)*(unsigned short*)((char*)(t1236) + 18) == (unsigned short)(t1148)) {
-                        t1237 = (int)((const EA::Variant*)(t1236))->GetBool();
-                        t1240 = (unsigned char)(*(unsigned char*)((char*)(t1237)));
-                        *(unsigned char*)((char*)(t1005) + 45) = (unsigned char)(t1240);
+            propListB = (int)(propertyListLocal);
+            if (propListB != zero) {
+                keyAddr18 = (int)((int)&*(int*)&key);
+                hasProperty18 = (int)((IVt_s005c85d0_19*)(propListB))->s9((int)((int)91129431), (int)(keyAddr18));
+                if ((unsigned char)(hasProperty18) != (unsigned char)0) {
+                    variant18 = (int)(*(int*)&key);
+                    if ((unsigned short)*(unsigned short*)((char*)(variant18) + 18) == (unsigned short)(oneInt)) {
+                        boolPtr18 = (int)((const EA::Variant*)(variant18))->GetBool();
+                        boolValue18 = (unsigned char)(*(unsigned char*)((char*)(boolPtr18)));
+                        *(unsigned char*)((char*)(self) + 45) = (unsigned char)(boolValue18);
                     }
                 }
-                t1191 = (int)(v_l20);
+                propListB = (int)(propertyListLocal);
             }
         }
-        t1241 = (int)(*(int*)((char*)(t1005) + 84));
-        t1242 = (int)(t1241 * (int)*(int*)((char*)(t1005) + 80));
-        t1243 = (int)((int)0);
-        if (t1242 > (int)0) {
-            t1244 = (int)(t1005 + (int)112);
+        rowCount = (int)(*(int*)((char*)(self) + 84));
+        itemCount = (int)(rowCount * (int)*(int*)((char*)(self) + 80));
+        index = (int)((int)0);
+        if (itemCount > (int)0) {
+            handlerVec = (int)(self + (int)112);
             do {
-                t1245 = (int)(*(int*)((char*)(t1244) + 4));
-                *(int*)&key = t1002;
-                if ((unsigned int)(t1245) < (unsigned int)*(int*)((char*)(t1244) + 8)) {
-                    t1246 = (int)(t1245 + (int)4);
-                    *(int*)((char*)(t1244) + 4) = (int)(t1246);
-                    if (t1245 != t1002) {
-                        *(int*)((char*)(t1245)) = (int)(t1002);
+                slotRef = (int)(*(int*)((char*)(handlerVec) + 4));
+                *(int*)&key = zero;
+                if ((unsigned int)(slotRef) < (unsigned int)*(int*)((char*)(handlerVec) + 8)) {
+                    nextSlot = (int)(slotRef + (int)4);
+                    *(int*)((char*)(handlerVec) + 4) = (int)(nextSlot);
+                    if (slotRef != zero) {
+                        *(int*)((char*)(slotRef)) = (int)(zero);
                     }
                 } else {
-                    t1247 = (int)((int)&*(int*)&key);
-                    t1248 = (int)(t1244);
-                    ((SpHandlerVec*)t1248)->f((SpRefSlot*)t1245, *(const SpRefSlot*)t1247);
-                    t1252 = (int)(*(int*)&key);
-                    if (t1252 != t1002) {
-                        ((IVt_s005c85d0_20*)(t1252))->s2();
+                    emptySlot = (int)((int)&*(int*)&key);
+                    handlerVecView = (int)(handlerVec);
+                    ((SpHandlerVec*)handlerVecView)->f((SpRefSlot*)slotRef, *(const SpRefSlot*)emptySlot);
+                    slotObject = (int)(*(int*)&key);
+                    if (slotObject != zero) {
+                        ((IVt_s005c85d0_20*)(slotObject))->s2();
                     }
                 }
-                t1258 = (int)(*(int*)((char*)(t1005) + 84));
-                t1259 = (int)(t1258 * (int)*(int*)((char*)(t1005) + 80));
-                t1243 = (int)(t1243 + (int)1);
-            } while (t1243 < t1259);
-            t1191 = (int)(v_l20);
+                rowCount2 = (int)(*(int*)((char*)(self) + 84));
+                itemCount2 = (int)(rowCount2 * (int)*(int*)((char*)(self) + 80));
+                index = (int)(index + (int)1);
+            } while (index < itemCount2);
+            propListB = (int)(propertyListLocal);
         }
-        if (t1191 != t1002) {
-            ((IVt_s005c85d0_21*)(t1191))->s1();
+        if (propListB != zero) {
+            ((IVt_s005c85d0_21*)(propListB))->s1();
         }
-        t1268 = true;
-        return (bool)(t1268);
+        successResult = true;
+        return (bool)(successResult);
     }
-    t1272 = false;
-    return (bool)(t1272);
+    failResult = false;
+    return (bool)(failResult);
 }
 
 struct PageKeyFilter_s005c {          // the resource manager's key filter: any instance, one type, one group

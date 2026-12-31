@@ -7082,47 +7082,47 @@ void ElemCSortHeap(InsertElem0C* first, InsertElem0C* last, bool (*compare)(cons
     }
 }
 
+struct Vec_s00ba8650 {
+    float x, y, z;
+    Vec_s00ba8650() {}
+    Vec_s00ba8650(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vec_s00ba8650(const Vec_s00ba8650& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec_s00ba8650 Cross(const Vec_s00ba8650& b) const { return Vec_s00ba8650(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x); }
+    Vec_s00ba8650 operator+(const Vec_s00ba8650& b) const { return Vec_s00ba8650(x + b.x, y + b.y, z + b.z); }
+    Vec_s00ba8650 operator*(float s) const { return Vec_s00ba8650(x * s, y * s, z * s); }
+};
+struct Quat_s00ba8650 {
+    float x, y, z, w;
+    Quat_s00ba8650(const Quat_s00ba8650& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    Quat_s00ba8650(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    Quat_s00ba8650& operator=(const Quat_s00ba8650& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+    static Quat_s00ba8650 AxisAngle(const float& ax, const float& ay, const float& az, float angle)
+    {
+        float h = angle * 0.5f;
+        float s = sinf(h);
+        float c = cosf(h);
+        return Quat_s00ba8650(ax * s, ay * s, az * s, c);
+    }
+    Quat_s00ba8650 operator*(const Quat_s00ba8650& b) const
+    {
+        const Vec_s00ba8650& av = *(const Vec_s00ba8650*)&x;
+        const Vec_s00ba8650& bv = *(const Vec_s00ba8650*)&b.x;
+        Vec_s00ba8650 v = bv * w + av * b.w + av.Cross(bv);
+        return Quat_s00ba8650(v.x, v.y, v.z, w * b.w - ((z * b.z + y * b.y) + x * b.x));
+    }
+};
+
 // @ 0x00ba8650
 float* RandomConeDirection(float* out, float spread)
 {
-    struct Vec {
-        float x, y, z;
-        Vec() {}
-        Vec(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-        Vec(const Vec& v) : x(v.x), y(v.y), z(v.z) {}
-        Vec Cross(const Vec& b) const { return Vec(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x); }
-        Vec operator+(const Vec& b) const { return Vec(x + b.x, y + b.y, z + b.z); }
-        Vec operator*(float s) const { return Vec(x * s, y * s, z * s); }
-    };
-    struct Quat {
-        float x, y, z, w;
-        Quat(const Quat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
-        Quat(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
-        Quat& operator=(const Quat& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
-        static Quat AxisAngle(const float& ax, const float& ay, const float& az, float angle)
-        {
-            float h = angle * 0.5f;
-            float s = sinf(h);
-            float c = cosf(h);
-            return Quat(ax * s, ay * s, az * s, c);
-        }
-        Quat operator*(const Quat& b) const
-        {
-            const Vec& av = *(const Vec*)&x;
-            const Vec& bv = *(const Vec*)&b.x;
-            Vec v = bv * w + av * b.w + av.Cross(bv);
-            return Quat(v.x, v.y, v.z, w * b.w - ((z * b.z + y * b.y) + x * b.x));
-        }
-    };
-
     float r = (float)SP::sMathRandom.RandomDoubleUniform();
     float turn = DAT_01689c4c * r;
     float tilt = (float)(SP::sMathRandom.RandomDoubleUniform() * spread);
-    Quat q = Quat::AxisAngle(DAT_0156c52c, DAT_0156c530, DAT_0156c534, tilt);
-    Quat qTurn = Quat::AxisAngle(DAT_0156c538, DAT_0156c53c, DAT_0156c540, turn);
+    Quat_s00ba8650 q = Quat_s00ba8650::AxisAngle(DAT_0156c52c, DAT_0156c530, DAT_0156c534, tilt);
+    Quat_s00ba8650 qTurn = Quat_s00ba8650::AxisAngle(DAT_0156c538, DAT_0156c53c, DAT_0156c540, turn);
     q = q * qTurn;
     {
-        Vec dir;
+        Vec_s00ba8650 dir;
         float* rr = (float*)FUN_0059aed0(&dir, &DAT_0156c538, &q);
         out[0] = rr[0];
         out[1] = rr[1];
@@ -7197,100 +7197,88 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
     ReleaseBody(planet);
 }
 
-// @ 0x00ba8c40
-void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, float p5, void* p6)
+// The orbit record BuildPlanet fills for one planet.
+struct PlanetOrbit_s00ba8c40 {
+    bool          mbValid;        // +0x00
+    Vec_s00ba8650 mNormal;        // +0x04
+    float         mDensity;       // +0x10
+    Vec_s00ba8650 mPosition;      // +0x14
+    float         mPeriod;        // +0x20
+};
+struct PlanetInfo_s00ba8c40 { char mPad00[0x28]; int mType; };
+static __forceinline float GetFloatOr_s00ba8c40(void* props, uint32_t id, float value)
 {
-    unsigned char* o = (unsigned char*)out;
-    *o = 0;
-
-    // Split the requested feature amount between p4 and p5.
-    float feat = p5 - p4;
-    if (feat > g_1485378) {
-        float t = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)feat);
-        if (t > feat) t = feat;
-        if (t < 0.0f) t = 0.0f;
-        float rem = feat - t;
-        if (rem > 0.0f) {
-            float t2 = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)rem);
-            if (t2 >= rem) t2 = rem;
-            if (t2 < 0.0f) t2 = 0.0f;
-            p4 += t2;
-        }
-        p5 = p4 + t;
+    if (props != 0) {
+        void* prop;
+        GetPropertyFn fn = (GetPropertyFn)(*(void***)props)[9];
+        if (fn(props, id, &prop) && ((PropertyObject*)prop)->mnType == 0xd)
+            value = *((EA::Variant*)prop)->GetFloat();
     }
-
-    // Inclination (degrees, clamped) converted to radians.
-    float incl = FUN_010431e0(mpProperties, 0x1960001);
-    if (incl < 0.0f) incl = 0.0f;
-    if (incl > g_1466024) incl = g_1466024;
-    incl *= g_1465eb0;
-
-    // Random full turn, then a spin angle uniformly inside [-incl, incl].
-    float turn = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)g_RandomTurns);
-    float lo = -incl;
-    float hi = incl;
-    float spin = (float)(SP::sMathRandom.RandomDoubleUniform() * ((double)hi - (double)lo) + (double)lo);
-    if (spin >= hi) spin = hi;
-    else if (spin < lo) spin = lo;
-    float half1 = spin * g_1471064;
-    float half2 = turn * g_1471064;
-
-    float s1 = (float)sin((double)half1), c1 = (float)cos((double)half1);
-    float s2 = (float)sin((double)half2), c2 = (float)cos((double)half2);
-
-    // q = (axisZ * sin2, cos2) * (axisX * sin1, cos1)
-    float x0 = g_156c52c[0] * s1, x1 = g_156c52c[1] * s1, x2 = g_156c52c[2] * s1;
-    float z0 = g_156c52c[0+3] * s2, z1 = g_156c52c[1+3] * s2, z2 = g_156c52c[2+3] * s2;
-    float q[4];
-    q[0] = (c2 * x0 + c1 * z0) + (z1 * x2 - z2 * x1);
-    q[1] = (c2 * x1 + c1 * z1) + (z2 * x0 - z0 * x2);
-    q[2] = (c2 * x2 + c1 * z2) + (z0 * x1 - z1 * x0);
-    q[3] = c2 * c1 - ((z0 * x0 + z2 * x2) + z1 * x1);
-
-    // Surface normal: rotate the Z axis; tangent frame: rotate the X axis.
-    float up[3];
-    FUN_0059aed0(up, (void*)(g_156c52c + 3), q);
-    *(float*)(o + 4)  = up[0];
-    *(float*)(o + 8)  = up[1];
-    *(float*)(o + 12) = up[2];
-
-    float side[3];
-    FUN_0059aed0(side, (void*)g_156c52c, q);
-    float lenSq = (side[0] * side[0] + side[2] * side[2]) + side[1] * side[1];
-    float inv = (float)(1.0 / sqrt((double)(lenSq + g_13ec4b8)));
-    *(float*)(o + 0x14) = (inv * side[0]) * p4;
-    *(float*)(o + 0x18) = (inv * side[1]) * p4;
-    *(float*)(o + 0x1c) = (inv * side[2]) * p4;
-
-    // Density weight: the smaller of the property and the radius ratio.
-    float w1 = FUN_010431e0(mpProperties, 0x1960000);
-    if (w1 < 0.0f) w1 = 0.0f;
-    if (w1 > g_13ef480) w1 = g_13ef480;
-    float ratio = (p5 - p4) / (p4 + p5);
-    if (ratio < 0.0f) ratio = 0.0f;
-    if (ratio > g_13ef480) ratio = g_13ef480;
-    *(float*)(o + 0x10) = (w1 <= ratio) ? w1 : ratio;
-
-    if (p6 == 0) {
-        float mass = GetStarTuning((int)(((C_00801920*)system)->Get()));
-        float density = GetPropertyFloat(mpProperties, 0x1960021, g_13ec4d0);
-        float dm = density / mass;
-        *(float*)(o + 0x20) = (float)sqrt((double)(((p4 * p4) * p4) * (dm * dm) * g_13f11c8));
-    } else {
-        int kind = *(int*)((char*)p6 + 0x28);
-        uint32_t key = 0x1960020u + (kind != 1 ? 0x3bb977bu : 0u);
-        float density = GetPropertyFloat(mpProperties, key, g_1473c70);
-        *(float*)(o + 0x20) = (float)sqrt((double)((density * density) * ((p4 * p4) * p4) * C_13f9428));
-    }
-    ((Brush*)out)->f8450();
+    return value;
 }
 
-static __forceinline const float& MaxOf_s00ba91b0(const float& a, const float& b) { return a < b ? b : a; }
 static __forceinline double RandomRange_s00ba91b0(double lo, double hi)
 {
     double r = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
     return r >= hi ? hi : (lo > r ? lo : r);
 }
+// @ 0x00ba8c40
+void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, float p5, void* p6)
+{
+    PlanetOrbit_s00ba8c40* const orbit = (PlanetOrbit_s00ba8c40*)out;
+    orbit->mbValid = false;
+
+    // Split the requested feature amount between p4 and p5.
+    const float feat = p5 - p4;
+    if (feat > g_1485378) {
+        const float t = (float)RandomRange_s00ba91b0(0.0, feat);
+        const float rem = feat - t;
+        if (rem > g_1485378)
+            p4 += (float)RandomRange_s00ba91b0(0.0, rem);
+        p5 = p4 + t;
+    }
+
+    // A random plane: a turn about Z and an inclination about X.
+    const float incl = SseClamp(FUN_010431e0(mpProperties, 0x1960001), 0.0f, 89.0f) * 0.0174532925f;
+    const float turn = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)g_RandomTurns);
+    const float tilt = (float)RandomRange_s00ba91b0(-incl, incl);
+    Quat_s00ba8650 q = Quat_s00ba8650::AxisAngle(g_156c52c[0], g_156c52c[1], g_156c52c[2], tilt);
+    Quat_s00ba8650 qTurn = Quat_s00ba8650::AxisAngle(g_156c52c[3], g_156c52c[4], g_156c52c[5], turn);
+    q = qTurn * q;
+
+    {
+        Vec_s00ba8650 up;
+        const Vec_s00ba8650* const rotated = (const Vec_s00ba8650*)FUN_0059aed0(&up, &g_156c52c[3], &q);
+        orbit->mNormal.x = rotated->x;
+        orbit->mNormal.y = rotated->y;
+        orbit->mNormal.z = rotated->z;
+    }
+    {
+        Vec_s00ba8650 side;
+        const Vec_s00ba8650 axis = *(const Vec_s00ba8650*)FUN_0059aed0(&side, &g_156c52c[0], &q);
+        const float inv = (float)(1.0 / sqrt((double)(axis.x * axis.x + axis.z * axis.z + axis.y * axis.y + 1e-8f)));
+        orbit->mPosition.x = inv * axis.x * p4;
+        orbit->mPosition.y = inv * axis.y * p4;
+        orbit->mPosition.z = inv * axis.z * p4;
+    }
+
+    const float weight = SseClamp(FUN_010431e0(mpProperties, 0x1960000), 0.0f, 0.99f);
+    const float spread = SseClamp((p5 - p4) / (p4 + p5), 0.0f, 0.99f);
+    orbit->mDensity = MinOf(weight, spread);
+
+    if (p6 != 0) {
+        const uint32_t key = ((const PlanetInfo_s00ba8c40*)p6)->mType == 1 ? 0x1960020u : 0x551979bu;
+        const float density = GetFloatOr_s00ba8c40(mpProperties, key, 10.0f);
+        orbit->mPeriod = (float)sqrt((double)((p4 * p4 * p4) * (density * density) * 0.001f));
+    } else {
+        const float mass = GetStarTuning(((C_00801920*)system)->Get());
+        const float dm = GetFloatOr_s00ba8c40(mpProperties, 0x1960021, 100.0f) / mass;
+        orbit->mPeriod = (float)sqrt((double)((p4 * p4 * p4) * (dm * dm) * 1e-6f));
+    }
+    ((Brush*)out)->f8450();
+}
+
+static __forceinline const float& MaxOf_s00ba91b0(const float& a, const float& b) { return a < b ? b : a; }
 struct tVec3_s00ba91b0 { float x, y, z; };
 struct tStarOrbit_s00ba91b0 { char mPad00[0x98]; bool mb98; tVec3_s00ba91b0 mAxis; float ma8; };
 struct tStarManager_s00ba91b0 { char mPad00[0x1a4]; void* mpProperties; };

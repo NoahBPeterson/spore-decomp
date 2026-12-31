@@ -197,7 +197,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         }
         return result;
     }
-    if (wcsncmp(tok, L"prop_file:", 10) == 0) {
+    if (wcsncmp(tok, L"prop_file:1", 10) == 0) {
         const wchar_t* const file = tok + 10;
         const wchar_t* const separator = wcschr(file, L'!');
         if (separator) {
@@ -982,7 +982,7 @@ namespace Ns00aeb3e0 { struct SpaceTool {
     void FUN_00fdc710();
     void FUN_00fe0160();
     void FUN_00fe0570();
-    void FUN_00fe19a0();
+    void TransitionFromLoadToSolar();
     SpaceTool* FUN_00ac79d0();
     void FUN_00ac7a40(u32_s00b328e0 container);
 }; } using ::Ns00aeb3e0::SpaceTool;
@@ -1597,7 +1597,7 @@ void ns00b328e0::FUN_00b33130(int mode)
         int ctx = GetUniverseContext();
         switch (ctx) {
         case 0: AppModeSpaceOps()->FUN_00fdc710(); break;
-        case 1: AppModeSpaceOps()->FUN_00fe19a0(); break;
+        case 1: AppModeSpaceOps()->TransitionFromLoadToSolar(); break;
         case 2: AppModeSpaceOps()->FUN_00fdbee0(); break;
         }
         break;

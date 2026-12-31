@@ -466,7 +466,7 @@ namespace {
 class cConnectingDialog : public EA::UTFWin::CustomWinProc {
  public:
   cConnectingDialog()
-      : mTimeout(30.0f), mEndConnecting(false), mEndConnected(false), mRotation(0.0f, 0.0f, 1.0f, 0.0f) {}
+      : mTimeout(2.5f), mEndConnecting(false), mEndConnected(false), mRotation(0.0f, 0.0f, 1.0f, 0.0f) {}
   bool Init();                       // 0x00606c40
   void HandleResults(bool success);  // 0x006075c0
   void Show(const char* text);       // 0x00608710
@@ -700,7 +700,7 @@ extern const ResourceKey kLoginLayout;  // 0x0151e5b0
 
 // @ 0x00608a10
 void cAuthManager::ShowLoginLayout(bool bOfflineAvailable) {
-  mpLoginLayout = new ("LoginLayout", 0, 0, 0, 0) cSPUILayout();
+  mpLoginLayout = new ("UI", 0, 0, 0, 0) cSPUILayout();
   if (mpLoginLayout->Init(kLoginLayout, 0, 0x5b598f7)) {
     MessageServer()->PostMSG(0x4fd2bce, 0, 0);
     EA::UTFWin::IWindow* pDialog = mpLoginLayout->FindWindowByID(0x40cf9b0, true);

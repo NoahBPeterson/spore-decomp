@@ -120,8 +120,10 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Submit@Mode@@QAEXXZ  00b80b40  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Stamp@StampState@@QAEXPBMMI@Z  00b81020  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b836b0@@YAMUPackedTerrainCell@@0@Z  00b836b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FinishLoadGeneratedPlanet@LoadedPlanetModel@@QAE_NXZ  00b84270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?CreateRoad@cPlanetModel@SP@@QAEXPAVcInterCityRoad@2@@Z  00b8d420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b83c40@cPlanetModel_s00b8_32d0@@QAEXPBMMIP6ADPAM@Z@Z  00b83c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?RayCellNormal@cPlanetModel@RayCast_s00b88770@@QAE_NPBUVec3@@MPAU3@@Z  00b88f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7e220@@YAXIPAUTileKey@@PAH1@Z  00b7e220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FinishLoadGeneratedPlanet@LoadedPlanetModel@@QAE_NXZ  00b84270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?RayCast@cPlanetModel@RayCast_s00b88770@@QAE_NPBUVec3@@MPAU3@M_NI@Z  00b88770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?ComputeContinents@cPlanetModel_s00b8_7dc0@SP@@QAEXXZ  00b87dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -126,7 +126,7 @@ void  FUN_01042570(float* out, void* p, float a, float b, float c, float d);   /
 void  FUN_01042500(void* p, float a, float b, float c);                        // 0x01042500
 void  FUN_00e780a0(int id, int a, float b, int c);                             // 0x00e780a0
 void  FluidParticlesSampleVelocity(void* out, void* world, void* pos);         // 0x00e4e3c0
-void  FUN_00e6d790(void* out);                                                 // 0x00e6d790
+void  FUN_00e6d790(cSPCell* p, Vec3* center, float* radius);                   // 0x00e6d790 (file-local in retail: esi, edi, stack)
 void  FUN_00e87040(int a, int b, void* c, float d);                            // 0x00e87040
 bool  sCellIsOutOfRange(cSPCell* p);                                           // 0x00e5f8c0
 float FUN_00e5a9c0(cMarker* m, ...);                                           // 0x00e5a9c0
@@ -159,7 +159,6 @@ void  FUN_00e6dae0(cSPCell* p);                                                /
 void  FUN_00e6b370(cSPCell* p);                                                // 0x00e6b370
 void  FUN_00e5ac10(cSPCell* p, float dt);                                      // 0x00e5ac10
 void  FUN_00e5ae80(cSPCell* p, float dt);                                      // 0x00e5ae80
-void  FUN_00e7c6c0(cGridBlock* p, int a);                                      // 0x00e7c6c0
 bool  FUN_00e5cde0(cSPCell* p);                                                // 0x00e5cde0
 bool  FUN_00e78c00(cSPCell* p, void* def);                                     // 0x00e78c00
 namespace EA { namespace Hash { uint32 FNV1_String8(const char* s, uint32 hash, int a); } }  // 0x00932e80
@@ -169,101 +168,6 @@ struct cListB { int count; void* base; };                // +0 count, +4 base, s
 
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 extern Vector3 gCellWorldCenter;                                               // 0x016b3c28
-
-static inline void sAccumulate(Vector3& sum, const Vector3& v)
-{
-    float x = sum.x + v.x, y = sum.y + v.y, z = sum.z + v.z;
-    sum.x = x;
-    sum.y = y;
-    sum.z = z;
-}
-
-static inline void sDivide(Vector3& v, float divisor)
-{
-    float scale = 1.0f / divisor;
-    v.x *= scale;
-    v.y *= scale;
-    v.z *= scale;
-}
-
-// The average position and velocity of a soft cell's fluid particles ("nodes").
-// @ 0x00e553a0
-static __declspec(noinline) void sAverageNodes(Vector3& position, Vector3& velocity, int numNodes, const SP::FluidIndex* nodes)
-{
-    position = gCellWorldCenter;
-    velocity = gCellWorldCenter;
-    for (int i = 0; i < numNodes; ++i) {
-        const SP::FluidIndex node = nodes[i];
-        sAccumulate(position, (*(SP::cSPFluidParticles**)(gspCellGame + 0x4108))->position[node]);
-        sAccumulate(velocity, (*(SP::cSPFluidParticles**)(gspCellGame + 0x4108))->velocity[node]);
-    }
-    const float count = (float)numNodes;
-    sDivide(position, count);
-    sDivide(velocity, count);
-}
-
-// ---------------------------------------------------------------- 0x00e7c080
-// Move a cell by its integrated velocity / fluid-advected drift, refresh its previous position, then
-// push the collision proxy to the physics world and kill out-of-range non-avatar cells.
-// @ 0x00e7c080
-void SP_sUpdateCellPosition(cSPCell* p, char* def, float dt)
-{
-    float px = p->pos.x, py = p->pos.y, pz = p->pos.z;
-    p->prevPos.x = px; p->prevPos.y = py; p->prevPos.z = pz;
-
-    if (p->f248 != 0 && p->f250 > 1) {
-        p->f1c4.z = 0.0f;
-        float vx = p->f1c4.x * dt;
-        float vy = p->f1c4.y * dt;
-        float vz = p->f1c4.z * dt;
-        char* table = *(char**)(gspCellGame + 0x4108);
-        for (int i = 0; i < p->f250; i++) {
-            float* dst = (float*)(table + 0x4654 + p->indices[i] * 12);
-            dst[0] += vx; dst[1] += vy; dst[2] += vz;
-        }
-        Vector3 position;
-        const cSPCell* cell = (const cSPCell*)((cObjectPool*)(gspCellGame + 0x1c))->Get(p->id);
-        sAverageNodes(position, *(Vector3*)&p->velocity, cell->f250, (const SP::FluidIndex*)p->indices);
-        p->velocity.z = 0.0f;
-        position.z = 0.0f;
-        *(Vector3*)&p->pos = position;
-        p->flags48 |= 4;
-        p->count4a++;
-    } else if (def[0xb4] != 0) {
-        p->velocity.z = 0.0f;
-        p->f1c4.z = 0.0f;
-        if (p->f248 != 0) {
-            float local[3];
-            FluidParticlesSampleVelocity(local, *(void**)(gspCellGame + 0x4108), &p->pos);
-            float k = 1.0f - (float)exp(-(double)dt);
-            p->pos.x = (local[0] - p->pos.x) * k + p->pos.x;
-            p->pos.y = p->pos.y + (local[1] - p->pos.y) * k;
-            p->pos.z = p->pos.z + -p->pos.z * k;
-        }
-        float nx = p->f1c4.x * dt + p->pos.x;
-        float ny = p->f1c4.y * dt + p->pos.y;
-        float nz = p->f1c4.z * dt + p->pos.z;
-        p->pos.x = nx; p->pos.y = ny; p->pos.z = nz;
-        p->pos.x = p->velocity.x * dt + px;
-        p->pos.y = p->velocity.y * dt + py;
-        p->pos.z = p->velocity.z * dt + pz;
-        p->flags48 |= 4;
-        p->count4a++;
-    }
-
-    {
-        // The retail code keeps two overlapping frame blocks: a Vec3-style input at the low end of
-        // the scratch (passed as the third argument) and, 0x10 bytes above it, the 4-float temp
-        // that 0x00e6d790 fills -- whose first float is passed by value as the fourth argument.
-        char local[0x30];
-        FUN_00e6d790(local + 0x10);
-        FUN_00e87040(p->f35c, p->f360, local, *(float*)(local + 0x10));
-    }
-    if (sCellIsOutOfRange(p) && p->f354 == 0) {
-        if (p->id != *(int*)(gspCellGame + 0x51b0))
-            FUN_00e780a0(p->id, 0, dt, 0);
-    }
-}
 
 // ---------------------------------------------------------------- 0x00e7c3f0
 // Activate one spawn marker: pick the player/enemy resource handle from the marker group and dispatch
@@ -324,51 +228,4 @@ void FUN_00e7c500(float f, int a2, int a3, int a4, void* a5, void* a6, void* a7)
         }
         f -= g_1485720;
     }
-}
-
-// ---------------------------------------------------------------- 0x00e7c6c0
-// Scatter one level block: build the block's world-space box, resolve its source level and iterate the
-// source list, spawning each matching entry.
-// @ 0x00e7c6c0
-void FUN_00e7c6c0(cGridBlock* b, int a2)
-{
-    float lo0 = FMAX, lo1 = FMAX, lo2 = FMAX;
-    float hi0 = -FMAX, hi1 = -FMAX, hi2 = -FMAX;
-    float z = 0.0f;
-    int lvl = b->lvl;
-    float size = (float)g_levelSize[lvl];
-    float x0 = (float)b->x * size + (float)lvl * 0.0f;
-    float y0 = (float)b->y * size + 0.0f;
-    float x1 = (float)(b->x + 1) * size - 0.0f;
-    float y1 = (float)(b->y + 1) * size - 0.0f;
-    float s = g_1485720 / (*(float*)(gspCellGame + 0x514c) / (sGetBoxSizeMultiplier2(lvl, b->a4) * g_13f6a20));
-    float bx0 = x0 * s, by0 = y0 * s, bz0 = z * s;
-    float bx1 = x1 * s, by1 = y1 * s, bz1 = z * s;
-    int handle, u8;
-    if (b->a4 == 1) {
-        handle = *(int*)(gspCellGame + 0x4100);
-        u8 = *(int*)(gspCellGame + 0x4118);
-    } else {
-        handle = *(int*)(gspCellGame + 0x40fc);
-        u8 = *(int*)(gspCellGame + 0x4114);
-    }
-    // The retail code does not read the level id directly: it maps it through the source-level
-    // lookup (level id in edx, ecx ignored) -- 0x00e4ee60.
-    int srcLevel = SP_sGetSourceLevel(0, *(int*)(*(char**)(gspCellGame + 0x5190) + 0x1c));
-    char local[0x18];
-    ((TempScratch*)local)->Clear();
-    cListB* list = (cListB*)FUN_00e4cc40(u8, local);
-    if (list) {
-        for (int i = 0; i < list->count; i++) {
-            char* e = (char*)list->base + i * 0xc;
-            if (b->b14 == *(uint8*)(e + 4)) {
-                int v = *(int*)(e + 8);
-                if (v == -1 || v == srcLevel)
-                    FUN_00e7c500(1.0f, b->a4, lvl, handle, &bx0, *(void**)e, (void*)a2);
-            }
-        }
-    }
-    ((TempScratch*)local)->Release();
-    (void)lo0; (void)lo1; (void)lo2; (void)bx1; (void)by1; (void)bz1;
-    (void)by0; (void)bz0; (void)hi0; (void)hi1; (void)hi2;
 }

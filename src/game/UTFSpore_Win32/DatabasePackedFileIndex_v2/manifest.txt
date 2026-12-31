@@ -17,19 +17,19 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?rehash@HT@@QAEXI@Z  006be8d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?QuickSortImpl_6bf5d0@@YAXPAI0HUCmp_6bf5d0@@@Z  006bf5d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?DoInsertValue@FreeRangeSet@@QAE?AUFreeRangeIterator@@U2@ABUFreeRange@@UFreeRangeUniqueTag@@@Z  006bf8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ??0Index_006bf370@@QAE@PAVICoreAllocator@Allocator@EA@@@Z  006bf370  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ??0PFIndexModifiable@ResourceMan@EA@@QAE@PAVICoreAllocator@Allocator@2@@Z  006bf370  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?FUN_006bff10@HoleTable@@QAEXPAU1@@Z  006bff10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?func24h@PFIndexModifiable@@QAE_NPAUHoleTable@@_K1@Z  006c0120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?DoInsertValue@IndexRecordMap@@QAE?AUIndexInsertResult@@ABUIndexRecord@@UUniqueKeysTag@@@Z  006bf030  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?ReadFromMemory@PFIndexModifiable@ResourceMan@EA@@UAE_NPBXII_N@Z  006bf660  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?Validate@RangeCheck_s006bede0@@QAE_N_K0@Z  006bede0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?ValidateFreeSpace@RangeCheck_s006bede0@@QAE_N_K0@Z  006beeb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?Validate@PFIndexModifiable@ResourceMan@EA@@UBE_N_K0@Z  006bede0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?ValidateFreeSpace@PFIndexModifiable@ResourceMan@EA@@UBE_N_K0@Z  006beeb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?FUN_006bef70@PFHoleTable@@QAEXII@Z  006bef70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?DoInsertValueImpl@FreeRangeSet@@QAE?AUFreeRangeIterator@@PAUFreeRangeNodeBase@@ABUFreeRange@@_N@Z  006bf140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?PartialSort_6bf5d0@@YAXPAI00UCmp_6bf5d0@@@Z  006bf240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?DoInsertValue@FreeRangeSet@@QAE?AUFreeRangeInsertResult@@ABUFreeRange@@UFreeRangeUniqueTag@@@Z  006bf2c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?WriteToMemory@PFIndexModifiable@ResourceMan@EA@@UAE_NAAPAXAAII_N@Z  006beb60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ??1FUN_006bf430@@QAE@XZ  006bf430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ??1FUN_006bf430@@UAE@XZ  006bf430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?Allocate@HoleTable@@QAE_K_K@Z  006bfc50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?AllocateAt@HoleTable@@QAE_N_K0@Z  006bff90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?Free@HoleTable@@QAEX_K0@Z  006bfda0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -8,19 +8,6 @@
 // ---- CRT entry points used by the original x87 code paths.
 extern "C" float __cdecl sqrtf(float x);          // the binary inlines fsqrt; source uses the CRT helper
 
-// cl15 has no fsqrt intrinsic (sqrtf emits a __CIsqrt call the original does not import), so the
-// same x87 primitive is used here: a single fsqrt, exactly as the retail code does.
-static inline float hkSqrtX87(float x)
-{
-    float r;
-    __asm {
-        fld  dword ptr [x]
-        fsqrt
-        fstp dword ptr [r]
-    }
-    return r;
-}
-
 // TlsGetValue / hkThreadMemory / hkMemory / hkBool / hkReferencedObject / hkVector4 / hkQuaternion /
 // hkRotation / hkTransform all come from hk31_base.h; the object layouts below follow the 32-bit
 // binary (pointer members make 64-bit offsets differ).
@@ -67,7 +54,7 @@ public:
     hkTransform m_transform;                         // +0x10
     char pad50[0x30];
     hkQuaternion m_rotation;                         // +0x80
-    char pad90[0x50];
+    char pad90[0x40];
     hkVector4 m_linearVelocity;                      // +0xd0
     hkVector4 m_angularVelocity;                     // +0xe0
 };
@@ -181,9 +168,16 @@ public:
 
 // ---------------------------------------------------------------- 01128b30
 // hkReorientAction::applyAction -- corrective angular impulse from the body's world rotation.
+struct hkStepInfo {
+    float m_startTime;
+    float m_endTime;
+    float m_time;
+    float m_deltaTime;     // +0x0c
+};
 struct hkReorientAction {
     char pad00[0x18];
     hkpRigidBody* m_entity;    // +0x18
+    char pad1c[0x04];
     hkVector4 m_rotationAxis;  // +0x20
     hkVector4 m_upAxis;        // +0x30
     float     m_strength;      // +0x40
@@ -192,96 +186,140 @@ struct hkReorientAction {
     hkReorientAction* clone(const void* newEntities, const void* newPhantoms) const;
 };
 
-static inline float absf(float v) { return v < 0.0f ? -v : v; }
+// -0.5 in all four lanes (0x0149d620).
+extern const hkVector4 g_hkQuadRealMinusHalf;
+
+// Havok 3.1's hkVector4::setRotatedDir(const hkQuaternion&, const hkVector4&).
+static __forceinline void setRotatedDir(hkVector4& out, const hkQuaternion& q, const hkVector4& dir)
+{
+    const float qreal = q.w;
+    const hkVector4 minusHalf = g_hkQuadRealMinusHalf;
+    hkVector4 scale;
+    scale.x = qreal * qreal + minusHalf.x;
+    scale.y = qreal * qreal + minusHalf.y;
+    scale.z = qreal * qreal + minusHalf.z;
+    scale.w = qreal * qreal + minusHalf.w;
+    hkVector4 ret;
+    ret.x = scale.x * dir.x;
+    ret.y = scale.y * dir.y;
+    ret.z = scale.z * dir.z;
+    ret.w = scale.w * dir.w;
+    float imagDotDir = q.x * dir.x;
+    imagDotDir += q.y * dir.y;
+    imagDotDir += q.z * dir.z;
+    ret.x += imagDotDir * q.x;
+    ret.y += imagDotDir * q.y;
+    ret.z += imagDotDir * q.z;
+    ret.w += imagDotDir * q.w;
+    hkVector4 imagCrossDir;
+    imagCrossDir.x = q.y * dir.z - q.z * dir.y;
+    imagCrossDir.y = q.z * dir.x - q.x * dir.z;
+    imagCrossDir.z = q.x * dir.y - q.y * dir.x;
+    imagCrossDir.w = 0.0f;
+    ret.x += qreal * imagCrossDir.x;
+    ret.y += qreal * imagCrossDir.y;
+    ret.z += qreal * imagCrossDir.z;
+    ret.w += qreal * imagCrossDir.w;
+    out.x = ret.x + ret.x;
+    out.y = ret.y + ret.y;
+    out.z = ret.z + ret.z;
+    out.w = ret.w + ret.w;
+}
+
+// hkVector4::getMajorAxis(): the lane with the largest magnitude.
+static __forceinline int getMajorAxis(const hkVector4& v)
+{
+    hkVector4 a;
+    a.x = (float)fabs(v.x);
+    a.y = (float)fabs(v.y);
+    a.z = (float)fabs(v.z);
+    if (a.x < a.y) {
+        if (a.y < a.z)
+            return 2;
+        return 1;
+    }
+    if (a.x < a.z)
+        return 2;
+    return 0;
+}
+
+static __forceinline int signBit(float r) { return r < 0.0f ? 8 : 0; }
+
+// hkMath::acos: acos with the argument clamped to its domain.
+static __forceinline float clampedAcos(float r)
+{
+    if ((float)fabs(r) >= 1.0f)
+        return r > 0.0f ? 0.0f : 3.1415927f;
+    return (float)acos(r);
+}
 
 // @ 0x01128b30
 void hkReorientAction::applyAction(const void* stepInfo)
 {
-    const float* step = (const float*)stepInfo;
     hkpRigidBody* body = m_entity;
     hkMotion* motion = body->m_motion;
 
-    // The body's world rotation as a quaternion (m_transform rows folded into a quaternion).
-    float qx = motion->m_rotation.x;
-    float qy = motion->m_rotation.y;
-    float qz = motion->m_rotation.z;
-    float qw = motion->m_rotation.w;
-    float qw2 = qw * qw;
+    __declspec(align(16)) hkVector4 upWorld;
+    setRotatedDir(upWorld, motion->m_rotation, m_upAxis);
+    __declspec(align(16)) hkVector4 axisWorld;
+    setRotatedDir(axisWorld, motion->m_rotation, m_rotationAxis);
 
-    float ux = m_upAxis.x, uy = m_upAxis.y, uz = m_upAxis.z;
+    // The up axis projected onto the plane perpendicular to the rotation axis.
+    __declspec(align(16)) hkVector4 target;
+    target.x = m_upAxis.x;
+    target.y = m_upAxis.y;
+    target.z = m_upAxis.z;
+    float along = axisWorld.x * target.x;
+    along += axisWorld.z * target.z;
+    along += axisWorld.y * target.y;
+    const float back = -along;
+    target.x += back * axisWorld.x;
+    target.y += back * axisWorld.y;
+    target.z += back * axisWorld.z;
+    float lengthSquared = target.x * target.x;
+    lengthSquared += target.z * target.z;
+    lengthSquared += target.y * target.y;
+    const float inverseLength = lengthSquared != 0.0f ? 1.0f / (float)sqrt(lengthSquared) : 0.0f;
+    target.x *= inverseLength;
+    target.y *= inverseLength;
+    target.z *= inverseLength;
 
-    // setRotatedInverseDir(upAxis) -- columns 0..2, doubled (the 0.5 quaternion scale is folded in).
-    float c0, c1, c2;
-    {
-        float su = qz * uz + (qy * uy + qx * ux);
-        float col0 = (qy * uz - qz * uy) * qw + (su * qx + (qw2 - 0.5f) * ux);
-        float col1 = (qz * ux - qx * uz) * qw + (su * qy + (qw2 - 0.5f) * uy);
-        float col2 = (qx * uy - qy * ux) * qw + (su * qz + (qw2 - 0.5f) * uz);
-        c0 = col0 + col0;
-        c1 = col1 + col1;
-        c2 = col2 + col2;
-    }
+    float cosine = target.x * upWorld.x;
+    cosine += target.z * upWorld.z;
+    cosine += target.y * upWorld.y;
+    float angle = clampedAcos(cosine);
 
-    // setRotatedDir(rotationAxis) -- full 4-lane transform of the axis by q.
-    float ax = m_rotationAxis.x, ay = m_rotationAxis.y, az = m_rotationAxis.z, aw = m_rotationAxis.w;
-    float a = qz * az + (qy * ay + qx * ax);
-    float a0 = (qy * az - qz * ay) * qw + (a * qx + (qw2 - 0.5f) * ax);
-    float a1 = (qz * ax - qx * az) * qw + (a * qy + (qw2 - 0.5f) * ay);
-    float a2 = (qx * ay - qy * ax) * qw + (a * qz + (qw2 - 0.5f) * az);
-    float a3 = qw * 0.0f + (a * qw + (qw2 - 0.5f) * aw);
-    float d0 = a0 + a0, d1 = a1 + a1, d2 = a2 + a2, d3 = a3 + a3;
+    __declspec(align(16)) hkVector4 turn;
+    turn.x = upWorld.y * target.z - upWorld.z * target.y;
+    turn.y = upWorld.z * target.x - target.z * upWorld.x;
+    turn.z = target.y * upWorld.x - upWorld.y * target.x;
+    turn.w = 0.0f;
 
-    // Rotate the up axis towards the desired axis and normalise.
-    float sdot = -(c1 * d1 + (c2 * d2 + c0 * d0));
-    float n0 = sdot * d0 + c0;
-    float n1 = sdot * d1 + c1;
-    float n2 = sdot * d2 + c2;
-    float len2 = n1 * n1 + (n2 * n2 + n0 * n0);
-    float inv = (len2 == 0.0f) ? 0.0f : 1.0f / hkSqrtX87(len2);
-    n0 *= inv; n1 *= inv; n2 *= inv;
-
-    // Signed angle between the rotated up axis and the rotation axis.
-    float ca = n0 * d0 + (n2 * d2 + n1 * d1);
-    float angle;
-    if (absf(ca) < 1.0f)
-        angle = (float)acos((double)ca);   // CRT __CIacos (argument/result on the x87 stack)
-    else if (ca <= 0.0f)
-        angle = 3.1415927f;
-    else
-        angle = 0.0f;
-
-    // Cross products used to pick the dominant axis and its sign.
-    float e0 = n2 * d1 - n1 * d2;
-    float e1 = n0 * d2 - n2 * d0;
-    float e2 = n1 * d0 - n0 * d1;
-
-    float ae0 = absf(e0), ae1 = absf(e1), ae2 = absf(e2);
-    int i0;
-    if (ae1 <= ae0)      i0 = (ae2 <= ae0) ? 0 : 2;
-    else                 i0 = (ae2 <= ae1) ? 1 : 2;
-
-    float ad0 = absf(d0), ad1 = absf(d1), ad2 = absf(d2);
-    int i1;
-    if (ad1 <= ad0)      i1 = (ad2 <= ad0) ? 0 : 2;
-    else                 i1 = (ad2 <= ad1) ? 1 : 2;
-
-    float sk0 = (i0 == 0) ? e0 : (i0 == 1) ? e1 : e2;
-    float sk1 = (i1 == 0) ? d0 : (i1 == 1) ? d1 : d2;
-    if ((sk0 < 0.0f) != (sk1 < 0.0f))
+    const float turnAlongMajor = (&turn.x)[getMajorAxis(turn)];
+    const float axisMajor = (&axisWorld.x)[getMajorAxis(axisWorld)];
+    if (signBit(turnAlongMajor) != signBit(axisMajor))
         angle = -angle;
 
-    // Angular impulse: strength * dt * angle along the axis, minus the current angular velocity * damping.
-    float k = m_damping * step[3];
-    hkVector4 impulse;
-    float sc = m_strength * step[3] * angle;
-    impulse.x = d0 * sc - k * motion->m_angularVelocity.x;
-    impulse.y = d1 * sc - k * motion->m_angularVelocity.y;
-    impulse.z = d2 * sc - k * motion->m_angularVelocity.z;
-    impulse.w = d3 * sc - k * motion->m_angularVelocity.w;
+    const hkStepInfo* step = (const hkStepInfo*)stepInfo;
+    const float damping = m_damping * step->m_deltaTime;
+    hkVector4 spin;
+    spin.x = damping * motion->m_angularVelocity.x;
+    spin.y = damping * motion->m_angularVelocity.y;
+    spin.z = damping * motion->m_angularVelocity.z;
+    spin.w = damping * motion->m_angularVelocity.w;
+    const float gain = m_strength * step->m_deltaTime * angle;
+    __declspec(align(16)) hkVector4 impulse;
+    impulse.x = gain * axisWorld.x;
+    impulse.y = gain * axisWorld.y;
+    impulse.z = gain * axisWorld.z;
+    impulse.w = gain * axisWorld.w;
+    impulse.x -= spin.x;
+    impulse.y -= spin.y;
+    impulse.z -= spin.z;
+    impulse.w -= spin.w;
 
     ((hkEntity*)(void*)body)->activate();
-    // The original applies the angular impulse through the hkMotion angular-impulse slot (+0x68).
-    motion->vapplyAngularImpulse(impulse);
+    body->m_motion->vapplyAngularImpulse(impulse);
 }
 
 struct hkReorientActionCtor {

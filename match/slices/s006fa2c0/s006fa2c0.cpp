@@ -113,7 +113,7 @@ extern "C" void* __stdcall allocN(size_t n) {
 // @ 0x006fa770
 Vec28* Vec28::init(size_t n, const void* alloc) {
   (void)alloc;
-  void* p = n ? operator new(n * 0x1c, "Graphics", 0, 0, "", 0xd1) : 0;
+  void* p = n ? operator new(n * 0x1c, "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
   begin = p;
   end = p;
   cap = (char*)p + n * 0x1c;

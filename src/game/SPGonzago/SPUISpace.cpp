@@ -156,7 +156,7 @@ struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };
 struct cEmpire_s00c3_0f90 { int* GetCityKey(); };
 class VPlanet { public: bool FUN_00c70b50(); };
 struct S_00c70de0 { void m(void* v); };
-class CPlanet { public: void* FUN_00c71e30(); void FUN_00c71da0(float f); };
+class CPlanet { public: void* FUN_00c71e30(); void SetWaterScore(float f); };
 class PlanetCls { public: char SetSpeciesAsScanned(void* key); void FUN_00c745d0(char flag, void* key); };
 struct Item_s00ce_6920 { float F0ce6920(); };
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };
@@ -175,7 +175,7 @@ class cSPUILoyaltyMeter : public cSPUIMeter { public: void SetValue(int32_t nMod
 struct S_00e09c80 { int Count() const; };
 struct VecMgr_s00e0_9c90 { int At(int i); };
 class cUIMissionCardPanel { public: bool ShouldShow(uint32_t id); };
-class cPanel { public: void FUN_00e19350(unsigned key, int arg); void FUN_00e18dd0(void* p, int b); };
+class cPanel { public: void FUN_00e19350(unsigned key, int arg); void FUN_00e18dd0(void* p, int b); void ShowMissionUI(void* mission); };
 class Svc28a80 { public: void Call(); };
 struct TerraformingManager {
     int GetState();                    // 0x00bbc670
@@ -183,7 +183,6 @@ struct TerraformingManager {
     int PlanetTerraformDist(void* rec);                  // 0x00bbc670
     void CargoSlotsUpdate(int* k, void* planetArg);      // 0x00bbc540
 };
-extern "C" int __fastcall FUN_00bbc460(char* self, int edx_unused, int a4, int a8, int a12);
 struct KeySink;
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();
@@ -238,7 +237,7 @@ public:
 };
 class cSPMissionManager { public: int FUN_00febf80(void* key); };
 class cSPSpaceTrading { public: void* PopValue(); };
-class cSPSimulatorPlayerUFO_s00ff_c230 { public: bool CanReach(ICiv* civ); };
+class cSPSimulatorPlayerUFO_s00ff_c230 { public: bool CanReachStar(ICiv* star); };
 void* GetMissionManager();
 void* GetActivePlanet();
 class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord();
@@ -409,11 +408,6 @@ struct SpeciesProfile {
     int  EmblemType() { return ((::S*)this)->FUN_00b8f860(); }                 // 0xb8f860
     uint32_t field_608;                // +0x608
 };
-struct KeySink {
-    void Store3(int a, int b, int c);             // 0xbbc410
-    void Store3B(int a, int b, int c);            // 0xbbc460
-    void __fastcall StoreEmpty();                 // 0xbbc4a0
-};
 struct DrawObj {
     void  FUN_00b2bbe0();              // 0xb2bbe0
 };
@@ -571,6 +565,12 @@ typedef void   (__thiscall *VFMP2)(void*, float, float);
 struct SPUIGlobalUI {                 // the global-UI object (pointer at cSPUISpace+0x224)
     char   IsTooltipVisible();        // 0x00e01380
     void   SetVisibility(int v) { ((::GlobalUI*)this)->SetVisibility((void*)v); }   // 0x00e01350
+    __forceinline void SetVisible(bool visible)     // 0x00e01350, called with its flag as a bool
+    {
+        typedef void (::GlobalUI::*SetFlagFn)(bool);
+        typedef void (::GlobalUI::*SetPtrFn)(void*);
+        (((::GlobalUI*)this)->*reinterpret_cast<SetFlagFn>(static_cast<SetPtrFn>(&::GlobalUI::SetVisibility)))(visible);
+    }
     void*  FindWindowByID(uint32_t id) { return ((::GlobalUI*)this)->FindWindowByID((void*)id); }  // 0x00e012b0
 };
 struct SPUIEventLog {
@@ -2766,7 +2766,7 @@ public:
     void  F_c70a00(float);                              // 0xc70a00
     void  F_c70a50(float);                              // 0xc70a50
     float F_c71d30() { int e; return ::FUN_00c71d30((char*)this, e); }   // 0xc71d30
-    void  F_c71da0(float f) { ((::CPlanet*)this)->FUN_00c71da0(f); }   // 0xc71da0
+    void  F_c71da0(float f) { ((::CPlanet*)this)->SetWaterScore(f); }   // 0xc71da0
     char  F_c70a70();                                   // 0xc70a70
     void  F_c70aa0(float);                              // 0xc70aa0
     void* F_c71e30() { return ((::CPlanet*)this)->FUN_00c71e30(); }   // 0xc71e30
@@ -3491,7 +3491,7 @@ namespace SP {
 class cPlayerUFO {
 public:
     cPlayerInventory* GetPlayerInventory() { return (cPlayerInventory*)((::SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); }                          // 0x00A1AD60
-    bool FUN_00ffc8d0(cCivData_s0106_91e0* pCiv) { return ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->CanReach((::ICiv*)pCiv); }                               // 0x00FFC8D0
+    bool FUN_00ffc8d0(cCivData_s0106_91e0* pCiv) { return ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->CanReachStar((::ICiv*)pCiv); }                               // 0x00FFC8D0
     int  FUN_00ffc4e0(cCivData_s0106_91e0* a, cCivData_s0106_91e0* pCiv) { return ((int (__thiscall*)(void*, void*, void*))&::FUN_00ffc4e0)(this, a, pCiv); }                  // 0x00FFC4E0
 };
 }
@@ -4727,6 +4727,14 @@ struct Key_s0107_1a00 {                                           // 12-byte res
     uint32_t a, b, c;
     bool operator==(const Key_s0107_1a00& o) const { return a == o.a && b == o.b && c == o.c; }
 };
+struct KeySink {                                                 // the terraforming manager, as far as its two picked keys go
+    char pad00[0x7c];
+    Key_s0107_1a00 mFirst;                                        // +0x7c
+    Key_s0107_1a00 mSecond;                                       // +0x88
+    void Store3(Key_s0107_1a00 key);                              // 0x00bbc410
+    void Store3B(Key_s0107_1a00 key);                             // 0x00bbc460
+    void __fastcall StoreEmpty();                                 // 0x00bbc4a0
+};
 extern Key_s0107_1a00 gNullKey_s0107_1a00;                                   // 0x016e224c
 extern "C" const Key_s0107_1a00 kSlotImages[9];                       // 0x015b93b4 (3 triples of window images)
 struct Elem;
@@ -5665,8 +5673,6 @@ void FUN_00812d80(void* ecx, int on);                      // 0x00812d80, thisca
 namespace SP {
 struct cTerraform {
     void  StoreEmpty() { ((::KeySink*)this)->StoreEmpty(); }   // 0x00bbc4a0
-    void  Store3(int x, int y, int z) { ((::KeySink*)this)->Store3(x, y, z); }   // 0x00bbc410
-    void  Store3B(int x, int y, int z) { void* e; ::FUN_00bbc460((char*)this, (int)e, x, y, z); }   // 0x00bbc460
 };
 }
 namespace SP {
@@ -6828,39 +6834,17 @@ ByteString* __stdcall UpdateDebugUI(ByteString* out, unsigned kind)
 }
 
 // @ 0x00bbc410
-__declspec(noinline) void KeySink::Store3(int a, int b, int c)
+__declspec(noinline) void KeySink::Store3(Key_s0107_1a00 key)
 {
-    char* s = (char*)this;
-    *(int*)(s + 0x7c) = a;
-    *(int*)(s + 0x80) = b;
-    *(int*)(s + 0x84) = c;
-    *(int*)(s + 0x88) = g_dw168a488;
-    *(int*)(s + 0x8c) = g_dw168a48c;
-    *(int*)(s + 0x90) = g_dw168a490;
+    mFirst = key;
+    mSecond = *(const Key_s0107_1a00*)&g_dw168a488;
 }
 
 // @ 0x00bbc460
-extern "C" __declspec(noinline) int __fastcall FUN_00bbc460(char* self, int edx_unused, int a4, int a8, int a12)
+__declspec(noinline) void KeySink::Store3B(Key_s0107_1a00 key)
 {
-    int t1000;
-    int t1002;
-    int t1003;
-    int t1004;
-    int t1005;
-    int t1006;
-    t1000 = (int)((int)(g_dw168a488));
-    *(int*)((char*)((int)(self)) + 124) = (int)(t1000);
-    t1002 = (int)((int)(g_dw168a48c));
-    *(int*)((char*)((int)(self)) + 128) = (int)(t1002);
-    t1003 = (int)((int)(g_dw168a490));
-    t1004 = (int)((int)(a4));
-    *(int*)((char*)((int)(self)) + 136) = (int)(t1004);
-    t1005 = (int)((int)(a12));
-    *(int*)((char*)((int)(self)) + 132) = (int)(t1003);
-    t1006 = (int)((int)(a8));
-    *(int*)((char*)((int)(self)) + 140) = (int)(t1006);
-    *(int*)((char*)((int)(self)) + 144) = (int)(t1005);
-    return (int)(t1006);
+    mFirst = *(const Key_s0107_1a00*)&g_dw168a488;
+    mSecond = key;
 }
 
 // @ 0x00bbc4a0
@@ -7204,6 +7188,7 @@ struct il2c_vc1_s00bbcf00 {
 extern "C" int __cdecl FUN_00b3d350(...);
 #define STANDIN_CPLANET_S00C8_30F0
 #define STANDIN_PLANET_00C707E0
+#define STANDIN_STARMAP_01044C60
 #include "SPGonzago/StandInCallees.h"
 extern "C" float __fastcall FUN_00c71d30(char* self, int edx_unused);
 struct C_00dd8640_s00bbcf00 { void FUN_00dd8640(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
@@ -7224,7 +7209,7 @@ void TObj::FUN_00bbcf00(void* planet, float f2, float f3, int pTargetKey)
     t1005 = *(int*)((char*)t1004 + 316);
     ((cPlanet_s00c8_30f0*)t1004)->FUN_00c70a00((float)((float)f2));
     ((cPlanet_s00c8_30f0*)t1004)->FUN_00c70a50((float)((float)f3));
-    ((CPlanet*)t1004)->FUN_00c71da0((float)((float)((float (__fastcall*)(char*))&FUN_00c71d30)((char*)t1004)));
+    ((CPlanet*)t1004)->SetWaterScore((float)((float)((float (__fastcall*)(char*))&FUN_00c71d30)((char*)t1004)));
     t1023 = (int)SP::GetActivePlanet();
     if (t1004 == t1023) {
         t1023 = (int)GetUniverseContext();
@@ -8047,29 +8032,39 @@ void SP::cSPUISpace_s0106_6a40::FUN_01066dd0()
 }
 
 // @ 0x01066e30
-void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int param)
+void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int step)
 {
-    float off = 0.0f;
-    int id;
-    switch (param) {
-    case 0: off = gF_13f9c6c; id = 0x30aa150; *(unsigned char*)&param = 1; break;
-    case 1: off = gF_13ec4d0; id = 0x30aa150; *(unsigned char*)&param = 0; break;
-    default: id = *(volatile int*)&param; break;
+    float offset = 0.0f;
+    // Only steps 0 and 1 are used; for any other value retail too reads these two without setting them.
+    int   windowID;
+    bool  visible;
+    switch (step) {
+    case 0:
+        windowID = 0x30aa150;
+        offset   = gF_13f9c6c;   // -100: move the window up
+        visible  = true;
+        break;
+    case 1:
+        windowID = 0x30aa150;
+        offset   = gF_13ec4d0;   // 100: and back down
+        visible  = false;
+        break;
     }
-    void* w = mpGlobal->FindWindowByID(id);
-    if (w != 0)
-        ((VF0)(*(void***)w)[0])(w);
-    float* r = (float*)((VFP)(*(void***)w)[0x34 / 4])(w);
-    float pos[4];
-    pos[0] = r[0];
-    pos[1] = r[1];
-    pos[2] = r[2];
-    pos[3] = r[3];
-    pos[1] += off;
-    pos[3] += off;
-    ((VFMP)(*(void***)w)[0x60 / 4])(w, pos);
-    mpGlobal->SetVisibility(param);
-    ((VF0)(*(void***)w)[1])(w);
+
+    EA::UTFWin::IWindow* window = (EA::UTFWin::IWindow*)mpGlobal->FindWindowByID(windowID);
+    if (window)
+        window->AddRef();
+    const EA::RectT<float>& current = window->GetArea();
+    EA::RectT<float> area;
+    area.mLeft   = current.mLeft;
+    area.mTop    = current.mTop;
+    area.mRight  = current.mRight;
+    area.mBottom = current.mBottom;
+    area.mTop    += offset;
+    area.mBottom += offset;
+    window->SetArea(area);
+    mpGlobal->SetVisible(visible);
+    window->Release();
 }
 
 #include "SP/MathUtilities.h"
@@ -9777,7 +9772,7 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
         *(float*)&fr0.v_l112[3] = 0.2f;
         *(float*)&fr0.v_l112[4] = 0.67f;
         *(float*)&fr0.v_l112[5] = 0.05f;
-        t1079 = ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)::SP::GetUFOSimulator())->CanReach((::ICiv*)arg1);
+        t1079 = ((::SP::cSPSimulatorPlayerUFO_s00ff_c230*)::SP::GetUFOSimulator())->CanReachStar((::ICiv*)arg1);
         t1087 = ((int (__thiscall*)(void*, int, int))&::FUN_00ffc4e0)(::SP::GetUFOSimulator(), r2, arg1);
         if (t1079 == (unsigned char)0 || (t1088 = (int)::SP::GetPlayerEmpire(), t1091 = (int)(t1088), t1092 = (int)((::cEmpire_s00c3_0cb0*)(t1091))->FUN_00c30cb0(), t1087 > t1092)) {
             fr0.v_l88 = 0.67f;
@@ -10022,9 +10017,9 @@ __declspec(noinline) void cSPUISpace_s0106_a0a0::FUN_0106a280()
     cCivData* rec = (cCivData*)SP_IsPlanetArchived();
     if (civ == 0 || rec == 0) return;
 
-    cUIWin_s0106_a0a0* w0 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x616ebc0);
-    cUIWin_s0106_a0a0* w1 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x616ebb8);
-    cUIWin_s0106_a0a0* w2 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x6174050);
+    cUIWin_s0106_a0a0* w0 = (cUIWin_s0106_a0a0*)((GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x616ebc0);
+    cUIWin_s0106_a0a0* w1 = (cUIWin_s0106_a0a0*)((GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x616ebb8);
+    cUIWin_s0106_a0a0* w2 = (cUIWin_s0106_a0a0*)((GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x6174050);
     if (w0 == 0 || w1 == 0 || w2 == 0) return;
 
     float civRadius, recRadius;
@@ -10061,7 +10056,7 @@ __declspec(noinline) void cSPUISpace_s0106_a0a0::FUN_0106a280()
     }
     w2->w70(v - (area.mRight - area.mLeft) * DAT_01471064, area.mTop);
 
-    cUIWin_s0106_a0a0* w3 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x616ebc8);
+    cUIWin_s0106_a0a0* w3 = (cUIWin_s0106_a0a0*)((GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x616ebc8);
     if (w3 != 0) {
         EA::RectT<float> area3;
         {
@@ -13505,62 +13500,6 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
     }
 }
 
-#define FnU0 FnU0_s0107_27e0
-#define FnV0 FnV0_s0107_27e0
-#define FnV2 FnV2_s0107_27e0
-#define FnVP2 FnVP2_s0107_27e0
-#define FnVU1 FnVU1_s0107_27e0
-#define FnRU1 FnRU1_s0107_27e0
-#define FnPU1 FnPU1_s0107_27e0
-#define FnObj FnObj_s0107_27e0
-#define FnVP2_6 FnVP2_6_s0107_27e0
-#define FnVP2_1 FnVP2_1_s0107_27e0
-#define Vt Vt_s0107_27e0
-#define VCall0 VCall0_s0107_27e0
-#define VCallU1 VCallU1_s0107_27e0
-#define VCallV0 VCallV0_s0107_27e0
-#define VCallV2 VCallV2_s0107_27e0
-#define VCallVP2 VCallVP2_s0107_27e0
-#define VCallVP2_1 VCallVP2_1_s0107_27e0
-#define VCallP1 VCallP1_s0107_27e0
-#define AudioSlot8 AudioSlot8_s0107_27e0
-#define Lu32 Lu32_s0107_27e0
-namespace {
-
-typedef uint32_t (__thiscall* FnU0)(void*);
-typedef void     (__thiscall* FnV0)(void*);
-typedef void     (__thiscall* FnV2)(void*, uint32_t, uint32_t);
-typedef void     (__thiscall* FnVP2)(void*, void*, void*);
-typedef void     (__thiscall* FnVU1)(void*, uint32_t);
-typedef uint32_t (__thiscall* FnRU1)(void*, uint32_t);
-typedef void*    (__thiscall* FnPU1)(void*, uint32_t);
-typedef void*    (__thiscall* FnObj)(void*);
-typedef void     (__thiscall* FnVP2_6)(void*, const void*, void*, int, int, int, int);
-typedef void     (__thiscall* FnVP2_1)(void*, const void*);
-
-inline void** Vt(void* p) { return *(void***)p; }
-
-uint32_t VCall0(void* o, uint32_t off) { return ((FnU0)Vt(o)[off / 4])(o); }
-uint32_t VCallU1(void* o, uint32_t off, uint32_t a) { return ((FnRU1)Vt(o)[off / 4])(o, a); }
-void     VCallV0(void* o, uint32_t off) { ((FnV0)Vt(o)[off / 4])(o); }
-void     VCallV2(void* o, uint32_t off, uint32_t a, uint32_t b) {
-    ((FnV2)Vt(o)[off / 4])(o, a, b);
-}
-void     VCallVP2(void* o, uint32_t off, void* a, void* b) {
-    ((FnVP2)Vt(o)[off / 4])(o, a, b);
-}
-void     VCallVP2_1(void* o, uint32_t off, const void* a) { ((FnVP2_1)Vt(o)[off / 4])(o, a); }
-void*    VCallP1(void* o, uint32_t off, uint32_t a) { return ((FnPU1)Vt(o)[off / 4])(o, a); }
-
-uint32_t AudioSlot8()
-{
-    void* at = ::GetSystemAT();
-    return at ? VCall0(at, 0x20) : 0;
-}
-
-inline uint32_t Lu32(const void* p) { return *(const uint32_t*)p; }
-
-}  // namespace
 // ---- the views of the classes the species panel uses ----
 #include "SP/cEmpireViews.h"
 #include "SPGonzago/SpeciesPanelCallees.h"
@@ -13708,333 +13647,331 @@ void SP::cSPUISpace_s0107_27e0::ShowCreatureTooltip(bool tabClicked, uint32_t co
     ((::cSPUISpace_s0106_ea40*)this)->FUN_0106f3d0();
 }
 
+// ---- what the space game's message handler calls, and the interfaces it sees ----
+#include "EA/UTFWin/Message.h"
+#include "EA/UTFWin/IWindowMgr.h"
+struct IRefCountPtr {                                    // SPTribeDisplayStrategy.cpp
+    EA::COM::IRefCount* mpObject;
+    __declspec(noalias) IRefCountPtr(EA::COM::IRefCount* object);   // 0x00572660
+};
+struct SpaceTool { void FUN_00aeb720(int empire, int context, int event, int line, int a, int b); };   // 0x00aeb720, the comm manager's
+extern "C" int __fastcall FUN_00aeaa80(char* self, int edx_unused, int empire, int context, int event, int line);   // 0x00aeaa80, the comm manager's
+namespace SP {
+class cSPSimulatorWalkAround { public: void SetRescueDelay(float seconds); };   // 0x01015f30
+}
+namespace nSpaceMessages {
+typedef EA::UTFWin::IWindow MessageWindow;
+using EA::UTFWinControls::IWinButton;
+using EA::UTFWin::Message;
+// A message's arguments: the control's id, a key, a value.
+static __forceinline int& Argument(const Message* message, int index) { return ((int*)message->mArgs)[index]; }
+struct cAudio {                                          // the audio system
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual uint32_t GenerateUniqueId();                 // +0x20
+};
+struct cInput {                                          // the game's input manager
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(uint32_t id, int on);               // +0x64
+};
+struct cTerrainCursor {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64();                                  // +0x64
+};
+struct cCommand {                                        // the command that deletes cargo
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Destroy(int free);                      // +0x08
+};
+struct cToolSlot {                                       // one slot of the tool panel
+    uint32_t       mWindowID;
+    Key_s0107_1a00 mKey;                                 // +0x04
+    int            mSecond;                              // +0x10  not 0 in the slot of the second key
+    int            m14;
+    int            mKind;                                // +0x18
+};
+struct cPlanetEntry { char pad00[0x28]; int mType; };
+struct cPlanetEntries {
+    cPlanetEntry** mpBegin;
+    cPlanetEntry** mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+    cPlanetEntry* operator[](int i) const { return mpBegin[i]; }
+};
+struct WindowRef : IRefCountPtr {
+    __forceinline WindowRef(MessageWindow* window) : IRefCountPtr((EA::COM::IRefCount*)window) {}
+    __forceinline ~WindowRef() { if (mpObject) ((MessageWindow*)mpObject)->Release(); }
+    __forceinline operator MessageWindow*() const { return (MessageWindow*)mpObject; }
+};
+static __forceinline uint32_t NewSoundId()
+{
+    cAudio* const audio = (cAudio*)::GetSystemAT();
+    return audio ? audio->GenerateUniqueId() : 0;
+}
+static __forceinline bool IsSameKey(Key_s0107_1a00 a, const Key_s0107_1a00& b) { return ::FUN_004eb930(&a, (void*)&b) != 0; }
+static __forceinline cPlanetEntries& PlanetsOfStar() { return *(cPlanetEntries*)((int (__thiscall*)(int))&::FUN_00bba790)(::FUN_01021240()); }
+static __forceinline SP::cEmpire_s0107_27e0* EmpireOfStar()
+{
+    return (SP::cEmpire_s0107_27e0*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID((uint32_t)((::SP::cGameNounManager*)::FUN_01021240())->GetAvatar());
+}
+}
+
 // @ 0x01072d40
+// The space game's window procedure: the clicks on its buttons, tool slots, map filters and comm buttons,
+// and the command that deletes cargo.  A click that no case takes may still be a tool's button or a tab.
+// The order of the cases decides which of the returns share their code.
 bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
 {
-    if (msg[3] == DAT_015b90d8)
+    using namespace nSpaceMessages;
+    const uint32_t kClicked = IWinButton::kBtnMessageClicked;
+    const int kDeleteCargo = 0x410812a;
+    MessageWindow* const window = (MessageWindow*)target;
+    const Message* const event = (const Message*)msg;
+
+    if (Argument(event, 0) == DAT_015b90d8)
         return false;
-
-    void* win = (void*)VCall0(target, 0x1c);
-    bool runSharedTail = false;
-
-    if (msg[2] == 10)
+    const uint32_t windowID = window->GetId();
+    if (event->mType == Message::kTypeFocusChange)
         return DoFocusChange(target, msg);
-
-    if (msg[2] == 7 && (VCall0(target, 0x28) & 2) == 0)
-        RecordEvent2(0x566853b1u, AudioSlot8());
-
-    if (msg[2] == 2 && (msg[4] == 0x1b || msg[4] == 0xd)) {
-        IWindow_s0107_27e0* w = mpGlobalUI->FindWindowByID(0x664c270);
-        if (w && (VCall0(w, 0x28) & 1)) {
-            VCallV2(w, 0x7c, 1, 0);
+    if (event->mType == Message::kTypeMouseUp && !(window->GetFlags() & 2))
+        RecordEvent2(0x566853b1, NewSoundId());
+    if (event->mType == Message::kTypeKeyUp && (Argument(event, 1) == 0x1b || Argument(event, 1) == 0xd)) {   // Escape, Enter
+        MessageWindow* const hint = (MessageWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x664c270);
+        if (hint->GetFlags() & 1) {
+            hint->SetFlag(1, false);
             return true;
         }
     }
-
     FUN_01066780(target, msg);
 
-    uint32_t id = msg[3];
-
-    if (id == 0x3e1a6a5u) {
-        RecordEvent2(0x399e11fbu, AudioSlot8());
-        if (VCall0(target, 0x1c) != 0xffffffffu)
-            return false;
-        if (msg[2] != 0x287259f6u)
-            return false;
-        if (mpCommandDeleteCargoButtonState != 0)
-            return true;
-
-        void* pObj = operator_new(0x1cu, "Simulator", 0, 0, 0, 0);
-        if (pObj)
-            pObj = ((SP::cCommandDeleteCargoButtonState*)pObj)->Ctor(this, mDeleteButtonWindow);
-        else
-            pObj = 0;
-        mpCommandDeleteCargoButtonState = pObj;
-
-        IWindow_s0107_27e0* w = mpGlobalUI->FindWindowByID(0xffffffffu);
-        AutoRefCount_Ctor(w);
-
-        uint32_t k[4];
-        k[2] = 0x410812au;
-        k[3] = 0x410812au;
-
-        void* wm = SP::WindowManager();
-        VCallVP2(wm, 0x10, win, k);
-        if (win)
-            VCallV0(win, 4);
-        return true;
-    }
-
-    if (id == 0x2e1b720u || id == 0x2e1b6f8u || id == 0x2e1b708u ||
-        id == 0x2e1cbd7u || id == 0x2e1b72cu || id == 0x2e1b73cu) {
-        RecordEvent2(0xb2a58920u, GetRecorderState());
-        IWindow_s0107_27e0* w = mpGlobalUI->FindWindowByID(id);
-        if (w == 0)
-            return true;
-        void* button = interface_cast_IWinButton(w);
-        if (button == 0)
-            return true;
-        uint32_t filter = convertStarMapButtonToFilter(id);
-        cStarMap* sm = (cStarMap*)FUN_01046fc0();
-        if (VCall0(button, 0x20) & 4)
-            sm->FilterHelper(filter, 1);
-        if ((VCall0(button, 0x20) & 4) == 0)
-            sm->FilterHelper(filter, 0);
-        FUN_010666b0();
-        return true;
-    }
-
-    if (id == 0x2c38abau) {
-        ((cFloatOwner*)FUN_01015df0())->FUN_01015f30(0.0f);
-        return true;
-    }
-    if (id == 0x2699440u) {
-        FUN_00e02c40();
-        return true;
-    }
-    if (id == 0x17f29bfu) {
-        if (FUN_01065e20())
-            return false;
-        return FUN_01067b60() != 0;
-    }
-
-    if (id == 0x37ab944u) {
-        if (msg[2] != 0x287259f6u)
-            return true;
-        if (GetUniverseContext() != 0)
-            return true;
-        void* input = SP::GameInputManager();
-        ((FnV2)Vt(input)[0x64 / 4])(input, 0x37ab944u, 1);
-        void* cursor = SP_GetGameTerrainCursor();
-        VCallV0(cursor, 0x64);
-        return true;
-    }
-
-    if (id == 0x37e9018u) {
-        if (msg[2] != 0x287259f6u)
-            return true;
-
-        void* blk = FUN_01067ef0((uint32_t)win);
-        uint32_t mode = *(uint32_t*)((uint8_t*)blk + 0x18);
-        if (mode != 0) {
-            if (mode != 3)
+    bool handled = false;
+    switch (Argument(event, 0)) {
+    case 0x37e9018:                                      // a tool slot
+        if (event->mType == kClicked) {
+            cToolSlot* const slot = (cToolSlot*)((int (__thiscall*)(void*, uint32_t))&::FUN_01067ef0)(this, windowID);
+            switch (slot->mKind) {
+            case 3:
+                FUN_0106f1a0(slot, 1);
                 return true;
-            FUN_0106f1a0(blk, 1);
-            return true;
+            case 0: {
+                const bool first = slot->mSecond == 0;
+                if (IsSameKey(first ? ((::TerraformMgr*)::SP::TerraformingManager())->GetKeyA() : ((::TerraformMgr*)::SP::TerraformingManager())->GetKeyB(), slot->mKey)) {
+                    ((::KeySink*)::SP::TerraformingManager())->StoreEmpty();
+                    RecordEvent2(0x53eca8bd, GetRecorderState());
+                } else {
+                    if (first)
+                        ((::KeySink*)::SP::TerraformingManager())->Store3(slot->mKey);
+                    else
+                        ((::KeySink*)::SP::TerraformingManager())->Store3B(slot->mKey);
+                    RecordEvent2(0x3c7c63bc, GetRecorderState());
+                }
+                return true;
+            }
+            }
         }
-
-        uint8_t bOld = (*(uint32_t*)((uint8_t*)blk + 0x10) == 0);
-        Vec3i tmp;
-        cTerraform* tm = (cTerraform*)TerraformingManager_s0107_27e0();
-        Vec3i* src = (Vec3i*)(bOld ? new (&tmp) Key_s0107_1a00(((::TerraformMgr*)tm)->GetKeyA()) : new (&tmp) Key_s0107_1a00(((::TerraformMgr*)tm)->GetKeyB()));
-        Vec3i cur;
-        cur.mX = src->mX;
-        cur.mY = src->mY;
-        cur.mZ = src->mZ;
-        Vec3i here = *(Vec3i*)((uint8_t*)blk + 4);
-
-        if (FUN_004eb930(&cur, &here)) {
-            ((cTerraform*)TerraformingManager_s0107_27e0())->StoreEmpty();
-            RecordEvent2(0x53eca8bdu, GetRecorderState());
-            return true;
+        handled = true;
+        break;
+    case 0x37ab944:
+        if (event->mType == kClicked && !::GetUniverseContext()) {
+            ((cInput*)::SP::GameInputManager())->v64(0x37ab944, 1);
+            ((cTerrainCursor*)::SP_GetGameTerrainCursor())->v64();
         }
-        if (bOld)
-            ((cTerraform*)TerraformingManager_s0107_27e0())->Store3((int)here.mX, (int)here.mY, (int)here.mZ);
-        else
-            ((cTerraform*)TerraformingManager_s0107_27e0())->Store3B((int)here.mX, (int)here.mY, (int)here.mZ);
-        RecordEvent2(0x3c7c63bcu, GetRecorderState());
         return true;
-    }
-
-    if (id == 0x447060au) {
-        ShowContextSensitiveSporeGuide();
+    case 0x447060a:
+        ::ShowContextSensitiveSporeGuide();
         return true;
-    }
-
-    if (id == 0x410812au) {
-        if (VCall0(target, 0x1c) != 0xffffffffu)
-            return false;
-        if (FUN_01066570()) {
-            IWindow_s0107_27e0* w = mpGlobalUI->FindWindowByID(0xffffffffu);
-            AutoRefCount_Ctor(w);
-            uint32_t k[4];
-            k[0] = 0x410812au;
-            k[1] = 0x410812au;
-            void* wm = SP::WindowManager();
-            VCallVP2(wm, 0x18, win, k);
-            runSharedTail = true;
-        } else {
-            if (mpCommandDeleteCargoButtonState != 0)
-                VCallU1(mpCommandDeleteCargoButtonState, 8, 1);
-            mpCommandDeleteCargoButtonState = 0;
-            return true;
-        }
-    }
-
-    if (id == 0x4359752u) {
-        if (msg[2] != 0x287259f6u)
-            return true;
-        mb5d0 = (msg[5] != 0) ? 1 : 0;
-        ToggleSlotsUI();
-        RecordEvent2(0xefaaa0c7u, GetRecorderState());
-        return true;
-    }
-
-    if (id == 0x5232c00u) {
-        if (msg[2] != 0x18)
-            return true;
-        void* button = interface_cast_IWinButton((void*)msg[0]);
-        if (button == 0)
-            return true;
-        uint32_t flags = VCall0(button, 0x20);
-        VCallV2(button, 0x28, 4, ((flags >> 2) & 1) == 0 ? 1 : 0);
-        return true;
-    }
-
-    if (id == 0x562a141u) {
-        if (msg[2] != 0x287259f6u)
-            return false;
-        uint8_t b = ToggleMinimapUI();
-        RecordEvent2(0x98b8139du + (b ? 0x6c491d1au : 0), GetRecorderState());
-        return true;
-    }
-
-    if (id == 0x65680e8u || id == 0x65ce2da) {
-        if (msg[2] != 0x287259f6u)
-            return true;
-        if (((::cNibbleHolder*)SpaceGameGet_s0107_27e0())->HasBits())
-            return true;
-        if (FUN_00ffc0c0(::SP::GetUFOSimulator()))
-            return true;
-
-        void* avatarMgr = FUN_01021240_s0107_27e0();
-        void* vec = VCallP1(avatarMgr, 0x00bba790, 0);
-        uint32_t* begin = *(uint32_t**)vec;
-        uint32_t* end   = *((uint32_t**)vec + 1);
-        void* found = 0;
-        int count = (int)(end - begin);
-        if (count > 0) {
-            for (int i = 0; i < count; i++) {
-                void* o = (void*)begin[i];
-                uint32_t s = *(uint32_t*)((uint8_t*)o + 0x28);
-                if (s == 1 || s == 0)
-                    continue;
-                if (FUN_00b8d970(o))
-                    continue;
-                if (((::TechLevelView*)o)->GetRecordType() == 5) {
-                    found = o;
-                    break;
+    case 0x65680e8:                                      // a comm button: needs a planet of the star with record type 5
+        if (event->mType == kClicked) {
+            if (((::cNibbleHolder*)::SpaceGameGet())->HasBits() || ((::cCityData_s00ff_c0c0*)::SP::GetUFOSimulator())->GetTurretLocations())
+                return true;
+            cPlanetEntries& planets = PlanetsOfStar();
+            const int count = planets.size();
+            for (int i = 0; i < count; ++i) {
+                cPlanetEntry* const planet = planets[i];
+                if (planet->mType != 1 && planet->mType != 0 && !((::cPlanetInfo*)planet)->IsHidden() && ((::TechLevelView*)planet)->GetRecordType() == 5) {
+                    const int empire = EmpireOfStar()->mId;
+                    ((::SpaceTool*)::SP::GetCommManager())->FUN_00aeb720(empire, (int)((::cStarRecordRef_s00ce_6950*)::SP::GetActivePlanetRecord())->GetCommContext(), 0xc8fbf7d7, 0x934c7dd1, 0, 0);
+                    return true;
                 }
             }
         }
-        if (!found)
-            return true;
-
-        void* game = FUN_01021240_s0107_27e0();
-        uint32_t avatarId = (uint32_t)((FnObj)Vt(game)[0x00b1fdb0 / 4])(game);
-        void* empire = ((cStarManagerAccess*)SP::StarManager())->GetEmpireByID(avatarId);
-        uint32_t empireId = *(uint32_t*)((uint8_t*)empire + 0x84);
-        void* ctxObj = FUN_010212a0();
-        uint32_t ctx = ((cCommContext*)ctxObj)->GetCommContext();
-
-        if (id == 0x65680e8u) {
-            CommAdd(empireId, ctx, 0xc8fbf7d7u, 0x934c7dd1u, 0, 0);
-        } else {
-            CommRemove(empireId, ctx, 0x95bbbbfcu, 0xdd33319cu);
-            void* e2 = ((cStarManagerAccess*)SP::StarManager())->GetEmpireByID(avatarId);
-            uint32_t id2 = *(uint32_t*)((uint8_t*)e2 + 0x84);
-            void* c2 = FUN_010212a0();
-            uint32_t ctx2 = ((cCommContext*)c2)->GetCommContext();
-            CommAdd(id2, ctx2, 0xc8fbf7d7u, 0xd2a61d3u, 0, 0);
-        }
+        handled = true;
+        break;
+    case 0x674c4d0:
+        if (event->mType == kClicked)
+            ((MessageWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x664c270))->SetFlag(1, false);
         return true;
-    }
-
-    if (id == 0x674c4d0u) {
-        if (msg[2] == 0x287259f6u) {
-            IWindow_s0107_27e0* w = mpGlobalUI->FindWindowByID(0x664c270);
-            if (w)
-                VCallV2(w, 0x7c, 1, 0);
-        }
-        return true;
-    }
-
-    if (id == 0x7bb7790u) {
-        void* tm = SP::GameTimeManager();
-        if ((Lu32((uint8_t*)tm + 0x48) & 1) && !FUN_01068350()) {
-            ForwardWindowMessage_7590(4, 0);
-        } else {
-            void* o = ::SP::MissionUI();
-            if (VCallU1(o, 0x00e18c70, 0)) {
-                o = ::SP::MissionUI();
-                ((FnVU1)Vt(o)[0x00e190c0 / 4])(o, 0);
+    case 0x65ce2da:                                      // the same, with a call to 0x00aeaa80 before
+        if (event->mType == kClicked) {
+            if (((::cNibbleHolder*)::SpaceGameGet())->HasBits() || ((::cCityData_s00ff_c0c0*)::SP::GetUFOSimulator())->GetTurretLocations())
+                return true;
+            cPlanetEntries& planets = PlanetsOfStar();
+            const int count = planets.size();
+            for (int i = 0; i < count; ++i) {
+                cPlanetEntry* const planet = planets[i];
+                if (planet->mType != 1 && planet->mType != 0 && !((::cPlanetInfo*)planet)->IsHidden() && ((::TechLevelView*)planet)->GetRecordType() == 5) {
+                    cEmpire_s0107_27e0* const empire = EmpireOfStar();
+                    const int talking = empire->mId;
+                    ((int (__thiscall*)(void*, int, int, int, int))&::FUN_00aeaa80)(::SP::GetCommManager(), talking, (int)((::cStarRecordRef_s00ce_6950*)::SP::GetActivePlanetRecord())->GetCommContext(), 0x95bbbbfc, 0xdd33319c);
+                    const int next = empire->mId;
+                    ((::SpaceTool*)::SP::GetCommManager())->FUN_00aeb720(next, (int)((::cStarRecordRef_s00ce_6950*)::SP::GetActivePlanetRecord())->GetCommContext(), 0xc8fbf7d7, 0xd2a61d3, 0, 0);
+                    return true;
+                }
             }
         }
-        if (FUN_01068350()) {
-            VCallV0(mpOverlay, 0x00fe7e10);
-            FUN_0106f540();
-        } else {
-            ((cOverlay*)mpOverlay)->Hide(1);
-            ShowCreatureTooltip(false, 0);
-        }
-        runSharedTail = true;
-    }
-
-    if (id == 0x453ef531u) {
-        if (msg[2] != 0x287259f6u)
-            return false;
-        uint8_t b = UpdateStarMapFilters();
-        RecordEvent2(0x98b8139du + (b ? 0x6c491d1au : 0), GetRecorderState());
-        return true;
-    }
-
-    if (id == 0x505a4528u)
-        return true;
-
-    if (!runSharedTail) {
-        if (msg[2] != 0x287259f6u)
-            return false;
-        uint32_t r = FUN_01066150(id);
-        if (r != 0) {
-            FUN_0106e3e0(r);
-            RecordEvent2(0xefaaa0c7u, GetRecorderState());
+        handled = true;
+        break;
+    case 0x562a141:
+        if (event->mType == kClicked) {
+            const uint8_t shown = ToggleMinimapUI();
+            RecordEvent2(shown ? 0x050130b7 : 0x98b8139d, GetRecorderState());
             return true;
         }
+        break;
+    case 0x5232c00:
+        if (event->mType == Message::kTypeTriggerDown) {
+            IWinButton* const button = (IWinButton*)::FUN_005ca960(event->mSrc);
+            if (button) {
+                const bool selected = (button->GetButtonState() >> 2) & 1;
+                button->SetButtonStateFlag(IWinButton::kBtnStateFlagSelected, !selected);
+                return true;
+            }
+        }
+        handled = true;
+        break;
+    case kDeleteCargo:
+        if (window->GetId() != -1)
+            return false;
+        if (((::CmdDeleteCargo*)mpCommandDeleteCargoButtonState)->Run()) {
+            Message message;
+            message.mType = kDeleteCargo;
+            WindowRef screen((MessageWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)-1));
+            Argument(&message, 0) = kDeleteCargo;
+            ::SP::WindowManager()->PostMsg(window, screen, message);
+        } else {
+            if (mpCommandDeleteCargoButtonState)
+                ((cCommand*)mpCommandDeleteCargoButtonState)->Destroy(1);
+            mpCommandDeleteCargoButtonState = 0;
+        }
+        handled = true;
+        break;
+    case 0x2699440:
+        ::FUN_00e02c40();
+        return true;
+    case 0x17f29bf:
+        if (FUN_01065e20())
+            return false;
+        {
+            const uint8_t used = FUN_01067b60();
+            return *(const bool*)&used;
+        }
+    case 0x2c38aba:
+        ((::SP::cSPSimulatorWalkAround*)::GetHud())->SetRescueDelay(0.0f);
+        return true;
+    case 0x2e1b6f8:                                      // the star map's filter buttons
+    case 0x2e1b708:
+    case 0x2e1b720:
+    case 0x2e1b72c:
+    case 0x2e1b73c:
+    case 0x2e1cbd7: {
+        RecordEvent2(0xb2a58920, GetRecorderState());
+        MessageWindow* const filterWindow = (MessageWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)Argument(event, 0));
+        if (filterWindow) {
+            IWinButton* const button = (IWinButton*)::FUN_005ca960(filterWindow);
+            if (button) {
+                const uint32_t filter = convertStarMapButtonToFilter(Argument(event, 0));
+                if (button->GetButtonState() & IWinButton::kBtnStateFlagSelected)
+                    ((::SP::cStarMap_s0104_88e0*)::FUN_01046fc0())->FilterHelper(filter, 1);
+                if (!(button->GetButtonState() & IWinButton::kBtnStateFlagSelected))
+                    ((::SP::cStarMap_s0104_88e0*)::FUN_01046fc0())->FilterHelper(filter, 0);
+                FUN_010666b0();
+                return true;
+            }
+        }
+        handled = true;
+        break;
+    }
+    case 0x4359752:
+        if (event->mType != kClicked)
+            return true;
+        mb5d0 = Argument(event, 2) != 0;
+        ToggleSlotsUI();
+        RecordEvent2(0xefaaa0c7, GetRecorderState());
+        return true;
+    case 0x7bb7790:
+        if ((*((uint8_t*)::SP::GameTimeManager() + 0x48) & 1) && !FUN_01068350()) {
+            ForwardWindowMessage_7590(4, 0);
+        } else {
+            if (((::cUIMissionCardPanel*)::SP::MissionUI())->ShouldShow(0))
+                ((::cPanel*)::SP::MissionUI())->ShowMissionUI(0);
+            if (!FUN_01068350()) {
+                mpOverlay->Hide(1);
+                ShowCreatureTooltip(false, 0);
+            } else {
+                ((::CBr*)mpOverlay)->f7e10();
+                FUN_0106f540();
+            }
+        }
+        break;
+    case 0x505a4528:
+        return true;
+    default:
+        if (event->mType == kClicked) {
+            const uint32_t tool = ((int (__thiscall*)(void*, int))&::FUN_01066150)(this, Argument(event, 0));
+            if (tool) {
+                FUN_0106e3e0(tool);
+                RecordEvent2(0xefaaa0c7, GetRecorderState());
+                return true;
+            }
+        }
+        break;
+    case 0x453ef531:
+        if (event->mType == kClicked) {
+            const uint8_t shown = UpdateStarMapFilters();
+            RecordEvent2(shown ? 0x050130b7 : 0x98b8139d, GetRecorderState());
+            handled = true;
+        }
+        break;
+    case 0x3e1a6a5:                                      // starts the command that deletes cargo
+        RecordEvent2(0x399e11fb, NewSoundId());
+        if (window->GetId() != -1)
+            return false;
+        if (event->mType == kClicked) {
+            if (!mpCommandDeleteCargoButtonState) {
+                ::CmdCtor* const memory = (::CmdCtor*)::operator new[](0x1c, "Simulator", 0, 0, 0, 0);
+                mpCommandDeleteCargoButtonState = memory ? memory->init((::SPUISpace*)this, mDeleteButtonWindow) : 0;
+                WindowRef screen((MessageWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)-1));
+                Message message;
+                message.mType = kDeleteCargo;
+                Argument(&message, 0) = kDeleteCargo;
+                ::SP::WindowManager()->SendMsg(window, screen, message, false);
+            }
+            handled = true;
+        }
+        break;
     }
 
-    // Shared tail: maps the window sub-id of the message source to the star-map / filter handlers.
-    if (msg[2] != 0x287259f6u)
-        return false;
-    win = (void*)msg[0];
-    if (win == 0)
-        return false;
-    uint32_t sub = VCall0(win, 0x20);
-    if (sub == 0x447b980u || sub == 0x447b981u || sub == 0x447b982u)
-        FUN_0106ea40(sub - 0x447b980u);
-    else if (sub == 0x447b968u || sub == 0x447b969u || sub == 0x447b96au)
-        FUN_0106e940(sub - 0x447b968u);
+    if (handled)
+        return true;
+    if (event->mType == kClicked) {
+        MessageWindow* const source = event->mSrc;
+        if (source) {
+            const uint32_t tab = source->GetCommandId();
+            if (tab == 0x447b980 || tab == 0x447b981 || tab == 0x447b982)
+                FUN_0106ea40(tab - 0x447b980);
+            else if (tab == 0x447b968 || tab == 0x447b969 || tab == 0x447b96a)
+                FUN_0106e940(tab - 0x447b968);
+        }
+    }
     return false;
 }
-#undef FnU0
-#undef FnV0
-#undef FnV2
-#undef FnVP2
-#undef FnVU1
-#undef FnRU1
-#undef FnPU1
-#undef FnObj
-#undef FnVP2_6
-#undef FnVP2_1
-#undef Vt
-#undef VCall0
-#undef VCallU1
-#undef VCallV0
-#undef VCallV2
-#undef VCallVP2
-#undef VCallVP2_1
-#undef VCallP1
-#undef AudioSlot8
-#undef Lu32
 
 // @ 0x010743a0
 void SP::cSPUISpace_s0107_43a0::Update(uint dt)

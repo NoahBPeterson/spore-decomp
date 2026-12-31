@@ -726,7 +726,7 @@ void Interpolate(int n, const float* in, float* out, int* pos, unsigned* frac,
     *frac = *frac >> 16;
     const unsigned step = ((unsigned)stepLo << 16) | ((unsigned)stepHi >> 16);
     for (int i = 0; i < n; i++) {
-        const float t = (float)*frac * (1.0f / 65536.0f);
+        const float t = (float)*frac * 1.52579996e-05f;
         const int idx = *pos;
         const float c3 = ((in[idx] - in[idx + 1]) * 3.0f - in[idx - 1] + in[idx + 2]) * 0.5f;
         const float c2 = in[idx - 1] + in[idx + 1] * 2.0f - (in[idx] * 5.0f + in[idx + 2]) * 0.5f;

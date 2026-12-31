@@ -305,7 +305,7 @@ public:
     T* mpCapacity;
     Allocator mAllocator;
 
-    __forceinline basic_string_s005b_5a30(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
+    __forceinline basic_string_s005b_5a30(const T* p) { RangeInitialize(p, p + strlen(p)); }
     ~basic_string_s005b_5a30() { DeallocateSelf(); }
 
     const T* c_str() const { return mpBegin; }
@@ -347,19 +347,28 @@ struct Vector3 {
     float x, y, z;
     Vector3() {}
     Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
     Vector3 operator+(const Vector3& b) const { return Vector3(x + b.x, y + b.y, z + b.z); }
     Vector3 operator-(const Vector3& b) const { return Vector3(x - b.x, y - b.y, z - b.z); }
     Vector3 operator-() const { return Vector3(-x, -y, -z); }
     Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
     Vector3& operator+=(const Vector3& b) { x += b.x; y += b.y; z += b.z; return *this; }
+    void Set(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
 };
 inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline Vector3 Cross(const Vector3& a, const Vector3& b)
 {
     return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
-inline float Length(const Vector3& v) { return sqrtf(Dot(v, v)); }
+// a one-float value, so that the sum and the square root go through memory as retail's do
+struct Scalar {
+    float f;
+    Scalar() {}
+    Scalar(float a) : f(a) {}
+};
+inline Scalar SquareRoot(const Scalar& a) { return Scalar(sqrtf(a.f)); }
+inline float Length(const Vector3& v) { return SquareRoot(Scalar(Dot(v, v))).f; }
 __forceinline Vector3 NormalizedInline(const Vector3& v)
 {
     float len = Length(v);
@@ -369,17 +378,25 @@ __forceinline Vector3 NormalizedInline(const Vector3& v)
 struct Matrix3 {
     Vector3 row[3];
     Matrix3() {}
-    Matrix3(const Matrix3& m);                       // 0x0041cb40 (out of line)
+    // out of line in retail at 0x0041cb40 where the compiler declines to expand it
+    Matrix3(const Matrix3& m)
+    {
+        row[0] = Vector3(m.row[0]);
+        row[1] = Vector3(m.row[1]);
+        row[2] = Vector3(m.row[2]);
+    }
     // inline row-major product (this * b), as inlined in the ring branch
-    Matrix3 Mul(const Matrix3& b) const
+    __forceinline Matrix3 Mul(const Matrix3& b) const
     {
         Matrix3 r;
-        for (int i = 0; i < 3; ++i) {
+        // a do-while: retail keeps this loop (a counted for loop is unrolled)
+        int i = 0;
+        do {
             const Vector3& a = row[i];
             r.row[i].x = a.x * b.row[0].x + a.z * b.row[2].x + a.y * b.row[1].x;
             r.row[i].y = a.x * b.row[0].y + a.z * b.row[2].y + a.y * b.row[1].y;
             r.row[i].z = a.x * b.row[0].z + a.z * b.row[2].z + a.y * b.row[1].z;
-        }
+        } while (++i < 3);
         return r;
     }
 };
@@ -407,7 +424,7 @@ struct Transform {
     Matrix3 mRotation;
 
     // inline here; the ball branch of the original calls it out of line (0x00409930)
-    __forceinline Transform() : mFlags(0), mChangeCount(0), mTranslation(kZeroVector), mScale(1.0f), mRotation(kIdentityMatrix) {}
+    Transform() : mFlags(0), mChangeCount(0), mTranslation(kZeroVector), mScale(1.0f), mRotation(kIdentityMatrix) {}
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mChangeCount++; }
 };
 Matrix3 OrientationFromDirection(const Vector3& dir, const Vector3& up); // 0x004a89e0
@@ -415,6 +432,12 @@ extern "C" Matrix3 Matrix3_Transposed(const Matrix3& m) throw(...);             
 Matrix3 MatMul(const Matrix3& a, const Matrix3& b);                      // 0x0041de20
 Vector3 Normalize(const Vector3& v);                                     // 0x00436ce0
 float   WrapAngleToPi(float a);                                          // 0x0059c030
+__forceinline Matrix3* MatrixFromDirections(Matrix3* out, const Vector3& forward, const Vector3& up)
+{
+    return (Matrix3*)SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)out,
+                                               (const rw::math::fpu::Vector3Template<float, 0>&)forward,
+                                               (const rw::math::fpu::Vector3Template<float, 0>&)up);
+}
 inline bool IntersectRayPlaneInline(const Vector3* origin, const Vector3* dir, const Plane* plane, float* t)
 {
     float denom = Dot(plane->n, *dir);
@@ -523,6 +546,7 @@ public:
     char* mRotateSoundString;                   // +0x494 (string mpBegin)
     char pad498[0xdcc - 0x498];
     uint32_t mFlags;                            // +0xdcc
+    bool HasLargeScale() const { return (mFlags >> 2) & 1; }
 
     int  IsPinned();                            // 0x0044f220
     void SetSymmetrySign(int sign) { ((mig_0044e980::TransformSource*)this)->SetSymmetrySign(sign); }   // 0x0044e980
@@ -829,7 +853,7 @@ public:
     virtual void v1();   // +0x04
     virtual void v2();   // +0x08
 };
-class cCamObj { public: char pad[0xc]; Vec3 pos; };
+class cCamObj { public: char pad[0xc]; Vec3_s00b82470 pos; };
 class cBlockInfo {
 public:
     bool F4adc40();            // 0x004adc40 (thiscall)
@@ -842,9 +866,9 @@ public:
     char pad[0x28 - 4];
     cBlockInfo* mInfo;         // +0x28
     char pad2[0x48 - 0x2c];
-    Vec3 pos;                  // +0x48
+    Vec3_s00b82470 pos;        // +0x48
     char pad3[0x78 - 0x54];
-    Vec3 up2;                  // +0x78
+    Vector3C up2;              // +0x78
     char pad4[0x3f0 - 0x84];
     cCamObj* mCam;             // +0x3f0
     bool F_43bc40(float f);     // 0x0043bc40
@@ -938,105 +962,93 @@ public:
 #pragma intrinsic(sqrt)
 #define sqrtf(x) ((float)sqrt((double)(x)))
 
+namespace mig5a9d40 {
+typedef MathVector_s005b_5470 MathVec;
+
+__forceinline MathVec RayPoint(const Vec3_s00b82470& origin, const Vec3_s00b82470& dir, float t)
+{
+    return MathVec(dir.x * t + origin.x, dir.y * t + origin.y, dir.z * t + origin.z);
+}
+__forceinline MathVec Offset(const Vector3C& v, const Vec3_s00b82470& from)
+{
+    return MathVec(v.x - from.x, v.y - from.y, v.z - from.z);
+}
+__forceinline MathVec Offset(const Vec3_s00b82470& v, const Vector3C& from)
+{
+    return MathVec(v.x - from.x, v.y - from.y, v.z - from.z);
+}
+__forceinline float CameraDistance(const cBlock* block)
+{
+    Vec3_s00b82470 d = block->pos - block->mCam->pos;
+    return sqrtf(d.Dot(d));
+}
+inline void LookAt(Mat3& out, const Vector3C& dir, const Vector3C& up)
+{
+    ((void (*)(Mat3*, const Vector3C*, const Vector3C*))&SP::EditorUtils::GetLookAtRotation)(&out, &dir, &up);
+}
+__forceinline void Repin(cBlock* block, MathVec pos, const Mat3& rotation)
+{
+    ((void (*)(cBlock*, MathVec, Mat3, bool))&::RepinBlockToTorso)(block, pos, rotation, false);
+}
+}  // namespace mig5a9d40
+
 // @ 0x005a9d40
 bool mig5a9d40::cManipDrag::OnMouse(float x, float y, int)
 {
-    if (!mBlock)
-        return false;
-    Vec3 org, dir, v;
+    if (mBlock) {
+    Vec3_s00b82470 origin, dir;
     Mat3 mat;
+    MathVec v;
     SP::cViewer* viewer = ((cAppStub* (*)())&SP::App)()->GetViewer();
-    viewer->GetWorldRayFromScreenCoords(x, y, (cSPVector3 *)&org, (cSPVector3 *)&dir);
-    cBlock* b;
-    float t;
-    bool skipped = false;
+    viewer->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
     if (mBlock->mInfo->F4adc40() && mBlock->F_43bc40(1.0f) && ((m00435d40::Entity*)mBlock)->HasAnyBlockFlag()) {
-        b = mBlock;
-        float plane[4];
-        plane[0] = g_planeNormal.x;
-        plane[1] = g_planeNormal.y;
-        plane[2] = g_planeNormal.z;
-        plane[3] = -((b->pos.y * g_planeNormal.y + b->pos.z * g_planeNormal.z) + b->pos.x * g_planeNormal.x);
-        if (IntersectRayPlane((EditorVec3 const*)&org, (EditorVec3 const*)&dir, (EditorPlane const*)plane, (float*)&t)) {
-            v.x = (dir.x * t + org.x) - b->pos.x;
-            v.y = (dir.y * t + org.y) - b->pos.y;
-            v.z = (dir.z * t + org.z) - b->pos.z;
-            ((void (*)(Mat3* out, const Vec3* dir, const Vec3* up))&SP::EditorUtils::GetLookAtRotation)(&mat, &v, &g_up);
-        } else
-            skipped = true;
+        cBlock* block = mBlock;
+        Plane_s005b_5470 plane((const Vector3C&)g_planeNormal, (const Vector3C&)block->pos);
+        float t;
+        if (IntersectRayPlane((EditorVec3 const*)&origin, (EditorVec3 const*)&dir, (EditorPlane const*)&plane, &t)) {
+            v.x = dir.x * t + origin.x - block->pos.x;
+            v.y = dir.y * t + origin.y - block->pos.y;
+            v.z = dir.z * t + origin.z - block->pos.z;
+            LookAt(mat, v, (const Vector3C&)g_up);
+            Repin(mBlock, (const MathVec&)mBlock->pos, mat);
+        }
     } else {
-        b = mBlock;
-        cCamObj* cam = b->mCam;
-        float dx = b->pos.x - cam->pos.x;
-        float dy = b->pos.y - cam->pos.y;
-        float dz = b->pos.z - cam->pos.z;
-        float r = sqrtf((dx * dx + dy * dy) + dz * dz);
-        if (IntersectRaySphere(*(const Vec3_s00b82470*)&org, *(const Vec3_s00b82470*)&dir, *(const Vec3_s00b82470*)&b->pos, r, &t)) {
-            v.x = (org.x + dir.x * t) - b->pos.x;
-            v.y = (org.y + dir.y * t) - b->pos.y;
-            v.z = (org.z + dir.z * t) - b->pos.z;
-            float inv = 1.0f / sqrtf((v.x * v.x + v.y * v.y) + v.z * v.z);
-            v.x = inv * v.x;
-            v.y = inv * v.y;
-            v.z = inv * v.z;
-            float d = (v.y * g_up.y + v.z * g_up.z) + v.x * g_up.x;
-            if (0.97 < d)
-                v = g_up;
-            Vec3 up2 = b->up2;
-            ((void (*)(Mat3* out, const Vec3* dir, const Vec3* up))&SP::EditorUtils::GetLookAtRotation)(&mat, &v, &up2);
+        cBlock* block = mBlock;
+        float t = 0.0f;
+        if (IntersectRaySphere(origin, dir, block->pos, CameraDistance(block), &t)) {
+            Assign(v, Normalized(Vector3C(dir.x * t + origin.x - block->pos.x, dir.y * t + origin.y - block->pos.y,
+                                          dir.z * t + origin.z - block->pos.z)));
+            if (Dot((const Vector3C&)g_up, v) > 0.97)
+                v = (const MathVec&)g_up;
+            MathVec up = block->up2;
+            LookAt(mat, v, up);
+            Repin(mBlock, (const MathVec&)mBlock->pos, mat);
         } else {
-            float a = (dir.x * dir.x + dir.z * dir.z) + dir.y * dir.y;
-            float pd = (b->pos.z * dir.z + b->pos.y * dir.y) + b->pos.x * dir.x;
-            pd = -pd;
-            if (a == 0.0f)
-                skipped = true;
-            else {
-                float tt = ((org.x * dir.x + org.z * dir.z) + org.y * dir.y + pd) / a;
-                tt = -tt;
-                if (tt < 0.0f)
-                    skipped = true;
-                else {
-                    Vec3 q;
-                    q.x = tt * dir.x + org.x;
-                    q.y = org.y + dir.y * tt;
-                    q.z = org.z + dir.z * tt;
-                    Vec3 w;
-                    w.x = b->pos.x - q.x;
-                    w.y = b->pos.y - q.y;
-                    w.z = b->pos.z - q.z;
-                    float winv = 1.0f / sqrtf((w.x * w.x + w.y * w.y) + w.z * w.z);
-                    Vec3 wn;
-                    wn.x = winv * w.x;
-                    wn.y = winv * w.y;
-                    wn.z = winv * w.z;
-                    cam = b->mCam;
-                    dx = b->pos.x - cam->pos.x;
-                    dy = b->pos.y - cam->pos.y;
-                    dz = b->pos.z - cam->pos.z;
-                    r = sqrtf((dx * dx + dy * dy) + dz * dz);
-                    if (!IntersectRaySphere(*(const Vec3_s00b82470*)&q, *(const Vec3_s00b82470*)&wn, *(const Vec3_s00b82470*)&b->pos, r, &t))
-                        skipped = true;
-                    else {
-                        Vec3 h;
-                        h.x = (wn.x * t + q.x) - b->pos.x;
-                        h.y = (wn.y * t + q.y) - b->pos.y;
-                        h.z = (wn.z * t + q.z) - b->pos.z;
-                        Vector3_Normalize((cSPVector3 *)&v, (const cSPVector3 *)&h);
-                        float d = v.x * g_up.x + (v.z * g_up.z + v.y * g_up.y);
-                        if (0.97 < d)
-                            v = g_up;
-                        Vec3 up2 = b->up2;
-                        ((void (*)(Mat3* out, const Vec3* dir, const Vec3* up))&SP::EditorUtils::GetLookAtRotation)(&mat, &v, &up2);
-                    }
+            Plane_s005b_5470 plane((const Vector3C&)dir, (const Vector3C&)block->pos);
+            float tPlane;
+            if (IntersectRayPlaneInline((const Vector3C*)&origin, (const Vector3C*)&dir, &plane, &tPlane)) {
+                MathVec point = RayPoint(origin, dir, tPlane);
+                MathVec toCentre = Normalized(Offset(block->pos, point));
+                if (IntersectRaySphere(Vec3_s00b82470(point.x, point.y, point.z),
+                                       Vec3_s00b82470(toCentre.x, toCentre.y, toCentre.z),
+                                       block->pos, CameraDistance(block), &t)) {
+                    MathVec hit = Offset(MathVec(toCentre.x * t + point.x, toCentre.y * t + point.y,
+                                                 toCentre.z * t + point.z), block->pos);
+                    Vector3_Normalize((cSPVector3*)&v, (const cSPVector3*)&hit);
+                    if (Dot((const Vector3C&)g_up, v) > 0.97)
+                        v = (const MathVec&)g_up;
+                    MathVec up = block->up2;
+                    LookAt(mat, v, up);
+                    Repin(mBlock, (const MathVec&)mBlock->pos, mat);
                 }
             }
         }
     }
-    if (!skipped)
-        ((void (*)(cBlock*, Vec3, Mat3, int))&::RepinBlockToTorso)(mBlock, mBlock->pos, mat, 0);
     if (!mMoved)
         mMoved = true;
     return true;
+    }
+    return false;
 }
 
 #undef sqrtf
@@ -1317,16 +1329,17 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
 
         Vector3 axis = kZeroVector;
         uint32_t ringAxis = ring->mRingAxis;
-        if (ringAxis == 0x1d369ee)
+        if (ringAxis != 0x1d369ee) {
+            if (ringAxis == 0x67489dc || ringAxis == 0x3bc16bcd)
+                axis = xf.mRotation.row[2];
+        } else {
             axis = xf.mRotation.row[1];
-        else if (ringAxis == 0x67489dc || ringAxis == 0x3bc16bcd)
-            axis = xf.mRotation.row[2];
+        }
 
         if (snapping) {
-            Matrix3 parent = mParentOrientation;
             int i;
             for (i = 0; (float)i < 6.0f; ++i) {
-                Vector3 snapAxis = MulVecMat(kSnapAxes[i], parent);
+                Vector3 snapAxis = MulVecMat(kSnapAxes[i], mParentOrientation);
                 if (1.0f - Dot(snapAxis, axis) < kSnapThresholds[i]) {
                     mTargetRoll = ((float (*)(const Vector3*, const Vector3*, const Vector3*))&SignedAngleNormalized)(&mBlockHistoryForward, &snapAxis, &mPlaneNormal) * 57.29578f;
                     speed = 35.0f;
@@ -1367,7 +1380,8 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         TransformSource* block = mBlock;
         Vector3 ballAxis = block->mBallAxis;
         Vector3 down = -kUpVector;
-        Matrix3 ballOrientation = ((Matrix3 (*)(const Vector3&, const Vector3&))&SP::Matrix3FromDirections)(down, NormalizedInline(ballAxis));
+        Matrix3 ballOrientation;
+        MatrixFromDirections(&ballOrientation, down, NormalizedInline(ballAxis));
         origin += mMouseOffset;
 
         Vector3 delta;
@@ -1378,18 +1392,19 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             int symA, symB;
             ((Blk_s0044_bcf0*)mBlock)->C0e0(symAxis, symA, symB);
             ballAxis[symAxis] = 0.0f;
-            down = -kUpVector;
-            ballOrientation = ((Matrix3 (*)(const Vector3&, const Vector3&))&SP::Matrix3FromDirections)(down, Normalize(ballAxis));
+            Vector3 symmetricDown = -kUpVector;
+            Matrix3 symmetricOrientation;
+            ballOrientation = *MatrixFromDirections(&symmetricOrientation, symmetricDown, Normalize(ballAxis));
             Plane plane(kGroundNormal, center);
             float t;
             if (!IntersectRayPlane((EditorVec3 const*)((EditorVec3 const*)&origin), (EditorVec3 const*)((EditorVec3 const*)&dir), (EditorPlane const*)((EditorPlane const*)&plane), (float*)&t))
                 return;
-            delta = origin + dir * t - center;
+            delta.Set(origin + dir * t - center);
         } else {
             float t = 0.0f;
             float radius = Length(block->mPosition - mRotationHandle->GetPosition());
             if (IntersectRaySphere(*(const Vec3_s00b82470*)&origin, *(const Vec3_s00b82470*)&dir, *(const Vec3_s00b82470*)&block->mPosition, radius, &t)) {
-                delta = origin + dir * t - block->mPosition;
+                delta.Set(origin + dir * t - block->mPosition);
             } else {
                 Plane plane(dir, block->mPosition);
                 float tPlane;
@@ -1402,21 +1417,23 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
                 block = mBlock;
                 if (!IntersectRaySphere(*(const Vec3_s00b82470*)&rayOrigin, *(const Vec3_s00b82470*)&toward, *(const Vec3_s00b82470*)&block->mPosition, radius, &t))
                     return;
-                delta = toward * t + hit - block->mPosition;
+                delta.Set(toward * t + hit - block->mPosition);
             }
         }
 
         Matrix3 rotation(mBlock->mHistoryUserOrientation);
-        Vector3 forward = mBlock->mHistoryOrientation.row[2];
-        Vector3 up = Normalize(forward);
+        Vector3 up = Normalize(Vector3(mBlock->mHistoryOrientation.row[2]));
         Matrix3 look = OrientationFromDirection(delta, up);
         Transform xf;
         rotation = MatMul(MatMul(Matrix3_Transposed(ballOrientation), look), Matrix3_Transposed(mBlock->mHistoryBaseOrientation));
         ((cTransform*)&xf)->PreRotate(*(const Matrix3_s005b_5110*)&rotation);
         newOrientation = xf.mRotation;
 
-        Vector3 side = Cross(delta, up);
-        float volume = fabsf(FUN_005b4f20(((float (*)(const Vector3*, const Vector3*, const Vector3*))&SignedAngleNormalized)(&delta, &up, &side)) / kPi);
+        float volume;
+        {
+            Vector3 side = Cross(delta, up);
+            volume = fabsf(FUN_005b4f20(((float (*)(const Vector3*, const Vector3*, const Vector3*))&SignedAngleNormalized)(&delta, &up, &side)) / kPi);
+        }
         eastl::string sound(mBlock->mRotateSoundString);
         if (!(sound == "")) {
             SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, sound.c_str());
@@ -1427,63 +1444,59 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
     }
 
     // -------------------------------------------------------------------- common tail
-    TransformSource* block = mBlock;
-    float scale = 1.0f;
-    if ((block->mFlags >> 2) & 1)
-        scale = 1.5f;
-    Vector3 position = block->mPosition;
-    Matrix3 oldOrientation;
-    oldOrientation.row[0] = block->mBaseOrientation.row[0];
-    oldOrientation.row[1] = block->mBaseOrientation.row[1];
-    oldOrientation.row[2] = block->mBaseOrientation.row[2];
-    Matrix3 savedOrientation;
-    savedOrientation.row[0] = newOrientation.row[0];
-    savedOrientation.row[1] = newOrientation.row[1];
-    savedOrientation.row[2] = newOrientation.row[2];
-    MoveBlock(block, &position, &oldOrientation, &newOrientation, true, scale, true, true);
-    mBlock->SetOrientation(newOrientation);
+    {   // own scope: lets the branches' matrices and these share stack slots
+        TransformSource* block = mBlock;
+        float scale = 1.0f;
+        if (block->HasLargeScale())
+            scale = 1.5f;
+        Vector3 position = block->mPosition;
+        Matrix3 oldOrientation(block->mBaseOrientation);
+        Matrix3 savedOrientation(newOrientation);
+        MoveBlock(block, &position, &oldOrientation, &newOrientation, true, scale, true, true);
+        mBlock->SetOrientation(newOrientation);
 
-    ((void (*)(TransformSource*, Vector3, Matrix3, int))&::RepinBlockToTorso)(mBlock, mBlock->mPosition, mBlock->mBaseOrientation, 0);
-    ((void (*)(TransformSource*, PileList*, int))&::SetSymmetricBlocksUIState)(mBlock, &mPileList, 0);
-    FUN_004a6d20(mBlock, &mPileList, 0, 0, 0, 0, 1, 1);
+        ((void (*)(TransformSource*, Vector3, Matrix3, int))&::RepinBlockToTorso)(mBlock, mBlock->mPosition, mBlock->mBaseOrientation, 0);
+        ((void (*)(TransformSource*, PileList*, int))&::SetSymmetricBlocksUIState)(mBlock, &mPileList, 0);
+        FUN_004a6d20(mBlock, &mPileList, 0, 0, 0, 0, 1, 1);
 
-    int pinned = mBlock->IsPinned();
-    int sign = ((SP::cSPEditorBlock*)mBlock)->CalculateSymmetrySign();
-    bool symmetryOk;
-    if (mBlock->mEditorModel)
-        symmetryOk = mBlock->mEditorModel->IsSymmetryEnabled();
-    else
-        symmetryOk = true;
-    mBlock->SetSymmetrySign(sign);
-    if (!symmetryOk)
-        return;
-    if (!AdjacentDir(pinned, sign, ((Blk_s0044_bcf0*)mBlock)->C4d0(0)))
-        return;
+        int pinned = mBlock->IsPinned();
+        int sign = ((SP::cSPEditorBlock*)mBlock)->CalculateSymmetrySign();
+        bool symmetryOk;
+        if (mBlock->mEditorModel)
+            symmetryOk = mBlock->mEditorModel->IsSymmetryEnabled();
+        else
+            symmetryOk = true;
+        mBlock->SetSymmetrySign(sign);
+        if (!symmetryOk)
+            return;
+        if (!AdjacentDir(pinned, sign, ((Blk_s0044_bcf0*)mBlock)->C4d0(0)))
+            return;
 
-    if (sign == 0)
-        MoveBlock(mBlock, &position, &oldOrientation, &savedOrientation, true, scale, true, true);
+        if (sign == 0)
+            MoveBlock(mBlock, &position, &oldOrientation, &savedOrientation, true, scale, true, true);
 
-    uint32_t type = mRotationHandle->GetType();
-    ((SP::EditorBlockPlacementView*)mBlock)->SetModelBasedOnSymmetrySign(sign, true, true, false, false);
-    if (type == kHandleRotationBall) {
-        mRotationHandle = mBlock->mRotationBallHandle;
-    } else {
-        int ringIndex = 0;
-        if (type == kHandleRotationRing) {
-            cSPEditorHandleRotationRing_s005b_5a30* ring =
-                object_cast<cSPEditorHandleRotationRing_s005b_5a30>(mRotationHandle.get(), type);
-            uint32_t ringAxis = ring->mRingAxis;
-            if (ringAxis == 0x1d369ee)
-                ringIndex = 2;
-            else if (ringAxis == 0x67489dc)
-                ringIndex = 0;
-            else if (ringAxis == 0x3bc16bcd)
-                ringIndex = 1;
+        uint32_t type = mRotationHandle->GetType();
+        ((SP::EditorBlockPlacementView*)mBlock)->SetModelBasedOnSymmetrySign(sign, true, true, false, false);
+        if (type == kHandleRotationBall) {
+            mRotationHandle = mBlock->mRotationBallHandle;
+        } else {
+            int ringIndex = 0;
+            if (type == kHandleRotationRing) {
+                cSPEditorHandleRotationRing_s005b_5a30* ring =
+                    object_cast<cSPEditorHandleRotationRing_s005b_5a30>(mRotationHandle.get(), type);
+                uint32_t ringAxis = ring->mRingAxis;
+                if (ringAxis == 0x1d369ee)
+                    ringIndex = 2;
+                else if (ringAxis == 0x67489dc)
+                    ringIndex = 0;
+                else if (ringAxis == 0x3bc16bcd)
+                    ringIndex = 1;
+            }
+            mRotationHandle = ((cSPEditorHandle_s005b_5a30*)((::Blk_s0044_9ed0*)mBlock)->FUN_0044aa10(ringIndex));
+            mRotationHandle->SetState(2, 0);
         }
-        mRotationHandle = ((cSPEditorHandle_s005b_5a30*)((::Blk_s0044_9ed0*)mBlock)->FUN_0044aa10(ringIndex));
-        mRotationHandle->SetState(2, 0);
+        ((RotationHandle_s005b_5110*)this)->Update(mX, mY);
     }
-    ((RotationHandle_s005b_5110*)this)->Update(mX, mY);
 }
 }  // namespace SP
 

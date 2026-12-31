@@ -3000,9 +3000,10 @@ void CellData_s0095_4a00::FUN_009558c0()
     if (p->mpImage) p->mpImage->Release();
   }
 
-  CellData_s0095_4a00* c = mpCell;
-  if (c) {
-    FreeCell(gCellPool, c);
+  if (mpCell) {
+    CellData_s0095_4a00* c = mpCell;
+    CellPool* __restrict pool = gCellPool;
+    FreeCell(pool, c);
 
     mpCell = 0;
     mPartsCount = 0;

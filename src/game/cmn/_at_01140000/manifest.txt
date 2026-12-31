@@ -80,3 +80,5 @@
 ../src/game/cmn/_at_01140000.cpp  ?AddToOutput@EALayer3Core_s01149f70@@QAEXPAPAM0HHHPBMD@Z  0114aa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Reorder@CMpegLayer3Base_s01145d10@@QAEXHHPAM0@Z  01145d10  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?LinearInterpolate@core@audio@rw@@YAXIPBMPAMPAI2I@Z  0114cd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?PolySynth@CMpegBase_s01148050@@QAEXHPAM0@Z  01148050  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include /fp:fast
+../src/game/cmn/_at_01140000.cpp  ?AdjustOffset@EALayer3Core_s01149f70@@QAEHPAM@Z  0114a680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

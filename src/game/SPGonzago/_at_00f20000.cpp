@@ -7913,7 +7913,7 @@ void Vec4e0_s2d680::set_capacity(unsigned int n)
 {
     if (n > (unsigned int)(mpCapacity - mpBegin)) {
         E4e0_s2d680* pNewData = n ? (E4e0_s2d680*)operator new[](n * 0x4e0, "Simulator", 0, 0,
-                                              "allocator.h", 0xd1) : 0;
+                                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         E4e0_s2d680* pOldEnd = mpEnd;
         E4e0_s2d680* pOldBegin = mpBegin;
         CopyRange4e0_s2d680(pOldBegin, pOldEnd, pNewData);
@@ -8042,7 +8042,7 @@ __declspec(noinline) void Vec238_s2d680::set_capacity(unsigned int n)
 {
     if (n > (unsigned int)(mpCapacity - mpBegin)) {
         E238_s2d680* pNewData = n ? (E238_s2d680*)operator new[](n * 0x238, "Simulator", 0, 0,
-                                              "allocator.h", 0xd1) : 0;
+                                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         E238_s2d680* pOldEnd = mpEnd;
         E238_s2d680* pOldBegin = mpBegin;
         CopyRange238_s2d680(pOldBegin, pOldEnd, pNewData);
@@ -8531,7 +8531,7 @@ void V27e8_s2e7d0::set_capacity(unsigned n)
 {
     if (n > (unsigned int)(mpCapacity - mpBegin)) {
         E27e8_s2e7d0* pNewData = n ? (E27e8_s2e7d0*)operator new[](n * 0x27e8, "Simulator", 0, 0,
-                                                "allocator.h", 0xd1) : 0;
+                                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         E27e8_s2e7d0* pOldEnd = mpEnd;
         E27e8_s2e7d0* pOldBegin = mpBegin;
         MoveA_s2e7d0(pOldBegin, pOldEnd, pNewData);
@@ -8557,7 +8557,7 @@ void V534_s2e7d0::set_capacity(unsigned n)
 {
     if (n > (unsigned int)(mpCapacity - mpBegin)) {
         E534_s2e7d0* pNewData = n ? (E534_s2e7d0*)operator new[](n * 0x534, "Simulator", 0, 0,
-                                              "allocator.h", 0xd1) : 0;
+                                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         E534_s2e7d0* pOldEnd = mpEnd;
         E534_s2e7d0* pOldBegin = mpBegin;
         MoveA_s2e7d0(pOldBegin, pOldEnd, pNewData);

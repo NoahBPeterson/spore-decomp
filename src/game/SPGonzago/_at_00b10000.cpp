@@ -23,6 +23,8 @@
 #include "SP/cTerrainMapSet.h"
 #include "SP/cSpatialObject.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cIParser.h"
 #include "SP/GonzagoAccessor.h"
 struct PickSrc { void Accumulate(const PickSrc& o); };
 struct XForm2 { void PreRotateX(float angle); void PreRotateY(float angle); };
@@ -47,7 +49,7 @@ struct SVector3;
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* p); };
 struct cPlanetModel_s00b8_bb70 { bool FindClosestWater(const SVector3* origin, float dir, SVector3* out); };
 struct IP_00bab900;
-struct V_00bab900 { void f(IP_00bab900* pos, const IP_00bab900& v); };
+struct V_00bab900 { __declspec(noalias) void f(IP_00bab900* pos, const IP_00bab900& v); };
 namespace port_006f2710 { void ApplyStateFromProperty(void* propList, float threshold); }
 extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...);
 namespace eastl { int Compare(const char* a, const char* b, unsigned int n); }
@@ -483,14 +485,31 @@ struct SpVectorV3 {
     __forceinline void resize(int n) { ((V_00473810*)this)->FUN_00473810(n); }
     Vec3_b172b0* erase(Vec3_b172b0* first, Vec3_b172b0* last);
 };
+// Storage for up to nine points inside the object (EASTL fixed_vector).
+struct OutlinePoints_b172b0 : SpVectorV3 {
+    Vec3_b172b0* mpCapacity;       // +0x08
+    uint32_t     mAllocator[2];    // +0x0c
+    uint32_t     mOverflow;        // +0x14
+    char         mBuffer[9 * sizeof(Vec3_b172b0)];   // +0x18
+
+    OutlinePoints_b172b0()
+    {
+        mOverflow = 0;
+        Vec3_b172b0* const first = (Vec3_b172b0*)mBuffer;
+        begin = first;
+        end = first;
+        mpCapacity = first + 9;
+    }
+};
+// The camera's position, frame and view window, and the outline of the window that is tested against the world.
 struct ToolShape {
-    float      f[15];
-    char       pad0[0x48 - 0x3c];
-    SpVectorV3 vec;
-    char       pad1[0xcc - 0x50];
-    float      radius;
+    float      f[15];                    // position, direction, up, right, near plane, window width and height
+    cSPVector3 mLookAt;                  // +0x3c
+    OutlinePoints_b172b0 vec;            // +0x48
+    float      radius;                   // +0xcc
     int        obj0;
     int        obj1;
+    explicit ToolShape(SP::cViewer* viewer);
     void FUN_00b172b0();
     void FUN_00b17790(char flag);
 };
@@ -815,7 +834,7 @@ static __forceinline RBNodeBase_s00b1c8d0* RBTreeIncrement(RBNodeBase_s00b1c8d0*
 
 struct cStateMachineInfo {
   TransitionMap mTransitions;  // +0x00
-  uint32_t mPad18;             // +0x18
+  uint32_t mStates[7];         // +0x1c  the state names, a map<int, string>
 };
 
 // Two state tables held by a cStateMachineHost (each an eastl::map copy, 0x1c bytes).
@@ -888,6 +907,7 @@ public:
                      const eastl::string_s00b1c8d0& comment, bool stackOp);  // 0x00b1c8d0
   void ResetAndLoad(const char* name);  // 0x00b1caa0
   void SetTransitions(const Transitions_s00b1c8d0* pTransitions, int a, int b);  // 0x00b1cc00
+  void ParseLine(EA::ArgScript::cArguments& args);                               // 0x00b1cca0
 
   uint32_t pad[4];
   cStateMachineInfo* mpInfo;
@@ -2638,8 +2658,16 @@ char __cdecl FUN_00b16520(void* obj, void* pA, void* pB, void* flag, float* pOut
 // @ 0x00b16620
 void FUN_00b16620_s00b16620() {}
 
+extern const cSPVector3 kTransformOrigin;            // 0x0167bdb4
+
 // @ 0x00b16dc0
-void FUN_00b16dc0_s00b16620() {}
+ToolShape::ToolShape(SP::cViewer* viewer)
+    : mLookAt(kTransformOrigin), radius(0.0f), obj0(0), obj1(0)
+{
+    viewer->GetCameraLocationInfo((cSPVector3*)&f[0], (cSPVector3*)&f[3], (cSPVector3*)&f[6], (cSPVector3*)&f[9]);
+    f[12] = viewer->GetNearClip();
+    viewer->GetViewWindow(&f[13], &f[14]);
+}
 
 // @ 0x00b16e50
 void FUN_00b16e50_s00b16620() {}
@@ -2790,40 +2818,15 @@ extern char __cdecl FUN_00b16520(void* a, void* b, void* c, void* d, float* out)
 extern char __cdecl FUN_00b16620(void* shape, void* obj, float* out);       // 0x00b16620
 extern void* g_1567e1c;                                                            // 0x01567e1c
 extern const float g_13ef54c;                                                      // 0x013ef54c  1.1f
-float g_167bdb4 = 0, g_167bdb8 = 0, g_167bdbc = 0;                                     // 0x0167bdb4
 typedef void (__thiscall *FnVoid_b172b0)(void*);
 static inline FnVoid_b172b0 VtV_b172b0(void* o, int off) { return *(FnVoid_b172b0*)(*(char**)o + off); }
 struct ShapeSubObj_b172b0 { char pad0[0x84]; unsigned flags; char pad1[0x258 - 0x88]; float f258, f25c; };
 struct HitResult_b172b0 { Vec3_b172b0 p; int type; };
-struct MemberRange_b172b0 { int** begin; int** end; };
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();  // 0x00cd7d10
+extern "C" void __cdecl Fn_00d3d420();                        // 0x00d3d420
 struct Vec;
 struct City_s00c8_e810 { Vec* GetMembers(); };  // defined in SPGonzago/SmallFunctions.cpp
-struct cTribeLike_b172b0 {
-  char raw[0x340];
-  __forceinline MemberRange_b172b0* GetMembers() { return (MemberRange_b172b0*)((City_s00c8_e810*)this)->GetMembers(); }   // 0x00c8e810
-  MemberRange_b172b0* GetSubList();   // 0x00bd8130
-};
-struct HitReport_b172b0 {
-  void** begin; void** end; void** cap;
-  char pad0c[0x38 - 0x0c];
-  float acc[3];
-  __forceinline void PushSlot(void** slot, void** val) { ((V_00bab900*)this)->f((IP_00bab900*)slot, *(const IP_00bab900*)val); }   // 0x00bab900
-};
-static inline void PushHit_b172b0(HitReport_b172b0* o, void* ref, const float* loc) {
-  if (ref) VtV_b172b0(ref, 0xbc)(ref);
-  if (o->end < o->cap) {
-    void** slot = o->end;
-    o->end = slot + 1;
-    if (slot) { *slot = ref; if (ref) VtV_b172b0(ref, 0xbc)(ref); }
-  } else {
-    o->PushSlot(o->end, &ref);
-  }
-  if (ref) VtV_b172b0(ref, 0xc0)(ref);
-  o->acc[0] += loc[0];
-  o->acc[1] += loc[1];
-  o->acc[2] += loc[2];
-}
-
 // The order of the squares in a length differs from one use to the next in retail, hence the four spellings.
 static __forceinline cSPVector3 ReachDifference_b17810(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline float ReachLength_b17810(const cSPVector3& v)
@@ -2948,112 +2951,160 @@ char __cdecl FUN_00b17810(ToolShape* t, HitResult_b172b0* out)
     return 0;
 }
 
+// The spatial part of a game noun sits behind its GameData base.
+struct GameDataBase_b17c10 { virtual void v0(); char mPad004[0x30]; };
+struct SpatialNoun_b17c10 : GameDataBase_b17c10, SP::cSpatialObject {};
+struct BuildingNoun_b17c10 { char mPad000[0x70]; char mShape[0x50]; unsigned mnFlags; };
+struct NounArray_b17c10 {
+    SpatialNoun_b17c10** mpBegin;
+    SpatialNoun_b17c10** mpEnd;
+    SpatialNoun_b17c10** begin() const { return mpBegin; }
+    SpatialNoun_b17c10** end() const { return mpEnd; }
+};
+struct Building_b17c10Array {
+    BuildingNoun_b17c10** mpBegin;
+    BuildingNoun_b17c10** mpEnd;
+    BuildingNoun_b17c10** begin() const { return mpBegin; }
+    BuildingNoun_b17c10** end() const { return mpEnd; }
+};
+struct CityBuildings_b17c10 { Building_b17c10Array* GetBuildings(); };                 // 0x00bd8130
+struct NounOwner_b17c10 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41();
+    virtual void v42();
+    virtual SpatialNoun_b17c10* GetLeader();            // +0xac
+    virtual void v44(); virtual void v45(); virtual void v46();
+    virtual NounArray_b17c10* GetNouns();               // +0xbc
+};
+
+struct SpatialRef_b17c10 {
+    SP::cSpatialObject* mpObject;
+    __forceinline SpatialRef_b17c10(SP::cSpatialObject* p) : mpObject(p) { if (p) p->AddRef(); }
+    __forceinline SpatialRef_b17c10(const SpatialRef_b17c10& r) : mpObject(r.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~SpatialRef_b17c10() { if (mpObject) mpObject->Release(); }
+};
+inline void* operator new(size_t, SpatialRef_b17c10* p, int) { return p; }
+struct HitReport_b172b0 {
+    SP::cSpatialObject** mpBegin;
+    SP::cSpatialObject** mpEnd;
+    SP::cSpatialObject** mpCapacity;
+    char mPad00c[0x38 - 0x0c];
+    cSPVector3 mSum;                                    // +0x38
+    __forceinline void push_back(const SpatialRef_b17c10& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((SpatialRef_b17c10*)mpEnd++, 0) SpatialRef_b17c10(value);
+        else
+            ((V_00bab900*)this)->f((IP_00bab900*)mpEnd, *(const IP_00bab900*)&value);   // 0x00bab900
+    }
+};
+static __forceinline float LengthInOrder_b17c10(const cSPVector3& v)
+{
+    const float z = v.z, y = v.y, x = v.x;
+    float sum = x * x;
+    sum += y * y;
+    sum += z * z;
+    return sqrtf(sum);
+}
+static __forceinline void AddTo_b17c10(cSPVector3& sum, const cSPVector3& v)
+{
+    sum.x += v.x;
+    sum.y += v.y;
+    sum.z += v.z;
+}
+static __forceinline void AddHit_b17c10(HitReport_b172b0* out, SP::cSpatialObject* pObject, const cSPVector3& contact)
+{
+    out->push_back(SpatialRef_b17c10(pObject));
+    AddTo_b17c10(out->mSum, contact);
+}
+
+extern "C" void FUN_00ae72d0();
+
+// Which of the nouns around a tool's shape it touches; collects them and the sum of the contact points.
 // @ 0x00b17c10
 char __cdecl FUN_00b17c10(ToolShape* t, HitReport_b172b0* out)
 {
-  float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
-  cPlanetModel* pm = PlanetModel();
-  float bound = pm->GetRadiusAt((const Vec3_b181d0*)t) + cfg;
+    typedef void* (__thiscall *GetVecFn)(void*, void*, void*, void*, void*, uint32_t);
+    const cSPVector3& position = *(const cSPVector3*)t;
+    const float fHeight = *(float*)((char*)FUN_00bcebc0() + 8);
+    const float fLimit = PlanetModel()->GetRadiusAt((const Vec3_b181d0*)t) + fHeight;
+    if (LengthInOrder_b17c10(position) < fLimit) {
+        if (t->vec.begin == t->vec.end)
+            t->FUN_00b172b0();
+        t->radius = ReachLengthXZY_b17810(ReachDifference_b17810((const cSPVector3&)t->vec.begin[0], (const cSPVector3&)t->vec.begin[8])) * 0.5f;
+        if (t->obj1 == 0 && t->obj0 == 0)
+            FUN_00b175e0(t, (Vec3_b172b0*)t);
+        if (out)
+            out->mSum = kTransformOrigin;
 
-  double dx = (double)t->f[0];
-  double dy = (double)t->f[1];
-  double dz = (double)t->f[2];
-  do {
-    if (sqrt(dx * dx + dy * dy + dz * dz) >= (double)bound)
-      break;
+        if (t->obj1 != 0) {
+            const NounArray_b17c10& members = *(const NounArray_b17c10*)((City_s00c8_e810*)t->obj1)->GetMembers();
+            for (SpatialNoun_b17c10** it = members.begin(); it != members.end(); ++it) {
+                SpatialNoun_b17c10* pNoun = *it;
+                cSPVector3 contact;
+                if (FUN_00b16620(t, (SP::cSpatialObject*)pNoun, &contact.x)) {
+                    if (!out)
+                        return 1;
+                    AddHit_b17c10(out, pNoun, contact);
+                }
+            }
 
-    if (t->vec.begin == t->vec.end)
-      t->FUN_00b172b0();
+            const Building_b17c10Array& buildings = *((CityBuildings_b17c10*)t->obj1)->GetBuildings();
+            for (BuildingNoun_b17c10** it = buildings.begin(); it != buildings.end(); ++it) {
+                BuildingNoun_b17c10* pBuilding = *it;
+                if ((pBuilding->mnFlags & 0x10) == 0 || (pBuilding->mnFlags & 0x20) != 0) {
+                    SP::cSpatialObject* pShape = (SP::cSpatialObject*)pBuilding->mShape;
+                    cSPVector3 contact;
+                    if (FUN_00b16620(t, pShape, &contact.x)) {
+                        if (!out)
+                            return 1;
+                        AddHit_b17c10(out, pShape, contact);
+                    }
+                }
+            }
+        }
 
-    Vec3_b172b0* v = t->vec.begin;
-    double ax = (double)v[0].x - (double)v[8].x;
-    double az = (double)v[0].z - (double)v[8].z;
-    double ay = (double)v[0].y - (double)v[8].y;
-    t->radius = (float)(sqrt(ax * ax + az * az + ay * ay) * 0.5f);
+        if (t->obj0 != 0) {
+            {
+                SpatialNoun_b17c10* pLeader = ((NounOwner_b17c10*)t->obj0)->GetLeader();
+                cSPVector3 contact;
+                if (FUN_00b16620(t, (SP::cSpatialObject*)pLeader, &contact.x)) {
+                    if (!out)
+                        return 1;
+                    AddHit_b17c10(out, pLeader, contact);
+                }
+            }
 
-    if (t->obj1 == 0 && t->obj0 == 0)
-      FUN_00b175e0(t, (Vec3_b172b0*)t);
+            const NounArray_b17c10& nouns = *((NounOwner_b17c10*)t->obj0)->GetNouns();
+            for (SpatialNoun_b17c10** it = nouns.begin(); it != nouns.end(); ++it) {
+                SpatialNoun_b17c10* pNoun = *it;
+                cSPVector3 contact;
+                if (FUN_00b16620(t, (SP::cSpatialObject*)pNoun, &contact.x)) {
+                    if (!out)
+                        return 1;
+                    AddHit_b17c10(out, pNoun, contact);
+                }
+            }
+        }
 
-    if (out) {
-      out->acc[0] = g_167bdb4;
-      out->acc[1] = g_167bdb8;
-      out->acc[2] = g_167bdbc;
+        void* pManager = SP_NounManager();
+        eastl::vector<void*, eastl::sp_vector_allocator>& vehicles = ((SP::GameDataListOf<void>*)((GetVecFn)&FUN_00b21340)(pManager, (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0, (void*)&FUN_00b1e500, 0x18c6de8))->mNouns;
+        for (void** it = vehicles.begin(); it != vehicles.end(); ++it) {
+            SpatialNoun_b17c10* pNoun = (SpatialNoun_b17c10*)*it;
+            cSPVector3 contact;
+            if (FUN_00b16620(t, (SP::cSpatialObject*)pNoun, &contact.x)) {
+                if (!out)
+                    return 1;
+                AddHit_b17c10(out, pNoun, contact);
+            }
+        }
     }
-
-    if (t->obj1 != 0) {
-      cTribeLike_b172b0* obj = (cTribeLike_b172b0*)t->obj1;
-
-      MemberRange_b172b0* mem = obj->GetMembers();
-      for (int** it = mem->begin; it != mem->end; ++it) {
-        int m = (int)*it;
-        void* shape = m ? (char*)m + 0x34 : 0;
-        float local[3];
-        if (FUN_00b16620(t, shape, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, shape, local);
-        }
-      }
-
-      MemberRange_b172b0* sub = obj->GetSubList();
-      for (int** it = sub->begin; it != sub->end; ++it) {
-        int e = (int)*it;
-        unsigned fl = *(unsigned*)((char*)e + 0xc0);
-        if ((fl & 0x10) != 0 && (fl & 0x20) == 0)
-          continue;
-        void* shape = (char*)e + 0x70;
-        float local[3];
-        if (FUN_00b16620(t, shape, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, shape, local);
-        }
-      }
-    }
-
-    if (t->obj0 != 0) {
-      void* o0 = (void*)t->obj0;
-
-      void* x = VtP_b175e0(o0, 0xac)(o0);
-      void* shape = x ? (char*)x + 0x34 : 0;
-      {
-        float local[3];
-        if (FUN_00b16620(t, shape, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, shape, local);
-        }
-      }
-
-      MemberRange_b172b0* list = (MemberRange_b172b0*)VtP_b175e0(o0, 0xbc)(o0);
-      for (int** it = list->begin; it != list->end; ++it) {
-        int m = (int)*it;
-        void* sh = m ? (char*)m + 0x34 : 0;
-        float local[3];
-        if (FUN_00b16620(t, sh, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, sh, local);
-        }
-      }
-    }
-
-    {
-      cGameNounManager_b175e0* nm = (cGameNounManager_b175e0*)SP_NounManager();
-      NounRange_b175e0* r = nm->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
-                                           (void*)0xae72d0, (void*)0xb1e500,
-                                           (void*)0x18c6de8);
-      for (void** it = r->begin; it != r->end; ++it) {
-        int e = (int)*it;
-        void* shape = e ? (char*)e + 0x34 : 0;
-        float local[3];
-        if (FUN_00b16620(t, shape, local)) {
-          if (!out) return 1;
-          PushHit_b172b0(out, shape, local);
-        }
-      }
-    }
-  } while (0);
-
-  if (out != 0 && out->begin != out->end)
-    return 1;
-  return 0;
+    return (out != 0 && out->mpBegin != out->mpEnd) ? 1 : 0;
 }
 
 // @ 0x00b181d0
@@ -3366,10 +3417,14 @@ struct cB3d4d0 {
     int m2c;
 };
 static __forceinline cB3d4d0* GetB3d4d0() { return (cB3d4d0*)SP::TribeRelationshipManager(); }  // 0x00b3d4d0
-struct cInputHandler_b19290 : IActor { char pad[0x110 - 4]; int m110; };
+struct cInputHandler_b19290 : IActor {
+  char pad[0x110 - 4];
+  int m110;
+  bool OnKey(int key, int mod);
+};
 
 // @ 0x00b19290
-bool __fastcall OnKey_s00b19290(void* self, int key, int mod) {
+bool cInputHandler_b19290::OnKey(int key, int mod) {
   FUN_00b3d280();
   InputEvent ev;
   Vec3 tmp;
@@ -3377,12 +3432,11 @@ bool __fastcall OnKey_s00b19290(void* self, int key, int mod) {
   switch (key) {
     case 0x50:
     case 0xc0:
-      if (mod == 0 && ((cInputHandler_b19290*)self)->m110 <= 0) {
+      if (mod == 0 && m110 <= 0) {
         cGameTimeManager* gtm = GameTimeManager();
         int n = gtm->GetPauseGateCount(0x4bf38a4);
         if (n <= 0) {
-          u8 v = ~GameTimeManager()->mPaused & 1;
-          ((cPropertyList*)SP::sAppProperties)->SetBoolProperty(0x387d0a8, v);
+          SP::sAppProperties->SetBoolProperty(0x387d0a8, ~GameTimeManager()->mPaused & 1);
           cGameTimeManager* gtm2 = GameTimeManager();
           gtm2->TogglePauseGate(0x4bf38a8);
           return true;
@@ -3408,7 +3462,7 @@ bool __fastcall OnKey_s00b19290(void* self, int key, int mod) {
       break;
   }
   IObj* e = GetRoot()->Get34();
-  ((IActor*)self)->Fn12(4, key, e, &tmp, PawnFlags(e), mod);
+  Fn12(4, key, e, &tmp, PawnFlags(e), mod);
   ev.key = key;
   ev.e1 = 0;
   ev.e0 = 0;
@@ -4164,6 +4218,7 @@ struct String {
     {
         RangeInitialize(p, p + strlen(p));
     }
+    String() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
     String(unsigned n, ReserveTag) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         Reserve(n + 1);
@@ -4209,6 +4264,7 @@ struct String {
         }
         return *this;
     }
+    String& assign(const char* p) { ((BasicString*)this)->assign(p, p + strlen(p)); return *this; }
     const char* c_str() const { return mpBegin; }
     __forceinline ~String()
     {
@@ -5242,6 +5298,7 @@ struct StrIntMap {
   StrIntIter_s00b1b980 DoInsertValue(StrIntIter_s00b1b980 position, const StrIntPair_s00b1b980& value, StrIntTrueType_s00b1b980);  // 0x00b1b980
   StrIntIter_s00b1b980 end() { return StrIntIter_s00b1b980(&mAnchor); }
   StrIntIter_s00b1b980 insert(StrIntIter_s00b1b980 position, const StrIntPair_s00b1b980& value) { return DoInsertValue(position, value, StrIntTrueType_s00b1b980()); }
+  StrIntResult_s00b1b980 insert(const StrIntPair_s00b1b980& value) { return DoInsertUnique(value, StrIntTrueType_s00b1b980()); }
   char pad[4];
   RBNodeBase_s00b1b980 mAnchor;  // +4
   unsigned mnSize;     // +0x14
@@ -6098,6 +6155,178 @@ void cStateMachineHost_s00b1c8d0::SetTransitions(const Transitions_s00b1c8d0* pT
   mTransitions = *pTransitions;
   while (mPendingBegin != mPendingEnd) --mPendingEnd;
   return MessageServer()->Post5(0x7561116, 0, 0);
+}
+
+// supporting types for ParseLine (0x00b1cca0)
+struct cArguments {  // defined in Spui/_at_00837820.cpp
+  bool HasArgument(char const*);  // 0x00837ee0
+};
+struct IArgScriptParser;  // the parser's interface name where it is defined
+typedef port_00b1a290::String ScriptString;
+struct NameAllocator_s00b1cca0 { NameAllocator_s00b1cca0(const char* = 0) {} };
+struct cUnkEd80 { void* Init(void* text, void* allocator); };  // 0x0057ed80: the string constructor (SPAppModeEditorBase.cpp)
+struct MapStr {                                                // eastl::string (InteractionAgent.cpp)
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int mAllocator;
+  MapStr() {}
+  ~MapStr();  // 0x00530670
+};
+// Internal to the file, as retail's code shows: it is read before the state name's terminator is stored, so cl knew that
+// a char* cannot reach it.
+static int gNextStateIndex;                           // 0x0167be94
+// eastl::string with the destructor code retail has for the transition's comment.
+struct CommentString {
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int mAllocator;
+  CommentString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
+  __forceinline ~CommentString() {
+    char* const limit = mpCapacity;
+    char* const begin = mpBegin;
+    _ReadWriteBarrier();
+    const int capacity = limit - begin;
+    if (capacity > 1 && begin) delete[] begin;
+  }
+  void assign(const char* text) { ((BasicString*)this)->assign(text, text + strlen(text)); }
+};
+extern IArgScriptParser* gScriptParser;   // 0x0167be98
+extern StringIntMap gMessageNames;                      // 0x015682ec
+// The message map's pair. The constructor's body is here so that cl sees that it does not change the key; it is a class
+// of its own because 0x00b1c220 is built with a stub that defines StrIntPair_s00b1b980's constructor.
+struct MessagePair {
+  string8_s00b1b980 first;
+  int second;
+  __declspec(noinline) MessagePair(const string8_s00b1b980& key, const int& value)  // 0x006a3f40
+      : first(key.mpBegin, key.mpEnd), second(value) {}
+};
+
+// @ 0x00b1cca0
+void cStateMachineHost_s00b1c8d0::ParseLine(EA::ArgScript::cArguments& args)
+{
+  int numArgs = args.NumArguments();
+  if (numArgs <= 0) return;
+
+  ScriptString command(args[0]);
+
+  if ((command == "IncludeMachine") && (numArgs > 1)) LoadStateMachine(args[1]);
+
+  if (command == "DeclareState") {
+    if (numArgs > 1) {
+      ScriptString name(args[1]);
+      ((cStateMachineHost*)this)->DeclareState(gNextStateIndex, name.c_str());
+      ++gNextStateIndex;
+    }
+  } else if (command == "DeclareMessage") {
+    if (numArgs > 2) {
+      int id = ((EA::ArgScript::cIParser*)gScriptParser)->ParseInt(args[2]);
+      ScriptString name(args[1]);
+      ((StrIntMap&)gMessageNames).insert((const StrIntPair_s00b1b980&)MessagePair(*(const string8_s00b1b980*)&name, id));
+    }
+  } else if (command == "DeclareMenu") {
+    if (numArgs > 2) {
+      int id = ((EA::ArgScript::cIParser*)gScriptParser)->ParseInt(args[2]);
+      MapStr name;  // the one string whose constructor and destructor retail calls instead of inlining them
+      ((cUnkEd80*)&name)->Init((void*)args[1], &NameAllocator_s00b1cca0("EASTL basic_string"));
+      *((StrIntMap&)gMenuNames)[*(const string8_s00b1b980*)&name] = id;
+    }
+  }
+
+  if (command == "AddTransition") {
+    int count;
+    const char* const* p;
+
+    p = args.OptionArguments("FromState", 1);
+    int fromState = -1;
+    if (p) fromState = FUN_00b19b10(mpInfo->mStates, p[0]);
+
+    p = args.OptionArguments("Comment", 1);
+    CommentString comment;
+    if (p) comment.assign(p[0]);
+
+    int toState = -2;
+    p = args.OptionArguments("ToState", 1);
+    if (p) toState = FUN_00b19b10(mpInfo->mStates, p[0]);
+
+    int eventType = 12;
+    int eventValue = -1;
+    p = args.OptionArguments("Event", &count, 1, 2);
+    int eventMessage = 0;
+    if (p) {
+      ScriptString eventName(p[0]);
+      eventType = FUN_00b19a90((const string8_s00b19440*)&eventName);
+      if (count > 1) {
+        ScriptString valueName(p[1]);
+        if (eventType == 9)
+          eventValue = eventMessage = FUN_00b1a250((const string8_s00b19440*)&valueName);
+        else
+          eventValue = FUN_00b19ef0((const string8_s00b19440*)&valueName);
+      }
+    }
+
+    int keyMod = 0;
+    p = args.OptionArguments("KeyMod", &count, 1, 4);
+    if (p) {
+      do {
+        --count;
+        ScriptString modName(p[count]);
+        keyMod |= FUN_00b19a50((const string8_s00b19440*)&modName);
+      } while (count > 0);
+    }
+
+    int object = -1;
+    p = args.OptionArguments("Object", 1);
+    if (p) {
+      ScriptString objectName(p[0]);
+      object = port_00b1a290::FindByName(objectName);
+    }
+
+    int objectFlags = 0;
+    p = args.OptionArguments("ObjectFlags", &count, 1, 4);
+    if (p) {
+      for (int i = 0; i < count; ++i) {
+        ScriptString flagName(p[i]);
+        objectFlags |= FUN_00b19ad0((const string8_s00b19440*)&flagName);
+      }
+    }
+
+    int longMouseMove = 0;
+    p = args.OptionArguments("LongMouseMove", &count, 1, 0x7fffffff);
+    if (p) longMouseMove = ((EA::ArgScript::cIParser*)gScriptParser)->ParseInt(p[0]);
+
+    int messageId = 0;
+    int messageParam = 666;
+    p = args.OptionArguments("Message", &count, 1, 2);
+    if (p) {
+      ScriptString messageName(p[0]);
+      const port_00b1a290::NameMap& names = (const port_00b1a290::NameMap&)gMessageNames;
+      const port_00b1a290::ValueNode* const pMessage = (const port_00b1a290::ValueNode*)names.find(messageName).mpNode;
+      if (pMessage != names.end().mpNode) {
+        messageId = pMessage->mValue;
+        if (count > 1)
+          messageParam = ((EA::ArgScript::cIParser*)gScriptParser)->ParseInt(p[1]);
+        else if (eventType == 9)
+          messageParam = eventMessage;
+      } else {
+        return;  // unknown message: no transition
+      }
+    }
+
+    if (((cArguments*)&args)->HasArgument("Push")) {
+      args.OptionArguments("Push", 0);
+      AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, toState,
+                    longMouseMove, *(const eastl::string_s00b1c8d0*)&comment, true);
+    } else if (((cArguments*)&args)->HasArgument("Pop")) {
+      args.OptionArguments("Pop", 0);
+      AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, -3,
+                    longMouseMove, *(const eastl::string_s00b1c8d0*)&comment, false);
+    } else {
+      AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, toState,
+                    longMouseMove, *(const eastl::string_s00b1c8d0*)&comment, false);
+    }
+  }
 }
 
 // @ 0x00b1d770

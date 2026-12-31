@@ -3336,8 +3336,10 @@ static __forceinline void MoveNode(cParticleNode_s00a9_6cb0* node, const cEmitte
     Vector3& velocity = (Vector3&)node->mVelX;
     const cSpawnVector old(velocity.x, velocity.y, velocity.z);
     AddTo(velocity, Times((const Vector3&)emitter.mVelX, dt));
-    const float damping = 1.0f - emitter.mDesc->mField108 * dt;
-    ScaleBy(velocity, damping);
+    const cEmitterDesc* const desc = emitter.mDesc;
+    const float drag = desc->mField108;
+    const float loss = drag * dt;
+    ScaleBy(velocity, 1.0f - loss);
     const float half = Half(dt);
     cSpawnVector step = Sum(velocity, old);
     ScaleBy(step, half);
@@ -3365,7 +3367,8 @@ void SwarmCtrl::Update(float dt, float blend, UpdateCtx* ctx)
             dt = left;
     }
     const cSpawnVector origin(mOrigin.x, mOrigin.y, mOrigin.z);
-    if (LengthSquared(Difference(origin, mLastOrigin)) > g_fTeleportThreshold)
+    const float movedSquared = LengthSquared(Difference(origin, mLastOrigin));
+    if (movedSquared > g_fTeleportThreshold)
         mLastOrigin = origin;
     mRate = Blend(*(const EmitterRange*)mRateRange, blend) * mRateMul;
     const float size = Blend(*(const EmitterRange*)mSizeRange, blend) * mSizeMul;
@@ -3374,10 +3377,12 @@ void SwarmCtrl::Update(float dt, float blend, UpdateCtx* ctx)
     mSize = size;
     const u32 flags = mDesc->mFlags;
     if (HasBit(flags, 0) || HasBit(flags, 1)) {
-        if (mDesc->mpCurve[0] > mGlobals->mn08)
-            mRate *= mGlobals->mRate;
+        const EmitterForces* const globals = mGlobals;
+        if (mDesc->mpCurve[0] > globals->mn08)
+            mRate *= globals->mRate;
     } else {
-        mRate *= mGlobals->mRate;
+        const EmitterForces* const globals = mGlobals;
+        mRate *= globals->mRate;
     }
     mTime += dt;
     const float weightA = mDesc->mFieldF4;
@@ -4895,6 +4900,7 @@ static __forceinline float SpeedOf(const cSPVector3& v)
 bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
 {
     const cSPVector3& start = p->pos;
+    cSPVector3& vel = p->vel;
     cSPVector3 pos(start.x, start.y, start.z);
     if (local) {
         if (xf.flags & 2)
@@ -4920,7 +4926,7 @@ bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
         sampler->Field(&field, &pos);
         if (local)
             xf.InvDir(&field);
-        AddPoint(p->vel, ScaledStep(ScaledPoint(field, desc->strength), dt));
+        AddPoint(vel, ScaledStep(ScaledPoint(field, desc->strength), dt));
         return true;
     }
 
@@ -4977,7 +4983,7 @@ bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
                 if (tilt > 0.001f)
                     p->angle2 = (float)acos(cos(p->angle2) + force.z / tilt);
             } else {
-                AddForce(p->vel, force);
+                AddForce(vel, force);
             }
         }
         return true;
@@ -4997,7 +5003,7 @@ bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
             }
             const float into = -DotOf(p->vel, normal);
             if (into > 0.0f)
-                AddPoint(p->vel, ScaledPoint(normal, into));
+                AddPoint(vel, ScaledPoint(normal, into));
         }
         return true;
     }
@@ -5019,7 +5025,7 @@ bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
             xf.InvTransform(&p->pos);
             xf.Dir(&normal);
         }
-        SubtractPoint(p->vel, ScaledPoint(normal, DotOf(normal, p->vel) * (desc->bounce + 1.0f)));
+        SubtractPoint(vel, ScaledPoint(normal, DotOf(normal, p->vel) * (desc->bounce + 1.0f)));
     }
     return true;
 }

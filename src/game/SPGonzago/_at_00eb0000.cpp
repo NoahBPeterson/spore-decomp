@@ -871,55 +871,50 @@ class cTerrainSphere { public: cSPQuaternion_s00eb5480 BuildSurfaceOrientation(c
 cTerrainSphere* GetActiveTerrainSphere();
 extern bool gSnapToSurface;
 
-static inline cSPVector3_s00eb5480 Cross(const cSPVector3_s00eb5480& a, const cSPVector3_s00eb5480& b)
+static __forceinline cSPVector3_s00eb5480 Sum(const RwVector3& a, const RwVector3& b) { return cSPVector3_s00eb5480(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline RwVector3 Cross(const RwVector3& a, const RwVector3& b)
 {
-	return cSPVector3_s00eb5480(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+	return MakeVector(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
+static __forceinline cSPVector3_s00eb5480 Scale(const RwVector3& v, float s) { return cSPVector3_s00eb5480(v.x * s, v.y * s, v.z * s); }
+static __forceinline RwVector3 Unit(const RwVector3& v) { return v * (1.0f / Length(v)); }
 
-static inline cSPQuaternion_s00eb5480 Mul(const cSPQuaternion_s00eb5480& r, const cSPQuaternion_s00eb5480& q)
+static __forceinline RwQuaternion Mul(const RwQuaternion& a, const RwQuaternion& b)
 {
-	return cSPQuaternion_s00eb5480((r.w * q.x + r.x * q.w) + (q.z * r.y - q.y * r.z),
-	                     (q.y * r.w + r.y * q.w) + (r.z * q.x - q.z * r.x),
-	                     (q.z * r.w + r.z * q.w) + (q.y * r.x - r.y * q.x),
-	                     r.w * q.w - ((q.z * r.z + q.y * r.y) + q.x * r.x));
+	const RwVector3& av = (const RwVector3&)a;
+	float bw = b.w;
+	RwVector3 bv = MakeVector(b.x, b.y, b.z);
+	cSPVector3_s00eb5480 v = Sum(Sum(Scale(bv, a.w), Scale(av, bw)), Cross(av, bv));
+	return MakeQuaternion(v.x, v.y, v.z, a.w * bw - Dot(av, bv));
 }
 
 // @ 0x00eb5c00
 cSPQuaternion_s00eb5480 sCalculateOrientation(const cSPVector3_s00eb5480& from, const cSPVector3_s00eb5480& to, const cSPQuaternion_s00eb5480& current,
                                      const cSPVector3_s00eb5480& pole)
 {
-	long double s1 = (long double)from.x * from.x + (long double)from.y * from.y + (long double)from.z * from.z;
-	volatile float inv1 = (float)(1.0L / sqrtl(s1));
-	cSPVector3_s00eb5480 n1(from.x * inv1, from.y * inv1, from.z * inv1);
-	long double s2 = (long double)to.x * to.x + (long double)to.y * to.y + (long double)to.z * to.z;
-	volatile float inv2 = (float)(1.0L / sqrtl(s2));
-	cSPVector3_s00eb5480 n2(to.x * inv2, to.y * inv2, to.z * inv2);
-	cSPVector3_s00eb5480 sum(n2.x + n1.x, n2.y + n1.y, n2.z + n1.z);
-	volatile long double sq = (long double)sum.z * sum.z;
-	sq = (long double)sq + (long double)sum.y * sum.y;
-	sq = (long double)sq + (long double)sum.x * sum.x;
-	long double lenL = sqrtl((long double)sq);
-	if (lenL < (long double)1.5258789e-05f)
+	const float kEpsilon = 1.5258789e-05f;
+	cSPQuaternion_s00eb5480 result;
+	RwVector3 fromDir = Unit(from);
+	RwVector3 toDir = Unit(to);
+	RwVector3 sum = Sum(toDir, fromDir);
+	float length = Length(sum);
+	if (length < kEpsilon)
 	{
-		cSPVector3_s00eb5480 d(from.x - pole.x, from.y - pole.y, from.z - pole.z);
-		cSPVector3_s00eb5480 dn = Normalize(d);
-		cSPVector3_s00eb5480 t = Cross(dn, n1);
-		cSPVector3_s00eb5480 v = Cross(n1, t);
-		if ((float)sqrt((double)v.z * v.z + (double)v.y * v.y + (double)v.x * v.x) < 1.5258789e-05f)
+		RwVector3 side = Cross(Unit(from - pole), fromDir);
+		RwVector3 v = Cross(fromDir, side);
+		if (Length(v) < kEpsilon)
 		{
-			v = Cross(n1, cSPVector3_s00eb5480(1.0f, 0.0f, 0.0f));
-			if ((float)sqrt((double)v.z * v.z + (double)v.y * v.y + (double)v.x * v.x) < 1.5258789e-05f)
-				v = Cross(n1, cSPVector3_s00eb5480(0.0f, 0.0f, 1.0f));
+			v = Cross(fromDir, MakeVector(1.0f, 0.0f, 0.0f));
+			if (Length(v) < kEpsilon)
+				v = Cross(fromDir, MakeVector(0.0f, 0.0f, 1.0f));
 		}
-		cSPVector3_s00eb5480 axis = Normalize(v);
-		return Mul(cSPQuaternion_s00eb5480(axis.x, axis.y, axis.z, 0.0f), current);
+		RwVector3 axis = Unit(v);
+		result = Mul(MakeQuaternion(axis.x, axis.y, axis.z, 0.0f), current);
+		return result;
 	}
-	float lenf = (float)lenL;
-	float invLen = _mm_cvtss_f32(_mm_div_ss(_mm_set_ss(1.0f), _mm_set_ss(lenf)));
-	cSPVector3_s00eb5480 h(sum.x * invLen, sum.y * invLen, sum.z * invLen);
-	cSPVector3_s00eb5480 axis = Cross(n1, h);
-	cSPQuaternion_s00eb5480 r(axis.x, axis.y, axis.z, (h.x * n1.x + h.z * n1.z) + h.y * n1.y);
-	cSPQuaternion_s00eb5480 result = Mul(r, current);
+	RwVector3 half = sum * (1.0f / length);
+	RwVector3 axis = Cross(fromDir, half);
+	result = Mul(MakeQuaternion(axis.x, axis.y, axis.z, Dot(half, fromDir)), current);
 	if (gSnapToSurface)
 	{
 		cTerrainSphere* sphere = GetActiveTerrainSphere();
@@ -928,7 +923,6 @@ cSPQuaternion_s00eb5480 sCalculateOrientation(const cSPVector3_s00eb5480& from, 
 	}
 	return result;
 }
-
 }   // namespace SP
 
 void* __cdecl operator new(size_t size, const char* pName, int flags, int debugFlags, const char* file, int line);
@@ -3878,66 +3872,62 @@ static __forceinline ViewRotation operator*(const ViewRotation& a, const ViewRot
     return ViewRotation(v.x, v.y, v.z, a.w * b.w - Dot(av, bv));
 }
 
+static __forceinline cSPVector3& AsVector(Vec3_s00b82470& v) { return *(cSPVector3*)&v; }
+struct FacingPlane {
+    float x, y, z, d;
+    FacingPlane(const cSPVector3& normal, const cSPVector3& point) : x(normal.x), y(normal.y), z(normal.z), d(-Dot(normal, point)) {}
+};
+static __forceinline bool IntersectPlane(const cSPVector3& origin, const cSPVector3& direction, const FacingPlane& plane, float& t)
+{
+    float denominator = direction.z * plane.z;
+    denominator += direction.y * plane.y;
+    denominator += direction.x * plane.x;
+    if (denominator == 0.0f)
+        return false;
+    const float distance = origin.x * plane.x + origin.z * plane.z + origin.y * plane.y + plane.d;
+    t = -(distance / denominator);
+    return t >= 0.0f;
+}
+
 // @ 0x00ebacb0
 static __declspec(noinline) void __cdecl advance_to_surface(Tracked* self)
 {
-    Vec3_s00b82470 A, B, cam;
-    get_viewer((AppObj*)SP_App())->setup(&A, &B);
-    get_viewer((AppObj*)SP_App())->camera_location_info(0, &cam, 0, 0);
+    cSPVector3 direction, origin, camera;
+    get_viewer((AppObj*)SP_App())->setup(&origin, &direction);
+    get_viewer((AppObj*)SP_App())->camera_location_info(0, &camera, 0, 0);
 
-    float dx = self->dir.x;
-    float dy = self->dir.y;
-    float dz = self->dir.z;
+    cSPVector3 up;
+    SetVector(up, cSPVector3(-camera.x, -camera.y, -camera.z));
+    cSPVector3 facing;
+    SetVector(facing, UnitVector(AsVector(self->dir)));
 
-    float inv = 1.0f / sqrtf((dx * dx + dy * dy) + dz * dz);
-    float nx = dx * inv;
-    float ny = dy * inv;
-    float nz = dz * inv;
+    // the part of up that is perpendicular to the facing
+    const float along = Dot(facing, up);
+    const cSPVector3 parallel = Scaled(facing, along);
+    up.x -= parallel.x;
+    up.y -= parallel.y;
+    up.z -= parallel.z;
+    const float lengthSquared = up.x * up.x + up.y * up.y + up.z * up.z;
+    if (lengthSquared < 1.5258789e-05f)
+        return;
+    const float length = sqrtf(lengthSquared);
+    const cSPVector3 normal = Scaled(up, 1.0f / length);
 
-    float t = (nx * -cam.x + nz * -cam.z) + ny * -cam.y;
-    float px = -cam.x - nx * t;
-    float py = -cam.y - ny * t;
-    float pz = -cam.z - nz * t;
-
-    float l2 = (pz * pz + py * py) + px * px;
-    if (l2 < 1.5258789e-05f)
+    const FacingPlane plane(normal, AsVector(self->dir));
+    float t;
+    const cSPVector3 local(Difference(origin, AsVector(self->offset)));
+    if (!IntersectPlane(local, direction, plane, t))
         return;
 
-    float s = 1.0f / sqrtf(l2);
-    py = py * s;
-    pz = pz * s;
-    px = s * px;
-
-    float ux = A.x - self->offset.x;
-    float uy = A.y - self->offset.y;
-    float uz = A.z - self->offset.z;
-
-    float den = (B.x * px * s + B.z * pz * s) + B.y * py * s;
-    if (den == 0.0f)
-        return;
-
-    float num = ((ux * px * s + uz * pz * s) + uy * py * s)
-              - ((dz * pz * s + dy * py * s) + dx * px * s);
-    float u = -(num / den);
-    if (u < 0.0f)
-        return;
-
-    float d2x = self->dir2.x;
-    float d2y = self->dir2.y;
-    float d2z = self->dir2.z;
-
-    float scale = ((((ux + B.x * u) - d2x) * nx
-                  + ((uz + B.z * u) - d2z) * nz)
-                  + ((uy + B.y * u) - d2y) * ny)
-                + self->speed;
-
-    float inv2 = 1.0f / sqrtf((d2x * d2x + d2z * d2z) + d2y * d2y);
-    self->dir.x = (inv2 * d2x) * scale;
-    self->dir.y = (d2y * inv2) * scale;
-    self->dir.z = (d2z * inv2) * scale;
-
-    Vec3_s00b82470 tmp;
-    self->offset = *camera_project(&tmp, &self->dir);
+    const cSPVector3 step = Scaled(direction, t);
+    cSPVector3 target = Difference(origin, AsVector(self->offset));
+    target.x += step.x;
+    target.y += step.y;
+    target.z += step.z;
+    const cSPVector3 toTarget = Difference(target, AsVector(self->dir2));
+    const float distance = Dot(toTarget, facing) + self->speed;
+    SetVector(AsVector(self->dir), Scaled(UnitVector(AsVector(self->dir2)), distance));
+    ProjectOffset(self);
 }
 
 // @ 0x00ebafe0

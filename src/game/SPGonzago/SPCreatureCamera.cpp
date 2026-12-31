@@ -313,6 +313,10 @@ public:
     void FUN_00d239a0();                                     // 0x00d239a0
     void FUN_00d24070();                                     // 0x00d24070
     void FUN_00d24550();                                     // 0x00d24550
+    void UpdateCamera_StandardControl(float dt);             // 0x00d2a630
+    void SetTransform(float dt);                             // 0x00d2a980
+    void ManageAutoCameraMovement(float dt);                 // 0x00d22300
+    void UpdateOccluderFade();                               // 0x00d29ca0
 
     bool mbEnableInput;                       // +0x10
     bool mbSkipInit;                          // +0x11
@@ -737,7 +741,7 @@ struct cCamView {
     void FUN_00d26790();
     void Activate();
     void CalculateCameraToWorldMatrix();
-    void FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e);
+    void SetInitialCameraPositionOrientationAndPolarCoords(const Vector3* pA, const Vector4* pB, float c, float d, float e);
     Vector3 GetCurrentCameraPosition();
     Vector3 GetCurrentCameraFacing();
     void FUN_00d272e0();
@@ -1642,20 +1646,27 @@ struct cGameObject_d20e70 {
     virtual void* IsType(unsigned int typeId);                             // +0xb8
 };
 
+// Nouns of these two types always pass the property query below.
+static inline bool IsAlwaysAllowedType(cGameObject_d20e70* obj)
+{
+    return obj && (obj->IsType(0xe9cb8ba) || obj->IsType(0x137e8e0));
+}
+
 // @ 0x00d20e70
 bool FUN_00d20e70(cGameObject_d20e70* obj)
 {
-    if (obj) {
-        if (obj->IsType(0xe9cb8ba) || obj->IsType(0x137e8e0))
-            return true;
-    }
-    bool result = false;
-    cPropertyOwner_d20e70* owner = obj->GetPropertyOwner();
-    if (owner) {
-        cPropertyList_s00d2_47f0* propList = owner->mpPropList;
-        Property* prop;
-        if (propList && propList->GetProperty(0x7ba2667, &prop) && prop->mnType == 1)
-            result = *prop->GetBool();
+    bool result;
+    if (!IsAlwaysAllowedType(obj)) {
+        result = false;
+        cPropertyOwner_d20e70* owner = obj->GetPropertyOwner();
+        if (owner) {
+            cPropertyList_s00d2_47f0* propList = owner->mpPropList;
+            Property* prop;
+            if (propList && propList->GetProperty(0x7ba2667, &prop) && prop->mnType == 1)
+                result = *prop->GetBool();
+        }
+    } else {
+        result = true;
     }
     return result;
 }
@@ -3103,7 +3114,7 @@ void cCamView::CalculateCameraToWorldMatrix()
 struct AvatarSpatial { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual const Vector3& GetPosition(); virtual const Vector4& GetOrientation(); };   // +0x2c, +0x30
 struct AvatarBody { u8 mPad00[0xc0]; AvatarSpatial mSpatial; };
 // @ 0x00d26ed0
-void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e)
+void cCamView::SetInitialCameraPositionOrientationAndPolarCoords(const Vector3* pA, const Vector4* pB, float c, float d, float e)
 {
     mF1c8 = *pA;
     mA48  = *pA;
@@ -3896,6 +3907,187 @@ bool CollectMessageHandlers(MsgSource* src, MsgMap* map)
         }
     }
     return map != 0 ? map->mSize != 0 : false;
+}
+
+extern bool  g_169de85;     // 0x0169de85  set while this file moves the camera
+extern float g_158280c;     // 0x0158280c  turn speed, radians per second
+extern float g_15827ec;     // 0x015827ec  time in which a tilt covers half of the way
+float FUN_005b4f20(float);  // 0x005b4f20  wraps an angle into -pi .. pi
+
+// What the camera does on its own, as mI1E8 holds it.
+enum CameraMove { kMoveTurnLeft = 1, kMoveTurnRight, kMoveRealign, kMoveCloser, kMoveFarther, kMoveTiltUp, kMoveTiltDown };
+
+static __forceinline bool IsKeyHeld(const cLocalInputState& state, unsigned int key) { return ((state.mKeys[key >> 5] >> (key & 31)) & 1) != 0; }
+static __forceinline float EaseTowards(float from, float to, float dt)
+{
+    return (to - from) * (1.0f - (float)exp(dt / g_15827ec * -0.30103f)) + from;
+}
+
+// One frame of the camera: the move it makes on its own, the zoom limits, the state of the input, then the control mode's
+// own update.
+// @ 0x00d2a980
+void cCreatureCamera::SetTransform(float dt)
+{
+    if (mb315)
+        mLftMouseDownDuration += dt;
+    else
+        mLftMouseDownDuration = 0.0f;
+
+    switch (mI1E8) {
+    case kMoveTurnLeft:
+        mF174 = mF174 - g_158280c * dt;
+        g_169de85 = true;
+        break;
+    case kMoveTurnRight:
+        mF174 = mF174 + g_158280c * dt;
+        g_169de85 = true;
+        break;
+    case kMoveCloser:
+        mF17C = (1.0f - dt) * mF17C;
+        break;
+    case kMoveFarther:
+        mF17C = (dt + 1.0f) * mF17C;
+        break;
+    case kMoveTiltUp:
+        g_169de85 = true;
+        mF178 = SseClamp(EaseTowards(mF178, mPitchLimits.y, dt), mPitchLimits.x, mPitchLimits.y);
+        break;
+    case kMoveTiltDown:
+        g_169de85 = true;
+        mF178 = SseClamp(EaseTowards(mF178, mPitchLimits.x, dt), mPitchLimits.x, mPitchLimits.y);
+        break;
+    case kMoveRealign: {
+        bool done = true;
+        static float sTurnSpeed = g_158280c;
+        const float heading = mF174;
+        const float turn = SseClamp(FUN_005b4f20(-heading), -(sTurnSpeed * dt), sTurnSpeed * dt);
+        if (fabsf(turn) > kEpsilon) {
+            done = false;
+            mF174 = turn + heading;
+        } else {
+            mF174 = 0.0f;
+        }
+        const float pitch = mF178;
+        const float target = ((tCamCtrl*)this)->RefinePitch(FollowDistance(Subtract(mV114, mV48)));
+        const float tilt = SseClamp(target - pitch, -(fabsf(mPitchLimits.x) * dt), mPitchLimits.y * dt);
+        if (fabsf(tilt) > kEpsilon) {
+            mF178 = tilt + pitch;
+            done = false;
+        } else {
+            mF178 = target;
+        }
+        mReferenceHeading = mVb8;
+        if (done)
+            mI1E8 = 0;
+        break;
+    }
+    }
+
+    if (IsKeyHeld(mLocalInputState, 0x12) && IsKeyHeld(mLocalInputState, 0x11))
+        mF17C = SseClamp(mF17C, mInitialDistance, 1500.0f);
+    else
+        mF17C = SseClamp(mF17C, mMinCameraPhi, mMaxCameraPhi);
+
+    mb105 = mb104 != mCameraReverse;
+    mb104 = mCameraReverse;
+
+    cGameInputManager* input = (cGameInputManager*)SP::GameInputManager();
+    if (input != 0) {
+        if (mbLockOutPlayerDeltas) {
+            if (input->vf18(1) || input->vf18(2)) {
+                if (!mb315) {
+                    mbB4 = false;
+                    mbLockOutPlayerDeltas = false;
+                }
+            }
+            mbAllowRealignment = true;
+        }
+        mbRealignAvatar = true;
+        mbB4 = true;
+        if (mb314)
+            g_169de85 = true;
+    }
+
+    switch ((int)mI1EC) {
+    case 0:
+    case 1:
+        UpdateCamera_StandardControl(dt);
+        break;
+    case 2:
+        ((cFreeCamera*)this)->Update(dt);
+        break;
+    }
+}
+
+extern "C" cSPVector3 RotateTowards_00b0fd00(const cSPVector3& from, const cSPVector3& to, float t) throw(...);  // 0x00b0fd00
+
+// Unit vector from the components read once each; the epsilon keeps a zero vector from dividing by zero.
+static __forceinline cSPVector3 NormalizedCopy(const Vector3& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    float sum = x * x;
+    sum += y * y;
+    sum += z * z;
+    const float s = 1.0f / sqrtf(sum + 1e-8f);
+    cSPVector3 n;
+    n.x = x * s;
+    n.y = y * s;
+    n.z = z * s;
+    return n;
+}
+static __forceinline cSPVector3 Unit(const cSPVector3& v)
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y + 1e-8f);
+    cSPVector3 n;
+    n.x = s * v.x;
+    n.y = v.y * s;
+    n.z = v.z * s;
+    return n;
+}
+
+// @ 0x00d2a630
+// The standard camera's frame: keeps the reference heading level, applies the player's requests and places the eye.
+void cCreatureCamera::UpdateCamera_StandardControl(float dt)
+{
+    mDt = dt;
+    ((cCamView*)this)->ReadAvatar();
+    ManageAutoCameraMovement(dt);
+    FUN_00d24550();
+    ((tCamCtrl*)this)->FUN_00d209b0();
+
+    if (mI1EC == 0) {
+        mReferenceHeading = Unit(LevelPart(mReferenceHeading, NormalizedCopy(mV114)));
+    } else if (mI1EC == 1) {
+        cSPVector3 r = RotateTowards_00b0fd00(static_cast<const cSPVector3&>(mReferenceHeading), static_cast<const cSPVector3&>(mVb8), SseClamp(Smaller(1.0f, g_15827b0 * dt), 0.0f, 1.0f));
+        const float s = 1.0f / sqrtf(r.x * r.x + r.z * r.z + r.y * r.y + 1e-8f);
+        _ReadWriteBarrier();
+        r.x = s * r.x;
+        r.y = r.y * s;
+        r.z = r.z * s;
+        mReferenceHeading = r;
+    }
+
+    ((cCamView*)this)->FUN_00d26790();
+    if (SP::NounManager()->GetAvatar())
+        ((tCamCtrl*)this)->EnsureAvatarVisibility();
+    ((SP::cCreatureCamera_s00d2_5ac0*)this)->AvoidTerrainOcclusion();
+    ((SP::cCreatureCamera_s00d2_7a70*)this)->ApplyPlayerDeltas(true);
+
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+        ((cCreatureCamera_s00d2_8900*)this)->UpdateDesiredLookAt();
+    else if (SP::GetCurrentGameMode() == 0x1654c10)
+        UpdateOccluderFade();
+    else
+        mb164 = false;
+
+    mV48 = mV13C;
+    mV54 = mV148;
+    ((tCamCtrl*)this)->FUN_00d20c70();
+    ((cCreatureCamera_s00d2_2f30*)this)->FUN_00d22f30();
+    ((cCamView*)this)->AimTowardsTarget(false);
+    mQ60 = mQ154;
+    mOscillationTime += mDt;
+    ((cCreatureCamera_s00d2_2f30*)this)->FUN_00d23840();
 }
 
 // Data defined here (retail .data / .bss); initial values are retail's.

@@ -571,25 +571,26 @@ def _landed_lines(text):
 
 def landed_symbol_name(va):
     """The decorated name some symbols/slices/s*.txt records for va (only names that are decorated: '?...');
-    the first file in sorted order wins."""
+    the first file in sorted order wins.  Results are stored only once complete: threads may share this (#1974)."""
     global _landed_syms
     paths = lambda: sorted(glob.glob(os.path.join(ROOT, "symbols", "slices", "s*.txt")))
     if _landed_syms is None and (not _landed_one or va in _landed_one):
         if va not in _landed_one:
-            _landed_one[va], key = None, "%x" % va
+            found, key = None, "%x" % va
             for path in paths():
                 text = open(path, encoding="utf-8", errors="replace").read()
                 if key in text.lower():
-                    hit = next((n for v, n in _landed_lines(text) if v == va), None)
-                    if hit:
-                        _landed_one[va] = hit
+                    found = next((n for v, n in _landed_lines(text) if v == va), None)
+                    if found:
                         break
+            _landed_one[va] = found
         return _landed_one[va]
     if _landed_syms is None:
-        _landed_syms = {}
+        syms = {}
         for path in paths():
             for v, n in _landed_lines(open(path, encoding="utf-8", errors="replace").read()):
-                _landed_syms.setdefault(v, n)
+                syms.setdefault(v, n)
+        _landed_syms = syms
     return _landed_syms.get(va)
 
 
@@ -601,10 +602,11 @@ def landed_addresses(name):
     wrong for at least one of them (issue #340: s01025840.txt gave 0x01025840 the name of 0x010251e0's function)."""
     global _landed_addrs
     if _landed_addrs is None:
-        _landed_addrs = {}
+        addrs = {}
         for path in sorted(glob.glob(os.path.join(ROOT, "symbols", "slices", "s*.txt"))):
             for v, n in _landed_lines(open(path, encoding="utf-8", errors="replace").read()):
-                _landed_addrs.setdefault(n, set()).add(v)
+                addrs.setdefault(n, set()).add(v)
+        _landed_addrs = addrs
     return _landed_addrs.get(name, set())
 
 

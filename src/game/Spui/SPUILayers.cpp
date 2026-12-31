@@ -824,15 +824,10 @@ void cSPUIModelsAndEffectsRenderer::Shutdown()
     static_cast<CustomRenderer*>(this)->ReleaseAll();
 }
 
-struct CameraPodBox {
-    cSPVector3 mMin;
-    cSPVector3 mMax;
-};
-
 // @ 0x0080dfe0
 void LayeredObject::CameraLocZoom(float* outVec3, float* outZoom)
 {
-    CameraPodBox box;
+    cSPBoundingBox box;
     box.mMin = cSPVector3(3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F);
     box.mMax = cSPVector3(-3.402823466e+38F, -3.402823466e+38F, -3.402823466e+38F);
 
@@ -845,11 +840,11 @@ void LayeredObject::CameraLocZoom(float* outVec3, float* outZoom)
         RetailMWModel* obj = mModels.mpBegin[i];
         uint32_t f = obj->mFlags;
         if ((((uint8_t)(f >> 15)) & 1) && (((uint8_t)f) & 1)) {
-            CameraPodBox* pf = reinterpret_cast<CameraPodBox*>(world->GetModelBounds(obj));
+            cSPBoundingBox* pf = reinterpret_cast<cSPBoundingBox*>(world->GetModelBounds(obj));
             const cSPVector3& pos = *reinterpret_cast<const cSPVector3*>(&mModels.mpBegin[i]->mTx);
             cSPVector3 mn(pf->mMin.x, pf->mMin.y, pf->mMin.z);
             cSPVector3 mx(pf->mMax.x, pf->mMax.y, pf->mMax.z);
-            CameraPodBox b;
+            cSPBoundingBox b;
             b.mMin.x = pos.x + mn.x;
             b.mMin.y = pos.y + mn.y;
             b.mMin.z = pos.z + mn.z;
@@ -857,7 +852,8 @@ void LayeredObject::CameraLocZoom(float* outVec3, float* outZoom)
             b.mMax.y = pos.y + mx.y;
             b.mMax.z = pos.z + mx.z;
             if (box.mMin.x > box.mMax.x) {
-                box = b;
+                box.mMin = b.mMin;
+                box.mMax = b.mMax;
             } else {
                 if (b.mMin.x < box.mMin.x) box.mMin.x = b.mMin.x;
                 if (box.mMax.x < b.mMax.x) box.mMax.x = b.mMax.x;
@@ -871,7 +867,7 @@ void LayeredObject::CameraLocZoom(float* outVec3, float* outZoom)
 
     if (box.mMin.x > box.mMax.x) return;
 
-    reinterpret_cast<cSPBoundingBox*>(&box)->Transform(mModelTransform);
+    box.Transform(mModelTransform);
     float dz = 0.0f, dy = 0.0f, dx = 0.0f;
     dx = box.mMax.x - box.mMin.x;
     dy = box.mMax.y - box.mMin.y;

@@ -2395,7 +2395,7 @@ void __thiscall InfoVec::Insert(cSPUIInfoLine* pos, const cSPUIInfoLine* val)
     i32 n = (i32)((u8*)end - (u8*)begin) / 0x42c;
     u32 newCap = n ? (u32)n * 2 : 1;
     u8* mem;
-    if (newCap) mem = (u8*)operator new[](newCap * 0x42c, "EASTL", 0, 0, "vector.h", 0xd1);
+    if (newCap) mem = (u8*)operator new[](newCap * 0x42c, "UI", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     else        mem = 0;
     cSPUIInfoLine* b = begin;
     u8* p = (u8*)VecCopyCtor(b, pos, mem);

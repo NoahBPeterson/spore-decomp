@@ -953,24 +953,24 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
         sq += dz * dz;
         float dist = (float)(sqrt(sq) / (double)mComponentXform.mScale);
         for (unsigned i = 0; i < count; ++i) {
-            float* pf = (float*)&mAnimationInfo.mpBegin[i];
+            cAnimationInfo& animation = mAnimationInfo.mpBegin[i];
             float rate = mDesc->mpDescs[i].mRate;
-            float v = ((0.0f < rate) ? (rate * dist) : dt) * pf[1] + pf[0];
-            pf[0] = v;
+            float v = ((0.0f < rate) ? (rate * dist) : dt) * animation.mRate + animation.mPhase;
+            animation.mPhase = v;
             if (1.0f < v) {
                 if (mDesc->mpDescs[i].mMode == 1) {
-                    pf[0] = 1.0f;
+                    animation.mPhase = 1.0f;
                 } else if (mDesc->mpDescs[i].mMode == 2) {
-                    pf[0] = 1.0f;
+                    animation.mPhase = 1.0f;
                     ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 0);
                 } else {
-                    pf[0] = 0.0f;
+                    animation.mPhase = 0.0f;
                     EffectDesc* d2 = &mDesc->mpDescs[i];
                     float fv = (float)cConfigManagerUnnamedB90((float*)d2);
                     if (fv > 0.0f)
-                        pf[1] = 1.0f / fv;
+                        animation.mRate = 1.0f / fv;
                     else
-                        pf[1] = 0.0f;
+                        animation.mRate = 0.0f;
                 }
             }
             EffectDesc* d = &mDesc->mpDescs[i];
@@ -982,7 +982,7 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
             ((void (__thiscall*)(cIModelWorld*, cMWModel*, int, float*, float*, int))(*(void***)mGameModelWorld)[0x80 / 4])(
                 mGameModelWorld, mGameModel.mpObject, d->mId, &outA, (float*)&time, 0);
             float dtVal = *(float*)&time - outA;
-            float w = pf[0];
+            float w = animation.mPhase;
             unsigned last;
             float out;
             if (!d->mValues.CheckSingle(last, out)) {
@@ -997,7 +997,7 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
                     out = d->mValues[idx];
                 }
             }
-            float arg = pf[2] * out * dtVal;
+            float arg = animation.mScale * out * dtVal;
                 ((void (__thiscall*)(cIModelWorld*, cMWModel*, int, float, int))(*(void***)mGameModelWorld)[0x74 / 4])(
                     mGameModelWorld, mGameModel.mpObject, d->mId, arg, 0);
         }

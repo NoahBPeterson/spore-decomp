@@ -38,7 +38,7 @@ void* AllocateBlocks(uint32_t size, const char* name, int a, int b, const char* 
 void FreeArray(void* p);                                                                          // 0x00f47380
 cOrnamentDataA* CopyOrnamentRange(cOrnamentDataA* first, cOrnamentDataA* last, cOrnamentDataA* dest); // 0x00ff1290
 
-static const char* const kAllocName = "cOrnamentDataA";
+static const char* const kAllocName = "Simulator";
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 

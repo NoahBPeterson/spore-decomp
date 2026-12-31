@@ -517,7 +517,7 @@ struct cSPSpaceToolData_s0104_bcc0 {
     bool NeedsCharges();                                      // 0x0104e320
     __declspec(noinline) bool IsInContext();                                        // 0x0104cb70
     void FUN_0104cbd0(i32 delta);                              // 0x0104cbd0
-    void FUN_0104cc00(i32 amount);                             // 0x0104cc00
+    void DecrementCurrentAmmoCount(i32 amount);                             // 0x0104cc00
     u32  IsDeselectedAfterUse();                               // 0x0104cc40
     u8   FUN_0104cc90();                                       // 0x0104cc90
     u8   FUN_0104cdb0(cIface* target);                         // 0x0104cdb0
@@ -2113,7 +2113,7 @@ void SP::cSPSpaceToolData_s0104_bcc0::FUN_0104cbd0(i32 delta)
 }
 
 // @ 0x0104cc00
-void SP::cSPSpaceToolData_s0104_bcc0::FUN_0104cc00(i32 amount)
+void SP::cSPSpaceToolData_s0104_bcc0::DecrementCurrentAmmoCount(i32 amount)
 {
     if (amount == -1) amount = mField19c;
     mAmmo7c -= amount;
@@ -3823,7 +3823,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
         self->m80 = 1;
 
         if (IsFlagSet(self->m174, 5)) {
-          ((SP::cSPSpaceToolData_s0104_bcc0*)self)->FUN_0104cc00(-1);  // use up one shot's ammo
+          ((SP::cSPSpaceToolData_s0104_bcc0*)self)->DecrementCurrentAmmoCount(-1);  // use up one shot's ammo
           if (IsUsedByPlayer(self)) {
             SP::MessageServer()->MessageSend(0x635ae7e, self, 0);
             if (self->m7c <= 0) {

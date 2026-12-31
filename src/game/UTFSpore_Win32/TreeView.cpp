@@ -2295,13 +2295,15 @@ __forceinline EA::UTFWinControls::TreeNode::TreeNode()
 {
     TreeNodeRaw* root = static_cast<TreeNodeRaw*>(static_cast<void*>(this));
     *(void* volatile*)&root->mpRefCountVtbl = kRefCountBaseVtbl;
+    // Keep these stores in order across the inlined list and caption initialization.
+    volatile TreeNode& node = *this;
     mRefCount = 0;
     mpPrev = 0;
     mpNext = 0;
     root->mpVtbl = &kTreeNodeVtbl;
     root->mpRefCountVtbl = &kTreeNodeRefCountVtbl;
     mpTreeView = 0;
-    mpParent = 0;
+    node.mpParent = 0;
     eastl::intrusive_list_node* list = &mChildren.mAnchor;
     list->mpPrev = list;
     list->mpNext = list;
@@ -2309,12 +2311,13 @@ __forceinline EA::UTFWinControls::TreeNode::TreeNode()
     mTextStyle = 0;
     mNodeID = 0;
     mFlags = 2;
-    root->mpCaptionCap = gEmptyString16 + 1;
+    volatile TreeNodeRaw& caption = *root;
+    caption.mpCaptionCap = gEmptyString16 + 1;
     root->mpCaptionBegin = gEmptyString16;
     root->mpCaptionEnd = gEmptyString16;
-    mReserved44 = 0;
-    mpIcon = 0;
-    mpUserData = 0;
+    node.mReserved44 = 0;
+    node.mpIcon = 0;
+    node.mpUserData = 0;
 }
 
 static __forceinline void SetWinTreeViewVptrs(EA::UTFWinControls::WinTreeView* self)
@@ -2339,8 +2342,8 @@ __forceinline EA::UTFWinControls::IWinTreeView::IWinTreeView(WinTreeView* owner)
       mRootNode(),
       mTreeViewFlags((FillRectF(mBorders, 4.0f), FillRectF(mVisibleArea, 0.0f), 0xb)),
       mItemHeight(0),
-      mIndentWidth((mpDefaultIconDrawable.mpObject = 0, mpExpanderDrawable.mpObject = 0, 0x18)),
-      mLineWidth(2),
+      mIndentWidth((mpDefaultIconDrawable.mpObject = 0, mpExpanderDrawable.mpObject = 0,
+                    static_cast<volatile IWinTreeView&>(*this).mLineWidth = 2, 0x18)),
       mLineIndent(8),
       mIconSpacing(4),
       mExpanderW(0.0f),
@@ -2350,9 +2353,11 @@ __forceinline EA::UTFWinControls::IWinTreeView::IWinTreeView(WinTreeView* owner)
       mpLastClickedNode(0),
       mpPickNode(0),
       mPickType(0),
-      mScrollX((mScrollbars[0].mScrollbar.mpObject = 0, mScrollbars[0].mDrawable.mpObject = 0, mScrollbars[1].mScrollbar.mpObject = 0, mScrollbars[1].mDrawable.mpObject = 0, 0.0f)),
+      mScrollX((mScrollbars[0].mScrollbar.mpObject = 0,
+                static_cast<volatile IWinTreeView&>(*this).mScrollbars[0].mDrawable.mpObject = 0, 0.0f)),
       mScrollY(0.0f),
-      mVirtualWidth(0.0f),
+      mVirtualWidth((mScrollbars[1].mScrollbar.mpObject = 0,
+                     static_cast<volatile IWinTreeView&>(*this).mScrollbars[1].mDrawable.mpObject = 0, 0.0f)),
       mVirtualHeight(0.0f),
       mAutoScrollTimer1(EA::Stopwatch::kUnitsSeconds, false),
       mAutoScrollTimer2(EA::Stopwatch::kUnitsSeconds, false),

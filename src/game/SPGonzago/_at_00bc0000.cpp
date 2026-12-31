@@ -133,18 +133,12 @@ namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 struct UIntVec;
 struct Vec3f;
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
     void SetFarClip(float);  // 0x007c4bc0
     void SetBasisPtr(void*);  // 0x007c4d00
 }; }
-namespace EA {
-namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
-}; } }
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     cGameData_s00b1_81d0();      // 0x00b18660
@@ -175,7 +169,7 @@ struct cSPCreatureBase_s00c1_d640 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
     RawFixed& Assign(void const*, void const*);  // 0x00836910
 };
-extern "C" void FUN_006abeb0(void*) throw(...);  // 0x006abeb0
+extern "C" void* FUN_006abeb0(unsigned int) throw(...);  // 0x006abeb0
 namespace SP { class cGameCameraController; }
 namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
 namespace SP { class cGameViewManager; }
@@ -1986,15 +1980,14 @@ struct SimClass {
     void Destroy();                                // @ 0x00bc7080
     void ClearMap();                               // @ 0x00bc6f70
 };
-extern "C" void FUN_00926640();   // 0x00926640
 struct FixedAlloc_s00bc_6360 {
     FixedState st;
     FixedAlloc_s00bc_6360(uint32_t size, uint32_t align, uint32_t blocks, uint32_t a,
                uint32_t max, void* alloc, void* free, const char* name);  // 0x00926720
-    __forceinline void Commit() { ((void (__fastcall*)(void*))FUN_00926640)(this); }               // 0x00926640
+    __forceinline void Commit() { ((EA::Allocator::FixedAllocatorBase*)this)->~FixedAllocatorBase(); }               // 0x00926640
 };
 __forceinline void DestroyList(void* p);            // 0x00bc53f0 (body below)
-__forceinline void CommitAlloc(void* p) { ((void (__fastcall*)(void*))FUN_00926640)(p); }   // 0x00926640
+__forceinline void CommitAlloc(void* p) { ((EA::Allocator::FixedAllocatorBase*)p)->~FixedAllocatorBase(); }   // 0x00926640
 // ---- items of slice s00bc6360 end
 
 // ---- items of slice s00bc74d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -9361,7 +9354,7 @@ static inline void* Alloc_bcb730(FixedAllocatorBase* alloc)
             alloc->mFields[4] = *(uint32_t*)p;
             return p;
         }
-    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)alloc)->AddCore(0, 0));
+    } while (((EA::Allocator::FixedAllocatorBase*)alloc)->AddCore(0, 0));
     return 0;
 }
 // @ 0x00bcb730

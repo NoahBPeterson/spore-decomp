@@ -277,7 +277,7 @@ byte value_setup()
     t_symbol* s = gensym(&tmp, "value");
     spValueClass = class_new(*s, (void*)value_new, (void*)value_free, 0x34, 0, 6, 0);
     byte ok = (spValueClass != 0) & 1;
-    s = gensym(&tmp, "float");
+    s = gensym(&tmp, "v");
     ok = ok & class_addcreator((void*)value_new, *s, 6, 0);
     ok = ok & class_addbang(spValueClass, (void*)value_bang);
     ok = ok & class_doaddfloat(spValueClass, (void*)value_float);

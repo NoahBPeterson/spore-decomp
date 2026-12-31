@@ -10,6 +10,7 @@ namespace Allocator {
 
 // dev size 0x20 -> retail size 0x20 (all 8 members exact-backed)
 // evidence: view s00926410 is the evidence: 8 of 8 shared members agree with the re-laid offsets, 3 byte-exact users, shifts [0], declared size 0x20
+// evidence: override applied: The core functions have real types: AddCore and Shutdown call them, and Init (0x009266b0) and the constructor (0x00926720) store parameters of those types.
 #pragma pack(push, 8)
 class FixedAllocatorBase {
  public:
@@ -34,13 +35,16 @@ class FixedAllocatorBase {
   };
   typedef char sizeof_check_EA_Allocator_FixedAllocatorBase_CoreBlock[(sizeof(CoreBlock) == 0xc) ? 1 : -1];
 
+  bool SplitCore(EA::Allocator::FixedAllocatorBase::CoreBlock *);        // 0x009265f0
   bool AddCore(void *, unsigned int);                                    // 0x00926650
   bool Init(unsigned int, unsigned int, unsigned int, void *, unsigned int, void * (__cdecl *)(unsigned int, void *), void (__cdecl *)(void *, void *), void *); // 0x009266b0
   FixedAllocatorBase(unsigned int, unsigned int, unsigned int, void *, unsigned int, void * (__cdecl *)(unsigned int, void *), void (__cdecl *)(void *, void *), void *); // 0x00926720
-  void * Malloc();                                                       // dev only
+  void * Malloc();                                                       // 0x004fde40
   void Free(void *);                                                     // dev only
-  bool Shutdown();                                                       // dev only
-  ~FixedAllocatorBase();                                                 // dev only
+  bool Shutdown();                                                       // 0x009265b0
+  ~FixedAllocatorBase();                                                 // 0x00926640
+  typedef void * (__cdecl *CoreAllocationFunction)(unsigned int, void *); // callback type
+  typedef void (__cdecl *CoreFreeFunction)(void *, void *);              // callback type
 
  public:  // data (retail offsets)
   unsigned int mnObjectSize;                                   // 0x000 exact:s00926410
@@ -48,8 +52,8 @@ class FixedAllocatorBase {
   unsigned int mnCountPerCoreBlock;                            // 0x008 exact:s00926410
   EA::Allocator::FixedAllocatorBase::CoreBlock* mpHeadCoreBlock; // 0x00c exact:s00926410
   EA::Allocator::FixedAllocatorBase::Chunk* mpHeadChunk;       // 0x010 exact:s00926410
-  void (*mpCoreAllocationFunction)();                          // 0x014 exact:s00926410
-  void (*mpCoreFreeFunction)();                                // 0x018 exact:s00926410
+  CoreAllocationFunction mpCoreAllocationFunction;             // 0x014 exact:s00926410
+  CoreFreeFunction mpCoreFreeFunction;                         // 0x018 exact:s00926410
   void* mpCoreFunctionContext;                                 // 0x01c exact:s00926410
 };
 #pragma pack(pop)

@@ -129,7 +129,11 @@ static __forceinline void BlendNodesGeneric(Pose* dst, Pose* src, Pose* b, unsig
 }
 extern void* __cdecl ControllerCreateSimple(void** handle, unsigned size, unsigned desc, unsigned hasData); // 0x011fe0d0
 extern void __cdecl SetIdentityNodes(void* dst, ControllerFormat* fmt, unsigned count, int stride); // 0x0075a980
-extern void __cdecl QuaternionFromMatrix33(float* outQuat, const float* m4x4, const float* threshold); // 0x0075ad80
+struct SimdQuaternion {
+    __m128 v;
+    explicit SimdQuaternion(const __m128& q) : v(q) {}
+};
+extern SimdQuaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* threshold); // 0x0075ad80
 extern void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags); // 0x0075b830
 
 struct SizeAlign_0075b190 {
@@ -224,17 +228,6 @@ public:
 cMultiBlender* __cdecl cMultiBlender_RebuildWrapper(void** slot, int numFrames, ControllerFormat flags, int maxAnims, int usePoseKeys, int* ops, int allocArg); // 0x0075c9d0
 
 } // namespace SP
-
-static inline float HkSqrt(float v) {
-    const __m128 vv   = _mm_set1_ps(v);
-    const __m128 one  = _mm_set1_ps(1.0f);
-    const __m128 half = _mm_set1_ps(0.5f);
-    __m128 e = _mm_rsqrt_ps(vv);
-    e = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(_mm_mul_ps(e, e), vv)), _mm_mul_ps(e, half)), e);
-    e = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(_mm_mul_ps(e, e), vv)), _mm_mul_ps(e, half)), e);
-    __m128 r = _mm_andnot_ps(_mm_cmpeq_ps(vv, _mm_setzero_ps()), _mm_mul_ps(e, vv));
-    return _mm_cvtss_f32(r);
-}
 
 #define SPLAT(v, i) _mm_shuffle_ps((v), (v), _MM_SHUFFLE(i, i, i, i))
 
@@ -532,48 +525,78 @@ void cMultiBlender::RecalcWeights() {
 
 } // namespace SP
 
+static __forceinline __m128 One() { return _mm_set1_ps(1.0f); }
+// Both are the 0.5f at 0x01471064; two names keep cl from loading it once for the last two branches.
+static const float kHalf = 0.5f, kHalfAgain = 0.5f;
+static __forceinline __m128 VecSplat(const float& f) {
+    return _mm_load1_ps(&f);
+}
+static __forceinline float VecElement(const __m128& v, int i) {
+    __declspec(align(16)) float f[4];
+    _mm_store_ps(f, v);
+    return f[i];
+}
+static __forceinline bool VecGreater(const __m128& a, const __m128& b) {
+    return VecElement(a, 0) > VecElement(b, 0);
+}
+// Square root by a reciprocal estimate and two Newton steps; zero stays zero.
+static __forceinline __m128 VecSqrt(__m128 v, const float& oneHalf) {
+    __m128 one = One();
+    __m128 e = _mm_rsqrt_ps(v);
+    __m128 half = _mm_load1_ps(&oneHalf);
+    e = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(_mm_mul_ps(e, e), v)), _mm_mul_ps(half, e)), e);
+    __m128 isZero = _mm_cmpeq_ps(v, _mm_setzero_ps());
+    e = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(_mm_mul_ps(e, e), v)), _mm_mul_ps(half, e)), e);
+    return _mm_andnot_ps(isZero, _mm_mul_ps(e, v));
+}
+static __forceinline __m128 VecCombine(const __m128& x, const __m128& y, const __m128& z, const __m128& w) {
+    return _mm_shuffle_ps(_mm_shuffle_ps(x, y, 0x10), _mm_shuffle_ps(z, w, 0x32), 0x88);
+}
+static __forceinline __m128 Entry(const __m128* rows, int row, int column) { return VecSplat(rows[row].m128_f32[column]); }
+
 // @ 0x0075ad80
-void __cdecl QuaternionFromMatrix33(float* out, const float* m, const float* threshold) {
-    float trace = (m[5] + m[0]) + m[10];
-    float v, r, inv;
-    float x, y, z, w;
-    if (trace > *threshold) {
-        v = trace + 1.0f;
-        r = HkSqrt(v);
-        inv = 0.5f / r;
-        x = (m[6] - m[9]) * inv;
-        y = (m[8] - m[2]) * inv;
-        z = (m[1] - m[4]) * inv;
-        w = 0.5f * r;
-    } else if (m[0] > m[5] && m[0] > m[10]) {
-        v = (m[0] - (m[5] + m[10])) + 1.0f;
-        r = HkSqrt(v);
-        inv = 0.5f / r;
-        x = 0.5f * r;
-        y = (m[1] + m[4]) * inv;
-        z = (m[2] + m[8]) * inv;
-        w = (m[6] - m[9]) * inv;
-    } else if (m[5] > m[10]) {
-        v = (m[5] - (m[10] + m[0])) + 1.0f;
-        r = HkSqrt(v);
-        inv = 0.5f / r;
-        x = (m[1] + m[4]) * inv;
-        y = 0.5f * r;
-        z = (m[6] + m[9]) * inv;
-        w = (m[8] - m[2]) * inv;
-    } else {
-        v = (m[10] - (m[5] + m[0])) + 1.0f;
-        r = HkSqrt(v);
-        inv = 0.5f / r;
-        x = (m[2] + m[8]) * inv;
-        y = (m[9] + m[6]) * inv;
-        z = 0.5f * r;
-        w = (m[1] - m[4]) * inv;
+// The rotation of a 3x3 matrix (three rows, each with a fourth value that is not read) as a quaternion.  Uses the trace
+// when it is above the threshold, else the largest diagonal element.
+SimdQuaternion __cdecl QuaternionFromMatrix33(const __m128* rows, const __m128* threshold) {
+    __m128 m00 = Entry(rows, 0, 0);
+    __m128 trace = _mm_add_ps(_mm_add_ps(m00, Entry(rows, 1, 1)), Entry(rows, 2, 2));
+    if (VecGreater(trace, *threshold)) {
+        __m128 r = VecSqrt(_mm_add_ps(One(), trace), kHalf);
+        __m128 inv = _mm_div_ps(_mm_load1_ps(&kHalf), r);
+        __m128 x = _mm_mul_ps(_mm_sub_ps(Entry(rows, 1, 2), Entry(rows, 2, 1)), inv);
+        __m128 y = _mm_mul_ps(_mm_sub_ps(Entry(rows, 2, 0), Entry(rows, 0, 2)), inv);
+        __m128 z = _mm_mul_ps(_mm_sub_ps(Entry(rows, 0, 1), Entry(rows, 1, 0)), inv);
+        __m128 w = _mm_mul_ps(_mm_load1_ps(&kHalf), r);
+        return SimdQuaternion(VecCombine(x, y, z, w));
     }
-    out[0] = x;
-    out[1] = y;
-    out[2] = z;
-    out[3] = w;
+    _ReadWriteBarrier();        // the original reads the matrix again from here on
+    if (VecElement(rows[0], 0) > VecElement(rows[1], 1) && VecElement(rows[0], 0) > VecElement(rows[2], 2)) {
+        __m128 r = VecSqrt(_mm_add_ps(_mm_sub_ps(m00, _mm_add_ps(Entry(rows, 1, 1), Entry(rows, 2, 2))), One()), kHalf);
+        __m128 inv = _mm_div_ps(_mm_load1_ps(&kHalf), r);
+        __m128 x = _mm_mul_ps(_mm_load1_ps(&kHalf), r);
+        __m128 y = _mm_mul_ps(_mm_add_ps(Entry(rows, 0, 1), Entry(rows, 1, 0)), inv);
+        __m128 z = _mm_mul_ps(_mm_add_ps(Entry(rows, 0, 2), Entry(rows, 2, 0)), inv);
+        __m128 w = _mm_mul_ps(_mm_sub_ps(Entry(rows, 1, 2), Entry(rows, 2, 1)), inv);
+        return SimdQuaternion(VecCombine(x, y, z, w));
+    }
+    _ReadWriteBarrier();
+    if (VecElement(rows[1], 1) > VecElement(rows[2], 2)) {
+        __m128 r = VecSqrt(_mm_add_ps(_mm_sub_ps(Entry(rows, 1, 1), _mm_add_ps(Entry(rows, 2, 2), m00)), One()), kHalfAgain);
+        __m128 inv = _mm_div_ps(_mm_load1_ps(&kHalfAgain), r);
+        __m128 x = _mm_mul_ps(_mm_add_ps(Entry(rows, 0, 1), Entry(rows, 1, 0)), inv);
+        __m128 y = _mm_mul_ps(_mm_load1_ps(&kHalfAgain), r);
+        __m128 z = _mm_mul_ps(_mm_add_ps(Entry(rows, 2, 1), Entry(rows, 1, 2)), inv);
+        __m128 w = _mm_mul_ps(_mm_sub_ps(Entry(rows, 2, 0), Entry(rows, 0, 2)), inv);
+        return SimdQuaternion(VecCombine(x, y, z, w));
+    } else {
+        __m128 r = VecSqrt(_mm_add_ps(_mm_sub_ps(Entry(rows, 2, 2), _mm_add_ps(Entry(rows, 1, 1), m00)), One()), kHalf);
+        __m128 inv = _mm_div_ps(_mm_load1_ps(&kHalf), r);
+        __m128 x = _mm_mul_ps(_mm_add_ps(Entry(rows, 0, 2), Entry(rows, 2, 0)), inv);
+        __m128 y = _mm_mul_ps(_mm_add_ps(Entry(rows, 2, 1), Entry(rows, 1, 2)), inv);
+        __m128 z = _mm_mul_ps(_mm_load1_ps(&kHalf), r);
+        __m128 w = _mm_mul_ps(_mm_sub_ps(Entry(rows, 0, 1), Entry(rows, 1, 0)), inv);
+        return SimdQuaternion(VecCombine(x, y, z, w));
+    }
 }
 
 namespace SP {
@@ -945,8 +968,8 @@ void cMultiBlender::RebuildBlend(int poseData, int* ops) {
             L[8 + c]  = (s2 * cur[c] + s6 * cur[4 + c]) + s10 * cur[8 + c];
             L[12 + c] = ((n0 * cur[c] + n1 * cur[4 + c]) + n2 * cur[8 + c]) + 1.0f * cur[12 + c];
         }
-        __declspec(align(16)) float q[4];
-        QuaternionFromMatrix33(q, L, zero4);
+        const SimdQuaternion rotation = QuaternionFromMatrix33((const __m128*)L, (const __m128*)zero4);
+        const float* const q = rotation.v.m128_f32;
 
         float* dst = (float*)(m_maxNodeSize * i + mPoseKeys);
         dst[0] = q[0]; dst[1] = q[1]; dst[2] = q[2]; dst[3] = q[3];

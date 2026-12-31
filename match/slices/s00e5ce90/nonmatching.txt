@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e5ce90  752  creature/box pickup builder: complete; equivalence WEAK (99 valid, 0 mismatches, 47.1% coverage); retail passes the model manager in esi to sMyCreateModel (0xe4f000) and the effect object in edi to FUN_00e4efb0, a register convention C++ cannot express, so both wrappers are inlined with the same vtable calls flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

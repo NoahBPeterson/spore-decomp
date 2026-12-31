@@ -6856,7 +6856,7 @@ void SP::cModelWorld::UpdateFromPropList(SP::cPropertyList* propList, SP::cMWMod
     }
     if (pl->Get(0xfba613, &prop)) {
         const Vector3* d = ValVec3(prop);
-        const V3 e(Scaled(*d, 0.017453292f));
+        const V3 e(Scaled(*d, 0.01745329f));
         RwMat33 rot(Matrix33FromEulerXYZ(e));
         t->mFlags |= 2;
         t->mCount++;

@@ -9,7 +9,7 @@
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?FUN_010362e0@@YAXXZ  010362e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?FUN_010363a0@cSPSpaceGfx@@QAEXXZ  010363a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?FUN_010364b0@cSPSpaceGfx@@QAEXXZ  010364b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceGfx.cpp  ?FUN_01036590@cSPSpaceGfx@@QAEXPAX@Z  01036590  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGfx.cpp  ?PlanetGfxActivate@cSPSpaceGfx@@QAEXPAX@Z  01036590  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?SetEffectEnabled@cSPSpaceGfx@@QAEXD@Z  01036830  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?SetEffectTransform@cSPSpaceGfx@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  01036d30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?DoNukeSubtree@ColonyMap@@QAEXPAURBNode@@@Z  01036fc0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -24,3 +24,4 @@
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?sCalcTiltAlpha@SP@@YAMXZ  01036610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ??0cSPSpaceGfx_s0103_77f0@@QAE@XZ  010378f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?UpdateSpaceColor@cSPSpaceGfx@@QAEXUcSPVector3@@@Z  01036940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGfx.cpp  ?DrawLayer@cSpaceRenderLayer_s01035000@@UAEXHHPAPAUcViewer_s01035000@@PAURenderStatistics_s01035000@@@Z  01035000  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

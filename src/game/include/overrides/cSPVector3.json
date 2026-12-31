@@ -8,8 +8,8 @@
       },
       {
         "decl": "cSPVector3()",
-        "replace": "cSPVector3() {}",
-        "evidence": "retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing"
+        "replace": "cSPVector3() {}\n#ifdef RW_MATH_MEMBER_OPERATORS\n  cSPVector3 operator-(cSPVector3 const & b) const { return cSPVector3(x - b.x, y - b.y, z - b.z); }\n  cSPVector3 operator+(cSPVector3 const & b) const { return cSPVector3(x + b.x, y + b.y, z + b.z); }\n  cSPVector3 operator*(float s) const { return cSPVector3(x * s, y * s, z * s); }\n  float SquaredLength() const { return x * x + y * y + z * z; }\n  void Set(cSPVector3 const & v) { x = v.x; y = v.y; z = v.z; }\n#endif",
+        "evidence": "retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing. The opt-in RW_MATH_MEMBER_OPERATORS members keep the order of 0x00ae0e30 (cCinematicManager::HandleMessage): retail adds the squared distance as (x*x+z*z)+y*y from a member SquaredLength on a member operator- result"
       },
       {
         "decl": "cSPVector3(rw::math::fpu::Vector3Template<float, 0> const &)",

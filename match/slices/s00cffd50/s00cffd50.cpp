@@ -449,11 +449,11 @@ float FUN_00d00d00(void* a, void* b)
     case 1:
         return 30.0f;
     case 3:
-        return 50.0f;
+        return 8e+01f;
     case 4:
-        return 80.0f;
+        return 1e+02f;
     default:
-        return 100.0f;
+        return 5e+01f;
     }
 }
 

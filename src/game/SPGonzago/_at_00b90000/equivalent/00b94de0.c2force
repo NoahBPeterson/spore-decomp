@@ -1,3 +1,0 @@
-# 0x00b94de0: c2's choices that make cl 15.00 build retail's bytes from _at_00b90000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?funcDE0@CA@@QAEXABUcSPTransform@@AAU2@1@Z 2 59 < 53 < 54 < 55 < 56 < 57 < 60 < 61 < 52 < 63 < 62 < 58 < 64

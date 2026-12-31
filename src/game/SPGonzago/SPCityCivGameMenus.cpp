@@ -125,7 +125,7 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
 unsigned int ColorRGBToU32(float const *);
 namespace SP { class cGameNounManager; }
 namespace SP { SP::cGameNounManager * NounManager(); }
-struct Sim { bool FUN_00bd7fc0(int); };
+struct Sim { bool ReadyToBuy(int); };
 
 struct il2c_vc0_s00ce8160 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -175,8 +175,8 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
     }
     int t1074 = (int)((cCity_s00bd_a190*)t1048)->HasTradePartnerCiv((int)t1042);
     do {
-        if (!((unsigned char)t1074 == (unsigned char)0 || *(int*)((char*)t1048 + 1884) != t1042) || (t1077 = t1048, t1078 = (int)((Sim*)t1077)->FUN_00bd7fc0((int)t1042), (unsigned char)t1078 != (unsigned char)0)) {
-            if ((unsigned char)((int)((Sim*)t1048)->FUN_00bd7fc0((int)t1042)) != (unsigned char)0) {
+        if (!((unsigned char)t1074 == (unsigned char)0 || *(int*)((char*)t1048 + 1884) != t1042) || (t1077 = t1048, t1078 = (int)((Sim*)t1077)->ReadyToBuy((int)t1042), (unsigned char)t1078 != (unsigned char)0)) {
+            if ((unsigned char)((int)((Sim*)t1048)->ReadyToBuy((int)t1042)) != (unsigned char)0) {
                 int t1085 = (int)&v_l40;
                 ((void (__thiscall*)(void*, unsigned int, unsigned int, unsigned int))&FUN_00b7d2e0)((void*)*(int*)((char*)t1005 + 92), (unsigned int)((int)((SP::cString*)t1085)->c_str()), 58627515, 0);
                 break;

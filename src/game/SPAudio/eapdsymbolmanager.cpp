@@ -520,6 +520,16 @@ HashRange EapdHashTable::equal_range(const uint32& key)
     return HashRange(end(), end());
 }
 
+static inline void SetSource(nSPCreatureAnim::creature_effect& e, const float* from, int rot, int scale)
+{
+    checkerlib::vector_3& offset = e.source_pos_random_offset;
+    offset.x = from[0];
+    offset.y = from[1];
+    offset.z = from[2];
+    e.rot_relation = static_cast<nSPCreatureAnim::creature_effect::rot_relation_t>(rot);
+    e.scale_relation = static_cast<nSPCreatureAnim::creature_effect::scale_relation_t>(scale);
+}
+
 // @ 0x009a6e60
 void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_data* owner,
                              nSPCreatureAnim::creature_instance_data* posCreature,
@@ -559,11 +569,7 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
         ev->source_pos_bidx = posBodyIdx;
         ev->source_rot_bidx = rotBodyIdx;
         ev->source_scale_bidx = scaleBodyIdx;
-        ev->source_pos_random_offset.x = posRandomOffset[0];
-        ev->source_pos_random_offset.y = posRandomOffset[1];
-        ev->source_pos_random_offset.z = posRandomOffset[2];
-        ev->rot_relation = static_cast<nSPCreatureAnim::creature_effect::rot_relation_t>(rotRelation);
-        ev->scale_relation = static_cast<nSPCreatureAnim::creature_effect::scale_relation_t>(scaleRelation);
+        SetSource(*ev, posRandomOffset, rotRelation, scaleRelation);
         ev->EventDestinationFlags = 0;
         _ReadWriteBarrier();
         nSPCreatureAnim::creature_instance_data* oldDest = ev->destination_creature.mpObject;
@@ -712,11 +718,7 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
                 ev->source_pos_bidx = posBodyIdx;
                 ev->source_rot_bidx = rotBodyIdx;
                 ev->source_scale_bidx = scaleBodyIdx;
-                ev->source_pos_random_offset.x = posRandomOffset[0];
-                ev->source_pos_random_offset.y = posRandomOffset[1];
-                ev->source_pos_random_offset.z = posRandomOffset[2];
-                ev->rot_relation = static_cast<nSPCreatureAnim::creature_effect::rot_relation_t>(rotRelation);
-                ev->scale_relation = static_cast<nSPCreatureAnim::creature_effect::scale_relation_t>(scaleRelation);
+                SetSource(*ev, posRandomOffset, rotRelation, scaleRelation);
                 if (destCount != 0) {
                     AudioSetEvent9(effect, destPos);
                     AudioSetEvent10(effect, 1.0f);

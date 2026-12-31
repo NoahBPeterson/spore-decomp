@@ -65,10 +65,10 @@ using SP::cSolarSystem;
 using SP::cCivilization;
 struct cTribeList;
 namespace SP { class cIObjectDatabaseOStream; }
-struct cPlanet_s00c8_30f0 { void FUN_00c70bc0(int); int GetTechLevel(); struct cPlanet_s00c8_30f0* FUN_00c71430(int, char); };  // defined in SPGonzago/SPPlanet.cpp
+struct cPlanet_s00c8_30f0 { void SetNumDefenderUFOs(int); int GetTechLevel(); struct cPlanet_s00c8_30f0* PlanetFlagSet(int, char); };  // defined in SPGonzago/SPPlanet.cpp
 namespace SP { struct cSpaceshipUFO { float IncrementEnergy(float); }; }  // defined in SPGonzago/SPGameDataUFO.cpp
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
-    __forceinline void FUN_00c70bc0(int v) { ((cPlanet_s00c8_30f0*)this)->FUN_00c70bc0(v); }  // 0x00c70bc0
+    __forceinline void SetNumDefenderUFOs(int v) { ((cPlanet_s00c8_30f0*)this)->SetNumDefenderUFOs(v); }  // 0x00c70bc0
     __forceinline int FUN_00c70e00() { return ((cPlanet_s00c8_30f0*)this)->GetTechLevel(); }  // 0x00c70e00
 };
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
@@ -358,7 +358,7 @@ struct cSpaceInventory;
 void __fastcall FUN_00ff3e80(cSpaceInventory* ecx_this);
 struct cSpaceInventory_s00c8_7be0 { cSpaceInventory_s00c8_7be0* ctor(); };
 extern "C" void __cdecl FUN_00ff5b50() throw(...);
-class cSPSimPlanetHighLOD_s00ff_5d20 { public: void ShowUFOForTransition(); void FUN_00ff6190(); void FUN_00ff6200(); void FUN_00ff6290(); };
+class cSPSimPlanetHighLOD_s00ff_5d20 { public: void ShowUFOForTransition(); void EndCVG2SPG(); void RevealUFOForUFOCelebration(); void FUN_00ff6290(); };
 void FUN_00ff9390();
 namespace SP { class cSPSimPlanetHighLOD_s00ff_a2c0 { public: void FUN_00ffa2c0(); }; }
 class cSPSimPlanetHighLOD { public: void Init(); };
@@ -385,7 +385,7 @@ namespace SP {
 }
 void FUN_01021740(int* param);
 extern "C" void* SP_CreateUFOForSolarOrGalaxy(int arg1, int arg2) throw(...);
-class cSPSpaceGfx { public: void FUN_01036590(void* arg); void FUN_010367e0(char v); void SetEffectEnabled(char enable); void AllianceGraphCreate(); };
+class cSPSpaceGfx { public: void PlanetGfxActivate(void* arg); void FUN_010367e0(char v); void SetEffectEnabled(char enable); void AllianceGraphCreate(); };
 unsigned int __cdecl FUN_01041c50(int a, void* obj, int flag);
 struct MinimapSource;
 int __cdecl FUN_01041d30(MinimapSource* src);
@@ -552,7 +552,7 @@ struct cPlanet {
     char  _pad00[0x13c];
     void* mpCiv13c;                            // +0x13c
     __forceinline int FUN_00c70e00() { return ((cPlanet_s00c8_30f0*)this)->GetTechLevel(); }                      // 0x00c70e00
-    __forceinline void FUN_00c70bc0(int a) { ((cPlanet_s00c8_30f0*)this)->FUN_00c70bc0(a); }                 // 0x00c70bc0
+    __forceinline void SetNumDefenderUFOs(int a) { ((cPlanet_s00c8_30f0*)this)->SetNumDefenderUFOs(a); }                 // 0x00c70bc0
     __forceinline char FUN_00c70c00() { return ((cPlanet_s00c7_0c00*)this)->FUN_00c70c00(); }                      // 0x00c70c00
     __forceinline void PlanetSimActivate() { ((::CPlanet*)this)->FUN_00c71e70(); }   // 0x00c71e70
     void* FUN_00c71e30();                      // 0x00c71e30
@@ -579,7 +579,7 @@ struct cSPCameraControllerSolarSystem {
     float mfD0;                                // +0xd0
     bool  mbD4;                                // +0xd4
     void  FUN_01017170(float v);               // 0x01017170
-    void  FUN_010171b0(float v);               // 0x010171b0
+    void  PitchRotation(float v);               // 0x010171b0
     float FUN_010175b0(int ctx, float v);      // 0x010175b0
 };
 struct H00b3d360 { __forceinline void FUN_00b7dec0() { ((Gm_s00b7daf0*)this)->FUN_00b7dec0(); } };                // 0x00b7dec0
@@ -2752,7 +2752,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     (((H00b3d2a0* (__stdcall*)(void*, int))&SP::StarManager)(planet, 0))->FUN_00bb5990(); // 0x00b3d2a0 / 0x00bb5990
 
     if (((cPlanet_s00c8_30f0*)planet)->GetTechLevel() < 4)                          // 0x00c70e00
-        ((cPlanet_s00c8_30f0*)planet)->FUN_00c70bc0(0);                             // 0x00c70bc0
+        ((cPlanet_s00c8_30f0*)planet)->SetNumDefenderUFOs(0);                             // 0x00c70bc0
 
     mImpostorCaptured = 0;
     mIsCapturingImpostor = 0;
@@ -2792,7 +2792,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     if (((cPlanet_s00c7_0c00*)planet)->FUN_00c70c00() == 0)                         // 0x00c70c00
         planet->PlanetSimActivate();                         // 0x00c71e70
     ((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();                                  // 0x008414c0
-    ((::cSPSpaceGfx*)sim)->FUN_01036590(planet);                               // 0x01036590
+    ((::cSPSpaceGfx*)sim)->PlanetGfxActivate(planet);                               // 0x01036590
 
     ::cCivData* civ = (::cCivData*)((::cBioElemSort*)civOwner)->SortBanners();                 // 0x00b8de30
     ::SpVectorF* p = civ->GetCities();                         // 0x005c65e0
@@ -2957,7 +2957,7 @@ void cSPSimulatorSpaceGame::ChangeCameraByOffset(float a, float b)
                     (cSPCameraControllerSolarSystem*)(*(PFNpvu*)((char*)*(void**)g + 0x0c))(g, 0x303154cd);
                 if (cam != 0) {
                     cam->FUN_01017170(mfCamOffset_3c * a);   // 0x01017170
-                    cam->FUN_010171b0(mfCamOffset_3c * b);   // 0x010171b0
+                    cam->PitchRotation(mfCamOffset_3c * b);   // 0x010171b0
                 }
             }
             break;
@@ -6750,10 +6750,13 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
     ((Raw*)FUN_00ffbe50())->Fffc230();
     ((Behavior*)SP::SpaceGfx())->FUN_01034950(0, -1);
 
-    void* const resources = SP::ResourceManager();
-    const cTypeFilter_0100a960 first(0x1c135da);
-    ((Call2_0100a960<28>*)resources)->Call(0, &first);
-    ((Call2_0100a960<28>*)resources)->Call(0, &cTypeFilter_0100a960(0xe6bce5));
+    {
+        void* const resources = SP::ResourceManager();
+        const cTypeFilter_0100a960 first(0x1c135da);
+        ((Call2_0100a960<28>*)resources)->Call(0, &first);
+        const cTypeFilter_0100a960 second(0xe6bce5);
+        ((Call2_0100a960<28>*)resources)->Call(0, &second);
+    }
 
     ((Raw*)SP::GamePathManager())->Fac4fe0();
     GetSimSingleton_0100a960()->SetSerializer();
@@ -6768,7 +6771,7 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
     FUN_00cfeac0();
     cMissionText_0100a960& texts = *(cMissionText_0100a960*)&mpFragBegin;
     texts.Erase(texts.mpBegin, texts.mpEnd);
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Notify();
+    ((void (__thiscall*)(void*))&::FUN_00addd90)(SP::TribeRelationshipManager());
 }
 
 static inline void ReadIntProperty(const SP::cPropertyList* list, uint32_t id, const EA::Variant*& property, int32_t& value)
@@ -7237,7 +7240,7 @@ struct cEmpire {
 };
 struct cPlanetRecord_s0100_b890 {
     bool HasFlag(int f);                        // 0x00C71400
-    __forceinline void SetFlag(int f, int v) { ((::cPlanet_s00c8_30f0*)this)->FUN_00c71430(f, (char)v); }                 // 0x00C71430
+    __forceinline void SetFlag(int f, int v) { ((::cPlanet_s00c8_30f0*)this)->PlanetFlagSet(f, (char)v); }                 // 0x00C71430
 };
 typedef cPlanetRecord_s0100_b890 cPlanetRecord;
 struct cTerrainSphere {
@@ -7277,8 +7280,8 @@ struct cSPToolManager {
 struct cSPSimPlanetHighLOD {
     __forceinline void OnCelebrationEffectOver() { ((::cSPSimPlanetHighLOD_s00ff_5d20*)this)->FUN_00ff6290(); }             // 0x00FF6290
     bool IsBusy();                              // 0x00FF6360
-    __forceinline void OnCVGTransition() { ((::cSPSimPlanetHighLOD_s00ff_5d20*)this)->FUN_00ff6190(); }                     // 0x00FF6190
-    __forceinline void MakeUFOVisible() { ((::cSPSimPlanetHighLOD_s00ff_5d20*)this)->FUN_00ff6200(); }                      // 0x00FF6200
+    __forceinline void OnCVGTransition() { ((::cSPSimPlanetHighLOD_s00ff_5d20*)this)->EndCVG2SPG(); }                     // 0x00FF6190
+    __forceinline void MakeUFOVisible() { ((::cSPSimPlanetHighLOD_s00ff_5d20*)this)->RevealUFOForUFOCelebration(); }                      // 0x00FF6200
     __forceinline void ShowUFOForTransition() { ((::cSPSimPlanetHighLOD_s00ff_5d20*)this)->ShowUFOForTransition(); }
 };
 struct cSPSimulatorPlayerUFO {

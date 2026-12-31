@@ -12,6 +12,7 @@
 #include "SP/Accessor.h"
 #include "SP/cPropertyList.h"
 #include "SP/PropertyHelpers.h"
+#include "SP/Audio/cPlayerCityMusicConfig.h"
 #include "eastl/vector.h"
 #include <string.h>
 namespace SP { class cPropertyList; }
@@ -51,48 +52,6 @@ public:
 };
 using SP::cPropertyList;
 
-template <typename T>
-struct SoundVector : public eastl::vector<T, eastl::sp_vector_allocator> {
-    SoundVector()
-    {
-        this->mpBegin = nullptr;
-        this->mpEnd = nullptr;
-        this->mpCapacity = nullptr;
-    }
-};
-
-class cPlayerCityMusicConfig {
-public:
-    cPlayerCityMusicConfig();
-    bool Reload(EA::ResourceMan::Key key);                      // 0x00eb14c0
-
-    uint32_t mNumAmbiences;                                     // 0x000
-    uint32_t mNumRhythms;                                       // 0x004
-    uint32_t mNumInstruments;                                   // 0x008
-    uint32_t mMaxAmbienceLayers;                                // 0x00c
-    uint32_t mMinNotes;                                         // 0x010
-    uint32_t mMaxNotes;                                         // 0x014
-    float*   mpNumNoteDistribution;                             // 0x018
-    float    mfBeatIncrement;                                   // 0x01c
-    float    mfMaxBeats;                                        // 0x020
-    uint32_t mMouseWheelIncrement;                              // 0x024
-    uint32_t mBeatUpKey;                                        // 0x028
-    uint32_t mBeatDownKey;                                      // 0x02c
-    SoundVector<int32_t> mpBeatDistSizes;                       // 0x030
-    SoundVector<float*>  mppBeatDistributions;                  // 0x044
-    uint32_t mTonic;                                            // 0x058
-    uint32_t mMinPitch;                                         // 0x05c
-    uint32_t mMaxPitch;                                         // 0x060
-    uint32_t* mpDegreeToPitch;                                  // 0x064
-    float*   mppDegreeTransitions[7];                           // 0x068
-    uint32_t* mppDegreeSuggestions[7];                          // 0x084
-    uint32_t mpStateToColor[3];                                 // 0x0a0
-    uint32_t mMaxUndos;                                         // 0x0ac
-    uint32_t mMouseWheelUndoTimeMs;                             // 0x0b0
-    EA::ResourceMan::Key* mppIcons[3];                          // 0x0b4
-    EA::AutoRefCount<cPropertyList> mpConfig;                   // 0x0c0
-    EA::AutoRefCount<cPropertyList> mpBeatConfig;               // 0x0c4
-};
 // ---- items of slice s00eb0ea0 end
 
 static __forceinline bool SameKey(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b) { return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup; }

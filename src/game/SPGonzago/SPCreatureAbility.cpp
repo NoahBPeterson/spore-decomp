@@ -46,7 +46,7 @@ struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
     char e8d0(int, int);  // 0x00c0e8d0
 };
 struct T00671ba0 {  // defined in SPEditors/MoreSmallFunctions.cpp
-    T00671ba0* FUN_00671ba0(int);  // 0x00671ba0
+    T00671ba0* FUN_00671ba0(int) throw();  // 0x00671ba0
 };
 struct VObj;
 void* FUN_00ad26d0(VObj*);  // 0x00ad26d0
@@ -85,7 +85,7 @@ struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
 }; } }
 struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
-    void* GiveOrder(void*, void*, void*);  // 0x00c275b0
+    void* GiveOrder(void*, void*, void*) throw();  // 0x00c275b0
 };
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
@@ -260,7 +260,7 @@ struct cCreatureBase {
     int   mE74;                                              // +0xe74
 
     void  FUN_00c13650();                                    // 0x00c13650
-    int   FUN_00c0c120();                                    // 0x00c0c120
+    bool  FUN_00c0c120();                                    // 0x00c0c120
     __forceinline void FUN_00c1b020(int a) { ((::cSPCreatureBase*)this)->FUN_00c1b020(a); }        // 0x00c1b020
     __forceinline int func3C20(int a) { return ((CreatureBase*)this)->func3C20(a); }               // 0x00c03c20
     __forceinline void FUN_00c03190(unsigned int a, unsigned int b, float c, int d, int e, int f, int g)   // 0x00c03190
@@ -281,6 +281,23 @@ extern char g_gameModeTribe;     // 0x01654c01
 extern char g_gameModeTribe2;    // 0x01654c02
 static const float g_kOne = 1.0f;       // 0x01485720
 extern const float g_kTen = 10.0f;       // 0x01473c70
+// A bool argument in the low byte of a stack slot, passed as the whole slot.
+union BoolArg {
+    bool     mbValue;
+    uint32_t mValue;
+};
+struct BehaviorStimulus {
+    char pad00[0xc];
+    int  mValue0c;                                           // +0x0c
+    int  mIndex;                                             // +0x10
+};
+// The EA::Variant an order takes as its argument; FUN_00671ba0 constructs it from an int.
+struct OrderArgument : T00671ba0 {
+    int            mData[4];                                 // +0x00
+    unsigned short mFlags;                                   // +0x10
+    unsigned short mTypeId;                                  // +0x12
+};
+inline bool TestFlagBit(unsigned int flags, int bit) { return (flags >> bit) & 1; }
 struct ModeState {
     char     pad00[0x6c];
     unsigned mBits6C;                          // 0x6c
@@ -577,236 +594,189 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
 {
     if (index == -1)
         return;
-
-    cCreatureVtbl* vt = *(cCreatureVtbl**)self;
-    int count = vt->fnB0(self);
-    if (index >= count)
+    if (index >= self->mpVtbl->fnB0(self))
         return;
 
-    cAbilityEntry* entry = vt->fnB4(self, index);
+    cAbilityEntry* entry = self->mpVtbl->fnB4(self, index);
     int type = entry->mType;
+    OrderArgument argument;
 
-    if (entry->mMode == 0)
+    switch (entry->mMode) {
+    case 0:
         self->mE74 = index;
-    else if (entry->mMode == 1)
+        break;
+    case 1:
         self->mE70 = index;
-
-    if (((cSubC0Vtbl*)*(void**)((char*)self + 0xc0))->fn58((char*)self + 0xc0) != 0
-        && entry->mB115 != 0) {
-        void* x = DramaManagerInstance();
-        if (((*(unsigned int*)((char*)x + 0x6c) >> 4) & 1) != 0) {
-            ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
-                ->FUN_00c03190(0, 0x10, g_147a2d8, index, 0, 0, 0);
-            return;
-        }
+        break;
     }
 
-    enum { TailNone, TailUse, TailAttack } tail = TailNone;
-    switch (type) {
-    // ---- 0x28 : interact / use ------------------------------------------
-    case 0x28: {
-        if (((Simulator_cCreatureBase*)self)->GetTargetAsCreature() == 0)
-            break;
-        ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 1, 0);
+    if (((cSubC0Vtbl*)*(void**)&self->mLoco)->fn58(&self->mLoco) != 0
+        && entry->mB115 != 0
+        && TestFlagBit(((TrainObj*)DramaManagerInstance())->mFlags6c, 4)) {
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
+            ->FUN_00c03190(0, 0x10, g_147a2d8, index, 0, 0, 0);
         return;
     }
 
-    // ---- 0x27, 0x50 : sprint toggle -------------------------------------
+    switch (type) {
+    // interact / use
+    case 0x28:
+        if (((Simulator_cCreatureBase*)self)->GetTargetAsCreature() != 0)
+            ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 1, 0);
+        break;
+
+    // sprint toggle
     case 0x27:
-    case 0x50: {
-        if (self->FUN_00c0c120() != 0) {
+    case 0x50:
+        if (self->FUN_00c0c120()) {
             self->SetSprinting(0);
             cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
-            for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
+            for (cCreatureBase **it = list->mpBegin, **end = list->mpEnd; it != end; ++it)
                 (*it)->SetSprinting(0);
         } else {
             ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 0, 1);
             self->SetSprinting(1);
             cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
-            for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
+            for (cCreatureBase **it = list->mpBegin, **end = list->mpEnd; it != end; ++it)
                 (*it)->SetSprinting(1);
         }
-        return;
-    }
+        break;
 
-    // ---- 0x0d, 0x52 : stealth toggle ------------------------------------
+    // stealth toggle
     case 0x0d:
-    case 0x52: {
-        if (((SP::cSPCreatureBase*)self)->IsStealthed() != 0) {
+    case 0x52:
+        if (((SP::cSPCreatureBase*)self)->IsStealthed()) {
             self->SetStealthed(0, 0);
             cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
-            for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
+            for (cCreatureBase **it = list->mpBegin, **end = list->mpEnd; it != end; ++it)
                 (*it)->SetStealthed(0, 0);
-            return;
+        } else if (((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 0, 1) == (unsigned int)index) {
+            self->SetStealthed(1, 0);
+            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
+            for (cCreatureBase **it = list->mpBegin, **end = list->mpEnd; it != end; ++it)
+                (*it)->SetStealthed(1, 0);
         }
-        if (((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 0, 1) != (unsigned int)index)
-            break;
-        self->SetStealthed(1, 0);
-        cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
-        for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
-            (*it)->SetStealthed(1, 0);
-        return;
-    }
+        break;
 
-    // ---- 0x10 : play visual effect --------------------------------------
-    case 0x10: {
+    // play a visual effect
+    case 0x10:
         ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x800, 0, g_147a2d8, 0, 0, 0, 0);
-        SP::cTerrainSphere* sphere =
-            ((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
-        ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fa);
-        return;
-    }
+        ((SP::cPlayer_s00c7_7380*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x52da1fa);
+        break;
 
-    // ---- 0x53 ------------------------------------------------------------
-    case 0x53: {
-        if (((self->mB58 >> 9) & 1) != 0) {
+    case 0x53:
+        if (TestFlagBit(self->mB58, 9))
             ((cSPCreatureBase_s00c1_7de0*)self)->UpdateNetDirection();
-            return;
-        }
-        if (self->mB137 != 0 || (self->mLoco.mFlags50 & 0x1000) != 0)
-            tail = TailUse;
+        else if (self->mB137 != 0 || (self->mLoco.mFlags50 & 0x1000) != 0)
+            self->FUN_00c1b020((int)entry->mF104);
         break;
-    }
 
-    // ---- 0x11 ------------------------------------------------------------
-    case 0x11: {
-        if (self->mB137 == 0)
-            break;
-        if (SP::GetCurrentGameMode() == 0x1654c10
-            && ((self->mB58 >> 9) & 1) != 0
-            && *(unsigned int*)((char*)self->mPtrB20 + 0x610) > 2) {
-            self->FUN_00c13650();
-            return;
+    case 0x11:
+        if (self->mB137 != 0) {
+            if (SP::GetCurrentGameMode() == 0x1654c10
+                && TestFlagBit(self->mB58, 9)
+                && *(unsigned int*)((char*)self->mPtrB20 + 0x610) > 2)
+                self->FUN_00c13650();
+            else
+                self->FUN_00c1b020((int)entry->mF104);
         }
-        tail = TailUse;
         break;
-    }
 
-    // ---- 0x12, 0x51 ------------------------------------------------------
     case 0x12:
-    case 0x51: {
-        void* x = CreatureFlags();
-        if (*(int*)((char*)x + 8) <= 0)
-            break;
-        if (self->FUN_00c0e0c0(0x5485a4c) != 0)
-            break;
-        if (self->FUN_00c0e0c0(0x77300ff) != 0)
-            break;
-        if (type != 0x51)
-            --*(int*)((char*)CreatureFlags() + 8);
-        self->FUN_00c1b020((int)entry->mF104);
-        return;
-    }
-
-    // ---- 0x1d : attack ---------------------------------------------------
-    case 0x1d: {
-        if (((self->mB58 >> 9) & 1) == 0) {
-            tail = TailAttack;
-            break;
+    case 0x51:
+        if (((ScriptState*)CreatureFlags())->mValue8 > 0
+            && !self->FUN_00c0e0c0(0x5485a4c)
+            && !self->FUN_00c0e0c0(0x77300ff)) {
+            if (type != 0x51)
+                --((ScriptState*)CreatureFlags())->mValue8;
+            self->FUN_00c1b020((int)entry->mF104);
         }
-        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))->func3C20(index);
-        return;
-    }
+        break;
 
-    // ---- 0x22..0x25, 0x40, 0x4c..0x4f, 0x54..0x56 : play order -----------
+    // attack
+    case 0x1d:
+        if (TestFlagBit(self->mB58, 9))
+            ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))->func3C20(index);
+        else
+            ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(index, 0);
+        break;
+
+    // play an order
     case 0x22: case 0x23: case 0x24: case 0x25:
     case 0x40: case 0x4c: case 0x4d: case 0x4e: case 0x4f:
-    case 0x54: case 0x55: case 0x56: {
-        if (((self->mB58 >> 9) & 1) == 0)
-            break;
-        cCreatureBase* obj = (cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e);
-        void* cb = self->mPtrB4c;
-        if (*(int*)((char*)cb + 0x1d8) != 0x941bd4bf) {
-            obj->FUN_00c03190(0x10000, 0, g_147a2d8, 0, 0,
-                              (int)((Simulator_cCreatureBase*)self)->GetTargetAsCreature(), 0);
-            return;
+    case 0x54: case 0x55: case 0x56:
+        if (TestFlagBit(self->mB58, 9)) {
+            cCreatureBase* obj = (cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e);
+            if (((CreatureModel*)self->mPtrB4c)->mTypeId1d8 != 0x941bd4bf) {
+                obj->FUN_00c03190(0x10000, 0, g_147a2d8, 0, 0,
+                                  (int)((Simulator_cCreatureBase*)self)->GetTargetAsCreature(), 0);
+            } else {
+                ((CreatureModel*)self->mPtrB4c)->mAnim.Add(0x10000000, 0, g_1473c70, 0);
+                BehaviorStimulus* stim =
+                    (BehaviorStimulus*)((CreatureModel*)self->mPtrB4c)->mAnim.Find(0x10000000, 0);
+                stim->mIndex = index;
+                stim->mValue0c = 0;
+            }
         }
-        Stimuli* stim = (Stimuli*)((char*)cb + 8);
-        stim->Add(0x10000000, 0, g_1473c70, 0);
-        void* r = stim->Find(0x10000000, 0);
-        *(int*)((char*)r + 0x10) = index;
-        *(int*)((char*)r + 0x0c) = 0;
-        return;
-    }
+        break;
 
-    // ---- 0x1e..0x21, 0x3d, 0x3e, 0x41, 0x42, 0x48..0x4b : use on target --
+    // use on the current target
     case 0x1e: case 0x1f: case 0x20: case 0x21:
     case 0x3d: case 0x3e: case 0x41: case 0x42:
     case 0x48: case 0x49: case 0x4a: case 0x4b: {
-        SP::cTerrainSphere* sphere =
-            ((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
-        ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fe);
+        ((SP::cPlayer_s00c7_7380*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x52da1fe);
         if (((SP::cSPCreatureBase*)self)->GetTargetObject() == 0)
             break;
-        cAbilityEntry* entry2 = vt->fnB4(self, index);
+        cAbilityEntry* ability = self->mpVtbl->fnB4(self, index);
         float rangeFactor = FUN_00d38a30(0, self);
-        cSpatialObject* z = (cSpatialObject*)FUN_00ad26d0((VObj*)(((SP::cSPCreatureBase*)self)->GetTargetObject()));
-        float result = g_147a2d8;
-        if (z != 0) {
-            float bits = g_147a2d8;
-            *(unsigned char*)&bits = (unsigned char)(entry2->mMode == 1);
-            result = ComputeBodyDistance(&self->mLoco, z, *(unsigned int*)&bits);
+        cSpatialObject* target = (cSpatialObject*)FUN_00ad26d0((VObj*)((SP::cSPCreatureBase*)self)->GetTargetObject());
+        float distance = g_147a2d8;
+        if (target != 0) {
+            BoolArg isRanged;
+            isRanged.mbValue = ability->mMode == 1;
+            distance = ComputeBodyDistance(&self->mLoco, target, isRanged.mValue);
         }
-        if (((self->mB58 >> 9) & 1) != 0
-            && !(((entry2->mF0f4 + entry2->mF0a8) * rangeFactor) < result)) {
-            if (!(result < ((TuningObj*)entry2)->GetBound((int)((self->mB58 >> 9) & 1)))) {
-                if (((self->mB58 >> 9) & 1) != 0) {
-                    ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
-                        ->func3C20(index);
-                    return;
-                }
-                tail = TailAttack;
-                break;
-            }
-        }
-        bool inRange = gByte1582df5 == 0
-            && !(((TuningObj*)entry2)->GetBound((int)((self->mB58 >> 9) & 1)) > result)
-            && !(result > (entry2->mF0f4 + entry2->mF0a8) * rangeFactor);
-        if (inRange) {
-            if (((self->mB58 >> 9) & 1) == 0)
-                break;
-            if (!(((TuningObj*)entry2)->GetBound(1) > result))
-                break;
-            if (SP::GetCurrentGameMode() == SP::kCreatureMode)
+        if (TestFlagBit(self->mB58, 9)
+            && (ability->mF0f4 + ability->mF0a8) * rangeFactor >= distance
+            && distance >= ((TuningObj*)ability)->GetBound(TestFlagBit(self->mB58, 9))) {
+            if (TestFlagBit(self->mB58, 9))
+                ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))->func3C20(index);
+            else
+                ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(index, 0);
+        } else if (gByte1582df5 == 0
+            && !(((TuningObj*)ability)->GetBound(TestFlagBit(self->mB58, 9)) > distance)
+            && !(distance > (ability->mF0f4 + ability->mF0a8) * rangeFactor)) {
+            if (TestFlagBit(self->mB58, 9)
+                && ((TuningObj*)ability)->GetBound(TestFlagBit(self->mB58, 9)) > distance
+                && SP::GetCurrentGameMode() == SP::kCreatureMode)
                 ((cUIHints*)SP::HintManager())->TriggerHint(0xc30cd054);
-            return;
+        } else {
+            if (ability->mMode == 1)
+                self->mB5c = 1;
+            ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
+                ->FUN_00c03190(0x20, 0, g_147a2d8, index, 0, 0, 0);
         }
-        if (entry2->mMode == 1)
-            self->mB5c = 1;
-        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
-            ->FUN_00c03190(0x20, 0, g_147a2d8, index, 0, 0, 0);
-        return;
-    }
-
-    // ---- 0x31..0x33 ------------------------------------------------------
-    case 0x31: case 0x32: case 0x33: {
-        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
-            ->FUN_00c03190(0x8000, 0, g_147a2d8, index, 0, 0, 0);
-        return;
-    }
-
-    // ---- 0x34..0x39 : give order to citizen ------------------------------
-    case 0x34: case 0x35: case 0x36: case 0x37: case 0x38: case 0x39: {
-        cCitizen* citizen = (cCitizen*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb4b7);
-        if (citizen == 0)
-            break;
-        Variant v;
-        ((::T00671ba0*)&v)->FUN_00671ba0(index);
-        ((cCreatureCitizen*)citizen)->GiveOrder((void*)0x16, 0, &v);
-        if ((v.mFlags & 4) != 0)
-            ((EA::Variant*)&v)->Destruct(0);
-        return;
-    }
-
-    default:
         break;
     }
 
-    if (tail == TailUse)
-        self->FUN_00c1b020((int)entry->mF104);
-    else if (tail == TailAttack)
-        ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(index, 0);
+    case 0x31: case 0x32: case 0x33:
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
+            ->FUN_00c03190(0x8000, 0, g_147a2d8, index, 0, 0, 0);
+        break;
+
+    // give an order to the citizen
+    case 0x34: case 0x35: case 0x36: case 0x37: case 0x38: case 0x39: {
+        cCreatureCitizen* citizen = (cCreatureCitizen*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb4b7);
+        if (citizen != 0) {
+            int value = index;
+            citizen->GiveOrder((void*)0x16, 0, argument.FUN_00671ba0((int)&value));
+            if (argument.mFlags & EA::Variant::kfDestruct)
+                ((EA::Variant*)&argument)->Destruct(0);
+        }
+        break;
+    }
+    }
 }
 
 // ---- declarations used by the functions moved from _at_00d10000.cpp

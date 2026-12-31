@@ -48,3 +48,4 @@
 ../src/game/SPEditors/SPNameGenerator.cpp  ?Shutdown@cEditorRigblockDB@SP@@QAEXXZ  005eaef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPNameGenerator.cpp  ?LoadStringList@cSPNameGenerator@@QAEXPBUResKey@@PAUWStrVec@@_N@Z  005eb160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPNameGenerator.cpp  ?Init@cSPNameGenerator_s005e_c030@@QAEXXZ  005ec7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPNameGenerator.cpp  ?PickName@cSPNameGenerator_s005e_cf80@@QAEPAXPAX0000_N@Z  005ec370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

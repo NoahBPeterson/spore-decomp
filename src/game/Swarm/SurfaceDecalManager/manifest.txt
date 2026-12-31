@@ -10,3 +10,4 @@
 ../src/game/Swarm/SurfaceDecalManager.cpp  ??0cSurfaceDecalManager_00a80ee0@@QAE@XZ  00a80ee0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/SurfaceDecalManager.cpp  ??0Particle@@QAE@XZ  00a80920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/SurfaceDecalManager.cpp  ?AddDecal@cSurfaceDecalManager@Swarm@EA@@QAEPAVcDecal@23@W4tDecalType@23@ABUcDrawInfo@cIRenderer@23@ABUcTransform@23@M@Z  00a81110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/SurfaceDecalManager.cpp  ?WriteQuads@SurfaceDecalQuadSet@@QAEXPAVcITextureParticleRenderer@Swarm@EA@@@Z  00a80240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

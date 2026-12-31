@@ -6230,7 +6230,7 @@ __declspec(noinline) EA::UTFWinControls::CellNode** EA::UTFWinControls::CellRbtr
 // @ 0x00972dd0
 EA::UTFWinControls::CellNode* EA::UTFWinControls::CellRbtree::AllocateNode(const EA::UTFWinControls::CellData_s0097_1eb0* pData, void* pArg)
 {
-    EA::UTFWinControls::CellNode* pNode = (EA::UTFWinControls::CellNode*)EA::UTFWinControls::EAAllocate(0x50, "EASTL", 0, 0, "rbtree.cpp", 0xd1);
+    EA::UTFWinControls::CellNode* pNode = (EA::UTFWinControls::CellNode*)EA::UTFWinControls::EAAllocate(0x50, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     char* pDst = (char*)pNode + 0x10;
     if (pDst) {
         memcpy(pDst, (const char*)pData + 0x10, 0x40);
@@ -10962,9 +10962,11 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
     int firstCol = mnFirstVisibleColumn;
     int firstRow = mnFirstVisibleRow;
     int colEnd = (uint32_t)ceil(mfVisibleColumnCount) + firstCol;
-    int rowEnd = (uint32_t)ceil(mfVisibleRowCount) + firstRow;
-    if (!(mGridFlags & 0x8000) && vis[2] < colEnd) colEnd = vis[2] + 1;
-    if (!(mGridFlags & 0x10000) && vis[3] < rowEnd) rowEnd = vis[3] + 1;
+    int rowEnd = (uint32_t)ceil(mfVisibleRowCount);
+    const uint32_t initialFlags = mGridFlags;
+    rowEnd += (uint32_t)firstRow;
+    if (!(initialFlags & 0x8000) && vis[2] < colEnd) colEnd = vis[2] + 1;
+    if (!(initialFlags & 0x10000) && vis[3] < rowEnd) rowEnd = vis[3] + 1;
     Renderer2D* r = rc->Begin2D(0);
     uint32_t flags = mGridFlags;
     Rect cell;

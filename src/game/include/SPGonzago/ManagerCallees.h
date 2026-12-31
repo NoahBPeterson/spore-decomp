@@ -12,6 +12,11 @@ class cPlanetModel_s00b82470 {
 };
 struct cPlanetModel_s00b7_ea80 {
   rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, const Vec3*);   // 0x00b7f190
+  rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation_2(rw::math::fpu::QuaternionTemplate<float, 0>*, const Vec3*, const Vec3*);   // 0x00b7f1f0
+};
+class cSPUILayeredObject_s0080_d7d0 {   // Spui/SmallFunctions.cpp
+ public:
+  void FUN_0080d7d0(bool a0);             // 0x0080d7d0
 };
 namespace ns00b318d0 { struct cGameTimeManager_s00b318d0 { void SetTimeFlowSetting(int setting); }; }   // 0x00b32450
 #endif

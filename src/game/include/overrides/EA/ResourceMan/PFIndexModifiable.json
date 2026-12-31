@@ -4,10 +4,12 @@
       {
         "after": "mpAllocator",
         "name": "mPoolAllocator",
-        "size": 32
+        "size": 32,
+        "type": "struct NodePool {\n    NodePool(EA::Allocator::ICoreAllocator*, unsigned int units, unsigned int nodeSize);\n    ~NodePool();\n    void* mpVtable;\n    EA::Allocator::ICoreAllocator* mpAllocator;\n    void* mpFreeList;\n    void* mpBlocks;\n    unsigned int mnAllocatedCount;\n    unsigned int mnNodeSize;\n    unsigned int mnBlockCapacity;\n    unsigned int mnFallbackCount;\n  }",
+        "evidence": "0x006bf370 builds the fixed pool with 128 nodes per block and node size 0x30. Its 0x20 layout follows 0x00925f30 and the release path at 0x00925e60."
       }
     ],
-    "evidence": "retail embeds a 0x20-byte pool allocator at +0x8 before the hash_map (mItemsMap at +0x28; FUN_008db730 calls FUN_00925f30(this+8, 0x80, 0x20) and sets mAllocator.mpCoreAllocator = &this->mPoolAllocator); byte-exact CreateIndex allocates 0x4c (leafsizes.py)",
+    "evidence": "0x006bc130 allocates 0x4c for the v2 index. 0x006bf370 builds a 0x20 fixed pool at +0x08 and a 0x24 table at +0x28 with its policy at +0x38 and allocator at +0x44.",
     "retail_vtable": {
       "va": "0140a200",
       "extend": [
@@ -37,6 +39,24 @@
         "decl": "virtual void slot_15()",
         "replace": "virtual void SetIsSaved()",
         "evidence": "retail-only virtual 0x6bed90: walks every record node of the hash map and stores 1 at [node+0x22]; the name is the slice's (s006bde30), semantics unverified"
+      },
+      {
+        "decl": "virtual bool Validate(unsigned int, unsigned int) const",
+        "replace": "virtual bool Validate(unsigned __int64, unsigned __int64) const",
+        "evidence": "The V1 implementation and its integrity check take two 32-bit arguments. The V2 implementation takes two 64-bit arguments. Declare the last two virtuals in each concrete index to preserve their slot order and argument widths."
+      },
+      {
+        "decl": "virtual bool ValidateFreeSpace(unsigned int, unsigned int) const",
+        "replace": "virtual bool ValidateFreeSpace(unsigned __int64, unsigned __int64) const",
+        "evidence": "The V1 implementation and its integrity check take two 32-bit arguments. The V2 implementation takes two 64-bit arguments. Declare the last two virtuals in each concrete index to preserve their slot order and argument widths."
+      }
+    ],
+    "retype": [
+      {
+        "name": "mIndex",
+        "size": 36,
+        "type": "blob:36:struct RecordTable {\n    struct RehashPolicy {\n        float mfMaxLoadFactor;\n        float mfGrowthFactor;\n        unsigned int mnNextResize;\n        RehashPolicy();\n    };\n    struct PoolAllocator {\n        NodePool* mpPool;\n        unsigned int mnFlags;\n        PoolAllocator(NodePool* pool);\n    };\n    unsigned int mFunctors;\n    void** mpBucketArray;\n    unsigned int mnBucketCount;\n    unsigned int mnElementCount;\n    RehashPolicy mRehashPolicy;\n    PoolAllocator mAllocator;\n    RecordTable(NodePool* pool);\n    void reset();\n    void FreeBuckets();\n  }",
+        "evidence": "0x006bf370 initializes a 0x24 hash table tied to the embedded pool. 0x006bf430 releases its nodes and buckets before pool destruction."
       }
     ]
   }

@@ -1907,7 +1907,7 @@ Vec4e0* Vec4e0::rangeCtor(const Vec4e0& x)
     uint32_t n = (uint32_t)(((char*)x.mpEnd - (char*)x.mpBegin) / 0x4e0);
     T4e0* p;
     if (n)
-        p = (T4e0*)eastl_alloc(n * 0x4e0, "Simulator", 0, 0, "eastl/allocator.h", 0xd1);
+        p = (T4e0*)eastl_alloc(n * 0x4e0, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     else
         p = 0;
     mpBegin = p;
@@ -1944,7 +1944,7 @@ Vec4e0* Vec4e0::fillCtor(uint32_t n, const T4e0& value, const void* alloc)
 {
     (void)alloc;
     T4e0* p = n ? (T4e0*)eastl_alloc(n * 0x4e0, "Simulator", 0, 0,
-                                     "eastl/allocator.h", 0xd1) : 0;
+                                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     uint32_t count = n;
     mpBegin = p;
     mpEnd = p;
@@ -4050,8 +4050,9 @@ int Scenario9::f46450(int param)
     {
         int idv = mpManager->slots.mNextId;
         int id = idv;
-        mpManager->slots.mNextId = id + 1;
+        mpManager->slots.mNextId = idv + 1;
         State* s2 = mpManager;
+        idv = id;
         Slot* ns = s2->slots.Find(&idv);
         BlobE90 a;
         ns->FUN_00dfee80((ns_f455e0::Slot *)a.FUN_00f2d260());

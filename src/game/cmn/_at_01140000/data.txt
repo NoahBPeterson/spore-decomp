@@ -1,3 +1,4 @@
 016e7bf4 gMixState
 016e7c0c gSavedMixState
 016e7c78 g_voices
+014cc1b0 gMpegSynthWindow

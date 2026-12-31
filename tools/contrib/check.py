@@ -19,7 +19,7 @@ before it precompiled once, definitions it does not reach left out; tools/contri
 once against the whole file. A non-match is reported from it, labelled "fast unit"; a match is always redone on the
 whole file, which alone says MATCH and records it.
 """
-import argparse, os, subprocess, sys, time
+import argparse, os, re, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(ROOT, "tools", "difftest"),
@@ -77,6 +77,15 @@ def main():
                 sys.stdout.flush()
                 subprocess.run([sys.executable, os.path.join(ROOT, "tools", "matching", "cmpdis.py"), got[0], got[1],
                                 "%08x" % va])
+                try:    # the same figure and kept files as the whole-file path, so that --fast can drive iteration
+                    import closeness
+                    fsecs, fsyms = F.parse_coff(got[0])
+                    fdata, _frel = F.extract(fsecs, fsyms, got[1])
+                    print("\ncloseness: %.2f%% of instructions in common with the original, order ignored (fast unit)"
+                          % closeness.score(fdata, closeness.retail_bytes(va, fp["size"], IMAGE), va))
+                    _in_place(_keep(got[0], va, fp["size"], got[1]), got[0], got[1])
+                except Exception as e:      # advice only
+                    print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
             print("(fast unit: nothing recorded; without --fast, or on a match, the whole file is compiled)")
             return 1
         if r is not None:
@@ -129,13 +138,22 @@ def main():
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "matching", "cmpdis.py"), *what, "%08x" % va])
             try:
                 import closeness
-                print("\ncloseness: %.0f%% of instructions in common with the original, order ignored (tools/contrib/"
+                print("\ncloseness: %.2f%% of instructions in common with the original, order ignored (tools/contrib/"
                       "closeness.py; a pull request that only gets closer needs a maintainer's `closer-verified`)"
-                      % closeness.score(data, closeness.retail_bytes(va, fp["size"], IMAGE)))
+                      % closeness.score(data, closeness.retail_bytes(va, fp["size"], IMAGE), va))
             except Exception as e:      # advice only; it must never break check.py
                 print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
+            try:
+                print("differing bytes: %d (the number for the note in nonmatching.txt: positions where yours and the "
+                      "original's bytes differ, addresses masked on both sides, plus the difference in size; after "
+                      "the first size change it says little, so rank variants by closeness and in place)"
+                      % _differing(data, rel, closeness.retail_bytes(va, fp["size"], IMAGE), fp))
+            except Exception:           # noqa: BLE001 (advice only)
+                pass
             if not raw and not stub:
-                _neartriage(obj, sym, va, fp["size"], src, flags)
+                kept = _keep(obj, va, fp["size"], sym)
+                _in_place(kept, obj, sym)
+                _neartriage(obj, sym, va, fp["size"], src, flags, kept)
             if not a.no_quick:
                 # is the source wrong, or does it only compile differently? (seconds; tools/equiv/quick.py)
                 print()
@@ -143,7 +161,7 @@ def main():
                 sys.path.insert(0, os.path.join(ROOT, "tools", "equiv"))
                 try:
                     import quick
-                    quick.run(va)
+                    quick.run(va, flags=a.flags or None)
                 except Exception as e:      # the quick check is advice; it must never break check.py
                     print("quick check: failed (%s: %s); --no-quick skips it" % (type(e).__name__, str(e)[:200]))
         else:
@@ -160,6 +178,8 @@ def main():
                 print("    " + line)
             print("  Fix the name or the source so it refers to what retail uses there (or the symbols/ line, if that")
             print("  is what is wrong). Nothing recorded.")
+            return 1
+        if not _data_matches(fp, obj, sym, va):
             return 1
     if any(r[2] == va for r in S.manifest_rows(ident)):
         print("(already a manifest row: nothing to add)")
@@ -217,7 +237,141 @@ def main():
 C2SCOPE_URL = "https://github.com/NoahBPeterson/c2scope"
 
 
-def _neartriage(obj, sym, va, size, src, flags):
+def _data_matches(fp, obj, sym, va):
+    """whether the strings, floats and tables the function uses are retail's (tools/ci/literals.py); with the image, says
+    what retail has"""
+    import literals as L
+    import targets as TG
+    bad = L.wrong(fp, TG.Coff(obj), sym, L.load())
+    if not bad:
+        return True
+    old = all((va, at) in L.known() for at, _o in bad)
+    print("  but it uses a string, number or table that is not retail's (the bytes match only because addresses are")
+    print("  masked%s):" % ("" if old else "; the pull request check fails this"))
+    for at, ours in bad:
+        print("    yours:  %s" % ours)
+        print("    retail: %s" % (L.retail(at, ours, IMAGE) if os.path.exists(IMAGE) else
+                                  "the data at 0x%08x (make the analysis image to see it)" % at))
+    if old:
+        print("  It was like this on main already, so the check lets it pass; a fix is welcome.")
+        return True
+    print("  Nothing recorded.")
+    return False
+
+
+def _ours_listing(obj, sym, path):
+    """Write our function's listing (`OFFSET mnemonic operands`, offsets from the function's start), with the symbol
+    each relocation names after its instruction (`; -> ?Foo@@...`): the object holds zeros where the linker would put
+    addresses, so without the names calls and globals cannot be told apart. Returns the path, or None."""
+    import capstone
+    secs, syms = F.parse_coff(obj)
+    si, off = syms[sym]
+    sec = secs[si]
+    data, _rel = F.extract(secs, syms, sym)
+    names = {}
+    for v, s_, _t in sec["relocs"]:
+        if off <= v < off + len(data):
+            n = sec.get("symtab", {}).get(s_)
+            names[v - off] = n[0] if isinstance(n, tuple) else n
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.skipdata = True
+    with open(path, "w") as f:
+        for i in md.disasm(bytes(data), 0):
+            to = [str(names[o]) for o in range(i.address, i.address + i.size) if names.get(o)]
+            f.write("%08x %s %s%s\n" % (i.address, i.mnemonic, i.op_str, "   ; -> " + ", ".join(to) if to else ""))
+    return path
+
+
+_FLOAT_OPS = {"movss": 4, "addss": 4, "subss": 4, "mulss": 4, "divss": 4, "comiss": 4, "ucomiss": 4, "maxss": 4,
+              "minss": 4, "sqrtss": 4, "cvtss2sd": 4, "movsd": 8, "addsd": 8, "subsd": 8, "mulsd": 8, "divsd": 8,
+              "comisd": 8, "ucomisd": 8, "cvtsd2ss": 8}
+_X87_OPS = ("fld", "fadd", "fsub", "fsubr", "fmul", "fdiv", "fdivr", "fcom", "fcomp")
+
+
+def _float_note(ins):
+    """`   ; = 0.00392157f` for a scalar float instruction that reads a constant at a fixed address: the original's
+    listing shows only `[0x13f26dc]`, ours shows `__real@3b808081`, and the value is what the source needs."""
+    m = re.search(r"(dword|qword) ptr \[(0x[0-9a-f]+)\]$", ins.op_str)
+    if not m:
+        return ""
+    n = _FLOAT_OPS.get(ins.mnemonic) or (ins.mnemonic in _X87_OPS and (4 if m.group(1) == "dword" else 8))
+    if not n or n != (4 if m.group(1) == "dword" else 8):
+        return ""
+    try:
+        import struct
+        import closeness
+        raw = closeness.retail_bytes(int(m.group(2), 16), n, IMAGE)
+        if raw is None or len(raw) < n:
+            return ""
+        v = struct.unpack("<f" if n == 4 else "<d", bytes(raw[:n]))[0]
+        return "   ; = %s%s" % (repr(struct.unpack("<f", struct.pack("<f", v))[0]) if n == 8 else "%.9g" % v,
+                                "f" if n == 4 else "")
+    except Exception:       # noqa: BLE001 (not in the image's data: say nothing)
+        return ""
+
+
+def _keep(obj, va, size, sym=None):
+    """Leave the original's listing and our object where the c2scope tools can be pointed at them:
+    work/scratch/orig/<va>.s (`VA mnemonic operands`, what --asm-vs takes), <va>.obj and our listing <va>.ours.s. Returns the listing's path, or
+    None. work/ is ignored by git; the listing is game code and stays there."""
+    try:
+        import shutil
+        import capstone
+        import closeness
+        code = closeness.retail_bytes(va, size, IMAGE)
+        if code is None:
+            return None
+        d = os.path.join(ROOT, "work", "scratch", "orig")
+        os.makedirs(d, exist_ok=True)
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        md.skipdata = True
+        lst = os.path.join(d, "%08x.s" % va)
+        # the listing tools read stays plain (a trailing comment is part of the operand to them: 22 of 1,758
+        # instructions of 0x00d67d30 stopped pairing); float constants' values go in a copy for readers
+        with open(lst, "w") as f, open(lst[:-2] + ".values.s", "w") as g:
+            for i in md.disasm(bytes(code), va):
+                f.write("%08x %s %s\n" % (i.address, i.mnemonic, i.op_str))
+                g.write("%08x %s %s%s\n" % (i.address, i.mnemonic, i.op_str, _float_note(i)))
+        shutil.copy(obj, os.path.join(d, "%08x.obj" % va))
+        ours = _ours_listing(obj, sym, lst[:-2] + ".ours.s") if sym else None
+        print("\noriginal's listing: %s   our object: %s%s" % (
+            os.path.relpath(lst, ROOT), os.path.relpath(lst[:-2] + ".obj", ROOT),
+            "   our listing: %s" % os.path.relpath(ours, ROOT) if ours else "")
+            + "   (the original's with float constants' values: %s)" % os.path.relpath(lst[:-2] + ".values.s", ROOT))
+        return lst
+    except Exception as e:      # advice only; it must never break check.py
+        print("listing: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
+        return None
+
+
+def _differing(data, rel, retail, fp):
+    """Positions where our bytes and retail's differ, the fingerprint's address positions and our relocations masked,
+    plus the difference in length."""
+    skip = F.unpack_mask(fp["mask"]) | set(rel)
+    n = min(len(data), len(retail))
+    return sum(1 for i in range(n) if i not in skip and data[i] != retail[i]) + abs(len(data) - len(retail))
+
+
+def _in_place(listing, obj, sym):
+    """Print c2scope's `in place` figure: how many of the original's instructions ours has at the same position, with
+    registers, frame displacements and targets masked. closeness ignores order; this does not, so the two together
+    rank a variant (a `case` reorder moves this one and leaves closeness where it was). Advice only."""
+    c2scope = os.environ.get("C2SCOPE") or os.path.join(ROOT, "work", "c2scope")
+    tool = os.path.join(c2scope, "tools", "neartriage.py")
+    if not (listing and os.path.exists(tool)):
+        return
+    try:
+        r = subprocess.run([sys.executable, tool, listing, os.path.abspath(obj), "--func", sym, "--regions", "--top", "1"],
+                           cwd=c2scope, capture_output=True, text=True, timeout=60)
+        m = re.search(r"in place: (\d+ of \d+) original instructions paired in place after masking \(([\d.]+%)", r.stdout)
+        if m:
+            print("in place: %s of the original's instructions (%s) are at the same position in yours, registers and "
+                  "frame slots masked (c2scope neartriage --regions; `--regions --region K` shows one region)" % m.groups())
+    except Exception:       # noqa: BLE001 (an older c2scope, a timeout: say nothing)
+        pass
+
+
+def _neartriage(obj, sym, va, size, src, flags, listing=None):
     """Run c2scope's neartriage on a near miss: it names the kind of difference and the c2scope command to run next.
     c2scope is a separate checkout, work/c2scope or $C2SCOPE; without one, say how to get it. Advice only."""
     c2scope = os.environ.get("C2SCOPE") or os.path.join(ROOT, "work", "c2scope")
@@ -232,9 +386,14 @@ def _neartriage(obj, sym, va, size, src, flags):
     cmd = [sys.executable, tool, "--c2", build, "--image", IMAGE, "--va", "0x%08x" % va, "--size", str(size), obj,
            "--func", sym, "--src", os.path.abspath(src), "--"] + [
         "/I" + os.path.join(ROOT, f[2:]) if f.startswith("/I") else f for f in flags if f != "/vc71"]
+    inc = "/I" + os.path.join(ROOT, "match", "include")      # compile_obj adds it itself; the c2scope tools need it said
+    if inc not in cmd:
+        cmd.append(inc)
     try:
         r = subprocess.run(cmd, cwd=c2scope, capture_output=True, text=True, timeout=60)
         out = r.stdout.strip() if r.returncode == 0 else "failed: " + (r.stderr.strip().splitlines() or ["no output"])[-1]
+        if listing:             # its next: command names the original's listing as orig.s
+            out = out.replace("--asm-vs orig.s", "--asm-vs " + listing)
         print("neartriage (run its `next:` command in %s):\n%s" % (os.path.relpath(c2scope, ROOT), out))
         # it changes most days: the last fetch, or the clone itself when it was never fetched
         git_dir = os.path.join(c2scope, ".git")

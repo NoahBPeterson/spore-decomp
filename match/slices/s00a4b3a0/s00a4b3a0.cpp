@@ -204,7 +204,7 @@ void canvas_map(t_glist* c, float flag)
         DrawLines(c);
         if (c->gl_isgraph && c->gl_goprect) {
             const int y1 = c->gl_ymargin; const int x1 = c->gl_xmargin; const int y2 = y1 + c->gl_pixheight; const int x2 = x1 + c->gl_pixwidth;
-            sys_gui(".x%lx.c create line %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n", (unsigned)glist_getcanvas(c), x1, y1, x2, y1, x2, y2, x1, y2, x1, y1);
+            sys_gui(".x%lx.c create line            %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n", (unsigned)glist_getcanvas(c), x1, y1, x2, y1, x2, y2, x1, y2, x1, y1);
         }
         sys_gui("pdtk_canvas_getscroll .x%lx.c\n", (unsigned)c);
     } else if (IsCanvasVisible(c)) {

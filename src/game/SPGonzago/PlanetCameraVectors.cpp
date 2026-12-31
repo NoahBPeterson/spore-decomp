@@ -90,7 +90,8 @@ inline QuaternionValue AxisAngle(const VectorValue& axis, float angle)
     return QuaternionValue(v.x, v.y, v.z, cosf(half));
 }
 
-const float kMaxTilt = 1.6231562f;      // 93 degrees
+// Convert 93 degrees using the single-precision radians-per-degree factor.
+const double kMaxTilt = 93.0 * 0.017453292f;
 
 // The camera's eye, target and up vector for an approach to position on a planet of this radius: the target is the surface
 // point under position, and the eye is distance away from the surface point where the view, half of viewAngle less
@@ -125,7 +126,7 @@ void __stdcall CalculateCameraVectors(const Vector3& position, const Vector3& wo
     if ((Dot(offset, axis) / distance) > cosf(kMaxTilt)) {
         cosTilt = SseClamp(cosTilt, -1.0f, 1.0f);
         const Vector3 turnAxis = UpAt(Cross(up, axis));
-        *outEye = ((RotateFn)&mig59acb0::port59aed0::Rotate)(offset, AxisAngle(turnAxis, acosf(cosTilt) - kMaxTilt)) + ground;
+        *outEye = ((RotateFn)&mig59acb0::port59aed0::Rotate)(offset, AxisAngle(turnAxis, acosf(cosTilt) - float(kMaxTilt))) + ground;
         const Vector3& eye = *outEye;
         const Vector3 toPosition(position - eye);
         const Vector3 toTarget(*outTarget - eye);

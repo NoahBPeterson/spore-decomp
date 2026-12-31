@@ -477,7 +477,10 @@ extern "C" GridRow* GetElem0066a800(int index) throw(...);                      
 IPropertyManager* PropertyManager();                 // 0x0067de30
 extern "C" void SetWindowAreaToParent_00806bf0(IWindow* w) throw(...);              // 0x00806bf0 (cdecl)
 struct cSPUIAssetGrid {
-    char pad00[0x18];
+    struct ScrollHandler { void* mpVTable; };       // the base class the scroll frame calls back
+    char pad00[0x08];
+    ScrollHandler mScrollHandler;                   // +0x08
+    char pad0c[0x0c];
     cSPUILayout_s0065_0630* mLayout;                           // +0x18
     AutoRefCount<IWindow> mWinParent;               // +0x1c
     AutoRefCount<IWindow> mWinRoot;                 // +0x20
@@ -3067,7 +3070,7 @@ template void port_0064f410::vector_s0064_f410<SP::cSPAssetGridEntry_s0064_eb60,
 // The compiler emits it where an Entry is assigned (e.g. InsertionSortEntries / PromoteHeapEntries), with the
 // same AddRef-before-Release ordering as EA::AutoRefCount_s0064_eb60::operator= above.
 
-extern "C" const bool g_defaultBool;   // returned by EA::Variant's bool accessor for a non-bool value 0x015d9c70
+extern const bool gVariantDefaultBool;   // returned by EA::Variant's bool accessor for a non-bool value 0x015d9c70
 
 // @ 0x0064f350
 bool ParseHelper(SP::cPropertyList* list, uint32_t id, bool def)
@@ -3082,7 +3085,7 @@ bool ParseHelper(SP::cPropertyList* list, uint32_t id, bool def)
             else
                 pValue = value->mTypeId ? &value->mBool : 0;
         } else {
-            pValue = &g_defaultBool;
+            pValue = &gVariantDefaultBool;
         }
         return *pValue;
     }
@@ -3992,7 +3995,8 @@ void ReloadCallback(cSPUIAssetGrid* context, void* unused, bool bLoad)
 
     ScrollFrameVertical* sf = new ("UI/ScrollFrameVertical", 0, 0, 0, 0) ScrollFrameVertical();
     self->mScrollFrame = sf;
-    if (((SFV*)self->mScrollFrame.mpObject)->Create(0xaef7d6ba, false, (unsigned int)((char*)self + 8))) {
+    cSPUIAssetGrid::ScrollHandler* handler = self ? &self->mScrollHandler : 0;
+    if (((SFV*)self->mScrollFrame.mpObject)->Create(0xaef7d6ba, false, (unsigned int)handler)) {
         IWindow* host = ((IWindow*)((::cSPUILayout*)self->mLayout)->FindWindowByID(0x5460f69c, true));
         IWindow* scrollWin = self->mScrollFrame.mpObject->mpScrollWindow;
         IWindow* client = self->mScrollFrame.mpObject->mpClientParent;
@@ -4114,7 +4118,7 @@ template <typename It, typename Distance, typename T, typename Compare> __declsp
         *(first + position) = *(first + (childPosition - 1));
         position = childPosition - 1;
     }
-    ((void (__cdecl*)(It, Distance, Distance, T, Compare))&::PromoteHeapEntries)(first, topPosition, position, value, compare);   // 0x0064f990
+    promote_heap(first, topPosition, position, value, compare);
 }
 }  // namespace eastl
 

@@ -31,7 +31,7 @@ public:
     virtual bool FUN_007e6630() = 0;
     virtual void slot_18() = 0;
     virtual void slot_19() = 0;
-    virtual void slot_20() = 0;
+    virtual bool IsDemoMode() = 0;                                              // +0x50
     virtual void slot_21() = 0;
     virtual void slot_22() = 0;
     virtual void OpenURL(const wchar_t* url) = 0;                                // +0x5c

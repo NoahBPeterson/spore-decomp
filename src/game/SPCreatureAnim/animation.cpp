@@ -7,6 +7,7 @@
 #include "checkerlib/vector_4.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include "nSPCreatureAnim/latest_version/animation_static_data.h"
+#include "nSPCreatureAnim/fat_key.h"
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
@@ -388,64 +389,7 @@ struct Track {
 };
 struct SlotEntry { int offset; int pad[7]; };
 extern "C" SlotEntry g_channelSlotTable[];   // 0x01446cc0
-void FindNeighbours(Track* t, int* upper, int* prev, int* lower, int* next);        // 0x99c9f0
-float* QuatBlend(float* out, const float* a, const float* b, float t);               // 0x99cc70
 float* QuatMul(float* out, const float* a, const float* b);                          // 0x99cba0
-float* QuatNormalize(float* out, const float* in, float* lenOut);                    // 0x99cae0
-void CopyFixedKey(int stride, char* data, Channel* chans, u32 count, u32* out);      // 0x99f900
-static inline float Fwd(u32 a, u32 b, float W)
-{
-    if (a < b) {
-        return W - (float)b;
-    }
-    return (float)(a - b);
-}
-static inline float Nxt(u32 a, u32 b)
-{
-    u32 u = b;
-    if (a <= u) {
-        u = u - a;
-    }
-    return (float)u;
-}
-static inline float TanOut(u32 mode, float v0, float v1, float v2, float tn, float d01, float d12)
-{
-    if (mode == 0) {
-        return ((v2 - v0) / (d12 + d01)) * d12;
-    }
-    if (mode == 1) {
-        return v2 - v1;
-    }
-    if (mode == 3) {
-        return tn * d12;
-    }
-    return 0.0f;
-}
-static inline float TanIn(u32 mode, float v1, float v2, float v3, float tn, float d21, float d23)
-{
-    if (mode == 0) {
-        return ((v3 - v1) / (d23 + d21)) * d21;
-    }
-    if (mode == 1) {
-        return v2 - v1;
-    }
-    if (mode == 3) {
-        return tn * d21;
-    }
-    return 0.0f;
-}
-static inline float Clamp01(float f)
-{
-    if (0.0f < f) {
-        if (1.0f < f) {
-            f = 1.0f;
-        }
-        return f;
-    }
-    return 0.0f;
-}
-#define F(p, off) (*(float*)((char*)(p) + (off)))
-#define B(p, off) (*(u8*)((char*)(p) + (off)))
 // ---- items of slice s0099f970 end
 
 // ---- items of slice s0099bf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -997,64 +941,50 @@ __declspec(noinline) vector_4 __cdecl Normalize(const vector_4& q, float* pLengt
 }
 }  // namespace checkerlib
 
+namespace checkerlib {
+__forceinline vector_4::vector_4() {}
+__forceinline vector_4::vector_4(float fx, float fy, float fz, float fw) { x = fx; y = fy; z = fz; w = fw; }
+__forceinline vector_4& vector_4::operator=(const vector_4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+static __forceinline vector_4 operator-(const vector_4& a, const vector_4& b) { return vector_4(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+static __forceinline vector_4 operator+(const vector_4& a, const vector_4& b) { return vector_4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+static __forceinline vector_4 operator*(const vector_4& a, const float& s) { return vector_4(a.x * s, a.y * s, a.z * s, a.w * s); }
+static __forceinline float Dot(const vector_4& a, const vector_4& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+}  // namespace checkerlib
+
 // Adds two rotations the short way round: subtracts the second when the two quaternions point apart.
 namespace port_0099cba0 {
-struct Quaternion {
-  float x, y, z, w;
-  __forceinline Quaternion(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
-};
-__forceinline Quaternion operator-(const Quaternion& a, const Quaternion& b) {
-  return Quaternion(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
-}
-__forceinline Quaternion operator+(const Quaternion& a, const Quaternion& b) {
-  return Quaternion(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
-}
-__forceinline float Dot(const Quaternion& a, const Quaternion& b) {
-  return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-}
-
 // @ 0x0099cba0
-Quaternion __cdecl QuatAccumulate(const Quaternion& a, const Quaternion& b)
+inline __declspec(noinline) checkerlib::vector_4 __cdecl QuatAccumulate(const checkerlib::vector_4& a, const checkerlib::vector_4& b)
 {
+  checkerlib::vector_4 sum;
   if (Dot(a, b) < 0.0f)
-    return a - b;
-  return a + b;
+    sum = a - b;
+  else
+    sum = a + b;
+  return sum;
 }
 }  // namespace port_0099cba0
 
+// Spherical interpolation between two rotations, the short way round.
 // @ 0x0099cc70
-extern "C" __declspec(noinline) void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
-{  struct Q {
-    float x, y, z, w;
-    __forceinline Q() {}
-    __forceinline Q(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
-    __forceinline Q scale(float s) const { return Q(x * s, y * s, z * s, w * s); }
-    __forceinline void setSum(const Q& lhs, const Q& rhs) {
-      x = lhs.x + rhs.x;
-      y = lhs.y + rhs.y;
-      z = lhs.z + rhs.z;
-      w = lhs.w + rhs.w;
-    }
-    __forceinline float clamp(float x_, float lo, float hi) const {
-      float v = (x_ > lo) ? x_ : lo;
-      return (v > hi) ? hi : v;
-    }
-  };
+extern "C" __declspec(noinline) checkerlib::vector_4 FUN_0099cc70(const checkerlib::vector_4& a, const checkerlib::vector_4& b, float t) throw(...)
+{
   float sign = 1.0f;
-  const float ax = a[0], bx = b[0];
-  const float ay = a[1], by = b[1];
-  const float az = a[2], bz = b[2];
-  const float aw = a[3], bw = b[3];
-  float dot = ax * bx + ay * by + az * bz + aw * bw;
-  float d = ((const Q*)b)->clamp(dot, -1.0f, 1.0f);
+  const float ax = a.x, bx = b.x;
+  const float ay = a.y, by = b.y;
+  const float az = a.z, bz = b.z;
+  const float aw = a.w, bw = b.w;
+  const float dot = ax * bx + ay * by + az * bz + aw * bw;
+  const float low = (dot > -1.0f) ? dot : -1.0f;
+  float d = (low > 1.0f) ? 1.0f : low;
   if (d < 0.0f) {
     d = -d;
     sign = -1.0f;
   }
   float s0, s1;
   if (1.0f - d > g_eps) {
-    float theta = (float)acos((double)d);
-    float inv = 1.0f / (float)sin((double)theta);
+    const float theta = (float)acos((double)d);
+    const float inv = 1.0f / (float)sin((double)theta);
     s0 = (float)sin((double)((1.0f - t) * theta)) * inv;
     s1 = (float)sin((double)(t * theta)) * inv;
   } else {
@@ -1062,7 +992,7 @@ extern "C" __declspec(noinline) void FUN_0099cc70(float* out, float* a, float* b
     s1 = t;
   }
   s0 *= sign;
-  ((Q*)out)->setSum(((const Q*)a)->scale(s0), ((const Q*)b)->scale(s1));
+  return a * s0 + b * s1;
 }
 
 // @ 0x0099ce40
@@ -1778,7 +1708,7 @@ void __cdecl EvaluateBoneTransform(AnimHeader* header, Vector3* parentPos, AnimC
                                    Quaternion* rootRot, Vector3* outPos, Quaternion* outRot,
                                    int flags);                                  // @ 0x009b0e90
 Quaternion __cdecl QuatAccumulate(const Quaternion& a, const Quaternion& b);   // @ 0x0099cba0
-Quaternion __cdecl QuatMultiply(const Quaternion& a, const Quaternion& b);     // @ 0x0099c0b0
+__declspec(noinline) Quaternion __cdecl QuatMultiply(const Quaternion& a, const Quaternion& b);     // @ 0x0099c0b0
 Vector3 __cdecl QuatRotateInverse(const Quaternion& q, const Vector3& v);      // @ 0x0099c310
 
 inline Quaternion operator*(const Quaternion& q, float s) {
@@ -2309,6 +2239,7 @@ AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
     }
     cursor += groupCount * 4;
 
+    uint32_t kept = 0;
     for (uint32_t j = 0; j < groupCount; ++j) {
         const AnimGroup* const from = src->groups[groupIdx[j]];
         dst->groups[j] = (AnimGroup*)cursor;
@@ -2324,7 +2255,7 @@ AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
         *fixup++ = block.OffsetOf(&group->channels);
         cursor += 0xe4;
         group->channels = (AnimChannel_s0099_f0b0*)cursor;
-        uint32_t kept = 0;
+        kept = 0;
         uint32_t stride = 0;
         uint32_t channelIdx[9];
         for (uint32_t c = 0, count = from->channelCount; c < count; ++c) {
@@ -2437,213 +2368,207 @@ extern "C" __declspec(noinline) void __cdecl FUN_0099f900(int arg1, int arg2, Pa
     }
 }
 
-// @ 0x0099f970
-bool EvaluateTrack(float time, int upper, Track* trk, u32* out, int* outIndex)
+#pragma inline_depth()     // the default: the pieces below are inlined
+typedef nSPCreatureAnim::latest_version::hermite_spline_params SplineParams;
+typedef nSPCreatureAnim::latest_version::key_data_frame_info FrameInfo;
+typedef nSPCreatureAnim::latest_version::key_data_vector3 PositionKey;
+typedef nSPCreatureAnim::latest_version::key_data_quaternion RotationKey;
+typedef nSPCreatureAnim::latest_version::key_data_float32 FloatKey;
+typedef checkerlib::vector_4 Rotation;
+// Straight interpolation between two rotations, made unit length again.
+static __forceinline Rotation Lerp(const Rotation& a, const Rotation& b, const float& t)
 {
-    if (trk->keyCount == 0) {
+    return checkerlib::Normalize(port_0099cba0::QuatAccumulate(a * (1.0f - t), b * t), 0);
+}
+// Frames from one key to the next; a looping track's next key can come before.
+static __forceinline float FramesSince(const FrameInfo& from, const FrameInfo& to, float lastFrame)
+{
+    if (to.FrameI >= from.FrameI)
+        return (float)(to.FrameI - from.FrameI);
+    return lastFrame - (float)from.FrameI;
+}
+static __forceinline float FramesUntil(const FrameInfo& from, const FrameInfo& to)
+{
+    return (float)(to.FrameI >= from.FrameI ? to.FrameI - from.FrameI : to.FrameI);
+}
+// The tangent leaving a key, scaled to the frames up to the next one.
+template <class Key>
+static __forceinline float OutTangent(const Key& k0, const Key& k1, const Key& k2, int c, const FrameInfo* f0, const FrameInfo* f1, const FrameInfo* f2, float lastFrame)
+{
+    const float before = FramesSince(*f0, *f1, lastFrame);
+    const float after = FramesUntil(*f1, *f2);
+    switch (k1.Splines[c].OutTanFlags & SplineParams::HERMITE_TANGENT_MODE_MASK) {
+    case SplineParams::HERMITE_TANGENT_MODE_AUTO_SMOOTH:
+        return (k2.Floats[c] - k0.Floats[c]) / (after + before) * after;
+    case SplineParams::HERMITE_TANGENT_MODE_AUTO_LINEAR:
+        return k2.Floats[c] - k1.Floats[c];
+    case SplineParams::HERMITE_TANGENT_MODE_MANUAL:
+        return k1.Splines[c].norm_tan_out * after;
+    }
+    return 0.0f;
+}
+// The tangent arriving at a key, scaled to the frames since the last one.
+template <class Key>
+static __forceinline float InTangent(const Key& k1, const Key& k2, const Key& k3, int c, const FrameInfo* f1, const FrameInfo* f2, const FrameInfo* f3, float lastFrame)
+{
+    const float before = FramesSince(*f1, *f2, lastFrame);
+    const float after = FramesUntil(*f2, *f3);
+    switch (k2.Splines[c].InTanFlags & SplineParams::HERMITE_TANGENT_MODE_MASK) {
+    case SplineParams::HERMITE_TANGENT_MODE_AUTO_SMOOTH:
+        return (k3.Floats[c] - k1.Floats[c]) / (after + before) * before;
+    case SplineParams::HERMITE_TANGENT_MODE_AUTO_LINEAR:
+        return k2.Floats[c] - k1.Floats[c];
+    case SplineParams::HERMITE_TANGENT_MODE_MANUAL:
+        return k2.Splines[c].norm_tan_in * before;
+    }
+    return 0.0f;
+}
+static __forceinline float ClampWeight(float f)
+{
+    if (!(f > 0.0f))
+        f = 0.0f;
+    else if (f > 1.0f)
+        f = 1.0f;
+    return f;
+}
+// The channel holding each key's frame number and events.
+static __forceinline const Channel* FindFrameChannel(const Channel* channels, u32 count)
+{
+    for (u32 i = 0; i < count; ++i) {
+        if ((channels[i].flags & 0xf) == 0 && channels[i].keyed)
+            return &channels[i];
+    }
+    return 0;
+}
+static __forceinline char* KeyAt(char* data, const Channel* channel, int index) 
+{
+    return data + channel->stride * index + channel->offset;
+}
+
+// @ 0x0099f970
+// Evaluates every enabled channel of a track at a time between its keys; whether the time falls exactly on a key.
+bool EvaluateTrack(float time, int upper, Track* track, u32* out, int* keyIndex)
+{
+    if (track->keyCount == 0)
         return false;
-    }
 
-    int prevIdx, lowerIdx, nextIdx;
-    FindNeighbours(trk, &upper, &prevIdx, &lowerIdx, &nextIdx);
-
-    u32 count = trk->channelCount;
-    float W = trk->desc->wrapTime - 1.0f;
-
-    // first enabled key channel
-    Channel* kc = 0;
-    {
-        Channel* c = trk->channels;
-        for (u32 i = 0; i < count; i++, c++) {
-            if ((c->flags & 0xf) == 0 && c->keyed != 0) {
-                kc = c;
-                break;
-            }
-        }
-    }
-
-    char* data = trk->data;
-    char* K1 = data + kc->stride * lowerIdx + kc->offset;   // lower key
-    char* K2 = data + kc->stride * upper + kc->offset;      // upper key
-    int lower = lowerIdx;
-
-    if (lowerIdx == upper) {
-        CopyFixedKey(lowerIdx, trk->data, trk->channels, count, out);
+    int before, lower, after;
+    FUN_0099c9f0((int)track, &upper, &before, &lower, &after);
+    const float lastFrame = track->desc->wrapTime - 1.0f;
+    const u32 count = track->channelCount;
+    const Channel* const found = FindFrameChannel(track->channels, count);
+    const Channel* const frames = found;
+    int index = upper;
+    const FrameInfo* const key1 = (const FrameInfo*)KeyAt(track->data, frames, lower);
+    const FrameInfo* const key2 = (const FrameInfo*)KeyAt(track->data, frames, index);
+    nSPCreatureAnim::fat_key* const pose = (nSPCreatureAnim::fat_key*)out;
+    if (lower == index) {
+        FUN_0099f900(lower, (int)track->data, (PaintSource*)track->channels, count, (int)out);
     } else {
-        u32 t1 = *(u32*)K1;
-        char* K0 = data + kc->stride * prevIdx + kc->offset;
-        char* K3 = data + kc->stride * nextIdx + kc->offset;
-        u32 t2 = *(u32*)K2;
-        u32 t0 = *(u32*)K0;
-        u32 t3 = *(u32*)K3;
-
-        float s = (time - (float)t1) / (float)(t2 - t1);
-        float s2 = s * s;
-        float s3 = s2 * s;
-        float h01 = s2 * 3.0f - s3 * 2.0f;
-        float h00 = (1.0f - s2 * 3.0f) + s3 * 2.0f;
-        float h10 = (s - s2 * 2.0f) + s3;
-        float h11 = s3 - s2;
-
-        float d01 = Fwd(t1, t0, W);
-        float d12 = Nxt(t1, t2);
-        float d21 = Fwd(t2, t1, W);
-        float d23 = Nxt(t2, t3);
-
-        for (u32 ci = 0; ci < count; ci++) {
-            Channel* ch = &trk->channels[ci];
-            if ((ch->flags & 0x10) == 0) {
+        const FrameInfo* const key0 = (const FrameInfo*)KeyAt(track->data, frames, before);
+        const FrameInfo* const key3 = (const FrameInfo*)KeyAt(track->data, frames, after);
+        const float s = (time - (float)key1->FrameI) / (float)(key2->FrameI - key1->FrameI);
+        // the cubic Hermite basis: weights of the two values and of the two tangents
+        const float s2 = s * s;
+        const float s3 = s2 * s;
+        const float h00 = 1.0f - s2 * 3.0f + s3 * 2.0f;
+        const float h01 = s2 * 3.0f - s3 * 2.0f;
+        const float h10 = s - s2 * 2.0f + s3;
+        const float h11 = s3 - s2;
+        for (u32 i = 0; i < count; ++i) {
+            const Channel* const channel = &track->channels[i];
+            if (!(channel->flags & 0x10))
                 continue;
-            }
-            u32 type = ch->flags & 0xf;
-            char* base = trk->data;
-            u32 stride = ch->stride;
-            u32 off = ch->offset;
-            char* v1 = base + stride * lowerIdx + off;
-            char* v2 = base + stride * upper + off;
-            char* v0 = base + stride * prevIdx + off;
-            char* v3 = base + stride * nextIdx + off;
-
-            if (type == 1) {
-                float* dst = (float*)(out + 5);
-                for (int c = 0; c < 3; c++) {
-                    int o = 0x10 * c;
-                    float a = TanOut(B(v1, 0x19 + o) & 3, F(v0, 4 * c), F(v1, 4 * c), F(v2, 4 * c),
-                                     F(v1, 0x14 + o), d01, d12);
-                    float b = TanIn(B(v2, 0x18 + o) & 3, F(v1, 4 * c), F(v2, 4 * c), F(v3, 4 * c),
-                                    F(v2, 0x10 + o), d21, d23);
-                    dst[c] = ((F(v1, 4 * c) * h00 + F(v2, 4 * c) * h01) + b * h11) + a * h10;
+            switch (channel->flags & 0xf) {
+            case 1: {
+                const PositionKey& k0 = *(const PositionKey*)KeyAt(track->data, channel, before);
+                const PositionKey& k1 = *(const PositionKey*)KeyAt(track->data, channel, lower);
+                const PositionKey& k2 = *(const PositionKey*)KeyAt(track->data, channel, index);
+                const PositionKey& k3 = *(const PositionKey*)KeyAt(track->data, channel, after);
+                float tangentOut, tangentIn;
+                for (int c = 0; c < 3; ++c) {
+                    tangentOut = OutTangent(k0, k1, k2, c, key0, key1, key2, lastFrame);
+                    tangentIn = InTangent(k1, k2, k3, c, key1, key2, key3, lastFrame);
+                    pose->Pos.Floats[c] = k2.Floats[c] * h01 + k1.Floats[c] * h00 + tangentIn * h11 + tangentOut * h10;
                 }
-                {
-                    float a = TanOut(B(v1, 0x49) & 3, F(v0, 0xc), F(v1, 0xc), F(v2, 0xc), F(v1, 0x44), d01, d12);
-                    float b = TanIn(B(v2, 0x48) & 3, F(v1, 0xc), F(v2, 0xc), F(v3, 0xc), F(v2, 0x40), d21, d23);
-                    float r = ((F(v2, 0xc) * h01 + F(v1, 0xc) * h00) + b * h11) + a * h10;
-                    *(float*)&out[8] = Clamp01(r);
+                tangentOut = OutTangent(k0, k1, k2, 3, key0, key1, key2, lastFrame);
+                tangentIn = InTangent(k1, k2, k3, 3, key1, key2, key3, lastFrame);
+                pose->Pos.Weight = ClampWeight(k1.Floats[3] * h00 + k2.Floats[3] * h01 + tangentIn * h11 + tangentOut * h10);
+            } break;
+            case 2: {
+                const RotationKey& k0 = *(const RotationKey*)KeyAt(track->data, channel, before);
+                const RotationKey& k1 = *(const RotationKey*)KeyAt(track->data, channel, lower);
+                const RotationKey& k2 = *(const RotationKey*)KeyAt(track->data, channel, index);
+                const RotationKey& k3 = *(const RotationKey*)KeyAt(track->data, channel, after);
+                const Rotation q1 = k1.Q;
+                const Rotation q2 = k2.Q;
+                Rotation q0, q3;
+                switch (k1.Splines[0].OutTanFlags & SplineParams::HERMITE_TANGENT_MODE_MASK) {
+                case SplineParams::HERMITE_TANGENT_MODE_AUTO_LINEAR: q0 = FUN_0099cc70(q1, q2, -1.0f); break;
+                case SplineParams::HERMITE_TANGENT_MODE_AUTO_ZERO: q0 = q2; break;
+                default: q0 = k0.Q; break;
                 }
-            } else if (type == 2) {
-                float q1[4], q2[4], q0[4], q3[4];
-                for (int i = 0; i < 4; i++) {
-                    q1[i] = F(v1, 4 * i);
-                    q2[i] = F(v2, 4 * i);
+                switch (k2.Splines[0].InTanFlags & SplineParams::HERMITE_TANGENT_MODE_MASK) {
+                case SplineParams::HERMITE_TANGENT_MODE_AUTO_LINEAR: q3 = FUN_0099cc70(q2, q1, -1.0f); break;
+                case SplineParams::HERMITE_TANGENT_MODE_AUTO_ZERO: q3 = k1.Q; break;
+                default: q3 = k3.Q; break;
                 }
-                u32 m1 = B(v1, 0x1d) & 3;
-                if (m1 == 1) {
-                    float tmp[4];
-                    float* r = QuatBlend(tmp, q1, q2, -1.0f);
-                    for (int i = 0; i < 4; i++) q0[i] = r[i];
+                // a cubic through the four rotations: three passes of blending neighbours
+                if (g_quatBlendFlag) {
+                    const Rotation a = FUN_0099cc70(q0, q1, s + 1.0f);
+                    const Rotation b = checkerlib::Normalize(port_0099cba0::QuatAccumulate(q1 * (1.0f - s), q2 * s), 0);
+                    const Rotation c = FUN_0099cc70(q2, q3, s - 1.0f);
+                    const Rotation d = Lerp(a, b, (s + 1.0f) * 0.5f);
+                    const Rotation e = Lerp(b, c, s * 0.5f);
+                    pose->Rot.Q = checkerlib::Normalize(port_0099cba0::QuatAccumulate(d * (1.0f - s), e * s), 0);
                 } else {
-                    for (int i = 0; i < 4; i++) q0[i] = q2[i];
-                    if (m1 != 2) {
-                        for (int i = 0; i < 4; i++) q0[i] = F(v0, 4 * i);
-                    }
+                    const Rotation a = FUN_0099cc70(q0, q1, s + 1.0f);
+                    const Rotation b = FUN_0099cc70(q1, q2, s);
+                    const Rotation c = FUN_0099cc70(q2, q3, s - 1.0f);
+                    const Rotation d = FUN_0099cc70(a, b, (s + 1.0f) * 0.5f);
+                    const Rotation e = FUN_0099cc70(b, c, s * 0.5f);
+                    pose->Rot.Q = FUN_0099cc70(d, e, s);
                 }
-                u32 m2 = B(v2, 0x1c) & 3;
-                if (m2 == 1) {
-                    float tmp[4];
-                    float* r = QuatBlend(tmp, q2, q1, -1.0f);
-                    for (int i = 0; i < 4; i++) q3[i] = r[i];
-                } else if (m2 == 2) {
-                    for (int i = 0; i < 4; i++) q3[i] = q1[i];
-                } else {
-                    for (int i = 0; i < 4; i++) q3[i] = F(v3, 4 * i);
+                const float tangentOut = OutTangent(k0, k1, k2, 4, key0, key1, key2, lastFrame);
+                const float tangentIn = InTangent(k1, k2, k3, 4, key1, key2, key3, lastFrame);
+                pose->Rot.Weight = ClampWeight(k1.Floats[4] * h00 + k2.Floats[4] * h01 + tangentIn * h11 + tangentOut * h10);
+            } break;
+            case 3: {
+                const FloatKey& k0 = *(const FloatKey*)KeyAt(track->data, channel, before);
+                const FloatKey& k1 = *(const FloatKey*)KeyAt(track->data, channel, lower);
+                const FloatKey& k2 = *(const FloatKey*)KeyAt(track->data, channel, index);
+                const FloatKey& k3 = *(const FloatKey*)KeyAt(track->data, channel, after);
+                FloatKey* const value = (FloatKey*)((char*)pose + g_channelSlotTable[channel->slot].offset);
+                for (int c = 0; c < 2; ++c) {
+                    const float tangentOut = OutTangent(k0, k1, k2, c, key0, key1, key2, lastFrame);
+                    const float tangentIn = InTangent(k1, k2, k3, c, key1, key2, key3, lastFrame);
+                    float f = k1.Floats[c] * h00 + k2.Floats[c] * h01 + tangentIn * h11 + tangentOut * h10;
+                    if (channel->flags & 0x20)
+                        value->Floats[c] = f;
+                    else
+                        value->Floats[c] = ClampWeight(f);
                 }
-
-                float* res;
-                if (g_quatBlendFlag == 0) {
-                    float a0[4], d0[4], c0[4], n90[4], nb0[4], r10[4];
-                    float sp1 = s + 1.0f;
-                    QuatBlend(a0, q0, q1, sp1);
-                    QuatBlend(d0, q1, q2, s);
-                    QuatBlend(c0, q2, q3, s - 1.0f);
-                    QuatBlend(n90, a0, d0, sp1 * 0.5f);
-                    QuatBlend(nb0, d0, c0, s * 0.5f);
-                    res = QuatBlend(r10, n90, nb0, s);
-                } else {
-                    float sp1 = s + 1.0f;
-                    float f0[4], n1[4], n2[4], n3[4], e30[4], e40[4], e70[4], e50[4], w[4], x[4], f130[4], res4[4];
-                    QuatBlend(f0, q0, q1, sp1);
-                    float oms = 1.0f - s;
-                    for (int i = 0; i < 4; i++) {
-                        w[i] = q2[i] * s;
-                        x[i] = q1[i] * oms;
-                    }
-                    QuatNormalize(n1, QuatMul(e30, x, w), 0);
-                    QuatBlend(f130, q2, q3, s - 1.0f);
-                    float h = sp1 * 0.5f;
-                    float omh = 1.0f - h;
-                    float w2[4], x2[4];
-                    for (int i = 0; i < 4; i++) {
-                        w2[i] = n1[i] * h;
-                        x2[i] = f0[i] * omh;
-                    }
-                    QuatNormalize(n2, QuatMul(e40, x2, w2), 0);
-                    float hs = s * 0.5f;
-                    float oms2 = 1.0f - hs;
-                    float w3[4], x3[4];
-                    for (int i = 0; i < 4; i++) {
-                        w3[i] = f130[i] * hs;
-                        x3[i] = n1[i] * oms2;
-                    }
-                    QuatNormalize(n3, QuatMul(e70, x3, w3), 0);
-                    float w4[4], x4[4];
-                    for (int i = 0; i < 4; i++) {
-                        w4[i] = n3[i] * s;
-                        x4[i] = n2[i] * oms;
-                    }
-                    res = QuatNormalize(res4, QuatMul(e50, x4, w4), 0);
-                }
-                out[0x19] = ((u32*)res)[0];
-                out[0x1a] = ((u32*)res)[1];
-                out[0x1b] = ((u32*)res)[2];
-                out[0x1c] = ((u32*)res)[3];
-
-                float a = TanOut(B(v1, 0x5d) & 3, F(v0, 0x10), F(v1, 0x10), F(v2, 0x10), F(v1, 0x58), d01, d12);
-                float b = TanIn(B(v2, 0x5c) & 3, F(v1, 0x10), F(v2, 0x10), F(v3, 0x10), F(v2, 0x54), d21, d23);
-                float r = ((F(v2, 0x10) * h01 + F(v1, 0x10) * h00) + b * h11) + a * h10;
-                *(float*)&out[0x1d] = Clamp01(r);
-            } else if (type == 3) {
-                float* dst = (float*)((char*)out + g_channelSlotTable[ch->slot].offset);
-                for (int c = 0; c < 2; c++) {
-                    int o = 0x10 * c;
-                    float a = TanOut(B(v1, 0x11 + o) & 3, F(v0, 4 * c), F(v1, 4 * c), F(v2, 4 * c),
-                                     F(v1, 0xc + o), d01, d12);
-                    float b = TanIn(B(v2, 0x10 + o) & 3, F(v1, 4 * c), F(v2, 4 * c), F(v3, 4 * c),
-                                    F(v2, 0x8 + o), d21, d23);
-                    float r = ((F(v1, 4 * c) * h00 + F(v2, 4 * c) * h01) + b * h11) + a * h10;
-                    float f = r;
-                    if ((ch->flags & 0x20) == 0) {
-                        f = Clamp01(r);
-                    }
-                    dst[c] = f;
-                }
+            } break;
             }
         }
-        out[0] = *(u32*)K1;
-        out[1] = ((u32*)K1)[1];
-        out[2] = ((u32*)K1)[2];
-        out[3] = ((u32*)K1)[3];
-        out[4] = ((u32*)K1)[4];
+        pose->FrameInfo = *key1;
     }
 
-    float f1 = (float)*(u32*)K1;
-    if (time != f1) {
-        float f2 = (float)*(u32*)K2;
-        if (time != f2) {
-            if (outIndex) {
-                *outIndex = -1;
-            }
-            return false;
-        }
-        if (outIndex) {
-            *outIndex = upper;
-        }
+    if (time == (float)key1->FrameI) {
+        if (keyIndex)
+            *keyIndex = lower;
         return true;
     }
-    if (outIndex) {
-        *outIndex = lower;
+    if (time == (float)key2->FrameI) {
+        if (keyIndex)
+            *keyIndex = index;
+        return true;
     }
-    return true;
+    if (keyIndex)
+        *keyIndex = -1;
+    return false;
 }
+#pragma inline_depth(0)
 
 // ---- items of slice s009a0d60 begin (byte-exact; stand-ins kept verbatim)
 struct IBlobSink {
@@ -4304,8 +4229,8 @@ inline Quaternion __cdecl QuatMultiply(const Quaternion& a, const Quaternion& b)
 }
 inline Quaternion __cdecl QuatAccumulate(const Quaternion& a, const Quaternion& b)
 {
-    port_0099cba0::Quaternion r = port_0099cba0::QuatAccumulate(*(const port_0099cba0::Quaternion*)&a,
-                                                               *(const port_0099cba0::Quaternion*)&b);
+    const checkerlib::vector_4 r = port_0099cba0::QuatAccumulate(*(const checkerlib::vector_4*)&a,
+                                                                 *(const checkerlib::vector_4*)&b);
     return Quaternion(r.x, r.y, r.z, r.w);
 }
 namespace e110 {
@@ -4330,28 +4255,6 @@ inline float* QuatMul(float* out, const float* a, const float* b)
 {
     *(Quaternion*)out = QuatAccumulate(*(const Quaternion*)a, *(const Quaternion*)b);
     return out;
-}
-inline float* QuatNormalize(float* out, const float* in, float* lenOut)
-{
-    checkerlib::vector_4 r = checkerlib::Normalize(*(const checkerlib::vector_4*)in, lenOut);
-    out[0] = r.x;
-    out[1] = r.y;
-    out[2] = r.z;
-    out[3] = r.w;
-    return out;
-}
-inline float* QuatBlend(float* out, const float* a, const float* b, float t)
-{
-    FUN_0099cc70(out, (float*)a, (float*)b, t);
-    return out;
-}
-inline void FindNeighbours(Track* t, int* upper, int* prev, int* lower, int* next)
-{
-    FUN_0099c9f0((int)t, upper, prev, lower, next);
-}
-inline void CopyFixedKey(int stride, char* data, Channel* chans, u32 count, u32* out)
-{
-    FUN_0099f900(stride, (int)data, (PaintSource*)chans, count, (int)out);
 }
 namespace nSPCreatureAnim {
 inline bool CheckBranchPredicates(creature_static_data_s009a_1ee0* creature, uint mask, uint match)

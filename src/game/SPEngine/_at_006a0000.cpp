@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include <intrin.h>
 #include <wchar.h>
 #include "SP/EditorBaseHelpers.h"
@@ -263,8 +264,7 @@ void* ResHashAllocator_6ac260::AllocateAny(uint32_t size, int flags)
 }
 
 // @ 0x006abed0
-extern "C" void FUN_00926640();
-void FUN_006abed0() { FUN_00926640(); }
+void __fastcall FUN_006abed0(EA::Allocator::FixedAllocatorBase* pool) { pool->~FixedAllocatorBase(); }
 
 // @ 0x006ae020
 // Calls slot 9 of the held object's vtable.

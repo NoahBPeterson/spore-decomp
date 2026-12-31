@@ -2381,10 +2381,9 @@ __forceinline float DotProduct(const cSPVector3& a, const cSPVector3& b) { retur
 __forceinline cSPVector3 Negated(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
 __forceinline void SetRow(Vector3f& row, cSPVector3 v) { row = v; }
 __forceinline float LengthSquared(const cSPVector3& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
-__forceinline float Length1(cSPVector3 v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
-__forceinline cSPVector3 Normalized(const cSPVector3& v)
+__forceinline cSPVector3 Normalized(cSPVector3 v)
 {
-    const float inverse = 1.0f / sqrtf(Length1(v) + 1e-8f);
+    const float inverse = 1.0f / sqrtf(LengthSquared(v) + 1e-8f);
     return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
 }
 __forceinline void NormalizeInPlace(cSPVector3& v)
@@ -2402,6 +2401,13 @@ __forceinline cSPVector3 Normalized2(cSPVector3 v)
 __forceinline Vector3f CrossProduct(const cSPVector3& a, const cSPVector3& b)
 {
     Vector3f r;
+    r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+// the same product in the game's own vector class
+__forceinline cSPVector3 CrossProductSP(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
     r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x;
     return r;
 }
@@ -2423,7 +2429,8 @@ __forceinline Matrix33f RotationFromUp(cSPVector3 direction)
     NormalizeInPlace(up);
     const cSPVector3 reference = ReferenceAxis(up);
     const cSPVector3 side = Normalized(CrossProduct(up, reference));
-    const cSPVector3 forward = Normalized(CrossProduct(side, up));
+    const cSPVector3 ahead = CrossProductSP(side, up);
+    const cSPVector3 forward = Normalized(ahead);
     return cAxes(side, forward, up);
 }
 
@@ -2465,6 +2472,13 @@ struct Vec3Op {
     Vec3Op() {}
     Vec3Op(float px, float py, float pz) { x = px; y = py; z = pz; }
 };
+
+// back to the first of the six cube map faces after the last one
+inline void WrapFaceIndex(int& face)
+{
+    if (face >= 6)
+        face = 0;
+}
 }  // namespace
 
 // @ 0x00fc7430
@@ -2532,9 +2546,8 @@ void cWeatherManager::UpdateMapsOnTick()
         }
     }
 
-    mCurrentFaceIndex += 1;
-    if (mCurrentFaceIndex >= 6)
-        mCurrentFaceIndex = 0;
+    mCurrentFaceIndex++;
+    WrapFaceIndex(mCurrentFaceIndex);
 }
 
 // @ 0x00fc7950

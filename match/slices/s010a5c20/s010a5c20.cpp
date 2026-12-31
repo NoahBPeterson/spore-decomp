@@ -152,7 +152,7 @@ public:
 			unsigned char jobType = m_threadTypeJobs[threadType].m_types[i];
 			hkQueue<hkBQueueEntry>& q = dd->m_queues[jobType];
 			if (threadType != 2 && jobType == 2 && dd->m_unk08 >= q.m_count)
-				break;
+				return 1;
 			if (q.m_count != 0)
 			{
 				HK_ALIGN16(hkJobQueueEntry popped);
@@ -178,6 +178,14 @@ public:
 	int (*m_finishJob)(const hkJobQueueEntry* oldJob, hkJobLocal* out, void* threadData);  // +0x60
 };
 
+class hkBool
+{
+public:
+	hkBool(bool b = false) : m_bool(b) {}
+	operator bool() const { return m_bool != 0; }
+	char m_bool;
+};
+
 // =================================================================================================
 // 0x010a5c20 -- fold the finished job back in, then hand out the next runnable job
 // =================================================================================================
@@ -191,7 +199,7 @@ int hkJobQueue::finishJobAndGetNextJob(int threadType, const hkJobQueueEntry* ol
 	{
 		m_criticalSection.enter();
 		hkJobQueueDynamicData* dd = m_dynamicData;
-		bool jobFinished = false;
+		hkBool jobFinished = false;
 		if (oldJob)
 		{
 			if (m_finishJob(oldJob, &local, threadData) == 0)

@@ -1,4 +1,0 @@
-# 0x0100a960: c2's choices that make cl 15.00 build retail's bytes from SPSimulatorSpaceGame.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?PlanetContextDeactivate@cSPSimulatorSpaceGame@SP@@QAEXXZ 23 46 < 50 < 47 < 48 < 49 < 54 < 51 < 52 < 53 < 55
-reg ?PlanetContextDeactivate@cSPSimulatorSpaceGame@SP@@QAEXXZ local376 edi

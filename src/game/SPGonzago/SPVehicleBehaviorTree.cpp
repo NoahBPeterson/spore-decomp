@@ -3121,7 +3121,7 @@ void __cdecl FUN_00dc4820(void* self)
 char __cdecl FUN_00dc4870(int, int, int, int, int, float* out)
 {
     if (out != 0)
-        *out = 3.0f;
+        *out = 1.5f;
     return 1;
 }
 

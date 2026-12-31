@@ -1,4 +1,4 @@
-// src/game/Havok/_at_010a0000.cpp -- migrated from slice(s) s010af750, s010ac8f0, s0109f870, s010aed40, s010abb90, s010ab2d0, s010aa5f0, s010a98c0, s010a8b90, s010a7720, s010a6860, s010a3ed0, s010a32c0, s010a22b0 by tools/migrate/rewrite.py
+// src/game/Havok/_at_010a0000.cpp -- migrated from slice(s) s010ac8f0, s0109f870, s010aed40, s010abb90, s010ab2d0, s010aa5f0, s010a98c0, s010a8b90, s010a7720, s010a6860, s010a3ed0, s010a32c0, s010a22b0 by tools/migrate/rewrite.py
 // Object file: Havok/_at_010a0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -1488,6 +1488,10 @@ struct Vec4
 {
     float x, y, z, w;
 };
+struct __declspec(align(16)) SolverVector
+{
+    float x, y, z, w;
+};
 struct Feature
 {
     float m_v0[4];      // +0x00  plane normal / point coordinates
@@ -1504,7 +1508,8 @@ struct Rec
 };
 struct Shape
 {
-    char  m_pad0[0x20];
+    char  m_pad0[0x10];
+    SolverVector m_point;   // +0x10  the point the solver starts from
     float m_tol[4];     // +0x20  per-axis tolerance (xyz used)
     float m_dir[4];     // +0x30  reference direction (xyz used)
     char  m_pad1[0x8];
@@ -1512,7 +1517,9 @@ struct Shape
 };
 struct IdTable
 {
-    char  m_pad0[0x24];
+    char  m_pad0[0x10];
+    SolverVector m_result;  // +0x10  the solver's answer
+    char  m_pad20[0x4];
     char* m_slots;      // +0x24
 };
 struct Ctx
@@ -2322,148 +2329,6 @@ struct hkJacobian_s010a_c8f0 {
 };
 // ---- items of slice s010ac8f0 end
 
-// ---- items of slice s010af750 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" double __cdecl fabs(double);
-#pragma intrinsic(fabs)
-#define HK_FORCE_INLINE __forceinline
-typedef unsigned char hkUint8_s010a_f750;
-class __declspec(align(16)) hkVector4_s010a_f750 {
-public:
-    hkReal x, y, z, w;
-    HK_FORCE_INLINE hkReal& operator()(int i) { return (&x)[i]; }
-    HK_FORCE_INLINE const hkReal& operator()(int i) const { return (&x)[i]; }
-    HK_FORCE_INLINE void setZero4() { x = y = z = w = 0; }
-    HK_FORCE_INLINE void add4(const hkVector4_s010a_f750& v) { x += v.x; y += v.y; z += v.z; w += v.w; }
-    HK_FORCE_INLINE void setSub4(const hkVector4_s010a_f750& v0, const hkVector4_s010a_f750& v1) {
-        x = v0.x - v1.x; y = v0.y - v1.y; z = v0.z - v1.z; w = v0.w - v1.w;
-    }
-    HK_FORCE_INLINE void setMul4(const hkVector4_s010a_f750& a, const hkVector4_s010a_f750& b) {
-        x = a.x * b.x; y = a.y * b.y; z = a.z * b.z; w = a.w * b.w;
-    }
-    HK_FORCE_INLINE void addMul4(const hkVector4_s010a_f750& a, const hkVector4_s010a_f750& b) {
-        x += a.x * b.x; y += a.y * b.y; z += a.z * b.z; w += a.w * b.w;
-    }
-    HK_FORCE_INLINE void setMul4(hkReal r, const hkVector4_s010a_f750& a) {
-        x = r * a.x; y = r * a.y; z = r * a.z; w = r * a.w;
-    }
-    HK_FORCE_INLINE void addMul4(hkReal r, const hkVector4_s010a_f750& a) {
-        x += r * a.x; y += r * a.y; z += r * a.z; w += r * a.w;
-    }
-    HK_FORCE_INLINE hkReal horizontalAdd3() const { return x + y + z; }
-    HK_FORCE_INLINE void _setMul3(const class hkMatrix3_s010a_f750& r, const hkVector4_s010a_f750& v);
-};
-class hkMatrix3_s010a_f750 {
-public:
-    hkVector4_s010a_f750 m_col0;
-    hkVector4_s010a_f750 m_col1;
-    hkVector4_s010a_f750 m_col2;
-    HK_FORCE_INLINE hkReal& operator()(int row, int col) { return (&m_col0)[col](row); }
-    HK_FORCE_INLINE const hkReal& operator()(int row, int col) const { return (&m_col0)[col](row); }
-    HK_FORCE_INLINE void setZero() {
-        hkVector4_s010a_f750 zero; zero.setZero4();
-        m_col0 = zero;
-        m_col1 = zero;
-        m_col2 = zero;
-    }
-    HK_FORCE_INLINE void setIdentity() {
-        setZero();
-        hkReal one = 1.0f;
-        (*this)(0, 0) = one;
-        (*this)(1, 1) = one;
-        (*this)(2, 2) = one;
-    }
-};
-HK_FORCE_INLINE void hkVector4_s010a_f750::_setMul3(const hkMatrix3_s010a_f750& r, const hkVector4_s010a_f750& v) {
-    hkReal v0 = v(0);
-    hkReal v1 = v(1);
-    hkReal v2 = v(2);
-    hkVector4_s010a_f750& t = *this;
-    t(0) = r(0, 0) * v0 + r(0, 1) * v1 + r(0, 2) * v2;
-    t(1) = r(1, 0) * v0 + r(1, 1) * v1 + r(1, 2) * v2;
-    t(2) = r(2, 0) * v0 + r(2, 1) * v1 + r(2, 2) * v2;
-    t(3) = 0;
-}
-class hkMatrix6_s010a_f750 {
-public:
-    hkMatrix3_s010a_f750 m_m[2][2];   // [row][column]
-    HK_FORCE_INLINE void setIdentity() {
-        m_m[0][0].setIdentity();
-        m_m[0][1].setZero();
-        m_m[1][0].setZero();
-        m_m[1][1].setIdentity();
-    }
-};
-class hkVector8_s010a_f750 {
-public:
-    hkVector4_s010a_f750 m_lin;
-    hkVector4_s010a_f750 m_ang;
-    HK_FORCE_INLINE void setZero8() { m_lin.setZero4(); m_ang.setZero4(); }
-    HK_FORCE_INLINE void add8(const hkVector8_s010a_f750& a) { m_lin.add4(a.m_lin); m_ang.add4(a.m_ang); }
-    HK_FORCE_INLINE void setSub8(const hkVector8_s010a_f750& a, const hkVector8_s010a_f750& b) {
-        m_lin.setSub4(a.m_lin, b.m_lin);
-        m_ang.setSub4(a.m_ang, b.m_ang);
-    }
-    HK_FORCE_INLINE void _setMul6(const hkMatrix6_s010a_f750& a, const hkVector8_s010a_f750& b) {
-        hkVector4_s010a_f750 tmp[2];
-        tmp[0]._setMul3(a.m_m[0][0], b.m_lin);
-        m_lin._setMul3(a.m_m[0][1], b.m_ang);
-        tmp[1]._setMul3(a.m_m[1][0], b.m_lin);
-        m_ang._setMul3(a.m_m[1][1], b.m_ang);
-        m_lin.add4(tmp[0]);
-        m_ang.add4(tmp[1]);
-    }
-};
-extern "C" void _hkMatrix6SetTranspose(hkMatrix6_s010a_f750& out, const hkMatrix6_s010a_f750& in);
-struct hkPoweredChainAccumulator {
-    hkVector4_s010a_f750 m_linearVel;          // +0x00 (type/padding in the real accumulator header)
-    hkVector4_s010a_f750 m_pad10;
-    hkVector4_s010a_f750 m_angularVel;         // +0x20
-    hkVector4_s010a_f750 m_pad30;
-    hkVector4_s010a_f750 m_pad40;
-    hkVector4_s010a_f750 m_originalAngularVel; // +0x50 (scratch: angular velocity before the solver pass)
-};
-struct hkPoweredChainJacobianRow {
-    hkVector4_s010a_f750 m_angularA;
-    hkVector4_s010a_f750 m_angularB;
-};
-struct hkPoweredChainConstraintMatrices {
-    hkMatrix6_s010a_f750 m_m0;
-    hkMatrix6_s010a_f750 m_m1;
-    hkMatrix6_s010a_f750 m_m2;
-    hkMatrix6_s010a_f750 m_m3;
-    hkMatrix6_s010a_f750 m_m4;
-};
-struct hkPoweredChainMotorParams {
-    hkReal m_pad0[3];
-    hkReal m_tau;       // +0x0c
-    hkReal m_damping;   // +0x10
-    hkReal m_pad14;
-};
-struct hkPoweredChainMotorInfo_s010a_f750 {
-    hkUint8_s010a_f750 m_motorStates;      // 2 bits per motor
-    hkUint8_s010a_f750 m_pad[3];
-    hkPoweredChainMotorParams m_motors[3];
-};
-struct hkPoweredChainSolverParams {
-    hkReal m_pad[16];
-    hkReal m_tauScale;          // +0x40
-};
-struct hkPoweredChainSolverInfo_s010a_f750 {
-    const hkPoweredChainSolverParams* m_params;        // +0x00
-    int m_numConstraints;                              // +0x04
-    hkReal m_tau;                                      // +0x08
-    hkReal m_damping;                                  // +0x0c
-    void* m_10;                                        // +0x10
-    const hkPoweredChainJacobianRow* m_jacobians;      // +0x14 (3 rows per constraint)
-    const int* m_accumulatorOffsets;                   // +0x18 (numConstraints + 1 bodies)
-    const char* m_accumulatorsBase;                    // +0x1c
-    const hkPoweredChainConstraintMatrices* m_matrices; // +0x20
-    hkPoweredChainMotorInfo_s010a_f750* m_motorInfo;              // +0x24
-    const hkVector8_s010a_f750* m_velocities;                     // +0x28 (numConstraints + 1 entries)
-};
-enum { MOTOR_ENABLED = 0, MOTOR_AT_UPPER_LIMIT = 1, MOTOR_AT_LOWER_LIMIT = 3 };
-static HK_FORCE_INLINE hkReal hkMath_fabs(hkReal r) { return (hkReal)fabs(r); }
-// ---- items of slice s010af750 end
 
 // @ 0x010a0020
 void hkWorldOperationUtil::internalDeactivateIsland(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_e8e0* island)
@@ -4707,7 +4572,7 @@ void hkConstraintSolverSetup_initializeSolverState(hkStepInfo_s010a_3ed0& stepIn
 	p = (char*)(((uintptr_t)(p + (n * 10) / 0x3c) + 0xf) & ~(uintptr_t)0xf);
 	HK_RES(res, 8) = p;
 	HK_RES(res, 9) = p;
-	p = (char*)(((uintptr_t)(p - (int)((hkReal)(n * 10) * -0.01f)) + 0xf) & ~(uintptr_t)0xf);
+	p = (char*)(((uintptr_t)(p - (int)((hkReal)(n * 10) * -0.010000001f)) + 0xf) & ~(uintptr_t)0xf);
 	HK_RES(res, 0xe) = buffer + bufferSize;
 	HK_RES(res, 0xa) = p;
 	HK_RES(res, 0xd) = p;
@@ -5737,7 +5602,7 @@ static __declspec(noinline) hkBool_s010a_22b0 f010a8cb0(const Feature* pPoint, c
 }
 
 // @ 0x010a8cf0
-extern "C" void f010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec4* pOut) throw(...)
+static __declspec(noinline) void f010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, SolverVector* pOut)
 {
     float rad;      // collider radius
     float scale;    // collider normalised direction scale
@@ -5861,7 +5726,7 @@ extern "C" void f010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec4* 
 }
 
 // @ 0x010a90b0
-extern "C" void f010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Feature* pA) throw(...)
+static __declspec(noinline) void f010a90b0(Ctx* volatile pCtx, Feature* volatile pB, Feature* volatile pC, SolverVector* volatile pOut, Feature* pA)
 {
     float f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13;
     int   bX, bY, bZ;
@@ -5957,7 +5822,7 @@ extern "C" void f010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Featu
 }
 
 // @ 0x010a9580
-extern "C" void f010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4, Feature* p5, Vec4* pOut, Feature* pA) throw(...)
+static __declspec(noinline) void f010a9580(Feature* pCollider, Feature* pA, Ctx* pCtx, Feature* pB, int p4, Feature* p5, SolverVector* pOut)
 {
     float f2, f3, f4, f5, f6, f7, f8, f9;
     int   bX, bY, bZ;
@@ -6029,61 +5894,71 @@ extern "C" void f010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4, Fe
 // The value MarkFeature stores in the feature's slot of the id table.
 inline int& SlotValue(const Rec& rec) { return *(int*)((char*)rec.m_p[2] + 0xc); }
 
+// The solver's start point, in the form the contact kernels take.
+inline Feature* StartPoint(Ctx* pCtx) { return (Feature*)&pCtx->m_shape->m_point; }
+
 // @ 0x010a98c0
 void f010a98c0(int* p)
 {
     Ctx* const pCtx = (Ctx*)p;
-    Feature* const pPoint = (Feature*)((char*)pCtx->m_shape + 0x10);
     for (;;) {
-        Vec4* const pResult = (Vec4*)((char*)pCtx->m_table + 0x10);
         switch (pCtx->m_count) {
         case 1:
-            f010a8cf0(pCtx->m_recs[0].m_p[1], pCtx, pPoint, pResult);
+            f010a8cf0(pCtx->m_recs[0].m_p[1], pCtx, StartPoint(pCtx), &pCtx->m_table->m_result);
             return;
         case 2: {
-            Vec4 point;
-            f010a8cf0(pCtx->m_recs[1].m_p[1], pCtx, pPoint, &point);
-            if (f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1])) {
-                f010a90b0(pCtx, pCtx->m_recs[0].m_p[1], pPoint, pResult, pCtx->m_recs[1].m_p[1]);
-                return;
-            }
-            *pResult = point;
-            pCtx->m_recs[0] = pCtx->m_recs[1];
-            pCtx->m_count = 1;
-            return;
-        }
-        case 3: {
-            Vec4 point;
-            f010a8cf0(pCtx->m_recs[2].m_p[1], pCtx, pPoint, &point);
-            if (!f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]) && !f010a8cb0((Feature*)&point, pCtx->m_recs[1].m_p[1])) {
-                *pResult = point;
-                pCtx->m_recs[0] = pCtx->m_recs[2];
+            SolverVector point;
+            f010a8cf0(pCtx->m_recs[1].m_p[1], pCtx, StartPoint(pCtx), &point);
+            _ReadWriteBarrier();
+            const hkBool_s010a_22b0 beyond = f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]);
+            if (!beyond) {
+                pCtx->m_table->m_result = point;
+                pCtx->m_recs[0] = pCtx->m_recs[1];
                 pCtx->m_count = 1;
                 return;
             }
+            f010a90b0(pCtx, pCtx->m_recs[0].m_p[1], StartPoint(pCtx), &pCtx->m_table->m_result, pCtx->m_recs[1].m_p[1]);
+            return;
+        }
+        case 3: {
+            SolverVector point;
+            f010a8cf0(pCtx->m_recs[2].m_p[1], pCtx, StartPoint(pCtx), &point);
+            const hkBool_s010a_22b0 beyondFirst = f010a8cb0((Feature*)&point, pCtx->m_recs[0].m_p[1]);
+            if (!beyondFirst) {
+                const hkBool_s010a_22b0 beyondSecond = f010a8cb0((Feature*)&point, pCtx->m_recs[1].m_p[1]);
+                if (!beyondSecond) {
+                    pCtx->m_table->m_result = point;
+                    pCtx->m_recs[0] = pCtx->m_recs[2];
+                    pCtx->m_count = 1;
+                    return;
+                }
+            }
             int i;
             for (i = 0; i < 2 && pCtx->m_count >= 3; i++) {
-                Vec4 edge;
-                f010a90b0(pCtx, pCtx->m_recs[i].m_p[1], pPoint, &edge, pCtx->m_recs[2].m_p[1]);
-                if (!f010a8cb0((Feature*)&edge, pCtx->m_recs[1 - i].m_p[1])) {
+                SolverVector edge;
+                f010a90b0(pCtx, pCtx->m_recs[i].m_p[1], StartPoint(pCtx), &edge, pCtx->m_recs[2].m_p[1]);
+                const hkBool_s010a_22b0 beyondEdge = f010a8cb0((Feature*)&edge, pCtx->m_recs[1 - i].m_p[1]);
+                if (!beyondEdge) {
                     pCtx->m_recs[1 - i] = pCtx->m_recs[1];
                     pCtx->m_recs[1] = pCtx->m_recs[2];
                     pCtx->m_count = 2;
+                    break;
                 }
             }
             if (pCtx->m_count >= 3) {
-                f010a9580(pCtx->m_recs[0].m_p[1], pCtx, pCtx->m_recs[2].m_p[1], 1, pPoint, pResult, pCtx->m_recs[1].m_p[1]);
+                f010a9580(pCtx->m_recs[0].m_p[1], pCtx->m_recs[1].m_p[1], pCtx, pCtx->m_recs[2].m_p[1], 1, StartPoint(pCtx), &pCtx->m_table->m_result);
                 return;
             }
             continue;
         }
         case 4: {
-            Vec4 corner;
+            SolverVector corner;
             FUN_010a8b90(pCtx);
             int i;
             for (i = 0; i < 3; i++) {
-                f010a9580(pCtx->m_recs[(i + 1) % 3].m_p[1], pCtx, pCtx->m_recs[3].m_p[1], 0, pPoint, &corner, pCtx->m_recs[(i + 2) % 3].m_p[1]);
-                if (!f010a8cb0((Feature*)&corner, pCtx->m_recs[i].m_p[1])) {
+                f010a9580(pCtx->m_recs[(i + 1) % 3].m_p[1], pCtx->m_recs[(i + 2) % 3].m_p[1], pCtx, pCtx->m_recs[3].m_p[1], 0, StartPoint(pCtx), &corner);
+                const hkBool_s010a_22b0 beyondCorner = f010a8cb0((Feature*)&corner, pCtx->m_recs[i].m_p[1]);
+                if (!beyondCorner) {
                     pCtx->m_recs[i] = pCtx->m_recs[2];
                     pCtx->m_recs[2] = pCtx->m_recs[3];
                     pCtx->m_count = 3;
@@ -6092,20 +5967,20 @@ void f010a98c0(int* p)
             }
             if (i >= 10)
                 continue;
-            Vec4 result = *(Vec4*)pPoint;
+            Feature* const pFirst = pCtx->m_recs[0].m_p[1];
+            Feature* const pSecond = pCtx->m_recs[1].m_p[1];
+            SolverVector result = pCtx->m_shape->m_point;
             Feature* const pLast = pCtx->m_recs[3].m_p[1];
             Feature* const pThird = pCtx->m_recs[2].m_p[1];
-            Feature* const pSecond = pCtx->m_recs[1].m_p[1];
-            Feature* const pFirst = pCtx->m_recs[0].m_p[1];
             const int count = pCtx->m_count;
-            f010a9580(pFirst, pCtx, pThird, 0, (Feature*)&result, &result, pSecond);
+            f010a9580(pFirst, pSecond, pCtx, pThird, 0, (Feature*)&result, &result);
             if (count == pCtx->m_count)
-                f010a9580(pFirst, pCtx, pLast, 0, (Feature*)&result, &result, pSecond);
+                f010a9580(pFirst, pSecond, pCtx, pLast, 0, (Feature*)&result, &result);
             if (count == pCtx->m_count)
-                f010a9580(pFirst, pCtx, pLast, 0, (Feature*)&result, &result, pThird);
+                f010a9580(pFirst, pThird, pCtx, pLast, 0, (Feature*)&result, &result);
             if (count == pCtx->m_count)
-                f010a9580(pSecond, pCtx, pLast, 0, (Feature*)&result, &result, pThird);
-            *pResult = result;
+                f010a9580(pSecond, pThird, pCtx, pLast, 0, (Feature*)&result, &result);
+            pCtx->m_table->m_result = result;
 
             // drop the plane whose slot (m_p[2]) holds the highest value
             int highest = 0;
@@ -6119,7 +5994,8 @@ void f010a98c0(int* p)
                     break;
                 }
             }
-            pCtx->m_count--;
+            --pCtx->m_count;
+            _ReadWriteBarrier();
             SlotValue(pCtx->m_recs[0]) = 0;
             SlotValue(pCtx->m_recs[1]) = 0;
             SlotValue(pCtx->m_recs[2]) = 0;
@@ -7524,110 +7400,6 @@ extern "C" void hkPoweredChain_DisableMotorInMatrixRow_NextConstraint(hkPoweredC
     if ((motorInfo->m_motorStates & 0x30) != 0) {
         p[0x5c/4] = 0.0f; p[0x58/4] = 0.0f; p[0x54/4] = 0.0f; p[0x50/4] = 0.0f;
         p[0xbc/4] = 0.0f; p[0xb8/4] = 0.0f; p[0xb4/4] = 0.0f; p[0xb0/4] = 0.0f;
-    }
-}
-
-// @ 0x010af750
-extern "C" void hkPoweredChain_ScanAndEnableMotors(const hkPoweredChainSolverInfo_s010a_f750* info, int* constraintIndexOut, int* motorIndexOut)
-{
-    int bestConstraint = -1;
-    int bestMotor = -1;
-    hkReal maxError = 0.0f;
-
-    // Back substitution: vel[i] = velocities[i+1] - m2[i] * vel[i+1], starting from a zero vector.
-    hkVector8_s010a_f750 velNext2;
-    hkVector8_s010a_f750 velNext;
-    velNext.setZero8();
-    hkVector8_s010a_f750 vel;
-    int i = info->m_numConstraints - 1;
-    {
-        hkVector8_s010a_f750 tmp;
-        tmp._setMul6(info->m_matrices[i].m_m2, velNext);
-        vel.setSub8(info->m_velocities[i + 1], tmp);
-    }
-
-    for (; i >= 0; i--) {
-        velNext2 = velNext;
-        velNext = vel;
-
-        if (i >= 1) {
-            hkVector8_s010a_f750 tmp;
-            tmp._setMul6(info->m_matrices[i - 1].m_m2, velNext);
-            vel.setSub8(info->m_velocities[i], tmp);
-        } else {
-            vel.setZero8();
-        }
-
-        hkMatrix6_s010a_f750 lower;
-        if (i >= 1)
-            _hkMatrix6SetTranspose(lower, info->m_matrices[i - 1].m_m4);
-        else
-            lower.setIdentity();
-
-        // Resulting velocity of constraint i.
-        hkVector8_s010a_f750 result;
-        result._setMul6(lower, vel);
-        {
-            hkVector8_s010a_f750 tmp;
-            tmp._setMul6(info->m_matrices[i].m_m3, velNext);
-            result.add8(tmp);
-            tmp._setMul6(info->m_matrices[i].m_m4, velNext2);
-            result.add8(tmp);
-        }
-
-        hkPoweredChainMotorInfo_s010a_f750* motorInfo = &info->m_motorInfo[i];
-        int motorStates = motorInfo->m_motorStates;
-        for (int j = 0; j < 3; j++) {
-            int state = (motorStates >> (j * 2)) & 3;
-            if (state == MOTOR_AT_LOWER_LIMIT || state == MOTOR_AT_UPPER_LIMIT) {
-                const int* offsets = &info->m_accumulatorOffsets[i];
-                const hkPoweredChainAccumulator* accA =
-                    (const hkPoweredChainAccumulator*)(info->m_accumulatorsBase + offsets[0]);
-                const hkPoweredChainAccumulator* accB =
-                    (const hkPoweredChainAccumulator*)(info->m_accumulatorsBase + offsets[1]);
-                const hkPoweredChainJacobianRow& jac = info->m_jacobians[i * 3 + j];
-                const hkPoweredChainMotorParams& motor = motorInfo->m_motors[j];
-                hkReal tau = motor.m_tau;
-
-                hkVector4_s010a_f750 deltaA; deltaA.setSub4(accA->m_angularVel, accA->m_originalAngularVel);
-                hkVector4_s010a_f750 deltaB; deltaB.setSub4(accB->m_angularVel, accB->m_originalAngularVel);
-                hkVector4_s010a_f750 origA = accA->m_originalAngularVel;
-                hkVector4_s010a_f750 origB = accB->m_originalAngularVel;
-
-                hkVector4_s010a_f750 deltaVel; deltaVel.setMul4(deltaA, jac.m_angularA);
-                deltaVel.addMul4(deltaB, jac.m_angularB);
-                hkVector4_s010a_f750 origVel; origVel.setMul4(origA, jac.m_angularA);
-                origVel.addMul4(origB, jac.m_angularB);
-
-                hkVector4_s010a_f750 sum;
-                sum.setMul4(tau * info->m_params->m_tauScale, origVel);
-                sum.addMul4(motor.m_damping, deltaVel);
-                hkReal target = tau * jac.m_angularB.w - sum.horizontalAdd3();
-                hkReal current = result.m_ang(j);
-
-                bool violated;
-                if (state == MOTOR_AT_LOWER_LIMIT)
-                    violated = current <= target;
-                else
-                    violated = current >= target;
-                if (violated) {
-                    hkReal error = hkMath_fabs(current - target);
-                    if (error > maxError) {
-                        maxError = error;
-                        bestConstraint = i;
-                        bestMotor = j;
-                    }
-                }
-            }
-        }
-    }
-
-    if (bestConstraint >= 0) {
-        hkUint8_s010a_f750& states = info->m_motorInfo[bestConstraint].m_motorStates;
-        int shift = bestMotor * 2;
-        states = (hkUint8_s010a_f750)((states & ~(3 << shift)) | (MOTOR_ENABLED << shift));
-        *constraintIndexOut = bestConstraint;
-        *motorIndexOut = bestMotor;
     }
 }
 

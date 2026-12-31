@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -45,7 +46,6 @@ struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
 struct AmbienceTagList;
 struct ObstaclePoint;
 struct PointerVec;
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace SP { namespace Audio {
 struct cAmbienceLayer {  // defined in SPAudio/SPAudioAmbienceLayer.cpp
     void UpdatePrimitives(float, int);  // 0x00a34ee0
@@ -71,10 +71,6 @@ struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
     void Stop();  // 0x0093a2e0
 }; }
-namespace EA { namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
-}; } }
 namespace EA {
 struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
@@ -539,7 +535,7 @@ public:
     void  GenerateDynamicAmbienceTags();                                                // @ 0x00e9f480
     void  Update(float dt);                                                             // @ 0x00e9f770
     bool  InsertTag(uint32_t key, float x, float y, float z, uint32_t id);              // @ 0x00e9f9c0
-    bool  FUN_00e9faa0(const char* name);                                               // @ 0x00e9faa0
+    bool  LoadLayer(const char* name);                                               // @ 0x00e9faa0
     void  ResetCubeMap();                                                               // @ 0x00e9fbc0
     void  AddFaceToAmbienceView(int face);                                              // inlined in 0x00e9ea40
     void  BuildCurrentAmbienceView();                                                   // @ 0x00e9ea40
@@ -632,20 +628,23 @@ struct EAStopwatch
     LARGE_INTEGER_T mDeadline;                           // +0x18 (QPC deadline)
     void ctor(int units, bool b);
 };
-static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag()
+static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag(bool dynamicTag = false)
 {
     do
     {
         cAmbienceTag_s00e9_ed80* tag = (cAmbienceTag_s00e9_ed80*)gTagFreeListHead;
         if (tag != 0)
         {
-            gTagFreeListHead = (cAmbienceTag*)tag->mFlags;
+            cAmbienceTag* next = (cAmbienceTag*)tag->mFlags;
+            if (dynamicTag)
+                _ReadWriteBarrier();
+            gTagFreeListHead = next;
             tag->mFlags = 0;
             tag->mType = 0;
             tag->mInstanceId = 0;
             return tag;
         }
-    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_tagAllocator)->AddCore(0, 0));
+    } while (((EA::Allocator::FixedAllocatorBase*)&g_tagAllocator)->AddCore(0, 0));
     return 0;
 }
 struct PtrVec100
@@ -680,7 +679,7 @@ struct Vector12 {
 __forceinline Element12* DoAllocate(int n)
 {
     return n ? (Element12*)operator new[](n * sizeof(Element12), "Simulator", 0,
-                                         0, "Vector12", 209)
+                                         0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209)
              : 0;
 }
 // ---- items of slice s00e9e4f0 end
@@ -1035,7 +1034,7 @@ struct RefVector_s00e9_e8f0 {
     size_t GetNewCapacity(size_t n) { return (n > 0) ? (2 * n) : 1; }
     value_type_s00e9_e8f0* DoAllocate(size_t n)
     {
-        return n ? (value_type_s00e9_e8f0*)operator new[](n * sizeof(value_type_s00e9_e8f0), "EASTL", 0, 0, "EASTL/allocator.h", 0xd1) : 0;
+        return n ? (value_type_s00e9_e8f0*)operator new[](n * sizeof(value_type_s00e9_e8f0), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     }
     void DoInsertValue(value_type_s00e9_e8f0* position, const value_type_s00e9_e8f0& value);
 };
@@ -1771,7 +1770,7 @@ void cAmbienceLayerManager_s00e9_ed80::InsertDynamicTag(cAmbienceTag_s00e9_ed80*
 {
     if (*pSlot == mDynamicViewTags.mpEnd)
     {
-        mDynamicViewTags.push_back(AcquireTag());
+        mDynamicViewTags.push_back(AcquireTag(true));
         *pSlot = mDynamicViewTags.mpEnd - 1;
     }
     cAmbienceTag_s00e9_ed80* tag = *(cAmbienceTag_s00e9_ed80**)*pSlot;
@@ -1971,7 +1970,7 @@ struct AmbienceLayerName { const char* mpName; };
 typedef void (__fastcall* SetAmbienceLayerName)(cAmbienceLayer* pLayer, AmbienceLayerName name);
 
 // @ 0x00e9faa0
-bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
+bool cAmbienceLayerManager_s00e9_ed80::LoadLayer(const char* name)
 {
     uint32_t hash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     if (((cAmbienceLayerManager_s00e9_db10*)this)->FindLayerForMode(hash))
@@ -2065,7 +2064,7 @@ bool SP::Audio::cAmbienceLayerManager::SetupLayers()
         for (int i = 0; i < count; ++i)
         {
             ConfigString8 name;
-            ((cAmbienceLayerManager_s00e9_ed80*)this)->FUN_00e9faa0(EA::ConvertToString8(&name, pNames[i])->c_str());
+            ((cAmbienceLayerManager_s00e9_ed80*)this)->LoadLayer(EA::ConvertToString8(&name, pNames[i])->c_str());
         }
     }
     return true;

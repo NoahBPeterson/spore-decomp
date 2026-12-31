@@ -180,6 +180,7 @@ extern "C" float __cdecl    f_9b01e0(float a, float b, float c);
 namespace nSPCreatureAnim { void __cdecl FUN_009b3bc0(int obj); }  // 0x009b3bc0
 namespace nSPCreatureAnim { struct creature_instance_data_s009b_c580; void __cdecl FinalizeCreatureGoals(creature_instance_data_s009b_c580* c); }  // 0x009bb910
 float FUN_009a2c90(int a, float b, int c, int d);   // 0x009a2c90
+extern "C" float g_1485378;   // 0x01485378 (0.0f)
 extern "C" bool __cdecl FUN_009a38f0(int a, int b, int* out);   // 0x009a38f0
 namespace nSPCreatureAnim { int FUN_009a4430(char* filename, int hash, char* name); }   // 0x009a4430
 namespace nSPCreatureAnim { struct CreatureStatic_s009a3c80; struct AnimRecord_s009a3c80; int FUN_009a4550(CreatureStatic_s009a3c80* data, AnimRecord_s009a3c80* record); }  // 0x009a4550
@@ -254,7 +255,7 @@ public:
     void  Rel9a3630();
     void  Rel9c4cc0();
     float Ac2b0();                                                   // 0x9ac2b0
-    void  Acac0(float scale, void* cid, RefObj* f0, float blend, int a, int b, int c);  // 0x9acac0
+    void  Acac0(float scale, void* cid, RefObj* f0, float blend, int a, int b, bool c);  // 0x9acac0
 };
 class anim_qb {
 public:
@@ -460,7 +461,7 @@ struct cAnimatingCreature_s00a0_3da0
 	Mgr193* m_scene190;         // +0x190
 
 	void FUN_00a04550(int index, const float* value);  // 0x00a04550 (cAnimatingCreature::FUN_00a04550)
-	void FUN_00a047d0(unsigned char param2);           // 0x00a047d0 (cAnimatingCreature::FUN_00a047d0)
+	void Teleport(unsigned char param2);           // 0x00a047d0 (cAnimatingCreature::Teleport)
 	int  FUN_00a048b0(int id, int a3, int a4, int a5);  // 0x00a048b0 (cAnimatingCreature::FUN_00a048b0)
 	bool FUN_00a04900(int unused);  // 0x00a04900 (cAnimatingCreature::FUN_00a04900)
 	bool IsBlendingOut(int id);  // 0x00a04940 (cAnimatingCreature::IsBlendingOut)
@@ -4919,56 +4920,47 @@ void anim_qb::Foo(int a, int b)
         ((QueuedBlender_s00a0_0980*)this)->FUN_00a00f90((AnimCommand*)((AnimCommand*)q), b);
 }
 
+// How far `time` is through `duration`; 0 for an empty duration.
+static __forceinline float BlendRatio(float duration, const float& time)
+{
+    return duration > 0.0f ? f_9b01e0(0.0f, duration, time) : 0.0f;
+}
+static __forceinline const float& SmallerBlend(const float& a, const float& b) { return b > a ? a : b; }
+static __forceinline const float& LargerBlend(const float& a, const float& b) { return b > a ? b : a; }
+
 // @ 0x00a01f40
 void anim_qb::Update(float dt, bool b, int a, int c)
 {
     field_FB4 = 0.0f;
     field_FB8 = 0.0f;
-    float w = field_FC4;
-    float notW = 0.0f;
-    if (b) {
-        w = w - dt;
-        if (w < 0.0f)
-            w = 0.0f;
-        field_FC4 = w;
-    } else {
-        w = w + dt;
-        if (w > gBlendFadeTime)
-            w = gBlendFadeTime;
-        field_FC4 = w;
-    }
+    float notW;
+    if (b)
+        field_FC4 = LargerBlend(field_FC4 - dt, 0.0f);
+    else
+        field_FC4 = SmallerBlend(gBlendFadeTime, field_FC4 + dt);
     if (gBlendFadeTime > 0.0f && dt > 0.0f) {
-        float t = f_9b01e0(0.0f, gBlendFadeTime, w);
-        notW = 1.0f - t;
+        const float w = field_FC4;
+        notW = 1.0f - f_9b01e0(0.0f, gBlendFadeTime, w);
         field_FAC = (w > 0.0f);
+    } else if (b) {
+        notW = 1.0f;
+        field_FC4 = 0.0f;
+        field_FAC = false;
     } else {
-        if (!b) {
-            notW = 0.0f;
-            field_FC4 = gBlendFadeTime;
-            field_FAC = true;
-        } else {
-            notW = 1.0f;
-            field_FC4 = 0.0f;
-            field_FAC = false;
-        }
+        notW = 0.0f;
+        field_FC4 = gBlendFadeTime;
+        field_FAC = true;
     }
 
-    if (*(char*)((char*)p_anim_cid + 0x261) == 0) {
-        float x = field_FC8 + dt;
-        if (x > gQueryBlendTime)
-            x = gQueryBlendTime;
-        field_FC8 = x;
-    } else {
+    if (*(char*)((char*)p_anim_cid + 0x261) != 0)
         field_FC8 = 0.0f;
-    }
+    else
+        field_FC8 = SmallerBlend(gQueryBlendTime, field_FC8 + dt);
     field_FB0 = f_9b01e0(0.0f, gQueryBlendTime, field_FC8);
 
-    field_F8C = 0;
-    field_F90 = 0;
-    field_F94 = 0;
-    field_F98 = 0;
+    memset(&field_F8C, 0, 4 * sizeof(int));
 
-    for (int i = 0; i < 16; ++i) {
+    for (uint32_t i = 0; i < 16; ++i) {
         int qi = field_F0C[i];
         if ((unsigned)qi < 16) {
             anim_query& qq = queries[qi];
@@ -4981,15 +4973,16 @@ void anim_qb::Update(float dt, bool b, int a, int c)
                 if (qq.field_0 != 0) {
                     if (qq.field_C0 == 0)
                         ((QueuedBlender_s00a0_0980*)this)->Activate(i, c);
-                    if (qq.field_C0 != 0) {
+                    RefObj* const anim = qq.field_0;
+                    if (anim != 0 && qq.field_C0 != 0) {
                         float f = 1.0f;
-                        if (qq.field_C0 == 1) {
-                            float x = qq.blendInTime;
-                            f = (x > 0.0f) ? f_9b01e0(0.0f, x, qq.field_C4) : 0.0f;
-                            f = 1.0f - f;
-                        } else if (qq.field_C0 == 3) {
-                            float x = qq.field_78;
-                            f = (x > 0.0f) ? f_9b01e0(0.0f, x, qq.field_C4) : 0.0f;
+                        switch (qq.field_C0) {
+                        case 1:
+                            f = 1.0f - BlendRatio(qq.blendInTime, qq.field_C4);
+                            break;
+                        case 3:
+                            f = BlendRatio(qq.field_78, qq.field_C4);
+                            break;
                         }
                         f = qq.field_90 * qq.field_8C * f;
                         if (f < gMinBlendWeight)
@@ -4998,17 +4991,14 @@ void anim_qb::Update(float dt, bool b, int a, int c)
                         qq.field_98 = f * notW;
                         field_FB4 += f;
                         field_FB8 += qq.field_98;
-                        float r = FUN_009a2c90((int)qq.field_0, dt, field_FAC, 1);
-                        qq.field_B8 = r;
-                        qq.field_A8 = qq.field_A8 + dt;
+                        qq.field_B8 = FUN_009a2c90((int)anim, dt, field_FAC, 1);
+                        qq.field_A8 += dt;
                     }
                 }
-            } else {
-                Remove(i);
+                continue;
             }
-        } else {
-            Remove(i);
         }
+        Remove(i);
     }
 
     nSPCreatureAnim::FUN_009b3bc0((int)p_anim_cid);
@@ -5018,19 +5008,20 @@ void anim_qb::Update(float dt, bool b, int a, int c)
         if ((unsigned)qi < 16) {
             anim_query& qq = queries[qi];
             if (qq.field_0 != 0 && qq.field_C0 != 0) {
-                if (!field_FAC || qq.field_94 <= 0.0f) {
-                    qq.field_9C = false;
-                } else {
-                    e110::AccumulateAnimationMotion(qq.field_94, (e110::CreatureInstance*)p_anim_cid, (e110::AnimSet*)qq.field_0, true, false, qq.field_9C ? false : true);
+                if (field_FAC && qq.field_94 > g_1485378) {
+                    e110::AccumulateAnimationMotion(qq.field_94, (e110::CreatureInstance*)p_anim_cid, (e110::AnimSet*)qq.field_0, true, false, !qq.field_9C);
                     qq.field_9C = true;
-                }
-                if (!(char)c || qq.field_98 <= 0.0f || qq.field_4 == 0) {
-                    qq.field_9D = false;
                 } else {
+                    qq.field_9C = false;
+                }
+                if ((char)c && qq.field_98 > g_1485378 && qq.field_4 != 0) {
                     RefObj* o = qq.field_4;
-                    o->Acac0(o->Ac2b0() * qq.field_B8, p_anim_cid, qq.field_0, qq.field_98, 1, 0,
-                             qq.field_9D ? 0 : 1);
+                    RefObj* const set = qq.field_0;
+                    void* const cid = p_anim_cid;
+                    o->Acac0(o->Ac2b0() * qq.field_B8, cid, set, qq.field_98, 1, 0, !qq.field_9D);
                     qq.field_9D = true;
+                } else {
+                    qq.field_9D = false;
                 }
             }
         }
@@ -5922,7 +5913,7 @@ void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, uns
 
 // @ 0x00a047d0
 extern "C" const double g_1448b20;
-void cAnimatingCreature_s00a0_3da0::FUN_00a047d0(unsigned char param2)
+void cAnimatingCreature_s00a0_3da0::Teleport(unsigned char param2)
 {
 	m_body->FUN_009b3b20(m_frame04, m_frame10, 0);
 	((nSPCreatureAnim::TargetFrame*)m_body)->Set(&m_body->m_px, &m_body->m_qw);
@@ -6993,7 +6984,7 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
             ((QueuedBlender*)creature->blender)->UpdateGoals(dt, CurrentBody(creature) == 0);
     }
 
-    const float easing = (float)pow(0.1, (double)(dt / kAnimEaseStep));
+    const float easing = (float)pow(0.10000000149011612, (double)(dt / kAnimEaseStep));
     for (uint i = 0, count = ListOf(this).size(); i < count; ++i) {
         anim_creature_s00a0_5c20* const creature = ListOf(this)[i];
         if (creature->f64) {

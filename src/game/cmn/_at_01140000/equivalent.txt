@@ -1,2 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/cmn/_at_01140000.cpp  ?Search@cCrossfader_s0114ae60@@QAEHPBM0@Z  0114ae60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?AllPassFilterFunc@core@audio@rw@@YAXHMMPAM000H@Z  0114dd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?UpdateCorrelation@cCrossfader_s0114ae60@@QAEXPBM0HPAUMatchResult_s0114ae60@@@Z  0114a970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

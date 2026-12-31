@@ -24,7 +24,6 @@
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "cSPTransform.h"
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410* block, unsigned int size); }; } }
 extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);    // 0x007d27d0
 extern "C" void* ReadVec3Vec(void* stream, void* vec) throw(...);      // 0x007ed920
 extern "C" void* FUN_00a85b00(void* stream, void* curve) throw(...);
@@ -3801,7 +3800,7 @@ static inline cParticle* AllocateParticle()
             p->mpNext = 0;
             return p;
         }
-    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0));
+    } while (sParticlePool.AddCore(0, 0));
     return p;
 }
 inline bool StepBallistic_s00ab0590(cParticle* p, float dt, cParticlesDescription* d, cParticlesEffect* e);
@@ -5143,7 +5142,13 @@ void Effect::Update(float fDelta, int nUnused, Statistics* pStatistics)
 // ---- migrated from match/slices/s00ab3370 ----
 // 0x00ab3370 -- EA::Swarm::cRibbonEffect quad streaming; definition below with its marker
 namespace mig_00ab3370 {
-struct Vector3_s00ab3370 { float x, y, z; };
+// Retail passes this by value with float moves (a memberwise copy constructor) and assigns it with integer moves.
+struct Vector3_s00ab3370 {
+    float x, y, z;
+    Vector3_s00ab3370() {}
+    __forceinline Vector3_s00ab3370(const Vector3_s00ab3370& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline Vector3_s00ab3370(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
 typedef Vector3_s00ab3370 Vector3;
 struct Vector4_s00ab3370 { float x, y, z, w; };
 typedef Vector4_s00ab3370 Vector4;
@@ -5264,22 +5269,24 @@ typedef char check_hist[(sizeof(SpVector<float>) == 0x14) ? 1 : -1];
 extern "C" float* Normalize3(float* out, const float* in) throw(...);  // 0x006e6df0
 __forceinline Vector3 Normalize(const Vector3& v) { Vector3 r; Normalize3((float*)&r, (const float*)&v); return r; }
 
-__forceinline float Lerp(float a, float b, float f) { return (b - a) * f + a; }
-__forceinline Vector3 Lerp(const Vector3& a, const Vector3& b, float f)
-{
-    Vector3 r;
-    r.x = a.x + (b.x - a.x) * f;
-    r.y = a.y + (b.y - a.y) * f;
-    r.z = a.z + (b.z - a.z) * f;
-    return r;
-}
+// A one-float value type: retail stores sums, products and lengths held in one to memory and reads them back.
+struct Scalar { float v; };
+__forceinline Scalar MakeScalar(float x) { Scalar s; s.v = x; return s; }
+__forceinline float Lerp(float a, float b, float f) { Scalar d = MakeScalar(b - a); return d.v * f + a; }
+__forceinline Vector3 operator+(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+__forceinline Vector3 operator-(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+__forceinline Vector3 operator*(const Vector3& a, float s) { Vector3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+__forceinline Vector3 Lerp(const Vector3& a, const Vector3& b, float f) { return (b - a) * f + a; }
 template <class T> __forceinline T SampleAt(const T* data, float f)
 {
     int i = (int)f;
     float frac = f - (float)i;
+    T result;
     if (frac > 0.0f)
-        return Lerp(data[i], data[i + 1], frac);
-    return data[i];
+        result = Lerp(data[i], data[i + 1], frac);
+    else
+        result = data[i];
+    return result;
 }
 template <class T> __forceinline T EvalCurve(const SpVector<T>& curve, uint32_t last, float t)
 {
@@ -5287,17 +5294,8 @@ template <class T> __forceinline T EvalCurve(const SpVector<T>& curve, uint32_t 
         return curve.mpBegin[0];
     return SampleAt(curve.mpBegin, (float)last * t);
 }
-__forceinline float Clamp01(float v)
-{
-    float r;
-    _mm_store_ss(&r, _mm_min_ss(_mm_max_ss(_mm_setzero_ps(), _mm_set_ss(v)), _mm_set_ss(1.0f)));
-    return r;
-}
-__forceinline uint8_t UnitToByte(float v)
-{
-    __m128 k = _mm_set_ss(255.0f);
-    return (uint8_t)_mm_cvtss_si32(_mm_min_ss(_mm_mul_ss(_mm_max_ss(_mm_setzero_ps(), _mm_set_ss(v)), k), k));
-}
+__forceinline float Clamp01(float v) { return SseClamp01(v); }
+__forceinline uint8_t UnitToByte(float v) { return SseSaturate255ToByte(v); }
 __forceinline uint32_t PackColor(const Vector3& c, float a)
 {
     uint8_t r = UnitToByte(c.x);
@@ -5306,29 +5304,23 @@ __forceinline uint32_t PackColor(const Vector3& c, float a)
     uint8_t al = UnitToByte(a);
     return ((((uint32_t)al << 8 | r) << 8 | g) << 8) | b;
 }
-__forceinline Vector3 Mul(const Vector3& a, const Vector3& b)
-{
-    Vector3 r; r.x = a.x * b.x; r.y = a.y * b.y; r.z = a.z * b.z; return r;
-}
-__forceinline Vector3 Scale(const Vector3& a, float s)
-{
-    Vector3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r;
-}
-__forceinline Vector3 Make(float x, float y, float z)
-{
-    Vector3 r; r.x = x; r.y = y; r.z = z; return r;
-}
+__forceinline Vector3 Mul(const Vector3& a, const Vector3& b) { return Vector3(a.x * b.x, a.y * b.y, a.z * b.z); }
+__forceinline Vector3 Scale(const Vector3& a, float s) { return a * s; }
+__forceinline Vector3 Make(float x, float y, float z) { return Vector3(x, y, z); }
+__forceinline Scalar Sqrt(Scalar x) { Scalar s; s.v = sqrtf(x.v); return s; }
 __forceinline Vector3 Cross(const Vector3& a, const Vector3& b)
 {
-    Vector3 r;
-    r.x = a.y * b.z - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    r.z = a.x * b.y - a.y * b.x;
-    return r;
+    Scalar yz = MakeScalar(a.y * b.z);
+    Scalar zx = MakeScalar(a.z * b.x);
+    float xy = a.x * b.y;
+    return Vector3(yz.v - a.z * b.y, zx.v - a.x * b.z, xy - a.y * b.x);
 }
 __forceinline Vector3 Normalized(const Vector3& v)
 {
-    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    Scalar t = MakeScalar(v.x * v.x);
+    Scalar len2 = MakeScalar(t.v + v.y * v.y + v.z * v.z + 1e-8f);
+    Scalar len = Sqrt(len2);
+    float inv = 1.0f / len.v;
     return Scale(v, inv);
 }
 __forceinline void TransformPoint(const cTransform& xf, Vector3& p)
@@ -5341,9 +5333,7 @@ __forceinline void TransformPoint(const cTransform& xf, Vector3& p)
         p = r;
     }
     float s = xf.mScale;
-    p.x = xf.mTranslation.x + s * p.x;
-    p.y = xf.mTranslation.y + s * p.y;
-    p.z = xf.mTranslation.z + s * p.z;
+    p = p * s + xf.mTranslation;
 }
 __forceinline float WrapUnit(float c)
 {
@@ -5452,13 +5442,9 @@ void cRibbonEffect_StreamQuads(cRibbonEffect* fx, cIRibbonStream* stream)
             if (headRatio > t0) {
                 float f = t0 * invHeadRatio;
                 const Vector3* h = fx->mPositionHistory.mpBegin;
-                pos0 = Make(fx->mLocation.x + f * (h->x - fx->mLocation.x),
-                            fx->mLocation.y + f * (h->y - fx->mLocation.y),
-                            fx->mLocation.z + f * (h->z - fx->mLocation.z));
+                pos0 = fx->mLocation + (*h - fx->mLocation) * f;
                 const Vector3* r = fx->mRightHistory.mpBegin;
-                right0 = Make(fx->mRight.x + (r->x - fx->mRight.x) * f,
-                              fx->mRight.y + (r->y - fx->mRight.y) * f,
-                              fx->mRight.z + (r->z - fx->mRight.z) * f);
+                right0 = fx->mRight + (*r - fx->mRight) * f;
                 decay0 = (fx->mPositionHistoryDecay.mpBegin[0] - 1.0f) * f + 1.0f;
             } else {
                 float d = t0 - headRatio;
@@ -5496,13 +5482,9 @@ void cRibbonEffect_StreamQuads(cRibbonEffect* fx, cIRibbonStream* stream)
         if (headRatio > t1) {
             float f = u1 * invHeadRatio;
             const Vector3* h = fx->mPositionHistory.mpBegin;
-            pos1 = Make((h->x - fx->mLocation.x) * f + fx->mLocation.x,
-                        (h->y - fx->mLocation.y) * f + fx->mLocation.y,
-                        (h->z - fx->mLocation.z) * f + fx->mLocation.z);
+            pos1 = (*h - fx->mLocation) * f + fx->mLocation;
             const Vector3* r = fx->mRightHistory.mpBegin;
-            right1 = Make((r->x - fx->mRight.x) * f + fx->mRight.x,
-                          (r->y - fx->mRight.y) * f + fx->mRight.y,
-                          (r->z - fx->mRight.z) * f + fx->mRight.z);
+            right1 = (*r - fx->mRight) * f + fx->mRight;
             decay1 = (fx->mPositionHistoryDecay.mpBegin[0] - 1.0f) * f + 1.0f;
         } else {
             float d = t1 - headRatio;
@@ -5559,19 +5541,19 @@ void cRibbonEffect_StreamQuads(cRibbonEffect* fx, cIRibbonStream* stream)
 
         if (faceCamera) {
             if (i == 0) {
-                Vector3 d = Make(pos1.x - pos0.x, pos1.y - pos0.y, pos1.z - pos0.z);
+                Vector3 d = pos1 - pos0;
                 Vector3 n = Normalized(Cross(camAxis, d));
                 Vector3 a = Scale(n, halfWidth0);
                 Vector3 b = Scale(n, offset0);
-                v0a = Make(pos0.x - a.x + b.x, pos0.y - a.y + b.y, pos0.z - a.z + b.z);
-                v0b = Make(b.x + pos0.x, b.y + pos0.y, b.z + pos0.z);
+                v0a = pos0 - a + b;
+                v0b = b + pos0;
                 side0 = a;
             } else {
                 v0b = v1b;
                 v0a = v1a;
             }
 
-            Vector3 dir = Normalized(Make(pos1.x - pos0.x, pos1.y - pos0.y, pos1.z - pos0.z));
+            Vector3 dir = Normalized(pos1 - pos0);
             Vector3 n1;
             if (freshNormal) {
                 n1 = Normalized(Cross(camAxis, dir));
@@ -5581,8 +5563,8 @@ void cRibbonEffect_StreamQuads(cRibbonEffect* fx, cIRibbonStream* stream)
             }
             Vector3 a1 = Scale(n1, halfWidth1);
             Vector3 b1 = Scale(n1, offset1);
-            v1a = Make(pos1.x - a1.x + b1.x, pos1.y - a1.y + b1.y, pos1.z - a1.z + b1.z);
-            v1b = Make(pos1.x + b1.x, pos1.y + b1.y, pos1.z + b1.z);
+            v1a = pos1 - a1 + b1;
+            v1b = pos1 + b1;
             side0 = a1;
         } else {
             v0b = pos0;
@@ -5591,10 +5573,10 @@ void cRibbonEffect_StreamQuads(cRibbonEffect* fx, cIRibbonStream* stream)
             if (alongRight) {
                 Vector3 r0 = Scale(right0, offset0);
                 Vector3 r1 = Scale(right1, offset1);
-                v0a = Make(widthVec0.x + v0b.x + r0.x, v0b.y + widthVec0.y + r0.y, v0b.z + widthVec0.z + r0.z);
-                v0b = Make(r0.x + v0b.x, v0b.y + r0.y, v0b.z + r0.z);
-                v1b = Make(r1.x + pos1.x, pos1.y + r1.y, pos1.z + r1.z);
-                v1a = Make(widthVec1.x + pos1.x + r1.x, widthVec1.y + pos1.y + r1.y, widthVec1.z + pos1.z + r1.z);
+                v0a = widthVec0 + v0b + r0;
+                v0b = r0 + v0b;
+                v1b = r1 + pos1;
+                v1a = widthVec1 + pos1 + r1;
             } else {
                 v0a = Make(widthVec0.x + v0b.x, v0b.y + widthVec0.y, v0b.z + widthVec0.z + offset0);
                 v0b = Make(v0b.x, v0b.y, v0b.z + offset0);
@@ -5608,19 +5590,19 @@ void cRibbonEffect_StreamQuads(cRibbonEffect* fx, cIRibbonStream* stream)
 
         if (faceCamera) {
             if (i == 0) {
-                Vector3 d = Make(pos1.x - pos0.x, pos1.y - pos0.y, pos1.z - pos0.z);
+                Vector3 d = pos1 - pos0;
                 Vector3 n = Normalized(Cross(camAxis, d));
                 Vector3 a = Scale(n, halfWidth0);
                 Vector3 b = Scale(n, offset0);
-                v0c = Make(pos0.x + a.x + b.x, pos0.y + a.y + b.y, pos0.z + a.z + b.z);
-                v0d = Make(pos0.x + b.x, pos0.y + b.y, pos0.z + b.z);
+                v0c = pos0 + a + b;
+                v0d = pos0 + b;
                 side1 = a;
             } else {
                 v0c = v1c;
                 v0d = v1d;
             }
 
-            Vector3 dir = Normalized(Make(pos1.x - pos0.x, pos1.y - pos0.y, pos1.z - pos0.z));
+            Vector3 dir = Normalized(pos1 - pos0);
             Vector3 n1;
             if (freshNormal) {
                 n1 = Normalized(Cross(camAxis, dir));
@@ -5631,8 +5613,8 @@ void cRibbonEffect_StreamQuads(cRibbonEffect* fx, cIRibbonStream* stream)
             }
             Vector3 a1 = Scale(n1, halfWidth1);
             Vector3 b1 = Make(offset1 * n1.x, n1.y * offset1, n1.z * offset1);
-            v1c = Make(pos1.x + a1.x + b1.x, a1.y + pos1.y + b1.y, a1.z + pos1.z + b1.z);
-            v1d = Make(pos1.x + b1.x, pos1.y + b1.y, pos1.z + b1.z);
+            v1c = pos1 + a1 + b1;
+            v1d = pos1 + b1;
             side1 = a1;
         } else if (alongX) {
             v0c = Make(pos0.x - widthVec0.x + offset0, pos0.y - widthVec0.y, pos0.z - widthVec0.z);
@@ -5642,10 +5624,10 @@ void cRibbonEffect_StreamQuads(cRibbonEffect* fx, cIRibbonStream* stream)
         } else if (alongRight) {
             Vector3 r0 = Scale(right0, offset0);
             Vector3 r1 = Scale(right1, offset1);
-            v0c = Make(pos0.x - widthVec0.x + r0.x, pos0.y - widthVec0.y + r0.y, pos0.z - widthVec0.z + r0.z);
-            v0d = Make(r0.x + pos0.x, pos0.y + r0.y, pos0.z + r0.z);
-            v1d = Make(r1.x + pos1.x, pos1.y + r1.y, pos1.z + r1.z);
-            v1c = Make(pos1.x - widthVec1.x + r1.x, pos1.y - widthVec1.y + r1.y, pos1.z - widthVec1.z + r1.z);
+            v0c = pos0 - widthVec0 + r0;
+            v0d = r0 + pos0;
+            v1d = r1 + pos1;
+            v1c = pos1 - widthVec1 + r1;
         } else {
             v0c = Make(pos0.x - widthVec0.x, pos0.y - widthVec0.y, pos0.z - widthVec0.z + offset0);
             v0d = Make(pos0.x, pos0.y, pos0.z + offset0);

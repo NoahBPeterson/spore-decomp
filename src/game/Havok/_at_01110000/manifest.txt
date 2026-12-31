@@ -87,7 +87,6 @@
 ../src/game/Havok/_at_01110000.cpp  ?stitchHulls@hkGeomConvexHullBuilder_s0111_9e00@@SAXAAVhkGeomHull_s0111_9e00@@0AAV?$hkArray_s0111_9e00@UWrappingLine_s0111_9e00@hkGeomConvexHullBuilder_s0111_9e00@@@@0@Z  0111a290  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?getAabb@hkGeomConvexHullBuilder@@SAXABUhkArrayVector4@@AAUhkAabb_s0111_5400@@@Z  01115d00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?recentreVertices@@YAXPAUhkArrayVector4@@PAUhkVector4_s0111_5400@@1@Z  01115e20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01110000.cpp  ?aabbCast@hkMoppAabbCastVirtualMachine_s0111_5400@@QAEXABUhkAabbCastInput@@AAUhkCdPointCollector_s0111_5400@@PAU3@@Z  01115400  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?quickSortVector4@@YAXPAUhkVector4_s0111_5400@@HHP6A?AUhkBool_s0111_5400@@AAU1@1@Z@Z  011155b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?FUN_0111da50@MoppAssembler@@QAEHPAM@Z  0111da50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?processBuckets@hkMoppCompiler_01103670@@QAEXPAUMoppBucketState@@PAMPAUMoppPrimArray@@1H@Z  0111f670  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

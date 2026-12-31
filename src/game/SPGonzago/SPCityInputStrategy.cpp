@@ -62,7 +62,7 @@ struct COps_s00b2_fa60 {  // defined in SPGonzago/SmallFunctions.cpp
     int* FUN_00b2fa60();  // 0x00b2fa60
 };
 struct Sim {  // defined in SPGonzago/_at_00bd70b0_b.cpp
-    bool FUN_00bd7fc0(int);  // 0x00bd7fc0
+    bool ReadyToBuy(int);  // 0x00bd7fc0
 };
 struct W00e1c7f0 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00e1c7f0(P const&);  // 0x00e1c7f0
@@ -2400,7 +2400,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     }
 
     case 0x37e95bb:
-        if (((::Sim*)mp10c->GetPlaced())->FUN_00bd7fc0(((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID())) {
+        if (((::Sim*)mp10c->GetPlaced())->ReadyToBuy(((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID())) {
             ((CStub*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->FUN_00bf03e0(
                 (CivObject*)(mp10c->GetPlaced()),
                 mp10c->GetPlaced()->Func_BE9250(((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID()));

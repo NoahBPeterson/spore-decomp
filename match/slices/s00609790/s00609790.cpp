@@ -34,7 +34,7 @@ struct fixed_allocator {
   allocator mOverflowAllocator;  // +0x0 (padded to 4)
   void* mpPoolBegin;             // +0x4
   void* allocate(unsigned int n) {
-    return EASTL_allocator_allocate(n, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return EASTL_allocator_allocate(n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
   void deallocate(void* p) {
     if (p != mpPoolBegin) EASTL_allocator_deallocate(p);

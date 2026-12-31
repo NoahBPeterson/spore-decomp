@@ -350,21 +350,6 @@ class hkThreadMemory { public:
 };
 extern unsigned long g_hkThreadMemoryTls;     // 0x016e4174
 
-inline hkAgent1nSector* allocateSectorSafe()
-{
-    hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-    void** p = mem->m_freeListHead;
-    if (p == 0) {
-        p = (void**)hkMemory::s_instance->allocateChunkFromSizeClass(0xc, 0x1c);
-    } else {
-        mem->m_numFreeElements--;
-        mem->m_freeListHead = (void**)*p;
-    }
-    if (p != 0)
-        *(uint32_t*)p = 0;
-    return (hkAgent1nSector*)p;
-}
-
 inline void deallocateSector(hkAgent1nSector* sector)
 {
     hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
@@ -403,31 +388,53 @@ public:
     hkAgent3FuncsExact m_agent3Func[1];       // +0x1698, indexed by agent type
 };
 
+inline void* allocateSectorChunk()
+{
+    hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+    void** p = mem->m_freeListHead;
+    if (p != 0) {
+        mem->m_numFreeElements--;
+        mem->m_freeListHead = (void**)*p;
+        return p;
+    }
+    return hkMemory::s_instance->allocateChunkFromSizeClass(0xc, 0x1c);
+}
+inline hkAgent1nSector* newSectorOf()
+{
+    hkAgent1nSector* sector = (hkAgent1nSector*)allocateSectorChunk();
+    if (sector != 0) {
+        sector->m_bytesAllocated = 0;
+        return sector;
+    }
+    return 0;
+}
+inline void reserveSectors(hkAgent1nTrack* track, int n)
+{
+    const int cap = track->m_sectorsCapacityAndFlags & 0x3fffffff;
+    if (cap < n) {
+        const int doubled = cap + cap;
+        hkArrayUtil::_reserveExactly(track, n < doubled ? doubled : n, 4);
+    }
+}
 // @ 0x01104420  hkAgent1nMachine_UpdateShapeCollectionFilter walker
 extern "C" void __cdecl hkAgent1nMachine_UpdateShapeCollectionFilterWalker(
     hkAgent1nTrack* track, const hkAgent1nMachine_VisitorInput* visitorInput, hkAgent1nVisitorFunc visitor)
 {
     hkAgent1nSector* sector = track->m_sectorsData[0];
-    uint8_t* end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
-    uint8_t* p = (uint8_t*)sector + 0x10;
+    uint8_t* p = sector->m_data;
+    uint8_t* end = sector->m_data + sector->m_bytesAllocated;
     int sectorIndex = 1;
     int outCount = 0;
     hkAgent1nSector* prevSector = 0;
-
-    hkAgent1nSector* newSector = allocateSectorSafe();
-    uint8_t* q = (uint8_t*)newSector + 0x10;
+    hkAgent1nSector* newSector = newSectorOf();
+    uint8_t* q = newSector->m_data;
 
     for (;;) {
-        unsigned int size = p[3];
-        hkString::memCpy(q, p, (int)size);
-        p += size;
-
+        hkString::memCpy(q, p, p[3]);
+        p += p[3];
         hkAgent1nMachine_VisitorInput vin = *visitorInput;
         int dataOffset = 0x10;
         switch (q[0]) {
-        case 1:
-            q += 0x10;
-            break;
         case 4:
         case 5:
             dataOffset = 0x20;
@@ -437,67 +444,60 @@ extern "C" void __cdecl hkAgent1nMachine_UpdateShapeCollectionFilterWalker(
         case 6:
             q = (uint8_t*)visitor(vin, (hkAgent1nMachineEntry*)q, q + dataOffset);
             break;
+        case 1:
+            q += 0x10;
+            break;
         }
 
         if (p == end) {
             if (prevSector != 0)
                 deallocateSector(prevSector);
             prevSector = sector;
-            if (track->m_sectorsSize <= sectorIndex) {
-                // last source sector: publish the current write sector
-                newSector->m_bytesAllocated = (uint32_t)(q - 0x10 - (uint8_t*)newSector);
-                int newSize = outCount + 1;
-                int cap = track->m_sectorsCapacityAndFlags & 0x3fffffff;
-                if (cap < newSize) {
-                    int c2 = cap + cap;
-                    hkArrayUtil::_reserveExactly(track, (newSize < c2) ? c2 : newSize, 4);
-                }
-                track->m_sectorsSize = newSize;
-                track->m_sectorsData[outCount] = newSector;
-                if (sector != 0)
-                    deallocateSector(sector);
-                return;
-            }
+            if (sectorIndex >= track->m_sectorsSize)
+                break;
             sector = track->m_sectorsData[sectorIndex];
-            p = (uint8_t*)sector + 0x10;
-            end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
+            p = sector->m_data;
+            end = sector->m_data + sector->m_bytesAllocated;
             sectorIndex++;
         }
 
-        hkAgent1nSector* savedPrev = prevSector;
-        int used = (int)(q - 0x10 - (uint8_t*)newSector);
-        if (0x1a0 < (int)(p[3] + used)) {
+        const int used = (int)(q - newSector->m_data);
+        if (used + p[3] > 0x1a0) {
             // the write sector cannot take the next entry: seal it
-            newSector->m_bytesAllocated = (uint32_t)used;
-            if (sectorIndex <= outCount) {
+            newSector->m_bytesAllocated = used;
+            if (outCount >= sectorIndex) {
                 // the writer caught up with the reader: make room in the track array
-                int newSize = track->m_sectorsSize + 1;
-                int numToMove = track->m_sectorsSize - sectorIndex;
-                int cap = track->m_sectorsCapacityAndFlags & 0x3fffffff;
-                if (cap < newSize) {
-                    int c2 = cap + cap;
-                    hkArrayUtil::_reserveExactly(track, (newSize < c2) ? c2 : newSize, 4);
-                }
-                hkAgent1nSector** src = &track->m_sectorsData[sectorIndex];
-                hkAgent1nSector** dst = src + 1;
+                const int newSize = track->m_sectorsSize + 1;
+                const int numToMove = track->m_sectorsSize - sectorIndex;
+                reserveSectors(track, newSize);
+                hkAgent1nSector** const src = track->m_sectorsData + sectorIndex;
+                hkAgent1nSector** const dst = src + 1;
                 for (int i = numToMove - 1; i >= 0; i--)
                     dst[i] = src[i];
-                sectorIndex++;
                 track->m_sectorsSize = newSize;
+                sectorIndex++;
             }
             track->m_sectorsData[outCount] = newSector;
             outCount++;
-
-            newSector = savedPrev;
-            if (savedPrev == 0) {
-                newSector = allocateSectorSafe();
-                q = (uint8_t*)newSector + 0x10;
-            } else {
+            if (prevSector != 0) {
+                hkAgent1nSector* const reuse = prevSector;
                 prevSector = 0;
-                q = (uint8_t*)savedPrev + 0x10;
+                newSector = reuse;
+            } else {
+                newSector = newSectorOf();
             }
+            q = newSector->m_data;
         }
     }
+
+    // the last source sector is done: publish the current write sector
+    newSector->m_bytesAllocated = (uint32_t)(q - newSector->m_data);
+    const int newSize = outCount + 1;
+    reserveSectors(track, newSize);
+    track->m_sectorsSize = newSize;
+    track->m_sectorsData[outCount] = newSector;
+    if (prevSector != 0)
+        deallocateSector(prevSector);
 }
 
 // @ 0x01104760  hkAgent1nMachine_Destroy walker

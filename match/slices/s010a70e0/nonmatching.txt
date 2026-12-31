@@ -1,1 +1,0 @@
-010a70e0 1361 complete; equivalence FAIL 5/22 valid only on the call trace: retail's `call [reg+off]` leaves the cold fake-target vtable page unread when the site hook samples it, while VC9's `mov reg,[reg+off]; call reg` warms the page first and records the call; args, edx/ecx, esp and callee-saved state match

@@ -166,3 +166,5 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?UpdateFromResource@cEffectsModel@@QAEXPAH@Z  006edbc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method79b0@Host3@@QAEXHUcSPVector3@@MULabelStyle_006e79b0@@ULabelOffset_006e79b0@@@Z  006e79b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0cTextureParticleSet006e9b@@QAE@XZ  006e9b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m8480@CCreature@@QAEXPAX@Z  006e8480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m8810@CCreature@@QAEXPAIPAPAX0@Z  006e8810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

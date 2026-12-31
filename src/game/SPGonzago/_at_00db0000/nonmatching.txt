@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00dbfad0 711 complete  SP::UFO_STRAFE_ATTACK_TARGET_Tick; LTCG register ABI (10 args), whole body reordered [equiv: UNSUPPORTED] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00dbfad0 50 schedule: SP::UFO_STRAFE_ATTACK_TARGET_Tick, 10 arguments, state is argument 6. 99% with /fp:fast (937 vs 943 bytes), frame and registers match. Left: the cross product keeps two fewer movaps copies and loads dir.z before orth.z, FindOrthoVector's temporary shares the cross product's slot instead of side's, and orth.z is loaded early after the sines. Tried by-value/out-param/scalar-local cross helpers, by-value FindOrthoVector wrappers, Normalized wrapper. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

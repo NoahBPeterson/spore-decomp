@@ -1,3 +1,4 @@
+015b1190 kPi
 015b14c0 gScatterRadiusChangeThreshold
 015b14c4 gScatterMoveThreshold
 015b14c8 gScatterTextureSize

@@ -1,2 +1,2 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-01128b30  1374 hkReorientAction::applyAction; equiv FAIL (import call #0: ours calls _CIacos, original does not; x87 extended-vs-float precision divergence); 1460 vs 1407 bytes
+01128b30 1374 schedule: hkReorientAction::applyAction rewritten as Havok 3.1 inline vector ops (1407 of 1407 bytes, closeness 99%, same shape; /vc71). Fixed: hkVector4 members start at +0x20 and hkMotion angular velocity is at +0xe0. Left: operand order of commutative x87 multiplies, the inverseLength multiply (retail fxch) and two moved integer stores; about 600 spellings got no closer.

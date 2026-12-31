@@ -1244,7 +1244,7 @@ uint32_t g_gameFlags[8];         // 0x016a1848 bit set of live game entries
 struct cGalaxyUIState;
 #define g_pPanelIDs GALAXY_UI_AS(::cGalaxyUIState*)     // 0x016a1344 the global UI panel block
 namespace SP { class cPropertyList; } extern SP::cPropertyList* gpAppPreferences;
-extern "C" { uint8_t g_defaultBool = 0; }         // 0x015d9c70 fallback byte for unknown value types
+extern const bool gVariantDefaultBool;         // 0x015d9c70 fallback byte for unknown value types
 extern uint8_t  g_bGalaxyIntroA;        // 0x016a0e08
 uint8_t g_bGalaxyIntroB = 0;   // 0x016a0e18
 extern "C" void* gpGlobalUI;   // 0x016c7aa4
@@ -4725,7 +4725,7 @@ struct SG {
     int mnActiveKey;                                        // +0x6c
     cSPUILayout* mpLayout;                                  // +0x70
     void  FUN_00de11a0();                                   // 0x00de11a0
-    char  FUN_00de13d0(int, int);                           // 0x00de13d0
+    char  HandleEditorLaunchButton(int, int);                           // 0x00de13d0
     void  FUN_00de0ae0(int);                                // 0x00de0ae0  $E441
     __forceinline void FUN_00de0670(int a, int b) { ((cInterfaceState*)this)->BeginSequence((uint8_t)a, (uint8_t)b); }                           // 0x00de0670
     __forceinline void  FUN_00de5330(int);                                // 0x00de5330
@@ -5579,7 +5579,7 @@ public:
     void     __thiscall FUN_00de11a0();
     void     __thiscall FUN_00de1320();
     void     __thiscall FUN_00de1330(uint32_t nKey);
-    void     __thiscall FUN_00de13d0(uint32_t nKey, uint32_t nArg);
+    void     __thiscall HandleEditorLaunchButton(uint32_t nKey, uint32_t nArg);
     void     __thiscall FUN_00de1600(uint32_t* pValues);
     __forceinline void FUN_00ddd970() { ((void (__thiscall*)(void*))::FUN_00ddd970)(this); }
     void   __thiscall FUN_00de41b0();
@@ -6876,8 +6876,7 @@ static __forceinline void vec34UninitCopy(void** out, void* f, void* l,
 static __forceinline void FUN_00423650(void* self, int dummy, void* b, void* e) { ((eastl::basic_string<wchar_t, eastl::allocator>*)self)->assign((const wchar_t*)b, (const wchar_t*)e); }  // 0x00423650 (ret 8)
 extern "C" void* __fastcall FUN_00c06b10(void* self, int dummy, const void* src); // 0x00c06b10
 static __forceinline void* FUN_006b5430(void* self, int, const void* src) { return &AsString(self)->operator=(*AsString(src)); }
-extern "C" void* __cdecl UninitCopyD(void* out, const void* first, const void* last,
-                                     void* dest, const void* pAlloc);   // 0x00dfb8e0
+#include "SPGonzago/UninitCopyD.h"
 extern "C" void* __cdecl placeCopy20(void** cur, void* first, void* last, void* dst,
                                      const void* pAlloc);               // 0x00c04920
 extern "C" void  __fastcall FUN_00dfaaf0(void* self, int dummy, void* first, void* last); // 0x00dfaaf0
@@ -10727,7 +10726,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de1330(uint32_t param_1)
 }
 
 // @ 0x00de13d0
-void __thiscall cGalaxyGameEntryImpl::FUN_00de13d0(uint32_t param_1, uint32_t param_2)
+void __thiscall cGalaxyGameEntryImpl::HandleEditorLaunchButton(uint32_t param_1, uint32_t param_2)
 {
     if (param_1 == 0)
         return;
@@ -10935,7 +10934,7 @@ void SG::FUN_00de1a90(int nArg)
                         ? ((int(__thiscall*)(void*))((void**)(*(int**)pAudio))[0x20 / 4])(pAudio)
                         : 0;
         SP_cSPUISpace_KillSetiEffects(0x8e82b51c, nAudioState);
-        ((cGalaxyGameEntryImpl*)self)->FUN_00de13d0(*(int*)(self + 0x38), nArg);
+        ((cGalaxyGameEntryImpl*)self)->HandleEditorLaunchButton(*(int*)(self + 0x38), nArg);
     }
 }
 
@@ -14615,17 +14614,17 @@ void cWatcherBase::FUN_00dea7b0(cProperty* pProperty)
     if (pProperty->v24(this->mn08, (void**)&pValue))
     {
         uint16_t nType = pValue->mn12;
-        uint8_t* pByte;
+        const uint8_t* pByte;
         if (nType == 1 || nType == 0x10)
         {
             if ((pValue->mb10 & 0x30) != 0)
                 pByte = pValue->mp00;
             else
-                pByte = nType != 0 ? (uint8_t*)pValue : (uint8_t*)0;
+                pByte = nType ? reinterpret_cast<const uint8_t*>(pValue) : 0;
         }
         else
         {
-            pByte = &g_defaultBool;
+            pByte = reinterpret_cast<const uint8_t*>(&gVariantDefaultBool);
         }
         this->mb00 = *pByte;
     }
@@ -24356,20 +24355,21 @@ TypeB* TypeB::CopyCtorA(const TypeB* o)
 }
 
 // @ 0x00dfb8e0
-// first/last are by-value iterator structs (they stay in their stack homes, as in retail)
-struct ItD { const TypeD* p; };
-__declspec(noinline) void* UninitCopyD_5(void* outP, ItD first, ItD last, void* dest, int n)
+TypeDResult UninitCopyD(ItD first, ItD last, void* dest, NonTrivialCopy)
 {
-  (void)n;  // the element count is passed but never read by the original
-  TypeD** out = (TypeD**)outP;
-  *out = (TypeD*)dest;
-  while (first.p != last.p) {
-    TypeD* d = *out;
-    if (d) { const TypeD* f = first.p; d->f0 = f->f0; d->c.CopyCtor(&f->c); d->f40 = f->f40; }
-    *out = (TypeD*)((char*)*out + 0x44);
-    first.p = (const TypeD*)((const char*)first.p + 0x44);
-  }
-  return outP;
+    TypeDResult out(static_cast<TypeD*>(dest));
+    while (first.p != last.p) {
+        TypeD* d = out.p;
+        if (d) {
+            const TypeD* src = static_cast<const TypeD*>(first.p);
+            d->f0 = src->f0;
+            d->c.CopyCtor(&src->c);
+            d->f40 = src->f40;
+        }
+        ++out.p;
+        first.p = static_cast<const TypeD*>(first.p) + 1;
+    }
+    return out;
 }
 
 void* CopyAssignD(void* first, void* last, void* dest);  // 0x00dfb930 (declaration-only alias: untyped spelling used by s00dfc5b0)

@@ -1,3 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPUISpace.cpp  ?ShowForTutorial@cSPUISpace_s0106_6a40@SP@@QAEXH@Z  01066e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106a280@cSPUISpace_s0106_a0a0@@QAEXXZ  0106a280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -3,3 +3,4 @@
 016c9064 ZERO
 016c7488 kScenarioEditIconLayout
 015a93f0 sLerpEaseScale
+015a93f4 SP::gSnapToSurface

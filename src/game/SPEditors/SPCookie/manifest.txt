@@ -23,3 +23,4 @@
 ../src/game/SPEditors/SPCookie.cpp  ?ApplyURLDefaults@CookieHandler_s0060_a720@Pollen@SP@@QAE_NPAVCookieRecord@23@PBD@Z  0060a720  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCookie.cpp  ?AddCookie@CookieHandler_s0060_a720@Pollen@SP@@QAEXPBD0@Z  0060ada0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCookie.cpp  ?Filter@CookieHandler_s0060_a720@Pollen@SP@@UAE_NPAUHTTPRequest@23@@Z  0060aa40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPCookie.cpp  ?DomainMatches@Pollen@SP@@YA_NABU?$CookieString@DUCookieStringAllocator@eastl@@@eastl@@0@Z  00609e50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

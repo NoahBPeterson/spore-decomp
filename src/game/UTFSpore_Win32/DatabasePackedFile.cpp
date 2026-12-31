@@ -18,7 +18,8 @@
 #include "EA/Thread/Mutex.h"
 #include "EA/ResourceMan/PFDatabaseHeader.h"
 #include "EA/ResourceMan/PFHeaderRecord.h"
-#include "EA/ResourceMan/PFIndexModifiable.h"
+#include "PackedFileNodePool.h"
+#include "EA/ResourceMan/KeyFilter.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/PFRecordWrite.h"
 #include "EA/CompressionRefpack.h"
@@ -31,11 +32,6 @@
 #include "EA/ResourceMan/DatabasePackedFile_v2.h"
 typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
 using EA::IO::MemoryStream;
-namespace EA {
-namespace Trace {
-struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
-    EA::Trace::C25f30* F(int, int, int);  // 0x00925f30
-}; } }
 struct T008da3a0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
     void* FUN_008da3a0(void*, int);  // 0x008da3a0
 };
@@ -76,9 +72,6 @@ struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
     void GetRehashRequired(unsigned char*, int, int, int);  // 0x00921440
     unsigned mWords[3];
 };
-struct WinProcPool {  // defined in UTFSpore_Win32/Window.cpp
-    void Destroy();  // 0x00925e60
-};
 struct O_008db390 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
     void FUN_008db390();  // 0x008db390
 };
@@ -100,7 +93,8 @@ namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  /
 static bool g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct MutexOwner { char pad[0x478]; Mutex mMutex; void LockOrUnlock(bool lock); };
+extern unsigned int kMutexTimeout;
+struct MutexOwner { char pad[0x478]; EA::Thread::Mutex mMutex; void LockOrUnlock(bool lock); };
 // ---- items of slice s006bb1c0 end
 
 // ---- items of slice s008d91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -547,25 +541,17 @@ static __forceinline void RBTreeInsert(void* node, void* parent, void* header, i
     eastl::RBTreeInsert_009216a0(node, parent, header, lazy);
 }
 extern "C" void* __cdecl DoNukeSubtree(void* node);                                     // 0x9a9600
-extern "C" void  __cdecl FUN_00925f30();                                                // 0x925f30 (fixed-pool init)
 extern "C" void* __fastcall FUN_008dbc20(void* self, int unused, void* a, void* b, void* c, unsigned flags); // 0x8dbc20 (this in ecx)
-extern "C" void  __cdecl FUN_008dbba0(void* a, void* b, void* c);                       // 0x8dbba0
 extern "C" void  __cdecl FUN_008daeb0(int* a, int* b, int c);                           // 0x8daeb0
 void FUN_008dadd0(SortNode** array, int topIndex, int length, int holeIndex, SortNode* value, int extra);  // 0x8dadd0
 extern "C" void  __fastcall Vector_DoInsertValue(void* vec, int unused, void* pos, const void* val); // 0x4e3e10 (this in ecx)
 struct RBTreeBase { void* Erase(void* node); };
-struct HTNode {                 // 0x20-byte hashtable node for mItemsMap
-    unsigned  mInstance;        // +0x00  Key.mInstance
-    unsigned  mType;            // +0x04  Key.mType
-    unsigned  mGroup;           // +0x08  Key.mGroup
-    unsigned  mnOffset;         // +0x0c  PFRecordInfo.mnPosition
-    unsigned  mnSize;           // +0x10  PFRecordInfo.mnSize
-    unsigned  mnSizeDecompressed; // +0x14
-    unsigned short mnCompressionType; // +0x18
-    unsigned char mbSaved;      // +0x1a
-    char      d1b;              // +0x1b
-    HTNode*   mpNext;           // +0x1c
+struct HTNode {
+    EA::ResourceMan::Key mKey;
+    EA::ResourceMan::PFRecordInfo mInfo;
+    HTNode* mpNext;
 };
+typedef char CheckIndexNodeSize[sizeof(HTNode) == 0x20 ? 1 : -1];
 struct HTIterator {
     HTNode* mpNode;
     HTNode** mpBucket;
@@ -603,19 +589,27 @@ struct HT {                     // the hashtable object (embedded at PFIndexModi
     float      mfMaxLoadFactor; // +0x10
     float      mfGrowthFactor;  // +0x14
     unsigned   mnNextResize;    // +0x18
-    void*      mpCoreAllocator; // +0x1c
+    EA::Allocator::ICoreAllocator* mpCoreAllocator; // +0x1c
     unsigned   mnFlags;         // +0x20
 
-    HTIterator begin()
+    void FreeBuckets()
+    {
+        reinterpret_cast<BmpGlyphHash*>(this)->DoFreeNodes(reinterpret_cast<void**>(mpBucketArray), mnBucketCount);
+        const unsigned count = mnBucketCount;
+        mnElementCount = 0;
+        if (count > 1)
+            mpCoreAllocator->Free(mpBucketArray, (count + 1) * sizeof(HTNode*));
+    }
+    HTIterator begin() const
     {
         HTIterator it(mpBucketArray);
         if (!it.mpNode)
             it.IncrementBucket();
         return it;
     }
-    HTIterator end() { return HTIterator(mpBucketArray + mnBucketCount); }
+    HTIterator end() const { return HTIterator(mpBucketArray + mnBucketCount); }
 
-    void find(void* out, const void* key);                    // 0x8db3d0
+    void find(HTIterator* out, const EA::ResourceMan::Key& key); // 0x008db3d0
     void* GetFileInfoRef(const void* key);                    // 0x8dbb10
     HTIterator* erase(HTIterator* out, HTIterator it); // 0x88aa50
 };
@@ -651,27 +645,42 @@ __forceinline int HoleSet::Alloc(int size)
 {
     return (int)reinterpret_cast<HoleSet_s008d_aff0*>(this)->AllocAt(size);
 }
-class PFIndexModifiable_s008d_aff0 {
-public:
-    void**     vtbl;            // +0x00
-    EA::Allocator::ICoreAllocator* mpAllocator; // +0x04
-    char       d08[0x20];       // +0x08..+0x27
-    HT         mItemsMap;       // +0x28
-    char       d4c[0x8];        // +0x4c..+0x53
+inline EA::Allocator::ZoneObject::ZoneObject() {}
+inline EA::ResourceMan::PFIndex::PFIndex() {}
+inline EA::Allocator::ZoneObject::~ZoneObject() {}
+inline EA::ResourceMan::PFIndex::~PFIndex() {}
 
-    bool Write(void*& data, unsigned int& size, unsigned int count, bool allSaved); // 0x8daff0
-    void SetIsSaved();                                   // 0x8db230
-    bool CheckFilesInRange(unsigned a, unsigned b);      // 0x8db280
-    bool CheckFilesInSizeRange(unsigned a, unsigned b);  // 0x8db310
-    PFIndexModifiable_s008d_aff0(void* alloc);                      // 0x8db730
-    void* _virtual_dtor(int flags);                      // 0x8db7b0
-    void* GetFileInfo(const void* key);                  // 0x8db810
-    bool RemoveFile(const void* key, void* out);         // 0x8db850
-    bool Read(const void* data, unsigned int size, unsigned int count, bool saved); // 0x8db9b0
-    int GetFiles(void* vec, void* filter);               // 0x8dbcf0
-    unsigned GetAllFiles(int a2, unsigned a3, int a4, void* vec); // 0x8dbdb0
-    void PutFileInfo(int a1, int* info);                 // 0x8dbeb0
+// The original packed-file index has 32-bit positions and 0x20-byte nodes.
+// The v2 implementation has a different vtable and 64-bit positions.
+namespace EA { namespace ResourceMan {
+typedef eastl::vector<Key, eastl::sp_vector_allocator> PackedFileKeys;
+class PFIndexModifiableV1 : public PFIndex {
+public:
+    EA::Allocator::ICoreAllocator* mpAllocator; // +0x04
+    PFIndexModifiable::NodePool mPoolAllocator; // +0x08
+    HT mItemsMap; // +0x28
+
+    virtual bool IsModifiable() const;
+    virtual bool IsEmpty() const;
+    virtual unsigned int GetSize() const { return mItemsMap.mnElementCount; }
+    virtual bool Clear();
+    virtual bool WriteToMemory(void*& data, unsigned int& size, unsigned int count, bool allSaved); // 0x008daff0
+    virtual void SetIsSaved(); // 0x008db230
+    virtual bool Validate(unsigned start, unsigned end) const; // 0x008db280
+    virtual bool ValidateFreeSpace(unsigned start, unsigned size) const; // 0x008db310
+    PFIndexModifiableV1(EA::Allocator::ICoreAllocator* alloc); // 0x008db730
+    virtual ~PFIndexModifiableV1();
+    void* ScalarDeletingDestructor(unsigned flags); // 0x008db7b0
+    virtual PFRecordInfo* FindRecord(const Key& key); // 0x008db810
+    virtual bool DeleteRecord(const Key& key, PFRecordInfo& out); // 0x008db850
+    virtual bool ReadFromMemory(const void* data, unsigned int size, unsigned int count, bool saved); // 0x008db9b0
+    virtual unsigned GetKeyList(PackedFileKeys* keys, KeyFilter* filter) const; // 0x008dbcf0
+    virtual unsigned GetKeysSortedByPosition(PackedFileKeys* keys) const; // 0x008dbdb0
+    virtual void AddRecord(const Key& key, const PFRecordInfo& info); // 0x008dbeb0
 };
+typedef char CheckIndexV1Size[sizeof(PFIndexModifiableV1) == 0x4c ? 1 : -1];
+typedef char CheckIndexV2Size[sizeof(PFIndexModifiable) == 0x4c ? 1 : -1];
+} }
 struct RBTree {
     int* insertUnique(int* out, int* parent, int* value, char flag);   // 0x8db560
 };
@@ -849,8 +858,10 @@ bool EA::ResourceMan::DatabasePackedFile::Init()
 // @ 0x006bbe50
 void MutexOwner::LockOrUnlock(bool lock)
 {
-    if (lock) ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)("App")));
-    else      ((EA::Thread::Mutex*)&mMutex)->Unlock();
+    if (lock)
+        mMutex.Lock(kMutexTimeout);
+    else
+        mMutex.Unlock();
 }
 
 // The v2 constructor takes a 64-bit record size; the allocated object size
@@ -964,10 +975,13 @@ char DatabasePackedFileV2::EnsureMounted()
     return slots->ReadIndexRecord() != 0;
 }
 
+// Both formats use the same allocation tag, but each constructs its own index.
+static const char kPackedIndexAllocationName[] = "Resource/PFIndexModifiable";
+
 // @ 0x006bc130
-EA::ResourceMan::PFIndex* DatabasePackedFileV2::CreateIndex(int unused)
+EA::ResourceMan::PFIndex* DatabasePackedFileV2::CreateIndex(int /*version*/)
 {
-    return new (mpAllocator, "Resource/PFIndexModifiable")
+    return new (mpAllocator, kPackedIndexAllocationName)
         EA::ResourceMan::PFIndexModifiable(mpAllocator);
 }
 
@@ -1032,9 +1046,9 @@ bool EA::ResourceMan::DatabasePackedFile::ReadHeaders()
 }
 
 // @ 0x008d8360
-EA::ResourceMan::PFIndex * EA::ResourceMan::DatabasePackedFile::CreateIndex(int unused)
+EA::ResourceMan::PFIndex * EA::ResourceMan::DatabasePackedFile::CreateIndex(int /*version*/)
 {
-    return new (mpAllocator, "Resource/PFIndexModifiable") PFIndexModifiable(mpAllocator);
+    return new (mpAllocator, kPackedIndexAllocationName) PFIndexModifiableV1(mpAllocator);
 }
 
 // @ 0x008d8390
@@ -1079,7 +1093,6 @@ bool EA::ResourceMan::DatabasePackedFile::AllocateSpace(long & pOut, unsigned in
     }
     return r;
 }
-extern "C" void ZoneObject_delete(void*);
 bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 
 // @ 0x008d84d0
@@ -1537,7 +1550,7 @@ bool EA::ResourceMan::DatabasePackedFile::VerifyIndexRecordIntegrity()
         size = mnMemorySize;
     else
         size = mpStream.mpObject->GetSize();
-    return mpIndex->Validate(0, size);
+    return static_cast<PFIndexModifiableV1&>(*mpIndex).Validate(0, size);
 }
 
 // @ 0x008d9050
@@ -2787,9 +2800,8 @@ int PFIndexModifiable::GetTotalDiskSize()
     return nTotal;}
 
 // The map's end, its last bucket read through a pointer as retail does.
-static __forceinline HTIterator EndOf(const HT& map)
+static inline HTIterator EndOf(const HT& map)
 {
-    _ReadWriteBarrier();
     HTNode** const bucket = map.mpBucketArray + map.mnBucketCount;
     return HTIterator(*(HTNode* volatile*)bucket, bucket);
 }
@@ -2797,7 +2809,7 @@ static __forceinline HTIterator EndOf(const HT& map)
 // Writes the index as Read reads it: a header word that says which key parts all records share, those parts, then
 // each record without them.
 // @ 0x008daff0
-bool PFIndexModifiable_s008d_aff0::Write(void*& data, unsigned int& size, unsigned int count, bool allSaved)
+bool EA::ResourceMan::PFIndexModifiableV1::WriteToMemory(void*& data, unsigned int& size, unsigned int count, bool allSaved)
 {
     bool constantType = true;
     bool constantGroup = true;
@@ -2807,16 +2819,16 @@ bool PFIndexModifiable_s008d_aff0::Write(void*& data, unsigned int& size, unsign
 
     HTIterator it = mItemsMap.begin();
     if (mItemsMap.mnElementCount != 0) {
-        type = it->mType;
-        group = it->mGroup;
+        type = it->mKey.mType;
+        group = it->mKey.mGroup;
         ++it;
     } else {
         constantType = false;
         constantGroup = false;
     }
     for (const HTIterator end = EndOf(mItemsMap); it != end; ++it) {
-        constantType = constantType && it->mType == type;
-        constantGroup = constantGroup && it->mGroup == group;
+        constantType = constantType && it->mKey.mType == type;
+        constantGroup = constantGroup && it->mKey.mGroup == group;
     }
 
     uint32 recordSize = 8 * sizeof(uint32);
@@ -2837,7 +2849,7 @@ bool PFIndexModifiable_s008d_aff0::Write(void*& data, unsigned int& size, unsign
 
     data = mpAllocator->Alloc(size, "Resource/PFIndexModifiable_image", 0);
     if (data) {
-        uint32* words = (uint32*)data;
+        uint32* words = static_cast<uint32*>(data);
         uint32 index = 0;
         words[index++] = (constantType ? 1 : 0) | (constantGroup ? 2 : 0) | (constantInstanceHigh ? 4 : 0);
         if (constantType)
@@ -2848,14 +2860,14 @@ bool PFIndexModifiable_s008d_aff0::Write(void*& data, unsigned int& size, unsign
 
         for (HTConstIterator record = mItemsMap.begin(), end = EndOf(mItemsMap); record != end; ++record) {
             if (!constantType)
-                words[index++] = record->mType;
+                words[index++] = record->mKey.mType;
             if (!constantGroup)
-                words[index++] = record->mGroup;
-            words[index++] = record->mInstance;
-            words[index++] = record->mnOffset;
-            words[index++] = record->mnSize | 0x80000000;
-            words[index++] = record->mnSizeDecompressed;
-            words[index++] = record->mnCompressionType | ((record->mbSaved || allSaved) ? 0x10000 : 0);
+                words[index++] = record->mKey.mGroup;
+            words[index++] = record->mKey.mInstance;
+            words[index++] = record->mInfo.mnPosition;
+            words[index++] = record->mInfo.mnSize | 0x80000000;
+            words[index++] = record->mInfo.mnSizeDecompressed;
+            words[index++] = record->mInfo.mnCompressionType | ((record->mInfo.mbCommitted || allSaved) ? 0x10000 : 0);
         }
         return true;
     }
@@ -2863,7 +2875,7 @@ bool PFIndexModifiable_s008d_aff0::Write(void*& data, unsigned int& size, unsign
 }
 
 // @ 0x008db230
-void PFIndexModifiable_s008d_aff0::SetIsSaved()
+void EA::ResourceMan::PFIndexModifiableV1::SetIsSaved()
 {
     HTNode** pb = mItemsMap.mpBucketArray;
     _ReadWriteBarrier();
@@ -2875,21 +2887,21 @@ void PFIndexModifiable_s008d_aff0::SetIsSaved()
         p = *pb;
     }
     while (p != mItemsMap.mpBucketArray[mItemsMap.mnBucketCount]) {
-        p->mbSaved = 1;
+        p->mInfo.mbCommitted = 1;
         p = p->mpNext;
         while (p == 0) { ++pb; p = *pb; }
     }
 }
 
 // @ 0x008db280
-bool PFIndexModifiable_s008d_aff0::CheckFilesInRange(unsigned a, unsigned b)
+bool EA::ResourceMan::PFIndexModifiableV1::Validate(unsigned start, unsigned end) const
 {
     for (HTIterator it = mItemsMap.begin(), itEnd = mItemsMap.end(); it != itEnd; ++it) {
-        const HTNode* file = it.mpNode;
-        if (file->mnSize != 0) {
-            if (file->mnOffset - a >= b - a)
+        const PFRecordInfo& info = it->mInfo;
+        if (info.mnSize != 0) {
+            if (info.mnPosition - start >= end - start)
                 return false;
-            if (file->mnSize > b - file->mnOffset)
+            if (info.mnSize > end - info.mnPosition)
                 return false;
         }
     }
@@ -2897,12 +2909,13 @@ bool PFIndexModifiable_s008d_aff0::CheckFilesInRange(unsigned a, unsigned b)
 }
 
 // @ 0x008db310
-bool PFIndexModifiable_s008d_aff0::CheckFilesInSizeRange(unsigned a, unsigned b)
+bool EA::ResourceMan::PFIndexModifiableV1::ValidateFreeSpace(unsigned start, unsigned size) const
 {
-    if (b != 0) {
-        const unsigned nEnd = a + b;
+    if (size != 0) {
+        const unsigned nEnd = start + size;
         for (HTIterator it = mItemsMap.begin(), itEnd = mItemsMap.end(); it != itEnd; ++it) {
-            if (it.mpNode->mnSize != 0 && it.mpNode->mnOffset < nEnd && a < it.mpNode->mnOffset + it.mpNode->mnSize)
+            const PFRecordInfo& info = it->mInfo;
+            if (info.mnSize != 0 && info.mnPosition < nEnd && start < info.mnPosition + info.mnSize)
                 return false;
         }
     }
@@ -3101,92 +3114,57 @@ extern "C" void FUN_008db630(int* lo, int* mid, int* hi, int d)
     FUN_008daef0((unsigned int*)lo, (unsigned int*)mid, pred);
 }
 
-extern "C" char g_1436878[];        // 0x01436878 PFIndexModifiable vtable
-static const float g_1485720 = 1.0f;   // 0x01485720
-struct FixedPool_8db730 {
-};
 // @ 0x008db730
-PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
+EA::ResourceMan::PFIndexModifiableV1::PFIndexModifiableV1(EA::Allocator::ICoreAllocator* alloc)
+    : mpAllocator(alloc), mPoolAllocator(alloc, 0x80, sizeof(HTNode))
 {
-    (void)alloc;
-    vtbl = (void**)g_1436878;
-    mpAllocator = (EA::Allocator::ICoreAllocator*)alloc;
-    ((EA::Trace::C25f30*)((char*)this + 8))->F((int)(alloc), 0x80, 0x20);
-    *(float*)((char*)this + 0x38) = g_1485720;
-    *(float*)((char*)this + 0x3c) = 2.0f;
+    mItemsMap.mfMaxLoadFactor = 1.0f;
+    mItemsMap.mfGrowthFactor = 2.0f;
     _ReadWriteBarrier();
-    *(void**)((char*)this + 0x44) = (char*)this + 8;
-    *(unsigned*)((char*)this + 0x48) = 0;
-    *(unsigned*)((char*)this + 0x34) = 0;
-    *(unsigned*)((char*)this + 0x40) = 0;
-    *(unsigned*)((char*)this + 0x30) = 1;
-    *(void**)((char*)this + 0x2c) = (void*)eastl::gpEmptyBucketArray;
+    mItemsMap.mpCoreAllocator = reinterpret_cast<EA::Allocator::ICoreAllocator*>(&mPoolAllocator);
+    mItemsMap.mnFlags = 0;
+    mItemsMap.mnElementCount = 0;
+    mItemsMap.mnNextResize = 0;
+    mItemsMap.mnBucketCount = 1;
+    mItemsMap.mpBucketArray = reinterpret_cast<HTNode**>(eastl::gpEmptyBucketArray);
 }
 
-struct il2c_vc0_s008db7b0 {
-    virtual void s0(); virtual void s1(); virtual void s2();
-    virtual void s3(int, int);
-};
-extern "C" unsigned char g_013effb8[];
-struct il2c_m1_008db7b0 {
-    __forceinline void f_s008db7b0() {
-        int t1004;
-        int t1005;
-        int t1011;
-        int t1012;
-        int t1015;
-        int t1016;
-        int t5;
-        t1004 = (int)(*(int*)((char*)this + 8));
-        t1005 = (int)(*(int*)((char*)this + 4));
-        ((BmpGlyphHash*)((int)this))->DoFreeNodes((void **)t1005, (unsigned int)t1004);
-        t1011 = (int)(*(int*)((char*)((int)this) + 8));
-        *(int*)((char*)((int)this) + 12) = (int)((int)0);
-        if ((unsigned int)(t1011) > (unsigned int)1) {
-            t1012 = (int)(*(int*)((char*)((int)this) + 28));
-            t5 = (int)(t1011 * (int)4);
-            t1015 = (int)(t5 + (int)4);
-            t1016 = (int)(*(int*)((char*)((int)this) + 4));
-            ((il2c_vc0_s008db7b0*)(t1012))->s3((int)(t1016), (int)(t1015));
-        }
-    }
-};
-// @ 0x008db7b0
-void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
+inline EA::ResourceMan::PFIndexModifiableV1::~PFIndexModifiableV1()
 {
-    int t1003 = (int)this;
-    ((il2c_m1_008db7b0*)((int)(t1003 + 40)))->f_s008db7b0();
-    ((WinProcPool*)(t1003 + 8))->Destroy();
-    *(int*)t1003 = (int)g_013effb8;
-    if ((unsigned char)((unsigned char)flags & 1) != 0) {
-        ZoneObject_delete((void*)t1003);
-    }
-    return (void*)t1003;
+    mItemsMap.FreeBuckets();
+}
+
+// @ 0x008db7b0
+void* EA::ResourceMan::PFIndexModifiableV1::ScalarDeletingDestructor(unsigned flags)
+{
+    mItemsMap.FreeBuckets();
+    mPoolAllocator.~NodePool();
+    this->PFIndex::~PFIndex();
+    if (flags & 1)
+        EA::Trace::ZoneObject_delete(this);
+    return this;
 }
 
 // @ 0x008db810
-void* PFIndexModifiable_s008d_aff0::GetFileInfo(const void* key)
+EA::ResourceMan::PFRecordInfo* EA::ResourceMan::PFIndexModifiableV1::FindRecord(const Key& key)
 {
-    HTNode* out[2];
-    HT* ht = &mItemsMap;
-    ht->find(&out[0], key);
-    if (out[0] != ht->mpBucketArray[ht->mnBucketCount])
-        return (char*)out[0] + 0xc;
+    HTIterator it;
+    HT* map = &mItemsMap;
+    map->find(&it, key);
+    if (it.mpNode != map->mpBucketArray[map->mnBucketCount])
+        return &it.mpNode->mInfo;
     return 0;
 }
 
 // @ 0x008db850
-bool PFIndexModifiable_s008d_aff0::RemoveFile(const void* key, void* out)
+bool EA::ResourceMan::PFIndexModifiableV1::DeleteRecord(const Key& key, PFRecordInfo& out)
 {
     HTIterator it;
-    HT* ht = &mItemsMap;
-    ht->find(&it, key);
-    if (it.mpNode != ht->mpBucketArray[ht->mnBucketCount]) {
-        *(unsigned*)((char*)out + 0x00) = *(unsigned*)((char*)it.mpNode + 0x0c);
-        *(unsigned*)((char*)out + 0x04) = *(unsigned*)((char*)it.mpNode + 0x10);
-        *(unsigned*)((char*)out + 0x08) = *(unsigned*)((char*)it.mpNode + 0x14);
-        *(unsigned*)((char*)out + 0x0c) = *(unsigned*)((char*)it.mpNode + 0x18);
-        ht->erase(&it, it);
+    HT* map = &mItemsMap;
+    map->find(&it, key);
+    if (it.mpNode != map->mpBucketArray[map->mnBucketCount]) {
+        memcpy(&out, &it.mpNode->mInfo, sizeof(out));
+        map->erase(&it, it);
         return true;
     }
     return false;
@@ -3223,9 +3201,9 @@ extern "C" void FUN_008db8f0(SortRecord_008db8f0** first, SortRecord_008db8f0** 
 // Reads the index of a version 1 package: a header word that says which key parts all records share, those parts,
 // then each record without them.  A record's size has its top bit set when compression type and flags follow it.
 // @ 0x008db9b0
-bool PFIndexModifiable_s008d_aff0::Read(const void* data, unsigned int size, unsigned int count, bool saved)
+bool EA::ResourceMan::PFIndexModifiableV1::ReadFromMemory(const void* data, unsigned int size, unsigned int count, bool saved)
 {
-    const uint32* words = (const uint32*)data;
+    const uint32* words = static_cast<const uint32*>(data);
     const uint32 header = words[0];
     uint32 index = 1;
     const bool constantType = (header & 1) != 0;
@@ -3281,110 +3259,55 @@ void* HT::GetFileInfoRef(const void* key)
     return &(*table.insert(FileRecord(id, FileRecordInfo())).first).second;
 }
 
-struct FileKey_008dbcf0 {
-    unsigned mInstance, mType, mGroup;
-};
-struct FileIter_008dbcf0 {
-    HTNode* mpNode;
-    HTNode** mpBucket;
-    FileIter_008dbcf0(HTNode* node, HTNode** bucket) : mpNode(node), mpBucket(bucket) {}
-    explicit FileIter_008dbcf0(HTNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
-    void increment_bucket()
-    {
-        ++mpBucket;
-        while (*mpBucket == 0)
-            ++mpBucket;
-        mpNode = *mpBucket;
-    }
-    FileIter_008dbcf0& operator++()
-    {
-        mpNode = mpNode->mpNext;
-        while (mpNode == 0)
-            mpNode = *++mpBucket;
-        return *this;
-    }
-    bool operator!=(const FileIter_008dbcf0& other) const { return mpNode != other.mpNode; }
-};
-struct FileTable_008dbcf0 : HT {
-    FileIter_008dbcf0 begin()
-    {
-        FileIter_008dbcf0 it(mpBucketArray);
-        if (!it.mpNode)
-            it.increment_bucket();
-        return it;
-    }
-    FileIter_008dbcf0 end() { return FileIter_008dbcf0(mpBucketArray + mnBucketCount); }
-};
-struct FileKeys_008dbcf0 {
-    FileKey_008dbcf0* mpBegin;
-    FileKey_008dbcf0* mpEnd;
-    FileKey_008dbcf0* mpCapacity;
-    __forceinline void DoInsertValue(FileKey_008dbcf0* position, const FileKey_008dbcf0& value)   // 0x004e3e10
-    {
-        reinterpret_cast<KeyVector*>(this)->DoInsertValue(reinterpret_cast<EA::ResourceMan::Key*>(position),
-                                                          reinterpret_cast<const EA::ResourceMan::Key&>(value));
-    }
-    void push_back(const FileKey_008dbcf0& value)
-    {
-        if (mpEnd < mpCapacity) {
-            FileKey_008dbcf0* p = mpEnd++;
-            if (p)
-                *p = value;
-        } else {
-            DoInsertValue(mpEnd, value);
-        }
-    }
-};
-struct FileFilter_008dbcf0 {
-    virtual ~FileFilter_008dbcf0();
-    virtual bool Accept(const FileKey_008dbcf0& key);
-};
-// @ 0x008dbcf0
-int PFIndexModifiable_s008d_aff0::GetFiles(void* vec, void* filter)
+static void AppendPackedFileKey(EA::ResourceMan::PackedFileKeys& keys, const EA::ResourceMan::Key& key)
 {
-    int n = 0;
-    for (FileIter_008dbcf0 it = static_cast<FileTable_008dbcf0&>(mItemsMap).begin(), end = static_cast<FileTable_008dbcf0&>(mItemsMap).end(); it != end; ++it) {
-        const FileKey_008dbcf0& key = *reinterpret_cast<const FileKey_008dbcf0*>(it.mpNode);
-        if (!static_cast<FileFilter_008dbcf0*>(filter) || static_cast<FileFilter_008dbcf0*>(filter)->Accept(key)) {
-            if (vec)
-                static_cast<FileKeys_008dbcf0*>(vec)->push_back(key);
-            ++n;
+    if (keys.mpEnd < keys.mpCapacity) {
+        EA::ResourceMan::Key* dst = keys.mpEnd++;
+        if (dst)
+            *dst = key;
+    } else {
+        reinterpret_cast<KeyVector*>(&keys)->DoInsertValue(keys.mpEnd, key);
+    }
+}
+
+// @ 0x008dbcf0
+unsigned EA::ResourceMan::PFIndexModifiableV1::GetKeyList(PackedFileKeys* keys, KeyFilter* filter) const
+{
+    unsigned count = 0;
+    for (HTIterator it = mItemsMap.begin(), end = mItemsMap.end(); it != end; ++it) {
+        const Key& key = it->mKey;
+        if (!filter || filter->IsKeyIncluded(key)) {
+            if (keys)
+                AppendPackedFileKey(*keys, key);
+            ++count;
         }
     }
-    return n;
+    return count;
 }
 
 extern "C" char g_140a248[];        // 0x0140a248 allocation name
-struct CompareOffset_008dbdb0 {};
-extern "C" void __cdecl sort_008dbdb0(HTNode** first, HTNode** last, CompareOffset_008dbdb0 cmp); // 0x006bf870
+struct CompareIndexPosition {};
+void __cdecl FUN_008dbba0(HTNode** first, HTNode** last, CompareIndexPosition cmp); // 0x008dbba0
 // @ 0x008dbdb0
-unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, void* vec)
+unsigned EA::ResourceMan::PFIndexModifiableV1::GetKeysSortedByPosition(PackedFileKeys* keys) const
 {
-    (void)a2;
-    (void)a4;
-    const unsigned nCount = mItemsMap.mnElementCount;
-    HTNode** const pSorted = (HTNode**)((void* (__thiscall*)(void*, unsigned, const char*, int))
-                                        (*(void***)mpAllocator)[8 / 4])(
-        mpAllocator, nCount * sizeof(HTNode*), g_140a248, 0);
-    HTNode** pSortedEnd = pSorted;
-    for (FileIter_008dbcf0 it = static_cast<FileTable_008dbcf0&>(mItemsMap).begin(),
-                           itEnd = static_cast<FileTable_008dbcf0&>(mItemsMap).end();
-         it != itEnd; ++it)
-        *pSortedEnd++ = it.mpNode;
-    sort_008dbdb0(pSorted, pSorted + nCount, CompareOffset_008dbdb0());
-    for (HTNode** p = pSorted; p < pSortedEnd; ++p)
-        static_cast<FileKeys_008dbcf0*>(vec)->push_back(*(const FileKey_008dbcf0*)*p);
-    ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)mpAllocator))[0xc / 4]))(
-        mpAllocator, pSorted, 0);
-    return nCount;
+    const unsigned count = mItemsMap.mnElementCount;
+    HTNode** sorted = static_cast<HTNode**>(mpAllocator->Alloc(count * sizeof(HTNode*), g_140a248, 0));
+    HTNode** last = sorted;
+    for (HTIterator it = mItemsMap.begin(), end = mItemsMap.end(); it != end; ++it)
+        *last++ = it.mpNode;
+    FUN_008dbba0(sorted, sorted + count, CompareIndexPosition());
+    for (HTNode** p = sorted; p < last; ++p)
+        AppendPackedFileKey(*keys, (*p)->mKey);
+    mpAllocator->Free(sorted, 0);
+    return count;
 }
 
 // @ 0x008dbeb0
-void PFIndexModifiable_s008d_aff0::PutFileInfo(int a1, int* info)
+void EA::ResourceMan::PFIndexModifiableV1::AddRecord(const Key& key, const PFRecordInfo& info)
 {
-    struct FI { int v[4]; };
-    FI tmp = *(FI*)info;
-    *(FI*)mItemsMap.GetFileInfoRef((const void*)a1) = tmp;
+    PFRecordInfo value = info;
+    *static_cast<PFRecordInfo*>(mItemsMap.GetFileInfoRef(&key)) = value;
 }
 
 // @ 0x008dbef0

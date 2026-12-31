@@ -1,0 +1,8 @@
+{
+  "nSPCreatureAnim::latest_version::hermite_spline_params": {
+    "remove": [
+      "TanFlags"
+    ],
+    "evidence": "retail strides the spline records by 0x10 bytes, with the tangent flags at +0x8/+0x9 and Reserved at +0xc: 0x0099f970 EvaluateTrack (c2force-equivalent) reads key_data_vector3/quaternion/float32::Splines that way. The dev record's overlapping views (norm_tan / InTanFlags,OutTanFlags / TanFlags) came out as anonymous structs padded to 0xc, which made the struct 0x14; the flags are plain members after the tangent union instead"
+  }
+}

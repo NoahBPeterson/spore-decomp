@@ -1416,7 +1416,7 @@ extern "C" void* memset(void*, int, size_t);
 struct Link { Link* mpNext; };
 
 struct Alloc { void* mCtx;
-  void* allocate(const char* nm) { return operator new[]((unsigned int)mCtx, nm, 0, 0, "allocator.h", 209); } };
+  void* allocate(const char* nm) { return operator new[]((unsigned int)mCtx, nm, 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209); } };
 
 struct Pool { Link* mpHead;
   void* allocate() { Link* l = mpHead; if (l) { mpHead = l->mpNext; return l; } return 0; } };
@@ -1703,7 +1703,7 @@ void ObjVec_s00ad_92d0::Destroy() {
 
 // @ 0x00ae3310
 extern "C" char gSig2;   // 0x0156ad88
-extern "C" bool FUN_00ae3310_00ae3310(ProfileParent* self, void* p) throw(...) { if (p) self->AddChild((unsigned int)p, &gSig2, L"n00ae3310"); return true; }
+extern "C" bool FUN_00ae3310_00ae3310(ProfileParent* self, void* p) throw(...) { if (p) self->AddChild((unsigned int)p, &gSig2, L"cGonzagoTimer"); return true; }
 
 // @ 0x00ae3350
 extern "C" void* FUN_00ae3350(VObj* p) throw(...) {
@@ -2388,9 +2388,9 @@ cCommunity_s00fe_2ec0* cCreatureLike_s00bc_e5c0::GetCommunity() { return field; 
 
 // @ 0x00bd7d00
 #pragma pack(push, 1)
-struct City_s00bd_7d00 { char pad[0x304]; float field; float FUN_00bd7d00(); };
+struct City_s00bd_7d00 { char pad[0x304]; float field; float GetHappiness(); };
 #pragma pack(pop)
-float City_s00bd_7d00::FUN_00bd7d00() { return field; }
+float City_s00bd_7d00::GetHappiness() { return field; }
 
 // @ 0x00bd7f20
 struct S_00bd7f20 { char pad[108]; char f; void m(int); };
@@ -2417,9 +2417,9 @@ int City_s00bd_8120::GetCreatureCount() { return field; }
 
 // @ 0x00bd8130
 #pragma pack(push, 1)
-struct City_s00bd_8130 { char pad[0x308]; int field; int* FUN_00bd8130(); };
+struct City_s00bd_8130 { char pad[0x308]; int field; int* GetCivicObject(); };
 #pragma pack(pop)
-int* City_s00bd_8130::FUN_00bd8130() { return &field; }
+int* City_s00bd_8130::GetCivicObject() { return &field; }
 
 // @ 0x00bd8160
 #pragma pack(push, 1)
@@ -2659,9 +2659,9 @@ bool cCombatantData_s0b40::IsStealthed() { return mIsStealthed; }
 
 // @ 0x00bfc5e0
 #pragma pack(push, 1)
-struct S_s00bf_c5e0 { char pad[0x81]; bool field; void FUN_00bfc5e0(bool a0); };
+struct S_s00bf_c5e0 { char pad[0x81]; bool field; void SetIsHighlighting(bool a0); };
 #pragma pack(pop)
-void S_s00bf_c5e0::FUN_00bfc5e0(bool a0) { field = a0; }
+void S_s00bf_c5e0::SetIsHighlighting(bool a0) { field = a0; }
 
 // @ 0x00bfc6c0
 extern "C" void* FUN_00bfc6c0(VObj* p) throw(...) {
@@ -2859,14 +2859,14 @@ struct cEmpire_s00c3_0f90 { char pad[0xc4]; int field; int* GetCityKey(); };
 int* cEmpire_s00c3_0f90::GetCityKey() { return &field; }
 
 // @ 0x00c313a0
-struct cEmpire_s00c7_93e0 { unsigned pad[20]; unsigned flags; void FUN_00c313a0(bool b); };
-void cEmpire_s00c7_93e0::FUN_00c313a0(bool b) { if (b) flags |= 0x4; else flags &= ~0x4u; }
+struct cEmpire_s00c7_93e0 { unsigned pad[20]; unsigned flags; void SetOpenToTrades(bool b); };
+void cEmpire_s00c7_93e0::SetOpenToTrades(bool b) { if (b) flags |= 0x4; else flags &= ~0x4u; }
 
 // @ 0x00c313c0
 #pragma pack(push, 1)
-struct cEmpire_s00c3_13c0 { char pad[0x50]; unsigned int field; bool IsMilitaryEmpire(); };
+struct cEmpire_s00c3_13c0 { char pad[0x50]; unsigned int field; bool GetOpenToTrades(); };
 #pragma pack(pop)
-bool cEmpire_s00c3_13c0::IsMilitaryEmpire() { unsigned char r = (field >> 2) & 1; return r; }
+bool cEmpire_s00c3_13c0::GetOpenToTrades() { unsigned char r = (field >> 2) & 1; return r; }
 
 // @ 0x00c31c30
 struct cSelf_s00c3_1c30 { unsigned pad[20]; unsigned flags; void FUN_00c31c30(bool b); };
@@ -3359,7 +3359,7 @@ int* cTerrainSphere_s00c7_5770::GetPropertyListKey() { return &field; }
 
 // @ 0x00c763d0
 struct PairTimerTable { unsigned pad0[7]; Pool mPool; unsigned pad1[3]; Alloc mAlloc; void** mpBuf;
-  void* palloc() { void* p = mPool.allocate(); if (!p) { Alloc a = mAlloc; p = a.allocate("EASTL"); } return p; }
+  void* palloc() { void* p = mPool.allocate(); if (!p) { Alloc a = mAlloc; p = a.allocate("Simulator"); } return p; }
   void** DoAllocateBuckets(size_t n);
 };
 void** PairTimerTable::DoAllocateBuckets(size_t n) {
@@ -3465,9 +3465,9 @@ void* S_s00c8_ea40::FUN_00c8ea40() { return field; }
 
 // @ 0x00c8fee0
 #pragma pack(push, 1)
-struct ObjV_s00c8_fee0 { char pad[0x19cc]; void* field; void* FUN_00c8fee0(); };
+struct ObjV_s00c8_fee0 { char pad[0x19cc]; void* field; void* GetDomesticatedAnimalsHerd(); };
 #pragma pack(pop)
-void* ObjV_s00c8_fee0::FUN_00c8fee0() { return field; }
+void* ObjV_s00c8_fee0::GetDomesticatedAnimalsHerd() { return field; }
 
 // @ 0x00c90460
 #pragma pack(push, 1)
@@ -4103,7 +4103,7 @@ extern "C" void* FUN_00f20240(VObj* const& p) throw(...) {
 
 // @ 0x00f25b60
 extern char g_015aff90;
-bool FUN_00f25b60(ProfileParent* self, void* p) { if (p) self->AddChild((unsigned int)p, &g_015aff90, L"n00f25b60"); return true; }
+bool FUN_00f25b60(ProfileParent* self, void* p) { if (p) self->AddChild((unsigned int)p, &g_015aff90, L"cScenarioString"); return true; }
 
 // @ 0x00f31e40
 #pragma pack(push, 1)
@@ -4135,9 +4135,9 @@ void* EA_COM_interface_cast(VObj* p) {
 
 // @ 0x00feba60
 #pragma pack(push, 1)
-struct MissionManager_s00fe_ba60 { char pad[0x17]; bool field; void FUN_00feba60(bool a0); };
+struct MissionManager_s00fe_ba60 { char pad[0x17]; bool field; void SetFlightSchoolFinished(bool a0); };
 #pragma pack(pop)
-void MissionManager_s00fe_ba60::FUN_00feba60(bool a0) { field = a0; }
+void MissionManager_s00fe_ba60::SetFlightSchoolFinished(bool a0) { field = a0; }
 
 // @ 0x00feba80
 #pragma pack(push, 1)

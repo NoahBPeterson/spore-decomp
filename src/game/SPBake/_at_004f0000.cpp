@@ -1,5 +1,6 @@
 // Functions near 0x004f0000 whose own source file is not known yet.
 #include "types.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #define STANDIN_ED8_VECTOR_005014e0
@@ -2473,26 +2474,14 @@ void D_004fdd60::FUN_004fdd60()
 // ---------------------------------------------------------------------------
 // Fixed-allocator Malloc, moved from match/slices/s004fde40/s004fde40.cpp.
 // ---------------------------------------------------------------------------
-struct FreeBlock_s004fde40 { FreeBlock_s004fde40* mpNext; };
-
-namespace EA { namespace Allocator {
-struct CoreBlock_s0092_6410;
-struct FixedAllocatorBase_s0092_6410 {
-    char pad[0x10];
-    FreeBlock_s004fde40* mpFree;                         // +0x10
-    bool AddCore(CoreBlock_s0092_6410* pCore, unsigned int n);   // 0x00926650
-    void* Malloc();
-};
-} }
-
 // @ 0x004fde40
-void* EA::Allocator::FixedAllocatorBase_s0092_6410::Malloc()
+void* EA::Allocator::FixedAllocatorBase::Malloc()
 {
     for (;;) {
-        if (mpFree) {
-            FreeBlock_s004fde40* p = mpFree;
-            mpFree = p->mpNext;
-            return p;
+        if (mpHeadChunk) {
+            Chunk* chunk = mpHeadChunk;
+            mpHeadChunk = chunk->mpNext;
+            return chunk;
         }
         if (!AddCore(0, 0))
             break;

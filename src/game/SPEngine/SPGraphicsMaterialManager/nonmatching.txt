@@ -6,4 +6,3 @@
 007102b0  0  other: restored from match/slices/s007101f0/s007101f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00711070  0  other: restored from match/slices/s007101f0/s007101f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 007110f0  0  other: restored from match/slices/s007101f0/s007101f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
-00710a50  1136  regalloc: WriteMaterials now writes the material records, exports compiled states and restores the rasters. MSVC emits the exact exception cleanups. Register allocation and iteration differ (1428 vs 1460 bytes). flags: /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

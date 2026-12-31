@@ -6,3 +6,14 @@
 015b6220 gUFOTuning
 016dc018 gUFOEffectTransform
 016dbf04 g_callForBackupKey
+016dba9c kInterstellarDrive1
+016dbaa8 kInterstellarDrive2
+016dbab4 kInterstellarDrive3
+016dbac0 kInterstellarDrive4
+016dbacc kInterstellarDrive5
+016dbad8 kInterstellarDrive6
+016dbae4 kInterstellarDrive7
+016dbaf0 kInterstellarDrive8
+016dbafc kInterstellarDrive9
+016dbb08 kInterstellarDrive10
+016dbb14 kInterstellarDrive11

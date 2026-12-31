@@ -32,6 +32,7 @@
 #include "SP/cEditorResource.h"
 #include "SP/cGameModelResource.h"
 #include "SP/cGraphicsResource.h"
+#include "SP/cIDynamicDraw.h"
 #include "SP/cGraphicsResourceFactory.h"
 #include "SP/cIGraphicsSystem.h"
 #include "SP/cIJobManager.h"
@@ -56,6 +57,7 @@
 #include <math.h>
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
+#include "rw/graphics/VertexDescriptor.h"
 #include "SP/Accessor.h"
 #include "SPGonzago/SPBlobShadow.h"
 #include "cSPUILayeredObject.h"
@@ -223,7 +225,6 @@ extern void* g_sAppProperties;              // 0x015fd918
 EA::IO::IStream* g_arena16303f0 = 0;      // 0x016303f0
 uint32_t* g_arena16303f4 = 0;             // 0x016303f4
 int g_word160077c = 0;                   // 0x0160077c
-extern const char kZeroPadding[0x20] = {};   // 0x0140e00c
 extern IDirect3DDevice9* g_dev16f89d0;      // 0x016f89d0
 void* g_texStageRaster0 = 0;             // 0x016303f8
 void* g_texStageRaster1 = 0;             // 0x016303fc
@@ -264,12 +265,6 @@ void __cdecl FUN_0076a3f0();                                                    
 char __cdecl FUN_007655f0b(void* a, void* b, void* c);
 bool __fastcall ArmDecodeB(void* self, int, int);
 void* __cdecl FUN_011f51d0(void* p, ...);
-void __fastcall FUN_007658f0(void* vec, int, uint32_t n);
-void __fastcall FUN_011f9670(void* m, int, uint32_t a, void* b);
-void __fastcall FUN_011f96e0(void* m, int, void* a);
-void __fastcall FUN_00768240(void* vec, int, uint32_t n);
-char __fastcall FUN_00768650(void* self, int, void* stream, void* obj, uint32_t p4);
-char __fastcall FUN_007679f0(void* self, int, void* stream, void* info, uint32_t p4);
 }
 
 void __fastcall FUN_011f3580(int p);
@@ -294,8 +289,8 @@ struct Obj { void Widen(int* value); };
 namespace s0071f8f0 { struct cMeshData_s0071f8f0; bool MeshDataLoad(void* stream, cMeshData_s0071f8f0** out); }   // 0x0071f8f0
 struct D0_s7610;
 void __cdecl FUN_00761130(D0_s7610* p);
-struct S8 { void m4a0(int* pos, int* value); };                                // 0x006ec4a0
-struct Vec4b { void PushBack(const int* v); };                                 // 0x00700640
+struct S8 { __declspec(noalias) void m4a0(int* pos, int* value); };                                // 0x006ec4a0
+struct Vec4b { __declspec(noalias) void PushBack(const int* v); };                                 // 0x00700640
 namespace SP { struct ModelPtrVector { void resize(int n); }; }                // 0x00758ee0
 extern "C" void* __cdecl VectorDescr(int n) throw(...);                        // 0x00761650
 extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last);    // 0x00d018d0
@@ -1171,7 +1166,7 @@ struct AsyncUnionHolder {
 struct PreloadKeyVecBase {
     char* m0; char* m4; char* m8; int mc; char* m10;
     explicit PreloadKeyVecBase(char* pool) { m0 = 0; m4 = 0; m8 = 0; m10 = pool; }
-    ~PreloadKeyVecBase();
+    ~PreloadKeyVecBase() { if (m0 && m0 != m10) operator delete[](m0); }
 };
 struct PreloadKeyVec : PreloadKeyVecBase {
     int m14;
@@ -1327,18 +1322,6 @@ struct FactoryLocks {                 // the lock member of cGraphicsResourceFac
     bool TryLock(JobRef* a, JobRef* b) { return mPrestreamLock->TryLockJobs(a, b); }
 };
 
-struct MatNamesVec { uint32_t raw[0x98 / 4]; };
-static void FreeMatNames(MatNamesVec& v) {
-    uint32_t* begin = *(uint32_t**)&v;
-    uint32_t* inl = *(uint32_t**)((char*)&v + 0x10);
-    if (begin != 0 && begin != inl)
-        operator delete[](begin);
-}
-static void ReleaseVt(void* p) {
-    if (!p) return;
-    void** vt = *(void***)p;
-    ((void(__thiscall*)(void*))vt[1])(p);
-}
 static void ReleaseLocal(void* p) {
     if (!p) return;
     long* rc = (long*)((char*)p + 4);
@@ -1825,6 +1808,7 @@ void Owner763470::Release()
 // @ 0x00763490
 int __cdecl ArenaWrite(const void* buf, uint32_t n, uint32_t total)
 {
+    static const char kZeroPadding[0x20] = {};   // 0x0140e00c
     bool ok = true;
     if (g_arena16303f0 != 0) {
         if (g_arena16303f4 != 0)
@@ -1832,8 +1816,8 @@ int __cdecl ArenaWrite(const void* buf, uint32_t n, uint32_t total)
         if (total != 0) {
             while (ok && total > 0) {
                 uint32_t chunk = total;
-                if (total > 0x20)
-                    chunk = 0x20;
+                if (total > sizeof(kZeroPadding))
+                    chunk = sizeof(kZeroPadding);
                 ok = g_arena16303f0->Write(kZeroPadding, chunk);
                 total -= chunk;
             }
@@ -3360,7 +3344,7 @@ bool DecalReader::ReadDecalBlock(int /*unused*/)
     IStream* stream = mStream;
     if (!EA::IO::ReadInt32(stream, &num, 1, 0))
         return false;
-    ((EastlVector<RefPtr<SP::cTextureInstance> >*)&vec)->reserve(num);
+    vec.reserve(num);
     for (uint32_t i = 0; i < num; i++) {
         int v[3] = {0, 0, 0};
         IStream* s2 = mStream;
@@ -4037,11 +4021,83 @@ bool FactoryWriteHelper::WriteResource(void* obj, void* src, void* u3, void* u4)
     return false;
 }
 
+// The calls the game-model reader makes on its containers and factory, by their retail address.
+template <class T>
+struct ModelPtrVec {                                       // the header of spstl::sp_fixed_vector<T*, 4>
+    T** mpBegin;
+    T** mpEnd;
+    T** mpCapacity;
+    void FUN_007658f0(uint32_t n);                         // 0x007658f0 reserve
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T** data() const { return mpBegin; }
+    T* operator[](uint32_t i) const { return mpBegin[i]; }
+    void Append(T* const& value) { ((Vec4b*)this)->PushBack((const int*)&value); }
+    void push_back(T* const& value) {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) (T*)(value);
+        else
+            ((S8*)this)->m4a0((int*)mpEnd, (int*)&value);
+    }
+};
+template <class T>
+static inline ModelPtrVec<T>& PtrVec(unsigned char* storage) { return *(ModelPtrVec<T>*)storage; }
+
+struct ModelReaderCalls {
+    bool FUN_007679f0(IStream* stream, SP::cMaterialInfo* info, uint32_t version);       // 0x007679f0
+    bool FUN_00768650(IStream* stream, SP::cGameModelResource* model, uint32_t version); // 0x00768650
+};
+struct MeshCalls {
+    void FUN_011f9670(uint32_t stream, rw::graphics::VertexBuffer* vb);                  // 0x011f9670 SetVertexBuffer
+};
+struct IndexBufferFormat { uint32_t mFormat, mDepth; };
+
+struct MaterialInfoCount {                                 // the EA::RefCountTemplate base of SP::cMaterialInfo
+    virtual void* Destroy(unsigned int flags);             // the deleting destructor
+    volatile long mRefCount;
+    void Release() {
+        const long n = _InterlockedDecrement(&mRefCount);
+        if (n == 0) {
+            _InterlockedExchange(&mRefCount, 1);
+            Destroy(1);
+        }
+    }
+};
+struct MaterialInfoRef {                                   // EA::AutoRefCount<SP::cMaterialInfo>, with the atomic release inline
+    SP::cMaterialInfo* mpObject;
+    MaterialInfoRef() : mpObject(0) {}
+    ~MaterialInfoRef() { if (mpObject) ((MaterialInfoCount*)mpObject)->Release(); }
+};
+
+// spstl::sp_fixed_vector<uint32_t, 32>
+struct MaterialIdVec : PreloadKeyVec {
+    explicit MaterialIdVec(uint32_t n) : PreloadKeyVec((void*)n) {}
+    uint32_t* data() { return (uint32_t*)m0; }
+};
+
+static inline unsigned char VertexStride(const rw::graphics::VertexBuffer* vb) { return vb->m_desc->m_stride; }
+static inline uint32_t VertexCount(const rw::graphics::VertexBuffer* vb) { return vb->m_numVertices; }
+static inline uint32_t IndexCount(const rw::graphics::IndexBuffer* ib) { return ib->m_numIndices; }
+
+struct LockedVertices {                                    // rw::graphics::VertexBuffer::BatchIterator
+    void* m_lockedBuffer;
+    rw::graphics::VertexBuffer* m_vb;
+};
+// Lock the whole buffer; on success hands out the locked memory and the buffer it belongs to.
+static inline bool LockVertices(rw::graphics::VertexBuffer* vb, LockedVertices& it)
+{
+    void* const p = (void*)((VertexBufferRaw*)vb)->FUN_011f3620(2, VertexStride(vb) * vb->m_base, VertexStride(vb) * VertexCount(vb));
+    if (!p)
+        return false;
+    it.m_lockedBuffer = p;
+    it.m_vb = vb;
+    return true;
+}
+
 // @ 0x00769310  cGameModelReader::ReadResourceGameModel
 bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* stream, EA::ResourceMan::Resource* resource, EA::ResourceMan::Key const& key, unsigned int version)
 {
     SP::cGameModelResource* model = static_cast<SP::cGameModelResource*>(resource);
-    uint32_t meshCount = 0;
+    uint32_t meshCount;
     if (!EA::IO::ReadBytes(stream, &meshCount, 4))
         return false;
     if (!EA::IO::ReadBytes(stream, &model->mBoundingBox, 0x18))
@@ -4050,231 +4106,178 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         return false;
 
     // ---- index buffers ---------------------------------------------------
-    uint32_t ibCount = 0;
+    uint32_t ibCount;
     if (!EA::IO::ReadBytes(stream, &ibCount, 4))
         return false;
     if (!EA::IO::HasRoom(stream, ibCount, 1))
         return false;
-    FUN_007658f0(model->mIndexBuffers, 0, ibCount);
+    PtrVec<rw::graphics::IndexBuffer>(model->mIndexBuffers).FUN_007658f0(ibCount);
     for (uint32_t i = 0; i < ibCount; ++i) {
-        uint32_t id = 0, count = 0, fmt = 0, bytes = 0;
-        if (!EA::IO::ReadBytes(stream, &id, 4))
+        uint32_t primType, count, depth, bytes;
+        if (!EA::IO::ReadBytes(stream, &primType, 4))
             return false;
+        const int type = (int)primType;
         if (!EA::IO::ReadBytes(stream, &count, 4))
             return false;
-        if (!EA::IO::ReadBytes(stream, &fmt, 4))
+        if (!EA::IO::ReadBytes(stream, &depth, 4))
             return false;
         if (!EA::IO::ReadBytes(stream, &bytes, 4))
             return false;
-        if ((fmt != 0x10 && fmt != 0x20) || bytes != (uint32_t)(fmt * count) >> 3)
+        if (depth != 16 && depth != 32)
+            return false;
+        if (bytes != (depth * count) / 8)
             return false;
         if (!EA::IO::HasRoom(stream, bytes, 1))
             return false;
-        void* ib = FUN_00762c60((int)(DAT_015d07a8 + ((fmt >> 4) * 8)), 1, count, 8,
-                                (int)id, (void*)&key);
-        uint32_t lock[3] = { 0, 0, 0 };
-        if (!((IBuf*)ib)->Lock(2, lock))
+        const IndexBufferFormat* const format = &((const IndexBufferFormat*)DAT_015d07a8)[depth / 16];
+        rw::graphics::IndexBuffer* ib = (rw::graphics::IndexBuffer*)FUN_00762c60((int)format, 1, count, 8, type, (void*)&key);
+        rw::graphics::IndexBuffer::Locked locked;
+        if (!((IBuf*)ib)->Lock(2, &locked))
             return false;
-        if (!EA::IO::ReadBytes(stream, (void*)lock[0], bytes)) {
-            ((IBuf*)ib)->Unlock((void**)lock);
+        if (!EA::IO::ReadBytes(stream, locked.indices, bytes)) {
+            ((IBuf*)ib)->Unlock((void**)&locked);
             DestroyIndexBufferEntry(ib);
             return false;
         }
-        ((IBuf*)ib)->Unlock((void**)lock);
-        ((Vec4b*)model->mIndexBuffers)->PushBack((const int*)&ib);
+        ((IBuf*)ib)->Unlock((void**)&locked);
+        PtrVec<rw::graphics::IndexBuffer>(model->mIndexBuffers).Append(ib);
     }
 
     // ---- vertex descriptors ----------------------------------------------
-    uint32_t vdCount = 0;
+    uint32_t vdCount;
     if (!EA::IO::ReadBytes(stream, &vdCount, 4))
         return false;
     if (!EA::IO::HasRoom(stream, vdCount, 1))
         return false;
-    FUN_007658f0(model->mVertexDescriptors, 0, vdCount);
+    PtrVec<rw::graphics::VertexDescriptor>(model->mVertexDescriptors).FUN_007658f0(vdCount);
     for (uint32_t i = 0; i < vdCount; ++i) {
-        uint32_t n = 0;
-        if (!EA::IO::ReadBytes(stream, &n, 4))
+        uint32_t elementCount;
+        if (!EA::IO::ReadBytes(stream, &elementCount, 4))
             return false;
-        void* vd = VectorDescr(n);
-        *(uint8_t*)((char*)vd + 0xe) |= 2;
-        void* slot = vd;
-        for (uint32_t j = 0; j < n; ++j) {
-            if (!EA::IO::ReadBytes(stream, (char*)vd + 0x18 + j * 0xc, 0xc)) {
+        rw::graphics::VertexDescriptor* vd = (rw::graphics::VertexDescriptor*)VectorDescr(elementCount);
+        vd->m_lockFlags |= 2;
+        for (uint32_t j = 0; j < elementCount; ++j) {
+            if (!EA::IO::ReadBytes(stream, &vd->m_elements[j], 0xc)) {
                 FUN_011f3220((int)vd);
                 FUN_00761130((D0_s7610*)vd);
                 return false;
             }
         }
         FUN_011f3220((int)vd);
-        uint32_t* end = *(uint32_t**)(model->mVertexDescriptors + 4);
-        if (end < *(uint32_t**)(model->mVertexDescriptors + 8)) {
-            *(uint32_t**)(model->mVertexDescriptors + 4) = end + 1;
-            if (end)
-                *end = (uint32_t)vd;
-        } else {
-            ((S8*)model->mVertexDescriptors)->m4a0((int*)end, (int*)&slot);
-        }
+        PtrVec<rw::graphics::VertexDescriptor>(model->mVertexDescriptors).push_back(vd);
     }
 
     // ---- vertex buffers --------------------------------------------------
-    uint32_t vbCount = 0;
+    uint32_t vbCount;
     if (!EA::IO::ReadBytes(stream, &vbCount, 4))
         return false;
     if (!EA::IO::HasRoom(stream, vbCount, 1))
         return false;
-    FUN_007658f0(model->mVertexBuffers, 0, vbCount);
+    PtrVec<rw::graphics::VertexBuffer>(model->mVertexBuffers).FUN_007658f0(vbCount);
     for (uint32_t i = 0; i < vbCount; ++i) {
-        uint32_t idx = 0, size = 0, off = 0;
-        if (!EA::IO::ReadBytes(stream, &idx, 4))
+        uint32_t index, vertexCount, bytes;
+        if (!EA::IO::ReadBytes(stream, &index, 4))
             return false;
-        if (!EA::IO::ReadBytes(stream, &size, 4))
+        if (!EA::IO::ReadBytes(stream, &vertexCount, 4))
             return false;
-        if (!EA::IO::ReadBytes(stream, &off, 4))
+        if (!EA::IO::ReadBytes(stream, &bytes, 4))
             return false;
-        if ((uint32_t)(*(uint32_t**)(model->mVertexDescriptors + 4) - *(uint32_t**)model->mVertexDescriptors) >> 2 <= idx)
+        if (index >= PtrVec<rw::graphics::VertexDescriptor>(model->mVertexDescriptors).size())
             return false;
-        void* vd = (void*)*(uint32_t*)(*(uint32_t*)model->mVertexDescriptors + idx * 4);
-        void* vb = FUN_00762b70((int)vd, size, 0, (void*)&key);
-        uint8_t stride = *(uint8_t*)((char*)*(void**)vb + 0xf);
-        uint32_t base = *(uint32_t*)((char*)vb + 0xc);
-        uint32_t num = *(uint32_t*)((char*)vb + 8);
-        void* locked = (void*)((VertexBufferRaw*)vb)->FUN_011f3620(2, stride * num, stride * base);
-        if ((uint32_t)stride * size != off || !EA::IO::ReadBytes(stream, locked, off)) {
-            ((rw::graphics::VertexBuffer*)vb)->Unlock();
+        rw::graphics::VertexBuffer* vb = (rw::graphics::VertexBuffer*)FUN_00762b70((int)PtrVec<rw::graphics::VertexDescriptor>(model->mVertexDescriptors)[index], vertexCount, 0, (void*)&key);
+        LockedVertices it;
+        LockVertices(vb, it);
+        const rw::graphics::VertexDescriptor* const desc = it.m_vb->m_desc;
+        const uint32_t size = desc->m_stride * vertexCount;
+        if (size != bytes || !EA::IO::ReadBytes(stream, it.m_lockedBuffer, bytes)) {
+            vb->Unlock();
             DestroyVertexBufferEntry(vb);
             return false;
         }
-        ((rw::graphics::VertexBuffer*)vb)->Unlock();
-        ((Vec4b*)model->mVertexBuffers)->PushBack((const int*)&vb);
+        vb->Unlock();
+        PtrVec<rw::graphics::VertexBuffer>(model->mVertexBuffers).Append(vb);
     }
 
     // ---- mesh list -------------------------------------------------------
     if (!EA::IO::HasRoom(stream, meshCount, 1))
         return false;
-    FUN_007658f0(model->mMeshes, 0, meshCount);
+    PtrVec<rw::graphics::Mesh>(model->mMeshes).FUN_007658f0(meshCount);
     for (uint32_t i = 0; i < meshCount; ++i) {
-        uint32_t mi = 0, vi = 0;
-        if (!EA::IO::ReadBytes(stream, &mi, 4))
+        uint32_t ibIndex, vbIndex;
+        if (!EA::IO::ReadBytes(stream, &ibIndex, 4))
             return false;
-        if (!EA::IO::ReadBytes(stream, &vi, 4))
+        if (!EA::IO::ReadBytes(stream, &vbIndex, 4))
             return false;
-        if ((uint32_t)(*(uint32_t**)(model->mIndexBuffers + 4) - *(uint32_t**)model->mIndexBuffers) >> 2 <= mi)
+        if (ibIndex >= PtrVec<rw::graphics::IndexBuffer>(model->mIndexBuffers).size() || vbIndex >= PtrVec<rw::graphics::VertexBuffer>(model->mVertexBuffers).size())
             return false;
-        if ((uint32_t)(*(uint32_t**)(model->mVertexBuffers + 4) - *(uint32_t**)model->mVertexBuffers) >> 2 <= vi)
-            return false;
-        uint32_t vb = *(uint32_t*)(*(uint32_t*)model->mVertexBuffers + vi * 4);
-        uint32_t ib = *(uint32_t*)(*(uint32_t*)model->mIndexBuffers + mi * 4);
-        void* mesh = CreateMesh(1);
-        FUN_011f9670(mesh, 0, 0, (void*)vb);
-        FUN_011f96e0(mesh, 0, (void*)ib);
-        ((rw::graphics::Mesh*)mesh)->SetNumIndices(*(uint32_t*)(ib + 8));
-        ((Vec4b*)model->mMeshes)->PushBack((const int*)&mesh);
+        rw::graphics::VertexBuffer* vb = PtrVec<rw::graphics::VertexBuffer>(model->mVertexBuffers)[vbIndex];
+        rw::graphics::IndexBuffer* ib = PtrVec<rw::graphics::IndexBuffer>(model->mIndexBuffers)[ibIndex];
+        rw::graphics::Mesh* mesh = (rw::graphics::Mesh*)CreateMesh(1);
+        ((MeshCalls*)mesh)->FUN_011f9670(0, vb);
+        mesh->SetIndexBuffer((rw::graphics::IndexBuffer_s011f8bc0*)ib);
+        mesh->SetNumIndices(IndexCount(ib));
+        PtrVec<rw::graphics::Mesh>(model->mMeshes).Append(mesh);
     }
 
-    // ---- material names --------------------------------------------------
-    MatNamesVec names;
-    FUN_00768240(&names, 0, meshCount);
-    uint32_t* nbegin = *(uint32_t**)&names;
-    if (!EA::IO::ReadBytes(stream, nbegin, meshCount * 4)) {
-        FreeMatNames(names);
+    // ---- materials -------------------------------------------------------
+    MaterialIdVec ids(meshCount);
+    const uint32_t idBytes = meshCount * 4;
+    if (!EA::IO::ReadBytes(stream, ids.data(), idBytes))
         return false;
-    }
-    void* mgr = SP::MaterialManager();
-    void** mvt = *(void***)mgr;
-    int res = ((int(__thiscall*)(void*, void*, uint32_t, uint32_t*, int, void*))mvt[0x48 / 4])
-                  (mgr, stream, meshCount, nbegin, 0, (void*)&key);
-    if (res < 0) {
-        FreeMatNames(names);
+    if (SP::MaterialManager()->ReadExternalReferences(stream, meshCount, ids.data(), 0, &key) < 0)
         return false;
-    }
     ((SP::ModelPtrVector*)model->mMaterials)->resize(meshCount);
-    mgr = SP::MaterialManager();
-    mvt = *(void***)mgr;
-    ((void(__thiscall*)(void*, uint32_t, uint32_t*, uint32_t))mvt[0x2c / 4])
-        (mgr, meshCount, nbegin, *(uint32_t*)model->mMaterials);
+    SP::MaterialManager()->GetMaterials(meshCount, ids.data(), PtrVec<SP::cMaterial>(model->mMaterials).data());
 
-    // ---- material instances ----------------------------------------------
-    uint32_t nMat = 0;
-    if (!EA::IO::ReadBytes(stream, &nMat, 4)) {
-        FreeMatNames(names);
+    uint32_t infoCount;
+    if (!EA::IO::ReadBytes(stream, &infoCount, 4))
         return false;
-    }
-    for (uint32_t i = 0; i < nMat; ++i) {
-        int32_t flag = 1;
-        if (version > 8 && !EA::IO::ReadInt32(stream, &flag, 1, 0)) {
-            FreeMatNames(names);
+    for (uint32_t i = 0; i < infoCount; ++i) {
+        int hasInfo = 1;
+        if (version >= 9 && !EA::IO::ReadInt32(stream, &hasInfo, 1, 0))
             return false;
-        }
-        RefHolderA info = { 0 };
-        if (flag) {
-            void* mem = operator new[](0x1c, "RenderAsset/GameModel_MatInfo", 0, 0, 0, 0);
-            void* ob = mem ? FUN_0077d1d0((CtorObj*)mem) : 0;
-            ((ThreadedRef*)&info)->Assign((BlobShadowThreadedObject*)ob);
-            if (!FUN_007679f0(this, 0, stream, info.p, version)) {
-                FreeMatNames(names);
+        MaterialInfoRef info;
+        if (hasInfo) {
+            ((ThreadedRef*)&info)->Assign((BlobShadowThreadedObject*)new ("RenderAsset/GameModel_MatInfo", 0, 0, 0, 0) SP::cMaterialInfo());
+            if (!((ModelReaderCalls*)this)->FUN_007679f0(stream, info.mpObject, version))
                 return false;
-            }
         }
-        ((RefVector*)&model->mMaterialInfo)->push_back(*(const Ref*)&info.p);
+        ((RefVector*)&model->mMaterialInfo)->push_back((const Ref&)info);
     }
 
-    // ---- geometry batch table --------------------------------------------
-    uint32_t nBatch = 0;
-    if (!EA::IO::ReadBytes(stream, &nBatch, 4)) {
-        FreeMatNames(names);
+    // ---- bone ranges -----------------------------------------------------
+    uint32_t rangeCount;
+    if (!EA::IO::ReadBytes(stream, &rangeCount, 4))
         return false;
-    }
-    if (!EA::IO::HasRoom(stream, 8, nBatch)) {
-        FreeMatNames(names);
+    if (!EA::IO::HasRoom(stream, 8, rangeCount))
         return false;
-    }
-    Fd018d0(&model->mBoneRanges, 0, (int*)model->mBoneRanges.mpBegin, (int*)model->mBoneRanges.mpEnd);
-    ((HandleVec*)&model->mBoneRanges)->grow(nBatch);
-    for (uint32_t i = 0; i < nBatch; ++i) {
-        uint32_t pair[2] = { 0, 0 };
-        if (!EA::IO::ReadBytes(stream, &pair[0], 4) || !EA::IO::ReadBytes(stream, &pair[1], 4)) {
-            FreeMatNames(names);
+    // erase every range; retail's unused edx holds the end pointer here
+    Fd018d0(&model->mBoneRanges, (int)model->mBoneRanges.mpEnd, (int*)model->mBoneRanges.mpBegin, (int*)model->mBoneRanges.mpEnd);
+    ((HandleVec*)&model->mBoneRanges)->grow(rangeCount);
+    for (uint32_t i = 0; i < rangeCount; ++i) {
+        int start, boneCount;
+        if (!EA::IO::ReadBytes(stream, &start, 4) || !EA::IO::ReadBytes(stream, &boneCount, 4))
             return false;
-        }
-        ((Obj*)&model->mBoneRanges)->Widen((int*)pair);
+        int range[2] = { start, boneCount };
+        ((Obj*)&model->mBoneRanges)->Widen(range);
     }
-    if (!FUN_00768650(this, 0, stream, model, version)) {
-        FreeMatNames(names);
+    if (!((ModelReaderCalls*)this)->FUN_00768650(stream, model, version))
         return false;
-    }
 
-    // ---- EA resource header ----------------------------------------------
-    uint32_t hdr[3] = { 0, 0, 0 };
-    if (!EA::IO::ReadBytes(stream, hdr, 0xc)) {
-        FreeMatNames(names);
+    // ---- kd-tree arena ---------------------------------------------------
+    EA::ResourceMan::Key arenaKey;
+    if (!EA::IO::ReadBytes(stream, &arenaKey, 0xc))
         return false;
-    }
-    if ((int)hdr[1] != -1) {
-        void* resObj = 0;
-        void* rm = SP::ResourceManager();
-        void** rvt = *(void***)rm;
-        ((void(__thiscall*)(void*, void*, void**, int, int, int, int))rvt[3])
-            (rm, hdr, &resObj, 0, 0, 0, 0);
-        void* hit = 0;
-        if (resObj) {
-            void** svt = *(void***)resObj;
-            hit = (void*)((int(__thiscall*)(void*, uint32_t))svt[3])(resObj, 0x2f4e681b);
-        }
-        if (!resObj || !hit) {
-            ReleaseVt(resObj);
-            FreeMatNames(names);
+    if (arenaKey.mType != 0xffffffff) {
+        AutoRefCount<Resource> arenaResource;
+        SP::ResourceManager()->GetResource(arenaKey, arenaResource.AsPPTypeParam(), 0, 0, 0, 0);
+        void* arena = arenaResource ? arenaResource->AsInterface((EA::COM::InterfaceId)0x2f4e681b) : 0;
+        if (!arena)
             return false;
-        }
-        SetCachingType(2, hit);
-        ((AutoRefCountI<IRefCounted>*)&model->mKDTreeSource)->operator=((IRefCounted*)hit);
-        ReleaseVt(resObj);
+        SetCachingType(2, arena);
+        *(AutoRefCountI<IRefCounted>*)&model->mKDTreeSource = (IRefCounted*)arena;
     }
-    if (model->mDynamicDraw.mpObject) {
-        void* tail = model->mDynamicDraw.mpObject;
-        model->mDynamicDraw.mpObject = 0;
-        ((void(__thiscall*)(void*))(*(void***)tail)[1])(tail);
-    }
-    FreeMatNames(names);
+    model->mDynamicDraw.Reset();
     return true;
 }
 

@@ -284,8 +284,8 @@ bool XmlWriteVector3(IXmlWriter* writer, const wchar_t* name, const Vector3& v)
 {
     wchar_t buf[64];
     return writer->BeginElement(name) &&
-           writer->WriteText(FormatFloat(buf, v.x)) && writer->WriteText(L" ") &&
-           writer->WriteText(FormatFloat(buf, v.y)) && writer->WriteText(L" ") &&
+           writer->WriteText(FormatFloat(buf, v.x)) && writer->WriteText(L",") &&
+           writer->WriteText(FormatFloat(buf, v.y)) && writer->WriteText(L",") &&
            writer->WriteText(FormatFloat(buf, v.z)) &&
            writer->EndElement(name);
 }

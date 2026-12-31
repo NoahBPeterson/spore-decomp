@@ -6,6 +6,7 @@
 extern "C" char g_1565550[];
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -19,6 +20,8 @@ extern float const kOne;
 #include "cSPTransform.h"
 #include "SP/TransformCallees.h"
 #include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cGlobalParams.h"
+#include "sse_helpers.h"
 #include "EA/Swarm/cVisualEffect.h"
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new; the one in <new> brings a placement delete, which adds unwinding code to 0x00aa1d70
 #include "EA/Swarm/cDistributeEffect.h"
@@ -52,8 +55,11 @@ struct cModelDescription;
 void ReadModelDescription(EA::IO::IStream *, int, cModelDescription *);
 struct BallisticParticle_s00aa83b0;
 bool StepParticleBallistic(BallisticParticle_s00aa83b0 *, float, char *, char *);
+struct cElemVec;
+void __cdecl FUN_00a9aff0(float t, const cElemVec* list, const float* a, float* b);   // 0x00a9aff0
 namespace s00aabc20_ns { struct cITextureParticleRenderer_s00aabc20; }
 namespace s00aabc20_ns { struct cParticlesEffect_s00aabc20; }
+namespace s00aabc20_ns { void Stream_Quad_V3F_C4B_T2F(s00aabc20_ns::cParticlesEffect_s00aabc20 *, s00aabc20_ns::cITextureParticleRenderer_s00aabc20 *, unsigned char *); }
 namespace s00aabc20_ns { void Stream_Quad_V4F_N4F_C4B_T2F(s00aabc20_ns::cParticlesEffect_s00aabc20 *, s00aabc20_ns::cITextureParticleRenderer_s00aabc20 *, unsigned char *); }
 namespace s00aabc20_ns { struct cITextureParticleRenderer_s00aabc20; }
 namespace s00aabc20_ns { struct cParticlesEffect_s00aabc20; }
@@ -2479,16 +2485,13 @@ void SwarmModuleInit(char flag);                       // 0x00aae8c0
 bool UpdatePhysicsTimeStep(Particle* p, float dt, Desc* d, ParticleEffectB* e); // 0x00aae900
 
 
-} namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; struct FixedAllocatorBase_s0092_6410 { bool AddCore(CoreBlock_s0092_6410* pCore, unsigned int nSize); }; }} namespace s00aae8c0b_ns { using ::EA::Allocator::FixedAllocatorBase_s0092_6410; // 0x00926650
-extern FixedAllocatorBase_s0092_6410 sParticlePool;     // 0x01679480
+extern ::EA::Allocator::FixedAllocatorBase sParticlePool;     // 0x01679480
 extern Particle* sFreeParticles;                       // 0x01679490
 
 typedef bool (__cdecl* tUpdateParticleFn)(Particle*, float, Desc*, ParticleEffectB*);
 extern tUpdateParticleFn kUpdateFns[];                 // 0x015655dc
 
 extern const float kMaxStep;                           // 0x01459420 (1/15)
-
-extern "C" void FUN_00aaa110();
 
 static inline double RandRange(double lo, double hi)
 {
@@ -2520,7 +2523,7 @@ void s00aae8c0b_ns::SwarmModuleInit(char flag)
 {
     if (flag) {
         memset(&g_swarmInitBlock, 0, sizeof(g_swarmInitBlock));
-        g_swarmInitBlock.p0 = (void*)FUN_00aaa110;
+        g_swarmInitBlock.p0 = (void*)s00aabc20_ns::Stream_Quad_V3F_C4B_T2F;
         g_swarmInitBlock.p8 = (void*)s00aabc20_ns::Stream_Quad_V4F_N4F_C4B_T2F;
         g_swarmInitBlock.pC = (void*)s00aabc20_ns::Stream_Quad_V4F_N4F_C4B_T4B;
     }
@@ -3211,6 +3214,7 @@ namespace s00aa9050_ns {
 bool Collider::Collide(ColliderParticle* p, float dt)
 {
     Vec3& position = p->mPos;
+    Vec3& velocity = p->mVel;
     Vec3 point(position.x, position.y, position.z);
     if (mbLocal)
         mXform.TransformCopy(point);
@@ -3230,10 +3234,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
         Vec3 direction = mpSurface->DirectionAt(point);
         if (mbLocal)
             mXform.InverseTransformDir(&direction);
-        const Vec3 change = direction * mpDesc->mStrength * dt * mDamping;
-        p->mVel.x += change.x;
-        p->mVel.y += change.y;
-        p->mVel.z += change.z;
+        velocity += direction * mpDesc->mStrength * dt * mDamping;
         return true;
     }
     if (TestFlag(14)) {
@@ -3260,7 +3261,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
                     mXform.InverseRotate(&normal);
                 const float weight = Square(mpDesc->mFloorMin - depth);
                 const Vec3 push = normal * weight;
-                p->mVel += Vec3(push.x, push.y, mpDesc->mScaleZ * push.z) * (mpDesc->mStrength * mDamping * dt);
+                velocity += Vec3(push.x, push.y, mpDesc->mScaleZ * push.z) * (mpDesc->mStrength * mDamping * dt);
             }
         }
         return true;
@@ -3280,7 +3281,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
             }
             const float speed = -Dot(p->mVel, normal);
             if (speed > 0.0f)
-                p->mVel += normal * speed;
+                velocity += normal * speed;
         }
     } else {
         const float height = mpSurface->HeightAt(point);
@@ -3298,7 +3299,7 @@ bool Collider::Collide(ColliderParticle* p, float dt)
             }
             const float speed = Dot(p->mVel, normal) * (mpDesc->mBounce + 1.0f);
             const Vec3 change = normal * speed;
-            p->mVel -= change;
+            velocity -= change;
         }
     }
     return true;
@@ -3421,6 +3422,7 @@ static __forceinline void Normalize(V3& v)
     for (int i = 0; i < 3; ++i)
         v[i] = inv * v[i];
 }
+static __forceinline void StoreVector(V3* __restrict to, V3 from) { *to = from; }
 // The direction across the averaged vector, moved into place for mode 1.
 static __forceinline V3 SideOf(BasisSource* source, EffectParams* params)
 {
@@ -3442,8 +3444,10 @@ void StreamerSetup(BasisSource* source, EffectParams* params, EffectOutput* out)
         side = SideOf(source, params);
         const float len = Length(side);
         if (len > 0.0001f) {
-            out->basis = side / len;
-            out->normal = CrossValue(kUp, out->basis);
+            StoreVector(&out->basis, side / len);
+            const V3 normal = CrossValue(kUp, out->basis);
+            V3* __restrict outNormal = &out->normal;
+            *outNormal = normal;
         } else {
             out->basis = DAT_016794a0[0];
             out->normal = DAT_016794a0[1];
@@ -3549,17 +3553,6 @@ struct cBoundingBox_s00aabc20 {
     Vector3_s00aabc20 mMax;
 };
 
-struct cGlobalParams_s00aabc20 {
-    float    mParticleDensity;
-    float    mParticleScale;
-    int      mParticleMultThreshold;
-    float    mMaxParticleSize;
-    int      mMaxParticles;
-    int      mMaxEffects;
-    int      mMaxDistributeSamples;
-    Matrix44_s00aabc20 mProjectionMatrix;
-};
-
 struct cParticlesDescription_s00aabc20 {
     void*                 vftable;
     u32                   pad004;
@@ -3577,7 +3570,13 @@ struct cParticlesDescription_s00aabc20 {
     SPVector_s00aabc20<Vector3_s00aabc20> mColorCurve;
     Vector3_s00aabc20     mColorVary;
     SPVector_s00aabc20<float>       mAlphaCurve;
-    u32                   pad108[(0x164 - 0x108) / 4];
+    u32                   pad108[(0x134 - 0x108) / 4];
+    u8                    mAlignMode;
+    u8                    mFrameStart;
+    u8                    mFrameCount;
+    u8                    mFrameRandom;
+    float                 mFrameSpeed;
+    u32                   pad13c[(0x164 - 0x13c) / 4];
     float                 mVelocityStretch;
     float                 mScrewRate;
     SPVector_s00aabc20<cWiggle_s00aabc20> mWiggles;
@@ -3605,7 +3604,7 @@ struct cParticlesEffect_s00aabc20 {
     cParticlesDescription_s00aabc20* mDesc;
     int                    mCollectionIndex;
     void*                  mWorld;
-    cGlobalParams_s00aabc20*         mGlobalParams;
+    EA::Swarm::cGlobalParams*        mGlobalParams;
     u32                    pad034;
     double                 mOverallTime;
     u32                    pad040[(0xc8 - 0x40) / 4];
@@ -3620,11 +3619,10 @@ struct cParticlesEffect_s00aabc20 {
     cBoundingBox_s00aabc20           mEmissionVolume;
 };
 
-struct SinCosEntry_s00aabc20 { float s, c; };
-extern SinCosEntry_s00aabc20 gSinCosTable_s00aabc20[16];
-extern float       gSinCosInvStep_s00aabc20;
-extern float       gSinCosStep_s00aabc20;
-extern float       gDegToRad_s00aabc20;
+extern float gSinCosTable[32];            // 16 {sin, cos} pairs
+extern float       gSinCosInvStep;
+extern float       gSinCosStep;
+extern float       gDegToRad;
 
 void WigglePoint_s00aabc20(float time, const SPVector_s00aabc20<cWiggle_s00aabc20>& wiggles,
                            const Vector3_s00aabc20& origin, Vector3_s00aabc20& point);
@@ -3656,7 +3654,7 @@ static __forceinline float Clamp(float v, float lo, float hi)
 static __forceinline int FloatToInt(float v)
 { return _mm_cvt_ss2si(_mm_set_ss(v)); }
 static __forceinline int FloorToInt(float v)
-{ int i = FloatToInt(v); if (v < (float)i) i = i - 1; return i; }
+{ return SseFloorToInt(v); }
 static __forceinline const float& MaxRef(const float& a, const float& b)
 { return (a < b) ? b : a; }
 static __forceinline const float& MinRef(const float& a, const float& b)
@@ -3664,14 +3662,12 @@ static __forceinline const float& MinRef(const float& a, const float& b)
 
 static __forceinline void FastSinCos(float angle, float& s, float& c)
 {
-    float k = angle * gSinCosInvStep_s00aabc20 + 12582912.0f;
+    float k = angle * gSinCosInvStep + 12582912.0f;
     u32 bits = *(u32*)&k;
-    u32 idx = bits & 0xf;
-    float r = angle - (float)(int)(bits - 0x4b400000) * gSinCosStep_s00aabc20;
-    float s0 = gSinCosTable_s00aabc20[idx].s;
-    float c0 = gSinCosTable_s00aabc20[idx].c;
-    s = (c0 - s0 * r * 0.5f) * r + s0;
-    c = c0 - (c0 * r * 0.5f + s0) * r;
+    u32 idx = (bits & 0xf) * 2;
+    float r = angle - (float)(int)(bits - 0x4b400000) * gSinCosStep;
+    s = (gSinCosTable[idx + 1] - gSinCosTable[idx] * r * 0.5f) * r + gSinCosTable[idx];
+    c = gSinCosTable[idx + 1] - (gSinCosTable[idx + 1] * r * 0.5f + gSinCosTable[idx]) * r;
 }
 
 static __forceinline float SampleCurve(const float* curve, unsigned int last, float t)
@@ -3688,7 +3684,9 @@ static __forceinline Vector3_s00aabc20 SampleCurve(const Vector3_s00aabc20* curv
 {
     Vector3_s00aabc20 v;
     if (last == 0) {
-        v = curve[0];
+        v.x = curve[0].x;
+        v.y = curve[0].y;
+        v.z = curve[0].z;
     } else {
         float f = (float)last * t;
         int i = (int)f;
@@ -3700,7 +3698,9 @@ static __forceinline Vector3_s00aabc20 SampleCurve(const Vector3_s00aabc20* curv
             v.y = a.y + (b.y - a.y) * frac;
             v.z = a.z + (b.z - a.z) * frac;
         } else {
-            v = a;
+            v.x = a.x;
+            v.y = a.y;
+            v.z = a.z;
         }
     }
     return v;
@@ -3716,21 +3716,36 @@ static __forceinline Vector3_s00aabc20 Rotate(const Vector3_s00aabc20& v, const 
 }
 
 static __forceinline u8 ColorToByte(float v)
-{ return (u8)FloatToInt(Min(Max(0.0f, v) * 255.0f, 255.0f)); }
+{ return SseSaturate255ToByte(v); }
+
+static __forceinline Vector3_s00aabc20 operator*(const Vector3_s00aabc20& v, float s)
+{ Vector3_s00aabc20 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline Vector3_s00aabc20 operator*(const Vector3_s00aabc20& a, const Vector3_s00aabc20& b)
+{ Vector3_s00aabc20 r; r.x = a.x * b.x; r.y = a.y * b.y; r.z = a.z * b.z; return r; }
+static __forceinline Vector3_s00aabc20 operator/(const Vector3_s00aabc20& a, const Vector3_s00aabc20& b)
+{ Vector3_s00aabc20 r; r.x = a.x / b.x; r.y = a.y / b.y; r.z = a.z / b.z; return r; }
+static __forceinline Vector3_s00aabc20 operator+(const Vector3_s00aabc20& a, const Vector3_s00aabc20& b)
+{ Vector3_s00aabc20 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline Vector3_s00aabc20 operator-(const Vector3_s00aabc20& a, const Vector3_s00aabc20& b)
+{ Vector3_s00aabc20 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+
+struct Vec4_s00aabc20 { float x, y, z, w; };
+static __forceinline Vec4_s00aabc20 Transform(const rw::math::fpu::Matrix44Template<float, 0>& m, const Vector3_s00aabc20& pos)
+{
+    Vec4_s00aabc20 r;
+    r.x = m.zAxis.x * pos.z + m.yAxis.x * pos.y + m.xAxis.x * pos.x + m.wAxis.x;
+    r.y = m.zAxis.y * pos.z + m.yAxis.y * pos.y + m.xAxis.y * pos.x + m.wAxis.y;
+    r.w = m.zAxis.w * pos.z + m.yAxis.w * pos.y + m.xAxis.w * pos.x + m.wAxis.w;
+    return r;
+}
 
 static __forceinline void ApplyLoopBox(cParticlesEffect_s00aabc20* effect, cParticlesDescription_s00aabc20* desc,
                                        Vector3_s00aabc20& pos, Vector3_s00aabc20& color, float& alpha)
 {
     const Vector3_s00aabc20& origin = effect->mSourceTransform.mTranslation;
     const cBoundingBox_s00aabc20& box = effect->mEmissionVolume;
-    Vector3_s00aabc20 rel;
-    rel.x = (pos.x - origin.x) - box.mMin.x;
-    rel.y = (pos.y - origin.y) - box.mMin.y;
-    rel.z = (pos.z - origin.z) - box.mMin.z;
-    Vector3_s00aabc20 u;
-    u.x = rel.x / (box.mMax.x - box.mMin.x);
-    u.y = rel.y / (box.mMax.y - box.mMin.y);
-    u.z = rel.z / (box.mMax.z - box.mMin.z);
+    const Vector3_s00aabc20 boxSize = box.mMax - box.mMin;
+    const Vector3_s00aabc20 u = (pos - origin - box.mMin) / boxSize;
     Vector3_s00aabc20 frac;
     frac.x = u.x - (float)FloorToInt(u.x);
     frac.y = u.y - (float)FloorToInt(u.y);
@@ -3738,20 +3753,20 @@ static __forceinline void ApplyLoopBox(cParticlesEffect_s00aabc20* effect, cPart
     const Matrix33_s00aabc20& rot = effect->mSourceTransform.mRotation;
     float t = rot.m[1][2] * (frac.z - 0.5f) + rot.m[1][1] * (frac.y - 0.5f)
             + rot.m[1][0] * (frac.x - 0.5f) + 0.5f;
-    t = Clamp(t, 0.0f, 1.0f);
+    t = SseClamp01(t);
     if (!desc->mLoopBoxColorCurve.empty()) {
         Vector3_s00aabc20 c = SampleCurve(desc->mLoopBoxColorCurve.mpBegin,
                                           desc->mLoopBoxColorCurve.size() - 1, t);
-        color.x = c.x * color.x;
-        color.y = c.y * color.y;
-        color.z = c.z * color.z;
+        color = c * color;
     }
     if (!desc->mLoopBoxAlphaCurve.empty())
         alpha = SampleCurve(desc->mLoopBoxAlphaCurve.mpBegin,
                             desc->mLoopBoxAlphaCurve.size() - 1, t) * alpha;
-    pos.x = (box.mMax.x - box.mMin.x) * frac.x + box.mMin.x + origin.x;
-    pos.y = (box.mMax.y - box.mMin.y) * frac.y + box.mMin.y + origin.y;
-    pos.z = (box.mMax.z - box.mMin.z) * frac.z + box.mMin.z + origin.z;
+    Vector3_s00aabc20 wrapped = boxSize * frac + box.mMin;
+    wrapped.x += origin.x;
+    wrapped.y += origin.y;
+    wrapped.z += origin.z;
+    pos = wrapped;
 }
 
 struct CurveLimits_s00aabc20 {
@@ -3819,10 +3834,10 @@ static __forceinline void ComputeQuadParticle(cParticlesEffect_s00aabc20* effect
     pos.z = rigid.mTranslation.z + pos.z * scale;
     size = scale * size;
     if (desc->mScreenBloomAlphaRate || desc->mScreenBloomSizeRate) {
-        const Matrix44_s00aabc20& m = effect->mGlobalParams->mProjectionMatrix;
-        float sx = m.m[2][0] * pos.z + m.m[1][0] * pos.y + m.m[0][0] * pos.x + m.m[3][0];
-        float sy = m.m[2][1] * pos.z + m.m[1][1] * pos.y + m.m[0][1] * pos.x + m.m[3][1];
-        float sw = m.m[2][3] * pos.z + m.m[1][3] * pos.y + m.m[0][3] * pos.x + m.m[3][3];
+        const rw::math::fpu::Matrix44Template<float, 0>& m = effect->mGlobalParams->mProjectionMatrix;
+        float sx = m.zAxis.x * pos.z + m.yAxis.x * pos.y + m.xAxis.x * pos.x + m.wAxis.x;
+        float sy = m.zAxis.y * pos.z + m.yAxis.y * pos.y + m.xAxis.y * pos.x + m.wAxis.y;
+        float sw = m.zAxis.w * pos.z + m.yAxis.w * pos.y + m.xAxis.w * pos.x + m.wAxis.w;
         float invW = 1.0f / sw;
         float ay = fabsf(invW * sy);
         float ax = fabsf(invW * sx);
@@ -3875,7 +3890,7 @@ static __forceinline void ComputeQuadParticle(cParticlesEffect_s00aabc20* effect
     }
     if (fabsf(rotation) > 1e-6f) {
         float s, cs;
-        FastSinCos(gDegToRad_s00aabc20 * rotation, s, cs);
+        FastSinCos(gDegToRad * rotation, s, cs);
         axis1.x = axis1.x * cs - axis0.x * s;
         axis1.y = cs * axis1.y - s * axis0.y;
         axis1.z = cs * axis1.z - s * axis0.z;
@@ -3893,6 +3908,241 @@ static __forceinline void InitCurveLimits(const cParticlesDescription_s00aabc20*
     lim.aspect   = desc->mAspectCurve.size() - 1;
     lim.size     = desc->mSizeCurve.size() - 1;
     lim.rotation = desc->mRotationCurve.size() - 1;
+}
+
+struct V2F_s00aabc20 { float u, v; };
+
+static __forceinline Vector3_s00aabc20 Cross(const Vector3_s00aabc20& a, const Vector3_s00aabc20& b)
+{
+    Vector3_s00aabc20 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+
+static __forceinline Vector3_s00aabc20 Normalize(const Vector3_s00aabc20& v)
+{
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    Vector3_s00aabc20 r;
+    r.x = v.x * inv;
+    r.y = v.y * inv;
+    r.z = v.z * inv;
+    return r;
+}
+
+// @ 0x00aaa110
+// cParticlesEffect's CPU-billboard streamer: V3F positions, C4B colour and T2F (flipbook) coordinates.
+void Stream_Quad_V3F_C4B_T2F(cParticlesEffect_s00aabc20* effect, cITextureParticleRenderer_s00aabc20* renderer,
+                             u8* offsets)
+{
+    cParticlesDescription_s00aabc20* desc = effect->mDesc;
+    s00aa9b70_ns::EffectOutput info;
+    s00aa9b70_ns::StreamerSetup(reinterpret_cast<s00aa9b70_ns::BasisSource*>(effect),
+                                reinterpret_cast<s00aa9b70_ns::EffectParams*>(desc), &info);
+
+    cParticle_s00aabc20* particle = effect->mParticlesFirst;
+    CurveLimits_s00aabc20 lim;
+    InitCurveLimits(desc, lim);
+    const u32 positionOffset = offsets[0];
+    const u32 colorOffset = offsets[1];
+    const u32 texOffset = offsets[2];
+    const bool alignToCamera = desc->mAlignMode == 8;
+
+    int remaining = effect->mParticleCount;
+    while (remaining > 0) {
+        u8* buffer;
+        int stride;
+        int count = renderer->GetBuffer(remaining, &buffer, &stride);
+        remaining -= count;
+
+        if (count > 0) do {
+            const float t = particle->mAge / particle->mLife;
+
+            const float aspect = particle->mOverallAspect
+                               * SampleCurve(desc->mAspectCurve.mpBegin, lim.aspect, t);
+            float size = particle->mOverallSize * effect->mCurrentSizeScale
+                       * SampleCurve(desc->mSizeCurve.mpBegin, lim.size, t);
+            float rotation = particle->mOverallRotation * SampleCurve(desc->mRotationCurve.mpBegin, lim.rotation, t)
+                           + desc->mRotationOffset;
+
+            Vector3_s00aabc20 c = SampleCurve(desc->mColorCurve.mpBegin, lim.color, t);
+            Vector3_s00aabc20 color = effect->mCurrentColorScale * (particle->mOverallColor * c);
+
+            float alpha = particle->mOverallAlpha * SampleCurve(desc->mAlphaCurve.mpBegin, lim.alpha, t)
+                        * effect->mCurrentAlphaScale;
+
+            Vector3_s00aabc20 pos = particle->mPosition;
+
+            // Screw: spin the particle about the effect's vertical axis.
+            const float screwRate = desc->mScrewRate;
+            if (screwRate != 0.0f) {
+                const Vector3_s00aabc20& origin = effect->mSourceTransform.mTranslation;
+                const Vector3_s00aabc20 rel = pos - origin;
+                const float dx = rel.x, dy = rel.y, dz = rel.z;
+                float s, cs;
+                if (desc->IsSet(cParticlesDescription_s00aabc20::kFlagScrewCylindrical)) {
+                    float angle = sqrtf(dx * dx + dy * dy) * screwRate;
+                    FastSinCos(angle, s, cs);
+                } else {
+                    FastSinCos(screwRate * dz, s, cs);
+                }
+                pos.x = dx * cs - dy * s + origin.x;
+                pos.y = dx * s + dy * cs + origin.y;
+            }
+
+            if (desc->mWiggles.mpBegin != desc->mWiggles.mpEnd)
+                FUN_00a9aff0((float)(desc->mRateCurveTime * effect->mOverallTime),
+                             reinterpret_cast<const cElemVec*>(&desc->mWiggles),
+                             &effect->mSourceTransform.mTranslation.x, &pos.x);
+
+            if (desc->IsSet(cParticlesDescription_s00aabc20::kFlagLoopBox))
+                ApplyLoopBox(effect, desc, pos, color, alpha);
+
+            // Rigid transform (rotation only when flagged, then scale + translation).
+            const cTransform_s00aabc20& rigid = effect->mRigidTransform;
+            if (rigid.mFlags & 2)
+                pos = Rotate(pos, rigid.mRotation);
+            const float scale = rigid.mScale;
+            pos = pos * scale + rigid.mTranslation;
+            size = scale * size;
+
+            // Screen bloom: fade/shrink particles toward the screen edges.
+            if (desc->mScreenBloomAlphaRate || desc->mScreenBloomSizeRate) {
+                const Vec4_s00aabc20 proj = Transform(effect->mGlobalParams->mProjectionMatrix, pos);
+                float sx = proj.x, sy = proj.y, sw = proj.w;
+                const float invW = 1.0f / sw;
+                Vector3_s00aabc20 screen;
+                screen.x = invW * sx;
+                screen.y = invW * sy;
+                float ay = fabsf(screen.y);
+                float ax = fabsf(screen.x);
+                float d = 1.0f - MaxRef(ay, ax);
+                float sizeFactor;
+                if (d > 0.0f) {
+                    float one = 1.0f;
+                    float a = info.color1 * d + info.color0;
+                    alpha = alpha * MinRef(a, one);
+                    float one2 = 1.0f;
+                    float b = info.color3 * d + info.color2;
+                    sizeFactor = MinRef(b, one2);
+                } else {
+                    alpha = info.color0 * alpha;
+                    sizeFactor = info.color2;
+                }
+                size = sizeFactor * size;
+            }
+
+            u8 r = ColorToByte(color.x);
+            u8 g = ColorToByte(color.y);
+            u8 b = ColorToByte(color.z);
+            u8 a = ColorToByte(alpha);
+            const u32 packedColor = ((((u32)a << 8 | r) << 8 | g) << 8) | b;
+
+            Vector3_s00aabc20 axis1;
+            axis1.x = info.normal.x; axis1.y = info.normal.y; axis1.z = info.normal.z;
+            Vector3_s00aabc20 axis0;
+            axis0.x = info.basis.x; axis0.y = info.basis.y; axis0.z = info.basis.z;
+
+            if (alignToCamera) {
+                const rw::math::fpu::Vector3Template<float, 0>& eye = effect->mGlobalParams->mCameraTranslation;
+                Vector3_s00aabc20 toEye;
+                toEye.x = pos.x - eye.x;
+                toEye.y = pos.y - eye.y;
+                toEye.z = pos.z - eye.z;
+                axis0 = Normalize(Cross(toEye, axis1));
+                axis1 = Normalize(Cross(axis0, toEye));
+            }
+
+            if (desc->mVelocityStretch != 0.0f) {
+                const Vector3_s00aabc20 vel = (rigid.mFlags & 2) ? Rotate(particle->mVelocity, rigid.mRotation)
+                                                                  : particle->mVelocity;
+                float v1 = vel.x * axis1.x + vel.z * axis1.z + vel.y * axis1.y;
+                float v0 = vel.x * axis0.x + vel.z * axis0.z + vel.y * axis0.y;
+                float len = sqrtf(v0 * v0 + v1 * v1);
+                if (len > 1e-6f) {
+                    float inv = 1.0f / len;
+                    float cs = inv * v0;
+                    float sn = inv * v1;
+                    const Vector3_s00aabc20 newAxis1 = axis1 * sn + axis0 * cs;
+                    axis0 = axis0 * sn - axis1 * cs;
+                    axis1 = newAxis1;
+                    if (len > desc->mVelocityStretch) {
+                        float stretch = len / desc->mVelocityStretch;
+                        axis1.x = axis1.x * stretch;
+                        axis1.y = stretch * axis1.y;
+                        axis1.z = stretch * axis1.z;
+                    }
+                }
+            }
+
+            // Particle spin.
+            if (fabsf(rotation) > 1e-6f) {
+                float s, cs;
+                FastSinCos(gDegToRad * rotation, s, cs);
+                const Vector3_s00aabc20 newAxis1 = axis1 * cs - axis0 * s;
+                axis0 = axis0 * cs + axis1 * s;
+                axis1 = newAxis1;
+            }
+
+            const Vector3_s00aabc20 side = axis1 * size;
+            const Vector3_s00aabc20 up = axis0 * (size * aspect);
+            const Vector3_s00aabc20 half = (up + side) * 0.5f;
+            const Vector3_s00aabc20 corner = pos - half;
+
+            u8* p = buffer + positionOffset;
+            const Vector3_s00aabc20 v0pos = corner + side;
+            const Vector3_s00aabc20 v2pos = corner + up;
+            const Vector3_s00aabc20 v3pos = v2pos + side;
+            *reinterpret_cast<Vector3_s00aabc20*>(p) = v0pos;
+            p += stride;
+            *reinterpret_cast<Vector3_s00aabc20*>(p) = corner;
+            p += stride;
+            *reinterpret_cast<Vector3_s00aabc20*>(p) = v2pos;
+            p += stride;
+            *reinterpret_cast<Vector3_s00aabc20*>(p) = v3pos;
+
+            V2F_s00aabc20* tex;
+            u8* q = buffer + texOffset;
+            if (info.modeFlags) {
+                int frame = (int)(desc->mFrameSpeed * particle->mAge);
+                if (desc->mFrameCount)
+                    frame = (u32)frame % desc->mFrameCount;
+                frame += particle->mFrame;
+                const float u0 = (float)(u32)(frame & info.countX) * info.invCountX;
+                const float v0 = (float)(((u32)frame >> info.levels) & info.countY) * info.invCountY;
+                const float u1 = u0 + info.invCountX;
+                const float v1 = v0 + info.invCountY;
+                tex = reinterpret_cast<V2F_s00aabc20*>(q);
+                tex->u = u0; tex->v = v0; q += stride;
+                tex = reinterpret_cast<V2F_s00aabc20*>(q);
+                tex->u = u0; tex->v = v1; q += stride;
+                tex = reinterpret_cast<V2F_s00aabc20*>(q);
+                tex->u = u1; tex->v = v1; q += stride;
+                tex = reinterpret_cast<V2F_s00aabc20*>(q);
+                tex->u = u1; tex->v = v0;
+            } else {
+                tex = reinterpret_cast<V2F_s00aabc20*>(q);
+                tex->u = 0.0f; tex->v = 0.0f; q += stride;
+                tex = reinterpret_cast<V2F_s00aabc20*>(q);
+                tex->u = 0.0f; tex->v = 1.0f; q += stride;
+                tex = reinterpret_cast<V2F_s00aabc20*>(q);
+                tex->u = 1.0f; tex->v = 1.0f; q += stride;
+                tex = reinterpret_cast<V2F_s00aabc20*>(q);
+                tex->u = 1.0f; tex->v = 0.0f;
+            }
+
+            u8* pColor = buffer + colorOffset;
+            *reinterpret_cast<u32*>(pColor) = packedColor; pColor += stride;
+            *reinterpret_cast<u32*>(pColor) = packedColor; pColor += stride;
+            *reinterpret_cast<u32*>(pColor) = packedColor; pColor += stride;
+            *reinterpret_cast<u32*>(pColor) = packedColor;
+
+            buffer += stride * 4;
+            particle = particle->mpNext;
+        } while (--count);
+        renderer->ReleaseAndDrawBuffer();
+    }
 }
 
 struct V4F_s00aabc20 { float x, y, z, w; };
@@ -4313,10 +4563,8 @@ struct cSwarmField {
         --mParticleCount;
         DestroyParticle(particle);
     }
-    __forceinline void EraseParticle(cParticleList_s00aaf700& particles, cParticleList_s00aaf700::iterator& p)
+    __forceinline void FreeParticle(cListLink* const particle)
     {
-        cListLink* const particle = p.mpNode;
-        p = particles.erase(p);
         --mParticleCount;
         DestroyParticle(particle);
     }
@@ -4327,7 +4575,11 @@ struct cSwarmField {
     void SetPath(const float* data);
 };
 
-float __cdecl Dot3_0053c480(const SwarmVec3_s00aaf700* a, const SwarmVec3_s00aaf700* b);
+// The game emits this inline out of line too (0x0053c480).
+inline float __cdecl Dot3_0053c480(const SwarmVec3_s00aaf700* a, const SwarmVec3_s00aaf700* b)
+{
+    return a->x * b->x + a->y * b->y + a->z * b->z;
+}
 SwarmXform_s00aaf700* __cdecl MultiplyTransforms_007d5590(SwarmXform_s00aaf700* out,
     const SwarmXform_s00aaf700* a, const SwarmXform_s00aaf700* b);
 void __cdecl BuildPath_00a7ab40(int count, const SwarmVec3_s00aaf700* data, float speed,
@@ -4422,10 +4674,11 @@ bool __thiscall cParticlesEffectView_s00aaf700::SetParameter(int opcode, const f
         while (mParticleCount > target)
             Core()->RemoveParticle(it);
         cListLink* p = mParticles.mpHead;
+        const SwarmVec3_s00aaf700* const points = (const SwarmVec3_s00aaf700*)data;
         for (int i = 0; i < target; ++i) {
             cListLink* const particle = p;
             p = p->mpNext;
-            particle->mField38 = ((const SwarmVec3_s00aaf700*)data)[i];
+            particle->mField38 = points[i];
         }
         return true;
     }
@@ -4459,7 +4712,8 @@ bool __thiscall cParticlesEffectView_s00aaf700::SetParameter(int opcode, const f
         offset.y = mFieldB4.y - (y = data[1]);
         offset.z = mFieldB4.z - (z = data[2]);
         const cSPVector3& direction = *(const cSPVector3*)(data + 3);
-        const float t = Dotd_00aaffd0(*(const cSPVector3*)(data + 3), offset) / Dot3_0053c480((const SwarmVec3_s00aaf700*)&direction, (const SwarmVec3_s00aaf700*)&direction);
+        const float along = Dotd_00aaffd0(*(const cSPVector3*)(data + 3), offset);
+        const float t = along / Dot3_0053c480((const SwarmVec3_s00aaf700*)&direction, (const SwarmVec3_s00aaf700*)&direction);
         step.x = direction.x * t;
         step.y = direction.y * t;
         step.z = direction.z * t;
@@ -4469,10 +4723,14 @@ bool __thiscall cParticlesEffectView_s00aaf700::SetParameter(int opcode, const f
         return true;
     }
     case 0xE:
-        if (mField22C >= 0)
-            return mWorld->GetStream()->v74(0, mField22C, 0, count, data);
-        if (mField228 >= 0)
-            return mWorld->GetStream()->v74(1, mField228, 0, count, data);
+        if (mField22C >= 0) {
+            cParticleStream_s00aaf700* const stream = mWorld->GetStream();
+            return stream->v74(0, mField22C, 0, count, data);
+        }
+        if (mField228 >= 0) {
+            cParticleStream_s00aaf700* const stream = mWorld->GetStream();
+            return stream->v74(1, mField228, 0, count, data);
+        }
         return false;
     case 0xD: {
         const int target = count / 3;
@@ -4487,13 +4745,17 @@ bool __thiscall cParticlesEffectView_s00aaf700::SetParameter(int opcode, const f
             Core()->AddParticle();
         cParticleList_s00aaf700& particles = mParticles;
         cParticleList_s00aaf700::iterator it(particles.mpHead);
-        while (mParticleCount > target)
-            Core()->EraseParticle(particles, it);
+        while (mParticleCount > target) {
+            cListLink* const particle = it.mpNode;
+            it = particles.erase(it);
+            Core()->FreeParticle(particle);
+        }
         cListLink* p = particles.mpHead;
+        const SwarmVec3_s00aaf700* const points = (const SwarmVec3_s00aaf700*)data;
         for (int i = 0; i < target; ++i) {
             cListLink* const particle = p;
             p = p->mpNext;
-            particle->mField10 = ((const SwarmVec3_s00aaf700*)data)[i];
+            particle->mField10 = points[i];
         }
         return true;
     }

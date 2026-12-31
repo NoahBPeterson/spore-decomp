@@ -384,7 +384,7 @@ struct RBTreeFind
 void* gTuningSerializerList;         // cDataSerializerGeneric* list
 int gPoolCounter = 119;             // 0x0156b380
 extern const char kPoolName[] = "Simulator/cObjectPool";       // 0x01464f9c "Simulator/cObjectPool"
-extern unsigned gMessageIds[8];                          // 0x01465004
+extern unsigned gListenerMessageIds[8];                          // 0x01465004
 extern float gDefaultAlphaObjectRadiusMultiplier, gDefaultOcclusionMinAlpha, gDefaultOcclusionAlphaConvergenceSpeed;
 RwVector3 gVec_016880d4;
 extern float gDefaultHeightPercentToCanopyAlpha, gDefaultCanopyAlphaMultiplier, gDefaultMaxDistToCanopyAlpha, gDefaultCameraAlphaRadius;
@@ -513,25 +513,9 @@ cOwner::~cOwner()
     FeedbackTree& rTree = mFeedback;
     rTree.Purge((FeedbackNode*)rTree.mAnchor.mpNodeParent);
 }
-struct cMessagingServer {
-virtual void  Slot0();
-virtual void  Slot1();
-virtual void  Slot2();
-virtual void  Slot3();
-virtual void  Slot4();
-virtual void  Slot5();
-virtual void  Slot6();
-virtual void  Slot7();
-virtual void  Slot8();
-virtual void  Slot9(/* hListener, id */ unsigned hListener, unsigned id);
-};
 struct cMessageListener {
     char mPad00[0x20];
-    cMessagingServer* mpServer;  // +0x20
-    void*             mpOwner;   // +0x24
-    unsigned*         mpIds;     // +0x28
-    int               mCount;    // +0x2c
-    int               mState;    // +0x30
+    EA::Messaging::AutoHandler mRegistration; // +0x20
 
     void Register(void);         // 0x00b72370
 };
@@ -813,7 +797,7 @@ struct Iter2 {
 // ---- items of slice s00b73e70 end
 
 // ---- items of slice s00b75f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kObstacleYawRotation = -0.349066f;
+extern const float kObstacleYawRotation = -0.34906584f;
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 extern int g_13f6254;
 float kRandomChoiceProbability = 0.5f;   // not const: cl would fold the value into the code, and retail loads it
@@ -3220,19 +3204,17 @@ bool __cdecl Fn_00b72290(const float* pA, const float* pB)
 // @ 0x00b72370
 void cMessageListener::Register(void)
 {
-    cMessagingServer* pServer = (cMessagingServer*)EA::Messaging::GetServer();
-    void* pOwner = (char*)this - 4;
-    mpServer = pServer;
-    mpOwner  = pOwner;
-    mpIds    = gMessageIds;
-    mCount   = 8;
-    mState   = 0;
+    EA::Messaging::Server* pServer = EA::Messaging::GetServer();
+    EA::Messaging::IHandler* pOwner = (EA::Messaging::IHandler*)((char*)this - 4);
+    const unsigned count = sizeof(gListenerMessageIds) / sizeof(gListenerMessageIds[0]);
+    mRegistration.mpServer = pServer;
+    mRegistration.mpHandler = pOwner;
+    mRegistration.mpIdArray = gListenerMessageIds;
+    mRegistration.mnIdArrayCount = count;
+    mRegistration.mnPriority = 0;
     if (pServer && pOwner) {
-        unsigned uOffset = 0;
-        do {
-            pServer->Slot9((unsigned)pOwner, *(unsigned*)((char*)gMessageIds + uOffset));
-            uOffset += 4;
-        } while (uOffset < 0x20);
+        for (unsigned i = 0; i < count; ++i)
+            pServer->AddHandler(pOwner, gListenerMessageIds[i]);
     }
 }
 
@@ -3504,7 +3486,7 @@ __declspec(noinline) LNode* Hashtable3::FindNode(LNode* p, const uint* key, uint
 // @ 0x00b73010
 Node1c* __stdcall FUN_00b73010(const Key24* src)
 {
-    Node1c* n = (Node1c*)operator new[](0x1c, "Simulator", 0, 0, "allocator.h", 0xd1);
+    Node1c* n = (Node1c*)operator new[](0x1c, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (n)
         n->key = *src;
     n->f18 = 0;
@@ -8644,12 +8626,11 @@ void* operator_new(int size, const char* name, int a, int b, const char* file, i
 extern void* gVt_s00b7daf0_b;   // 0x01465320
 extern void* gVt_s00b7daf0_c;   // 0x014652d0
 extern void* gVt_s00b7daf0_d;   // 0x014652c8
-struct CGZSub_s00b7daf0 {
-    void __thiscall CGZSubInit();
-};
 struct Gm_s00b7daf0 {
     void*    vt0;       // +0x00
-    char     sub[0x1c]; // +0x04 cGonzagoSubsystem
+    void**   subsystemVTable; // +0x04
+    void**   refCountVTable;  // +0x08
+    int      subsystemState[5];
     void*    listNext;  // +0x20
     void*    listPrev;  // +0x24
     int      f28;       // +0x28
@@ -8665,29 +8646,19 @@ struct Gm_s00b7daf0 {
 struct GmList_s00b7daf0 { void __thiscall FUN_00b7d710(); };   // 0x00b7d710 (list at +0x20)
 struct GmSec_s00b7daf0 { void __thiscall FUN_00b7e070(); };
 struct GmListNode_s00b7daf0 { GmListNode_s00b7daf0* next; GmListNode_s00b7daf0* prev; };
-struct GmPropList_s00b7daf0 {
-    virtual int AddRef();                          // +0x00
-    virtual int Release();                         // +0x04
-};
 struct GmPropRef_s00b7daf0 {
-    GmPropList_s00b7daf0* p;
+    SP::cPropertyList* p;
     GmPropRef_s00b7daf0() : p(0) {}
     ~GmPropRef_s00b7daf0() { if (p) p->Release(); }
-    GmPropList_s00b7daf0** AsPPTypeParam() { *this = 0; return &p; }
-    GmPropRef_s00b7daf0& operator=(GmPropList_s00b7daf0* o) {
+    SP::cPropertyList** AsPPTypeParam() { *this = 0; return &p; }
+    GmPropRef_s00b7daf0& operator=(SP::cPropertyList* o) {
         if (p != o) {
-            GmPropList_s00b7daf0* old = p;
+            SP::cPropertyList* old = p;
             p = o;
             if (old) old->Release();
         }
         return *this;
     }
-};
-struct GmPropManager_s00b7daf0 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10();
-    virtual bool OpenProperties(uint32_t instance, uint32_t group, GmPropList_s00b7daf0** out); // +0x2c
 };
 struct TerrainEd_s00b7dec0 {
     bool __thiscall FUN_00f678c0();                // 0x00f678c0
@@ -8719,8 +8690,6 @@ struct PlanetModel_s00b7dec0 {
     char pad00[0x24];
     Vis_s00b7dec0* mpVis;                          // +0x24
 };
-void* __cdecl SP_MessageServer_s00b7daf0();
-void* __cdecl SP_App_s00b7daf0();                  // 0x0067dd10
 extern void* g_16c9e5c;                            // 0x016c9e5c
 
 // planet registry / impostor property setup (from s00b7daf0)
@@ -9334,11 +9303,11 @@ void __thiscall Gm_s00b7daf0::FUN_00b7dec0() {
 
 // @ 0x00b7df80
 Gm_s00b7daf0* __thiscall Gm_s00b7daf0::ctor() {
-  *(void**)this = g_13eb394;
-  ((CGZSub_s00b7daf0*)((char*)this + 4))->CGZSubInit();
-  *(void**)this = &gVt_s00b7daf0_b;
-  *(void**)((char*)this + 4) = &gVt_s00b7daf0_c;
-  *(void**)((char*)this + 8) = &gVt_s00b7daf0_d;
+  vt0 = g_13eb384;
+  ((::cGonzagoSubsystem*)&subsystemVTable)->cGonzagoSubsystem::cGonzagoSubsystem();
+  vt0 = &gVt_s00b7daf0_b;
+  subsystemVTable = &gVt_s00b7daf0_c;
+  refCountVTable = &gVt_s00b7daf0_d;
   _ReadWriteBarrier();
   GmListNode_s00b7daf0* head = (GmListNode_s00b7daf0*)&listNext;
   head->next = head;
@@ -9347,7 +9316,7 @@ Gm_s00b7daf0* __thiscall Gm_s00b7daf0::ctor() {
   f31 = 0;
   f34 = 0;
   GmPropRef_s00b7daf0 props;
-  ((GmPropManager_s00b7daf0*)SP_PropertyManager())->OpenProperties(0x5f848353, 0x243ad2b, props.AsPPTypeParam());
+  SP::PropertyManager()->GetPropertyList(0x5f848353, 0x243ad2b, props.AsPPTypeParam());
   return this;
 }
 
@@ -9369,21 +9338,20 @@ Gm_s00b7daf0* __thiscall Gm_s00b7daf0::dtor(char del) {
 void __thiscall GmSec_s00b7daf0::FUN_00b7e070() {
   Gm_s00b7daf0* b = (Gm_s00b7daf0*)((char*)this - 4);
   b->FUN_00b7dec0();
-  void* ms = SP_MessageServer_s00b7daf0();
-  (*(void(__thiscall*)(void*, void*, int, int))((*(void***)ms)[0x2c / 4]))(ms, b, 0x29ffa8d, 0xffffd8f1);
+  SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler*)b, 0x29ffa8d, -9999);
 }
 
 // @ 0x00b7e0b0
 void __cdecl FUN_00b7e0b0(void* self) {
-  void* app = SP_App_s00b7daf0();
-  int v = 4;
+  void* app = SP::App();
+  int modeIndex = 4;
   switch ((*(int(__thiscall*)(void*))((*(void***)app)[0x38 / 4]))(app)) {
-    case 0x1654c02: v = 1; break;
-    case 0x1654c04: v = 2; break;
-    case 0x1654c05: v = 3; break;
-    case 0x1654c01: case 0x1654c06: case 0x1654c10: v = 0; break;
+    case SP::kTribeMode: modeIndex = 1; break;
+    case SP::kCivMode: modeIndex = 2; break;
+    case SP::kSpaceMode: modeIndex = 3; break;
+    case SP::kCreatureMode: case SP::kLevelEditMode: case 0x1654c10: modeIndex = 0; break;
   }
-  (*(void(__thiscall*)(void*, int))((*(void***)self)[0x1c / 4]))(self, v);
+  (*(void(__thiscall*)(void*, int))((*(void***)self)[0x1c / 4]))(self, modeIndex);
 }
 
 #include "eastl/memory.h"

@@ -51,7 +51,7 @@ struct cUILayeredObject_s0093_b6c0 {  // defined in UTFSpore_Win32/SmallFunction
     void* GetBuffer();  // 0x0093b6c0
 };
 struct S_s00bf_c5e0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void FUN_00bfc5e0(bool);  // 0x00bfc5e0
+    void SetIsHighlighting(bool);  // 0x00bfc5e0
 };
 struct Tree00eb6280 {  // defined in SPGonzago/SPLinkMissingB.cpp
     void Erase(Node00eb6280*);  // 0x00eb6280
@@ -2367,80 +2367,80 @@ struct C_008105b0_s00cca230 { int FUN_008105b0(unsigned int, unsigned int); };
 // @ 0x00cca230
 void cPosseSet::Init()
 {
-    int t1007, t1010, t1021;
-    int v_l20[5];
-    int t1037 = 5;
-    int t1006 = (int)this + 28;
+    int current, result, object;
+    int nameString[5];
+    int loopCount = 5;
+    int posseSlot = (int)this + 28;
     do {
-        t1007 = (int)GetDefaultAllocator_009512c0();
-        t1010 = (int)AllocAligned(524, 4, (char const *)g_01476ab8, (EA::Allocator::ICoreAllocator *)t1007);
-        if (t1010 != 0) {
-            t1007 = t1010;
-            t1010 = (int)((cSPUIPosse*)t1007)->PosseCtor();
-            t1007 = t1010;
+        current = (int)GetDefaultAllocator_009512c0();
+        result = (int)AllocAligned(524, 4, (char const *)g_01476ab8, (EA::Allocator::ICoreAllocator *)current);
+        if (result != 0) {
+            current = result;
+            result = (int)((cSPUIPosse*)current)->PosseCtor();
+            current = result;
         } else {
-            t1007 = 0;
+            current = 0;
         }
-        t1010 = *(int*)t1006;
-        if (t1007 != t1010) {
-            if (t1007 != 0) {
-                t1021 = t1007;
-                ((il2c_vc0_s00cca230*)t1021)->s0();
+        result = *(int*)posseSlot;
+        if (current != result) {
+            if (current != 0) {
+                object = current;
+                ((il2c_vc0_s00cca230*)object)->s0();
             }
-            *(int*)t1006 = t1007;
-            if (t1010 != 0) {
-                t1007 = t1010;
-                ((il2c_vc1_s00cca230*)t1007)->s1();
+            *(int*)posseSlot = current;
+            if (result != 0) {
+                current = result;
+                ((il2c_vc1_s00cca230*)current)->s1();
             }
         }
-        t1010 = *(int*)t1006;
-        ((il2c_vc2_s00cca230*)t1010)->s32((int)g_01476aa4, 1078345984);
-        t1037 = t1037 - 1;
-        t1006 = t1006 - 4;
-    } while (t1037 >= 0);
-    t1021 = (int)&v_l20;
-    ((SP::cString*)t1021)->SP::cString::cString((unsigned int)((-148921583)), (unsigned int)((-209967301)), (const wchar_t*)g_01476a94);
-    t1007 = *(int*)((char*)this + 8);
-    t1010 = *(int*)t1007;
-    t1021 = (int)this + 8;
-    int t1046 = (int)&v_l20;
-    int t1047 = t1010 + 184;
-    t1010 = (int)((C_006b55c0_s00cca230*)t1046)->FUN_006b55c0();
-    t1046 = t1007;
-    (((il2c_gm3_s00cca230*)(t1046))->*(*(il2c_gp3_s00cca230*)&(*(int*)t1047)))((unsigned int)(t1010));
-    t1007 = *(int*)&mpFreeList;
-    ((il2c_vc4_s00cca230*)t1007)->s46((int)g_013ec468);
-    t1047 = *(int*)((char*)this + 16);
-    ((il2c_vc5_s00cca230*)t1047)->s46((int)g_013ec468);
-    t1010 = *(int*)((char*)this + 12);
-    ((il2c_vc6_s00cca230*)t1010)->s46((int)g_013ec468);
-    t1046 = *(int*)((char*)this + 20);
-    ((il2c_vc7_s00cca230*)t1046)->s46((int)g_013ec468);
-    t1007 = *(int*)((char*)this + 24);
-    ((il2c_vc8_s00cca230*)t1007)->s46((int)g_013ec468);
-    t1047 = 0;
+        result = *(int*)posseSlot;
+        ((il2c_vc2_s00cca230*)result)->s32((int)g_01476aa4, 1078345984);
+        loopCount = loopCount - 1;
+        posseSlot = posseSlot - 4;
+    } while (loopCount >= 0);
+    object = (int)&nameString;
+    ((SP::cString*)object)->SP::cString::cString((unsigned int)((-148921583)), (unsigned int)((-209967301)), (const wchar_t*)g_01476a94);
+    current = *(int*)((char*)this + 8);
+    result = *(int*)current;
+    object = (int)this + 8;
+    int helper = (int)&nameString;
+    int helperPtr = result + 184;
+    result = (int)((C_006b55c0_s00cca230*)helper)->FUN_006b55c0();
+    helper = current;
+    (((il2c_gm3_s00cca230*)(helper))->*(*(il2c_gp3_s00cca230*)&(*(int*)helperPtr)))((unsigned int)(result));
+    current = *(int*)&mpFreeList;
+    ((il2c_vc4_s00cca230*)current)->s46((int)g_013ec468);
+    helperPtr = *(int*)((char*)this + 16);
+    ((il2c_vc5_s00cca230*)helperPtr)->s46((int)g_013ec468);
+    result = *(int*)((char*)this + 12);
+    ((il2c_vc6_s00cca230*)result)->s46((int)g_013ec468);
+    helper = *(int*)((char*)this + 20);
+    ((il2c_vc7_s00cca230*)helper)->s46((int)g_013ec468);
+    current = *(int*)((char*)this + 24);
+    ((il2c_vc8_s00cca230*)current)->s46((int)g_013ec468);
+    helperPtr = 0;
     do {
-        t1010 = *(int*)t1021;
-        ((il2c_vc9_s00cca230*)t1010)->s49((float)((float)(0.56f)));
-        if (t1047 != 0) {
-            t1046 = *(int*)t1021;
-            t1007 = t1046 + 444;
-            t1010 = (int)((cSPUILayout*)((C_008105b0_s00cca230*)t1007))->FindWindowByID(64676882, true);
-            t1046 = t1010;
-            t1007 = t1046;
-            ((il2c_vc10_s00cca230*)t1007)->s31(16, 1);
-            t1010 = t1046;
-            ((il2c_vc11_s00cca230*)t1010)->s31(2, 0);
-            t1007 = t1046;
-            ((il2c_vc12_s00cca230*)t1007)->s31(1, 0);
+        result = *(int*)object;
+        ((il2c_vc9_s00cca230*)result)->s49((float)((float)(0.56f)));
+        if (helperPtr != 0) {
+            helper = *(int*)object;
+            current = helper + 444;
+            result = (int)((cSPUILayout*)((C_008105b0_s00cca230*)current))->FindWindowByID(64676882, true);
+            helper = result;
+            current = helper;
+            ((il2c_vc10_s00cca230*)current)->s31(16, 1);
+            result = helper;
+            ((il2c_vc11_s00cca230*)result)->s31(2, 0);
+            current = helper;
+            ((il2c_vc12_s00cca230*)current)->s31(1, 0);
         }
-        t1047 = t1047 + 1;
-        t1021 = t1021 + 4;
-    } while (t1047 < 6);
-    t1021 = (int)this;
-    ((TribeStrategy_s00cc_8ed0*)t1021)->FUN_00cc8be0();
-    t1047 = (int)&v_l20;
-    ((SP::cString*)t1047)->SP::cString::~cString();
+        helperPtr = helperPtr + 1;
+        object = object + 4;
+    } while (helperPtr < 6);
+    object = (int)this;
+    ((TribeStrategy_s00cc_8ed0*)object)->FUN_00cc8be0();
+    helperPtr = (int)&nameString;
+    ((SP::cString*)helperPtr)->SP::cString::~cString();
 }
 
 // ---- items for cTribeDisplayStrategy::FUN_00cca3d0
@@ -3306,9 +3306,9 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
                             member->mSpatial.SetIsSelected(false);
                         }
                         if (state & 2)
-                            member->mCombatant.FUN_00bfc5e0(true);
+                            member->mCombatant.SetIsHighlighting(true);
                         else
-                            member->mCombatant.FUN_00bfc5e0(false);
+                            member->mCombatant.SetIsHighlighting(false);
                         ((cTDS*)StrategyOf(this))->MaintainSelectionState(member);
                         ((Cursor*)SP_GetGameTerrainCursor())->ClearHover();
                         ((CursorTail*)SP_GetGameTerrainCursor())->Refresh();

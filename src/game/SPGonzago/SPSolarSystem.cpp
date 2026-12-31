@@ -2253,9 +2253,7 @@ void SP::SolarSystem::GetBinarySuffix()
         orbit.mNullOrbit = false;
         (Vec3c&)orbit.mPlaneNormal = kAxisZ;
         orbit.mEccentricity = eccentricity;
-        const cSPVector3 place(distanceA, 0.0f, 0.0f);
-        mPrimary->SetPosition(place);
-        (Vector3&)orbit.mPerihelion = place;
+        (Vector3&)orbit.mPerihelion = mPrimary->mPosition = cSPVector3(distanceA, 0.0f, 0.0f);
         orbit.mPeriod = period;
         orbit.Update();
     }
@@ -2264,9 +2262,7 @@ void SP::SolarSystem::GetBinarySuffix()
         orbit.mNullOrbit = false;
         (Vec3c&)orbit.mPlaneNormal = kAxisZ;
         orbit.mEccentricity = eccentricity;
-        const cSPVector3 place(-distanceB, 0.0f, 0.0f);
-        mSecondary->SetPosition(place);
-        (Vector3&)orbit.mPerihelion = place;
+        (Vector3&)orbit.mPerihelion = mSecondary->mPosition = cSPVector3(-distanceB, 0.0f, 0.0f);
         orbit.mPeriod = period;
         orbit.Update();
     }

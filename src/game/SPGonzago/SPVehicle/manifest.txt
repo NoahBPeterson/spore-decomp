@@ -172,3 +172,5 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?WeaponClassFromHash@@YAHI@Z  00c9ed00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?Update@cPathLocomotion_s00ca_8710@@QAEXPAULocoUpdateParams@@@Z  00ca8b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?Turn@cPathLocomotion_s00ca_5b10@@QAEXUVector3_s00ca_5b10@@M@Z  00ca5b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00caa900@@YIXPAUcVehicle_s00caa610@@@Z  00caa900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fdc0@CStub@@QAEPAMPAM@Z  00c9fdc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

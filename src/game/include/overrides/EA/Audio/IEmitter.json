@@ -1,0 +1,102 @@
+{
+  "EA::Audio::IEmitter": {
+    "decl_overrides": [
+      {
+        "decl": "virtual int AddRef()",
+        "replace": "virtual int AddRef() = 0",
+        "evidence": "Pure slot 0 in the development interface, named from EA::Audio::EmitterSndPlayer."
+      },
+      {
+        "decl": "virtual int Release()",
+        "replace": "virtual int Release() = 0",
+        "evidence": "Pure slot 1 in the development interface, named from EA::Audio::EmitterSndPlayer."
+      },
+      {
+        "decl": "virtual bool Init()",
+        "replace": "virtual bool Init() = 0",
+        "evidence": "Pure slot 2 in the development interface, named from EA::Audio::EmitterSndPlayer."
+      },
+      {
+        "decl": "virtual bool Shutdown()",
+        "replace": "virtual bool Shutdown() = 0",
+        "evidence": "Pure slot 3 in the development interface, named from EA::Audio::EmitterSndPlayer."
+      },
+      {
+        "decl": "virtual bool Create()",
+        "replace": "virtual bool Create() = 0",
+        "evidence": "Pure slot 4 in the development interface, named from EA::Audio::EmitterSndPlayer."
+      },
+      {
+        "decl": "virtual bool Start(double)",
+        "replace": "virtual bool Start(double) = 0",
+        "evidence": "Pure slot 5 in the development interface, named from EA::Audio::EmitterSndPlayer."
+      },
+      {
+        "decl": "virtual bool Stop()",
+        "replace": "virtual bool Stop() = 0",
+        "evidence": "Pure slot 6 in the development interface, named from EA::Audio::EmitterSndPlayer."
+      },
+      {
+        "decl": "virtual bool Pause(bool)",
+        "replace": "virtual bool Pause(bool) = 0",
+        "evidence": "Pure slot 7 in the development interface, named from EA::Audio::EmitterSndPlayer."
+      },
+      {
+        "decl": "virtual bool Paused()",
+        "replace": "virtual bool Paused() = 0",
+        "evidence": "Pure slot 8 in the development interface, named from EA::Audio::EmitterSndPlayer."
+      },
+      {
+        "decl": "virtual void SetName(char const *)",
+        "replace": "virtual void SetId(unsigned int) = 0",
+        "evidence": "SetId forwards the instance ID to both children at +0x24 in 0x00a38290. AudioSound passes mInstanceId to the same slot."
+      },
+      {
+        "decl": "virtual void SetId(unsigned int)",
+        "replace": "virtual void SetKey(EA::ResourceMan::Key const &) = 0",
+        "evidence": "CreateEmitter (0x00a38900) passes the three-word resource key at +0x28."
+      },
+      {
+        "decl": "virtual void SetKey(EA::ResourceMan::Key const &)",
+        "replace": "virtual bool SetProperty(unsigned int, float, bool) = 0",
+        "evidence": "SetProperty (0x00a38310) forwards unhandled properties at +0x2c. Tick (0x00a384d0) sends gain and pitch through the same slot."
+      },
+      {
+        "decl": "virtual bool SetProperty(unsigned int, float, bool)",
+        "replace": "virtual bool GetProperty(unsigned int, float &) = 0",
+        "evidence": "GetProperty lies between SetProperty and SetData in the PDB and in the AudioSound emitter interface at +0x30."
+      },
+      {
+        "decl": "virtual bool GetProperty(unsigned int, float &)",
+        "replace": "virtual bool SetData(unsigned int, void const *, unsigned int) = 0",
+        "evidence": "SetData (0x00a383b0) forwards the ID, data pointer and size at +0x34."
+      },
+      {
+        "decl": "virtual bool SetData(unsigned int, void const *, unsigned int)",
+        "replace": "virtual void SetConfiguration(EA::Audio::IConfiguration *) = 0",
+        "evidence": "SetConfiguration (0x00a382c0) forwards the configuration at +0x38."
+      },
+      {
+        "decl": "virtual void SetConfiguration(EA::Audio::IConfiguration *)",
+        "replace": "virtual void EnableAttenuation(bool) = 0",
+        "evidence": "CreateEmitter (0x00a38900) passes the bit set by EnableAttenuation (0x00a37f30) at +0x3c."
+      },
+      {
+        "decl": "virtual void EnableAttenuation(bool)",
+        "replace": "virtual float ComputeGainAttenuation(float, float, float, float) = 0",
+        "evidence": "AudioEmitterSndPlayer places ComputeGainAttenuation at +0x40, between EnableAttenuation and ReadTuningValues."
+      },
+      {
+        "decl": "virtual float ComputeGainAttenuation(float, float, float, float)",
+        "replace": "virtual void ReadTuningValues() = 0",
+        "evidence": "Init (0x00a37f20) calls ReadTuningValues at +0x44."
+      },
+      {
+        "decl": "virtual void ReadTuningValues()",
+        "replace": "virtual int ShouldTick() = 0",
+        "evidence": "ShouldTick (0x00a38490) checks the low byte from each child at +0x48 and returns a full int. AudioSound checks the same slot."
+      }
+    ],
+    "evidence": "The PDB identifies the interface slots as pure. The base vtable emitted by the cEmitterModelSound constructor at 0x00a38c70 must not reference undefined interface implementations. Retail has SetId at slot 9 and ShouldTick at slot 18. The development table has SetName at slot 9."
+  }
+}

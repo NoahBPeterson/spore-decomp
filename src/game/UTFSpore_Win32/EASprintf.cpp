@@ -4,6 +4,29 @@
 
 #include "game/types.h"
 
+// Format modifier codes stored in FormatData8::mModifier.
+enum FormatModifier {
+    kModifierChar = 1,
+    kModifierShort = 2,
+    kModifierInt = 3,
+    kModifierLongLong = 4,
+};
+
+// Argument count cases in the wide scanf dispatcher.
+enum ScanfArgCount {
+    kScanfArgCount0 = 0,
+    kScanfArgCount1 = 1,
+    kScanfArgCount2 = 2,
+    kScanfArgCount3 = 3,
+    kScanfArgCount4 = 4,
+    kScanfArgCount5 = 5,
+    kScanfArgCount6 = 6,
+    kScanfArgCount7 = 7,
+    kScanfArgCount8 = 8,
+    kScanfArgCount9 = 9,
+    kScanfArgCount10 = 10,
+};
+
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     unsigned int codePage, unsigned long flags, const wchar_t* wide, int wideCount,
@@ -19,9 +42,6 @@ extern "C" unsigned int __cdecl strlen(const char*);
 #include "SP/cDirectPropertyList.h"
 
 // ---- items of slice s00937da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
-    unsigned int codePage, unsigned long flags, const wchar_t* wide, int wideCount,
-    char* multi, int multiCount, const char* defaultChar, int* usedDefault);
 typedef int (__cdecl *WriteFunction8)(const char* pData, int nCount, void* pContext);
 struct SnprintfContext8 {
     char* mpDestination;      // +0
@@ -413,7 +433,6 @@ static int Strlen8(const char* s) {
     while (*p) ++p;
     return (int)(p - s);
 }
-#define IsNeg_s0093_70d0(x) ((*((const uint32_t*)&(x) + 1) & 0x80000000u) != 0)
 // ---- items of slice s009370d0 end
 
 // @ 0x00937720
@@ -778,10 +797,10 @@ static int VprintfCore8(const char* pFormat, WriteFunction8 pWriteFunction, void
             case 'n': {
                 int* pn = va_arg(arguments, int*);
                 switch (fd.mModifier) {
-                    case 1: *(char*)pn = (char)nCount; break;
-                    case 2: *(short*)pn = (short)nCount; break;
-                    case 3: *pn = nCount; break;
-                    case 4: *(long long*)pn = (long long)nCount; break;
+                    case kModifierChar: *(char*)pn = (char)nCount; break;
+                    case kModifierShort: *(short*)pn = (short)nCount; break;
+                    case kModifierInt: *pn = nCount; break;
+                    case kModifierLongLong: *(long long*)pn = (long long)nCount; break;
                     default: *pn = nCount; break;
                 }
                 continue;
@@ -1375,10 +1394,10 @@ static int VprintfCore16(const wchar_t* pFormat, WriteFunction16 pWriteFunction,
             case 'n': {
                 int* pn = va_arg(arguments, int*);
                 switch (fd.mModifier) {
-                    case 1: *(short*)pn = (short)nCount; break;
-                    case 2: *(short*)pn = (short)nCount; break;
-                    case 3: *pn = nCount; break;
-                    case 4: *(long long*)pn = (long long)nCount; break;
+                    case kModifierChar: *(short*)pn = (short)nCount; break;
+                    case kModifierShort: *(short*)pn = (short)nCount; break;
+                    case kModifierInt: *pn = nCount; break;
+                    case kModifierLongLong: *(long long*)pn = (long long)nCount; break;
                     default: *pn = nCount; break;
                 }
                 continue;
@@ -1459,7 +1478,7 @@ struct WCharBuffer {
 };
 
 // @ 0x00939910
-extern "C" unsigned int __cdecl FUN_00939910(const wchar_t* src, unsigned int count, WCharBuffer* buf)
+unsigned int __cdecl StringWriter16(const wchar_t* src, unsigned int count, WCharBuffer* buf)
 {
     unsigned int room = buf->mEnd - buf->mPos;
     if (count > room) {
@@ -1477,7 +1496,7 @@ int Vsnprintf16(short* pDestination, unsigned int n, const wchar_t* pFormat, va_
     context.mpDestination = pDestination;
     context.mnCount = 0;
     context.mnMaxCount = pDestination ? (int)n : 0;
-    int result = VprintfCore16(pFormat, (WriteFunction16)FUN_00939910, &context, arguments);
+    int result = VprintfCore16(pFormat, (WriteFunction16)StringWriter16, &context, arguments);
     if (pDestination && result >= 0) {
         if ((unsigned int)result < n)
             pDestination[result] = 0;
@@ -1496,7 +1515,7 @@ extern "C" int Sprintf16(short* pDestination, const wchar_t* pFormat, ...) throw
     context.mpDestination = pDestination;
     context.mnCount = 0;
     context.mnMaxCount = pDestination ? 0x7fffffff : 0;
-    int result = VprintfCore16(pFormat, (WriteFunction16)FUN_00939910, &context, arguments);
+    int result = VprintfCore16(pFormat, (WriteFunction16)StringWriter16, &context, arguments);
     if (pDestination && result >= 0) {
         if ((unsigned int)result < 0x7fffffff)
             pDestination[result] = 0;
@@ -1551,36 +1570,30 @@ int Vsscanf16(wchar_t const * pString, wchar_t const * pFormat, char * arguments
 
     ScanfFn fn = gpScanfFn;
     switch (count) {
-    case 0:
+    case kScanfArgCount0:
         return fn(pString, pFormat);
-    case 1:
+    case kScanfArgCount1:
         return fn(pString, pFormat, args[0]);
-    case 2:
+    case kScanfArgCount2:
         return fn(pString, pFormat, args[0], args[1]);
-    case 3:
+    case kScanfArgCount3:
         return fn(pString, pFormat, args[0], args[1], args[2]);
-    case 4:
+    case kScanfArgCount4:
         return fn(pString, pFormat, args[0], args[1], args[2], args[3]);
-    case 5:
+    case kScanfArgCount5:
         return fn(pString, pFormat, args[0], args[1], args[2], args[3], args[4]);
-    case 6:
+    case kScanfArgCount6:
         return fn(pString, pFormat, args[0], args[1], args[2], args[3], args[4], args[5]);
-    case 7:
+    case kScanfArgCount7:
         return fn(pString, pFormat, args[0], args[1], args[2], args[3], args[4], args[5], args[6]);
-    case 8:
+    case kScanfArgCount8:
         return fn(pString, pFormat, args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7]);
-    case 9:
+    case kScanfArgCount9:
         return fn(pString, pFormat, args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8]);
-    case 10:
+    case kScanfArgCount10:
         return fn(pString, pFormat, args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9]);
     default:
         return 0;
     }
 }
 }  // namespace
-
-// Globals this file owns
-extern "C" ScanfFn gpScanfFn;   // 0x0166994c
-
-// Globals this file owns
-extern "C" ScanfFn gpScanfFn;   // 0x0166994c

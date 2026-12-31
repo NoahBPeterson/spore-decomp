@@ -290,3 +290,7 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?ReadTuningValues@Sys_s00a2_90b0@@QAE_NPBUKey12@@@Z  00a29be0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?ShutdownAT@cSystem@@QAE_NXZ  00a31800  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Rehash@HTable28@@QAEXI@Z  00a22220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?InitAT@cSystem@@QAE_NXZ  00a31170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?PreloadConfigurations@System@Audio@EA@@QAEXXZ$0  01218de0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Tick@System@SystemTick_00a32f20@@QAEXMM@Z  00a32f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?DoCommandMainThread@System_s00a3_1f20@@QAE_NPAUCommand_s00a3_1f20@Audio@EA@@@Z$0  01218f10  /Ob1 /Oi /Oy /MD /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include /DSP_AUDIO_COMMAND_UNWIND

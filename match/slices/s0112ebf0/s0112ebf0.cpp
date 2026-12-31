@@ -1,10 +1,11 @@
 #include "sse_helpers.h"
 // RenderWare 4 rwaudio core: WAVE player / decode-buffer pipeline (prebuilt MSVC library
-// code inside SporeApp.exe). Built with VC .NET 2003 (cl 13.10) + /LTCG; object-heavy, so
-// behaviour-equivalent source where achievable, otherwise approximate.
-// compile with /vc71 /O2 /MD /Gy /TP /arch:SSE
+// code inside SporeApp.exe), built with VC 2008 (cl 15.00).
+// compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
 #include <string.h>
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -264,25 +265,74 @@ int FUN_0112f340(int a1, u32 param_2, int a3, int p, u32* out)
     return 0;
 }
 
-// A chunk field copied out byte by byte.
-template <class T> union FieldBytes { T value; unsigned char bytes[8]; };
+// A chunk field and the four bytes after it, copied out byte by byte.
+struct FieldTail { short lo, hi; };
+template <class T> struct FieldBytes { T value; FieldTail tail; };
 template <class T, class U> __forceinline void CopyField(T& to, const FieldBytes<U>& from)
 {
-    for (int i = 0; i < sizeof(T); ++i) ((unsigned char*)&to)[i] = from.bytes[i];
+    unsigned char* out = (unsigned char*)&to;
+    const unsigned char* in = (const unsigned char*)&from;
+    for (int n = sizeof(T); n > 0; --n) *out++ = *in++;
 }
+
+// What the caller asks for; the float members are scaled to the packet player's ranges.
+struct WaveSettings
+{
+    f32 mVolume;
+    f32 mPitch;
+    f32 mPan;
+    f32* mpEffectLevel;
+    f32 mFadeIn;
+    f32 mFadeOut;
+};
+struct PacketSettings       // set up by FUN_01132fe0
+{
+    char mVolume;           // +0x0
+    u8 pad1[2];
+    char mPan;              // +0x3
+    char mEffectLevel;      // +0x4
+    u8 pad5[3];
+    short mPitch;           // +0x8
+    u8 pada[2];
+    short mFadeIn;          // +0xc
+    short mFadeOut;         // +0xe
+};
+struct ChannelSettings      // set up by FUN_0113fca0
+{
+    u8 pad0[5];
+    u8 mPriority;           // +0x5
+    u8 pad6[2];
+    short mOutput[46];      // +0x8, the speaker of each channel in the high byte
+};
+struct SampleFormat
+{
+    u16 mSampleRate;
+    u8 mChannels;
+    u8 mBits;
+};
 struct WavePlayer {
-    int m00, m04, m08, m0c, m10, m14;
-    u8 pad18[0x78];
+    int m00, m04, m08, m0c, m10;
+    WaveSettings* mpSettings;       // +0x14
+    PacketSettings mPacketSettings; // +0x18
+    ChannelSettings mChannelSettings; // +0x28
+    SampleFormat mFormat;           // +0x8c
     u32 mDataSize;      // +0x90
     int m94;
     int mSize;          // +0x98
     int mpData;         // +0x9c
-    int ma0, ma4, ma8, mac, mb0, mb4;
+    u32 mHandle;        // +0xa0
+    u32 mStartHandle;   // +0xa4
+    int mChunkSize;     // +0xa8
+    Decoder* mpDecoder; // +0xac
+    int mb0, mb4;
     u32 mSampleCount;   // +0xb8
     int mSampleRate;    // +0xbc
     short mChannels;    // +0xc0
     short mBytesPerSample;  // +0xc2, first the bits
-    int mc4;
+    int mPending;       // +0xc4
+    int mBuffers[4];    // +0xc8
+    int mChunks[4];     // +0xd8
+    int mChunkUsed[4];  // +0xe8
 };
 
 // @ 0x0112f3c0 -- initialise a WAVE player from an in-memory file image.
@@ -290,7 +340,7 @@ int* FUN_0112f3c0(int a1, int fileImage, int size, int a4, int a5, int* outOffse
                   int a7, int* p)
 {
     WavePlayer* const player = (WavePlayer*)p;
-    player->m14 = a1;
+    player->mpSettings = (WaveSettings*)a1;
     player->mChannels = 0;
     player->m00 = 0; player->m04 = 0; player->m08 = 0;
     player->mpData = fileImage;
@@ -299,10 +349,10 @@ int* FUN_0112f3c0(int a1, int fileImage, int size, int a4, int a5, int* outOffse
     player->mSampleCount = 0;
     player->mSampleRate = 0;
     player->mBytesPerSample = 0;
-    player->mc4 = 0;
+    player->mPending = 0;
     player->mb4 = 0;
     player->m94 = a5;
-    player->ma8 = 0;
+    player->mChunkSize = 0;
     const int format = FUN_01140110(fileImage, 0x666d7420, size);
     FieldBytes<u16> channels, bits;
     FieldBytes<u32> rate;
@@ -321,7 +371,7 @@ int* FUN_0112f3c0(int a1, int fileImage, int size, int a4, int a5, int* outOffse
     player->mSampleCount = player->mDataSize / (u32)(shape[0] * shape[1]);
     player->mpData = data + 8;
     *outOffset = player->mpData - fileImage;
-    player->ma8 = player->mBytesPerSample << 11;
+    player->mChunkSize = player->mBytesPerSample << 11;
     player->m10 = 1;
     player->mb0 = 1;
     return p;
@@ -331,128 +381,134 @@ int* FUN_0112f3c0(int a1, int fileImage, int size, int a4, int a5, int* outOffse
 // decoder for the sample width, then queue the first four blocks.
 char* FUN_0112f550(int cfg, int fileImage, int size)
 {
-    int memSize = (int)FUN_0113f1c0(0xc);
-    char* p = (char*)g_pAudioSystem->Alloc(memSize + 0xf8, "WAVE Player Instance", 0x10, 0);
-    char* puVar1 = p + 0x18;
-    char* pFmt = p + 0xc0;
-    *(int*)(p + 0x14) = cfg;
-    *(u16*)pFmt = 0;
-    *(int*)p = 0;
-    *(int*)(p + 4) = 0;
-    *(int*)(p + 8) = 0;
-    *(int*)(p + 0x98) = size;
-    *(int*)(p + 0xc) = 0;
-    *(int*)(p + 0x10) = 0;
-    *(int*)(p + 0xb8) = 0;
-    *(int*)(p + 0xbc) = 0;
-    *(u16*)(p + 0xc2) = 0;
-    *(int*)(p + 0xc4) = 0;
-    *(int*)(p + 0xb4) = 0;
-    *(int*)(p + 0x90) = size;
-    *(int*)(p + 0xb0) = 1;
-    *(int*)(p + 0x94) = 0;
-    *(u32*)(p + 0xa0) = FUN_0113f1d0((void*)&FUN_0112eeb0, 0, (int)p, (int)(p + 0xf8), (u32)memSize);
-    FUN_01132fe0(puVar1);
-    FUN_0113fca0(p + 0x28);
+    const int handleSize = (int)FUN_0113f1c0(0xc);
+    WavePlayer* const player = (WavePlayer*)g_pAudioSystem->Alloc(
+        handleSize + sizeof(WavePlayer), "WAVE Player Instance", 0x10, 0);
+    short* const channelCount = &player->mChannels;
+    player->mpSettings = (WaveSettings*)cfg;
+    player->mChannels = 0;
+    player->m00 = 0;
+    player->m04 = 0;
+    player->m08 = 0;
+    player->mSize = size;
+    player->m0c = 0;
+    player->m10 = 0;
+    player->mSampleCount = 0;
+    player->mSampleRate = 0;
+    player->mBytesPerSample = 0;
+    player->mPending = 0;
+    player->mb4 = 0;
+    player->mDataSize = size;
+    player->mb0 = 1;
+    player->m94 = 0;
+    player->mHandle = FUN_0113f1d0((void*)&FUN_0112eeb0, 0, (int)player, (int)(player + 1), (u32)handleSize);
+    FUN_01132fe0(&player->mPacketSettings);
+    FUN_0113fca0(&player->mChannelSettings);
 
-    char* fmt = (char*)FUN_01140110(fileImage, 0x666d7420, size);
-    *(u16*)pFmt = *(u16*)(fmt + 0xa);
-    *(u32*)(p + 0xbc) = *(u32*)(fmt + 0xc);
-    *(u16*)(p + 0xc2) = *(u16*)(fmt + 0x14);
-    *(u8*)(p + 0x8f) = 8;
-    *(u16*)(p + 0x8c) = *(u16*)(p + 0xbc);
-    *(u8*)(p + 0x2d) = 0x7f;
-    *(short*)(p + 0xc2) = (short)(*(short*)(p + 0xc2) / *(short*)pFmt);
-    *(u8*)(p + 0x8e) = *(u8*)pFmt;
+    const int format = FUN_01140110(fileImage, 0x666d7420, size);
+    FieldBytes<short> channels;
+    FieldBytes<int> rate;
+    FieldBytes<short> bits;
+    channels.value = *(short*)(format + 10);
+    rate.value = *(int*)(format + 12);
+    bits.value = *(short*)(format + 20);
+    CopyField(player->mChannels, channels);
+    CopyField(player->mSampleRate, rate);
+    CopyField(player->mBytesPerSample, bits);
+    player->mBytesPerSample /= *channelCount;
+    player->mFormat.mBits = 8;
+    player->mFormat.mSampleRate = (u16)player->mSampleRate;
+    player->mChannelSettings.mPriority = 0x7f;
+    player->mFormat.mChannels = (u8)*channelCount;
 
     // Retail converts with `cvtss2si` (round to nearest), as in FUN_0112ebf0.
-    *(char*)puVar1 = (char)RoundToInt(**(f32**)(p + 0x14) * 127.0f);
-    *(short*)(p + 0x20) = (short)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 4) * 4096.0f);
-    *(char*)(p + 0x1b) = (char)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 8) * 127.0f);
-    *(short*)(p + 0x24) = (short)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 0x10));
-    *(short*)(p + 0x26) = (short)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 0x14));
-    *(char*)(p + 0x1c) = (char)RoundToInt(**(f32**)(*(int*)(p + 0x14) + 0xc) * 127.0f);
+    player->mPacketSettings.mVolume = (char)SseRoundToInt(player->mpSettings->mVolume * 127.0f);
+    player->mPacketSettings.mPitch = (short)SseRoundToInt(player->mpSettings->mPitch * 4096.0f);
+    player->mPacketSettings.mPan = (char)SseRoundToInt(player->mpSettings->mPan * 127.0f);
+    player->mPacketSettings.mFadeIn = (short)SseRoundToInt(player->mpSettings->mFadeIn);
+    player->mPacketSettings.mFadeOut = (short)SseRoundToInt(player->mpSettings->mFadeOut);
+    player->mPacketSettings.mEffectLevel = (char)SseRoundToInt(*player->mpSettings->mpEffectLevel * 127.0f);
 
-    const u8* channelRow = g_channelOrder + (u32)*(u8*)(p + 0x8e) * 6;
-    for (int i = 0; i < (int)*(u8*)(p + 0x8e); ++i)
-        *(short*)(p + 0x30 + i * 2) = (u16)(channelRow[i] << 8);
+    const u8* const speakers = g_channelOrder + (u32)player->mFormat.mChannels * 6;
+    for (int i = 0; i < (int)player->mFormat.mChannels; ++i)
+        player->mChannelSettings.mOutput[i] = (u16)(speakers[i] << 8);
 
-    *(u32*)(p + 0xa4) = FUN_0113f250(*(u32*)(p + 0xa0), (void*)(p + 0x8c), (void*)(p + 0x28), puVar1);
+    player->mStartHandle = FUN_0113f250(player->mHandle, &player->mFormat, &player->mChannelSettings,
+                                        &player->mPacketSettings);
 
-    char* data = (char*)FUN_01140110(fileImage, 0x64617461, size);
-    *(u32*)(p + 0xb8) = *(u32*)(data + 4);
-    *(u32*)(p + 0xb8) = *(u32*)(p + 0xb8) / (u32)((int)*(short*)pFmt * (int)*(short*)(p + 0xc2));
-    *(char**)(p + 0x9c) = data + 8;
+    const int data = FUN_01140110(fileImage, 0x64617461, size);
+    FieldBytes<u32> length;
+    length.value = *(u32*)(data + 4);
+    CopyField(player->mSampleCount, length);
+    player->mSampleCount /= (u32)(player->mChannels * (int)player->mBytesPerSample);
+    player->mpData = data + 8;
 
-    int* buffers = (int*)(p + 0xc8);
+    int* const buffers = player->mBuffers;
     *buffers = (int)g_pAudioSystem->Alloc(0x4000, "Wave Player decode buffers", 0x10, 0);
-    for (int i = 0; i < 0x4000; i += 0x1000)
+    int offset = 0;
+    int* used = player->mChunkUsed;
+    for (; offset < 0x4000; offset += 0x1000, ++used)
     {
-        int* q = (int*)(p + 0xe8 + i / 0x400);
-        q[-8] = *buffers + i;
-        *q = 0;
-        q[-4] = 0;
+        used[-8] = *buffers + offset;   // mBuffers
+        *used = 0;
+        used[-4] = 0;                   // mChunks
     }
 
-    short kind = *(short*)(p + 0xc2);
-    *(int*)(p + 0xa8) = (int)kind << 0xb;
-    if (kind == 1)
+    const short width = player->mBytesPerSample;
+    player->mChunkSize = (int)width << 11;
+    if (width == 1)
     {
-        Decoder* d = (Decoder*)FUN_011402c0(0x18);
-        *(Decoder**)(p + 0xac) = d ? d->FUN_011402d0() : 0;
+        Decoder* const decoder = (Decoder*)FUN_011402c0(0x18);
+        player->mpDecoder = decoder ? decoder->FUN_011402d0() : 0;
     }
-    else if (kind == 2)
+    else if (width == 2)
     {
-        Decoder* d = (Decoder*)FUN_011402c0(0x18);
-        *(Decoder**)(p + 0xac) = d ? d->FUN_0113fb00() : 0;
+        Decoder* const decoder = (Decoder*)FUN_011402c0(0x18);
+        player->mpDecoder = decoder ? decoder->FUN_0113fb00() : 0;
     }
-    else if (kind == 3)
+    else if (width == 3)
     {
-        Decoder* d = (Decoder*)FUN_011402c0(0x18);
-        *(Decoder**)(p + 0xac) = d ? d->FUN_0113fa50() : 0;
+        Decoder* const decoder = (Decoder*)FUN_011402c0(0x18);
+        player->mpDecoder = decoder ? decoder->FUN_0113fa50() : 0;
     }
-    Decoder* decoder = *(Decoder**)(p + 0xac);
-    decoder->v2(pFmt);
-    *(int*)(p + 0x90) = (int)*(short*)pFmt * (int)*(short*)(p + 0xc2) * *(int*)(p + 0xb8);
+    player->mpDecoder->v2(channelCount);
+    player->mDataSize = *channelCount * player->mBytesPerSample * player->mSampleCount;
 
-    int* walker = buffers;
-    for (int i = 0; i < 4; ++i, ++walker)
+    int block = 0;
+    int* buffer = buffers;
+    for (; block < 4; ++block, ++buffer)
     {
-        if (*(int*)p < *(int*)(p + 0x98))
+        if (player->m00 < player->mSize)
         {
-            u16 width = *(u16*)(p + 0xc2);
-            u32 bytes;
-            if ((short)width > 1)
-                bytes = *(u32*)(p + 0xa8);
-            else
-                bytes = *(u32*)(p + 0xa8) / (u32)(int)(short)width;
-            u32 remaining = *(u32*)(p + 0x90);
-            if (bytes > remaining)
-                bytes = remaining;
-            u32 blocks = bytes / (u32)((int)(short)width * (int)*(short*)pFmt);
-            decoder->v0(*(int*)(p + 0x9c), bytes, blocks);
-
-            u32 base = *(u32*)walker;
-            u32 offsets[6];
-            SndPacket pkt;
-            for (int k = 0; k < (int)*(short*)pFmt; ++k)
+            u32 bytes = player->mBytesPerSample > 1 ? player->mChunkSize
+                                                   : (u32)player->mChunkSize / player->mBytesPerSample;
+            if (bytes > player->mDataSize)
+                bytes = player->mDataSize;
+            const u32 frames = bytes / (u32)(player->mChannels * player->mBytesPerSample);
+            player->mpDecoder->v0(player->mpData, bytes, frames);
+            u32 outputs[6];
+            SndPacket packet;
+            char* const base = (char*)*buffer;
+            for (int i = 0; i < player->mChannels; ++i)
             {
-                u32 off = base + (u32)(0x4000 / ((int)*(short*)pFmt * 4)) * (u32)k;
-                offsets[k] = off;
-                pkt.data[k] = off;
+                _ReadWriteBarrier();    // retail divides again for every channel
+                const int stride = 0x4000 / (*channelCount * 4);
+                outputs[i] = (u32)(base + i * stride);
+                packet.data[i] = (u32)(base + i * stride);
             }
-            decoder->v1(offsets, blocks);
-            pkt.count = ((u32)(i > 0) << 31) | (blocks & 0x7fffffffu);
-            SNDPKTPLAY_submit((int)*(u32*)(p + 0xa0), &pkt);
-            *(int*)(p + 0xc4) += 1;
-            *(u32*)(p + 4) += bytes;
-            *(u32*)(p + 8) += blocks;
-            *(u32*)p += bytes;
-            *(u32*)(p + 0x9c) += bytes;
-            *(u32*)(p + 0x90) -= bytes;
+            player->mpDecoder->v1(outputs, frames);
+            packet.start = block > 0;
+            packet.blocks = frames;
+            SNDPKTPLAY_submit((int)player->mHandle, &packet);
+            ++player->mPending;
+            player->m04 += bytes;
+            player->m08 += frames;
+            player->m00 += bytes;
+            player->mpData += bytes;
+            player->mDataSize -= bytes;
         }
     }
-    return p;
+    return (char*)player;
 }
 
 // @ 0x0112fb50 -- WAVE chunk pump.

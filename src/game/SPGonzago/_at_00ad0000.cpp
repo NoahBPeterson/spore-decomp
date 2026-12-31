@@ -96,7 +96,7 @@ char __fastcall FUN_00adb2a0(void* self, int, unsigned int a, unsigned int b);
 void __stdcall FUN_00adb680(void* list, unsigned int count);
 }
 namespace s00addb50 { void __fastcall FUN_00adde00(void* self, int, unsigned int param_2); }
-int FUN_00ad7170(unsigned int* q);
+inline int FUN_00ad7170(unsigned int* q);
 int FUN_00ad7200(const char* s);
 void** FUN_00ad7400(void* first, void* last, void** dest);
 void FUN_00ad6f40();
@@ -2100,7 +2100,7 @@ CmdVig::CmdVig() {
         "relative position (if no options specified, then relative to the actor)",
         "-relative^ <posType:positionType> <posName:cstring>", 0, &mStrEc, &mStrF0,
         "relative to a position",
-        "-face^ <facingType:positionType> <facingName:cstring> [facingOffset:v", 1, &mStrF4, &mStrF8, &mStrFC,
+        "-face^ <facingType:positionType> <facingName:cstring> [facingOffset:vector3]", 1, &mStrF4, &mStrF8, &mStrFC,
         "face a position with an optional offset",
         "-noWait^", 2, "state does not wait for routing to finish",
         "-useFootprintRadius^", 4, "uses the foot radius of the actor as an offset multiplier",
@@ -3482,7 +3482,7 @@ static inline bool IsNaN_ad7170(float f)
 {
     return (*(uint32*)&f & 0x7fffffff) > 0x7f800000;
 }
-int FUN_00ad7170(uint32* p)
+inline int FUN_00ad7170(uint32* p)
 {
     float* f = (float*)p;
     if (!IsNaN_ad7170(f[3]) &&
@@ -6321,9 +6321,8 @@ public:
     CamOwnerFields* owner;                           // +0x168
     Cfg*     cfg;                                    // +0x16c
 
-    bool Lookup(uint32_t id, HolderData* h) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)h); }             // 0x00adb2a0
-    __forceinline bool LookupRef(const uint32_t& id, HolderData* h) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)h); }             // 0x00adb2a0
-    bool LookupSource(uint32_t id, IPoseSource** out) { return ((::s00adaad0::CinematicObjects*)this)->Find(id, (unsigned int*)out); }   // 0x00adb1b0
+    __forceinline bool Lookup(const uint32_t& id, HolderData* h) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)h); }             // 0x00adb2a0
+    __forceinline bool LookupSource(const uint32_t& id, IPoseSource** out) { return ((::s00adaad0::CinematicObjects*)this)->Find(id, (unsigned int*)out); }   // 0x00adb1b0
     void GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float* outB, float* outC);   // 0x00adbca0
     int UpdateTarget();                             // 0x00adc490
 };
@@ -6335,12 +6334,14 @@ void Placer::GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float
 {
     Holder h1;
     IPoseSource* src;
-    bool found1 = Lookup(cfg->id, &h1);
-    bool haveSrc = LookupSource(cfg->id, &src);
+    const Cfg* config = cfg;
+    bool found1 = Lookup(config->id, &h1);
+    config = cfg;
+    bool haveSrc = LookupSource(config->id, &src);
     Holder h2;
     bool found2 = false;
     if (cfg->id2 != 0)
-        found2 = LookupRef(cfg->id2, &h2);
+        found2 = Lookup(cfg->id2, &h2);
 
     if (found1) {
         const Vector3_s00adbca0* p = h1.obj ? h1.obj->GetPosition() : &h1.pos;
@@ -6413,20 +6414,20 @@ void Placer::GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float
     } else if (c->useC) {
         oz *= *outC;
     }
-    float offset[3];
-    offset[0] = c->ofs2.x + ox;
-    offset[1] = c->ofs2.y + oy;
-    offset[2] = c->ofs2.z + oz;
+    Vector3_s00adbca0 offset;
+    offset.x = c->ofs2.x + ox;
+    offset.y = c->ofs2.y + oy;
+    offset.z = c->ofs2.z + oz;
     if (!IsInvalidQuat(outRot)) {
         Matrix3 mbuf;
-        const PoseVector r = QuatToMatrix(&mbuf, outRot)->Rotate(*(const Vector3_s00adbca0*)offset);
+        const PoseVector r = QuatToMatrix(&mbuf, outRot)->Rotate(offset);
         outPos->x += r.x;
         outPos->y += r.y;
         outPos->z += r.z;
     } else {
-        outPos->x += offset[0];
-        outPos->y += offset[1];
-        outPos->z += offset[2];
+        outPos->x += offset.x;
+        outPos->y += offset.y;
+        outPos->z += offset.z;
     }
 }
 

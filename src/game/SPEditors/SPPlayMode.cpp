@@ -1703,7 +1703,6 @@ extern "C" void __stdcall FUN_00629d90(int arg1, int arg2) throw(...)
   ((nSPCreatureAnim::RetailCreatureInstanceData*)(*(Mgr029**)(arg1 + 0x17c)))->DeleteEffect((nSPCreatureAnim::CreatureEffect*)v);
 }
 
-struct cSPVector3Bits { unsigned int x, y, z; };  // a vector copied as three words
 static const float kMaxCollisionDistance = 3.75f;
 static const float kSeparation = 0.51f;
 struct cCreature_s00a0_4a90 { void SetVisible(int); };  // 0x00a04a90 (SP::cAnimatingCreature::SetWalkingEnabled)
@@ -1733,11 +1732,11 @@ void SP::cSPPlayMode::CollisionUpdate()
     unsigned int count = mPlayModeCreatures.size();
     cSPEditorAnimatedCreatureData* momData = mPlayModeCreatures[0]->mAnimatedCreatureData;
     cSPVector3 momPosition;
-    (cSPVector3Bits&)momPosition = (const cSPVector3Bits&)momData->mActualPosition;
+    momPosition = momData->mActualPosition;
     for (unsigned int i = 1; i < count; i++) {
       cSPEditorAnimatedCreatureData* data = mPlayModeCreatures[i]->mAnimatedCreatureData;
       cSPVector3 position;
-      (cSPVector3Bits&)position = (const cSPVector3Bits&)data->mActualPosition;
+      position = data->mActualPosition;
       float radius = mPlayModeCreatures[i]->mCollisionRadius + mPlayModeCreatures[0]->mCollisionRadius;
       if (radius > kMaxCollisionDistance)
         radius = kMaxCollisionDistance;
@@ -1753,7 +1752,7 @@ void SP::cSPPlayMode::CollisionUpdate()
         cSPVector3 savedTarget;
         mPlayModeCreatures[0]->mCollision = true;
         {
-          (cSPVector3Bits&)savedTarget = (const cSPVector3Bits&)momData->mTargetPosition;
+          savedTarget = momData->mTargetPosition;
           momData->SetTargetPosition(&momTarget, true, true);
           momData->SetTargetPosition(&savedTarget, false, true);
         }
@@ -1761,7 +1760,7 @@ void SP::cSPPlayMode::CollisionUpdate()
 
         mPlayModeCreatures[i]->mCollision = true;
         {
-          (cSPVector3Bits&)savedTarget = (const cSPVector3Bits&)data->mTargetPosition;
+          savedTarget = data->mTargetPosition;
           data->SetTargetPosition(&babyTarget, true, true);
           data->SetTargetPosition(&savedTarget, false, true);
         }

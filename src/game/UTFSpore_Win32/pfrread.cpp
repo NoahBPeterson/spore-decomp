@@ -381,7 +381,7 @@ extern "C" void   PFR_ExtractStrokes(PFRClass* pfr, uint8** ppCursor, PFRRec* re
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
 static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* data);                // 0x008b3040
-void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor);          // 0x008b3390
+static __declspec(noinline) void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor);          // 0x008b3390
 extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, uint key);                         // 0x008b3400
 
 static __forceinline void TransformPfrCoordFixed(PFRClass* c, int x16, int y16, int* ox, int* oy)
@@ -640,7 +640,10 @@ extern "C" void tsi_ReadGlyphCoord(uint8** cursor, uint8 sel, T2KPointSet* pts, 
     case 2: *outB = (int16)((int16)(int8)*cur + pts->curY); cur++; break;
     case 3: *outB = pts->curY; break;
     }
-    pts->curY = *outB;
+    // Going through the pointer's address emits no code of its own, but it makes the compiler treat the point set as
+    // kept by this function, so the caller PFRBuildChar rereads the counts after later calls, as the original does.
+    T2KPointSet** points = &pts;
+    (*points)->curY = *outB;
     *cursor = cur;
 }
 
@@ -1880,24 +1883,24 @@ static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs)
 
             for (int i = 0; i < nRun; ++i) {
                 runs += 2;
-                int s0 = (arrA[i * 2] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]));
+                arrA[i * 2] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]);
                 int ox, oy;
                 if (setIdx == 0) {
-                    TransformPoint(pfr, s0 << 16, 1, &ox, &oy);
+                    TransformPoint(pfr, arrA[i * 2] << 16, 1, &ox, &oy);
                     arrA[i * 2] = (int16)(ox >> 16);
                 } else {
-                    TransformPoint(pfr, 1, s0 << 16, &ox, &oy);
+                    TransformPoint(pfr, 1, arrA[i * 2] << 16, &ox, &oy);
                     arrA[i * 2] = (int16)(oy >> 16);
                 }
                 arrB[nAdv] = pfr->glyph->pointCount;
 
                 runs += 2;
-                int s1 = (arrA[i * 2 + 1] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]));
+                arrA[i * 2 + 1] = (int16)((uint16)runs[-2] * 0x100 + runs[-1]);
                 if (setIdx == 0) {
-                    TransformPoint(pfr, s1 << 16, 1, &ox, &oy);
+                    TransformPoint(pfr, arrA[i * 2 + 1] << 16, 1, &ox, &oy);
                     arrA[i * 2 + 1] = (int16)(ox >> 16);
                 } else {
-                    TransformPoint(pfr, 1, s1 << 16, &ox, &oy);
+                    TransformPoint(pfr, 1, arrA[i * 2 + 1] << 16, &ox, &oy);
                     arrA[i * 2 + 1] = (int16)(oy >> 16);
                 }
                 nAdv += 2;
@@ -1910,18 +1913,7 @@ static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs)
         if (setIdx != 0)
             break;
         outline->mwCountY += (int16)nAdv;
-        if ((uintptr_t)outline & 0x100)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else if ((uintptr_t)outline & 0x200)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else if ((uintptr_t)outline & 0x400)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else if ((uintptr_t)outline & 0x800)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else if ((uintptr_t)outline & 0x1000)
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
-        else
-            arrA = outline->mpStrokeX1 + outline->mwCountY1;
+        arrA = outline->mpStrokeX1 + outline->mwCountY1;
         arrB = outline->mpStrokeX1Out + outline->mwCountY1;
         setIdx = 1;
     }
@@ -2019,7 +2011,7 @@ static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* da
 }
 
 // @ 0x008b3390
-void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor)
+static __declspec(noinline) void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor)
 {
     uint8* p = *cursor;
     uint16 n = *p++;

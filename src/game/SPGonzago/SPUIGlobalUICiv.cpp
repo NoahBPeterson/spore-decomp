@@ -3872,9 +3872,9 @@ void __stdcall FlashCivCommButton(int unused1, void* window, int unused3)
         WGetInt(window, 0x8ed27e7a);
     void* child = ((void* (__thiscall*)(void*))(*(void***)window)[0x13])(window);
     if (child == 0) {
-        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)window, (int)L"ui_material_blink -color (2,2,2)", 0);
+        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)window, (int)L"ui_material_blink -color (2,2,2) -frequency 1 -intensity 1 -func 1 -func_inv 1", 0);
     } else if (WGetInt(child, 0x5234b49) == 0) {
-        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)window, (int)L"ui_material_blink -color (2,2,2)", 0);
+        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)window, (int)L"ui_material_blink -color (2,2,2) -frequency 1 -intensity 1 -func 1 -func_inv 1", 0);
     }
 }
 

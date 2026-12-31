@@ -445,10 +445,14 @@ def with_claims(fn, claims):
 
 def leaf_ident(name):
     """the identifier a decorated name declares, without a slice stand-in suffix (string literals and constants
-    keep their whole name; a function's local static is its own name)"""
+    keep their whole name; a function's local static is its own name, whatever its scope number)"""
     if name.startswith(("??_C@", "__real@", "__xmm@", "__mask@")):
         return name
-    m = re.match(r"\?(\w+)@\?\d+\?\?", name)
+    # ?name@?N??function: N is the number of the scope the static is in (a digit, or letters ending in @ from 10
+    # up: ?BP@, ?CA@), so adding a { } block renames it; the guard flag $S<k> is numbered the same way
+    m = re.match(r"\?([\w$]+)@\?(?:\d|[A-P]+@)\?\?", name)
+    if m and re.match(r"\$S\d+$", m.group(1)):
+        return "$S"
     k = (m.group(1), None) if m else mangled_key(name)
     return STUB_SUFFIX.sub("", k[0] if k else name)
 
@@ -1501,7 +1505,7 @@ def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset(), kep
                     # local only (the image): share of instructions in common with retail, base and head
                     try:
                         rb = bytes(retail.get(va, size)[0][:size])
-                        r["closeness"] = (closeness.score(fb["data"], rb), closeness.score(fh["data"], rb))
+                        r["closeness"] = (closeness.score(fb["data"], rb, va), closeness.score(fh["data"], rb, va))
                     except Exception:       # noqa: BLE001 (advice; never breaks the check)
                         pass
     return results
@@ -1639,6 +1643,15 @@ def main(argv=None):
     log = lambda s: print("# " + s, file=sys.stderr, flush=True)
     a.base_sha = git(a.repo, "rev-parse", a.base + "^{commit}").strip()
     a.head_sha = git(a.repo, "rev-parse", a.head + "^{commit}").strip()
+    # compare with the commit the branch started from, not with the base branch's tip: once the base has moved, its tip
+    # makes every file it changed since look changed here (hundreds of files to build, none of them this branch's)
+    try:
+        fork = git(a.repo, "merge-base", a.base_sha, a.head_sha).strip()
+    except Exception:       # noqa: BLE001 (unrelated histories, a shallow clone: keep the base as given)
+        fork = ""
+    if fork and fork != a.base_sha:
+        log("base %s has moved since this branch started: comparing with the merge base %s" % (a.base_sha[:10], fork[:10]))
+        a.base_sha = fork
     changed = [l for l in git(a.repo, "diff", "--name-only", "--no-renames", a.base_sha, a.head_sha).split("\n") if l]
     trees = [GitTree(a.repo, a.base_sha), GitTree(a.repo, a.head_sha)]
     files = select_files(trees, changed)

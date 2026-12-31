@@ -1,0 +1,5 @@
+0167A548 g_Vector3Zero
+0167A600 g_Vector3Up
+0167A5FC g_DegToRad
+015663EC g_InvalidModeID
+0145B2E0 kFloatMinNormal

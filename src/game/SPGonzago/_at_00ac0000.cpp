@@ -14,6 +14,7 @@ extern "C" char g_1459bd0[] = "Interaction History:\n";   // ""
 extern "C" char g_15661a8[];
 
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "map_index.h"
 #include "write_typed_value.h"
 #include "game/types.h"
@@ -580,11 +581,11 @@ struct CAnim {
 void* FUN_006bb5d0(void);                                     // 0x6bb5d0
 extern unsigned int g_164dc58;
 extern float DAT_0167a390;
-extern "C" float DAT_01565ce0;
-extern float g_DensityMax, g_DensityThresh, g_SpawnTime;
-extern unsigned int g_SpawnTries;
-extern float g_PlantRadiusBias;
-extern float g_RingMin, g_RingMax, g_CullRadiusX, g_CullRadiusZ;
+extern float gHerdUpdateInterval;
+extern float gMaxAnimalsPerStage, gMaxHerdSlope, gHerdTerritoryRadius;
+extern unsigned int gHerdPlacementTries;
+extern float gHerdCityClearance;
+extern float g_RingMin, g_RingMax, gHerdActivateRadius, gHerdDeactivateRadius;
 extern int   g_1565d00, gMaxPerTick, g_1565d08;
 extern "C" int g_defaultInt;
 namespace SP { extern float DAT_015d9c6c; }
@@ -3817,7 +3818,6 @@ void CAStar::drain()
 // ---- 0x00ac52d0 .. 0x00ac54d0: open-list resize, path client teardown, finder destructor, point-vector swap ----
 namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }   // 0x00620230
 struct LightMemPool { void Release(int pBlock); };                           // 0x009276c0
-extern "C" void FUN_00926640() throw(...);                                   // 0x00926640 (thiscall in retail)
 extern "C" void __fastcall Fd018d0(void* self, int, int* first, int* last);   // 0x00d018d0
 struct GaitFoot;                                                             // 0x009e0480 is GaitVec<GaitFoot>::erase
 template <class T> struct GaitVec { T* erase(T* first, T* last); };
@@ -3853,7 +3853,7 @@ CAStar::~CAStar()
     drain();
     FixedAllocatorBase_s5c00* pAllocator = alloc;
     if (pAllocator != 0) {
-        ((void (__fastcall*)(void*))&FUN_00926640)(pAllocator);
+        ((EA::Allocator::FixedAllocatorBase*)pAllocator)->~FixedAllocatorBase();
         operator delete[](pAllocator);
     }
     ((LightMemPool*)g_mempool_16c8b44)->Release((int)mpCostBits);
@@ -5562,14 +5562,14 @@ cLocomotionRequest::cLocomotionRequest()
 void cCastingManager::LoadTuning(const SP::cPropertyList* list)
 {
     *reinterpret_cast<byte*>(&DAT_01565cfc) = 1;
-    DAT_01565ce0 = GetTuning(list, 0x54ba6b0, 5.0f);
-    g_DensityMax = GetTuning(list, 0x4ff9582, 10.0f);
-    g_DensityThresh = GetTuning(list, 0x4ffccf5, 30.0f);
+    gHerdUpdateInterval = GetTuning(list, 0x54ba6b0, 5.0f);
+    gMaxAnimalsPerStage = GetTuning(list, 0x4ff9582, 10.0f);
+    gMaxHerdSlope = GetTuning(list, 0x4ffccf5, 30.0f);
     *reinterpret_cast<Vec2_8f00*>(&g_RingMin) = FUN_00ac8f00((int*)list, 0x5008313, Vec2_8f00(0.0f, 0.5f));
-    g_SpawnTime = GetTuning(list, 0x5008412, 100.0f);
-    g_SpawnTries = GetTuning(list, 0x500849f, 5u);
-    g_PlantRadiusBias = GetTuning(list, 0x508af89, 30.0f);
-    *reinterpret_cast<Vec2_8f00*>(&g_CullRadiusX) = FUN_00ac8f00((int*)list, 0x509beb7, Vec2_8f00(100.0f, 150.0f));
+    gHerdTerritoryRadius = GetTuning(list, 0x5008412, 100.0f);
+    gHerdPlacementTries = GetTuning(list, 0x500849f, 5u);
+    gHerdCityClearance = GetTuning(list, 0x508af89, 30.0f);
+    *reinterpret_cast<Vec2_8f00*>(&gHerdActivateRadius) = FUN_00ac8f00((int*)list, 0x509beb7, Vec2_8f00(100.0f, 150.0f));
     g_1565d00 = GetTuning(list, 0x5c8390d, 100);
     gMaxPerTick = GetTuning(list, 0x68dc104, 10);
     g_1565d08 = GetTuning(list, 0x511f4a9, 4u);

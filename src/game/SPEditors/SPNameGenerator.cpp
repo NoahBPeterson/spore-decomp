@@ -49,7 +49,7 @@ struct allocator_s005e_9440 {
   allocator_s005e_9440() {}
   allocator_s005e_9440(const allocator_s005e_9440&) {}
   void* allocate(size_t n) {
-    return operator new[](n, "Editor", 0, 0, "c:\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    return operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
   void deallocate(void* p) { operator delete[](p); }
 };
@@ -58,7 +58,7 @@ namespace eastl {
 struct sp_vector_allocator_s005e_9440 {
   sp_vector_allocator_s005e_9440() {}
   void* allocate(size_t n) {
-    return operator new[](n, "Editor", 0, 0, "c:\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    return operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
   void deallocate(void* p) {
     if (p && ((int*)p)[-1] != 0) operator delete[](p);
@@ -847,7 +847,7 @@ namespace eastl {
 class allocator_s005e_8470 { public:
   allocator_s005e_8470() {}
   void* allocate(size_t n) {
-    return operator new[](n, "Editor", 0, 0, "c:\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    return operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
 };
 }
@@ -2208,7 +2208,7 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
         }
         if (!rejected) {
           WStr_s0042_92a0 lower;
-          for (int _z = 0; _z < 3; _z++) ((void**)&lower)[_z] = 0;
+          lower.b = 0; lower.e = 0; lower.c = 0;
           const wchar_t* sb0 = str.b;
           const wchar_t* se0 = str.e;
           lower.AllocateSelf(slen + 1);

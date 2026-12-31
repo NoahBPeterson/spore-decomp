@@ -69,12 +69,10 @@ void __cdecl FUN_01218ce0() {}
 void __cdecl FUN_01218d10() {}
 // @ 0x01218d90
 void __cdecl FUN_01218d90() {}
-// @ 0x01218de0
+// @ 0x01218de0 (source in src/game/SPAudio/AudioSystem.cpp)
 void __cdecl FUN_01218de0() {}
 // @ 0x01218ea0
 void __cdecl FUN_01218ea0() {}
-// @ 0x01218f10
-void __cdecl FUN_01218f10() {}
 
 // Slice header (stable: pastes into the committed .cpp unchanged).
 //

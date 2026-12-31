@@ -11,30 +11,50 @@ namespace EA { namespace ResourceMan { class Key; } }
 namespace EA {
 namespace Audio {
 
-// dev size 0x4 -> retail size 0x4 (re-laid from the PDB, unverified in retail)
+// dev size 0x4 -> retail size 0x4 (override)
+// evidence: override applied: The PDB identifies the interface slots as pure. The base vtable emitted by the cEmitterModelSound constructor at 0x00a38c70 must not reference undefined interface implementations. Retail has SetId at slot 9 and ShouldTick at slot 18. The development table has SetName at slot 9.
+// evidence: declaration virtual int AddRef() -> virtual int AddRef() = 0: Pure slot 0 in the development interface, named from EA::Audio::EmitterSndPlayer.
+// evidence: declaration virtual int Release() -> virtual int Release() = 0: Pure slot 1 in the development interface, named from EA::Audio::EmitterSndPlayer.
+// evidence: declaration virtual bool Init() -> virtual bool Init() = 0: Pure slot 2 in the development interface, named from EA::Audio::EmitterSndPlayer.
+// evidence: declaration virtual bool Shutdown() -> virtual bool Shutdown() = 0: Pure slot 3 in the development interface, named from EA::Audio::EmitterSndPlayer.
+// evidence: declaration virtual bool Create() -> virtual bool Create() = 0: Pure slot 4 in the development interface, named from EA::Audio::EmitterSndPlayer.
+// evidence: declaration virtual bool Start(double) -> virtual bool Start(double) = 0: Pure slot 5 in the development interface, named from EA::Audio::EmitterSndPlayer.
+// evidence: declaration virtual bool Stop() -> virtual bool Stop() = 0: Pure slot 6 in the development interface, named from EA::Audio::EmitterSndPlayer.
+// evidence: declaration virtual bool Pause(bool) -> virtual bool Pause(bool) = 0: Pure slot 7 in the development interface, named from EA::Audio::EmitterSndPlayer.
+// evidence: declaration virtual bool Paused() -> virtual bool Paused() = 0: Pure slot 8 in the development interface, named from EA::Audio::EmitterSndPlayer.
+// evidence: declaration virtual void SetName(char const *) -> virtual void SetId(unsigned int) = 0: SetId forwards the instance ID to both children at +0x24 in 0x00a38290. AudioSound passes mInstanceId to the same slot.
+// evidence: declaration virtual void SetId(unsigned int) -> virtual void SetKey(EA::ResourceMan::Key const &) = 0: CreateEmitter (0x00a38900) passes the three-word resource key at +0x28.
+// evidence: declaration virtual void SetKey(EA::ResourceMan::Key const &) -> virtual bool SetProperty(unsigned int, float, bool) = 0: SetProperty (0x00a38310) forwards unhandled properties at +0x2c. Tick (0x00a384d0) sends gain and pitch through the same slot.
+// evidence: declaration virtual bool SetProperty(unsigned int, float, bool) -> virtual bool GetProperty(unsigned int, float &) = 0: GetProperty lies between SetProperty and SetData in the PDB and in the AudioSound emitter interface at +0x30.
+// evidence: declaration virtual bool GetProperty(unsigned int, float &) -> virtual bool SetData(unsigned int, void const *, unsigned int) = 0: SetData (0x00a383b0) forwards the ID, data pointer and size at +0x34.
+// evidence: declaration virtual bool SetData(unsigned int, void const *, unsigned int) -> virtual void SetConfiguration(EA::Audio::IConfiguration *) = 0: SetConfiguration (0x00a382c0) forwards the configuration at +0x38.
+// evidence: declaration virtual void SetConfiguration(EA::Audio::IConfiguration *) -> virtual void EnableAttenuation(bool) = 0: CreateEmitter (0x00a38900) passes the bit set by EnableAttenuation (0x00a37f30) at +0x3c.
+// evidence: declaration virtual void EnableAttenuation(bool) -> virtual float ComputeGainAttenuation(float, float, float, float) = 0: AudioEmitterSndPlayer places ComputeGainAttenuation at +0x40, between EnableAttenuation and ReadTuningValues.
+// evidence: declaration virtual float ComputeGainAttenuation(float, float, float, float) -> virtual void ReadTuningValues() = 0: Init (0x00a37f20) calls ReadTuningValues at +0x44.
+// evidence: declaration virtual void ReadTuningValues() -> virtual int ShouldTick() = 0: ShouldTick (0x00a38490) checks the low byte from each child at +0x48 and returns a full int. AudioSound checks the same slot.
 #pragma pack(push, 4)
 class IEmitter {
  public:
   // vtable retail address unknown ((retail vtable not located)): 19 retail slots, 19 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool Init();                                                   // slot 2, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool Shutdown();                                               // slot 3, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool Create();                                                 // slot 4, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool Start(double);                                            // slot 5, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool Stop();                                                   // slot 6, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool Pause(bool);                                              // slot 7, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool Paused();                                                 // slot 8, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual void SetName(char const *);                                    // slot 9, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual void SetId(unsigned int);                                      // slot 10, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual void SetKey(EA::ResourceMan::Key const &);                     // slot 11, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool SetProperty(unsigned int, float, bool);                   // slot 12, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool GetProperty(unsigned int, float &);                       // slot 13, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual bool SetData(unsigned int, void const *, unsigned int);        // slot 14, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual void SetConfiguration(EA::Audio::IConfiguration *);            // slot 15, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual void EnableAttenuation(bool);                                  // slot 16, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual float ComputeGainAttenuation(float, float, float, float);      // slot 17, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
-  virtual void ReadTuningValues();                                       // slot 18, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual int AddRef() = 0;                                              // slot 0, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual int Release() = 0;                                             // slot 1, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool Init() = 0;                                               // slot 2, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool Shutdown() = 0;                                           // slot 3, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool Create() = 0;                                             // slot 4, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool Start(double) = 0;                                        // slot 5, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool Stop() = 0;                                               // slot 6, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool Pause(bool) = 0;                                          // slot 7, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool Paused() = 0;                                             // slot 8, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual void SetId(unsigned int) = 0;                                  // slot 9, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual void SetKey(EA::ResourceMan::Key const &) = 0;                 // slot 10, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool SetProperty(unsigned int, float, bool) = 0;               // slot 11, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool GetProperty(unsigned int, float &) = 0;                   // slot 12, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual bool SetData(unsigned int, void const *, unsigned int) = 0;    // slot 13, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual void SetConfiguration(EA::Audio::IConfiguration *) = 0;        // slot 14, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual void EnableAttenuation(bool) = 0;                              // slot 15, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual float ComputeGainAttenuation(float, float, float, float) = 0;  // slot 16, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual void ReadTuningValues() = 0;                                   // slot 17, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
+  virtual int ShouldTick() = 0;                                          // slot 18, (no retail slot), pure (name from EA::Audio::EmitterSndPlayer)
 
   IEmitter();                                                            // dev only
 

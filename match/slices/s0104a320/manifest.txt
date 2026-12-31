@@ -1,1 +1,2 @@
 # byte-exact functions for slice s0104a320 (none)
+slices/s0104a320/s0104a320.cpp  ?TranslateToken@cSpaceTokenTranslator@SP@@UAE_NPB_WPAUwstring@eastl@@@Z  0104a320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

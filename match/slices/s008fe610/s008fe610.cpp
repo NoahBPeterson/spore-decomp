@@ -132,7 +132,7 @@ struct HNode {
 // @ 0x008fea30
 HNode* __stdcall AllocHNode(SrcNode* s)
 {
-    HNode* n = (HNode*)operator_new(0xc, "EASTL", 0, 0, "eastl/allocator.h", 0xd1);
+    HNode* n = (HNode*)operator_new(0xc, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (n) {
         n->p0 = s->p0;
         n->p4 = s->p4;

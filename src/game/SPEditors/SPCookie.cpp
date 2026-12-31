@@ -97,7 +97,9 @@ namespace eastl {
 template <typename I1, typename I2>
 I1 search(I1 first1, I1 last1, I2 first2, I2 last2) {
   if (first2 != last2) {
-    I2 temp2(first2);
+    // A 16-byte aligned local in this file makes cl keep the first argument of the static DomainMatches below on the
+    // stack, as retail does; which of the file's locals was aligned is not known.
+    __declspec(align(16)) I2 temp2(first2);
     ++temp2;
     if (temp2 == last2) return eastl::find(first1, last1, *first2);
     I1 cur1(first1);
@@ -300,7 +302,7 @@ struct FixedString512 {
   void* mpPoolBegin;
   char mBuffer[512];
   typedef unsigned int size_type;
-  char* DoAllocate(size_type n) { return (char*)operator new[](n, "Editor", 0, 0, "EASTL/allocator.h", 0xd1); }
+  char* DoAllocate(size_type n) { return (char*)operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1); }
   void DoFree(char* p, size_type) { if (p) { if (p != mpPoolBegin) EASTL_allocator_deallocate(p); } }
   void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (size_type)(mpCapacity - mpBegin)); }
   static size_type GetNewCapacity(size_type c) { return (c > 8) ? (2 * c) : 8; }
@@ -329,7 +331,7 @@ struct FixedCookieVector {
   void* mpPoolBegin;
   uint32_t pad;
   T mBuffer[32];
-  T* DoAllocate(size_type n) { return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1) : 0; }
+  T* DoAllocate(size_type n) { return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0; }
   void DoFree(T* p, size_type) { if (p) { if (p != mpPoolBegin) EASTL_allocator_deallocate(p); } }
   static size_type GetNewCapacity(size_type c) { return (c > 0) ? (2 * c) : 1; }
   __declspec(noinline) void DoInsertValue(T* position, T const& value);  // 0x0060a600
@@ -642,9 +644,8 @@ EA::Thread::AutoFutex::~AutoFutex()
 
 // @ 0x00609e50
 namespace SP { namespace Pollen {
-struct HostRef { const string8* p; };
-static __declspec(noinline) bool DomainMatches(const string8& domain, HostRef hostRef) {
-  const string8& host = *hostRef.p;
+// True when the host ends with the domain, at a dot or as a whole.
+static __declspec(noinline) bool DomainMatches(const string8& host, const string8& domain) {
   const unsigned int offset = host.length() - domain.length();
   if (_stricmp(host.mpBegin + offset, domain.mpBegin) == 0) {
     if (offset == 0 || *domain.mpBegin == '.' || host.mpBegin[offset - 1] == '.') return true;
@@ -872,11 +873,10 @@ bool CookieHandler_s0060_a720::ApplyURLDefaults(CookieRecord* pCookie, const cha
     }
   } else {
     string8 host(url.GetPart(3));
-    const HostRef hostRef = { &host };
     const unsigned int nLength = pCookie->mDomain.length();
     unsigned int nDot;
     if (nLength > 1 && (nDot = pCookie->mDomain.find('.', 1)) != (unsigned int)-1 && nDot < nLength - 1) {
-      if (!DomainMatches(pCookie->mDomain, hostRef)) return false;
+      if (!DomainMatches(host, pCookie->mDomain)) return false;
     }
     else if (pCookie->mDomain.compare(host) != 0) return false;
   }

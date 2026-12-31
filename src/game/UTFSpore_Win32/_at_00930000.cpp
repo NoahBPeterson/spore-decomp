@@ -872,9 +872,6 @@ __forceinline bool ConvertToBool(Variant_s0093_e5f0* pDest, Variant_s0093_e5f0* 
             if (p && *p != 0.0) { *pResult = true; return true; }
             break;
         }
-        case Variant_s0093_e5f0::kTypeIUnknown32:
-            *pResult = (pSrc->GetData() != 0);
-            return true;
         case Variant_s0093_e5f0::kTypeString8: {
             const eastl::string* p = (const eastl::string*)pSrc->GetData();
             if (p && p->size() != 0) { *pResult = true; return true; }
@@ -885,6 +882,9 @@ __forceinline bool ConvertToBool(Variant_s0093_e5f0* pDest, Variant_s0093_e5f0* 
             if (p && p->size() != 0) { *pResult = true; return true; }
             break;
         }
+        case Variant_s0093_e5f0::kTypeIUnknown32:
+            *pResult = (pSrc->GetData() != 0);
+            return true;
         default:
             return true;
     }
@@ -908,17 +908,6 @@ __forceinline bool ConvertToString8(Variant_s0093_e5f0* pDest, Variant_s0093_e5f
         case Variant_s0093_e5f0::kTypeBool: {
             const bool* p = (const bool*)pSrc->GetData();
             if (p) *pDest = eastl::string(1, (char)(*(const char*)p ? 'T' : 0));
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeChar8:
-            pResult->assign((const char*)pSrc->GetData(), pSrc->GetElementCount());
-            break;
-        case Variant_s0093_e5f0::kTypeChar16: {
-            const wchar_t* p = (const wchar_t*)pSrc->GetData();
-            unsigned n = pSrc->GetElementCount();
-            pResult->clear();
-            for (unsigned i = 0; i < n; ++i)
-                pResult->append(1, (char)p[i]);
             break;
         }
         case Variant_s0093_e5f0::kTypeInt8: {
@@ -982,6 +971,17 @@ __forceinline bool ConvertToString8(Variant_s0093_e5f0* pDest, Variant_s0093_e5f
             }
             break;
         }
+        case Variant_s0093_e5f0::kTypeChar8:
+            pResult->assign((const char*)pSrc->GetData(), pSrc->GetElementCount());
+            break;
+        case Variant_s0093_e5f0::kTypeChar16: {
+            const wchar_t* p = (const wchar_t*)pSrc->GetData();
+            unsigned n = pSrc->GetElementCount();
+            pResult->clear();
+            for (; n > 0; --n)
+                pResult->append(1, (char)*p++);
+            break;
+        }
     }
     return true;
 }
@@ -1006,17 +1006,6 @@ __forceinline bool ConvertToString16(Variant_s0093_e5f0* pDest, Variant_s0093_e5
             }
             break;
         }
-        case Variant_s0093_e5f0::kTypeChar8: {
-            const char* p = (const char*)pSrc->GetData();
-            unsigned n = pSrc->GetElementCount();
-            pResult->clear();
-            for (unsigned i = 0; i < n; ++i)
-                pResult->append(1, (wchar_t)p[i]);
-            break;
-        }
-        case Variant_s0093_e5f0::kTypeChar16:
-            pResult->assign((const wchar_t*)pSrc->GetData(), pSrc->GetElementCount());
-            break;
         case Variant_s0093_e5f0::kTypeInt8: {
             const int8_t* p = (const int8_t*)pSrc->GetData();
             if (p) *pDest = eastl::wstring(_ltow(*p, buffer, 10));
@@ -1077,6 +1066,17 @@ __forceinline bool ConvertToString16(Variant_s0093_e5f0* pDest, Variant_s0093_e5
                         pResult->append(1, (wchar_t)*pc);
                 }
             }
+            break;
+        }
+        case Variant_s0093_e5f0::kTypeChar16:
+            pResult->assign((const wchar_t*)pSrc->GetData(), pSrc->GetElementCount());
+            break;
+        case Variant_s0093_e5f0::kTypeChar8: {
+            const char* p = (const char*)pSrc->GetData();
+            unsigned n = pSrc->GetElementCount();
+            pResult->clear();
+            for (; n > 0; --n)
+                pResult->append(1, (wchar_t)*p++);
             break;
         }
     }
@@ -1713,7 +1713,7 @@ struct ShortKeyHashNode { uint32_t mKey0; uint16_t mKey4; uint16_t mPad6; uint32
 void HashTable::Rehash(unsigned n)
 {
     unsigned int size = n * 4;
-    char* buckets = (char*)operator new[](size + 4, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
+    char* buckets = (char*)operator new[](size + 4, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     memset(buckets, 0, (size_t)size);
     *(unsigned int*)(buckets + n * 4) = 0xffffffff;
     for (unsigned i = 0; i < mnBucketCount; ++i) {

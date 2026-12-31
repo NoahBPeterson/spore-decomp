@@ -9,6 +9,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 static float kPi = 3.1415927f; // 0x0153ae10
+enum ShBands { kShBands3 = 3, kShBands4 = 4, kShBands5 = 5 };
 #include <math.h>
 #include <string.h>
 #include <xmmintrin.h>
@@ -411,9 +412,9 @@ namespace SP {
 void MultiplySH(int order, const void* a, const void* b, void* out)
 {
     switch (order) {
-    case 3: SP_MultiplySH(9, a, b, out, kBasisTriples3); break;
-    case 4: SP_MultiplySH(0x10, a, b, out, kBasisTriples4); break;
-    case 5: SP_MultiplySH(0x19, a, b, out, kBasisTriples5); break;
+    case kShBands3: SP_MultiplySH(9, a, b, out, kBasisTriples3); break;
+    case kShBands4: SP_MultiplySH(0x10, a, b, out, kBasisTriples4); break;
+    case kShBands5: SP_MultiplySH(0x19, a, b, out, kBasisTriples5); break;
     }
 }
 }  // namespace SP
@@ -532,9 +533,9 @@ extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const
     }
 
     switch (order) {
-    case 3: SP_MultiplySH(9, sh, work, basis, kBasisTriples3); break;
-    case 4: SP_MultiplySH(0x10, sh, work, basis, kBasisTriples4); break;
-    case 5: SP_MultiplySH(0x19, sh, work, basis, kBasisTriples5); break;
+    case kShBands3: SP_MultiplySH(9, sh, work, basis, kBasisTriples3); break;
+    case kShBands4: SP_MultiplySH(0x10, sh, work, basis, kBasisTriples4); break;
+    case kShBands5: SP_MultiplySH(0x19, sh, work, basis, kBasisTriples5); break;
     }
 
     for (int i = 0; i < n; ++i)
@@ -1833,291 +1834,291 @@ static __forceinline float R32(float x)
 namespace SP
 {
 // @ 0x00794e80
-float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param_4, float *param_5)
+float *RotateZHToSHAdd(float *dir, int numBands, float *color, float *zh, float *coeffs)
 {
-    float fVar1;
-    float fVar2;
-    float fVar3;
-    float fVar4;
-    float fVar5;
-    float fVar6;
-    float *pfVar7;
-    int iVar8;
-    float fVar9;
-    float fVar10;
-    float fVar11;
-    float local_114[16];
-    float local_d4[52];
+    float dirZ;
+    float dirX;
+    float color0;
+    float color1;
+    float color2;
+    float color3;
+    float *out;
+    int index;
+    float dirY;
+    float term;
+    float factor;
+    float bandOdd[16];
+    float bandEven[52];
 
-    fVar3 = *param_3;
-    fVar4 = param_3[1];
-    fVar5 = param_3[2];
-    fVar6 = param_3[3];
-    fVar11 = *param_4;
-    *param_5 = fVar11 * fVar3 + *param_5;
-    param_5[1] = fVar11 * fVar4 + param_5[1];
-    param_5[2] = fVar11 * fVar5 + param_5[2];
-    param_5[3] = fVar11 * fVar6 + param_5[3];
-    if (param_2 < 2)
-        return param_5;
-    if (1 < param_2) {
-        fVar11 = param_4[1];
-        fVar9 = param_1[1];
-        fVar1 = param_1[2];
-        fVar2 = *param_1;
-        fVar10 = R32(fVar11 * fVar9);
-        param_5[4] = R32(fVar10 * fVar3) + param_5[4];
-        param_5[5] = R32(fVar10 * fVar4) + param_5[5];
-        param_5[6] = R32(fVar10 * fVar5) + param_5[6];
-        param_5[7] = R32(fVar10 * fVar6) + param_5[7];
-        fVar10 = R32(fVar11 * fVar1);
-        fVar11 = R32(fVar11 * fVar2);
-        param_5[8] = R32(fVar10 * fVar3) + param_5[8];
-        param_5[9] = R32(fVar10 * fVar4) + param_5[9];
-        param_5[10] = R32(fVar10 * fVar5) + param_5[10];
-        param_5[0xb] = R32(fVar10 * fVar6) + param_5[0xb];
-        param_5[0xc] = R32(fVar11 * fVar3) + param_5[0xc];
-        param_5[0xd] = R32(fVar11 * fVar4) + param_5[0xd];
-        param_5[0xe] = R32(fVar11 * fVar5) + param_5[0xe];
-        param_5[0xf] = R32(fVar11 * fVar6) + param_5[0xf];
-        if (param_2 < 3)
-            return param_5 + 4;
-        if (2 < param_2) {
-            local_114[0] = ((fVar2 * fVar9) * 2.0) * k104;
-            local_114[1] = ((fVar1 * fVar9) * 2.0) * k104;
-            local_114[2] = fVar1 * fVar1 - (fVar9 * fVar9 + fVar2 * fVar2) * k0dc;
-            local_114[4] = (fVar2 * fVar2 - fVar9 * fVar9) * k104;
-            fVar11 = param_4[2];
-            local_114[3] = ((fVar2 * fVar1) * 2.0) * k104;
-            iVar8 = 0;
-            pfVar7 = param_5 + 0x10;
+    color0 = *color;
+    color1 = color[1];
+    color2 = color[2];
+    color3 = color[3];
+    factor = *zh;
+    *coeffs = factor * color0 + *coeffs;
+    coeffs[1] = factor * color1 + coeffs[1];
+    coeffs[2] = factor * color2 + coeffs[2];
+    coeffs[3] = factor * color3 + coeffs[3];
+    if (numBands < 2)
+        return coeffs;
+    if (1 < numBands) {
+        factor = zh[1];
+        dirY = dir[1];
+        dirZ = dir[2];
+        dirX = *dir;
+        term = R32(factor * dirY);
+        coeffs[4] = R32(term * color0) + coeffs[4];
+        coeffs[5] = R32(term * color1) + coeffs[5];
+        coeffs[6] = R32(term * color2) + coeffs[6];
+        coeffs[7] = R32(term * color3) + coeffs[7];
+        term = R32(factor * dirZ);
+        factor = R32(factor * dirX);
+        coeffs[8] = R32(term * color0) + coeffs[8];
+        coeffs[9] = R32(term * color1) + coeffs[9];
+        coeffs[10] = R32(term * color2) + coeffs[10];
+        coeffs[0xb] = R32(term * color3) + coeffs[0xb];
+        coeffs[0xc] = R32(factor * color0) + coeffs[0xc];
+        coeffs[0xd] = R32(factor * color1) + coeffs[0xd];
+        coeffs[0xe] = R32(factor * color2) + coeffs[0xe];
+        coeffs[0xf] = R32(factor * color3) + coeffs[0xf];
+        if (numBands < 3)
+            return coeffs + 4;
+        if (2 < numBands) {
+            bandOdd[0] = ((dirX * dirY) * 2.0) * k104;
+            bandOdd[1] = ((dirZ * dirY) * 2.0) * k104;
+            bandOdd[2] = dirZ * dirZ - (dirY * dirY + dirX * dirX) * k0dc;
+            bandOdd[4] = (dirX * dirX - dirY * dirY) * k104;
+            factor = zh[2];
+            bandOdd[3] = ((dirX * dirZ) * 2.0) * k104;
+            index = 0;
+            out = coeffs + 0x10;
             do {
-                fVar10 = R32(local_114[iVar8] * fVar11);
-                iVar8 = iVar8 + 1;
-                *pfVar7 = fVar10 * fVar3 + *pfVar7;
-                pfVar7[1] = fVar10 * fVar4 + pfVar7[1];
-                pfVar7[2] = fVar10 * fVar5 + pfVar7[2];
-                pfVar7[3] = fVar10 * fVar6 + pfVar7[3];
-                pfVar7 = pfVar7 + 4;
-            } while (iVar8 < 5);
-            if (param_2 < 4)
-                return param_5 + 0x10;
-            if (3 < param_2) {
-                local_d4[0] = (local_114[4] * fVar9 + local_114[0] * fVar2) * k078;
-                local_d4[1] = ((local_114[1] * fVar2 + local_114[0] * fVar1) + local_114[3] * fVar9) *
+                term = R32(bandOdd[index] * factor);
+                index = index + 1;
+                *out = term * color0 + *out;
+                out[1] = term * color1 + out[1];
+                out[2] = term * color2 + out[2];
+                out[3] = term * color3 + out[3];
+                out = out + 4;
+            } while (index < 5);
+            if (numBands < 4)
+                return coeffs + 0x10;
+            if (3 < numBands) {
+                bandEven[0] = (bandOdd[4] * dirY + bandOdd[0] * dirX) * k078;
+                bandEven[1] = ((bandOdd[1] * dirX + bandOdd[0] * dirZ) + bandOdd[3] * dirY) *
                               k0cc;
-                local_d4[2] = ((k1e0 * local_114[1]) * fVar1 -
-                              (local_114[0] * fVar2 - local_114[4] * fVar9) * k1b0) +
-                              (k150 * local_114[2]) * fVar9;
-                local_d4[3] = local_114[2] * fVar1 -
-                              (local_114[1] * fVar9 + local_114[3] * fVar2) * k0b0;
-                local_d4[4] = ((k150 * local_114[2]) * fVar2 -
-                              (local_114[0] * fVar9 + local_114[4] * fVar2) * k1b0) +
-                              (k1e0 * local_114[3]) * fVar1;
-                local_d4[6] = (local_114[4] * fVar2 - local_114[0] * fVar9) * k078;
-                local_d4[5] = ((local_114[4] * fVar1 + local_114[3] * fVar2) - local_114[1] * fVar9) *
+                bandEven[2] = ((k1e0 * bandOdd[1]) * dirZ -
+                              (bandOdd[0] * dirX - bandOdd[4] * dirY) * k1b0) +
+                              (k150 * bandOdd[2]) * dirY;
+                bandEven[3] = bandOdd[2] * dirZ -
+                              (bandOdd[1] * dirY + bandOdd[3] * dirX) * k0b0;
+                bandEven[4] = ((k150 * bandOdd[2]) * dirX -
+                              (bandOdd[0] * dirY + bandOdd[4] * dirX) * k1b0) +
+                              (k1e0 * bandOdd[3]) * dirZ;
+                bandEven[6] = (bandOdd[4] * dirX - bandOdd[0] * dirY) * k078;
+                bandEven[5] = ((bandOdd[4] * dirZ + bandOdd[3] * dirX) - bandOdd[1] * dirY) *
                               k0cc;
-                fVar11 = param_4[3];
-                iVar8 = 0;
-                pfVar7 = param_5 + 0x24;
+                factor = zh[3];
+                index = 0;
+                out = coeffs + 0x24;
                 do {
-                    fVar10 = R32(local_d4[iVar8] * fVar11);
-                    iVar8 = iVar8 + 1;
-                    *pfVar7 = fVar10 * fVar3;
-                    pfVar7[1] = fVar10 * fVar4;
-                    pfVar7[2] = fVar10 * fVar5;
-                    pfVar7[3] = fVar10 * fVar6;
-                    pfVar7 = pfVar7 + 4;
-                } while (iVar8 < 7);
-                if (param_2 < 5)
-                    return param_5 + 0x24;
-                if (4 < param_2) {
-                    local_114[0] = (local_d4[6] * fVar9 + local_d4[0] * fVar2) * k0fc;
-                    local_114[1] = (local_d4[5] * fVar9 + local_d4[1] * fVar2) * k09c +
-                                   (k1dc * local_d4[0]) * fVar1;
-                    local_114[2] = ((local_d4[2] * fVar2 + local_d4[4] * fVar9) * k0d4 -
-                                   (local_d4[0] * fVar2 - local_d4[6] * fVar9) * k130) +
-                                   (k104 * local_d4[1]) * fVar1;
-                    local_114[3] = ((k0e8 * local_d4[2]) * fVar1 -
-                                   (local_d4[1] * fVar2 - local_d4[5] * fVar9) * k074) +
-                                   (k0ec * local_d4[3]) * fVar9;
-                    local_114[4] = local_d4[3] * fVar1 -
-                                   (local_d4[2] * fVar9 + local_d4[4] * fVar2) * k0f8;
-                    local_114[5] = ((k0ec * local_d4[3]) * fVar2 -
-                                   (local_d4[1] * fVar9 + local_d4[5] * fVar2) * k074) +
-                                   (k0e8 * local_d4[4]) * fVar1;
-                    local_114[6] = ((local_d4[4] * fVar2 - local_d4[2] * fVar9) * k0d4 -
-                                   (local_d4[0] * fVar9 + local_d4[6] * fVar2) * k130) +
-                                   (k104 * local_d4[5]) * fVar1;
-                    fVar11 = param_4[4];
-                    local_114[8] = (local_d4[6] * fVar2 - local_d4[0] * fVar9) * k0fc;
-                    local_114[7] = (local_d4[5] * fVar2 - local_d4[1] * fVar9) * k09c +
-                                   (k1dc * local_d4[6]) * fVar1;
-                    iVar8 = 0;
-                    pfVar7 = param_5 + 0x40;
+                    term = R32(bandEven[index] * factor);
+                    index = index + 1;
+                    *out = term * color0;
+                    out[1] = term * color1;
+                    out[2] = term * color2;
+                    out[3] = term * color3;
+                    out = out + 4;
+                } while (index < 7);
+                if (numBands < 5)
+                    return coeffs + 0x24;
+                if (4 < numBands) {
+                    bandOdd[0] = (bandEven[6] * dirY + bandEven[0] * dirX) * k0fc;
+                    bandOdd[1] = (bandEven[5] * dirY + bandEven[1] * dirX) * k09c +
+                                   (k1dc * bandEven[0]) * dirZ;
+                    bandOdd[2] = ((bandEven[2] * dirX + bandEven[4] * dirY) * k0d4 -
+                                   (bandEven[0] * dirX - bandEven[6] * dirY) * k130) +
+                                   (k104 * bandEven[1]) * dirZ;
+                    bandOdd[3] = ((k0e8 * bandEven[2]) * dirZ -
+                                   (bandEven[1] * dirX - bandEven[5] * dirY) * k074) +
+                                   (k0ec * bandEven[3]) * dirY;
+                    bandOdd[4] = bandEven[3] * dirZ -
+                                   (bandEven[2] * dirY + bandEven[4] * dirX) * k0f8;
+                    bandOdd[5] = ((k0ec * bandEven[3]) * dirX -
+                                   (bandEven[1] * dirY + bandEven[5] * dirX) * k074) +
+                                   (k0e8 * bandEven[4]) * dirZ;
+                    bandOdd[6] = ((bandEven[4] * dirX - bandEven[2] * dirY) * k0d4 -
+                                   (bandEven[0] * dirY + bandEven[6] * dirX) * k130) +
+                                   (k104 * bandEven[5]) * dirZ;
+                    factor = zh[4];
+                    bandOdd[8] = (bandEven[6] * dirX - bandEven[0] * dirY) * k0fc;
+                    bandOdd[7] = (bandEven[5] * dirX - bandEven[1] * dirY) * k09c +
+                                   (k1dc * bandEven[6]) * dirZ;
+                    index = 0;
+                    out = coeffs + 0x40;
                     do {
-                        fVar10 = R32(local_114[iVar8] * fVar11);
-                        iVar8 = iVar8 + 1;
-                        *pfVar7 = fVar10 * fVar3;
-                        pfVar7[1] = fVar10 * fVar4;
-                        pfVar7[2] = fVar10 * fVar5;
-                        pfVar7[3] = fVar10 * fVar6;
-                        pfVar7 = pfVar7 + 4;
-                    } while (iVar8 < 9);
-                    if (param_2 < 6)
-                        return param_5 + 0x40;
-                    if (5 < param_2) {
-                        local_d4[0] = (local_114[8] * fVar9 + local_114[0] * fVar2) * 0.94868329805051377;
-                        local_d4[1] = (fVar1 * local_114[0]) * 0.6 +
-                                      (local_114[7] * fVar9 + local_114[1] * fVar2) * k134;
-                        local_d4[2] = (local_114[1] * fVar1) * 0.8 +
-                                      ((local_114[6] * fVar9 + local_114[2] * fVar2) * k10c -
-                                      (local_114[0] * fVar2 - local_114[8] * fVar9) * k168);
-                        local_d4[3] = (local_114[2] * fVar1) * 0.91651513899116799 +
-                                      ((local_114[5] * fVar9 + local_114[3] * fVar2) * k0e4 -
-                                      (local_114[1] * fVar2 - local_114[7] * fVar9) * k0a8);
-                        local_d4[4] = (local_114[3] * fVar1) * 0.97979589711327120 +
-                                      ((local_114[4] * k064) * fVar9 -
-                                      (local_114[2] * fVar2 - local_114[6] * fVar9) * k05c);
-                        local_d4[5] = local_114[4] * fVar1 -
-                                      (local_114[3] * fVar9 + local_114[5] * fVar2) * 0.63245553203367588;
-                        local_d4[6] = (local_114[5] * fVar1) * 0.97979589711327120 +
-                                      ((local_114[4] * k064) * fVar2 -
-                                      (local_114[2] * fVar9 + local_114[6] * fVar2) * k05c);
-                        local_d4[7] = (local_114[6] * fVar1) * 0.91651513899116799 +
-                                      ((local_114[5] * fVar2 - local_114[3] * fVar9) * k0e4 -
-                                      (local_114[1] * fVar9 + local_114[7] * fVar2) * k0a8);
-                        local_d4[8] = (local_114[7] * fVar1) * 0.8 +
-                                      ((local_114[6] * fVar2 - local_114[2] * fVar9) * k10c -
-                                      (local_114[0] * fVar9 + local_114[8] * fVar2) * k168);
-                        fVar11 = param_4[5];
-                        iVar8 = 0;
-                        local_d4[9] = (local_114[8] * fVar1) * 0.6 +
-                                      (local_114[7] * fVar2 - local_114[1] * fVar9) * k134;
-                        local_d4[10] = (local_114[8] * fVar2 - local_114[0] * fVar9) * 0.94868329805051377;
-                        pfVar7 = param_5 + 100;
+                        term = R32(bandOdd[index] * factor);
+                        index = index + 1;
+                        *out = term * color0;
+                        out[1] = term * color1;
+                        out[2] = term * color2;
+                        out[3] = term * color3;
+                        out = out + 4;
+                    } while (index < 9);
+                    if (numBands < 6)
+                        return coeffs + 0x40;
+                    if (5 < numBands) {
+                        bandEven[0] = (bandOdd[8] * dirY + bandOdd[0] * dirX) * 0.94868329805051377;
+                        bandEven[1] = (dirZ * bandOdd[0]) * 0.6 +
+                                      (bandOdd[7] * dirY + bandOdd[1] * dirX) * k134;
+                        bandEven[2] = (bandOdd[1] * dirZ) * 0.8 +
+                                      ((bandOdd[6] * dirY + bandOdd[2] * dirX) * k10c -
+                                      (bandOdd[0] * dirX - bandOdd[8] * dirY) * k168);
+                        bandEven[3] = (bandOdd[2] * dirZ) * 0.91651513899116799 +
+                                      ((bandOdd[5] * dirY + bandOdd[3] * dirX) * k0e4 -
+                                      (bandOdd[1] * dirX - bandOdd[7] * dirY) * k0a8);
+                        bandEven[4] = (bandOdd[3] * dirZ) * 0.97979589711327120 +
+                                      ((bandOdd[4] * k064) * dirY -
+                                      (bandOdd[2] * dirX - bandOdd[6] * dirY) * k05c);
+                        bandEven[5] = bandOdd[4] * dirZ -
+                                      (bandOdd[3] * dirY + bandOdd[5] * dirX) * 0.63245553203367588;
+                        bandEven[6] = (bandOdd[5] * dirZ) * 0.97979589711327120 +
+                                      ((bandOdd[4] * k064) * dirX -
+                                      (bandOdd[2] * dirY + bandOdd[6] * dirX) * k05c);
+                        bandEven[7] = (bandOdd[6] * dirZ) * 0.91651513899116799 +
+                                      ((bandOdd[5] * dirX - bandOdd[3] * dirY) * k0e4 -
+                                      (bandOdd[1] * dirY + bandOdd[7] * dirX) * k0a8);
+                        bandEven[8] = (bandOdd[7] * dirZ) * 0.8 +
+                                      ((bandOdd[6] * dirX - bandOdd[2] * dirY) * k10c -
+                                      (bandOdd[0] * dirY + bandOdd[8] * dirX) * k168);
+                        factor = zh[5];
+                        index = 0;
+                        bandEven[9] = (bandOdd[8] * dirZ) * 0.6 +
+                                      (bandOdd[7] * dirX - bandOdd[1] * dirY) * k134;
+                        bandEven[10] = (bandOdd[8] * dirX - bandOdd[0] * dirY) * 0.94868329805051377;
+                        out = coeffs + 100;
                         do {
-                            fVar10 = R32(local_d4[iVar8] * fVar11);
-                            iVar8 = iVar8 + 1;
-                            *pfVar7 = fVar10 * fVar3;
-                            pfVar7[1] = fVar10 * fVar4;
-                            pfVar7[2] = fVar10 * fVar5;
-                            pfVar7[3] = fVar10 * fVar6;
-                            pfVar7 = pfVar7 + 4;
-                        } while (iVar8 < 0xb);
-                        if (param_2 < 7) {
-                            return param_5 + 100;
+                            term = R32(bandEven[index] * factor);
+                            index = index + 1;
+                            *out = term * color0;
+                            out[1] = term * color1;
+                            out[2] = term * color2;
+                            out[3] = term * color3;
+                            out = out + 4;
+                        } while (index < 0xb);
+                        if (numBands < 7) {
+                            return coeffs + 100;
                         }
-                        local_114[0] = (local_d4[0] * fVar2 + local_d4[10] * fVar9) * 0.95742710775633810;
-                        local_114[1] = (local_d4[0] * fVar1) * 0.55277079839256671 +
-                                       (local_d4[9] * fVar9 + local_d4[1] * fVar2) * 0.87400737347512625;
-                        local_114[2] = ((local_d4[1] * k0cc) * fVar1 +
-                                       (local_d4[8] * fVar9 + local_d4[2] * fVar2) * k0ec) -
-                                       (local_d4[0] * fVar2 - local_d4[10] * fVar9) * 0.11785113019775792;
-                        local_114[3] = (local_d4[2] * k104) * fVar1 +
-                                       ((local_d4[3] * fVar2 + local_d4[7] * fVar9) * 0.70710678118654757 -
-                                       (local_d4[1] * fVar2 - local_d4[9] * fVar9) * 0.20412414523193151);
-                        local_114[4] = (local_d4[3] * k1e0) * fVar1 +
-                                       ((local_d4[6] * fVar9 + local_d4[4] * fVar2) * 0.62360956446232352 -
-                                       (local_d4[2] * fVar2 - local_d4[8] * fVar9) * k07c);
-                        local_114[5] = fVar9 * (local_d4[5] * 0.76376261582597338) +
-                                       ((local_d4[4] * fVar1) * 0.98601329718326935 -
-                                       (local_d4[3] * fVar2 - local_d4[7] * fVar9) * 0.37267799624996495);
-                        local_114[6] = local_d4[5] * fVar1 -
-                                       (local_d4[4] * fVar9 + local_d4[6] * fVar2) * 0.64549722436790280;
-                        local_114[7] = (local_d4[6] * fVar1) * 0.98601329718326935 +
-                                       (fVar2 * (local_d4[5] * 0.76376261582597338) -
-                                       (local_d4[3] * fVar9 + local_d4[7] * fVar2) * 0.37267799624996495);
-                        fVar11 = param_4[6];
-                        iVar8 = 0;
-                        local_114[8] = (local_d4[7] * k1e0) * fVar1 +
-                                       ((local_d4[6] * fVar2 - local_d4[4] * fVar9) * 0.62360956446232352 -
-                                       (local_d4[2] * fVar9 + local_d4[8] * fVar2) * k07c);
-                        local_114[9] = (local_d4[8] * k104) * fVar1 +
-                                       ((local_d4[7] * fVar2 - local_d4[3] * fVar9) * 0.70710678118654757 -
-                                       (local_d4[1] * fVar9 + local_d4[9] * fVar2) * 0.20412414523193151);
-                        local_114[10] =
-                             ((local_d4[9] * k0cc) * fVar1 +
-                             (local_d4[8] * fVar2 - local_d4[2] * fVar9) * k0ec) -
-                             (local_d4[0] * fVar9 + local_d4[10] * fVar2) * 0.11785113019775792;
-                        local_114[0xb] =
-                             (local_d4[10] * fVar1) * 0.55277079839256671 +
-                             (local_d4[9] * fVar2 - local_d4[1] * fVar9) * 0.87400737347512625;
-                        local_114[0xc] = (local_d4[10] * fVar2 - local_d4[0] * fVar9) * 0.95742710775633810;
-                        pfVar7 = param_5 + 0x90;
+                        bandOdd[0] = (bandEven[0] * dirX + bandEven[10] * dirY) * 0.95742710775633810;
+                        bandOdd[1] = (bandEven[0] * dirZ) * 0.55277079839256671 +
+                                       (bandEven[9] * dirY + bandEven[1] * dirX) * 0.87400737347512625;
+                        bandOdd[2] = ((bandEven[1] * k0cc) * dirZ +
+                                       (bandEven[8] * dirY + bandEven[2] * dirX) * k0ec) -
+                                       (bandEven[0] * dirX - bandEven[10] * dirY) * 0.11785113019775792;
+                        bandOdd[3] = (bandEven[2] * k104) * dirZ +
+                                       ((bandEven[3] * dirX + bandEven[7] * dirY) * 0.70710678118654757 -
+                                       (bandEven[1] * dirX - bandEven[9] * dirY) * 0.20412414523193151);
+                        bandOdd[4] = (bandEven[3] * k1e0) * dirZ +
+                                       ((bandEven[6] * dirY + bandEven[4] * dirX) * 0.62360956446232352 -
+                                       (bandEven[2] * dirX - bandEven[8] * dirY) * k07c);
+                        bandOdd[5] = dirY * (bandEven[5] * 0.76376261582597338) +
+                                       ((bandEven[4] * dirZ) * 0.98601329718326935 -
+                                       (bandEven[3] * dirX - bandEven[7] * dirY) * 0.37267799624996495);
+                        bandOdd[6] = bandEven[5] * dirZ -
+                                       (bandEven[4] * dirY + bandEven[6] * dirX) * 0.64549722436790280;
+                        bandOdd[7] = (bandEven[6] * dirZ) * 0.98601329718326935 +
+                                       (dirX * (bandEven[5] * 0.76376261582597338) -
+                                       (bandEven[3] * dirY + bandEven[7] * dirX) * 0.37267799624996495);
+                        factor = zh[6];
+                        index = 0;
+                        bandOdd[8] = (bandEven[7] * k1e0) * dirZ +
+                                       ((bandEven[6] * dirX - bandEven[4] * dirY) * 0.62360956446232352 -
+                                       (bandEven[2] * dirY + bandEven[8] * dirX) * k07c);
+                        bandOdd[9] = (bandEven[8] * k104) * dirZ +
+                                       ((bandEven[7] * dirX - bandEven[3] * dirY) * 0.70710678118654757 -
+                                       (bandEven[1] * dirY + bandEven[9] * dirX) * 0.20412414523193151);
+                        bandOdd[10] =
+                             ((bandEven[9] * k0cc) * dirZ +
+                             (bandEven[8] * dirX - bandEven[2] * dirY) * k0ec) -
+                             (bandEven[0] * dirY + bandEven[10] * dirX) * 0.11785113019775792;
+                        bandOdd[0xb] =
+                             (bandEven[10] * dirZ) * 0.55277079839256671 +
+                             (bandEven[9] * dirX - bandEven[1] * dirY) * 0.87400737347512625;
+                        bandOdd[0xc] = (bandEven[10] * dirX - bandEven[0] * dirY) * 0.95742710775633810;
+                        out = coeffs + 0x90;
                         do {
-                            fVar10 = R32(local_114[iVar8] * fVar11);
-                            iVar8 = iVar8 + 1;
-                            *pfVar7 = fVar10 * fVar3;
-                            pfVar7[1] = fVar10 * fVar4;
-                            pfVar7[2] = fVar10 * fVar5;
-                            pfVar7[3] = fVar10 * fVar6;
-                            pfVar7 = pfVar7 + 4;
-                        } while (iVar8 < 0xd);
-                        if (param_2 < 8)
-                            return param_5 + 0x90;
-                        if (7 < param_2) {
-                            local_d4[0] = (local_114[0] * fVar2 + local_114[0xc] * fVar9) * 0.96362411165943151;
-                            local_d4[1] = (local_114[0] * fVar1) * 0.51507875363771283 +
-                                          (local_114[1] * fVar2 + local_114[0xb] * fVar9) * 0.89214257119977114;
-                            local_d4[2] = (local_114[1] * fVar1) * 0.69985421222376520 +
-                                          ((local_114[2] * fVar2 + local_114[10] * fVar9) * 0.82065180664828974 -
-                                          (local_114[0] * fVar2 - local_114[0xc] * fVar9) * 0.10101525445522107);
-                            local_d4[3] = (local_114[2] * fVar1) * 0.82065180664828974 +
-                                          ((local_114[9] * fVar9 + local_114[3] * fVar2) * 0.74914917726439390 -
-                                          (local_114[1] * fVar2 - local_114[0xb] * fVar9) * 0.17496355305594130);
-                            local_d4[4] = (local_114[3] * fVar1) * 0.90350790290525129 +
-                                          ((local_114[8] * fVar9 + local_114[4] * fVar2) * 0.67763092717893847 -
-                                          (local_114[2] * fVar2 - local_114[10] * fVar9) * 0.24743582965269675);
-                            local_d4[5] = (local_114[4] * fVar1) * 0.95831484749990992 +
-                                          ((local_114[7] * fVar9 + local_114[5] * fVar2) * 0.60609152673132649 -
-                                          (local_114[3] * fVar2 - local_114[9] * fVar9) * 0.31943828249996997);
-                            local_d4[6] = fVar9 * (local_114[6] * 0.75592894601845440) +
-                                          ((local_114[5] * fVar1) * 0.98974331861078702 -
-                                          (local_114[4] * fVar2 - local_114[8] * fVar9) * 0.39123039821797578);
-                            local_d4[7] = local_114[6] * fVar1 -
-                                          (local_114[5] * fVar9 + local_114[7] * fVar2) * 0.65465367070797709;
-                            local_d4[8] = (local_114[7] * fVar1) * 0.98974331861078702 +
-                                          (fVar2 * (local_114[6] * 0.75592894601845440) -
-                                          (local_114[4] * fVar9 + local_114[8] * fVar2) * 0.39123039821797578);
-                            local_d4[9] = (fVar1 * local_114[8]) * 0.95831484749990992 +
-                                          ((local_114[7] * fVar2 - local_114[5] * fVar9) * 0.60609152673132649 -
-                                          (local_114[3] * fVar9 + local_114[9] * fVar2) * 0.31943828249996997);
-                            local_d4[10] = (local_114[9] * fVar1) * 0.90350790290525129 +
-                                           ((local_114[8] * fVar2 - local_114[4] * fVar9) * 0.67763092717893847 -
-                                           (local_114[2] * fVar9 + local_114[10] * fVar2) * 0.24743582965269675);
-                            fVar11 = param_4[7];
-                            iVar8 = 0;
-                            local_d4[0xb] =
-                                 (fVar1 * local_114[10]) * 0.82065180664828974 +
-                                 ((local_114[9] * fVar2 - local_114[3] * fVar9) * 0.74914917726439390 -
-                                 (local_114[1] * fVar9 + local_114[0xb] * fVar2) * 0.17496355305594130);
-                            local_d4[0xc] =
-                                 (local_114[0xb] * fVar1) * 0.69985421222376520 +
-                                 ((local_114[10] * fVar2 - local_114[2] * fVar9) * 0.82065180664828974 -
-                                 (local_114[0] * fVar9 + local_114[0xc] * fVar2) * 0.10101525445522107);
-                            local_d4[0xd] =
-                                 (local_114[0xc] * fVar1) * 0.51507875363771283 +
-                                 (local_114[0xb] * fVar2 - local_114[1] * fVar9) * 0.89214257119977114;
-                            local_d4[0xe] = (local_114[0xc] * fVar2 - local_114[0] * fVar9) * 0.96362411165943151;
-                            pfVar7 = param_5 + 0xc4;
+                            term = R32(bandOdd[index] * factor);
+                            index = index + 1;
+                            *out = term * color0;
+                            out[1] = term * color1;
+                            out[2] = term * color2;
+                            out[3] = term * color3;
+                            out = out + 4;
+                        } while (index < 0xd);
+                        if (numBands < 8)
+                            return coeffs + 0x90;
+                        if (7 < numBands) {
+                            bandEven[0] = (bandOdd[0] * dirX + bandOdd[0xc] * dirY) * 0.96362411165943151;
+                            bandEven[1] = (bandOdd[0] * dirZ) * 0.51507875363771283 +
+                                          (bandOdd[1] * dirX + bandOdd[0xb] * dirY) * 0.89214257119977114;
+                            bandEven[2] = (bandOdd[1] * dirZ) * 0.69985421222376520 +
+                                          ((bandOdd[2] * dirX + bandOdd[10] * dirY) * 0.82065180664828974 -
+                                          (bandOdd[0] * dirX - bandOdd[0xc] * dirY) * 0.10101525445522107);
+                            bandEven[3] = (bandOdd[2] * dirZ) * 0.82065180664828974 +
+                                          ((bandOdd[9] * dirY + bandOdd[3] * dirX) * 0.74914917726439390 -
+                                          (bandOdd[1] * dirX - bandOdd[0xb] * dirY) * 0.17496355305594130);
+                            bandEven[4] = (bandOdd[3] * dirZ) * 0.90350790290525129 +
+                                          ((bandOdd[8] * dirY + bandOdd[4] * dirX) * 0.67763092717893847 -
+                                          (bandOdd[2] * dirX - bandOdd[10] * dirY) * 0.24743582965269675);
+                            bandEven[5] = (bandOdd[4] * dirZ) * 0.95831484749990992 +
+                                          ((bandOdd[7] * dirY + bandOdd[5] * dirX) * 0.60609152673132649 -
+                                          (bandOdd[3] * dirX - bandOdd[9] * dirY) * 0.31943828249996997);
+                            bandEven[6] = dirY * (bandOdd[6] * 0.75592894601845440) +
+                                          ((bandOdd[5] * dirZ) * 0.98974331861078702 -
+                                          (bandOdd[4] * dirX - bandOdd[8] * dirY) * 0.39123039821797578);
+                            bandEven[7] = bandOdd[6] * dirZ -
+                                          (bandOdd[5] * dirY + bandOdd[7] * dirX) * 0.65465367070797709;
+                            bandEven[8] = (bandOdd[7] * dirZ) * 0.98974331861078702 +
+                                          (dirX * (bandOdd[6] * 0.75592894601845440) -
+                                          (bandOdd[4] * dirY + bandOdd[8] * dirX) * 0.39123039821797578);
+                            bandEven[9] = (dirZ * bandOdd[8]) * 0.95831484749990992 +
+                                          ((bandOdd[7] * dirX - bandOdd[5] * dirY) * 0.60609152673132649 -
+                                          (bandOdd[3] * dirY + bandOdd[9] * dirX) * 0.31943828249996997);
+                            bandEven[10] = (bandOdd[9] * dirZ) * 0.90350790290525129 +
+                                           ((bandOdd[8] * dirX - bandOdd[4] * dirY) * 0.67763092717893847 -
+                                           (bandOdd[2] * dirY + bandOdd[10] * dirX) * 0.24743582965269675);
+                            factor = zh[7];
+                            index = 0;
+                            bandEven[0xb] =
+                                 (dirZ * bandOdd[10]) * 0.82065180664828974 +
+                                 ((bandOdd[9] * dirX - bandOdd[3] * dirY) * 0.74914917726439390 -
+                                 (bandOdd[1] * dirY + bandOdd[0xb] * dirX) * 0.17496355305594130);
+                            bandEven[0xc] =
+                                 (bandOdd[0xb] * dirZ) * 0.69985421222376520 +
+                                 ((bandOdd[10] * dirX - bandOdd[2] * dirY) * 0.82065180664828974 -
+                                 (bandOdd[0] * dirY + bandOdd[0xc] * dirX) * 0.10101525445522107);
+                            bandEven[0xd] =
+                                 (bandOdd[0xc] * dirZ) * 0.51507875363771283 +
+                                 (bandOdd[0xb] * dirX - bandOdd[1] * dirY) * 0.89214257119977114;
+                            bandEven[0xe] = (bandOdd[0xc] * dirX - bandOdd[0] * dirY) * 0.96362411165943151;
+                            out = coeffs + 0xc4;
                             do {
-                                fVar9 = R32(local_d4[iVar8] * fVar11);
-                                iVar8 = iVar8 + 1;
-                                *pfVar7 = fVar9 * fVar3;
-                                pfVar7[1] = fVar9 * fVar4;
-                                pfVar7[2] = fVar9 * fVar5;
-                                pfVar7[3] = fVar9 * fVar6;
-                                pfVar7 = pfVar7 + 4;
-                            } while (iVar8 < 0xf);
-                            return param_5 + 0x100;
+                                dirY = R32(bandEven[index] * factor);
+                                index = index + 1;
+                                *out = dirY * color0;
+                                out[1] = dirY * color1;
+                                out[2] = dirY * color2;
+                                out[3] = dirY * color3;
+                                out = out + 4;
+                            } while (index < 0xf);
+                            return coeffs + 0x100;
                         }
                     }
                 }
             }
         }
     }
-    return param_5 + 0x90;
+    return coeffs + 0x90;
 }
 }
 
@@ -2232,9 +2233,9 @@ void CalcAtmosphereZH(int count, const float* entries, int order, void* band)
     transfer[5] = kAtmosZH5;
     transfer[6] = kAtmosZH6;
     switch (order) {
-    case 3: SP_MultiplyZH(3, transfer, zh, band, kBasisTriples3); break;
-    case 4: SP_MultiplyZH(4, transfer, zh, band, kBasisTriples4); break;
-    case 5: SP_MultiplyZH(5, transfer, zh, band, kBasisTriples5); break;
+    case kShBands3: SP_MultiplyZH(3, transfer, zh, band, kBasisTriples3); break;
+    case kShBands4: SP_MultiplyZH(4, transfer, zh, band, kBasisTriples4); break;
+    case kShBands5: SP_MultiplyZH(5, transfer, zh, band, kBasisTriples5); break;
     }
 }
 

@@ -185,7 +185,7 @@ const char* __stdcall FUN_006a3980(int index)
 {
     if (index == 0)
         return "Displays or modifies properties";
-    return index == 1 ? "[<propName:string>]                Displays value of given app property" : 0;
+    return index == 1 ? "[<propName:string>]                Displays value of given app property\n[<propName:string> <value:bool>]   Sets given app property\n-list <name:string>\n   Operates on given property list rather than AppProperties\n-remove\n   Removes given app or list property\n" : 0;
 }
 
 // ---------------------------------------------------------------------------

@@ -25,8 +25,7 @@ const char* cFunctionalTestCheat::Description(int index) {
     if (index == 0)
         return "Used to debug OTDB parameters";
     else
-        return "\n-get_key_params <SPID key name>\n   dump otdb parameters associated with the given file/key\n"
-               "-get_id_params <SPID key name>\n   dump otdb parameters associated with the given server id.\n";
+        return "\n-get_key_params <SPID key name>\n   dump otdb parameters associated with the given file/key\n-get_id_params <SPID key name>\n   dump otdb parameters associated with the given server id, if that asset has been downloaded.\n-query <parameter GUID=Value>\n   list all assets that satisfy the equal constraint\n-test_asset <SPID key name> <parameter GUID=Value>\n   check to see if the given asset key satisfies the given equality constraint\n-touch <SPID key name>\n   touch asset's last access date time\n-reindex\n   force otdb re-index.\n";
 }
 
 // @ 0x0055BEE0

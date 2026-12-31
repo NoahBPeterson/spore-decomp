@@ -111,7 +111,7 @@ struct cSweepResult {
     cSPTransform    mTransform;       // +0x70 (0x38 bytes)
     Vector3         mMeshPoint;       // +0xa8
     u32          mVertCount;       // +0xb4
-    void*        mpVerts;          // +0xb8
+    Vector3*     mpVerts;          // +0xb8
     Vector3         mContact;         // +0xbc
     float        mExtraRadius;     // +0xc8
     Vector3         mExtraCC;         // +0xcc
@@ -142,29 +142,7 @@ static __forceinline float* TangentToSphere(float* out, const float* center, flo
     return &SP::TangentToSphere((Vector3*)out, *(const Vector3*)center, radius,
                                 *(const Vector3*)point, *(const Vector3*)direction)->x;
 }
-extern const float DAT_0167ae78, DAT_0167ae7c, DAT_0167ae80;
-#define PROC_SAMPLE(px, py, pz)                                                  \
-    {                                                                            \
-        float _x = (px), _y = (py), _z = (pz);                                   \
-        fVar20 = (fVar13 * _y + fVar16 * _x) + fVar19 * _z;                      \
-        fVar21 = (fVar15 * _y + fVar10 * _x) + fVar11 * _z;                      \
-        float _r = (fVar12 * _y + fVar17 * _x) + fVar9 * _z;                     \
-        fVar14 = (fVar20 * local_e0 + fVar21 * local_dc) + _r * local_d8;        \
-        fVar20 = fVar20 - fVar14 * local_e0;                                     \
-        fVar21 = fVar21 - local_dc * fVar14;                                     \
-        if (0.0f < -(((local_fc - local_cc) * (fVar21 - local_c8) -              \
-                       (fVar20 - local_cc) * (local_f8 - local_c8)) * side)) {\
-            local_fc = fVar20;                                                   \
-            local_f8 = fVar21;                                                   \
-            local_f4 = _r - local_d8 * fVar14;                                   \
-        }                                                                        \
-    }
-#define WTEST1(x, y)                                                             \
-    (0.0f < -(((y - fVar13) * (local_f0 - fVar19) -                              \
-               (local_ec - fVar13) * (x - fVar19)) * side))
-#define WTEST2(x, y)                                                             \
-    (0.0f < -(((y - fVar13) * (local_fc - fVar19) -                              \
-               (x - fVar19) * (local_f8 - fVar13)) * side))
+extern const Vector3 gZAxis;                     // 0x0167ae78
 // ---- items of slice s00af1a90 end
 
 // ---- items of slice s00af3e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -384,7 +362,7 @@ __declspec(align(16)) struct Hit {
     __forceinline void Copy(const Hit* src) { *(cSweepResult*)this = *(const cSweepResult*)src; }
 };
 typedef float (*CastFn)(void* ctx, const Vector3* origin, const Vector3* dir, float maxDist, Hit* hit);
-bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin, cSweepResult* hit);  // 0x00af1a90
+bool FUN_00af1a90(Vector3* pos, Vector3* end, Vector3* outPt, float side, float margin, cSweepResult* hit);  // 0x00af1a90
 bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin);       // 0x00af5b40
 bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir,
                         Vector3* tvec, float scale, float radius, u8 flag, const Block* blk);           // 0x00af17f0
@@ -398,7 +376,7 @@ int SweepSide(void* ctx, float margin, CastFn cast, const Vector3* start, const 
 static __forceinline bool Steer(const Vector3* pos, const Vector3* end, Vector3* outPt, float side, float margin,
                                 Hit* hit, int)
 {
-    return FUN_00af1a90((float*)pos, (float*)end, (float*)outPt, side, margin, (cSweepResult*)hit);
+    return FUN_00af1a90((Vector3*)pos, (Vector3*)end, outPt, side, margin, (cSweepResult*)hit);
 }
 static __forceinline char ProbeHit(Hit* hit, const Vector3* a, const Vector3* b, int push, char* moved, float margin)
 {
@@ -707,605 +685,265 @@ __declspec(noinline) cSweepResult& cSweepResult::operator=(const cSweepResult& s
 }
 
 // @ 0x00af1a90
-__declspec(noinline) bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin, cSweepResult* hit)
+static __forceinline void Store(Vector3& d, const Vector3& v)
 {
-    char  cVar2;
-    float *pfVar3, *pfVar8, *vert;   // vert: the sampled vertex being tested
-    cSPVector3* pfVar3v;
-    int   iVar1, iVar4, iVar5, iVar6, iVar7;
-    float fVar9, fVar10, fVar11, fVar12, fVar13, fVar14, fVar15, fVar16,
-          fVar17, fVar18, fVar19, fVar20, fVar21;
-    float local_108, local_104, local_100;
-    float local_fc, local_f8, local_f4, local_f0, local_ec, local_e8;
-    int   local_e4;
-    float local_e0, local_dc, local_d8, local_d4, local_d0, local_cc, local_c8;
-    int   local_c4;
-    float local_c0, local_bc, local_b4, local_b0, local_ac;
-    Vector3 local_a8, local_9c, local_6c;
-    float local_90[3], local_84[3], local_78[3];
-    // The two case-0 normalized_safe inputs are 3-float vectors.  They must be a real
-    // contiguous array: passing &local_108 of three separate scalar locals lets the
-    // compiler place the y/z stores in unrelated stack slots, so the callee reads
-    // garbage for y/z (and the result differs from the original for some inputs).
-    Vector3 local_v;
-    cSPVector3 local_va;
-
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
+}
+static __forceinline cSPVector3 Sub(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Add(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Mul(const Vector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float LengthSquared(const Vector3& v) { return (v.x * v.x + v.z * v.z) + v.y * v.y; }
+static __forceinline float Dot(const Vector3& a, const Vector3& b) { return (a.x * b.x + a.y * b.y) + a.z * b.z; }
+static __forceinline cSPVector3 Normalize(const Vector3& v)
+{
+    const float k = 1.0f / sqrtf(LengthSquared(v) + 1e-8f);
+    return Mul(v, k);
+}
+static __forceinline cSPVector3 Cross(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline bool IsNoResult(const Vector3& v)
+{
+    return v.x == gInvalidVec.x && v.y == gInvalidVec.y && v.z == gInvalidVec.z;
+}
+// m * v, the axes of m being its columns.
+static __forceinline cSPVector3 Rotate(const rw::math::fpu::Matrix33Template<float, 0>& m, const Vector3& v)
+{
+    return cSPVector3(m.yAxis.x * v.y + m.xAxis.x * v.x + m.zAxis.x * v.z,
+                      m.yAxis.y * v.y + m.xAxis.y * v.x + m.zAxis.y * v.z,
+                      m.yAxis.z * v.y + m.xAxis.z * v.x + m.zAxis.z * v.z);
+}
+// The transposed product.
+static __forceinline cSPVector3 InverseRotate(const rw::math::fpu::Matrix33Template<float, 0>& m, const Vector3& v)
+{
+    return cSPVector3(m.xAxis.z * v.z + m.xAxis.y * v.y + m.xAxis.x * v.x,
+                      m.yAxis.z * v.z + m.yAxis.y * v.y + m.yAxis.x * v.x,
+                      m.zAxis.z * v.z + m.zAxis.y * v.y + m.zAxis.x * v.x);
+}
+static __forceinline cSPVector3 ToLocal(const cSPTransform& t, const Vector3& p)
+{
+    cSPVector3 v;
+    v = Sub(p, t.mTranslation);
+    if (t.mScale != 1.0f)
+        v = Mul(v, 1.0f / t.mScale);
+    if (t.mFlags & cSPTransform::kHasRotation)
+        v = InverseRotate(t.mRotation, v);
+    return v;
+}
+// Removes the component of v along up and keeps it in best when it lies on the steering side of the line planar-best.
+static __forceinline void SteerSample(Vector3& best, const Vector3& corner,
+                                      const rw::math::fpu::Matrix33Template<float, 0>& m, const Vector3& up,
+                                      const Vector3& planar, float side)
+{
+    Vector3 v;
+    v = Rotate(m, corner);
+    v = Sub(v, Mul(up, Dot(v, up)));
+    if (0.0f < -(((best.x - planar.x) * (v.y - planar.y) - (v.x - planar.x) * (best.y - planar.y)) * side))
+        best = v;
+}
+static __forceinline bool IsBeyondEdge(const Vector3& vert, const Vector3& edge, const Vector3& center, float side)
+{
+    return 0.0f < -(((vert.y - center.y) * (edge.x - center.x) - (edge.y - center.y) * (vert.x - center.x)) * side);
+}
+__declspec(noinline) bool FUN_00af1a90(Vector3* pos, Vector3* end, Vector3* outPt, float side, float margin,
+                                       cSweepResult* hit)
+{
     switch (hit->mHitSlot) {
     case 0: {
-        local_v[0] = hit->mHitCenter.x - pos[0];
-        local_v[1] = hit->mHitCenter.y - pos[1];
-        local_v[2] = hit->mHitCenter.z - pos[2];
-        pfVar3 = &hit->mHitCenter.x;
-        pfVar3v = &hit->mHitCenter;
-        pfVar8 = (float*)SP::normalized_safe(&local_6c, &local_v);
-        local_fc = pfVar8[0];
-        local_f8 = pfVar8[1];
-        local_f4 = pfVar8[2];
-        pfVar8 = (float*)SP::normalized_safe(&local_a8, pfVar3v);
-        local_v[0] = (pfVar8[2] * local_f8 - pfVar8[1] * local_f4) * side;
-        local_v[1] = (pfVar8[0] * local_f4 - local_fc * pfVar8[2]) * side;
-        local_v[2] = (local_fc * pfVar8[1] - pfVar8[0] * local_f8) * side;
-        pfVar8 = TangentToSphere(local_84, pfVar3, hit->mRadius, pos, (const float*)&local_v);
-        outPt[0] = pfVar8[0];
-        outPt[1] = pfVar8[1];
-        outPt[2] = pfVar8[2];
-        if (((outPt[0] == gInvalidVec.x) && (outPt[1] == gInvalidVec.y)) &&
-            (outPt[2] == gInvalidVec.z)) {
-            fVar19 = hit->mRadius;
-            fVar13 = hit->mHitCenter.y;
-            fVar16 = hit->mHitCenter.z;
-            outPt[0] = pfVar3[0] - local_fc * fVar19;
-            outPt[1] = fVar13 - fVar19 * local_f8;
-            outPt[2] = fVar16 - fVar19 * local_f4;
-            cVar2 = *(const Vector3*)outPt == gInvalidVec;
-            if (cVar2 != 0)
-                return 0;
+        cSPVector3 toCenter = Sub(hit->mHitCenter, *pos);
+        Vector3 dirTmp;
+        Vector3 dir;
+        dir = *SP::normalized_safe(&dirTmp, &toCenter);
+        Vector3 upTmp;
+        cSPVector3 tangent = Mul(Cross(dir, *SP::normalized_safe(&upTmp, &hit->mHitCenter)), side);
+        Vector3 tangentTmp;
+        *outPt = *SP::TangentToSphere(&tangentTmp, hit->mHitCenter, hit->mRadius, *pos, tangent);
+        if (IsNoResult(*outPt)) {
+            Store(*outPt, Sub(hit->mHitCenter, Mul(dir, hit->mRadius)));
+            if (*outPt == gInvalidVec)
+                return false;
         }
-        fVar19 = pos[2];
-        fVar13 = pos[1];
-        fVar15 = outPt[2] - fVar19;
-        fVar11 = outPt[1] - fVar13;
-        fVar16 = outPt[0] - pos[0];
-        if ((fVar15 * fVar15 + fVar11 * fVar11) + fVar16 * fVar16 < 1.5258789e-05f) {
-            fVar16 = hit->mRadius;
-            outPt[0] = local_v[0] * fVar16 + pos[0];
-            outPt[1] = fVar16 * local_v[1] + fVar13;
-            outPt[2] = fVar16 * local_v[2] + fVar19;
-        }
+        if (LengthSquared(Sub(*outPt, *pos)) < 1.5258789e-05f)
+            Store(*outPt, Add(Mul(tangent, hit->mRadius), *pos));
         if (1.5258789e-05f < margin) {
-            fVar19 = outPt[0];
-            local_d4 = outPt[1];
-            local_c0 = outPt[2];
-            local_v[0] = fVar19 - pfVar3[0];
-            local_v[1] = local_d4 - hit->mHitCenter.y;
-            local_v[2] = local_c0 - hit->mHitCenter.z;
-            pfVar3 = (float*)SP::normalized_safe(&local_9c, &local_v);
-            fVar13 = pfVar3[1];
-            fVar16 = pfVar3[2];
-            outPt[0] = pfVar3[0] * margin + fVar19;
-            outPt[1] = local_d4 + fVar13 * margin;
-            outPt[2] = local_c0 + fVar16 * margin;
-            return 1;
+            cSPVector3 p(*outPt);
+            cSPVector3 fromCenter = Sub(p, hit->mHitCenter);
+            Vector3 nTmp;
+            Vector3 n;
+            n = *SP::normalized_safe(&nTmp, &fromCenter);
+            Store(*outPt, Add(Mul(n, margin), p));
+            return true;
         }
         break;
     }
     case 1: {
-        pfVar3 = &hit->mHitCenter.x;
-        pfVar3v = &hit->mHitCenter;
-        Vector3_Normalize(&local_va, pfVar3v);
-        local_e0 = local_va[0];
-        local_dc = local_va[1];
-        local_d8 = local_va[2];
-        local_c8 = pos[1] - hit->mHitCenter.y;
-        fVar19 = hit->mHitPos.x;
-        fVar16 = (local_d8 * (pos[2] - hit->mHitCenter.z) + local_dc * local_c8) +
-                 (pos[0] - pfVar3[0]) * local_e0;
-        local_cc = (pos[0] - pfVar3[0]) - local_e0 * fVar16;
-        fVar13 = hit->mHitPos.y;
-        local_c8 = local_c8 - local_dc * fVar16;
-        fVar16 = hit->mHitPos.z;
-        local_108 = (hit->mTransform.mRotation.xAxis.x * fVar19 + hit->mTransform.mRotation.zAxis.x * fVar16) + hit->mTransform.mRotation.yAxis.x * fVar13;
-        local_104 = (fVar16 * hit->mTransform.mRotation.zAxis.y + fVar13 * hit->mTransform.mRotation.yAxis.y) + hit->mTransform.mRotation.xAxis.y * fVar19;
-        local_100 = (hit->mTransform.mRotation.xAxis.z * fVar19 + fVar16 * hit->mTransform.mRotation.zAxis.z) + fVar13 * hit->mTransform.mRotation.yAxis.z;
-        fVar19 = (local_108 * local_e0 + local_104 * local_dc) + local_100 * local_d8;
-        local_108 = local_108 - fVar19 * local_e0;
-        local_104 = local_104 - local_dc * fVar19;
-        local_100 = local_100 - local_d8 * fVar19;
-        float m[24];
-        ((const cSPBoundingBox*)&hit->mBoxMax)->GetCorners((cSPVector3*)m);
-        local_fc = local_108;
-        local_f8 = local_104;
-        local_f4 = local_100;
-        fVar19 = hit->mTransform.mRotation.zAxis.x;
-        fVar13 = hit->mTransform.mRotation.yAxis.x;
-        fVar16 = hit->mTransform.mRotation.xAxis.x;
-        fVar11 = hit->mTransform.mRotation.zAxis.y;
-        fVar15 = hit->mTransform.mRotation.yAxis.y;
-        fVar10 = hit->mTransform.mRotation.xAxis.y;
-        fVar9 = hit->mTransform.mRotation.zAxis.z;
-        fVar12 = hit->mTransform.mRotation.yAxis.z;
-        fVar17 = hit->mTransform.mRotation.xAxis.z;
-        pfVar8 = m + 1;
-        iVar7 = 2;
-        do {
-            PROC_SAMPLE(pfVar8[-1], pfVar8[0], pfVar8[1]);
-            PROC_SAMPLE(pfVar8[2], pfVar8[3], pfVar8[4]);
-            PROC_SAMPLE(pfVar8[5], pfVar8[6], pfVar8[7]);
-            PROC_SAMPLE(pfVar8[8], pfVar8[9], pfVar8[10]);
-            pfVar8 += 12;
-            iVar7 = iVar7 - 1;
-        } while (iVar7 != 0);
-        local_fc = pfVar3[0] + local_fc;
-        local_f8 = hit->mHitCenter.y + local_f8;
-        local_f4 = hit->mHitCenter.z + local_f4;
-        outPt[0] = local_fc;
-        outPt[1] = local_f8;
-        outPt[2] = local_f4;
+        cSPVector3 up;
+        Vector3_Normalize(&up, &hit->mHitCenter);
+        cSPVector3 rel = Sub(*pos, hit->mHitCenter);
+        cSPVector3 planar = Sub(rel, Mul(up, Dot(rel, up)));
+        const rw::math::fpu::Matrix33Template<float, 0>& r = hit->mTransform.mRotation;
+        const Vector3& q = hit->mHitPos;
+        cSPVector3 h((r.xAxis.x * q.x + r.zAxis.x * q.z) + r.yAxis.x * q.y,
+                     (r.zAxis.y * q.z + r.yAxis.y * q.y) + r.xAxis.y * q.x,
+                     (r.xAxis.z * q.x + r.zAxis.z * q.z) + r.yAxis.z * q.y);
+        h = Sub(h, Mul(up, Dot(h, up)));
+        cSPVector3 corners[8];
+        ((const cSPBoundingBox*)&hit->mBoxMax)->GetCorners(corners);
+        cSPVector3 best(h);
+        rw::math::fpu::Matrix33Template<float, 0> m;
+        Store(m.xAxis, hit->mTransform.mRotation.xAxis);
+        Store(m.yAxis, hit->mTransform.mRotation.yAxis);
+        Store(m.zAxis, hit->mTransform.mRotation.zAxis);
+        for (int i = 0; i < 8; i++)
+            SteerSample(best, corners[i], m, up, planar, side);
+        cSPVector3 p = Add(hit->mHitCenter, best);
+        *outPt = p;
         if (1.5258789e-05f < margin) {
-            fVar9 = pos[0] - pfVar3[0];
-            fVar11 = pos[2] - hit->mHitCenter.z;
-            fVar16 = pos[1] - hit->mHitCenter.y;
-            fVar12 = local_fc - pfVar3[0];
-            fVar10 = local_f4 - hit->mHitCenter.z;
-            fVar15 = local_f8 - hit->mHitCenter.y;
-            fVar19 = 1.0f / sqrtf((fVar16 * fVar16 + (fVar11 * fVar11 + fVar9 * fVar9)) + 1e-08f);
-            fVar13 = 1.0f / sqrtf((fVar15 * fVar15 + (fVar10 * fVar10 + fVar12 * fVar12)) + 1e-08f);
-            fVar9 = fVar13 * fVar12 + fVar19 * fVar9;
-            fVar11 = fVar10 * fVar13 + fVar11 * fVar19;
-            fVar13 = fVar15 * fVar13 + fVar16 * fVar19;
-            fVar19 = 1.0f / sqrtf((fVar13 * fVar13 + (fVar11 * fVar11 + fVar9 * fVar9)) + 1e-08f);
-            outPt[1] = (fVar13 * fVar19) * margin + local_f8;
-            outPt[2] = (fVar11 * fVar19) * margin + local_f4;
-            outPt[0] = (fVar19 * fVar9) * margin + local_fc;
-            return 1;
+            cSPVector3 a = Sub(*pos, hit->mHitCenter);
+            cSPVector3 b = Sub(p, hit->mHitCenter);
+            Store(*outPt, Add(Mul(Normalize(Add(Normalize(a), Normalize(b))), margin), p));
+            return true;
         }
         break;
     }
     case 2: {
-        float* base = (float*)hit->mpVerts;
-        int    cnt  = hit->mVertCount;
-        fVar19 = hit->mContact.x;
-        local_f0 = hit->mHitPos.x;
-        fVar13 = hit->mContact.y;
-        fVar16 = hit->mContact.z;
-        local_ec = hit->mHitPos.y;
-        local_e8 = hit->mHitPos.z;
-        local_e4 = -1;
-        if (((fVar19 == local_f0) && (fVar13 == local_ec)) && (fVar16 == local_e8)) {
-            iVar5 = cnt;
-            fVar11 = 3.402823466e+38f;
-            iVar7 = 0;
-            if (3 < iVar5) {
-                vert = base + 3;
-                iVar4 = (iVar5 - 4U >> 2) + 1;
-                iVar7 = iVar4 * 4;
-                do {
-                    fVar15 = ((vert[-3] - fVar19) * (vert[-3] - fVar19) +
-                              (vert[-1] - fVar16) * (vert[-1] - fVar16)) +
-                             (vert[-2] - fVar13) * (vert[-2] - fVar13);
-                    if (fVar15 < fVar11) {
-                        local_ec = vert[-2];
-                        local_f0 = vert[-3];
-                        local_e8 = vert[-1];
-                        fVar11 = fVar15;
-                    }
-                    fVar15 = ((vert[0] - fVar19) * (vert[0] - fVar19) +
-                              (vert[2] - fVar16) * (vert[2] - fVar16)) +
-                             (vert[1] - fVar13) * (vert[1] - fVar13);
-                    if (fVar15 < fVar11) {
-                        local_ec = vert[1];
-                        local_f0 = vert[0];
-                        local_e8 = vert[2];
-                        fVar11 = fVar15;
-                    }
-                    fVar15 = ((vert[3] - fVar19) * (vert[3] - fVar19) +
-                              (vert[5] - fVar16) * (vert[5] - fVar16)) +
-                             (vert[4] - fVar13) * (vert[4] - fVar13);
-                    if (fVar15 < fVar11) {
-                        local_ec = vert[4];
-                        local_f0 = vert[3];
-                        local_e8 = vert[5];
-                        fVar11 = fVar15;
-                    }
-                    fVar15 = ((vert[6] - fVar19) * (vert[6] - fVar19) +
-                              (vert[8] - fVar16) * (vert[8] - fVar16)) +
-                             (vert[7] - fVar13) * (vert[7] - fVar13);
-                    if (fVar15 < fVar11) {
-                        local_ec = vert[7];
-                        local_f0 = vert[6];
-                        local_e8 = vert[8];
-                        fVar11 = fVar15;
-                    }
-                    vert += 12;
-                    iVar4 = iVar4 - 1;
-                } while (iVar4 != 0);
-            }
-            if (iVar7 < iVar5) {
-                iVar5 = iVar5 - iVar7;
-                vert = base + iVar7 * 3;
-                do {
-                    fVar15 = ((vert[0] - fVar19) * (vert[0] - fVar19) +
-                              (vert[2] - fVar16) * (vert[2] - fVar16)) +
-                             (vert[1] - fVar13) * (vert[1] - fVar13);
-                    if (fVar15 < fVar11) {
-                        local_ec = vert[1];
-                        local_f0 = vert[0];
-                        local_e8 = vert[2];
-                        fVar11 = fVar15;
-                    }
-                    vert += 3;
-                    iVar5 = iVar5 - 1;
-                } while (iVar5 != 0);
+        Vector3 center = hit->mContact;
+        Vector3 closest = hit->mHitPos;
+        int idx = -1;
+        if (center.x == closest.x && center.y == closest.y && center.z == closest.z) {
+            float bestDist = 3.402823466e+38f;
+            for (int i = 0; i < (int)hit->mVertCount; i++) {
+                float dist = LengthSquared(Sub(hit->mpVerts[i], center));
+                if (dist < bestDist) {
+                    closest = hit->mpVerts[i];
+                    bestDist = dist;
+                }
             }
         }
-        iVar7 = 0;
-        fVar16 = local_f0;
-        if (3 < cnt) {
-            vert = base + 3;
-            iVar5 = 2;
-            pfVar8 = base + 7;
-            do {
-                if (WTEST1(vert[-3], vert[-2])) {
-                    fVar16 = vert[-3];
-                    local_ec = vert[-2];
-                    local_e8 = vert[-1];
-                    local_f0 = fVar16;
-                    local_e4 = iVar7;
-                }
-                if (WTEST1(vert[0], vert[1])) {
-                    fVar16 = vert[0];
-                    local_ec = vert[1];
-                    local_e8 = vert[2];
-                    local_e4 = iVar5 - 1;
-                    local_f0 = fVar16;
-                }
-                if (WTEST1(vert[3], vert[4])) {
-                    fVar16 = vert[3];
-                    local_ec = vert[4];
-                    local_e8 = vert[5];
-                    local_f0 = fVar16;
-                    local_e4 = iVar5;
-                }
-                if (WTEST1(vert[6], vert[7])) {
-                    fVar16 = vert[6];
-                    local_ec = vert[7];
-                    local_e8 = vert[8];
-                    local_e4 = iVar5 + 1;
-                    local_f0 = fVar16;
-                }
-                (void)pfVar8;
-                iVar7 = iVar7 + 4;
-                vert += 12;
-                pfVar8 += 12;
-                iVar5 = iVar5 + 4;
-            } while (iVar7 < cnt - 3);
-        }
-        iVar5 = cnt;
-        if (iVar7 < iVar5) {
-            vert = base + iVar7 * 3;
-            do {
-                if (WTEST1(vert[0], vert[1])) {
-                    fVar16 = vert[0];
-                    local_ec = vert[1];
-                    local_e8 = vert[2];
-                    local_e4 = iVar7;
-                    local_f0 = fVar16;
-                }
-                iVar7 = iVar7 + 1;
-                vert += 3;
-            } while (iVar7 < iVar5);
-        }
-        if (local_e4 == -1) {
-            local_fc = hit->mMeshPoint.x;
-            local_f8 = hit->mMeshPoint.y;
-            iVar7 = 0;
-            if (3 < iVar5) {
-                vert = base + 3;
-                iVar5 = 2;
-                pfVar8 = base + 7;
-                do {
-                    if (WTEST2(vert[-3], vert[-2])) {
-                        local_fc = vert[-3];
-                        local_f8 = vert[-2];
-                        local_f4 = vert[-1];
-                        local_e4 = iVar7;
-                    }
-                    if (WTEST2(vert[0], vert[1])) {
-                        local_fc = vert[0];
-                        local_f8 = vert[1];
-                        local_f4 = vert[2];
-                        local_e4 = iVar5 - 1;
-                    }
-                    if (WTEST2(vert[3], vert[4])) {
-                        local_fc = vert[3];
-                        local_f8 = vert[4];
-                        local_f4 = vert[5];
-                        local_e4 = iVar5;
-                    }
-                    if (WTEST2(vert[6], vert[7])) {
-                        local_fc = vert[6];
-                        local_f8 = vert[7];
-                        local_f4 = vert[8];
-                        local_e4 = iVar5 + 1;
-                    }
-                    (void)pfVar8;
-                    iVar7 = iVar7 + 4;
-                    vert += 12;
-                    pfVar8 += 12;
-                    iVar5 = iVar5 + 4;
-                } while (iVar7 < cnt - 3);
+        for (int i = 0; i < (int)hit->mVertCount; i++) {
+            if (IsBeyondEdge(hit->mpVerts[i], closest, center, side)) {
+                closest = hit->mpVerts[i];
+                idx = i;
             }
-            if (iVar7 < cnt) {
-                vert = base + iVar7 * 3;
-                do {
-                    if (WTEST2(vert[0], vert[1])) {
-                        local_fc = vert[0];
-                        local_f8 = vert[1];
-                        local_f4 = vert[2];
-                        local_e4 = iVar7;
-                    }
-                    iVar7 = iVar7 + 1;
-                    vert += 3;
-                } while (iVar7 < cnt);
+        }
+        if (idx == -1) {
+            Vector3 mid;
+            mid.x = hit->mMeshPoint.x;
+            mid.y = hit->mMeshPoint.y;
+            for (int i = 0; i < (int)hit->mVertCount; i++) {
+                if (IsBeyondEdge(hit->mpVerts[i], mid, center, side)) {
+                    mid = hit->mpVerts[i];
+                    idx = i;
+                }
             }
-            if (local_e4 == -1)
-                return 0;
+            if (idx == -1)
+                return false;
         }
-        outPt[0] = fVar16;
-        outPt[1] = local_ec;
-        outPt[2] = local_e8;
-        iVar4 = (local_e4 - 1 + cnt) % cnt;
-        local_d0 = 0.0f;
-        float* pcur = base + local_e4 * 3;
-        vert = base + iVar4 * 3;
-        fVar19 = pcur[0] - vert[0];
-        fVar16 = pcur[2] - vert[2];
-        fVar13 = pcur[1] - vert[1];
-        fVar19 = (fVar19 * fVar19 + fVar16 * fVar16) + fVar13 * fVar13;
-        for (; (fVar19 < 1.5258789e-05f && ((int)local_d0 < cnt));
-             local_d0 = (float)((int)local_d0 + 1)) {
-            iVar4 = (iVar4 - 1 + cnt) % cnt;
-            vert = base + iVar4 * 3;
-            fVar19 = pcur[0] - vert[0];
-            fVar16 = pcur[2] - vert[2];
-            fVar13 = pcur[1] - vert[1];
-            fVar19 = (fVar19 * fVar19 + fVar16 * fVar16) + fVar13 * fVar13;
+        *outPt = closest;
+        int i0 = (idx - 1 + (int)hit->mVertCount) % (int)hit->mVertCount;
+        Vector3* cur = &hit->mpVerts[idx];
+        for (int n = 0; LengthSquared(Sub(*cur, hit->mpVerts[i0])) < 1.5258789e-05f; n++) {
+            const int count = hit->mVertCount;
+            if (n >= count)
+                break;
+            i0 = (i0 - 1 + count) % count;
         }
-        iVar6 = (local_e4 + 1) % cnt;
-        local_d0 = 0.0f;
-        vert = base + iVar6 * 3;
-        fVar19 = pcur[0] - vert[0];
-        fVar16 = pcur[2] - vert[2];
-        fVar13 = pcur[1] - vert[1];
-        fVar19 = (fVar19 * fVar19 + fVar16 * fVar16) + fVar13 * fVar13;
-        for (; (fVar19 < 1.5258789e-05f && ((int)local_d0 < cnt));
-             local_d0 = (float)((int)local_d0 + 1)) {
-            iVar6 = (iVar6 + 1) % cnt;
-            vert = base + iVar6 * 3;
-            fVar19 = pcur[0] - vert[0];
-            fVar16 = pcur[2] - vert[2];
-            fVar13 = pcur[1] - vert[1];
-            fVar19 = (fVar19 * fVar19 + fVar16 * fVar16) + fVar13 * fVar13;
+        int i1 = (idx + 1) % (int)hit->mVertCount;
+        for (int n = 0; LengthSquared(Sub(*cur, hit->mpVerts[i1])) < 1.5258789e-05f; n++) {
+            const int count = hit->mVertCount;
+            if (n >= count)
+                break;
+            i1 = (i1 + 1) % count;
         }
-        fVar19 = pcur[0];
-        fVar13 = pcur[1];
-        fVar16 = pcur[2];
-        local_bc = hit->mRadius;
-        vert = pcur;
-        float* pa = base + iVar4 * 3;
-        fVar11 = pa[0];
-        local_d4 = pa[1];
-        local_b0 = pa[2];
-        float* pb = base + iVar6 * 3;
-        local_c0 = pb[1];
-        local_ac = pb[0];
-        local_d0 = pb[2];
-        local_b4 = local_ac - fVar19;
-        fVar15 = local_bc + margin;
-        if ((local_b4 * (fVar11 - fVar19) + (local_d0 - fVar16) * (local_b0 - fVar16)) +
-                (local_c0 - fVar13) * (local_d4 - fVar13) <= 0.0f) {
-            fVar13 = pcur[1] - local_d4;
-            local_b0 = pcur[2] - local_b0;
-            fVar10 = fVar13 * DAT_0167ae80 - local_b0 * DAT_0167ae7c;
-            fVar13 = (fVar19 - fVar11) * DAT_0167ae7c - fVar13 * DAT_0167ae78;
-            fVar9 = local_b0 * DAT_0167ae78 - (fVar19 - fVar11) * DAT_0167ae80;
-            fVar13 = 1.0f / sqrtf((fVar9 * fVar9 + (fVar13 * fVar13 + fVar10 * fVar10)) + 1e-08f);
-            local_d0 = local_d0 - pcur[2];
-            fVar16 = local_c0 - pcur[1];
-            fVar17 = fVar16 * DAT_0167ae80 - local_d0 * DAT_0167ae7c;
-            fVar16 = local_b4 * DAT_0167ae7c - fVar16 * DAT_0167ae78;
-            fVar12 = local_d0 * DAT_0167ae78 - local_b4 * DAT_0167ae80;
-            fVar16 = 1.0f / sqrtf((fVar12 * fVar12 + (fVar16 * fVar16 + fVar17 * fVar17)) + 1e-08f);
-            fVar18 = fVar15 * (fVar13 * fVar10);
-            fVar10 = (fVar16 * fVar17) * fVar15;
-            fVar17 = (fVar9 * fVar13) * fVar15;
-            fVar15 = (fVar12 * fVar16) * fVar15;
-            fVar20 = fVar10 + fVar19;
-            fVar12 = fVar15 + pcur[1];
-            fVar9 = fVar17 + pcur[1];
-            fVar15 = (fVar15 + local_c0) - fVar12;
-            fVar13 = (fVar10 + local_ac) - fVar20;
-            fVar11 = fVar18 + fVar11;
-            fVar10 = (fVar18 + fVar19) - fVar11;
-            local_d4 = fVar17 + local_d4;
-            fVar21 = fVar9 - local_d4;
-            fVar16 = fVar10 * fVar15 - fVar21 * fVar13;
-            fVar12 = local_d4 - fVar12;
-            fVar20 = fVar11 - fVar20;
-            fVar13 = fVar12 * fVar13 - fVar20 * fVar15;
-            if (fVar16 <= 1.5258789e-05f) {
-                if ((fVar13 == 0.0f) && (fVar12 * fVar10 - fVar20 * fVar21 == 0.0f))
-                    return 0;
-                outPt[0] = (fVar18 + fVar19) + fVar18;
-                outPt[1] = fVar9 + fVar17;
-                outPt[2] = 0.0f;
-            } else {
-                fVar13 = (1.0f / fVar16) * fVar13;
-                outPt[0] = fVar13 * fVar10 + fVar11;
-                outPt[1] = fVar13 * fVar21 + local_d4;
-                outPt[2] = 0.0f;
+        const Vector3& c = *cur;
+        const Vector3& prev = hit->mpVerts[i0];
+        const Vector3& next = hit->mpVerts[i1];
+        const float radius = hit->mRadius;
+        const float offset = radius + margin;
+        if (Dot(Sub(next, c), Sub(prev, c)) > 0.0f) {
+            cSPVector3 local = ToLocal(hit->mTransform, *pos);
+            cSPVector3 nhat = Normalize(Sub(*cur, local));
+            cSPVector3 dir = Mul(Cross(nhat, gZAxis), side);
+            Vector3 tmp;
+            *outPt = *SP::TangentToSphere(&tmp, *cur, radius, local, dir);
+            if (IsNoResult(*outPt)) {
+                Store(*outPt, Sub(*cur, Mul(nhat, hit->mRadius * margin)));
+                if (IsNoResult(*outPt))
+                    return false;
+            }
+            if (LengthSquared(Sub(*outPt, local)) < 1.5258789e-05f)
+                Store(*outPt, Add(Mul(dir, hit->mRadius), local));
+            if (1.5258789e-05f < margin)
+                Store(*outPt, Add(Mul(Normalize(Sub(*outPt, *cur)), margin), *outPt));
+            cSPVector3 localEnd = ToLocal(hit->mTransform, *end);
+            localEnd.z = 0.0f;
+            cSPVector3 nhatEnd = Normalize(Sub(*cur, localEnd));
+            cSPVector3 dirEnd = Mul(Cross(nhatEnd, gZAxis), -side);
+            Vector3 tmpEnd;
+            Vector3 t;
+            t = *SP::TangentToSphere(&tmpEnd, *cur, hit->mRadius, localEnd, dirEnd);
+            if (!IsNoResult(t)) {
+                const float half = sqrtf(LengthSquared(Sub(*outPt, t))) * 0.5f;
+                Store(*outPt, Add(Mul(Normalize(Sub(*outPt, local)), half), *outPt));
             }
         } else {
-            local_d8 = pos[2] - hit->mTransform.mTranslation.z;
-            fVar19 = pos[0] - hit->mTransform.mTranslation.x;
-            fVar13 = pos[1] - hit->mTransform.mTranslation.y;
-            if (hit->mTransform.mScale != 1.0f) {
-                fVar16 = 1.0f / hit->mTransform.mScale;
-                fVar19 = fVar16 * fVar19;
-                fVar13 = fVar13 * fVar16;
-                local_d8 = local_d8 * fVar16;
-            }
-            local_e0 = fVar19;
-            local_dc = fVar13;
-            if ((hit->mTransform.mFlags & cSPTransform::kHasRotation) != 0) {
-                local_e0 = (hit->mTransform.mRotation.xAxis.z * local_d8 + hit->mTransform.mRotation.xAxis.y * fVar13) + fVar19 * hit->mTransform.mRotation.xAxis.x;
-                local_dc = (hit->mTransform.mRotation.yAxis.z * local_d8 + hit->mTransform.mRotation.yAxis.y * fVar13) + hit->mTransform.mRotation.yAxis.x * fVar19;
-                local_d8 = (hit->mTransform.mRotation.zAxis.z * local_d8 + hit->mTransform.mRotation.zAxis.y * fVar13) + hit->mTransform.mRotation.zAxis.x * fVar19;
-            }
-            fVar19 = pcur[0] - local_e0;
-            local_104 = pcur[1] - local_dc;
-            local_100 = pcur[2] - local_d8;
-            local_108 = 1.0f / sqrtf((fVar19 * fVar19 +
-                                      (local_104 * local_104 + local_100 * local_100)) + 1e-08f);
-            local_100 = local_100 * local_108;
-            local_104 = local_104 * local_108;
-            local_108 = local_108 * fVar19;
-            local_f0 = (local_104 * DAT_0167ae80 - local_100 * DAT_0167ae7c) * side;
-            local_ec = (local_100 * DAT_0167ae78 - local_108 * DAT_0167ae80) * side;
-            local_e8 = (local_108 * DAT_0167ae7c - local_104 * DAT_0167ae78) * side;
-            pfVar8 = TangentToSphere(local_90, pcur, local_bc, &local_e0, &local_f0);
-            outPt[0] = pfVar8[0];
-            outPt[1] = pfVar8[1];
-            outPt[2] = pfVar8[2];
-            if (((outPt[0] == gInvalidVec.x) && (outPt[1] == gInvalidVec.y)) &&
-                (outPt[2] == gInvalidVec.z)) {
-                fVar19 = hit->mRadius * margin;
-                fVar13 = pcur[0] - local_108 * fVar19;
-                fVar16 = pcur[1] - local_104 * fVar19;
-                fVar19 = pcur[2] - local_100 * fVar19;
-                outPt[0] = fVar13;
-                outPt[1] = fVar16;
-                outPt[2] = fVar19;
-                if (((fVar13 == gInvalidVec.x) && (fVar16 == gInvalidVec.y)) &&
-                    (fVar19 == gInvalidVec.z))
-                    return 0;
-            }
-            if (((outPt[0] - local_e0) * (outPt[0] - local_e0) +
-                 (outPt[2] - local_d8) * (outPt[2] - local_d8)) +
-                    (outPt[1] - local_dc) * (outPt[1] - local_dc) < 1.5258789e-05f) {
-                fVar19 = hit->mRadius;
-                outPt[0] = local_f0 * fVar19 + local_e0;
-                outPt[1] = local_ec * fVar19 + local_dc;
-                outPt[2] = local_e8 * fVar19 + local_d8;
-            }
-            if (1.5258789e-05f < margin) {
-                fVar11 = outPt[2] - pcur[2];
-                fVar13 = outPt[0] - pcur[0];
-                fVar16 = outPt[1] - pcur[1];
-                fVar19 = 1.0f / sqrtf((fVar16 * fVar16 + (fVar11 * fVar11 + fVar13 * fVar13)) + 1e-08f);
-                outPt[0] = (fVar19 * fVar13) * margin + outPt[0];
-                outPt[1] = (fVar19 * fVar16) * margin + outPt[1];
-                outPt[2] = (fVar19 * fVar11) * margin + outPt[2];
-            }
-            fVar13 = end[2] - hit->mTransform.mTranslation.z;
-            fVar19 = end[0] - hit->mTransform.mTranslation.x;
-            local_c8 = end[1] - hit->mTransform.mTranslation.y;
-            if (hit->mTransform.mScale != 1.0f) {
-                fVar16 = 1.0f / hit->mTransform.mScale;
-                fVar19 = fVar16 * fVar19;
-                local_c8 = fVar16 * local_c8;
-                fVar13 = fVar16 * fVar13;
-            }
-            local_cc = fVar19;
-            if ((hit->mTransform.mFlags & cSPTransform::kHasRotation) != 0) {
-                local_cc = (hit->mTransform.mRotation.xAxis.z * fVar13 + hit->mTransform.mRotation.xAxis.y * local_c8) + fVar19 * hit->mTransform.mRotation.xAxis.x;
-                local_c8 = (hit->mTransform.mRotation.yAxis.z * fVar13 + hit->mTransform.mRotation.yAxis.y * local_c8) + fVar19 * hit->mTransform.mRotation.yAxis.x;
-            }
-            local_108 = pcur[0] - local_cc;
-            local_104 = pcur[1] - local_c8;
-            local_100 = pcur[2];
-            side = -side;
-            local_c4 = 0;
-            fVar19 = 1.0f / sqrtf((local_108 * local_108 +
-                                   (local_104 * local_104 + local_100 * local_100)) + 1e-08f);
-            local_f0 = side * ((local_104 * fVar19) * DAT_0167ae80 -
-                                  (local_100 * fVar19) * DAT_0167ae7c);
-            local_ec = ((local_100 * fVar19) * DAT_0167ae78 -
-                        DAT_0167ae80 * (fVar19 * local_108)) * side;
-            local_e8 = (DAT_0167ae7c * (fVar19 * local_108) -
-                        (local_104 * fVar19) * DAT_0167ae78) * side;
-            pfVar3 = TangentToSphere(local_78, pcur, hit->mRadius, &local_cc, &local_f0);
-            if (((pfVar3[0] != gInvalidVec.x) || (pfVar3[1] != gInvalidVec.y)) ||
-                (pfVar3[2] != gInvalidVec.z)) {
-                fVar19 = outPt[0];
-                fVar10 = fVar19 - pfVar3[0];
-                fVar13 = outPt[1];
-                fVar11 = fVar13 - pfVar3[1];
-                fVar16 = outPt[2];
-                fVar15 = fVar16 - pfVar3[2];
-                local_e0 = fVar19 - local_e0;
-                local_d8 = fVar16 - local_d8;
-                local_dc = fVar13 - local_dc;
-                fVar11 = sqrtf(fVar10 * fVar10 + (fVar11 * fVar11 + fVar15 * fVar15)) * 0.5f;
-                fVar15 = 1.0f / sqrtf((local_dc * local_dc +
-                                       (local_d8 * local_d8 + local_e0 * local_e0)) + 1e-08f);
-                outPt[0] = fVar19 + fVar11 * (fVar15 * local_e0);
-                outPt[1] = (local_dc * fVar15) * fVar11 + fVar13;
-                outPt[2] = (local_d8 * fVar15) * fVar11 + fVar16;
+            cSPVector3 n1 = Normalize(Cross(Sub(c, prev), gZAxis));
+            cSPVector3 n2 = Normalize(Cross(Sub(next, c), gZAxis));
+            cSPVector3 p1 = Add(c, Mul(n1, offset));
+            cSPVector3 q1 = Add(prev, Mul(n1, offset));
+            cSPVector3 p2 = Add(c, Mul(n2, offset));
+            cSPVector3 q2 = Add(next, Mul(n2, offset));
+            const float d1x = p1.x - q1.x;
+            const float d1y = p1.y - q1.y;
+            const float d2x = q2.x - p2.x;
+            const float d2y = q2.y - p2.y;
+            const float denom = d1x * d2y - d1y * d2x;
+            // The gap between the two offset lines: rx is its y component, ry its x component.
+            const float rx = q1.y - p2.y;
+            const float ry = q1.x - p2.x;
+            const float num = rx * d2x - ry * d2y;
+            if (denom > 1.5258789e-05f) {
+                const float u = (1.0f / denom) * num;
+                outPt->x = u * d1x + q1.x;
+                outPt->y = u * d1y + q1.y;
+                outPt->z = 0.0f;
+            } else {
+                if (num == 0.0f && rx * d1x - ry * d1y == 0.0f)
+                    return false;
+                outPt->x = p1.x + n1.x * offset;
+                outPt->y = p1.y + n1.y * offset;
+                outPt->z = 0.0f;
             }
         }
-        if ((hit->mTransform.mFlags & cSPTransform::kHasRotation) != 0) {
-            fVar19 = outPt[2];
-            fVar13 = outPt[1];
-            fVar16 = outPt[0];
-            fVar11 = hit->mTransform.mRotation.yAxis.y;
-            fVar15 = hit->mTransform.mRotation.zAxis.y;
-            fVar10 = hit->mTransform.mRotation.xAxis.y;
-            fVar9 = hit->mTransform.mRotation.zAxis.z;
-            fVar12 = hit->mTransform.mRotation.yAxis.z;
-            fVar17 = hit->mTransform.mRotation.xAxis.z;
-            outPt[0] = (hit->mTransform.mRotation.zAxis.x * fVar19 + hit->mTransform.mRotation.yAxis.x * fVar13) + fVar16 * hit->mTransform.mRotation.xAxis.x;
-            outPt[1] = (fVar15 * fVar19 + fVar11 * fVar13) + fVar10 * fVar16;
-            outPt[2] = (fVar9 * fVar19 + fVar12 * fVar13) + fVar17 * fVar16;
-        }
-        fVar19 = hit->mTransform.mScale;
-        fVar13 = outPt[1];
-        fVar16 = outPt[2];
-        outPt[0] = fVar19 * outPt[0];
-        outPt[1] = fVar19 * fVar13;
-        outPt[2] = fVar19 * fVar16;
-        fVar11 = hit->mTransform.mTranslation.y;
-        fVar15 = hit->mTransform.mTranslation.z;
-        outPt[0] = hit->mTransform.mTranslation.x + outPt[0];
-        outPt[1] = fVar11 + fVar19 * fVar13;
-        outPt[2] = fVar15 + fVar19 * fVar16;
-        return 1;
+        if (hit->mTransform.mFlags & cSPTransform::kHasRotation)
+            *outPt = Rotate(hit->mTransform.mRotation, *outPt);
+        Store(*outPt, Mul(*outPt, hit->mTransform.mScale));
+        Store(*outPt, Add(hit->mTransform.mTranslation, *outPt));
+        return true;
     }
     case 3: {
-        if (side <= 0.0f) {
-            fVar19 = hit->mExtraD8.x;
-            fVar13 = hit->mExtraD8.y;
-            fVar16 = hit->mExtraD8.z;
+        Vector3 to;
+        if (side > 0.0f) {
+            to.x = hit->mExtraCC.x;
+            to.y = hit->mExtraCC.y;
+            to.z = hit->mExtraCC.z;
         } else {
-            fVar19 = hit->mExtraCC.x;
-            fVar13 = hit->mExtraCC.y;
-            fVar16 = hit->mExtraCC.z;
+            to.x = hit->mExtraD8.x;
+            to.y = hit->mExtraD8.y;
+            to.z = hit->mExtraD8.z;
         }
-        fVar19 = fVar19 - hit->mHitPos.x;
-        fVar16 = fVar16 - hit->mHitPos.z;
-        fVar13 = fVar13 - hit->mHitPos.y;
-        fVar11 = sqrtf(fVar13 * fVar13 + (fVar16 * fVar16 + fVar19 * fVar19));
-        fVar10 = 1.0f / (fVar11 + 1.5258789e-05f);
-        margin = (hit->mRadius + fVar11) + margin;
-        fVar11 = hit->mHitPos.x;
-        fVar15 = hit->mHitPos.z;
-        outPt[1] = hit->mHitPos.y + (fVar13 * fVar10) * margin;
-        outPt[2] = fVar15 + (fVar16 * fVar10) * margin;
-        outPt[0] = (fVar10 * fVar19) * margin + fVar11;
+        to = Sub(to, hit->mHitPos);
+        const float len = sqrtf(LengthSquared(to));
+        to = Mul(to, 1.0f / (len + 1.5258789e-05f));
+        margin = (hit->mRadius + len) + margin;
+        Store(*outPt, Add(hit->mHitPos, Mul(to, margin)));
         break;
     }
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00af3e00

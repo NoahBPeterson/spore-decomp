@@ -423,7 +423,7 @@ bool GonzagoHintConditions(unsigned int condition)
         }
         if (condition == 0x9c9ee7b8)
         {
-            cAvatar* avatar = SP_NounManager()->GetAvatar();
+            cAvatar* avatar = ((cGameNounManager*)SP::NounManager())->GetAvatar();
             const float* limit = DAT_0169e35c;
             if (GetTerrainHeight() >= *limit && avatar->IsAdult() && !avatar->mbDead)
                 return true;
@@ -927,7 +927,7 @@ bool GonzagoHintConditions(unsigned int condition)
         return cSPLivingUniverse_GetPlayerEmpire()->GetEmpireMoney() > 0;
     if (condition == 0xa44acc08)
     {
-        PtrVector<cSPMission>* missions = (PtrVector<cSPMission>*)SP_GetMissionManager()->GetMissionList();
+        PtrVector<cSPMission>* missions = (PtrVector<cSPMission>*)((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList();
         int n = missions->size();
         for (int i = 0; i < n; i++)
         {

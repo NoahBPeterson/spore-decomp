@@ -49,7 +49,7 @@ public:
 
     void FUN_010363a0();                                         // 0x010363a0
     void FUN_010364b0();                                         // 0x010364b0
-    void FUN_01036590(void* arg);                                // 0x01036590
+    void PlanetGfxActivate(void* arg);                                // 0x01036590
     void FUN_010367e0(char v);                                   // 0x010367e0
 };
 

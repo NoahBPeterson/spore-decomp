@@ -8,3 +8,4 @@
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_UpdateFruitTarget@@YA?AUVector3@@PAVcGameObject@@PAUFruitState@@PAM@Z  00d759a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_TryStartFruitRun@@YADPAVcGameObject@@PAX111PAUFruitState@@PAVcFruitRequest@@@Z  00d75b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_PickNearbyFruitTree@@YAPAVcGameObject@@PAV1@PAUFruitState@@@Z  00d75c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?TRIBE_GATHER_Tick@SP@@YA_NPAVCCM@1@HHIIPAUTribeGatherState@@HM@Z  00d76000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -45,10 +45,10 @@ extern "C" char g_1495c6c[];
 #include "SP/cVehicle.h"
 #include "SP/cSPMission.h"
 #include "eastl/string.h"
+#include "sse_helpers.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cSPGameDataUFO.h"
 using SP::cSPGameDataUFO;
-#include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Messaging/Server.h"
 #include "eastl/map.h"
@@ -84,7 +84,7 @@ struct BasicString8;
 struct InstanceTypeGroupKey;
 InstanceTypeGroupKey* GetValidatedSpeciesKey(InstanceTypeGroupKey* out, unsigned int instance, bool flora);  // 0x004da3d0
 BasicString8* StrSprintf(BasicString8* self, const char* fmt, ...);  // 0x00472fe0
-using rw::math::vpu::Quaternion;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -341,7 +341,7 @@ struct Vec14 {
 // ---- items of slice s01024fd0 end
 
 // ---- items of slice s01025840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int __cdecl _stricmp(const char* a, const char* b);   // msvcr90 import
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);   // msvcr90 import
 extern "C" int __cdecl strcmp(const char* a, const char* b);
 extern "C" double __cdecl fabs(double x);
 #pragma intrinsic(strlen, memcpy, strcmp, fabs)
@@ -354,10 +354,11 @@ struct Vector3 : public ::Vector3 {
     Vector3(const ::Vector3& v);                                // 0x004098A0
 };
 }
+namespace rw { namespace math { namespace vpu { class Quaternion; } } }
 namespace Math {
 struct Quaternion : public ::Quaternion {
     Quaternion() {}
-    Quaternion& operator=(const ::Quaternion& q);               // 0x00572600
+    Quaternion& operator=(const rw::math::vpu::Quaternion& q);  // 0x00572600 (copies four floats)
 };
 }
 struct ResourceKey {
@@ -365,13 +366,6 @@ struct ResourceKey {
     uint32_t typeID;
     uint32_t groupID;
 };
-inline int FloatToIntRound(float f)
-{
-    int r;
-    __asm cvtss2si eax, f
-    __asm mov r, eax
-    return r;
-}
 inline float Max(float a, float b) { return a > b ? a : b; }
 inline float Min(float a, float b) { return a < b ? a : b; }
 namespace eastl {
@@ -469,6 +463,7 @@ public:
 };
 }
 namespace eastl {
+struct sim_fill_tag {};                                        // selects the inline fill constructor
 template <typename T>
 class sim_vector {
 public:
@@ -480,6 +475,16 @@ public:
 
     sim_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     sim_vector(size_t n, const T& value);
+    // the fill constructor where retail expands it (n is a constant there, so no null test)
+    __forceinline sim_vector(size_t n, const T& value, sim_fill_tag)
+    {
+        mpBegin = (T*)operator new[](n * sizeof(T), "Simulator", 0, 0, EASTL_SIM_FILE, 0xd1);
+        mpCapacity = mpBegin + n;
+        T* p = mpBegin;
+        for (size_t i = 0; i < n; i++)
+            *p++ = value;
+        mpEnd = mpBegin + n;
+    }
     sim_vector(const sim_vector& x);
     ~sim_vector();
     T* begin() { return mpBegin; }
@@ -705,7 +710,8 @@ public:
     virtual int AddRef();
     virtual int Release();                                      // +0x08
     virtual void vf0C();
-    uint32_t mInventoryFlags;                                   // +0x10 (? 0x0A written)
+    uint32_t pad04[3];                                          // +0x04
+    uint32_t mInventoryFlags;                                   // +0x10 (0x0A written)
 };
 }
 namespace SP {
@@ -841,9 +847,9 @@ extern "C" void FUN_00b96f40(cPlanetData* data, int techLevel) throw(...);      
 }
 namespace SP {
 class cEllipticalOrbitView { public:
-    char pad0[0x20];
+    int pad0[8];
     float mfPeriod;                                             // +0x20
-    char pad24[0x50 - 0x24];
+    int pad24[11];
     cEllipticalOrbitView(const cEllipticalOrbitView& x);                // 0x01022BB0
 };
 }
@@ -976,7 +982,8 @@ struct tStarSearchCriteriaView {
     uint32_t mFlags;                                            // +0x08
     float mMinDistance;                                         // +0x0C
     float mMaxDistance;                                         // +0x10
-    char pad14[0x3c - 0x14];
+    float mMaxTravelDistance;                                   // +0x14
+    uint32_t mNumJumps;                                         // +0x18
     tStarSearchCriteriaView();                                      // 0x00BA6880
     __forceinline void SetStarType(int type)
     {
@@ -2369,7 +2376,7 @@ struct cVectorBase { void DtorSharedLibVec(); };                     // 0x005c7f
 struct ToolInventory_s0102_34a0 { bool AddToolByID(const ToolKey_s0102_34a0* key); };   // 0x00ff4840
 struct cSpaceInventory;
 void __fastcall FUN_00ff3e80(cSpaceInventory* inventory);           // 0x00ff3e80
-namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 { void CalcMaxTravelDistance(); }; }   // 0x00ffc6d0
+namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 { void FindInterstellarDrive(); }; }   // 0x00ffc6d0
 struct cSPPlayerInventory { void UseToolSet(unsigned int id); void FUN_00ff4b10(cInvItem* item); };   // 0x00ff4b90, 0x00ff4b10
 struct ToolUI_s0102_34a0 { void SetBusy(bool busy); };               // 0x01066170
 
@@ -2463,7 +2470,7 @@ void cCommandToolCheat::Execute(EA::ArgScript::cArgumentsView* args)
                     }
                 }
             }
-            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->CalcMaxTravelDistance();
+            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->FindInterstellarDrive();
         } else if (command == "disable") {
             cSPSimulatorSpaceGame* const game = SpaceGame();
             if (game) {
@@ -2483,7 +2490,7 @@ void cCommandToolCheat::Execute(EA::ArgScript::cArgumentsView* args)
                     }
                 }
             }
-            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->CalcMaxTravelDistance();
+            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->FindInterstellarDrive();
         }
     } else if (numArgs == 2) {
         const eastl::sim_string_s0102_3fc0 command((*args)[1]);
@@ -3184,7 +3191,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     if ((opt = args->OptionArguments("siderealDay", 1)) != 0) {
         handled = true;
         float day = mpFormatParser->ParseFloat(opt[0]);
-        int ms = FloatToIntRound(day * 1000.0f);
+        int ms = SseRoundToInt(day * 1000.0f);
         cPlanetView* planet = ActivePlanetView();
         if (planet && ms >= 0) {
             planet->SetRotationPeriod(day);
@@ -3222,7 +3229,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         float amount = mpFormatParser->ParseFloat(opt[0]);
         const float kMinRelationship = -10.0f;
         const float kMaxRelationship = 10.0f;
-        amount = Min(Max(amount, kMinRelationship), kMaxRelationship);
+        amount = SseClamp(amount, kMinRelationship, kMaxRelationship);
         cStarRecordView* star = ActiveStarView()->mpStarRecord;
         if (star->GetTechLevel() != 5)
             return;
@@ -3268,8 +3275,9 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 species->MakeInventoryItem(item.AsPPTypeParam());
         } else if (strcmp(opt[0], "rare") == 0) {
             eastl::string name(opt[1]);
+            eastl::sim_string16 name16 = EA::ConvertToString16(name);
             ResourceKey key;
-            key.instanceID = IDFromName16(EA::ConvertToString16(name).c_str());
+            key.instanceID = IDFromName16(name16.c_str());
             key.typeID = 0;
             key.groupID = 0;
             SpaceTradingView()->CreateCommodityFromID(item.AsPPTypeParam(), key, true, 1.0f);
@@ -3310,7 +3318,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     int count;
     if ((opt = args->OptionArguments("testTravel", &count, 0, 3)) != 0) {
         float distance;
-        if (count <= 0 || !(0.0f < (distance = mpFormatParser->ParseFloat(opt[0]))))
+        if (count <= 0 || 0.0f >= (distance = mpFormatParser->ParseFloat(opt[0])))
             distance = GetUFOSimulator()->GetMaxTravelDistance();
         if (!(distance > 0.0f))
             return;
@@ -3471,8 +3479,10 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             }
             totalRares += rares;
             totalRepeats += repeats;
-            for (int i = 0; i < 8; i++)
-                totals[i] += completedAfter[i];
+            int* pTotals = totals.begin();
+            const int* pCompleted = completedAfter.begin();
+            for (unsigned int left = 8; left > 0; left--)
+                *pTotals++ += *pCompleted++;
         } while (--runs);
         EA::ArgScript::Output(mpFormatParser, "Found %.1f rares with %.1f repeats\n", totalRares * 0.01, totalRepeats * 0.01);
         EA::ArgScript::Output(mpFormatParser, "Collections completed: ");
@@ -3594,7 +3604,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             if (size != 0 && size != 1) {
                 if (minSize > size)
                     minSize = size;
-                if (maxSize < size)
+                if (size > maxSize)
                     maxSize = size;
             }
             total += size;
@@ -3704,7 +3714,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             eastl::sim_vector<int> planetsPerTech(6, zero);
             eastl::sim_vector<eastl::sim_vector<int> > typePerTech;
             for (int k = 7; k; k--) {
-                eastl::sim_vector<int> row(6, 0);
+                eastl::sim_vector<int> row(6, 0, eastl::sim_fill_tag());
                 typePerTech.push_back(row);
             }
             eastl::sim_vector<cPlanetView*>& allPlanets = Stars()->mPlanets;
@@ -3922,7 +3932,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             return;
         }
         cEmpireView* empire = planet->GetEmpire();
-        int archetype;
+        int archetype = -1;
         if (_stricmp(opt[0], "warrior") == 0)
             archetype = 0;
         else if (_stricmp(opt[0], "trader") == 0)
@@ -3941,12 +3951,12 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             archetype = 7;
         else if (_stricmp(opt[0], "grob") == 0 || _stricmp(opt[0], "grox") == 0)
             archetype = 8;
-        else {
-            EA::ArgScript::Output(mpFormatParser, "Valid archetypes: warrior, trader, scientist, shaman, bard, zealot, diplomat, ecologist, grob,\n");
-            return;
+        if (archetype != -1) {
+            empire->mArchetype = archetype;
+            EA::ArgScript::Output(mpFormatParser, "Succesfully changed archetype of %ls to %s\n", empire->GetName(), opt[0]);
+        } else {
+                EA::ArgScript::Output(mpFormatParser, "Valid archetypes: warrior, trader, scientist, shaman, bard, zealot, diplomat, ecologist, grob,\n");
         }
-        empire->mArchetype = archetype;
-        EA::ArgScript::Output(mpFormatParser, "Succesfully changed archetype of %ls to %s\n", empire->GetName(), opt[0]);
         return;
     }
 
@@ -3957,19 +3967,19 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             return;
         }
         cEmpireView* empire = planet->GetEmpire();
-        int trait;
+        int trait = -1;
         if (_stricmp(opt[0], "Stingy") == 0)
             trait = 1;
         else if (_stricmp(opt[0], "Generous") == 0)
             trait = 2;
         else if (_stricmp(opt[0], "AccidentProne") == 0)
             trait = 3;
-        else {
-            EA::ArgScript::Output(mpFormatParser, "Valid traits: Stingy, Generous, AccidentProne\n");
-            return;
+        if (trait != -1) {
+            empire->mTrait = trait;
+            EA::ArgScript::Output(mpFormatParser, "Succesfully changed trait of %ls to %s\n", empire->GetName(), opt[0]);
+        } else {
+                EA::ArgScript::Output(mpFormatParser, "Valid traits: Stingy, Generous, AccidentProne\n");
         }
-        empire->mTrait = trait;
-        EA::ArgScript::Output(mpFormatParser, "Succesfully changed trait of %ls to %s\n", empire->GetName(), opt[0]);
         return;
     }
 
@@ -3982,7 +3992,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         ResourceKey modelKey = civ->GetModelTypeKey(RadiusTableValue(0, 2));
         Math::Vector3 position(GetUFOSimulator()->GetUFO()->mSpatial.GetPosition());
         Math::Quaternion orientation;
-        orientation = GetUFOSimulator()->GetUFO()->mSpatial.GetOrientation();
+        orientation = *(const rw::math::vpu::Quaternion*)&GetUFOSimulator()->GetUFO()->mSpatial.GetOrientation();
         for (int i = 4; i; i--) {
             EA::AutoRefCount_s0102_5840<cVehicle_s0102_5840> vehicle(GameNounManager()->CreateVehicle());
             cVehicle_s0102_5840* v = vehicle.get();

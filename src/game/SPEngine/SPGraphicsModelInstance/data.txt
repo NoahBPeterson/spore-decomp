@@ -1,0 +1,2 @@
+0162b870 gBoneMatrices
+016f96a0 gTransformType

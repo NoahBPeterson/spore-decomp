@@ -1,3 +1,4 @@
+class cPlanetModel;
 #include <new>
 // src/game/SPGonzago/_at_00b30000.cpp -- migrated from slice(s) s00b38e50, s00b3fe40, s00b3ef30, s00b3cf00, s00b3ac20, s00b3aaf0, s00b38190, s00b362c0, s00b35300 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00b30000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -58,6 +59,12 @@ namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 #include "SP/cSPUIEventLog.h"
 #include "SP/cGameNounManager.h"
 #include "SPGonzago/LayoutTables.h"
+#include "hkVector4.h"
+#include "hkThreadMemory.h"
+#include "cSPQuaternion.h"
+#include "nSPCreatureAnim/animation_helpers.h"
+#include "SP/cITerrainSphere.h"
+#include "SP/cPlanetModel.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cILayer.h"
 #include "SP/cMWModel.h"
@@ -1433,7 +1440,7 @@ struct VT88_s00b308f0 { G33 virtual Vector3_s00b2f870* f88(); };
 struct VTB8_s00b308f0 { G45 virtual void* fB8(void* key); };
 struct CursorEffect_s00b308f0 {
     bool FUN_00bfc5d0();                                // 0x00bfc5d0
-    void FUN_00bfc5e0(int v);                           // 0x00bfc5e0
+    void SetIsHighlighting(int v);                           // 0x00bfc5e0
 };
 struct VTB8E_s00b308f0 { G45 virtual CursorEffect_s00b308f0* fB8E(void* key); };
 struct VT2CA_s00b308f0 { G10 virtual void* f2CA(void* msg); };
@@ -1854,7 +1861,7 @@ struct Obj_s00b328e0 {
     void  FUN_00fdc710();                 // 0x00fdc710
     void  FUN_00fe0160();                 // 0x00fe0160
     void  FUN_00fe0570();                 // 0x00fe0570
-    void  FUN_00fe19a0();                 // 0x00fe19a0
+    void  TransitionFromLoadToSolar();                 // 0x00fe19a0
     Obj_s00b328e0* FUN_00ac79d0();        // 0x00ac79d0
     void  FUN_00ac7a40(u32_s00b328e0);    // 0x00ac7a40
 };
@@ -2397,7 +2404,7 @@ void cGameTerrainCursor_s00b308f0::func5Ch_(int coll)
 }
 
 struct ObjVec_s00ad_92d0 { void Destroy(); };                       // 0x00ad92d0
-struct S_s00bf_c5e0 { void FUN_00bfc5e0(bool highlight); };        // 0x00bfc5e0
+struct S_s00bf_c5e0 { void SetIsHighlighting(bool highlight); };        // 0x00bfc5e0
 namespace s00b31030 {
 template <typename T> __forceinline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
 template <typename T> __forceinline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
@@ -2492,7 +2499,7 @@ int cGameTerrainCursor_s00b308f0::func7Ch_(bool select, bool highlight)
                         AudioSystem* const audio = (AudioSystem*)EA::Audio::GetSystemAT();
                         RecordEvent2(0x6a153fbf, audio ? audio->GetHandle() : 0);
                     }
-                    ((S_s00bf_c5e0*)combatant)->FUN_00bfc5e0(inside);
+                    ((S_s00bf_c5e0*)combatant)->SetIsHighlighting(inside);
                 }
             }
         }
@@ -3120,7 +3127,8 @@ extern "C" float __cdecl FUN_00b34280(int a4, int a8, int a12, int a16, int a20,
     return (float)((float)0);
 }
 
-struct cPlanetModel {
+class cPlanetModel {
+public:
     Vec3* GetNormalAt(Vec3* out, const Vec3* position);   // 0x00b7e3b0
     void   ProjectRay(Float3* out, Float3* pos, Float3* dir, u32);              // 0x00b82470
     void   FUN_00b82060(Float3* out, const Float3* pos, const Float3* dir);     // 0x00b82060
@@ -3919,41 +3927,179 @@ bool cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int arg)
     return (bool)(t1109);
 }
 
-// @ 0x00b36820
-float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int a4, char flag)
-{
-    void* pm = SP::PlanetModel();
-    if (!pm || !g_167ecd0) return 0.0f;
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
+inline hkThreadMemory& hkThreadMemory::getInstance() { return *(hkThreadMemory*)TlsGetValue(s_threadMemoryTls); }
 
-    if (flag != 0) {
-        void* p = *(void**)((char*)pm + 0x24);
-        if (!p) return 0.0f;
-        void* r = ((Thiscall0)((void**)*(void**)p)[0xc/4])(p);
-        return *(float*)((char*)r + 0x3c) * *(float*)((char*)r + 0x38) + *(float*)((char*)r + 0x34);
+struct __declspec(align(16)) RadialRay {
+    hkVector4 m_pos;
+    float m_h0, m_h1;
+};
+
+struct __declspec(align(16)) RayHitResult {
+    RayHitResult(hkVector4* normal) : m_normalOut(normal), m_distOut(0), m_userData(0), m_entity(0) {}
+    int m_status;
+    __declspec(align(16)) hkVector4 m_pos;
+    hkVector4* m_normalOut;
+    float* m_distOut;
+    void* m_userData;
+    void* m_entity;
+};
+
+struct C103;
+struct RayObj;
+struct RayObjList;
+class hkWorld_s00b6_5b10;
+
+void __cdecl FUN_00b66aa0(u32 ray, u32 planet, u32 world, u32 list, bool useWorld, C103* out) throw();
+void __cdecl FUN_00b668c0(RadialRay* ray, cPlanetModel* planet, hkWorld_s00b6_5b10* world, RayObj* obj, bool useWorld, RayHitResult* out, bool adjust);
+extern "C" void __cdecl FUN_00b669b0(RadialRay* ray, cPlanetModel* planet, hkWorld_s00b6_5b10* world, RayObjList* list, bool useWorld, RayHitResult* out, bool adjust) throw(...);
+
+namespace {
+
+// Havok's array of the objects a ray query may hit, empty here.
+struct EmptyRayObjList {
+    void* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+    __forceinline EmptyRayObjList()
+    {
+        m_data = hkThreadMemory::getInstance().allocateChunk(0, 0x14);
+        m_size = 0;
+        m_capacityAndFlags = 0;
+    }
+    __forceinline ~EmptyRayObjList()
+    {
+        if ((m_capacityAndFlags & 0x80000000) == 0)
+            Free(m_capacityAndFlags & 0x3fffffff);
+    }
+    __forceinline void Free(int count)
+    {
+        hkThreadMemory::getInstance().deallocateChunk(m_data, count * sizeof(void*), 0x14);
+    }
+};
+
+struct PlacementOwner {
+    char pad[0x3f4];
+    bool mbUsesWorld;         // +0x3f4
+};
+
+struct PlacementBody {
+    PlacementOwner* mpOwner;  // +0x00
+    char pad04[0x14];
+    cSPVector3 mPosition;     // +0x18
+    char pad24[0x18];
+    cSPQuaternion mOrientation; // +0x3c
+};
+
+struct PlacementRef {
+    char pad[0x64];
+    void* mpTarget;           // +0x64
+};
+
+struct PlacementModel {
+    char pad[0x17c];
+    PlacementBody* mpBody;    // +0x17c
+    PlacementRef* mpRef;      // +0x180
+};
+
+struct PlacementTarget {
+    char pad[0x77];
+    bool mbSurfaceOnly;       // +0x77
+};
+
+struct PlacementShape {
+    char pad[0x98];
+    float mRadius;            // +0x98
+};
+
+struct PlacementDef {
+    char pad[0x58];
+    PlacementShape* mpShape;  // +0x58
+};
+
+struct PlacementHost {
+    char pad[0x11c];
+    int mObjects;             // +0x11c
+};
+
+__forceinline float Length3Ref(const float& x, const float& y, const float& z) { return sqrtf(x * x + (y * y + z * z)); }
+__forceinline float LengthFrom(const cSPVector3& offset, const cSPVector3& origin)
+{
+    return Length3Ref(offset.x + origin.x, origin.y + offset.y, origin.z + offset.z);
+}
+
+__forceinline void Flatten(cSPVector3& out, const cSPVector3& local) { out.x = local.x; out.y = local.y; out.z = 0.0f; }
+
+__forceinline float Length3(float x, float y, float z) { return sqrtf(x * x + (y * y + z * z)); }
+
+}
+
+// @ 0x00b36820
+float Planet_PlaceDistance(void* entry, PlacementModel* model, const float* pos, cSPVector3* normalOut, int a5, bool waterOnly)
+{
+    SP::cPlanetModel* planet = SP::PlanetModel();
+    if (!planet || !g_167ecd0) return 0.0f;
+
+    if (waterOnly) {
+        SP::cITerrainSphere* sphere = planet->mpISphere;
+        if (!sphere) return 0.0f;
+        SP::cTerrainMapSet* maps = sphere->GetMapSet();
+        return maps->mWaterHeight * maps->mMaxHeight + maps->mRadius;
     }
 
-    float lo = g_f1418ef4;   // -5.0f
-    float hi = g_f1486110;   // 5.0f
-    int found = 0;
-    char ch = 0;
-    if (entry && *(void**)((char*)entry + 0x180)) {
-        void* p = *(void**)((char*)entry + 0x180);
-        p = (char*)p + 100;
-        void* h = *(void**)p ? FUN_00ad7360(p) : 0;
-        found = h ? (int)GetTableValue(h) : 0;
-        if (found) {
-            void* v = PlanetModel_Fn1((void*)found);
-            if (v) {
-                void* v2 = PlanetModel_Fn1((void*)found);
-                void* obj = *(void**)((char*)v2 + 0x58);
-                hi = *(float*)((char*)obj + 0x98);
-                ch = *(char*)((char*)h + 0x77);
+    float hi = 5.0f;
+    float lo = -5.0f;
+    PlacementHost* host = 0;
+    bool surfaceOnly = false;
+    if (model && model->mpRef) {
+        PlacementRef* ref = model->mpRef;
+        PlacementTarget* target = ref->mpTarget ? (PlacementTarget*)FUN_00ad7360(&ref->mpTarget) : 0;
+        if (target) {
+            host = (PlacementHost*)GetTableValue(target);
+            if (host && PlanetModel_Fn1(host)) {
+                hi = ((PlacementDef*)PlanetModel_Fn1(host))->mpShape->mRadius;
                 lo = -hi;
+                surfaceOnly = target->mbSurfaceOnly;
             }
         }
     }
-    (void)lo; (void)hi; (void)ch;
-    return 0.0f;
+
+    __declspec(align(16)) hkVector4 normal;
+    RadialRay ray;
+    ray.m_pos.set(pos[0], pos[1], pos[2], pos[3]);
+    ray.m_h0 = hi;
+    ray.m_h1 = lo;
+    RayHitResult hit(&normal);
+    bool useWorld = model == 0;
+
+    PlacementBody* placed;
+    PlacementOwner* owner;
+    if (model && (placed = model->mpBody) != 0 && (owner = placed->mpOwner) != 0 && owner->mbUsesWorld && surfaceOnly) {
+        if (host) {
+            FUN_00b66aa0((u32)&ray, (u32)planet, (u32)g_167ecd0, (u32)&host->mObjects, useWorld, (C103*)&hit);
+        } else {
+            EmptyRayObjList list;
+            FUN_00b66aa0((u32)&ray, (u32)planet, (u32)g_167ecd0, (u32)&list, useWorld, (C103*)&hit);
+        }
+        if (hit.m_status == 0) {
+            PlacementBody* body = model->mpBody;
+            cSPVector3 v;
+            v.x = ray.m_pos.x - body->mPosition.x;
+            v.y = ray.m_pos.y - body->mPosition.y;
+            v.z = ray.m_pos.z - body->mPosition.z;
+            Flatten(v, nSPCreatureAnim::QuatRotateInverse(body->mOrientation, v));
+            body = model->mpBody;
+            return LengthFrom(nSPCreatureAnim::QuatRotate(body->mOrientation, v), body->mPosition);
+        }
+    } else if (host) {
+        FUN_00b669b0(&ray, (cPlanetModel*)planet, (hkWorld_s00b6_5b10*)g_167ecd0, (RayObjList*)&host->mObjects, useWorld, &hit, !surfaceOnly);
+    } else {
+        FUN_00b668c0(&ray, (cPlanetModel*)planet, (hkWorld_s00b6_5b10*)g_167ecd0, 0, useWorld, &hit, false);
+    }
+
+    if (normalOut)
+        *normalOut = *(cSPVector3*)hit.m_normalOut;
+    return Length3(hit.m_pos.x, hit.m_pos.y, hit.m_pos.z);
 }
 
 // @ 0x00b36bb0

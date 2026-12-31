@@ -26,16 +26,15 @@
 typedef unsigned int uint;
 typedef unsigned char uint8;
 
+#include <string.h>
 #include <xmmintrin.h>
+
+#pragma intrinsic(memset)
 
 // ------------------------------------------------------------------ callees
 extern "C" {
-unsigned int FUN_01204380(uint* out);                 // 0x01204380  next vertex index
 int          FUN_01201a20(void* v, void* a, void* b, void* c, void* d, void* e);  // 0x01201a20
 int          FUN_01202260(void* a, void* b, void* c, void* d);   // 0x01202260
-void         FUN_01204420(int a);                     // 0x01204420
-int          FUN_01204c60(void* a, void* b, void* c); // 0x01204c60
-void         FUN_01202020(void* a, int b);            // 0x01202020
 int          FUN_012045a0(uint* out);                 // 0x012045a0
 void*        FUN_01204780(void* a, void* b);          // 0x01204780
 int          FUN_01204620(void* a, void* b);          // 0x01204620
@@ -112,111 +111,6 @@ static inline float fsqrt_x87(float x)
 // Float4 vector helpers: the generator works on 16-byte float4 columns.
 static inline void vsplat(float* d, float f) { d[0] = d[1] = d[2] = d[3] = f; }
 
-// ================================================================== 0x01204d00
-// int __thiscall FUN_01204d00(void* ctx, int* work, float* xf)   [ret 8]
-//   Generate one grid batch: transform every vertex by `xf`, keep the ones
-//   inside the volume slab, and emit them through 0x01202260.
-// @ 0x01204d00
-struct SweepCtx {
-    int Generate(int* work, float* xf);   // 0x01204d00  ecx = this
-};
-int SweepCtx::Generate(int* work, float* xf)
-{
-    void* ctx = (void*)this;
-    float* pf = (float*)ctx;
-    // Object-to-world columns lifted from the work object.
-    float m0[4] = { pf[(0x20 >> 2)], 0, 0, 0 };  (void)m0;
-    float o0 = ((float*)work)[8];
-    float o1 = ((float*)work)[9];
-    float o2 = ((float*)work)[10];
-    float t0 = ((float*)work)[12];
-    float t1 = ((float*)work)[13];
-    float t2 = ((float*)work)[14];
-    (void)o0; (void)o1; (void)o2; (void)t0; (void)t1; (void)t2;
-
-    // ---- transform the two corner points (min/max) by the 4x4 `xf` ----
-    float m00 = xf[0],  m01 = xf[1],  m02 = xf[2];
-    float m10 = xf[4],  m11 = xf[5],  m12 = xf[6];
-    float m20 = xf[8],  m21 = xf[9],  m22 = xf[10];
-    float m30 = xf[12], m31 = xf[13], m32 = xf[14];
-
-    float a0 = xf[0] - xf[4], b0 = xf[4], c0 = xf[8];  (void)a0; (void)b0; (void)c0;
-
-    // corner A (column 0) and corner B (column 1) of the sweep box
-    float cA[4], cB[4];
-    cA[0] = (m00) ; cA[1] = (m01); cA[2] = (m02); cA[3] = 1.0f;
-    cB[0] = (m10) ; cB[1] = (m11); cB[2] = (m12); cB[3] = 1.0f;
-    (void)c0;
-
-    // subtract: delta = cornerB - cornerA (column-wise), then length^2 pieces
-    float dx0 = m10 - m00, dx1 = m11 - m01, dx2 = m12 - m02;
-    float len2 = dx0 * dx0 + dx1 * dx1 + dx2 * dx2;
-    (void)len2;
-    (void)m20; (void)m21; (void)m22; (void)m30; (void)m31; (void)m32;
-    (void)cA; (void)cB;
-
-    float minp[4], maxp[4];
-    vsplat(minp, 0.0f);
-    vsplat(maxp, 0.0f);
-    (void)minp; (void)maxp;
-
-    if (work[0x3e] == 0) {
-        if (work[0x3d] == 0)
-            work[0x3e] = 0;
-        else
-            work[0x3e] = FUN_01204c60(*(void**)((char*)ctx + 0x3c), minp, maxp);
-    }
-    if (work[0x40] != 0)
-        FUN_01204420(work[0x3f]);
-
-    while ((uint)work[5] < (uint)work[6] && (uint)work[0x3a] < (uint)work[0x3b]) {
-        uint idx;
-        int ok = FUN_01204380(&idx);
-        if (ok == 0)
-            return 1;
-        // vertex stride records: 3 int indices + 1 extra, one per 0x10 bytes
-        int* vrec = (int*)(work[5] * 0xd0 + work[4]);
-        int vt = *(int*)((char*)ctx + 0x38);
-        int* rec = (int*)(idx * 0x10 + *(int*)((char*)ctx + 0x34));
-        float* p0 = (float*)(rec[0] * 0x10 + vt);
-        float* p1 = (float*)(rec[1] * 0x10 + vt);
-        float* p2 = (float*)(rec[2] * 0x10 + vt);
-        if (FUN_01201a20(vrec, xf, &dx0, p0, p1, p2) != 0) {
-            work[5] = work[5] + 1;
-            float frame = (float)(work[0x3a] * 0x60 + work[0x39]);
-            work[0x3a] = work[0x3a] + 1;
-            (void)frame;
-            int node = FUN_01202260(p0, p1, p2, 0);
-            *(int*)(node + 0x54) = rec[3];
-            *(int*)(node + 0x58) = rec[3];
-            *(uint*)(node + 0x44) =
-                *(uint*)(*(int*)((char*)ctx + 0x40) + (idx >> 3) * 4) >> ((idx & 7) << 2) & 0xf;
-            if (work[0x40] != 0 &&
-                (float)vrec[0x10] <= (float)work[0x3f] &&
-                (float)work[0x3f] != (float)vrec[0x10]) {
-                int a = vrec[0x10];
-                work[0x3f] = a;
-                FUN_01204420(a);
-            }
-            *vrec = *(int*)(*work + -4 + work[3] * 4);
-            vrec[0x14] = node;
-            for (int i = 0; i < 4; ++i) {
-                vrec[0x18 + i * 4 + 0] = (int)xf[i * 4 + 0];
-                vrec[0x18 + i * 4 + 1] = (int)xf[i * 4 + 1];
-                vrec[0x18 + i * 4 + 2] = (int)xf[i * 4 + 2];
-                vrec[0x18 + i * 4 + 3] = (int)xf[i * 4 + 3];
-            }
-            vrec[0x15] = (int)(vrec + 0x18);
-            FUN_01202020(vrec + 8, 0);
-            vrec[0x30] = (int)((uint)(idx + 1) << (*(uint8*)((char*)work + 0x42) & 0x1f)
-                                | (uint)work[0x41]);
-            *(uint8*)(vrec + 0x31) = (uint8)(*(uint8*)((char*)ctx + 0x24)
-                                             + (uint8)work[0x42]);
-        }
-    }
-    return 0;
-}
-
 // ================================================================== 0x012051f0
 // int __thiscall SweepCtx2::GeneratePre(SweepWork* work, float* xf)   [ret 8]
 //   Emit one batch of triangles from the generator context into the work object's pool. With a
@@ -224,10 +118,33 @@ int SweepCtx::Generate(int* work, float* xf)
 // @ 0x012051f0
 struct SweepNode;
 
-// The swept bounds (min, max, reciprocal extent, reference point); only min and max are used here.
+// A row-major rigid transform: three basis rows and the translation.
+struct SweepXf {
+    __m128 row[4];
+    SweepXf() {}
+    SweepXf(const SweepXf& o)
+    {
+        row[0] = o.row[0];
+        row[1] = o.row[1];
+        row[2] = o.row[2];
+        row[3] = o.row[3];
+    }
+    SweepXf& operator=(const SweepXf& o)
+    {
+        row[0] = o.row[0];
+        row[1] = o.row[1];
+        row[2] = o.row[2];
+        row[3] = o.row[3];
+        return *this;
+    }
+};
+
 struct SweepAABB {
-    __m128 mn, mx, rcp, ref;
-    SweepAABB* Transform(SweepAABB* out, const __m128* xf);                 // 0x01204780
+    __m128 mn, mx;
+    SweepAABB() {}
+    SweepAABB(const SweepAABB& o) { mn = o.mn; mx = o.mx; }
+    SweepAABB& operator=(const SweepAABB& o) { mn = o.mn; mx = o.mx; return *this; }
+    SweepAABB Transform(const SweepXf& xf);                 // 0x01204780
 };
 
 // The tree-traversal work object: its methods are thiscalls and the sub-query it hands out is
@@ -235,7 +152,7 @@ struct SweepAABB {
 struct SweepWork {
     char       pad00[0x10];
     SweepAABB  box;                    // +0x10
-    char       pad50[0xcc - 0x50];
+    char       pad30[0xcc - 0x30];
     uint       mEmitted;               // +0xcc
     uint       mEmitMax;               // +0xd0
     uint       mPoolBase;              // +0xd4
@@ -246,71 +163,102 @@ struct SweepWork {
     SweepWork* mpSub;                  // +0xe8
     uint       mKeyHigh;               // +0xec
     uint8      mShift;                 // +0xf0
-    int        m01203fc0(SweepNode* node, const float* xf, const SweepAABB* box, uint key, char material);  // 0x01203fc0
+    int        m01203fc0(SweepNode* node, const float* xf, const SweepAABB* box, uint key, unsigned char material);  // 0x01203fc0
     int        m012045a0(uint* out);                                                                     // 0x012045a0
     SweepWork* m01204620(void* ctx3c, const SweepAABB* box);                                             // 0x01204620
 };
 
-struct SweepNode { char pad00[0x44]; uint mMaterial; char pad48[0xc]; int m54; int m58; };   // +0x44 .. +0x58
+struct SweepNode { char pad00[0x44]; uint mMaterial; char pad48[0xc]; int m54; int m58;
+    void m01202020(__m128* normal, int flags);   // 0x01202020
+};   // +0x44 .. +0x58
 
-struct SweepFrame { unsigned base; unsigned z[3]; };
+struct SweepFrame {
+    unsigned base;
+    unsigned z[3];
+    SweepFrame() { memset(this, 0, sizeof(*this)); }
+};
 
 struct SweepCtx2 {
     char        pad00[0x24];
-    uint8       mMaterial;             // +0x24
+    unsigned char mMaterial;           // +0x24
     char        pad25[0x34 - 0x25];
     const uint* mRecords;              // +0x34 triangle records: 3 vertex indices + a tag
     const char* mVertices;             // +0x38 vertex table (float4)
     void*       mQuery;                // +0x3c
     const uint* mBits;                 // +0x40 per-triangle nibbles
     int GeneratePre(int work, float* xf);   // 0x012051f0  ecx = this
+    int Generate(struct SweepRay* ray, const struct SweepXf& xf);   // 0x01204d00
 };
-int SweepCtx2::GeneratePre(int workArg, float* xf)
+
+// Four lanes of a row; a scalar is a row with the same value in every lane, as in rw::math::vpu.
+struct __declspec(align(16)) SweepRow {
+    __m128 m;
+    SweepRow() {}
+    explicit SweepRow(const __m128& v) : m(v) {}
+};
+template <int Lanes>
+static __forceinline SweepRow SweepShuffle(const SweepRow& a, const SweepRow& b)
+{
+    SweepRow result;
+    result.m = _mm_shuffle_ps(a.m, b.m, Lanes);
+    return result;
+}
+// Write one lane of a row from lane 0 of another row; the other three stay.
+static __forceinline void SweepSetX(SweepRow& row, const SweepRow& from)
+{
+    row = SweepShuffle<0xe2>(SweepShuffle<0x05>(row, from), row);
+}
+static __forceinline void SweepSetY(SweepRow& row, const SweepRow& from)
+{
+    row = SweepShuffle<0xe8>(SweepShuffle<0x00>(row, from), row);
+}
+static __forceinline void SweepSetZ(SweepRow& row, const SweepRow& from)
+{
+    row = SweepShuffle<0x24>(row, SweepShuffle<0x0f>(row, from));
+}
+static __forceinline SweepRow operator*(const SweepRow& a, const SweepRow& b) { return SweepRow(_mm_mul_ps(a.m, b.m)); }
+static __forceinline SweepRow operator+(const SweepRow& a, const SweepRow& b) { return SweepRow(_mm_add_ps(a.m, b.m)); }
+static __forceinline SweepRow operator-(const SweepRow& a, const SweepRow& b) { return SweepRow(_mm_sub_ps(a.m, b.m)); }
+template <int Lane>
+static __forceinline SweepRow SweepSplat(const SweepRow& v) { return SweepRow(_mm_shuffle_ps(v.m, v.m, _MM_SHUFFLE(Lane, Lane, Lane, Lane))); }
+
+// The rigid inverse of m: the 3x3 part transposed, the translation negated through it.
+static __forceinline SweepXf SweepInvert(const SweepXf& m)
+{
+    const __m128 r0 = m.row[0];
+    const __m128 r1 = m.row[1];
+    const __m128 r2 = m.row[2];
+    SweepXf inv;
+    inv.row[0] = _mm_shuffle_ps(_mm_shuffle_ps(r0, r1, 0x00), r2, 0x08);
+    inv.row[1] = _mm_shuffle_ps(_mm_shuffle_ps(r0, r1, 0x11), r2, 0x18);
+    inv.row[2] = _mm_shuffle_ps(_mm_shuffle_ps(r0, r1, 0x22), r2, 0x28);
+
+    const SweepRow& r3 = (const SweepRow&)m.row[3];
+    const SweepRow tz = SweepSplat<2>(r3);
+    const SweepRow ty = SweepSplat<1>(r3);
+    const SweepRow tx = SweepSplat<0>(r3);
+    const SweepRow zero(_mm_setzero_ps());
+    SweepSetX((SweepRow&)inv.row[3], zero - (tx * SweepSplat<0>((const SweepRow&)r0) + ty * SweepSplat<1>((const SweepRow&)r0) + tz * SweepSplat<2>((const SweepRow&)r0)));
+    SweepSetY((SweepRow&)inv.row[3], zero - (tx * SweepSplat<0>((const SweepRow&)r1) + ty * SweepSplat<1>((const SweepRow&)r1) + tz * SweepSplat<2>((const SweepRow&)r1)));
+    SweepSetZ((SweepRow&)inv.row[3], zero - (tx * SweepSplat<0>((const SweepRow&)r2) + ty * SweepSplat<1>((const SweepRow&)r2) + tz * SweepSplat<2>((const SweepRow&)r2)));
+    return inv;
+}
+
+// The full bounds record: the box, its reciprocal extent and the reference point. Only the box is filled here.
+struct SweepBounds : SweepAABB {
+    __m128 rcp, ref;
+};
+
+int SweepCtx2::GeneratePre(int workArg, float* xfArg)
 {
     SweepWork* work = (SweepWork*)workArg;
+    const SweepXf* xf = (const SweepXf*)xfArg;
     SweepWork* sub = work->mpSub;
     if (sub == 0) {
         const SweepAABB* box;
-        SweepAABB scratch;
-        SweepAABB mapped;
+        SweepBounds mapped;
         if (xf != 0) {
-            // rigid inverse of xf: transpose the 3x3 part and negate the translation through it
-            const __m128 r0 = *(const __m128*)xf;
-            const __m128 r1 = *(const __m128*)(xf + 4);
-            const __m128 r2 = *(const __m128*)(xf + 8);
-            const __m128 r3 = *(const __m128*)(xf + 12);
-            __m128 inv[4];
-            __m128 c0 = _mm_shuffle_ps(r0, r1, 0x00);
-            c0 = _mm_shuffle_ps(c0, r2, 0x08);
-            __m128 c1 = _mm_shuffle_ps(r0, r1, 0x11);
-            c1 = _mm_shuffle_ps(c1, r2, 0x18);
-            __m128 c2 = _mm_shuffle_ps(r0, r1, 0x22);
-            c2 = _mm_shuffle_ps(c2, r2, 0x28);
-            const __m128 ty = _mm_shuffle_ps(r3, r3, 0x55);
-            const __m128 tz = _mm_shuffle_ps(r3, r3, 0xaa);
-            const __m128 tx = _mm_shuffle_ps(r3, r3, 0x00);
-            const __m128 zero = _mm_setzero_ps();
-            __m128 d0 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(tx, _mm_shuffle_ps(r0, r0, 0x00)),
-                                              _mm_mul_ps(ty, _mm_shuffle_ps(r0, r0, 0x55))),
-                                   _mm_mul_ps(tz, _mm_shuffle_ps(r0, r0, 0xaa)));
-            __m128 d1 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(tx, _mm_shuffle_ps(r1, r1, 0x00)),
-                                              _mm_mul_ps(ty, _mm_shuffle_ps(r1, r1, 0x55))),
-                                   _mm_mul_ps(tz, _mm_shuffle_ps(r1, r1, 0xaa)));
-            __m128 d2 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(tx, _mm_shuffle_ps(r2, r2, 0x00)),
-                                              _mm_mul_ps(ty, _mm_shuffle_ps(r2, r2, 0x55))),
-                                   _mm_mul_ps(tz, _mm_shuffle_ps(r2, r2, 0xaa)));
-            __m128 t = _mm_shuffle_ps(zero, _mm_sub_ps(zero, d0), 0x05);
-            t = _mm_shuffle_ps(t, zero, 0xe2);
-            t = _mm_shuffle_ps(_mm_shuffle_ps(t, _mm_sub_ps(zero, d1), 0x00), t, 0xe8);
-            __m128 n2 = _mm_sub_ps(zero, d2);
-            t = _mm_shuffle_ps(t, _mm_shuffle_ps(t, n2, 0x0f), 0x24);
-            inv[0] = c0;
-            inv[1] = c1;
-            inv[2] = c2;
-            inv[3] = t;
-            SweepAABB* r = work->box.Transform(&scratch, inv);
-            mapped.mn = r->mn;
-            mapped.mx = r->mx;
+            (SweepAABB&)mapped = work->box.Transform(SweepInvert(*xf));
             box = &mapped;
         } else {
             box = &work->box;
@@ -324,49 +272,190 @@ int SweepCtx2::GeneratePre(int workArg, float* xf)
 
     work->mFrames = 0;
     work->mEmitted = 0;
-    while (work->mFrames < work->mFramesMax && work->mEmitted < work->mEmitMax) {
+    int result;
+    for (;;) {
+        result = work->mFrames < work->mFramesMax && work->mEmitted < work->mEmitMax;
+        if (!result) break;
         uint idx;
-        if (sub->m012045a0(&idx) == 0)
-            return 1;
+        {
+            uint next;
+            if (sub->m012045a0(&next) == 0)
+                break;
+            idx = next;
+        }
         const uint* rec = mRecords + idx * 4;
         __m128 pts[3];
         pts[0] = *(const __m128*)(mVertices + rec[0] * 16);
         pts[1] = *(const __m128*)(mVertices + rec[1] * 16);
         pts[2] = *(const __m128*)(mVertices + rec[2] * 16);
         __m128 world[3];
-        const __m128* use = pts;
+        const __m128* use;
         if (xf != 0) {
-            const __m128 r0 = *(const __m128*)xf;
-            const __m128 r1 = *(const __m128*)(xf + 4);
-            const __m128 r2 = *(const __m128*)(xf + 8);
-            const __m128 r3 = *(const __m128*)(xf + 12);
             for (int i = 0; i < 3; ++i) {
-                const __m128 vx = _mm_shuffle_ps(pts[i], pts[i], 0x00);
-                const __m128 vy = _mm_shuffle_ps(pts[i], pts[i], 0x55);
-                const __m128 vz = _mm_shuffle_ps(pts[i], pts[i], 0xaa);
-                world[i] = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(r0, vx), _mm_mul_ps(r1, vy)),
-                                                 _mm_mul_ps(r2, vz)), r3);
+                const float* p = (const float*)&pts[i];
+                world[i] = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(xf->row[0], _mm_set1_ps(p[0])),
+                                                            _mm_mul_ps(xf->row[1], _mm_set1_ps(p[1]))),
+                                                 _mm_mul_ps(xf->row[2], _mm_set1_ps(p[2]))),
+                                      xf->row[3]);
             }
             use = world;
+        } else {
+            use = pts;
         }
-        SweepAABB tri;
+        SweepBounds tri;
         tri.mn = _mm_min_ps(use[0], _mm_min_ps(use[1], use[2]));
         tri.mx = _mm_max_ps(use[0], _mm_max_ps(use[1], use[2]));
 
-        SweepFrame frame;
-        frame.base = work->mPoolBase + work->mFrames * 0x60;
-        frame.z[0] = 0;
-        frame.z[1] = 0;
-        frame.z[2] = 0;
+        const uint base = work->mPoolBase + work->mFrames * 0x60;
         work->mFrames = work->mFrames + 1;
+        SweepFrame frame;
+        frame.base = base;
         SweepNode* node = (SweepNode*)FUN_01202260(&frame, &pts[0], &pts[1], &pts[2]);
         node->m54 = (int)rec[3];
         node->m58 = (int)rec[3];
         node->mMaterial = (mBits[idx >> 3] >> ((idx & 7) << 2)) & 0xf;
         const uint8 shift = work->mShift;
-        work->m01203fc0(node, xf, &tri, ((idx + 1) << shift) | work->mKeyHigh, (char)(mMaterial + shift));
+        work->m01203fc0(node, xfArg, &tri, ((idx + 1) << shift) | work->mKeyHigh, (unsigned char)(mMaterial + shift));
     }
-    return 0;
+    return result;
+}
+
+// ================================================================== 0x01204d00
+// int __thiscall SweepCtx2::Generate(SweepRay* ray, float* xf)   [ret 8]
+//   Cast the ray against one batch of triangles: map the segment through the inverse of `xf`, take
+//   candidate triangles from the tree query, and record every hit back in the caller's space.
+
+// +0x00 .. +0xd0: one recorded hit.
+struct SweepHit {
+    int      mObject;                  // +0x00
+    char     pad04[0x10 - 4];
+    __m128   mPosition;                // +0x10
+    __m128   mNormal;                  // +0x20
+    char     pad30[0x40 - 0x30];
+    float    mDistance;                // +0x40
+    char     pad44[0x50 - 0x44];
+    SweepNode* mpNode;                 // +0x50
+    const SweepXf* mpXf;               // +0x54
+    char     pad58[8];
+    SweepXf  mXf;                      // +0x60
+    char     pada0[0xc0 - 0xa0];
+    uint     mKey;                     // +0xc0
+    unsigned char mMaterial;           // +0xc4
+    char     padc5[0xd0 - 0xc5];
+};
+
+struct SweepRayQuery {
+    int  m01204380(uint* out);                                             // 0x01204380
+    __forceinline int Next(uint& index)
+    {
+        uint next;
+        if (m01204380(&next) == 0)
+            return 0;
+        index = next;
+        return 1;
+    }
+    void m01204420(float maxDistance);                                     // 0x01204420
+};
+
+struct SweepRayTree {
+    SweepRayQuery* m01204c60(void* ctx3c, const __m128* from, const __m128* to);   // 0x01204c60
+};
+
+struct SweepRay {
+    const int*     mObjects;           // +0x00
+    char           pad04[0xc - 4];
+    int            mObjectCount;       // +0x0c
+    SweepHit*      mHits;              // +0x10
+    uint           mHitCount;          // +0x14
+    uint           mHitMax;            // +0x18
+    char           pad1c[4];
+    __m128         mFrom;              // +0x20
+    __m128         mTo;                // +0x30
+    char           pad40[0xe4 - 0x40];
+    uint           mPoolBase;          // +0xe4
+    uint           mFrames;            // +0xe8
+    uint           mFramesMax;         // +0xec
+    char           padf0[4];
+    SweepRayTree*  mpTree;             // +0xf4
+    SweepRayQuery* mpQuery;            // +0xf8
+    float          mMaxDistance;       // +0xfc
+    int            mClipDistance;      // +0x100
+    uint           mKeyHigh;           // +0x104
+    uint8          mShift;             // +0x108
+};
+
+static __forceinline __m128 SweepRotate(const SweepXf& xf, const __m128& v)
+{
+    const float* p = (const float*)&v;
+    return _mm_add_ps(_mm_add_ps(_mm_mul_ps(xf.row[0], _mm_set1_ps(p[0])),
+                                 _mm_mul_ps(xf.row[1], _mm_set1_ps(p[1]))),
+                      _mm_mul_ps(xf.row[2], _mm_set1_ps(p[2])));
+}
+
+// @ 0x01204d00
+int SweepCtx2::Generate(SweepRay* ray, const SweepXf& xf)
+{
+    const SweepXf& inv = SweepInvert(xf);
+    const __m128 from = _mm_add_ps(SweepRotate(inv, ray->mFrom), inv.row[3]);
+    __m128 dir;
+    SweepRayQuery* query;
+    {
+        const __m128 to = _mm_add_ps(SweepRotate(inv, ray->mTo), inv.row[3]);
+        dir = _mm_sub_ps(to, from);
+        query = ray->mpQuery;
+        if (query == 0) {
+            if (ray->mpTree != 0)
+                query = ray->mpTree->m01204c60(mQuery, &from, &to);
+            else
+                query = 0;
+            ray->mpQuery = query;
+        }
+    }
+    if (ray->mClipDistance != 0)
+        query->m01204420(ray->mMaxDistance);
+
+    int result;
+    for (;;) {
+        result = ray->mHitCount < ray->mHitMax && ray->mFrames < ray->mFramesMax;
+        if (!result) break;
+        uint idx;
+        if (query->Next(idx) == 0)
+            break;
+        SweepHit* hit = &ray->mHits[ray->mHitCount];
+        const uint* rec = mRecords + idx * 4;
+        __m128 p0 = *(const __m128*)(mVertices + rec[0] * 16);
+        __m128 p1 = *(const __m128*)(mVertices + rec[1] * 16);
+        __m128 p2 = *(const __m128*)(mVertices + rec[2] * 16);
+        if (FUN_01201a20(hit, (void*)&from, (void*)&dir, &p0, &p1, &p2) == 0)
+            continue;
+
+        ray->mHitCount = ray->mHitCount + 1;
+        const uint base = ray->mPoolBase + ray->mFrames * 0x60;
+        ray->mFrames = ray->mFrames + 1;
+        SweepFrame frame;
+        frame.base = base;
+        SweepNode* node = (SweepNode*)FUN_01202260(&frame, &p0, &p1, &p2);
+        node->m54 = (int)rec[3];
+        node->m58 = (int)rec[3];
+        node->mMaterial = (mBits[idx >> 3] >> ((idx & 7) << 2)) & 0xf;
+
+        if (ray->mClipDistance != 0 && ray->mMaxDistance > hit->mDistance) {
+            const float distance = hit->mDistance;
+            ray->mMaxDistance = distance;
+            query->m01204420(distance);
+        }
+
+        hit->mObject = ray->mObjects[ray->mObjectCount - 1];
+        hit->mpNode = node;
+        hit->mXf = xf;
+        hit->mpXf = &hit->mXf;
+        hit->mPosition = _mm_add_ps(SweepRotate(xf, hit->mPosition), xf.row[3]);
+        node->m01202020(&hit->mNormal, 0);
+        hit->mNormal = SweepRotate(xf, hit->mNormal);
+        hit->mKey = ((idx + 1) << ray->mShift) | ray->mKeyHigh;
+        hit->mMaterial = (unsigned char)(mMaterial + ray->mShift);
+    }
+    return result;
 }
 
 // ================================================================== 0x012058e0

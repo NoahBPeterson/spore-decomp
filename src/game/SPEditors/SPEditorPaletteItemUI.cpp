@@ -590,23 +590,6 @@ struct SwatchView {
 };
 }
 namespace SP {
-class cSPUILayout {
- public:
-  cSPUILayout();                                                // 0x00810000
-  ~cSPUILayout();                                               // 0x00811fe0
-  int pad[3];
-};
-}
-namespace SP {
-class cString_s005c_7500 {
- public:
-  cString_s005c_7500(uint32_t table, uint32_t instance, const wchar_t* def);  // 0x006b5770
-  ~cString_s005c_7500();                                                       // 0x006b5240
-  __forceinline const wchar_t* GetText() { return ((const ::SP::cString*)this)->c_str(); }  // 0x006b55c0
-  int pad[7];
-};
-}
-namespace SP {
 struct Vec2 {
   float x, y;
 };
@@ -993,9 +976,9 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent
         key = *item->GetPlanetKey();
       }
       if (key.mInstance != 0) {
-        cSPUILayout layout;
-        ((::cSPUILayout*)&layout)->Init((*(EA::ResourceMan::Key const*)(&key)), true, 0x5b598fa);
-        win.SetOol(((UIWindow*)((::cSPUILayout*)&layout)->FindWindowByID(0x902d3163, true)));
+        ::cSPUILayout layout;
+        layout.Init((*(EA::ResourceMan::Key const*)(&key)), true, 0x5b598fa);
+        win.SetOol(((UIWindow*)layout.FindWindowByID(0x902d3163, true)));
       }
       if (win && key.mInstance != 0) {
         parent->AddChild(win);
@@ -1039,9 +1022,9 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent
       Vec2 pos;
       pos.x = 5.0f;
       pos.y = -15.0f;
-      cString_s005c_7500 text(0x496bfb26, 0x538602b, 0);
+      cString text(0x496bfb26, 0x538602b, 0);
       cSPUITooltipWinProc* tip = new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
-          cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.GetText(), &pos, 0, &g_data13f80fc, 0);
+          cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), &pos, 0, &g_data13f80fc, 0);
       if (tip)
         tip->AddRef();
       win->AddWinProc(tip);

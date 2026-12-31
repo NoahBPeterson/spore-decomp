@@ -5922,7 +5922,7 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
         captureRaster[0] = -1;
         captureRaster[1] = -1;
         ((IRasterSource*)::SP::GraphicsSystem())->GetCaptureRaster(captureRaster);
-        float step = DegreesToRadians(360.0f / static_cast<float>(tileCount));
+        float step = DegreesToRadians(0.0055555557f / static_cast<float>(tileCount));
 
         for (unsigned int i = 0; i < tileCount; i++) {
             mpViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)tileRaster, true);
@@ -8320,12 +8320,34 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
     }
 }
 
+// Guards GenerateTimelineImages (inferred, see there): always empty in the shipped build.
+struct cTimelineImageSet {
+    unsigned int mCount;
+    cTimelineImageSet() : mCount(0) {}
+    ~cTimelineImageSet() {}
+};
+
+// The shipped build does nothing here; only the exception frame of the locals is left. Their nesting is known: retail's
+// unwind table holds the states -1, 0, 1, 0, all without an action, so the code that used them was unreachable and was
+// removed. What that code did is not recoverable: the guard, the types and the calls below are a guess from the members
+// of cTimelineJob, the only class these images go into.
+// The name: retail's vtable (0x0140ff20) has this at slot 18 with five stack arguments; besides GatherAOPasses (slot 12)
+// the class declares one such method. 0x007bfee0 (slot 15) takes six arguments, which are CaptureAO's.
 // @ 0x007bfeb0
-void __stdcall FUN_007bfeb0(int a, int b, int c, int d, int e)
+void SP::cThumbnailManager::GenerateTimelineImages(unsigned int instance1, unsigned int instance2, unsigned int instance3,
+                                                   unsigned int group, unsigned int)
 {
-    (void)a; (void)b; (void)c; (void)d; (void)e;
-    try {
-    } catch (...) {
+    cTimelineImageSet images;
+    if (images.mCount) {
+        EA::AutoRefCount<cTimelineJob> job(mTimelineJobs[0]);
+        {
+            EA::AutoRefCount<cTimelineImage> image(job->mImages[0]);
+            EA::AutoRefCount<cJobPostFilter> filter(job->mFilters[0]);
+            job->AddFilter(filter);
+            job->AddImage(image);
+        }
+        EA::AutoRefCount<cTimelineJob> lastJob(mTimelineJobs[1]);
+        lastJob->Init(mTimelineRectID[0], instance1, instance2, instance3, group);
     }
 }
 

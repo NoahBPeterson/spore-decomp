@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d20e70  133  property-flag query: stub only; 1 vs 133 B - virtual +0xb8/+0xac probes, GetBool and GetPropertyAsKeyArray path not reconstructed [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]

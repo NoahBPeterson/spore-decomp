@@ -1456,18 +1456,20 @@ struct Circle {          // 0x24 bytes
   void FUN_005d5b60(RwVector2* p, int a, int b);                   // 0x005D5B60 (thiscall, ret 0xc)
 };
 }
+struct Vector2;
 namespace SPB {
 struct CircleVec {
   Circle* mpBegin;
   Circle* mpEnd;
   Circle* mpCapacity;
+  uint32_t mAllocator[2];
   CircleVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~CircleVec() {
     destruct(mpBegin, mpEnd);
     if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) operator delete(mpBegin);
   }
   void DoInsertValue(Circle* pos, const Circle& v);           // 0x005D47C0 (thiscall, ret 8)
-  static void destruct(Circle* first, Circle* last) {
+  void destruct(Circle* first, Circle* last) {
     for (; first < last; ++first) first->~Circle();
   }
   void push_back(const Circle& v) {
@@ -1492,6 +1494,7 @@ namespace SPB {
 struct PathObj {         // 0x18 bytes, allocated with the EA "Editor" allocator
   PathObj();             // 0x005D57B0
   ~PathObj();            // 0x005D59C0
+  uint32_t mSegments[6];   // the curve: a vector of segments and its length
 };
 }
 namespace SPB {
@@ -1589,11 +1592,11 @@ struct SpineHandle_s005d_4630 {
   bool Drag(SpineNode** pBlock, cSPVector3 origin, cSPVector3 dir);          // 0x005D4630
   float Mass();                                                                                  // 0x005D3100
   uint32_t* NearestParam(RwVector2* res, SpineNode* o);                                              // 0x005CF110 (thiscall, ret 8)
-  bool WalkBelt(PathObj* out, CircleVec* v, int idx, float px, float py, unsigned flag);        // 0x005CE9B0 (thiscall, ret 0x18; this unused)
+  bool WalkBelt(PathObj* out, const CircleVec* v, int idx, Vector2 p, unsigned flag);        // 0x005CE9B0 (thiscall, ret 0x18; this unused)
 };
 }
 namespace SPB {
-char FindEnd(CircleVec* v, RwVector2* dir, Circle* from, char flag, RwVector2* out, uint32_t* idx);       // 0x005CE7B0 (cdecl)
+__declspec(noalias) char FindEnd(const CircleVec* v, RwVector2* dir, Circle* from, char flag, RwVector2* out, uint32_t* idx);       // 0x005CE7B0 (cdecl)
 }
 // ---- items of slice s005d4630 end
 
@@ -1658,7 +1661,7 @@ class sp_vector {
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T* DoAllocate(unsigned int n) {
     return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0,
-                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFWin", 0xd1)
+                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
              : 0;
   }
   void DoFree(T* p) {
@@ -4580,17 +4583,28 @@ void CircleVec::DoInsertValue(Circle* position, const Circle& value)
 }  // namespace SPB
 
 // @ 0x005d4970
+static __forceinline const Vector2& Center_005d4970(const SPB::Circle& c)
+{
+  return reinterpret_cast<const Vector2&>(c.x);
+}
+
+static __forceinline bool CircleContains_005d4970(const SPB::Circle& c, const Vector2& p)
+{
+  Vector2 offset(Center_005d4970(c) - p);
+  const float distance = Length(offset);
+  const float reach = c.r + 1.5258789e-05f;
+  return reach > distance;
+}
+
 bool SPB::SpineHandle_s005d_4630::FUN_005d4970()
 {
   SPB::CircleVec circles;
   {
     int i = 0;
-    SPB::SpineNode* n = n1;
-    while (n) {
-      SPB::Circle c(i, n);
-      circles.push_back(c);
-      n = SPB::NextNode(n);
-      ++i;
+    for (SPB::SpineNode* n = n1; n; n = SPB::NextNode(n), ++i)
+    {
+      const SPB::Circle circle(i, n);
+      circles.push_back(circle);
     }
   }
   unsigned count = (unsigned)circles.size();
@@ -4601,12 +4615,16 @@ bool SPB::SpineHandle_s005d_4630::FUN_005d4970()
     do {
       if (k < count) {
         SPB::Circle* q = a + 1;
-        for (unsigned m = count - k; m; --m, ++q) a->FUN_005d5be0(q);
+        unsigned m = count - k;
+        do {
+          a->FUN_005d5be0(q);
+          ++q;
+        } while (--m);
       }
       unsigned m = count - 1;
       if (m) {
         SPB::Circle* q = circles.mpBegin + 1;
-        for (; m; --m, ++q) {
+        do {
           RwVector2 p1;
           p1.x = q->x;
           p1.y = q->y;
@@ -4614,80 +4632,74 @@ bool SPB::SpineHandle_s005d_4630::FUN_005d4970()
           p0.x = q[-1].x;
           p0.y = q[-1].y;
           a->FUN_005d5cf0(&p0, &p1, q);
-        }
+          ++q;
+        } while (--m);
       }
       ++k;
       ++a;
     } while (--rem);
   }
-  RwVector2 dirEnd;
-  dirEnd.x = (n2->m70 * SPB::gDirY + n2->m7c * SPB::gDirZ) + n2->m64 * SPB::gDirX;
-  dirEnd.y = (n2->m74 * SPB::gDirY + n2->m80 * SPB::gDirZ) + n2->m68 * SPB::gDirX;
-  RwVector2 hitB;
+  Vector2 hitB;
   uint32_t idxB;
-  if (!SPB::FindEnd(&circles, &dirEnd, circles.mpBegin + count - 1, 0, &hitB, &idxB))
-    return false;
-  circles.mpBegin[idxB].FUN_005d5b60(&hitB, 2, 0);
+  {
+    RwVector2 dirEnd;
+    float x = n2->m70 * SPB::gDirY;
+    x += n2->m7c * SPB::gDirZ;
+    x += n2->m64 * SPB::gDirX;
+    float y = n2->m74 * SPB::gDirY;
+    y += n2->m80 * SPB::gDirZ;
+    y += n2->m68 * SPB::gDirX;
+    dirEnd.x = x;
+    dirEnd.y = y;
+    if (!SPB::FindEnd(&circles, &dirEnd, circles.mpBegin + count - 1, 0, (RwVector2*)&hitB, &idxB))
+      return false;
+  }
+  circles.mpBegin[idxB].FUN_005d5b60((RwVector2*)&hitB, 2, 0);
 
-  RwVector2 dirStart;
-  float negX = -SPB::gDirX, negY = -SPB::gDirY, negZ = -SPB::gDirZ;
-  dirStart.x = (n1->m64 * negX + n1->m70 * negY) + n1->m7c * negZ;
-  dirStart.y = (n1->m68 * negX + n1->m74 * negY) + n1->m80 * negZ;
-  RwVector2 hitA;
+  Vector2 hitA;
   uint32_t idxA;
-  if (!SPB::FindEnd(&circles, &dirStart, circles.mpBegin, 1, &hitA, &idxA))
-    return false;
-
-  SPB::Circle* c = circles.mpBegin;
-  for (unsigned j = 0; j < count; ++j, ++c) {
-    if (c->id != idxA) {
-      float dx = c->x - hitA.x;
-      float dy = c->y - hitA.y;
-      float d = sqrtf(dx * dx + dy * dy);
-      if (d < c->r + 1.5258789e-05f) return false;
-    }
-    if (c->id != idxB) {
-      float dx = c->x - hitB.x;
-      float dy = c->y - hitB.y;
-      float d = sqrtf(dx * dx + dy * dy);
-      if (d < c->r + 1.5258789e-05f) {
-        circles.destruct(circles.mpBegin, circles.mpEnd);
-        return false;
-      }
-    }
+  {
+    const float negX = -SPB::gDirX, negY = -SPB::gDirY, negZ = -SPB::gDirZ;
+    float x = n1->m64 * negX;
+    x += n1->m70 * negY;
+    x += n1->m7c * negZ;
+    float y = n1->m68 * negX;
+    y += n1->m74 * negY;
+    y += n1->m80 * negZ;
+    RwVector2 dirStart;
+    dirStart.x = x;
+    dirStart.y = y;
+    if (!SPB::FindEnd(&circles, &dirStart, circles.mpBegin, 1, (RwVector2*)&hitA, &idxA))
+      return false;
   }
 
-  if (c1) {
-    c1->~PathObj();
-    operator delete(c1);
+  const SPB::Circle* pc = circles.mpBegin;
+  for (unsigned j = 0; j < count; ++j, ++pc) {
+    const SPB::Circle& c = *pc;
+    if (c.id != idxA && CircleContains_005d4970(c, hitA))
+      return false;
+    if (c.id != idxB && CircleContains_005d4970(c, hitB))
+      return false;
   }
+
+  delete c1;
   c1 = new ("Editor", 0, 0, 0, 0) SPB::PathObj();
-  bool okA = WalkBelt(c1, &circles, idxA, hitA.x, hitA.y, 1);
-  if (c2) {
-    c2->~PathObj();
-    operator delete(c2);
-  }
+  bool ok = true;
+  ok &= WalkBelt(c1, &circles, idxA, hitA, 1);
+  delete c2;
   c2 = new ("Editor", 0, 0, 0, 0) SPB::PathObj();
-  bool okB = WalkBelt(c2, &circles, idxA, hitA.x, hitA.y, 0);
-  bool ok = okA & okB;
-  if (!ok) {
-    if (c1) {
-      c1->~PathObj();
-      operator delete(c1);
-    }
-    SPB::PathObj* t = c2;
-    c1 = 0;
-    if (t) {
-      t->~PathObj();
-      operator delete(t);
-    }
-    c2 = 0;
-  } else {
+  ok &= WalkBelt(c2, &circles, idxA, hitA, 0);
+  if (ok) {
     for (SPB::SpineNode* n = n1; n; n = SPB::NextNode(n)) {
-      uint32_t* r = NearestParam(&hitA, n);
+      uint32_t* r = NearestParam((RwVector2*)&hitA, n);
       n->param0 = r[0];
       n->param1 = r[1];
     }
+  } else {
+    delete c1;
+    c1 = 0;
+    delete c2;
+    c2 = 0;
   }
   return ok;
 }
@@ -4727,12 +4739,10 @@ __declspec(noinline) float* PathCurve::Walk(float* out, float t)
 // A straight 2D curve segment (two endpoints plus a sweep angle) with param/arc evaluation.
 struct Curve2D {
   char pad04[4];
-  float x0;    // +0x4
-  float y0;    // +0x8
-  float x1;    // +0xc
-  float y1;    // +0x10
+  Vector2 start;  // +0x4
+  Vector2 end;    // +0xc
   float angle; // +0x14
-  void Lerp(float* out, float t);  // 005d5200
+  Vector2 Lerp(float t) const;  // 005d5200
   void Arc(float* out, float t);   // 005d5160
 };
 // 20-byte record the retail copy helper at 0x00c50ad0 walks (same shape as PathIntersection).
@@ -4759,8 +4769,8 @@ void Curve2D::Arc(float* out, float t)
     __forceinline Vec2 operator-(const Vec2& o) const { Vec2 r; r.x = x - o.x; r.y = y - o.y; return r; }
     __forceinline void Set(const Vec2& o) { x = o.x; y = o.y; }
   };
-  const Vec2& c0 = *(const Vec2*)&x0;
-  const Vec2& c1 = *(const Vec2*)&x1;
+  const Vec2& c0 = *(const Vec2*)&start;
+  const Vec2& c1 = *(const Vec2*)&end;
   float a = -(angle * t);
   Vec2 d = c1 - c0;
   float c;
@@ -4785,15 +4795,15 @@ float __fastcall SegmentLength(void* p)
   return sqrtf(lenSq);
 }
 
+inline Vector2 operator*(const Vector2& v, float scale) { return Vector2(v.x * scale, v.y * scale); }
+inline Vector2 Add(const Vector2& a, const Vector2& b) { return Vector2(a.x + b.x, a.y + b.y); }
+
 // @ 0x005d5200
-void Curve2D::Lerp(float* out, float t)
+// The point at t (0 to 1) of the way from start to end.
+Vector2 Curve2D::Lerp(float t) const
 {
-  float dx = (x1 - x0) * t;
-  float dy = (y1 - y0) * t;
-  float* __restrict p = *(float* volatile*)&out;
-  _ReadWriteBarrier();
-  p[0] = x0 + dx;
-  p[1] = y0 + dy;
+  const Vector2 delta(end.x - start.x, end.y - start.y);
+  return Add(start, delta * t);
 }
 
 // @ 0x005d5250

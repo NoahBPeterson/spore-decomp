@@ -789,10 +789,10 @@ __forceinline void cDistGrid::SetupDistributeParams(const cCellEffectInfo& info,
                 const cTerrainDistributeInfo_s::cTypeInfo& typeInfo = mDistInfo->mTypeInfo[type];
                 const int slot = row + count * 3;
                 count++;
+                EA::Swarm::cResourceOverride_s00f64290* entries = &overrides->mOverrides[slot * kNumResourceTypes];
                 for (int j = 0; j < kNumResourceTypes; j++) {
-                    EA::Swarm::cResourceOverride_s00f64290& entry = overrides->mOverrides[slot * kNumResourceTypes + j];
-                    entry.mID = typeInfo.mResourceIDs[j];
-                    entry.mSet = (slot + 1) * 10 + j;
+                    entries[j].mID = typeInfo.mResourceIDs[j];
+                    entries[j].mSet = (slot + 1) * 10 + j;
                 }
                 sizes[slot][0][0] = typeInfo.mSpriteScale;
                 sizes[slot][1][0] = typeInfo.mSpriteScale;

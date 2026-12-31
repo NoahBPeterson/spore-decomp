@@ -1,9 +1,0 @@
-# 0x00e8a510: c2's choices that make cl 15.00 build retail's bytes from SPCityViews.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?HandleSimulationUpdate@cBuildingView_s00e8_a510@SP@@QAEXHH@Z building#2 edi
-swap ?HandleSimulationUpdate@cBuildingView_s00e8_a510@SP@@QAEXHH@Z 494
-swap ?HandleSimulationUpdate@cBuildingView_s00e8_a510@SP@@QAEXHH@Z 495
-swap ?HandleSimulationUpdate@cBuildingView_s00e8_a510@SP@@QAEXHH@Z 498
-swap ?HandleSimulationUpdate@cBuildingView_s00e8_a510@SP@@QAEXHH@Z 526
-swap ?HandleSimulationUpdate@cBuildingView_s00e8_a510@SP@@QAEXHH@Z 565
-swap ?HandleSimulationUpdate@cBuildingView_s00e8_a510@SP@@QAEXHH@Z 594

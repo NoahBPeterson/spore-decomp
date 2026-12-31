@@ -39,16 +39,10 @@ struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
     void TransformVectorByMatrix(float*);  // 0x007cdee0
 };
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
 }; }
-namespace EA {
-namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
-}; } }
 struct PoolNode;
 PoolNode* AllocPoolNode();  // 0x00f75fc0
 extern EA::Random::RandomLinearCongruential sRandom;

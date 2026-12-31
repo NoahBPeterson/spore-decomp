@@ -26,3 +26,5 @@
 ../src/game/SPAudio/eapdgraph.cpp  ?graph_vis@Eapd@Audio@EA@@YAXPAUt_gobj@123@PAUt_glist@123@H@Z  00a4e390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdgraph.cpp  ?glist_delete@Eapd@Audio@EA@@YAXPAUt_glist@123@PAUt_gobj@123@@Z  00a4de50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdgraph.cpp  ?glist_getcanvas@Eapd@Audio@EA@@YAPAUt_glist@123@PAU4123@@Z  00a4d410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdgraph.cpp  ?canvas_resortinlets@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4d4d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdgraph.cpp  ?canvas_resortoutlets@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4d6a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

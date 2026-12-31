@@ -227,7 +227,7 @@ bool VerbIcon::Update(unsigned int dtMs)
                 if (win14)
                     SPUIHelpers::SetWindowScale(win14, fabsf(sc.cur));
                 if (win20)
-                    SPUIHelpers::SetWindowScale(win20, fabsf(sc.cur) * 0.75f);
+                    SPUIHelpers::SetWindowScale(win20, fabsf(sc.cur) * 1.5f);
             }
         }
         if (animate) {
