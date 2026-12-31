@@ -4321,149 +4321,149 @@ struct C_006c10e0_s005f24e0 { int FUN_006c10e0(); };
 struct C_0080d7d0_s005f24e0 { void FUN_0080d7d0(unsigned int); };
 // @ 0x005f24e0
 namespace SW {
-void cSwatch3DView::Init(IRefObj* renderer, int a2, char a3, char a4)
+void cSwatch3DView::Init(IRefObj* renderer, int autoUpdateViewer, char useCustomRenderer, char createCamera)
 {
-    int t1010, t1024, t1070, t1121;
-    int t1005 = (int)this;
-    int t1007 = *(int*)((char*)t1005 + 36);
-    if ((int)renderer != t1007) {
+    int value, newValue, candidate, temp;
+    int self = (int)this;
+    int current = *(int*)((char*)self + 36);
+    if ((int)renderer != current) {
         if ((int)renderer != 0) {
-            t1010 = (int)renderer;
-            ((il2c_vc0_s005f24e0*)t1010)->s0();
+            value = (int)renderer;
+            ((il2c_vc0_s005f24e0*)value)->s0();
         }
-        *(int*)((char*)t1005 + 36) = (int)renderer;
-        if (t1007 != 0) {
-            t1010 = t1007;
-            ((il2c_vc1_s005f24e0*)t1010)->s1();
+        *(int*)((char*)self + 36) = (int)renderer;
+        if (current != 0) {
+            value = current;
+            ((il2c_vc1_s005f24e0*)value)->s1();
         }
     }
-    if ((unsigned char)((*(int*)&a3)) != 0) {
-        t1007 = (int)((int(__cdecl*)(...))&FUN_0080ed50)();
-        t1010 = *(int*)((char*)t1005 + 44);
-        t1024 = t1007;
-        if (t1024 != t1010) {
-            if (t1024 != 0) {
-                t1007 = t1024;
-                ((::cSPUIModelsAndEffectsRenderer*)t1007)->AddRef();
+    if ((unsigned char)((*(int*)&useCustomRenderer)) != 0) {
+        current = (int)((int(__cdecl*)(...))&FUN_0080ed50)();
+        value = *(int*)((char*)self + 44);
+        newValue = current;
+        if (newValue != value) {
+            if (newValue != 0) {
+                current = newValue;
+                ((::cSPUIModelsAndEffectsRenderer*)current)->AddRef();
             }
-            *(int*)((char*)t1005 + 44) = t1024;
-            if (t1010 != 0) {
-                t1024 = t1010;
-                ((::cSPUIModelsAndEffectsRenderer*)t1024)->Release();
-            }
-        }
-        t1010 = (int)FUN_0067cad0();
-        t1007 = t1010;
-        t1024 = (int)((C_006c10e0_s005f24e0*)t1007)->FUN_006c10e0();
-        t1010 = t1024;
-        t1007 = (int)((il2c_vc2_s005f24e0*)t1010)->s81(0);
-        t1024 = *(int*)((char*)t1005 + 44);
-        *(int*)&((*(int*)&a3)) = t1007;
-        ((::cSPUIModelsAndEffectsRenderer*)t1024)->Init(324432179, 324432179, (SP::cILightingWorld*)t1007);
-        t1010 = *(int*)((char*)t1005 + 44);
-        ((InnerSetter*)t1010)->SetInnerFlag((unsigned char)a2);
-        t1007 = *(int*)((char*)t1005 + 44);
-        t1024 = (int)((::cSPUIModelsAndEffectsRenderer*)t1007)->GetModelWorld();
-        t1010 = t1024;
-        t1007 = (int)ShadowWorld();
-        t1024 = t1007;
-        t1007 = (int)((il2c_vc3_s005f24e0*)t1024)->s8((int)g_013f9dd8);
-        t1024 = *(int*)((char*)t1005 + 32);
-        t1070 = t1007;
-        if (t1070 != t1024) {
-            if (t1070 != 0) {
-                t1007 = t1070;
-                ((il2c_vc4_s005f24e0*)t1007)->s0();
-            }
-            *(int*)((char*)t1005 + 32) = t1070;
-            if (t1024 != 0) {
-                t1070 = t1024;
-                ((il2c_vc5_s005f24e0*)t1070)->s1();
+            *(int*)((char*)self + 44) = newValue;
+            if (value != 0) {
+                newValue = value;
+                ((::cSPUIModelsAndEffectsRenderer*)newValue)->Release();
             }
         }
-        t1024 = *(int*)((char*)t1005 + 44);
-        t1007 = (int)((::cSPUIModelsAndEffectsRenderer*)t1024)->GetEffectsWorld();
-        t1070 = t1007;
-        if (t1070 != 0) {
-            t1024 = t1070;
-            ((il2c_vc6_s005f24e0*)t1024)->s6(0);
+        value = (int)FUN_0067cad0();
+        current = value;
+        newValue = (int)((C_006c10e0_s005f24e0*)current)->FUN_006c10e0();
+        value = newValue;
+        current = (int)((il2c_vc2_s005f24e0*)value)->s81(0);
+        newValue = *(int*)((char*)self + 44);
+        *(int*)&((*(int*)&useCustomRenderer)) = current;
+        ((::cSPUIModelsAndEffectsRenderer*)newValue)->Init(324432179, 324432179, (SP::cILightingWorld*)current);
+        value = *(int*)((char*)self + 44);
+        ((InnerSetter*)value)->SetInnerFlag((unsigned char)autoUpdateViewer);
+        current = *(int*)((char*)self + 44);
+        newValue = (int)((::cSPUIModelsAndEffectsRenderer*)current)->GetModelWorld();
+        value = newValue;
+        current = (int)ShadowWorld();
+        newValue = current;
+        current = (int)((il2c_vc3_s005f24e0*)newValue)->s8((int)g_013f9dd8);
+        newValue = *(int*)((char*)self + 32);
+        candidate = current;
+        if (candidate != newValue) {
+            if (candidate != 0) {
+                current = candidate;
+                ((il2c_vc4_s005f24e0*)current)->s0();
+            }
+            *(int*)((char*)self + 32) = candidate;
+            if (newValue != 0) {
+                candidate = newValue;
+                ((il2c_vc5_s005f24e0*)candidate)->s1();
+            }
         }
-        t1007 = *(int*)((char*)t1005 + 32);
-        ((il2c_vc7_s005f24e0*)t1007)->s6(t1070);
-        t1070 = *(int*)((char*)t1005 + 32);
-        ((il2c_vc8_s005f24e0*)t1070)->s7(t1010, 1, 1, 0, 0);
-        t1024 = *(int*)((char*)t1005 + 32);
-        ((::cSPUICustomRenderer*)((int)GetInnerA((char *)(((int)(*(int*)((char*)t1005 + 44)))))))->AddLayer((SP::cILayer*)t1024, 14, 0);
-        if (a4 != 0) {
-            t1007 = (int)TextureManager_0067ddc0();
-            t1070 = *(int*)((char*)t1005 + 40);
-            t1024 = t1007;
-            if (t1024 != t1070) {
-                if (t1024 != 0) {
-                    t1121 = t1024;
-                    t1007 = (int)((il2c_vc9_s005f24e0*)t1121)->s0();
+        newValue = *(int*)((char*)self + 44);
+        current = (int)((::cSPUIModelsAndEffectsRenderer*)newValue)->GetEffectsWorld();
+        candidate = current;
+        if (candidate != 0) {
+            newValue = candidate;
+            ((il2c_vc6_s005f24e0*)newValue)->s6(0);
+        }
+        current = *(int*)((char*)self + 32);
+        ((il2c_vc7_s005f24e0*)current)->s6(candidate);
+        candidate = *(int*)((char*)self + 32);
+        ((il2c_vc8_s005f24e0*)candidate)->s7(value, 1, 1, 0, 0);
+        newValue = *(int*)((char*)self + 32);
+        ((::cSPUICustomRenderer*)((int)GetInnerA((char *)(((int)(*(int*)((char*)self + 44)))))))->AddLayer((SP::cILayer*)newValue, 14, 0);
+        if (createCamera != 0) {
+            current = (int)TextureManager_0067ddc0();
+            candidate = *(int*)((char*)self + 40);
+            newValue = current;
+            if (newValue != candidate) {
+                if (newValue != 0) {
+                    temp = newValue;
+                    current = (int)((il2c_vc9_s005f24e0*)temp)->s0();
                 }
-                *(int*)((char*)t1005 + 40) = t1024;
-                if (t1070 != 0) {
-                    t1024 = t1070;
-                    t1007 = (int)((il2c_vc10_s005f24e0*)t1024)->s1();
+                *(int*)((char*)self + 40) = newValue;
+                if (candidate != 0) {
+                    newValue = candidate;
+                    current = (int)((il2c_vc10_s005f24e0*)newValue)->s1();
                 }
             }
-            t1070 = *(int*)((char*)t1005 + 40);
-            if (t1070 != 0) {
-                ((il2c_vc11_s005f24e0*)t1070)->s16();
-                t1121 = *(int*)((char*)t1005 + 40);
-                ((il2c_vc12_s005f24e0*)t1121)->s9();
-                t1024 = *(int*)((char*)t1005 + 40);
-                ((il2c_vc13_s005f24e0*)t1024)->s5(29);
-                t1070 = *(int*)((char*)t1005 + 40);
-                t1121 = (int)((*(int*)&a3));
-                ((il2c_vc14_s005f24e0*)t1070)->s4(t1121);
-                t1024 = *(int*)((char*)t1005 + 40);
-                ((il2c_vc15_s005f24e0*)t1024)->s6(t1010, 0);
-                t1010 = *(int*)((char*)t1005 + 40);
-                ((il2c_vc16_s005f24e0*)t1010)->s18(98903338);
-                t1070 = *(int*)((char*)t1005 + 40);
-                ((il2c_vc17_s005f24e0*)t1070)->s10(1);
-                *(unsigned char*)t1005 = 0;
+            candidate = *(int*)((char*)self + 40);
+            if (candidate != 0) {
+                ((il2c_vc11_s005f24e0*)candidate)->s16();
+                temp = *(int*)((char*)self + 40);
+                ((il2c_vc12_s005f24e0*)temp)->s9();
+                newValue = *(int*)((char*)self + 40);
+                ((il2c_vc13_s005f24e0*)newValue)->s5(29);
+                candidate = *(int*)((char*)self + 40);
+                temp = (int)((*(int*)&useCustomRenderer));
+                ((il2c_vc14_s005f24e0*)candidate)->s4(temp);
+                newValue = *(int*)((char*)self + 40);
+                ((il2c_vc15_s005f24e0*)newValue)->s6(value, 0);
+                value = *(int*)((char*)self + 40);
+                ((il2c_vc16_s005f24e0*)value)->s18(98903338);
+                candidate = *(int*)((char*)self + 40);
+                ((il2c_vc17_s005f24e0*)candidate)->s10(1);
+                *(unsigned char*)self = 0;
                 return;
             }
         } else {
-            t1121 = *(int*)((char*)t1005 + 40);
-            if (t1121 != 0) {
-                *(int*)((char*)t1005 + 40) = 0;
-                ((il2c_vc18_s005f24e0*)t1121)->s1();
-                *(unsigned char*)t1005 = 0;
+            temp = *(int*)((char*)self + 40);
+            if (temp != 0) {
+                *(int*)((char*)self + 40) = 0;
+                ((il2c_vc18_s005f24e0*)temp)->s1();
+                *(unsigned char*)self = 0;
                 return;
             }
         }
     } else {
-        t1024 = (int)FUN_0067cad0();
-        t1010 = t1024;
-        t1070 = (int)((cSPUILayerManager*)t1010)->CreateObject();
-        t1121 = *(int*)((char*)t1005 + 4);
-        t1024 = t1070;
-        if (t1024 != t1121) {
-            if (t1024 != 0) {
-                t1010 = t1024;
-                ((il2c_vc19_s005f24e0*)t1010)->s1();
+        newValue = (int)FUN_0067cad0();
+        value = newValue;
+        candidate = (int)((cSPUILayerManager*)value)->CreateObject();
+        temp = *(int*)((char*)self + 4);
+        newValue = candidate;
+        if (newValue != temp) {
+            if (newValue != 0) {
+                value = newValue;
+                ((il2c_vc19_s005f24e0*)value)->s1();
             }
-            *(int*)((char*)t1005 + 4) = t1024;
-            if (t1121 != 0) {
-                t1070 = t1121;
-                ((il2c_vc20_s005f24e0*)t1070)->s2();
+            *(int*)((char*)self + 4) = newValue;
+            if (temp != 0) {
+                candidate = temp;
+                ((il2c_vc20_s005f24e0*)candidate)->s2();
             }
         }
-        t1121 = *(int*)((char*)t1005 + 4);
-        (((::cSPUILayeredObject*)t1121)->*reinterpret_cast<void (::cSPUILayeredObject::*)(unsigned int, unsigned int)>(&::cSPUILayeredObject::SetWindow))((unsigned int)renderer, 0);
-        t1024 = *(int*)((char*)t1005 + 4);
-        ((C_0080d7d0_s005f24e0*)t1024)->FUN_0080d7d0(0);
-        t1010 = *(int*)((char*)t1005 + 4);
-        (((::cSPUILayeredObject*)t1010)->*reinterpret_cast<void (::cSPUILayeredObject::*)(unsigned int, unsigned int)>(&::cSPUILayeredObject::SetViewerAutoUpdate))(a2, 0);
-        t1070 = *(int*)((char*)t1005 + 4);
-        (((cUILayeredObject_s0080_d7c0*)t1070)->*reinterpret_cast<void (cUILayeredObject_s0080_d7c0::*)(unsigned int)>(&cUILayeredObject_s0080_d7c0::SetVisible))(0);
+        temp = *(int*)((char*)self + 4);
+        (((::cSPUILayeredObject*)temp)->*reinterpret_cast<void (::cSPUILayeredObject::*)(unsigned int, unsigned int)>(&::cSPUILayeredObject::SetWindow))((unsigned int)renderer, 0);
+        newValue = *(int*)((char*)self + 4);
+        ((C_0080d7d0_s005f24e0*)newValue)->FUN_0080d7d0(0);
+        value = *(int*)((char*)self + 4);
+        (((::cSPUILayeredObject*)value)->*reinterpret_cast<void (::cSPUILayeredObject::*)(unsigned int, unsigned int)>(&::cSPUILayeredObject::SetViewerAutoUpdate))(autoUpdateViewer, 0);
+        candidate = *(int*)((char*)self + 4);
+        (((cUILayeredObject_s0080_d7c0*)candidate)->*reinterpret_cast<void (cUILayeredObject_s0080_d7c0::*)(unsigned int)>(&cUILayeredObject_s0080_d7c0::SetVisible))(0);
     }
-    *(unsigned char*)t1005 = 0;
+    *(unsigned char*)self = 0;
 }
 }  // namespace SW
 
