@@ -1,0 +1,36 @@
+# Close draft pull requests with no push for 6 hours (tools/site/stale_drafts.py), so their claims are released.
+# It never checks out or runs pull-request code: it reads the GitHub API and closes with a comment.
+name: Stale drafts
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "only say what would be closed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  close:
+    if: github.repository == 'NoahBPeterson/spore-decomp'
+    name: Close drafts with no push for 6 hours
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: tools/site/stale_drafts.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Close stale drafts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python3 tools/site/stale_drafts.py --repo "$GITHUB_REPOSITORY" $DRY
