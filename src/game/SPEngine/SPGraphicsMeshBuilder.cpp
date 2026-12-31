@@ -19,6 +19,9 @@ using SP::tMDUByte4;
 using SP::cMDBoneTransform;
 #include "SP/cMDFormatEntry.h"
 using SP::cMDFormatEntry;
+// defined here so that the mesh builder expands it, as retail does
+inline SP::cMDFormatEntry::cMDFormatEntry(int elts, int indices)
+    : mElts((short)elts), mIndices((short)indices) {}
 #include "SP/cMDPrimitive.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -278,7 +281,7 @@ struct RefCountTemplate_s0071_ac50 {
     int AddRef() { return _InterlockedExchangeAdd(&mnRefCount, 1) + 1; }
     int Release()
     {
-        int n = _InterlockedExchangeAdd(&mnRefCount, -1) - 1;
+        int n = _InterlockedDecrement(&mnRefCount);
         if (n == 0) {
             _InterlockedExchange(&mnRefCount, 1);
             delete this;
@@ -400,11 +403,20 @@ struct cMDElementArray {
     cEltArrayRef mArray; // +0x10
     cMDElementArray(int sem, int number, int type, int cls, const cEltArrayRef& a)
         : mSemantic(sem), mNumber(number), mType(type), mClass(cls), mArray(a) {}
-    __forceinline cMDElementArray(const cMDElementArray& o)
-        : mSemantic(o.mSemantic), mNumber(o.mNumber), mType(o.mType), mClass(o.mClass),
-          mArray(o.mArray) {}
 };
 struct IndexArrayFixedVector : fixed_vector_base<cIndexArrayRef, 3> {
+    // builds the temporary for the growth path and constructs in place otherwise, as AddEltArray does
+    __forceinline void push_back_ref(const sp_vector<int>& v)
+    {
+        const int* data = v.mpBegin;
+        int count = v.size();
+        cIndexArrayRef ref(count, data, sizeof(int), sizeof(int));
+        if (mpEnd < mpCapacity) {
+            cIndexArrayRef* p = mpEnd++;
+            ::new (p) cIndexArrayRef(count, data, sizeof(int), sizeof(int));
+        } else
+            DoInsertValue(mpEnd, ref);
+    }
     ~IndexArrayFixedVector();   // 0x0041f9b0 (equiv t3)
 };
 struct FormatFixedVector : fixed_vector_base<cMDFormatEntry, 6> {
@@ -446,6 +458,19 @@ struct MeshDataPtr {
     }
     cMeshData* operator->() const { return mp; }
 };
+// The later element sites: retail builds the element for the growth path and, when there is room,
+// constructs it in place from the same values (no reload from the temporary).
+static __forceinline void AddEltArray(const MeshDataPtr& md, int sem, int number, int type,
+                                      int cls, const cEltArrayRef& a)
+{
+    cMDElementArray elt(sem, number, type, cls, a);
+    sp_vector<cMDElementArray>& v = md->mEltArrays;
+    if (v.mpEnd < v.mpCapacity) {
+        cMDElementArray* p = v.mpEnd++;
+        ::new (p) cMDElementArray(sem, number, type, cls, a);
+    } else
+        v.DoInsertValue(v.mpEnd, elt);
+}
 void MeshData_ResolveArrays(cMeshData* md);   // 0x007320f0 (walks every elt/index array ref)
 struct cSubset { unsigned int mID; unsigned int mMaterialID; };
 struct cBuilderSection {
@@ -1001,10 +1026,8 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
     int numBones = mBoneWeightsArray.size();
     for (int i = 0; i < numBones; ++i) {
         cBoneWeights& bw = mBoneWeightsArray[i];
-        mMeshData->mEltArrays.push_back(
-            cMDElementArray(kSemBoneWeights, i, kDataFloat1x, 0, cEltArrayRef(bw.mWeights)));
-        mMeshData->mEltArrays.push_back(
-            cMDElementArray(kSemBoneIndices, i, kDataInt, 0, cEltArrayRef(bw.mIndices)));
+        AddEltArray(mMeshData, kSemBoneWeights, i, kDataFloat1x, 0, cEltArrayRef(bw.mWeights));
+        AddEltArray(mMeshData, kSemBoneIndices, i, kDataInt, 0, cEltArrayRef(bw.mIndices));
     }
 
     // Morph targets: position deltas + indices for every target...
@@ -1012,10 +1035,8 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
     int numMorphs = mMorphTargetArray.size();
     for (int i = 0; i < numMorphs; ++i) {
         cMorphTarget& mt = mMorphTargetArray[i];
-        mMeshData->mEltArrays.push_back(
-            cMDElementArray(kSemMorphPosition, i, kDataFloat3x, 0, cEltArrayRef(mt.mPositionDeltas)));
-        mMeshData->mEltArrays.push_back(
-            cMDElementArray(kSemMorphPosition, i, kDataInt, 0, cEltArrayRef(mt.mPositionIndices)));
+        AddEltArray(mMeshData, kSemMorphPosition, i, kDataFloat3x, 0, cEltArrayRef(mt.mPositionDeltas));
+        AddEltArray(mMeshData, kSemMorphPosition, i, kDataInt, 0, cEltArrayRef(mt.mPositionIndices));
     }
 
     // ...then normal deltas + indices for targets that have them.
@@ -1024,24 +1045,19 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
     for (int i = 0; i < numMorphs; ++i) {
         cMorphTarget& mt = mMorphTargetArray[i];
         if (!mt.mNormalDeltas.empty()) {
-            mMeshData->mEltArrays.push_back(
-                cMDElementArray(kSemMorphNormal, i, kDataFloat3x, 0, cEltArrayRef(mt.mNormalDeltas)));
-            mMeshData->mEltArrays.push_back(
-                cMDElementArray(kSemMorphNormal, i, kDataInt, 0, cEltArrayRef(mt.mNormalIndices)));
+            AddEltArray(mMeshData, kSemMorphNormal, i, kDataFloat3x, 0, cEltArrayRef(mt.mNormalDeltas));
+            AddEltArray(mMeshData, kSemMorphNormal, i, kDataInt, 0, cEltArrayRef(mt.mNormalIndices));
         }
     }
 
     if (!mBonePoses.empty())
-        mMeshData->mEltArrays.push_back(
-            cMDElementArray(kSemBonePose, 0, kDataMatrix, 5, cEltArrayRef(mBonePoses)));
+        AddEltArray(mMeshData, kSemBonePose, 0, kDataMatrix, 5, cEltArrayRef(mBonePoses));
 
     if (!mSubsets.empty()) {
-        mMeshData->mEltArrays.push_back(
-            cMDElementArray(kSemSubsetID, 0, kDataInt, 8,
-                            cEltArrayRef(mSubsets.size(), &mSubsets.mpBegin->mID, 4, 8)));
-        mMeshData->mEltArrays.push_back(
-            cMDElementArray(kSemSubsetMaterial, 0, kDataInt, 8,
-                            cEltArrayRef(mSubsets.size(), &mSubsets.mpBegin->mMaterialID, 4, 8)));
+        AddEltArray(mMeshData, kSemSubsetID, 0, kDataInt, 8,
+                            cEltArrayRef(mSubsets.size(), &mSubsets.mpBegin->mID, 4, 8));
+        AddEltArray(mMeshData, kSemSubsetMaterial, 0, kDataInt, 8,
+                            cEltArrayRef(mSubsets.size(), &mSubsets.mpBegin->mMaterialID, 4, 8));
     }
 
     // Sections.
@@ -1057,52 +1073,52 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
         int attribIndex = -1;
         if (!src.mPositionIndices.empty()) {
             positionIndex = section.mEltIndices.size();
-            section.mEltIndices.push_back(cIndexArrayRef(src.mPositionIndices));
+            section.mEltIndices.push_back_ref(src.mPositionIndices);
         }
         if (!src.mNormalIndices.empty()) {
             normalIndex = section.mEltIndices.size();
-            section.mEltIndices.push_back(cIndexArrayRef(src.mNormalIndices));
+            section.mEltIndices.push_back_ref(src.mNormalIndices);
         }
         if (!src.mAttribIndices.empty()) {
             attribIndex = section.mEltIndices.size();
-            section.mEltIndices.push_back(cIndexArrayRef(src.mAttribIndices));
+            section.mEltIndices.push_back_ref(src.mAttribIndices);
         }
 
         bitset11 format = src.mVertexFormat;
         if (format.test(0) && positionIndex >= 0)
-            section.mFormat.push_back(cMDFormatEntry(0, (short)positionIndex));
+            section.mFormat.push_back(cMDFormatEntry(0, positionIndex));
         if (format.test(1) && normalIndex >= 0) {
-            section.mFormat.push_back(cMDFormatEntry(1, (short)normalIndex));
+            section.mFormat.push_back(cMDFormatEntry(1, normalIndex));
             if (!mTangents.empty())
-                section.mFormat.push_back(cMDFormatEntry((short)tangentElt, (short)normalIndex));
+                section.mFormat.push_back(cMDFormatEntry(tangentElt, normalIndex));
             if (!mBinormals.empty())
-                section.mFormat.push_back(cMDFormatEntry((short)binormalElt, (short)normalIndex));
+                section.mFormat.push_back(cMDFormatEntry(binormalElt, normalIndex));
         }
         if (attribIndex >= 0) {
             for (int i = 0; i < 4; ++i) {
                 if (format.test(i + 2))
-                    section.mFormat.push_back(cMDFormatEntry((short)(texCoordElt + i), (short)attribIndex));
+                    section.mFormat.push_back(cMDFormatEntry(texCoordElt + i, attribIndex));
             }
             for (int i = 0; i < 2; ++i) {
                 if (format.test(i + 6))
-                    section.mFormat.push_back(cMDFormatEntry((short)(colorElt + i), (short)attribIndex));
+                    section.mFormat.push_back(cMDFormatEntry(colorElt + i, attribIndex));
             }
         }
         if (format.test(8)) {
             int n = mBoneWeightsArray.size();
             for (int i = 0; i < n; ++i)
-                section.mFormat.push_back(cMDFormatEntry((short)(boneElt + i * 2), -1));
+                section.mFormat.push_back(cMDFormatEntry(boneElt + i * 2, -1));
         }
         if (positionIndex >= 0) {
             if (format.test(9)) {
                 int n = mMorphTargetArray.size();
                 for (int i = 0; i < n; ++i)
-                    section.mFormat.push_back(cMDFormatEntry((short)(morphPosElt + i * 2), (short)positionIndex));
+                    section.mFormat.push_back(cMDFormatEntry(morphPosElt + i * 2, positionIndex));
             }
             if (format.test(10)) {
                 int n = mMorphTargetArray.size();
                 for (int i = 0; i < n; ++i)
-                    section.mFormat.push_back(cMDFormatEntry((short)(morphNrmElt + i * 2), (short)positionIndex));
+                    section.mFormat.push_back(cMDFormatEntry(morphNrmElt + i * 2, positionIndex));
             }
         }
 
@@ -1111,8 +1127,10 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
 
     // Primitives.
     int numPrims = mPrimitives.size();
-    for (int i = 0; i < numPrims; ++i)
-        mMeshData->mPrimitives.push_back(mPrimitives[i]);
+    for (int i = 0; i < numPrims; ++i) {
+        cMDPrimitive prim = mPrimitives[i];
+        mMeshData->mPrimitives.push_back(prim);
+    }
 
     MeshData_ResolveArrays(mMeshData.mp);
     ((cMeshBuilder_s0071_9e10*)this)->ClearMeshInfo();
