@@ -29,7 +29,7 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?Continuation@cJob@SP@@QAE_NP6A_NAAV12@PAX@Z1@Z  0068f9f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Release@cJob@SP@@QAEHXZ  00690120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ??0JobThreadInitView@@QAE@XZ  0068f600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?FreeJobUnderLock@cJobManagerExt@@QAEXPAPAVMutex@Thread@EA@@PAVcJobData@SP@@@Z  0068f7c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?FreeJobUnderLock@cJobManagerExt@@QAEXPAUMutexScopedLock@@PAVcJobData@SP@@@Z  0068f7c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?DestroyJobThread@cJobManager@SP@@UAEXPAVcJobThread@2@@Z  00692430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FailJob@cJobManager@SP@@QAEXAAVcJobData@2@@Z  00690f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?RunUnderLock@cJobManagerExt@@QAE_NPAUMutexScopedLock@@PAVcJobThread@SP@@PAUTimeBudget@@_N@Z  00691f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -40,7 +40,7 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?QueueJobUnderLock@cJobManagerExt@@QAEXPAVcJobData@SP@@@Z  006907e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  @FUN_00690930@16  00690930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  @FUN_00690b50@16  00690b50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?WaitForJob_s006925c0@cJobManagerExt@@QAEXPAVcJobData@SP@@@Z  00692640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?WaitForJob@cJobManagerExt@@QAEXAAVcJobData@SP@@@Z  00692640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Wait@cJob@SP@@QAEXXZ  006926b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?AddWaitingJob@cJobManagerExt@@QAEXH@Z  00692080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FlushWaiting@cJobManagerExt@@QAEXXZ  006920f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

@@ -41,8 +41,8 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?GetTotalSize@HoleSet_s008d_a140@@QAEHXZ  008dae40  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Erase@HoleSet_s008d_a140@@QAEXPAPAXPAX@Z  008dae70  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Reset@HoleSet_s008d_aff0@@QAEXH@Z  008db3a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?_virtual_dtor@PFIndexModifiable_s008d_aff0@@QAEPAXH@Z  008db7b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?GetFileInfo@PFIndexModifiable_s008d_aff0@@QAEPAXPBX@Z  008db810  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?_virtual_dtor@PFIndexModifiableV1@ResourceMan@EA@@QAEPAXH@Z  008db7b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?GetFileInfo@PFIndexModifiableV1@ResourceMan@EA@@QAEPAXPBX@Z  008db810  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?ReserveRange@PFIndexModifiable_s008d_c1a0@@QAE_NPAUHoleSet_s008d_c1a0@@II@Z  008dc2b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?ForwardGetSize@PFRecordReadIstream@@QAEXXZ  008dc350  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?GetAccessFlags@PFRecordReadIstream@@QAEIXZ  008dc370  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
@@ -53,7 +53,7 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?SetPosition@PFRecordWriteIstream@@QAEXHH@Z  008dc820  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Flush@PFRecordWriteIstream@@QAEXXZ  008dc860  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?InternalRead@DatabasePackedFile@ResourceMan@EA@@QAEIPAXI@Z  008d88d0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?SetIsSaved@PFIndexModifiable_s008d_aff0@@QAEXXZ  008db230  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?SetIsSaved@PFIndexModifiableV1@ResourceMan@EA@@UAEXXZ  008db230  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CreateIndex@DatabasePackedFileV2@@UAEPAVPFIndex@ResourceMan@EA@@H@Z  006bc130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CreateRecordRead@DatabasePackedFileV2@@QAEPAVPFRecordReadV2@@HABVPFRecordRead@ResourceMan@EA@@ABVKey@45@@Z  006bbfa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CreateRecordReadFromInfo@DatabasePackedFileV2@@QAEPAVPFRecordReadV2@@HABUPFRecordInfo@ResourceMan@EA@@ABVKey@45@@Z  006bc020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -64,30 +64,30 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ??0HoleSet_s008d_aff0@@QAE@XZ  008db8c0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?ReadRecordRaw@DatabasePackedFile@ResourceMan@EA@@QAE_NABVKey@23@PAXI@Z  008d9170  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?FUN_008dad30@@YAXPAPAUSortNode@@0@Z  008dad30  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?PutFileInfo@PFIndexModifiable_s008d_aff0@@QAEXHPAH@Z  008dbeb0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?PutFileInfo@PFIndexModifiableV1@ResourceMan@EA@@QAEXHPAH@Z  008dbeb0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?DoInsert@HoleTreeDoInsertThunk@@QAEPAXPAPAXPAXPBH@Z  008dbef0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?SetStream@DatabasePackedFile@ResourceMan@EA@@UAE_NPAVIStream@IO@3@@Z  008d86c0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?FUN_008dad80@@YAXPAPAUSortNode@@HHPAU1@H@Z  008dad80  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  _FUN_008db630  008db630  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?insertUnique@RBTree@@QAEPAHPAH00D@Z  008db560  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ??0PFIndexModifiable_s008d_aff0@@QAE@PAX@Z  008db730  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ??0PFIndexModifiableV1@ResourceMan@EA@@QAE@PAVICoreAllocator@Allocator@2@@Z  008db730  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?GetDataEnd@PFIndexModifiable@@QAEHXZ  008daf40  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?GetTotalDiskSize@PFIndexModifiable@@QAEHXZ  008dafa0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?MergeFrom@HoleSet_s008d_aff0@@QAEXPAU1@@Z  008dc120  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  _FUN_008db5e0  008db5e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?RemoveFile@PFIndexModifiable_s008d_aff0@@QAE_NPBXPAX@Z  008db850  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?RemoveFile@PFIndexModifiableV1@ResourceMan@EA@@QAE_NPBXPAX@Z  008db850  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?ShouldRecordBeCompressed@DatabasePackedFile@ResourceMan@EA@@QAE_NPAEIAAPAXAAIAAG@Z  008d9850  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  _FUN_008db8f0  008db8f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Insert@HoleSet_s008d_c1a0@@QAE_NHH@Z  008dc1a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?TryAutoOpen@DatabasePackedFile@ResourceMan@EA@@QAE_NXZ  006bc0a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?GetFiles@PFIndexModifiable_s008d_aff0@@QAEHPAX0@Z  008dbcf0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?GetFiles@PFIndexModifiableV1@ResourceMan@EA@@QAEHPAX0@Z  008dbcf0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?GetFileInfoRef@HT@@QAEPAXPBX@Z  008dbb10  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?EnsureLoaded@PFRecordRead@@QAEXXZ  008dc510  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?WriteRecordToParent@PFRecordWrite@@QAEDPAXI@Z  008dc890  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CompressData@DatabasePackedFile@ResourceMan@EA@@QAE_NPBXIAAPAXAAIAAG@Z  008d91e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CheckFilesInRange@PFIndexModifiable_s008d_aff0@@QAE_NII@Z  008db280  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CheckFilesInRange@PFIndexModifiableV1@ResourceMan@EA@@QAE_NII@Z  008db280  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?WriteIndexRecord@DatabasePackedFile@@QAE_NXZ  008d95f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CheckFilesInSizeRange@PFIndexModifiable_s008d_aff0@@QAE_NII@Z  008db310  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CheckFilesInSizeRange@PFIndexModifiableV1@ResourceMan@EA@@QAE_NII@Z  008db310  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?MakeIndexModifiable@DatabasePackedFile@ResourceMan@EA@@UAEXXZ  008d83b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?WriteEmptyHeaderRecord@DatabasePackedFile@ResourceMan@EA@@UAE_NXZ  008d8e20  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?WriteFileSpan@DatabasePackedFile@ResourceMan@EA@@QAE_NPBXJI@Z  008d90e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
@@ -110,6 +110,6 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?insert@RecMap@@QAE?AURbIter@@ABUPFPair@@URecMapTag@@@Z  008d9f20  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?DoInsertValue@RecMap@@QAE?AURbIter@@PAURbNode@@ABUPFPair@@_N@Z  008d98f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?DoInsertValue@FileRecordMap@@QAE?AUFileInsertResult@@ABUFileRecord@@UUniqueKeysTag@@@Z  008db450  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Read@PFIndexModifiable_s008d_aff0@@QAE_NPBXII_N@Z  008db9b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Write@PFIndexModifiable_s008d_aff0@@QAE_NAAPAXAAII_N@Z  008daff0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Read@PFIndexModifiableV1@ResourceMan@EA@@QAE_NPBXII_N@Z  008db9b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Write@PFIndexModifiableV1@ResourceMan@EA@@QAE_NAAPAXAAII_N@Z  008daff0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?OpenRecord@DatabasePackedFile@ResourceMan@EA@@UAE_NABVKey@23@PAPAVRecord@23@HHHPAVRecordInfo@23@@Z  008da3d0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

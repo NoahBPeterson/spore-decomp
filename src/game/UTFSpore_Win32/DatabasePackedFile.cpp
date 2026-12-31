@@ -651,19 +651,23 @@ __forceinline int HoleSet::Alloc(int size)
 {
     return (int)reinterpret_cast<HoleSet_s008d_aff0*>(this)->AllocAt(size);
 }
-class PFIndexModifiable_s008d_aff0 {
+inline EA::Allocator::ZoneObject::ZoneObject() {}
+inline EA::ResourceMan::PFIndex::PFIndex() {}
+
+// The original packed-file index has 32-bit positions and 0x20-byte nodes.
+// The v2 implementation has a different vtable and 64-bit positions.
+namespace EA { namespace ResourceMan {
+class PFIndexModifiableV1 : public PFIndex {
 public:
-    void**     vtbl;            // +0x00
     EA::Allocator::ICoreAllocator* mpAllocator; // +0x04
-    char       d08[0x20];       // +0x08..+0x27
+    unsigned char mPoolAllocator[0x20]; // +0x08
     HT         mItemsMap;       // +0x28
-    char       d4c[0x8];        // +0x4c..+0x53
 
     bool Write(void*& data, unsigned int& size, unsigned int count, bool allSaved); // 0x8daff0
     void SetIsSaved();                                   // 0x8db230
     bool CheckFilesInRange(unsigned a, unsigned b);      // 0x8db280
     bool CheckFilesInSizeRange(unsigned a, unsigned b);  // 0x8db310
-    PFIndexModifiable_s008d_aff0(void* alloc);                      // 0x8db730
+    PFIndexModifiableV1(EA::Allocator::ICoreAllocator* alloc);                      // 0x8db730
     void* _virtual_dtor(int flags);                      // 0x8db7b0
     void* GetFileInfo(const void* key);                  // 0x8db810
     bool RemoveFile(const void* key, void* out);         // 0x8db850
@@ -672,6 +676,9 @@ public:
     unsigned GetAllFiles(int a2, unsigned a3, int a4, void* vec); // 0x8dbdb0
     void PutFileInfo(int a1, int* info);                 // 0x8dbeb0
 };
+typedef char CheckIndexV1Size[sizeof(PFIndexModifiableV1) == 0x4c ? 1 : -1];
+typedef char CheckIndexV2Size[sizeof(PFIndexModifiable) == 0x4c ? 1 : -1];
+} }
 struct RBTree {
     int* insertUnique(int* out, int* parent, int* value, char flag);   // 0x8db560
 };
@@ -964,10 +971,13 @@ char DatabasePackedFileV2::EnsureMounted()
     return slots->ReadIndexRecord() != 0;
 }
 
+// Both formats use the same allocation tag, but each constructs its own index.
+static const char kPackedIndexAllocationName[] = "Resource/PFIndexModifiable";
+
 // @ 0x006bc130
-EA::ResourceMan::PFIndex* DatabasePackedFileV2::CreateIndex(int unused)
+EA::ResourceMan::PFIndex* DatabasePackedFileV2::CreateIndex(int /*version*/)
 {
-    return new (mpAllocator, "Resource/PFIndexModifiable")
+    return new (mpAllocator, kPackedIndexAllocationName)
         EA::ResourceMan::PFIndexModifiable(mpAllocator);
 }
 
@@ -1032,9 +1042,9 @@ bool EA::ResourceMan::DatabasePackedFile::ReadHeaders()
 }
 
 // @ 0x008d8360
-EA::ResourceMan::PFIndex * EA::ResourceMan::DatabasePackedFile::CreateIndex(int unused)
+EA::ResourceMan::PFIndex * EA::ResourceMan::DatabasePackedFile::CreateIndex(int /*version*/)
 {
-    return new (mpAllocator, "Resource/PFIndexModifiable") PFIndexModifiable(mpAllocator);
+    return new (mpAllocator, kPackedIndexAllocationName) PFIndexModifiableV1(mpAllocator);
 }
 
 // @ 0x008d8390
@@ -2797,7 +2807,7 @@ static __forceinline HTIterator EndOf(const HT& map)
 // Writes the index as Read reads it: a header word that says which key parts all records share, those parts, then
 // each record without them.
 // @ 0x008daff0
-bool PFIndexModifiable_s008d_aff0::Write(void*& data, unsigned int& size, unsigned int count, bool allSaved)
+bool EA::ResourceMan::PFIndexModifiableV1::Write(void*& data, unsigned int& size, unsigned int count, bool allSaved)
 {
     bool constantType = true;
     bool constantGroup = true;
@@ -2863,7 +2873,7 @@ bool PFIndexModifiable_s008d_aff0::Write(void*& data, unsigned int& size, unsign
 }
 
 // @ 0x008db230
-void PFIndexModifiable_s008d_aff0::SetIsSaved()
+void EA::ResourceMan::PFIndexModifiableV1::SetIsSaved()
 {
     HTNode** pb = mItemsMap.mpBucketArray;
     _ReadWriteBarrier();
@@ -2882,7 +2892,7 @@ void PFIndexModifiable_s008d_aff0::SetIsSaved()
 }
 
 // @ 0x008db280
-bool PFIndexModifiable_s008d_aff0::CheckFilesInRange(unsigned a, unsigned b)
+bool EA::ResourceMan::PFIndexModifiableV1::CheckFilesInRange(unsigned a, unsigned b)
 {
     for (HTIterator it = mItemsMap.begin(), itEnd = mItemsMap.end(); it != itEnd; ++it) {
         const HTNode* file = it.mpNode;
@@ -2897,7 +2907,7 @@ bool PFIndexModifiable_s008d_aff0::CheckFilesInRange(unsigned a, unsigned b)
 }
 
 // @ 0x008db310
-bool PFIndexModifiable_s008d_aff0::CheckFilesInSizeRange(unsigned a, unsigned b)
+bool EA::ResourceMan::PFIndexModifiableV1::CheckFilesInSizeRange(unsigned a, unsigned b)
 {
     if (b != 0) {
         const unsigned nEnd = a + b;
@@ -3101,26 +3111,20 @@ extern "C" void FUN_008db630(int* lo, int* mid, int* hi, int d)
     FUN_008daef0((unsigned int*)lo, (unsigned int*)mid, pred);
 }
 
-extern "C" char g_1436878[];        // 0x01436878 PFIndexModifiable vtable
-static const float g_1485720 = 1.0f;   // 0x01485720
-struct FixedPool_8db730 {
-};
 // @ 0x008db730
-PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
+EA::ResourceMan::PFIndexModifiableV1::PFIndexModifiableV1(EA::Allocator::ICoreAllocator* alloc)
+    : mpAllocator(alloc)
 {
-    (void)alloc;
-    vtbl = (void**)g_1436878;
-    mpAllocator = (EA::Allocator::ICoreAllocator*)alloc;
-    ((EA::Trace::C25f30*)((char*)this + 8))->F((int)(alloc), 0x80, 0x20);
-    *(float*)((char*)this + 0x38) = g_1485720;
-    *(float*)((char*)this + 0x3c) = 2.0f;
+    reinterpret_cast<EA::Trace::C25f30*>(mPoolAllocator)->F((int)alloc, 0x80, sizeof(HTNode));
+    mItemsMap.mfMaxLoadFactor = 1.0f;
+    mItemsMap.mfGrowthFactor = 2.0f;
     _ReadWriteBarrier();
-    *(void**)((char*)this + 0x44) = (char*)this + 8;
-    *(unsigned*)((char*)this + 0x48) = 0;
-    *(unsigned*)((char*)this + 0x34) = 0;
-    *(unsigned*)((char*)this + 0x40) = 0;
-    *(unsigned*)((char*)this + 0x30) = 1;
-    *(void**)((char*)this + 0x2c) = (void*)eastl::gpEmptyBucketArray;
+    mItemsMap.mpCoreAllocator = mPoolAllocator;
+    mItemsMap.mnFlags = 0;
+    mItemsMap.mnElementCount = 0;
+    mItemsMap.mnNextResize = 0;
+    mItemsMap.mnBucketCount = 1;
+    mItemsMap.mpBucketArray = reinterpret_cast<HTNode**>(eastl::gpEmptyBucketArray);
 }
 
 struct il2c_vc0_s008db7b0 {
@@ -3152,7 +3156,7 @@ struct il2c_m1_008db7b0 {
     }
 };
 // @ 0x008db7b0
-void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
+void* EA::ResourceMan::PFIndexModifiableV1::_virtual_dtor(int flags)
 {
     int t1003 = (int)this;
     ((il2c_m1_008db7b0*)((int)(t1003 + 40)))->f_s008db7b0();
@@ -3165,7 +3169,7 @@ void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
 }
 
 // @ 0x008db810
-void* PFIndexModifiable_s008d_aff0::GetFileInfo(const void* key)
+void* EA::ResourceMan::PFIndexModifiableV1::GetFileInfo(const void* key)
 {
     HTNode* out[2];
     HT* ht = &mItemsMap;
@@ -3176,7 +3180,7 @@ void* PFIndexModifiable_s008d_aff0::GetFileInfo(const void* key)
 }
 
 // @ 0x008db850
-bool PFIndexModifiable_s008d_aff0::RemoveFile(const void* key, void* out)
+bool EA::ResourceMan::PFIndexModifiableV1::RemoveFile(const void* key, void* out)
 {
     HTIterator it;
     HT* ht = &mItemsMap;
@@ -3223,7 +3227,7 @@ extern "C" void FUN_008db8f0(SortRecord_008db8f0** first, SortRecord_008db8f0** 
 // Reads the index of a version 1 package: a header word that says which key parts all records share, those parts,
 // then each record without them.  A record's size has its top bit set when compression type and flags follow it.
 // @ 0x008db9b0
-bool PFIndexModifiable_s008d_aff0::Read(const void* data, unsigned int size, unsigned int count, bool saved)
+bool EA::ResourceMan::PFIndexModifiableV1::Read(const void* data, unsigned int size, unsigned int count, bool saved)
 {
     const uint32* words = (const uint32*)data;
     const uint32 header = words[0];
@@ -3340,7 +3344,7 @@ struct FileFilter_008dbcf0 {
     virtual bool Accept(const FileKey_008dbcf0& key);
 };
 // @ 0x008dbcf0
-int PFIndexModifiable_s008d_aff0::GetFiles(void* vec, void* filter)
+int EA::ResourceMan::PFIndexModifiableV1::GetFiles(void* vec, void* filter)
 {
     int n = 0;
     for (FileIter_008dbcf0 it = static_cast<FileTable_008dbcf0&>(mItemsMap).begin(), end = static_cast<FileTable_008dbcf0&>(mItemsMap).end(); it != end; ++it) {
@@ -3358,7 +3362,7 @@ extern "C" char g_140a248[];        // 0x0140a248 allocation name
 struct CompareOffset_008dbdb0 {};
 extern "C" void __cdecl sort_008dbdb0(HTNode** first, HTNode** last, CompareOffset_008dbdb0 cmp); // 0x006bf870
 // @ 0x008dbdb0
-unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, void* vec)
+unsigned EA::ResourceMan::PFIndexModifiableV1::GetAllFiles(int a2, unsigned a3, int a4, void* vec)
 {
     (void)a2;
     (void)a4;
@@ -3380,7 +3384,7 @@ unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, 
 }
 
 // @ 0x008dbeb0
-void PFIndexModifiable_s008d_aff0::PutFileInfo(int a1, int* info)
+void EA::ResourceMan::PFIndexModifiableV1::PutFileInfo(int a1, int* info)
 {
     struct FI { int v[4]; };
     FI tmp = *(FI*)info;
