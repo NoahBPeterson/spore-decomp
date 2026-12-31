@@ -1177,6 +1177,7 @@ void __cdecl FUN_00e83590(cRefTriple* pState)
 }
 }  // namespace SP
 
+// @ 0x00e83640
 extern "C" char g_1453948[];                            // cStateItem vtable
 namespace SP {
 struct cStateItem {
@@ -1203,7 +1204,6 @@ struct cStateEntry {
     uint32_t     mField18;                              // +0x18
     cStateEntry();                                      // 0x77d1d0
 };
-// @ 0x00e83640
 void __cdecl FUN_00e83640(void* pOwner, uint32_t key, float value)
 {
     cStateEntry* pEntry = (cStateEntry*)((void* (__thiscall*)(void*, uint32_t, int))
