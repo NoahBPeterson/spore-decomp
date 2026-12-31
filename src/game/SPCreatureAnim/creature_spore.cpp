@@ -1815,7 +1815,10 @@ EffectHashIterator RetailCreatureInstanceData::EraseEffect(EffectHashIterator po
 {
     g_EffectFreeList->push_back(pos.mpNode->value);
     pos.mpNode->value->Clear(false);
-    return effects.erase(pos);
+    // Load both iterator fields before preparing the erase call.
+    EffectHashIterator current(pos);
+    _ReadWriteBarrier();
+    return effects.erase(current);
 }
 }  // namespace nSPCreatureAnim
 struct DecalCell;
