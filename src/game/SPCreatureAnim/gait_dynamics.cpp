@@ -3415,8 +3415,6 @@ static inline uint8_t* EntryOf(Atlas* a, int32_t i)
 #include "SPCreatureAnim/GaitRecord.h"   // GaitChannel (ValidBlocks)
 extern const float kWaypointScale;     // 0x15514d0  0.5
 extern const float kMinWeight;         // 0x15514cc  0.01
-extern const float kBlendNear;         // 0x141b034  0.625
-extern const float kBlendFar;          // 0x13fe14c  0.375
 template <class T> inline T Reload(const T& v) { return *(const volatile T*)&v; }
 struct WaypointInfo { uint32_t pad0; uint8_t mFlag; };      // +4 byte tested by FUN_009d29b0
 struct Bone { uint32_t pad[0x43]; float x, y, z; uint32_t pad2[(0x1f8 - 0x10c - 12) / 4]; int mChildCount; };  // x,y,z at +0x10c
@@ -4469,34 +4467,26 @@ float PathSection::DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale
     return result;
 }
 
+inline const cSPVector3& PositionOf(const Bone& bone) { return (const cSPVector3&)bone.x; }
+inline float Scaled(float value, const float& factor) { return value * factor; }
+
+// The length of the path from `a` to `b`: the straight distance blended with the sum of the bone distances between them.
 // @ 0x009d2b90
 float PathSection::ComputeLength(WaypointList* v, Waypoint* a, Waypoint* b)
 {
-    double dx = (double)a->mPosition.x - b->mPosition.x;   // x87, never rounded to float
-    float dy = a->mPosition.y - b->mPosition.y;
-    float dz = a->mPosition.z - b->mPosition.z;
-    dy = Reload(dy);   // dy/dz rounded to float (SSE in the original), dx stays on the x87 stack
-    dz = Reload(dz);
+    float ends = DistanceXFirst(a->mPosition, b->mPosition);
     float total = 0.0f;
-    uint32_t start = mStart;
-    if (start <= mEnd) {
-        int n = (int)(mEnd - start) + 1;
-        Waypoint* p = &v->mBegin[start];
-        Bone* prev = *a->bone;
-        do {
-            Bone* cur = *p->bone;
-            float ex = prev->x - cur->x;
-            float ey = prev->y - cur->y;
-            float ez = prev->z - cur->z;
-            ey = Reload(ey);
-            ez = Reload(ez);
-            ++p;
-            --n;
-            total = Sqrt(ex * ex + ey * ey + ez * ez) + total;
-            prev = cur;
-        } while (n != 0);
+    const Bone* prev = *a->bone;
+    for (uint32_t i = mStart; i <= mEnd; ++i)
+    {
+        const Waypoint* p = v->mBegin + i;
+        const Bone* cur = *p->bone;
+        const cSPVector3& from = PositionOf(*prev);
+        const cSPVector3& to = PositionOf(*cur);
+        total += DistanceXLast(from, to);
+        prev = cur;
     }
-    return (float)sqrt(dy * dy + dz * dz + dx * dx) * kBlendFar + total * kBlendNear;
+    return Scaled(ends, 0.375f) + Scaled(total, 0.625f);
 }
 
 // Distance between two positions on the ground plane.
@@ -4506,7 +4496,6 @@ static __forceinline float DistanceXY(const cSPVector3& p, const cSPVector3& q)
     float dy = p.y - q.y;
     return Sqrt(dx * dx + dy * dy);
 }
-
 // @ 0x009d2c80  blends each waypoint between the section's ends by how much closer it is to b than to a
 void PathSection::AssignWeights(WaypointList* v, Waypoint* a, Waypoint* b)
 {

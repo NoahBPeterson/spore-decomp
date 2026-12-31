@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-009d2b90  168  PathSection::ComputeLength: complete; mixed x87/SSE subtract flavour differs (dx kept as double, dy/dz/ey/ez forced to float with Reload); difftest PASS after fixing the endpoint sum order and the float rounding of dx (must stay unrounded) and dy/dz (must be rounded)
