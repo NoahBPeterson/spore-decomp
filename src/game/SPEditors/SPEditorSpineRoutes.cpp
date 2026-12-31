@@ -163,6 +163,52 @@ __declspec(noinline) bool FindBestPoint(eastl::sp_vector<cPathShape>& circles, c
 }
 }  // namespace SP
 
+inline Vector2 operator*(const Vector2& a, float b)
+{
+  return Vector2(a.x * b, a.y * b);
+}
+
+inline float DotV(Vector2 a, Vector2 b)
+{
+  return a.x * b.x + a.y * b.y;
+}
+
+inline Vector2 Translated(Vector2 a, const Vector2& b)
+{
+  return Vector2(a.x + b.x, a.y + b.y);
+}
+
+// `v` scaled to length 1. The small term keeps a zero vector from dividing by zero.
+inline Vector2 Normalized(const Vector2& v)
+{
+  const float length = sqrtf(Dot(v, v) + 1e-8f);
+  return Vector2(v) * (1.0f / length);
+}
+
+// The angle at the center of the first circle between the line of centers and the point where the outer tangent of both
+// circles touches it.
+inline float TangentAngle(float a, float b, float distance)
+{
+  return acosf(fabsf(a - b) / distance);
+}
+
+static const float kEpsilon = 1.5258789e-05f;
+
+// Ends the line at `hit` when that lies ahead of `from` and nearer than the nearest point so far.
+__forceinline void TestHit(const Vector2& hit, const Vector2& from, const Vector2& line, cPathShape* other, float& nearest,
+                           Vector2& end, cPathShape*& next)
+{
+  const Vector2 offset(hit - from);
+  if (Dot(offset, line) > -1.5258789e-05f) {
+    const float length = sqrtf(DotV(offset, offset));
+    if (length > kEpsilon && nearest > length) {
+      nearest = length;
+      end = hit;
+      next = other;
+    }
+  }
+}
+
 // Follows the circles from `start` around the outline, clockwise or counterclockwise, and adds the arcs and the lines it
 // walks to `route`.
 // @ 0x005ce9b0
@@ -172,120 +218,85 @@ bool SP::cSPEditorSpine::CalcSpineRoute(SP::cPerimeterRoute& perimeter, eastl::v
   cPathSegmentList& route = reinterpret_cast<cPathSegmentList&>(perimeter);
   cPathShape* circle = &Shapes(list)[start];
   Vector2 point(startPoint.x, startPoint.y);
-  int type = circle->mType;
-  PathIntersection* hit;
-  float angle = circle->FindNextIntersection(point, clockwise, &hit);
-  int kind = hit->mFlags;
   for (;;) {
+    const int type = circle->mType;
+    cPathShape* next = 0;
+    PathIntersection* hit;
+    const float angle = circle->FindNextIntersection(point, clockwise, &hit);
+    const int kind = hit->mFlags;
     if (kind == 2) {
-      Vector2 center(circle->mCircle.mCenter);
-      AddArc(route, center, circle->mCircle.mRadius, point, angle);
+      AddArc(route, Vector2(circle->mCircle.mCenter), circle->mCircle.mRadius, point, angle);
       return true;
     }
-    cPathShape* next = 0;
     if (kind == 0) {
-      next = hit->mpShape;
-      if (next->mType == type)
-        next = hit->mpOther;
-      Vector2 center(circle->mCircle.mCenter);
-      AddArc(route, center, circle->mCircle.mRadius, point, angle);
+      next = hit->mpShape->mType == type ? hit->mpOther : hit->mpShape;
+      AddArc(route, Vector2(circle->mCircle.mCenter), circle->mCircle.mRadius, point, angle);
       point = hit->mPosition;
-    } else if (kind == 1) {
+    }
+    if (kind == 1) {
       // The next circle that is not inside this one.
       unsigned int index = hit->mpOther->mType;
-      cPathShape* candidate = &Shapes(list)[index];
-      float dx, dy;
+      const unsigned int count = Shapes(list).size();
+      float distance;
+      Vector2 delta;
       do {
-        next = candidate;
-        if (index >= Shapes(list).size())
+        if (index >= count)
           return false;
-        dx = next->mCircle.mCenter.x - circle->mCircle.mCenter.x;
-        dy = next->mCircle.mCenter.y - circle->mCircle.mCenter.y;
-        const float distanceSquared = dx * dx + dy * dy;
+        next = &Shapes(list)[index];
+        delta = Vector2(next->mCircle.mCenter) - circle->mCircle.mCenter;
+        distance = Length(delta);
         ++index;
-        candidate = next + 1;
-        if (!(circle->mCircle.mRadius > sqrtf(distanceSquared)))
+        const float reach = circle->mCircle.mRadius;
+        if (!(reach > distance))
           break;
       } while (true);
-      // The line that touches both circles on this side.
-      const float nextRadius = next->mCircle.mRadius;
+      // The line that touches both circles.
+      float turn = TangentAngle(next->mCircle.mRadius, circle->mCircle.mRadius, distance);
       const float radius = circle->mCircle.mRadius;
-      const float distance = sqrtf(dx * dx + dy * dy);
-      float turn = acosf(fabsf(nextRadius - radius) / distance);
+      const float nextRadius = next->mCircle.mRadius;
       if (radius < nextRadius)
         turn = 3.14159265f - turn;
       if (!clockwise)
         turn = -turn;
       const float cosine = cosf(turn), sine = sinf(turn);
-      float ry = dx * sine + dy * cosine;
-      float rx = dx * cosine - dy * sine;
-      const float scale = 1.0f / sqrtf(ry * ry + rx * rx + 1e-8f);
-      rx = scale * rx;
-      ry = scale * ry;
-      Vector2 from, to;
-      from.x = circle->mCircle.mCenter.x + rx * radius;
-      from.y = circle->mCircle.mCenter.y + ry * radius;
-      to.x = next->mCircle.mCenter.x + rx * next->mCircle.mRadius;
-      to.y = next->mCircle.mCenter.y + ry * next->mCircle.mRadius;
-      const float ex = point.x - circle->mCircle.mCenter.x, ey = point.y - circle->mCircle.mCenter.y;
-      const float pointScale = 1.0f / sqrtf(ex * ex + ey * ey + 1e-8f);
-      const float nx = pointScale * ex, ny = pointScale * ey;
+      const float turnedX = delta.x * cosine - delta.y * sine, turnedY = delta.x * sine + delta.y * cosine;
+      const Vector2 turned(turnedX, turnedY);
+      const Vector2 direction(Normalized(turned));
+      Vector2 from(circle->mCircle.mCenter + direction * circle->mCircle.mRadius);
+      const Vector2 to(Translated(next->mCircle.mCenter, direction * next->mCircle.mRadius));
+      const Vector2 pointDirection(Normalized(point - circle->mCircle.mCenter));
       Vector2 pivot(circle->mCircle.mCenter);
       bool isAhead = CrossSideCcw(&pivot.x, &point.x, &from.x);
       if (!clockwise)
         isAhead = !isAhead;
       if (isAhead) {
-        float sweep = acosf(nx * rx + ny * ry);
+        float sweep = acosf(Dot(pointDirection, direction));
         if (!clockwise)
           sweep = -sweep;
-        Vector2 center(circle->mCircle.mCenter);
-        AddArc(route, center, circle->mCircle.mRadius, point, sweep);
+        AddArc(route, Vector2(circle->mCircle.mCenter), circle->mCircle.mRadius, point, sweep);
       } else {
-        from.x = point.x;
-        from.y = point.y;
+        from = point;
       }
       // Stop where the line first runs into another circle.
-      const float lineX = to.x - from.x, lineY = to.y - from.y;
-      float nearest = sqrtf(lineX * lineX + lineY * lineY);
-      Vector2 end = to;
+      const Vector2 line(to - from);
+      float nearest = Length(line);
+      Vector2 end(to);
       for (unsigned int i = 0; i < Shapes(list).size(); ++i) {
         if (i != (unsigned int)circle->mType) {
           cPathShape* other = &Shapes(list)[i];
-          float points[4];
-          if (CircleLineIntersection(from, to, Vector2(other->mCircle.mCenter), other->mCircle.mRadius, points) == 2) {
-            float hitX = points[0] - from.x, hitY = points[1] - from.y;
-            if (hitY * lineY + hitX * lineX > -1.5258789e-05f) {
-              const float length = sqrtf(hitX * hitX + hitY * hitY);
-              if (length > 1.5258789e-05f && nearest > length) {
-                end.x = points[0];
-                end.y = points[1];
-                nearest = length;
-                next = other;
-              }
-            }
-            hitX = points[2] - from.x;
-            hitY = points[3] - from.y;
-            if (hitY * lineY + hitX * lineX > -1.5258789e-05f) {
-              const float length = sqrtf(hitX * hitX + hitY * hitY);
-              if (length > 1.5258789e-05f && nearest > length) {
-                end.x = points[2];
-                end.y = points[3];
-                nearest = length;
-                next = other;
-              }
-            }
+          Vector2 hits[2];
+          if (CircleLineIntersection(from, to, other->mCircle.mCenter, other->mCircle.mRadius, &hits[0].x) == 2) {
+            TestHit(hits[0], from, line, other, nearest, end, next);
+            TestHit(hits[1], from, line, other, nearest, end, next);
           }
         }
       }
       AddLine(route, from, end);
       point = end;
     }
+    circle = next;
     if ((int)route.mSegments.size() > (int)Shapes(list).size() * 4)
       return false;
-    circle = next;
-    type = circle->mType;
-    angle = circle->FindNextIntersection(point, clockwise, &hit);
-    kind = hit->mFlags;
   }
 }
 
