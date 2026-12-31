@@ -2383,7 +2383,6 @@ struct Vec4 {
     __forceinline bool Closer(RefCounted* a, RefCounted* b) const { return ((CStub*)this)->FUN_00c9f490(a, b) != 0; }
     bool operator()(RefCounted* a, RefCounted* b) const { return Closer(a, b); }
 };
-void SortClosestBegin(RefCounted** slot, RefCounted** begin, Vec4 p);   // 0x00ca77b0
 extern "C" void __cdecl FUN_00ca7830(char* begin, char* end, Vector4 v) throw(...);   // 0x00ca7830
 // ---- items of slice s00ca8710 end
 
@@ -6215,6 +6214,7 @@ bool cVehicle_s00ca4320::FUN_00ca4320(void* param)
 // ---- items of slice s00ca44f0 begin
 struct DistanceCompare_s00ca44f0 {
     float x, y, z, w;
+    DistanceCompare_s00ca44f0(const Vec4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
     DistanceCompare_s00ca44f0(const DistanceCompare_s00ca44f0& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
     __forceinline bool IsCloser(void* a, void* b) { return ((CStub*)this)->FUN_00c9f490(a, b) != 0; }
 };
@@ -6281,6 +6281,7 @@ bool Write_00ca4420(Simulator::ISerializerWriteStream_s00ca4420* pStream, void* 
 
 struct RefArg_s00ca44f0 {
     RefCounted* p;
+    RefArg_s00ca44f0(const ClosestRef& o) : p(o.mpObject) { if (p) p->AddRef(); }
     RefArg_s00ca44f0(const RefArg_s00ca44f0& o) : p(o.p) { if (p) p->AddRef(); }
     ~RefArg_s00ca44f0() { if (p) p->Release(); }
 };
@@ -7888,15 +7889,16 @@ void UpdateClosest(RefCounted** slot, RefCounted** begin, RefCounted** end, Vec4
     ClosestRef* const first = (ClosestRef*)slot;
     ClosestRef* const middle = (ClosestRef*)begin;
     ClosestRef* const last = (ClosestRef*)end;
-    SortClosestBegin(slot, begin, p);
+    typedef void (__cdecl* HeapOperation)(RefCounted**, RefCounted**, Vec4);
+    reinterpret_cast<HeapOperation>(FUN_00ca77b0)(slot, begin, p);
     for (ClosestRef* i = middle; i < last; ++i) {
         if (p(*i, *first)) {
             const ClosestRef temp(*i);
             *i = *first;
-            ((void (__cdecl*)(ClosestRef*, int, int, int, ClosestRef, Vec4))(void (__cdecl*)())AdjustHeap)(first, 0, (int)(middle - first), 0, temp, p);
+            AdjustHeap(slot, 0, begin - slot, 0, temp, p);
         }
     }
-    ((void (__cdecl*)(RefCounted**, RefCounted**, Vec4))FUN_00ca7830)(slot, begin, p);
+    reinterpret_cast<HeapOperation>(FUN_00ca7830)(slot, begin, p);
 }
 
 // @ 0x00ca8b10

@@ -225,7 +225,6 @@ extern void* g_sAppProperties;              // 0x015fd918
 EA::IO::IStream* g_arena16303f0 = 0;      // 0x016303f0
 uint32_t* g_arena16303f4 = 0;             // 0x016303f4
 int g_word160077c = 0;                   // 0x0160077c
-extern const char kZeroPadding[0x20] = {};   // 0x0140e00c
 extern IDirect3DDevice9* g_dev16f89d0;      // 0x016f89d0
 void* g_texStageRaster0 = 0;             // 0x016303f8
 void* g_texStageRaster1 = 0;             // 0x016303fc
@@ -1809,6 +1808,7 @@ void Owner763470::Release()
 // @ 0x00763490
 int __cdecl ArenaWrite(const void* buf, uint32_t n, uint32_t total)
 {
+    static const char kZeroPadding[0x20] = {};   // 0x0140e00c
     bool ok = true;
     if (g_arena16303f0 != 0) {
         if (g_arena16303f4 != 0)
@@ -1816,8 +1816,8 @@ int __cdecl ArenaWrite(const void* buf, uint32_t n, uint32_t total)
         if (total != 0) {
             while (ok && total > 0) {
                 uint32_t chunk = total;
-                if (total > 0x20)
-                    chunk = 0x20;
+                if (total > sizeof(kZeroPadding))
+                    chunk = sizeof(kZeroPadding);
                 ok = g_arena16303f0->Write(kZeroPadding, chunk);
                 total -= chunk;
             }
@@ -3344,7 +3344,7 @@ bool DecalReader::ReadDecalBlock(int /*unused*/)
     IStream* stream = mStream;
     if (!EA::IO::ReadInt32(stream, &num, 1, 0))
         return false;
-    ((EastlVector<RefPtr<SP::cTextureInstance> >*)&vec)->reserve(num);
+    vec.reserve(num);
     for (uint32_t i = 0; i < num; i++) {
         int v[3] = {0, 0, 0};
         IStream* s2 = mStream;

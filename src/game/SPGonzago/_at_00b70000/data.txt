@@ -19,3 +19,7 @@
 01687ad0 gForceAmbience
 01687af0 g_DefaultPos
 01688114 g_desc
+01465004 gListenerMessageIds
+01465320 gVt_s00b7daf0_b
+014652d0 gVt_s00b7daf0_c
+014652c8 gVt_s00b7daf0_d

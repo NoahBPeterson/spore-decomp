@@ -4519,7 +4519,6 @@ extern const float kAmpA;              // 0x15514e8  1.0
 extern const float kAmpB;              // 0x15514ec  1.0
 static float kEpsSq = 2.0f;             // 0x15514bc  2.0
 static float kEpsK = 0.11f;              // 0x15514c0  0.11
-extern const float kHalfPi;            // 0x1447a08
 extern "C" const float g_1485548;      // 0x1485548  1.5
 extern const float kZero;              // 0x1485378  0.0
 extern const float kMaxAngle;          // 0x1447a2c  7.853982
@@ -4545,7 +4544,9 @@ struct Limb {                      // 0x104 bytes
     uint32_t pad04[(0x4c - 4) / 4];
     LimbPoint* mPointsBegin;       // +0x4c
     LimbPoint* mPointsEnd;         // +0x50
-    uint32_t pad54[(0x84 - 0x54) / 4];
+    uint32_t pad54[(0x64 - 0x54) / 4];
+    float mDownRatio;              // +0x64
+    uint32_t pad68[(0x84 - 0x68) / 4];
     float mAccum;                  // +0x84
     float mPhase;                  // +0x88
     uint32_t pad8c[(0xbc - 0x8c) / 4];
@@ -4967,7 +4968,7 @@ float nSPCreatureAnim::dynamics_walking::GetSpeed()
 // @ 0x009d3580
 float Locomotion::GetStepScale(float f)
 {
-    float s = Sin(mLimbsBegin->mPhase * kHalfPi) * *(float*)((uint8_t*)mLimbsBegin + 0x64);
+    float s = Sin(mLimbsBegin->mPhase * kHalfPi_01447a08) * mLimbsBegin->mDownRatio;
     if ((mItemsEnd - mItemsBegin) / 0x108 != 0 && (mWaypointsEnd - mWaypointsBegin) == 0)
     {
         float r = ((Layout*)mLimbsBegin)->AngleScale(mSpeed);
@@ -5019,7 +5020,7 @@ float Locomotion::GetStepRate(MoveObj* o, float f, float angle)
 float Locomotion::GetStepScale2(float f)
 {
     Limb* limb = mLimbsBegin;
-    float s = Sin(limb->mPhase * kHalfPi) * *(float*)((uint8_t*)limb + 0x64);
+    float s = Sin(limb->mPhase * kHalfPi_01447a08) * limb->mDownRatio;
     if ((mItemsEnd - mItemsBegin) / 0x108 != 0 && (mWaypointsEnd - mWaypointsBegin) == 0)
     {
         float r = limb->GetStepTime2(*(Vec3Arg*)&mVelocity);

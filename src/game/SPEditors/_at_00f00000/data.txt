@@ -8,3 +8,6 @@
 016c7f50 gNextScenarioPick
 016c7f30 gPanelAnimator
 016c7df0 g_pbEntries
+015ad538 g_hash538
+015ad558 g_hash558
+013ebb38 kEastlAllocatorFile

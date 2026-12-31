@@ -100,7 +100,8 @@ namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  /
 static bool g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct MutexOwner { char pad[0x478]; Mutex mMutex; void LockOrUnlock(bool lock); };
+extern unsigned int kMutexTimeout;
+struct MutexOwner { char pad[0x478]; EA::Thread::Mutex mMutex; void LockOrUnlock(bool lock); };
 // ---- items of slice s006bb1c0 end
 
 // ---- items of slice s008d91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -849,8 +850,10 @@ bool EA::ResourceMan::DatabasePackedFile::Init()
 // @ 0x006bbe50
 void MutexOwner::LockOrUnlock(bool lock)
 {
-    if (lock) ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)("App")));
-    else      ((EA::Thread::Mutex*)&mMutex)->Unlock();
+    if (lock)
+        mMutex.Lock(kMutexTimeout);
+    else
+        mMutex.Unlock();
 }
 
 // The v2 constructor takes a 64-bit record size; the allocated object size

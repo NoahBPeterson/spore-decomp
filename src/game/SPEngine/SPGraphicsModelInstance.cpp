@@ -364,8 +364,8 @@ float kWeightFallbackX = 0.0f, kWeightFallbackY = 0.0f, kWeightFallbackZ = 0.0f;
 
 struct cAppPropsView { char mPad0[0x3c]; struct { char mPad0[0x58]; int mFlag58; }* mSub3c; };
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
-struct cBoneMatrix_s73bb40;
-extern cBoneMatrix_s73bb40 gBoneMatrices_s73bb40[];   // 0x0162b870
+struct BoneMatrix3x4;
+extern BoneMatrix3x4 gBoneMatrices[];   // 0x0162b870
 char* g_ShaderBuf62e880 = 0;          // 0x0162e880
 int   g_ShaderBoneCount = 0;          // 0x0162e874
 char  g_ShaderBuf62e870[4] = { 0 };   // 0x0162e870
@@ -375,7 +375,7 @@ extern "C" unsigned int g_primitiveType;   // 0x016f85a8
 extern "C" void* g_vertexDescriptor;  // 0x016f65a0
 extern unsigned int g_softStateUpdated;    // 0x016f9110
 extern unsigned int gSoftStateDirty;       // 0x016f9528
-extern unsigned int g_transformType;       // 0x016f96a0
+extern unsigned int gTransformType;       // 0x016f96a0
 extern void* g_effectsTransform;           // 0x016fa380
 extern float gTransformLocalCopy[16];      // 0x016fa4f0
 
@@ -3209,7 +3209,7 @@ void SP::cModelInstanceRetail::SetDrawTransform(const void* srcv, void* outv)
         out->mType = 2;
     int ty = out->mType;
     gSoftStateDirty |= 1;
-    g_transformType = ty;
+    gTransformType = ty;
     g_effectsTransform = gTransformLocalCopy;
     *(cMatrix44*)gTransformLocalCopy = *(const cMatrix44*)out;
     AnimData()->Notify((cNotifyOther*)out);
@@ -3232,7 +3232,7 @@ void SP::cModelInstanceRetail::DispatchMesh(cMeshDrawObj* obj, unsigned idx, int
     if ((fl14 & 1) && !ctx->mFlag48 && ((cAppPropsView*)SP::sAppProperties)->mSub3c->mFlag58 == 0) {
         if (ctx->mCount4c) {
             cDynDraw* dd = (cDynDraw*)mAnimData.p;
-            g_ShaderBuf62e880 = dd->mBoneCount == ctx->mCount4c ? dd->mBoneMatrices : (char*)gBoneMatrices_s73bb40;
+            g_ShaderBuf62e880 = dd->mBoneCount == ctx->mCount4c ? dd->mBoneMatrices : (char*)gBoneMatrices;
             if (mResourceInfo.b.mpBegin != mResourceInfo.b.mpEnd) {
                 g_ShaderBuf62e880 = g_ShaderBuf62e880 + ((InsBE*)mResourceInfo.b.mpBegin)[idx].a * 0x30;
                 g_ShaderBoneCount = ((InsBE*)mResourceInfo.b.mpBegin)[idx].b;
@@ -4780,9 +4780,9 @@ bool SP::cModelInstanceRetail::Reseat(int v)
 // @ 0x0073bb40 — rebuild the per-bone 3x4 matrices in the shared table:
 // per-group material preparation, then identity-filling of unbound ranges and
 // a final upload of the instance's own bone table.
-struct cBoneMatrix_s73bb40 { float m[12]; };            // 0x30, 3x4
+struct BoneMatrix3x4 { float m[12]; };            // 0x30, 3x4
 struct cBoneArg_s73bb40 {
-    cBoneMatrix_s73bb40* mMatrices;
+    BoneMatrix3x4* mMatrices;
     int mCount;
 };
 struct cBoneState_s73bb40 {
@@ -4791,7 +4791,7 @@ struct cBoneState_s73bb40 {
     char pad49[3];
     int mCount;                     // +0x4c
 };
-cBoneMatrix_s73bb40 gBoneMatrices_s73bb40[0x100];   // 0x0162b870
+BoneMatrix3x4 gBoneMatrices[0x100];   // 0x0162b870
 extern "C" unsigned int* g_shaderMaskPtr;                   // 0x016f6ee0
 
 void SP::cModelAnimData::Process(cNotifyOther* other)
@@ -4824,7 +4824,7 @@ void SP::cModelAnimData::Process(cNotifyOther* other)
             cSkinBinding* skin = &mSkinBegin[group.mBindingIdx];
             if (state->mCount != 0) {
                 cBoneArg_s73bb40 bones;
-                bones.mMatrices = &gBoneMatrices_s73bb40[group.mBoneOffset];
+                bones.mMatrices = &gBoneMatrices[group.mBoneOffset];
                 bones.mCount = group.mBoneCount;
                 ReleaseBoundResource((cBoundResource*)skin, &bones);
             } else {
@@ -4840,10 +4840,10 @@ void SP::cModelAnimData::Process(cNotifyOther* other)
                 if (first < mNumExternalBones)
                     first = mNumExternalBones;
                 int count = last - first;
-                cBoneMatrix_s73bb40 identity;
+                BoneMatrix3x4 identity;
                 memset(&identity, 0, sizeof(identity));
                 identity.m[0] = identity.m[5] = identity.m[10] = 1.0f;
-                cBoneMatrix_s73bb40* dst = &gBoneMatrices_s73bb40[first];
+                BoneMatrix3x4* dst = &gBoneMatrices[first];
                 if (count != 0) {
                     // Each matrix is copied from the one before it.
                     dst[0] = identity;
@@ -4858,7 +4858,7 @@ void SP::cModelAnimData::Process(cNotifyOther* other)
     else
         FUN_00777ae0(0x207, 0, 0);
     if (mNumExternalBones != 0)
-        memcpy(gBoneMatrices_s73bb40, mExternalBoneTable, mNumExternalBones * sizeof(cBoneMatrix_s73bb40));
+        memcpy(gBoneMatrices, mExternalBoneTable, mNumExternalBones * sizeof(BoneMatrix3x4));
 }
 
 // SP::cModelInstance::AddAnimationsFromArena.

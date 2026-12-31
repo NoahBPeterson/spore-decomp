@@ -2333,8 +2333,9 @@ struct Vector70 {
     void insert(Elem70* pos, const Elem70* val);
 };
 extern "C" Elem70* FUN_006e93d0(Elem70* first, Elem70* last, Elem70* dst);  // uninit copy
+namespace port_006eeb60 { struct Element; }
+extern "C" void FUN_006ebf10(port_006eeb60::Element* first, port_006eeb60::Element* last, port_006eeb60::Element* dst);
 extern "C" void   FUN_006eba30(Elem70* first, Elem70* last, Elem70* dst);   // destroy range
-extern "C" void   FUN_006ebf10(Elem70* first, Elem70* last, Elem70* dst);   // move-backward
 // ---- items of slice s006ee1f0 end
 
 // ---- items of slice s006f1770 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6931,7 +6932,7 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
         if (pValue >= position && pValue < mpEnd)
             ++pValue;
         ::new ((void*)mpEnd) Element(*(mpEnd - 1));
-        CopyPtrsBackward((IRefCounted**)position, (IRefCounted**)(mpEnd - 1), (IRefCounted**)mpEnd);
+        FUN_006ebb40(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
@@ -7556,7 +7557,7 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
         if (pValue >= position && pValue < mpEnd)
             ++pValue;
         ::new ((void*)mpEnd) Element(*(mpEnd - 1));
-        CopyPtrsBackward((IRefCounted**)position, (IRefCounted**)(mpEnd - 1), (IRefCounted**)mpEnd);
+        FUN_006ebf10(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
@@ -8550,7 +8551,7 @@ struct SwarmType_006f1860 : SwarmObj {
 // @ 0x006f1860
 bool cEffectsResources::ResourceInfoInit()
 {
-    mpManager = (ResMgr*)SP::TextureManager();
+    mpManager = (ResMgr*)SP::ResourceManager();
     mpField54 = SP::TextureManager();
     mpMaterial = (MaterialVt*)SP::MaterialManager();
     if (mpManager) {
