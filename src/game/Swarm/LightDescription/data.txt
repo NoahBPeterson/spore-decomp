@@ -1,3 +1,2 @@
 0156522c gLightScriptKeywords
-013ef094 kRefCountBaseVtbl
-01565248 g_str_ambient
+01565248 kLightTypeNames

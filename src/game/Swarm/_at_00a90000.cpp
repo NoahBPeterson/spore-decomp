@@ -594,12 +594,7 @@ struct SwarmDesc                       // the 0x34-byte object built by (0x00a98
 // ---- items of slice s00a978d0 end
 
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_str_Swarm[];             // 0x013f1fdc
 extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
-extern void* g_vtbl_LightEffectSub;  // 0x01458848
-extern void Sub_ReadInt32(void* stream, void* out, int a, int b);  // 0x93a780
-extern void Sub_ReadInt8(void* stream, void* out, int n);          // 0x93a6c0
-extern void Sub_ReadByte(void* stream, void* out, int n, int a);   // 0x93a700
 extern "C" void ReadVec3Vec(void* stream, void* dst) throw(...);                // 0x7ed920
 extern "C" void ReadIntVector(void* stream, void* dst) throw(...);                 // 0x7d27d0
 extern "C" void __cdecl WriteRec_00a79710(void* stream, void* elem) throw(...);     // 0xa79710
@@ -615,38 +610,6 @@ struct Elem1CVec {
     const char* mpName;
     int mpExtra;
     void insert(Elem1C* pos, unsigned int n, const Elem1C* v);           // 0x00a99410
-};
-struct FVec5 {                       // 5-word eastl::vector<float>
-    float* mpBegin;
-    float* mpEnd;
-    float* mpCapacity;
-    const char* mpName;
-    int   mpExtra;
-    void assign(const FVec5& src);                       // 0x50d4e0
-    void reserve(int n, const char* name);               // 0x4aa350
-    float* insert_end(float* first, unsigned int n);     // 0x11e0744
-};
-struct LightEffectSub {
-    void* v00;                       // +0x00
-    int   n04;                       // +0x04
-    int   n08;                       // +0x08
-    unsigned char n0c;               // +0x0c
-    float f10;                       // +0x10
-    short s14;                       // +0x14
-    void* v18a;                      // +0x18 (3-float element storage)
-    void* v18b;
-    void* v18c;
-    float f24;                       // +0x24
-    float f28;                       // +0x28
-    FVec5 v2c;                       // +0x2c
-    FVec5 v40;                       // +0x40
-    float f54;                       // +0x54
-
-    LightEffectSub() {}
-    LightEffectSub& operator=(const LightEffectSub& src);
-    LightEffectSub& copy_construct(const LightEffectSub& src);
-    void Read(void* stream, int n);
-    void Install(char flag);
 };
 extern "C" Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst) throw(...);
 void    Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v);
@@ -3502,52 +3465,6 @@ void FUN_00a984f0()
 	gSwarmStreamRegistration.mpRead = (void*)FUN_00a98480;
 	gSwarmStreamRegistration.mEnabled = 1;
 	gSwarmStreamRegistration.mEnabledCopy = 1;
-}
-
-// @ 0x00a99040
-void LightEffectSub_Read(void* stream, int n, LightEffectSub* self)
-{
-    unsigned char* s = (unsigned char*)self;
-    unsigned int tmp;
-    Sub_ReadInt32(stream, &tmp, 1, 0);
-    *(int*)(s + 0x08) = (int)(tmp & 0xf);
-    Sub_ReadInt8(stream, s + 0x0c, 1);
-    if (n > 1) {
-        Sub_ReadInt32(stream, s + 0x10, 1, 0);
-        Sub_ReadByte(stream, s + 0x14, 1, 0);
-    }
-    ReadVec3Vec(stream, s + 0x18);
-    ReadIntVector(stream, s + 0x2c);
-    ReadIntVector(stream, s + 0x40);
-    Sub_ReadInt32(stream, s + 0x54, 1, 0);
-}
-
-// @ 0x00a990d0
-LightEffectSub* LightEffectSub_CreateAndRead(void* stream, int n)
-{
-    unsigned char* p = (unsigned char*)EAAllocate(0x58, g_str_Swarm, 0, 0, 0, 0);
-    unsigned char* sub = 0;
-    if (p) {
-        *(volatile int*)(p + 0x04)   = 0;
-        *(void* volatile*)p          = (void*)&g_vtbl_LightEffectSub;
-        *(volatile int*)(p + 0x08)   = 0;
-        *(volatile float*)(p + 0x10) = 1.0f;
-        *(volatile unsigned char*)(p + 0x0c) = 1;
-        *(volatile short*)(p + 0x14) = 0;
-        *(volatile int*)(p + 0x18)   = 0;
-        *(int*)(p + 0x1c)   = 0;
-        *(int*)(p + 0x20)   = 0;
-        *(int*)(p + 0x2c)   = 0;
-        *(int*)(p + 0x30)   = 0;
-        *(int*)(p + 0x34)   = 0;
-        *(int*)(p + 0x40)   = 0;
-        *(int*)(p + 0x44)   = 0;
-        *(int*)(p + 0x48)   = 0;
-        *(float*)(p + 0x54) = 0.0f;
-        sub = p;
-    }
-    LightEffectSub_Read(stream, n, (LightEffectSub*)sub);
-    return (LightEffectSub*)sub;
 }
 
 // @ 0x00a99190
