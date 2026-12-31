@@ -1,0 +1,1 @@
+../src/game/SPEditors/SPEditorPaletteBlock.cpp  ?LoadPaletteBlock@PaletteEditor@@QAE_NABVKey@ResourceMan@EA@@PAPAUPaletteBlock@@MM_N@Z  0057d710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

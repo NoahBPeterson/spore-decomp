@@ -6,4 +6,3 @@
 00577e10  5045  complete (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast); x87/SSE scheduling, stack layout and rotation-matrix helper inlining differ
 00588570 4811 complete (all modes, every manipulator path); register allocation (esi vs ebp for this), frame size and tail duplication differ. Flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0057f220  0  other: restored from match/slices/s0057e480/s0057e480.cpp; flags: /O2 /MD /Gy /TP
-0057d710 1975 regalloc: complete, 99% closeness, 2609 of 2631 bytes: the begin pointer of the block vector takes ebx and pushes `this` onto the stack (retail keeps `this` in ebx and the pointer in memory), planeD adds y before z, stack slots follow; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
