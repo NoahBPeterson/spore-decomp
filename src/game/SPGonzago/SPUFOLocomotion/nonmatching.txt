@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-0105fbc0 1069 complete; 1304-byte reconstruction (retail 1414) of UpdateSolarBody.  equiv: UNSUPPORTED (2 unresolved references: g_ufoBodyFilter, ?GetCollisionPosition@cGameDataObject@@QAEPAVcSPVector3@@XZ; annotation-implausible 018ebadc). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+0105fbc0 - regalloc: UpdateSolarBody rewritten from retail, 97% close, 1413 of 1414 bytes, retail's frame. Left: esi/edi are swapped, xmm register choice, some stack slots. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 01060df0 6347 complete; /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; stack slot layout/scheduling differ (aligned frame reproduced via SSE clamp intrinsics) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
