@@ -484,13 +484,20 @@ void SP::cViewer::GetCameraRotationInfo(cSPMatrix3* out) const
 typedef rw::math::vpu::Matrix44Affine Mat44Affine;
 typedef rw::math::vpu::Vector3 VpuVector3;
 
+// Four lanes returned by value: the shuffles build their result in a temporary of this type.
+struct VpuLanes { __m128 v; };
+template <int Order> static __forceinline VpuLanes Shuffle(const VpuLanes& a, const VpuLanes& b)
+{ VpuLanes r; r.v = _mm_shuffle_ps(a.v, b.v, Order); return r; }
+static __forceinline VpuLanes& LanesOf(VpuVector3& v) { return (VpuLanes&)v.mV; }
+static __forceinline const VpuLanes& LanesOf(const VpuVector3& v) { return (const VpuLanes&)v.mV; }
+
 // Lane writes and the splatted dot product of rw::math::vpu (retail inlines all of them).
 template <int Lane> static __forceinline void SetX(VpuVector3& v, const VpuVector3& from)
-{ v.mV = _mm_shuffle_ps(_mm_shuffle_ps(v.mV, from.mV, _MM_SHUFFLE(Lane, Lane, 1, 1)), v.mV, _MM_SHUFFLE(3, 2, 0, 2)); }
+{ LanesOf(v) = Shuffle<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle<_MM_SHUFFLE(Lane, Lane, 1, 1)>(LanesOf(v), LanesOf(from)), LanesOf(v)); }
 template <int Lane> static __forceinline void SetY(VpuVector3& v, const VpuVector3& from)
-{ v.mV = _mm_shuffle_ps(_mm_shuffle_ps(v.mV, from.mV, _MM_SHUFFLE(Lane, Lane, 0, 0)), v.mV, _MM_SHUFFLE(3, 2, 2, 0)); }
+{ LanesOf(v) = Shuffle<_MM_SHUFFLE(3, 2, 2, 0)>(Shuffle<_MM_SHUFFLE(Lane, Lane, 0, 0)>(LanesOf(v), LanesOf(from)), LanesOf(v)); }
 template <int Lane> static __forceinline void SetZ(VpuVector3& v, const VpuVector3& from)
-{ v.mV = _mm_shuffle_ps(v.mV, _mm_shuffle_ps(v.mV, from.mV, _MM_SHUFFLE(Lane, Lane, 3, 3)), _MM_SHUFFLE(0, 2, 1, 0)); }
+{ LanesOf(v) = Shuffle<_MM_SHUFFLE(0, 2, 1, 0)>(LanesOf(v), Shuffle<_MM_SHUFFLE(Lane, Lane, 3, 3)>(LanesOf(v), LanesOf(from))); }
 static __forceinline __m128 Dot(const VpuVector3& a, const VpuVector3& b)
 {
     const __m128 p = _mm_mul_ps(a.mV, b.mV);

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007c3de0  -  regalloc: complete (transposed rotation, translation rotated back and negated), 393 vs 396 bytes; retail keeps the old row in xmm1 and builds the new one in xmm0, ours the reverse, and retail copies the zero vector once more.
