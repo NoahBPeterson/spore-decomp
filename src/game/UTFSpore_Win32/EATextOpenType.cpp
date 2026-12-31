@@ -17,11 +17,9 @@ namespace EA { namespace IO {
 typedef uint32_t size_type;
 enum Endian { kEndianBig = 0, kEndianLittle = 1 };
 
-// @ 0x0093a700
-bool ReadUint16(EA::IO::IStream *pIS, unsigned short *pValue, unsigned int nCount, int endianSource);
+bool ReadUint16(EA::IO::IStream *pIS, unsigned short *pValue, unsigned int nCount, int endianSource);   // 0x0093a700
 
-// @ 0x00692720
-bool ReadInt16(IStream* pIS, int16_t& value, Endian endianSource);
+bool ReadInt16(IStream* pIS, int16_t& value, Endian endianSource);   // 0x00692720
 
 bool ReadInt32(EA::IO::IStream* pIS, int* pValue, unsigned int nCount, int endianSource);   // 0x0093a780
 
