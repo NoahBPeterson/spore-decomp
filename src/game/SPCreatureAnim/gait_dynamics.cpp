@@ -4404,53 +4404,69 @@ float Layout::AngleScale(float angle)
     return LargerOf(g_eps, best);
 }
 
+// A coordinate difference rounded to float before it is squared.
+struct RoundedDelta
+{
+    float value;
+    RoundedDelta(float v) : value(v) {}
+    operator float() const { return value; }
+};
+// The distance of two points; the two loops of DistanceBetween take the differences in another order.
+inline float DistanceXFirst(const cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x - b.x;
+    RoundedDelta y(a.y - b.y);
+    RoundedDelta z(a.z - b.z);
+    return (float)sqrt((double)(y * y + z * z + x * x));
+}
+inline float DistanceXLast(const cSPVector3& a, const cSPVector3& b)
+{
+    RoundedDelta y(a.y - b.y);
+    RoundedDelta z(a.z - b.z);
+    const float x = a.x - b.x;
+    return (float)sqrt((double)(y * y + z * z + x * x));
+}
+static inline const float& SmallerOf(const float& a, const float& b) { return b < a ? b : a; }
+
+// The shorter of the distances from `cur` to the nearest usable waypoints before and after it.
 // @ 0x009d29b0
 float PathSection::DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale)
 {
-    Waypoint* begin = v->mBegin;
-    int count = (int)(v->mEnd - begin);
-    int idx = (int)(cur - begin);
     float before = 0.0f;
+    Waypoint* begin = v->mBegin;
+    const int count = (int)(v->mEnd - begin);
+    const int idx = (int)(cur - begin);
+    for (int i = idx - 1; i >= 0; --i)
+    {
+        Waypoint& w = begin[i];
+        if (w.info->mFlag != 0 || i == 0 || cur->mPosition.z > w.mPosition.z)
+        {
+            if (useScale)
+                before = w.mPosition.z * kWaypointScale;
+            else
+                before = DistanceXFirst(cur->mPosition, w.mPosition);
+            break;
+        }
+    }
     float after = 0.0f;
-    for (int i = idx - 1; i >= 0; --i) {
-        Waypoint* w = &begin[i];
-        if (w->info->mFlag != 0 || i == 0 || w->mPosition.z < cur->mPosition.z) {
-            if (useScale) {
-                before = w->mPosition.z * kWaypointScale;
-            } else {
-                float dx = cur->mPosition.x - w->mPosition.x;
-                float dy = cur->mPosition.y - w->mPosition.y;
-                float dz = cur->mPosition.z - w->mPosition.z;
-                dy = Reload(dy);   // the original rounds dy/dz to float (SSE subss + spill) but keeps dx on the x87 stack
-                dz = Reload(dz);
-                before = Sqrt(dy * dy + dz * dz + dx * dx);
-            }
+    for (int i = idx + 1; i < count; ++i)
+    {
+        Waypoint& w = begin[i];
+        if (w.info->mFlag != 0 || i == count - 1 || cur->mPosition.z > w.mPosition.z)
+        {
+            if (useScale)
+                after = w.mPosition.z * kWaypointScale;
+            else
+                after = DistanceXLast(cur->mPosition, w.mPosition);
             break;
         }
     }
-    for (int i = idx + 1; i < count; ++i) {
-        Waypoint* w = &begin[i];
-        if (w->info->mFlag != 0 || i == count - 1 || w->mPosition.z < cur->mPosition.z) {
-            if (useScale) {
-                after = w->mPosition.z * kWaypointScale;
-            } else {
-                float dx = cur->mPosition.x - w->mPosition.x;
-                float dy = cur->mPosition.y - w->mPosition.y;
-                float dz = cur->mPosition.z - w->mPosition.z;
-                dy = Reload(dy);
-                dz = Reload(dz);
-                after = Sqrt(dx * dx + dy * dy + dz * dz);
-            }
-            break;
-        }
-    }
+    float result;
     if (before > kMinWeight && after > kMinWeight)
-        return before > after ? after : before;
-    if (before > kMinWeight)
-        return before;
-    if (after < kMinWeight)
-        return kMinWeight;
-    return after;
+        result = SmallerOf(before, after);
+    else
+        result = before <= kMinWeight ? LargerOf(kMinWeight, after) : LargerOf(kMinWeight, before);
+    return result;
 }
 
 // @ 0x009d2b90
