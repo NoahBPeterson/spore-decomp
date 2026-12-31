@@ -61,3 +61,4 @@
 ../src/game/SPEngine/SPJobManager.cpp  @WaitingList1_Insert@16  00690b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?CreateJobThread@cJobManager@SP@@UAEPAVcJobThread@2@I_NH@Z  00690da0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  __unwindfunclet$?CreateJobThread@cJobManager@SP@@UAEPAVcJobThread@2@I_NH@Z$0  0120cea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?CircularRef@cJobManager@SP@@UAE_NPAVcJob@2@0@Z  00691680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

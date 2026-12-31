@@ -5214,6 +5214,8 @@ struct Elem38Vector_s00b1b980 {
   Elem38_s00b1b980* mpEnd;
   Elem38_s00b1b980* mpCapacity;
   Elem38Vector_s00b1b980() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  __forceinline unsigned size() const { return mpEnd - mpBegin; }
+  __forceinline Elem38_s00b1b980& operator[](unsigned i) const { return mpBegin[i]; }
   void Destruct(Elem38_s00b1b980* first, Elem38_s00b1b980* last);  // 0x00b1a190
   Elem38Vector_s00b1b980(const Elem38Vector_s00b1b980& x);         // 0x00b1a350
   Elem38Vector_s00b1b980& operator=(const Elem38Vector_s00b1b980& x);  // 0x00b1a7b0
@@ -5580,6 +5582,31 @@ class cGameInputManager_s00b1b980 : public RefCountVTemplate_s00b1b980, public I
 };
 typedef char cGameInputManager_size_check[sizeof(cGameInputManager_s00b1b980) == 0x114 ? 1 : -1];
 
+// The ids of the states to return to, as an eastl::vector<int>.
+struct StateIdStack {
+  int* mpBegin;
+  int* mpEnd;
+  int* mpCapacity;
+  static __forceinline int* Copy(int* first, int* last, int* out) {
+    memcpy(out, first, (char*)last - (char*)first);
+    return out + (last - first);
+  }
+  __forceinline int back() const { return *(mpEnd - 1); }
+  __forceinline void pop_back() { --mpEnd; }
+  __forceinline int* erase(int* first, int* last) {
+    Copy(last, mpEnd, first);
+    mpEnd -= last - first;
+    return first;
+  }
+  __forceinline void clear() { erase(mpBegin, mpEnd); }
+  __forceinline void push_back(const int& id) {
+    if (mpEnd < mpCapacity)
+      new ((void*)mpEnd++) int(id);
+    else
+      ((PodVector_s00b1b980*)this)->DoInsertValueI((unsigned*)mpEnd, *(const unsigned*)&id);
+  }
+};
+
 struct cStateMachineHost {
   void** mpVftable;                    // +0x00
   void* mpField04;                     // +0x04
@@ -5598,7 +5625,7 @@ struct cStateMachineHost {
   FrameworkObject1c_s00b1b980 mObjectC0;         // +0xc0
   string8_s00b1b980 mStringDC;                   // +0xdc
   string8_s00b1b980 mStringEC;                   // +0xec
-  PodVector_s00b1b980 mPodVector;                // +0xfc
+  StateIdStack mStateIds;                        // +0xfc
   char mPad108[8];                     // +0x108
   int mField110;                       // +0x110
   char mPad114[0x7c];                  // +0x114
@@ -5607,7 +5634,7 @@ struct cStateMachineHost {
   void virtual6(int a, int b, int c, int d, int e, int f); // 0x00b1c540
   void SetupTransitions(int a);                            // 0x00b1c630
   bool UpdateEditedScript(Elem38Vector_s00b1b980* recs, int type, int val, IPropertyTarget* obj,
-                          const int* vec3, unsigned mask, unsigned flags);  // 0x00b1bb40
+                          const cSPVector3* position, unsigned mask, unsigned flags);  // 0x00b1bb40
   void LoadStateMachine(const char* name);  // 0x00b1b410
 };
 __forceinline void cLoadMachineCmd_s00b1c8d0::LoadStateMachine(const char* name) { ((cStateMachineHost*)this)->LoadStateMachine(name); }
@@ -5615,156 +5642,137 @@ __forceinline void cStateMachineHost_s00b1c8d0::LoadStateMachine(const char* nam
 
 typedef char cStateMachineHost_size_check[sizeof(cStateMachineHost) == 0x190 ? 1 : -1];
 
+// EA::Variant as the updater fills it: a value of up to 16 bytes is stored inline, a larger one goes through Construct.
+struct ScriptValue : EA::Variant_s00b1bb40 {
+  __forceinline ScriptValue(void* object) { mFlags = 0; mTypeId = 0; Construct(0x11, 0x29, object, 4, 1); }
+  __forceinline ScriptValue(const int& value) { value0 = value; mTypeId = 9; mFlags = 0; }
+  __forceinline ScriptValue(const unsigned& value) { SetInline(0xa, 0, &value, sizeof(value)); }
+  __forceinline ScriptValue(const cSPVector3& value) { *(cSPVector3*)&value0 = value; mTypeId = 0x31; mFlags = 0; }
+  __forceinline ~ScriptValue() { if (mFlags & 4) Destruct(0); }
+
+  __forceinline void SetInline(unsigned type, unsigned flags, const void* data, unsigned size) {
+    if (size > 16) {
+      Construct(type, flags, data, size, 1);
+    } else {
+      value0 = *(const unsigned*)data;
+      mTypeId = type;
+      mFlags = flags;
+    }
+  }
+  __forceinline const int* GetInt() const {
+    if (mTypeId == 9 || mTypeId == 0x10)
+      return mFlags & 0x30 ? (const int*)value0 : (mTypeId ? (const int*)&value0 : 0);
+    return &kDefaultInt32Value;
+  }
+};
+
+// eastl::string's copy constructor: null members first, then RangeInitialize.
+struct StateNameCopy {
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  unsigned mAllocator;
+  __forceinline StateNameCopy(const string8_s00b1b980& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+    RangeInitialize(x.mpBegin, x.mpEnd);
+  }
+  __forceinline ~StateNameCopy() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) delete[] mpBegin;
+  }
+  __forceinline void AllocateSelf(unsigned n) {
+    if (n > 1) {
+      mpBegin = (char*)SPORE_ALLOC(n);
+      mpCapacity = mpBegin + n;
+    } else {
+      mpBegin = gEmptyString;
+      mpCapacity = gEmptyString + 1;
+    }
+  }
+  static __forceinline char* Copy(const char* first, const char* last, char* out) {
+    memcpy(out, first, (unsigned)(last - first));
+    return out + (last - first);
+  }
+  __forceinline void RangeInitialize(const char* first, const char* last) {
+    AllocateSelf((unsigned)(last - first) + 1);
+    mpEnd = Copy(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+
 // @ 0x00b1bb40
 bool cStateMachineHost::UpdateEditedScript(Elem38Vector_s00b1b980* recs, int type, int val, IPropertyTarget* obj,
-                                           const int* vec3, unsigned mask, unsigned flags) {
+                                           const cSPVector3* position, unsigned mask, unsigned flags) {
   g_0167be90 = 1;
-  int count = (int)((char*)recs->mpEnd - (char*)recs->mpBegin) / 0x38;
-  if (count == 0) {
-    g_0167be90 = 0;
-    return false;
-  }
-  Elem38_s00b1b980* rec;
-  unsigned int i = 0;
-  for (;;) {
-    rec = recs->mpBegin + i;
-    bool match = type == rec->value28 &&
-                 (((flags | 0x40) & rec->field2c) == rec->field2c || rec->field2c == 0x3ff) &&
-                 (rec->field30 & mask) == rec->field30 &&
-                 !((rec->field2c & 0x40) && (flags & 0x40));
-    if (rec->value20 != -1) {
+  const unsigned count = recs->size();
+  for (unsigned i = 0; i < count; ++i) {
+    const Elem38_s00b1b980& rec = (*recs)[i];
+    bool match = type == rec.value28 &&
+                 ((rec.field2c & (flags | 0x40)) == rec.field2c || rec.field2c == 0x3ff) &&
+                 (rec.field30 & mask) == rec.field30 &&
+                 !((rec.field2c & 0x40) && (flags & 0x40));
+    if (rec.value20 != -1) {
       // the object lookup runs whether or not the rest of the record matched
-      bool found = obj ? obj->v0c(rec->value20) != 0 : rec->value20 == 0;
+      const bool found = obj ? obj->v0c(rec.value20) != 0 : rec.value20 == 0;
       match = match && found;
     }
-    if (match && (rec->value1c == -1 || val == rec->value1c)) break;
-    ++i;
-    if (i >= (unsigned int)count) {   // the original scans with an unsigned index
-      g_0167be90 = 0;
-      return false;
-    }
-  }
+    if (rec.value1c != -1) match = match && val == rec.value1c;
+    if (match) {
+      if ((*recs)[i].field34) mFloat70 = (float)(*recs)[i].field34;
+      unsigned value = (*recs)[i].value18;
+      if (rec.value28 == 9 && value == -1) value = val;
+      unsigned pending = 0;
+      if (rec.value28 == 10 || rec.value28 == 11) pending = rec.value28;
+      cSPVector3 extra(0.0f, 0.0f, 0.0f);
+      if (rec.value28 == 8) extra.z = val * kSecondsPerTick;  // seconds: the value is in ticks
 
-  if (rec->field34) mFloat70 = (float)rec->field34;
-  int value18 = rec->value18;
-  if (rec->value28 == 9 && value18 == -1) value18 = val;
-  int pending = 0;
-  if (rec->value28 == 10 || rec->value28 == 11) pending = rec->value28;
-  float fvec[3] = {0.0f, 0.0f, 0.0f};
-  if (rec->value28 == 8) {
-    float ticks = (float)val;                 // seconds: the value in ticks scaled to the frame time
-    fvec[2] = ticks * kSecondsPerTick;
-  }
+      ScriptServices* const services = (ScriptServices*)GetCommandServer();
+      PropBag* in;
+      services->v18(&in);
+      in->SetProp(0, &(const ScriptValue&)ScriptValue((void*)obj));  // the edited object itself
+      in->SetProp(1, &(const ScriptValue&)ScriptValue(value));
+      in->SetProp(2, &(const ScriptValue&)ScriptValue(pending));
+      in->SetProp(3, &(const ScriptValue&)ScriptValue(*position));
+      in->SetProp(4, &(const ScriptValue&)ScriptValue(extra));
+      PropBag* out;
+      services->v18(&out);
+      out->SetProp(0, &(const ScriptValue&)ScriptValue(0));
+      services->v54(rec.state, in, out);
 
-  ScriptServices* services = (ScriptServices*)GetCommandServer();
-  PropBag* primary;
-  services->v18(&primary);
-  EA::Variant_s00b1bb40 v;
-  v.mFlags = 0;
-  v.mTypeId = 0;
-  v.Construct(0x11, 0x29, obj, 4, 1);      // the edited object itself
-  primary->SetProp(0, &v);
-  if (v.mFlags & 4) v.Destruct(false);
+      // the applied edit reports what to do with the state stack
+      const ScriptValue* const result = (const ScriptValue*)out->GetProp(0);
+      int mode;
+      if (!result)
+        mode = 0;
+      else
+        mode = *result->GetInt();
+      in->v14(0);
+      out->v14(0);
+      in->v4();
+      out->v4();
 
-  v.value0 = (unsigned)value18;            // the record's value
-  v.mFlags = 0;
-  v.mTypeId = 0xa;
-  primary->SetProp(1, &v);
-  if (v.mFlags & 4) v.Destruct(false);
-
-  v.value0 = (unsigned)pending;            // the pending state / event
-  v.mFlags = 0;
-  v.mTypeId = 0xa;
-  primary->SetProp(2, &v);
-  if (v.mFlags & 4) v.Destruct(false);
-
-  v.value0 = (unsigned)vec3[0];            // the target position
-  v.value1 = (unsigned)vec3[1];
-  v.value2 = (unsigned)vec3[2];
-  v.mFlags = 0;
-  v.mTypeId = 0x31;
-  primary->SetProp(3, &v);
-  if (v.mFlags & 4) v.Destruct(false);
-
-  memcpy(&v.value0, fvec, sizeof(fvec));   // the extra vector
-  v.mFlags = 0;
-  v.mTypeId = 0x31;
-  primary->SetProp(4, &v);
-  if (v.mFlags & 4) v.Destruct(false);
-
-  PropBag* secondary;
-  services->v18(&secondary);
-  v.value0 = 0;
-  v.mFlags = 0;
-  v.mTypeId = 9;
-  secondary->SetProp(0, &v);
-  if (v.mFlags & 4) v.Destruct(false);
-
-  services->v54(rec->state, primary, secondary);
-
-  // the applied edit reports the state id to switch to
-  const EA::Variant_s00b1bb40* r = secondary->GetProp(0);
-  int mode;
-  if (!r) {
-    mode = 0;
-  } else {
-    const int* pMode;
-    if (r->mTypeId == 9 || r->mTypeId == 0x10)
-      pMode = (r->mFlags & 0x30) ? (const int*)r->value0 : (const int*)&r->value0;
-    else
-      pMode = &kDefaultInt32Value;
-    mode = *pMode;
-  }
-
-  primary->v14(0);
-  secondary->v14(0);
-  primary->v4();
-  secondary->v4();
-
-  int value = mStateId;
-  if (mode == 1) {
-    // drop the whole id stack (the original clears it through a zero-length copy)
-    volatile unsigned nothing = 0;
-    memcpy(mPodVector.mpBegin, mPodVector.mpEnd, nothing);
-    mPodVector.mpEnd = mPodVector.mpBegin;
-    value = mField64;
-  } else if (mode == 0) {
-    if (rec->field10 == -3) {
-      value = (int)*--mPodVector.mpEnd;
-    } else if (rec->field10 != -2) {
-      value = rec->field10;
-    }
-  }
-
-  if (mStateId != value) {
-    if (rec->flag24) {
-      if (mPodVector.mpEnd >= mPodVector.mpCapacity) {
-        mPodVector.DoInsertValueI(mPodVector.mpEnd, (const unsigned int&)mStateId);
-      } else {
-        unsigned int* slot = mPodVector.mpEnd++;
-        if (slot) *slot = (unsigned int)mStateId;
+      int state = mStateId;
+      if (mode == 1) {
+        state = mField64;
+        mStateIds.clear();
+      } else if (mode == 0) {
+        if (rec.field10 == -3) {
+          state = mStateIds.back();
+          mStateIds.pop_back();
+        } else if (rec.field10 != -2) {
+          state = rec.field10;
+        }
       }
+      if (mStateId != state) {
+        if (rec.flag24) mStateIds.push_back(mStateId);
+        const StateNameCopy name(*mMaps.str.Index((int)&mStateId));  // the state being left
+        mStateId = state;
+      }
+      g_0167be8c = (int)&rec;
+      g_0167be90 = 0;
+      return true;
     }
-    // name of the state being left: copied once, then released (nothing reads the copy)
-    string8_s00b1b980* s = mMaps.str.Index((int)&mStateId);
-    unsigned int n = (unsigned int)(s->mpEnd - s->mpBegin);
-    char* buf;
-    char* cap;
-    if (n + 1 > 1) {
-      buf = (char*)SPORE_ALLOC(n + 1);
-      cap = buf + n + 1;
-    } else {
-      buf = gEmptyString;
-      cap = gEmptyString + 1;
-    }
-    memcpy(buf, s->mpBegin, n);
-    buf[n] = 0;
-    mStateId = value;
-    if (cap - buf > 1 && buf) delete[] buf;
   }
-  g_0167be8c = (int)rec;
   g_0167be90 = 0;
-  return true;
+  return false;
 }
 
 // ---- items of slice s00b1b980 end ----

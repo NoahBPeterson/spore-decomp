@@ -104,6 +104,12 @@ public:
 // STANDIN_ONLY: nothing but the classes the other STANDIN_ macros below ask for, for files whose own declarations clash
 // with the rest of this header.
 #ifdef STANDIN_ONLY
+#ifdef STANDIN_COMMUNITY_BUBBLE
+struct Point3;
+struct cCommunity_s00bd_fd30 {           // SPGonzago/SPCity.cpp
+    void EmitBubbleAt(const Point3* pPosition, float fRadius, int nPoliticalID);   // 0x00bdff50
+};
+#endif
 #ifdef STANDIN_PLANET_SNAP
 struct Vec3_s00b82470;
 struct cPlanetModel_s00b82470 {          // SPGonzago/SPPlanetModel.cpp

@@ -101,3 +101,4 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?LoadModel@cBuildingSpatial@@UAE_NPAVcIModelWorld@SP@@@Z  00bd3750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?TakeDamage@MineCombatant@MineDamage@@QAEXMHHABV?$Vector3Template@M$0A@@fpu@math@rw@@PAUCombatant@@@Z  00bffad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?TakeDamage@BldCombatant@@UAEXMIHABV?$Vector3Template@M$0A@@fpu@math@rw@@PAUCombatant@@@Z  00bcf6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?Hit@Combatant_s00bcece0@@QAEXMHHIPAUHitSource_s00bcece0@@@Z  00bcece0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

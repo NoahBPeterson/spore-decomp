@@ -389,14 +389,6 @@ static const float g_13eb1bc = -1.0f;                                      // 0x
 // ---- items of slice s00cea090 end
 
 // ---- items of slice s00ceb710 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Matrix3 { float m[9]; };
-struct Transform {
-    uint16_t m_flags;      // +0
-    uint16_t m_count;      // +2
-    Vector3  m_offset;     // +4
-    float    m_scale;      // +0x10
-    Matrix3  m_rot;        // +0x14
-};
 struct cSpatialObject {
 virtual void s0();
 virtual void s1();
@@ -409,7 +401,7 @@ virtual void s7();
     virtual uint32_t GetTypeId();                                      // slot 8  (+0x20)
 virtual void s9();
 virtual void s10();
-    virtual const Vector3* GetPosition();                              // slot 11 (+0x2c)
+    virtual const cSPVector3& GetPosition();                           // slot 11 (+0x2c)
 virtual void s12();
 virtual void s13();
 virtual void s14();
@@ -421,7 +413,7 @@ virtual void s19();
 virtual void s20();
 virtual void s21();
 virtual void s22();
-    virtual const Vector3* GetDirection(Vector3* tmp);                 // slot 23 (+0x5c)
+    virtual cSPVector3 GetDirection();                                 // slot 23 (+0x5c)
 virtual void s24();
 virtual void s25();
 virtual void s26();
@@ -489,22 +481,20 @@ virtual void b19();
     virtual IAppLayer* GetLayer();                                         // slot 20 (+0x50)
 };
 struct ObjectVec {
-    cSpatialObject** m_begin; cSpatialObject** m_end; cSpatialObject** m_cap;
-    int m_pad0, m_pad1, m_zero;
-    cSpatialObject* m_buf[64];
-};
-struct TransformVec {
-    Transform* m_begin; Transform* m_end; Transform* m_cap;
-    int m_pad; Transform* m_fixed; int m_pad2;
-    Transform m_buf[64];
+    cSpatialObject** mpBegin;
+    cSpatialObject** mpEnd;
+    cSpatialObject** mpCapacity;
+    int mPad0c;
+    int mPad10;
+    int mCount14;
 };
 struct FloatVec {
-    float* m_begin; float* m_end; float* m_cap;
-    int m_pad; float* m_fixed;
-    float m_buf[64];
-    void push_back(const float& v);                // FUN_00a1a4d0
-        void pushBack(float const&);                // FUN_00a1a4d0
-    void insert(float*, float const&);   // FUN_00a1a1e0
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    int mAllocator;
+    void pushBack(float const&);         // 0x00a1a4d0
+    void insert(float*, float const&);   // 0x00a1a1e0
 };
 struct ITerrainCursor {
 virtual void t0();
@@ -547,11 +537,33 @@ extern Vector3 g_vecDefault;       // 0x0169ba50
 const uint32_t kGameModeTerrain = 0x01654c02;
 const uint32_t kTypeIdVehicle = 0x018c6de8;
 void operator delete[](void* p);   // 0x00f47380
-static inline uint32_t ColorByte(float v)
-{
-    __m128 k = _mm_set_ss(255.0f);
-    return (uint8_t)_mm_cvtss_si32(_mm_min_ss(_mm_mul_ss(_mm_max_ss(_mm_setzero_ps(), _mm_set_ss(v)), k), k));
-}
+    void operator delete(void*); // 0x00f47380
+
+struct __declspec(align(4)) BillboardAlphas {   // eastl::fixed_vector<float, 64>, a FloatVec with room in place
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    int mAllocator;
+    float* mpPoolBegin;     // +0x10
+    int mPad14;
+    float mBuffer[64];      // +0x18
+    BillboardAlphas() { mpPoolBegin = &mBuffer[0]; mpBegin = mpEnd = &mBuffer[0]; mpCapacity = &mBuffer[64]; }
+    FloatVec& vector() { return *(FloatVec*)this; }
+    ~BillboardAlphas() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            vector().insert(mpEnd, value);
+        }
+    }
+};
+struct BillboardFade { static const float kStart; };        // 0x01477fbc: distance where the fade begins
+const float BillboardFade::kStart = 200.0f;
+
 struct cBillboardRenderer {
     uint8_t m_pad0[8];
     uint8_t m_posOffset;       // +8   vertex position offset
@@ -559,11 +571,20 @@ struct cBillboardRenderer {
     uint8_t m_uvOffset;        // +0xa vertex texcoord offset
     uint8_t m_pad1[5];
     int m_mode;                // +0x10 (2 = alternate set, 1 = half alpha)
-    int m_fadeMode;            // +0x14
+    int m_fadeMode;            // +0x14 (0 = fade out with distance, 1 = fade in)
 
+    // the opacity of an object `dist` away, over the 100 units after BillboardFade::kStart
+    __forceinline void AddFade(BillboardAlphas& alphas, float dist) const
+    {
+        float fade = 1.0f;
+        if (m_fadeMode == 0 && dist > BillboardFade::kStart)
+            fade = 1.0f - (dist - BillboardFade::kStart) * 0.01f;
+        else if (m_fadeMode == 1 && dist < 300.0f)
+            fade = (dist - BillboardFade::kStart) * 0.01f;
+        alphas.push_back(fade);
+    }
     void Render(IVertexSink* sink);
 };
-    void operator delete(void*); // 0x00f47380
 // ---- items of slice s00ceb710 end
 
 // ---- items of slice s00cec6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3141,223 +3162,254 @@ Elem* ElemVector::push_back()
     return pElem;
 }
 
+struct __declspec(align(4)) BillboardTransforms {   // eastl::fixed_vector<cSPTransform, 64>
+    cSPTransform* mpBegin;
+    cSPTransform* mpEnd;
+    cSPTransform* mpCapacity;
+    int mAllocator;
+    cSPTransform* mpPoolBegin;
+    int mPad14;
+    uint32_t mBuffer[64 * sizeof(cSPTransform) / 4];
+    BillboardTransforms()
+    {
+        mpPoolBegin = (cSPTransform*)&mBuffer[0];
+        mpBegin = mpEnd = (cSPTransform*)&mBuffer[0];
+        mpCapacity = (cSPTransform*)&mBuffer[64 * sizeof(cSPTransform) / 4];
+    }
+    ~BillboardTransforms() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+    void push_back() { ((ElemVector*)this)->push_back(); }
+    cSPTransform& back() { return *(mpEnd - 1); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+};
+struct __declspec(align(4)) BillboardObjects {   // counted objects, an ObjectVec with room for 64 in place
+    cSpatialObject** mpBegin;
+    cSpatialObject** mpEnd;
+    cSpatialObject** mpCapacity;
+    int mPad0c;
+    int mPad10;
+    int mCount14;
+    cSpatialObject* mBuffer[64];
+    BillboardObjects() { mCount14 = 0; mpBegin = &mBuffer[0]; mpEnd = mpBegin; mpCapacity = mpBegin + 64; }
+    ~BillboardObjects()
+    {
+        cSpatialObject** const last = mpEnd;
+        for (cSpatialObject** p = mpBegin; p < last; ++p)
+            if (*p)
+                (*p)->Release();
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    cSpatialObject** begin() { return mpBegin; }
+    cSpatialObject** end() { return mpEnd; }
+};
+
+namespace BillboardMath {
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return cSPVector3(r.x, r.y, r.z);
+}
+inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return cSPVector3(r.x, r.y, r.z);
+}
+inline cSPVector3 Minus(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 Plus(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float DotFromZ(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
+inline cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+// the part of `v` at right angles to the unit vector `n`
+inline cSPVector3 Rejected(const cSPVector3& v, const cSPVector3& n) { return Difference(v, Scaled(n, DotFromZ(v, n))); }
+__forceinline cSPVector3 Normalized(const cSPVector3& v)
+{
+    const float z = v.z, y = v.y, x = v.x;
+    const float s = 1.0f / sqrtf(z * z + (y * y + x * x) + 1e-8f);
+    Vector3 r;
+    r.x = x * s;
+    r.y = y * s;
+    r.z = z * s;
+    return cSPVector3(r.x, r.y, r.z);
+}
+// cSPTransform's setters; written as members of the header they stay calls here
+__forceinline void SetRotation(cSPTransform& t, const cSPMatrix3& r) { t.mRotation = r; t.mFlags |= cSPTransform::kHasRotation; t.mModificationCount++; }
+__forceinline void SetTranslation(cSPTransform& t, const cSPVector3& p) { t.mTranslation = p; t.mFlags |= cSPTransform::kHasTranslation; t.mModificationCount++; }
+__forceinline void SetScale(cSPTransform& t, float s) { t.mScale = s; t.mModificationCount++; }
+// SP::Matrix3FromFacingAndUp as the function it is to its callers: it returns the matrix
+typedef cSPMatrix3 (__cdecl *FacingAndUpFn)(const Vector3& facing, const Vector3& up);
+inline cSPMatrix3 FacingAndUp(const cSPVector3& facing, const cSPVector3& up)
+{
+    return ((FacingAndUpFn)&SP::Matrix3FromFacingAndUp)(facing, up);
+}
+// rotates and scales a direction by the transform
+__forceinline void TransformAxis(const cSPTransform& t, float& x, float& y, float& z)
+{
+    if (t.mFlags & cSPTransform::kHasRotation) {
+        const float* m = &t.mRotation.xAxis.x;
+        const cSPVector3 r(m[0] * x + m[3] * y + m[6] * z, m[1] * x + m[4] * y + m[7] * z, m[2] * x + m[5] * y + m[8] * z);
+        x = r.x;
+        y = r.y;
+        z = r.z;
+    }
+    x *= t.mScale;
+    y *= t.mScale;
+    z *= t.mScale;
+}
+__forceinline uint32_t PackQuadColor(const float& r, const float& g, const float& b, const float& a)
+{
+    unsigned char red = SseSaturate255ToByteInPlace(r);
+    unsigned char green = SseSaturate255ToByteInPlace(g);
+    unsigned char blue = SseSaturate255ToByteInPlace(b);
+    unsigned char alpha = SseSaturate255ToByteInPlace(a);
+    return (((alpha << 8 | red) << 8 | green) << 8) | blue;
+}
+}  // namespace BillboardMath
+struct BillboardTexCoord { float u, v; BillboardTexCoord(float pu, float pv) : u(pu), v(pv) {} };
+// SP::normalized_safe with its body in view, as retail had it: c2 then knows which registers the call leaves alone
+__declspec(noinline) inline cSPVector3 UnitVector_00449c20(const cSPVector3& v)   // 0x00449c20
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+
 // @ 0x00ceb710
 void cBillboardRenderer::Render(IVertexSink* sink)
 {
+    using namespace BillboardMath;
     GameState* gs = (GameState*)SP::TribeRelationshipManager();
     if (gs->m_mode == 1 || gs->m_mode == 2)
         return;
 
     cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
     bool terrainMode = (SP::GetCurrentGameMode() == SP::kTribeMode);
+    BillboardTransforms transforms;
+    BillboardAlphas alphas;
     bool hasCamera = false;
-
-    TransformVec transforms;
-    transforms.m_begin = transforms.m_end = transforms.m_buf;
-    transforms.m_cap = transforms.m_buf + 64;
-    transforms.m_fixed = transforms.m_buf;
-
-    FloatVec alphas;
-    alphas.m_begin = alphas.m_end = alphas.m_buf;
-    alphas.m_cap = alphas.m_buf + 64;
-    alphas.m_fixed = alphas.m_buf;
-
-    Vector3 camPos = g_vecDefault;
-    Vector3 camDir = g_vecDefault;
-
+    cSPVector3 cameraPosition = g_vecDefault;
+    cSPVector3 cameraDirection = g_vecDefault;
     cViewer* viewer = ((cApp*)SP::App())->GetLayer()->GetViewer();
     if (viewer) {
-        ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo(&cameraPosition, &cameraDirection, 0, 0);
         hasCamera = true;
     }
 
-    ObjectVec objects;
-    objects.m_begin = objects.m_end = objects.m_buf;
-    objects.m_cap = objects.m_buf + 64;
-    objects.m_zero = 0;
-    GetGameTerrainCursor()->GetObjects(&objects);
-
-    for (cSpatialObject** it = objects.m_begin; it != objects.m_end; ++it) {
+    BillboardObjects objects;
+    GetGameTerrainCursor()->GetObjects((ObjectVec*)&objects);
+    for (cSpatialObject** it = objects.begin(), **end = objects.end(); it != end; ++it) {
         cSpatialObject* obj = *it;
-        if (!obj) continue;
-
+        if (!obj)
+            continue;
         bool alt = false;
-        void* q = obj->QueryInterface(0x17f243b);
-        if (q && ((cSpatialObject*)q)->GetTypeId() == kTypeIdVehicle) {
-            cSpatialObjectComponent* c = (cSpatialObjectComponent*)obj->QueryInterface(0x137e8e0);
-            alt = (c->m_state == 2);
-        }
-        if (alt != (m_mode == 2)) continue;
+        cSpatialObject* vehicle = (cSpatialObject*)obj->QueryInterface(0x17f243b);
+        if (vehicle && vehicle->GetTypeId() == kTypeIdVehicle)
+            alt = ((cSpatialObjectComponent*)obj->QueryInterface(0x137e8e0))->m_state == 2;
+        if (alt != (m_mode == 2))
+            continue;
 
         float dist = ((GameData*)obj)->GetValue();
-        if (m_fadeMode == 0 && dist > 300.0f) continue;
-        if (m_fadeMode == 1 && 200.0f > dist) continue;
+        if (m_fadeMode == 0 && dist > 300.0f)
+            continue;
+        if (m_fadeMode == 1 && dist < BillboardFade::kStart)
+            continue;
 
         if (alt && hasCamera) {
-            // Camera-oriented orientation from the object position and camera.
-            const Vector3* pp = obj->GetPosition();
-            Vector3 pos = *pp;
-            Vector3 n1;
-            SP::normalized_safe(&n1, &pos);
-            if ((n1.x * camDir.x + camDir.y * n1.y) + camDir.z * n1.z > 0.0f) continue;
-
-            ((ElemVector*)&transforms)->push_back();
-            Transform* t = transforms.m_end - 1;
-            Vector3 d = { camPos.x - pos.x, camPos.y - pos.y, camPos.z - pos.z };
-            Vector3 n2;
-            SP::normalized_safe(&n2, &d);
-            Vector3 c1 = { n1.y * n2.z - n1.z * n2.y, n1.z * n2.x - n1.x * n2.z, n1.x * n2.y - n1.y * n2.x };
-            Vector3 c1n;
-            SP::normalized_safe(&c1n, &c1);
-            Vector3 c2 = { c1n.z * n2.y - c1n.y * n2.z, c1n.x * n2.z - n2.x * c1n.z, n2.x * c1n.y - c1n.x * n2.y };
-            Vector3 c2n;
-            SP::normalized_safe(&c2n, &c2);
-            Matrix3 m;
-            const Matrix3* r = (const Matrix3*)SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&m, c2n, n2);
-            t->m_rot = *r;
-            t->m_flags |= 6;
-            t->m_count += 2;
-            t->m_offset = pos;
-            float sc = obj->GetScale();
-            t->m_count += 1;
-            t->m_scale = sc;
-            float one = 1.0f;
-            alphas.push_back(one);
-            continue;
-        }
-
-        // General case.
-        const Vector3* pp = obj->GetPosition();
-        Vector3 dirTmp, up;
-        const Vector3* dp;
-        if (terrainMode && obj->m_isPlanetSurface) {
-            dp = (const Vector3*)planet->GetNormalAt((Vec3*)&dirTmp, (const Vec3*)pp);
+            // turned to the camera
+            cSPVector3 pos = obj->GetPosition();
+            cSPVector3 up = UnitVector_00449c20(pos);
+            if (Dot(up, cameraDirection) > 0.0f)
+                continue;
+            transforms.push_back();
+            cSPTransform& t = transforms.back();
+            cSPVector3 toCamera = UnitVector_00449c20(Difference(cameraPosition, pos));
+            cSPVector3 facing = UnitVector_00449c20(Cross(toCamera, UnitVector_00449c20(Cross(up, toCamera))));
+            SetRotation(t, FacingAndUp(facing, toCamera));
+            SetTranslation(t, pos);
+            SetScale(t, obj->GetScale());
+            alphas.vector().pushBack(1.0f);
         } else {
-            float x = pp->x, y = pp->y, z = pp->z;
-            float inv = (float)(1.0 / sqrt((double)(z * z + (y * y + x * x) + 1e-08f)));
-            dirTmp.x = inv * x; dirTmp.y = inv * y; dirTmp.z = inv * z;
-            dp = &dirTmp;
-        }
-        up.x = dp->x; up.y = dp->y; up.z = dp->z;
-
-        Vector3 facing;
-        if (!hasCamera) {
-            Vector3 tmp2;
-            const Vector3* fp = obj->GetDirection(&tmp2);
-            facing.x = fp->x; facing.y = fp->y; facing.z = fp->z;
-        } else {
-            if ((camDir.z * up.z + camDir.y * up.y) + camDir.x * up.x > 0.0f) continue;
-            Vector3 d = { camPos.x - pp->x, camPos.y - pp->y, camPos.z - pp->z };
-            Vector3 n;
-            const Vector3* np = SP::normalized_safe(&n, &d);
-            float dd = (np->y * up.y + np->z * up.z) + up.x * np->x;
-            facing.x = np->x - dd * up.x;
-            facing.y = np->y - dd * up.y;
-            facing.z = np->z - dd * up.z;
-        }
-
-        ((ElemVector*)&transforms)->push_back();
-        Transform* t = transforms.m_end - 1;
-        Matrix3 m;
-        const Matrix3* r = (const Matrix3*)SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&m, facing, up);
-        t->m_rot = *r;
-        t->m_flags |= 2;
-        t->m_count += 1;
-
-        if (!terrainMode) {
-            Vector3 off = { pp->x + up.x * 0.5f, pp->y + up.y * 0.5f, pp->z + up.z * 0.5f };
-            t->m_offset = off;
-            t->m_flags |= 4;
-            t->m_count += 1;
-            float sc = obj->GetScale() * 1.5f;
-            t->m_count += 1;
-            t->m_scale = sc;
-        } else {
-            float sc = obj->GetScale() * 1.5f;
-            t->m_count += 1;
-            t->m_scale = sc;
-            float s = ((GameData*)obj)->GetValue() * 0.010000001f;
-            s = _mm_cvtss_f32(_mm_min_ss(_mm_max_ss(_mm_set_ss(s), _mm_set_ss(0.1f)), _mm_set_ss(0.5f)));
-            Vector3 off = { pp->x + s * up.x, pp->y + s * up.y, pp->z + s * up.z };
-            t->m_flags |= 4;
-            t->m_count += 1;
-            t->m_offset = off;
-        }
-
-        float fade = 1.0f;
-        if (m_fadeMode == 0 && dist > 200.0f)
-            fade = 1.0f - (dist - 200.0f) * 0.01f;
-        else if (m_fadeMode == 1 && 300.0f > dist)
-            fade = (dist - 200.0f) * 0.01f;
-        if (alphas.m_end < alphas.m_cap) {
-            if (alphas.m_end) *alphas.m_end = fade;
-            alphas.m_end++;
-        } else {
-            alphas.insert(alphas.m_end, fade);
-        }
-    }
-
-    // ---- emit one quad per transform ----
-    if (transforms.m_begin != transforms.m_end) {
-        int total = (int)(transforms.m_end - transforms.m_begin);
-        int i = 0;
-        while (i < total) {
-            char* vb;
-            int stride;
-            int got = sink->Lock(total - i, &vb, &stride);
-            if (!got) break;
-            int limit = got + i;
-            for (; i < limit; ++i) {
-                const Transform* t = &transforms.m_begin[i];
-                float zero = 0.0f, one = 1.0f;
-                Vector3 A = { one, zero, zero };
-                Vector3 B = { zero, one, zero };
-                if (t->m_flags & 2) {
-                    const float* mm = t->m_rot.m;
-                    A.y = (mm[7] + mm[4]) * zero + mm[1];
-                    A.x = (mm[6] + mm[3]) * zero + mm[0];
-                    A.z = (mm[8] + mm[5]) * zero + mm[2];
-                    B.x = (mm[6] + mm[0]) * zero + mm[3];
-                    B.y = (mm[7] + mm[1]) * zero + mm[4];
-                    B.z = (mm[8] + mm[2]) * zero + mm[5];
-                }
-                float s = t->m_scale;
-                A.x *= s; A.y *= s; A.z *= s;
-                B.x *= s; B.y *= s; B.z *= s;
-
-                float a = alphas.m_begin[i];
-                if (m_mode == 1) a *= 0.5f;
-                uint32_t color = (((ColorByte(a) << 8 | ColorByte(1.0f)) << 8 | ColorByte(0.95f)) << 8) | ColorByte(0.6f);
-
-                float px = t->m_offset.x, py = t->m_offset.y, pz = t->m_offset.z;
-                float lx = px - A.x, ly = py - A.y, lz = pz - A.z;   // P - A
-                float rx = px + A.x, ry = py + A.y, rz = pz + A.z;   // P + A
-                static const float uv[4][2] = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
-                float vx[4] = { lx - B.x, rx - B.x, rx + B.x, lx + B.x };
-                float vy[4] = { ly - B.y, ry - B.y, ry + B.y, ly + B.y };
-                float vz[4] = { lz - B.z, rz - B.z, rz + B.z, lz + B.z };
-                for (int k = 0; k < 4; ++k) {
-                    float* pos = (float*)(vb + m_posOffset);
-                    pos[0] = vx[k]; pos[1] = vy[k]; pos[2] = vz[k];
-                    *(uint32_t*)(vb + m_colorOffset) = color;
-                    ((float*)(vb + m_uvOffset))[0] = uv[k][0];
-                    ((float*)(vb + m_uvOffset))[1] = uv[k][1];
-                    vb += stride;
-                }
+            // standing on the ground, turned about its normal
+            const cSPVector3& pos = obj->GetPosition();
+            const bool onSurface = terrainMode && obj->m_isPlanetSurface;
+            cSPVector3 up = onSurface ? *(const cSPVector3*)planet->GetNormalAt((Vec3*)&cSPVector3(), (const Vec3*)&pos)
+                                      : Normalized(pos);
+            cSPVector3 facing;
+            if (hasCamera) {
+                if (DotFromZ(up, cameraDirection) > 0.0f)
+                    continue;
+                facing = Rejected(UnitVector_00449c20(Difference(cameraPosition, pos)), up);
+            } else {
+                facing = obj->GetDirection();
             }
-            sink->Unlock();
+            transforms.push_back();
+            cSPTransform& t = transforms.back();
+            SetRotation(t, FacingAndUp(facing, up));
+            if (terrainMode) {
+                SetScale(t, obj->GetScale() * 1.5f);
+                float height = SseClamp(((GameData*)obj)->GetValue() * 0.010000001f, 0.1f, 0.5f);
+                SetTranslation(t, Sum(pos, Scaled(up, height)));
+            } else {
+                SetTranslation(t, Sum(pos, Scaled(up, 0.5f)));
+                SetScale(t, obj->GetScale() * 1.5f);
+            }
+            AddFade(alphas, dist);
         }
     }
 
-    // ---- cleanup of the three containers ----
-    for (cSpatialObject** p = objects.m_begin; p < objects.m_end; ++p)
-        if (*p) (*p)->Release();
-    if (objects.m_begin && ((int*)objects.m_begin)[-1] != 0)
-        operator delete[](objects.m_begin);
-    if (alphas.m_begin && alphas.m_begin != alphas.m_fixed)
-        operator delete[](alphas.m_begin);
-    if (transforms.m_begin && transforms.m_begin != transforms.m_fixed)
-        operator delete[](transforms.m_begin);
+    if (transforms.empty())
+        return;
+    // one quad per object
+    char* vertex;
+    int stride;
+    const int total = transforms.size();
+    for (int i = 0; i < total; ) {
+        int locked = sink->Lock(total - i, &vertex, &stride);
+        if (!locked)
+            break;
+        int limit = locked + i;
+        for (; i < limit; ++i) {
+            const cSPTransform& t = transforms.mpBegin[i];
+            cSPVector3 right(1.0f, 0.0f, 0.0f);
+            cSPVector3 up(0.0f, 1.0f, 0.0f);
+            TransformAxis(t, right.x, right.y, right.z);
+            TransformAxis(t, up.x, up.y, up.z);
+            const float r = 1.0f, g = 0.95f, b = 0.6f;
+            const float alpha = alphas.mpBegin[i];
+            uint32_t color = PackQuadColor(r, g, b, m_mode == 1 ? alpha * 0.5f : alpha);
+            const cSPVector3 center = t.mTranslation;
+            *(cSPVector3*)(vertex + m_posOffset) = Minus(Minus(center, right), up);
+            *(uint32_t*)(vertex + m_colorOffset) = color;
+            *(BillboardTexCoord*)(vertex + m_uvOffset) = BillboardTexCoord(0.0f, 0.0f);
+            vertex += stride;
+            *(cSPVector3*)(vertex + m_posOffset) = Minus(Plus(center, right), up);
+            *(uint32_t*)(vertex + m_colorOffset) = color;
+            *(BillboardTexCoord*)(vertex + m_uvOffset) = BillboardTexCoord(1.0f, 0.0f);
+            vertex += stride;
+            *(cSPVector3*)(vertex + m_posOffset) = Plus(Plus(center, right), up);
+            *(uint32_t*)(vertex + m_colorOffset) = color;
+            *(BillboardTexCoord*)(vertex + m_uvOffset) = BillboardTexCoord(1.0f, 1.0f);
+            vertex += stride;
+            *(cSPVector3*)(vertex + m_posOffset) = Plus(Minus(center, right), up);
+            *(uint32_t*)(vertex + m_colorOffset) = color;
+            *(BillboardTexCoord*)(vertex + m_uvOffset) = BillboardTexCoord(0.0f, 1.0f);
+            vertex += stride;
+        }
+        sink->Unlock();
+    }
 }
 
 // @ 0x00cec6d0
