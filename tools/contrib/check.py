@@ -392,6 +392,11 @@ def _neartriage(obj, sym, va, size, src, flags, listing=None):
     try:
         r = subprocess.run(cmd, cwd=c2scope, capture_output=True, text=True, timeout=60)
         out = r.stdout.strip() if r.returncode == 0 else "failed: " + (r.stderr.strip().splitlines() or ["no output"])[-1]
+        if r.returncode and "Rust engine" in r.stderr:
+            print("neartriage: c2scope's Rust engine is not built. Install Rust (https://rustup.rs), then run this "
+                  "after every pull of c2scope: cargo build --release --manifest-path %s"
+                  % os.path.relpath(os.path.join(c2scope, "tools", "c2rs", "Cargo.toml"), ROOT))
+            return
         if listing:             # its next: command names the original's listing as orig.s
             out = out.replace("--asm-vs orig.s", "--asm-vs " + listing)
         print("neartriage (run its `next:` command in %s):\n%s" % (os.path.relpath(c2scope, ROOT), out))

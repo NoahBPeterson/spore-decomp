@@ -32,6 +32,7 @@ extern "C" char g_156dba8[];
 extern "C" char g_156dbe4[];
 extern "C" char gInteractableSpatialSerializerList[];  // 0x0157a1f8
 
+#include "ObjectPointerWriter.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "write_container.h"
@@ -614,10 +615,9 @@ class ISerializerReadStream;
 class ISerializerWriteStream;
 bool ReadInt32(ISerializerReadStream*, void*);
 bool ReadTimer(ISerializerReadStream*, void*);
-bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*);
-bool Read_00bceb00_s01357f40(ISerializerReadStream*, void*);
+bool ReadCityPtr(ISerializerReadStream*, void*);
 bool ReadObjectPtr_02e71a5a(ISerializerReadStream*, void*);
-bool ReadObjectPtr_013f94d4(ISerializerReadStream*, void*);
+bool ReadCombatantPtr(ISerializerReadStream*, void*);
 bool WriteKey(ISerializerWriteStream*, void*);
 bool WriteTimer(ISerializerWriteStream*, void*);
 bool WriteObjectId_direct(ISerializerWriteStream*, void*);
@@ -632,7 +632,6 @@ bool WriteUint32Value(struct ISerializer*, const unsigned int*);
 void ReadStarRecordDeque(struct SaveReaderView_s00bd16d0*, struct StarDeque&);
 extern "C" bool FUN_00ac8750(void*, void*);
 extern "C" bool FUN_00ac8780(void*, void*);
-extern "C" bool FUN_00bca960(void*, void*);
 extern "C" bool ReadKey_00ae3430(void*, void*);
 extern "C" bool FUN_00ae3310_00ae3310(void*, void*);
 extern "C" bool WriteSingleItem(void*, void*);
@@ -6065,7 +6064,7 @@ void* __fastcall FUN_00bd6180(char* self)
 void FUN_0132abc0()
 {
     ADD_ATTR(sBuildingsAttributes, 0, "mIsOn", 0x02416eb8, 0x1f4, (ReadFunction_t)&FUN_00ac8750, (WriteFunction_t)&FUN_00ac8780, (ReadTextFunction_t)&ParseULong, (WriteTextFunction_t)&FormatBool8, Valid<TBld0>, (ToXmlFunction_t)&Simulator::ToXmlBool)              // 0xac8750 0xac8780 0x693090 0x694fa0 0xb1fbf0 0x57ce00
-    ADD_ATTR(sBuildingsAttributes, 1, "mpOwnerCity", 0x02416ebb, 0x1f0, (ReadFunction_t)&Simulator::Read_00ae9e00_s01357f40, (WriteFunction_t)&FUN_00bca960, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, (ToXmlFunction_t)&Simulator::ToXmlObjectPtr)       // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
+    ADD_ATTR(sBuildingsAttributes, 1, "mpOwnerCity", 0x02416ebb, 0x1f0, (ReadFunction_t)&Simulator::ReadCityPtr, (WriteFunction_t)&FUN_00bca960, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, (ToXmlFunction_t)&Simulator::ToXmlObjectPtr)       // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
     ADD_ATTR(sBuildingsAttributes, 2, "mEvents", 0x041614aa, 0x1f8, (ReadFunction_t)&ReadStarRecordDeque, (WriteFunction_t)&Simulator_bd0bb0::WriteStarRecordDeque, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&IsStarRecordDequeEmpty, (ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >, ContainerWriter::Deque<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >::Element> >)           // 0xbd16d0 0xbd0bb0 0xc2e4e0 0x692fb0 0xbd0c80 0xbd2840
     ADD_ATTR(sBuildingsAttributes, 3, "mAttackTimer", 0x04ac7af1, 0x238, (ReadFunction_t)&Simulator::ReadTimer, (WriteFunction_t)&Simulator::WriteTimer, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00ae3310_00ae3310, (ToXmlFunction_t)&Simulator::ToXmlObjectPtr)       // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
     ADD_ATTR(sBuildingsAttributes, 4, "mDestroyTimer", 0x05b9555b, 0x258, (ReadFunction_t)&Simulator::ReadTimer, (WriteFunction_t)&Simulator::WriteTimer, (void (*)(const string8_s0132_abc0&, void*))&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00ae3310_00ae3310, (ToXmlFunction_t)&Simulator::ToXmlObjectPtr)      // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
@@ -6082,16 +6081,16 @@ void FUN_0132abc0()
 // @ 0x0132b1f0
 void FUN_0132b1f0()
 {
-    ADD_ATTR(sBuildingWeaponsAttributes, 0, "mpCity", 0x044585b1, 0x688, (ReadFunction_t)&Simulator::Read_00ae9e00_s01357f40, (WriteFunction_t)&FUN_00bca960, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)                    // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 1, "mpWeapon", 0x044585b2, 0x68c, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)                  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 2, "mpCivTurretWeapon", 0x04c5a1ef, 0x690, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)         // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 3, "mpSpaceBeamWeapon", 0x04c5a1f5, 0x694, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)          // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 4, "mpSpaceDefenseMissileWeapon", 0x05790752, 0x698, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 5, "mpSpaceTurretFlak", 0x0579fa14, 0x69c, (ReadFunction_t)&Simulator::Read_00bceb00_s01357f40, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)           // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 0, "mpCity", 0x044585b1, 0x688, (ReadFunction_t)&Simulator::ReadCityPtr, (WriteFunction_t)&FUN_00bca960, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)                    // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 1, "mpWeapon", 0x044585b2, 0x68c, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)                  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 2, "mpCivTurretWeapon", 0x04c5a1ef, 0x690, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)         // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 3, "mpSpaceBeamWeapon", 0x04c5a1f5, 0x694, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)          // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 4, "mpSpaceDefenseMissileWeapon", 0x05790752, 0x698, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 5, "mpSpaceTurretFlak", 0x0579fa14, 0x69c, (ReadFunction_t)&Simulator::ReadToolPtr, (WriteFunction_t)&Simulator::WriteObjectId_lookup, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&WriteSingleItem, Simulator::ToXmlObjectPtr)           // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
     ADD_ATTR(sBuildingWeaponsAttributes, 6, "mDestroyTimer", 0x04161444, 0x660, (ReadFunction_t)&Simulator::ReadTimer, (WriteFunction_t)&Simulator::WriteTimer, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)             // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
     ADD_ATTR(sBuildingWeaponsAttributes, 7, "mFreezeCount", 0x04161445, 0x684, (ReadFunction_t)&Simulator::ReadInt32, (WriteFunction_t)&WriteUint32Value, (ReadTextFunction_t)&ParseLong, (WriteTextFunction_t)&FormatUInt32, (ValidateFunction_t)&SP::AlwaysTrue, (ToXmlFunction_t)&Simulator::ToXmlInt32)                    // 0x572810 0x572840 0x692ff0 0x694ee0 0xb1fbf0 0x57cde0
     ADD_ATTR(sBuildingWeaponsAttributes, 8, "mpHitSphere", 0x04161446, 0x6a0, (ReadFunction_t)&Simulator::ReadObjectPtr_02e71a5a, (WriteFunction_t)&FUN_00bca960, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr)                // 0xbd0cb0 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 9, "mpFacingTarget", 0x04161447, 0x6a4, (ReadFunction_t)&Simulator::ReadObjectPtr_013f94d4, (WriteFunction_t)&Simulator::WriteObjectId_direct, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00bcd450, Simulator::ToXmlObjectPtr)             // 0xbd0d50 0xbd17b0 0xc2e4e0 0x692fb0 0xbcd450 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 9, "mpFacingTarget", 0x04161447, 0x6a4, (ReadFunction_t)&Simulator::ReadCombatantPtr, (WriteFunction_t)&Simulator::WriteObjectId_direct, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00bcd450, Simulator::ToXmlObjectPtr)             // 0xbd0d50 0xbd17b0 0xc2e4e0 0x692fb0 0xbcd450 0xac8050
 }
 
 // globals this file uses, with the values the game starts with

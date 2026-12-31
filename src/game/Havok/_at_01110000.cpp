@@ -1750,7 +1750,7 @@ static __forceinline void rotateInverse_s0111(hkVector4_s00b6_5b10* out, const h
     for (int i = 0; i < 2; ++i)
     {
         const float vx = in[i](0), vy = in[i](1), vz = in[i](2);
-        out[i](0) = c[0](1) * vy + (c[0](0) * vx + c[0](2) * vz);
+        out[i](0) = c[0](0) * vx + c[0](1) * vy + c[0](2) * vz;
         out[i](1) = c[1](0) * vx + c[1](1) * vy + c[1](2) * vz;
         out[i](2) = c[2](0) * vx + c[2](1) * vy + c[2](2) * vz;
         out[i](3) = 0.0f;
@@ -1785,7 +1785,14 @@ void __cdecl hk4dGskCollideInitMatrices(const hk4dGskVertexCollidePointsInput& i
         setCross_s0111(cross, arm, edges[0]);
     }
     out.m_0xe0.setRotatedInverseDir(out.m_0x00.m_rotation, in.m_0x50.m_rotation.m_col0);
-    subFrom4_s0111(out.m_0xe0, cross);
+    {
+        hkVector4_s00b6_5b10& direction = out.m_0xe0;
+        const float x = direction.x - cross.x, y = direction.y - cross.y, z = direction.z - cross.z, w = direction.w - cross.w;
+        direction.x = x;
+        direction.y = y;
+        direction.z = z;
+        direction.w = w;
+    }
 }
 
 // @ 0x01112490

@@ -10,4 +10,3 @@
 # compiler run.  The per-row verdict is the equivalence-gate result measured with the flags above.
 
 00b02fa0 712 cFruitGroup::UpdateFruitForCreatureTree: large per-slot walk with an inlined rbtree find and per-slot writes; the loop-carried register allocation diverges (orig 885 vs 837 emitted) ; equiv WEAK 241 valid inputs (need 200), 12.4% coverage (need 60%)
-00b033b0 231 cFruitGroup::FillSlots: the slot-fill loop and the 64-bit mask set sequence diverge (orig 315 vs 310 emitted) ; equiv WEAK 361 valid inputs (need 200), 15.4% coverage (need 60%)

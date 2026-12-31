@@ -45,3 +45,4 @@
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?AppendSyntheticFootBodies@nSPCreatureAnim@@YAXPAMPAIPAURetailCreatureStaticData@1@@Z  009cb9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  _ReadCreatureStaticDataFromFile  009cd110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?EraseEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAE?AUEffectHashIterator@2@U32@@Z  009cb3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?UpdateEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAE_NPAUCreatureEffect@2@@Z  009c9910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

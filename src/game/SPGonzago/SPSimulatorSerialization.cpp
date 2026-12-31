@@ -2,6 +2,7 @@
 // Small Simulator::Attribute callbacks (read, write, text-to-XML) that the serializer attribute tables point at.
 // Each one forwards to a typed stream helper; the declarations are in Simulator/Serialization.h.
 #include "Simulator/Serialization.h"
+#include "SP/cGameData.h"
 #include "write_container.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
@@ -282,7 +283,7 @@ bool ReadTimer(ISerializerReadStream* stream, void* data)
 // Pointer attributes: drop the old object, then read the new one by property id.
 
 // @ 0x00ae9e00
-bool Read_00ae9e00_s01357f40(ISerializerReadStream* stream, void* data)
+bool ReadCityPtr(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
     IRefObjectSlot1* old = *slot;
@@ -308,10 +309,10 @@ bool ReadObjectPtr_901f1362(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00aca060
-bool ReadObjectPtr_017f243b(ISerializerReadStream* stream, void* data)
+bool ReadGameDataPtr(ISerializerReadStream* stream, void* data)
 {
-    IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
-    IRefObjectSlot1* old = *slot;
+    SP::cGameData** slot = static_cast<SP::cGameData**>(data);
+    SP::cGameData* old = *slot;
     if (old) {
         *slot = 0;
         old->Release();
@@ -386,7 +387,7 @@ bool ReadObjectPtr_02e71a5a(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00bceb00
-bool Read_00bceb00_s01357f40(ISerializerReadStream* stream, void* data)
+bool ReadToolPtr(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot2** slot = static_cast<IRefObjectSlot2**>(data);
     IRefObjectSlot2* old = *slot;
@@ -399,7 +400,7 @@ bool Read_00bceb00_s01357f40(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00bd0d50
-bool ReadObjectPtr_013f94d4(ISerializerReadStream* stream, void* data)
+bool ReadCombatantPtr(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot25** slot = static_cast<IRefObjectSlot25**>(data);
     IRefObjectSlot25* old = *slot;

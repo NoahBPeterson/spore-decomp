@@ -2692,8 +2692,7 @@ bool PopulateAnalysisList(ListUI_s29560*, const char*, Vec2_s29560<Info20_s29560
 void F_01397890_12_2(const char*, void*);  // 0x00694c80
 namespace Simulator {
 class ISerializerReadStream;
-bool ReadObjectPtr_017f243b(ISerializerReadStream*, void*);  // 0x00aca060
-bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*);  // 0x00ae9e00
+bool ReadCityPtr(ISerializerReadStream*, void*);  // 0x00ae9e00
 bool ReadObjectPtr_901f1362(ISerializerReadStream*, void*);  // 0x00ae9e30
 }
 struct IRefLite;
@@ -3046,13 +3045,13 @@ void InitCivilizationAttributes()
     }
     {
         Attribute a("mpCurrentCommSource", 0x0472a93a, 0x2a4,
-        (Simulator::ReadFunction_t)&Simulator::ReadObjectPtr_017f243b, (Simulator::WriteFunction_t)&FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+        Simulator::ReadGameDataPtr, (Simulator::WriteFunction_t)&FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
         (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         CivAttribute(27) = a;
     }
     {
         Attribute a("mpCurrentCommTargetCity", 0x0472a93b, 0x2a8,
-        (Simulator::ReadFunction_t)&Simulator::Read_00ae9e00_s01357f40, (Simulator::WriteFunction_t)&Row28_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadCityPtr, (Simulator::WriteFunction_t)&Row28_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row28_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         CivAttribute(28) = a;
     }
@@ -3130,7 +3129,7 @@ void InitCivilizationAttributes()
     }
     {
         Attribute a("mMilitaryExpansionCity", 0x050f3c3a, 0x458,
-        (Simulator::ReadFunction_t)&Simulator::Read_00ae9e00_s01357f40, (Simulator::WriteFunction_t)&Row41_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadCityPtr, (Simulator::WriteFunction_t)&Row41_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row41_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         CivAttribute(41) = a;
     }

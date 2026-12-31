@@ -401,7 +401,12 @@ void __cdecl FUN_00d61cb0(cSPCreatureBase* c)
 #define FIELD(T, o, off) (*(T*)((char*)(o) + (off)))
 namespace ns_00d63fd0 {
 typedef unsigned int uint32_t;
-struct Vec3 { float x, y, z; };
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
+};
 // non-POD like the slice's Vector3: the user-written copy ctor decides the register/return order
 struct Vector3_00d63fd0 : Vec3 {
     Vector3_00d63fd0() {}
@@ -412,6 +417,10 @@ struct CopiedVector3 : Vec3 {
     CopiedVector3() {}
     CopiedVector3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
 };
+struct VectorValue : Vec3 {                         // what the vector operators return
+    VectorValue() {}
+    VectorValue(const float& ax, const float& ay, const float& az) : Vec3(ax, ay, az) {}
+};
 struct Stimuli_00d63fd0;
 struct IdleAnim { uint32_t pad[3]; int id; };   // +0xc is the animation slot
 struct Stimuli_00d63fd0 {
@@ -420,7 +429,9 @@ struct Stimuli_00d63fd0 {
     void SetStimulus(int a, int b, float strength, int c) { ((::Stimuli*)this)->Add(a, b, strength, (StimulusTarget*)c); }  // 0x00bc97f0
 };
 struct Brain {
-    char pad[0x1d8];
+    char pad[8];
+    ::Stimuli mStimuli;                            // +0x08
+    char pad1[0x1d8 - 8 - sizeof(::Stimuli)];
     uint32_t hash;                                 // +0x1d8
     Stimuli_00d63fd0* Stim() { return (Stimuli_00d63fd0*)((char*)this + 8); }
 };
@@ -568,6 +579,18 @@ struct MB2 : MemBlock_00d63fd0 { float timer; int anim; ARef target; };         
 struct MB3 : MemBlock_00d63fd0 { int idx; int f08; int f0c; int anim; float timer; char flag; }; // 0x00d64a90
 
 // statement-shape helpers from the slice (value types stay local to this namespace)
+__declspec(noinline) inline Vec3 UnitVector_00449c20(const Vec3& v)   // 0x00449c20: out of line, but its body is visible to the callers
+{
+    const float scale = 1.0f / sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z) + 1e-8f);
+    return Vec3(v.x * scale, v.y * scale, v.z * scale);
+}
+static __forceinline Vec3 Minus(const Vec3& a, const Vec3& b) { return VectorValue(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vec3 Times(const Vec3& v, float s) { return VectorValue(v.x * s, v.y * s, v.z * s); }
+static __forceinline Vec3 Times(float s, const Vec3& v) { return VectorValue(v.x * s, v.y * s, v.z * s); }
+static __forceinline Vec3 Plus(const Vec3& a, const Vec3& b) { return VectorValue(a.x + b.x, a.y + b.y, a.z + b.z); }
+// the first position sum of the behavior is compiled from these two, which fill a named result
+static __forceinline Vec3 ScaledBy(const Vec3& v, float s) { VectorValue r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline Vec3 SumOf(const Vec3& a, const Vec3& b) { VectorValue r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
 static __forceinline Vector3_00d63fd0 Subtract(const Vec3& a, const Vec3& b)
 {
     return Vector3_00d63fd0(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -612,7 +635,7 @@ bool BehaviorTick_00d64200(CCM* c, double d, unsigned a, unsigned b,
     CCM* tgt = *tp;
     if (!tgt || tgt->B()->hash != 0x2d852f1)
         return false;
-    if (((Brain*)FIELD(Brain*, c, 0xb4c))->Stim()->PlayIdleAnimation(0, 0x2000)) {
+    if (FIELD(Brain*, c, 0xb4c)->mStimuli.Find(0, 0x2000)) {
         m->state = 3;
         return true;
     }
@@ -630,10 +653,9 @@ bool BehaviorTick_00d64200(CCM* c, double d, unsigned a, unsigned b,
                 if (other && other->FUN_00c04590() == c->FUN_00c04590() && !other->FUN_00c0b770()
                     && other->B()->hash == 0x510c229) {
                     m->target = other;
-                    CCM* P = m->target.p;
-                    const int v = ((int(__thiscall*)(void*))VT((char*)c + 0x5a8, 0xc))((char*)c + 0x5a8);
-                    ((Brain*)FIELD(Brain*, P, 0xb4c))->Stim()->SetStimulus(0, 0x2000, 5.0f, v);
-                    ((cCreatureVirtuals_00d63fd0*)P)->SetPartner((char*)c + 0x5a8, 1, 0);
+                    CCM* partner = m->target.p;
+                    FIELD(Brain*, partner, 0xb4c)->mStimuli.Add(0, 0x2000, 5.0f, (StimulusTarget*)((int(__thiscall*)(void*))VT((char*)c + 0x5a8, 0xc))((char*)c + 0x5a8));
+                    ((cCreatureVirtuals_00d63fd0*)m->target.p)->SetPartner((char*)c + 0x5a8, 1, 0);
                     ((cCreatureVirtuals_00d63fd0*)c)->SetPartner(LoadPointer((char*)other + 0x5a8), 1, 0);
                     Loco* ol = other->L();
                     Vec3 out;
@@ -645,10 +667,10 @@ bool BehaviorTick_00d64200(CCM* c, double d, unsigned a, unsigned b,
             }
             break;
         }
-        if (r < 600 && ((cPlanetModel_00d63fd0*)SP::PlanetModel())->FUN_00b7e3e0((float *)((Vec3*)loco->GetPosition()))) {
+        if (r < 600 && ((::cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)loco->GetPosition())) {
             m->state = 1;
             Vec3 out;
-            ((cPlanetModel_00d63fd0*)SP::PlanetModel())->FUN_00b81630(&out, Add(*loco->GetPosition(), Scale(loco->GetDirection(), loco->GetRadius())));
+            ((cPlanetModel_00d63fd0*)SP::PlanetModel())->FUN_00b81630(&out, SumOf(*loco->GetPosition(), ScaledBy(loco->GetDirection(), loco->GetRadius())));
             c->StartAnimationAt(0x27079bb, &out, -1);
             m->anim = c->PlayAnimationWithTarget(0x27079c1, &out, -1);
             break;
@@ -666,7 +688,8 @@ bool BehaviorTick_00d64200(CCM* c, double d, unsigned a, unsigned b,
             break;
         Loco* loco = c->L();
         Vec3 out;
-        ((cPlanetModel_00d63fd0*)SP::PlanetModel())->FUN_00b81630(&out, Add(*loco->GetPosition(), Scale(loco->GetDirection(), loco->GetRadius())));
+        const float radius = loco->GetRadius();
+        ((cPlanetModel_00d63fd0*)SP::PlanetModel())->FUN_00b81630(&out, Plus(*loco->GetPosition(), Times(loco->GetDirection(), radius)));
         m->anim = c->PlayAnimationWithTarget(0x27079c1, &out, -1);
         break;
     }
@@ -676,7 +699,8 @@ bool BehaviorTick_00d64200(CCM* c, double d, unsigned a, unsigned b,
             Loco* loco = c->L();
             m->state = 3;
             Vec3 out;
-            ((cPlanetModel_00d63fd0*)SP::PlanetModel())->FUN_00b81630(&out, Add(*loco->GetPosition(), Scale(loco->GetDirection(), loco->GetRadius())));
+            const float radius = loco->GetRadius();
+            ((cPlanetModel_00d63fd0*)SP::PlanetModel())->FUN_00b81630(&out, Plus(*loco->GetPosition(), Times(radius, loco->GetDirection())));
             m->anim = c->PlayAnimationWithTarget(0x27079c3, &out, -1);
         }
         break;
@@ -690,12 +714,12 @@ bool BehaviorTick_00d64200(CCM* c, double d, unsigned a, unsigned b,
         Vec3 rp;
         ((cPlanetModel_00d63fd0*)SP::PlanetModel())->MakeRandomWorldPosition(&rp, (Vec3*)tl->GetPosition(), tl->GetRadius(), tl->GetRadius() + 3.0f);
         CopiedVector3 water = rp;
-        ((cPlanetModel_00d63fd0*)SP::PlanetModel())->FindClosestWater(&rp, 20.0f, (Vec3*)&water);
+        ((::cPlanetModel_s00b8_bb70*)SP::PlanetModel())->FindClosestWater((const ::SVector3*)&rp, 20.0f, (::SVector3*)&water);
         Loco* loco = c->L();
-        Vec3 nd;
-        FUN_00449c20(&nd, CopiedVector3(Subtract(water, *loco->GetPosition())));
+        const Vec3 nd = UnitVector_00449c20(Minus(water, *loco->GetPosition()));
         const float f = loco->GetRadius();
-        (Vec3&)water = ((cPlanetModel_00d63fd0*)SP::PlanetModel())->DirectionToSurfacePosition(Add(water, Scale(nd, f)));
+        Vec3 shore;
+        (Vec3&)water = *(const Vec3*)((const ::SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((::cSPVector3*)&shore, (const ::cSPVector3*)&Plus(water, Times(nd, f)));
         c->MoveToPointAtSpeed(2, &water, 1.0f, 2.0f);
         c->FUN_00c14750(0);
         break;
@@ -703,11 +727,10 @@ bool BehaviorTick_00d64200(CCM* c, double d, unsigned a, unsigned b,
     case 4: {
         Loco* loco = c->L();
         if (loco->IsNearGoal()) {
-            if (((cPlanetModel_00d63fd0*)SP::PlanetModel())->FUN_00b7e3e0((float *)((Vec3*)loco->GetPosition()))) {
-                CCM* T = m->target.p;
-                m->anim = c->PlayAnimationWithTarget(0x510d6cd, (Vec3*)T->L()->GetPosition(), -1);
-                T = m->target.p;
-                T->StartAnimationAt(0x55bd713, (Vec3*)loco->GetPosition(), -1);
+            if (((::cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)loco->GetPosition())) {
+                m->anim = ((::CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(0x510d6cd, (void*)m->target.p->L()->GetPosition(), -1);
+                CCM* partner = m->target.p;
+                ((::CreatureBase*)partner)->InterruptAnimationWithTarget(0x55bd713, (void*)loco->GetPosition(), -1);
             }
             ((Brain*)FIELD(Brain*, m->target.p, 0xb4c))->Stim()->ClearAll(0, 0x2000);
             CCM* r = m->target.p;

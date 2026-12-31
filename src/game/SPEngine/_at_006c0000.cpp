@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/IO/MemoryStream.h"
+#include "EA/ResourceMan/PFRecordWrite.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/MeshDataFunctions.h"
@@ -345,8 +346,6 @@ extern "C" char g_140a328[];
 namespace EA { namespace IO { struct MemoryStream_s0093_b9e0 {
     bool SetData(void* p, unsigned int size, unsigned char copy, unsigned char freeData, void* alloc); // 0x93be30
 }; }}
-namespace EA { namespace IO { class MemoryStreamOps; } }
-void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self);          // UTFSpore_Win32/EAStreamMemory.cpp
 namespace EA { namespace IO { class MemoryStreamOps { public:
     void* vtbl;                // +0x00
     void* mpSharedPointer;     // +0x04
@@ -362,7 +361,7 @@ namespace EA { namespace IO { class MemoryStreamOps { public:
         return ((MemoryStream_s0093_b9e0*)this)->SetData((void*)p, size, (unsigned char)a, (unsigned char)b, alloc);
     }
     void  Init(const char* name);                 // 0x93bd50 ret 4
-    __forceinline void Destroy() { FUN_0093bde0(this); }      // 0x93bde0 ret
+    void Destroy() { reinterpret_cast<MemoryStream*>(this)->MemoryStream::~MemoryStream(); }
     void* GetPtr() { return (void*)((::EA::IO::MemoryStream*)this)->GetData(); }
     bool Attach(void *key, unsigned int pos);       // 0x93bf70 ret 8
     void  SetResize(int mode, float factor);      // 0x93bb40 ret 8
@@ -757,15 +756,11 @@ typedef char RecordRefCountedSize[(sizeof(RecordLifetime_s006c0710::RefCounted_s
 typedef char PFRecordBaseSize[(sizeof(RecordLifetime_s006c0710::PFRecordBase_s006c0710) == 0x20) ? 1 : -1];
 typedef char RecordIStreamSize[(sizeof(RecordLifetime_s006c0710::IStream_s006c0710) == 4) ? 1 : -1];
 
-struct MemoryStreamLifetime_s006c0710 {
-    MemoryStreamOps stream;
-    __forceinline ~MemoryStreamLifetime_s006c0710() { stream.Destroy(); }
-};
 struct BackgroundLoadingDtorView_s006c0710 : RecordLifetime_s006c0710::PFRecordBase_s006c0710,
                                               RecordLifetime_s006c0710::IStream_s006c0710 {
     void* mpReadBuffer;           // +0x24
     int   mnBufferOffset;         // +0x28
-    MemoryStreamLifetime_s006c0710 mem;    // +0x2c
+    EA::IO::MemoryStream mem;    // +0x2c
     u32 mnChunkOffsetLo;         // +0x50
     u32 mnChunkOffsetHi;         // +0x54
     u32 mnCompressedSize;        // +0x58
@@ -1177,10 +1172,8 @@ struct PFRWBaseA_6c0ed0 {
     ~PFRWBaseA_6c0ed0() {}
 };
 struct PFRWBaseB_6c0ed0 { virtual void b0() = 0; ~PFRWBaseB_6c0ed0() {} };
-struct PFRWMem_6c0ed0 { char d[0x24]; __forceinline ~PFRWMem_6c0ed0() { FUN_0093bde0((EA::IO::MemoryStreamOps*)this); } };     // 0x93bde0
-struct PFRecordWriteOps { void IStreamDestroy(); };                     // 0x8dcbf0
 struct PFRecordWriteDtorView_6c0ed0 : PFRWBaseA_6c0ed0, PFRWBaseB_6c0ed0 {
-    PFRWMem_6c0ed0  mem;         // +0x24
+    EA::IO::MemoryStream mem;         // +0x24
     EA::IO::FileStream file;        // +0x48
     ~PFRecordWriteDtorView_6c0ed0();
 };
@@ -1269,7 +1262,7 @@ PFRecordWriteDtorView_6c0ed0::~PFRecordWriteDtorView_6c0ed0()
 {
     if (access != 0)
         ((void(__thiscall*)(void*, void*))(*(void***)parent)[0x3c / 4])(parent, this);
-    ((PFRecordWriteOps*)this)->IStreamDestroy();
+    reinterpret_cast<EA::ResourceMan::PFRecordWrite*>(this)->PFRecordWrite::DoPostClose();
 }
 
 

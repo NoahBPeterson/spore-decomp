@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/Window.cpp -- EA::UTFWin::Window and cGetChildWindowCache.
 // Object file: UTFSpore_Win32/Window.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "FixedPoolAllocator.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -74,11 +75,6 @@ static inline RetailWindow* Retail(EA::UTFWin::Window& window) {
 struct C_0095f990 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
   int AddRef();  // 0x0095f990
 };
-namespace EA { namespace Trace {
-struct WinProcPool {  // defined in UTFSpore_Win32/_at_00920000.cpp
-  void Shutdown();  // 0x00925d60
-};
-} }
 struct Batch2D;  // defined in UTFSpore_Win32/Render.cpp
 struct IRenderMode;
 struct RenderCtx {
@@ -106,7 +102,6 @@ struct UserDataNode;
 struct ChildCacheNode;
 
 // Retail relocated globals and CRT/EASTL helpers (addresses in comments).
-extern "C" void* sWinProcPoolVtable[];                                                  // 0x0143e104
 extern "C" EA::UTFWin::SerTypeInfo* kSerTypeTable[];                                    // 0x0154eea0
 extern "C" EA::UTFWin::IWinProc sDeletedWinProcSentinel;                                // 0x0154ef48
 extern "C" ChildCacheNode sEndBucketSentinel;                                           // sentinel -1
@@ -134,15 +129,6 @@ struct DrawParams {
 
 typedef EA::UTFWin::IWindow IRetailWindow;
 struct WindowLayout;
-
-// Retail Window::mWinProcPool (0x20 bytes at Window + 0x44).
-struct WinProcPool {
-  void* mpVtable;               // +0x00
-  unsigned int mState[7];       // +0x04..+0x1f
-
-  WinProcPool(EA::Allocator::ICoreAllocator* allocator, unsigned int nodeSize, unsigned int alignment);   // 0x00925f30
-  void Destroy();               // 0x00925e60
-};
 
 // Retail Window::mWinProcList node and container (0x10 bytes at Window + 0x64).
 struct WinProcNode;
@@ -413,7 +399,7 @@ struct WindowLayout : public EA::UTFWin::WindowNode,      // +0x08..+0x27
   EA::UTFWin::WindowMgr* mpWinMgr;                        // +0x34
   WindowLayout* mpWinParent;                              // +0x38
   ChildListRetail mChildList;                             // +0x3c..+0x43
-  WinProcPool mWinProcPool;                               // +0x44..+0x63
+  EA::Allocator::FixedPoolAllocator mWinProcPool;  // +0x44..+0x63
   WinProcList mWinProcList;                               // +0x64..+0x73
   int mProcIterDepth;                                     // +0x74
   EA::UTFWin::DisplayListEntry* mpDLEnt;                  // +0x78
@@ -506,13 +492,6 @@ struct WindowLayout : public EA::UTFWin::WindowNode,      // +0x08..+0x27
     return static_cast<WindowLayout*>(reinterpret_cast<EA::UTFWin::WindowNode*>(node));
   }
 };
-
-// @ 0x00925e60
-__declspec(noinline) void WinProcPool::Destroy()
-{
-  mpVtable = sWinProcPoolVtable;
-  reinterpret_cast<EA::Trace::WinProcPool*>(this)->Shutdown();
-}
 
 // @ 0x0095f960
 void* EA::UTFWin::Window::AsInterface(EA::COM::InterfaceId iid)
@@ -738,7 +717,7 @@ struct WindowAreaLayout {
   EA::UTFWin::WindowMgr* mpWinMgr;                        // +0x30
   WindowLayout* mpWinParent;                              // +0x34
   eastl::intrusive_list<eastl::intrusive_list_node> mChildList; // +0x38..+0x3f
-  WinProcPool mWinProcPool;                               // +0x40..+0x5f
+  EA::Allocator::FixedPoolAllocator mWinProcPool;  // +0x40..+0x5f
   WinProcList mWinProcList;                               // +0x60..+0x6f
   int mProcIterDepth;                                     // +0x70
   EA::UTFWin::DisplayListEntry* mpDLEnt;                  // +0x74
@@ -2864,7 +2843,7 @@ WindowLayout::WindowLayout()
       mpWinMgr(0),
       mpWinParent(0),
       mWinProcPool(GetDefaultAllocator_009512c0(), 16, 16),
-      mWinProcList(reinterpret_cast<EA::Allocator::ICoreAllocator*>(&mWinProcPool))
+      mWinProcList(mWinProcPool.AsAlloc())
 {
   mProcIterDepth = 0;
   mpDLEnt = 0;

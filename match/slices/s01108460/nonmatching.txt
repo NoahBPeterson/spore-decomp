@@ -1,4 +1,3 @@
 # va  diff-bytes  status VERDICT flags: note
-01108750 289 complete UNSUPPORTED /vc71 /O2 /MD /Gy /EHsc /TP: register-ABI inline helper packing the signs of two hkVector4 plus two nibbles into two bytes (esi/ebp/ecx/eax live-in); LTCG convention; difftest UNSUPPORTED (original reads eax at entry)
 01108940 337 complete FAIL /vc71 /O2 /MD /Gy /EHsc /TP: faceAVertexBValidationDataFromFeatureId; the x87 transform/axis-mask structure is reconstructed but the whole-program register allocation and store scheduling differ (size 271 vs 193); difftest 5/5 valid inputs mismatched (ours clobbers ecx, which the original never writes)
 01108ac0 324 complete FAIL /vc71 /O2 /MD /Gy /EHsc /TP: faceBVertexAValidationDataFromFeatureId (unnamed in havok_names); inverse transform reconstructed from m_radiusA / m_aTb, register allocation and operand order differ (size 263 vs 192); difftest 5/5 valid inputs mismatched (eax)

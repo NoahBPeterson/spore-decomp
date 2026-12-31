@@ -36,7 +36,6 @@ public:
     bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
 };
 } }
-void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps*);  // 0x0093bde0
 extern "C" long _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
 
@@ -93,7 +92,7 @@ struct ProvPtr6 {
   ~ProvPtr6() { if (p) p->sec.Release(); }
 };
 struct __declspec(novtable) Stream6 {
-  ~Stream6() { FUN_0093bde0((EA::IO::MemoryStreamOps*)this); }
+  ~Stream6() { reinterpret_cast<EA::IO::MemoryStream*>(this)->MemoryStream::~MemoryStream(); }
   void SetData(uint32_t p, uint32_t n, int a, int b, uint32_t c) {
     ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData((void*)p, n, a, b, (void*)c);   // 0x0093be30
   }
@@ -303,7 +302,7 @@ virtual void s5();
     GfarStream(void* pData, void* pUnused, const char* pName) {
         ((EA::IO::MemoryStreamOps*)this)->MemoryStreamOps::MemoryStreamOps(pData, pUnused, (int)pName);  // 0x0093c270
     }
-    ~GfarStream() { FUN_0093bde0((EA::IO::MemoryStreamOps*)this); }
+    ~GfarStream() { reinterpret_cast<EA::IO::MemoryStream*>(this)->MemoryStream::~MemoryStream(); }
     char mData[0x20];
 };
 struct JobBaseA {              // primary base (cILayer)
