@@ -1416,10 +1416,13 @@ struct cTribeModeStrategy_s00c9_1ca0 {
     PV8 PV8 PV8 PV2 PV
     virtual cTribeDisplayStrategy* GetDisplayStrategy(); // +0x6c 0x0104bfe0
 };
-int CombatLineTest(const cSPVector3& start, const cSPVector3& dir, float length, cSpatialObject** ppHit,
-                    cSPVector3* pHitPos, cGameObject* pIgnore, int flags);              // 0x00cb69e0
-bool SweepTestModel(const cSPVector3& start, const cSPVector3& dir, cModel_s00c9_1ca0* model, int* pBone, int a,
-                    cSPVector3* pHitPos, int b, int c);                                // 0x009b6450
+struct CtxObj;
+void __cdecl SP_CombatLineTest(void* a0, void* a1, float a2, void* a3, void* a4, CtxObj* a5, void* a6);   // 0x00cb69e0, SPWeapons.cpp
+// It leaves the kind of hit in eax, which its definition does not say.
+typedef int(__cdecl* CombatLineTestFunction)(const cSPVector3& start, const cSPVector3& dir, float length, cSpatialObject** ppHit,
+                                             cSPVector3* pHitPos, cGameObject* pIgnore, int flags);
+namespace RC { struct Owner; }
+bool RayCastParts(const float* org, const float* dir, RC::Owner* obj, unsigned* pIndex, float* pT, float* pHit, float* pNormal, int);   // 0x009b6450
 struct cGameDataPart {
     PV8 PV8 PV2 PV
     virtual int GetPoliticalID();                    // +0x4c
@@ -6675,7 +6678,7 @@ bool cSpear::Update()
         dir.z *= 1.0f / dist;
         SpatialRef hit;
         cSPVector3 hitPos(kInvalidPos.x, kInvalidPos.y, kInvalidPos.z);
-        int result = CombatLineTest(mLastPosition, dir, dist + loco->GetFootprintRadius(), &hit.mpObject,
+        int result = ((CombatLineTestFunction)SP_CombatLineTest)(mLastPosition, dir, dist + loco->GetFootprintRadius(), &hit.mpObject,
                                     &hitPos, GetOwner(), 4);
         if (result != 3) {
             cCombatant* victim = hit.mpObject ? (cCombatant*)hit.mpObject->AsInterface(kCombatantIID) : 0;
@@ -6732,7 +6735,7 @@ bool cSpear::Update()
                     bool bHitBody = false;
                     if (creature->mSubC0.IsVisible()) {
                         cModel_s00c9_1ca0* model = creature->mpAttachedModel->mpModel;
-                        bHitBody = SweepTestModel(start, sweepDir, model, &bone, 0, &bodyHit, 0, 0);
+                        bHitBody = RayCastParts(&start.x, &sweepDir.x, (RC::Owner*)model, (unsigned*)&bone, 0, &bodyHit.x, 0, 0);
                         if (!bHitBody) {
                             mLastPosition = loco->GetPosition();
                             return true;
@@ -8738,8 +8741,8 @@ extern "C" cTribeNameGenerator* NameGenerator();                                
 extern const wchar_t* gpDefaultTribeName;                                      // 0x0151ac94
 const uint32_t kTribeNames = 0x55ea490;                                        // cSPNameGenerator::kTribe
 
-struct RC { virtual void AddRef(); };
-struct P { RC* p; };
+struct CountedReference { virtual void AddRef(); };
+struct P { CountedReference* p; };
 struct W00e1c7f0 { void FUN_00e1c7f0(const P& v); };                           // 0x00e1c7f0 vector<AutoRefCount>::push_back, SPLinkMissingB.cpp
 struct cPtrVec { void PushBack(void** ppValue); };                             // 0x00afc470 the same for cSpatialObject, SPFormationUtilities.cpp
 struct Creature_s00c0_b760 { int FUN_00c0b760(); };                            // 0x00c0b760, SmallFunctions.cpp
