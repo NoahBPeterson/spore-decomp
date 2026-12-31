@@ -7,6 +7,8 @@
 #include "cSPVector3.h"
 #include "SP/cActionCircle.h"
 #include "SP/cSpatialObject.h"
+#define STANDIN_CTRIBE_RESERVETOOLSLOT
+#define STANDIN_CSPCREATUREBASE_FACING
 #include "SPGonzago/StandInCallees.h"
 
 namespace {

@@ -348,7 +348,9 @@ struct cSPTransform_s00e7_2430 {         // SPBake/_at_00400000.cpp
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {      // SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void* pMode, Vec3f* pPoint, float fStopDistance, float fSpeed);   // 0x00c1c1d0
+#ifdef STANDIN_CSPCREATUREBASE_FACING
     void MoveToPointAndFacingAtSpeed(void* mode, Vec3f* point, Vec3f* facing, float stopDistance, float speed);   // 0x00c1c5c0
+#endif
 };
 #ifndef STANDIN_IN_SPWEAPONS             // SPWeapons.cpp has these itself
 namespace SP {
@@ -496,10 +498,14 @@ struct cStarMap_s0104_88e0 {             // SPGonzago/SPStarmap.cpp
     void FilterHelper(int index, int mode);   // 0x01048b40
 };
 #endif
+#ifdef STANDIN_CTRIBE_RESERVETOOLSLOT
 struct cGameData_s00c9_82a0;
+#endif
 struct cTribe_s00c9_82a0 {               // SPGonzago/SPTribeGameBehaviorFish.cpp
     void FindSpot(int kind, int id);     // 0x00c98750
+#ifdef STANDIN_CTRIBE_RESERVETOOLSLOT
     void* ReserveToolSlot(int weight, int* outIndex, cGameData_s00c9_82a0* gameData);   // 0x00c986d0, SPGonzago/SPTribe.cpp
+#endif
 };
 class cTribe_s00c9_afb0 {                // SPGonzago/SPTribe.cpp
 public:
