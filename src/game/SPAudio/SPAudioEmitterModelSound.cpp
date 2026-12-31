@@ -76,6 +76,39 @@ __forceinline void cEmitterModelSound::LerpChannel::Step(float dt)
     }
 }
 
+// @ 0x00671f50
+int cEmitterModelSound::AddRef()
+{
+    int count = mRefCount + 1;
+    mRefCount = count;
+    return count;
+}
+
+// @ 0x00ae06a0
+int cEmitterModelSound::Release()
+{
+    __assume(this != 0);
+    EA::RefCountTemplate<int>* refBase = this;
+    int count = refBase->mRefCount - 1;
+    refBase->mRefCount = refBase->mRefCount - 1;
+    if (count != 0) return count;
+    refBase->mRefCount = 1;
+    delete refBase;
+    return 0;
+}
+
+// @ 0x00a75010
+bool cEmitterModelSound::Paused()
+{
+    return mPaused;
+}
+
+// @ 0x00950ea0
+bool cEmitterModelSound::GetProperty(uint32_t, float&)
+{
+    return false;
+}
+
 // @ 0x00a37b70
 float cEmitterModelSound::ComputeGainAttenuation(float, float, float, float)
 {

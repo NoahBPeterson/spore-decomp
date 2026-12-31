@@ -24,3 +24,10 @@
 ../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ??__EgEmitterModelSoundAllocator@Audio@SP@@YAXXZ  01305560  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ??__FgEmitterModelSoundAllocator@Audio@SP@@YAXXZ  013c1950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ??_GcEmitterModelSound@Audio@SP@@UAEPAXI@Z  00a38d60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?AddRef@cEmitterModelSound@Audio@SP@@UAEHXZ  00671f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?Release@cEmitterModelSound@Audio@SP@@UAEHXZ  00ae06a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?Paused@cEmitterModelSound@Audio@SP@@UAE_NXZ  00a75010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?GetProperty@cEmitterModelSound@Audio@SP@@UAE_NIAAM@Z  00950ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?AddRef@cEmitterModelSound@Audio@SP@@W3AEHXZ  0076e5b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?Release@cEmitterModelSound@Audio@SP@@W3AEHXZ  00b0bd00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ??_EcEmitterModelSound@Audio@SP@@W7AEPAXI@Z  00a38c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
