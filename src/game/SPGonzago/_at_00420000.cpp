@@ -783,12 +783,12 @@ void __cdecl CallHandlerD(int arg, HandlerD* obj);                              
 void __cdecl CallHandlerE(int arg, ClipPlayer* obj);                             // 0x004288c0
 void __cdecl CallEditorSetup(FunctorA* parent, EditorResource* obj);             // 0x00428ec0
 void __cdecl CallEditorNotifyA(FunctorA* parent, EditorResource* obj);           // 0x00428f00
-void __cdecl CallEditorHandler419000(Finisher* finisher, LoadTask* obj);         // 0x00428f40
-void __cdecl CallEditorHandler419690(int arg, EditorResource* obj);              // 0x00428f80
+void __cdecl RunEditorLoadTask(Finisher* finisher, LoadTask* obj);         // 0x00428f40
+void __cdecl PrepareEditorResource(int arg, EditorResource* obj);              // 0x00428f80
 void __cdecl CallEditorNotifyB(FunctorA* parent, EditorResource* obj);           // 0x00428fc0
 void __cdecl CallUpdaterUpdateModels(RequestState* state, Updater* obj);         // 0x00429000
 void __cdecl CallUpdaterDispatch(void* callback, Updater* obj);                  // 0x00429040
-void __cdecl CallUpdaterHandler41A0C0(int arg, Updater* obj);                    // 0x00429080
+void __cdecl RunUpdaterBake(int arg, Updater* obj);                    // 0x00429080
 struct Thunk {
     void (__cdecl *mFn)(void*, NearbyObjectList*);
     uint32_t mArg;
@@ -2334,11 +2334,11 @@ void FunctorB::Init(uint32_t o)
 
 // @ 0x004229d0
 void FunctorC::Init(uint32_t o)
-{ mpCallback = CallEditorHandler419000; owner = o; }
+{ mpCallback = RunEditorLoadTask; owner = o; }
 
 // @ 0x004229f0
 void RequestState::RegisterA(uint32_t arg)
-{ Register(CallEditorHandler419690, arg); }
+{ Register(PrepareEditorResource, arg); }
 
 // @ 0x00422a10
 void RequestState::RegisterB(uint32_t arg)
@@ -2346,7 +2346,7 @@ void RequestState::RegisterB(uint32_t arg)
 
 // @ 0x00422a30
 void RequestState::RegisterC(uint32_t arg)
-{ Register(CallEditorHandler419000, arg); }
+{ Register(RunEditorLoadTask, arg); }
 
 // @ 0x00422a50
 void RequestState::Abort(uint32_t arg)
@@ -2358,7 +2358,7 @@ void RequestState::RegisterE(uint32_t arg)
 
 // @ 0x00422a90
 void RequestState::Queue(uint32_t arg)
-{ Register(CallUpdaterHandler41A0C0, arg); }
+{ Register(RunUpdaterBake, arg); }
 
 // @ 0x00422ab0
 int QueryByHolderPtr(IQueryable** pp)
@@ -4340,14 +4340,14 @@ void __cdecl CallEditorNotifyA(FunctorA* parent, EditorResource* obj)
 }
 
 // @ 0x00428f40
-void __cdecl CallEditorHandler419000(Finisher* finisher, LoadTask* obj)
+void __cdecl RunEditorLoadTask(Finisher* finisher, LoadTask* obj)
 {
     char (LoadTask::*pmf)(Finisher*) = &LoadTask::Run;
     (obj->*pmf)(finisher);
 }
 
 // @ 0x00428f80
-void __cdecl CallEditorHandler419690(int arg, EditorResource* obj)
+void __cdecl PrepareEditorResource(int arg, EditorResource* obj)
 {
     void (EditorResource::*pmf)(int) = &EditorResource::Handler419690;
     (obj->*pmf)(arg);
@@ -4375,7 +4375,7 @@ void __cdecl CallUpdaterDispatch(void* callback, Updater* obj)
 }
 
 // @ 0x00429080
-void __cdecl CallUpdaterHandler41A0C0(int arg, Updater* obj)
+void __cdecl RunUpdaterBake(int arg, Updater* obj)
 {
     void (Updater::*pmf)(int) = &Updater::Handler41A0C0;
     (obj->*pmf)(arg);
@@ -4735,6 +4735,7 @@ inline bool Less12_s0042b4e0(const uint32_t& a, const uint32_t& b) { return a < 
 namespace mig_s0042b9e0 {
 extern "C" void* (__cdecl* g_13cc480)(void*, const void*, unsigned int);   // msvcr90!memmove import slot
 
+struct Elem3_s0042b9e0 { uint32_t key; int count; int offset; };
 struct Alloc_s0042b9e0 { int mPool; int mFlags; };
 } struct Empty_s0042b9e0 {}; namespace mig_s0042b9e0 { using ::Empty_s0042b9e0;
 
@@ -5492,33 +5493,34 @@ void __cdecl UninitializedFillElem48(Elem48_s0042e860* first, unsigned int n, El
     padfn4_s0042e860();
 }
 
+using mig_s0042b9e0::Elem3_s0042b9e0;
 // @ 0x0042f100
-void __cdecl UninitializedFillHeapRec(HeapRec_s0042e860* first, HeapRec_s0042e860* last, HeapRec_s0042e860* value)
+void __cdecl UninitializedFillHeapRec(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, const Elem3_s0042b9e0& value, Empty_s0042b9e0)
 {
-    for (HeapRec_s0042e860* p = first; p != last; ++p)
-        new (p) HeapRec_s0042e860(*value);
+    for (Elem3_s0042b9e0* p = first; p != last; ++p)
+        new (p) Elem3_s0042b9e0(value);
 }
 }  // namespace mig_s0042e860
 
 // ---- migrated from slices/s0042f160: EASTL algorithms ----
 namespace mig_s0042f160 {
-struct MergeElem_s0042f160 { uint32_t key, a, b; };
+using mig_s0042b9e0::Elem3_s0042b9e0;
 inline bool LessThan(const uint32_t& a, const uint32_t& b) { return a < b; }
-inline MergeElem_s0042f160* CopyLoop(const MergeElem_s0042f160* first, const MergeElem_s0042f160* last, MergeElem_s0042f160* result)
+inline Elem3_s0042b9e0* CopyLoop(const Elem3_s0042b9e0* first, const Elem3_s0042b9e0* last, Elem3_s0042b9e0* result)
 {
     for (; first != last; ++result, ++first)
         *result = *first;
     return result;
 }
-inline MergeElem_s0042f160* CopyElems(const MergeElem_s0042f160* first, const MergeElem_s0042f160* last, MergeElem_s0042f160* result)
+inline Elem3_s0042b9e0* CopyElems(const Elem3_s0042b9e0* first, const Elem3_s0042b9e0* last, Elem3_s0042b9e0* result)
 {
     char b = 0, a = 0, c = 0;
     return CopyLoop(first, last, result);
 }
 
 // @ 0x0042f160
-MergeElem_s0042f160* MergeRanges(const MergeElem_s0042f160* first1, const MergeElem_s0042f160* last1, const MergeElem_s0042f160* first2,
-                       const MergeElem_s0042f160* last2, MergeElem_s0042f160* result)
+Elem3_s0042b9e0* MergeRanges(const Elem3_s0042b9e0* first1, const Elem3_s0042b9e0* last1, const Elem3_s0042b9e0* first2,
+                       const Elem3_s0042b9e0* last2, Elem3_s0042b9e0* result, Empty_s0042b9e0)
 {
     while (first1 != last1 && first2 != last2) {
         if (LessThan(first2->key, first1->key)) {

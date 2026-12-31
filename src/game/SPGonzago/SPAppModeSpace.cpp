@@ -8356,7 +8356,7 @@ struct cLocalInputState_s00fe0f40 {
 };
 
 extern const Vector3_s00fe0f40 kToolTargetDefault_s00fe0f40;                // 0x016d9944
-extern const ResourceKey_s00fe0f40 kInterplanetaryDrive_s00fe0f40;          // 0x016d9994
+extern const ResourceKey_s00fe0f40 kSolarTransitionDriveKey;          // 0x016d9994
 
 class cAppModeSpace_s00fe0f40 {
 public:
@@ -8645,7 +8645,7 @@ void cAppModeSpace_s00fe0f40::TransitionFromLoadToSolar()
     InitSpaceGame();
     ((::cSelf_s00fd_cd40*)SP::GonzagoSystem())->f(0x1103192);
     mpSimulatorSpaceGame->FUN_01003a50();
-    if (!mpSimulatorSpaceGame->GetPlayerInventory()->HasTool(kInterplanetaryDrive_s00fe0f40)) {
+    if (!mpSimulatorSpaceGame->GetPlayerInventory()->HasTool(kSolarTransitionDriveKey)) {
         LoadPlanet();
         return;
     }

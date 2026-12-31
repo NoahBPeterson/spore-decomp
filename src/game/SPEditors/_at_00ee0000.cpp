@@ -1836,12 +1836,6 @@ struct KeyVector {
         }
     }
 };
-struct VecU32 {
-    uint32_t* mBegin;   // +0x00
-    uint32_t* mEnd;     // +0x04
-    uint32_t* mCap;     // +0x08
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);    // 0x4558a0
-};
 struct VecF32 {
     float* mBegin;      // +0x00
     float* mEnd;        // +0x04
@@ -1852,8 +1846,7 @@ struct PlanetRecord {
     uint8_t  pad00[0xbc];
     KeyVector    mBc;          // +0xbc  vector<Key>
     uint8_t  padC8[0xf8 - 0xc8];
-    VecU32   mF8;          // +0xf8  vector<uint32>
-    uint8_t  pad104[0x10c - 0x104];
+    SpUIntVector mF8;      // +0xf8  vector<uint32>
     float    m10c;         // +0x10c
     VecF32   m110;         // +0x110  vector<float>
 };
@@ -6825,7 +6818,7 @@ int __cdecl FindPlanetSlot(u32 id, int* outA, int* outB)
         {
             u32 first = (u32)rec->mBc.mBegin;
             XSpecies* sp = mgr->GetAt(first + walk);
-            if (sp->GetID() == key && rec->mF8.mBegin[i] == off)
+            if (sp->GetID() == key && rec->mF8.mpBegin[i] == off)
             {
                 found = i;
                 break;
@@ -7731,12 +7724,12 @@ void OBJ174::AddEntry(LayoutRecord* e)
 
     rec->mBc.erase(rec->mBc.mBegin + idx);
     {
-        uint32_t* p = rec->mF8.mBegin + idx;
+        uint32_t* p = rec->mF8.mpBegin + idx;
         uint32_t* q = p + 1;
-        if (q < rec->mF8.mEnd) {
-            memcpy(p, q, (uint32_t)((uint8_t*)rec->mF8.mEnd - (uint8_t*)q));
+        if (q < rec->mF8.mpEnd) {
+            memcpy(p, q, (uint32_t)((uint8_t*)rec->mF8.mpEnd - (uint8_t*)q));
         }
-        rec->mF8.mEnd--;
+        rec->mF8.mpEnd--;
         _ReadWriteBarrier();
     }
     {
@@ -7769,13 +7762,13 @@ __declspec(noinline) void OBJ174::SetEntry(LayoutRecord* e, EA::ResourceMan::Key
         rec->mBc.mBegin[idx] = *arg;
     } else {
         rec->mBc.push_back(*arg);
-        VecU32& v8 = rec->mF8;
-        if (v8.mEnd < v8.mCap) {
-            uint32_t* p = v8.mEnd;
-            v8.mEnd = p + 1;
+        SpUIntVector& v8 = rec->mF8;
+        if (v8.mpEnd < v8.mpCapacity) {
+            uint32_t* p = v8.mpEnd;
+            v8.mpEnd = p + 1;
             if (p) *p = b;
         } else {
-            v8.DoInsertValue(v8.mEnd, b);
+            v8.DoInsertValue(v8.mpEnd, b);
         }
         VecF32& v110 = rec->m110;
         float one = 1.0f;

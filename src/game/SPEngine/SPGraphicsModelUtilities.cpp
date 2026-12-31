@@ -3227,45 +3227,36 @@ void D_0042b600::FUN_0042b600(int a4, int a8, int a12)
 
 // Declarations the functions below use (from _at_00420000.cpp).
 namespace mig_s0042b9e0 {
-struct Alloc_s0042b9e0 { int mPool; int mFlags; };
+// Also passed by the caller in SPEditorBaker.cpp.
+struct Elem3_s0042b9e0 { uint32_t key; int count; int offset; };
 }
-
-namespace mig_s0042b9e0 {
 struct Empty_s0042b9e0 {};
+namespace mig_s0042e860 {
+using mig_s0042b9e0::Elem3_s0042b9e0;
+void __cdecl UninitializedFillHeapRec(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, const Elem3_s0042b9e0& value, Empty_s0042b9e0);
+}
+namespace mig_s0042dee0 {
+using mig_s0042b9e0::Elem3_s0042b9e0;
+void MergeSortBuffer(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, Elem3_s0042b9e0* buffer, Empty_s0042b9e0 compare);
 }
 
 namespace mig_s0042b9e0 {
-struct Elem3_s0042b9e0 { uint32_t a, b, c; };
-}
+template<class Entry> inline Entry* AllocateSortBuffer(void* allocator, size_t count);
 
-namespace mig_s0042b9e0 {
-Elem3_s0042b9e0* AllocElems_s0042b9e0(Alloc_s0042b9e0* a, uint32_t bytes, uint32_t align, uint32_t off);
-}
-
-namespace mig_s0042b9e0 {
-void UninitFill_s0042b9e0(Elem3_s0042b9e0* f, Elem3_s0042b9e0* l, const Elem3_s0042b9e0& v, Empty_s0042b9e0 t);
-}
-
-namespace mig_s0042b9e0 {
-void MergeSortBuf_s0042b9e0(Elem3_s0042b9e0* f, Elem3_s0042b9e0* l, Elem3_s0042b9e0* buf, bool b);
-}
-
-namespace mig_s0042b9e0 {
 // @ 0x0042bee0
-void MergeSortBuffered(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, Alloc_s0042b9e0* alloc, bool flag) {
+void MergeSortBuffered(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, void* alloc, Empty_s0042b9e0 compare) {
     int n = last - first;
     Elem3_s0042b9e0* buf;
     if (n > 1) {
-        buf = AllocElems_s0042b9e0(alloc, n * sizeof(Elem3_s0042b9e0), 4, 0);
+        buf = AllocateSortBuffer<Elem3_s0042b9e0>(alloc, n);
         Elem3_s0042b9e0 tmp = {};
         {
-            Empty_s0042b9e0 e1;
+            // The inlined fill dispatch constructs a second empty tag in this build.
             Empty_s0042b9e0 tag;
-            Empty_s0042b9e0 e3;
             Empty_s0042b9e0 e4;
-            UninitFill_s0042b9e0(buf, buf + n, tmp, tag);
+            mig_s0042e860::UninitializedFillHeapRec(buf, buf + n, tmp, tag);
         }
-        MergeSortBuf_s0042b9e0(first, last, buf, flag);
+        mig_s0042dee0::MergeSortBuffer(first, last, buf, compare);
         {
             Elem3_s0042b9e0* p;
             for (p = buf; p != buf + n; p = p + 1) {
@@ -4470,42 +4461,47 @@ Elem48_s0042dee0* UninitializedMove48(Elem48_s0042dee0* first, Elem48_s0042dee0*
 }
 
 // Declarations the functions below use (from _at_00420000.cpp).
-namespace mig_s0042dee0 {
-struct Elem12_s0042dee0 { uint32_t a, b, c; };
+namespace mig_s0042f160 {
+using mig_s0042b9e0::Elem3_s0042b9e0;
+Elem3_s0042b9e0* MergeRanges(const Elem3_s0042b9e0* first1, const Elem3_s0042b9e0* last1,
+                             const Elem3_s0042b9e0* first2, const Elem3_s0042b9e0* last2,
+                             Elem3_s0042b9e0* result, Empty_s0042b9e0 compare);
 }
-
-namespace mig_s0042dee0 {
-void MergeRuns(Elem12_s0042dee0* first1, Elem12_s0042dee0* last1, Elem12_s0042dee0* first2, Elem12_s0042dee0* last2, Elem12_s0042dee0* out, bool flag);
-}
-
 namespace mig_s0042dee0 {
 // @ 0x0042e090
-void MergeSortBuffer(Elem12_s0042dee0* first, Elem12_s0042dee0* last, Elem12_s0042dee0* buffer, bool flag)
+void MergeSortBuffer(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, Elem3_s0042b9e0* buffer, Empty_s0042b9e0 compare)
 {
-    int count = (int)(last - first);
+    int count = last - first;
     if (count > 1) {
         int half = count / 2;
-        Elem12_s0042dee0* mid = first + half;
+        Elem3_s0042b9e0* mid = first + half;
         if (half > 1) {
             int quarter = half / 2;
-            Elem12_s0042dee0* q = first + quarter;
-            MergeSortBuffer(first, q, buffer, flag);
-            MergeSortBuffer(q, mid, buffer + quarter, flag);
-            MergeRuns(first, q, q, mid, buffer, flag);
+            Elem3_s0042b9e0* q = first + quarter;
+            MergeSortBuffer(first, q, buffer, compare);
+            MergeSortBuffer(q, mid, buffer + quarter, compare);
+            mig_s0042f160::MergeRanges(first, q, q, mid, buffer, compare);
         } else {
             *buffer = *first;
         }
         if (count - half > 1) {
             int threeq = (half + count) / 2;
-            Elem12_s0042dee0* q = first + threeq;
-            MergeSortBuffer(mid, q, buffer + half, flag);
-            MergeSortBuffer(q, last, buffer + threeq, flag);
-            MergeRuns(mid, q, q, last, buffer + half, flag);
+            Elem3_s0042b9e0* q = first + threeq;
+            MergeSortBuffer(mid, q, buffer + half, compare);
+            MergeSortBuffer(q, last, buffer + threeq, compare);
+            mig_s0042f160::MergeRanges(mid, q, q, last, buffer + half, compare);
         } else {
             buffer[half] = *mid;
         }
-        MergeRuns(buffer, buffer + half, buffer + half, buffer + count, first, flag);
+        mig_s0042f160::MergeRanges(buffer, buffer + half, buffer + half, buffer + count, first, compare);
     }
+}
+}
+
+namespace mig_s0042b9e0 {
+template<class Entry> inline Entry* AllocateSortBuffer(void* allocator, size_t count)
+{
+    return static_cast<Entry*>(EASTL_Allocate(allocator, count * sizeof(Entry), __alignof(Entry), 0));
 }
 }
 

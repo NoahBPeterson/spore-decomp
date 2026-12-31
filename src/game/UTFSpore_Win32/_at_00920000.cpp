@@ -4304,7 +4304,7 @@ long double __cdecl FUN_0092dc50_s0092d3e0(const char* nptr, const char** endptr
 }
 
 // @ 0x0092ddc0
-long double __cdecl FUN_0092ddc0_s0092d3e0(const wchar_t* nptr, const wchar_t** endptr)
+long double __cdecl ParseWideFloat(const wchar_t* nptr, const wchar_t** endptr)
 {
     struct Local {
         // same shape as the C runtime's _Pow_int<double>

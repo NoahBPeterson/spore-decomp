@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include "EA/ResourceMan/Key.h"
 #include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -560,11 +561,8 @@ struct Panel12 {
 };
 struct cPanelMsg0c { char OnMessage(uint32 msg, void* p); };   // 0x00e18600, SPGonzago/SPUITools.cpp
 struct VecHolder { void remove_head(unsigned id); };
-struct PaletteKey {
-    uint32 instance, type, group;
-};
 struct SearchDlg {
-    void setupPalette(void*, uint32, uint32, uint32, uint32);   // 0x00e1e500
+    void setupPalette(EA::ResourceMan::Key key, uint32 categoryID, uint32 itemType);   // 0x00e1e500
 };
 struct TestWin;
 struct TestWinEx : TestWin {
@@ -1140,20 +1138,18 @@ bool Panel12::OnMessage(uint32 msg, void* p)
         if (!f34 && id == 0x6722bd6) {
             uint32 tribe = event->value;
             if (tribe == (uint32)SP::NounManager()->GetPlayerTribe()) {
-                PaletteKey key;
-                key.type = 0xb1b104;
-                key.group = 0x406b6a00;
+                EA::ResourceMan::Key key;
+                key.mType = 0xb1b104;
+                key.mGroup = 0x406b6a00;
                 bool herbivore = FUN_00c8e850((Tribe*)SP::NounManager()->GetPlayerTribe());
                 if (herbivore)
-                    key.instance = GetPropertyInt(SPIDFromName("CommunityEditor"), 0,
+                    key.mInstance = GetPropertyInt(SPIDFromName("CommunityEditor"), 0,
                         SPIDFromName("PaletteIDTribeHerbivore"), 0x41);
                 else
-                    key.instance = GetPropertyInt(SPIDFromName("CommunityEditor"), 0,
+                    key.mInstance = GetPropertyInt(SPIDFromName("CommunityEditor"), 0,
                         SPIDFromName("PaletteIDTribeCarnivore"), 0x41);
-                // The existing definition spells out each of the key's three words.
-                typedef void (SearchDlg::*SetupPalette)(PaletteKey, uint32, uint32);
                 SearchDlg* editor = (SearchDlg*)((char*)this - 0xc);
-                (editor->*reinterpret_cast<SetupPalette>(&SearchDlg::setupPalette))(key, 0xffffffff, 0);
+                editor->setupPalette(key, 0xffffffff, 0);
             }
         }
         break;

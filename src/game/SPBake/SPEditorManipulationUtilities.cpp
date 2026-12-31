@@ -786,7 +786,6 @@ struct hkRootCdPoint_s0049_56b0 {
     unsigned int m_shapeKeyB;
 };
 struct hkCollisionInput_s0049_56b0;
-extern hkReal HK_REAL_EPSILON;                  // @ 0x13ef4f4
 extern hkReal HK_REAL_MAX;                      // @ 0x13ef4f8
 // A hit array with eight hits of 0x30 bytes built into the collector.
 struct hkInplaceHits_s00495fe0 {
@@ -827,7 +826,7 @@ struct hkLinearCastInput_s0049_56b0 {
     hkVector4_s0049_56b0 m_to;
     hkReal m_maxExtraPenetration;
     hkReal m_startPointTolerance;
-    hkLinearCastInput_s0049_56b0() { m_maxExtraPenetration = HK_REAL_EPSILON; m_startPointTolerance = HK_REAL_EPSILON; }
+    hkLinearCastInput_s0049_56b0() { m_maxExtraPenetration = FLT_EPSILON; m_startPointTolerance = FLT_EPSILON; }
 };
 struct hkCdBodyPairCollector_s0049_56b0 {
     hkBool_s0049_56b0 m_earlyOut;
@@ -2536,7 +2535,7 @@ struct hkLinearCastInput_s0048_d010 {
     hkVector4_s0048_d010 m_to;
     hkReal m_maxExtraPenetration;
     hkReal m_startPointTolerance;
-    hkLinearCastInput_s0048_d010() { m_maxExtraPenetration = HK_REAL_EPSILON; m_startPointTolerance = HK_REAL_EPSILON; }
+    hkLinearCastInput_s0048_d010() { m_maxExtraPenetration = FLT_EPSILON; m_startPointTolerance = FLT_EPSILON; }
 };
 struct hkWorld_s0048_d010 {
     void linearCast(const hkCollidable_s0048_d010* collA, const hkLinearCastInput_s0048_d010& input,
@@ -2743,7 +2742,7 @@ struct hkLinearCastInput_s0048_dcd0 {
     hkVector4_s00ae_f610 m_to;
     hkReal m_maxExtraPenetration;
     hkReal m_startPointTolerance;
-    hkLinearCastInput_s0048_dcd0() { m_maxExtraPenetration = HK_REAL_EPSILON; m_startPointTolerance = HK_REAL_EPSILON; }
+    hkLinearCastInput_s0048_dcd0() { m_maxExtraPenetration = FLT_EPSILON; m_startPointTolerance = FLT_EPSILON; }
 };
 struct hkWorld_s0048_dcd0 {
     void linearCast(const hkCollidable_s0048_dcd0* collA, const hkLinearCastInput_s0048_dcd0& input,
@@ -14781,7 +14780,7 @@ EaVector_s004a_3760 FUN_4a3920(cSPEditorModel_s004a_3760* model, bool symmetric)
 }
 
 // ---- items of slice s004a3c70 (lifted byte-exact) begin
-struct Blk_s0044_9ed0 { bool A4a9a0(Blk_s0044_9ed0 *); };
+struct Blk_s0044_9ed0 { bool IsAncestorOrSelf(Blk_s0044_9ed0 *); };
 extern "C" int __cdecl FUN_004a18b0(unsigned int, unsigned int, float);
 double __cdecl FUN_0040ae50(unsigned int);
 // ---- items of slice s004a3c70 end
@@ -14818,7 +14817,7 @@ extern "C" int __cdecl FUN_004a3c70(int a4, int a8)
             if (v_l28_g != a4) {
                 v_l64 = (int)*(int*)((char*)a4 + 992);
                 if (v_l28_g != v_l64) {
-                    if ((int)(unsigned char)((Blk_s0044_9ed0*)v_l28_g)->A4a9a0((Blk_s0044_9ed0 *)((unsigned int)a4)) == 0) {
+                    if (!reinterpret_cast<Blk_s0044_9ed0*>(v_l28_g)->IsAncestorOrSelf(reinterpret_cast<Blk_s0044_9ed0*>(a4))) {
                         v_l68_6 = (int)FUN_0041db10((unsigned int)(int)&v_l56_d, (unsigned int)(v_l28_g + 72), (unsigned int)(int)&a8);
                         v_l44 = *(float*)v_l68_6;
                         v_l40_w = *(float*)((char*)v_l68_6 + 4);
@@ -15503,7 +15502,7 @@ struct SkinMgr_s0043_f3a0;
 namespace SP {
 struct cSPEditorBlock_s0043_f3a0 {
     void SetValid(bool valid, SkinMgr_s0043_f3a0* skin);        // 0x0043f6b0
-    bool F3fc20(BoundsVec3 const *pos);                                     // 0x0043fc20
+    bool CanStayAtPosition(BoundsVec3 const *pos);                                     // 0x0043fc20
 };
 }
 
@@ -15550,7 +15549,7 @@ extern "C" void __cdecl FUN_004a6d20(int a4, int a8, int a12, int a16, int a20, 
         if ((int)(unsigned char)a24 != 0) {
             v_l85_13 = (unsigned char)0;
         } else {
-            v_l85_13 = (unsigned char)(unsigned char)((SP::cSPEditorBlock_s0043_f3a0*)a4)->F3fc20((const BoundsVec3 *)((void*)0));
+            v_l85_13 = reinterpret_cast<SP::cSPEditorBlock_s0043_f3a0*>(a4)->CanStayAtPosition(0);
         }
         v_l10_r = (unsigned char)(unsigned char)v_l85_13;
         ((SP::cSPEditorBlock_s0043_f3a0*)a4)->SetValid(*(bool*)&v_l10_r, (SP::SkinMgr_s0043_f3a0*)a16);

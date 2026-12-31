@@ -1177,10 +1177,6 @@ void __cdecl FUN_00e83590(cRefTriple* pState)
 }
 }  // namespace SP
 
-// @ 0x00e83640
-namespace SP {
-extern char DAT_013f09b4[];                             // 0x013f09b4 "Simulator"
-}  // namespace SP
 extern "C" char g_1453948[];                            // cStateItem vtable
 namespace SP {
 struct cStateItem {
@@ -1213,8 +1209,8 @@ void __cdecl FUN_00e83640(void* pOwner, uint32_t key, float value)
     cStateEntry* pEntry = (cStateEntry*)((void* (__thiscall*)(void*, uint32_t, int))
         ((void**)*(void***)pOwner)[0xa8 / 4])(pOwner, key, -1);
     if (!pEntry) {
-        pEntry = new (DAT_013f09b4, 0, 0, 0, 0) cStateEntry();
-        cStateItem* pItem = new (DAT_013f09b4, 0, 0, 0, 0) cStateItem();
+        pEntry = new ("Simulator", 0, 0, 0, 0) cStateEntry();
+        cStateItem* pItem = new ("Simulator", 0, 0, 0, 0) cStateItem();
         ((::Vec8Thing*)pEntry)->FUN_0077d970((unsigned int)(pItem));
         ((void (__thiscall*)(void*, uint32_t, cStateEntry*, int))
             ((void**)*(void***)pOwner)[0xa4 / 4])(pOwner, key, pEntry, -1);
@@ -2064,7 +2060,7 @@ struct String {
     __forceinline void AllocateSelf(unsigned int n)
     {
         if (n > 1) {
-            mpBegin = (char*)operator new[](n, SP::DAT_013f09b4, 0, 0, kEastlAllocatorFile, 0xd1);
+            mpBegin = (char*)operator new[](n, "Simulator", 0, 0, kEastlAllocatorFile, 0xd1);
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = (char*)gEmptyString16;
@@ -2143,7 +2139,7 @@ __declspec(noinline) Iterator Map::DoInsertValueImpl(Node* pParent, const Pair& 
         side = 0;
     else
         side = 1;
-    ValueNode* pNode = (ValueNode*)operator new[](sizeof(ValueNode), SP::DAT_013f09b4, 0, 0, kEastlAllocatorFile, 0xd1);
+    ValueNode* pNode = (ValueNode*)operator new[](sizeof(ValueNode), "Simulator", 0, 0, kEastlAllocatorFile, 0xd1);
     ::new (&pNode->mValue) Pair(value);
     RBTreeInsert_009216a0(pNode, pParent, &mAnchor, side);
     ++mnSize;
@@ -2410,7 +2406,6 @@ int __cdecl GetPollinatedCell(int a4, int arg2, ConstraintNode_t* arg3, int arg4
 }
 
 // globals this file uses, with the values the game starts with
-namespace SP { char DAT_013f09b4[] = "Simulator"; }  // 0x013f09b4
 u32 gVerbTable[25] = { 0x2b3eddbu, 0x26d3c30u, 0x7e262cf0u, 0x5683c01eu, 0xbe830bdeu, 0x2fc35736u, 0x4908e576u, 0xbaaff976u, 0xb70894b6u, 0x2a889977u, 0xc5744537u, 0x12599fd4u, 0x1610ad94u, 0x7dd30832u, 0x30e66572u, 0x35916fd9u, 0xdef1c7ffu, 0x64028fe0u, 0x32ac9620u, 0x2494a726u, 0xfe534766u, 0xa1c47665u, 0x3a3c49a5u, 0x800000u, 0x7f7fffffu };  // 0x014860ac
 f32 gVerbScale = 2.5f;  // 0x01486114
 

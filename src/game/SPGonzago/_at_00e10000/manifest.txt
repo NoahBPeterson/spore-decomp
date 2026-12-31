@@ -34,7 +34,7 @@
 ../src/game/SPGonzago/_at_00e10000.cpp  ?pairAssign@@YAPAUPair@@PAU1@00@Z  00e1e390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?pairAssignBackward@@YAPAUPair@@PAU1@00@Z  00e1e3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?pairSwap@@YAXPAUPair@@0@Z  00e1e450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e10000.cpp  ?setupPalette@SearchDlg@@QAEXPAXIIII@Z  00e1e500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e10000.cpp  ?setupPalette@SearchDlg@@QAEXVKey@ResourceMan@EA@@II@Z  00e1e500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?insertion_sort_simple@port_00e1e7d0@@YAXPAUEntry@1@0H@Z  00e1e7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e1f390@@YIPAXPAX@Z  00e1f390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e1f420@@YIXPAX@Z  00e1f420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

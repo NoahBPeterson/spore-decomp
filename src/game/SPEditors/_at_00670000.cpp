@@ -11,7 +11,7 @@ extern wchar_t gEmptyString16[];
 extern "C" char g_13ec458[];
 
 void operator delete[](void*);  // 0x00f47380
-namespace mig_0092d3e0 { long double FUN_0092ddc0_s0092d3e0(const wchar_t* s, const wchar_t** end); }  // 0x0092ddc0
+namespace mig_0092d3e0 { long double ParseWideFloat(const wchar_t* s, const wchar_t** end); }  // 0x0092ddc0
 
 struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
@@ -30,7 +30,7 @@ void LocaleStringToLower(void* s);
 // @ 0x00671b80
 long double ParseFloatW(const wchar_t* s) {
   const wchar_t* end;
-  return mig_0092d3e0::FUN_0092ddc0_s0092d3e0(s, &end);
+  return mig_0092d3e0::ParseWideFloat(s, &end);
 }
 
 // Local view of SP::cSPUISearchBox for Execute, which the canonical header does not declare.

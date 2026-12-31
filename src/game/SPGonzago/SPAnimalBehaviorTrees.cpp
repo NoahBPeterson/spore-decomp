@@ -1346,7 +1346,7 @@ float g_fChaseTimerStart = 30.0f;
 float g_fZero = 0.0f;
 extern float g_1582e0c;                               // 0x01582e0c  50.0
 extern float g_1582e08;                               // 0x01582e08  10.0
-float g_fMineInteractRadius = 3.0f;
+extern float gCombatHealthThreshold;  // Combat health threshold from LoadCreatureGameplayTuning
 uint32_t FUN_00efe5c0();                        // 0x00efe5c0
 
 __forceinline cOrderManager* FUN_00bc9b00_s00d7_c3e0() { return (cOrderManager*)::GetOrderManager(); }   // 0x00bc9b00
@@ -10032,7 +10032,7 @@ bool FUN_00d7d020(cCreatureBase* pCreature)
 // @ 0x00d7d160
 bool FUN_00d7d160(cCreatureBase* pCreature)
 {
-    if (!FUN_00d7d020((::cCreatureBase*)pCreature))
+    if (!FUN_00d7d020(pCreature))
         return false;
 
     cCreatureBase* pAvatar = (cCreatureBase*)((cGameNounManager_s00d7_c3e0*)::SP::NounManager())->GetAvatar();
@@ -10047,8 +10047,8 @@ bool FUN_00d7d160(cCreatureBase* pCreature)
     cCreatureBase* pTarget = pCreature->ApplyCombatTarget();
 
     if (pNode != nullptr) {
-        float fDistance = ((const ::SP::cCombatant*)&pCreature->mCombatant)->GetHealthPointPercent();
-        if (fDistance < g_fMineInteractRadius) {
+        float health = ((const ::SP::cCombatant*)&pCreature->mCombatant)->GetHealthPointPercent();
+        if (health < gCombatHealthThreshold) {
             if (pNode->mnField10 > 1)
                 return false;
             if (pTarget != nullptr && pTarget->mCombatant.mfHealth > pCreature->mCombatant.mfHealth)
