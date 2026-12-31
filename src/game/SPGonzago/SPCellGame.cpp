@@ -1650,7 +1650,8 @@ struct cCell {
     Vector3f mPosition;   // 0x4c
     float mRadius;       // 0x58
     Matrix3 mOrient;     // 0x5c
-    char pad80[0x90 - 0x80];
+    char pad80[0x84 - 0x80];
+    Vector3f mPrevPosition;   // 0x84
     Vector3f mVelocity;   // 0x90
     char pad9c[0xac - 0x9c];
     float mScaleSpeedMax;   // 0xac
@@ -1718,8 +1719,9 @@ struct cCell {
     int mPoolHandle;     // 0x248
     int mAnimIdx;        // 0x24c
     int mAnimCount;      // 0x250
-    int mAnimData;       // 0x254
-    char pad258[0x358 - 0x258];
+    SP::FluidIndex mNodes[64];   // 0x254 the fluid particles of a soft cell (mAnimCount of them)
+    char mbAlwaysKeep;   // 0x354 stays when it leaves the grid
+    char pad355[0x358 - 0x355];
     int mSourceLevel;    // 0x358  -1: the current level's
     int mEffectGroup;    // 0x35c
     int mEffect;         // 0x360
@@ -23690,4 +23692,84 @@ int __stdcall FUN_00e5c4f0()
 {
     FUN_00e4fac0(gspCellGame->mpCollectibles, gspCellGame->mpSerializableData->mSlotStates);
     return (int)gspCellGame->mpCollectibles;
+}
+
+static inline void sAccumulateNode(rw::math::fpu::Vector3Template<float, 0>& sum, const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    float x = sum.x + v.x, y = sum.y + v.y, z = sum.z + v.z;
+    sum.x = x;
+    sum.y = y;
+    sum.z = z;
+}
+
+// The average position and velocity of a soft cell's fluid particles ("nodes").
+// @ 0x00e553a0
+static __declspec(noinline) void sAverageNodes(Vector3& position, Vector3& velocity, int numNodes, const SP::FluidIndex* nodes)
+{
+    position = gCellWorldCenter;
+    velocity = gCellWorldCenter;
+    for (int i = 0; i < numNodes; ++i) {
+        const SP::FluidIndex node = nodes[i];
+        sAccumulateNode(position, ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->position[node]);
+        sAccumulateNode(velocity, ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[node]);
+    }
+    const float scale = 1.0f / (float)numNodes;
+    position.x *= scale; position.y *= scale; position.z *= scale;
+    velocity.x *= scale; velocity.y *= scale; velocity.z *= scale;
+}
+
+static __forceinline int sNumNodes(const cCell* c) { return c->mAnimCount; }
+
+void treeRemove(EffTree* tree, struct EffRec* rec, const float* center, float radius);   // 0x00e87040
+
+// Moves a cell by one frame: a soft cell follows its fluid particles, a rigid one relaxes towards the water's velocity.
+// @ 0x00e7c080
+void SP_sUpdateCellPosition(cCell* p, SP::cSPCellData* def, float dt)
+{
+    p->mPrevPosition = p->mPosition;
+    Vector3f position(p->mPrevPosition.x, p->mPrevPosition.y, p->mPrevPosition.z);
+
+    if (p->mPoolHandle != 0 && p->mAnimCount > 1) {
+        p->mGoalVelocity.z = 0.0f;
+        const Vector3f push = p->mGoalVelocity * dt;
+        for (int i = 0; i < p->mAnimCount; i++) {
+            Vector3& node = ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[p->mNodes[i]];
+            node.x += push.x; node.y += push.y; node.z += push.z;
+        }
+        Vector3f center;
+        sAverageNodes((Vector3&)center, (Vector3&)p->mVelocity, ((const cCell*)gspCellGame->mCellPool.Get(p->mHandle))->mAnimCount, p->mNodes);
+        p->mVelocity.z = 0.0f;
+        center.z = 0.0f;
+        p->mPosition = center;
+        p->mFlags |= 4;
+        p->mModCount++;
+    } else if (def->cellType != 0) {
+        position.z = 0.0f;
+        p->mVelocity.z = 0.0f;
+        p->mGoalVelocity.z = 0.0f;
+        if (p->mPoolHandle != 0) {
+            Vector3f flow;
+            SP_FluidParticlesSampleVelocity(&flow.x, gspCellGame->mpFluidParticles, &p->mPosition.x);
+            const float blend = 1.0f - (float)exp(-(double)dt);
+            flow.z = 0.0f;
+            const Vector3f velocity = (const Vector3f&)p->mVelocity + (flow - (const Vector3f&)p->mVelocity) * blend;
+            p->mVelocity.x = velocity.x;
+            p->mVelocity.y = velocity.y;
+            p->mVelocity.z = velocity.z;
+        }
+        cSPVector3 push(p->mGoalVelocity.x * dt, p->mGoalVelocity.y * dt, p->mGoalVelocity.z * dt);
+        sAccumulateNode((Vector3&)p->mVelocity, push);
+        cSPVector3 step(p->mVelocity.x * dt, p->mVelocity.y * dt, p->mVelocity.z * dt);
+        sAccumulateNode((Vector3&)position, step);
+        p->mPosition = position;
+        p->mFlags |= 4;
+        p->mModCount++;
+    }
+
+    Vector3f center;
+    float radius;
+    FUN_00e6d790(p, &center, &radius);
+    treeRemove((EffTree*)p->mEffectGroup, (EffRec*)p->mEffect, &center.x, radius);
+    if (SP::sCellIsOutOfRange(p) && p->mbAlwaysKeep == 0 && p->mHandle != gspCellGame->mPendingCell)
+        FUN_00e780a0(p->mHandle, 0, dt, 0);
 }
