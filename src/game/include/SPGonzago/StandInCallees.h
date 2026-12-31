@@ -236,6 +236,9 @@ struct cCommunity_s00bd_fd30 {           // SPGonzago/SPCity.cpp
 struct cSPVector3;
 struct cTribe_s00c9_47d0 {               // SPGonzago/SPTribe.cpp
     void AddPanicBubble(const cSPVector3& position, float fRadius, int nPoliticalID);   // 0x00c95540
+#ifdef STANDIN_TRIBE_SPLASH               // only its caller sees it: an extra member moves other files' c2force rows
+    void SquirtFishingSplash(float radius);   // 0x00c94b50
+#endif
 };
 struct cAnimatingCreature_s00a0_27a0 {   // SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Detach(int v);                  // 0x00a02b00

@@ -3,3 +3,4 @@
 ../src/game/Havok/hk3AxisSweep.cpp  ?calcAabbCache@hk3AxisSweep@mig_s010f9f30@@UAEXABVhkAabb_s010f9f30@2@PAD@Z  010f9f30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hk3AxisSweep.cpp  ??1hk3AxisSweep@mig_s010f9f30@@UAE@XZ  010facd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hk3AxisSweep.cpp  ?defragment@hk3AxisSweep@mig_s010f9f30@@UAEXXZ  010faa10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hk3AxisSweep.cpp  ?querySingleAabb@hk3AxisSweep@mig_s010f9f30@@UAEXABVhkAabb_s010f9f30@2@AAV?$hkArray@VhkBroadPhaseHandlePair@mig_s010f9f30@@@2@@Z  010f62e0  /O2 /MD /Gy /TP /vc71 /Isrc/game/include

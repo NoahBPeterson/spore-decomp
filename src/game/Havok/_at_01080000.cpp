@@ -4555,26 +4555,7 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 	m_blockExecutingPendingOperations = hkBool_s0108_69e0(true);
 	HK_TIMER_BEGIN("TtUpdateFilterOnWorld");
 
-	if (updateMode == HK_UPDATE_FILTER_ON_WORLD_FULL_CHECK)
-	{
-		for (int i = 0; i < m_activeSimulationIslands.m_size; ++i)
-		{
-			hkSimulationIsland_s0108_69e0* island = m_activeSimulationIslands.m_data[i];
-			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
-			for (int j = 0; j < entities.m_size; ++j)
-				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
-		}
-		for (int i = 0; i < m_inactiveSimulationIslands.m_size; ++i)
-		{
-			hkSimulationIsland_s0108_69e0* island = m_inactiveSimulationIslands.m_data[i];
-			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
-			for (int j = 0; j < entities.m_size; ++j)
-				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
-		}
-		for (int i = 0; i < m_phantoms.m_size; ++i)
-			updateCollisionFilterOnPhantom(m_phantoms.m_data[i], updateShapeCollections);
-	}
-	else
+	if (updateMode != HK_UPDATE_FILTER_ON_WORLD_FULL_CHECK)
 	{
 		// "disable entity-entity collisions only": remove the narrow phase agents whose pair is no longer allowed
 		++m_lockCount;
@@ -4594,8 +4575,11 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 				{
 					char* sectorStart = track.m_sectors.m_data[sector];
 					++sector;
-					uintptr_t usedBytes = (sector == track.m_sectors.m_size) ? track.m_bytesUsedInLastSector : (uintptr_t)track.m_sectorSize;
-					char* sectorEnd = sectorStart + usedBytes;
+					char* sectorEnd;
+					if (sector == track.m_sectors.m_size)
+						sectorEnd = sectorStart + track.m_bytesUsedInLastSector;
+					else
+						sectorEnd = sectorStart + track.m_sectorSize;
 					for (char* p = sectorStart; p < sectorEnd; p += ((hkAgentNnEntry*)p)->m_size)
 					{
 						hkAgentNnEntry* entry = (hkAgentNnEntry*)p;
@@ -4619,6 +4603,25 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 			}
 		}
 		--m_lockCount;
+	}
+	else
+	{
+		for (int i = 0; i < m_activeSimulationIslands.m_size; ++i)
+		{
+			hkSimulationIsland_s0108_69e0* island = m_activeSimulationIslands.m_data[i];
+			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
+			for (int j = 0; j < entities.m_size; ++j)
+				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
+		}
+		for (int i = 0; i < m_inactiveSimulationIslands.m_size; ++i)
+		{
+			hkSimulationIsland_s0108_69e0* island = m_inactiveSimulationIslands.m_data[i];
+			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
+			for (int j = 0; j < entities.m_size; ++j)
+				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
+		}
+		for (int i = 0; i < m_phantoms.m_size; ++i)
+			updateCollisionFilterOnPhantom(m_phantoms.m_data[i], updateShapeCollections);
 	}
 
 	m_blockExecutingPendingOperations = hkBool_s0108_69e0(false);

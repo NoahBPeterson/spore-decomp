@@ -1202,17 +1202,31 @@ extern const char kCombatantIID[];     // 0x013f94d4
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct Vector3 {
+// Three components, read as a cSPVector3 where a call needs one.
+struct SpearComponents {
     float x, y, z;
-    Vector3() {}
-    Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
-    float Length() const { return sqrtf(x * x + y * y + z * z); }
+    SpearComponents(const float& px, const float& py, const float& pz) : x(px), y(py), z(pz) {}
+    operator cSPVector3() const { return cSPVector3(x, y, z); }
 };
-inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
-inline Vector3 operator-(const Vector3& a) { return Vector3(-a.x, -a.y, -a.z); }
+struct SpearVector : cSPVector3 {
+    SpearVector(const cSPVector3& v) : cSPVector3(v) {}
+};
+static __forceinline cSPVector3 VectorTo(const cSPVector3& to, const cSPVector3& from) { return SpearComponents(to.x - from.x, to.y - from.y, to.z - from.z); }
+static __forceinline cSPVector3 Opposite(const cSPVector3& v) { return SpearComponents(-v.x, -v.y, -v.z); }
+static inline cSPVector3 VectorDifference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline void SetVector(cSPVector3& out, const cSPVector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+// Half of a - b, written to out.
+static inline const cSPVector3& HalfDifference(cSPVector3& out, const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 half;
+    half.x = (a.x - b.x) * 0.5f;
+    half.y = a.y - b.y;
+    out.x = half.x;
+    half.z = a.z - b.z;
+    out.y = half.y * 0.5f;
+    out.z = half.z * 0.5f;
+    return out;
+}
 __forceinline Quaternion MulConj(const Quaternion& a, const Quaternion& b)
 {
     Quaternion r;
@@ -1222,12 +1236,23 @@ __forceinline Quaternion MulConj(const Quaternion& a, const Quaternion& b)
     r.w = a.y * b.y + a.z * b.z + a.w * b.w + a.x * b.x;
     return r;
 }
-Vector3 normalized_safe(const Vector3& v);                                         // 0x00449c20
-Quaternion QuaternionFromDirections(const Vector3& from, const Vector3& to);       // 0x00698180
+// These two are out of line in retail, with their bodies in view of the caller.
+__declspec(noinline) inline cSPVector3 UnitVector_00449c20(const cSPVector3& v)   // 0x00449c20
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+// Rotates v by the inverse of the unit quaternion q.
+__declspec(noinline) inline cSPVector3 QuatRotateInverse_0099c310(const Quaternion& q, const cSPVector3& v)   // 0x0099c310
+{
+    return cSPVector3(((-(q.z * q.z) - q.y * q.y) * v.x + (q.x * q.z - q.y * q.w) * v.z + (q.x * q.y + q.z * q.w) * v.y) * 2.0f + v.x,
+                      ((q.x * q.y - q.z * q.w) * v.x + (q.y * q.z + q.x * q.w) * v.z + (-(q.z * q.z) - q.x * q.x) * v.y) * 2.0f + v.y,
+                      ((q.x * q.z + q.y * q.w) * v.x + (-(q.y * q.y) - q.x * q.x) * v.z + (q.y * q.z - q.x * q.w) * v.y) * 2.0f + v.z);
+}
+namespace SP { cSPQuaternion QuaternionFromDirections(const RwVector3& from, const RwVector3& to); }   // 0x00698180
 cSPMatrix3 Matrix3FromQuaternion(const Quaternion& q);                                // 0x0059c190
-Vector3 RotateByQuaternion(const Quaternion& q, const Vector3& v);                  // 0x0099c310
-extern "C" void Start3dSoundByName_00571f80(uint32_t name, int system, Vector3 pos);                   // 0x00571f80
-extern const Vector3 kXAxis;           // 0x0157aad8
+extern "C" void Start3dSoundByName_00571f80(uint32_t name, int system, float x, float y, float z);                   // 0x00571f80
+extern const cSPVector3 kXAxis;           // 0x0157aad8
 extern cSPVector3 kInvalidPos;         // 0x01695374
 static const uint32_t kSpearSlotBase = 0x2735290;   // first body-attachment slot used for spears
 struct IAudioSystem {
@@ -1264,23 +1289,25 @@ struct cCombatant {
     virtual int GetPoliticalID();                    // +0x10
     PV
     virtual void TakeDamage(float damage, int attackerPoliticalID, int damageType,
-                            const Vector3* direction, cCombatant* attacker);   // +0x18
+                            const cSPVector3* direction, cCombatant* attacker);   // +0x18
     PV8 PV4 PV2 PV2
     virtual void* Cast(uint32_t type);               // +0x5c
     PV
     virtual void Release();                          // +0x64
 };
+struct cBone;
 struct cModel_s00c9_1ca0 {
     uint32_t pad00[6];
-    Vector3 mPosition;                               // +0x18
+    cSPVector3 mPosition;                               // +0x18
     uint32_t pad24[6];
     Quaternion mOrientation;                         // +0x3c
     uint32_t pad4c[0xa6];
+    cBone* GetBone(int index) const { return (cBone*)(mpBones + index * 0x2bc); }
     char* mpBones;                                   // +0x2e4, records of 0x2bc bytes
 };
 struct cBone {
     uint32_t pad00[4];
-    Vector3 mOffset;                                 // +0x10
+    cSPVector3 mOffset;                                 // +0x10
     Quaternion mOrientation;                         // +0x1c
 };
 struct cAttachedModel {
@@ -1297,7 +1324,7 @@ struct cEffect {
 };
 struct cAttachment {
     uint32_t pad00[3];
-    Vector3 mOffset;                                 // +0x0c
+    cSPVector3 mOffset;                                 // +0x0c
     Quaternion mOrientation;                         // +0x18
     uint32_t pad28[0x1a];
     cEffect* mpEffect;                               // +0x90
@@ -1330,9 +1357,10 @@ struct cInteractiveOrnament {
     int mPriority;                                   // +0x240
     void SetLifetime(float seconds, int flags);      // 0x00c40830
 };
-struct sSlotRange {
+struct sSlotRange {      // an order's 32-byte argument block
     uint32_t mFirst;
     int mCount;
+    uint32_t mUnused[6];
 };
 struct cBehaviorTracker {
     int Find(int a, int b, cCreatureBase* c, int d);                               // 0x00bca0c0
@@ -1388,20 +1416,23 @@ struct cTribeModeStrategy_s00c9_1ca0 {
     PV8 PV8 PV8 PV2 PV
     virtual cTribeDisplayStrategy* GetDisplayStrategy(); // +0x6c 0x0104bfe0
 };
-bool CombatLineTest(const Vector3& start, const Vector3& dir, float length, cSpatialObject** ppHit,
-                    Vector3* pHitPos, cGameObject* pIgnore, int flags);              // 0x00cb69e0
-bool SweepTestModel(const Vector3& start, const Vector3& dir, cModel_s00c9_1ca0* model, int* pBone, int a,
-                    Vector3* pHitPos, int b, int c);                                // 0x009b6450
+struct CtxObj;
+void __cdecl SP_CombatLineTest(void* a0, void* a1, float a2, void* a3, void* a4, CtxObj* a5, void* a6);   // 0x00cb69e0, SPWeapons.cpp
+// It leaves the kind of hit in eax, which its definition does not say.
+typedef int(__cdecl* CombatLineTestFunction)(const cSPVector3& start, const cSPVector3& dir, float length, cSpatialObject** ppHit,
+                                             cSPVector3* pHitPos, cGameObject* pIgnore, int flags);
+namespace RC { struct Owner; }
+bool RayCastParts(const float* org, const float* dir, RC::Owner* obj, unsigned* pIndex, float* pT, float* pHit, float* pNormal, int);   // 0x009b6450
 struct cGameDataPart {
     PV8 PV8 PV2 PV
     virtual int GetPoliticalID();                    // +0x4c
 };
 struct cLocomotivePart {
     PV8 PV2 PV
-    virtual const Vector3& GetPosition();            // +0x2c
+    virtual const cSPVector3& GetPosition();            // +0x2c
     virtual const Quaternion& GetOrientation();      // +0x30
     virtual float GetScale();                        // +0x34
-    virtual void SetPosition(const Vector3& v);      // +0x38
+    virtual void SetPosition(const cSPVector3& v);      // +0x38
     PV8 PV4 PV2
     virtual float GetFootprintRadius();              // +0x74
 };
@@ -1429,7 +1460,7 @@ struct cSpear {
     PV4 PV2
     virtual cGameObject* GetOwner();                 // +0x18
     uint32_t pad04[4];
-    Vector3 mLastPosition;                           // +0x14 (cArtilleryProjectile 0x518)
+    cSPVector3 mLastPosition;                           // +0x14 (cArtilleryProjectile 0x518)
     uint32_t pad20[5];
     float mDamage;                                   // +0x34 (cSpear 0x538)
     CombatantRef mpTarget;                           // +0x38 (cSpear 0x53c)
@@ -6638,14 +6669,16 @@ f32 SP::cTribeToolView::GetWaterOrHeight(void)
 bool cSpear::Update()
 {
     cLocomotivePart* loco = AsLocomotive();
-    Vector3 delta = loco->GetPosition() - mLastPosition;
-    float dist = delta.Length();
-    Vector3 dir = delta;
+    SpearVector delta = VectorDifference(loco->GetPosition(), mLastPosition);
+    float dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    SpearVector dir = delta;
     if (dist > 0.0f) {
-        dir *= 1.0f / dist;
-        Vector3 hitPos(kInvalidPos.x, kInvalidPos.y, kInvalidPos.z);
+        dir.x *= 1.0f / dist;
+        dir.y *= 1.0f / dist;
+        dir.z *= 1.0f / dist;
         SpatialRef hit;
-        int result = CombatLineTest(mLastPosition, dir, dist + loco->GetFootprintRadius(), &hit.mpObject,
+        cSPVector3 hitPos(kInvalidPos.x, kInvalidPos.y, kInvalidPos.z);
+        int result = ((CombatLineTestFunction)SP_CombatLineTest)(mLastPosition, dir, dist + loco->GetFootprintRadius(), &hit.mpObject,
                                     &hitPos, GetOwner(), 4);
         if (result != 3) {
             cCombatant* victim = hit.mpObject ? (cCombatant*)hit.mpObject->AsInterface(kCombatantIID) : 0;
@@ -6657,21 +6690,22 @@ bool cSpear::Update()
                         cTribe_s00c9_1ca0* tribe = (cTribe_s00c9_1ca0*)((SP::cSPCreatureCitizen*)thrower)->GetTribe();
                         cTribeDisplayStrategy* display = cTribeModeStrategy_s00c9_1ca0::Instance()->GetDisplayStrategy();
                         if (tribe && display) {
-                            Vector3 n = normalized_safe(hitPos - loco->GetPosition());
-                            Quaternion q = QuaternionFromDirections(kXAxis, -n);
+                            cSPVector3 n = UnitVector_00449c20(VectorTo(hitPos, loco->GetPosition()));
+                            cSPQuaternion q = SP::QuaternionFromDirections(kXAxis, Opposite(n));
                             int index = display->GetGroundSpearIndex(tribe->mPolitical.GetTribeIndex());
                             if (index >= 0) {
                                 cSPTransform t;
                                 t.SetRotation(Matrix3FromQuaternion(loco->GetOrientation()));
                                 t.PreRotateY(kHalfPi);
-                                t.SetTranslation(cSPVector3(hitPos.x, hitPos.y, hitPos.z));
+                                t.SetTranslation(hitPos);
                                 t.SetScale(loco->GetScale());
                                 display->SetGroundSpearTransform(tribe->mPolitical.GetTribeIndex(), index, t, 15000);
                             }
                         }
-                        Vector3 hitDir = normalized_safe(hitPos - loco->GetPosition());
+                        cSPVector3 hitDir = UnitVector_00449c20(VectorTo(hitPos, loco->GetPosition()));
                         if (mDamage > 0.0f && mpTarget && mpTarget->GetData()->mbCanBeDamaged) {
-                            mpTarget->TakeDamage(mDamage, thrower->GetPoliticalID(), 2, &hitDir, &thrower->mCombatant);
+                            cCombatant* source = thrower ? &thrower->mCombatant : 0;
+                            mpTarget->TakeDamage(mDamage, thrower->GetPoliticalID(), 2, &hitDir, source);
                             cCreatureBase* creature = GetCreatureBase(mpTarget.mpObject);
                             if (creature && creature->mE8C == -1 && !creature->mbB5E && !creature->IsFlagSet())
                                 creature->InterruptAnimation(0x2c39422, -1, 0);
@@ -6680,11 +6714,11 @@ bool cSpear::Update()
                     }
                 }
                 IAudioSystem* audio = EA::Audio::GetSystemAT();
-                Start3dSoundByName_00571f80(0x3516e5d7, audio ? audio->GetHandle() : 0, hitPos);
+                Start3dSoundByName_00571f80(0x3516e5d7, audio ? audio->GetHandle() : 0, hitPos.x, hitPos.y, hitPos.z);
                 loco->SetPosition(hitPos);
                 return false;
             }
-            if (AsGameData()->GetPoliticalID() != victim->GetPoliticalID()) {
+            if (victim->GetPoliticalID() != AsGameData()->GetPoliticalID()) {
                 int slotCount = 5;
                 cGameObject* owner = GetOwner();
                 cCreatureCitizen* attacker = owner ? (cCreatureCitizen*)owner->Cast(0x4f176642) : 0;
@@ -6693,15 +6727,15 @@ bool cSpear::Update()
                 if (creature) {
                     if (creature->IsFlagSet())
                         slotCount = 20;
-                    Vector3 hitDir = normalized_safe(hitPos - loco->GetPosition());
-                    Vector3 start = mLastPosition;
-                    Vector3 sweepDir = hitDir;
-                    Vector3 bodyHit = hitPos;
+                    cSPVector3 hitDir = UnitVector_00449c20(VectorTo(hitPos, loco->GetPosition()));
+                    cSPVector3 start = mLastPosition;
+                    cSPVector3 sweepDir = hitDir;
                     int bone = 0;
+                    cSPVector3 bodyHit = hitPos;
                     bool bHitBody = false;
                     if (creature->mSubC0.IsVisible()) {
-                        bHitBody = SweepTestModel(start, sweepDir, creature->mpAttachedModel->mpModel, &bone, 0,
-                                                  &bodyHit, 0, 0);
+                        cModel_s00c9_1ca0* model = creature->mpAttachedModel->mpModel;
+                        bHitBody = RayCastParts(&start.x, &sweepDir.x, (RC::Owner*)model, (unsigned*)&bone, 0, &bodyHit.x, 0, 0);
                         if (!bHitBody) {
                             mLastPosition = loco->GetPosition();
                             return true;
@@ -6765,17 +6799,26 @@ bool cSpear::Update()
                             cAttachment* att = creature->GetAttachment(freeSlot);
                             if (att) {
                                 cModel_s00c9_1ca0* model = creature->mpAttachedModel->mpModel;
-                                cBone* b = (cBone*)(model->mpBones + bone * 0x2bc);
+                                cBone* b = model->GetBone(bone);
                                 if (bHitBody) {
-                                    Vector3 local = RotateByQuaternion(model->mOrientation, bodyHit - model->mPosition);
-                                    Vector3 offset = (local - b->mOffset) * 0.5f;
-                                    Vector3 r = RotateByQuaternion(b->mOrientation, offset);
-                                    att->mOffset.x = r.x;
-                                    att->mOffset.y = r.y;
-                                    att->mOffset.z = r.z;
+                                    // half way from the bone's own offset to the hit, in the bone's space
+                                    cSPVector3 offset;
+                                    SetVector(att->mOffset,
+                                              QuatRotateInverse_0099c310(
+                                                  b->mOrientation,
+                                                  HalfDifference(offset,
+                                                                 QuatRotateInverse_0099c310(
+                                                                     model->mOrientation,
+                                                                     VectorDifference(bodyHit, model->mPosition)),
+                                                                 b->mOffset)));
                                 }
-                                Quaternion q = MulConj(loco->GetOrientation(), model->mOrientation);
-                                att->mOrientation = MulConj(q, b->mOrientation);
+                                const Quaternion& spear = loco->GetOrientation();
+                                Quaternion inModel = MulConj(spear, model->mOrientation);
+                                const Quaternion& inBone = MulConj(inModel, b->mOrientation);
+                                att->mOrientation.x = inBone.x;
+                                att->mOrientation.y = inBone.y;
+                                att->mOrientation.z = inBone.z;
+                                att->mOrientation.w = inBone.w;
                             }
 
                             if (creature->mpTracker && creature->mpTracker->Find(2, 0, creature, 0) == -1) {
@@ -6792,7 +6835,7 @@ bool cSpear::Update()
                         mpTarget = 0;
                     }
                     IAudioSystem* audio = EA::Audio::GetSystemAT();
-                    Start3dSoundByName_00571f80(0xaa6d7524, audio ? audio->GetHandle() : 0, hitPos);
+                    Start3dSoundByName_00571f80(0xaa6d7524, audio ? audio->GetHandle() : 0, hitPos.x, hitPos.y, hitPos.z);
                 }
                 loco->SetPosition(hitPos);
                 mpTarget = 0;
@@ -6910,8 +6953,8 @@ int** __cdecl FUN_00c92c70(int** first, int** last, int** out, int** blockptr)
 namespace port_00c92ce0 {
 struct Segment_s00c92ce0 {
     bool    mbFlag;
-    Vector3 mStart;                 // +0x04
-    Vector3 mEnd;                   // +0x10
+    cSPVector3 mStart;                 // +0x04
+    cSPVector3 mEnd;                   // +0x10
 };
 template <typename T>
 struct GenericIter_s00c92ce0 {
@@ -8698,8 +8741,8 @@ extern "C" cTribeNameGenerator* NameGenerator();                                
 extern const wchar_t* gpDefaultTribeName;                                      // 0x0151ac94
 const uint32_t kTribeNames = 0x55ea490;                                        // cSPNameGenerator::kTribe
 
-struct RC { virtual void AddRef(); };
-struct P { RC* p; };
+struct CountedReference { virtual void AddRef(); };
+struct P { CountedReference* p; };
 struct W00e1c7f0 { void FUN_00e1c7f0(const P& v); };                           // 0x00e1c7f0 vector<AutoRefCount>::push_back, SPLinkMissingB.cpp
 struct cPtrVec { void PushBack(void** ppValue); };                             // 0x00afc470 the same for cSpatialObject, SPFormationUtilities.cpp
 struct Creature_s00c0_b760 { int FUN_00c0b760(); };                            // 0x00c0b760, SmallFunctions.cpp

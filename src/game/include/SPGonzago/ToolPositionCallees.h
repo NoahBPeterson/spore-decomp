@@ -1,5 +1,5 @@
-// Hand-written (not generated): the functions SP::cTribe::UpdateToolPosition (SPGonzago/TribeToolPosition.cpp) calls, declared
-// as the files that define them write them.
+// Hand-written (not generated): the functions SP::cTribe::UpdateToolPosition (SPGonzago/TribeToolPosition.cpp) and
+// cCreatureCitizen::ReserveSlotAt (SPGonzago/CitizenToolSlot.cpp) call, declared as the files that define them write them.
 #ifndef GAME_SPGONZAGO_TOOLPOSITIONCALLEES_H
 #define GAME_SPGONZAGO_TOOLPOSITIONCALLEES_H
 #include "game/types.h"
@@ -29,6 +29,8 @@ extern "C" void* gPropertyManager;                                              
 uint32_t FUN_00c9cec0(int type);                                                           // _at_00c90000.cpp
 namespace SP {
 class cGameData_s00af_9aa0;
+struct cGameData_s00c9_82a0;
+class cTribe_s00c9_82a0 { public: void* ReserveToolSlot(int weight, int* outIndex, cGameData_s00c9_82a0* gameData); };   // SPTribe.cpp, 0x00c986d0
 class cActionCircle_s00af_9aa0 {                                                           // SPFormationUtilities.cpp
 public:
     class tSlot {

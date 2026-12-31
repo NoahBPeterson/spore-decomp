@@ -243,7 +243,6 @@ public:
 class cCreatureCitizen {
 public:
     void SetSpecializedTool(i32 nTool);         // 0x00c279a0
-    void* FUN_00c27dd0(void* pObj);             // 0x00c27dd0
 
     u8   mPad000[0xc0];                         // +0x000
     cDispatchObject mLocomotion;                // +0x0c0
@@ -1146,46 +1145,6 @@ i32 cActionMapOwner::FindOrAddKey(i32 nKey)
 {
     i32 k = nKey;
     return (i32)mMap.FindOrAdd(&k);
-}
-
-// @ 0x00c27dd0
-void* cCreatureCitizen::FUN_00c27dd0(void* pObj)
-{
-    i32 nIndex = -1;
-    float* pSrc = (float*)FUN_00c986d0(*(void**)((u8*)pObj + 0x10c), 0, 0xd, &nIndex, this);
-    if (nIndex < 0)
-        return (void*)nIndex;
-
-    i32 nKey = 0xd;
-    cActionCircle* pRec = ((cActionMapOwner*)(*(void**)((u8*)pObj + 0x10c)))->mMap.FindOrAdd(&nKey);
-
-    float fScale = mLocomotion.CallFloat(0x74);
-    f32 cx = *(f32*)((u8*)pRec + 0x14);
-    f32 cy = *(f32*)((u8*)pRec + 0x18);
-    f32 cz = *(f32*)((u8*)pRec + 0x1c);
-    f32 dx = pSrc[0] - cx;
-    f32 dy = pSrc[1] - cy;
-    f32 dz = pSrc[2] - cz;
-    f32 fInv = 1.0f / sqrtf(dx * dx + (dy * dy + dz * dz) + 1e-08f);
-
-    f32 fRadius = (*(f32*)((u8*)pRec + 0xc) + fScale) + 0.4f;
-    f32 px = (fInv * dx) * fRadius + cx;
-    f32 py = (fInv * dy) * fRadius + cy;
-    f32 pz = (fInv * dz) * fRadius + cz;
-
-    if (((pz - cz) * (pz - cz) + (px - cx) * (px - cx)) + (py - cy) * (py - cy) <
-        (dz * dz + dy * dy) + dx * dx) {
-        px = pSrc[0];
-        py = pSrc[1];
-        pz = pSrc[2];
-    }
-
-    f32 fx = -(fInv * dx);
-    f32 fy = -(fInv * dy);
-    f32 fz = -(fInv * dz);
-
-    ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&px), (Vec3f*)(&fx), 0.4f, 0.6f);
-    return (void*)nIndex;
 }
 
 // @ 0x00c27ff0

@@ -207,3 +207,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderLightingRegion@cTerrainSphere141@@QAEXPAX0@Z  00f9a7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f97130@@YIXPAX@Z  00f97130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ApplyModelFootprint@cTerrainSphere_s00fa_3860@@QAEXPBUTransform@@PAVcPropertyList@SP@@PAXPAM_N@Z  00fa3c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddRibbonQuad@SP@@YAXPAUcRibbonPolyList@1@PBUcSPVector3@@PBUcSPTexCoord@@PBMPBUcRibbonPolyInfo@1@@Z  00fab2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

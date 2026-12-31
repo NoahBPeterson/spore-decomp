@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/CitizenToolSlot.cpp  ?ReserveSlotAt@cCreatureCitizen@@QAEHPAUcTribeOwnedNoun@@@Z  00c27dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

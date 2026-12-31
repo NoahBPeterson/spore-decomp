@@ -3091,38 +3091,45 @@ struct hkConvexShapeSlots
 // one column of a local copy of a transform; the class itself is aligned, as in retail
 struct __declspec(align(16)) hkTransformColumn_s010caa30 : public hkVector4_s010c_aa30 {};
 
-// The x, y and z of transform * v.
-static __forceinline void hkTransformPoint_s010caa30(hkVector4_s010c_aa30& r, const hkTransformColumn_s010caa30* transform,
-                                                     const hkVector4_s010c_aa30& v)
+static __forceinline void hkCopyTransform_s010caa30(hkTransformColumn_s010caa30* self, const hkVector4_s010c_aa30* columns)
 {
-    const float vx = v(0), vy = v(1), vz = v(2);
-    r(0) = transform[0](0) * vx + transform[1](0) * vy + transform[2](0) * vz + transform[3](0);
-    r(1) = transform[0](1) * vx + transform[1](1) * vy + transform[2](1) * vz + transform[3](1);
-    r(2) = transform[0](2) * vx + transform[1](2) * vy + transform[2](2) * vz + transform[3](2);
+    hkFpu::copy4<hkVector4_s010c_aa30>(self[0], columns[0]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(self[1], columns[1]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(self[2], columns[2]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(self[3], columns[3]);
 }
 
-static __forceinline void hkTransformPoints_s010caa30(const hkVector4_s010c_aa30* columns, const hkVector4_s010c_aa30* in,
-                                                      int num, hkVector4_s010c_aa30* out)
+// The points in, transformed by the four columns; w is kept.
+static __forceinline void hkTransformPoints_s010caa30(const hkVector4_s010c_aa30* columns, const hkVector4_s010c_aa30* in, int num,
+                                                      hkVector4_s010c_aa30* out)
 {
+    hkTransformColumn_s010caa30 copy[4];
+    hkCopyTransform_s010caa30(copy, columns);
     hkTransformColumn_s010caa30 transform[4];
-    hkFpu::copy4<hkVector4_s010c_aa30>(transform[0], columns[0]);
-    hkFpu::copy4<hkVector4_s010c_aa30>(transform[1], columns[1]);
-    hkFpu::copy4<hkVector4_s010c_aa30>(transform[2], columns[2]);
-    hkFpu::copy4<hkVector4_s010c_aa30>(transform[3], columns[3]);
+    hkCopyTransform_s010caa30(transform, copy);
     for (int i = 0; i < num; i++)
     {
+        const hkVector4_s010c_aa30& v = in[i];
+        const float vx = v.x, vy = v.y, vz = v.z;
         hkVector4_s010c_aa30 r;
-        hkTransformPoint_s010caa30(r, transform, in[i]);
-        r(3) = in[i](3);
+        r.x = transform[0].x * vx + transform[1].x * vy + transform[2].x * vz + transform[3].x;
+        r.y = transform[0].y * vx + transform[1].y * vy + transform[2].y * vz + transform[3].y;
+        r.z = transform[0].z * vx + transform[1].z * vy + transform[2].z * vz + transform[3].z;
+        r.w = in[i].w;
         hkFpu::copy4(out[i], r);
     }
+}
+
+static __forceinline void hkTransformPointsInPlace_s010caa30(const hkVector4_s010c_aa30* columns, hkVector4_s010c_aa30* points, int num)
+{
+    hkTransformPoints_s010caa30(columns, points, num, points);
 }
 
 // @ 0x010caa30
 void hkConvexTransformShape::convertVertexIdsToVertices(const void* ids, int num, hkVector4_s010c_aa30* out)
 {
     ((hkConvexShapeSlots*)m_childShape)->convertVertexIdsToVertices(ids, num, out);
-    hkTransformPoints_s010caa30(m_transform.m_columns, out, num, out);
+    hkTransformPointsInPlace_s010caa30(m_transform.m_columns, out, num);
 }
 
 // @ 0x010cadb0
@@ -3194,8 +3201,6 @@ void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])
 {
     hkConvexPieceShape* shape = new (storage) hkConvexPieceShape(m_radius);
     shape->m_collection = m_displayMesh;
-    hkVector4_s010c_aa30* vertices =
-        (hkVector4_s010c_aa30*)(((unsigned int)storage + sizeof(hkConvexPieceShape) + 15) & ~15);
 
     __declspec(align(16)) char buffer[512];
     if (key < (hkUint32)m_convexPieceStream->m_convexPieceOffsets.m_size)
@@ -3205,6 +3210,7 @@ void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])
         const hkUint32* piece = &stream->m_convexPieceStream.m_data[offset];
         shape->m_numKeys = stream->m_convexPieceStream.m_data[offset];
         shape->m_keys = &piece[1];
+        hkVector4_s010c_aa30* vertices = (hkVector4_s010c_aa30*)(((unsigned int)storage + sizeof(hkConvexPieceShape) + 15) & ~15);
         shape->m_vertices = vertices;
         shape->m_numVertices = 0;
         int firstBit = 0;
@@ -3230,6 +3236,7 @@ void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])
     {
         shape->m_numKeys = 1;
         shape->m_keys = &m_convexPieceStream->m_convexPieceSingleTriangles.m_data[key - m_convexPieceStream->m_convexPieceOffsets.m_size];
+        hkVector4_s010c_aa30* vertices = (hkVector4_s010c_aa30*)(((unsigned int)storage + sizeof(hkConvexPieceShape) + 15) & ~15);
         shape->m_vertices = vertices;
         shape->m_numVertices = 3;
         const hkUint32 triangleKey = shape->m_keys[0];
@@ -8932,47 +8939,90 @@ void hkCylinderShape_s010c90a0::getFirstVertex(hkVector4_s010c90a0& vertex) cons
     vertex.w = m_vertexB.w;
 }
 
+// a float in Havok's scalar wrapper, as the vector scalings take it
+struct hkSimdReal_s010c9520
+{
+    hkSimdReal_s010c9520(const float& value) : m_real(value) {}
+    operator float() const { return m_real; }
+    float m_real;
+};
+
+// x, y and z only: the spheres keep their radius in w
+static __forceinline void hkSetAdd3_s010c9520(hkVector4_s010c90a0& r, const hkVector4_s010c90a0& a, const hkVector4_s010c90a0& b)
+{
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+}
+
+static __forceinline void hkSetSub3_s010c9520(hkVector4_s010c90a0& r, const hkVector4_s010c90a0& a, const hkVector4_s010c90a0& b)
+{
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+}
+
+static __forceinline void hkSetMul3_s010c9520(hkVector4_s010c90a0& r, hkSimdReal_s010c9520 scale, const hkVector4_s010c90a0& a)
+{
+    r.x = scale * a.x;
+    r.y = scale * a.y;
+    r.z = scale * a.z;
+}
+
+static __forceinline void hkMul3_s010c9520(hkVector4_s010c90a0& r, const hkSimdReal_s010c9520& scale)
+{
+    r.x *= scale;
+    r.y *= scale;
+    r.z *= scale;
+}
+
+static __forceinline void hkSphereAdd_s010c9520(hkSphere_s010c90a0& sphere, const hkVector4_s010c90a0& centre, const hkVector4_s010c90a0& offset, double radius)
+{
+    hkSetAdd3_s010c9520(sphere.m_pos, centre, offset);
+    sphere.m_pos.w = (float)radius;
+}
+
+static __forceinline void hkSphereSub_s010c9520(hkSphere_s010c90a0& sphere, const hkVector4_s010c90a0& centre, const hkVector4_s010c90a0& offset, const double& radius)
+{
+    hkSetSub3_s010c9520(sphere.m_pos, centre, offset);
+    sphere.m_pos.w = (float)radius;
+}
+
+// the eight spheres around one end of the cylinder, 45 degrees apart
+static __forceinline void hkEndSpheres_s010c9520(hkSphere_s010c90a0* spheres, const hkVector4_s010c90a0& vertex, const hkVector4_s010c90a0& side1, const hkVector4_s010c90a0& sum,
+                                                 const hkVector4_s010c90a0& side2, const hkVector4_s010c90a0& difference, double radius)
+{
+    hkSphereAdd_s010c9520(spheres[0], vertex, side1, radius);
+    hkSphereAdd_s010c9520(spheres[1], vertex, sum, radius);
+    hkSphereAdd_s010c9520(spheres[2], vertex, side2, radius);
+    hkSphereSub_s010c9520(spheres[3], vertex, difference, radius);
+    hkSphereSub_s010c9520(spheres[4], vertex, side1, radius);
+    hkSphereSub_s010c9520(spheres[5], vertex, sum, radius);
+    hkSphereSub_s010c9520(spheres[6], vertex, side2, radius);
+    hkSphereAdd_s010c9520(spheres[7], vertex, difference, radius);
+}
+
 // @ 0x010c9520
 const hkSphere_s010c90a0* hkCylinderShape_s010c90a0::getCollisionSpheres(hkSphere_s010c90a0* spheres) const
 {
-    float r = m_cylRadius;
-    float r707 = r * 0.70710677f;
+    __declspec(align(16)) hkVector4_s010c90a0 vertex;
+    __declspec(align(16)) hkVector4_s010c90a0 sum;           // (perpendicular1 + perpendicular2) * r * sin(45 deg)
+    __declspec(align(16)) hkVector4_s010c90a0 side1;         // perpendicular1 * r
+    __declspec(align(16)) hkVector4_s010c90a0 side2;         // perpendicular2 * r
+    __declspec(align(16)) hkVector4_s010c90a0 difference;    // (perpendicular1 - perpendicular2) * r * sin(45 deg)
 
-    // (perp1 +/- perp2) * r * sin(45deg)
-    float sx = (m_perpendicular1.x + m_perpendicular2.x) * r707;
-    float sy = (m_perpendicular1.y + m_perpendicular2.y) * r707;
-    float sz = (m_perpendicular1.z + m_perpendicular2.z) * r707;
-    float dx = (m_perpendicular1.x - m_perpendicular2.x) * r707;
-    float dy = (m_perpendicular1.y - m_perpendicular2.y) * r707;
-    float dz = (m_perpendicular1.z - m_perpendicular2.z) * r707;
+    vertex = m_vertexA;
+    hkSetAdd3_s010c9520(sum, m_perpendicular1, m_perpendicular2);
+    hkMul3_s010c9520(sum, m_cylRadius * 0.70710677f);
+    hkSetSub3_s010c9520(difference, m_perpendicular1, m_perpendicular2);
+    hkMul3_s010c9520(difference, m_cylRadius * 0.70710677f);
+    hkSetMul3_s010c9520(side1, m_cylRadius, m_perpendicular1);
+    hkSetMul3_s010c9520(side2, m_cylRadius, m_perpendicular2);
 
-    // perp1 * r and perp2 * r
-    float ax = r * m_perpendicular1.x;
-    float ay = r * m_perpendicular1.y;
-    float az = r * m_perpendicular1.z;
-    float bx = r * m_perpendicular2.x;
-    float by = r * m_perpendicular2.y;
-    float bz = r * m_perpendicular2.z;
-
-    float rad = m_radius;
-
-    for (int k = 0; k < 2; ++k)
-    {
-        const hkVector4_s010c90a0& base = k ? m_vertexB : m_vertexA;
-        hkSphere_s010c90a0* o = spheres + k * 8;
-
-        o[0].m_pos.x = base.x + ax; o[0].m_pos.y = base.y + ay; o[0].m_pos.z = base.z + az;
-        o[1].m_pos.x = base.x + sx; o[1].m_pos.y = base.y + sy; o[1].m_pos.z = base.z + sz;
-        o[2].m_pos.x = base.x + bx; o[2].m_pos.y = base.y + by; o[2].m_pos.z = base.z + bz;
-        o[3].m_pos.x = base.x - dx; o[3].m_pos.y = base.y - dy; o[3].m_pos.z = base.z - dz;
-        o[4].m_pos.x = base.x - ax; o[4].m_pos.y = base.y - ay; o[4].m_pos.z = base.z - az;
-        o[5].m_pos.x = base.x - sx; o[5].m_pos.y = base.y - sy; o[5].m_pos.z = base.z - sz;
-        o[6].m_pos.x = base.x - bx; o[6].m_pos.y = base.y - by; o[6].m_pos.z = base.z - bz;
-        o[7].m_pos.x = base.x + dx; o[7].m_pos.y = base.y + dy; o[7].m_pos.z = base.z + dz;
-
-        o[0].m_pos.w = rad; o[1].m_pos.w = rad; o[2].m_pos.w = rad; o[3].m_pos.w = rad;
-        o[4].m_pos.w = rad; o[5].m_pos.w = rad; o[6].m_pos.w = rad; o[7].m_pos.w = rad;
-    }
+    // eight spheres around each end of the cylinder, 45 degrees apart
+    hkEndSpheres_s010c9520(spheres, vertex, side1, sum, side2, difference, m_radius);
+    vertex = m_vertexB;
+    hkEndSpheres_s010c9520(spheres + 8, vertex, side1, sum, side2, difference, m_radius);
     return spheres;
 }
 
