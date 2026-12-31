@@ -690,7 +690,7 @@ static HK_FORCE_INLINE float getStabilizedRelVel(const hk1Lin2AngJacobian_s010b8
 
 // Same for a 2Ang Jacobian.
 static HK_FORCE_INLINE float getStabilizedRelVel(const hk2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
-                                        const hkVelocityAccumulator_s010b8b30& b, float tau, float invIntegrate, float kVel)
+                                        const hkVelocityAccumulator_s010b8b30& b, float tau, float invIntegrate, const float& kVel)
 {
 	HK_ALIGNED_VECTOR4 curA;
 	HK_ALIGNED_VECTOR4 curB;
