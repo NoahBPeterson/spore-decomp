@@ -5665,8 +5665,11 @@ struct Formation {
     char pad0[0x14];
     Vector3 mPosition;     // 0x14
     char pad20[0x2c - 0x20];
-    Quaternion mOrientation;  // 0x2c
-    char pad3c[0x64 - 0x3c];
+    RwQuaternion mOrientation;  // 0x2c (4-byte aligned: mFormation is at 0x1d4)
+    char pad3c[0x50 - 0x3c];
+    FormationSlot* mpSlotsBegin;   // 0x50
+    FormationSlot* mpSlotsEnd;     // 0x54
+    char pad58[0x64 - 0x58];
     void Place(const Vector3* pos, const Quaternion* q, float spacing);   // 0x00af9d60
     void Layout(int a, float spacing);                                    // 0x00afef10
     void Reset();                                                         // 0x00afafd0
@@ -5678,7 +5681,31 @@ struct MemberInfo {
     int mSlot;            // 0x8
 };
 struct MemberMap {   // eastl::hash_map<Object*, MemberInfo>
-    char pad[0x20];
+    struct Node {
+        uint32_t mKey;       // 0x00
+        MemberInfo mValue;   // 0x04
+        Node* mpNext;        // 0x10
+    };
+    struct iterator {
+        Node* mpNode;
+        Node** mpBucket;
+        iterator(Node* node, Node** bucket) : mpNode(node), mpBucket(bucket) {}
+        iterator(Node** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        bool operator==(const iterator& o) const { return mpNode == o.mpNode; }
+        iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    };
+    struct Value {           // value_type: the key and its info
+        uint32_t mKey;
+        MemberInfo mInfo;
+        Value(const uint32_t& key, const MemberInfo& info) : mKey(key), mInfo(info) {}
+    };
+    struct InsertResult { Node* mpNode; Node** mpBucket; bool mbInserted; };
+    struct UniqueKeys {};
+    int mUnk00;                 // 0x00
+    Node** mpBucketArray;       // 0x04
+    uint32_t mnBucketCount;     // 0x08
+    char pad0c[0x20 - 0x0c];
+    InsertResult FUN_00db47e0(const Value* value, UniqueKeys tag);   // 0x00db47e0 (DoInsertValue)
     MemberInfo& operator[](Object_s00db_86a0* const& key);   // 0x00db5cf0
 };
 typedef void (*FollowCallback)(cGroupFollower* self, Formation* f, int b);
@@ -5718,6 +5745,136 @@ struct cGroupFollower {
     void ApplyFormation(Matrix3* m);           // 0x00db80c0
     void Update(float dt);
 };
+struct cHexPointGenerator_s00af_c640 {   // the formation's point generator; defined in SPGonzago/_at_00af0000.cpp
+    void GenerateRing(int ringCount);    // 0x00afcc80
+};
+extern float g_169f3b8[3];  // 0x0169f3b8 (the zero vector)
+
+// eastl::hash_map<Object*, MemberInfo>::find and operator[] as retail inlines them here.
+__forceinline MemberMap::Node* FindNode_s00db_80c0(MemberMap::Node* node, const uint32_t& key)
+{
+    for (; node; node = node->mpNext) {
+        if (key == node->mKey)
+            return node;
+    }
+    return 0;
+}
+__forceinline MemberMap::iterator FindMember_s00db_80c0(MemberMap& map, const uint32_t& key)
+{
+    const uint32_t n = key % map.mnBucketCount;
+    MemberMap::Node* const node = FindNode_s00db_80c0(map.mpBucketArray[n], key);
+    return node ? MemberMap::iterator(node, map.mpBucketArray + n) : MemberMap::iterator(map.mpBucketArray + map.mnBucketCount);
+}
+__forceinline MemberInfo& MemberAt_s00db_80c0(MemberMap& map, Object_s00db_86a0* const& key)
+{
+    MemberMap::Node* const found = FindMember_s00db_80c0(map, (const uint32_t&)key).mpNode;
+    if (found == map.mpBucketArray[map.mnBucketCount]) {
+        MemberInfo info; info.mTimeNear = 0.0f; info.mDistSq = 0.0f; info.mSlot = -1; MemberMap::Value value((const uint32_t&)key, info);
+        return map.FUN_00db47e0(&value, MemberMap::UniqueKeys()).mpNode->mValue;
+    }
+    return found->mValue;
+}
+// A Vector3 with the constructors retail's has: copies go through floats (movss), not integers.
+struct FVec3_s00db_80c0 {
+    float x, y, z;
+    FVec3_s00db_80c0() {}
+    FVec3_s00db_80c0(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    FVec3_s00db_80c0(const FVec3_s00db_80c0& v) : x(v.x), y(v.y), z(v.z) {}
+    FVec3_s00db_80c0& operator=(const FVec3_s00db_80c0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+// Sort functor for 0x00c7dac0: nearest to mPosition first.
+struct SpatialObjectDistanceLess {
+    FVec3_s00db_80c0 mPosition;
+    SpatialObjectDistanceLess(const FVec3_s00db_80c0& p) : mPosition(p) {}
+};
+void sort(Object_s00db_86a0** first, Object_s00db_86a0** last, SpatialObjectDistanceLess compare);   // 0x00c7dac0
+__forceinline FVec3_s00db_80c0 Add_s00db_80c0(const FVec3_s00db_80c0& a, const Vector3& b) { return FVec3_s00db_80c0(a.x + b.x, b.y + a.y, b.z + a.z); }
+__forceinline FVec3_s00db_80c0 Sub_s00db_80c0(const Vector3& a, const Vector3& b) { return FVec3_s00db_80c0(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline FVec3_s00db_80c0 Sub_s00db_80c0(const Vector3& a, const FVec3_s00db_80c0& b) { return FVec3_s00db_80c0(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline FVec3_s00db_80c0 Scale_s00db_80c0(const FVec3_s00db_80c0& a, float s) { return FVec3_s00db_80c0(a.x * s, a.y * s, a.z * s); }
+__forceinline FVec3_s00db_80c0 Normalized_s00db_80c0(const FVec3_s00db_80c0& v)
+{
+    float inv = 1.0f / sqrtf_s00db_86a0(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return Scale_s00db_80c0(v, inv);
+}
+
+// @ 0x00db80c0
+// Releases every member's formation slot, sorts the members around their centre, and gives each the free slot whose
+// direction from the formation's origin best matches its own (adding rings to the formation until one is free).
+void cGroupFollower::ApplyFormation(Matrix3* m)
+{
+    FVec3_s00db_80c0 center(g_169f3b8[0], g_169f3b8[1], g_169f3b8[2]);
+    uint32_t count = mMembersEnd - mMembersBegin;
+    for (Object_s00db_86a0 **it = mMembersBegin; it != mMembersEnd; ++it) {
+        Object_s00db_86a0* obj = *it;
+        MemberInfo& info = mInfo[obj];
+        if (info.mSlot != -1) {
+            FormationSlot* slot = mFormation.GetSlot(info.mSlot);
+            if (slot && slot->mbTaken && slot->mOwnerRef == 0)
+                ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->Clear();
+        }
+        info.mSlot = -1;
+        const Vector3* p = obj->GetPosition();
+        center = Add_s00db_80c0(center, *p);
+    }
+    float inv = 1.0f / (float)count;
+    center = Scale_s00db_80c0(center, inv);
+
+    sort(mMembersBegin, mMembersEnd, SpatialObjectDistanceLess(center));
+
+    for (Object_s00db_86a0 **it2 = mMembersBegin, **it2End = mMembersEnd; it2 != it2End; ++it2) {
+        Object_s00db_86a0* obj = *it2;
+        const Vector3* pos = obj->GetPosition();
+        const FVec3_s00db_80c0 delta = Sub_s00db_80c0(*pos, center);
+        const float dx = delta.x, dy = delta.y, dz = delta.z;
+        FVec3_s00db_80c0 local;
+        const FVec3_s00db_80c0 right(m->m[0][0], m->m[0][1], m->m[0][2]);
+        local.x = dx * right.x + dz * right.z + dy * right.y;
+        local.y = m->m[1][2] * dz + m->m[1][1] * dy + m->m[1][0] * dx;
+        local.z = 0.0f;
+        FVec3_s00db_80c0 dir = Normalized_s00db_80c0(local);
+        if (dir.x == g_169f3b8[0] && dir.y == g_169f3b8[1] && dir.z == g_169f3b8[2]) {
+            FVec3_s00db_80c0 n = Normalized_s00db_80c0(Sub_s00db_80c0(*pos, mTargetPos));
+            dir.x = m->m[1][0] * n.y + n.z * m->m[2][0] + right.x * n.x;
+            dir.y = m->m[2][1] * n.z + m->m[1][1] * n.y + right.y * n.x;
+            dir.z = m->m[2][2] * n.z + m->m[1][2] * n.y + right.z * n.x;
+        }
+
+        float best = 0.0f;
+        int bestIndex = -1;
+        uint32_t i = 0;
+        for (;;) {
+            uint32_t numSlots = (uint32_t)(mFormation.mpSlotsEnd - mFormation.mpSlotsBegin);
+            if (i < numSlots) {
+                for (; i < numSlots; ++i) {
+                    FormationSlot* slot = &mFormation.mpSlotsBegin[i];
+                    if (!slot->mbTaken) {
+                        const Vector3& o = slot->mOffset;
+                        if (o.x == g_169f3b8[0] && o.y == g_169f3b8[1] && o.z == g_169f3b8[2]) {
+                            bestIndex = i;
+                            break;
+                        }
+                        float invLen = 1.0f / sqrtf_s00db_86a0(o.x * o.x + o.y * o.y + o.z * o.z);
+                        const FVec3_s00db_80c0 u(o.x * invLen, invLen * o.y, o.z * invLen);
+                        float score = (u.x * dir.x + u.z * dir.z + u.y * dir.y + 1.0f) * invLen;
+                        if (score > best) {
+                            best = score;
+                            bestIndex = i;
+                        }
+                    }
+                }
+                if (bestIndex != -1)
+                    break;
+            }
+            mRepathTimer = 0.0f;
+            ((cHexPointGenerator_s00af_c640*)&mFormation)->GenerateRing(1);
+        }
+
+        MemberAt_s00db_80c0(mInfo, obj).mSlot = bestIndex;
+        ((SP::cActionCircle_s00af_9aa0::tSlot*)&mFormation.mpSlotsBegin[bestIndex])
+            ->Reserve((SP::cGameData_s00af_9aa0*)obj->Cast(0x017f243b));
+    }
+}
 // ---- items of slice s00db86a0 end
 
 // ---- items of slice s00dba2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -17194,7 +17351,7 @@ void cGroupFollower::Update(float dt)
     if (((SP::cActionCircle_s00af_9aa0*)&mFormation)->IsNonDefault() && !grew) {
         Vector3 p = wp;
         mFormation.mPosition = p;
-        mFormation.mOrientation = orient;
+        mFormation.mOrientation = *(const RwQuaternion*)&orient;
     } else {
         ((SP::cActionCircle_s00af_9aa0*)&mFormation)->SetRelative((SP::cSPVector3_s00af_9aa0 const*)&wp, (const rwQuat*)&orient, spacing);
         ((cSurfaceDecal*)&mFormation)->Emit(0, mSpacing);
