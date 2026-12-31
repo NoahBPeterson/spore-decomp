@@ -1,2 +1,2 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
-00e16a70 22 schedule: complete, c2force-equivalent with one directive: the order of stores for the row rectangle passed to SetLayoutArea.
+00e16a70 22 schedule: complete, c2force-equivalent with one directive: the order in which the row's rectangle is stored.
