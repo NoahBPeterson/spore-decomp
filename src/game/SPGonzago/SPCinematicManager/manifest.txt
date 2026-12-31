@@ -87,3 +87,4 @@
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?Compact@Skel@@QAEXXZ  0045bc80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?WriteInvBindPose@@YAXHPBDPBXI@Z  0045d060  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?WriteNode@@YAXHPAPADPAHPAUMatrix44_s0045d2c0@@IHH@Z  0045d3e0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?FUN_005997f0@cSpaceInventory_s00599040@@QAEXHHHHH@Z  005997f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
