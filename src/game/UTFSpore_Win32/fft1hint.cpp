@@ -222,11 +222,11 @@ static __forceinline void GrowHintSet(FFT1HintClass* h, int num)
 }
 static __forceinline void FreeHintSet(tsiMemObject*& mem, hints_t*& hints, int num)
 {
-    tsi_DeAllocMem(mem, hints[num].hint_array);
-    tsi_DeAllocMem(mem, hints[num].hint_pix);
-    tsi_DeAllocMem(mem, hints[num].offset_ptr);
-    tsi_DeAllocMem(mem, hints[num].IntOrus);
-    tsi_DeAllocMem(mem, hints[num].mult_ptr);
+    tsi_DeAllocMem(mem, (num + hints)->hint_array);
+    tsi_DeAllocMem(mem, (num + hints)->hint_pix);
+    tsi_DeAllocMem(mem, (num + hints)->offset_ptr);
+    tsi_DeAllocMem(mem, (num + hints)->IntOrus);
+    tsi_DeAllocMem(mem, (num + hints)->mult_ptr);
 }
 // The grouping pass is written once and instantiated for each direction. The members are template arguments so
 // that every access is a direct member access of h.
@@ -295,11 +295,11 @@ template <hints_t* FFT1HintClass::*AH,
           short FFT1HintClass::*NORUS>
 static __forceinline int GroupHints(FFT1HintClass* h, bool bIsX)
 {
+    short cur = 0;      // current group value
     int   j = 0;        // index into orus
     int   k = 0;        // index into gcount
     int   m = 0;        // index into bgcount
     int   num = 0;      // current hint set
-    short cur = 0;      // current group value
 
     InitHintSet<AH>(h, 0);
 
@@ -323,7 +323,7 @@ static __forceinline int GroupHints(FFT1HintClass* h, bool bIsX)
                 nonEmpty = 1;
             }
             if (h->*NMK >= h->*MKML)
-                GrowMarkers<MK, MKML, OMK, OMKML>(h, true /* quirk: sized by this direction's count */);
+                GrowMarkers<MK, MKML, OMK, OMKML>(h, bIsX /* quirk: the X pass sizes by this direction's count */);
             (h->*MK)[num] = (h->*BGCOUNT)[m];
             m++;
             k++;
@@ -347,7 +347,7 @@ static __forceinline int GroupHints(FFT1HintClass* h, bool bIsX)
             cur = next;
             num++;
             if (h->*NMK >= h->*MKML)
-                GrowMarkers<MK, MKML, OMK, OMKML>(h, false);
+                GrowMarkers<MK, MKML, OMK, OMKML>(h, !bIsX /* quirk: and the Y pass here */);
             if (num >= h->*AML)
                 GrowHintSets<AH, AS, AE, AML, BH, BS, BE, BML>(h, false);
             if (num >= h->*IOML)
@@ -444,6 +444,7 @@ static __forceinline void SortStemPairs(FFT1HintClass* h, int num)
                 break;
             do {
                 if ((h->*AH)[num].hint_array[i] > (h->*AH)[num].hint_array[i + 2]) {
+                    swapped = 1;
                     short* a = (h->*AH)[num].hint_array;
                     short t = a[i];
                     a[i] = a[i + 2];
@@ -462,7 +463,6 @@ static __forceinline void SortStemPairs(FFT1HintClass* h, int num)
                     p = (h->*AH)[num].hint_pix;
                     tp = p[i + 1];
                     p[i + 1] = p[i + 3];
-                    swapped = 1;
                     (h->*AH)[num].hint_pix[i + 3] = tp;
                 }
                 i -= 2;
