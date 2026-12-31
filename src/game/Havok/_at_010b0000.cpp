@@ -594,15 +594,16 @@ static HK_FORCE_INLINE float getRelVel(const hk1Lin2AngJacobian_s010b8b30& j, co
 static HK_FORCE_INLINE float getRelVel(const hk2Lin2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
                               const hkVelocityAccumulator_s010b8b30& b)
 {
-	HK_ALIGNED_VECTOR4 rel;
+	HK_ALIGNED_VECTOR4 linA;
 	HK_ALIGNED_VECTOR4 linB;
 	HK_ALIGNED_VECTOR4 angA;
 	HK_ALIGNED_VECTOR4 angB;
-	vMul3(rel, a.m_linearVel, j.m_linear[0]);
+	vMul3(linA, a.m_linearVel, j.m_linear[0]);
 	vMul3(linB, b.m_linearVel, j.m_linear[1]);
 	vMul3(angA, a.m_angularVel, j.m_angular[0]);
 	vMul3(angB, b.m_angularVel, j.m_angular[1]);
-	vSubFrom3(rel, linB);
+	HK_ALIGNED_VECTOR4 rel;
+	vSub3(rel, linA, linB);
 	vAddTo3(angA, angB);
 	vAddTo3(angA, rel);
 	return vSum3(angA);
@@ -770,10 +771,11 @@ static HK_FORCE_INLINE void solvePairContact(const hkJacobianSchema_s010b8b30* s
                                     hkVelocityAccumulator_s010b8b30& b, hkSolverElemTemp_s010b8b30* tmp)
 {
 	const hkJacobianPairContactSchema_s010b8b30& s = *static_cast<const hkJacobianPairContactSchema_s010b8b30*>(schema);
-	float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
-	float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
-	float i0 = r0 * j[0].m_angular[1].w + r1 * s.m_coupling;
-	float i1 = r1 * j[1].m_angular[1].w + r0 * s.m_coupling;
+	HK_ALIGNED_VECTOR4 r;
+	r.x = j[0].getRhs() - getRelVel(j[0], a, b);
+	r.y = j[1].getRhs() - getRelVel(j[1], a, b);
+	float i0 = r.x * j[0].m_angular[1].w + r.y * s.m_coupling;
+	float i1 = r.y * j[1].m_angular[1].w + r.x * s.m_coupling;
 	if (0.0f < i0)
 	{
 		if (0.0f < i1)
@@ -787,7 +789,7 @@ static HK_FORCE_INLINE void solvePairContact(const hkJacobianSchema_s010b8b30* s
 	}
 	else
 	{
-		float x1 = r1 * j[1].getInvJacDiag();
+		float x1 = r.y * j[1].getInvJacDiag();
 		if (0.0f < x1)
 		{
 			applyImpulse(j[1], a, b, x1);
@@ -795,7 +797,7 @@ static HK_FORCE_INLINE void solvePairContact(const hkJacobianSchema_s010b8b30* s
 			return;
 		}
 	}
-	float x0 = r0 * j[0].getInvJacDiag();
+	float x0 = r.x * j[0].getInvJacDiag();
 	if (0.0f < x0)
 	{
 		applyImpulse(j[0], a, b, x0);
@@ -1066,11 +1068,12 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 		{
 			hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 			hkJacobian2dFrictionSchema_s010b8b30* s = (hkJacobian2dFrictionSchema_s010b8b30*)schema;
-			float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
-			float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
+			HK_ALIGNED_VECTOR4 r;
+			r.x = j[0].getRhs() - getRelVel(j[0], a, b);
+			r.y = j[1].getRhs() - getRelVel(j[1], a, b);
 			float maxSq = s->m_maxFrictionForce * s->m_maxFrictionForce;
-			float i0 = r1 * s->m_coupling + r0 * j[0].m_angular[1].w;
-			float i1 = r0 * s->m_coupling + r1 * j[1].m_angular[1].w;
+			float i0 = r.y * s->m_coupling + r.x * j[0].m_angular[1].w;
+			float i1 = r.x * s->m_coupling + r.y * j[1].m_angular[1].w;
 			float lenSq = i0 * i0 + i1 * i1;
 			if (maxSq < lenSq)
 			{
@@ -1116,11 +1119,12 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 			hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 			hk2AngJacobian_s010b8b30* ja = (hk2AngJacobian_s010b8b30*)(j + 2);
 			hkJacobian3dFrictionSchema_s010b8b30* s = (hkJacobian3dFrictionSchema_s010b8b30*)schema;
-			float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
-			float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
+			HK_ALIGNED_VECTOR4 r;
+			r.x = j[0].getRhs() - getRelVel(j[0], a, b);
+			r.y = j[1].getRhs() - getRelVel(j[1], a, b);
 			float r2 = (ja->getRhs() - getRelVel(*ja, a, b)) * ja->getInvJacDiag();
-			float i0 = r1 * s->m_coupling + r0 * j[0].m_angular[1].w;
-			float i1 = r0 * s->m_coupling + r1 * j[1].m_angular[1].w;
+			float i0 = r.y * s->m_coupling + r.x * j[0].m_angular[1].w;
+			float i1 = r.x * s->m_coupling + r.y * j[1].m_angular[1].w;
 			float lenSq = r2 * r2 + (i0 * i0 + i1 * i1);
 			const float maxForce = s->m_maxFrictionForce;
 			if (maxForce * maxForce < lenSq)
@@ -1539,11 +1543,12 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 			{
 				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 				hkJacobian2dFrictionSchema_s010b8b30* s = (hkJacobian2dFrictionSchema_s010b8b30*)schema;
-				float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
-				float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
+				HK_ALIGNED_VECTOR4 r;
+				r.x = j[0].getRhs() - getRelVel(j[0], a, b);
+				r.y = j[1].getRhs() - getRelVel(j[1], a, b);
 				float maxSq = s->m_maxFrictionForce * s->m_maxFrictionForce;
-				float i0 = r1 * s->m_coupling + r0 * j[0].m_angular[1].w;
-				float i1 = r0 * s->m_coupling + r1 * j[1].m_angular[1].w;
+				float i0 = r.y * s->m_coupling + r.x * j[0].m_angular[1].w;
+				float i1 = r.x * s->m_coupling + r.y * j[1].m_angular[1].w;
 				float lenSq = i0 * i0 + i1 * i1;
 				if (maxSq < lenSq)
 				{
@@ -1589,11 +1594,12 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 				hk2AngJacobian_s010b8b30* ja = (hk2AngJacobian_s010b8b30*)(j + 2);
 				hkJacobian3dFrictionSchema_s010b8b30* s = (hkJacobian3dFrictionSchema_s010b8b30*)schema;
-				float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
-				float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
+				HK_ALIGNED_VECTOR4 r;
+				r.x = j[0].getRhs() - getRelVel(j[0], a, b);
+				r.y = j[1].getRhs() - getRelVel(j[1], a, b);
 				float r2 = (ja->getRhs() - getRelVel(*ja, a, b)) * ja->getInvJacDiag();
-				float i0 = r1 * s->m_coupling + r0 * j[0].m_angular[1].w;
-				float i1 = r0 * s->m_coupling + r1 * j[1].m_angular[1].w;
+				float i0 = r.y * s->m_coupling + r.x * j[0].m_angular[1].w;
+				float i1 = r.x * s->m_coupling + r.y * j[1].m_angular[1].w;
 				float lenSq = r2 * r2 + (i0 * i0 + i1 * i1);
 				const float maxForce = s->m_maxFrictionForce;
 				if (maxForce * maxForce < lenSq)
