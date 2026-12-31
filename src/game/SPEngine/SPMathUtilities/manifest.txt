@@ -26,3 +26,4 @@
 ../src/game/SPEngine/SPMathUtilities.cpp  ?Evaluate@?$cHermiteSplineInterpolation@UcSPQuaternion@@@SP@@QAE?AUcSPQuaternion@@M@Z  0069aee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?ClosestPointOnLine@SP@@YA?AUcSPVector2@@ABV?$Vector2Template@M$0A@@fpu@math@rw@@00@Z  0069b650  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?MoveTowardsVectorByAmount@SP@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@ABV2345@1M@Z  00699600  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPMathUtilities.cpp  ?LineIntersectsConvexPolygon@SP@@YA_NABV?$Vector3Template@M$0A@@fpu@math@rw@@0PBV2345@HAAV2345@2@Z  0069a240  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
