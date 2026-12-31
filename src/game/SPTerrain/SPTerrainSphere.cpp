@@ -14457,14 +14457,25 @@ void cQuadVec::Append()
 
 // @ 0x00fab2b0
 namespace SP {
-static __forceinline cSPVector3 UnitCorner(const cSPVector3& v)
+// A corner scaled to unit length.
+struct cUnitCorner
 {
-    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-    cSPVector3 r(v);
-    float* const f = &r.x;
-    for (int i = 0; i < 3; ++i)
-        f[i] *= inv;
-    return r;
+    float x, y, z;
+    __forceinline cUnitCorner(float cx, float cy, float cz) { x = cx; y = cy; z = cz; }
+    __forceinline operator const cSPVector3&() const { return reinterpret_cast<const cSPVector3&>(x); }
+};
+static __forceinline cUnitCorner UnitCorner(const cSPVector3& v)
+{
+    // The inner parentheses matter: /fp:fast sums the squares in another order without them.
+    const float inv = (float)(1.0f / sqrtf((v.x * v.x + v.y * v.y + v.z * v.z)));
+    cSPVector3 r;
+    r.x = v.x;
+    r.x *= inv;
+    r.y = v.y;
+    r.y *= inv;
+    r.z = v.z;
+    r.z *= inv;
+    return cUnitCorner(r.x, r.y, r.z);
 }
 static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSPVector3* pos, const cSPTexCoord* tc, const float* alpha, const cRibbonPolyInfo* info)
 {
@@ -14497,8 +14508,9 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
         return;
     }
 
+    int face = 0;
     cRibbonPolyList* list = lists;
-    for (int face = 0; face < 6; ++face, ++list)
+    for (; face < 6; ++face, ++list)
     {
         cBrushVertex verts[16];
         int numVerts = 4;
@@ -14534,19 +14546,21 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
             flip[0] = sign;
             flip[1] = 1.0f;
             flip[2] = sign;
-            float s0 = flip[axes[0]];
-            float s1 = flip[axes[1]];
-            float s2 = flip[axes[2]];
+            const int a0 = axes[0];
+            const int a1 = axes[1];
+            const int a2 = axes[2];
+            const struct { float x, y, z; } scale = { flip[axes[0]], flip[axes[1]], flip[axes[2]] };
 
-            float p[3];
-            float& pU = p[axes[0]];
-            float& pV = p[axes[1]];
-            float& pW = p[axes[2]];
+            cSPVector3 p;
             for (int j = 0; j < numVerts; ++j)
             {
-                pU = verts[j].mPosition.x * s0;
-                pV = s1 * verts[j].mPosition.y;
-                pW = verts[j].mPosition.z * s2;
+                const float* from = &verts[j].mPosition.x;
+                float& pU = p[a0];
+                float& pV = p[a1];
+                float& pW = p[a2];
+                pU = scale.x * *from++;
+                pV = scale.y * *from++;
+                pW = scale.z * *from++;
                 cSPVector2_s00fa_b2b0& to = poly[j].mPos;
                 to.x = (p[0] / p[2] + 1.0f) * 0.5f;
                 to.y = (p[1] / p[2] + 1.0f) * 0.5f;

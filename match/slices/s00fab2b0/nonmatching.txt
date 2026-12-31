@@ -1,1 +1,0 @@
-00fab2b0  -  register: 166 instructions differ; the corner scaling and the clipped vertex loop use other registers
