@@ -1911,8 +1911,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
     }
     if (mSoundHandle) {
         const float speedStat = vehicle->mSpeedStat > kOneThird ? vehicle->mSpeedStat : kOneThird;
-        float volume = speed / vehicle->mLocomotive.GetStandardSpeed() * speedStat;
-        volume = SseClamp01(volume);
+        float volume = SseClamp01(speed / vehicle->mLocomotive.GetStandardSpeed() * speedStat);
         AudioSetListener3(mSoundHandle, position.x, position.y, position.z);
         RecordEvent4(mSoundHandle, gVehicleSpeedSoundParam, volume, 0);
         RecordEvent4(mSoundHandle, 0x70e47545, ((::cVehicle*)vehicle)->GetFraction(), 0);
