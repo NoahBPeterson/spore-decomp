@@ -3580,6 +3580,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         EA::ArgScript::Output(mpFormatParser, "Number of empires: %d\n", empireMap.size());
         EA::ArgScript::Output(mpFormatParser, "Number of uniques empire ids found: %d\n", starsPerEmpire.size());
         int minSize = 999999;
+        int maxSize = 0;
         unsigned int total = 0;
         eastl::rbtree_iterator_s0102_5840<uint32_t, uint32_t> rit;
         for (rit.mpNode = starsPerEmpire.begin_node(); rit.mpNode != starsPerEmpire.end_node(); ++rit) {
@@ -3590,6 +3591,8 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             if (size != 0 && size != 1) {
                 if (minSize > size)
                     minSize = size;
+                if (size > maxSize)
+                    maxSize = size;
             }
             total += size;
         }
@@ -3605,6 +3608,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             EA::ArgScript::Output(mpFormatParser, "%d empires with %d stars\n", hit.mpNode->second, hit.mpNode->first);
         for (hit.mpNode = histogram.begin_node(); hit.mpNode != histogram.end_node(); ++hit)
             EA::ArgScript::Output(mpFormatParser, "%d,%d\n", hit.mpNode->first, hit.mpNode->second);
+        (void)maxSize;
         (void)minSize;
         return;
     }
@@ -3910,59 +3914,59 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if ((opt = args->OptionArguments("setarchetype", 1)) != 0) {
         cPlanetView* planet = ActivePlanetView();
-        if (planet->GetTechLevel() != 5) {
+        if (planet->GetTechLevel() == 5) {
+            cEmpireView* empire = planet->GetEmpire();
+            int archetype;
+            if (_stricmp(opt[0], "warrior") == 0)
+                archetype = 0;
+            else if (_stricmp(opt[0], "trader") == 0)
+                archetype = 1;
+            else if (_stricmp(opt[0], "scientist") == 0)
+                archetype = 2;
+            else if (_stricmp(opt[0], "shaman") == 0)
+                archetype = 3;
+            else if (_stricmp(opt[0], "bard") == 0)
+                archetype = 4;
+            else if (_stricmp(opt[0], "zealot") == 0)
+                archetype = 5;
+            else if (_stricmp(opt[0], "diplomat") == 0)
+                archetype = 6;
+            else if (_stricmp(opt[0], "ecologist") == 0)
+                archetype = 7;
+            else if (_stricmp(opt[0], "grob") == 0 || _stricmp(opt[0], "grox") == 0)
+                archetype = 8;
+            else {
+                EA::ArgScript::Output(mpFormatParser, "Valid archetypes: warrior, trader, scientist, shaman, bard, zealot, diplomat, ecologist, grob,\n");
+                return;
+            }
+            empire->mArchetype = archetype;
+            EA::ArgScript::Output(mpFormatParser, "Succesfully changed archetype of %ls to %s\n", empire->GetName(), opt[0]);
+        } else {
             EA::ArgScript::Output(mpFormatParser, "This command is usable only when you are at empire planets\n");
-            return;
         }
-        cEmpireView* empire = planet->GetEmpire();
-        int archetype;
-        if (_stricmp(opt[0], "warrior") == 0)
-            archetype = 0;
-        else if (_stricmp(opt[0], "trader") == 0)
-            archetype = 1;
-        else if (_stricmp(opt[0], "scientist") == 0)
-            archetype = 2;
-        else if (_stricmp(opt[0], "shaman") == 0)
-            archetype = 3;
-        else if (_stricmp(opt[0], "bard") == 0)
-            archetype = 4;
-        else if (_stricmp(opt[0], "zealot") == 0)
-            archetype = 5;
-        else if (_stricmp(opt[0], "diplomat") == 0)
-            archetype = 6;
-        else if (_stricmp(opt[0], "ecologist") == 0)
-            archetype = 7;
-        else if (_stricmp(opt[0], "grob") == 0 || _stricmp(opt[0], "grox") == 0)
-            archetype = 8;
-        else {
-            EA::ArgScript::Output(mpFormatParser, "Valid archetypes: warrior, trader, scientist, shaman, bard, zealot, diplomat, ecologist, grob,\n");
-            return;
-        }
-        empire->mArchetype = archetype;
-        EA::ArgScript::Output(mpFormatParser, "Succesfully changed archetype of %ls to %s\n", empire->GetName(), opt[0]);
         return;
     }
 
     if ((opt = args->OptionArguments("setempiretrait", 1)) != 0) {
         cPlanetView* planet = ActivePlanetView();
-        if (planet->GetTechLevel() != 5) {
+        if (planet->GetTechLevel() == 5) {
+            cEmpireView* empire = planet->GetEmpire();
+            int trait;
+            if (_stricmp(opt[0], "Stingy") == 0)
+                trait = 1;
+            else if (_stricmp(opt[0], "Generous") == 0)
+                trait = 2;
+            else if (_stricmp(opt[0], "AccidentProne") == 0)
+                trait = 3;
+            else {
+                EA::ArgScript::Output(mpFormatParser, "Valid traits: Stingy, Generous, AccidentProne\n");
+                return;
+            }
+            empire->mTrait = trait;
+            EA::ArgScript::Output(mpFormatParser, "Succesfully changed trait of %ls to %s\n", empire->GetName(), opt[0]);
+        } else {
             EA::ArgScript::Output(mpFormatParser, "This command is usable only when you are at empire planets\n");
-            return;
         }
-        cEmpireView* empire = planet->GetEmpire();
-        int trait;
-        if (_stricmp(opt[0], "Stingy") == 0)
-            trait = 1;
-        else if (_stricmp(opt[0], "Generous") == 0)
-            trait = 2;
-        else if (_stricmp(opt[0], "AccidentProne") == 0)
-            trait = 3;
-        else {
-            EA::ArgScript::Output(mpFormatParser, "Valid traits: Stingy, Generous, AccidentProne\n");
-            return;
-        }
-        empire->mTrait = trait;
-        EA::ArgScript::Output(mpFormatParser, "Succesfully changed trait of %ls to %s\n", empire->GetName(), opt[0]);
         return;
     }
 
