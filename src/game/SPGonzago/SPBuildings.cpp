@@ -3310,8 +3310,11 @@ struct cSPTimer_s00bcece0 {
     void Restart() { ((SP::cSPTimer*)this)->Restart(); }                                        // 00bc3130
 };
 struct Tuning_s00bcece0 { float Func_102a4a0(); };                  // 0102a4a0
-struct Point3;
-struct cCommunity_s00bd_fd30 { void EmitBubbleAt(const Point3* p, float w, int id); };   // 0x00bdff50
+#define STANDIN_ONLY
+#define STANDIN_COMMUNITY_BUBBLE
+#include "SPGonzago/StandInCallees.h"
+#undef STANDIN_COMMUNITY_BUBBLE
+#undef STANDIN_ONLY
 struct Aggro_s00bcece0 {
     VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
     VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
