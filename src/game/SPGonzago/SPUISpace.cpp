@@ -151,7 +151,6 @@ struct S { int FUN_00b8f860(); };
 namespace SP { class cSpaceTradeRouteManager; }
 struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };
 class cStarManager_s00ba_8830 { public: int GetEmpireByID(unsigned int empireID); };
-namespace n00bb9950 { class cStarRecord { public: int HasMonolith(); }; }
 struct S_00bf01e0 { int Count() const; };
 struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };
 struct cEmpire_s00c3_0f90 { int* GetCityKey(); };
@@ -1227,7 +1226,7 @@ struct Engine {
     void* FUN_00e012b0(int id) { return ((::GlobalUI*)this)->FindWindowByID((void*)id); }                    // 0xe012b0 cSPUIGlobalUI::FindWindowByID
     void* FUN_00fe24c90(int item);                 // 0xe24c90 cSPUIPosse::FindItem
     void* FUN_00e259d0(void* arg) { return ((::cSPUIPosseItemSpace_s00e2_5710*)this)->ctor((int)arg); }                 // 0xe259d0 cSPUIPosseItemSpace ctor
-    char  FUN_00bb9fb0() { return (char)((::n00bb9950::cStarRecord*)this)->HasMonolith(); }                          // 0xbb9fb0
+    char  FUN_00bb9fb0() { return (char)((::SP::cStarRecord*)this)->HasMonolith(); }                          // 0xbb9fb0
     float FUN_00ffbfd0();                          // 0xffbfd0 Simulator::cSpatialObject::GetMaxZ
     void  FUN_00c389c0();                          // 0xc389c0
     char  FUN_00d09660() { return (char)((::CommunityEditor_s00d0_9660*)this)->IsActive(); }                          // 0xd09660
@@ -10486,7 +10485,7 @@ void cSPUISpace_s0106_ada0::ManageSeti(const ::SP::cCivData* star, float)
         if (star) {
             const float distance = FUN_010434e0((void*)&((const ::SP::cCivData*)::FUN_01021240())->GetCities(), (void*)&star->GetCities());
             if (((Engine*)::SP::GetUFOSimulator())->FUN_00ffbfd0() >= distance) {
-                const uint8_t found = (uint8_t)((::n00bb9950::cStarRecord*)star)->HasMonolith();
+                const uint8_t found = (uint8_t)((::SP::cStarRecord*)star)->HasMonolith();
                 if (!Seti::IsPlaying((uint32_t)mSetiHandle)) {
                     mSetiHandle = (void*)NewHandle();
                     RecordEvent2(found ? 0x40ffb540 : 0x61fcea3d, (uint32_t)mSetiHandle);

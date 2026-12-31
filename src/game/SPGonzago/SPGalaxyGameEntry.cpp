@@ -156,9 +156,7 @@ struct Swarm {                                     // global swarm container (0x
 struct Gm_s00b7daf0 { void FUN_00b7dec0(); };      // defined in SPGonzago/_at_00b70000.cpp
 namespace s00adf840 { struct Sim { void resetAll(); }; }                // defined in SPGonzago/_at_00ad0000.cpp
 struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int a, bool b, unsigned int c); };  // defined in SPGonzago/_at_00b80000.cpp
-namespace n00bb9950 { struct String16; struct cStarRecord { void* GetPlanetRecord(int index); String16* EnsureName(); }; }  // defined in SPGonzago/_at_00bb0000.cpp
 namespace n00bb6a30 { struct PlanetObj; struct StarSystem { void ActivatePlanet(PlanetObj* planet); void ActivateAllPlanets(); }; }  // SPGonzago/_at_00bb0000.cpp
-namespace n00bbaa80 { struct StarRecordState { void SetStarterWorldID(unsigned int id, bool flag); }; }  // SPGonzago/_at_00bb0000.cpp
 struct StateObj { void FUN_00b33d20(); };          // defined in SPGonzago/_at_00b335d0.cpp
 class ObjA { public: ObjA* FUN_00dda920(); };      // defined in SPGonzago/_at_00dd0000.cpp
 class C_00ddab00 { public: void FUN_00ddab00(); }; // defined in SPGonzago/MoreSmallFunctions.cpp
@@ -6482,7 +6480,7 @@ public:
   char padAD[0xb];
   u32 mB8;                     // 0xb8
   __forceinline cInfo* Resolve();            // 0xde4610
-  __forceinline cModelObj* Get(int i) { return (cModelObj*)((::n00bb9950::cStarRecord*)this)->GetPlanetRecord(i); }       // 0xbbaa60
+  __forceinline cModelObj* Get(int i) { return (cModelObj*)((::SP::cStarRecord*)this)->GetPlanetRecord(i); }       // 0xbbaa60
 };
 class cMgr8c {
 public:
@@ -20090,7 +20088,7 @@ bool cGalaxyGameEntryUIStateMachine_s00df_3be0::BeginNewGameFlow(uint32_t unused
                 IWindow_s00df_3be0* child = w->FindChild(0x2f5528d9);
                 if (child) {
                     uint32_t& panel = gpGGE_s00df_3be0->m24[child->GetIndex()];
-                    ((n00bbaa80::StarRecordState*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->SetStarterWorldID(panel, true);
+                    ((::SP::cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->SetStarterWorldID(panel, true);
                 }
             }
         }
@@ -21310,7 +21308,7 @@ bool cGameUIData::SetUIState(int newState)
     ((cSPUILayeredObject*)mpMgr)->SetWindow((EA::UTFWin::IWindow*)w5, 1);
     w5->SetThing(FindWindowByID(id, 1)->GetThing());
     if (mpInfo->Resolve()->mFlagAC) {
-      cVec3 v = *((cModelObj*)((::n00bb9950::cStarRecord*)((cGalaxyGameEntryImpl*)mpInfo)->GetStarRecord())->GetPlanetRecord(0))->GetPos();
+      cVec3 v = *((cModelObj*)((::SP::cStarRecord*)((cGalaxyGameEntryImpl*)mpInfo)->GetStarRecord())->GetPlanetRecord(0))->GetPos();
       cZero3 a = {0, 0, 0};
       cZero3 b = {0, 0, 0};
       if (((cAudioMgr*)::SP::PlanetImpostorManager())->Query(&v)) {
@@ -21400,7 +21398,7 @@ bool cGalaxyGameEntryImpl_s00df_6db0::DoMessage(u32 msg, cMessage* pMsg)
       cWin* p = (cWin*)w->GetProperty(0x2f5528d9);
       if (p) {
         int idx = p->GetIndex();
-        ((n00bbaa80::StarRecordState*)((cGalaxyGameEntryImpl*)g_16a1344->mpPending)->GetStarRecord())->SetStarterWorldID(
+        ((::SP::cStarRecord*)((cGalaxyGameEntryImpl*)g_16a1344->mpPending)->GetStarRecord())->SetStarterWorldID(
             (unsigned int)g_16a1344->mpArray24->GetEntry(idx), true);
       }
     }
@@ -21691,7 +21689,7 @@ int cGalaxyGameEntryScreen_s00df_8730::LoadGameRange(cGameInfo_s00df_8730* first
         game.mStarLocation = position;
         position += 500.0f;
         position *= 0.001f;
-        game.mStarName = *(const GameString_00df7ce0*)((n00bb9950::cStarRecord*)star)->EnsureName();
+        game.mStarName = *(const GameString_00df7ce0*)&((SP::cStarRecord*)star)->GetName();
         game.mStarID = ((GetStarID_00df7ce0)&ba5650::FUN_00ba6230)(::SP::StarManager(), star);
         EA::AutoRefCount<SP::cPropertyList> list;
         if (((SP::cIPropertyManager*)::SP::PropertyManager())->GetPropertyList(((SP::cStarRecord*)star)->GetStarterWorldID(), 0xe38475d9, &list.AsOutParam())) {

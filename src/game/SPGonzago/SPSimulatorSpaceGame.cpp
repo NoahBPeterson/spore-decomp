@@ -290,7 +290,6 @@ struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int); };
 namespace SP { class cSpaceTradeRouteManager; }
 struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };
 namespace n00bb59b0 { struct cPlanetRecord_s00bb59b0; struct cPlanet; struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0*, cPlanet**); }; }
-namespace n00bb9950 { struct cStarRecord { void* GetPlanetRecord(int); }; }
 namespace ns00be2070 { struct BoolArgX { uint8_t b; }; struct C2X { void FUN_00be2070(void*, BoolArgX); }; }
 struct Opaque_s00bd_dd10 { void* F_bddd10(); };
 struct CSlot38_s00bf_c470 { void DoC470(bool); };
@@ -438,7 +437,7 @@ public:
     // flag helpers
     void SetFlags(uint32_t mask, bool on);                     // 0xbb9b00
     void SetNoMonolith();                                      // 0xbb9b30  (clear 0x4000, set 0x2000)
-    bool HasRare();                                            // 0xbb9c90
+    bool HasPlanets();                                         // 0xbb9c90
     void SetBlownUp(bool on);                                  // 0xbb9c40  (bit 0x40)
     bool UpdateSETI();                                         // 0xbb9eb0
     bool HasMonolith();                                        // 0xbb9fb0
@@ -447,7 +446,7 @@ public:
     void CachePlanetRecords();                                 // 0xbba640
     bool HasActivePlanets(bool checkMission);                  // 0xbba870
     bool HasUndiscoveredPlanets();                             // 0xbba8c0
-    bool HasVisitableObject();                                 // 0xbba900
+    bool HasRare();                                            // 0xbba900
     int  GetStarSystemPurchaseValue();                         // 0xbba990
     void* GetPlanetRecord(int index);                          // 0xbbaa60
     bool IsOwned();                                            // 0xbb9b70 (calls flag query)
@@ -3404,7 +3403,7 @@ void BlowUpPlanet()
     ((cPlanetModel_s00b8_d190*)record)->FUN_00b8d950(true);
     SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)record, 0);
     ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AutoTest(0x5c54d48f, 1);
-    if (star == (void*)((::SP::cSPEditorVerbIcon*)SP::StarManager())->GetIconData() && record == ((n00bb9950::cStarRecord*)star)->GetPlanetRecord(0))
+    if (star == (void*)((::SP::cSPEditorVerbIcon*)SP::StarManager())->GetIconData() && record == ((SP::cStarRecord*)star)->GetPlanetRecord(0))
         ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AutoTest(0xc280a311, 1);
     PlanetList_1004e50* solar = (PlanetList_1004e50*)((::S_00c8b770*)SP::GetActiveStarID())->Get();
     if (solar != 0) {

@@ -15,6 +15,7 @@
 #include "SP/eTechLevel.h"
 #include "cSPVector3.h"
 #include "eastl/allocator.h"
+#include "eastl/cleared_string.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "tm.h"
@@ -23,14 +24,14 @@ namespace SP { class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; cla
 
 namespace SP {
 
-// dev size 0xa4 -> retail size 0xac (re-laid from the PDB, unverified in retail)
+// dev size 0xa4 -> retail size 0xb0 (override: member order and offsets; see overrides/SP/cStarRecord.json)
 #pragma pack(push, 4)
 class cStarRecord : public SP::cISerializableObject /* +0x0 */, public EA::RefCountVTemplate<int> /* +0x4 */ {
  public:
   // vtable 0x014664c8 ({for `SP::cISerializableObject'} (0 of 8 slots agree, named in symbols/vtable_names.txt)): 8 retail slots, 8 dev slots
   virtual int AddRef();                                                  // slot 0, 0x00c6a960
   virtual int Release();                                                 // slot 1, 0x007b86e0
-  virtual ~cStarRecord();                                                // slot 2, 0x00bba280, dtor body dev only
+  virtual ~cStarRecord();                                                // slot 2, 0x00bba280, dtor body 0x00bba220
   virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, 0x00bb9c70
   virtual bool Write(SP::cIObjectDatabaseOStream &) const;               // slot 4, 0x00bb9a70
   virtual bool Read(SP::cIObjectDatabaseIStream &);                      // slot 5, 0x00bba570
@@ -48,53 +49,58 @@ class cStarRecord : public SP::cISerializableObject /* +0x0 */, public EA::RefCo
   void SetKey(unsigned int);                                             // dev only
   unsigned int GetKey() const;                                           // dev only
   void EmpireID(unsigned int);                                           // dev only
-  bool HasBlownUpPlanets() const;                                        // dev only
+  bool HasBlownUpPlanets() const { return (flags >> 6) & 1; }            // 0x00bb9c60, inlined in retail
   void SetVisited(bool);                                                 // dev only
-  bool Visited() const;                                                  // dev only
+  bool Visited() const { return (flags >> 4) & 1; }                      // 0x00bb9bd0, inlined in retail
   void SetKnown(bool);                                                   // dev only
   void SetEvolutionSimDisabled(bool);                                    // dev only
   EA::ResourceMan::Key const & GetCitizenSpeciesKey() const;             // dev only
   void SetCitizenSpeciesKey(EA::ResourceMan::Key const &);               // dev only
-  bool HasPlanets() const;                                               // dev only
+  bool HasPlanets() const;                                               // 0x00bb9c90
   unsigned int GetStarterWorldID() const;                                // dev only
-  eastl::basic_string<wchar_t, eastl::allocator> const & GetName() const; // dev only
-  void UpdateSETI();                                                     // dev only
-  cStarRecord();                                                         // dev only
-  SP::cSpeciesProfile const * GetCitizenSpecies() const;                 // dev only
-  void SetName(eastl::basic_string<wchar_t, eastl::allocator> const &);  // dev only
+  eastl::basic_string<wchar_t, eastl::allocator> const & GetName() const; // 0x00bb9de0
+  bool UpdateSETI();                                                     // 0x00bb9eb0
+  cStarRecord();                                                         // 0x00bba130
+  SP::cSpeciesProfile const * GetCitizenSpecies() const;                 // 0x00bba500
+  void SetName(eastl::basic_string<wchar_t, eastl::allocator> const &);  // 0x00bba4b0
   void Rename(eastl::basic_string<wchar_t, eastl::allocator> const &);   // dev only
-  void CachePlanetRecords() const;                                       // dev only, private
-  eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>, eastl::sp_vector_allocator> const & GetPlanetRecords() const; // dev only
-  bool HasRare() const;                                                  // dev only
-  int GetStarSystemPurchaseValue();                                      // dev only
-  SP::cPlanetRecord * GetPlanetRecord(int) const;                        // dev only
-  bool CheckHomeWorldTerrainConsistency(bool);                           // dev only
-  void SetStarterWorldID(unsigned int, bool);                            // dev only
+  void CachePlanetRecords() const;                                       // 0x00bba640, private
+  eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>, eastl::sp_vector_allocator> const & GetPlanetRecords() const; // 0x00bba790
+  bool HasRare() const;                                                  // 0x00bba900
+  int GetStarSystemPurchaseValue();                                      // 0x00bba990
+  SP::cPlanetRecord * GetPlanetRecord(int) const;                        // 0x00bbaa60
+  bool CheckHomeWorldTerrainConsistency(bool);                           // 0x00bbaa80
+  void SetStarterWorldID(unsigned int, bool);                            // 0x00bbac80
   bool Known() const;                                                    // dev only
-  bool EvolutionSimDisabled() const;                                     // dev only
+  bool EvolutionSimDisabled() const { return (flags >> 3) & 1; }         // 0x00bb9c30, inlined in retail
   void SetHasBlownUpPlanets(bool);                                       // dev only
+  bool HasMonolith();                                                    // 0x00bb9fb0, retail only
+  void SetNoMonolith();                                                  // 0x00bb9b30, retail only
+  bool HasActivePlanets(bool) const;                                     // 0x00bba870, retail only
+  bool HasUndiscoveredPlanets() const;                                   // 0x00bba8c0, retail only
 
  public:  // data (retail offsets)
-  cSPVector3 position;                                         // 0x00c relaid
-  SP::eStarType type;                                          // 0x018 relaid
-  SP::eTechLevel techLevel;                                    // 0x01c relaid
-  unsigned int flags;                                          // 0x020 relaid
-  unsigned int lastObservedTime;                               // 0x024 relaid
-  unsigned int savedGameVersionMajor;                          // 0x028 relaid
-  unsigned int savedGameVersionMinor;                          // 0x02c relaid
-  tm savedGameTimeStamp;                                       // 0x030 relaid
-  unsigned int empireID;                                       // 0x054 relaid
-  unsigned int mStarterWorldID;                                // 0x058 relaid
-  eastl::basic_string<wchar_t,eastl::allocator> name;          // 0x05c relaid
-  unsigned int mKey;                                           // 0x06c relaid
-  EA::ResourceMan::Key citizenSpeciesKey;                      // 0x070 relaid
-  SP::cSpeciesProfile* citizenSpecies;                         // 0x07c relaid
-  eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>,eastl::sp_vector_allocator> cachedPlanetRecords; // 0x080 relaid
-  eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>,eastl::sp_vector_allocator> limitedPlanetRecords; // 0x094 (dev 0x090) relaid
-  unsigned char planetCount;                                   // 0x0a8 (dev 0x0a0) relaid
+  unsigned int lastObservedTime;                               // 0x00c override
+  unsigned int savedGameVersionMajor;                          // 0x010 override
+  unsigned int savedGameVersionMinor;                          // 0x014 override
+  tm savedGameTimeStamp;                                       // 0x018 override
+  cSPVector3 position;                                         // 0x03c override
+  SP::eStarType type;                                          // 0x048 override
+  SP::eTechLevel techLevel;                                    // 0x04c override
+  bool mbCitizenSpeciesMissing;                                // 0x050 override, retail only: Read sets it when no species has citizenSpeciesKey
+  unsigned int empireID;                                       // 0x054 override
+  unsigned int mStarterWorldID;                                // 0x058 override
+  unsigned int flags;                                          // 0x05c override
+  eastl::cleared_string16 name;                                // 0x060 override
+  unsigned int mKey;                                           // 0x070 override
+  EA::ResourceMan::Key citizenSpeciesKey;                      // 0x074 override
+  mutable SP::cSpeciesProfile const * citizenSpecies;           // 0x080 override
+  mutable eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>,eastl::sp_vector_allocator> cachedPlanetRecords; // 0x084 override
+  mutable eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>,eastl::sp_vector_allocator> limitedPlanetRecords; // 0x098 override
+  unsigned char planetCount;                                   // 0x0ac override
 };
 #pragma pack(pop)
-// sizeof(cStarRecord) expected 0xac (unverified)
+// sizeof(cStarRecord) expected 0xb0
 
 }  // namespace SP
 

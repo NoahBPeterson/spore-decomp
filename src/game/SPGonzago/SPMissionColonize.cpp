@@ -178,7 +178,7 @@ SP::cPlanetRecord* cMissionColonize::PickPlanet(PlanetSearch::Preferences* prefe
             const float y = position.y - p.y;
             const float z = position.z - p.z;
             const float distance = z * z + y * y + x * x;
-            if (!(char)((n00bb9950::cStarRecord*)star)->HasRare())
+            if (!((SP::cStarRecord*)star)->HasPlanets())
                 ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)star, (int)preferences);
             const Planets& planets = GetPlanets(star);
             const int planetCount = planets.size();

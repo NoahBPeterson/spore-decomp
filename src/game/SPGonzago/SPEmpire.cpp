@@ -260,7 +260,6 @@ struct BgSimMgr { void RemovePlayerColony(void*); };
 struct StarVec { void FUN_00babb70(void*, unsigned int, const void*); };
 struct V3_;
 struct MC_s00bb_9b90 { void f_00bb9b90(const V3_&); };
-namespace n00bb9950 { struct cStarRecord { void* GetCitizenSpecies(); }; }
 namespace migrated_baf630 { struct C_00baf630 { void FUN_00baf630(int, void*); }; }
 namespace n00bb4100 { namespace SP {
 struct cSPGameDataUFO_s00bb4100;
@@ -1108,7 +1107,7 @@ extern "C" __declspec(noinline) void* __fastcall cEmpireFUN_00c30c80(cEmpire* se
     if (id != -1) {
         int v = ((int(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), (uint)id);
         if (v != 0)
-            return ((cRewardTierOwner*)((n00bb9950::cStarRecord*)v)->GetCitizenSpecies());
+            return ((cRewardTierOwner*)((SP::cStarRecord*)v)->GetCitizenSpecies());
     }
     return 0;
 }
@@ -2272,7 +2271,7 @@ static __forceinline StarRecord_00c32cd0* FindStar(u32 starID)
 static __forceinline const SpeciesColor_00c32cd0* HomeSpecies(SP::cEmpire_s00c3_2980* empire)
 {
     StarRecord_00c32cd0* star = FindStar(empire->mHomeStar);
-    return star ? (const SpeciesColor_00c32cd0*)((n00bb9950::cStarRecord*)star)->GetCitizenSpecies() : 0;
+    return star ? (const SpeciesColor_00c32cd0*)((SP::cStarRecord*)star)->GetCitizenSpecies() : 0;
 }
 static __forceinline bool SameColor(const EmpireColor& a, const ColorValues_s00c3_2980& b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
 static __forceinline bool IsEmpireColor(u32 colorID) { return colorID >= kFirstEmpireColorID && colorID <= kLastEmpireColorID; }
@@ -2441,7 +2440,7 @@ void SP::cEmpire_s00c3_2980::RefreshName_33580()
     if ((int)mHomeStar == -1) return;
     MC* b2 = (MC*)((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
     if (!b2) return;
-    MC* spec = (MC*)((n00bb9950::cStarRecord*)b2)->GetCitizenSpecies();
+    MC* spec = (MC*)((SP::cStarRecord*)b2)->GetCitizenSpecies();
     if (!spec) return;
     cSPColorRGB_s00c3_2980 col = GetColor();
     (void)col;

@@ -515,11 +515,7 @@ class CivCounterMap { public: unsigned int& GetCounter(cCivilization* const& pKe
 struct TerraformingManager { int unlocked_count(int param); };                      // 0x00bbe470
 struct Key;
 struct cSPColorRGB_s00c3_2980;
-namespace n00bb9950 {
-struct String16;
-class cStarRecord { char mData[0xb0]; public: cStarRecord(); String16* EnsureName(); void SetFlags(unsigned int mask, bool on); bool HasVisitableObject(); };
-}
-namespace n00bbaa80 { struct StarRecordState { void SetStarterWorldID(unsigned int id, bool update); }; }
+namespace n00bb9950 { class cStarRecord { public: void SetFlags(unsigned int mask, bool on); }; }   // 0x00bb9b00
 namespace SP {
 struct Vec3;
 class cNearNoun { public: const Vec3* GetPosition(); void SetEnabled(); };          // 0x00c6acc0, 0x00c6ad30
@@ -1555,7 +1551,6 @@ static inline int RecKey(int* rec) { return *(int*)((char*)rec + 0x28); }
 extern const char gSimulatorName[];                                      // 0x013f09b4  "Simulator"
 extern const char gAllocatorFile[];                                      // 0x013ebb38  EASTL/allocator.h
 typedef unsigned short wchar_t16;
-extern const wchar_t16 gEmptyString16[];                                // 0x01667bac
 uint8_t gbTypeCheckEnabled = 0;                                       // 0x015d8b58
 extern const wchar_t16 gDbReadInitiated[];                               // 0x0145fc38  L"dbreadinitiated"
 extern const wchar_t16 gDbReadCompleted[];                               // 0x0145fc18  L"dbreadcompleted"
@@ -5904,7 +5899,7 @@ bool FUN_00ba6bb0(float* pos, GameObj* obj, unsigned* crit, float* out)
                     return t1061;
                 }
             }
-            if (!(((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)((char*)crit + 8)))) >> 1))) & (unsigned char)1)) != (unsigned char)0 && (t1029 = (int)obj, t1030 = (int)((n00bb9950::cStarRecord*)t1029)->HasVisitableObject(), (unsigned char)t1030 == (unsigned char)0))) {
+            if (!(((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)((char*)crit + 8)))) >> 1))) & (unsigned char)1)) != (unsigned char)0 && (t1029 = (int)obj, t1030 = (int)((SP::cStarRecord*)t1029)->HasRare(), (unsigned char)t1030 == (unsigned char)0))) {
                 if (!(((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)((char*)crit + 8)))) >> 2))) & (unsigned char)1)) != (unsigned char)0 && (t1035 = (int)obj, t1036 = (int)((cStarRecord_s00bb_9af0*)t1035)->TestFlag(131072), (unsigned char)t1036 == (unsigned char)0))) {
                     t1039 = *(float*)((char*)crit + 12);
                     if (t1039 >= (float)0) {
@@ -8911,7 +8906,7 @@ public:
     int GetType() { return ((C_00801920*)this)->Get(); }
     void SetCitizenSpeciesKey(const ResourceKey_bae6f0& key) { ((MC_s00bb_9b90*)this)->f_00bb9b90((const V3_&)key); }
     void ResetFlags() { ((PAggC_s00a1_6a30*)this)->SetMessageServer(0); }
-    void SetStarterWorldID(unsigned int id, bool update) { ((n00bbaa80::StarRecordState*)this)->SetStarterWorldID(id, update); }
+    void SetStarterWorldID(unsigned int id, bool update) { ((SP::cStarRecord*)this)->SetStarterWorldID(id, update); }
     void SetEmpireID(int id) { ((PAggC_s00a1_6a90*)this)->SetMethod(id); }
     void SetFlag8(bool on) { ((PlanetNameHolder_s00bb_9c10*)this)->FUN_00bb9c10(on); }
     void SetPosition(const cSPVector3& position);     // 0x00bb9ab0
@@ -8953,7 +8948,7 @@ struct StarTool_e6f0 {
 // @ 0x00bae6f0
 void StarTool_e6f0::Build()
 {
-    mStar = (StarRecord_bae6f0*)new("Simulator/cStarRecord", 0, 0, 0, 0) n00bb9950::cStarRecord();
+    mStar = (StarRecord_bae6f0*)new("Simulator/cStarRecord", 0, 0, 0, 0) SP::cStarRecord();
     mStar->SetType(SP::kTypeBlueGiant);
     mStar->SetCitizenSpeciesKey(ResourceKey_bae6f0());
     mStar->mName = WideText(SP::cString(0x2db6dad3, 0x3f5a0b0, 0).c_str());

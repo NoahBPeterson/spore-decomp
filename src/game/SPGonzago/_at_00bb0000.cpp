@@ -6300,41 +6300,11 @@ void cStarManager_s00bb80f0::GeneratePass4()
 
 // ---- migrated from slice s00bb9950 ----------------------------------------
 namespace n00bb9950 {
-extern "C" char g_13eb938[];
-extern "C" char g_13ec458[];
-extern "C" char g_14664b8[];
-extern "C" char g_14664c8[];
-extern "C" char g_1667bae[];
-extern "C" { float g_1689ec8, g_1689ecc, g_1689ed0; }
-extern SP::cDataSerializerGeneric gStarRecordSerializerList[];
-extern const wchar_t* gDefaultStarName;
 namespace EA { namespace IO {
 class IStream;
 bool ReadUint8(IStream* stream, uint8_t* data, uint32_t count);
 bool WriteUint8(IStream* stream, const uint8_t* data, uint32_t count);
 } }
-struct Vec {
-    void* mpBegin; void* mpEnd; void* mpCapacity;
-    uint32_t mAllocator0; uint32_t mAllocator1;
-    void push_back(void* p);
-    void Dtor();
-    __forceinline void Erase(void* first, void* last);
-    void Reserve(int n);
-    void PushBackGrow(void* pPos, void* pValue);
-};
-struct RefObj {
-    virtual int AddRef();
-    virtual int Release();
-    virtual void* QueryRaw();
-    virtual void* AsInterface(uint32_t iid);
-};
-struct String16 {
-    uint32_t mpBegin; uint32_t mpEnd; uint32_t mpCapacity; uint32_t mAllocator;
-    void assign(uint32_t first, uint32_t last);
-    bool empty() const { return mpBegin == mpEnd; }
-};
-struct SolarSystem { __forceinline void InitBinarySystem(const String16* name); };
-struct PlanetModel { int FUN_00b8d9b0() { return ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8d9b0(); } bool FUN_00b8d9f0() { return ((::cPlanetModel_s00b8_d190*)this)->IsColonizable(); } };
 struct Key { uint32_t instanceID, typeID, groupID; };
 struct PlanetObjectData {
     uint32_t mObjectType;
@@ -6346,73 +6316,8 @@ struct PlanetObjectData {
     Key mKey;
     uint8_t mFlags;
 };
-__forceinline void* SP_PropertyManager() { return ::SP::PropertyManager(); }
-void* GetManager();
-void* SP_NounManager();
-void* SP_StarManager();
-__forceinline void* SP_TerraformingManager() { return ::SP::TerraformingManager(); }
-void* FUN_00b3d450();
-void* SP_GetMissionManager();
-__forceinline void* FUN_01021240();
-__forceinline void* FUN_01021230();
-__forceinline void* FUN_01021090();
-__forceinline void SP_GenerateNewStarName(void* starRecord);
-void SP_GetUiName(void* species, void* wstrOut);
-uint32_t FNV1_String16(const wchar_t* s, uint32_t basis, int one);
-void* SP_StarManager_GetStar(int key);
-class cStarRecord;
 class cPlanetRecord_s00bb9950;
-class cStarManager;
-class cStarRecord {
-public:
-    int AddRef();
-    int Release();
-    bool Write(void* outStream);
-    bool Read(void* inStream);
-    void* AsInterface(uint32_t iid);
-    cStarRecord();
-    void Dtor();
-    String16* EnsureName();
-    void SetFlags(uint32_t mask, bool on);
-    void SetNoMonolith();
-    int HasRare();
-    void SetBlownUp(bool on);
-    bool UpdateSETI();
-    int HasMonolith();
-    __forceinline void* GetSolarSystem();
-    void SetName(const String16* s);
-    void* GetCitizenSpecies();
-    void OnBan();
-    __forceinline void CachePlanetRecords();
-    Vec* GetPlanetRecords();
-    bool HasActivePlanets(bool checkMission);
-    bool HasUndiscoveredPlanets();
-    bool HasVisitableObject();
-    int GetStarSystemPurchaseValue();
-    void* GetPlanetRecord(int index);
-    bool IsOwned();
-    uint32_t pad_000; uint32_t pad_004; uint32_t pad_008;
-    uint32_t mLastObservedTime;
-    uint32_t mSavedGameVersionMajor;
-    uint32_t mSavedGameVersionMinor;
-    uint32_t mSavedGameTimeStamp[9];
-    float mPosition[3];
-    int32_t mType;
-    int32_t mTechLevel;
-    uint8_t field_50;
-    uint8_t pad_51[3];
-    uint32_t mEmpireID;
-    uint32_t mStarterWorldID;
-    uint32_t mFlags;
-    String16 mName;
-    uint32_t mKey;
-    Key mCitizenSpeciesKey;
-    cStarRecord* mpSpeciesProfile_80;
-    Vec mPlanets;
-    Vec field_98;
-    uint8_t mPlanetCount;
-    uint8_t pad_ad[3];
-};
+class cStarRecord { public: void SetFlags(uint32_t mask, bool on); };   // 0x00bb9b00, SmallFunctions.cpp
 class cPlanetRecord_s00bb9950 {
 public:
     bool HasPlanetObjectFlag_10();
@@ -6424,7 +6329,9 @@ public:
     int32_t mType;
     uint32_t mFlags;
     uint32_t pad_030[0x134 / 4 - 0x30 / 4];
-    Vec mPlanetObjects;
+    PlanetObjectData* mpObjectsBegin;
+    PlanetObjectData* mpObjectsEnd;
+    uint32_t mObjectsCapacityAndAllocator[3];
     uint32_t pad_148[0x184 / 4 - 0x148 / 4];
     uint32_t mKey;
     Key field_188;
@@ -6465,44 +6372,6 @@ public:
     uint32_t pad_1a0[(0x1dc - 0x1a0) / 4];
     void* mpCached_1dc;
 };
-class cSPSimulatorSpaceGame_s00bb9950 {
-public:
-    uint32_t pad_000[0x4c / 4];
-    int32_t mCurrentShoppingModelType;
-    uint32_t pad_050[8];
-    Key mCitizenSpeciesKey;
-    uint8_t mIsCapturingImpostor;
-    uint8_t mImpostorCaptured;
-    uint16_t field_7e;
-    void* mpSpeciesProfile_80;
-    uint32_t pad_084[2];
-    void* mpHighLODPlanetSim;
-    uint32_t pad_090[2];
-    void* mpSpaceMusicEffect;
-};
-struct IPropertyManager {
-    virtual void pad00(); virtual void pad04(); virtual void pad08();
-    virtual void pad0c(); virtual void pad10(); virtual void pad14();
-    virtual void pad18(); virtual void pad1c(); virtual void pad20();
-    virtual void pad24(); virtual void pad28();
-    virtual bool GetProperty(uint32_t key, uint32_t hash, void* outPtr);
-};
-struct IProperty {
-    virtual void pad00(); virtual void pad04(); virtual void pad08();
-    virtual void pad0c(); virtual void pad10(); virtual void pad14();
-    virtual void pad18(); virtual void pad1c(); virtual void pad20();
-    virtual bool GetValue(uint32_t hash, void* outPtr);
-};
-struct IResourceManager {
-    virtual void pad00(); virtual void pad04(); virtual void pad08();
-    virtual void Create(const uint32_t* key, void** out, uint32_t a, uint32_t b, uint32_t c, uint32_t d);
-};
-struct ISpeciesManager { void* GetProfile(const Key* key); };
-struct IStarMgr { void* GetBelongingStar(int key); };
-static inline PlanetObjectData* objectAt(uint8_t* base, int i)
-{
-    return (PlanetObjectData*)(base + i * sizeof(PlanetObjectData));
-}
 
 // @ 0x00bb9950
 void* cStarManager::GetCachedInventoryItem()
@@ -6553,21 +6422,7 @@ void* cStarManager::PickBannerForStar(cStarRecordRef* ref)
     return (void*)0;
 }
 
-// @ 0x00bb9a70
-bool cStarRecord::Write(void* outStream)
-{
-    mpSpeciesProfile_80 = 0;
-    SP::cVarListSerializer ser(this, gStarRecordSerializerList, 0x1a80d26);
-    return ser.Serialize(*(SP::cIObjectDatabaseOStream*)outStream);
-}
-
 // 0x00bb9b00 cStarRecord::SetFlags is in SmallFunctions.cpp: retail's 0x00bb6040 does not see its body
-
-// @ 0x00bb9b30
-void cStarRecord::SetNoMonolith()
-{
-    mFlags = (mFlags & 0xffffbfff) | 0x2000;
-}
 
 // @ 0x00bb9b50
 void cPlanetRecord_s00bb9950::SetFlagA()
@@ -6576,36 +6431,12 @@ void cPlanetRecord_s00bb9950::SetFlagA()
 }
 
 int FUN_00b8dab0();
-__forceinline bool FUN_00c8b520(int32_t starType);
-bool FUN_00b8d970(void* planetRecord);
-bool FUN_00b8d9b0(void* planetRecord);
-bool FUN_00b8d9f0(void* planetRecord);
 
 // @ 0x00bb9b70
 bool StarRecord_IsOwnedByPlayer()
 {
     bool owned = FUN_00b8dab0() == 5;
     return owned;
-}
-
-// @ 0x00bb9c40
-void cStarRecord::SetBlownUp(bool on)
-{
-    mFlags = (mFlags & 0xffffffbf) | ((on ? 0x40u : 0u));
-}
-
-// @ 0x00bb9c90
-int cStarRecord::HasRare()
-{
-    if (mPlanetCount <= 0) {
-        if (FUN_00c8b520(mType)) {
-            uint32_t flags = mFlags >> 6;
-            _ReadWriteBarrier();
-            if ((flags & 1) == 0)
-                return 0;
-        }
-    }
-    return 1;
 }
 
 // @ 0x00bb9cd0
@@ -6630,108 +6461,16 @@ bool AttrWrite_00bb9d00(void* pStream, uint8_t* pData)
 // @ 0x00bb9d40
 bool cPlanetRecord_s00bb9950::HasPlanetObjectFlag_10()
 {
-    int count = (int)((char*)mPlanetObjects.mpEnd - (char*)mPlanetObjects.mpBegin)
-              / (int)sizeof(PlanetObjectData);
+    const int count = mpObjectsEnd - mpObjectsBegin;
     int i = 0;
     if (i < count) {
         _ReadWriteBarrier();
         do {
-            if (((PlanetObjectData*)mPlanetObjects.mpBegin)[i].mFlags & 0x10)
+            if (mpObjectsBegin[i].mFlags & 0x10)
                 return true;
         } while (++i < count);
     }
     return false;
-}
-
-// @ 0x00bb9de0
-String16* cStarRecord::EnsureName()
-{
-    if (mName.empty())
-        SP_GenerateNewStarName(this);
-    return &mName;
-}
-
-struct TsPropValue {
-    uint8_t pad00[0x12];
-    uint16_t mType;
-    uint32_t* GetUInt();
-};
-struct TsProp {
-    virtual void pad00();
-    virtual void Release();
-    virtual void pad08(); virtual void pad0c(); virtual void pad10(); virtual void pad14();
-    virtual void pad18(); virtual void pad1c(); virtual void pad20();
-    virtual bool GetValue(uint32_t hash, TsPropValue** outPtr);
-};
-struct TsPropRef {
-    TsProp* mpObject;
-    TsPropRef() : mpObject(0) {}
-    ~TsPropRef() { if (mpObject) mpObject->Release(); }
-    TsProp** AsOutput()
-    {
-        if (mpObject) { TsProp* const old = mpObject; mpObject = 0; old->Release(); }
-        return &mpObject;
-    }
-    void Reset() { AsOutput(); }
-};
-inline bool GetScriptProperty(const TsPropRef& list, uint32_t hash, uint32_t& value)
-{
-    TsPropValue* prop;
-    if (list.mpObject && list.mpObject->GetValue(hash, &prop) && prop->mType == 0xa) {
-        value = *prop->GetUInt();
-        return true;
-    }
-    return false;
-}
-
-extern "C" uint32_t k_seti_01689fe0;   // 0x01689fe0, resource key of the planet property list
-// One roll against the chance the property list gives.
-__forceinline bool RollChance(const TsPropRef& list, uint32_t hash)
-{
-    float chance = 0.0f;
-    ::SP::GetFloatProperty((const ::SP::cPropertyList*)list.mpObject, hash, chance);
-    return ::SP::sMathRandom.RandomDoubleUniform() < chance;
-}
-
-// @ 0x00bb9eb0
-bool cStarRecord::UpdateSETI()
-{
-    if (!(mFlags & 0x6000)) {
-        bool ok = true;
-        if (!(mFlags & 0x30) && ::c8b520(mType) && mEmpireID != (uint32_t)(uintptr_t)FUN_01021090()) {
-            TsPropRef list;
-            ((IPropertyManager*)SP_PropertyManager())->GetProperty(k_seti_01689fe0, 0x30608f0b, (void**)list.AsOutput());
-            if (list.mpObject) {
-                if (mTechLevel == 5) {
-                    if (RollChance(list, 0x5b07986)) {
-                        mFlags |= 0x4000;
-                        ok = false;
-                    }
-                } else {
-                    if (RollChance(list, 0x5b07984)) {
-                        mFlags |= 0x4000;
-                        ok = false;
-                    }
-                }
-            }
-        }
-        if (ok)
-            mFlags |= 0x2000;
-    }
-    return (mFlags >> 13) & 1;
-}
-
-// @ 0x00bb9fb0
-int cStarRecord::HasMonolith()
-{
-    bool t = (mTechLevel == 5);
-    bool off = ((mFlags >> 4) & 1) != 0;
-    if (!off) {
-        int r = UpdateSETI() ? (int)t : !t;
-        if (r)
-            return 1;
-    }
-    return 0;
 }
 
 // @ 0x00bba100
@@ -6743,449 +6482,37 @@ int cPlanetRecord_s00bb9950::NeedsBioProtect()
     return !a;
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-extern "C" unsigned char g_013ec458[];
-extern "C" unsigned char g_014664b8[];
-extern "C" unsigned char g_014664c8[];
-extern "C" unsigned char g_01667bac[];
-extern "C" unsigned char g_01667bae[];
-extern "C" unsigned char g_01689ec8[];
-extern "C" unsigned char g_01689ecc[];
-extern "C" unsigned char g_01689ed0[];
-// @ 0x00bba130
-cStarRecord::cStarRecord()
-{
-    int t1001 = (int)this;
-    *(int*)((char*)t1001 + 4) = (int)g_013ec458;
-    _ReadWriteBarrier();
-    int t1002 = 0;
-    *(int*)((char*)t1001 + 8) = t1002;
-    *(int*)t1001 = (int)g_014664c8;
-    *(int*)((char*)t1001 + 4) = (int)g_014664b8;
-    _ReadWriteBarrier();
-    *(int*)((char*)t1001 + 12) = t1002;
-    *(float*)((char*)t1001 + 60) = (float)(float)(*(float*)g_01689ec8);
-    *(float*)((char*)t1001 + 64) = (float)(float)(*(float*)g_01689ecc);
-    *(float*)((char*)t1001 + 68) = (float)(float)(*(float*)g_01689ed0);
-    *(int*)((char*)t1001 + 72) = t1002;
-    *(int*)((char*)t1001 + 76) = t1002;
-    *(unsigned char*)((char*)t1001 + 80) = (unsigned char)((unsigned char)t1002);
-    *(int*)((char*)t1001 + 84) = (int)((-1));
-    *(int*)((char*)t1001 + 88) = t1002;
-    *(int*)((char*)t1001 + 92) = t1002;
-    *(int*)((char*)t1001 + 104) = (int)g_01667bae;
-    _ReadWriteBarrier();
-    *(int*)((char*)t1001 + 96) = (int)g_01667bac;
-    *(int*)((char*)t1001 + 100) = (int)g_01667bac;
-    *(int*)((char*)t1001 + 116) = t1002;
-    *(int*)((char*)t1001 + 120) = t1002;
-    *(int*)((char*)t1001 + 124) = t1002;
-    *(int*)((char*)t1001 + 128) = t1002;
-    *(int*)((char*)t1001 + 132) = t1002;
-    *(int*)((char*)t1001 + 136) = t1002;
-    *(int*)((char*)t1001 + 140) = t1002;
-    *(int*)((char*)t1001 + 152) = t1002;
-    *(int*)((char*)t1001 + 156) = t1002;
-    *(int*)((char*)t1001 + 160) = t1002;
-    *(unsigned char*)((char*)t1001 + 172) = (unsigned char)((unsigned char)t1002);
-}
+}  // namespace n00bb9950
 
-// @ 0x00bba220
-void cStarRecord::Dtor()
-{
-    *(uint32_t*)((char*)this + 0x00) = (int)g_14664c8;
-    *(uint32_t*)((char*)this + 0x04) = (int)g_14664b8;
-    field_98.Dtor();
-    mPlanets.Dtor();
-    int n = (int)(mName.mpCapacity - mName.mpBegin) & (int)0xfffffffe;
-    if (n > 2 && mName.mpBegin != 0)
-        operator delete[]((void*)mName.mpBegin);
-    *(uint32_t*)((char*)this + 0x04) = (int)g_13ec458;
-    *(uint32_t*)((char*)this + 0x00) = (int)g_13eb938;
-}
-
-// @ 0x00bba2a0
-void cStarRecord::OnBan()
-{
-    int mode = mTechLevel - 2;
-    uint32_t key = 0;
-    void* empire = 0;
-    if (mode == 0) {
-        key = 0x876201aa;
-    } else if (mode == 2) {
-        key = 0xefc33700;
-    } else if (mode == 3) {
-        void* sm = ((void*(__cdecl*)(uint32_t))0xb3d2a0)(mEmpireID);
-        empire = ((void*(__thiscall*)(void*))0xba9370)(sm);
-        key = 0xfc5a17bc;
-    } else {
-        mCitizenSpeciesKey.instanceID = 0;
-        mCitizenSpeciesKey.typeID = 0;
-        mCitizenSpeciesKey.groupID = 0;
-        mpSpeciesProfile_80 = 0;
-        return;
-    }
-    int count = 0x64;
-    uint32_t ki = 0;
-    uint32_t kj = 0;
-    uint32_t kk = 0;
-    void* node = 0;
-    ((void*(*)())0xb3d450);
-    uint32_t mgr = ((uint32_t(*)())0xb3d450)();
-    for (;;) {
-        if (ki != 0) {
-            if (ki != mCitizenSpeciesKey.instanceID) break;
-            if (kj != mCitizenSpeciesKey.typeID) break;
-            if (kk != mCitizenSpeciesKey.groupID) break;
-        }
-        if (--count < 0) break;
-        void* species;
-        if (node != 0)
-            species = ((void*(__cdecl*)(uint32_t))0xac1190)(*(uint32_t*)((char*)node + 0x58));
-        else
-            species = ((void*(__cdecl*)(void*))0xac10a0)(empire);
-        if (species == 0) break;
-        String16 name;
-        name.mpBegin = 0x1667bac;
-        name.mpEnd = 0x1667bac;
-        name.mpCapacity = 0x1667bae;
-        ((void(__thiscall*)(void*, String16*))0x4da330)(species, &name);
-        void* sm = ((void*(__cdecl*)(void*))0xb3d2a0)(&name);
-        if (!((bool(__thiscall*)(void*, String16*))0xbaf5d0)(sm, &name)) {
-            void* sm2 = ((void*(__cdecl*)(void*))0xb3d2a0)(&name);
-            ((void(__thiscall*)(void*, String16*))0xbb5b50)(sm2, &name);
-            kk = *(uint32_t*)((char*)species + 0x50c);
-            ki = *(uint32_t*)((char*)species + 0x504);
-            kj = *(uint32_t*)((char*)species + 0x508);
-        }
-        int len = (int)(name.mpEnd - name.mpBegin) & 0xfffffffe;
-        if (len <= 2) continue;
-        if (name.mpBegin == 0) continue;
-        operator delete[]((void*)name.mpBegin);
-    }
-    if (ki != 0 && (ki != mCitizenSpeciesKey.instanceID || kj != mCitizenSpeciesKey.typeID
-                    || kk != mCitizenSpeciesKey.groupID)) {
-        if (node == 0) {
-            mCitizenSpeciesKey.instanceID = 0;
-            mCitizenSpeciesKey.typeID = 0;
-            mCitizenSpeciesKey.groupID = 0;
-            mpSpeciesProfile_80 = 0;
-            return;
-        }
-    } else {
-        void* species;
-        if (node != 0)
-            species = ((void*(__cdecl*)(uint32_t))0xac1190)(*(uint32_t*)((char*)node + 0x58));
-        else
-            species = ((void*(__cdecl*)(void*))0xac10a0)(empire);
-        if (species == 0) {
-            mCitizenSpeciesKey.typeID = 0;
-            mCitizenSpeciesKey.groupID = 0;
-            mCitizenSpeciesKey.instanceID = 0;
-            mpSpeciesProfile_80 = 0;
-            return;
-        }
-        ki = *(uint32_t*)((char*)species + 0x504);
-        kj = *(uint32_t*)((char*)species + 0x508);
-        kk = *(uint32_t*)((char*)species + 0x50c);
-        node = species;
-    }
-    bool tech5 = (mTechLevel == 5);
-    mCitizenSpeciesKey.instanceID = ki;
-    mCitizenSpeciesKey.typeID = kj;
-    mCitizenSpeciesKey.groupID = kk;
-    mpSpeciesProfile_80 = (cStarRecord*)node;
-    (void)tech5; (void)key;
-    if (tech5 && empire != 0)
-        ((void(__thiscall*)(void*, void*))0xc33690)(empire, node);
-}
-
-// @ 0x00bba4b0
-void cStarRecord::SetName(const String16* s)
-{
-    if (s->mpBegin != s->mpEnd) {
-        cStarRecord* focus = 0;
-        if (this == (cStarRecord*)FUN_01021240())
-            focus = (cStarRecord*)FUN_01021230();
-        if (focus != 0) {
-            void* solar = focus->GetSolarSystem();
-            if (solar != 0)
-                ((SolarSystem*)solar)->InitBinarySystem(s);
-        }
-        if (s != &mName)
-            mName.assign(s->mpBegin, s->mpEnd);
-    }
-}
-
-// @ 0x00bba500
-__declspec(noinline) void* cStarRecord::GetCitizenSpecies()
-{
-    if (mCitizenSpeciesKey.instanceID == 0) {
-        bool hasTech = (mTechLevel > 1);
-        _ReadWriteBarrier();
-        if (hasTech)
-            OnBan();
-        _ReadWriteBarrier();
-    } else if (mpSpeciesProfile_80 == 0 || *(uint32_t*)((char*)mpSpeciesProfile_80 + 0x504) != mCitizenSpeciesKey.instanceID) {
-        mpSpeciesProfile_80 = (cStarRecord*)((ISpeciesManager*)::SP::GetSpeciesManagerInstance())->GetProfile(&mCitizenSpeciesKey);
-        if (mpSpeciesProfile_80 == 0)
-            OnBan();
-    }
-    return mpSpeciesProfile_80;
-}
-
-// @ 0x00bba570
-bool cStarRecord::Read(void* inStream)
-{
-    SP::cVarListSerializer ser(this, gStarRecordSerializerList, 0x1a80d26);
-    bool ok = ser.Serialize(*(SP::cIObjectDatabaseIStream*)inStream);
-    mpSpeciesProfile_80 = 0;
-    if (((ISpeciesManager*)::SP::GetSpeciesManagerInstance())->GetProfile(&mCitizenSpeciesKey) == 0)
-        field_50 = 1;
-    String16* name = &mName;
-    if (name->empty())
-        SP_GenerateNewStarName(this);
-    if (wcscmp((const wchar_t*)name->mpBegin, gDefaultStarName) == 0) {
-        SP_GenerateNewStarName(this);
-        if (name->empty())
-            SP_GenerateNewStarName(this);
-        SetName(name);
-    }
-    return ok;
-}
-
-Vec* cStarRecord::GetPlanetRecords()
-{
-    CachePlanetRecords();
-    if (((mFlags >> 6) & 1) == 0)
-        return &mPlanets;
-    field_98.Erase(field_98.mpBegin, field_98.mpEnd);
-    int n = (int)((char*)mPlanets.mpEnd - (char*)mPlanets.mpBegin) >> 2;
-    field_98.Reserve(n);
-    for (int i = 0; i < n; ++i) {
-        cPlanetRecord_s00bb9950* pr = ((cPlanetRecord_s00bb9950**)mPlanets.mpBegin)[i];
-        if (!((bool(__thiscall*)(void*))0xb8d970)(pr)) {
-            if (field_98.mpEnd < field_98.mpCapacity) {
-                *(void**)field_98.mpEnd = pr;
-                field_98.mpEnd = (char*)field_98.mpEnd + 4;
-                if (pr != 0)
-                    ((RefObj*)pr)->AddRef();
-            } else {
-                field_98.PushBackGrow(field_98.mpEnd, &pr);
-            }
-        }
-    }
-    return &field_98;
-}
-
-// @ 0x00bba870
-bool cStarRecord::HasActivePlanets(bool checkMission)
-{
-    Vec* v = (Vec*)GetPlanetRecords();
-    for (void** it = (void**)v->mpBegin; it != (void**)v->mpEnd; ++it) {
-        void* pr = *it;
-        if (((PlanetModel*)pr)->FUN_00b8d9b0()) {
-            if (checkMission &&
-                ((::cSPMissionManager_s00fe_d430*)SP_GetMissionManager())->FindMissionByTargetPlanet(pr) != 0)
-                return false;
-            return true;
-        }
-    }
-    return false;
-}
-
-// @ 0x00bba8c0
-bool cStarRecord::HasUndiscoveredPlanets()
-{
-    bool discovered = ((mFlags >> 3) & 1) != 0;
-    if (!discovered) {
-        Vec* v = (Vec*)GetPlanetRecords();
-        for (void** it = (void**)v->mpBegin; it != (void**)v->mpEnd; ++it) {
-            if (((PlanetModel*)*it)->FUN_00b8d9f0())
-                return true;
-        }
-    }
-    return false;
-}
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);    // cStarRecord::GetPlanetRecords, _at_00bba790.cpp
 
 // @ 0x00bba900
-bool cStarRecord::HasVisitableObject()
+bool SP::cStarRecord::HasRare() const
 {
-    if (mPlanetCount == 0)
-        return (mFlags >> 12) & 1;
-    Vec* v = (Vec*)GetPlanetRecords();
-    int n = (int)((char*)v->mpEnd - (char*)v->mpBegin) >> 2;
+    if (planetCount == 0)
+        return (flags >> 12) & 1;
+    typedef eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>, eastl::sp_vector_allocator> PlanetRecords;
+    const PlanetRecords& planets = *(const PlanetRecords*)((int (__thiscall*)(const SP::cStarRecord*))::FUN_00bba790)(this);
+    const int count = planets.mpEnd - planets.mpBegin;
     int i = 0;
-    if (i < n) {
-        cPlanetRecord_s00bb9950** p = (cPlanetRecord_s00bb9950**)v->mpBegin;
+    if (i < count) {
+        n00bb9950::cPlanetRecord_s00bb9950* const* planet = (n00bb9950::cPlanetRecord_s00bb9950* const*)planets.mpBegin;
         do {
-            if ((*p)->HasPlanetObjectFlag_10())
+            if ((*planet)->HasPlanetObjectFlag_10())
                 return true;
-            ++p;
-        } while (++i < n);
+            ++planet;
+        } while (++i < count);
     }
     return false;
 }
-
-struct PlanetRecordBA990 { bool IsDestroyed(); };
-struct TerraformMgrBA990 { void* GetTerraformState(cPlanetRecord_s00bb9950* pr); };
-struct SpaceEconomyBA990 {
-    int GetTerraformValue(void* state);
-    float GetBuildingValue();
-    float GetTurretValue();
-};
-
-// @ 0x00bba990
-int cStarRecord::GetStarSystemPurchaseValue()
-{
-    Vec* v = (Vec*)GetPlanetRecords();
-    SP_TerraformingManager();
-    int total = 0;
-    int turrets = 0;
-    int buildings = 0;
-    const int n = (int)((char*)v->mpEnd - (char*)v->mpBegin) >> 2;
-    for (int i = 0; i < n; ++i) {
-        cPlanetRecord_s00bb9950* pr = ((cPlanetRecord_s00bb9950**)v->mpBegin)[i];
-        const int t = pr->mType;
-        if (t == 1 || t == 0)
-            continue;
-        if (((PlanetRecordBA990*)pr)->IsDestroyed())
-            continue;
-        void* const state = (void*)((::TerraformingManager*)::SP::TerraformingManager())->PlanetTerraformDist(pr);
-        total += ((SpaceEconomyBA990*)::SP::GetSpaceEconomyTuning())->GetTerraformValue(state);
-        ::GetTurretAndBuildingCounts((::SimCivObject_c7*)pr, &turrets, &buildings);
-    }
-    const float fBuildings = ((SpaceEconomyBA990*)::SP::GetSpaceEconomyTuning())->GetBuildingValue() * buildings;
-    return SseRoundToInt(((SpaceEconomyBA990*)::SP::GetSpaceEconomyTuning())->GetTurretValue() * turrets + total + fBuildings);
-}
-
-// @ 0x00bbaa60
-__declspec(noinline) void* cStarRecord::GetPlanetRecord(int index)
-{
-    CachePlanetRecords();
-    return ((void**)mPlanets.mpBegin)[index];
-}
-
-namespace port_00bba640 {
-struct ResourceKey {
-    unsigned mnInstance; unsigned mnType; unsigned mnGroup;
-    ResourceKey(unsigned a, unsigned b, unsigned c) : mnInstance(a), mnType(b), mnGroup(c) {}
-};
-struct Model { virtual void AddRef(); virtual void Release(); };
-struct Resource { virtual void AddRef(); virtual void Release(); virtual void v08(); virtual Model* AsInterface(unsigned nID); };
-struct ModelPtr {
-    Model* mpObject;
-    ModelPtr(Model* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ModelPtr(const ModelPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~ModelPtr() { if (mpObject) mpObject->Release(); }
-};
-struct ResourcePtr {
-    Resource* mpObject;
-    ResourcePtr() : mpObject(0) {}
-    ~ResourcePtr() { if (mpObject) mpObject->Release(); }
-    Resource** GetAddress()
-    {
-        if (mpObject) { Resource* const pOld = mpObject; mpObject = 0; pOld->Release(); }
-        return &mpObject;
-    }
-};
-struct ModelPtrVector {
-    ModelPtr* mpBegin; ModelPtr* mpEnd; ModelPtr* mpCapacity;
-    int size() const { return (int)(mpEnd - mpBegin); }
-    __forceinline ModelPtr* erase(ModelPtr* first, ModelPtr* last);
-    void clear() { erase(mpBegin, mpEnd); }
-    __declspec(noalias) void DoInsertValue(ModelPtr* pPosition, const ModelPtr& value);
-    void push_back(const ModelPtr& value)
-    {
-        if (mpEnd < mpCapacity) new (mpEnd++) ModelPtr(value);
-        else DoInsertValue(mpEnd, value);
-    }
-};
-struct ResourceManager {
-    virtual void v00(); virtual void v04(); virtual void v08();
-    virtual bool GetResource(const ResourceKey& key, Resource** ppResource, int, int, int, int);
-};
-__forceinline ResourceManager* GetResourceManager() { return (ResourceManager*)::SP::ResourceManager(); }
-struct ModelSet {
-    char mData0[0x70];
-    unsigned mnBaseID;
-    char mData74[0x10];
-    ModelPtrVector mModels;
-    char mData90[0x1c];
-    unsigned char mnCount;
-    void LoadModels();
-};
-
-// @ 0x00bba640
-__declspec(noinline) void ModelSet::LoadModels()
-{
-    if (mModels.size() != mnCount) {
-        mModels.clear();
-        for (int i = 0; i < mnCount; ++i) {
-            const unsigned nInstance = mnBaseID + (i << 24);
-            ResourcePtr pResource;
-            GetResourceManager()->GetResource(ResourceKey(nInstance, 0x5220cb8, 1), pResource.GetAddress(), 0, 0, 0, 0);
-            Model* pModel;
-            if (pResource.mpObject)
-                pModel = pResource.mpObject->AsInterface(0x3e434e1);
-            else
-                pModel = 0;
-            mModels.push_back(ModelPtr(pModel));
-        }
-    }
-}
-}  // namespace port_00bba640
-}  // namespace n00bb9950
 
 // ---- migrated from slice s00bbaa80 ----------------------------------------
 extern "C" __declspec(dllimport) void __cdecl qsort(void*, unsigned int, unsigned int, int(__cdecl*)(const void*, const void*));
 
-namespace n00bb9950 { uint32_t StarRecord_GetTerrainScript(uint32_t key); }  // 0x00bb9e00
 namespace n00bbaa80 {
 struct cKey3 { uint32_t mInstance, mType, mGroup; };
 __forceinline void* EAAllocate(unsigned size, const char* pool, int a, int b, int c, int d);
 __forceinline void __cdecl operator_delete(void* p);
-
-// an empty string points at the shared terminator and owns nothing; one character of capacity is that terminator
-struct String16 : ::eastl::string16 {
-    String16() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
-    ~String16() { if (mpCapacity - mpBegin > 1 && mpBegin) operator_delete(mpBegin); }
-};
-struct String8 : ::eastl::string8 {
-    String8() { mpBegin = (char*)gEmptyString16; mpEnd = (char*)gEmptyString16; mpCapacity = (char*)gEmptyString16 + 1; }
-    ~String8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator_delete(mpBegin); }
-    String8& operator=(const String8& x) { if (&x != this) assign(x.mpBegin, x.mpEnd); return *this; }
-};
-String8 __cdecl FUN_00618890(const String8& a, const String8& b);   // eastl::operator+
-// EA::ConvertToString8 as the by-value function it is (EA/EAString.h spells the return slot as its first parameter)
-typedef ::eastl::string8* (__cdecl* ConvertToString8Slot)(::eastl::string8* pOut, const ::eastl::string16& s);
-typedef String8 (__cdecl* ConvertToString8Value)(const ::eastl::string16& s);
-struct ResourceManagerNames {
-    virtual void Slot0();  virtual void Slot1();  virtual void Slot2();  virtual void Slot3();
-    virtual void Slot4();  virtual void Slot5();  virtual void Slot6();  virtual void Slot7();
-    virtual void Slot8();  virtual void Slot9();  virtual void Slot10(); virtual void Slot11();
-    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
-    virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
-    virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23();
-    virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27();
-    virtual void Slot28(); virtual void Slot29(); virtual void Slot30();
-    virtual void GetNameFromKey(const cKey3& key, ::eastl::string16& name);
-};
-struct StarRecordState {
-    char prefix[0x58];
-    unsigned mStarterWorldID;
-    unsigned flags;
-    ::eastl::string16 name;
-    char pad70[0x14];
-    SP::cPlanetRecord** cachedPlanetRecords;
-    char pad88[0x24];
-    unsigned char planetCount;
-    unsigned GetStarterWorldID() const { return mStarterWorldID; }
-    __forceinline void CachePlanetRecords();
-    bool CheckHomeWorldTerrainConsistency(bool);
-    void SetStarterWorldID(unsigned id, bool update);
-};
 
 // sweep-and-prune grid over two axes: pair list, handles and one sorted edge list per axis
 struct StarGridPair { int mLo, mHi; };
@@ -7226,50 +6553,6 @@ struct StarGrid {
         return handle;
     }
 };
-// @ 0x00bbaa80
-// The home world's terrain must come from the script its starter world names; if it does not, generate it again.
-bool StarRecordState::CheckHomeWorldTerrainConsistency(bool)
-{
-    if (planetCount == 0)
-        return true;
-    CachePlanetRecords();
-    SP::cPlanetRecord* const planet = *cachedPlanetRecords;
-    if (planet == 0)
-        return true;
-    if (!*((const bool*)planet + 0x130))   // homeWorld: 4 bytes further than in SP/cPlanetRecord.h
-        return true;
-    const uint32_t expected = ::n00bb9950::StarRecord_GetTerrainScript(GetStarterWorldID());
-    cKey3 current;
-    ((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8dd60((::cKey3*)&current);
-    const bool consistent = (expected == current.mInstance);
-    if (!consistent) {
-        String16 currentName;
-        ((ResourceManagerNames*)::SP::ResourceManager())->GetNameFromKey(current, currentName);
-        String16 expectedName;
-        cKey3 expectedKey = current;
-        expectedKey.mInstance = expected;
-        ((ResourceManagerNames*)::SP::ResourceManager())->GetNameFromKey(expectedKey, expectedName);
-        String8 message;
-        ::StrSprintf((::BasicString8*)&message, " failed consistency check (0x%08x - 0x%08x)!\n", expected, current.mInstance);
-        message = FUN_00618890(((ConvertToString8Value)(ConvertToString8Slot)&::EA::ConvertToString8)(name), message);
-        planet->SetGeneratedTerrainKey(::SP::StarManager()->GenerateStarterWorldTerrain(GetStarterWorldID()), true);
-    }
-    return consistent;
-}
-
-// @ 0x00bbac80
-__declspec(noinline) void StarRecordState::SetStarterWorldID(unsigned id, bool update)
-{
-    if (id != mStarterWorldID) {
-        if (planetCount && !((unsigned char)(flags >> 15) & 1)) {
-            CachePlanetRecords();
-            SP::cPlanetRecord* planet = *cachedPlanetRecords;
-            planet->SetGeneratedTerrainKey(::SP::StarManager()->GenerateStarterWorldTerrain(id), true);
-        }
-        mStarterWorldID = id;
-    }
-}
-
 // @ 0x00bbace0
 int __cdecl StarSortCmp(const void* a, const void* b)
 {
@@ -9896,23 +9179,21 @@ namespace n00bb80f0 { __forceinline void cStarRecord_s00bb80f0::SetFlag(int flag
 namespace n00bb4ba0 { __forceinline void cSPGameDataUFO_s00bb4ba0::FUN_00bb9b80() { ((::MC_s00bb_9b80*)this)->f_00bb9b80(); } }
 namespace n00bb1bd0 { __forceinline void StarRec::FUN_00bb9b90(void* p) { ((::MC_s00bb_9b90*)this)->f_00bb9b90(*(const ::V3_*)p); } }
 namespace n00bb2a50 { namespace Simulator { __forceinline void cStarRecord::sub_bb9b90(const ResourceKey& key) { ((::MC_s00bb_9b90*)this)->f_00bb9b90(*(const ::V3_*)&key); } } }
-namespace n00bb0ca0 { __forceinline void* Item::FUN_00bba500() { return ((::n00bb9950::cStarRecord*)this)->GetCitizenSpecies(); } }
-namespace n00bb1340 { __forceinline int C_00bba500::FUN_00bba500() { return (int)((::n00bb9950::cStarRecord*)this)->GetCitizenSpecies(); } }
-namespace n00bb4100 { namespace SP { __forceinline void cSPGameDataUFO_s00bb4100::FUN_00bba500() { ((::n00bb9950::cStarRecord*)this)->GetCitizenSpecies(); } } }
-namespace n00bbaa80 { __forceinline void StarRecordState::CachePlanetRecords() { ((::n00bb9950::port_00bba640::ModelSet*)this)->LoadModels(); } }
-namespace n00bb9950 { __forceinline void cStarRecord::CachePlanetRecords() { ((::n00bb9950::port_00bba640::ModelSet*)this)->LoadModels(); } }
+namespace n00bb0ca0 { __forceinline void* Item::FUN_00bba500() { return (void*)((::SP::cStarRecord*)this)->GetCitizenSpecies(); } }
+namespace n00bb1340 { __forceinline int C_00bba500::FUN_00bba500() { return (int)((::SP::cStarRecord*)this)->GetCitizenSpecies(); } }
+namespace n00bb4100 { namespace SP { __forceinline void cSPGameDataUFO_s00bb4100::FUN_00bba500() { ((::SP::cStarRecord*)this)->GetCitizenSpecies(); } } }
 namespace n00bb1bd0 { __forceinline int* StarRec::FUN_00bba790() { return (int*)((int (__fastcall*)(char*))&::FUN_00bba790)((char*)this); } }
 namespace n00bb4f30 { __forceinline cStarItemList* cStarItem::GetItems() { return (cStarItemList*)((int (__fastcall*)(char*))&::FUN_00bba790)((char*)this); } }
-namespace n00bb1bd0 { __forceinline int StarRec::FUN_00bbaa60(int v) { return (int)((::n00bb9950::cStarRecord*)this)->GetPlanetRecord(v); } }
-namespace n00bb59b0 { __forceinline cPlanetRecord_s00bb59b0* cPlanetSlot::FUN_00bbaa60(unsigned int kind) { return (cPlanetRecord_s00bb59b0*)((::n00bb9950::cStarRecord*)this)->GetPlanetRecord(kind); } }
-namespace n00bb5d80 { __forceinline void* cStarRecord::FUN_00bbaa60(int v) { return ((::n00bb9950::cStarRecord*)this)->GetPlanetRecord(v); } }
-namespace n00bb5b70 { __forceinline void* Src_s00bb_5b70::GetEntry(int i) { return ((::n00bb9950::cStarRecord*)this)->GetPlanetRecord(i); } }
-namespace n00bb6a30 { __forceinline uint32_t PlanetObj::GetId(int a) { return (uint32_t)((::n00bb9950::cStarRecord*)this)->GetPlanetRecord(a); } }
-namespace n00bb57b0 { __forceinline Member* Group_s00bb57b0::GetMember(int i) { return (Member*)((::n00bb9950::cStarRecord*)this)->GetPlanetRecord(i); } }
-__forceinline void n00bb1bd0::C_00bbac80_s00bb28c0::FUN_00bbac80(unsigned int id, unsigned int update) { ((::n00bbaa80::StarRecordState*)this)->SetStarterWorldID(id, update != 0); }
-namespace n00bb1bd0 { __forceinline void SM::FUN_00bbac80(int a, int b) { ((::n00bbaa80::StarRecordState*)this)->SetStarterWorldID(a, b != 0); } }
-namespace n00bb5d80_b { __forceinline void cStarRecord::FUN_00bbac80(cStarRecord* pStar, int v) { ((::n00bbaa80::StarRecordState*)this)->SetStarterWorldID((unsigned)pStar, v != 0); } }
-namespace n00bb2a50 { namespace Simulator { __forceinline void cStarRecord::sub_bbac80(int a, int b) { ((::n00bbaa80::StarRecordState*)this)->SetStarterWorldID(a, b != 0); } } }
+namespace n00bb1bd0 { __forceinline int StarRec::FUN_00bbaa60(int v) { return (int)((::SP::cStarRecord*)this)->GetPlanetRecord(v); } }
+namespace n00bb59b0 { __forceinline cPlanetRecord_s00bb59b0* cPlanetSlot::FUN_00bbaa60(unsigned int kind) { return (cPlanetRecord_s00bb59b0*)((::SP::cStarRecord*)this)->GetPlanetRecord(kind); } }
+namespace n00bb5d80 { __forceinline void* cStarRecord::FUN_00bbaa60(int v) { return ((::SP::cStarRecord*)this)->GetPlanetRecord(v); } }
+namespace n00bb5b70 { __forceinline void* Src_s00bb_5b70::GetEntry(int i) { return ((::SP::cStarRecord*)this)->GetPlanetRecord(i); } }
+namespace n00bb6a30 { __forceinline uint32_t PlanetObj::GetId(int a) { return (uint32_t)((::SP::cStarRecord*)this)->GetPlanetRecord(a); } }
+namespace n00bb57b0 { __forceinline Member* Group_s00bb57b0::GetMember(int i) { return (Member*)((::SP::cStarRecord*)this)->GetPlanetRecord(i); } }
+__forceinline void n00bb1bd0::C_00bbac80_s00bb28c0::FUN_00bbac80(unsigned int id, unsigned int update) { ((::SP::cStarRecord*)this)->SetStarterWorldID(id, update != 0); }
+namespace n00bb1bd0 { __forceinline void SM::FUN_00bbac80(int a, int b) { ((::SP::cStarRecord*)this)->SetStarterWorldID(a, b != 0); } }
+namespace n00bb5d80_b { __forceinline void cStarRecord::FUN_00bbac80(cStarRecord* pStar, int v) { ((::SP::cStarRecord*)this)->SetStarterWorldID((unsigned)pStar, v != 0); } }
+namespace n00bb2a50 { namespace Simulator { __forceinline void cStarRecord::sub_bbac80(int a, int b) { ((::SP::cStarRecord*)this)->SetStarterWorldID(a, b != 0); } } }
 __forceinline bool StarGridSlotCmp1(void* self, unsigned slot, int* a, int* b) { return ::n00bbaa80::StarGridSlotCmp1(self, slot, a, b); }
 __forceinline void StarIndex_Remove(void* self, int* a, int* b) { ::n00bbaa80::StarIndex_Remove(self, a, b); }
 __forceinline void StarGridSiftDownEq1(void* self, int slot, int index, char doCmp) { ::n00bbaa80::StarGridSiftDownEq1((uint32_t*)self, slot, index, doCmp); }
@@ -9933,7 +9214,6 @@ namespace n00bb4ba0 { __forceinline cSPGameDataUFO_s00bb4ba0* __fastcall FUN_00c
 void __fastcall FUN_00c31a60(void*, void*, int);
 namespace SP {
 struct cEmpire_s00c3_2980 { void SetSpecies(void* species); };
-struct SolarSystem { void InitBinarySystem(::n00bb9950::String16* name); };
 class ViewCity { public: void ReduceSize(int size, void* arg); };
 extern "C" void* PlanetGenerator() throw(...);
 unsigned int GetPlayerEmpireID();
@@ -9989,16 +9269,12 @@ __forceinline void* TObj::F_c745d0(int a, void* k) { ((::PlanetCls*)this)->FUN_0
 namespace n00bb5d80 { __forceinline void RowVec14::FUN_00c77a00(uint n) { ((::cVector_s00c7_7380<cEntry20>*)this)->Reserve(n); } }
 __forceinline void SurfaceObj::next(void* out) { StackWord a = { (int)out }; ((void (__fastcall*)(void*, StackWord))&::AdvanceIndex)(this, a); }
 namespace n00bb3750 { __forceinline void cStarRecord::FUN_00c8b6d0(void* p) { ((::Obj48_s00c8_aa60*)this)->sub_b6d0(p); } }
-namespace n00bb9950 { __forceinline void SolarSystem::InitBinarySystem(const String16* name) { ((::SP::SolarSystem*)this)->InitBinarySystem((String16*)name); } }
 namespace n00bb1340 { __forceinline int C_00c87040::FUN_00c87040() { return ((::Noun_s00c8_7040*)this)->GetItemInstanceID(); } }
 namespace n00bb9950 { __forceinline uint32_t InventoryItem::GetItemInstanceID() { return ((::Noun_s00c8_7040*)this)->GetItemInstanceID(); } }
 namespace n00bb0ca0 { __forceinline unsigned Item::GetItemInstanceID() { return ((::Noun_s00c8_7040*)this)->GetItemInstanceID(); } }
 namespace n00bb1bd0 { __forceinline bool __cdecl FUN_00c8b450(int x) { return ::FUN_00c8b450(x); } }
 namespace n00bb4100 { __forceinline bool FUN_00c8b520(int k) { return ::c8b520(k); } }
 namespace n00bb5d80_b { __forceinline char FUN_00c8b520(int k) { return ::c8b520(k); } }
-namespace n00bb9950 { __forceinline bool FUN_00c8b520(int32_t k) { return ::c8b520(k); } }
-namespace n00bb9950 { __forceinline void* cStarRecord::GetSolarSystem() { return (void*)((::S_00c8b770*)this)->Get(); } }
-namespace n00bb9950 { __forceinline void SP_GenerateNewStarName(void* p) { ::SP_GenerateNewStarName((::cStar*)p); } }
 namespace n00bb4f30 { namespace port_00bb5640 { __forceinline void __cdecl UpdateStar(Star* pStar) { ::FUN_00c8c2a0((::cSim*)pStar); } } }
 namespace n00bb6a30 { __forceinline void GlobalTree::Dtor(void* n) { ((::Tree00d0c930*)this)->Erase((::Node00d0c930*)n); } }
 namespace n00bb5d80_b { __forceinline void TeardownTree::FUN_00d0c930(void* n) { ((::Tree00d0c930*)this)->Erase((::Node00d0c930*)n); } }
@@ -10006,9 +9282,7 @@ __forceinline void FUN_00d53940(Elem_bbf6c0* first, Elem_bbf6c0* last, int depth
 namespace n00bb4f30 { namespace port_00bb5640 { __forceinline void StarVector::push_back(const StarPtr& v) { ((::W00e1c7f0*)this)->FUN_00e1c7f0(*(const ::P*)&v); } } }
 namespace n00bb0ca0 { __forceinline void EAVec::Erase(void* a, void* b) { ((LogRefVector*)this)->erase((LogRef*)a, (LogRef*)b); } }
 namespace n00bb0ca0 { __forceinline void PtrVec_bb14a0::Erase(void* a, void* b) { ((LogRefVector*)this)->erase((LogRef*)a, (LogRef*)b); } }
-namespace n00bb9950 { __forceinline void Vec::Erase(void* a, void* b) { ((LogRefVector*)this)->erase((LogRef*)a, (LogRef*)b); } }
 namespace n00bb5d80_b { __forceinline void* TeardownVec15::FUN_00e25bd0(void* a, void* b) { return ((LogRefVector*)this)->erase((LogRef*)a, (LogRef*)b); } }
-namespace n00bb9950 { namespace port_00bba640 { __forceinline ModelPtr* ModelPtrVector::erase(ModelPtr* a, ModelPtr* b) { return (ModelPtr*)((LogRefVector*)this)->erase((LogRef*)a, (LogRef*)b); } } }
 namespace n00bb6a30 { __forceinline void PtrVec::erase(void* a, void* b) { ((LogRefVector*)this)->erase((LogRef*)a, (LogRef*)b); } }
 namespace n00bb0ca0 { __forceinline void __cdecl FUN_00f47380(void* p) { ::operator delete[](p); } }
 namespace n00bb1bd0 { __forceinline void __cdecl FUN_00f47380(void* p) { ::operator delete[](p); } }
@@ -10022,9 +9296,6 @@ namespace n00bb5d80_b { __forceinline void* FUN_00f48a80() { return ::SP::Planet
 namespace n00bb2a50 { namespace Simulator { __forceinline IPlanetRegistry* GetPlanetRegistry() { return (IPlanetRegistry*)::SP::PlanetGenerator(); } } }
 __forceinline void ViewCity::ClampBuildings(int a, void* b) { ((::SP::ViewCity*)this)->ReduceSize(a, b); }
 namespace n00bb1bd0 { __forceinline InsertE20& InsertE20::operator=(const InsertE20& o) { return *(InsertE20*)((::VecAutoRef*)this)->assign(*(const ::VecAutoRef*)&o); } }
-namespace n00bb9950 { __forceinline void* FUN_01021090() { return (void*)::SP::GetPlayerEmpireID(); } }
-namespace n00bb9950 { __forceinline void* FUN_01021230() { return (void*)::SP::GetActiveStarID(); } }
-namespace n00bb9950 { __forceinline void* FUN_01021240() { return (void*)::FUN_01021240(); } }
 namespace n00bb0ca0 { __forceinline void* __cdecl FUN_0102f810() { return ::SP::GetSpaceEconomyTuning(); } }
 __forceinline int C_0103de50::FUN_0103de50(unsigned int a) { return (int)((::RBTree*)this)->FUN_0103de50((unsigned int*)a); }
 namespace n00bb0ca0 { __forceinline float __cdecl FUN_010434c0(void* a, void* b) { return (float)::FUN_010434c0((float*)a, (float*)b); } }
@@ -10125,9 +9396,7 @@ namespace n00bb7940 { namespace SP {
 __forceinline GalaxyRecordVector::~GalaxyRecordVector() { ((::cStarRecordVector_s00ae_6970*)this)->Destroy(); }
 }}
 namespace n00bb9950 {
-__forceinline void Vec::Dtor() { ((::cStarRecordVector_s00ae_6970*)this)->Destroy(); }
 __forceinline void cStarManager::FUN_00bb6040() { ::n00bb5d80_b::FUN_00bb6040((::n00bb5d80_b::cStarManager*)this); }
-__forceinline void String16::assign(uint32_t first, uint32_t last) { ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)this)->assign((const wchar_t*)first, (const wchar_t*)last); }
 __forceinline void* IMissionManager::FindMissionByTargetPlanet(uint32_t planetKey) { return (void*)((::cSPMissionManager_s00fe_d430*)this)->FindMissionByTargetPlanet((void*)planetKey); }
 }
 __forceinline void StarGridResolveEq1(void* self, int slot, int index, char doCmp) { ::n00bbaa80::StarGridResolveEq1((uint32_t*)self, slot, index, doCmp); }
@@ -10139,5 +9408,5 @@ __forceinline cPlanet* cStarManager::FUN_00baf130(unsigned int id, cPlanetRecord
 __forceinline float* SurfaceObj::DirectionToSurfacePosition(void* out, float* dir) { return (float*)((const ::SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition((cSPVector3*)out, (const cSPVector3*)dir); }
 
 namespace n00bb5d80_b {
-cStarRecord* cStarRecord_ctor(cStarRecord* self) { return (cStarRecord*)::new ((void*)self) n00bb9950::cStarRecord; }
+cStarRecord* cStarRecord_ctor(cStarRecord* self) { return (cStarRecord*)::new ((void*)self) ::SP::cStarRecord; }
 }

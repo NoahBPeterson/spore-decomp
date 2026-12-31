@@ -3,4 +3,4 @@
 spill ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z it#2
 spill ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z rows#2
 order ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z 75 14 < 20
-corder ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z _n$ < _relation$ < _playerCiv$ < $T25817 < _otherCiv$ < _myEmpire$ < _rows$ < _root$ < _t0$ < _t3$ < _t1$ < _t2$ < _rel$ < _cmp$ < _it$ < _anchorPos$ < $T25628 < _text$ < _mode$ < $T25621 < _tmp$ < _rect$ < $T25620 < $T25599 < $T25606 < $T25613 < _scores$ < _numbuf$
+corder ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z _n$ < _relation$ < _playerCiv$ < $T25843 < _otherCiv$ < _myEmpire$ < _rows$ < _root$ < _t0$ < _t3$ < _t1$ < _t2$ < _rel$ < _cmp$ < _it$ < _anchorPos$ < $T25654 < _text$ < _mode$ < $T25647 < _tmp$ < _rect$ < $T25646 < $T25625 < $T25632 < $T25639 < _scores$ < _numbuf$
