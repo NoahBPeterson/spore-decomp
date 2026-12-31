@@ -326,14 +326,18 @@ def _keep(obj, va, size, sym=None):
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         md.skipdata = True
         lst = os.path.join(d, "%08x.s" % va)
-        with open(lst, "w") as f:
+        # the listing tools read stays plain (a trailing comment is part of the operand to them: 22 of 1,758
+        # instructions of 0x00d67d30 stopped pairing); float constants' values go in a copy for readers
+        with open(lst, "w") as f, open(lst[:-2] + ".values.s", "w") as g:
             for i in md.disasm(bytes(code), va):
-                f.write("%08x %s %s%s\n" % (i.address, i.mnemonic, i.op_str, _float_note(i)))
+                f.write("%08x %s %s\n" % (i.address, i.mnemonic, i.op_str))
+                g.write("%08x %s %s%s\n" % (i.address, i.mnemonic, i.op_str, _float_note(i)))
         shutil.copy(obj, os.path.join(d, "%08x.obj" % va))
         ours = _ours_listing(obj, sym, lst[:-2] + ".ours.s") if sym else None
         print("\noriginal's listing: %s   our object: %s%s" % (
             os.path.relpath(lst, ROOT), os.path.relpath(lst[:-2] + ".obj", ROOT),
-            "   our listing: %s" % os.path.relpath(ours, ROOT) if ours else ""))
+            "   our listing: %s" % os.path.relpath(ours, ROOT) if ours else "")
+            + "   (the original's with float constants' values: %s)" % os.path.relpath(lst[:-2] + ".values.s", ROOT))
         return lst
     except Exception as e:      # advice only; it must never break check.py
         print("listing: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
