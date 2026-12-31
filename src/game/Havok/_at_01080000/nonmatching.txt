@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 01080540 129 regalloc: same 66 instructions; retail has the zero/shift value in edi and size in ebx, ours has them swapped (ebx, edi), which also moves the lazy push/pop pairs. No change to any instruction from: shift declared at its use; ternary shift; m_markPos re-read instead of a local; size re-derived after the limit check; shift used in place of every 0; a second shift = 0 in an else arm. Nested positive ifs only move the exits to the end; ++blocks replaces retail's setne. prove.py: UNKNOWN (rename layer stops at the first push; angr and DDEC not run)
-010810f0 13 other: 13 bytes, same size: x87 factor order of one product. In setRotatedInverseDir, c2 loads v.x before column 0's x (fld st(3); fmul st(7)), retail the column first (fld st(6); fmul st(4)); every other product matches. Commuting the factors, the sum order, double scalars, member or index access, loop forms, extra locals and the rotation copy's spelling do not move it (about 200 builds).
 010869e0 0 havok-equivalent
 01089fc0 347 flags: /vc71 /O2 /MD /Gy /TP
 0108c590  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
