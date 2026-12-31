@@ -1505,8 +1505,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         if (hitBlock != mBlock->mpParent) {
           SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
           RepinBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), hitBlock);
-          EditorVec3 movedOffset = mMouseOffset + (mBlock->mPosition - blockPos);
-          mMouseOffset = movedOffset;
+          mMouseOffset = mMouseOffset + (mBlock->mPosition - blockPos);
           MessageServer()->MessageSend(0x52f180, (void*)0x12, 0);
         }
       } else {
@@ -1729,9 +1728,10 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         // Camera-facing plane through the block.
         EditorPlane plane(-direction, mBlock->mPosition);
         float t;
-        if (IntersectRayPlane(&origin, &direction, &plane, &t))
-          target = origin + direction * t;
-        else
+        if (IntersectRayPlane(&origin, &direction, &plane, &t)) {
+          EditorVec3 planeHit = origin + direction * t;
+          target = planeHit;
+        } else
           target = mBlock->mPosition;
       } else {
         EditorLimbJoint* joint = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)mBlock));
