@@ -380,25 +380,6 @@ struct SizeT {
 };
 }
 namespace EA {
-namespace Allocator {
-class StackAllocator_s008e_a290 {
-public:
-    unsigned int mnDefaultBlockSize;  // +0x00
-    void* mpCurrentBlock;             // +0x04
-    char* mpCurrentBlockEnd;          // +0x08
-    char* mpCurrentObjectBegin;       // +0x0c
-    char* mpCurrentObjectEnd;         // +0x10
-    void* mpCoreAllocationFunction;   // +0x14
-    void* mpCoreFreeFunction;         // +0x18
-    void* mpCoreFunctionContext;      // +0x1c
-    void* mpTopBookmark;              // +0x20
-
-    // Slow path when the current block cannot satisfy the bump.
-    bool __thiscall AllocateNewBlock(unsigned int nSize);  // 0x00928ba0
-};  // namespace Allocator
-}
-}
-namespace EA {
 namespace XHTML {
 namespace Style {
 class Rule;
@@ -811,7 +792,7 @@ namespace XHTML {
 namespace Layout {
 class Background {
 public:
-    Background(EA::Allocator::StackAllocator_s008e_a290* pAllocator);  // 0x008e6130
+    Background(EA::Allocator::StackAllocator* pAllocator);  // 0x008e6130
     void SetStyle(const Style::StyleState* pStyle);          // 0x008e68f0
     bool Draw(RenderingContext& rc, const RectT_s008e_a290<float>* pBounds,
               const RectT_s008e_a290<float>* pRect);                    // 0x008e6710
@@ -951,7 +932,7 @@ namespace XHTML {
 namespace Layout {
 class Page_s008e_a290 {
 public:
-    EA::Allocator::StackAllocator_s008e_a290 mAllocator;  // +0x00
+    EA::Allocator::StackAllocator mAllocator;  // +0x00
     uint32_t pad24[(0x3c - 0x24) / 4];
     Item* mpRootItem;            // +0x3c
     void* mpLastWS;              // +0x40

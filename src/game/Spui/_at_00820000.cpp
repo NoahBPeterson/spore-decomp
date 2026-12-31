@@ -826,20 +826,6 @@ struct SPUILayout : ObjT2 {
 };
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef ObjT1 Win;
-namespace EA { namespace Allocator { class LinearAllocator { public: void Reset(void*); }; } }
-struct Node { Node* pNext; uint32_t e; uint32_t f; };
-struct LinearAllocator {
-  char pad0[4];
-  uint32_t mLo;    // +4
-  uint32_t mHi;    // +8
-  uint32_t mA;     // +0xc
-  uint32_t mB;     // +0x10
-  char pad14[0xc];
-  Node* mpNode;    // +0x20
-  void Other(uint32_t v) { ((EA::Allocator::LinearAllocator*)this)->Reset((void*)v); }   // 0x00928c40
-  void Set(uint32_t v);
-  void Next();
-};
 struct SFV {
   volatile ObjT1* vtbl0;      // +0x00
   volatile ObjT1* vtbl1;      // +0x04
@@ -990,26 +976,28 @@ extern "C" void __cdecl EndRender(RenderContext* ctx, cWrap* w) throw(...)
 }
 
 // @ 0x0082aa50
-void LinearAllocator::Set(uint32_t v) {
-  if (v > mLo && v < mHi) { mA = v; mB = v; return; }
-  Other(v);
+void EA::Allocator::StackAllocator::FreeObjects(const void* pObject) {
+  char* const v = (char*)pObject;
+  if (v > (char*)mpCurrentBlock && v < mpCurrentBlockEnd) { mpCurrentObjectBegin = v; mpCurrentObjectEnd = v; return; }
+  FreeObjectsEx(v);
 }
 
 // @ 0x0082aa70
-void LinearAllocator::Next() {
-  Node* p = mpNode;
+void EA::Allocator::StackAllocator::PopBookmark() {
+  Bookmark* p = mpTopBookmark;
   if (!p) return;
-  uint32_t e = p->e, f = p->f;
-  mpNode = p->pNext;
-  if (e > mLo && e < mHi) {
+  char* e = (char*)p->mpAddress;
+  char* f = p->mpObjectEnd;
+  mpTopBookmark = p->mpPrevBookmark;
+  if (e > (char*)mpCurrentBlock && e < mpCurrentBlockEnd) {
     // Preserve the intermediate boundary update before replacing it.
-    *(volatile uint32_t*)&mB = e;
-    mB = f;
-    mA = e;
+    *(char* volatile*)&mpCurrentObjectEnd = e;
+    mpCurrentObjectEnd = f;
+    mpCurrentObjectBegin = e;
     return;
   }
-  Other(e);
-  mB = f;
+  FreeObjectsEx(e);
+  mpCurrentObjectEnd = f;
 }
 
 // @ 0x0082e1d0

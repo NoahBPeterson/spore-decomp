@@ -56,17 +56,6 @@ namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
 struct OSGlobalNode;
 bool ReleaseOSGlobal(OSGlobalNode *);
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Allocator {
-struct Block_s0092_8b00;
-class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
-public:
-    LinearAllocator(void* pMemory, unsigned int nSize, void* (*pMalloc)(unsigned int, unsigned int*, void*), void (*pFree)(void*, void*), void* pContext);  // 0x00928cd0
-    void Init(Block_s0092_8b00* pBlock, unsigned int nSize, void* (*pMalloc)(unsigned int, unsigned int*, void*), void (*pFree)(void*, void*), void* pContext);  // 0x00928b00
-    void Reset(void*);  // 0x00928c40
-    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
-};
-void __fastcall Reset(LinearAllocator*);  // 0x00928dc0
-} }
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -302,40 +291,18 @@ class ICoreAllocator_s0090_0410;
 }
 namespace EA {
 namespace Allocator {
-class StackAllocator_s0090_0410 {
-public:
-    uint32 mnDefaultBlockSize;       // +0x00
-    void*  mpCurrentBlock;           // +0x04
-    char*  mpCurrentBlockEnd;        // +0x08
-    char*  mpCurrentObjectBegin;     // +0x0c
-    char*  mpCurrentObjectEnd;       // +0x10
-    void*  mpCoreAllocationFunction; // +0x14
-    void*  mpCoreFreeFunction;       // +0x18
-    void*  mpCoreFunctionContext;    // +0x1c
-    void*  mpTopBookmark;            // +0x20
-
-    void Construct(void* pBlock, uint32 size, void* alloc, void* free, void* ctx) {
-        ((EA::Allocator::LinearAllocator*)this)->EA::Allocator::LinearAllocator::LinearAllocator(pBlock, size,
-            (void* (*)(unsigned int, unsigned int*, void*))alloc, (void (*)(void*, void*))free, ctx);
+// StackAllocator::Malloc, which retail expands in place (the callers pass a size already rounded up to 8).
+__forceinline void* StackMalloc(StackAllocator& a, unsigned int size)
+{
+    if ((int)(a.mpCurrentBlockEnd - a.mpCurrentObjectBegin) - (int)size < 0) {
+        if (!a.AllocateNewBlock(size))
+            return 0;
     }
-    StackAllocator_s0090_0410(void* pBlock = 0, uint32 blockSize = 0xffffffff, void* alloc = 0,
-                   void* free = 0, void* ctx = 0);                 // 0x00928cd0
-    void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx) {  // 0x00928b00
-        ((EA::Allocator::LinearAllocator*)this)->Init((EA::Allocator::Block_s0092_8b00*)pBlock, size,
-            (void* (*)(unsigned int, unsigned int*, void*))alloc, (void (*)(void*, void*))free, ctx);
-    }
-    void Reset() { EA::Allocator::Reset((EA::Allocator::LinearAllocator*)this); }  // 0x00928dc0
-    void* Allocate(uint32 size) {
-        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
-            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
-                return 0;
-        }
-        char* p = mpCurrentObjectBegin;
-        mpCurrentObjectBegin = p + size;
-        mpCurrentObjectEnd = p + size;
-        return p;
-    }
-};
+    char* p = a.mpCurrentObjectBegin;
+    a.mpCurrentObjectBegin = p + size;
+    a.mpCurrentObjectEnd = p + size;
+    return p;
+}
 }
 }
 namespace EA {
@@ -373,11 +340,11 @@ extern MemPool* g_memPool;
 void XML_ParserFree(void* parser);                                       // 0x009055d0
 int  XML_Parse(void* parser, const char* buf, int len, int isFinal);     // 0x00905740
 extern "C" int  FUN_00903b40(void* parser) throw(...);
-void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a); // 0x00900900
+void* FUN_00900900(short* s, EA::Allocator::StackAllocator* a); // 0x00900900
 extern "C" void g_use_ptr(uint32*);
 static Token* AllocToken(XmlTextReader* t, uint32 size)
 {
-    return (Token*)((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))->Allocate(size);
+    return (Token*)EA::Allocator::StackMalloc(*(EA::Allocator::StackAllocator*)t->mAllocator, size);
 }
 static void AppendTok(XmlTextReader* t, Token* p)
 {
@@ -610,11 +577,11 @@ extern "C" void* FUN_006abeb0(unsigned int size) throw(...)
 }
 
 // @ 0x00900900
-void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a)
+void* FUN_00900900(short* s, EA::Allocator::StackAllocator* a)
 {
     uint32 n = ((uint32)wcslen((const wchar_t*)s) * 2 + 9) & ~7u;
     char* dst;
-    if ((int)((a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - n) < 0 && !((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(n)) {
+    if ((int)((a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - n) < 0 && !a->AllocateNewBlock(n)) {
         dst = 0;
     } else {
         dst = a->mpCurrentObjectBegin;
@@ -646,7 +613,7 @@ XmlReader::XmlReader(void* pAllocator)
         (*(int*)&pAllocator) = (int)GetDefaultAllocatorX();
     }
     *(int*)((char*)t1003 + 12) = (int)((*(int*)&pAllocator));
-    ((EA::Allocator::LinearAllocator*)(t1003 + 16))->EA::Allocator::LinearAllocator::LinearAllocator((void*)t1005, (unsigned int)(-1), (void* (*)(unsigned int, unsigned int*, void*))t1005, (void (*)(void*, void*))t1005, (void*)t1005);
+    ((EA::Allocator::StackAllocator*)(t1003 + 16))->EA::Allocator::StackAllocator::StackAllocator((void*)t1005, (unsigned int)(-1), (void* (*)(unsigned int, unsigned int*, void*))t1005, (void (*)(void*, void*))t1005, (void*)t1005);
     *(int*)((char*)t1003 + 52) = t1005;
     _ReadWriteBarrier();
     *(int*)((char*)t1003 + 56) = t1005;
@@ -662,7 +629,7 @@ XmlReader::~XmlReader()
 {
     XmlReader* t = this;
     t->vftable = (void**)&g_vtblXmlReader;
-    ((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))->Reset();
+    ((EA::Allocator::StackAllocator*)(t->mAllocator))->Reset();
     if (t->mpInputStream != 0) {
         EA::IO::IStream* input = t->mpInputStream;
         t->mpInputStream = 0;
@@ -672,7 +639,7 @@ XmlReader::~XmlReader()
     if (t->mpInputStream != 0) {
         t->mpInputStream->Release();
     }
-    ((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))->Reset();
+    ((EA::Allocator::StackAllocator*)(t->mAllocator))->Reset();
 }
 
 // declarations the moved XmlReader/XmlTextReader functions need (as in the original object)
@@ -690,10 +657,11 @@ void S_903390(Obj_s0090_3390* parser, int start, int end);                      
 char XmlReader::InitAllocator(EA::IO::IStream* pStream, const uint16_t* pPath)
 {
     XmlReader* t = this;
-    EA::Allocator::StackAllocator_s0090_0410* a = (EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator;
+    EA::Allocator::StackAllocator* a = (EA::Allocator::StackAllocator*)t->mAllocator;
     a->Reset();
     a->mnDefaultBlockSize = 0x200;
-    a->Init(0, 0, (void*)&EA::Allocator::ContextCoreAllocator::allocate2, (void*)&EA::Trace::FUN_00925c20, &t->mAllocatorContextName);
+    a->Init(0, 0, (EA::Allocator::StackAllocator::CoreAllocationFunction)&EA::Allocator::ContextCoreAllocator::allocate2,
+            (EA::Allocator::StackAllocator::CoreFreeFunction)&EA::Trace::FUN_00925c20, &t->mAllocatorContextName);
     EA::IO::IStream* old = t->mpInputStream;
     if (pStream != old) {
         if (pStream != 0)
@@ -712,7 +680,7 @@ void* XmlReader::DeletingDtor(char flags)
 {
     XmlReader* t = this;
     t->vftable = (void**)&g_vtblXmlReader;
-    ((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->Reset();
+    ((EA::Allocator::StackAllocator*)t->mAllocator)->Reset();
     EA::IO::IStream* p = t->mpInputStream;
     if (p != 0) {
         t->mpInputStream = 0;
@@ -721,7 +689,7 @@ void* XmlReader::DeletingDtor(char flags)
     reinterpret_cast<EA::IO::MemoryStream*>(t->mMemoryStream)->MemoryStream::~MemoryStream();
     if (t->mpInputStream != 0)
         t->mpInputStream->Release();
-    ((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->Reset();
+    ((EA::Allocator::StackAllocator*)t->mAllocator)->Reset();
     if (flags & 1)
         operator delete[](t);
     return t;
@@ -808,11 +776,11 @@ void OnStartElement2(XmlTextReader* t, void* a2, void* a3, void* a4)
 }
 
 // array new from the reader's stack allocator, rounded up to 8 bytes
-inline void* operator new[](unsigned int size, EA::Allocator::StackAllocator_s0090_0410* a)
+inline void* operator new[](unsigned int size, EA::Allocator::StackAllocator* a)
 {
-    return a->Allocate((size + 7) & ~7u);
+    return EA::Allocator::StackMalloc(*a, (size + 7) & ~7u);
 }
-inline void operator delete[](void*, EA::Allocator::StackAllocator_s0090_0410*) {}
+inline void operator delete[](void*, EA::Allocator::StackAllocator*) {}
 
 // @ 0x00900e60
 void OnStartElement(XmlTextReader* t, void* a2, int* a3)
@@ -824,7 +792,7 @@ void OnStartElement(XmlTextReader* t, void* a2, int* a3)
     p->mnEntryCount = n / 2;
     p->field8 = (int)t->FUN_00900970(a2);
     p->fieldc = 0;
-    p->mpEntries = new ((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator)) int[n];
+    p->mpEntries = new ((EA::Allocator::StackAllocator*)(t->mAllocator)) int[n];
     for (int i = 0; i < n; i++)
         p->mpEntries[i] = (int)t->FUN_00900970((void*)a3[i]);
     p->mpNext = 0;
@@ -859,7 +827,7 @@ void OnCharacterData(XmlTextReader* t, void* a2, int a3)
     p->field8 = 0;
     uint32 size = (uint32)(a3 * 2);
     uint32 n = (size + 9) & ~7u;
-    char* dst = (char*)((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))->Allocate(n);
+    char* dst = (char*)EA::Allocator::StackMalloc(*(EA::Allocator::StackAllocator*)t->mAllocator, n);
     p->fieldc = (int)dst;
     memcpy((void*)p->fieldc, a2, size);
     *(short*)(p->fieldc + size) = 0;
@@ -929,7 +897,7 @@ char XmlTextReader::InitParser()
     if (n == -1 || (n != 0 && wc == 0))
         return 0;
     t->mpInputStream->SetPosition(pos, EA::IO::kPositionTypeBegin);
-    char* buf = (char*)((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->Allocate(0x2000);
+    char* buf = (char*)EA::Allocator::StackMalloc(*(EA::Allocator::StackAllocator*)t->mAllocator, 0x2000);
     t->mpTokenBufferStart = buf;
     t->mpTokenBufferEnd = buf + 0x2000;
     t->mnTokenBufferBytes = 0;
@@ -976,13 +944,13 @@ bool XmlTextReader::NextToken()
     if (mpCurrentToken != 0)
         mpCurrentToken = mpCurrentToken->mpNext;
     if (mpCurrentToken == 0) {
-        EA::Allocator::StackAllocator_s0090_0410* a = (EA::Allocator::StackAllocator_s0090_0410*)mAllocator;
+        EA::Allocator::StackAllocator* a = (EA::Allocator::StackAllocator*)mAllocator;
         char* v = mpTokenBufferEnd;
-        if (v > a->mpCurrentBlock && v < a->mpCurrentBlockEnd) {
+        if (v > (char*)a->mpCurrentBlock && v < a->mpCurrentBlockEnd) {
             a->mpCurrentObjectBegin = v;
             a->mpCurrentObjectEnd = v;
         } else {
-            ((EA::Allocator::LinearAllocator*)a)->Reset(v);
+            a->FreeObjectsEx(v);
         }
         mpCurrentToken = 0;
         mpLastToken = 0;

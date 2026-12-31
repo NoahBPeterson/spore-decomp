@@ -120,23 +120,20 @@ extern bool g_psFlag;                                     // 0x015345ac, dumps g
 struct VsTableRec { char mBlob[0x44]; };                  // one cVertexFragmentInfo
 extern VsTableRec g_fragTable[];                          // 0x01624710
 namespace EA { namespace Allocator {
-class LinearAllocator { public: bool AllocateNewBlock(unsigned int size); };   // 0x00928ba0
-void __fastcall Reset(LinearAllocator* self);             // 0x00928dc0
-} }
-
-// EA/Allocator/StackAllocator.h declares AllocateNewBlock as void (dev), whereas retail (0x00928ba0) returns bool.
-namespace EA { namespace Allocator { struct FragStackAllocator : EA::Allocator::StackAllocator {
-    __forceinline void* AllocateAligned(unsigned n) {
-        n = (n + 7) & ~7u;
-        if (mpCurrentBlockEnd - mpCurrentObjectBegin - (int)n < 0) {
-            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(n)) return 0;
-        }
-        char* p = mpCurrentObjectBegin;
-        mpCurrentObjectBegin += n;
-        mpCurrentObjectEnd = mpCurrentObjectBegin;
-        return p;
+// StackAllocator::Malloc, which retail expands in place.
+__forceinline void* StackMalloc(StackAllocator& a, unsigned n)
+{
+    n = (n + 7) & ~7u;
+    if (a.mpCurrentBlockEnd - a.mpCurrentObjectBegin - (int)n < 0) {
+        if (!a.AllocateNewBlock(n))
+            return 0;
     }
-}; }} using ::EA::Allocator::FragStackAllocator;
+    char* p = a.mpCurrentObjectBegin;
+    a.mpCurrentObjectBegin += n;
+    a.mpCurrentObjectEnd = a.mpCurrentObjectBegin;
+    return p;
+}
+} }
 
 struct Vec4 {
     void* begin;
@@ -228,7 +225,7 @@ int* gVsParamRegBegin = 0;             // 0x016246fc
 int* gVsParamRegEnd = 0;               // 0x01624700
 int* gVsParamRegCap = 0;               // 0x01624704
 char* gVsRecordsEnd = 0;               // 0x01628c24
-extern FragStackAllocator gFragAllocator; // 0x01628b98
+extern "C" EA::Allocator::StackAllocator gVertexFragmentAllocator;  // 0x01628b98, constructed by 0x012d5250 (SPEditors/_at_012d0000.cpp)
 
 void operator delete[](void* p) throw();  // 0x00f47380
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
@@ -872,7 +869,7 @@ void __cdecl ReleaseVertexShaders()
         }
     }
     ((Vec130*)&g_vs_begin)->Erase(g_vs_begin, gVsRecordsEnd);
-    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)&gFragAllocator);
+    gVertexFragmentAllocator.Reset();
 }
 
 struct Elem130_s006ff060 { char d[0x130]; };
@@ -987,7 +984,7 @@ void __cdecl ReadVSFragments(void* io)
                 (g_d3dDevice, buf.mpBegin, &r->mpShader);
         }
         EA::IO::ReadInt32((EA::IO::IStream*)io, &r->mCount, 1, 0);
-        FragElem* elems = (FragElem*)gFragAllocator.AllocateAligned((unsigned)r->mCount * sizeof(FragElem));
+        FragElem* elems = (FragElem*)EA::Allocator::StackMalloc(gVertexFragmentAllocator, (unsigned)r->mCount * sizeof(FragElem));
         for (int j = 0; j < r->mCount; j++) {
             EA::IO::ReadUint16((EA::IO::IStream*)io, &elems[j].mField10, 1, 0);
             EA::IO::ReadUint16((EA::IO::IStream*)io, &elems[j].mField12, 1, 0);

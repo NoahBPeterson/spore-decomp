@@ -192,21 +192,6 @@ struct cSmallB_008f2420 {
 // ---- items of slice s008f9220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Allocator {
-class StackAllocator_s008f_9220 {  // size 0x24
-public:
-    StackAllocator_s008f_9220() {}
-    StackAllocator_s008f_9220(int, int, int, int, int);    // 0x00928cd0
-    ~StackAllocator_s008f_9220() { Reset(); }
-    bool AllocateNewBlock(unsigned int nSize);   // 0x00928ba0
-    void Init(int, int, int, int, int);          // 0x00928b00
-    void Reset();                                // 0x00928dc0
-    unsigned int mnDefaultBlockSize;  // +0x0
-    void* mpCurrentBlock;             // +0x4
-    char* mpCurrentBlockEnd;          // +0x8
-    char* mpCurrentObjectBegin;       // +0xc
-    char* mpCurrentObjectEnd;         // +0x10
-    char _padExtra[0x10];             // +0x14..0x23 (size 0x24)
-};  // namespace Allocator
 }
 }
 namespace EA {
@@ -297,7 +282,7 @@ public:
     void Clear();                                     // 0x008f9ed0
     void InsertRuleAt(void** pos, void** val);  // 0x00899480
 
-    EA::Allocator::StackAllocator_s008f_9220 mAllocator;  // +0x8
+    EA::Allocator::StackAllocator mAllocator;  // +0x8
     void* mpFirst;      // +0x2c
     void* mpLast;       // +0x30
     void** mVecBegin;   // +0x34

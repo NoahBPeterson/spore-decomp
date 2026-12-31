@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/EATextOpenType.cpp -- OpenType (OTF) table readers and word vectors.
 // Moved from match/slices/s0089e350, s0089ed90, s0089fd50, s008a0b50 and s008a1600.
 #include "game/types.h"
+#include "EA/Allocator/StackAllocator.h"
 #include "EA/IO/IStream.h"
 #include <string.h>
 #include <stdlib.h>
@@ -16,11 +17,9 @@ namespace EA { namespace IO {
 typedef uint32_t size_type;
 enum Endian { kEndianBig = 0, kEndianLittle = 1 };
 
-// @ 0x0093a700
-bool ReadUint16(EA::IO::IStream *pIS, unsigned short *pValue, unsigned int nCount, int endianSource);
+bool ReadUint16(EA::IO::IStream *pIS, unsigned short *pValue, unsigned int nCount, int endianSource);   // 0x0093a700
 
-// @ 0x00692720
-bool ReadInt16(IStream* pIS, int16_t& value, Endian endianSource);
+bool ReadInt16(IStream* pIS, int16_t& value, Endian endianSource);   // 0x00692720
 
 bool ReadInt32(EA::IO::IStream* pIS, int* pValue, unsigned int nCount, int endianSource);   // 0x0093a780
 
@@ -31,46 +30,19 @@ bool ReadInt32(EA::IO::IStream* pIS, int* pValue, unsigned int nCount, int endia
 // ---------------------------------------------------------------------------
 namespace EA { namespace Allocator {
 
-struct Block_s0092_8b00;
-
-class LinearAllocator
+inline void* StackAllocator::Malloc(unsigned int nSize, bool bBoundsCheck)
 {
-public:
-    void Init(Block_s0092_8b00* pBlock, unsigned int blockSize,
-              void* (__cdecl* alloc)(unsigned int, unsigned int*, void*),
-              void (__cdecl* free)(void*, void*), void* ctx);    // 0x00928b00
-    bool AllocateNewBlock(unsigned int nSize);                   // 0x00928ba0
-};
-
-class StackAllocator
-{
-public:
-    size_t  mnDefaultBlockSize;     // +0x00
-    void*   mpCurrentBlock;         // +0x04
-    char*   mpCurrentBlockEnd;      // +0x08
-    char*   mpCurrentObjectBegin;   // +0x0c
-    char*   mpCurrentObjectEnd;     // +0x10
-
-    // AllocateNewBlock @ 0x00928ba0
-    __forceinline bool AllocateNewBlock(size_t nSize)
-    {
-        return reinterpret_cast<LinearAllocator*>(this)->AllocateNewBlock(nSize);
+    nSize = (nSize + 7) & ~7u;
+    if (bBoundsCheck && (((intptr_t)mpCurrentBlockEnd
+                          - ((intptr_t)mpCurrentObjectBegin + (intptr_t)nSize)) < 0)) {
+        if (!AllocateNewBlock(nSize))
+            return 0;
     }
-
-    void* Malloc(size_t nSize, bool bBoundsCheck = true)
-    {
-        nSize = (nSize + 7) & ~7u;
-        if (bBoundsCheck && (((intptr_t)mpCurrentBlockEnd
-                              - ((intptr_t)mpCurrentObjectBegin + (intptr_t)nSize)) < 0)) {
-            if (!AllocateNewBlock(nSize))
-                return 0;
-        }
-        void* const pReturnValue = mpCurrentObjectBegin;
-        mpCurrentObjectBegin += nSize;
-        mpCurrentObjectEnd = mpCurrentObjectBegin;
-        return pReturnValue;
-    }
-};
+    void* const pReturnValue = mpCurrentObjectBegin;
+    mpCurrentObjectBegin += nSize;
+    mpCurrentObjectEnd = mpCurrentObjectBegin;
+    return pReturnValue;
+}
 
 // StackAllocator::Malloc -- bump-allocates nSize bytes (already rounded).
 inline uint32_t* MallocBlock(StackAllocator* pAllocator, size_t nSize)
@@ -460,7 +432,7 @@ namespace EA { namespace Text {
 template <typename T>
 inline T* create_array_s0089fd50(Allocator::StackAllocator* pAllocator, size_t count)
 {
-    uint32_t* const p = (uint32_t*)pAllocator->Malloc(sizeof(uint32_t) + (sizeof(T) * count));
+    uint32_t* const p = (uint32_t*)pAllocator->Malloc(sizeof(uint32_t) + (sizeof(T) * count), true);
     p[0] = (uint32_t)count;
     for (T* pObject = (T*)(void*)(p + 1), *pObjectEnd = pObject + count; pObject != pObjectEnd; ++pObject)
         new (pObject) T;
@@ -600,7 +572,7 @@ namespace EA { namespace Text { void StackAllocatorCoreFree(void* p, void* pAllo
 struct C_0089edb0 { int FUN_0089edb0(); };
 struct C_0089eed0 { void FUN_0089eed0(); };
 struct C_008a0ef0 { int FUN_008a0ef0(); };
-using ::EA::Allocator::LinearAllocator;
+using ::EA::Allocator::StackAllocator;
 
 // @ 0x0089ed70
 bool EA::Text::OTF::ReadUint16(uint16_t* pValue)
@@ -1319,7 +1291,7 @@ extern "C" bool __fastcall FUN_008a1600(char* self, int edx_unused, int a4)
         t1003 = (int)(*(int*)((char*)(t1002) + 348));
         t1004 = (int)(t1002 + (int)312);
         *(unsigned char*)((char*)(t1002) + 304) = (unsigned char)((int)1);
-        ((LinearAllocator*)(t1004))->Init(0, 512, (void* (__cdecl*)(unsigned int, unsigned int*, void*))FUN_0089ed20, EA::Text::StackAllocatorCoreFree, (void*)(t1003));
+        ((StackAllocator*)(t1004))->Init(0, 512, (void* (__cdecl*)(unsigned int, unsigned int*, void*))FUN_0089ed20, EA::Text::StackAllocatorCoreFree, (void*)(t1003));
         t1008 = (int)((int)(a4));
         *(int*)((char*)(t1002) + 308) = (int)(t1008);
         ((il2c_vc0*)(t1008))->s1();

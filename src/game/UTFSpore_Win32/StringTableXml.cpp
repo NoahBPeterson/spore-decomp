@@ -29,49 +29,7 @@ extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
 void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef unsigned int uint;
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
-namespace EA { namespace Allocator {
-struct Block_s0092_8b00;
-typedef void* (*CoreAllocFn)(unsigned int size, unsigned int* pActualSize, void* ctx);
-typedef void (*CoreFreeFn)(void* p, void* ctx);
-class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
-public:
-  LinearAllocator(void* pBlock, unsigned int blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx) throw();  // 0x00928cd0
-  void Init(Block_s0092_8b00* pBlock, unsigned int blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx) throw();  // 0x00928b00
-  bool __thiscall AllocateNewBlock(unsigned int) throw();
-  void Reset(void* pObject);  // 0x00928c40
-  unsigned int mnDefaultBlockSize;   // +0x00
-  void*  mpCurrentBlock;             // +0x04
-  char*  mpCurrentBlockEnd;          // +0x08
-  char*  mpCurrentObjectBegin;       // +0x0c
-  char*  mpCurrentObjectEnd;         // +0x10
-  void*  mpCoreAllocationFunction;   // +0x14
-  void*  mpCoreFreeFunction;         // +0x18
-  void*  mpCoreFunctionContext;      // +0x1c
-  void*  mpTopBookmark;              // +0x20
-};
-void __fastcall Reset(LinearAllocator* pAllocator) throw();  // 0x00928dc0
-}}
-
-struct StackAllocator : EA::Allocator::LinearAllocator {
-  StackAllocator(int pBlock, int blockSize, int alloc, int free, int ctx) throw()
-      : LinearAllocator((void*)pBlock, blockSize, (EA::Allocator::CoreAllocFn)alloc, (EA::Allocator::CoreFreeFn)free, (void*)ctx) {}
-  ~StackAllocator() { Reset(); }
-  void Reset() throw() { EA::Allocator::Reset(this); }
-  void Init(int pBlock, int blockSize, int alloc, int free, int ctx) throw() {
-    LinearAllocator::Init((EA::Allocator::Block_s0092_8b00*)pBlock, blockSize, (EA::Allocator::CoreAllocFn)alloc,
-                          (EA::Allocator::CoreFreeFn)free, (void*)ctx);
-  }
-  bool AllocateNewBlock(uint) throw();   // 0x0082b0d0
-  void* AllocInline(uint size) {
-    if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
-      if (!AllocateNewBlock(size)) return 0;
-    }
-    char* p = mpCurrentObjectBegin;
-    mpCurrentObjectBegin = p + size;
-    mpCurrentObjectEnd = p + size;
-    return p;
-  }
-};
+using EA::Allocator::StackAllocator;
 struct ResourceBase {
   virtual ~ResourceBase();
   volatile long mRefCount;   // +0x04
@@ -176,7 +134,7 @@ wchar_t* StringTableXml::StrDup(const wchar_t* src)
   StackAllocator* a = &mAllocator;
   wchar_t* d;
   if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - (int)bytes < 0
-      && !a->LinearAllocator::AllocateNewBlock(bytes)) {
+      && !a->AllocateNewBlock(bytes)) {
     d = 0;
   } else {
     d = (wchar_t*)a->mpCurrentObjectBegin;
@@ -215,7 +173,7 @@ StringTableXml::StringTableXml(const Key& k, const wchar_t* name)
   mFirstKey.mType = 0x4f72d78a;
   mAllocator.Init(0, 0, 0, 0, 0);
   mpTableName = StrDup(name);
-  mAllocator.AllocateNewBlock(0);
+  mAllocator.PushBookmark(0);
 }
 
 // @ 0x00999ce0
@@ -316,26 +274,24 @@ void StringTableXml::SetString(uint index, const wchar_t* str)
 }
 
 struct cEapdMessage_s00fc_c210 { int GetType(); };                             // 0x00fcc210, the int at +4
-struct LinearAllocator { void Next(); void Set(unsigned int); };               // 0x0082aa70, 0x0082aa50
 enum XmlToken_0099a050 { kXmlStartElement = 1, kXmlEndElement = 2 };
 static __forceinline int Error_0099a050(XmlReader& reader) { return ((cEapdMessage_s00fc_c210&)reader).GetType(); }
-struct Bookmark_0099a050 { Bookmark_0099a050* mpPrevious; char* mpAddress; char* mpObjectEnd; };
 static __forceinline void FreeObjects_0099a050(StackAllocator* allocator, char* object)
 {
   if (object > (char*)allocator->mpCurrentBlock && object < allocator->mpCurrentBlockEnd) {
     allocator->mpCurrentObjectBegin = object;
     allocator->mpCurrentObjectEnd = object;
   } else {
-    ((EA::Allocator::LinearAllocator*)allocator)->Reset(object);
+    allocator->FreeObjectsEx(object);
   }
 }
 static __forceinline void PopBookmark_0099a050(StackAllocator* allocator)
 {
-  Bookmark_0099a050* const bookmark = (Bookmark_0099a050*)allocator->mpTopBookmark;
+  StackAllocator::Bookmark* const bookmark = allocator->mpTopBookmark;
   if (bookmark) {
-    char* const address = bookmark->mpAddress;
+    char* const address = (char*)bookmark->mpAddress;
     char* const objectEnd = bookmark->mpObjectEnd;
-    allocator->mpTopBookmark = bookmark->mpPrevious;
+    allocator->mpTopBookmark = bookmark->mpPrevBookmark;
     FreeObjects_0099a050(allocator, address);
     allocator->mpCurrentObjectEnd = objectEnd;
   }
@@ -362,9 +318,9 @@ bool EA::StringMan::FactoryStringTableXml_s0099_a050::ReadResource(int record, i
   ::XmlTextReader reader(0);
   reader.SetSource(stream, 0);
 
-  ::StackAllocator* const allocator = &table->mAllocator;
+  StackAllocator* const allocator = &table->mAllocator;
   PopBookmark_0099a050(allocator);
-  allocator->AllocateNewBlock(0);
+  allocator->PushBookmark(0);
   SpVec& strings = *(SpVec*)&table->mStrings;
   strings.clear_all();
 
@@ -378,10 +334,10 @@ bool EA::StringMan::FactoryStringTableXml_s0099_a050::ReadResource(int record, i
     return false;
   const wchar_t* const name = reader.GetAttribute(L"name");
   if (name) {
-    ((::LinearAllocator*)allocator)->Next();
-    ((::LinearAllocator*)allocator)->Set(0);
+    allocator->PopBookmark();
+    allocator->FreeObjects(0);
     table->mpTableName = table->StrDup(name);
-    allocator->AllocateNewBlock(0);
+    allocator->PushBookmark(0);
   }
 
   unsigned index = 0;
@@ -401,7 +357,7 @@ bool EA::StringMan::FactoryStringTableXml_s0099_a050::ReadResource(int record, i
       if (index + 1 > (unsigned)(strings.e - strings.b))
         ((::V_00999fb0&)strings).FUN_00999fb0(index + 1);
       uint32_t length;
-      void* const text = reader.ReadString((EA::Allocator::StackAllocator_s0090_0410*)allocator, &length);
+      void* const text = reader.ReadString(allocator, &length);
       if (strings.b[index]) {
         ((LoadCallbackHolder*)this)->Invoke((ILoadSrc*)&reader, 0x4003);
         return false;
