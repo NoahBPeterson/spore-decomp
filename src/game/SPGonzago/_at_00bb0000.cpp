@@ -7249,50 +7249,60 @@ void StarGridCreatePass(const int* self, int slot, int index, char doCmp)
     }
 }
 
-static __forceinline const float* bbLoadP(const float* const& m) { return m ? m : (const float*)0; }
-static __forceinline const short* bbLoadS(const short* const& m) { return m ? m : (const short*)0; }
-static __forceinline int bbLoadI(const int& m) { return m ? m : 0; }
+struct StarGridHandle2 {              // the element of a grid with two axes
+    int mId;
+    int mField4;
+    int16_t mMin[2];
+    int16_t mMax[2];                  // bit 15 of the first: the edges are still in the new-edge lists
+};
+struct StarGrid2 {
+    int mPairMax;                     // +0x00
+    uint32_t mHandleMax;              // +0x04
+    int mnPairs;                      // +0x08
+    n00bbaa80::StarGridPair* mpPairs; // +0x0c
+    uint32_t mnHandles;               // +0x10
+    StarGridHandle2* mpHandles;       // +0x14
+    uint32_t mnHandlesUsed;           // +0x18
+    uint32_t mFreeHandle;             // +0x1c
+    int mnEdges;                      // +0x20
+    n00bbaa80::StarGridEdge* mpEdges[2];      // +0x24
+    int mnNewEdges;                   // +0x2c
+    n00bbaa80::StarGridEdge* mpNewEdges[2];   // +0x30
+};
 
 // @ 0x00bbbe60
 void StarGridInsertMeasure(const int* self, int index, const float* pa, const float* pb)
 {
-    const int* s = self;
-    const short* rec = (const short*)(bbLoadI(s[5]) + index * 0x10);
+    using n00bbaa80::StarGridEdge;
+    const StarGrid2* const grid = (const StarGrid2*)self;
 
-    if ((*(const uint16_t*)((const char*)bbLoadS(rec) + 0x0c) & 0x8000u) != 0) {
-        *(float*)(s[12] + 4 + ((int)*(const short*)((const char*)rec + 0x08) & 0x7fff) * 8)
-            = pa[0];
-        *(float*)(s[12] + 4 + ((int)*(const short*)((const char*)rec + 0x0c) & 0x7fff) * 8)
-            = pb[0];
-        *(float*)(s[13] + 4 + ((int)*(const short*)((const char*)rec + 0x0a) & 0x7fff) * 8)
-            = pa[1];
-        *(float*)(s[13] + 4 + ((int)*(const short*)((const char*)rec + 0x0e) & 0x7fff) * 8)
-            = pb[1];
+    if (grid->mpHandles[index].mMax[0] & 0x8000) {
+        const StarGridHandle2& handle = grid->mpHandles[index];
+        grid->mpNewEdges[0][handle.mMin[0] & 0x7fff].mPos = pa[0];
+        grid->mpNewEdges[0][handle.mMax[0] & 0x7fff].mPos = pb[0];
+        grid->mpNewEdges[1][handle.mMin[1] & 0x7fff].mPos = pa[1];
+        grid->mpNewEdges[1][handle.mMax[1] & 0x7fff].mPos = pb[1];
     } else {
-        const short* pk = (const short*)((const char*)bbLoadS(rec) + 0x0c);
-        const float* qa = pa;
-        const float* qb = bbLoadP(pb);
-        const int* const* listBase = (const int* const*)(s + 9);
-        for (int k = 0; k < 2; ++k, ++listBase, ++pk) {
-            const char* list = (const char*)*listBase;
-            float* e0 = (float*)(list + pk[-2] * 8);
-            float* e1 = (float*)(list + pk[0] * 8);
-
-            if (qa[k] < e0[1]) {
-                e0[1] = qa[k];
-                StarGridSiftDownEq1((void*)self, k, index, 0);
+        const StarGridHandle2& handle = grid->mpHandles[index];
+        for (int axis = 0; axis < 2; ++axis) {
+            StarGridEdge* const edges = grid->mpEdges[axis];
+            StarGridEdge* const lower = &edges[handle.mMin[axis]];
+            StarGridEdge* const upper = &edges[handle.mMax[axis]];
+            if (pa[axis] < lower->mPos) {
+                lower->mPos = pa[axis];
+                StarGridSiftDownEq1((void*)self, axis, index, 0);
             }
-            if (qb[k] > e1[1]) {
-                e1[1] = qb[k];
-                StarGridSiftUpEq0((void*)self, k, index, 0);
+            if (pb[axis] > upper->mPos) {
+                upper->mPos = pb[axis];
+                StarGridSiftUpEq0((void*)self, axis, index, 0);
             }
-            if (qa[k] > e0[1]) {
-                e0[1] = qa[k];
-                StarGridResolveEq1((void*)self, k, index, 0);
+            if (pa[axis] > lower->mPos) {
+                lower->mPos = pa[axis];
+                StarGridResolveEq1((void*)self, axis, index, 0);
             }
-            if (qb[k] < e1[1]) {
-                e1[1] = qb[k];
-                StarGridResolveEq0((void*)self, k, index, 0);
+            if (pb[axis] < upper->mPos) {
+                upper->mPos = pb[axis];
+                StarGridResolveEq0((void*)self, axis, index, 0);
             }
         }
     }
