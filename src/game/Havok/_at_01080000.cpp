@@ -8658,9 +8658,11 @@ uint16_t hkSimpleConstraintContactMgr_d0b0::addContactPoint(const hkCollidable_d
     newProps->m_material.setFriction(hkContactPointMaterial_d0b0::getCombined(bodyA->m_friction, bodyB->m_friction));
     newProps->m_material.setRestitution(hkContactPointMaterial_d0b0::getCombined(bodyA->m_restitution, bodyB->m_restitution));
     newProps->m_impulse[0] = 0;
+    hkContactPointProperties_d0b0* const props = newProps;   // read back once the impulse is written
+    _ReadWriteBarrier();
     hkContactPointAddedEvent_d0b0 ev;
     ev.m_bodyA = &a; ev.m_bodyB = &b; ev.m_type = 1; ev.m_contactPoint = &cp;
-    ev.m_material = &newProps->m_material; ev.m_projectedVelocity = projectedVelocity;
+    ev.m_material = &props->m_material; ev.m_projectedVelocity = projectedVelocity;
     ev.m_rejected = 0; ev.m_mgr = this; ev.m_contactPointId = id; ev.m_nextSkipDelay = 0;
     hkWorldCallbackUtil_fireContactPointAdded_d0b0(m_world, ev);
     if (bodyA->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointAddedInternal_d0b0(bodyA, ev);
