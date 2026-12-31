@@ -3025,6 +3025,7 @@ namespace AO {
 inline IRenderTargetManager* RenderTargetManager() { return reinterpret_cast<IRenderTargetManager*>(::SP::GraphicsSystem()); }  // 0x0067DD40
 }
 namespace AO {
+struct LayerInfo;
 struct ILayerManager {
 virtual void l00();
 virtual void l01();
@@ -3056,7 +3057,7 @@ virtual void l26();
 virtual void l27();
 virtual void l28();
 virtual void l29();
-    virtual void AddLayer(void* layer);                         // +0x78
+    virtual void AddLayer(void* layer, int flags, const LayerInfo* info); // +0x78
 };
 }
 namespace AO {
@@ -3135,14 +3136,11 @@ struct cFilterChainJob {
     }
     void Start() { if (!mbActive) { mbActive = true; mFilterIndex = 0; } }
 };
-struct cMessageBase {
-    virtual ~cMessageBase();
+struct cPassMessageFields {
+    virtual ~cPassMessageFields();
     virtual int AddRef();                                      // +0x04
     virtual int Release();                                     // +0x08
     volatile long mnRefCount;                                  // +0x04
-    cMessageBase() { _InterlockedExchange(&mnRefCount, 0); }
-};
-struct cAOPassMessage : cMessageBase {
     int mPassIndex;     int reserved0c;                        // +0x08
     int mUserData;      int reserved14;                        // +0x10
     int mPassCount;     int reserved1c;                        // +0x18
@@ -3150,7 +3148,14 @@ struct cAOPassMessage : cMessageBase {
     int mGatherPageID;  int reserved2c;                        // +0x28
     int mPropListID;    int reserved34;                        // +0x30
     int mField38;       int reserved3c;                        // +0x38
-    cAOPassMessage() : mField38(0) {}
+    cPassMessageFields() { mField38 = 0; }
+};
+struct cMessageBase : cPassMessageFields {
+    virtual ~cMessageBase();
+    cMessageBase() { volatile long* const pRefCount = &mnRefCount; _InterlockedExchange(pRefCount, 0); }
+};
+struct cAOPassMessage : cMessageBase {
+    cAOPassMessage() {}
     ~cAOPassMessage();
 };
 struct MessagePtr {
@@ -3166,7 +3171,7 @@ struct LayerInfo {
     int mField0C;                                              // +0x0C
     int mField10;                                              // +0x10
     uint32_t mDoneMessageID;                                   // +0x14
-    MessagePtr mpDoneMessage;                                  // +0x18
+    cMessageBase* mpDoneMessage;                               // +0x18
     int mField1C, mField20, mField24, mField28;                // +0x1C
 };
 struct MeshVector {                                            // eastl::vector<AutoRefCount<cMeshData>>
@@ -3181,7 +3186,7 @@ struct MeshVector {                                            // eastl::vector<
 };
 struct cAmbOccJob {
     virtual void slot_00(); virtual void slot_01(); virtual void slot_02(); virtual void slot_03();
-    virtual void* GetLayer(int a, LayerInfo* info);            // +0x10
+    virtual void* GetLayer();                                  // +0x10
     void Init(IModelWorld* world, const MeshVector& meshes, cAOViewer* shadowViewer, cAOViewer* splatterViewer,
               RectID* shadowRect, RectID* gatherRect, int passIndex, bool flag); // 0x007BF9C0
 };
@@ -3202,7 +3207,7 @@ struct cThumbnailManagerAO {
     cFilterChainJob* mAOPostProcessLayer;                      // +0x10FC
     cAmbOccJob* mAmbOccRenderJob[1024];                        // +0x1100
 
-    void MeshBoundingSphere(MeshVector* meshes, cSPVector3* outCenter, float* outRadius); // 0x007B5C80
+    __declspec(noalias) void MeshBoundingSphere(MeshVector* meshes, cSPVector3* outCenter, float* outRadius); // 0x007B5C80
     void ComputeBoundingSphere(IModelWorld* world, cSPVector3* outCenter, float* outRadius); // 0x007B87F0
     bool CaptureAmbientOcclusionB(RectID* shadowRect, IModelWorld* world, MeshVector* meshes, int userData,
                                   uint32_t propListID, bool useMeshes); // 0x007BFEE0
@@ -3394,7 +3399,7 @@ struct ILayerManager {
     virtual void slot_20(); virtual void slot_21(); virtual void slot_22(); virtual void slot_23();
     virtual void slot_24(); virtual void slot_25(); virtual void slot_26(); virtual void slot_27();
     virtual void slot_28(); virtual void slot_29();
-    virtual void AddLayer(void* layer);                         // +0x78
+    virtual void AddLayer(void* layer, int flags, const LayerInfo* info); // +0x78
 };
 inline ILayerManager* LayerManager() { return ::SP::Renderer<ILayerManager>(); }  // 0x0067dd50
 class cSplatJobPostFilter {
@@ -3480,7 +3485,7 @@ struct DrvPtr {
 };
 struct cSplatJob {
     virtual void slot_00(); virtual void slot_01(); virtual void slot_02(); virtual void slot_03();
-    virtual void* GetLayer(int a, LayerInfo* info);             // +0x10
+    virtual void* GetLayer();                                   // +0x10
     char reserved04[0x90 - 0x04];
     DrvPtr mEffect;                                             // +0x90
     void Reset();                                               // 0x007B39D0
@@ -8351,6 +8356,25 @@ void SP::cThumbnailManager::GenerateTimelineImages(unsigned int instance1, unsig
     }
 }
 
+namespace AO {
+// Vector helpers of the two ambient occlusion captures below.
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Negated(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+static __forceinline cSPVector3 CrossProduct(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline cSPVector3 Normalized(const cSPVector3& v)
+{
+    const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f;
+    const float length = sqrtf(lengthSquared);
+    const float inverse = 1.0f / length;
+    return Scaled(v, inverse);
+}
+static __forceinline void SetField(int& field, int value) { field = value; }
+}  // namespace AO
+
 // @ 0x007bfee0
 namespace AO {
 bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWorld* world, MeshVector* meshes, int userData, uint32_t propListID, bool useMeshes)
@@ -8394,7 +8418,7 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWor
     }
 
     mAmbOccGatherViewer->SetRenderType(0, 0);
-    FilterPtr filter(new("Graphics", 0, 0, 0, 0) cJobPostFilter());
+    ScopedRef<cJobPostFilter> filter(new("Graphics", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter());
     RectID splatRect;
     splatRect.mPageID = -1;
     splatRect.mAllocID = -1;
@@ -8402,11 +8426,12 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWor
     RenderTargetManager()->FreeRect(&mAOGatherRectID, true);
 
     filter->Init(0x2d, &splatRect, &mAOGatherRectID, 0);
-    const float weight = 1.0f / static_cast<float>(passCount);
+    const cSPVector3 weight(1.0f / static_cast<float>(passCount), 1.0f / static_cast<float>(passCount),
+                            1.0f / static_cast<float>(passCount));
     filter->mCustomParams[3] = 1.0f;
-    filter->mCustomParams[2] = weight;
-    filter->mCustomParams[0] = weight;
-    filter->mCustomParams[1] = weight;
+    filter->mCustomParams[2] = weight.z;
+    filter->mCustomParams[0] = weight.x;
+    filter->mCustomParams[1] = weight.y;
     filter->mCustomParams[4] = 0.0f;
     filter->mCustomParams[5] = 1.0f;
     filter->mCustomParams[6] = 1.0f;
@@ -8414,49 +8439,45 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWor
     mAOPostProcessLayer->Start();
     mAOPostProcessLayer->AddFilter(filter.mpObject);
 
-    const float farPlane = radius * 5.0f;
     for (int i = 0; i < passCount; i++) {
-        const cSPVector3 dir = kAODirections[i];
-        float z = dir.z;
+        const cSPVector3 dir(kAODirections[i].x, kAODirections[i].y, kAODirections[i].z);
+        cSPVector3 toward(dir);
         if (mode == 1) {
             if (dir.z < 0.0f && ++flipCounter == flipPeriod) {
-                z = fabsf(dir.z);
+                toward.z = fabsf(dir.z);
                 flipCounter = 0;
             }
         } else if (mode == 2) {
             if (dir.z < 0.0f && ++flipCounter == flipPeriod) {
-                z = -fabsf(dir.z);
+                toward.z = -fabsf(dir.z);
                 flipCounter = 0;
             }
         }
 
         cAOViewer* viewer = mAmbOccShadowViewers[i];
-        const cSPVector3 view(dir.x, dir.y, z);
+        const cSPVector3 view(toward);
         viewer->SetOrthoView(radius, radius);
         viewer->SetNearClip(0.1f);
-        viewer->SetFarClip(farPlane);
+        viewer->SetFarClip(radius * 5.0f);
 
-        const cSPVector3 ortho = OrthogonalVector(view);
-        const float invUp = InvLength(ortho.x, ortho.y, ortho.z);
-        const cSPVector3 up(ortho.x * invUp, invUp * ortho.y, invUp * ortho.z);
-        const cSPVector3 side(view.z * up.y - view.y * up.z,
-                              up.z * view.x - view.z * up.x,
-                              view.y * up.x - up.y * view.x);
-        const float invSide = InvLength(side.x, side.y, side.z);
-
+        cSPVector3 ortho;
+        const cSPVector3 up = Normalized((const cSPVector3&)*::SP::FindOrthoVector(&ortho, view));
+        const cSPVector3 side = Normalized(CrossProduct(up, view));
+        const cSPVector3 position = Sum(Scaled(toward, radius), center);
+        const cSPVector3 back = Negated(view);
         CameraMatrix camera;
         camera.mUp.x = up.x;
         camera.mUp.y = up.y;
         camera.mUp.z = up.z;
-        camera.mRight.x = invSide * side.x;
-        camera.mRight.y = invSide * side.y;
-        camera.mRight.z = invSide * side.z;
-        camera.mBack.x = -view.x;
-        camera.mBack.y = -view.y;
-        camera.mBack.z = -view.z;
-        camera.mPosition.x = dir.x * radius + center.x;
-        camera.mPosition.y = dir.y * radius + center.y;
-        camera.mPosition.z = z * radius + center.z;
+        camera.mRight.x = side.x;
+        camera.mRight.y = side.y;
+        camera.mRight.z = side.z;
+        camera.mBack.x = back.x;
+        camera.mBack.y = back.y;
+        camera.mBack.z = back.z;
+        camera.mPosition.x = position.x;
+        camera.mPosition.y = position.y;
+        camera.mPosition.z = position.z;
         viewer->SetCameraToWorldFromBasis((float*)&camera);
 
         viewer->SetRenderType(2, 0);
@@ -8467,29 +8488,31 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWor
         clearColor.w = 0.0f;
         viewer->SetClearColor(*(cSPColorRGBA*)&clearColor);
 
-        cAOPassMessage* msg = new("Graphics", 0, 0, 0, 0) cAOPassMessage();
+        ScopedRef<cAOPassMessage> msg(new("Graphics", 0, 0, 0, 0, kNoUnwindNew) cAOPassMessage());
+        SetField(msg->mPassIndex, i);
+        SetField(msg->mUserData, userData);
+        SetField(msg->mPassCount, passCount);
+        SetField(msg->mGatherAllocID, shadowRect->mAllocID);
+        SetField(msg->mGatherPageID, shadowRect->mPageID);
+        SetField(msg->mPropListID, propListID);
         LayerInfo info;
-        info.mpDoneMessage = msg;
-        msg->mPassIndex = i;
-        msg->mUserData = userData;
-        msg->mPassCount = passCount;
-        msg->mGatherAllocID = shadowRect->mAllocID;
-        msg->mGatherPageID = shadowRect->mPageID;
-        msg->mPropListID = propListID;
         info.mFlags = 1;
         info.mField04 = 0;
-        info.mbField08 = false;
         info.mField0C = 0;
         info.mField10 = 0;
-        info.mDoneMessageID = 0x212c1ee;
         info.mField1C = 0;
         info.mField20 = 0;
         info.mField24 = 0;
         info.mField28 = 0;
+        info.mbField08 = false;
+        info.mpDoneMessage = msg.mpObject;
+        info.mDoneMessageID = 0x212c1ee;
 
-        mAmbOccRenderJob[i]->Init(world, *meshes, viewer, mAmbOccSplatterViewer,
-                                  &shadowMapRect, &splatRect, i, useMeshes);
-        layerManager->AddLayer(mAmbOccRenderJob[i]->GetLayer(0, &info));
+        cAmbOccJob* const job = mAmbOccRenderJob[i];
+        job->Init(world, *meshes, viewer, mAmbOccSplatterViewer,
+                  &shadowMapRect, &splatRect, i, useMeshes);
+        LayerInfo* const layerInfo = &info;
+        layerManager->AddLayer(mAmbOccRenderJob[i]->GetLayer(), 0, layerInfo);
     }
     return true;
 }
@@ -8643,7 +8666,7 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusion(uint32_t instanceID, uint32_t 
 
         mAmbOccRenderJob[i]->Init(mAOModelWorld, meshes, viewer, mAmbOccSplatterViewer,
                                   &shadowMapRect, &splatRect, i, 0);
-        layerManager->AddLayer(mAmbOccRenderJob[i]->GetLayer(0, &info));
+        layerManager->AddLayer(mAmbOccRenderJob[i]->GetLayer(), 0, &info);
     }
     return true;
 }
@@ -8869,7 +8892,7 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
     drv->mField20 = 0;
     cSplatJob* job = mJob0;
     job->mEffect = drv;
-    layerManager->AddLayer(mJob0->GetLayer(0, &LayerInfo()));
+    layerManager->AddLayer(mJob0->GetLayer(), 0, &LayerInfo());
 }
 }  // namespace SPL
 
