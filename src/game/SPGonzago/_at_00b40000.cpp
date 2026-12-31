@@ -63,6 +63,7 @@ extern float g_f1569648;   // 0x01569648
 #include "SP/cSPCreatureBase.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "SPEditors/SPUIAssetGridHelpers.h"
+#include "LocomotiveStandIns.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 template<class T> inline T As(const void* p);
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -5974,8 +5975,6 @@ void FUN_00b498d0(ActionCtx* param_1)
 extern const float g_minSteerValue;            // 0x01461154  (2^-16)
 extern const float g_degreesToRadians;         // 0x01461140
 
-struct cLocomotiveObject_s00d8_a2a0 { float DistanceSquaredToGoal(); };   // 0x00c422c0
-class cSPCreatureBase_s00c0_b750 { public: int FUN_00c0b750(); };         // 0x00c0b750
 struct PtrList { void** mpBegin; void** mpEnd; };                        // returned by 0x00c420d0
 float FUN_00b0f060(float, float, float);                                 // 0x00b0f060
 
