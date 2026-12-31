@@ -84,14 +84,14 @@ def _layer(name):
         return str(e)
 
 
-def run(va, angr_timeout=15.0, emu_timeout=10, log=print):
-    """Print the quick verdict for va. Returns 'equivalent' | 'differs' | 'likely-differs' | 'undecided' | 'skipped'."""
+def run(va, angr_timeout=15.0, emu_timeout=10, log=print, flags=None):
+    """Print the quick verdict for va (built with `flags` when given, else with the recorded ones). Returns 'equivalent' | 'differs' | 'likely-differs' | 'undecided' | 'skipped'."""
     import func as FN
     import facts
     import asm_audit
     t0 = time.time()
     try:
-        retail, ours = FN.retail_func(va), FN.our_func(va)
+        retail, ours = FN.retail_func(va), FN.our_func(va, flags)
     except SystemExit as e:
         log("quick check: skipped (%s)" % str(e).splitlines()[0])
         return "skipped"
@@ -179,5 +179,7 @@ def run(va, angr_timeout=15.0, emu_timeout=10, log=print):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
+        sys.exit("usage: quick.py <address> [compiler flags..]\n" + __doc__.strip())
     va = int(sys.argv[1], 16)
-    sys.exit(0 if run(va) == "equivalent" else 1)
+    sys.exit(0 if run(va, flags=sys.argv[2:] or None) == "equivalent" else 1)

@@ -135,7 +135,7 @@ def main():
             except Exception as e:      # advice only; it must never break check.py
                 print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
             if not raw and not stub:
-                _neartriage(obj, sym, va, fp["size"], src, flags, _keep(obj, va, fp["size"]))
+                _neartriage(obj, sym, va, fp["size"], src, flags, _keep(obj, va, fp["size"], sym))
             if not a.no_quick:
                 # is the source wrong, or does it only compile differently? (seconds; tools/equiv/quick.py)
                 print()
@@ -143,7 +143,7 @@ def main():
                 sys.path.insert(0, os.path.join(ROOT, "tools", "equiv"))
                 try:
                     import quick
-                    quick.run(va)
+                    quick.run(va, flags=a.flags or None)
                 except Exception as e:      # the quick check is advice; it must never break check.py
                     print("quick check: failed (%s: %s); --no-quick skips it" % (type(e).__name__, str(e)[:200]))
         else:
@@ -241,9 +241,32 @@ def _data_matches(fp, obj, sym, va):
     return False
 
 
-def _keep(obj, va, size):
+def _ours_listing(obj, sym, path):
+    """Write our function's listing (`OFFSET mnemonic operands`, offsets from the function's start), with the symbol
+    each relocation names after its instruction (`; -> ?Foo@@...`): the object holds zeros where the linker would put
+    addresses, so without the names calls and globals cannot be told apart. Returns the path, or None."""
+    import capstone
+    secs, syms = F.parse_coff(obj)
+    si, off = syms[sym]
+    sec = secs[si]
+    data, _rel = F.extract(secs, syms, sym)
+    names = {}
+    for v, s_, _t in sec["relocs"]:
+        if off <= v < off + len(data):
+            n = sec.get("symtab", {}).get(s_)
+            names[v - off] = n[0] if isinstance(n, tuple) else n
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.skipdata = True
+    with open(path, "w") as f:
+        for i in md.disasm(bytes(data), 0):
+            to = [str(names[o]) for o in range(i.address, i.address + i.size) if names.get(o)]
+            f.write("%08x %s %s%s\n" % (i.address, i.mnemonic, i.op_str, "   ; -> " + ", ".join(to) if to else ""))
+    return path
+
+
+def _keep(obj, va, size, sym=None):
     """Leave the original's listing and our object where the c2scope tools can be pointed at them:
-    work/scratch/orig/<va>.s (`VA mnemonic operands`, what --asm-vs takes) and <va>.obj. Returns the listing's path, or
+    work/scratch/orig/<va>.s (`VA mnemonic operands`, what --asm-vs takes), <va>.obj and our listing <va>.ours.s. Returns the listing's path, or
     None. work/ is ignored by git; the listing is game code and stays there."""
     try:
         import shutil
@@ -261,8 +284,10 @@ def _keep(obj, va, size):
             for i in md.disasm(bytes(code), va):
                 f.write("%08x %s %s\n" % (i.address, i.mnemonic, i.op_str))
         shutil.copy(obj, os.path.join(d, "%08x.obj" % va))
-        print("\noriginal's listing: %s   our object: %s" % (os.path.relpath(lst, ROOT),
-                                                             os.path.relpath(lst[:-2] + ".obj", ROOT)))
+        ours = _ours_listing(obj, sym, lst[:-2] + ".ours.s") if sym else None
+        print("\noriginal's listing: %s   our object: %s%s" % (
+            os.path.relpath(lst, ROOT), os.path.relpath(lst[:-2] + ".obj", ROOT),
+            "   our listing: %s" % os.path.relpath(ours, ROOT) if ours else ""))
         return lst
     except Exception as e:      # advice only; it must never break check.py
         print("listing: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
