@@ -305,7 +305,7 @@ public:
     T* mpCapacity;
     Allocator mAllocator;
 
-    __forceinline basic_string_s005b_5a30(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
+    __forceinline basic_string_s005b_5a30(const T* p) { RangeInitialize(p, p + strlen(p)); }
     ~basic_string_s005b_5a30() { DeallocateSelf(); }
 
     const T* c_str() const { return mpBegin; }
@@ -347,6 +347,7 @@ struct Vector3 {
     float x, y, z;
     Vector3() {}
     Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
     Vector3 operator+(const Vector3& b) const { return Vector3(x + b.x, y + b.y, z + b.z); }
     Vector3 operator-(const Vector3& b) const { return Vector3(x - b.x, y - b.y, z - b.z); }
@@ -359,7 +360,14 @@ inline Vector3 Cross(const Vector3& a, const Vector3& b)
 {
     return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
-inline float Length(const Vector3& v) { return sqrtf(Dot(v, v)); }
+// a one-float value, so that the sum and the square root go through memory as retail's do
+struct Scalar {
+    float f;
+    Scalar() {}
+    Scalar(float a) : f(a) {}
+};
+inline Scalar SquareRoot(const Scalar& a) { return Scalar(sqrtf(a.f)); }
+inline float Length(const Vector3& v) { return SquareRoot(Scalar(Dot(v, v))).f; }
 __forceinline Vector3 NormalizedInline(const Vector3& v)
 {
     float len = Length(v);
@@ -369,17 +377,24 @@ __forceinline Vector3 NormalizedInline(const Vector3& v)
 struct Matrix3 {
     Vector3 row[3];
     Matrix3() {}
-    Matrix3(const Matrix3& m);                       // 0x0041cb40 (out of line)
+    // out of line in retail at 0x0041cb40 where the compiler declines to expand it
+    Matrix3(const Matrix3& m)
+    {
+        row[0] = Vector3(m.row[0]);
+        row[1] = Vector3(m.row[1]);
+        row[2] = Vector3(m.row[2]);
+    }
     // inline row-major product (this * b), as inlined in the ring branch
-    Matrix3 Mul(const Matrix3& b) const
+    __forceinline Matrix3 Mul(const Matrix3& b) const
     {
         Matrix3 r;
-        for (int i = 0; i < 3; ++i) {
+        int i = 0;
+        do {
             const Vector3& a = row[i];
             r.row[i].x = a.x * b.row[0].x + a.z * b.row[2].x + a.y * b.row[1].x;
             r.row[i].y = a.x * b.row[0].y + a.z * b.row[2].y + a.y * b.row[1].y;
             r.row[i].z = a.x * b.row[0].z + a.z * b.row[2].z + a.y * b.row[1].z;
-        }
+        } while (++i < 3);
         return r;
     }
 };
@@ -407,7 +422,7 @@ struct Transform {
     Matrix3 mRotation;
 
     // inline here; the ball branch of the original calls it out of line (0x00409930)
-    __forceinline Transform() : mFlags(0), mChangeCount(0), mTranslation(kZeroVector), mScale(1.0f), mRotation(kIdentityMatrix) {}
+    Transform() : mFlags(0), mChangeCount(0), mTranslation(kZeroVector), mScale(1.0f), mRotation(kIdentityMatrix) {}
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mChangeCount++; }
 };
 Matrix3 OrientationFromDirection(const Vector3& dir, const Vector3& up); // 0x004a89e0
@@ -415,6 +430,12 @@ extern "C" Matrix3 Matrix3_Transposed(const Matrix3& m) throw(...);             
 Matrix3 MatMul(const Matrix3& a, const Matrix3& b);                      // 0x0041de20
 Vector3 Normalize(const Vector3& v);                                     // 0x00436ce0
 float   WrapAngleToPi(float a);                                          // 0x0059c030
+__forceinline Matrix3* MatrixFromDirections(Matrix3* out, const Vector3& forward, const Vector3& up)
+{
+    return (Matrix3*)SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)out,
+                                               (const rw::math::fpu::Vector3Template<float, 0>&)forward,
+                                               (const rw::math::fpu::Vector3Template<float, 0>&)up);
+}
 inline bool IntersectRayPlaneInline(const Vector3* origin, const Vector3* dir, const Plane* plane, float* t)
 {
     float denom = Dot(plane->n, *dir);
@@ -1311,10 +1332,9 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             axis = xf.mRotation.row[2];
 
         if (snapping) {
-            Matrix3 parent = mParentOrientation;
             int i;
             for (i = 0; (float)i < 6.0f; ++i) {
-                Vector3 snapAxis = MulVecMat(kSnapAxes[i], parent);
+                Vector3 snapAxis = MulVecMat(kSnapAxes[i], mParentOrientation);
                 if (1.0f - Dot(snapAxis, axis) < kSnapThresholds[i]) {
                     mTargetRoll = ((float (*)(const Vector3*, const Vector3*, const Vector3*))&SignedAngleNormalized)(&mBlockHistoryForward, &snapAxis, &mPlaneNormal) * 57.29578f;
                     speed = 35.0f;
@@ -1355,7 +1375,8 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         TransformSource* block = mBlock;
         Vector3 ballAxis = block->mBallAxis;
         Vector3 down = -kUpVector;
-        Matrix3 ballOrientation = ((Matrix3 (*)(const Vector3&, const Vector3&))&SP::Matrix3FromDirections)(down, NormalizedInline(ballAxis));
+        Matrix3 ballOrientation;
+        MatrixFromDirections(&ballOrientation, down, NormalizedInline(ballAxis));
         origin += mMouseOffset;
 
         Vector3 delta;
@@ -1367,7 +1388,8 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             ((Blk_s0044_bcf0*)mBlock)->C0e0(symAxis, symA, symB);
             ballAxis[symAxis] = 0.0f;
             down = -kUpVector;
-            ballOrientation = ((Matrix3 (*)(const Vector3&, const Vector3&))&SP::Matrix3FromDirections)(down, Normalize(ballAxis));
+            Matrix3 symmetricOrientation;
+            ballOrientation = *MatrixFromDirections(&symmetricOrientation, down, Normalize(ballAxis));
             Plane plane(kGroundNormal, center);
             float t;
             if (!IntersectRayPlane((EditorVec3 const*)((EditorVec3 const*)&origin), (EditorVec3 const*)((EditorVec3 const*)&dir), (EditorPlane const*)((EditorPlane const*)&plane), (float*)&t))
@@ -1395,16 +1417,18 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         }
 
         Matrix3 rotation(mBlock->mHistoryUserOrientation);
-        Vector3 forward = mBlock->mHistoryOrientation.row[2];
-        Vector3 up = Normalize(forward);
+        Vector3 up = Normalize(Vector3(mBlock->mHistoryOrientation.row[2]));
         Matrix3 look = OrientationFromDirection(delta, up);
         Transform xf;
         rotation = MatMul(MatMul(Matrix3_Transposed(ballOrientation), look), Matrix3_Transposed(mBlock->mHistoryBaseOrientation));
         ((cTransform*)&xf)->PreRotate(*(const Matrix3_s005b_5110*)&rotation);
         newOrientation = xf.mRotation;
 
-        Vector3 side = Cross(delta, up);
-        float volume = fabsf(FUN_005b4f20(((float (*)(const Vector3*, const Vector3*, const Vector3*))&SignedAngleNormalized)(&delta, &up, &side)) / kPi);
+        float volume;
+        {
+            Vector3 side = Cross(delta, up);
+            volume = fabsf(FUN_005b4f20(((float (*)(const Vector3*, const Vector3*, const Vector3*))&SignedAngleNormalized)(&delta, &up, &side)) / kPi);
+        }
         eastl::string sound(mBlock->mRotateSoundString);
         if (!(sound == "")) {
             SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, sound.c_str());
@@ -1415,63 +1439,59 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
     }
 
     // -------------------------------------------------------------------- common tail
-    TransformSource* block = mBlock;
-    float scale = 1.0f;
-    if ((block->mFlags >> 2) & 1)
-        scale = 1.5f;
-    Vector3 position = block->mPosition;
-    Matrix3 oldOrientation;
-    oldOrientation.row[0] = block->mBaseOrientation.row[0];
-    oldOrientation.row[1] = block->mBaseOrientation.row[1];
-    oldOrientation.row[2] = block->mBaseOrientation.row[2];
-    Matrix3 savedOrientation;
-    savedOrientation.row[0] = newOrientation.row[0];
-    savedOrientation.row[1] = newOrientation.row[1];
-    savedOrientation.row[2] = newOrientation.row[2];
-    MoveBlock(block, &position, &oldOrientation, &newOrientation, true, scale, true, true);
-    mBlock->SetOrientation(newOrientation);
+    {
+        TransformSource* block = mBlock;
+        float scale = 1.0f;
+        if ((block->mFlags >> 2) & 1)
+            scale = 1.5f;
+        Vector3 position = block->mPosition;
+        Matrix3 oldOrientation(block->mBaseOrientation);
+        Matrix3 savedOrientation(newOrientation);
+        MoveBlock(block, &position, &oldOrientation, &newOrientation, true, scale, true, true);
+        mBlock->SetOrientation(newOrientation);
 
-    ((void (*)(TransformSource*, Vector3, Matrix3, int))&::RepinBlockToTorso)(mBlock, mBlock->mPosition, mBlock->mBaseOrientation, 0);
-    ((void (*)(TransformSource*, PileList*, int))&::SetSymmetricBlocksUIState)(mBlock, &mPileList, 0);
-    FUN_004a6d20(mBlock, &mPileList, 0, 0, 0, 0, 1, 1);
+        ((void (*)(TransformSource*, Vector3, Matrix3, int))&::RepinBlockToTorso)(mBlock, mBlock->mPosition, mBlock->mBaseOrientation, 0);
+        ((void (*)(TransformSource*, PileList*, int))&::SetSymmetricBlocksUIState)(mBlock, &mPileList, 0);
+        FUN_004a6d20(mBlock, &mPileList, 0, 0, 0, 0, 1, 1);
 
-    int pinned = mBlock->IsPinned();
-    int sign = ((SP::cSPEditorBlock*)mBlock)->CalculateSymmetrySign();
-    bool symmetryOk;
-    if (mBlock->mEditorModel)
-        symmetryOk = mBlock->mEditorModel->IsSymmetryEnabled();
-    else
-        symmetryOk = true;
-    mBlock->SetSymmetrySign(sign);
-    if (!symmetryOk)
-        return;
-    if (!AdjacentDir(pinned, sign, ((Blk_s0044_bcf0*)mBlock)->C4d0(0)))
-        return;
+        int pinned = mBlock->IsPinned();
+        int sign = ((SP::cSPEditorBlock*)mBlock)->CalculateSymmetrySign();
+        bool symmetryOk;
+        if (mBlock->mEditorModel)
+            symmetryOk = mBlock->mEditorModel->IsSymmetryEnabled();
+        else
+            symmetryOk = true;
+        mBlock->SetSymmetrySign(sign);
+        if (!symmetryOk)
+            return;
+        if (!AdjacentDir(pinned, sign, ((Blk_s0044_bcf0*)mBlock)->C4d0(0)))
+            return;
 
-    if (sign == 0)
-        MoveBlock(mBlock, &position, &oldOrientation, &savedOrientation, true, scale, true, true);
+        if (sign == 0)
+            MoveBlock(mBlock, &position, &oldOrientation, &savedOrientation, true, scale, true, true);
 
-    uint32_t type = mRotationHandle->GetType();
-    ((SP::EditorBlockPlacementView*)mBlock)->SetModelBasedOnSymmetrySign(sign, true, true, false, false);
-    if (type == kHandleRotationBall) {
-        mRotationHandle = mBlock->mRotationBallHandle;
-    } else {
-        int ringIndex = 0;
-        if (type == kHandleRotationRing) {
-            cSPEditorHandleRotationRing_s005b_5a30* ring =
-                object_cast<cSPEditorHandleRotationRing_s005b_5a30>(mRotationHandle.get(), type);
-            uint32_t ringAxis = ring->mRingAxis;
-            if (ringAxis == 0x1d369ee)
-                ringIndex = 2;
-            else if (ringAxis == 0x67489dc)
-                ringIndex = 0;
-            else if (ringAxis == 0x3bc16bcd)
-                ringIndex = 1;
+        uint32_t type = mRotationHandle->GetType();
+        ((SP::EditorBlockPlacementView*)mBlock)->SetModelBasedOnSymmetrySign(sign, true, true, false, false);
+        if (type == kHandleRotationBall) {
+            mRotationHandle = mBlock->mRotationBallHandle;
+        } else {
+            int ringIndex = 0;
+            if (type == kHandleRotationRing) {
+                cSPEditorHandleRotationRing_s005b_5a30* ring =
+                    object_cast<cSPEditorHandleRotationRing_s005b_5a30>(mRotationHandle.get(), type);
+                uint32_t ringAxis = ring->mRingAxis;
+                if (ringAxis == 0x1d369ee)
+                    ringIndex = 2;
+                else if (ringAxis == 0x67489dc)
+                    ringIndex = 0;
+                else if (ringAxis == 0x3bc16bcd)
+                    ringIndex = 1;
+            }
+            mRotationHandle = ((cSPEditorHandle_s005b_5a30*)((::Blk_s0044_9ed0*)mBlock)->FUN_0044aa10(ringIndex));
+            mRotationHandle->SetState(2, 0);
         }
-        mRotationHandle = ((cSPEditorHandle_s005b_5a30*)((::Blk_s0044_9ed0*)mBlock)->FUN_0044aa10(ringIndex));
-        mRotationHandle->SetState(2, 0);
+        ((RotationHandle_s005b_5110*)this)->Update(mX, mY);
     }
-    ((RotationHandle_s005b_5110*)this)->Update(mX, mY);
 }
 }  // namespace SP
 
