@@ -103,6 +103,7 @@ struct EditorVec3 : public rw::math::fpu::Vector3Template<float, 0> {
   typedef rw::math::fpu::Vector3Template<float, 0> base;
   EditorVec3() {}
   EditorVec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+  EditorVec3(const EditorVec3& v) { x = v.x; y = v.y; z = v.z; }
   EditorVec3(const base& v) { x = v.x; y = v.y; z = v.z; }
   EditorVec3& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
