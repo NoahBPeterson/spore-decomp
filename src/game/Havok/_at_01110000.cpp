@@ -825,6 +825,19 @@ struct __declspec(align(16)) hkVector4_s0111_7840
 		const float nz = a(0) * b(1) - a(1) * b(0);
 		set(nx, ny, nz, 0.0f);
 	}
+	// The same three written without the accessor and brackets, as removeCollinearVertices needs them for its operand order.
+	__forceinline void setCrossClearWFirst(const hkVector4_s0111_7840& a, const hkVector4_s0111_7840& b)
+	{
+		const float nx = a.y * b.z - a.z * b.y;
+		const float ny = a.z * b.x - a.x * b.z;
+		const float nz = a.x * b.y - a.y * b.x;
+		w = 0.0f;
+		x = nx;
+		y = ny;
+		z = nz;
+	}
+	__forceinline float dot3Flat(const hkVector4_s0111_7840& a) const { return x * a.x + y * a.y + z * a.z; }
+	__forceinline float lengthSquared3Flat() const { return x * x + y * y + z * z; }
 	__forceinline void mul4(float s) { x = x * s; y = y * s; z = z * s; w = w * s; }
 	__forceinline float dot3(const hkVector4_s0111_7840& a) const { return (x * a(0)) + (y * a(1)) + (z * a(2)); }
 	__forceinline float lengthSquared3() const { return (x * x) + (y * y) + (z * z); }
@@ -840,7 +853,7 @@ struct __declspec(align(16)) hkVector4_s0111_7840
 	}
 	__forceinline void normalize3IfNotZero()
 	{
-		const float len2 = lengthSquared3();
+		const float len2 = lengthSquared3Flat();
 		const float inv = (len2 != 0.0f) ? hkMath_sqrtInverse(len2) : 0.0f;
 		(*this)(0) *= inv;
 		(*this)(1) *= inv;
@@ -3554,27 +3567,27 @@ void hkGeomConvexHullBuilder_s0111_7840::removeCollinearVertices(hkArray<hkVecto
 				hkVector4_s0111_7840 c;  c.setSub4(verts[k], verts[j]);  c.normalize3IfNotZero();
 				hkVector4_s0111_7840 nc; nc.setNeg4(c);
 
-				hkVector4_s0111_7840 cross1; cross1.setCross(a, b);
-				const float len1 = cross1.lengthSquared3();
-				const float dot1 = a.dot3(b);
+				hkVector4_s0111_7840 cross1; cross1.setCrossClearWFirst(a, b);
+				const float len1 = cross1.lengthSquared3Flat();
+				const float dot1 = a.dot3Flat(b);
 				if (len1 < tolerance && dot1 < 0.0f)
 				{
 					verts[i](3) = 1.0f;
 				}
 				else
 				{
-					hkVector4_s0111_7840 cross2; cross2.setCross(c, nb);
-					const float len2 = cross2.lengthSquared3();
-					const float dot2 = c.dot3(nb);
+					hkVector4_s0111_7840 cross2; cross2.setCrossClearWFirst(c, nb);
+					const float len2 = cross2.lengthSquared3Flat();
+					const float dot2 = c.dot3Flat(nb);
 					if (len2 < tolerance && dot2 < 0.0f)
 					{
 						verts[k](3) = 1.0f;
 					}
 					else
 					{
-						hkVector4_s0111_7840 cross3; cross3.setCross(na, nc);
-						const float len3 = cross3.lengthSquared3();
-						const float dot3 = nc.dot3(na);
+						hkVector4_s0111_7840 cross3; cross3.setCrossClearWFirst(na, nc);
+						const float len3 = cross3.lengthSquared3Flat();
+						const float dot3 = nc.dot3Flat(na);
 						if (len3 < tolerance && dot3 < 0.0f)
 							verts[j](3) = 1.0f;
 					}
