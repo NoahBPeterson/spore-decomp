@@ -8,7 +8,7 @@
 #include "EA/IO/IStream.h"
 
 struct Token;
-namespace EA { namespace Allocator { class StackAllocator_s0090_0410; } }
+namespace EA { namespace Allocator { class StackAllocator; } }
 
 class XmlReader {
 public:
@@ -35,7 +35,7 @@ public:
     void FUN_009007b0();
     const wchar_t* GetAttribute(const wchar_t* name);    // 0x00900720, by its definition's name
     void EndElement();                                   // 0x009007b0, by its definition's name
-    __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32_t* pOut);
+    __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator* pAlloc, uint32_t* pOut);
     const wchar_t* ReadText();                           // 0x009008f0
     void* FUN_00900970(const void* v);   // 0x00900970
 

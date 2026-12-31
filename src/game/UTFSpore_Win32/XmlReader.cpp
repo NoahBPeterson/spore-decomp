@@ -15,11 +15,6 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n); // 0x011e0744
 #include <new>
 #include <intrin.h>
-namespace EA {
-namespace Allocator {
-struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
-    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
-}; } }
 #pragma intrinsic(strcmp)
 
 // ---- items of slice s00900410 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -27,33 +22,6 @@ typedef unsigned int uint32;
 typedef unsigned short uint16;
 namespace EA {
 namespace Allocator {
-class StackAllocator_s0090_0410 {
-public:
-    uint32 mnDefaultBlockSize;       // +0x00
-    void*  mpCurrentBlock;           // +0x04
-    char*  mpCurrentBlockEnd;        // +0x08
-    char*  mpCurrentObjectBegin;     // +0x0c
-    char*  mpCurrentObjectEnd;       // +0x10
-    void*  mpCoreAllocationFunction; // +0x14
-    void*  mpCoreFreeFunction;       // +0x18
-    void*  mpCoreFunctionContext;    // +0x1c
-    void*  mpTopBookmark;            // +0x20
-
-    StackAllocator_s0090_0410(void* pBlock = 0, uint32 blockSize = 0xffffffff, void* alloc = 0,
-                   void* free = 0, void* ctx = 0);                 // 0x00928cd0
-    void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx); // 0x00928b00
-    void Reset();                                                  // 0x00928dc0
-    void* Allocate(uint32 size) {
-        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
-            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
-                return 0;
-        }
-        char* p = mpCurrentObjectBegin;
-        mpCurrentObjectBegin = p + size;
-        mpCurrentObjectEnd = p + size;
-        return p;
-    }
-};
 }
 }
 struct Token_s0090_0410 {
@@ -117,7 +85,7 @@ public:
     void FUN_00900610(void* a1, void* a2, void* a3);
     int  FUN_00900720(const uint16* s);
     void FUN_009007b0();
-    __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32* pOut);
+    __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator* pAlloc, uint32* pOut);
     const wchar_t* ReadText();
     void* FUN_00900970(const void* v);
 
@@ -142,7 +110,7 @@ struct il2c_vc1_s00900800 {
 };
 extern "C" unsigned char g_0141a154[];
 // @ 0x00900800
-void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32* pOut)
+void* XmlReader::ReadString(EA::Allocator::StackAllocator* pAlloc, uint32* pOut)
 {
     int t1004, t1022, t1023, t1043, t1047, t1048;
     if ((int)mpCurrentToken == 0) {
@@ -164,7 +132,7 @@ void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, ui
         int t1018 = *(int*)((char*)t1016 + 12);
         int t1019 = *(int*)((char*)pAlloc + 16);
         int t1020 = ((int)(*(int*)((char*)t1016 + 20))) + ((int)(*(int*)((char*)t1016 + 20)));
-        if ((unsigned int)(((int)(t1019 + t1020))) <= (unsigned int)*(int*)((char*)pAlloc + 8) || (t1022 = (int)pAlloc, t1023 = (int)((EA::Allocator::LinearAllocator*)t1022)->AllocateNewBlock((unsigned int)t1020), (unsigned char)t1023 != (unsigned char)0)) {
+        if ((unsigned int)(((int)(t1019 + t1020))) <= (unsigned int)*(int*)((char*)pAlloc + 8) || (t1022 = (int)pAlloc, t1023 = (int)((EA::Allocator::StackAllocator*)t1022)->AllocateNewBlock((unsigned int)t1020), (unsigned char)t1023 != (unsigned char)0)) {
             memcpy((void*)((unsigned int)(((int)(*(int*)((char*)pAlloc + 16))))), (const void*)t1018, t1020);
             *(int*)((char*)pAlloc + 16) += t1020;
         }
@@ -181,7 +149,7 @@ void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, ui
         return (void*)t1043;
     }
     int t1045 = *(int*)((char*)pAlloc + 16);
-    if ((unsigned int)(((int)(t1045 + 2))) <= (unsigned int)*(int*)((char*)pAlloc + 8) || (t1047 = (int)pAlloc, t1048 = (int)((EA::Allocator::LinearAllocator*)t1047)->AllocateNewBlock(2), (unsigned char)t1048 != (unsigned char)0)) {
+    if ((unsigned int)(((int)(t1045 + 2))) <= (unsigned int)*(int*)((char*)pAlloc + 8) || (t1047 = (int)pAlloc, t1048 = (int)((EA::Allocator::StackAllocator*)t1047)->AllocateNewBlock(2), (unsigned char)t1048 != (unsigned char)0)) {
         *(unsigned short*)((char*)(((int)(*(int*)((char*)pAlloc + 16))))) = (unsigned short)(((unsigned short)((unsigned short)(*(unsigned short*)g_0141a154))));
         *(int*)((char*)pAlloc + 16) += 2;
     }
@@ -200,5 +168,5 @@ void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, ui
 const wchar_t* XmlReader::ReadText()
 {
     uint32 local;
-    return (const wchar_t*)ReadString((EA::Allocator::StackAllocator_s0090_0410*)this->mAllocator, &local);
+    return (const wchar_t*)ReadString((EA::Allocator::StackAllocator*)this->mAllocator, &local);
 }
