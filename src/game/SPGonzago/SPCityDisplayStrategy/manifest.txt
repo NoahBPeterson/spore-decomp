@@ -29,3 +29,4 @@
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?NoteVehicleAdded@cCityDisplayStrategy@Simulator@@QAEXPAX@Z  00ceb430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?AddResourceNodes@ColorPanel_841a0@@QAEXXZ  00b8bba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Update@cCityDisplayStrategy@Simulator@@QAEXXZ  00cea1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Render@cBillboardRenderer@@QAEXPAUIVertexSink@@@Z  00ceb710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

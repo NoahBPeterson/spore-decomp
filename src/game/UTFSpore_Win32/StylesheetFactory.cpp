@@ -10,6 +10,8 @@
 #include <intrin.h>
 #include "EA/IO/IStream.h"
 using EA::IO::IStream;
+#include "eastl/string.h"
+#include "EA/XHTML/Style/Stylesheet.h"
 
 // ---- items of slice s008ff610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int align, unsigned int offset);   // 0x0042dee0
@@ -76,29 +78,142 @@ __declspec(noinline) void CharVec::DoInsertValues(char* position, unsigned n, co
         mpCapacity = pNewData + nNewSize;
     }
 }
-struct EncodingSniffer {
-    char pad[8];
-    CharVec buf;    // +8
-    int Detect(IStream* s);
+namespace EA { namespace Text {
+int DetectEncoding(const unsigned char* p, unsigned count, int, int);   // 0x0093c730
+struct WStr;    // defined in UTFSpore_Win32/EATextEncoding.cpp: the string16 ConvertEncoding appends to
+unsigned int ConvertEncoding(const wchar_t* pSource, unsigned int nSourceLength, unsigned int sourceEncoding, WStr* pDest);  // 0x0093cfb0
+}}
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern const char* gMimeTextCss;    // 0x0154db10, "text/css"
+
+// defined in UTFSpore_Win32/ResourceRequest.cpp (only the members used here are named)
+struct ILogListener;
+struct ResourceRequest {
+    ResourceRequest* mpNext;        // +0
+    ResourceRequest* mpPrev;        // +4
+    ILogListener* mpErrorListener;  // +8
+    const wchar_t* mpURL;           // +0xc
+    char* mTypeBegin;               // +0x10
+    char* mTypeEnd;                 // +0x14
+    char* mTypeCap;                 // +0x18
+    int mTypePad;                   // +0x1c
+    void* mpResource;               // +0x20
+    int mEncoding;                  // +0x24
+    int mEncodingSource;            // +0x28
+    bool mCacheable;                // +0x2c
+    void* mpCallback;               // +0x30
+    void* mpContext;                // +0x34
+    unsigned mRequestId;            // +0x38
+    IStream* mpStream;              // +0x3c
+    const wchar_t* GetURL() const { return mpURL; }
+    bool SetEncoding(int enc, int src);  // 0x009002f0
 };
-namespace EA { namespace Text { int DetectEncoding(const unsigned char* p, unsigned count, int, int); } }   // 0x0093c730
+
+void __fastcall Fn8e2ed0(void* pParser);    // 0x008e2ed0 (CSSParser destructor, UTFSpore_Win32/Document.cpp)
+
+// defined in UTFSpore_Win32/CSSParser.cpp
+namespace EA { namespace Allocator { class cStackAllocator; } }
+namespace EA { namespace XHTML { namespace Style {
+class CSSParser {
+public:
+    void* InitCount(EA::Allocator::cStackAllocator* pAlloc, wchar_t* begin, int count);  // 0x008f3970
+    bool Parse(Stylesheet* pSheet);                                                     // 0x008f9220
+    CSSParser(EA::Allocator::StackAllocator& allocator, wchar_t* begin, int count)
+    {
+        InitCount(reinterpret_cast<EA::Allocator::cStackAllocator*>(&allocator), begin, count);
+    }
+    ~CSSParser() { Fn8e2ed0(this); }
+
+    char mState[0x48];          // +0x00: URI, token reader and token value
+    void* mpErrorListener;      // +0x48
+    char mTail[0x18];           // +0x4c
+};
+}}}  // namespace EA::XHTML::Style
+
+namespace EA { namespace XHTML { namespace Resource {
+class StylesheetFactory {
+public:
+    void* mpVTable;                 // +0x00
+    int mnRefCount;                 // +0x04
+    CharVec mConvertBuffer;         // +0x08: the raw bytes of the stream
+    eastl::string16 mDataBuffer;    // +0x1c: the text as UTF-16
+
+    int Detect(IStream* s);                                                              // 0x00900370
+    int CreateResource(Style::Stylesheet** ppOut, uint32_t* pSize, ResourceRequest* req);  // 0x00900410
+};
+}}}  // namespace EA::XHTML::Resource
+
+// eastl::basic_string::clear()
+inline void ClearString(eastl::string16& s)
+{
+    if (s.mpBegin != s.mpEnd) {
+        *s.mpBegin = 0;
+        s.mpEnd = s.mpBegin;
+    }
+}
+
+// Holds a reference on the new sheet until CreateResource returns.
+struct StylesheetRef {
+    EA::XHTML::Style::Stylesheet* mpSheet;
+    StylesheetRef(EA::XHTML::Style::Stylesheet* pSheet) : mpSheet(pSheet) { if (mpSheet) mpSheet->AddRef(); }
+    ~StylesheetRef() { if (mpSheet) mpSheet->Release(); }
+};
 // ---- items of slice s008ff610 end
 
 // @ 0x00900370
-int EncodingSniffer::Detect(IStream* s)
+int EA::XHTML::Resource::StylesheetFactory::Detect(IStream* s)
 {
-    buf.resize(0x40);
+    mConvertBuffer.resize(0x40);
     s->SetPosition(0, EA::IO::kPositionTypeBegin);
-    if (s->Read(buf.data(), 0x40) != 0) {
+    if (s->Read(mConvertBuffer.data(), 0x40) != 0) {
         s->SetPosition(0, EA::IO::kPositionTypeBegin);
-        return EA::Text::DetectEncoding((const unsigned char*)buf.data(), 0x40, 0, 0);
+        return EA::Text::DetectEncoding((const unsigned char*)mConvertBuffer.data(), 0x40, 0, 0);
     }
     return 0;
 }
 
 // @ 0x00900410
-int CreateResource(void* self, int a2, int* a3, void* req)
+int EA::XHTML::Resource::StylesheetFactory::CreateResource(Style::Stylesheet** ppOut, uint32_t* pSize,
+                                                           ResourceRequest* req)
 {
-    (void)self; (void)a2; (void)a3; (void)req;
+    if (strcmp(req->mTypeBegin, gMimeTextCss) == 0) {
+        StylesheetRef sheet(new ("StylesheetFactory/Stylesheet", 0, 0, 0, 0) Style::Stylesheet(req->GetURL()));
+        IStream* stream = req->mpStream;
+        *pSize = stream->GetSize();
+        if (req->mEncodingSource > 1) {
+            int encoding = Detect(stream);
+            if (encoding != 0)
+                req->SetEncoding(encoding, 1);
+        }
+        uint32_t size = stream->GetSize();
+        if (req->mEncoding != 0x10) {
+            CharVec& bytes = mConvertBuffer;
+            bytes.resize(size);
+            if (stream->Read(bytes.data(), size) != size) {
+                stream->Close();
+                return 1;
+            }
+            eastl::string16& text = mDataBuffer;
+            ClearString(text);
+            EA::Text::ConvertEncoding((const wchar_t*)bytes.data(), size, req->mEncoding,
+                                      (EA::Text::WStr*)&text);
+        } else {
+            eastl::string16& text = mDataBuffer;
+            text.resize(size >> 1);
+            if (stream->Read((void*)text.c_str(), size) != size) {
+                stream->Close();
+                return 1;
+            }
+        }
+        Style::CSSParser parser(sheet.mpSheet->mAllocator, (wchar_t*)mDataBuffer.c_str(),
+                                (int)mDataBuffer.length());
+        parser.mpErrorListener = req->mpErrorListener;
+        if (parser.Parse(sheet.mpSheet)) {
+            sheet.mpSheet->AddRef();
+            *ppOut = sheet.mpSheet;
+            return 0;
+        }
+        return 1;
+    }
     return 3;
 }

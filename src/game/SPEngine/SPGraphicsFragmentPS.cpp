@@ -15,7 +15,6 @@
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;  // 0x016f89d0
 extern "C" void* g_vertexDescriptor;                            // 0x016f65a0
 extern wchar_t gEmptyString16[];                                // 0x01667bac
-namespace EA { namespace Allocator { class LinearAllocator; void __fastcall Reset(LinearAllocator*); } }  // 0x00928dc0
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 struct cAtomicRefObject;
 struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject*); };  // 0x00576650
@@ -29,11 +28,6 @@ struct MapStr {  // defined in SPGonzago/InteractionAgent.cpp
 struct string {
     __forceinline void set_capacity(unsigned int n) { ((MapStr*)this)->set_capacity(n); }
 };
-namespace EA {
-namespace Allocator {
-class LinearAllocator { public:  // defined in UTFSpore_Win32/EAStackAllocator.cpp
-    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
-}; } }
 struct Vec130 {  // defined in SPEngine/SPGraphicsFragmentVS.cpp
     void Resize(unsigned int);  // 0x006ff060
 };
@@ -282,22 +276,21 @@ struct PSTable {
   void reserve(unsigned n);                  // 0x006faae0
 };
 
-struct StackAllocView {
-  int reserved[2];
-  char* mpEnd;                               // +0x08
-  char* mpCur;                               // +0x0c
-  char* mpLast;                              // +0x10
-  __forceinline void Reset() { EA::Allocator::Reset((EA::Allocator::LinearAllocator*)this); }  // 0x00928dc0
-  void* Alloc(unsigned size) {
-    size = (size + 7) & ~7u;
-    if ((int)((mpEnd - mpCur) - size) < 0 && !((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
-      return 0;
-    char* p = mpCur;
-    mpCur += size;
-    mpLast = mpCur;
+namespace EA { namespace Allocator {
+// StackAllocator::Malloc, which retail expands in place.
+__forceinline void* StackMalloc(StackAllocator& a, unsigned n)
+{
+    n = (n + 7) & ~7u;
+    if (a.mpCurrentBlockEnd - a.mpCurrentObjectBegin - (int)n < 0) {
+        if (!a.AllocateNewBlock(n))
+            return 0;
+    }
+    char* p = a.mpCurrentObjectBegin;
+    a.mpCurrentObjectBegin += n;
+    a.mpCurrentObjectEnd = a.mpCurrentObjectBegin;
     return p;
-  }
-};
+}
+} }
 
 struct D3DDevice {
   void** vtbl;
@@ -437,7 +430,7 @@ bool g_psFlag = true;                      // 0x015345ac
 namespace SP { extern uint32_t g_FrameCounter; }  // 0x016f8cf8
 PSTable g_psTable;                  // 0x016198a0
 PSEntry* g_curPS = 0;                   // 0x01619760
-StackAllocView g_stackAlloc;        // 0x0161fda4
+extern "C" EA::Allocator::StackAllocator gPixelFragmentAllocator;  // 0x0161fda4, constructed by 0x012d3890 (SPEditors/_at_012d0000.cpp)
 IPixelShader* g_activePS = 0;           // 0x016f89cc
 IntVec g_vecA;                             // 0x01619878 (the shader definitions)
 IntVec g_vecB;                      // 0x0161988c
@@ -1141,7 +1134,7 @@ extern "C" void ClearFragments()
     }
   }
   ((PixelFragRecordVec*)&g_psTable)->CopyTail(g_psTable.mpBegin, g_psTable.mpEnd);
-  g_stackAlloc.Reset();
+  gPixelFragmentAllocator.Reset();
 }
 
 // 0x006fa8d0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
@@ -1329,7 +1322,7 @@ extern "C" void ReadShaderCache(EA::IO::IStream* s) throw(...)
       ((CreatePSFn)((D3DDevice*)g_d3dDevice)->vtbl[0x1a8 / 4])(g_d3dDevice, buf.mpBegin, &e->mpPS);
     }
     EA::IO::ReadInt32(s, &e->mCount, 1, 0);
-    FragDecl* decls = (FragDecl*)g_stackAlloc.Alloc((unsigned)e->mCount * sizeof(FragDecl));
+    FragDecl* decls = (FragDecl*)EA::Allocator::StackMalloc(gPixelFragmentAllocator, (unsigned)e->mCount * sizeof(FragDecl));
     for (int j = 0; j < e->mCount; j++) {
       EA::IO::ReadUint16(s, &decls[j].mDataID, 1, 0);
       EA::IO::ReadUint16(s, &decls[j].mSourceID, 1, 0);

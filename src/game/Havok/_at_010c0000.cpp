@@ -428,7 +428,31 @@ struct hkShapeRayCastOutput_s010c_44d0 {
     uint32_t    m_shapeKey;      // +0x10
     float     m_hitFraction;   // +0x14
 };
-struct hkArrayU32 { uint32_t* m_data; int m_size; int m_capacityAndFlags; };
+struct hkArrayU32
+{
+    uint32_t* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+
+    int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+    void setSize(int n)
+    {
+        const int capacity = getCapacity();
+        if (capacity < n)
+        {
+            const int doubled = 2 * capacity;
+            hkArrayUtil_s0107::_reserveExactly(this, (n < doubled) ? doubled : n, (int)sizeof(uint32_t));
+        }
+        m_size = n;
+    }
+    void pushBack(const uint32_t& t)
+    {
+        if (m_size == getCapacity())
+            hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(uint32_t));
+        m_data[m_size] = t;
+        m_size = m_size + 1;
+    }
+};
 class hkSphere_s010c_44d0 { public: hkVector4_s010c_44d0 m_center; float m_radius; };
 class hkShape_s010c_44d0 : public hkReferencedObject_s010c_44d0 {
 public:
@@ -2986,105 +3010,114 @@ void hkTriSampledHeightFieldBvTreeShape::querySphere(const hkSphere_s010c_44d0& 
     queryAabb(box, hits);
 }
 
+struct GridCoordinates_s010c4f50 { uint32_t x, y, z, w; };
+// The height field cell a point lies in: adding 3 * 2^16 leaves the integer part in bits 6 to 21 of the float.
+static __forceinline void ConvertToGrid(const hkVector4_s010c_44d0& point, const hkVector4_s010c_44d0& offset,
+                                        const hkVector4_s010c_44d0& scale, GridCoordinates_s010c4f50& cell)
+{
+    hkVector4_s010c_44d0 grid;
+    {
+        const float gridX = point.x + offset.x;
+        const float gridY = point.y + offset.y;
+        const float gridZ = point.z + offset.z;
+        const float gridW = point.w + offset.w;
+        grid.x = gridX; grid.y = gridY; grid.z = gridZ; grid.w = gridW;
+    }
+    grid.x *= scale.x; grid.y *= scale.y; grid.z *= scale.z; grid.w *= scale.w;
+    grid.x += 196608.0f; grid.y += 196608.0f; grid.z += 196608.0f; grid.w += 196608.0f;
+    cell = (GridCoordinates_s010c4f50&)grid;
+}
+
 // @ 0x010c4f50
+// Collects the triangles (two per cell) of the cells the box covers; with the rejection test, drops them again
+// when the whole patch lies on one side of the box.
 void hkTriSampledHeightFieldBvTreeShape::queryAabb(const hkAabb_s010c_44d0& aabb, hkArrayU32& hits) const
 {
-    const hkTriSampledHeightFieldCollection* coll =
-        (const hkTriSampledHeightFieldCollection*)m_shapeCollection;
-    const hkSampledHeightFieldShape* hf = coll->m_heightfield;
-    float r  = coll->m_radius;
-    float nr = -r;
+    const hkTriSampledHeightFieldCollection* collection = (const hkTriSampledHeightFieldCollection*)m_shapeCollection;
+    const hkSampledHeightFieldShape* heightfield = collection->m_heightfield;
+    const float r = collection->m_radius;
+    const float nr = -collection->m_radius;
+    hkAabb_s010c_44d0 box;
+    box.m_max.x = r + aabb.m_max.x;
+    box.m_max.y = r + aabb.m_max.y;
+    box.m_max.z = r + aabb.m_max.z;
+    box.m_max.w = r + aabb.m_max.w;
+    box.m_min.x = nr + aabb.m_min.x;
+    box.m_min.y = nr + aabb.m_min.y;
+    box.m_min.z = nr + aabb.m_min.z;
+    box.m_min.w = nr + aabb.m_min.w;
 
-    uint32_t zMin = (uint32_t)(((nr + aabb.m_min.z) + hf->m_floatToIntOffsetFloorCorrected.z) *
-                           hf->m_floatToIntScale.z + 196608.0f) >> 6 & 0xffff;
-    uint32_t xMin = (uint32_t)(((nr + aabb.m_min.x) + hf->m_floatToIntOffsetFloorCorrected.x) *
-                           hf->m_floatToIntScale.x + 196608.0f) >> 6 & 0xffff;
-    uint32_t xMax = (uint32_t)((( r + aabb.m_max.x) + hf->m_floatToIntOffsetFloorCorrected.x) *
-                           hf->m_floatToIntScale.x + 196608.0f) >> 6 & 0xffff;
-    uint32_t zMax = (uint32_t)((( r + aabb.m_max.z) + hf->m_floatToIntOffsetFloorCorrected.z) *
-                           hf->m_floatToIntScale.z + 196608.0f) >> 6 & 0xffff;
+    uint32_t minX, minZ, maxX, maxZ;
+    {
+        GridCoordinates_s010c4f50 cell;
+        ConvertToGrid(box.m_min, heightfield->m_floatToIntOffsetFloorCorrected, heightfield->m_floatToIntScale, cell);
+        minX = (uint16_t)(cell.x >> 6);
+        minZ = (uint16_t)(cell.z >> 6);
+    }
+    {
+        GridCoordinates_s010c4f50 cell;
+        ConvertToGrid(box.m_max, heightfield->m_floatToIntOffsetFloorCorrected, heightfield->m_floatToIntScale, cell);
+        maxX = (uint16_t)(cell.x >> 6);
+        maxZ = (uint16_t)(cell.z >> 6);
+    }
 
-    uint32_t xLim = (uint32_t)(hf->m_xRes - 1);
-    uint32_t zLim = (uint32_t)(hf->m_zRes - 1);
-    if ((xMin < xLim || xMax < xLim) && (zMin < zLim || zMax < zLim)) {
-        if (xLim <= xMin) xMin = 0;
-        if (zLim <= zMin) zMin = 0;
-        if (xLim <= xMax) xMax = (uint32_t)(hf->m_xRes - 2);
-        if (zLim <= zMax) zMax = (uint32_t)(hf->m_zRes - 2);
+    const uint32_t limitX = heightfield->m_xRes - 1;
+    if (!((minX < limitX || maxX < limitX) && (minZ < (uint32_t)(heightfield->m_zRes - 1) || maxZ < (uint32_t)(heightfield->m_zRes - 1))))
+        return;
+    const uint32_t limitZ = heightfield->m_zRes - 1;
+    const uint32_t lastX = heightfield->m_xRes - 2;
+    if (minX >= limitX) minX = 0;
+    if (minZ >= limitZ) minZ = 0;
+    if (maxX >= limitX) maxX = lastX;
+    if (maxZ >= limitZ) maxZ = heightfield->m_zRes - 2;
 
-        int size = hits.m_size;
-        float y0 = nr + aabb.m_min.y;
-        float y1 =  r + aabb.m_max.y;
-
-        if (!m_wantAabbRejectionTest.m_bool) {
-            for (uint32_t x = xMin; x <= xMax; ++x) {
-                if (zMin <= zMax) {
-                    uint32_t base  = (zMin * 0x8000 + x) * 2;
-                    int    count = (int)(zMax - zMin) + 1;
-                    do {
-                        if (hits.m_size == (hits.m_capacityAndFlags & 0x3fffffff))
-                            hkArrayUtil_s0107::_reserveMore(&hits, 4);
-                        hits.m_data[hits.m_size] = base;
-                        size = hits.m_size;
-                        hits.m_size = size + 1;
-                        if ((uint32_t)(size + 1) == (uint32_t)(hits.m_capacityAndFlags & 0x3fffffff))
-                            hkArrayUtil_s0107::_reserveMore(&hits, 4);
-                        hits.m_data[hits.m_size] = base | 1;
-                        base += 0x10000;
-                        count = count - 1;
-                        hits.m_size = hits.m_size + 1;
-                    } while (count != 0);
-                }
-            }
-            return;
-        }
-
-        bool testLow = true, testHigh = true;
-        for (uint32_t x = xMin; x <= xMax; ++x) {
-            if (zMin <= zMax) {
-                uint32_t e = (zMin * 0x8000 + x) * 2;
-                for (uint32_t z = zMin; z <= zMax; ++z) {
-                    if (hits.m_size == (hits.m_capacityAndFlags & 0x3fffffff))
-                        hkArrayUtil_s0107::_reserveMore(&hits, 4);
-                    hits.m_data[hits.m_size] = e;
-                    int i = hits.m_size;
-                    hits.m_size = i + 1;
-                    if ((uint32_t)(i + 1) == (uint32_t)(hits.m_capacityAndFlags & 0x3fffffff))
-                        hkArrayUtil_s0107::_reserveMore(&hits, 4);
-                    hits.m_data[hits.m_size] = e | 1;
-                    hits.m_size = hits.m_size + 1;
-                    if (testLow || testHigh) {
-                        float h  = hf->getHeight((int)x, (int)z);
-                        float hs = h * hf->m_floatToIntScale.w;
-                        if (y0 < hs) testLow = false;
-                        if (hs < y1) testHigh = false;
-                    }
-                    e += 0x10000;
+    const int oldSize = hits.m_size;
+    if (m_wantAabbRejectionTest)
+    {
+        bool below = true;
+        bool above = true;
+        for (uint32_t x = minX; x <= maxX; x++)
+        {
+            for (uint32_t z = minZ; z <= maxZ; z++)
+            {
+                const uint32_t key = ((z << 15) + x) << 1;
+                hits.pushBack(key);
+                hits.pushBack(key | 1);
+                if (below || above)
+                {
+                    const float height = heightfield->getHeight(x, z) * heightfield->m_intToFloatScale.y;
+                    if (box.m_min.y < height) below = false;
+                    if (box.m_max.y > height) above = false;
                 }
             }
         }
-        if (!testLow && !testHigh)
+        if (!below && !above)
             return;
-
-        for (uint32_t x = xMin; x <= xMax + 1; ++x) {
-            float h  = hf->getHeight((int)x, (int)(zMax + 1));
-            float hs = h * hf->m_floatToIntScale.w;
-            if (y0 < hs) testLow = false;
-            if (hs < y1) testHigh = false;
+        for (uint32_t x = minX; x <= maxX + 1; x++)
+        {
+            const float height = heightfield->getHeight(x, maxZ + 1) * heightfield->m_intToFloatScale.y;
+            if (box.m_min.y < height) below = false;
+            if (box.m_max.y > height) above = false;
         }
-        for (uint32_t z = zMin; z <= zMax + 1; ++z) {
-            float h  = hf->getHeight((int)(xMax + 1), (int)z);
-            float hs = h * hf->m_floatToIntScale.w;
-            if (y0 < hs) testLow = false;
-            if (hs < y1) testHigh = false;
+        for (uint32_t z = minZ; z <= maxZ + 1; z++)
+        {
+            const float height = heightfield->getHeight(maxX + 1, z) * heightfield->m_intToFloatScale.y;
+            if (box.m_min.y < height) below = false;
+            if (box.m_max.y > height) above = false;
         }
-        if (testLow || testHigh) {
-            if ((int)(hits.m_capacityAndFlags & 0x3fffffff) < size) {
-                int want = (hits.m_capacityAndFlags & 0x3fffffff) * 2;
-                if (want <= size) want = size;
-                hkArrayUtil_s0107::_reserveExactly(&hits, want, 4);
+        if (below || above)
+            hits.setSize(oldSize);
+    }
+    else
+    {
+        for (uint32_t x = minX; x <= maxX; x++)
+        {
+            for (uint32_t z = minZ; z <= maxZ; z++)
+            {
+                const uint32_t key = ((z << 15) + x) << 1;
+                hits.pushBack(key);
+                hits.pushBack(key | 1);
             }
-            hits.m_size = size;
         }
     }
 }

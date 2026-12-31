@@ -1253,6 +1253,7 @@ struct __declspec(align(16)) hkVector4_s0111_b170
 {
 	float x, y, z, w;
 
+	__forceinline void copy4(const hkVector4_s0111_b170& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
 	__forceinline void setSub4(const hkVector4_s0111_b170& a, const hkVector4_s0111_b170& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
 	__forceinline void setAdd4(const hkVector4_s0111_b170& a, const hkVector4_s0111_b170& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
 	__forceinline void setCross(const hkVector4_s0111_b170& a, const hkVector4_s0111_b170& b)
@@ -1260,19 +1261,21 @@ struct __declspec(align(16)) hkVector4_s0111_b170
 		const float nx = a.y * b.z - a.z * b.y;
 		const float ny = a.z * b.x - a.x * b.z;
 		const float nz = a.x * b.y - a.y * b.x;
-		w = 0.0f;
 		x = nx;
 		y = ny;
 		z = nz;
+		w = 0.0f;
 	}
-	static __forceinline float invSqrtOrZero(float len2) { return (len2 == kZero) ? kZero : DAT_01485720 / hkMath_sqrt(len2); }
-	__forceinline void mul4(float s) { x = x * s; y = y * s; z = z * s; w = w * s; }
-	// The original sums z, y, x (Havok's hkVector4 FPU path); written in that order for /fp:precise.
-	__forceinline float lengthSquared3() const { return z * z + y * y + x * x; }
-	__forceinline void normalize3()
+	__forceinline void mul4(float s) { x *= s; y *= s; z *= s; w *= s; }
+	__forceinline float lengthSquared3() const
 	{
-		mul4(invSqrtOrZero(lengthSquared3()));
+		float s = z * z;
+		s += y * y;
+		s += x * x;
+		return s;
 	}
+	static __forceinline float invSqrtOrZero(float len2) { return len2 != 0.0f ? 1.0f / (float)sqrt(len2) : 0.0f; }
+	__forceinline void normalize3() { mul4(invSqrtOrZero(lengthSquared3())); }
 };
 struct hkGeomEdge_s0111_b170
 {
@@ -1332,10 +1335,10 @@ public:
 	static __forceinline void findWeightedNeighbours(const hkGeomConvexHullTolerances_s0111_b170& tolerances, hkGeomHull_s0111_b170& hull,
 		const hkVector4_s0111_b170& normal, unsigned short lastVertex, const hkGeomEdge_s0111_b170* edge, const hkVector4_s0111_b170* a,
 		const hkVector4_s0111_b170* b, hkArray_s0111_b170<WeightedNeighbour>& neighbours);   // 0x0111AEF0
-	static void validateNeighbours(const hkGeomConvexHullTolerances_s0111_b170& tolerances, const hkVector4_s0111_b170* vertices,
+	static __forceinline void validateNeighbours(const hkGeomConvexHullTolerances_s0111_b170& tolerances, const hkVector4_s0111_b170* vertices,
 		const hkVector4_s0111_b170& normal, unsigned short lastVertex, WeightedLine* line, const hkVector4_s0111_b170* a,
 		const hkVector4_s0111_b170* b, hkArray_s0111_b170<WeightedNeighbour>& neighboursA, hkArray_s0111_b170<WeightedNeighbour>& neighboursB);   // 0x0111A8A0
-	static void addWrappingLines(const hkGeomConvexHullConfig& config, WeightedLine* line,
+	static __forceinline void addWrappingLines(const hkGeomConvexHullConfig& config, WeightedLine* line,
 		hkArray_s0111_b170<WeightedNeighbour>& neighboursA, hkArray_s0111_b170<WeightedNeighbour>& neighboursB,
 		hkArray_s0111_b170<WeightedLine>& newLines);   // 0x01117580
 	static __forceinline void findWrapping(hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, const hkArray_s0111_b170<WeightedLine>& lines,
@@ -4686,31 +4689,32 @@ void hkGeomConvexHullBuilder_s0111_ab80::findWrapping(hkGeomHull_s0111_ab80& hul
 // ---- items of slice s0111ab80 end
 
 // @ 0x0111b170
-hkResult hkGeomConvexHullBuilder_s0111_b170::mergeHulls(const hkGeomConvexHullTolerances_s0111_b170& tolerances, hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, hkGeomHull_s0111_b170& mergedHull)
+hkResult hkGeomConvexHullBuilder_s0111_b170::mergeHulls(const hkGeomConvexHullTolerances_s0111_b170& tolerances, hkGeomHull_s0111_b170& hullA,
+	hkGeomHull_s0111_b170& hullB, hkGeomHull_s0111_b170& mergedHull)
 {
 	mergedHull.m_vertices = hullA.m_vertices;
 	if (isSingleLine(tolerances.m_singleLineTolerance, hullA, hullB, mergedHull))
 		return HK_SUCCESS;
 
 	const hkVector4_s0111_b170* vertices = hullA.m_vertices;
-	hkInplaceArray<WeightedLine, 1> tangentLine(1);
+	hkInplaceArray<WeightedLine, 1> tangentLine;
+	tangentLine.m_size = 1;
 	hkVector4_s0111_b170 tangentNormal;
 	getCommonTangent(hullA, hullB, tangentLine[0], tangentNormal);
-	hkVector4_s0111_b170 lastNormal = tangentNormal;
-
+	hkVector4_s0111_b170 lastNormal;
+	lastNormal.copy4(tangentNormal);
+	hkInplaceArray<hkArray_s0111_b170<WeightedLine>*, 64> lineArrays;
 	int maxNumLines = hullA.m_edges.getSize() + hullB.m_edges.getSize() + 2;
 	hkGeomConvexHullConfig config;
 	config.m_tolerance = tolerances.m_wrappingTolerance;
 	const int maxIterations = maxNumLines * 3;
 	config.m_maxIterations = maxIterations;
-
-	hkInplaceArray<hkArray_s0111_b170<WeightedLine>*, 64> lineArrays;
 	hkInplaceArray<WrappingLine, 128> wrapping;
 	hkArray_s0111_b170<WeightedLine>* currentLines = &tangentLine;
-
+	int iteration = 0;
 	if (maxIterations > 0)
 	{
-		for (int iteration = 0;; iteration++)
+		for (;; iteration++)
 		{
 			if (iteration > maxNumLines)
 			{
@@ -4719,8 +4723,8 @@ hkResult hkGeomConvexHullBuilder_s0111_b170::mergeHulls(const hkGeomConvexHullTo
 					maxNumLines++;
 			}
 
-			void* mem = hkThreadMemory_s0111_b170::getInstance().allocateStack(sizeof(LineArray));
-			LineArray* newLines = new (mem) LineArray;
+			LineArray* newLines = (LineArray*)hkThreadMemory_s0111_b170::getInstance().allocateStack(sizeof(LineArray));
+			new (newLines) LineArray;
 			lineArrays.pushBack(newLines);
 
 			for (int i = 0; i < currentLines->getSize(); i++)
@@ -4733,15 +4737,10 @@ hkResult hkGeomConvexHullBuilder_s0111_b170::mergeHulls(const hkGeomConvexHullTo
 				const hkVector4_s0111_b170* b = &vertices[line.m_edgeB->m_vertex];
 				hkVector4_s0111_b170 normal;
 
-				const WeightedLine* last = line.m_lastLine;
-				if (last == 0)
+				if (line.m_lastLine != 0)
 				{
-					normal = tangentNormal;
-				}
-				else
-				{
-					const hkVector4_s0111_b170* lastA = &vertices[last->m_edgeA->m_vertex];
-					const hkVector4_s0111_b170* lastB = &vertices[last->m_edgeB->m_vertex];
+					const hkVector4_s0111_b170* lastA = &vertices[line.m_lastLine->m_edgeA->m_vertex];
+					const hkVector4_s0111_b170* lastB = &vertices[line.m_lastLine->m_edgeB->m_vertex];
 					const hkVector4_s0111_b170* other = b;
 					if (lastA != a)
 						other = a;
@@ -4764,23 +4763,25 @@ hkResult hkGeomConvexHullBuilder_s0111_b170::mergeHulls(const hkGeomConvexHullTo
 							sum.setAdd4(dir, lastDir);
 							hkVector4_s0111_b170 diff;
 							diff.setSub4(lastDir, dir);
-							const float diffLen2 = diff.lengthSquared3();
-							float sumLen2;
-							if (diffLen2 < 1e-6f || (sumLen2 = sum.lengthSquared3()) < 1e-6f)
+							if (diff.lengthSquared3() < 1e-6f || sum.lengthSquared3() < 1e-6f)
 							{
-								normal = lastNormal;
+								normal.copy4(lastNormal);
 							}
 							else
 							{
-								sum.mul4(hkVector4_s0111_b170::invSqrtOrZero(sumLen2));
-								diff.mul4(hkVector4_s0111_b170::invSqrtOrZero(diffLen2));
+								sum.normalize3();
+								diff.normalize3();
 								normal.setCross(diff, sum);
 							}
 						}
 					}
 					normal.normalize3();
 				}
-				lastNormal = normal;
+				else
+				{
+					normal.copy4(tangentNormal);
+				}
+				lastNormal.copy4(normal);
 
 				findWeightedNeighbours(tolerances, hullA, normal, line.m_lastVertex, line.m_edgeA, a, b, neighboursA);
 				findWeightedNeighbours(tolerances, hullB, normal, line.m_lastVertex, line.m_edgeB, a, b, neighboursB);
@@ -4790,8 +4791,7 @@ hkResult hkGeomConvexHullBuilder_s0111_b170::mergeHulls(const hkGeomConvexHullTo
 
 			currentLines = newLines;
 			if (newLines->getSize() > 1)
-				hkAlgorithm::quickSortRecursive<WeightedLine, hkBool_s0111_b170 (*)(const WeightedLine&, const WeightedLine&)>(
-					newLines->begin(), 0, newLines->getSize() - 1, weightedLineLess);
+				quickSortHullPlane((HullPlane*)newLines->begin(), 0, newLines->getSize() - 1, sortByW);
 			findWrapping(hullA, hullB, *newLines, wrapping);
 			if (wrapping.getSize() != 0)
 				break;
@@ -4801,15 +4801,17 @@ hkResult hkGeomConvexHullBuilder_s0111_b170::mergeHulls(const hkGeomConvexHullTo
 	for (int i = lineArrays.getSize() - 1; i >= 0; i--)
 	{
 		((LineArray*)lineArrays[i])->~LineArray();
-		hkThreadMemory_s0111_b170::getInstance().deallocateStack(lineArrays[i]);
+		void* lines = lineArrays[i];
+		hkThreadMemory_s0111_b170::getInstance().deallocateStack(lines);
 	}
 	lineArrays.clear();
 
-	if (wrapping.getSize() == 0)
-		return HK_FAILURE;
-
-	stitchHulls(hullA, hullB, wrapping, mergedHull);
-	return HK_SUCCESS;
+	if (wrapping.getSize() != 0)
+	{
+		stitchHulls(hullA, hullB, wrapping, mergedHull);
+		return HK_SUCCESS;
+	}
+	return HK_FAILURE;
 }
 
 // Vector helpers of the hull builder: the two-term running sum fixes the order in which the squares are added.
@@ -7630,6 +7632,10 @@ void hkGeomConvexHullBuilder_s0111_b170::getPlaneEquationZaxis(const hkVector4_s
 { hkGeomConvexHullBuilder_s0111_161b0::getPlaneEquationZaxis((const hkVector4_s0111_161b0&)p0, (const hkVector4_s0111_161b0&)p1, (hkVector4_s0111_161b0&)plane); }
 void hkGeomConvexHullBuilder_s0111_b170::findWeightedNeighbours(const hkGeomConvexHullTolerances_s0111_b170& tolerances, hkGeomHull_s0111_b170& hull, const hkVector4_s0111_b170& normal, unsigned short lastVertex, const hkGeomEdge_s0111_b170* edge, const hkVector4_s0111_b170* a, const hkVector4_s0111_b170* b, hkArray_s0111_b170<hkGeomConvexHullBuilder_s0111_b170::WeightedNeighbour>& neighbours)
 { hkGeomConvexHullBuilder_s0111_ab80::findWeightedNeighbours((const hkGeomConvexHullTolerances_s0111_ab80&)tolerances, (hkGeomHull_s0111_ab80&)hull, (const hkVector4_s0111_ab80&)normal, lastVertex, (const hkGeomEdge_s0111_ab80*)edge, (const hkVector4_s0111_ab80*)a, (const hkVector4_s0111_ab80*)b, (hkArray_s0111_ab80<hkGeomConvexHullBuilder_s0111_ab80::WeightedNeighbour>&)neighbours); }
+void hkGeomConvexHullBuilder_s0111_b170::validateNeighbours(const hkGeomConvexHullTolerances_s0111_b170& tolerances, const hkVector4_s0111_b170* vertices, const hkVector4_s0111_b170& normal, unsigned short lastVertex, hkGeomConvexHullBuilder_s0111_b170::WeightedLine* line, const hkVector4_s0111_b170* a, const hkVector4_s0111_b170* b, hkArray_s0111_b170<hkGeomConvexHullBuilder_s0111_b170::WeightedNeighbour>& neighboursA, hkArray_s0111_b170<hkGeomConvexHullBuilder_s0111_b170::WeightedNeighbour>& neighboursB)
+{ hkGeomConvexHullBuilder_s0111_9e00::validateNeighbours((const hkGeomConvexHullTolerances_s0111_9e00&)tolerances, (const hkVector4_s0111_9e00*)vertices, (const hkVector4_s0111_9e00&)normal, lastVertex, (hkGeomConvexHullBuilder_s0111_9e00::WeightedLine_s0111_9e00*)line, (const hkVector4_s0111_9e00*)a, (const hkVector4_s0111_9e00*)b, (hkArray_s0111_9e00<hkGeomConvexHullBuilder_s0111_9e00::WeightedNeighbour_s0111_9e00>&)neighboursA, (hkArray_s0111_9e00<hkGeomConvexHullBuilder_s0111_9e00::WeightedNeighbour_s0111_9e00>&)neighboursB); }
+void hkGeomConvexHullBuilder_s0111_b170::addWrappingLines(const hkGeomConvexHullConfig& config, hkGeomConvexHullBuilder_s0111_b170::WeightedLine* line, hkArray_s0111_b170<hkGeomConvexHullBuilder_s0111_b170::WeightedNeighbour>& neighboursA, hkArray_s0111_b170<hkGeomConvexHullBuilder_s0111_b170::WeightedNeighbour>& neighboursB, hkArray_s0111_b170<hkGeomConvexHullBuilder_s0111_b170::WeightedLine>& newLines)
+{ hkGeomConvexHullBuilder_s0111_17140::addWrappingLines((const hkGeomConvexHullConfig_s0111_17140&)config, (hkGeomConvexHullBuilder_s0111_17140::WeightedLine_s0111_17140*)line, (hkArray_s0111_17140<hkGeomConvexHullBuilder_s0111_17140::WeightedNeighbour_s0111_17140>&)neighboursA, (hkArray_s0111_17140<hkGeomConvexHullBuilder_s0111_17140::WeightedNeighbour_s0111_17140>&)neighboursB, (hkArray_s0111_17140<hkGeomConvexHullBuilder_s0111_17140::WeightedLine_s0111_17140>&)newLines); }
 void hkGeomConvexHullBuilder_s0111_b170::findWrapping(hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, const hkArray_s0111_b170<hkGeomConvexHullBuilder_s0111_b170::WeightedLine>& lines, hkArray_s0111_b170<hkGeomConvexHullBuilder_s0111_b170::WrappingLine>& wrapping)
 { hkGeomConvexHullBuilder_s0111_ab80::findWrapping((hkGeomHull_s0111_ab80&)hullA, (hkGeomHull_s0111_ab80&)hullB, (const hkArray_s0111_ab80<hkGeomConvexHullBuilder_s0111_ab80::WeightedLine>&)lines, (hkArray_s0111_ab80<hkGeomConvexHullBuilder_s0111_ab80::WrappingLine>&)wrapping); }
 void hkGeomConvexHullBuilder_s0111_b170::stitchHulls(hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, hkArray_s0111_b170<hkGeomConvexHullBuilder_s0111_b170::WrappingLine>& wrapping, hkGeomHull_s0111_b170& mergedHull)

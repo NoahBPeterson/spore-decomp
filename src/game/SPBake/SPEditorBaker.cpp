@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/StackAllocator.h"
 #include "game/types.h"
 #include <stdarg.h>
 #include "SP/SlotMessage.h"
@@ -810,8 +811,7 @@ struct Member10Base { uint32_t d[8]; __forceinline ~Member10Base() { ((HashTable
 struct Member10 : Member10Base { ~Member10() { uint32_t unused0, unused1; } };
 struct Member30Base { uint32_t d[8]; ~Member30Base(); };                        // 0x004e0f20
 struct Member30 : Member30Base { ~Member30() { uint32_t unused0, unused1; } };
-namespace EA { namespace Allocator { class LinearAllocator; void __fastcall Reset(LinearAllocator* pAllocator); } }
-struct Member50Base { uint32_t d[9]; __forceinline ~Member50Base() { EA::Allocator::Reset((EA::Allocator::LinearAllocator*)this); } };  // 0x00928dc0
+struct Member50Base { uint32_t d[9]; __forceinline ~Member50Base() { ((EA::Allocator::StackAllocator*)this)->Reset(); } };  // 0x00928dc0
 struct Member50 : Member50Base { ~Member50() { uint32_t unused0, unused1; } };
 struct Member90Base { uint32_t d[5]; ~Member90Base(); };                        // 0x00540520
 struct Member90 : Member90Base { ~Member90() { uint32_t unused; } };
@@ -1357,20 +1357,6 @@ public:
 inline void sort(SortEntry* first, SortEntry* last, SortLess compare);   // defined at 0x00404430, called earlier in the TU
 
 // ---- items of slice s00404480 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA { namespace Allocator {
-class LinearAllocator { public: bool AllocateNewBlock(unsigned int size); void Reset(void* p); };
-void __fastcall Reset(LinearAllocator* pAllocator);  // 0x00928dc0
-} }
-struct LinearAllocator {
-    void* mpVTable;
-    void* mpBegin;
-    char* mpEnd;      // +0x08
-    char* mpCurrent;  // +0x0c
-    char* mpLast;     // +0x10
-
-    bool Grow(unsigned int size) { return ((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size); }
-    void* Allocate(unsigned int size, bool allowGrow);
-};
 namespace ArgScript {
     class ICommand {
     public:
@@ -1910,7 +1896,7 @@ struct LinearAllocator_s0040_5000 {
     unsigned int mpEnd;
     unsigned int mpCurrent;
     unsigned int mpLast;
-    void FreeTo(void *p) { ((EA::Allocator::LinearAllocator*)this)->Reset(p); }
+    void FreeTo(void *p) { ((EA::Allocator::StackAllocator*)this)->FreeObjectsEx(p); }
     inline void Reset(unsigned int p) {
         if (p > mpBegin && p < mpEnd) {
             mpCurrent = 0;
@@ -7412,16 +7398,16 @@ bool IdPaintSystem::IsEqual(const PaintSystem& other) const
 }  // namespace Skinner
 
 // @ 0x00404480
-__declspec(noinline) void* LinearAllocator::Allocate(unsigned int size, bool allowGrow)
+__declspec(noinline) void* EA::Allocator::StackAllocator::Malloc(unsigned int size, bool allowGrow)
 {
     size = (size + 7) & ~7u;
-    if (allowGrow && (int)(mpEnd - (mpCurrent + size)) < 0) {
-        if (!Grow(size))
+    if (allowGrow && (int)(mpCurrentBlockEnd - (mpCurrentObjectBegin + size)) < 0) {
+        if (!AllocateNewBlock(size))
             return 0;
     }
-    void* result = mpCurrent;
-    mpCurrent = mpCurrent + size;
-    mpLast = mpCurrent;
+    void* result = mpCurrentObjectBegin;
+    mpCurrentObjectBegin = mpCurrentObjectBegin + size;
+    mpCurrentObjectEnd = mpCurrentObjectBegin;
     return result;
 }
 

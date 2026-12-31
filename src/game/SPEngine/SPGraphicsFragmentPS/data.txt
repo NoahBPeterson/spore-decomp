@@ -1,1 +1,2 @@
 016198c0 g_pixelFragments
+0161fda4 gPixelFragmentAllocator

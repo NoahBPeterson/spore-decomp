@@ -22,7 +22,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?AddListeners@@YAXPAVServer@Messaging@EA@@PAUIMessageListener@@PBII@Z  004043f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??_GPaintSystem@Skinner@@UAEPAXI@Z  00404430  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?IsEqual@IdPaintSystem@Skinner@@UBE_NABVPaintSystem@2@@Z  00404460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?Allocate@LinearAllocator@@QAEPAXI_N@Z  00404480  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Malloc@StackAllocator@Allocator@EA@@QAEPAXI_N@Z  00404480  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0BakerCommand_s0040_4480@@QAE@PAX@Z  00404500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Description@BakerCommand_s0040_4480@@QAEXPAX@Z  00404630  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?IsValid@ResourceKeyFilter@@UAE_NABUResourceKey_s0040_4660@@@Z  00404f10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include

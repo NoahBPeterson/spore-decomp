@@ -29,6 +29,10 @@ extern "C" void* __cdecl EastlInsert(void*, const void*, unsigned); // 0x011e074
 // ---- items of slice s0092c510 end
 
 // ---- items of slice s0092d3e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" __declspec(dllimport) int __cdecl isspace(int c);
+extern "C" __declspec(dllimport) int __cdecl isdigit(int c);
+extern "C" __declspec(dllimport) int __cdecl isalpha(int c);
+extern "C" __declspec(dllimport) int __cdecl toupper(int c);
 extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned short c, int type);
 extern "C" __declspec(dllimport) unsigned short __cdecl towupper(unsigned short c);
 extern "C" __declspec(dllimport) int* __cdecl _errno();                               // msvcr90!_errno
@@ -298,12 +302,85 @@ extern "C" uint16_t* UInt64ToStrW2(unsigned long long v, uint16_t* out, int base
     return out;
 }
 
+// The 8-bit form of StrtoU64Common16 below (EASTL's string-to-64-bit-integer core).
 // @ 0x0092d120
 __declspec(noinline) unsigned long long ParseInt64(uint8_t* s, uint8_t** end, unsigned base, char clamp)
 {
-    (void)s; (void)base; (void)clamp;
-    if (end) *end = s;
-    return 0;
+    uint64_t number = 0;
+    const char* p = (const char*)s;
+    char c;
+    char sign = '+';
+    bool bDigits = false;
+    bool bOver = false;
+
+    c = *p++;
+    while (isspace((unsigned char)c))
+        c = *p++;
+    if (c == '-' || c == '+') {
+        sign = c;
+        c = *p++;
+    }
+    if ((int)base < 0 || base == 1 || (int)base > 36) {
+        if (end)
+            *end = s;
+        return 0;
+    } else if (base == 0) {
+        if (c != '0')
+            base = 10;
+        else if (*p == 'x' || *p == 'X')
+            base = 16;
+        else
+            base = 8;
+    }
+    if (base == 16) {
+        if (c == '0' && (*p == 'x' || *p == 'X')) {
+            ++p;
+            c = *p++;
+        }
+    }
+
+    const uint64_t maxQuot = ~(uint64_t)0 / (int)base;
+    const uint64_t maxRem  = ~(uint64_t)0 % (int)base;
+
+    for (;;) {
+        unsigned int digit;
+        if (isdigit((unsigned char)c))
+            digit = (unsigned int)(c - '0');
+        else if (isalpha((unsigned char)c))
+            digit = (unsigned int)(toupper((unsigned char)c) - 'A' + 10);
+        else
+            break;
+        if (digit >= base)
+            break;
+        bDigits = true;
+        if (number < maxQuot || (number == maxQuot && (uint64_t)digit <= maxRem))
+            number = number * (int)base + digit;
+        else
+            bOver = true;
+        c = *p++;
+    }
+    --p;
+
+    if (!bDigits) {
+        if (end)
+            p = (const char*)s;
+    } else if (bOver
+               || (clamp == 0
+                   && ((sign == '-' && number > (uint64_t)0x8000000000000000ull)
+                       || (sign == '+' && number > (uint64_t)0x7fffffffffffffffull)))) {
+        if (clamp != 0)
+            number = ~(uint64_t)0;
+        else if (sign == '-')
+            number = (uint64_t)0x8000000000000000ull;
+        else
+            number = (uint64_t)0x7fffffffffffffffull;
+        *_errno() = 0x22;               // ERANGE
+    }
+    if (end)
+        *end = (uint8_t*)p;
+    if (sign == '-')
+        number = (uint64_t)(-(int64_t)number);
+    return number;
 }
 
 // @ 0x0092d3e0

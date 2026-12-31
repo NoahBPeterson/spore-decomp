@@ -177,11 +177,39 @@ struct hk1dAngularLimitInfo
 	hkReal m_tau;                  // +0x1c
 };
 
+struct hkSolverResults
+{
+	hkReal m_impulseApplied;        // +0x00
+	hkReal m_internalSolverData;    // +0x04
+};
+
+struct hk1dAngularFrictionInfo
+{
+	const hkVector4* m_constrainedDofW;     // +0x00 (the friction axes)
+	hkSolverResults* m_lastSolverResults;   // +0x04
+	hkReal m_maxFrictionTorque;             // +0x08
+	int m_numFriction;                      // +0x0c
+};
+
 extern bool g_ragdollLimitsKeycodeOk;        // 0x016E5AAC
+extern bool g_ragdollKeycodeOk;              // 0x016E5AAD
+extern bool g_poweredRagdollKeycodeOk;       // 0x016E5ABC
+struct hkConstraintMotorInput;
+struct hkConstraintMotorOutput;
 bool hkSolverCheckKeycode(int level);        // 0x010BFBE0
 
 extern "C" void f010aa080(const hkConstraintQueryIn* in, hkConstraintQueryOut* out, int solverResults,
 	int solverResultStriding);    // 0x010AA080: hkBeginConstraints
+extern "C" void f010aa3c0(const hk1dAngularFrictionInfo* info, const hkConstraintQueryIn* in,
+	hkConstraintQueryOut* out);    // 0x010AA3C0: hk1dAngularFrictionBuildJacobian
+extern "C" void hk3dLinearConstraintBuildJacobian(const hkVector4& pivotA, const hkVector4& pivotB,
+	const hkConstraintQueryIn& in, hkConstraintQueryOut& out);    // 0x010AB2D0
+extern "C" void hk1dAngularVelocityMotorBeginJacobian(const hkVector4& axis, const hkConstraintQueryIn& in,
+	void* jacobians, hkConstraintMotorInput& motorIn);    // 0x010AC750
+extern "C" void f010aa0d0(const hkConstraintMotorOutput& info, const hkConstraintQueryIn& in,
+	hkConstraintQueryOut& out);    // 0x010AA0D0: hk1dAngularVelocityMotorCommitJacobian
+extern "C" void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4& axisA, const hkVector4& axisB,
+	const hkVector4& perpA, const hkVector4& perpB, hkVector4& axisOut, hkReal& angleOut);    // 0x010A3A90
 extern "C" void FUN_010ab0e0(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
 	hkConstraintQueryOut& out);   // 0x010AB0E0: hk1dAngularLimitBuildJacobian
 
@@ -239,9 +267,71 @@ public:
 
 	hkRagdollConstraintData(int);                                                    // 0x010EEDD0
 	virtual hkBool isValid() const;                                                  // 0x010EECB0
+	virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);  // 0x010EEE10
 	void buildLimits(const hkVector4& twistAxisAinWorld, const hkVector4& twistAxisBinWorld,
 		const hkVector4& planeAxisBinWorld, const hkConstraintQueryIn& in,
 		hkConstraintQueryOut& out);                                              // 0x010EEA50
+};
+
+static __forceinline void Set4(hkVector4& v, float x, float y, float z, float w)
+{
+	v.x = x;
+	v.y = y;
+	v.z = z;
+	v.w = w;
+}
+class hkInertiaMatrix
+{
+public:
+	hkVector4 m_col0;
+	hkVector4 m_col1;
+	hkVector4 m_col2;
+
+	hkInertiaMatrix() {}
+	void setMul(const hkInertiaMatrix& a, const hkInertiaMatrix& b);                 // 0x01081DB0
+};
+
+struct hkConstraintMotorInput
+{
+	hkReal m_virtualMass;                    // +0x00
+	const hkConstraintQueryIn* m_stepInfo;   // +0x04
+	hkSolverResults m_lastResults;           // +0x08
+	hkReal m_deltaTarget;                    // +0x10
+	hkReal m_positionError;                  // +0x14
+};
+struct hkConstraintMotorOutput
+{
+	hkReal m_targetPosition;
+	hkReal m_targetVelocity;
+	hkReal m_minForce;
+	hkReal m_maxForce;
+	hkReal m_tau;
+	hkReal m_damping;
+};
+class hkConstraintMotor : public hkReferencedObject
+{
+public:
+	virtual void motor(const hkConstraintMotorInput& input, hkConstraintMotorOutput& output) const = 0;   // +0x08
+};
+
+class hkPoweredRagdollConstraintData : public hkRagdollConstraintData
+{
+public:
+	struct Runtime
+	{
+		hkSolverResults m_solverResults[9];      // +0x00
+		hkReal m_previousTargetAngles[3];        // +0x48
+		bool m_initialized;                      // +0x54
+	};
+
+	int m_pad8c;                             // +0x8c (the matrix is 16-byte aligned)
+	hkInertiaMatrix m_targetFrameAinB;       // +0x90
+	bool m_motorsActive;                     // +0xc0
+	hkConstraintMotor* m_twistMotor;         // +0xc4
+	hkConstraintMotor* m_coneMotor;          // +0xc8
+	hkConstraintMotor* m_planeMotor;         // +0xcc
+
+	virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);  // 0x010EF580
 };
 
 // ===========================================================================
@@ -608,3 +698,380 @@ hkBool hkRagdollConstraintData::isValid() const
 // ===========================================================================
 // @ 0x010eedd0
 hkRagdollConstraintData::hkRagdollConstraintData(int) {}
+
+// ===========================================================================
+// 0x010EEE10  hkRagdollConstraintData::buildJacobian
+// ===========================================================================
+// Turns a body's pivot, plane axis and twist axis into world space.
+template <class Basis>
+static __forceinline void RotateFrame(const hkRotation& r, const Basis& local, Basis& world)
+{
+	float x = local.m_pivot.x, y = local.m_pivot.y, z = local.m_pivot.z;
+	world.m_pivot.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	world.m_pivot.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	world.m_pivot.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	world.m_pivot.w = 0.0f;
+	x = local.m_planeAxis.x; y = local.m_planeAxis.y; z = local.m_planeAxis.z;
+	world.m_planeAxis.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	world.m_planeAxis.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	world.m_planeAxis.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	world.m_planeAxis.w = 0.0f;
+	x = local.m_twistAxis.x; y = local.m_twistAxis.y; z = local.m_twistAxis.z;
+	world.m_twistAxis.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	world.m_twistAxis.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	world.m_twistAxis.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	world.m_twistAxis.w = 0.0f;
+}
+static __forceinline void AddTo(hkVector4& v, const hkVector4& a)
+{
+	v.x += a.x;
+	v.y += a.y;
+	v.z += a.z;
+	v.w += a.w;
+}
+static __forceinline void SetCrossProducts(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	const float y = (a.z * b.x) - (a.x * b.z);
+	const float z = (a.x * b.y) - (a.y * b.x);
+	const float x = (a.y * b.z) - (a.z * b.y);
+	out.x = x;
+	out.y = y;
+	out.z = z;
+	out.w = 0.0f;
+}
+static __forceinline void SetAdd4(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x + b.x;
+	out.y = a.y + b.y;
+	out.z = a.z + b.z;
+	out.w = a.w + b.w;
+}
+// @ 0x010eee10
+void hkRagdollConstraintData::buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out)
+{
+	if (!g_ragdollKeycodeOk)
+	{
+		g_ragdollKeycodeOk = hkSolverCheckKeycode(1);
+		if (!g_ragdollKeycodeOk)
+			return;
+	}
+
+	const hkTransform& transformA = *in.m_transformA;
+	__declspec(align(16)) hkRotation rotationA;
+	CopyRotation(rotationA, transformA.m_rotation);
+	__declspec(align(16)) BasisA worldA;
+	RotateFrame(rotationA, m_basisA, worldA);
+	AddTo(worldA.m_pivot, transformA.m_translation);
+
+	const hkTransform& transformB = *in.m_transformB;
+	__declspec(align(16)) hkRotation rotationB;
+	CopyRotation(rotationB, transformB.m_rotation);
+	__declspec(align(16)) BasisB worldB;
+	RotateFrame(rotationB, m_basisB, worldB);
+	AddTo(worldB.m_pivot, transformB.m_translation);
+
+	hkSolverResults* results = static_cast<hkSolverResults*>(in.m_constraintRuntime);
+	if (m_maxFrictionTorque > 0.0f)
+	{
+		f010aa080(&in, &out, (int)results, 8);
+
+		hk1dAngularFrictionInfo friction;
+		friction.m_maxFrictionTorque = m_maxFrictionTorque;
+		friction.m_constrainedDofW = &in.m_transformA->m_rotation.m_col0;
+		friction.m_numFriction = 3;
+		friction.m_lastSolverResults = results;
+		f010aa3c0(&friction, &in, &out);
+	}
+	else
+	{
+		f010aa080(&in, &out, (int)(results + 3), 8);
+	}
+
+	{
+		hk1dAngularLimitInfo info;
+		info.m_constrainedDofW = worldA.m_twistAxis;
+		info.m_min = m_twistMinAngle;
+		info.m_max = m_twistMaxAngle;
+
+		// The twist axis lies halfway between the bodies' twist axes; a short sum weakens the limit.
+		__declspec(align(16)) hkVector4 twistAxis;
+		SetAdd4(twistAxis, worldA.m_twistAxis, worldB.m_twistAxis);
+		float weight;
+		const float length = (float)sqrt((double)((twistAxis.x * twistAxis.x) + twistAxis.y * twistAxis.y
+			+ twistAxis.z * twistAxis.z));
+		if (length > 1e-16f)
+		{
+			HalveAndNormalize(twistAxis, length, twistAxis, weight);
+		}
+		else
+		{
+			weight = 0.0f;
+			twistAxis = worldB.m_twistAxis;
+		}
+
+		// How far body A's plane axis is turned about the twist axis from body B's.
+		__declspec(align(16)) hkMatrix3 frame;
+		hkVector4& cosine = frame.m_col2;
+		SetCross(frame.m_col1, twistAxis, worldB.m_planeAxis);
+		SetCrossProducts(cosine, frame.m_col1, twistAxis);
+		const float sineAngle = Dot3(frame.m_col1, worldA.m_planeAxis);
+		const float cosineAngle = Dot3(cosine, worldA.m_planeAxis);
+		info.m_computedAngle = hkMath::atan2fApproximation(sineAngle, cosineAngle);
+		info.m_constrainedDofW = twistAxis;
+		info.m_tau = (float)sqrt(weight) * in.m_tau * weight;
+		FUN_010ab0e0(info, in, out);
+	}
+
+	buildLimits(worldA.m_twistAxis, worldB.m_twistAxis, worldB.m_planeAxis, in, out);
+	hk3dLinearConstraintBuildJacobian(worldA.m_pivot, worldB.m_pivot, in, out);
+}
+
+// ===========================================================================
+// 0x010EF580  hkPoweredRagdollConstraintData::buildJacobian
+// ===========================================================================
+static __forceinline float LengthInverse3(const hkVector4& v)
+{
+	const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
+	return (lengthSquared != 0.0f) ? 1.0f / (float)sqrt((double)lengthSquared) : 0.0f;
+}
+static __forceinline void Scale4(hkVector4& v, float s)
+{
+	v.x *= s;
+	v.y *= s;
+	v.z *= s;
+	v.w *= s;
+}
+static __forceinline float VectorLength3(const hkVector4& v) { return (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z)); }
+// Turns a basis given in body space into world space, one axis at a time.
+template <class Basis>
+static __forceinline void RotateAxes(const hkRotation& r, const Basis& local, hkVector4& pivot, hkVector4& plane, hkVector4& twist)
+{
+	float x, y, z;
+	x = local.m_pivot.x; y = local.m_pivot.y; z = local.m_pivot.z;
+	pivot.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	pivot.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	pivot.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	pivot.w = 0.0f;
+	x = local.m_planeAxis.x; y = local.m_planeAxis.y; z = local.m_planeAxis.z;
+	plane.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	plane.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	plane.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	plane.w = 0.0f;
+	x = local.m_twistAxis.x; y = local.m_twistAxis.y; z = local.m_twistAxis.z;
+	twist.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	twist.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	twist.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	twist.w = 0.0f;
+}
+// The axis perpendicular to a basis' twist and plane axes (not normalized).
+template <class Basis>
+static __forceinline void SetPerpendicular(hkVector4& out, const Basis& world)
+{
+	const float y = world.m_twistAxis.z * world.m_planeAxis.x - world.m_twistAxis.x * world.m_planeAxis.z;
+	const float z = world.m_twistAxis.x * world.m_planeAxis.y - world.m_twistAxis.y * world.m_planeAxis.x;
+	out.x = world.m_twistAxis.y * world.m_planeAxis.z - world.m_twistAxis.z * world.m_planeAxis.y;
+	out.y = y;
+	out.z = z;
+	out.w = 0.0f;
+}
+static __forceinline void SetCrossXLast(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	const float y = (a.z * b.x) - (a.x * b.z);
+	const float z = (a.x * b.y) - (a.y * b.x);
+	out.x = (a.y * b.z) - (a.z * b.y);
+	out.y = y;
+	out.z = z;
+	out.w = 0.0f;
+}
+static __forceinline void Normalize3(hkVector4& v)
+{
+	Scale4(v, LengthInverse3(v));
+}
+static __forceinline void SetCrossXy(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.y * b.z - a.z * b.y;
+	out.y = a.z * b.x - a.x * b.z;
+	out.w = 0.0f;
+}
+static __forceinline void CrossZ(float& z, const hkVector4& a, const hkVector4& b) { z = a.x * b.y - a.y * b.x; }
+static __forceinline void SetCrossZ(float& z, const hkVector4& a, const hkVector4& b) { CrossZ(z, a, b); }
+static __forceinline float Dot3Grouped(const hkVector4& a, const hkVector4& b) { return a.x * b.x + (a.y * b.y) + (a.z * b.z); }
+static __forceinline void ClearResults(hkSolverResults& results)
+{
+	results.m_impulseApplied = 0.0f;
+	results.m_internalSolverData = 0.0f;
+}
+static __forceinline const hkVector4& GetColumn(const hkInertiaMatrix& m, int i) { return (&m.m_col0)[i]; }
+template <class Basis> static __forceinline const hkVector4& GetTwistAxis(const Basis& basis) { return basis.m_twistAxis; }
+template <class Basis> static __forceinline const hkVector4& GetPlaneAxis(const Basis& basis) { return basis.m_planeAxis; }
+template <class Basis> static __forceinline const hkVector4& GetPivot(const Basis& basis) { return basis.m_pivot; }
+// @ 0x010ef580
+void hkPoweredRagdollConstraintData::buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out)
+{
+	if (!g_poweredRagdollKeycodeOk)
+	{
+		g_poweredRagdollKeycodeOk = hkSolverCheckKeycode(1);
+		if (!g_poweredRagdollKeycodeOk)
+			return;
+	}
+
+	const hkTransform& transformA = *in.m_transformA;
+	__declspec(align(16)) hkRotation rotationA;
+	CopyRotation(rotationA, transformA.m_rotation);
+	__declspec(align(16)) BasisA worldA;
+	hkVector4& pivotA = worldA.m_pivot;
+	hkVector4& planeA = worldA.m_planeAxis;
+	RotateAxes(rotationA, m_basisA, pivotA, planeA, worldA.m_twistAxis);
+	worldA.m_pivot.x += transformA.m_translation.x;
+	worldA.m_pivot.y += transformA.m_translation.y;
+	worldA.m_pivot.z += transformA.m_translation.z;
+	worldA.m_pivot.w += transformA.m_translation.w;
+
+	const hkTransform& transformB = *in.m_transformB;
+	__declspec(align(16)) hkRotation rotationB;
+	CopyRotation(rotationB, transformB.m_rotation);
+	__declspec(align(16)) BasisB worldB;
+	hkVector4& pivotB = worldB.m_pivot;
+	hkVector4& planeB = worldB.m_planeAxis;
+	RotateAxes(rotationB, m_basisB, pivotB, planeB, worldB.m_twistAxis);
+	worldB.m_pivot.x += transformB.m_translation.x;
+	worldB.m_pivot.y += transformB.m_translation.y;
+	worldB.m_pivot.z += transformB.m_translation.z;
+	worldB.m_pivot.w += transformB.m_translation.w;
+
+	Runtime* runtime = static_cast<Runtime*>(in.m_constraintRuntime);
+	if (m_motorsActive)
+	{
+		hkSolverResults* results = runtime->m_solverResults;
+		f010aa080(&in, &out, (int)results, 8);
+
+		__declspec(align(16)) hkInertiaMatrix target;
+		const hkInertiaMatrix& bodyRotationB = reinterpret_cast<const hkInertiaMatrix&>(in.m_transformB->m_rotation);
+		target.setMul(bodyRotationB, m_targetFrameAinB);
+
+		hkConstraintMotorInput motorInput;
+		ClearResults(motorInput.m_lastResults);
+		motorInput.m_stepInfo = &in;
+
+		if (m_twistMotor)
+		{
+			__declspec(align(16)) hkVector4 axis;
+			hkReal currentAngle;
+			hkReal targetAngle;
+			hkInternalConstraintUtils_calcRelativeAngle(GetTwistAxis(worldA), GetTwistAxis(worldB), GetPlaneAxis(worldA), GetPlaneAxis(worldB), axis, currentAngle);
+			hkInternalConstraintUtils_calcRelativeAngle(GetColumn(target, 0), GetTwistAxis(worldB), GetColumn(target, 1), GetPlaneAxis(worldB), axis, targetAngle);
+			if (!runtime->m_initialized)
+				runtime->m_previousTargetAngles[0] = currentAngle;
+			hk1dAngularVelocityMotorBeginJacobian(axis, in, out.m_jacobians, motorInput);
+			const hkSolverResults& lastResults = runtime->m_solverResults[0];
+			motorInput.m_lastResults = lastResults;
+			motorInput.m_deltaTarget = targetAngle - runtime->m_previousTargetAngles[0];
+			motorInput.m_positionError = runtime->m_previousTargetAngles[0] - currentAngle;
+			hkConstraintMotorOutput motorOutput;
+			m_twistMotor->motor(motorInput, motorOutput);
+			f010aa0d0(motorOutput, in, out);
+			runtime->m_previousTargetAngles[0] = targetAngle;
+		}
+		if (m_planeMotor)
+		{
+			__declspec(align(16)) hkVector4 axis;
+			hkReal currentAngle;
+			hkReal targetAngle;
+			hkInternalConstraintUtils_calcRelativeAngle(GetPlaneAxis(worldA), GetPlaneAxis(worldB), GetTwistAxis(worldA), GetTwistAxis(worldB), axis, currentAngle);
+			hkInternalConstraintUtils_calcRelativeAngle(GetColumn(target, 1), GetPlaneAxis(worldB), GetColumn(target, 0), GetTwistAxis(worldB), axis, targetAngle);
+			if (!runtime->m_initialized)
+				runtime->m_previousTargetAngles[1] = currentAngle;
+			const hkSolverResults& lastResults = runtime->m_solverResults[1];
+			motorInput.m_lastResults = lastResults;
+			motorInput.m_deltaTarget = targetAngle - runtime->m_previousTargetAngles[1];
+			motorInput.m_positionError = runtime->m_previousTargetAngles[1] - currentAngle;
+			hk1dAngularVelocityMotorBeginJacobian(axis, in, out.m_jacobians, motorInput);
+			hkConstraintMotorOutput motorOutput;
+			m_planeMotor->motor(motorInput, motorOutput);
+			f010aa0d0(motorOutput, in, out);
+			runtime->m_previousTargetAngles[1] = targetAngle;
+		}
+		if (m_coneMotor)
+		{
+			__declspec(align(16)) hkVector4 perpendicularA;
+			SetPerpendicular(perpendicularA, worldA);
+			Normalize3(perpendicularA);
+			__declspec(align(16)) hkVector4 perpendicularB;
+			SetPerpendicular(perpendicularB, worldB);
+			Normalize3(perpendicularB);
+			__declspec(align(16)) hkVector4 axis;
+			hkReal currentAngle;
+			hkReal targetAngle;
+			hkInternalConstraintUtils_calcRelativeAngle(perpendicularA, perpendicularB, GetTwistAxis(worldA), GetTwistAxis(worldB), axis, currentAngle);
+			hkInternalConstraintUtils_calcRelativeAngle(GetColumn(target, 2), perpendicularB, GetColumn(target, 0), GetTwistAxis(worldB), axis, targetAngle);
+			if (!runtime->m_initialized)
+				runtime->m_previousTargetAngles[2] = currentAngle;
+			hk1dAngularVelocityMotorBeginJacobian(axis, in, out.m_jacobians, motorInput);
+			const hkSolverResults& lastResults = runtime->m_solverResults[2];
+			motorInput.m_lastResults = lastResults;
+			motorInput.m_deltaTarget = targetAngle - runtime->m_previousTargetAngles[2];
+			motorInput.m_positionError = runtime->m_previousTargetAngles[2] - currentAngle;
+			hkConstraintMotorOutput motorOutput;
+			m_coneMotor->motor(motorInput, motorOutput);
+			f010aa0d0(motorOutput, in, out);
+			runtime->m_previousTargetAngles[2] = targetAngle;
+		}
+		runtime->m_initialized = true;
+	}
+	else if (m_maxFrictionTorque > 0.0f)
+	{
+		hkSolverResults* results = runtime->m_solverResults;
+		f010aa080(&in, &out, (int)results, 8);
+
+		hk1dAngularFrictionInfo friction;
+		friction.m_maxFrictionTorque = m_maxFrictionTorque;
+		const hkRotation& frictionAxes = in.m_transformA->m_rotation;
+		friction.m_constrainedDofW = &frictionAxes.m_col0;
+		friction.m_numFriction = 3;
+		friction.m_lastSolverResults = runtime->m_solverResults;
+		f010aa3c0(&friction, &in, &out);
+	}
+	else
+	{
+		hkSolverResults* results = runtime->m_solverResults + 3;
+		f010aa080(&in, &out, (int)results, 8);
+	}
+
+	{
+		hk1dAngularLimitInfo info;
+		info.m_constrainedDofW = worldA.m_twistAxis;
+		info.m_min = m_twistMinAngle;
+		info.m_max = m_twistMaxAngle;
+
+		// The twist axis lies halfway between the bodies' twist axes; a short sum weakens the limit.
+		__declspec(align(16)) hkVector4 twistAxis;
+		SetAdd4(twistAxis, worldA.m_twistAxis, worldB.m_twistAxis);
+		float weight;
+		const float length = VectorLength3(twistAxis);
+		if (length > 1e-16f)
+		{
+			HalveAndNormalize(twistAxis, length, twistAxis, weight);
+		}
+		else
+		{
+			weight = 0.0f;
+			twistAxis = worldB.m_twistAxis;
+		}
+
+		// How far body A's plane axis is turned about the twist axis from body B's.
+		__declspec(align(16)) hkMatrix3 frame;
+		hkVector4& sine = frame.m_col1;
+		SetCrossXy(sine, twistAxis, planeB);
+		SetCrossZ(frame.m_col1.z, twistAxis, planeB);
+		SetCrossXLast(frame.m_col2, sine, twistAxis);
+		const float sineAngle = Dot3Grouped(sine, worldA.m_planeAxis);
+		const float cosineAngle = Dot3(frame.m_col2, worldA.m_planeAxis);
+		info.m_computedAngle = hkMath::atan2fApproximation(sineAngle, cosineAngle);
+		info.m_constrainedDofW = twistAxis;
+		info.m_tau = m_angularLimitsTauFactor * in.m_tau * weight * weight;
+		FUN_010ab0e0(info, in, out);
+	}
+
+	buildLimits(GetTwistAxis(worldA), GetTwistAxis(worldB), GetPlaneAxis(worldB), in, out);
+	hk3dLinearConstraintBuildJacobian(GetPivot(worldA), GetPivot(worldB), in, out);
+}

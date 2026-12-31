@@ -35,32 +35,35 @@ class StackAllocator {
   };
   typedef char sizeof_check_EA_Allocator_StackAllocator_Block[(sizeof(Block) == 0xc) ? 1 : -1];
 
-  // dev size 0x8 -> retail size 0x8 (re-laid from the PDB, unverified in retail)
+  // dev size 0x8 -> retail size 0xc (override)
   struct Bookmark {
    public:
    public:  // data (retail offsets)
     EA::Allocator::StackAllocator::Bookmark* mpPrevBookmark;     // 0x000 relaid
     void* mpAddress;                                             // 0x004 relaid
+    char* mpObjectEnd;                                           // 0x008 retail only (override)
   };
-  // sizeof(Bookmark) expected 0x8 (unverified)
+  // sizeof(Bookmark) expected 0xc (unverified)
 
-  void AllocateNewBlock(unsigned int);                                   // 0x0082b0d0, protected
+  typedef void * (__cdecl *CoreAllocationFunction)(unsigned int, unsigned int *, void *);
+  typedef void (__cdecl *CoreFreeFunction)(void *, void *);
+  bool AllocateNewBlock(unsigned int);                                   // 0x00928ba0, protected
   void Init(void *, unsigned int, void * (__cdecl *)(unsigned int, unsigned int *, void *), void (__cdecl *)(void *, void *), void *); // 0x00928b00
   StackAllocator(void *, unsigned int, void * (__cdecl *)(unsigned int, unsigned int *, void *), void (__cdecl *)(void *, void *), void *); // 0x00928cd0
   void * MallocAligned(unsigned int, unsigned int, unsigned int, bool);  // 0x00928d40
-  void * Malloc(unsigned int, bool);                                     // dev only
+  void * Malloc(unsigned int, bool);                                     // 0x00404480
   void * Calloc(unsigned int, unsigned int, bool);                       // dev only
-  void FreeObjects(void const *);                                        // dev only
-  void PushBookmark(void const *);                                       // dev only
-  void PopBookmark();                                                    // dev only
-  void Reset();                                                          // dev only
+  void FreeObjects(void const *);                                        // 0x0082aa50
+  void PushBookmark(void const *);                                       // 0x0082b0d0
+  void PopBookmark();                                                    // 0x0082aa70
+  void Reset();                                                          // 0x00928dc0
   void Free(void *);                                                     // dev only
   unsigned int GetMemoryUsage();                                         // dev only
   EA::Allocator::StackAllocator::Block * GetBlockForAddress(void const *); // dev only, protected
-  void FreeObjectsEx(void const *);                                      // dev only, protected
+  void FreeObjectsEx(void const *);                                      // 0x00928c40, protected
   void Shutdown();                                                       // dev only
   void * Realloc(void *, unsigned int, bool);                            // dev only
-  ~StackAllocator();                                                     // dev only
+  ~StackAllocator() { Reset(); }                                                     // dev only
   void SetDefaultBlockSize(unsigned int);                                // dev only
   void * GetCurrentObjectBegin();                                        // dev only
   unsigned int GetCurrentObjectSize();                                   // dev only
@@ -73,8 +76,8 @@ class StackAllocator {
   char* mpCurrentBlockEnd;                                     // 0x008 exact:s00900410
   char* mpCurrentObjectBegin;                                  // 0x00c exact:s00900410
   char* mpCurrentObjectEnd;                                    // 0x010 exact:s00900410
-  void (*mpCoreAllocationFunction)();                          // 0x014 exact:s00900410
-  void (*mpCoreFreeFunction)();                                // 0x018 exact:s00900410
+  CoreAllocationFunction mpCoreAllocationFunction;             // 0x014 exact:s00900410
+  CoreFreeFunction mpCoreFreeFunction;                         // 0x018 exact:s00900410
   void* mpCoreFunctionContext;                                 // 0x01c exact:s00900410
   EA::Allocator::StackAllocator::Bookmark* mpTopBookmark;      // 0x020 exact:s00900410
 };

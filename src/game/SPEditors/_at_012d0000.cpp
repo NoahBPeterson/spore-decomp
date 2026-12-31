@@ -6,6 +6,7 @@
 #include <new>
 #include "EA/Hash/HashString.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/StackAllocator.h"
 extern float const kOne;
 extern "C" void FUN_006fafe0();
 extern "C" void FUN_006fb040();
@@ -21,9 +22,9 @@ extern "C" char g_140c35c[];
 extern "C" char g_1535958[];
 extern "C" char g_1538130[];
 extern "C" char g_16198c0[];
-extern "C" char g_161fda4[];
+extern "C" char gPixelFragmentAllocator[];
 extern "C" char g_1624710[];
-extern "C" char g_1628b98[];
+extern "C" char gVertexFragmentAllocator[];
 extern "C" char g_16299f4[];
 extern "C" char g_162f0e8[];
 
@@ -36,13 +37,6 @@ extern "C" void __stdcall lib_crt_ctor_array(void* base, unsigned int n, int sz,
                                               void (__cdecl* ctor)(void*),
                                               void (__cdecl* dtor)(void*));      // 0x011e0b85 ??_L
 extern "C" int  __cdecl lib_crt_atexit(void (__cdecl*)());                       // 0x011e07ef
-namespace EA { namespace Allocator {
-class LinearAllocator {
-public:
-    LinearAllocator(void* pBlock, unsigned int blockSize, void* (*alloc)(unsigned int, unsigned int*, void*),
-                    void (*free)(void*, void*), void* ctx) throw();                      // 0x00928cd0
-};
-} }
 extern "C" int __cdecl atexit(void (__cdecl*)());
 
 // ---- globals referenced by name ---------------------------------------------
@@ -117,7 +111,7 @@ void __cdecl PixelFrag_Init()
 // @ 0x012d3890
 void __cdecl PoolAllocPS_Init()
 {
-    new (g_161fda4) EA::Allocator::LinearAllocator(0, 0xffffffff,
+    new (gPixelFragmentAllocator) EA::Allocator::StackAllocator(0, 0xffffffff,
                                         (void* (*)(unsigned int, unsigned int*, void*))mig_00927be0::Pool_AllocGlobal_s00927be0,
                                         (void (*)(void*, void*))f_47410, g_140bbcc);
     lib_crt_atexit((void (__cdecl*)())FUN_013bf2f0);
@@ -135,7 +129,7 @@ void __cdecl VertexFrag_Init()
 // @ 0x012d5250
 void __cdecl PoolAlloc_Init()
 {
-    new (g_1628b98) EA::Allocator::LinearAllocator(0, 0xffffffff,
+    new (gVertexFragmentAllocator) EA::Allocator::StackAllocator(0, 0xffffffff,
                                         (void* (*)(unsigned int, unsigned int*, void*))mig_00927be0::Pool_AllocGlobal_s00927be0,
                                         (void (*)(void*, void*))f_47410, g_140c35c);
     lib_crt_atexit((void (__cdecl*)())FUN_013bf410);
@@ -156,7 +150,7 @@ void __cdecl SetOneMinus()
 }
 
 // Globals this file owns
-extern "C" char g_1628b98[0x24] = {0};   // 0x01628b98
+extern "C" char gVertexFragmentAllocator[0x24] = {0};   // 0x01628b98
 extern "C" char g_16299f4[4] = {0};   // 0x016299f4
 
 // Globals this file owns
@@ -193,6 +187,6 @@ uint DAT_01618ffc;   // 0x01618ffc
 uint DAT_01619000;   // 0x01619000
 uint DAT_01619004;   // 0x01619004
 extern "C" char g_16198c0[0x64 * 0x100] = {0};   // 0x016198c0
-extern "C" char g_161fda4[0x24] = {0};   // 0x0161fda4
+extern "C" char gPixelFragmentAllocator[0x24] = {0};   // 0x0161fda4
 extern "C" char g_1624710[0x44 * 0x100] = {0};   // 0x01624710
 extern "C" char g_162f0e8[4] = {0};   // 0x0162f0e8

@@ -26,11 +26,6 @@ namespace EA { namespace UTFWin { class IWindow; } }
 struct StyleState_s008f_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     bool HasBackground();  // 0x008fba70
 };
-namespace EA {
-namespace Allocator {
-struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
-    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
-}; } }
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 struct FloatBox_008eeb30 {  // defined in UTFSpore_Win32/RenderingContext.cpp
     float l, t, r, b;
@@ -1678,7 +1673,7 @@ void Block::SetUpBox(SizingContext& sc, EA::XHTML::Style::StyleState& style)
         int avail = static_cast<int>(pAlloc->mpCurrentBlockEnd - pAlloc->mpCurrentObjectBegin - 56);
         Border* pBorder = 0;
         do {
-            if (avail >= 0 || ((EA::Allocator::LinearAllocator*)pAlloc)->AllocateNewBlock(56)) {
+            if (avail >= 0 || pAlloc->AllocateNewBlock(56)) {
                 char* p = pAlloc->mpCurrentObjectBegin;
                 pAlloc->mpCurrentObjectBegin = p + 56;
                 pAlloc->mpCurrentObjectEnd = p + 56;
@@ -1732,12 +1727,11 @@ bool EA::XHTML::Layout::ContainerItem::Pick(EA::XHTML::Layout::PickingContext& c
 }
 
 // @ 0x008eac20
-// EA/Allocator/StackAllocator.h declares AllocateNewBlock as void (dev), whereas retail (0x00928ba0) returns bool.
 struct TableStackAllocator : EA::Allocator::StackAllocator {
     __forceinline void* MallocRetail(unsigned int nSize) {
         nSize = (nSize + 7) & ~7u;
         if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(nSize) < 0) {
-            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(nSize))
+            if (!AllocateNewBlock(nSize))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;

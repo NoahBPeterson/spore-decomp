@@ -6,6 +6,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "eastl/string.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/StackAllocator.h"
 #include "game/types.h"
 #include "eastl/map.h"
 #include "EA/Dasm/DisassemblerX86.h"
@@ -37,16 +38,6 @@ public:
     void* mpStream;
     unsigned mState[11];
 };
-}
-namespace Allocator {
-class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
-public:
-    LinearAllocator(void* pBlock, unsigned blockSize, void* (__cdecl* alloc)(unsigned, unsigned*, void*),
-                    void (__cdecl* release)(void*, void*), void* context);  // 0x00928cd0
-    bool AllocateNewBlock(unsigned size);  // 0x00928ba0
-    void Reset(void* p);                   // 0x00928c40
-};
-void __fastcall Reset(LinearAllocator* self);  // 0x00928dc0
 }
 }
 namespace SP {
@@ -478,36 +469,23 @@ struct EntryPairVector : EntryPairVectorBase {
         FillN(mpBegin, n, EntryPair());
         mpEnd = mpBegin + n;
     }
+    __forceinline ~EntryPairVector();
     void clear();
 };
 
 struct AddressLess {};
 
-// ---- EA::Allocator::StackAllocator (0x24 bytes)
-struct StackAllocator {
-    unsigned mnDefaultBlockSize;      // +0x00
-    void* mpCurrentBlock;             // +0x04
-    char* mpCurrentBlockEnd;          // +0x08
-    char* mpCurrentObjectBegin;       // +0x0c
-    char* mpCurrentObjectEnd;         // +0x10
-    void* mpCoreAllocationFunction;   // +0x14
-    void* mpCoreFreeFunction;         // +0x18
-    void* mpCoreFunctionContext;      // +0x1c
-    void* mpTopBookmark;              // +0x20
-    StackAllocator(void* pInitialBlock, unsigned n, void* pAlloc, void* pFree, void* pContext);  // 0x00928cd0
-    void Reset(void* p);              // 0x00928c40
-    __forceinline bool AllocateNewBlock(unsigned n) { return ((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(n); }
-    __forceinline void* Malloc(unsigned n)
-    {
-        n = (n + 7) & ~7u;
-        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)n < 0 && !AllocateNewBlock(n))
-            return 0;
-        char* p = mpCurrentObjectBegin;
-        mpCurrentObjectEnd = mpCurrentObjectBegin = p + n;
-        return p;
-    }
-    void Destroy();                   // 0x00928dc0
-};
+using EA::Allocator::StackAllocator;
+// StackAllocator::Malloc, which retail expands in place.
+__forceinline void* StackMalloc(StackAllocator& a, unsigned n)
+{
+    n = (n + 7) & ~7u;
+    if ((int)(a.mpCurrentBlockEnd - a.mpCurrentObjectBegin) - (int)n < 0 && !a.AllocateNewBlock(n))
+        return 0;
+    char* p = a.mpCurrentObjectBegin;
+    a.mpCurrentObjectEnd = a.mpCurrentObjectBegin = p + n;
+    return p;
+}
 
 struct PathString : StringW {
     PathString()
@@ -516,9 +494,18 @@ struct PathString : StringW {
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
+    __forceinline ~PathString()
+    {
+        if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete(mpBegin);
+    }
 };
-struct MapFileGCC3 {
+struct IMapFile {
     void* vtable;                     // +0x00
+    __forceinline IMapFile(void* pVtable) : vtable(pVtable) {}
+    __forceinline ~IMapFile() { vtable = g_13f68c4; }
+};
+struct MapFileGCC3 : IMapFile {
     bool mbLoadAttempted;             // +0x04
     PathString msMapFilePath;         // +0x08
     EntryPairVector mEntryPairArray;  // +0x18
@@ -994,6 +981,8 @@ inline void FreeVectorBuffer(void* p)
         operator delete(p);
 }
 
+inline EntryPairVector::~EntryPairVector() { FreeVectorBuffer(mpBegin); }
+
 // eastl::CharStrlen: length of a null-terminated character string.
 inline unsigned CharStrlen(const wchar_t* p)
 {
@@ -1044,7 +1033,7 @@ bool MapFileGCC3::Load()
                     if (len >= 0x100)
                         len = 0xff;
                     if (address != 0 && len != 0) {
-                        char* p = (char*)mStackAllocator.Malloc(len + 1);
+                        char* p = (char*)StackMalloc(mStackAllocator, len + 1);
                         strcpy(p, name);
                         EntryPair value;
                         value.mAddress = address;
@@ -1066,7 +1055,7 @@ bool MapFileGCC3::Load()
 
 // @ 0x0091c210
 MapFileGCC3::MapFileGCC3()
-    : vtable((void*)g_143ce60)
+    : IMapFile((void*)g_143ce60)
     , mbLoadAttempted(false)
     , mEntryPairArray(0x4000)
     , mStackAllocator(0, 0x10000, 0, 0, 0)
@@ -1079,7 +1068,7 @@ bool MapFileGCC3::Shutdown()
 {
     mbLoadAttempted = false;
     mEntryPairArray.clear();
-    mStackAllocator.Reset(0);
+    mStackAllocator.FreeObjectsEx(0);
     mBaseAddress = 0;
     return true;
 }
@@ -1150,14 +1139,8 @@ MapFileGCC3::~MapFileGCC3()
     vtable = g_143ce60;
     mbLoadAttempted = false;
     mEntryPairArray.clear();
-    mStackAllocator.Reset(0);
+    mStackAllocator.FreeObjectsEx(0);
     mBaseAddress = 0;
-    mStackAllocator.Destroy();
-    FreeVectorBuffer(mEntryPairArray.mpBegin);
-    if ((((int)msMapFilePath.mpCapacity - (int)msMapFilePath.mpBegin) & ~1) > 2 &&
-        msMapFilePath.mpBegin)
-        operator delete(msMapFilePath.mpBegin);
-    vtable = g_13f68c4;
 }
 
 // @ 0x0091cbd0

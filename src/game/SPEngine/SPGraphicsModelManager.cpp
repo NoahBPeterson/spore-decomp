@@ -1294,15 +1294,37 @@ struct QueuedModel {   // retail SP::cModelWorld::cLoadQueueEntry (it has no mLo
     unsigned int mInstanceID;                          // +0x08
     unsigned int mGroupID;                             // +0x0c
     unsigned int mFlags;                               // +0x10
-    void (*mOnLoadCallback)();                         // +0x14
+    void (*mOnLoadCallback)(SP::cMWModel*, void*);     // +0x14
     void* mUserData;                                   // +0x18
+    QueuedModel() : mModel(0), mInstanceID(0), mGroupID(0), mFlags(0), mOnLoadCallback(0), mUserData(0) {}
     QueuedModel(SP::cMWModel* model, SP::cPropertyList* propList, unsigned int instanceID, unsigned int groupID, unsigned int flags)
         : mModel(model), mPropertyList(propList), mInstanceID(instanceID), mGroupID(groupID), mFlags(flags), mOnLoadCallback(0), mUserData(0) {}
 };
 struct LoadingModelSlot { SP::cMWModel* mModel; uint32_t mRest[19]; };   // retail SP::cModelWorld::cLoadingModel, 0x50 bytes
+struct QueuedModelIterator {   // eastl::DequeIterator<QueuedModel>, eight elements per block
+    QueuedModel* mpCurrent;
+    QueuedModel* mpBegin;
+    QueuedModel* mpEnd;
+    QueuedModel** mpArray;
+    __forceinline QueuedModelIterator(const QueuedModelIterator& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpArray(x.mpArray) {}
+    __forceinline QueuedModelIterator& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpArray;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+};
 struct ModelLoadQueue {   // SP::cModelWorld::mLoadQueueOwner and the queue behind it
     SP::cModelWorld* mOwner;                           // +0x000
     LoadingModelSlot mLoading[8];                      // +0x004
+    uint32_t mWaitingMap[2];                           // +0x284 the deque of models waiting for a slot
+    QueuedModelIterator mWaitingBegin;                 // +0x28c
+    QueuedModelIterator mWaitingEnd;                   // +0x29c
+    bool IsQueued(SP::cMWModel* const& model) const;   // 0x00747640
     bool IsLoading(SP::cMWModel* model) const
     {
         for (uint32_t i = 0; i < 8; ++i)
@@ -2354,7 +2376,6 @@ struct SlotObj_s0074_5ac0 {
 // ---- items of slice s00745ac0 end
 
 // ---- items of slice s007469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void FUN_00745560(void* out, int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00745560
 char __fastcall FUN_007c4510(void* viewer, int, float x, float y, void* outA, void* outB);  // 0x007c4510 (ret 0x10; edx unused)
 extern "C" void FUN_00743b20();
 int  SP_GetPropertyAsIntArray(void* props, uint32_t key, int* count, int* data); // 0x0051e5e0
@@ -5168,14 +5189,10 @@ __declspec(noinline) extern "C" void InitializeModelAnimations(int param_1) thro
 }
 
 // @ 0x00747640
-int FUN_00747640(int self, int* key)
+bool ModelLoadQueue::IsQueued(SP::cMWModel* const& model) const
 {
-    int local[4];
-    int b = (int)self;
-    FUN_00745560(local, *(int*)(b + 0x28c), *(int*)(b + 0x290), *(int*)(b + 0x294),
-                 *(int*)(b + 0x298), *(int*)(b + 0x29c), *(int*)(b + 0x2a0),
-                 *(int*)(b + 0x2a4), *(int*)(b + 0x2a8), *key);
-    return local[0] != *(int*)(b + 0x29c);
+    const ChunkIterator found = ChunkFind(*(const ChunkIterator*)&mWaitingBegin, *(const ChunkIterator*)&mWaitingEnd, (int)model);
+    return found.mpCurrent != *(int* const*)&mWaitingEnd;
 }
 
 // A deque of 28-byte elements, eight per map block.  No generated header defines a
@@ -9073,48 +9090,100 @@ struct Entry {
   uint32_t mUnknown24[4];
   Model47Mw* mpInstances[5];                 // +0x34, one for each level of detail
 };
-struct Counted {
-  virtual void Destroy(int flags);
-  int mRefCount;                             // +0x04
-};
-__forceinline void ReleaseAndClear(Counted*& slot)
-{
-  if (Counted* const object = slot) {
-    slot = 0;
-    if (--object->mRefCount == 0) {
-      object->mRefCount = 1;
-      object->Destroy(1);
-    }
-  }
-}
-struct RenderModel {                         // the whole model, 8 bytes before Model
-  uint32_t mUnknown000[0x9c / 4];
-  Counted* mpInstances[6];                   // +0x09c
-  Counted* mpMaterials[6];                   // +0x0b4
-  uint8_t mUnknown0cc[0x138 - 0xcc];
-  uint32_t mFlags;                           // +0x138
-};
-struct World {
-  uint32_t mUnknown000[0x5cc / 4];
-  bool mbTexturesChanged;                    // +0x5cc
-  void FinishBackgroundLoad(Entry* entry);   // 0x00751560
+struct World {                                // SP::cModelWorld
   void StallFinish(Entry* entry);
 };
 }
 
+// eastl::fixed_vector<QueuedModel, 32>. Growing (0x0074f420) and the destructor (0x007478b0) are the ones of the other
+// vectors with 0x1c byte elements.
+struct QueuedModelVector : LoadQueueVectorDtorView {
+    uint32_t mAlignment;   // the buffer starts at +0x18
+    uint32_t mBuffer[32 * sizeof(QueuedModel) / 4];
+    __forceinline QueuedModelVector()
+    {
+        mpPool = (LoadQueueVectorEntryView*)mBuffer;
+        mpBegin = mpEnd = mpPool;
+        *(LoadQueueVectorEntryView**)&mCapacityData[0] = mpPool + 32;
+    }
+    __forceinline QueuedModel* begin() { return (QueuedModel*)mpBegin; }
+    __forceinline QueuedModel* end() { return (QueuedModel*)mpEnd; }
+    __forceinline void push_back(const QueuedModel& value)
+    {
+        if (mpEnd < *(LoadQueueVectorEntryView**)&mCapacityData[0])
+            ::new ((void*)mpEnd++) QueuedModel(value);
+        else
+            ((VecElem1C*)this)->DoInsertValue((Elem1C*)mpEnd, *(const Elem1C*)&value);
+    }
+};
+
 // @ 0x00751560
-// Only the start: the model gives up what it had for each level of detail. Taking over the instances of the entry, the
-// bounds and the queued jobs are not reconstructed.
-__declspec(noinline) void BackgroundLoad::World::FinishBackgroundLoad(Entry* entry)
+// Gives the model what the finished background load made for it, then loads the meshes of the queued models that
+// use the same property list and are not being loaded already.
+__declspec(noinline) void SP::cModelWorld::FinishBackgroundLoad(SP::cModelWorld::cLoadingModel& loadingModel)
 {
-  RenderModel* const renderModel = entry->mpModel ? (RenderModel*)((char*)entry->mpModel - 8) : 0;
-  if (renderModel->mFlags & 0x80000000u)
-    mbTexturesChanged = true;
-  for (int i = 0; i < 6; ++i) {
-    ReleaseAndClear(renderModel->mpInstances[i]);
-    ReleaseAndClear(renderModel->mpMaterials[i]);
-    renderModel->mUnknown0cc[i] = 0xff;
-  }
+    RetailLoadingModel& entry = *(RetailLoadingModel*)&loadingModel;
+    SP::cMWModelInternal* const model = static_cast<SP::cMWModelInternal*>(entry.mModel);
+
+    if (model->mCreateFlags & 0x80000000u)
+        mPreloadsFinished = true;
+    for (int i = 0; i < 6; ++i) {
+        model->mModelInstance[i] = 0;
+        AnimDataAt_00747340(model, i) = 0;
+        model->mAnimDataIndex[i] = -1;
+    }
+
+    model->mModelInstance[0] = entry.mResults[0].mpObject;
+    for (int i = 1; i < 4; ++i)
+        model->mModelInstance[i] = entry.mResults[i].mpObject;
+    model->mModelInstance[4] = entry.mResults[5].mpObject;   // the hull
+    if (model->mCreateFlags & 0x20)
+        model->mModelInstance[5] = entry.mResults[4].mpObject;
+
+    InitializeModelAnimations((int)model);
+
+    SP::cModelInstance* const instance =
+        (model->mModelInstance[0] ? model->mModelInstance[0] : model->mModelInstance[4]).mpObject;
+    if (instance) {
+        if (!TestBit(*(const eastl::bitset<32>*)model->mFlags, 16)) {   // no bounding box from the property list
+            CopyBox(model->mBoundingBox, instance->mBoundingBox);
+            if (!IsIdentityTransform(model->mInternalTransform))
+                ((::BoundingBox*)&model->mBoundingBox)->TransformBy(*(const ::Transform*)&model->mInternalTransform);
+        }
+        if (!TestBit(*(const eastl::bitset<32>*)model->mFlags, 17)) {   // nor a radius
+            model->mBoundingRadius = instance->mBoundingRadius;
+            ApplyTransformToBoundingRadius(model->mInternalTransform, model->mBoundingRadius);
+        }
+    }
+
+    if (!LoadQueueOf(this)->IsQueued(model)) {
+        SetBit((uint32_t (&)[1])model->mFlags, 14);
+        if (entry.mOnLoadCallback)
+            entry.mOnLoadCallback(model, entry.mUserData);
+
+        QueuedModelVector queued;
+        for (QueuedModelIterator it = LoadQueueOf(this)->mWaitingBegin;
+             it.mpCurrent != LoadQueueOf(this)->mWaitingEnd.mpCurrent; ++it) {
+            QueuedModel& waiting = *it.mpCurrent;
+            if (waiting.mPropertyList.mpObject == entry.mPropertyList.mpObject
+                && !LoadQueueOf(this)->IsLoading(waiting.mModel)
+                && ((entry.mFlags & 0x20) || !(waiting.mFlags & 0x20))) {
+                queued.push_back(waiting);
+                waiting = QueuedModel();
+            }
+        }
+
+        for (QueuedModel* it = queued.begin(); it != queued.end(); ++it) {
+            EA::AutoRefCount<SP::cMWModel> queuedModel(it->mModel);
+            const QueuedModel item(*it);   // holds the property list too
+            UpdateWithLODMeshes(item.mPropertyList, *static_cast<SP::cMWModelInternal*>(queuedModel.mpObject), item.mFlags);
+            if (item.mOnLoadCallback)
+                item.mOnLoadCallback(queuedModel, item.mUserData);
+        }
+    }
+
+    loadingModel.Cleanup();
+    ++model->mModificationCount;
 }
 
 struct HighlightCurveVector : eastl::vector<float, eastl::sp_vector_allocator> {
@@ -9245,7 +9314,7 @@ void BackgroundLoad::LoadQueue::Update()
       switch (status) {
       case 7:
       case 8:
-        mpWorld->FinishBackgroundLoad((BackgroundLoad::Entry*)&slot);
+        ((SP::cModelWorld*)mpWorld)->FinishBackgroundLoad(*(SP::cModelWorld::cLoadingModel*)&slot);
         break;
       }
     }
@@ -9796,7 +9865,7 @@ void BackgroundLoad::World::StallFinish(Entry* entry)
       }
     }
   }
-  FinishBackgroundLoad(entry);
+  ((SP::cModelWorld*)this)->FinishBackgroundLoad(*(SP::cModelWorld::cLoadingModel*)entry);
 }
 
 // @ 0x00753540

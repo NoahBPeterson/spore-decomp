@@ -3458,7 +3458,6 @@ typedef unsigned char u8_s00928b00;
 typedef unsigned int u32_s00928b00;
 typedef unsigned __int64 u64_s00928b00;
 
-struct Bookmark_s00928b00;
 struct SystemInfo_s00928b00 {
     unsigned short wProcessorArchitecture;
     unsigned short wReserved;
@@ -3472,32 +3471,10 @@ struct SystemInfo_s00928b00 {
     unsigned short wProcessorLevel;
     unsigned short wProcessorRevision;
 };
-struct Block_s00928b00 {
-    Block_s00928b00* mpPrevBlock;
-    char* mpEnd;
-    char mData[4];
-};
 typedef void* (__cdecl *CoreAllocFn_s00928b00)(uint32_s00928b00 size, uint32_s00928b00* pActualSize, void* context);
 typedef void  (__cdecl *CoreFreeFn_s00928b00)(void* p, void* context);
 void* __cdecl SP_Pool_AllocGlobal_mig(uint32_s00928b00 size, uint32_s00928b00* pActual, void* ctx);
 void  operator_delete__f47410_mig(void* p, void* ctx);
-
-struct StackAllocator_s00928b00 {
-    uint32_s00928b00 mnDefaultBlockSize;
-    Block_s00928b00* mpCurrentBlock;
-    char* mpCurrentBlockEnd;
-    char* mpCurrentObjectBegin;
-    char* mpCurrentObjectEnd;
-    CoreAllocFn_s00928b00 mpCoreAllocationFunction;
-    CoreFreeFn_s00928b00 mpCoreFreeFunction;
-    void* mpCoreFunctionContext;
-    Bookmark_s00928b00* mpTopBookmark;
-
-    void Init(Block_s00928b00* pBlock, uint32_s00928b00 blockSize, CoreAllocFn_s00928b00 alloc, CoreFreeFn_s00928b00 free, void* ctx);
-    bool AllocateNewBlock(uint32_s00928b00 size);
-    int  MallocAligned(int size, int align, int offset, char flag);
-    void Reset(void* p);
-};
 
 extern "C" void* __cdecl EASTL_memmove_mig(void* dst, const void* src, unsigned int n);
 
@@ -3508,7 +3485,6 @@ extern "C" void* __cdecl EASTL_memmove_mig(void* dst, const void* src, unsigned 
 
 
 void FUN_00a80dd0_mig(void** pos, void** val);
-void __fastcall FUN_00928dc0_mig(StackAllocator_s00928b00* self);
 
 struct BigFile {
     void** mpBegin;
