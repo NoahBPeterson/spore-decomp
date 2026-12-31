@@ -14209,8 +14209,13 @@ void __cdecl FUN_00d86130(Citizen* c, void*, void*, void*, void*, StateSit* st)
     c->mb12f = 1;
     c->FUN_00c14750(0);
     c->mFlagsB58 &= 0xfffefffb;
-    if (st->mp20 && !st->mp20->IsFinished())
-        ::SP::NounManager()->RemoveNoun((::SP::cGameData*)st->mp20.get());
+    if (cNoun* noun = st->mp20.get()) {
+        // cNoun::IsFinished is the virtual at +0x2c. Keep the table load separate from the call.
+        typedef bool (__thiscall *IsFinishedFn)(cNoun*);
+        IsFinishedFn* table = *reinterpret_cast<IsFinishedFn**>(noun);
+        if (!table[0x2c / sizeof(void*)](noun))
+            ::SP::NounManager()->RemoveNoun((::SP::cGameData*)st->mp20.get());
+    }
     st->~StateSit();
 }
 
