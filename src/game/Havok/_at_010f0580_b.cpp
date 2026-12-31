@@ -284,8 +284,6 @@ public:
 	int m_28;                              // +0x28
 };
 
-// @ 0x010f0610 hkLs_sortSchemasOfFixedEntitiesFirst
-
 // @ 0x010f0790 hkLs_copyVelocitiesToAccumulators
 extern "C" void hkLs_copyVelocitiesToAccumulators(void* resources, hkArray<hkEntity*>& entities)
 {
