@@ -7544,7 +7544,7 @@ struct PlanetModel_s00b3dfa0 {
     Quat_s00b3dfa0* BuildSurfaceNormalOrientation(Quat_s00b3dfa0* out, const Vector3_s00b3dfa0* v,
                                                   const Quat_s00b3dfa0* q, float f); // 0x00b7f320
 };
-void __cdecl RebuildStaticCollision_s00b3dfa0();             // 0x00b5a750
+void __cdecl RebuildStaticCollision();             // 0x00b5a750
 
 struct S1_00b3e620;
 struct S4_00b3e620;
@@ -7709,7 +7709,7 @@ void FUN_00b3e620(void* self_, int mode, int a3, int a4, int a5, int a6)
 // @ 0x00b3e800
 void __stdcall FUN_00b3e800(int, int)
 {
-    RebuildStaticCollision_s00b3dfa0();
+    RebuildStaticCollision();
 }
 
 // @ 0x00b3e810

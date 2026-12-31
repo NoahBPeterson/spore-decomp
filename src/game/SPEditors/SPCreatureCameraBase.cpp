@@ -476,7 +476,7 @@ struct CamView {
 // ---- items of slice s00626db0 end
 
 // ---- items of slice s00627d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gCameraTurnRate;   // 0x15219dc
+extern float gEditorCameraTurnRate;   // 0x15219dc
 extern float sRotateRateCache;          // 0x15f65cc
 extern unsigned int sRotateRateGuard;   // 0x15f65d0
 static const float kZoomRate = 30.30303f;   // 0x13fdfb4 = 30.30303
@@ -1656,7 +1656,7 @@ void cCreatureCameraBase_s0062_7d50::UpdateCamera(float dt)
 {
     float sRotateRate;
     if ((sRotateRateGuard & 1) == 0) {
-        sRotateRate = gCameraTurnRate;
+        sRotateRate = gEditorCameraTurnRate;
         sRotateRateGuard |= 1;
         sRotateRateCache = sRotateRate;
     } else {
@@ -1744,7 +1744,7 @@ extern const float kVelocityRate;   // 0x01521880
 float gA0 = 57.0f;   // 0x01521894
 float gA1 = 28.6f;   // 0x01521898
 float gA2 = 6.0f;   // 0x0152189c
-float gCameraTurnRate = 1.5707964f;   // 0x015219dc
+float gEditorCameraTurnRate = 1.5707964f;   // 0x015219dc
 uint32_t gCameraTuningGroup = 0x40600100u;   // 0x01521b5c
 float sRotateRateCache;   // 0x015f65cc
 unsigned int sRotateRateGuard;   // 0x015f65d0

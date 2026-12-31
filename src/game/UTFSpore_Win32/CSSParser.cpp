@@ -19,11 +19,6 @@
 extern wchar_t gEmptyString16[];
 namespace EA { namespace XHTML { namespace Style { unsigned int MakeColor(unsigned char, unsigned char, unsigned char, unsigned char); }}}
 void __fastcall Fn8e2ed0(void *);
-namespace EA {
-namespace Allocator {
-struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
-    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
-}; } }
 // Views one of the parser regions' local types as the class that defines the member they call.
 template <class To, class From> __forceinline To* SameLayout(From* p) { return reinterpret_cast<To*>(p); }
 template <class T> __forceinline int AsInt(T* p) { return reinterpret_cast<int>(p); }
@@ -79,15 +74,26 @@ void __cdecl OpaqueAdvance(void*);                                            //
 namespace EA {
 namespace Allocator {
 
-// Thin subclass exposing retail StackAllocator::AllocateNewBlock returning bool (0x00928ba0;
-// dev header EA/Allocator/StackAllocator.h declares it returning void at 0x0082b0d0).
+// StackAllocator::Malloc, which retail expands in place (the callers pass a size already rounded up to 8).
+__forceinline void* StackMalloc(EA::Allocator::StackAllocator& a, unsigned int size)
+{
+    if ((int)(a.mpCurrentBlockEnd - a.mpCurrentObjectBegin) - (int)size < 0) {
+        if (!a.AllocateNewBlock(size))
+            return 0;
+    }
+    char* p = a.mpCurrentObjectBegin;
+    a.mpCurrentObjectBegin = p + size;
+    a.mpCurrentObjectEnd = p + size;
+    return p;
+}
+
 class cStackAllocator : public StackAllocator {
  public:
 
     void* AllocateBytes(unsigned int size)
     {
         if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(size) < 0) {
-            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
+            if (!AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -106,7 +112,6 @@ inline void* operator new(unsigned int nSize, EA::Allocator::cStackAllocator* a)
     return a->AllocateBytes(nSize);
 }
 // The same operator where retail calls it instead of expanding it.
-namespace EA { namespace Allocator { class StackAllocator; } }
 void* AllocBlock(unsigned int nSize, EA::Allocator::StackAllocator* pAllocator);   // 0x008e2540
 struct SelectorMemory;                                                        // what AllocBlock returns, to construct in
 inline void* operator new(unsigned int, SelectorMemory* memory) { return memory; }
@@ -691,7 +696,7 @@ namespace Style {
 // @ 0x008f2550
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || ((EA::Allocator::LinearAllocator*)pool)->AllocateNewBlock(0x18)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || pool->AllocateNewBlock(0x18)) {
         Property* node = static_cast<Property*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x18;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
@@ -729,7 +734,7 @@ void PropFunc_Int::ApplyVirtual(char* pTarget)
 // @ 0x008f25f0
 extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg) throw(...)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || ((EA::Allocator::LinearAllocator*)pool)->AllocateNewBlock(0x20)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || pool->AllocateNewBlock(0x20)) {
         PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x20;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
@@ -2444,15 +2449,7 @@ bool CSSParser::Parse(Stylesheet* pSheet)
 
 // Replica of the s008f55f0 slice's local types, so its functions compile with the same
 // type shapes (the game's main tree uses richer stand-ins).
-struct StackAllocator5 {
-    __forceinline bool AllocateNewBlock(unsigned int nSize) { return SameLayout<EA::Allocator::LinearAllocator>(this)->AllocateNewBlock(nSize); }  // 0x00928ba0
-    unsigned int mnDefaultBlockSize;
-    void* mpCurrentBlock;
-    char* mpCurrentBlockEnd;
-    char* mpCurrentObjectBegin;
-    char* mpCurrentObjectEnd;
-};
-inline void* operator new(unsigned int nSize, StackAllocator5* a) {
+inline void* operator new(unsigned int nSize, EA::Allocator::StackAllocator* a) {
     nSize = (nSize + 7) & ~7u;
     if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin - (int)nSize) < 0) {
         if (!a->AllocateNewBlock(nSize))
@@ -2570,46 +2567,46 @@ struct RuleNode5 {
 };
 } namespace EA { namespace XHTML { namespace Style { struct Stylesheet5 { void AppendNode(void* pNode); }; }}} namespace s008f55f0 { using ::EA::XHTML::Style::Stylesheet5;
 
-Property5* CreatePropertyFunc_f5(StackAllocator5* a, Setter5 setter, float value);     // 0x008f3020
-template <class T> __forceinline Property5* CreatePropertyFunc_f5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T), float v0)
+Property5* CreatePropertyFunc_f5(EA::Allocator::StackAllocator* a, Setter5 setter, float value);     // 0x008f3020
+template <class T> __forceinline Property5* CreatePropertyFunc_f5(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T), float v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), float);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_float)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-template <class T, class U> __forceinline Property5* CreatePropertyFunc_f5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), float v0)
+template <class T, class U> __forceinline Property5* CreatePropertyFunc_f5(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), float v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), float);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_float)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-Property5* CreatePropertyFunc_u5(StackAllocator5* a, Setter5 setter, unsigned value);  // 0x008f33a0
-template <class T> __forceinline Property5* CreatePropertyFunc_u5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T), unsigned v0)
+Property5* CreatePropertyFunc_u5(EA::Allocator::StackAllocator* a, Setter5 setter, unsigned value);  // 0x008f33a0
+template <class T> __forceinline Property5* CreatePropertyFunc_u5(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T), unsigned v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), unsigned);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_uint)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-template <class T, class U> __forceinline Property5* CreatePropertyFunc_u5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), unsigned v0)
+template <class T, class U> __forceinline Property5* CreatePropertyFunc_u5(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), unsigned v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), unsigned);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_uint)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-Property5* CreatePropertyFunc_L5(StackAllocator5* a, Setter5 setter, Length5 value);   // 0x008f3090
-template <class T> __forceinline Property5* CreatePropertyFunc_L5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T), Length5 v0)
+Property5* CreatePropertyFunc_L5(EA::Allocator::StackAllocator* a, Setter5 setter, Length5 value);   // 0x008f3090
+template <class T> __forceinline Property5* CreatePropertyFunc_L5(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T), Length5 v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), Length5);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_Length)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-template <class T, class U> __forceinline Property5* CreatePropertyFunc_L5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), Length5 v0)
+template <class T, class U> __forceinline Property5* CreatePropertyFunc_L5(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), Length5 v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), Length5);
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_Length)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-Property5* CreatePropertyFunc_v5(StackAllocator5* a, Setter5 setter);                  // 0x008f2550
-template <class T> __forceinline Property5* CreatePropertyFunc_v5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T))
+Property5* CreatePropertyFunc_v5(EA::Allocator::StackAllocator* a, Setter5 setter);                  // 0x008f2550
+template <class T> __forceinline Property5* CreatePropertyFunc_v5(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T))
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T));
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_0)(SameLayout<EA::Allocator::cStackAllocator>(a), setter));
 }
-template <class T, class U> __forceinline Property5* CreatePropertyFunc_v5(StackAllocator5* a, void (EA::XHTML::Style::StyleState::*setter)(T, U))
+template <class T, class U> __forceinline Property5* CreatePropertyFunc_v5(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T, U))
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U));
     return SameLayout<Property5>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_0)(SameLayout<EA::Allocator::cStackAllocator>(a), setter));
@@ -2671,7 +2668,7 @@ public:
     unsigned int mTokenPos;
     String5 mTokenValue;
     void* mpErrorListener;
-    StackAllocator5* mAllocator;
+    EA::Allocator::StackAllocator* mAllocator;
 };
 
 // Two function-local statics held by the inlined hex scanner of MatchColor: retail tests and sets
@@ -2904,27 +2901,6 @@ public:
     Property2* mpFirst;
 };
 
-class StackAllocator2 {
-public:
-    StackAllocator2() {}
-    __forceinline bool AllocateNewBlock(unsigned int nSize) { return SameLayout<EA::Allocator::LinearAllocator>(this)->AllocateNewBlock(nSize); }
-    void* Allocate(unsigned int nSize) {
-        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin - (int)nSize) < 0) {
-            if (!AllocateNewBlock(nSize))
-                return 0;
-        }
-        char* p = mpCurrentObjectBegin;
-        mpCurrentObjectBegin = p + nSize;
-        mpCurrentObjectEnd = p + nSize;
-        return p;
-    }
-    unsigned int mnDefaultBlockSize;
-    void* mpCurrentBlock;
-    char* mpCurrentBlockEnd;
-    char* mpCurrentObjectBegin;
-    char* mpCurrentObjectEnd;
-    char mPad[0x14];
-};
 
 struct Setter2 {
     Setter2(uint32_t fn) {
@@ -2937,8 +2913,8 @@ struct Setter2 {
 };
 
 }  // namespace s008f6620
-inline void* operator new(unsigned int nSize, s008f6620::StackAllocator2& allocator) throw() { return allocator.Allocate((nSize + 7) & ~7u); }
-inline void operator delete(void*, s008f6620::StackAllocator2&) throw() {}
+inline void* operator new(unsigned int nSize, EA::Allocator::StackAllocator& allocator) throw() { return EA::Allocator::StackMalloc(allocator, (nSize + 7) & ~7u); }
+inline void operator delete(void*, EA::Allocator::StackAllocator&) throw() {}
 namespace s008f6620 {
 
 struct PropertyFuncU2 : Property2 {
@@ -2946,11 +2922,11 @@ struct PropertyFuncU2 : Property2 {
     unsigned mValue;
 };
 
-Property2* CreatePropertyFunc_f2(StackAllocator2* a, Setter2 s, float value);
-Property2* CreatePropertyFunc_u2(StackAllocator2* a, Setter2 s, unsigned value);
-Property2* CreatePropertyFunc_L2(StackAllocator2* a, Setter2 s, Length2 value);
-Property2* CreatePropertyFunc_u162(StackAllocator2* a, Setter2 s, unsigned short c1, unsigned short c2);
-Property2* CreatePropertyFunc_LI2(StackAllocator2* a, Setter2 s, Length2 value, int edge);
+Property2* CreatePropertyFunc_f2(EA::Allocator::StackAllocator* a, Setter2 s, float value);
+Property2* CreatePropertyFunc_u2(EA::Allocator::StackAllocator* a, Setter2 s, unsigned value);
+Property2* CreatePropertyFunc_L2(EA::Allocator::StackAllocator* a, Setter2 s, Length2 value);
+Property2* CreatePropertyFunc_u162(EA::Allocator::StackAllocator* a, Setter2 s, unsigned short c1, unsigned short c2);
+Property2* CreatePropertyFunc_LI2(EA::Allocator::StackAllocator* a, Setter2 s, Length2 value, int edge);
 
 struct String2 {
     wchar_t* mpBegin;
@@ -2985,7 +2961,7 @@ struct PropertyFuncUint2 : Property2 {
     UintSetter mSetter;
     unsigned mArg;
 };
-static inline Property2* NewPropertyFuncUint2(StackAllocator2* pAllocator, UintSetter setter, const unsigned& arg) {
+static inline Property2* NewPropertyFuncUint2(EA::Allocator::StackAllocator* pAllocator, UintSetter setter, const unsigned& arg) {
     return new (*pAllocator) PropertyFuncUint2(setter, arg);
 }
 
@@ -3032,7 +3008,7 @@ public:
     unsigned int mTokenPos;
     String2  mTokenValue;
     void*    mpErrorListener;
-    StackAllocator2* mAllocator;
+    EA::Allocator::StackAllocator* mAllocator;
 
     // MatchSymbol<unsigned, 4>: the keyword's value from a sorted table, consuming the token
     __forceinline bool MatchSymbolTextDecor(const SymbolEntry* pTable, unsigned* pValue)
@@ -3435,27 +3411,7 @@ struct PropertyList3c {
     Property3c* mpFirst;
 };
 
-// The slice's StackAllocator: the inlined bump that placement new reduces to.
-struct StackAllocator7690 {
-    char mPad00[0x08];
-    char* mpEnd;
-    char* mpCurrent;
-    char* mpLast;
-    __forceinline bool AllocateNewBlock(unsigned int nSize) { return SameLayout<EA::Allocator::LinearAllocator>(this)->AllocateNewBlock(nSize); }
-    void* Malloc(unsigned int nSize) {
-        if ((int)(mpEnd - mpCurrent) - (int)nSize < 0) {
-            if (!AllocateNewBlock(nSize))
-                return 0;
-        }
-        char* p = mpCurrent;
-        mpCurrent = p + nSize;
-        mpLast = p + nSize;
-        return p;
-    }
-};
 }  // namespace s008f7690
-inline void* operator new(unsigned int nSize, s008f7690::StackAllocator7690& allocator) throw() { return allocator.Malloc(nSize); }
-inline void operator delete(void*, s008f7690::StackAllocator7690&) throw() {}
 namespace s008f7690 {
 
 struct StaticDefinition3 { const wchar_t* mpName; unsigned mValue; };
@@ -3474,17 +3430,17 @@ extern "C" void FUN_008f2c50();   // 0x008f2c50 StyleState::SetPosition
 extern "C" void FUN_008f2b80();   // 0x008f2b80 StyleState::SetBorderSpacingX
 extern "C" void FUN_008f2ba0();   // 0x008f2ba0 StyleState::SetBorderSpacingY
 
-Property3c* CreatePropLen3(StackAllocator7690*, Setter4, Length3);
-Property3c* CreatePropLenIdx3(StackAllocator7690*, Setter4, Length3, int);
-Property3c* CreatePropUintIdx3(StackAllocator7690*, Setter4, unsigned, int);
-Property3c* CreatePropUint3(StackAllocator7690*, Setter4, unsigned);
+Property3c* CreatePropLen3(EA::Allocator::StackAllocator*, Setter4, Length3);
+Property3c* CreatePropLenIdx3(EA::Allocator::StackAllocator*, Setter4, Length3, int);
+Property3c* CreatePropUintIdx3(EA::Allocator::StackAllocator*, Setter4, unsigned, int);
+Property3c* CreatePropUint3(EA::Allocator::StackAllocator*, Setter4, unsigned);
 
 struct PropertyFuncUint3 : Property3c {
     PropertyFuncUint3(void (EA::XHTML::Style::StyleState::*setter)(unsigned), unsigned arg) : mSetter(setter), mArg(arg) {}
     void (EA::XHTML::Style::StyleState::*mSetter)(unsigned);
     unsigned mArg;
 };
-static inline Property3c* NewPropertyFuncUint3(StackAllocator7690* pAllocator,
+static inline Property3c* NewPropertyFuncUint3(EA::Allocator::StackAllocator* pAllocator,
                                                void (EA::XHTML::Style::StyleState::*setter)(unsigned), unsigned arg) {
     return new (*pAllocator) PropertyFuncUint3(setter, arg);
 }
@@ -3589,7 +3545,7 @@ bool Parser7690::ParseBorderWidthEdge(PropertyList3c* pList, void* pEdge)
 {
     Length3 len(0.0f, 0);
     if (MatchLength(&len)) {
-        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth)), len, (int)(intptr_t)pEdge));
+        pList->Add(CreatePropLenIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth)), len, (int)(intptr_t)pEdge));
     } else {
         float width;
         if (MatchKeyword(L"thin")) {
@@ -3601,7 +3557,7 @@ bool Parser7690::ParseBorderWidthEdge(PropertyList3c* pList, void* pEdge)
         } else {
             return false;
         }
-        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth)), Length3(width, 12), (int)(intptr_t)pEdge));
+        pList->Add(CreatePropLenIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth)), Length3(width, 12), (int)(intptr_t)pEdge));
     }
     return true;
 }
@@ -3647,7 +3603,7 @@ bool Parser7690::ParseBorderColorEdge(PropertyList3c* pList, void* pEdge)
 {
     unsigned color;
     if (MatchColor(&color)) {
-        Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), color, (int)(intptr_t)pEdge);
+        Property3c* p = CreatePropUintIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), color, (int)(intptr_t)pEdge);
         pList->Add(p);
         return true;
     }
@@ -3679,7 +3635,7 @@ bool Parser7690::ParseBorderStyleEdge(PropertyList3c* pList, void* pEdge)
     unsigned styles[1];
     const void* pTable = gBorderStyleTable;
     if (MatchStyleSymbol(pTable, &styles[0])) {
-        Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), styles[0], (int)(intptr_t)pEdge);
+        Property3c* p = CreatePropUintIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), styles[0], (int)(intptr_t)pEdge);
         pList->Add(p);
         return true;
     }
@@ -3717,10 +3673,10 @@ bool Parser7690::ParseBorder(PropertyList3c* pList, int edge)
         if (ParseBorderWidthEdge(pList, (void*)edge)) {
             bWidth = true;
         } else if (mToken == 3 && MatchBorderStyle3(&style)) {
-            pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), style, edge));
+            pList->Add(CreatePropUintIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), style, edge));
             bStyle = true;
         } else if (MatchColor(&color)) {
-            pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), color, edge));
+            pList->Add(CreatePropUintIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), color, edge));
             bColor = true;
         } else {
             break;
@@ -3731,12 +3687,12 @@ bool Parser7690::ParseBorder(PropertyList3c* pList, int edge)
     // What the declaration left out gets its default.
     if (!bWidth) {
         const Setter4 setter(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth));
-        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, setter, Length3(2.0f, 1), edge));
+        pList->Add(CreatePropLenIdx3((EA::Allocator::StackAllocator*)mAllocator, setter, Length3(2.0f, 1), edge));
     }
     if (!bStyle)
-        pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), 0, edge));
+        pList->Add(CreatePropUintIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), 0, edge));
     if (!bColor)
-        pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), 0, edge));
+        pList->Add(CreatePropUintIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), 0, edge));
     return bWidth || bStyle || bColor;
 }
 
@@ -3749,7 +3705,7 @@ bool Parser7690::ParseBorderStyle2(PropertyList3c* pList)
     } else if (!MatchLength(&value)) {
         return false;
     }
-    Property3c* p = CreatePropLen3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2bf0), value);
+    Property3c* p = CreatePropLen3((EA::Allocator::StackAllocator*)mAllocator, Setter4((int)FUN_008f2bf0), value);
     p->mpNext = pList->mpFirst;
     pList->mpFirst = p;
     return true;
@@ -3762,7 +3718,7 @@ bool Parser7690::ParseListStyle(PropertyList3c* pList)
     for (;;) {
         unsigned listType;
         if (mToken == 3 && MatchListStyleType3(&listType)) {
-            pList->Add(NewPropertyFuncUint3((StackAllocator7690*)mAllocator, &EA::XHTML::Style::StyleState::SetListStyleType, listType));
+            pList->Add(NewPropertyFuncUint3((EA::Allocator::StackAllocator*)mAllocator, &EA::XHTML::Style::StyleState::SetListStyleType, listType));
         } else if (!ParseListStyleImage(pList) && !ParseListStylePosition(pList)) {
             return bAny;
         }
@@ -3776,7 +3732,7 @@ bool Parser7690::ParsePosition(void* pList)
 {
     int value;
     if (MatchSymbolSize7(&gPositionTable, &value)) {
-        ((PropertyList3c*)pList)->Add(CreatePropUint3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2c50), (unsigned)value));
+        ((PropertyList3c*)pList)->Add(CreatePropUint3((EA::Allocator::StackAllocator*)mAllocator, Setter4((int)FUN_008f2c50), (unsigned)value));
     } else {
         MatchKeyword(L"inherit");
         return false;
@@ -3790,11 +3746,11 @@ bool Parser7690::ParseBoxEdge(PropertyList3c* pList, void* pEdge)
 {
     Length3 len(0.0f, 0);
     if (MatchLength(&len)) {
-        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBoxOffset)), len, (int)(intptr_t)pEdge));
+        pList->Add(CreatePropLenIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBoxOffset)), len, (int)(intptr_t)pEdge));
     } else if (MatchKeyword(L"auto")) {
-        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBoxOffset)), Length3(0.0f, 10), (int)(intptr_t)pEdge));
+        pList->Add(CreatePropLenIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBoxOffset)), Length3(0.0f, 10), (int)(intptr_t)pEdge));
     } else if (MatchKeyword(L"inherit")) {
-        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBoxOffset)), Length3(0.0f, 11), (int)(intptr_t)pEdge));
+        pList->Add(CreatePropLenIdx3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBoxOffset)), Length3(0.0f, 11), (int)(intptr_t)pEdge));
     } else {
         return false;
     }
@@ -3808,10 +3764,10 @@ bool Parser7690::ParseBorderSpacing(PropertyList3c* pList)
     Length3 second(0.0f, 0);
     if (MatchLength(&first)) {
         if (MatchLength(&second)) {
-            pList->Add(CreatePropLen3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2b80), first));
-            pList->Add(CreatePropLen3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2ba0), second));
+            pList->Add(CreatePropLen3((EA::Allocator::StackAllocator*)mAllocator, Setter4((int)FUN_008f2b80), first));
+            pList->Add(CreatePropLen3((EA::Allocator::StackAllocator*)mAllocator, Setter4((int)FUN_008f2ba0), second));
         } else {
-            pList->Add(CreatePropLen3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetBorderSpacing)), first));
+            pList->Add(CreatePropLen3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetBorderSpacing)), first));
         }
         return true;
     }
@@ -3840,7 +3796,7 @@ bool Parser7690::ParseFontSmooth(PropertyList3c* pList)
     } else {
         return false;
     }
-    pList->Add(CreatePropLen3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetFontSmoothThresh)), Length3(f, units)));
+    pList->Add(CreatePropLen3((EA::Allocator::StackAllocator*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length>(&EA::XHTML::Style::StyleState::SetFontSmoothThresh)), Length3(f, units)));
     return true;
 }
 
@@ -4071,58 +4027,37 @@ struct Property3 {
     void* mpArg1;
 };
 
-struct Alloc3 {
-    __forceinline bool AllocateNewBlock(unsigned int nSize) { return SameLayout<EA::Allocator::LinearAllocator>(this)->AllocateNewBlock(nSize); }
 
-    void* Allocate(unsigned int size)
-    {
-        if ((int)(mEnd - mCur) - (int)size < 0) {
-            if (!AllocateNewBlock(size))
-                return 0;
-        }
-        void* p = (void*)mCur;
-        mCur = (uint32_t)p + size;
-        mPos = (uint32_t)p + size;
-        return p;
-    }
-
-    uint32_t pad0;    // +0
-    uint32_t pad4;    // +4
-    uint32_t mEnd;    // +8
-    uint32_t mCur;    // +0xc
-    uint32_t mPos;    // +0x10
-};
-
-Property3* CreatePropertyFunc_uint3(Alloc3* a0, PropCtx3 a1, unsigned int a2);
-template <class T> __forceinline Property3* CreatePropertyFunc_uint3(Alloc3* a, void (EA::XHTML::Style::StyleState::*setter)(T), unsigned v0)
+Property3* CreatePropertyFunc_uint3(EA::Allocator::StackAllocator* a0, PropCtx3 a1, unsigned int a2);
+template <class T> __forceinline Property3* CreatePropertyFunc_uint3(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T), unsigned v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), unsigned);
     return SameLayout<Property3>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_uint)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-template <class T, class U> __forceinline Property3* CreatePropertyFunc_uint3(Alloc3* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), unsigned v0)
+template <class T, class U> __forceinline Property3* CreatePropertyFunc_uint3(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), unsigned v0)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), unsigned);
     return SameLayout<Property3>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_uint)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0));
 }
-Property3* CreateURLPropertyFunc3(Alloc3* a, PropCtx3 ctx, void* url);            // 0x008f25f0
-Property3* CreatePropertyFunc_void3(Alloc3* a0, PropCtx3 a1);
-template <class T> __forceinline Property3* CreatePropertyFunc_void3(Alloc3* a, void (EA::XHTML::Style::StyleState::*setter)(T))
+Property3* CreateURLPropertyFunc3(EA::Allocator::StackAllocator* a, PropCtx3 ctx, void* url);            // 0x008f25f0
+Property3* CreatePropertyFunc_void3(EA::Allocator::StackAllocator* a0, PropCtx3 a1);
+template <class T> __forceinline Property3* CreatePropertyFunc_void3(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T))
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T));
     return SameLayout<Property3>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_0)(SameLayout<EA::Allocator::cStackAllocator>(a), setter));
 }
-template <class T, class U> __forceinline Property3* CreatePropertyFunc_void3(Alloc3* a, void (EA::XHTML::Style::StyleState::*setter)(T, U))
+template <class T, class U> __forceinline Property3* CreatePropertyFunc_void3(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T, U))
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U));
     return SameLayout<Property3>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_0)(SameLayout<EA::Allocator::cStackAllocator>(a), setter));
 }
-Property3* CreatePropertyFunc_uint_EdgeIndex3(Alloc3* a0, PropCtx3 a1, unsigned int a2, int a3);
-template <class T> __forceinline Property3* CreatePropertyFunc_uint_EdgeIndex3(Alloc3* a, void (EA::XHTML::Style::StyleState::*setter)(T), unsigned v0, int v1)
+Property3* CreatePropertyFunc_uint_EdgeIndex3(EA::Allocator::StackAllocator* a0, PropCtx3 a1, unsigned int a2, int a3);
+template <class T> __forceinline Property3* CreatePropertyFunc_uint_EdgeIndex3(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T), unsigned v0, int v1)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T), unsigned, int);
     return SameLayout<Property3>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_uint_EdgeIndex)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0, v1));
 }
-template <class T, class U> __forceinline Property3* CreatePropertyFunc_uint_EdgeIndex3(Alloc3* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), unsigned v0, int v1)
+template <class T, class U> __forceinline Property3* CreatePropertyFunc_uint_EdgeIndex3(EA::Allocator::StackAllocator* a, void (EA::XHTML::Style::StyleState::*setter)(T, U), unsigned v0, int v1)
 {
     typedef EA::XHTML::Style::Property* (*ByMember)(EA::Allocator::cStackAllocator*, void (EA::XHTML::Style::StyleState::*)(T, U), unsigned, int);
     return SameLayout<Property3>(reinterpret_cast<ByMember>(&EA::XHTML::Style::CreatePropertyFunc_uint_EdgeIndex)(SameLayout<EA::Allocator::cStackAllocator>(a), setter, v0, v1));
@@ -4191,7 +4126,7 @@ public:
     String3 mTokenValue;
     int mPad44;
     void* mpErrorListener;
-    Alloc3* mAllocator;
+    EA::Allocator::StackAllocator* mAllocator;
     String3 mExtra;
     int mPad5c;
     int mDefaultUnits;
@@ -4342,7 +4277,7 @@ bool Parser3::ParseCounterReset(Property3** pList)
 
         float value = 1.0f;
         const size_t nChars = mTokenValue.mpEnd - mTokenValue.mpBegin;
-        wchar_t* name = (wchar_t*)mAllocator->Allocate((nChars * sizeof(wchar_t) + 9) & ~7u);
+        wchar_t* name = (wchar_t*)EA::Allocator::StackMalloc(*mAllocator, (nChars * sizeof(wchar_t) + 9) & ~7u);
         memcpy(name, mTokenValue.mpBegin, nChars * sizeof(wchar_t));
         name[nChars] = 0;
 
@@ -4394,7 +4329,7 @@ bool Parser3::ParseCounterIncrement(Property3** pList)
 
         float value = 1.0f;
         const size_t nChars = mTokenValue.mpEnd - mTokenValue.mpBegin;
-        wchar_t* name = (wchar_t*)mAllocator->Allocate((nChars * sizeof(wchar_t) + 9) & ~7u);
+        wchar_t* name = (wchar_t*)EA::Allocator::StackMalloc(*mAllocator, (nChars * sizeof(wchar_t) + 9) & ~7u);
         memcpy(name, mTokenValue.mpBegin, nChars * sizeof(wchar_t));
         name[nChars] = 0;
 

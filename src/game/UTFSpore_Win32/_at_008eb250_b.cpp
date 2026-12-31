@@ -1,5 +1,6 @@
 // Functions near 0x008eb250 whose own source file is not known yet.
 #include "types.h"
+#include "EA/Allocator/StackAllocator.h"
 #include <string.h>
 #include <stddef.h>
 
@@ -12,25 +13,6 @@ struct intrusive_list_node {
 };
 
 }  // namespace eastl
-
-namespace EA {
-namespace Allocator {
-
-class StackAllocator {
-public:
-    unsigned int mnDefaultBlockSize;  // +0x00
-    void* mpCurrentBlock;             // +0x04
-    char* mpCurrentBlockEnd;          // +0x08
-    char* mpCurrentObjectBegin;       // +0x0c
-    char* mpCurrentObjectEnd;         // +0x10
-    void* mpCoreAllocationFunction;   // +0x14
-    void* mpCoreFreeFunction;         // +0x18
-    void* mpCoreFunctionContext;      // +0x1c
-    void* mpTopBookmark;              // +0x20
-};
-
-}  // namespace Allocator
-}  // namespace EA
 
 namespace EA {
 namespace XHTML {

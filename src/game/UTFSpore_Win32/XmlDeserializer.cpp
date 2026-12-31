@@ -41,22 +41,6 @@ struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
 };
 struct PropInfo;
 struct SerItem;
-namespace EA {
-namespace Allocator {
-struct Block_s0092_8b00;
-class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
-public:
-    char mData[0x24];
-    LinearAllocator(void* buffer, unsigned int size, void* (*allocate)(unsigned int, unsigned int*, void*),
-                    void (*release)(void*, void*), void* context);   // 0x00928cd0
-    void Init(Block_s0092_8b00* block, unsigned int size, void* (*allocate)(unsigned int, unsigned int*, void*),
-              void (*release)(void*, void*), void* context);   // 0x00928b00
-    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
-    int  MallocAligned(int size, int align, int offset, char flag);  // 0x00928d40
-    void Reset(void*);  // 0x00928c40
-};
-void __fastcall Reset(LinearAllocator*);  // 0x00928dc0
-} }
 namespace eastl {
 extern void* gpEmptyBucketArray[];  // 0x0154df28
 class StoredList_00a66170 { public: ~StoredList_00a66170(); };  // 0x00620230, intrusive_list_base dtor
@@ -492,7 +476,7 @@ class XmlReaderState {
 static inline void ReleaseTemp(StackAllocator* a, char* p)
 {
   if (p > (char*)a->mpCurrentBlock && p < a->mpCurrentBlockEnd) { a->mpCurrentObjectBegin = p; a->mpCurrentObjectEnd = p; }
-  else ((EA::Allocator::LinearAllocator*)a)->Reset(p);
+  else a->FreeObjectsEx(p);
 }
 struct XmlTextReader  : XmlReader { char body[0x88 - 4]; XmlTextReader(void*);  ~XmlTextReader(); };   // 0x00900b30 / 0x00900b70
 namespace EA { namespace Allocator { class ICoreAllocator; } namespace XML {
@@ -528,10 +512,13 @@ struct HashTable_0099b660 {
         mRehashPolicy.mnNextResize = 0;
     }
 };
-struct XmlReaderStateObj {
+struct __declspec(novtable) XmlReaderStateBase {
     virtual void Slot0();
-    EA::Allocator::LinearAllocator mNodes;   // +0x04
-    EA::Allocator::LinearAllocator mText;    // +0x28
+    __forceinline ~XmlReaderStateBase() { *(int*)this = (int)g_14613b8; }
+};
+struct XmlReaderStateObj : XmlReaderStateBase {
+    EA::Allocator::StackAllocator mNodes;   // +0x04
+    EA::Allocator::StackAllocator mText;    // +0x28
     void* mField4C;   // +0x4c
     void* mField50;   // +0x50
     unsigned int mField54;   // +0x54
@@ -761,7 +748,7 @@ bool XmlReaderState::ReadStructArray(int* param_2, unsigned param_3)
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
 void XmlReaderState::Allocate(int size, int align)
 {
-    ((EA::Allocator::LinearAllocator*)((char*)this + 0x28))->MallocAligned(size, align, 0, 1);
+    ((EA::Allocator::StackAllocator*)((char*)this + 0x28))->MallocAligned(size, align, 0, 1);
 }
 }}}  // namespace EA::UTFWinTools::UTFWinToolsInternal
 
@@ -774,7 +761,7 @@ void* XmlReaderState::StrDup(const wchar_t* s)
     EA::Allocator::StackAllocator* a = (EA::Allocator::StackAllocator*)((char*)this + 4);
     char* dst;
     if ((int)((int)a->mpCurrentBlockEnd - (int)size - (int)a->mpCurrentObjectBegin) < 0 &&
-        !((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock((int)size)) {
+        !a->AllocateNewBlock((int)size)) {
         dst = 0;
     } else {
         dst = a->mpCurrentObjectBegin;
@@ -1025,7 +1012,7 @@ bool EA::UTFWinTools::UTFWinToolsInternal::XmlReaderState::Fixup(IList* list)
 static inline void* AllocateReferenceData(StackAllocator& pool, unsigned bytes)
 {
     if ((int)(pool.mpCurrentBlockEnd - pool.mpCurrentObjectBegin - bytes) < 0) {
-        if (!((EA::Allocator::LinearAllocator*)&pool)->AllocateNewBlock(bytes))
+        if (!pool.AllocateNewBlock(bytes))
             return 0;
     }
     char* memory = pool.mpCurrentObjectBegin;
@@ -1270,9 +1257,6 @@ XmlReaderStateObj::~XmlReaderStateObj()
   table->mnElementCount = 0;
   if (table->mnBucketCount > 1) operator delete[](table->mpBucketArray);
   ((eastl::StoredList_00a66170*)&mList)->~StoredList_00a66170();
-  EA::Allocator::Reset(&mText);
-  EA::Allocator::Reset(&mNodes);
-  *(int*)this = (int)g_14613b8;
 }
 
 // @ 0x0099b660
@@ -1585,8 +1569,8 @@ uint32_t EA::UTFWinTools::UTFWinToolsInternal::XmlReaderState::Read()
         mLazyReferences.Clear();
         for (::IDataBinder** binder = mBinders->begin; binder != mBinders->end; ++binder)
             (*binder)->Done();
-        EA::Allocator::Reset((EA::Allocator::LinearAllocator*)((il2c_m2_0099bc00*)&mObjectMap)->f((int)this, objectInfo, objectId[0]));
-        EA::Allocator::Reset((EA::Allocator::LinearAllocator*)&mTempAllocator);
+        ((EA::Allocator::StackAllocator*)((il2c_m2_0099bc00*)&mObjectMap)->f((int)this, objectInfo, objectId[0]))->Reset();
+        mTempAllocator.Reset();
         if (success == 0) {
             return mResult;
         }

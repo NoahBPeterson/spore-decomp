@@ -52,7 +52,7 @@ namespace s00f3fa20 { struct Noun; struct ActionRec; struct ActionItem; Noun* FU
 namespace s00f3fd90 { struct Noun; struct C { void FUN_00f3fd90(int* p); char FUN_00f3ff70(Noun* n); }; }
 struct Obj { bool fn25360(); bool fn25670(); bool fn25730(); };
 struct DataObj { char fn25ed0(); };
-void fn26230(void* self);
+void __fastcall fn26230(void* self);
 void __fastcall fn27d80(void* a);
 struct Ctx2c60_s2c470;
 struct SmallObj_s2c470;
@@ -2814,9 +2814,10 @@ struct EStr16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
+    uint32_t mAllocator;
     explicit EStr16(const wchar_t* p)
         : mpBegin((wchar_t*)p), mpEnd((wchar_t*)p), mpCapacity((wchar_t*)p + 2) {}
-    EStr16() : mpBegin((wchar_t*)gEmptyString16), mpEnd((wchar_t*)gEmptyString16), mpCapacity((wchar_t*)gEmptyString16 + 2) {}
+    EStr16() : mpBegin((wchar_t*)gEmptyString16), mpEnd((wchar_t*)gEmptyString16), mpCapacity((wchar_t*)gEmptyString16 + 1) {}
     ~EStr16() {
         int32_t capacity = (int32_t)((char*)mpCapacity - (char*)mpBegin) & ~1;
         if (capacity > 2 && mpBegin) {
@@ -2829,14 +2830,11 @@ struct EStrA {   // eastl::basic_string<wchar_t, allocator>: zeroed then RangeIn
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    explicit EStrA(const wchar_t* p)
-        : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {
-        ((cWString*)this)->RangeInitialize(p);
-    }
+    uint32_t mAllocator;
+    explicit EStrA(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
     ~EStrA() {
-        if (((mpCapacity - mpBegin) & ~1) > 2 && mpBegin) {
+        if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
             delete[] mpBegin;
-        }
     }
 };
 
@@ -2899,8 +2897,8 @@ __declspec(align(8)) struct BigObj_s2a490 : IRef {
     char pad2c28[0x2c2c - 0x2c28];
     uint8_t m2c2c;
     char pad2c2d[3];
-    float camAnchor[3];       // +0x2c30
-    float camRot[4];          // +0x2c3c
+    V3u camAnchor;            // +0x2c30
+    V4u camRot;               // +0x2c3c
     float camFloat;           // +0x2c4c
     char pad2c50[0x2ca8 - 0x2c50];
     uint32_t m2ca8;
@@ -3099,12 +3097,13 @@ extern const char k13ec468[];
 
 struct FStr {   // eastl fixed string header: begin, end, capacity, +1 dword
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; uint32_t pad;
+    bool empty() const { return mpBegin == mpEnd; }
     void append(const wchar_t* s);   // 0x5c3d90
 };
 
 struct CamObj {
-    float* GetAnchorDirection();   // 0xb10260
-    float* GetRotation();          // 0x644a70
+    const V3u& GetAnchorDirection();   // 0xb10260
+    const V4u& GetRotation();      // 0x644a70
     float GetDistance();           // 0xc37540
 };
 struct Obj1 {
@@ -3270,8 +3269,7 @@ int ScenarioObj8::f44a40(int idx)
     return idx;
 }
 
-struct TagStr16 : EStr16 {   // the same string with its allocator word
-    uint32_t mAllocator;
+struct TagStr16 : EStr16 {   // the same string, with its capacity set in the body
     TagStr16() : EStr16(gEmptyString16) { mpCapacity = gEmptyString16 + 1; }
 };
 struct TagMsg { uint32_t name; uint32_t pad; uint32_t group; };
@@ -3360,13 +3358,22 @@ void ScenarioObj8::f44dd0()
 }
 
 struct PtrVec {
-    void** mpBegin; void** mpEnd; void** mpCap;
+    void** mpBegin; void** mpEnd; void** mpCap; uint32_t mAllocator[2];
+    PtrVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~PtrVec() {
         if (mpBegin && ((int*)mpBegin)[-1]) {
             delete[] mpBegin;
         }
     }
 };
+
+// The raster handle of an image, registered first when it is not loaded yet.
+static __forceinline void* LoadedHandle(ImgRef image)
+{
+    if (!(image.p->flags & 1))
+        GetImgMan()->Register(image.p);
+    return image.p->handle;
+}
 
 // @ 0x00f44fe0
 // Saves the current scenario: builds the file name, writes the .scenario / thumbnail records and
@@ -3383,21 +3390,21 @@ char ScenarioObj8::f44fe0()
         oldkey = mpManager->key;
         mpManager->key = key;
 
-        if (nameStr.mpBegin == nameStr.mpEnd) {
+        if (nameStr.empty())
             nameStr.append(L"Temporary name");
-        }
-        wchar_t buf[248];
+        wchar_t buf[256];
         MakeFileNameValid(nameStr.mpBegin, buf, 4);
         EStrA name2(buf);
-        const wchar_t kBang = L'!', kUnder = L'_';
-        Replace(name2.mpBegin, name2.mpEnd, kBang, kUnder);
+        Replace(name2.mpBegin, name2.mpEnd, L'!', L'_');
         EStr16 str;
         BuildPaths(&key, &str, mgr, area, name2.mpBegin);
         mgr->SetPath(&key, str.mpBegin);
-        ResourceKey k3 = {key.instance, 0x30bdee3, key.group};
+        ResourceKey k3 = key;
+        k3.type = 0x30bdee3;
         BuildPaths(&k3, &str, mgr, area, name2.mpBegin);
         mgr->SetPath(&k3, str.mpBegin);
-        ResourceKey k4 = {key.instance, 0x2f7d0004, key.group};
+        ResourceKey k4 = key;
+        k4.type = 0x2f7d0004;
         BuildPaths(&k4, &str, mgr, area, name2.mpBegin);
         mgr->SetPath(&k4, str.mpBegin);
         F3d210();
@@ -3410,16 +3417,21 @@ char ScenarioObj8::f44fe0()
             cam = (CamObj*)host->QueryInterface(0x11966ed);
             if (cam) {
                 BigObj_s2a490* r = mpManager;
-                float* a = cam->GetAnchorDirection();
-                r->camAnchor[0] = a[0]; r->camAnchor[1] = a[1]; r->camAnchor[2] = a[2];
+                const V3u& anchor = cam->GetAnchorDirection();
+                r->camAnchor.x = anchor.x;
+                r->camAnchor.y = anchor.y;
+                r->camAnchor.z = anchor.z;
                 r = mpManager;
-                float* q = cam->GetRotation();
-                r->camRot[0] = q[0]; r->camRot[1] = q[1]; r->camRot[2] = q[2]; r->camRot[3] = q[3];
+                const V4u& rotation = cam->GetRotation();
+                r->camRot.x = rotation.x;
+                r->camRot.y = rotation.y;
+                r->camRot.z = rotation.z;
+                r->camRot.w = rotation.w;
                 r = mpManager;
                 r->camFloat = cam->GetDistance();
             }
         }
-        PtrVec objs = {0, 0, 0};
+        PtrVec objs;
         mpManager->GatherObjects(&objs, 0x30f0f, 0);
         for (uint32_t i = 0; i < (uint32_t)(objs.mpEnd - objs.mpBegin); i++) {
             ((uint8_t*)objs.mpBegin[i])[0x1c] = 0;
@@ -3442,25 +3454,15 @@ char ScenarioObj8::f44fe0()
         meta->SetLocalMetadata(&key, nameStr.mpBegin, descStr.mpBegin, tagStr.mpBegin, &oldkey, 0);
         SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource *)meta, 0, (EA::ResourceMan::Database *)area, 0, 0);
         F_6ad010(meta);
-        if (SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource *)r, 0, (EA::ResourceMan::Database *)area, 0, 0)) {
-            ok = true;
-            if (!SP::ResourceManager()->CacheResource((EA::ResourceMan::Resource *)r, 1)) ok = false;
-        } else {
-            ok = false;
-        }
-        ImgData* img = imgRef.p;
-        if (!(img->flags & 1)) {
-            GetImgMan()->Register(img);
-            img = imgRef.p;   // reloaded from the stack copy
-        }
-        if (GetThumbMgr()->CreateExportThumb(r, img->handle, area, 0, 1)) {
+        ok = SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource *)r, 0, (EA::ResourceMan::Database *)area, 0, 0)
+            && SP::ResourceManager()->CacheResource((EA::ResourceMan::Resource *)r, 1);
+        if (GetThumbMgr()->CreateExportThumb(r, LoadedHandle(imgRef), area, 0, 1)) {
             SP::MessageServer()->MessageSend(0xca665fa7, &key, 0);
         } else {
             ok = false;
         }
         ImgMan* im = GetImgMan();
-        ResourceKey rk = r->key;
-        void* ih = im->LoadImage(rk, 0);
+        void* ih = im->LoadImage(r->key, 0);
         imgRef.GetImageResource(ih);
         if (!m1c) {
             ResourceKey rm = oldkey;
@@ -3477,7 +3479,11 @@ char ScenarioObj8::f44fe0()
         m80 = g16065f0;
         m84 = 0;
         m85 = 0;
-        ResourceKey k = mpManager->key;
+        ResourceKey k;
+        const BigObj_s2a490* const r = mpManager;
+        k.instance = r->key.instance;
+        k.type = r->key.type;
+        k.group = r->key.group;
         SP::MessageServer()->MessageSend(0xfd7a08d0, &k, 0);
     }
     return ok;

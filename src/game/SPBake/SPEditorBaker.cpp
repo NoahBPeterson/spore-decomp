@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/StackAllocator.h"
 #include "game/types.h"
 #include <stdarg.h>
 #include "SP/SlotMessage.h"
@@ -121,6 +122,7 @@ void UpdateModelSlotEntry(int, int, int);
 namespace SP { class cEditorModelObj; }
 namespace SP { namespace EditorUtils { void UpdateModelSkin(SP::cEditorModelObj *); }}
 wchar_t const * GetBasePath();
+extern "C" wchar_t const * GetDataDir() throw(...);
 int GetSetting1();
 struct ModelOuter_s7387f0;
 void AddAnimGroupsA(ModelOuter_s7387f0 *);
@@ -809,8 +811,7 @@ struct Member10Base { uint32_t d[8]; __forceinline ~Member10Base() { ((HashTable
 struct Member10 : Member10Base { ~Member10() { uint32_t unused0, unused1; } };
 struct Member30Base { uint32_t d[8]; ~Member30Base(); };                        // 0x004e0f20
 struct Member30 : Member30Base { ~Member30() { uint32_t unused0, unused1; } };
-namespace EA { namespace Allocator { class LinearAllocator; void __fastcall Reset(LinearAllocator* pAllocator); } }
-struct Member50Base { uint32_t d[9]; __forceinline ~Member50Base() { EA::Allocator::Reset((EA::Allocator::LinearAllocator*)this); } };  // 0x00928dc0
+struct Member50Base { uint32_t d[9]; __forceinline ~Member50Base() { ((EA::Allocator::StackAllocator*)this)->Reset(); } };  // 0x00928dc0
 struct Member50 : Member50Base { ~Member50() { uint32_t unused0, unused1; } };
 struct Member90Base { uint32_t d[5]; ~Member90Base(); };                        // 0x00540520
 struct Member90 : Member90Base { ~Member90() { uint32_t unused; } };
@@ -1356,20 +1357,6 @@ public:
 inline void sort(SortEntry* first, SortEntry* last, SortLess compare);   // defined at 0x00404430, called earlier in the TU
 
 // ---- items of slice s00404480 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA { namespace Allocator {
-class LinearAllocator { public: bool AllocateNewBlock(unsigned int size); void Reset(void* p); };
-void __fastcall Reset(LinearAllocator* pAllocator);  // 0x00928dc0
-} }
-struct LinearAllocator {
-    void* mpVTable;
-    void* mpBegin;
-    char* mpEnd;      // +0x08
-    char* mpCurrent;  // +0x0c
-    char* mpLast;     // +0x10
-
-    bool Grow(unsigned int size) { return ((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size); }
-    void* Allocate(unsigned int size, bool allowGrow);
-};
 namespace ArgScript {
     class ICommand {
     public:
@@ -1909,7 +1896,7 @@ struct LinearAllocator_s0040_5000 {
     unsigned int mpEnd;
     unsigned int mpCurrent;
     unsigned int mpLast;
-    void FreeTo(void *p) { ((EA::Allocator::LinearAllocator*)this)->Reset(p); }
+    void FreeTo(void *p) { ((EA::Allocator::StackAllocator*)this)->FreeObjectsEx(p); }
     inline void Reset(unsigned int p) {
         if (p > mpBegin && p < mpEnd) {
             mpCurrent = 0;
@@ -4417,18 +4404,19 @@ struct LoadTask {
 // ---- items of slice s00419000 end
 
 // ---- items of slice s0041aa40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Elem24 { unsigned int pad[6]; };
+struct Elem24 { char* mBegin; char* mEnd; char* mCap; int mAllocator; char* mFixed; void ReleaseHeap(); };
+struct Elem24Entry { unsigned int pad[6]; };
 struct Elem24VectorBase {
-    Elem24* mpBegin;
-    Elem24* mpEnd;
-    Elem24* mpCapacity;
+    Elem24Entry* mpBegin;
+    Elem24Entry* mpEnd;
+    Elem24Entry* mpCapacity;
     bool Collect(unsigned int a, unsigned int b);   // FUN_0041aaa0
     ~Elem24VectorBase();                            // FUN_004fd940
 };
 struct Elem24Vector : Elem24VectorBase {
     Elem24Vector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~Elem24Vector() {
-        for (Elem24* p = mpBegin; p < mpEnd; ++p) {
+        for (Elem24Entry* p = mpBegin; p < mpEnd; ++p) {
         }
         {
             unsigned int dead1[3];   // dead debug local of the original inline dtor
@@ -4527,9 +4515,13 @@ struct IdVec {                               // eastl::vector<uint32_t>
     void FreeRange() { ScratchSlots<4>(); erase(mpBegin, mpEnd); }
     __forceinline void FreeAll() { ((mig_s00425240::ObjectVector*)this)->Free(); }   // 0x00425990
 };
-struct WideBufA { const wchar_t* c_str() const { return (const wchar_t*)mpData; } uint32_t mpData; uint32_t pad[0x85]; WideBufA(); __forceinline ~WideBufA() { ((WideFixedBuf*)this)->ReleaseHeap(); } };  // 0x0041d660 / 0x004292a0
-struct WideBufB { const wchar_t* c_str() const { return (const wchar_t*)mpData; } uint32_t mpData; uint32_t pad[0x105]; WideBufB(); __forceinline ~WideBufB() { ((WideFixedBuf*)this)->ReleaseHeap(); } }; // 0x0041d6c0 / 0x004292a0
-struct ByteBuf  { uint32_t mpData; uint32_t pad[0x85]; ByteBuf(); ~ByteBuf(); };    // 0x0041d720 / 0x00429300
+struct WideBufA { const wchar_t* c_str() const { return mpData; } wchar_t* mpData; uint32_t pad[0x85]; WideBufA(); __forceinline ~WideBufA() { ((WideFixedBuf*)this)->ReleaseHeap(); } };  // 0x0041d660 / 0x004292a0
+struct WideBufB { const wchar_t* c_str() const { return mpData; } wchar_t* mpData; uint32_t pad[0x105]; WideBufB(); __forceinline ~WideBufB() { ((WideFixedBuf*)this)->ReleaseHeap(); } }; // 0x0041d6c0 / 0x004292a0
+struct Str512 : Elem24 {
+    uint32_t storage[128];
+    Str512* Init();
+    ~Str512() { ReleaseHeap(); }
+};
 struct IStream_s0041_c1d0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
 virtual void v5();
 virtual void v6();
@@ -4628,8 +4620,7 @@ virtual void v23();
     virtual IDatabaseDir* GetDatabaseDir();                                     // +0x60
 };
 struct IPkgSecondary { virtual void AddRef(); virtual void Release(); };         // sub-object at +4
-struct IPkgPrimary {
-virtual void v0();
+struct IPkgPrimary : EA::Allocator::ZoneObject {
 virtual void Init();
 virtual void v2();
 virtual void v3();
@@ -4644,9 +4635,10 @@ virtual void v10();
     virtual void v12();
     virtual bool OpenRecord(ResKeyRec* key, IRecord** out, int a, int b, int c, int d);   // +0x34
 };
+struct IAlloc;
 struct DatabasePackedFile : IPkgPrimary, IPkgSecondary {
     uint32_t pad[0xe0];
-    DatabasePackedFile(const wchar_t* path, void* alloc);                        // 0x008d9f80
+    DatabasePackedFile(const wchar_t* path, IAlloc* alloc);                        // 0x008d9f80
     bool SetHoleUse(int mode, float f);                                          // 0x008d8530
 };
 struct MemoryStream {
@@ -4665,7 +4657,6 @@ struct PackagePtr {                                         // intrusive_ptr<Dat
     ~PackagePtr() { ScratchSlots<2>(); if (mp) mp->Release(); }
     DatabasePackedFile* operator->() const { return mp; }
 };
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00926020
 struct BlockFileStream {                                    // EA::IO::FileStream (0x22c bytes), path buffer as words
     void* mpVTable;
     uint32_t mData[0x8a];
@@ -7407,16 +7398,16 @@ bool IdPaintSystem::IsEqual(const PaintSystem& other) const
 }  // namespace Skinner
 
 // @ 0x00404480
-__declspec(noinline) void* LinearAllocator::Allocate(unsigned int size, bool allowGrow)
+__declspec(noinline) void* EA::Allocator::StackAllocator::Malloc(unsigned int size, bool allowGrow)
 {
     size = (size + 7) & ~7u;
-    if (allowGrow && (int)(mpEnd - (mpCurrent + size)) < 0) {
-        if (!Grow(size))
+    if (allowGrow && (int)(mpCurrentBlockEnd - (mpCurrentObjectBegin + size)) < 0) {
+        if (!AllocateNewBlock(size))
             return 0;
     }
-    void* result = mpCurrent;
-    mpCurrent = mpCurrent + size;
-    mpLast = mpCurrent;
+    void* result = mpCurrentObjectBegin;
+    mpCurrentObjectBegin = mpCurrentObjectBegin + size;
+    mpCurrentObjectEnd = mpCurrentObjectBegin;
     return result;
 }
 
@@ -8266,7 +8257,7 @@ void SettingsBuilder::BuildGraphicsProperties(Triple_004e19a0* key)
     Pad::P27();
     if (!ce.empty()) {
         for (int k_3 = 0, k_1 = ce.size(); k_3 < k_1; k_3++) {
-            ((XForm2*)&((cSPTransform*)ce.mpBegin)[k_3])->PreRotateY(kPartYaw);
+            ((Transform*)ce.mpBegin)[k_3].RotateY(kPartYaw);
             Helper::TransformItem(&((cSPTransform*)ce.mpBegin)[k_3], dr);
             ((Transform*)&((cSPTransform*)ce.mpBegin)[k_3])->Scale(bc);
         }
@@ -8277,7 +8268,7 @@ void SettingsBuilder::BuildGraphicsProperties(Triple_004e19a0* key)
     Pad::P27();
     if (!k_26.empty()) {
         for (int k_3 = 0, k_1 = k_26.size(); k_3 < k_1; k_3++) {
-            ((XForm2*)&((cSPTransform*)k_26.mpBegin)[k_3])->PreRotateY(kPartYaw);
+            ((Transform*)k_26.mpBegin)[k_3].RotateY(kPartYaw);
             Helper::TransformItem(&((cSPTransform*)k_26.mpBegin)[k_3], dr);
             ((Transform*)&((cSPTransform*)k_26.mpBegin)[k_3])->Scale(bc);
         }
@@ -11284,7 +11275,7 @@ void __cdecl ExportResources(KeyVec_s0041_7210* keys, const wchar_t* dir, const 
     Handler* hdl;
     int handlerIndex;
     resMgr = SP::ResourceManager();
-    appDir = GetBasePath();
+    appDir = GetDataDir();
     WString_Init(&srcPath);
     WString_Init(&outPath);
     swprintf_like(&outPath, L"%ls%ls/%ls/", appDir, dir, sub);
@@ -12465,7 +12456,7 @@ BoundsVec3 MinVec(const BoundsVec3& a, const BoundsVec3& b)
 // adcur = "have a block list", list/arr = property list and key count, kBlockListProperty = id vector,
 // scratch = package path, ms = package, filePath = database dir, pkg = transform slots,
 // unused = file path, q = scratch bytes, dirPath = resource types, haveList = memory stream.
-// WideBufA/B and ByteBuf sizes and the ScratchSlots<N> in the inline dtors reproduce retail's frame holes.
+// WideBufA/B and Str512 sizes and the ScratchSlots<N> in the inline dtors reproduce retail's frame holes.
 // @ 0x0041c1d0
 void DumpBlockDescriptions(int group, int instance)
 {
@@ -12504,7 +12495,8 @@ void DumpBlockDescriptions(int group, int instance)
 
     XfSlot pkg[32];
     WideBufB unused;
-    ByteBuf q;
+    Str512 q;
+    q.Init();
     uint32_t dirPath[6];
     dirPath[0] = g_ResType0; dirPath[1] = g_ResType1; dirPath[2] = g_ResType2;
     dirPath[3] = g_ResType3; dirPath[4] = g_ResType4; dirPath[5] = g_ResType5;

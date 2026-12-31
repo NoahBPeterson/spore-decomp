@@ -1204,25 +1204,65 @@ void hkBoxShape_s010c0060::convertVertexIdsToVertices(const unsigned short* ids,
     }
 }
 
+// hkVector4 with the member functions the sphere builder below inlines
+struct __declspec(align(16)) hkCornerVector_s010c0910 : public hkVector4_s010c0060
+{
+    __forceinline void set3(float newX, float newY, float newZ) { x = newX; y = newY; z = newZ; }
+    __forceinline void mul3(const hkVector4_s010c0060& v) { x *= v.x; y *= v.y; z *= v.z; }
+};
+
+static __forceinline void hkCopyVector_s010c0910(hkVector4_s010c0060& to, const hkVector4_s010c0060& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+    to.w = from.w;
+}
+
 // @ 0x010c0910
 const hkSphere_s010c0060* hkBoxShape_s010c0060::getCollisionSpheres(hkSphere_s010c0060* sphereBuffer) const
 {
-    float x = m_halfExtents.x;
-    float y = m_halfExtents.y;
-    float z = m_halfExtents.z;
-    float r = m_radius;
-    float nx = x * -1.0f;
-    float ny = y * -1.0f;
-    float nz = z * -1.0f;
-    hkVector4_s010c0060* s = &sphereBuffer[0].m_pos;
-    s[0].x = x;  s[0].y = y;  s[0].z = z;  s[0].w = r;
-    s[1].x = nx; s[1].y = y;  s[1].z = z;  s[1].w = r;
-    s[2].x = x;  s[2].y = ny; s[2].z = z;  s[2].w = r;
-    s[3].x = nx; s[3].y = ny; s[3].z = z;  s[3].w = r;
-    s[4].x = x;  s[4].y = y;  s[4].z = nz; s[4].w = r;
-    s[5].x = nx; s[5].y = y;  s[5].z = nz; s[5].w = r;
-    s[6].x = x;  s[6].y = ny; s[6].z = nz; s[6].w = r;
-    s[7].x = nx; s[7].y = ny; s[7].z = nz; s[7].w = r;
+    __declspec(align(16)) const hkVector4_s010c0060 halfExtents = m_halfExtents;
+    const double radius = m_radius;
+    hkCornerVector_s010c0910 right;    // the corners with +x
+    hkCornerVector_s010c0910 left;     // the corners with -x
+
+    right.set3(1.0f, 1.0f, 1.0f);
+    right.mul3(halfExtents);
+    right.w = (float)radius;
+    left.set3(-1.0f, 1.0f, 1.0f);
+    left.mul3(halfExtents);
+    left.w = (float)radius;
+    hkCopyVector_s010c0910(sphereBuffer[0].m_pos, right);
+    hkCopyVector_s010c0910(sphereBuffer[1].m_pos, left);
+
+    right.set3(1.0f, -1.0f, 1.0f);
+    right.mul3(halfExtents);
+    right.w = (float)radius;
+    left.set3(-1.0f, -1.0f, 1.0f);
+    left.mul3(halfExtents);
+    left.w = (float)radius;
+    hkCopyVector_s010c0910(sphereBuffer[2].m_pos, right);
+    hkCopyVector_s010c0910(sphereBuffer[3].m_pos, left);
+
+    right.set3(1.0f, 1.0f, -1.0f);
+    right.mul3(halfExtents);
+    right.w = (float)radius;
+    left.set3(-1.0f, 1.0f, -1.0f);
+    left.mul3(halfExtents);
+    left.w = (float)radius;
+    hkCopyVector_s010c0910(sphereBuffer[4].m_pos, right);
+    hkCopyVector_s010c0910(sphereBuffer[5].m_pos, left);
+
+    right.set3(1.0f, -1.0f, -1.0f);
+    right.mul3(halfExtents);
+    right.w = (float)radius;
+    left.set3(-1.0f, -1.0f, -1.0f);
+    left.mul3(halfExtents);
+    left.w = (float)radius;
+    hkCopyVector_s010c0910(sphereBuffer[6].m_pos, right);
+    hkCopyVector_s010c0910(sphereBuffer[7].m_pos, left);
+
     return sphereBuffer;
 }
 

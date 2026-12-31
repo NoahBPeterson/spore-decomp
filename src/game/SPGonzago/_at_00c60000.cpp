@@ -1345,13 +1345,6 @@ struct Vector3Vec {
         }
     }
 };
-struct Elem16 { float x, y, z, w; };
-struct Vec16 {
-    Elem16* mpBegin;
-    Elem16* mpEnd;
-    Elem16* mpCapacity;
-    void Resize(unsigned n);                      // 0x00c00e90
-};
 struct Quad16;
 extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result);  // 0x00705250
 struct RefObj3;
@@ -1486,10 +1479,58 @@ struct cGameNounManager_s00c6_8280 {
     int* CreateNoun(int tag);                     // 0x00b20c60
     __forceinline void RemoveNoun(int* noun) { ((SP::cGameNounManager*)this)->RemoveNoun((SP::cGameData*)noun); }
 };
+struct TexDirection {
+    float x, y, z;
+    TexDirection() {}
+    TexDirection(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+
+struct Elem16 {
+    TexDirection mDirection;
+    float mCosine;  // +0x0c
+    Elem16() {}
+};
+
+struct Vec16 {
+    Elem16* mpBegin;
+    Elem16* mpEnd;
+    Elem16* mpCapacity;
+    void Resize(unsigned count);  // 0x00c00e90
+
+    Elem16* erase(Elem16* first, Elem16* last)
+    {
+        copy_705250((const Quad16*)last, (const Quad16*)mpEnd, (Quad16*)first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ++mpEnd;
+        else {
+            Elem16 value;
+            ((Vector4Array*)this)->insert((Vector4*)mpEnd, (Vector4*)&value);
+        }
+    }
+    Elem16& back() { return *(mpEnd - 1); }
+};
+
+static inline TexDirection NormalizeDirection(const TexDirection& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    // Round each component to float before copying the direction.
+    float scaled[3];
+    scaled[0] = (float)(v.x * inverse);
+    scaled[1] = (float)(v.y * inverse);
+    scaled[2] = (float)(v.z * inverse);
+    return TexDirection(scaled[0], scaled[1], scaled[2]);
+}
+
 struct CTexRun {
-    char  pad00[0x30];
-    Vec16 mVec;                       // +0x30
-    void Build(unsigned count, float* pts, float* angles); // 0x00c686d0
+    char pad00[0x30];
+    Vec16 mVec;  // +0x30
+    void Build(unsigned count, const TexDirection* points, const float* angles);  // 0x00c686d0
 };
 struct cGroundLoco { void* mVt0; void* mVt4; void* mVt8; void* mVtC; };
 // ---- items of slice s00c68280 end
@@ -4366,31 +4407,16 @@ void COrn::Update()
 }
 
 // @ 0x00c686d0
-void CTexRun::Build(unsigned count, float* pts, float* angles)
+void CTexRun::Build(unsigned count, const TexDirection* points, const float* angles)
 {
-    Elem16* last = mVec.mpEnd;
-    Elem16* first = mVec.mpBegin;
-    copy_705250((const Quad16*)last, (const Quad16*)last, (Quad16*)first);
-    mVec.mpEnd = (Elem16*)((char*)last + (int)(last - first) * -16);
+    mVec.clear();
     mVec.Resize(count);
     for (unsigned i = 0; i < count; ++i) {
-        Elem16* e = mVec.mpEnd;
-        if (e < mVec.mpCapacity) {
-            mVec.mpEnd = e + 1;
-        } else {
-            Elem16 tmp;
-            ((Vector4Array*)&mVec)->insert((Vector4*)e, (Vector4*)&tmp);
-        }
-        Elem16* w = mVec.mpEnd;
-        float* pf = pts + i * 3;
-        float a = pf[0];
-        float b = pf[1];
-        float c = pf[2];
-        float inv = 1.0f / sqrtf(((a * a + b * b) + c * c) + 1e-8f);
-        w[-1].x = a * inv;
-        w[-1].y = inv * b;
-        w[-1].z = c * inv;
-        w[-1].w = (float)cos((double)angles[i] * 0.017453292);
+        mVec.push_back();
+        const TexDirection direction = NormalizeDirection(points[i]);
+        Elem16& run = mVec.back();
+        run.mDirection = direction;
+        run.mCosine = (float)cos(angles[i] * 0.017453292f);
     }
 }
 

@@ -1,0 +1,50 @@
+{
+  "EA::Allocator::StackAllocator": {
+    "extra_methods": [
+      {
+        "decl": "typedef void * (__cdecl *CoreAllocationFunction)(unsigned int, unsigned int *, void *)",
+        "evidence": "Init 0x00928b00 and AllocateNewBlock 0x00928ba0 call the word at +0x14 with (size, &size, context), cdecl"
+      },
+      {
+        "decl": "typedef void (__cdecl *CoreFreeFunction)(void *, void *)",
+        "evidence": "FreeObjectsEx 0x00928c40 calls the word at +0x18 with (block, context), cdecl"
+      }
+    ],
+    "retype": [
+      {
+        "name": "mpCoreAllocationFunction",
+        "type": "struct:CoreAllocationFunction",
+        "size": 4
+      },
+      {
+        "name": "mpCoreFreeFunction",
+        "type": "struct:CoreFreeFunction",
+        "size": 4
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "void AllocateNewBlock(unsigned int)",
+        "replace": "bool AllocateNewBlock(unsigned int)",
+        "evidence": "0x00928ba0 returns al (byte-exact in UTFSpore_Win32/EAStackAllocator.cpp; every caller tests al). 0x0082b0d0, which the header gave this name, pushes a bookmark: it is PushBookmark"
+      },
+      {
+        "decl": "~StackAllocator()",
+        "replace": "~StackAllocator() { Reset(); }",
+        "evidence": "owners call Reset 0x00928dc0 where the member is destroyed (0x0082c550, 0x00903120, 0x008f9e20); no separate destructor exists in retail"
+      }
+    ],
+    "evidence": "retail functions: Init 0x00928b00, AllocateNewBlock 0x00928ba0, FreeObjectsEx 0x00928c40, constructor 0x00928cd0, MallocAligned 0x00928d40, Reset 0x00928dc0 (UTFSpore_Win32/EAStackAllocator.cpp); FreeObjects 0x0082aa50, PopBookmark 0x0082aa70 (Spui/_at_00820000.cpp); PushBookmark 0x0082b0d0 (Spui/SPUISerialization.cpp); Malloc 0x00404480 (SPBake/SPEditorBaker.cpp); all byte-exact"
+  },
+  "EA::Allocator::StackAllocator::Bookmark": {
+    "append": [
+      {
+        "name": "mpObjectEnd",
+        "type": "char*",
+        "desc": "ptr:prim:char",
+        "size": 4
+      }
+    ],
+    "evidence": "PushBookmark 0x0082b0d0 stores three words (previous bookmark, object begin, object end) and PopBookmark 0x0082aa70 restores mpCurrentObjectEnd from the third"
+  }
+}

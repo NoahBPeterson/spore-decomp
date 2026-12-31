@@ -511,12 +511,13 @@ struct Entity
 typedef float hkReal;
 static __forceinline void HK_TIMER_SPLIT_s010f_25f0(const char* name)
 {
-    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if (cur < end) {
-        hkMonitorStreamRecord* r = (hkMonitorStreamRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+    void* const end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
+        hkMonitorStreamRecord* const r = (hkMonitorStreamRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         r->m_name = name;
-        r->m_time = (uint32_t)__rdtsc();
+        volatile float ticks;
+        *(volatile uint32_t*)&ticks = ((unsigned int (__cdecl*)(void))__rdtsc)();
+        r->m_time = *(volatile uint32_t*)&ticks;
         TlsSetValue(g_hkMonitorStreamCurrentTls, r + 1);
     }
 }
@@ -542,10 +543,11 @@ template <typename T> __forceinline T* hkAllocateStack(int n)
     int size = (n * (int)sizeof(T) + 0x10) & ~0xf;
     char* cur = tm.m_stackCurrent;
     char* next = cur + size;
-    if ((uint32_t)next > (uint32_t)tm.m_stackEnd)
-        return (T*)tm.onStackOverflow(size);
-    tm.m_stackCurrent = next;
-    return (T*)cur;
+    if ((uint32_t)next <= (uint32_t)tm.m_stackEnd) {
+        tm.m_stackCurrent = next;
+        return (T*)cur;
+    }
+    return (T*)tm.onStackOverflow(size);
 }
 template <typename T> __forceinline void hkDeallocateStack(T* p)
 {
@@ -604,6 +606,8 @@ template <typename T> struct hkLocalArray : hkArray_s010f_25f0<T> {
 template <typename T> struct hkFixedArray_s010f_25f0 { T* m_data; T& operator[](int i) { return m_data[i]; } };
 class hkBool_s010f_25f0 { public:
     char m_bool;
+    hkBool_s010f_25f0() {}
+    hkBool_s010f_25f0(bool b) : m_bool(b) {}
     operator bool() const { return m_bool != 0; }
 };
 struct hkStepInfo_s010f_25f0;
@@ -718,7 +722,7 @@ struct hkContactPointConfirmedEvent {                // 0x24
     int m_type;                                      // +0x1c (0 = TYPE_TOI)
     void* m_contactData;                             // +0x20
     hkContactPointConfirmedEvent(int type, const hkCollidable_s010f_25f0* a, const hkCollidable_s010f_25f0* b, void* data,
-                                 hkContactPoint_s010f_25f0* cp, hkContactPointMaterial* cpm, hkReal rotateNormal, hkReal projectedVelocity)
+                                 hkContactPoint_s010f_25f0* cp, hkContactPointMaterial* cpm, const hkReal& rotateNormal, const hkReal& projectedVelocity)
         : m_collidableA(a), m_collidableB(b), m_contactPoint(cp), m_contactPointMaterial(cpm),
           m_rotateNormal(rotateNormal), m_projectedVelocity(projectedVelocity), m_type(type), m_contactData(data) {}
 };
@@ -766,10 +770,6 @@ void hkSolver_solveJacobianSchemas(hkSolverInfo_s010f_25f0* info, void* schemas,
                                    void* elemTemp, void* results);                                         // 0x010B48B0
 void hkLs_doSimpleCollisionResponse(hkWorld_s00ae_f610* world, const hkToiEvent_s010f_25f0& event, hkReal rotateNormal,
                                     hkArray_s010f_25f0<hkEntityStub*>& toBeActivated);                                    // 0x010F03D0
-void hkLs_toiCheckValidityOfConstraints(hkConstraintSolverResources& r, hkProcessCollisionInput_s010f_25f0& input,
-                                        hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema,
-                                        int priority, hkFixedArray_s010f_25f0<unsigned char>& flags,
-                                        const hkArray_s010f_25f0<hkEntityStub*>& activeEntities, hkArray_s010f_25f0<hkEntityStub*>& toBeActivated);   // 0x010F0F90
 void hkLs_toiActivateEntitiesAndCheckConstraints(hkProcessCollisionInput_s010f_25f0& input, int priority, hkReal time,
                                                  const hkArray_s010f_25f0<hkEntityStub*>& toBeActivated, hkFixedArray_s010f_25f0<unsigned char>& flags,
                                                  hkArray_s010f_25f0<hkEntityStub*>& newEntities, hkArray_s010f_25f0<hkConstraintInstance_s010f_25f0*>& newConstraints);   // 0x010F1350
@@ -793,7 +793,9 @@ static __forceinline void hkLs_invalidateTims(hkArray_s010f_25f0<hkEntityStub*>&
 
 struct hkLsEntity_010f0610
 {
-	char m_pad[0x9a];
+	char m_pad[0x94];
+	uint16_t m_storageIndex;               // +0x94
+	char m_pad96[0x9a - 0x96];
 	bool m_fixed;                          // +0x9a
 
 	bool isFixed() const { return m_fixed; }
@@ -826,6 +828,24 @@ extern "C" void hkLs_sortSchemasOfFixedEntitiesFirst(hkArray_s010f_25f0<hkConstr
 		{
 			const int firstMovable = numFixed++;
 			hkLsSwap(schemas.m_data[firstMovable], schemas.m_data[i]);
+		}
+	}
+}
+
+// @ 0x010f06d0
+void hkLs_sortSchemasOfFrozenEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& numFixed, hkFixedArray_s010f_25f0<unsigned char>& entityState)
+{
+	for (int i = numFixed; i < schemas.m_size; i++)
+	{
+		hkLsEntity_010f0610* const* entities = ((hkLsConstraint_010f0610*)schemas.m_data[i].m_constraint)->m_instance->m_entities;
+		if (entityState.m_data[entities[0]->m_storageIndex] == HK_ENTITY_STATE_FROZEN && entityState.m_data[entities[1]->m_storageIndex] == HK_ENTITY_STATE_FROZEN)
+		{
+			const int firstActive = numFixed++;
+			hkConstraintSchemaInfo& src = schemas.m_data[i];
+			hkConstraintSchemaInfo& dst = schemas.m_data[firstActive];
+			hkConstraintSchemaInfo tmp = dst;
+			dst = src;
+			src = tmp;
 		}
 	}
 }
@@ -2310,207 +2330,6 @@ void* ContinuousSim::scalarDelete(unsigned int flags)
     return this;
 }
 
-// @ 0x010f25f0
-void hkLs_localizedSolveToi(const hkToiResources& toiResources, hkConstraintSolverResources& solverResources, hkToiEvent_s010f_25f0& event, hkToiResourceMgr& toiResourceMgr, hkWorld_s00ae_f610* world, hkArray_s010f_25f0<hkEntityStub*>& entitiesOut, hkFixedArray_s010f_25f0<unsigned char>& entityState)
-{
-    // confirm the TOI contact point
-    {
-        hkContactPointConfirmedEvent cpEvent(0, event.m_entities[0]->getCollidable(), event.m_entities[1]->getCollidable(), 0,
-                                             (hkContactPoint_s010f_25f0*)event.m_contactPoint, &event.m_material,
-                                             world->m_toiCollisionResponseRotateNormal, event.m_seperatingVelocity);
-        hkWorldCallbackUtil::fireContactPointConfirmed(world, cpEvent);
-        if (event.m_entities[0]->m_contactPointConfirmedListeners)
-            hkEntityCallbackUtil::fireContactPointConfirmedInternal(event.m_entities[0], cpEvent);
-        if (event.m_entities[1]->m_contactPointConfirmedListeners)
-            hkEntityCallbackUtil::fireContactPointConfirmedInternal(event.m_entities[1], cpEvent);
-    }
-
-    hkEntityStub* entityA = event.m_entities[0];
-    hkEntityStub* entityB = event.m_entities[1];
-    hkSimulationIsland_s010f_25f0* island = !entityA->m_fixed ? entityA->m_simulationIsland : entityB->m_simulationIsland;
-
-    hkLocalArray<hkEntityStub*> activeEntities(island->m_entities.getSize());
-    hkInplaceArray<hkConstraintSchemaInfo, 64> schemas;
-    int firstNonActiveSchema = 0;
-
-    HK_TIMER_SPLIT_s010f_25f0("St2BodyCollide");
-
-    if (!entityA->m_fixed) {
-        activeEntities.pushBackUnchecked(entityA);
-        hkReal t = event.m_time;
-        unsigned char& state = entityState[entityA->m_storageIndex];
-        if (state == HK_ENTITY_STATE_NOT_ACTIVE) {
-            state = HK_ENTITY_STATE_TRANSFORM_UPDATED;
-            hkMotionState_s010f_25f0& ms = entityA->m_motion->m_motionState;
-            hkSweptTransformUtil::lerp2(*(hkSweptTransform*)ms.m_sweptTransform, t, *(hkTransform_s01209f50*)ms.m_transform);
-        }
-        entityState[entityA->m_storageIndex] = HK_ENTITY_STATE_ACTIVE;
-    }
-    if (!entityB->m_fixed) {
-        activeEntities.pushBackUnchecked(entityB);
-        hkReal t = event.m_time;
-        unsigned char& state = entityState[entityB->m_storageIndex];
-        if (state == HK_ENTITY_STATE_NOT_ACTIVE) {
-            state = HK_ENTITY_STATE_TRANSFORM_UPDATED;
-            hkMotionState_s010f_25f0& ms = entityB->m_motion->m_motionState;
-            hkSweptTransformUtil::lerp2(*(hkSweptTransform*)ms.m_sweptTransform, t, *(hkTransform_s01209f50*)ms.m_transform);
-        }
-        entityState[entityB->m_storageIndex] = HK_ENTITY_STATE_ACTIVE;
-    }
-
-    hkInplaceArray<hkEntityStub*, 64> toBeActivated;
-    hkLs_doSimpleCollisionResponse(world, event, world->m_toiCollisionResponseRotateNormal, toBeActivated);
-    hkEntityStub* touchedA = toBeActivated[0];
-    hkEntityStub* touchedB = (toBeActivated.getSize() > 1) ? toBeActivated[1] : 0;
-
-    NoOp();
-    hkConstraintSolverSetup::internalAddAccumulators(solverResources, activeEntities.m_data, activeEntities.getSize());
-
-    {
-        hkInplaceArray<hkEntityStub*, 64> newEntities;
-        hkInplaceArray<hkConstraintInstance_s010f_25f0*, 64> newConstraints;
-        bool firstIteration = true;
-        bool expand = true;
-
-        for (int iterations = toiResources.m_numToiSolverIterations; iterations > 0; iterations--) {
-            if (expand) {
-                for (;;) {
-                    HK_TIMER_SPLIT_s010f_25f0("StExpandSystem");
-                    newConstraints.clear();
-                    newEntities.clear();
-                    int newFirstNonActiveSchema = firstNonActiveSchema;
-                    if (!firstIteration) {
-                        if (firstNonActiveSchema >= schemas.getSize()) {
-                            expand = false;
-                            break;
-                        }
-                        toBeActivated.clear();
-                        hkLs_toiCheckValidityOfConstraints(solverResources, *world->m_collisionInput, schemas, newFirstNonActiveSchema,
-                                                           toiResources.m_priority, entityState, activeEntities, toBeActivated);
-                        if (toBeActivated.getSize() == 0)
-                            break;
-                    }
-
-                    hkLs_toiActivateEntitiesAndCheckConstraints(*world->m_collisionInput, toiResources.m_priority, event.m_time,
-                                                                toBeActivated, entityState, newEntities, newConstraints);
-
-                    HK_TIMER_SPLIT_s010f_25f0("StbuildAcc+Jac");
-                    if (!hkConstraintSolverSetup::internalIsMemoryOkForNewAccumulators(solverResources, newEntities.m_data, newEntities.getSize()) ||
-                        !hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(solverResources, newConstraints.m_data, newConstraints.getSize()) ||
-                        toiResources.m_maxNumConstraints < newConstraints.getSize() + schemas.getSize() ||
-                        toiResources.m_maxNumActiveEntities < entitiesOut.getSize() + newEntities.getSize() + activeEntities.getSize() ||
-                        toiResources.m_maxNumEntities < entitiesOut.getSize() + toBeActivated.getSize()) {
-                        // undo the activation of this expansion step
-                        for (int i = 0; i < toBeActivated.getSize(); i++)
-                            entityState[toBeActivated[i]->m_storageIndex] = HK_ENTITY_STATE_ACTIVE;
-                        for (int j = 0; j < newEntities.getSize(); j++)
-                            entityState[newEntities[j]->m_storageIndex] = HK_ENTITY_STATE_TRANSFORM_UPDATED;
-
-                        hkToiResourceMgrResponse response = toiResourceMgr.resourcesDepleted();
-                        if (response == HK_TOI_RESOURCE_MGR_RESPONSE_DO_NOT_EXPAND_AND_CONTINUE) {
-                            expand = false;
-                        } else if (response == HK_TOI_RESOURCE_MGR_RESPONSE_BACKSTEP) {
-                            HK_TIMER_SPLIT_s010f_25f0("StBackstep");
-                            hkLs_backstepAndFreezeEntireIsland(event.m_time, island, entityState, entitiesOut);
-                            HK_TIMER_SPLIT_s010f_25f0("StInvalidTIMs");
-                            hkLs_invalidateTims(entitiesOut, world);
-                            entitiesOut.clear();
-                            return;
-                        }
-                        break;
-                    }
-
-                    hkConstraintSolverSetup::internalAddAccumulators(solverResources, newEntities.m_data, newEntities.getSize());
-                    hkConstraintSolverSetup::internalAddJacobianElements(solverResources, newConstraints.m_data, newConstraints.getSize(), schemas);
-                    firstNonActiveSchema = newFirstNonActiveSchema;
-
-                    // drop the frozen entities from the active set
-                    for (int i = 0; i < activeEntities.getSize(); i++) {
-                        if (entityState[activeEntities[i]->m_storageIndex] == HK_ENTITY_STATE_FROZEN) {
-                            activeEntities.removeAt(i);
-                            i--;
-                        }
-                    }
-                    entitiesOut.insertAt(entitiesOut.getSize(), toBeActivated);
-
-                    activeEntities.reserve(activeEntities.getSize() + newEntities.getSize());
-                    for (int k = 0; k < newEntities.getSize(); k++) {
-                        if (newEntities[k]->m_motion->getType() != HK_MOTION_FIXED)
-                            activeEntities.pushBackUnchecked(newEntities[k]);
-                    }
-
-                    hkLs_sortSchemasOfFixedEntitiesFirst(schemas, firstNonActiveSchema, newConstraints.getSize());
-                    hkLs_sortSchemasOfFrozenEntitiesFirst(schemas, firstNonActiveSchema, entityState);
-                    hkConstraintSolverSetup::resetSolverBuffers(solverResources, 1);
-
-                    if (newConstraints.getSize() == 0 && newEntities.getSize() == 0)
-                        break;
-                    firstIteration = false;
-                }
-            }
-            firstIteration = false;
-
-            HK_TIMER_SPLIT_s010f_25f0("StSolver");
-            if (solverResources.m_schemas[0].m_begin != solverResources.m_schemas[0].m_current)
-                hkSolver_solveJacobianSchemas(solverResources.m_solverInfo, solverResources.m_schemas[0].m_begin,
-                                              solverResources.m_accumulators, solverResources.m_elemTemp, solverResources.m_solverResults);
-            if (solverResources.m_schemas[1].m_begin != solverResources.m_schemas[1].m_current)
-                hkSolver_solveJacobianSchemas(solverResources.m_solverInfo, solverResources.m_schemas[1].m_begin,
-                                              solverResources.m_accumulators, solverResources.m_elemTemp, solverResources.m_solverResults);
-        }
-
-        // solve the forced (TOI priority) constraints until they are satisfied
-        HK_TIMER_SPLIT_s010f_25f0("StForcedConstr");
-        if (solverResources.m_schemas[1].m_begin != solverResources.m_schemas[1].m_current) {
-            hkLs_copyVelocitiesToAccumulators(solverResources, activeEntities);
-            hkBool_s010f_25f0 ok = hkLs_areConstraintsSatisfied(solverResources, schemas, world->m_collisionInput, 0);
-            if (!ok) {
-                int n = toiResources.m_numForcedToiFinalSolverIterations;
-                while (n-- != 0) {
-                    hkSolver_solveJacobianSchemas(solverResources.m_solverInfo, solverResources.m_schemas[1].m_begin,
-                                                  solverResources.m_accumulators, solverResources.m_elemTemp, solverResources.m_solverResults);
-                    hkLs_copyVelocitiesToAccumulators(solverResources, activeEntities);
-                    ok = hkLs_areConstraintsSatisfied(solverResources, schemas, world->m_collisionInput, 0);
-                    if (ok)
-                        break;
-                }
-                if (!ok) {
-                    hkInplaceArray<hkConstraintViolationInfo, 32> violatedConstraints;
-                    hkLs_areConstraintsSatisfied(solverResources, schemas, world->m_collisionInput, &violatedConstraints);
-                    if (toiResourceMgr.cannotSolve(violatedConstraints) == HK_TOI_RESOURCE_MGR_RESPONSE_BACKSTEP) {
-                        HK_TIMER_SPLIT_s010f_25f0("StBackstep");
-                        hkLs_backstepAndFreezeEntireIsland(event.m_time, island, entityState, entitiesOut);
-                        HK_TIMER_SPLIT_s010f_25f0("StInvalidTIMs");
-                        hkLs_invalidateTims(entitiesOut, world);
-                        entitiesOut.clear();
-                        return;
-                    }
-                }
-            }
-        }
-
-        // nothing else was touched: at least move the two bodies hit by the simple collision response
-        if (entitiesOut.getSize() == 0) {
-            entitiesOut.insertAt(0, hkArray_s010f_25f0<hkEntityStub*>(&touchedA, 1, 1));
-            entityState[entitiesOut[0]->m_storageIndex] = HK_ENTITY_STATE_FROZEN;
-            if (touchedB) {
-                entitiesOut.insertAt(1, hkArray_s010f_25f0<hkEntityStub*>(&touchedB, 1, 1));
-                entityState[entitiesOut[1]->m_storageIndex] = HK_ENTITY_STATE_FROZEN;
-            }
-        }
-
-        HK_TIMER_SPLIT_s010f_25f0("StIntegMotions");
-        for (int i = 0; i < entitiesOut.getSize(); i++)
-            hkSweptTransformUtil::backStepMotionState(event.m_time, (hkMotionState&)entitiesOut[i]->m_motion->m_motionState);
-        hkConstraintSolverSetup::oneStepIntegrate(*(const hkStepInfo_s010a_3ed0*)solverResources.m_stepInfo, entitiesOut.m_data, entitiesOut.getSize(),
-                                                  solverResources.m_accumulators);
-        hkLs_restoreTransformOnBodiesWithUpdatedTransform((Island*)island, (FlagList*)&entityState);
-
-        HK_TIMER_SPLIT_s010f_25f0("StInvalidTIMs");
-        hkLs_invalidateTims(entitiesOut, world);
-    }
-}
-
 // @ 0x010fbb80
 template <> void hkArray_s010f_add0<hkClass*>::insertAt(int index, const hkArray_s010f_add0<hkClass*>& src)
 {
@@ -3662,6 +3481,224 @@ void hkLs_toiCheckValidityOfConstraints(hkConstraintSolverResources& resources, 
 }
 
 } // namespace mig_s010f0580
+
+// the same function, called with the types of 0x010f25f0
+static __forceinline void hkLs_toiCheckValidityOfConstraints(hkConstraintSolverResources& r, hkProcessCollisionInput_s010f_25f0& input,
+                                        hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema,
+                                        int priority, hkFixedArray_s010f_25f0<unsigned char>& flags,
+                                        const hkArray_s010f_25f0<hkEntityStub*>& activeEntities, hkArray_s010f_25f0<hkEntityStub*>& toBeActivated)
+{
+    using namespace mig_s010f0580;
+    mig_s010f0580::hkLs_toiCheckValidityOfConstraints((mig_s010f0580::hkConstraintSolverResources&)r, (hkProcessCollisionInput_s010f0580&)input,
+                                                      (mig_s010f0580::hkArray<mig_s010f0580::hkConstraintSchemaInfo>&)schemas, firstNonActiveSchema,
+                                                      (hkConstraintInstance_s010f0580::ConstraintPriority)priority,
+                                                      (mig_s010f0580::hkFixedArray<unsigned char>&)flags,
+                                                      (const mig_s010f0580::hkArray<mig_s010f0580::hkEntity*>&)activeEntities,
+                                                      (mig_s010f0580::hkArray<mig_s010f0580::hkEntity*>&)toBeActivated);
+}
+
+// brings the entity's transform to time t, once per TOI step
+static __forceinline void hkLs_updateTransform(hkReal t, hkEntityStub* entity, hkFixedArray_s010f_25f0<unsigned char>& entityState)
+{
+    const uint16_t index = entity->m_storageIndex;
+    if (entityState[index] == HK_ENTITY_STATE_NOT_ACTIVE) {
+        entityState[index] = HK_ENTITY_STATE_TRANSFORM_UPDATED;
+        hkMotionState_s010f_25f0& ms = entity->m_motion->m_motionState;
+        hkSweptTransformUtil::lerp2(*(hkSweptTransform*)ms.m_sweptTransform, t, *(hkTransform_s01209f50*)ms.m_transform);
+    }
+}
+
+// @ 0x010f25f0
+void hkLs_localizedSolveToi(const hkToiResources& toiResources, hkConstraintSolverResources& solverResources, hkToiEvent_s010f_25f0& event, hkToiResourceMgr& toiResourceMgr, hkWorld_s00ae_f610* world, hkArray_s010f_25f0<hkEntityStub*>& entitiesOut, hkFixedArray_s010f_25f0<unsigned char>& entityState)
+{
+    // confirm the TOI contact point; the callbacks may change the rotate normal
+    hkReal rotateNormal;
+    {
+        hkContactPointConfirmedEvent cpEvent(0, event.m_entities[0]->getCollidable(), event.m_entities[1]->getCollidable(), 0,
+                                             (hkContactPoint_s010f_25f0*)event.m_contactPoint, &event.m_material,
+                                             world->m_toiCollisionResponseRotateNormal, event.m_seperatingVelocity);
+        hkWorldCallbackUtil::fireContactPointConfirmed(world, cpEvent);
+        if (event.m_entities[0]->m_contactPointConfirmedListeners)
+            hkEntityCallbackUtil::fireContactPointConfirmedInternal(event.m_entities[0], cpEvent);
+        if (event.m_entities[1]->m_contactPointConfirmedListeners)
+            hkEntityCallbackUtil::fireContactPointConfirmedInternal(event.m_entities[1], cpEvent);
+        rotateNormal = cpEvent.m_rotateNormal;
+    }
+
+    hkEntityStub* entities[2] = { event.m_entities[0], event.m_entities[1] };
+    hkEntityStub*& entityA = entities[0];
+    hkEntityStub*& entityB = entities[1];
+    hkSimulationIsland_s010f_25f0* island = !entityA->m_fixed ? entityA->m_simulationIsland : entityB->m_simulationIsland;
+
+    hkLocalArray<hkEntityStub*> activeEntities(island->m_entities.getSize());
+    hkInplaceArray<hkConstraintSchemaInfo, 64> schemas;
+    int firstNonActiveSchema = 0;
+
+    HK_TIMER_SPLIT_s010f_25f0("St2BodyCollide");
+
+    if (!entityA->m_fixed) {
+        activeEntities.pushBackUnchecked(entityA);
+        hkLs_updateTransform(event.m_time, entityA, entityState);
+        entityState[entityA->m_storageIndex] = HK_ENTITY_STATE_ACTIVE;
+    }
+    if (!entityB->m_fixed) {
+        activeEntities.pushBackUnchecked(entityB);
+        hkLs_updateTransform(event.m_time, entityB, entityState);
+        entityState[entityB->m_storageIndex] = HK_ENTITY_STATE_ACTIVE;
+    }
+    hkInplaceArray<hkEntityStub*, 64> toBeActivated;
+    hkLs_doSimpleCollisionResponse(world, event, rotateNormal, toBeActivated);
+    hkEntityStub* touched[2];
+    touched[0] = toBeActivated[0];
+    touched[1] = (toBeActivated.getSize() > 1) ? toBeActivated[1] : 0;
+
+    NoOp();
+    hkConstraintSolverSetup::internalAddAccumulators(solverResources, activeEntities.m_data, activeEntities.getSize());
+
+    {
+        bool firstIteration = true;
+        hkBool_s010f_25f0 expand; expand = true;
+        hkInplaceArray<hkEntityStub*, 64> newEntities;
+        hkInplaceArray<hkConstraintInstance_s010f_25f0*, 64> newConstraints;
+
+        for (int iterations = toiResources.m_numToiSolverIterations; iterations > 0; iterations--) {
+            if (expand) {
+                for (;;) {
+                    HK_TIMER_SPLIT_s010f_25f0("StExpandSystem");
+                    newConstraints.clear();
+                    newEntities.clear();
+                    int newFirstNonActiveSchema = firstNonActiveSchema;
+                    if (!firstIteration) {
+                        if (firstNonActiveSchema >= schemas.getSize()) {
+                            expand = false;
+                            break;
+                        }
+                        toBeActivated.clear();
+                        hkLs_toiCheckValidityOfConstraints(solverResources, *world->m_collisionInput, schemas, newFirstNonActiveSchema,
+                                                           toiResources.m_priority, entityState, activeEntities, toBeActivated);
+                        if (toBeActivated.getSize() == 0)
+                            break;
+                    }
+
+                    hkLs_toiActivateEntitiesAndCheckConstraints(*world->m_collisionInput, toiResources.m_priority, event.m_time,
+                                                                toBeActivated, entityState, newEntities, newConstraints);
+
+                    HK_TIMER_SPLIT_s010f_25f0("StbuildAcc+Jac");
+                    if (!hkConstraintSolverSetup::internalIsMemoryOkForNewAccumulators(solverResources, newEntities.m_data, newEntities.getSize()) ||
+                        !hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(solverResources, newConstraints.m_data, newConstraints.getSize()) ||
+                        toiResources.m_maxNumConstraints < newConstraints.getSize() + schemas.getSize() ||
+                        toiResources.m_maxNumActiveEntities < entitiesOut.m_size + activeEntities.m_size + newEntities.m_size ||
+                        toiResources.m_maxNumEntities < entitiesOut.m_size + toBeActivated.m_size) {
+                        // undo the activation of this expansion step
+                        for (int i = 0; i < toBeActivated.getSize(); i++)
+                            entityState[toBeActivated[i]->m_storageIndex] = HK_ENTITY_STATE_ACTIVE;
+                        for (int j = 0; j < newEntities.getSize(); j++)
+                            entityState[newEntities[j]->m_storageIndex] = HK_ENTITY_STATE_TRANSFORM_UPDATED;
+
+                        hkToiResourceMgrResponse response = toiResourceMgr.resourcesDepleted();
+                        if (response == HK_TOI_RESOURCE_MGR_RESPONSE_DO_NOT_EXPAND_AND_CONTINUE) {
+                            expand = false;
+                        } else if (response == HK_TOI_RESOURCE_MGR_RESPONSE_BACKSTEP) {
+                            HK_TIMER_SPLIT_s010f_25f0("StBackstep");
+                            hkLs_backstepAndFreezeEntireIsland(event.m_time, island, entityState, entitiesOut);
+                            HK_TIMER_SPLIT_s010f_25f0("StInvalidTIMs");
+                            hkLs_invalidateTims(entitiesOut, world);
+                            entitiesOut.clear();
+                            return;
+                        }
+                        break;
+                    }
+
+                    hkConstraintSolverSetup::internalAddAccumulators(solverResources, newEntities.m_data, newEntities.getSize());
+                    hkConstraintSolverSetup::internalAddJacobianElements(solverResources, newConstraints.m_data, newConstraints.getSize(), schemas);
+                    firstNonActiveSchema = newFirstNonActiveSchema;
+
+                    // drop the frozen entities from the active set
+                    for (int i = 0; i < activeEntities.getSize(); i++) {
+                        if (entityState[activeEntities[i]->m_storageIndex] == HK_ENTITY_STATE_FROZEN) {
+                            activeEntities.removeAt(i);
+                            i--;
+                        }
+                    }
+                    entitiesOut.insertAt(entitiesOut.getSize(), toBeActivated);
+
+                    activeEntities.reserve(activeEntities.getSize() + newEntities.getSize());
+                    for (int k = 0; k < newEntities.getSize(); k++) {
+                        if (newEntities[k]->m_motion->getType() != HK_MOTION_FIXED)
+                            activeEntities.pushBackUnchecked(newEntities[k]);
+                    }
+
+                    hkLs_sortSchemasOfFixedEntitiesFirst(schemas, firstNonActiveSchema, newConstraints.getSize());
+                    hkLs_sortSchemasOfFrozenEntitiesFirst(schemas, firstNonActiveSchema, entityState);
+                    hkConstraintSolverSetup::resetSolverBuffers(solverResources, 1);
+
+                    if (newConstraints.getSize() == 0 && newEntities.getSize() == 0)
+                        break;
+                    firstIteration = false;
+                }
+            }
+            firstIteration = false;
+
+            HK_TIMER_SPLIT_s010f_25f0("StSolver");
+            if (solverResources.m_schemas[0].m_begin != solverResources.m_schemas[0].m_current)
+                hkSolver_solveJacobianSchemas(solverResources.m_solverInfo, solverResources.m_schemas[0].m_begin,
+                                              solverResources.m_accumulators, solverResources.m_elemTemp, solverResources.m_solverResults);
+            if (solverResources.m_schemas[1].m_begin != solverResources.m_schemas[1].m_current)
+                hkSolver_solveJacobianSchemas(solverResources.m_solverInfo, solverResources.m_schemas[1].m_begin,
+                                              solverResources.m_accumulators, solverResources.m_elemTemp, solverResources.m_solverResults);
+        }
+
+        // solve the forced (TOI priority) constraints until they are satisfied
+        HK_TIMER_SPLIT_s010f_25f0("StForcedConstr");
+        if (solverResources.m_schemas[1].m_begin != solverResources.m_schemas[1].m_current) {
+            hkLs_copyVelocitiesToAccumulators(solverResources, activeEntities);
+            hkBool_s010f_25f0 ok; ok = hkLs_areConstraintsSatisfied(solverResources, schemas, world->m_collisionInput, 0);
+            if (!ok) {
+                int n = toiResources.m_numForcedToiFinalSolverIterations;
+                bool run = true;
+                while (run && n--) {
+                    hkSolver_solveJacobianSchemas(solverResources.m_solverInfo, solverResources.m_schemas[1].m_begin,
+                                                  solverResources.m_accumulators, solverResources.m_elemTemp, solverResources.m_solverResults);
+                    hkLs_copyVelocitiesToAccumulators(solverResources, activeEntities);
+                    ok = hkLs_areConstraintsSatisfied(solverResources, schemas, world->m_collisionInput, 0);
+                    run = !ok;
+                }
+                if (!ok) {
+                    hkInplaceArray<hkConstraintViolationInfo, 32> violatedConstraints;
+                    hkLs_areConstraintsSatisfied(solverResources, schemas, world->m_collisionInput, &violatedConstraints);
+                    if (toiResourceMgr.cannotSolve(violatedConstraints) == HK_TOI_RESOURCE_MGR_RESPONSE_BACKSTEP) {
+                        HK_TIMER_SPLIT_s010f_25f0("StBackstep");
+                        hkLs_backstepAndFreezeEntireIsland(event.m_time, island, entityState, entitiesOut);
+                        HK_TIMER_SPLIT_s010f_25f0("StInvalidTIMs");
+                        hkLs_invalidateTims(entitiesOut, world);
+                        entitiesOut.clear();
+                        return;
+                    }
+                }
+            }
+        }
+
+        // nothing else was touched: at least move the two bodies hit by the simple collision response
+        if (entitiesOut.getSize() == 0) {
+            entitiesOut.insertAt(0, hkArray_s010f_25f0<hkEntityStub*>(&touched[0], 1, 1));
+            entityState[entitiesOut[0]->m_storageIndex] = HK_ENTITY_STATE_FROZEN;
+            if (touched[1]) {
+                entitiesOut.insertAt(1, hkArray_s010f_25f0<hkEntityStub*>(&touched[1], 1, 1));
+                entityState[entitiesOut[1]->m_storageIndex] = HK_ENTITY_STATE_FROZEN;
+            }
+        }
+
+        HK_TIMER_SPLIT_s010f_25f0("StIntegMotions");
+        for (int i = 0; i < entitiesOut.getSize(); i++)
+            hkSweptTransformUtil::backStepMotionState(event.m_time, (hkMotionState&)entitiesOut[i]->m_motion->m_motionState);
+        hkConstraintSolverSetup::oneStepIntegrate(*(const hkStepInfo_s010a_3ed0*)solverResources.m_stepInfo, entitiesOut.m_data, entitiesOut.getSize(),
+                                                  solverResources.m_accumulators);
+        hkLs_restoreTransformOnBodiesWithUpdatedTransform((Island*)island, (FlagList*)&entityState);
+
+        HK_TIMER_SPLIT_s010f_25f0("StInvalidTIMs");
+        hkLs_invalidateTims(entitiesOut, world);
+    }
+}
 
 // ---- migrated from slice s010f1df0 (self-contained broadphase types) ----
 namespace mig_s010f1df0 {

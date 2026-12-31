@@ -1,1 +1,3 @@
 01485720 kFloatOne
+016952d0 gEffectIdentityRotation
+016952f4 kEffectTranslationZero

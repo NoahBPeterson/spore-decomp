@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
+#include "EA/Allocator/StackAllocator.h"
 
 // unnamed retail callees and globals (address in the comment)
 
@@ -43,33 +44,6 @@ struct Token_s0090_0410 {
     };
     int    mnEntryCount;        // +0x18
 };
-namespace EA { namespace Allocator {
-class StackAllocator_s0090_0410 {
-public:
-    unsigned int mnDefaultBlockSize;  // +0x00
-    void*  mpCurrentBlock;            // +0x04
-    char*  mpCurrentBlockEnd;         // +0x08
-    char*  mpCurrentObjectBegin;      // +0x0c
-    char*  mpCurrentObjectEnd;        // +0x10
-    void*  mpCoreAllocationFunction;  // +0x14
-    void*  mpCoreFreeFunction;        // +0x18
-    void*  mpCoreFunctionContext;     // +0x1c
-    void*  mpTopBookmark;             // +0x20
-    void Reset();
-    void Init(void* pBlock, unsigned size, void* alloc, void* free, void* ctx); // 0x00928b00
-    bool AllocateNewBlock(unsigned size);                                      // 0x00928ba0
-    void* Allocate(unsigned size) {
-        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
-            if (!AllocateNewBlock(size))
-                return 0;
-        }
-        char* p = mpCurrentObjectBegin;
-        mpCurrentObjectBegin = p + size;
-        mpCurrentObjectEnd = p + size;
-        return p;
-    }
-};
-}}
 #define VFN0(p, off)  (*(void (__thiscall**)(void*))((char*)(*(void**)(p)) + (off)))
 #define VFN2C(p, off) (*(char (__thiscall**)(void*, void*, void*))((char*)(*(void**)(p)) + (off)))
 #define VFN2(p, off)  (*(void (__thiscall**)(void*, void*, void*))((char*)(*(void**)(p)) + (off)))
@@ -77,7 +51,7 @@ public:
 // expat callback setters and XmlReader helpers used by InitParser / InitAllocator
 extern void __cdecl FUN_00925bf0();                 // 0x00925bf0 (StackAllocator core alloc)
 extern void __cdecl FUN_00925c20();                 // 0x00925c20 (StackAllocator core free)
-void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a); // 0x00900900
+void* FUN_00900900(short* s, EA::Allocator::StackAllocator* a); // 0x00900900
 void* FUN_0090aed0(int a, void* b, int c);          // 0x0090aed0
 extern "C" char g_154db1c[];                        // 0x0154db1c
 void OnStartElement2(XmlTextReader*, void*, void*, void*);   // 0x00900db0

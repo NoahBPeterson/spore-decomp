@@ -66,3 +66,4 @@
 ../src/game/SPAudio/AudioSound.cpp  ?UpdateGainAndDistanceImpl@Sound2@@QAEXM@Z  00a1c120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?TickInternalImpl@Sound2@@QAEXHM_N@Z  00a1c710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?Teardown@Sound2@@QAEXXZ  00a1eef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?UpdateCellsImpl@Sound2@@QAEXMPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a1e6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

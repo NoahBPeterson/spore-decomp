@@ -1596,7 +1596,7 @@ float __cdecl GetStarTuning(int type)
 // @ 0x00c842a0
 float __cdecl GetStarRotationRate(int type)
 {
-    float result = SP::kFlThirty;
+    float result = 0.1f;
     switch (type) {
     case 4:
     case 5:

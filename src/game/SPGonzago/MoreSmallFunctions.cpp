@@ -1,7 +1,7 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
 namespace SP { struct cGonzagoSystems; }
-namespace EA { namespace Allocator { class StackAllocator_s0090_0410; }}
+namespace EA { namespace Allocator { class StackAllocator; }}
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT * CreateGameDataVector();
@@ -895,9 +895,9 @@ extern char g_01606ae0;
 extern "C" void* FUN_006bb630() throw(...) { return &g_01606ae0; }
 
 // @ 0x00900970
-void *__cdecl FUN_00900900(short *, EA::Allocator::StackAllocator_s0090_0410 *);
+void *__cdecl FUN_00900900(short *, EA::Allocator::StackAllocator *);
 struct S_00900970 { char pad[16]; char sub; void IsOnSurface(void* a); };
-void S_00900970::IsOnSurface(void* a) { FUN_00900900((short *)a, (EA::Allocator::StackAllocator_s0090_0410 *)&sub); }
+void S_00900970::IsOnSurface(void* a) { FUN_00900900((short *)a, (EA::Allocator::StackAllocator *)&sub); }
 
 // @ 0x00ac4fe0
 void FUN_00ac4f50();

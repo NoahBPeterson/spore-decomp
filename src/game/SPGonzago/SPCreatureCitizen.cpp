@@ -150,6 +150,7 @@ struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void * dfd0(int);
 };
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    cCombatantSlot* FindSlotByCombatant(int, unsigned int*);  // 0x00c0fa10
     cCombatantSlot* FindSlotByKey(int, unsigned int*);  // 0x00c0f9b0
 };
 struct CAN {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -228,7 +229,8 @@ struct CCM { int FUN_00a02ba0(); void* e040(); bool e0c0(int); };               
 struct Property_s0057_27b0 { void* GetUInt32Value(); void* GetFloatValue(); };  // 0x005727b0, 0x005727e0
 struct S_00cc7f90 { int b[1]; };
 struct Sub558 { void FUN_00cc7f90(S_00cc7f90); };          // 0x00cc7f90
-extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int) throw(...);  // 0x00bd7ed0
+struct CityState_s00bd7c60;  // SPGonzago/SPCity.cpp
+void __fastcall FUN_00bd7ed0(CityState_s00bd7c60*);
 namespace SP {
 struct cGameBundle_s00cee330;
 struct cGameBundleContainer_s00cee330 { cGameBundle_s00cee330* GetBundle() const; };  // 0x00cee330
@@ -249,9 +251,8 @@ extern float g_15812E4;   // 0x015812e4
 extern float g_15812E8;   // 0x015812e8
 extern float g_1581344;   // 0x01581344
 extern float g_146AA44;   // 0x0146aa44
-static const float g_146AA40 = 3.4028234663852886e+38f;   // 0x0146aa40 (FLT_MAX)
 extern float g_13EC4D0;   // 0x013ec4d0
-extern "C" void* gPropertyManager;
+extern "C" SP::cPropertyList* gPropertyManager;
 
 // ---- items of slice s00c22010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* Info_AddOffset(SP::cDataSerializerGeneric*);
@@ -283,7 +284,7 @@ public:
     float    mf0590;            // +0x590
     float    mf0594;            // +0x594
     uint8_t  mPad598[0x634 - 0x598];
-    int      mn0634;            // +0x634
+    uint32_t tribeGatherLevel;  // +0x634
 
     void*    FUN_004d9050(void* pAnim);   // 0x004d9050
     void*    HasRelevantPoints2(void* pAnim);   // 0x004d9030
@@ -579,7 +580,6 @@ public:
 class cToolOwner {
 public:
     void* GetOwnerCreature();
-    __forceinline void FUN_00bd7ed0();
 };
 class cPendingObject {
 public:
@@ -624,7 +624,7 @@ public:
     float mfToolTargetX;                        // 0x1004
     float mfToolTargetY;                        // 0x1008
     float mfToolTargetZ;                        // 0x100c
-    cToolOwner* mpActiveTool;                   // 0x1010
+    CityState_s00bd7c60* mpActiveTool;          // 0x1010, owner city
     cToolOwner* mpPendingTool;                  // 0x1014
     uint8_t mPad1018[0x14];                     // 0x1018
     void* mpInteractionState;                   // 0x102c
@@ -1186,7 +1186,7 @@ public:
     void* mpProfile;                            // 0xb20
     uint8_t mPadB24[0x04];                      // 0xb24
     uint8_t mSpeciesKey[0x20];                  // 0xb28
-    void* mpFieldB48;                           // 0xb48
+    struct IntArray* mpIntegerSlots;            // 0xb48
     cDispatchObject_s00c2_67e0* mpFieldB4C;                // 0xb4c
     uint8_t mPadB50[0x0e];                      // 0xb50
     uint8_t mbFieldB5E;                         // 0xb5e
@@ -1230,9 +1230,8 @@ public:
     void SetListObject(void* pSource);          // 0x00bcb660 (ret 4)
     void SetListObject(VarSource*);          // 0x00bcb660 (ret 4)
 };
-class IntArray {
-public:
-    void FUN_00bc9bc0(int nIndex, unsigned int pValue);     // 0x00bc9a30 (ret 8)
+struct IntArray {
+    void SetWord(int index, uint32_t value);  // 0x00bc9a30
 };
 class cCitizenOrderManager {
 public:
@@ -1567,7 +1566,6 @@ __forceinline void* COps::FUN_00c0f4f0() { return (void*)((const S_00c0f4f0*)thi
 __forceinline u32 COps::FUN_00cee330() { return (u32)((const SP::cGameBundleContainer_s00cee330*)this)->GetBundle(); }
 __forceinline void* cAgentOrderManager::FUN_00bca2c0() { return FirstPending(); }
 __forceinline void cCombatant::PartialRepair(float fAmount) { ((SP::cCombatant*)this)->PartialRepair(fAmount); }
-__forceinline void cToolOwner::FUN_00bd7ed0() { FUN_00bd7f30_00bd7e20((int)this); }
 __forceinline void cLocomotive::AddStrategy(void* pStrategy) { ((SP::cLocomotiveObject_s00c4_32e0*)this)->InsertUnique((unsigned int)pStrategy); }
 __forceinline void cSub558::FUN_00cc7f90(u32 a) { S_00cc7f90 key = { { (int)a } }; ((Sub558*)this)->FUN_00cc7f90(key); }
 __forceinline void BehaviorStimuli::ClearAll(u32 a, u32 flags) { ((Stimuli*)this)->ClearAll(a, flags); }
@@ -1778,17 +1776,17 @@ float cInteractionAgent::FUN_00c22530()
 float cInteractionAgent::GetBundleCapacity(uint32_t nToolType)
 {
     float fResult = mf0x20;
-    cSPCreatureBase* pOwner = (cSPCreatureBase*)this;
+    const cSPCreatureBase* pOwner = static_cast<const cSPCreatureBase*>(this);
     uint32_t nHash = 0;
     uint32_t nRank = 0;
 
     switch (nToolType) {
-    case 1: fResult = g_15812D4; nRank = pOwner->mpSpeciesProfile->mn0634; nHash = 0x48888fad; break;
-    case 2: fResult = g_15812D8; nRank = pOwner->mpSpeciesProfile->mn0634; nHash = 0x0d4120fd; break;
-    case 3: fResult = g_15812DC; nRank = pOwner->mpSpeciesProfile->mn0634; nHash = 0xbebd9b84; break;
-    case 4: fResult = g_15812E0; nRank = pOwner->mpSpeciesProfile->mn0634; nHash = 0x250bd2bd; break;
+    case 1: fResult = g_15812D4; nRank = pOwner->mpSpeciesProfile->tribeGatherLevel; nHash = 0x48888fad; break;
+    case 2: fResult = g_15812D8; nRank = pOwner->mpSpeciesProfile->tribeGatherLevel; nHash = 0x0d4120fd; break;
+    case 3: fResult = g_15812DC; nRank = pOwner->mpSpeciesProfile->tribeGatherLevel; nHash = 0xbebd9b84; break;
+    case 4: fResult = g_15812E0; nRank = pOwner->mpSpeciesProfile->tribeGatherLevel; nHash = 0x250bd2bd; break;
     case 5: fResult = g_15812E4; break;
-    case 6: fResult = g_146AA40; break;
+    case 6: fResult = FLT_MAX; break;
     case 7: fResult = g_15812E8; break;
     }
 
@@ -1796,7 +1794,7 @@ float cInteractionAgent::GetBundleCapacity(uint32_t nToolType)
         int nCount = 0;
         float* pArray = 0;
         int nIdx = nRank - 1;
-        if (SP::GetPropertyAsFloatArray((SP::cPropertyList*)gPropertyManager, nHash, &nCount, &pArray) &&
+        if (SP::GetPropertyAsFloatArray(gPropertyManager, nHash, &nCount, &pArray) &&
             nIdx < nCount)
             fResult += pArray[nIdx];
     }
@@ -2288,71 +2286,55 @@ struct il2c_vc0_s00c23300 {
     virtual void s40(); virtual void s41(); virtual void s42();
     virtual int s43();
 };
-struct C_009b3050_s00c23300 { int FUN_009b3050(unsigned int, unsigned int); };
-struct C_00c0e040_s00c23300 { int FUN_00c0e040(); };
-struct C_00c0fa10_s00c23300 { int FUN_00c0fa10(unsigned int, unsigned int); };
 // @ 0x00c23300
 void cSPCreatureBase_s00c2_2fc0::PerformSocialAction(int nMode, uint32_t nAnimation)
 {
-    int v_l32[8];
-    char* __restrict rp_self = (char*)this;
-    int t1005 = (int)nMode + 52;
-    int t1007 = (int)this;
-    int t1009 = (int)((il2c_vc0_s00c23300*)t1005)->s43();
-    if (t1009 != 0) {
-        if (*(unsigned char*)(rp_self + 4098) != 0) {
-            int t1013 = (int)nAnimation;
-            if (t1013 == (-1)) {
-                t1013 = *(int*)(rp_self + 4040);
-            }
-            int t1016 = 0;
-            *(int*)&(nMode) = t1016;
-            t1009 = (int)((C_00c0fa10_s00c23300*)t1007)->FUN_00c0fa10(t1005, (unsigned int)&nMode);
-            if (t1009 == 0) {
-                t1009 = (int)((Simulator_cCreatureBase*)t1007)->FindSlotByKey((int)t1013, (unsigned int *)((unsigned int)&nMode));
-                int t1024 = t1009;
-                if (t1024 != t1016) {
-                    if (*(int*)((char*)t1024 + 32) != t1005) {
-                        t1009 = (int)((CCM_s00c0_ddb0*)t1007)->dfd0((int)t1005);
-                        if (t1009 == 0) {
-                            ((cSPCreatureBase_s00c1_5310*)t1007)->FUN_00c159c0((unsigned int)t1005, (unsigned int)nMode, (unsigned char)1);
-                            int t1033 = (int)&nAnimation;
-                            *(int*)((char*)t1024 + 8) = 99651336;
-                            *(int*)((char*)t1024 + 4) = 31;
-                            *(int*)&(nAnimation) = t1016;
-                            int t1034 = *(volatile int*)(rp_self + 2900);
-                            int t1035 = t1007;
-                            FindGoalByID((u32)(*(int*)((char*)t1034 + 388)), (u32)((int)((C_00c0e040_s00c23300*)t1035)->FUN_00c0e040()), (void*)t1033);
-                            int t1045 = (int)&v_l32;
-                            int t1046 = *(int*)(rp_self + 2888);
-                            (v_l32[0]) = (int)nMode;
-                            (v_l32[1]) = (int)nAnimation;
-                            (v_l32[2]) = 0;
-                            ((cAgentOrderManager*)t1046)->Activate(5, 0, (IRefCount_s00bc_a040 *)t1007, 3.402823466e38f, (void *)t1045, (IRefCount_s00bc_a040 *)0);
-                            t1009 = (int)((CCM_s00c0_ddb0*)t1007)->dfb0((int)t1005);
-                            int t1053 = t1009;
-                            if (t1053 != 0) {
-                                if (*(unsigned char*)((char*)t1024 + 24) != 0) {
-                                    *(float*)((char*)t1053 + 24) = 1.0f;
-                                    *(float*)((char*)t1053 + 28) = (float)0;
-                                    *(float*)((char*)t1053 + 32) = (float)0;
-                                    *(float*)((char*)t1053 + 36) = (float)0;
-                                }
-                                int t1059 = ((int)(*(int*)((char*)t1053 + 8))) * 700;
-                                int t1062 = *(int*)((char*)t1059 + ((int)(*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1007 + 2900)))) + 380)))) + 740))));
-                                t1009 = (int)((C_009b3050_s00c23300*)(((int)(t1062 + 336))))->FUN_009b3050(1953853293, 0);
-                                if ((unsigned char)t1009 != (unsigned char)0) {
-                                    *(float*)((char*)t1053 + 24) = (float)0;
-                                    *(float*)((char*)t1053 + 28) = (float)0;
-                                    *(float*)((char*)t1053 + 32) = 1.0f;
-                                    *(float*)((char*)t1053 + 36) = (float)0;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    CitizenCall* __restrict citizen = (CitizenCall*)this;
+    int combatant = nMode + 0x34;
+    if (!((il2c_vc0_s00c23300*)combatant)->s43() || !citizen->mField1002)
+        return;
+
+    int animation = nAnimation == 0xffffffff ? citizen->mFieldfc8 : nAnimation;
+    nMode = 0;
+    Simulator_cCreatureBase* creature = (Simulator_cCreatureBase*)this;
+    if (creature->FindSlotByCombatant(combatant, (unsigned int*)&nMode))
+        return;
+    u8* slot = (u8*)creature->FindSlotByKey(animation, (unsigned int*)&nMode);
+    if (!slot || *(int*)(slot + 0x20) == combatant)
+        return;
+    CCM_s00c0_ddb0* attachments = (CCM_s00c0_ddb0*)this;
+    if (attachments->dfd0(combatant))
+        return;
+
+    ((cSPCreatureBase_s00c1_5310*)this)->FUN_00c159c0(combatant, nMode, 1);
+    *(int*)(slot + 8) = 99651336;
+    *(int*)(slot + 4) = 31;
+    nAnimation = 0;
+    void* world = ((volatile CitizenCall*)citizen)->mpAnimWorld_b54;
+    FindGoalByID(*(u32*)((u8*)world + 0x184), (u32)((CCM*)this)->e040(), &nAnimation);
+    u32 message[8];
+    message[0] = nMode;
+    message[1] = nAnimation;
+    message[2] = 0;
+    ((cAgentOrderManager*)citizen->mpOrderMgr_b48)->Activate(5, 0, (IRefCount_s00bc_a040*)this, FLT_MAX, message, 0);
+    nSPCreatureAnim::creature_effect* effect = static_cast<nSPCreatureAnim::creature_effect*>(attachments->dfb0(combatant));
+    if (!effect)
+        return;
+    checkerlib::vector_4& rotation = effect->local_rot;
+    if (slot[0x18]) {
+        rotation.x = 1.0f;
+        rotation.y = 0.0f;
+        rotation.z = 0.0f;
+        rotation.w = 0.0f;
+    }
+    u8* model = *(u8**)((u8*)((CitizenCall*)this)->mpAnimWorld_b54 + 0x17c);
+    u8* parts = *(u8**)(model + 0x2e4);
+    u8* body = *(u8**)(parts + effect->bidx * 0x2bc);
+    if (((creature_part_caps_holder*)(body + 0x150))->GetCapCreature(0x74756f6d, false)) {
+        rotation.x = 0.0f;
+        rotation.y = 0.0f;
+        rotation.z = 1.0f;
+        rotation.w = 0.0f;
     }
 }
 
@@ -2395,11 +2377,11 @@ void cCreatureBase::SetCasted(bool bCasted)
             return;
     } else {
         if (mpActiveTool != nullptr) {
-            mpActiveTool->FUN_00bd7ed0();
+            FUN_00bd7ed0(mpActiveTool);
             return;
         }
     }
-    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)this);
+    SP::NounManager()->RemoveNoun((SP::cGameData*)this);
 }
 
 // @ 0x00c235e0
@@ -4130,8 +4112,8 @@ cCreatureCitizen* cCreatureCitizen::Construct()
         g_nCitizenMode = 1;
     }
 
-    if (mpFieldB48 != nullptr)
-        ((IntArray*)mpFieldB48)->FUN_00bc9bc0(2, (unsigned int)&g_citizenQueue);
+    if (mpIntegerSlots != nullptr)
+        mpIntegerSlots->SetWord(2, reinterpret_cast<uint32_t>(&g_citizenQueue));
 
     return this;
 }
@@ -4161,62 +4143,49 @@ void cCreatureCitizen::Destroy()
     ((cSPCreatureBase_s00c1_bad0*)this)->FUN_00c1bbd0();
 }
 
-extern "C" void __cdecl FUN_01186577(...);
-struct il2c_gm0_s00c275b0 { int m(unsigned int); };
-typedef int (il2c_gm0_s00c275b0::*il2c_gp0_s00c275b0)(unsigned int);
-struct il2c_gm1_s00c275b0 { int m(unsigned int); };
-typedef int (il2c_gm1_s00c275b0::*il2c_gp1_s00c275b0)(unsigned int);
-struct il2c_vc2_s00c275b0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10();
-    virtual int s11();
-};
-struct C_00bca180_s00c275b0 { int FUN_00bca180(unsigned int); };
-struct C_00c26450_s00c275b0 { void FUN_00c26450(); };
 // @ 0x00c275b0
 void* cCreatureCitizen::GiveOrder(void* pOrderInfo, void* pTarget, void* pParams)
 {
-    int v_l144[36];
-    int t1055;
-    int t1056;
-    int t1057;
-    int t1007 = (int)((cAgentOrderManager*)mpFieldB4C)->FirstPending();
-    ((cAgentOrder*)v_l144)->cAgentOrder::cAgentOrder();
-    if (t1007 != 0) {
-        ((cOrderData*)(((int)((int)&v_l144))))->FUN_00c26730((cOrderData const *)t1007);
-    }
-    int t1022 = (int)((cAgentOrderManager*)mpFieldB4C)->PushBack((void *)pOrderInfo, (IRefCount_s00bc_a040 *)pTarget, (char)1);
-    if ((int)pParams != 0) {
-        ((EA::Variant*)(((int)(t1022 + 57))))->operator=(*(EA::Variant const*)pParams);
-    }
-    *(unsigned char*)((char*)t1022 + 56) = (unsigned char)(((unsigned char)((int)pTarget != 0)));
-    ((SP::cSPTimer*)(((int)(t1022 + 8))))->Restart();
-    if ((int)pTarget != 0) {
-        int t1039 = (int)(((il2c_gm0_s00c275b0*)pTarget)->*(*(il2c_gp0_s00c275b0*)&(*(int*)((char*)(((int)(*(int*)(char*)pTarget))) + 12))))((unsigned int)&FUN_01186577);
-        int t1046 = (int)(((il2c_gm1_s00c275b0*)(((int)((int)(((int)pTarget))))))->*(*(il2c_gp1_s00c275b0*)&(*(int*)((char*)(((int)(*(int*)((char*)((int)(((int)pTarget))))))) + 12))))((unsigned int)(92345471));
-        if (t1039 != 0) {
-            int t1052 = (int)((il2c_vc2_s00c275b0*)t1039)->s11();
-            t1055 = *(int*)t1052;
-            t1056 = *(int*)((char*)t1052 + 4);
-            t1057 = *(int*)((char*)t1052 + 8);
+    cAgentOrderManager* orders = (cAgentOrderManager*)mpFieldB4C;
+    cAgentOrder* previous = orders->FirstPending();
+    int storage[36];
+    cAgentOrder* snapshot = (cAgentOrder*)storage;
+    snapshot->cAgentOrder::cAgentOrder();
+    if (previous)
+        ((cOrderData*)snapshot)->FUN_00c26730((const cOrderData*)previous);
+
+    cAgentOrder* order = ((cAgentOrderManager*)mpFieldB4C)->PushBack(
+        pOrderInfo, (IRefCount_s00bc_a040*)pTarget, 1);
+    cOrderData* data = (cOrderData*)order;
+    if (pParams)
+        *(EA::Variant*)&data->mv_39 = *(const EA::Variant*)pParams;
+    data->mb_38 = pTarget != 0;
+    ((SP::cSPTimer*)((char*)order + 8))->Restart();
+    if (pTarget) {
+        EA::COM::IUnknown32* target = static_cast<EA::COM::IUnknown32*>(pTarget);
+        IPositioned_s00c2_3110* spatial = (IPositioned_s00c2_3110*)target->AsInterface((EA::COM::InterfaceId)0x01186577);
+        void* object = target->AsInterface((EA::COM::InterfaceId)0x0581147f);
+        int x, y, z;
+        if (spatial) {
+            const int* position = (const int*)spatial->GetPosition();
+            x = position[0];
+            y = position[1];
+            z = position[2];
         } else {
-            t1055 = *(int*)((char*)t1046 + 16);
-            t1056 = *(int*)((char*)t1046 + 20);
-            t1057 = *(int*)((char*)t1046 + 24);
+            const int* position = (const int*)object;
+            x = position[4];
+            y = position[5];
+            z = position[6];
         }
-        *(int*)((char*)t1022 + 44) = t1055;
-        *(int*)((char*)t1022 + 48) = t1056;
-        *(int*)((char*)t1022 + 52) = t1057;
+        data->mn_2c = x;
+        data->mn_30 = y;
+        data->mn_34 = z;
     }
-    ((C_00c26450_s00c275b0*)this)->FUN_00c26450();
-    if (t1007 != 0) {
-        if ((unsigned char)((int)((C_00bca180_s00c275b0*)(((int)((int)&v_l144))))->FUN_00bca180(t1022)) == (unsigned char)0) {
-            ((Stimuli*)((int)mpFieldB4C + 8))->Add(16384, 0, 3.402823466e38f, 0);
-        }
-    }
-    ((cAgentOrder*)v_l144)->~cAgentOrder();
-    return (void*)t1022;
+    ForceOrdersUpdate(this);
+    if (previous && !(unsigned char)snapshot->operator_eq(*order))
+        ((Stimuli*)&((cAgentOrderManager*)mpFieldB4C)->mPlay_08)->Add(16384, 0, FLT_MAX, 0);
+    snapshot->~cAgentOrder();
+    return order;
 }
 
 struct CreatureBodyParts {

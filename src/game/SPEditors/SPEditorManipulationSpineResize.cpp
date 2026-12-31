@@ -60,10 +60,6 @@ struct cSpine76 {  // defined in SPEditors/SPEditorSpine.cpp
 struct cSPEditorBlock_s0049_fbd0;
 template <class T> struct LimbVec;
 void GetAllLimbs(cSPEditorBlock_s0049_fbd0*, LimbVec<cSPEditorBlock_s0049_fbd0*>*, bool);  // 0x004a0020
-namespace SPB {
-struct SpineHandle_s005d_4630 {  // defined in SPEditors/SPEditorSpine.cpp
-    bool FUN_005d4970();  // 0x005d4970
-}; }
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005b7460 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1029,7 +1025,7 @@ bool cSPEditorManipulationSpineResize::OnMouseDown(int button, float x, float y,
       ((cSPEditorLimbStructure_s0048_8600*)limb)->BuildLimb((cSPEditorBlock_s0048_8600*)all[i], false, false);
       mLimbs.push_back(limb);
     }
-    if (((SPB::SpineHandle_s005d_4630*)mSpine)->FUN_005d4970()) {
+    if (((SP::cSPEditorSpine*)mSpine)->CalcSpineSurfaceRoutes()) {
       mHasRoutes = true;
       ((cSpine76*)mSpine)->UpdateBlockCoordinates();
       mFrontAnchor = mSpine->mFrontBlock->mSpineCoords.x;
@@ -1143,7 +1139,7 @@ bool cSPEditorManipulationSpineResize::RepinBlocks()
 {
   ((cSPEditorSkinManager*)mSkinManager.mpObject)->UpdateTorso(cEditorUIState());
   if (!mHasRoutes) {
-    if (((SPB::SpineHandle_s005d_4630*)mSpine)->FUN_005d4970()) {
+    if (((SP::cSPEditorSpine*)mSpine)->CalcSpineSurfaceRoutes()) {
       ((cSpine76*)mSpine)->UpdateBlockCoordinates();
       mFrontAnchor = mSpine->mFrontBlock->mSpineCoords.x;
       mBackAnchor = mSpine->mBackBlock->mSpineCoords.x;
@@ -1158,7 +1154,7 @@ bool cSPEditorManipulationSpineResize::RepinBlocks()
   from.push_back(1.0f);
   to.push_back(0.0f);
   to.push_back(1.0f);
-  if (((SPB::SpineHandle_s005d_4630*)mSpine)->FUN_005d4970()) {
+  if (((SP::cSPEditorSpine*)mSpine)->CalcSpineSurfaceRoutes()) {
     BlockPtr frontBlock = mSpine->mFrontBlock;
     BlockPtr backBlock = mSpine->mBackBlock;
     float first = 0.0f;

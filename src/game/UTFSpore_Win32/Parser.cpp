@@ -710,6 +710,7 @@ struct cBlockCommandBase : public cIBlockCommand {
     int mRefCount;                // +0x08
     int mReserved0c;              // +0x0c
     eastl::hash_map<cString8, EA::AutoRefCount<cICommand> > mSubCommands; // +0x10..+0x2f
+    void OnRegister(cIParser* pParser, cState* pState);         // 0x0083c780
 };
 
 // c2force-locked string8 type for 0x008454e0 (equivalent/008454e0.c2force hardcodes its mangled name).
@@ -1222,10 +1223,7 @@ struct cCommandStateMeta : public cCommandStateT<cParser, cMetaCommandBase> {
     void OnRegister(cIParser* pParser, cState* pState);         // 0x00841410
 };
 
-struct cCommandStateBlock : public cCommandBase {
-    int mReserved0c;              // +0x0c
-    eastl::hash_map<cString8, EA::AutoRefCount<cICommand> > mSubCommands; // +0x10..+0x2f
-    cParser* mBlockState;         // +0x30 (matches cCommandStateT<cParser, cBlockCommandBase>)
+struct cCommandStateBlock : public cCommandStateT<cParser, cBlockCommandBase> {
     void OnRegister(cIParser* pParser, cState* pState);         // 0x00841440
 };
 
@@ -1441,8 +1439,8 @@ void cCommandStateMeta::OnRegister(cIParser* pParser, cState* pState)
 // @ 0x00841440
 void cCommandStateBlock::OnRegister(cIParser* pParser, cState* pState)
 {
-    mBlockState = static_cast<cParser*>(pState);
-    cCommandBase::OnRegister(pParser, pState);
+    mState = static_cast<cParser*>(pState);
+    cBlockCommandBase::OnRegister(pParser, pState);
 }
 
 extern void RW_0x83c750();   // 0x0083c750

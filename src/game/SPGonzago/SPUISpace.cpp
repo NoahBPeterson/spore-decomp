@@ -6958,54 +6958,38 @@ void __stdcall fn_bbc870(int* out, int n, int code, void* rec)
 // Declarations the functions below use (from s00bbb9d0.cpp).
 namespace port_00bbc950 {
 struct ResourceKey { int mInstanceID, mTypeID, mGroupID; };
-}
 
-namespace port_00bbc950 {
-}
 
-namespace port_00bbc950 {
 struct SpeciesProfile {
     char     pad000[0x608];
     unsigned mnVariantCount;                            // +0x608
 };
-}
 
-namespace port_00bbc950 {
 struct SpeciesManager {
     SpeciesProfile* GetProfile(const ResourceKey* key); // 0x004df550
 };
-}
 
-namespace port_00bbc950 {
-__forceinline SpeciesManager* GetSpeciesManager() { return (SpeciesManager*)::SP::GetActivePlanet(); }   // 0x01021260
-}
+inline SpeciesManager* GetSpeciesManager() { return (SpeciesManager*)::SP::GetSpeciesManagerInstance(); }   // 0x00401090
 
-namespace port_00bbc950 {
 struct PlanetRecord {
     char         pad000[0xd0];
     ResourceKey* mpProfilesBegin;                       // +0xd0
     ResourceKey* mpProfilesEnd;                         // +0xd4
 };
-}
 
-namespace port_00bbc950 {
-__forceinline PlanetRecord* GetActivePlanet() { return (PlanetRecord*)::SP::GetActivePlanet(); }   // 0x01021260
-}
+inline PlanetRecord* GetActivePlanetRecord() { return (PlanetRecord*)::SP::GetActivePlanetRecord(); }   // 0x010212a0
 
-namespace port_00bbc950 {
 struct PlanetPanel {
     ResourceKey GetProfileKey(int index, int slot, PlanetRecord* planet);
 };
-}
 
-namespace port_00bbc950 {
 // The key of the profile shown in the given slot (two per index), counting only profiles without variants.
 // @ 0x00bbc950
 ResourceKey PlanetPanel::GetProfileKey(int index, int slot, PlanetRecord* planet)
 {
     PlanetRecord* record = planet;
     if (planet == 0)
-        record = GetActivePlanet();
+        record = GetActivePlanetRecord();
     int count = 0;
     SpeciesManager* manager = GetSpeciesManager();
     const int n = record->mpProfilesEnd - record->mpProfilesBegin;

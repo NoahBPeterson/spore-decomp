@@ -2809,9 +2809,10 @@ void Sound2::UpdateCellsImpl(float time, AudioVec3* listenerPos)
     --cells.mpEnd;
 
     if (count != 0) {
+        // Repeating the reciprocal at x and rolloff keeps the x multiply in memory form.
         const float inverse = 1.0f / totalWeight;
-        mDirectPosition = SoundVec3(position.x * inverse, position.y * inverse, position.z * inverse);
-        mDirectGain1 = (float)ComputeGainAttenuation(nearest, mMinDistance, mMaxDistance, mGain, inverse * rolloff);
+        mDirectPosition = SoundVec3(position.x * (1.0f / totalWeight), position.y * inverse, position.z * inverse);
+        mDirectGain1 = (float)ComputeGainAttenuation(nearest, mMinDistance, mMaxDistance, mGain, (1.0f / totalWeight) * rolloff);
         mDirectGain0 = inverse * gain;
         mDirectWetLevel = inverse * wetLevel;
     }

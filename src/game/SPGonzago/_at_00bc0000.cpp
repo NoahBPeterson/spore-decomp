@@ -2448,7 +2448,7 @@ struct LoungeGroup
 };
 struct IntArray
 {
-	void FUN_00bc9bc0(int i, uint32_t v);
+	void SetWord(int i, uint32_t v);
 
 	uint8_t  pad[0x220];     // +0x000
 	uint32_t vals[64];       // +0x220
@@ -7832,7 +7832,7 @@ bool State1c::Has(uint32_t mask_)
 }
 
 // @ 0x00bc9a30
-void IntArray::FUN_00bc9bc0(int i, uint32_t v)
+void IntArray::SetWord(int i, uint32_t v)
 {
 	vals[i] = v;
 }
