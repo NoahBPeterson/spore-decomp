@@ -610,8 +610,10 @@ struct cBrushVertex {                 // 0x1c
         mPosition.x = o.mPosition.x;
         mPosition.y = o.mPosition.y;
         mPosition.z = o.mPosition.z;
-        mUV.x = o.mUV.x;
-        mUV.y = o.mUV.y;
+        rw::math::fpu::Vector2Template<float, 0>& uv = mUV;
+        const rw::math::fpu::Vector2Template<float, 0>& from = o.mUV;
+        uv.x = from.x;
+        uv.y = from.y;
         mIntensity = o.mIntensity;
         mSize = o.mSize;
     }
@@ -623,11 +625,6 @@ struct cRibbonBrushPoly {             // 0x1c4
     cBrushVertex mVertices[16];       // +0x004
 
     cRibbonBrushPoly() {}
-    cRibbonBrushPoly(const cRibbonBrushPoly& o) {
-        mNumVertices = o.mNumVertices;
-        VectorCopyCtorIterator(mVertices, o.mVertices, sizeof(cBrushVertex), 16,
-                               &S7::operator=);
-    }
 };
 }
 void  operator delete[](void* p);     // 0x00f47380
@@ -5220,9 +5217,10 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             const cSPVector3 scale(signs[axes[0]], signs[axes[1]], signs[axes[2]]);
             float tmp[3];
             for (int v = 0; v < numVerts; v++) {
-                tmp[axes[0]] = scale.x * verts[v].mPosition.x;
-                tmp[axes[1]] = scale.y * verts[v].mPosition.y;
-                tmp[axes[2]] = scale.z * verts[v].mPosition.z;
+                const float* from = &verts[v].mPosition.x;
+                tmp[axes[0]] = scale.x * *from++;
+                tmp[axes[1]] = scale.y * *from++;
+                tmp[axes[2]] = scale.z * *from++;
                 float inv = 1.0f / tmp[2];
                 const cSPVector3 at((tmp[0] * inv + 1.0f) * 0.5f, (tmp[1] * inv + 1.0f) * 0.5f, 0.0f);
                 bounds[face].Extend(at);
@@ -5231,32 +5229,8 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
                 dst.mUV = verts[v].mUV;
                 dst.mIntensity = verts[v].mIntensity;
             }
-            // faces[face].push_back(out), with the poly copied inline, vertex by vertex, as retail does here
-            // (cRibbonBrushPoly's copy constructor copies the vertices through VectorCopyCtorIterator, as
-            // DoInsertValue 0x00f4c180 does)
-            FacePolys& polysOnFace = faces[face];
-            if (polysOnFace.mpEnd < polysOnFace.mpCapacity) {
-                SP::cRibbonBrushPoly* p = polysOnFace.mpEnd++;
-                if (p != 0) {
-                    const SP::cRibbonBrushPoly& value = out;
-                    p->mNumVertices = value.mNumVertices;
-                    for (int i = 0; i < 16; i++) {
-                        SP::cBrushVertex& d = p->mVertices[i];
-                        rw::math::fpu::Vector3Template<float, 0>& position = d.mPosition;
-                        position.x = value.mVertices[i].mPosition.x;
-                        position.y = value.mVertices[i].mPosition.y;
-                        position.z = value.mVertices[i].mPosition.z;
-                        rw::math::fpu::Vector2Template<float, 0>& uv = d.mUV;
-                        const rw::math::fpu::Vector2Template<float, 0>& fromUV = value.mVertices[i].mUV;
-                        uv.x = fromUV.x;
-                        uv.y = fromUV.y;
-                        p->mVertices[i].mIntensity = value.mVertices[i].mIntensity;
-                        d.mSize = value.mVertices[i].mSize;
-                    }
-                }
-            } else {
-                polysOnFace.DoInsertValue(polysOnFace.mpEnd, out);
-            }
+            // retail expands cRibbonBrushPoly's implicit copy constructor here, the vertex array's copy loop included
+            faces[face].push_back(out);
         }
     }
 

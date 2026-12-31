@@ -1,1 +1,0 @@
-00f6e120  -  register: 576 lines of the listing differ; the vertex copy in the push_back counts from another field and the registers follow from it
