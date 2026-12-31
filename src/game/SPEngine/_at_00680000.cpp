@@ -79,7 +79,6 @@ extern "C" char g_allocTag[];                                            // 0x01
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 __forceinline void WriteUint32(void* s, void* p, int n, int flags)         // 0x093aa70
 { EA::IO::WriteUint32((EA::IO::IStream*)s, (const uint32_t*)p, n, flags); }
-extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
 extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
 __forceinline void MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
@@ -91,7 +90,6 @@ extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);        // 0x01
 extern "C" void EASTL_dealloc(void* p);                                  // 0x0f47380 EASTL_allocator_deallocate
 extern "C" char g_allocTag[];                                            // 0x013ebc58 "App"
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
-extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
 extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
 struct cString8 { void RangeInitialize(int n); };                   // 0x00475ab0
@@ -208,21 +206,7 @@ struct MapV {
     RNode** InsertPair(RNode** pOut, RNode* pos, int* key, bool bAllowEquiv); // 0x00681590 (below)
     void InsertUnique(PairOut* pOut, const int* key, AllocArg alloc);     // 0x006815f0 (below)
 };
-struct IRd12 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void vA();
-virtual void vB();
-    virtual void Read(void* p, int n);      // slot 12 (0x30)
-};
+struct IRd12 : EA::IO::IStream {};
 struct IWrt14 {
 virtual void v0();
 virtual void v1();
@@ -353,21 +337,7 @@ extern "C" void  __cdecl UninitCopy(void** out, void* first, void* last, void* d
 extern "C" void* __cdecl CreateNode1(const void* pair);                  // 0x06811d0 (value ObjC30)
 extern "C" void* __cdecl CreateNode2(const void* pair);                  // 0x06826c0 (value Obj1700)
 struct IWrt : EA::IO::IStream {};
-struct IRd {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void vA();
-virtual void vB();
-    virtual void Read(void* p, int n);              // slot 12 (0x30)
-};
+struct IRd : EA::IO::IStream {};
 extern "C" void  __cdecl SaveVec390(void* self, void* v, IWrt* w);       // 0x0680390
 extern "C" void  __cdecl SaveObj500(void* self, void* o, IWrt* w);       // 0x0680500
 extern "C" void  __cdecl SaveObj5c0(void* self, void* o, IWrt* w);       // 0x06805c0
@@ -631,7 +601,7 @@ struct Obj2A10_s0068_3f80 {
     uint32_t padC;                                  // +0x0c
     uint8_t b10, b11, b12, b13, b14;                // +0x10
     uint8_t pad15[3];                               // +0x15
-    uint32_t w[4];                                  // +0x18
+    int32_t  w[4];                                  // +0x18
     M5a0_s0068_3f80 mM;                                        // +0x28
     VV12_s0068_3f80 mVec;                                      // +0x3c
     Obj2A10_s0068_3f80() { padC = 0; b10 = b11 = b12 = b13 = b14 = 0;
@@ -1737,11 +1707,10 @@ struct Rec48Vector : Rec48VectorBase {
 // lifted 0x00681b50 (ObjB50 assignment) needs two virtual callees
 
 // operator[] (0x00683d10)'s view of a map<int, Obj1700>
-extern wchar_t gEmptyString16[];        // 0x01667bac  eastl::gEmptyString16
 struct Node2v { Node2v* r; Node2v* l; Node2v* p; uint32_t col; int key; unsigned char val[0x38]; };
 struct M2Str {
   char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
-  M2Str() : mpBegin(EmptyChars()), mpEnd(EmptyChars()), mpCapacity((char*)(gEmptyString16 + 1)) {}
+  M2Str() : mpBegin(EmptyChars()), mpEnd(EmptyChars()), mpCapacity(EmptyChars() + 1) {}
   ~M2Str() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
 };
 struct M2Vec {
@@ -2086,15 +2055,15 @@ void __stdcall ReadVecU32(VU32* v, IRd12* s)
     int count;
     s->Read(&count, 4);
     for (uint32_t i = 0; i < (uint32_t)count; ++i) {
-        int value;
-        ReadInt32(s, &value, 1, 0);
+        uint32_t word;
+        EA::IO::ReadInt32(s, reinterpret_cast<int32_t*>(&word), 1, 0);
         uint32_t* p = v->mpEnd;
         if (p < v->mpEndCap) {
             v->mpEnd = p + 1;
             if (p)
-                *p = (uint32_t)value;
+                *p = word;
         } else {
-            ((::SpUIntVector*)v)->DoInsertValue(v->mpEnd, (*(unsigned int const*)(&value)));
+            ((::SpUIntVector*)v)->DoInsertValue(v->mpEnd, word);
         }
     }
 }
@@ -2852,7 +2821,7 @@ void SerCtx::LoadMap1(Map1* map, IRd* r)
             val->mStr.mpEnd = val->mStr.mpBegin;
         }
         int len;
-        ReadInt32(r, &len, 1, 0);
+        EA::IO::ReadInt32(r, &len, 1, 0);
         if (len) {
             ((D_0047bf30*)&val->mStr)->FUN_0047bf30(len, 0);
             r->Read(val->mStr.mpBegin, len);
@@ -3261,7 +3230,7 @@ void Factory::ReadMapA(MapA* map, IRd* r)
             val->mStr.mpEnd = val->mStr.mpBegin;
         }
         int len;
-        ReadInt32(r, &len, 1, 0);
+        EA::IO::ReadInt32(r, &len, 1, 0);
         if (len) {
             ((D_0047bf30*)&val->mStr)->FUN_0047bf30(len, 0);
             r->Read(val->mStr.mpBegin, len);
@@ -3476,7 +3445,7 @@ void Factory::ReadMapB(MapB* map, IRd* r)
             val->mStr.mpEnd = val->mStr.mpBegin;
         }
         int len;
-        ReadInt32(r, &len, 1, 0);
+        EA::IO::ReadInt32(r, &len, 1, 0);
         if (len) {
             ((D_0047bf30*)&val->mStr)->FUN_0047bf30(len, 0);
             r->Read(val->mStr.mpBegin, len);
@@ -3486,11 +3455,11 @@ void Factory::ReadMapB(MapB* map, IRd* r)
         r->Read(&val->b12, 1);
         r->Read(&val->b13, 1);
         r->Read(&val->b14, 1);
-        uint32_t* w = val->w;
+        int32_t* w = val->w;
         r->Read(&w[0], 4);
-        ReadInt32(r, &w[3], 1, 0);
-        ReadInt32(r, &w[2], 1, 0);
-        ReadInt32(r, &w[1], 1, 0);
+        EA::IO::ReadInt32(r, &w[3], 1, 0);
+        EA::IO::ReadInt32(r, &w[2], 1, 0);
+        EA::IO::ReadInt32(r, &w[1], 1, 0);
         LoadEntries(&val->mM, r);
         ((ObjLoaderT*)this)->LoadObjects(&val->mVec, r);
     }
@@ -3557,7 +3526,7 @@ void Factory::ReadMapC(MapC* map, IRd* r)
             val->mVec.mpEnd = val->mVec.mpBegin;
         }
         int len;
-        ReadInt32(r, &len, 1, 0);
+        EA::IO::ReadInt32(r, &len, 1, 0);
         if (len) {
             ((D_0047bf30*)&val->mVec)->FUN_0047bf30(len, 0);
             r->Read(val->mVec.mpBegin, len);
