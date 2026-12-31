@@ -129,13 +129,13 @@ def main():
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "matching", "cmpdis.py"), *what, "%08x" % va])
             try:
                 import closeness
-                print("\ncloseness: %.0f%% of instructions in common with the original, order ignored (tools/contrib/"
+                print("\ncloseness: %.2f%% of instructions in common with the original, order ignored (tools/contrib/"
                       "closeness.py; a pull request that only gets closer needs a maintainer's `closer-verified`)"
                       % closeness.score(data, closeness.retail_bytes(va, fp["size"], IMAGE)))
             except Exception as e:      # advice only; it must never break check.py
                 print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
             if not raw and not stub:
-                _neartriage(obj, sym, va, fp["size"], src, flags)
+                _neartriage(obj, sym, va, fp["size"], src, flags, _keep(obj, va, fp["size"]))
             if not a.no_quick:
                 # is the source wrong, or does it only compile differently? (seconds; tools/equiv/quick.py)
                 print()
@@ -241,7 +241,35 @@ def _data_matches(fp, obj, sym, va):
     return False
 
 
-def _neartriage(obj, sym, va, size, src, flags):
+def _keep(obj, va, size):
+    """Leave the original's listing and our object where the c2scope tools can be pointed at them:
+    work/scratch/orig/<va>.s (`VA mnemonic operands`, what --asm-vs takes) and <va>.obj. Returns the listing's path, or
+    None. work/ is ignored by git; the listing is game code and stays there."""
+    try:
+        import shutil
+        import capstone
+        import closeness
+        code = closeness.retail_bytes(va, size, IMAGE)
+        if code is None:
+            return None
+        d = os.path.join(ROOT, "work", "scratch", "orig")
+        os.makedirs(d, exist_ok=True)
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        md.skipdata = True
+        lst = os.path.join(d, "%08x.s" % va)
+        with open(lst, "w") as f:
+            for i in md.disasm(bytes(code), va):
+                f.write("%08x %s %s\n" % (i.address, i.mnemonic, i.op_str))
+        shutil.copy(obj, os.path.join(d, "%08x.obj" % va))
+        print("\noriginal's listing: %s   our object: %s" % (os.path.relpath(lst, ROOT),
+                                                             os.path.relpath(lst[:-2] + ".obj", ROOT)))
+        return lst
+    except Exception as e:      # advice only; it must never break check.py
+        print("listing: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
+        return None
+
+
+def _neartriage(obj, sym, va, size, src, flags, listing=None):
     """Run c2scope's neartriage on a near miss: it names the kind of difference and the c2scope command to run next.
     c2scope is a separate checkout, work/c2scope or $C2SCOPE; without one, say how to get it. Advice only."""
     c2scope = os.environ.get("C2SCOPE") or os.path.join(ROOT, "work", "c2scope")
@@ -259,6 +287,8 @@ def _neartriage(obj, sym, va, size, src, flags):
     try:
         r = subprocess.run(cmd, cwd=c2scope, capture_output=True, text=True, timeout=60)
         out = r.stdout.strip() if r.returncode == 0 else "failed: " + (r.stderr.strip().splitlines() or ["no output"])[-1]
+        if listing:             # its next: command names the original's listing as orig.s
+            out = out.replace("--asm-vs orig.s", "--asm-vs " + listing)
         print("neartriage (run its `next:` command in %s):\n%s" % (os.path.relpath(c2scope, ROOT), out))
         # it changes most days: the last fetch, or the clone itself when it was never fetched
         git_dir = os.path.join(c2scope, ".git")

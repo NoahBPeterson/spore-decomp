@@ -106,7 +106,7 @@ can run the same check locally (below) before you open the pull request.
    that differs, `check.py` also runs c2scope's **`neartriage.py`** (setup, step 5). Start from its answer: it names the
    kind of difference (a wrong value, a missing call, a register, the instruction order, ...) and prints the c2scope
    command to run next, so you do not have to guess which tool fits. Run that command inside `work/c2scope`;
-   where it names `orig.s`, that is the original's listing (format: its `docs/c2/neartriage.md`; keep it in `work/`). `structure` or `calls` means the source is not the
+   `check.py` leaves the original's listing and your object in `work/scratch/orig/<address>.s` and `.obj` for it. `structure` or `calls` means the source is not the
    original's yet: fix that before any codegen lever. Before inventing source shapes, look
    up the difference in `docs/codegen.md`: most residual diffs are a known lever (`__restrict`, a single-expression
    virtual call, `_ReadWriteBarrier()`, declaration order, ...).
