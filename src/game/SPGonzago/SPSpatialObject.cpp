@@ -238,16 +238,16 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 struct cSPBoundingBox_s00c8_9d60 { Vector3 mMin; Vector3 mMax; };
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
-Matrix33 g_16952d0;   // 0x016952d0 identity matrix
-extern const Vector3 g_16952f4;   // 0x016952f4 zero
+Matrix33 gEffectIdentityRotation;   // 0x016952d0 identity matrix
+extern const Vector3 kEffectTranslationZero;   // 0x016952f4 zero
 inline EA::Swarm::cTransform::cTransform()
     : mFlags(0), mModificationCount(0)
 {
-    mTranslation.x = g_16952f4.x;
-    mTranslation.y = g_16952f4.y;
-    mTranslation.z = g_16952f4.z;
+    mTranslation.x = kEffectTranslationZero.x;
+    mTranslation.y = kEffectTranslationZero.y;
+    mTranslation.z = kEffectTranslationZero.z;
     mScale = DAT_01485720;
-    mRotation.Assign(g_16952d0);
+    mRotation.Assign(gEffectIdentityRotation);
 }
 inline void EA::Swarm::cTransform::SetScale(float scale)
 {
@@ -269,17 +269,15 @@ inline void EA::Swarm::cTransform::SetRotation(const Matrix33& rotation)
 struct EffectElem {
     int   id;              // +0x00
     char  pad04[0x08 - 0x04];
-    char  b08;             // +0x08  participates in the world-transform pass
+    char  mMoveWithParent;    // +0x08
     char  pad09[0x10 - 0x09];
-    char  b10;             // +0x10  scale this->mf60 into the blend factor
+    char  mUsesScale;         // +0x10
     char  pad11[0x14 - 0x11];
-    float f14;             // +0x14  blend factor
-    float f18;             // +0x18  direction scale
-    float f1c;             // +0x1c  local position x
-    float f20;             // +0x20  local position y
-    float f24;             // +0x24  local position z
+    float mScale;             // +0x14
+    float mHeight;            // +0x18
+    Vector3 mLocalPosition;   // +0x1c
     char  pad28[0x38 - 0x28];
-    EA::Swarm::cIVisualEffect* p38;  // +0x38  effect interface
+    EA::Swarm::cIVisualEffect* mpEffect;  // +0x38  effect interface
 };
 static inline void* vfn(void* obj, unsigned off);
 struct Spatial {
@@ -288,7 +286,7 @@ struct Spatial {
     u32    mFlags50;                 // +0x50  attachment state bits
     char   pad54[0x5c - 0x54];
     float  mf5c;                     // +0x5c  cached scaled distance
-    float  mf60;                     // +0x60  blend scale
+    float  mEffectScale;                     // +0x60  blend scale
     float  mf64;                     // +0x64  model scale
     char   pad68[0x90 - 0x68];
     void*  mNameData_90;             // +0x90  model-name string
@@ -912,20 +910,20 @@ void Spatial::MoveEffects(const EA::Swarm::cTransform& parent)
     EA::Swarm::cTransform transform;
     transform.SetRotation(parent.mRotation);
     for (EffectElem *p = vecBegin, *end = vecEnd; p != end; ++p) {
-        if (p->p38 && p->b08) {
-            const cSPVector3 offset = Plus((const Vector3&)p->f1c, Scaled((const cSPVector3&)g_vec16952a0, p->f18 * objectHeight));
+        if (p->mpEffect && p->mMoveWithParent) {
+            const cSPVector3 offset = Plus(p->mLocalPosition, Scaled((const cSPVector3&)g_vec16952a0, p->mHeight * objectHeight));
             transform.SetTranslation(Plus(RotatedByParent(parent.mRotation, offset), parent.mTranslation));
-            float scale = p->f14;
-            if (p->b10)
-                scale = mf60 * scale;
+            float scale = p->mScale;
+            if (p->mUsesScale)
+                scale = mEffectScale * scale;
             if (scale != 1.0f) {
                 transform.mScale = scale;
                 ++transform.mModificationCount;
             } else {
-                p->p38->GetSourceTransform(&current);
+                p->mpEffect->GetSourceTransform(&current);
                 transform.SetScale(current.mScale);
             }
-            p->p38->SetSourceTransform(transform);
+            p->mpEffect->SetSourceTransform(transform);
         }
     }
 }
@@ -935,13 +933,13 @@ void Spatial::SetEffectScale(int id, float scale)
 {
     for (EffectElem* p = vecBegin; p != vecEnd; ++p) {
         if (p->id == id) {
-            p->f14 = scale;
-            if (p->p38) {
-                float blend = (p->b10 ? mf60 : DAT_01485720) * p->f14;
+            p->mScale = scale;
+            if (p->mpEffect) {
+                float blend = (p->mUsesScale ? mEffectScale : DAT_01485720) * p->mScale;
                 EA::Swarm::cTransform xf;
-                p->p38->GetSourceTransform(&xf);
+                p->mpEffect->GetSourceTransform(&xf);
                 xf.SetScale(blend);
-                p->p38->SetSourceTransform(xf);
+                p->mpEffect->SetSourceTransform(xf);
             }
             return;
         }
@@ -953,13 +951,13 @@ void Spatial::SetEffectUsesScale(int id, bool usesScale)
 {
     for (EffectElem* p = vecBegin; p != vecEnd; ++p) {
         if (p->id == id) {
-            p->b10 = usesScale;
-            if (p->p38) {
-                float blend = (usesScale ? mf60 : DAT_01485720) * p->f14;
+            p->mUsesScale = usesScale;
+            if (p->mpEffect) {
+                float blend = (usesScale ? mEffectScale : DAT_01485720) * p->mScale;
                 EA::Swarm::cTransform xf;
-                p->p38->GetSourceTransform(&xf);
+                p->mpEffect->GetSourceTransform(&xf);
                 xf.SetScale(blend);
-                p->p38->SetSourceTransform(xf);
+                p->mpEffect->SetSourceTransform(xf);
             }
             return;
         }
@@ -1003,15 +1001,15 @@ void Spatial::SetEffectHeight(int id, float height)
 {
     for (EffectElem* p = vecBegin; p != vecEnd; ++p) {
         if (p->id == id) {
-            p->f18 = height;
-            if (p->p38) {
-                const float distance = ((SpatialExtentsView*)this)->GetHeight() * p->f18;
-                cSPVector3 offset = Plus((const Vector3&)p->f1c, ScaledCopy((const Vector3&)g_vec16952a0, distance));
+            p->mHeight = height;
+            if (p->mpEffect) {
+                const float distance = ((SpatialExtentsView*)this)->GetHeight() * p->mHeight;
+                cSPVector3 offset = Plus(p->mLocalPosition, ScaledCopy((const Vector3&)g_vec16952a0, distance));
                 EA::Swarm::cTransform xf;
-                p->p38->GetSourceTransform(&xf);
+                p->mpEffect->GetSourceTransform(&xf);
                 offset = RotatedOffset(xf.mRotation, offset);
                 xf.SetTranslation(SumByMember(((SP::cSpatialObject*)this)->GetPosition(), offset));
-                p->p38->SetSourceTransform(xf);
+                p->mpEffect->SetSourceTransform(xf);
             }
             return;
         }
@@ -1215,4 +1213,4 @@ float DAT_01695248 = 0.0f;  // 0x01695248
 float DAT_0169524c = 0.0f;  // 0x0169524c
 float DAT_01695250 = 0.0f;  // 0x01695250
 Matrix3 g_mat16952ac;  // 0x016952ac
-const Vector3 g_16952f4;  // 0x016952f4
+const Vector3 kEffectTranslationZero;  // 0x016952f4

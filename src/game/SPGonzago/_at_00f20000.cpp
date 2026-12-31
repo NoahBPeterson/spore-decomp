@@ -7736,10 +7736,11 @@ void Vec34_s2c470::resize(unsigned int n, const E34_s2c470& value)
     }
 }
 
+struct UI2 { void* F_e170(int*); UI2(const UI2&); };
 struct Big238_s2c470 { int tag; char rest[0x234]; };
 
 // @ 0x00f2d5e0
-__declspec(noinline) Big238_s2c470* FUN_00f2d5e0(Big238_s2c470* p, Big238_s2c470* e, Big238_s2c470* out)
+Big238_s2c470* FUN_00f2d5e0(Big238_s2c470* p, Big238_s2c470* e, Big238_s2c470* out)
 {
     if (p != e) {
         do {
@@ -7749,7 +7750,7 @@ __declspec(noinline) Big238_s2c470* FUN_00f2d5e0(Big238_s2c470* p, Big238_s2c470
                 bool bNeg = ((u >> 31) & 1) != 0;
                 if (bNeg) {
                 } else if ((char*)out + 4 != 0) {
-                    ((SubOp_s2c470*)((char*)out + 4))->copyFrom((char*)p + 4);
+                    ((UI2*)out->rest)->UI2::UI2(*(const UI2*)p->rest);
                 }
             }
             p = (Big238_s2c470*)((char*)p + 0x238);

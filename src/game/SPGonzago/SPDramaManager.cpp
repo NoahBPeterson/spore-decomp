@@ -61,7 +61,6 @@ extern "C" char const kEastlAllocFile[];
 extern "C" char vtbl_cEditorResource[];
 extern "C" float g_13ec4d0;
 extern const unsigned int kDefaultUInt32Value;
-extern float const g_f1470f1c;
 struct ParticleSelectEntry;
 struct Stream;
 void WritePairsT(Stream *, unsigned char *);
@@ -199,7 +198,7 @@ using rw::math::vpu::Quaternion;
 extern "C" void  *FUN_00b1fdb0(void *o);            // 0x00b1fdb0 cGameNounManager::GetAvatar
 extern "C" void  *FUN_00bfc5f0(void *o);            // 0x00bfc5f0 cGameData::SetGameDataOwner2
 extern "C" void  *FUN_00c0bbd0(void *o);            // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
-extern const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
+extern "C" float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
 extern float gVec0169e440[3];        // 0x0169e440
 
 // ---- items of slice s00d4a930 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -215,7 +214,6 @@ extern "C" void  *FUN_00b1fdb0(void *o);            // 0x00b1fdb0 cGameNounManag
 extern "C" void  *FUN_00bfc5f0(void *o);            // 0x00bfc5f0 cGameData::SetGameDataOwner2
 extern "C" void  *FUN_00c0bbd0(void *o);            // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
 extern "C" u8     GetPropertyAsVector2(void *plist, u32 hash, void *out) throw(...); // 0x006a10c0 GetPropertyAsVector2
-extern const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
 extern float gVec0169e440[3];        // 0x0169e440
 namespace Simulator { extern unsigned char gGameModeByte; }
 extern u32   kVtblA;                 // 0x0147b108
@@ -5275,7 +5273,7 @@ void Method1b60()
 
     DramaManager* dm = GetDramaInstance();
     if (dm->mp14 != 0) {
-        float f = kCheckForMate * g_f1470f1c;
+        float f = kCheckForMate * 2.0f;
         ((Mate*)dm->mp14)->Activate(f);
         dm = g_sDramaInstance;
     }
@@ -6298,7 +6296,6 @@ void cSPDramaManager::OnTick(uint64_t milliseconds)
 
 
 // Globals this file owns
-const float kCheckForMate = 5.0f;   // 0x01582f88
 SP::cDataSerializerGeneric gDramaEventWriteDataSerializer;   // 0x015836c8
 float gVec0169e440[3];   // 0x0169e440
 extern "C" unsigned char g_01583b00_s00d4b0f0[60] = {0};   // 0x01583b00

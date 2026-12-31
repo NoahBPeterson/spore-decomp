@@ -123,6 +123,7 @@ public:
 struct cAgentOrder {                     // SPGonzago/_at_00bc0000.cpp
     cAgentOrder();                       // 0x00bca470
     ~cAgentOrder();                      // 0x00bca120
+    int operator_eq(cAgentOrder const&); // 0x00bca180
 };
 #endif
 #ifdef STANDIN_PLANET_ORIENT

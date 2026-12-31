@@ -2,3 +2,4 @@
 01471064 g_fHalf
 013eb938 vtbl_cEditorResource
 013ef094 kRefCountBaseVtbl
+015e5114 kTransformIdentity

@@ -2500,12 +2500,13 @@ extern "C" bool GetPropertyAsVector2(cPropertyList_s00d3_d870* pl, uint32_t id, 
 extern "C" bool GetPropertyAsVector3(cPropertyList_s00d3_d870* pl, uint32_t id, RwVector3& value) throw(...);  // 0x006a1110
 __forceinline bool GetPropertyAsFloatArray(cPropertyList_s00d3_d870* pl, uint32_t id, int& count, float*& values) { return ::SP::GetPropertyAsFloatArray((const SP::cPropertyList*)pl, id, &count, &values); }
 template <typename T> inline const T& min_(const T& a, const T& b) { return (b < a) ? b : a; }
-struct FloatVector {                  // eastl::vector<float>
+// Float specialization of the four-byte resize helper in SPBake/_at_004a0000.cpp.
+struct AutoRefVector {
     float* mpBegin;
     float* mpEnd;
     float* mpCapacity;
-    void resize(uint32_t n);          // 0x004afc80
-    float& operator[](int i) { return mpBegin[i]; }
+    char* mpAllocName;
+    void Resize4F(unsigned int count);
 };
 class cTerrainEditor_s00d3_d870 { public: __forceinline void* GetCurrentTerrainSphere() { return (void*)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); } };   // 0x00f67d90
 __forceinline cTerrainEditor_s00d3_d870* NounManager_s00d3_d870() { return (cTerrainEditor_s00d3_d870*)::SP::NounManager(); }  // 0x00b3d300 (SP::NounManager)
@@ -2525,7 +2526,7 @@ namespace cCreatureModeTuning {
 void ReloadModifierTuning();                                           // 0x00d8b320
 extern "C" Vector2 g_01583330;  // 0x01583330
 extern "C" RwVector3 g_01583338;  // 0x01583338
-FloatVector g_0169e35c;                               // 0x0169e35c
+AutoRefVector g_0169e35c;                               // 0x0169e35c
 // ---- items of slice s00d3d870 end
 
 // ---- items of slice s00d3f9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -8122,9 +8123,9 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         int count = 0;
         float* values = 0;
         if (GetPropertyAsFloatArray(pl, 0xe39b27bfu, count, values)) {
-            g_0169e35c.resize(count);
+            g_0169e35c.Resize4F(count);
             for (int i = 0; i < count; i++)
-                g_0169e35c[i] = values[i];
+                g_0169e35c.mpBegin[i] = values[i];
         }
 
         GetFloat(pl, 0xb67c4f9au, kCheckForMate);

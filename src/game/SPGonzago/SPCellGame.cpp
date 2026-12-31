@@ -123,7 +123,6 @@ extern char* gCellUI;      // 0x016b3c0c  SP::cCellUI*
 #define g_16b3c30_s00e7_2430 (*(int*)&gCellWorldCenter.z)
 #define gT_016b3c28 ((float*)&gCellWorldCenter)
 #define gR_016b3c60 ((float*)&gCellWorldOrient)
-#define sVisibleBackgroundBBox (*(cBoundingBox*)&gCellGameExtents)
 #define gCellTileOrient (*(Matrix3_s00e6_db70*)gCellIdentityRotation)
 #define gMatrix_016b3dac (*(float*)gCellIdentityRotation)
 #define gMatrix_16b3dac gCellIdentityRotation[0]
@@ -2414,7 +2413,6 @@ struct cSPFluidParticles_s00e7_3f60 {
     char field_1c210[4];                      // +0x1c210
 };
 struct cCellUI_s00e7_3f60 { uint32 pad[0x48 / 4]; Vector3f mCursorPosition; };   // +0x48
-struct cBoundingBox { Vector3f lower; Vector3f upper; };
 void FUN_00e64e10();                                                   // 0x00e64e10
 void LoadEffectMap();                                                  // 0x00e63560
 namespace SP { void sUpdateBackgroundMap(); }                                                   // 0x00e55080
@@ -14339,7 +14337,9 @@ void sUpdateGfx()
         zoomed = gspCellGame_s00e7_3f60->field_4120 ? 1.0f : 0.0f;
     } else {
         fluidSpeed = SP::FluidParticlesSampleVelMagnitude(gspCellGame_s00e7_3f60->mpFluidParticles,
-            (sVisibleBackgroundBBox.upper + sVisibleBackgroundBBox.lower) * 0.5f);
+            Vector3f(gCellGameExtents.min.x + gCellGameExtents.max.x,
+                     gCellGameExtents.min.y + gCellGameExtents.max.y,
+                     gCellGameExtents.min.z + gCellGameExtents.max.z) * 0.5f);
         health = 0.0f;
         zoomed = 0.0f;
         if (gspCellGame_s00e7_3f60->field_5158 == 4)

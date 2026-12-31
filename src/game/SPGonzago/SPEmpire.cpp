@@ -17,7 +17,7 @@
 #include "SP/SPIdentityColors.h"
 #include "SP/cSpeciesProfile.h"
 #include "eastl/bitset.h"
-#include "eastl/string.h"
+#include "eastl/wide_string.h"
 #include "eastl/vector.h"
 #include "SP/cStarRecord.h"
 #include "EA/Messaging/Server.h"
@@ -2426,7 +2426,6 @@ void SP::cEmpire_s00c3_2980::Destroy_33410()
     mpVtbl2 = ((char*)kRefCountBaseVtbl);
     mpVtbl = vtbl_cEditorResource;
 }
-extern wchar_t gEmptyString16[];
 
 // @ 0x00c33580
 void SP::cEmpire_s00c3_2980::RefreshName_33580()
@@ -2440,24 +2439,23 @@ void SP::cEmpire_s00c3_2980::RefreshName_33580()
     if ((int)mHomeStar == -1) return;
     MC* b2 = (MC*)((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
     if (!b2) return;
-    MC* spec = (MC*)((SP::cStarRecord*)b2)->GetCitizenSpecies();
+    const SP::cSpeciesProfile* spec = ((SP::cStarRecord*)b2)->GetCitizenSpecies();
     if (!spec) return;
     cSPColorRGB_s00c3_2980 col = GetColor();
     (void)col;
-    wchar_t* nameBuf[4];
-    nameBuf[0] = (wchar_t*)gEmptyString16;
-    nameBuf[1] = (wchar_t*)gEmptyString16;
-    nameBuf[2] = (wchar_t*)(gEmptyString16 + 2);
-    ((SP::cSpeciesProfile*)spec)->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)nameBuf);
-    ((cColorSet*)&mIdentity)->LoadNames((wstr*)nameBuf);
+    eastl::string16 nameBuf;
+    nameBuf.mpBegin = gEmptyString16;
+    nameBuf.mpEnd = gEmptyString16;
+    nameBuf.mpCapacity = gEmptyString16 + 1;
+    spec->GetUiName(nameBuf);
+    ((cColorSet*)&mIdentity)->LoadNames((wstr*)&nameBuf);
     int key = 2;
     void* out;
     RBNode** pp = (RBNode**)((Fn_p_ppp)FUN_00e5c780)(&mIdentity.mIDNameMap, &out, &key);
     RBNode* node = *pp;
     ((Fn_v_pw)FUN_005c3d90)(mEmpireName, (const wchar_t*)node->mpValue);
-    wchar_t* nb = nameBuf[0];
-    wchar_t* ne = nameBuf[2];
-    if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) operator delete[](nb);
+    if (nameBuf.mpCapacity - nameBuf.mpBegin > 1 && nameBuf.mpBegin)
+        operator delete[](nameBuf.mpBegin);
 }
 
 static int wcslen_s00c3_2980(const wchar_t* s)
@@ -2472,22 +2470,16 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
 {
     void* pe = SP::GetPlayerEmpire();
     if (pe == (void*)this && speciesp) {
-        wchar_t* nameBuf[4];
-        void* g = gEmptyString16;
-        nameBuf[0] = (wchar_t*)g;
-        nameBuf[1] = (wchar_t*)g;
-        nameBuf[2] = (wchar_t*)(gEmptyString16 + 2);
-        ((SP::cSpeciesProfile*)speciesp)->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)nameBuf);
-        ((::cStarManager*)SP::StarManager())->FindStarItem((int)(nameBuf));
-        wchar_t* nb = nameBuf[0];
-        wchar_t* ne = nameBuf[2];
-        if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) operator delete[](nb);
+        eastl::wide_string nameBuf;
+        ((SP::cSpeciesProfile*)speciesp)->GetUiName(nameBuf);
+        ((::cStarManager*)SP::StarManager())->FindStarItem((int)&nameBuf);
     }
     Key speciesKey = {0, 0, 0};
     if (speciesp) {
-        speciesKey.instanceID = *(u32*)((char*)speciesp + 0x504);
-        speciesKey.typeID     = *(u32*)((char*)speciesp + 0x508);
-        speciesKey.groupID    = *(u32*)((char*)speciesp + 0x50c);
+        const EA::ResourceMan::Key& key = static_cast<SP::cSpeciesProfile*>(speciesp)->animatedCreatureKey;
+        speciesKey.instanceID = key.mInstance;
+        speciesKey.typeID = key.mType;
+        speciesKey.groupID = key.mGroup;
     }
     int n = (int)mStars.Size();
     for (int i = 0; i < n; ++i) {
@@ -2497,20 +2489,13 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
     if (speciesp) {
         cSPColorRGB_s00c3_2980 col = GetColor();
         (void)col;
-        wchar_t* nameBuf[4];
-        void* g = gEmptyString16;
-        nameBuf[0] = (wchar_t*)g;
-        nameBuf[1] = (wchar_t*)g;
-        nameBuf[2] = (wchar_t*)(gEmptyString16 + 2);
-        ((SP::cSpeciesProfile*)speciesp)->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)nameBuf);
-        ((cColorSet*)&mIdentity)->LoadNames((wstr*)nameBuf);
+        eastl::wide_string nameBuf;
+        ((SP::cSpeciesProfile*)speciesp)->GetUiName(nameBuf);
+        ((cColorSet*)&mIdentity)->LoadNames((wstr*)&nameBuf);
         RBNode* found = mIdentity.mIDNameMap.find(2);
         const wchar_t* s = (const wchar_t*)found->mpValue;
         const wchar_t* e = s + wcslen_s00c3_2980(s);
         ((eastl::basic_string<wchar_t, eastl::allocator>*)mEmpireName)->assign(s, e);
-        wchar_t* nb = nameBuf[0];
-        wchar_t* ne = nameBuf[2];
-        if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) operator delete[](nb);
     }
 }
 

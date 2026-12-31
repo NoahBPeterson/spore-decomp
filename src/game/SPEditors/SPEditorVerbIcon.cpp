@@ -1295,11 +1295,6 @@ class IResource {
      virtual void r08();                    // +0x08
      virtual void* Cast(uint32_t type);     // +0x0c
 };
-namespace EA {
-namespace ResourceMan {
-EA::ResourceMan::Manager* GetManager();            // 0x0067dcd0
-}
-}
 struct AbilityRecord {
     char pad00[0x18];
     float m18;             // +0x18
@@ -1678,7 +1673,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
     }
 
     AutoRefCount_s005e_0930<IResource> resource;
-    EA::ResourceMan::Manager* manager = EA::ResourceMan::GetManager();
+    EA::ResourceMan::Manager* manager = SP::ResourceManager();
     IResource* owner = 0;
     if (self->mVehicleKey.instanceID &&
         manager->GetResource(*(const EA::ResourceMan::Key*)&self->mVehicleKey, (EA::ResourceMan::Resource **)resource.AsOutParam(), 0, 0, 0, 0)) {
