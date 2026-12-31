@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-010c7b40  1319  hkMultiRayShape::getAabb: complete reconstruction (transform every ray endpoint, seed min/max with HK_REAL_MAX, hkArray reserve of the endpoint buffer and hkThreadMemory chunk dealloc). Behaviourally equivalent (difftest PASS, 281 valid inputs, 94.9% coverage). Not byte-exact because the original fully unrolls both the endpoint loop and the min/max scan with a different register allocation and inline reserve path (size 715 vs 1381). flags /vc71 /O2 /MD /Gy /TP
