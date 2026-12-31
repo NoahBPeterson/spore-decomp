@@ -41,7 +41,7 @@ extern "C" char g_14803ac[];
 #include "EA/Messaging/Server.h"
 #include "SP/EditorPropertyListTypes.h"
 #include "Spui/SPUIHelpers.h"
-#define STANDIN_PALETTE_005C6340
+#define STANDIN_SIMSCREEN_00f17b00
 #define STANDIN_FEEDLISTCATEGORY_00664610
 #include "SPGonzago/StandInCallees.h"
 extern wchar_t gEmptyString16[];
@@ -55,9 +55,6 @@ namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_b
 namespace SP { void * TribeModeStrategy(); }
 using SP::cGameTimeManager;
 struct Node00e19160;
-struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
-    int GetCategoryUI(int);  // 0x005c5de0
-};
 struct Tree00e19160 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void Erase(Node00e19160*);  // 0x00e19160
 };
@@ -139,9 +136,6 @@ struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
     void SetSlotAndMission(unsigned int);
     void * FindMission(unsigned int);
     void ShutdownB();
-};
-struct cPaletteFilter {  // defined in SPEditors/_at_005c0000.cpp
-    cPaletteFilter();  // 0x005c64e0
 };
 struct cUIMissionButton {  // defined in SPGonzago/SPUIMissions.cpp
     void SetTracked();  // 0x00e1bbc0
@@ -677,7 +671,7 @@ struct SearchDlg {
     void Show(uint32_t mode, uint32_t id, uint32_t arg3, uint32_t arg4); // 0x00e1eab0
     void hideFeed();                                      // 0x00e1e1f0
     void setThing(void* p);                               // 0x00e1e210
-    void setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0x00e1e500
+    void setupPalette(EA::ResourceMan::Key key, uint32_t categoryID, uint32_t itemType); // 0x00e1e500
 };
 // ---- items of slice s00e1df10 end
 
@@ -700,10 +694,6 @@ struct PanelBaseCalls {
     virtual void v0c();
     virtual void v10();
     virtual void Shutdown();                              // +0x14
-};
-struct PaletteKey {
-    u32 mInstance, mType, mGroup;
-    PaletteKey() : mInstance(0), mType(0), mGroup(0) {}
 };
 struct FeedItem {
     unsigned char pad000[0xa0];
@@ -2200,18 +2190,14 @@ struct il2c_vc6_s00e1e500 {
 struct il2c_vc7_s00e1e500 {
     virtual void s0(); virtual void s1(); virtual void s2();
 };
-struct il2c_vc8_s00e1e500 {
-    virtual void s0(); virtual void s1(); virtual void s2();
-};
 extern "C" unsigned char g_013f6b3c[];
 extern "C" unsigned char g_01654c02[];
 struct C_00c8e9f0_s00e1e500 { int FUN_00c8e9f0(); };
 // @ 0x00e1e500
-void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+void SearchDlg::setupPalette(EA::ResourceMan::Key key, uint32_t categoryID, uint32_t itemType)
 {
     int t1011, t1032, t1052;
-    int t1002 = (int)this;
-    if ((int)key == 0) {
+    if (!key.mInstance) {
         return;
     }
     int t1004 = (int)operator new[](64, (char const *)g_013f6b3c, 0, 0, (char const *)0, 0);
@@ -2230,10 +2216,8 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
             ((il2c_vc1_s00e1e500*)t1013)->s2();
         }
     }
-    int t1026 = (int)c;
-    int t1027 = *(int*)&mpPalette;
-    int t1028 = (int)&key;
-    if (((SP::cSPPalette_s005c_6340*)t1027)->Init_005c6810(*(const EA::ResourceMan::Key*)t1028, t1026, 0, 0, 0, 0, (SP::eModelType_s005c_6340)0)) {
+    SP::cSPPalette_s005c_6340* palette = reinterpret_cast<SP::cSPPalette_s005c_6340*>(mpPalette);
+    if (palette->Init(key, categoryID, 0, 0, 0, 0, SP::kModelType_s005c_6340)) {
         t1032 = *(int*)&mpPalette;
         int t1034 = (int)((cSPPalette_s005c_5de0*)t1032)->GetCategoryUI(0);
         if (t1034 != 0) {
@@ -2286,20 +2270,19 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
             *(int*)t1099 = 0;
             ((il2c_vc6_s00e1e500*)t1098)->s1();
         }
-        *(int*)((char*)(*(int*)&mpModel) + 44) = (int)c;
+        *(int*)((char*)(*(int*)&mpModel) + 44) = categoryID;
         *(int*)((char*)(*(int*)&mpModel) + 28) = 0;
-        *(int*)((char*)(*(int*)&mpModel) + 32) = (int)d;
+        *(int*)((char*)(*(int*)&mpModel) + 32) = itemType;
         if (t1034 != 0) {
             ((il2c_vc7_s00e1e500*)t1034)->s2();
         }
         return;
     }
-    t1032 = *(int*)&mpPalette;
-    if (t1032 == 0) {
+    RefObj* old = reinterpret_cast<RefObj*>(mpPalette);
+    if (!old)
         return;
-    }
     mpPalette = 0;
-    ((il2c_vc8_s00e1e500*)t1032)->s2();
+    old->Release();
 }
 
 // @ 0x00e1e6d0
@@ -2543,7 +2526,7 @@ void SearchDlg::Show(u32 mode, u32 id, u32 arg3, u32 arg4)
         break;
     }
 
-    PaletteKey palette;
+    EA::ResourceMan::Key palette;
     if (mId14 == 0x6722bd6) {
         if (SP::NounManager()->GetPlayerTribe()) {
             palette.mType = 0xb1b104;
@@ -2560,9 +2543,7 @@ void SearchDlg::Show(u32 mode, u32 id, u32 arg3, u32 arg4)
         SP::PropertyManager()->GetPropertyList(paletteList, g_015a5200, model.AsPPTypeParam());
         GetPropertyAsKey_006a1250(model, 0xf5cbe065, &palette);
     }
-    // The definition above spells out each of the key's three words.
-    typedef void (SearchDlg::*SetupPalette)(PaletteKey, u32, u32);
-    (this->*(SetupPalette)&SearchDlg::setupPalette)(palette, categoryID, itemType);
+    setupPalette(palette, categoryID, itemType);
 
     if (!Rollover())
         Rollover() = CreateRollover();
@@ -2588,8 +2569,8 @@ void SearchDlg::Show(u32 mode, u32 id, u32 arg3, u32 arg4)
     }
 
     // 0x00e0a4c0 is defined as a free function that takes its object in ecx.
-    typedef bool (__thiscall* SetGridWindow)(void* grid, EA::UTFWin::IWindow* window, const PaletteKey* key);
-    const PaletteKey noKey;
+    typedef bool (__thiscall* SetGridWindow)(void* grid, EA::UTFWin::IWindow* window, const EA::ResourceMan::Key* key);
+    const EA::ResourceMan::Key noKey;
     ((SetGridWindow)(bool (__fastcall*)(cPaletteGrid*, void*, IWin*, const EA::ResourceMan::Key*))&FUN_00e0a4c0)(
         mSub4C, PanelLayout()->FindWindowByID(0x5e9545c, true), &noKey);
 }

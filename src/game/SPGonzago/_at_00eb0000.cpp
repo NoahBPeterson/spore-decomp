@@ -1765,7 +1765,7 @@ struct D_004d44e0 { void __thiscall F(); };
 struct FnF12680 { void F(void* a) { ((Fns*)this)->f12680((int)a); } };
 struct Ctor8c { __forceinline void* Ctor() { return FUN_00f13890(this); } };
 struct Ctor5c { void* __thiscall Ctor(); };
-struct KeyForwarder  { char  __thiscall F(void* w); };
+struct KeyForwarder { bool SetGridWindow(EA::UTFWin::IWindow* window); };
 struct Fn150d0 { void __thiscall Load(uint32_t a); };
 struct Fn17b  { void  __thiscall F(void* w, void* a); };
 struct Fn5c1ce0 { void* __thiscall F(int idx); };
@@ -2986,9 +2986,9 @@ __declspec(noinline) void __thiscall Obj::MakeLargeView(void* a)
 		if (old) ((LargeViewReference*)old)->Release();
 	}
 	void* view = fF0;
-	char cVar2 = ((KeyForwarder*)view)->F(((cSPUILayout*)f18)->FindWindowByID(0x7cd2938, 1));
+	const bool bound = static_cast<KeyForwarder*>(view)->SetGridWindow(((cSPUILayout*)f18)->FindWindowByID(0x7cd2938, true));
 	void* t = fF0;
-	if (cVar2 == 0)
+	if (!bound)
 	{
 		if (t)
 		{

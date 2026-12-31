@@ -35,3 +35,4 @@
 0169e3e4 g_minimap
 01686af0 s00d42ea0::g_bEditorLaunchedFromPlanet
 0169e294 SP::g_CreatureModeStrategy
+01582e14 gCombatHealthThreshold

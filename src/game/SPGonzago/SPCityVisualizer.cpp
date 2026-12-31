@@ -1557,7 +1557,7 @@ extern const float kOne;              // 0x01485720
 static const float kTwo = 2.0f;              // 0x01470f1c (a pooled literal in retail)
 extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
-extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
+extern wchar_t gEmptyString16[];      // 0x01667bac  eastl empty string
 struct Sphere { float x, y, z, r2a, r2b; };   // 0x14 bytes
 #define VSLOT(n) virtual void s##n();
 struct Ref {   // refcounted noun handle
@@ -4168,7 +4168,7 @@ struct Text_00acf230 {                            // +0x104: 16-bit string
     const wchar_t* mpEnd;
     const wchar_t* mpCapacity;
     int            mAllocator;
-    Text_00acf230() : mpBegin(kEmptyString16), mpEnd(kEmptyString16), mpCapacity(kEmptyString16 + 1) {}
+    Text_00acf230() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
 };
 struct Pointers_00acf230 {                        // +0x118
     void* mpBegin;

@@ -9236,7 +9236,7 @@ KeyData gTfIconKeysA3Set[6] = {
     { 0x44e88c0a, 0x2f7d0004, 0x0354663b },
     { 0x3ae69789, 0x2f7d0004, 0x0354663b },
     { 0xfa3cf402, 0x2f7d0004, 0x0354663b },
-    { 0xf2e2daca, 0x00000000, 0x00000000 }
+    { 0xf2e2daca, 0x2f7d0004, 0x0354663b }
 };
 KeyData gTfIconKeysA3Clear[6] = {
     { 0xb9edd3f5, 0x2f7d0004, 0x0354663b },
@@ -9244,7 +9244,7 @@ KeyData gTfIconKeysA3Clear[6] = {
     { 0x13c214a9, 0x2f7d0004, 0x0354663b },
     { 0x01b95f70, 0x2f7d0004, 0x0354663b },
     { 0x9419a411, 0x2f7d0004, 0x0354663b },
-    { 0x2a476f57, 0x00000000, 0x00000000 }
+    { 0x2a476f57, 0x2f7d0004, 0x0354663b }
 };
 KeyData gTfIconKeysNoTarget[3] = {
     { 0x10db7a01, 0x2f7d0004, 0x0354663b },

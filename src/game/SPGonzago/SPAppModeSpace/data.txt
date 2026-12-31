@@ -7,3 +7,4 @@
 015b7340 gMissionCheatName
 015b7344 gForcePlanetCheatName
 015b7348 gCommUICheatName
+016d9994 s00fe0f40::kSolarTransitionDriveKey

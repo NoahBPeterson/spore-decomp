@@ -305,13 +305,13 @@ extern "C" void __cdecl SetWindowAreaToParent(IWin* win);    // 0x00806bf0
 struct QI {
     u32 FUN_00f12090(u32 id);
 };
-struct KeySink {
-    void FUN_00e0a4c0(u32 value, const void* key);   // 0x00e0a4c0
-};
+struct cPaletteGrid;
+bool __fastcall FUN_00e0a4c0(cPaletteGrid*, void*, IWin*, const EA::ResourceMan::Key*); // grid window binding
+struct KeySink {};
 struct KeyForwarder {
     char pad[8];
-    KeySink sink;                     // +0x08
-    void FUN_004d44e0(u32 value);
+    KeySink mGrid;            // embedded grid at +0x08
+    bool SetGridWindow(EA::UTFWin::IWindow* window);
 };
 // ---- items of slice s00f114a0 end
 
@@ -617,7 +617,6 @@ struct EdObj {
 // 0x016c7aa4 is gpGlobalUI.
 extern "C" void* __fastcall FUN_00e0a390(void*);  // 0x00e0a390  ctor helper on obj+8 (thiscall)
 extern "C" void  __fastcall FUN_00e0a400(void*);  // 0x00e0a400  dtor helper on obj+8 (thiscall)
-extern "C" void  FUN_00e0a4c0(void*, void*, void*); // 0x00e0a4c0 (self, arg)
 extern "C" void* __fastcall eastl_vector_dtor(void*);  // 0x005c7f10  vector<...>::~vector (thiscall)
 void __cdecl FUN_00eadb10(void** p, int n);   // 0x00eadb10
 extern "C" void* FUN_0067cb30();             // 0x0067cb30
@@ -4456,9 +4455,11 @@ u32 QI::FUN_00f12090(u32 id)
 }
 
 // @ 0x00f120c0
-void KeyForwarder::FUN_004d44e0(u32 value)
+bool KeyForwarder::SetGridWindow(EA::UTFWin::IWindow* window)
 {
-    sink.FUN_00e0a4c0(value, &g_15ad8c0);
+    // The grid implementation takes its object in ECX and ignores EDX.
+    typedef bool (__thiscall* BindWindow)(void*, EA::UTFWin::IWindow*, const EA::ResourceMan::Key*);
+    return reinterpret_cast<BindWindow>(&FUN_00e0a4c0)(&mGrid, window, &g_15ad8c0);
 }
 
 // @ 0x00f12140
@@ -5579,7 +5580,6 @@ void RewardUI::FUN_00f139f0()
     mpVtbl = vtbl_cEditorResource;
 }
 
-bool __fastcall FUN_00e0a4c0(cPaletteGrid*, void*, IWin*, const EA::ResourceMan::Key*);   // 0x00e0a4c0
 struct Thunk_s00f13b10 {};
 struct il2c_vc0_s00f13b10 { virtual void s0();
     virtual void s1();

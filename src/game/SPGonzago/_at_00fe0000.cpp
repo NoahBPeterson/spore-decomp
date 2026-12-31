@@ -307,9 +307,9 @@ void* FUN_00aed4d0(void);                                              // 0xaed4
 void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
 FixedWStr* FUN_00eb96a0(FixedWStr* out, int a, int b);                 // 0xeb96a0
 void* EA_COM_interface_cast(VObj* p);                                  // 0xfe7290 interface_cast
+struct KeyForwarder { bool SetGridWindow(EA::UTFWin::IWindow* window); };
 struct Fns {
     void  f12680(int a);                         // 0xf12680
-    void  f120c0(void* w);                       // 0xf120c0
     void  f150d0(void* v);                       // 0xf150d0 Owner::Load
     void  f17b00(void* v);                       // 0xf17b00
     void  g6ec1c0(const wchar_t* src);           // 0x6ec1c0
@@ -1292,9 +1292,9 @@ char CBr::f7e60(unsigned p2, void** msg)
             void* self30 = (char*)this + 0x30;
             ((PartHolder*)self30)->Cleanup();
             ((Owner*)self30)->Reset();
-            IWinL* w3 = (IWinL*)lay->FindWindowByID(0x7da1928, 1);
-            if (w3 != 0)
-                ((Fns*)self30)->f120c0(w3);
+            EA::UTFWin::IWindow* gridWindow = lay->FindWindowByID(0x7da1928, true);
+            if (gridWindow)
+                static_cast<KeyForwarder*>(self30)->SetGridWindow(gridWindow);
             unsigned* emp = GetCityKey(SP::GetPlayerEmpire());
             unsigned v[3];
             v[0] = emp[0];
