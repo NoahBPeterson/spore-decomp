@@ -4261,109 +4261,108 @@ typedef unsigned int uint_s00b37210;
 typedef unsigned int uint;
 extern wchar_t gEmptyString16[];                         // 0x01667bac
 void* __cdecl operator new[](size_t, const char*, int, unsigned int, const char*, int);
-__forceinline void* EAAllocate6(unsigned size, const char* name, int a, int b, const char* file, int line) { return operator new[](size, name, a, b, file, line); } // 0x00f473a0
 __forceinline void opdel(void* p) { operator delete[](p); }   // 0x00f47380
-bool  __cdecl eStringEq(const void* str, const char* text);   // 0x00555020
-struct BasicString { BasicString* assign(const char* first, const char* last); };  // 0x00454cb0
+// noalias: assign does not keep the string's address
+struct BasicString { __declspec(noalias) BasicString* assign(const char* first, const char* last); };  // 0x00454cb0
 
+// eastl's basic_string<char>, as far as this command uses it
 struct eString_s00b37210 {
     char* mpBegin;
     char* mpEnd;
-    char* mpCap;
+    char* mpCapacity;
+    int mAllocator;
 
-    eString_s00b37210() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    eString_s00b37210(const char* p)
+    __forceinline eString_s00b37210(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
+    __forceinline ~eString_s00b37210()
     {
-        const char* e = p;
-        while (*e)
-            ++e;
-        unsigned len = (unsigned)(e - p);
-        if (len + 1 > 1) {
-            char* b = (char*)EAAllocate6(len + 1, "Simulator", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-            memcpy(b, p, len);
-            b[len] = 0;
-            mpBegin = b;
-            mpEnd   = b + len + 1;
-            mpCap   = b + len + 1;
-        } else {
-            char* b = (char*)gEmptyString16;
-            mpBegin = b;
-            mpEnd   = b + 1;
-            mpCap   = b + 1;
-        }
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
     }
-    __declspec(noinline) eString_s00b37210& assign(const char* first, const char* last)
+    __forceinline eString_s00b37210& operator=(const char* p)
     {
-        ((BasicString*)this)->assign(first, last);
+        ((BasicString*)this)->assign(p, p + strlen(p));
         return *this;
     }
+
+private:
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    static __forceinline char* UninitializedCopy(const char* pBegin, const char* pEnd, char* pDest)
+    {
+        memcpy(pDest, pBegin, (size_t)(pEnd - pBegin));
+        return pDest + (pEnd - pBegin);
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        AllocateSelf((unsigned)(pEnd - pBegin + 1));
+        mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
 };
-static bool strEq_s00b37210(const eString_s00b37210& s, const char* text) { return eStringEq(&s, text); }
+// The body is here, as in EASTL's header (0x00555020 is compiled in UTFSpore_Win32/INetFileCache.cpp): cl then knows
+// that a comparison only reads the string.  This copy is not verified against retail.
+__declspec(noinline) inline bool __cdecl operator==(const eString_s00b37210& a, const char* p)   // 0x00555020
+{
+    const unsigned nLength = (unsigned)strlen(p);
+    return nLength == (unsigned)(a.mpEnd - a.mpBegin) && memcmp(a.mpBegin, p, nLength) == 0;
+}
 
 struct cEditorGame_s00b37210 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18();
-    virtual void gv1c(int value, int flag);                 // +0x1c
+    virtual void SetView(int view, bool on);                // +0x1c
     virtual void v20();
-    virtual void gv24(int enabled);                         // +0x24
+    virtual void SetUpdates(bool enabled);                  // +0x24
     virtual void v28();
     virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
     virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
     virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
     virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
     virtual void v6c(); virtual void v70(); virtual void v74();
-    virtual void gv78();                                    // +0x78
+    virtual void Dump();                                    // +0x78
 };
 namespace port_00b214e0 { int __cdecl FindIndex(const char* name); }  // 0x00b214e0
 
 // @ 0x00b37210
 void __stdcall EditorConsoleCommand(EA::ArgScript::cArguments* args)
 {
-    int n = args->NumArguments();
-    if (n <= 1)
-        return;
+    const int count = args->NumArguments();
+    if (count > 1) {
+        eString_s00b37210 command((*args)[1]);
+        if (command == "dump")
+            ((cEditorGame_s00b37210*)SP::GameViewManager())->Dump();
 
-    eString_s00b37210 cmd(args->operator[](1));
-
-    if (strEq_s00b37210(cmd, "dump"))
-        ((cEditorGame_s00b37210*)SP::GameViewManager())->gv78();
-
-    if (strEq_s00b37210(cmd, "views") && n > 2) {
-        const char* p = args->operator[](2);
-        const char* e = p;
-        while (*e)
-            ++e;
-        cmd.assign(p, e);
-
-        int value = -1;
-        if (strEq_s00b37210(cmd, "off")) {
-            if (n > 3)
-                value = port_00b214e0::FindIndex(args->operator[](3));
-            ((cEditorGame_s00b37210*)SP::GameViewManager())->gv1c(value, 0);
+        if (command == "views" && count > 2) {
+            command = (*args)[2];
+            int view = -1;
+            if (command == "off") {
+                if (count > 3)
+                    view = port_00b214e0::FindIndex((*args)[3]);
+                ((cEditorGame_s00b37210*)SP::GameViewManager())->SetView(view, false);
+            }
+            if (command == "on") {
+                if (count > 3)
+                    view = port_00b214e0::FindIndex((*args)[3]);
+                ((cEditorGame_s00b37210*)SP::GameViewManager())->SetView(view, true);
+            }
         }
-        if (strEq_s00b37210(cmd, "on")) {
-            if (n > 3)
-                value = port_00b214e0::FindIndex(args->operator[](3));
-            ((cEditorGame_s00b37210*)SP::GameViewManager())->gv1c(value, 1);
+
+        if (command == "updates" && count > 2) {
+            command = (*args)[2];
+            bool enabled = true;
+            if (command == "off")
+                enabled = false;
+            ((cEditorGame_s00b37210*)SP::GameViewManager())->SetUpdates(enabled);
         }
     }
-
-    if (strEq_s00b37210(cmd, "updates") && n > 2) {
-        const char* p = args->operator[](2);
-        const char* e = p;
-        while (*e)
-            ++e;
-        cmd.assign(p, e);
-
-        int enabled = 1;
-        if (strEq_s00b37210(cmd, "off"))
-            enabled = 0;
-        ((cEditorGame_s00b37210*)SP::GameViewManager())->gv24(enabled);
-    }
-
-    if (cmd.mpEnd - cmd.mpBegin > 1 && cmd.mpBegin)
-        opdel(cmd.mpBegin);
 }
 
 // byte-exact helpers for 0x00b37440

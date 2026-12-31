@@ -8,7 +8,7 @@
 struct Counted_s0047_8930;
 struct RefPtr { RefPtr& operator=(Counted_s0047_8930*); };                     // 0x00478db0, SPGonzago/InteractionAgent.cpp
 struct HashTable;
-struct Spawner { void ClearTable(HashTable* pTable, unsigned int keyLo, unsigned int keyHi); };   // 0x00b77b60, SPGonzago/_at_00b70000.cpp
+struct Spawner { void ClearTable(HashTable* pTable, uint64_t key); };   // 0x00b77b60, SPGonzago/_at_00b70000.cpp
 struct SpawnerBase { void sub_b7a880(); };                                     // 0x00b7a880, there too
 void* __fastcall FUN_00b74370(int self);                                       // 0x00b74370, there too
 struct T5240Result_s00b75240 {
@@ -158,7 +158,7 @@ void cSPPieMenu::sub_b7bd50(int, int)
 {
     using namespace s00b7bd50;
     SpawnerBase* base = (SpawnerBase*)((char*)this - 4);
-    ((Spawner*)base)->ClearTable((HashTable*)&mTable2090, 0, 0);
+    ((Spawner*)base)->ClearTable((HashTable*)&mTable2090, 0);
     if (mFlags1c & 4)
         base->sub_b7a880();
     for (ReadyModelRef* it = ((ReadyModelVector&)mItems).mpBegin; it != ((ReadyModelVector&)mItems).mpEnd;) {

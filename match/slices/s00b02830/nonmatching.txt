@@ -9,4 +9,3 @@
 # scheduling and the inlined eastl rbtree/handle sequences are emitted differently by our
 # compiler run.  The per-row verdict is the equivalence-gate result measured with the flags above.
 
-00b02fa0 712 cFruitGroup::UpdateFruitForCreatureTree: large per-slot walk with an inlined rbtree find and per-slot writes; the loop-carried register allocation diverges (orig 885 vs 837 emitted) ; equiv WEAK 241 valid inputs (need 200), 12.4% coverage (need 60%)

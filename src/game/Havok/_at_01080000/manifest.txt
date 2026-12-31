@@ -242,3 +242,5 @@
 ../src/game/Havok/_at_01080000.cpp  ??0HKWorldCinfo@@QAE@XZ  010880e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?buildJacobianInternal@hkGenericConstraintData_s0108_a3f0@@AAEXABVhkGenericConstraintDataScheme_s0108_a3f0@@ABVhkConstraintQueryIn_s0108_a3f0@@AAVhkConstraintQueryOut_s0108_a3f0@@@Z  0108a3f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setMulInverseMul@hkTransform_s00b6_5b10@@QAEXABV1@0@Z  010810f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setAngularMotorW@hkGenericConstraintData_s0108_a3f0@@ABEXAAPAHAAPAVhkVector4_s0108_a3f0@@AAVhkGenericConstraintDataScheme_s0108_a3f0@@AAVhkGenericConstraintDataParameters_s0108_a3f0@@ABVhkConstraintQueryIn_s0108_a3f0@@AAVhkConstraintQueryOut_s0108_a3f0@@@Z  01089fc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?addContactPoint@hkSimpleConstraintContactMgr_d0b0@@QAEGABVhkCollidable_d0b0@@0PBXAAVhkContactPoint_d0b0@@@Z  0108d1c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
