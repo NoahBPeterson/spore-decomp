@@ -95,8 +95,6 @@ struct PFRecordReadImpl {
     void  IStreamDestroy();                        // 0x008dca00
     bool  IStreamAddRef();                         // 0x008dca50
     bool  IStreamRelease();                        // 0x008dca70
-    PFRecordReadImpl* InitFromCopy(const PFRecordReadImpl& src, const Key& key, DatabasePackedFile* parent); // 0x008dcc80
-    PFRecordReadImpl* InitFromInfo(const EA::ResourceMan::PFRecordInfo& info, const Key& key, DatabasePackedFile* parent); // 0x008dcdc0
     void* Destroy(unsigned flags);                 // 0x008dcd70
 };
 

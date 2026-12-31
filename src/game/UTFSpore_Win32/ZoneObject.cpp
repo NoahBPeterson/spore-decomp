@@ -61,13 +61,25 @@ void* ZoneAllocWrap::Alloc(unsigned size, int a, int b)
 }
 }}  // namespace EA::Trace
 
+namespace EA { namespace Allocator {
+struct ZoneAllocationHeader {
+    ICoreAllocator* mpAllocator;
+    unsigned int mReserved;
+};
+typedef char CheckZoneAllocationHeader[sizeof(ZoneAllocationHeader) == 8 ? 1 : -1];
+}}
+
 // @ 0x00925fe0
 namespace EA { namespace Allocator {
 void* ZoneObject::operator new(unsigned size, EA::Allocator::ICoreAllocator* alloc, char const* name)
 {
     if (!alloc) alloc = (EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
-    int* r = (int*)alloc->Alloc(size + 8, name, 0, 4, 0);
-    if (r) { *r = (int)alloc; return r + 2; }
+    ZoneAllocationHeader* header = static_cast<ZoneAllocationHeader*>(
+        alloc->Alloc(size + sizeof(ZoneAllocationHeader), name, 0, 4, 0));
+    if (header) {
+        header->mpAllocator = alloc;
+        return header + 1;
+    }
     return 0;
 }
 }}  // namespace EA::Allocator
@@ -77,8 +89,12 @@ namespace EA { namespace Allocator {
 void* ZoneObject::operator new(unsigned size, char const* name, int flags, int, char const*, int)
 {
     EA::Allocator::ICoreAllocator* alloc = (EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
-    int* r = (int*)alloc->Alloc(size + 8, name, flags, 4, 0);
-    if (r) { *r = (int)alloc; return r + 2; }
+    ZoneAllocationHeader* header = static_cast<ZoneAllocationHeader*>(
+        alloc->Alloc(size + sizeof(ZoneAllocationHeader), name, flags, 4, 0));
+    if (header) {
+        header->mpAllocator = alloc;
+        return header + 1;
+    }
     return 0;
 }
 }}  // namespace EA::Allocator
@@ -88,8 +104,8 @@ namespace EA { namespace Trace {
 extern "C" void ZoneObject_delete(void* p) throw(...)
 {
     if (p) {
-        void* base = (char*)p - 8;
-        (*(EA::Allocator::ICoreAllocator**)base)->Free(base, 0);
+        EA::Allocator::ZoneAllocationHeader* header = static_cast<EA::Allocator::ZoneAllocationHeader*>(p) - 1;
+        header->mpAllocator->Free(header, 0);
     }
 }
 }}  // namespace EA::Trace
