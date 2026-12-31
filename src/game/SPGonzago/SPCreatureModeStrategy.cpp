@@ -2508,8 +2508,6 @@ struct AutoRefVector {
     char* mpAllocName;
     void Resize4F(unsigned int count);
 };
-class cTerrainEditor_s00d3_d870 { public: __forceinline void* GetCurrentTerrainSphere() { return (void*)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); } };   // 0x00f67d90
-__forceinline cTerrainEditor_s00d3_d870* NounManager_s00d3_d870() { return (cTerrainEditor_s00d3_d870*)::SP::NounManager(); }  // 0x00b3d300 (SP::NounManager)
 class TerrainMgr { public: int Fn1(int key, bool sphere); }; // 0x00b1daf0
 TerrainMgr* GetTerrainMgr();                                           // 0x00b3d320
 __forceinline cPropertyManager_s00d3_d870* PropertyManager() { return (cPropertyManager_s00d3_d870*)::SP::PropertyManager(); }
@@ -8093,7 +8091,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
     PropertyListPtr pl;
 
     if (groupID == 0xad56080c) {
-        pl = (cPropertyList_s00d3_d870*)((TerrainMgr*)::SP::GameModeManager())->Fn1((int)(g_1654c00 + 1), ((::SP::cTerrainEditor*)NounManager_s00d3_d870())->GetCurrentTerrainSphere() != 0);
+        pl = (cPropertyList_s00d3_d870*)((TerrainMgr*)::SP::GameModeManager())->Fn1((int)(g_1654c00 + 1), ((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere() != 0);
     } else {
         ::PropertyManager()->GetPropertyList(instanceID, groupID, pl);
     }

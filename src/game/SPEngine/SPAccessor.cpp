@@ -1401,6 +1401,14 @@ static inline void vcall1_s328(void* p, int slot, u32_s00b328e0 a)
 }
 
 namespace ns00b328e0 {
+static inline void RebuildModeTables()
+{
+    PlantSpeciesManagerOps()->FUN_00b90480();
+    vcall0_s328(g_015e4ef0, 0x50);
+    FUN_00bc8000()->FUN_00bc8200();
+    CreateLayoutManager()->BuildTables();
+}
+
 void FUN_00b32dd0(u32_s00b328e0 mode);
 }
 
@@ -1417,10 +1425,7 @@ __declspec(noinline) void ns00b328e0::FUN_00b32dd0(u32_s00b328e0 mode)
     TimelineOps()->FUN_00e15a10(mode);
     if (mode != kMode00) GameViewManagerOps()->FUN_00b33d40(mode);
     vcall1_s328(GonzagoPhysicsOps(), 0x14, mode);
-    PlantSpeciesManagerOps()->FUN_00b90480();
-    vcall0_s328(g_015e4ef0, 0x50);
-    FUN_00bc8000()->FUN_00bc8200();
-    CreateLayoutManager()->BuildTables();
+    RebuildModeTables();
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
@@ -1662,10 +1667,7 @@ __declspec(noinline) void ns00b328e0::FUN_00b334e0()
     FUN_00bcb6c0();
     GameViewManagerOps()->FUN_00b33d40(kMode10);
     vcall1_s328(GonzagoPhysicsOps(), 0x14, kMode10);
-    PlantSpeciesManagerOps()->FUN_00b90480();
-    vcall0_s328(g_015e4ef0, 0x50);
-    FUN_00bc8000()->FUN_00bc8200();
-    CreateLayoutManager()->BuildTables();
+    RebuildModeTables();
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
