@@ -4,7 +4,7 @@
 ../src/game/SPEditors/SPEditorSystem.cpp  ?Update@cEditorSystem_s005d_61b0@SP@@QAEXH@Z  005d65d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??0cEditorSystem_s005d_61b0@SP@@QAE@XZ  005d67f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??1cEditorSystem_s005d_61b0@SP@@UAE@XZ  005d6850  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPEditorSystem.cpp  ?DoFindNode@?$hashtable_s005d_61b0@PB_WPB_W@eastl@@QBEPAU?$hash_node_s005d_61b0@U?$pair_s005d_61b0@QB_WPB_W@eastl@@@2@PAU32@ABQB_WI@Z  005d6a90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ?DoFindNode@?$hashtable_s005d_61b0@PB_WPBD@eastl@@QBEPAU?$hash_node_s005d_61b0@U?$pair_s005d_61b0@QB_WPBD@eastl@@@2@PAU32@ABQB_WI@Z  005d6a90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??0hkDefaultError@@QAE@P6AXPBDPAX@Z1@Z  005d6ae0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?setEnabled@hkDefaultError@@UAEXHVhkSbBool@@@Z  005d6b20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?isEnabled@hkDefaultError@@UAE?AVhkSbBool@@H@Z  005d6b50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -14,7 +14,7 @@
 ../src/game/SPEditors/SPEditorSystem.cpp  ?message@cSPHavokError@@UAEXW4Message@hkError@@HPBD1H@Z  005d6dc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?InitHavokBaseSystem@@YAXXZ  005d6de0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?PreInit@cEditorSystem_s005d_61b0@SP@@QAE_NH@Z  005d6f90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPEditorSystem.cpp  ?DoInsertValue@?$hashtable_s005d_61b0@PB_WPB_W@eastl@@QAE?AU?$pair_s005d_61b0@U?$hashtable_iterator@U?$hash_node_s005d_61b0@U?$pair_s005d_61b0@QB_WPB_W@eastl@@@eastl@@@eastl@@_N@2@ABU?$pair_s005d_61b0@QB_WPB_W@2@Utrue_type@2@@Z  005d6ff0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ?DoInsertValue@?$hashtable_s005d_61b0@PB_WPBD@eastl@@QAE?AU?$pair_s005d_61b0@U?$hashtable_iterator@U?$hash_node_s005d_61b0@U?$pair_s005d_61b0@QB_WPBD@eastl@@@eastl@@@eastl@@_N@2@ABU?$pair_s005d_61b0@QB_WPBD@2@Utrue_type@2@@Z  005d6ff0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??_GcXHTMLPathList@@UAEPAXI@Z  005d7180  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??0cHashedResourceTable@@QAE@H@Z  005d7240  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?GetProtocolName@cSPUIXHTMLFileResourceHandler@@UAEPB_WH@Z  005d7330  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -23,7 +23,13 @@
 ../src/game/SPEditors/SPEditorSystem.cpp  ??1cXHTMLLocalizedStrings@@UAE@XZ  005d7450  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?Shutdown@cEditorSystem_s005d_61b0@SP@@QAE_NXZ  005d61b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??0cSPUIXHTMLFileResourceHandler@@QAE@ABU?$basic_string_s005d_61b0@_W@eastl@@@Z  005d72b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPEditorSystem.cpp  ??0?$fixed_string@_W$0GB@$00@eastl@@QAE@ABU?$basic_string_s005d_61b0@_W@1@@Z  005d7270  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ??0?$fixed_string@_W$0GA@$00@eastl@@QAE@ABU?$basic_string_s005d_61b0@_W@1@@Z  005d7270  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??_GhkDefaultError@@UAEPAXI@Z  005d7110  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??_GcSPUIXHTMLUTFResourceHandler@@UAEPAXI@Z  005d73f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?ProcessRequest@cSPUIXHTMLUTFResourceHandler@@QAE_NPAUResourceRequest_s0083_6bd0@@H@Z  00836bd0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ?Init@cEditorSystem_s005d_7520@SP@@QAE_NAAVAppCommandLine_s005d_7520@EA@@@Z  005d7520  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ??A?$hashtable_s005d_61b0@PB_WPBD@eastl@@QAEAAPBDABQB_W@Z  005d74c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ??A?$hashtable_s005d_61b0@IPBD@eastl@@QAEAAPBDABI@Z  005d71e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ?DoRehash@?$hashtable_s005d_61b0@IPBD@eastl@@QAEXI@Z  005d6740  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ?DoRehash@?$hashtable_s005d_61b0@PB_WPBD@eastl@@QAEXI@Z  005d6670  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ?DoInsertValue@?$hashtable_s005d_61b0@IPBD@eastl@@QAE?AU?$pair_s005d_61b0@U?$hashtable_iterator@U?$hash_node_s005d_61b0@U?$pair_s005d_61b0@$$CBIPBD@eastl@@@eastl@@@eastl@@_N@2@ABU?$pair_s005d_61b0@$$CBIPBD@2@Utrue_type@2@@Z  005d69a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
