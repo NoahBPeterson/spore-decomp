@@ -7441,6 +7441,21 @@ static __forceinline void ViewportToWindow_00b69cf0(Vec2& s, const Vec2& p)
     s.y = ((1.0f - p.y) * area.w) * 0.5f;
 }
 
+// The copy constructor and passing by value into Normalized decide the order retail has.
+struct Axis_00b69cf0 : Vec3
+{
+    Axis_00b69cf0(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Axis_00b69cf0(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    Axis_00b69cf0(const Axis_00b69cf0& v) { x = v.x; y = v.y; z = v.z; }
+    Axis_00b69cf0 operator*(float s) const { return Axis_00b69cf0(x * s, y * s, z * s); }
+};
+
+static __forceinline Axis_00b69cf0 Normalized_00b69cf0(Axis_00b69cf0 v)
+{
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return v * inv;
+}
+
 static __forceinline void RadialPoint_00b69cf0(Vec3& r, const Vec3& dir, float height, const Vec3& origin)
 {
     const Vec3 point = MakeVec3_00b67dc0(dir.x * height + origin.x, dir.y * height + origin.y, dir.z * height + origin.z);
@@ -7461,9 +7476,8 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* pOut, Vec2* pOut2)
     }
 
     const Vec3* world = (const Vec3*)((void*(__thiscall*)(IV_s00b6_94a0*))VT(ctx, 0x2c))(ctx);
-    const Vec3 d = MakeVec3_00b67dc0(world->x, world->y, world->z);
-    float inv = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-    const Vec3 dir = MakeVec3_00b67dc0(d.x * inv, d.y * inv, d.z * inv);
+    const Axis_00b69cf0 d(*world);
+    const Axis_00b69cf0 dir = Normalized_00b69cf0(d);
     Vec3 pos;
     RadialPoint_00b69cf0(pos, dir, h, d);
 
