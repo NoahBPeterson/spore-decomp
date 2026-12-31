@@ -110,3 +110,4 @@
 ../src/game/Havok/_at_010a0000.cpp  ?solve2d@@YAXAAUSimplexSolverInfo@@ABUSimplexConstraint@@1ABUSimplexVector@@AAU3@@Z  010a90b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?solve3d@@YAXAAUSimplexSolverInfo@@PBUSimplexConstraint@@11HABUSimplexVector@@AAU3@@Z  010a9580  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?examineActivePlanes@@YAXAAUSimplexSolverInfo@@@Z  010a98c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _hkPulleyConstraintBuildJacobian  010ab5d0  /vc71 /O2 /MD /Gy /EHsc /Isrc/game/include
