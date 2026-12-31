@@ -299,6 +299,16 @@ static __forceinline hkReal hkDotXZY(const hkVector4_s010c_2890& a, const hkVect
 	return dot;
 }
 
+// The x product is bound to a reference and the z product rounded on its own, as Havok's inlines that take `const hkReal&` leave them.
+static __forceinline hkReal hkDotRoundedXZY(const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b)
+{
+	const hkReal& xx = (a.x * b.x);
+	hkReal dot = xx;
+	dot = (a.z * b.z) + dot;
+	dot += a.y * b.y;
+	return dot;
+}
+
 static __forceinline hkReal hkDotZYX(const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b)
 {
 	hkReal dot = a.z * b.z;
@@ -337,6 +347,16 @@ static __forceinline void hkInterpolate4(hkVector4_s010c_2890& self, const hkVec
 	self.y = s * a.y + t * b.y;
 	self.z = s * a.z + t * b.z;
 	self.w = s * a.w + t * b.w;
+}
+
+// The same point as hkInterpolate4, summed in place.
+static __forceinline void hkInterpolateInPlace4(hkVector4_s010c_2890& self, const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b, hkReal t)
+{
+	const hkReal s = 1.0f - t;
+	self.x = s * a.x; self.x += t * b.x;
+	self.y = s * a.y; self.y += t * b.y;
+	self.z = s * a.z; self.z += t * b.z;
+	self.w = s * a.w; self.w += t * b.w;
 }
 
 // @ 0x010c2e30
@@ -392,7 +412,7 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 				{
 					hkVector4_s010c_2890 perpendicular;
 					perpendicular = direction;
-					const hkReal alongAxis = -hkDotXZY(perpendicular, axis);
+					const hkReal alongAxis = -hkDotRoundedXZY(perpendicular, axis);
 					hkAddScaledExtended(perpendicular, alongAxis, axis);
 					const hkReal halfChord = (hkReal)sqrt(m_radius * m_radius - distanceSqr);
 					const hkVector4_s010c_2890& ray = direction;   // unused: cl orders the sums as retail only with it
@@ -422,7 +442,7 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 
 		{
 			hkVector4_s010c_2890 onAxis;
-			hkInterpolate4(onAxis, m_vertexA, m_vertexB, (hkDotXZY(axis, input.m_from) - vertexOnAxis) / axisLength);
+			hkInterpolateInPlace4(onAxis, m_vertexA, m_vertexB, (hkDotXZY(axis, input.m_from) - vertexOnAxis) / axisLength);
 			hkVector4_s010c_2890 fromAxis;
 			hkFpu::setSub4(fromAxis, input.m_from, onAxis);
 			if ((hkReal)sqrt(hkDotA(fromAxis, fromAxis)) > m_radius && hitFraction < 0.0f) break;
