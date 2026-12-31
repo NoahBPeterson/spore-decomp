@@ -3,3 +3,4 @@
 013eb938 vtbl_cEditorResource
 013ef094 kRefCountBaseVtbl
 015e5114 kTransformIdentity
+015e4ef0 gEditorModeInstance

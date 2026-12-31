@@ -1261,7 +1261,7 @@ struct cModeTuning {
 #define TCV_s00b335d0(fn)    ((void (__thiscall*)(void*))(fn))
 #define TCVp_s00b335d0(fn)    ((void (__thiscall*)(void*, void*))(fn))
 void __cdecl FUN_00e15b60();
-extern void* g_015e4ef0;                                   // 0x015e4ef0
+extern void* gEditorModeInstance;                                   // 0x015e4ef0
 static bool IsFrontState_s00b335d0(int v)
 {
     switch (v) {
@@ -1401,14 +1401,6 @@ static inline void vcall1_s328(void* p, int slot, u32_s00b328e0 a)
 }
 
 namespace ns00b328e0 {
-static inline void RebuildModeTables()
-{
-    PlantSpeciesManagerOps()->FUN_00b90480();
-    vcall0_s328(g_015e4ef0, 0x50);
-    FUN_00bc8000()->FUN_00bc8200();
-    CreateLayoutManager()->BuildTables();
-}
-
 void FUN_00b32dd0(u32_s00b328e0 mode);
 }
 
@@ -1425,7 +1417,10 @@ __declspec(noinline) void ns00b328e0::FUN_00b32dd0(u32_s00b328e0 mode)
     TimelineOps()->FUN_00e15a10(mode);
     if (mode != kMode00) GameViewManagerOps()->FUN_00b33d40(mode);
     vcall1_s328(GonzagoPhysicsOps(), 0x14, mode);
-    RebuildModeTables();
+    PlantSpeciesManagerOps()->FUN_00b90480();
+    vcall0_s328(gEditorModeInstance, 0x50);
+    FUN_00bc8000()->FUN_00bc8200();
+    CreateLayoutManager()->BuildTables();
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
@@ -1667,7 +1662,10 @@ __declspec(noinline) void ns00b328e0::FUN_00b334e0()
     FUN_00bcb6c0();
     GameViewManagerOps()->FUN_00b33d40(kMode10);
     vcall1_s328(GonzagoPhysicsOps(), 0x14, kMode10);
-    RebuildModeTables();
+    PlantSpeciesManagerOps()->FUN_00b90480();
+    vcall0_s328(gEditorModeInstance, 0x50);
+    FUN_00bc8000()->FUN_00bc8200();
+    CreateLayoutManager()->BuildTables();
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
@@ -1735,9 +1733,9 @@ void __cdecl FUN_00b33970(void* from, void* to)
         }
     }
     if (f0f)
-        VSLOT_s00b335d0(g_015e4ef0, 0x58, void(__thiscall*)(void*))(g_015e4ef0);
+        VSLOT_s00b335d0(gEditorModeInstance, 0x58, void(__thiscall*)(void*))(gEditorModeInstance);
     if (f10)
-        VSLOT_s00b335d0(g_015e4ef0, 0x54, void(__thiscall*)(void*))(g_015e4ef0);
+        VSLOT_s00b335d0(gEditorModeInstance, 0x54, void(__thiscall*)(void*))(gEditorModeInstance);
     if (f11)
         ns00b328e0::FUN_00b334e0();
     if (f16)

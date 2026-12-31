@@ -2952,7 +2952,7 @@ inline bool GetPropertyAsKey(void* props, unsigned id, Key3* out) { return GetPr
 extern "C" bool CheckRequiredParts(void* p3, unsigned k, void* m48) throw(...);                          // 0x004efb20 (cdecl)
 extern "C" bool CheckBlockParts(void* p3, unsigned k, void* m48) throw(...);                          // 0x004ef880 (cdecl)
 extern "C" bool __cdecl FUN_004edf40(int p4, int mask);                                  // 0x004edf40 (cdecl)
-extern void* g_015e4ef0;                         // 0x015e4ef0
+extern void* gEditorModeInstance;                         // 0x015e4ef0
 extern char vtbl_cAppModeEditorBase[], vtbl_13f57e4[], vtbl_13f57e0[], vtbl_13f57c8[], vtbl_13f57b8[], vtbl_13f57a8[], vtbl_13f57a4[];
 
 
@@ -14028,7 +14028,7 @@ cAppModeEditorBaseMembers::~cAppModeEditorBaseMembers()
     mpVtables[4] = vtbl_13f57b8;
     mpVtables[5] = vtbl_13f57a8;
     mpVtables[7] = vtbl_13f57a4;
-    g_015e4ef0 = 0;
+    gEditorModeInstance = 0;
 }
 
 // @ 0x0057a610
@@ -24572,7 +24572,7 @@ uint32_t g_value7c = 0x40636200u;  // 0x0150ce7c
 uint32_t g_value80 = 0x40646200u;  // 0x0150ce80
 uint32_t g_value84 = 0x40656200u;  // 0x0150ce84
 uint32_t g_value88 = 0x40666200u;  // 0x0150ce88
-void* g_015e4ef0 = 0;  // 0x015e4ef0
+void* gEditorModeInstance = 0;  // 0x015e4ef0
 uint gDefaultBlock[9];  // 0x015e505c
 
 // 0x00bb6650 -- editor Redo (slice s00bb5d80).
