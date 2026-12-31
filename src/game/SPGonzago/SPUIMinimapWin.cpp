@@ -991,14 +991,6 @@ struct MinimapWin_s00e0_d100 {
     __forceinline float RemapX(float x, float y) { return ((cPaletteGrid*)this)->RemapX(x, y); }
     bool DrawCameraArrow(RenderContext* ctx, int unused);  // 0x00e0d2e0 (MinimapWin::DrawCameraArrow)
 };
-static __forceinline float WrapNearest(float x, float ref) {
-    float c = x - 1.0f;
-    if (fabs(x - ref) <= fabs(c - ref)) {
-        c = x;
-        if (fabs((x + 1.0f) - ref) < fabs(x - ref)) c = x + 1.0f;
-    }
-    return c;
-}
 struct IMinimapIcon;                     // icon / window object drawn on the minimap
 struct IMinimapIcon {                    // vtable slots used by this slice
     virtual void s00();                  // +0x00
@@ -3118,80 +3110,89 @@ cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3&
     return result;
 }
 
+// Moves a map coordinate that wraps at 1 to the copy of it nearest to `ref`.
+static __forceinline void WrapToward(float& x, float ref) {
+    float c = x - 1.0f;
+    if (fabs(x - ref) > fabs(c - ref)) {
+        x = c;
+    } else {
+        c = x + 1.0f;
+        if (fabs(c - ref) < fabs(x - ref)) x = c;
+    }
+}
+static __forceinline Vec2 ToVec2(const cMapPoint& point) { return *(const Vec2*)&point; }
+static __forceinline float Distance(const Vec2& a, const Vec2& b) {
+    return sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+}
+static __forceinline cSPVector3 Scaled(const Vector3& v, float k) { return cSPVector3(v.x * k, v.y * k, v.z * k); }
+static __forceinline cSPVector3 Sum(const Vector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Difference(const Vector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float SquaredLength(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline ITerrain* TerrainOf(PlanetModel_s00e0_d100* planet) { return planet ? planet->mpTerrain : 0; }
+static __forceinline void SetVertex(Vertex2D& v, float u, float w) {
+    v.x = 0.0f; v.y = 0.0f; v.color = 0xffffffff; v.u = u; v.v = w;
+}
+
 // @ 0x00e0d2e0
 bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
 {
     const Vector3* pc = &mCenter;
-    if ((pc->x * pc->x + pc->y * pc->y) + pc->z * pc->z <= 0.1f) return true;
-    if ((mUp.x * mUp.x + mUp.y * mUp.y) + mUp.z * mUp.z <= 0.9f) return true;
+    if (SquaredLength(*pc) > 0.1f && SquaredLength(mUp) > 0.9f) {
+        Target2D* tgt = (Target2D*)((RenderCtx*)ctx)->Begin2D(0);
+        Vertex2D v[4];
+        SetVertex(v[0], 0.0f, 0.0f);
+        SetVertex(v[1], 1.0f, 0.0f);
+        SetVertex(v[2], 1.0f, 1.0f);
+        SetVertex(v[3], 0.0f, 1.0f);
 
-    Target2D* tgt = ((Target2D*)((RenderCtx*)ctx)->Begin2D(0));
-    Vertex2D v[4];
-    v[0].x = 0.0f; v[0].y = 0.0f; v[0].color = 0xffffffff; v[0].u = 0.0f; v[0].v = 0.0f;
-    v[1].color = 0xffffffff; v[1].u = 1.0f; v[1].v = 0.0f;
-    v[2].color = 0xffffffff; v[2].u = 1.0f; v[2].v = 1.0f;
-    v[3].color = 0xffffffff; v[3].u = 0.0f; v[3].v = 1.0f;
+        Vec2 p;
+        ProjectCenter(pc, &p, 0);
 
-    Vec2 p;
-    ProjectCenter(pc, &p, 0);
+        Vec2 delta;                     // (uninitialised in the original when there is no terrain)
+        PlanetModel_s00e0_d100* pm = (PlanetModel_s00e0_d100*)SP::PlanetModel();
+        ITerrain* ter = TerrainOf(pm);
+        if (ter) {
+            Vec2 center, ahead, behind;
+            center = ToVec2(FUN_00e0b580(ter->GetTerrainMapSet(), *(const cSPVector3*)pc, (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
+            ahead = ToVec2(FUN_00e0b580(ter->GetTerrainMapSet(), Sum(*pc, Scaled(mUp, 0.3f)), (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
+            behind = ToVec2(FUN_00e0b580(ter->GetTerrainMapSet(), Difference(*pc, Scaled(mUp, 0.3f)), (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
 
-    float dx, dy;                       // (uninitialised in the original when there is no terrain)
-    PlanetModel_s00e0_d100* pm = (PlanetModel_s00e0_d100*)SP::PlanetModel();
-    ITerrain* ter = pm ? pm->mpTerrain : 0;
-    if (ter) {
-        Vec2 t0, t1, t2;
-        Vec2 tmp;
-        t0 = *(Vec2*)((MapPointFn)FUN_00e0b580)((float*)&tmp, ter->GetTerrainMapSet(), (float*)pc, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
-        Vector3 q;
-        q.x = mUp.x * 0.3f + pc->x;
-        q.y = pc->y + mUp.y * 0.3f;
-        q.z = pc->z + mUp.z * 0.3f;
-        t1 = *(Vec2*)((MapPointFn)FUN_00e0b580)((float*)&tmp, ter->GetTerrainMapSet(), (float*)&q, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
-        Vector3 r;
-        r.x = pc->x - mUp.x * 0.3f;
-        r.y = pc->y - mUp.y * 0.3f;
-        r.z = pc->z - mUp.z * 0.3f;
-        t2 = *(Vec2*)((MapPointFn)FUN_00e0b580)((float*)&tmp, ter->GetTerrainMapSet(), (float*)&r, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
-
-        float rx, ry;
-        unsigned int mode = SP::GetCurrentGameMode();
-        bool plain = true;
-        if (mode == 0x1654c05 || mode == 0x1654c04) {
-            t1.x = WrapNearest(t1.x, t0.x);
-            t2.x = WrapNearest(t2.x, t0.x);
-            float d1 = sqrt((t1.x - t0.x) * (t1.x - t0.x) + (t1.y - t0.y) * (t1.y - t0.y));
-            float d2 = sqrt((t0.x - t2.x) * (t0.x - t2.x) + (t0.y - t2.y) * (t0.y - t2.y));
-            if (!(d1 < d2)) {
-                float mx = t0.x * 2.0f;
-                float my = t0.y * 2.0f - t2.y;
-                float cy = my;
-                if (cy <= 0.0f) cy = 0.0f;
-                if (0.999f <= cy) cy = 0.999f;
-                float yy = (float)mH * cy;
-                ry = my * (float)mH;
-                rx = RemapX((float)mW * (mx - t2.x), yy);
-                plain = false;
+            unsigned int mode = SP::GetCurrentGameMode();
+            bool mirror = false;
+            if (mode == 0x1654c05 || mode == 0x1654c04) {
+                WrapToward(ahead.x, center.x);
+                WrapToward(behind.x, center.x);
+                if (!(Distance(ahead, center) < Distance(center, behind))) mirror = true;
+            }
+            if (!mirror) {
+                ahead.y = (float)mH * ahead.y;
+                ahead.x = RemapX((float)mW * ahead.x, ahead.y);
+                delta.x = ahead.x - p.x;
+                delta.y = ahead.y - p.y;
+            } else {
+                Vec2 reflected;
+                reflected.x = center.x * 2.0f - behind.x;
+                reflected.y = center.y * 2.0f - behind.y;
+                float cy = SseClamp(reflected.y, 0.0f, 0.999f);
+                behind.y = reflected.y * (float)mH;
+                behind.x = RemapX((float)mW * reflected.x, (float)mH * cy);
+                delta.x = behind.x - p.x;
+                delta.y = behind.y - p.y;
             }
         }
-        if (plain) {
-            ry = (float)mH * t1.y;
-            rx = RemapX((float)mW * t1.x, ry);
-        }
-        dy = ry - p.y;
-        dx = rx - p.x;
+        Image_s00e0_d100* img = mpImage;
+        float nx = -delta.x;
+        float s1 = ((float)img->mH / sqrt(delta.x * delta.x + delta.y * delta.y)) * 0.4f;
+        float A = delta.x * s1, B = delta.y * s1;
+        float s2 = ((float)img->mW / sqrt(nx * nx + delta.y * delta.y)) * 0.4f;
+        float P = delta.y * s2, Q = nx * s2;
+        v[0].x = (p.x + A) - P;  v[0].y = (B + p.y) - Q;
+        v[1].x = (P + p.x) + A;  v[1].y = (Q + B) + p.y;
+        v[2].x = ((p.x - A) + P); v[2].y = Q + (p.y - B);
+        v[3].x = ((p.x - A) - P); v[3].y = (p.y - B) - Q;
+        tgt->DrawQuads(v, 1, img);
+        ((RenderCtx*)ctx)->End2D();
     }
-    Image_s00e0_d100* img = mpImage;
-    float nx = -dx;
-    float s1 = ((float)img->mH / sqrt(dx * dx + dy * dy)) * 0.4f;
-    float A = dx * s1, B = dy * s1;
-    float s2 = ((float)img->mW / sqrt(nx * nx + dy * dy)) * 0.4f;
-    float P = dy * s2, Q = nx * s2;
-    v[0].x = (p.x + A) - P;  v[0].y = (B + p.y) - Q;
-    v[1].x = (P + p.x) + A;  v[1].y = (Q + B) + p.y;
-    v[2].x = ((p.x - A) + P); v[2].y = Q + (p.y - B);
-    v[3].x = ((p.x - A) - P); v[3].y = (p.y - B) - Q;
-    tgt->DrawQuads(v, 1, img);
-    ((RenderCtx*)ctx)->End2D();
     return true;
 }
 
