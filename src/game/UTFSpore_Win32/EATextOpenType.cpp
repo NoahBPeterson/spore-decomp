@@ -321,9 +321,9 @@ struct OTFAttachList
     uint16_t        mCoverageOffset;    // +0x00
     uint16_t        mPad02;             // +0x02
     OTFCoverage     mCoverage;          // +0x04
-    uint16_t        mGlyphCount;        // +0x10
-    uint16_t        mPad12;             // +0x12
-    OTFAttachPoint* mpAttachPointArray; // +0x14
+    uint16_t        mGlyphCount;        // +0x0c
+    uint16_t        mPad0e;             // +0x0e
+    OTFAttachPoint* mpAttachPointArray; // +0x10
 };
 
 struct OTFLigCaretList
@@ -589,6 +589,8 @@ static inline void Resize_8a12f0(OTFWordVector* self, uint32_t n, const uint16_t
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+extern "C" void _WriteBarrier(void);
+#pragma intrinsic(_WriteBarrier)
 
 // Lifted helper declarations (FUN_008a1600).
 struct il2c_vc0 {
@@ -1238,7 +1240,8 @@ __declspec(noinline) bool EA::Text::OTF::ReadGdef()
   if (mGdef.mOffsetGlyphClassDef != 0)
   {
     mGdef.mOffsetGlyphClassDef = FromBigEndian(mGdef.mOffsetGlyphClassDef);
-    ReadClassDef(mGdef.mGlyphClassDef, mGdefTableOffset + mGdef.mOffsetGlyphClassDef);
+    _WriteBarrier();   // keeps the store ahead of the offset sum, as in retail
+    ReadClassDef(mGdef.mGlyphClassDef, (uint32_t)mGdef.mOffsetGlyphClassDef + mGdefTableOffset);
   }
 
   if (mGdef.mOffsetAttachList != 0)
