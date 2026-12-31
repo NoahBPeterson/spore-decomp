@@ -11230,9 +11230,6 @@ bool __cdecl FUN_00d7eab0(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
 // Behavior step: ask the action target (looked up by id through the owner's virtual) whether it is busy; when it is
 // not, a creature at its goal in state 0x100 releases it. Returns true while the creature is not yet at its goal.
 
-struct Spatial_s00d7f730 {
-    __forceinline bool IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }                                   // 0x00c42e20
-};
 struct Target_s00d7f730 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -11256,7 +11253,7 @@ struct Owner_s00d7f730 {
 };
 struct Creature_s00d7f730 {
     char pad[0xc0];
-    Spatial_s00d7f730 mSpatial;                                    // +0xc0
+    CLocoObject mSpatial;                                    // +0xc0
 };
 struct State_s00d7f730 {
     Owner_s00d7f730* mpOwner;

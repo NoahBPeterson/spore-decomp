@@ -5189,7 +5189,6 @@ struct EntryVec_s00ebd220 {
 
 struct Noun_s00ebd220 { bool IsNear(const Vec3_s00b82470* pos, float radius); };
 struct NounList_s00ebd220 { Noun_s00ebd220** mpBegin; Noun_s00ebd220** mpEnd; };
-unsigned GetCurrentGameMode_s00ebd220();                  // 0x00b5b800
 
 struct Effects_s00ebd220 {
     unsigned pad00[2]; EntryVec mEntries; unsigned pad14[2]; SP::cSPTimer* mTimers;
@@ -5403,14 +5402,11 @@ void Effects_s00ebd220::PreUpdate(float dt)
 
 // ---- cPlanetHelper68_s00ff9800 (byte-exact 0xebd220 / 0xebd340) --------------------------------------------
 #define VPAD(n) virtual void vpad##n##_s00ebd220()
-struct ShaderEntry_s00ebd220 { unsigned char m_pad[0x54]; };
-struct ShaderData_s00ebd220 {
-    unsigned char m_pad0[0x18]; ShaderEntry_s00ebd220* m_begin; ShaderEntry_s00ebd220* m_end;
-    void RegisterShaderDataInfo();                // 0x010414c0
-};
-void* GetEffectRegistry();
+struct cShaderManager_s010414c0;
+void __fastcall RegisterShaderDataInfo(cShaderManager_s010414c0* manager); // SPGraphicsMaterialScript.cpp
 struct AI {
-    SP::cSPTimer* m_timers; void EnsureElementCount(unsigned int count); // 0x00bf7760
+    SP::cSPTimer* m_timers;
+    void EnsureElementCount(unsigned int count);  // resize the timer vector
 };
 struct PropertyOwner_s00ebd220 {
     VPAD(0); VPAD(1); VPAD(2); VPAD(3); VPAD(4); VPAD(5); VPAD(6); VPAD(7); VPAD(8);
@@ -5439,14 +5435,14 @@ extern float g_ebd220_1;
 // @ 0x00ebd220
 void cPlanetHelper68_s00ff9800::UpdateHelper()
 {
-    ShaderData_s00ebd220* shaderData = (ShaderData_s00ebd220*)GetEffectRegistry();
-    shaderData->RegisterShaderDataInfo();
-    int count = (int)(shaderData->m_end - shaderData->m_begin);
+    EffectDefTable_s00ebc2f0* effects = GetEffectDefTable_s00ebc2f0();
+    RegisterShaderDataInfo(reinterpret_cast<cShaderManager_s010414c0*>(effects));
+    const int count = effects->end - effects->begin;
     AI& timers = m_timers1c;
     timers.EnsureElementCount(count);
     for (int i = 0; i < count; ++i)
         timers.m_timers[i].Restart();
-    switch (GetCurrentGameMode_s00ebd220()) {
+    switch (SP::GetCurrentGameMode()) {
     case 0x1654c05:
         g_ebd220_0 = 0.2f;
         g_ebd220_1 = 0.8f;

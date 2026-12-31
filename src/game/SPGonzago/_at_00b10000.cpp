@@ -2009,8 +2009,8 @@ float  g_lastDeltaX = 0;            // 0x0167bd84
 float  g_lastDeltaY = 0;            // 0x0167bd80
 u32    g_bbf0 = 0;                  // 0x0167bbf0
 u32    g_bbf4 = 0;                  // 0x0167bbf4
-extern const float kDegToRad;          // 0x0145ccfc = 0.017453292
-extern const float kDegToRad10;        // 0x01412cb0 = 0.17453292
+static const float kTerrainDegreesToRadians = 0.017453292f;
+extern const float kTerrainDegreesToRadians10;        // 0x01412cb0 = 0.17453292
 
 static __forceinline IInput_b148c0* GameInputManager() { return (IInput_b148c0*)SP::GameInputManager(); }  // 0x00b3d250
 static __forceinline IApp_b148c0* SP_App() { return (IApp_b148c0*)SP::App(); }             // 0x0067dd10
@@ -2321,8 +2321,8 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
 
     stepX = g_varMap.GetVar("keyboard_scroll_x");
     stepY = g_varMap.GetVar("keyboard_scroll_y");
-    mRotateSensX = g_varMap.GetVar("mouse_rotate_sensitivity_x") * kDegToRad;
-    mRotateSensY = g_varMap.GetVar("mouse_rotate_sensitivity_y") * kDegToRad10;
+    mRotateSensX = g_varMap.GetVar("mouse_rotate_sensitivity_x") * kTerrainDegreesToRadians;
+    mRotateSensY = g_varMap.GetVar("mouse_rotate_sensitivity_y") * kTerrainDegreesToRadians10;
     mScrollSens = g_varMap.GetVar("mouse_scroll_sensitivity");
 
     {
@@ -2331,10 +2331,10 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
             SetTarget_b148c0(mDistance, distance);
     }
     mMinHeight = MaxRef(0.1f, g_varMap.GetVar("min_height"));
-    mMaxPitch = g_varMap.GetVar("max_pitch") * kDegToRad;
-    mMinPitch = g_varMap.GetVar("min_pitch") * kDegToRad;
+    mMaxPitch = g_varMap.GetVar("max_pitch") * kTerrainDegreesToRadians;
+    mMinPitch = g_varMap.GetVar("min_pitch") * kTerrainDegreesToRadians;
     {
-        const float p = SseClamp(g_varMap.GetVar("pitch") * kDegToRad, mMinPitch, mMaxPitch);
+        const float p = SseClamp(g_varMap.GetVar("pitch") * kTerrainDegreesToRadians, mMinPitch, mMaxPitch);
         if (fabsf(pitch.target - p) > 1.5258789e-05f)
             SetTarget_b148c0(pitch, p);
     }
@@ -2359,7 +2359,7 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
             edgeOk = true;
         int cfg = ConfigManager()->Lookup(0x636ec26);
         if (cfg != 0 && mDoEdgeScroll && edgeOk) {
-            const float heading = g_varMap.GetVar("yaw") * kDegToRad;
+            const float heading = g_varMap.GetVar("yaw") * kTerrainDegreesToRadians;
             if (fabsf(yaw.target - heading) > 0.0f)
                 SetTarget_b148c0(yaw, heading);
             cSPVector3 delta;
@@ -2380,7 +2380,7 @@ void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, flo
     }
 
     {
-        const float turn = g_varMap.GetVar("keyboard_rotate") * kDegToRad;
+        const float turn = g_varMap.GetVar("keyboard_rotate") * kTerrainDegreesToRadians;
         if (fabsf(turn) > 0.0f)
             SetTarget_b148c0(yaw, yaw.target + turn);
     }
