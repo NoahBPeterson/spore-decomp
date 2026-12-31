@@ -630,6 +630,32 @@ static HK_FORCE_INLINE void vAdd3(hkVector4& r, const hkVector4& a, const hkVect
 	r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z;
 }
 
+// Constraint velocity of one set of body velocities along a 1Lin2Ang Jacobian, per component.
+static HK_FORCE_INLINE void getJacVel(hkVector4& out, const hkVector4& linA, const hkVector4& angA, const hkVector4& linB,
+                                      const hkVector4& angB, const hk1Lin2AngJacobian_s010b8b30& j)
+{
+	HK_ALIGNED_VECTOR4 rel;
+	HK_ALIGNED_VECTOR4 wA;
+	HK_ALIGNED_VECTOR4 wB;
+	vSub3(rel, linA, linB);
+	vMul3(wA, angA, j.m_angular[0]);
+	vMul3(wB, angB, j.m_angular[1]);
+	vMulBy3(rel, j.m_linear0);
+	vAddTo3(wA, wB);
+	vAdd3(out, wA, rel);
+}
+
+// Same along a 2Ang Jacobian.
+static HK_FORCE_INLINE void getJacVel(hkVector4& out, const hkVector4& angA, const hkVector4& angB,
+                                      const hk2AngJacobian_s010b8b30& j)
+{
+	HK_ALIGNED_VECTOR4 wA;
+	HK_ALIGNED_VECTOR4 wB;
+	vMul3(wA, angA, j.m_angular[0]);
+	vMul3(wB, angB, j.m_angular[1]);
+	vAdd3(out, wA, wB);
+}
+
 // Velocity seen by a stabilised (user-tau) 1Lin2Ang Jacobian: the summed velocities weighted by
 // kSum plus the current-substep velocities (vel - sumVel) weighted by kVel.
 static HK_FORCE_INLINE float getStabilizedRelVel(const hk1Lin2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
@@ -643,29 +669,21 @@ static HK_FORCE_INLINE float getStabilizedRelVel(const hk1Lin2AngJacobian_s010b8
 	vSub3(curAngA, a.m_angularVel, a.m_sumAngularVel);
 	vSub3(curLinB, b.m_linearVel, b.m_sumLinearVel);
 	vSub3(curAngB, b.m_angularVel, b.m_sumAngularVel);
-	vSubFrom3(curLinA, curLinB);
-	vMulBy3(curAngA, j.m_angular[0]);
-	vMulBy3(curAngB, j.m_angular[1]);
-	vMulBy3(curLinA, j.m_linear0);
-	vAddTo3(curAngA, curAngB);
-	vAddTo3(curAngA, curLinA);
+	HK_ALIGNED_VECTOR4 curVel;
+	getJacVel(curVel, curLinA, curAngA, curLinB, curAngB, j);
 
 	HK_ALIGNED_VECTOR4 sumLinA = a.m_sumLinearVel;
 	HK_ALIGNED_VECTOR4 sumAngA = a.m_sumAngularVel;
 	HK_ALIGNED_VECTOR4 sumLinB = b.m_sumLinearVel;
 	HK_ALIGNED_VECTOR4 sumAngB = b.m_sumAngularVel;
-	vSubFrom3(sumLinA, sumLinB);
-	vMulBy3(sumAngA, j.m_angular[0]);
-	vMulBy3(sumAngB, j.m_angular[1]);
-	vMulBy3(sumLinA, j.m_linear0);
-	vAddTo3(sumAngA, sumAngB);
-	vAddTo3(sumAngA, sumLinA);
+	HK_ALIGNED_VECTOR4 sumVel;
+	getJacVel(sumVel, sumLinA, sumAngA, sumLinB, sumAngB, j);
 
 	const float kSum = tau * invIntegrate;
-	vScaleBy3(sumAngA, kSum);
-	vScaleBy3(curAngA, kVel);
+	vScaleBy3(sumVel, kSum);
+	vScaleBy3(curVel, kVel);
 	HK_ALIGNED_VECTOR4 vel;
-	vAdd3(vel, sumAngA, curAngA);
+	vAdd3(vel, sumVel, curVel);
 	return vSum3(vel);
 }
 
@@ -677,20 +695,19 @@ static HK_FORCE_INLINE float getStabilizedRelVel(const hk2AngJacobian_s010b8b30&
 	HK_ALIGNED_VECTOR4 curB;
 	vSub3(curA, a.m_angularVel, a.m_sumAngularVel);
 	vSub3(curB, b.m_angularVel, b.m_sumAngularVel);
-	vMulBy3(curA, j.m_angular[0]);
-	vMulBy3(curB, j.m_angular[1]);
+	HK_ALIGNED_VECTOR4 curVel;
+	getJacVel(curVel, curA, curB, j);
+
 	HK_ALIGNED_VECTOR4 sumA = a.m_sumAngularVel;
 	HK_ALIGNED_VECTOR4 sumB = b.m_sumAngularVel;
-	vAddTo3(curA, curB);
-	vMulBy3(sumA, j.m_angular[0]);
-	vMulBy3(sumB, j.m_angular[1]);
-	vAddTo3(sumA, sumB);
+	HK_ALIGNED_VECTOR4 sumVel;
+	getJacVel(sumVel, sumA, sumB, j);
 
 	const float kSum = tau * invIntegrate;
-	vScaleBy3(sumA, kSum);
-	vScaleBy3(curA, kVel);
+	vScaleBy3(sumVel, kSum);
+	vScaleBy3(curVel, kVel);
 	HK_ALIGNED_VECTOR4 vel;
-	vAdd3(vel, sumA, curA);
+	vAdd3(vel, sumVel, curVel);
 	return vSum3(vel);
 }
 
@@ -1269,19 +1286,12 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 		{
 			const hkVector4& v = *(const hkVector4*)jac;
 			float f = info.m_integrateVelocityFactor.x * 0.0f;
-			a.m_linearVel.x = a.m_linearVel.x + v.x;
-			a.m_linearVel.y = a.m_linearVel.y + v.y;
-			a.m_linearVel.z = a.m_linearVel.z + v.z;
-			a.m_linearVel.w = a.m_linearVel.w + v.w;
-			a.m_linearVel.x = f * v.x + a.m_linearVel.x;
-			a.m_linearVel.y = f * v.y + a.m_linearVel.y;
-			a.m_linearVel.z = f * v.z + a.m_linearVel.z;
-			a.m_linearVel.w = f * v.w + a.m_linearVel.w;
-			a.m_sumLinearVel.x = f * v.x + a.m_sumLinearVel.x;
-			a.m_sumLinearVel.y = f * v.y + a.m_sumLinearVel.y;
-			a.m_sumLinearVel.z = f * v.z + a.m_sumLinearVel.z;
-			a.m_sumLinearVel.w = f * v.w + a.m_sumLinearVel.w;
-			jac = (hkJacobianElement_s010b8b30*)(&v + 1);
+				HK_ALIGNED_VECTOR4 dv;
+				vScaled4(dv, v, f);
+				vAddTo4(a.m_linearVel, v);
+				vAddTo4(a.m_linearVel, dv);
+				vAddTo4(a.m_sumLinearVel, dv);
+				jac = (hkJacobianElement_s010b8b30*)(&v + 1);
 			schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + schema->m_sizeOfSchema);
 			break;
 		}
