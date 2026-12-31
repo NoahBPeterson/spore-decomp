@@ -1881,7 +1881,8 @@ extern "C" char g_143e0e4[];
 extern "C" char g_143e0f4[];
 extern "C" char g_143e114[];
 extern "C" char g_143e12c[];
-extern "C" void* g_016c8b44;
+struct cSPMemPool;
+extern "C" cSPMemPool* g_016c8b44;
 extern unsigned g_1668eb4;
 extern void* g_1668eb0;
 extern unsigned g_1668ebc;
@@ -2801,9 +2802,6 @@ struct cSPMemPool_s00927be0 {
     __forceinline void* BigAlloc(uint32_s00927be0 size) { return ((EA::Allocator::FreePool*)this)->AllocSegment(size); }   // 0x00926f10
     __forceinline Chunk_s00927be0* SysAlloc(uint32_s00927be0 size) { return (Chunk_s00927be0*)((::LightMemPool*)this)->Alloc(size); }   // 0x009272c0
 
-    __forceinline void* LockedAlloc(int size, int flags, int debugFlags, int poolName, int file, int line) {   // 0x009289f0
-        return ((::cSPMemPool*)this)->LockedAlloc(size, flags, debugFlags, poolName, file, line);
-    }
     __declspec(noinline) void* LockedAligned(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8);
     __declspec(noinline) void* Realloc(int a1, int a2, int a3);
 };
@@ -2813,8 +2811,6 @@ __forceinline void EA::Trace::F928a30::m(int size, int alignment, int offset, in
     ((mig_00927be0::cSPMemPool_s00927be0*)this)->LockedAligned(size, alignment, offset, flags, debugFlags, poolName, (int)file, line);
 }
 namespace mig_00927be0 {
-
-extern cSPMemPool_s00927be0* g_pool_s00927be0;
 
 // @ 0x00928a30
 void* cSPMemPool_s00927be0::LockedAligned(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
@@ -2851,10 +2847,10 @@ void* cSPMemPool_s00927be0::Realloc(int a1, int a2, int a3)
 // @ 0x00928ad0
 void* __cdecl Pool_AllocGlobal_s00927be0(unsigned size, unsigned* out)
 {
-    void* r = (void*)g_pool_s00927be0->LockedAlloc((int)size, 0, 0, 0, 0, 0);
+    void* allocation = g_016c8b44->LockedAlloc(size, 0, 0, 0, 0, 0);
     if (out != 0)
-        *out = r ? size : 0;
-    return r;
+        *out = allocation ? size : 0;
+    return allocation;
 }
 
 typedef uint32_s00927be0 uint32;
