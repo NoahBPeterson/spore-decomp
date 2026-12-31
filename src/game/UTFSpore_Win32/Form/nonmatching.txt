@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-008fbda0 69 GetCounter(name), 86 bytes: walk mpBase chain reusing the same map; only q=&map register roles swapped (esi/edi) in MSVC. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (207 valid, 100% coverage)
+008fbda0 69 GetCounter(name): walk mpBase chain reusing the same map; only q=&map register roles swapped (esi/edi) in MSVC. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (207 valid, 100% coverage)
