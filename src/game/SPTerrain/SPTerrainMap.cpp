@@ -127,16 +127,16 @@ static __forceinline void InitConsts(NormalMapConsts& c, float radius, float hei
     float halfRange = heightRange * 0.5f;
     float base = radius - halfRange;
     float slopeScale = 2.0f / (halfRange * slopeRange);
-    float heightScale = halfRange * kHeightUnit;
-    float gradientScale = heightScale * 256.0f;
     __m128 half = Load(kHalf);
     c.scaleB = _mm_mul_ps(_mm_set1_ps(channelB), half);
     c.scaleG = _mm_mul_ps(_mm_set1_ps(channelG), half);
     c.scaleR = _mm_mul_ps(_mm_set1_ps(channelR), half);
+    c.slopeScale = _mm_set1_ps(slopeScale);
+    float heightScale = halfRange * kHeightUnit;
+    float gradientScale = heightScale * 256.0f;
     c.heightScale = _mm_set1_ps(heightScale);
     c.heightBase = _mm_set1_ps(base);
     c.gradientScale = _mm_set1_ps(gradientScale);
-    c.slopeScale = _mm_set1_ps(slopeScale);
     c.zero = _mm_setzero_ps();
 }
 
@@ -282,15 +282,17 @@ static __forceinline void NormalMapLeft(uint32_t* dst, const uint16_t* src, int 
     InitConsts(c, radius, heightRange, slopeRange, channelB, channelG, channelR);
     int firstBlock = x0 / 8;
     int endBlock = (x1 + 7) / 8;
+    int firstRow = y0 - 1;
     float u0 = FaceCoord(firstBlock * 8);
-    __m128 v = _mm_set1_ps(FaceCoord(y0 - 1));
-    const uint16_t* srcRows = src + (y0 - 1) * kRowPitch + firstBlock * 8;
+    __m128 v = _mm_set1_ps(FaceCoord(firstRow));
+    const uint16_t* srcRows = src + firstRow * kRowPitch;
     uint32_t* dstRows = dst + y0 * kRowPitch;
 
-    for (int pair = (y0 - 1) / 2; pair <= (y1 - 1) / 2; ++pair)
+    int lastPair = (y1 - 1) / 2;
+    for (int pair = firstRow / 2; pair <= lastPair; ++pair)
     {
         __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
-        const uint16_t* p = srcRows;
+        const uint16_t* p = srcRows + firstBlock * 8;
         LoadRows(p, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
         __m128 radius1, radius2, gradV1, gradV2, col0, col1, col2, col3;
         {
@@ -299,7 +301,7 @@ static __forceinline void NormalMapLeft(uint32_t* dst, const uint16_t* src, int 
             col0 = n0; col1 = n1; col2 = n2; col3 = n3;
         }
         __m128 prev = c.zero;
-        __m128 u = _mm_add_ps(_mm_set1_ps(u0), Load(kTexelRamp));
+        __m128 u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRamp));
         for (int block = firstBlock; block < endBlock; ++block)
         {
             PREP_QUAD(b, h0hi, h1hi, h2hi, h3hi);
@@ -325,15 +327,17 @@ static __forceinline void NormalMapInterior(uint32_t* dst, const uint16_t* src, 
     InitConsts(c, radius, heightRange, slopeRange, channelB, channelG, channelR);
     int firstBlock = (x0 - 4) / 8;
     int endBlock = (x1 + 7) / 8;
+    int firstRow = y0 - 1;
     float u0 = FaceCoord(firstBlock * 8 + 4);
-    __m128 v = _mm_set1_ps(FaceCoord(y0 - 1));
-    const uint16_t* srcRows = src + (y0 - 1) * kRowPitch + firstBlock * 8;
+    __m128 v = _mm_set1_ps(FaceCoord(firstRow));
+    const uint16_t* srcRows = src + firstRow * kRowPitch;
     uint32_t* dstRows = dst + y0 * kRowPitch + 4;
 
-    for (int pair = (y0 - 1) / 2; pair < (y1 - 1) / 2; ++pair)
+    int lastPair = (y1 - 1) / 2;
+    for (int pair = firstRow / 2; pair < lastPair; ++pair)
     {
         __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
-        const uint16_t* p = srcRows;
+        const uint16_t* p = srcRows + firstBlock * 8;
         LoadRows(p, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
         _MM_TRANSPOSE4_PS(h0lo, h1lo, h2lo, h3lo);
         __m128 prev = _mm_mul_ps(h3lo, c.gradientScale);
@@ -343,7 +347,7 @@ static __forceinline void NormalMapInterior(uint32_t* dst, const uint16_t* src, 
             radius1 = bRadius1; radius2 = bRadius2; gradV1 = bGradV1; gradV2 = bGradV2;
             col0 = b0; col1 = b1; col2 = b2; col3 = b3;
         }
-        __m128 u = _mm_add_ps(_mm_set1_ps(u0), Load(kTexelRamp));
+        __m128 u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRamp));
         for (int block = firstBlock; block < endBlock; ++block)
         {
             p += 8;
@@ -369,12 +373,14 @@ static __forceinline void NormalMapRight(uint32_t* dst, const uint16_t* src, int
     InitConsts(c, radius, heightRange, slopeRange, channelB, channelG, channelR);
     int firstBlock = (x0 - 4) / 8;
     int lastBlock = (x1 + 7) / 8 - 1;
+    int firstRow = y0 - 1;
     float u0 = FaceCoord(firstBlock * 8 + 4);
-    __m128 v = _mm_set1_ps(FaceCoord(y0 - 1));
-    const uint16_t* srcRows = src + (y0 - 1) * kRowPitch;
+    __m128 v = _mm_set1_ps(FaceCoord(firstRow));
+    const uint16_t* srcRows = src + firstRow * kRowPitch;
     uint32_t* dstRows = dst + y0 * kRowPitch + 4;
 
-    for (int pair = (y0 - 1) / 2; pair < (y1 - 1) / 2; ++pair)
+    int lastPair = (y1 - 1) / 2;
+    for (int pair = firstRow / 2; pair < lastPair; ++pair)
     {
         __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
         LoadRows(srcRows + firstBlock * 8, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
@@ -386,7 +392,7 @@ static __forceinline void NormalMapRight(uint32_t* dst, const uint16_t* src, int
             radius1 = bRadius1; radius2 = bRadius2; gradV1 = bGradV1; gradV2 = bGradV2;
             col0 = b0; col1 = b1; col2 = b2; col3 = b3;
         }
-        __m128 u = _mm_add_ps(_mm_set1_ps(u0), Load(kTexelRamp));
+        __m128 u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRamp));
         for (int block = firstBlock; block < lastBlock; ++block)
         {
             LoadRows(srcRows + (block + 1) * 8, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
