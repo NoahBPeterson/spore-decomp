@@ -276,12 +276,20 @@ static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { 
 static __forceinline Rotation Times(const Rotation& q, const float& s) { return Rotation(s * q.x, s * q.y, s * q.z, s * q.w); }
 static __forceinline float Dot(const Rotation& a, const Rotation& b) { float sum = a.w * b.w; sum += a.z * b.z; sum += a.y * b.y; sum += a.x * b.x; return sum; }
 static __forceinline Rotation Sum(const Rotation& a, const Rotation& b) { return Rotation(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
-static __forceinline void ScaleBy(cSPVector3& v, float s)
+// a * from + b * to, written in the order cl has to see for retail's registers
+static __forceinline cSPVector3 Blend(const cSPVector3& a, const cSPVector3& b, const float& from, const float& to)
 {
-    const float z = v.z, y = v.y, x = v.x;
-    v.x = x * s;
-    v.y = y * s;
-    v.z = z * s;
+    cSPVector3 partA, partB, sum;
+    partB.x = to * b.x;
+    partA.x = from * a.x;
+    partB.y = to * b.y;
+    partA.y = from * a.y;
+    sum.x = partA.x + partB.x;
+    partB.z = to * b.z;
+    partA.z = from * a.z;
+    sum.y = partA.y + partB.y;
+    sum.z = partA.z + partB.z;
+    return cSPVector3(sum.x, sum.y, sum.z);
 }
 static __forceinline Rotation Minus(const Rotation& a, const Rotation& b) { return Rotation(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
 }  // namespace mig_009afda0
@@ -305,7 +313,10 @@ static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int
     if (frame == nextFrame) {
         nSPCreatureAnim::UnpackColor(ChannelAt(frame, offset).mPosition, &position->x);
         const float scale = pose->mpRoot->mBodyScale;
-        ScaleBy(*position, scale);
+        position->x *= scale;
+        const float y = position->y, z = position->z;
+        position->y = y * scale;
+        position->z = z * scale;
         nSPCreatureAnim::UnpackBytes(ChannelAt(frame, offset).mRotation, &rotation->x);
         return;
     }
@@ -313,7 +324,11 @@ static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int
         cSPVector3 position0, position1;
         nSPCreatureAnim::UnpackColor(ChannelAt(frame, offset).mPosition, &position0.x);
         nSPCreatureAnim::UnpackColor(ChannelAt(nextFrame, offset).mPosition, &position1.x);
-        SetVector(*position, Times(Sum(Times(position0, 1.0f - pose->mBlend), Times(position1, pose->mBlend)), pose->mpRoot->mBodyScale));
+        float* __restrict const target = out;   // tells cl that the store of z does not touch the pose
+        const cSPVector3 blended = Times(Blend(position0, position1, 1.0f - pose->mBlend, pose->mBlend), pose->mpRoot->mBodyScale);
+        position->x = blended.x;
+        position->y = blended.y;
+        target[2] = blended.z;
     }
     {
     Rotation rotation0, rotation1;
