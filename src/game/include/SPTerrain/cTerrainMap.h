@@ -14,6 +14,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vec3f;
 typedef rw::math::fpu::Vector4Template<float, 0> Vec4f;
 extern "C" Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 void operator delete[](void*);  // 0x00f47380
+void* __cdecl MemCopy(void* dst, const void* src, unsigned n);            // 0x011e0744 (memmove thunk)
 int SP_WrapCubeFace(int, unsigned int*, unsigned int*, int*, int*, int*);  // 0x00684ca0
 
 namespace eastl {
@@ -36,7 +37,7 @@ struct TerrainVector {
     __forceinline void resize(uint32_t n) { ((vector_s004c_d1b0<void*>*)this)->resize(n); }   // folded with vector<void*>::resize
     T* erase(T* first, T* last)
     {
-        memmove(first, last, static_cast<size_t>(mpEnd - last) * sizeof(T));
+        MemCopy(first, last, static_cast<size_t>(mpEnd - last) * sizeof(T));
         mpEnd -= (last - first);
         return first;
     }
@@ -57,18 +58,31 @@ __forceinline void Direction4cToDirection4f(uint32_t c, Vec4f& v)
     v.y = static_cast<float>((c >> 8) & 0xff);
     v.z = static_cast<float>((c >> 16) & 0xff);
     v.w = static_cast<float>(c >> 24) * (1.0f / 255.0f);
-    v.x = v.x * (1.0f / 255.0f) * 2.0f - kVector4One.x;
-    v.y = v.y * (1.0f / 255.0f) * 2.0f - kVector4One.y;
-    v.z = v.z * (1.0f / 255.0f) * 2.0f - kVector4One.z;
+    // One statement per step: retail multiplies by 1/255 and by 2 separately, in SSE.  Written as one expression the two
+    // constants fold into 2/255 and the whole unpack stays on the x87 stack.
+    v.x = v.x * (1.0f / 255.0f);
+    v.y = v.y * (1.0f / 255.0f);
+    v.z = v.z * (1.0f / 255.0f);
+    v.x = v.x * 2.0f - kVector4One.x;
+    v.y = v.y * 2.0f - kVector4One.y;
+    v.z = v.z * 2.0f - kVector4One.z;
 }
 
-__forceinline uint32_t BlendEdge(const Vec4f& a, const Vec4f& b)
+// (2a + b) / 3, packed.  r is the caller's: retail has one result slot for all eight blends of a face.
+__forceinline uint32_t BlendEdge(const Vec4f& a, const Vec4f& b, Vec4f& r)
 {
-    Vec4f r;
-    r.x = (a.x * 2.0f + b.x) * (1.0f / 3.0f);
-    r.y = (a.y * 2.0f + b.y) * (1.0f / 3.0f);
-    r.z = (a.z * 2.0f + b.z) * (1.0f / 3.0f);
-    r.w = (a.w * 2.0f + b.w) * (1.0f / 3.0f);
+    r.x = a.x * 2.0f;
+    r.y = a.y * 2.0f;
+    r.z = a.z * 2.0f;
+    r.w = a.w * 2.0f;
+    r.x = r.x + b.x;
+    r.y = r.y + b.y;
+    r.z = r.z + b.z;
+    r.w = r.w + b.w;
+    r.x = r.x * (1.0f / 3.0f);
+    r.y = r.y * (1.0f / 3.0f);
+    r.z = r.z * (1.0f / 3.0f);
+    r.w = r.w * (1.0f / 3.0f);
     return Direction4fToDirection4c(&r.x);
 }
 
@@ -85,12 +99,12 @@ public:
         return mMapData[(size * face + y) * size + x];
     }
 
-    __forceinline uint32_t BlendTexels(int face, int ix, int iy, int ox, int oy)
+    __forceinline uint32_t BlendTexels(int face, int ix, int iy, int ox, int oy, Vec4f& blend)
     {
         Vec4f inner, across;
         Direction4cToDirection4f(GetCubeValue(face, ix, iy), inner);
         Direction4cToDirection4f(GetCubeValue(face, ox, oy), across);
-        return BlendEdge(inner, across);
+        return BlendEdge(inner, across, blend);
     }
 
     void SetCell(const cCubeMapIndex& c, T v);
