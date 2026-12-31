@@ -177,11 +177,30 @@ struct hk1dAngularLimitInfo
 	hkReal m_tau;                  // +0x1c
 };
 
+struct hkSolverResults
+{
+	hkReal m_impulseApplied;        // +0x00
+	hkReal m_internalSolverData;    // +0x04
+};
+
+struct hk1dAngularFrictionInfo
+{
+	const hkVector4* m_constrainedDofW;     // +0x00 (the friction axes)
+	hkSolverResults* m_lastSolverResults;   // +0x04
+	hkReal m_maxFrictionTorque;             // +0x08
+	int m_numFriction;                      // +0x0c
+};
+
 extern bool g_ragdollLimitsKeycodeOk;        // 0x016E5AAC
+extern bool g_ragdollKeycodeOk;              // 0x016E5AAD
 bool hkSolverCheckKeycode(int level);        // 0x010BFBE0
 
 extern "C" void f010aa080(const hkConstraintQueryIn* in, hkConstraintQueryOut* out, int solverResults,
 	int solverResultStriding);    // 0x010AA080: hkBeginConstraints
+extern "C" void f010aa3c0(const hk1dAngularFrictionInfo* info, const hkConstraintQueryIn* in,
+	hkConstraintQueryOut* out);    // 0x010AA3C0: hk1dAngularFrictionBuildJacobian
+extern "C" void hk3dLinearConstraintBuildJacobian(const hkVector4& pivotA, const hkVector4& pivotB,
+	const hkConstraintQueryIn& in, hkConstraintQueryOut& out);    // 0x010AB2D0
 extern "C" void FUN_010ab0e0(const hk1dAngularLimitInfo& info, const hkConstraintQueryIn& in,
 	hkConstraintQueryOut& out);   // 0x010AB0E0: hk1dAngularLimitBuildJacobian
 
@@ -239,6 +258,7 @@ public:
 
 	hkRagdollConstraintData(int);                                                    // 0x010EEDD0
 	virtual hkBool isValid() const;                                                  // 0x010EECB0
+	virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);  // 0x010EEE10
 	void buildLimits(const hkVector4& twistAxisAinWorld, const hkVector4& twistAxisBinWorld,
 		const hkVector4& planeAxisBinWorld, const hkConstraintQueryIn& in,
 		hkConstraintQueryOut& out);                                              // 0x010EEA50
@@ -608,3 +628,130 @@ hkBool hkRagdollConstraintData::isValid() const
 // ===========================================================================
 // @ 0x010eedd0
 hkRagdollConstraintData::hkRagdollConstraintData(int) {}
+
+// ===========================================================================
+// 0x010EEE10  hkRagdollConstraintData::buildJacobian
+// ===========================================================================
+// Turns a body's pivot, plane axis and twist axis into world space.
+template <class Basis>
+static __forceinline void RotateFrame(const hkRotation& r, const Basis& local, Basis& world)
+{
+	float x = local.m_pivot.x, y = local.m_pivot.y, z = local.m_pivot.z;
+	world.m_pivot.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	world.m_pivot.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	world.m_pivot.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	world.m_pivot.w = 0.0f;
+	x = local.m_planeAxis.x; y = local.m_planeAxis.y; z = local.m_planeAxis.z;
+	world.m_planeAxis.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	world.m_planeAxis.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	world.m_planeAxis.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	world.m_planeAxis.w = 0.0f;
+	x = local.m_twistAxis.x; y = local.m_twistAxis.y; z = local.m_twistAxis.z;
+	world.m_twistAxis.x = r.m_col0.x * x + r.m_col1.x * y + r.m_col2.x * z;
+	world.m_twistAxis.y = r.m_col0.y * x + r.m_col1.y * y + r.m_col2.y * z;
+	world.m_twistAxis.z = r.m_col0.z * x + r.m_col1.z * y + r.m_col2.z * z;
+	world.m_twistAxis.w = 0.0f;
+}
+static __forceinline void AddTo(hkVector4& v, const hkVector4& a)
+{
+	v.x += a.x;
+	v.y += a.y;
+	v.z += a.z;
+	v.w += a.w;
+}
+static __forceinline void SetCrossProducts(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	const float y = (a.z * b.x) - (a.x * b.z);
+	const float z = (a.x * b.y) - (a.y * b.x);
+	const float x = (a.y * b.z) - (a.z * b.y);
+	out.x = x;
+	out.y = y;
+	out.z = z;
+	out.w = 0.0f;
+}
+static __forceinline void SetAdd4(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x + b.x;
+	out.y = a.y + b.y;
+	out.z = a.z + b.z;
+	out.w = a.w + b.w;
+}
+// @ 0x010eee10
+void hkRagdollConstraintData::buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out)
+{
+	if (!g_ragdollKeycodeOk)
+	{
+		g_ragdollKeycodeOk = hkSolverCheckKeycode(1);
+		if (!g_ragdollKeycodeOk)
+			return;
+	}
+
+	const hkTransform& transformA = *in.m_transformA;
+	__declspec(align(16)) hkRotation rotationA;
+	CopyRotation(rotationA, transformA.m_rotation);
+	__declspec(align(16)) BasisA worldA;
+	RotateFrame(rotationA, m_basisA, worldA);
+	AddTo(worldA.m_pivot, transformA.m_translation);
+
+	const hkTransform& transformB = *in.m_transformB;
+	__declspec(align(16)) hkRotation rotationB;
+	CopyRotation(rotationB, transformB.m_rotation);
+	__declspec(align(16)) BasisB worldB;
+	RotateFrame(rotationB, m_basisB, worldB);
+	AddTo(worldB.m_pivot, transformB.m_translation);
+
+	hkSolverResults* results = static_cast<hkSolverResults*>(in.m_constraintRuntime);
+	if (m_maxFrictionTorque > 0.0f)
+	{
+		f010aa080(&in, &out, (int)results, 8);
+
+		hk1dAngularFrictionInfo friction;
+		friction.m_maxFrictionTorque = m_maxFrictionTorque;
+		friction.m_constrainedDofW = &in.m_transformA->m_rotation.m_col0;
+		friction.m_numFriction = 3;
+		friction.m_lastSolverResults = results;
+		f010aa3c0(&friction, &in, &out);
+	}
+	else
+	{
+		f010aa080(&in, &out, (int)(results + 3), 8);
+	}
+
+	{
+		hk1dAngularLimitInfo info;
+		info.m_constrainedDofW = worldA.m_twistAxis;
+		info.m_min = m_twistMinAngle;
+		info.m_max = m_twistMaxAngle;
+
+		// The twist axis lies halfway between the bodies' twist axes; a short sum weakens the limit.
+		__declspec(align(16)) hkVector4 twistAxis;
+		SetAdd4(twistAxis, worldA.m_twistAxis, worldB.m_twistAxis);
+		float weight;
+		const float length = (float)sqrt((double)((twistAxis.x * twistAxis.x) + twistAxis.y * twistAxis.y
+			+ twistAxis.z * twistAxis.z));
+		if (length > 1e-16f)
+		{
+			HalveAndNormalize(twistAxis, length, twistAxis, weight);
+		}
+		else
+		{
+			weight = 0.0f;
+			twistAxis = worldB.m_twistAxis;
+		}
+
+		// How far body A's plane axis is turned about the twist axis from body B's.
+		__declspec(align(16)) hkMatrix3 frame;
+		hkVector4& cosine = frame.m_col2;
+		SetCross(frame.m_col1, twistAxis, worldB.m_planeAxis);
+		SetCrossProducts(cosine, frame.m_col1, twistAxis);
+		const float sineAngle = Dot3(frame.m_col1, worldA.m_planeAxis);
+		const float cosineAngle = Dot3(cosine, worldA.m_planeAxis);
+		info.m_computedAngle = hkMath::atan2fApproximation(sineAngle, cosineAngle);
+		info.m_constrainedDofW = twistAxis;
+		info.m_tau = (float)sqrt(weight) * in.m_tau * weight;
+		FUN_010ab0e0(info, in, out);
+	}
+
+	buildLimits(worldA.m_twistAxis, worldB.m_twistAxis, worldB.m_planeAxis, in, out);
+	hk3dLinearConstraintBuildJacobian(worldA.m_pivot, worldB.m_pivot, in, out);
+}
