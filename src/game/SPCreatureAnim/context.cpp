@@ -274,14 +274,28 @@ static __forceinline void SetRotation(Quaternion& out, const Rotation& q)
 static __forceinline cSPVector3 Times(const cSPVector3& v, const float& s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
 static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline Rotation Times(const Rotation& q, const float& s) { return Rotation(s * q.x, s * q.y, s * q.z, s * q.w); }
-static __forceinline float Dot(const Rotation& a, const Rotation& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+static __forceinline float Dot(const Rotation& a, const Rotation& b) { float sum = a.w * b.w; sum += a.z * b.z; sum += a.y * b.y; sum += a.x * b.x; return sum; }
 static __forceinline Rotation Sum(const Rotation& a, const Rotation& b) { return Rotation(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+static __forceinline void ScaleBy(cSPVector3& v, float s)
+{
+    const float z = v.z, y = v.y, x = v.x;
+    v.x = x * s;
+    v.y = y * s;
+    v.z = z * s;
+}
 static __forceinline Rotation Minus(const Rotation& a, const Rotation& b) { return Rotation(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
 }  // namespace mig_009afda0
 
-// @ 0x009adb30  reads a channel of the animation: between the two frames, with the body's scale
-static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int channel, float* outRotation)
+static __forceinline const mig_009afda0::BakedFrame_009afda0::Channel& ChannelAt(const mig_009afda0::BakedFrame_009afda0* f, int offset)
 {
+    return *(const mig_009afda0::BakedFrame_009afda0::Channel*)((const char*)f->mChannels + offset);
+}
+// @ 0x009adb30  reads a channel of the animation: between the two frames, with the body's scale
+static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int offset, float* outRotation)
+{
+    offset <<= 1;
+    offset <<= 1;
+    offset <<= 1;
     using namespace mig_009afda0;
     const blend_pose* const pose = (const blend_pose*)st;
     cSPVector3* const position = (cSPVector3*)out;
@@ -289,25 +303,23 @@ static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int
     const BakedFrame_009afda0* const frame = pose->mpFrame;
     const BakedFrame_009afda0* const nextFrame = pose->mpNextFrame;
     if (frame == nextFrame) {
-        nSPCreatureAnim::UnpackColor(frame->mChannels[channel].mPosition, &position->x);
+        nSPCreatureAnim::UnpackColor(ChannelAt(frame, offset).mPosition, &position->x);
         const float scale = pose->mpRoot->mBodyScale;
-        position->x *= scale;
-        position->y *= scale;
-        position->z *= scale;
-        nSPCreatureAnim::UnpackBytes(frame->mChannels[channel].mRotation, &rotation->x);
+        ScaleBy(*position, scale);
+        nSPCreatureAnim::UnpackBytes(ChannelAt(frame, offset).mRotation, &rotation->x);
         return;
     }
     {
         cSPVector3 position0, position1;
-        nSPCreatureAnim::UnpackColor(frame->mChannels[channel].mPosition, &position0.x);
-        nSPCreatureAnim::UnpackColor(nextFrame->mChannels[channel].mPosition, &position1.x);
+        nSPCreatureAnim::UnpackColor(ChannelAt(frame, offset).mPosition, &position0.x);
+        nSPCreatureAnim::UnpackColor(ChannelAt(nextFrame, offset).mPosition, &position1.x);
         SetVector(*position, Times(Sum(Times(position0, 1.0f - pose->mBlend), Times(position1, pose->mBlend)), pose->mpRoot->mBodyScale));
     }
     {
     Rotation rotation0, rotation1;
     Rotation from, to;
-    nSPCreatureAnim::UnpackBytes(frame->mChannels[channel].mRotation, &rotation0.x);
-    nSPCreatureAnim::UnpackBytes(nextFrame->mChannels[channel].mRotation, &rotation1.x);
+    nSPCreatureAnim::UnpackBytes(ChannelAt(frame, offset).mRotation, &rotation0.x);
+    nSPCreatureAnim::UnpackBytes(ChannelAt(nextFrame, offset).mRotation, &rotation1.x);
     SetRotation(to, Times(rotation1, pose->mBlend));
     SetRotation(from, Times(rotation0, 1.0f - pose->mBlend));
     if (Dot(from, to) < 0.0f)
