@@ -7,6 +7,7 @@ template <typename Base, typename Counter, int N>
 class RefCounted : public Base {
  public:
   Counter mRefCount;
+  RefCounted() : mRefCount(0) {}  // inlined in retail: the count is cleared before the derived class's vtable is stored
 };
 }  // namespace EA
 #endif

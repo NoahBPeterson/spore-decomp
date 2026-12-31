@@ -713,33 +713,45 @@ float RecursiveSurfaceProbe(const Vector3* pFrom, const Vector3* pDir, float fLo
     return RecursiveSurfaceProbe(pFrom, pDir, fLow, fMid);
 }
 
+// A point of the surface ray, with the constructors and compound operators the original computes it through.
+struct RayVector : Vector3 {
+    RayVector(float px, float py, float pz) { x = px; y = py; z = pz; }
+    RayVector(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+    RayVector(const RayVector& v) { x = v.x; y = v.y; z = v.z; }
+    RayVector& operator+=(const Vector3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    RayVector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    RayVector operator+(const Vector3& v) const { return RayVector(*this) += v; }
+    // The barrier keeps the three components in registers for the multiplies, as retail has them.
+    RayVector operator*(float s) const {
+        const float px = x, py = y, pz = z;
+        _ReadWriteBarrier();
+        return RayVector(px * s, py * s, pz * s);
+    }
+};
 // @ 0x00d99e20
+// A target under the water, seen from a point above it, is pulled back to where the ray between them leaves the water; a
+// source under the water just snaps the target to the surface.
 void ProjectToSurface(const Vector3* pFrom, Vector3* pTo)
 {
-    if (pFrom->x == pTo->x && pFrom->y == pTo->y && pFrom->z == pTo->z)
-        return;
     SP::cPlanetModel* pPlanet = SP::PlanetModel();
-    float fWater = pPlanet->GetWaterHeight();
-    float fWaterSq = fWater * fWater;
-    if (pFrom->y * pFrom->y + pFrom->z * pFrom->z + pFrom->x * pFrom->x <= fWaterSq) {
-        *(cSPVector3*)pTo = pPlanet->DirectionToSurfaceOrWaterPosition(*(const cSPVector3*)pTo);
-        return;
+    if (pFrom->x != pTo->x || pFrom->y != pTo->y || pFrom->z != pTo->z) {
+        const float fWater = pPlanet->GetWaterHeight();
+        if (pFrom->z * pFrom->z + pFrom->y * pFrom->y + pFrom->x * pFrom->x > fWater * fWater) {
+            if (fWater * fWater > pTo->z * pTo->z + pTo->y * pTo->y + pTo->x * pTo->x) {
+                RayVector dir(pTo->x - pFrom->x, pTo->y - pFrom->y, pTo->z - pFrom->z);
+                float fSquare = dir.x * dir.x;
+                fSquare += dir.y * dir.y;
+                fSquare += dir.z * dir.z;
+                const float fLength = sqrtf(fSquare);
+                dir *= 1.0f / fLength;
+                const RayVector hit = dir * RecursiveSurfaceProbe(pFrom, &dir, 0.0f, fLength) + *pFrom;
+                pTo->x = hit.x;
+                pTo->y = hit.y;
+                pTo->z = hit.z;
+            }
+        } else
+            *pTo = pPlanet->DirectionToSurfaceOrWaterPosition(*(const cSPVector3*)pTo);
     }
-    if (fWaterSq <= pTo->z * pTo->z + pTo->y * pTo->y + pTo->x * pTo->x)
-        return;
-    Vector3 dir;
-    dir.x = pTo->x - pFrom->x;
-    dir.y = pTo->y - pFrom->y;
-    dir.z = pTo->z - pFrom->z;
-    float fLen = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-    float fInv = 1.0f / fLen;
-    dir.x = dir.x * fInv;
-    dir.y = dir.y * fInv;
-    dir.z = dir.z * fInv;
-    float fHit = RecursiveSurfaceProbe(pFrom, &dir, 0.0f, fLen);
-    pTo->z = dir.z * fHit + pFrom->z;
-    pTo->x = pFrom->x + dir.x * fHit;
-    pTo->y = pFrom->y + dir.y * fHit;
 }
 
 // @ 0x00d99ff0
