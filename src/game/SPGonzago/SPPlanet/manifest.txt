@@ -293,3 +293,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?Erase@RefVec@@QAEPAXPAX@Z  00b05d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b07980@Mgr_s00b0_7980@@QAE_NPAUReq@@_NPAUGroup@@22@Z  00b07980  /O2 /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_IsHomePlanetOfPlayer@@YA_NPAUSimCivObject_c7@@PAUWorldObject_c7@@D@Z  00c70150  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?GetFruitPos@cFruitGroupSlots@@QAEXPAMH@Z  00b02b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
