@@ -38,8 +38,8 @@ class PFIndex : public EA::Allocator::ZoneObject /* +0x0 */ {
   virtual bool ReadFromMemory(void const *, unsigned int, unsigned int, bool) = 0; // slot 13, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
   virtual bool WriteToMemory(void *&, unsigned int &, unsigned int, bool) = 0; // slot 14, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
   virtual void SetIsSaved() = 0;                                             // slot 15, (no retail slot), UNNAMED, retail-only slot (layout_overrides vtable_insert)
-  virtual bool Validate(unsigned int, unsigned int) const = 0;               // slot 16, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
-  virtual bool ValidateFreeSpace(unsigned int, unsigned int) const = 0;      // slot 17, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  // Validate belongs to each version of the index;                      // slot 16, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
+  // ValidateFreeSpace belongs to each version of the index;             // slot 17, (no retail slot), pure (name from EA::ResourceMan::PFIndexModifiable)
 
   PFIndex();                                                             // dev only
 

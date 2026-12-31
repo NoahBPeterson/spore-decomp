@@ -54,8 +54,8 @@ class PFIndexModifiable : public EA::ResourceMan::PFIndex /* +0x0 */ {
   virtual bool ReadFromMemory(void const *, unsigned int, unsigned int, bool); // slot 13, 0x006bf660
   virtual bool WriteToMemory(void *&, unsigned int &, unsigned int, bool); // slot 14, 0x006beb60
   virtual void SetIsSaved();                                             // slot 15, 0x006bed90, UNNAMED, retail-only slot (layout_overrides vtable_insert)
-  virtual bool Validate(unsigned int, unsigned int) const;               // slot 16, 0x006bede0
-  virtual bool ValidateFreeSpace(unsigned int, unsigned int) const;      // slot 17, 0x006beeb0
+  virtual bool Validate(unsigned __int64, unsigned __int64) const;       // slot 16, 0x006bede0
+  virtual bool ValidateFreeSpace(unsigned __int64, unsigned __int64) const; // slot 17, 0x006beeb0
 
   PFIndexModifiable(EA::Allocator::ICoreAllocator *);                    // 0x006bf370
 

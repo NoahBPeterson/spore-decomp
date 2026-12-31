@@ -249,6 +249,9 @@ struct RecordMap {
     RecordIterator begin() { RecordIterator i(mpBucketArray); if (i.mpNode == 0) i.IncrementBucket(); return i; }
     RecordIterator end() { return RecordIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
 };
+
+static RecordNode** RecordBuckets(const EA::ResourceMan::PFIndexModifiable::RecordTable& table);
+
 struct PFIndexModifiable {
     void* vtbl;                // +0x00
     char  pad04[0x24];
@@ -471,7 +474,7 @@ void HT::rehash(uint32 newBucketCount)
 // @ 0x006bea90
 unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() const
 {
-    RecordNode** p = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray);
+    RecordNode** p = RecordBuckets(mIndex);
     RecordNode* node = *p;
     uint64 best = 0;
     if (node == 0) {
@@ -482,7 +485,7 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() con
     }
     const uint32 count = mIndex.mnBucketCount;
     _ReadWriteBarrier();
-    RecordNode* const end = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray)[count];
+    RecordNode* const end = RecordBuckets(mIndex)[count];
     while (node != end) {
         const uint64 v = node->mValue.mInfo.mOffset + node->mValue.mInfo.mSize;
         if (best < v)
@@ -497,7 +500,7 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() con
 // @ 0x006beb00
 unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetAllocatedBytes() const
 {
-    RecordNode** bucket = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray);
+    RecordNode** bucket = RecordBuckets(mIndex);
     RecordNode* node = *bucket;
     uint64 sum = 0;
     if (node == 0) {
@@ -507,7 +510,7 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetAllocatedBytes() const
         node = *bucket;
     }
     _ReadWriteBarrier();
-    RecordNode* end = reinterpret_cast<RecordNode*>(mIndex.mpBucketArray[mIndex.mnBucketCount]);
+    RecordNode* end = RecordBuckets(mIndex)[mIndex.mnBucketCount];
     while (node != end) {
         sum += node->mValue.mInfo.mSize;
         node = node->mpNext;
@@ -517,8 +520,26 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetAllocatedBytes() const
     return sum;
 }
 
+static RecordNode** RecordBuckets(const EA::ResourceMan::PFIndexModifiable::RecordTable& table)
+{
+    return reinterpret_cast<RecordNode**>(table.mpBucketArray);
+}
+
+static RecordIterator FirstRecord(const EA::ResourceMan::PFIndexModifiable::RecordTable& table)
+{
+    RecordIterator it(RecordBuckets(table));
+    if (!it.mpNode)
+        it.IncrementBucket();
+    return it;
+}
+
+static RecordIterator EndRecord(const EA::ResourceMan::PFIndexModifiable::RecordTable& table)
+{
+    return RecordIterator(RecordBuckets(table) + table.mnBucketCount);
+}
+
 // The map's end, its last bucket read through a pointer as retail does.
-static __forceinline RecordIterator EndOf(const RecordMap& map)
+static inline RecordIterator EndOf(const RecordMap& map)
 {
     _ReadWriteBarrier();
     RecordNode** const bucket = map.mpBucketArray + map.mnBucketCount;
@@ -600,7 +621,7 @@ bool EA::ResourceMan::PFIndexModifiable::WriteToMemory(void *& data, unsigned in
 // @ 0x006bed90
 void EA::ResourceMan::PFIndexModifiable::SetIsSaved()
 {
-    RecordNode** p = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray);
+    RecordNode** p = RecordBuckets(mIndex);
     RecordNode* node = *p;
     if (node == 0) {
         ++p;
@@ -611,7 +632,7 @@ void EA::ResourceMan::PFIndexModifiable::SetIsSaved()
     }
     uint32 count = mIndex.mnBucketCount;
     _ReadWriteBarrier();
-    RecordNode* end = reinterpret_cast<RecordNode**>(mIndex.mpBucketArray)[count];
+    RecordNode* end = RecordBuckets(mIndex)[count];
     if (node != end) {
         do {
             node->mValue.mInfo.mbSaved = true;
@@ -620,57 +641,22 @@ void EA::ResourceMan::PFIndexModifiable::SetIsSaved()
                 ++p;
                 node = *p;
             }
-        } while (node != reinterpret_cast<RecordNode**>(mIndex.mpBucketArray)[mIndex.mnBucketCount]);
+        } while (node != RecordBuckets(mIndex)[mIndex.mnBucketCount]);
     }
 }
 
-// The index's record map, as the range validators see it (64-bit record positions).
-struct RangeRecordNode_s006bede0 {
-    uint32 mKey[4];                         // +0x00
-    uint64 mnPosition;                      // +0x10
-    uint32 mnSize;                          // +0x18
-    uint32 mPad[3];
-    RangeRecordNode_s006bede0* mpNext;      // +0x28
-};
-struct RangeRecordIter_s006bede0 {
-    RangeRecordNode_s006bede0*  mpNode;
-    RangeRecordNode_s006bede0** mpBucket;
-    RangeRecordIter_s006bede0(RangeRecordNode_s006bede0** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
-    void increment_bucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
-    void increment() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; }
-    RangeRecordIter_s006bede0& operator++() { increment(); return *this; }
-};
-inline bool operator!=(const RangeRecordIter_s006bede0& a, const RangeRecordIter_s006bede0& b) { return a.mpNode != b.mpNode; }
-struct RangeRecordMap_s006bede0 {
-    void*      mHashCodeBase;               // +0x00
-    RangeRecordNode_s006bede0** mpBucketArray; // +0x04
-    uint32     mnBucketCount;               // +0x08
-    RangeRecordIter_s006bede0 begin() { RangeRecordIter_s006bede0 i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
-    RangeRecordIter_s006bede0 end() { return RangeRecordIter_s006bede0(mpBucketArray + mnBucketCount); }
-};
-// View of EA::ResourceMan::PFIndexModifiable: the retail validators take 64-bit
-// ranges, unlike the header's declarations.
-struct RangeCheck_s006bede0 {
-    void* vtbl;                             // +0x00
-    void* mpAllocator;                      // +0x04
-    char  mPool[0x20];                      // +0x08
-    RangeRecordMap_s006bede0 mItemsMap;     // +0x28
-    bool Validate(uint64 begin, uint64 end);
-    bool ValidateFreeSpace(uint64 begin, uint64 size);
-};
-
 // @ 0x006bede0
-bool RangeCheck_s006bede0::Validate(uint64 begin, uint64 end)
+bool EA::ResourceMan::PFIndexModifiable::Validate(uint64 begin, uint64 end) const
 {
-    RangeRecordIter_s006bede0 it    = mItemsMap.begin();
-    RangeRecordIter_s006bede0 itEnd = mItemsMap.end();
+    RecordIterator it = FirstRecord(mIndex);
+    RecordIterator itEnd = EndRecord(mIndex);
     while (it != itEnd) {
-        RangeRecordNode_s006bede0* const p = it.mpNode;
-        if (p->mnSize) {
-            const uint64 off = p->mnPosition;
+        const PFRecordInfoV2& info = it->mInfo;
+        if (info.mSize) {
+            const uint64 off = info.mOffset;
             if (off - begin >= end - begin)
                 return false;
-            if ((uint64)p->mnSize > end - off)
+            if (info.mSize > end - off)
                 return false;
         }
         ++it;
@@ -679,17 +665,17 @@ bool RangeCheck_s006bede0::Validate(uint64 begin, uint64 end)
 }
 
 // @ 0x006beeb0
-bool RangeCheck_s006bede0::ValidateFreeSpace(uint64 begin, uint64 size)
+bool EA::ResourceMan::PFIndexModifiable::ValidateFreeSpace(uint64 begin, uint64 size) const
 {
     if (size) {
         const uint64 limit = begin + size;
-        RangeRecordIter_s006bede0 it    = mItemsMap.begin();
-        RangeRecordIter_s006bede0 itEnd = mItemsMap.end();
+        RecordIterator it = FirstRecord(mIndex);
+        RecordIterator itEnd = EndRecord(mIndex);
         while (it != itEnd) {
-            RangeRecordNode_s006bede0* const p = it.mpNode;
-            if (p->mnSize) {
-                const uint64 off = p->mnPosition;
-                if (off < limit && begin < off + (uint64)p->mnSize)
+            const PFRecordInfoV2& info = it->mInfo;
+            if (info.mSize) {
+                const uint64 off = info.mOffset;
+                if (off < limit && begin < off + info.mSize)
                     return false;
             }
             ++it;

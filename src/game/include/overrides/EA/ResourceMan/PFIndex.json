@@ -82,13 +82,13 @@
       },
       {
         "decl": "virtual bool Validate(unsigned int, unsigned int) const",
-        "replace": "virtual bool Validate(unsigned int, unsigned int) const = 0",
-        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+        "replace": "// Validate belongs to each version of the index",
+        "evidence": "The V1 implementation and its integrity check take two 32-bit arguments. The V2 implementation takes two 64-bit arguments. Declare the last two virtuals in each concrete index to preserve their slot order and argument widths."
       },
       {
         "decl": "virtual bool ValidateFreeSpace(unsigned int, unsigned int) const",
-        "replace": "virtual bool ValidateFreeSpace(unsigned int, unsigned int) const = 0",
-        "evidence": "The development interface marks this slot pure. The two concrete packed index classes implement it."
+        "replace": "// ValidateFreeSpace belongs to each version of the index",
+        "evidence": "The V1 implementation and its integrity check take two 32-bit arguments. The V2 implementation takes two 64-bit arguments. Declare the last two virtuals in each concrete index to preserve their slot order and argument widths."
       }
     ]
   }

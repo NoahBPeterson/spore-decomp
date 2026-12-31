@@ -1556,7 +1556,7 @@ bool EA::ResourceMan::DatabasePackedFile::VerifyIndexRecordIntegrity()
         size = mnMemorySize;
     else
         size = mpStream.mpObject->GetSize();
-    return mpIndex->Validate(0, size);
+    return static_cast<PFIndexModifiableV1&>(*mpIndex).Validate(0, size);
 }
 
 // @ 0x008d9050

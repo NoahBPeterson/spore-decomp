@@ -39,6 +39,16 @@
         "decl": "virtual void slot_15()",
         "replace": "virtual void SetIsSaved()",
         "evidence": "retail-only virtual 0x6bed90: walks every record node of the hash map and stores 1 at [node+0x22]; the name is the slice's (s006bde30), semantics unverified"
+      },
+      {
+        "decl": "virtual bool Validate(unsigned int, unsigned int) const",
+        "replace": "virtual bool Validate(unsigned __int64, unsigned __int64) const",
+        "evidence": "The V1 implementation and its integrity check take two 32-bit arguments. The V2 implementation takes two 64-bit arguments. Declare the last two virtuals in each concrete index to preserve their slot order and argument widths."
+      },
+      {
+        "decl": "virtual bool ValidateFreeSpace(unsigned int, unsigned int) const",
+        "replace": "virtual bool ValidateFreeSpace(unsigned __int64, unsigned __int64) const",
+        "evidence": "The V1 implementation and its integrity check take two 32-bit arguments. The V2 implementation takes two 64-bit arguments. Declare the last two virtuals in each concrete index to preserve their slot order and argument widths."
       }
     ],
     "retype": [
