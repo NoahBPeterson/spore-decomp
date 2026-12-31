@@ -23,3 +23,4 @@
 0167e89c gCursorHoverMessage
 0167e8e0 ns00b318d0::gDefaultViewRotation
 0167e09c s00b29820::g167e09c
+0167ae78 gZAxis
