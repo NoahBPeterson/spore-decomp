@@ -468,7 +468,6 @@ extern "C" { unsigned int cRelationship_sAttributes[75]; }  // 0x0156c208
 extern "C" { unsigned int g_16c5afc[84]; }  // 0x016c5afc
 extern "C" { unsigned int kZeroPosition[128]; }  // 0x016e00c8
 extern "C" const unsigned int kUfoDefaultKeyGroup = 0x40656200u;  // 0x015a8b3c
-extern "C" { unsigned int gRouteManagerSerializerList[15]; }  // 0x015b7fe0
 extern "C" { unsigned int g_015b8bd4[15]; }  // 0x015b8bd4
 extern "C" { unsigned int kSimulatorUniverseName[60]; }  // 0x015b6b38
 extern "C" const unsigned int kPlaceBioProtector = 0;  // 0x016dca94

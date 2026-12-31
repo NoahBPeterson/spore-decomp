@@ -100,13 +100,9 @@ struct DirtyStateKey;
 struct Quat;
 struct cSPPlayerInventory;
 struct RCObject;
-struct TradeInfo;
+namespace SP { class cSpaceTradeRouteManager; }
 struct Vec3;
 namespace SP { class cTerrainSphere; }
-struct cSpaceTradeRouteManager {  // defined in SPGonzago/SPSpaceTradeRouteManager.cpp
-    bool IsTradeRouteBetween(unsigned int, unsigned int);  // 0x01037d30
-    void ResetPlayerProgressOnTradeRoute(unsigned int, unsigned int, float);  // 0x01037eb0
-};
 struct Obj_s0088_5c90 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int m_885c90();  // 0x00885c90
 };
@@ -2264,11 +2260,6 @@ class cPlanetRecord_s0105_93e0 {
 public:
     unsigned int FUN_00b8d8f0();  // 0x00b8d8f0
 };
-class cTradeRouteManager {
-public:
-    bool IsTradeRouteBetween(unsigned int, unsigned int);  // 0x01037d30
-    void ResetPlayerProgressOnTradeRoute(unsigned int, unsigned int, float);  // 0x01037eb0
-};
 namespace eastl {
 struct rbtree_node_base_s0105_93e0 {
     rbtree_node_base_s0105_93e0* mpNodeRight;
@@ -2325,12 +2316,12 @@ struct tStarSearchCriteria_s0105_93e0 {
     uint32_t field_18;
     tStarSearchCriteria_s0105_93e0();                                          // 0x00ba6880
 };
-struct TradeInfo;
-class cStarManager_s00ba_6490 { public: TradeInfo* GetTradeInfo(); };  // SPGonzago/SmallFunctions.cpp
+namespace SP { class cSpaceTradeRouteManager; }
+class cStarManager_s00ba_6490 { public: SP::cSpaceTradeRouteManager* GetTradeInfo(); };  // SPGonzago/SmallFunctions.cpp
 class cStarManager_s00ba_8830 { public: int GetEmpireByID(unsigned int id); };  // SPGonzago/_at_00ba0000.cpp
 class cStarManager_s0105_93e0 {
 public:
-    cTradeRouteManager* GetTradeInfo() { return (cTradeRouteManager*)((::cStarManager_s00ba_6490*)this)->GetTradeInfo(); }                                                                   // 0x00ba6490
+    SP::cSpaceTradeRouteManager* GetTradeInfo() { return ((::cStarManager_s00ba_6490*)this)->GetTradeInfo(); }                                                                   // 0x00ba6490
     cEmpire_s0105_93e0* GetEmpireByID(unsigned int id);                                                    // 0x00ba9370
     void GetStarRecords(cStarRecord_s0105_93e0* center, const tStarSearchCriteria_s0105_93e0& criteria, eastl::star_vector& results);  // 0x00bb1080
 };
@@ -6260,9 +6251,9 @@ __declspec(noinline) bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105
         if (pRecord) {
             uint32_t ownerID = ((uint32_t)((SP::cGameNounManager*)((::cBioElemSort*)pRecord)->SortBanners())->GetAvatar());
             if (ownerID != (uint32_t)-1 && ownerID != SP::GetPlayerEmpireID()) {
-                cTradeRouteManager* pTradeRoutes = ((cStarManager_s0105_93e0*)::SP::StarManager())->GetTradeInfo();
-                if (pTradeRoutes->IsTradeRouteBetween(pRecord->FUN_00b8d8f0(), ownerID))
-                    pTradeRoutes->ResetPlayerProgressOnTradeRoute(pRecord->FUN_00b8d8f0(), ownerID, 100.0f);
+                SP::cSpaceTradeRouteManager* pTradeRoutes = ((cStarManager_s0105_93e0*)::SP::StarManager())->GetTradeInfo();
+                if (pTradeRoutes->SystemHasTradeRouteWithPlayer(pRecord->FUN_00b8d8f0(), ownerID))
+                    pTradeRoutes->SetPlayerProgressOnTradeRoute(pRecord->FUN_00b8d8f0(), ownerID, 100.0f);
             }
         }
     } else if (KeyMatches(pTool->GetToolID(), kToolPlanetConversion)) {
@@ -7464,8 +7455,8 @@ __declspec(noinline) bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160*
                 REFUSE_TOOL(0xbf808149, 4)
             if ((int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar() == SP::GetPlayerEmpireID())
                 REFUSE_TOOL(0x15589a01, 5)
-            cSpaceTradeRouteManager* const routes = (cSpaceTradeRouteManager*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo();
-            if (!routes->IsTradeRouteBetween(((cPlanetModel_s00b8_d190*)record)->FUN_00b8d8f0(), (int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar()))
+            SP::cSpaceTradeRouteManager* const routes = ((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo();
+            if (!routes->SystemHasTradeRouteWithPlayer(((cPlanetModel_s00b8_d190*)record)->FUN_00b8d8f0(), (int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar()))
                 REFUSE_TOOL(0xccbe06f7, 10)
         }
     }

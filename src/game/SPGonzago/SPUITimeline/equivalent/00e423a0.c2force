@@ -1,4 +1,4 @@
 # 0x00e423a0: c2's choices that make cl 15.00 build retail's bytes from SPUITimeline.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-cjoin ?Update@cTimelinePanel@@QAEXI@Z _l$56994 _edge$56883
+cjoin ?Update@cTimelinePanel@@QAEXI@Z _l$57145 _edge$57034
 corder ?Update@cTimelinePanel@@QAEXI@Z _bShowed$ < _bHid$

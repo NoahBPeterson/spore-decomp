@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "SP/cTradeRouteData.h"
+#include "SP/cTradeRouteMap.h"
 #include "eastl/allocator.h"
 #include "eastl/map.h"
 
@@ -18,27 +19,30 @@ namespace SP {
 class cSpaceTradeRouteManager {
  public:
   // vtable 0x01499a3c (primary): 3 retail slots, 3 dev slots
-  virtual ~cSpaceTradeRouteManager();                                    // slot 0, 0x010390a0, dtor body dev only
+  virtual ~cSpaceTradeRouteManager();                                    // slot 0, 0x010390a0, dtor body 0x01038250
   virtual bool Write(SP::cIObjectDatabaseOStream &) const;               // slot 1, 0x01037bc0
   virtual bool Read(SP::cIObjectDatabaseIStream &);                      // slot 2, 0x01038270
 
-  bool SystemHasTradeRouteWithPlayer(unsigned int, unsigned int);        // 0x01037dd0
-  float GetPlayerProgressOnTradeRoute(unsigned int, unsigned int);       // 0x01037e40
-  void ResetPlayerProgressOnTradeRoute(unsigned int, unsigned int);      // 0x01037eb0
+  bool SystemHasTradeRouteWithPlayer(unsigned int, unsigned int);        // 0x01037d30
+  bool SystemHasTradeRoute(unsigned int);                                // 0x01037d90, retail only (name inferred)
+  float GetPlayerProgressOnTradeRoute(unsigned int, unsigned int);       // 0x01037dd0
+  void ResetPlayerProgressOnTradeRoute(unsigned int, unsigned int);      // 0x01037e40
+  void SetPlayerProgressOnTradeRoute(unsigned int, unsigned int, float); // 0x01037eb0, retail only (name inferred)
   int GetNumberOfPlayerTradeRoutes();                                    // 0x01037f20
-  bool RemoveTradeRoute(SP::cStarRecord *, SP::cStarRecord *);           // 0x01038300
+  SP::cStarRecord * GetPlayerCompletedTradeRouteStar();                  // 0x01037f60, retail only (name inferred)
+  int RemoveTradeRoute(SP::cStarRecord *);                               // 0x01038300
   bool RemoveAllTradeRoutesFromSystem(SP::cStarRecord *);                // 0x010383a0
   void AddTradeRoute(SP::cStarRecord *, unsigned int, SP::cStarRecord *, unsigned int); // 0x010393a0
   void SortTradeRouteData(unsigned int &, unsigned int &, unsigned int &, unsigned int &); // dev only, private
-  bool MarkRouteInDetectableRange(SP::cTradeRouteData &, cSPVector3);    // dev only, private
+  bool MarkRouteInDetectableRange(SP::cTradeRouteData &, cSPVector3);    // 0x01037c30, private
   int GetNumberOfPlayerTradeRoutes(SP::cStarRecord *);                   // dev only
   int GetNumberOfPlayerTradeRoutes(unsigned int);                        // dev only
   bool SystemsHaveTradeRoute(unsigned int, unsigned int, unsigned int, unsigned int); // dev only, private
-  void UpdateTradeRoutes(unsigned int);                                  // dev only
-  cSpaceTradeRouteManager();                                             // dev only
+  void UpdateTradeRoutes(unsigned int);                                  // 0x01038410
+  cSpaceTradeRouteManager();                                             // 0x01039070
 
  public:  // data (retail offsets)
-  eastl::map<eastl::pair<unsigned int,unsigned int>,SP::cTradeRouteData,eastl::less<eastl::pair<unsigned int,unsigned int> >,eastl::allocator> mTradeRoutes; // 0x004 relaid
+  SP::cTradeRouteMap mTradeRoutes;                             // 0x004 override
   unsigned int mLastStarID;                                    // 0x020 relaid
 };
 #pragma pack(pop)

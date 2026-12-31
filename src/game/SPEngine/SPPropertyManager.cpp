@@ -83,7 +83,7 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
-namespace SP { void LoadFromTextProperty(SP::ResourceKey*, SP::cString*) throw(...); }  // 0x006b56d0
+namespace SP { struct cTextProperty; bool LoadFromTextProperty(const cTextProperty& property, cString* string); }  // 0x006b56d0
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 extern "C" int StringConvert(int*, int*, char*) throw(...);  // 0x008409f0
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
@@ -550,8 +550,7 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32_t defType, uint32_t def
 namespace SP {
 cSPMatrix3 Matrix3FromEulerXYZ(const cSPVector3& euler);   // 0x005f4e80
 }
-extern "C" void FUN_006b5040(uint32_t tableID, uint32_t instanceID, const wchar_t* text,
-                        LocalizedStringBuffer* out) throw(...);       // 0x006b5040
+namespace SP { void SetTextProperty(uint32_t tableID, uint32_t instanceID, const wchar_t* placeholder, cTextProperty& property); }  // 0x006b5040
 
 #define CheckArgCount(count, nMin, nMax) \
     if ((count) < (nMin) || (count) > (nMax)) \
@@ -2167,7 +2166,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         if (count > 1)
             SPKeyFromName(As<ResKey>(&key), args[1], 0, 0);
         LocalizedStringBuffer text;
-        FUN_006b5040(key.mGroup, key.mInstance, EA::ConvertToString16_6340(args[0]).c_str(), &text);
+        SP::SetTextProperty(key.mGroup, key.mInstance, EA::ConvertToString16_6340(args[0]).c_str(), (SP::cTextProperty&)text);
         *out = VariantLocal(0x22, VariantLocal::kSetFlagsCopy, &text, sizeof(LocalizedStringBuffer), 1);
         return true;
     }
@@ -2272,7 +2271,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
             key.mInstance = 0xffffffff; key.mType = 0xffffffff; key.mGroup = 0xffffffff;
             if (n > 1)
                 SPKeyFromName(As<ResKey>(&key), a[1], 0, 0);
-            FUN_006b5040(key.mGroup, key.mInstance, EA::ConvertToString16_6340(a[0]).c_str(), &values[i]);
+            SP::SetTextProperty(key.mGroup, key.mInstance, EA::ConvertToString16_6340(a[0]).c_str(), (SP::cTextProperty&)values[i]);
         }
         *out = VariantLocal(0x22, VariantLocal::kSetFlagsCopy, values.data(), sizeof(LocalizedStringBuffer), count);
         out->mFlags |= VariantLocal::kFlagArray;
@@ -2682,7 +2681,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
     }
     case 0x22: {
         SP::cString text;
-        SP::LoadFromTextProperty((SP::ResourceKey*)(prop->GetValueText()), (SP::cString*)&text);
+        SP::LoadFromTextProperty(*(const SP::cTextProperty*)prop->GetValueText(), (SP::cString*)&text);
         out->sprintf("%ls", ((SP::cString*)&text)->c_str());
         return;
     }
@@ -2788,7 +2787,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
         LocalizedStringKey* texts = (LocalizedStringKey*)prop->GetValue();
         SP::cString text;
         for (int i = 0; i < count; i++) {
-            SP::LoadFromTextProperty((SP::ResourceKey*)(((Property*)&texts[i])->GetValueText()), (SP::cString*)&text);
+            SP::LoadFromTextProperty(*(const SP::cTextProperty*)((Property*)&texts[i])->GetValueText(), (SP::cString*)&text);
             EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   %ls", ((SP::cString*)&text)->c_str());
         }
         out->append("\nend");

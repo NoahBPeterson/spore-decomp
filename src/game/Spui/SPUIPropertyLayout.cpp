@@ -22,7 +22,7 @@ extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x00
 #include "SP/Accessor.h"
 namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
-extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
+namespace SP { struct cTextProperty; bool LoadFromTextProperty(const cTextProperty& property, cString* string); }  // 0x006b56d0
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 using EA::Variant;
 
@@ -765,7 +765,7 @@ void CPL::func20h()
       }
     } else if (value->mTypeId == 0x22) {
       SP::cString text;
-      FUN_006b56d0((SP::ResourceKey*)GetTextKey(*value), &text);
+      SP::LoadFromTextProperty(*(const SP::cTextProperty*)GetTextKey(*value), &text);
       window->SetText(text.c_str());
     } else {
       const TextPointer text = { GetString16(*value).c_str() };

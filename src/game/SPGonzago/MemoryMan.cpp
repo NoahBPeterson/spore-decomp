@@ -224,7 +224,8 @@ struct cStringKey {  // table/instance pair with an inline text buffer
 };
 }
 namespace SP {
-extern "C" void FUN_006b56d0(const cStringKey& key, cString& out) throw(...);  // 0x006b56d0
+struct cTextProperty;
+bool LoadFromTextProperty(const cTextProperty& property, cString* string);  // 0x006b56d0
 }
 namespace SP {
 struct cLocalizedEntry {  // 12-byte localized string reference
@@ -487,7 +488,7 @@ const wchar_t* cSPUICredits_s005f_e1d0::GetCreditName(uint16_t index)
       cStringKey key;
       key.mTableID = mCreditNames[index].mTableID;
       key.mInstanceID = mCreditNames[index].mInstanceID;
-      FUN_006b56d0(key, text);
+      LoadFromTextProperty((const cTextProperty&)key, &text);
       mReturnString = text.c_str();
     }
   }

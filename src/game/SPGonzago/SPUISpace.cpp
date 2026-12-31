@@ -139,7 +139,7 @@ __forceinline void* operator new(size_t, void* p, InPlaceTag) { return p; }
 __forceinline void operator delete(void*, void*, InPlaceTag) {}
 #include "SP/cPlayerViews.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
-struct cKey3; struct TradeInfo; struct cTribeList; struct PlanetRecord; struct VObj; struct cLogHolder; struct ILink;
+struct cKey3; struct cTribeList; struct PlanetRecord; struct VObj; struct cLogHolder; struct ILink;
 struct MissionKey; struct cPaletteGrid; struct IWin; struct CB; struct cEmpire; struct Ufo;
 extern "C" void __fastcall FUN_00e0a5c0(cPaletteGrid* grid, void* edx) throw(...);  // 0x00e0a5c0
 bool __fastcall FUN_00e0a4c0(cPaletteGrid* grid, void* edx, IWin* win, const EA::ResourceMan::Key* key);   // 0x00e0a4c0
@@ -148,7 +148,8 @@ int __stdcall FUN_00fe3df0(unsigned int id);                                   /
 class cBioElemSort { public: uint32_t SortBanners(); };
 class cPlanetModel_s00b8_d190 { public: cKey3* FUN_00b8e090(); int32_t FUN_00b8d9b0(); cKey3* FUN_00b8dd60(cKey3* out); };
 struct S { int FUN_00b8f860(); };
-struct cStarManager_s00ba_6490 { TradeInfo* GetTradeInfo(); };
+namespace SP { class cSpaceTradeRouteManager; }
+struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };
 class cStarManager_s00ba_8830 { public: int GetEmpireByID(unsigned int empireID); };
 namespace n00bb9950 { class cStarRecord { public: int HasMonolith(); }; }
 struct S_00bf01e0 { int Count() const; };
@@ -612,7 +613,7 @@ struct StarManager {
 };
 struct SpaceTradeRouteManager {
     char  SystemHasTradeRouteWithPlayer(void* player, void* avatar);  // 0x01037d30
-    float GetTradeRouteScore(void* player, void* avatar);             // 0x01037dd0
+    float GetPlayerProgressOnTradeRoute(void* player, void* avatar);  // 0x01037dd0
 };
 struct CGameNounManager {
     char pad_00[0x70];
@@ -3637,7 +3638,7 @@ void  SPUIHelpers_SetTooltipText(IWindow_s0106_91e0* w, const wchar_t* text);   
 namespace SP {
 class cSpaceTradeRouteManager_s0106_91e0 {
 public:
-    float SystemHasTradeRouteWithPlayer(int starID, void* pAvatar);  // 0x01037DD0
+    float GetPlayerProgressOnTradeRoute(int starID, void* pAvatar);  // 0x01037DD0
 };
 }
 namespace SP {
@@ -8291,7 +8292,7 @@ __declspec(noinline) void SP::cSPUISpace_s0106_6a40::FUN_010677b0(CGameNounManag
         void* sysMgr = ((::cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo();
         void* player = mgr->mpPlayer;
         void* avatar = ((SP::cGameNounManager*)mgr)->GetAvatar();
-        float v      = ((SpaceTradeRouteManager*)sysMgr)->GetTradeRouteScore(player, avatar);
+        float v      = ((SpaceTradeRouteManager*)sysMgr)->GetPlayerProgressOnTradeRoute(player, avatar);
         ((::cSPUILoyaltyMeter*)m5ac.mpMeter)->SetValue((int)v, -1);
         SPUIMeter* trade = m5ac.mpMeter;
         trade->SetPos(pos);
@@ -9943,7 +9944,7 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
     if (pTrade) {
         SP::cSpaceTradeRouteManager_s0106_91e0* pMgr = SP::StarManager_s0106_91e0()->FUN_00ba6490();
         int starID = *(int*)((char*)SP::FUN_01021240() + 0x70);
-        float fTrade = pMgr->SystemHasTradeRouteWithPlayer(
+        float fTrade = pMgr->GetPlayerProgressOnTradeRoute(
             starID, ((SP::cGameNounManager_s0106_91e0*)SP::FUN_01021240())->GetAvatar());
         pTrade->SetFlag(1, fTrade >= 100.0f);
         if (fTrade >= 100.0f) {

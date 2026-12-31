@@ -1,27 +1,29 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??0cTradeRoutePair@@QAE@ABV0@@Z  01037a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Write@cTradeRouteData@@QAE_NPAVcStreamHandle@@@Z  01037ae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Read@cTradeRouteData@@QAE_NPAVcStreamHandle@@@Z  01037b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Write@cSpaceTradeRouteManager@@QAE_NPAVcStreamHandle@@@Z  01037bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?SP_SerializeTradeRouteList@@YA_NPAXPAVcTradeRouteTree@@@Z  01037ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?IsTradeRouteBetween@cSpaceTradeRouteManager@@QAE_NII@Z  01037d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?HasTradeRouteWithPlayer@cSpaceTradeRouteManager@@QAE_NI@Z  01037d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?SystemHasTradeRouteWithPlayer@cSpaceTradeRouteManager@@QAEMII@Z  01037dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetPlayerProgressOnTradeRoute@cSpaceTradeRouteManager@@QAEXII@Z  01037e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ResetPlayerProgressOnTradeRoute@cSpaceTradeRouteManager@@QAEXIIM@Z  01037eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetNumberOfPlayerTradeRoutes@cSpaceTradeRouteManager@@QAEHXZ  01037f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?erase@cTradeRouteTree@@QAEXPAUcRBNodeBase@@@Z  010380b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Destroy@cSpaceTradeRouteManager@@QAEXXZ  01038250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Read@cSpaceTradeRouteManager@@QAE_NPAVcStreamHandle@@@Z  01038270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetPlayerTradeRouteTarget@cSpaceTradeRouteManager@@QAEPAVcCivData@@XZ  01037f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?TradeRoute_UpdateProximity@@YG_NPAVcTradeRouteData@@MMM@Z  01037c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?FUN_013a5c20@@YAXXZ  013a5c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?RemoveTradeRoute@cSpaceTradeRouteManager@@QAEHPAX@Z  01038300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?RemoveAllTradeRoutesFromSystem@cSpaceTradeRouteManager@@QAE_NPAX@Z  010383a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ReadSTLMapT@TradeRouteMap_s01038410@@QAE?AUTradeRouteIter_s01038410@@U2@ABUTradeRoutePair_s01038410@@UTrueType_s01038410@@@Z  01038f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??0?$pair@$$CBU?$pair@II@eastl@@VcTradeRouteData@SP@@@eastl@@QAE@ABU01@@Z  01037a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Write@cTradeRouteData@SP@@UBE_NAAVcIObjectDatabaseOStream@2@@Z  01037ae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Read@cTradeRouteData@SP@@UAE_NAAVcIObjectDatabaseIStream@2@@Z  01037b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Write@cSpaceTradeRouteManager@SP@@UBE_NAAVcIObjectDatabaseOStream@2@@Z  01037bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ReportTradeRoutes@SP@@YA_NPAUProfileParent@@PAVcTradeRouteMap@1@@Z  01037ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?SystemHasTradeRouteWithPlayer@cSpaceTradeRouteManager@SP@@QAE_NII@Z  01037d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?SystemHasTradeRoute@cSpaceTradeRouteManager@SP@@QAE_NI@Z  01037d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetPlayerProgressOnTradeRoute@cSpaceTradeRouteManager@SP@@QAEMII@Z  01037dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ResetPlayerProgressOnTradeRoute@cSpaceTradeRouteManager@SP@@QAEXII@Z  01037e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?SetPlayerProgressOnTradeRoute@cSpaceTradeRouteManager@SP@@QAEXIIM@Z  01037eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetNumberOfPlayerTradeRoutes@cSpaceTradeRouteManager@SP@@QAEHXZ  01037f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?DoNukeSubtree@cTradeRouteMap@SP@@QAEXPAU?$rbtree_node@U?$pair@$$CBU?$pair@II@eastl@@VcTradeRouteData@SP@@@eastl@@@eastl@@@Z  010380b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??1cSpaceTradeRouteManager@SP@@UAE@XZ  01038250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Read@cSpaceTradeRouteManager@SP@@UAE_NAAVcIObjectDatabaseIStream@2@@Z  01038270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetPlayerCompletedTradeRouteStar@cSpaceTradeRouteManager@SP@@QAEPAVcStarRecord@2@XZ  01037f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?MarkRouteInDetectableRange@cSpaceTradeRouteManager@SP@@QAE_NAAVcTradeRouteData@2@UcSPVector3@@@Z  01037c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?InitTradeRouteSerializerList@@YAXXZ  013a5c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?RemoveTradeRoute@cSpaceTradeRouteManager@SP@@QAEHPAVcStarRecord@2@@Z  01038300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?RemoveAllTradeRoutesFromSystem@cSpaceTradeRouteManager@SP@@QAE_NPAVcStarRecord@2@@Z  010383a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?DoInsertValue@cTradeRouteMap@SP@@QAE?AUiterator@12@U312@ABU?$pair@$$CBU?$pair@II@eastl@@VcTradeRouteData@SP@@@eastl@@Uunique_keys@12@@Z  01038f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??0cSpaceTradeRouteManager@SP@@QAE@XZ  01039070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ReadTradeRouteMap@@YA_NPAVcStreamHandle@@PAUTradeRouteMap_s01038410@@@Z  010390d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?WritePairMap@PairMapWriter@@YAXPAUDatabaseStream@1@PAUPairMap@1@@Z  01037fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ReadSTLMapT@SP@@YA_NAAVcIObjectDatabaseIStream@1@AAVcTradeRouteMap@1@@Z  010390d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?WriteSTLMapT@SP@@YA_NAAVcIObjectDatabaseOStream@1@AAVcTradeRouteMap@1@@Z  01037fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??_GcSpaceTradeRouteManager@SP@@UAEPAXI@Z  010390a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?InsertNode@cTradeRouteTree@@QAEPAPAUcRouteNode@@PAPAU2@PAUcRBNodeBase@@PBVcTradeRoutePair@@E@Z  010380f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetOrInsertDefault@TradeRouteMap_s01038410@@QAEPAUcTradeRouteData_s01038410@@ABUTradeKey_s01038410@@@Z  010392f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?DoInsertValueImpl@cTradeRouteMap@SP@@QAE?AUiterator@12@PAU?$rbtree_node@U?$pair@$$CBU?$pair@II@eastl@@VcTradeRouteData@SP@@@eastl@@@eastl@@ABU?$pair@$$CBU?$pair@II@eastl@@VcTradeRouteData@SP@@@5@_N@Z  010380f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??AcTradeRouteMap@SP@@QAEAAVcTradeRouteData@1@ABU?$pair@II@eastl@@@Z  010392f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?DoInsertValue@cTradeRouteMap@SP@@QAE?AUinsert_result@12@ABU?$pair@$$CBU?$pair@II@eastl@@VcTradeRouteData@SP@@@eastl@@Uunique_keys@12@@Z  01038180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??_GcTradeRouteData@SP@@UAEPAXI@Z  01037ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
