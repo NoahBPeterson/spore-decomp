@@ -3132,6 +3132,9 @@ public:
 // hkHeightFieldAgentFns: statics of the hkHeightFieldAgent in the s010dac50 slice.
 namespace hkHeightFieldAgentFns
 {
+    void __cdecl staticGetPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
+                                       const hkCollisionInput_s010d_cd40& input,
+                                       hkCdBodyPairCollector_s010d_cd40& collector);
     void __cdecl staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
                                         const hkCollisionInput_s010d_cd40& input,
                                         hkCdPointCollector_s010d_cd40& collector);
@@ -4909,6 +4912,73 @@ void hkHeightFieldAgent::cleanup()
         }
     }
     hkReferencedObject_deletingDtor(1);
+}
+
+// @ 0x010dac90
+void __cdecl hkHeightFieldAgentFns::staticGetPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
+                                                          const hkCollisionInput_s010d_cd40& input,
+                                                          hkCdBodyPairCollector_s010d_cd40& collector)
+{
+    const hkVector4_s00b6_5b10* spheres = 0;
+    HK_TIMER_BEGIN_LIST("LtHeightField", "GetSpheres");
+    const hkConvexShape_s010d_cd40* shapeA = (const hkConvexShape_s010d_cd40*)bodyA.m_shape;
+    const hkHeightFieldShape* shapeB = (const hkHeightFieldShape*)bodyB.m_shape;
+    hkVector4_s00b6_5b10* results = 0;
+    const hkVector4_s00b6_5b10* res = 0;
+    int i = 0;
+    hkTransform_s00b6_5b10 bTa;
+    const hkTransform_s00b6_5b10& worldA = (const hkTransform_s00b6_5b10&)*bodyA.m_motion;
+    const hkTransform_s00b6_5b10& worldB = (const hkTransform_s00b6_5b10&)*bodyB.m_motion;
+    bTa.setMulInverseMul(worldB, worldA);
+
+    hkCollisionSpheresInfo info;
+    shapeA->getCollisionSpheresInfo(info);
+    const int numSpheres = info.m_numSpheres;
+    hkVector4_s00b6_5b10* sphereBuffer = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+
+    HK_TIMER_SPLIT_LIST("StgetSpheres");
+    spheres = (const hkVector4_s00b6_5b10*)shapeA->getCollisionSpheres((hkSphere*)sphereBuffer);
+
+    HK_TIMER_SPLIT_LIST("Sttransform");
+    hkHeightFieldAgentTransformSpheres(bTa, spheres, numSpheres, sphereBuffer);
+
+    HK_TIMER_SPLIT_LIST("StCollide");
+    results = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+    {
+        hkHeightFieldShape::CollideSpheresInput csi;
+        csi.m_spheres = (const hkSphere*)sphereBuffer;
+        csi.m_numSpheres = numSpheres;
+        csi.m_tolerance = input.m_tolerance;
+        shapeB->collideSpheres(csi, (hkVector4_s010d_cd40*)results);
+    }
+
+    HK_TIMER_SPLIT_LIST("StExamine");
+    const hkVector4_s00b6_5b10* sphere = sphereBuffer;
+    res = results;
+    for (i = numSpheres - 1; i >= 0; res++, sphere++, i--)
+    {
+        if (res->w < hkRealZero)
+        {
+            // The contact point in world space, as staticGetClosestPoints reports it. A penetration query has no use for it.
+            hkVector4_s00b6_5b10 pos;
+            const float radius = sphere->w;
+            hkFpu::copy4(pos, *sphere);
+            hkFpu::addMul4(pos, -radius - res->w, *res);
+            hkVector4_s00b6_5b10 position;
+            setTransformedPos(position, worldB, pos);
+            hkVector4_s00b6_5b10 normal;
+            setRotatedDir3(normal, worldB, *res);
+            hkVector4_s00b6_5b10 center;
+            setTransformedPos(center, worldB, *sphere);
+
+            collector.addCdBodyPair(bodyA, bodyB);
+            break;
+        }
+    }
+
+    hkHeightFieldAgentDeallocateSpheres(results);
+    hkHeightFieldAgentDeallocateSpheres(sphereBuffer);
+    HK_TIMER_SPLIT_LIST(hkTimerEndTag);
 }
 
 // @ 0x010db380
