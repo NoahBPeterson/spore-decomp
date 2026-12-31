@@ -4106,9 +4106,9 @@ struct cAppModeEditorBase_s0057_d710 {
     void UpdateAnimatedCreature();                        // 0x0057ae10
     void FUN_0057e220(float, float, void*, int);
     void FUN_0057e340(bool);
-    bool FUN_0057d710(const ResourceKey& key, cSPEditorBlock** ppBlock, float screenX, float screenY,
-                      bool bAssembly);
 };
+struct PaletteBlock;
+struct PaletteEditor { bool LoadPaletteBlock(const EA::ResourceMan::Key&, PaletteBlock**, float, float, bool); };  // 0x0057d710, defined in SPEditors/SPEditorPaletteBlock.cpp
 struct cResourcedObject {
     void* mpVtbl0;      // +0
     void* mpVtbl1;      // +4
@@ -14856,144 +14856,6 @@ EditorBaseLifetime* EditorBaseLifetime::ScalarDeletingDestructor(unsigned int fl
     return this;
 }
 
-// @ 0x0057d710
-bool cAppModeEditorBase_s0057_d710::FUN_0057d710(const ResourceKey& key, cSPEditorBlock** ppBlock, float screenX, float screenY, bool bAssembly)
-{
-    cPropertyList_s0057_d710* propList = PropManager_s0057_d710()->GetPropertyList(key.instanceID, key.groupID);
-    bool bUsePlaneAxis = false;
-    if (propList) {
-        Property_s0057_d710* prop;
-        if (propList->GetProperty(0x5c5e51ec, prop) && prop->mnType == 1)
-            bUsePlaneAxis = *prop->GetBool();
-    }
-
-    cPlaneVector camPos;
-    cPlaneVector camDir;
-    ((const SP::cViewer*)App_s0057_d710()->GetViewer())->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
-    cPlaneVector planePoint = camPos;
-    mEditorSaveModel->GetScale();
-    const float dist = camPos.Length();
-    cPlaneVector forward = Normalized(camDir) * dist * 0.9f;
-    planePoint = planePoint + forward;
-    cPlaneVector planeNormal = -camDir;
-    cPlaneVector horizDir = camDir;
-    horizDir.z = 0.0f;
-    horizDir = Normalized(horizDir);
-    float upDot = fabsf(((const cPlaneVector&)kUpAxis_15e50a4).Dot(horizDir));
-    if (bUsePlaneAxis && upDot < 0.8f) {
-        planeNormal = (const cPlaneVector&)kPlaneAxis;
-        planePoint = (const cPlaneVector&)kVector3Zero;
-    }
-    float planeD = -planeNormal.Dot(planePoint);
-
-    cPlaneVector rayOrigin;
-    cPlaneVector rayDir;
-    ((const SP::cViewer*)App_s0057_d710()->GetViewer())->GetWorldRayFromScreenCoords(screenX, screenY, (cSPVector3*)&rayOrigin, (cSPVector3*)&rayDir);
-    cPlaneVector hit = (const cPlaneVector&)kVector3Zero;
-    float denom = rayDir.Dot(planeNormal);
-    if (denom != 0.0f) {
-        float t = -(rayOrigin.Dot(planeNormal) + planeD) / denom;
-        if (t >= 0.0f) {
-            cPlaneVector step = rayDir;
-            step.x *= t;
-            step.y *= t;
-            step.z *= t;
-            hit = rayOrigin + step;
-        }
-    }
-    int side = (int)SignOf(hit.x);
-    bool bCenter = side == 0;
-
-    AutoRefCount_s0057_d710<cSPEditorBlock> block;
-    if (!bAssembly) {
-        ResourceKey blockKey = key;
-        ResourceKey rightKey = key;
-        ResourceKey centerKey = key;
-        ResourceKey leftKey = key;
-        GetPropertyAsKey(propList, 0x3a3b9d21, centerKey);
-        GetPropertyAsKey(propList, 0x0f48eb09, rightKey);
-        GetPropertyAsKey(propList, 0x18c1dbe0, leftKey);
-        switch (side) {
-        case -1:
-            blockKey = leftKey;
-            break;
-        case 0:
-            blockKey = centerKey;
-            break;
-        case 1:
-            blockKey = rightKey;
-            break;
-        }
-
-        block = new("Editor", 0, 0, 0, 0) cSPEditorBlock();
-        block->SetSymmetrySign(side);
-        cEditorModel_s0057_d710* model = mEditorSaveModel;
-        void* modelWorld = mSaveModelWorld;
-        block->BuildBlock(blockKey.instanceID, blockKey.groupID, modelWorld,
-                          model->GetPhysics()->World(), model->GetScale(), true, true, true);
-        if (block->TestFlagDCC(27))
-            block->SetBooleanAttribute(0x39, true);
-        Matrix3_s0057_d710 orientation = block->GetOrientation();
-        if (side != 1)
-            orientation = ::FUN_004a8e10(orientation, 0);
-        block->SetOrientation(orientation);
-        mEditorSaveModel->AddBlock(block, true);
-        if (block->mModel && mPaintTheme) {
-            block->mModel->mFlags &= ~2u;
-            mPaintTheme->ApplyToAsset(block, 0);
-        }
-        ((::BlockT*)block.mpObject)->FUN_00440020(block->GetDefaultScale(), 0);
-        ((::D_00440090*)block.mpObject)->FUN_00440090(block->GetDefaultScale(), 0);
-    } else {
-        AutoRefCount_s0057_d710<cEditorModel_s0057_d710> assembly;
-        if (ApplyPaintThemeStub(key, assembly, 0)) {
-            if (!assembly)
-                return false;
-            if (mSaveModelWorld) {
-                int count = assembly->GetBlockCount();
-                for (int i = 0; i < count; i++) {
-                    cEditorPhysics* physics = mPhysics;
-                    void* modelWorld = mSaveModelWorld;
-                    ((::Block2*)ModelOf(assembly)->GetBlock(i))->Rebuild((int)modelWorld, (int)physics->World(),
-                        assembly->GetScale(), true, true);
-                    ((cSPEditorBlock*)ModelOf(assembly)->GetBlock(i))->SetOrientation(
-                        ((cSPEditorBlock*)ModelOf(assembly)->GetBlock(i))->GetOrientation());
-                }
-                block = (cSPEditorBlock*)SP::EditorUtils::GetRootBlock((SP::cSPEditorBlock_s004a_5970*)(assembly->GetBlock(0)));
-                if (AdjacentDir(block->GetSymmetryIndex(), side, 0))
-                    SnapBlockPosition(block, block->mPositionZ, 0, 1);
-                {
-                    BlockVector<AutoRefCount_s0057_d710<cSPEditorBlock> > blocks(count);
-                    for (int i = 0; i < count; i++) {
-                        blocks[i] = assembly->GetBlock(i);
-                        mEditorSaveModel->AddBlock(blocks[i], true);
-                    }
-                    for (int i = 0; i < count; i++)
-                        assembly->RemoveBlock(blocks[i], 0, 0);
-                    assembly->FUN_004ad330();
-                    assembly.Clear();
-                }
-            }
-        }
-    }
-
-    if (block) {
-        if (block->TestFlagDC8(5))
-            FUN_004a0bf0(block);
-        block->SetBooleanAttribute(9, true);
-        block->SetBooleanAttribute(3, true);
-        block->SetBooleanAttribute(1, true);
-        block->SetBooleanAttribute(0xf, bCenter);
-        block->FUN_0043e2b0();
-        RepinBlockToTorso(block, (const Vector3&)hit, block->GetBaseOrientation(), false);
-        block->AddRef();
-        *ppBlock = block;
-        return true;
-    }
-    return false;
-}
-
-
 // @ 0x0057e160
 void cAppModeEditorBase_s0057_d710::SetTorsoIsSelected(bool selected)
 {
@@ -23509,7 +23371,7 @@ extern int gEditorSoundCounter_0059_1690;                // 0x015e4eec
 __forceinline bool SP::cAppModeEditorBase_s0059_1fa0::HasSkin() { return ((SP::cAppModeEditorBase_s0057_7130*)this)->SP::cAppModeEditorBase_s0057_7130::HasSkin(); }
 __forceinline void SP::cAppModeEditorBase_s0059_1fa0::SomeLoader() { ((SP::cAppModeEditorBase_s0057_7130*)this)->SP::cAppModeEditorBase_s0057_7130::SomeLoader(); }
 __forceinline void SP::cAppModeEditorBase_s0059_1fa0::SetDirtyFlag(int index, bool value) { ((SP::cAppModeEditorBase_s0057_bfb0*)this)->SP::cAppModeEditorBase_s0057_bfb0::SetTrayState(index, value); }
-__forceinline void SP::cAppModeEditorBase_s0059_1fa0::SelectBlockAt(const ResourceKey* key, void* out, float x, float y, int flag) { ((cAppModeEditorBase_s0057_d710*)this)->cAppModeEditorBase_s0057_d710::FUN_0057d710(*key, (::cSPEditorBlock**)out, x, y, flag != 0); }
+__forceinline void SP::cAppModeEditorBase_s0059_1fa0::SelectBlockAt(const ResourceKey* key, void* out, float x, float y, int flag) { ((PaletteEditor*)this)->LoadPaletteBlock((const EA::ResourceMan::Key&)*key, (PaletteBlock**)out, x, y, flag != 0); }
 __forceinline void SP::cAppModeEditorBase_s0059_1fa0::AddUndoState(bool a, void* undo) { ((SP::cAppModeEditorBase_s0058_5d40*)this)->SP::cAppModeEditorBase_s0058_5d40::AddModelToUndoList(a, (SP::cStateRef_s0058_5d40*)undo); }
 
 __forceinline void SP::cAppModeEditorBase_s0059_1fa0::SetActionStatus(int action, bool status)
@@ -23659,8 +23521,8 @@ bool SP::cAppModeEditorBase_s0059_1fa0::HandlePaletteItemTriggerMessage(void* it
             SetupCameraUI();
             if (mpMovingPart)
                 break;
-            ((cAppModeEditorBase_s0057_d710*)this)->cAppModeEditorBase_s0057_d710::FUN_0057d710(
-                (const ResourceKey&)msg->mKey, (::cSPEditorBlock**)mpMovingPart.AsPPTypeParam(), mMouseX, mMouseY, false);
+            ((PaletteEditor*)this)->LoadPaletteBlock(
+                (const EA::ResourceMan::Key&)msg->mKey, (PaletteBlock**)mpMovingPart.AsPPTypeParam(), mMouseX, mMouseY, false);
             if (mpMovingPart) {
                 SomeLoader();
                 if (HasSkin())
@@ -23688,8 +23550,8 @@ bool SP::cAppModeEditorBase_s0059_1fa0::HandlePaletteItemTriggerMessage(void* it
                 key.typeID = 0;
                 key.groupID = 0;
                 if (GetPropertyAsKey_0059_1690(effect, 0x22e8410, &key)) {
-                    ((cAppModeEditorBase_s0057_d710*)this)->cAppModeEditorBase_s0057_d710::FUN_0057d710(
-                        (const ResourceKey&)key, (::cSPEditorBlock**)ReleaseRefMember((void**)&mpMovingPart), mMouseX, mMouseY, true);
+                    ((PaletteEditor*)this)->LoadPaletteBlock(
+                        (const EA::ResourceMan::Key&)key, (PaletteBlock**)ReleaseRefMember((void**)&mpMovingPart), mMouseX, mMouseY, true);
                     SomeLoader();
                     if (HasSkin())
                         FUN_00573970();

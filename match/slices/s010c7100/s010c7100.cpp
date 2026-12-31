@@ -201,54 +201,95 @@ struct hkMultiRayShape
     virtual void getAabb(const hkTransform& t, float tol, hkAabb& aabb) const;
     hkUint32 m_pad4;             // +0x4
     hkUint32 m_pad8;             // +0x8
-    hkVector4* m_rays;           // +0xc
-    int m_numRays;               // +0x10
-    int m_raysCapacityAndFlags;  // +0x14
+    hkArray<hkRay> m_rays;       // +0xc
 };
 
-// @ 0x010c7b40
-void hkMultiRayShape::getAabb(const hkTransform& t, float tol, hkAabb& aabb) const
+template <typename T, int N> class hkLocalArray : public hkArray<T>
 {
-    (void)tol;
-    int n = m_numRays;
-    int endpoints = n * 2;
-    hkRay buf[16];
-    hkArray<hkRay> pts;
-    pts.m_data = buf;
-    pts.m_size = 0;
-    pts.m_capacityAndFlags = (int)0x80000010;
-    if (endpoints > 16) {
-        int cap = endpoints > 31 ? endpoints : 32;
-        hkArrayReserve(&pts, cap, 0x20);
+public:
+    T m_storage[N];
+    __forceinline hkLocalArray() { this->m_data = m_storage; this->m_size = 0; this->m_capacityAndFlags = (int)(0x80000000 | N); }
+    __forceinline ~hkLocalArray()
+    {
+        if ((this->m_capacityAndFlags & 0x80000000) == 0)
+            hkThreadMemory::getInstance()->deallocateChunk(this->m_data, (this->m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
     }
-    hkVector4* dst = (hkVector4*)pts.m_data;
-    const hkVector4* src = m_rays;
-    for (int i = 0; i < endpoints; ++i) {
-        float x = src[i].x, y = src[i].y, z = src[i].z;
-        dst[i].x = t.m_rotation[0].x * x + t.m_rotation[1].x * y + t.m_rotation[2].x * z + t.m_translation.x;
-        dst[i].y = t.m_rotation[0].y * x + t.m_rotation[1].y * y + t.m_rotation[2].y * z + t.m_translation.y;
-        dst[i].z = t.m_rotation[0].z * x + t.m_rotation[1].z * y + t.m_rotation[2].z * z + t.m_translation.z;
-        dst[i].w = 0.0f;
-    }
-    float mn[4], mx[4];
-    for (int j = 0; j < 4; ++j) { mn[j] = HK_REAL_MAX; mx[j] = -HK_REAL_MAX; }
-    for (int i = 0; i < n; ++i) {
-        const float* r = (const float*)&pts.m_data[i];
-        for (int j = 0; j < 8; ++j) {
-            if (r[j] <= mn[j & 3]) mn[j & 3] = r[j];
-            if (mx[j & 3] <= r[j]) mx[j & 3] = r[j];
+    __forceinline int getCapacity() const { return this->m_capacityAndFlags & 0x3fffffff; }
+    __forceinline void reserve(int n)
+    {
+        const int capacity = getCapacity();
+        if (capacity < n)
+        {
+            const int doubled = capacity + capacity;
+            hkArrayReserve(this, n < doubled ? doubled : n, (int)sizeof(T));
         }
     }
-    aabb.m_min.x = mn[0];
-    aabb.m_min.y = mn[1];
-    aabb.m_min.z = mn[2];
-    aabb.m_min.w = mn[3];
-    aabb.m_max.x = mx[0];
-    aabb.m_max.y = mx[1];
-    aabb.m_max.z = mx[2];
-    aabb.m_max.w = mx[3];
-    if (pts.m_capacityAndFlags >= 0) {
-        hkThreadMemory::getInstance()->deallocateChunk(pts.m_data,
-            (pts.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkRay), HK_MEMORY_CLASS_ARRAY);
+    __forceinline void setSize(int n) { reserve(n); this->m_size = n; }
+};
+
+static __forceinline void hkCopy4(hkVector4& to, const hkVector4& from)
+{
+    to.x = from.x; to.y = from.y; to.z = from.z; to.w = from.w;
+}
+
+static __forceinline void hkCopyTransform(hkTransform& to, const hkTransform& from)
+{
+    hkCopy4(to.m_rotation[0], from.m_rotation[0]);
+    hkCopy4(to.m_rotation[1], from.m_rotation[1]);
+    hkCopy4(to.m_rotation[2], from.m_rotation[2]);
+    hkCopy4(to.m_translation, from.m_translation);
+}
+
+// the points in, transformed; w is cleared
+static __forceinline void hkTransformPoints(const hkTransform& t, const hkVector4* in, int numPoints, hkVector4* out)
+{
+    hkTransform m;
+    hkCopyTransform(m, t);
+    for (int i = 0; i < numPoints; i++)
+    {
+        const hkVector4& v = in[i];
+        const float vx = v.x, vy = v.y, vz = v.z;
+        hkVector4& r = out[i];
+        r.x = m.m_rotation[0].x * vx + m.m_rotation[1].x * vy + m.m_rotation[2].x * vz + m.m_translation.x;
+        r.y = m.m_rotation[0].y * vx + m.m_rotation[1].y * vy + m.m_rotation[2].y * vz + m.m_translation.y;
+        r.z = m.m_rotation[0].z * vx + m.m_rotation[1].z * vy + m.m_rotation[2].z * vz + m.m_translation.z;
+        float& w = r.w;
+        w = 0.0f;
     }
+}
+
+static __forceinline void hkSetMin4(hkVector4& self, const hkVector4& a, const hkVector4& b)
+{
+    self.x = a.x < b.x ? a.x : b.x; self.y = a.y < b.y ? a.y : b.y; self.z = a.z < b.z ? a.z : b.z; self.w = a.w < b.w ? a.w : b.w;
+}
+static __forceinline void hkSetMax4(hkVector4& self, const hkVector4& a, const hkVector4& b)
+{
+    self.x = a.x > b.x ? a.x : b.x; self.y = a.y > b.y ? a.y : b.y; self.z = a.z > b.z ? a.z : b.z; self.w = a.w > b.w ? a.w : b.w;
+}
+
+static __forceinline void hkTransformRays(const hkTransform& t, const hkRay* in, int numRays, hkRay* out)
+{
+    hkTransformPoints(t, &in->m_start, numRays * 2, &out->m_start);
+}
+
+// @ 0x010c7b40
+void hkMultiRayShape::getAabb(const hkTransform& t, float, hkAabb& aabb) const
+{
+    hkLocalArray<hkRay, 16> rays;
+    rays.setSize(m_rays.m_size);
+    hkTransformRays(t, m_rays.m_data, m_rays.m_size, rays.m_data);
+
+    hkVector4 low, high;
+    low.x = HK_REAL_MAX; low.y = HK_REAL_MAX; low.z = HK_REAL_MAX; low.w = HK_REAL_MAX;
+    high.x = -HK_REAL_MAX; high.y = -HK_REAL_MAX; high.z = -HK_REAL_MAX; high.w = -HK_REAL_MAX;
+    for (int i = 0; i < rays.m_size; i++)
+    {
+        const hkRay& ray = rays.m_data[i];
+        hkSetMin4(low, low, ray.m_end);
+        hkSetMin4(low, low, ray.m_start);
+        hkSetMax4(high, high, ray.m_end);
+        hkSetMax4(high, high, ray.m_start);
+    }
+    hkCopy4(aabb.m_min, low);
+    hkCopy4(aabb.m_max, high);
 }

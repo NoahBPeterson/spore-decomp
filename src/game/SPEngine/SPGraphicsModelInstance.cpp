@@ -473,7 +473,7 @@ struct cPtrVector {
     void** mpEnd;
     void** mpCapacity;
     uint32_t mAlloc[2];
-    void DoInsertValue(void** pos, void* const& v); // 0x006ec4a0
+    __declspec(noalias) void DoInsertValue(void** pos, void* const& v); // 0x006ec4a0
     void push_back(void* const& v)
     {
         void** p = mpEnd;
@@ -1057,12 +1057,6 @@ struct cMaterialManager {
     virtual cMatInfo* Wrap(cMatRes* r); // +0x28
     virtual void m11(); virtual void m12(); virtual void m13(); virtual void m14(); virtual void m15();
     virtual cMatRes* Create(unsigned id, cSrcModel* src); // +0x40
-};
-
-struct cArenaBounds {
-    __m128 mn, mx;
-    __m128 GetMin() const { return mn; }
-    __m128 GetMax() const { return mx; }
 };
 
 struct cHullData {
@@ -4259,20 +4253,48 @@ void cVecInt3Vector::push_back(const cVecInt3& value)
     DoInsertValue(p, value);
 }
 
-static inline cVec3 MaxPerAxis_s00741210(const cVec3& a, const cVec3& b) { return cVec3(Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)); }
-static inline float Length_s00741210(const cVec3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+// Data of an exported mesh (export type 0x2001a).
+struct cExportedMeshData {
+    void* mMesh;
+    uint32_t mField4;
+    uint32_t mMaterialId;
+};
+
+// A corner vector of an exported bounding box (export type 0x80005): 0 is the minimum, 1 the maximum.
+struct cBoundsCorner {
+    union {
+        __m128 mV;
+        struct { float x, y, z, w; };
+    };
+    cBoundsCorner(const cBoundsCorner& o) : mV(o.mV) {}
+};
+static inline cBoundsCorner GetBoundsCorner(const cExportedObj_d1e0& object, int corner)
+{
+    return ((const cBoundsCorner*)object.mData)[corner];
+}
+
+static inline cVec3 MaxPerAxis(const cVec3& a, const cVec3& b) { return cVec3(Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)); }
+static inline float Length(const cVec3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// radius of the sphere around the origin that holds the box's farthest corner
+static inline float RadiusAroundOrigin(const cBBoxPOD& box)
+{
+    const cVec3 negativeMin(-box.mMin.x, -box.mMin.y, -box.mMin.z);
+    return Length(MaxPerAxis(box.mMax, negativeMin));
+}
 
 // @ 0x00741210
 void SP::cModelInstanceRetail::AddGeometryFromArena(cSrcModel* src)
 {
     cArenaAccessor* arena = src->mArena;
     int n = arena->GetNumExportedObjects();
-    mBoundingBox.mMin = cVec3(kFltMax, kFltMax, kFltMax);
-    mBoundingBox.mMax = cVec3(gNegFltMax, gNegFltMax, gNegFltMax);
+    cBBoxPOD* __restrict box = &mBoundingBox;
+    box->mMin = cVec3(kFltMax, kFltMax, kFltMax);
+    box->mMax = cVec3(gNegFltMax, gNegFltMax, gNegFltMax);
     cMaterialManager* mm = (cMaterialManager *)SP::MaterialManager();
     for (int i = 0; i < n; ++i) {
-        cExportedObj x;
-        arena->GetExportedObjectByIndex(i, &x);
+        cExportedObj_d1e0 x;
+        arena->GetExportedObjectByIndex(i, (cExportedObj*)&x);
         switch (x.mType) {
         case 0x2000c: {
             cResKey key = src->mKey;
@@ -4281,18 +4303,18 @@ void SP::cModelInstanceRetail::AddGeometryFromArena(cSrcModel* src)
             break;
         }
         case 0x2001a: {
-            void* mesh = *(void**)x.mData;
+            const cExportedMeshData* data = (const cExportedMeshData*)x.mData;
+            void* mesh = data->mMesh;
             ((cPtrVector*)&mResourceInfo.a)->push_back(mesh);
-            cMatRes* r = mm->Create(((unsigned*)x.mData)[2], src);
-            void* mat = mm->Wrap(r);
-            ((cPtrVector*)&mResourceInfo.c)->push_back(mat);
+            const uint32_t materialId = data->mMaterialId;
+            cMatRes* material = mm->Create(materialId, src);
+            void* handle = mm->Wrap(material);
+            ((cPtrVector*)&mResourceInfo.c)->push_back(handle);
             break;
         }
         case 0x80005: {
-            const cArenaBounds* sb = (const cArenaBounds*)x.mData;
-            cBBoxPOD b(
-                cVec3(sb->GetMin().m128_f32[0], sb->GetMin().m128_f32[1], sb->GetMin().m128_f32[2]),
-                cVec3(sb->GetMax().m128_f32[0], sb->GetMax().m128_f32[1], sb->GetMax().m128_f32[2]));
+            cBBoxPOD b(GetBoundsCorner(x, 0).x, GetBoundsCorner(x, 0).y, GetBoundsCorner(x, 0).z,
+                       GetBoundsCorner(x, 1).x, GetBoundsCorner(x, 1).y, GetBoundsCorner(x, 1).z);
             if (mBoundingBox.mMin.x > mBoundingBox.mMax.x) {
                 mBoundingBox = b;
             } else {
@@ -4308,14 +4330,14 @@ void SP::cModelInstanceRetail::AddGeometryFromArena(cSrcModel* src)
         }
     }
     if (mBoundingBox.mMin.x > mBoundingBox.mMax.x) {
-        mBoundingBox.mMin = cVec3(kDefPosX - 1.0f, kDefPosY - 1.0f, kDefPosZ - 1.0f);
-        mBoundingBox.mMax = cVec3(kDefPosX + 1.0f, kDefPosY + 1.0f, kDefPosZ + 1.0f);
+        mBoundingBox.mMin.x = kDefPosX - 1.0f;
+        mBoundingBox.mMin.y = kDefPosY - 1.0f;
+        mBoundingBox.mMin.z = kDefPosZ - 1.0f;
+        mBoundingBox.mMax.x = kDefPosX + 1.0f;
+        mBoundingBox.mMax.y = kDefPosY + 1.0f;
+        mBoundingBox.mMax.z = kDefPosZ + 1.0f;
     }
-    cVec3 neg(-mBoundingBox.mMin.x, -mBoundingBox.mMin.y, -mBoundingBox.mMin.z);
-    const float& rz = Max(mBoundingBox.mMax.z, neg.z);
-    const float& ry = Max(mBoundingBox.mMax.y, neg.y);
-    const float& rx = Max(mBoundingBox.mMax.x, neg.x);
-    mBoundingRadius = (float)sqrt(rx * rx + ry * ry + rz * rz);
+    mBoundingRadius = RadiusAroundOrigin(mBoundingBox);
 }
 
 // @ 0x00741710
