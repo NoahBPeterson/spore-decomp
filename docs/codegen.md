@@ -1755,6 +1755,29 @@ them in this order before anything else.
    arrays declared inside a loop body that retail declares at function level, results retail computes into their own
    temporaries. Registers come after all six.
 
+Added 2026-12-31, from eight more functions (78% to 99%, 82% to 99%, 81% to 98%, 87% to 98%, 82% to 97%, ...):
+
+7. **Two figures, not one.** `closeness` ignores order, so it cannot see a `case` reorder or a moved block. `check.py`
+   also prints `in place` (the share of the original's instructions ours has at the same position, registers and frame
+   slots masked). Putting the `case` bodies of `0x005af200` in retail's order left closeness at 97.7% and took in place
+   from 60.6% to 91.6%. Rank variants by both.
+8. **Constants that fold.** Under `/fp:fast`, `x * (1.0f / 255) * 2.0f - 1` in one expression becomes one multiply by
+   2/255, and after an unsigned-to-float conversion it stays on x87; retail's two `mulss` are one statement per step.
+   The same for `a * 2`, `+ b`, `* (1.0f / 3)`. `x * 0.0f` is not folded, with a literal or a global (only the operand
+   differs: `[g]`, `xorps`, `[__real@00000000]`); `x + 0.0f` and `x * 1.0f` are.
+9. **Members read again.** Retail re-reads `h->mem`, a table pointer or a count through the object at every use; a
+   source that caches them in locals is much shorter and scores about 20 points lower (`0x008a9220`: 78% to 96%).
+   Many more `mov r, [r+disp]` loads of one displacement in retail is the sign.
+10. **Containers.** Retail calls `push_back` at some sites and expands it at others (`callset.py --sequence` shows which);
+    an element type needs its real default constructor (a missing one left a transform uninitialised and cost nine
+    points) and `push_back` constructs with placement new, it does not assign.
+11. **One slot for N inlined copies.** Eight expansions of an inline helper each got their own temporaries (frame 0x1d4
+    for 0x150); making all eight write one object the caller owns gave 0x164. Class temporaries written in the
+    function's own body get a slot each; named block locals and temporaries inside an inline function share.
+12. **/LTCG.** A call where ours pushes an argument and retail loads `eax` first (and pops 4 bytes less) is a static
+    callee with a link-time calling convention: add an empty stub file `<file>/ltcg/<va>.cpp`
+    (`src/game/UTFSpore_Win32/fft1hint/ltcg/008a9220.cpp`) so that the function is built `/GL` and linked `/LTCG`.
+
 Three things that are not what they look like: `rdtsc; mov [m], edx` is `volatile uint32_t t = __rdtsc() >> 32`
 (without `volatile` cl removes it); `closeness` before 2026-12-31 counted switch tables as instructions, so older
 figures for switch functions are too low; and a wrong store offset or argument count hides easily at 40% closeness
