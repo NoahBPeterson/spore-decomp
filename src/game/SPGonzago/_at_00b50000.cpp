@@ -4659,10 +4659,14 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index
 
 } namespace sp7a0 { struct Vec_s005ab7a0 { float x, y, z; }; } namespace s00b57c40 { using ::sp7a0::Vec_s005ab7a0;
 typedef Vec_s005ab7a0 Vector3;
-struct __declspec(align(16)) hkVector4 { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4 {
+    float x, y, z, w;
+    hkVector4() {}
+    hkVector4(const hkVector4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+};
 struct Quat { float x, y, z, w; };
 
-namespace SP { Vector3 normalized_safe(const Vector3& v); }
+namespace SP { Vector3* normalized_safe(Vector3* out, const Vector3* v); }
 
 static inline Vector3 InvRotate(const Quat& q, const Vector3& d)
 {
@@ -4702,15 +4706,40 @@ static inline void NormalizeIfNotZero3(hkVector4& v)
 {
     float len2 = (v.z * v.z + v.y * v.y) + v.x * v.x;
     float inv;
-    if (len2 == 0.0f)
-        inv = 0.0f;
-    else
+    if (len2 != 0.0f)
         inv = 1.0f / sqrtf(len2);
+    else
+        inv = 0.0f;
     v.x = inv * v.x;
     v.y = inv * v.y;
     v.z = inv * v.z;
     v.w = inv * v.w;
 }
+static inline Vector3 Scale(const Vector3& v, float s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static inline Vector3 Add(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static inline Vector3 Sub(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static inline float LengthSq(const Vector3& v) { return (v.x * v.x + v.y * v.y) + v.z * v.z; }
 static inline const float& Max(const float& a, const float& b) { return (a < b) ? b : a; }
 static inline const float& Min(const float& a, const float& b) { return (b < a) ? b : a; }
 
@@ -4744,7 +4773,7 @@ public:
     virtual void v26(); virtual void v27();
     virtual void applyForce(float deltaTime, const hkVector4& force);
     float getMass() const;
-    uint32_t pad04[(0x40 - 0x04) / 4];
+    uint32_t pad04[(0x40 - 0x10) / 4];   // cl starts the members at 0x10 (16-byte aligned class)
     hkVector4 m_position;
     uint32_t pad50[(0x60 - 0x50) / 4];
     hkVector4 m_centerOfMass;
@@ -4793,13 +4822,17 @@ public:
 };
 typedef hkEntity hkRigidBody;
 struct OverlapHit { uint32_t a, b; hkCollidable* m_collidable; uint32_t c; };
+template <typename T>
+inline void hkDeallocateChunk(T* p, int count, int memoryClass)
+{
+    hkThreadMemory::getInstance().deallocateChunk(p, count * (int)sizeof(T), memoryClass);
+}
 class OverlapCollector {
 public:
     virtual ~OverlapCollector()
     {
-        if (m_capacityAndFlags >= 0)
-            hkThreadMemory::getInstance().deallocateChunk(
-                m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(OverlapHit), 0x14);
+        if (!(m_capacityAndFlags & 0x80000000))
+            hkDeallocateChunk(m_data, m_capacityAndFlags & 0x3fffffff, 0x14);
     }
     virtual void addCdBodyPair(const void* a, const void* b);
     OverlapCollector() : m_earlyOut(0), m_data(m_storage), m_size(0), m_capacityAndFlags((int)0x80000010) {}
@@ -4848,7 +4881,10 @@ struct cCollisionInfo {
     cGameData* pGameDataB;
     cCollisionInfo();
 };
-struct cHitTarget { uint32_t pad[0xb58 / 4]; uint32_t mFlags; };
+struct cHitTarget {
+    uint32_t pad[0xb58 / 4]; uint32_t mFlags;
+    bool IsOverridden() const { return (mFlags >> 9) & 1; }
+};
 class cSpatialObject {
 public:
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -4895,17 +4931,22 @@ public:
     uint32_t padf8[(0x1f0 - 0xf8) / 4];
     int mMovementType;
     uint32_t pad1f4[(0x268 - 0x1f4) / 4];
-    uint8_t mbJumping;
+    bool mbJumping;
     uint8_t pad269[0x274 - 0x269];
     uint8_t mbInWater;
-    void ClearForces()
+    // eastl::vector::clear() is erase(begin(), end())
+    void ClearForces() { EraseForces(mForcesBegin, mForcesEnd); }
+    __forceinline ForceEntry* EraseForces(ForceEntry* first, ForceEntry* last)
     {
-        ForceEntry* first = mForcesBegin;
-        ForceEntry* last = mForcesEnd;
-        ForceEntry* d = first;
-        for (ForceEntry* s = last; s != mForcesEnd; ++s, ++d)
-            *d = *s;
+        CopyForces(last, mForcesEnd, first);
         mForcesEnd -= (last - first);
+        return first;
+    }
+    static __forceinline ForceEntry* CopyForces(ForceEntry* first, ForceEntry* last, ForceEntry* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
     }
 };
 class SPCreatureProxy {
@@ -4973,6 +5014,9 @@ struct cPropertyRegistry {
     uint32_t mnBucketCount;
     struct iterator {
         N* mpNode; N** mpBucket;
+        iterator() {}
+        iterator(N* node, N** bucket) : mpNode(node), mpBucket(bucket) {}
+        iterator(N** bucket) : mpNode(*bucket), mpBucket(bucket) {}
         void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
     };
     iterator begin()
@@ -4985,12 +5029,19 @@ struct cPropertyRegistry {
     }
     N* endNode() { return mpBucketArray[mnBucketCount]; }
     template <typename K>
-    N* findNode(K key)
+    // EASTL hashtable::find: the two results are separate iterator temporaries
+    iterator find(K key)
     {
         uint32_t n = (uint32_t)key % mnBucketCount;
-        for (N* p = mpBucketArray[n]; p; p = p->mpNext)
+        N* p = findInBucket(mpBucketArray[n], key);
+        return p ? iterator(p, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    template <typename K2>
+    static N* findInBucket(N* p, K2 key)
+    {
+        for (; p; p = p->mpNext)
             if (p->first == key) return p;
-        return mpBucketArray[mnBucketCount];
+        return 0;
     }
 };
 template <typename K, typename V>
@@ -5098,32 +5149,36 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
     for (cLocomotiveObject** it = mEntitiesBegin; it != mEntitiesEnd; ++it)
     {
         cLocomotiveObject* entity = *it;
-        MapNode<cLocomotiveObject*, SPCreatureProxy*>* node = g_CreatureProxies.findNode(entity);
-        SPCreatureProxy* proxy = (node == g_CreatureProxies.endNode()) ? 0 : node->second;
+        cPropertyRegistry<MapNode<cLocomotiveObject*, SPCreatureProxy*> >::iterator found =
+            g_CreatureProxies.find(entity);
+        SPCreatureProxy* proxy = (found.mpNode != g_CreatureProxies.endNode()) ? found.mpNode->second : 0;
 
         cHitTarget* target = entity ? (cHitTarget*)entity->Cast(0xd0036e08) : 0;
         if (proxy)
         {
             void* other = entity ? entity->Cast(0x137e8e0) : 0;
-            proxy->SetEnabled((target && ((target->mFlags >> 9) & 1) && mbHitTargetOverride) || other);
+            if ((target && target->IsOverridden() && mbHitTargetOverride) || other)
+                proxy->SetEnabled(true);
+            else
+                proxy->SetEnabled(false);
         }
 
-        if (!entity->mbPhysicsEnabled)
+        if (entity->mbPhysicsEnabled)
         {
-            if (proxy)
-                proxy->SetActive(false);
-            continue;
-        }
 
         bool onSurface = entity->IsOnPlanetSurface();
-        bool jumping = entity->mbJumping != 0;
+        bool jumping = entity->mbJumping;
 
         // restructured from a forward jump to the fixed label: when the entity is fixed we skip
         // the kinematic block below and land directly on the fixed/else dispatch.
         if (!entity->mbFixed && proxy &&
             (mbForceKinematic || (entity->IsMoving() && entity->GetAltitude() < g_MaxSpeedForIdle)))
         {
-            Vector3 oldVel = entity->GetVelocity();
+            const Vector3& current = entity->GetVelocity();
+            Vector3 oldVel;
+            oldVel.x = current.x;
+            oldVel.y = current.y;
+            oldVel.z = current.z;
             entity->GetPosition();
 
             if (onSurface)
@@ -5131,7 +5186,7 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
                 if (jumping)
                 {
                     entity->UpdateJump(deltaMs);
-                    jumping = entity->mbJumping != 0;
+                    jumping = entity->mbJumping;
                     if (entity->mFlags & 1)
                     {
                         entity->mFlags &= ~1u;
@@ -5187,15 +5242,21 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
             }
             else
             {
-                Vector3 newVel = entity->GetVelocity();
+                const Vector3& newVel = entity->GetVelocity();
                 Vector3 accel;
-                accel.x = (newVel.x - oldVel.x) * invDt;
-                accel.y = (newVel.y - oldVel.y) * invDt;
-                accel.z = (newVel.z - oldVel.z) * invDt;
-                Vector3 accelDir = accel;
+                accel = Scale(Sub(newVel, oldVel), invDt);
+                Vector3 accelDir;
+                accelDir.x = accel.x;
+                accelDir.y = accel.y;
+                accelDir.z = accel.z;
                 bool speedingUp =
                     (accel.z * oldVel.z + accel.y * oldVel.y) + oldVel.x * accel.x > 0.0f;
-                Vector3 vel = newVel;
+                Vector3 vel;
+                vel.x = newVel.x;
+                vel.y = newVel.y;
+                vel.z = newVel.z;
+                Vector3 unitAccel;
+                Vector3 unitDecel;
 
                 if (!ignoreGround)
                 {
@@ -5205,13 +5266,11 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
                         if (mag > entity->GetMaxAcceleration())
                         {
                             float lim = entity->GetMaxAcceleration();
-                            const Vector3 n = SP::normalized_safe(accelDir);
-                            accelDir.x = n.x * lim;
-                            accelDir.y = n.y * lim;
-                            accelDir.z = n.z * lim;
-                            vel.x = oldVel.x + accelDir.x * dt;
-                            vel.y = accelDir.y * dt + oldVel.y;
-                            vel.z = accelDir.z * dt + oldVel.z;
+                            const Vector3* unit = SP::normalized_safe(&unitAccel, &accelDir);
+                            accelDir.x = unit->x * lim;
+                            accelDir.y = unit->y * lim;
+                            accelDir.z = unit->z * lim;
+                            vel = Add(oldVel, Scale(accelDir, dt));
                         }
                     }
                     else
@@ -5219,22 +5278,18 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
                         if (mag > entity->GetMaxDeceleration())
                         {
                             float lim = entity->GetMaxDeceleration();
-                            const Vector3 n = SP::normalized_safe(accelDir);
-                            accelDir.x = n.x * lim;
-                            accelDir.y = n.y * lim;
-                            accelDir.z = n.z * lim;
-                            vel.x = oldVel.x + accelDir.x * dt;
-                            vel.y = accelDir.y * dt + oldVel.y;
-                            vel.z = accelDir.z * dt + oldVel.z;
+                            const Vector3* unit = SP::normalized_safe(&unitDecel, &accelDir);
+                            accelDir.x = unit->x * lim;
+                            accelDir.y = unit->y * lim;
+                            accelDir.z = unit->z * lim;
+                            vel = Add(oldVel, Scale(accelDir, dt));
                         }
                     }
                 }
 
                 float d = (vel.z * up.z + vel.y * up.y) + vel.x * up.x;
                 Vector3 tangent;
-                tangent.x = vel.x - d * up.x;
-                tangent.y = vel.y - up.y * d;
-                tangent.z = vel.z - up.z * d;
+                tangent = Sub(vel, Scale(up, d));
 
                 if (proxy->mGroundContacts <= 0 && (entity->mFlags & 0x1000) &&
                     (target || proxy->mbHovering))
@@ -5272,15 +5327,16 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
             if (entity->mForcesBegin != entity->mForcesEnd)
             {
                 ForceEntry* end = entity->mForcesEnd;
-                Vector3 sum = g_Vector3Zero;
+                Vector3 sum;
+                sum.x = g_Vector3Zero.x;
+                sum.y = g_Vector3Zero.y;
+                sum.z = g_Vector3Zero.z;
                 bool cancelVelocity = false;
                 for (ForceEntry* f = entity->mForcesBegin; f != end; ++f)
                 {
                     if (f->type == 1)
                         cancelVelocity = true;
-                    sum.x = f->force.x + sum.x;
-                    sum.y = f->force.y + sum.y;
-                    sum.z = f->force.z + sum.z;
+                    sum = Add(f->force, sum);
                 }
                 entity->ClearForces();
                 if (!IsValidDirection_s005ab7a0(&sum))
@@ -5317,24 +5373,17 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
         {
             if (proxy)
                 proxy->SetActive(false);
-            if (mbSimulateObjects)
-            {
-                const Vector3& p = entity->GetPosition();
-                if ((p.x * p.x + p.y * p.y) + p.z * p.z > waterHeightSq)
-                    FUN_00b4b040(entity, deltaMs, true);
-                else
-                    FUN_00b4b040(entity, deltaMs, false);
-            }
-            else
-            {
-                FUN_00b4b040(entity, deltaMs, false);
-            }
+            FUN_00b4b040(entity, deltaMs,
+                         mbSimulateObjects && LengthSq(entity->GetPosition()) > waterHeightSq);
         }
         if (entity->mFlags & 1)
         {
             entity->mFlags &= ~1u;
             ::FUN_00b537f0((CObj*)entity, (int)proxy, true, true);
         }
+        }
+        else if (proxy)
+            proxy->SetActive(false);
     }
 
     // ---- 2. simulated spatial objects (rigid bodies) ----
@@ -5347,10 +5396,10 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
             if (!obj->mbPhysicsEnabled)
                 continue;
 
-            MapNode<cSpatialObject*, hkRigidBody*>* node = g_RigidBodies.findNode(obj);
-            if (node == g_RigidBodies.endNode())
+            cPropertyRegistry<MapNode<cSpatialObject*, hkRigidBody*> >::iterator found = g_RigidBodies.find(obj);
+            if (found.mpNode == g_RigidBodies.endNode())
                 continue;
-            hkRigidBody* body = node->second;
+            hkRigidBody* body = found.mpNode->second;
             if (!body)
                 continue;
 
@@ -5485,12 +5534,21 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
 
                         if (body->findProperty(4).lo != 0)
                         {
-                            hkRigidMotion* m = body->m_motion;
-                            float f = m->getMass() * stepDt;
-                            dir.x = f * (g_JumpPadSpeed * dir.x - m->m_linearVelocity.x);
-                            dir.y = f * (g_JumpPadSpeed * dir.y - m->m_linearVelocity.y);
-                            dir.z = f * (g_JumpPadSpeed * dir.z - m->m_linearVelocity.z);
-                            dir.w = f * (g_JumpPadSpeed * dir.w - m->m_linearVelocity.w);
+                            float mass = body->m_motion->getMass();
+                            hkVector4 velocity = body->m_motion->m_linearVelocity;
+                            float f = mass * stepDt;
+                            dir.x *= g_JumpPadSpeed;
+                            dir.y *= g_JumpPadSpeed;
+                            dir.z *= g_JumpPadSpeed;
+                            dir.w *= g_JumpPadSpeed;
+                            dir.x -= velocity.x;
+                            dir.y -= velocity.y;
+                            dir.z -= velocity.z;
+                            dir.w -= velocity.w;
+                            dir.x *= f;
+                            dir.y *= f;
+                            dir.z *= f;
+                            dir.w *= f;
                             FUN_00b65820((int)body, (float *)&dir);
 
                             hkVector4 out = body->m_motion->m_position;
@@ -5515,12 +5573,21 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
                         }
                         else
                         {
-                            hkRigidMotion* m = body->m_motion;
-                            float f = m->getMass() * stepDt;
-                            dir.x = f * (g_PhantomPushStrength * dir.x - m->m_linearVelocity.x);
-                            dir.y = f * (g_PhantomPushStrength * dir.y - m->m_linearVelocity.y);
-                            dir.z = f * (g_PhantomPushStrength * dir.z - m->m_linearVelocity.z);
-                            dir.w = f * (g_PhantomPushStrength * dir.w - m->m_linearVelocity.w);
+                            float mass = body->m_motion->getMass();
+                            hkVector4 velocity = body->m_motion->m_linearVelocity;
+                            float f = mass * stepDt;
+                            dir.x *= g_PhantomPushStrength;
+                            dir.y *= g_PhantomPushStrength;
+                            dir.z *= g_PhantomPushStrength;
+                            dir.w *= g_PhantomPushStrength;
+                            dir.x -= velocity.x;
+                            dir.y -= velocity.y;
+                            dir.z -= velocity.z;
+                            dir.w -= velocity.w;
+                            dir.x *= f;
+                            dir.y *= f;
+                            dir.z *= f;
+                            dir.w *= f;
                             body->activate();
                             body->m_motion->applyPointImpulse(dir, center);
                         }
