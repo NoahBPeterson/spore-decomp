@@ -2233,11 +2233,11 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
         ((IDb_8dd1f0*)mpDatabase)->CloseRecord(this);
     ((PFRecordWriteOps*)this)->IStreamDestroy();
     ((EA::IO::FileStream*)mFileStream)->EA::IO::FileStream::~FileStream();
-    mcast<void (__thiscall*)(void*)>(&FUN_0093bde0)(mMemStream);
+    FUN_0093bde0(reinterpret_cast<EA::IO::MemoryStreamOps*>(mMemStream));
     vtbl20 = (void**)vtbl_IStream_default;
     vtbl = (void**)&g_vtblBackgroundLoading;
     if (flags & 1)
-        operator delete[](this);
+        ZoneObject_delete(this);
     return this;
 }
 

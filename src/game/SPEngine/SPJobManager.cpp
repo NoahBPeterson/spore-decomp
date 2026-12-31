@@ -177,17 +177,16 @@ inline bool IsListEmpty(const intrusive_list_node* pAnchor)
     return pAnchor->mpPrev == pAnchor;
 }
 
+// The file-local cLabelAutoMutex. The lock may be dropped and reacquired
+// while the manager runs another job or waits on a semaphore.
 struct MutexScopedLock {
-    Mutex* mpMutex;
-    MutexScopedLock(Mutex* m) : mpMutex(m) { m->Lock(g_MutexFlags); }
-    ~MutexScopedLock() { mpMutex->Unlock(); }
-};
-
-// Same-TU, noinline stand-in used to reproduce the codegen of 0x00692640.
-struct MutexScopedLock_s006925c0 {
     Mutex& mMutex;
-    MutexScopedLock_s006925c0(Mutex& m) : mMutex(m) { mMutex.Lock(g_MutexFlags); }
-    ~MutexScopedLock_s006925c0() { mMutex.Unlock(); }
+    explicit MutexScopedLock(Mutex& mutex) : mMutex(mutex) { Lock(); }
+    explicit MutexScopedLock(Mutex* mutex) : mMutex(*mutex) { mutex->Lock(g_MutexFlags); }
+    ~MutexScopedLock() { Unlock(); }
+
+    void Lock() { mMutex.Lock(g_MutexFlags); }
+    void Unlock() { mMutex.Unlock(); }
 };
 
 struct TimeBudget {
@@ -321,7 +320,7 @@ public:
     bool GetFreeJob(cJob** ppOut);
     bool IsAffinityInUse(unsigned int affinity);
     JobWaitNode* GetFreeWaitNode();
-    __declspec(noinline) void FreeJobUnderLock(Mutex** ppMutex, cJobData* pJob);
+    void FreeJobUnderLock(MutexScopedLock* lock, cJobData* pJob);
     cJobLink* GetFreeLink();
     __declspec(noinline) void GetJobStatus(cJobData* pJob);
     void QueueJobUnderLock(cJobData* job);
@@ -332,13 +331,12 @@ public:
     void AddWaitingJob(int priority);
     void FlushWaiting();
     void RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData* job);
-    __declspec(noinline) bool RunUnderLock(MutexScopedLock* lock, cJobThread* thread, TimeBudget* budget, bool noWait);
-    __declspec(noinline) void WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job);
+    bool RunUnderLock(MutexScopedLock* lock, cJobThread* thread, TimeBudget* budget, bool noWait);
+    void WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job);
     void SyncThreadTime(unsigned int t);  // 0x00691500
     void FailNonRunnableJobsExt();  // 0x006910a0
     unsigned int GetMaxDependentPriorityThis(cJobData* job);  // 0x0068ffb0
-    void WaitForJob_s006925c0(cJobData* job);  // 0x00692640
-    __declspec(noinline) void WaitForJobUnderLock_s006925c0(MutexScopedLock_s006925c0* lock, cJobData* job);
+    void WaitForJob(cJobData& job);  // 0x00692640
 };
 
 struct ThreadParameters_s00922500;
@@ -666,7 +664,7 @@ JobWaitNode* cJobManagerExt::GetFreeWaitNode()
 
 template <class T> static __forceinline T TakeZero(T& r) { T t = r; r = 0; return t; }
 // @ 0x0068f7c0
-void cJobManagerExt::FreeJobUnderLock(Mutex** ppMutex, cJobData* pJob)
+void cJobManagerExt::FreeJobUnderLock(MutexScopedLock* lock, cJobData* pJob)
 {
     AutoRefCount<IUnknown32> hold;
     FailJob(*pJob);
@@ -681,9 +679,9 @@ void cJobManagerExt::FreeJobUnderLock(Mutex** ppMutex, cJobData* pJob)
     pJob->mStatus = SP::kJobStatusFree;
     int nWait = mnLockCount;
     mnLockCount = 0;
-    if (ppMutex != 0) {
-        for (int i = 0; i < nWait; ++i) (*ppMutex)->Unlock();
-        (*ppMutex)->Unlock();
+    if (lock != 0) {
+        for (int i = 0; i < nWait; ++i) lock->Unlock();
+        lock->Unlock();
     } else {
         for (int i = 0; i < nWait; ++i) mMutex.Unlock();
         mMutex.Unlock();
@@ -693,9 +691,9 @@ void cJobManagerExt::FreeJobUnderLock(Mutex** ppMutex, cJobData* pJob)
         hold.mpObject = 0;
         oldExtra->Release();
     }
-    if (ppMutex != 0) {
-        (*ppMutex)->Lock(g_MutexFlags);
-        for (int i = 0; i < nWait; ++i) (*ppMutex)->Lock(g_MutexFlags);
+    if (lock != 0) {
+        lock->Lock();
+        for (int i = 0; i < nWait; ++i) lock->Lock();
     } else {
         mMutex.Lock(g_MutexFlags);
         for (int i = 0; i < nWait; ++i) mMutex.Lock(g_MutexFlags);
@@ -800,16 +798,11 @@ void cJobManager::PreShutdown()
     while (((bool (__thiscall*)(cJobManager*, cJobThread*, int, int))(*(void***)this)[7])(this, mpSyncThread, 0, 1)) {}
 }
 
-struct JobMutexLock {
-    Mutex* mpMutex;
-    JobMutexLock(Mutex* m) : mpMutex(m) { mpMutex->Lock(g_MutexFlags); }
-    ~JobMutexLock() { mpMutex->Unlock(); }
-};
 
 // @ 0x0068fda0
 bool cJobManagerExt::GetFreeJob(cJob** ppOut)
 {
-    JobMutexLock lock(&mMutex);
+    MutexScopedLock lock(mMutex);
     cJobData* pJob;
     if (!IsListEmpty(&mJobs[SP::kJobStatusFree].mAnchor)) {
         pJob = static_cast<cJobData*>(ListFront(mJobs[SP::kJobStatusFree]));
@@ -843,7 +836,7 @@ bool cJobManagerExt::GetFreeJob(cJob** ppOut)
 // @ 0x0068fed0
 bool cJobManagerExt::IsAffinityInUse(unsigned int affinity)
 {
-    MutexScopedLock lock(&mMutex);
+    MutexScopedLock lock(mMutex);
     if (affinity == 0xffffffff && !IsListEmpty(&mJobs[SP::kJobStatusRunning].mAnchor))
         return true;
     for (int i = 0; i < 0x20; ++i) {
@@ -932,8 +925,8 @@ cJobLink* cJobManagerExt::GetFreeLink()
 // @ 0x006900b0
 void cJobManagerExt::GetJobStatus(cJobData* pJob)
 {
-    JobMutexLock lock(&mMutex);
-    FreeJobUnderLock(&lock.mpMutex, pJob);
+    MutexScopedLock lock(mMutex);
+    FreeJobUnderLock(&lock, pJob);
 }
 
 // @ 0x00690120
@@ -1136,15 +1129,10 @@ void cJobManager::FailJobDependents(cJobData& job, bool keepWeak)
     }
 }
 
-struct AutoMutex_006907e0 {
-    Mutex& mMutex;
-    AutoMutex_006907e0(Mutex& mutex) : mMutex(mutex) { mMutex.Lock(g_MutexFlags); }
-    ~AutoMutex_006907e0() { mMutex.Unlock(); }
-};
 // @ 0x006907e0
 void cJobManagerExt::QueueJobUnderLock(cJobData* job)
 {
-    AutoMutex_006907e0 lock(mMutex);
+    MutexScopedLock lock(mMutex);
     if (job->mStatus == SP::kJobStatusSuspended) {
         job->AddRef();
         if (IsListEmpty(&job->mDependencies.mAnchor)) {
@@ -1887,12 +1875,12 @@ void cJobManagerExt::RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData*
         int n = mnLockCount;
         mnLockCount = 0;
         for (int i = 0; i < n; ++i)
-            lock->mpMutex->Unlock();
-        lock->mpMutex->Unlock();
+            lock->Unlock();
+        lock->Unlock();
         bool ok = ((bool (*)(cJob*, void*))job->mpCallback)(job, job->mpCallbackData);
-        lock->mpMutex->Lock(g_MutexFlags);
+        lock->Lock();
         for (int i = 0; i < n; ++i)
-            lock->mpMutex->Lock(g_MutexFlags);
+            lock->Lock();
         mnLockCount = n;
         thread->mCurrentJob = prev;
         if (!ok) {
@@ -1934,7 +1922,7 @@ void cJobManagerExt::RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData*
     }
     int rn = _InterlockedDecrement((long*)&job->mRefCount.mValue);
     if (rn == 0)
-        static_cast<cJobManagerExt*>(job->mpManager)->FreeJobUnderLock(&lock->mpMutex, job);
+        static_cast<cJobManagerExt*>(job->mpManager)->FreeJobUnderLock(lock, job);
 }
 
 // @ 0x00691f60
@@ -1967,9 +1955,9 @@ bool cJobManagerExt::RunUnderLock(MutexScopedLock* lock, cJobThread* thread, Tim
             node->mpNext = 0;
             node->mpPrev = 0;
             AppendTail(&mJobReadyCondition.mWaitList.mAnchor, node);
-            lock->mpMutex->Unlock();
+            lock->Unlock();
             node->mSemaphore.Wait(g_MutexFlags);
-            lock->mpMutex->Lock(g_MutexFlags);
+            lock->Lock();
         }
     }
     return ran;
@@ -1978,14 +1966,14 @@ bool cJobManagerExt::RunUnderLock(MutexScopedLock* lock, cJobThread* thread, Tim
 // @ 0x00692080
 void cJobManagerExt::AddWaitingJob(int priority)
 {
-    MutexScopedLock_s006925c0 lock(mMutex);
+    MutexScopedLock lock(mMutex);
     InsertWaitingThread(priority);
 }
 
 // @ 0x006920f0
 void cJobManagerExt::FlushWaiting()
 {
-    MutexScopedLock_s006925c0 lock(mMutex);
+    MutexScopedLock lock(mMutex);
     FlushWaitingLists();
 }
 
@@ -2028,15 +2016,15 @@ void cJobManagerExt::WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job)
             int n = mnLockCount;
             mnLockCount = 0;
             for (int i = 0; i < n; ++i)
-                lock->mpMutex->Unlock();
+                lock->Unlock();
             node->mpNext = 0;
             node->mpPrev = 0;
             AppendTail(&mJobReadyOrSyncCondition.mWaitList.mAnchor, node);
-            lock->mpMutex->Unlock();
+            lock->Unlock();
             node->mSemaphore.Wait(g_MutexFlags);
-            lock->mpMutex->Lock(g_MutexFlags);
+            lock->Lock();
             for (int i = 0; i < n; ++i)
-                lock->mpMutex->Lock(g_MutexFlags);
+                lock->Lock();
             mnLockCount = n;
         }
     }
@@ -2049,7 +2037,7 @@ void cJobManagerExt::WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job)
 bool cJobManager::CancelJob(cJobData& job, bool wait)
 {
     bool result = false;
-    MutexScopedLock lock(&mMutex);
+    MutexScopedLock lock(mMutex);
     cJobManagerExt* ext = static_cast<cJobManagerExt*>(this);
     switch (job.mStatus) {
     case SP::kJobStatusSuspended:
@@ -2086,7 +2074,7 @@ bool cJob::Cancel(bool wait) {
 // @ 0x00692430
 void cJobManager::DestroyJobThread(cJobThread* thread)
 {
-    MutexScopedLock lock(&mMutex);
+    MutexScopedLock lock(mMutex);
     cJobManagerExt* ext = static_cast<cJobManagerExt*>(this);
     if (thread->mThread.GetStatus(0) == 1) {
         for (;;) {
@@ -2110,12 +2098,12 @@ void cJobManager::DestroyJobThread(cJobThread* thread)
         int n = mnLockCount;
         mnLockCount = 0;
         for (int i = 0; i < n; ++i)
-            lock.mpMutex->Unlock();
-        lock.mpMutex->Unlock();
+            lock.Unlock();
+        lock.Unlock();
         ((RetailThread*)&thread->mThread)->WaitForEnd(g_MutexFlags, 0);
-        lock.mpMutex->Lock(g_MutexFlags);
+        lock.Lock();
         for (int i = 0; i < n; ++i)
-            lock.mpMutex->Lock(g_MutexFlags);
+            lock.Lock();
         mnLockCount = n;
     }
     {
@@ -2142,30 +2130,22 @@ void cJobManager::DestroyJobThread(cJobThread* thread)
 // @ 0x006925c0
 bool cJobManager::Run(cJobThread* thread, EA::LimitStopwatch* budget, bool noWait)
 {
-    MutexScopedLock_s006925c0 lock(mMutex);
-    return static_cast<cJobManagerExt*>(this)->RunUnderLock(reinterpret_cast<MutexScopedLock*>(&lock), thread, (TimeBudget*)budget, noWait);
-}
-
-// ---- byte-exact from match/slices/s006925c0/s006925c0.cpp ----
-// Same-TU __declspec(noinline) stand-in for 0x00692150 (in retail both live in the
-// same TU, so cl knows WaitForJobUnderLock does not overwrite lock->mMutex).
-__declspec(noinline) void cJobManagerExt::WaitForJobUnderLock_s006925c0(MutexScopedLock_s006925c0* lock, cJobData* job)
-{
-    if (job) lock->mMutex.Unlock();
+    MutexScopedLock lock(mMutex);
+    return static_cast<cJobManagerExt*>(this)->RunUnderLock(&lock, thread, (TimeBudget*)budget, noWait);
 }
 
 // @ 0x00692640
-void cJobManagerExt::WaitForJob_s006925c0(cJobData* job)
+void cJobManagerExt::WaitForJob(cJobData& job)
 {
-    MutexScopedLock_s006925c0 lock(mMutex);
-    WaitForJobUnderLock_s006925c0(&lock, job);
+    MutexScopedLock lock(mMutex);
+    WaitForJobUnderLock(&lock, &job);
 }
 
 // @ 0x006926b0
 void cJob::Wait()
 {
     cJobData* p = static_cast<cJobData*>(this);
-    static_cast<cJobManagerExt*>(static_cast<cJobData*>(this)->mpManager)->WaitForJob_s006925c0(p);
+    static_cast<cJobManagerExt*>(static_cast<cJobData*>(this)->mpManager)->WaitForJob(*p);
     return;
 }
 
