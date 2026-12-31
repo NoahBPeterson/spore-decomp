@@ -32,6 +32,7 @@
 #include "SPTerrain/TerrainHeightSampler.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cViewer.h"
+#include "SP/cDirectPropertyList.h"
 struct TuningRange;
 struct Vec3;
 Vec3* CopyVec3Range(Vec3* first, Vec3* last, Vec3* result);   // 0x007ec550
@@ -66,6 +67,8 @@ static __forceinline void cTransform_RotateVector(void* self, int edx_unused, fl
 #endif
 
 extern "C" void _ReadWriteBarrier(void);
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma intrinsic(memcpy, memset)
 
@@ -425,9 +428,9 @@ static __forceinline void NormalMapRight(uint32_t* dst, const uint16_t* src, int
 }
 
 // ---- External helpers and constants ----
-extern int  SP_cPropertyList_GetDescription(void* list, unsigned int id);
 int gDisableFastNormalMap = 0;                // 0x016c9bc4
 extern const unsigned char kFaceAxisOrder[];      // 0x0148ff28
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 static const float kEffectThreshold = 0.05f;                    // 0x013ec478 (0.05f)
 Vec3f gDefaultNormal;                      // 0x016c99e0
 extern "C" Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
@@ -461,18 +464,6 @@ static int FloorToInt(float x)
     if (x < static_cast<float>(i))
         --i;
     return i;
-}
-
-static unsigned PackNormalRGBA(const float* n, float alpha, const int* idx, const float* cs)
-{
-    float r = n[idx[0]] * (cs[0] * 0.5f) + 0.5f;
-    float g = n[idx[1]] * (cs[1] * 0.5f) + 0.5f;
-    float b = n[idx[2]] * (cs[2] * 0.5f) + 0.5f;
-    unsigned a  = static_cast<unsigned>(static_cast<int>(alpha * 255.0f)) & 0xffU;
-    unsigned bb = static_cast<unsigned>(static_cast<int>(b * 255.0f)) & 0xffU;
-    unsigned gg = static_cast<unsigned>(static_cast<int>(g * 255.0f)) & 0xffU;
-    unsigned rr = static_cast<unsigned>(static_cast<int>(r * 255.0f)) & 0xffU;
-    return (((a << 8 | bb) << 8 | gg) << 8 | rr);
 }
 
 template <class V>
@@ -6457,428 +6448,293 @@ void __cdecl ComputeThresholdFraction(const cTerrainMap<unsigned int>& src, cons
 }
 
 namespace SP {
-static unsigned ComputeEdgeNormal(float uCoord, float vCoord, float du, float dv,
-                                  uint16_t centerHeight, float heightScale, float heightBase,
-                                  float slopeScale, const int* axisIdx, const float* channelScale)
+// A cube-face texel coordinate that may lie one texel off its face.
+struct NormalMapCoord { int x, y, face; };
+
+// Byte of a [0,1] channel: scale to 255 and round to nearest.
+static __forceinline unsigned char NormalMapByte(float f)
 {
-    float hyp = sqrtf((uCoord * uCoord + vCoord * vCoord) + 1.0f);
-    float inv = 1.0f / hyp;
-    float invRadius = hyp / (static_cast<float>(centerHeight) * heightScale + heightBase);
-    float nx = du * invRadius;
-    float ny = dv * invRadius;
-    float nrm[3];
-    nrm[0] = uCoord * inv + nx;
-    nrm[1] = vCoord * inv + ny;
-    nrm[2] = inv - (uCoord * nx + vCoord * ny);
-    float lenSq = ((nrm[2] * nrm[2] + nrm[1] * nrm[1]) + nrm[0] * nrm[0]) + 1e-08f;
-    float invLen = 1.0f / sqrtf(lenSq);
-    nrm[0] *= invLen;
-    nrm[1] *= invLen;
-    nrm[2] *= invLen;
-    float alpha = sqrtf(du * du + dv * dv) * slopeScale;
-    if (alpha < 0.0f) alpha = 0.0f;
-    if (alpha > 1.0f) alpha = 1.0f;
-    return PackNormalRGBA(nrm, alpha, axisIdx, channelScale);
+    return (unsigned char)SseRoundToInt(f * 255.0f);
+}
+
+// One texel of the normal map from the four neighbouring heights: the surface normal in the face's frame
+// (packed through the axis order and signs) and the steepness in the alpha byte.
+static __forceinline uint32_t NormalMapTexel(float u, float v, uint16_t left, uint16_t right, uint16_t up,
+                                             uint16_t down, uint16_t center, float gradientScale,
+                                             float heightScale, float heightBase, float slopeScale,
+                                             int axis0, int axis1, int axis2, float scale0, float scale1,
+                                             float scale2, float* n)
+{
+    float length = sqrtf(u * u + v * v + 1.0f);
+    float du = static_cast<float>(left - right) * gradientScale;
+    float dv = static_cast<float>(up - down) * gradientScale;
+    float invLength = 1.0f / length;
+    float ratio = length / (static_cast<float>(center) * heightScale + heightBase);
+    float a = du * ratio;
+    float b = dv * ratio;
+    float nx = u * invLength + a;
+    float ny = v * invLength + b;
+    float nz = invLength - (u * a + v * b);
+    float normalLength = sqrtf(nx * nx + ny * ny + nz * nz + 1e-08f);
+    float inv = 1.0f / normalLength;
+    n[0] = nx * inv;
+    n[1] = ny * inv;
+    n[2] = nz * inv;
+    float alpha = SseSaturate(sqrtf(du * du + dv * dv) * slopeScale, 1.0f);
+    unsigned char r = NormalMapByte(n[axis0] * scale0 + 0.5f);
+    unsigned char g = NormalMapByte(n[axis1] * scale1 + 0.5f);
+    unsigned char bl = NormalMapByte(n[axis2] * scale2 + 0.5f);
+    unsigned char al = NormalMapByte(alpha);
+    return (((static_cast<uint32_t>(al) << 8 | bl) << 8 | g) << 8) | r;
+}
+
+// The height at a coordinate that may have stepped off the face onto a neighbouring one.
+static __forceinline void NormalMapWrap(const cTerrainMap<uint16_t>* heightMap, NormalMapCoord& c)
+{
+    int size = static_cast<int>(heightMap->mFaceSize);
+    if ((~(size - 1)) & (c.x | c.y))
+        SP_WrapCubeFace(size, (unsigned int*)&c.face, (unsigned int*)&c.x, &c.y, 0, 0);
+}
+
+static __forceinline uint16_t NormalMapHeight(const cTerrainMap<uint16_t>* heightMap, int face, int x, int y)
+{
+    int size = static_cast<int>(heightMap->mFaceSize);
+    return heightMap->mMapData.mpBegin[(size * face + y) * size + x];
 }
 
 // @ 0x00f8b2b0
-int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t>* normalMap,
-                 int face, float radius, float heightRange, float slopeRange,
-                 float minU, float minV, float maxU, float maxV)
+void UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t>* normalMap,
+                     int face, float radius, float heightRange, float slopeRange,
+                     float minU, float minV, float maxU, float maxV)
 {
-    typedef void (__cdecl *WrapFn)(int, void*, void*, void*, void*, void*);
+    volatile uint32_t ticks;
+    ticks = static_cast<uint32_t>(__rdtsc() >> 32);
     int width = static_cast<int>(heightMap->mFaceSize);
     float widthF = static_cast<float>(width);
 
-    int t0 = static_cast<int>(minU * widthF);
-    if (minU * widthF < static_cast<float>(t0)) t0 = t0 - 1;
-    int t2 = static_cast<int>(maxU * widthF);
-    if (maxU * widthF < static_cast<float>(t2)) t2 = t2 - 1;
-    int t1r = static_cast<int>(minV * widthF);
-    if (minV * widthF < static_cast<float>(t1r)) t1r = t1r - 1;
-    float t3f = maxV * widthF;
-    int t3 = static_cast<int>(t3f);
-    if (t3f < static_cast<float>(t3)) t3 = t3 - 1;
+    int x0 = SseFloorToInt(minU * widthF);
+    int y0 = SseFloorToInt(minV * widthF);
+    int x1 = SseFloorToInt(maxU * widthF);
+    int y1 = SseFloorToInt(maxV * widthF);
 
-    int flag0, flag1, flag2, flag3;
-    if (t0 < 1) { flag0 = 1; t0 = 1; } else flag0 = 0;
-    int fv1 = width - 1;
-    if (fv1 <= t2) { flag1 = 1; t2 = width - 2; } else flag1 = 0;
-    if (t1r < 1) { flag2 = 1; t1r = 1; } else flag2 = 0;
-    if (fv1 <= t3) { flag3 = 1; t3 = width - 2; } else flag3 = 0;
+    union { bool side[4]; int any; } clamped;
+    clamped.any = 0;
+    if (x0 <= 0) { clamped.side[0] = true; x0 = 1; }
+    if (x1 >= width - 1) { clamped.side[1] = true; x1 = width - 2; }
+    if (y0 <= 0) { clamped.side[2] = true; y0 = 1; }
+    if (y1 >= width - 1) { clamped.side[3] = true; y1 = width - 2; }
 
-    int axisBase = (face >> 1) * 4;
-    float sign = ((face & 1) == 0) ? 1.0f : -1.0f;
-    int axisIdx[3];
-    axisIdx[0] = kFaceAxisOrder[axisBase + 0];
-    axisIdx[1] = kFaceAxisOrder[axisBase + 1];
-    axisIdx[2] = kFaceAxisOrder[axisBase + 2];
+    const unsigned char* order = &kFaceAxisOrder[(face >> 1) * 4];
+    float sign = (face & 1) ? -1.0f : 1.0f;
     float axisSign[3] = { sign, 1.0f, sign };
-    float channelScale[3] = { axisSign[axisIdx[0]], axisSign[axisIdx[1]], axisSign[axisIdx[2]] };
-
-    int dstW = static_cast<int>(normalMap->mFaceSize);
+    int axis0 = order[0];
+    int axis1 = order[1];
+    int axis2 = order[2];
+    float channel[3] = { axisSign[axis0], axisSign[axis1], axisSign[axis2] };
 
     if (gDisableFastNormalMap == 0) {
-        ((void (__cdecl *)(int, int, int, int, int, int, int,
-                           float, float, float, float, float, float, int, int, int))
-         UpdateNormalMapRegion)(
-            (int)normalMap->mMapData.mpBegin + dstW * dstW * face * 4,
-            (int)heightMap->mMapData.mpBegin + width * width * face * 2,
-            t0, t2, t1r, t3, (int)radius, radius, heightRange, slopeRange,
-            channelScale[0], channelScale[1], channelScale[2],
-            axisIdx[0], axisIdx[1], axisIdx[2]);
+        int dstW = static_cast<int>(normalMap->mFaceSize);
+        int srcW = static_cast<int>(heightMap->mFaceSize);
+        UpdateNormalMapRegion(
+            normalMap->mMapData.mpBegin + dstW * dstW * face,
+            heightMap->mMapData.mpBegin + srcW * srcW * face,
+            x0, x1, y0, y1, radius, heightRange, slopeRange,
+            channel[0], channel[1], channel[2], axis0, axis1, axis2);
     }
-    (void)SP_cPropertyList_GetDescription(0, 0xbb60eb9c);
+    ticks = static_cast<uint32_t>(__rdtsc() >> 32);
+    sAppProperties->GetDescription(0xbb60eb9c);
 
-    if ((flag0 | flag1 | flag2 | flag3) == 0)
-        return 0;
+    if (clamped.any) {
+        float halfRange = heightRange * 0.5f;
+        float heightBase = radius - halfRange;
+        float heightScale = halfRange * kHeightUnit;
+        float gradientScale = widthF * 0.5f * heightScale;
+        float slopeScale = 2.0f / (halfRange * slopeRange);
+        float scale0 = channel[0] * 0.5f;
+        float scale1 = channel[1] * 0.5f;
+        float texelStep = 2.0f / widthF;
+        float scale2 = channel[2] * 0.5f;
 
-    float halfRange = heightRange * 0.5f;
-    float heightBaseAdj = radius - halfRange;
-    float heightScale = halfRange * kHeightUnit;
-    float channelB2 = channelScale[0] * 0.5f;
-    float channelG2 = channelScale[1] * 0.5f;
-    float gradScale = (widthF * 0.5f) * heightScale;
-    float slopeScale = 2.0f / (halfRange * slopeRange);
-    float texelStep = 2.0f / widthF;
-    float channelR2 = channelScale[2] * 0.5f;
-    int faceArea = width * width;
-    const uint16_t* heightData = heightMap->mMapData.mpBegin;
-    const unsigned char* hb = reinterpret_cast<const unsigned char*>(heightData);
+        float n[3];
+        float cornerNormal[3];
+        NormalMapCoord a;
+        NormalMapCoord b;
 
-    // face flag2: rows t0..t2
-    if (flag2) {
-        float lf0 = static_cast<float>(t0);
-        float lf8 = static_cast<float>(face);
-        int   lf4 = -1;
-        int   le4 = 1;
-        float lfc = 0.0f;
-        ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&lf8, (unsigned int*)&lf0, &lf4, &le4, (int*)&lfc);
-        int i6 = width * width;
-        const uint16_t* local_d0 = reinterpret_cast<const uint16_t*>(heightMap->mMapData.mpBegin) + i6 * face;
-        int local_ac = (int)normalMap->mMapData.mpBegin + dstW * dstW * face * 4;
-        const uint16_t* local_8c = reinterpret_cast<const uint16_t*>(heightMap->mMapData.mpBegin) + ((int)lf4 * width + i6 * (int)lf8 + (int)lf0);
-        float cc = texelStep * 0.5f - 1.0f;
-        float b0 = (static_cast<float>(t0) + 0.5f) * texelStep - 1.0f;
-        if (t0 <= t2) {
-            float ec = static_cast<float>((int)lfc * width * 2);
-            unsigned* c8 = (unsigned*)(local_d0 + t0 + width);
-            local_d0 = local_d0 + t0 + 1;
-            int f8i = t0;
-            do {
-                float hyp = sqrtf((b0 * b0 + cc * cc) + 1.0f);
-                float du = (float)((int)*local_8c - (int)(uint16_t)*c8) * gradScale;
-                float dv = (float)((int)local_d0[-2] - (int)*local_d0) * gradScale;
-                float inv = 1.0f / hyp;
-                float h = hyp / ((float)local_d0[-1] * heightScale + heightBaseAdj);
-                float nx = h * du;
-                float ny = h * dv;
-                float nrm[3];
-                nrm[1] = inv * b0 + ny;
-                nrm[2] = inv * cc + nx;
-                nrm[0] = inv - (ny * b0 + nx * cc);
-                float len = ((nrm[1] * nrm[1] + nrm[0] * nrm[0]) + nrm[2] * nrm[2]) + 1e-08f;
-                float sc = 1.0f / sqrtf(len);
-                nrm[0] *= sc; nrm[1] *= sc; nrm[2] *= sc;
-                float alpha = sqrtf(dv * dv + du * du) * slopeScale;
-                if (alpha < 0.0f) alpha = 0.0f;
-                if (alpha > 1.0f) alpha = 1.0f;
-                *(unsigned*)(local_ac + f8i * 4) = PackNormalRGBA(nrm, alpha, axisIdx, channelScale);
-                local_8c = (const uint16_t*)((const char*)local_8c + (int)ec);
-                f8i = f8i + 1;
-                local_d0 = local_d0 + 1;
-                b0 = b0 + texelStep;
-            } while (f8i <= t2);
+        // top row
+        if (clamped.side[2]) {
+            int x = x0;
+            int y = -1;
+            int wrapFace = face;
+            int dx = 1;
+            int dy = 0;
+            SP_WrapCubeFace(width, (unsigned int*)&wrapFace, (unsigned int*)&x, &y, &dx, &dy);
+            int size = static_cast<int>(heightMap->mFaceSize);
+            const uint16_t* wrapped = heightMap->mMapData.mpBegin + ((size * wrapFace + y) * width + x);
+            const uint16_t* row = heightMap->mMapData.mpBegin + size * size * face;
+            int dstW = static_cast<int>(normalMap->mFaceSize);
+            uint32_t* out = normalMap->mMapData.mpBegin + dstW * dstW * face;
+            float u = (static_cast<float>(x0) + 0.5f) * texelStep - 1.0f;
+            float v = texelStep * 0.5f - 1.0f;
+            for (int i = x0; i <= x1; ++i) {
+                out[i] = NormalMapTexel(u, v, row[i - 1], row[i + 1], *wrapped, row[i + width], row[i],
+                                        gradientScale, heightScale, heightBase, slopeScale,
+                                        axis0, axis1, axis2, scale0, scale1, scale2, n);
+                wrapped += dy * width;
+                u += texelStep;
+            }
         }
-    }
 
-    // face flag3: rows t0..t2 (transposed)
-    if (flag3) {
-        float lf0 = static_cast<float>(face);
-        int   le4 = 1;
-        float lfc = 0.0f;
-        float lf4 = static_cast<float>(t0);
-        float lf8 = static_cast<float>(width);
-        ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&lf4, (unsigned int*)&lfc, (int*)&lf8, &le4, (int*)&lf0);
-        int i6 = width * width;
-        const uint16_t* wrappedRow = reinterpret_cast<const uint16_t*>(heightMap->mMapData.mpBegin) + (i6 * (int)lf4 + (int)lf8 * width + (int)lfc);
-        float ec = static_cast<float>((int)lf0 * width);
-        uint32_t* dstRow = reinterpret_cast<uint32_t*>(normalMap->mMapData.mpBegin) + dstW * dstW * face + (width - 1) * width;
-        float cc = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
-        float b0 = (static_cast<float>(t0) + 0.5f) * texelStep - 1.0f;
-        if (t0 <= t2) {
-            const uint16_t* aboveRow = reinterpret_cast<const uint16_t*>(heightMap->mMapData.mpBegin) + faceArea * face + (width - 2) * width + t0;
-            const uint16_t* curRow = reinterpret_cast<const uint16_t*>(heightMap->mMapData.mpBegin) + faceArea * face + (width - 1) * width + t0 + 1;
-            int f8i = t0;
-            do {
-                float hyp = sqrtf((b0 * b0 + cc * cc) + 1.0f);
-                float du = static_cast<float>(static_cast<int>(curRow[-2]) - static_cast<int>(*curRow)) * gradScale;
-                float dv = static_cast<float>(static_cast<int>(*aboveRow) - static_cast<int>(*wrappedRow)) * gradScale;
-                float inv = 1.0f / hyp;
-                float h = hyp / (static_cast<float>(curRow[-1]) * heightScale + heightBaseAdj);
-                float du2 = du * h;
-                float dv2 = dv * h;
-                float nrm[3];
-                nrm[0] = b0 * inv + du2;
-                nrm[1] = cc * inv + dv2;
-                nrm[2] = inv - (cc * dv2 + b0 * du2);
-                float len = ((nrm[2] * nrm[2] + nrm[1] * nrm[1]) + nrm[0] * nrm[0]) + 1e-08f;
-                float sc = 1.0f / sqrtf(len);
-                nrm[0] *= sc;
-                nrm[1] *= sc;
-                nrm[2] *= sc;
-                float alpha = sqrtf(du * du + dv * dv) * slopeScale;
-                if (alpha < 0.0f) alpha = 0.0f;
-                if (alpha > 1.0f) alpha = 1.0f;
-                dstRow[f8i] = PackNormalRGBA(nrm, alpha, axisIdx, channelScale);
-                wrappedRow = (const uint16_t*)((const char*)wrappedRow + (int)ec);
-                ++f8i;
-                ++curRow;
-                b0 = b0 + texelStep;
-            } while (f8i <= t2);
+        // bottom row
+        if (clamped.side[3]) {
+            int x = x0;
+            int y = width;
+            int wrapFace = face;
+            int dx = 1;
+            int dy = 0;
+            SP_WrapCubeFace(width, (unsigned int*)&wrapFace, (unsigned int*)&x, &y, &dx, &dy);
+            int size = static_cast<int>(heightMap->mFaceSize);
+            const uint16_t* wrapped = heightMap->mMapData.mpBegin + ((size * wrapFace + y) * width + x);
+            const uint16_t* row = heightMap->mMapData.mpBegin + size * size * face + (width - 1) * width;
+            int dstW = static_cast<int>(normalMap->mFaceSize);
+            uint32_t* out = normalMap->mMapData.mpBegin + (dstW * dstW * face + (width - 1) * width);
+            float u = (static_cast<float>(x0) + 0.5f) * texelStep - 1.0f;
+            float v = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
+            for (int i = x0; i <= x1; ++i) {
+                out[i] = NormalMapTexel(u, v, row[i - 1], row[i + 1], row[i - width], *wrapped, row[i],
+                                        gradientScale, heightScale, heightBase, slopeScale,
+                                        axis0, axis1, axis2, scale0, scale1, scale2, n);
+                wrapped += dy * width;
+                u += texelStep;
+            }
         }
-    }
 
-    // face flag0: columns t1r..t3
-    if (flag0) {
-        float lf4 = static_cast<float>(t1r);
-        float lf0 = static_cast<float>(face);
-        int   lf8 = -1;
-        float lfc = 0.0f;
-        int   le4 = 1;
-        ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&lf0, (unsigned int*)&lf8, (int*)&lf4, (int*)&lfc, &le4);
-        const uint16_t* wrappedCol = reinterpret_cast<const uint16_t*>(heightMap->mMapData.mpBegin) + (faceArea * (int)lf0 + t1r * width + lf8);
-        const uint16_t* curCol = reinterpret_cast<const uint16_t*>(heightMap->mMapData.mpBegin) + faceArea * face + t1r * width;
-        uint32_t* dstCol = reinterpret_cast<uint32_t*>(normalMap->mMapData.mpBegin) + dstW * dstW * face + t1r * width;
-        float b0 = (static_cast<float>(t1r) + 0.5f) * texelStep - 1.0f;
-        float cc = texelStep * 0.5f - 1.0f;
-        if (t1r <= t3) {
-            int cnt = (t3 - t1r) + 1;
-            do {
-                float hyp = sqrtf((b0 * b0 + cc * cc) + 1.0f);
-                float du = static_cast<float>(static_cast<int>(*wrappedCol) - static_cast<int>(curCol[1])) * gradScale;
-                float dv = static_cast<float>(static_cast<int>(curCol[-width]) - static_cast<int>(curCol[width])) * gradScale;
-                float inv = 1.0f / hyp;
-                float h = hyp / (static_cast<float>(*curCol) * heightScale + heightBaseAdj);
-                float nx = du * h;
-                float ny = dv * h;
-                float nrm[3];
-                nrm[0] = cc * inv + nx;
-                nrm[1] = b0 * inv + ny;
-                nrm[2] = inv - (b0 * ny + cc * nx);
-                float len = ((nrm[2] * nrm[2] + nrm[1] * nrm[1]) + nrm[0] * nrm[0]) + 1e-08f;
-                float sc = 1.0f / sqrtf(len);
-                nrm[0] *= sc;
-                nrm[1] *= sc;
-                nrm[2] *= sc;
-                float alpha = sqrtf(du * du + dv * dv) * slopeScale;
-                if (alpha < 0.0f) alpha = 0.0f;
-                if (alpha > 1.0f) alpha = 1.0f;
-                *dstCol = PackNormalRGBA(nrm, alpha, axisIdx, channelScale);
-                dstCol += width;
-                wrappedCol = (const uint16_t*)((const char*)wrappedCol + (int)lfc);
-                curCol += width;
-                b0 = b0 + texelStep;
-            } while (--cnt != 0);
+        // left column
+        if (clamped.side[0]) {
+            int x = -1;
+            int y = y0;
+            int wrapFace = face;
+            int dx = 0;
+            int dy = 1;
+            SP_WrapCubeFace(width, (unsigned int*)&wrapFace, (unsigned int*)&x, &y, &dx, &dy);
+            int size = static_cast<int>(heightMap->mFaceSize);
+            const uint16_t* wrapped = heightMap->mMapData.mpBegin + ((size * wrapFace + y) * width + x);
+            const uint16_t* column = heightMap->mMapData.mpBegin + size * size * face + y0 * width;
+            int dstW = static_cast<int>(normalMap->mFaceSize);
+            uint32_t* out = normalMap->mMapData.mpBegin + (dstW * dstW * face + y0 * width);
+            float v = (static_cast<float>(y0) + 0.5f) * texelStep - 1.0f;
+            float u = texelStep * 0.5f - 1.0f;
+            for (int j = y0; j <= y1; ++j) {
+                *out = NormalMapTexel(u, v, *wrapped, column[1], column[-width], column[width], column[0],
+                                      gradientScale, heightScale, heightBase, slopeScale,
+                                      axis0, axis1, axis2, scale0, scale1, scale2, n);
+                out += width;
+                wrapped += dx;
+                column += width;
+                v += texelStep;
+            }
         }
-    }
 
-    // face flag1: columns t1r..t3 (transposed)
-    if (flag1) {
-        float lf4 = static_cast<float>(t1r);
-        float lf0 = static_cast<float>(face);
-        float lfc = 0.0f;
-        int   le4 = 1;
-        float lf8 = static_cast<float>(width);
-        ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&lf0, (unsigned int*)&lf8, (int*)&lf4, (int*)&lfc, &le4);
-        const uint16_t* wrappedCol = reinterpret_cast<const uint16_t*>(heightMap->mMapData.mpBegin) + (faceArea * (int)lf0 + t1r * width + (int)lf8);
-        const uint16_t* curCol = reinterpret_cast<const uint16_t*>(heightMap->mMapData.mpBegin) + faceArea * face + t1r * width + (width - 1);
-        uint32_t* dstCol = reinterpret_cast<uint32_t*>(normalMap->mMapData.mpBegin) + dstW * dstW * face + t1r * width + (width - 1);
-        float b0 = (static_cast<float>(t1r) + 0.5f) * texelStep - 1.0f;
-        float cc = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
-        if (t1r <= t3) {
-            int cnt = (t3 - t1r) + 1;
-            do {
-                float hyp = sqrtf((b0 * b0 + cc * cc) + 1.0f);
-                float du = static_cast<float>(static_cast<int>(curCol[-1]) - static_cast<int>(*wrappedCol)) * gradScale;
-                float dv = static_cast<float>(static_cast<int>(curCol[-width]) - static_cast<int>(curCol[width])) * gradScale;
-                float inv = 1.0f / hyp;
-                float h = hyp / (static_cast<float>(*curCol) * heightScale + heightBaseAdj);
-                float nx = du * h;
-                float ny = dv * h;
-                float nrm[3];
-                nrm[0] = cc * inv + nx;
-                nrm[1] = b0 * inv + ny;
-                nrm[2] = inv - (b0 * ny + cc * nx);
-                float len = ((nrm[0] * nrm[0] + nrm[2] * nrm[2]) + nrm[1] * nrm[1]) + 1e-08f;
-                float sc = 1.0f / sqrtf(len);
-                nrm[0] *= sc;
-                nrm[1] *= sc;
-                nrm[2] *= sc;
-                float alpha = sqrtf(du * du + dv * dv) * slopeScale;
-                if (alpha < 0.0f) alpha = 0.0f;
-                if (alpha > 1.0f) alpha = 1.0f;
-                *dstCol = PackNormalRGBA(nrm, alpha, axisIdx, channelScale);
-                dstCol += width;
-                wrappedCol = (const uint16_t*)((const char*)wrappedCol + (int)lfc);
-                curCol += width;
-                b0 = b0 + texelStep;
-            } while (--cnt != 0);
+        // right column
+        if (clamped.side[1]) {
+            int x = width;
+            int y = y0;
+            int wrapFace = face;
+            int dx = 0;
+            int dy = 1;
+            SP_WrapCubeFace(width, (unsigned int*)&wrapFace, (unsigned int*)&x, &y, &dx, &dy);
+            int size = static_cast<int>(heightMap->mFaceSize);
+            const uint16_t* wrapped = heightMap->mMapData.mpBegin + ((size * wrapFace + y) * width + x);
+            const uint16_t* column = heightMap->mMapData.mpBegin + size * size * face + y0 * width + (width - 1);
+            int dstW = static_cast<int>(normalMap->mFaceSize);
+            uint32_t* out = normalMap->mMapData.mpBegin + (dstW * dstW * face + y0 * width + (width - 1));
+            float v = (static_cast<float>(y0) + 0.5f) * texelStep - 1.0f;
+            float u = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
+            for (int j = y0; j <= y1; ++j) {
+                *out = NormalMapTexel(u, v, column[-1], *wrapped, column[-width], column[width], column[0],
+                                      gradientScale, heightScale, heightBase, slopeScale,
+                                      axis0, axis1, axis2, scale0, scale1, scale2, n);
+                out += width;
+                wrapped += dx;
+                column += width;
+                v += texelStep;
+            }
+        }
+
+        // the four corner texels
+        if (clamped.side[2]) {
+            if (clamped.side[0]) {
+                a.x = -1; a.y = 0; a.face = face;
+                b.x = 0; b.y = -1; b.face = face;
+                NormalMapWrap(heightMap, a);
+                NormalMapWrap(heightMap, b);
+                float v = texelStep * 0.5f - 1.0f;
+                float u = texelStep * 0.5f - 1.0f;
+                uint16_t left = NormalMapHeight(heightMap, a.face, a.x, a.y);
+                uint16_t right = NormalMapHeight(heightMap, face, 1, 0);
+                uint16_t up = NormalMapHeight(heightMap, b.face, b.x, b.y);
+                uint16_t down = NormalMapHeight(heightMap, face, 0, 1);
+                uint16_t center = NormalMapHeight(heightMap, face, 0, 0);
+                int dstW = static_cast<int>(normalMap->mFaceSize);
+                normalMap->mMapData.mpBegin[dstW * dstW * face] =
+                    NormalMapTexel(u, v, left, right, up, down, center, gradientScale, heightScale,
+                                   heightBase, slopeScale, axis0, axis1, axis2, scale0, scale1, scale2, cornerNormal);
+            }
+            if (clamped.side[1]) {
+                a.x = width; a.y = 0; a.face = face;
+                b.x = width - 1; b.y = -1; b.face = face;
+                NormalMapWrap(heightMap, a);
+                NormalMapWrap(heightMap, b);
+                float v = texelStep * 0.5f - 1.0f;
+                float u = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
+                uint16_t left = NormalMapHeight(heightMap, face, width - 2, 0);
+                uint16_t right = NormalMapHeight(heightMap, a.face, a.x, a.y);
+                uint16_t up = NormalMapHeight(heightMap, b.face, b.x, b.y);
+                uint16_t down = NormalMapHeight(heightMap, face, width - 1, 1);
+                uint16_t center = NormalMapHeight(heightMap, face, width - 1, 0);
+                int dstW = static_cast<int>(normalMap->mFaceSize);
+                normalMap->mMapData.mpBegin[dstW * dstW * face + (width - 1)] =
+                    NormalMapTexel(u, v, left, right, up, down, center, gradientScale, heightScale,
+                                   heightBase, slopeScale, axis0, axis1, axis2, scale0, scale1, scale2, cornerNormal);
+            }
+        }
+        if (clamped.side[3]) {
+            if (clamped.side[0]) {
+                a.x = -1; a.y = width - 1; a.face = face;
+                b.x = 0; b.y = width; b.face = face;
+                NormalMapWrap(heightMap, a);
+                NormalMapWrap(heightMap, b);
+                float v = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
+                float u = texelStep * 0.5f - 1.0f;
+                uint16_t left = NormalMapHeight(heightMap, a.face, a.x, a.y);
+                uint16_t right = NormalMapHeight(heightMap, face, 1, width - 1);
+                uint16_t up = NormalMapHeight(heightMap, face, 0, width - 2);
+                uint16_t down = NormalMapHeight(heightMap, b.face, b.x, b.y);
+                uint16_t center = NormalMapHeight(heightMap, face, 0, width - 1);
+                int dstW = static_cast<int>(normalMap->mFaceSize);
+                normalMap->mMapData.mpBegin[(dstW * face + (width - 1)) * dstW] =
+                    NormalMapTexel(u, v, left, right, up, down, center, gradientScale, heightScale,
+                                   heightBase, slopeScale, axis0, axis1, axis2, scale0, scale1, scale2, cornerNormal);
+            }
+            if (clamped.side[1]) {
+                a.x = width; a.y = width - 1; a.face = face;
+                b.x = width - 1; b.y = width; b.face = face;
+                NormalMapWrap(heightMap, a);
+                NormalMapWrap(heightMap, b);
+                float u = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
+                float v = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
+                uint16_t left = NormalMapHeight(heightMap, face, width - 2, width - 1);
+                uint16_t right = NormalMapHeight(heightMap, a.face, a.x, a.y);
+                uint16_t up = NormalMapHeight(heightMap, face, width - 1, width - 2);
+                uint16_t down = NormalMapHeight(heightMap, b.face, b.x, b.y);
+                uint16_t center = NormalMapHeight(heightMap, face, width - 1, width - 1);
+                int dstW = static_cast<int>(normalMap->mFaceSize);
+                normalMap->mMapData.mpBegin[(dstW * face + (width - 1)) * dstW + (width - 1)] =
+                    NormalMapTexel(u, v, left, right, up, down, center, gradientScale, heightScale,
+                                   heightBase, slopeScale, axis0, axis1, axis2, scale0, scale1, scale2, cornerNormal);
+            }
         }
     }
-
-    // corner texels
-    if (flag2) {
-        if (flag0) {
-            int fa[3] = { -1, 0, face };
-            int fbc = static_cast<int>(~(static_cast<unsigned>(width - 1)));
-            float fc0 = 0.0f;
-            int fb8 = face;
-            if (fbc != 0)
-                ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&fa[2], (unsigned int*)&fa[0], (unsigned int*)&fa[1], 0, 0);
-            if (((unsigned)fbc & ((unsigned)fbc | (unsigned)(int)fc0)) != 0)
-                ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&fb8, (unsigned int*)&fc0, (unsigned int*)&fbc, 0, 0);
-            int i6 = width;
-            int c4 = i6 * face;
-            int c8 = c4 * i6;
-            float cc = texelStep * 0.5f - 1.0f;
-            float len = sqrtf((cc * cc + cc * cc) + 1.0f);
-            float duN = static_cast<float>(static_cast<int>(
-                *(const uint16_t*)(hb + ((fa[2] * i6 + fa[1]) * i6 + fa[0]) * 2)) -
-                static_cast<int>(*(const uint16_t*)(hb + 2 + c8 * 2))) * gradScale;
-            float dvN = static_cast<float>(static_cast<int>(
-                *(const uint16_t*)(hb + ((fb8 * i6 + fbc) * i6 + (int)fc0) * 2)) -
-                static_cast<int>(*(const uint16_t*)(hb + (c4 + 1) * i6 * 2))) * gradScale;
-            float inv = 1.0f / len;
-            float h = len / (static_cast<float>(*(const uint16_t*)(hb + c8 * 2)) * heightScale + heightBaseAdj);
-            float nx = duN * h;
-            float ny = dvN * h;
-            float nrm[3];
-            nrm[0] = cc * inv + nx;
-            nrm[1] = cc * inv + ny;
-            nrm[2] = inv - (cc * nx + cc * ny);
-            float l2 = ((nrm[2] * nrm[2] + nrm[1] * nrm[1]) + nrm[0] * nrm[0]) + 1e-08f;
-            float sc = 1.0f / sqrtf(l2);
-            nrm[0] *= sc;
-            nrm[1] *= sc;
-            nrm[2] *= sc;
-            float alpha = sqrtf(duN * duN + dvN * dvN) * slopeScale;
-            if (alpha < 0.0f) alpha = 0.0f;
-            if (alpha > 1.0f) alpha = 1.0f;
-            *(uint32_t*)(reinterpret_cast<const unsigned char*>(normalMap->mMapData.mpBegin) + dstW * dstW * face * 4) = PackNormalRGBA(nrm, alpha, axisIdx, channelScale);
-        }
-        if (flag1) {
-            int fa[3] = { width, 0, face };
-            int c4 = static_cast<int>(~(static_cast<unsigned>(width - 1)));
-            int fb8 = (width - 2) + width;
-            int i6 = width;
-            float cc = texelStep * 0.5f - 1.0f;
-            float b0 = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
-            float hyp = sqrtf((b0 * b0 + cc * cc) + 1.0f);
-            float v84 = static_cast<float>(static_cast<int>(
-                *(const uint16_t*)(hb + (c4 * i6 + width - 1) * 2)) -
-                static_cast<int>(*(const uint16_t*)(hb + ((fa[2] * i6 + fa[1]) * i6 + fa[0]) * 2))) * gradScale;
-            float v88 = static_cast<float>(static_cast<int>(
-                *(const uint16_t*)(hb + (fb8 * i6 + c4) * 2)) -
-                static_cast<int>(*(const uint16_t*)(hb + ((c4 + 1) * i6 + width - 1) * 2))) * gradScale;
-            float inv = 1.0f / hyp;
-            float h = hyp / (static_cast<float>(*(const uint16_t*)(hb + (c4 * i6 + (width - 1)) * 2)) * heightScale + heightBaseAdj);
-            float nx = v84 * h;
-            float ny = v88 * h;
-            float nrm[3];
-            nrm[2] = inv - (b0 * nx + cc * ny);
-            nrm[0] = b0 * inv + nx;
-            nrm[1] = cc * inv + ny;
-            float l2 = ((nrm[2] * nrm[2] + nrm[1] * nrm[1]) + nrm[0] * nrm[0]) + 1e-08f;
-            float sc = 1.0f / sqrtf(l2);
-            nrm[0] *= sc;
-            nrm[1] *= sc;
-            nrm[2] *= sc;
-            float alpha = sqrtf(v84 * v84 + v88 * v88) * slopeScale;
-            if (alpha < 0.0f) alpha = 0.0f;
-            if (alpha > 1.0f) alpha = 1.0f;
-            *(uint32_t*)(reinterpret_cast<const unsigned char*>(normalMap->mMapData.mpBegin) + (dstW * dstW * face + width - 1) * 4) = PackNormalRGBA(nrm, alpha, axisIdx, channelScale);
-        }
-    }
-    if (flag3) {
-        if (flag0) {
-            int fa[3] = { -1, width - 1, face };
-            int c4 = static_cast<int>(~(static_cast<unsigned>(width - 1)));
-            float fc0 = 0.0f;
-            int fb8 = face;
-            if (c4 != 0)
-                ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&fa[2], (unsigned int*)&fa[0], (unsigned int*)&fa[1], 0, 0);
-            if (((unsigned)c4 & ((unsigned)c4 | (unsigned)(int)fc0)) != 0)
-                ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&fb8, (unsigned int*)&fc0, (unsigned int*)&c4, 0, 0);
-            int i6 = width;
-            int c4i = i6 * face;
-            int idx10 = (c4i + width - 1) * i6;
-            float cc = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
-            float b0 = texelStep * 0.5f - 1.0f;
-            float hyp = sqrtf((b0 * b0 + cc * cc) + 1.0f);
-            float v84 = static_cast<float>(static_cast<int>(
-                *(const uint16_t*)(hb + ((fa[2] * i6 + fa[1]) * i6 + fa[0]) * 2)) -
-                static_cast<int>(*(const uint16_t*)(hb + 2 + idx10 * 2))) * gradScale;
-            float v88 = static_cast<float>(static_cast<int>(
-                *(const uint16_t*)(hb + (((width - 2) + c4i) * i6 + width - 1) * 2)) -
-                static_cast<int>(*(const uint16_t*)(hb + ((fb8 * i6 + c4) * i6 + (int)fc0) * 2))) * gradScale;
-            float inv = 1.0f / hyp;
-            float h = hyp / (static_cast<float>(*(const uint16_t*)(hb + (idx10 + width - 1) * 2)) * heightScale + heightBaseAdj);
-            float nx = v84 * h;
-            float ny = v88 * h;
-            float nrm[3];
-            nrm[2] = inv - (b0 * nx + cc * ny);
-            nrm[0] = b0 * inv + nx;
-            nrm[1] = cc * inv + ny;
-            float l2 = ((nrm[2] * nrm[2] + nrm[1] * nrm[1]) + nrm[0] * nrm[0]) + 1e-08f;
-            float sc = 1.0f / sqrtf(l2);
-            nrm[0] *= sc;
-            nrm[1] *= sc;
-            nrm[2] *= sc;
-            float alpha = sqrtf(v84 * v84 + v88 * v88) * slopeScale;
-            if (alpha < 0.0f) alpha = 0.0f;
-            if (alpha > 1.0f) alpha = 1.0f;
-            *(uint32_t*)(reinterpret_cast<const unsigned char*>(normalMap->mMapData.mpBegin) + ((dstW * face + width - 1) * dstW) * 4) = PackNormalRGBA(nrm, alpha, axisIdx, channelScale);
-        }
-        if (flag1) {
-            int c4 = static_cast<int>(~(static_cast<unsigned>(width - 1)));
-            int fa[3] = { width, width - 1, face };
-            float fc0 = 0.0f;
-            int fb8 = face;
-            if (((unsigned)c4 & ((unsigned)width | (unsigned)(width - 1))) != 0)
-                ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&fa[2], (unsigned int*)&fa[0], (unsigned int*)&fa[1], 0, 0);
-            if (((unsigned)c4 & ((unsigned)c4 | (unsigned)(int)fc0)) != 0)
-                ((WrapFn)SP_WrapCubeFace)(width, (unsigned int*)&fb8, (unsigned int*)&fc0, (unsigned int*)&c4, 0, 0);
-            int i6 = width;
-            int c4i = i6 * face;
-            int idx10 = (width - 1 + c4i) * i6;
-            float cc = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
-            float b0 = (static_cast<float>(width - 1) + 0.5f) * texelStep - 1.0f;
-            float hyp = sqrtf((b0 * b0 + cc * cc) + 1.0f);
-            float v94 = (float)(int)(*(const uint16_t*)(hb + (idx10 + width - 2) * 2) -
-                         *(const uint16_t*)(hb + ((fa[2] * i6 + fa[1]) * i6 + fa[0]) * 2)) * gradScale;
-            float v84 = (float)(int)(*(const uint16_t*)(hb + (((width - 2) + c4i) * i6 + width - 1) * 2) -
-                         *(const uint16_t*)(hb + ((fb8 * i6 + c4) * i6 + (int)fc0) * 2)) * gradScale;
-            float inv = 1.0f / hyp;
-            float h = hyp / ((float)*(const uint16_t*)(hb + (idx10 + width - 1) * 2) * heightScale + heightBaseAdj);
-            float nx = v94 * h;
-            float ny = v84 * h;
-            float nrm[3];
-            nrm[0] = b0 * inv + nx;
-            nrm[1] = cc * inv + ny;
-            nrm[2] = inv - (nx * b0 + ny * cc);
-            float l2 = ((nrm[2] * nrm[2] + nrm[1] * nrm[1]) + nrm[0] * nrm[0]) + 1e-08f;
-            float sc = 1.0f / sqrtf(l2);
-            nrm[0] *= sc;
-            nrm[1] *= sc;
-            nrm[2] *= sc;
-            float alpha = sqrtf(v94 * v94 + v84 * v84) * slopeScale;
-            if (alpha < 0.0f) alpha = 0.0f;
-            if (alpha > 1.0f) alpha = 1.0f;
-            reinterpret_cast<uint32_t*>(normalMap->mMapData.mpBegin)[dstW * dstW * face + (width - 1) * dstW + (width - 1)] = PackNormalRGBA(nrm, alpha, axisIdx, channelScale);
-        }
-    }
-    return 0;
+    ticks = static_cast<uint32_t>(__rdtsc() >> 32);
 }
 
 }  // namespace SP
