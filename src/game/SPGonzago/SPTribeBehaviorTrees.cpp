@@ -34,6 +34,7 @@ extern "C" char g_147c2c4[];
 #include "SP/cSPUIEventLog.h"
 #include "SPGonzago/LayoutTables.h"
 #define STANDIN_CTRIBEHUT
+#define STANDIN_ANIMCREATURE_00A027A0
 #define STANDIN_SELF_GUARDED_ONLY
 #include "SPGonzago/StandInCallees.h"
 #include "SP/cSPSimulatorSpaceGame.h"
@@ -16729,9 +16730,6 @@ struct cMoveSounds_s00db_7190 {                                             // t
 };
 struct CCM_s00c0_ddb0 {                                                     // defined in SPGonzago/SPCreatureBase.cpp
     char e120(int animId);                                                  // 0x00c0e120
-};
-struct cAnimatingCreature_s00a0_27a0 {                                      // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    bool Attach(int v);                                                     // 0x00a02ab0
 };
 struct cSoundOwner_s00db_7190 {                                             // the tribe mode strategy's sound slots
     uint8_t mPad000[0x1c8];
