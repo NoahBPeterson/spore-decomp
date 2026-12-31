@@ -63,6 +63,7 @@ extern float g_f1569648;   // 0x01569648
 #include "SP/cSPCreatureBase.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "SPEditors/SPUIAssetGridHelpers.h"
+#include "LocomotiveStandIns.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 template<class T> inline T As(const void* p);
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -1677,7 +1678,9 @@ inline void* VFn(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
 // ---- items of slice s00b498d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned int gAppNameTag;                     // 0x01654c05
 struct C_s00c0_bd70 { bool Flag388(); };   // 0x00c0c0e0
-struct C {
+struct C;
+// The locomotion interface (vtable only): C itself, and the creature's copy of it at +0xc0.
+struct LocomotionInterface {
 virtual void s00();
 virtual void s01();
 virtual void s02();
@@ -1689,7 +1692,7 @@ virtual void s07();
 virtual void s08();
 virtual void s09();
 virtual void s10();
-    virtual const V3* GetDirection();           // slot 11  (+0x2c)
+    virtual const V3* GetPosition();            // slot 11  (+0x2c)
 virtual void s12();
 virtual void s13();
 virtual void s14();
@@ -1726,11 +1729,20 @@ virtual void s44();
 virtual void s45();
     virtual C* GetComponent(uint32_t id);       // slot 46  (+0xb8)
     virtual void s47();
+};
+struct C : LocomotionInterface {
 
     int  FUN_00c0c2f0() { return As<SP::cSPCreatureBase*>(this)->GetSimulationLOD(); }   // 0x00c0c2f0 (this->[0xeac])
     __forceinline bool Flag388() { return ((C_s00c0_bd70*)this)->Flag388(); }   // 0x00c0c0e0
 
-    char     pad04[0x2b0 - 0x04];
+    char     pad04[0xc0 - 0x04];
+    LocomotionInterface mLocomotion;            // +0xc0
+    char     padc4[0x248 - 0xc4];
+    float    mSteerWeight;                      // +0x248  scales the alignment push
+    char     pad24c[0x250 - 0x24c];
+    cSPVector3 mSteerPoint;                     // +0x250
+    bool     mbHasSteerPoint;                   // +0x25c
+    char     pad25d[0x2b0 - 0x25d];
     int      mState;
     char     pad2b4[0xb58 - 0x2b4];
     uint32_t m_b58;                             // +0xb58  bit 9 = "strategy active" flag
@@ -5950,7 +5962,7 @@ void FUN_00b498d0(ActionCtx* param_1)
 
         ObjectFinder* finder = GetObjectFinder();
         FixedVector<Found*, 256> list;
-        finder->Query(param_1->m_creature->GetDirection(), &list, 0x1f, r, 0, 0);
+        finder->Query(param_1->m_creature->GetPosition(), &list, 0x1f, r, 0, 0);
 
         for (Found **it = list.mpBegin, **itEnd = list.mpEnd; it != itEnd; ++it) {
             Found* o = *it;
@@ -5958,6 +5970,206 @@ void FUN_00b498d0(ActionCtx* param_1)
             FUN_00b48f20((float*)param_1, f, (float*)((char*)o + 0x38), o->m_44);
         }
     }
+}
+
+extern const float g_minSteerValue;            // 0x01461154  (2^-16)
+extern const float g_degreesToRadians;         // 0x01461140
+
+struct PtrList { void** mpBegin; void** mpEnd; };                        // returned by 0x00c420d0
+float FUN_00b0f060(float, float, float);                                 // 0x00b0f060
+
+__forceinline cSPVector3 Normalized_00b49a50(float x, float y, float z)
+{
+    const float inverse = 1.0f / sqrtf(z * z + y * y + x * x + 1e-8f);
+    return cSPVector3(x * inverse, y * inverse, z * inverse);
+}
+__forceinline void LimitLength_00b49a50(cSPVector3& v)
+{
+    if (v.z * v.z + v.y * v.y + v.x * v.x > 1.0f)
+        v = Normalized_00b49a50(v.x, v.y, v.z);
+}
+__forceinline void ClearSteerPoint_00b49a50(C* creature)
+{
+    creature->mbHasSteerPoint = false;
+    creature->mSteerPoint = kZero_s00b4_a720;
+}
+
+// Creature flocking action: steer with, toward and away from nearby creatures of the same species.
+// @ 0x00b49a50
+void FUN_00b49a50(ActionCtx* agent)
+{
+    if (!agent->m_creature)
+        return;
+    C* creature = agent->m_creature->GetComponent(0xce9f6639);
+    if (!creature)
+        return;
+    LocomotionInterface* const loco = &creature->mLocomotion;
+    __m128 sseScratch = _mm_setzero_ps();   // retail realigns the frame to 16; a dead __m128 reproduces it
+
+    if ((((cLocomotiveObject_s00d8_a2a0*)loco)->DistanceSquaredToGoal() < g_15695f4 &&
+         ((cSPCreatureBase_s00c0_b750*)creature)->FUN_00c0b750() != 0) ||
+        (creature->FUN_00c0c2f0() < 2 && !creature->m_f90)) {
+        ClearSteerPoint_00b49a50(creature);
+        return;
+    }
+
+    const cSPVector3& myPosition = *(const cSPVector3*)loco->GetPosition();
+    const cSPVector3& startPosition = *(const cSPVector3*)loco->GetPosition();
+    const cSPVector3& startGoal = *(const cSPVector3*)&((const steer::Goal*)((Spatial*)loco)->GetContext())->mPosition;
+    const float headingZ = startGoal.z - startPosition.z;
+    const float headingY = startGoal.y - startPosition.y;
+    const float headingX = startGoal.x - startPosition.x;
+    const cSPVector3 heading = Normalized_00b49a50(headingX, headingY, headingZ);
+
+    int count = 0;
+    cSPVector3 alignment = kZero_s00b4_a720;
+    cSPVector3 separation = kZero_s00b4_a720;
+    cSPVector3 cohesion = kZero_s00b4_a720;
+    cSPVector3 total = kZero_s00b4_a720;
+    cSPVector3 goalSum = kZero_s00b4_a720;
+
+    const PtrList* const neighbors = ((GObj*)agent->m_creature)->FUN_00c420d0();
+    for (C** it = (C**)neighbors->mpBegin; it != (C**)neighbors->mpEnd; ++it) {
+        C* neighbor = *it;
+        if (!neighbor)
+            continue;
+        C* other = neighbor->GetComponent(0xce9f6639);
+        if (!other)
+            continue;
+        LocomotionInterface* const otherLoco = &other->mLocomotion;
+
+        const cSPVector3& otherPosition = *(const cSPVector3*)otherLoco->GetPosition();
+        const float dz = myPosition.z - otherPosition.z;
+        const float dy = myPosition.y - otherPosition.y;
+        const float dx = myPosition.x - otherPosition.x;
+        const float distanceSquared = dz * dz + dy * dy + dx * dx;
+        const float distance = sqrtf(distanceSquared);
+        const float gap = distance - 2.0f * loco->GetRadius();
+        float closeness = 0.0f;
+        if (gap > g_minSteerValue) {
+            const float t = SseClamp(gap, 0.0f, g_1569650) / g_1569650;
+            closeness = (3.0f - t * 2.0f) * t * t;
+        }
+        if (!(g_1569680 > gap))
+            continue;
+        if (As<SP::cSPCreatureBase*>(other)->GetSpeciesProfile() !=
+            As<SP::cSPCreatureBase*>(creature)->GetSpeciesProfile())
+            continue;
+
+        const float maxAngle = g_1569678 * g_degreesToRadians;
+        const cSPVector3 away = Normalized_00b49a50(dx, dy, dz);
+
+        const cSPVector3& position = *(const cSPVector3*)otherLoco->GetPosition();
+        const cSPVector3& goalPosition = *(const cSPVector3*)&((const steer::Goal*)((Spatial*)otherLoco)->GetContext())->mPosition;
+        const float otherZ = goalPosition.z - position.z;
+        const float otherY = goalPosition.y - position.y;
+        const float otherX = goalPosition.x - position.x;
+        const cSPVector3 otherHeading = Normalized_00b49a50(otherX, otherY, otherZ);
+        const float cosine = otherHeading.z * heading.z + otherHeading.y * heading.y + otherHeading.x * heading.x;
+        const float angle = acosf(SseClamp(cosine, -1.0f, 1.0f));
+        if (!(maxAngle > angle))
+            continue;
+        if (As<SP::cSPCreatureBase*>(other)->mbDead)
+            continue;
+        if (!((const steer::Goal*)((Spatial*)otherLoco)->GetContext())->mActive)
+            continue;
+        if (!(SP::Dot3(*(const RwVector3*)((Loco_s00d2_0610*)otherLoco)->GetVelocity()) > g_minSteerValue))
+            continue;
+
+        {
+            const steer::Vec& goal = ((const steer::Goal*)((Spatial*)otherLoco)->GetContext())->mPosition;
+            goalSum.x += goal.x;
+            goalSum.y += goal.y;
+            goalSum.z += goal.z;
+        }
+        float agreement = 0.0f;
+        if (angle > g_minSteerValue)
+            agreement = 1.0f - FUN_00b0f060(0.0f, maxAngle, angle);
+        const float weight = (1.0f - closeness) * agreement;
+        count++;
+        cohesion.x += away.x * weight;
+        cohesion.y += away.y * weight;
+        cohesion.z += away.z * weight;
+
+        cSPVector3 direction;
+        SP::normalized_safe((RwVector3*)&direction, (const RwVector3*)((Loco_s00d2_0610*)otherLoco)->GetVelocity());
+        alignment.x += direction.x * weight;
+        alignment.y += direction.y * weight;
+        alignment.z += direction.z * weight;
+
+        const float pushAway = agreement * closeness;
+        const cSPVector3 back(-away.x, -away.y, -away.z);
+        separation.x += back.x * pushAway;
+        separation.y += back.y * pushAway;
+        separation.z += back.z * pushAway;
+    }
+
+    float average = 0.0f;
+    if (count > 0)
+        average = 1.0f / (float)count;
+
+    {
+        const steer::Vec& goal = ((const steer::Goal*)((Spatial*)loco)->GetContext())->mPosition;
+        goalSum.x += goal.x;
+        goalSum.y += goal.y;
+        goalSum.z += goal.z;
+    }
+    if (goalSum.x == kZero_s00b4_a720.x && goalSum.y == kZero_s00b4_a720.y && goalSum.z == kZero_s00b4_a720.z) {
+        ClearSteerPoint_00b49a50(creature);
+    } else {
+        SP::cPlanetModel* planet = SP::PlanetModel();
+        const float inverse = 1.0f / ((float)count + 1.0f);
+        goalSum.x *= inverse;
+        goalSum.y *= inverse;
+        goalSum.z *= inverse;
+        const cSPVector3 surface = planet->DirectionToSurfaceOrWaterPosition(goalSum);
+        const cSPVector3& here = *(const cSPVector3*)loco->GetPosition();
+        const cSPVector3 toward = Normalized_00b49a50(surface.x - here.x, surface.y - here.y, surface.z - here.z);
+        const float cosine = toward.x * heading.x + toward.z * heading.z + toward.y * heading.y;
+        const float angle = acosf(SseClamp(cosine, -1.0f, 1.0f));
+        if (angle < g_1569678 * g_degreesToRadians) {
+            creature->mSteerPoint = surface;
+            creature->mbHasSteerPoint = true;
+        } else {
+            ClearSteerPoint_00b49a50(creature);
+        }
+    }
+
+    alignment.x *= average;
+    alignment.y *= average;
+    alignment.z *= average;
+    separation.x *= average;
+    separation.y *= average;
+    separation.z *= average;
+    cohesion.x *= average;
+    cohesion.y *= average;
+    cohesion.z *= average;
+
+    LimitLength_00b49a50(separation);
+    LimitLength_00b49a50(alignment);
+    LimitLength_00b49a50(cohesion);
+
+    separation.x *= g_1569654;
+    separation.y *= g_1569654;
+    separation.z *= g_1569654;
+    alignment.x *= g_156965c;
+    alignment.y *= g_156965c;
+    alignment.z *= g_156965c;
+    const float cohesionScale = creature->mSteerWeight * g_156964c;
+    cohesion.x *= cohesionScale;
+    cohesion.y *= cohesionScale;
+    cohesion.z *= cohesionScale;
+
+    total.x = total.x + separation.x + alignment.x + cohesion.x;
+    total.y = total.y + separation.y + alignment.y + cohesion.y;
+    total.z = total.z + separation.z + alignment.z + cohesion.z;
+
+    agent->mRequests.appendRequest();
+    SteerNode* node = agent->mRequests.mpEnd - 1;
+    node->mMode = 2;
+    node->mDirection.x = total.x;
+    node->mDirection.y = total.y;
+    node->mDirection.z = total.z;
 }
 
 // @ 0x00b4a720
