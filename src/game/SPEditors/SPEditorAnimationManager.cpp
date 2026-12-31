@@ -178,44 +178,24 @@ template <class T> struct AutoRefCount {
 };
 }
 namespace SP {
+// EASTL vector with the game's allocator: three pointers and eight allocator bytes that this file never writes.
+// DoInsertValue is the out-of-line slow path of push_back: 0x004b6000 (property list pointers), 0x00455660 (float),
+// 0x00426730 (char). Retail keeps the caller's pointers in registers across it, which cl 15 does for a noalias callee.
 template <class T> struct SpVector {
     T* mpBegin; T* mpEnd; T* mpCapacity;
+    int mAllocator[2];
     SpVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~SpVector()
     {
         for (T* p = mpBegin; p < mpEnd; ++p) p->~T();
         if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
-    void DoInsertValue(T* pos, const T& v);
+    __declspec(noalias) void DoInsertValue(T* pos, const T& v);
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return mpEnd - mpBegin; }
     void push_back(const T& v)
     {
-        if (mpEnd < mpCapacity) { if (mpEnd) new (mpEnd) T(v); ++mpEnd; }
-        else DoInsertValue(mpEnd, v);
-    }
-};
-}
-namespace SP {
-template <> struct SpVector<float> {
-    float* mpBegin; float* mpEnd; float* mpCapacity;
-    SpVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~SpVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-    void DoInsertValue(float* pos, const float& v);   // 0x00455660
-    void push_back(const float& v)
-    {
-        if (mpEnd < mpCapacity) { if (mpEnd) *mpEnd = v; ++mpEnd; }
-        else DoInsertValue(mpEnd, v);
-    }
-};
-}
-namespace SP {
-template <> struct SpVector<char> {
-    char* mpBegin; char* mpEnd; char* mpCapacity;
-    SpVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~SpVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-    void DoInsertValue(char* pos, const char& v);   // 0x00426730
-    void push_back(const char& v)
-    {
-        if (mpEnd < mpCapacity) { if (mpEnd) *mpEnd = v; ++mpEnd; }
+        if (mpEnd < mpCapacity) ::new (mpEnd++) T(v);
         else DoInsertValue(mpEnd, v);
     }
 };
@@ -270,6 +250,13 @@ typedef SpVector<AutoRefCount<cPropertyList_s0059_d300> > AnimListVec;
 }
 namespace SP {
 struct AnimMgrView { char pad[0xc]; AnimListVec mAnimations; };   // +0xc
+inline bool HasAnimID(const Key* ids, int n, uint32_t id)
+{
+    for (int k = 0; k < n; k++) {
+        if (ids[k].instance == id) return true;
+    }
+    return false;
+}
 }
 namespace SP {
 static const uint32_t kForcedAnimID = 0x248dca26;
@@ -378,7 +365,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
 {
     SP::AnimListVec& anims = ((SP::AnimMgrView*)this)->mAnimations;
 
-    if ((anims.mpBegin != anims.mpEnd || req->mAnimID == SP::kForcedAnimID) && reinterpret_cast<AppProps*&>(::SP::sAppProperties)->mpInner->mFlag != 0) {
+    if ((!anims.empty() || req->mAnimID == SP::kForcedAnimID) && reinterpret_cast<SP::AppProps*&>(::SP::sAppProperties)->mpInner->mFlag != 0) {
         if (req->mAnimID == SP::kForcedAnimID) {
             if (req->mForcedAnim != 0) {
                 out->mID = req->mForcedAnim;
@@ -389,78 +376,74 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
         else {
             SP::AnimListVec matches;
             SP::SpVector<float> weights;
-            int numAnims = anims.mpEnd - anims.mpBegin;
-            for (int i = 0; i < numAnims; i++) {
+            int i = 0;
+            // The count is read from the member again, not through `anims`: retail loads begin and end a second time.
+            int numAnims = ((SP::AnimMgrView*)this)->mAnimations.size();
+            for (; i < numAnims; i++) {
                 SP::AutoRefCount<SP::cPropertyList_s0059_d300> list(anims.mpBegin[i]);
-                if (!list->HasProperty(0xf150ffb0)) continue;
-                SP::Property* prop = list->GetPropertyObject(0xf150ffb0);
-                int numIDs = prop->GetItemCount();
-                SP::Key* ids = (SP::Key*)prop->GetItems();
-                int k = 0;
-                for (; k < numIDs; k++) {
-                    if (ids[k].instance == req->mAnimID) break;
-                }
-                if (k >= numIDs) continue;
-
-                bool bAllRequired = true;
-                int numReq; SP::Key* reqKeys;
-                if (SP::GetPropertyAsKeyArray(list.mpObject, 0xff50f753, &numReq, &reqKeys) && numReq > 0) {
-                    bAllRequired = false;
-                    SP::SpVector<char> found;
-                    for (int j = 0; j < numReq; j++) {
-                        char zero = 0;
-                        found.push_back(zero);
-                    }
-                    SP::EditorModel* model = req->mpModel;
-                    if (!model && req->mpBlock) model = req->mpBlock->mpModel;
-                    if (model) {
-                        int numBlocks = model->GetBlockCount();
-                        for (int b = 0; b < numBlocks; b++) {
-                            SP::Entity* blk = ((Entity*)((SP::cSPEditorModel*)model)->GetBlock(b));
-                            if (blk->HasAnyBlockFlag()) {
-                                SP::Key bk;
-                                ((SP::cBlockF40b90*)blk)->F_00440b90((SP::Vec3*)&bk);
+                if (list->HasProperty(0xf150ffb0)) {
+                    SP::Property* prop = list->GetPropertyObject(0xf150ffb0);
+                    int numIDs = prop->GetItemCount();
+                    SP::Key* ids = (SP::Key*)prop->GetItems();
+                    if (SP::HasAnimID(ids, numIDs, req->mAnimID)) {
+                        bool bAllRequired = true;
+                        int numReq; SP::Key* reqKeys;
+                        if (SP::GetPropertyAsKeyArray(list.mpObject, 0xff50f753, &numReq, &reqKeys) && numReq > 0) {
+                            bAllRequired = false;
+                            SP::SpVector<char> found;
+                            for (int j = 0; j < numReq; j++) {
+                                char zero = 0;
+                                found.push_back(zero);
+                            }
+                            SP::EditorModel* model = req->mpModel ? req->mpModel : (req->mpBlock ? req->mpBlock->mpModel : 0);
+                            if (model) {
+                                for (int b = 0, numBlocks = model->GetBlockCount(); b < numBlocks; b++) {
+                                    SP::Entity* blk = ((SP::Entity*)((SP::cSPEditorModel*)model)->GetBlock(b));
+                                    if (blk->HasAnyBlockFlag()) {
+                                        SP::Key bk;
+                                        ((SP::cBlockF40b90*)blk)->F_00440b90((SP::Vec3*)&bk);
+                                        for (int j = 0; j < numReq; j++) {
+                                            if (SP::KeyMatches(*(const SP::ResourceKey_s004a_9920*)&bk, *(const SP::ResourceKey_s004a_9920*)&reqKeys[j])) found.mpBegin[j] = 1;
+                                        }
+                                    }
+                                }
+                                bAllRequired = true;
                                 for (int j = 0; j < numReq; j++) {
-                                    if (SP::KeyMatches(*(const SP::ResourceKey_s004a_9920*)&bk, *(const SP::ResourceKey_s004a_9920*)&reqKeys[j])) found.mpBegin[j] = 1;
+                                    if (!found.mpBegin[j]) { bAllRequired = false; break; }
                                 }
                             }
                         }
-                        bAllRequired = true;
-                        for (int j = 0; j < numReq; j++) {
-                            if (!found.mpBegin[j]) { bAllRequired = false; break; }
+
+                        SP::Key bk2;
+                        bool bAnyAllowed = true;
+                        int numAllow; SP::Key* allowKeys;
+                        if (SP::GetPropertyAsKeyArray(list.mpObject, 0xe99ed6ff, &numAllow, &allowKeys) && numAllow > 0 && req->mpBlock) {
+                            bAnyAllowed = false;
+                            for (int j = 0; j < numAllow; j++) {
+                                if (SP::KeyMatches(*(const SP::ResourceKey_s004a_9920*)((SP::cBlockF40b90*)req->mpBlock)->F_00440b90((SP::Vec3*)&bk2), *(const SP::ResourceKey_s004a_9920*)&allowKeys[j])) { bAnyAllowed = true; break; }
+                            }
+                        }
+
+                        if (bAllRequired && bAnyAllowed) {
+                            matches.push_back(list);
+                            float weight = 1.0f;
+                            SP::Property* wp;
+                            if (list.mpObject && list->GetProperty(0x029eb123, wp) && wp->mnType == 10) {
+                                const uint32_t* pv = (const uint32_t*)wp->GetValuePtr();
+                                if (ctx->Matches(*pv)) weight = 0.0f;
+                            }
+                            weights.push_back(weight);
                         }
                     }
                 }
-
-                bool bAnyAllowed = true;
-                int numAllow; SP::Key* allowKeys;
-                if (SP::GetPropertyAsKeyArray(list.mpObject, 0xe99ed6ff, &numAllow, &allowKeys) && numAllow > 0 && req->mpBlock) {
-                    bAnyAllowed = false;
-                    for (int j = 0; j < numAllow; j++) {
-                        SP::Key bk;
-                        if (SP::KeyMatches(*(const SP::ResourceKey_s004a_9920*)((SP::cBlockF40b90*)req->mpBlock)->F_00440b90((SP::Vec3*)&bk), *(const SP::ResourceKey_s004a_9920*)&allowKeys[j])) { bAnyAllowed = true; break; }
-                    }
-                }
-
-                if (bAllRequired && bAnyAllowed) {
-                    matches.push_back(list);
-                    float weight = 1.0f;
-                    SP::Property* wp;
-                    if (list.mpObject && list->GetProperty(0x029eb123, wp) && wp->mnType == 10) {
-                        const uint32_t* pv = (const uint32_t*)wp->GetValuePtr();
-                        if (ctx->Matches(*pv)) weight = 0.0f;
-                    }
-                    weights.push_back(weight);
-                }
             }
 
-            if (matches.mpBegin != matches.mpEnd) {
-                int numWeights = weights.mpEnd - weights.mpBegin;
+            if (!matches.empty()) {
+                int numWeights = weights.size();
                 float total = 0.0f;
                 for (int i = 0; i < numWeights; i++) total = weights.mpBegin[i] + total;
                 if (total == 0.0f && numWeights > 0) {
-                    for (int i = 0; i < numWeights; i++) weights.mpBegin[i] = 1.0f;
-                    for (int i = 0; i < numWeights; i++) total += 1.0f;
+                    for (int i = 0; i < numWeights; i++) { weights.mpBegin[i] = 1.0f; total += 1.0f; }
                 }
                 float r = (float)RandomRange(total);
                 float acc = 0.0f;
@@ -470,13 +453,12 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                     idx = i;
                     if (acc > r) break;
                 }
-                if (idx >= (int)(matches.mpEnd - matches.mpBegin) || idx < 0) idx = 0;
+                if (idx >= (int)matches.size() || idx < 0) idx = 0;
 
                 SP::AutoRefCount<SP::cPropertyList_s0059_d300> chosen(matches.mpBegin[idx]);
                 if (chosen->HasProperty(0x029eb123)) {
                     SP::Property* p = chosen->GetPropertyObject(0x029eb123);
-                    uint16_t t = p->mnType;
-                    const uint32_t* idp = (t == 10 || t == 0x10) ? (const uint32_t*)p->GetValuePtr() : &(*(const uint32_t*)&::kDefaultUInt32Value);
+                    const uint32_t* idp = (p->mnType == 10 || p->mnType == 0x10) ? (const uint32_t*)p->GetItems() : &(*(const uint32_t*)&::kDefaultUInt32Value);
                     out->mID = *idp;
                     const char* name;
                     if (SP::GetPropertyAsChar8Ptr((SP::cPropertyList const*)chosen.mpObject, 0xf711981f, &name)) {
@@ -486,8 +468,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                     }
                     if (chosen->HasProperty(0x654234db)) {
                         SP::Property* q = chosen->GetPropertyObject(0x654234db);
-                        uint16_t qt = q->mnType;
-                        const bool* bp = (qt == 1 || qt == 0x10) ? (const bool*)q->GetValuePtr() : &SP::kDefaultBoolValue;
+                        const bool* bp = (q->mnType == 1 || q->mnType == 0x10) ? (const bool*)q->GetItems() : &SP::kDefaultBoolValue;
                         out->mFlag = *bp;
                     }
                     return true;

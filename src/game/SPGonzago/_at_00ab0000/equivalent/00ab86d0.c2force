@@ -1,0 +1,7 @@
+# 0x00ab86d0: c2's choices that make cl 15.00 build retail's bytes from _at_00ab0000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?Trail_FillStrip@ribbon_quads@@YAXPAUTrailData@1@PAUVertexSink@mig_00ab7720@@@Z 469
+swap ?Trail_FillStrip@ribbon_quads@@YAXPAUTrailData@1@PAUVertexSink@mig_00ab7720@@@Z 470
+swap ?Trail_FillStrip@ribbon_quads@@YAXPAUTrailData@1@PAUVertexSink@mig_00ab7720@@@Z 507
+order ?Trail_FillStrip@ribbon_quads@@YAXPAUTrailData@1@PAUVertexSink@mig_00ab7720@@@Z 40 68 < 61
+order ?Trail_FillStrip@ribbon_quads@@YAXPAUTrailData@1@PAUVertexSink@mig_00ab7720@@@Z 40 73 < 36
