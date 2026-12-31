@@ -1,4 +1,3 @@
 # nonmatching: compiles and behaviourally equivalent to the original but not byte-exact.
 # fields: <va> <diff-bytes> <flags> <difftest> <reason>
 # difftest: tools/difftest/equiv.py s009c1f60 <va>  (default inputs)
-009c2c20 562 /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL creature_instance_data::InitWiggles: complete; call trace identical; only difference is this+0x173c (desc_b.vx) which CreateWiggle copies from its own uninitialised stack temp, so it reflects stale stack residue (our prologue pushes ebp=&mWiggles where the original does not); needs byte-exact frame to agree. Not byte-exact: SSE scheduling of the quaternion expansion.
