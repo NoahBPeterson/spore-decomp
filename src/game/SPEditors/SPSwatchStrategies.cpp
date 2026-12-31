@@ -4321,7 +4321,7 @@ struct C_006c10e0_s005f24e0 { int FUN_006c10e0(); };
 struct C_0080d7d0_s005f24e0 { void FUN_0080d7d0(unsigned int); };
 // @ 0x005f24e0
 namespace SW {
-void cSwatch3DView::Init(IRefObj* renderer, int viewer, char initModels, char createTexture)
+void cSwatch3DView::Init(IRefObj* renderer, int autoUpdateViewer, char useCustomRenderer, char createCamera)
 {
     int value, newValue, candidate, temp;
     int self = (int)this;
@@ -4337,7 +4337,7 @@ void cSwatch3DView::Init(IRefObj* renderer, int viewer, char initModels, char cr
             ((il2c_vc1_s005f24e0*)value)->s1();
         }
     }
-    if ((unsigned char)((*(int*)&initModels)) != 0) {
+    if ((unsigned char)((*(int*)&useCustomRenderer)) != 0) {
         current = (int)((int(__cdecl*)(...))&FUN_0080ed50)();
         value = *(int*)((char*)self + 44);
         newValue = current;
@@ -4358,10 +4358,10 @@ void cSwatch3DView::Init(IRefObj* renderer, int viewer, char initModels, char cr
         value = newValue;
         current = (int)((il2c_vc2_s005f24e0*)value)->s81(0);
         newValue = *(int*)((char*)self + 44);
-        *(int*)&((*(int*)&initModels)) = current;
+        *(int*)&((*(int*)&useCustomRenderer)) = current;
         ((::cSPUIModelsAndEffectsRenderer*)newValue)->Init(324432179, 324432179, (SP::cILightingWorld*)current);
         value = *(int*)((char*)self + 44);
-        ((InnerSetter*)value)->SetInnerFlag((unsigned char)viewer);
+        ((InnerSetter*)value)->SetInnerFlag((unsigned char)autoUpdateViewer);
         current = *(int*)((char*)self + 44);
         newValue = (int)((::cSPUIModelsAndEffectsRenderer*)current)->GetModelWorld();
         value = newValue;
@@ -4394,7 +4394,7 @@ void cSwatch3DView::Init(IRefObj* renderer, int viewer, char initModels, char cr
         ((il2c_vc8_s005f24e0*)candidate)->s7(value, 1, 1, 0, 0);
         newValue = *(int*)((char*)self + 32);
         ((::cSPUICustomRenderer*)((int)GetInnerA((char *)(((int)(*(int*)((char*)self + 44)))))))->AddLayer((SP::cILayer*)newValue, 14, 0);
-        if (createTexture != 0) {
+        if (createCamera != 0) {
             current = (int)TextureManager_0067ddc0();
             candidate = *(int*)((char*)self + 40);
             newValue = current;
@@ -4417,7 +4417,7 @@ void cSwatch3DView::Init(IRefObj* renderer, int viewer, char initModels, char cr
                 newValue = *(int*)((char*)self + 40);
                 ((il2c_vc13_s005f24e0*)newValue)->s5(29);
                 candidate = *(int*)((char*)self + 40);
-                temp = (int)((*(int*)&initModels));
+                temp = (int)((*(int*)&useCustomRenderer));
                 ((il2c_vc14_s005f24e0*)candidate)->s4(temp);
                 newValue = *(int*)((char*)self + 40);
                 ((il2c_vc15_s005f24e0*)newValue)->s6(value, 0);
@@ -4459,7 +4459,7 @@ void cSwatch3DView::Init(IRefObj* renderer, int viewer, char initModels, char cr
         newValue = *(int*)((char*)self + 4);
         ((C_0080d7d0_s005f24e0*)newValue)->FUN_0080d7d0(0);
         value = *(int*)((char*)self + 4);
-        (((::cSPUILayeredObject*)value)->*reinterpret_cast<void (::cSPUILayeredObject::*)(unsigned int, unsigned int)>(&::cSPUILayeredObject::SetViewerAutoUpdate))(viewer, 0);
+        (((::cSPUILayeredObject*)value)->*reinterpret_cast<void (::cSPUILayeredObject::*)(unsigned int, unsigned int)>(&::cSPUILayeredObject::SetViewerAutoUpdate))(autoUpdateViewer, 0);
         candidate = *(int*)((char*)self + 4);
         (((cUILayeredObject_s0080_d7c0*)candidate)->*reinterpret_cast<void (cUILayeredObject_s0080_d7c0::*)(unsigned int)>(&cUILayeredObject_s0080_d7c0::SetVisible))(0);
     }

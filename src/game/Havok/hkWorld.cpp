@@ -1300,22 +1300,22 @@ typedef void (hkWorld_s00ae_f610::*RemoveEntity_s010839e0)(unsigned int, unsigne
 // @ 0x010839e0
 hkWorld_s0108_3400::~hkWorld_s0108_3400()
 {
-    int self, object, zero, owned172, freeMem, owned176, object96, entity;
+    int self, maintenanceMgr, zero, modifyConstraintCriticalSection, freeMem, worldLock, memoryWatchDog, entity;
     char dummy;
     int world;
     int world2;
     int island;
     int world3;
     int island2;
-    int object100;
-    int object128;
-    int dispatcher;
-    int object360;
-    int owned108;
-    int owned112;
-    int owned116;
-    int object124;
-    int object8;
+    int broadPhase;
+    int collisionDispatcher;
+    int broadPhaseDispatcher;
+    int broadPhaseBorder;
+    int phantomBroadPhaseListener;
+    int entityEntityBroadPhaseListener;
+    int broadPhaseBorderListener;
+    int collisionFilter;
+    int simulation;
     int queue;
     int allocFunc;
     int threadMem;
@@ -1380,35 +1380,35 @@ hkWorld_s0108_3400::~hkWorld_s0108_3400()
     int sizeBytesP;
     int threadMemoryP;
     self = (int)this;
-    object = *(int*)((char*)self + 92);
+    maintenanceMgr = *(int*)((char*)self + 92);
     zero = 0;
     *(int*)self = (int)g_0149dd40;
-    if ((unsigned short)*(unsigned short*)((char*)object + 4) != (unsigned short)zero) {
-        *(unsigned short*)((char*)object + 6) -= (unsigned short)1;
-        if ((unsigned short)*(unsigned short*)((char*)object + 6) == (unsigned short)zero) {
-            delete (il2c_vc0_s010839e0*)object;
+    if ((unsigned short)*(unsigned short*)((char*)maintenanceMgr + 4) != (unsigned short)zero) {
+        *(unsigned short*)((char*)maintenanceMgr + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)maintenanceMgr + 6) == (unsigned short)zero) {
+            delete (il2c_vc0_s010839e0*)maintenanceMgr;
         }
     }
-    owned172 = *(int*)((char*)self + 172);
+    modifyConstraintCriticalSection = *(int*)((char*)self + 172);
     freeMem = (int)(*(int*)g_013cc2d4);
     *(int*)((char*)self + 92) = zero;
-    if (owned172 != zero) {
-        ((void (__stdcall*)(unsigned int))(freeMem))((unsigned int)(owned172));
-        ((il2c_vc1_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5(owned172, 32, 18);
+    if (modifyConstraintCriticalSection != zero) {
+        ((void (__stdcall*)(unsigned int))(freeMem))((unsigned int)(modifyConstraintCriticalSection));
+        ((il2c_vc1_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5(modifyConstraintCriticalSection, 32, 18);
         *(int*)((char*)self + 172) = zero;
     }
-    owned176 = *(int*)((char*)self + 176);
-    if (owned176 != zero) {
-        ((void (__stdcall*)(unsigned int))(freeMem))((unsigned int)(owned176));
-        ((il2c_vc2_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5(owned176, 32, 18);
+    worldLock = *(int*)((char*)self + 176);
+    if (worldLock != zero) {
+        ((void (__stdcall*)(unsigned int))(freeMem))((unsigned int)(worldLock));
+        ((il2c_vc2_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5(worldLock, 32, 18);
         *(int*)((char*)self + 176) = zero;
     }
-    object96 = *(int*)((char*)self + 96);
-    if (object96 != zero) {
-        if ((unsigned short)*(unsigned short*)((char*)object96 + 4) != (unsigned short)zero) {
-            *(unsigned short*)((char*)object96 + 6) -= (unsigned short)1;
-            if ((unsigned short)*(unsigned short*)((char*)object96 + 6) == (unsigned short)zero) {
-                delete (il2c_vc3_s010839e0*)object96;
+    memoryWatchDog = *(int*)((char*)self + 96);
+    if (memoryWatchDog != zero) {
+        if ((unsigned short)*(unsigned short*)((char*)memoryWatchDog + 4) != (unsigned short)zero) {
+            *(unsigned short*)((char*)memoryWatchDog + 6) -= (unsigned short)1;
+            if ((unsigned short)*(unsigned short*)((char*)memoryWatchDog + 6) == (unsigned short)zero) {
+                delete (il2c_vc3_s010839e0*)memoryWatchDog;
             }
         }
         *(int*)((char*)self + 96) = zero;
@@ -1461,62 +1461,62 @@ hkWorld_s0108_3400::~hkWorld_s0108_3400()
     }
     *(int*)((char*)self + 48) = zero;
     hkWorldCallbackUtil::fireWorldDeleted((hkWorld_s00ae_f610 *)self);
-    object100 = *(int*)((char*)self + 100);
-    if ((unsigned short)*(unsigned short*)((char*)object100 + 4) != (unsigned short)zero) {
-        *(unsigned short*)((char*)object100 + 6) -= (unsigned short)1;
-        if ((unsigned short)*(unsigned short*)((char*)object100 + 6) == (unsigned short)zero) {
-            delete (il2c_vc6_s010839e0*)object100;
+    broadPhase = *(int*)((char*)self + 100);
+    if ((unsigned short)*(unsigned short*)((char*)broadPhase + 4) != (unsigned short)zero) {
+        *(unsigned short*)((char*)broadPhase + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)broadPhase + 6) == (unsigned short)zero) {
+            delete (il2c_vc6_s010839e0*)broadPhase;
         }
     }
-    object128 = *(int*)((char*)self + 128);
+    collisionDispatcher = *(int*)((char*)self + 128);
     *(int*)((char*)self + 100) = zero;
-    if ((unsigned short)*(unsigned short*)((char*)object128 + 4) != (unsigned short)zero) {
-        *(unsigned short*)((char*)object128 + 6) -= (unsigned short)1;
-        if ((unsigned short)*(unsigned short*)((char*)object128 + 6) == (unsigned short)zero) {
-            delete (il2c_vc7_s010839e0*)object128;
+    if ((unsigned short)*(unsigned short*)((char*)collisionDispatcher + 4) != (unsigned short)zero) {
+        *(unsigned short*)((char*)collisionDispatcher + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)collisionDispatcher + 6) == (unsigned short)zero) {
+            delete (il2c_vc7_s010839e0*)collisionDispatcher;
         }
     }
-    dispatcher = *(int*)((char*)self + 104);
+    broadPhaseDispatcher = *(int*)((char*)self + 104);
     *(int*)((char*)self + 128) = zero;
-    if (dispatcher != zero) {
-        ((hkTypedBroadPhaseDispatcher_d0b0*)dispatcher)->~hkTypedBroadPhaseDispatcher_d0b0();
-        ((il2c_vc8_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5(dispatcher, 260, 36);
+    if (broadPhaseDispatcher != zero) {
+        ((hkTypedBroadPhaseDispatcher_d0b0*)broadPhaseDispatcher)->~hkTypedBroadPhaseDispatcher_d0b0();
+        ((il2c_vc8_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5(broadPhaseDispatcher, 260, 36);
     }
-    object360 = *(int*)((char*)self + 360);
-    if (object360 != zero) {
-        if ((unsigned short)*(unsigned short*)((char*)object360 + 4) != (unsigned short)zero) {
-            *(unsigned short*)((char*)object360 + 6) -= (unsigned short)1;
-            if ((unsigned short)*(unsigned short*)((char*)object360 + 6) == (unsigned short)zero) {
-                delete (il2c_vc9_s010839e0*)object360;
+    broadPhaseBorder = *(int*)((char*)self + 360);
+    if (broadPhaseBorder != zero) {
+        if ((unsigned short)*(unsigned short*)((char*)broadPhaseBorder + 4) != (unsigned short)zero) {
+            *(unsigned short*)((char*)broadPhaseBorder + 6) -= (unsigned short)1;
+            if ((unsigned short)*(unsigned short*)((char*)broadPhaseBorder + 6) == (unsigned short)zero) {
+                delete (il2c_vc9_s010839e0*)broadPhaseBorder;
             }
         }
     }
-    owned108 = *(int*)((char*)self + 108);
-    if (owned108 != zero) {
-        delete (il2c_vc10_s010839e0*)owned108;
+    phantomBroadPhaseListener = *(int*)((char*)self + 108);
+    if (phantomBroadPhaseListener != zero) {
+        delete (il2c_vc10_s010839e0*)phantomBroadPhaseListener;
     }
-    owned112 = *(int*)((char*)self + 112);
-    if (owned112 != zero) {
-        delete (il2c_vc11_s010839e0*)owned112;
+    entityEntityBroadPhaseListener = *(int*)((char*)self + 112);
+    if (entityEntityBroadPhaseListener != zero) {
+        delete (il2c_vc11_s010839e0*)entityEntityBroadPhaseListener;
     }
-    owned116 = *(int*)((char*)self + 116);
-    if (owned116 != zero) {
-        delete (il2c_vc12_s010839e0*)owned116;
+    broadPhaseBorderListener = *(int*)((char*)self + 116);
+    if (broadPhaseBorderListener != zero) {
+        delete (il2c_vc12_s010839e0*)broadPhaseBorderListener;
     }
-    object124 = *(int*)((char*)self + 124);
-    if ((unsigned short)*(unsigned short*)((char*)object124 + 4) != (unsigned short)zero) {
-        *(unsigned short*)((char*)object124 + 6) -= (unsigned short)1;
-        if ((unsigned short)*(unsigned short*)((char*)object124 + 6) == (unsigned short)zero) {
-            delete (il2c_vc13_s010839e0*)object124;
+    collisionFilter = *(int*)((char*)self + 124);
+    if ((unsigned short)*(unsigned short*)((char*)collisionFilter + 4) != (unsigned short)zero) {
+        *(unsigned short*)((char*)collisionFilter + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)collisionFilter + 6) == (unsigned short)zero) {
+            delete (il2c_vc13_s010839e0*)collisionFilter;
         }
     }
     ((il2c_vc14_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5((int)(((int)(*(int*)((char*)*(int*)((char*)self + 120) + 32)))), 8, 28);
     ((il2c_vc15_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5((int)(((int)(*(int*)((char*)self + 120)))), 44, 28);
-    object8 = *(int*)((char*)self + 8);
-    if ((unsigned short)*(unsigned short*)((char*)object8 + 4) != (unsigned short)zero) {
-        *(unsigned short*)((char*)object8 + 6) -= (unsigned short)1;
-        if ((unsigned short)*(unsigned short*)((char*)object8 + 6) == (unsigned short)zero) {
-            delete (il2c_vc16_s010839e0*)object8;
+    simulation = *(int*)((char*)self + 8);
+    if ((unsigned short)*(unsigned short*)((char*)simulation + 4) != (unsigned short)zero) {
+        *(unsigned short*)((char*)simulation + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)simulation + 6) == (unsigned short)zero) {
+            delete (il2c_vc16_s010839e0*)simulation;
         }
     }
     queue = *(int*)((char*)self + 132);

@@ -700,7 +700,7 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
     int propertyList;
     int keyAddr;
     int hasProperty;
-    int intTypeCode;
+    int floatTypeCode;
     int variant;
     int floatPtr;
     int propList;
@@ -832,10 +832,10 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
     if (propertyList != zero) {
         keyAddr = (int)((int)&*(int*)&key);
         hasProperty = (int)((IVt_s005c85d0_2*)(propertyList))->s9((int)((int)35214313), (int)(keyAddr));
-        intTypeCode = (int)((int)13);
+        floatTypeCode = (int)((int)EA::Variant::kTypeFloat);
         if ((unsigned char)(hasProperty) != (unsigned char)0) {
             variant = (int)(*(int*)&key);
-            if ((unsigned short)*(unsigned short*)((char*)(variant) + 18) == (unsigned short)(intTypeCode)) {
+            if ((unsigned short)*(unsigned short*)((char*)(variant) + 18) == (unsigned short)(floatTypeCode)) {
                 floatPtr = (int)((const EA::Variant*)(variant))->GetFloat();
                 *(float*)((char*)(self) + 20) = (float)(*(float*)((char*)(floatPtr)));
             }
@@ -846,7 +846,7 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
             hasProperty2 = (int)((IVt_s005c85d0_3*)(propList))->s9((int)((int)35214314), (int)(keyAddr2));
             if ((unsigned char)(hasProperty2) != (unsigned char)0) {
                 variant2 = (int)(*(int*)&key);
-                if ((unsigned short)*(unsigned short*)((char*)(variant2) + 18) == (unsigned short)(intTypeCode)) {
+                if ((unsigned short)*(unsigned short*)((char*)(variant2) + 18) == (unsigned short)(floatTypeCode)) {
                     floatPtr2 = (int)((const EA::Variant*)(variant2))->GetFloat();
                     *(float*)((char*)(self) + 24) = (float)(*(float*)((char*)(floatPtr2)));
                 }
@@ -857,7 +857,7 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
                 hasProperty3 = (int)((IVt_s005c85d0_4*)(propList))->s9((int)((int)(-1331601142)), (int)(keyAddr3));
                 if ((unsigned char)(hasProperty3) != (unsigned char)0) {
                     variant3 = (int)(*(int*)&key);
-                    if ((unsigned short)*(unsigned short*)((char*)(variant3) + 18) == (unsigned short)(intTypeCode)) {
+                    if ((unsigned short)*(unsigned short*)((char*)(variant3) + 18) == (unsigned short)(floatTypeCode)) {
                         floatPtr3 = (int)((const EA::Variant*)(variant3))->GetFloat();
                         *(float*)((char*)(self) + 40) = (float)(*(float*)((char*)(floatPtr3)));
                     }
@@ -868,7 +868,7 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
                     hasProperty4 = (int)((IVt_s005c85d0_5*)(propList))->s9((int)((int)(-1331601143)), (int)(keyAddr4));
                     if ((unsigned char)(hasProperty4) != (unsigned char)0) {
                         variant4 = (int)(*(int*)&key);
-                        if ((unsigned short)*(unsigned short*)((char*)(variant4) + 18) == (unsigned short)(intTypeCode)) {
+                        if ((unsigned short)*(unsigned short*)((char*)(variant4) + 18) == (unsigned short)(floatTypeCode)) {
                             floatPtr4 = (int)((const EA::Variant*)(variant4))->GetFloat();
                             *(float*)((char*)(self) + 36) = (float)(*(float*)((char*)(floatPtr4)));
                         }
@@ -879,7 +879,7 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
                         hasProperty5 = (int)((IVt_s005c85d0_6*)(propList))->s9((int)((int)(-1331601139)), (int)(keyAddr5));
                         if ((unsigned char)(hasProperty5) != (unsigned char)0) {
                             variant5 = (int)(*(int*)&key);
-                            if ((unsigned short)*(unsigned short*)((char*)(variant5) + 18) == (unsigned short)(intTypeCode)) {
+                            if ((unsigned short)*(unsigned short*)((char*)(variant5) + 18) == (unsigned short)(floatTypeCode)) {
                                 floatPtr5 = (int)((const EA::Variant*)(variant5))->GetFloat();
                                 *(float*)((char*)(self) + 32) = (float)(*(float*)((char*)(floatPtr5)));
                             }
@@ -890,7 +890,7 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
                             hasProperty6 = (int)((IVt_s005c85d0_7*)(propList))->s9((int)((int)(-1331601140)), (int)(keyAddr6));
                             if ((unsigned char)(hasProperty6) != (unsigned char)0) {
                                 variant6 = (int)(*(int*)&key);
-                                if ((unsigned short)*(unsigned short*)((char*)(variant6) + 18) == (unsigned short)(intTypeCode)) {
+                                if ((unsigned short)*(unsigned short*)((char*)(variant6) + 18) == (unsigned short)(floatTypeCode)) {
                                     floatPtr6 = (int)((const EA::Variant*)(variant6))->GetFloat();
                                     *(float*)((char*)(self) + 28) = (float)(*(float*)((char*)(floatPtr6)));
                                 }
@@ -933,7 +933,7 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
             hasProperty8 = (int)((IVt_s005c85d0_9*)(propListA))->s9((int)((int)96052809), (int)(keyAddr8));
             if ((unsigned char)(hasProperty8) != (unsigned char)0) {
                 variant8 = (int)(*(int*)&key);
-                if ((unsigned short)*(unsigned short*)((char*)(variant8) + 18) == (unsigned short)(intTypeCode)) {
+                if ((unsigned short)*(unsigned short*)((char*)(variant8) + 18) == (unsigned short)(floatTypeCode)) {
                     floatPtr8 = (int)((const EA::Variant*)(variant8))->GetFloat();
                     *(float*)((char*)(self) + 76) = (float)(*(float*)((char*)(floatPtr8)));
                 }
@@ -944,7 +944,7 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
                 hasProperty9 = (int)((IVt_s005c85d0_10*)(propListA))->s9((int)((int)95273330), (int)(keyAddr9));
                 if ((unsigned char)(hasProperty9) != (unsigned char)0) {
                     variant9 = (int)(*(int*)&key);
-                    if ((unsigned short)*(unsigned short*)((char*)(variant9) + 18) == (unsigned short)(intTypeCode)) {
+                    if ((unsigned short)*(unsigned short*)((char*)(variant9) + 18) == (unsigned short)(floatTypeCode)) {
                         floatPtr9 = (int)((const EA::Variant*)(variant9))->GetFloat();
                         *(float*)((char*)(self) + 64) = (float)(*(float*)((char*)(floatPtr9)));
                     }
@@ -961,7 +961,7 @@ bool SP::cSPPalettePage_s005c_7500::CommonInit(const EA::ResourceMan::Key_s005c_
                 hasProperty10 = (int)((IVt_s005c85d0_11*)(propListA))->s9((int)((int)95273357), (int)(keyAddr10));
                 if ((unsigned char)(hasProperty10) != (unsigned char)0) {
                     variant10 = (int)(*(int*)&key);
-                    if ((unsigned short)*(unsigned short*)((char*)(variant10) + 18) == (unsigned short)(intTypeCode)) {
+                    if ((unsigned short)*(unsigned short*)((char*)(variant10) + 18) == (unsigned short)(floatTypeCode)) {
                         floatPtr10 = (int)((const EA::Variant*)(variant10))->GetFloat();
                         *(float*)((char*)(self) + 68) = (float)(*(float*)((char*)(floatPtr10)));
                     }
