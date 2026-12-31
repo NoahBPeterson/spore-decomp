@@ -3052,10 +3052,14 @@ static __forceinline void hkHeightFieldAgentTransformSpheres(const hkTransform_s
 static __forceinline void hkHeightFieldAgentTransformSpheresZFirst(const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10* in, int n, hkVector4_s00b6_5b10* out)
 {
     hkVector4_s00b6_5b10 m[4];
-    hkFpu::copy4(m[0], t.m_basis[0]);
-    hkFpu::copy4(m[1], t.m_basis[1]);
-    hkFpu::copy4(m[2], t.m_basis[2]);
-    hkFpu::copy4(m[3], t.m_translation);
+    const hkVector4_s00b6_5b10& c0 = t.m_basis[0];
+    const hkVector4_s00b6_5b10& c1 = t.m_basis[1];
+    const hkVector4_s00b6_5b10& c2 = t.m_basis[2];
+    const hkVector4_s00b6_5b10& c3 = t.m_translation;
+    hkFpu::copy4(m[0], c0);
+    hkFpu::copy4(m[1], c1);
+    hkFpu::copy4(m[2], c2);
+    hkFpu::copy4(m[3], c3);
     for (int i = 0; i < n; i++)
     {
         const hkVector4_s00b6_5b10& v = in[i];
@@ -3068,13 +3072,24 @@ static __forceinline void hkHeightFieldAgentTransformSpheresZFirst(const hkTrans
         hkFpu::copy4(out[i], r);
     }
 }
-// setTransformedPos with the y and z rows' terms in the order retail's processCollision has.
+// setTransformedPos with the y and z rows' terms in the order retail's processCollision has. The partial sums are bound to
+// references, as in Havok's inlines that take `const hkReal&`: cl does not round them on the way.
 static __forceinline void hkHeightFieldAgentTransformPointYLast(hkVector4_s00b6_5b10& self, const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& a)
 {
     const float vx = a.x, vy = a.y, vz = a.z;
     self.x = t.m_basis[0].x * vx + t.m_basis[1].x * vy + t.m_basis[2].x * vz + t.m_translation.x;
-    self.y = t.m_basis[1].y * vy + (t.m_basis[0].y * vx + t.m_basis[2].y * vz) + t.m_translation.y;
-    self.z = t.m_basis[1].z * vy + (t.m_basis[0].z * vx + t.m_basis[2].z * vz) + t.m_translation.z;
+    {
+        const float& xx = t.m_basis[0].y * vx;
+        const float& xz = xx + t.m_basis[2].y * vz;
+        const float& xyz = xz + t.m_basis[1].y * vy;
+        self.y = xyz + t.m_translation.y;
+    }
+    {
+        const float& xx = t.m_basis[0].z * vx;
+        const float& xz = xx + t.m_basis[2].z * vz;
+        const float& xyz = xz + t.m_basis[1].z * vy;
+        self.z = xyz + t.m_translation.z;
+    }
     float& w = self.w;
     w = 0.0f;
 }
@@ -5037,7 +5052,7 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010e0000& bodyA, const
                                           const hkProcessCollisionInput_s010d_cd40& input,
                                           hkProcessCollisionOutput_s010d_cd40& result)
 {
-    HK_TIMER_BEGIN_LIST("HeightField", "bTA");
+    HK_TIMER_BEGIN_LIST("LtHeightField", "bTA");
     const hkConvexShape_s010d_cd40* shapeA = (const hkConvexShape_s010d_cd40*)bodyA.m_shape;
     const hkHeightFieldShape* shapeB = (const hkHeightFieldShape*)bodyB.m_shape;
     hkTransform_s00b6_5b10 bTa;
@@ -5079,10 +5094,13 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010e0000& bodyA, const
         {
             hkProcessCdPoint_s010d_cd40& cp = *result.m_firstFreeContactPoint;
             hkVector4_s00b6_5b10 pos;
-            hkFpu::copy4(pos, *sphere);
-            hkFpu::addMul4(pos, -sphere->w, *res);
+            const hkVector4_s00b6_5b10& normal = *res;
+            const hkVector4_s00b6_5b10& center = *sphere;
+            hkFpu::copy4(pos, center);
+            const float& radius = center.w;
+            hkFpu::addMul4(pos, -radius, normal);
             hkHeightFieldAgentTransformPointYLast((hkVector4_s00b6_5b10&)cp.m_contact.m_position, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, pos);
-            hkHeightFieldAgentRotateDirection((hkVector4_s00b6_5b10&)cp.m_contact.m_separatingNormal, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, *res);
+            hkHeightFieldAgentRotateDirection((hkVector4_s00b6_5b10&)cp.m_contact.m_separatingNormal, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, normal);
             cp.m_contact.m_separatingNormal.w = res->w;
             if (*ids == 0xffff)
             {
