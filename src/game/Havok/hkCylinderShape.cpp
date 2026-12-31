@@ -15,6 +15,7 @@ extern "C" char g_14a43a4[];
 #include <new>
 #include <xmmintrin.h>
 #include "x87_helpers.h"
+#include "hkFpuVector4.h"
 #pragma intrinsic(sqrt, fabs)
 
 
@@ -41,6 +42,8 @@ struct hkTransform_s010c_90a0
     hkVector4 m_col0, m_col1, m_col2;   // the rotation, by columns
     hkVector4 m_translation;
 };
+struct hkShapeRayCastInput;
+struct hkShapeRayCastOutput;
 struct hkCylinderShape
 {
     virtual void v00();                                                             // slot 0  0x010dd550
@@ -48,7 +51,7 @@ struct hkCylinderShape
     virtual void v02();                                                             // slot 2  0x010c9020
     virtual void getAabb(const hkTransform_s010c_90a0& transform, float tolerance, hkAabb_s010c_90a0& aabb) const;  // slot 3
     virtual void v04();                                                             // slot 4  0x010c0f80
-    virtual void v05();                                                             // slot 5  0x010c9c70
+    virtual hkBool castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const;   // slot 5  0x010c9c70
     virtual void v06();                                                             // slot 6  0x010c0fc0
     virtual void v07();                                                             // slot 7  0x010c9000
     virtual const hkSphere_s010c_90a0* getCollisionSpheres(hkSphere_s010c_90a0* spheres) const;           // slot 8
@@ -237,4 +240,271 @@ void hkCylinderShape::getAabb(const hkTransform_s010c_90a0& transform, float tol
     sub4_s010c90a0(aabb.m_min, extents);
     setMax3_s010c90a0(aabb.m_max, centers[0], centers[1]);
     add4_s010c90a0(aabb.m_max, extents);
+}
+
+// ---- ray cast
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
+extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
+extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
+extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
+extern "C" const char g_hkTimerEndTag1[];           // 0x0149cc34
+extern const char hkTtrcCylinder[] = "TtrcCylinder";   // 0x014a40fc
+
+struct hkShapeRayCastInput
+{
+    hkVector4 m_from;                    // +0x00
+    hkVector4 m_to;                      // +0x10
+    unsigned int m_filterInfo;           // +0x20
+    void* m_rayShapeCollectionFilter;    // +0x24
+};
+struct hkShapeRayCastOutput
+{
+    hkVector4 m_normal;                  // +0x00
+    unsigned int m_shapeKey;             // +0x10
+    float m_hitFraction;                 // +0x14
+};
+struct hkVector4_s010c_2890;             // hkCapsuleShape.cpp's view of hkVector4
+struct hkCapsuleShape
+{
+    static void closestInfLineSegInfLineSeg(const hkVector4_s010c_2890& p0, const hkVector4_s010c_2890& d0,
+                                            const hkVector4_s010c_2890& p1, const hkVector4_s010c_2890& d1,
+                                            float* outDistance, float* outS, float* outT,
+                                            hkVector4_s010c_2890* outP0, hkVector4_s010c_2890* outP1);   // 0x010c2890
+    static void closestPointLineSeg(const hkVector4_s010c_2890& p, const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b,
+                                    hkVector4_s010c_2890& out);                                          // 0x010c2ad0
+};
+typedef hkVector4_s010c_2890 hkCapsuleVector4;
+
+#if _MSC_VER < 1500   // retail stores only the low half of the counter
+typedef unsigned int (__cdecl* ReadTicksLow)(void);
+#define HK_READ_TICKS() ((ReadTicksLow)__rdtsc)()
+#else   // cl 15 would call __rdtsc through the cast
+#define HK_READ_TICKS() ((unsigned int)__rdtsc())
+#endif
+struct hkMonitorCommand { const char* m_command; unsigned int m_time0; unsigned int m_pad; };
+static __forceinline void hkTimerCommand(const char* name)
+{
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
+        hkMonitorCommand* c = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        c->m_command = name;
+        volatile unsigned int t = HK_READ_TICKS();
+        c->m_time0 = t;
+        TlsSetValue(g_hkMonitorStreamCurrentTls, c + 1);
+    }
+}
+
+// The helpers below only fix the order in which cl adds the products.
+static __forceinline float dotXZY(const hkVector4& a, const hkVector4& b)
+{
+    float dot = a.x * b.x;
+    dot += a.z * b.z;
+    dot += a.y * b.y;
+    return dot;
+}
+static __forceinline float dotZYX(const hkVector4& a, const hkVector4& b)
+{
+    float dot = a.z * b.z;
+    dot += a.y * b.y;
+    dot += a.x * b.x;
+    return dot;
+}
+static __forceinline float invLength(float length2)
+{
+    return length2 != 0.0f ? 1.0f / (float)sqrt(length2) : 0.0f;
+}
+// self += scale * a, in extended precision
+static __forceinline void addScaledExtended(hkVector4& self, double scale, const hkVector4& a)
+{
+    self.x = (float)(self.x + scale * a.x);
+    self.y = (float)(self.y + scale * a.y);
+    self.z = (float)(self.z + scale * a.z);
+    self.w = (float)(self.w + scale * a.w);
+}
+static __forceinline void mulExtended(hkVector4& self, double scale)
+{
+    self.x *= scale;
+    self.y *= scale;
+    self.z *= scale;
+    self.w *= scale;
+}
+static __forceinline void interpolate(hkVector4& self, const hkVector4& a, const hkVector4& b, float t)
+{
+    const float s = 1.0f - t;
+    self.x = s * a.x + t * b.x;
+    self.y = s * a.y + t * b.y;
+    self.z = s * a.z + t * b.z;
+    self.w = s * a.w + t * b.w;
+}
+
+// self = scale * a, in extended precision
+static __forceinline void setMulExtended(hkVector4& self, double scale, const hkVector4& a)
+{
+    self.x = (float)(a.x * scale);
+    self.y = (float)(a.y * scale);
+    self.z = (float)(a.z * scale);
+    self.w = (float)(a.w * scale);
+}
+struct hkSimdReal
+{
+    float m_real;
+    __forceinline hkSimdReal(float x) : m_real(x) {}
+    __forceinline operator float() const { return m_real; }
+};
+
+static __forceinline void copy3(hkVector4& self, const hkVector4& a)
+{
+    self.x = a.x;
+    self.y = a.y;
+    self.z = a.z;
+}
+
+static __forceinline void setMul(hkVector4& self, const hkVector4& a, float scale)
+{
+    self.x = a.x * scale;
+    self.y = a.y * scale;
+    self.z = a.z * scale;
+    self.w = a.w * scale;
+}
+
+static __forceinline void setWeightedSum(hkVector4& self, const hkVector4& a, const hkVector4& b, const hkSimdReal& weightA, const hkSimdReal& weightB)
+{
+    self.x = weightB * b.x + weightA * a.x;
+    self.y = weightB * b.y + weightA * a.y;
+    self.z = weightB * b.z + weightA * a.z;
+    self.w = weightB * b.w + weightA * a.w;
+}
+
+static __forceinline void closestPoint(const hkVector4& p, const hkVector4& a, const hkVector4& b, hkVector4& out)
+{
+    hkCapsuleShape::closestPointLineSeg((const hkCapsuleVector4&)p, (const hkCapsuleVector4&)a, (const hkCapsuleVector4&)b, (hkCapsuleVector4&)out);
+}
+
+static __forceinline void closestLines(const hkVector4& p0, const hkVector4& d0, const hkVector4& p1, const hkVector4& d1, float* distance, float* s, float* t, hkVector4* out0, hkVector4* out1)
+{
+    hkCapsuleShape::closestInfLineSegInfLineSeg((const hkCapsuleVector4&)p0, (const hkCapsuleVector4&)d0, (const hkCapsuleVector4&)p1, (const hkCapsuleVector4&)d1,
+                                                distance, s, t, (hkCapsuleVector4*)out0, (hkCapsuleVector4*)out1);
+}
+
+// @ 0x010c9c70
+// The end points are moved inwards by the convex radius first. A ray that starts inside misses. Otherwise it is cast
+// against the infinite cylinder, and against the two end discs when it enters that one outside the two end points.
+hkBool hkCylinderShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const
+{
+    hkTimerCommand(hkTtrcCylinder);
+    __declspec(align(16)) hkVector4 a;
+    __declspec(align(16)) hkVector4 b;
+    do {
+        {
+            __declspec(align(16)) hkVector4 offset;
+            offset.setCross(m_perpendicular2, m_perpendicular1);
+            const float radius = m_radius;
+            offset.mul4(radius);
+            a.setAdd4(m_vertexA, offset);
+            b.setSub4(m_vertexB, offset);
+        }
+        const float totalRadius = m_cylRadius + m_radius;
+        __declspec(align(16)) hkVector4 closest;
+        closestPoint(input.m_from, a, b, closest);
+        __declspec(align(16)) hkVector4 fromAxis;
+        hkFpu::setSub4(fromAxis, input.m_from, closest);
+        if ((float)sqrt(dotZYX(fromAxis, fromAxis)) < totalRadius) {
+            __declspec(align(16)) hkVector4 fromEdge;
+            __declspec(align(16)) hkVector4 fromA;
+            hkFpu::setSub4(fromEdge, b, a);
+            hkFpu::setSub4(fromA, input.m_from, a);
+            const float alongFromA = dotXZY(fromA, fromEdge);
+            if (alongFromA > 0.0f) {
+                __declspec(align(16)) hkVector4 fromB;
+                hkFpu::setSub4(fromB, input.m_from, b);
+                const float alongFromB = dotXZY(fromB, fromEdge);
+                if (alongFromB < 0.0f) break;   // starts inside
+            }
+        }
+
+        __declspec(align(16)) hkVector4 direction;
+        hkFpu::setSub4(direction, input.m_to, input.m_from);
+        float distanceSqr = 3.40282e+38f;
+        __declspec(align(16)) hkVector4 edge;
+        hkFpu::setSub4(edge, b, a);
+        float closestOnRay, closestOnAxis;
+        __declspec(align(16)) hkVector4 pointOnRay;
+        __declspec(align(16)) hkVector4 pointOnAxis;
+        closestLines(input.m_from, direction, a, edge, &distanceSqr, &closestOnRay, &closestOnAxis, &pointOnRay, &pointOnAxis);
+        const float radiusSqr = totalRadius * totalRadius;
+        if (distanceSqr > radiusSqr) break;
+
+        const float edgeLengthSqr = dotXZY(edge, edge);
+        if (!(edgeLengthSqr > 1.1920929e-07f)) break;
+        const hkSimdReal axisLength = (float)sqrt(edgeLengthSqr);
+        const hkSimdReal inverseLength(1.0f / axisLength);
+        __declspec(align(16)) hkVector4 axis;
+        setMulExtended(axis, inverseLength, edge);
+
+        float hitFraction;   // where the ray enters the infinite cylinder
+        {
+            __declspec(align(16)) hkVector4 perpendicular;
+            perpendicular = direction;
+            const float alongAxis = -dotZYX(perpendicular, axis);
+            addScaledExtended(perpendicular, alongAxis, axis);
+            const float halfChord = (float)sqrt(radiusSqr - distanceSqr);
+            hitFraction = closestOnRay - invLength(dotXZY(perpendicular, perpendicular)) * halfChord;
+        }
+        if (hitFraction >= output.m_hitFraction) break;
+
+        const float vertexOnAxis = dotXZY(axis, a);
+        __declspec(align(16)) hkVector4 hit;
+        interpolate(hit, input.m_from, input.m_to, hitFraction);
+        const float along = dotZYX(hit, axis) - vertexOnAxis;
+        if (hitFraction >= 0.0f && along > 0.0f && along < axisLength) {
+            __declspec(align(16)) hkVector4 onAxis;
+            const hkSimdReal part = inverseLength * along;
+            const hkSimdReal rest = 1.0f - part;
+            setWeightedSum(onAxis, a, b, rest, part);
+            __declspec(align(16)) hkVector4 normal;
+            hkFpu::setSub4(normal, hit, onAxis);
+            const float normalScale = invLength(dotXZY(normal, normal));
+            mulExtended(normal, normalScale);
+            hkFpu::copy4(output.m_normal, normal);
+            output.m_shapeKey = 0xffffffff;
+            output.m_hitFraction = hitFraction;
+            hkTimerCommand(g_hkTimerEndTag1);
+            return true;
+        }
+
+        __declspec(align(16)) hkVector4 end;
+        float side;
+        const float fromOnAxis = dotXZY(axis, input.m_from);
+        if (fromOnAxis < vertexOnAxis) {
+            side = -1.0f;
+            copy3(end, a);
+        } else if (fromOnAxis > axisLength + vertexOnAxis) {
+            side = 1.0f;
+            copy3(end, b);
+        } else {
+            break;
+        }
+        __declspec(align(16)) hkVector4 toEnd;
+        hkFpu::setSub4(toEnd, end, input.m_from);
+        const float distance = dotXZY(toEnd, axis) * side * -1.0f;
+        if (distance < 0.0f) break;
+        const float speed = dotZYX(axis, direction) * side * -1.0f;
+        const float reach = speed * output.m_hitFraction;
+        if (reach <= distance) break;
+        const float discFraction = distance / speed;
+        __declspec(align(16)) hkVector4 onDisc;
+        interpolate(onDisc, input.m_from, input.m_to, discFraction);
+        __declspec(align(16)) hkVector4 fromCentre;
+        hkFpu::setSub4(fromCentre, onDisc, end);
+        const float discDistanceSqr = dotZYX(fromCentre, fromCentre);
+        if (discDistanceSqr > radiusSqr) break;
+        output.m_shapeKey = 0xffffffff;
+        setMul(output.m_normal, axis, side);
+        output.m_hitFraction = discFraction;
+        hkTimerCommand(g_hkTimerEndTag1);
+        return true;
+    } while (0);
+
+    hkTimerCommand(g_hkTimerEndTag1);
+    return false;
 }
