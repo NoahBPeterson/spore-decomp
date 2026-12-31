@@ -19,6 +19,7 @@
 #include "EA/UTFWin/AllocAligned.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Accessor.h"
+#include "SP/cIAppStateManager.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "Spui/SPUIHelpers.h"
@@ -33,6 +34,17 @@
 #include "EA/Messaging/Server.h"
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Message.h"
+namespace SP {
+class cAchievementsController {
+public:
+    char AwardAchievement(unsigned int);
+    void AutoTest(unsigned int, int);
+};
+namespace Achievements {
+static inline cAchievementsController* Controller();
+}
+}
+
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 extern float const g_f1470f1c;
 extern "C" void* g_14426a0[];
@@ -42,7 +54,6 @@ extern "C" char g_13ec458[];
 extern wchar_t gEmptyString16[];
 extern "C" char vtbl_cILayer[];
 extern "C" char vtbl_IHandlerRC[];
-extern float const g_13ec4b8;
 extern "C" const char kAllocNameUI[];
 extern "C" char vtbl_SlotMessage[];
 extern "C" char vtbl_UI_BehaviorMessage[];
@@ -984,7 +995,9 @@ struct SpatialObj : VPad<16, SpatialObj2> {
     virtual void* QueryInterface(uint32_t id);
     virtual void AddRef();
     virtual void Release();
-    uint8_t pad04[0x75 - 4];
+    uint8_t pad04[0x71 - 4];
+    bool mbPickedUp;
+    uint8_t pad72[3];
     bool mbInWorld;                 // +0x75
 };
 struct Loco0 {
@@ -1208,11 +1221,10 @@ struct cPickUpState {
     SpatialObj* mpTarget;           // +0x0c
     bool mbAlternate;               // +0x10
 };
-struct cOwnerRef { void Assign(void* pOwner); };   // 0x00b5f950, AutoRefCount assignment
+struct cOwnerRef { void* mpObject; void Assign(void* pOwner); };   // 0x00b5f950, AutoRefCount assignment
 struct cPickUpItem { uint8_t pad00[0x108]; cOwnerRef mpOwner; };
-struct cTargetFlags { uint8_t pad00[0x71]; bool mbPickedUp; };
 struct cAnimationSlots {
-    struct Slot { int mKey; int mPad[2]; };
+    struct Slot { int mKey; int mSlot; int mPad; };
     uint8_t pad00[0x8c];
     Slot mSlots[16];                // +0x8c
     uint32_t mnSlots;               // +0x14c
@@ -1255,11 +1267,11 @@ __forceinline bool FindPickUpSlot(const cAnimationSlots* pSlots, int& found)
     const uint32_t count = pSlots->mnSlots;
     for (uint32_t i = 0; i < count; i++) {
         if (pSlots->mSlots[i].mKey == DAT_015aba20) {
-            found = ((const int*)pSlots)[i * 3 + 0x24];
+            found = pSlots->mSlots[i].mSlot;
             return true;
         }
         if (pSlots->mSlots[i].mKey == DAT_015aba1c) {
-            found = ((const int*)pSlots)[i * 3 + 0x24];
+            found = pSlots->mSlots[i].mSlot;
             return true;
         }
     }
@@ -1270,9 +1282,9 @@ __forceinline bool FindPickUpSlot(const cAnimationSlots* pSlots, int& found)
 __forceinline bool IsOwnedByAnother(SpatialObj* pObject, const cSPCreatureBase* pCreature)
 {
     if (pObject) {
-        uint8_t* pOwned = (uint8_t*)pObject->QueryInterface(0x398420d);
+        cPickUpItem* pOwned = static_cast<cPickUpItem*>(pObject->QueryInterface(0x398420d));
         if (pOwned) {
-            void* pOwner = *(void**)(pOwned + 0x108);
+            void* pOwner = pOwned->mpOwner.mpObject;
             if (pOwner && pOwner != pCreature)
                 return true;
         }
@@ -1338,7 +1350,7 @@ bool FUN_00ec1830(cSPCreatureBase* pCreature, int, uint32_t, int nFlags, float, 
             if (pItem)
                 pItem->mpOwner.Assign(c);
             if (st->mpTarget)
-                ((cTargetFlags*)st->mpTarget)->mbPickedUp = true;
+                st->mpTarget->mbPickedUp = true;
             st->mState = 1;
             if (st->mAnimationID == -1)
                 return false;
@@ -1474,7 +1486,6 @@ extern const float g_rollWidth; // 0x013f1f04  120.0f
 extern const float k1e8;        // 0x013ec4b8  1e-8f
 extern const float kFLTMax;     // 0x01488900  3.4028235e+38f
 namespace port_00dcbf00 { __forceinline float __cdecl GetSpeed(void* loco); } using ::port_00dcbf00::GetSpeed;              // 0x00eec820
-char __cdecl FUN_00ec2130_ec2250(void* c, PickupTimer_s00ec2250* t, float dt); // 0x00ec2130
 __forceinline void* __cdecl FUN_00d998d0_ec2250(void* h, unsigned int id);
 void *__cdecl FUN_00d7cf90(VObj *const &ref);
 struct Simulator_cCreatureBase {
@@ -1631,12 +1642,12 @@ char FUN_00ec28f0(void* c, int a2, int a3, int a4, int a5, JumpState_s00ec2250* 
         if (FUN_00c42210((char*)self + 0xc0, LocoRadius((char*)self + 0xc0) * 2.0f) == 0 &&
             (*(unsigned char*)((char*)self + 0x330) & 1) == 0 &&
             !(t->time > 120.0f)) {
-            FUN_00ec2130_ec2250(self, &t->timer, dt);
+            FUN_00ec2130(self, &t->timer, dt);
             return 1;
         }
-        int out;
-        int n = (int)(t->end - t->begin);
-        char ok = StepIndex((int *)((char*)self + 0x164c), (int *)((char*)self + 0x1650), (bool *)((Vec3_s00ec2250*)&out), n, t->f14);
+        bool out;
+        int n = t->end - t->begin;
+        bool ok = StepIndex((int *)((char*)self + 0x164c), (int *)((char*)self + 0x1650), &out, n, t->f14);
         if (ok == 0) {
             ++*(int*)((char*)self + 0x1648);
             *(int*)((char*)self + 0x1650) = 1;
@@ -3489,8 +3500,7 @@ void FUN_00ec4f00(Rec_s00ec40b0* first, Rec_s00ec40b0* last)
 // ---------------------------------------------------------------- s00ec40b0 (continued)
 // Sporepedia asset controller: reset / completion helpers. Local stand-ins carry only
 // what these functions read; names ending in _s<address> are file-local.
-struct AchController_s00ec4f70 { bool AwardAchievement(uint32_t); void AutoTest(uint32_t, int); };
-AchController_s00ec4f70* AchievementsController_s00ec4f70();
+
 
 class SporepediaAssetController_s00ec4f70
 {
@@ -3679,8 +3689,8 @@ __declspec(noinline) void SporepediaAssetController_s00ec4f70::Finish()
 {
     mState_48 = 5;
     Reset(0, 0);
-    AchievementsController_s00ec4f70()->AwardAchievement(0x1881b6ecu);
-    AchievementsController_s00ec4f70()->AutoTest(0x4a384f78u, 1);
+    SP::Achievements::Controller()->AwardAchievement(0x1881b6ecu);
+    SP::Achievements::Controller()->AutoTest(0x4a384f78u, 1);
 }
 
 // END GROUP s00ec40b0
@@ -3716,13 +3726,6 @@ struct AuthManager_s00ec51a0
     virtual char v22();
 };
 static __forceinline AuthManager_s00ec51a0* SP_AuthManager_s00ec51a0() { return (AuthManager_s00ec51a0*)SP::Pollen::AuthManager(); }
-struct IdDispatcher_s00ec51a0
-{
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(int id);
-};
-IdDispatcher_s00ec51a0* GetIdDispatcher_s00ec51a0();
 struct Pollinator_s00ec51a0 { char _pad[0x58]; };
 __forceinline Pollinator_s00ec51a0* FUN_0067cb30_s00ec51a0();
 struct AssetDirectory_s00ec51a0 { char GetServerId(const void* key, unsigned long long* out, bool b) const; };
@@ -3865,7 +3868,7 @@ void cTestScript_s00ec51a0::Tick()
     if (mCount > 0 && --mCount == 0)
     {
         mFlag24 = 0;
-        GetIdDispatcher_s00ec51a0()->v10(0x21851ebe);
+        SP::StateManager()->SwitchToState(0x21851ebe);
     }
 
     if (mState != 0)
@@ -5118,7 +5121,7 @@ void FUN_00ec88e0(int cmd, void* v, void* v2)
 // ---------------------------------------------------------------- s00ecfb40 (value/settings helpers)
 // Stand-ins for the economy-value holder and settings block; the slice's COM/vtable
 // scaffolding is not needed by these small helpers.
-extern "C" void* g_vtbl_SmallRef_s00ecfb40;                 // 0x014898b0
+extern "C" void* gSmallRefVtable[];                 // 0x014898b0
 struct cSettingsBlock_s00ecfb40 {
     struct CString_s00ecfb40 {
         unsigned int mBegin, mEnd, mCapacity, mTable, mId;
@@ -5216,7 +5219,7 @@ unsigned int __stdcall FUN_00ecff30_s00ecfb40(int id, cSettingsBlock_s00ecfb40* 
 cSmallRef_s00ecfb40::cSmallRef_s00ecfb40(cSelectionServer_s00ecfb40* server)
 {
     mRefCount = 0;
-    mpVtbl = (void**)&g_vtbl_SmallRef_s00ecfb40;
+    mpVtbl = gSmallRefVtable;
     mpServer = server;
     if (server)
         ((void(__thiscall*)(void*))(*(void***)server)[8 / 4])(server);
@@ -10289,7 +10292,6 @@ struct TripleVector_004e19a0 { void F(); };
 namespace SP {
 struct cSPPaletteItemRollover_s005e_cf80 { cSPPaletteItemRollover_s005e_cf80(bool); bool Shutdown(); void ResetRollover(); };
 struct cPollinator_s0061_08a0 { void PostGetAssetFeedEx(void*, void*); };
-class cAchievementsController { public: char AwardAchievement(unsigned int); void AutoTest(unsigned int, int); };
 struct cPlanetModel_s00b8_15a0__match { cSPVector3* DirectionToSurfacePosition(cSPVector3*, const cSPVector3*) const; };
 struct cGameData_s00b1_81d0 { unsigned int GetDefinition(); };
 class cNearNoun { public: const Vec3* GetPosition(); };
@@ -10314,8 +10316,13 @@ struct UIWindowInterface;
 char SetWindowIconImage(UIWindowInterface*, int, void*);
 int HasActiveModalWindow();
 int ResourceKeyToIcon(int*);
-extern "C" void* GetController_00675250();
-extern "C" void* Pollinator_0067cb30();
+namespace SP { namespace Achievements {
+extern "C" void* GetController_00675250() throw(...);
+static inline cAchievementsController* Controller()
+{
+    return static_cast<cAchievementsController*>(GetController_00675250());
+}
+}}
 extern "C" unsigned char GetPropertyAsVector2(void*, unsigned, void*);
 extern "C" unsigned char GetPropertyAsKey_006a1250(void*, unsigned, void*);
 extern "C" unsigned char GetPropertyAsText(void*, unsigned, void*);

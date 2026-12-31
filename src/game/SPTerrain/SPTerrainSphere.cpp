@@ -2701,6 +2701,8 @@ struct ViewFrame_s00f9_b620 {
 #define g_renderViewer (*(cViewer_s00f9_b620*)gRenderViewerStorage)
 struct Empty_00f9b8c0 {};   // argument without data
 static __forceinline int NoData_00f9b8c0() { Empty_00f9b8c0 none; return (int)&none; }
+struct Sub20c;
+struct PixelRamp;
 struct cTS142 {
     uint8_t  pad0[0x28];
     cDirectPropertyList_s00f9_b620* mpProps;   // +0x28
@@ -2725,7 +2727,7 @@ struct cTS142 {
     int      mDecalIdMode;          // +0x1d0
     uint8_t  pad1d4[0x1ec - 0x1d4];
     float    mF1EC[8];              // +0x1ec .. +0x208
-    uint8_t* mp20c;                 // +0x20c
+    Sub20c* mp20c;                 // +0x20c
     uint8_t  pad210[0x30c - 0x210];
     float    mMat30c[11];           // +0x30c .. +0x338
     uint8_t  pad338[0x434 - 0x338];
@@ -2772,11 +2774,11 @@ struct Sub20c {
     uint8_t pad2c[0x30 - 0x2c];
     float   mScale;     // +0x30
     uint8_t pad34[0x1f4 - 0x34];
-    void*   mp1f4;      // +0x1f4
+    PixelRamp* mp1f4;      // +0x1f4
     uint8_t pad1f8[0x20c - 0x1f8];
-    void*   mp20c;      // +0x20c
+    PixelRamp* mp20c;      // +0x20c
     uint8_t pad210[0x334 - 0x210];
-    void*   mp334;      // +0x334
+    PixelRamp* mp334;      // +0x334
     uint8_t pad338[0x46c - 0x338];
     float   mDirection[3];   // +0x46c
 };
@@ -2786,10 +2788,6 @@ struct PixelRamp {              // a 1-D color ramp, sampled by the scatter look
     uint32_t  mPlaneSel;    // +0x20
     uint8_t   pad24[4];
     uint32_t* mpPixels;     // +0x28
-};
-struct Sub334 {
-    uint8_t pad[0x28];
-    uint32_t* mp28;     // +0x28
 };
 static inline void EnsureRaster(RasterObj* r)
 {
@@ -8306,14 +8304,14 @@ static inline uint32_t SampleRamp(const PixelRamp* ramp, float x, uint32_t row)
 void cTS142::FUN_00f9b620(uint32_t a, uint32_t b, uint32_t c, float* p5, float* p6, float* p7)
 {
     if (a < 0x40)
-        UnpackPixel(((Sub334*)((Sub20c*)mp20c)->mp334)->mp28[a], p5);
-    const float scale = ((Sub20c*)mp20c)->mScale;
+        UnpackPixel(mp20c->mp334->mpPixels[a], p5);
+    const float scale = mp20c->mScale;
     if (b < 0x10) {
-        const PixelRamp* const ramp = (PixelRamp*)((Sub20c*)mp20c)->mp20c;
+        const PixelRamp* const ramp = mp20c->mp20c;
         UnpackPixel(SampleRamp(ramp, scale, ramp->mPlaneSel >> 1), p6);
     }
     if (c < 0x10)
-        UnpackPixel(SampleRamp((PixelRamp*)((Sub20c*)mp20c)->mp1f4, scale), p7);
+        UnpackPixel(SampleRamp(mp20c->mp1f4, scale), p7);
 }
 
 struct il2c_vc0_s00f9b7f0 {
@@ -11216,7 +11214,8 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
     Vector3 fp = { 10.0f, 0.0f, 0.1f };
     if (!bSpecial && GetPropertyAsVector3(props, 0x3b28c1d, &fp)) {
         const float width = fp.x;
-        const float angle = kPi * (fp.y * 2.0f);
+        const float pi = 3.1415927f;
+        const float angle = 2.0f * (fp.y * pi);
         const float z = fp.z;
         Transform xform(*modelXform);
         bool flag = false;

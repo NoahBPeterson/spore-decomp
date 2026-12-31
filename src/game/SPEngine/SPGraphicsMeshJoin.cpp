@@ -3649,13 +3649,13 @@ void cMeshClusterer::CreateClusterInfo()
     }
 
     mClusterFaces.mNumElts = numFaces;
-    FUN_00720070(&mClusterFaces);
+    ::Obj15_20070(&mClusterFaces);
 
     for (int i = 0; i < numFaces; ++i) {
         SP::cClusterInfo& info = mClusterInfo[mFaceClusters[i].mParentCluster - numFaces];
         const int slot = info.mFacesEnd;
         info.mFacesEnd = slot + 1;
-        *(unsigned int*)(mClusterFaces.mData + mClusterFaces.mEltStride * slot) = i;
+        EltAt<unsigned int>(mClusterFaces, slot) = i;
     }
 }
 
