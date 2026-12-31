@@ -3316,7 +3316,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     int count;
     if ((opt = args->OptionArguments("testTravel", &count, 0, 3)) != 0) {
         float distance;
-        if (count <= 0 || !(0.0f < (distance = mpFormatParser->ParseFloat(opt[0]))))
+        if (count <= 0 || 0.0f >= (distance = mpFormatParser->ParseFloat(opt[0])))
             distance = GetUFOSimulator()->GetMaxTravelDistance();
         if (!(distance > 0.0f))
             return;
