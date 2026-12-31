@@ -3718,24 +3718,35 @@ __declspec(noinline) float cCrossfader_s0114ae60::DotProduct(const float* a, con
 }
 
 // @ 0x0114a970
+extern "C" int __cdecl abs(int);
 __declspec(noinline) void cCrossfader_s0114ae60::UpdateCorrelation(const float* a, const float* b, int ip, MatchResult_s0114ae60* m)
 {
-    int N = mPeriod;
     float r;
     if (!m->valid) {
-        const float* pa=a+ip; const float* pb=b;
-        float x=DotProduct(pa,pa,N-ip); float y=DotProduct(pb,pb,ip);
-        r = y + x;
+        r = DotProduct(a + ip, a + ip, mPeriod - ip);
+        r += DotProduct(b, b, ip);
     } else {
         int off = m->offset;
-        int count = ip - off;
-        const float* pa; const float* pb;
-        if (count < 1) { pa=b+ip; pb=a+ip; count=-count; }
-        else { pa=a+off; pb=b+off; }
-        float x=DotProduct(pa,pa,count); float y=DotProduct(pb,pb,count);
-        r = (float)((double)m->value - (double)x + (double)y);
+        r = m->value;
+        int diff = ip - off;
+        const float* pa;
+        const float* pb;
+        int count;
+        if (diff > 0) {
+            pa = a + off;
+            pb = b + off;
+            count = diff;
+        } else {
+            pa = b + ip;
+            pb = a + ip;
+            count = abs(diff);
+        }
+        float x = DotProduct(pa, pa, count);
+        float y = DotProduct(pb, pb, count);
+        r = (r - x) + y;
     }
-    m->offset = ip; m->value = r;
+    m->offset = ip;
+    m->value = r;
 }
 
 // Correlation of the period with itself moved by offset samples; the samples past its end come from b.
