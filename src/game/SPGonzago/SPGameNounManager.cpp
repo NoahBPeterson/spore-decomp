@@ -2975,7 +2975,9 @@ struct CountMap_s00b211e0 {                  // eastl::map<uint32_t, int> over a
     Node00d0c930 mAnchor;                    // +0x04
     uint32_t mnSize;
 
+    CountNode_s00b211e0* begin() { return (CountNode_s00b211e0*)mAnchor.left; }
     CountNode_s00b211e0* end() { return (CountNode_s00b211e0*)&mAnchor; }
+    static CountNode_s00b211e0* next(CountNode_s00b211e0* p) { return (CountNode_s00b211e0*)RBTreeIncrement_s00b2_1e60(p); }
     CountNode_s00b211e0* lower_bound(const uint32_t& key)
     {
         CountNode_s00b211e0* pCurrent  = (CountNode_s00b211e0*)mAnchor.parent;
@@ -3299,6 +3301,133 @@ char* FUN_00b21490(int clsid)
   FUN_00b21060(reinterpret_cast<cEAString*>(&g_clsidNameSlot), (int)"clsid 0x%08x", clsid);
   return (char*)g_clsidNameSlot;
 }
+
+// eastl::basic_string<char>. assign and append have their bodies here because retail inlines them in one place and
+// calls them in the other.
+struct BasicString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+
+    __forceinline BasicString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
+    __forceinline ~BasicString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+
+    inline BasicString* append(const char* pBegin, const char* pEnd)   // 0x00455d60
+    {
+        if (pBegin != pEnd) {
+            const uint32_t nOldSize = size();
+            const uint32_t n = (uint32_t)(pEnd - pBegin);
+            const uint32_t nCapacity = (uint32_t)(mpCapacity - mpBegin) - 1;
+            const uint32_t nNewSize = nOldSize + n;
+            if (nNewSize > nCapacity) {
+                const uint32_t nDoubled = nCapacity > 8 ? 2 * nCapacity : 8;
+                const uint32_t nLength = (nDoubled > nNewSize ? nDoubled : nNewSize) + 1;
+                char* const pNewBegin = (char*)operator new[](nLength);
+                memmove(pNewBegin, mpBegin, nOldSize);
+                memmove(pNewBegin + nOldSize, pBegin, n);
+                pNewBegin[nNewSize] = 0;
+                if (mpCapacity - mpBegin > 1 && mpBegin)
+                    operator delete[](mpBegin);
+                mpBegin = pNewBegin;
+                mpEnd = pNewBegin + nNewSize;
+                mpCapacity = pNewBegin + nLength;
+            } else {
+                memmove(mpEnd, pBegin, n);
+                mpEnd += n;
+                *mpEnd = 0;
+            }
+        }
+        return this;
+    }
+    inline void erase(char* pBegin, char* pEnd)
+    {
+        if (pBegin != pEnd) {
+            memmove(pBegin, pEnd, (uint32_t)(mpEnd - pEnd) + 1);
+            mpEnd = mpEnd - (pEnd - pBegin);
+        }
+    }
+    inline BasicString* assign(const char* pBegin, const char* pEnd)   // 0x00454cb0
+    {
+        const uint32_t n = (uint32_t)(pEnd - pBegin);
+        if (n <= size()) {
+            memcpy(mpBegin, pBegin, n);
+            erase(mpBegin + n, mpEnd);
+        } else {
+            memcpy(mpBegin, pBegin, size());
+            append(pBegin + size(), pEnd);
+        }
+        return this;
+    }
+    inline BasicString& assign(const char* p) { assign(p, p + strlen(p)); return *this; }
+    inline BasicString& operator=(const char* p) { return assign(p); }
+};
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
+#define STR8(s) reinterpret_cast<BasicString8*>(&(s))
+
+struct ClassNameNode : Node00d0c930 { int mClassID; const char* mpName; };
+
+// The name of a noun class (the inlined body of FUN_00b21490).
+static __forceinline const char* GetClassName(int nClassID)
+{
+    ClassNameNode* pCurrent  = (ClassNameNode*)g_ClassRegistry.parent;
+    ClassNameNode* pRangeEnd = (ClassNameNode*)&g_ClassRegistry;
+    while (pCurrent) {
+        if (!(pCurrent->mClassID < nClassID)) {
+            pRangeEnd = pCurrent;
+            pCurrent  = (ClassNameNode*)pCurrent->left;
+        } else {
+            pCurrent = (ClassNameNode*)pCurrent->right;
+        }
+    }
+    if (pRangeEnd != (ClassNameNode*)&g_ClassRegistry && !(nClassID < pRangeEnd->mClassID))
+        return pRangeEnd->mpName;
+    FUN_00b21060(reinterpret_cast<cEAString*>(&g_clsidNameSlot), (int)"clsid 0x%08x", nClassID);
+    return (const char*)g_clsidNameSlot;
+}
+
+// Compares the class counts of two noun maps (see BuildClassSets). The lines it formats went to a log that the
+// release build does not have.
+// @ 0x00b21a90
+bool ClassCountsMatch(SetMap* pSetA, SetMap* pSetB)
+{
+    CountMap_s00b211e0& map1 = *(CountMap_s00b211e0*)pSetA;
+    CountMap_s00b211e0& map2 = *(CountMap_s00b211e0*)pSetB;
+    Node00d0c930* const& pFirst2 = map2.mAnchor.left;
+    bool bMatch = true;
+    BasicString sLine;
+    BasicString sName;
+    for (CountNode_s00b211e0* it = map1.begin(); it != map1.end(); it = map1.next(it)) {
+        sName = GetClassName(it->mValue.first);
+        StrSprintf(STR8(sLine), " Class: %s Count: %d\n", sName.mpBegin, it->mValue.second);
+        CountNode_s00b211e0* const other = map2.find(it->mValue.first);
+        if (other == map2.end()) {
+            StrSprintf(STR8(sLine), "Map1 class ID not found in Map2: 0x%08x (count: %d)\n", it->mValue.first, it->mValue.second);
+            bMatch = false;
+        } else if (it->mValue.first != other->mValue.first) {
+            StrSprintf(STR8(sLine), "Class count mismatch, classID = 0x%08x, count 1 = %d count2 = %d\n", it->mValue.first,
+                       it->mValue.second, other->mValue.second);
+            bMatch = false;
+        }
+    }
+    for (CountNode_s00b211e0* it = (CountNode_s00b211e0*)pFirst2; it != map2.end(); it = map2.next(it)) {
+        sName = GetClassName(it->mValue.first);
+        StrSprintf(STR8(sLine), " Class: %s Count: %d\n", sName.mpBegin, it->mValue.second);
+        CountNode_s00b211e0* const other = map1.find(it->mValue.first);
+        if (other == map1.end()) {
+            StrSprintf(STR8(sLine), "Map2 class ID not found in Map1: 0x%08x (count: %d)\n", it->mValue.first, it->mValue.second);
+            bMatch = false;
+        }
+    }
+    return bMatch;
+}
+#undef STR8
 
 // The parts of eastl::hash_map, SP::cNounDefinition and EA::Variant that SP::cGameNounManager::LoadNounDefinitions
 // inlines and the generated headers only declare.
