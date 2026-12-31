@@ -1505,7 +1505,8 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         if (hitBlock != mBlock->mpParent) {
           SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
           RepinBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), hitBlock);
-          mMouseOffset = mMouseOffset + (mBlock->mPosition - blockPos);
+          EditorVec3 movedOffset = mMouseOffset + (mBlock->mPosition - blockPos);
+          mMouseOffset = movedOffset;
           MessageServer()->MessageSend(0x52f180, (void*)0x12, 0);
         }
       } else {
@@ -1566,8 +1567,9 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       bool clamped = false;
       if (mBlock->mpParent)
         clamped = mLimbStructure->ClampJoints(&mManipulatingJoints);
+      EditorVec3 newTarget = mManipulatingJoints[0]->mTargetPosition;
       if (clamped) {
-        EditorVec3 delta = mManipulatingJoints[0]->mTargetPosition - oldTarget;
+        EditorVec3 delta = newTarget - oldTarget;
         int count = mManipulatingJoints.size();
         for (int i = 0; i < count; i++) {
           EditorLimbJoint*& joint = mManipulatingJoints[i];
