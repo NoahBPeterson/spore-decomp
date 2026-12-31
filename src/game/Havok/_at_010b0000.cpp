@@ -1247,121 +1247,265 @@ void hkSolvePoweredChain(const hkSolverInfo_s010b8b30& info, hkVelocityAccumulat
 // Inline solver helpers
 // =====================================================================================
 
+// hkVector4 operations on 16-byte aligned locals: retail keeps each intermediate vector in its own stack
+// temporary and lets the compiler drop the components nothing reads.
+#define HK_ALIGNED_VECTOR4 __declspec(align(16)) hkVector4
+
+static HK_FORCE_INLINE void vCopy4(hkVector4& r, const hkVector4& a)
+{
+	r.x = a.x; r.y = a.y; r.z = a.z; r.w = a.w;
+}
+
+static HK_FORCE_INLINE void vSub3(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+	r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z;
+}
+
+static HK_FORCE_INLINE void vMul3(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+	r.x = a.x * b.x; r.y = a.y * b.y; r.z = a.z * b.z;
+}
+
+static HK_FORCE_INLINE void vMulBy3(hkVector4& r, const hkVector4& a)
+{
+	r.x = r.x * a.x; r.y = r.y * a.y; r.z = r.z * a.z;
+}
+
+static HK_FORCE_INLINE void vScaled3(hkVector4& r, const hkVector4& a, float s)
+{
+	r.x = s * a.x; r.y = s * a.y; r.z = s * a.z;
+}
+
+static HK_FORCE_INLINE void vScaled4(hkVector4& r, const hkVector4& a, float s)
+{
+	r.x = s * a.x; r.y = s * a.y; r.z = s * a.z; r.w = s * a.w;
+}
+
+static HK_FORCE_INLINE void vAddTo3(hkVector4& r, const hkVector4& a)
+{
+	r.x = a.x + r.x; r.y = a.y + r.y; r.z = a.z + r.z;
+}
+
+static HK_FORCE_INLINE void vSubFrom3(hkVector4& r, const hkVector4& a)
+{
+	r.x = r.x - a.x; r.y = r.y - a.y; r.z = r.z - a.z;
+}
+
+static HK_FORCE_INLINE float vSum3(const hkVector4& a)
+{
+	return a.x + a.y + a.z;
+}
+
 // Relative velocity along a 1Lin2Ang Jacobian.
 static HK_FORCE_INLINE float getRelVel(const hk1Lin2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
                               const hkVelocityAccumulator_s010b8b30& b)
 {
-	const hkVector4& l = j.m_linear0;
-	const hkVector4& p = j.m_angular[0];
-	const hkVector4& q = j.m_angular[1];
-	float tx = (b.m_angularVel.x * q.x + a.m_angularVel.x * p.x) + (a.m_linearVel.x - b.m_linearVel.x) * l.x;
-	float ty = (b.m_angularVel.y * q.y + a.m_angularVel.y * p.y) + (a.m_linearVel.y - b.m_linearVel.y) * l.y;
-	float tz = (b.m_angularVel.z * q.z + a.m_angularVel.z * p.z) + (a.m_linearVel.z - b.m_linearVel.z) * l.z;
-	return (tx + ty) + tz;
+	HK_ALIGNED_VECTOR4 rel;
+	HK_ALIGNED_VECTOR4 angA;
+	HK_ALIGNED_VECTOR4 angB;
+	vSub3(rel, a.m_linearVel, b.m_linearVel);
+	vMul3(angA, a.m_angularVel, j.m_angular[0]);
+	vMul3(angB, b.m_angularVel, j.m_angular[1]);
+	vMulBy3(rel, j.m_linear0);
+	vAddTo3(angA, angB);
+	vAddTo3(angA, rel);
+	return vSum3(angA);
 }
 
 // Relative velocity along a 2Lin2Ang Jacobian (separate linear parts for A and B).
 static HK_FORCE_INLINE float getRelVel(const hk2Lin2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
                               const hkVelocityAccumulator_s010b8b30& b)
 {
-	float tx = (a.m_linearVel.x * j.m_linear[0].x - b.m_linearVel.x * j.m_linear[1].x)
-	         + (b.m_angularVel.x * j.m_angular[1].x + a.m_angularVel.x * j.m_angular[0].x);
-	float ty = (a.m_linearVel.y * j.m_linear[0].y - b.m_linearVel.y * j.m_linear[1].y)
-	         + (b.m_angularVel.y * j.m_angular[1].y + a.m_angularVel.y * j.m_angular[0].y);
-	float tz = (a.m_linearVel.z * j.m_linear[0].z - b.m_linearVel.z * j.m_linear[1].z)
-	         + (b.m_angularVel.z * j.m_angular[1].z + a.m_angularVel.z * j.m_angular[0].z);
-	return (tx + ty) + tz;
+	HK_ALIGNED_VECTOR4 rel;
+	HK_ALIGNED_VECTOR4 linB;
+	HK_ALIGNED_VECTOR4 angA;
+	HK_ALIGNED_VECTOR4 angB;
+	vMul3(rel, a.m_linearVel, j.m_linear[0]);
+	vMul3(linB, b.m_linearVel, j.m_linear[1]);
+	vMul3(angA, a.m_angularVel, j.m_angular[0]);
+	vMul3(angB, b.m_angularVel, j.m_angular[1]);
+	vSubFrom3(rel, linB);
+	vAddTo3(angA, angB);
+	vAddTo3(angA, rel);
+	return vSum3(angA);
 }
 
 // Relative angular velocity along a 2Ang Jacobian.
 static HK_FORCE_INLINE float getRelVel(const hk2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
                               const hkVelocityAccumulator_s010b8b30& b)
 {
-	float tx = b.m_angularVel.x * j.m_angular[1].x + a.m_angularVel.x * j.m_angular[0].x;
-	float ty = b.m_angularVel.y * j.m_angular[1].y + a.m_angularVel.y * j.m_angular[0].y;
-	float tz = b.m_angularVel.z * j.m_angular[1].z + a.m_angularVel.z * j.m_angular[0].z;
-	return (tx + ty) + tz;
+	HK_ALIGNED_VECTOR4 angA;
+	HK_ALIGNED_VECTOR4 angB;
+	vMul3(angA, a.m_angularVel, j.m_angular[0]);
+	vMul3(angB, b.m_angularVel, j.m_angular[1]);
+	vAddTo3(angA, angB);
+	return vSum3(angA);
+}
+
+static HK_FORCE_INLINE void vScaleBy3(hkVector4& r, float s)
+{
+	r.x = s * r.x; r.y = s * r.y; r.z = s * r.z;
+}
+
+static HK_FORCE_INLINE void vAdd3(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+	r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z;
 }
 
 // Velocity seen by a stabilised (user-tau) 1Lin2Ang Jacobian: the summed velocities weighted by
 // kSum plus the current-substep velocities (vel - sumVel) weighted by kVel.
 static HK_FORCE_INLINE float getStabilizedRelVel(const hk1Lin2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
-                                        const hkVelocityAccumulator_s010b8b30& b, float kSum, float kVel)
+                                        const hkVelocityAccumulator_s010b8b30& b, float tau, float invIntegrate, float kVel)
 {
-	const hkVector4& l = j.m_linear0;
-	const hkVector4& p = j.m_angular[0];
-	const hkVector4& q = j.m_angular[1];
-	float sx = (b.m_sumAngularVel.x * q.x + a.m_sumAngularVel.x * p.x) + (a.m_sumLinearVel.x - b.m_sumLinearVel.x) * l.x;
-	float sy = (b.m_sumAngularVel.y * q.y + a.m_sumAngularVel.y * p.y) + (a.m_sumLinearVel.y - b.m_sumLinearVel.y) * l.y;
-	float sz = (b.m_sumAngularVel.z * q.z + a.m_sumAngularVel.z * p.z) + (a.m_sumLinearVel.z - b.m_sumLinearVel.z) * l.z;
-	float vx = ((b.m_angularVel.x - b.m_sumAngularVel.x) * q.x + (a.m_angularVel.x - a.m_sumAngularVel.x) * p.x)
-	         + ((a.m_linearVel.x - a.m_sumLinearVel.x) - (b.m_linearVel.x - b.m_sumLinearVel.x)) * l.x;
-	float vy = ((b.m_angularVel.y - b.m_sumAngularVel.y) * q.y + (a.m_angularVel.y - a.m_sumAngularVel.y) * p.y)
-	         + ((a.m_linearVel.y - a.m_sumLinearVel.y) - (b.m_linearVel.y - b.m_sumLinearVel.y)) * l.y;
-	float vz = ((b.m_angularVel.z - b.m_sumAngularVel.z) * q.z + (a.m_angularVel.z - a.m_sumAngularVel.z) * p.z)
-	         + ((a.m_linearVel.z - a.m_sumLinearVel.z) - (b.m_linearVel.z - b.m_sumLinearVel.z)) * l.z;
-	return ((sx * kSum + vx * kVel) + (sy * kSum + vy * kVel)) + (sz * kSum + vz * kVel);
+	HK_ALIGNED_VECTOR4 curLinA;
+	HK_ALIGNED_VECTOR4 curAngA;
+	HK_ALIGNED_VECTOR4 curLinB;
+	HK_ALIGNED_VECTOR4 curAngB;
+	vSub3(curLinA, a.m_linearVel, a.m_sumLinearVel);
+	vSub3(curAngA, a.m_angularVel, a.m_sumAngularVel);
+	vSub3(curLinB, b.m_linearVel, b.m_sumLinearVel);
+	vSub3(curAngB, b.m_angularVel, b.m_sumAngularVel);
+	vSubFrom3(curLinA, curLinB);
+	vMulBy3(curAngA, j.m_angular[0]);
+	vMulBy3(curAngB, j.m_angular[1]);
+	vMulBy3(curLinA, j.m_linear0);
+	vAddTo3(curAngA, curAngB);
+	vAddTo3(curAngA, curLinA);
+
+	HK_ALIGNED_VECTOR4 sumLinA = a.m_sumLinearVel;
+	HK_ALIGNED_VECTOR4 sumAngA = a.m_sumAngularVel;
+	HK_ALIGNED_VECTOR4 sumLinB = b.m_sumLinearVel;
+	HK_ALIGNED_VECTOR4 sumAngB = b.m_sumAngularVel;
+	vSubFrom3(sumLinA, sumLinB);
+	vMulBy3(sumAngA, j.m_angular[0]);
+	vMulBy3(sumAngB, j.m_angular[1]);
+	vMulBy3(sumLinA, j.m_linear0);
+	vAddTo3(sumAngA, sumAngB);
+	vAddTo3(sumAngA, sumLinA);
+
+	const float kSum = tau * invIntegrate;
+	vScaleBy3(sumAngA, kSum);
+	vScaleBy3(curAngA, kVel);
+	HK_ALIGNED_VECTOR4 vel;
+	vAdd3(vel, sumAngA, curAngA);
+	return vSum3(vel);
 }
 
 // Same for a 2Ang Jacobian.
 static HK_FORCE_INLINE float getStabilizedRelVel(const hk2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
-                                        const hkVelocityAccumulator_s010b8b30& b, float kSum, float kVel)
+                                        const hkVelocityAccumulator_s010b8b30& b, float tau, float invIntegrate, float kVel)
 {
-	const hkVector4& p = j.m_angular[0];
-	const hkVector4& q = j.m_angular[1];
-	float sx = b.m_sumAngularVel.x * q.x + a.m_sumAngularVel.x * p.x;
-	float sy = b.m_sumAngularVel.y * q.y + a.m_sumAngularVel.y * p.y;
-	float sz = b.m_sumAngularVel.z * q.z + a.m_sumAngularVel.z * p.z;
-	float vx = (b.m_angularVel.x - b.m_sumAngularVel.x) * q.x + (a.m_angularVel.x - a.m_sumAngularVel.x) * p.x;
-	float vy = (b.m_angularVel.y - b.m_sumAngularVel.y) * q.y + (a.m_angularVel.y - a.m_sumAngularVel.y) * p.y;
-	float vz = (b.m_angularVel.z - b.m_sumAngularVel.z) * q.z + (a.m_angularVel.z - a.m_sumAngularVel.z) * p.z;
-	return ((sx * kSum + vx * kVel) + (sy * kSum + vy * kVel)) + (sz * kSum + vz * kVel);
+	HK_ALIGNED_VECTOR4 curA;
+	HK_ALIGNED_VECTOR4 curB;
+	vSub3(curA, a.m_angularVel, a.m_sumAngularVel);
+	vSub3(curB, b.m_angularVel, b.m_sumAngularVel);
+	vMulBy3(curA, j.m_angular[0]);
+	vMulBy3(curB, j.m_angular[1]);
+	HK_ALIGNED_VECTOR4 sumA = a.m_sumAngularVel;
+	HK_ALIGNED_VECTOR4 sumB = b.m_sumAngularVel;
+	vAddTo3(curA, curB);
+	vMulBy3(sumA, j.m_angular[0]);
+	vMulBy3(sumB, j.m_angular[1]);
+	vAddTo3(sumA, sumB);
+
+	const float kSum = tau * invIntegrate;
+	vScaleBy3(sumA, kSum);
+	vScaleBy3(curA, kVel);
+	HK_ALIGNED_VECTOR4 vel;
+	vAdd3(vel, sumA, curA);
+	return vSum3(vel);
 }
 
+// Apply an impulse along the angular parts (the masses are already scaled by the impulse).
 static HK_FORCE_INLINE void applyAngular(hkVelocityAccumulator_s010b8b30& a, hkVelocityAccumulator_s010b8b30& b,
-                                const hkVector4& angA, const hkVector4& angB, float impulse)
+                                hkVector4& massA, hkVector4& massB, const hkVector4& angA, const hkVector4& angB)
 {
-	a.m_angularVel.x = (impulse * a.m_invMasses.x) * angA.x + a.m_angularVel.x;
-	a.m_angularVel.y = (impulse * a.m_invMasses.y) * angA.y + a.m_angularVel.y;
-	a.m_angularVel.z = (impulse * a.m_invMasses.z) * angA.z + a.m_angularVel.z;
-	b.m_angularVel.x = (impulse * b.m_invMasses.x) * angB.x + b.m_angularVel.x;
-	b.m_angularVel.y = (impulse * b.m_invMasses.y) * angB.y + b.m_angularVel.y;
-	b.m_angularVel.z = (impulse * b.m_invMasses.z) * angB.z + b.m_angularVel.z;
+	vMulBy3(massA, angA);
+	vMulBy3(massB, angB);
+	vAddTo3(a.m_angularVel, massA);
+	vAddTo3(b.m_angularVel, massB);
 }
 
 // Apply an impulse along a 1Lin2Ang Jacobian (body B gets the negated linear part).
 static HK_FORCE_INLINE void applyImpulse(const hk1Lin2AngJacobian_s010b8b30& j, hkVelocityAccumulator_s010b8b30& a,
                                 hkVelocityAccumulator_s010b8b30& b, float impulse)
 {
-	float la = impulse * a.m_invMasses.w;
-	float lb = impulse * b.m_invMasses.w;
-	a.m_linearVel.x = la * j.m_linear0.x + a.m_linearVel.x;
-	a.m_linearVel.y = la * j.m_linear0.y + a.m_linearVel.y;
-	a.m_linearVel.z = la * j.m_linear0.z + a.m_linearVel.z;
-	b.m_linearVel.x = b.m_linearVel.x - lb * j.m_linear0.x;
-	b.m_linearVel.y = b.m_linearVel.y - lb * j.m_linear0.y;
-	b.m_linearVel.z = b.m_linearVel.z - lb * j.m_linear0.z;
-	applyAngular(a, b, j.m_angular[0], j.m_angular[1], impulse);
+	HK_ALIGNED_VECTOR4 massA;
+	HK_ALIGNED_VECTOR4 massB;
+	HK_ALIGNED_VECTOR4 linA;
+	HK_ALIGNED_VECTOR4 linB;
+	vScaled4(massA, a.m_invMasses, impulse);
+	vScaled4(massB, b.m_invMasses, impulse);
+	vScaled3(linA, j.m_linear0, massA.w);
+	vScaled3(linB, j.m_linear0, massB.w);
+	vAddTo3(a.m_linearVel, linA);
+	vSubFrom3(b.m_linearVel, linB);
+	applyAngular(a, b, massA, massB, j.m_angular[0], j.m_angular[1]);
 }
 
 static HK_FORCE_INLINE void applyImpulse(const hk2Lin2AngJacobian_s010b8b30& j, hkVelocityAccumulator_s010b8b30& a,
                                 hkVelocityAccumulator_s010b8b30& b, float impulse)
 {
-	float la = impulse * a.m_invMasses.w;
-	float lb = impulse * b.m_invMasses.w;
-	a.m_linearVel.x = la * j.m_linear[0].x + a.m_linearVel.x;
-	a.m_linearVel.y = la * j.m_linear[0].y + a.m_linearVel.y;
-	a.m_linearVel.z = la * j.m_linear[0].z + a.m_linearVel.z;
-	b.m_linearVel.x = b.m_linearVel.x - lb * j.m_linear[1].x;
-	b.m_linearVel.y = b.m_linearVel.y - lb * j.m_linear[1].y;
-	b.m_linearVel.z = b.m_linearVel.z - lb * j.m_linear[1].z;
-	applyAngular(a, b, j.m_angular[0], j.m_angular[1], impulse);
+	HK_ALIGNED_VECTOR4 massA;
+	HK_ALIGNED_VECTOR4 massB;
+	HK_ALIGNED_VECTOR4 linA;
+	HK_ALIGNED_VECTOR4 linB;
+	vScaled4(massA, a.m_invMasses, impulse);
+	vScaled4(massB, b.m_invMasses, impulse);
+	vScaled3(linA, j.m_linear[0], massA.w);
+	vScaled3(linB, j.m_linear[1], massB.w);
+	vAddTo3(a.m_linearVel, linA);
+	vSubFrom3(b.m_linearVel, linB);
+	applyAngular(a, b, massA, massB, j.m_angular[0], j.m_angular[1]);
 }
 
 static HK_FORCE_INLINE void applyImpulse(const hk2AngJacobian_s010b8b30& j, hkVelocityAccumulator_s010b8b30& a,
                                 hkVelocityAccumulator_s010b8b30& b, float impulse)
 {
-	applyAngular(a, b, j.m_angular[0], j.m_angular[1], impulse);
+	HK_ALIGNED_VECTOR4 massA;
+	HK_ALIGNED_VECTOR4 massB;
+	vScaled3(massA, a.m_invMasses, impulse);
+	vScaled3(massB, b.m_invMasses, impulse);
+	applyAngular(a, b, massA, massB, j.m_angular[0], j.m_angular[1]);
+}
+
+// 2x2 LCP for a pair of contacts: apply both impulses if both are positive, else solve one alone.
+static HK_FORCE_INLINE void solvePairContact(const hkJacobianSchema_s010b8b30* schema,
+                                    const hk1Lin2AngJacobian_s010b8b30* j, hkVelocityAccumulator_s010b8b30& a,
+                                    hkVelocityAccumulator_s010b8b30& b, hkSolverElemTemp_s010b8b30* tmp)
+{
+	const hkJacobianPairContactSchema_s010b8b30& s = *static_cast<const hkJacobianPairContactSchema_s010b8b30*>(schema);
+	float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
+	float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
+	float i0 = r0 * j[0].m_angular[1].w + r1 * s.m_coupling;
+	float i1 = r1 * j[1].m_angular[1].w + r0 * s.m_coupling;
+	if (0.0f < i0)
+	{
+		if (0.0f < i1)
+		{
+			applyImpulse(j[0], a, b, i0);
+			tmp[0].m_impulseApplied = i0 + tmp[0].m_impulseApplied;
+			applyImpulse(j[1], a, b, i1);
+			tmp[1].m_impulseApplied = i1 + tmp[1].m_impulseApplied;
+			return;
+		}
+	}
+	else
+	{
+		float x1 = r1 * j[1].getInvJacDiag();
+		if (0.0f < x1)
+		{
+			applyImpulse(j[1], a, b, x1);
+			tmp[1].m_impulseApplied = x1 + tmp[1].m_impulseApplied;
+			return;
+		}
+	}
+	float x0 = r0 * j[0].getInvJacDiag();
+	if (0.0f < x0)
+	{
+		applyImpulse(j[0], a, b, x0);
+		tmp[0].m_impulseApplied = x0 + tmp[0].m_impulseApplied;
+	}
 }
 
 // Motor-style clamp: clips the impulse into [min, max] and records the used fraction.
@@ -1384,63 +1528,34 @@ static HK_FORCE_INLINE float clampMotorImpulse(hkJacobianMotorSchema_s010b8b30& 
 static HK_FORCE_INLINE float clampFrictionImpulse(hkJacobianFrictionSchema_s010b8b30& s, float impulse)
 {
 	float absImpulse = fabsf(impulse);
-	if (s.m_maxFrictionForce < absImpulse)
+	const float maxForce = s.m_maxFrictionForce;
+	if (maxForce < absImpulse)
 	{
-		float f = s.m_maxFrictionForce / absImpulse;
+		float f = maxForce / absImpulse;
 		impulse = impulse * f;
 		s.m_usedImpulseFactor = f;
 	}
 	return impulse;
 }
 
-// Per-substep integration of the accumulated velocities (shared by both accumulator types).
-static HK_FORCE_INLINE void integrateAccumulator(hkVelocityAccumulator_s010b8b30& acc, float integrateFactor,
-                                        const hkVector4& gravity, bool lastStep, float finalScale)
+static HK_FORCE_INLINE void vSub4(hkVector4& r, const hkVector4& a, const hkVector4& b)
 {
-	hkVector4 dLin, dAng;
-	dLin.x = acc.m_linearVel.x - acc.m_sumLinearVel.x;
-	dLin.y = acc.m_linearVel.y - acc.m_sumLinearVel.y;
-	dLin.z = acc.m_linearVel.z - acc.m_sumLinearVel.z;
-	dLin.w = acc.m_linearVel.w - acc.m_sumLinearVel.w;
-	dAng.x = acc.m_angularVel.x - acc.m_sumAngularVel.x;
-	dAng.y = acc.m_angularVel.y - acc.m_sumAngularVel.y;
-	dAng.z = acc.m_angularVel.z - acc.m_sumAngularVel.z;
-	dAng.w = acc.m_angularVel.w - acc.m_sumAngularVel.w;
+	r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w;
+}
 
-	acc.m_sumLinearVel.x = dLin.x * integrateFactor + acc.m_sumLinearVel.x;
-	acc.m_sumLinearVel.y = dLin.y * integrateFactor + acc.m_sumLinearVel.y;
-	acc.m_sumLinearVel.z = dLin.z * integrateFactor + acc.m_sumLinearVel.z;
-	acc.m_sumLinearVel.w = dLin.w * integrateFactor + acc.m_sumLinearVel.w;
-	acc.m_sumAngularVel.x = dAng.x * integrateFactor + acc.m_sumAngularVel.x;
-	acc.m_sumAngularVel.y = dAng.y * integrateFactor + acc.m_sumAngularVel.y;
-	acc.m_sumAngularVel.z = dAng.z * integrateFactor + acc.m_sumAngularVel.z;
-	acc.m_sumAngularVel.w = dAng.w * integrateFactor + acc.m_sumAngularVel.w;
+static HK_FORCE_INLINE void vAddTo4(hkVector4& r, const hkVector4& a)
+{
+	r.x = r.x + a.x; r.y = r.y + a.y; r.z = r.z + a.z; r.w = r.w + a.w;
+}
 
-	if (lastStep)
-	{
-		// Final substep: scale the summed velocities; the velocities keep only the last delta.
-		acc.m_sumLinearVel.x *= finalScale;
-		acc.m_sumLinearVel.y *= finalScale;
-		acc.m_sumLinearVel.z *= finalScale;
-		acc.m_sumLinearVel.w *= finalScale;
-		acc.m_sumAngularVel.x *= finalScale;
-		acc.m_sumAngularVel.y *= finalScale;
-		acc.m_sumAngularVel.z *= finalScale;
-		acc.m_sumAngularVel.w *= finalScale;
-	}
-	else
-	{
-		dAng.x = dAng.x + acc.m_sumAngularVel.x;
-		dAng.y = dAng.y + acc.m_sumAngularVel.y;
-		dAng.z = dAng.z + acc.m_sumAngularVel.z;
-		dAng.w = dAng.w + acc.m_sumAngularVel.w;
-		dLin.x = (dLin.x + acc.m_sumLinearVel.x) + gravity.x;
-		dLin.y = (dLin.y + acc.m_sumLinearVel.y) + gravity.y;
-		dLin.z = (dLin.z + acc.m_sumLinearVel.z) + gravity.z;
-		dLin.w = (dLin.w + acc.m_sumLinearVel.w) + gravity.w;
-	}
-	acc.m_linearVel = dLin;
-	acc.m_angularVel = dAng;
+static HK_FORCE_INLINE void vAddMul4(hkVector4& r, const hkVector4& a, float s)
+{
+	r.x = a.x * s + r.x; r.y = a.y * s + r.y; r.z = a.z * s + r.z; r.w = a.w * s + r.w;
+}
+
+static HK_FORCE_INLINE void vAbs4(hkVector4& r, const hkVector4& a)
+{
+	r.x = fabsf(a.x); r.y = fabsf(a.y); r.z = fabsf(a.z); r.w = fabsf(a.w);
 }
 
 static HK_FORCE_INLINE void scaleVector(hkVector4& v, float s)
@@ -1450,25 +1565,70 @@ static HK_FORCE_INLINE void scaleVector(hkVector4& v, float s)
 
 static HK_FORCE_INLINE void setZero(hkVector4& v)
 {
-	v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; v.w = 0.0f;
+	v.x = v.y = v.z = v.w = 0.0f;
+}
+
+// Bit 3 = x, bit 2 = y, bit 1 = z, bit 0 = w: set where the component is greater than s.
+static HK_FORCE_INLINE int compareGreaterThan4(const hkVector4& v, float s)
+{
+	const bool x = s < v.x;
+	const bool y = s < v.y;
+	const bool z = s < v.z;
+	const bool w = s < v.w;
+	return (x << 3) | (y << 2) | (z << 1) | w;
+}
+
+// Per-substep integration of the accumulated velocities (shared by both accumulator types).
+static HK_FORCE_INLINE void integrateAccumulator(hkVelocityAccumulator_s010b8b30& acc, const float& integrateFactor,
+                                        const hkVector4& gravity, bool lastStep, float finalScale)
+{
+	HK_ALIGNED_VECTOR4 dLin;
+	HK_ALIGNED_VECTOR4 dAng;
+	vSub4(dLin, acc.m_linearVel, acc.m_sumLinearVel);
+	vSub4(dAng, acc.m_angularVel, acc.m_sumAngularVel);
+
+	vAddMul4(acc.m_sumLinearVel, dLin, integrateFactor);
+	vAddMul4(acc.m_sumAngularVel, dAng, integrateFactor);
+
+	if (lastStep)
+	{
+		// Final substep: scale the summed velocities; the velocities keep only the last delta.
+		scaleVector(acc.m_sumLinearVel, finalScale);
+		scaleVector(acc.m_sumAngularVel, finalScale);
+	}
+	else
+	{
+		vAddTo4(dLin, acc.m_sumLinearVel);
+		vAddTo4(dAng, acc.m_sumAngularVel);
+		vAddTo4(dLin, gravity);
+	}
+	acc.m_linearVel = dLin;
+	acc.m_angularVel = dAng;
 }
 
 // Deactivation check of a dynamic body before integration.
 static HK_FORCE_INLINE void checkDeactivation(const hkSolverInfo_s010b8b30& info, hkVelocityAccumulator_s010b8b30& acc)
 {
-	const hkSolverInfo_s010b8b30::DeactivationInfo_s010b8b30& d = info.m_deactivationInfo[acc.m_deactivationClass];
-	float vx = d.m_angularVelocityThresholdInv * fabsf(acc.m_angularVel.x) + d.m_linearVelocityThresholdInv * fabsf(acc.m_linearVel.x);
-	float vy = d.m_angularVelocityThresholdInv * fabsf(acc.m_angularVel.y) + d.m_linearVelocityThresholdInv * fabsf(acc.m_linearVel.y);
-	float vz = d.m_angularVelocityThresholdInv * fabsf(acc.m_angularVel.z) + d.m_linearVelocityThresholdInv * fabsf(acc.m_linearVel.z);
+	HK_ALIGNED_VECTOR4 absLin;
+	HK_ALIGNED_VECTOR4 absAng;
+	vAbs4(absLin, acc.m_linearVel);
+	vAbs4(absAng, acc.m_angularVel);
 
-	float one = info.m_one;
-	if (one < vz || one < vy || one < vx)
+	const hkSolverInfo_s010b8b30::DeactivationInfo_s010b8b30& d = info.m_deactivationInfo[acc.m_deactivationClass];
+	const float linThreshold = d.m_linearVelocityThresholdInv;
+	const float angThreshold = d.m_angularVelocityThresholdInv;
+	HK_ALIGNED_VECTOR4 v;
+	HK_ALIGNED_VECTOR4 vAng;
+	vScaled4(v, absLin, linThreshold);
+	vScaled4(vAng, absAng, angThreshold);
+	vAddTo4(v, vAng);
+
+	if (compareGreaterThan4(v, info.m_one) & 0xe)
 	{
 		acc.m_deactivationCounter = d.m_stepsToDeactivate;     // clearly moving
 		return;
 	}
-	float t = d.m_relativeSleepVelocityThreshold;
-	if (t < vz || t < vy || t < vx)
+	if (compareGreaterThan4(v, d.m_relativeSleepVelocityThreshold) & 0xe)
 	{
 		// slow: damp the velocities
 		scaleVector(acc.m_angularVel, d.m_slowObjectVelocityMultiplier);
@@ -1507,13 +1667,16 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 			switch (acc->m_type)
 			{
 			case hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY:
-				setZero(acc->m_sumLinearVel);
-				setZero(acc->m_sumAngularVel);
-				acc->m_linearVel.x = gravity.x + acc->m_linearVel.x;
-				acc->m_linearVel.y = gravity.y + acc->m_linearVel.y;
-				acc->m_linearVel.z = gravity.z + acc->m_linearVel.z;
-				acc->m_linearVel.w = gravity.w + acc->m_linearVel.w;
-				acc++;
+				do
+				{
+					setZero(acc->m_sumLinearVel);
+					setZero(acc->m_sumAngularVel);
+					acc->m_linearVel.x = gravity.x + acc->m_linearVel.x;
+					acc->m_linearVel.y = gravity.y + acc->m_linearVel.y;
+					acc->m_linearVel.z = gravity.z + acc->m_linearVel.z;
+					acc->m_linearVel.w = gravity.w + acc->m_linearVel.w;
+					acc++;
+				} while (acc->m_type == hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY);
 				continue;
 			case hkVelocityAccumulator_s010b8b30::HK_KEYFRAMED_RIGID_BODY:
 				setZero(acc->m_sumLinearVel);
@@ -1600,54 +1763,6 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				break;
 			}
 
-			case 0x05:          // contact pair: 2x2 LCP
-			{
-				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
-				do
-				{
-					const hkJacobianPairContactSchema_s010b8b30* s = static_cast<const hkJacobianPairContactSchema_s010b8b30*>(schema);
-					float r0 = j[0].getRhs() - getRelVel(j[0], a, b);
-					float r1 = j[1].getRhs() - getRelVel(j[1], a, b);
-					float i0 = r1 * s->m_coupling + r0 * j[0].m_angular[1].w;
-					float i1 = r0 * s->m_coupling + r1 * j[1].m_angular[1].w;
-					bool single0 = false;
-					if (i0 <= 0.0f)
-					{
-						float x1 = r1 * j[1].getInvJacDiag();
-						if (x1 <= 0.0f)
-							single0 = true;
-						else
-						{
-							applyImpulse(j[1], a, b, x1);
-							tmp[1].m_impulseApplied = x1 + tmp[1].m_impulseApplied;
-						}
-					}
-					else if (i1 <= 0.0f)
-						single0 = true;
-					else
-					{
-						applyImpulse(j[0], a, b, i0);
-						tmp[0].m_impulseApplied = i0 + tmp[0].m_impulseApplied;
-						applyImpulse(j[1], a, b, i1);
-						tmp[1].m_impulseApplied = i1 + tmp[1].m_impulseApplied;
-					}
-					if (single0)
-					{
-						float x0 = r0 * j[0].getInvJacDiag();
-						if (0.0f < x0)
-						{
-							applyImpulse(j[0], a, b, x0);
-							tmp[0].m_impulseApplied = x0 + tmp[0].m_impulseApplied;
-						}
-					}
-					schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
-					j += 2;
-					tmp += 2;
-				} while (schema->m_type == 0x05);
-				jac = j;
-				break;
-			}
-
 			case 0x06:          // angular motor
 			{
 				hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
@@ -1656,7 +1771,7 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 					hkJacobianMotorSchema_s010b8b30* s = (hkJacobianMotorSchema_s010b8b30*)schema;
 					float rhs = s->m_velocityDelta + j->getRhs();
 					j->getRhs() = rhs;
-					float vel = getStabilizedRelVel(*j, a, b, s->m_tau * info.m_invIntegrateVelocityFactor.x, s->m_damping);
+					float vel = getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
 					float impulse = clampMotorImpulse(*s, (rhs * s->m_tau - vel) * j->getInvJacDiag());
 					schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianMotorSchema_s010b8b30));
 					applyImpulse(*j, a, b, impulse);
@@ -1676,7 +1791,7 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 					hkJacobianMotorSchema_s010b8b30* s = (hkJacobianMotorSchema_s010b8b30*)schema;
 					float rhs = s->m_velocityDelta + j->m_linear0.w;
 					j->m_linear0.w = rhs;
-					float vel = getStabilizedRelVel(*j, a, b, s->m_tau * info.m_invIntegrateVelocityFactor.x, s->m_damping);
+					float vel = getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
 					float impulse = clampMotorImpulse(*s, (rhs * s->m_tau - vel) * j->getInvJacDiag());
 					applyImpulse(*j, a, b, impulse);
 					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
@@ -1728,8 +1843,30 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobian2dFrictionSchema_s010b8b30));
 				jac = j + 2;
 				tmp += 2;
+				if (schema->m_type == 0x01)
+					state = 1;
 				break;
 			}
+
+			case 0x05:          // contact pair: 2x2 LCP, then usually its 3D friction
+			{
+				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
+				solvePairContact(schema, j, a, b, tmp);
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
+				j += 2;
+				tmp += 2;
+				jac = j;
+				if (schema->m_type != 0x05)
+					break;
+				solvePairContact(schema, j, a, b, tmp);
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
+				j += 2;
+				tmp += 2;
+				jac = j;
+				if (schema->m_type != 0x0a)
+					break;
+			}
+				// fall through
 
 			case 0x0a:          // 3D friction (2 linear + 1 angular)
 			{
@@ -1742,9 +1879,10 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				float i0 = r1 * s->m_coupling + r0 * j[0].m_angular[1].w;
 				float i1 = r0 * s->m_coupling + r1 * j[1].m_angular[1].w;
 				float lenSq = r2 * r2 + (i0 * i0 + i1 * i1);
-				if (s->m_maxFrictionForce * s->m_maxFrictionForce < lenSq)
+				const float maxForce = s->m_maxFrictionForce;
+				if (maxForce * maxForce < lenSq)
 				{
-					float f = s->m_maxFrictionForce / sqrtf(lenSq);
+					float f = maxForce / sqrtf(lenSq);
 					i0 = f * i0;
 					i1 = f * i1;
 					r2 = f * r2;
@@ -1760,6 +1898,8 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobian3dFrictionSchema_s010b8b30));
 				jac = ja + 1;
 				tmp += 3;
+				if (schema->m_type == 0x01)
+					state = 1;
 				break;
 			}
 
@@ -1787,8 +1927,7 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				do
 				{
 					const hkJacobianAngularLimitsSchema_s010b8b30* s = static_cast<const hkJacobianAngularLimitsSchema_s010b8b30*>(schema);
-					float kSum = s->m_tau * info.m_invIntegrateVelocityFactor.x;
-					float rhs = s->m_tau * j->getRhs() - getStabilizedRelVel(*j, a, b, kSum, info.m_damping);
+					float rhs = s->m_tau * j->getRhs() - getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, info.m_damping);
 					float over = rhs - s->m_maxLimit;
 					if (over <= 0.0f)
 					{
@@ -1879,7 +2018,7 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				{
 					hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 					const hkJacobianUserTauSchema_s010b8b30* s = static_cast<const hkJacobianUserTauSchema_s010b8b30*>(schema);
-					float vel = getStabilizedRelVel(*j, a, b, s->m_tau * info.m_invIntegrateVelocityFactor.x, s->m_damping);
+					float vel = getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
 					float impulse = (s->m_tau * j->getRhs() - vel) * j->getInvJacDiag();
 					applyImpulse(*j, a, b, impulse);
 					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
@@ -1893,8 +2032,8 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 			case 0x11:          // set the masses of the body pair
 			{
 				const hkVector4* m = (const hkVector4*)jac;
-				a.m_invMasses = m[0];
-				b.m_invMasses = m[1];
+				vCopy4(a.m_invMasses, m[0]);
+				vCopy4(b.m_invMasses, m[1]);
 				jac = (hkJacobianElement_s010b8b30*)(m + 2);
 				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + schema->m_sizeOfSchema);
 				break;
@@ -1984,27 +2123,33 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 		}
 
 		{
-			const bool lastStep = (step == info.m_numSteps - 1);
+			bool lastStep = false;
+			if (step == info.m_numSteps - 1)
+				lastStep = true;
 			hkVelocityAccumulator_s010b8b30* acc = accumulators;
 			for (;;)
 			{
-				hkUint8 type = acc->m_type;
-				if (type == hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY)
+				switch (acc->m_type)
 				{
-					checkDeactivation(info, *acc);
-					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, gravity, lastStep, finalScale);
-					acc++;
-				}
-				else if (type == hkVelocityAccumulator_s010b8b30::HK_KEYFRAMED_RIGID_BODY)
-				{
+				case hkVelocityAccumulator_s010b8b30::HK_KEYFRAMED_RIGID_BODY:
 					integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, hkVector4_zero, lastStep, finalScale);
 					acc++;
-				}
-				else if (type == hkVelocityAccumulator_s010b8b30::HK_END)
-				{
+					continue;
+				case hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY:
+					do
+					{
+						checkDeactivation(info, *acc);
+						integrateAccumulator(*acc, info.m_integrateVelocityFactor.x, gravity, lastStep, finalScale);
+						acc++;
+					} while (acc->m_type == hkVelocityAccumulator_s010b8b30::HK_RIGID_BODY);
+					continue;
+				case hkVelocityAccumulator_s010b8b30::HK_END:
 					break;
+				default:
+					// any other type: the original spins re-reading the same entry
+					continue;
 				}
-				// any other type: the original spins re-reading the same entry
+				break;
 			}
 		}
 		step++;
