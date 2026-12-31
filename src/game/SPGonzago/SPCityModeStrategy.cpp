@@ -5000,9 +5000,8 @@ void cEditorAvatarColors_s00cf_b890::BuildPalettes()
 }
 }
 
-// @ 0x00cfbc10  -- SP::cCivModeStrategy::ContinueLoading stays nonmatching; the
-// complete /O2 source lives in match/slices/s00cfbc10/s00cfbc10.cpp (326/326 calls).
-// Its register allocation, frame size (0x1dc vs 0x164) and block order differ.
+// @ 0x00cfbc10  -- SP::cCivModeStrategy::ContinueLoading: the complete /O2 source lives in
+// match/slices/s00cfbc10/s00cfbc10.cpp and is recorded there as a c2force-equivalent row.
 
 namespace mig_cf_d220 {
 extern "C" void __cdecl FUN_0137e8e0_s00cf_d220(...);

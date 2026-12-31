@@ -207,3 +207,6 @@
 ../src/game/Havok/_at_010c0000.cpp  ?hkFpuRoundingProbe@@YAMXZ  010c9050  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?addSubpart@hkStorageMeshShape_s010c54b0@@QAEXABUhkMeshShapeSubpart_s010c54b0@@@Z  010c5f50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?processCollision@hkBvTreeStreamAgent_s010cdd30@@UAEXABVhkCdBody_s010cbaa0@@0ABUhkProcessCollisionInput_s010cdd30@@AAUhkProcessCollisionOutput_s010cdd30@@@Z  010cdd30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?convertVertexIdsToVertices@hkConvexTransformShape@@QAEXPBXHPAVhkVector4_s010c_aa30@@@Z  010caa30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getChildShape@hkConvexPieceMeshShape@@QAEPAXIAAY0MA@D@Z  010cb250  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getCollisionSpheres@hkCylinderShape_s010c90a0@@UBEPBUhkSphere_s010c90a0@@PAU2@@Z  010c9520  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -1060,20 +1060,32 @@ struct hkProcessCollisionOutput_s010d_cd40 {
 };
 struct hkMonitorCommand_s010d_cd40 { const char* m_commandAndMonitor; uint32_t m_time0; uint32_t m_pad; };   // 12 bytes (32-bit)
 struct hkMonitorCommand2 { hkMonitorCommand_s010d_cd40 m_first; const char* m_secondCommand; };               // 16 bytes (32-bit)
+// The calling thread's timer stream. The capacity is read before the current end.
+static __forceinline char* hkMonitorStreamGetEnd() { return (char*)TlsGetValue(g_hkMonitorStreamCurrentTls); }
+static __forceinline char* hkMonitorStreamGetCapacity() { return (char*)TlsGetValue(g_hkMonitorStreamEndTls); }
+static __forceinline void hkMonitorStreamSetEnd(void* p) { TlsSetValue(g_hkMonitorStreamCurrentTls, p); }
+static __forceinline bool hkMonitorStreamMemoryAvailable()
+{
+    char* capacity = hkMonitorStreamGetCapacity();
+    return hkMonitorStreamGetEnd() < capacity;
+}
+static __forceinline void hkMonitorCommandSetTime(hkMonitorCommand_s010d_cd40& command)
+{
+    volatile uint32_t ticks = HK_READ_TICKS();
+    command.m_time0 = ticks;
+}
 #define HK_TIMER_BEGIN_LIST(a, b) do { \
-    void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
-        hkMonitorCommand2* c_ = (hkMonitorCommand2*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
+    if (hkMonitorStreamMemoryAvailable()) { \
+        hkMonitorCommand2* c_ = (hkMonitorCommand2*)hkMonitorStreamGetEnd(); \
         c_->m_first.m_commandAndMonitor = a; c_->m_secondCommand = b; \
-        { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_first.m_time0 = ticks; } \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
+        hkMonitorCommandSetTime(c_->m_first); \
+        hkMonitorStreamSetEnd(c_ + 1); } } while (0)
 #define HK_TIMER_SPLIT_LIST(name) do { \
-    void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
-        hkMonitorCommand_s010d_cd40* c_ = (hkMonitorCommand_s010d_cd40*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
+    if (hkMonitorStreamMemoryAvailable()) { \
+        hkMonitorCommand_s010d_cd40* c_ = (hkMonitorCommand_s010d_cd40*)hkMonitorStreamGetEnd(); \
         c_->m_commandAndMonitor = name; \
-        { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time0 = ticks; } \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
+        hkMonitorCommandSetTime(*c_); \
+        hkMonitorStreamSetEnd(c_ + 1); } } while (0)
 #define HK_TIMER_END_LIST() HK_TIMER_SPLIT_LIST(hkMonitorEndTag)
 struct hkGskCache {
     uint32_t m_pad[3];                         // 12 bytes
@@ -3011,14 +3023,19 @@ static __forceinline hkVector4_s00b6_5b10* hkHeightFieldAgentAllocateSpheres(int
 {
     hkHeightFieldAgentThreadMemory* tm = hkHeightFieldAgentThreadMemoryGet();
     const int size = (n << 4) & ~0xf;
+    void* result;
     char* next = tm->m_stackCurrent + size;
     char* cur = tm->m_stackCurrent;
     if (cur + size <= tm->m_stackEnd)
     {
         tm->m_stackCurrent = cur + size;
-        return (hkVector4_s00b6_5b10*)cur;
+        result = cur;
     }
-    return (hkVector4_s00b6_5b10*)tm->allocateStackSlow(size);
+    else
+    {
+        result = tm->allocateStackSlow(size);
+    }
+    return (hkVector4_s00b6_5b10*)result;
 }
 static __forceinline void hkHeightFieldAgentDeallocateSpheres(void* p)
 {
@@ -3028,14 +3045,25 @@ static __forceinline void hkHeightFieldAgentDeallocateSpheres(void* p)
         tm->deallocateStackSlow(p);
 }
 
+// The four columns of a transform, copied one by one.
+static __forceinline void hkHeightFieldAgentCopyTransform(hkTransform_s00b6_5b10& self, const hkTransform_s00b6_5b10& a)
+{
+    hkFpu::copy4(self.m_basis[0], a.m_basis[0]);
+    hkFpu::copy4(self.m_basis[1], a.m_basis[1]);
+    hkFpu::copy4(self.m_basis[2], a.m_basis[2]);
+    hkFpu::copy4(self.m_translation, a.m_translation);
+}
 // Transforms the collision spheres (w is the radius).
 static __forceinline void hkHeightFieldAgentTransformSpheres(const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10* in, int n, hkVector4_s00b6_5b10* out)
 {
+    hkTransform_s00b6_5b10 a, b;
+    hkHeightFieldAgentCopyTransform(a, t);
+    hkHeightFieldAgentCopyTransform(b, a);
     hkVector4_s00b6_5b10 m[4];
-    hkFpu::copy4(m[0], t.m_basis[0]);
-    hkFpu::copy4(m[1], t.m_basis[1]);
-    hkFpu::copy4(m[2], t.m_basis[2]);
-    hkFpu::copy4(m[3], t.m_translation);
+    hkFpu::copy4(m[0], b.m_basis[0]);
+    hkFpu::copy4(m[1], b.m_basis[1]);
+    hkFpu::copy4(m[2], b.m_basis[2]);
+    hkFpu::copy4(m[3], b.m_translation);
     for (int i = 0; i < n; i++)
     {
         const hkVector4_s00b6_5b10& v = in[i];
@@ -3051,15 +3079,14 @@ static __forceinline void hkHeightFieldAgentTransformSpheres(const hkTransform_s
 // The same transform with the y row's terms added in the order retail's processCollision has.
 static __forceinline void hkHeightFieldAgentTransformSpheresZFirst(const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10* in, int n, hkVector4_s00b6_5b10* out)
 {
+    hkTransform_s00b6_5b10 a, b;
+    hkHeightFieldAgentCopyTransform(a, t);
+    hkHeightFieldAgentCopyTransform(b, a);
     hkVector4_s00b6_5b10 m[4];
-    const hkVector4_s00b6_5b10& c0 = t.m_basis[0];
-    const hkVector4_s00b6_5b10& c1 = t.m_basis[1];
-    const hkVector4_s00b6_5b10& c2 = t.m_basis[2];
-    const hkVector4_s00b6_5b10& c3 = t.m_translation;
-    hkFpu::copy4(m[0], c0);
-    hkFpu::copy4(m[1], c1);
-    hkFpu::copy4(m[2], c2);
-    hkFpu::copy4(m[3], c3);
+    hkFpu::copy4(m[0], b.m_basis[0]);
+    hkFpu::copy4(m[1], b.m_basis[1]);
+    hkFpu::copy4(m[2], b.m_basis[2]);
+    hkFpu::copy4(m[3], b.m_translation);
     for (int i = 0; i < n; i++)
     {
         const hkVector4_s00b6_5b10& v = in[i];
@@ -4919,17 +4946,11 @@ void __cdecl hkHeightFieldAgentFns::staticGetPenetrations(const hkCdBody_s010e00
                                                           const hkCollisionInput_s010d_cd40& input,
                                                           hkCdBodyPairCollector_s010d_cd40& collector)
 {
-    const hkVector4_s00b6_5b10* spheres = 0;
     HK_TIMER_BEGIN_LIST("LtHeightField", "GetSpheres");
     const hkConvexShape_s010d_cd40* shapeA = (const hkConvexShape_s010d_cd40*)bodyA.m_shape;
     const hkHeightFieldShape* shapeB = (const hkHeightFieldShape*)bodyB.m_shape;
-    hkVector4_s00b6_5b10* results = 0;
-    const hkVector4_s00b6_5b10* res = 0;
-    int i = 0;
     hkTransform_s00b6_5b10 bTa;
-    const hkTransform_s00b6_5b10& worldA = (const hkTransform_s00b6_5b10&)*bodyA.m_motion;
-    const hkTransform_s00b6_5b10& worldB = (const hkTransform_s00b6_5b10&)*bodyB.m_motion;
-    bTa.setMulInverseMul(worldB, worldA);
+    bTa.setMulInverseMul((const hkTransform_s00b6_5b10&)*bodyB.m_motion, (const hkTransform_s00b6_5b10&)*bodyA.m_motion);
 
     hkCollisionSpheresInfo info;
     shapeA->getCollisionSpheresInfo(info);
@@ -4937,13 +4958,13 @@ void __cdecl hkHeightFieldAgentFns::staticGetPenetrations(const hkCdBody_s010e00
     hkVector4_s00b6_5b10* sphereBuffer = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
 
     HK_TIMER_SPLIT_LIST("StgetSpheres");
-    spheres = (const hkVector4_s00b6_5b10*)shapeA->getCollisionSpheres((hkSphere*)sphereBuffer);
+    const hkVector4_s00b6_5b10* spheres = (const hkVector4_s00b6_5b10*)shapeA->getCollisionSpheres((hkSphere*)sphereBuffer);
 
     HK_TIMER_SPLIT_LIST("Sttransform");
     hkHeightFieldAgentTransformSpheres(bTa, spheres, numSpheres, sphereBuffer);
 
     HK_TIMER_SPLIT_LIST("StCollide");
-    results = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+    hkVector4_s00b6_5b10* results = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
     {
         hkHeightFieldShape::CollideSpheresInput csi;
         csi.m_spheres = (const hkSphere*)sphereBuffer;
@@ -4953,24 +4974,11 @@ void __cdecl hkHeightFieldAgentFns::staticGetPenetrations(const hkCdBody_s010e00
     }
 
     HK_TIMER_SPLIT_LIST("StExamine");
-    const hkVector4_s00b6_5b10* sphere = sphereBuffer;
-    res = results;
-    for (i = numSpheres - 1; i >= 0; res++, sphere++, i--)
+    const hkVector4_s00b6_5b10* res = results;
+    for (int i = numSpheres - 1; i >= 0; res++, i--)
     {
         if (res->w < hkRealZero)
         {
-            // The contact point in world space, as staticGetClosestPoints reports it. A penetration query has no use for it.
-            hkVector4_s00b6_5b10 pos;
-            const float radius = sphere->w;
-            hkFpu::copy4(pos, *sphere);
-            hkFpu::addMul4(pos, -radius - res->w, *res);
-            hkVector4_s00b6_5b10 position;
-            setTransformedPos(position, worldB, pos);
-            hkVector4_s00b6_5b10 normal;
-            setRotatedDir3(normal, worldB, *res);
-            hkVector4_s00b6_5b10 center;
-            setTransformedPos(center, worldB, *sphere);
-
             collector.addCdBodyPair(bodyA, bodyB);
             break;
         }

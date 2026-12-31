@@ -4219,15 +4219,15 @@ __forceinline void interpolateRotation(const hkVector4& r0, const hkVector4& r1,
         setInterpolate4(out, q0, out, t + t);
     else
         setInterpolate4(out, out, q1, t + t - 1.0f);
-    mul4(out, lengthInverse4(out));
+    const float inverse = lengthInverse4(out);
+    mul4(out, inverse);
 }
-__forceinline void updateTransform(hkMotionState& ms, const hkQuaternionOps& rotation)
+__forceinline void calcTransform(const hkSweptTransform& s, const hkQuaternionOps& rotation, hkTransform_s01209f50& transform)
 {
-    hkSweptTransform& s = ms.m_swept;
-    ms.m_transform.m_rotation.set(rotation);
+    transform.m_rotation.set(rotation);
     AlignedVector4 shift;
-    setRotatedDir(shift, ms.m_transform.m_rotation, (const hkVector4&)s.m_translation);
-    setSub4((hkVector4&)ms.m_transform.m_translation, (const hkVector4&)s.m_centerOfMass1, shift);
+    setRotatedDir(shift, transform.m_rotation, (const hkVector4&)s.m_translation);
+    setSub4((hkVector4&)transform.m_translation, (const hkVector4&)s.m_centerOfMass1, shift);
 }
 }
 
@@ -4242,7 +4242,7 @@ void hkSweptTransformUtil::backStepMotionState(float time, hkMotionState& ms)
     hkSweptMotionState::setInterpolate4((hkVector4&)s.m_centerOfMass1, (const hkVector4&)s.m_centerOfMass0, (const hkVector4&)s.m_centerOfMass1, t);
     s.m_centerOfMass1.f[3] = invDeltaTime / t;
     hkSweptMotionState::mul4((hkVector4&)ms.m_linearVelocity, t);
-    hkSweptMotionState::updateTransform(ms, rotation);
+    hkSweptMotionState::calcTransform(ms.m_swept, rotation, ms.m_transform);
 }
 
 // @ 0x0120a570
@@ -4253,12 +4253,14 @@ void hkSweptTransformUtil::freezeMotionState(float time, hkMotionState& ms)
     const float t = (time - s.m_centerOfMass0.f[3]) * s.m_centerOfMass1.f[3];
     hkQuaternionOps& rotation = s.m_rotation1;
     hkSweptMotionState::interpolateRotation((const hkVector4&)s.m_rotation0, (const hkVector4&)rotation, t, (hkVector4&)rotation);
-    s.m_rotation0 = s.m_rotation1;
-    hkSweptMotionState::setInterpolate4((hkVector4&)s.m_centerOfMass1, (const hkVector4&)s.m_centerOfMass0, (const hkVector4&)s.m_centerOfMass1, t);
+    hkSweptMotionState::copy4((hkVector4&)s.m_rotation0, (const hkVector4&)s.m_rotation1);
+    hkVector4& com0 = (hkVector4&)s.m_centerOfMass0;
+    hkVector4& com1 = (hkVector4&)s.m_centerOfMass1;
+    hkSweptMotionState::setInterpolate4(com1, com0, com1, t);
     hkSweptMotionState::copy4((hkVector4&)s.m_centerOfMass0, (const hkVector4&)s.m_centerOfMass1);
-    s.m_centerOfMass0.f[3] = time;
+    ((hkVector4&)s.m_centerOfMass0)(3) = time;
     s.m_centerOfMass1.f[3] = 0.0f;
-    hkSweptMotionState::updateTransform(ms, rotation);
+    hkSweptMotionState::calcTransform(s, rotation, ms.m_transform);
 }
 
 

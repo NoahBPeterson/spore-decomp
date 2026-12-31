@@ -42,16 +42,28 @@ enum {
 struct Vector3 {
     float x, y, z;
 };
+struct cSPVector3 : Vector3 {
+    cSPVector3(float fx, float fy, float fz) { x = fx; y = fy; z = fz; }
+};
+static __forceinline cSPVector3 operator-(const Vector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
 struct Quaternion {
     float x, y, z, w;
+    Quaternion() {}
+    Quaternion(float fx, float fy, float fz, float fw) : x(fx), y(fy), z(fz), w(fw) {}
+};
+struct cSPQuaternion : Quaternion {
+    cSPQuaternion(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
 };
 struct Matrix3 {
-    float m[9];
+    Vector3 rows[3];
 };
 struct ResourceKey {
     uint32_t instanceID;
     uint32_t typeID;
     uint32_t groupID;
+    ResourceKey() {}
+    ResourceKey(uint32_t instance, uint32_t type, uint32_t group) : instanceID(instance), typeID(type), groupID(group) {}
+    ResourceKey(const ResourceKey& k) : instanceID(k.instanceID), typeID(k.typeID), groupID(k.groupID) {}
 };
 
 Quaternion QuaternionFromDirections(const Vector3& from, const Vector3& to);   // 0x00698180
@@ -139,7 +151,7 @@ struct cCity {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48();
-    virtual void* GetFocus(const Vector3& pos, const Matrix3& orientation);   // +0x4c
+    virtual void* GetFocus();   // +0x4c
     uint32_t pad04[0x120 / 4 - 1];
     ISpatialObject mSpatial;               // +0x120
     uint32_t pad124[(0x324 - 0x124) / 4];
@@ -201,7 +213,7 @@ struct cPlanetModelChild {
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual bool IsReady();                                     // +0x50
 };
-struct cPlanetModel {
+struct cPlanetModel { bool IsChildReady() { cPlanetModelChild* c = mpChild; return c->IsReady(); }
     uint32_t pad0[9];
     cPlanetModelChild* mpChild;            // +0x24
     void InitMinimap(int param, int a, int b);            // 0x00b8c330 sInitMinimap
@@ -216,6 +228,9 @@ struct cSpeciesProfile {
 };
 struct cCivNameList {
     void SetName(const string16& name);    // 0x00b6f380
+    uint32_t pad0;
+    int mOwner;                            // +0x04
+    int GetOwner() const { return mOwner; }
 };
 struct cIntMapNode {
     uint32_t pad0[5];
@@ -223,6 +238,7 @@ struct cIntMapNode {
 };
 struct cIntMapIterator {
     cIntMapNode* mpNode;
+    int Get() const { const cIntMapNode* n = mpNode; return n->mValue; }
 };
 struct cIntMap {
     cIntMapIterator* find(cIntMapIterator* out, const int& key);   // 0x00e5c780 (by value)
@@ -235,14 +251,13 @@ struct cCivilization {
     IColorTarget mColor;                   // +0x34
     uint32_t pad38;
     cCivNameList mNames;                   // +0x3c
-    int mEffectOwner;                      // +0x40
     cIntMap mColorMap;                     // +0x44
     uint32_t pad48[(0x89 - 0x48) / 4];
     uint8_t pad88;
     bool mHasBanner;                       // +0x89
     uint8_t pad8a[0x298 - 0x8a];
     int mStage;                            // +0x298
-    bool IsAtLeastStage4() const { return mStage >= 4 ? true : false; }
+    bool IsAtLeastStage4() const { return mStage >= 4; }
     cSpeciesProfile* GetProfile();         // 0x00bef950 (+0x504 = effect anchor)
     void SetSpecies(const ResourceKey& key);             // 0x00bebdd0
     struct cTribeList* GetTribes();        // 0x00bef6c0
@@ -263,18 +278,21 @@ struct cDataPtrVector {
     void** mpEnd;
     void** mpCapacity;
     uint32_t mAllocator[2];
-    cDataPtrVector(const cDataPtrVector& o);   // 0x00ba95a0
-    ~cDataPtrVector();                     // 0x00ae6970
+    __declspec(noalias) cDataPtrVector(const cDataPtrVector& o);   // 0x00ba95a0
+    __declspec(noalias) ~cDataPtrVector();                     // 0x00ae6970
+};
+struct cNounVector {
+    void** mpBegin;
+    void** mpEnd;
 };
 struct cGameDataResult {
     uint32_t pad0;
-    void** mpBegin;                        // +0x04
-    void** mpEnd;                          // +0x08
+    cNounVector mData;                     // +0x04
 };
 
 struct cSkinManagerPtr {                   // AutoRefCount<T>
     IRefCounted* mpObject;
-    cSkinManagerPtr(IRefCounted* p);       // 0x00572660
+    __declspec(noalias) cSkinManagerPtr(IRefCounted* p);       // 0x00572660
     ~cSkinManagerPtr() { if (mpObject) mpObject->Release(); }
 };
 
@@ -291,7 +309,7 @@ struct cGameNounManager {
     void DestroyNoun(uint32_t type);       // 0x00b22650
     IRefCounted* GetPlayerData();          // 0x00bfc5f0
     const cDataPtrVector& GetNounList();   // 0x00acd9d0
-    void RemoveNoun(void* noun);           // 0x00b225d0
+    __declspec(noalias) void RemoveNoun(void* noun);           // 0x00b225d0
     cCity* GetPlayerCity();                // 0x00b25c30
     cCivilization* GetPlayerCivilization();               // 0x00b25fb0
     cCivPtrVector* GetCivilizations();     // 0x00b25ca0
@@ -321,7 +339,7 @@ cTribeMemFun ForEachTribe(void** first, void** last, cTribeMemFun fn);   // 0x00
 struct cGameModeManagerInternal {
     void Reset();                          // 0x00ae3300
     void ExitEditor();                     // 0x00ae3d70
-    void SetFocus(void* p);                // 0x00ae46f0
+    void SetFocus(void* p, const Vector3& pos, const Matrix3& orientation);                // 0x00ae46f0
     struct cModeData* mpData_pad[5];
 };
 struct cModeData {
@@ -329,10 +347,11 @@ struct cModeData {
 };
 struct cGameModeManager {
     uint32_t pad0[5];
+    int GetTribeIndex() const { cModeData* const* p = &mpModeData; return (*p)->mTribeIndex; }
     cModeData* mpModeData;                 // +0x14
     void Reset();                          // 0x00ae3300
     void ExitEditor();                     // 0x00ae3d70
-    void SetFocus(void* p);                // 0x00ae46f0
+    void SetFocus(void* p, const Vector3& pos, const Matrix3& orientation);                // 0x00ae46f0
 };
 cGameModeManager* GameModeManager();       // 0x00b26930
 void ResetCivUI();                         // 0x00cfea20
@@ -355,7 +374,8 @@ struct cNamedObject {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void SetName(uint32_t hash);                        // +0x30
 };
-extern cNamedObject* gCivPlanetObject;     // 0x0167ea54
+extern cNamedObject* gCivPlanetObject;
+static __forceinline void NameObject(cNamedObject* object, const char* name) { uint32_t id = FNV1_String8(name, 0x811c9dc5, 1); object->SetName(id); }     // 0x0167ea54
 
 struct cModelWorldSetup {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -414,6 +434,7 @@ struct cGameInputManager {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void LoadTriggerConfig(const char* name, int a, int b);   // +0x10
     uint8_t pad04[0x110 - 4];
+    void Unlock() { mLockCount--; }
     int mLockCount;                        // +0x110
 };
 cGameInputManager* GameInputManager();     // 0x00b3d250
@@ -436,7 +457,7 @@ struct cTerrainCursor {
 };
 cTerrainCursor* GetGameTerrainCursor();    // 0x00b30d70
 
-void SpawnEffect(uint32_t id, void* anchor, Vector3* pos, Vector3* dir, int owner, int a,
+void SpawnEffect(uint32_t id, void* anchor, const ResourceKey& key1, const ResourceKey& key2, int owner, int a,
                  int b);                   // 0x00e3c7c0
 
 struct cGameTimeManager {
@@ -466,6 +487,7 @@ struct cStarManager {
 cStarManager* StarManager();               // 0x00b3d2a0
 
 struct cTexturePreload {
+    uint32_t pad00[0x34 / 4];
     cTexturePreload(int priority);         // 0x007b07e0
     void PreloadTextureList(const ResourceKey& key);   // 0x007b1e90
     bool IsDone();                         // 0x007b19c0
@@ -477,6 +499,7 @@ struct cTexturePreloadPtr {
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 
 struct cSimSingleton {
+    uint32_t pad00[0xc8 / 4];
     cSimSingleton();                       // 0x00ae5c30
     void GetSavedCounts(int& a, int& b, int& c);   // 0x00ae3750
 };
@@ -492,7 +515,7 @@ struct cCameraController {
     void SetMode(uint32_t id);             // 0x00b11870
     void SetAngles(float a, float b, float c);           // 0x00b10340
     void ResetInterpolation(float a, float b, float c);  // 0x00b10760
-    const Vector3* GetFocus(Vector3* out); // 0x00b137d0
+    Vector3 GetFocus();                    // 0x00b137d0 // 0x00b137d0
 };
 struct cCameraSet {
     virtual void v00(); virtual void v04(); virtual void v08();
@@ -518,7 +541,7 @@ cApp* App();                               // 0x0067dd10
 struct cTimeOfDay {
     uint32_t pad0[9];
     float mHours;                          // +0x24
-    void SetTime(float t, const Vector3* focus);   // 0x00bc2f00
+    void SetTime(float t, const Vector3& focus);   // 0x00bc2f00
     static cTimeOfDay* Instance();         // 0x00bc30b0
 };
 
@@ -547,7 +570,8 @@ struct cResourceManager {
 };
 cResourceManager* ResourceManager();       // 0x00401010
 
-struct cKeyVector {                        // eastl::vector<ResourceKey, sp_vector_allocator>
+struct cKeyVector {
+    ResourceKey& operator[](int i) { return mpBegin[i]; }
     ResourceKey* mpBegin;
     ResourceKey* mpEnd;
     ResourceKey* mpCapacity;
@@ -614,11 +638,11 @@ struct cMessageManager {
 };
 cMessageManager* MessageManager();         // 0x00b3d4d0
 
-// 0x50-byte message/locator object (ctor 0x00ad7a30 / 0x00ad79d0, dtor 0x00ad7ad0).
+// 0x30-byte message/locator object (ctor 0x00ad7a30 / 0x00ad79d0, dtor 0x00ad7ad0).
 struct cCameraMessage {
     uint32_t data[8];
     float mDistance;                       // +0x20
-    uint32_t pad24[11];
+    uint32_t pad24[3];
     cCameraMessage(void* target);          // 0x00ad7a30
     cCameraMessage(const Vector3& pos, void* from);   // 0x00ad79d0
     ~cCameraMessage();                     // 0x00ad7ad0
@@ -690,7 +714,7 @@ struct cCivUIPanel {
 struct cCityDisplayStrategy {
     uint32_t pad0[25];
     cCivUIPanel* mpPanel;                  // +0x64
-    void ShowLoadGame(int a);              // 0x00ce96a0
+    void ShowLoadGame();              // 0x00ce96a0
     void Refresh();                        // 0x00cec6d0
 };
 struct cMissionManager {
@@ -752,6 +776,13 @@ class cCivModeStrategy { public:
 };
 void CloseLoadingPanels();                 // 0x00cf7150
 
+// The property's value, or `value` when the list does not have it.
+static inline float FloatProperty(PropertyList* list, uint32_t id, float value)
+{
+    GetFloatProperty(list, id, value);
+    return value;
+}
+
 // @ 0x00cfbc10 ?ContinueLoading@cCivModeStrategy@SP@@
 void cCivModeStrategy::ContinueLoading(int param)
 {
@@ -768,7 +799,7 @@ void cCivModeStrategy::ContinueLoading(int param)
         if (prevMode != kGameEditMode && prevMode != kGameCiv && prevMode != kEditorMode &&
             prevMode != kLoadGameMode)
             ResetFromPreviousMode();
-        if (prevMode == kLoadGameMode)
+        else if (prevMode == kLoadGameMode)
             mbInUFOEditorDuringTransitionFlow = true;
         if (prevMode != kEditorMode) {
             GameModeManager()->Reset();
@@ -779,24 +810,20 @@ void cCivModeStrategy::ContinueLoading(int param)
         cPlanet* planet = GetActivePlanet();
         PropertyListPtr propList;
         PropertyManager()->GetPropertyList(0x1106d054, 0x2ae0c7e, propList.AsPPTypeParam());
-        float angle = 0.0f;
-        GetFloatProperty(propList.get(), 0x195e030, angle);
-        angle = angle * 0.017453292f;
+        const float angle = FloatProperty(propList.get(), 0x195e030, 0.0f) * 0.017453292f;
         const Vector3* axis;
         if (planet->HasFixedAxis())
             axis = &kPlanetUp;
         else
             axis = planet->GetAxis();
         planet->SetOrientation(QuaternionFromDirections(kPlanetUp, *axis));
-        float half = angle * 0.5f;
-        float s = (float)sin(half);
-        Quaternion spin;
-        spin.x = s * axis->x;
-        spin.y = axis->y * s;
-        spin.z = axis->z * s;
-        spin.w = (float)cos(half);
-        Quaternion orientation = planet->GetOrientation() * spin;
-        planet->SetOrientation(orientation);
+        {
+            const float half = angle * 0.5f;
+            const float s = (float)sin(half);
+            cSPVector3 v(axis->x * s, axis->y * s, axis->z * s);
+            Quaternion spin; spin.x = v.x; spin.y = v.y; spin.z = v.z; spin.w = (float)cos(half);
+            planet->SetOrientation(cSPQuaternion(planet->GetOrientation() * spin));
+        }
 
         uint32_t mode = prevMode;
         if (mode == kGGEMode || mode == kGameTribe) {
@@ -805,21 +832,25 @@ void cCivModeStrategy::ContinueLoading(int param)
                 (cTerrainEditorTarget*)NounManager()->GetTerrainEditorTarget();
             target->Setup(NounManager()->GetPlayerEmpireOrMinus1(), 1, 0x53dbcf2, 0);
         }
-        ResourceKey speciesKey = NounManager()->GetCurrentTerrainSphere()->mSpeciesKey;
+        ResourceKey speciesKey;
+        { cTerrainSphere* s = NounManager()->GetCurrentTerrainSphere(); speciesKey.instanceID = s->mSpeciesKey.instanceID; speciesKey.typeID = s->mSpeciesKey.typeID; speciesKey.groupID = s->mSpeciesKey.groupID; }
         if (!planet->IsSpeciesScanned(speciesKey)) {
-            NounManager()->GetCurrentTerrainSphere()
-                ->GetPlanetRecord(planet->mpRecords->FindRecord())
-                ->SpeciesFlag(speciesKey) = true;
+            cRecord* record = NounManager()->GetCurrentTerrainSphere()
+                ->GetPlanetRecord(planet->mpRecords->FindRecord());
+            record->SpeciesFlag(speciesKey) = true;
             SetSpeciesScanned(speciesKey, 1);
         }
+        {
         uint32_t empire = NounManager()->GetPlayerEmpireOrMinus1();
         if (mode == kGGEMode || mode == kGameTribe) {
-            SetEmpireRelation(NounManager()->GetEmpireData(empire), 7);
-            NounManager()->GetCurrentTerrainSphere()
-                ->GetPlanetRecord2(planet->mpRecords->FindRecord())
-                ->EmpireFlag(empire) = true;
+            void* data = NounManager()->GetEmpireData(empire);
+            SetEmpireRelation(data, 7);
+            cRecord* record = NounManager()->GetCurrentTerrainSphere()
+                ->GetPlanetRecord2(planet->mpRecords->FindRecord());
+            record->EmpireFlag(empire) = true;
         }
 
+        }
         if (mode == kGGEMode || mode == (uint32_t)kNoMode || mode == kGameTribe) {
             if (mode == kGameTribe) {
                 // Tribe -> civ: drop the tribe-stage nouns except the player's.
@@ -828,7 +859,7 @@ void cCivModeStrategy::ContinueLoading(int param)
                 cSkinManagerPtr player(NounManager()->GetPlayerData());
                 {
                     cDataPtrVector nouns(NounManager()->GetNounList());
-                    for (void** it = nouns.mpBegin; it != nouns.mpEnd; ++it) {
+                    for (void **it = nouns.mpBegin, **nounsEnd = nouns.mpEnd; it != nounsEnd; ++it) {
                         if (*it != player.mpObject)
                             NounManager()->RemoveNoun(*it);
                     }
@@ -843,11 +874,12 @@ void cCivModeStrategy::ContinueLoading(int param)
             GameModeManager()->ExitEditor();
         }
 
-        gCivPlanetObject->SetName(FNV1_String8("Planet_Civ", 0x811c9dc5, 1));
+        NameObject(gCivPlanetObject, "Planet_Civ");
         cModelWorldSetup* setup = ModelWorldSetup();
         if (setup) {
             setup->SetOwner(gCivPlanetObject);
-            setup->AddWorld(GonzagoModelWorld(), 3);
+            cGonzagoModelWorld* gonzago = GonzagoModelWorld();
+            setup->AddWorld(gonzago, 3);
             void* world = ModelManager()->GetWorld(0x3fbae24);
             if (world)
                 setup->AddWorld(world, 0);
@@ -865,18 +897,16 @@ void cCivModeStrategy::ContinueLoading(int param)
                 if (player)
                     focus = ((cGameData*)player)->mSpatial.GetPosition();
             } else {
-                ISpatialObject* spatial;
-                int tribe = GameModeManager()->mpModeData->mTribeIndex;
+                int tribe = GameModeManager()->GetTribeIndex();
                 if (tribe == -1) {
                     cGameData* data = (cGameData*)NounManager()->GetPlayerData();
                     if (data)
-                        spatial = &data->mSpatial;
+                        focus = data->mSpatial.GetPosition();
                     else
-                        spatial = &((cGameData*)NounManager()->GetPlayerCity())->mSpatial;
+                        focus = ((cGameData*)NounManager()->GetPlayerCity())->mSpatial.GetPosition();
                 } else {
-                    spatial = &GetTribeByIndex(tribe)->mSpatial;
+                    focus = GetTribeByIndex(tribe)->mSpatial.GetPosition();
                 }
-                focus = spatial->GetPosition();
             }
             if (CameraManager()) {
                 cCity* city = NounManager()->GetPlayerCity();
@@ -885,14 +915,9 @@ void cCivModeStrategy::ContinueLoading(int param)
                     if (hall) {
                         ISpatialObject* hallSpatial = &hall->mSpatial;
                         Matrix3 m = Transposed(hallSpatial->GetOrientationMatrix());
-                        m.m[0] = -m.m[0];
-                        m.m[1] = -m.m[1];
-                        m.m[2] = -m.m[2];
-                        m.m[3] = -m.m[3];
-                        m.m[4] = -m.m[4];
-                        m.m[5] = -m.m[5];
-                        Quaternion q = QuaternionFromMatrix33(m, 0.0f);
-                        CameraManager()->SetTarget(hallSpatial->GetPosition(), &q, 1);
+                        m.rows[0] = -m.rows[0];
+                        m.rows[1] = -m.rows[1];
+                        CameraManager()->SetTarget(hallSpatial->GetPosition(), &(const Quaternion&)cSPQuaternion(QuaternionFromMatrix33(m, 0.0f)), 1);
                         CameraManager()->Commit();
                     }
                 } else {
@@ -920,14 +945,10 @@ void cCivModeStrategy::ContinueLoading(int param)
         if (prevMode == kGameTribe)
             StartNewCiv(kGameCiv);
         if (prevMode == kGameTribe || prevMode == kGGEMode || prevMode == (uint32_t)kNoMode) {
-            Vector3 dir;
-            Vector3 pos;
-            int owner = NounManager()->GetPlayerCivilization()->mEffectOwner;
-            pos.x = 0; pos.y = 0; pos.z = 0;
-            dir.x = 0; dir.y = 0; dir.z = 0;
+            int owner = NounManager()->GetPlayerCivilization()->mNames.GetOwner();
             SpawnEffect(0x3b38f92a,
                         (char*)NounManager()->GetPlayerCivilization()->GetProfile() + 0x504,
-                        &dir, &pos, owner, 0, 0);
+                        (const ResourceKey&)ResourceKey(0, 0, 0), (const ResourceKey&)ResourceKey(0, 0, 0), owner, 0, 0);
         }
         if (prevMode == kLoadGameMode) {
             // Loaded game: rename every civilization after the player species.
@@ -939,21 +960,20 @@ void cCivModeStrategy::ContinueLoading(int param)
                 profile = record->GetProfile();
                 ResourceKey key = record->GetSpeciesKey();
                 cCivPtrVector* civs = NounManager()->GetCivilizations();
-                for (cCivilization** it = civs->mpBegin; it != civs->mpEnd; ++it)
+                for (cCivilization **it = civs->mpBegin, **last = civs->mpEnd; it != last; ++it)
                     (*it)->SetSpecies(key);
             }
             profile->GetUiName(name);
             cCivPtrVector* civs = NounManager()->GetCivilizations();
-            cCivilization** end = civs->mpEnd;
-            for (cCivilization** it = civs->mpBegin; it != end; ++it) {
+            for (cCivilization **it = civs->mpBegin, **end = civs->mpEnd; it != end; ++it) {
                 (*it)->mNames.SetName(name);
                 cCivilization* c = *it;
                 int colorKey = (c == civ) ? 13 : 1;
                 cIntMapIterator found;
-                IColorTarget* color = &c->mColor;
-                color->SetColorIndex(c->mColorMap.find(&found, colorKey)->mpNode->mValue);
+                IColorTarget& color = c->mColor;
+                color.SetColorIndex(c->mColorMap.find(&found, colorKey)->Get());
                 if ((*it)->mHasBanner)
-                    RefreshBanner((*it)->mEffectOwner);
+                    RefreshBanner((*it)->mNames.mOwner);
             }
         }
         GameTimeManager()->SetTimeScale(kCivTimeScale[0], kCivTimeScale[1], kCivTimeScale[2],
@@ -961,12 +981,15 @@ void cCivModeStrategy::ContinueLoading(int param)
         uint32_t mode = prevMode;
         if (mode != kEditorMode && mode != kLoadGameMode)
             BehaviorManager()->Reset();
-        cGameDataResult* tribes = NounManager()->GetGameDataVector(
-            FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
+        cGameNounManager* nouns = NounManager();
+        cNounVector& tribes = nouns->GetGameDataVector(
+            FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0, FUN_00b1e500, 0x18c6d19)->mData;
+        {
         cTribeMemFun fn;
         fn.mpFn = &cTribe::UpdateRoboTribeness;
         fn.mAdjust = 0;
-        ForEachTribe(tribes->mpBegin, tribes->mpEnd, fn);
+        const cTribeMemFun done = ForEachTribe(tribes.mpBegin, tribes.mpEnd, fn);
+        }
 
         if (mode != kEditorMode) {
             mpInputStrategy->SetMode(0, 0);
@@ -975,45 +998,54 @@ void cCivModeStrategy::ContinueLoading(int param)
                 ResourceKey key;
                 key.typeID = 0xefbda3ff;
                 key.groupID = 0x40464100;
-                for (int i = 0; i < 12; i++) {
+                for (uint32_t i = 0; i < 12; i++) {
                     key.instanceID = kCivTextures[i];
                     mTexturePreload.mpObject->PreloadTextureList(key);
                 }
             }
             if (!gSimSingleton)
                 gSimSingleton = new ("Simulator/SimSingleton", 0, 0, 0, 0) cSimSingleton();
-            int counts[3];
-            gSimSingleton->GetSavedCounts(counts[0], counts[1], counts[2]);
-            if (counts[0] > 0)
-                CounterSet()->SetCount(0, counts[0]);
-            if (counts[1] > 0)
-                CounterSet()->SetCount(1, counts[1]);
-            if (counts[2] > 0)
-                CounterSet()->SetCount(2, counts[2]);
+            int count0, count1, count2;
+            gSimSingleton->GetSavedCounts(count0, count1, count2);
+            if (count0 > 0)
+                CounterSet()->SetCount(0, count0);
+            if (count1 > 0)
+                CounterSet()->SetCount(1, count1);
+            if (count2 > 0)
+                CounterSet()->SetCount(2, count2);
         }
         if (mode == kLoadGameMode) {
-            mpDisplayStrategy->ShowLoadGame(0);
+            mpDisplayStrategy->ShowLoadGame();
             cCivilization* player = NounManager()->GetPlayerCivilization();
-            if (player && player->IsAtLeastStage4())
+            bool ok = false; if (player) ok = player->IsAtLeastStage4(); if (ok)
                 mpDisplayStrategy->mpPanel->SetVisible(1);
         }
 
-        cCameraController* camera = 0;
         cCameraSet* cameras = App()->GetCameraSystem()->GetCameraSet(0xe3057616);
-        if (cameras) {
-            camera = cameras->GetCamera(0x11966ed);
-            if (camera) {
-                float a, b, c;
-                camera->GetAnglesA(a, b, c);
-                camera->SetMode(0xf31f49a1);
-                camera->SetAngles(a, b, c);
-                camera->ResetInterpolation(kCivCameraAngles[0], kCivCameraAngles[1],
-                                           kCivCameraAngles[2]);
-            }
+        cCameraController* camera = cameras ? cameras->GetCamera(0x11966ed) : 0;
+        if (camera) {
+            float a, b, c;
+            camera->GetAnglesA(a, b, c);
+            camera->SetMode(0xf31f49a1);
+            camera->SetAngles(a, b, c);
+            camera->ResetInterpolation(kCivCameraAngles[0], kCivCameraAngles[1], kCivCameraAngles[2]);
         }
 
         if (mode == kEditorMode) {
-            if (!mbReturningFromEditor) {
+            if (mbReturningFromEditor) {
+                if (mEditorResult == 0) {
+                mbReturningFromEditor = false;
+                cGameTimeManager* time = GameTimeManager();
+                time->Pause(0x4bf38a6);
+                GameInputManager()->Unlock();
+                cCameraManager* cam = CameraManager();
+                if (cam)
+                    cam->mbLocked = true;
+                mpInputStrategy->SetActive(1);
+                mpDisplayStrategy->mpPanel->SetVisible(1);
+                mState = 10;
+                }
+            } else {
                 mpInputStrategy->RestoreCommunityEditorOrShopping(
                     mLastCommunityPlannerActiveCategory);
                 cEditorResult* result = mEditorResult;
@@ -1028,41 +1060,30 @@ void cCivModeStrategy::ContinueLoading(int param)
                         c->SetSpecies(mEditorResult->mSpeciesKey);
                         c->GetTribes();
                         cTribeList* list = c->GetTribes();
-                        for (int* t = list->mpBegin; t != list->mpEnd; ++t)
-                            TribeTools()->ResetTools((void*)*t, 0);
+                        for (int *t = list->mpBegin, *last = list->mpEnd; t != last; ++t) {
+                            int tribe = *t;
+                            TribeTools()->ResetTools((void*)tribe, 0);
+                        }
                     }
-                    cGameDataResult* all = NounManager()->GetGameDataVector(
-                        FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
-                    int n = (int)(all->mpEnd - all->mpBegin);
+                    cGameNounManager* nouns = NounManager();
+                    cNounVector& all = nouns->GetGameDataVector(
+                        FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0, FUN_00b1e500, 0x18c6d19)->mData;
+                    int n = (int)(all.mpEnd - all.mpBegin);
                     for (int i = 0; i < n; i++)
-                        ((cTribe*)all->mpBegin[i])
-                            ->SetSpeciesProfile(
-                                SpeciesManager()->GetProfile(mEditorResult->mSpeciesKey), 0);
+{ cEditorResult* res = mEditorResult; cSpeciesProfile* p = SpeciesManager()->GetProfile(res->mSpeciesKey);
+                        ((cTribe*)all.mpBegin[i])->SetSpeciesProfile(p, 0); }
                     if (mEditorResult) {
                         cEditorResult* old = mEditorResult;
                         mEditorResult = 0;
                         old->Release();
                     }
                 }
-            } else if (mEditorResult == 0) {
-                mbReturningFromEditor = false;
-                GameTimeManager()->Pause(0x4bf38a6);
-                GameInputManager()->mLockCount--;
-                cCameraManager* cam = CameraManager();
-                if (cam)
-                    cam->mbLocked = true;
-                mpInputStrategy->SetActive(1);
-                mpDisplayStrategy->mpPanel->SetVisible(1);
-                mState = 10;
             }
         } else if (mode == kGGEMode || mode == (uint32_t)kNoMode || mode == kGameTribe) {
             cTimeOfDay* tod = cTimeOfDay::Instance();
             if (tod) {
                 float t = tod->mHours * 0.41666666f;
-                if (!(t > 0.0f))
-                    t = 36000.0f;
-                Vector3 focus;
-                tod->SetTime(t, camera->GetFocus(&focus));
+                tod->SetTime(t > 0.0f ? t : 36000.0f, camera->GetFocus());
             }
             StartCivDay();
         }
@@ -1090,7 +1111,7 @@ void cCivModeStrategy::ContinueLoading(int param)
         break;
 
     case 3:
-        if (mFrames > 0 && PlanetModel()->mpChild->IsReady()) {
+        if (mFrames > 0 && PlanetModel()->IsChildReady()) {
             PlanetModel()->AddResourceNodes();
             mState = 4;
             mFrames = 0;
@@ -1137,15 +1158,16 @@ void cCivModeStrategy::ContinueLoading(int param)
         SpeciesManager()->GetAvatarProfile();
         bool pending = false;
         for (int i = 0; i < mMandatoryBakedItems.size(); i++) {
-            if (!ResourceManager()->IsCached(&mMandatoryBakedItems.mpBegin[i], 0) &&
-                ResourceManager()->IsLoaded(&mMandatoryBakedItems.mpBegin[i])) {
+            if (!ResourceManager()->IsCached(&mMandatoryBakedItems[i], 0) &&
+                ResourceManager()->IsLoaded(&mMandatoryBakedItems[i])) {
                 pending = true;
                 break;
             }
         }
         if (!GonzagoModelWorld()->IsReady(2))
             pending = true;
-        if (!AreSimulatorsReady() || pending) {
+        const bool wait = !AreSimulatorsReady() || pending;
+        if (wait) {
             if (!AppSystem()->IsLoadingVisible())
                 AppSystem()->SetLoadingVisible(true);
             break;
@@ -1171,10 +1193,12 @@ void cCivModeStrategy::ContinueLoading(int param)
                 cCityHall* hall = city->GetCityHall();
                 cCameraMessage hallTarget(hall ? (void*)&hall->mSpatial : 0);
                 ISpatialObject* territory = &city->mpTerritory->mSpatial;
-                GameModeManager()->SetFocus(city->GetFocus(territory->GetPosition(),
-                                                           territory->GetOrientationMatrix()));
+                GameModeManager()->SetFocus(city->GetFocus(), territory->GetPosition(),
+                                            territory->GetOrientationMatrix());
                 const float* p = hallTarget.GetPosition();
-                Start3dSoundByName(0xc697a2e5, AudioListener(), p[0], p[1], p[1]);
+                const float x = p[0];
+                const float y = p[1];
+                Start3dSoundByName(0xc697a2e5, AudioListener(), x, y, y);
                 MessageManager()->SetFlag(1);
                 UIHints()->SetEnabled(1, 1);
                 if (!ConfigManager()->GetConfig(0x4ea96cb))
@@ -1211,7 +1235,10 @@ void cCivModeStrategy::ContinueLoading(int param)
             if (TutorialSystem()->IsEnabled())
                 TutorialSystem()->StartModeTutorial(0, curMode, 1);
             else
-                GameTimeManager()->Pause(0x4bf38a7);
+            {
+                cGameTimeManager* time = GameTimeManager();
+                time->Pause(0x4bf38a7);
+            }
         }
         mState = 10;
         break;
