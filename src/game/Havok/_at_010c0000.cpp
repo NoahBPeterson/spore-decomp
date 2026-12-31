@@ -3091,38 +3091,45 @@ struct hkConvexShapeSlots
 // one column of a local copy of a transform; the class itself is aligned, as in retail
 struct __declspec(align(16)) hkTransformColumn_s010caa30 : public hkVector4_s010c_aa30 {};
 
-// The x, y and z of transform * v.
-static __forceinline void hkTransformPoint_s010caa30(hkVector4_s010c_aa30& r, const hkTransformColumn_s010caa30* transform,
-                                                     const hkVector4_s010c_aa30& v)
+static __forceinline void hkCopyTransform_s010caa30(hkTransformColumn_s010caa30* self, const hkVector4_s010c_aa30* columns)
 {
-    const float vx = v(0), vy = v(1), vz = v(2);
-    r(0) = transform[0](0) * vx + transform[1](0) * vy + transform[2](0) * vz + transform[3](0);
-    r(1) = transform[0](1) * vx + transform[1](1) * vy + transform[2](1) * vz + transform[3](1);
-    r(2) = transform[0](2) * vx + transform[1](2) * vy + transform[2](2) * vz + transform[3](2);
+    hkFpu::copy4<hkVector4_s010c_aa30>(self[0], columns[0]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(self[1], columns[1]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(self[2], columns[2]);
+    hkFpu::copy4<hkVector4_s010c_aa30>(self[3], columns[3]);
 }
 
-static __forceinline void hkTransformPoints_s010caa30(const hkVector4_s010c_aa30* columns, const hkVector4_s010c_aa30* in,
-                                                      int num, hkVector4_s010c_aa30* out)
+// The points in, transformed by the four columns; w is kept.
+static __forceinline void hkTransformPoints_s010caa30(const hkVector4_s010c_aa30* columns, const hkVector4_s010c_aa30* in, int num,
+                                                      hkVector4_s010c_aa30* out)
 {
+    hkTransformColumn_s010caa30 copy[4];
+    hkCopyTransform_s010caa30(copy, columns);
     hkTransformColumn_s010caa30 transform[4];
-    hkFpu::copy4<hkVector4_s010c_aa30>(transform[0], columns[0]);
-    hkFpu::copy4<hkVector4_s010c_aa30>(transform[1], columns[1]);
-    hkFpu::copy4<hkVector4_s010c_aa30>(transform[2], columns[2]);
-    hkFpu::copy4<hkVector4_s010c_aa30>(transform[3], columns[3]);
+    hkCopyTransform_s010caa30(transform, copy);
     for (int i = 0; i < num; i++)
     {
+        const hkVector4_s010c_aa30& v = in[i];
+        const float vx = v.x, vy = v.y, vz = v.z;
         hkVector4_s010c_aa30 r;
-        hkTransformPoint_s010caa30(r, transform, in[i]);
-        r(3) = in[i](3);
+        r.x = transform[0].x * vx + transform[1].x * vy + transform[2].x * vz + transform[3].x;
+        r.y = transform[0].y * vx + transform[1].y * vy + transform[2].y * vz + transform[3].y;
+        r.z = transform[0].z * vx + transform[1].z * vy + transform[2].z * vz + transform[3].z;
+        r.w = in[i].w;
         hkFpu::copy4(out[i], r);
     }
+}
+
+static __forceinline void hkTransformPointsInPlace_s010caa30(const hkVector4_s010c_aa30* columns, hkVector4_s010c_aa30* points, int num)
+{
+    hkTransformPoints_s010caa30(columns, points, num, points);
 }
 
 // @ 0x010caa30
 void hkConvexTransformShape::convertVertexIdsToVertices(const void* ids, int num, hkVector4_s010c_aa30* out)
 {
     ((hkConvexShapeSlots*)m_childShape)->convertVertexIdsToVertices(ids, num, out);
-    hkTransformPoints_s010caa30(m_transform.m_columns, out, num, out);
+    hkTransformPointsInPlace_s010caa30(m_transform.m_columns, out, num);
 }
 
 // @ 0x010cadb0
