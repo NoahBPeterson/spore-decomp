@@ -3549,7 +3549,7 @@ int GetRecorderState();                                                      // 
 struct cPlanetRecord_s00cd_bb10 { uint32_t pad[0x504 / 4]; uint32_t mData504; };
 struct cHutBase0 { virtual void _h0(); uint32_t pad[12]; };
 struct cHut : cHutBase0, cGameObject {};
-struct cTribePart_s00cd_bb10 {
+struct VillageHead {
     virtual int AddRef();                                                    // +0x00
     virtual int Release();                                                   // +0x04
     virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
@@ -3566,19 +3566,19 @@ struct cTribePart_s00cd_bb10 {
 
     uint32_t pad04[(0x120 - 4) / 4];
 };
-struct cTribePad_s00cd_bb10 { uint32_t pad124[(0x20c - 0x124) / 4]; };
-struct cTribeFood_s00cd_bb10 { uint32_t mData[9]; };
-struct cTribeKey_s00cd_bb10 { uint32_t mData0; uint32_t mID; uint32_t GetID() const { return mID; } };
-struct cTribe_s00cd_bb10 : cTribePart_s00cd_bb10, cGameObject /* +0x120 */, cTribePad_s00cd_bb10,
-                           cTribeFood_s00cd_bb10 /* +0x20c */, cTribeKey_s00cd_bb10 /* +0x230 */ {
+struct VillageFill124 { uint32_t pad124[(0x20c - 0x124) / 4]; };
+struct VillageFoodStore { uint32_t mData[9]; };
+struct VillageIdentity { uint32_t mData0; uint32_t mID; uint32_t GetID() const { return mID; } };
+struct VillageView : VillageHead, cGameObject /* +0x120 */, VillageFill124,
+                           VillageFoodStore /* +0x20c */, VillageIdentity /* +0x230 */ {
     virtual int AddRef();
     virtual int Release();
     virtual const cSPVector3& GetPosition();
 
     cPlanetRecord_s00cd_bb10* GetRecord_00c8e820(int index);
     bool GetSpawnInfo_00c8eb50(ResourceKey* out);
-    cHut* GetToolOfType(int type);                                           // 0x00c8f6e0
-    cCreature* GetChieftain();                                               // 0x00c8fd30
+    cHut* GetToolOfType_00c8f6e0(int type);                                           // 0x00c8f6e0
+    cCreature* GetChieftain_00c8fd30();                                               // 0x00c8fd30
     uint32_t GetPopulation_00c8f3a0();
     uint32_t GetMaxPopulation() { return Tribe_GetMaxPopulation((Tribe*)this); }                                             // 0x00c8eae0
     void AddFood_00c94b50(float amount);
@@ -3596,7 +3596,7 @@ struct IStrategyVtbl {
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9();
     virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
     virtual void _v20();
-    virtual void DispatchTribe(cTribe_s00cd_bb10* tribe);                               // +0x54
+    virtual void DispatchTribe(VillageView* tribe);                               // +0x54
 };
 namespace Simulator {
 class SimSingleton100 {                                                      // 0x100-byte simulator singleton
@@ -3625,9 +3625,9 @@ struct cTerrainSphere_s00cd_bb10 {
     int GetState_00c75420();
 };
 struct NounVector {
-    cTribe_s00cd_bb10** mpBegin;                                                        // +0x00
-    cTribe_s00cd_bb10** mpEnd;                                                          // +0x04
-    cTribe_s00cd_bb10** mpCapacity;                                                     // +0x08
+    VillageView** mpBegin;                                                        // +0x00
+    VillageView** mpEnd;                                                          // +0x04
+    VillageView** mpCapacity;                                                     // +0x08
 };
 struct NounManagerData {
     void*       mpUnused;                                                    // +0x00
@@ -3635,15 +3635,15 @@ struct NounManagerData {
 };
 struct cGameNounManager_s00cd_bb10 {
     __forceinline cTerrainSphere_s00cd_bb10* GetCurrentTerrainSphere() { return (cTerrainSphere_s00cd_bb10*)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }                               // 0x00f67d90
-    cTribe_s00cd_bb10* GetPlayerTribe() { return (cTribe_s00cd_bb10*)((SP::cGameNounManager*)this)->GetPlayerTribe(); }                                                // 0x00bfc5f0
+    VillageView* GetPlayerTribe() { return (VillageView*)((SP::cGameNounManager*)this)->GetPlayerTribe(); }                                                // 0x00bfc5f0
     NounManagerData* GetGameDataVector(uint32_t, uint32_t, uint32_t,
                                        uint32_t, uint32_t);                  // 0x00b21340
 };
 struct TribeVec;
 void* SP_FindClosest(const TribeVec* v, const RwVector3* pos, bool (__cdecl* pred)(void*));   // 0x00cd5810
-inline cTribe_s00cd_bb10* FindClosestNPC(NounVector* vec, uint32_t param,
-                       bool (__cdecl* filter)(cTribe_s00cd_bb10*))                     // 0x00cd5810
-{ return (cTribe_s00cd_bb10*)SP_FindClosest((const TribeVec*)vec, (const RwVector3*)param, (bool (__cdecl*)(void*))filter); }
+inline VillageView* FindClosestNPC(NounVector* vec, uint32_t param,
+                       bool (__cdecl* filter)(VillageView*))                     // 0x00cd5810
+{ return (VillageView*)SP_FindClosest((const TribeVec*)vec, (const RwVector3*)param, (bool (__cdecl*)(void*))filter); }
 static __forceinline cGameNounManager_s00cd_bb10* NounManager_s00cd_bb10() { return (cGameNounManager_s00cd_bb10*)SP::NounManager(); }                                             // 0x00b3d300
 class cUIHints_s00cd_bb10 { public:
     void UpdateHints(int a, int b);                                          // 0x0067c350
@@ -3783,7 +3783,7 @@ namespace SP {
 static __forceinline ISimTicker* SimTicker_s00cd_bb10() { return (ISimTicker*)SP::SimTicker(); }                                                     // 0x00b3d330
 }
 namespace SP {
-int IsNonEmptyNPCTribe(cTribe_s00cd_bb10* tribe);                                       // 0x00cd40c0
+int IsNonEmptyNPCTribe(VillageView* tribe);                                       // 0x00cd40c0
 }
 using SP::cTribeModeStrategy_s00cd_bb10;
 static __forceinline int GetAudioState()
@@ -5402,7 +5402,7 @@ TM* TM::F_cd4070(int id)
 }
 
 // @ 0x00cd40c0
-int SP::IsNonEmptyNPCTribe(cTribe_s00cd_bb10* tribe)
+int SP::IsNonEmptyNPCTribe(VillageView* tribe)
 {
     if ((void*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe() != tribe) {
         if (((cTribe*)tribe)->GetAdultPopulation() > 0)
@@ -9755,7 +9755,7 @@ void SP::cTribeModeStrategy_s00cd_bb10::FUN_00cdbb10()
     ((ISimBase*)FUN_00d51660_s00cd_bb10())->v7();
     ticker->v20((ISimBase*)SP::DramaManagerInstance());
 
-    cTribe_s00cd_bb10* tribe = NounManager_s00cd_bb10()->GetPlayerTribe();
+    VillageView* tribe = NounManager_s00cd_bb10()->GetPlayerTribe();
     if (tribe)
     {
         tribe->AddRef();
@@ -9763,9 +9763,9 @@ void SP::cTribeModeStrategy_s00cd_bb10::FUN_00cdbb10()
         NounManagerData* data = NounManager_s00cd_bb10()->GetGameDataVector(
             (uint32_t)&FUN_00cd7d10, (uint32_t)&Fn_00d3d420, (uint32_t)&FUN_00accbb0, (uint32_t)&FUN_00b1e500, 0x18c6d19);
         NounVector* vec = &data->mVector;
-        cTribe_s00cd_bb10** begin = vec->mpBegin;
-        cTribe_s00cd_bb10** end = vec->mpEnd;
-        for (cTribe_s00cd_bb10** it = begin; it != end; ++it)
+        VillageView** begin = vec->mpBegin;
+        VillageView** end = vec->mpEnd;
+        for (VillageView** it = begin; it != end; ++it)
         {
             if (*it != tribe)
                 ((IStrategyVtbl*)this)->DispatchTribe(*it);
@@ -9783,7 +9783,7 @@ cHut* SP::cTribeModeStrategy_s00cd_bb10::FindClosestNPCHut(uint32_t param)
     cGameNounManager_s00cd_bb10* nm = NounManager_s00cd_bb10();
     NounManagerData* data = nm->GetGameDataVector(
         (int)&FUN_00cd7d10, (int)&Fn_00d3d420, (int)&FUN_00accbb0, (int)&FUN_00b1e500, 0x18c6d19);
-    cTribe_s00cd_bb10* tribe = FindClosestNPC(&data->mVector, param, (bool(*)(cTribe_s00cd_bb10*))SP::IsNonEmptyNPCTribe);
+    VillageView* tribe = FindClosestNPC(&data->mVector, param, (bool(*)(VillageView*))SP::IsNonEmptyNPCTribe);
     if (tribe)
         return tribe->GetTribeHut();
     return 0;
@@ -9851,7 +9851,7 @@ bool SP::cTribeModeStrategy_s00cd_bb10::DoMessage(EA::UTFWin::IWindow* window, c
         }
         case 0x625cd52: {
             float amount = g_DropFoodAmount_0158133c;
-            cTribe_s00cd_bb10* tribe = (cTribe_s00cd_bb10*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+            VillageView* tribe = (VillageView*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
             int needed = SseTruncToInt(amount);
             if (tribe->GetFoodAmount() < needed) {
                 UIHints()->ShowHint_0067c830(0x41e5e8bf);
@@ -9859,7 +9859,7 @@ bool SP::cTribeModeStrategy_s00cd_bb10::DoMessage(EA::UTFWin::IWindow* window, c
                 uint32_t population = tribe->GetPopulation_00c8f3a0();
                 if (population < tribe->GetMaxPopulation()) {
                     if (amount > kFoodEpsilon_01477434) {
-                        ((cFoodSource*)SP::BundleManager())->Consume_00ac7d10(amount, (cTribeFood_s00cd_bb10*)tribe, 0);
+                        ((cFoodSource*)SP::BundleManager())->Consume_00ac7d10(amount, (VillageFoodStore*)tribe, 0);
                         tribe->AddFood_00c94b50(-amount);
                     }
                     cHut* hut = tribe->GetTribeHut();
@@ -9900,8 +9900,8 @@ bool SP::cTribeModeStrategy_s00cd_bb10::DoMessage(EA::UTFWin::IWindow* window, c
                     break;
                 }
                 {
-                    uint32_t data230 = ((cTribe_s00cd_bb10*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetID();
-                    PlayEndSequence_00e398e0(sequence, &((cTribe_s00cd_bb10*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetRecord_00c8e820(0)->mData504, &EmptyKey(), &EmptyKey(), data230, 0, 0);
+                    uint32_t data230 = ((VillageView*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetID();
+                    PlayEndSequence_00e398e0(sequence, &((VillageView*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetRecord_00c8e820(0)->mData504, &EmptyKey(), &EmptyKey(), data230, 0, 0);
                 }
 
                 ::cAchievementsController* ach = (::cAchievementsController*)SP::Achievements::GetController_00675250();
@@ -9922,21 +9922,21 @@ bool SP::cTribeModeStrategy_s00cd_bb10::DoMessage(EA::UTFWin::IWindow* window, c
                 ((cTribeCamera*)gpTribeModeObject)->PlayIntro_00cd52e0(5, *(cSPVector3*)&gDefaultOrigin);
 
                 ResourceKey spawn = {0, 0, 0};
-                ((cTribe_s00cd_bb10*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetSpawnInfo_00c8eb50(&spawn);
+                ((VillageView*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetSpawnInfo_00c8eb50(&spawn);
                 SP::Pollinator_0067cb30()->UpdateProperty(0x8fd1273c, *(const EA::ResourceMan::Key*)&spawn);
                 mpPlanner->f_00cc8aa0(0);
                 mpPlanner->f_00cc93b0(0);
 
-                cTribe_s00cd_bb10* tribe = (cTribe_s00cd_bb10*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+                VillageView* tribe = (VillageView*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
                 cHut* hut = tribe->GetTribeHut();
-                cHut* tool = tribe->GetToolOfType(0xa);
+                cHut* tool = tribe->GetToolOfType_00c8f6e0(0xa);
                 ((cLayoutScripts*)SP::TribeRelationshipManager())->SetObject_00ae09b0(0x3d7f90a, cObjectXform(tribe, 0));
                 ((cLayoutScripts*)SP::TribeRelationshipManager())->SetObject_00ae09b0(0xaa227986, cObjectXform(hut, 0));
                 ((cLayoutScripts*)SP::TribeRelationshipManager())->SetObject_00ae09b0(0x60ed02ef, cObjectXform(tool, 0));
                 ((cLayoutScripts*)SP::TribeRelationshipManager())->Run_00ae0930("TRG2CVG_PreEditor", 1, 0, 0, 0, 0);
                 ((cLayoutScripts*)SP::TribeRelationshipManager())->Reset_00adf390(0);
 
-                cCreature* chief = tribe->GetChieftain();
+                cCreature* chief = tribe->GetChieftain_00c8fd30();
                 if (chief->mpAnimatedCreature->mModelType == 0x5ca7fa7) {
                     FUN_00c0d3a0(chief);
                     chief->f_00c26d10();
