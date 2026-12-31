@@ -1986,7 +1986,7 @@ struct cSpaceInventory_s00599040 {
     Rect_s00599040 mTitleArea;                        // +0x88
     Rect_s00599040 mDescriptionArea;                  // +0x98
     __declspec(noinline) void FUN_00599730(void* window, void* keyPtr);    // 0x00599730
-    __declspec(noinline) void FUN_005997f0(int a, int b, int c, int d, int e);   // 0x005997f0
+    __declspec(noinline) void FUN_005997f0(int instanceID, int groupID, int titleID, int descriptionID, int iconID);   // 0x005997f0
     void ShowRolloverA(int a);   // 0x00599be0
     void ShowRolloverB(int a);   // 0x00599c10
 };
@@ -3435,82 +3435,6 @@ void cSpaceInventory_s00599040::FUN_00599730(void* window, void* keyPtr)
     SetWindowDrawableImage((UIWindowInterface *)window, image.image, 0);
 }
 
-// @ 0x005997f0
-void cSpaceInventory_s00599040::FUN_005997f0(int a, int b, int c, int d, int e)
-{
-    void* root = mLayout.FindWindowByID(0, 1);
-    Rect_s00599040 area = mArea;
-    float height = mDescriptionArea.bottom - mDescriptionArea.top;
-    EA::AutoRefCount_s00599c40<SP::cPropertyList> props;
-    if (root)
-        ((void(__thiscall*)(void*, const Rect_s00599040*))(*(void***)root)[0x6c / 4])(root, &mArea);
-
-    void* descWindow = mLayout.FindWindowByID(0x331cc0f, 1);
-    void* iconBackground = mLayout.FindWindowByID(0x4d982f8, 1);
-    if (descWindow && iconBackground) {
-        Rect_s00599040 descArea = *((const Rect_s00599040*)((void*(__thiscall*)(void*))(*(void***)descWindow)[0x38 / 4])(descWindow));
-        descArea.top = ((const Rect_s00599040*)((void*(__thiscall*)(void*))(*(void***)iconBackground)[0x38 / 4])(iconBackground))->bottom;
-        ((void(__thiscall*)(void*, const Rect_s00599040*))(*(void***)descWindow)[0x6c / 4])(descWindow, &descArea);
-        height = descArea.bottom - descArea.top;
-    }
-
-    if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(a, b, props = 0)) {
-        void* window;
-        if ((window = mLayout.FindWindowByID(0x6133600, 1)) != 0)
-            ((void(__thiscall*)(void*, int, int))(*(void***)window)[0x7c / 4])(window, 1, 0);
-        if ((window = mLayout.FindWindowByID(0x6133601, 1)) != 0)
-            ((void(__thiscall*)(void*, int, int))(*(void***)window)[0x7c / 4])(window, 1, 0);
-        if ((window = mLayout.FindWindowByID(0x6133602, 1)) != 0)
-            ((void(__thiscall*)(void*, int, int))(*(void***)window)[0x7c / 4])(window, 1, 0);
-        if ((window = mLayout.FindWindowByID(0x6133603, 1)) != 0)
-            ((void(__thiscall*)(void*, int, int))(*(void***)window)[0x7c / 4])(window, 1, 0);
-        if ((window = mLayout.FindWindowByID(0x4d97710, 1)) != 0)
-            ((void(__thiscall*)(void*, int, int))(*(void***)window)[0x7c / 4])(window, 1, 0);
-
-        void* titleWindow = mLayout.FindWindowByID(0x331cc0e, 1);
-        if (titleWindow) {
-            cString_s00599040 title;
-            ((bool (*)(SP::cPropertyList* list, unsigned id, cString_s00599040& out))&SP::GetPropertyAsText)(props, c, title);
-            ((void(__thiscall*)(void*, const wchar_t*))(*(void***)titleWindow)[0x80 / 4])(titleWindow, title.c_str());
-            Rect_s00599040 bounds;
-            IWindowComponent_s00599040* component =
-                (IWindowComponent_s00599040*)((void*(__thiscall*)(void*, unsigned))(*(void***)titleWindow)[0x0c / 4])(titleWindow, 0xf15f4bd);
-            component->GetTextBounds(&bounds, 0, 0);
-            float textWidth = bounds.right - bounds.left;
-            float titleWidth = mTitleArea.right - mTitleArea.left;
-            if (textWidth > titleWidth)
-                area.right += textWidth - titleWidth;
-        }
-
-        if (root)
-            ((void(__thiscall*)(void*, const Rect_s00599040*))(*(void***)root)[0x6c / 4])(root, &area);
-
-        void* iconWindow = mLayout.FindWindowByID(0x677f65f, 1);
-        if (iconWindow) {
-            ResourceKey_s00599040 key;
-            key.instanceID = 0;
-            key.typeID = 0;
-            key.groupID = 0;
-            SP::GetPropertyAsKey(props, e, (EA::ResourceMan::Key*)&key);
-            if (key.instanceID)
-                FUN_00599730(iconWindow, &key);
-        }
-
-        if (descWindow) {
-            cString_s00599040 description;
-            ((bool (*)(SP::cPropertyList* list, unsigned id, cString_s00599040& out))&SP::GetPropertyAsText)(props, d, description);
-            ((void(__thiscall*)(void*, const wchar_t*))(*(void***)descWindow)[0x80 / 4])(descWindow, description.c_str());
-            Rect_s00599040 bounds;
-            IWindowComponent_s00599040* component =
-                (IWindowComponent_s00599040*)((void*(__thiscall*)(void*, unsigned))(*(void***)descWindow)[0x0c / 4])(descWindow, 0xf15f4bd);
-            component->GetTextBounds(&bounds, 1, 0);
-            area.bottom += (bounds.bottom - bounds.top) - height;
-        }
-    }
-
-    if (root)
-        ((void(__thiscall*)(void*, const Rect_s00599040*))(*(void***)root)[0x6c / 4])(root, &area);
-}
 // ---- items of slice s00599040 end
 
 // ---- items of slice s00599c40 begin (byte-exact dtor 0059a320; SetupTooltip 00599c40)
@@ -3702,6 +3626,77 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
             area.bottom += bounds.GetHeight() - mDescriptionArea.GetHeight();
         }
     }
+    if (rootWindow)
+        rootWindow->SetArea(&area);
+}
+// A resource key whose instance and kind (type and group) are cleared separately, which is how retail stores the zeros.
+struct IconKey_s00599040 {
+    unsigned instanceID;
+    struct Kind { unsigned typeID, groupID; } kind;
+    IconKey_s00599040() : instanceID(0), kind() {}
+};
+
+// @ 0x005997f0
+void cSpaceInventory_s00599040::FUN_005997f0(int instanceID, int groupID, int titleID, int descriptionID, int iconID)
+{
+    cSPUILayout_s00599c40b* layout = (cSPUILayout_s00599c40b*)&mLayout;
+    IWindow_s00599c40* rootWindow = layout->FindWindowByID(0, true);
+    EA::AutoRefCount_s00599c40<SP::cPropertyList> props;
+    Rect_s00599040 area = mArea;
+    if (rootWindow)
+        rootWindow->SetArea(&mArea);
+
+    float descriptionHeight = mDescriptionArea.GetHeight();
+    IWindow_s00599c40* descWindow = layout->FindWindowByID(0x331cc0f, true);
+    IWindow_s00599c40* iconBackground = layout->FindWindowByID(0x4d982f8, true);
+    if (descWindow && iconBackground) {
+        // the description starts where the icon ends
+        Rect_s00599040 descArea = *descWindow->GetArea();
+        descArea.top = iconBackground->GetArea()->bottom;
+        descWindow->SetArea(&descArea);
+        descriptionHeight = descArea.GetHeight();
+    }
+
+    if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(instanceID, groupID, props = 0)) {
+        IWindow_s00599c40* w;
+        if ((w = layout->FindWindowByID(0x6133600, true)) != 0) w->SetFlag(1, false);
+        if ((w = layout->FindWindowByID(0x6133601, true)) != 0) w->SetFlag(1, false);
+        if ((w = layout->FindWindowByID(0x6133602, true)) != 0) w->SetFlag(1, false);
+        if ((w = layout->FindWindowByID(0x6133603, true)) != 0) w->SetFlag(1, false);
+        if ((w = layout->FindWindowByID(0x4d97710, true)) != 0) w->SetFlag(1, false);
+
+        IWindow_s00599c40* titleWindow = layout->FindWindowByID(0x331cc0e, true);
+        if (titleWindow) {
+            cString_s00599040 title;
+            ((bool (*)(SP::cPropertyList* list, unsigned id, cString_s00599040& out))&SP::GetPropertyAsText)(props, titleID, title);
+            titleWindow->SetCaption(title.c_str());
+            Rect_s00599040 bounds;
+            ((IWindowComponent_s00599c40*)titleWindow->GetComponent(0xf15f4bd))->GetTextBounds(&bounds, 0, 0);
+            if (bounds.GetWidth() > mTitleArea.GetWidth())
+                area.right += bounds.GetWidth() - mTitleArea.GetWidth();
+        }
+
+        if (rootWindow)
+            rootWindow->SetArea(&area);
+
+        IWindow_s00599c40* iconWindow = layout->FindWindowByID(0x677f65f, true);
+        if (iconWindow) {
+            IconKey_s00599040 key;
+            SP::GetPropertyAsKey(props, iconID, (EA::ResourceMan::Key*)&key);
+            if (key.instanceID)
+                FUN_00599730(iconWindow, &key);
+        }
+
+        if (descWindow) {
+            cString_s00599040 description;
+            ((bool (*)(SP::cPropertyList* list, unsigned id, cString_s00599040& out))&SP::GetPropertyAsText)(props, descriptionID, description);
+            descWindow->SetCaption(description.c_str());
+            Rect_s00599040 bounds;
+            ((IWindowComponent_s00599c40*)descWindow->GetComponent(0xf15f4bd))->GetTextBounds(&bounds, 1, 0);
+            area.bottom += bounds.GetHeight() - descriptionHeight;
+        }
+    }
+
     if (rootWindow)
         rootWindow->SetArea(&area);
 }

@@ -1,0 +1,4 @@
+01409b1c sDefaultCStr
+015308a8 sPlaceholders
+01605350 sLastPlaceholderId
+01605354 sColorLocalized

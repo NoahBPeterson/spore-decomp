@@ -144,3 +144,7 @@
 ../src/game/Havok/_at_01120000.cpp  ?computeBoxVolumeMassProperties@hkInertiaTensorComputer_s0112@s01123850_inertia@@SA?AW4hkResult_s0112@2@ABUhkVector4_s0112@2@MAAUhkMassProperties_s0112@2@@Z  01124110  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?computeShapeMassProperties@s01126f80@@YAXPBVhkShape_s01126f80@1@PBVhkTransform_s01126f80@1@PAUhkMassProperties@1@@Z  01126f80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?applyHardKeyFrame@hkKeyFrameUtility@s01127ee0@@SAXABVhkVector4_s01126f80@2@ABVhkQuaternion_s01127ee0@2@MPAUhkpRigidBody@2@@Z  011282f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?case0To1@hkConvexPenetrationUtil@s01120f40@@QAE?AVhkBool_s0112@2@AAUhkGskOut@2@@Z  011211a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getLoadedObjects@hkBinaryPackfileReader@s0112adf0@@UAEAAV?$hkArray@UhkVariant@s0112adf0@@@2@XZ  0112b110  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?sampleSupportDistance@s01123850@@YAXPBUhkConvexShape_s0112@1@0PBUhkTransform_s0112@1@ABUhkVector4_s0112@1@AAUhkSample_s0112@1@@Z  01123710  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?_hkCvxCvxDistByHeuristicSampling@s01123850@@YAXPBUhkConvexShape_s0112@1@0PBUhkTransform_s0112@1@PAUhkVector4_s0112@1@2PAUhkSamplingResult_s0112@1@@Z  01123850  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

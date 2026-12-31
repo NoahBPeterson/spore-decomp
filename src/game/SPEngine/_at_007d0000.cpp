@@ -1128,13 +1128,20 @@ void* SerDlg(void* stream, int* vec)
 // @ 0x007d4540
 uint32_t TestKey(void* unused, const uint32_t* p, uint32_t* out, int n)
 {
-    uint32_t lo = p[0x24 / 4];
-    uint32_t hi = p[0x28 / 4];
-    if ((lo & hi) != 0xffffffff) {
-        if (n > 0) { out[0] = lo; out[1] = hi; out[2] = 0x102; }
-        return 1;
+    int count = 0;
+    const volatile uint32_t* words = p;
+    const uint32_t high = words[0x28 / 4];
+    const uint32_t low = words[0x24 / 4];
+    const unsigned __int64 key = (unsigned __int64)low | ((unsigned __int64)high << 32);
+    if (key != 0xffffffffffffffffui64) {
+        ++count;
+        if (n > 0) {
+            out[0] = (uint32_t)key;
+            out[1] = (uint32_t)(key >> 32);
+            out[2] = 0x102;
+        }
     }
-    return 0;
+    return count;
 }
 
 // @ 0x007d45d0

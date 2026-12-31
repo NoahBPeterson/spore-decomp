@@ -2232,7 +2232,7 @@ void ContinuousSim::collideIsland(SimIsland* island, ProcessCollisionInput* inpu
 {
     hkTimerCommand("TtNarrowPhase");
     AgentOutput output;
-    output.m3994Bits = 0x7f7fffee;
+    output.m3994 = 3.40282e+38f;
 
     for (int i = 0; i < island->m_agentTrack.m_numSectors; )
     {
@@ -2243,13 +2243,14 @@ void ContinuousSim::collideIsland(SimIsland* island, ProcessCollisionInput* inpu
             : (AgentEntry*)((char*)agent + island->m_agentTrack.m_sectorSize);
         for (; agent < sectorEnd; agent = (AgentEntry*)((char*)agent + agent->mSize))
         {
-            const int ownerArg0 = agent->mOwnerArg0;
-            const int ownerArg1 = agent->mOwnerArg1;
+            const int* const ownerArgs = &agent->mOwnerArg0;
+            const int ownerArg0 = ownerArgs[0];
+            const int ownerArg1 = ownerArgs[1];
             JobTableEntry* job = (JobTableEntry*)(agent->mState * 0x3c + 0x1a14 + input->mTableBase);
             input->mpJob = (int)job;
             input->mField0c = job->mKind;
             output.mData = output.mInline;
-            output.m3994Bits = 0x7f7fffee;
+            output.m3994 = 3.40282e+38f;
             output.m3998 = 0;
             hkAgentNnMachine_processAgent(agent, input, &output);
             if (hkMemoryExhausted())
@@ -3673,7 +3674,8 @@ typedef float hkReal;
 typedef uint32_t hkUint32;
 
 
-#define HK_TIMER_SET_TIME(field) { field = (hkUint32)__rdtsc(); }
+typedef unsigned int (__cdecl* ReadTicksLow1)(void);
+#define HK_TIMER_SET_TIME(field) { volatile unsigned int t = ((ReadTicksLow1)__rdtsc)(); field = t; }
 
 struct hkMonitorCommand { const char* m_commandAndMonitor; hkUint32 m_time0; hkUint32 m_time1; };
 struct hkMonitorListCommand { const char* m_commandAndMonitor; hkUint32 m_time0; hkUint32 m_time1; const char* m_nameOfFirstSplit; };
@@ -3744,6 +3746,8 @@ static __forceinline void hkDeallocateStackChars(char* p)
 }
 
 
+template <class T> static __forceinline T* hkAllocateStack(int n) { return (T*)hkAllocateStackChars(n * (int)sizeof(T)); }
+template <class T> static __forceinline void hkDeallocateStack(T* p) { hkDeallocateStackChars((char*)p); }
 struct __declspec(align(16)) hkVector4_s010f1df0 {
     hkReal x, y, z, w;
     void setMin4(const hkVector4_s010f1df0& a, const hkVector4_s010f1df0& b)
@@ -3783,13 +3787,13 @@ struct hkLocalArray {
         m_data = 0;
         m_size = 0;
         m_capacityAndFlags = 0x80000000;
-        m_data = (T*)hkAllocateStackChars(n * (int)sizeof(T));
-        m_localMemory = m_data;
+        m_data = hkAllocateStack<T>(n);
         m_capacityAndFlags = n | 0x80000000;
+        m_localMemory = m_data;
     }
     __forceinline ~hkLocalArray()
     {
-        hkDeallocateStackChars((char*)m_localMemory);
+        hkDeallocateStack(m_localMemory);
         if ((m_capacityAndFlags & 0x80000000) == 0)
             hkThreadMemoryGet()->deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), 0x14);
     }
@@ -3888,6 +3892,9 @@ class hkWorld_s010f1df0 { public:
 };
 typedef hkWorld_s010f1df0 hkWorld;
 
+// Radius of the motion state's swept shape, grown by the tolerance.
+static __forceinline void expandedRadius(const hkMotionState& ms, const hkReal& halfTolerance, hkReal& out) { out = ms.m_deltaAngle.w * ms.m_objectRadius + halfTolerance; }
+
 class hkContinuousSimulation {
 public:
     void collideEntitiesBroadPhaseContinuous(hkEntity** entities, int numEntities, hkWorld* world, hkCriticalSection* criticalSection);
@@ -3903,19 +3910,25 @@ void hkContinuousSimulation::collideEntitiesBroadPhaseContinuous(hkEntity** enti
 
     hkLocalArray<hkBroadPhaseHandlePair_d0b0> newPairs(world->m_broadPhaseUpdateSize);
     hkLocalArray<hkBroadPhaseHandlePair_d0b0> delPairs(world->m_broadPhaseUpdateSize);
-    aabbs = (hkAabb*)hkAllocateStackChars(numEntities * (int)sizeof(hkAabb));
-    handles = (hkBroadPhaseHandle**)hkAllocateStackChars(numEntities * (int)sizeof(void*));
+    aabbs = hkAllocateStack<hkAabb>(numEntities);
+    handles = hkAllocateStack<hkBroadPhaseHandle*>(numEntities);
 
     halfTolerance = world->m_collisionInput->m_tolerance * 0.5f;
 
     HK_TIMER_SPLIT_LIST("CalcAabbs");
-    for (int i = 0; i <= numEntities - 1; i++) {
-        hkEntity* entity = entities[i];
-        hkMotionState* ms = (hkMotionState*)entity->m_collidable.m_motion;
-        handles[i] = (hkBroadPhaseHandle*)&entity->m_collidable.m_broadPhaseHandle;
-        hkAabb& aabb = aabbs[i];
-        hkReal tolerance = ms->m_deltaAngle.w * ms->m_objectRadius + halfTolerance;
-        entity->m_collidable.m_shape->getAabb((const hkReal*)entity->m_collidable.m_motion, tolerance, aabb);
+    hkEntity** ent = entities;
+    hkBroadPhaseHandle** handlePtr = handles;
+    hkAabb* aabbPtr = aabbs;
+    for (int i = numEntities - 1; i >= 0; i--, aabbPtr++, ent++, handlePtr++) {
+        hkCollidable& collidable = (*ent)->m_collidable;
+        hkMotionState* ms = (hkMotionState*)collidable.m_motion;
+        hkAabb& aabb = *aabbPtr;
+        hkReal tolerance;
+        expandedRadius(*ms, halfTolerance, tolerance);
+        *handlePtr = (hkBroadPhaseHandle*)&collidable.m_broadPhaseHandle;
+        hkShape* shape = collidable.m_shape;
+        const hkReal* transform = (const hkReal*)collidable.m_motion;
+        shape->getAabb(transform, tolerance, aabb);
 
         const hkReal r = halfTolerance + ms->m_objectRadius;
         hkVector4 sphereMax;
@@ -3937,15 +3950,15 @@ void hkContinuousSimulation::collideEntitiesBroadPhaseContinuous(hkEntity** enti
         delta.z = ms->m_sweptTransform.m_centerOfMass0.z - ms->m_sweptTransform.m_centerOfMass1.z;
         delta.w = ms->m_sweptTransform.m_centerOfMass0.w - ms->m_sweptTransform.m_centerOfMass1.w;
         hkVector4 dMin;
-        dMin.x = g_zero < delta.x ? g_zero : delta.x;
-        dMin.y = g_zero < delta.y ? g_zero : delta.y;
-        dMin.z = g_zero < delta.z ? g_zero : delta.z;
-        dMin.w = g_zero < delta.w ? g_zero : delta.w;
+        dMin.x = 0.0f < delta.x ? 0.0f : delta.x;
+        dMin.y = 0.0f < delta.y ? 0.0f : delta.y;
+        dMin.z = 0.0f < delta.z ? 0.0f : delta.z;
+        dMin.w = 0.0f < delta.w ? 0.0f : delta.w;
         hkVector4 dMax;
-        dMax.x = g_zero > delta.x ? g_zero : delta.x;
-        dMax.y = g_zero > delta.y ? g_zero : delta.y;
-        dMax.z = g_zero > delta.z ? g_zero : delta.z;
-        dMax.w = g_zero > delta.w ? g_zero : delta.w;
+        dMax.x = 0.0f > delta.x ? 0.0f : delta.x;
+        dMax.y = 0.0f > delta.y ? 0.0f : delta.y;
+        dMax.z = 0.0f > delta.z ? 0.0f : delta.z;
+        dMax.w = 0.0f > delta.w ? 0.0f : delta.w;
         aabb.m_min.x = dMin.x + aabb.m_min.x;
         aabb.m_min.y = dMin.y + aabb.m_min.y;
         aabb.m_min.z = dMin.z + aabb.m_min.z;
@@ -3960,8 +3973,8 @@ void hkContinuousSimulation::collideEntitiesBroadPhaseContinuous(hkEntity** enti
     if (criticalSection)
         criticalSection->enter();
     world->m_broadPhase->updateAabbs(handles, aabbs, numEntities, newPairs, delPairs);
-    hkDeallocateStackChars((char*)handles);
-    hkDeallocateStackChars((char*)aabbs);
+    hkDeallocateStack(handles);
+    hkDeallocateStack(aabbs);
 
     if (newPairs.m_size + delPairs.m_size > 0) {
         HK_TIMER_SPLIT_LIST("RemoveDup");

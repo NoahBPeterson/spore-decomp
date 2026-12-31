@@ -53,6 +53,9 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 struct Elem50;
 Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
 using SP::cMDPrimitive;
+inline SP::cMDPrimitive::cMDPrimitive(SP::tMDPrimType type, int section, int start, int end, int subset)
+    : mPrimType(type), mSection(section), mStart(start), mEnd(end), mSubset(subset) {}
+inline SP::cMDPrimitive::cMDPrimitive() {}
 
 // ---- items of slice s00714f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
@@ -274,16 +277,21 @@ class IRefCount_s0071_ac50 { public:
 };
 }
 }
+struct RefCounter {
+    volatile long mValue;
+    RefCounter(long n) { SetValue(n); }
+    void SetValue(long n) { _InterlockedExchange(&mValue, n); }
+};
 struct RefCountTemplate_s0071_ac50 {
     virtual ~RefCountTemplate_s0071_ac50();   // slot 0: scalar deleting dtor
-    long mnRefCount;               // +0x4
-    RefCountTemplate_s0071_ac50() { _InterlockedExchange(&mnRefCount, 0); }
-    int AddRef() { return _InterlockedExchangeAdd(&mnRefCount, 1) + 1; }
+    RefCounter mnRefCount;         // +0x4
+    RefCountTemplate_s0071_ac50() : mnRefCount(0) {}
+    int AddRef() { return _InterlockedIncrement(&mnRefCount.mValue); }
     int Release()
     {
-        int n = _InterlockedDecrement(&mnRefCount);
+        int n = _InterlockedDecrement(&mnRefCount.mValue);
         if (n == 0) {
-            _InterlockedExchange(&mnRefCount, 1);
+            _InterlockedExchange(&mnRefCount.mValue, 1);
             delete this;
         }
         return n;
@@ -320,8 +328,8 @@ struct fixed_vector_base {
     uint32_t mBuffer[(sizeof(T) * N) / 4];  // +0x18
     fixed_vector_base()
     {
-        mpBegin = mpEnd = (T*)mBuffer;
         mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = (T*)mBuffer;
         mpCapacity = (T*)mBuffer + N;
     }
     int size() const { return (int)(mpEnd - mpBegin); }
@@ -355,6 +363,22 @@ struct cEltArrayRef {
     cEltArrayRef() : mNumElts(0), mData(0), mEltSize(0), mEltStride(0), mDataRC(0) {}
     cEltArrayRef(int n, const void* data, unsigned short size, unsigned short stride)
         : mNumElts(n), mData((unsigned char*)data), mEltSize(size), mEltStride(stride), mDataRC(0) {}
+    // an index stream; `owner` keeps the memory alive
+    cEltArrayRef(int n, const int* data, EA::COM::IRefCount_s0071_ac50* owner)
+        : mNumElts(n), mData((unsigned char*)data), mEltSize(sizeof(int)), mEltStride(sizeof(int)), mDataRC(owner)
+    {
+        if (mDataRC)
+            mDataRC->AddRef();
+    }
+    template <typename T>
+    cEltArrayRef(int n, T* const& data)
+        : mNumElts(n), mData((unsigned char*)data),
+          mEltSize(sizeof(T)), mEltStride(sizeof(T)), mDataRC(0) {}
+    // one member of every element of a vector of structures
+    template <typename T, typename M>
+    cEltArrayRef(const sp_vector<T>& v, M T::* member)
+        : mNumElts(v.size()), mData((unsigned char*)&(v.mpBegin->*member)),
+          mEltSize(sizeof(M)), mEltStride(sizeof(T)), mDataRC(0) {}
     template <typename T>
     explicit cEltArrayRef(const sp_vector<T>& v)
         : mNumElts(v.size()), mData((unsigned char*)v.mpBegin),
@@ -410,10 +434,10 @@ struct IndexArrayFixedVector : fixed_vector_base<cIndexArrayRef, 3> {
     {
         const int* data = v.mpBegin;
         int count = v.size();
-        cIndexArrayRef ref(count, data, sizeof(int), sizeof(int));
+        cIndexArrayRef ref(count, data, 0);
         if (mpEnd < mpCapacity) {
             cIndexArrayRef* p = mpEnd++;
-            ::new (p) cIndexArrayRef(count, data, sizeof(int), sizeof(int));
+            ::new (p) cIndexArrayRef(count, data, 0);
         } else
             DoInsertValue(mpEnd, ref);
     }
@@ -1009,22 +1033,23 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
 
     int texCoordElt = mMeshData->mEltArrays.size();
     for (int i = 0; i < 4; ++i) {
-        if (!mTexCoords[i].empty())
+        const Vector2* const coordsEnd = mTexCoords[i].mpEnd;
+        if (mTexCoords[i].mpBegin != coordsEnd)
             mMeshData->mEltArrays.push_back(
                 cMDElementArray(kSemTexCoord, i, kDataFloat2, 2, cEltArrayRef(mTexCoords[i])));
     }
 
     int colorElt = mMeshData->mEltArrays.size();
     for (int i = 0; i < 2; ++i) {
-        if (!mColors[i].empty())
+        const tMDUByte4_s0071_ac50* const colorsEnd = mColors[i].mpEnd;
+        if (mColors[i].mpBegin != colorsEnd)
             mMeshData->mEltArrays.push_back(
                 cMDElementArray(kSemColor, i, kDataUByte4, 2, cEltArrayRef(mColors[i])));
     }
 
     // Bone weights: two streams (weights, indices) per bone.
     int boneElt = mMeshData->mEltArrays.size();
-    int numBones = mBoneWeightsArray.size();
-    for (int i = 0; i < numBones; ++i) {
+    for (int i = 0, numBones = mBoneWeightsArray.size(); i < numBones; ++i) {
         cBoneWeights& bw = mBoneWeightsArray[i];
         AddEltArray(mMeshData, kSemBoneWeights, i, kDataFloat1x, 0, cEltArrayRef(bw.mWeights));
         AddEltArray(mMeshData, kSemBoneIndices, i, kDataInt, 0, cEltArrayRef(bw.mIndices));
@@ -1032,8 +1057,7 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
 
     // Morph targets: position deltas + indices for every target...
     int morphPosElt = mMeshData->mEltArrays.size();
-    int numMorphs = mMorphTargetArray.size();
-    for (int i = 0; i < numMorphs; ++i) {
+    for (int i = 0, numMorphs = mMorphTargetArray.size(); i < numMorphs; ++i) {
         cMorphTarget& mt = mMorphTargetArray[i];
         AddEltArray(mMeshData, kSemMorphPosition, i, kDataFloat3x, 0, cEltArrayRef(mt.mPositionDeltas));
         AddEltArray(mMeshData, kSemMorphPosition, i, kDataInt, 0, cEltArrayRef(mt.mPositionIndices));
@@ -1041,31 +1065,35 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
 
     // ...then normal deltas + indices for targets that have them.
     int morphNrmElt = mMeshData->mEltArrays.size();
-    numMorphs = mMorphTargetArray.size();
-    for (int i = 0; i < numMorphs; ++i) {
+    for (int i = 0, numMorphs = mMorphTargetArray.size(); i < numMorphs; ++i) {
         cMorphTarget& mt = mMorphTargetArray[i];
-        if (!mt.mNormalDeltas.empty()) {
-            AddEltArray(mMeshData, kSemMorphNormal, i, kDataFloat3x, 0, cEltArrayRef(mt.mNormalDeltas));
+        const sp_vector<Vector3>& deltas = mt.mNormalDeltas;
+        if (deltas.mpBegin != mt.mNormalDeltas.mpEnd) {
+            AddEltArray(mMeshData, kSemMorphNormal, i, kDataFloat3x, 0,
+                        cEltArrayRef(deltas.size(), mt.mNormalDeltas.mpBegin));
             AddEltArray(mMeshData, kSemMorphNormal, i, kDataInt, 0, cEltArrayRef(mt.mNormalIndices));
         }
     }
 
-    if (!mBonePoses.empty())
-        AddEltArray(mMeshData, kSemBonePose, 0, kDataMatrix, 5, cEltArrayRef(mBonePoses));
+    if (!mBonePoses.empty()) {
+        const cMDBoneTransform* poses = mBonePoses.mpBegin;
+        AddEltArray(mMeshData, kSemBonePose, 0, kDataMatrix, 5,
+                    cEltArrayRef(mBonePoses.size(), poses, sizeof(cMDBoneTransform), sizeof(cMDBoneTransform)));
+    }
 
     if (!mSubsets.empty()) {
-        AddEltArray(mMeshData, kSemSubsetID, 0, kDataInt, 8,
-                            cEltArrayRef(mSubsets.size(), &mSubsets.mpBegin->mID, 4, 8));
+        AddEltArray(mMeshData, kSemSubsetID, 0, kDataInt, 8, cEltArrayRef(mSubsets, &cSubset::mID));
         AddEltArray(mMeshData, kSemSubsetMaterial, 0, kDataInt, 8,
-                            cEltArrayRef(mSubsets.size(), &mSubsets.mpBegin->mMaterialID, 4, 8));
+                            cEltArrayRef(mSubsets.size(), &mSubsets[0].mMaterialID, 4, 8));
     }
 
     // Sections.
-    int numSections = mSections.size();
-    for (int s = 0; s < numSections; ++s) {
+    for (int s = 0, numSections = mSections.size(); s < numSections; ++s) {
         cBuilderSection& src = mSections[s];
         cMDSection section;
-        section.mVertIndices = cIndexArrayRef(src.mVertIndices);
+        const int* const vertData = src.mVertIndices.mpBegin;
+        const int numVertIndices = src.mVertIndices.size();
+        section.mVertIndices = cIndexArrayRef(numVertIndices, vertData, 0);
         section.mNumVertices = src.mNumVertices;
 
         int positionIndex = -1;
@@ -1105,8 +1133,7 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
             }
         }
         if (format.test(8)) {
-            int n = mBoneWeightsArray.size();
-            for (int i = 0; i < n; ++i)
+            for (int i = 0, n = mBoneWeightsArray.size(); i < n; ++i)
                 section.mFormat.push_back(cMDFormatEntry(boneElt + i * 2, -1));
         }
         if (positionIndex >= 0) {
@@ -1125,11 +1152,37 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
         mMeshData->mSections.push_back(section);
     }
 
-    // Primitives.
-    int numPrims = mPrimitives.size();
-    for (int i = 0; i < numPrims; ++i) {
-        cMDPrimitive prim = mPrimitives[i];
-        mMeshData->mPrimitives.push_back(prim);
+    // Primitives: copied through a temporary, which the growth path inserts.
+    for (int i = 0, numPrims = mPrimitives.size(); i < numPrims; ++i) {
+        const cMDPrimitive* __restrict src = &mPrimitives[i];
+        cMDPrimitive prim;
+        const int section = src->mSection;
+        const int start = src->mStart;
+        const SP::tMDPrimType type = src->mPrimType;
+        const int subset = src->mSubset;
+        const int end = src->mEnd;
+        prim.mSection = section;
+        prim.mStart = start;
+        sp_vector<cMDPrimitive>& v = mMeshData->mPrimitives;
+        cMDPrimitive* const last = v.mpEnd;
+        prim.mPrimType = type;
+        prim.mSubset = subset;
+        prim.mEnd = end;
+        if (last < v.mpCapacity) {
+            cMDPrimitive* p = last;
+            v.mpEnd = last + 1;
+            if (p) {
+                const int primStart = prim.mStart;
+                const int primSection = prim.mSection;
+                p->mPrimType = type;
+                p->mSection = primSection;
+                const int primEnd = prim.mEnd;
+                p->mStart = primStart;
+                p->mEnd = primEnd;
+                p->mSubset = subset;
+            }
+        } else
+            v.DoInsertValue(last, prim);
     }
 
     MeshData_ResolveArrays(mMeshData.mp);

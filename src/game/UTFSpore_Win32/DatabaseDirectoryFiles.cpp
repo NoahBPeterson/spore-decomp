@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp
 // Object file: UTFSpore_Win32/DatabaseDirectoryFiles.obj.
 
+#include "FixedPoolAllocator.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
@@ -39,10 +40,6 @@ struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
-namespace EA { namespace Trace {
-struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
-    C25f30* F(int, int, int);  // 0x00925f30
-}; } }
 struct KeyVector {  // defined in SPGonzago/SPStarManager.cpp
     void DoInsertValue(EA::ResourceMan::Key*, EA::ResourceMan::Key const&);  // 0x004e3e10
 };
@@ -312,15 +309,6 @@ struct RecordOpenResult {
 
 typedef bool (__cdecl* FileNameToKeyFn)(void* pKey, void* pName, void* pContext, RecordOpenResult* pResult);
 
-struct FixedPoolWrap {
-    uint8_t mBytes[0x20];
-    __forceinline FixedPoolWrap(EA::Allocator::ICoreAllocator* pAlloc, unsigned int nLimit, unsigned int nUnit)  // 0x00925f30
-    {
-        reinterpret_cast<EA::Trace::C25f30*>(this)->F((int)pAlloc, nLimit, nUnit);
-    }
-    EA::Allocator::ICoreAllocator* AsAlloc() { return reinterpret_cast<EA::Allocator::ICoreAllocator*>(this); }
-};
-
 struct String16Init : eastl::string16 {
     String16Init()
     {
@@ -407,8 +395,8 @@ public:
     bool   mbRecursive;                                // +0x015
     uint32_t mnAccessFlags;                            // +0x018
     String16Init msDirectory;                          // +0x01c
-    FixedPoolWrap mExtensionPool;                      // +0x02c
-    FixedPoolWrap mRecordPool;                         // +0x04c
+    EA::Allocator::FixedPoolAllocator mExtensionPool;  // +0x02c
+    EA::Allocator::FixedPoolAllocator mRecordPool;  // +0x04c
     RBTree mExtensionToTypeMap;                        // +0x06c
     RBTree mRecordDataMap;                             // +0x08c
     uint32_t mDefaultGroupId;                          // +0x0ac

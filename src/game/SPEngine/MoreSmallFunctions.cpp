@@ -93,8 +93,11 @@ extern unsigned int g_015fd8f0;
 unsigned int EffectsResources() { return g_015fd8f0; }
 
 // @ 0x0067de50
-extern unsigned int g_015fd8fc;
-extern "C" unsigned int FUN_0067de50() throw(...) { return g_015fd8fc; }
+namespace SP {
+class cStringManager;
+extern cStringManager* gpStringManager;   // 0x015fd8fc
+cStringManager* StringManager() { return gpStringManager; }
+}  // namespace SP
 
 // @ 0x0067de80
 extern unsigned int g_015fd90c;
@@ -198,8 +201,7 @@ extern void* gStatusDisplay;   // 0x015fd8f8
 extern "C" void FUN_0067e060(unsigned int p0) throw(...) { gStatusDisplay = (void*)p0; }
 
 // @ 0x0067e070
-extern unsigned int g_015fd8fc;
-void FUN_0067e070(unsigned int p0) { g_015fd8fc = p0; }
+void FUN_0067e070(unsigned int p0) { SP::gpStringManager = (SP::cStringManager*)p0; }
 
 // @ 0x0067e080
 extern void* gIDGenerator;   // 0x015fd900
@@ -596,7 +598,7 @@ unsigned int g_015fd8d0;   // 0x015fd8d0
 unsigned int g_015fd8d8;   // 0x015fd8d8
 unsigned int g_015fd8ec;   // 0x015fd8ec
 unsigned int g_015fd8f0;   // 0x015fd8f0
-unsigned int g_015fd8fc;   // 0x015fd8fc
+SP::cStringManager* SP::gpStringManager;   // 0x015fd8fc
 unsigned int g_015fd90c;   // 0x015fd90c
 unsigned int g_015fd914;   // 0x015fd914
 unsigned int g_01600508;   // 0x01600508

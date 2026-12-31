@@ -1,1 +1,0 @@
-0069a240  550  ClipSegmentToPolygon complete; FPU/SSE schedule differs; difftest PASS after fixing the slice flags (module is /fp:fast; the checker had compiled ours /fp:precise)

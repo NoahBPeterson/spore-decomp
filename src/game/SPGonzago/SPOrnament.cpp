@@ -17,6 +17,7 @@ extern "C" char g_146cb50[];
 extern "C" char g_146c56c[];
 extern "C" char g_013f94d4[];            // 0x013f94d4
 
+#include "ObjectPointerWriter.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "EA/Variant.h"
 #include "game/types.h"
@@ -1943,89 +1944,62 @@ bool cTotemPoleModels::SetModelWorld(void* pWorld)
     return loaded;
 }
 
-namespace Simulator {
-
-struct Attribute
-{
-    const char* name;            // 0x00
-    uint32_t id;                 // 0x04
-    uint32_t offset;             // 0x08
-    int field_0C;                // 0x0c  (not initialized by the initializer)
-    int field_10;                // 0x10
-    int field_14;                // 0x14
-    void* pCurrentObject;        // 0x18
-    void* setDefaultFunction;    // 0x1c
-    void* offsetFunction;        // 0x20
-    void* readFunction;          // 0x24
-    void* writeFunction;         // 0x28
-    void* readTextFunction;      // 0x2c
-    void* writeTextFunction;     // 0x30
-    void* validateFunction;      // 0x34
-    void* toXmlFunction;         // 0x38
-};
-
-} // namespace Simulator
-
-extern "C" Simulator::Attribute gHitSphereFields[];   // 0x01573d38
-namespace SP { struct cDataSerializerGeneric; }
-void* Info_AddOffset(SP::cDataSerializerGeneric*);
+extern "C" SP::cDataSerializerGeneric gHitSphereFields[];   // 0x01573d38
 extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
-void __cdecl FUN_00aca060_0();
 struct IRefLite;
 namespace Simulator { bool Valid_00b6f550(unsigned int, IRefLite**); }
-namespace Simulator { class ISerializerWriteStream; bool WriteObjectPtr_0179c807(ISerializerWriteStream* stream, void* data); }
 void NoOp(void);
 
 // @ 0x01339a30
 void FUN_01339a30()
 {
-    { Simulator::Attribute a;
-      a.name = "mRadius"; a.id = 0x03e82d14;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
-      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
-      a.offset = 0x238;
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = "mRadius"; a.mId = 0x03e82d14;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = Info_AddOffset;
+      a.mpReadFunc = (bool (*)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32; a.mpWriteFunc = (bool (*)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0;
+      a.mpReadStringFunc = ParseFloat; a.mpWriteStringFunc = FormatFloat;
+      a.mpWriteWideFunc = (void (*)(void*, void*))SP::AlwaysTrue; a.mpReserved38 = (void*)Simulator::ToXmlFloat;
+      a.mData[0] = 0x238;
       gHitSphereFields[0] = a; }
-    { Simulator::Attribute a;
-      a.name = "mMinScreenSize"; a.id = 0x03e82d15;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
-      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
-      a.offset = 0x23c;
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = "mMinScreenSize"; a.mId = 0x03e82d15;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = Info_AddOffset;
+      a.mpReadFunc = (bool (*)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32; a.mpWriteFunc = (bool (*)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0;
+      a.mpReadStringFunc = ParseFloat; a.mpWriteStringFunc = FormatFloat;
+      a.mpWriteWideFunc = (void (*)(void*, void*))SP::AlwaysTrue; a.mpReserved38 = (void*)Simulator::ToXmlFloat;
+      a.mData[0] = 0x23c;
       gHitSphereFields[1] = a; }
-    { Simulator::Attribute a;
-      a.name = "mMaxScreenSize"; a.id = 0x03e82d16;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
-      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
-      a.offset = 0x240;
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = "mMaxScreenSize"; a.mId = 0x03e82d16;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = Info_AddOffset;
+      a.mpReadFunc = (bool (*)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32; a.mpWriteFunc = (bool (*)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0;
+      a.mpReadStringFunc = ParseFloat; a.mpWriteStringFunc = FormatFloat;
+      a.mpWriteWideFunc = (void (*)(void*, void*))SP::AlwaysTrue; a.mpReserved38 = (void*)Simulator::ToXmlFloat;
+      a.mData[0] = 0x240;
       gHitSphereFields[2] = a; }
-    { Simulator::Attribute a;
-      a.name = "mMinDistance"; a.id = 0x03e82d17;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
-      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
-      a.offset = 0x244;
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = "mMinDistance"; a.mId = 0x03e82d17;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = Info_AddOffset;
+      a.mpReadFunc = (bool (*)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32; a.mpWriteFunc = (bool (*)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0;
+      a.mpReadStringFunc = ParseFloat; a.mpWriteStringFunc = FormatFloat;
+      a.mpWriteWideFunc = (void (*)(void*, void*))SP::AlwaysTrue; a.mpReserved38 = (void*)Simulator::ToXmlFloat;
+      a.mData[0] = 0x244;
       gHitSphereFields[3] = a; }
-    { Simulator::Attribute a;
-      a.name = "mMaxDistance"; a.id = 0x03e82d18;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
-      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
-      a.offset = 0x248;
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = "mMaxDistance"; a.mId = 0x03e82d18;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = Info_AddOffset;
+      a.mpReadFunc = (bool (*)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32; a.mpWriteFunc = (bool (*)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0;
+      a.mpReadStringFunc = ParseFloat; a.mpWriteStringFunc = FormatFloat;
+      a.mpWriteWideFunc = (void (*)(void*, void*))SP::AlwaysTrue; a.mpReserved38 = (void*)Simulator::ToXmlFloat;
+      a.mData[0] = 0x248;
       gHitSphereFields[4] = a; }
-    { Simulator::Attribute a;
-      a.name = "mpDelegate"; a.id = 0x03e82d19;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
-      a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)Simulator::WriteObjectPtr_0179c807;
-      a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
-      a.validateFunction = (void*)Simulator::Valid_00b6f550; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
-      a.offset = 0x24c;
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = "mpDelegate"; a.mId = 0x03e82d19;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = Info_AddOffset;
+      a.mpReadFunc = (bool (*)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadGameDataPtr; a.mpWriteFunc = (bool (*)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960;
+      a.mpReadStringFunc = (void (*)(eastl::string8&, void*))NoOp; a.mpWriteStringFunc = ClearBuffer;
+      a.mpWriteWideFunc = (void (*)(void*, void*))Simulator::Valid_00b6f550; a.mpReserved38 = (void*)Simulator::ToXmlObjectPtr;
+      a.mData[0] = 0x24c;
       gHitSphereFields[5] = a; }
 }
 

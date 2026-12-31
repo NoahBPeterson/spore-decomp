@@ -1920,23 +1920,24 @@ char SetWindowIconImage(UIWindowInterface* w, int idx, void* img)
 }
 
 // @ 0x00806b20
-// param2 is the address of param3 colors (at most 8 are read); states past the last color reuse the first.
+// States past the last supplied icon color reuse the first color.
 static __forceinline const int& MinRef(const int& a, const int& b)
 {
     return b < a ? b : a;
 }
 
-char SetWindowIconStyles(UIWindowInterface* w, int param2, int param3)
+char SetWindowIconStyles(UIWindowInterface* w, int colors, int count)
 {
-    if (w != 0 && param3 != 0) {
+    if (w != 0 && count != 0) {
         UIWindowInterface* d = w->GetDrawable();
         StdDraw* sd = d ? static_cast<StdDraw*>(d->Cast(0x53eb526)) : 0;
         if (sd == 0) return 0;
-        param3 = MinRef(param3, 8);
+        count = MinRef(count, 8);
         bool changed = false;
-        const int* values = reinterpret_cast<const int*>(param2);
         for (int i = 0, u = 0; i < 8; i++, u++) {
-            int v = values[(u < param3) ? u : 0];
+            const int index = u < count ? u : 0;
+            const volatile int* values = reinterpret_cast<const volatile int*>(colors);
+            const int v = values[index];
             if (sd->GetIconStyle(i) != v) {
                 changed = true;
                 ((SPUIStdDrawable*)sd)->SetImageIconColor(i, v);

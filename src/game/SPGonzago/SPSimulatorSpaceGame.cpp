@@ -287,8 +287,8 @@ struct Gm_s00b7daf0 { void FUN_00b7dec0(); };
 struct cPlanetModel_s00b8_d190 { void FUN_00b8d950(bool); int getItems(int); };
 struct cBioElemSort;
 struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int); };
-struct TradeInfo;
-struct cStarManager_s00ba_6490 { TradeInfo* GetTradeInfo(); };
+namespace SP { class cSpaceTradeRouteManager; }
+struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };
 namespace n00bb59b0 { struct cPlanetRecord_s00bb59b0; struct cPlanet; struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0*, cPlanet**); }; }
 namespace ns00be2070 { struct BoolArgX { uint8_t b; }; struct C2X { void FUN_00be2070(void*, BoolArgX); }; }
 struct Opaque_s00bd_dd10 { void* F_bddd10(); };

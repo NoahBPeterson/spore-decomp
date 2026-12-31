@@ -74,3 +74,4 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateTextureRaster@TextureManagerImpl@@QAE_NPAVRaster@graphics@rw@@PAPAX_NH@Z  007aabb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?StallFinishBackgroundLoad@TextureManagerImpl@@QAEXPAUcTextureAsyncInfo@SP@@@Z  007aafc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  __unwindfunclet$?CreateTextureRaster@TextureManagerImpl@@QAE_NPAVRaster@graphics@rw@@PAPAX_NH@Z$0  01214320  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??0cLoadQueue_s007a_bc90@@QAE@XZ  007ac0f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

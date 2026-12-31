@@ -1,0 +1,1 @@
+../src/game/SPEditors/ScenarioObjectDrag.cpp  ?DragObjectToSurface@@YAXXZ  00f015b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

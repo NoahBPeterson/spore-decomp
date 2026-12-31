@@ -12,5 +12,4 @@
 00f0e520 0 other: moved from match/slices/s00f0db40/s00f0db40.cpp (no status row in slice)
 00f0f740 0 other: moved from match/slices/s00f0ea20/s00f0ea20.cpp (no status row in slice)
 00f0fe60 0 migrate: byte-exact in match/slices/s00f0f8f0/s00f0f8f0_g7.cpp, not yet in src/game: body copied verbatim from slice but the larger translation unit's include/stand-in context changes codegen (bytes differ)
-00f015b0 767 frame: DragObjectToSurface calls the file-local ObjPlaneVec_00efd8e0 (esi/edi), SurfaceDir takes bool lead and bool flag, two commit tails (1677 of 1643 bytes, closeness 96%, same calls, stores and branches). Left: frame 0x94 for 0x98 (one local), registers and stack slot numbers. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00f0a5a0  0  other: restored from match/slices/s00f09d70/s00f09d70.cpp; flags: /O2 /MD /Gy /TP

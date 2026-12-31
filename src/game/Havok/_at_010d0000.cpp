@@ -3013,9 +3013,9 @@ static __forceinline hkVector4_s00b6_5b10* hkHeightFieldAgentAllocateSpheres(int
     const int size = (n << 4) & ~0xf;
     char* next = tm->m_stackCurrent + size;
     char* cur = tm->m_stackCurrent;
-    if (next <= tm->m_stackEnd)
+    if (cur + size <= tm->m_stackEnd)
     {
-        tm->m_stackCurrent = next;
+        tm->m_stackCurrent = cur + size;
         return (hkVector4_s00b6_5b10*)cur;
     }
     return (hkVector4_s00b6_5b10*)tm->allocateStackSlow(size);
@@ -3038,45 +3038,58 @@ static __forceinline void hkHeightFieldAgentTransformSpheres(const hkTransform_s
     hkFpu::copy4(m[3], t.m_translation);
     for (int i = 0; i < n; i++)
     {
-        hkVector4_s00b6_5b10& o = out[i];
         const hkVector4_s00b6_5b10& v = in[i];
         const float vx = v.x, vy = v.y, vz = v.z;
         hkVector4_s00b6_5b10 r;
         r.x = m[0].x * vx + m[1].x * vy + m[2].x * vz + m[3].x;
         r.y = m[0].y * vx + m[1].y * vy + m[2].y * vz + m[3].y;
         r.z = m[0].z * vx + m[1].z * vy + m[2].z * vz + m[3].z;
-        r.w = v.w;
-        hkFpu::copy4(o, r);
+        r.w = in[i].w;
+        hkFpu::copy4(out[i], r);
     }
 }
 // The same transform with the y row's terms added in the order retail's processCollision has.
 static __forceinline void hkHeightFieldAgentTransformSpheresZFirst(const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10* in, int n, hkVector4_s00b6_5b10* out)
 {
     hkVector4_s00b6_5b10 m[4];
-    hkFpu::copy4(m[0], t.m_basis[0]);
-    hkFpu::copy4(m[1], t.m_basis[1]);
-    hkFpu::copy4(m[2], t.m_basis[2]);
-    hkFpu::copy4(m[3], t.m_translation);
+    const hkVector4_s00b6_5b10& c0 = t.m_basis[0];
+    const hkVector4_s00b6_5b10& c1 = t.m_basis[1];
+    const hkVector4_s00b6_5b10& c2 = t.m_basis[2];
+    const hkVector4_s00b6_5b10& c3 = t.m_translation;
+    hkFpu::copy4(m[0], c0);
+    hkFpu::copy4(m[1], c1);
+    hkFpu::copy4(m[2], c2);
+    hkFpu::copy4(m[3], c3);
     for (int i = 0; i < n; i++)
     {
-        hkVector4_s00b6_5b10& o = out[i];
         const hkVector4_s00b6_5b10& v = in[i];
         const float vx = v.x, vy = v.y, vz = v.z;
         hkVector4_s00b6_5b10 r;
         r.x = m[0].x * vx + m[1].x * vy + m[2].x * vz + m[3].x;
         r.y = m[2].y * vz + m[0].y * vx + m[1].y * vy + m[3].y;
         r.z = m[0].z * vx + m[1].z * vy + m[2].z * vz + m[3].z;
-        r.w = v.w;
-        hkFpu::copy4(o, r);
+        r.w = in[i].w;
+        hkFpu::copy4(out[i], r);
     }
 }
-// setTransformedPos with the y and z rows' terms in the order retail's processCollision has.
+// setTransformedPos with the y and z rows' terms in the order retail's processCollision has. The partial sums are bound to
+// references, as in Havok's inlines that take `const hkReal&`: cl does not round them on the way.
 static __forceinline void hkHeightFieldAgentTransformPointYLast(hkVector4_s00b6_5b10& self, const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& a)
 {
     const float vx = a.x, vy = a.y, vz = a.z;
     self.x = t.m_basis[0].x * vx + t.m_basis[1].x * vy + t.m_basis[2].x * vz + t.m_translation.x;
-    self.y = t.m_basis[1].y * vy + (t.m_basis[0].y * vx + t.m_basis[2].y * vz) + t.m_translation.y;
-    self.z = t.m_basis[1].z * vy + (t.m_basis[0].z * vx + t.m_basis[2].z * vz) + t.m_translation.z;
+    {
+        const float& xx = t.m_basis[0].y * vx;
+        const float& xz = xx + t.m_basis[2].y * vz;
+        const float& xyz = xz + t.m_basis[1].y * vy;
+        self.y = xyz + t.m_translation.y;
+    }
+    {
+        const float& xx = t.m_basis[0].z * vx;
+        const float& xz = xx + t.m_basis[2].z * vz;
+        const float& xyz = xz + t.m_basis[1].z * vy;
+        self.z = xyz + t.m_translation.z;
+    }
     float& w = self.w;
     w = 0.0f;
 }
@@ -3099,6 +3112,8 @@ static __forceinline void hkHeightFieldAgentRotateInverse3(hkVector4_s00b6_5b10&
     self.z = t.m_basis[2].x * vx + t.m_basis[2].y * vy + t.m_basis[2].z * vz;
 }
 
+static __forceinline float hkMath_min2(float a, float b) { return b < a ? b : a; }
+
 // Turns a hit of a cast sphere into a contact point in world space.
 class hkHeightFieldRayForwardingCollector : public hkRayHitCollector
 {
@@ -3117,6 +3132,9 @@ public:
 // hkHeightFieldAgentFns: statics of the hkHeightFieldAgent in the s010dac50 slice.
 namespace hkHeightFieldAgentFns
 {
+    void __cdecl staticGetPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
+                                       const hkCollisionInput_s010d_cd40& input,
+                                       hkCdBodyPairCollector_s010d_cd40& collector);
     void __cdecl staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
                                         const hkCollisionInput_s010d_cd40& input,
                                         hkCdPointCollector_s010d_cd40& collector);
@@ -4896,6 +4914,73 @@ void hkHeightFieldAgent::cleanup()
     hkReferencedObject_deletingDtor(1);
 }
 
+// @ 0x010dac90
+void __cdecl hkHeightFieldAgentFns::staticGetPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
+                                                          const hkCollisionInput_s010d_cd40& input,
+                                                          hkCdBodyPairCollector_s010d_cd40& collector)
+{
+    const hkVector4_s00b6_5b10* spheres = 0;
+    HK_TIMER_BEGIN_LIST("LtHeightField", "GetSpheres");
+    const hkConvexShape_s010d_cd40* shapeA = (const hkConvexShape_s010d_cd40*)bodyA.m_shape;
+    const hkHeightFieldShape* shapeB = (const hkHeightFieldShape*)bodyB.m_shape;
+    hkVector4_s00b6_5b10* results = 0;
+    const hkVector4_s00b6_5b10* res = 0;
+    int i = 0;
+    hkTransform_s00b6_5b10 bTa;
+    const hkTransform_s00b6_5b10& worldA = (const hkTransform_s00b6_5b10&)*bodyA.m_motion;
+    const hkTransform_s00b6_5b10& worldB = (const hkTransform_s00b6_5b10&)*bodyB.m_motion;
+    bTa.setMulInverseMul(worldB, worldA);
+
+    hkCollisionSpheresInfo info;
+    shapeA->getCollisionSpheresInfo(info);
+    const int numSpheres = info.m_numSpheres;
+    hkVector4_s00b6_5b10* sphereBuffer = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+
+    HK_TIMER_SPLIT_LIST("StgetSpheres");
+    spheres = (const hkVector4_s00b6_5b10*)shapeA->getCollisionSpheres((hkSphere*)sphereBuffer);
+
+    HK_TIMER_SPLIT_LIST("Sttransform");
+    hkHeightFieldAgentTransformSpheres(bTa, spheres, numSpheres, sphereBuffer);
+
+    HK_TIMER_SPLIT_LIST("StCollide");
+    results = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+    {
+        hkHeightFieldShape::CollideSpheresInput csi;
+        csi.m_spheres = (const hkSphere*)sphereBuffer;
+        csi.m_numSpheres = numSpheres;
+        csi.m_tolerance = input.m_tolerance;
+        shapeB->collideSpheres(csi, (hkVector4_s010d_cd40*)results);
+    }
+
+    HK_TIMER_SPLIT_LIST("StExamine");
+    const hkVector4_s00b6_5b10* sphere = sphereBuffer;
+    res = results;
+    for (i = numSpheres - 1; i >= 0; res++, sphere++, i--)
+    {
+        if (res->w < hkRealZero)
+        {
+            // The contact point in world space, as staticGetClosestPoints reports it. A penetration query has no use for it.
+            hkVector4_s00b6_5b10 pos;
+            const float radius = sphere->w;
+            hkFpu::copy4(pos, *sphere);
+            hkFpu::addMul4(pos, -radius - res->w, *res);
+            hkVector4_s00b6_5b10 position;
+            setTransformedPos(position, worldB, pos);
+            hkVector4_s00b6_5b10 normal;
+            setRotatedDir3(normal, worldB, *res);
+            hkVector4_s00b6_5b10 center;
+            setTransformedPos(center, worldB, *sphere);
+
+            collector.addCdBodyPair(bodyA, bodyB);
+            break;
+        }
+    }
+
+    hkHeightFieldAgentDeallocateSpheres(results);
+    hkHeightFieldAgentDeallocateSpheres(sphereBuffer);
+    HK_TIMER_SPLIT_LIST(hkTimerEndTag);
+}
+
 // @ 0x010db380
 void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
                                                            const hkCollisionInput_s010d_cd40& input,
@@ -4940,8 +5025,9 @@ void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010e0
             cp.m_cdBodyA = &bodyA;
             cp.m_cdBodyB = &bodyB;
             hkVector4_s00b6_5b10 pos;
+            const float radius = sphere->w;
             hkFpu::copy4(pos, *sphere);
-            hkFpu::addMul4(pos, -sphere->w - res->w, *res);
+            hkFpu::addMul4(pos, -radius - res->w, *res);
             setTransformedPos((hkVector4_s00b6_5b10&)cp.m_contact.m_position, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, pos);
             setRotatedDir3((hkVector4_s00b6_5b10&)cp.m_contact.m_separatingNormal, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, *res);
             cp.m_contact.m_separatingNormal.w = res->w;
@@ -4952,6 +5038,24 @@ void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010e0
     hkHeightFieldAgentDeallocateSpheres(results);
     hkHeightFieldAgentDeallocateSpheres(sphereBuffer);
     HK_TIMER_SPLIT_LIST(hkTimerEndTag);
+}
+
+// @ 0x010dbbe0
+void hkHeightFieldRayForwardingCollector::addRayHit(const hkCdBody_s010d_18c0__b& cdBody, const hkShapeRayCastOutput& hitInfo)
+{
+    __declspec(align(16)) hkCdPoint_s010d_cd40 cp;
+    cp.m_cdBodyA = m_bodyA;
+    cp.m_cdBodyB = (const hkCdBody_s010e0000*)&cdBody;
+    hkVector4_s00b6_5b10& position = (hkVector4_s00b6_5b10&)cp.m_contact.m_position;
+    hkVector4_s00b6_5b10& normal = (hkVector4_s00b6_5b10&)cp.m_contact.m_separatingNormal;
+    hkFpu::copy4(position, m_from);
+    const float fraction = hitInfo.m_hitFraction;
+    hkFpu::addMul4(position, fraction, m_path);
+    hkHeightFieldAgentRotateDirection(normal, *(const hkTransform_s00b6_5b10*)cdBody.m_motion, (const hkVector4_s00b6_5b10&)hitInfo.m_normal);
+    hkFpu::addMul4(position, -m_radius, normal);
+    normal.w = hitInfo.m_hitFraction;
+    m_collector->addCdPoint(cp);
+    m_earlyOutHitFraction = hkMath_min2(m_earlyOutHitFraction, m_collector->m_earlyOutDistance);
 }
 
 // @ 0x010dbd30
@@ -5018,7 +5122,7 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010e0000& bodyA, const
                                           const hkProcessCollisionInput_s010d_cd40& input,
                                           hkProcessCollisionOutput_s010d_cd40& result)
 {
-    HK_TIMER_BEGIN_LIST("HeightField", "bTA");
+    HK_TIMER_BEGIN_LIST("LtHeightField", "bTA");
     const hkConvexShape_s010d_cd40* shapeA = (const hkConvexShape_s010d_cd40*)bodyA.m_shape;
     const hkHeightFieldShape* shapeB = (const hkHeightFieldShape*)bodyB.m_shape;
     hkTransform_s00b6_5b10 bTa;
@@ -5060,10 +5164,13 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010e0000& bodyA, const
         {
             hkProcessCdPoint_s010d_cd40& cp = *result.m_firstFreeContactPoint;
             hkVector4_s00b6_5b10 pos;
-            hkFpu::copy4(pos, *sphere);
-            hkFpu::addMul4(pos, -sphere->w, *res);
+            const hkVector4_s00b6_5b10& normal = *res;
+            const hkVector4_s00b6_5b10& center = *sphere;
+            hkFpu::copy4(pos, center);
+            const float& radius = center.w;
+            hkFpu::addMul4(pos, -radius, normal);
             hkHeightFieldAgentTransformPointYLast((hkVector4_s00b6_5b10&)cp.m_contact.m_position, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, pos);
-            hkHeightFieldAgentRotateDirection((hkVector4_s00b6_5b10&)cp.m_contact.m_separatingNormal, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, *res);
+            hkHeightFieldAgentRotateDirection((hkVector4_s00b6_5b10&)cp.m_contact.m_separatingNormal, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, normal);
             cp.m_contact.m_separatingNormal.w = res->w;
             if (*ids == 0xffff)
             {

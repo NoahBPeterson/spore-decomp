@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPVehicleView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 #include "sse_helpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -1099,11 +1101,13 @@ cVehicleView_s00e9_4b60::cVehicleView_s00e9_4b60()
     , mb4(gZeroVector3[0])
     , mb8(gZeroVector3[1])
     , mbc(gZeroVector3[2])
-    , mc0(0.0f)
-    , mc4(5.0f)
-    , mc8(0)
-    , mcc(0)
 {
+    // Keep the two float stores ahead of the pointer clears.
+    static_cast<volatile float&>(mc0) = 0.0f;
+    static_cast<volatile float&>(mc4) = 5.0f;
+    _ReadWriteBarrier();
+    mc8 = 0;
+    mcc = 0;
     mColor = cSPVector3(1.0f, 1.0f, 1.0f);
 }
 
@@ -1911,8 +1915,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
     }
     if (mSoundHandle) {
         const float speedStat = vehicle->mSpeedStat > kOneThird ? vehicle->mSpeedStat : kOneThird;
-        float volume = speed / vehicle->mLocomotive.GetStandardSpeed() * speedStat;
-        volume = SseClamp01(volume);
+        float volume = SseClamp01(speed / vehicle->mLocomotive.GetStandardSpeed() * speedStat);
         AudioSetListener3(mSoundHandle, position.x, position.y, position.z);
         RecordEvent4(mSoundHandle, gVehicleSpeedSoundParam, volume, 0);
         RecordEvent4(mSoundHandle, 0x70e47545, ((::cVehicle*)vehicle)->GetFraction(), 0);

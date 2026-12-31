@@ -1,2 +1,1 @@
 # VA        diff  reason
-00b37210 405 EditorConsoleCommand (gme console: dump / views on|off / updates on|off): complete - eastl::basic_string temporary, eStringEq/eStringAssign calls, ParseIntArg and the cEditorGame virtual calls all present; not byte-exact - the string ctor/assign inline sequences and the temporary/register allocation differ, so the whole body shifts (ours 423 B vs 550 B). difftest FAIL (import call #0) (flags /O2 /MD /Gy /EHsc /TP /arch:SSE)

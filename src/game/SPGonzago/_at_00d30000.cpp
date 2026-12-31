@@ -174,8 +174,8 @@ public:
     cARC   mDisplayedTutorialMission;      // +0x6c
     u8     mbMissionDataDirty;             // +0x70
     u8     mPad71[3];                      // +0x71
-    cARC   mNestMission;                   // +0x74
-    u8     mNestFlag78;                    // +0x78
+    cARC   mpFindMission;                  // +0x74
+    u8     bUnlockedPart;                  // +0x78
     u8     mPad79[3];                      // +0x79
     cARC   mSpeciesMission;                // +0x7c
 public:
@@ -197,18 +197,18 @@ void cSPCreatureMissionManager::SetupNestMissionCard()
 {
     ((MissionMgr*)this)->RefreshCards();
     cMissionCardPanel* panel = (cMissionCardPanel*)SP::Timeline();
-    if (panel != 0 && mNestMission.mpObj != 0)
-        ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mNestMission.mpObj, 0, 1, 1);
+    if (panel != 0 && mpFindMission.mpObj != 0)
+        ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mpFindMission.mpObj, 0, 1, 1);
 }
 
 // @ 0x00d37ed0
 void cSPCreatureMissionManager::ReleaseNestMission()
 {
     ((MissionMgr*)this)->Shutdown();
-    if (mNestMission.mpObj != 0)
+    if (mpFindMission.mpObj != 0)
     {
-        void* p = mNestMission.mpObj;
-        mNestMission.mpObj = 0;
+        void* p = mpFindMission.mpObj;
+        mpFindMission.mpObj = 0;
         ((FnV0)VTBL(p)[1])(p);
     }
 }
@@ -216,7 +216,7 @@ void cSPCreatureMissionManager::ReleaseNestMission()
 // @ 0x00d37ef0
 bool cSPCreatureMissionManager::IsTracked(void* p)
 {
-    if (p == mNestMission.mpObj)
+    if (p == mpFindMission.mpObj)
         return true;
     return ((MMgr*)this)->IsTracked(p);
 }

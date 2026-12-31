@@ -79,3 +79,5 @@
 ../src/game/Havok/_at_010f0000.cpp  ?hkCapsuleTriangleAgent3_process@@YAPAXABUhkAgent3ProcessInput@@PAUhkAgentEntry_s010f_d4c0@@PAXPAVhkVector4_s010f_d4c0@@AAUhkProcessCollisionOutput_s010f_d4c0@@@Z  010fd4c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  _hkAgentNnMachine_processAgent  010fc180  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ??0hkContinuousSimulation_s010f_19b0@@QAE@H@Z  010f19b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?collideIsland@ContinuousSim@@QAEXPAUSimIsland@@PAUProcessCollisionInput@@@Z  010f1a90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?collideEntitiesBroadPhaseContinuous@hkContinuousSimulation@mig_s010f1df0@@QAEXPAPAVhkEntity_s010f1df0@2@HPAVhkWorld_s010f1df0@2@PAVCritSec@2@@Z  010f1df0  /O2 /MD /Gy /TP /GS- /vc71 /Isrc/game/include

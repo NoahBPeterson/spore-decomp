@@ -3104,10 +3104,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
     case 0x18c88e4: {
         cObjB* ob = FUN_00bd8460(obj);
         if (SP::GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
-        if (ob->mF38 != 0xf) {
-            *pHandled = 0;
-            return 0;
-        }
+        if (ob->mF38 != 0xf) break;
         // goes on with the next case
     }
     case 0x70703b3: {
@@ -3156,7 +3153,8 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         cObjClick2a034cd* o = (cObjClick2a034cd*)FUN_00ac80d0_00ac80d0(obj, 0x2a034cd);
         if (o->mpF4 && o->mpF4->mA4 && o->mpF4->mA4 != avatar->mB20 && IsHUDHidden() == 1 &&
             o->mState != 4 && o->mState != 5 && o->mState != 3) {
-            if (((Goal*)SP::SpeciesRelationshipManager())->Resolve((void const*)(o->mpF4->mA4 + 0x504), 0, 0) != 6) return 0x15;
+            cObjF4* const owner = o->mpF4;
+            if (((Goal*)SP::SpeciesRelationshipManager())->Resolve((void const*)(owner->mA4 + 0x504), 0, 0) != 6) return 0x15;
         }
         int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx == -1) break;
@@ -3201,12 +3199,9 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         }
         int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx == -1) break;
-        if (FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) != 0) break;
-        return 0x13;
+        if (FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) == 0) return 0x13;
+        break;
     }
-    default:
-        *pHandled = 0;
-        return 0;
     }
     *pHandled = 0;
     return 0;

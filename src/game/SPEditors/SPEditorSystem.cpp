@@ -608,6 +608,11 @@ template <> struct hash_s005d_61b0<const wchar_t*> {
 };
 }
 namespace eastl {
+template <> struct hash_s005d_61b0<uint32_t> {
+    uint32_t operator()(uint32_t n) const { return n; }
+};
+}
+namespace eastl {
 template <class T> struct str_equal_to {
     bool operator()(T a, T b) const {
         while (*a && (*a == *b)) {
@@ -616,6 +621,9 @@ template <class T> struct str_equal_to {
         }
         return *a == *b;
     }
+};
+template <> struct str_equal_to<uint32_t> {
+    bool operator()(uint32_t a, uint32_t b) const { return a == b; }
 };
 }
 struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
@@ -651,12 +659,14 @@ template <class Node> struct hashtable_iterator_base {
 namespace eastl {
 template <class Node> struct hashtable_iterator : public hashtable_iterator_base<Node> {
     hashtable_iterator(Node* pNode = 0, Node** pBucket = 0) : hashtable_iterator_base<Node>(pNode, pBucket) {}
+    hashtable_iterator(Node** pBucket) : hashtable_iterator_base<Node>(*pBucket, pBucket) {}
     hashtable_iterator(const hashtable_iterator& x) : hashtable_iterator_base<Node>(x.mpNode, x.mpBucket) {}
 };
 }
 namespace eastl {
 struct hashtable_base_empty1 {};
 }
+extern "C" void* __cdecl memset(void*, int, size_t);
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 namespace eastl {
@@ -669,11 +679,10 @@ public:
 
     hashtable_s005d_61b0() : mRehashPolicy() { reset(); }
     void reset() {
-        mnElementCount = 0;
-        mRehashPolicy.mnNextResize = 0;
-        _ReadWriteBarrier();
         mnBucketCount = 1;
         mpBucketArray = (node_type**)&::eastl::gpEmptyBucketArray[0];
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
     }
     ~hashtable_s005d_61b0() {
         clear();
@@ -694,9 +703,20 @@ public:
         pNode->mpNext = 0;
         return pNode;
     }
+    node_type** DoAllocateBuckets(uint32_t n) {
+        node_type** const pBucketArray = (node_type**)mAllocator.allocate((n + 1) * sizeof(node_type*));
+        memset(pBucketArray, 0, n * sizeof(node_type*));
+        pBucketArray[n] = (node_type*)(uintptr_t)~0;
+        return pBucketArray;
+    }
     void DoRehash(uint32_t nNewBucketCount);   // 0x005D6670
     node_type* DoFindNode(node_type* pNode, const K& k, uint32_t c) const;
     insert_return_type DoInsertValue(const value_type& value, true_type);
+
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, true_type()); }
+    iterator find(const K& k);
+    T& operator[](const K& k);
 
     hash_s005d_61b0<K> m_h1;
     str_equal_to<K> m_equal;
@@ -708,7 +728,16 @@ public:
 };
 }
 namespace eastl {
-template class hashtable_s005d_61b0<const wchar_t*, const wchar_t*>;
+// The file handler's constructor (0x005D72B0) keeps these stores apart from the ones of the path string after them.
+template <> inline void hashtable_s005d_61b0<const wchar_t*, const char*>::reset() {
+    mnElementCount = 0;
+    mRehashPolicy.mnNextResize = 0;
+    _ReadWriteBarrier();
+    mnBucketCount = 1;
+    mpBucketArray = (node_type**)&::eastl::gpEmptyBucketArray[0];
+}
+template class hashtable_s005d_61b0<const wchar_t*, const char*>;
+template class hashtable_s005d_61b0<uint32_t, const char*>;
 }
 namespace eastl {
 template <class T> struct basic_string_s005d_61b0 {
@@ -739,7 +768,7 @@ template <class T, int nodeCount, bool bEnableOverflow = true> class fixed_strin
     fixed_string(const basic_string_s005d_61b0<T>& x) : mpPoolBegin(mBuffer) {
         _ReadWriteBarrier();
         mpBegin = mpEnd = mBuffer;
-        mpCapacity = mpBegin + nodeCount - 1;
+        mpCapacity = mpBegin + nodeCount;
         *mpBegin = 0;
         append(x.mpBegin, x.mpEnd);
     }
@@ -942,6 +971,8 @@ class IProtocolHandler { public:
     int mRefCount;   // +0x4
     ResourceProvider* mpProvider;   // +0x8
     IProtocolHandler() : mRefCount(0), mpProvider(0) {}
+    virtual int AddRef();
+    virtual int Release();
 };
 }
 }
@@ -996,13 +1027,13 @@ struct cHashedResourceTable {
         Init(0x12, 9, c, 0x10, 1);
     }
 };
-typedef eastl::fixed_string<wchar_t, 97> PathString;
+typedef eastl::fixed_string<wchar_t, 96> PathString;
 class cSPUIXHTMLFileResourceHandler : public EA::XHTML::Resource::IProtocolHandler {
 public:
-    cSPUIXHTMLFileResourceHandler(const eastl::basic_string_s005d_61b0<wchar_t>& basePath) : mBasePath(basePath) {}
+    cSPUIXHTMLFileResourceHandler(const eastl::basic_string_s005d_61b0<wchar_t>& basePath);   // 0x005d72b0
     ~cSPUIXHTMLFileResourceHandler() {}
     virtual const wchar_t* GetProtocolName(int index);
-    eastl::hashtable_s005d_61b0<const wchar_t*, const wchar_t*> mExtensionMap;   // +0xc
+    eastl::hashtable_s005d_61b0<const wchar_t*, const char*> mExtensionMap;   // +0xc
     PathString mBasePath;                                              // +0x2c
 };
 struct HashNode {
@@ -1066,7 +1097,7 @@ class cSPUIXHTMLUTFResourceHandler : public EA::XHTML::Resource::IProtocolHandle
 public:
     virtual ~cSPUIXHTMLUTFResourceHandler() {}
     virtual const wchar_t* GetProtocolName(int index);
-    eastl::hashtable_s005d_61b0<const wchar_t*, const wchar_t*> mExtensionMap;   // +0xc (read as HandleTable by ProcessRequest)
+    eastl::hashtable_s005d_61b0<uint32_t, const char*> mTypeMap;   // +0xc
     bool ProcessRequest(ResourceRequest_s0083_6bd0* req, int unused);   // 0x00836bd0
 };
 struct cXHTMLLocalizedStrings {
@@ -1265,6 +1296,40 @@ template <class K, class T> typename hashtable_s005d_61b0<K, T>::node_type* hash
 }
 }  // namespace eastl
 
+namespace eastl {
+template <class K, class T> typename hashtable_s005d_61b0<K, T>::iterator hashtable_s005d_61b0<K, T>::find(const K& k)
+{
+    const uint32_t c = m_h1(k);
+    const uint32_t n = c % mnBucketCount;
+    node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
+    return pNode ? iterator(pNode, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+}
+// @ 0x005d74c0, 0x005d71e0
+template <class K, class T> T& hashtable_s005d_61b0<K, T>::operator[](const K& k)
+{
+    const iterator it = find(k);
+    if (it.mpNode != end().mpNode)
+        return it.mpNode->mValue.second;
+    return insert(value_type(k, T())).first.mpNode->mValue.second;
+}
+// @ 0x005d6670, 0x005d6740
+template <class K, class T> void hashtable_s005d_61b0<K, T>::DoRehash(uint32_t nNewBucketCount)
+{
+    node_type** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        while (node_type* const pNode = mpBucketArray[i]) {
+            const uint32_t n = m_h1(pNode->mValue.first) % nNewBucketCount;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[n];
+            pBucketArray[n] = pNode;
+        }
+    }
+    DoFreeBuckets(mpBucketArray, mnBucketCount);
+    mnBucketCount = nNewBucketCount;
+    mpBucketArray = pBucketArray;
+}
+}  // namespace eastl
+
 // @ 0x005d6ae0
 #pragma inline_depth(0)
 hkDefaultError* EmitDefaultErrorCtor(void* p, hkErrorReportFunction f, void* o)
@@ -1422,10 +1487,9 @@ PathString* EmitPathString(void* p, const eastl::basic_string_s005d_61b0<wchar_t
 #pragma inline_depth()
 
 // @ 0x005d72b0 ??0cSPUIXHTMLFileResourceHandler@@QAE@ABU?$basic_string_s005d_61b0@_W@eastl@@@Z
-#pragma inline_depth(0)
-cSPUIXHTMLFileResourceHandler* EmitFileResourceHandler(void* p, const eastl::basic_string_s005d_61b0<wchar_t>& s)
-{ return ::new (p) cSPUIXHTMLFileResourceHandler(s); }
-#pragma inline_depth()
+__declspec(noinline) cSPUIXHTMLFileResourceHandler::cSPUIXHTMLFileResourceHandler(
+    const eastl::basic_string_s005d_61b0<wchar_t>& basePath) : mBasePath(basePath)
+{}
 
 // @ 0x005d7330
 const wchar_t* cSPUIXHTMLFileResourceHandler::GetProtocolName(int index)
@@ -1451,6 +1515,9 @@ cSPUIXHTMLUTFResourceHandler* EmitUTFResourceHandler(void* p)
 cXHTMLLocalizedStrings::~cXHTMLLocalizedStrings()
 {}
 
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+
 // ---- SP::cEditorSystem::Init (0x005d7520): the slice's own type set, named with an address suffix --------------
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
@@ -1474,6 +1541,12 @@ class allocator_s005d_7520 { public:
 
 struct CtorSprintf {};
 
+__forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned int)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+
 // eastl::basic_string<char>
 struct string_s005d_7520 {
     char* mpBegin;
@@ -1481,7 +1554,7 @@ struct string_s005d_7520 {
     char* mpCapacity;
     allocator_s005d_7520 mAllocator;
 
-    string_s005d_7520() { mpBegin = mpEnd = ((char*)::gEmptyString16); mpCapacity = mpBegin + 1; }
+    string_s005d_7520() { mpBegin = (char*)::gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     __forceinline string_s005d_7520(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
     string_s005d_7520(CtorSprintf, const char* pFormat, ...);   // 0x00472F50 (cdecl, this pushed)
     ~string_s005d_7520() { DeallocateSelf(); }
@@ -1490,8 +1563,7 @@ struct string_s005d_7520 {
         const unsigned int n = (unsigned int)(pEnd - pBegin);
         mpBegin = (char*)mAllocator.allocate(n + 1);
         mpCapacity = mpBegin + n + 1;
-        memcpy(mpBegin, pBegin, n);
-        mpEnd = mpBegin + n;
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     void DeallocateSelf()
@@ -1523,12 +1595,24 @@ struct string16_s005d_7520 {
     wchar_t* mpCapacity;
     allocator_s005d_7520 mAllocator;
 
-    string16_s005d_7520() { mpBegin = mpEnd = (wchar_t*)((char*)::gEmptyString16); mpCapacity = mpBegin + 1; }
+    string16_s005d_7520() { mpBegin = ::gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     string16_s005d_7520(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
     ~string16_s005d_7520() { DeallocateSelf(); }
-    void RangeInitialize(const wchar_t* p) { ((::cWString*)this)->RangeInitialize(p); }   // 0x00579A90
+    void RangeInitialize(const wchar_t* p);   // 0x00579A90
     string16_s005d_7520& append(const wchar_t* pBegin, const wchar_t* pEnd);           // 0x00429580
-    string16_s005d_7520& append(const wchar_t* p) { return append(p, p + CharStrlen(p)); }
+    void AllocateSelf(unsigned int n)
+    {
+        if (n > 1) {
+            mpBegin = (wchar_t*)mAllocator.allocate(n * sizeof(wchar_t));
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = ::gEmptyString16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline string16_s005d_7520& append(const wchar_t* p) { return append(p, p + CharStrlen(p)); }
     void DeallocateSelf()
     {
         if ((mpCapacity - mpBegin) > 1)
@@ -1542,6 +1626,45 @@ struct string16_s005d_7520 {
     const wchar_t* c_str() const { return mpBegin; }
 };
 
+inline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned int)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+}
+void string16_s005d_7520::RangeInitialize(const wchar_t* p)
+{
+    const wchar_t* const pEnd = p + CharStrlen(p);
+    AllocateSelf((unsigned int)(pEnd - p) + 1);
+    mpEnd = CharStringUninitializedCopy(p, pEnd, mpBegin);
+    *mpEnd = 0;
+}
+string16_s005d_7520& string16_s005d_7520::append(const wchar_t* pBegin, const wchar_t* pEnd)
+{
+    if (pBegin != pEnd) {
+        const unsigned int nOldSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int n = (unsigned int)(pEnd - pBegin);
+        const unsigned int nCapacity = (unsigned int)(mpCapacity - mpBegin) - 1;
+        if (nOldSize + n > nCapacity) {
+            const unsigned int nDoubled = nCapacity > 8 ? nCapacity * 2 : 8;
+            const unsigned int nLength = (nDoubled > nOldSize + n ? nDoubled : nOldSize + n) + 1;
+            wchar_t* const pNewBegin = (wchar_t*)mAllocator.allocate(nLength * sizeof(wchar_t));
+            wchar_t* pNewEnd = CharStringUninitializedCopy(mpBegin, mpEnd, pNewBegin);
+            pNewEnd = CharStringUninitializedCopy(pBegin, pEnd, pNewEnd);
+            *pNewEnd = 0;
+            DeallocateSelf();
+            mpBegin = pNewBegin;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewBegin + nLength;
+        } else {
+            CharStringUninitializedCopy(pBegin + 1, pEnd, mpEnd + 1);
+            mpEnd[n] = 0;
+            *mpEnd = *pBegin;
+            mpEnd += n;
+        }
+    }
+    return *this;
+}
+
 // eastl::fixed_string<wchar_t, 97> (EA::IO::Path::PathString)
 template <int nodeCount> struct fixed_string16_s005d_7520 {
     wchar_t* mpBegin;                 // +0x0
@@ -1554,7 +1677,7 @@ template <int nodeCount> struct fixed_string16_s005d_7520 {
     fixed_string16_s005d_7520(const wchar_t* p) : mpPoolBegin(mBuffer)
     {
         mpBegin = mpEnd = mBuffer;
-        mpCapacity = mpBegin + nodeCount - 1;
+        mpCapacity = mpBegin + nodeCount;
         *mpBegin = 0;
         append(p);
     }
@@ -1574,28 +1697,9 @@ struct prime_rehash_policy_s005d_7520 {
     prime_rehash_policy_s005d_7520() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
 };
 
-// eastl::hash_map<K, const char*>
-template <class K> class hash_map_s005d_7520 { public:
-    uint32_t mEmptyBase;              // +0x0
-    void** mpBucketArray;             // +0x4
-    unsigned int mnBucketCount;       // +0x8
-    unsigned int mnElementCount;      // +0xc
-    prime_rehash_policy_s005d_7520 mRehashPolicy;// +0x10
-    allocator_s005d_7520 mAllocator;             // +0x1c
-    hash_map_s005d_7520() : mnBucketCount(0), mnElementCount(0)
-    {
-        mpBucketArray = ::eastl::gpEmptyBucketArray;
-        mnBucketCount = 1;
-    }
-    const char*& operator[](const K& key);
-};
-// The two out-of-line instances this file calls (declared as explicit specializations so each
-// carries its own address for the equivalence checker).
-template <> const char*& hash_map_s005d_7520<const wchar_t*>::operator[](const wchar_t* const& key);  // 0x005D74C0
-template <> const char*& hash_map_s005d_7520<uint32_t>::operator[](const uint32_t& key);            // 0x005D71E0
 }  // namespace eastl
 
-typedef eastl::fixed_string16_s005d_7520<97> PathString_s005d_7520;
+typedef eastl::fixed_string16_s005d_7520<96> PathString_s005d_7520;
 
 // ---------------------------------------------------------------------------------------------
 // EA framework
@@ -1603,7 +1707,7 @@ namespace EA {
 namespace Thread {
 class AtomicInt_s005d_7520 { public:
     volatile long mValue;
-    long Increment() { return _InterlockedExchangeAdd(&mValue, 1) + 1; }
+    long Increment() { return _InterlockedIncrement(&mValue); }
     long Decrement() { return _InterlockedDecrement(&mValue); }
     long SetValue(long n) { return _InterlockedExchange(&mValue, n); }
 };
@@ -1647,7 +1751,9 @@ class RefCounted_s005d_7520 { public:
     int AddRef() { return ++mRefCount; }
     int Release()
     {
-        const int rc = mRefCount - 1;
+        const int count = mRefCount;
+        _ReadWriteBarrier();
+        const int rc = count - 1;
         mRefCount = rc;
         if (rc == 0) {
             mRefCount = 1;
@@ -1746,11 +1852,6 @@ namespace XHTML { namespace Resource {
 struct IResourceFactory : public EA::RefCounted_s005d_7520 {
     virtual void v1();
 };
-class IProtocolHandler_s005d_7520 { public:
-    virtual ~IProtocolHandler_s005d_7520() {}
-    virtual int AddRef();
-    virtual int Release();
-};
 struct IFilter;
 struct IAuthenticator : public EA::RefCounted_s005d_7520 {};
 
@@ -1759,20 +1860,20 @@ class ResourceProvider_s005d_7520 { public:
     ResourceProvider_s005d_7520(void* pAllocator);                                       // 0x008FFE80
     void RegisterFactory(IResourceFactory* pFactory, bool bTakeOwnership)   // 0x008FFD50
     { ((::ResourceProvider*)this)->SetFactory((::RCObjN*)pFactory, bTakeOwnership); }
-    void RegisterProtocolHandler(IProtocolHandler_s005d_7520* pHandler, bool bTakeOwnership)   // 0x008FF270
+    void RegisterProtocolHandler(IProtocolHandler* pHandler, bool bTakeOwnership)   // 0x008FF270
     { ((::ResourceProvider*)this)->RegisterHandlers((::IHandlerList*)pHandler, bTakeOwnership); }
 };
 
 class StylesheetFactory_s005d_7520 : public IResourceFactory { public:
-    uint32_t mList[5];            // +0x8 (begin, end, capacity + allocator)
+    sp_vector_trivial mList;      // +0x8
     eastl::string16_s005d_7520 mBaseURL;     // +0x1c
-    StylesheetFactory_s005d_7520() { mList[0] = 0; mList[1] = 0; mList[2] = 0; }
+    StylesheetFactory_s005d_7520() {}
 };
 class DocumentFactory_s005d_7520 : public IResourceFactory { public:};
 struct ImageFactory_s005d_7520 : public IResourceFactory {};
 
-}}} using namespace ::EA::XHTML::Resource; class HTTPlang : public IProtocolHandler_s005d_7520 { public:
-    char pad04[0x1dc - 4];
+}}} using namespace ::EA::XHTML::Resource; class HTTPlang : public IProtocolHandler { public:
+    char pad0c[0x1dc - 0xc];
     EA::AutoRefCount_s005d_7520<IAuthenticator> mpAuthenticator;   // +0x1dc
     char pad1e0[0x1f8 - 0x1e0];
     HTTPlang();                                                     // 0x008FD540
@@ -1902,26 +2003,9 @@ extern "C" const wchar_t* GetDataDir();       // 0x00688CB0
 extern "C" bool GetDirString(uint32_t dirID, void* pPath, int flags);
 inline bool GetDirectory(uint32_t dirID, eastl::string16_s005d_7520& path, int flags) { return GetDirString(dirID, &path, flags); }   // 0x00688830
 
-// cSPUIXHTMLFileResourceHandler (0x100 bytes, ctor 0x005D72B0)
-struct cSPUIXHTMLFileResourceHandler_s005d_7520 : public EA::XHTML::Resource::IProtocolHandler_s005d_7520 {
-    uint32_t mUnknown[2];                                   // +0x4
-    eastl::hash_map_s005d_7520<const wchar_t*> mExtensionMap;          // +0xc
-    char pad2c[0x100 - 0x2c];
-    cSPUIXHTMLFileResourceHandler_s005d_7520(const PathString_s005d_7520& basePath);   // 0x005D72B0
-};
-// cSPUIXHTMLUTFResourceHandler (0x2c bytes, ctor inlined)
-struct cSPUIXHTMLUTFResourceHandler_s005d_7520 : public EA::XHTML::Resource::IProtocolHandler_s005d_7520 {
-    uint32_t mUnknown4;                                     // +0x4
-    uint32_t mUnknown8;                                     // +0x8
-    eastl::hash_map_s005d_7520<uint32_t> mTypeMap;                     // +0xc
-    cSPUIXHTMLUTFResourceHandler_s005d_7520() : mUnknown4(0), mUnknown8(0) {}
-    virtual const wchar_t* GetProtocolName(int index);
-};
 // cSPUIXHTMLDataURIHandler (0xc bytes, ctor inlined)
-struct cSPUIXHTMLDataURIHandler_s005d_7520 : public EA::XHTML::Resource::IProtocolHandler_s005d_7520 {
-    uint32_t mUnknown4;                                     // +0x4
-    uint32_t mUnknown8;                                     // +0x8
-    cSPUIXHTMLDataURIHandler_s005d_7520() : mUnknown4(0), mUnknown8(0) {}
+struct cSPUIXHTMLDataURIHandler_s005d_7520 : public EA::XHTML::Resource::IProtocolHandler {
+    cSPUIXHTMLDataURIHandler_s005d_7520() {}
     virtual const wchar_t* GetProtocolName(int index);
 };
 
@@ -2127,11 +2211,13 @@ bool cEditorSystem_s005d_7520::Init(EA::AppCommandLine_s005d_7520& cmdLine)
         eastl::string_s005d_7520 version("Unknown");
         ((IConfigManager_s005d_7520*)ConfigManager())->GetConfigString(5, os);
         ((IConfigManager_s005d_7520*)ConfigManager())->GetConfigString(4, version);
-        pHTTPHandler->SetUserAgent(eastl::string_s005d_7520(eastl::CtorSprintf(),
-                                                 sAppProperties->mpBlock->mbCSAMode
-                                                     ? "SPORE-CSA-2-COMPLETE/%s (XHTML Browser; %s)"
-                                                     : "SPORE/%s (XHTML Browser; %s)",
-                                                 version.c_str(), os.c_str()).c_str());
+        if (sAppProperties->mpBlock->mbCSAMode)
+            pHTTPHandler->SetUserAgent(eastl::string_s005d_7520(eastl::CtorSprintf(),
+                                                                "SPORE-CSA-2-COMPLETE/%s (XHTML Browser; %s)",
+                                                                version.c_str(), os.c_str()).c_str());
+        else
+            pHTTPHandler->SetUserAgent(eastl::string_s005d_7520(eastl::CtorSprintf(), "SPORE/%s (XHTML Browser; %s)",
+                                                                version.c_str(), os.c_str()).c_str());
         pHTTPHandler->SetAcceptLanguage(
             eastl::string_s005d_7520(eastl::CtorSprintf(), "%ls", ((cLocaleManager_s005d_7520*)::SP::StatusDisplay())->GetLocale().c_str()).c_str());
         pResourceProvider->RegisterProtocolHandler(pHTTPHandler, true);
@@ -2155,8 +2241,8 @@ bool cEditorSystem_s005d_7520::Init(EA::AppCommandLine_s005d_7520& cmdLine)
         PathString_s005d_7520 XHTMLDir(GetDataDir());
         XHTMLDir.append(L"/UI/XHTML");
 
-        EA::AutoRefCount_s005d_7520<cSPUIXHTMLFileResourceHandler_s005d_7520> pFileHandler =
-            EDITOR_NEW("UI/MVJ/FileHandler") cSPUIXHTMLFileResourceHandler_s005d_7520(XHTMLDir);
+        EA::AutoRefCount_s005d_7520<cSPUIXHTMLFileResourceHandler> pFileHandler =
+            EDITOR_NEW("UI/MVJ/FileHandler") cSPUIXHTMLFileResourceHandler((const eastl::basic_string_s005d_61b0<wchar_t>&)XHTMLDir);
         pResourceProvider->RegisterProtocolHandler(pFileHandler, true);
         pFileHandler->mExtensionMap[L"css"] = "text/css";
         pFileHandler->mExtensionMap[L"html"] = "text/html";
@@ -2168,8 +2254,8 @@ bool cEditorSystem_s005d_7520::Init(EA::AppCommandLine_s005d_7520& cmdLine)
         pFileHandler->mExtensionMap[L"png"] = "image/png";
         pFileHandler->mExtensionMap[L"tga"] = "image/targa";
 
-        EA::AutoRefCount_s005d_7520<cSPUIXHTMLUTFResourceHandler_s005d_7520> pUTFHandler =
-            EDITOR_NEW("UI/MVJ/UTFResourceHandler") cSPUIXHTMLUTFResourceHandler_s005d_7520;
+        EA::AutoRefCount_s005d_7520<cSPUIXHTMLUTFResourceHandler> pUTFHandler =
+            EDITOR_NEW("UI/MVJ/UTFResourceHandler") cSPUIXHTMLUTFResourceHandler;
         pResourceProvider->RegisterProtocolHandler(pUTFHandler, true);
         pUTFHandler->mTypeMap[0x2f7d0005] = "image/bmp";
         pUTFHandler->mTypeMap[0x2f7d0006] = "image/targa";
@@ -2182,7 +2268,8 @@ bool cEditorSystem_s005d_7520::Init(EA::AppCommandLine_s005d_7520& cmdLine)
             EDITOR_NEW("UI/MVJ/DataURIHandler") cSPUIXHTMLDataURIHandler_s005d_7520;
         pResourceProvider->RegisterProtocolHandler(pDataURIHandler, true);
 
-        if (sAppProperties->HasProperty(0x3e42efa) && sAppProperties->GetBool(0x3e42efa)) {
+        const bool bUseFileCache = sAppProperties->HasProperty(0x3e42efa) ? sAppProperties->GetBool(0x3e42efa) : false;
+        if (bUseFileCache) {
             eastl::string16_s005d_7520 userDataDir;
             if (GetDirectory(0xa02151, userDataDir, 0)) {
                 eastl::string16_s005d_7520 cacheDir(userDataDir.c_str());
@@ -2208,7 +2295,7 @@ bool cEditorSystem_s005d_7520::Init(EA::AppCommandLine_s005d_7520& cmdLine)
     mCreatureAnimManager = CreateCreatureAnimManager();
     if (mCreatureAnimManager) {
         SetCreatureAnimManager(mCreatureAnimManager);
-        if (!mCreatureAnimManager->Initialize(sAppProperties->GetBool(0x6dd5a65c))) {
+        if (!mCreatureAnimManager->Initialize(((const ::SP::cDirectPropertyList*)sAppProperties)->BoolProp(0x6dd5a65c))) {
             SetCreatureAnimManager(0);
             if (mCreatureAnimManager)
                 mCreatureAnimManager->Dispose(true);

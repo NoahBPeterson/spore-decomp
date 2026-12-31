@@ -2564,8 +2564,20 @@ void*& TextureInstanceMap::operator[](const TextureKey& key)
 
 // @ 0x007ac0f0
 cLoadQueue_s007a_bc90::cLoadQueue_s007a_bc90()
-    : mpManager(0), mEntries(), mQueue()
+    : mpManager(0)
 {
+    int* data = mQueue.mData;
+    data[0] = 0;
+    data[1] = 0;
+    data[2] = 0;
+    data[3] = 0;
+    data[4] = 0;
+    data[5] = 0;
+    // The exception state changes between the sixth and seventh clears.
+    static_cast<volatile int&>(data[6]) = 0;
+    data[7] = 0;
+    data[8] = 0;
+    data[9] = 0;
     mQueue.Init(0);
     mField70 = 0;
 }

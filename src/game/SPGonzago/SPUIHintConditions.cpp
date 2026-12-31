@@ -39,7 +39,7 @@ namespace SP { ::SP::cEmpire* GetPlayerEmpire(); }
 #include "SP/EditorAccessors.h"
 #include "SP/cPlayerViews.h"
 namespace SP { void* GetUFOSimulator(); }
-double GetTerrainHeight();  // 0x00d2e360
+double GetTotalEvolutionPoints();  // 0x00d2e360
 
 // ---- items of slice s00e07e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define CAT2_(a, b) a##b
@@ -425,7 +425,7 @@ bool GonzagoHintConditions(unsigned int condition)
         {
             cAvatar* avatar = ((cGameNounManager*)SP::NounManager())->GetAvatar();
             const float* limit = DAT_0169e35c;
-            if (GetTerrainHeight() >= *limit && avatar->IsAdult() && !avatar->mbDead)
+            if (GetTotalEvolutionPoints() >= *limit && avatar->IsAdult() && !avatar->mbDead)
                 return true;
             return false;
         }

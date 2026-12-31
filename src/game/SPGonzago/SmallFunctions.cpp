@@ -2221,11 +2221,11 @@ struct tStarManager_s00ba_6430 { char pad[0x150]; int field; tU32Tree* GetBadgeT
 tU32Tree* tStarManager_s00ba_6430::GetBadgeTree() { return (tU32Tree*)&field; }
 
 // @ 0x00ba6490
-struct TradeInfo;
+namespace SP { class cSpaceTradeRouteManager; }
 #pragma pack(push, 1)
-struct cStarManager_s00ba_6490 { char pad[0x1e0]; int field; TradeInfo* GetTradeInfo(); };
+struct cStarManager_s00ba_6490 { char pad[0x1e0]; int field; SP::cSpaceTradeRouteManager* GetTradeInfo(); };
 #pragma pack(pop)
-TradeInfo* cStarManager_s00ba_6490::GetTradeInfo() { return (TradeInfo*)&field; }
+SP::cSpaceTradeRouteManager* cStarManager_s00ba_6490::GetTradeInfo() { return (SP::cSpaceTradeRouteManager*)&field; }
 
 // @ 0x00ba8250
 extern "C" bool FUN_00ba8250(VSink* s, VObj3** pp) throw(...) {

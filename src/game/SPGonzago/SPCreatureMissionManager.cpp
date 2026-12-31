@@ -119,8 +119,8 @@ public:
     cARC   mDisplayedTutorialMission;      // +0x6c
     u8     mbMissionDataDirty;             // +0x70
     u8     mPad71[3];                      // +0x71
-    cARC   mNestMission;                   // +0x74
-    u8     mNestFlag78;                    // +0x78
+    cARC   mpFindMission;                  // +0x74
+    u8     bUnlockedPart;                  // +0x78
     u8     mPad79[3];                      // +0x79
     cARC   mSpeciesMission;                // +0x7c
 public:

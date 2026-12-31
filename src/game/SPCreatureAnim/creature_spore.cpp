@@ -1296,6 +1296,13 @@ __forceinline const Vec3f& RotateInto(Vec3f& out, const Quat4f& q, const Vec3f& 
 __forceinline void MatrixInto(Mat33f& out, const Quat4f& q) {
   ((void(__cdecl*)(Mat33f*, const Quat4f*))(Mat33f(__cdecl*)(const Quat4f&))QuaternionToMatrix)(&out, &q);
 }
+__forceinline float LengthSquaredXYZ(const Vec3f& v) {
+  float sum = v.x * v.x;
+  sum += v.y * v.y;
+  sum += v.z * v.z;
+  return sum;
+}
+inline void StoreVec3(Vec3f& to, const Vec3f& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
 __forceinline float LengthSquaredYZX(const Vec3f& v) {
   float sum = v.y * v.y;
   sum += v.z * v.z;
@@ -1389,9 +1396,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
             }
             if (eff->sound_id) {
                 if ((eff->event_flags & 0x800) &&
-                    ((pos.x - eff->last_sound_pos.x) * (pos.x - eff->last_sound_pos.x) +
-                     (pos.y - eff->last_sound_pos.y) * (pos.y - eff->last_sound_pos.y) +
-                     (pos.z - eff->last_sound_pos.z) * (pos.z - eff->last_sound_pos.z)) >= 0.25f) {
+                    LengthSquaredXYZ(Difference(pos, eff->last_sound_pos)) >= 0.25f) {
                     AudioSetListener3v(eff->sound_id, (float*)&pos);
                     eff->last_sound_pos.x = pos.x;
                     eff->last_sound_pos.y = pos.y;
@@ -1415,13 +1420,13 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
         EffectQuat q;
         if (eff->bidx < ((EffectBoneList&)mBonesBegin).size()) {
             RetailCreatureBone& b = ((EffectBoneList&)mBonesBegin)[eff->bidx];
-            pos.x = eff->local_pos.x;
-            pos.y = eff->local_pos.y;
-            pos.z = eff->local_pos.z;
+            (ComponentVec3&)pos = ComponentVec3(eff->local_pos.x, eff->local_pos.y, eff->local_pos.z);
             if (eff->scale_with_creature) {
-                pos.x = scale * pos.x;
-                pos.y = scale * pos.y;
-                pos.z = pos.z * scale;
+                pos.x *= scale;
+                const float& scaledY = pos.y * scale;
+                const float& scaledZ = pos.z * scale;
+                pos.y = scaledY;
+                pos.z = scaledZ;
             }
             Vec3f tmp2;
             Vec3f inBody;                       // from the bone to the creature, then to the world
@@ -1432,23 +1437,23 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                 inBody.z = rr.z + b.pos.z;
             }
             {
+                const Vec3f& origin = this->pos;
                 const Vec3f& rr = RotateInto(tmp2, rot, inBody);
-                const float x = rr.x + this->pos.x;
-                const float y = rr.y + this->pos.y;
-                const float z = rr.z + this->pos.z;
-                pos.z = z;
-                pos.y = y;
-                pos.x = x;
+                Vec3f inWorld;
+                inWorld.x = rr.x + origin.x;
+                inWorld.y = rr.y + origin.y;
+                inWorld.z = rr.z + origin.z;
+                StoreVec3(pos, inWorld);
             }
             q = EffectQuatProduct(EffectQuatProduct(rot, b.rot), eff->local_rot);
         } else {
             const Vec3f& rr = RotateInto(tmp, rot, eff->local_pos);
-            const float x = this->pos.x + rr.x;
-            const float y = this->pos.y + rr.y;
-            const float z = this->pos.z + rr.z;
-            pos.z = z;
-            pos.y = y;
-            pos.x = x;
+            const Vec3f& origin = this->pos;
+            Vec3f inWorld;
+            inWorld.x = rr.x + origin.x;
+            inWorld.y = rr.y + origin.y;
+            inWorld.z = rr.z + origin.z;
+            StoreVec3(pos, inWorld);
             q = EffectQuatProduct(rot, eff->local_rot);
         }
         Mat33f rotMatrix;
@@ -1815,7 +1820,10 @@ EffectHashIterator RetailCreatureInstanceData::EraseEffect(EffectHashIterator po
 {
     g_EffectFreeList->push_back(pos.mpNode->value);
     pos.mpNode->value->Clear(false);
-    return effects.erase(pos);
+    // Load both iterator fields before preparing the erase call.
+    EffectHashIterator current(pos);
+    _ReadWriteBarrier();
+    return effects.erase(current);
 }
 }  // namespace nSPCreatureAnim
 struct DecalCell;

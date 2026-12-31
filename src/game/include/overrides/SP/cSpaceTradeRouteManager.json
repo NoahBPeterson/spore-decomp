@@ -1,0 +1,34 @@
+{
+  "SP::cSpaceTradeRouteManager": {
+    "retype": [
+      {
+        "name": "mTradeRoutes",
+        "type": "struct:SP::cTradeRouteMap",
+        "size": 28,
+        "evidence": "SP::cTradeRouteMap (SP/cTradeRouteMap.h, hand-written) is the same eastl::map with the EASTL members this object instantiates: the constructor 0x01039070 empties it, the destructor 0x01038250 calls DoNukeSubtree 0x010380b0 on its root, Read 0x01038270 clears it and AddTradeRoute 0x010393a0 calls its operator[] 0x010392f0"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "bool RemoveTradeRoute(SP::cStarRecord *, SP::cStarRecord *)",
+        "replace": "int RemoveTradeRoute(SP::cStarRecord *)",
+        "evidence": "0x01038300 ends in ret 4 (one argument) and returns the number of routes it erased in eax: those between the star and the player's empire (0x01021090)"
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "bool SystemHasTradeRoute(unsigned int)",
+        "evidence": "0x01037d90 (?SystemHasTradeRoute@cSpaceTradeRouteManager@SP@@QAE_NI@Z): true when either star id of a route is the argument; retail only, name inferred"
+      },
+      {
+        "decl": "void SetPlayerProgressOnTradeRoute(unsigned int, unsigned int, float)",
+        "evidence": "0x01037eb0 ends in ret 0xc and stores its third argument in mTradeRouteProgress of the route ResetPlayerProgressOnTradeRoute (0x01037e40) stores 0 in; retail only, name inferred"
+      },
+      {
+        "decl": "SP::cStarRecord * GetPlayerCompletedTradeRouteStar()",
+        "evidence": "0x01037f60 returns the star record (0x00ba6d80) at the other end of the player's first route whose progress is 100 or more; retail only, name inferred"
+      }
+    ],
+    "evidence": "layout is the PDB layout (0x24). The four dev methods SystemHasTradeRouteWithPlayer, GetPlayerProgressOnTradeRoute, ResetPlayerProgressOnTradeRoute and GetNumberOfPlayerTradeRoutes are 0x01037d30, 0x01037dd0, 0x01037e40 and 0x01037f20 by what they return and store (bool, float, 0.0f, a count)."
+  }
+}

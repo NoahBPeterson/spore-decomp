@@ -80,7 +80,7 @@ struct cPlanet_s00c8_30f0 {  // defined in SPGonzago/_at_00c709d0_b.cpp
 struct S_00c8b770 {  // defined in SPGonzago/SmallFunctions.cpp
     int Get();  // 0x00c8b770
 };
-struct TradeInfo;
+namespace SP { class cSpaceTradeRouteManager; }
 struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
 struct CActTarget_s00ad_7ad0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -93,7 +93,7 @@ struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetRecordType();  // 0x00b8dab0
 };
 struct cStarManager_s00ba_6490 {  // defined in SPGonzago/SmallFunctions.cpp
-    TradeInfo* GetTradeInfo();  // 0x00ba6490
+    SP::cSpaceTradeRouteManager* GetTradeInfo();  // 0x00ba6490
 };
 struct cStarRecord_s00bb_9af0 {  // defined in SPGonzago/SmallFunctions.cpp
     bool TestFlag(unsigned int);  // 0x00bb9af0
@@ -142,12 +142,6 @@ struct cSPUISpaceTrading_s0107_7470 {  // defined in SPGonzago/SPUISpaceTrading.
 }; }
 struct PlayerUFO {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void* AddPosseMember(int, char);  // 0x010027b0
-};
-struct cSpaceTradeRouteManager {  // defined in SPGonzago/SPSpaceTradeRouteManager.cpp
-    int GetNumberOfPlayerTradeRoutes();  // 0x01037f20
-    void GetPlayerProgressOnTradeRoute(uint32_t, uint32_t);  // 0x01037e40
-    int RemoveTradeRoute(void* pSystem);  // 0x01038300
-    bool RemoveAllTradeRoutesFromSystem(void*);  // 0x010383a0
 };
 struct cSpaceTradeRouteManager_s0103_93a0 {  // defined in SPGonzago/SPSpaceTradeRouteManager.cpp
     void AddTradeRoute(cStarRecord_s0103_93a0*, unsigned int, cStarRecord_s0103_93a0*, unsigned int);  // 0x010393a0
@@ -803,7 +797,7 @@ static __forceinline void AddAttackRequest(unsigned int planet)
 // @ 0x0102c980
 void ClearTradeRoute(void* pRoute)
 {
-    int nDelta = ((cSpaceTradeRouteManager*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo())->RemoveTradeRoute(pRoute);
+    int nDelta = ((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo()->RemoveTradeRoute((SP::cStarRecord*)pRoute);
     if (nDelta > 0) {
         ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x19, -nDelta);
     }
@@ -1204,7 +1198,7 @@ void TryPurchaseOffer(int arg, PaintSystemHost* sort, int price)
         AnnounceStar_s0102d1b0(0xfdd30461, EmpireHost(arg), (int)nounField(sort, 0x70));
         FUN_00c8ce40(sort, GetSpaceEconomyTuning()->m_1030560(), 1, GetSpaceEconomyTuning()->m_10305b0(), 1,
                     GetSpaceEconomyTuning()->m_1030600(), 0);
-        ((cSpaceTradeRouteManager*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo())->RemoveAllTradeRoutesFromSystem(sort);
+        ((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo()->RemoveAllTradeRoutesFromSystem((SP::cStarRecord*)sort);
         const int count = *(unsigned char*)((char*)sort + 0xac);
         for (int i = 0; i < count; i++) {
             PaintSystemHost* const record = sort->m_bbaa60(i);
@@ -1246,7 +1240,7 @@ void TryPurchaseOffer(int arg, PaintSystemHost* sort, int price)
         ((MsgServer*)SP::MessageServer())->Post(message.id, &message, 0);
     } else {
         const uint systemID = nounField(sort, 0x70);
-        ((cSpaceTradeRouteManager*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo())->GetPlayerProgressOnTradeRoute(systemID, arg);
+        ((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo()->ResetPlayerProgressOnTradeRoute(systemID, arg);
     }
     ::cStarRecordRef_s00ce_6950* const planetRecord = (::cStarRecordRef_s00ce_6950*)((HostPlanet*)SP::GetActivePlanet())->emp;
     ((SpaceTool*)SP::GetCommManager())->FUN_00aeb720(arg, (int)planetRecord->GetCommContext(), 0xc8fbf7d7, (int)key, 0, 0);
@@ -1647,7 +1641,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         int status = (int)0x917bee91;
         Obj* tm = ((Obj*)((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo());
         int max = ((Obj*)GetSpaceEconomyTuning())->m_1030390();
-        if (max > 0 && ((cSpaceTradeRouteManager*)tm)->GetNumberOfPlayerTradeRoutes() >= max) status = (int)0xdc68eaa0;
+        if (max > 0 && ((SP::cSpaceTradeRouteManager*)tm)->GetNumberOfPlayerTradeRoutes() >= max) status = (int)0xdc68eaa0;
         int rel = ((RelBook*)((Obj*)SP::RelationshipManager()))->GetRelLevel(arg, SP::GetPlayerEmpireID(), 1);
         if (rel < 3) {
             status = 0x4584b3cd;

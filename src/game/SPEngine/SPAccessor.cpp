@@ -78,7 +78,7 @@ struct WStr {
     void assign(const wchar_t* b, const wchar_t* e);             // 00423650
     unsigned size() const { return mpEnd - mpBegin; }
 };
-extern "C" void* __cdecl FUN_0067de50() throw(...);                            // 0067de50
+namespace SP { class cStringManager; cStringManager* StringManager(); }        // 0067de50
 namespace SP { class cPropertyList; bool GetFloatProperty(const cPropertyList* list, uint32_t id, float& out); }  // 0x0040cf10
 extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370
 namespace EA { namespace Locale { int SetNumberString(__int64 value, wchar_t* buf, int cap); } }  // 0x00881ae0
@@ -188,7 +188,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         EmptyString value;
         const wchar_t* const token = s.mpBegin + positions[0] + 1;
         if (((TokenTranslatorSlots*)this)->TranslateToken(token, &value)
-            || ((TokenServiceSlots*)FUN_0067de50())->Translator()->TranslateToken(token, &value)) {
+            || ((TokenServiceSlots*)SP::StringManager())->Translator()->TranslateToken(token, &value)) {
             if (LanguageEquals(&value, L"1"))
                 out->append(s.mpBegin + positions[1] + 1);
             else

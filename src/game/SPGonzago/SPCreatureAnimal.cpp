@@ -196,7 +196,7 @@ void InitSPCreatureAnimalAttributes()
            Read_00572810_r11, (WriteFunction_t)&FUN_00ac88f0, (ReadTextFunction_t)&::ParseFloat, (WriteTextFunction_t)&::FormatFloat,
            Validate_00b1fbf0_r11, ToXmlFloat)
     ADD_TO(cSPCreatureAnimal_sAttributes, 12, "mpCharmer", 0x06664454, 0x1698,
-           ReadObjectPtr_013f94d4, WriteObjectId_direct, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (WriteTextFunction_t)&::ClearBuffer,
+           ReadCombatantPtr, WriteObjectId_direct, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (WriteTextFunction_t)&::ClearBuffer,
            (ValidateFunction_t)&FUN_00bcd450, ToXmlObjectPtr)
 }
 }  // namespace Simulator

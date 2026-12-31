@@ -121,6 +121,9 @@ class __declspec(align(16)) hkVector4
 {
 public:
 	hkReal x, y, z, w;
+	hkReal& operator()(int i) { return (&x)[i]; }
+	const hkReal& operator()(int i) const { return (&x)[i]; }
+
 
 	__forceinline void operator=(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
 };
@@ -132,10 +135,16 @@ typedef hkVector4 hkCdVertex;
 class hkConvexShape
 {
 public:
-	hkReal getRadius() const { return m_radius; }
+	struct Radius
+	{
+		hkReal m_value;
+		operator hkReal() const { return m_value; }
+	};
+
+	hkReal getRadius() const { return m_radius.m_value; }
 
 	int    m_base[3];
-	hkReal m_radius;        // +0x0c
+	Radius m_radius;        // +0x0c
 };
 
 class hkTransform
@@ -148,39 +157,20 @@ public:
 // out = the rotation of t applied to v
 __forceinline void setRotatedDir(hkVector4& out, const hkTransform& t, const hkVector4& v)
 {
-	hkReal x = v.x * t.m_col0.x;
-	x += v.z * t.m_col2.x;
-	x += v.y * t.m_col1.x;
-	out.x = x;
-	hkReal y = v.x * t.m_col0.y;
-	y += v.z * t.m_col2.y;
-	y += v.y * t.m_col1.y;
-	out.y = y;
-	hkReal z = v.x * t.m_col0.z;
-	z += v.z * t.m_col2.z;
-	z += v.y * t.m_col1.z;
-	out.w = 0.0f;
-	out.z = z;
+	const hkReal vx = v.x, vy = v.y, vz = v.z;
+	out(0) = vx * t.m_col0.x + vy * t.m_col1.x + vz * t.m_col2.x;
+	out(1) = vx * t.m_col0.y + vy * t.m_col1.y + vz * t.m_col2.y;
+	out(2) = vx * t.m_col0.z + vy * t.m_col1.z + vz * t.m_col2.z;
+	out(3) = 0.0f;
 }
 
 // out = the point v moved by t
 __forceinline void setTransformedPos(hkVector4& out, const hkTransform& t, const hkVector4& v)
 {
-	hkReal x = v.z * t.m_col2.x;
-	x += v.y * t.m_col1.x;
-	x += v.x * t.m_col0.x;
-	x += t.m_translation.x;
-	hkReal y = v.x * t.m_col0.y;
-	y += v.z * t.m_col2.y;
-	y += v.y * t.m_col1.y;
-	y += t.m_translation.y;
-	hkReal z = v.x * t.m_col0.z;
-	z += v.z * t.m_col2.z;
-	z += v.y * t.m_col1.z;
-	z += t.m_translation.z;
-	out.x = x;
-	out.y = y;
-	out.z = z;
+	const hkReal vx = v.x, vy = v.y, vz = v.z;
+	out.x = vx * t.m_col0.x + vy * t.m_col1.x + vz * t.m_col2.x + t.m_translation.x;
+	out.y = vx * t.m_col0.y + vy * t.m_col1.y + vz * t.m_col2.y + t.m_translation.y;
+	out.z = vx * t.m_col0.z + vy * t.m_col1.z + vz * t.m_col2.z + t.m_translation.z;
 	out.w = 0.0f;
 }
 
@@ -340,7 +330,7 @@ void find2ClosestMultiTriangles(hkWingedEdge& we1, hkWingedEdge& we2, hkVector4&
 struct hkPenetrationUtilHeader
 {
 	hkTransform m_simplex;          // +0x000  64-byte block copied from the 5th argument
-	hkReal      m_tol[4];           // +0x040  four 1e-4 tolerances
+	hkVector4   m_tol;              // +0x040  four 1e-4 tolerances
 	hkReal      m_epsilon;          // +0x050  1e-8
 	const hkConvexShape* m_shapeA;  // +0x054
 	const hkConvexShape* m_shapeB;  // +0x058
@@ -362,10 +352,10 @@ struct hkPenetrationUtilHeader
 		m_simplex = simplex;
 		m_shapeA = shapeA;
 		m_shapeB = shapeB;
-		m_tol[0] = 1e-4f;
-		m_tol[1] = 1e-4f;
-		m_tol[2] = 1e-4f;
-		m_tol[3] = 1e-4f;
+		m_tol(0) = 1e-4f;
+		m_tol(1) = 1e-4f;
+		m_tol(2) = 1e-4f;
+		m_tol(3) = 1e-4f;
 		m_epsilon = 1e-4f * 1e-4f;
 		m_i5c = 0;
 		m_a = m_aBuf;
@@ -419,10 +409,10 @@ hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape
 		(hkPenetrationSlot*)hkAllocateStack(tm, (numShapesB * sizeof(hkPenetrationSlot) + 0x10) & ~0xf);
 
 	// ---- phase 1: fill one slot per penetrating shape ---------------------------------------
-	hkPenetrationSlot* slot = slots;
+	int numPenetrating = 0;
 	for (int i = 0; i < numShapesB; ++i)
 	{
-		hkPenetrationSlot* cur = slot;
+		hkPenetrationSlot* cur = &slots[numPenetrating];
 		cur->m_util.m_shapeB2    = shapesB[i];
 		cur->m_util.m_contactOut = out[i];
 		cur->m_util.m_numBuf     = 0;
@@ -436,7 +426,7 @@ hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape
 		}
 		else
 		{
-			++slot;
+			++numPenetrating;
 			cur->m_we.initializeWithTetrahedron(cur->m_util.m_aBuf, cur->m_util.m_bBuf, cur->m_util.m_wBuf);
 		}
 	}
@@ -487,7 +477,7 @@ hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape
 
 	// ---- phase 3: convert the closest features into contact points --------------------------
 	hkVector4 normal;
-	normal.x = -closest.x;
+	normal(0) = -closest(0);
 	normal.y = -closest.y;
 	normal.z = -closest.z;
 	normal.w = -closest.w;
@@ -500,7 +490,7 @@ hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape
 		result.m_util.convertResultToFeature(result.m_we, result.m_we.m_scratch.m_triangle, gskOut);
 
 		setRotatedDir(result.m_util.m_contactOut->m_normal, aTb, normal);
-		const hkReal radiusB = result.m_util.m_shapeB2->getRadius();
+		const hkConvexShape::Radius radiusB = result.m_util.m_shapeB2->m_radius;
 		hkContactPoint* contact = result.m_util.m_contactOut;
 		hkVector4 position;
 		setTransformedPos(position, aTb, gskOut.m_point);

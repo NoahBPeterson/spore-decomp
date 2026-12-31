@@ -1386,11 +1386,11 @@ extern "C" __declspec(noinline) void __cdecl FUN_00c28700(cCreatureBase* self, u
 
     f32 fVal = self->mpDispatch->CallFloat(0xd4);
     f32 fBase = self->m10;
+    f32 fCur = *pOut;
     f32 fNew = *pOut;
-    f32 fCur = fNew;
     if (fBase * fBase > fDiff / fVal * 2.0f)
         fNew = fDiff / fBase;
-    else if (fCur * fCur > Max(fDiff - fCur * fBase, 0.0f) * fVal * 2.0f)
+    else if (fNew * fNew > Max(fDiff - fNew * fBase, 0.0f) * fVal * 2.0f)
         fNew = sqrtf((fBase * fVal) * (fBase * fVal) + 2.0f * fVal * fDiff) - fBase * fVal;
     *pOut = Min(fCur, Max(fNew, 1.0f));
 }

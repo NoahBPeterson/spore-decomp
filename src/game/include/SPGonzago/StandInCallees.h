@@ -528,9 +528,8 @@ public:
 #endif
 
 #ifdef STANDIN_TRADE_01037F60             // callees of SPAppModeSpace.cpp that ask for them
-class cCivData;
-class cSpaceTradeRouteManager { public: cCivData* GetPlayerTradeRouteTarget(); };   // SPGonzago/SPSpaceTradeRouteManager.cpp, 0x01037f60
-struct cStarManager_s00ba_6490 { struct TradeInfo* GetTradeInfo(); };                // SPGonzago/SmallFunctions.cpp, 0x00ba6490
+namespace SP { class cSpaceTradeRouteManager; }
+struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };   // SPGonzago/SmallFunctions.cpp, 0x00ba6490
 #endif
 #ifdef STANDIN_STARITEM_00BB5990
 namespace n00bb4f30 {                    // SPGonzago/_at_00bb0000.cpp

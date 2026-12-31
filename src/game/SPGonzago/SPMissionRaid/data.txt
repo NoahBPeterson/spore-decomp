@@ -1,2 +1,4 @@
 01601760 SP::sMathRandom
 016dc798 gSimUniverse
+01692598 SP::gEscortAxis
+016925a4 SP::gEscortOffset
