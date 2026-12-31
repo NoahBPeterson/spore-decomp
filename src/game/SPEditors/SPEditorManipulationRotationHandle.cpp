@@ -389,6 +389,7 @@ struct Matrix3 {
     __forceinline Matrix3 Mul(const Matrix3& b) const
     {
         Matrix3 r;
+        // a do-while: retail keeps this loop (a counted for loop is unrolled)
         int i = 0;
         do {
             const Vector3& a = row[i];
@@ -1443,7 +1444,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
     }
 
     // -------------------------------------------------------------------- common tail
-    {
+    {   // own scope: lets the branches' matrices and these share stack slots
         TransformSource* block = mBlock;
         float scale = 1.0f;
         if (block->HasLargeScale())
