@@ -1037,7 +1037,7 @@ struct Model {
     void Release() { VCALL0(this, 0x38); }
 };
 struct Shared {
-    void* mpOwner;     // +0x00 (polymorphic)
+    SP::cIModelWorld* mpOwner;   // +0x00
     u32   mFlags;      // +0x04
     u32   pad[0x40 / 4 - 2];
     int   mRefCount;   // +0x40
@@ -1049,7 +1049,8 @@ static __forceinline void ReleaseShared(Shared*& slot) {
         if (old->mRefCount > 1) {
             --old->mRefCount;
         } else {
-            VCALL2(old->mpOwner, 0x170, old, (u8)((old->mFlags >> 31) & 1));
+            const bool bOwned = (old->mFlags >> 31) & 1;
+            old->mpOwner->FinalRelease((SP::cMWObject*)old, bOwned);
         }
     }
 }
@@ -1174,6 +1175,9 @@ struct HashTable {      // eastl fixed hashtable header (full object is 0x43c by
     void Erase(HtResult* out, HtIter first, HtIter last); // 0x00b764e0 thiscall ret 0x14
     __forceinline HtNode* DoFindNode(HtNode* p, const unsigned __int64& key) { for (; p; p = p->next) { if (key == *(const unsigned __int64*)&p->lo) return p; } return 0; }
     struct HtPair Find(const unsigned __int64& key);
+    HtPos begin() { HtPos i(mpBucketArray); if (!i.node) i.increment_bucket(); return i; }
+    HtPos end() { return HtPos(mpBucketArray + mBucketCount); }
+    void clear();
     HtResult* Find(HtResult* out, const u32* pKey);         // 0x00b746a0 thiscall ret 8
     HtResult* EndResult(HtResult* out);
     HtResult* FoundResult(HtResult* out, HtNode** bucket, HtNode* node);
@@ -1204,7 +1208,9 @@ struct ObjPtrVec {                   // SPVector<AutoRefCount<cMWModel>> at Spaw
     Obj** mpBegin;                   // +0x00
     Obj** mpEnd;                     // +0x04
     Obj** mpCap;                     // +0x08
-    void DoInsertPtr(Obj** pPos, const AutoRef& value);   // 0x00aea5d0 thiscall ret 8
+    __declspec(noalias) void DoInsertPtr(Obj** pPos, const AutoRef& value);   // 0x00aea5d0 thiscall ret 8
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    void push_back(const AutoRef& value);
 };
 struct RefModelVec {                 // vector<AutoRefCount<cMWModel>> at Spawner +0x5508
     RefModel** mpBegin;              // +0x00
@@ -1227,7 +1233,7 @@ struct Spawner {
 
     bool Spawn(SpawnReq* p, u32 hash);                             // 0x00b76f10 ret 8
     bool Unspawn(SpawnReq* p, u32 hash);                           // 0x00b77db0 ret 8
-    void ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi);      // @ 0x00b77b60 ret 0xc
+    void ClearTable(HashTable* pTable, u64 key);                   // @ 0x00b77b60 ret 0xc
     void ClearModels();                                            // @ 0x00b77aa0
 };
 typedef uint16_t u16;
@@ -1321,9 +1327,18 @@ struct SpawnTable {                     // eastl::hashtable<u32, pair<u32 const,
 };
 struct AutoRef {                        // AutoRefCount<Obj>: 4-byte refcounted handle
     Obj* mpObject;                      // +0x00
-    AutoRef(Obj* p) : mpObject(p) { if (p) p->AddRef(); }
+    AutoRef(Obj* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    AutoRef(const AutoRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRef() { if (mpObject) mpObject->Release(); }
+    Obj* operator->() const { return mpObject; }
 };
+__forceinline void ObjPtrVec::push_back(const AutoRef& value)
+{
+    if (mpEnd < mpCap)
+        ::new((void*)mpEnd++) AutoRef(value);
+    else
+        DoInsertPtr(mpEnd, value);
+}
 struct RefModel : Shared {              // refcounted spawned noun (AutoRefCount<cMWModel>)
     u32       pad044[0x64 / 4 - 0x44 / 4];
     RefModel* mpSub;                    // +0x64 sub-object released through its vtable
@@ -6186,81 +6201,50 @@ __declspec(noinline) void Spawner::ClearModels()
     }
 }
 
-// @ 0x00b77b60
-__declspec(noinline) void Spawner::ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi)
+__forceinline void HashTable::clear()
 {
-    HtIter last;
-    last.bucket = pTable->mpBucketArray + pTable->mBucketCount;
-    last.node   = *last.bucket;
+    ((PooledTableAllocator*)this)->FreeTable((int*)mpBucketArray, mBucketCount);
+    mElementCount = 0;
+}
 
-    HtNode** pSlot = pTable->mpBucketArray;
-    HtNode*  pNode = *pSlot;
-    if (!pNode) {
-        do {
-            ++pSlot;
-            pNode = *pSlot;
-        } while (!pNode);
-    }
-
-    HtRange range;
-    range.first.node   = pNode;
-    range.first.bucket = pSlot;
-    range.last         = last;
-
-    if (keyLo | keyHi) {
-        HtRange found;
-        pTable->Find((HtResult*)&found, &keyLo);
-        range = found;
-    }
-
-    for (HtIter it = range.first; it.node != range.last.node; ) {
-        AutoRef ref(it.node->obj);
-        Obj* o = it.node->obj;
-
-        Grid* g = ((Global2*)SP::ObstacleManager())->pGrid;
-        if (g && o->mGridSlot >= 0) {
-            if (g->mBegin != g->mEnd) g->Remove(o->mGridSlot);
-            o->mGridSlot = -1;
+// @ 0x00b77b60
+// Takes the plants with this key out of the table (all of them for key 0): each leaves the obstacle grid, drops its
+// effects and shows its model again, and goes back to the list of spare plants or, when that is full, away.
+__declspec(noinline) void Spawner::ClearTable(HashTable* pTable, u64 key)
+{
+    HtPair range(pTable->begin(), pTable->end());
+    if (key != 0)
+        range = pTable->Find(key);
+    for (HtPos it = range.first; it.node != range.second.node; it.Next()) {
+        AutoRef plant(it.node->obj);
+        Grid* const pGrid = ((Global2*)SP::ObstacleManager())->pGrid;
+        if (pGrid && plant->mGridSlot >= 0) {
+            if (pGrid->mBegin != pGrid->mEnd)
+                pGrid->Remove(plant->mGridSlot);
+            plant->mGridSlot = -1;
         }
-        if (o->mpB) {
-            VCALL2(o->mpB->mpOwner, 0x16c, o->mpB, 0);
+        if (Shared* const pModel = plant->mpB) {
+            pModel->mpOwner->SetInWorld((SP::cMWModel*)pModel, false);
+            ReleaseShared(plant->mpB);
         }
-        ReleaseShared(o->mpB);
-        o->mFlags &= ~1u;
-        if (o->mpModel) {
-            o->mpModel->SetAlpha(o->mIndex, 1.0f);
-        } else if (o->mpA) {
-            o->mpA->mFlags |= 1;
-            VCALL2(o->mpA->mpOwner, 0x16c, o->mpA, 1);
+        plant->mFlags &= ~1u;
+        if (Model* const pInstances = plant->mpModel) {
+            ((EA::Swarm::cDistributeEffect*)pInstances)->SetSampleAlpha(plant->mIndex, 1.0f);
+        } else if (Shared* const pModel = plant->mpA) {
+            pModel->mFlags |= 1;
+            plant->mpA->mpOwner->SetInWorld((SP::cMWModel*)plant->mpA, true);
         }
-
-        ObjPtrVec& refs = mModelRefs;
-        if ((u32)(refs.mpEnd - refs.mpBegin) < g_MaxModelRefs) {
-            VCALL0(o, 0x44);
-            if (refs.mpEnd < refs.mpCap) {
-                Obj** p = refs.mpEnd++;
-                if (p) {
-                    *p = o;
-                    o->AddRef();
-                }
-            } else {
-                refs.DoInsertPtr(refs.mpEnd, ref);
-            }
+        if (mModelRefs.size() < g_MaxModelRefs) {
+            VCALL0(plant.mpObject, 0x44);
+            mModelRefs.push_back(plant);
         } else {
-            SP::NounManager()->RemoveNoun((SP::cGameData*)o);
+            SP::NounManager()->RemoveNoun((SP::cGameData*)plant.mpObject);
         }
-
-        it.node = it.node->next;
-        while (!it.node) it.node = *++it.bucket;
     }
-
-    if (keyLo | keyHi) {
-        HtResult res;
-        pTable->Erase(&res, range.first, range.last);
-    } else {
-        ((PooledTableAllocator*)pTable)->FreeTable((int*)pTable->mpBucketArray, pTable->mBucketCount);
-        pTable->mElementCount = 0;
-    }
+    if (key != 0)
+        ((C764e0*)pTable)->Advance((It8&)range.first, (It8&)range.second);
+    else
+        pTable->clear();
 }
 
 // The key of the request's plants in the two tables; false when the request names no known plant.
@@ -6341,7 +6325,7 @@ bool Spawner::Unspawn(SpawnReq* p, u32 hash)
             }
             ((C764e0&)mAlt).Advance((It8&)range.first, (It8&)range.second);
         } else {
-            ClearTable(&mAlt, (u32)key, (u32)(key >> 32));
+            ClearTable(&mAlt, key);
         }
     }
     return handled;
@@ -6417,9 +6401,9 @@ __declspec(noinline) void __fastcall FUN_00b781d0(void* param_1)
     char* self = (char*)param_1;
     // two hashtables at +0x38 / +0x2094: cleared, then their nodes freed
     Cnt* table1 = (Cnt*)(self + 0x38);
-    ((Spawner*)param_1)->ClearTable((HashTable*)table1, 0, 0);
+    ((Spawner*)param_1)->ClearTable((HashTable*)table1, 0);
     Cnt* table2 = (Cnt*)(self + 0x2094);
-    ((Spawner*)param_1)->ClearTable((HashTable*)table2, 0, 0);
+    ((Spawner*)param_1)->ClearTable((HashTable*)table2, 0);
     ((PooledTableAllocator*)table1)->FreeTable((int*)table1->mBeg, (unsigned)table1->mEnd);
     table1->mCount = 0;
     ((PooledTableAllocator*)table2)->FreeTable((int*)table2->mBeg, (unsigned)table2->mEnd);
@@ -7009,9 +6993,9 @@ void SP::cObstacleManager::Destroy()
 {
     ObstacleMultimap* p = &mObstacleMap;
 
-    ((Spawner*)this)->ClearTable((HashTable*)p, 0, 0);
+    ((Spawner*)this)->ClearTable((HashTable*)p, 0);
     ObstacleMultimap* q = &mRemovedObstacleMap;
-    ((Spawner*)this)->ClearTable((HashTable*)q, 0, 0);
+    ((Spawner*)this)->ClearTable((HashTable*)q, 0);
 
     p->FreeTable(p->mpBucketArray, p->mnBucketCount);
     p->mnElementCount = 0;
