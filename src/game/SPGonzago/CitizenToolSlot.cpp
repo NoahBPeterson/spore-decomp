@@ -53,10 +53,6 @@ const int kGatherMode = 2;
 
 }
 
-namespace SP {
-class cGameData_s00c9_82a0;
-class cTribe_s00c9_82a0 { public: void* ReserveToolSlot(int weight, int* outIndex, cGameData_s00c9_82a0* gameData); };   // SPTribe.cpp, 0x00c986d0
-}
 extern "C" float gGroupMaxSpeed;                // 0x0157206c, 0.6f
 
 // The part of SP::cTribe that is used here.
