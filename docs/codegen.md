@@ -1721,6 +1721,45 @@ slices of hand-written copies, each roughly 750 bytes off, with about 900 fewer 
 - **A partial score is a clue.** When a change fixes some instances and not others, look at which template argument the
   failures share: that is where the remaining difference is.
 
+## 22. Large functions: what to fix first (2026-12-30)
+
+Eleven of the 25 largest unmatched functions were worked on in one day (40% to 85%, 82% to 88%, 92% to 97%, 84% to
+92%, 26% to 98%, ...). The same few causes explained most of each gap, and none of them is a register lever. Check
+them in this order before anything else.
+
+1. **A security cookie or an exception frame on one side only.** Ours calls `__security_check_cookie` or sets up an
+   `fs:0` frame and retail does not (three functions). The cookie comes from a `char` array in a local struct (padding
+   written as `char pad[N]`) or a missing `/GS-`; look at the flags of the other rows of the same object. The exception
+   frame comes from `/EHsc` with a constructor copy that can throw: a record copied by placement-new copy construction
+   where retail calls the class's `operator=`. An `and esp, -16` and an `ebp` frame retail lacks come from a
+   16-byte-aligned local (`__m128`, a `vpu::` type) that retail does not have.
+2. **x87 on one side, SSE on the other.** Count mnemonics on both sides (`movss`, `fld`, `divss`, `mulss`): `fld 47
+   against 20` and `movss 675 against 929` is this cause, not a structure difference. First the flags (`/arch:SSE
+   /fp:fast` missing: 40% to 69% alone on `0x00f8b2b0`). Then the helpers: a square-root helper that takes and returns
+   a **one-float struct** gives retail's `addss; movss [m]; fld; fsqrt; fstp; movss 1.0; divss [m]`, where a `float`
+   one keeps the sum and the divide on x87.
+3. **The shape of the value types**, read from retail's instructions:
+   - temporaries copied with integer `mov` triples: operators that **return the class by value** (`operator+ - *`,
+     matrix `operator*`, `ScaleMat`, ...), not ones that write through an out parameter;
+   - by-value arguments passed with `movss`, one per member: a **memberwise copy constructor** the user wrote;
+   - a product stored and at once reloaded: a one-float temporary object in `Cross`, `Normalized`, `Lerp`;
+   - a by-value class parameter in a tiny inline helper turns shrink-wrapping off for the whole function: take a
+     `const` reference when retail shrink-wraps.
+4. **The call set.** Call a helper at exactly the sites where retail calls it and let it expand elsewhere; a count that
+   differs by two can cost a thousand bytes. `callset.py` lists them (give it `--names`, or one function shows as two
+   rows).
+5. **Case order.** cl emits `case` bodies in source order: put the labels in the order of retail's bodies (`neartriage.py
+   --by-case --image` reports it). One function reached retail's exact size from this alone. Loops: retail counting
+   down (`sub; jne`) is `for (; n > 0; --n)`.
+6. **Frame size**, last of these: a struct that is larger in ours than in retail (a criteria struct of 0x3c for 0x1c),
+   arrays declared inside a loop body that retail declares at function level, results retail computes into their own
+   temporaries. Registers come after all six.
+
+Three things that are not what they look like: `rdtsc; mov [m], edx` is `volatile uint32_t t = __rdtsc() >> 32`
+(without `volatile` cl removes it); `closeness` before 2026-12-31 counted switch tables as instructions, so older
+figures for switch functions are too low; and a wrong store offset or argument count hides easily at 40% closeness
+(two of the functions had one), so read the quick check's "stores" and "calls" lines even when the goal is shape.
+
 ## Appendix: where to look
 
 | Need | Tool / doc |
