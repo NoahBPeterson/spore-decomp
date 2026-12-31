@@ -871,55 +871,50 @@ class cTerrainSphere { public: cSPQuaternion_s00eb5480 BuildSurfaceOrientation(c
 cTerrainSphere* GetActiveTerrainSphere();
 extern bool gSnapToSurface;
 
-static inline cSPVector3_s00eb5480 Cross(const cSPVector3_s00eb5480& a, const cSPVector3_s00eb5480& b)
+static __forceinline cSPVector3_s00eb5480 Sum(const RwVector3& a, const RwVector3& b) { return cSPVector3_s00eb5480(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline RwVector3 Cross(const RwVector3& a, const RwVector3& b)
 {
-	return cSPVector3_s00eb5480(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+	return MakeVector(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
+static __forceinline cSPVector3_s00eb5480 Scale(const RwVector3& v, float s) { return cSPVector3_s00eb5480(v.x * s, v.y * s, v.z * s); }
+static __forceinline RwVector3 Unit(const RwVector3& v) { return v * (1.0f / Length(v)); }
 
-static inline cSPQuaternion_s00eb5480 Mul(const cSPQuaternion_s00eb5480& r, const cSPQuaternion_s00eb5480& q)
+static __forceinline RwQuaternion Mul(const RwQuaternion& a, const RwQuaternion& b)
 {
-	return cSPQuaternion_s00eb5480((r.w * q.x + r.x * q.w) + (q.z * r.y - q.y * r.z),
-	                     (q.y * r.w + r.y * q.w) + (r.z * q.x - q.z * r.x),
-	                     (q.z * r.w + r.z * q.w) + (q.y * r.x - r.y * q.x),
-	                     r.w * q.w - ((q.z * r.z + q.y * r.y) + q.x * r.x));
+	const RwVector3& av = (const RwVector3&)a;
+	float bw = b.w;
+	RwVector3 bv = MakeVector(b.x, b.y, b.z);
+	cSPVector3_s00eb5480 v = Sum(Sum(Scale(bv, a.w), Scale(av, bw)), Cross(av, bv));
+	return MakeQuaternion(v.x, v.y, v.z, a.w * bw - Dot(av, bv));
 }
 
 // @ 0x00eb5c00
 cSPQuaternion_s00eb5480 sCalculateOrientation(const cSPVector3_s00eb5480& from, const cSPVector3_s00eb5480& to, const cSPQuaternion_s00eb5480& current,
                                      const cSPVector3_s00eb5480& pole)
 {
-	long double s1 = (long double)from.x * from.x + (long double)from.y * from.y + (long double)from.z * from.z;
-	volatile float inv1 = (float)(1.0L / sqrtl(s1));
-	cSPVector3_s00eb5480 n1(from.x * inv1, from.y * inv1, from.z * inv1);
-	long double s2 = (long double)to.x * to.x + (long double)to.y * to.y + (long double)to.z * to.z;
-	volatile float inv2 = (float)(1.0L / sqrtl(s2));
-	cSPVector3_s00eb5480 n2(to.x * inv2, to.y * inv2, to.z * inv2);
-	cSPVector3_s00eb5480 sum(n2.x + n1.x, n2.y + n1.y, n2.z + n1.z);
-	volatile long double sq = (long double)sum.z * sum.z;
-	sq = (long double)sq + (long double)sum.y * sum.y;
-	sq = (long double)sq + (long double)sum.x * sum.x;
-	long double lenL = sqrtl((long double)sq);
-	if (lenL < (long double)1.5258789e-05f)
+	const float kEpsilon = 1.5258789e-05f;
+	cSPQuaternion_s00eb5480 result;
+	RwVector3 fromDir = Unit(from);
+	RwVector3 toDir = Unit(to);
+	RwVector3 sum = Sum(toDir, fromDir);
+	float length = Length(sum);
+	if (length < kEpsilon)
 	{
-		cSPVector3_s00eb5480 d(from.x - pole.x, from.y - pole.y, from.z - pole.z);
-		cSPVector3_s00eb5480 dn = Normalize(d);
-		cSPVector3_s00eb5480 t = Cross(dn, n1);
-		cSPVector3_s00eb5480 v = Cross(n1, t);
-		if ((float)sqrt((double)v.z * v.z + (double)v.y * v.y + (double)v.x * v.x) < 1.5258789e-05f)
+		RwVector3 side = Cross(Unit(from - pole), fromDir);
+		RwVector3 v = Cross(fromDir, side);
+		if (Length(v) < kEpsilon)
 		{
-			v = Cross(n1, cSPVector3_s00eb5480(1.0f, 0.0f, 0.0f));
-			if ((float)sqrt((double)v.z * v.z + (double)v.y * v.y + (double)v.x * v.x) < 1.5258789e-05f)
-				v = Cross(n1, cSPVector3_s00eb5480(0.0f, 0.0f, 1.0f));
+			v = Cross(fromDir, MakeVector(1.0f, 0.0f, 0.0f));
+			if (Length(v) < kEpsilon)
+				v = Cross(fromDir, MakeVector(0.0f, 0.0f, 1.0f));
 		}
-		cSPVector3_s00eb5480 axis = Normalize(v);
-		return Mul(cSPQuaternion_s00eb5480(axis.x, axis.y, axis.z, 0.0f), current);
+		RwVector3 axis = Unit(v);
+		result = Mul(MakeQuaternion(axis.x, axis.y, axis.z, 0.0f), current);
+		return result;
 	}
-	float lenf = (float)lenL;
-	float invLen = _mm_cvtss_f32(_mm_div_ss(_mm_set_ss(1.0f), _mm_set_ss(lenf)));
-	cSPVector3_s00eb5480 h(sum.x * invLen, sum.y * invLen, sum.z * invLen);
-	cSPVector3_s00eb5480 axis = Cross(n1, h);
-	cSPQuaternion_s00eb5480 r(axis.x, axis.y, axis.z, (h.x * n1.x + h.z * n1.z) + h.y * n1.y);
-	cSPQuaternion_s00eb5480 result = Mul(r, current);
+	RwVector3 half = sum * (1.0f / length);
+	RwVector3 axis = Cross(fromDir, half);
+	result = Mul(MakeQuaternion(axis.x, axis.y, axis.z, Dot(half, fromDir)), current);
 	if (gSnapToSurface)
 	{
 		cTerrainSphere* sphere = GetActiveTerrainSphere();
@@ -928,7 +923,6 @@ cSPQuaternion_s00eb5480 sCalculateOrientation(const cSPVector3_s00eb5480& from, 
 	}
 	return result;
 }
-
 }   // namespace SP
 
 void* __cdecl operator new(size_t size, const char* pName, int flags, int debugFlags, const char* file, int line);
