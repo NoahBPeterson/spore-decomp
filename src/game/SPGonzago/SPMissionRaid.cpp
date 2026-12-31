@@ -7,6 +7,7 @@ extern "C" char g_13f5c04[];
 extern "C" char g_146f688[];
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <float.h>
 #include <math.h>
 #include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Key.h"
@@ -853,7 +854,7 @@ extern "C" void* __cdecl FUN_00ae3370(void* p) throw(...);  // 0x00ae3370
 }
 namespace SP {
 struct ElemVec_s00c5_c860__g7;
-void  __cdecl FUN_00c5d140(void* m, ElemVec_s00c5_c860__g7* vec, int a, void* b, cSPVector3 v, int c, int d);  // 0x00c5d140
+void  __cdecl FUN_00c5d140(void* m, ElemVec_s00c5_c860__g7* vec, int a, void* b, cSPVector3 v, bool c, bool d);  // 0x00c5d140
 }
 namespace SP {
 }
@@ -985,16 +986,20 @@ struct ElemVec_s00c5_c860__g7 {
 MissionElem_s00c5_c860__g7* __cdecl CopyMissionElementsForward_s00c5_c860__g7(MissionElem_s00c5_c860__g7* first, MissionElem_s00c5_c860__g7* last,
                                                 MissionElem_s00c5_c860__g7* dst);      // 0x00c5b450
 namespace SP {
-struct Vec3_s00c5_c860__g7 { float x, y, z; };
+struct Vec3_s00c5_c860__g7 {
+    float x, y, z;
+    Vec3_s00c5_c860__g7& operator=(const Vec3_s00c5_c860__g7& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
 }
 namespace SP {
 struct Quat { float x, y, z, w; };
 }
 namespace SP {
 struct AutoRefCount_s00c5_c860__g7 {
-    void* mpObject;                            // 0x00
-    void AddRef()  { if (mpObject) (*(void(**)(void*))(*(void***)mpObject))  (mpObject); }
-    void Release() { if (mpObject) (*(void(**)(void*))(*(void***)mpObject + 1))(mpObject); }
+    class cUFO* mpObject;                      // 0x00
+    __forceinline AutoRefCount_s00c5_c860__g7(cUFO* ufo);
+    __forceinline AutoRefCount_s00c5_c860__g7(const AutoRefCount_s00c5_c860__g7& other);
+    __forceinline ~AutoRefCount_s00c5_c860__g7();
 };
 }
 namespace SP {
@@ -1002,7 +1007,23 @@ struct ObjPtrVec {
     AutoRefCount_s00c5_c860__g7* begin;                       // 0x00
     AutoRefCount_s00c5_c860__g7* end;                         // 0x04
     AutoRefCount_s00c5_c860__g7* cap;                         // 0x08
-    void DoInsertPtr(AutoRefCount_s00c5_c860__g7* pos, const AutoRefCount_s00c5_c860__g7& v);   // 0x00aea5d0
+    int mAllocator[2];                                        // 0x0c
+    __forceinline ObjPtrVec() : begin(0), end(0), cap(0) {}
+    __forceinline ~ObjPtrVec()
+    {
+        for (AutoRefCount_s00c5_c860__g7* it = begin; it < end; ++it)
+            it->~AutoRefCount_s00c5_c860__g7();
+        if (begin && ((int*)begin)[-1])
+            ::operator delete[](begin);
+    }
+    __forceinline void push_back(const AutoRefCount_s00c5_c860__g7& value)
+    {
+        if (end < cap)
+            ::new ((void*)end++) AutoRefCount_s00c5_c860__g7(value);
+        else
+            DoInsertPtr(end, value);
+    }
+    __declspec(noalias) void DoInsertPtr(AutoRefCount_s00c5_c860__g7* pos, const AutoRefCount_s00c5_c860__g7& v);   // 0x00aea5d0
 };
 }
 namespace SP {
@@ -1019,6 +1040,7 @@ namespace SP {
 struct ElemVec_s00c5_c860__g7 {                               // {begin,end}; read-only list here
     MissionElem_s00c5_c860__g7* begin;                        // 0x00
     MissionElem_s00c5_c860__g7* end;                          // 0x04
+    int size() const { return (int)(end - begin); }
 };
 }
 namespace SP {
@@ -1032,19 +1054,22 @@ public:
     uint8_t  mPad000[0x508];
     /* 0x508 */ cScaleTarget mScaleTarget;          // 0x508
     uint8_t  mPad50c[0x188];
-    /* 0x694 */ Vec3_s00c5_c860__g7     mPosition;             // 0x694
+    /* 0x694 */ Vec3_s00c5_c860__g7     mOffset;               // 0x694  its place beside the carrier it guards
     uint8_t  mPad6a0[0x10];
     /* 0x6b0 */ int      mSpawnIndex;           // 0x6b0
     uint8_t  mPad6b4[0x14];
     /* 0x6c8 */ uint8_t* mEventOwnerBase;       // 0x6c8  (owner of the +8 stimuli list)
     cStimuliList* GetStimuli() { return (cStimuliList*)(mEventOwnerBase + 8); }
     uint8_t  mPad6cc[0x4c];
-    /* 0x718 */ Vec3_s00c5_c860__g7     mLocalExtentsMin;      // 0x718
+    /* 0x718 */ Vec3_s00c5_c860__g7     mPosition;             // 0x718
     /* 0x724 */ Vec3_s00c5_c860__g7     mLocalExtentsMax;      // 0x724
     /* 0x730 */ Quat     mSurfaceOrientation;   // 0x730
 
-    void AddRef()  { (*(void(**)(void*))(*(void***)this))    (this); }   // vtable +0x00
-    void Release() { (*(void(**)(void*))(*(void***)this + 1))(this); }   // vtable +0x04
+    void AddRef()  { (*(void(__thiscall**)(void*))(*(void***)this))    (this); }   // vtable +0x00
+    void Release() { (*(void(__thiscall**)(void*))(*(void***)this + 1))(this); }   // vtable +0x04
+    const Vec3_s00c5_c860__g7& GetPosition() const { return mPosition; }
+    __forceinline void PlaceAt(const Vec3_s00c5_c860__g7& position);
+    __forceinline void FlyAt(const Vec3_s00c5_c860__g7& velocity, const Quat& orientation) { FUN_00c3aa40(&velocity, &orientation); }
     void ClearAttackBehaviorTarget(void* pTarget);   // 0x00c3b630
     void FUN_00c3aa40(const Vec3_s00c5_c860__g7* pVel, const Quat* pOrient);   // 0x00c3aa40
 };
@@ -1053,23 +1078,17 @@ namespace rw { namespace math { namespace fpu { template <class T, int N> class 
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* pos);  // 0x00b7f190
 };
-struct cVec3 { float x, y, z; };
+struct cVec3 {
+    float x, y, z;
+    cVec3() {}
+    cVec3(const cVec3& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct cQuat;
 namespace mig59acb0 { namespace port59aed0 { cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
 namespace SP {
 extern const float gAngleScale;        // 0x01692594
-}
-namespace SP {
-extern const float gAxisX;             // 0x01692598
-}
-namespace SP {
-extern const float gAxisY;             // 0x0169259c
-}
-namespace SP {
-extern const float gAxisZ;             // 0x016925a0
-}
-namespace SP {
-extern "C" const Quat  gAttackRotation;    // 0x016925a4
+extern const Vec3_s00c5_c860__g7 gEscortAxis;     // 0x01692598
+extern const Vec3_s00c5_c860__g7 gEscortOffset;   // 0x016925a4
 }
 namespace SP {
 extern const float gFifteen;           // 0x014007f4 (15.0f)
@@ -1087,10 +1106,42 @@ namespace SP {
 extern const float gFloatMax;          // 0x0146f65c (FLT_MAX)
 }
 namespace SP {
-static inline Quat* BuildOrientation(Quat* out, const Vec3_s00c5_c860__g7* pos)
+__forceinline AutoRefCount_s00c5_c860__g7::AutoRefCount_s00c5_c860__g7(cUFO* ufo) : mpObject(ufo) { if (ufo) ufo->AddRef(); }
+__forceinline AutoRefCount_s00c5_c860__g7::AutoRefCount_s00c5_c860__g7(const AutoRefCount_s00c5_c860__g7& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+__forceinline AutoRefCount_s00c5_c860__g7::~AutoRefCount_s00c5_c860__g7() { if (mpObject) mpObject->Release(); }
+static __forceinline const Quat& BuildOrientation(Quat* out, const Vec3_s00c5_c860__g7& position)
 {
-    return (Quat*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const Vec3*)pos);
+    return *(const Quat*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const Vec3*)&position);
 }
+__forceinline void cUFO::PlaceAt(const Vec3_s00c5_c860__g7& position)
+{
+    ((UFO*)this)->func3dae0((float*)&position);
+    Quat orientation;
+    mSurfaceOrientation = BuildOrientation(&orientation, position);
+}
+
+// Vectors as this file's functions pass them on.
+struct UfoVector : Vec3_s00c5_c860__g7 {
+    __forceinline UfoVector() {}
+    __forceinline UfoVector(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+__forceinline UfoVector Scaled(const Vec3_s00c5_c860__g7& v, float scale) { return UfoVector(scale * v.x, scale * v.y, scale * v.z); }
+__forceinline UfoVector operator*(const Vec3_s00c5_c860__g7& v, float scale) { return UfoVector(v.x * scale, v.y * scale, v.z * scale); }
+__forceinline UfoVector operator*(const cVec3& v, float scale) { return UfoVector(v.x * scale, v.y * scale, v.z * scale); }
+__forceinline UfoVector Normalized(const UfoVector& v) { return v * (1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+__forceinline bool operator!=(const Vec3_s00c5_c860__g7& a, const Vec3_s00c5_c860__g7& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+struct UfoTurn : Quat {
+    __forceinline UfoTurn(const Vec3_s00c5_c860__g7& axis, float angle)
+    {
+        const float half = angle * 0.5f;
+        const UfoVector v = Scaled(axis, sinf(half));
+        x = v.x;
+        y = v.y;
+        z = v.z;
+        w = cosf(half);
+    }
+};
+enum { kEscortUFO = 2, kCarrierUFO = 4 };
 }
 // ---- items of slice s00c5c860_g7 end
 
@@ -2528,122 +2579,71 @@ bool Read_00c5cff0(ISerializerReadStream* pStream, void* pData)
 }  // namespace Simulator
 
 // @ 0x00c5d140
+// Creates the ships of a raid. The carriers come first; an escort joins the carrier its group names, each one a turn
+// further round it. Ships go to the position given, else to their group's, else (unless bStill) fly up from where they are.
 namespace SP {
-void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttackSet, void* pDef, cSPVector3 pos, int bPostEvents, int bFlag)
+void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttackSet, void* pDef, cSPVector3 pos, bool bPostEvents, bool bStill)
 {
-    ObjPtrVec spawnVec = { 0, 0, 0 };
-    int   nSpawnCount = 0;         // esp+0x1c
-    int   nPrevTarget = -1;        // esp+0x20
-    char  bPostedDrift = 0;        // esp+0x13
+    ObjPtrVec carriers;
+    int  nEscort = 0;
+    int  nPrevTarget = -1;
+    bool bPostedDrift = false;
 
-    (void)pGame; (void)nAttackSet;
+    for (int i = 0, nCount = pList->size(); i < nCount; ++i) {
+        const MissionElem_s00c5_c860__g7& group = pList->begin[i];
+        cUFO* const ufo = (cUFO*)SP_CreateUFO(group.mId, &nAttackSet, (Vec3*)pDef);
+        ((cUFO_s00c3_76d0*)ufo)->FUN_00c376d0((RefObj3*)pGame);
 
-    const int nCount = (int)((char*)pList->end - (char*)pList->begin) >> 5;
-
-    for (int i = 0; i < nCount; ++i) {
-        MissionElem_s00c5_c860__g7* e = (MissionElem_s00c5_c860__g7*)((char*)pList->begin + (i << 5));
-        cUFO* ufo = (cUFO*)SP_CreateUFO(e->mId, (int*)&pos, (Vec3*)pDef);
-        ((cUFO_s00c3_76d0*)ufo)->FUN_00c376d0((RefObj3*)pDef);
-
-        if (e->mId == 2) {                     // strafe-attack element
-            int tgt = e->mTargetIndex;
-            if (tgt != -1) {
-                if (nPrevTarget != tgt)
-                    nSpawnCount = 0;
-                if (tgt < (int)(spawnVec.end - spawnVec.begin)) {
-                    nPrevTarget = tgt;
-                    ufo->ClearAttackBehaviorTarget(spawnVec.begin[tgt].mpObject);
-                    ufo->mSpawnIndex = nSpawnCount;
-
-                    float ang = ((float)nSpawnCount * gAngleScale) * gTwoTenths * gHalf;
-                    float s = sinf(ang);
-                    float c = cosf(ang);
-                    Vec3_s00c5_c860__g7 axis;
-                    axis.x = s * gAxisX;
-                    axis.y = s * gAxisY;
-                    axis.z = s * gAxisZ;
-                    Quat vq;
-                    vq.x = axis.x; vq.y = axis.y; vq.z = axis.z; vq.w = c;
-                    cVec3 rotated = mig59acb0::port59aed0::Rotate((const cVec3&)gAttackRotation, (const cQuat&)vq);
-                    ufo->mPosition.x = rotated.x * gFifteen;
-                    ufo->mPosition.y = rotated.y * gFifteen;
-                    ufo->mPosition.z = rotated.z * gFifteen;
-                    ++nSpawnCount;
-
-                    cUFO* pTarget = (cUFO*)spawnVec.begin[e->mTargetIndex].mpObject;
-                    ((UFO*)ufo)->func3dae0((float*)&pTarget->mLocalExtentsMin);
-                    ufo->mSurfaceOrientation =
-                        *BuildOrientation(&ufo->mSurfaceOrientation, &pTarget->mLocalExtentsMin);
+        switch (group.mId) {
+        case kCarrierUFO:
+            {
+                AutoRefCount_s00c5_c860__g7 ref(ufo);
+                carriers.push_back(ref);
+            }
+            break;
+        case kEscortUFO:
+            if (group.mTargetIndex != -1) {
+                if (nPrevTarget != group.mTargetIndex)
+                    nEscort = 0;
+                if (group.mTargetIndex < carriers.end - carriers.begin) {
+                    nPrevTarget = group.mTargetIndex;
+                    ufo->ClearAttackBehaviorTarget(carriers.begin[group.mTargetIndex].mpObject);
+                    ufo->mSpawnIndex = nEscort;
+                    ++nEscort;
+                    const UfoTurn turn(gEscortAxis, ufo->mSpawnIndex * gAngleScale * 0.2f);
+                    ufo->mOffset = mig59acb0::port59aed0::Rotate((const cVec3&)gEscortOffset, (const cQuat&)turn) * 15.0f;
+                    ((UFO*)ufo)->func3dae0((float*)&carriers.begin[group.mTargetIndex].mpObject->GetPosition());
+                    Quat orientation;
+                    ufo->mSurfaceOrientation = BuildOrientation(&orientation, carriers.begin[group.mTargetIndex].mpObject->GetPosition());
                 }
             }
-        }
-        else if (e->mId == 4) {                // spawn-a-UFO element
-            AutoRefCount_s00c5_c860__g7 ref;
-            ref.mpObject = ufo;
-            if (ufo)
-                ufo->AddRef();
-            if (spawnVec.end < spawnVec.cap) {
-                AutoRefCount_s00c5_c860__g7* slot = spawnVec.end;
-                spawnVec.end = slot + 1;
-                if (slot) {
-                    *slot = ref;
-                    if (ufo)
-                        ufo->AddRef();
-                }
-            }
-            else {
-                spawnVec.DoInsertPtr(spawnVec.end, ref);
-            }
-            if (ref.mpObject)
-                ref.Release();
+            break;
         }
 
-        if (pos.x == gDefaultVec3.x && pos.y == gDefaultVec3.y && pos.z == gDefaultVec3.z) {
-            if (e->mPos.x == gDefaultVec3.x && e->mPos.y == gDefaultVec3.y &&
-                e->mPos.z == gDefaultVec3.z) {
-                if (!bFlag) {
-                    float ex = ufo->mLocalExtentsMin.x;
-                    float ey = ufo->mLocalExtentsMin.y;
-                    float ez = ufo->mLocalExtentsMin.z;
-                    float inv = 1.0f / sqrtf((ex * ex + ez * ez) + ey * ey + 1e-8f);
-                    Vec3_s00c5_c860__g7 v;
-                    v.x = (ey * inv) * 1000.0f;
-                    v.y = (ez * inv) * 1000.0f;
-                    v.z = (ex * inv) * 1000.0f;
-                    ufo->FUN_00c3aa40(&v, &ufo->mSurfaceOrientation);
-                }
-            }
-            else {
-                ((UFO*)ufo)->func3dae0((float*)&e->mPos);
-                ufo->mSurfaceOrientation = *BuildOrientation(&ufo->mSurfaceOrientation, &e->mPos);
-            }
-        }
-        else {
-            ((UFO*)ufo)->func3dae0((float*)&pos);
-            ufo->mSurfaceOrientation = *BuildOrientation(&ufo->mSurfaceOrientation, (const Vec3_s00c5_c860__g7*)&pos);
+        const Vec3_s00c5_c860__g7& position = (const Vec3_s00c5_c860__g7&)pos;
+        const Vec3_s00c5_c860__g7& unset = (const Vec3_s00c5_c860__g7&)gDefaultVec3;
+        if (position != unset)
+            ufo->PlaceAt(position);
+        else if (group.mPos != unset)
+            ufo->PlaceAt(group.mPos);
+        else if (!bStill) {
+            ufo->FlyAt(Scaled(Normalized((const UfoVector&)ufo->mPosition), 1000.0f), ufo->mSurfaceOrientation);
         }
 
         if (bPostEvents) {
-            ((Stimuli*)ufo->GetStimuli())->Add(8, 0, gFloatMax, 0);
-            ((Stimuli*)ufo->GetStimuli())->Add(0x10, 0, gFloatMax, 0);
+            ((Stimuli*)ufo->GetStimuli())->Add(8, 0, FLT_MAX, 0);
+            ((Stimuli*)ufo->GetStimuli())->Add(0x10, 0, FLT_MAX, 0);
             ((void(__thiscall*)(void*, int))&::FUN_00c37130)(ufo, 0);
             if (!bPostedDrift) {
-                ((Stimuli*)ufo->GetStimuli())->Add(0x20, 0, gFloatMax, 0);
-                bPostedDrift = 1;
+                ((Stimuli*)ufo->GetStimuli())->Add(0x20, 0, FLT_MAX, 0);
+                bPostedDrift = true;
             }
         }
 
-        if (e->mF14 != gNegOne)
-            ((SP::cCombatant*)&ufo->mScaleTarget)->SetHealthPoints(e->mF14);
+        const float fHealth = group.mF14;
+        if (fHealth != -1.0f)
+            ((SP::cCombatant*)&ufo->mScaleTarget)->SetHealthPoints(fHealth);
     }
-
-    // release the local object vector
-    for (AutoRefCount_s00c5_c860__g7* it = spawnVec.begin; it < spawnVec.end; ++it) {
-        if (it->mpObject)
-            it->Release();
-    }
-    if (spawnVec.begin && spawnVec.begin[-1].mpObject == 0)
-        operator delete[](spawnVec.begin);
 }
 }  // namespace SP
 
@@ -2854,7 +2854,7 @@ int RaidPlunderEvent::Update(int dt)
 
             if (GetUniverseContext() == 0) {
                 if (SP::GetActivePlanet() == ((SP::cSPMission*)mi)->GetTargetPlanet()) {
-                    FUN_00c5d140(this, (ElemVec_s00c5_c860__g7*)((char*)this + 0x214), -1, (char*)this + 0x1f0, gDefaultVec3, 0, 0);
+                    FUN_00c5d140(this, (ElemVec_s00c5_c860__g7*)((char*)this + 0x214), -1, (char*)this + 0x1f0, gDefaultVec3, false, false);
                 }
             }
 
@@ -3061,7 +3061,7 @@ bool RaidHandler::HandleMessage_F50(uint32_t msg, void* m)
     case 0x248975f:
         nField = *(int*)((char*)m + 0x10);
         if (nField == (int)((SP::cSPMission*)Mis())->GetTargetPlanet()) {
-            FUN_00c5d140(Mis(), (ElemVec_s00c5_c860__g7*)&F<void*>(0x1e0), -1, &F<void*>(0x1bc), gDefaultVec3, 0, 0);
+            FUN_00c5d140(Mis(), (ElemVec_s00c5_c860__g7*)&F<void*>(0x1e0), -1, &F<void*>(0x1bc), gDefaultVec3, false, false);
         }
         break;
     case 0x2489760:
@@ -3092,7 +3092,7 @@ bool RaidHandler::HandleMessage_020(uint32_t msg, void* m)
         void* target = event->mpTarget;
         if (target == ((SP::cSPMission*)Mis())->GetTargetPlanet()) {
             FUN_00c5d140(Mis(), (ElemVec_s00c5_c860__g7*)&F<void*>(0x204), F<int>(0x1fc), &F<void*>(0x1cc),
-                         gDefaultVec3, 0, (int)F<uint8_t>(0x1e8));
+                         gDefaultVec3, false, F<bool>(0x1e8));
         }
         break;
     }
