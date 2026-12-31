@@ -27,7 +27,7 @@
 #include "SP/cJobThread.h"
 #include "eastl/list.h"
 struct EaTable {  // defined in SPEngine/SmallFunctions.cpp
-    void FreeProfBuckets(void* first, size_t n);  // 0x0068fb70
+    void FreeProfBuckets(void* first, size_t n) throw();  // 0x0068fb70
 };
 void operator delete[](void*);  // 0x00f47380
 
@@ -200,43 +200,42 @@ struct TimeBudget {
 };
 
 struct Tag {};
+// The end of a job set: the nodes, then the bucket array if it is not the one inside the set.
+typedef FixedHash::HashTable<32, 8>::Nodes JobSetNodes;
+static __forceinline void FreeNode(JobSetNodes& nodes, void* p)
+{
+    if (p != nodes.mpBucketBuffer) {
+        if (p >= nodes.mPool.mpBegin && p < nodes.mPool.mpEnd) {
+            *static_cast<void**>(p) = nodes.mPool.mpHead;
+            nodes.mPool.mpHead = p;
+        } else
+            operator delete[](p);
+    }
+}
+static __forceinline void FreeBuckets(JobSetNodes& nodes, void** buckets, unsigned int n)
+{
+    if (n > 1)
+        FreeNode(nodes, buckets);
+}
+template<> __forceinline FixedHash::HashTable<32, 8, 4>::~HashTable()
+{
+    ((EaTable*)this)->FreeProfBuckets(mpBucketArray, mnBucketCount);
+    mnElementCount = 0;
+    FreeBuckets(mAllocator, mpBucketArray, mnBucketCount);
+}
+
 struct HashNode { cJobData* mKey; HashNode* mpNext; };
 struct HashInsertResult { void* mIter; HashNode* mNode; bool mInserted; };
 
-struct JobSet {
-    unsigned int mBase;
-    HashNode** mpBuckets;
-    unsigned int mnBuckets;
-    unsigned int mnElements;
-    uint32_t reserved10[3];
-    HashNode* mpFreeList;
-    uint32_t reserved20;
-    char* mpPoolBegin;
-    char* mpPoolEnd;
-    uint32_t reserved2c;
-    HashNode** mpFixedBuckets;
-    uint32_t reserved34[0x86];
-
-    JobSet(const Tag& a, const Tag& b);               // 0x00691400
-    HashInsertResult insert(cJobData* const& key, Tag t); // 0x006909e0
+struct JobSet : FixedHash::FixedHashMap<32, 8> {
+    __declspec(noalias) HashInsertResult insert(cJobData* const& key, Tag t); // 0x006909e0
     unsigned int count(cJobData* const& k) const {
+        const unsigned int bucket = (unsigned int)k % mnBucketCount;
         unsigned int n = 0;
-        for (HashNode* p = mpBuckets[(unsigned int)k % mnBuckets]; p; p = p->mpNext)
+        for (HashNode* p = static_cast<HashNode*>(mpBucketArray[bucket]); p; p = p->mpNext)
             if (k == p->mKey)
                 ++n;
         return n;
-    }
-    ~JobSet() {
-        ((EaTable*)this)->FreeProfBuckets(mpBuckets, mnBuckets);
-        mnElements = 0;
-        if (mnBuckets > 1 && mpBuckets != mpFixedBuckets) {
-            if ((char*)mpBuckets < mpPoolBegin || mpPoolEnd <= (char*)mpBuckets)
-                operator delete[](mpBuckets);
-            else {
-                *(HashNode**)mpBuckets = mpFreeList;
-                mpFreeList = (HashNode*)mpBuckets;
-            }
-        }
     }
 };
 
@@ -246,12 +245,17 @@ struct JobStack {
     cJobData** mpCapacity;
     unsigned int mAlloc;
     cJobData** mpFixed;
+    unsigned int reserved14;
     cJobData* mBuf[32];
-    JobStack() : mpBegin(mBuf), mpEnd(mBuf), mpCapacity(mBuf + 32), mpFixed(mBuf) {}
-    ~JobStack() {
-        if (mpBegin && mpBegin != mpFixed)
-            operator delete[](mpBegin);
+    JobStack() : mpFixed(mBuf) {
+        mpBegin = mpEnd = mBuf;
+        mpCapacity = mpBegin + 32;
     }
+    void DoFree(cJobData** p) {
+        if (p && p != mpFixed)
+            operator delete[](p);
+    }
+    ~JobStack() { DoFree(mpBegin); }
     void DoInsertValueEnd(cJobData** pos, cJobData* const& v); // 0x00690c90
     void push_back(cJobData* const& v) {
         if (mpEnd < mpCapacity)
@@ -260,6 +264,8 @@ struct JobStack {
             DoInsertValueEnd(mpEnd, v);
     }
     bool empty() const { return mpBegin == mpEnd; }
+    cJobData*& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
 };
 
 struct ProfHashNode {
@@ -306,7 +312,7 @@ struct WaitingList {
 
 inline void JobStack::DoInsertValueEnd(cJobData** pos, cJobData* const& v)
 {
-    ((WaitingList*)this)->DoInsertValue((cJob**)pos, (cJob* const&)v);
+    reinterpret_cast<WaitingList*>(this)->DoInsertValue(reinterpret_cast<cJob**>(pos), reinterpret_cast<cJob* const&>(v));
 }
 
 template<> __forceinline void FixedHash::HashTable<32, 8, 4>::Rehash(unsigned int nCount)
@@ -1826,37 +1832,38 @@ void cJobManagerExt::FlushWaitingLists()
 // @ 0x00691680
 bool cJobManager::CircularRef(cJob* a, cJob* b)
 {
-    MutexScopedLock lock(&mMutex);
+    MutexScopedLock lock(mMutex);
     cJobData* jobA = static_cast<cJobData*>(a);
     cJobData* jobB = static_cast<cJobData*>(b);
-    Tag tag;
-    JobSet visitedA(tag, tag);
-    JobSet visitedB(tag, tag);
+    JobSet visitedA;
+    JobSet visitedB;
     JobStack stackA;
     JobStack stackB;
     stackA.push_back(jobA);
-    visitedA.insert(jobA, tag);
+    visitedA.insert(jobA, Tag());
     stackB.push_back(jobB);
-    visitedB.insert(jobB, tag);
+    visitedB.insert(jobB, Tag());
     while (!stackA.empty() && !stackB.empty()) {
-        cJobData* x = *--stackB.mpEnd;
+        cJobData* x = stackB.back();
+        stackB.pop_back();
         if (visitedA.count(x) != 0)
             return true;
         for (intrusive_list_node* n = x->mDependencies.mAnchor.mpNext; n != &x->mDependencies.mAnchor; n = n->mpNext) {
             cJobLink* link = static_cast<cJobLink*>(static_cast<JobDependencyNode*>(n));
             if (visitedB.count(link->mpDependency) == 0) {
                 stackB.push_back(link->mpDependency);
-                visitedB.insert(link->mpDependency, tag);
+                visitedB.insert(link->mpDependency, Tag());
             }
         }
-        cJobData* y = *--stackA.mpEnd;
+        cJobData* y = stackA.back();
+        stackA.pop_back();
         if (visitedB.count(y) != 0)
             return true;
         for (intrusive_list_node* n = y->mDependents.mAnchor.mpNext; n != &y->mDependents.mAnchor; n = n->mpNext) {
             cJobLink* link = static_cast<cJobLink*>(static_cast<JobDependentNode*>(n));
             if (visitedA.count(link->mpDependent) == 0) {
                 stackA.push_back(link->mpDependent);
-                visitedA.insert(link->mpDependent, tag);
+                visitedA.insert(link->mpDependent, Tag());
             }
         }
     }

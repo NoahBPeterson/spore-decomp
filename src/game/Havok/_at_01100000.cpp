@@ -375,6 +375,7 @@ virtual void p3();
 
 #include "MoppSettings.h"
 #include "hkCdBody.h"
+#include "hkBool.h"
 static void __cdecl MoppCallInitA(hkMoppSettings* self, int preset)
 {
     self->m_a.init(preset);
@@ -4153,7 +4154,7 @@ struct hkGsk_s0110c330 {
     hkVector4_s0110c330 m_dets;               // +0x160
     int m_maxDimA;                            // +0x170
     int checkTriangleBoundaries(const hkVector4_s0110c330& point, hkVector4_s0110c330* tri, int supportType);
-    int subdivideTriangle(hkVector4_s0110c330* edge, hkVector4_s0110c330* tri, int* edgeDim, int* triDim, bool wasEdge,
+    int subdivideTriangle(hkVector4_s0110c330* edge, hkVector4_s0110c330* tri, int* edgeDim, int* triDim, hkBool wasEdge,
                           int supportType);
 };
 
@@ -4205,10 +4206,10 @@ int hkGsk_s0110c330::checkTriangleBoundaries(const hkVector4_s0110c330& point, h
 // Reduces a triangle against an edge that crosses or touches its plane.
 // Returns 0 when the edge lost a vertex, 1 when it pierces the triangle, 2 when the triangle lost a vertex.
 int hkGsk_s0110c330::subdivideTriangle(hkVector4_s0110c330* edge, hkVector4_s0110c330* tri, int* edgeDim, int* triDim,
-                                       bool wasEdge, int supportType)
+                                       hkBool wasEdge, int supportType)
 {
     hkVector4_s0110c330 p;
-    if (wasEdge) {
+    if (wasEdge.m_bool) {
         hkVector4_s0110c330 edge0, edge1;
         edge0.setSub4(tri[1], tri[2]);
         edge1.setSub4(tri[0], tri[2]);
