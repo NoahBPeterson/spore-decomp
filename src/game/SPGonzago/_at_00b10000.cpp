@@ -1796,27 +1796,57 @@ extern const float kMinDirLengthSq;   // 0x0145cd14 (1.5258789e-05)
 extern const float kAngleScale;       // 0x01567da8
 extern const float kForwardStep;      // 0x01567dac
 
+struct CameraVector_b14520 {
+    float x, y, z;
+    CameraVector_b14520() {}
+    CameraVector_b14520(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    CameraVector_b14520(const CameraVector_b14520& v) : x(v.x), y(v.y), z(v.z) {}
+    CameraVector_b14520& operator=(const CameraVector_b14520& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    CameraVector_b14520& operator+=(const CameraVector_b14520& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    CameraVector_b14520 operator+(const CameraVector_b14520& v) const { return CameraVector_b14520(*this) += v; }
+    CameraVector_b14520 operator*(float s) const { return CameraVector_b14520(x * s, y * s, z * s); }
+    float LengthSquared() const
+    {
+        // The reference order and float product keep the original SSE register order.
+        const float& dy = y;
+        const float& dx = x;
+        return (float)(dx * dx) + dy * dy + z * z;
+    }
+};
+static inline CameraVector_b14520 operator/(const CameraVector_b14520& v, float s)
+{
+    const float inverse = 1.0f / s;
+    return CameraVector_b14520(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline CameraVector_b14520 CenterDifference(const CameraVector_b14520& a, const CameraVector_b14520& b)
+{
+    CameraVector_b14520 difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+
 // @ 0x00b14520
 void cTerrainCameraController_b137d0::FUN_00b14520(const Vec3_b137d0* dir, const Vec3_b137d0* delta)
 {
-    if (dir->x * dir->x + dir->y * dir->y + dir->z * dir->z > kMinDirLengthSq &&
-        !noOrientUpdate) {
-        float lx = dir->x + delta->x * kForwardStep;
-        float ly = delta->y * kForwardStep + dir->y;
-        float lz = delta->z * kForwardStep + dir->z;
-        Quat_b137d0 local = { lx, ly, lz };
-        FUN_00b13bb0(&local, 0);
+    const CameraVector_b14520& direction = *(const CameraVector_b14520*)dir;
+    const CameraVector_b14520& step = *(const CameraVector_b14520*)delta;
+    if (direction.LengthSquared() > kMinDirLengthSq && !noOrientUpdate)
+    {
+        CameraVector_b14520 offset = step * kForwardStep + direction;
+        FUN_00b13bb0((Quat_b137d0*)&offset, 0);
 
         float angle = InterpByAngle();
-        float scaled = angle * kAngleScale;
-        float prev = angleTarget - angleStart;
+        const float scaledAngle = angle * kAngleScale;
+        const float change = angleTarget - angleStart;
         if (clampAngle)
-            angle = MaxRef(prev, scaled);
-        float inv = DAT_01485720 / dt;
+            angle = MaxRef(scaledAngle, change);
         angleTarget = angle;
-        centerVelocity.y = (currCenter.y - prevCenter.y) * inv;
-        centerVelocity.x = inv * (currCenter.x - prevCenter.x);
-        centerVelocity.z = (currCenter.z - prevCenter.z) * inv;
+
+        const CameraVector_b14520& center = *(const CameraVector_b14520*)&currCenter;
+        const CameraVector_b14520& previous = *(const CameraVector_b14520*)&prevCenter;
+        *(CameraVector_b14520*)&centerVelocity = CenterDifference(center, previous) / dt;
         prevCenter = currCenter;
         angleStart = 0.0f;
         angleInitialized = false;
