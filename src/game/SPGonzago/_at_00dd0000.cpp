@@ -2268,16 +2268,34 @@ void Swarm::FUN_00dd9a10(Boid* b)
     Start3dSoundByName(0x44f21a5d, (unsigned int)b->mD0, b->mPos.x, b->mPos.y, b->mPos.z);
 }
 
+// A vector whose copies cl keeps apart, as retail does for the normalised results.
+struct UnitAxis : Vector3 {
+    UnitAxis() {}
+    UnitAxis(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    UnitAxis(const Vector3& v) { z = v.z; y = v.y; x = v.x; }
+    UnitAxis operator*(float s) const { return UnitAxis(x * s, y * s, z * s); }
+};
 // v / |v|, the squares added in x, y, z order.
-static __forceinline Vector3 UnitVectorXYZ(const Vector3& v)
+static __forceinline UnitAxis UnitVectorXYZ(const Vector3& v)
 {
-    const float x = v.x, y = v.y, z = v.z;
+    const float z = v.z, y = v.y, x = v.x;
     float lengthSquared = x * x;
     lengthSquared += y * y;
     lengthSquared += z * z;
-    float inverse = 1.0f / sqrtf(lengthSquared + 1e-8f);
-    Vector3 r; r.x = x * inverse; r.y = y * inverse; r.z = z * inverse;
-    return r;
+    const float inverse = 1.0f / sqrtf(lengthSquared + 1e-8f);
+    return UnitAxis(v) * inverse;
+}
+static __forceinline float DotYXZ(const Vector3& a, const Vector3& b)
+{
+    float sum = a.y * b.y;
+    sum += a.x * b.x;
+    sum += a.z * b.z;
+    return sum;
+}
+static __forceinline UnitAxis ScaledAxis(const Vector3& v, const float& s) { return UnitAxis(v.x * s, v.y * s, v.z * s); }
+static __forceinline void Reverse(Vector3& v)
+{
+    v.x = -v.x; v.y = -v.y; v.z = -v.z;
 }
 static __forceinline Vector3 TimesVector(const Vector3& v, float s)
 {
@@ -2291,7 +2309,10 @@ static __forceinline void StoreVector(Vec3& out, const Vector3& v)
 static __forceinline void NormalizeXZY(Vector3& v)
 {
     const float x = v.x, y = v.y, z = v.z;
-    float inverse = 1.0f / sqrtf(x * x + z * z + y * y + 1e-8f);
+    float lengthSquared = x * x;
+    lengthSquared += z * z;
+    lengthSquared += y * y;
+    float inverse = 1.0f / sqrtf(lengthSquared + 1e-8f);
     v.x = x * inverse; v.y = y * inverse; v.z = z * inverse;
 }
 // @ 0x00dd9c10
@@ -2299,21 +2320,18 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
 {
     (Vector3&)b->mV24 = g_v0b0c;
 
-    const Vector3 direction = UnitVectorXYZ((const Vector3&)b->mPos);
-    float cross;
-    float dot;
-    {
-        const Vector3 heading = UnitVectorXYZ((const Vector3&)b->mV30);
-        cross = heading.y * direction.x - direction.y * heading.x;
-        dot = SseClamp(heading.x * direction.x + heading.y * direction.y + heading.z * direction.z, -1.0f, 1.0f);
-    }
-    float ang = (float)acos(dot);
-    if (cross < 0.0f) {
+    UnitAxis direction, heading;
+    direction = UnitVectorXYZ((const Vector3&)b->mPos);
+    heading = UnitVectorXYZ((const Vector3&)b->mV30);
+    Vector3 cross;
+    CrossProductTo(cross, direction, heading);
+    float ang = (float)acos(SseClamp(DotYXZ(heading, direction), -1.0f, 1.0f));
+    if (cross.z < 0.0f) {
         ang = -ang;
     }
 
     const float t = 1.0f - ang / b->mA4;
-    StoreVector(b->mPos, TimesVector(direction, (b->mA0 - b->m9C) * t + b->m9C));
+    StoreVector(b->mPos, ScaledAxis(direction, (b->mA0 - b->m9C) * t + b->m9C));
 
     const float half = b->mA4 * 0.5f;
     float e = (ang - half) / half;
@@ -2334,23 +2352,24 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
     Vector3 side;
     CrossProductTo(side, g_v0ba4, direction);
     NormalizeXZY(side);
-    if (cross < 0.0f) {
-        side.x = -side.x;
-        side.y = -side.y;
-        side.z = -side.z;
+    if (cross.z < 0.0f) {
+        Reverse(side);
     }
     StoreVector(b->mV18, TimesVector(TimesVector(side, g_15a2cec), s));
 
     // retail passes the normalised (unscaled) direction; the quaternion goes straight into the first slot
-    __declspec(align(16)) Quat rotation;
-    b->mM48[0] = *(Vec4*)FUN_00dd91b0(&rotation, side, g_v0ba4);
+    {
+        __declspec(align(16)) Quat rotation;
+        b->mM48[0] = *(Vec4*)FUN_00dd91b0(&rotation, side, g_v0ba4);
+    }
 
-    if (gUFOScaleInterval > t) {
-        b->m98 = t / gUFOScaleInterval;
+    const float interval = gUFOScaleInterval;
+    if (interval > t) {
+        b->m98 = t / interval;
     } else {
         float g = 1.0f;
-        if (1.0f - gUFOScaleInterval < t) {
-            g = 1.0f - (t - (1.0f - gUFOScaleInterval)) / gUFOScaleInterval;
+        if (1.0f - interval < t) {
+            g = 1.0f - (t - (1.0f - interval)) / interval;
         }
         b->m98 = g;
     }
