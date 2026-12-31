@@ -445,10 +445,14 @@ def with_claims(fn, claims):
 
 def leaf_ident(name):
     """the identifier a decorated name declares, without a slice stand-in suffix (string literals and constants
-    keep their whole name; a function's local static is its own name)"""
+    keep their whole name; a function's local static is its own name, whatever its scope number)"""
     if name.startswith(("??_C@", "__real@", "__xmm@", "__mask@")):
         return name
-    m = re.match(r"\?(\w+)@\?\d+\?\?", name)
+    # ?name@?N??function: N is the number of the scope the static is in (a digit, or letters ending in @ from 10
+    # up: ?BP@, ?CA@), so adding a { } block renames it; the guard flag $S<k> is numbered the same way
+    m = re.match(r"\?([\w$]+)@\?(?:\d|[A-P]+@)\?\?", name)
+    if m and re.match(r"\$S\d+$", m.group(1)):
+        return "$S"
     k = (m.group(1), None) if m else mangled_key(name)
     return STUB_SUFFIX.sub("", k[0] if k else name)
 
