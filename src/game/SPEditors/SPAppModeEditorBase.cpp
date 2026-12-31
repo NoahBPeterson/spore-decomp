@@ -4987,177 +4987,6 @@ struct string {
 namespace SP {
 bool operator==(const string& a, const char* b);      // 0x00555020
 }
-namespace SP {
-struct cSPEditorBlock_s0049_c210;
-}
-namespace SP {
-struct cBlockState {                                  // returned by 0x0043c240
-    uint32_t pad0[0x180 / 4];
-    float mValue;                                     // +0x180
-};
-}
-namespace SP {
-struct cBlockModelLink {                              // block +0x28
-    bool Get4adc40();                                 // 0x004adc40
-    void Set4adc20(bool b);                           // 0x004adc20
-};
-}
-namespace SP {
-struct cSPEditorBlock_s0049_c210 {
-    virtual void v0();
-    virtual int AddRef();
-    virtual int Release();
-    uint32_t pad04[(0x28 - 0x04) / 4];
-    cBlockModelLink* mpLink;                          // +0x28
-    uint32_t pad2c[(0x48 - 0x2c) / 4];
-    Vector3 mPosition;                                // +0x48
-    uint32_t pad54[(0x1d0 - 0x54) / 4];
-    float mTwist;                                     // +0x1d0
-    float pad1d4;
-    float mScale;                                     // +0x1d8
-    float mScaleTarget;                               // +0x1dc
-    float mMinScale;                                  // +0x1e0
-    float mMaxScale;                                  // +0x1e4
-    uint32_t pad1e8[(0x218 - 0x1e8) / 4];
-    float mHandleMin;                                 // +0x218
-    float mHandleMax;                                 // +0x21c
-    uint32_t pad220[(0x33c - 0x220) / 4];
-    cSPEditorBlock_s0049_c210* mpParent;                         // +0x33c
-    vector<cSPEditorBlock_s0049_c210*> mChildren;                // +0x340
-    uint32_t pad350[(0x460 - 0x350) / 4];
-    const char* mpName;                               // +0x460
-    uint32_t pad464[(0xdc8 - 0x464) / 4];
-    uint32_t mFlags;                                  // +0xdc8
-
-    bool IsLocked() const      { return (mFlags >> 3) & 1; }
-    bool IsScalable() const    { return (mFlags >> 7) & 1; }
-    bool HasTwist() const      { return (mFlags >> 10) & 1; }
-    bool HasState() const      { return (mFlags >> 11) & 1; }
-
-};
-}
-namespace SP {
-template<class T> struct intrusive_ptr_s0058_2250 {
-    T* mpObject;
-    intrusive_ptr_s0058_2250(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~intrusive_ptr_s0058_2250() { if (mpObject) mpObject->Release(); }
-    intrusive_ptr_s0058_2250& operator=(T* pObject);             // out of line: 0x004b09b0
-    __forceinline void reset(T* pObject)
-    {
-        if (pObject != mpObject) {
-            T* const pTemp = mpObject;
-            if (pObject)
-                pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp)
-                pTemp->Release();
-        }
-    }
-    T* get() const { return mpObject; }
-    T* operator->() const { return mpObject; }
-    operator bool() const { return mpObject != 0; }
-};
-}
-namespace SP {
-struct HolderA {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual int GetType();                            // +0x10
-    cSPEditorBlock_s0049_c210* GetRigblock();                    // 0x0047e6c0
-};
-}
-namespace SP {
-struct cSPEditorModel_s0048ca10 {
-    uint32_t pad0[0x58 / 4];
-    uint32_t mModelType;                              // +0x58
-};
-}
-namespace SP {
-struct cSPEditorSkeleton {                            // editor +0x14c
-    uint32_t pad0[0xe8 / 4];
-    cSPEditorBlock_s0049_c210* mpSymmetryRoot;                   // +0xe8
-    cSPEditorBlock_s0049_c210* mpFirstBlock;                     // +0xec
-};
-}
-namespace SP {
-struct TorsoFlags {
-    bool a;
-    bool b;
-};
-}
-namespace SP {
-struct cSPEditorSkinManager_s0058_2250 {
-    void UpdateTorso(TorsoFlags flags, int x);        // 0x004c3230
-};
-}
-namespace SP {
-struct D_00489ae0 {
-    uint32_t data[0x44 / 4];
-    D_00489ae0();                         // 0x00488850
-    ~D_00489ae0();                        // 0x00488900
-    __forceinline void Build(cSPEditorBlock_s0049_c210* limb, int a, int b) { ((::SP::cSPEditorLimbStructure_s0048_8600*)this)->BuildLimb((::SP::cSPEditorBlock_s0048_8600*)limb, a != 0, b != 0); }   // 0x004891a0
-    __forceinline void FixAllJoints() { ((::D_00489ae0*)this)->FUN_00489ae0(); }                              // 0x00489ae0
-};
-}
-namespace SP {
-void ScaleBlock(cSPEditorBlock_s0049_c210* block, float amount);                 // 0x004a5b30
-}
-namespace SP {
-Vector3 GetBlockCenter(cSPEditorBlock_s0049_c210* block);                        // 0x004a5d10
-}
-namespace SP {
-__forceinline float GetBlockRadius(cSPEditorBlock_s0049_c210* block) { return ::SP::EditorUtils::GetSkinRadius((SP::cSPEditorBlock_s004a_5970*)block); }                          // 0x004a5c40
-}
-namespace SP {
-__forceinline cSPEditorBlock_s0049_c210* GetScaleParent(cSPEditorBlock_s0049_c210* block) { return (cSPEditorBlock_s0049_c210*)::SP::EditorUtils::FindSymmetricSpine((::SP::cSPEditorBlock_s004a_5970*)block); }                // 0x004a5970
-}
-namespace SP {
-__forceinline void MoveHandle(HolderA* handle, float amount) { ::MoveHandle((::HolderA*)handle, amount); }               // 0x00496b60
-}
-namespace SP {
-void ApplyBlockScale(cSPEditorBlock_s0049_c210* block, float scale, int a, int b); // 0x0049e6a0
-}
-namespace SP {
-extern "C" void __cdecl FUN_004a6d20(cSPEditorBlock_s0049_c210* b, int, int, int, int, int, int, int); // 0x004a6d20
-#define SnapBlock FUN_004a6d20
-}
-namespace SP {
-cSPEditorBlock_s0049_c210* FindClosestSymmetry(Vector3 point, cSPEditorBlock_s0049_c210* block);  // 0x0049c570
-}
-namespace SP {
-void PlaceSymmetric(cSPEditorBlock_s0049_c210* block, Vector3 pos, Vector3 dir,
-                    cSPEditorSkinManager_s0058_2250* skin, bool keepZ, float eps);  // 0x0049d6b0
-}
-namespace SP {
-__forceinline void GetAllLimbs(cSPEditorBlock_s0049_c210* block, vector<cSPEditorBlock_s0049_c210*>* out, bool unique) { ::GetAllLimbs((::cSPEditorBlock_s0049_fbd0*)block, (::LimbVec< ::cSPEditorBlock_s0049_fbd0*>*)out, unique); }  // 0x004a0020
-}
-namespace SP {
-__forceinline void SetSoundSymbol(uint32_t a, uint32_t b, const char* name) { ::SetSoundSymbol(a, b, name); }       // 0x00572070
-}
-namespace SP {
-
-}
-namespace SP {
-__forceinline float CalculateModelSize(cSPEditorModel_s0048ca10* model) { return EditorUtils::CalculateModelSize(model); }                      // 0x0048ca10
-}
-namespace SP {
-class cAppModeEditorBase_s0058_2250 {
-public:
-    uint32_t pad0[0x98 / 4];
-    cSPEditorModel_s0048ca10* mpEditorModel;                    // +0x98
-    uint32_t pad9c[(0x14c - 0x9c) / 4];
-    cSPEditorSkeleton* mpSkeleton;                    // +0x14c
-    cSPEditorSkinManager_s0058_2250* mpSkinManager;              // +0x150
-    uint32_t pad154[(0x20c - 0x154) / 4];
-    uint8_t pad20c[2];
-    bool mbPlayModelSizeSound;                        // +0x20e
-
-    __forceinline bool IsManipulatorEnabled(uint32_t id) { return ((::SP::cAppModeEditorBase_s0057_3520*)this)->HasId(id); }           // 0x005740e0
-    bool OnBlockWheel(cSPEditorBlock_s0049_c210* block, HolderA* handle, int wheelDelta);
-};
-}
 // ---- items of slice s00582250 end
 
 // ---- items of slice s00582fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -16592,39 +16421,383 @@ void cAppModeEditorBase_5820a0::FUN_005820a0()
     }
 }
 
+namespace SP {
+struct cSPEditorBlock_s0049_c210;
+struct cBlockState {                                  // returned by 0x0043c240
+    uint32_t pad0[0x180 / 4];
+    float mValue;                                     // +0x180
+    __forceinline float GetValue() const { return mValue; }
+};
+struct cBlockModelLink {                              // block +0x28
+    bool Get4adc40();                                 // 0x004adc40
+    void Set4adc20(bool b);                           // 0x004adc20
+};
+struct cSPEditorModel_s0048ca10 {
+    uint32_t pad0[0x58 / 4];
+    uint32_t mModelType;                              // +0x58
+    __forceinline uint32_t GetModelType() const { return mModelType; }
+};
+struct cSPEditorSkeleton {                            // editor +0x14c
+    uint32_t pad0[0xe8 / 4];
+    cSPEditorBlock_s0049_c210* mpSymmetryRoot;        // +0xe8
+    cSPEditorBlock_s0049_c210* mpFirstBlock;          // +0xec
+    __forceinline cSPEditorBlock_s0049_c210* GetSymmetryRoot() const { return mpSymmetryRoot; }
+    __forceinline void Refresh() { ((cSpine76*)this)->Refresh(); }
+    __forceinline cSPEditorBlock_s0049_c210* GetFirstBlock() const { return mpFirstBlock; }
+};
+
+// What OnBlockWheel uses.  Three of the callees keep their bodies here: the function only matches when the compiler sees them.
+namespace BlockWheel {
+struct BlockAllocator {
+    const char* mpName;
+    int mFlags;
+    __forceinline void deallocate(void* p, size_t n) 
+    {
+        const int isHeapBlock = ((int*)p)[-1];
+        if (isHeapBlock != 0)
+            operator delete[](p);
+    }
+};
+
+struct BlockVector {                                  // eastl::vector<cSPEditorBlock*, sp_vector_allocator>
+    typedef cSPEditorBlock_s0049_c210* Item;
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    BlockAllocator mAllocator;
+
+    BlockVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+
+    __forceinline void DoDestroyValues(Item* first, Item* last) { for (; first < last; ++first) first->~Item(); }
+    __forceinline void DoFree(Item* p, size_t n) { if (p) mAllocator.deallocate(p, n * sizeof(Item)); }
+    ~BlockVector() { DoDestroyValues(mpBegin, mpEnd); DoFree(mpBegin, (size_t)(mpCapacity - mpBegin)); }
+
+    static void DoFree(Item* p)
+    {
+        if (p && ((int*)p)[-1] != 0)
+            operator delete[](p);
+    }
+
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Item& operator[](int i) { return *(mpBegin + i); }
+    void push_back(const Item& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) Item(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    __declspec(noinline) void DoInsertValue(Item* position, const Item& value)      // 0x004558a0
+    {
+        if (mpEnd != mpCapacity) {
+            ::new((void*)mpEnd) Item(*(mpEnd - 1));
+            memmove(position + 1, position, (char*)(mpEnd - 1) - (char*)position);
+            *position = value;
+            ++mpEnd;
+        } else {
+            const int count = size();
+            const int capacity = count ? 2 * count : 1;
+            Item* const pNew = (Item*)new("Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) char[capacity * sizeof(Item)];
+            memmove(pNew, mpBegin, (char*)position - (char*)mpBegin);
+            Item* const pInserted = pNew + (position - mpBegin);
+            ::new((void*)pInserted) Item(value);
+            memmove(pInserted + 1, position, (char*)mpEnd - (char*)position);
+            DoFree(mpBegin);
+            mpBegin = pNew;
+            mpEnd = pNew + count + 1;
+            mpCapacity = pNew + capacity;
+        }
+    }
+};
+
+struct NameString {                                   // eastl::string
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    const char* mpAllocatorName;
+
+    char* DoAllocate(size_t n) { return new("Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) char[n]; }
+    void DoFree(char* p) { if (p) operator delete[](p); }
+    __forceinline void AllocateSelf(size_t n)
+    {
+        if (n > 1) {
+            mpBegin = DoAllocate(n);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    static __forceinline char* UninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+    {
+        memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const size_t n = (size_t)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline void RangeInitialize(const char* pBegin) { RangeInitialize(pBegin, pBegin + strlen(pBegin)); }
+    __forceinline NameString(const char* p)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(p);
+    }
+    __forceinline void DoFree(char* p, size_t n) { if (p) operator delete[](p); }
+    __forceinline int GetReserve() const { return mpCapacity - mpBegin; }
+    __forceinline void DeallocateSelf() { if (GetReserve() > 1) DoFree(mpBegin, (size_t)GetReserve()); }
+    ~NameString()
+    {
+        DeallocateSelf();
+    }
+    const char* c_str() const { return mpBegin; }
+};
+__declspec(noinline) bool operator==(const NameString& a, const char* b)            // 0x00555020
+{
+    const size_t n = strlen(b);
+    return n == (size_t)(a.mpEnd - a.mpBegin) && memcmp(a.mpBegin, b, n) == 0;
+}
+
+struct Position {                                     // rw::math::fpu::Vector3
+    float x, y, z;
+    Position() {}
+    Position(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Position(const Position& v) : x(v.x), y(v.y), z(v.z) {}
+};
+__forceinline Position operator-(const Position& a, const Position& b) { return Position(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline float Dot(const Position& a, const Position& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline float Length(const Position& v) 
+{
+    const float lengthSquared = Dot(v, v);
+    return sqrtf(lengthSquared);
+}
+
+__forceinline float Distance(Position a, Position b) { return Length(a - b); }
+__forceinline Position operator*(Position v, float f) { return Position(v.x * f, v.y * f, v.z * f); }
+
+__forceinline float Fraction(float value, float lo, float hi) { return (value - lo) / (hi - lo); }
+__forceinline bool IsCell(uint32_t modelType) { return modelType == 0xdfad9f51; }
+__forceinline float Saturate(float v)
+{
+    if (v > 1.0f)
+        v = 1.0f;
+    else if (0.0f > v)
+        v = 0.0f;
+    return v;
+}
+__forceinline float GetFalloff(float dist, float radius, float nearFactor, float farFactor)
+{
+    float f;
+    if (radius > dist) {
+        const float span = farFactor - nearFactor;
+        f = dist / radius;
+        f *= span;
+        f += nearFactor;
+    } else {
+        const float ratio = radius / dist;
+        f = ratio * farFactor;
+    }
+    return f;
+}
+struct ValueRange {
+    float mMin, mMax;
+    ValueRange(float lo, float hi) : mMin(lo), mMax(hi) {}
+};
+}  // namespace BlockWheel
+
+struct cSPEditorBlock_s0049_c210 {
+    virtual void v0();
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t pad04[(0x28 - 0x04) / 4];
+    cBlockModelLink* mpLink;                          // +0x28
+    uint32_t pad2c[(0x48 - 0x2c) / 4];
+    BlockWheel::Position mPosition;                   // +0x48
+    uint32_t pad54[(0x1d0 - 0x54) / 4];
+    float mTwist;                                     // +0x1d0
+    float pad1d4;
+    float mScale;                                     // +0x1d8
+    float mScaleTarget;                               // +0x1dc
+    float mMinScale;                                  // +0x1e0
+    float mMaxScale;                                  // +0x1e4
+    uint32_t pad1e8[(0x218 - 0x1e8) / 4];
+    float mHandleMin;                                 // +0x218
+    float mHandleMax;                                 // +0x21c
+    uint32_t pad220[(0x33c - 0x220) / 4];
+    cSPEditorBlock_s0049_c210* mpParent;              // +0x33c
+    BlockWheel::BlockVector mChildren;                // +0x340
+    uint32_t pad354[(0x460 - 0x354) / 4];
+    const char* mpName;                               // +0x460
+    uint32_t pad464[(0xdc8 - 0x464) / 4];
+    uint32_t mFlags[2];                               // +0xdc8
+
+    static __forceinline bool TestBit(uint32_t word, uint32_t bit)
+    {
+        bool isSet = ((word >> bit) & 1) != 0;
+        return isSet;
+    }
+    __forceinline bool TestFlagBit(uint32_t index) const
+    {
+        const uint32_t word = *(mFlags + index / 32);
+        const uint32_t bit = index - (index / 32) * 32;
+        bool isSet = TestBit(word, bit);
+        return isSet;
+    }
+    __forceinline bool GetBooleanAttribute(int attribute) const
+    {
+        bool isSet = TestFlagBit(attribute);
+        return isSet;
+    }
+    bool IsLocked() const { return GetBooleanAttribute(3); }
+    bool IsScalable() const { return GetBooleanAttribute(7); }
+    bool HasTwist() const { return GetBooleanAttribute(10); }
+    bool HasState() const { return GetBooleanAttribute(11); }
+    __forceinline float GetScale() const { return mScale; }
+    __forceinline float GetScaleTarget() const { return mScaleTarget; }
+    __forceinline float GetTwist() const { return mTwist; }
+    __forceinline void SetTwist(float twist) { ((cSPEditorBlock_s004a_c610*)this)->F_43eae0(twist); }
+    void ApplyScale(float scale);
+    void GetLimbs(BlockWheel::BlockVector& limbs, bool linked);
+    __forceinline bool IsLinked() const { return GetLink()->Get4adc40(); }
+    __forceinline void SetLinked(bool linked) { GetLink()->Set4adc20(linked); }
+    __forceinline cSPEditorBlock_s0044_8fa0* AsDeformable() { return (cSPEditorBlock_s0044_8fa0*)this; }
+    __forceinline TransformSource* AsAnimated() { return (TransformSource*)this; }
+    __forceinline EditorPart* AsPart() { return (EditorPart*)this; }
+    __forceinline cBlockState* GetState() { return (cBlockState*)((EditorPart*)this)->F_43c240(); }
+    __forceinline cBlockModelLink* GetLink() const { return mpLink; }
+    __forceinline const char* GetName() const { return mpName; }
+    __forceinline const BlockWheel::Position& GetPosition() const { return mPosition; }
+    __forceinline float GetScaleFraction() const { return BlockWheel::Fraction(mScale, mMinScale, mMaxScale); }
+
+    __forceinline BlockWheel::ValueRange GetHandleRange() const { return BlockWheel::ValueRange(mHandleMin, mHandleMax); }
+    __forceinline float GetHandleMin() const { return GetHandleRange().mMin; }
+    __forceinline float GetHandleMax() const { return GetHandleRange().mMax; }
+    __forceinline cSPEditorBlock_s0049_c210* GetParent() const { return mpParent; }
+};
+
+template<class T> struct intrusive_ptr_s0058_2250 {
+    T* mpObject;
+    intrusive_ptr_s0058_2250(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~intrusive_ptr_s0058_2250() { if (mpObject) mpObject->Release(); }
+    __declspec(noinline) intrusive_ptr_s0058_2250& Set(T* pObject)                  // 0x004b09b0
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    __forceinline intrusive_ptr_s0058_2250& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    __forceinline T* get() const { return mpObject; }
+    __forceinline T* operator->() const { return get(); }
+    __forceinline operator T*() const { return get(); }
+};
+template struct intrusive_ptr_s0058_2250<cSPEditorBlock_s0049_c210>;
+
+struct HolderA {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual int GetType();                            // +0x10
+    cSPEditorBlock_s0049_c210* GetRigblock();         // 0x0047e6c0
+};
+struct D_00489ae0 {                                   // cSPEditorLimbStructure
+    uint32_t data[0x54 / 4];
+    __forceinline cSPEditorLimbStructure_s0048_8600* AsLimbStructure() { return (cSPEditorLimbStructure_s0048_8600*)this; }
+    D_00489ae0();                                     // 0x00488850
+    ~D_00489ae0();                                    // 0x00488900
+};
+void ScaleBlock(cSPEditorBlock_s0049_c210* block, float amount);                    // 0x004a5b30
+BlockWheel::Position GetBlockCenter(cSPEditorBlock_s0049_c210* block);              // 0x004a5d10
+void ApplyBlockScale(cSPEditorBlock_s0049_c210* block, float scale, int a, int b);  // 0x0049e6a0
+extern "C" void __cdecl FUN_004a6d20(cSPEditorBlock_s0049_c210* b, int, int, int, int, int, int, int); // 0x004a6d20
+cSPEditorBlock_s0049_c210* FindClosestSymmetry(BlockWheel::Position point, cSPEditorBlock_s0049_c210* block);  // 0x0049c570
+}  // namespace SP
+
+struct Vector3_s00b43d50 {
+    float x, y, z;
+    Vector3_s00b43d50(const Vector3_s00b43d50& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct cSPEditorSkinManager_s0049_cfd0;
+bool FUN_49d6b0(TransformSource* block, Vector3_s00b43d50 position, Vector3_s00b43d50 direction,
+                cSPEditorSkinManager_s0049_cfd0* skin, bool keepZ, float distance);  // 0x0049d6b0
+
+namespace SP {
+
+__forceinline void cSPEditorBlock_s0049_c210::ApplyScale(float scale) { ApplyBlockScale(this, scale, 1, 1); }
+__forceinline void cSPEditorBlock_s0049_c210::GetLimbs(BlockWheel::BlockVector& limbs, bool linked)
+{
+    ::GetAllLimbs((::cSPEditorBlock_s0049_fbd0*)this, (::LimbVec< ::cSPEditorBlock_s0049_fbd0*>*)&limbs, linked);
+}
+class cAppModeEditorBase_s0058_2250 {
+public:
+    uint32_t pad0[0x98 / 4];
+    cSPEditorModel_s0048ca10* mpEditorModel;          // +0x98
+    uint32_t pad9c[(0x14c - 0x9c) / 4];
+    cSPEditorSkeleton* mpSkeleton;                    // +0x14c
+    cSPEditorSkinManager* mpSkinManager;              // +0x150
+    uint32_t pad154[(0x20c - 0x154) / 4];
+    uint8_t pad20c[2];
+    bool mbPlayModelSizeSound;                        // +0x20e
+
+    __forceinline cSPEditorSkinManager* GetSkinManager() const { return mpSkinManager; }
+    bool OnBlockWheel(cSPEditorBlock_s0049_c210* block, HolderA* handle, int wheelDelta);
+};
+}
 // @ 0x00582250
 namespace SP {
 bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0049_c210* block, HolderA* handle, int wheelDelta)
 {
-    float delta = (float)wheelDelta * (1.0f / 120.0f);
+    typedef cSPEditorBlock_s0049_c210 Block;
+    cAppModeEditorBase_s0057_3520* const editor = (cAppModeEditorBase_s0057_3520*)this;
     bool handled = false;
+    float delta = (float)wheelDelta * (1.0f / 120.0f);
     float soundValue = 0.0f;
+    Block* target = 0;
 
     if (block && !block->IsLocked()) {
-        float amount = delta * 0.1f;
         handled = true;
+        float amount = delta * 0.1f;
         if (block->IsScalable()) {
-            if (!IsManipulatorEnabled(0x7ad67439))
+            if (!editor->HasId(0x7ad67439))
                 return false;
             amount *= 0.5f;
-            ScaleBlock(block, amount);
-            Vector3 center = GetBlockCenter(block);
-            float radius = GetBlockRadius(block);
+            const float blockAmount = amount;
+            ScaleBlock(block, blockAmount);
+            BlockWheel::Position center = GetBlockCenter(block);
+            cSPEditorBlock_s004a_5970* const spineBlock = (cSPEditorBlock_s004a_5970*)block;
+            float radius = ::SP::EditorUtils::GetSkinRadius(spineBlock);
 
-            intrusive_ptr_s0058_2250<cSPEditorBlock_s0049_c210> p = GetScaleParent(block);
+            // The symmetric spine above the block follows with less and less effect, then its parents do.
+            intrusive_ptr_s0058_2250<Block> p = (Block*)::SP::EditorUtils::FindSymmetricSpine((cSPEditorBlock_s004a_5970*)block);
             float falloff = 1.0f;
             for (int i = 0; p && i < 5; ++i) {
-                float dx = p->mPosition.x - center.x;
-                float dy = p->mPosition.y - center.y;
-                float dz = p->mPosition.z - center.z;
-                float distSq = dy * dy + dz * dz + dx * dx;
-                float dist = sqrtf(distSq);
-                float f;
-                if (radius > dist)
-                    f = dist / radius * (0.3f - 1.0f) + 1.0f;
-                else
-                    f = radius / dist * 0.3f;
-                if ((amount > 0.0f) != (block->mScale > p->mScale))
+                const float dist = BlockWheel::Distance(p->GetPosition(), center);
+                float f = BlockWheel::GetFalloff(dist, radius, 1.0f, 0.3f);
+                if ((amount > 0.0f) != (block->GetScale() > p->GetScale()))
                     f *= 0.4f;
                 falloff *= 0.7f;
                 if (f > falloff)
@@ -16633,23 +16806,17 @@ bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0049_c210* bloc
                     break;
                 ScaleBlock(p.get(), f * amount);
                 falloff = f;
-                p.reset(GetScaleParent(p.get()));
+                Block* const next = (Block*)::SP::EditorUtils::FindSymmetricSpine((cSPEditorBlock_s004a_5970*)p.get());
+                p = next;
             }
 
-            p = block->mpParent;
+            Block* const parent = block->GetParent();
+            p.Set(parent);
             falloff = 1.0f;
             for (int i = 0; p && i < 5; ++i) {
-                float dx = p->mPosition.x - center.x;
-                float dy = p->mPosition.y - center.y;
-                float dz = p->mPosition.z - center.z;
-                float distSq = dx * dx + dy * dy + dz * dz;
-                float dist = sqrtf(distSq);
-                float f;
-                if (radius > dist)
-                    f = dist / radius * (0.3f - 1.0f) + 1.0f;
-                else
-                    f = radius / dist * 0.3f;
-                if ((amount > 0.0f) != (block->mScale > p->mScale))
+                const float dist = BlockWheel::Distance(p->GetPosition(), center);
+                float f = BlockWheel::GetFalloff(dist, radius, 1.0f, 0.3f);
+                if ((amount > 0.0f) != (block->GetScale() > p->GetScale()))
                     f *= 0.4f;
                 falloff *= 0.7f;
                 if (f > falloff)
@@ -16658,106 +16825,137 @@ bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0049_c210* bloc
                     break;
                 ScaleBlock(p.get(), f * amount);
                 falloff = f;
-                p.reset(p->mpParent);
+                Block* const next = p->GetParent();
+                p = next;
             }
 
-            TorsoFlags torso;
-            torso.a = false;
-            torso.b = false;
-            mpSkinManager->UpdateTorso(torso, 0);
-
-            vector<cSPEditorBlock_s0049_c210*> blocks;
-            for (cSPEditorBlock_s0049_c210* b = mpSkeleton->mpFirstBlock; b; b = b->mpParent) {
-                int n = b->mChildren.size();
-                for (int j = 0; j < n; ++j) {
-                    cSPEditorBlock_s0049_c210* child = b->mChildren[j];
-                    if (!child->IsScalable())
-                        blocks.push_back(child);
+            cSPEditorSkinManager* const skinManager = GetSkinManager();
+            skinManager->UpdateTorso(cEditorUIState());
+            BlockWheel::BlockVector blocks;
+            Block* const firstBlock = mpSkeleton->GetFirstBlock();
+            for (Block* b = firstBlock; b; b = b->GetParent()) {
+                const int childCount = b->mChildren.size();
+                for (int j = 0; j < childCount; ++j) {
+                    Block** const children = b->mChildren.mpBegin;
+                    Block* const child = children[j];
+                    if (!child->IsScalable()) {
+                        Block* const fixedChild = child;
+                        blocks.push_back(fixedChild);
+                    }
                 }
             }
 
-            bool keepZ = mpEditorModel->mModelType != 0xdfad9f51;
-            bool flat = mpEditorModel->mModelType == 0xdfad9f51;
-            int count = blocks.size();
+            const uint32_t modelType = mpEditorModel->GetModelType();
+            const bool keepZ = !BlockWheel::IsCell(modelType);
+            cSPEditorModel_s0048ca10* const model = mpEditorModel;
+            const bool flat = model->GetModelType() == 0xdfad9f51;
+            const int count = blocks.size();
             for (int i = 0; i < count; ++i) {
-                cSPEditorBlock_s0049_c210* sym = FindClosestSymmetry(blocks[i]->mPosition, mpSkeleton->mpSymmetryRoot);
-                Vector3 symPos = GetBlockCenter(sym);
-                cSPEditorBlock_s0049_c210* cur = blocks[i];
-                float dx = cur->mPosition.x - symPos.x;
-                float dy = cur->mPosition.y - symPos.y;
-                float dz = cur->mPosition.z - symPos.z;
+                cSPEditorSkeleton* const skeleton = mpSkeleton;
+                Block* const root = skeleton->GetSymmetryRoot();
+                const BlockWheel::Position& pos = blocks[i]->GetPosition();
+                Block* const mirrored = FindClosestSymmetry(pos, root);
+                BlockWheel::Position symPos = GetBlockCenter(mirrored);
+                Block* const cur = blocks[i];
+                const BlockWheel::Position& curPos = cur->GetPosition();
+                const float dx = curPos.x - symPos.x;
+                const float dy = curPos.y - symPos.y;
+                const float dz = curPos.z - symPos.z;
+                BlockWheel::Position offset(dx, dy, dz);
                 if (flat)
-                    dz = 0.0f;
-                float len = sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
-                float invLen = 1.0f / len;
-                PlaceSymmetric(cur, symPos, Vector3(invLen * dx, invLen * dy, dz * invLen),
-                               mpSkinManager, keepZ, 0.1f);
+                    offset.z = 0.0f;
+                float lengthSq = dx * dx;
+                lengthSq += dy * dy;
+                lengthSq += offset.z * offset.z;
+                lengthSq += 1e-8f;
+                const float length = sqrtf(lengthSq);
+                cSPEditorSkinManager* const skin = GetSkinManager();
+                const BlockWheel::Position dir = BlockWheel::Position(dx, dy, offset.z) * (1.0f / length);
+                ::FUN_49d6b0((::TransformSource*)cur, (const ::Vector3_s00b43d50&)symPos, (const ::Vector3_s00b43d50&)dir,
+                             (::cSPEditorSkinManager_s0049_cfd0*)skin, keepZ, 0.1f);
             }
 
-            bool linked = block->mpLink->Get4adc40();
-            block->mpLink->Set4adc20(false);
-            vector<cSPEditorBlock_s0049_c210*> limbs;
-            GetAllLimbs(block, &limbs, linked);
+            const bool linked = block->IsLinked();
+            block->SetLinked(false);
+            BlockWheel::BlockVector limbs;
+            block->GetLimbs(limbs, linked);
             {
                 D_00489ae0 limb;
-                int nLimbs = limbs.size();
-                for (int i = 0; i < nLimbs; ++i) {
-                    limb.Build(limbs[i], 0, 0);
-                    limb.FixAllJoints();
-                    ((SP::cSPEditorLimbStructure_s0048_8600*)&limb)->Clear();
+                const int limbCount = limbs.size();
+                for (int i = 0; i < limbCount; ++i) {
+                    cSPEditorLimbStructure_s0048_8600* const structure = limb.AsLimbStructure();
+                    cSPEditorBlock_s0048_8600* const limbBlock = (cSPEditorBlock_s0048_8600*)limbs[i];
+                    structure->BuildLimb(limbBlock, false, false);
+                    ((::D_00489ae0*)&limb)->FUN_00489ae0();
+                    structure->Clear();
                 }
-                block->mpLink->Set4adc20(linked);
-                if (mpSkeleton)
-                    ((SP::cSpine76*)mpSkeleton)->Refresh();
-                soundValue = (block->mScale - block->mMinScale) / (block->mMaxScale - block->mMinScale);
+                block->SetLinked(linked);
+                if (mpSkeleton) {
+                    mpSkeleton->Refresh();
+                }
+                soundValue = block->GetScaleFraction();
             }
         } else if (block->HasState()) {
             if (block->HasTwist()) {
-                if (!IsManipulatorEnabled(0x8665f54d) && !IsManipulatorEnabled(0xe931544d))
+                if (!editor->HasId(0x8665f54d) && !editor->HasId(0xe931544d))
                     return false;
-                ((SP::cSPEditorBlock_s004a_c610*)block)->F_43eae0(amount * 0.25f + block->mTwist);
-                soundValue = block->mTwist;
-            } else if (((cBlockState*)((SP::EditorPart*)block)->F_43c240())) {
-                cBlockState* state = ((cBlockState*)((SP::EditorPart*)block)->F_43c240());
-                float v = amount * 0.25f + state->mValue;
-                if (v > 1.0f)
-                    v = 1.0f;
-                else if (0.0f > v)
-                    v = 0.0f;
-                if (state->mValue != v) {
-                    ((SP::EditorPart*)block)->F_43c450((SP::cSPEditorHandleDeform_s0043_bbc0*)state, v, 0, 1);
-                    ((cSPEditorBlock_s0044_8fa0*)block)->FUN_00449ce0();
+                const float twist = amount * 0.25f + block->GetTwist();
+                block->SetTwist(twist);
+                const float newTwist = block->GetTwist();
+                soundValue = newTwist;
+            } else if (block->GetState()) {
+                cBlockState* state = block->GetState();
+                float v = amount * 0.25f + state->GetValue();
+                v = BlockWheel::Saturate(v);
+                if (state->GetValue() != v) {
+                    EditorPart* const part = block->AsPart();
+                    cSPEditorHandleDeform_s0043_bbc0* const deformHandle = (cSPEditorHandleDeform_s0043_bbc0*)state;
+                    part->F_43c450(deformHandle, v, 0, true);
+                    cSPEditorBlock_s0044_8fa0* const deformedBlock = block->AsDeformable();
+                    deformedBlock->FUN_00449ce0();
                 }
-                soundValue = state->mValue;
+                soundValue = state->GetValue();
             }
         } else {
-            ((BlockT*)block)->FUN_00440020(expf(amount * 0.75f) * block->mScaleTarget, 1);
-            ApplyBlockScale(block, block->mScaleTarget, 1, 1);
-            soundValue = (block->mScale - block->mMinScale) / (block->mMaxScale - block->mMinScale);
+            BlockT* const scaledBlock = (BlockT*)block;
+            const float exponent = amount * 0.75f;
+            const float factor = expf(exponent);
+            const float newScale = factor * block->GetScaleTarget();
+            scaledBlock->FUN_00440020(newScale, 1);
+            const float scaleTarget = block->GetScaleTarget();
+            block->ApplyScale(scaleTarget);
+            soundValue = block->GetScaleFraction();
         }
-    } else {
-        if (!handle || handle->GetType() != 0x50e8e23)
-            return handled;
+        target = block;
+    } else if (handle && handle->GetType() == 0x50e8e23) {
         handled = true;
-        MoveHandle(handle, delta * 0.05f);
-        block = handle->GetRigblock();
-        if (!block)
-            return handled;
-        ((TransformSource*)block)->GetAnim();
-        float lo = block->mHandleMin;
-        float hi = block->mHandleMax;
-        soundValue = (((TransformSource*)block)->GetAnim() - lo) / (hi - lo);
+        ::HolderA* const movedHandle = (::HolderA*)handle;
+        const float handleAmount = delta * 0.05f;
+        ::MoveHandle(movedHandle, handleAmount);
+        target = handle->GetRigblock();
+        if (target) {
+            TransformSource* const animated = target->AsAnimated();
+            animated->GetAnim();
+            soundValue = (animated->GetAnim() - target->GetHandleMin()) / (target->GetHandleMax() - target->GetHandleMin());
+        }
     }
 
-    if (block) {
-        SnapBlock(block, 0, 0, 0, 0, 0, 1, 1);
-        string name(block->mpName);
+    if (target) {
+        Block* const changedBlock = target;
+        FUN_004a6d20(changedBlock, 0, 0, 0, 0, 0, 1, 1);
+        const char* const blockName = target->GetName();
+        BlockWheel::NameString name(blockName);
         if (!(name == sz_13ec47c)) {
-            SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, name.c_str());
-            RecordEvent4(0xb07c3bbf, 0xfdedb725, soundValue, 0);
+            const char* const symbolName = name.c_str();
+            ::SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, symbolName);
+            const float volume = soundValue;
+            RecordEvent4(0xb07c3bbf, 0xfdedb725, volume, 0);
         }
-        if (mbPlayModelSizeSound)
-            RecordEvent4(0x1d6253c0, 0xdef22b96, CalculateModelSize(mpEditorModel), 0);
+        if (mbPlayModelSizeSound) {
+            cSPEditorModel_s0048ca10* const editedModel = mpEditorModel;
+            const float size = EditorUtils::CalculateModelSize(editedModel);
+            RecordEvent4(0x1d6253c0, 0xdef22b96, size, 0);
+        }
     }
     return handled;
 }
@@ -23232,11 +23430,6 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
 // ---- items of slice s0058e6d0 end
 
 // Palette-item trigger path (slice s00591690).  Helper types keep the retail layout.
-struct Vector3_0059_1690 {
-    float x, y, z;
-    Vector3_0059_1690() {}
-    Vector3_0059_1690(const Vector3_0059_1690& v) : x(v.x), y(v.y), z(v.z) {}
-};
 struct ResourceKey_0059_1690 { uint32_t instanceID, typeID, groupID; };
 struct MsgPaletteItem_0059_1690 {
     uint32_t pad0[3];
@@ -23277,8 +23470,8 @@ typedef EA::AutoRefCount<cSPEditorUndoState_0059_1690> UndoStateRef_0059_1690;
 namespace SP {
 struct tSPEditorPaint_0059_1690 {
     uint32_t mPaint;
-    Vector3_0059_1690 mColor1;                         // +0x04
-    Vector3_0059_1690 mColor2;                         // +0x10
+    ::Vector3 mColor1;                         // +0x04
+    ::Vector3 mColor2;                         // +0x10
 };
 }
 using SP::tSPEditorPaint_0059_1690;
@@ -23292,7 +23485,7 @@ struct cSPEditorPaintTheme_0059_1690 {
     __forceinline void SetSource(uint32_t source) { ((SP::cSPEditorPaintThemeRetail*)this)->cSPEditorPaintThemeRetail::Init(source); }                    // 0x004b26e0
     __forceinline void ReadFromAsset(cSPEditorModel_0059_1690* model) { ((SP::cSPEditorPaintThemeRetail*)this)->cSPEditorPaintThemeRetail::ExtractFromModel((SP::cSPEditorModel*)model); }   // 0x004b2800
     __forceinline void WriteToProp(cSPEditorModel_0059_1690* model, int region) { ((SP::cSPEditorPaintThemeRetail*)this)->cSPEditorPaintThemeRetail::Apply((SP::cSPEditorModel*)model, (unsigned int)region); }   // 0x004b2f80
-    void SetRegionColor(Vector3_0059_1690 color, int region);   // 0x004b3c70
+    void SetRegionColor(::Vector3 color, int region);   // 0x004b3c70
     void ReadSkinThemeFromProp(cResourceInfo_0059_1690* info, uint32_t a, uint32_t hash);   // 0x004b4470
     __forceinline void ExtractRegionPaintData(cResourceInfo_0059_1690* info, uint32_t a, uint32_t hash) { ((::SP::cSPEditorPaintThemeRetail*)this)->ExtractRegionPaintData((::SP::cSPEditorModel*)info, (::SP::cSPPalette*)a, hash); }  // 0x004b4930
     static bool Apply(const ResourceKey_0059_1690* key, ResourceInfoRef_0059_1690* info, int flags);   // 0x004badd0
