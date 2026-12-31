@@ -1,1 +1,0 @@
-008a1350 381 EA::Text::OTF::ReadGdef. Complete C++ port: guards on mGdefTableOffset (+0x34), seeks and reads the 0x48-byte GDEF blob into mGdef, byte-swaps and reads the glyph class def, then the atta
