@@ -26,6 +26,7 @@ extern const float kRadiusForOtherKinds;   // 0x015b8e14
 #include "cSPQuaternion.h"
 #include "SP/cSpatialObject.h"
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 #include "rw/math/vpu/Vector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -341,12 +342,14 @@ namespace SP { struct Vector3_s0059aed0 {
 
     Vector3_s0059aed0() {}
     Vector3_s0059aed0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_s0059aed0(const Vector3_s0059aed0& o) : x(o.x), y(o.y), z(o.z) {}
     operator cSPVector3() const { return cSPVector3(x, y, z); }
 
     Vector3_s0059aed0 operator+(const Vector3_s0059aed0& o) const { return Vector3_s0059aed0(x + o.x, y + o.y, z + o.z); }
     Vector3_s0059aed0 operator-(const Vector3_s0059aed0& o) const { return Vector3_s0059aed0(x - o.x, y - o.y, z - o.z); }
     Vector3_s0059aed0 operator-() const { return Vector3_s0059aed0(-x, -y, -z); }
     Vector3_s0059aed0 operator*(float s) const { return Vector3_s0059aed0(x * s, y * s, z * s); }
+    __forceinline void Set(const Vector3_s0059aed0& o) { x = o.x; y = o.y; z = o.z; }
     Vector3_s0059aed0& operator+=(const Vector3_s0059aed0& o) { x += o.x; y += o.y; z += o.z; return *this; }
 
     float Dot(const Vector3_s0059aed0& o) const { return x * o.x + y * o.y + z * o.z; }
@@ -366,6 +369,7 @@ struct cQuat {
     cQuat() {}
     cQuat(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
     cQuat(const cSPQuaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    __forceinline void Set(const cQuat& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
 
     // rotation of `angle` radians about a unit axis (no normalization)
     static cQuat AxisAngle(const Vector3_s0059aed0& axis, float angle)
@@ -374,19 +378,21 @@ struct cQuat {
         float c = (float)cos(angle * 0.5f);
         return cQuat(axis.x * s, axis.y * s, axis.z * s, c);
     }
-    cQuat Normalized() const
+    __forceinline cQuat Normalized() const
     {
         float inv = 1.0f / (float)sqrt(x * x + y * y + z * z + w * w);
         return cQuat(x * inv, y * inv, z * inv, w * inv);
     }
     // *this = *this * q (Hamilton product, inline)
-    cQuat& operator*=(const cQuat& q)
+    __forceinline cQuat& operator*=(const cQuat& q)
     {
-        float nx = w * q.x + q.w * x + (y * q.z - z * q.y);
-        float ny = w * q.y + q.w * y + (z * q.x - x * q.z);
-        float nz = w * q.z + q.w * z + (x * q.y - y * q.x);
-        float nw = q.w * w - (x * q.x + y * q.y + z * q.z);
-        x = nx; y = ny; z = nz; w = nw;
+        const Vector3_s0059aed0 cross(y * q.z - z * q.y, z * q.x - x * q.z, x * q.y - y * q.x);
+        const Vector3_s0059aed0 scaled(x * q.w, y * q.w, z * q.w);
+        const Vector3_s0059aed0 other(q.x * w, q.y * w, q.z * w);
+        const Vector3_s0059aed0 sum(other.x + scaled.x, other.y + scaled.y, other.z + scaled.z);
+        const Vector3_s0059aed0 v(sum.x + cross.x, sum.y + cross.y, sum.z + cross.z);
+        float nw = q.w * w - (z * q.z + y * q.y + x * q.x);
+        x = v.x; y = v.y; z = v.z; w = nw;
         return *this;
     }
 };
@@ -397,11 +403,6 @@ cQuat Normalize(const cQuat& q);                                          // 0x0
 extern "C" cQuat SlerpWrap(const cQuat& from, const cQuat& to, float t) throw(...);            // 0x005B26F0
 template <typename T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 template <typename T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
-inline float Clamp(float v, float lo, float hi)
-{
-    _mm_store_ss(&v, _mm_min_ss(_mm_max_ss(_mm_load_ss(&v), _mm_load_ss(&lo)), _mm_load_ss(&hi)));
-    return v;
-}
 static const float kDegToRad = 0.017453292f;
 // 0x0069B600 is called through the C-linkage QuaternionFromFacingAndUp_0069b600 declaration above.
 namespace SP {
@@ -532,10 +533,10 @@ public:
 }; } namespace SP { using ::mig_s00c37a90::cSPGameDataUFO_s00c37a90;
 }
 namespace SP {
+struct cNearbyNounRange { cNearbyNoun** mpBegin; cNearbyNoun** mpEnd; };
 struct tGameDataVector_s0106_0df0 {
     void*         vtbl;
-    cNearbyNoun** mpBegin;                         // +0x04
-    cNearbyNoun** mpEnd;                           // +0x08
+    cNearbyNounRange mNouns;                       // +0x04
 };
 }
 namespace SP {
@@ -572,7 +573,7 @@ public:
 namespace SP {
 class cPlanetModel_s0106_0df0 {
 public:
-    __forceinline cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos, const Vector3_s0059aed0& forward)  // 0x00B7F250
+    __forceinline cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos, const Vector3_s0059aed0 forward)  // 0x00B7F250
     {
         cQuat result;
         ((::cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)&result, (const ::Vec3*)&pos, (const ::Vec3*)&forward);
@@ -715,6 +716,20 @@ static __forceinline cPlanetCamera* GetPlanetCamera()
 }
 }
 static inline float MinDamageOffsetSq() { return 1.0f / 65536.0f; }
+// true when the UFO's direction from the planet centre differs much from the target's
+static __forceinline bool IsHeadingAway(const Vector3_s0059aed0& target, const Vector3_s0059aed0& position)
+{
+    const Vector3_s0059aed0& targetDir = Normalize(target);
+    const Vector3_s0059aed0& posDir = Normalize(position);
+    return (posDir - targetDir).SquaredLength() > 0.25f;
+}
+// turn the hull toward `target`, at the tuning's rotation rate
+static __forceinline void TurnTowards(cQuat& orientation, const cQuat& target,
+                                               SP::cUFOKinestheticsTuning_s0106_0df0* pTuning, float dt)
+{
+    float t = Min(((::cUFOKinestheticsTuning_s00c3_7490*)pTuning)->GetRotationRate() * dt, 1.0f);
+    orientation = SlerpWrap(orientation, target, t);
+}
 // ---- items of slice s01060df0 end
 
 
@@ -1233,7 +1248,7 @@ cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s
             SP::tGameDataVector_s0106_0df0* pList = pMgr->GetGameDataVector(
                 (void*)CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)&FUN_00ad48b0,
                 (void*)SP::FUN_00b1e500, (void*)0x018ebadc);
-            const cUFORange& ufos = *(const cUFORange*)&pList->mpBegin;
+            const cUFORange& ufos = *(const cUFORange*)&pList->mNouns;
             for (cUFOShipState** it = ufos.mpBegin; it != ufos.mpEnd; ++it) {
                 cUFOShipState* pOther = *it;
                 if (pOther == pShip)
@@ -1304,7 +1319,8 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         SP::tGameDataVector_s0106_0df0* pVec = pMgr->GetGameDataVector(
             (void*)CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)&FUN_00acdff0,
             (void*)SP::FUN_00b1e500, &SP::kNearbyNounTypeData);
-        for (SP::cNearbyNoun** it = pVec->mpBegin; it != pVec->mpEnd; ++it) {
+        const SP::cNearbyNounRange& nouns = pVec->mNouns;
+        for (SP::cNearbyNoun** it = nouns.mpBegin; it != nouns.mpEnd; ++it) {
             SP::cNearbyNoun* pNoun = *it;
             const Vector3_s0059aed0& myPos = ufo->GetPosition();
             const Vector3_s0059aed0& pos = pNoun->GetPosition();
@@ -1321,7 +1337,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
             float radius = pNearest->GetBounds()->mRadius;
             if (kNearbyRadiusScale * radius > dist) {
                 float t = (kNearbyRadiusScale - dist / radius) / (kNearbyRadiusScale - 1.0f);
-                t = Clamp(t, 0.0f, 1.0f);
+                t = SseClamp(t, 0.0f, 1.0f);
                 minAltitude = (kNearbyMinAltitude - minAltitude) * t + minAltitude;
             }
         }
@@ -1344,19 +1360,21 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
                 params.x = ((::cUFOKinestheticsTuning_s00c3_7460*)pTuning)->GetAscendFactor();
 
             Vector3_s0059aed0 up = ufo->mNextPosition.Normalized();
-            Vector3_s0059aed0 vel = ufo->mNextVelocity + ufo->mDamageVelocity;
+            Vector3_s0059aed0 vel = ufo->mDamageVelocity + ufo->mNextVelocity;
             float vertical = (float)fabs(vel.Dot(up));
-            Vector3_s0059aed0 verticalVel = vel * vertical;
-            Vector3_s0059aed0 lateralVel = vel - verticalVel;
+            {
+                Vector3_s0059aed0 verticalVel = vel * vertical;
+                Vector3_s0059aed0 lateralVel = vel - verticalVel;
 
-            SP::SpringToTarget(&ufo->mNextPosition, &verticalVel, &ufo->mDestination, &Vector3_s0059aed0::ZERO,
-                           &params, accel, maxSpeed, (float)deltaTime);
-            ufo->mNextVelocity = (lateralVel + verticalVel) - ufo->mDamageVelocity;
+                SP::SpringToTarget(&ufo->mNextPosition, &verticalVel, &ufo->mDestination, &Vector3_s0059aed0::ZERO,
+                               &params, accel, maxSpeed, (float)deltaTime);
+                ufo->mNextVelocity.Set((lateralVel + verticalVel) - ufo->mDamageVelocity);
+            }
             UpdateAltitude(ufo);
 
             // keep the horizontal position, take only the new altitude
             float altitude = ufo->mNextPosition.Length();
-            ufo->mNextPosition = oldPos.Normalized() * altitude;
+            ufo->mNextPosition.Set(oldPos.Normalized() * altitude);
             ufo->SetPosition(ufo->mNextPosition);
             return;
         }
@@ -1371,13 +1389,30 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
             float speed = ufo->GetMaxSpeedForAltitude();
             float brake = ((::cUFOKinestheticsTuning_s00c3_7440*)pTuning)->GetBrakeAcceleration() * speed;
             float stopDistance = speedSq / (brake + brake);
-            ufo->mDestination = target.SafeNormalized() * stopDistance + oldPos;
+            ufo->mDestination.Set(target.SafeNormalized() * stopDistance + oldPos);
             ClampAltitude((cGameDataUFO*)ufo, (Vector3_s0106_0df0*)&ufo->mDestination, minAltitude);
         }
         ufo->mHittingTheBrakes = false;
     }
 
-    if (!ufo->mAtDestination) {
+    if (ufo->mAtDestination) {
+        if ((float)fabs(ufo->mZoomAltitude - ufo->mDestination.Length()) > kZoomAltitudeTolerance) {
+            // zoom altitude changed: leave the hover state and snap to the destination
+            ufo->mAtDestination = false;
+            ((SP::cSPTimer*)&ufo->mHoverTimer)->Stop();
+            ufo->mNextPosition = ufo->mDestination;
+            ufo->SetPosition(ufo->mNextPosition);
+            UpdateAltitude(ufo);
+        } else {
+            ufo->mNextPosition = ufo->mDestination;
+            ufo->mNextVelocity = Vector3_s0059aed0::ZERO;
+            ufo->mLastTangentialVelocity = Vector3_s0059aed0::ZERO;
+            SP::cPlanetCamera* pCamera = SP::GetPlanetCamera();
+            if (pCamera != NULL && pCamera->GetUFOEscapeAltitude() > ufo->mZoomAltitude)
+                UpdateSolarAvoidance((cUFOShipState*)ufo, 1.0f, deltaTime);
+            UpdateAltitude(ufo);
+        }
+    } else {
         ClampAltitude((cGameDataUFO*)ufo, (Vector3_s0106_0df0*)&ufo->mNextPosition, minAltitude);
 
         bool bRecentCollision = false;
@@ -1393,48 +1428,32 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         else
             params.x = ((::cUFOKinestheticsTuning_s00c3_7460*)pTuning)->GetAscendFactor();
 
-        float maxDamageSpeed = pTuning->mMaxDamageSpeed;
+        const float& maxDamageSpeed = pTuning->mMaxDamageSpeed;
         if (ufo->mDamageVelocity.Length() > maxDamageSpeed)
-            ufo->mDamageVelocity = ufo->mDamageVelocity.Normalized() * maxDamageSpeed;
+            ufo->mDamageVelocity.Set(ufo->mDamageVelocity.Normalized() * maxDamageSpeed);
 
         Vector3_s0059aed0 desiredVel = ufo->mDamageVelocity + ufo->mNextVelocity;
-        *(cSPVector3*)&target = GetTargetPosition(ufo);
+        const cSPVector3 seekPosition = GetTargetPosition(ufo);
+        const Vector3_s0059aed0& seekTarget = *(const Vector3_s0059aed0*)&seekPosition;
 
-        float seekSpeed;
-        bool bSeek;
-        if (bRecentCollision) {
-            seekSpeed = maxSpeed * 0.2f;
-            bSeek = true;
-        } else {
-            bSeek = false;
-            if (ufo->mUFOType != 0) {
-                Vector3_s0059aed0 targetDir = Normalize(target);
-                Vector3_s0059aed0 posDir = Normalize(ufo->mNextPosition);
-                if ((posDir - targetDir).SquaredLength() <= 0.25f &&
-                    SP::GetCurrentGameMode() != SP::kCreatureMode && SP::GetCurrentGameMode() != SP::kTribeMode) {
-                    seekSpeed = maxSpeed;
-                    bSeek = true;
-                }
-            }
-        }
-
-        float dtMs = (float)deltaTime;
-        if (bSeek)
-            SP::SeekTarget(&ufo->mNextPosition, &desiredVel, &target, accel, seekSpeed, dtMs);
+        if (!bRecentCollision && (ufo->mUFOType == 0 || IsHeadingAway(seekTarget, ufo->mNextPosition) ||
+                                  SP::GetCurrentGameMode() == SP::kCreatureMode || SP::GetCurrentGameMode() == SP::kTribeMode))
+            SP::SpringToTarget(&ufo->mNextPosition, &desiredVel, &seekTarget, &Vector3_s0059aed0::ZERO,
+                           &params, accel, maxSpeed, (float)deltaTime);
         else
-            SP::SpringToTarget(&ufo->mNextPosition, &desiredVel, &target, &Vector3_s0059aed0::ZERO,
-                           &params, accel, maxSpeed, dtMs);
+            SP::SeekTarget(&ufo->mNextPosition, &desiredVel, &seekTarget, accel,
+                           bRecentCollision ? maxSpeed * 0.2f : maxSpeed, (float)deltaTime);
 
-        ufo->mNextVelocity = desiredVel - ufo->mDamageVelocity;
+        ufo->mNextVelocity.Set(desiredVel - ufo->mDamageVelocity);
         UpdateAltitude(ufo);
 
         // damage knock-back decays linearly
-        float decay = dtMs / pTuning->mDamageVelocityDecayTime;
+        float decay = (float)deltaTime / pTuning->mDamageVelocityDecayTime;
         float damageSpeed = ufo->mDamageVelocity.Length();
         if (decay > damageSpeed)
             decay = damageSpeed;
         if (damageSpeed > 0.0f)
-            ufo->mDamageVelocity = ufo->mDamageVelocity.Normalized() * (damageSpeed - decay);
+            ufo->mDamageVelocity.Set(ufo->mDamageVelocity.Normalized() * (damageSpeed - decay));
         else
             ufo->mDamageVelocity = Vector3_s0059aed0::ZERO;
 
@@ -1445,21 +1464,6 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
             ufo->mRotateTowardsDestination = true;
             ((SP::cSPTimer*)&ufo->mHoverTimer)->Restart();
         }
-    } else if ((float)fabs(ufo->mZoomAltitude - ufo->mDestination.Length()) <= kZoomAltitudeTolerance) {
-        ufo->mNextPosition = ufo->mDestination;
-        ufo->mNextVelocity = Vector3_s0059aed0::ZERO;
-        ufo->mLastTangentialVelocity = Vector3_s0059aed0::ZERO;
-        SP::cPlanetCamera* pCamera = SP::GetPlanetCamera();
-        if (pCamera != NULL && pCamera->GetUFOEscapeAltitude() > ufo->mZoomAltitude)
-            UpdateSolarAvoidance((cUFOShipState*)ufo, 1.0f, deltaTime);
-        UpdateAltitude(ufo);
-    } else {
-        // zoom altitude changed: leave the hover state and snap to the destination
-        ufo->mAtDestination = false;
-        ((SP::cSPTimer*)&ufo->mHoverTimer)->Stop();
-        ufo->mNextPosition = ufo->mDestination;
-        ufo->SetPosition(ufo->mNextPosition);
-        UpdateAltitude(ufo);
     }
 
     float dt = (float)deltaTime * 0.001f;
@@ -1479,105 +1483,99 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
     Vector3_s0059aed0 tangentVel = ufo->mNextVelocity - up * up.Dot(ufo->mNextVelocity);
     float tangentSq = tangentVel.SquaredLength();
     if (tangentSq > accel * 0.01f)
-        ufo->mLastTangentialVelocity = tangentVel * (1.0f / (float)sqrt(tangentSq));
+        ufo->mLastTangentialVelocity = tangentVel.Normalized();
     Vector3_s0059aed0 lastTangent = ufo->mLastTangentialVelocity - up * up.Dot(ufo->mLastTangentialVelocity);
     ufo->mLastTangentialVelocity = lastTangent.SafeNormalized();
 
-    Vector3_s0059aed0 forward = RotateVector(*(const Vector3_s0059aed0*)&kLocalForward, ufo->mNextOrientation);
-    SP::PlanetModelLocal* pPlanetModel = (SP::PlanetModelLocal*)SP::PlanetModel();
-    ufo->mNextOrientation = pPlanetModel->BuildSurfaceOrientation(ufo->mNextPosition, forward);
+    // the two blocks here keep the frame at retail's size: each ends the life of the locals it holds
+    {
+        Vector3_s0059aed0 forward = RotateVector(*(const Vector3_s0059aed0*)&kLocalForward, ufo->mNextOrientation);
+        ufo->mNextOrientation = ((SP::PlanetModelLocal*)SP::PlanetModel())->BuildSurfaceOrientation(ufo->mNextPosition, forward);
 
-    SP::cUFOSimulator* pSim = SP::GetUFOSimulator_s0106_0df0();
-    SP::cSPSimulatorSpaceGame* pSimReal = (SP::cSPSimulatorSpaceGame*)pSim;
-    void* pPlayerUFO = pSimReal->GetPlayerInventory();
-    bool bIsPlayer = (pSim != NULL && ufo == pPlayerUFO) ? true : false;
+        SP::cUFOSimulator* pSim = SP::GetUFOSimulator_s0106_0df0();
+        SP::cSPSimulatorSpaceGame* pSimReal = (SP::cSPSimulatorSpaceGame*)pSim;
+        bool bIsPlayer = pSim != NULL && (void*)ufo == (void*)pSimReal->GetPlayerInventory();
 
-    Vector3_s0059aed0 facing = forward - up * forward.Dot(up);
-    cQuat targetOrientation;
-    bool bTurn = false;
+        Vector3_s0059aed0 facing = forward - up * forward.Dot(up);
 
-    if (bIsPlayer && ufo->mKeyboardRotation != 0.0f) {
-        // keyboard rotation about the local up axis
-        float rotation = Clamp(ufo->mKeyboardRotation, -1.0f, 1.0f) * 0.5f;
-        ufo->mKeyboardRotation = 0.0f;
-        const Vector3_s0059aed0* pAxisSource = &ufo->mNextPosition;
-        if (ufo->mAtDestination && (SP::GameTimeManager()->mCachedPauseState & 1) == 0)
-            pAxisSource = &ufo->mDestination;
-        Vector3_s0059aed0 axis = pAxisSource->SafeNormalized();
-        cQuat spin = cQuat::AxisAngle(axis, rotation).Normalized();
-        facing = RotateVector(forward, spin);
-        cQuat qFacingUp;
-        QuaternionFromFacingAndUp_0069b600(&qFacingUp, &facing, &up);
-        targetOrientation = Normalize(qFacingUp);
-        bTurn = true;
-    } else if (bIsPlayer && pSim->mbMouseSteering && !ufo->mAtDestination) {
-        // mouse steering: face where the planet camera looks
-        SP::cPlanetCamera* pCamera = SP::GetPlanetCamera();
-        if (pCamera != NULL) {
-            facing = pCamera->mFacing;
+        if (bIsPlayer && ufo->mKeyboardRotation != 0.0f) {
+            // keyboard rotation about the local up axis
+            float rotation = SseClamp(ufo->mKeyboardRotation, -1.0f, 1.0f) * 0.5f;
+            ufo->mKeyboardRotation = 0.0f;
+            const Vector3_s0059aed0* pAxisSource = &ufo->mNextPosition;
+            if (ufo->mAtDestination && (SP::GameTimeManager()->mCachedPauseState & 1) == 0)
+                pAxisSource = &ufo->mDestination;
+            Vector3_s0059aed0 axis = pAxisSource->SafeNormalized();
+            cQuat spin = cQuat::AxisAngle(axis, rotation).Normalized();
+            facing = RotateVector(forward, spin);
             cQuat qFacingUp;
             QuaternionFromFacingAndUp_0069b600(&qFacingUp, &facing, &up);
-            targetOrientation = Normalize(qFacingUp);
-            bTurn = true;
+            const cQuat targetOrientation = Normalize(qFacingUp);
+            TurnTowards(ufo->mNextOrientation, targetOrientation, pTuning, dt);
+        } else if (bIsPlayer && pSim->mbMouseSteering && !ufo->mAtDestination) {
+            // mouse steering: face where the planet camera looks
+            SP::cPlanetCamera* pCamera = SP::GetPlanetCamera();
+            if (pCamera != NULL) {
+                facing = pCamera->mFacing;
+                cQuat qFacingUp;
+                QuaternionFromFacingAndUp_0069b600(&qFacingUp, &facing, &up);
+                const cQuat targetOrientation = Normalize(qFacingUp);
+                TurnTowards(ufo->mNextOrientation, targetOrientation, pTuning, dt);
+            }
+        } else if (ufo->mRotateTowardsDestination && !ufo->mAtDestination &&
+                   ufo->mDamageVelocity.SquaredLength() < 1.5258789e-05f) {
+            // turn toward the destination (projected onto the tangent plane)
+            const Vector3_s0059aed0 offset = ufo->mDestination - oldPos;
+            Vector3_s0059aed0 toDest = offset - up * offset.Dot(up);
+            if (ufo->mBackingUp)
+                toDest.Set(-toDest);
+            float dist = toDest.Length();
+            if (dist > 5.0f)
+                facing.Set(toDest * (1.0f / dist));
+            cQuat qFacingUp;
+            QuaternionFromFacingAndUp_0069b600(&qFacingUp, &facing, &up);
+            const cQuat targetOrientation = Normalize(qFacingUp);
+            TurnTowards(ufo->mNextOrientation, targetOrientation, pTuning, dt);
         }
-    } else if (ufo->mRotateTowardsDestination && !ufo->mAtDestination &&
-               ufo->mDamageVelocity.SquaredLength() < 1.5258789e-05f) {
-        // turn toward the destination (projected onto the tangent plane)
-        Vector3_s0059aed0 toDest = ufo->mDestination - oldPos;
-        toDest = toDest - up * toDest.Dot(up);
-        if (ufo->mBackingUp)
-            toDest = -toDest;
-        float dist = toDest.Length();
-        if (dist > 5.0f)
-            facing = toDest * (1.0f / dist);
-        cQuat qFacingUp;
-        QuaternionFromFacingAndUp_0069b600(&qFacingUp, &facing, &up);
-        targetOrientation = Normalize(qFacingUp);
-        bTurn = true;
-    }
 
-    if (bTurn) {
-        float t = Min(((::cUFOKinestheticsTuning_s00c3_7490*)pTuning)->GetRotationRate() * dt, 1.0f);
-        ufo->mNextOrientation = SlerpWrap(ufo->mNextOrientation, targetOrientation, t);
-    }
+        // ---- nose tilt from forward speed and climb rate
+        if (ufo->mUFOType != 1) {
+            float noseFactor = ((::cUFOKinestheticsTuning_s00c3_74a0*)pTuning)->GetNoseTiltFactor();
+            float maxNose = ((::cUFOKinestheticsTuning_s00f1_9170*)pTuning)->GetMaxNoseTilt() * kDegToRad;
+            float verticalFactor = ((::cUFOKinestheticsTuning_s00c3_74c0*)pTuning)->GetVerticalTiltFactor();
+            float maxVertical = ((::cUFOKinestheticsTuning_s00c3_74b0*)pTuning)->GetMaxVerticalTilt() * kDegToRad;
+            float maxTilt = Max(maxNose, maxVertical);
+            float rate = ((::cUFOKinestheticsTuning_s007d_bd40*)pTuning)->GetNoseTiltRate();
 
-    // ---- nose tilt from forward speed and climb rate
-    if (ufo->mUFOType != 1) {
-        float noseFactor = ((::cUFOKinestheticsTuning_s00c3_74a0*)pTuning)->GetNoseTiltFactor();
-        float maxNose = ((::cUFOKinestheticsTuning_s00f1_9170*)pTuning)->GetMaxNoseTilt() * kDegToRad;
-        float verticalFactor = ((::cUFOKinestheticsTuning_s00c3_74c0*)pTuning)->GetVerticalTiltFactor();
-        float maxVertical = ((::cUFOKinestheticsTuning_s00c3_74b0*)pTuning)->GetMaxVerticalTilt() * kDegToRad;
-        float maxTilt = Max(maxNose, maxVertical);
-        float rate = ((::cUFOKinestheticsTuning_s007d_bd40*)pTuning)->GetNoseTiltRate();
+            Vector3_s0059aed0 nose = RotateVector(*(const Vector3_s0059aed0*)&kLocalForward, ufo->mNextOrientation);
+            float forwardAmount = SseClamp(ufo->mNextVelocity.Dot(nose) * noseFactor, -1.0f, 1.0f);
+            float invDt = 1.0f / (dt + 0.001f);
+            Vector3_s0059aed0 climbVel = (ufo->mNextPosition - oldPos) * invDt;
+            float climbAmount = SseClamp(climbVel.Dot(up) * verticalFactor, -1.0f, 1.0f);
 
-        Vector3_s0059aed0 nose = RotateVector(*(const Vector3_s0059aed0*)&kLocalForward, ufo->mNextOrientation);
-        float forwardAmount = Clamp(ufo->mNextVelocity.Dot(nose) * noseFactor, -1.0f, 1.0f);
-        float invDt = 1.0f / (dt + 0.001f);
-        Vector3_s0059aed0 climbVel = (ufo->mNextPosition - oldPos) * invDt;
-        float climbAmount = Clamp(climbVel.Dot(up) * verticalFactor, -1.0f, 1.0f);
+            float tilt = SseClamp(maxNose * forwardAmount - maxVertical * climbAmount, -maxTilt, maxTilt);
+            float blend = Min(rate * dt, 1.0f);
+            ufo->mCurrentNoseTilt = (tilt - ufo->mCurrentNoseTilt) * blend + ufo->mCurrentNoseTilt;
+            ufo->mNextOrientation *= cQuat::AxisAngle(*(const Vector3_s0059aed0*)&g_vSolarAxisX, -ufo->mCurrentNoseTilt);
+        }
 
-        float tilt = Clamp(maxNose * forwardAmount - maxVertical * climbAmount, -maxTilt, maxTilt);
-        float blend = Min(rate * dt, 1.0f);
-        ufo->mCurrentNoseTilt = (tilt - ufo->mCurrentNoseTilt) * blend + ufo->mCurrentNoseTilt;
-        ufo->mNextOrientation *= cQuat::AxisAngle(*(const Vector3_s0059aed0*)&g_vSolarAxisX, -ufo->mCurrentNoseTilt);
-    }
+        // ---- bank from sideways turning
+        if (ufo->mUFOType != 1) {
+            float bankFactor = ((::cUFOKinestheticsTuning_s00c3_74d0*)pTuning)->GetBankTiltFactor();
+            float bankRate = ((::cUFOKinestheticsTuning_s00c3_74e0*)pTuning)->GetBankTiltRate();
+            float maxBank = ((::cUFOKinestheticsTuning_s00c3_74f0*)pTuning)->GetMaxBankTilt() * kDegToRad;
 
-    // ---- bank from sideways turning
-    if (ufo->mUFOType != 1) {
-        float bankFactor = ((::cUFOKinestheticsTuning_s00c3_74d0*)pTuning)->GetBankTiltFactor();
-        float bankRate = ((::cUFOKinestheticsTuning_s00c3_74e0*)pTuning)->GetBankTiltRate();
-        float maxBank = ((::cUFOKinestheticsTuning_s00c3_74f0*)pTuning)->GetMaxBankTilt() * kDegToRad;
-
-        Vector3_s0059aed0 right = RotateVector(*(const Vector3_s0059aed0*)&g_vSolarAxisX, ufo->mNextOrientation);
-        float bank = right.Dot(facing) * bankFactor;
-        float blend = Min(bankRate * dt, 1.0f);
-        ufo->mCurrentBankAmount = (bank - ufo->mCurrentBankAmount) * blend + ufo->mCurrentBankAmount;
-        ufo->mNextOrientation *= cQuat::AxisAngle(*(const Vector3_s0059aed0*)&kLocalForward, maxBank * ufo->mCurrentBankAmount);
+            const Vector3_s0059aed0& right = RotateVector(*(const Vector3_s0059aed0*)&g_vSolarAxisX, ufo->mNextOrientation);
+            float bank = right.Dot(facing) * bankFactor;
+            float blend = Min(bankRate * dt, 1.0f);
+            ufo->mCurrentBankAmount = (bank - ufo->mCurrentBankAmount) * blend + ufo->mCurrentBankAmount;
+            ufo->mNextOrientation *= cQuat::AxisAngle(*(const Vector3_s0059aed0*)&kLocalForward, maxBank * ufo->mCurrentBankAmount);
+        }
     }
 
     // ---- damage wobble: the offset decays and tilts the hull away from it
     float decayBlend = Min(dt * kDamageOffsetDecayRate, 1.0f);
-    ufo->mOffsetDueToDamage += (Vector3_s0059aed0::ZERO - ufo->mOffsetDueToDamage) * decayBlend;
+    ufo->mOffsetDueToDamage = ufo->mOffsetDueToDamage + (Vector3_s0059aed0::ZERO - ufo->mOffsetDueToDamage) * decayBlend;
 
     static const float sMinOffsetSq = MinDamageOffsetSq();
     if (ufo->mOffsetDueToDamage.SquaredLength() > sMinOffsetSq) {
@@ -1587,7 +1585,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float axisLength = axis.Length();
         if (axisLength > 1.5258789e-05f) {
             cQuat wobble = cQuat::AxisAngle(axis * (1.0f / axisLength), amount * sMaxWobbleAngle);
-            ufo->mNextOrientation = wobble * ufo->mNextOrientation;
+            ufo->mNextOrientation.Set(wobble * ufo->mNextOrientation);
         }
     }
 }
