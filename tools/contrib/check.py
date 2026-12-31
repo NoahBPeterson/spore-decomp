@@ -19,7 +19,7 @@ before it precompiled once, definitions it does not reach left out; tools/contri
 once against the whole file. A non-match is reported from it, labelled "fast unit"; a match is always redone on the
 whole file, which alone says MATCH and records it.
 """
-import argparse, os, subprocess, sys, time
+import argparse, os, re, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(ROOT, "tools", "difftest"),
@@ -83,7 +83,7 @@ def main():
                     fdata, _frel = F.extract(fsecs, fsyms, got[1])
                     print("\ncloseness: %.2f%% of instructions in common with the original, order ignored (fast unit)"
                           % closeness.score(fdata, closeness.retail_bytes(va, fp["size"], IMAGE), va))
-                    _keep(got[0], va, fp["size"], got[1])
+                    _in_place(_keep(got[0], va, fp["size"], got[1]), got[0], got[1])
                 except Exception as e:      # advice only
                     print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
             print("(fast unit: nothing recorded; without --fast, or on a match, the whole file is compiled)")
@@ -144,7 +144,9 @@ def main():
             except Exception as e:      # advice only; it must never break check.py
                 print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
             if not raw and not stub:
-                _neartriage(obj, sym, va, fp["size"], src, flags, _keep(obj, va, fp["size"], sym))
+                kept = _keep(obj, va, fp["size"], sym)
+                _in_place(kept, obj, sym)
+                _neartriage(obj, sym, va, fp["size"], src, flags, kept)
             if not a.no_quick:
                 # is the source wrong, or does it only compile differently? (seconds; tools/equiv/quick.py)
                 print()
@@ -301,6 +303,25 @@ def _keep(obj, va, size, sym=None):
     except Exception as e:      # advice only; it must never break check.py
         print("listing: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
         return None
+
+
+def _in_place(listing, obj, sym):
+    """Print c2scope's `in place` figure: how many of the original's instructions ours has at the same position, with
+    registers, frame displacements and targets masked. closeness ignores order; this does not, so the two together
+    rank a variant (a `case` reorder moves this one and leaves closeness where it was). Advice only."""
+    c2scope = os.environ.get("C2SCOPE") or os.path.join(ROOT, "work", "c2scope")
+    tool = os.path.join(c2scope, "tools", "neartriage.py")
+    if not (listing and os.path.exists(tool)):
+        return
+    try:
+        r = subprocess.run([sys.executable, tool, listing, os.path.abspath(obj), "--func", sym, "--regions", "--top", "1"],
+                           cwd=c2scope, capture_output=True, text=True, timeout=60)
+        m = re.search(r"in place: (\d+ of \d+) original instructions paired in place after masking \(([\d.]+%)", r.stdout)
+        if m:
+            print("in place: %s of the original's instructions (%s) are at the same position in yours, registers and "
+                  "frame slots masked (c2scope neartriage --regions; `--regions --region K` shows one region)" % m.groups())
+    except Exception:       # noqa: BLE001 (an older c2scope, a timeout: say nothing)
+        pass
 
 
 def _neartriage(obj, sym, va, size, src, flags, listing=None):
