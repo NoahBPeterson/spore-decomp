@@ -58,6 +58,7 @@ extern "C" void* GetCommandServer() throw(...);           // 0x006895b0
 #include "SP/cHerd.h"
 #include "SP/cFlagObject.h"
 #define STANDIN_OWN_TRIBEMODE
+#define STANDIN_TRIBE_SPLASH
 #include "SPGonzago/StandInCallees.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cSPIdentity.h"
