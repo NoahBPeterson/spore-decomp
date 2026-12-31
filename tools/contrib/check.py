@@ -77,6 +77,15 @@ def main():
                 sys.stdout.flush()
                 subprocess.run([sys.executable, os.path.join(ROOT, "tools", "matching", "cmpdis.py"), got[0], got[1],
                                 "%08x" % va])
+                try:    # the same figure and kept files as the whole-file path, so that --fast can drive iteration
+                    import closeness
+                    fsecs, fsyms = F.parse_coff(got[0])
+                    fdata, _frel = F.extract(fsecs, fsyms, got[1])
+                    print("\ncloseness: %.2f%% of instructions in common with the original, order ignored (fast unit)"
+                          % closeness.score(fdata, closeness.retail_bytes(va, fp["size"], IMAGE), va))
+                    _keep(got[0], va, fp["size"], got[1])
+                except Exception as e:      # advice only
+                    print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
             print("(fast unit: nothing recorded; without --fast, or on a match, the whole file is compiled)")
             return 1
         if r is not None:
@@ -309,6 +318,9 @@ def _neartriage(obj, sym, va, size, src, flags, listing=None):
     cmd = [sys.executable, tool, "--c2", build, "--image", IMAGE, "--va", "0x%08x" % va, "--size", str(size), obj,
            "--func", sym, "--src", os.path.abspath(src), "--"] + [
         "/I" + os.path.join(ROOT, f[2:]) if f.startswith("/I") else f for f in flags if f != "/vc71"]
+    inc = "/I" + os.path.join(ROOT, "match", "include")      # compile_obj adds it itself; the c2scope tools need it said
+    if inc not in cmd:
+        cmd.append(inc)
     try:
         r = subprocess.run(cmd, cwd=c2scope, capture_output=True, text=True, timeout=60)
         out = r.stdout.strip() if r.returncode == 0 else "failed: " + (r.stderr.strip().splitlines() or ["no output"])[-1]
