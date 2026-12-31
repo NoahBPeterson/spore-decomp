@@ -3201,8 +3201,6 @@ void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])
 {
     hkConvexPieceShape* shape = new (storage) hkConvexPieceShape(m_radius);
     shape->m_collection = m_displayMesh;
-    hkVector4_s010c_aa30* vertices =
-        (hkVector4_s010c_aa30*)(((unsigned int)storage + sizeof(hkConvexPieceShape) + 15) & ~15);
 
     __declspec(align(16)) char buffer[512];
     if (key < (hkUint32)m_convexPieceStream->m_convexPieceOffsets.m_size)
@@ -3212,6 +3210,7 @@ void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])
         const hkUint32* piece = &stream->m_convexPieceStream.m_data[offset];
         shape->m_numKeys = stream->m_convexPieceStream.m_data[offset];
         shape->m_keys = &piece[1];
+        hkVector4_s010c_aa30* vertices = (hkVector4_s010c_aa30*)(((unsigned int)storage + sizeof(hkConvexPieceShape) + 15) & ~15);
         shape->m_vertices = vertices;
         shape->m_numVertices = 0;
         int firstBit = 0;
@@ -3237,6 +3236,7 @@ void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])
     {
         shape->m_numKeys = 1;
         shape->m_keys = &m_convexPieceStream->m_convexPieceSingleTriangles.m_data[key - m_convexPieceStream->m_convexPieceOffsets.m_size];
+        hkVector4_s010c_aa30* vertices = (hkVector4_s010c_aa30*)(((unsigned int)storage + sizeof(hkConvexPieceShape) + 15) & ~15);
         shape->m_vertices = vertices;
         shape->m_numVertices = 3;
         const hkUint32 triangleKey = shape->m_keys[0];
