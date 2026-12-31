@@ -1076,9 +1076,28 @@ struct VObj {
 };
 
 struct SubObj {
+    float mData[11];
+    VObj* mpObject;
     SubObj* FUN_00ade060(void* p);
-    int FUN_00ad9010(void* p);
+    SubObj& FUN_00ad9010(const SubObj& other);
 };
+// 0x00ad9010, the assignment of an action target. Its body is visible here, as it was to retail's compiler: it only
+// reads the target, so a caller keeps the target's object in a register.
+__declspec(noinline) SubObj& SubObj::FUN_00ad9010(const SubObj& other)
+{
+    for (int i = 0; i < 11; ++i)
+        mData[i] = other.mData[i];
+    VObj* const object = other.mpObject;
+    VObj* const old = mpObject;
+    if (object != old) {
+        if (object)
+            object->v0bc();
+        mpObject = object;
+        if (old)
+            old->v0c0();
+    }
+    return *this;
+}
 struct QueryResult {
     char pad_000[0x10];
     SubObj sub;
@@ -1122,7 +1141,7 @@ struct cTriggerMgr {
     VObj* FUN_00adb250(int key, int val);
     __forceinline void FUN_00adc890(int key, VObj* obj, int val) { ((::s00adbca0::NameTbl*)this)->Insert(key, (::s00adbca0::IRef*)obj, val); }
     int  PostTrigger(int a1, int a2, int a3, uint32_t* a4, int a5, int a6);
-    void PostAction(int a1, int a2, int a3);
+    void PostAction(int action, void* target, int mode);
     void FUN_00ae0a80(int a1, int a2);
 };
 
@@ -1250,28 +1269,28 @@ struct ActionList_ae0a80
 };
 
 // @ 0x00ae09b0
-void cTriggerMgr::PostAction(int a1, int a2, int a3)
+void cTriggerMgr::PostAction(int action, void* target, int mode)
 {
-    if (a3 == 0) {
+    if (mode == 0) {
         TaskQueue_ae0a80* queue = (TaskQueue_ae0a80*)&f118;
         if (!queue->empty())
-            a3 = queue->back().id;
+            mode = queue->back().id;
         else
-            a3 = (int)f148;
+            mode = (int)f148;
     }
 
-    VObj* obj = FUN_00adb250(0x4474369, a3);
+    VObj* obj = FUN_00adb250(0x4474369, mode);
     if (obj == 0) {
         void* mem = ::operator new[](0x58, "Simulator/cObjectContext", 0, 0, 0, 0);
         obj = (VObj*)new (mem) ::Ns00adf840::Simulator::cObjectContext;
-        FUN_00adc890(0x4474369, obj, a3);
+        FUN_00adc890(0x4474369, obj, mode);
         if (obj == 0)
             return;
     }
 
     QueryResult* r = (QueryResult*)obj->v00c(0x446e39c);
     if (r != 0)
-        r->sub.FUN_00ade060(&a1)->FUN_00ad9010((void*)a2);
+        r->sub.FUN_00ade060(&action)->FUN_00ad9010(*(const SubObj*)target);
 }
 
 // @ 0x00ae0a80
@@ -1325,7 +1344,7 @@ cSPUIEventLog* EventLog();
 bool GetPropertyAsUint32(const cPropertyList* list, uint32_t id, uint32_t* result);
 bool GetPropertyAsString8(const cPropertyList* list, unsigned int id, eastl::basic_string<char, eastl::allocator>* result);
 }
-struct CActionTarget { float mData[11]; Ns00ae08b0::VObj* mpObject; CActionTarget(); };
+struct CActionTarget { float mData[11]; Ns00ae08b0::VObj* mpObject; __declspec(noalias) CActionTarget(); };
 namespace Ns00ae08b0 {
 
 struct String8 {
@@ -1368,21 +1387,19 @@ bool __cdecl FUN_00ae0b80(int param_1)
     if (data) {
         CActionTarget target;
         VObj* const found = data ? (VObj*)data->AsInterface((::EA::COM::InterfaceId)0x1186577) : 0;
-        VObj* object = target.mpObject;
-        if (found != object) {
-            VObj* const old = object;
+        if (found != target.mpObject) {
+            VObj* const old = target.mpObject;
             if (found)
                 found->v0bc();
             target.mpObject = found;
-            object = target.mpObject;
             if (old)
                 old->v0c0();
         }
-        if (object) {
+        if (target.mpObject) {
             uint32_t action;
             if (::SP::GetPropertyAsUint32(props, 0x4531c33, &action) && action != 0)
-                ((cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(action, (int)&target, 0);
-            object->v0c0();
+                ((cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(action, &target, 0);
+            target.mpObject->v0c0();
         }
     }
 
