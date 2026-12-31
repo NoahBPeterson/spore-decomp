@@ -312,6 +312,15 @@ static __forceinline hkReal hkInverseLength(hkReal lengthSqr)
 	return lengthSqr != 0.0f ? 1.0f / (hkReal)sqrt(lengthSqr) : 0.0f;
 }
 
+// self *= scale, in extended precision
+static __forceinline void hkMulExtended(hkVector4_s010c_2890& self, double scale)
+{
+	self.x *= scale;
+	self.y *= scale;
+	self.z *= scale;
+	self.w *= scale;
+}
+
 // self += scale * a, in extended precision
 static __forceinline void hkAddScaledExtended(hkVector4_s010c_2890& self, double scale, const hkVector4_s010c_2890& a)
 {
@@ -403,7 +412,7 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 			hkInterpolate4(onAxis, m_vertexA, m_vertexB, along / axisLength);
 			hkVector4_s010c_2890 normal;
 			hkFpu::setSub4(normal, hit, onAxis);
-			hkFpu::mul4d(normal, hkInverseLength(hkDotProducts(normal, normal)));
+			hkMulExtended(normal, hkInverseLength(hkDotProducts(normal, normal)));
 			hkFpu::copy4(output.m_normal, normal);
 			output.m_shapeKey = 0xffffffff;
 			output.m_hitFraction = hitFraction;

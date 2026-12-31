@@ -3013,9 +3013,9 @@ static __forceinline hkVector4_s00b6_5b10* hkHeightFieldAgentAllocateSpheres(int
     const int size = (n << 4) & ~0xf;
     char* next = tm->m_stackCurrent + size;
     char* cur = tm->m_stackCurrent;
-    if (next <= tm->m_stackEnd)
+    if (cur + size <= tm->m_stackEnd)
     {
-        tm->m_stackCurrent = next;
+        tm->m_stackCurrent = cur + size;
         return (hkVector4_s00b6_5b10*)cur;
     }
     return (hkVector4_s00b6_5b10*)tm->allocateStackSlow(size);
@@ -3038,15 +3038,14 @@ static __forceinline void hkHeightFieldAgentTransformSpheres(const hkTransform_s
     hkFpu::copy4(m[3], t.m_translation);
     for (int i = 0; i < n; i++)
     {
-        hkVector4_s00b6_5b10& o = out[i];
         const hkVector4_s00b6_5b10& v = in[i];
         const float vx = v.x, vy = v.y, vz = v.z;
         hkVector4_s00b6_5b10 r;
         r.x = m[0].x * vx + m[1].x * vy + m[2].x * vz + m[3].x;
         r.y = m[0].y * vx + m[1].y * vy + m[2].y * vz + m[3].y;
         r.z = m[0].z * vx + m[1].z * vy + m[2].z * vz + m[3].z;
-        r.w = v.w;
-        hkFpu::copy4(o, r);
+        r.w = in[i].w;
+        hkFpu::copy4(out[i], r);
     }
 }
 // The same transform with the y row's terms added in the order retail's processCollision has.
@@ -3059,15 +3058,14 @@ static __forceinline void hkHeightFieldAgentTransformSpheresZFirst(const hkTrans
     hkFpu::copy4(m[3], t.m_translation);
     for (int i = 0; i < n; i++)
     {
-        hkVector4_s00b6_5b10& o = out[i];
         const hkVector4_s00b6_5b10& v = in[i];
         const float vx = v.x, vy = v.y, vz = v.z;
         hkVector4_s00b6_5b10 r;
         r.x = m[0].x * vx + m[1].x * vy + m[2].x * vz + m[3].x;
         r.y = m[2].y * vz + m[0].y * vx + m[1].y * vy + m[3].y;
         r.z = m[0].z * vx + m[1].z * vy + m[2].z * vz + m[3].z;
-        r.w = v.w;
-        hkFpu::copy4(o, r);
+        r.w = in[i].w;
+        hkFpu::copy4(out[i], r);
     }
 }
 // setTransformedPos with the y and z rows' terms in the order retail's processCollision has.
@@ -4942,8 +4940,9 @@ void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010e0
             cp.m_cdBodyA = &bodyA;
             cp.m_cdBodyB = &bodyB;
             hkVector4_s00b6_5b10 pos;
+            const float radius = sphere->w;
             hkFpu::copy4(pos, *sphere);
-            hkFpu::addMul4(pos, -sphere->w - res->w, *res);
+            hkFpu::addMul4(pos, -radius - res->w, *res);
             setTransformedPos((hkVector4_s00b6_5b10&)cp.m_contact.m_position, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, pos);
             setRotatedDir3((hkVector4_s00b6_5b10&)cp.m_contact.m_separatingNormal, (const hkTransform_s00b6_5b10&)*bodyB.m_motion, *res);
             cp.m_contact.m_separatingNormal.w = res->w;
