@@ -697,58 +697,6 @@ void FUN_00dd9130(const float* pDirection, Vec3* pOutA, Vec3* pOutB)
 }
 
 // Retail takes the two directions in EAX/ECX and returns the quaternion in ESI (__usercall).
-// @ 0x00dd91b0
-Quaternion* FUN_00dd91b0(const Vec3* pA, const Vec3* pB, Quaternion* pOut)
-{
-    Vec3 cross1, cross2, normal;
-    float scale;
-
-    // cross1 = pA x pB, kept unnormalised for the second cross product (the original normalises copies)
-    cross1.x = pB->z * pA->y - pB->y * pA->z;
-    cross1.y = pB->x * pA->z - pA->x * pB->z;
-    cross1.z = pA->x * pB->y - pB->x * pA->y;
-    // cross2 = cross1 x pA
-    cross2.x = pA->z * cross1.y - pA->y * cross1.z;
-    cross2.y = pA->x * cross1.z - pA->z * cross1.x;
-    cross2.z = pA->y * cross1.x - pA->x * cross1.y;
-
-    Vec3 n1;
-    scale = 1.0f / sqrtf(cross1.x * cross1.x + cross1.y * cross1.y + cross1.z * cross1.z + g_013ec4b8);
-    n1.x = cross1.x * scale;
-    n1.y = cross1.y * scale;
-    n1.z = cross1.z * scale;
-
-    Vec3 n2;
-    scale = 1.0f / sqrtf(cross2.x * cross2.x + cross2.y * cross2.y + cross2.z * cross2.z + g_013ec4b8);
-    n2.x = cross2.x * scale;
-    n2.y = cross2.y * scale;
-    n2.z = cross2.z * scale;
-
-    scale = 1.0f / sqrtf(pA->x * pA->x + pA->y * pA->y + pA->z * pA->z + g_013ec4b8);
-    normal.x = pA->x * scale;
-    normal.y = pA->y * scale;
-    normal.z = pA->z * scale;
-
-    // rows: pA x pB, pA, (pA x pB) x pA
-    Matrix33 matrix;
-    matrix.m[0][0] = n1.x;
-    matrix.m[0][1] = n1.y;
-    matrix.m[0][2] = n1.z;
-    matrix.m[1][0] = normal.x;
-    matrix.m[1][1] = normal.y;
-    matrix.m[1][2] = normal.z;
-    matrix.m[2][0] = n2.x;
-    matrix.m[2][1] = n2.y;
-    matrix.m[2][2] = n2.z;
-
-    Quaternion temp;
-    Quaternion* pQuat = QuaternionFromMatrix33_00472b80(&temp, &matrix, 0.0f);
-    pOut->x = pQuat->x;
-    pOut->y = pQuat->y;
-    pOut->z = pQuat->z;
-    pOut->w = pQuat->w;
-    return pOut;
-}
 
 // Retail builds the result in ESI and returns that register (__usercall), so the natural form
 // takes the output vector as a parameter.

@@ -7,3 +7,4 @@
 ../src/game/SPGonzago/_at_00dd85c0.cpp  ?FUN_00dd9040@@YGXPAUcSPUIThrobber@@@Z  00dd9040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd85c0.cpp  ?FUN_00dd9050@@YG_NPAUcSPUIThrobber@@H@Z  00dd9050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd85c0.cpp  ?UpdateThrobberOffset@@YAXPAUcSPUIThrobber@@@Z  00dd9080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd85c0.cpp  ?FUN_00ddab10@@YG_NPAUcSPUIThrobber@@M@Z  00ddab10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
