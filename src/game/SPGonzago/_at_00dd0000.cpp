@@ -978,21 +978,41 @@ static __forceinline Vector3 CrossProduct(const Vector3& a, const Vector3& b)
     r.z = a.x * by - a.y * b.x;
     return r;
 }
+// The element's basis is built with these forms of the vector operators.
+static __forceinline void CrossTo(Vector3& r, const cSPVector3& a, const cSPVector3& b)
+{
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+}
+static __forceinline cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline Vector3 ScaledBy(const Vector3& v, const float& scale)
+{
+    Vector3 r; r.x = scale * v.x; r.y = scale * v.y; r.z = scale * v.z;
+    return r;
+}
+// v / |v|; the small term keeps a zero vector finite.
+static __forceinline cSPVector3 Direction(const cSPVector3& v)
+{
+    return ScaledBy(v, 1.0f / (float)sqrt(v.x * v.x + v.z * v.z + v.y * v.y + 1e-8f));
+}
 // @ 0x00dd91b0
 // The rotation that turns an element to face `direction` with `axis` up.  File-local in the original, which hands it the
 // three arguments in esi, eax and ecx.
-static __declspec(noinline) Quat* FUN_00dd91b0(Quat* out, const Vector3& direction, const Vector3& axis)
+static __declspec(noinline) Quat* FUN_00dd91b0(Quat* out, const cSPVector3& direction, const cSPVector3& axis)
 {
-    Vector3 side;
-    CrossProductTo(side, direction, axis);
-    Vector3 up;
-    CrossProductTo(up, side, direction);
-    side = UnitVector(side);
-    Vector3 unitUp = UnitVector(up);
-    Vector3 forward = UnitVector(direction);
+    cSPVector3 side;
+    CrossTo(side, direction, axis);
+    const cSPVector3& up = Cross(side, direction);
+    const cSPVector3& unitSide = Direction(side);
+    Vector3 unitUp = Direction(up);
+    cSPVector3 forward = Direction(direction);
 
     rw::math::fpu::Matrix33Template<float, 0> basis;
-    basis.xAxis = side;
+    basis.xAxis = unitSide;
     basis.yAxis = forward;
     basis.zAxis = unitUp;
     rw::math::fpu::QuaternionTemplate<float, 0> rotation;
@@ -2332,7 +2352,7 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
     // retail passes the normalised (unscaled) direction; the quaternion goes straight into the first slot
     {
         __declspec(align(16)) Quat rotation;
-        b->mM48[0] = *(Vec4*)FUN_00dd91b0(&rotation, side, g_v0ba4);
+        b->mM48[0] = *(Vec4*)FUN_00dd91b0(&rotation, (const cSPVector3&)side, (const cSPVector3&)g_v0ba4);
     }
 
     const float interval = gUFOScaleInterval;
@@ -2751,7 +2771,7 @@ static __declspec(noinline) void FUN_00dda500(Boid_s00dd_be40* boid)
             facing.y = -direction.y;
             facing.z = -direction.z;
             Quat rotation;
-            boid->mRot = *FUN_00dd91b0(&rotation, facing, g_v0ba4);
+            boid->mRot = *FUN_00dd91b0(&rotation, (const cSPVector3&)facing, (const cSPVector3&)g_v0ba4);
         }
     }
 }
@@ -4081,7 +4101,7 @@ void Swarm_s00dd_be40::FUN_00ddc910(const Vector3* pos, const Vector3* dir, unsi
     ScaleBy(d, 1.0f / sqrtf(lengthSquared + 1e-8f));
 
     Quat q;
-    const Quat& rotation = *FUN_00dd91b0(&q, d, g_v0ba4);
+    const Quat& rotation = *FUN_00dd91b0(&q, d, (const cSPVector3&)g_v0ba4);
     boid->mV78 = rotation;
     boid->mRot = rotation;
     boid->mV88 = rotation;
@@ -4162,7 +4182,7 @@ void Swarm_s00dd_be40::FUN_00ddcad0(const Vector3* pos, const Vector3* dir)
     float maxAngle;
     {
         Quat q;
-        const Quat& rotation = *FUN_00dd91b0(&q, side, g_v0ba4);
+        const Quat& rotation = *FUN_00dd91b0(&q, side, (const cSPVector3&)g_v0ba4);
         maxAngle = g_maxAngle;
         boid->mV78 = rotation;
     }
