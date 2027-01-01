@@ -89,3 +89,4 @@
 ../src/game/SPEngine/_at_00710000.cpp  __unwindfunclet$?CompactAttributeVertices@MeshBuilderUV@@QAEXXZ$0  01210580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?addIndices0@MeshBuilder8@@QAEXHPBHH@Z  00718680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  _EmitSphere  0071d550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?FUN_007173e0@@YIXPAUSelEditor@@@Z  007173e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
