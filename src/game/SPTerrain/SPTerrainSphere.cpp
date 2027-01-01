@@ -168,7 +168,6 @@ struct Vec3Vec { __declspec(noalias) void reserve(unsigned int n); };
 struct VVec { __declspec(noalias) void reserve(unsigned int n); };
 struct Vec8Thing { int FUN_0077d970(unsigned int val); };
 struct RefObj;
-struct CubeMapBuffer_s00f918d0 { void SmoothEdges(); };
 struct CCloudTypeStep;
 CCloudTypeStep* __fastcall FUN_00fc16b0(CCloudTypeStep* step);
 CCloudTypeStep* __fastcall FUN_00fc17e0(CCloudTypeStep* step);
@@ -1461,7 +1460,7 @@ struct ImgBase {
     ImgBase();                    // 0xf8ee70
     void Init(int n);             // 0xf92250
     __forceinline void Assign(ImgBase* src) { ((SP::cTerrainMap<float>*)this)->CopyMap(*(const SP::cTerrainMap<float>*)src); }    // 0xf88360
-    __forceinline void Finish() { ((CubeMapBuffer_s00f918d0*)this)->SmoothEdges(); }                // 0xf918d0
+    __forceinline void Finish() { ((SP::cTerrainMap<unsigned char>*)this)->BlendMapEdges(); }   // 0x00f918d0
     __forceinline void Fini() { ((::GmeListF*)this)->DtorF(); }                  // 0xf8f970 (stack-image destructor)
     __forceinline void CubeEdge(int face, int x, int y, float* data, const float* w, float scale)
     {

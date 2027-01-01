@@ -78,3 +78,4 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?InvalidateLayout@Window@UTFWin@EA@@UAEXXZ  009609b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?GetOrInsert@UserDataMap@@QAEPAPAVIUnknown32@COM@EA@@PBI@Z  00962100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?ChildAdd@WindowLayout@@UAE_NPAVIWindow@UTFWin@EA@@@Z  00962840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?GetClipArea@WindowLayout@@QAE_NAAV?$RectT@M@EA@@@Z  00960be0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -5052,10 +5052,11 @@ void Cls::Run(Civ* target)
                 ref.p->Free();
         }
     }
+    SimUniverse* univ = 0;
     int myAvatar = target->GetAvatar();
     int pid = SP::GetPlayerEmpireID();
     int stmp = ((Obj_s0088_5c90*)SP::StarManager())->m_885c90();
-    SimUniverse* univ = gSimUniverse;
+    univ = gSimUniverse;
     float grobCap = univ->grobCap;
     float empireCap = univ->empireCap;
     UIntSet set;
@@ -5068,7 +5069,14 @@ void Cls::Run(Civ* target)
             uint32_t key = av;
             if (av != myAvatar && av != pid) {
                 if (set.find(key).node == set.end()) {
-                    float d = FUN_010434e0(c->GetPos(), target->GetPos());
+                    // Both arms are the same on purpose: this keeps the call in a block of its own, which decides
+                    // whether the iterator or av gets the first register (docs/codegen.md 20.8). No code is left of it.
+                    double distance;
+                    if (it == v.Begin())
+                        distance = FUN_010434e0(c->GetPos(), target->GetPos());
+                    else
+                        distance = FUN_010434e0(c->GetPos(), target->GetPos());
+                    float d = (float)distance;
                     float cap = (av == stmp) ? grobCap : empireCap;
                     if (cap >= d)
                         set.DoInsertValue(key, Tag());

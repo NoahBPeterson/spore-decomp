@@ -555,8 +555,7 @@ public:
     uint   padA4[(0x484 - 0xa4) / 4];      // +0xa4..0x483
 
     int   Read(void* stream);              // 0x00b18600
-    void* func40h();                       // 0x00bf23d0
-    void* FUN_00bf2660(int);               // 0x00bf2660
+    void  FUN_00bf2660(int);               // 0x00bf2660
     bool  StarMapContainsMap2(int value);  // 0x00bf2cb0
 };
 class ISimulatorSerializable : public cGameData
@@ -860,7 +859,6 @@ void CityVectorShiftDown(cCity_s00bf_4170** pDest, cCity_s00bf_4170** pSource, c
 void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue); // 0x00bf4a60
 void ReduceCitiesForPlanet(cCommunityEditor* pEditor);        // 0x00be1150
 void RefreshCityBadges();                                     // 0x00bf0f90
-void RefreshCityCount();                                      // 0x00bf23d0
 void RefreshCityStatistics(cCommunityEditor* pEditor);        // 0x00bf3b50
 void RecomputeCommunityScore(cCommunityEditor* pEditor);      // 0x00be45b0
 __forceinline uint32_t GetCityCountTarget() { return (uint32_t)SimSingletonAccessor_00befd30(); }  // 0x00befd30
@@ -2780,89 +2778,10 @@ __declspec(noinline) bool __fastcall ReleaseDeadResources(void* map, int edx)
     return true;
 }
 
-// @ 0x00bf23d0
-void* cGameData::func40h()
-{
-    byte* self = (byte*)this;
-    *(int*)(self + 0x484) = 0;
-    *(int*)(self + 0x488) = 0;
-    *(int*)(self + 0x48c) = 0;
-
-    IntVec list = {0, 0, 0};
-    void* sphere = ((SP::cTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
-    if (sphere != 0)
-    {
-        FUN_00555e80(*(int*)((char*)sphere + 0x10fc), &list);
-        FUN_00555e80(*(int*)((char*)sphere + 0x1100), &list);
-        FUN_00555e80(*(int*)((char*)sphere + 0x1104), &list);
-    }
-
-    bool anyBiped = false;
-    uint n = (uint)((list.end - list.begin) >> 2);
-    if (n != 0)
-    {
-        for (uint i = 0; i < n; ++i)
-        {
-            int kind = cCity_UnknownBef980((void*)this, 0, list.begin[i]);
-            if (kind == 2 || kind == 5 || kind == 8)
-                anyBiped = true;
-            if (kind != -1)
-            {
-                int need = SpecialtySlots(kind);
-                if (need <= (int)((mListEnd - mListBegin) >> 2) || DAT_0168bd6c != 0)
-                    self[0x484 + kind] = 1;
-            }
-        }
-
-        if (anyBiped)
-            goto done;
-    }
-
-    {
-        int spec = CitySpecialty((Noun*)this);
-        int kind;
-        if (spec == 0)
-            kind = 2;
-        else if (spec == 1)
-            kind = 8;
-        else if (spec == 2)
-            kind = 5;
-        else
-            goto done;
-
-        if ((int)((mListEnd - mListBegin) >> 2) >= SpecialtySlots(kind))
-            self[0x484 + kind] = 1;
-    }
-
-done:
-    int cityCount = (int)((mListEnd - mListBegin) >> 2);
-    if (g_SimSingleton == 0)
-    {
-        int obj = (int)EAAllocate(200, DAT_0145f924, 0, 0, 0, 0);
-        if (obj != 0)
-        {
-            SimSingleton_ctor((void*)obj);
-            g_SimSingleton = (SimSingleton*)obj;
-        }
-        else
-            g_SimSingleton = 0;
-    }
-    if (cityCount == *(int*)((char*)g_SimSingleton + 0xac))
-    {
-        self[0x486] = 0;
-        self[0x48c] = 0;
-        self[0x489] = 0;
-    }
-
-    if (list.begin != 0 && *(int*)((char*)list.begin - 4) != 0)
-        operator_delete(list.begin);
-    return list.begin;
-}
-
 // @ 0x00bf2660
-void* cGameData::FUN_00bf2660(int)
+void cGameData::FUN_00bf2660(int)
 {
-    return func40h();
+    ((SP::cCivilization*)this)->UpdateSuperweaponCapability();
 }
 
 // @ 0x00bf2670
@@ -4206,7 +4125,7 @@ void cCommunityEditor::ReduceCitiesOnPlanet(cCity_s00bf_4170* pNewCity)
     pSelf->mTargetMinerals = true;
 
     if (SP::GetCurrentGameMode() == SP::kCivMode || ((SP::cPlanetRecord*)SP::GetActivePlanetRecord())->GetTechLevel() == 4)
-        ((cGameData*)this)->func40h();
+        ((SP::cCivilization*)this)->UpdateSuperweaponCapability();
 
     if ((int)pSelf->mCities.size() > mMaxCityCount)
         mMaxCityCount = (int)pSelf->mCities.size();
@@ -4266,7 +4185,7 @@ void cCommunityEditor::DetachCity(cCity_s00bf_4170* pCity, int bRemoving)
     CityRelease(pCity);
 
     if (mpCitiesBegin == mpCitiesEnd && GetCurrentGameMode_s00bf_4170() != &gGameModeSpace)
-        RefreshCityCount();
+        ((SP::cCivilization*)this)->UpdateSuperweaponCapability();
 
     if (mpCitiesBegin == mpCitiesEnd && mpTrackedRefC != nullptr)
         CompanionReleaseContents(mpTrackedRefC);

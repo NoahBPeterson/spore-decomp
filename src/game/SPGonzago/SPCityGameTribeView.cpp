@@ -574,20 +574,21 @@ struct EffectPlace {             // 0x38 bytes, a cSPTransform that starts as th
     SP::Matrix3 mRotation;
     EffectPlace()
         : mFlags(0), mModificationCount(0), mTranslation((const Offset&)kDefaultOffset_16c5c70), mScale(1.0f), mRotation(SP::kDefaultRotationMatrix) {}
-    void SetTranslation(const Offset& p) { (OffsetBits&)mTranslation = (const OffsetBits&)p; mFlags |= 4; mModificationCount++; }
+    void SetTranslation(Offset p) { (OffsetBits&)mTranslation = (const OffsetBits&)p; mFlags |= 4; mModificationCount++; }
     void SetRotation(const SP::Matrix3& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
 };
 static __forceinline Offset Scaled(const Vector3& v, float s) { Offset r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
 static __forceinline Offset ScaledO(const Offset& v, float s) { Offset r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
 static __forceinline Offset Normalized(const Vector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f)); }
 static __forceinline void AddTo(Offset& a, const Offset& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+static __forceinline Offset Sum(const Offset& a, const Offset& b) { Offset r(a); r.x += b.x; r.y += b.y; r.z += b.z; return r; }
 static __forceinline Offset Raised(const float& s, const Offset& v) { Offset r; r.x = s * v.x; r.y = s * v.y; r.z = s * v.z; return r; }
 static __forceinline ::Sim* GetSimSingleton()
 {
     if (g_SimSingleton == 0)
     {
         void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-        g_SimSingleton = (SimSingleton*)(mem ? new(mem) SP::cSimSingleton() : 0);
+        g_SimSingleton = (SimSingleton*)(mem ? new(mem) Ns00ae4fd0::SimSingleton_s00ae4fd0() : 0);
     }
     return (::Sim*)g_SimSingleton;
 }
@@ -612,7 +613,8 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
         const Offset up = Normalized(*param_2->mSpatial.GetPosition());
         const float* const bounds = mpObject->Slot68();
         Offset position = Raised(bounds[5], up);
-        AddTo(position, (const Offset&)*param_2->mSpatial.GetPosition());
+        const Offset base = position;
+        position = Sum(base, (const Offset&)*param_2->mSpatial.GetPosition());
         place.SetTranslation(position);
         Matrix3 orientation;
         SP::Matrix3FromQuaternion((Matrix33*)&orientation, *(const Quaternion*)mpObject->Slot30());
@@ -645,9 +647,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
     if (state != mState_60)
     {
         if (mState_60 == 0)
-        {
             changed = true;
-        }
         else
         {
             switch (state)
@@ -655,11 +655,14 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
             case 1:
                 changed = true;
                 break;
+            case 5:
+                break;
             default:
                 mbTransition_35 = 0;
                 changed = true;
                 break;
-            case 5:
+            }
+            if (!changed)
             {
                 // destroyed: play the collapse effect before swapping the model
                 mbTransition_35 = 1;
@@ -674,8 +677,6 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
                 }
                 SpatialObjectOf(mpObject)->DestroyEffect(collapseID, 1);
                 SpatialObjectOf(mpObject)->sub_b210((void*)collapseID);
-                break;
-            }
             }
         }
     }
@@ -687,44 +688,35 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
         changed = true;
     }
 
-    if (SP::GetCurrentGameMode() == SP::kCivMode && GetSimSingleton()->HasId((int)param_3))
+    if (SP::GetCurrentGameMode() != SP::kCivMode || !GetSimSingleton()->HasId((int)param_3))
     {
-        mState_60 = state;
-        return;
+        if (changed)
+        {
+            EA::ResourceMan::Key modelKey;
+            switch (state)
+            {
+            case 5:
+                modelKey = EA::ResourceMan::Key(0xc99d973e, 0xb1b104, 0x2be764e2);
+                break;
+            case 1:
+                modelKey = param_2->mModelKey_20c;
+                break;
+            case 4:
+                modelKey = param_2->mModelKey_200;
+                break;
+            case 3:
+                modelKey = param_2->mModelKey_1f4;
+                break;
+            case 2:
+                modelKey = param_2->mModelKey_1e8;
+                break;
+            }
+            if (modelKey.mInstance != 0)
+                param_2->mSpatial.SetModelKey(modelKey);
+            else
+                ((SP::cTribe*)param_3)->ChooseNewHutModel();
+        }
     }
-
-    if (!changed)
-    {
-        mState_60 = state;
-        return;
-    }
-
-    EA::ResourceMan::Key modelKey;
-    switch (state)
-    {
-    case 5:
-        modelKey = EA::ResourceMan::Key(0xc99d973e, 0xb1b104, 0x2be764e2);
-        break;
-    case 1:
-        modelKey = param_2->mModelKey_20c;
-        break;
-    case 4:
-        modelKey = param_2->mModelKey_200;
-        break;
-    case 3:
-        modelKey = param_2->mModelKey_1f4;
-        break;
-    case 2:
-        modelKey = param_2->mModelKey_1e8;
-        break;
-    }
-    if (modelKey.mInstance != 0)
-    {
-        param_2->mSpatial.SetModelKey(modelKey);
-        mState_60 = state;
-        return;
-    }
-    ((SP::cTribe*)param_3)->ChooseNewHutModel();
     mState_60 = state;
 }
 }  // namespace SP

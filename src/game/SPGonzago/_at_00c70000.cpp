@@ -314,9 +314,6 @@ public:
 // ---- items of slice s00c7c0c0 end
 
 // ---- items of slice s00c7d120 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_13ec4b8 = 1e-08f;     // 0x013ec4b8  1e-08f
-float g_13ef61c = -2.0f;     // 0x013ef61c  -2.0f
-float g_13f7344 = 0.95f;     // 0x013f7344  ~0.7f
 void* g_1694b70 = 0;     // 0x01694b70  current selection / query filter
 extern char g_13f94d4;   // 0x013f94d4  type-id object passed to Cast
 typedef unsigned int   u32;
@@ -777,70 +774,6 @@ bool __cdecl IsTargetable(void* self)
                 return true;
     }
     return false;
-}
-
-// @ 0x00c7d240
-bool cTargetList::UpdateTarget(void* target)
-{
-    Vec3_s00c7_d120 p1 = ((Vec3_s00c7_d120* (__thiscall*)(void*))
-               ((*(void***)this)[0x14 / 4]))(this)[0];
-    Vec3_s00c7_d120 q = ((Vec3_s00c7_d120* (__thiscall*)(void*))
-              (*(void***)((void**)((*(void***)this)[0x14 / 4]))[1]))(0)[0];
-    (void)q;
-
-    Vec3_s00c7_d120 src = *(Vec3_s00c7_d120*)((char*)&p1);
-    float k = m498;
-    float inv = 1.0f / sqrtf(src.x * src.x + src.y * src.y + src.z * src.z + g_13ec4b8);
-    Vec3_s00c7_d120 p1m(src.x + src.x * inv * k, src.y + src.y * inv * k, src.z + src.z * inv * k);
-
-    Vec3_s00c7_d120 p2 = *(Vec3_s00c7_d120*)((char*)&p1);                 // overwritten below
-    p2 = ((Vec3_s00c7_d120* (__thiscall*)(void*))((*(void***)target)[0x2c / 4]))(target)[0];
-    void* shape = ((void* (__thiscall*)(void*))((*(void***)target)[0x68 / 4]))(target);
-    float r = *(float*)((char*)shape + 0x14) * g_13f7344;
-    float travel = ((float (__thiscall*)(void*))((*(void***)target)[0x74 / 4]))(target) * g_13f7344;
-
-    Vec3_s00c7_d120 d = p2 - p1m;
-    float inv2 = 1.0f / sqrtf(p2.x * p2.x + p2.y * p2.y + p2.z * p2.z + g_13ec4b8);
-    Vec3_s00c7_d120 n2(p2.x * inv2, p2.y * inv2, p2.z * inv2);
-    float invd = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + g_13ec4b8);
-    Vec3_s00c7_d120 nd(d.x * invd, d.y * invd, d.z * invd);
-    Vec3_s00c7_d120 cr(n2.y * nd.z - n2.z * nd.y,
-            n2.z * nd.x - n2.x * nd.z,
-            n2.x * nd.y - n2.y * nd.x);
-    float invc = 1.0f / sqrtf(cr.x * cr.x + cr.y * cr.y + cr.z * cr.z + g_13ec4b8);
-    cr.x *= invc; cr.y *= invc; cr.z *= invc;
-
-    p2.x += n2.x * r; p2.y += n2.y * r; p2.z += n2.z * r;
-
-    void* spatial = RefCast(target, (void*)0x17f243b);
-    if (!spatial)
-        return true;
-
-    g_1694b70 = ((void* (__thiscall*)(void*))((*(void***)this)[0x10 / 4]))(this);
-    p2.x += cr.x * travel; p2.y += cr.y * travel; p2.z += cr.z * travel;
-
-    void* hit = 0;
-    void* mgr = ((void* (__cdecl*)(void))0x00b3d240)();
-    ((void (__thiscall*)(void*, void*, void*, void*, void*, void*, int))
-     ((*(void***)mgr)[0x50 / 4]))(mgr, &p2, &p1m, (void*)IsTargetable, &hit, &hit, 1);
-
-    if (hit != spatial && hit != 0) {
-        p2.x += cr.x * (travel * g_13ef61c);
-        p2.y += cr.y * (travel * g_13ef61c);
-        p2.z += cr.z * (travel * g_13ef61c);
-        ((void (__thiscall*)(void*))((*(void***)hit)[0x04 / 4]))(hit);
-        mgr = ((void* (__cdecl*)(void))0x00b3d240)();
-        ((void (__thiscall*)(void*, void*, void*, void*, void*, void*, int))
-         ((*(void***)mgr)[0x50 / 4]))(mgr, &p2, &p1m, (void*)IsTargetable, &hit, &hit, 1);
-        g_1694b70 = 0;
-        if (hit)
-            ((void (__thiscall*)(void*))((*(void***)hit)[0x04 / 4]))(hit);
-        return false;
-    }
-    g_1694b70 = 0;
-    if (hit)
-        ((void (__thiscall*)(void*))((*(void***)hit)[0x04 / 4]))(hit);
-    return true;
 }
 
 // @ 0x00c7d650

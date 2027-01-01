@@ -1615,80 +1615,76 @@ void WindowLayout::UpdateChildClipFlags()
 }
 #pragma optimize("", on)
 
+// Points as WindowLayout::GetClipArea works with them: the transform returns its result by value.
+struct LayoutPoint3 {
+  float x, y, z;
+  __forceinline LayoutPoint3() {}
+  __forceinline void Sub(const LayoutPoint3& o) { x -= o.x; y -= o.y; z -= o.z; }
+  __forceinline void Add(const LayoutPoint3& o) { x += o.x; y += o.y; z += o.z; }
+  __forceinline LayoutPoint3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct LayoutPoint2 { float x, y; };
+static __forceinline LayoutPoint3 TransformPointByValue(RetailTransform& xform, const LayoutPoint3& p)
+{
+  typedef LayoutPoint3 (RetailTransform::*TransformFn)(const LayoutPoint3&);
+  return (xform.*reinterpret_cast<TransformFn>(&RetailTransform::TransformPoint3))(p);
+}
+static __forceinline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
 // @ 0x00960be0
 bool WindowLayout::GetClipArea(EA::RectT<float>& out)
 {
   unsigned int clipFlag = mFlags & 0x400;
   if (clipFlag == 0 && (mStateBits0 & 2) == 0)
     return false;
-  bool hasClip = (clipFlag != 0);
-  if (hasClip) {
-    float f7 = mPhysicalArea.mRight;
-    float f9 = mPhysicalArea.mBottom;
-    float f10 = mPhysicalArea.mLeft;
-    float f8 = mPhysicalArea.mTop;
+  bool hasClip = false;
+  if (clipFlag) {
+    float width = RectWidth(mPhysicalArea);
+    float height = RectHeight(mPhysicalArea);
     out.mLeft = 0.0f;
     out.mTop = 0.0f;
-    out.mRight = f7 - f10;
-    out.mBottom = f9 - f8;
+    out.mRight = width;
+    out.mBottom = height;
+    hasClip = true;
   }
   if ((mStateBits0 & 2) != 0) {
-    float f7 = mPhysicalArea.mRight;
-    float f9 = mPhysicalArea.mLeft;
-    float f10 = mPhysicalArea.mBottom;
-    float f8 = mPhysicalArea.mTop;
-    float pt[3];
-    float tmp[3];
-    pt[0] = -((mPhysicalArea.mRight - mPhysicalArea.mLeft) * 0.5f);
-    pt[1] = -((mPhysicalArea.mBottom - mPhysicalArea.mTop) * 0.5f);
-    pt[2] = 0.0f;
-    mLocalXform.TransformPoint3(tmp, pt);
-    float* pf = tmp;
-    pt[0] = pf[0] + (f7 + f9) * 0.5f;
-    pt[1] = pf[1] + (f10 + f8) * 0.5f;
-    pt[2] = pf[2];
+    LayoutPoint2 center = { (mPhysicalArea.mRight + mPhysicalArea.mLeft) * 0.5f, (mPhysicalArea.mBottom + mPhysicalArea.mTop) * 0.5f };
+    LayoutPoint3 half(RectWidth(mPhysicalArea) * 0.5f, RectHeight(mPhysicalArea) * 0.5f, 0.0f);
+    LayoutPoint3 pt(-half.x, -half.y, half.z);
+    pt = TransformPointByValue(mLocalXform, pt);
+    pt.Add(LayoutPoint3(center.x, center.y, 0.0f));
     for (WindowLayout* anc = mpWinParent; anc != 0; anc = anc->mpWinParent) {
       if ((anc->mFlags & 0x400) != 0) {
-        float left = -pt[0];
-        float top = -pt[1];
-        float right = (anc->mPhysicalArea.mRight - anc->mPhysicalArea.mLeft) + left;
-        float bottom = (anc->mPhysicalArea.mBottom - anc->mPhysicalArea.mTop) + top;
-        if (!hasClip) {
-          out.mLeft = left;
-          out.mTop = top;
-          out.mBottom = bottom;
-          out.mRight = right;
-        } else if (out.mRight <= left || right <= out.mLeft || out.mBottom <= top || bottom <= out.mTop) {
-          out.mBottom = 0.0f;
-          out.mTop = 0.0f;
-          out.mLeft = 0.0f;
-          out.mRight = 0.0f;
+        LayoutPoint3 size(RectWidth(anc->mPhysicalArea), RectHeight(anc->mPhysicalArea), 0.0f);
+        LayoutPoint3 corner(-pt.x, -pt.y, 0.0f);
+        float left = corner.x;
+        float top = corner.y;
+        float right = size.x + left;
+        float bottom = size.y + top;
+        if (hasClip) {
+          if (left >= out.mRight || out.mLeft >= right || top >= out.mBottom || out.mTop >= bottom) {
+            out.mLeft = out.mTop = out.mRight = out.mBottom = 0.0f;
+          } else {
+            out.mLeft = (out.mLeft > left) ? out.mLeft : left;
+            out.mTop = (out.mTop > top) ? out.mTop : top;
+            out.mRight = (right > out.mRight) ? out.mRight : right;
+            out.mBottom = (bottom > out.mBottom) ? out.mBottom : bottom;
+          }
         } else {
-          if (left < out.mLeft) left = out.mLeft;
           out.mLeft = left;
-          if (top < out.mTop) top = out.mTop;
           out.mTop = top;
-          if (out.mRight < right) right = out.mRight;
           out.mRight = right;
-          float t = out.mBottom;
-          if (bottom <= out.mBottom) t = bottom;
-          out.mBottom = t;
+          out.mBottom = bottom;
         }
         hasClip = true;
       }
       if ((anc->mStateBits0 & 2) == 0)
-        return hasClip;
-      float f7b = anc->mPhysicalArea.mRight;
-      float f9b = anc->mPhysicalArea.mLeft;
-      float f10b = anc->mPhysicalArea.mBottom;
-      float f8b = anc->mPhysicalArea.mTop;
-      pt[0] = pt[0] - (anc->mPhysicalArea.mRight - anc->mPhysicalArea.mLeft) * 0.5f;
-      pt[1] = pt[1] - (anc->mPhysicalArea.mBottom - anc->mPhysicalArea.mTop) * 0.5f;
-      anc->mLocalXform.TransformPoint3(tmp, pt);
-      pf = tmp;
-      pt[0] = pf[0] + (f7b + f9b) * 0.5f;
-      pt[1] = pf[1] + (f10b + f8b) * 0.5f;
-      pt[2] = pf[2];
+        break;
+      center.x = (anc->mPhysicalArea.mRight + anc->mPhysicalArea.mLeft) * 0.5f;
+      center.y = (anc->mPhysicalArea.mBottom + anc->mPhysicalArea.mTop) * 0.5f;
+      pt.Sub(LayoutPoint3(RectWidth(anc->mPhysicalArea) * 0.5f, RectHeight(anc->mPhysicalArea) * 0.5f, 0.0f));
+      pt = TransformPointByValue(anc->mLocalXform, pt);
+      pt.Add(LayoutPoint3(center.x, center.y, 0.0f));
     }
   }
   return hasClip;
