@@ -290,7 +290,7 @@ def equivalent_row(path, src, va, flags, fps):
     if why:
         return "refused: " + why
     try:
-        ours = FN.our_func(va, " ".join(flags))
+        ours = FN.our_func(va, " ".join(flags), src)   # the row's own source: another file may have the function too
     except SystemExit as e:
         return "build failed: %s" % str(e)[-300:]
     h = FN.build_hash(ours)
