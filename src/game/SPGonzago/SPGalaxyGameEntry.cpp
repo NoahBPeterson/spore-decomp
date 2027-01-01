@@ -7990,6 +7990,12 @@ extern const uint32_t kLevelButtonIDs[4] = { 0x53f06ee, 0x53f06f5, 0x53f06fc, 0x
 namespace eastl {
 class allocator_s00df_47b0 { public:
     allocator_s00df_47b0() {}
+    allocator_s00df_47b0(const allocator_s00df_47b0&) {}
+    void deallocate(void* p, size_t n)
+    {
+        __assume(p != 0 && n > 2);
+        delete[] (char*)p;
+    }
 };
 }
 namespace eastl {
@@ -8005,14 +8011,15 @@ template <typename T> struct basic_string_s00df_47b0 {
     T* mpCapacity;
     allocator_s00df_47b0 mAllocator;
 
-    basic_string_s00df_47b0(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    basic_string_s00df_47b0(const T* p, const allocator_s00df_47b0& allocator = allocator_s00df_47b0())
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) { RangeInitialize(p); }
     ~basic_string_s00df_47b0() { DeallocateSelf(); }
 
     __forceinline void RangeInitialize(const T* pBegin) { ((cWString*)this)->RangeInitialize(pBegin); }  // 0x00579a90
     void DoFree(T* p, size_t n)
     {
         if (p)
-            delete[] (char*)p;
+            mAllocator.deallocate(p, n * sizeof(T));
     }
     void DeallocateSelf()
     {
@@ -8059,7 +8066,7 @@ namespace eastl {
 template <typename T1, typename T2> struct pair_s00df_47b0 {
     T1 first;
     T2 second;
-    pair_s00df_47b0(const T1& a, const T2& b);   // 0x008d6580 for <const string16, uint32_t>
+    __declspec(noalias) pair_s00df_47b0(const T1& a, const T2& b);   // 0x008d6580 for <const string16, uint32_t>
 };
 }
 namespace eastl {
@@ -8115,9 +8122,9 @@ struct hash_map_string16_uint {
     }
     void reset()
     {
-        mnElementCount = 0;
         mnBucketCount = 1;
         mpBucketArray = (hash_node_s00df_47b0**)&gpEmptyBucketArray[0];
+        mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
     void DoFreeNodes(hash_node_s00df_47b0** pBucketArray, uint32_t n);   // 0x007c7050
@@ -8132,6 +8139,7 @@ struct hash_map_string16_uint {
         mnElementCount = 0;
     }
     hash_iterator end() { return hash_iterator(mpBucketArray + mnBucketCount); }
+    uint32_t bucket_count() const { return mnBucketCount; }
     hash_iterator find(const string16_s00df_47b0& k);                                     // 0x00def5f0
     insert_return_type DoInsertValue(const value_type& value, true_type);     // 0x00df0ad0
     void DoRehash(uint32_t nBuckets);                                         // 0x00deec30
@@ -20194,15 +20202,30 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
             if (GetPropertyAsString16Array(propList.get(), layoutID, count, names)) {
                 for (int i = 0; i < count; i++) {
                     eastl::hash_iterator it = panels.find(names[i]);
-                    if (it != panels.end())
-                        mNewGameFlow.push_back(it->second);
+                    eastl::hash_node_s00df_47b0** const bucket = panels.mpBucketArray + panels.bucket_count();
+                    __assume(bucket != 0);
+                    eastl::hash_iterator end(bucket);
+                    eastl::hash_node_s00df_47b0* const node = it.mpNode;
+                    _ReadWriteBarrier();
+                    if (node != end.mpNode) {
+                        eastl::vector_s00df_47b0<uint32_t>& flow = mNewGameFlow;
+                        uint32_t* const position = flow.mpEnd;
+                        const uint32_t& panel = node->mValue.second;
+                        if (position < flow.mpCapacity) {
+                            flow.mpEnd = position + 1;
+                            if (position)
+                                *position = panel;
+                        } else {
+                            flow.DoInsertValue(position, panel);
+                        }
+                    }
                 }
             }
         }
 
         SetupPanelA(0x6149007);
         ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->OnModeSelection(0x614c680);
-        StarManager_s00df_47b0()->SetActiveStar(mpGameInfo->GetStarRecord());
+        ((::n00bb6a30::StarSystem*)::SP::StarManager())->ActivatePlanet((::n00bb6a30::PlanetObj*)mpGameInfo->GetStarRecord());
         mpGameInfo->GetStarRecord()->Reset(0);
         mpGameInfo->mKey70 = ResourceKey_s00df_47b0(0, 0, 0);
         mpGameInfo->mKey4C = mpGameInfo->mKey70;
@@ -20228,7 +20251,15 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
     SetCurrentState(0xc);
     mpGameInfo = gameInfo;
     ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)this)->ShowPlanetModel();
-    mZoomTimer.Restart();
+    if (mZoomTimer.mnUnits == 1) {
+        mZoomTimer.mnStartTime = __rdtsc();
+    } else {
+        int64_t now;
+        QueryPerformanceCounter(&now);
+        mZoomTimer.mnStartTime = now;
+    }
+    mZoomTimer.mnTotalElapsed = 0;
+    _ReadWriteBarrier();
     mpGameInfo->mB0 = 0;
 
     IWindow_s00df_47b0* window = ((IWindow_s00df_47b0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x657ce07, true));
@@ -20258,7 +20289,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
     for (uint32_t i = 0; i < 4; i++) {
         window = ((IWindow_s00df_47b0*)((cSPUILayout*)&mLayout)->FindWindowByID(kLevelButtonIDs[i], true));
         if (window)
-            window->SetFlag(2, allUnlocked || gpGGEGlobal_s00df_47b0->IsLevelUnlocked(kLevelIDs[i]));
+            window->SetFlag(2, allUnlocked || ((cGalaxyGameEntryImpl*)gpGGEGlobal_s00df_47b0)->FUN_00de5cb0(kLevelIDs[i]));
     }
     UpdateNavigationControls();
 }

@@ -4768,13 +4768,14 @@ public:
 // @ 0x0114ceb0
 int Scp0::Process(Scp0* self, AudioProcessContext* ctx)
 {
-    if (self->mActive == 0)
+    Scp0* const scp = self;
+    if (scp->mActive == 0)
         return 1;
 
     f32* channels[6];
     StackBlock mix, input, resampled;
     u32 frames = kBlockFrames;
-    const u32 numChannels = self->mNumChannels;
+    const u32 numChannels = scp->mNumChannels;
     const u32 numInputs = self->mOutputChannels;
     const f32 inputRate = *(f32*)(ctx->mpFormat + 0x0c);
     AudioChannelBuffer* source = ctx->mpSrcBuffer;
@@ -4791,58 +4792,58 @@ int Scp0::Process(Scp0* self, AudioProcessContext* ctx)
             channels[i] = mixed[i];
     }
 
-    if (inputRate != self->mOutputRate) {
-        const f32 ratio = inputRate / self->mOutputRate;
-        if (self->mRatio != ratio) {
+    if (inputRate != scp->mOutputRate) {
+        const f32 ratio = inputRate / scp->mOutputRate;
+        if (scp->mRatio != ratio) {
             s32 step = SseRoundToInt(ratio * 65536.0f);
             if (step > kMaxStep)
                 step = kMaxStep;
-            self->mRatio = ratio;
-            self->mStep = step;
+            scp->mRatio = ratio;
+            scp->mStep = step;
         }
 
         f32* output[6];
-        const s32 end = self->mHistoryCount + kBlockFrames;
+        const s32 end = scp->mHistoryCount + kBlockFrames;
         input.Alloc(self->mpSystemUseGetSystemAccessor, 0x480);
-        resampled.Alloc(self->mpSystemUseGetSystemAccessor, self->mNumChannels * self->mMaxOutputFrames * sizeof(f32));
+        resampled.Alloc(self->mpSystemUseGetSystemAccessor, scp->mNumChannels * scp->mMaxOutputFrames * sizeof(f32));
         for (u32 i = 0; i < numChannels; ++i)
-            output[i] = resampled.Samples() + i * self->mMaxOutputFrames;
+            output[i] = resampled.Samples() + i * scp->mMaxOutputFrames;
 
-        f32* history = self->GetHistory();
-        const u32 outputFrames = self->GetOutputFrames(end - self->mFramesNeeded + 1);
+        f32* history = scp->GetHistory();
+        const u32 outputFrames = scp->GetOutputFrames(end - scp->mFramesNeeded + 1);
         u32 phase = 0;
         u32 left = 0;
         for (u32 c = 0; c < numChannels; ++c) {
             f32* samples = input.Samples();
-            for (u32 i = 0; i < self->mHistoryCount; ++i)
+            for (u32 i = 0; i < scp->mHistoryCount; ++i)
                 samples[i] = history[c * kHistoryFrames + i];
-            memcpy(samples + self->mHistoryCount, channels[c], 0x400);
+            memcpy(samples + scp->mHistoryCount, channels[c], 0x400);
 
-            phase = self->mPhase << 16;
+            phase = scp->mPhase << 16;
             u32 consumed = 0;
-            LinearInterpolate(outputFrames, samples, output[c], &consumed, &phase, self->mStep);
+            LinearInterpolate(outputFrames, samples, output[c], &consumed, &phase, scp->mStep);
 
             left = end - consumed;
             for (u32 i = 0; i < left; ++i)
                 history[c * kHistoryFrames + i] = samples[consumed + i];
         }
-        self->mHistoryCount = (u8)left;
-        self->mPhase = phase >> 16;
+        scp->mHistoryCount = (u8)left;
+        scp->mPhase = phase >> 16;
         for (u32 i = 0; i < numChannels; ++i)
             channels[i] = output[i];
         frames = outputFrames;
     }
 
-    const u32 size = self->mBytesPerSample * numChannels * frames;
+    const u32 size = scp->mBytesPerSample * numChannels * frames;
     StackBlock pcm;
     pcm.Alloc(self->mpSystemUseGetSystemAccessor, size);
     if (pcm.mpMemory) {
-        if (self->mSampleFormat == 0)
+        if (scp->mSampleFormat == 0)
             WritePcm16((u8*)pcm.mpMemory, channels, numChannels, frames);
-        self->mOutputBytes = size;
-        if (size > self->mOutputCapacity)
-            self->mOutputBytes = self->mOutputCapacity;
-        memcpy(self->mpOutput, (void*)pcm.mpMemory, self->mOutputBytes);
+        scp->mOutputBytes = size;
+        if (size > scp->mOutputCapacity)
+            scp->mOutputBytes = scp->mOutputCapacity;
+        memcpy(scp->mpOutput, (void*)pcm.mpMemory, scp->mOutputBytes);
         pcm.Restore(self->mpSystemUseGetSystemAccessor);
     }
 

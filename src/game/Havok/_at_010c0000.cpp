@@ -3047,35 +3047,41 @@ void hkTriSampledHeightFieldBvTreeShape::queryAabb(const hkAabb_s010c_44d0& aabb
     box.m_min.z = nr + aabb.m_min.z;
     box.m_min.w = nr + aabb.m_min.w;
 
+    struct GridIndex { uint16_t x, z; };    // the cell indices, as the 16-bit integers they are converted to
     uint32_t minX, minZ, maxX, maxZ;
     {
         GridCoordinates_s010c4f50 cell;
         ConvertToGrid(box.m_min, heightfield->m_floatToIntOffsetFloorCorrected, heightfield->m_floatToIntScale, cell);
-        minX = (uint16_t)(cell.x >> 6);
-        minZ = (uint16_t)(cell.z >> 6);
+        GridIndex index;
+        index.x = (uint16_t)(cell.x >> 6);
+        index.z = (uint16_t)(cell.z >> 6);
+        minX = index.x;
+        minZ = index.z;
     }
     {
         GridCoordinates_s010c4f50 cell;
         ConvertToGrid(box.m_max, heightfield->m_floatToIntOffsetFloorCorrected, heightfield->m_floatToIntScale, cell);
-        maxX = (uint16_t)(cell.x >> 6);
-        maxZ = (uint16_t)(cell.z >> 6);
+        GridIndex index;
+        index.x = (uint16_t)(cell.x >> 6);
+        index.z = (uint16_t)(cell.z >> 6);
+        maxX = index.x;
+        maxZ = index.z;
     }
 
     const uint32_t limitX = heightfield->m_xRes - 1;
     if (!((minX < limitX || maxX < limitX) && (minZ < (uint32_t)(heightfield->m_zRes - 1) || maxZ < (uint32_t)(heightfield->m_zRes - 1))))
         return;
     const uint32_t limitZ = heightfield->m_zRes - 1;
-    const uint32_t lastX = heightfield->m_xRes - 2;
     if (minX >= limitX) minX = 0;
     if (minZ >= limitZ) minZ = 0;
-    if (maxX >= limitX) maxX = lastX;
+    if (maxX >= limitX) maxX = heightfield->m_xRes - 2;
     if (maxZ >= limitZ) maxZ = heightfield->m_zRes - 2;
 
     const int oldSize = hits.m_size;
     if (m_wantAabbRejectionTest)
     {
-        bool below = true;
-        bool above = true;
+        hkBool_s010c_44d0 below = true;
+        hkBool_s010c_44d0 above = true;
         for (uint32_t x = minX; x <= maxX; x++)
         {
             for (uint32_t z = minZ; z <= maxZ; z++)

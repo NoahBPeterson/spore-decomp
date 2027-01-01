@@ -868,24 +868,38 @@ void cGameCinematicsCameraController_s00eb5480::UpdateInterpolation(float deltaT
 }
 
 class cTerrainSphere { public: cSPQuaternion_s00eb5480 BuildSurfaceOrientation(const cSPVector3_s00eb5480& position, const cSPQuaternion_s00eb5480& current); };
-cTerrainSphere* GetActiveTerrainSphere();
-extern bool gSnapToSurface;
+cTerrainSphere* ActiveTerrainSphere();
+static bool gSnapToSurface = true;  // 0x015a93f4
 
-static __forceinline cSPVector3_s00eb5480 Sum(const RwVector3& a, const RwVector3& b) { return cSPVector3_s00eb5480(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline const float& X(const RwVector3& v) { return v.x; }
+static __forceinline const float& Y(const RwVector3& v) { return v.y; }
+static __forceinline const float& Z(const RwVector3& v) { return v.z; }
+static __forceinline const float& X(const RwQuaternion& q) { return q.x; }
+static __forceinline const float& Y(const RwQuaternion& q) { return q.y; }
+static __forceinline const float& Z(const RwQuaternion& q) { return q.z; }
+static __forceinline const float& W(const RwQuaternion& q) { return q.w; }
+static __forceinline float DotProduct(const RwVector3& a, const RwVector3& b) { return X(a) * X(b) + Y(a) * Y(b) + Z(a) * Z(b); }
+static __forceinline float Magnitude(const RwVector3& v) { return (float)sqrt(X(v) * X(v) + Y(v) * Y(v) + Z(v) * Z(v)); }
+static __forceinline bool IsShort(RwVector3 v, float epsilon) { return Magnitude(v) < epsilon; }
+static __forceinline RwVector3 Difference(const RwVector3& a, const RwVector3& b) { return cSPVector3_s00eb5480(X(a) - X(b), Y(a) - Y(b), Z(a) - Z(b)); }
+static __forceinline RwVector3 Sum(const RwVector3& a, const RwVector3& b)
+{
+	cSPVector3_s00eb5480 r(X(a) + X(b), Y(a) + Y(b), Z(a) + Z(b));
+	return r;
+}
 static __forceinline RwVector3 Cross(const RwVector3& a, const RwVector3& b)
 {
-	return MakeVector(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+	return cSPVector3_s00eb5480(Y(a) * Z(b) - Z(a) * Y(b), Z(a) * X(b) - X(a) * Z(b), X(a) * Y(b) - Y(a) * X(b));
 }
-static __forceinline cSPVector3_s00eb5480 Scale(const RwVector3& v, float s) { return cSPVector3_s00eb5480(v.x * s, v.y * s, v.z * s); }
-static __forceinline RwVector3 Unit(const RwVector3& v) { return v * (1.0f / Length(v)); }
+static __forceinline RwVector3 Scale(const RwVector3& v, const float& s) { return cSPVector3_s00eb5480(X(v) * s, Y(v) * s, Z(v) * s); }
+static __forceinline RwVector3 Unit(const RwVector3& v) { return v * (1.0f / Magnitude(v)); }
 
 static __forceinline RwQuaternion Mul(const RwQuaternion& a, const RwQuaternion& b)
 {
 	const RwVector3& av = (const RwVector3&)a;
-	float bw = b.w;
-	RwVector3 bv = MakeVector(b.x, b.y, b.z);
-	cSPVector3_s00eb5480 v = Sum(Sum(Scale(bv, a.w), Scale(av, bw)), Cross(av, bv));
-	return MakeQuaternion(v.x, v.y, v.z, a.w * bw - Dot(av, bv));
+	cSPVector3_s00eb5480 bv((const RwVector3&)b);
+	cSPVector3_s00eb5480 v = Sum(Sum(Scale(bv, W(a)), Scale(av, W(b))), Cross(av, bv));
+	return MakeQuaternion(X(v), Y(v), Z(v), W(a) * W(b) - DotProduct(av, bv));
 }
 
 // @ 0x00eb5c00
@@ -897,27 +911,30 @@ cSPQuaternion_s00eb5480 sCalculateOrientation(const cSPVector3_s00eb5480& from, 
 	RwVector3 fromDir = Unit(from);
 	RwVector3 toDir = Unit(to);
 	RwVector3 sum = Sum(toDir, fromDir);
-	float length = Length(sum);
+	float length = Magnitude(sum);
 	if (length < kEpsilon)
 	{
-		RwVector3 side = Cross(Unit(from - pole), fromDir);
+		RwVector3 offset = Difference(from, pole);
+		RwVector3 direction = Unit(offset);
+		RwVector3 side = Cross(direction, fromDir);
 		RwVector3 v = Cross(fromDir, side);
-		if (Length(v) < kEpsilon)
+		if (IsShort(v, kEpsilon))
 		{
-			v = Cross(fromDir, MakeVector(1.0f, 0.0f, 0.0f));
-			if (Length(v) < kEpsilon)
-				v = Cross(fromDir, MakeVector(0.0f, 0.0f, 1.0f));
+			v = Cross(fromDir, cSPVector3_s00eb5480(1.0f, 0.0f, 0.0f));
+			if (IsShort(v, kEpsilon))
+				v = Cross(fromDir, cSPVector3_s00eb5480(0.0f, 0.0f, 1.0f));
 		}
 		RwVector3 axis = Unit(v);
-		result = Mul(MakeQuaternion(axis.x, axis.y, axis.z, 0.0f), current);
+		result = Mul(cSPQuaternion_s00eb5480(axis.x, axis.y, axis.z, 0.0f), current);
 		return result;
 	}
 	RwVector3 half = sum * (1.0f / length);
-	RwVector3 axis = Cross(fromDir, half);
-	result = Mul(MakeQuaternion(axis.x, axis.y, axis.z, Dot(half, fromDir)), current);
+	cSPVector3_s00eb5480 axis = Cross(fromDir, half);
+	const float w = DotProduct(half, fromDir);
+	result = Mul(cSPQuaternion_s00eb5480(axis.x, axis.y, axis.z, w), current);
 	if (gSnapToSurface)
 	{
-		cTerrainSphere* sphere = GetActiveTerrainSphere();
+		cTerrainSphere* sphere = ActiveTerrainSphere();
 		if (sphere)
 			result = sphere->BuildSurfaceOrientation(to, result);
 	}
@@ -3104,11 +3121,11 @@ struct cString_s00eb92d0 {
 };
 struct PropList { virtual void AddRef(); virtual void Release(); };
 bool __cdecl FUN_005bf0e0(const ResourceKey* key, PropList** out);
-bool __cdecl TryGetUIntProperty(PropList* pl, uint32_t id, uint32_t* out);
+// Writes only *out, so the caller's other locals keep their values across the call.
+extern "C" __declspec(noalias) bool __cdecl TryGetUIntProperty(PropList* pl, uint32_t id, uint32_t* out) throw(...);  // 0x00410370
 int  __cdecl f_00eec580(int v);
-bool __cdecl SetImageFromLayout(IWindow_s00eb92d0* w, cSPUILayout* l, uint32_t id, int a);
-void __cdecl SetNumberString(long long v, wchar_t* buf, int n);
-void __cdecl SetTooltipText(IWindow_s00eb92d0* w, const wchar_t* s, int a, int b);
+char __cdecl SetWindowIconFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, int stateIndex);  // 0x00807c70
+void __cdecl SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);  // 0x00806de0
 extern "C" wchar_t g_13ec468[];         // 0x013ec468 empty wide string
 extern "C" unsigned int DAT_01488848;   // 0x01488848 L"%s/"
 extern "C" const char kAllocNameUI[];   // 0x013f6b3c "UI"
@@ -3119,7 +3136,7 @@ struct FixedWStr {
 	uint32_t mAlloc;
 	wchar_t* mpPool;
 	wchar_t  mBuf[64];
-	FixedWStr() { mpPool = mBuf; mpBegin = mBuf; mpEnd = mBuf; mpCapacity = mBuf + 64; mBuf[0] = 0; }
+	FixedWStr() { mpPool = mBuf; mpEnd = mBuf; mpBegin = mBuf; mpCapacity = mBuf + 64; mBuf[0] = 0; }
 	~FixedWStr() { if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPool) ::operator delete[](mpBegin); }
 	void append(const wchar_t* s);
 };
@@ -3241,33 +3258,32 @@ char View::Activate(int a, Event* e, int b, int c, int d)
 	if (FUN_005bf0e0(key, &pl)) {
 	  if (w4) {
 		FixedWStr str;
-		int v1 = 0;
-		if (TryGetUIntProperty(pl, 0x5888ef41, (uint32_t*)&v1)) {
-			int lvl = v1;
-			int v2 = 0;
-			TryGetUIntProperty(pl, 0xcf837237, (uint32_t*)&v2);
-			int r3 = f_00eec580(lvl + 1);
-			SetImageFromLayout(w4, mpLayout, lvl + 0x7d10de0, -1);
+		int level = 0;
+		if (TryGetUIntProperty(pl, 0x5888ef41, (uint32_t*)&level)) {
+			int points = 0;
+			TryGetUIntProperty(pl, 0xcf837237, (uint32_t*)&points);
+			int nextPoints = f_00eec580(level + 1);
+			SetWindowIconFromLayout((UIWindowInterface*)w4, mpLayout, level + 0x7d10de0, -1);
 			wchar_t numbuf[32];
 			IWindow_s00eb92d0* w5 = (IWindow_s00eb92d0 *)(mpLayout->FindWindowByID(0x7cd1550, 1));
 			if (w5) {
-				SetNumberString(v1, numbuf, 0x20);
+				EA::Locale::SetNumberString(level, numbuf, 0x20);
 				w5->SetText(numbuf);
 			}
-			SetNumberString(v2, numbuf, 0x20);
+			EA::Locale::SetNumberString(points, numbuf, 0x20);
 			FUN_00eb96a0(&str, (const wchar_t*)&DAT_01488848, numbuf);
-			SetNumberString(r3, numbuf, 0x20);
+			EA::Locale::SetNumberString(nextPoints, numbuf, 0x20);
 			str.append(numbuf);
-			SetTooltipText(w4, str.mpBegin, -1, 1);
-			IWindow_s00eb92d0* w6 = (IWindow_s00eb92d0 *)(mpLayout->FindWindowByID(0x7cd1588, 1));
+			SetTooltipText((UIWindowInterface*)w4, str.mpBegin, (void*)-1, 1);
+			cSPUILayout* layout = mpLayout;
+			IWindow_s00eb92d0* w6 = (IWindow_s00eb92d0 *)(layout->FindWindowByID(0x7cd1588, 1));
 			if (w6) {
-				float needed = (float)r3;
+				float needed = (float)nextPoints;
 				float limit = needed - 1.0f;
-				float previous = (float)f_00eec580(v1);
+				float previous = (float)f_00eec580(level);
 				const float m1 = Min2(limit, previous);
-				limit = 1.0f;
-				needed = ((float)v2 - m1) / (needed - m1);
-				const float& filled = Min2(limit, needed);
+				const float one = 1.0f;
+				const float& filled = Min2(one, ((float)points - m1) / (needed - m1));
 				Rect r(*w6->GetRect());
 				r.w = (r.w - r.y) * (1.0f - filled) + r.y;
 				w6->SetRect(&r);

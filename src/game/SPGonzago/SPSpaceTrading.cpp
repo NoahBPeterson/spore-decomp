@@ -4712,8 +4712,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
         cNPCStore_s0103_e8e0* store = mNPCStore[i].get();
         if (store->mPlanetKey == planetKey) {
             if (store->mTimer.GetElapsedTime() > 1800000) {
-                NPCStorePtr& slot = mNPCStore[i];
-                slot = mNPCStore.back().get();
+                mNPCStore[i] = mNPCStore.back();
                 mNPCStore.pop_back();
                 --i;
             }
@@ -4722,7 +4721,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
 
     bool isNew = true;
     int numStores = mNPCStore.size();
-    vector<ItemPtr>* pInventory = (vector<ItemPtr>*)planet;
+    vector<ItemPtr>* pInventory;
     for (int i = 0; i < numStores; ++i) {
         if (mNPCStore[i]->mPlanetKey == planetKey) {
             mLastNPCStoreIndex = i;
@@ -4736,8 +4735,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
             mNPCStore.erase(mNPCStore.mpBegin);
         cNPCStore_s0103_e8e0* pNew = new ("Simulator/cNPCStore", 0, 0, 0, 0) cNPCStore_s0103_e8e0();
         {
-            NPCStorePtr store(pNew);
-            mNPCStore.push_back(store);
+            ((StoreVec&)mNPCStore).push_back((const NPCStorePtr_s0103_c3a0&)NPCStorePtr(pNew));
         }
         mLastNPCStoreIndex = mNPCStore.size() - 1;
         pInventory = &pNew->mNPCInventory;
@@ -4753,9 +4751,9 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
         // erase(begin, end)
         ItemPtr* first = pInventory->mpBegin;
         ItemPtr* last = pInventory->mpEnd;
-        ItemPtr* i = CopyItemPtrs(last, last, first);
+        ItemPtr* newEnd = CopyItemPtrs(last, last, first);
         ItemPtr* end = pInventory->mpEnd;
-        for (; i < end; ++i)
+        for (ItemPtr* i = newEnd; i < end; ++i)
             i->~ItemPtr();
         isNew = true;
         pInventory->mpEnd = pInventory->mpEnd - (last - first);
@@ -4765,11 +4763,15 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
             ResourceKey kind = {0, 0, 0};
             cSpaceInventoryItem_s0103_e8e0* item = (*pInventory)[j].get();
             GetPropertyAsKey(item->mpPropList, 0x34f1a4f, &kind);
-            if (kind.instance == 0x82af541 || (kind.instance == 0x4edcc2bf && !FUN_0103b320(item->mpPropList)))
+            if (kind.instance == 0x82af541)
                 item->mItemCount = 0;
+            else if (kind.instance == 0x4edcc2bf) {
+                if (!FUN_0103b320(item->mpPropList))
+                    item->mItemCount = 0;
+            }
             if (item->mItemCount > 0) {
                 ItemPtr placeholder;
-                CreateCommodityFromID(placeholder, item->GetItemID(), 0, (float)item->GetUnitValue_006c0200());
+                ((SP::cSPSpaceTrading*)this)->CreateCommodityFromID((void**)&placeholder, item->GetItemID(), 0, (float)item->GetUnitValue_006c0200());
                 field_74.push_back(placeholder);
             }
         }
@@ -4779,8 +4781,8 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
     empire->GetStars();
 
     for (int i = 0; i < numCommodities; ++i) {
-        ResourceKey kind = {0, 0, 0};
         intrusive_ptr_s0103_e8e0<PropertyList_s0103_e8e0> props;
+        ResourceKey kind = {0, 0, 0};
         PropertyManager_Get()->GetPropertyList(mCommodities.mpBegin[i].instance, 0x34d97fa, props.AsOutParam());
         GetPropertyAsKey(props.get(), 0x34f1a4f, &kind);
         switch (kind.instance) {
@@ -4799,9 +4801,10 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
             ConsiderBuyingRareGroup(mCommodities.mpBegin[i]);
             break;
         }
-        if (mCommodities.mpBegin[i] == *planet->GetSpiceKey())
+        const ResourceKey& key = mCommodities[i];
+        if (key == *planet->GetSpiceKey())
             spiceOfPlanet = i;
-        else if (mCommodities.mpBegin[i] == *mNPCStore[mLastNPCStoreIndex]->mpSpiceID)
+        else if (mCommodities[i] == *mNPCStore[mLastNPCStoreIndex]->mpSpiceID)
             spiceOfStore = i;
     }
 

@@ -42,6 +42,7 @@ extern const float kDepthBiasStep;
 #include "SP/cJob.h"
 #include "SP/cIApp.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/Manager.h"
 struct BlobShadowRefCounted;
 namespace SP { class cViewer; }
 void CaptureSceneViews(int, SP::cViewer **, float, float, float, float, unsigned short, char, int, int, int);
@@ -1244,7 +1245,25 @@ struct HolderRef_s68650 { RefObj_s68650* p; HolderRef_s68650() : p(0) {} ~Holder
 struct EffectRef_s68650 { RefObj_s68650* p; __forceinline void Assign(void* value) { ((AutoRefCountI<IRefCounted>*)this)->operator=((IRefCounted*)value); } };
 struct RCObj_s68650 { virtual void* Delete(unsigned flags); int mRefCount; };
 struct TargetPtr { RCObj_s68650* p; TargetPtr &Assign(BlobShadowRefCounted *value); };
-struct CellArray_s68650 { CellArray_s68650(const void* records, uint32_t count); };
+struct SpCellRecord;
+struct CellArray {                        // a reference-counted copy of the cell records
+    virtual ~CellArray();                 // slot 0: 0x00700450
+    int mRefCount;                        // +0x04
+    SpCellRecord* mData;                  // +0x08
+    unsigned mCount;                      // +0x0c
+    CellArray(const SpCellRecord* src, unsigned n);   // 0x007003a0
+    __forceinline int Release()
+    {
+        const int count = mRefCount;
+        mRefCount = count - 1;
+        if (count - 1 == 0) {
+            mRefCount = 1;
+            delete this;
+            return 0;
+        }
+        return count - 1;
+    }
+};
 struct Rec7c_s68650 { char data[0x74]; EffectRef_s68650 effect; TargetPtr cells; };
 struct V7cB { Rec7c_s68650* mpBegin; Rec7c_s68650* mpEnd; Rec7c_s68650* mpCap; void Resize(uint32_t n); };
 struct VBig2 { void Resize(unsigned int n); };
@@ -1677,57 +1696,77 @@ C68370::~C68370()
 bool __stdcall LoadRecords(void* stream, RecordOwner_s68650* obj, int unused)
 {
     (void)unused;
+    __declspec(align(16)) struct CellRecord { char mData[0xa0]; };
+    struct CellRecordVector {   // eastl::fixed_vector<CellRecord, 32>
+        CellRecord* mpBegin;
+        CellRecord* mpEnd;
+        CellRecord* mpCapacity;
+        uint32_t mAllocator;
+        CellRecord* mpPool;
+        CellRecord mBuffer[32];
+        __forceinline CellRecordVector()
+        {
+            mpPool = mBuffer;
+            mpBegin = mpEnd = mBuffer;
+            mpCapacity = mBuffer + 32;
+        }
+        __forceinline ~CellRecordVector()
+        {
+            for (CellRecord* record = mpBegin; record < mpEnd; ++record)
+                record->~CellRecord();
+            if (mpBegin && mpBegin != mpPool)
+                Deallocate(mpBegin);
+        }
+        __forceinline void Resize(uint32_t n) { ((VBig2*)this)->Resize(n); }   // 0x00767290
+    };
+    EA::IO::IStream* const input = (EA::IO::IStream*)stream;
     uint32_t count;
-    if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, &count, 4))
+    if (!EA::IO::ReadBytes(input, &count, 4) || !EA::IO::HasRoom(input, 0x38, count))
         return false;
-    if (!EA::IO::HasRoom((EA::IO::IStream *)stream, 0x38, count))
-        return false;
-    V7cB* records = &obj->mRecords;
-    records->Resize(count);
-    CellRecordVec cellVec;
+    V7cB& records = obj->mRecords;
+    records.Resize(count);
+    CellRecordVector cellRecords;
     for (uint32_t i = 0; i < count; i++) {
-        Rec7c_s68650* rec = (Rec7c_s68650*)((char*)records->mpBegin + i * 0x7c);
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, rec, 0x38)) return false;
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, (char*)rec + 0x38, 0x38)) return false;
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, (char*)rec + 0x70, 4)) return false;
-        int key[3];
-        key[0] = 0; key[1] = 0; key[2] = 0;
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, key, 0xc)) return false;
-        if (key[0] == -1) {
-            RefObj_s68650* old = rec->effect.p;
+        Rec7c_s68650& record = records.mpBegin[i];
+        if (!EA::IO::ReadBytes(input, &record, 0x38)
+            || !EA::IO::ReadBytes(input, (char*)&record + 0x38, 0x38)
+            || !EA::IO::ReadBytes(input, (char*)&record + 0x70, 4))
+            return false;
+        EA::ResourceMan::Key key;
+        if (!EA::IO::ReadBytes(input, &key, sizeof(key)))
+            return false;
+        if (key.mType == -1) {
+            RefObj_s68650* const old = record.effect.p;
             if (old) {
-                rec->effect.p = 0;
+                record.effect.p = 0;
                 old->Release();
             }
         } else {
             HolderRef_s68650 holder;
-            void* mgr = SP::ResourceManager();
-            if (((FnGetResource)(*(void***)mgr)[0xc / 4])(mgr, key, holder.AsPPTypeParam(), 0, 0, 0, 0)) {
-                rec->effect.Assign(FUN_00576790((void**)&holder));
-                if (rec->effect.p == 0) return false;
-                SetCachingType(2, rec->effect.p);
+            if (SP::ResourceManager()->GetResource(key, (EA::ResourceMan::Resource**)((AutoRefCount*)&holder)->AsPPTypeParam(), 0, 0, 0, 0)) {
+                *(AutoRefCountI<IRefCounted>*)&record.effect = (IRefCounted*)FUN_00576790((void**)&holder);
+                if (!record.effect.p)
+                    return false;
+                SetCachingType(2, record.effect.p);
             }
         }
         int hasCells;
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, &hasCells, 4)) return false;
-        RCObj_s68650* oldCells = rec->cells.p;
+        if (!EA::IO::ReadBytes(input, &hasCells, 4))
+            return false;
+        CellArray* const oldCells = (CellArray*)record.cells.p;
         if (oldCells) {
-            rec->cells.p = 0;
-            if (--oldCells->mRefCount == 0) {
-                oldCells->mRefCount = 1;
-                oldCells->Delete(1);
-            }
+            record.cells.p = 0;
+            oldCells->Release();
         }
         if (hasCells) {
             uint32_t cellCount;
-            if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, &cellCount, 4)) return false;
-            if (!EA::IO::HasRoom((EA::IO::IStream *)stream, 0xa0, cellCount)) return false;
-            cellVec.Resize(cellCount);
-            if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, cellVec.mpBegin, cellCount * 0xa0)) return false;
-            CellArray_s68650* cells = (CellArray_s68650*)operator new[](0x10, "RenderAsset", 0, 0, 0, 0);
-            if (cells)
-                new (cells) CellArray_s68650(cellVec.mpBegin, cellCount);
-            rec->cells.Assign((BlobShadowRefCounted *)cells);
+            if (!EA::IO::ReadBytes(input, &cellCount, 4) || !EA::IO::HasRoom(input, sizeof(CellRecord), cellCount))
+                return false;
+            cellRecords.Resize(cellCount);
+            const uint32_t size = cellCount * sizeof(CellRecord);
+            if (!EA::IO::ReadBytes(input, cellRecords.mpBegin, size))
+                return false;
+            record.cells.Assign((BlobShadowRefCounted*)new ("RenderAsset", 0, 0, 0, 0) CellArray((const SpCellRecord*)cellRecords.mpBegin, cellCount));
         }
     }
     return true;

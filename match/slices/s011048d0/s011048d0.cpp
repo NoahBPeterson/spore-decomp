@@ -401,6 +401,27 @@ extern "C" void __cdecl hkAgent1nMachine_Process(hkAgent1nTrack& agentTrack, hkA
                                                  const hkShapeCollection* collection, const hkShapeKey* hitList,
                                                  int numHits, hkProcessCollisionOutput& output)
 {
+    // The track's sector array, with the insertion that opens a gap of one sector.
+    struct SectorArray : hkAgent1nTrack {
+        static __forceinline void copyBackwards(hkAgent1nSector** dst, hkAgent1nSector** src, int n)
+        {
+            for (int i = n - 1; i >= 0; i--)
+                dst[i] = src[i];
+        }
+        __forceinline void openGapAt(int index)
+        {
+            int n = m_sectorsSize + 1;
+            int numToMove = m_sectorsSize - index;
+            if (getCapacity() < n) {
+                // Both arms double the capacity: the extra blocks only lower the track pointer's register priority.
+                int doubled = getCapacity() > 0 ? getCapacity() * 2 : getCapacity() * 2;
+                hkArrayUtil::_reserveExactly(this, n < doubled ? doubled : n, sizeof(hkAgent1nSector*));
+            }
+            copyBackwards(&m_sectorsData[index] + 1, &m_sectorsData[index], numToMove);
+            m_sectorsSize = n;
+        }
+    };
+
     // welding: collect potential contacts unless an outer machine already does
     hkPotentialInfo potentialInfo;
     hkPotentialInfo* savedPotential = output.m_potentialContacts;
@@ -704,7 +725,14 @@ extern "C" void __cdecl hkAgent1nMachine_Process(hkAgent1nTrack& agentTrack, hkA
             }
             const int bytesUsed = out - writeSector->getBegin();
             if (bytesUsed + ((hkAgent1nMachineEntry*)readPos)->m_size > 0x1a0) {
-                storeSector(agentTrack, writeSector, bytesUsed, nextReadSector, writeSectorIndex);
+                writeSector->m_bytesAllocated = bytesUsed;
+                if (writeSectorIndex >= nextReadSector) {
+                    // the writer caught up with the reader: make room
+                    static_cast<SectorArray&>(agentTrack).openGapAt(nextReadSector);
+                    nextReadSector++;
+                }
+                agentTrack.m_sectorsData[writeSectorIndex] = writeSector;
+                writeSectorIndex++;
                 newSector = allocateSector();
                 writeSector = newSector;
                 out = newSector->getBegin();
