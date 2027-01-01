@@ -215,3 +215,4 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef3a60@@YIXPAD@Z  00ef3a60  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?Update@CtlQ@@QAEXXZ  00efd020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FilterPickedObjectCallback@@YA_NPAURaySource@@@Z  00ef00e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?Reset@cScenarioTutorials_s00ef_9e40@@QAEXXZ  00ef9e40  /O2 /MD /Gy /TP /Isrc/game/include

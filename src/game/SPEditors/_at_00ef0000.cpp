@@ -9936,11 +9936,14 @@ void cScenarioTutorials_s00ef_9e40::Reset()
     }
 
     for (int i = 0; i < 2; ++i) {
-        const int count = counts[i];
-        g_16c7b50[i] = count != 0;
-        for (int k = 0; k < count; ++k) {
-            const int step = k;
-            mGroups[i].DoInsertValue(step, eastl::true_type());
+        g_16c7b50[i] = counts[i] != 0;
+        int k = 0;
+        if (counts[i] > 0) {
+            const int& count = counts[i];
+            do {
+                const int step = k;
+                mGroups[i].DoInsertValue(step, eastl::true_type());
+            } while (++k < count);
         }
     }
 }
