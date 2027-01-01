@@ -19,3 +19,4 @@
 ../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ??_GcPaletteWidget@SP@@UAEPAXI@Z  005c7370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ?Trigger@cPaletteWidget@SP@@QAEXXZ  005c73d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ??0cSPPaletteItemUISelectable_s005c_6340@SP@@QAE@XZ  005c74a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ?Init@cSPOLDPaletteItemUI_s005c_7500@SP@@QAEXPAVcPaletteFilter@2@PAVUIWindow@2@HPAVcSPSwatch_s005c_7500@2@@Z  005c7500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
