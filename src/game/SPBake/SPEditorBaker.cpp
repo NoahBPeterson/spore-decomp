@@ -190,10 +190,6 @@ struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
     void PreRotateY(float);  // 0x006baa70
 };
-namespace EA { namespace IO {
-struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetProperty(int, float);  // 0x0093bb40
-}; } }
 void Obj15_20070(void*);  // 0x00720070
 extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
 unsigned char GetGlobalExportFlag();  // 0x00461510
@@ -12503,8 +12499,8 @@ void DumpBlockDescriptions(int group, int instance)
 
     MemoryStream haveList(0, 0, "UTF/MemoryStream");
     haveList.AddRef();
-    ((EA::IO::MemoryStreamOps*)&haveList)->SetProperty(1, 1.0f);
-    ((EA::IO::MemoryStreamOps*)&haveList)->SetProperty(2, 2.0f);
+    ((EA::IO::MemoryStream*)&haveList)->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    ((EA::IO::MemoryStream*)&haveList)->SetOption(EA::IO::MemoryStream::kOptionResizeFactor, 2.0f);
 
     for (unsigned t = 0; t < 6; ++t) {
         kBlockListProperty.FreeRange();

@@ -759,23 +759,6 @@ bool EA::XML::WriteToken(EA::IO::IStream* pStream, TokenNode* p, TokenIOContext*
     return pStream->GetState() == 0;
 }
 
-namespace EA { namespace IO { class MemoryStreamOps { public: void SetResize(int option, float value); }; } }  // 0x0093bb40
-
-struct LocalMemoryStream : public EA::IO::IStream {
-    EA::IO::SharedPointer* mpSharedPointer;
-    int mnRefCount;
-    unsigned int mnSize;
-    unsigned int mnCapacity;
-    unsigned int mnPosition;
-    bool mbResizeEnabled;
-    float mfResizeFactor;
-    int mnResizeIncrement;
-
-    LocalMemoryStream(void*, unsigned int, bool, bool, EA::Allocator::ICoreAllocator*, const char*); // 0x0093c2c0
-    ~LocalMemoryStream();                                                                              // 0x0093bde0
-    bool SetPosition(long, EA::IO::PositionType);                                                      // 0x0093c0c0
-};
-
 // @ 0x00902d40
 bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigned flags, TokenIOContext* ctx)
 {
@@ -812,8 +795,8 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
         if (!tr.SetSource(pStream, 0))
             return false;
         unsigned int data[0x20];
-        LocalMemoryStream ms(data, 0x80, true, false, 0, "XML/TokenReader");
-        ((EA::IO::MemoryStreamOps*)&ms)->SetResize(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+        EA::IO::MemoryStream ms(data, 0x80, true, false, 0, "XML/TokenReader");
+        ms.SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
         while (((::XmlTextReader*)&tr)->NextToken()) {
             TokenNode* t = cur = ((TokenNode*)((SP::cSPSimulatorSpaceGame*)&tr)->GetPlayerInventory());
             if ((flags & 8) && t->mToken == 4 && IsWhiteSpace(t->msName) && IsWhiteSpace(t->msValue))

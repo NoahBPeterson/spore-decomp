@@ -16,6 +16,8 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
+#include "EA/IO/SharedPointer.h"
+#include "EA/AtomicRefCount.h"
 #include "EA/IO/PositionType.h"
 #include "EA/Messaging/IMessageRC.h"
 #include "EA/Messaging/Server.h"
@@ -38,7 +40,6 @@
 #include <string.h>
 #include "SP/Accessor.h"
 #include "SP/SlotMessage.h"
-namespace EA { namespace IO { class MemoryStreamOps { public: void SetResize(int, float); }; } }
 extern wchar_t gEmptyString16[];
 bool SetCachingType(int, void *);
 void UpdateMouseFocus(int);
@@ -48,12 +49,6 @@ struct Node00810df0;
 struct Tree00810df0 {  // defined in Spui/MoreSmallFunctions.cpp
     void Erase(Node00810df0*);  // 0x00810df0
 };
-namespace EA {
-namespace IO {
-class SharedPointer_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-public:
-    EA::IO::SharedPointer_s0093_b9e0* Init(void*, unsigned int);  // 0x0093bca0
-}; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -944,38 +939,6 @@ struct TokenIOContextOps {
     TokenIOContextOps *__thiscall Construct(void *alloc); // 0x009030b0
 };
 
-struct LayoutSharedPtr {
-    struct RefBase {
-        virtual void __thiscall ReleaseDelete(int flags);
-        volatile long mnRefCount;
-    };
-    void *vptr;                // +0x00
-    RefBase base2;             // +0x04
-    void *mpAllocator;         // +0x0c
-    void *mpData;              // +0x10
-    u8 mFreeData;              // +0x14
-    u8 mPad[3];                // +0x15..0x17
-
-};
-
-static inline void LayoutSharedRelease(LayoutSharedPtr *p)
-{
-    if (p != 0) {
-        LayoutSharedPtr::RefBase *r = &p->base2;
-        long remaining = _InterlockedDecrement(&r->mnRefCount);
-        if (remaining == 0) {
-            _InterlockedExchange(&r->mnRefCount, 1);
-            if (r != 0)
-                r->ReleaseDelete(1);
-        }
-    }
-}
-
-struct LayoutMemoryStreamOps {
-    u8 mPad[0x24];
-    MemoryStream *__thiscall Construct(LayoutSharedPtr *sp, u32 size, const char *name); // 0x0093c270
-};
-
 struct LayoutStreamRefOps {
     MemoryStream *mpObj;
     LayoutStreamRefOps &assign(struct CSpuiLayout *p); // 0x00572620
@@ -1001,21 +964,19 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
         if (stream)
             stream->AddRef();
         u32 size = stream->GetSize();
-        LayoutSharedPtr *buf = static_cast<LayoutSharedPtr *>(
-            EA::Allocator::ZoneObject::operator new(sizeof(LayoutSharedPtr), &(*(char*)&kAllocNameUI), 0, 0, 0, 0));
-        LayoutSharedPtr *ref = buf ? ((LayoutSharedPtr *)((EA::IO::SharedPointer_s0093_b9e0*)buf)->Init((void*)(size), (unsigned int)("UI/UILayoutBinary/SharedPointer"))) : 0;
+        EA::IO::SharedPointer *const ref = new ((const char *)&kAllocNameUI, 0, 0, 0, 0) EA::IO::SharedPointer(size, "UI/UILayoutBinary/SharedPointer");
         if (ref)
-            _InterlockedIncrement(&ref->base2.mnRefCount);
+            ref->AddRef();
         void* data = ref->mpData;
         u32 got = stream->Read(data, size);
         if (got == size) {
-            LayoutMemoryStreamOps *msMem = static_cast<LayoutMemoryStreamOps *>(
-                operator new[](sizeof(MemoryStream), &(*(char*)&kAllocNameUI), 0, 0, 0, 0));
-            MemoryStream *ms = msMem ? msMem->Construct(ref, size, "UI/UILayoutBinary/MemoryStream") : 0;
+            void *const streamMemory = operator new[](sizeof(MemoryStream), &(*(char*)&kAllocNameUI), 0, 0, 0, 0);
+            MemoryStream *ms = streamMemory ? new (streamMemory) MemoryStream(ref, size, "UI/UILayoutBinary/MemoryStream") : 0;
             reinterpret_cast<LayoutStreamRefOps *>(&res->mpBinaryStream)->assign(reinterpret_cast<CSpuiLayout *>(ms));
             ret = true;
         }
-        LayoutSharedRelease(ref);
+        if (ref)
+            ref->Release();
         stream->Release();
     } else {
     TokenIOContextOps *mem = static_cast<TokenIOContextOps *>(
@@ -1718,12 +1679,6 @@ struct LayoutName : eastl::basic_string<wchar_t> {
     ~LayoutName();                                                     // 0x00933960
 };
 
-// The retail constructor takes a name after the allocator.
-struct LayoutMemoryStream : MemoryStream {
-    LayoutMemoryStream(void *data, u32 size, bool copy, bool freeData, EA::Allocator::ICoreAllocator *allocator, const char *name);   // 0x0093c2c0
-    ~LayoutMemoryStream();                                             // 0x0093bde0
-};
-
 // eastl::vector<IUnknown32 *, sp_vector_allocator>
 struct ObjectVector : PtrVec {
     ObjectVector() { mBegin = 0; mEnd = 0; mCap = 0; }
@@ -1773,8 +1728,8 @@ bool cSPUILayoutObjectCollection::Reload()
             if (spui_layout_res) {
                 if (spui_layout_res->mpTokenList) {
                     char stream_buffer[64];
-                    LayoutMemoryStream memory_stream(stream_buffer, sizeof(stream_buffer), true, false, 0, "UTF/MemoryStream");
-                    ((EA::IO::MemoryStreamOps*)&memory_stream)->SetResize(MemoryStream::kOptionResizeEnabled, 1.0f);
+                    MemoryStream memory_stream(stream_buffer, sizeof(stream_buffer), true, false, 0, "UTF/MemoryStream");
+                    memory_stream.SetOption(MemoryStream::kOptionResizeEnabled, 1.0f);
                     memory_stream.AddRef();
                     EA::XML::WriteTokenList(&memory_stream, reinterpret_cast<EA::XML::TokenNode *>(spui_layout_res->mpTokenList),
                         2, spui_layout_res->mpTokenIOContext);

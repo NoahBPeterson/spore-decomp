@@ -1,4 +1,5 @@
 #include "EA/IO/SharedPointer.h"
+#include "EA/IO/MemoryStream.h"
 #include "assign_vector.h"
 // src/game/SPEngine/_at_00680000.cpp -- migrated from slice(s) s00682f40, s0068e670, s0068d840, s0068c330, s0068b150, s00687c20, s006870a0, s00683f80, s00681f10, s00680c30 by tools/migrate/rewrite.py
 // Object file: SPEngine/_at_00680000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -906,13 +907,6 @@ struct ZoneAllocated_s0068_4ee0 {
   { return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line); }
   static void operator delete(void* p, const char*, int, unsigned, const char*, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
 };
-namespace EA { namespace IO {
-class MemoryStreamOps {                                           // UTFSpore_Win32/EAStreamMemory.cpp
- public:
-  char mData[0x24];
-  MemoryStreamOps(void* pShared, void* nSize, int pName);         // 0x0093c270
-};
-} }
 inline void EA::Allocator::ZoneObject::operator delete(void* p, const char*, int, int, const char*, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
 struct SharedPtrHolder_s0068_4ee0 {
   typedef EA::RefCountTemplate<EA::Thread::AtomicInt<int> > RefCount;
@@ -944,7 +938,7 @@ struct DatabasePackedFile : ZoneAllocated_s0068_4ee0 {            // UTFSpore_Wi
   virtual void v2C(); virtual void v30(); virtual void v34(); virtual void v38();
   virtual void v3C(); virtual void v40(); virtual void v44(); virtual void v48();
   virtual void v4C();
-  virtual void SetStream(EA::IO::MemoryStreamOps* pStream);       // +0x50
+  virtual void SetStream(EA::IO::MemoryStream* pStream);       // +0x50
   char mData[0x384];
   DatabasePackedFile(const wchar_t* pPath, IAlloc* pAllocator);   // 0x008d9f80
 };
@@ -3891,7 +3885,7 @@ bool FUN_00685770(IDatabaseOwner_s0068_4ee0* owner, const wchar_t* path, int fla
       if (file.Read(data.GetData(), size) == (unsigned)size) {
         DatabasePackedFile* const db = new ("App/DatabasePackedFile", 0, 0, 0, 0) DatabasePackedFile(0, 0);
         db->Init();
-        db->SetStream(new ("App/DPFMemory/MemoryStream", 0, 0, 0, 0) EA::IO::MemoryStreamOps(data.get(), (void*)size, (int)"UTF/MemoryStream"));
+        db->SetStream(new ("App/DPFMemory/MemoryStream", 0, 0, 0, 0) EA::IO::MemoryStream(data.get(), size, "UTF/MemoryStream"));
         db->Open(1, 3, 0);
         owner->v50(1, db, flag);
         return true;

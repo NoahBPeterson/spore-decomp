@@ -25,12 +25,6 @@ struct prolog_state;
 int prolog0(prolog_state *, int, char const *, char const *, encoding const *);
 int prolog1(int *, int, char const *, char const *, int *);
 
-namespace EA { namespace IO {
-struct MemoryStream_s0093_b9e0 {   // the SetData view defined in EAStreamMemory.cpp
-    bool SetData(void* pData, unsigned int nSize, unsigned char copy, unsigned char freeData, void* alloc);  // 0x0093be30
-};
-}}
-
 // ---- local stand-ins for the canonical global XmlReader (forward-declared in its header) ----
 struct Token_s0090_0410 {
     Token_s0090_0410* mpNext;   // +0x00
@@ -257,7 +251,7 @@ char XmlReader::FUN_00900610(void* a1, void* a2, void* a3)
     EA::IO::MemoryStream* ms = (EA::IO::MemoryStream*)((char*)t + 0x48);
     VFN0(ms, 0x04)(ms);
     VFN0(ms, 0x18)(ms);
-    ((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(a1, (uint32_t)a2, 1, 0, 0);
+    ms->SetData(a1, (uint32_t)a2, true, false, 0);
     return VFN2C(t, 0x08)(t, ms, a3);
 }
 

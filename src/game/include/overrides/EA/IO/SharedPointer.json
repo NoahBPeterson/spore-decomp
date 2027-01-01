@@ -8,8 +8,18 @@
         "decl": "SharedPointer(unsigned int, char const *)",
         "va": "0093bca0",
         "evidence": "retail 0x0093bca0 (byte-exact in src/game/UTFSpore_Win32/EAStreamMemory.cpp) allocates the size from the default allocator under the name, and sets mbFreeData; 0x00685770 and 0x006aee60 call it"
+      },
+      {
+        "decl": "SharedPointer(unsigned int, EA::Allocator::ICoreAllocator *, char const *)",
+        "va": "0093bcf0",
+        "evidence": "retail 0x0093bcf0 (byte-exact in src/game/UTFSpore_Win32/EAStreamMemory.cpp) returns with ret 0xc and passes its third argument to the allocator as the name; 0x0093c000 calls it"
+      },
+      {
+        "decl": "SharedPointer(void *, bool, EA::Allocator::ICoreAllocator *)",
+        "va": "0093bc40",
+        "evidence": "retail 0x0093bc40 (byte-exact in src/game/UTFSpore_Win32/EAStreamMemory.cpp) stores the vtables, then the data, the flag and the allocator: it is this constructor, not Release, which the header gave that address to"
       }
     ],
-    "evidence": "retail SharedPointer is 0x18: 0x0093bca0 stores the EA::RefCountTemplate<EA::Thread::AtomicInt<int> > vtable 0x013ef094 at +0x4 and exchanges 0 into its count at +0x8 before the final vtables 0x0143eb74 and 0x0143eb70, then sets the allocator at +0xc, the data at +0x10 and the flag at +0x14; 0x00685770 and 0x006aee60 allocate 0x18 bytes for it. So the count is a second base, public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > at +0x4, not the dev build's member mnRefCount. The entry format has no key for an added base: that part of the header is set by hand"
+    "evidence": "retail SharedPointer is 0x18: 0x0093bca0 stores the EA::RefCountTemplate<EA::Thread::AtomicInt<int> > vtable 0x013ef094 at +0x4 and exchanges 0 into its count at +0x8 before the final vtables 0x0143eb74 and 0x0143eb70, then sets the allocator at +0xc, the data at +0x10 and the flag at +0x14; 0x00685770 and 0x006aee60 allocate 0x18 bytes for it. So the count is a second base, public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > at +0x4, not the dev build's member mnRefCount. The entry format has no key for an added base: that part of the header is set by hand. AddRef and Release are the count base's own (inlined in every caller), so they are not repeated here. Vtables 0x0143eb74 and 0x0143eb70 give the destructor slot 0x0093bd90. The dev constructor from a size and an allocator without the name is gone"
   }
 }

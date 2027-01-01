@@ -24,41 +24,42 @@ class MemoryStream : public EA::IO::IStream /* +0x0 */ {
   enum Options {
     kOptionNone = 0,
     kOptionResizeEnabled = 1,
-    kOptionResizeFactor = 4,
-    kOptionResizeIncrement = 8,
+    kOptionResizeFactor = 2,
+    kOptionResizeIncrement = 3,
+    kOptionLocked = 4,
   };
   enum {
     kTypeMemoryStream = 879895506,
   };
-  // vtable retail address unknown ((retail vtable not located)): 15 retail slots, 15 dev slots
-  virtual ~MemoryStream();                                               // slot 0, (no retail slot), dtor body dev only
-  virtual int AddRef();                                                  // slot 1, (no retail slot)
-  virtual int Release();                                                 // slot 2, (no retail slot)
-  virtual unsigned int GetType() const;                                  // slot 3, (no retail slot)
-  virtual int GetAccessFlags() const;                                    // slot 4, (no retail slot)
-  virtual int GetState() const;                                          // slot 5, (no retail slot)
-  virtual bool Close();                                                  // slot 6, (no retail slot)
-  virtual unsigned int GetSize() const;                                  // slot 7, (no retail slot)
-  virtual bool SetSize(unsigned int);                                    // slot 8, (no retail slot)
-  virtual long GetPosition(EA::IO::PositionType) const;                  // slot 9, (no retail slot)
-  virtual bool SetPosition(long, EA::IO::PositionType);                  // slot 10, (no retail slot)
-  virtual unsigned int GetAvailable() const;                             // slot 11, (no retail slot)
-  virtual unsigned int Read(void *, unsigned int);                       // slot 12, (no retail slot)
-  virtual bool Flush();                                                  // slot 13, (no retail slot)
-  virtual bool Write(void const *, unsigned int);                        // slot 14, (no retail slot)
+  // vtable 0x0143eb78 (primary): 15 retail slots, 15 dev slots
+  virtual ~MemoryStream();                                               // slot 0, 0x0093c210, dtor body 0x0093bde0
+  virtual int AddRef();                                                  // slot 1, 0x0083f5d0
+  virtual int Release();                                                 // slot 2, 0x0093b8b0
+  virtual unsigned int GetType() const;                                  // slot 3, 0x0093ba80
+  virtual int GetAccessFlags() const;                                    // slot 4, 0x0093ba90
+  virtual int GetState() const;                                          // slot 5, 0x00e31100
+  virtual bool Close();                                                  // slot 6, 0x0093c320
+  virtual unsigned int GetSize() const;                                  // slot 7, 0x00fc7e50
+  virtual bool SetSize(unsigned int);                                    // slot 8, 0x0093c370
+  virtual long GetPosition(EA::IO::PositionType) const;                  // slot 9, 0x0093b920
+  virtual bool SetPosition(long, EA::IO::PositionType);                  // slot 10, 0x0093c0c0
+  virtual unsigned int GetAvailable() const;                             // slot 11, 0x0093baa0
+  virtual unsigned int Read(void *, unsigned int);                       // slot 12, 0x0093bbf0
+  virtual bool Flush();                                                  // slot 13, 0x00b1fbf0
+  virtual bool Write(void const *, unsigned int);                        // slot 14, 0x0093c150
 
   MemoryStream(char const *);                                            // 0x0093bd50
   bool SetData(void *, unsigned int, bool, bool, EA::Allocator::ICoreAllocator *); // 0x0093be30
-  MemoryStream(void *, unsigned int, bool, bool, EA::Allocator::ICoreAllocator *); // 0x0093c2c0
+  MemoryStream(void *, unsigned int, bool, bool, EA::Allocator::ICoreAllocator *, char const *); // 0x0093c2c0
   void * GetData() const;                                                // 0x0093ba70
   MemoryStream(EA::IO::MemoryStream const &);                            // dev only
   EA::IO::MemoryStream & operator=(EA::IO::MemoryStream const &);        // dev only
-  float GetOption(EA::IO::MemoryStream::Options) const;                  // dev only
-  void SetOption(EA::IO::MemoryStream::Options, float);                  // dev only
-  bool SetData(EA::IO::SharedPointer *, unsigned int);                   // dev only
-  bool Realloc(unsigned int);                                            // dev only, protected
-  bool SetCapacity(unsigned int);                                        // dev only
-  MemoryStream(EA::IO::SharedPointer *, unsigned int);                   // dev only
+  float GetOption(EA::IO::MemoryStream::Options) const;                  // 0x0093bab0
+  void SetOption(EA::IO::MemoryStream::Options, float);                  // 0x0093bb40
+  bool SetData(EA::IO::SharedPointer *, unsigned int);                   // 0x0093bf70
+  bool Realloc(unsigned int);                                            // 0x0093c000, protected
+  bool SetCapacity(unsigned int);                                        // 0x0093c130
+  MemoryStream(EA::IO::SharedPointer *, unsigned int, char const *);     // 0x0093c270
   EA::IO::SharedPointer * GetSharedPointer() const;                      // dev only
 
  public:  // data (retail offsets)
@@ -68,6 +69,7 @@ class MemoryStream : public EA::IO::IStream /* +0x0 */ {
   unsigned int mnCapacity;                                     // 0x010 exact:s00900410
   unsigned int mnPosition;                                     // 0x014 exact:s00900410
   bool mbResizeEnabled;                                        // 0x018 exact:s00900410
+  bool mbLocked;                                               // 0x019 retail only (override): Write and SetSize fail while it is set
   float mfResizeFactor;                                        // 0x01c exact:s00900410
   int mnResizeIncrement;                                       // 0x020 exact:s00900410
 };

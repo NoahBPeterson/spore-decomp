@@ -897,7 +897,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
 
 #include "eastl/string.h"
 #include "EA/IO/IStream.h"
-#include "EA/IO/MemoryStreamStandIns.h"
+#include "EA/IO/MemoryStream.h"
 #include "SP/EditorBaseHelpers.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Key.h"
@@ -912,12 +912,6 @@ extern wchar_t gEmptyString16[];                                        // 0x016
 namespace EA { namespace IO {
 bool WriteUint32(IStream* stream, const uint32_t* data, uint32_t count, int endian);   // 0x0093aa70
 bool WriteUint16(IStream* stream, const uint16_t* data, uint32_t count, int endian);   // 0x0093a9d0
-class MemoryStreamOps {
-public:
-    MemoryStreamOps(void* pData, void* nSize, int name);                // 0x0093c270
-    void SetResize(int index, float value);                             // 0x0093bb40
-    void* mWords[9];
-};
 } }
 struct C_0093ba70 { int Get(); };                                       // 0x0093ba70, the stream's data
 struct ScenarioString : eastl::basic_string<wchar_t> {
@@ -950,8 +944,8 @@ struct ScenarioPlace {};
 inline void* operator new(unsigned int, void* place, ScenarioPlace) throw() { return place; }
 static __forceinline EA::IO::IStream* NewMemoryStream()
 {
-    void* const memory = operator new[](sizeof(EA::IO::MemoryStreamOps), "App/Scenario/MemoryStream", 0, 0, 0, 0);
-    return memory ? (EA::IO::IStream*)new (memory, ScenarioPlace()) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream") : 0;
+    void* const memory = operator new[](sizeof(EA::IO::MemoryStream), "App/Scenario/MemoryStream", 0, 0, 0, 0);
+    return memory ? (EA::IO::IStream*)new (memory, ScenarioPlace()) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream") : 0;
 }
 struct ScenarioSpatial {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
@@ -992,8 +986,8 @@ bool SaveScenario(const wchar_t* pName)
         (void*)&CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e))->mMarkers;
     const uint32_t count = markers.size();
     ScenarioStreamRef stream(NewMemoryStream());
-    ((EA::IO::MemoryStreamOps*)stream.mpObject)->SetResize(1, 1.0f);
-    ((EA::IO::MemoryStream_s0093_b9e0*)stream.mpObject)->SetSizeEx(count * 0xb0);
+    ((EA::IO::MemoryStream*)stream.mpObject)->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    ((EA::IO::MemoryStream*)stream.mpObject)->SetCapacity(count * 0xb0);
     WriteValue(stream, (uint32_t)3);
     WriteValue(stream, count);
     WriteValue(stream, (uint16_t)0x88);

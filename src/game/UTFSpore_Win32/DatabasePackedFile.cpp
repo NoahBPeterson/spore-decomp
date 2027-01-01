@@ -79,7 +79,6 @@ struct SynthPred { void* p; };
 void FUN_008daef0(unsigned int*, unsigned int*, SynthPred);  // 0x008daef0
 bool CreateTempFileW(wchar_t*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x00932580
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
-#include "EA/IO/MemoryStreamStandIns.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 using EA::ResourceMan::PFRecordInfo;
@@ -3660,7 +3659,7 @@ void PFRecordRead::EnsureLoaded()
         void* data = mpParent->mpAllocator->Alloc(mDataSize, "Resource/RecordData", 0);
         if (data != 0) {
             if (mpParent->DecompressRecord(mCompression, mLocation, mCompressedSize, mUncompressedSize, (unsigned char*)data))
-                ((EA::IO::MemoryStream_s0093_b9e0*)&mStream2c)->SetData(data, mDataSize, 1, 1, mpParent->mpAllocator);
+                ((EA::IO::MemoryStream*)&mStream2c)->SetData(data, mDataSize, true, true, (EA::Allocator::ICoreAllocator*)mpParent->mpAllocator);
             else
                 mpParent->mpAllocator->Free(data, 0);
         }
@@ -3670,7 +3669,7 @@ void PFRecordRead::EnsureLoaded()
             mState68 = 0;
             return;
         }
-        ((EA::IO::MemoryStream_s0093_b9e0*)&mStream2c)->SetData(data, mDataSize, 1, 1, mpParent->mpAllocator);
+        ((EA::IO::MemoryStream*)&mStream2c)->SetData(data, mDataSize, true, true, (EA::Allocator::ICoreAllocator*)mpParent->mpAllocator);
     }
     _ReadWriteBarrier();
     mState68 |= 2;
