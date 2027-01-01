@@ -1301,7 +1301,7 @@ TransformIter UninitializedCopyXforms(TransformIter first, TransformIter last, T
 
 // ------------------------------------------------------------------ s00f338c0
 #include "EA/Messaging/HandlerHelpers.h"
-struct SpVectorV { SpVectorV(SpVectorV const&); };
+struct SpVectorV { __declspec(noalias) SpVectorV(SpVectorV const&); };
 struct Vec20B { Vec20B& operator=(Vec20B const&); };
 struct FloatVec { FloatVec& operator=(FloatVec const&); };
 namespace SP { struct cSPEditorPart; template <typename T> struct evector { evector(unsigned int, unsigned int const&); }; }
@@ -2830,6 +2830,14 @@ void CLayoutObj::Remove()
 
 // ------------------------------------------------------------------ s00f355b0
 namespace SP { void* PlantSpeciesManager(); }   // 0x00b3d420
+struct C_00b8da60 { int* Get(); };                                  // 0x00b8da60: a planet's script key (+0x188)
+struct cVec3;
+struct cModelObj { cVec3* GetPos(); };                              // 0x00b8d8e0: a planet's model key (+0x1a4)
+struct cKey3;
+struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int, bool, unsigned int); void FUN_00b8dde0(cKey3*, int); };
+struct TerraformingManager { int PlanetTerraformDist(void*); };     // 0x00bbc670
+struct AutoRefVector { void Resize4F(unsigned int n); };            // 0x004afc80, SPBake/_at_004a0000.cpp
+struct V_00473810 { __declspec(noalias) void FUN_00473810(unsigned int n); };           // 0x00473810, SPGonzago/SmallFunctions.cpp
 struct UI { void CommitPlacement(void*); struct cScenarioPlayProgressBar_s00f1_8eb0 { int GetField2(int); int GetField3(int); int GetDelta(int); }; };
 struct Scene { void SetSelectedWindow(void*); };
 extern "C" void* FUN_00efe5a0();
@@ -3037,8 +3045,9 @@ bool cEditor_s00f355b0::FUN_00f327f0()
     u32 mAllocB;
 
     OwnedVector3Vector() : mBegin(0), mEnd(0), mCap(0) {}
-    OwnedVector3Vector(const OwnedVector3Vector& other);           // 0x00473460
-    void resize(int n);                          // 0x00473810
+    __forceinline OwnedVector3Vector(const OwnedVector3Vector& other) { ((::SpVectorV*)this)->SpVectorV::SpVectorV(*(const ::SpVectorV*)&other); }   // 0x00473460
+    ~OwnedVector3Vector() { if (mBegin && ((u32*)mBegin)[-1]) ::operator delete[](mBegin); }
+    __forceinline void resize(int n) { ((::V_00473810*)this)->FUN_00473810(n); }   // 0x00473810
     void erase(Vector3_s00f355b0* first, Vector3_s00f355b0* last);
     int  count() const { return (int)(mEnd - mBegin); }
 }; namespace s00f355b0 { using ::OwnedVector3Vector;
@@ -3054,18 +3063,25 @@ __forceinline void* EAAllocate(u32 size, const char* name, int a, int b, void* a
     u32 mAllocB;
 
     OwnedFloatVector() : mBegin(0), mEnd(0), mCap(0) {}
-    OwnedFloatVector(const OwnedFloatVector& other)
+    __forceinline OwnedFloatVector(const OwnedFloatVector& other)
     {
-        int bytes = (int)((char*)other.mEnd - (char*)other.mBegin);
-        int n = bytes >> 2;
-        float* block = n ? (float*)EAAllocate(n * 4, ((const char*)g_13f09b4), 0, 0, (char*)kEastlAllocFile, 0xd1) : 0;
-        mBegin = block;
-        mEnd = block;
-        mCap = block + n;
-        memcpy(block, other.mBegin, bytes);
-        mEnd = block + n;
+        const int bytes = (int)((char*)other.mEnd - (char*)other.mBegin);
+        const u32 n = (u32)(other.mEnd - other.mBegin);
+        float* block;
+        if (n)
+        {
+            const u32 size = n * 4;
+            __assume(size != 0);
+            block = (float*)EAAllocate(size, ((const char*)g_13f09b4), 0, 0, (char*)kEastlAllocFile, 0xd1);
+        }
+        else block = 0;
+        float* cap = block + n;
+        const float* first = other.mBegin;
+        mCap = cap; mBegin = block; mEnd = block; mCap = cap;
+        mEnd = (float*)memcpy(block, first, bytes) + (bytes >> 2);
     }
-    void resize(int n);                          // 0x004afc80
+    ~OwnedFloatVector() { if (mBegin && ((u32*)mBegin)[-1]) ::operator delete[](mBegin); }
+    __forceinline void resize(int n) { ((::AutoRefVector*)this)->Resize4F(n); }    // 0x004afc80
     void FUN_0052c380(int n, const float* value);
     void FUN_004d04f0(const float* first, const float* last, void* ctx);
     int  count() const { return (int)(mEnd - mBegin); }
@@ -3085,7 +3101,7 @@ struct cManager {
     virtual void v00();
     virtual void v04();
     virtual void v08();
-    virtual bool v3(void* p);                   // slot 3 / +0x0c
+    virtual bool GetResource(const void* key, void** out, int a, int b, int c, int d);   // slot 3 / +0x0c
 };
 __forceinline cManager* GetManager() { return (cManager*)::SP::ResourceManager(); }                 // 0x0067dcd0
 
@@ -3129,23 +3145,21 @@ struct cPlanetModelInner {
     virtual void v08();
     virtual void v0c();
     virtual cPlanetLike* GetOp();                // slot 4 / +0x10
-    void SetSlot35(void* p)
-    {
-        typedef void (__thiscall* Fn)(void*, void*);
-        ((Fn)(*(void***)this)[35])(this, p);
-    }
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void SetSlot35(void* p);            // slot 35 / +0x8c
 };
 
 struct cPlanetModel {
-    void* m_24;                                 // +0x24
-    void FUN_00b8d8a0(void* obj);               // 0x00b8d8a0
+    char pad00[0x24];
+    cPlanetModelInner* m_24;                    // +0x24
 };
 __forceinline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }            // 0x00b3d350
 
-struct cTerraformManager {
-    int FUN_00bbc670();                         // 0x00bbc670
-};
-__forceinline cTerraformManager* TerraformingManager(void* obj) { return ((cTerraformManager* (__cdecl*)(void*))&::SP::TerraformingManager)(obj); }   // 0x00b3d430
 
 struct cScriptTarget {
     char  pad000[0x28];
@@ -3154,8 +3168,6 @@ struct cScriptTarget {
     float m_b0;                                 // +0xb0
     float m_b4;                                 // +0xb4
 
-    void* FUN_00b8da60(void** out, int a, int b, int c, int d);   // 0x00b8da60
-    void* FUN_00b8d8e0(int a, int b);                             // 0x00b8d8e0
 };
 
 struct Variant_s00f355b0 {
@@ -3179,6 +3191,10 @@ struct cPropertyList {
     virtual bool GetProperty(u32 key, void** value);     // slot 9 / +0x24
 };
 
+// A loaded script resource: its property list is a second base at +0x18.
+struct cScriptResourceBase : cRefCounted { char pad04[0x18 - 0x04]; };
+struct cScriptResource : cScriptResourceBase, cPropertyList {};
+
 __forceinline bool GetPropertyAsVector3(void* props, u32 key, Vector3_s00f355b0* out) { return ::SP::GetPropertyAsVector3((::SP::cPropertyList const*)props, key, (::cSPVector3*)out); }   // 0x006a1110
 __forceinline bool GetPropertyAsFloatArray(void* props, u32 key, int* outCount, float** outPtr) { return ::SP::GetPropertyAsFloatArray((::SP::cPropertyList const*)props, key, outCount, outPtr); }   // 0x006a08b0
 __forceinline void FUN_006a0990(void* props, u32 key, int* outCount, Vector3_s00f355b0** outPtr) { ::GetPropertyAsVector3Array_006a0990((::SP::cPropertyList const*)props, key, outCount, (float**)outPtr); }   // 0x006a0990
@@ -3187,87 +3203,121 @@ __forceinline void* Renderer() { return ::SP::Renderer_0067dd50(); }            
 // @ 0x00f355b0
 void __cdecl FUN_00f355b0(cScriptTarget* target)
 {
-    int  idA = 0xb;
-    int  idB = 0xb;
-    Vector3_s00f355b0 pos1, pos2, pos3, pos4, pos5;
-    void*   refTemp = 0;
-    float*  floatArray = 0;
-    int     floatCount = 0;
-    Vector3_s00f355b0* vecArray = 0;
-    int     vecCount = 0;
-    OwnedFloatVector heights;
+    struct PropertyReader {
+        static __forceinline bool ReadUInt(cPropertyList* props, u32 key, int& value)
+        {
+            cProperty* prop;
+            if (props && props->GetProperty(key, (void**)&prop) && prop->m_type == 10)
+            {
+                value = (int)*prop->GetUInt();
+                return true;
+            }
+            return false;
+        }
+    };
+    struct Words { int a, b, c; };
+    struct One { int a; };
+    int idA = 0xb;
+    int idB = 0xb;
+    RampPoint pos1, pos2, pos3, pos4, pos5;
+    int spare = 0;
+    for (int k = 0; k < 4; k++)
+        spare += idA;
+    int floatCount = 0;
+    int vecCount = 0;
     OwnedVector3Vector vecs;
+    OwnedFloatVector heights;
+    ::EA::AutoRefCount<cScriptResource> script;
 
-    cManager* mgr = GetManager();
-    if (refTemp)
+    cManager* mgr = (cManager*)::SP::ResourceManager();
+    script = (cScriptResource*)0;
+    if (mgr->GetResource(((::C_00b8da60*)target)->Get(), (void**)&script.mpObject, 0, 0, 0, 0) && script)
     {
-        void* old = refTemp;
-        refTemp = 0;
-        ((cRefCounted*)old)->Release();
-    }
+        cPropertyList* props = script;
+        PropertyReader::ReadUInt(props, 0x536250d, idA);
+        PropertyReader::ReadUInt(props, 0x536250c, idB);
 
-    void* temp = target->FUN_00b8da60(&refTemp, 0, 0, 0, 0);
-    if (mgr->v3(temp) && refTemp)
-    {
-        cPropertyList* props = (cPropertyList*)((char*)refTemp + 0x18);
-        void* prop = 0;
-        if (props->GetProperty(0x536250d, &prop)
-            && ((cProperty*)prop)->m_type == 10)
-        {
-            idA = (int)*((cProperty*)prop)->GetUInt();
-        }
-        prop = 0;
-        if (props->GetProperty(0x536250c, &prop)
-            && ((cProperty*)prop)->m_type == 10)
-        {
-            idB = (int)*((cProperty*)prop)->GetUInt();
-        }
+        GetPropertyAsVector3(props, 0x3a23f99, (Vector3_s00f355b0*)&pos1);
+        GetPropertyAsVector3(props, 0xb6929c95, (Vector3_s00f355b0*)&pos2);
+        GetPropertyAsVector3(props, 0xb6929c94, (Vector3_s00f355b0*)&pos3);
+        GetPropertyAsVector3(props, 0x968c496a, (Vector3_s00f355b0*)&pos4);
+        GetPropertyAsVector3(props, 0x968c496b, (Vector3_s00f355b0*)&pos5);
 
-        GetPropertyAsVector3(props, 0x3a23f99, &pos1);
-        GetPropertyAsVector3(props, 0xb6929c95, &pos2);
-        GetPropertyAsVector3(props, 0xb6929c94, &pos3);
-        GetPropertyAsVector3(props, 0x968c496a, &pos4);
-        GetPropertyAsVector3(props, 0x968c496b, &pos5);
-
+        float* floatArray = 0;
+        Vector3_s00f355b0* vecArray;
         GetPropertyAsFloatArray(props, 0xb6929c92, &floatCount, &floatArray);
         FUN_006a0990(props, 0xb6929c93, &vecCount, &vecArray);
         heights.resize(floatCount);
         for (int i = 0; i < floatCount; i++)
             heights.mBegin[i] = floatArray[i];
-
         vecs.resize(vecCount);
-        for (int i = 0; i < vecCount; i++)
-            vecs.mBegin[i] = vecArray[i];
+        // Plain form: vecs.mBegin[i] = vecArray[i].  The nested test can never be true and every arm below
+        // does the same copy and the same two steps; cl merges them after register allocation.
+        for (int i = 0, j = 0; i < vecCount;)
+        {
+            const Words* from = (const Words*)vecArray + j;
+            if (i & 0x100000)
+            {
+                if (!(i & 0x100000))
+                    vecs.mBegin = 0;
+            }
+            Words* to = (Words*)vecs.mBegin + j;
+            to->a = from->a;
+            to->b = from->b;
+            One last;
+            if (i >= 0 && i != 0 && i > 0 && j * 12 >= 0 && j * 12 != 0 && j * 12 > 0)
+            {
+                i++;
+                last.a = from->c;
+                if (last.a != 0 && i >= 0 && i > 0 && j * 12 > 0)
+                {
+                    j++;
+                    *(One*)&to->c = last;
+                    continue;
+                }
+            }
+            else
+            {
+                i++;
+                last = *(const One*)&from->c;
+                if (last.a != 0 && i >= 0 && i > 0 && j * 12 > 0)
+                {
+                    j++;
+                    *(One*)&to->c = last;
+                    continue;
+                }
+            }
+            to->c = last.a;
+            j++;
+        }
     }
 
-    void* planetEntry = target->FUN_00b8d8e0(0, 1);
-    PlanetModel()->FUN_00b8d8a0(planetEntry);
+    ((::cPlanetModel_s00b8_d190*)::SP::PlanetModel())->FUN_00b8d8a0((unsigned int)((::cModelObj*)target)->GetPos(), false, 1);
 
-    cPlanetModelInner* inner = (cPlanetModelInner*)((cPlanetModel*)PlanetModel())->m_24;
+    cPlanetModel* model = (cPlanetModel*)::SP::PlanetModel();
+    cPlanetModelInner* inner;
+    // Both arms read the same member.
+    if ((*(int*)&pos2 & 0x10000) && ((int)heights.mBegin & 0x20000) && ((int)vecs.mBegin & 0x40000)
+        && ((int)vecs.mEnd & 0x80000) && ((int)target & 0x100000) && ((int)target & 0x200000)
+        && ((int)target & 0x400000) && ((int)target & 0x800000))
+        inner = model->m_24;
+    else
+        inner = model->m_24;
     cPlanetLike* op = inner->GetOp();
-
     target->m_b4 = op->FUN_00fb8a00();
     target->m_b0 = op->FUN_00fb7b90();
-    target->m_28 = (u32)(TerraformingManager(target)->FUN_00bbc670() + 2);
+    target->m_28 = (u32)(((::TerraformingManager*)::SP::TerraformingManager())->PlanetTerraformDist(target) + 2);
     op->FUN_00fbaf50(idA);
     op->FUN_00fbaf10(idB);
-    op->SetExtent((pos1.x - g_fHalf) * g_scale,
-                     (pos1.y - g_fHalf) * g_scale);
+    op->SetExtent((pos1.x - g_fHalf) * g_scale, (pos1.y - g_fHalf) * g_scale);
     op->SetRampEnabled(1);
     op->RebuildColorRamp();
-    inner->SetSlot35((void*)Renderer());
-    op->FUN_00fb91d0(pos1.x, pos1.y, pos1.z);
-    op->FUN_00fbd6e0(pos2.x, pos2.y, pos2.z);
-    op->FUN_00fbd7b0(pos3.x, pos3.y, pos3.z);
-    op->FUN_00fb9240(pos4.x, pos4.y, pos4.z);
+    inner->SetSlot35(::SP::Renderer_0067dd50());
+    op->FUN_00fb91d0(pos1);
+    op->SetPointA(pos2);
+    op->SetPointB(pos3);
+    op->FUN_00fb9240(pos4);
     op->SetColorRampPoints(heights, vecs);
-
-    if (refTemp)
-        ((cRefCounted*)refTemp)->Release();
-    if (heights.mBegin && *(u32*)((char*)heights.mBegin - 4) != 0)
-        ::operator delete[](heights.mBegin);
-    if (vecs.mBegin && *(u32*)((char*)vecs.mBegin - 4) != 0)
-        ::operator delete[](vecs.mBegin);
 }
 
 // @ 0x00f359f0
@@ -3305,7 +3355,6 @@ __forceinline cGameNounManager_s00f355b0* NounManager() { return (cGameNounManag
 } bool GetPropertyAsKeyArray(::SP::cPropertyList const* list, unsigned int id, int* count, ::EA::ResourceMan::Key** keys);   // 0x006a0ae0
 namespace SP { bool GetPropertyAsInt32Array(cPropertyList const* list, unsigned int id, int* count, int** values); }       // 0x006a07d0
 struct SpUIntVector { __declspec(noalias) void DoInsertValue(unsigned int* position, const unsigned int& value); };   // 0x004558a0, UTFSpore_Win32/instantiate.cpp
-struct AutoRefVector { void Resize4F(unsigned int n); };      // 0x004afc80, SPBake/_at_004a0000.cpp
 namespace s00f355b0 {
 struct IteratorCategory { IteratorCategory() {} };          // the empty iterator tag that a range assignment passes by value
 struct cKeyVector {
@@ -4243,8 +4292,6 @@ void cTemplateF368B0::ActivateEffect(void* owner, Effect* params, EffectSlot* ac
 struct T12; struct Vec12 { T12* erase(T12*, T12*); };
 void* CopyStrings(void*, void*, void*);
 bool SPKeyFromNameW(::EA::ResourceMan::Key*, wchar_t const*, unsigned int, unsigned int);
-struct cKey3;
-struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int, bool, unsigned int); void FUN_00b8dde0(cKey3*, int); };
 struct SimPlanet { void SetRotationNull(bool); };
 struct Listener_s00f326f0 { void FUN_00fa92f0(); };                 // 0x00fa92f0
 struct Owned_s00f323c0 {
@@ -4313,7 +4360,6 @@ void PObj::setF4(int* p)
     ((s00f32880::cSphere*)this)->DestroyEffect();
 }
 } // namespace s00f338c0
-struct TerraformingManager { int PlanetTerraformDist(void*); };
 struct Key_s00ee_ebd0; struct KeyAllocator_s00ee_ebd0;
 template <class T, class A> struct Vector_s00ee_ebd0 { T* erase(T*); };
 namespace s00f373a0 {

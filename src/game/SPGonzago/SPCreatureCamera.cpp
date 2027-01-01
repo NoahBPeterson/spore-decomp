@@ -4049,6 +4049,36 @@ static __forceinline cSPVector3 Unit(const cSPVector3& v)
 // The standard camera's frame: keeps the reference heading level, applies the player's requests and places the eye.
 void cCreatureCamera::UpdateCamera_StandardControl(float dt)
 {
+    // The epsilon keeps a zero vector from dividing by zero.
+    struct Local {
+        static __forceinline cSPVector3 Scaled(const float& x, const float& y, const float& z, const float& s) { return cSPVector3(x * s, y * s, z * s); }
+        static __forceinline cSPVector3 Up(const Vector3& v)
+        {
+            float s = 0.0f;
+            const float x = v.x, y = v.y, z = v.z;
+            float sum = x * x;
+            sum += y * y;
+            sum += z * z;
+            s = 1.0f / sqrtf(sum + 1e-8f);
+            return Scaled(x, y, z, s);
+        }
+        static __forceinline void Scale(float& x, float& y, float& z, const float s) { x = s * x; y = y * s; z = z * s; }
+        static __forceinline cSPVector3 Unit(cSPVector3 v)
+        {
+            float sum = v.x * v.x;
+            sum += v.z * v.z;
+            sum += v.y * v.y;
+            Scale(v.x, v.y, v.z, 1.0f / sqrtf(sum + 1e-8f));
+            return v;
+        }
+        // The part of (x, y, z) that is perpendicular to `up`, which has length 1.
+        static __forceinline cSPVector3 Level(float x, float y, float z, const cSPVector3& up)
+        {
+            const float d = up.z * z + up.y * y + up.x * x;
+            return Minus(cSPVector3(x, y, z), Times(up, d));
+        }
+    };
+
     mDt = dt;
     ((cCamView*)this)->ReadAvatar();
     ManageAutoCameraMovement(dt);
@@ -4056,15 +4086,13 @@ void cCreatureCamera::UpdateCamera_StandardControl(float dt)
     ((tCamCtrl*)this)->FUN_00d209b0();
 
     if (mI1EC == 0) {
-        mReferenceHeading = Unit(LevelPart(mReferenceHeading, NormalizedCopy(mV114)));
+        mReferenceHeading = Local::Unit(Local::Level(mReferenceHeading.x, mReferenceHeading.y, mReferenceHeading.z, Local::Up(mV114)));
     } else if (mI1EC == 1) {
-        cSPVector3 r = RotateTowards_00b0fd00(static_cast<const cSPVector3&>(mReferenceHeading), static_cast<const cSPVector3&>(mVb8), SseClamp(Smaller(1.0f, g_15827b0 * dt), 0.0f, 1.0f));
-        const float s = 1.0f / sqrtf(r.x * r.x + r.z * r.z + r.y * r.y + 1e-8f);
-        _ReadWriteBarrier();
-        r.x = s * r.x;
-        r.y = r.y * s;
-        r.z = r.z * s;
-        mReferenceHeading = r;
+        const float turn = SseClamp(Smaller(1.0f, g_15827b0 * dt), 0.0f, 1.0f);
+        {
+            const cSPVector3 turned = RotateTowards_00b0fd00(static_cast<const cSPVector3&>(mReferenceHeading), static_cast<const cSPVector3&>(mVb8), turn);
+            mReferenceHeading = Local::Unit(turned);
+        }
     }
 
     ((cCamView*)this)->FUN_00d26790();

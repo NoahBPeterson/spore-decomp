@@ -5,7 +5,7 @@ float F_01140290(void* extended80);
 // The original was LTCG-linked, so most of these functions cannot be byte-exact from a single
 // object; the leaf functions (no calls) are matched in manifest.txt and the rest are complete,
 // behaviour-equivalent source (nonmatching.txt).  32-bit only (the code shuffles 32-bit pointers).
-// Flags: /vc71 /O2 /MD /Gy /TP
+// Flags: /vc71 /O2 /MD /Gy /TP (0x01130060 and 0x011304b0: cl 15 with /arch:SSE /fp:fast, as their rows say)
 #include "types.h"
 #include <xmmintrin.h>
 
@@ -225,57 +225,38 @@ int AiffPlayer_destroy(AiffPlayer* self)
 void AiffPlayer_processBuffer(void* channelBuffer, AiffPlayer* self)
 {
     int i = 0;
-    void** slot = self->mChanBuf;
-    do {
-        if (channelBuffer == *slot) break;
-        ++i;
-        ++slot;
-    } while (i < 4);
-
-    self->mPending--;
-
-    if (self->mPosition >= self->mTotalBytes || (unsigned)self->mSamplesLeft == 0) {
-        if (self->mPending == 0 && (unsigned)self->mSamplesLeft == 0)
-            self->mState = 3;
-        return;
-    }
-
-    int count = self->mChunkSize;
-    if (self->mCodecType <= 1)
-        count >>= 1;
-    if ((unsigned)count > (unsigned)self->mSamplesLeft)
-        count = self->mSamplesLeft;
-
-    int perFrame = (int)self->mBlockAlign * (int)self->mCodecType;
-    unsigned bytes = (unsigned)count / (unsigned)perFrame;
-
-    self->mpDecoder->Decode(self->mBytesUsed, count, (int)bytes);
-
-    void* base = self->mChanBuf[i];
-    void* arr1[16];
-    SndPacket pkt;
-    pkt.field0 = 0;
-    pkt.field8 = 0;
-    int n = (int)self->mBlockAlign;
-    if (n > 0) {
-        int step = 0x4000 / (n * 4);
-        for (int j = 0; j < n; ++j) {
-            void* p = (char*)base + j * step;
-            arr1[j] = p;
-            pkt.channel[j] = p;
+    for (; i < 4; ++i)
+        if (channelBuffer == self->mChanBuf[i])
+            break;
+    --self->mPending;
+    if (self->mPosition < self->mTotalBytes && (unsigned)self->mSamplesLeft > 0) {
+        unsigned count = self->mChunkSize;
+        if (self->mCodecType <= 1)
+            count >>= 1;
+        const unsigned& left = (const unsigned&)self->mSamplesLeft;
+        if (count > left)
+            count = left;
+        const unsigned frames = count / (unsigned)(self->mBlockAlign * self->mCodecType);
+        void* outputs[6];
+        struct { int field0; uint32_t size; int field8; void* channel[6]; } packet;
+        self->mpDecoder->Decode(self->mBytesUsed, count, frames);
+        char* const data = (char*)self->mChanBuf[i];
+        for (int j = 0; j < self->mBlockAlign; ++j) {
+            char* const out = data + j * (0x4000 / (self->mBlockAlign * 4));
+            outputs[j] = out;
+            packet.channel[j] = out;
         }
-    }
-    self->mpDecoder->Fill(arr1, (int)bytes);
-
-    pkt.size = bytes | 0x80000000u;
-    SNDPKTPLAY_submit(self->mHandle, &pkt);
-
-    self->mBytesDone += count;
-    self->mSamplesDone += (int)bytes;
-    self->mPosition += count;
-    self->mBytesUsed += count;
-    self->mPending++;
-    self->mSamplesLeft -= count;
+        self->mpDecoder->Fill(outputs, frames);
+        packet.size = frames | 0x80000000u;
+        SNDPKTPLAY_submit(self->mHandle, &packet);
+        self->mBytesDone += count;
+        self->mSamplesDone += frames;
+        self->mPosition += count;
+        self->mBytesUsed += count;
+        ++self->mPending;
+        self->mSamplesLeft -= count;
+    } else if (self->mPending == 0 && (unsigned)self->mSamplesLeft <= 0)
+        self->mState = 3;
 }
 
 // 0x01130230: not byte-exact; the byte-exact version is the lifted one in match/slices/s01130230/s01130230.cpp

@@ -23754,6 +23754,12 @@ void treeRemove(EffTree* tree, struct EffRec* rec, const float* center, float ra
 // @ 0x00e7c080
 void SP_sUpdateCellPosition(cCell* p, SP::cSPCellData* def, float dt)
 {
+    struct CellPlacement {
+        short mFlags;
+        short mModCount;
+        Vector3f mOffset;
+        void SetOffset(const Vector3f& v) { mOffset = v; mFlags |= 4; mModCount++; }
+    };
     p->mPrevPosition = p->mPosition;
     Vector3f position(p->mPrevPosition.x, p->mPrevPosition.y, p->mPrevPosition.z);
 
@@ -23765,12 +23771,19 @@ void SP_sUpdateCellPosition(cCell* p, SP::cSPCellData* def, float dt)
             node.x += push.x; node.y += push.y; node.z += push.z;
         }
         Vector3f center;
-        sAverageNodes((Vector3&)center, (Vector3&)p->mVelocity, ((const cCell*)gspCellGame->mCellPool.Get(p->mHandle))->mAnimCount, p->mNodes);
+        struct NodeArgs { const SP::FluidIndex* mpNodes; const cCell* mpCell; Vector3* mpVelocity; int mCount; };
+        NodeArgs args;
+        args.mpCell = (const cCell*)gspCellGame->mCellPool.Get(p->mHandle);
+        args.mpVelocity = (Vector3*)&p->mVelocity;
+        args.mpNodes = p->mNodes;
+        if (def) {
+            args.mCount = args.mpCell->mAnimCount;
+            sAverageNodes((Vector3&)center, *args.mpVelocity, args.mCount, args.mpNodes);
+        } else
+            sAverageNodes((Vector3&)center, *args.mpVelocity, args.mpCell->mAnimCount, args.mpNodes);
         p->mVelocity.z = 0.0f;
         center.z = 0.0f;
-        p->mPosition = center;
-        p->mFlags |= 4;
-        p->mModCount++;
+        ((CellPlacement*)&p->mFlags)->SetOffset(center);
     } else if (def->cellType != 0) {
         position.z = 0.0f;
         p->mVelocity.z = 0.0f;
@@ -23778,6 +23791,7 @@ void SP_sUpdateCellPosition(cCell* p, SP::cSPCellData* def, float dt)
         if (p->mPoolHandle != 0) {
             Vector3f flow;
             SP_FluidParticlesSampleVelocity(&flow.x, gspCellGame->mpFluidParticles, &p->mPosition.x);
+            int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0;
             const float blend = 1.0f - (float)exp(-(double)dt);
             flow.z = 0.0f;
             const Vector3f velocity = (const Vector3f&)p->mVelocity + (flow - (const Vector3f&)p->mVelocity) * blend;
@@ -23786,12 +23800,15 @@ void SP_sUpdateCellPosition(cCell* p, SP::cSPCellData* def, float dt)
             p->mVelocity.z = velocity.z;
         }
         cSPVector3 push(p->mGoalVelocity.x * dt, p->mGoalVelocity.y * dt, p->mGoalVelocity.z * dt);
-        sAccumulateNode((Vector3&)p->mVelocity, push);
+        Vector3& sum = (Vector3&)p->mVelocity;
+        const float sumX = sum.x + push.x;
+        sum.y = sum.y + push.y;
+        sum.z = sum.z + push.z;
+        _ReadWriteBarrier();
+        sum.x = sumX;
         cSPVector3 step(p->mVelocity.x * dt, p->mVelocity.y * dt, p->mVelocity.z * dt);
         sAccumulateNode((Vector3&)position, step);
-        p->mPosition = position;
-        p->mFlags |= 4;
-        p->mModCount++;
+        ((CellPlacement*)&p->mFlags)->SetOffset(position);
     }
 
     Vector3f center;

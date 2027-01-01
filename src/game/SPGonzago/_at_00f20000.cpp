@@ -7072,23 +7072,16 @@ bool PropBaseA22::FUN_00f2c330(bool stopOnFirst, KeyVec_s2b3d0* out)
 {
     KeyVec_s2b3d0 keys;
     FUN_00f2b4f0(&keys, 2);
-    unsigned int n = (unsigned int)(keys.e - keys.b);
     KeyVec_s2b3d0 sel;
-    T12* p = keys.b;
-    for (unsigned int i = 0; i < n; i++, p++) {
-        if (SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)p) == 2) {
-            if (stopOnFirst) {
-                if (sel.b && ((int*)sel.b)[-1] != 0) ::operator delete[](sel.b);
-                if (keys.b && ((int*)keys.b)[-1] != 0) ::operator delete[](keys.b);
+    const T12* const first = keys.b;
+    for (unsigned int i = 0, n = (unsigned int)(keys.e - keys.b); i < n; i++) {
+        if (SP::Pollen::GetAssetState((const EA::ResourceMan::Key&)first[i]) == 2) {
+            if (stopOnFirst)
                 return true;
-            }
-            sel.push_back(*p);
+            sel.push_back(first[i]);
         }
     }
-    bool r = FUN_00f2c070(&sel, out);
-    if (sel.b && ((int*)sel.b)[-1] != 0) ::operator delete[](sel.b);
-    if (keys.b && ((int*)keys.b)[-1] != 0) ::operator delete[](keys.b);
-    return r;
+    return FUN_00f2c070(&sel, out);
 }
 
 // ---- moved from match/slices/s00f2c470/s00f2c470.cpp (0x00f2c470 .. 0x00f2d5e0)

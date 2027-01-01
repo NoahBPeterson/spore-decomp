@@ -19,7 +19,7 @@ struct DirtyState {
     Block36 mBlock;        // +0x14
 
     void SetBlock(const Block36& b);
-    void SetKey(const DirtyStateKey& k);             // 0x00571d40
+    __declspec(noalias) void SetKey(const DirtyStateKey& k);             // 0x00571d40
 };
 
 #define DIRTYSTATE_PVCAT2(a, b) a##b
