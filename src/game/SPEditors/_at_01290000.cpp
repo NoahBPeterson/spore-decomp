@@ -95,8 +95,6 @@ extern unsigned int g_015f386c;
 // file-scope float vectors initialised with /arch:SSE (match/slices/s0129de70)
 extern float g_dst_15f3938[3];
 extern float g_src_151e768[3];
-extern float g_dst_15f3964[2];
-extern float g_src_151e754[2];
 extern unsigned int g_15f38d4;
 extern float g_src_151e5fc;
 extern float g_15f3a10;
@@ -318,8 +316,6 @@ void FUN_0129d820() { g_015f3658 = EA::Hash::FNV1_String8("editor_sym_snap", 0x8
 void FUN_0129d840() { g_015f35f0 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0129de70
 void FUN_0129de70() { g_dst_15f3938[0] = g_src_151e768[0]; g_dst_15f3938[1] = g_src_151e768[1]; g_dst_15f3938[2] = g_src_151e768[2]; }
-// @ 0x0129dec0
-void FUN_0129dec0() { g_dst_15f3964[0] = g_src_151e754[0]; g_dst_15f3964[1] = g_src_151e754[1]; }
 // @ 0x0129df10
 void FUN_0129df10() { g_15f38d4 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0129df30
@@ -547,6 +543,5 @@ float g_float4_15f387c[4];   // 0x016f387c
 float g_float4_15f39a0[4];   // 0x016f39a0
 extern "C" char g_15f38dc[16] = {0};   // 0x015f38dc
 float g_dst_15f3938[3];   // 0x015f3938
-float g_dst_15f3964[2];   // 0x015f3964
 Vec4f_s0129e170 g_clearVec129e170;
 Mat3_s0129e1d0 g_mat15f3a68;   // 0x015f3a68

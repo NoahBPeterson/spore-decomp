@@ -4,8 +4,6 @@
 
 extern float g_src_151e768[3];
 extern float g_dst_15f3938[3];
-extern float g_src_151e754[2];
-extern float g_dst_15f3964[2];
 extern unsigned int g_15f38d4;
 extern float g_src_151e5fc;
 extern float g_15f3a10;
@@ -20,8 +18,6 @@ unsigned int FUN_00932e80(const char *s, unsigned int seed, int flag);
 
 // @ 0x0129de70
 void FUN_0129de70() { g_dst_15f3938[0] = g_src_151e768[0]; g_dst_15f3938[1] = g_src_151e768[1]; g_dst_15f3938[2] = g_src_151e768[2]; }
-// @ 0x0129dec0
-void FUN_0129dec0() { g_dst_15f3964[0] = g_src_151e754[0]; g_dst_15f3964[1] = g_src_151e754[1]; }
 // @ 0x0129df10
 void FUN_0129df10() { g_15f38d4 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0129df50
