@@ -3141,11 +3141,13 @@ void InsertionSortSimpleEntries(SP::cSPAssetGridEntry_s0064_eb60* first, SP::cSP
 
 struct GridEntryIter_0064f730 {
     SP::cSPAssetGridEntry_s0064_eb60* mp;
-    GridEntryIter_0064f730(const GridEntryIter_0064f730& o) : mp(o.mp) {}
+    explicit GridEntryIter_0064f730(SP::cSPAssetGridEntry_s0064_eb60* entry) : mp(entry) {}
 };
 
 // @ 0x0064f730
-extern "C" GridEntryIter_0064f730 UninitCopyOut_0064f730(GridEntryIter_0064f730 first, GridEntryIter_0064f730 last, GridEntryIter_0064f730 initial) throw(...)
+extern "C" __declspec(noinline) GridEntryIter_0064f730 UninitCopyOut_0064f730(
+    GridEntryIter_0064f730 first, GridEntryIter_0064f730 last,
+    GridEntryIter_0064f730 initial, VectorCopy::Tag) throw(...)
 {
     GridEntryIter_0064f730 result(initial);
     for (; first.mp != last.mp; ++first.mp, ++result.mp) {
@@ -3166,6 +3168,31 @@ extern "C" GridEntryIter_0064f730 UninitCopyOut_0064f730(GridEntryIter_0064f730 
         }
     }
     return result;
+}
+
+struct AssetGridEntryStorage {
+    SP::cSPAssetGridEntry_s0064_eb60* mpBegin;
+    SP::cSPAssetGridEntry_s0064_eb60* mpEnd;
+    SP::cSPAssetGridEntry_s0064_eb60* mpCapacity;
+    unsigned mAllocator[2];
+
+    AssetGridEntryStorage(unsigned count, const unsigned* allocator);  // 0x0064f4e0
+};
+
+struct AssetGridEntryVector : AssetGridEntryStorage {
+    AssetGridEntryVector(const AssetGridEntryVector& source);
+};
+
+// @ 0x00652580
+AssetGridEntryVector::AssetGridEntryVector(const AssetGridEntryVector& source)
+    : AssetGridEntryStorage(source.mpEnd - source.mpBegin, source.mAllocator)
+{
+    VectorCopy::Tag tag;
+    GridEntryIter_0064f730 dest(mpBegin);
+    GridEntryIter_0064f730 last(source.mpEnd);
+    GridEntryIter_0064f730 first(source.mpBegin);
+    const GridEntryIter_0064f730 end = UninitCopyOut_0064f730(first, last, dest, tag);
+    mpEnd = end.mp;
 }
 
 // @ 0x0064f7c0
