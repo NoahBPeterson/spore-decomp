@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-005e5e80 24 other: verified 26-byte SetLayoutID; candidate matches original bytes and semantic vectors, but current C++ still uses a different scratch register; c2force equivalence remains recorded
+005e5e80 24 SetLayoutID: original loads the id through esi (push/pop esi), mine uses eax; 2 bytes shorter so the rest shifts; 2027-01-02 verified: independent x86 reconstruction matches all 26 bytes and semantic vectors; c2force equivalence remains recorded
