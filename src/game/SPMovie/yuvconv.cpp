@@ -323,6 +323,7 @@ int YUV_convert(const u8* y, const u8* u, const u8* v, int yStride, int width,
             current = swapped;
         }
         _mm_empty();
+        _ReadWriteBarrier();  // no code: keeps cl from merging this _mm_empty() with the other cases'
         break;
     }
     }

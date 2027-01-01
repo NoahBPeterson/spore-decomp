@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPMovie/yuvconv.cpp  ?setlut@@YAXH@Z  00fcea20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/SPMovie/yuvconv.cpp  ?setdepth@@YAXH@Z  00fceaa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPMovie/yuvconv.cpp  ?YUV_convert@@YAHPBE00HHHPAEHH@Z  00fceb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
