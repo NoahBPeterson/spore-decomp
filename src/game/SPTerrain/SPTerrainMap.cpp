@@ -92,7 +92,7 @@ static const NmFloat4 kByte0Scale = { 255.0f / 8388608.0f, 255.0f / 8388608.0f,
                                       255.0f / 8388608.0f, 255.0f / 8388608.0f };            // 0x01490000
 static const NmFloat4 kByte1Scale = { 255.0f / 32768.0f, 255.0f / 32768.0f,
                                       255.0f / 32768.0f, 255.0f / 32768.0f };                // 0x0148ff70
-static const NmFloat4 kTexelRamp_01490010 = { 0.0f, 1.0f / 256, 2.0f / 256, 3.0f / 256 };     // 0x01490010
+static const NmFloat4 kTexelRamp_01490010  = { 0.0f, 1.0f / 256, 2.0f / 256, 3.0f / 256 };
 static const int kRowPitch = 512;                  // texels (and heights) per row
 
 #define Load(k) (*reinterpret_cast<const __m128*>(&(k)))
@@ -105,6 +105,10 @@ static __forceinline __m128 Add(const __m128& a, const __m128& b)
 {
     return _mm_add_ps(a, b);
 }
+static __forceinline __m128 Sub(const __m128& a, const __m128& b)
+{
+    return _mm_sub_ps(a, b);
+}
 static __forceinline __m128 Splat(float f)
 {
     return _mm_set1_ps(f);
@@ -113,7 +117,21 @@ static __forceinline __m128 SplatRef(const float& f)
 {
     return _mm_load1_ps(&f);
 }
+static __forceinline __m128 SplatV(float f)
+{
+    __m128 r = _mm_load_ss(&f);
+    return _mm_shuffle_ps(r, r, 0);
+}
 #define HeightsToFloat(raw) _mm_mul_ps(_mm_sub_ps(_mm_or_ps(_mm_and_ps(raw, Load(kLow16Mask)), Load(kOne)), Load(kOne)), Load(kTwoPow23))
+static __forceinline __m128 ToFloat1(const __m128& raw)
+{
+    return _mm_mul_ps(Load(kTwoPow23), _mm_sub_ps(_mm_or_ps(_mm_and_ps(raw, Load(kLow16Mask)), Load(kOne)), Load(kOne)));
+}
+static __forceinline __m128 ToFloat2(const __m128& raw)
+{
+    __m128 r = _mm_mul_ps(Load(kTwoPow23), _mm_sub_ps(_mm_or_ps(_mm_and_ps(raw, Load(kLow16Mask)), Load(kOne)), Load(kOne)));
+    return r;
+}
 static __forceinline float FaceCoord(int n)
 {
     return (static_cast<float>(n) + 0.5f) * (1.0f / 256) - 1.0f;
@@ -122,7 +140,7 @@ static __forceinline float FaceCoord(int n)
 #define PackChannel(inv, n, scale, byteScale) _mm_add_ps(_mm_mul_ps(_mm_add_ps(_mm_mul_ps(_mm_mul_ps(inv, n), scale), Load(kHalf)), Load(byteScale)), Load(kOne))
 #define EVEN_HEIGHTS(src, block) (reinterpret_cast<const __m128*>(src)[block])
 #define ODD_HEIGHTS(src, block) _mm_loadu_ps(reinterpret_cast<const float*>(reinterpret_cast<const uint16_t*>(&EVEN_HEIGHTS(src, block)) + 1))
-#define LOAD_ROWS_LEFT(src, block, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi) \
+#define LOAD_ROWS(src, block, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi) \
     { \
         __m128 e0 = _mm_and_ps(EVEN_HEIGHTS(src, (block)), Load(kLow16Mask)); e0 = _mm_mul_ps(Load(kTwoPow23), _mm_sub_ps(_mm_or_ps(e0, Load(kOne)), Load(kOne))); \
         __m128 o0 = _mm_and_ps(ODD_HEIGHTS(src, (block)), Load(kLow16Mask)); o0 = _mm_mul_ps(Load(kTwoPow23), _mm_sub_ps(_mm_or_ps(o0, Load(kOne)), Load(kOne))); \
@@ -142,7 +160,7 @@ static __forceinline float FaceCoord(int n)
         h3hi = _mm_shuffle_ps(e3, o3, 0xee); \
     }
 
-#define LOAD_ROWS(src, block, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi) \
+#define LOAD_ROWS_INTERIOR(src, block, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi) \
     { \
         __m128 e0 = HeightsToFloat(EVEN_HEIGHTS(src, (block))); \
         __m128 o0 = HeightsToFloat(ODD_HEIGHTS(src, (block))); \
@@ -162,6 +180,7 @@ static __forceinline float FaceCoord(int n)
         h3hi = _mm_shuffle_ps(e3, o3, 0xee); \
     }
 
+static const NmMask kByte0Mask_0148ffe0   = { 0xff, 0xff, 0xff, 0xff };                          // 0x0148ffe0
 template <int kAxis>
 static __forceinline void ShadeRow(uint32_t* rows, unsigned int byteOffset, const __m128& radius, const __m128& gradU, const __m128& gradV,
                                    const __m128& u, const __m128& v, const __m128& vSlopeScale,
@@ -169,21 +188,18 @@ static __forceinline void ShadeRow(uint32_t* rows, unsigned int byteOffset, cons
 {
     static const NmMask kByte0Mask_0148ffe0   = { 0xff, 0xff, 0xff, 0xff };                          // 0x0148ffe0
     static const NmMask kByte1Mask_0148ff80   = { 0xff00, 0xff00, 0xff00, 0xff00 };                  // 0x0148ff80
-    uint16_t* half = reinterpret_cast<uint16_t*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) - 1;
     __m128 one = Load(kOne);
     __m128 invLen = _mm_rsqrt_ps(_mm_add_ps(Add(_mm_mul_ps(u, u), _mm_mul_ps(v, v)), Load(kOne)));
     __m128 invRadius = _mm_rcp_ps(_mm_mul_ps(invLen, radius));
     __m128 dU = _mm_mul_ps(invRadius, gradU);
     __m128 dV = _mm_mul_ps(invRadius, gradV);
-    __m128 slope = _mm_mul_ps(_mm_sqrt_ps(_mm_add_ps(_mm_mul_ps(gradU, gradU), _mm_mul_ps(gradV, gradV))), vSlopeScale);
-    __m128 duU = _mm_mul_ps(dU, u);
     __m128 dvV = _mm_mul_ps(dV, v);
+    __m128 duU = _mm_mul_ps(dU, u);
     __m128 nU = _mm_add_ps(_mm_mul_ps(invLen, u), dU);
     __m128 nV = _mm_add_ps(_mm_mul_ps(invLen, v), dV);
+    __m128 slope = _mm_mul_ps(_mm_sqrt_ps(_mm_add_ps(_mm_mul_ps(gradU, gradU), _mm_mul_ps(gradV, gradV))), vSlopeScale);
     __m128 nW = _mm_sub_ps(invLen, _mm_add_ps(duU, dvV));
-    __m128 inv = _mm_rsqrt_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(nU, nU), _mm_mul_ps(nV, nV)), _mm_add_ps(Load(kEpsilon), _mm_mul_ps(nW, nW))));
-    slope = _mm_max_ps(_mm_setzero_ps(), _mm_min_ps(one, slope));
-    __m128 alpha = _mm_add_ps(_mm_mul_ps(slope, Load(kByte1Scale)), one);
+    uint16_t* half = reinterpret_cast<uint16_t*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) - 1;
     // Rotate (nV, nU, nW) into (R, G, B) for this cube axis.
     __m128 nR, nG, nB;
     if (kAxis == 0)
@@ -198,6 +214,184 @@ static __forceinline void ShadeRow(uint32_t* rows, unsigned int byteOffset, cons
     {
         nR = nV; nG = nU; nB = nW;
     }
+    __m128 inv = _mm_rsqrt_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(nU, nU), _mm_mul_ps(nV, nV)), _mm_add_ps(Load(kEpsilon), _mm_mul_ps(nW, nW))));
+    slope = _mm_max_ps(_mm_setzero_ps(), _mm_min_ps(one, slope));
+    __m128 alpha = _mm_add_ps(_mm_mul_ps(slope, Load(kByte1Scale)), one);
+    __m128 high = _mm_or_ps(_mm_and_ps(alpha, Load(kByte1Mask_0148ff80)),
+                             _mm_and_ps(PackChannel(inv, nR, vScaleR, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    __m128 low = _mm_and_ps(PackChannel(inv, nG, vScaleG, kByte1Scale), Load(kByte1Mask_0148ff80));
+    low = _mm_or_ps(low, _mm_and_ps(PackChannel(inv, nB, vScaleB, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    *reinterpret_cast<__m128*>(half + 1) = high;
+    __m128 shifted = _mm_loadu_ps(reinterpret_cast<const float*>(half));
+    *reinterpret_cast<__m128*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) = _mm_or_ps(_mm_and_ps(shifted, Load(kHigh16Mask)), low);
+}
+template <>
+static __forceinline void ShadeRow<0>(uint32_t* rows, unsigned int byteOffset, const __m128& radius, const __m128& gradU, const __m128& gradV,
+                                   const __m128& u, const __m128& v, const __m128& vSlopeScale,
+                                   const __m128& vScaleB, const __m128& vScaleG, const __m128& vScaleR)
+{
+    static const NmMask kByte1Mask_0148ff80   = { 0xff00, 0xff00, 0xff00, 0xff00 };                  // 0x0148ff80
+    __m128 one = Load(kOne);
+    __m128 invLen = _mm_rsqrt_ps(_mm_add_ps(Add(_mm_mul_ps(u, u), _mm_mul_ps(v, v)), Load(kOne)));
+    __m128 invRadius = _mm_rcp_ps(_mm_mul_ps(invLen, radius));
+    __m128 dU = _mm_mul_ps(invRadius, gradU);
+    __m128 dV = _mm_mul_ps(invRadius, gradV);
+    __m128 dvV = _mm_mul_ps(dV, v);
+    __m128 duU = _mm_mul_ps(dU, u);
+    __m128 nU = _mm_add_ps(_mm_mul_ps(invLen, u), dU);
+    __m128 nV = _mm_add_ps(_mm_mul_ps(invLen, v), dV);
+    __m128 slope = _mm_mul_ps(_mm_sqrt_ps(_mm_add_ps(_mm_mul_ps(gradU, gradU), _mm_mul_ps(gradV, gradV))), vSlopeScale);
+    __m128 nW = _mm_sub_ps(invLen, _mm_add_ps(duU, dvV));
+    uint16_t* half = reinterpret_cast<uint16_t*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) - 1;
+    // Rotate (nV, nU, nW) into (R, G, B) for this cube axis.
+    __m128 nR, nG, nB;
+    if (0 == 0)
+    {
+        nR = nW; nG = nV; nB = nU;
+    }
+    else if (0 == 1)
+    {
+        nR = nU; nG = nW; nB = nV;
+    }
+    else
+    {
+        nR = nV; nG = nU; nB = nW;
+    }
+    __m128 inv = _mm_rsqrt_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(nU, nU), _mm_mul_ps(nV, nV)), _mm_add_ps(Load(kEpsilon), _mm_mul_ps(nW, nW))));
+    slope = _mm_max_ps(_mm_setzero_ps(), _mm_min_ps(one, slope));
+    __m128 alpha = _mm_add_ps(_mm_mul_ps(slope, Load(kByte1Scale)), one);
+    __m128 high = _mm_or_ps(_mm_and_ps(alpha, Load(kByte1Mask_0148ff80)),
+                             _mm_and_ps(PackChannel(inv, nR, vScaleR, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    __m128 low = _mm_and_ps(PackChannel(inv, nG, vScaleG, kByte1Scale), Load(kByte1Mask_0148ff80));
+    low = _mm_or_ps(low, _mm_and_ps(PackChannel(inv, nB, vScaleB, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    *reinterpret_cast<__m128*>(half + 1) = high;
+    __m128 shifted = _mm_loadu_ps(reinterpret_cast<const float*>(half));
+    *reinterpret_cast<__m128*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) = _mm_or_ps(_mm_and_ps(shifted, Load(kHigh16Mask)), low);
+}
+template <>
+static __forceinline void ShadeRow<1>(uint32_t* rows, unsigned int byteOffset, const __m128& radius, const __m128& gradU, const __m128& gradV,
+                                   const __m128& u, const __m128& v, const __m128& vSlopeScale,
+                                   const __m128& vScaleB, const __m128& vScaleG, const __m128& vScaleR)
+{
+    static const NmMask kByte0Mask_0148ffe0   = { 0xff, 0xff, 0xff, 0xff };                          // 0x0148ffe0
+    static const NmMask kByte1Mask_0148ff80   = { 0xff00, 0xff00, 0xff00, 0xff00 };                  // 0x0148ff80
+    __m128 one = Load(kOne);
+    __m128 invLen = _mm_rsqrt_ps(_mm_add_ps(Add(_mm_mul_ps(u, u), _mm_mul_ps(v, v)), Load(kOne)));
+    __m128 scaledRadius = _mm_mul_ps(invLen, radius);
+    __m128 invRadius = _mm_rcp_ps(scaledRadius);
+    __m128 dU = _mm_mul_ps(invRadius, gradU);
+    __m128 dV = _mm_mul_ps(invRadius, gradV);
+    __m128 dvV = _mm_mul_ps(dV, v);
+    __m128 nU = _mm_add_ps(_mm_mul_ps(invLen, u), dU);
+    __m128 nV = _mm_add_ps(_mm_mul_ps(invLen, v), dV);
+    __m128 slope = _mm_mul_ps(_mm_sqrt_ps(_mm_add_ps(_mm_mul_ps(gradU, gradU), _mm_mul_ps(gradV, gradV))), vSlopeScale);
+    __m128 nW = _mm_sub_ps(invLen, _mm_add_ps(_mm_mul_ps(dU, u), dvV));
+    uint16_t* half = reinterpret_cast<uint16_t*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) - 1;
+    // Rotate (nV, nU, nW) into (R, G, B) for this cube axis.
+    __m128 nR, nG, nB;
+    if (1 == 0)
+    {
+        nR = nW; nG = nV; nB = nU;
+    }
+    else if (1 == 1)
+    {
+        nR = nU; nG = nW; nB = nV;
+    }
+    else
+    {
+        nR = nV; nG = nU; nB = nW;
+    }
+    __m128 inv = _mm_rsqrt_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(nU, nU), _mm_mul_ps(nV, nV)), _mm_add_ps(Load(kEpsilon), _mm_mul_ps(nW, nW))));
+    slope = _mm_max_ps(_mm_setzero_ps(), _mm_min_ps(one, slope));
+    __m128 alpha = _mm_add_ps(_mm_mul_ps(slope, Load(kByte1Scale)), one);
+    __m128 high = _mm_or_ps(_mm_and_ps(alpha, Load(kByte1Mask_0148ff80)),
+                             _mm_and_ps(PackChannel(inv, nR, vScaleR, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    __m128 low = _mm_and_ps(PackChannel(inv, nG, vScaleG, kByte1Scale), Load(kByte1Mask_0148ff80));
+    low = _mm_or_ps(low, _mm_and_ps(PackChannel(inv, nB, vScaleB, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    *reinterpret_cast<__m128*>(half + 1) = high;
+    __m128 shifted = _mm_loadu_ps(reinterpret_cast<const float*>(half));
+    *reinterpret_cast<__m128*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) = _mm_or_ps(_mm_and_ps(shifted, Load(kHigh16Mask)), low);
+}
+template <int kAxis>
+static __forceinline void ShadeRowCopy(uint32_t* rows, unsigned int byteOffset, const __m128& radius, const __m128& gradU, const __m128& gradV,
+                                   const __m128& u, const __m128& v, const __m128& vSlopeScale,
+                                   const __m128& vScaleB, const __m128& vScaleG, const __m128& vScaleR)
+{
+    static const NmMask kByte0Mask_0148ffe0   = { 0xff, 0xff, 0xff, 0xff };                          // 0x0148ffe0
+    static const NmMask kByte1Mask_0148ff80   = { 0xff00, 0xff00, 0xff00, 0xff00 };                  // 0x0148ff80
+    __m128 one = Load(kOne);
+    __m128 invLen = _mm_rsqrt_ps(_mm_add_ps(Add(_mm_mul_ps(u, u), _mm_mul_ps(v, v)), Load(kOne)));
+    __m128 invRadius = _mm_rcp_ps(_mm_mul_ps(invLen, radius));
+    __m128 dU = _mm_mul_ps(invRadius, gradU);
+    __m128 dV = _mm_mul_ps(invRadius, gradV);
+    __m128 dvV = _mm_mul_ps(dV, v);
+    __m128 duU = _mm_mul_ps(dU, u);
+    __m128 nU = _mm_add_ps(_mm_mul_ps(invLen, u), dU);
+    __m128 nV = _mm_add_ps(_mm_mul_ps(invLen, v), dV);
+    __m128 slope = _mm_mul_ps(_mm_sqrt_ps(_mm_add_ps(_mm_mul_ps(gradU, gradU), _mm_mul_ps(gradV, gradV))), vSlopeScale);
+    __m128 nW = _mm_sub_ps(invLen, _mm_add_ps(duU, dvV));
+    uint16_t* half = reinterpret_cast<uint16_t*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) - 1;
+    // Rotate (nV, nU, nW) into (R, G, B) for this cube axis.
+    __m128 nR, nG, nB;
+    if (kAxis == 0)
+    {
+        nR = nW; nG = nV; nB = nU;
+    }
+    else if (kAxis == 1)
+    {
+        nR = nU; nG = nW; nB = nV;
+    }
+    else
+    {
+        nR = nV; nG = nU; nB = nW;
+    }
+    __m128 inv = _mm_rsqrt_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(nU, nU), _mm_mul_ps(nV, nV)), _mm_add_ps(Load(kEpsilon), _mm_mul_ps(nW, nW))));
+    slope = _mm_max_ps(_mm_setzero_ps(), _mm_min_ps(one, slope));
+    __m128 alpha = _mm_add_ps(_mm_mul_ps(slope, Load(kByte1Scale)), one);
+    __m128 high = _mm_or_ps(_mm_and_ps(alpha, Load(kByte1Mask_0148ff80)),
+                             _mm_and_ps(PackChannel(inv, nR, vScaleR, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    __m128 low = _mm_and_ps(PackChannel(inv, nG, vScaleG, kByte1Scale), Load(kByte1Mask_0148ff80));
+    low = _mm_or_ps(low, _mm_and_ps(PackChannel(inv, nB, vScaleB, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    *reinterpret_cast<__m128*>(half + 1) = high;
+    __m128 shifted = _mm_loadu_ps(reinterpret_cast<const float*>(half));
+    *reinterpret_cast<__m128*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) = _mm_or_ps(_mm_and_ps(shifted, Load(kHigh16Mask)), low);
+}
+template <int kAxis>
+static __forceinline void ShadeRowLateSlope(uint32_t* rows, unsigned int byteOffset, const __m128& radius, const __m128& gradU, const __m128& gradV,
+                                   const __m128& u, const __m128& v, const __m128& vSlopeScale,
+                                   const __m128& vScaleB, const __m128& vScaleG, const __m128& vScaleR)
+{
+    static const NmMask kByte0Mask_0148ffe0   = { 0xff, 0xff, 0xff, 0xff };                          // 0x0148ffe0
+    static const NmMask kByte1Mask_0148ff80   = { 0xff00, 0xff00, 0xff00, 0xff00 };                  // 0x0148ff80
+    __m128 one = Load(kOne);
+    __m128 invLen = _mm_rsqrt_ps(_mm_add_ps(Add(_mm_mul_ps(u, u), _mm_mul_ps(v, v)), Load(kOne)));
+    __m128 invRadius = _mm_rcp_ps(_mm_mul_ps(invLen, radius));
+    __m128 dU = _mm_mul_ps(invRadius, gradU);
+    __m128 dV = _mm_mul_ps(invRadius, gradV);
+    __m128 dvV = _mm_mul_ps(dV, v);
+    __m128 duU = _mm_mul_ps(dU, u);
+    __m128 nU = _mm_add_ps(_mm_mul_ps(invLen, u), dU);
+    __m128 nV = _mm_add_ps(_mm_mul_ps(invLen, v), dV);
+    __m128 nW = _mm_sub_ps(invLen, _mm_add_ps(duU, dvV));
+    __m128 slope = _mm_mul_ps(_mm_sqrt_ps(_mm_add_ps(_mm_mul_ps(gradU, gradU), _mm_mul_ps(gradV, gradV))), vSlopeScale);
+    uint16_t* half = reinterpret_cast<uint16_t*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) - 1;
+    // Rotate (nV, nU, nW) into (R, G, B) for this cube axis.
+    __m128 nR, nG, nB;
+    if (kAxis == 0)
+    {
+        nR = nW; nG = nV; nB = nU;
+    }
+    else if (kAxis == 1)
+    {
+        nR = nU; nG = nW; nB = nV;
+    }
+    else
+    {
+        nR = nV; nG = nU; nB = nW;
+    }
+    __m128 inv = _mm_rsqrt_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(nU, nU), _mm_mul_ps(nV, nV)), _mm_add_ps(Load(kEpsilon), _mm_mul_ps(nW, nW))));
+    slope = _mm_max_ps(_mm_setzero_ps(), _mm_min_ps(one, slope));
+    __m128 alpha = _mm_add_ps(_mm_mul_ps(slope, Load(kByte1Scale)), one);
     __m128 high = _mm_or_ps(_mm_and_ps(alpha, Load(kByte1Mask_0148ff80)),
                              _mm_and_ps(PackChannel(inv, nR, vScaleR, kByte0Scale), Load(kByte0Mask_0148ffe0)));
     __m128 low = _mm_and_ps(PackChannel(inv, nG, vScaleG, kByte1Scale), Load(kByte1Mask_0148ff80));
@@ -207,8 +401,18 @@ static __forceinline void ShadeRow(uint32_t* rows, unsigned int byteOffset, cons
     *reinterpret_cast<__m128*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) = _mm_or_ps(_mm_and_ps(shifted, Load(kHigh16Mask)), low);
 }
 
+static const NmFloat4 kOneTexel_0148ffc0   = { 1.0f / 256, 1.0f / 256, 1.0f / 256, 1.0f / 256 };
+static const NmFloat4 kFourTexels_0148ffd0 = { 1.0f / 64, 1.0f / 64, 1.0f / 64, 1.0f / 64 };
 #define SHADE_ROWS(rows, byteOffset, radius1, radius2, gradU1, gradU2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR) \
     ShadeRow<kAxis>(rows, (byteOffset), radius1, gradU1, gradV1, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    rows += kRowPitch; \
+    v = _mm_add_ps(Load(kOneTexel_0148ffc0), v); \
+    ShadeRow<kAxis>(rows, (byteOffset), radius2, gradU2, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    v = _mm_sub_ps(v, Load(kOneTexel_0148ffc0)); \
+    rows -= kRowPitch; \
+    u = _mm_add_ps(Load(kFourTexels_0148ffd0), u)
+#define SHADE_ROWS_INTERIOR_AXIS1B(rows, byteOffset, radius1, radius2, gradU1, gradU2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR) \
+    ShadeRowCopy<kAxis>(rows, (byteOffset), radius1, gradU1, gradV1, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
     rows += kRowPitch; \
     v = _mm_add_ps(Load(kOneTexel_0148ffc0), v); \
     ShadeRow<kAxis>(rows, (byteOffset), radius2, gradU2, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
@@ -224,6 +428,14 @@ static __forceinline void ShadeRow(uint32_t* rows, unsigned int byteOffset, cons
     v = _mm_sub_ps(v, Load(kOneTexel_0148ffc0)); \
     rows -= kRowPitch; \
     u = _mm_add_ps(Load(kFourTexels_0148ffd0), u)
+#define SHADE_ROWS_INTERIOR_AXIS1A(rows, byteOffset, radius1, radius2, gradU1, gradU2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR) \
+    ShadeRow<kAxis>(rows, (byteOffset), radius1, gradU1, gradV1, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    rows += kRowPitch; \
+    v = Add(Load(kOneTexel_0148ffc0), v); \
+    ShadeRowLateSlope<kAxis>(rows, (byteOffset), radius2, gradU2, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    v = _mm_sub_ps(v, Load(kOneTexel_0148ffc0)); \
+    rows -= kRowPitch; \
+    u = _mm_add_ps(Load(kFourTexels_0148ffd0), u)
 
 static __forceinline void Transpose(__m128& r0, __m128& r1, __m128& r2, __m128& r3)
 {
@@ -236,36 +448,88 @@ static __forceinline void OrderColumns(__m128& r0, __m128& r1, __m128& r2, __m12
     r1 = _mm_shuffle_ps(r1, r1, 0xd8);
     r2 = _mm_shuffle_ps(r2, r2, 0xd8);
 }
-#define ORDER_COLUMNS(h0, h1, h2, h3) \
+#define ORDER_COLUMNS_M(h0, h1, h2, h3) \
     h0 = _mm_shuffle_ps(h0, h0, 0xd8); \
     h1 = _mm_shuffle_ps(h1, h1, 0xd8); \
     h2 = _mm_shuffle_ps(h2, h2, 0xd8); \
     h3 = _mm_shuffle_ps(h3, h3, 0xd8)
-#define PREP_FIRST(h0, h1, h2, h3) \
+#define PREP_FIRST_INTERIOR(h0, h1, h2, h3) \
     radius1 = _mm_add_ps(Mul(h1, vHeightScale), vHeightBase); \
     radius2 = _mm_add_ps(Mul(h2, vHeightScale), vHeightBase); \
     h0 = _mm_mul_ps(h0, vGradientScale); h1 = _mm_mul_ps(h1, vGradientScale); h2 = Mul(h2, vGradientScale); h3 = _mm_mul_ps(h3, vGradientScale); \
     gradV1 = _mm_sub_ps(h0, h2); \
     gradV2 = _mm_sub_ps(h1, h3); \
     _MM_TRANSPOSE4_PS(h0, h1, h2, h3)
+#define PREP_FIRST_INTERIOR_TEMPS(h0, h1, h2, h3) \
+    radius1 = _mm_add_ps(Mul(h1, vHeightScale), vHeightBase); \
+    radius2 = _mm_add_ps(Mul(h2, vHeightScale), vHeightBase); \
+    h0 = _mm_mul_ps(h0, vGradientScale); h1 = _mm_mul_ps(h1, vGradientScale); h2 = Mul(h2, vGradientScale); h3 = _mm_mul_ps(h3, vGradientScale); \
+    gradV1 = _mm_sub_ps(h0, h2); \
+    gradV2 = _mm_sub_ps(h1, h3); \
+    Transpose(h0, h1, h2, h3)
 
-#define PREP_QUAD(P, h0, h1, h2, h3) \
+#define PREP_FIRST_RIGHT(h0, h1, h2, h3) \
+    radius1 = _mm_add_ps(Mul(h1, vHeightScale), vHeightBase); \
+    radius2 = _mm_add_ps(Mul(h2, vHeightScale), vHeightBase); \
+    h0 = Mul(h0, vGradientScale); h1 = _mm_mul_ps(h1, vGradientScale); h2 = _mm_mul_ps(h2, vGradientScale); h3 = _mm_mul_ps(h3, vGradientScale); \
+    gradV1 = _mm_sub_ps(h0, h2); \
+    gradV2 = _mm_sub_ps(h1, h3); \
+    _MM_TRANSPOSE4_PS(h0, h1, h2, h3)
+#define PREP_FIRST_RIGHT_AXIS2(h0, h1, h2, h3) \
+    radius1 = _mm_add_ps(_mm_mul_ps(h1, vHeightScale), vHeightBase); \
+    radius2 = _mm_add_ps(_mm_mul_ps(h2, vHeightScale), vHeightBase); \
+    h0 = _mm_mul_ps(h0, vGradientScale); h1 = _mm_mul_ps(h1, vGradientScale); h2 = _mm_mul_ps(h2, vGradientScale); h3 = _mm_mul_ps(h3, vGradientScale); \
+    gradV1 = _mm_sub_ps(h0, h2); \
+    gradV2 = _mm_sub_ps(h1, h3); \
+    _MM_TRANSPOSE4_PS(h0, h1, h2, h3)
+
+#define PREP_QUAD_INTRINSICS(P, h0, h1, h2, h3) \
     __m128 P##Radius1 = _mm_add_ps(_mm_mul_ps(h1, vHeightScale), vHeightBase); \
     __m128 P##Radius2 = _mm_add_ps(_mm_mul_ps(h2, vHeightScale), vHeightBase); \
     h0 = _mm_mul_ps(h0, vGradientScale); h1 = _mm_mul_ps(h1, vGradientScale); h2 = _mm_mul_ps(h2, vGradientScale); h3 = _mm_mul_ps(h3, vGradientScale); \
     __m128 P##GradV1 = _mm_sub_ps(h0, h2); \
     __m128 P##GradV2 = _mm_sub_ps(h1, h3); \
     _MM_TRANSPOSE4_PS(h0, h1, h2, h3)
-
-#define PREP_QUAD_LEFT_RIGHT(P, h0, h1, h2, h3) \
+#define PREP_QUAD(P, h0, h1, h2, h3) \
     __m128 P##Radius1 = _mm_add_ps(Mul(h1, vHeightScale), vHeightBase); \
     __m128 P##Radius2 = _mm_add_ps(Mul(h2, vHeightScale), vHeightBase); \
     h0 = _mm_mul_ps(h0, vGradientScale); h1 = _mm_mul_ps(h1, vGradientScale); h2 = _mm_mul_ps(h2, vGradientScale); h3 = _mm_mul_ps(h3, vGradientScale); \
     __m128 P##GradV1 = _mm_sub_ps(h0, h2); \
     __m128 P##GradV2 = _mm_sub_ps(h1, h3); \
     Transpose(h0, h1, h2, h3)
-
-#define PREP_QUAD_LAST(P, h0, h1, h2, h3) \
+#define PREP_QUAD_RIGHT_AXIS2(P, h0, h1, h2, h3) \
+    __m128 P##Radius1 = _mm_add_ps(Mul(h1, vHeightScale), vHeightBase); \
+    __m128 P##Radius2 = _mm_add_ps(Mul(h2, vHeightScale), vHeightBase); \
+    h0 = Mul(h0, vGradientScale); h1 = Mul(h1, vGradientScale); h2 = Mul(h2, vGradientScale); h3 = Mul(h3, vGradientScale); \
+    __m128 P##GradV1 = Sub(h0, h2); \
+    __m128 P##GradV2 = _mm_sub_ps(h1, h3); \
+    Transpose(h0, h1, h2, h3)
+#define PREP_QUAD_CALLS(P, h0, h1, h2, h3) \
+    __m128 P##Radius1 = _mm_add_ps(Mul(h1, vHeightScale), vHeightBase); \
+    __m128 P##Radius2 = _mm_add_ps(Mul(h2, vHeightScale), vHeightBase); \
+    h0 = _mm_mul_ps(h0, vGradientScale); h1 = _mm_mul_ps(h1, vGradientScale); h2 = _mm_mul_ps(h2, vGradientScale); h3 = _mm_mul_ps(h3, vGradientScale); \
+    __m128 P##GradV1 = _mm_sub_ps(h0, h2); \
+    __m128 P##GradV2 = _mm_sub_ps(h1, h3); \
+    _MM_TRANSPOSE4_PS(h0, h1, h2, h3)
+#define LEFT_FIRST_QUAD(P, h0, h1, h2, h3) \
+    __m128 P##Scaled1 = _mm_mul_ps(h1, vHeightScale); \
+    __m128 P##Scaled2 = _mm_mul_ps(h2, vHeightScale); \
+    __m128 P##Radius1 = _mm_add_ps(P##Scaled1, vHeightBase); \
+    __m128 P##Radius2 = _mm_add_ps(P##Scaled2, vHeightBase); \
+    h0 = _mm_mul_ps(h0, vGradientScale); h1 = _mm_mul_ps(h1, vGradientScale); h2 = _mm_mul_ps(h2, vGradientScale); h3 = _mm_mul_ps(h3, vGradientScale); \
+    __m128 gradV1 = _mm_sub_ps(h0, h2); \
+    __m128 gradV2 = _mm_sub_ps(h1, h3); \
+    _MM_TRANSPOSE4_PS(h0, h1, h2, h3)
+#define LEFT_FIRST_QUAD_AXIS1(P, h0, h1, h2, h3) \
+    __m128 P##Scaled1 = _mm_mul_ps(h1, vHeightScale); \
+    __m128 P##Scaled2 = _mm_mul_ps(h2, vHeightScale); \
+    __m128 P##Radius1 = _mm_add_ps(P##Scaled1, vHeightBase); \
+    __m128 P##Radius2 = _mm_add_ps(P##Scaled2, vHeightBase); \
+    h0 = _mm_mul_ps(h0, vGradientScale); h1 = _mm_mul_ps(h1, vGradientScale); h2 = _mm_mul_ps(h2, vGradientScale); h3 = _mm_mul_ps(h3, vGradientScale); \
+    __m128 gradV1 = _mm_sub_ps(h0, h2); \
+    __m128 gradV2 = _mm_sub_ps(h1, h3); \
+    Transpose(h0, h1, h2, h3)
+#define PREP_TAIL_QUAD(P, h0, h1, h2, h3) \
     __m128 P##Radius1 = _mm_add_ps(_mm_mul_ps(h1, vHeightScale), vHeightBase); \
     __m128 P##Radius2 = _mm_add_ps(_mm_mul_ps(h2, vHeightScale), vHeightBase); \
     h0 = Mul(h0, vGradientScale); h1 = Mul(h1, vGradientScale); h2 = Mul(h2, vGradientScale); h3 = Mul(h3, vGradientScale); \
@@ -273,7 +537,7 @@ static __forceinline void OrderColumns(__m128& r0, __m128& r1, __m128& r2, __m12
     __m128 P##GradV2 = _mm_sub_ps(h1, h3); \
     Transpose(h0, h1, h2, h3)
 
-#define SHADE_QUAD_LEFT(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
+#define SHADE_LEFT(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
     { \
         __m128 d0 = _mm_sub_ps(prev, col1); \
         __m128 d1 = _mm_sub_ps(col0, col2); \
@@ -292,7 +556,34 @@ static __forceinline void OrderColumns(__m128& r0, __m128& r1, __m128& r2, __m12
     gradV1 = N##GradV1; \
     gradV2 = N##GradV2
 
-#define SHADE_QUAD_INTERIOR(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
+#define SHADE_ROWS_AXIS2(rows, byteOffset, radius1, radius2, gradU1, gradU2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR) \
+    ShadeRow<kAxis>(rows, (byteOffset), radius1, gradU1, gradV1, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    rows += kRowPitch; \
+    v = _mm_add_ps(Load(kOneTexelR2_0148ffc0), v); \
+    ShadeRow<kAxis>(rows, (byteOffset), radius2, gradU2, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    v = _mm_sub_ps(v, Load(kOneTexelR2_0148ffc0)); \
+    rows -= kRowPitch; \
+    u = _mm_add_ps(Load(kFourTexelsR2_0148ffd0), u)
+#define SHADE_NEXT_INLINE(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
+    { \
+        __m128 d0 = _mm_sub_ps(prev, col1); \
+        __m128 d1 = _mm_sub_ps(col0, col2); \
+        __m128 d2 = _mm_sub_ps(col1, col3); \
+        __m128 d3 = _mm_sub_ps(col2, h0); \
+        prev = col3; \
+        Transpose(d0, d1, d2, d3); \
+        SHADE_ROWS_AXIS2(dstRows, byteOffset, radius1, radius2, d1, d2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    } \
+    col0 = h0; \
+    col1 = h1; \
+    col2 = h2; \
+    col3 = h3; \
+    radius1 = N##Radius1; \
+    radius2 = N##Radius2; \
+    gradV1 = N##GradV1; \
+    gradV2 = N##GradV2
+
+#define SHADE_NEXT_INTERIOR(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
     { \
         __m128 d0 = _mm_sub_ps(prev, col1); \
         __m128 d1 = _mm_sub_ps(col0, col2); \
@@ -310,9 +601,37 @@ static __forceinline void OrderColumns(__m128& r0, __m128& r1, __m128& r2, __m12
     radius2 = N##Radius2; \
     gradV1 = N##GradV1; \
     gradV2 = N##GradV2
+#define SHADE_NEXT_INTERIOR_AXIS1(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
+    { \
+        __m128 d0 = _mm_sub_ps(prev, col1); \
+        __m128 d1 = _mm_sub_ps(col0, col2); \
+        __m128 d2 = _mm_sub_ps(col1, col3); \
+        __m128 d3 = _mm_sub_ps(col2, h0); \
+        prev = col3; \
+        Transpose(d0, d1, d2, d3); \
+        SHADE_ROWS_INTERIOR_AXIS1A(dstRows, byteOffset, radius1, radius2, d1, d2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    } \
+    col0 = h0; \
+    col1 = h1; \
+    col2 = h2; \
+    col3 = h3; \
+    radius1 = N##Radius1; \
+    radius2 = N##Radius2; \
+    gradV1 = N##GradV1; \
+    gradV2 = N##GradV2
 
-#define SHADE_NEXT_QUAD(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
+#define SHADE_NEXT(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
     ShadeQuad<kAxis>(dstRows, byteOffset, radius1, radius2, prev, col0, col1, col2, col3, h0, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    col0 = h0; \
+    col1 = h1; \
+    col2 = h2; \
+    col3 = h3; \
+    radius1 = N##Radius1; \
+    radius2 = N##Radius2; \
+    gradV1 = N##GradV1; \
+    gradV2 = N##GradV2
+#define SHADE_NEXT_AXIS1(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
+    ShadeQuadInteriorAxis1<kAxis>(dstRows, byteOffset, radius1, radius2, prev, col0, col1, col2, col3, h0, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
     col0 = h0; \
     col1 = h1; \
     col2 = h2; \
@@ -334,6 +653,38 @@ static __forceinline void ShadeQuad(uint32_t*& dstRows, unsigned int byteOffset,
         prev = col3;
         _MM_TRANSPOSE4_PS(d0, d1, d2, d3);
         SHADE_ROWS(dstRows, byteOffset, radius1, radius2, d1, d2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR);
+}
+#define SHADE_ROWS_AXIS0(rows, byteOffset, radius1, radius2, gradU1, gradU2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR) \
+    ShadeRow<0>(rows, (byteOffset), radius1, gradU1, gradV1, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    rows += kRowPitch; \
+    v = _mm_add_ps(Load(kOneTexel_0148ffc0), v); \
+    ShadeRow<0>(rows, (byteOffset), radius2, gradU2, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    v = _mm_sub_ps(v, Load(kOneTexel_0148ffc0)); \
+    rows -= kRowPitch; \
+    u = _mm_add_ps(Load(kFourTexels_0148ffd0), u)
+template <>
+static __forceinline void ShadeQuad<0>(uint32_t*& dstRows, unsigned int byteOffset, const __m128& radius1, const __m128& radius2, __m128& prev, const __m128& col0, const __m128& col1, const __m128& col2, const __m128& col3, const __m128& next, const __m128& gradV1, const __m128& gradV2, __m128& u, __m128& v, const __m128& vSlopeScale, const __m128& vScaleB, const __m128& vScaleG, const __m128& vScaleR)
+{
+        __m128 d0 = _mm_sub_ps(prev, col1);
+        __m128 d1 = _mm_sub_ps(col0, col2);
+        __m128 d2 = _mm_sub_ps(col1, col3);
+        __m128 d3 = _mm_sub_ps(col2, next);
+        prev = col3;
+        _MM_TRANSPOSE4_PS(d0, d1, d2, d3);
+        SHADE_ROWS_AXIS0(dstRows, byteOffset, radius1, radius2, d1, d2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR);
+}
+template <int kAxis>
+static __forceinline void ShadeQuadInteriorAxis1(uint32_t*& dstRows, unsigned int byteOffset, const __m128& radius1, const __m128& radius2, __m128& prev, const __m128& col0, const __m128& col1, const __m128& col2, const __m128& col3, const __m128& next, const __m128& gradV1, const __m128& gradV2, __m128& u, __m128& v, const __m128& vSlopeScale, const __m128& vScaleB, const __m128& vScaleG, const __m128& vScaleR)
+{
+    static const NmFloat4 kFourTexels_0148ffd0 = { 1.0f / 64, 1.0f / 64, 1.0f / 64, 1.0f / 64 };
+    static const NmFloat4 kOneTexel_0148ffc0   = { 1.0f / 256, 1.0f / 256, 1.0f / 256, 1.0f / 256 };
+        __m128 d0 = _mm_sub_ps(prev, col1);
+        __m128 d1 = _mm_sub_ps(col0, col2);
+        __m128 d2 = _mm_sub_ps(col1, col3);
+        __m128 d3 = _mm_sub_ps(col2, next);
+        prev = col3;
+        _MM_TRANSPOSE4_PS(d0, d1, d2, d3);
+        SHADE_ROWS_INTERIOR_AXIS1B(dstRows, byteOffset, radius1, radius2, d1, d2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR);
 }
 
 static __forceinline void LoadBlockRows(const uint16_t* src, int block, __m128& h0lo, __m128& h0hi, __m128& h1lo, __m128& h1hi, __m128& h2lo, __m128& h2hi, __m128& h3lo, __m128& h3hi)
@@ -358,10 +709,10 @@ static __forceinline void LoadBlockRows(const uint16_t* src, int block, __m128& 
 static __forceinline void LoadBlock(const uint16_t* src, int block, __m128& h0lo, __m128& h0hi, __m128& h1lo, __m128& h1hi, __m128& h2lo, __m128& h2hi, __m128& h3lo, __m128& h3hi, const __m128& vHeightScale, const __m128& vHeightBase, const __m128& vGradientScale)
 {
     LoadBlockRows(src, block, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
-    ORDER_COLUMNS(h0lo, h1lo, h2lo, h3lo);
-    PREP_QUAD_LAST(n, h0lo, h1lo, h2lo, h3lo);
-    ORDER_COLUMNS(h0hi, h1hi, h2hi, h3hi);
-    PREP_QUAD_LAST(b, h0hi, h1hi, h2hi, h3hi);
+    ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+    PREP_TAIL_QUAD(n, h0lo, h1lo, h2lo, h3lo);
+    OrderColumns(h0hi, h1hi, h2hi, h3hi);
+    PREP_TAIL_QUAD(b, h0hi, h1hi, h2hi, h3hi);
 }
 
 template <int kAxis>
@@ -385,10 +736,10 @@ static __forceinline void NormalMapLeft(uint32_t* dst, const uint16_t* src, int 
     __m128 vScaleR = _mm_mul_ps(_mm_set1_ps(channelR), Load(kHalf));
     endBlock = (endBlock + 7) / 8;
     uint32_t* dstRows = dst + y0 * kRowPitch;
-    float gradientScale = heightScale * 256.0f;
     --y0;
     src += y0 * kRowPitch;
     float u0 = FaceCoord(firstBlock * 8);
+    float gradientScale = heightScale * 256.0f;
     __m128 vGradientScale = _mm_load1_ps(&gradientScale);
     __m128 vHeightScale = _mm_load1_ps(&heightScale);
     __m128 vHeightBase = _mm_load1_ps(&base);
@@ -399,28 +750,145 @@ static __forceinline void NormalMapLeft(uint32_t* dst, const uint16_t* src, int 
 
     for (int pair = y0 / 2; pair <= lastPair; ++pair)
     {
-        __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
-        LOAD_ROWS_LEFT(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
-        ORDER_COLUMNS(h0hi, h1hi, h2hi, h3hi);
+        __m128 h0lo, h1lo, h2lo, h3lo, h0hi, h1hi, h2hi, h3hi;
+        LOAD_ROWS(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+        ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
         __m128 prev = _mm_setzero_ps();
-        ORDER_COLUMNS(h0lo, h1lo, h2lo, h3lo);
-        PREP_QUAD(first, h0lo, h1lo, h2lo, h3lo);
+        ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+        LEFT_FIRST_QUAD(first, h0lo, h1lo, h2lo, h3lo);
         __m128 col0 = h0lo, col1 = h1lo, col2 = h2lo, col3 = h3lo;
-        __m128 gradV1 = firstGradV1, gradV2 = firstGradV2;
         u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRamp_01490010));
         for (int block = firstBlock; block < endBlock; ++block)
         {
-            PREP_QUAD_LEFT_RIGHT(b, h0hi, h1hi, h2hi, h3hi);
-            SHADE_QUAD_LEFT(block * 8 * sizeof(uint32_t), firstRadius1, firstRadius2, b, h0hi, h1hi, h2hi, h3hi);
+            PREP_QUAD(b, h0hi, h1hi, h2hi, h3hi);
+            SHADE_LEFT(block * 8 * sizeof(uint32_t), firstRadius1, firstRadius2, b, h0hi, h1hi, h2hi, h3hi);
             LoadBlockRows(src, block, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
-            ORDER_COLUMNS(h0hi, h1hi, h2hi, h3hi);
-            ORDER_COLUMNS(h0lo, h1lo, h2lo, h3lo);
-            PREP_QUAD_LEFT_RIGHT(n, h0lo, h1lo, h2lo, h3lo);
-            SHADE_QUAD_LEFT(block * 8 * sizeof(uint32_t) + sizeof(__m128), firstRadius1, firstRadius2, n, h0lo, h1lo, h2lo, h3lo);
+            ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+            ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD_CALLS(n, h0lo, h1lo, h2lo, h3lo);
+            SHADE_LEFT(block * 8 * sizeof(uint32_t) + sizeof(__m128), firstRadius1, firstRadius2, n, h0lo, h1lo, h2lo, h3lo);
         }
+        dstRows += 2 * kRowPitch;
         v = _mm_add_ps(Load(kTwoTexels_0148ffb0), v);
         src += 2 * kRowPitch;
+    }
+}
+
+template <int kAxis>
+static __forceinline void NormalMapLeftAlt(uint32_t* dstRows, const uint16_t* src, int firstBlock, int endBlock, int y0,
+                                        int lastPair, float base, float halfRange, float slopeScale,
+                                        float channelB, float channelG, float channelR)
+{
+    static const float kHeightUnit_01435840 = 3.0518044e-05f;   // 0x01435840 (0x38000080, ~1/32767.5)
+    static const NmFloat4 kOneTexel_0148ffc0   = { 1.0f / 256, 1.0f / 256, 1.0f / 256, 1.0f / 256 };
+    static const NmFloat4 kTwoTexels_0148ffb0  = { 1.0f / 128, 1.0f / 128, 1.0f / 128, 1.0f / 128 };
+    static const NmFloat4 kFourTexels_0148ffd0 = { 1.0f / 64, 1.0f / 64, 1.0f / 64, 1.0f / 64 };
+    static const NmFloat4 kTexelRamp_01490010  = { 0.0f, 1.0f / 256, 2.0f / 256, 3.0f / 256 };
+    halfRange = halfRange * 0.5f;
+    float heightScale = kHeightUnit_01435840 * halfRange;
+    base = base - halfRange;
+    slopeScale = 2.0f / (halfRange * slopeScale);
+    __m128 vSlopeScale = _mm_load1_ps(&slopeScale);
+    __m128 vScaleB = _mm_mul_ps(_mm_set1_ps(channelB), Load(kHalf));
+    __m128 vScaleG = _mm_mul_ps(_mm_set1_ps(channelG), Load(kHalf));
+    firstBlock = firstBlock / 8;
+    __m128 vScaleR = _mm_mul_ps(_mm_set1_ps(channelR), Load(kHalf));
+    endBlock = (endBlock + 7) / 8;
+    dstRows += y0 * kRowPitch;
+    --y0;
+    src += y0 * kRowPitch;
+    float u0 = FaceCoord(firstBlock * 8);
+    float gradientScale = heightScale * 256.0f;
+    __m128 vGradientScale = _mm_load1_ps(&gradientScale);
+    __m128 vHeightScale = _mm_load1_ps(&heightScale);
+    __m128 vHeightBase = _mm_load1_ps(&base);
+    __m128 u = _mm_setzero_ps();
+    float v0 = FaceCoord(y0);
+    lastPair = (lastPair - 1) / 2;
+    __m128 v = _mm_load1_ps(&v0);
+
+    for (int pair = y0 / 2; pair <= lastPair; ++pair)
+    {
+        __m128 h0lo, h1lo, h2lo, h3lo, h0hi, h1hi, h2hi, h3hi;
+        LOAD_ROWS(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+        ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+        __m128 prev = _mm_setzero_ps();
+        OrderColumns(h0lo, h1lo, h2lo, h3lo);
+        LEFT_FIRST_QUAD_AXIS1(first, h0lo, h1lo, h2lo, h3lo);
+        __m128 col0 = h0lo, col1 = h1lo, col2 = h2lo, col3 = h3lo;
+        u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRamp_01490010));
+        for (int block = firstBlock; block < endBlock; ++block)
+        {
+            PREP_QUAD(b, h0hi, h1hi, h2hi, h3hi);
+            SHADE_LEFT(block * 8 * sizeof(uint32_t), firstRadius1, firstRadius2, b, h0hi, h1hi, h2hi, h3hi);
+            LoadBlockRows(src, block, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+            ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+            ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD_CALLS(n, h0lo, h1lo, h2lo, h3lo);
+            SHADE_LEFT(block * 8 * sizeof(uint32_t) + sizeof(__m128), firstRadius1, firstRadius2, n, h0lo, h1lo, h2lo, h3lo);
+        }
         dstRows += 2 * kRowPitch;
+        v = _mm_add_ps(Load(kTwoTexels_0148ffb0), v);
+        src += 2 * kRowPitch;
+    }
+}
+
+static const NmFloat4 kTexelRampEdge_01490010  = { 0.0f, 1.0f / 256, 2.0f / 256, 3.0f / 256 };
+template <int kAxis>
+static __forceinline void NormalMapLeftAlt2(uint32_t* dst, const uint16_t* src, int firstBlock, int endBlock, int y0,
+                                        int lastPair, float base, float halfRange, float slopeScale,
+                                        float channelB, float channelG, float channelR)
+{
+    static const float kHeightUnit_01435840 = 3.0518044e-05f;   // 0x01435840 (0x38000080, ~1/32767.5)
+    static const NmFloat4 kOneTexel_0148ffc0   = { 1.0f / 256, 1.0f / 256, 1.0f / 256, 1.0f / 256 };
+    static const NmFloat4 kTwoTexels_0148ffb0  = { 1.0f / 128, 1.0f / 128, 1.0f / 128, 1.0f / 128 };
+    static const NmFloat4 kFourTexels_0148ffd0 = { 1.0f / 64, 1.0f / 64, 1.0f / 64, 1.0f / 64 };
+    halfRange = halfRange * 0.5f;
+    float heightScale = kHeightUnit_01435840 * halfRange;
+    base = base - halfRange;
+    slopeScale = 2.0f / (halfRange * slopeScale);
+    __m128 vSlopeScale = _mm_load1_ps(&slopeScale);
+    __m128 vScaleB = _mm_mul_ps(_mm_set1_ps(channelB), Load(kHalf));
+    __m128 vScaleG = _mm_mul_ps(_mm_set1_ps(channelG), Load(kHalf));
+    firstBlock = firstBlock / 8;
+    __m128 vScaleR = _mm_mul_ps(_mm_set1_ps(channelR), Load(kHalf));
+    endBlock = (endBlock + 7) / 8;
+    uint32_t* dstRows = dst + y0 * kRowPitch;
+    --y0;
+    src += y0 * kRowPitch;
+    float u0 = FaceCoord(firstBlock * 8);
+    float gradientScale = heightScale * 256.0f;
+    __m128 vGradientScale = _mm_load1_ps(&gradientScale);
+    __m128 vHeightScale = _mm_load1_ps(&heightScale);
+    __m128 vHeightBase = _mm_load1_ps(&base);
+    __m128 u = _mm_setzero_ps();
+    float v0 = FaceCoord(y0);
+    lastPair = (lastPair - 1) / 2;
+    __m128 v = _mm_load1_ps(&v0);
+
+    for (int pair = y0 / 2; pair <= lastPair; ++pair)
+    {
+        __m128 h0lo, h1lo, h2lo, h3lo, h0hi, h1hi, h2hi, h3hi;
+        LOAD_ROWS(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+        ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+        __m128 prev = _mm_setzero_ps();
+        ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+        LEFT_FIRST_QUAD(first, h0lo, h1lo, h2lo, h3lo);
+        __m128 col0 = h0lo, col1 = h1lo, col2 = h2lo, col3 = h3lo;
+        u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRampEdge_01490010));
+        for (int block = firstBlock; block < endBlock; ++block)
+        {
+            PREP_QUAD(b, h0hi, h1hi, h2hi, h3hi);
+            SHADE_LEFT(block * 8 * sizeof(uint32_t), firstRadius1, firstRadius2, b, h0hi, h1hi, h2hi, h3hi);
+            LoadBlockRows(src, block, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+            OrderColumns(h0hi, h1hi, h2hi, h3hi);
+            ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD(n, h0lo, h1lo, h2lo, h3lo);
+            SHADE_LEFT(block * 8 * sizeof(uint32_t) + sizeof(__m128), firstRadius1, firstRadius2, n, h0lo, h1lo, h2lo, h3lo);
+        }
+        dstRows += 2 * kRowPitch;
+        v = _mm_add_ps(Load(kTwoTexels_0148ffb0), v);
+        src += 2 * kRowPitch;
     }
 }
 
@@ -434,10 +902,10 @@ static __forceinline void NormalMapInterior(uint32_t* dst, const uint16_t* src, 
     static const NmFloat4 kTwoTexels_0148ffb0  = { 1.0f / 128, 1.0f / 128, 1.0f / 128, 1.0f / 128 };
     static const NmFloat4 kFourTexels_0148ffd0 = { 1.0f / 64, 1.0f / 64, 1.0f / 64, 1.0f / 64 };
     float halfRange = heightRange * 0.5f;
-    float heightScale = kHeightUnit_01435840 * halfRange;
+    float heightScale = halfRange * kHeightUnit_01435840;
+    float gradientScale = heightScale * 256.0f;
     float base = radius - halfRange;
     slopeScale = 2.0f / (halfRange * slopeScale);
-    float gradientScale = heightScale * 256.0f;
     __m128 vGradientScale = SplatRef(gradientScale);
     __m128 vHeightScale = Splat(heightScale);
     int firstBlock = (x0 - 4) / 8;
@@ -459,27 +927,153 @@ static __forceinline void NormalMapInterior(uint32_t* dst, const uint16_t* src, 
     for (int pair = y0 / 2; pair < lastPair; ++pair)
     {
         __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
-        LOAD_ROWS(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
-        ORDER_COLUMNS(h0lo, h1lo, h2lo, h3lo);
+        LOAD_ROWS_INTERIOR(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+        ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
         _MM_TRANSPOSE4_PS(h0lo, h1lo, h2lo, h3lo);
         __m128 radius1, radius2, gradV1, gradV2, col0, col1, col2, col3;
         __m128 prev = _mm_mul_ps(h3lo, vGradientScale);
-        ORDER_COLUMNS(h0hi, h1hi, h2hi, h3hi);
-        PREP_FIRST(h0hi, h1hi, h2hi, h3hi);
+        ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+        PREP_FIRST_INTERIOR_TEMPS(h0hi, h1hi, h2hi, h3hi);
         col0 = h0hi; col1 = h1hi; col2 = h2hi; col3 = h3hi;
         u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRamp_01490010));
         for (int block = firstBlock; block < endBlock; ++block)
         {
-            LOAD_ROWS(src, block + 1, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
-            OrderColumns(h0lo, h1lo, h2lo, h3lo);
-            PREP_QUAD(n, h0lo, h1lo, h2lo, h3lo);
-            SHADE_QUAD_INTERIOR(block * 8 * sizeof(uint32_t), radius1, radius2, n, h0lo, h1lo, h2lo, h3lo);
+            LOAD_ROWS_INTERIOR(src, block + 1, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+            ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD_INTRINSICS(n, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT_INTERIOR(block * 8 * sizeof(uint32_t), radius1, radius2, n, h0lo, h1lo, h2lo, h3lo);
             h0lo = _mm_shuffle_ps(h0hi, h0hi, 0xd8);
             h1lo = _mm_shuffle_ps(h1hi, h1hi, 0xd8);
             h2lo = _mm_shuffle_ps(h2hi, h2hi, 0xd8);
             h3lo = _mm_shuffle_ps(h3hi, h3hi, 0xd8);
-            PREP_QUAD(b, h0lo, h1lo, h2lo, h3lo);
-            SHADE_NEXT_QUAD(block * 8 * sizeof(uint32_t) + sizeof(__m128), radius1, radius2, b, h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD_INTRINSICS(b, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT(block * 8 * sizeof(uint32_t) + sizeof(__m128), radius1, radius2, b, h0lo, h1lo, h2lo, h3lo);
+        }
+        dstRows += 2 * kRowPitch;
+        v = _mm_add_ps(Load(kTwoTexels_0148ffb0), v);
+        src += 2 * kRowPitch;
+    }
+}
+
+template <int kAxis>
+static __forceinline void NormalMapInteriorAlt(uint32_t* dst, const uint16_t* src, int x0, int x1, int y0,
+                                            int y1, float radius, float heightRange, float slopeScale,
+                                            float channelB, float channelG, float channelR)
+{
+    static const float kHeightUnit_01435840 = 3.0518044e-05f;   // 0x01435840 (0x38000080, ~1/32767.5)
+    static const NmFloat4 kOneTexel_0148ffc0   = { 1.0f / 256, 1.0f / 256, 1.0f / 256, 1.0f / 256 };
+    static const NmFloat4 kTwoTexels_0148ffb0  = { 1.0f / 128, 1.0f / 128, 1.0f / 128, 1.0f / 128 };
+    static const NmFloat4 kFourTexels_0148ffd0 = { 1.0f / 64, 1.0f / 64, 1.0f / 64, 1.0f / 64 };
+    float halfRange = heightRange * 0.5f;
+    float heightScale = halfRange * kHeightUnit_01435840;
+    float gradientScale = heightScale * 256.0f;
+    float base = radius - halfRange;
+    slopeScale = 2.0f / (halfRange * slopeScale);
+    __m128 vGradientScale = SplatRef(gradientScale);
+    __m128 vHeightScale = Splat(heightScale);
+    int firstBlock = (x0 - 4) / 8;
+    int endBlock = (x1 + 7) / 8;
+    __m128 vSlopeScale = _mm_load1_ps(&slopeScale);
+    __m128 vScaleB = _mm_mul_ps(_mm_set1_ps(channelB), Load(kHalf));
+    __m128 vScaleG = _mm_mul_ps(Splat(channelG), Load(kHalf));
+    __m128 vScaleR = _mm_mul_ps(_mm_set1_ps(channelR), Load(kHalf));
+    uint32_t* dstRows = dst + y0 * kRowPitch + 4;
+    --y0;
+    __m128 vHeightBase = SplatRef(base);
+    src += y0 * kRowPitch;
+    __m128 u = _mm_setzero_ps();
+    float u0 = FaceCoord(firstBlock * 8 + 4);
+    float v0 = FaceCoord(y0);
+    int lastPair = (y1 - 1) / 2;
+    __m128 v = _mm_load1_ps(&v0);
+
+    for (int pair = y0 / 2; pair < lastPair; ++pair)
+    {
+        __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
+        LOAD_ROWS_INTERIOR(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+        ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+        _MM_TRANSPOSE4_PS(h0lo, h1lo, h2lo, h3lo);
+        __m128 radius1, radius2, gradV1, gradV2, col0, col1, col2, col3;
+        __m128 prev = _mm_mul_ps(h3lo, vGradientScale);
+        ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+        PREP_FIRST_INTERIOR(h0hi, h1hi, h2hi, h3hi);
+        col0 = h0hi; col1 = h1hi; col2 = h2hi; col3 = h3hi;
+        u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRamp_01490010));
+        for (int block = firstBlock; block < endBlock; ++block)
+        {
+            LOAD_ROWS_INTERIOR(src, block + 1, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+            OrderColumns(h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD_INTRINSICS(n, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT_INTERIOR_AXIS1(block * 8 * sizeof(uint32_t), radius1, radius2, n, h0lo, h1lo, h2lo, h3lo);
+            h0lo = _mm_shuffle_ps(h0hi, h0hi, 0xd8);
+            h1lo = _mm_shuffle_ps(h1hi, h1hi, 0xd8);
+            h2lo = _mm_shuffle_ps(h2hi, h2hi, 0xd8);
+            h3lo = _mm_shuffle_ps(h3hi, h3hi, 0xd8);
+            PREP_QUAD_INTRINSICS(b, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT_AXIS1(block * 8 * sizeof(uint32_t) + sizeof(__m128), radius1, radius2, b, h0lo, h1lo, h2lo, h3lo);
+        }
+        dstRows += 2 * kRowPitch;
+        v = _mm_add_ps(Load(kTwoTexels_0148ffb0), v);
+        src += 2 * kRowPitch;
+    }
+}
+
+template <int kAxis>
+static __forceinline void NormalMapInteriorAlt2(uint32_t* dst, const uint16_t* src, int x0, int x1, int y0,
+                                            int y1, float radius, float heightRange, float slopeScale,
+                                            float channelB, float channelG, float channelR)
+{
+    static const float kHeightUnit_01435840 = 3.0518044e-05f;   // 0x01435840 (0x38000080, ~1/32767.5)
+    static const NmFloat4 kOneTexel_0148ffc0   = { 1.0f / 256, 1.0f / 256, 1.0f / 256, 1.0f / 256 };
+    static const NmFloat4 kTwoTexels_0148ffb0  = { 1.0f / 128, 1.0f / 128, 1.0f / 128, 1.0f / 128 };
+    static const NmFloat4 kFourTexels_0148ffd0 = { 1.0f / 64, 1.0f / 64, 1.0f / 64, 1.0f / 64 };
+    float halfRange = heightRange * 0.5f;
+    float heightScale = halfRange * kHeightUnit_01435840;
+    float gradientScale = heightScale * 256.0f;
+    float base = radius - halfRange;
+    slopeScale = 2.0f / (halfRange * slopeScale);
+    __m128 vGradientScale = SplatRef(gradientScale);
+    __m128 vHeightScale = Splat(heightScale);
+    int firstBlock = (x0 - 4) / 8;
+    int endBlock = (x1 + 7) / 8;
+    __m128 vSlopeScale = _mm_load1_ps(&slopeScale);
+    __m128 vScaleB = _mm_mul_ps(_mm_set1_ps(channelB), Load(kHalf));
+    __m128 vScaleG = _mm_mul_ps(Splat(channelG), Load(kHalf));
+    __m128 vScaleR = _mm_mul_ps(_mm_set1_ps(channelR), Load(kHalf));
+    uint32_t* dstRows = dst + y0 * kRowPitch + 4;
+    --y0;
+    __m128 vHeightBase = SplatRef(base);
+    src += y0 * kRowPitch;
+    __m128 u = _mm_setzero_ps();
+    float u0 = FaceCoord(firstBlock * 8 + 4);
+    float v0 = FaceCoord(y0);
+    int lastPair = (y1 - 1) / 2;
+    __m128 v = _mm_load1_ps(&v0);
+
+    for (int pair = y0 / 2; pair < lastPair; ++pair)
+    {
+        __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
+        LOAD_ROWS_INTERIOR(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+        ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+        _MM_TRANSPOSE4_PS(h0lo, h1lo, h2lo, h3lo);
+        __m128 radius1, radius2, gradV1, gradV2, col0, col1, col2, col3;
+        __m128 prev = _mm_mul_ps(h3lo, vGradientScale);
+        ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+        PREP_FIRST_INTERIOR(h0hi, h1hi, h2hi, h3hi);
+        col0 = h0hi; col1 = h1hi; col2 = h2hi; col3 = h3hi;
+        u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRamp_01490010));
+        for (int block = firstBlock; block < endBlock; ++block)
+        {
+            LOAD_ROWS_INTERIOR(src, block + 1, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+            ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD_INTRINSICS(n, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT_INTERIOR(block * 8 * sizeof(uint32_t), radius1, radius2, n, h0lo, h1lo, h2lo, h3lo);
+            h0lo = _mm_shuffle_ps(h0hi, h0hi, 0xd8);
+            h1lo = _mm_shuffle_ps(h1hi, h1hi, 0xd8);
+            h2lo = _mm_shuffle_ps(h2hi, h2hi, 0xd8);
+            h3lo = _mm_shuffle_ps(h3hi, h3hi, 0xd8);
+            PREP_QUAD_INTRINSICS(b, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT(block * 8 * sizeof(uint32_t) + sizeof(__m128), radius1, radius2, b, h0lo, h1lo, h2lo, h3lo);
         }
         dstRows += 2 * kRowPitch;
         v = _mm_add_ps(Load(kTwoTexels_0148ffb0), v);
@@ -489,7 +1083,7 @@ static __forceinline void NormalMapInterior(uint32_t* dst, const uint16_t* src, 
 
 template <int kAxis>
 static __forceinline void NormalMapRight(uint32_t* dst, const uint16_t* srcBase, int firstBlock, int x1, int y0,
-                                         int y1, float radius, float halfRange, float slopeScale,
+                                         int lastPair, float radius, float halfRange, float slopeScale,
                                          float channelB, float channelG, float channelR)
 {
     static const float kHeightUnit_01435840 = 3.0518044e-05f;   // 0x01435840 (0x38000080, ~1/32767.5)
@@ -517,7 +1111,7 @@ static __forceinline void NormalMapRight(uint32_t* dst, const uint16_t* srcBase,
     const uint16_t* src = srcBase + y0 * kRowPitch;
     float u0 = FaceCoord(firstBlock * 8 + 4);
     float v0 = FaceCoord(y0);
-    int lastPair = (y1 - 1) / 2;
+    lastPair = (lastPair - 1) / 2;
     __m128 v = _mm_load1_ps(&v0);
     int firstPair = y0 / 2;
 
@@ -525,31 +1119,269 @@ static __forceinline void NormalMapRight(uint32_t* dst, const uint16_t* srcBase,
     {
         int lastBlock = endBlock - 1;
         __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
-        LOAD_ROWS(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+        LOAD_ROWS_INTERIOR(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
         OrderColumns(h0lo, h1lo, h2lo, h3lo);
         _MM_TRANSPOSE4_PS(h0lo, h1lo, h2lo, h3lo);
         __m128 radius1, radius2, gradV1, gradV2, col0, col1, col2, col3;
         __m128 prev = _mm_mul_ps(h3lo, vGradientScale);
-        ORDER_COLUMNS(h0hi, h1hi, h2hi, h3hi);
-        PREP_FIRST(h0hi, h1hi, h2hi, h3hi);
+        ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+        PREP_FIRST_RIGHT(h0hi, h1hi, h2hi, h3hi);
         col0 = h0hi; col1 = h1hi; col2 = h2hi; col3 = h3hi;
         u = _mm_add_ps(SplatRef(u0), Load(kTexelRamp_01490010));
         for (int block = firstBlock; block < lastBlock; ++block)
         {
             __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
-            LOAD_ROWS(src, block + 1, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
-            ORDER_COLUMNS(h0lo, h1lo, h2lo, h3lo);
-            PREP_QUAD_LEFT_RIGHT(n, h0lo, h1lo, h2lo, h3lo);
-            SHADE_NEXT_QUAD(block * 8 * sizeof(uint32_t), radius1, radius2, n, h0lo, h1lo, h2lo, h3lo);
+            LOAD_ROWS_INTERIOR(src, block + 1, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+            ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD(n, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT(block * 8 * sizeof(uint32_t), radius1, radius2, n, h0lo, h1lo, h2lo, h3lo);
             h0lo = _mm_shuffle_ps(h0hi, h0hi, 0xd8);
             h1lo = _mm_shuffle_ps(h1hi, h1hi, 0xd8);
             h2lo = _mm_shuffle_ps(h2hi, h2hi, 0xd8);
             h3lo = _mm_shuffle_ps(h3hi, h3hi, 0xd8);
-            PREP_QUAD_LEFT_RIGHT(b, h0lo, h1lo, h2lo, h3lo);
-            SHADE_NEXT_QUAD(block * 8 * sizeof(uint32_t) + sizeof(__m128), radius1, radius2, b, h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD(b, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT(block * 8 * sizeof(uint32_t) + sizeof(__m128), radius1, radius2, b, h0lo, h1lo, h2lo, h3lo);
         }
         LoadBlock(src, lastBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi, vHeightScale, vHeightBase, vGradientScale);
         ShadeQuad<kAxis>(dstRows, lastBlock * 32, radius1, radius2, prev, col0, col1, col2, col3, h0lo, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR);
+        v = _mm_add_ps(Load(kTwoTexels_0148ffb0), v);
+        src += 2 * kRowPitch;
+        dstRows += 2 * kRowPitch;
+    }
+}
+
+template <int kAxis>
+static __forceinline void ShadeRowOwnMasks(uint32_t* rows, unsigned int byteOffset, const __m128& radius, const __m128& gradU, const __m128& gradV,
+                                   const __m128& u, const __m128& v, const __m128& vSlopeScale,
+                                   const __m128& vScaleB, const __m128& vScaleG, const __m128& vScaleR)
+{
+    static const NmMask kByte1Mask_0148ff80   = { 0xff00, 0xff00, 0xff00, 0xff00 };                  // 0x0148ff80
+    __m128 one = Load(kOne);
+    __m128 invLen = _mm_rsqrt_ps(_mm_add_ps(Add(_mm_mul_ps(u, u), _mm_mul_ps(v, v)), Load(kOne)));
+    __m128 invRadius = _mm_rcp_ps(_mm_mul_ps(invLen, radius));
+    __m128 dU = _mm_mul_ps(invRadius, gradU);
+    __m128 dV = _mm_mul_ps(invRadius, gradV);
+    __m128 dvV = _mm_mul_ps(dV, v);
+    __m128 duU = _mm_mul_ps(dU, u);
+    __m128 nU = _mm_add_ps(_mm_mul_ps(invLen, u), dU);
+    __m128 nV = _mm_add_ps(_mm_mul_ps(invLen, v), dV);
+    __m128 slope = _mm_mul_ps(_mm_sqrt_ps(_mm_add_ps(_mm_mul_ps(gradU, gradU), _mm_mul_ps(gradV, gradV))), vSlopeScale);
+    __m128 nW = _mm_sub_ps(invLen, _mm_add_ps(duU, dvV));
+    uint16_t* half = reinterpret_cast<uint16_t*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) - 1;
+    // Rotate (nV, nU, nW) into (R, G, B) for this cube axis.
+    __m128 nR, nG, nB;
+    if (kAxis == 0)
+    {
+        nR = nW; nG = nV; nB = nU;
+    }
+    else if (kAxis == 1)
+    {
+        nR = nU; nG = nW; nB = nV;
+    }
+    else
+    {
+        nR = nV; nG = nU; nB = nW;
+    }
+    __m128 inv = _mm_rsqrt_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(nU, nU), _mm_mul_ps(nV, nV)), _mm_add_ps(Load(kEpsilon), _mm_mul_ps(nW, nW))));
+    slope = _mm_max_ps(_mm_setzero_ps(), _mm_min_ps(one, slope));
+    __m128 alpha = _mm_add_ps(_mm_mul_ps(slope, Load(kByte1Scale)), one);
+    __m128 high = _mm_or_ps(_mm_and_ps(alpha, Load(kByte1Mask_0148ff80)),
+                             _mm_and_ps(PackChannel(inv, nR, vScaleR, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    __m128 low = _mm_and_ps(PackChannel(inv, nG, vScaleG, kByte1Scale), Load(kByte1Mask_0148ff80));
+    low = _mm_or_ps(low, _mm_and_ps(PackChannel(inv, nB, vScaleB, kByte0Scale), Load(kByte0Mask_0148ffe0)));
+    *reinterpret_cast<__m128*>(half + 1) = high;
+    __m128 shifted = _mm_loadu_ps(reinterpret_cast<const float*>(half));
+    *reinterpret_cast<__m128*>(reinterpret_cast<unsigned char*>(rows) + byteOffset) = _mm_or_ps(_mm_and_ps(shifted, Load(kHigh16Mask)), low);
+}
+
+#define SHADE_ROWS_OWN_MASKS(rows, byteOffset, radius1, radius2, gradU1, gradU2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR) \
+    ShadeRowOwnMasks<kAxis>(rows, (byteOffset), radius1, gradU1, gradV1, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    rows += kRowPitch; \
+    v = _mm_add_ps(Load(kOneTexel_0148ffc0), v); \
+    ShadeRow<kAxis>(rows, (byteOffset), radius2, gradU2, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    v = _mm_sub_ps(v, Load(kOneTexel_0148ffc0)); \
+    rows -= kRowPitch; \
+    u = _mm_add_ps(Load(kFourTexels_0148ffd0), u)
+
+template <int kAxis>
+static __forceinline void ShadeQuadOwnMasks(uint32_t*& dstRows, unsigned int byteOffset, const __m128& radius1, const __m128& radius2, __m128& prev, const __m128& col0, const __m128& col1, const __m128& col2, const __m128& col3, const __m128& next, const __m128& gradV1, const __m128& gradV2, __m128& u, __m128& v, const __m128& vSlopeScale, const __m128& vScaleB, const __m128& vScaleG, const __m128& vScaleR)
+{
+        __m128 d0 = _mm_sub_ps(prev, col1);
+        __m128 d1 = _mm_sub_ps(col0, col2);
+        __m128 d2 = _mm_sub_ps(col1, col3);
+        __m128 d3 = _mm_sub_ps(col2, next);
+        prev = col3;
+        _MM_TRANSPOSE4_PS(d0, d1, d2, d3);
+        SHADE_ROWS_OWN_MASKS(dstRows, byteOffset, radius1, radius2, d1, d2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR);
+}
+
+#define SHADE_NEXT_OWN_MASKS(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
+    ShadeQuadOwnMasks<kAxis>(dstRows, byteOffset, radius1, radius2, prev, col0, col1, col2, col3, h0, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    col0 = h0; \
+    col1 = h1; \
+    col2 = h2; \
+    col3 = h3; \
+    radius1 = N##Radius1; \
+    radius2 = N##Radius2; \
+    gradV1 = N##GradV1; \
+    gradV2 = N##GradV2
+
+template <int kAxis>
+static __forceinline void NormalMapRightAlt(uint32_t* dst, const uint16_t* srcBase, int firstBlock, int x1, int y0,
+                                         int lastPair, float radius, float halfRange, float slopeScale,
+                                         float channelB, float channelG, float channelR)
+{
+    static const float kHeightUnit_01435840 = 3.0518044e-05f;   // 0x01435840 (0x38000080, ~1/32767.5)
+    static const NmFloat4 kOneTexel_0148ffc0   = { 1.0f / 256, 1.0f / 256, 1.0f / 256, 1.0f / 256 };
+    static const NmFloat4 kTwoTexels_0148ffb0  = { 1.0f / 128, 1.0f / 128, 1.0f / 128, 1.0f / 128 };
+    static const NmFloat4 kFourTexels_0148ffd0 = { 1.0f / 64, 1.0f / 64, 1.0f / 64, 1.0f / 64 };
+    halfRange = halfRange * 0.5f;
+    float heightScale = halfRange * kHeightUnit_01435840;
+    float base = radius - halfRange;
+    slopeScale = 2.0f / (halfRange * slopeScale);
+    float gradientScale = heightScale * 256.0f;
+    firstBlock = (firstBlock - 4) / 8;
+    __m128 vGradientScale = _mm_load1_ps(&gradientScale);
+    __m128 vHeightScale = _mm_load1_ps(&heightScale);
+    __m128 vHeightBase = _mm_load1_ps(&base);
+    int endBlock = (x1 + 7) / 8;
+    __m128 vScaleB = _mm_mul_ps(_mm_set1_ps(channelB), Load(kHalf));
+    __m128 vScaleG = _mm_mul_ps(_mm_set1_ps(channelG), Load(kHalf));
+    __m128 vScaleR = _mm_mul_ps(_mm_set1_ps(channelR), Load(kHalf));
+    uint32_t* dstRows = dst + y0 * kRowPitch + 4;
+    __m128 vSlopeScale = _mm_load1_ps(&slopeScale);
+    --y0;
+    __m128 u = _mm_setzero_ps();
+    const uint16_t* src = srcBase + y0 * kRowPitch;
+    float u0 = FaceCoord(firstBlock * 8 + 4);
+    float v0 = FaceCoord(y0);
+    lastPair = (lastPair - 1) / 2;
+    __m128 v = _mm_load1_ps(&v0);
+    int firstPair = y0 / 2;
+
+    for (int pair = firstPair; pair < lastPair; ++pair)
+    {
+        int lastBlock = endBlock - 1;
+        __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
+        LOAD_ROWS_INTERIOR(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+        OrderColumns(h0lo, h1lo, h2lo, h3lo);
+        _MM_TRANSPOSE4_PS(h0lo, h1lo, h2lo, h3lo);
+        __m128 radius1, radius2, gradV1, gradV2, col0, col1, col2, col3;
+        __m128 prev = _mm_mul_ps(h3lo, vGradientScale);
+        ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+        PREP_FIRST_RIGHT(h0hi, h1hi, h2hi, h3hi);
+        col0 = h0hi; col1 = h1hi; col2 = h2hi; col3 = h3hi;
+        u = _mm_add_ps(SplatRef(u0), Load(kTexelRampEdge_01490010));
+        for (int block = firstBlock; block < lastBlock; ++block)
+        {
+            __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
+            LOAD_ROWS_INTERIOR(src, block + 1, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+            OrderColumns(h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD_CALLS(n, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT(block * 8 * sizeof(uint32_t), radius1, radius2, n, h0lo, h1lo, h2lo, h3lo);
+            h0lo = _mm_shuffle_ps(h0hi, h0hi, 0xd8);
+            h1lo = _mm_shuffle_ps(h1hi, h1hi, 0xd8);
+            h2lo = _mm_shuffle_ps(h2hi, h2hi, 0xd8);
+            h3lo = _mm_shuffle_ps(h3hi, h3hi, 0xd8);
+            PREP_QUAD(b, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT_OWN_MASKS(block * 8 * sizeof(uint32_t) + sizeof(__m128), radius1, radius2, b, h0lo, h1lo, h2lo, h3lo);
+        }
+        LoadBlock(src, lastBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi, vHeightScale, vHeightBase, vGradientScale);
+        ShadeQuad<kAxis>(dstRows, lastBlock * 32, radius1, radius2, prev, col0, col1, col2, col3, h0lo, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR);
+        v = _mm_add_ps(Load(kTwoTexels_0148ffb0), v);
+        src += 2 * kRowPitch;
+        dstRows += 2 * kRowPitch;
+    }
+}
+
+static const NmFloat4 kOneTexelR2_0148ffc0   = { 1.0f / 256, 1.0f / 256, 1.0f / 256, 1.0f / 256 };
+static const NmFloat4 kFourTexelsR2_0148ffd0 = { 1.0f / 64, 1.0f / 64, 1.0f / 64, 1.0f / 64 };
+
+
+template <int kAxis>
+static __forceinline void ShadeQuadAxis2(uint32_t*& dstRows, unsigned int byteOffset, const __m128& radius1, const __m128& radius2, __m128& prev, const __m128& col0, const __m128& col1, const __m128& col2, const __m128& col3, const __m128& next, const __m128& gradV1, const __m128& gradV2, __m128& u, __m128& v, const __m128& vSlopeScale, const __m128& vScaleB, const __m128& vScaleG, const __m128& vScaleR)
+{
+        __m128 d0 = _mm_sub_ps(prev, col1);
+        __m128 d1 = _mm_sub_ps(col0, col2);
+        __m128 d2 = _mm_sub_ps(col1, col3);
+        __m128 d3 = _mm_sub_ps(col2, next);
+        prev = col3;
+        _MM_TRANSPOSE4_PS(d0, d1, d2, d3);
+        SHADE_ROWS_AXIS2(dstRows, byteOffset, radius1, radius2, d1, d2, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR);
+}
+
+#define SHADE_NEXT_AXIS2(byteOffset, radius1, radius2, N, h0, h1, h2, h3) \
+    ShadeQuadAxis2<kAxis>(dstRows, byteOffset, radius1, radius2, prev, col0, col1, col2, col3, h0, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR); \
+    col0 = h0; \
+    col1 = h1; \
+    col2 = h2; \
+    col3 = h3; \
+    radius1 = N##Radius1; \
+    radius2 = N##Radius2; \
+    gradV1 = N##GradV1; \
+    gradV2 = N##GradV2
+
+template <int kAxis>
+static __forceinline void NormalMapRightAlt2(uint32_t* dst, const uint16_t* srcBase, int firstBlock, int x1, int y0,
+                                         int lastPair, float radius, float halfRange, float slopeScale,
+                                         float channelB, float channelG, float channelR)
+{
+    static const float kHeightUnit_01435840 = 3.0518044e-05f;   // 0x01435840 (0x38000080, ~1/32767.5)
+    static const NmFloat4 kTwoTexels_0148ffb0  = { 1.0f / 128, 1.0f / 128, 1.0f / 128, 1.0f / 128 };
+    static const NmFloat4 kTexelRamp_01490010  = { 0.0f, 1.0f / 256, 2.0f / 256, 3.0f / 256 };
+    halfRange = halfRange * 0.5f;
+    float heightScale = halfRange * kHeightUnit_01435840;
+    float base = radius - halfRange;
+    slopeScale = 2.0f / (halfRange * slopeScale);
+    float gradientScale = heightScale * 256.0f;
+    firstBlock = (firstBlock - 4) / 8;
+    __m128 vGradientScale = _mm_load1_ps(&gradientScale);
+    __m128 vHeightScale = _mm_load1_ps(&heightScale);
+    __m128 vHeightBase = _mm_load1_ps(&base);
+    int endBlock = (x1 + 7) / 8;
+    __m128 vScaleB = _mm_mul_ps(_mm_set1_ps(channelB), Load(kHalf));
+    __m128 vScaleG = _mm_mul_ps(_mm_set1_ps(channelG), Load(kHalf));
+    __m128 vScaleR = _mm_mul_ps(_mm_set1_ps(channelR), Load(kHalf));
+    uint32_t* dstRows = dst + y0 * kRowPitch + 4;
+    __m128 vSlopeScale = _mm_load1_ps(&slopeScale);
+    --y0;
+    __m128 u = _mm_setzero_ps();
+    const uint16_t* src = srcBase + y0 * kRowPitch;
+    float u0 = FaceCoord(firstBlock * 8 + 4);
+    float v0 = FaceCoord(y0);
+    lastPair = (lastPair - 1) / 2;
+    __m128 v = _mm_load1_ps(&v0);
+    int firstPair = y0 / 2;
+
+    for (int pair = firstPair; pair < lastPair; ++pair)
+    {
+        int lastBlock = endBlock - 1;
+        __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
+        LOAD_ROWS_INTERIOR(src, firstBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+        OrderColumns(h0lo, h1lo, h2lo, h3lo);
+        _MM_TRANSPOSE4_PS(h0lo, h1lo, h2lo, h3lo);
+        __m128 radius1, radius2, gradV1, gradV2, col0, col1, col2, col3;
+        __m128 prev = _mm_mul_ps(h3lo, vGradientScale);
+        ORDER_COLUMNS_M(h0hi, h1hi, h2hi, h3hi);
+        PREP_FIRST_RIGHT_AXIS2(h0hi, h1hi, h2hi, h3hi);
+        col0 = h0hi; col1 = h1hi; col2 = h2hi; col3 = h3hi;
+        u = _mm_add_ps(_mm_load1_ps(&u0), Load(kTexelRamp_01490010));
+        for (int block = firstBlock; block < lastBlock; ++block)
+        {
+            __m128 h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi;
+            LOAD_ROWS_INTERIOR(src, block + 1, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi);
+            ORDER_COLUMNS_M(h0lo, h1lo, h2lo, h3lo);
+            PREP_QUAD_INTRINSICS(n, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT_INLINE(block * 8 * sizeof(uint32_t), radius1, radius2, n, h0lo, h1lo, h2lo, h3lo);
+            h0lo = _mm_shuffle_ps(h0hi, h0hi, 0xd8);
+            h1lo = _mm_shuffle_ps(h1hi, h1hi, 0xd8);
+            h2lo = _mm_shuffle_ps(h2hi, h2hi, 0xd8);
+            h3lo = _mm_shuffle_ps(h3hi, h3hi, 0xd8);
+            PREP_QUAD_RIGHT_AXIS2(b, h0lo, h1lo, h2lo, h3lo);
+            SHADE_NEXT_AXIS2(block * 32 + sizeof(__m128), radius1, radius2, b, h0lo, h1lo, h2lo, h3lo);
+        }
+        LoadBlock(src, lastBlock, h0lo, h0hi, h1lo, h1hi, h2lo, h2hi, h3lo, h3hi, vHeightScale, vHeightBase, vGradientScale);
+        ShadeQuadAxis2<kAxis>(dstRows, lastBlock * 32, radius1, radius2, prev, col0, col1, col2, col3, h0lo, gradV1, gradV2, u, v, vSlopeScale, vScaleB, vScaleG, vScaleR);
         v = _mm_add_ps(Load(kTwoTexels_0148ffb0), v);
         src += 2 * kRowPitch;
         dstRows += 2 * kRowPitch;
@@ -6279,17 +7111,17 @@ void UpdateNormalMapRegion(uint32_t* dst, const uint16_t* src, int x0, int x1, i
         switch (axis)
         {
         case 0: NormalMapLeft<0>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
-        case 1: NormalMapLeft<1>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
-        case 2: NormalMapLeft<2>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
+        case 1: NormalMapLeftAlt<1>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
+        case 2: NormalMapLeftAlt2<2>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
         }
     }
     else if (x1 >= 510)
     {
         switch (axis)
         {
-        case 0: NormalMapRight<0>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
+        case 0: NormalMapRightAlt<0>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
         case 1: NormalMapRight<1>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
-        case 2: NormalMapRight<2>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
+        case 2: NormalMapRightAlt2<2>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
         }
     }
     else
@@ -6297,8 +7129,8 @@ void UpdateNormalMapRegion(uint32_t* dst, const uint16_t* src, int x0, int x1, i
         switch (axis)
         {
         case 0: NormalMapInterior<0>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
-        case 1: NormalMapInterior<1>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
-        case 2: NormalMapInterior<2>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
+        case 1: NormalMapInteriorAlt<1>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
+        case 2: NormalMapInteriorAlt2<2>(dst, src, x0, x1, y0, y1, radius, heightRange, slopeRange, channelB, channelG, channelR); return;
         }
     }
 }
