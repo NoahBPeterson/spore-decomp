@@ -461,6 +461,11 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
     # when the function was already byte-exact or equivalent before the merge. That credit stays when a later merge
     # makes the function byte-exact (which also earns that merge its byte-exact credit, and deletes the now stale
     # equivalent row); only removing the row while the function is not byte-exact, a revert, takes it back.
+    # A merge on credit_fixes.json's "suspended" took functions off the lists because a new check found something in them
+    # (#2653: the exception cleanup). A contributor gets the credit back when somebody lists the function again;
+    # one of ours goes to whoever repairs it.
+    suspended = {int(n) for n in fixes_file().get("suspended", ())}
+    held, held_named, ours = {}, {}, set()
     owner, named, eowner, gen, rows = {}, {}, {}, {}, []
     for p in merged_prs(prs_path):
         sha = p["mergeCommit"]["oid"]
@@ -475,13 +480,24 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
             continue
         added, removed = f["added"], f["removed"]
         for v in removed - added - f["moved"]:
-            owner.pop(v, None)
-            named.pop(v, None)
+            was, was_named = owner.pop(v, None), named.pop(v, None)
+            if p["number"] in suspended:
+                if was is not None and was not in ours:
+                    held[v] = was
+                if was_named is not None and was_named not in ours:
+                    held_named[v] = was_named
         for v in f["eremoved"] - f["eadded"] - f["added"] - f["ebx"]:
             eowner.pop(v, None)
         # a function that was already byte-exact somewhere before the merge (a migration moving it from its slice's
         # manifest into its module's, rows pushed before contributions opened) is not new work
         new = ((added - removed) & (set(fps) | oss)) - f["pb"]
+        back = new & (set(held) | set(held_named))
+        for v in back:
+            if v in held:
+                owner[v] = held.pop(v)
+            if v in held_named:
+                named[v] = held_named.pop(v)
+        new -= back
         shaped = f["shaped"] & new
         for v in shaped:
             named.setdefault(v, p["number"])
@@ -491,6 +507,7 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
             eowner.setdefault(v, p["number"])
         if author(p) == MAINTAINER:
             gen[p["number"]] = f["gen"]
+            ours.add(p["number"])
         rows.append(p)
     save_facts(cache, key, facts)
     closed = credit_fixes(owner, named)
