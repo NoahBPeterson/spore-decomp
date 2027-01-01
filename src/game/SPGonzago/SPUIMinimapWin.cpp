@@ -2353,36 +2353,98 @@ cMapPoint GetZoomedMiniMapUVFromPos2(int, const cMapDirection& pos, const cMapDi
 }
 
 // @ 0x00e0b580
-// Where a direction lies on the map around `center`: across, its angle about the centre measured from the axis; along,
-// its angle from the centre. Outside of the space and civilization modes the map is the plain zoomed one.
+// The sums below add their terms in the order the code adds them.
+static __forceinline float DotXZY(const cSPVector3& a, const cSPVector3& b)
+{
+    float sum = a.x * b.x;
+    sum += a.z * b.z;
+    sum += a.y * b.y;
+    return sum;
+}
+static __forceinline float DotZXY(const cSPVector3& a, const cSPVector3& b)
+{
+    float sum = a.z * b.z;
+    sum += a.x * b.x;
+    sum += a.y * b.y;
+    return sum;
+}
+static __forceinline float InverseLengthOf(const cSPVector3& v) { return 1.0f / sqrtf(DotXZY(v, v) + 1e-08f); }
+static __forceinline float InverseLengthXYZ(const cSPVector3& v)
+{
+    const float z = v.z, y = v.y, x = v.x;
+    float sum = x * x;
+    sum += y * y;
+    sum += z * z;
+    return 1.0f / sqrtf(sum + 1e-08f);
+}
+static __forceinline void CopyVector(cSPVector3& to, const cSPVector3& from)
+{
+    to.x = from.x;
+    to.z = from.z;
+    to.y = from.y;
+}
+static __forceinline cSPVector3 ScaledBy(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline void SetToUnit(cSPVector3& unit, const cSPVector3& v)
+{
+    const float scale = InverseLengthOf(v);
+    unit.x = v.x * scale;
+    unit.y = v.y * scale;
+    unit.z = v.z * scale;
+}
+// Sets `right` to the unit vector square to `a` (whose y and z are `y` and `z`) and to `up`, of which `axis` is a copy.
+static __forceinline void SetToUnitCross(cSPVector3& right, const cSPVector3& a, float y, float z, const cSPVector3& up, const cSPVector3& axis)
+{
+    const cSPVector3 side(y * axis.z - z * axis.y, z * up.x - a.x * axis.z, a.x * axis.y - y * up.x);
+    SetToUnit(right, side);
+}
+// Sets `tangent` to the direction of the part of `v` square to `up`.
+static __forceinline void SetToUnitRejection(cSPVector3& tangent, const cSPVector3& v, const cSPVector3& up, const cSPVector3& axis)
+{
+    float height = axis.y * v.y;
+    height += axis.z * v.z;
+    height += up.x * v.x;
+    const cSPVector3 level(v.x - up.x * height, v.y - axis.y * height, v.z - axis.z * height);
+    SetToUnit(tangent, level);
+}
+// The axes of the map around `up` at `direction`: `right` is square to `forward`, `tangent` lies along `direction`.
+// Returns the cosine of the angle between `forward` and `tangent`.
+static __forceinline float GetMapAxes(const cSPVector3& direction, const cSPVector3& forward, const cSPVector3& up, cSPVector3& right, cSPVector3& tangent)
+{
+    const float y = forward.y, z = forward.z;
+    cSPVector3 axis;
+    CopyVector(axis, up);
+    SetToUnitCross(right, forward, y, z, up, axis);
+    SetToUnitRejection(tangent, direction, up, axis);
+    float cosine = z * tangent.z;
+    cosine += y * tangent.y;
+    cosine += forward.x * tangent.x;
+    return cosine;
+}
+
+// Where a direction lies on the map around `up`: across, its angle about `up` measured from `forward`; along, its angle
+// from `up`. Outside of the space and civilization modes the map is the plain zoomed one.
 cMapPoint FUN_00e0b580(void* mapSet, const cSPVector3& position, const cSPVector3& forward, const cSPVector3& up, float zoom, float* outsideAngle)
 {
     const SP::eGameMode mode = SP::GetCurrentGameMode();
     if (mode != SP::kSpaceMode && mode != SP::kCivMode) {
         return GetZoomedMiniMapUVFromPos2((int)mapSet, (const cMapDirection&)position, (const cMapDirection&)forward, zoom, outsideAngle);
     }
-    const cSPVector3 from = position;
-    const float positionScale = 1.0f / sqrtf(from.y * from.y + (from.z * from.z + from.x * from.x) + 1e-08f);
-    const cSPVector3 direction(from.x * positionScale, from.y * positionScale, from.z * positionScale);
-    cSPVector3 side(up.z * forward.y - forward.z * up.y, up.x * forward.z - forward.x * up.z, up.y * forward.x - forward.y * up.x);
-    const float sideScale = 1.0f / sqrtf(side.x * side.x + side.z * side.z + side.y * side.y + 1e-08f);
-    const cSPVector3 right(side.x * sideScale, side.y * sideScale, side.z * sideScale);
-    const float height = up.y * direction.y + (up.z * direction.z + up.x * direction.x);
-    side.x = direction.x - up.x * height;
-    side.y = direction.y - up.y * height;
-    side.z = direction.z - up.z * height;
-    const float levelScale = 1.0f / sqrtf(side.x * side.x + side.y * side.y + side.z * side.z + 1e-08f);
-    side.x *= levelScale;
-    side.y *= levelScale;
-    side.z *= levelScale;
-    float angle = acosf(-ClampToUnit(forward.y * side.y + forward.z * side.z + forward.x * side.x));
-    if (side.x * right.x + (side.y * right.y + side.z * right.z) < 0.0f)
+    const cSPVector3 direction(ScaledBy(position, InverseLengthXYZ(position)));
+    cSPVector3 right, tangent;
+    float angle = acosf(-ClampToUnit(GetMapAxes(direction, forward, up, right, tangent)));
+    float turn = right.x * tangent.x;
+    turn += right.z * tangent.z;
+    turn += right.y * tangent.y;
+    if (turn < 0.0f)
         angle = g_16a2024 - angle;
-    const float across = angle / (zoom * 2.0f);
-    const float along = acosf(ClampToUnit(up.y * direction.y + up.z * direction.z + up.x * direction.x)) / zoom;
-    if (zoom < kMapPi)
-        return cMapPoint(SseClamp01(across), SseClamp01(along));
-    return cMapPoint(across, along);
+    cMapPoint uv(0.0f, 0.0f);
+    uv.x = angle / (zoom * 2.0f);
+    uv.y = acosf(ClampToUnit(DotZXY(up, direction))) / zoom;
+    if (zoom < kMapPi) {
+        uv.y = SseClamp01(uv.y);
+        uv.x = SseClamp01(uv.x);
+    }
+    return cMapPoint(uv.x, uv.y);
 }
 
 // @ 0x00e0b970

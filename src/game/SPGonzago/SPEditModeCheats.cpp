@@ -2,12 +2,16 @@
 // Object file: SPGonzago/SPEditModeCheats.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#define RW_MATH_CONSTRUCTORS    // the vector and quaternion constructors of the original (rw/math/fpu/VectorTemplates.h)
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Hash/HashString.h"
+#include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
+#include "SP/cSpatialObject.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13fc890[];
@@ -15,18 +19,14 @@ extern "C" char g_14799b0[];
 extern "C" char g_1479a6c[];
 extern "C" char g_1479aac[];
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
-extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
 extern const char* kCommandName;                            // 0x015825e0
+#include <math.h>
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
-struct Vec3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quat;
-struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
-    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
-};
 void operator delete[](void*);  // 0x00f47380
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
     void FUN_00b10760(float, float, float);  // 0x00b10760
@@ -37,63 +37,17 @@ extern "C" char g_13fc890[];
 extern "C" char g_14799b0[];
 extern "C" char g_1479a6c[];
 extern "C" char g_1479aac[];
-struct cSpatial {
-    virtual void  p000();                                   // +0x00
-    virtual void  p004();                                   // +0x04
-    virtual void  p008();                                   // +0x08
-    virtual void  p00c();                                   // +0x0c
-    virtual void  p010();                                   // +0x10
-    virtual void  p014();                                   // +0x14
-    virtual void  p018();                                   // +0x18
-    virtual void  p01c();                                   // +0x1c
-    virtual void  p020();                                   // +0x20
-    virtual void  p024();                                   // +0x24
-    virtual void  p028();                                   // +0x28
-    virtual void* GetPosition();                            // +0x2c
-    virtual void  p030();                                   // +0x30
-    virtual void  p034();                                   // +0x34
-    virtual void  SetPosition(const void* pPosition);       // +0x38
-    virtual void  SetOrientation(const void* pMatrix);      // +0x3c
-};
-struct cNoun {
-    virtual void  v000();                                   // +0x00
-    virtual void  v004();                                   // +0x04 (release)
-    virtual void* v008();                                   // +0x08
-    virtual void* v00c(uint32_t nType);                     // +0x0c (cast)
-    virtual void  v010();                                   // +0x10
-    virtual void  v014();                                   // +0x14
-    virtual void  v018();                                   // +0x18
-    virtual void  v01c();                                   // +0x1c
-    virtual void  v020();                                   // +0x20
-    virtual void  v024();                                   // +0x24
-    virtual void  v028();                                   // +0x28
-    virtual void  v02c();                                   // +0x2c
-    virtual void  v030();                                   // +0x30
-    virtual void  v034();                                   // +0x34
-    virtual void  v038();                                   // +0x38
-    virtual void  v03c();                                   // +0x3c
-    virtual void  v040();                                   // +0x40
-    virtual void  v044();                                   // +0x44
-    virtual void  v048();                                   // +0x48
-    virtual void  v04c();                                   // +0x4c
-    virtual void  v050();                                   // +0x50
-    virtual void  v054();                                   // +0x54
-    virtual void  v058();                                   // +0x58
-    virtual void  v05c();                                   // +0x5c
-    virtual void  v060();                                   // +0x60
-    virtual void  v064();                                   // +0x64
-    virtual void  v068();                                   // +0x68
-    virtual void  v06c();                                   // +0x6c
-    virtual void  v070();                                   // +0x70
-    virtual void  v074();                                   // +0x74
-    virtual void  v078();                                   // +0x78
-    uint8_t       mPad004[0x30];                            // +0x04 .. +0x33
-    cSpatial      mSpatial;                                 // +0x34
-    uint8_t       mPad038[0xd0];                            // +0x38 .. +0x107
-    int32_t       mDefA;                                    // +0x108
-    int32_t       mDefB;                                    // +0x10c
-    int32_t       mDefC;                                    // +0x110
-    int32_t       mDefD;                                    // +0x114
+// The noun 0x036be27e; AsInterface(0x036be278) returns it.
+class cGameplayMarker : public SP::cGameData /* +0x0 */, public SP::cSpatialObject /* +0x34 */ {
+public:
+    virtual int AddRef();
+    virtual int Release();
+
+    uint8_t       mPad0b8[0x50];                            // +0xb8 .. +0x107
+    int32_t       mMarkerType;                              // +0x108
+    int32_t       mMarkerID;                                // +0x10c
+    int32_t       mMarkerDefinitionID;                      // +0x110
+    int32_t       mMarkerGroupID;                           // +0x114
     int32_t       mValueCount;                              // +0x118
     int32_t       mValues[64];                              // +0x11c
 };
@@ -191,17 +145,11 @@ struct cCameraCtl {
     void  GetForward(Vector3* pForward);                      // 0x00b13a10
     void  BlendTo(const Vector3* pPosition, const Vector4* pOrientation, int32_t nFlag);   // 0x00b12dd0
 };
-namespace SP {
-struct cPlanetModel_s00d1_4a60 {
-    void* DirectionToSurfacePosition(void* pOut, const void* pDir);      // 0x00b815a0
-};
-}
 struct cTypeEntry {
     const char* mpName;                                     // +0x00
     void*       mpValue;                                    // +0x04
 };
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
-extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
 extern Vector3      gDefaultMarkerPosition;                         // 0x0169d620
 extern Vector4      gDefaultMarkerOrientation;                      // 0x0169d62c
@@ -219,7 +167,7 @@ struct cCommandGameplayMarker {
     int32_t        mGroupID;                                // +0x128
     Vector3          mPosition;                               // +0x12c
     Vector4          mOrientation;                            // +0x138
-    cNoun*         mpGameplayMarker;                        // +0x148
+    EA::AutoRefCount<cGameplayMarker> mpGameplayMarker;     // +0x148
 
     void* Init();                                           // 0x00d14e50
     void* Destroy(uint8_t nFlags);                          // 0x00d14f00
@@ -230,15 +178,29 @@ struct cCommandGameplayMarker {
 
     static void* ParseTypeEnum(const char* pName);          // 0x00d14600
 };
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {                            // SPGonzago/SPPlanetModel.cpp
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* position);   // 0x00b7f190
+};
 struct cCommandGameplayMarkerTemplate : cCommandGameplayMarker {
-    Vector3  mAlphaVector;                                    // +0x14c
-    Vector3  mBetaVector;                                     // +0x158
+    cSPVector3 mAlphaVector;                                // +0x14c
+    cSPVector3 mBetaVector;                                 // +0x158
     float  mAlpha;                                          // +0x164
     float  mBeta;                                           // +0x168
 
     void* Init(const Vector3* pAlpha, const Vector3* pBeta);    // 0x00d14f70
     bool  Parse(const wchar_t** ppArguments);               // 0x00d14690
     void  UpdateMarker(cArguments* pArguments);             // 0x00d14a60
+
+    // Puts the marker on the surface below or above position, upright.
+    __forceinline void PlaceMarker(const cSPVector3& position)
+    {
+        mpGameplayMarker->SetPosition(SP::PlanetModel()->DirectionToSurfacePosition(position));
+        {
+            cSPQuaternion orientation;
+            mpGameplayMarker->SetOrientation((const cSPQuaternion&)*((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vec3*)&mpGameplayMarker->GetPosition()));
+        }
+    }
 };
 // ---- items of slice s00d14460 end
 
@@ -259,6 +221,7 @@ struct cCameraPosition : Vector3 {
 };
 struct cCameraOrientation : Vector4 {
     cCameraOrientation(Vector4 v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    operator const cSPQuaternion&() const { return *(const cSPQuaternion*)this; }
 };
 // @ 0x00d144d0
 void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
@@ -307,7 +270,7 @@ void cCommandGameplayMarker::OnEndParse(bool bCommit)
     }
     int t1011 = *(int*)&mpGameplayMarker;
     if (t1011 != 0) {
-        mpGameplayMarker = 0;
+        mpGameplayMarker.mpObject = 0;
         ((il2c_vc0_s00d14650*)t1011)->s1();
     }
 }
@@ -332,7 +295,7 @@ bool cCommandGameplayMarkerTemplate::Parse(const wchar_t** ppArguments)
     }
 
     const uint32_t nType = (uint32_t)ParseTypeEnum((const char*)pArgs[0]);
-    cNoun* pMarker = mpGameplayMarker;
+    cGameplayMarker* pMarker = mpGameplayMarker;
     switch (nType) {
     case 1:
         pMarker->mValues[pMarker->mValueCount++] = mpParser->v094(pArgs[1]) ? 1 : 0;
@@ -359,24 +322,12 @@ static __forceinline bool OrientationsDiffer(const Vector4& a, const Vector4& b)
 
 struct cMarkerOrientation : Quat {
     cMarkerOrientation(const Vector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    operator const cSPQuaternion&() const { return *(const cSPQuaternion*)this; }
 };
 
 static __forceinline bool PositionsDiffer(const Vector3& a, const Vector3& b)
 {
     return a.x != b.x || a.y != b.y || a.z != b.z;
-}
-
-// EA::AutoRefCount<cGameplayMarker>'s assignment
-static __forceinline void AssignMarker(cNoun*& pMarker, cNoun* pNew)
-{
-    if (pNew != pMarker) {
-        cNoun* const pOld = pMarker;
-        if (pNew)
-            pNew->v000();
-        pMarker = pNew;
-        if (pOld)
-            pOld->v004();
-    }
 }
 
 // @ 0x00d14830
@@ -393,19 +344,44 @@ void cCommandGameplayMarker::SpawnMarker(cArguments* pArguments)
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
     SP::cGameNounManager* const pNounManager = SP::NounManager();
-    cNoun* const pNoun = (cNoun*)pNounManager->CreateNoun((EA::COM::ClassId)0x036be27e);
-    AssignMarker(mpGameplayMarker, pNoun ? (cNoun*)pNoun->v00c(0x036be278) : 0);
-    mpGameplayMarker->mDefA = mType;
-    mpGameplayMarker->mDefB = mID;
-    mpGameplayMarker->mDefC = mDefinitionID;
-    mpGameplayMarker->mDefD = mGroupID;
+    SP::cGameData* const pNoun = pNounManager->CreateNoun((EA::COM::ClassId)0x036be27e);
+    mpGameplayMarker = pNoun ? (cGameplayMarker*)pNoun->AsInterface((EA::COM::InterfaceId)0x036be278) : 0;
+    mpGameplayMarker->mMarkerType = mType;
+    mpGameplayMarker->mMarkerID = mID;
+    mpGameplayMarker->mMarkerDefinitionID = mDefinitionID;
+    mpGameplayMarker->mMarkerGroupID = mGroupID;
 
     if (PositionsDiffer(mPosition, gDefaultMarkerPosition))
-        mpGameplayMarker->mSpatial.SetPosition(&mPosition);
+        mpGameplayMarker->SetPosition((const cSPVector3&)mPosition);
 
     if (OrientationsDiffer(mOrientation, gDefaultMarkerOrientation)) {
-        mpGameplayMarker->mSpatial.SetOrientation(&cMarkerOrientation(mOrientation));
+        mpGameplayMarker.mpObject->SetOrientation(cMarkerOrientation(mOrientation));
     }
+}
+
+typedef rw::math::fpu::Vector3Template<float, 0> VectorValue;           // what the vector operators return
+
+static __forceinline VectorValue operator+(const cSPVector3& a, const cSPVector3& b) { return VectorValue(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline VectorValue operator-(const cSPVector3& a, const cSPVector3& b) { return VectorValue(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline VectorValue operator*(const VectorValue& v, float s) { return VectorValue(v.x * s, v.y * s, v.z * s); }
+static __forceinline VectorValue operator*(const float& s, const VectorValue& v) { return VectorValue(s * v.x, s * v.y, s * v.z); }
+
+static __forceinline float DotProduct(const VectorValue& a, const VectorValue& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+static __forceinline cSPVector3 CrossProduct(const VectorValue& a, const VectorValue& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
+// The 1e-8 keeps a zero vector from dividing by zero.
+static __forceinline VectorValue NormalizeSafe(const VectorValue& v)
+{
+    const float lengthSquared = DotProduct(v, v);
+    const float length = sqrtf(lengthSquared + 1e-08f);
+    return v * (1.0f / length);
 }
 
 // @ 0x00d14a60
@@ -421,69 +397,31 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
     mGroupID = 0;
     mAlpha = 0.0f;
     mBeta = 0.0f;
-
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
-    cNoun* pNoun = (cNoun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x036be27e);
-    if (pNoun)
-        pNoun = (cNoun*)pNoun->v00c(0x036be278);
+    SP::cGameNounManager* const pNounManager = SP::NounManager();
+    SP::cGameData* const pNoun = pNounManager->CreateNoun((EA::COM::ClassId)0x036be27e);
+    mpGameplayMarker = pNoun ? (cGameplayMarker*)pNoun->AsInterface((EA::COM::InterfaceId)0x036be278) : 0;
+    mpGameplayMarker->mMarkerType = mType;
+    mpGameplayMarker->mMarkerID = mID;
+    mpGameplayMarker->mMarkerDefinitionID = mDefinitionID;
+    mpGameplayMarker->mMarkerGroupID = mGroupID;
 
-    if (pNoun != mpGameplayMarker) {
-        if (pNoun)
-            pNoun->v000();
-        mpGameplayMarker = pNoun;
-        if (pNoun)
-            pNoun->v004();
-    }
-
-    cNoun* pMarker = mpGameplayMarker;
-    pMarker->mDefA = mType;
-    pMarker->mDefB = mID;
-    pMarker->mDefC = mDefinitionID;
-    pMarker->mDefD = mGroupID;
-
-    if (mAlpha > 0.0f && mAlpha < 1.52587890625e-05f &&
-        mBeta > 0.0f && mBeta < 1.52587890625e-05f) {
-        pMarker->mSpatial.SetPosition(&mAlphaVector);
-        Vector3 vSurface;
-        pMarker->mSpatial.SetOrientation(((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&vSurface, (Vec3 const*)&mAlphaVector));
+    const float kEpsilon = 1.52587890625e-05f;
+    if (mAlpha < kEpsilon && mAlpha > 0.0f && mBeta < kEpsilon && mBeta > 0.0f) {
+        mpGameplayMarker->SetPosition(mAlphaVector);
+        cSPQuaternion orientation;
+        mpGameplayMarker->SetOrientation((const cSPQuaternion&)*((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vec3*)&mAlphaVector));
         return;
     }
 
-    Vector3 vAlpha = mAlphaVector;
-    float fAlphaLength = 1.0f / sqrtf(vAlpha.x * vAlpha.x + vAlpha.y * vAlpha.y +
-                                       vAlpha.z * vAlpha.z + 1e-08f);
-    vAlpha.x *= fAlphaLength;
-    vAlpha.y *= fAlphaLength;
-    vAlpha.z *= fAlphaLength;
-
-    float fDot = mBetaVector.x * vAlpha.x + mBetaVector.y * vAlpha.y +
-                 mBetaVector.z * vAlpha.z;
-    Vector3 vBeta;
-    vBeta.x = mBetaVector.x - vAlpha.x * fDot;
-    vBeta.y = mBetaVector.y - vAlpha.y * fDot;
-    vBeta.z = mBetaVector.z - vAlpha.z * fDot;
-
-    float fBetaLength = 1.0f / sqrtf(vBeta.x * vBeta.x + vBeta.y * vBeta.y +
-                                     vBeta.z * vBeta.z + 1e-08f);
-    vBeta.x *= fBetaLength;
-    vBeta.y *= fBetaLength;
-    vBeta.z *= fBetaLength;
-
-    Vector3 vPosition;
-    vPosition.x = mAlphaVector.x + mAlpha * (vBeta.y * vAlpha.z - vBeta.z * vAlpha.y) +
-                  mBeta * vBeta.x;
-    vPosition.y = mAlphaVector.y + mAlpha * (vBeta.z * vAlpha.x - vBeta.x * vAlpha.z) +
-                  mBeta * vBeta.y;
-    vPosition.z = mAlphaVector.z + mAlpha * (vAlpha.y * vBeta.x - vBeta.y * vAlpha.x) +
-                  mBeta * vBeta.z;
-
-    Vector3 vSurface;
-    pMarker->mSpatial.SetPosition(((SP::cPlanetModel_s00d1_4a60*)SP::PlanetModel())->DirectionToSurfacePosition(&vSurface, &vPosition));
-
-    Vector3 vOrientation;
-    pMarker->mSpatial.SetOrientation(
-        ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&vOrientation, (Vec3 const*)(pMarker->mSpatial.GetPosition())));
+    // mAlpha and mBeta are offsets along the two tangents of the surface at mAlphaVector
+    const cSPVector3 up = NormalizeSafe(mAlphaVector);
+    const cSPVector3& beta = mBetaVector;
+    const cSPVector3 tangent = beta - up * DotProduct(up, beta);
+    const cSPVector3 forward = NormalizeSafe(tangent);
+    const cSPVector3 side = CrossProduct(forward, up);
+    PlaceMarker(mAlphaVector + mAlpha * side + mBeta * forward);
 }
 
 // @ 0x00d14e50
@@ -493,7 +431,7 @@ void* cCommandGameplayMarker::Init()
     mpVTable = g_14799b0;
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->EA::ArgScript::cArgumentSpec::cArgumentSpec(true);
     ((EA::ArgScript::cArguments*)&mArguments)->EA::ArgScript::cArguments::cArguments();
-    mpGameplayMarker = 0;
+    mpGameplayMarker.mpObject = 0;
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->ConstructSpec("Creates a gameplay marker",
                             "<type:int>", &mType, "type",
                             "<id:int>", &mID, (const char*)g_13fc890,

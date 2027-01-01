@@ -18,7 +18,7 @@ namespace Audio {
 #pragma pack(push, 4)
 class cICityMusic : public SP::cISerializableObject /* +0x0 */ {
  public:
-  // vtable retail address unknown ((retail vtable not located)): 12 retail slots, 12 dev slots
+  // vtable retail address unknown ((retail vtable not located)): 13 retail slots, 12 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
   virtual ~cICityMusic();                                                // slot 2, (no retail slot), dtor body dev only
@@ -27,10 +27,11 @@ class cICityMusic : public SP::cISerializableObject /* +0x0 */ {
   virtual bool Read(SP::cIObjectDatabaseIStream &);                      // slot 5, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
   virtual bool WriteSerializableObjectCheck();                           // slot 6, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
   virtual EA::COM::ClassId GetClassId() const;                           // slot 7, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
-  virtual void Start(cSPVector3 const &);                                // slot 8, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
-  virtual void Stop();                                                   // slot 9, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
-  virtual void Pause(bool);                                              // slot 10, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
-  virtual void SetPosition(cSPVector3 const &);                          // slot 11, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
+  virtual void slot_8();                                                 // slot 8, retail only: callers reach Start at +0x24 (0x00bf4370), Pause at +0x2c and SetPosition at +0x30 (0x00bf0f90)
+  virtual void Start(cSPVector3 const &);                                // slot 9, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
+  virtual void Stop();                                                   // slot 10, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
+  virtual void Pause(bool);                                              // slot 11, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
+  virtual void SetPosition(cSPVector3 const &);                          // slot 12, (no retail slot), pure (name from SP::Audio::cPlayerCityMusic)
 
   cICityMusic();                                                         // dev only
 

@@ -16,3 +16,6 @@
 ../src/game/UTFSpore_Win32/EACRT.cpp  ?Strtok@@YAPADPADPBDPAPAD@Z  0092cd20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACRT.cpp  ?FUN_0092d730@@YAPADNPADHHD@Z  0092d730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACRT.cpp  ?FtoaEnglish16@@YAPA_WNPA_WHH_N@Z  0092d9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACRT.cpp  ?StrtoU64Common@@YA_KPBDPAPADH_N@Z  0092d120  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACRT.cpp  ?StrtoI64@StdC@EA@@YA_JPBDPAPADH@Z  0092d6b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACRT.cpp  ?StrtoU64@StdC@EA@@YA_KPBDPAPADH@Z  0092d6f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

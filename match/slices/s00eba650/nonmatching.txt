@@ -1,1 +1,0 @@
-00ebacb0  758  complete: advance_to_surface. Object comes in ESI under the whole-program register convention, reconstructed here as an explicit Tracked* argument; body (normalise dir, project the camera origin onto the direction, guard l2<eps, second normalise, den/num intersection, u<0 guard, dir2-relative scale with +speed, camera_project into offset) matches the disassembly.

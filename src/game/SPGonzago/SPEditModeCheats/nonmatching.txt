@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d14a60 858 cCommandGameplayMarkerTemplate::UpdateMarker: same member reset and noun creation/swap, then the surface-frame maths (normalise alpha, Gram-Schmidt beta, alpha*beta offset, cPlanetModel::FromVector + DirectionToSurfacePosition/BuildSurfaceOrientation), but the 1.52587890625e-05 epsilon guard, the FromVector signatures and the position/orientation staging are guesses (size 1014 vs 1007). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, equiv UNSUPPORTED (1 unresolved reference: __imp__sqrtf)

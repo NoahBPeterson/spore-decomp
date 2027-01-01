@@ -56,7 +56,7 @@ using SP::cCity;
 #include "SP/cTerrainEditor.h"
 struct Vec2;
 struct Obj;
-bool __cdecl FUN_00b67ef0(Obj* o, Vec2* out, Vec2* out2);   // 0x00b67ef0
+static bool __cdecl FUN_00b67ef0(Obj* o, Vec2* out, Vec2* out2);   // 0x00b67ef0
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cPlanet;
 struct VObj;
@@ -5901,46 +5901,64 @@ static bool FUN_00b67dc0(const Vec3* in, Vec2* out)
 	return p.x <= 1.0f && p.x >= -1.0f && p.y <= 1.0f && p.y >= -1.0f;
 }
 
-// @ 0x00b67ef0
-bool FUN_00b67ef0(Obj* o, Vec2* out, Vec2* out2)
+static __forceinline void ViewportToWindow_00b69cf0(Vec2& s, const Vec2& p)
 {
-	float def[6] = { DAT_013ec488, DAT_013ec488, 0.0f,
-	                 DAT_01471064, DAT_01471064, DAT_01485720 };
-	float* pos;
+    Vector4 area;
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)(&area));
+    s.x = ((p.x + 1.0f) * area.z) * 0.5f;
+    s.y = ((1.0f - p.y) * area.w) * 0.5f;
+}
 
-	if ((*(unsigned int*)((char*)o + 0x50) & 0x10) == 0 ||
-	    (*(unsigned int*)((char*)o + 0x50) & 0x20) != 0)
-		pos = o->vt->m68(o);
-	else
-		pos = def;
+// The copy constructor and passing by value into Normalized decide the order retail has.
+struct Axis_00b69cf0 : Vec3
+{
+    Axis_00b69cf0(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Axis_00b69cf0(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    Axis_00b69cf0(const Axis_00b69cf0& v) { x = v.x; y = v.y; z = v.z; }
+    Axis_00b69cf0 operator*(float s) const { return Axis_00b69cf0(x * s, y * s, z * s); }
+};
 
-	float h = pos[5];
-	float* v = o->vt->m2c(o);
-	float x = v[0], y = v[1], z = v[2];
-	float inv = 1.0f / sqrtf(x * x + y * y + z * z);
+static __forceinline Axis_00b69cf0 Normalized_00b69cf0(Axis_00b69cf0 v)
+{
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return v * inv;
+}
 
-	Vec3 p;
-	p.x = x + (inv * x) * h;
-	p.y = y + (inv * y) * h;
-	p.z = z + (inv * z) * h;
+static __forceinline void RadialPoint_00b69cf0(Vec3& r, const Vec3& dir, float height, const Vec3& origin)
+{
+    const Vec3 point = MakeVec3_00b67dc0(dir.x * height + origin.x, dir.y * height + origin.y, dir.z * height + origin.z);
+    SetVec3_00b67dc0(r, point.x, point.y, point.z);
+}
 
-	Vec2 s;
-	bool ok = FUN_00b67dc0(&p, &s);
-
-	SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)((Vector4*)def));
-
-	float fx = ((s.x + DAT_01485720) * def[2]) * DAT_01471064;
-	float fy = ((DAT_01485720 - s.y) * def[3]) * DAT_01471064;
-
-	out->x = fx;
-	out->y = fy;
-	if (out2 != 0)
+// @ 0x00b67ef0
+static bool FUN_00b67ef0(Obj* o, Vec2* out, Vec2* out2)
+{
+	float height;
 	{
-		out2->x = fx;
-		out2->y = fy;
+		float defaultBox[6] = { DAT_013ec488, DAT_013ec488, 0.0f,
+		                        DAT_01471064, DAT_01471064, DAT_01485720 };
+		const unsigned int flags = *(unsigned int*)((char*)o + 0x50);
+		const bool ownBox = !(flags & 0x10) || (flags & 0x20);
+		const float* box = ownBox ? o->vt->m68(o) : defaultBox;
+		height = box[5];
 	}
 
-	return o->FUN_00c88e30() == 0 && ok;
+	const Vec3* world = (const Vec3*)o->vt->m2c(o);
+	const Axis_00b69cf0 origin(*world);
+	const Axis_00b69cf0 dir = Normalized_00b69cf0(origin);
+	Vec3 top;
+	RadialPoint_00b69cf0(top, dir, height, origin);
+
+	Vec2 screen;
+	const bool visible = FUN_00b67dc0(&top, &screen);
+
+	Vec2 window;
+	ViewportToWindow_00b69cf0(window, screen);
+	*out = window;
+	if (out2)
+		*out2 = *out;
+
+	return o->FUN_00c88e30() ? false : visible;
 }
 
 // @ 0x00b68090
@@ -7431,35 +7449,6 @@ static __forceinline bool ProjectToViewport_00b69cf0(const Vec3* in, Vec2* out)
 	out->x = p.x;
 	out->y = p.y;
 	return p.x <= 1.0f && p.x >= -1.0f && p.y <= 1.0f && p.y >= -1.0f;
-}
-
-static __forceinline void ViewportToWindow_00b69cf0(Vec2& s, const Vec2& p)
-{
-    Vector4 area;
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)(&area));
-    s.x = ((p.x + 1.0f) * area.z) * 0.5f;
-    s.y = ((1.0f - p.y) * area.w) * 0.5f;
-}
-
-// The copy constructor and passing by value into Normalized decide the order retail has.
-struct Axis_00b69cf0 : Vec3
-{
-    Axis_00b69cf0(float ax, float ay, float az) { x = ax; y = ay; z = az; }
-    Axis_00b69cf0(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
-    Axis_00b69cf0(const Axis_00b69cf0& v) { x = v.x; y = v.y; z = v.z; }
-    Axis_00b69cf0 operator*(float s) const { return Axis_00b69cf0(x * s, y * s, z * s); }
-};
-
-static __forceinline Axis_00b69cf0 Normalized_00b69cf0(Axis_00b69cf0 v)
-{
-    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-    return v * inv;
-}
-
-static __forceinline void RadialPoint_00b69cf0(Vec3& r, const Vec3& dir, float height, const Vec3& origin)
-{
-    const Vec3 point = MakeVec3_00b67dc0(dir.x * height + origin.x, dir.y * height + origin.y, dir.z * height + origin.z);
-    SetVec3_00b67dc0(r, point.x, point.y, point.z);
 }
 
 // @ 0x00b69cf0

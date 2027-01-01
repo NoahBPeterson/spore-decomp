@@ -827,39 +827,6 @@ void Unwind_01216810(Frame fp)
 
 // @ 0x01216960 (source in src/game/SPEngine/SPAppSystem.cpp)
 
-// @ 0x01216a90  (two destructor thunks, then thirty destructor thunks off one
-//                object pointer; FuncInfo 0x01504900 and 0x01504924)
-void Unwind_01216a90(Frame fp)
-{
-    Clean<T_933960>(fp, -0x190);
-    Clean<T_7c4000>(fp, -0x180);
-    CleanPtr<T_a16a20>(fp, -0x10);
-    CleanPtrAdd<T_7c6190>(fp, -0x10, 0x04);
-    CleanPtrAdd<T_5725f0>(fp, -0x10, 0x08);
-    CleanPtrAdd<T_69d350>(fp, -0x10, 0x24);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x2c);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x30);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x34);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x3c);
-    CleanPtrAdd<T_7a4c90>(fp, -0x10, 0x48);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x5c);
-    CleanPtrAdd<T_7051d0>(fp, -0x10, 0x60);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x64);
-    CleanPtrAdd<T_7455d0>(fp, -0x10, 0x88);
-    CleanPtrAdd<T_a23920>(fp, -0x10, 0xa0);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0xc8);
-    CleanPtrAdd<T_4a9b10>(fp, -0x10, 0xcc);
-    CleanPtrAdd<T_936740>(fp, -0x10, 0xd0);
-    CleanPtrAdd<T_933960>(fp, -0x10, 0x128);
-    CleanPtrAdd<T_933960>(fp, -0x10, 0x138);
-    CleanPtrAdd<T_933960>(fp, -0x10, 0x148);
-    CleanPtrAdd<T_553e00>(fp, -0x10, 0x174);
-    CleanPtrAdd<T_7e6690>(fp, -0x10, 0x18c);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x190);
-    CleanPtrAdd<T_530670>(fp, -0x10, 0x194);
-    CleanPtrAdd<T_530670>(fp, -0x10, 0x1a4);
-}
-
 // @ 0x01216c00 (source in src/game/SPEngine/SPAppSystem.cpp)
 // the `mov eax,0x01504a30; jmp __CxxFrameHandler3` record after the four thunks
 void Unwind_01216c00_handler()

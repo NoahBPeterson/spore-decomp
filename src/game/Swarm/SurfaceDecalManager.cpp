@@ -51,11 +51,34 @@ static inline cSPVector3 operator*(const Vec3& a, const float& s) {
   return cSPVector3(a.x * s, a.y * s, a.z * s);
 }
 
-namespace EA {
-namespace Swarm {
-extern "C" Vec3* normalized_00539440(Vec3* out, const Vec3* in) throw(...);  // 0x00539440
-}  // namespace Swarm
-}  // namespace EA
+static inline Vec3& operator+=(Vec3& a, cSPVector3 b) {
+  a.x += b.x;
+  a.y += b.y;
+  a.z += b.z;
+  return a;
+}
+
+static inline float Dot(const Vec3& a, const Vec3& b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+static inline cSPVector3 Cross(const Vec3& a, const Vec3& b) {
+  return cSPVector3(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]);
+}
+
+// An axis of a rotation by number.
+static inline const Vec3& Axis(const Matrix33& rotation, int i) {
+  return (&rotation.xAxis)[i];
+}
+
+// Writes the unit vector along `in` to `out`. Out of line in the original. 0x00539440
+extern "C" __declspec(noinline) inline cSPVector3* normalized_00539440(cSPVector3* out, const cSPVector3& in) throw(...) {
+  const float length = sqrtf(in.x * in.x + in.y * in.y + in.z * in.z);
+  out->x = in.x / length;
+  out->y = in.y / length;
+  out->z = in.z / length;
+  return out;
+}
 
 float gSinCosAngleScale = 0.0f;         // 0x01677804
 float gDecalSinCosInvStep = 0.0f;            // 0x01677768
@@ -99,8 +122,9 @@ struct ISurfaceTarget {
   virtual void Slot1();
   virtual void Slot2();
   virtual void Slot3();
-  virtual char ProjectPoint(const Vec3* src, Vec3* dstPos, Vec3* outNormal,
-                            int arg3, float surfaceDist, int arg5);  // slot 4 (+0x10)
+  // Finds the surface at a point: its position and normal there, and on request the turn to align with it.
+  virtual bool GetSurface(const Vec3* point, Vec3* outPoint, Vec3* outNormal, void* outQuat,
+                          void* context, int flags);  // slot 4 (+0x10)
 };
 
 struct ISurfaceRenderer {
@@ -306,10 +330,7 @@ class cSurfaceDecalManager {
   uint32_t m64;                        // +0x64
   uint32_t m68;                        // +0x68
   uint32_t m6c;                        // +0x6c
-  union {
-    void* mArray70;                    // +0x70
-    float mSurfaceDistance;
-  };
+  void* mSurfaceContext;               // +0x70 handed on to the surface query
   uint32_t m74;                        // +0x74
   uint32_t m78;                        // +0x78
   uint32_t m7c;                        // +0x7c
@@ -335,73 +356,56 @@ class cSurfaceDecalManager {
 
 using EA::Swarm::cSurfaceDecalManager;
 
+inline void EA::Swarm::cBoundingBox::AddPoint(const Vec3& point)
+{
+  if (point.x < mMin.x)
+    mMin.x = point.x;
+  if (point.x > mMax.x)
+    mMax.x = point.x;
+  if (point.y < mMin.y)
+    mMin.y = point.y;
+  if (point.y > mMax.y)
+    mMax.y = point.y;
+  if (point.z < mMin.z)
+    mMin.z = point.z;
+  if (point.z > mMax.z)
+    mMax.z = point.z;
+}
+
 // @ 0x00a7fe20
+// Lays a decal that has moved onto the surface again: takes its axes from its transform, drops it onto the surface and
+// turns the axes into the surface, keeping the one that lies flatter.
 void cSurfaceDecalManager::UpdateDecal(EA::Swarm::cDecal* decal)
 {
   DecalCell* cell = decal ? (DecalCell*)((char*)decal - 8) : 0;
 
-  uint16_t modCount = cell->mDecal.mTransform.mModificationCount;
-  if (cell->mLastModCount == modCount)
+  if (cell->mLastModCount == cell->mDecal.mTransform.mModificationCount)
     return;
 
-  cell->mLastModCount = modCount;
-  cell->mAxisX = cell->mDecal.mTransform.mRotation.xAxis;
-  cell->mAxisY = cell->mDecal.mTransform.mRotation.yAxis;
+  cell->mLastModCount = cell->mDecal.mTransform.mModificationCount;
+  cell->mAxisX = Axis(cell->mDecal.mTransform.mRotation, 0);
+  cell->mAxisY = Axis(cell->mDecal.mTransform.mRotation, 1);
 
-  if (mSurface == 0) {
+  ISurfaceTarget* surface = mSurface;
+  if (surface) {
+    cSPVector3 normal;
+    if (surface->GetSurface(&cell->mDecal.mTransform.mTranslation, &cell->mPosition, &normal, 0, mSurfaceContext, 0)) {
+      if (fabsf(Dot(cell->mAxisX, normal)) < fabsf(Dot(cell->mAxisY, normal))) {
+        cell->mAxisY = *normalized_00539440(&cSPVector3(), Cross(normal, cell->mAxisX));
+        cell->mAxisX = Cross(cell->mAxisY, normal);
+      } else {
+        cell->mAxisX = *normalized_00539440(&cSPVector3(), Cross(cell->mAxisY, normal));
+        cell->mAxisY = Cross(normal, cell->mAxisX);
+      }
+      cell->mPosition += normal * cell->mSurfaceOffset;
+    }
+  } else {
     cell->mPosition = cell->mDecal.mTransform.mTranslation;
     cell->mPosition.z = 0.0f;
-  } else {
-    float surfaceDist = mSurfaceDistance;
-    Vec3 normal = MakeVec3(0.0f, 0.0f, 0.0f);
-    char hit = mSurface->ProjectPoint(&cell->mDecal.mTransform.mTranslation,
-                                      &cell->mPosition, &normal, 0, surfaceDist, 0);
-    if (hit != 0) {
-      Vec3 tangent;
-      float normalX = normal.x;
-      float normalY = surfaceDist;
-      float normalZ = 0.0f;
-      float dotY = normalX * cell->mAxisY.x + (cell->mAxisY.z * normalY + cell->mAxisY.y * normalZ);
-      float dotX = (cell->mAxisX.z * normalY + cell->mAxisX.y * normalZ) + cell->mAxisX.x * normalX;
-      float absDotY = dotY < 0.0f ? -dotY : dotY;
-      float absDotX = dotX < 0.0f ? -dotX : dotX;
-      if (absDotY <= absDotX) {
-        tangent.x = cell->mAxisY.y * normalY - cell->mAxisY.z * normalZ;
-        Vec3* normAxis = EA::Swarm::normalized_00539440(&normal, &tangent);
-        cell->mAxisX = *normAxis;
-        cell->mAxisY.x = cell->mAxisX.z * normalZ - cell->mAxisX.y * normalY;
-        cell->mAxisY.y = cell->mAxisX.x * normalY - cell->mAxisX.z * normalX;
-        cell->mAxisY.z = cell->mAxisX.y * normalX - cell->mAxisX.x * normalZ;
-      } else {
-        tangent.x = cell->mAxisX.z * normalZ - cell->mAxisX.y * normalY;
-        Vec3* normAxis = EA::Swarm::normalized_00539440(&normal, &tangent);
-        cell->mAxisY = *normAxis;
-        cell->mAxisX.x = cell->mAxisY.y * normalY - cell->mAxisY.z * normalZ;
-        cell->mAxisX.y = cell->mAxisY.z * normalX - cell->mAxisY.x * normalY;
-        cell->mAxisX.z = cell->mAxisY.x * normalZ - cell->mAxisY.y * normalX;
-      }
-      float surfaceOffset = cell->mSurfaceOffset;
-      cell->mPosition.x = surfaceOffset * normalX + cell->mPosition.x;
-      cell->mPosition.y = surfaceOffset * normalZ + cell->mPosition.y;
-      cell->mPosition.z = surfaceOffset * normalY + cell->mPosition.z;
-    }
   }
 
-  SurfaceDecalQuadSet* quadSet = cell->mState;
-  if (quadSet != 0) {
-    if (cell->mPosition.x < quadSet->mBounds.mMin.x)
-      quadSet->mBounds.mMin.x = cell->mPosition.x;
-    if (quadSet->mBounds.mMax.x < cell->mPosition.x)
-      quadSet->mBounds.mMax.x = cell->mPosition.x;
-    if (cell->mPosition.y < quadSet->mBounds.mMin.y)
-      quadSet->mBounds.mMin.y = cell->mPosition.y;
-    if (quadSet->mBounds.mMax.y < cell->mPosition.y)
-      quadSet->mBounds.mMax.y = cell->mPosition.y;
-    if (cell->mPosition.z < quadSet->mBounds.mMin.z)
-      quadSet->mBounds.mMin.z = cell->mPosition.z;
-    if (quadSet->mBounds.mMax.z < cell->mPosition.z)
-      quadSet->mBounds.mMax.z = cell->mPosition.z;
-  }
+  if (cell->mState)
+    cell->mState->mBounds.AddPoint(cell->mPosition);
 }
 
 // @ 0x00a80240

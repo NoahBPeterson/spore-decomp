@@ -226,7 +226,6 @@
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  _FUN_00ce8cf0  00ce8cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?init@Obj00ce97b0@@QAEPAU1@XZ  00ce97b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  _FUN_00cf74d0  00cf74d0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
-../src/game/SPGonzago/MoreSmallFunctions.cpp  ?FUN_00cf7510@C_00cf7510@@QAEXXZ  00cf7510  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?FUN_00cf8d60@CivMgrStub_s00cf_8d60@@QAEXXZ  00cf8d60  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ??0RelationshipMap@@QAE@ABU0@@Z  00d048a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  _FUN_00d08d70  00d08d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

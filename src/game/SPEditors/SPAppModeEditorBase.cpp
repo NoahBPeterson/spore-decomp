@@ -4900,7 +4900,6 @@ struct cAppModeEditorBase_s0058_02f0 {
     void CaptureThumbnail(SP::cSPEditorModel* editorModel, SP::cIModelWorld* modelWorld, uint32_t resolution, uint32_t cameraID,
                           uint32_t msgDoneId, SP::cTextureInstance* pThumbnailTex);   // 0x00580700
     void Save(bool createNewVersion, int postSaveAction);  // 0x005802f0 (cAppModeEditorBase::Save)
-    bool GetEditorName(string16_s0058_02f0* out);  // 0x005805e0 (cAppModeEditorBase::GetEditorName)
     bool GetDefaultModelName(string16_s0058_02f0* out);  // 0x00580670 (cAppModeEditorBase::GetDefaultModelName)
 };
 // ---- items of slice s005802f0 end
@@ -15610,23 +15609,24 @@ void cAppModeEditorBase_s0058_02f0::Save(bool createNewVersion, int postSaveActi
 }
 
 // @ 0x005805e0
-bool cAppModeEditorBase_s0058_02f0::GetEditorName(string16_s0058_02f0* out)
+bool SP::cAppModeEditorBase::GetEditorName(eastl::basic_string<wchar_t, eastl::allocator>& name)
 {
+    void* const mPropList = ((cAppModeEditorBase_s0058_02f0*)this)->mPropList;
     if (mPropList) {
         typedef bool (__thiscall *HasFn)(void*, uint32_t);
         HasFn has = *(HasFn*)(*(char**)mPropList + 0x1c);
         if (has(mPropList, 0x703e542f)) {
-            cString s;
+            ::cString s;
             s.Init();
-            GetPropertyAsText(mPropList, 0x703e542f, &s);
-            ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)out)->sprintf(L"", s.GetValue());
+            ::GetPropertyAsText(mPropList, 0x703e542f, &s);
+            name.sprintf(L"", s.GetValue());
             s.c_str();
             return true;
         }
     }
-    if (out->mpBegin != out->mpEnd) {
-        *out->mpBegin = 0;
-        out->mpEnd = out->mpBegin;
+    if (name.mpBegin != name.mpEnd) {
+        *name.mpBegin = 0;
+        name.mpEnd = name.mpBegin;
     }
     return false;
 }
@@ -17165,28 +17165,58 @@ bool cAppModeEditorBase_s0058_2fe0::RunSkinPaintOnEditorModel(int kind, void* pE
 }  // namespace SP
 
 namespace n583900 {
-struct Box24 { Vector3 mMin; Vector3 mMax; };
+struct cBoundsVectorBase {                                       // rw::math::fpu::Vector3Template<float, 0>
+    float x, y, z;
+    cBoundsVectorBase() {}
+    cBoundsVectorBase(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    cBoundsVectorBase(const cBoundsVectorBase& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct cBoundsVector : cBoundsVectorBase {                       // cSPVector3
+    cBoundsVector() {}
+    cBoundsVector(const cBoundsVectorBase& v) : cBoundsVectorBase(v) {}
+    cBoundsVector& operator=(const cBoundsVectorBase& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+inline cBoundsVectorBase& operator+=(cBoundsVectorBase& a, const cBoundsVectorBase& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+inline cBoundsVectorBase& operator-=(cBoundsVectorBase& a, const cBoundsVectorBase& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+inline cBoundsVectorBase& operator*=(cBoundsVectorBase& a, const float& s) { a.x *= s; a.y *= s; a.z *= s; return a; }
+inline cBoundsVectorBase operator+(const cBoundsVectorBase& a, const cBoundsVectorBase& b) { cBoundsVectorBase r(a.x + b.x, a.y + b.y, a.z + b.z); return r; }
+inline cBoundsVectorBase operator-(const cBoundsVectorBase& a, const cBoundsVectorBase& b) { cBoundsVectorBase r(a.x - b.x, a.y - b.y, a.z - b.z); return r; }
+inline cBoundsVectorBase operator*(const cBoundsVectorBase& a, const float& s) { cBoundsVectorBase r(a.x * s, a.y * s, a.z * s); return r; }
+struct Box24 {                                                   // cSPBoundingBox
+    cBoundsVector mMin;
+    cBoundsVector mMax;
+    const cBoundsVector& Min() const { return mMin; }
+    const cBoundsVector& Max() const { return mMax; }
+    cBoundsVector& Min() { return mMin; }
+    cBoundsVector& Max() { return mMax; }
+    cBoundsVector Center() const { return (mMin + mMax) * 0.5f; }
+    void Scale(float scale)
+    {
+        const cBoundsVector center = Center();
+        mMin = center + (mMin - center) * scale;
+        mMax = center + (mMax - center) * scale;
+    }
+};
 extern const Matrix3_s0058_2fe0 kIdentityBasis;                  // 0x015e505c
-extern const float kOne;                                         // 0x01485720
-extern const float kHalf;                                        // 0x01471064
-extern const float kThreeTenths;                                 // 0x013eb8c8
 extern "C" float kDefaultFloatValue;                                     // 0x015d1168
 struct cXform {
     uint16_t mFlags;                                             // +0x00
     uint16_t mModificationCount;                                 // +0x02
-    Vector3 mTranslation;                                        // +0x04
+    cBoundsVector mTranslation;                                   // +0x04
     float mScale;                                                // +0x10
     Matrix3_s0058_2fe0 mRotation;                                // +0x14
-    cXform() : mFlags(0), mModificationCount(0), mTranslation(kVector3Zero), mScale(kOne), mRotation(kIdentityBasis) {}
+    cXform() : mFlags(0), mModificationCount(0), mTranslation((const cBoundsVector&)kVector3Zero), mScale(1.0f), mRotation(kIdentityBasis) {}
+    const cBoundsVector& Translation() const { return mTranslation; }
+    void SetTranslation(const cBoundsVector& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
-struct BoxVector {
+struct BoxVector {                                               // eastl::vector<cSPBoundingBox>
     Box24* mpBegin;
     Box24* mpEnd;
     Box24* mpCapacity;
-    uint32_t mAllocator;
+    uint32_t mAllocator[2];
     BoxVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~BoxVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-    void DoInsertValue(Box24* position, const Box24& value);     // 0x00424010
+    __declspec(noalias) void DoInsertValue(Box24* position, const Box24& value);     // 0x00424010 (noalias: it copies the value and keeps no pointer to it)
     void push_back(const Box24& value)
     {
         if (mpEnd < mpCapacity)
@@ -17195,18 +17225,14 @@ struct BoxVector {
             DoInsertValue(mpEnd, value);
     }
 };
-struct cViewer {
-    __forceinline void GetXform(cXform* out) { ((const SP::cViewer*)this)->SP::cViewer::GetTransform((cSPTransform*)out); }                                  // 0x007c40f0
-    __forceinline void SetXform(const cXform* in) { ((SP::cViewer*)this)->SP::cViewer::SetBasisPtr((void*)in); }                             // 0x007c4d00
-};
 struct IThumbnailService {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void CaptureBoxes(BoxVector* boxes, cViewer* viewer, int flag,
-                              const Vector3* center, float inset, float height);   // +0x50
+    virtual void CaptureBoxes(BoxVector* boxes, SP::cViewer* viewer, int flag,
+                              const cBoundsVector& center, float inset, float height);   // +0x50
 };
 __forceinline IThumbnailService* ThumbnailService() { return (IThumbnailService*)::SP::ThumbnailManager(); }                           // 0x0067ddb0
 struct Property_s0057_27b0 {
@@ -17234,26 +17260,18 @@ struct cPropList {
 };
 struct cCreatureExtra { uint32_t pad00[0x70 / 4]; Box24 mBoundingBox; };   // +0x70
 struct cCreature { uint32_t pad00[0x180 / 4]; cCreatureExtra* mpExtra; };   // +0x180
-struct cCreatureMgr {
-    __forceinline cCreature* GetCreature(uint32_t id);                         // 0x0059ca70
-    bool GetCreaturePosition(uint32_t id, Vector3* pOut);        // 0x0059d110
-    bool IsAnimationDone(unsigned int);  // 0x0059cdb0
-    bool HandleAnimatedEvent(void*);  // 0x0059d300
-};
-__forceinline cCreature* n583900::cCreatureMgr::GetCreature(uint32_t id) { return (cCreature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)this)->SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::GetCreature((unsigned int)id); }
-
 }
 struct cEditorGifRecord_583900 {
     uint32_t pad00[0x2b8 / 4];
     float mGIFBoxInset;                                          // +0x2b8
     uint32_t pad2bc[(0x360 - 0x2bc) / 4];
-    n583900::cCreatureMgr* mpCreatureMgr;                        // +0x360
+    SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* mpCreatureMgr;                        // +0x360
     uint32_t mTorsoCreatureId;                                   // +0x364
     uint32_t mPainterCreatureId;                                 // +0x368
     cPaintCreatureRec* mpRecsBegin;                              // +0x36c
     cPaintCreatureRec* mpRecsEnd;                                // +0x370
     uint32_t pad374[(0x3d8 - 0x374) / 4];
-    n583900::cViewer* mpCaptureViewer;                           // +0x3d8
+    SP::cViewer* mpCaptureViewer;                           // +0x3d8
     uint32_t pad3dc;
     bool mIsRecordingGIF;                                        // +0x3e0
     uint8_t pad3e1[3];
@@ -17267,47 +17285,27 @@ void cEditorGifRecord_583900::FUN_00583900()
     mIsRecordingGIF = true;
     mGIFFrameCount = 0;
 
-    n583900::cCreature* pCreature = mpCreatureMgr->GetCreature(mTorsoCreatureId);
+    n583900::cCreature* pCreature = (n583900::cCreature*)mpCreatureMgr->GetCreature(mTorsoCreatureId);
     n583900::cCreatureExtra* pExtra = pCreature->mpExtra;
     n583900::Box24 box = pExtra->mBoundingBox;
 
-    float inset = *((n583900::cPropList*)SP::sAppProperties)->GetProperty(0x5d2cbfb)->GetFloat();
+    float scale = *((n583900::cPropList*)SP::sAppProperties)->GetProperty(0x5d2cbfb)->GetFloat();
 
-    Vector3 pos;
-    mpCreatureMgr->GetCreaturePosition(mTorsoCreatureId, &pos);
+    n583900::cBoundsVector pos;
+    mpCreatureMgr->GetCreaturePosition(mTorsoCreatureId, (cSPVector3_s0059_c4c0&)pos);
 
-    int count = (int)(mpRecsEnd - mpRecsBegin);
-    float scale = inset;
-    if (count != 0)
-        scale = inset + n583900::kThreeTenths;
-
-    float midX = (box.mMin.x + box.mMax.x) * n583900::kHalf;
-    float midY = (box.mMin.y + box.mMax.y) * n583900::kHalf;
-    float midZ = (box.mMin.z + box.mMax.z) * n583900::kHalf;
-    box.mMin.x = (box.mMin.x - midX) * scale + midX;
-    box.mMin.y = (box.mMin.y - midY) * scale + midY;
-    box.mMin.z = (box.mMin.z - midZ) * scale + midZ;
-    box.mMax.x = (box.mMax.x - midX) * scale + midX;
-    box.mMax.y = (box.mMax.y - midY) * scale + midY;
-    box.mMax.z = (box.mMax.z - midZ) * scale + midZ;
+    if (mpRecsEnd - mpRecsBegin != 0)
+        scale += 0.3f;
+    box.Scale(scale);
 
     n583900::BoxVector boxes;
     boxes.push_back(box);
-
-    Vector3 center;
-    center.x = (box.mMin.x + box.mMax.x) * n583900::kHalf;
-    center.y = (box.mMin.y + box.mMax.y) * n583900::kHalf;
-    center.z = (box.mMin.z + box.mMax.z) * n583900::kHalf;
-    n583900::ThumbnailService()->CaptureBoxes(&boxes, mpCaptureViewer, 0, &center, mGIFBoxInset, 0.0f);
+    n583900::ThumbnailService()->CaptureBoxes(&boxes, mpCaptureViewer, 0, box.Center(), mGIFBoxInset, 0.0f);
 
     n583900::cXform xf;
-    mpCaptureViewer->GetXform(&xf);
-    xf.mTranslation.x += pos.x;
-    xf.mTranslation.y += pos.y;
-    xf.mTranslation.z += pos.z;
-    xf.mFlags |= 4;
-    xf.mModificationCount++;
-    mpCaptureViewer->SetXform(&xf);
+    mpCaptureViewer->GetTransform((cSPTransform*)&xf);
+    xf.SetTranslation(xf.Translation() + pos);
+    mpCaptureViewer->SetBasisPtr(&xf);
 }
 
 namespace SP {

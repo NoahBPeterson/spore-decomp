@@ -1,2 +1,1 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
-00b10e50  688  Hermite/Catmull-Rom segment; float scheduling differs (size 541 vs 776); equivalence needed the slice's SSE flags (default x87's 80-bit intermediates diverged on float-special inputs), now PASS 397/397, 100% cov. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
