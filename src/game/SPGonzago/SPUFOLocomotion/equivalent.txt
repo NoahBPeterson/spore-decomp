@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPGonzago/SPUFOLocomotion.cpp  ?GetTargetPosition@cUFOLocomotion_s0106_0df0@SP@@QAE?AUcSPVector3@@PAVcSPGameDataUFO_s00c37a90@mig_s00c37a90@@@Z  0105fbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
