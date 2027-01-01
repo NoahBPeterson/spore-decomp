@@ -795,6 +795,7 @@ public:
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
+// The barriers emit no code: they make cl read m_ctrl again after KeyOf, as retail does.
 // 011fe3f0 -- emit every track for the current frame (once per frame).
 // @ 0x011fe3f0
 void Interpolator_s011fe2c0::EmitCurrent()

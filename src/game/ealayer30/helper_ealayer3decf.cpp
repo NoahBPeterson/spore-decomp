@@ -318,7 +318,7 @@ int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int left, int right, int pai
             }
             if (pDecoderInstanceArray[pair].mDecoder.mChannels > 1) {
                 for (int i = 0; i < pDecoderInstanceArray[pair].mRawSamples; ++i) {
-                    RawSample16 v;
+                    RawSample16 v;   // 16 bits written, 32 read, as in retail; the casts drop the upper half
                     v.raw = *(const unsigned short*)from16;
                     sample.low = (char)(v.word >> 8);
                     sample.high = (char)v.word;

@@ -1911,7 +1911,7 @@ bool cTotemPoleModels::SetModelWorld(void* pWorld)
                 mpModels[i] = model;
                 models.mpBegin[i] = model;
                 Counted* const oldOwner = model->mpOwner;
-                const uint32_t self = (uint32_t)(Counted*)this;   // the unsigned value the comparison works on
+                const uint32_t self = (uint32_t)(Counted*)this;   // same address as owner; the integer copy only keeps cl from computing it again for AddRef
                 if (this != oldOwner) {
                     Counted* const owner = this;
                     if (self)

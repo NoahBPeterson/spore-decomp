@@ -4035,13 +4035,13 @@ __forceinline float DistanceOf(const cSPVector3& origin, const cSPVector3& offse
 
 __forceinline void Flatten(cSPVector3& out, const cSPVector3& local) { out.x = local.x; out.y = local.y; out.z = 0.0f; }
 
-__forceinline float Length3(float x, float y, float z) { return sqrtf(x * x + (y * y + z * z)); }
-
-// Passes on the normal of the surface that was hit, when the caller wants it.
-__forceinline void CopyNormal(const RayHitResult& hit, cSPVector3* normalOut)
+// Distance of the surface that was hit from the planet's centre; passes on its normal when the caller wants it.
+__forceinline float HitDistance(const RayHitResult& hit, cSPVector3* normalOut)
 {
     if (normalOut)
         *normalOut = *(cSPVector3*)hit.m_normalOut;
+    const hkVector4& p = hit.m_pos;
+    return sqrtf(p.x * p.x + (p.y * p.y + p.z * p.z));
 }
 
 }
@@ -4103,17 +4103,14 @@ float Planet_PlaceDistance(void* entry, PlacementModel* model, const float* pos,
             body = model->mpBody;
             return DistanceOf(body->mPosition, nSPCreatureAnim::QuatRotate(body->mOrientation, v));
         }
-        // cl merges this copy of the tail with the one below; without it the next call's arguments use other registers.
-        CopyNormal(hit, normalOut);
-        return Length3(hit.m_pos.x, hit.m_pos.y, hit.m_pos.z);
+        return HitDistance(hit, normalOut);
     }
     if (host) {
         FUN_00b669b0(&ray, (cPlanetModel*)planet, (hkWorld_s00b6_5b10*)g_167ecd0, (RayObjList*)&host->mObjects, useWorld, &hit, !surfaceOnly);
     } else {
         FUN_00b668c0(&ray, (cPlanetModel*)planet, (hkWorld_s00b6_5b10*)g_167ecd0, 0, useWorld, &hit, false);
     }
-    CopyNormal(hit, normalOut);
-    return Length3(hit.m_pos.x, hit.m_pos.y, hit.m_pos.z);
+    return HitDistance(hit, normalOut);
 }
 
 // @ 0x00b36bb0

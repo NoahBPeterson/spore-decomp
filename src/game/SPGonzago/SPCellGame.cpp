@@ -17482,7 +17482,7 @@ void FUN_00e7d370(int region, int* vec, char force)
         } else {
             SP::cLevelGrid* grid = (SP::cLevelGrid*)gspCellGame->mGridSquares.Get(handle);
             if (grid->tilingEffect) {
-                grid->tilingEffect->Stop((EA::Swarm::cIVisualEffect::tTransitionType)1);
+                grid->tilingEffect->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
                 grid->tilingEffect = 0;
             }
             gspCellGame->mGridSquares.Free(handle);

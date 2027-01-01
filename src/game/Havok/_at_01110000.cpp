@@ -5942,20 +5942,20 @@ int MoppCompiler::FUN_0111d560(MoppNode* node, MoppCell* build, MoppCell* in)
 // @ 0x0111d7f0
 __declspec(noinline) void MoppCompiler::FUN_0111d7f0(MoppCell* src, MoppCell* above)
 {
-    const float* scan = this->scan;
-    for (int i = 0; i < 3; ++i, ++scan)
+    int* out = src->out;   // src->lo is the three ints before it
+    for (int i = 0; i < 3; ++i, ++out)
     {
         float width = src->span[i].floatHi - src->span[i].floatLo;
         float limit = (float)(1 << above->cellShift) / this->sat;
         limit = max2_s0111(limit, this->minCell);
-        float value = *scan;
+        float value = this->scan[i];
         if (width < value)
             limit = min2_s0111(limit, value);
         int amount = scaleToInt2_s0111(this->sat, limit);
+        const int hi = above->span[i].hi;
         const int lo = above->span[i].lo - amount;
-        const int hi = above->span[i].hi + amount + 1;
-        src->bounds[i] = lo;
-        src->bounds[i + 3] = hi;
+        out[-3] = lo;
+        out[0] = hi + amount + 1;
     }
 }
 
