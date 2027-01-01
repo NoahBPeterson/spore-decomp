@@ -82,6 +82,7 @@ template <class T> __forceinline T* RBTreeIncrement(T* node) { return (T*)RBTree
 namespace eastl { void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
 namespace eastl {  }  // 0x009215c0
 void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47410
 void* operator new(unsigned int, void*);
 
 // ============================================================================
@@ -581,7 +582,6 @@ class StringCmdGeneratorData : public IRefCounted {
 public:
     uint32_t mBase[8];
     StringCmdGeneratorData();                   // 0x0068af10
-    void* operator new(unsigned s) { return operator new[](s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
     __declspec(noalias) void ProcessToken(WString_s00849f70* a, WString_s00849f70* b);        // 0x0068a320 (stdcall in retail; the two pushed arguments match)
     bool ConvertCommandToString(int pCmd, IParamSet* pSet, WString_s00849f70* out);
     bool ConvertCommandOutputToString(IParamSet* pSet, WString_s00849f70* out);   // 0x0068b370
@@ -845,6 +845,11 @@ struct MessageRef {
     MessageRef() : p(0) { if (p) p->AddRef(); }
     ~MessageRef() { if (p) p->Release(); }
 };
+struct GeneratorRef {   // constructed empty, with no AddRef to run
+    RefObject* p;
+    GeneratorRef() : p(0) {}
+    ~GeneratorRef() { if (p) p->Release(); }
+};
 struct DispatcherMessage : MessageInterface, MessageBasic2 {
     MessageRef inputParameters;
     MessageRef outputParameters;
@@ -861,7 +866,7 @@ struct Dispatcher : DispatcherInterface, RefCount {
     DispatcherMessage message;
     MessageRef input;
     MessageRef output;
-    MessageRef generator;
+    GeneratorRef generator;
     virtual int AddRef() = 0;
     virtual int Release() = 0;
     virtual void* AsInterface(unsigned id) = 0;
@@ -2162,15 +2167,15 @@ template <class T> static inline T* GetPtr_0068b5b0(const RefPtr<T>& r) { return
 bool GenOwner::InitGenerators()
 {
     if (GetPtr_0068b5b0(mParams0) == 0) {
-        ParamSet_0068b880* p = new ParamSet_0068b880;
+        ParamSet_0068b880* p = ::new ("App/cCommandParameterSet", 0, 0, 0, 0) ParamSet_0068b880;
         mParams0 = (CommandParamSetData*)p;
     }
     if (GetPtr_0068b5b0(mParams1) == 0) {
-        ParamSet_0068b880* p = new ParamSet_0068b880;
+        ParamSet_0068b880* p = ::new ("App/cCommandParameterSet", 0, 0, 0, 0) ParamSet_0068b880;
         mParams1 = (CommandParamSetData*)p;
     }
     if (GetPtr_0068b5b0(mGenerator) == 0) {
-        StringCmdGeneratorData* p = new StringCmdGeneratorData();
+        StringCmdGeneratorData* p = new ("App/cStringCommandGenerator", 0, 0, 0, 0) StringCmdGeneratorData();
         mGenerator = p;
         ((IRefCounted*)mGenerator.mpObject)->Init();
     }
@@ -2181,7 +2186,6 @@ bool GenOwner::InitGenerators()
 struct MsgDispatcher_0068b760 : IRefCounted {
     uint32_t mData[0x11];
     MsgDispatcher_0068b760();                // 0x00689d40
-    void* operator new(unsigned s) { return operator new[](s, "App/cMessageCommandDispatcher", 0, 0, 0, 0); }
 };
 template <class T> static inline T* GetPtr_0068b760(const RefPtr<T>& r) { return r.mpObject; }
 
@@ -2189,13 +2193,13 @@ template <class T> static inline T* GetPtr_0068b760(const RefPtr<T>& r) { return
 bool CommandServerImpl::InitDispatchers()
 {
     if (!GetSet()) {
-        MsgDispatcher_0068b760* d = new MsgDispatcher_0068b760();
+        MsgDispatcher_0068b760* d = new ("App/cMessageCommandDispatcher", 0, 0, 0, 0) MsgDispatcher_0068b760();
         mpMessageCommandDispatcher = (cMessageCommandDispatcher*)d;
         ((IRefCounted*)mpMessageCommandDispatcher.mpObject)->Init();
         SetDispatcher((IRefCounted*)GetPtr_0068b760(mpMessageCommandDispatcher));
     }
     {
-        StringCmdGeneratorData* g = new StringCmdGeneratorData();
+        StringCmdGeneratorData* g = new ("App/cStringCommandGenerator", 0, 0, 0, 0) StringCmdGeneratorData();
         mpStringCommandGenerator = g;
         ((IRefCounted*)mpStringCommandGenerator.mpObject)->Init();
         SetGenerator((IRefCounted*)mpStringCommandGenerator.mpObject);

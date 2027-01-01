@@ -142,3 +142,4 @@
 ../src/game/SPEngine/_at_00680000.cpp  __unwindfunclet$??0NameMapCtor@@QAE@XZ$0  0120cc30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  __unwindfunclet$??1CoderObj@@QAE@XZ$0  0120cc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?SetJob@CJobHolder@@QAE_NPAX0@Z  0068f0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?CloneBigPair@@YGPAUBigPair@@ABUPairUW@@@Z  006887c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

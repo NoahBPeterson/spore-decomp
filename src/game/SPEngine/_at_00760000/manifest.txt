@@ -53,3 +53,4 @@
 ../src/game/SPEngine/_at_00760000.cpp  ?TakeCubeSnapshot@cRTTCapture@@QAEXIPBV?$Vector3Template@M$0A@@fpu@math@rw@@_NI111PBD1011@Z  0076ba30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?HandleMessage@cRTTCapture@@UAE_NIPAX@Z  0076c7c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?Init@Viewer76@@QAEXABUcRenderTargetRectID@SP@@PAX11HHPBDH_NH3@Z  0076b460  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ??0Resource_0076b660@@QAE@XZ  0076b660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

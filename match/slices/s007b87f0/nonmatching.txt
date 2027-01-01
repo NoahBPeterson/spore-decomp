@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007b8b30  132  complete ctor of two-vtable resource (raw vtable stores; original has EH frame from base ctor inlining)

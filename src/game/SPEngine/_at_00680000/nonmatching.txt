@@ -8,4 +8,3 @@
 00684610 176 complete: MapB::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (memory pool @4cc00034, alloc-init byte)]
 00684890 202 complete: MapC::InsertHint; same uninitialised stack-flag callee-arg noise as 00684330  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (eax, uninitialised flag)]
 00684980 184 complete: MapC::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs; _EASTL_dealloc unresolved as an external  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED (1 unresolved ref)]
-006887c0 ~0 other: the function's own bytes match, but not its exception cleanup at 0x0120c9e0 (the fragment is 32 bytes, retail has 30): an object's type, destructor or order of construction is not the original's
