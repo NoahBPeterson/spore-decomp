@@ -562,7 +562,6 @@ namespace SP {  }                            // 0x0067dd50
 extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 struct Vec3; struct Vec4;
-extern void  FUN_00dd9080();                            // 0x00dd9080
 float __cdecl RandomRange(float a, float b);  // 0x00572a10
 class ObjA;
 extern ObjA* gpGalaxyStarLinks;                              // 0x016a0b08  ObjA singleton
@@ -2891,37 +2890,6 @@ static __declspec(noinline) void ResetModelNode(MapMgr* models, Resource* model)
     ModelTransform transform;
     transform.FUN_006bac90(from, cSPVector3(0.0f, 0.0f, 1.0f));
     ((BasisM*)&transform)->Build(matrix);
-}
-
-// @ 0x00ddab10
-char __stdcall FUN_00ddab10(CObj* p, float dt)
-{
-    float f7 = p->f4c;
-    float f1 = p->f48;
-    float ang = p->dc * DAT_016a0b58 * dt * 0.5f;
-    float s = sin(ang);
-    float c = cos(ang);
-    float a = p->ec * s;
-    float b = p->e8 * s;
-    float d = p->f0 * s;
-    float f2 = p->f50;
-    float f3 = p->f54;
-    p->f48 = f3 * b + c * f1 + (f7 * d - f2 * a);
-    p->f4c = f3 * a + f7 * c + (f2 * b - d * f1);
-    p->f50 = f3 * d + f2 * c + (a * f1 - f7 * b);
-    p->f54 = p->f54 * c - (f2 * d + f7 * a + f1 * b);
-
-    float len = p->f0c * p->f0c + p->f10 * p->f10 + p->f14 * p->f14;
-    if (1.0f < len) {
-        float inv = gNebulaPlanetGravity / len;
-        float x = p->f0c;
-        float n = 1.0f / sqrt(x * x + p->f10 * p->f10 + p->f14 * p->f14 + 1e-8f);
-        p->f24 = -(x * n) * inv;
-        p->f28 = -(p->f10 * n) * inv;
-        p->f2c = -(p->f14 * n) * inv;
-    }
-    FUN_00dd9080();
-    return 1;
 }
 
 // ---- quaternion product: (a.w * bv + b.w * av + av x bv, a.w * b.w - av . bv), av / bv the vector parts
