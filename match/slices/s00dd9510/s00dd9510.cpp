@@ -353,35 +353,6 @@ bool Swarm::FUN_00dd9860(Boid* b, int unused) {
     return r;
 }
 
-// @ 0x00dd9a10 -- FUN_00dd9a10
-// Recomputes the two vector lengths at +0x9c/+0xa0 and the heading angle at
-// +0xa4, clamps the angle away from zero, then fires the 3D sound.
-void Swarm::FUN_00dd9a10(Boid* b) {
-    b->m9C = sqrtf((b->mV3C.x * b->mV3C.x + b->mV3C.y * b->mV3C.y) + b->mV3C.z * b->mV3C.z);
-    b->mA0 = sqrtf((b->mV30.x * b->mV30.x + b->mV30.y * b->mV30.y) + b->mV30.z * b->mV30.z);
-
-    float px = b->mPos.x, py = b->mPos.y, pz = b->mPos.z;
-    float ax = b->mV30.x, ay = b->mV30.y, az = b->mV30.z;
-    float inv1 = 1.0f / sqrtf((px * px + py * py) + pz * pz + 1e-08f);
-    float inv2 = 1.0f / sqrtf((ax * ax + ay * ay) + az * az + 1e-08f);
-    float nx1 = px * inv1, ny1 = py * inv1, nz1 = pz * inv1;
-    float nx2 = ax * inv2, ny2 = ay * inv2, nz2 = az * inv2;
-
-    float cross = nx1 * ny2 - ny1 * nx2;
-    float dot = (nx1 * nx2 + ny1 * ny2) + nz1 * nz2;
-    if (dot > 1.0f) dot = 1.0f;
-    if (dot < -1.0f) dot = -1.0f;
-    float ang = (float)acos(dot);
-    b->mA4 = ang;
-    if (cross < 0.0f) {
-        b->mA4 = -ang;
-    }
-    if (fabsf(b->mA4) < 0.01f) {
-        b->mA4 = (b->mA4 >= 0.0f) ? 0.01f : -0.01f;
-    }
-
-    Start3dSoundByName(0x44f21a5d, (unsigned int)b->mD0, b->mPos.x, b->mPos.y, b->mPos.z);
-}
 
 // @ 0x00dd9c10 -- FUN_00dd9c10
 // Full boid orientation update: normalises the position and anchor vectors,
