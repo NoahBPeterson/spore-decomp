@@ -4980,14 +4980,9 @@ RefObj::~RefObj()
 extern "C" char g_14036f0[];                // EA::Thread::kTimeoutNone (this object's copy)
 bool CJobHolder::SetJob(void* target, void* job)
 {
-    struct JobPtr {                         // intrusive_ptr<SP::cJob>
-        SP::cJob* mpObject;
-        __forceinline JobPtr(SP::cJob* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-        __forceinline ~JobPtr() { if (mpObject) mpObject->Release(); }
-    };
     SP::cJob* newJob = (SP::cJob*)job;
     mMutex.Lock((unsigned)g_14036f0);
-    JobPtr old((SP::cJob*)mJob);            // keeps the previous job alive until the end
+    EA::AutoRefCount<SP::cJob> old((SP::cJob*)mJob);            // keeps the previous job alive until the end
     if (newJob != mJob) {                   // intrusive_ptr::operator=(newJob) on mJob
         SP::cJob* const prev = (SP::cJob*)mJob;
         if (newJob) newJob->AddRef();

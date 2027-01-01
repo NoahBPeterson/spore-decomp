@@ -1501,7 +1501,8 @@ struct PointerVector : PodVector {
 };
 }
 
-struct MorphObj70 : MorphedModel::Interface, MorphedModel::Counted {
+struct MorphObjBases_00759c80 : MorphedModel::Interface, MorphedModel::Counted {};
+struct MorphObj70 : MorphObjBases_00759c80 {
   MorphedModel::MeshVector    mSourceMeshes; // +0x0c
   MorphedModel::MeshVector    mMeshes;       // +0x20
   MorphedModel::IndexVectors  mIndices;      // +0x34
