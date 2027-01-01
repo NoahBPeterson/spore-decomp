@@ -29,6 +29,7 @@ extern "C" char g_148be34[];
 extern "C" char g_148be24[];
 extern "C" char g_148be14[];
 
+#include "cSPBoundingBox.h"
 #include "game/types.h"
 #include "SP/cSPPaletteItem.h"
 #include "SP/cSPPaletteItemUI.h"
@@ -3576,7 +3577,6 @@ struct CardLayout
     void  FUN_00f1f3b0();
     void  FUN_00f1f4e0(int index);
     void  FUN_00f1f600();
-    float FUN_00f1aa10(int flag, void* p);
 
     // ---- external collaborators (never defined here) ----
     void  FUN_00f1e020();
@@ -9602,45 +9602,28 @@ extern "C" unsigned char g_015ad930[];
 extern "C" unsigned char g_015ad934[];
 extern "C" unsigned char g_015ad938[];
 
+static __forceinline cSPVector3 Difference_00f1aa10(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Length_00f1aa10(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+// How near the avatar goes to a noun for a command: the larger the noun's box, the farther away it stays.  Command 7
+// (bLast) has limits of its own.
 // @ 0x00f1aa10
-extern "C" float __stdcall FUN_00f1aa10(int a4, float a8)
+float PB::FUN_00f1aa10(bool bLast, void* pNoun)
 {
-    int t1000;
-    float t1001;
-    float t1002;
-    float t1003;
-    int t1006;
-    float t4;
-    float t5;
-    float t6;
-    double t12;
-    float v_l16;
-    float t1009;
-    float t1011;
-    t1000 = (int)((int)(*(int*)&a8));
-    if (t1000 != (int)0) {
-        if ((unsigned char)(a4) != (unsigned char)0) {
-            t1001 = (float)((float)(*(float*)g_015ad92c));
-            *(float*)&(a8) = (float)(t1001);
-            t1002 = (float)((float)(*(float*)g_015ad930));
+    if (pNoun) {
+        float nearest, farthest;
+        if (bLast) {
+            nearest = *(float*)g_015ad92c;
+            farthest = *(float*)g_015ad930;
         } else {
-            t1003 = (float)((float)(*(float*)g_015ad934));
-            *(float*)&(a8) = (float)(t1003);
-            t1002 = (float)((float)(*(float*)g_015ad938));
+            nearest = *(float*)g_015ad934;
+            farthest = *(float*)g_015ad938;
         }
-        *(float*)&(a4) = (float)(t1002);
-        t1006 = (int)((VtblStub_s00f1aa10*)(t1000))->s26();
-        t4 = (float)((float)*(float*)((char*)(t1006) + 12) - (float)*(float*)((char*)(t1006)));
-        t5 = (float)((float)*(float*)((char*)(t1006) + 16) - (float)*(float*)((char*)(t1006) + 4));
-        t6 = (float)((float)*(float*)((char*)(t1006) + 20) - (float)*(float*)((char*)(t1006) + 8));
-        t12 = (double)sqrt((double)((((t4 * t4) + (t5 * t5)) + (t6 * t6))));
-        v_l16 = (float)(t12);
-        t1009 = (float)(v_l16);
-        t1011 = (float)SseClamp((float)(t1009), (float)((float)(*(float*)g_015ad924)), (float)((float)(*(float*)g_015ad928)));
-        v_l16 = (float)(t1011);
-        return (float)(((float)(a8) + (((*(float*)&a4) - (float)(a8)) * ((v_l16 - (float)(*(float*)g_015ad924)) / ((float)(*(float*)g_015ad928) - (float)(*(float*)g_015ad924))))));
+        const cSPBoundingBox* const box = (const cSPBoundingBox*)((VtblStub_s00f1aa10*)pNoun)->s26();
+        float size = Length_00f1aa10(Difference_00f1aa10(box->mMax, box->mMin));
+        size = SseClamp(size, *(float*)g_015ad924, *(float*)g_015ad928);
+        return nearest + (farthest - nearest) * ((size - *(float*)g_015ad924) / (*(float*)g_015ad928 - *(float*)g_015ad924));
     }
-    return (float)((float)0);
+    return 0.0f;
 }
 
 // @ 0x00f1aae0
@@ -12956,13 +12939,6 @@ static __forceinline bool Contains(NounSet_00f1f600& set, unsigned int id) { ret
 static __forceinline cSPVector3 Difference_00f1f600(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline float Dot_00f1f600(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static __forceinline float Length_00f1f600(rw::math::fpu::Vector3Template<float, 0> v) { return sqrtf(Dot_00f1f600(v, v)); }
-// Retail calls 0x00f1aa10 as a member, although its body does not use `this`.
-static __forceinline float (CardLayout::*SearchRadiusMethod())(bool, void*)
-{
-    union { float (__stdcall* mFree)(int, float); float (CardLayout::*mMember)(bool, void*); } method;
-    method.mFree = &::FUN_00f1aa10;
-    return method.mMember;
-}
 // @ 0x00f1f600
 __declspec(noinline) void CardLayout::FUN_00f1f600()
 {
@@ -12996,7 +12972,7 @@ __declspec(noinline) void CardLayout::FUN_00f1f600()
                         Spatial_00f1f600* const spatial = (Spatial_00f1f600*)noun->AsInterface(0x1186577);
                         if (!spatial)
                             continue;
-                        const float radius = (this->*SearchRadiusMethod())(isLink, spatial);
+                        const float radius = ((PB*)this)->FUN_00f1aa10(isLink, spatial);
                         const Vector3& from = avatar->mSpatial.GetPosition();
                         const float distance = Length_00f1f600(Difference_00f1f600(spatial->GetPosition(), from));
                         if (distance < mNearestDist) {
