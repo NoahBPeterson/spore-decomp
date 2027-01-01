@@ -37,8 +37,6 @@
 struct TuningRange;
 struct Vec3;
 Vec3* CopyVec3Range(Vec3* first, Vec3* last, Vec3* result);   // 0x007ec550
-namespace s00aae8c0b_ns { struct Particle; struct ParticleEffectB { void KillParticle(Particle* p); }; }   // 0x00aaf670
-namespace EA { namespace Swarm { struct cParticlesEffect_s00ab1400 { void GenerateNewParticles(float deltaTime); }; } }   // 0x00ab1840
 extern EA::Random::RandomLinearCongruential sRandom;    // 0x016778dc
 namespace SP { float RandomInRange(const TuningRange& range); }   // 0x004df2d0
 namespace eastl {
@@ -1151,6 +1149,7 @@ public:
     uint32_t               mPad1f0[4];              // +0x1f0
     uint8_t                mHaveSurfacePin;         // +0x200 (name guessed)
     uint8_t                mPad201[3];
+    void AdvanceParticles(float deltaTime);         // 0x00f7ca60
 };
 extern "C" Vector3 FUN_007cdbe0(const cBoundingBox& box);                  // random point in a box
 extern "C" Vector3 FUN_00a816d0(const cBoundingBox& box);                  // random point in an ellipsoid
@@ -8258,13 +8257,13 @@ public:
     int mModelParticlesID;                                        // +0x220
     int mTextureParticlesID;                                      // +0x224
 
-    __forceinline void DestroyParticle(cParticle_s00f7_caf0* p) { ((s00aae8c0b_ns::ParticleEffectB*)this)->KillParticle((s00aae8c0b_ns::Particle*)p); }   // 0x00AAF670
+    __forceinline void DestroyParticle(cParticle_s00f7_caf0* p) { ((SwarmSystem*)this)->Spawn((cParticle_s00f7_9bb0*)p); }   // 0x00f7a6a0
     void RemoveParticle(cParticle_s00f7_caf0* p)
     {
         --mParticleCount;
         DestroyParticle(p);
     }
-    __forceinline void GenerateNewParticles(float deltaTime) { ((cParticlesEffect_s00ab1400*)this)->GenerateNewParticles(deltaTime); }   // 0x00AB1840
+    __forceinline void GenerateNewParticles(float deltaTime) { ((::cParticlesEffectOld*)this)->AdvanceParticles(deltaTime); }   // 0x00f7ca60
     virtual void ApplyEffect(float deltaTime, float lodFactor, cStats* stats);
 };
 }
@@ -8367,6 +8366,9 @@ namespace EA {
 namespace Swarm {
 inline bool IsBitSet(uint32_t word, int bit) { return ((word >> bit) & 1) != 0; }
 
+// v scaled by s.
+__forceinline Vector3_s00f7_caf0 Scaled(const Vector3_s00f7_caf0& v, float s) { return Vector3_s00f7_caf0(v.x * s, v.y * s, v.z * s); }
+
 // Moves one particle by dt: acceleration, drag, then position by the mean of the old and the new velocity.
 // Returns false when the particle has expired.
 __forceinline bool UpdatePhysicsSimple(cParticle_s00f7_caf0* p, float dt, cParticlesDescription_s00f7_caf0* desc, cParticlesEffect_s00f7_caf0* effect)
@@ -8376,8 +8378,8 @@ __forceinline bool UpdatePhysicsSimple(cParticle_s00f7_caf0* p, float dt, cParti
     if (age >= p->mLifeTime)
         return false;
     Vector3_s00f7_caf0& velocity = p->mVelocity;
-    const Vector3_s00f7_caf0 oldVelocity(p->mVelocity);
-    velocity += effect->mDirectionalForcesSum * dt;
+    const Vector3_s00f7_caf0 oldVelocity(velocity);
+    velocity += Scaled(effect->mDirectionalForcesSum, dt);
     velocity.Set(Vector3_s00f7_caf0(velocity.x * (1.0f - desc->mDrag * dt), velocity.y * (1.0f - desc->mDrag * dt),
                                     velocity.z * (1.0f - desc->mDrag * dt)));
     const float halfDt = dt * 0.5f;
