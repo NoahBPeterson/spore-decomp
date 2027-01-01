@@ -35,3 +35,4 @@
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bed920@SP@@YAXII@Z  00bed920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?PreloadCityWallModels@SP@@YAXXZ  00bed460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00becd70@S@@QAEXD@Z  00becd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00be0000.cpp  ?UpdateSuperweaponCapability@cCivilization@SP@@QAEXXZ  00bf23d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

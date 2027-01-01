@@ -1,5 +1,0 @@
-# 0x010021a0: c2's choices that make cl 15.00 build retail's bytes from SPSimulatorPlayerUFO.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?Run@Cls@@QAEXPAUCiv@@@Z it edi
-reg ?Run@Cls@@QAEXPAUCiv@@@Z av ebp
-order ?Run@Cls@@QAEXPAUCiv@@@Z 40 2 < 1 < 3

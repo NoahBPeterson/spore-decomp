@@ -175,25 +175,65 @@ static __forceinline bool AlignsToVelocity(uint8_t mode)
     return true;
 }
 static __forceinline float Lerp(const float& a, const float& b, float t) { return (b - a) * t + a; }
-static __forceinline float EvalCurve(const CurveVector<float>& v, float t)
+// The value of a rotation curve at t, with the particle's own factor for it.
+static __forceinline void SampleRotation(float& vary, const float& varySource, float& value, const CurveVector<float>& v, float t)
 {
     const size_t last = v.size() - 1;
     if (last == 0)
-        return v.mpBegin[0];
+    {
+        value = v.mpBegin[0];
+        vary = varySource;
+        return;
+    }
     const float place = (float)last * t;
     const int i = SseTruncToInt(place);
     const float frac = place - (float)i;
     if (frac > 0.0f)
-        return Lerp(v.mpBegin[i], v.mpBegin[i + 1], frac);
-    return v.mpBegin[i];
+    {
+        value = Lerp(v.mpBegin[i], v.mpBegin[i + 1], frac);
+        vary = varySource;
+    }
+    else
+    {
+        value = v.mpBegin[i];
+        vary = varySource;
+    }
+}
+// The same for the last curve, which also picks up the description the wiggles are read from.
+template <class Description>
+static __forceinline void SampleLastRotation(float& vary, const float& varySource, float& value, const Description*& desc,
+                                             Description* const& source, const CurveVector<float>& v, float t)
+{
+    const size_t last = v.size() - 1;
+    if (last == 0)
+    {
+        value = v.mpBegin[0];
+        vary = varySource;
+        desc = source;
+        return;
+    }
+    const float place = (float)last * t;
+    const int i = SseTruncToInt(place);
+    const float frac = place - (float)i;
+    if (frac > 0.0f)
+    {
+        value = Lerp(v.mpBegin[i], v.mpBegin[i + 1], frac);
+        vary = varySource;
+        desc = source;
+    }
+    else
+    {
+        value = v.mpBegin[i];
+        vary = varySource;
+        desc = source;
+    }
 }
 static __forceinline void Conjugate(Quat& r, const Quat& q)
 {
-    const float x = -q.x, y = -q.y, z = -q.z, w = q.w;
-    r.x = x;
-    r.y = y;
-    r.z = z;
-    r.w = w;
+    r.x = -q.x;
+    r.y = -q.y;
+    r.z = -q.z;
+    r.w = q.w;
 }
 static __forceinline float LengthOf(const Vector3_s00a9_ce00& v)
 {
@@ -231,6 +271,7 @@ struct cParticlesEffect_s00a9_ce00 {
 void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p, float t, float size, Vector3_s00a9_ce00* pos, cSPTransform_s00a9_ce00* out)
 {
     cTransform_s00a9_ce00 tr;
+    Matrix33_s00a9_ce00 q;
     const cParticlesDescription_s00a9_ce00* d = mDesc;
     const uint8_t mode = d->mAlignMode;
     tr.SetScale(size);
@@ -239,10 +280,11 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
         Vector3_s00a9_ce00 v(p->mVelocity);
         const float len = LengthOf(v);
         if (len > 0.0001f) {
+            const float x = v.x;
             const float inv = 1.0f / len;
-            v.x = inv * v.x;
-            v.y = v.y * inv;
-            v.z = v.z * inv;
+            v.x = x * inv;
+            v.y *= inv;
+            v.z *= inv;
         } else {
             v.x *= 10000.0f;
             v.y *= 10000.0f;
@@ -293,22 +335,21 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
         ((SP::cTransform*)&tr)->RotateZ(p->mRotation * kDegToRad);
     }
     if (HasBit(d->mFlags, 2)) {
-        Matrix33_s00a9_ce00 q;
         SP::QuaternionToMatrix(reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>&>(q), reinterpret_cast<const rw::math::fpu::QuaternionTemplate<float, 0>&>(p->mOrientation));
         Matrix33_s00a9_ce00 r;
         Multiply(r, tr.mRotation, q);
         tr.SetRotation(r);
     }
     d = mDesc;
-    const float rotY = EvalCurve(d->mRotYCurve, t);
+    float vary, rot;
+    SampleRotation(vary, p->mRotYVary, rot, d->mRotYCurve, t);
     d = mDesc;
-    ((MatX*)&tr)->Rotate((p->mRotYVary * rotY + d->mRotYOffset) * kDegToRad);
-    const float rotX = EvalCurve(d->mRotXCurve, t);
+    ((MatX*)&tr)->Rotate((vary * rot + d->mRotYOffset) * kDegToRad);
+    SampleRotation(vary, p->mRotXVary, rot, d->mRotXCurve, t);
     d = mDesc;
-    tr.PreRotateX((p->mRotXVary * rotX + d->mRotXOffset) * kDegToRad);
-    const float rotZ = EvalCurve(d->mRotZCurve, t);
-    d = mDesc;
-    ((SP::cTransform*)&tr)->RotateZ((p->mRotZVary * rotZ + d->mRotZOffset) * kDegToRad);
+    tr.PreRotateX((vary * rot + d->mRotXOffset) * kDegToRad);
+    SampleLastRotation(vary, p->mRotZVary, rot, d, mDesc, d->mRotZCurve, t);
+    ((SP::cTransform*)&tr)->RotateZ((vary * rot + d->mRotZOffset) * kDegToRad);
     if (!d->mWiggles.empty())
         WigglePoint((float)(d->mRateCurveTime * mOverallTime), &d->mWiggles, &mCenter, pos);
     tr.SetOffset(*pos);
