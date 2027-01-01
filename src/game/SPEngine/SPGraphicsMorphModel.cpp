@@ -1820,9 +1820,8 @@ struct CXVecVec_s0075a550 {
   }
 };
 struct CXSub_s0075a550 { char d[0x14]; void Destroy(); };   // 0x00759880
-struct CXBaseA_s0075a550 { virtual void a0(); };
-struct CXBaseB_s0075a550 { virtual void b0(); ~CXBaseB_s0075a550() {} };
-struct ClassXDtorView_s0075a550 : CXBaseA_s0075a550, CXBaseB_s0075a550 {
+struct CXBases_s0075a550 : Holder841Iface, Holder841Base {};
+struct ClassXDtorView_s0075a550 : CXBases_s0075a550 {
   uint32_t       m08;      // +0x08
   CXVec_s0075a550   vec0;     // +0x0c
   CXVec_s0075a550   vec20;    // +0x20

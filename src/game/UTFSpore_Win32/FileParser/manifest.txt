@@ -33,3 +33,4 @@
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?Watch@FileWatcher@@QAEXIPBG@Z  0092f8b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?FileParser_AddFilePath@@YIXPAHHPADH@Z  00840420  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?Worker@FileWatcher@@QAEXI@Z  0092f650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/FileParser.cpp  ?HashmapFileNotifyLookup@@YIHPAHHH@Z  0083ff30  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include

@@ -16,3 +16,4 @@
 ../src/game/UTFSpore_Win32/Commands.cpp  ??0cSPSkinPaintFloodEffectBlockCommand_s535880@@QAE@XZ  005357e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ??0cSPSkinPaintFloodDescription_s535880@@QAE@ABU0@@Z  00535b30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ??1cSPSkinPaintFloodEffectBlockCommand_s535880@@UAE@XZ  00535be0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Commands.cpp  ?HashmapFileNotifyLookup@port_0083cb70@@YIHPAHHH@Z  0083cb70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

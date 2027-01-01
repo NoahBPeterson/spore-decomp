@@ -668,10 +668,6 @@ bool EA::Audio::FactoryConfiguration::CreateResource(EA::ResourceMan::Record* re
     return false;
 }
 
-struct DeadEh5 {
-    ~DeadEh5() { bool b = false; if (b) operator delete[](0); }
-};
-
 struct WrPropNodeBase {
     WrPropNodeBase* mpNodeRight;
     WrPropNodeBase* mpNodeLeft;
@@ -839,10 +835,11 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
             for (int i = 0; i < n; ++i) {
                 WrStr16 keyName;
                 {
-                    DeadEh5 eh5;
                     int zero = 0;
-                    if (zero)
+                    if (zero) {
+                        WrStr16 other;
                         EA::ResourceMan::GetManager();
+                    }
                 }
                 keyElems[i].mGroup = 0x21407ee;
                 keyElems[i].mType = 0x2b9f662;
