@@ -2,6 +2,7 @@
 // Object file: SPAudio/eapdatom.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Audio/Eapd/SymbolManager.h"
+#include "EA/Audio/Eapd/atom.h"
 #include "EA/Audio/Eapd/t_atom.h"
 #include "EA/Audio/Eapd/t_symbol.h"
 #include "game/types.h"
@@ -9,20 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-// t_atom and t_symbol under the names that the callers of atom_getfloat, atom_getint, atom_getfloat_at and atom_gensym use.
-// Sym2 has the constructor that makes retail return a symbol through memory.
-struct Atom : EA::Audio::Eapd::t_atom {};
-struct Sym2 : EA::Audio::Eapd::t_symbol {
-    Sym2() {}
-    Sym2(const Sym2& symbol) { mHash = symbol.mHash; mpName = symbol.mpName; }
-    Sym2(const EA::Audio::Eapd::t_symbol& symbol) { mHash = symbol.mHash; mpName = symbol.mpName; }
-};
-
 namespace EA { namespace Audio { namespace Eapd {
 extern t_symbol gEmptySymbol;   // 0x0167589c
 extern t_symbol s_float;        // 0x016758c4 ("float")
 }}}
-using namespace EA::Audio::Eapd;
 
 struct hkString { static void snprintf(char* buffer, int size, const char* format, ...); };   // 0x0107f390
 
@@ -36,8 +27,9 @@ enum {
     kAtomDollarSymbol = 8,
 };
 
+namespace EA { namespace Audio { namespace Eapd {
 // @ 0x00a46760
-inline float atom_getfloat(Atom* atom)
+float atom_getfloat(const t_atom* atom)
 {
     if (atom->a_type == kAtomFloat)
         return atom->a_w.w_float;
@@ -45,26 +37,30 @@ inline float atom_getfloat(Atom* atom)
 }
 
 // @ 0x00a46770
-int atom_getint(Atom* atom)
+int atom_getint(const t_atom* atom)
 {
     return (int)atom_getfloat(atom);
 }
 
+// Retail returns the symbol by value, so nothing else can point at where it goes: hence __restrict here and below.
 // @ 0x00a46790
-extern "C" Sym2 atom_getsymbol(const t_atom* atom) throw(...)
+t_symbol* atom_getsymbol(t_symbol* __restrict out, const t_atom* atom)
 {
-    if (atom->a_type == kAtomSymbol)
-        return atom->a_w.w_symbol;
-    return s_float;
+    if (atom->a_type == kAtomSymbol) {
+        *out = atom->a_w.w_symbol;
+        return out;
+    }
+    *out = s_float;
+    return out;
 }
 
 // The atom's symbol, or its text as a new one.
 // @ 0x00a467c0
-Sym2* atom_gensym(Sym2* out, Atom* atom)
+t_symbol* atom_gensym(t_symbol* out, const t_atom* atom)
 {
     char text[32];
     if (atom->a_type == kAtomSymbol) {
-        *(t_symbol*)out = atom->a_w.w_symbol;
+        *out = atom->a_w.w_symbol;
         return out;
     }
     if (atom->a_type == kAtomFloat)
@@ -77,7 +73,7 @@ Sym2* atom_gensym(Sym2* out, Atom* atom)
 
 // A symbol of the texts of all the atoms, each followed by a space.
 // @ 0x00a46830
-extern "C" t_symbol* atom_vectorgensym(t_symbol* out, int count, const t_atom* atoms) throw(...)
+t_symbol* atom_vectorgensym(t_symbol* out, int count, const t_atom* atoms)
 {
     // It returns the length written, though its definition does not say so.
     int (*const snprintf)(char* buffer, int size, const char* format, ...) =
@@ -111,7 +107,7 @@ extern "C" t_symbol* atom_vectorgensym(t_symbol* out, int count, const t_atom* a
 }
 
 // @ 0x00a468f0
-inline float atom_getfloat_at(int index, int count, Atom* atoms)
+float atom_getfloatarg(int index, int count, const t_atom* atoms)
 {
     if (count > index && atoms[index].a_type == kAtomFloat)
         return atoms[index].a_w.w_float;
@@ -119,23 +115,27 @@ inline float atom_getfloat_at(int index, int count, Atom* atoms)
 }
 
 // @ 0x00a46920
-extern "C" int atom_getint_at(int index, int count, Atom* atoms) throw(...)
+int atom_getintarg(int index, int count, const t_atom* atoms)
 {
-    return (int)atom_getfloat_at(index, count, atoms);
+    return (int)atom_getfloatarg(index, count, atoms);
 }
 
 // @ 0x00a46950
-extern "C" Sym2 atom_getsymbol_at(int index, int count, const t_atom* atoms) throw(...)
+t_symbol* atom_getsymbolarg(t_symbol* __restrict out, int index, int count, const t_atom* atoms)
 {
-    if (count <= index)
-        return gEmptySymbol;
-    if (atoms[index].a_type == kAtomSymbol)
-        return atoms[index].a_w.w_symbol;
-    return gEmptySymbol;
+    if (count <= index) {
+        *out = gEmptySymbol;
+        return out;
+    }
+    if (atoms[index].a_type == kAtomSymbol) {
+        *out = atoms[index].a_w.w_symbol;
+        return out;
+    }
+    *out = gEmptySymbol;
+    return out;
 }
 
 // @ 0x00a469b0
-namespace EA { namespace Audio { namespace Eapd {
 void atom_string(const t_atom* a, char* buf, int bufsize)
 {
     char tbuf[30];

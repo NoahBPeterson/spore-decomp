@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/atom.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_object; struct t_symbol; struct t_outlet; t_outlet* outlet_new(t_object* owner, t_symbol s); } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
@@ -19,8 +20,6 @@ extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
 struct S_00a47f90;
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
-struct Atom;
-float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
 extern "C" void pd_send_bang(unsigned int, unsigned int) throw(...);  // 0x00a67210
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -81,8 +80,6 @@ bool      class_addcreator(void* newmethod, t_symbol name, int a3, int a4);    /
 extern "C" bool      FUN_00a47f50(t_class* c, void* fn) throw(...);                               // 0x00a47f50
 extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
 extern "C" void      outlet_bang(t_outlet* o) throw(...);                                            // 0x00a49da0
-extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv) throw(...);                     // 0x00a46920
-extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv) throw(...);   // 0x00a46950
 
 // @ 0x00a60aa0
 void* bng_new(void* a, void* b, int argc, t_atom* argv)
@@ -96,10 +93,10 @@ void* bng_new(void* a, void* b, int argc, t_atom* argv)
 
         if (argc == 0xe) {
             t_symbol tmp;
-            x->mLoadbangFlag = 0.0f != atom_getfloat_at(3, 0xe, (Atom*)argv);
-            t_symbol* ts = atom_getsymbol_at(&tmp, 4, 0xe, argv);
+            x->mLoadbangFlag = 0.0f != atom_getfloatarg(3, 0xe, argv);
+            t_symbol* ts = atom_getsymbolarg(&tmp, 4, 0xe, argv);
             x->mSym = *ts;
-            ts = atom_getsymbol_at(&tmp, 5, 0xe, argv);
+            ts = atom_getsymbolarg(&tmp, 5, 0xe, argv);
             x->mSymTo = *ts;
         }
     }
@@ -169,13 +166,13 @@ void* toggle_new(void* a, void* b, int argc, t_atom* argv)
 
         if (argc == 0xe) {
             t_symbol tmp;
-            x->mLoadbangFlag = 0.0f != atom_getfloat_at(1, 0xe, (Atom*)argv);
-            t_symbol* ts = atom_getsymbol_at(&tmp, 2, 0xe, argv);
+            x->mLoadbangFlag = 0.0f != atom_getfloatarg(1, 0xe, argv);
+            t_symbol* ts = atom_getsymbolarg(&tmp, 2, 0xe, argv);
             x->mSym = *ts;
-            ts = atom_getsymbol_at(&tmp, 3, 0xe, argv);
+            ts = atom_getsymbolarg(&tmp, 3, 0xe, argv);
             x->mSymTo = *ts;
-            x->mState = 0.0f != atom_getfloat_at(0xc, 0xe, (Atom*)argv);
-            x->mValue = atom_getfloat_at(0xd, 0xe, (Atom*)argv);
+            x->mState = 0.0f != atom_getfloatarg(0xc, 0xe, argv);
+            x->mValue = atom_getfloatarg(0xd, 0xe, argv);
         }
     }
     return x;
@@ -278,17 +275,17 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
         x->mSymTo = sGuiEmptySymbol;
         x->mValue = 0.0f;
         if (argc >= 0x12) {
-            x->mMin = atom_getfloat_at(2, argc, (Atom*)argv);
-            x->mMax = atom_getfloat_at(3, argc, (Atom*)argv);
-            x->mLoadbangFlag = 0.0f != atom_getfloat_at(5, argc, (Atom*)argv);
+            x->mMin = atom_getfloatarg(2, argc, argv);
+            x->mMax = atom_getfloatarg(3, argc, argv);
+            x->mLoadbangFlag = 0.0f != atom_getfloatarg(5, argc, argv);
             t_symbol tmp;
-            x->mSym = *atom_getsymbol_at(&tmp, 6, argc, argv);
-            x->mSymTo = *atom_getsymbol_at(&tmp, 7, argc, argv);
-            float f = atom_getfloat_at(0x10, argc, (Atom*)argv);
+            x->mSym = *atom_getsymbolarg(&tmp, 6, argc, argv);
+            x->mSymTo = *atom_getsymbolarg(&tmp, 7, argc, argv);
+            float f = atom_getfloatarg(0x10, argc, argv);
             x->mValue = f;
-            if (x->mLoadbangFlag && atom_getint_at(0x12, argc, argv) < 1) {
+            if (x->mLoadbangFlag && atom_getintarg(0x12, argc, argv) < 1) {
                 const bool horizontal = sHslider.mHash == s1 || sHsl.mHash == s1;
-                float v = horizontal ? atom_getfloat_at(0, argc, (Atom*)argv) : atom_getfloat_at(1, argc, (Atom*)argv);
+                float v = horizontal ? atom_getfloatarg(0, argc, argv) : atom_getfloatarg(1, argc, argv);
                 float lo = x->mMin;
                 float hi = x->mMax;
                 x->mValue = (hi - lo) * x->mValue / ((v - 1.0f) * 100.0f) + lo;

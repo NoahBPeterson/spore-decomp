@@ -1,23 +1,20 @@
-// 0x00a62050: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
-// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+// src/game/SPAudio/_at_00a62050.cpp -- a list message to an effect's array: the first atom is the index to start at, the rest are
+// the values.  Each function keeps its '// @ 0xVA' marker.
+
+#include "EA/Audio/Eapd/atom.h"
+#include "EA/Audio/Eapd/t_atom.h"
+
 struct FXTableBase;
-void fx_array_set_range(FXTableBase *, int, int, void const *);
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-extern "C" int __cdecl atom_getint_at(...);
+void fx_array_set_range(FXTableBase* table, int start, int count, const void* values);   // 0x00a61f50
+using namespace EA::Audio::Eapd;
 
 // @ 0x00a62050
-extern "C" void __cdecl FUN_00a62050(int a4, int a8, int a12, int a16, int a20)
+extern "C" void FUN_00a62050(FXTableBase* table, t_symbol, int argc, t_atom* argv)
 {
-    int t1005;
-    int t1008;
-    int t1009;
-    if ((int)(a16) >= (int)2) {
-        t1005 = (int)atom_getint_at((unsigned int)((int)0), (unsigned int)((int)(a16)), (unsigned int)((int)(a20)));
-        t1008 = (int)((int)(a20) + (int)12);
-        t1009 = (int)((int)(a16) - (int)1);
-        ::fx_array_set_range((FXTableBase *)(a4), (int)(t1005), (int)(t1009), (void const *)(t1008));
-        _ReadWriteBarrier();
-    }
-    return;
+    if (argc < 2)
+        return;
+    const int start = atom_getintarg(0, argc, argv);
+    ++argv;
+    --argc;
+    fx_array_set_range(table, start, argc, argv);
 }

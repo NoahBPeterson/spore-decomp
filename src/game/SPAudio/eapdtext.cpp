@@ -1,4 +1,5 @@
 #include "EA/Audio/Eapd/t_symbol.h"
+#include "EA/Audio/Eapd/atom.h"
 // src/game/SPAudio/eapdtext.cpp -- migrated from slice(s) s00a50150, s00a510e0, s00a4f1e0 by tools/migrate/rewrite.py
 // Object file: SPAudio/eapdtext.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -46,9 +47,6 @@ namespace EA { namespace Audio { namespace Eapd { int obj_ninlets(EA::Audio::Eap
 namespace EA { namespace Audio { namespace Eapd { struct t_clock; } } }
 namespace EA { namespace Audio { namespace Eapd { void clock_delay(EA::Audio::Eapd::t_clock*, float); } } }  // 0x00a491e0
 namespace EA { namespace Audio { namespace Eapd { void canvas_getargs(int*, int*); } } }  // 0x00a4a500
-struct Atom;
-float atom_getfloat(Atom*);  // 0x00a46760
-float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
 namespace EA { namespace Audio { namespace Eapd { void binbuf_addtext(::EA::Audio::Eapd::t_binbuf*, int, ::EA::Audio::Eapd::t_atom const*); } } }  // 0x00a47570
@@ -360,14 +358,7 @@ static __forceinline void binbuf_eval(t_binbuf* b, void* target, int argc, t_ato
 int       binbuf_getnatom(t_binbuf* b);                                      // 0x011838a0
 t_atom*   binbuf_getvec(t_binbuf* b);                                        // 0x011922c0
 
-extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom* a) throw(...);                          // 0x00a46790
-extern "C" int       atom_getint_at(int which, int argc, t_atom* argv) throw(...);                 // 0x00a46920
-extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int which, int argc, t_atom* argv) throw(...); // 0x00a46950
-static __forceinline float atom_getfloatarg(int which, int argc, t_atom* argv)   // 0x00a468f0
-{
-    return ::atom_getfloat_at(which, argc, reinterpret_cast< ::Atom*>(argv));
-}
-#define atom_getsymbolarg ((t_symret (*)(int, int, t_atom*))&atom_getsymbol_at)   // the same function, returning by value
+#define GetSymbolArg ((t_symret (*)(int, int, const t_atom*))&atom_getsymbolarg)   // the same function, returning by value
 
 void      outlet_symbol(t_outlet* o, t_symbol s);                            // 0x00a49df0
 struct t_object;
@@ -563,7 +554,7 @@ void canvas_obj(t_glist* gl, t_symbol, int argc, t_atom* argv)
     if (argc >= 2) {
         t_binbuf* b = binbuf_new();
         EA::Audio::Eapd::binbuf_addtext(b, argc - 2, argv + 2);
-        canvas_objtext(gl, atom_getint_at(0, argc, argv), atom_getint_at(1, argc, argv), 0, b);
+        canvas_objtext(gl, atom_getintarg(0, argc, argv), atom_getintarg(1, argc, argv), 0, b);
     } else {
         t_binbuf* b = binbuf_new();
         int xpix, ypix;
@@ -824,7 +815,7 @@ void gatom_set(t_gatom* x, t_symbol s, int argc, t_atom* argv)
         return;
     if (x->a_atom.a_type == A_FLOAT)
     {
-        x->a_atom.a_w.a_float = atom_getfloat((Atom*)argv);
+        x->a_atom.a_w.a_float = atom_getfloat(argv);
         x->a_buf[0] = 0;
         return;
     }
@@ -867,7 +858,7 @@ void gatom_float(t_gatom* x, float f)
     a.a_w.a_float = f;
     if (x->a_atom.a_type == A_FLOAT)
     {
-        x->a_atom.a_w.a_float = atom_getfloat((Atom*)&a);
+        x->a_atom.a_w.a_float = atom_getfloat(&a);
     }
     else if (x->a_atom.a_type == A_SYMBOL)
     {
@@ -900,7 +891,7 @@ void gatom_symbol(t_gatom* x, t_symbol s)
     a.a_w.a_symbol = s;
     if (x->a_atom.a_type == A_FLOAT)
     {
-        x->a_atom.a_w.a_float = atom_getfloat((Atom*)&a);
+        x->a_atom.a_w.a_float = atom_getfloat(&a);
     }
     else if (x->a_atom.a_type == A_SYMBOL)
     {
@@ -1017,10 +1008,10 @@ void gatom_param(t_gatom* x, t_symbol, int argc, t_atom* argv)
     float width = atom_getfloatarg(0, argc, argv);
     float draglo = atom_getfloatarg(1, argc, argv);
     float draghi = atom_getfloatarg(2, argc, argv);
-    t_symret label = gatom_unescapit(atom_getsymbolarg(3, argc, argv));
+    t_symret label = gatom_unescapit(GetSymbolArg(3, argc, argv));
     float wherelabel = atom_getfloatarg(4, argc, argv);
-    t_symret symfrom = gatom_unescapit(atom_getsymbolarg(5, argc, argv));
-    t_symret symto = gatom_unescapit(atom_getsymbolarg(6, argc, argv));
+    t_symret symfrom = gatom_unescapit(GetSymbolArg(5, argc, argv));
+    t_symret symto = gatom_unescapit(GetSymbolArg(6, argc, argv));
 
     FUN_00a4c6d0(x, x->a_glist, 0);
     // without a "receive" name the box gets an inlet, without a "send" name an outlet
@@ -1102,17 +1093,17 @@ void canvas_atom(t_glist* gl, int type, t_symbol, int argc, t_atom* argv)
         // from a file: x, y, width, low and high limits, label side, label, receive name, send name
         x->te_xpix = atom_getfloatarg(0, argc, argv);
         x->te_ypix = atom_getfloatarg(1, argc, argv);
-        x->te_width = atom_getint_at(2, argc, argv);
+        x->te_width = atom_getintarg(2, argc, argv);
         if (x->te_width < 0 || x->te_width > 500)
             x->te_width = 4;
         x->a_draglo = atom_getfloatarg(3, argc, argv);
         x->a_draghi = atom_getfloatarg(4, argc, argv);
         x->a_wherelabel = (((int)atom_getfloatarg(5, argc, argv)) & 3);
-        x->a_label = gatom_unescapit(atom_getsymbolarg(6, argc, argv));
-        x->a_symfrom = gatom_unescapit(atom_getsymbolarg(7, argc, argv));
+        x->a_label = gatom_unescapit(GetSymbolArg(6, argc, argv));
+        x->a_symfrom = gatom_unescapit(GetSymbolArg(7, argc, argv));
         if (*x->a_symfrom.mpName)
             pd_bind(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
-        x->a_symto = gatom_unescapit(atom_getsymbolarg(8, argc, argv));
+        x->a_symto = gatom_unescapit(GetSymbolArg(8, argc, argv));
         x->a_expanded_to = canvas_realizedollar(x->a_glist, x->a_symto);
         if (x->a_symto.mHash == gEmptySymbol.mHash)
             outlet_new(x, (x->a_atom.a_type == A_FLOAT ? EA::Audio::Eapd::s_float : gSymbolSymbol));

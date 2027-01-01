@@ -1,4 +1,5 @@
 #include "EA/Audio/Eapd/t_atom.h"
+#include "EA/Audio/Eapd/atom.h"
 // src/game/SPAudio/eapdbinbuf.cpp -- migrated from slice(s) s00a478b0, s00a469b0 by tools/migrate/rewrite.py
 // Object file: SPAudio/eapdbinbuf.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -74,7 +75,6 @@ char  binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max,
 // ---- items of slice s00a469b0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-namespace EA { namespace Audio { namespace Eapd { void atom_string(const t_atom* a, char* buf, int bufsize); }}}  // 0x00a469b0 (stays in the slice: not this object's)
 namespace EA { namespace Audio { namespace Eapd { void binbuf_vectortext(int argc, const t_atom* argv, char* buf, int bufsize); }}}  // 0x00a46bc0 (stays in the slice: not this object's)
 
 // ---- items of slice s00a478b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -155,13 +155,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 extern t_pd pd_objectmaker;    // 0x16753e8
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom* a) throw(...);                       // 0x00a46790
 }
 }
 }

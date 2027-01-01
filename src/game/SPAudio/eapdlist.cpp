@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/atom.h"
 #include <malloc.h>
 #include <windows.h>
 #include "EA/Audio/Eapd/EapdClass.h"
@@ -15,8 +16,6 @@ namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
 namespace EA { namespace Audio { namespace Eapd { bool class_addlist(EA::Audio::Eapd::t_class *, void *); }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
 namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
-struct Atom;
-float atom_getfloat_at(int, int, Atom *);
 namespace EA { namespace Audio { namespace Eapd { struct t_list_message; }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_list_message * list_message_new(EA::Audio::Eapd::t_symbol); }}}
@@ -678,7 +677,7 @@ void* list_new(void*, t_symbol s, int argc, ListAtom* argv)
         else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "prepend")->mHash)
             gNewestObject = EA::Audio::Eapd::list_prepend_new((void*)s.mHash, (void*)s.mpName, argc - 1, (EA::Audio::Eapd::t_atom*)(argv + 1));
         else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "split")->mHash)
-            gNewestObject = EA::Audio::Eapd::list_split_new(atom_getfloat_at(1, argc, (Atom *)argv));
+            gNewestObject = EA::Audio::Eapd::list_split_new(EA::Audio::Eapd::atom_getfloatarg(1, argc, (EA::Audio::Eapd::t_atom*)argv));
         else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "trim")->mHash)
             gNewestObject = EA::Audio::Eapd::list_trim_new();
         else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "message")->mHash)

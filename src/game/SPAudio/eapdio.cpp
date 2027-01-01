@@ -2,6 +2,7 @@
 // Object file: SPAudio/eapdio.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/atom.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include <intrin.h>
 #include <string.h>
@@ -25,9 +26,6 @@ namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gen
 namespace EA { namespace Audio { namespace Eapd { void class_sethelpsymbol(EA::Audio::Eapd::t_class*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a47fc0
 namespace EA { namespace Audio { namespace Eapd { void outlet_setempty(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d10
 namespace EA { namespace Audio { namespace Eapd { void outlet_symbol(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49df0
-struct Atom;
-struct Sym2;
-extern "C" Sym2* atom_vectorgensym(Sym2*, int, Atom*) throw(...);  // 0x00a46830
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
@@ -71,7 +69,7 @@ extern "C" void*     inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2
 extern "C" t_outlet* canvas_addoutlet(t_glist* g, void* owner, t_symbol s) throw(...);      // 0x00a4e0b0
 extern "C" void      canvas_rminlet(t_glist* g, t_inlet* i) throw(...);                     // 0x00a4d440
 extern "C" void      canvas_rmoutlet(t_glist* g, t_outlet* o) throw(...);                   // 0x00a4d610
-extern "C" void      inlet_setempty(t_inlet* i, t_symbol s) throw(...);                     // 0x00a49720
+extern "C" void      inlet_setempty(t_inlet* i, EA::Audio::Eapd::t_symbol s) throw(...);                     // 0x00a49720
 extern "C" void*     vinlet_new(int argc, t_atom* argv) throw(...);                         // 0x00a613c0
 void*     voutlet_new(t_symbol s, int argc, t_atom* argv);            // 0x00a61610
 void      vinlet_list(void* x, t_symbol s, int argc, t_atom* argv);   // 0x00a614b0
@@ -130,10 +128,10 @@ void* voutlet_new(t_symbol, int argc, t_atom* argv)
         *(void**)((char*)x + 0x2c) = canvas_addoutlet((t_glist*)cur, x, gEmptySymbol);
         void* in = inlet_new(x, x, gEmptySymbol, gEmptySymbol);
         if (argc != 0) {
-            t_symbol s;
-            atom_vectorgensym((Sym2*)&s, argc, (Atom*)argv);
+            EA::Audio::Eapd::t_symbol s;
+            EA::Audio::Eapd::atom_vectorgensym(&s, argc, (EA::Audio::Eapd::t_atom*)argv);
             inlet_setempty((t_inlet*)in, s);
-            EA::Audio::Eapd::outlet_setempty((EA::Audio::Eapd::t_outlet*)*(void**)((char*)x + 0x2c), (EA::Audio::Eapd::t_symbol&)s);
+            EA::Audio::Eapd::outlet_setempty((EA::Audio::Eapd::t_outlet*)*(void**)((char*)x + 0x2c), s);
         }
     }
     return x;
