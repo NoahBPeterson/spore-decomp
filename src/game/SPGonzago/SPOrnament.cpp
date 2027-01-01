@@ -1829,19 +1829,7 @@ struct ModelRef {
         return *this;
     }
 };
-static __forceinline void Retain(Counted* object) { object->AddRef(); }
 struct ModelRefs { ModelRef* mpBegin; ModelRef* mpEnd; __forceinline bool empty() const { return mpBegin == mpEnd; } };
-template <class T> static __forceinline void AssignCounted(T*& slot, T* object)
-{
-    T* const old = slot;
-    if (object != old) {
-        if (object)
-            object->AddRef();
-        slot = object;
-        if (old)
-            old->Release();
-    }
-}
 struct R00c6e0c0 { void resize_00c6e0c0(unsigned int n, const unsigned int& value); };   // 0x00c6e0c0
 struct CountedRef;
 template <class T, int N> struct RefCountVector { void resize(unsigned int n); };        // 0x00473270
@@ -1850,9 +1838,7 @@ struct PoleModels {                      // the models by segment, not counted
     PoleModels(uint32_t n) : mpBegin(0), mpEnd(0), mpCapacity(0) { const unsigned int none = 0; ((R00c6e0c0*)this)->resize_00c6e0c0(n, none); }
     ~PoleModels() { if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
-struct PoleData {                        // the noun, 0x34 bytes
-    virtual int AddRef();
-    virtual int Release();
+struct PoleData : Counted {              // the noun, 0x34 bytes
     virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void* GetUserData();         // +0x20
     uint8_t mPad04[0x30];
@@ -1897,7 +1883,14 @@ struct Bounds { Point mMin; Point mMax; Point Centre() const { return Scaled(Sum
 bool cTotemPoleModels::SetModelWorld(void* pWorld)
 {
     bool loaded = ((Spatial*)((char*)this + 0x34))->LoadModelBase(pWorld);
-    AssignCounted(mpWorld, (Counted*)pWorld);
+    Counted* const oldWorld = mpWorld;
+    if ((Counted*)pWorld != oldWorld) {
+        if (pWorld)
+            ((Counted*)pWorld)->AddRef();
+        mpWorld = (Counted*)pWorld;
+        if (oldWorld)
+            oldWorld->Release();
+    }
     if (((ModelRefs&)mpModels).empty()) {
         PoleModels models(mSegmentCount);
         ((RefCountVector<CountedRef, 4>*)&mpModels)->resize(mSegmentCount);
@@ -1918,10 +1911,12 @@ bool cTotemPoleModels::SetModelWorld(void* pWorld)
                 mpModels[i] = model;
                 models.mpBegin[i] = model;
                 Counted* const oldOwner = model->mpOwner;
-                if ((Counted*)(PoleData*)this != oldOwner) {
-                    if ((Counted*)(PoleData*)this)
-                        ((PoleData*)this)->AddRef();
-                    model->mpOwner = (Counted*)(PoleData*)this;
+                const uint32_t self = (uint32_t)(Counted*)this;   // the unsigned value the comparison works on
+                if (this != oldOwner) {
+                    Counted* const owner = this;
+                    if (self)
+                        ((Counted*)self)->AddRef();
+                    model->mpOwner = owner;
                     if (oldOwner)
                         oldOwner->Release();
                 }
