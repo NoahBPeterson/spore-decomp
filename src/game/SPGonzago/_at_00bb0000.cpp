@@ -615,14 +615,10 @@ namespace n00bb0ca0 {
 // ---- globals (address in the comment) --------------------------------------
 extern "C" float g_1485378;   // 0x1485378 0.0f
 extern "C" float g_1470f1c;   // 0x1470f1c growth multiplier
-void FUN_013c2f50();   // 0x013c2f50, destroys the static star vector
-extern "C" { u32 g_1689e38; }   // 0x1689e38 static-init guard
-extern "C" { void* g_1689e24[3]; }   // 0x1689e24 static star vector: begin, end, capacity
 
 // ---- external callees ------------------------------------------------------
 __forceinline void        __stdcall FUN_00ba7100(float* pos, int* outx, int* outy); // 0xba7100
 bool        __cdecl FUN_00ba6bb0(void* a, void* b, void* c, void* d); // 0xba6bb0
-int         __stdcall FUN_00ba6e80(int* vec, void* civ, float thr, int maxGroups); // 0xba6e80
 __forceinline void        __cdecl FUN_00f47380(void* p);                             // 0xf47380
 __forceinline void*       __cdecl FUN_00f473a0(u32 size, const char* name, int a, int b,
                                  const char* file, int line);          // 0xf473a0
@@ -664,20 +660,21 @@ struct RecordRef {
   ~RecordRef() { if (mpObject) mpObject->Release(); }
 };
 
-// eastl vector of raw pointers (begin/end/cap).
+// eastl::vector of star records.
 struct EAVec {
-  void* mpBegin;   // +0x00
-  void* mpEnd;     // +0x04
-  void* mpCap;     // +0x08
+  RecordRef* mpBegin;   // +0x00
+  RecordRef* mpEnd;     // +0x04
+  RecordRef* mpCap;     // +0x08
   __forceinline void Insert(void* pos, void* first, void* last, NotTriviallyCopyable tag) { (this->*(void (EAVec::*)(void*, void*, void*, NotTriviallyCopyable))&::cInsertVec::Insert)(pos, first, last, tag); }
   __forceinline void  Erase(void* first, void* last);                            // 0xe25bd0
   void  Grow(void* pos, int n, void* value);                       // 0xbabb70
-  __declspec(noalias) void  DoInsertValue(void* pos, void** value);   // 0xaea5d0
+  __declspec(noalias) void  DoInsertValue(RecordRef* pos, const RecordRef& value);   // 0xaea5d0
+  int size() const { return (int)(mpEnd - mpBegin); }
+  RecordRef& operator[](int i) { return mpBegin[i]; }
   void push_back(const RecordRef& value)
   {
-    RecordRef*& end = (RecordRef*&)mpEnd;
-    if (mpEnd < mpCap) ::new ((void*)end++) RecordRef(value);
-    else DoInsertValue(mpEnd, (void**)&value);
+    if (mpEnd < mpCap) ::new ((void*)mpEnd++) RecordRef(value);
+    else DoInsertValue(mpEnd, value);
   }
   void  GrowPush(void* pos, void** value);                         // 0x554820
   void  GrowPushW(void* pos, void** value);                        // 0x547e90
@@ -837,6 +834,7 @@ struct StarGrid {
   void FUN_00ba7100(float* pos, int* outx, int* outy);   // 0xba7100
   void FUN_00bb0ca0(float* pos, int range, char flag, EAVec* out);
   void FUN_00bb0d80(float* pos, float radius, EAVec* out);
+  int  FUN_00ba6e80(int* stars, void* pos, float maxDistanceSquared, int maxGroups);   // 0xba6e80
   int  FUN_00bb0e90(float* pos, void* crit);
   void FUN_00bb1080(float* pos, void* crit, EAVec* out);
   void FUN_00bb1200(float* pos, float radius, StarVec* out);
@@ -865,6 +863,8 @@ struct Criteria {
   float m14;   // +0x14
   int   m18;   // +0x18
 };
+
+static inline float Square(float x) { return x * x; }
 
 // The search radius: the one asked for, or 1.1 times the default.
 static inline float GetMaxRadius(const Criteria* criteria) { return criteria->m10 > 0.0f ? criteria->m10 : g_156c638 * 1.1f; }
@@ -961,24 +961,19 @@ int StarGrid::FUN_00bb0e90(float* pos, void* crit) {
 // ---------------------------------------------------------------------------
 void StarGrid::FUN_00bb1080(float* pos, void* crit, EAVec* out) {
   Criteria* c = (Criteria*)crit;
-  float radius = c->m10 > 0.0f ? c->m10 : g_156c638 * g_13ef54c;
+  float radius = GetMaxRadius(c);
   if (c->m14 > 0.0f) radius += c->m14;
 
-  if ((g_1689e38 & 1) == 0) {
-    g_1689e38 |= 1;
-    g_1689e24[0] = 0;
-    g_1689e24[1] = 0;
-    g_1689e24[2] = 0;
-    atexit(FUN_013c2f50);
-  }
-  ((EAVec*)g_1689e24)->Erase(g_1689e24[0], g_1689e24[1]);
-  FUN_00bb0d80(pos, radius, (EAVec*)g_1689e24);
+  static FoundStars sNearby;   // 0x01689e24, its init guard 0x01689e38
+  sNearby.Erase(sNearby.mpBegin, sNearby.mpEnd);
+  FUN_00bb0d80(pos, radius, &sNearby);
 
-  int n = (int)((char*)g_1689e24[1] - (char*)g_1689e24[0]) >> 2;
-  if (c->m14 > 0.0f) n = FUN_00ba6e80((int*)g_1689e24, pos, c->m14 * c->m14, c->m18);
+  // A search that hops from star to star moves the ones it can reach to the front.
+  int n = sNearby.size();
+  if (c->m14 > 0.0f) n = FUN_00ba6e80((int*)&sNearby, pos, Square(c->m14), c->m18);
 
   for (int i = 0; i < n; ++i) {
-    IRef* star = ((IRef**)g_1689e24[0])[i];
+    IRef* const star = sNearby[i].mpObject;
     if (FUN_00ba6bb0(pos, star, crit, 0)) out->push_back(RecordRef(star));
   }
 }
@@ -9326,7 +9321,6 @@ struct IPlanet_s00b7daf0;
 struct cPlanetRegistry_s00b7daf0 { void FUN_00b7daf0(IPlanet_s00b7daf0* planet); };
 struct GameObj;
 namespace ba6750 { bool FUN_00ba6bb0(float* pos, ::GameObj* obj, unsigned int* crit, float* out); }
-int __stdcall FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups);
 namespace port_00ba7320 { int FUN_00ba7320(int* v); }
 struct cIntVectorElement;
 void ConstructIntVectorRange(cIntVectorElement* pDest, uint32_t nCount, const cIntVectorElement* pSource);
@@ -9344,7 +9338,6 @@ int __stdcall FUN_00bbce40(PlanetRecord* pRecord);
 namespace n00bb0ca0 {
 __forceinline void FloatVec::Resize(int n) { ((::AutoRefVector*)this)->Resize4F(n); }
 __forceinline bool __cdecl FUN_00ba6bb0(void* a, void* b, void* c, void* d) { return ::ba6750::FUN_00ba6bb0((float*)a, (::GameObj*)b, (unsigned int*)c, (float*)d); }
-__forceinline int __stdcall FUN_00ba6e80(int* vec, void* civ, float thr, int maxGroups) { return ::FUN_00ba6e80(vec, civ, thr, maxGroups); }
 __forceinline void String16Vector::FUN_00bae000(u32 n) { ((::migrated_bad7a0::WStringVector_s00bad7a0*)this)->Reserve(n); }
 }
 namespace n00bb1bd0 {

@@ -6087,8 +6087,10 @@ bool BannerList::Match(void* arg)
 }
 
 struct C_005c65e0_s00ba6e80 { int FUN_005c65e0(); };
+// The star manager; GetStarRecords (0x00bb1080) in _at_00bb0000.cpp calls this on it.
+namespace n00bb0ca0 { struct StarGrid { int FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups); }; }
 // @ 0x00ba6e80
-int __stdcall FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups)
+int n00bb0ca0::StarGrid::FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups)
 {
     int t1008 = (*(int*)((char*)vec + 4) - *(int*)(char*)vec) >> 2;
     int t1009 = (int)((int(__cdecl*)(unsigned int, unsigned int, unsigned int, float))&FUN_00ba6b40)((unsigned int)vec, 0, (unsigned int)civ, (float)((float)threshold));

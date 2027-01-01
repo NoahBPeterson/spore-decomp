@@ -1,1 +1,0 @@
-00bb1080 231 GetStarRecords: original lower-bounds the star tree once and walks matching records in place; ours reconstructs the map iteration and call shape differently (363 vs 370); equiv UNSUPPORTED (0/400 valid: import:_decode_pointer=400)
