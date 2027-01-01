@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/SPUIProgressBar.cpp  ?ProgressBar_SetColorParam@@YAXPAVcPropertyList@SP@@AAUVariant@EA@@ABU34@2M@Z  00e28c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIProgressBar.cpp  ?ProgressBar_GetColorParam@@YAXPAVcPropertyList@SP@@AAUVariant@EA@@1@Z  00e28d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIProgressBar.cpp  ?Init@cSPUINewProgressBar_s00e2_9c80@SP@@QAEXXZ  00e29c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIProgressBar.cpp  ?Update@cSPUINewProgressBar_s00e2_9c80@SP@@QAEXMH@Z  00e29da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

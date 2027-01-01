@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Point2DT.h"
 #include "EA/Variant.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cGameNounManager.h"
@@ -216,10 +217,6 @@ struct IRefCount_s00e2_9c80 {
     virtual int AddRef();
     virtual int Release();
 };
-struct cSPUIAnimationSequence_s00e2_9c80 {
-    void AppendAnimation(AnimationStorage& anim, IRefCount_s00e2_9c80* obj, unsigned int type)
-    { ((AnimationSequence*)this)->AddAnimation(&anim, (EA::COM::IRefCount*)obj, type); }
-};
 struct IWindow_s00e2_9c80;
 class cSPUIAnimator_s00e2_9c80 { public:
     void Update() { ((cSPUIAnimator*)this)->Update(); }
@@ -229,7 +226,6 @@ class cSPUIAnimator_s00e2_9c80 { public:
     { ((cSPUIAnimator*)this)->RemoveAnimation((EA::COM::IRefCount*)obj, type); }
     uint8_t mData[0x20];                                                       // sizeof == 0x20
 };
-typedef AnimationStorage (*SequenceFn9c80)(cSPUIAnimationSequence_s00e2_9c80** ppSequence);
 AnimationInstance<WindowScaleAnimData>* SPUICreateWindowAnimationTargetScale(
     AnimationInstance<WindowScaleAnimData>* out, IWindowMethods* win, float scale, float duration, float base, int type);   // 0x007f81d0
 AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShade(
@@ -240,7 +236,7 @@ AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetOscillati
     AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win, uint32_t target, float freq, float duration, float from);   // 0x007f7670
 typedef AnimationStorage (*ScaleAnimFn)(IWindow_s00e2_9c80* w, float to, float start, float duration, int flags);
 typedef AnimationStorage (*ShadeAnimFn)(IWindow_s00e2_9c80* w, uint32_t color, float start, float duration, int flags);
-typedef AnimationStorage (*PositionAnimFn)(IWindow_s00e2_9c80* w, float x, float y, float start, float duration, int flags);
+typedef AnimationStorage (*PositionAnimFn)(IWindow_s00e2_9c80* w, EA::Point2DT<float> position, float start, float duration, int flags);
 typedef AnimationStorage (*FillAnimFn)(IWindow_s00e2_9c80* w, int color, float amplitude, float start, float duration);
 struct IWindow_s00e2_9c80 : IRefCount_s00e2_9c80 {            // 2 base vtable slots, as in retail
     virtual void  P02();
@@ -767,6 +763,15 @@ void SP::cSPUINewProgressBar_s00e2_9c80::Init()
     }
 }
 
+// The sequence factory as its callers see it: the animation comes back by value.
+AnimationStorage SPUICreateAnimationSequence(AnimationSequence** sequence);   // 0x007f9340
+
+static inline void PlayProgressSound(SoundSet sound)
+{
+    IAudioSystem* audio = GetSystemAT();
+    RecordEvent2(sound.mId, audio ? audio->Slot20() : 0);
+}
+
 // @ 0x00e29da0
 namespace SP {
 void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
@@ -777,7 +782,7 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
     if (amount != mCachedIntProgress) {
         IWindow_s00e2_9c80* window = mGlobalUILayout->FindWindowByID(0xabcd1001, true);
         if (window) {
-            cSPUIAnimationSequence_s00e2_9c80* seq;
+            AnimationSequence* seq;
             WString_s00e2_9c80 text;
             wchar_t buffer[40];
             buffer[0] = 0;
@@ -806,7 +811,8 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
             const wchar_t* end = buffer;
             while (*end)
                 ++end;
-            text.assign(buffer, buffer + (end - buffer));
+            const int length = end - buffer;
+            text.assign(buffer, buffer + length);
             window->SetCaption(text.c_str());
 
             IWindow_s00e2_9c80* child = window->FindChildByID(0xf15f4bd);
@@ -817,17 +823,17 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
                 window->SetSize(rect[2] - rect[0], height);
             }
 
-            AnimationStorage anim = ((SequenceFn9c80)SPUICreateAnimationSequence)(&seq);
-            seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, gProgressBarTextScale, elapsed, gProgressBarTextInflateTimeEnd, 0), window, 2);
-            seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, 1.0f, gProgressBarTextDeflateTimeStart + elapsed, gProgressBarTextDeflateTimeEnd, 0), window, 3);
-            mpAnimator->AddAnimation(anim, window, 6);
+            AnimationStorage anim = SPUICreateAnimationSequence(&seq);
+            seq->AddAnimation(&((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, gProgressBarTextScale, elapsed, gProgressBarTextInflateTimeEnd, 0), (EA::COM::IRefCount*)window, 2);
+            seq->AddAnimation(&((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, 1.0f, gProgressBarTextDeflateTimeStart + elapsed, gProgressBarTextDeflateTimeEnd, 0), (EA::COM::IRefCount*)window, 3);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&anim, (EA::COM::IRefCount*)window, 6);
 
             const TunedShade& shade = (amount < mCachedIntProgress) ? gShadeDecrease : gShadeIncrease;
             uint32_t color = shade.mValue;
-            anim = ((SequenceFn9c80)SPUICreateAnimationSequence)(&seq);
-            seq->AppendAnimation(((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, color, elapsed, gProgressBarTextColorTimeEnd, 0), window, 4);
-            seq->AppendAnimation(((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, 0xffffffff, gProgressBarTextColorReturnTimeStart + elapsed, gProgressBarTextColorReturnTimeEnd, 0), window, 5);
-            mpAnimator->AddAnimation(anim, window, 7);
+            anim = SPUICreateAnimationSequence(&seq);
+            seq->AddAnimation(&((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, color, elapsed, gProgressBarTextColorTimeEnd, 0), (EA::COM::IRefCount*)window, 4);
+            seq->AddAnimation(&((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, 0xffffffff, gProgressBarTextColorReturnTimeStart + elapsed, gProgressBarTextColorReturnTimeEnd, 0), (EA::COM::IRefCount*)window, 5);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&anim, (EA::COM::IRefCount*)window, 7);
         }
         mCachedIntProgress = amount;
     }
@@ -838,22 +844,24 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
         float fraction;
         GetLevelAndFrame(progress, mNumFramesPerLevel, &level, &frame, &fraction);
 
-        IWindow_s00e2_9c80* levelWindow = mGlobalUILayout->FindWindowByID(level + 0x51b54c0, true);
+        cSPUILayout_s00e2_9c80* layout = mGlobalUILayout;
+        IWindow_s00e2_9c80* levelWindow = layout->FindWindowByID(level + 0x51b54c0, true);
         if (levelWindow) {
             const float* levelRect = levelWindow->GetArea();
             IWindow_s00e2_9c80* marker = mGlobalUILayout->FindWindowByID(0x51b5168, true);
             if (marker) {
                 const float* markerRect = marker->GetArea();
-                float markerX = (levelRect[2] - levelRect[0]) * fraction + levelRect[0];
-                float markerY = markerRect[1];
+                EA::Point2DT<float> position;
+                position.x = (levelRect[2] - levelRect[0]) * fraction + levelRect[0];
+                position.y = markerRect[1];
                 mpAnimator->RemoveAnimation(marker, (unsigned int)-1);
-                mpAnimator->AddAnimation(((PositionAnimFn)SPUICreateWindowAnimationTargetPosition)(marker, markerX, markerY, elapsed, gProgressBarCursorMoveTime, 0), marker, 1);
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&((PositionAnimFn)SPUICreateWindowAnimationTargetPosition)(marker, position, elapsed, gProgressBarCursorMoveTime, 0), (EA::COM::IRefCount*)marker, 1);
 
-                cSPUIAnimationSequence_s00e2_9c80* seq;
-                AnimationStorage anim = ((SequenceFn9c80)SPUICreateAnimationSequence)(&seq);
-                seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, gProgressBarCursorScale, elapsed, gProgressBarCursorInflateTimeEnd, 0), marker, 2);
-                seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, 1.0f, gProgressBarCursorDeflateTimeStart + elapsed, gProgressBarCursorDeflateTimeEnd, 0), marker, 3);
-                mpAnimator->AddAnimation(anim, marker, 6);
+                AnimationSequence* seq;
+                AnimationStorage anim = SPUICreateAnimationSequence(&seq);
+                seq->AddAnimation(&((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, gProgressBarCursorScale, elapsed, gProgressBarCursorInflateTimeEnd, 0), (EA::COM::IRefCount*)marker, 2);
+                seq->AddAnimation(&((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, 1.0f, gProgressBarCursorDeflateTimeStart + elapsed, gProgressBarCursorDeflateTimeEnd, 0), (EA::COM::IRefCount*)marker, 3);
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&anim, (EA::COM::IRefCount*)marker, 6);
             }
             IWindow_s00e2_9c80* fillWindow = mGlobalUILayout->FindWindowByID(0x51b7e48, true);
             if (fillWindow) {
@@ -861,25 +869,17 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
                 float offset = (levelRect[2] - levelRect[0]) * ((float)frame / (float)mNumFramesPerLevel[level]) + levelRect[0];
                 if (frame != mCachedFrame) {
                     levelWindow->SetShadeColor(gProgressBarGameLevelWindowColorBlack);
-                    mpAnimator->AddAnimation(((FillAnimFn)SPUICreateWindowAnimationTargetOscillatingFill)(levelWindow, -1, gProgressBarGameLevelWindowColorFlashFrequency, elapsed, gProgressBarGameLevelWindowColorTime), levelWindow, 4);
+                    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&((FillAnimFn)SPUICreateWindowAnimationTargetOscillatingFill)(levelWindow, -1, gProgressBarGameLevelWindowColorFlashFrequency, elapsed, gProgressBarGameLevelWindowColorTime), (EA::COM::IRefCount*)levelWindow, 4);
                     mCachedFrame = frame;
                 }
                 ((cSPUINewProgressBar_s00e2_8f40*)this)->UpdateLevelWindows((IWindow*)levelWindow, fraction, offset, fillRect[2] - fillRect[0], progress > mfCachedProgress);
             }
         }
 
-        SoundSet sound;
-        if (mfCachedProgress > progress) {
-            sound.mId = gSoundBackward.mId;
-            sound.mB = gSoundBackward.mB;
-            sound.mC = gSoundBackward.mC;
-        } else {
-            sound.mId = gSoundForward.mId;
-            sound.mB = gSoundForward.mB;
-            sound.mC = gSoundForward.mC;
-        }
-        IAudioSystem* audio = GetSystemAT();
-        RecordEvent2(sound.mId, audio ? audio->Slot20() : 0);
+        if (mfCachedProgress > progress)
+            PlayProgressSound(gSoundBackward);
+        else
+            PlayProgressSound(gSoundForward);
         mfCachedProgress = progress;
         mCachedLevel = level;
     }
