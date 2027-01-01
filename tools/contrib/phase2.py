@@ -151,7 +151,7 @@ def listing(focus=None, seed="", limit=15, claimed=None, show_claimed=False):
     tot = collections.Counter()
     for _p, c, _w in rows:
         tot.update({k: c[k] for k in SCORED})
-    print("%s files whose functions match already, but whose source still reads like machine code%s." % (
+    print("%s files where most functions match already, but the source still reads like machine code%s." % (
         format(len(rows), ","), " (only those with: %s)" % (WORDS[focus][1] if focus in WORDS else "a placeholder file name")
         if focus else ""))
     print("The ones with the least to fix come first, in your own order:\n")
