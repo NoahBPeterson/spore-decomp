@@ -81,3 +81,4 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ?q18@Ability@@QAEHH@Z  00a10a00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?WriteInt16Output@@YAHPADPAUMixCtx_s00a158e0@@@Z  00a15d40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?ApplyGainRamp@@YAHPADPAUMixCtx_s00a158e0@@@Z  00a158e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  __unwindfunclet$??1AbilityObj@@QAE@XZ$0  01217d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

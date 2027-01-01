@@ -37,9 +37,12 @@
 ../src/game/SPEngine/SPCheatManager.cpp  ??AMap@port_0067fb80@@QAEAAUObjectPtr@1@ABUString@1@@Z  0067fb80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ?AddCommand@CommandManager@port_0067fc50@@QAEXPBDPAUCommand@2@_N@Z  0067fc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  __unwindfunclet$?NewPairA@@YGPAVPairA@@ABUArc01@EA@@@Z$0  0120c9e0  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPCheatManager.cpp  __ehhandler$?NukeSub@StrTree@@QAEXPAUNode@@@Z  0120c0f8  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ?LowerBound@StrNameMap@@QAE?AUStrNameMapIter@@ABVKey@EA@@@Z  0067e5c0  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ?RunCheat@CheatMgr@@QAE_NPBD@Z  0067efc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  __unwindfunclet$??AMap@port_0067fb80@@QAEAAUObjectPtr@1@ABUString@1@@Z$0  01217500  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ?Execute@HelpCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  0067eae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ??0cCheatManager@@QAE@XZ  0067fab0  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  __unwindfunclet$?AddBuiltInCheats@cCheatManager@@QAEXXZ$0  0120bfc0  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  __unwindfunclet$??1PairBObj@@QAE@XZ$0  0120c020  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  __ehhandler$?RunCheat@CheatMgr@@QAE_NPBD@Z  0120c0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  __unwindfunclet$?NukeSub@StrTree@@QAEXPAUNode@@@Z$0  0120c0f0  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include

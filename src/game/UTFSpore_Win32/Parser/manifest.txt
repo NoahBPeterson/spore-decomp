@@ -136,3 +136,8 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ?UnregisterCommand@cParser@ArgScript@EA@@UAE_NPAVcICommand@23@@Z  00846070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?LookupMacroText@cParser@ArgScript@EA@@QAEXPBD@Z  00846420  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?SubstituteParameters@@YAXPAVcArguments@ArgScript@EA@@0PAUcString8@eastl@@@Z  00844270  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  __ehhandler$?ParseFileNoThrow@cParser@ArgScript@EA@@UAE_NPBD@Z  01217630  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  __ehhandler$?ParseStreamNoThrow@cParser@ArgScript@EA@@UAE_NPAVIStream@IO@3@@Z  01217640  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  __ehhandler$?ParseCommandNoThrow@cParser@ArgScript@EA@@UAE_NPBD@Z  01217650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  __ehhandler$?InstantiateMacroNoThrow@cParser@ArgScript@EA@@UAE_NPBDPAVcArguments@23@@Z  01217660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  __unwindfunclet$?ExecuteRef@cDefineCommand@?A0x47d6d855@@QAEXAAVcArguments@ArgScript@EA@@@Z$1  012177c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

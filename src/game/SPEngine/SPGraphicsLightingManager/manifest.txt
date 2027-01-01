@@ -124,3 +124,7 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DoInsertValues@ConfigVec@@QAEXPAVcRetailLightingConfig@SP@@IABV23@@Z  0070d080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ApplyGlobalState@cLightingWorld_s0070_8f40@@QAEXPAX@Z  00708f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Update@cLightingWorld_s0070_a5b0@@QAEXI@Z  0070a5b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?FillLightingStateFromConfig@cRetailLightingManagerConfigLoader@SP@@QAEXPAVcPropertyList@2@PAVcRetailLightingConfig@2@@Z$0  0120fa20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?AddLight@cRetailLightingWorld@@UAEIABUcSPVector3@@ABUcSPColorRGB@@MM@Z$0  0120fcb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?MakeWorld@cLightingManager@@QAEPAUcLightingWorld_s0070_ced0@@HHPAX@Z$0  0120fcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?Reload@LightingMgr@@QAEXXZ$0  0120fd20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

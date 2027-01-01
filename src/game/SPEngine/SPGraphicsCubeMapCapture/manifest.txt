@@ -4,3 +4,4 @@
 ../src/game/SPEngine/SPGraphicsCubeMapCapture.cpp  _SP_SHFromCubeMap  006e51b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCubeMapCapture.cpp  ?Matrix44Multiply@@YAAAUMatrix44@@AAU1@ABU1@1@Z  006e3f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCubeMapCapture.cpp  ?PrefilterCube@SP@@YAXPAVVector4@vpu@math@rw@@HHPBEMMM_N@Z  006e2b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsCubeMapCapture.cpp  __unwindfunclet$_SP_SHFromCubeMap$0  0120efa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
