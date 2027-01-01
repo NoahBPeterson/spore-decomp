@@ -1673,23 +1673,45 @@ static __forceinline hkUint16_s010f_df80 cylinderToCapsuleVertexId(hkUint16_s010
 // ---- items of slice s010ff9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short hkUint16_s010f_f9e0;
 typedef unsigned int   hkUint32_s010f_f9e0;
-class __declspec(align(16)) hkVector4_s010f_f9e0 { public: float x, y, z, w; };
-class hkTransform_s010f_f9e0 { public: float col0[4]; float col1[4]; float col2[4]; float trans[4]; };   // 0x40 bytes
+class __declspec(align(16)) hkVector4_s010f_f9e0
+{
+public:
+    float x, y, z, w;
+    __forceinline hkVector4_s010f_f9e0() {}
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
+    __forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+    __forceinline void operator=(const hkVector4_s010f_f9e0& v) { (*this)(0) = v.x; (*this)(1) = v.y; (*this)(2) = v.z; (*this)(3) = v.w; }
+};
+class hkTransform_s010f_f9e0
+{
+public:
+    hkVector4_s010f_f9e0 m_col0;
+    hkVector4_s010f_f9e0 m_col1;
+    hkVector4_s010f_f9e0 m_col2;
+    hkVector4_s010f_f9e0 m_translation;
+    __forceinline void operator=(const hkTransform_s010f_f9e0& t) { getColumn(0) = t.getColumn(0); getColumn(1) = t.getColumn(1); getColumn(2) = t.getColumn(2); getColumn(3) = t.getColumn(3); }
+    __forceinline const float& operator()(int r, int c) const { return (&m_col0)[c](r); }
+    __forceinline hkVector4_s010f_f9e0& getColumn(int c) { return (&m_col0)[c]; }
+    __forceinline const hkVector4_s010f_f9e0& getColumn(int c) const { return (&m_col0)[c]; }
+};
 class hkShape_s010f_f9e0
 { public:
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
     // vtable slot 10 (+0x28): hkConvexShape::getSupportingVertices
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
     virtual void getSupportingVertices(const hkUint16_s010f_f9e0* ids, int numIds, hkVector4_s010f_f9e0* out) const;
-    float m_pad[2]; float m_radius;     // radius at +0xc (vptr, +4, +8, +0xc)
+    float m_pad[2];
+    float m_radius;     // +0xc
+    __forceinline float getRadius() const { return m_radius; }
 };
 class hkCdBody_s010f_f9e0
 { public:
@@ -1699,6 +1721,16 @@ class hkCdBody_s010f_f9e0
     const hkCdBody_s010f_f9e0*       m_parent;      // +0xc
     hkUint32_s010f_f9e0              m_pad[4];
     float                 m_allowedPenetrationDepth;   // +0x20 (on the root body)
+
+    __forceinline const hkShape_s010f_f9e0* getShape() const { return m_shape; }
+    __forceinline const hkTransform_s010f_f9e0& getTransform() const { return *m_motion; }
+    __forceinline const hkCdBody_s010f_f9e0* getRootBody() const
+    {
+        const hkCdBody_s010f_f9e0* body = this;
+        while (body->m_parent)
+            body = body->m_parent;
+        return body;
+    }
 };
 struct hkCollisionQualityInfo_s010f_f9e0
 {
@@ -1727,7 +1759,13 @@ struct hkProcessCollisionInput_s010f_f9e0
     void*  m_dynamicsInfo;       // +0x24
     const hkCollisionQualityInfo_s010f_f9e0* m_collisionQualityInfo;   // +0x28
 };
-struct hkProcessCdPoint_s010f_f9e0;
+struct hkProcessCdPoint_s010f_f9e0
+{
+    hkVector4_s010f_f9e0 m_position;
+    hkVector4_s010f_f9e0 m_separatingNormal;
+    hkUint16_s010f_f9e0  m_contactPointId;          // +0x20
+    hkUint16_s010f_f9e0  m_pad[7];
+};
 struct hkAgentEntry_s010f_f9e0 { hkUchar m_streamCommand, m_agentType, m_numContactPoints, m_size; hkUint32_s010f_f9e0 m_userData; };
 class hkContactMgr_s010f_f9e0
 { public:
@@ -1745,7 +1783,6 @@ struct hkAgent3ProcessInput_s010f_f9e0
     hkTransform_s010f_f9e0     m_aTb;                  // +0x10
     float           m_distAtT1;             // +0x50
 };
-struct hkProcessCdPoint_s010f_f9e0 { hkUint32_s010f_f9e0 m_data[12]; };   // 0x30 bytes; short id at +0x20
 struct ContactRef_s010f_f9e0 { hkProcessCdPoint_s010f_f9e0* m_contact; hkAgentEntry_s010f_f9e0* m_entry; void* m_agentData; };
 struct PotentialInfo_s010f_f9e0
 {
@@ -1766,13 +1803,75 @@ struct hkGskInfo_s010f_f9e0
     const hkShape_s010f_f9e0*     m_shapeB;
     float              m_tolerance;
 };
-#define HK_TIMER_CMD_s010f_f9e0(name) do { \
-    void* end_ = TlsGetValue(g_hkMonitorStreamEndTls); \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end_) { \
-        hkUint32_s010f_f9e0* c_ = (hkUint32_s010f_f9e0*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
-        c_[0] = (hkUint32_s010f_f9e0)(name); \
-        c_[1] = (hkUint32_s010f_f9e0)__rdtsc(); \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 3); } } while (0)
+struct hkGskManifold_s010f_f9e0
+{
+    struct ContactPoint { hkUchar m_dimA, m_dimB; hkUint16_s010f_f9e0 m_id; hkUint32_s010f_f9e0 m_allVerts; };
+
+    hkUchar  m_numVertsA;                               // +0
+    hkUchar  m_numVertsB;                               // +1
+    hkUchar  m_numContactPoints;                        // +2
+    hkUchar  m_pad;
+    ContactPoint m_contactPoints[1];                    // +4, m_numContactPoints of them, then the vertex ids
+
+    __forceinline const hkUint16_s010f_f9e0* getVertexIds() const { return (const hkUint16_s010f_f9e0*)&m_contactPoints[m_numContactPoints]; }
+};
+struct hkPredGskAgent3Data_s010f_f9e0
+{
+    hkUint16_s010f_f9e0 m_vertices[4];                  // +0x0, the GSK cache
+    signed char m_dimA, m_dimB, m_maxDimA, m_maxDimB;   // +0x8
+    hkGskManifold_s010f_f9e0 m_manifold;                // +0xc
+};
+// What hkGskManifold_verifyAndGetPoints reads: the plane, the radii and the vertices of the manifold.
+struct hkGskManifoldWork_s010f_f9e0
+{
+    hkVector4_s010f_f9e0 m_vertices[16];                // +0x00
+    hkVector4_s010f_f9e0 m_separatingNormal;            // +0x100
+    float m_radiusA;                                    // +0x110
+    float m_radiusB;                                    // +0x114
+    float m_keepContact;                                // +0x118
+    float m_radiusSumSqrd;                              // +0x11c
+};
+class hkMonitorStream_s010f_f9e0
+{ public:
+    __forceinline char* getCapacity() { char* const capacity = (char*)TlsGetValue(g_hkMonitorStreamEndTls); return capacity; }
+    __forceinline char* getEnd() { char* const end = (char*)TlsGetValue(g_hkMonitorStreamCurrentTls); return end; }
+    __forceinline void setEnd(char* p) { TlsSetValue(g_hkMonitorStreamCurrentTls, p); }
+    __forceinline bool memoryAvailable() { char* const capacity = getCapacity(); char* const end = getEnd(); return end < capacity; }
+};
+static __forceinline void setMonitorTime_s010f_f9e0(hkMonitorStreamRecord* r)
+{
+    volatile float ticks;
+    *(volatile uint32_t*)&ticks = ((unsigned int (__cdecl*)(void))__rdtsc)();
+    r->m_time = *(volatile uint32_t*)&ticks;
+}
+static __forceinline void HK_TIMER_s010f_f9e0(const char* name)
+{
+    hkMonitorStream_s010f_f9e0 stream;
+    if (stream.memoryAvailable()) {
+        hkMonitorStreamRecord* const r = (hkMonitorStreamRecord*)stream.getEnd();
+        const char* const id = name;
+        r->m_name = id;
+        setMonitorTime_s010f_f9e0(r);
+        char* const end = (char*)(r + 1);
+        stream.setEnd(end);
+    }
+}
+struct hkMonitorStreamListRecord_s010f_f9e0 { hkMonitorStreamRecord m_record; const char* m_child; };
+static __forceinline void HK_TIMER_LIST_s010f_f9e0(const char* name, const char* child)
+{
+    hkMonitorStream_s010f_f9e0 stream;
+    if (stream.memoryAvailable()) {
+        hkMonitorStreamListRecord_s010f_f9e0* const r = (hkMonitorStreamListRecord_s010f_f9e0*)stream.getEnd();
+        const char* const id = name;
+        const char* const childId = child;
+        r->m_record.m_name = id;
+        r->m_child = childId;
+        setMonitorTime_s010f_f9e0(&r->m_record);
+        char* const end = (char*)(r + 1);
+        stream.setEnd(end);
+    }
+}
+static __forceinline float hkMath_min2_s010f_f9e0(float a, float b) { return a < b ? a : b; }
 extern void     __cdecl hkGskManifold_update(hkUchar* manifold, hkVector4_s010f_f9e0* verts, int numRemoved,
                                              hkProcessCollisionOutput_s010f_f9e0* out, hkContactMgr_s010f_f9e0* mgr);                         // 0x0110fe20
 extern int      __cdecl hkGsk_addPoint(hkUchar* manifold, const hkCdBody_s010f_f9e0* a, const hkCdBody_s010f_f9e0* b,
@@ -1780,50 +1879,146 @@ extern int      __cdecl hkGsk_addPoint(hkUchar* manifold, const hkCdBody_s010f_f
                                        hkProcessCdPoint_s010f_f9e0* start, hkContactMgr_s010f_f9e0* mgr, int flag);                           // 0x01111d90
 extern void     __cdecl hkGsk_toi(const hkAgent3ProcessInput_s010f_f9e0* input, float minRadius, float t0, float t1,
                                   void* agentData, hkVector4_s010f_f9e0* sepNormal, hkProcessCollisionOutput_s010f_f9e0* out);                // 0x01112950
-static __forceinline void transformPoints_s010f_f9e0(const hkTransform_s010f_f9e0* t, hkVector4_s010f_f9e0* v, int n)
+static __forceinline void setTransformedPos_s010f_f9e0(hkVector4_s010f_f9e0& out, const hkTransform_s010f_f9e0& t, const hkVector4_s010f_f9e0& b)
 {
-    const float m00 = t->col0[0], m01 = t->col0[1], m02 = t->col0[2];
-    const float m10 = t->col1[0], m11 = t->col1[1], m12 = t->col1[2];
-    const float m20 = t->col2[0], m21 = t->col2[1], m22 = t->col2[2];
-    const float tx = t->trans[0], ty = t->trans[1], tz = t->trans[2];
-    int i = 0;
-    if (n >= 4)
-    {
-        int blocks = ((n - 4) >> 2) + 1;
-        i = blocks * 4;
-        hkVector4_s010f_f9e0* p = v;
-        do {
-            HK_XFORM_ONE(p[0]) HK_XFORM_ONE(p[1]) HK_XFORM_ONE(p[2]) HK_XFORM_ONE(p[3])
-            p += 4;
-        } while (--blocks);
-    }
-    for (; i < n; ++i)
-        HK_XFORM_ONE(v[i])
+    const float x = b(0), y = b(1), z = b(2);
+    out(0) = t.m_col0.x * x + t(0, 1) * y + t(0, 2) * z + t(0, 3);
+    out(1) = t.m_col0.y * x + t(1, 1) * y + t(1, 2) * z + t(1, 3);
+    out(2) = t.m_col0.z * x + t(2, 1) * y + t(2, 2) * z + t(2, 3);
+    out(3) = 0.0f;
 }
-static __forceinline void getPoints_s010f_f9e0(const hkAgent3ProcessInput_s010f_f9e0* in, hkUchar* manifold, hkVector4_s010f_f9e0* verts, const hkVector4_s010f_f9e0* sepNormal)
+static __forceinline void transformPoints_s010f_f9e0(const hkTransform_s010f_f9e0& t, const hkVector4_s010f_f9e0* v, int n, hkVector4_s010f_f9e0* out)
 {
-    const hkCdBody_s010f_f9e0* bodyA = in->m_bodyA;
-    const hkCdBody_s010f_f9e0* bodyB = in->m_bodyB;
-    const hkShape_s010f_f9e0* shapeA = bodyA->m_shape;
-    const hkShape_s010f_f9e0* shapeB = bodyB->m_shape;
-    float info[8];
-    info[0] = sepNormal->x; info[1] = sepNormal->y; info[2] = sepNormal->z; info[3] = sepNormal->w;
-    info[4] = shapeA->m_radius;
-    info[5] = shapeB->m_radius;
-    info[6] = in->m_input->m_tolerance;
-    float s = (info[5] + info[4]) + info[6];
-    info[7] = s * s;
-    (void)info;
-    const int numPoints = manifold[2];
-    if (numPoints)
+    hkTransform_s010f_f9e0 unaliased;
+    unaliased = t;
+    for (int i = 0; i < n; i++)
+        setTransformedPos_s010f_f9e0(out[i], unaliased, v[i]);
+}
+static __forceinline void getPoints_s010f_f9e0(const hkGskManifold_s010f_f9e0& manifold, const hkVector4_s010f_f9e0& separatingNormal, const hkCdBody_s010f_f9e0& bodyA, const hkCdBody_s010f_f9e0& bodyB, float tolerance, hkGskManifoldWork_s010f_f9e0& work)
+{
+    work.m_keepContact = tolerance;
+    const hkShape_s010f_f9e0* shapeA = bodyA.getShape();
+    const hkShape_s010f_f9e0* shapeB = bodyB.getShape();
+    work.m_radiusA = shapeA->getRadius();
+    work.m_radiusB = shapeB->getRadius();
+    work.m_separatingNormal = separatingNormal;
+    const float radiusSum = work.m_radiusA + work.m_radiusB + work.m_keepContact;
+    work.m_radiusSumSqrd = radiusSum * radiusSum;
+    if (manifold.m_numContactPoints)
     {
-        const hkUint16_s010f_f9e0* idsA = (const hkUint16_s010f_f9e0*)(manifold + 4 + numPoints * 8);
-        const int numA = manifold[0];
-        shapeA->getSupportingVertices(idsA, numA, verts);
-        transformPoints_s010f_f9e0(bodyA->m_motion, verts, numA);
-        const int numB = manifold[1];
-        shapeB->getSupportingVertices(idsA + numA, numB, verts + numA);
-        transformPoints_s010f_f9e0(bodyB->m_motion, verts + numA, numB);
+        const hkUint16_s010f_f9e0* ids = manifold.getVertexIds();
+        shapeA->getSupportingVertices(ids, manifold.m_numVertsA, work.m_vertices);
+        transformPoints_s010f_f9e0(bodyA.getTransform(), work.m_vertices, manifold.m_numVertsA, work.m_vertices);
+        hkVector4_s010f_f9e0* vertsB = work.m_vertices + manifold.m_numVertsA;
+        shapeB->getSupportingVertices(ids + manifold.m_numVertsA, manifold.m_numVertsB, vertsB);
+        transformPoints_s010f_f9e0(bodyB.getTransform(), vertsB, manifold.m_numVertsB, vertsB);
+    }
+}
+static __forceinline void processClosest_s010f_f9e0(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry_s010f_f9e0* entry, hkPredGskAgent3Data_s010f_f9e0* data, hkVector4_s010f_f9e0* separatingNormal, hkGskManifold_s010f_f9e0& manifold, hkProcessCollisionOutput_s010f_f9e0& result)
+{
+    HK_TIMER_s010f_f9e0("Stprocess");
+    hkVector4_s010f_f9e0 contactPoint;
+    {
+        hkGskInfo_s010f_f9e0 info;
+        info.m_shapeA     = input.m_bodyA->m_shape;
+        info.m_shapeB     = input.m_bodyB->m_shape;
+        info.m_aTb        = &input.m_aTb;
+        info.m_transformA = input.m_bodyA->m_motion;
+        info.m_tolerance  = input.m_input->m_tolerance;
+        if (FUN_0110fa20((int*)&info, (unsigned char*)data, (float*)separatingNormal, (float*)&contactPoint) == 1)
+        {
+            if (manifold.m_numContactPoints)
+                FUN_0110fdd0((hkUchar*)&manifold, (hkRemovePointSink*)input.m_contactMgr);
+            return;
+        }
+    }
+
+    const int pointExists = (hkUchar)hkGskManifold_numRemoved((hkUchar*)&manifold, data);
+    hkProcessCdPoint_s010f_f9e0* const start = result.m_firstFreeContactPoint;
+    if (manifold.m_numContactPoints > pointExists)
+    {
+        hkGskManifoldWork_s010f_f9e0 work;
+        getPoints_s010f_f9e0(manifold, *separatingNormal, *input.m_bodyA, *input.m_bodyB, input.m_input->m_tolerance, work);
+        hkGskManifold_update((hkUchar*)&manifold, work.m_vertices, pointExists, &result, input.m_contactMgr);
+    }
+
+    hkProcessCdPoint_s010f_f9e0* newPoint = result.m_firstFreeContactPoint;
+    newPoint->m_position = contactPoint;
+    newPoint->m_separatingNormal = *separatingNormal;
+
+    if (pointExists)
+    {
+        newPoint->m_contactPointId = manifold.m_contactPoints[0].m_id;
+        result.m_firstFreeContactPoint++;
+    }
+    else
+    {
+        const hkCollisionQualityInfo_s010f_f9e0& info = *input.m_input->m_collisionQualityInfo;
+        const float createDistance = data->m_dimA + data->m_dimB == 4 ? info.m_create4dContact : info.m_createContact;
+        if (createDistance > separatingNormal->w)
+        {
+            const int replaced = hkGsk_addPoint((hkUchar*)&manifold, input.m_bodyA, input.m_bodyB, input.m_input, data, newPoint, start,
+                                                input.m_contactMgr, 1);
+            if (replaced == 4)
+            {
+                do
+                {
+                    if (newPoint->m_contactPointId != 0xffff)
+                    {
+                        result.m_firstFreeContactPoint++;
+                        break;
+                    }
+                    if (result.m_potentialContacts && entry)
+                    {
+                        if (input.m_contactMgr->reserveContactPoints(1) == 0)
+                        {
+                            ContactRef_s010f_f9e0* potential = result.m_potentialContacts->m_firstFreePotentialContact++;
+                            potential->m_entry = entry;
+                            potential->m_contact = newPoint;
+                            potential->m_agentData = data;
+                        }
+                        else
+                        {
+                            hkGskManifold_removePoint((hkUchar*)&manifold, 0);
+                            newPoint = start;
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        const hkUint16_s010f_f9e0 id = input.m_contactMgr->addContactPoint(input.m_bodyA, input.m_bodyB, input.m_input, newPoint);
+                        newPoint->m_contactPointId = id;
+                        if (id == 0xffff)
+                        {
+                            hkGskManifold_removePoint((hkUchar*)&manifold, 0);
+                            newPoint = start;
+                            break;
+                        }
+                        manifold.m_contactPoints[0].m_id = id;
+                    }
+                    result.m_firstFreeContactPoint++;
+                } while (0);
+            }
+            else if (replaced == 5)
+            {
+                newPoint = start;
+            }
+            else if (replaced == 6)
+            {
+                result.m_firstFreeContactPoint--;
+                newPoint = start;
+            }
+            else
+            {
+                newPoint = start + replaced;
+            }
+        }
+    }
+
+    if (result.m_potentialContacts && newPoint < result.m_firstFreeContactPoint)
+    {
+        *result.m_potentialContacts->m_firstFreeRepresentativeContact = newPoint;
+        result.m_potentialContacts->m_firstFreeRepresentativeContact++;
     }
 }
 // ---- items of slice s010ff9e0 end
@@ -2890,180 +3085,59 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
 // @ 0x010ff9e0
 void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry_s010f_f9e0* entry, void* agentData, hkVector4_s010f_f9e0* separatingNormal, hkProcessCollisionOutput_s010f_f9e0& result)
 {
-    HK_TIMER_CMD_s010f_f9e0("TtPredGskf3");
+    HK_TIMER_s010f_f9e0("TtPredGskf3");
+    HK_TIMER_LIST_s010f_f9e0("Ltintern", "init");
+
+    hkPredGskAgent3Data_s010f_f9e0* const data = (hkPredGskAgent3Data_s010f_f9e0*)agentData;
+    bool toi = false;
+    hkGskManifold_s010f_f9e0& manifold = data->m_manifold;
+    const float dist = input.m_distAtT1;
+    const hkCollisionQualityInfo_s010f_f9e0& quality = *input.m_input->m_collisionQualityInfo;
+    do
     {
-        void* end_ = TlsGetValue(g_hkMonitorStreamEndTls);
-        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end_) {
-            hkUint32_s010f_f9e0* c_ = (hkUint32_s010f_f9e0*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-            c_[0] = (hkUint32_s010f_f9e0)"Ltintern";
-            c_[3] = (hkUint32_s010f_f9e0)"init";
-            c_[1] = (hkUint32_s010f_f9e0)__rdtsc();
-            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 4);
-        }
-    }
-
-    hkUchar* const manifold = (hkUchar*)agentData + 0xc;
-    const hkCollisionQualityInfo_s010f_f9e0* quality = input.m_input->m_collisionQualityInfo;
-    float dist = input.m_distAtT1;
-    bool processGsk = false;
-    hkVector4_s010f_f9e0 sepOut;
-    hkVector4_s010f_f9e0 verts[16];
-
-    if (quality->m_useContinuousPhysics)
-    {
-        const hkCdBody_s010f_f9e0* a = input.m_bodyA;
-        while (a->m_parent) a = a->m_parent;
-        const hkCdBody_s010f_f9e0* b = input.m_bodyB;
-        while (b->m_parent) b = b->m_parent;
-        float minRadius = b->m_allowedPenetrationDepth;
-        if (a->m_allowedPenetrationDepth < minRadius) minRadius = a->m_allowedPenetrationDepth;
-
-        float t0 = minRadius * quality->m_minExtraSeparation + separatingNormal->w;
-        float t0b = minRadius * quality->m_minSeparation;
-        if (t0b < t0) t0 = t0b;
-        if (dist < t0)
+        if (quality.m_useContinuousPhysics)
         {
-            float t1 = minRadius * quality->m_toiExtraSeparation + separatingNormal->w;
-            float t1b = minRadius * quality->m_toiSeparation;
-            if (t1b < t1) t1 = t1b;
-            HK_TIMER_CMD_s010f_f9e0("Sttoi");
-            hkGsk_toi(&input, minRadius, t0, t1, agentData, separatingNormal, &result);
-            processGsk = true;
-        }
-    }
-
-    if (!processGsk && quality->m_manifoldTimDistance < dist)
-    {
-        separatingNormal->w = dist;
-        if (manifold[2])
-        {
-            HK_TIMER_CMD_s010f_f9e0("StgetPoints");
-            getPoints_s010f_f9e0(&input, manifold, (hkVector4_s010f_f9e0*)verts, separatingNormal);
-            hkGskManifold_update(manifold, verts, 0, &result, input.m_contactMgr);
-            if (manifold[2] && result.m_potentialContacts)
+            const float penetrationA = input.m_bodyA->getRootBody()->m_allowedPenetrationDepth;
+            const float penetrationB = input.m_bodyB->getRootBody()->m_allowedPenetrationDepth;
+            const float allowedPenetration = hkMath_min2_s010f_f9e0(penetrationA, penetrationB);
+            const float separation = separatingNormal->w;
+            const float minSeparation = hkMath_min2_s010f_f9e0(allowedPenetration * quality.m_minSeparation,
+                                                              allowedPenetration * quality.m_minExtraSeparation + separation);
+            if (!(dist >= minSeparation))
             {
-                *(hkUint32_s010f_f9e0*)result.m_potentialContacts->m_firstFreeRepresentativeContact =
-                    (hkUint32_s010f_f9e0)((char*)result.m_firstFreeContactPoint - manifold[2] * 0x30);
-                result.m_potentialContacts->m_firstFreeRepresentativeContact =
-                    (hkProcessCdPoint_s010f_f9e0**)((char*)result.m_potentialContacts->m_firstFreeRepresentativeContact + 4);
-            }
-        }
-    }
-    else do
-    {
-        HK_TIMER_CMD_s010f_f9e0("Stprocess");
-        {
-            hkGskInfo_s010f_f9e0 info;
-            info.m_aTb        = &input.m_aTb;
-            info.m_transformA = input.m_bodyA->m_motion;
-            info.m_shapeA     = input.m_bodyA->m_shape;
-            info.m_shapeB     = input.m_bodyB->m_shape;
-            info.m_tolerance  = input.m_input->m_tolerance;
-            int gsk = FUN_0110fa20((int*)&info, (unsigned char*)agentData, (float*)separatingNormal, (float*)&sepOut);
-            if (gsk == 1)
-            {
-                if (manifold[2])
-                    FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
-                break;
+                const float toiSeparation = hkMath_min2_s010f_f9e0(allowedPenetration * quality.m_toiSeparation,
+                                                                  allowedPenetration * quality.m_toiExtraSeparation + separation);
+                HK_TIMER_s010f_f9e0("Sttoi");
+                hkGsk_toi(&input, allowedPenetration, minSeparation, toiSeparation, data, separatingNormal, &result);
+                toi = true;
             }
         }
 
+        if (!toi && dist > quality.m_manifoldTimDistance)
         {
-            const int numRemoved = (int)(hkGskManifold_numRemoved(manifold, agentData) & 0xff);
-            hkProcessCdPoint_s010f_f9e0* const start = result.m_firstFreeContactPoint;
-            if (numRemoved < (int)manifold[2])
+            separatingNormal->w = dist;
+            if (manifold.m_numContactPoints)
             {
-                getPoints_s010f_f9e0(&input, manifold, (hkVector4_s010f_f9e0*)verts, separatingNormal);
-                hkGskManifold_update(manifold, verts, numRemoved, &result, input.m_contactMgr);
-            }
-
-            hkProcessCdPoint_s010f_f9e0* cp = result.m_firstFreeContactPoint;
-            {
-                hkVector4_s010f_f9e0* d = (hkVector4_s010f_f9e0*)cp;
-                d[0] = sepOut;
-                d[1] = *separatingNormal;
-            }
-
-            if (numRemoved == 0)
-            {
-                const hkCollisionQualityInfo_s010f_f9e0* q = input.m_input->m_collisionQualityInfo;
-                float thresh = ((int)(signed char)((hkUchar*)agentData)[9] + (int)(signed char)((hkUchar*)agentData)[8] == 4)
-                               ? q->m_create4dContact : q->m_createContact;
-                if (separatingNormal->w < thresh)
+                HK_TIMER_s010f_f9e0("StgetPoints");
+                hkGskManifoldWork_s010f_f9e0 work;
+                getPoints_s010f_f9e0(manifold, *separatingNormal, *input.m_bodyA, *input.m_bodyB, input.m_input->m_tolerance, work);
+                hkGskManifold_update((hkUchar*)&manifold, work.m_vertices, 0, &result, input.m_contactMgr);
+                if (manifold.m_numContactPoints && result.m_potentialContacts)
                 {
-                    int r = hkGsk_addPoint(manifold, input.m_bodyA, input.m_bodyB, input.m_input, agentData, cp, start,
-                                           input.m_contactMgr, 1);
-                    if (r == 4)
-                    {
-                        short* cpId = (short*)((char*)cp + 0x20);
-                        if (*cpId == -1)
-                        {
-                            bool remove = false;
-                            if (result.m_potentialContacts && entry)
-                            {
-                                if (input.m_contactMgr->reserveContactPoints(1) == 0)
-                                {
-                                    ContactRef_s010f_f9e0* ref = result.m_potentialContacts->m_firstFreePotentialContact;
-                                    result.m_potentialContacts->m_firstFreePotentialContact = ref + 1;
-                                    ref->m_entry = entry;
-                                    ref->m_contact = cp;
-                                    ref->m_agentData = agentData;
-                                    result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
-                                }
-                                else
-                                    remove = true;
-                            }
-                            else
-                            {
-                                hkUint16_s010f_f9e0 id = input.m_contactMgr->addContactPoint(input.m_bodyA, input.m_bodyB, input.m_input, cp);
-                                *cpId = (short)id;
-                                if (id == 0xffff)
-                                    remove = true;
-                                else
-                                {
-                                    *(hkUint16_s010f_f9e0*)(manifold + 6) = id;
-                                    result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
-                                }
-                            }
-                            if (remove)
-                            {
-                                hkGskManifold_removePoint(manifold, 0);
-                                cp = start;
-                            }
-                        }
-                        else
-                            result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
-                    }
-                    else if (r == 5)
-                        cp = start;
-                    else if (r == 6)
-                    {
-                        result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint - 0x30);
-                        cp = start;
-                    }
-                    else
-                        cp = start + r;
+                    *result.m_potentialContacts->m_firstFreeRepresentativeContact = result.m_firstFreeContactPoint - manifold.m_numContactPoints;
+                    result.m_potentialContacts->m_firstFreeRepresentativeContact++;
                 }
             }
-            else
-            {
-                *(hkUint16_s010f_f9e0*)((char*)cp + 0x20) = *(hkUint16_s010f_f9e0*)(manifold + 6);
-                result.m_firstFreeContactPoint = (hkProcessCdPoint_s010f_f9e0*)((char*)result.m_firstFreeContactPoint + 0x30);
-            }
-
-            if (result.m_potentialContacts && cp < result.m_firstFreeContactPoint)
-            {
-                *result.m_potentialContacts->m_firstFreeRepresentativeContact = cp;
-                result.m_potentialContacts->m_firstFreeRepresentativeContact =
-                    (hkProcessCdPoint_s010f_f9e0**)((char*)result.m_potentialContacts->m_firstFreeRepresentativeContact + 4);
-            }
+            break;
         }
+
+        processClosest_s010f_f9e0(input, entry, data, separatingNormal, manifold, result);
     } while (0);
 
-    entry->m_numContactPoints = manifold[2];
-    HK_TIMER_CMD_s010f_f9e0(g_hkTimerEndTag0);
-    HK_TIMER_CMD_s010f_f9e0(g_hkTimerEndTag1);
-    return (char*)agentData + ((((manifold[0] + manifold[2] * 4 + manifold[1]) * 2) + 0x1f) & 0xfffffff0);
+    entry->m_numContactPoints = manifold.m_numContactPoints;
+    HK_TIMER_s010f_f9e0(g_hkTimerEndTag0);
+    HK_TIMER_s010f_f9e0(g_hkTimerEndTag1);
+    return (char*)agentData + (((manifold.m_numContactPoints * 4 + manifold.m_numVertsB + manifold.m_numVertsA) * 2 + 0x1f) & 0xfffffff0);
 }
 
 // ---- migrated from slice s010f0580 (self-contained Havok local-space solver types) ----
