@@ -3393,12 +3393,25 @@ struct Elem14Vec {
 }
 
 namespace port_0079fa70 {
-struct InsertBuffer14 {                        // an eastl vector of trivial elements
-    int *mpBegin, *mpEnd, *mpCapacity;
-    int mAllocator[2];
-    InsertBuffer14(const InsertBuffer14& o);            // 0x0079a6c0
-    ~InsertBuffer14() { if (mpBegin && mpBegin[-1] != 0) ::operator delete[](mpBegin); }
+extern "C" PairIter_a8f0 copy8(PairIter_a8f0 first, PairIter_a8f0 last,
+                                PairIter_a8f0 dest, VectorCopy::Tag) throw(...); // 0x0076ffd0
+
+struct InsertBuffer14 : SplitVectorStorage<Pair8_a8f0> {
+    InsertBuffer14(const InsertBuffer14& source);
+    ~InsertBuffer14() { if (VectorCopy::ownsStorage(mpBegin)) ::operator delete[](mpBegin); }
 };
+
+// @ 0x0079a6c0 ??0InsertBuffer14@port_0079fa70@@QAE@ABU01@@Z
+__declspec(noinline) InsertBuffer14::InsertBuffer14(const InsertBuffer14& source)
+    : SplitVectorStorage<Pair8_a8f0>(source.mpEnd - source.mpBegin, source.mAllocator)
+{
+    VectorCopy::Tag tag;
+    PairIter_a8f0 dest(mpBegin);
+    PairIter_a8f0 last(source.mpEnd);
+    PairIter_a8f0 first(source.mpBegin);
+    const PairIter_a8f0 end = copy8(first, last, dest, tag);
+    mpEnd = end.base();
+}
 }
 
 namespace port_0079fa70 {
