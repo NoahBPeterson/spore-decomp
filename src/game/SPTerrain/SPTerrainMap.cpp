@@ -8366,20 +8366,16 @@ namespace EA {
 namespace Swarm {
 inline bool IsBitSet(uint32_t word, int bit) { return ((word >> bit) & 1) != 0; }
 
-// v scaled by s.
-__forceinline Vector3_s00f7_caf0 Scaled(const Vector3_s00f7_caf0& v, float s) { return Vector3_s00f7_caf0(v.x * s, v.y * s, v.z * s); }
-
 // Moves one particle by dt: acceleration, drag, then position by the mean of the old and the new velocity.
 // Returns false when the particle has expired.
 __forceinline bool UpdatePhysicsSimple(cParticle_s00f7_caf0* p, float dt, cParticlesDescription_s00f7_caf0* desc, cParticlesEffect_s00f7_caf0* effect)
 {
-    const float age = p->mAge + dt;
-    p->mAge = age;
-    if (age >= p->mLifeTime)
+    p->mAge += dt;
+    if (p->mAge >= p->mLifeTime)
         return false;
     Vector3_s00f7_caf0& velocity = p->mVelocity;
-    const Vector3_s00f7_caf0 oldVelocity(velocity);
-    velocity += Scaled(effect->mDirectionalForcesSum, dt);
+    const Vector3_s00f7_caf0 oldVelocity = velocity;
+    velocity += Vector3_s00f7_caf0::Scaled(dt, effect->mDirectionalForcesSum);
     velocity.Set(Vector3_s00f7_caf0(velocity.x * (1.0f - desc->mDrag * dt), velocity.y * (1.0f - desc->mDrag * dt),
                                     velocity.z * (1.0f - desc->mDrag * dt)));
     const float halfDt = dt * 0.5f;
@@ -8430,7 +8426,8 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
     }
 
     if (mDesc->mFlags.test(kParticleFlagSingleCycle) && !mDelayedStopActive) {
-        float timeLeft = (float)(1.0 - mParticleSystemTime) * mDesc->mRateCurveTime - 0.01f;
+        float timeLeft = (float)(1.0 - mParticleSystemTime) * mDesc->mRateCurveTime;
+        timeLeft -= 0.01f;
         if (timeLeft <= 0.0f)
             deltaTime = 0.0f;
         else if (deltaTime > timeLeft)
@@ -8481,7 +8478,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
     ((EA::Swarm::cTransform*)&mRigidTransform)->BackTransformDirection((*(rw::math::fpu::Vector3Template<float, 0>*)&(mDirectionalForcesSum)));
     mDirectionalForcesSum += mDesc->mDirectionalForcesSum;
 
-    if (!mSurfaceStateData.empty() && !mSurfaceStateDataValid) {
+    if (!(mSurfaceStateData.empty() || mSurfaceStateDataValid)) {
         for (cSurfaceRec_s00f7_caf0* rec = mSurfaceRecs.begin(); rec != mSurfaceRecs.end(); ++rec)
             rec->mpSurface->InitState(rec->mpInfo, mSourceTransform, mRigidTransform,
                                       &mSurfaceStateData[rec->mStateOffset]);
@@ -8496,7 +8493,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
             cParticle_s00f7_caf0* p = it;
             if (sPhysicsUpdate[mDesc->mPhysicsType](p, deltaTime, mDesc, this)) {
                 mBoundingBox.AddPoint(p->mPosition);
-                it = it->mpNext;
+                it = p->mpNext;
             } else {
                 it = mParticles.erase(it);
                 RemoveParticle(p);
