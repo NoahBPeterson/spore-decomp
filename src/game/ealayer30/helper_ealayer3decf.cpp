@@ -236,15 +236,17 @@ HELPER_CEALayer3DecF_s0114_8fd0::~HELPER_CEALayer3DecF_s0114_8fd0()
 }
 }}}  // namespace rw::audio::core
 
+// One 16-bit sample while its two bytes are swapped. The size (6 bytes) decides which
+// stack slots DecodeGranules' locals share.
 #pragma pack(push, 2)
 struct RawSample16 {
     union {
         short value;
         unsigned short raw;
         int word;
-        struct { char hi; char lo; };
+        struct { char low; char high; };
     };
-    short tail;
+    short unused;
 };
 #pragma pack(pop)
 
@@ -309,8 +311,8 @@ int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int left, int right, int pai
             RawSample16 sample;
             for (int i = 0; i < pDecoderInstanceArray[pair].mRawSamples; ++i) {
                 int v = *(const unsigned short*)from16;
-                sample.hi = (char)(v >> 8);
-                sample.lo = (char)v;
+                sample.low = (char)(v >> 8);
+                sample.high = (char)v;
                 from16 += 2;
                 *to++ = (float)sample.value;
             }
@@ -318,8 +320,8 @@ int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int left, int right, int pai
                 for (int i = 0; i < pDecoderInstanceArray[pair].mRawSamples; ++i) {
                     RawSample16 v;
                     v.raw = *(const unsigned short*)from16;
-                    sample.hi = (char)(v.word >> 8);
-                    sample.lo = (char)v.word;
+                    sample.low = (char)(v.word >> 8);
+                    sample.high = (char)v.word;
                     from16 += 2;
                     *to++ = (float)sample.value;
                 }
