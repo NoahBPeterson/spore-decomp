@@ -200,8 +200,9 @@ static __forceinline void SampleRotation(float& vary, const float& varySource, f
     }
 }
 // The same for the last curve, which also picks up the description the wiggles are read from.
-static __forceinline void SampleLastRotation(float& vary, const float& varySource, float& value, const cParticlesDescription_s00a9_ce00*& desc,
-                                             const cParticlesDescription_s00a9_ce00* const& source, const CurveVector<float>& v, float t)
+template <class Description>
+static __forceinline void SampleLastRotation(float& vary, const float& varySource, float& value, const Description*& desc,
+                                             Description* const& source, const CurveVector<float>& v, float t)
 {
     const size_t last = v.size() - 1;
     if (last == 0)
