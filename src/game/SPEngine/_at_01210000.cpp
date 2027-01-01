@@ -127,8 +127,7 @@ void __cdecl FUN_01210270() {}
 // @ 0x01210380 (source in src/game/SPEngine/SPGraphicsMeshBuilder.cpp)
 // @ 0x01210580 (source in src/game/SPEngine/_at_00710000.cpp)
 
-// @ 0x01210630
-void __cdecl FUN_01210630() {}
+// @ 0x01210630 (source in src/game/SPEngine/SPGraphicsMeshBuilder.cpp)
 // @ 0x01210960 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210960() {}
 // @ 0x01210980 (source in src/game/SPEngine/SPGraphicsEffectsRenderer.cpp)
@@ -991,8 +990,7 @@ void __cdecl FUN_01218810() {}
 // @ 0x012189c0 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x012189f0 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218a20 (source in src/game/SPAudio/AudioSystem.cpp)
-// @ 0x01218b60
-void __cdecl FUN_01218b60() {}
+// @ 0x01218b60 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218c10 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218c40 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218c40() {}
