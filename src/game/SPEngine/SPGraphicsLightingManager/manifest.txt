@@ -123,3 +123,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DoInsertValue@ConfigVec@@QAEXPAVcRetailLightingConfig@SP@@ABV23@@Z  0070ced0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DoInsertValues@ConfigVec@@QAEXPAVcRetailLightingConfig@SP@@IABV23@@Z  0070d080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ApplyGlobalState@cLightingWorld_s0070_8f40@@QAEXPAX@Z  00708f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Update@cLightingWorld_s0070_a5b0@@QAEXI@Z  0070a5b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

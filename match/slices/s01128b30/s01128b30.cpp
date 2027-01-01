@@ -14,8 +14,112 @@ extern "C" float __cdecl sqrtf(float x);          // the binary inlines fsqrt; s
 
 // hkThreadMemory::s_threadMemoryTls (0x016e4174): the TLS slot holding the current thread's block.
 
+// hkVector4 with the inline vector operations hkReorientAction uses. The brackets, and whether an operation names or
+// indexes its components, decide how cl 13.10 numbers its temporaries and cuts its scheduling regions.
+struct hkVec : public hkVector4
+{
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
+
+    __forceinline void set3(const hkVec& a)
+    {
+        x = a.x;
+        y = a.y;
+        z = a.z;
+    }
+
+    __forceinline void setMul4(const hkVec& a, const hkVec& b)
+    {
+        x = a.x * b.x;
+        y = a.y * b.y;
+        z = a.z * b.z;
+        w = a.w * b.w;
+    }
+
+    __forceinline void setMul4(float r, const hkVec& a)
+    {
+        x = r * a.x;
+        y = r * a.y;
+        z = r * a.z;
+        w = r * a.w;
+    }
+
+    __forceinline void addMul4(float r, const hkVec& a)
+    {
+        (*this)(0) += r * a(0);
+        (*this)(1) += r * a(1);
+        (*this)(2) += r * a(2);
+        (*this)(3) += (r * a(3));
+    }
+
+    // addMul4 with the y product bracketed too; setRotatedDir needs both.
+    __forceinline void addMul4Cross(float r, const hkVec& a)
+    {
+        (*this)(0) += r * a(0);
+        (*this)(1) += (r * a(1));
+        (*this)(2) += r * a(2);
+        (*this)(3) += (r * a(3));
+    }
+
+    __forceinline void subMul3(float r, const hkVec& a)
+    {
+        const float neg = -r;
+        x += neg * a.x;
+        y += neg * a.y;
+        z += neg * a.z;
+    }
+
+    __forceinline void setAddSquare(const hkVec& a, float r)
+    {
+        x = (r * r) + a.x;
+        y = r * r + a.y;
+        z = r * r + a.z;
+        w = r * r + a.w;
+    }
+
+    __forceinline void sub4(const hkVec& a)
+    {
+        x -= a.x;
+        y -= a.y;
+        z -= a.z;
+        w -= a.w;
+    }
+
+    __forceinline void setCross(const hkVec& a, const hkVec& b)
+    {
+        x = a.y * b.z - a.z * b.y;
+        y = a.z * b.x - a.x * b.z;
+        z = a.x * b.y - a.y * b.x;
+        w = 0.0f;
+    }
+
+    static __forceinline float dotXYZ(const hkVec& q, const hkVec& a)
+    {
+        const float zz = q.z * a.z;
+        return (q.x * a.x + q.y * a.y) + zz;
+    }
+
+    __forceinline float dot3(const hkVec& a) const
+    {
+        float d = x * a.x;
+        d += z * a.z;
+        d += y * a.y;
+        return d;
+    }
+
+    __forceinline void mul3(double r)
+    {
+        x = (float)(x * r);
+        y = (float)(y * r);
+        z = (float)(z * r);
+    }
+
+    __forceinline void setRotatedDir(const hkQuaternion& q, const hkVec& dir);
+    __forceinline void normalize3();
+};
+
 // hkQuaternion is only forward-declared by hk31_base.h; the motion state needs it complete.
-class hkQuaternion { public: float x, y, z, w; };
+class hkQuaternion { public: hkVec m_vec; };
 
 class hkMotion;
 
@@ -56,7 +160,7 @@ public:
     hkQuaternion m_rotation;                         // +0x80
     char pad90[0x40];
     hkVector4 m_linearVelocity;                      // +0xd0
-    hkVector4 m_angularVelocity;                     // +0xe0
+    hkVec m_angularVelocity;                         // +0xe0
 };
 
 // hkpRigidBody shares hkEntity's leading layout (motion pointer at +0x58) and its activate().
@@ -178,8 +282,8 @@ struct hkReorientAction {
     char pad00[0x18];
     hkpRigidBody* m_entity;    // +0x18
     char pad1c[0x04];
-    hkVector4 m_rotationAxis;  // +0x20
-    hkVector4 m_upAxis;        // +0x30
+    hkVec     m_rotationAxis;  // +0x20
+    hkVec     m_upAxis;        // +0x30
     float     m_strength;      // +0x40
     float     m_damping;       // +0x44
     void applyAction(const void* stepInfo);
@@ -187,43 +291,33 @@ struct hkReorientAction {
 };
 
 // -0.5 in all four lanes (0x0149d620).
-extern const hkVector4 g_hkQuadRealMinusHalf;
+extern "C" const hkVec g_hkQuadRealMinusHalf;
 
-// Havok 3.1's hkVector4::setRotatedDir(const hkQuaternion&, const hkVector4&).
-static __forceinline void setRotatedDir(hkVector4& out, const hkQuaternion& q, const hkVector4& dir)
+__forceinline void hkVec::normalize3()
 {
-    const float qreal = q.w;
-    const hkVector4 minusHalf = g_hkQuadRealMinusHalf;
-    hkVector4 scale;
-    scale.x = qreal * qreal + minusHalf.x;
-    scale.y = qreal * qreal + minusHalf.y;
-    scale.z = qreal * qreal + minusHalf.z;
-    scale.w = qreal * qreal + minusHalf.w;
-    hkVector4 ret;
-    ret.x = scale.x * dir.x;
-    ret.y = scale.y * dir.y;
-    ret.z = scale.z * dir.z;
-    ret.w = scale.w * dir.w;
-    float imagDotDir = q.x * dir.x;
-    imagDotDir += q.y * dir.y;
-    imagDotDir += q.z * dir.z;
-    ret.x += imagDotDir * q.x;
-    ret.y += imagDotDir * q.y;
-    ret.z += imagDotDir * q.z;
-    ret.w += imagDotDir * q.w;
-    hkVector4 imagCrossDir;
-    imagCrossDir.x = q.y * dir.z - q.z * dir.y;
-    imagCrossDir.y = q.z * dir.x - q.x * dir.z;
-    imagCrossDir.z = q.x * dir.y - q.y * dir.x;
-    imagCrossDir.w = 0.0f;
-    ret.x += qreal * imagCrossDir.x;
-    ret.y += qreal * imagCrossDir.y;
-    ret.z += qreal * imagCrossDir.z;
-    ret.w += qreal * imagCrossDir.w;
-    out.x = ret.x + ret.x;
-    out.y = ret.y + ret.y;
-    out.z = ret.z + ret.z;
-    out.w = ret.w + ret.w;
+    const float len2 = dot3(*this);
+    const double inv = len2 != 0.0f ? 1.0f / (float)sqrt(len2) : 0.0f;
+    mul3(inv);
+}
+
+__forceinline void hkVec::setRotatedDir(const hkQuaternion& q, const hkVec& dir)
+{
+    const float qreal = q.m_vec.w;
+    const hkVec& imag = q.m_vec;
+    hkVec ret;
+    const hkVec minusHalf = g_hkQuadRealMinusHalf;
+    hkVec scale;
+    scale.setAddSquare(minusHalf, qreal);
+    ret.setMul4(scale, dir);
+    const float& imagDotDir = dotXYZ(imag, dir);
+    ret.addMul4(imagDotDir, q.m_vec);
+    hkVec imagCrossDir;
+    imagCrossDir.setCross(imag, dir);
+    ret.addMul4Cross(qreal, imagCrossDir);
+    x = ret.x + ret.x;
+    y = ret.y + ret.y;
+    z = ret.z + ret.z;
+    w = ret.w + ret.w;
 }
 
 // hkVector4::getMajorAxis(): the lane with the largest magnitude.
@@ -259,41 +353,21 @@ void hkReorientAction::applyAction(const void* stepInfo)
     hkpRigidBody* body = m_entity;
     hkMotion* motion = body->m_motion;
 
-    __declspec(align(16)) hkVector4 upWorld;
-    setRotatedDir(upWorld, motion->m_rotation, m_upAxis);
-    __declspec(align(16)) hkVector4 axisWorld;
-    setRotatedDir(axisWorld, motion->m_rotation, m_rotationAxis);
+    __declspec(align(16)) hkVec upWorld;
+    upWorld.setRotatedDir(motion->m_rotation, m_upAxis);
+    __declspec(align(16)) hkVec axisWorld;
+    axisWorld.setRotatedDir(motion->m_rotation, m_rotationAxis);
 
     // The up axis projected onto the plane perpendicular to the rotation axis.
-    __declspec(align(16)) hkVector4 target;
-    target.x = m_upAxis.x;
-    target.y = m_upAxis.y;
-    target.z = m_upAxis.z;
-    float along = axisWorld.x * target.x;
-    along += axisWorld.z * target.z;
-    along += axisWorld.y * target.y;
-    const float back = -along;
-    target.x += back * axisWorld.x;
-    target.y += back * axisWorld.y;
-    target.z += back * axisWorld.z;
-    float lengthSquared = target.x * target.x;
-    lengthSquared += target.z * target.z;
-    lengthSquared += target.y * target.y;
-    const float inverseLength = lengthSquared != 0.0f ? 1.0f / (float)sqrt(lengthSquared) : 0.0f;
-    target.x *= inverseLength;
-    target.y *= inverseLength;
-    target.z *= inverseLength;
+    __declspec(align(16)) hkVec target;
+    target.set3(m_upAxis);
+    target.subMul3(target.dot3(axisWorld), axisWorld);
+    target.normalize3();
 
-    float cosine = target.x * upWorld.x;
-    cosine += target.z * upWorld.z;
-    cosine += target.y * upWorld.y;
-    float angle = clampedAcos(cosine);
+    float angle = clampedAcos(target.dot3(upWorld));
 
-    __declspec(align(16)) hkVector4 turn;
-    turn.x = upWorld.y * target.z - upWorld.z * target.y;
-    turn.y = upWorld.z * target.x - target.z * upWorld.x;
-    turn.z = target.y * upWorld.x - upWorld.y * target.x;
-    turn.w = 0.0f;
+    __declspec(align(16)) hkVec turn;
+    turn.setCross(upWorld, target);
 
     const float turnAlongMajor = (&turn.x)[getMajorAxis(turn)];
     const float axisMajor = (&axisWorld.x)[getMajorAxis(axisWorld)];
@@ -301,22 +375,11 @@ void hkReorientAction::applyAction(const void* stepInfo)
         angle = -angle;
 
     const hkStepInfo* step = (const hkStepInfo*)stepInfo;
-    const float damping = m_damping * step->m_deltaTime;
-    hkVector4 spin;
-    spin.x = damping * motion->m_angularVelocity.x;
-    spin.y = damping * motion->m_angularVelocity.y;
-    spin.z = damping * motion->m_angularVelocity.z;
-    spin.w = damping * motion->m_angularVelocity.w;
-    const float gain = m_strength * step->m_deltaTime * angle;
-    __declspec(align(16)) hkVector4 impulse;
-    impulse.x = gain * axisWorld.x;
-    impulse.y = gain * axisWorld.y;
-    impulse.z = gain * axisWorld.z;
-    impulse.w = gain * axisWorld.w;
-    impulse.x -= spin.x;
-    impulse.y -= spin.y;
-    impulse.z -= spin.z;
-    impulse.w -= spin.w;
+    hkVec spin;
+    spin.setMul4(m_damping * step->m_deltaTime, motion->m_angularVelocity);
+    __declspec(align(16)) hkVec impulse;
+    impulse.setMul4(angle * (m_strength * step->m_deltaTime), axisWorld);
+    impulse.sub4(spin);
 
     ((hkEntity*)(void*)body)->activate();
     body->m_motion->vapplyAngularImpulse(impulse);

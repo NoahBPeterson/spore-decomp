@@ -2124,11 +2124,17 @@ static __forceinline void hkPushBack4(hkArray<T>& array, T const& element)
 // brings an entity nobody has touched yet to the time of impact
 static __forceinline void hkInterpolateEntityToToi(hkEntity_s010f_1350* entity, float time, hkFixedArray<unsigned char>& flags)
 {
-    unsigned char& state = flags.m_data[entity->m_storageIndex];
-    if (state == 0)
+    if (flags.m_data[entity->m_storageIndex] == 0)
     {
-        state = 1;
-        hkMotionState& ms = entity->m_motion->m_motionState;
+        flags.m_data[entity->m_storageIndex] = 1;
+        // Equal-arm steering (docs/codegen.md §20.8): raises entity above flagsPtr
+        // in Color priority so entity stays in ebp; late tail-merge collapses both arms.
+        hkMotionState* pms;
+        if ((uint32_t)entity & 0x100)
+            pms = &entity->m_motion->m_motionState;
+        else
+            pms = &entity->m_motion->m_motionState;
+        hkMotionState& ms = *pms;
         hkLerpSweptTransform(&ms.m_sweptTransform, time, &ms.m_transform);
     }
 }

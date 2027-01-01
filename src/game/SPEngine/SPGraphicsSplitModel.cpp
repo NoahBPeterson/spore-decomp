@@ -527,11 +527,7 @@ struct CompiledStreamObj {
 
 struct CompiledStreamElem {                 // 0x20 bytes
     int k0, k1, k2, k3;
-    char* data;
-    int base;
-    unsigned short w;
-    unsigned short stride;
-    int m1c;
+    CompiledStreamObj mObj;
 };
 
 struct ModelDst {
@@ -4382,7 +4378,6 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
 }
 
 static __forceinline unsigned StreamIndex(const SplitStreamDesc& stream, int i) { return *(unsigned*)(stream.data + stream.stride * i) & g_sizeMask[stream.maskIdx]; }
-static __forceinline char* ElementData(const CompiledStreamElem& elem, unsigned index) { return (char*)(index * elem.stride + elem.base); }
 static __forceinline char* ElementData(const CompiledStreamObj& obj, unsigned index) { return obj.mpData + obj.mStride * index; }
 // @ 0x007a1400
 __declspec(noinline) ModelDst* GeomBuilder::Build(ModelSrc* src)
@@ -4415,23 +4410,22 @@ __declspec(noinline) ModelDst* GeomBuilder::Build(ModelSrc* src)
         case 0:
         case 1:
         case 2: {
-            CompiledStreamObj& obj = *(CompiledStreamObj*)&d.data;
-            BuildObj((int)(mpE - mpB), e.w, &obj);
-            const unsigned cnt = (unsigned)(mpE - mpB);
-            for (unsigned j = 0; j < cnt; ++j) {
+            CompiledStreamObj& obj = d.mObj;
+            BuildObj((int)(mpE - mpB), e.mObj.m08, &obj);
+            for (unsigned j = 0, cnt = (unsigned)(mpE - mpB); j < cnt; ++j) {
                 const PairElem& p = mpB[j];
                 const SplitStreamDesc& stream = src->streamBegin[p.a];
                 const float weight = p.f;
                 if (weight != 0.0f)
-                    FUN_00799e70(d.k0, d.k2, weight, ElementData(e, StreamIndex(stream, p.b)),
-                                 ElementData(e, StreamIndex(stream, p.c)), ElementData(obj, j));
+                    FUN_00799e70(d.k0, d.k2, weight, ElementData(e.mObj, StreamIndex(stream, p.b)),
+                                 ElementData(e.mObj, StreamIndex(stream, p.c)), ElementData(obj, j));
                 else
-                    MOVE(ElementData(obj, j), ElementData(e, StreamIndex(stream, p.b)), e.w);
+                    MOVE(ElementData(obj, j), ElementData(e.mObj, StreamIndex(stream, p.b)), e.mObj.m08);
             }
             break;
         }
         case 8:
-            ((Handle*)&d.data)->Assign((Handle const*)&e.data);
+            ((Handle*)&d.mObj)->Assign((Handle const*)&e.mObj);
             break;
         }
     }
