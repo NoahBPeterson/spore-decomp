@@ -3173,43 +3173,40 @@ bool BoolVecOwner::Append(int arg1, BoolVec* v)
     return !v->empty();
 }
 
+// true when a property with this id exists, in the tree being built while parsing or in the base property list
+static inline bool IsKnownProperty(cPropertyManager* mgr, unsigned id)
+{
+    if (mgr->mParsingAndTree[0]) {
+        VMapNode* end = ((VMap*)(mgr->mParsingAndTree + 4))->endNode();
+        return ((VMap*)(mgr->mParsingAndTree + 4))->find(id).mpNode != end;
+    }
+    return ((PropList*)&mgr->mBasePropertyList)->HasProperty(id);
+}
+
 // @ 0x006aa130
 bool cPropertyFactory::WriteResource(PropList* list, IResEntry* entry, int a3, int a4)
 {
     (void)a3; (void)a4;
-    cPropertyManager* mgr = (cPropertyManager*)((char*)this - 4);
     bool ok;
     AutoRef<IStream32> stream(entry->GetStream());
     char* owner = entry->GetOwner();
-    if (!owner || !((IQueryable*)(owner + 4))->Query(0x226a1de)) {
-        ok = list->Write(stream.p);
-    } else {
+    if (owner && ((IQueryable*)(owner + 4))->Query(0x226a1de)) {
         String8TmpInl line;
-        VecU32 ids;
-        ids.mpBegin = 0; ids.mpEnd = 0; ids.mpCapacity = 0;
+        VecU32D20 ids;
         list->GetPropertyIDs(&ids);
         String8TmpInl desc;
         int n = (int)(ids.mpEnd - ids.mpBegin);
-        VMap* tree = (VMap*)(mgr->mParsingAndTree + 4);
         for (int i = 0; i < n; i++) {
+            cPropertyManager* mgr = (cPropertyManager*)((char*)this - 4);
             unsigned id = ids.mpBegin[i];
-            bool present;
-            if (mgr->mParsingAndTree[0]) {
-                unsigned key = id;
-                present = tree->find(key).mpNode != tree->endNode();
-            } else {
-                present = ((PropList*)&mgr->mBasePropertyList)->HasProperty(id);
-            }
-            if (present) {
+            if (IsKnownProperty(mgr, id)) {
                 Property* prop = list->GetProperty(id);
                 GetVariantValueDescription(prop, (String8Local*)&desc);
                 if (prop->mnFlags & 0x80)
                     stream.p->Write("array ", 6);
                 const char* name = ((IPropertyManager*)mgr)->GetPropertyName(ids.mpBegin[i]);
                 if (name) {
-                    const char* e = name;
-                    while (*e++) {}
-                    stream.p->Write(name, (int)(e - (name + 1)));
+                    stream.p->Write(name, (int)strlen(name));
                     stream.p->Write(" ", 1);
                 } else {
                     line.sprintf("0x%08x ", ids.mpBegin[i]);
@@ -3226,9 +3223,9 @@ bool cPropertyFactory::WriteResource(PropList* list, IResEntry* entry, int a3, i
                 stream.p->Write("\r\n", 2);
             }
         }
-        if (ids.mpBegin && ((int*)ids.mpBegin)[-1])
-            operator delete[](ids.mpBegin);
         ok = true;
+    } else {
+        ok = list->Write(stream.p);
     }
     return ok;
 }
