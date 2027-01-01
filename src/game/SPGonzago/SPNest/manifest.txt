@@ -69,3 +69,4 @@
 ../src/game/SPGonzago/SPNest.cpp  ?FUN_00c6ae70@SP@@YAPAPAXPAPAX00P6ADPAX@Z@Z  00c6ae70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?InitFromDefinition@cHerd@SP@@UAE_NPAUcNounDefinition@2@PAUcNounConstructionData@2@PBUcSPVector3@@@Z  00c6e8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?InitHerdAttributes@Simulator@@YAXXZ  0134d380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?SnapToPlanet@@YAXPAD@Z  00c6a100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

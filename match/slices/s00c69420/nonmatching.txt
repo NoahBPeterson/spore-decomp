@@ -1,1 +1,0 @@
-00c6a100 ~4 schedule: retail pushes edi after 'lea esi, [eax + 0x34]', ours before it (quick check: equivalent by register renaming / order of independent instructions)
