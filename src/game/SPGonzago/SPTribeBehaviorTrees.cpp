@@ -1924,7 +1924,7 @@ struct Loco {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
     virtual const cSPVector3* GetPosition();                       // +0x2c
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
-    virtual const cSPVector3* GetFacing();                         // +0x5c
+    virtual cSPVector3 GetFacing() const;                         // +0x5c
     PV(18) PV(19) PV(1a) PV(1b) PV(1c)
     virtual float GetRadius();                               // +0x74
     PV(1e) PV(1f) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
@@ -2026,7 +2026,7 @@ struct CorralVector {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
     virtual const cSPVector3* GetPosition();                       // +0x2c
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
-    virtual const cSPVector3* GetFacing(cSPVector3* out);                // +0x5c
+    virtual cSPVector3 GetFacing() const;                          // +0x5c
     PV(18) PV(19) PV(1a) PV(1b) PV(1c)
     virtual float GetRadius();                               // +0x74
 };
@@ -11423,148 +11423,147 @@ bool FUN_00dad320(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int, int, int
 }
 }  // namespace SP
 
+namespace SP {
+static __forceinline ::cSPCreatureBase_s00c1_bad0* Mover(cSPCreatureCitizen_s00da_cd40* c) { return (::cSPCreatureBase_s00c1_bad0*)c; }
+static __forceinline Loco* AsTarget(cSPCreatureCitizen_s00da_cd40* c) { return c ? &c->mLoco : 0; }
+static inline float CombinedRadius(Loco* a, CorralVector* b)
+{
+    float radius = a->GetRadius();
+    radius += b->GetRadius();
+    return radius;
+}
+static __forceinline float DistanceSquared(const Vector3Base& to, const Vector3Base& from)
+{
+    const cSPVector3 way = to - from;
+    return way.x * way.x + way.y * way.y + way.z * way.z;
+}
+static __forceinline float DistanceSquaredToGoal(Loco& from, void* goal)
+{
+    const Vector3Base& start = *from.GetPosition();
+    const Vector3Base& end = *(const Vector3Base*)FUN_00c423c0(goal);
+    return DistanceSquared(end, start);
+}
+}  // namespace SP
+
+// Walk up to an animal, greet it, lead it to the tribe's pen and leave it somewhere inside.
 // @ 0x00dad390
 namespace SP {
-unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int, DomesticateState* mem)
+bool TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int, DomesticateState* mem)
 {
+    const float kMinSpeed = 1.0f;
+    const float kMaxSpeed = 2.0f;
+    const int kDomesticateOrder = 0x19;
     cSPCreatureCitizen_s00da_cd40* animal = (cSPCreatureCitizen_s00da_cd40*)FUN_00d99500(mem->mNoun);
     if (!animal)
-        return FUN_00da6270(c, 0x19);
+        return ::FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, kDomesticateOrder);
 
     switch (mem->mState) {
     case 0: {
-        c->mpEnv->mSub.FUN_00bc97f0(4, 0, gFloatMax, c);
-        c->FUN_00c14750(1);
+        animal->mpEnv->mSub.FUN_00bc97f0(4, 0, g_f147c218, c);
+        animal->FUN_00c14750(1);
         animal->mLoco.vfec();
-        float radius = animal->mLoco.GetRadius() + c->mLoco.GetRadius();
-        const cSPVector3* p = animal->mLoco.GetPosition();
-        c->MoveToPointAtSpeed(2, p, radius + kPartyWalkSpeedA, radius + gGroupMaxSpeed);
+        float radius = animal->mLoco.GetRadius();
+        radius += c->mLoco.GetRadius();
+        Mover(c)->MoveToPointAtSpeed((void*)2, (::Vec3f*)animal->mLoco.GetPosition(), radius + kPartyWalkSpeedA, radius + gGroupMaxSpeed);
         mem->mState = 1;
-        return 1;
+        return true;
     }
     case 1: {
         if (!c->mLoco.IsNearGoal())
-            return 1;
-        const cSPVector3* here = c->mLoco.GetPosition();
-        const cSPVector3* there = animal->mLoco.GetPosition();
-        cSPVector3 diff(there->x - here->x, there->y - here->y, there->z - here->z);
-        cSPVector3 dir;
-        normalized_safe(&dir, &diff);
-        cSPVector3 neg(-dir.x, -dir.y, -dir.z);
-        c->MoveToPointAndFacingAtSpeed(2, c->mLoco.GetPosition(), &dir, 1.0f, 2.0f);
-        animal->MoveToPointAndFacingAtSpeed(2, animal->mLoco.GetPosition(), &neg, 1.0f, 2.0f);
-        c->FUN_00c14750(1);
+            return true;
+        cSPVector3 dir = DirectionTo(*animal->mLoco.GetPosition(), *c->mLoco.GetPosition());
+        Mover(c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)c->mLoco.GetPosition(), (::Vec3f*)&dir, kMinSpeed, kMaxSpeed);
+        Mover(animal)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)animal->mLoco.GetPosition(), (::Vec3f*)&cSPVector3(-dir), kMinSpeed, kMaxSpeed);
+        animal->FUN_00c14750(1);
         mem->mState = 2;
-        return 1;
+        return true;
     }
     case 2: {
         if (!c->mLoco.IsNearGoal() || !animal->mLoco.IsNearGoal())
-            return 1;
+            return true;
         mem->mAnimId = ((CreatureBase*)c)->PlayAnimation(0x5654d97, 1, ((SP::cSPCreatureCitizen*)c)->GetFavoredGrasperlikeAppendage());
         mem->mAnimId2 = ((cSPCreatureBase_s00c1_2310*)animal)->InterruptAnimation(0x5bace5e, -1, 0);
         mem->mState = 3;
-        return 1;
+        return true;
     }
     case 3: {
         int ev = -1;
-        if (!c->WaitForAnimEventOrEnd(0x7d7502fc, &ev, 0, mem->mAnimId, 1))
-            return 1;
+        if (!((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0x7d7502fc, (unsigned int*)&ev, 0, mem->mAnimId, 1))
+            return true;
         c->SetCurrentToolEffect(0xc, ev);
-        mem->mAnimId = c->PlayAnimationWithTarget2(0x5654df6, animal->mLoco.GetPosition(), -1, -1);
+        mem->mAnimId = c->PlayAnimationWithTarget2(0x5654df6, (const cSPVector3*)AsTarget(animal), -1, -1);
         mem->mState = 4;
-        return 1;
+        return true;
     }
     case 4: {
         if (!c->AnimationFinished(mem->mAnimId))
-            return 1;
-        mem->mAnimId = c->PlayAnimationWithTarget2(0x5654df7, animal->mLoco.GetPosition(), -1, -1);
+            return true;
+        mem->mAnimId = c->PlayAnimationWithTarget2(0x5654df7, (const cSPVector3*)AsTarget(animal), -1, -1);
         mem->mState = 5;
-        int* pending = (int*)((cAgentOrderManager*)c->mpEnv)->FirstPending();
-        if (pending && *pending == 0x19)
-            *(unsigned*)((char*)pending + 0x39) = (unsigned)mem;
-        return 1;
+        ::cAgentOrder* pending = ((::cAgentOrderManager*)c->mpEnv)->FirstPending();
+        if (pending && *(int*)pending == kDomesticateOrder)
+            *(EA::Variant*)((char*)pending + 0x39) = *(const unsigned int*)mem;
+        return true;
     }
     case 5: {
         if (!c->FUN_00c25480(0xc, 0) || !c->AnimationFinished(mem->mAnimId))
-            return 1;
+            return true;
         c->GetTribe();
-        Corral* corral = c->GetTribe()->GetCorral();
-        CorralVector* vec = &corral->mVec;
-        const cSPVector3* apos = animal->mLoco.GetPosition();
-        float radius = animal->mLoco.GetRadius() + vec->GetRadius() + 1.5f;
-        cSPVector3 fbuf;
-        const cSPVector3* facing = vec->GetFacing(&fbuf);
-        cSPVector3 scaled(facing->x * radius, facing->y * radius, facing->z * radius);
-        const cSPVector3* vpos = vec->GetPosition();
-        cSPVector3 target(vpos->x - scaled.x, vpos->y - scaled.y, vpos->z - scaled.z);
-        cSPVector3 surf;
-        ((cPlanetModel_s00da_cd40*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &target);
-        animal->MoveToPointAndFacingAtSpeed(2, &surf, vec->GetFacing(&fbuf), 1.0f, 2.0f);
-        if (((unsigned*)c->mpSpecies)[0x544 / 4] < ((unsigned*)animal->mpSpecies)[0x544 / 4])
-            c->d0c0(6, 1);
-        mem->mAnimId = c->InterruptAnimationWithTarget(0x5654df8, vec->GetFacing(&fbuf), -1, -1);
+        Corral* const corral = c->GetTribe()->GetCorral();
+        Loco* const target = AsTarget(animal);
+        CorralVector& pen = corral->mVec;
+        const float radius = CombinedRadius(AsTarget(animal), &pen) + 1.5f;
+        const Vector3Base offset = pen.GetFacing() * radius;
+        const cSPVector3 surface = SP::PlanetModel()->DirectionToSurfacePosition((const cSPVector3&)(*(const Vector3Base*)pen.GetPosition() - offset));
+        Mover(animal)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&surface, (::Vec3f*)&pen.GetFacing(), kMinSpeed, kMaxSpeed);
+        if (((int*)animal->mpSpecies)[0x544 / 4] > ((int*)c->mpSpecies)[0x544 / 4])
+            animal->d0c0(6, 1);
+        mem->mAnimId = c->InterruptAnimationWithTarget(0x5654df8, (const cSPVector3*)target, -1, -1);
         mem->mState = 6;
-        (void)apos;
-        return 1;
+        return true;
     }
     case 6: {
-        const cSPVector3* self = c->mLoco.GetPosition();
-        float radius = animal->mLoco.GetRadius() + c->mLoco.GetRadius();
+        const float animalRadius = animal->mLoco.GetRadius();
+        const float radius = animalRadius + c->mLoco.GetRadius();
         void* goal = FUN_00c41ec0(&c->mLoco);
-        bool bGoalFar = false;
-        if (*(int*)((char*)goal + 0x5c)) {
-            const cSPVector3* mine = c->mLoco.GetPosition();
-            const cSPVector3* theirs = (const cSPVector3*)FUN_00c423c0(goal);
-            float dx = theirs->x - mine->x;
-            float dy = theirs->y - mine->y;
-            float dz = theirs->z - mine->z;
-            float d = radius + 2.0f;
-            bGoalFar = d * d < dx * dx + dy * dy + dz * dz;
+        if (!*(int*)((char*)goal + 0x5c)
+            || DistanceSquaredToGoal(animal->mLoco, goal) > (radius + 2.0f) * (radius + 2.0f)) {
+            const float behind = -(RandomRange(0.0f, 1.0f) + radius);
+            const Vector3Base offset = animal->mLoco.GetFacing() * behind;
+            const cSPVector3 surface = SP::PlanetModel()->DirectionToSurfacePosition((const cSPVector3&)(*(const Vector3Base*)animal->mLoco.GetPosition() + offset));
+            Mover(c)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&surface, kMinSpeed, kMaxSpeed);
         }
-        if (!bGoalFar) {
-            float r = -(RandomRange(0.0f, 1.0f) + radius);
-            const cSPVector3* facing = c->mLoco.GetFacing();
-            cSPVector3 off(facing->x * r, facing->y * r, facing->z * r);
-            const cSPVector3* p = c->mLoco.GetPosition();
-            cSPVector3 target(p->x + off.x, p->y + off.y, p->z + off.z);
-            cSPVector3 surf;
-            ((cPlanetModel_s00da_cd40*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &target);
-            c->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
+        if ((animal->mLoco.IsNearGoal() || (animal->mFlags330 & 1)) && (c->mLoco.IsNearGoal() || (c->mFlags330 & 1))) {
+            c->GetTribe();
+            Corral* const corral = c->GetTribe()->GetCorral();
+            const float room = SseMaxZero(corral->mVec.GetRadius() - animal->mLoco.GetRadius() * 2.0f);
+            const cSPVector3 spot = SP::PlanetModel()->MakeRandomWorldPosition(*corral->mVec.GetPosition(), 0.0f, room);
+            animal->TryJumpToTarget(0, &spot, g_169f3b8, 0.0f, 1);
+            Mover(animal)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&spot, kMinSpeed, kMaxSpeed);
+            animal->d0c0(6, 0);
+            Mover(c)->MoveToPointAtSpeed((void*)2, (::Vec3f*)animal->mLoco.GetPosition(), kMinSpeed, kMaxSpeed);
+            mem->mAnimId = ((CreatureBase*)c)->PlayAnimation(0x5654df9, 1, -1);
+            mem->mState = 7;
+            FUN_00da61e0(c, kDomesticateOrder);
         }
-        if (!(animal->mLoco.IsNearGoal() || (animal->mFlags330 & 1))
-            || !(c->mLoco.IsNearGoal() || (c->mFlags330 & 1)))
-            return 1;
-        c->GetTribe();
-        CorralVector* vec = &c->GetTribe()->GetCorral()->mVec;
-        float d2 = vec->GetRadius() - c->mLoco.GetRadius() * 2.0f;
-        float keep = d2 > 0.0f ? d2 : 0.0f;
-        cSPVector3 rnd;
-        ((cPlanetModel_s00da_cd40*)SP::PlanetModel())->MakeRandomWorldPosition(&rnd, keep, 0.0f);
-        animal->TryJumpToTarget(0, &rnd, (void*)0x169f3b8, 0.0f, 1);
-        animal->MoveToPointAtSpeed(2, &rnd, 1.0f, 2.0f);
-        animal->d0c0(6, 0);
-        c->MoveToPointAtSpeed(2, self, 1.0f, 2.0f);
-        mem->mAnimId = ((CreatureBase*)c)->PlayAnimation(0x5654df9, 1, -1);
-        mem->mState = 7;
-        FUN_00da61e0(c, 0x19);
-        return 1;
+        return true;
     }
     case 7: {
         if (!c->AnimationFinished(mem->mAnimId))
-            return 1;
+            return true;
         mem->mAnimId = ((CreatureBase*)c)->PlayAnimation(0x5654df4, 1, -1);
         mem->mState = 8;
-        return 1;
+        return true;
     }
     case 8: {
         int ev = -1;
-        if (!c->WaitForAnimEventOrEnd(0xbfa50b5a, &ev, 0, mem->mAnimId, 1))
-            return 1;
+        if (!((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0xbfa50b5a, (unsigned int*)&ev, 0, mem->mAnimId, 1))
+            return true;
         mem->mState = 0;
-        return FUN_00da6270(c, 0x19);
+        return ::FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, kDomesticateOrder);
     }
     }
-    return 1;
+    return true;
 }
 }  // namespace SP
 
