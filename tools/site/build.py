@@ -331,10 +331,10 @@ def model_field(body):
 _ROWS = {}   # manifest / equivalent.txt blob sha -> its addresses, shared by every present_in call
 
 
-def present_in(rev, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game")):
+def present_in(rev, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game"), listed=False):
     """The addresses of `vas` that have byte-exact source in commit `rev`: a manifest row of a slice or a src/game module.  Rows of the generated manifests (match/synth/*, match/clones.txt) do not count: replacing a
     template or clone match with written C++ is new work.  Reads only the manifests, each blob once (a `git grep` of
-    the whole tree per merged pull request took minutes on every core)."""
+    the whole tree per merged pull request took minutes on every core).  `listed`: also rows on known_failures.txt."""
     if not vas:
         return set()
     blobs = []
@@ -355,7 +355,7 @@ def present_in(rev, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game")
     found = set()
     for s in blobs:
         found |= _ROWS[s] & vas
-    if pattern is not MANIFEST_RE:
+    if pattern is not MANIFEST_RE or listed:
         return found
     try:   # rows listed but failing the fingerprint check (tools/ci/known_failures.txt) were not byte-exact yet
         found -= known_vas(git("show", "%s:tools/ci/known_failures.txt" % rev))
@@ -381,7 +381,7 @@ def shape_in(rev, vas):
     return {int(l.split()[0], 16) for l in text.splitlines() if l.strip() and not l.startswith("#")} & vas
 
 
-CREDIT_VERSION = "5"   # bump when pr_facts changes what it records
+CREDIT_VERSION = "6"   # bump when pr_facts changes what it records
 MAINTAINER = "NoahBPeterson"
 
 
@@ -389,7 +389,8 @@ def pr_facts(sha, base=None):
     """What one merge changed since `base` (its first parent by default), from git alone (so it never changes once merged and is cached by merge sha): the manifest
     and equivalent.txt rows it added and removed, which of them were already byte-exact (or equivalent) in
     `base` (and which removed equivalent rows were byte-exact there), which were shape-only rows there, which
-    a tool had already generated there, and which removed rows were a move: the function is still byte-exact after it. None when the merge is not in the history."""
+    a tool had already generated there, and which removed rows were a move: another
+    row still lists the function after it (#2660 removed generated rows of functions with written C++). None when the merge is not in the history."""
     base = base or "%s^" % sha
     try:
         diff = git("diff", base, sha, "--unified=0", "--", "match", "src/game")
@@ -408,7 +409,7 @@ def pr_facts(sha, base=None):
     return {"added": added, "removed": removed, "pb": present_in(base, net), "shaped": shape_in(base, net),
             "eadded": eadded, "eremoved": eremoved, "ebx": present_in(base, eremoved - eadded),
             "epb": present_in(base, enet) | present_in(base, enet, EQUIV_RE),
-            "gen": generated_in(base, net), "moved": present_in(sha, removed - added)}
+            "gen": generated_in(base, net), "moved": present_in(sha, removed - added, listed=True)}
 
 
 def load_facts(path):
