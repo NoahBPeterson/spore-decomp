@@ -74,53 +74,7 @@ __declspec(noinline) void nSPCreatureAnim::baked_animation_s009ac530::GetFrameRa
 }
 
 static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int channel, float* outRotation);
-
-// @ 0x009adfd0
-static __declspec(noinline) void __stdcall FUN_009adfd0(int b, int st, float* a, float* q)
-{
-    if (*(char*)(b + 0x1c) != '\0') {
-        float fVar5 = *(float*)(b + 0x18);
-        float fVar1 = *(float*)(b + 0x14);
-        float fVar2 = a[1];
-        float fVar3 = a[2];
-        *(float*)(st + 0x280) = *(float*)(st + 0x280) * fVar1 + a[0] * fVar5;
-        *(float*)(st + 0x284) = *(float*)(st + 0x284) * fVar1 + fVar2 * fVar5;
-        *(float*)(st + 0x288) = *(float*)(st + 0x288) * fVar1 + fVar3 * fVar5;
-        fVar5 = *(float*)(b + 0x18);
-        float local_14 = *(float*)(b + 0x14);
-        float local_8 = q[2] * fVar5;
-        float local_4 = q[3] * fVar5;
-        float local_c = q[1] * fVar5;
-        float local_1c = *(float*)(st + 0x290) * local_14;
-        float local_18 = *(float*)(st + 0x294) * local_14;
-        fVar5 = fVar5 * q[0];
-        float local_20 = local_14 * *(float*)(st + 0x28c);
-        local_14 = *(float*)(st + 0x298) * local_14;
-        if (0.0f <= ((local_14 * local_4 + local_18 * local_8) + local_1c * local_c) + local_20 * fVar5) {
-            local_18 = local_18 + local_8; local_14 = local_14 + local_4;
-            local_20 = local_20 + fVar5; local_1c = local_1c + local_c;
-        } else {
-            local_18 = local_18 - local_8; local_14 = local_14 - local_4;
-            local_20 = local_20 - fVar5; local_1c = local_1c - local_c;
-        }
-        float local_10[1];
-        uint32_t* puVar4 = (uint32_t*)FUN_0099cae0(local_10, &local_20, 0);
-        *(uint32_t*)(st + 0x28c) = puVar4[0];
-        *(uint32_t*)(st + 0x290) = puVar4[1];
-        *(uint32_t*)(st + 0x294) = puVar4[2];
-        *(uint32_t*)(st + 0x298) = puVar4[3];
-        *(uint8_t*)(st + 0x38) = 1;
-        return;
-    }
-    *(float*)(st + 0x10) = a[0];
-    *(float*)(st + 0x14) = a[1];
-    *(float*)(st + 0x18) = a[2];
-    *(float*)(st + 0x1c) = q[0];
-    *(float*)(st + 0x20) = q[1];
-    *(float*)(st + 0x24) = q[2];
-    *(float*)(st + 0x28) = q[3];
-    *(uint8_t*)(st + 0x38) = 1;
-}
+static __declspec(noinline) void __stdcall FUN_009adfd0(int b, int st, float* a, float* q);
 
 struct BoneMask_009ae450 {
     uint32_t pad[6];
@@ -166,7 +120,15 @@ struct NodeData_009afda0 {
 };
 struct Node_009afda0 {
     NodeData_009afda0* mpData;
-    char pad4[700 - 4];
+    char pad4[0x10 - 4];
+    cSPVector3 mPosition;      // +0x10
+    rw::math::fpu::QuaternionTemplate<float, 0> mRotation;         // +0x1c
+    char pad2c[0x38 - 0x2c];
+    bool mPosed;               // +0x38
+    char pad39[0x280 - 0x39];
+    cSPVector3 mBlendPosition; // +0x280  the pose the running blend has built so far
+    rw::math::fpu::QuaternionTemplate<float, 0> mBlendRotation;    // +0x28c
+    char pad29c[700 - 0x29c];
 };
 struct NodeVector_009afda0 {
     Node_009afda0* mpBegin;
@@ -344,6 +306,59 @@ static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int
         SetRotation(rotation1, Sum(from, to));
     SetRotation(*rotation, *(const Rotation*)FUN_0099cae0(&rotation0, &rotation1, 0));
     }
+}
+
+static __forceinline void Add(mig_009afda0::Rotation& sum, const mig_009afda0::Rotation& part)
+{
+    sum.x += part.x;
+    sum.y += part.y;
+    sum.z += part.z;
+    sum.w += part.w;
+}
+static __forceinline void Subtract(mig_009afda0::Rotation& sum, const mig_009afda0::Rotation& part)
+{
+    sum.x -= part.x;
+    sum.y -= part.y;
+    sum.z -= part.z;
+    sum.w -= part.w;
+}
+// what is kept of the old position plus the new part, in the order cl has to see for retail's registers
+static __forceinline cSPVector3 KeepAndAdd(const cSPVector3& position, float keep, cSPVector3 part)
+{
+    cSPVector3 old, sum;
+    old.x = position.x;
+    old.y = position.y;
+    sum.x = old.x * keep + part.x;
+    old.z = position.z;
+    sum.y = old.y * keep + part.y;
+    sum.z = old.z * keep + part.z;
+    return sum;
+}
+// @ 0x009adfd0  gives a bone its sampled position and rotation, or adds them by weight to the pose it already has
+static __declspec(noinline) void __stdcall FUN_009adfd0(int b, int st, float* a, float* q)
+{
+    using namespace mig_009afda0;
+    const blend_pose* const pose = (const blend_pose*)b;
+    Node_009afda0* const node = (Node_009afda0*)st;
+    const cSPVector3& position = *(const cSPVector3*)a;
+    const Rotation& rotation = *(const Rotation*)q;
+    if (pose->mBlendIn) {
+        SetVector(node->mBlendPosition, KeepAndAdd(node->mBlendPosition, pose->mKeep, Scaled(position, pose->mWeight)));
+        const Rotation part = Times(rotation, pose->mWeight);
+        Rotation sum = Times(*(const Rotation*)&node->mBlendRotation, pose->mKeep);
+        const float cosine = Dot(sum, part);
+        if (cosine < 0.0f)      // the shorter way round
+            Subtract(sum, part);
+        else
+            Add(sum, part);
+        Rotation normalized;
+        SetRotation(node->mBlendRotation, *(const Rotation*)FUN_0099cae0(&normalized, &sum, 0));
+        node->mPosed = true;
+        return;
+    }
+    SetVector(node->mPosition, position);
+    SetRotation(node->mRotation, rotation);
+    node->mPosed = true;
 }
 
 namespace mig_009afda0 {
