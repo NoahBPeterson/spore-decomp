@@ -2252,6 +2252,56 @@ __declspec(noinline) void IKFinishGoals(creature_instance_data_s009e_9430* creat
     Store(sumPos, body->ik_particle_extra);
 }
 
+// The sum of the squares in the order retail's retarget pass adds them; the other callers use Length.
+inline float LengthFromW(const vector_4_s009e_9430& q)
+{
+    return (float)sqrt((double)q.x * q.x + ((double)q.y * q.y + ((double)q.z * q.z + (double)q.w * q.w)));
+}
+
+// Called by IKCreatureRetargetGoals (0x009eab60) on the root body after the per-body retarget loop. Like
+// IKFinishGoals, but it sums the goals of the root's children with IKSumDelegatedGoals, where one count covers both
+// the position and the rotation.
+// @ 0x009ea370
+__declspec(noinline) void IKFinishRetargetGoals(creature_instance_data_s009e_9430* creature, creature_body_instance_data_s009e_9430* body)
+{
+    int count = 0;
+    vector_4_s009e_9430 sumRot;
+    sumRot.Set(0.0f, 0.0f, 0.0f, 0.0f);
+    vector_3_s009e_9430 sumPos;
+    sumPos.Set(0.0f, 0.0f, 0.0f);
+    IKSumDelegatedGoals(creature, body, &count, &sumPos, &sumRot);
+    if (count == 0)
+        return;
+
+    Average(sumPos, count);
+    const float length = LengthFromW(sumRot);
+    if (length != 0.0f)
+        Divide(sumRot, length);
+    sumPos = Add(sumPos * g_IKGoalBlend, body->ik_goal_pos * (1.0f - g_IKGoalBlend));
+    AddAligned(sumRot, sumRot * g_IKGoalBlend, body->ik_goal_orientation * (1.0f - g_IKGoalBlend));
+
+    {
+        vector_4_s009e_9430 orientation;
+        QuatNormalize(&orientation, &sumRot, 0);
+        vector_4_s009e_9430 delta;
+        delta = QuaternionRelative(orientation, body->ik_goal_orientation);
+
+        const creature_body_static_data_s009e_9430* const shape = body->static_data;
+        const unsigned long numChildren = shape->num_children;
+        for (unsigned long i = 0; i < numChildren; ++i)
+        {
+            creature_body_instance_data_s009e_9430* const child = &body->first_child[i];
+            child->ik_particle_goal = sumPos + RotateVector(delta, child->ik_particle_goal - body->ik_goal_pos);
+            child->ik_particle = sumPos + RotateVector(delta, child->ik_particle - body->ik_goal_pos);
+        }
+        Store(orientation, body->ik_goal_orientation);
+    }
+    Store(sumPos, body->ik_goal_pos);
+    Store(sumPos, body->ik_particle);
+    Store(sumPos, body->ik_particle_goal);
+    Store(sumPos, body->ik_particle_extra);
+}
+
 // Goal transform for a body in blended-goal mode (mode 1).  Normalises the four
 // optional joint contributions first, then resolves the goal orientation and
 // position from whichever of them are enabled.  p2 is the body-space offset of
@@ -2261,182 +2311,6 @@ __declspec(noinline) void IKFinishGoals(creature_instance_data_s009e_9430* creat
 
 
 #include <math.h>
-namespace mig_s009ea370 {
-// Slice s009ea370 -- 0x009ea370 nSPCreatureAnim::IKFinishRetargetGoals (name guessed; called by
-// IKCreatureRetargetGoals 0x009eab60 on the root body after the per-body retarget loop).
-// It re-sums the delegated goals of the root's children (IKSumDelegatedGoals 0x009e9af0), blends the averaged
-// position / orientation into the root's own (kWeight toward the goals), then rigidly moves every child's
-// particle and particle-goal by the position/rotation change and stores the new root pose in all the
-// duplicated root slots (+0x190 / +0x1b0 / +0x1c8 / +0x1d4).
-// Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-
-namespace checkerlib
-{
-class vector_3_s009e_a370
-{ public:
-    float x, y, z;
-};
-class vector_4_s009e_a370
-{ public:
-    float x, y, z, w;
-};
-__forceinline vector_4_s009e_a370 Normalize(const vector_4_s009e_a370& q, float* pLength)   // 0x0099cae0
-{ return ((vector_4_s009e_a370 (__cdecl*)(const vector_4_s009e_a370&, float*))&::checkerlib::Normalize)(q, pLength); }
-}  // namespace checkerlib
-using namespace checkerlib;
-
-extern float g_ikRetargetBlend;   // DAT 0x01550a60 (blend weight toward the summed goals)
-
-namespace nSPCreatureAnim
-{
-struct creature_instance_data_s009e_a370;
-
-struct creature_body_static_data_s009e_a370   // retail layout (partial)
-{
-    uint32_t      pad_000[0x208 / 4];
-    unsigned long num_children;                    // +0x208
-};
-
-struct creature_body_instance_data_s009e_a370   // size 0x2bc (retail)
-{
-    creature_body_static_data_s009e_a370*   static_data;                  // +0x000
-    uint32_t                     pad_004[2];
-    creature_body_instance_data_s009e_a370* first_child;                  // +0x00c
-    uint32_t                     pad_010[(0x190 - 0x10) / 4];
-    vector_3_s009e_a370                     ik_pos;                       // +0x190 (name guessed)
-    vector_4_s009e_a370                     ik_goal_orientation;          // +0x19c
-    uint32_t                     pad_1ac[1];
-    vector_3_s009e_a370                     ik_particle;                  // +0x1b0
-    uint32_t                     pad_1bc[(0x1c8 - 0x1bc) / 4];
-    vector_3_s009e_a370                     ik_particle_goal;             // +0x1c8
-    vector_3_s009e_a370                     ik_particle_extra;            // +0x1d4
-    uint32_t                     pad_1e0[(0x2bc - 0x1e0) / 4];
-};
-typedef char AssertBodySize[sizeof(creature_body_instance_data_s009e_a370) == 0x2bc ? 1 : -1];
-
-// 0x009e9af0
-__forceinline void IKSumDelegatedGoals(creature_instance_data_s009e_a370* creature, creature_body_instance_data_s009e_a370* body, int* count, vector_3_s009e_a370* sumPos, vector_4_s009e_a370* sumRot)
-{ ((void (__cdecl*)(creature_instance_data_s009e_a370*, creature_body_instance_data_s009e_a370*, int*, vector_3_s009e_a370*, vector_4_s009e_a370*))&::mig_s009e9430::nSPCreatureAnim::IKSumDelegatedGoals)(creature, body, count, sumPos, sumRot); }   // 0x009e9af0
-
-// @ 0x009ea370
-__declspec(noinline) void IKFinishRetargetGoals(creature_instance_data_s009e_a370* creature, creature_body_instance_data_s009e_a370* body)
-{
-    int      count = 0;
-    vector_3_s009e_a370 sumPos;
-    vector_4_s009e_a370 sumRot;
-    sumRot.x = 0.0f; sumRot.y = 0.0f; sumRot.z = 0.0f; sumRot.w = 0.0f;
-    sumPos.x = 0.0f; sumPos.y = 0.0f; sumPos.z = 0.0f;
-
-    IKSumDelegatedGoals(creature, body, &count, &sumPos, &sumRot);
-    if (count == 0)
-        return;
-
-    float inv = 1.0f / (float)count;
-
-    // normalize the summed orientation (exact zero test, x87 double length)
-    float len = (float)sqrt((double)sumRot.x * sumRot.x +
-                            ((double)sumRot.y * sumRot.y + ((double)sumRot.z * sumRot.z + (double)sumRot.w * sumRot.w)));
-    if (len != 0.0f)
-    {
-        float il = 1.0f / len;
-        sumRot.x = il * sumRot.x;
-        sumRot.y = sumRot.y * il;
-        sumRot.w = sumRot.w * il;
-        sumRot.z = sumRot.z * il;
-    }
-
-    const float s = g_ikRetargetBlend;
-    const float t = 1.0f - s;
-
-    // blended position
-    float newX = s * (inv * sumPos.x) + body->ik_pos.x * t;
-    float newY = (inv * sumPos.y) * s + body->ik_pos.y * t;
-    float newZ = (inv * sumPos.z) * s + body->ik_pos.z * t;
-
-    // blended orientation, in the hemisphere of the old one
-    float ow_x = body->ik_goal_orientation.x * t;
-    float ow_y = body->ik_goal_orientation.y * t;
-    float ow_z = body->ik_goal_orientation.z * t;
-    float ow_w = body->ik_goal_orientation.w * t;
-    float sx = s * sumRot.x, sy = sumRot.y * s, sz = sumRot.z * s, sw = sumRot.w * s;
-    vector_4_s009e_a370 b;
-    if (0.0f <= ((sx * ow_x + sw * ow_w) + sz * ow_z) + sy * ow_y)
-    {
-        b.z = sz + ow_z;
-        b.x = sx + ow_x;
-        b.y = sy + ow_y;
-        b.w = sw + ow_w;
-    }
-    else
-    {
-        b.z = sz - ow_z;
-        b.x = sx - ow_x;
-        b.y = sy - ow_y;
-        b.w = sw - ow_w;
-    }
-    vector_4_s009e_a370 n = Normalize(b, 0);
-
-    // delta = n * conj(old orientation)
-    const float bx = body->ik_goal_orientation.x;
-    const float by = body->ik_goal_orientation.y;
-    const float bz = body->ik_goal_orientation.z;
-    const float bw = body->ik_goal_orientation.w;
-    unsigned long numChildren = body->static_data->num_children;
-    float qx = ((bw * n.x - bx * n.w) + by * n.z) - bz * n.y;
-    float qy = ((bw * n.y - bx * n.z) - by * n.w) + bz * n.x;
-    float qz = ((bx * n.y + bw * n.z) - by * n.x) - bz * n.w;
-    float qw = ((bz * n.z + by * n.y) + bw * n.w) + bx * n.x;
-
-    if (numChildren != 0)
-    {
-        float wx = qw * qx;
-        float wy = qw * qy;
-        float wz = qw * qz;
-        float yx = qy * qx;
-        float xx = -(qx * qx);
-        float zx = qz * qx;
-        float yy = -(qy * qy);
-        float zy = qz * qy;
-        float zz = -(qz * qz);
-        unsigned long off = 0;
-        do
-        {
-            creature_body_instance_data_s009e_a370* c =
-                (creature_body_instance_data_s009e_a370*)((char*)body->first_child + off);
-            float dy = c->ik_particle_goal.y - body->ik_pos.y;
-            float dz = c->ik_particle_goal.z - body->ik_pos.z;
-            float dx = c->ik_particle_goal.x - body->ik_pos.x;
-            c->ik_particle_goal.x = ((((yx - wz) * dy + (zx + wy) * dz) + (zz + yy) * dx) * 2.0f + dx) + newX;
-            c->ik_particle_goal.y = ((((zz + xx) * dy + (zy - wx) * dz) + (yx + wz) * dx) * 2.0f + dy) + newY;
-            c->ik_particle_goal.z = ((((yy + xx) * dz + (zy + wx) * dy) + (zx - wy) * dx) * 2.0f + dz) + newZ;
-
-            float py = c->ik_particle.y - body->ik_pos.y;
-            float pz = c->ik_particle.z - body->ik_pos.z;
-            float px = c->ik_particle.x - body->ik_pos.x;
-            off += 0x2bc;
-            --numChildren;
-            c->ik_particle.x = (((pz * (zx + wy) + py * (yx - wz)) + px * (zz + yy)) * 2.0f + px) + newX;
-            c->ik_particle.y = (((pz * (zy - wx) + py * (zz + xx)) + px * (yx + wz)) * 2.0f + py) + newY;
-            c->ik_particle.z = (((py * (zy + wx) + pz * (yy + xx)) + px * (zx - wy)) * 2.0f + pz) + newZ;
-        } while (numChildren != 0);
-    }
-
-    body->ik_goal_orientation = n;
-    body->ik_pos.x = newX;
-    body->ik_pos.y = newY;
-    body->ik_pos.z = newZ;
-    body->ik_particle.x = newX;
-    body->ik_particle.y = newY;
-    body->ik_particle.z = newZ;
-    body->ik_particle_goal.x = newX;
-    body->ik_particle_goal.y = newY;
-    body->ik_particle_goal.z = newZ;
-    body->ik_particle_extra.x = newX;
-    body->ik_particle_extra.y = newY;
-    body->ik_particle_extra.z = newZ;
-}
-}  // namespace nSPCreatureAnim
-} // namespace mig_s009ea370
 
 
 #include <math.h>
@@ -2841,7 +2715,7 @@ __forceinline void IKSumDelegatedGoals(creature_instance_data_s009e_ab60* creatu
 { ((void (__cdecl*)(creature_instance_data_s009e_ab60*, creature_body_instance_data_s009e_ab60*, int*, vector_3_s009e_ab60*, vector_4_s009e_ab60*))&::mig_s009e9430::nSPCreatureAnim::IKSumDelegatedGoals)(creature, body, count, sumPos, sumRot); }   // 0x009e9af0
 // Root pass after the per-body retarget (name guessed).
 __forceinline void IKFinishRetargetGoals(creature_instance_data_s009e_ab60* creature, creature_body_instance_data_s009e_ab60* root)
-{ ((void (__cdecl*)(creature_instance_data_s009e_ab60*, creature_body_instance_data_s009e_ab60*))&::mig_s009ea370::nSPCreatureAnim::IKFinishRetargetGoals)(creature, root); }   // 0x009ea370
+{ ((void (__cdecl*)(creature_instance_data_s009e_ab60*, creature_body_instance_data_s009e_ab60*))&::mig_s009e9430::nSPCreatureAnim::IKFinishRetargetGoals)(creature, root); }   // 0x009ea370
 
 // a * conjugate(b): the rotation that takes b to a.
 inline vector_4_s009e_ab60 QuaternionProductConjugate(const vector_4_s009e_ab60& a, const vector_4_s009e_ab60& b)
