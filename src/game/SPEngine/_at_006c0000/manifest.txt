@@ -117,3 +117,4 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ??$SkinVertex@$03@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z  006c4200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?MapBox@VertexProjection@@YAPAUVector2@1@PAU21@ABUVector3@1@1ABU21@ABUTextureInfo@1@@Z  006c2ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?ProjectBox@VertexProjection@@YA_NPAUVector2@1@IPBUMesh@1@PBUVertexIndices@1@PBUStream@1@PBU21@PBUTextureInfo@1@@Z  006c3080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ??$Project@U?$Planar@UPlaneXY@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006cf120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

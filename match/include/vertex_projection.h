@@ -51,6 +51,42 @@ struct Stream {
     const T* At(int index) const { return reinterpret_cast<const T*>(mpData + mStride * index); }
 };
 
+// Local copy of the bone indices stream. Its buffer reference has the same lifetime
+// as Stream::mpBuffer, but the member destructor handles the release.
+struct BoneStream {
+    struct BufferRef {
+        Buffer* mpBuffer;
+
+        explicit BufferRef(Buffer* const& buffer) : mpBuffer(buffer)
+        {
+            if (mpBuffer)
+                mpBuffer->AddRef();
+        }
+        ~BufferRef()
+        {
+            if (mpBuffer)
+                mpBuffer->Release();
+        }
+    };
+
+    int mUnknown00;
+    char* mpData;
+    unsigned short mUnknown08;
+    unsigned short mStride;
+    BufferRef mBuffer;
+
+    explicit BoneStream(const Stream& stream)
+        : mUnknown00(stream.mUnknown00), mpData(stream.mpData), mUnknown08(stream.mUnknown08), mStride(stream.mStride),
+          mBuffer(stream.mpBuffer) {}
+
+    template <class T>
+    const T* At(int index) const { return reinterpret_cast<const T*>(mpData + mStride * index); }
+
+private:
+    BoneStream(const BoneStream&);
+    BoneStream& operator=(const BoneStream&);
+};
+
 struct Mesh {
     struct Element {
         int mUnknown00[4];
@@ -79,9 +115,10 @@ struct TextureInfo {
 // Formats of the bone indices. They count registers, of which a bone takes three.
 template <class T>
 struct Bones4 {
-    static void Read(int (&bones)[4], const Stream& stream, int index)
+    template <class IndexStream>
+    static void Read(int (&bones)[4], const IndexStream& stream, int index)
     {
-        const T* registers = stream.At<T>(index);
+        const T* registers = stream.template At<T>(index);
         const int bone3 = registers[3] / 3;
         const int bone2 = registers[2] / 3;
         const int bone1 = registers[1] / 3;
@@ -281,11 +318,25 @@ struct Planar {
     }
 };
 
+// Both stream types retain and release the same buffer. The planar projections with
+// four indices and three float weights reload the weight buffer first on exit.
+// Giving the bone buffer its own owner reproduces that order without changing the loop.
+template <class Mapping, class BoneFormat, class WeightFormat>
+struct BoneBinding {
+    typedef Stream Type;
+};
+
+template <>
+struct BoneBinding<Planar<PlaneXY>, ByteBones4, FloatWeights<3> > {
+    typedef BoneStream Type;
+};
+
 template <class Mapping, class BoneFormat, class WeightFormat>
 bool Project(Vector2* out, unsigned count, const Mesh* mesh, const VertexIndices* indices, const Stream* positions,
              const Mapping* mapping, const TextureInfo* texture, int boneElement, int weightElement, const Stream* matrices)
 {
-    Stream boneStream(mesh->GetStream(boneElement));
+    typedef typename BoneBinding<Mapping, BoneFormat, WeightFormat>::Type BoneStreamType;
+    BoneStreamType boneStream(mesh->GetStream(boneElement));
     Stream weightStream;
     if (weightElement >= 0)
         weightStream = mesh->GetStream(weightElement);

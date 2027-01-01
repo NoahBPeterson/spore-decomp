@@ -2185,7 +2185,7 @@ template bool Project<Planar<PlaneXY>, ShortBones4, FloatWeights<2> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
     const Stream*);
 
-// @ 0x006cf120
+// @ 0x006cf120 ??$Project@U?$Planar@UPlaneXY@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Planar<PlaneXY>, ByteBones4, FloatWeights<3> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
     const Stream*);
