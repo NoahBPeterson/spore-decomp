@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEngine/SPJobManager.cpp  ?WaitForJobUnderLock@cJobManagerExt@@QAEXPAUMutexScopedLock@@PAVcJobData@SP@@@Z  00692150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
