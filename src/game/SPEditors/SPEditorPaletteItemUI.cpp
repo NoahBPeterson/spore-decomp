@@ -522,6 +522,8 @@ typedef EA::ResourceMan::Key_s005c_7500 ResKey;
 }
 namespace SP {
 struct Rect4 {
+  Rect4() {}
+  Rect4(const Rect4& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
   float x0, y0, x1, y1;
 };
 }
@@ -549,6 +551,7 @@ class WinRef {
  public:
   T* mpObject;
   WinRef() : mpObject(0) {}
+  WinRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
   ~WinRef() { if (mpObject) mpObject->Release(); }
   WinRef& operator=(T* p) {
     if (p != mpObject) {
@@ -561,7 +564,17 @@ class WinRef {
     }
     return *this;
   }
-  void SetOol(T* p);  // 0x00b5f950: AutoRefCount<T>::operator=(T*), not inlined
+  __declspec(noinline) void SetOol(T* p)  // 0x00b5f950: AutoRefCount<T>::operator=(T*), not inlined
+  {
+    if (p != mpObject) {
+      T* const pTemp = mpObject;
+      if (p)
+        p->AddRef();
+      mpObject = p;
+      if (pTemp)
+        pTemp->Release();
+    }
+  }
   operator T*() const { return mpObject; }
   T* operator->() const { return mpObject; }
 };
@@ -592,6 +605,9 @@ struct SwatchView {
 namespace SP {
 struct Vec2 {
   float x, y;
+  Vec2() {}
+  Vec2(float px, float py) : x(px), y(py) {}
+  Vec2(const Vec2& v) : x(v.x), y(v.y) {}
 };
 }
 namespace SP {
@@ -623,7 +639,8 @@ class DragAndBuy {
 namespace SP {
 struct DragAndBuyRef {
   DragAndBuy* mpObject;
-  DragAndBuyRef(DragAndBuy* p);  // 0x00572660
+  __declspec(noinline) DragAndBuyRef(DragAndBuy* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }  // 0x00572660
+  ~DragAndBuyRef() { if (mpObject) mpObject->Release(); }
 };
 }
 namespace SP {
@@ -661,7 +678,7 @@ namespace SP {
 inline bool EditorFlag() { return *(int*)(*(char**)((char*)sAppProperties + 0x3c) + 0x118) != 0; }
 }
 namespace SP {
-class cSPOLDPaletteItemUI_s005c_7500 : public EA::COM::IUnknown32_s005c_7500, public EA::RefCountVTemplate_s005c_7500<int> {
+class cSPOLDPaletteItemUI_s005c_7500 : public EA::RefCountVTemplate_s005c_7500<int>, public IWinProc_s005c_6340 {
  public:
   AutoRefCount_s005c_7500<cPaletteFilter> mData;  // +0xc
   AutoRefCount_s005c_7500<cSPSwatch_s005c_7500> mSwatch;     // +0x10
@@ -928,6 +945,7 @@ cSPPaletteItemUISelectable_s005c_6340::cSPPaletteItemUISelectable_s005c_6340()
 
 // @ 0x005c7500
 namespace SP {
+typedef UIWindowInterface* (*CreateImageWindowFn_5c7500)(EA::ResourceMan::Key const*, Vec2, UIWindowInterface*);
 void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent, int arg3, cSPSwatch_s005c_7500* swatch)
 {
   mData = item;
@@ -940,8 +958,6 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent
   if (type == 0x81c74dbc || type == 0x8bfac054 || type == 0xe1e54b3b)
     hasImage = false;
   WinRef<UIWindow> win;
-  void* iconId = 0;
-  uint32_t iconValue = 0;
 
   if (hasImage) {
     if (EditorFlag() && item)
@@ -949,8 +965,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent
     if (swatch) {
       SwatchInfo* info = ((SwatchView*)swatch)->mInfo;
       if (info) {
-        uint64_t k = SP::MakeItemId(item->mItemKey.mGroup, item->mItemKey.mInstance);
-        isHidden = !((SP::cFilterTarget*)info)->Rejects(k);
+        isHidden = !((SP::cFilterTarget*)info)->Rejects(SP::MakeItemId(item->mItemKey.mGroup, item->mItemKey.mInstance));
         if (!isHidden && !flagged) {
           int r = 1;
           SwatchVerifier* v = ((SwatchView*)swatch)->mVerifier;
@@ -960,48 +975,54 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent
         }
       }
     }
-    if (item)
-      checkResult = item->CheckAccepts(((SwatchView*)swatch)->mInfo);
+    if (item) {
+      SwatchInfo* const info = ((SwatchView*)swatch)->mInfo;
+      checkResult = item->CheckAccepts(info);
+    }
 
     if (isHidden) {
+      uint32_t iconValue;
       ResKey key;
       key.mInstance = 0;
       key.mType = 0;
       key.mGroup = 0;
-      if (!checkResult) {
-        iconValue = (int)((SP::cCityData*)item)->GetCaptureID();
-        key = *item->GetCities();
-      } else {
+      if (checkResult) {
         iconValue = ((cSPPaletteItem_s0064_1770*)item)->GetPriority();
         key = *item->GetPlanetKey();
+      } else {
+        iconValue = (int)((SP::cCityData*)item)->GetCaptureID();
+        key = *item->GetCities();
       }
       if (key.mInstance != 0) {
         ::cSPUILayout layout;
         layout.Init((*(EA::ResourceMan::Key const*)(&key)), true, 0x5b598fa);
-        win.SetOol(((UIWindow*)layout.FindWindowByID(0x902d3163, true)));
+        win.SetOol((UIWindow*)layout.FindWindowByID(0x902d3163, true));
       }
-      if (win && key.mInstance != 0) {
+      if (win) {
         parent->AddChild(win);
         Rect4 r = *win->GetArea();
-        r.x1 = r.x1 - r.x0;
-        r.y1 = r.y1 - r.y0;
+        const float width = r.x1 - r.x0;
+        const float height = r.y1 - r.y0;
         r.x0 = 0.0f;
         r.y0 = 0.0f;
+        r.x1 = width;
+        r.y1 = height;
         Pollinator_00806d10(win, &r);
         UIWindow* child = win->FindWindowByID(0x4976e19, false);
         if (child && iconValue) {
           child->SetFlag(0x10, true);
-          SetWindowIconImage((UIWindowInterface *)child, (int)(GetImageFromLayout(iconValue)), 0);
+          void* const image = GetImageFromLayout(iconValue);
+          SetWindowIconImage((UIWindowInterface *)child, (int)image, 0);
         }
       } else {
         ResKey fallback(0x3cf13a01, 0x2f7d0004, 0x11c0bde);
-        win.SetOol((UIWindow*)CreateImageWindow((EA::ResourceMan::Key const*)&fallback, 0.0f, 0.0f, (UIWindowInterface*)parent));
+        win.SetOol((UIWindow*)((CreateImageWindowFn_5c7500)&CreateImageWindow)((EA::ResourceMan::Key const*)&fallback, Vec2(0.0f, 0.0f), (UIWindowInterface*)parent));
       }
     } else if (EditorFlag() && flagged) {
       ResKey lockedKey(0x43c6e503, 0x2f7d0004, 0x11c0bde);
-      win.SetOol((UIWindow*)CreateImageWindow((EA::ResourceMan::Key const*)&lockedKey, 0.0f, 0.0f, (UIWindowInterface*)parent));
+      win.SetOol((UIWindow*)((CreateImageWindowFn_5c7500)&CreateImageWindow)((EA::ResourceMan::Key const*)&lockedKey, Vec2(0.0f, 0.0f), (UIWindowInterface*)parent));
     } else {
-      win = (UIWindow*)CreateImageWindow((EA::ResourceMan::Key const*)&mData->mThumbnailKey, 0.0f, 0.0f, (UIWindowInterface*)parent);
+      win = (UIWindow*)((CreateImageWindowFn_5c7500)&CreateImageWindow)((EA::ResourceMan::Key const*)&mData->mThumbnailKey, Vec2(0.0f, 0.0f), (UIWindowInterface*)parent);
     }
   } else {
     win = CreateWindowFor(parent);
@@ -1011,7 +1032,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent
     win->SetField60(arg3);
     if (isHidden) {
       if (item && ((cSPPaletteItem_s005c_6620*)item)->IsHidden()) {
-        win->AddWinProc((char*)this + 8);
+        win->AddWinProc(static_cast<IWinProc_s005c_6340*>(this));
         win->SetFlag(0x10, false);
         win->SetFlag(2, true);
       } else {
@@ -1019,49 +1040,31 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cPaletteFilter* item, UIWindow* parent
         win->SetFlag(2, false);
       }
     } else if (EditorFlag() && flagged) {
-      Vec2 pos;
-      pos.x = 5.0f;
-      pos.y = -15.0f;
+      Vec2 pos(5.0f, -15.0f);
       cString text(0x496bfb26, 0x538602b, 0);
-      cSPUITooltipWinProc* tip = new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
-          cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), &pos, 0, &g_data13f80fc, 0);
-      if (tip)
-        tip->AddRef();
+      WinRef<cSPUITooltipWinProc> tip(new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
+          cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), &pos, 0, &g_data13f80fc, 0));
       win->AddWinProc(tip);
-      if (tip)
-        tip->Release();
     } else {
-      DragAndBuy* obj = 0;
-      bool create = false;
-      switch (mData->mItemType) {
+      switch ((uint32_t)mData->mItemType) {
         case 0x4d863c8b:
         case 0x0fcafd26:
         case 0x2b885df4:
         case 0xe73759f3:
           if (swatch) {
-            obj = SP::SwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy());
-            if (obj)
-              obj->AddRef();
-            create = true;
+            WinRef<DragAndBuy> drag((DragAndBuy*)SP::SwatchManager()->CreateSwatch((cSPSwatch_s005f_07e0*)new ("Editor", 0, 0, 0, 0) DragAndBuy()));
+            drag->Init(&mData->mItemKey, win, parent, 0xb2e18705, mData, swatch, true);
+            mDragAndBuy.SetOol(drag);
           }
           break;
         case 0xa2e50993:
         case 0xc9db779b:
           if (swatch) {
-            DragAndBuyRef r(
-                SP::SwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy()));
-            obj = r.mpObject;
-            create = true;
+            DragAndBuyRef drag((DragAndBuy*)SP::SwatchManager()->CreateSwatch((cSPSwatch_s005f_07e0*)new ("Editor", 0, 0, 0, 0) DragAndBuy()));
+            drag.mpObject->Init(&mData->mItemKey, win, parent, 0xb2e18705, mData, swatch, true);
+            mDragAndBuy.SetOol(drag.mpObject);
           }
           break;
-        default:
-          break;
-      }
-      if (create) {
-        obj->Init(&mData->mItemKey, win, parent, 0xb2e18705, mData, swatch, true);
-        mDragAndBuy.SetOol(obj);
-        if (obj)
-          obj->Release();
       }
     }
   }

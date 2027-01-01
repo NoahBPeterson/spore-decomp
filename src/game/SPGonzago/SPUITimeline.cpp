@@ -8287,10 +8287,11 @@ void cTimelinePanel::Update(uint32_t dt)
             const float y = e->mY;
             const float height = e->mHeight;
             const float bottom = height + y;
-            const float edge = e->mWidth + x;
+            Point_s00e4_23a0 rightEdge;
+            rightEdge.x = e->mWidth + x;
             Point_s00e4_23a0 span;  // left and right edge on the screen
             span.x = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(x, y)).x;
-            span.y = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(edge, bottom)).x;
+            span.y = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(rightEdge.x, bottom)).x;
             bool bInView;
             bool bNearView;
             if (progress >= 1.0f) {

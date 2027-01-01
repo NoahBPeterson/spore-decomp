@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005a63d0  2159  cSPColorSwatch::Update: complete (timers, glow, expansion grid, owner transfer); timer clamps use SSE maxss/minss intrinsics and /arch:IA32 keeps the non-intrinsic float math in x87 so

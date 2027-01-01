@@ -2282,8 +2282,8 @@ extern "C" int __stdcall FUN_00bef980(int type) throw(...)
     }
 }
 
-// @ 0x00befa50
-int __stdcall FUN_00befa50(int type)
+// How many cities a civilization needs for a superweapon.
+static __forceinline int CitiesNeededForSuperweapon(int type)
 {
     switch (type) {
     case 0:  return 2;
@@ -2300,6 +2300,12 @@ int __stdcall FUN_00befa50(int type)
     case 11: return 2;
     }
     return 1;
+}
+
+// @ 0x00befa50
+int __stdcall FUN_00befa50(int type)
+{
+    return CitiesNeededForSuperweapon(type);
 }
 
 // @ 0x00befbc0
@@ -2495,3 +2501,93 @@ u8 CStub::FUN_00beff90(float* pos, int specialty)
 float g168c420 = 0.0f;  // 0x0168c420
 float g168c424 = 0.0f;  // 0x0168c424
 float g168c428 = 0.0f;  // 0x0168c428
+
+// ---- 0x00bf23d0: in this file because retail keeps edx across its call to FUN_00bef980
+extern unsigned char DAT_0168bd6c;                                     // 0x0168bd6c, cheat: every superweapon
+void FUN_00555e80(void*, void*);                                       // 0x00555e80, appends a tool set to the vector
+struct UnlockedTools_00bf23d0 {                                        // what the current terrain sphere's record holds
+    char mPad00[0x10fc];
+    void* mToolSets[3];                                                // +0x10fc
+};
+struct SuperweaponFlags_00bf23d0 {                                     // cCivilization's tail; the header places it at +0x470
+    char mPad00[0x484];
+    bool mCapability[12];                                              // +0x484
+};
+struct ToolIds_00bf23d0 {                                              // eastl::vector<int, eastl::sp_vector_allocator>
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    unsigned int mAllocator[2];                                        // never written
+    __forceinline ToolIds_00bf23d0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~ToolIds_00bf23d0() { if (mpBegin && mpBegin[-1] != 0) operator delete[](mpBegin); }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline int operator[](uint32_t n) const { return mpBegin[n]; }
+};
+struct SuperweaponSettings_00bf23d0 { char mPad00[0xac]; int mFinalCityCount; };   // the Simulator/SimSingleton object
+static __forceinline int SpecialtyOfVehicleKind(int kind)
+{
+    switch (kind) {
+    case 2:  return 1;
+    case 1:  return 2;
+    case 0:  return 0;
+    default: return -1;
+    }
+}
+static __forceinline int FirstCitySpecialty(const SP::cCivilization* civ)
+{
+    if (civ->mCities.size() == 0)
+        return 0;
+    SP::cCity* const first = civ->mCities[0];
+    if (!first)
+        return 0;
+    return SpecialtyOfVehicleKind(((cCity_s00bd_81d0*)first)->GetVehicleSpecialty());
+}
+static __forceinline SuperweaponSettings_00bf23d0* GetSimSingleton_00bf23d0()
+{
+    if (gSimSingleton_167a60c == 0) {
+        CtorStub* const memory = (CtorStub*)operator new[](0xc8, g_145f924, 0, 0, 0, 0);
+        gSimSingleton_167a60c = memory ? memory->SimSingleton_ctor() : 0;
+    }
+    return (SuperweaponSettings_00bf23d0*)gSimSingleton_167a60c;
+}
+#pragma intrinsic(memset)
+// @ 0x00bf23d0
+void SP::cCivilization::UpdateSuperweaponCapability()
+{
+    memset(((SuperweaponFlags_00bf23d0*)this)->mCapability, 0, sizeof(((SuperweaponFlags_00bf23d0*)this)->mCapability));
+
+    ToolIds_00bf23d0 tools;
+    UnlockedTools_00bf23d0* const unlocked = (UnlockedTools_00bf23d0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+    if (unlocked) {
+        FUN_00555e80(unlocked->mToolSets[0], &tools);
+        FUN_00555e80(unlocked->mToolSets[1], &tools);
+        FUN_00555e80(unlocked->mToolSets[2], &tools);
+    }
+
+    bool hasTopTier = false;
+    for (uint32_t i = 0, n = tools.size(); i < n; ++i) {
+        const int kind = ((int (__thiscall*)(SP::cCivilization*, int))&FUN_00bef980)(this, tools[i]);
+        if (kind == 2 || kind == 5 || kind == 8)
+            hasTopTier = true;
+        if (kind != -1) {
+            if ((int)mCities.size() >= CitiesNeededForSuperweapon(kind) || DAT_0168bd6c)
+                ((SuperweaponFlags_00bf23d0*)this)->mCapability[kind] = true;
+        }
+    }
+    if (!hasTopTier) {
+        int kind = -1;
+        switch (FirstCitySpecialty(this)) {
+        case 2: kind = 5; break;
+        case 1: kind = 8; break;
+        case 0: kind = 2; break;
+        }
+        if (kind != -1 && (int)mCities.size() >= CitiesNeededForSuperweapon(kind))
+            ((SuperweaponFlags_00bf23d0*)this)->mCapability[kind] = true;
+    }
+
+    if ((int)mCities.size() == GetSimSingleton_00bf23d0()->mFinalCityCount) {
+        ((SuperweaponFlags_00bf23d0*)this)->mCapability[2] = false;
+        ((SuperweaponFlags_00bf23d0*)this)->mCapability[8] = false;
+        ((SuperweaponFlags_00bf23d0*)this)->mCapability[5] = false;
+    }
+}

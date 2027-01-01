@@ -1,9 +1,0 @@
-# 0x00a9ce00: c2's choices that make cl 15.00 build retail's bytes from ParticlesEffect.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?BuildParticleTransform@cParticlesEffect_s00a9_ce00@@QAEXPAUcParticle_s00a9_ce00@@MMPAUVector3_s00a9_ce00@@PAUcSPTransform_s00a9_ce00@@@Z 202
-reg ?BuildParticleTransform@cParticlesEffect_s00a9_ce00@@QAEXPAUcParticle_s00a9_ce00@@MMPAUVector3_s00a9_ce00@@PAUcSPTransform_s00a9_ce00@@@Z local1360 xmm2
-reg ?BuildParticleTransform@cParticlesEffect_s00a9_ce00@@QAEXPAUcParticle_s00a9_ce00@@MMPAUVector3_s00a9_ce00@@PAUcSPTransform_s00a9_ce00@@@Z local1362 xmm2
-reg ?BuildParticleTransform@cParticlesEffect_s00a9_ce00@@QAEXPAUcParticle_s00a9_ce00@@MMPAUVector3_s00a9_ce00@@PAUcSPTransform_s00a9_ce00@@@Z local1364 xmm2
-order ?BuildParticleTransform@cParticlesEffect_s00a9_ce00@@QAEXPAUcParticle_s00a9_ce00@@MMPAUVector3_s00a9_ce00@@PAUcSPTransform_s00a9_ce00@@@Z 30 2 < 1
-order ?BuildParticleTransform@cParticlesEffect_s00a9_ce00@@QAEXPAUcParticle_s00a9_ce00@@MMPAUVector3_s00a9_ce00@@PAUcSPTransform_s00a9_ce00@@@Z 35 2 < 1
-order ?BuildParticleTransform@cParticlesEffect_s00a9_ce00@@QAEXPAUcParticle_s00a9_ce00@@MMPAUVector3_s00a9_ce00@@PAUcSPTransform_s00a9_ce00@@@Z 40 2 < 1

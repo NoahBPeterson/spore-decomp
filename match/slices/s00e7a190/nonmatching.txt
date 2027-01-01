@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e7a190  553  FUN_00e7a190(int*,int*,float): complete; master per-cell dispatch - pick the active record by controller mode (0x248/0x194/0xe0 with the -1 fallback), run 0x00e76a80, the 0x112/0x16c/0x51db early-outs, then the id switch (0x51b0 + 0x51b4==3 -> 0x00e6f800 frame, 0x51d4 -> 0x00e71c00, avatar -> 0x00e6f5b0) or the 0x1001..0x100e kind switch. Original takes `this` in ECX and the second record in EAX (in_EAX); cl 7.1 cannot emit that entry convention so the prologue and every field access differ

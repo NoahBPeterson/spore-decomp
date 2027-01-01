@@ -5192,10 +5192,14 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
                     adjust = newHeight - oldHeight;
                 }
                 const Rect_s00e1_6a70* rowArea = &rowWin->GetRealArea();
+                const float bottom = ((rowArea->y2 - rowArea->y1) + adjust) + total;
                 Rect_s00e1_6a70 moved;
+                moved.x1 = rowArea->x1;
                 moved.y1 = total;
-                moved.y2 = ((rowArea->y2 - rowArea->y1) + adjust) + total;
-                rowWin->SetLayoutArea(Rect_s00e1_6a70(rowArea->x1, moved.y1, rowArea->x2, moved.y2));
+                moved.x2 = rowArea->x2;
+                moved.y2 = bottom;
+                IWindow_s00e1_6a70* __restrict window = rowWin;
+                window->SetLayoutArea(moved);
 
                 IWindow_s00e1_6a70* iconWin = mpRoot->FindWindowByID(i + 0x792dd06, true);
                 if (iconWin) {
