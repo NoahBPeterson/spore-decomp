@@ -1,5 +1,5 @@
 // Slice s0109cba0 -- hkMultiThreadedSimulation job loop (0x0109cba0, 3604 bytes), Havok 3.1.0.
-// Flags: /O2 /MD /Gy /TP /GS- (no /EHsc: the hkInplaceArray locals have no EH frame).
+// Flags: /vc71 /O2 /MD /Gy /TP (no /EHsc: the hkInplaceArray locals have no EH frame).
 //
 // __thiscall with `ret 4`: this = hkMultiThreadedSimulation (m_jobQueue at +0x100), the argument is
 // the thread's hkMtThreadStructure (ctor at 0x0109c730: m_world, m_simulation, m_threadType,
@@ -127,6 +127,8 @@ class hkArray { public:
     int getSize() const { return m_size; }
     int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
     T& operator[](int i) { return m_data[i]; }
+    T* begin() { return m_data; }
+    T* end() { return m_data + m_size; }
     __forceinline void pushBack(const T& e)
     {
         if (m_size == getCapacity())
@@ -191,8 +193,7 @@ class hkEntity { public:
     hkUint8 pad00[0x58];
     hkMotion* m_motion;                                            // +0x58
     hkUint8 pad5c[0x70 - 0x5c];
-    hkConstraintInternal* m_constraintsMaster;                     // +0x70
-    int m_numConstraintsMaster;                                    // +0x74
+    hkArray<hkConstraintInternal> m_constraintsMaster;             // +0x70
 };
 
 struct hkAgentNnEntry { hkUint8 m_type, m_nn, m_streamCommand, m_size; };   // m_size at +3
@@ -227,13 +228,13 @@ class hkWorld { public:
     hkWorldDynamicsStepInfo m_dynamicsStepInfo;                    // +0x170
 };
 
-struct hkProcessCollisionInput { hkUint8 pad[0x10]; hkStepInfo m_stepInfo; hkUint8 pad20[0xc]; };   // size 0x2c
-class hkConstraintQueryIn { public: hkUint8 pad[0x20]; };
+struct hkProcessCollisionInput { hkUint32 pad[4]; hkStepInfo m_stepInfo; hkUint32 pad20[3]; };   // size 0x2c
+class hkConstraintQueryIn { public: hkUint32 pad[8]; };
 
 struct __declspec(align(16)) hkProcessCollisionOutput {
-    hkUint8 pad0000[0x3034];
+    hkUint32 pad0000[0x3034 / 4];
     hkReal m_toi;                                                  // +0x3034
-    hkUint8 pad3038[0x3050 - 0x3038];
+    hkUint32 pad3038[(0x3050 - 0x3038) / 4];
     __forceinline hkProcessCollisionOutput() { m_toi = HK_REAL_MAX; }
 };
 
@@ -249,11 +250,7 @@ struct hkBuildJacobianTaskHeader {
     int m_openJobs;                                                // +0x18
     hkBuildJacobianTask* m_tasks;                                  // +0x1c
 
-    __forceinline hkBuildJacobianTaskHeader()
-    {
-        m_buffer = 0; m_bufferSize = 0; m_accumulators = 0; m_jacobians = 0;
-        m_schemas = 0; m_solverTemps = 0; m_openJobs = 0; m_tasks = 0;
-    }
+
     __forceinline void* operator new(size_t) { return hkThreadMemory::getInstance().allocateRow(3, HK_MEMORY_CLASS_CONSTRAINT_SOLVER); }
     __forceinline void operator delete(void* p) { hkThreadMemory::getInstance().deallocateRow(p, 3, HK_MEMORY_CLASS_CONSTRAINT_SOLVER); }
 };
@@ -304,7 +301,7 @@ public:
 };
 
 // ---- job queue -----------------------------------------------------------------------------------
-struct hkJobQueueEntry {
+struct __declspec(align(16)) hkJobQueueEntry {                     // size 0x80
     int m_jobType;                                                 // +0x00
     hkUint16 m_islandIndex;                                        // +0x04
     hkUint16 m_pad06;
@@ -322,7 +319,15 @@ struct hkJobQueueEntry {
             hkBuildJacobianTaskHeader* m_taskHeader;               // +0x24
         } m_solve;
         struct { int m_sectorIndex; int m_numSectors; } m_narrowPhase;
+        hkUint32 m_data[(0x80 - 8) / 4];
     };
+};
+
+// The build-jacobians job: only the head of a queue entry.
+struct __declspec(align(16)) hkBuildJacobiansJob {                 // size 0x10
+    int m_jobType;                                                 // +0x00
+    hkUint16 m_islandIndex;                                        // +0x04
+    hkBuildJacobianTaskHeader* m_taskHeader;                       // +0x08
 };
 
 class hkJobQueue {
@@ -401,7 +406,7 @@ void hkMultiThreadedSimulation::processJobs(hkMtThreadStructure& tl)
                 HK_TIMER_SPLIT_LIST("Allocate");
                 void* buffer = hkMemory::getInstance().allocate(bufferSize, HK_MEMORY_CLASS_CONSTRAINT_SOLVER);
                 HK_TIMER_SPLIT_LIST("Build Jobs");
-                hkBuildJacobianTaskHeader* taskHeader = new hkBuildJacobianTaskHeader;
+                hkBuildJacobianTaskHeader* taskHeader = new hkBuildJacobianTaskHeader();
                 hkConstraintSolverSetup::layoutBuffer(island, buffer, bufferSize, taskHeader);
 
                 // the build-accumulators job for all entities of the island
@@ -413,7 +418,7 @@ void hkMultiThreadedSimulation::processJobs(hkMtThreadStructure& tl)
                 m_jobQueue.addJob(job, 0, 1);
 
                 // one build-jacobian task with every constraint, low priority constraints last
-                hkEntity** e = island->m_entities;
+                hkEntity** bodies = island->m_entities;
                 void* jacobians = taskHeader->m_jacobians;
                 void* schemas = taskHeader->m_schemas;
                 int n = island->m_numEntities;
@@ -426,17 +431,19 @@ void hkMultiThreadedSimulation::processJobs(hkMtThreadStructure& tl)
                 task->m_taskHeader = taskHeader;
                 taskHeader->m_tasks = task;
                 {
+                    hkEntity** e = bodies;
+                    hkEntity** eEnd = bodies + n;
                     hkInplaceArray<hkConstraintInternal*, 256> lowPriority;
-                    for (hkEntity** eEnd = e + n; e < eEnd; e++)
+                    for (; e < eEnd; e++)
                     {
-                        hkConstraintInternal* c = (*e)->m_constraintsMaster;
-                        hkConstraintInternal* cEnd = c + (*e)->m_numConstraintsMaster;
+                        hkConstraintInternal* c = (*e)->m_constraintsMaster.begin();
+                        hkConstraintInternal* cEnd = (*e)->m_constraintsMaster.end();
                         for (; c < cEnd; c++)
                         {
-                            if (c->m_priority < 3)
-                                task->m_constraints.pushBack(c);
-                            else
+                            if (c->m_priority >= 3)
                                 lowPriority.pushBack(c);
+                            else
+                                task->m_constraints.pushBack(c);
                         }
                     }
                     for (int i = 0; i < lowPriority.getSize(); i++)
@@ -444,12 +451,14 @@ void hkMultiThreadedSimulation::processJobs(hkMtThreadStructure& tl)
                 }
                 HK_TIMER_END_LIST();
 
-                hkJobQueueEntry jacJob;
-                jacJob.m_jobType = 2;
-                jacJob.m_islandIndex = job.m_islandIndex;
-                jacJob.m_accum.m_taskHeader = taskHeader;
-                if (m_jobQueue.finishJobAndGetNextJob(tl.m_threadType, jacJob, job, &tl, 0) != 0)
-                    return;
+                {
+                    hkBuildJacobiansJob jacJob;
+                    jacJob.m_jobType = 2;
+                    jacJob.m_islandIndex = job.m_islandIndex;
+                    jacJob.m_taskHeader = taskHeader;
+                    if (m_jobQueue.finishJobAndGetNextJob(tl.m_threadType, (const hkJobQueueEntry&)jacJob, job, &tl, 0) != 0)
+                        return;
+                }
                 break;
             }
             HK_TIMER_END_LIST();
@@ -509,10 +518,11 @@ void hkMultiThreadedSimulation::processJobs(hkMtThreadStructure& tl)
         case 5:
         {
             HK_TIMER_BEGIN("writeBackConstraints");
-            hkBuildJacobianTaskHeader* taskHeader = job.m_accum.m_taskHeader;
-            hkExportImpulsesAndRhs(tl.m_world->m_dynamicsStepInfo.m_solverInfo, taskHeader->m_schemas,
-                                   taskHeader->m_accumulators, taskHeader->m_jacobians, taskHeader->m_solverTemps);
+            hkExportImpulsesAndRhs(tl.m_world->m_dynamicsStepInfo.m_solverInfo, job.m_accum.m_taskHeader->m_schemas,
+                                   job.m_accum.m_taskHeader->m_accumulators, job.m_accum.m_taskHeader->m_jacobians,
+                                   job.m_accum.m_taskHeader->m_solverTemps);
             hkSimulationIsland* island = tl.m_world->m_activeSimulationIslands[job.m_islandIndex];
+            hkBuildJacobianTaskHeader* taskHeader = job.m_accum.m_taskHeader;
             hkConstraintSolverSetup::integrateBatch(tl.m_world->m_dynamicsStepInfo, island->m_entities,
                                                     island->m_numEntities, taskHeader->m_accumulators);
             while (taskHeader->m_tasks)
@@ -561,9 +571,11 @@ void hkMultiThreadedSimulation::processJobs(hkMtThreadStructure& tl)
             {
                 hkAgentNnTrack& track = island->m_agentTrack;
                 hkUint8* sector = track.m_sectors[job.m_narrowPhase.m_sectorIndex];
-                hkUint32 bytesUsed = (job.m_narrowPhase.m_sectorIndex < track.m_numSectors - 1)
-                                         ? track.m_sectorSize : track.m_bytesUsedInLastSector;
-                hkUint8* end = sector + bytesUsed;
+                hkUint8* end;
+                if (job.m_narrowPhase.m_sectorIndex < track.m_numSectors - 1)
+                    end = sector + track.m_sectorSize;
+                else
+                    end = sector + track.m_bytesUsedInLastSector;
                 for (hkUint8* entry = sector; entry < end; entry += ((hkAgentNnEntry*)entry)->m_size)
                     processAgentEntry((hkAgentNnEntry*)entry, tl.m_collisionInput, output, tl.m_simulation);
                 job.m_narrowPhase.m_sectorIndex++;

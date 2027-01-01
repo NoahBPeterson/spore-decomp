@@ -3896,7 +3896,7 @@ int PlayerHasAnyAutoblaster();                            // 0x010299c0
 int FUN_00ad49b0();                                       // 0x00ad49b0  cGameNounManager's vector of UFOs, this in ecx
 extern "C" bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self);   // 0x00c309e0
 class cSPToolData;
-class cSPToolManager_s0105_0bb0 { public: uint32_t __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3); };   // 0x01050bb0
+class cSPToolManager_s0105_0bb0 { public: bool __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3); };   // 0x01050bb0
 struct cSpatial_s01000eb0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();

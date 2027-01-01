@@ -124,8 +124,8 @@ struct cSweepResult {
 
 // ---- items of slice s00af1a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw { namespace math { namespace fpu {
-bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);           // 0x0041dd30
-unsigned char operator==(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);  // 0x004232c0
+__declspec(noalias) bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);           // 0x0041dd30
+__declspec(noalias) unsigned char operator==(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);  // 0x004232c0
 } } }
 namespace SP {
 float DistanceToLine(const Vector3& point, const Vector3& start, const Vector3& end);              // 0x00698b30
@@ -355,14 +355,14 @@ __declspec(align(16)) struct Hit {
     uint32_t pCC[(0xf0 - 0xcc) / 4];
     float    w;          // +0xf0
     Vector3     pos;        // +0xf4
-    uint32_t pFC;
 
     __forceinline Hit() { ((SPShape*)this)->InitDefault(); }
     __forceinline Hit(const Hit& src) { *(ShapeCopy*)this = *(const ShapeCopy*)&src; }
     __forceinline void Copy(const Hit* src) { *(cSweepResult*)this = *(const cSweepResult*)src; }
 };
 typedef float (*CastFn)(void* ctx, const Vector3* origin, const Vector3* dir, float maxDist, Hit* hit);
-bool FUN_00af1a90(Vector3* pos, Vector3* end, Vector3* outPt, float side, float margin, cSweepResult* hit);  // 0x00af1a90
+bool FUN_00af1a90(Vector3* pos, Vector3* end, Vector3* outPt, float side, float margin, cSweepResult* hit,
+                  int extra);  // 0x00af1a90
 bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin);       // 0x00af5b40
 bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir,
                         Vector3* tvec, float scale, float radius, u8 flag, const Block* blk);           // 0x00af17f0
@@ -374,9 +374,9 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vector3* p3, c
 int SweepSide(void* ctx, float margin, CastFn cast, const Vector3* start, const Vector3* end, float side, const Hit* src,
               Hit* out, int count, const Hit* prev, int prevCount, float* outDist, int extra);          // 0x00af6400
 static __forceinline bool Steer(const Vector3* pos, const Vector3* end, Vector3* outPt, float side, float margin,
-                                Hit* hit, int)
+                                Hit* hit, int extra)
 {
-    return FUN_00af1a90((Vector3*)pos, (Vector3*)end, outPt, side, margin, (cSweepResult*)hit);
+    return FUN_00af1a90((Vector3*)pos, (Vector3*)end, outPt, side, margin, (cSweepResult*)hit, extra);
 }
 static __forceinline char ProbeHit(Hit* hit, const Vector3* a, const Vector3* b, int push, char* moved, float margin)
 {
@@ -749,7 +749,7 @@ static __forceinline bool IsBeyondEdge(const Vector3& vert, const Vector3& edge,
     return 0.0f < -(((vert.y - center.y) * (edge.x - center.x) - (edge.y - center.y) * (vert.x - center.x)) * side);
 }
 __declspec(noinline) bool FUN_00af1a90(Vector3* pos, Vector3* end, Vector3* outPt, float side, float margin,
-                                       cSweepResult* hit)
+                                       cSweepResult* hit, int)
 {
     switch (hit->mHitSlot) {
     case 0: {
@@ -1623,152 +1623,164 @@ __declspec(noinline) ShapeCopy& ShapeCopy::operator=(const ShapeCopy& other)
 // @ 0x00af6400
 __declspec(noinline) int SweepSide(void* ctx, float margin, CastFn cast, const Vector3* start, const Vector3* end, float side, const Hit* src, Hit* out, int count, const Hit* prev, int prevCount, float* outDist, int extra)
 {
-    Vector3 pos, tgt, dir, back;
-    float len, c, t;
-    int n = 0;
+    // The results built here are Hits without the record's own w and pos.
+    __declspec(align(16)) struct Result {
+        uint32_t head[8];                    // +0x00
+        int      id;                         // +0x20
+        int      type;                       // +0x24
+        Vector3  center;                     // +0x28
+        uint32_t p34[(0x40 - 0x34) / 4];
+        int      flag;                       // +0x40
+        uint32_t p44[(0x54 - 0x44) / 4];
+        float    radius;                     // +0x54
+        uint32_t box[(0x70 - 0x58) / 4];     // +0x58
+        uint32_t xform[(0xa8 - 0x70) / 4];   // +0x70
+        uint32_t meshPt[(0xb4 - 0xa8) / 4];  // +0xa8
+        uint32_t vertCount;                  // +0xb4
+        Vector3* verts;                      // +0xb8
+        uint32_t pBC[(0xc8 - 0xbc) / 4];
+        float    extraRadius;                // +0xc8
+        uint32_t pCC[(0xf0 - 0xcc) / 4];
 
-    pos.x = start->x; pos.y = start->y; pos.z = start->z;
-    Hit A(*src);
-    Hit B;
-    *outDist = 0.0f;
-
-    if (0 < count) {
-        Hit* slot = out;
-        int ii = 0;
-        do {
-            int k = 0;
-            do {
-                if (!Steer(&pos, end, &tgt, side, margin, &A, extra)) {
-                    *outDist = FLT_MAX;
-                    return n;
-                }
-                Vector3 d;
-                d.x = tgt.x - pos.x;
-                d.z = tgt.z - pos.z;
-                d.y = tgt.y - pos.y;
-                len = sqrtf(d.y * d.y + (d.z * d.z + d.x * d.x));
-                float inv = 1.0f / (len + 1.5258789e-05f);
-                dir.x = inv * d.x;
-                dir.y = d.y * inv;
-                dir.z = d.z * inv;
-                if (A.type == 0 && Steer(end, &pos, &back, -side, margin, &A, extra)) {
-                    len = sqrtf((tgt.y - back.y) * (tgt.y - back.y) +
-                                ((tgt.z - back.z) * (tgt.z - back.z) + (tgt.x - back.x) * (tgt.x - back.x))) * 0.5f + len;
-                    tgt.x = dir.x * len + pos.x;
-                    tgt.y = dir.y * len + pos.y;
-                    tgt.z = dir.z * len + pos.z;
-                }
-                c = cast(ctx, &pos, &dir, len, &B);
-                if (B.id == 0)
-                    break;
-                for (int j = 0; j < prevCount; ++j) {
-                    if (prev[j].id == B.id && prev[j].w != side) {
-                        *outDist = FLT_MAX;
-                        return 0;
-                    }
-                }
-                if (B.id != A.id) {
-                    Vector3 e;
-                    e.x = end->x; e.y = end->y; e.z = end->z;
-                    if (ProbeHit(&B, &pos, &e, 0, 0, margin)) {
-                        t = 0.0f;
-                        if (0.0f <= c - margin)
-                            t = c - margin;
-                        if (0.0f < t) {
-                            tgt.x = t * dir.x + pos.x;
-                            Hit* s = out + n;
-                            tgt.y = dir.y * t + pos.y;
-                            tgt.z = dir.z * t + pos.z;
-                            *outDist = *outDist + t;
-                            s->pos.x = tgt.x;
-                            s->pos.y = tgt.y;
-                            s->pos.z = tgt.z;
-                            ++n;
-                            s->Copy(&B);
-                            s->w = side;
-                        }
-                        if (n != 0)
-                            return n;
-                        *outDist = FLT_MAX;
-                        return 0;
-                    }
-                }
-                A.Copy(&B);
-                ++k;
-            } while (k < 12);
-
-            if (k == 12) {
+        __forceinline Result() { ((SPShape*)this)->InitDefault(); }
+        __forceinline Result(const Hit& src) { *(ShapeCopy*)this = *(const ShapeCopy*)&src; }
+        __forceinline void Copy(const Result& src) { *(cSweepResult*)this = *(const cSweepResult*)&src; }
+        __forceinline operator Hit*() { return (Hit*)this; }
+    };
+    struct Local {
+        static __forceinline float Length(const Vector3& v) { return sqrtf(LengthSquared(v)); }
+        static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        static __forceinline float Distance(const Vector3& v) { return sqrtf(Dot(v, v)); }
+        static __forceinline cSPVector3 Direction(const Vector3& v, float length)
+        {
+            return Mul(v, 1.0f / (length + 1.5258789e-05f));
+        }
+        static __forceinline void Aim(cSPVector3& direction, const Vector3& v, float length)
+        {
+            Store(direction, Mul(v, 1.0f / (length + 1.5258789e-05f)));
+        }
+        static __forceinline void Walk(cSPVector3& point, const Vector3& origin, const Vector3& direction, float distance)
+        {
+            Store(point, Add(Mul(direction, distance), origin));
+        }
+        // Whether the swept shape can go on along the result's surface.
+        static __forceinline unsigned char Slide(Result& hit, const Vector3& pos, const Vector3* end, const Vector3& dir,
+                                                 float& len, float margin, CastFn cast, void* ctx)
+        {
+            switch (hit.type) {
+            case 0:
+                return SweepSphere(hit, hit.id, &pos, &hit.center, &dir, &len, margin, hit.radius, hit.flag, hit);
+            case 1:
+                return SweepBox(hit, hit.id, &pos, &hit.center, &dir, &len, margin, hit.xform, hit.box, hit.flag, hit);
+            case 2:
+                return (unsigned char)FUN_00af5400((SPShape*)&hit, hit.id, &pos, &hit.center, end, &dir, &len, margin,
+                                                   (cSPTransform*)hit.xform, (const Vector3*)hit.meshPt, hit.extraRadius,
+                                                   hit.verts, hit.vertCount, hit.radius, hit.flag,
+                                                   (const Orientation*)&hit);
+            case 3: {
+                const int id = hit.id;
+                return cast(ctx, &pos, &dir, len, hit) <= len && hit.id == id;
+            }
+            }
+            return false;
+        }
+        static __forceinline void Advance(float* outDist, float distance, Hit* out, int& found, const Vector3& point,
+                                          const Result& result, float side)
+        {
+            *outDist += distance;
+            Hit* hit = &out[found++];
+            Record(hit, point, result, side);
+        }
+        static __forceinline int Finish(int found, const Vector3& end, const Vector3& pos, float* outDist)
+        {
+            if (found == 0) {
                 *outDist = FLT_MAX;
                 return 0;
             }
-            if (0.0f < len) {
-                ++n;
-                *outDist = *outDist + len;
-                slot->pos.x = tgt.x;
-                slot->pos.y = tgt.y;
-                slot->pos.z = tgt.z;
-                Hit* s = slot;
-                ++slot;
-                s->Copy(&A);
-                s->w = side;
-            }
+            *outDist += Distance(Sub(end, pos));
+            return found;
+        }
+        static __forceinline void Record(Hit* hit, const Vector3& point, const Result& result, float side)
+        {
+            hit->pos = point;
+            *(cSweepResult*)hit = *(const cSweepResult*)&result;
+            hit->w = side;
+        }
+    };
 
-            int idBefore = A.id;
-            Vector3 prevPos = pos;
-            Vector3 rem;
-            rem.x = end->x - tgt.x;
-            rem.y = end->y - tgt.y;
-            rem.z = end->z - tgt.z;
-            float mx = tgt.x - prevPos.x;
-            float my = tgt.y - prevPos.y;
-            float mz = tgt.z - prevPos.z;
-            pos = tgt;
-            Vector3 remDir = rem;
-            if (!((rem.z * mz + rem.y * my) + rem.x * mx < 0.0f)) {
-                len = sqrtf(rem.x * rem.x + (rem.y * rem.y + rem.z * rem.z));
-                float inv = 1.0f / (len + 1.5258789e-05f);
-                remDir.x = inv * rem.x;
-                remDir.y = rem.y * inv;
-                remDir.z = rem.z * inv;
-                bool ok;
-                switch (A.type) {
-                case 0:
-                    ok = SweepSphere(&A, A.id, &pos, &A.center, &remDir, &len, margin, A.radius, A.flag, &A);
-                    break;
-                case 1:
-                    ok = SweepBox(&A, A.id, &pos, &A.center, &remDir, &len, margin, A.xform, A.box, A.flag, &A);
-                    break;
-                case 2:
-                    ok = SweepMesh(&A, A.id, &pos, &A.center, end, &remDir, &len, margin, A.xform, A.meshPt,
-                                   A.extraRadius, A.verts, A.vertCount, A.radius, A.flag, &A);
-                    break;
-                case 3: {
-                    float r = cast(ctx, &pos, &remDir, len, &A);
-                    ok = (r <= len && A.id == idBefore);
-                    break;
-                }
-                default:
-                    ok = false;
-                    break;
-                }
-                if (!ok) {
-                    if (n == 0) {
-                        *outDist = FLT_MAX;
-                        return 0;
-                    }
-                    break;
+    int n = 0;
+    cSPVector3 pos(*start);
+    Result A(*src);
+    Result B;
+    *outDist = 0.0f;
+
+    for (int i = 0; i < count; ++i) {
+        cSPVector3 tgt;
+        cSPVector3 dir;
+        float len;
+        int k;
+        for (k = 0; k < 12; ++k) {
+            if (!Steer(&pos, end, &tgt, side, margin, A, extra)) {
+                *outDist = FLT_MAX;
+                return n;
+            }
+            const cSPVector3 d = Sub(tgt, pos);
+            len = Local::Length(d);
+            Store(dir, Local::Direction(d, len));
+            if (A.type == 0) {
+                cSPVector3 back;
+                if (Steer(end, &pos, &back, -side, margin, A, extra)) {
+                    len += Local::Length(Sub(tgt, back)) * 0.5f;
+                    Local::Walk(tgt, pos, dir, len);
                 }
             }
-            ++ii;
-        } while (ii < count);
-        if (n != 0) {
-            float fx = end->x - pos.x, fy = end->y - pos.y, fz = end->z - pos.z;
-            *outDist = sqrtf((fz * fz + fy * fy) + fx * fx) + *outDist;
-            return n;
+            const float c = cast(ctx, &pos, &dir, len, B);
+            if (B.id == 0)
+                break;
+            for (int j = 0; j < prevCount; ++j) {
+                if (prev[j].id == B.id && prev[j].w != side) {
+                    *outDist = FLT_MAX;
+                    return 0;
+                }
+            }
+            if (B.id != A.id) {
+                cSPVector3 goal(*end);
+                if (ProbeShape((Shape*)&B, &pos, &goal, false, 0, margin)) {
+                    len = SseMaxZero(c - margin);
+                    if (len > 0.0f) {
+                        Local::Walk(tgt, pos, dir, len);
+                        *outDist += len;
+                        Hit* hit = &out[n++];
+                        Local::Record(hit, tgt, B, side);
+                    }
+                    if (n == 0)
+                        *outDist = FLT_MAX;
+                    return n;
+                }
+            }
+            A.Copy(B);
+        }
+        if (k == 12) {
+            *outDist = FLT_MAX;
+            return 0;
+        }
+        if (len > 0.0f) {
+            Local::Advance(outDist, len, out, n, tgt, A, side);
+        }
+
+        const cSPVector3 moved = Sub(tgt, pos);
+        pos = tgt;
+        const cSPVector3 rem = Sub(*end, tgt);
+        cSPVector3 remDir(rem);
+        if (!(Local::Dot(moved, rem) < 0.0f)) {
+            len = Local::Distance(rem);
+            Local::Aim(remDir, rem, len);
+            if (!Local::Slide(A, pos, end, remDir, len, margin, cast, ctx)) {
+                return Local::Finish(n, *end, pos, outDist);
+            }
         }
     }
-    *outDist = FLT_MAX;
-    return 0;
+    return Local::Finish(n, *end, pos, outDist);
 }
 
 // @ 0x00af6bf0

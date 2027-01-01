@@ -767,7 +767,7 @@ extern "C" void* __fastcall cEmpireGetHomePlanet(void*) throw(...);             
 struct cEmpire;
 void __fastcall cEmpireFUN_00c30930(cEmpire*);                                     // 0x00c30930
 class cSPToolData;
-class cSPToolManager_s0105_0bb0 { public: uint32_t PlayerUseToolStart(cSPToolData*, float*, uint32_t); };  // 0x01050bb0
+class cSPToolManager_s0105_0bb0 { public: bool PlayerUseToolStart(cSPToolData*, float*, uint32_t); };  // 0x01050bb0
 struct XformMsg { XformMsg(); };                                                  // 0x00434040
 namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }  // 0x00ae09b0
 struct Counted_s0047_8930;

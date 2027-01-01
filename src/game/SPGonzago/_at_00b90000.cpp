@@ -8636,6 +8636,24 @@ __declspec(noinline) void FUN_00b9d6d0(void* target, cSpawnPropertyList* list)
 // EA allocation operators must be declared at global scope: the retail relocations name the global
 // ??2@YAPAXIPBDHI0H@Z / ??_V@YAXPAX@Z, not a namespace-scoped overload.
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
+namespace rw { namespace math { namespace fpu { __declspec(noalias) bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b); } } }   // 0x0041dd30
+extern "C" __declspec(noalias) bool __cdecl NotEqual(const void* a, const void* b) throw(...);          // 0x0041dd90
+// 0x00537dc0, defined in SPGonzago/SPBlobShadow.cpp: visible here too, as it does not keep the transform it is given.
+inline __declspec(noinline) cSPTransform& cSPTransform::operator=(const cSPTransform& x)
+{
+    if (mFlags != x.mFlags
+        || mTranslation != x.mTranslation
+        || mScale != x.mScale
+        || ((mFlags & kHasRotation) != 0 && NotEqual(&mRotation, &x.mRotation))) {
+        ++mModificationCount;
+        mFlags = x.mFlags;
+        mTranslation = x.mTranslation;
+        mScale = x.mScale;
+        mRotation = x.mRotation;
+    }
+    return *this;
+}
+
 namespace mig_s00b9d820 {
 
 struct Vec3_b137d0 {
@@ -8650,24 +8668,25 @@ struct Quaternion_s00b9d820 {
     Quaternion_s00b9d820(const Quaternion_s00b9d820& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
 struct Matrix3 {
-    Vec3_b137d0 row[3];
+    Vec3_b137d0 xAxis, yAxis, zAxis;
     Matrix3() {}
     Matrix3(const Matrix3& o) {
-        row[0] = Vec3_b137d0(o.row[0]);
-        row[1] = Vec3_b137d0(o.row[1]);
-        row[2] = Vec3_b137d0(o.row[2]);
+        xAxis = Vec3_b137d0(o.xAxis);
+        yAxis = Vec3_b137d0(o.yAxis);
+        zAxis = Vec3_b137d0(o.zAxis);
     }
 };
 struct ResourceKey { u32 instanceID, typeID, groupID; };
 
 __forceinline void QuaternionToMatrix(Matrix3& m, const Quaternion_s00b9d820& q)
 {
-    float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
-    float xy = q.y * q.x, xz = q.z * q.x, yz = q.z * q.y;
-    float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
-    m.row[0] = Vec3_b137d0(1.0f - (zz + yy) * 2.0f, (wz + xy) * 2.0f, (xz - wy) * 2.0f);
-    m.row[1] = Vec3_b137d0((xy - wz) * 2.0f, 1.0f - (zz + xx) * 2.0f, (wx + yz) * 2.0f);
-    m.row[2] = Vec3_b137d0((wy + xz) * 2.0f, (yz - wx) * 2.0f, 1.0f - (yy + xx) * 2.0f);
+    const float& x = q.x; const float& y = q.y; const float& z = q.z; const float& w = q.w;
+    float xx = x * x, yy = y * y, zz = z * z;
+    float xy = y * x, xz = z * x, yz = z * y;
+    float wx = w * x, wy = w * y, wz = w * z;
+    m.xAxis.x = 1.0f - (zz + yy) * 2.0f; m.xAxis.y = (wz + xy) * 2.0f; m.xAxis.z = (xz - wy) * 2.0f;
+    m.yAxis.x = (xy - wz) * 2.0f; m.yAxis.y = 1.0f - (zz + xx) * 2.0f; m.yAxis.z = (wx + yz) * 2.0f;
+    m.zAxis.x = (wy + xz) * 2.0f; m.zAxis.y = (yz - wx) * 2.0f; m.zAxis.z = 1.0f - (yy + xx) * 2.0f;
 }
 
 struct cSPTransform_s00b9d820 {
@@ -8677,8 +8696,9 @@ struct cSPTransform_s00b9d820 {
                      mScale(1.0f), mRotation(*(const Matrix3*)&::g_identityMatrix) {}
     __forceinline void SetTranslation(const Vec3_b137d0& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
     __forceinline void SetRotation(const Quaternion_s00b9d820& q) {
-        Matrix3 m;
-        QuaternionToMatrix(m, q);
+        Matrix3 turned;
+        QuaternionToMatrix(turned, q);
+        Matrix3 m(turned);
         mRotation = m;
         mFlags |= 2;
         mModificationCount++;
@@ -8692,13 +8712,14 @@ template<class T> struct RefPtr {
     __forceinline ~RefPtr() { if (mp) mp->Release(); }
     __forceinline RefPtr& operator=(T* p) {
         if (p != mp) {
+            T* const old = mp;
             if (p) p->AddRef();
-            T* old = mp;
             mp = p;
             if (old) old->Release();
         }
         return *this;
     }
+    __forceinline RefPtr& Cleared() { reset(); return *this; }
     __forceinline void reset() { if (mp) { T* t = mp; mp = 0; t->Release(); } }
     __forceinline T* get() const { return mp; }
     __forceinline T* operator->() const { return mp; }
@@ -8760,19 +8781,22 @@ struct GDIter {
     cGameData** mp;
     __forceinline GDIter(cGameData** p) : mp(p) {}
 };
+
 struct false_type {};
-__forceinline GDIter FUN_00829110(GDIter first, GDIter last, GDIter dest, false_type tag) { return ((GDIter (__cdecl*)(GDIter, GDIter, GDIter, false_type))&::UninitCopyRefs_00829110)(first, last, dest, tag); }  // 0x00829110
+extern "C" GDIter __cdecl UninitCopyRefs_00829110(GDIter first, GDIter last, GDIter dest, false_type tag) throw(...);  // 0x00829110
 struct GameDataPtrVector {
     cGameData** mpBegin; cGameData** mpEnd; cGameData** mpCapacity; const char* mpAllocName;
+    static __forceinline cGameData** DoAllocate(u32 n) { if (n) return (cGameData**)operator new(n * sizeof(cGameData*), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1); else return 0; }
     GameDataPtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0), mpAllocName(0) {}
     __forceinline GameDataPtrVector(const GameDataPtrVector& x)
     {
-        int n = (int)(x.mpEnd - x.mpBegin);
-        mpBegin = n ? (cGameData**)operator new(n * sizeof(cGameData*), "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        mpBegin = DoAllocate((x.mpEnd - x.mpBegin));
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + (x.mpEnd - x.mpBegin);
         false_type tag;
-        mpEnd = FUN_00829110(GDIter(x.mpBegin), GDIter(x.mpEnd), GDIter(mpBegin), tag).mp;
-        mpCapacity = mpBegin + n;
+        const GDIter end(UninitCopyRefs_00829110(GDIter(x.mpBegin), GDIter(x.mpEnd), GDIter(mpBegin), tag));
+        mpEnd = end.mp;
     }
     __forceinline ~GameDataPtrVector()
     {
@@ -8785,7 +8809,7 @@ struct tGameDataVector { bool mbDirty; GameDataPtrVector mData; };
 template<class T, int N> struct FixedVector {
     T* mpBegin; T* mpEnd; T* mpCapacity;
     u32 mAllocator[2]; int mBufferHeader; T mBuffer[N];
-    __forceinline FixedVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + N), mBufferHeader(0) {}
+    __forceinline FixedVector() { mBufferHeader = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + N; }
     __forceinline ~FixedVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     __forceinline u32 size() const { return (u32)(mpEnd - mpBegin); }
     void DoInsertValue(T* pos, const T& value);
@@ -8793,8 +8817,14 @@ template<class T, int N> struct FixedVector {
         if (mpEnd < mpCapacity) { T* p = mpEnd++; if (p) new (p) T(value); }
         else DoInsertValue(mpEnd, value);
     }
+    __forceinline void PushDefault() {
+        if (mpEnd < mpCapacity) { T* p = mpEnd++; if (p) new (p) T(); }
+        else DoInsertValue(mpEnd, T());
+    }
+    __forceinline T& back() { return mpEnd[-1]; }
     __forceinline T* erase(T* p) {
-        if (p + 1 < mpEnd) memcpy(p, p + 1, (char*)mpEnd - (char*)(p + 1));
+        T* const next = p + 1;
+        if (next < mpEnd) memcpy(p, next, (char*)mpEnd - (char*)next);
         --mpEnd; return p;
     }
     __forceinline T* erase(T* first, T* last) {
@@ -8834,7 +8864,7 @@ struct cPlanetModelRenderer {
 };
 struct cPlanetModel {
     u32 pad00[9];
-    cPlanetModelRenderer* mpRenderer;   // +0x24
+    cPlanetModelRenderer* mpRenderer; __forceinline cPlanetModelRenderer* GetRenderer() const { return mpRenderer; }   // +0x24
     __forceinline float FUN_ec50() { return ((::cPlanetModel_s00b7_ea80*)this)->FUN_ec50(); }   // 0x00b7ec50
     int GetContinent(const Vec3_b137d0& pos);                                                    // 0x00b88590
     int FUN_00b7ea00(int continent);                                                         // 0x00b7ea00
@@ -8855,16 +8885,33 @@ struct cModelWorld_s00b9d820 {
     VPAD4(q) VPAD4(r) VPAD4(s) VPAD4(t) VPAD4(u) VPAD4(v) VPAD4(w)
     virtual void UpdateModel(cCityModel* model, bool flag);  // 0x170
 };
-struct cCityModel { cModelWorld_s00b9d820* mpOwner; u32 mFlags; cSPTransform_s00b9d820 mTransform; int mUpdateCount; };
+struct cCityModel {
+    cModelWorld_s00b9d820* mpOwner;
+    u32 mFlagBits : 31;
+    u32 mbOwned : 1;
+    cSPTransform_s00b9d820 mTransform;
+    int mnRefCount;
+    __forceinline void AddRef() { mnRefCount++; }
+    __forceinline void Release() { if (mnRefCount > 1) --mnRefCount; else mpOwner->UpdateModel(this, mbOwned); }
+};
+struct ModelPtr {
+    cCityModel* mp;
+    __forceinline ModelPtr(cCityModel* p) : mp(p) { if (mp) mp->AddRef(); }
+    __forceinline ~ModelPtr() { if (mp) mp->Release(); }
+    __forceinline cCityModel* get() const { return mp; }
+    __forceinline cCityModel* operator->() const { return mp; }
+    __forceinline operator cCityModel*() const { return mp; }
+};
 struct cCivState {
     u8 pad00[0x29]; bool mbFlag29; u8 pad2a[0xda]; cCityModel* mpModel;  // +0x104
+    __forceinline ModelPtr GetModel() { return ModelPtr(mpModel); }
     void FUN_00cf8920(const Vec3_b137d0* pos);  // 0x00cf8920
     void FUN_00cf8ba0(int continent);       // 0x00cf8ba0
 };
 struct CityObject {
     u32 pad[0xba];
     int mModelID;   // +0x2e8
-    struct Sub { u32 pad[0x2f]; int mBC; int mC0; };
+    struct Sub { u32 pad[0x2f]; int mBC; int mC0; __forceinline void SetModel(int id) { mBC = id; mC0 = 0; } };
     __forceinline Sub* FUN_00bd81f0() { return (Sub*)((::Any_s00bd_81f0*)this)->Bd81f0(); }   // 0x00bd81f0
 };
 struct CityInfo {
@@ -8874,6 +8921,8 @@ struct CityInfo {
     int mStyle; u32 pad38; int mEmpireID; u32 pad40; u32 mField44;
     ResourceKey mModelKey; ResourceKey mModelKey2; u32 pad60;
     __forceinline CityInfo() { ((::Ns00ae3ed0::tMarkerNode_s00ae3ed0*)this)->InitMarkerNode(); }  // 0x00ae4230
+    __forceinline explicit CityInfo(int) {}   // storage only: Init constructs it
+    __forceinline const CityInfo& Init() { return *(const CityInfo*)((::Ns00ae3ed0::tMarkerNode_s00ae3ed0*)this)->InitMarkerNode(); }  // 0x00ae4230
     ~CityInfo(); // 0x00ae42a0
 };
 struct CityInfoVector {
@@ -8884,7 +8933,7 @@ struct CityInfoVector {
     __forceinline void clear() { erase(mpBegin, mpEnd); }
     __forceinline void PushDefault() {
         if (mpEnd < mpCapacity) { CityInfo* p = mpEnd++; if (p) new (p) CityInfo(); }
-        else { DoInsertValue(mpEnd, CityInfo()); }
+        else { DoInsertValue(mpEnd, CityInfo(0).Init()); }
     }
     __forceinline CityInfo& back() { return mpEnd[-1]; }
 };
@@ -8908,21 +8957,21 @@ struct SimSingleton {
 struct NotOnContinent {
     int mContinent;
     __forceinline bool operator()(cGameData* city) const {
-        return mContinent != PlanetModel()->GetContinent(*city->mLocator.GetPosition());
+        return mContinent != ((cPlanetModel*)::SP::PlanetModel())->GetContinent(*city->mLocator.GetPosition());
     }
 };
 struct NotNearWater {
     __forceinline bool operator()(cGameData* city) const {
         Vec3_b137d0 water;
-        return !PlanetModel()->FindClosestWater(*city->mLocator.GetPosition(), 70.0f, &water);
+        return !((::cPlanetModel_s00b8_bb70*)::SP::PlanetModel())->FindClosestWater((const ::SVector3*)city->mLocator.GetPosition(), 70.0f, (::SVector3*)&water);
     }
 };
 __forceinline cGameData** FUN_00b909a0(cGameData** first, cGameData** last, cGameData** dest, NotOnContinent pred) { return ((cGameData** (__cdecl*)(cGameData**, cGameData**, cGameData**, NotOnContinent))&::mig_s00b90480::FUN_00b909a0)(first, last, dest, pred); }   // 0x00b909a0
 __forceinline cGameData** FUN_00b93ba0(cGameData** first, cGameData** last, NotNearWater pred) { return ((cGameData** (__cdecl*)(cGameData**, cGameData**, NotNearWater))&::FUN_00b93ba0)(first, last, pred); }   // 0x00b93ba0
 __forceinline cGameData** FUN_00b93bf0(cGameData** first, cGameData** last, cGameData** dest, NotNearWater pred) { return ((cGameData** (__cdecl*)(cGameData**, cGameData**, cGameData**, NotNearWater))&::FUN_00b93bf0)(first, last, dest, pred); }   // 0x00b93bf0
 __forceinline cGameData** RemoveIf(cGameData** first, cGameData** last, NotOnContinent pred) {
-    for (; first != last; ++first) if (pred(*first)) break;
-    if (first != last) { cGameData** i = first; return FUN_00b909a0(++i, last, first, pred); }
+    while (first != last && !pred(*first)) ++first;
+    if (first != last) { cGameData** i = first; first = FUN_00b909a0(++i, last, first, pred); }
     return first;
 }
 __forceinline cGameData** RemoveIf(cGameData** first, cGameData** last, NotNearWater pred) {
@@ -8951,7 +9000,7 @@ struct RandomLCG {
     __forceinline u32 RandomUint32Uniform(u32 limit) { return ((::EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(limit); }   // 0x00a68fb0
 };
 struct cArithmeticaProgram {
-    int mStorage[0x2b];
+    int mStorage[0x25];
     cArithmeticaProgram();   // 0x007f1e60
     ~cArithmeticaProgram();  // 0x007f1d90
     __forceinline void SetVar(const char* name, float value) { ((::VarMap_s00b2f870*)this)->SetVar((char const *)name, value); }   // 0x007f25c0
@@ -8973,22 +9022,22 @@ extern "C" void FUN_00acdff0();
 // @ 0x00b9d820
 void FUN_00b9d820(void)
 {
-    cGameNounManager* nm = NounManager();
-    IPropManager* pm = PropertyManager();
+    cGameNounManager* nm = (cGameNounManager*)::SP::NounManager();
+    IPropManager* pm = ((IPropManager* (__cdecl*)())&::SP::PropertyManager)();
     FUN_00bfb8f0();
     SimSingleton::Get()->mCities.clear();
 
     cArithmeticaProgram program;
     LoadArithmeticaFile(0x18657795, 0x024a4f5a, &program);
-    cPlanetModel* planet = PlanetModel();
-    program.SetVar("water_fraction", planet->FUN_ec50());
+    cPlanetModel* planet = (cPlanetModel*)::SP::PlanetModel();
+    ((::VarMap_s00b2f870*)&program)->SetVar("water_fraction", ((::cPlanetModel_s00b7_ea80*)planet)->FUN_ec50());
     program.Run();
-    int numCities = SseTruncToInt(program.GetVar("num_cities"));
-    int numNpcCities = SseTruncToInt(program.GetVar("num_npc_cities_on_player_continent"));
-    g_PopulationMin = SseTruncToInt(program.GetVar("population_min"));
-    g_PopulationMax = SseTruncToInt(program.GetVar("population_max"));
-    g_WealthMin = program.GetVar("wealth_min");
-    g_WealthMax = program.GetVar("wealth_max");
+    int numCities = SseTruncToInt(((::VarMap_s00b2f870*)&program)->GetVar("num_cities"));
+    int numNpcCities = SseTruncToInt(((::VarMap_s00b2f870*)&program)->GetVar("num_npc_cities_on_player_continent"));
+    g_PopulationMin = SseTruncToInt(((::VarMap_s00b2f870*)&program)->GetVar("population_min"));
+    g_PopulationMax = SseTruncToInt(((::VarMap_s00b2f870*)&program)->GetVar("population_max"));
+    g_WealthMin = ((::VarMap_s00b2f870*)&program)->GetVar("wealth_min");
+    g_WealthMax = ((::VarMap_s00b2f870*)&program)->GetVar("wealth_max");
 
     bool fromTribe = ((cCivState*)::CivModeStrategy())->mbFlag29;
     FUN_00b992c0();
@@ -8996,24 +9045,24 @@ void FUN_00b9d820(void)
     PropertyListPtr capitalEffects;
     PropertyListPtr cityEffects;
     pm->GetPropertyList(0xd90671c3, 0x0302a1c9, capitalEffects);
-    GetPropList(pm, 0x5e1cef75, 0x0302a1c9, cityEffects);
+    pm->GetPropertyList(0x5e1cef75, 0x0302a1c9, cityEffects.Cleared());
+    int playerContinent = -1;
+    Vec3_b137d0 capitalPos = *(const Vec3_b137d0*)&::g_starPos;
+    RefPtr<cGameData> closestSite;
 
     CityVector cities;
     CityVector npcCandidates;
     FixedVector<Vec3_b137d0, 32> sitePositions;
-    Vec3_b137d0 capitalPos = *(const Vec3_b137d0*)&::g_starPos;
-    int playerContinent = -1;
-    RefPtr<cGameData> closestSite;
 
     if (fromTribe) {
-        capitalPos = *NounManager()->GetPlayerTribe()->mLocator.GetPosition();
+        capitalPos = *((cTribe*)::SP::NounManager()->GetPlayerTribe())->mLocator.GetPosition();
         playerContinent = planet->GetContinent(capitalPos);
-        FUN_00b9d6d0(&capitalPos, capitalEffects.get());
-        NounManager()->GetPlayerTribe()->FUN_00c8e490();
+        ::FUN_00b9d6d0((void*)&capitalPos, (cSpawnPropertyList*)capitalEffects.get());
+        ::Tribe_ReleaseRel((::Tribe*)::SP::NounManager()->GetPlayerTribe());
         float bestDist = 3.402823466e+38F;
         const GameDataPtrVector& sites = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)Fn_00d3d420,
                                              (void*)FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e)->mData;
-        for (cGameData** it = sites.mpBegin; it != sites.mpEnd; ++it) {
+        for (cGameData **it = sites.mpBegin, **const end = sites.mpEnd; it != end; ++it) {
             cGameData* site = *it;
             if (site->mDefinitionID == 0x91fe517b &&
                 (site->mSubType == 0xd8c67022 || site->mSubType == 0xaed08dd4)) {
@@ -9030,7 +9079,7 @@ void FUN_00b9d820(void)
     {
         GameDataPtrVector sites(nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)Fn_00d3d420,
                                    (void*)FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e)->mData);
-        for (cGameData** it = sites.mpBegin; it != sites.mpEnd; ++it) {
+        for (cGameData **it = sites.mpBegin, **const end = sites.mpEnd; it != end; ++it) {
             cGameData* site = *it;
             if (site->mDefinitionID == 0x91fe517b &&
                 (site->mSubType == 0xd8c67022 || site->mSubType == 0xaed08dd4)) {
@@ -9051,10 +9100,12 @@ void FUN_00b9d820(void)
                     city->mLocator.SetPosition(*pos);
                     city->mLocator.SetOrientation(*orient);
                     city->mDefinitionID = 0xd18d25cd;
-                    FUN_00b931c0(city, -1, -1);
-                    cGameData* made = city;
-                    cities.PushDefault(made);
-                    npcCandidates.PushDefault(made);
+                    ::FUN_00b931c0((void*)city, -1, -1);
+                    {
+                        cGameData* made = city;
+                        cities.PushDefault(made);
+                        npcCandidates.PushDefault(made);
+                    }
                     if (site->mSubType == 0xd8c67022)
                         playerContinent = planet->GetContinent(*site->mLocator.GetPosition());
                 }
@@ -9071,7 +9122,7 @@ void FUN_00b9d820(void)
         NotOnContinent onContinent;
         onContinent.mContinent = playerContinent;
         cities.erase(RemoveIf(cities.mpBegin, cities.mpEnd, onContinent), cities.mpEnd);
-        if (((cTerrainInfo*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->GetIndex() <= 0)
+        if (((::cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetIndex() <= 0)
         {
             NotNearWater notNearWater;
             cities.erase(RemoveIf(cities.mpBegin, cities.mpEnd, notNearWater), cities.mpEnd);
@@ -9079,11 +9130,11 @@ void FUN_00b9d820(void)
 
         int index = SP::sAppProperties->GetIntProperty(0x0508662a);
         if (index < 0 || index >= (int)cities.size())
-            index = ((RandomLCG*)&::gCityRandom)->RandomUint32Uniform(cities.size());
+            index = ((::EA::Random::RandomLinearCongruential*)&::gCityRandom)->RandomUint32Uniform(cities.size());
         capital = cities.mpBegin[index];
         capitalPos = *capital->mLocator.GetPosition();
         playerContinent = planet->GetContinent(capitalPos);
-        FUN_00b9d6d0(&capitalPos, capitalEffects.get());
+        ::FUN_00b9d6d0((void*)&capitalPos, (cSpawnPropertyList*)capitalEffects.get());
         for (u32 i = 0; i < npcCandidates.size(); ++i) {
             if (npcCandidates.mpBegin[i] == capital) {
                 npcCandidates.mpBegin[i] = npcCandidates.mpBegin[npcCandidates.size() - 1];
@@ -9101,22 +9152,22 @@ void FUN_00b9d820(void)
     capitalInfo.mb25 = false;
     capitalInfo.mb30 = true;
     Vec3_b137d0 water;
-    capitalInfo.mbNearWater = PlanetModel()->FindClosestWater(capitalPos, 70.0f, &water);
-    capitalInfo.mStyle = (*(RandomLCG*)&SP::sMathRandom).RandomUint32Uniform(3);
+    capitalInfo.mbNearWater = ((::cPlanetModel_s00b8_bb70*)::SP::PlanetModel())->FindClosestWater((const ::SVector3*)&capitalPos, 70.0f, (::SVector3*)&water);
+    capitalInfo.mStyle = ((::EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomUint32Uniform(3);
     capitalInfo.mEmpireID = ((::SP::cGameNounManager*)nm)->GetPlayerPoliticalID();
     if (fromTribe) {
-        ((::Req*)&capitalInfo)->FUN_00ae38f0((::RefObj3*)NounManager()->GetPlayerTribe());
+        ((::Req*)&capitalInfo)->FUN_00ae38f0((::RefObj3*)::SP::NounManager()->GetPlayerTribe());
         ResourceKey tribeKey = { 0, 0, 0 };
-        NounManager()->GetPlayerTribe()->FUN_00c8eb50(&tribeKey);
-        u32 planetType = ((cTerrainInfo*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->mPlanetType;
+        ((cTribe*)::SP::NounManager()->GetPlayerTribe())->FUN_00c8eb50(&tribeKey);
+        u32 planetType = ((cTerrainInfo*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->mPlanetType;
         if (planetType != 0xc2ca9495)
             capitalInfo.mTerrainKind = (planetType == 0x60a78928) ? 2 : 0;
         else
             capitalInfo.mTerrainKind = 1;
     } else {
-        int terrainKind = ((cTerrainInfo*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->mTerrainKind;
+        const cTerrainInfo* const sphere = (cTerrainInfo*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
         int kind = 0;
-        switch (terrainKind) {
+        switch (sphere->mTerrainKind) {
         case 0: kind = 0; break; case 1: kind = 2; break; case 2: kind = 1; break;
         }
         capitalInfo.mTerrainKind = kind;
@@ -9127,16 +9178,13 @@ void FUN_00b9d820(void)
     ShuffleSlots((int *)npcCandidates.mpBegin, (int *)npcCandidates.mpEnd, (RandomLCG*)&::gCityRandom);
 
     FixedVector<ContinentInfo, 8> continents;
-    int numContinents = 0;
-    for (cGameData** it = npcCandidates.mpBegin; it != npcCandidates.mpEnd; ++it) {
+    for (cGameData **it = npcCandidates.mpBegin, **const end = npcCandidates.mpEnd; it != end; ++it) {
         int c = planet->GetContinent(*(*it)->mLocator.GetPosition());
         ContinentInfo* e = continents.mpBegin;
         for (; e < continents.mpEnd; ++e) if (e->continent == c) break;
         if (e == continents.mpEnd) {
-            ContinentInfo blank = { 0, 0, 0 };
-            continents.PushDefault(blank);
-            ++numContinents;
-            ContinentInfo& info = continents.mpBegin[numContinents - 1];
+            continents.PushDefault();
+            ContinentInfo& info = continents.back();
             info.continent = c;
             info.numCities = (c == playerContinent);
             info.area = planet->FUN_00b7ea00(c);
@@ -9148,8 +9196,8 @@ void FUN_00b9d820(void)
         cGameData* city = *it;
         ILocator* loc = &city->mLocator;
         if (playerContinent == planet->GetContinent(*loc->GetPosition())) {
-            FUN_00b9d6d0(loc->GetPosition(), cityEffects.get());
-            FUN_00b9a8d0(city, true);
+            ::FUN_00b9d6d0((void*)loc->GetPosition(), (cSpawnPropertyList*)cityEffects.get());
+            ((void (__cdecl*)(cGameData*, bool))&::FUN_00b9a8d0)(city, true);
             remaining--;
             npcCandidates.erase(it);
             if (--npcLeft == 0) break;
@@ -9158,16 +9206,17 @@ void FUN_00b9d820(void)
         }
     }
 
-    for (ContinentInfo* e = continents.mpBegin; e != continents.mpEnd; ++e) {
+    ContinentInfo* const lastContinent = continents.mpEnd;
+    for (ContinentInfo* e = continents.mpBegin; e != lastContinent; ++e) {
         int c = e->continent;
         if (c == playerContinent) continue;
         for (cGameData** it = npcCandidates.mpBegin; it != npcCandidates.mpEnd; ++it) {
             cGameData* city = *it;
             ILocator* loc = &city->mLocator;
             if (c == planet->GetContinent(*loc->GetPosition()) &&
-                PlanetModel()->FindClosestWater(*loc->GetPosition(), 70.0f, &water)) {
-                FUN_00b9d6d0(city->mLocator.GetPosition(), cityEffects.get());
-                FUN_00b9a8d0(city, false);
+                ((::cPlanetModel_s00b8_bb70*)::SP::PlanetModel())->FindClosestWater((const ::SVector3*)loc->GetPosition(), 70.0f, (::SVector3*)&water)) {
+                ::FUN_00b9d6d0((void*)city->mLocator.GetPosition(), (cSpawnPropertyList*)cityEffects.get());
+                ((void (__cdecl*)(cGameData*, bool))&::FUN_00b9a8d0)(city, false);
                 remaining--;
                 npcCandidates.erase(it);
                 e->numCities += 1;
@@ -9178,11 +9227,11 @@ void FUN_00b9d820(void)
 
     if (remaining > 0) {
         u32 n = remaining;
-        ContinentInfo* bestInfo = 0;
+        ContinentInfo* bestInfo;
         do {
             int best = -1;
             int bestRatio = 0;
-            for (ContinentInfo* e = continents.mpBegin; e != continents.mpEnd; ++e) {
+            for (ContinentInfo* e = continents.mpBegin; e != lastContinent; ++e) {
                 int c = e->continent;
                 if (c != playerContinent) {
                     int ratio = e->area / e->numCities;
@@ -9192,8 +9241,8 @@ void FUN_00b9d820(void)
             for (cGameData** it = npcCandidates.mpBegin; it != npcCandidates.mpEnd; ++it) {
                 cGameData* city = *it;
                 if (best == planet->GetContinent(*city->mLocator.GetPosition())) {
-                    FUN_00b9d6d0(city->mLocator.GetPosition(), cityEffects.get());
-                    FUN_00b9a8d0(city, false);
+                    ::FUN_00b9d6d0((void*)city->mLocator.GetPosition(), (cSpawnPropertyList*)cityEffects.get());
+                    ((void (__cdecl*)(cGameData*, bool))&::FUN_00b9a8d0)(city, false);
                     remaining--;
                     npcCandidates.erase(it);
                     bestInfo->numCities += 1;
@@ -9204,83 +9253,87 @@ void FUN_00b9d820(void)
     }
 
     CityInfo& first = *SimSingleton::Get()->mCities.mpBegin;
-    u32 capitalType = GetClassId(((u32 (__cdecl*)(u32))&::FUN_00bef920)(first.mTerrainKind), first.mStyle);
-    int capitalKind = first.mbNearWater ? (!first.mb25) + 2 : (!first.mb25);
+    const u32 firstTerrain = first.mTerrainKind;
+    const int firstStyle = first.mStyle;
+    u32 capitalType = GetClassId(((u32 (__cdecl*)(u32))&::FUN_00bef920)(firstTerrain), firstStyle);
+    int capitalKind = first.mbNearWater ? (first.mb25 ? 2 : 3) : (first.mb25 ? 0 : 1);
     first.mField44 = 0x053dbcf1;
     if (fromTribe == true && (g_015fd928 == 0 || g_015fd928->mList.mpNext == &g_015fd928->mList)) {
-        cCityModel* model = ((cCivState*)::CivModeStrategy())->mpModel;
-        if (model) {
-            if (++model->mUpdateCount > 1) --model->mUpdateCount;
-            else model->mpOwner->UpdateModel(model, ((model->mFlags >> 31) & 1) != 0);
-        }
-        Quaternion_s00b9d820 q = PlanetModel()->BuildSurfaceOrientation(capitalPos);
+        cCityModel* model = ((cCivState*)::CivModeStrategy())->GetModel().get();
         cSPTransform_s00b9d820 transform;
+        Quaternion_s00b9d820 q;
+        ((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&q, (const ::Vec3*)&capitalPos);
         transform.SetTranslation(capitalPos);
         transform.SetRotation(q);
         model->mTransform.Assign_s00b9d820(transform);
     }
 
-    SimSingleton::Get()->mNumPlacedCities = numCities - remaining;
-    capitalPos = PlanetModel()->DirectionToSurfacePosition(capitalPos);
-    Quaternion_s00b9d820 capitalOrient = PlanetModel()->BuildSurfaceOrientationFacing_s00b9d820(capitalPos, ((Vec3_b137d0 (__cdecl*)(const Vec3_b137d0&))&::FUN_00bd8750)(capitalPos));
+    numCities -= remaining;
+    SimSingleton::Get()->mNumPlacedCities = numCities;
+    capitalPos = ((cPlanetModel*)::SP::PlanetModel())->DirectionToSurfacePosition(capitalPos);
+    Quaternion_s00b9d820 capitalOrient;
+    ((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)&capitalOrient, (const ::Vec3*)&capitalPos, (const ::Vec3*)&(const Vec3_b137d0&)((Vec3_b137d0 (__cdecl*)(const Vec3_b137d0&))&::FUN_00bd8750)(capitalPos));
     if (first.mbNearWater == 1)
-        FUN_00b932a0(&capitalPos, &capitalOrient, FUN_00b93dc0(capitalType, capitalKind));
+        ((void (__cdecl*)(Vec3_b137d0*, Quaternion_s00b9d820*, float))&::FUN_00b932a0)(&capitalPos, &capitalOrient, ::FUN_00b93dc0((void*)capitalType, capitalKind));
     CityObject* capitalCity = (mig_s00b9d820::CityObject *)(CreateCivCity((Req *)&first, (cSPVector3 *)&capitalPos, (Quat *)&capitalOrient));
     int empire = first.mEmpireID;
     SimSingleton::Get()->FUN_00ae49d0((void*)&::mig_s00b90480::FUN_00b90c50, empire, &capitalPos, capitalKind,
                                                     capitalType, &first, &capitalOrient, 1)->mpCity = capitalCity;
-    SimSingleton::Get()->mLastCityIndex = SimSingleton::Get()->mCities.size() - 1;
+    const int lastCity = SimSingleton::Get()->mCities.size() - 1;
+    SimSingleton::Get()->mLastCityIndex = lastCity;
     ((cCivState*)::CivModeStrategy())->FUN_00cf8920(&capitalPos);
     ((cCivState*)::CivModeStrategy())->FUN_00cf8ba0(playerContinent);
-    SimSingleton::Get()->ReseedTimers(&capitalPos);
+    ((::Ns00ae2e20::Sim*)SimSingleton::Get())->ReseedTimers(&capitalPos.x);
 
     int count = SimSingleton::Get()->mCities.size();
     for (int i = 0; i < count; ++i) {
         CityInfo& info = SimSingleton::Get()->mCities.mpBegin[i];
         if (!info.mbPlaced) {
-            u32 typeID = GetClassId(((u32 (__cdecl*)(u32))&::FUN_00bef920)(info.mTerrainKind), info.mStyle);
+            const u32 terrainKind = info.mTerrainKind;
+            const u32 terrain = ((u32 (__cdecl*)(u32))&::FUN_00bef920)(terrainKind);
+            const int style = info.mStyle;
+            u32 typeID = GetClassId(terrain, style);
             int kind = info.mb25 ? (info.mbNearWater ? 2 : 0) : (info.mbNearWater ? 3 : 1);
             PropertyListPtr cityList;
-            if (GetPropList(PropertyManager(), typeID, 0x02e4b4cc, cityList)) {
+            if (((IPropManager* (__cdecl*)())&::SP::PropertyManager)()->GetPropertyList(typeID, 0x02e4b4cc, cityList.Cleared())) {
                 ResourceKey key = { 0, 0, 0 };
                 switch (kind) {
-                case 0: GetPropertyAsKey(cityList.get(), 0x044449ba, key); break;
-                case 1: GetPropertyAsKey(cityList.get(), 0x044449bb, key); break;
-                case 2: GetPropertyAsKey(cityList.get(), 0x044449bc, key); break;
-                case 3: GetPropertyAsKey(cityList.get(), 0x044449bd, key); break;
+                case 0: ((bool (__cdecl*)(void*, u32, void*))&::GetPropertyAsKey_006a1250)(cityList.get(), 0x044449ba, &key); break;
+                case 1: ((bool (__cdecl*)(void*, u32, void*))&::GetPropertyAsKey_006a1250)(cityList.get(), 0x044449bb, &key); break;
+                case 2: ((bool (__cdecl*)(void*, u32, void*))&::GetPropertyAsKey_006a1250)(cityList.get(), 0x044449bc, &key); break;
+                case 3: ((bool (__cdecl*)(void*, u32, void*))&::GetPropertyAsKey_006a1250)(cityList.get(), 0x044449bd, &key); break;
                 }
                 key.groupID = 0x40828100;
                 PropertyListPtr modelList;
-                if (GetPropList(PropertyManager(), key.instanceID, key.groupID, modelList)) {
+                if (((IPropManager* (__cdecl*)())&::SP::PropertyManager)()->GetPropertyList(key.instanceID, key.groupID, modelList.Cleared())) {
                     info.mModelKey = key;
                     ResourceKey key2 = { 0, 0, 0 };
-                    if (GetPropertyAsKey(modelList.get(), 0x03abc381, key2))
+                    if (((bool (__cdecl*)(void*, u32, void*))&::GetPropertyAsKey_006a1250)(modelList.get(), 0x03abc381, &key2))
                         info.mModelKey2 = key2;
 
                     cSPTransform_s00b9d820 transform;
-                    Vec3_b137d0 pos = *((cGameData* (__cdecl*)(u32))&::mig_s00b99070::FindPlaceholder)(info.mPoliticalID)->mLocator.GetPosition();
-                    pos = PlanetModel()->DirectionToSurfacePosition(pos);
-                    Quaternion_s00b9d820 orient = PlanetModel()->BuildSurfaceOrientationFacing_s00b9d820(pos, ((Vec3_b137d0 (__cdecl*)(const Vec3_b137d0&))&::FUN_00bd8750)(pos));
+                    const u32 placeholderID = info.mPoliticalID;
+                    Vec3_b137d0 pos = *((cGameData* (__cdecl*)(u32))&::mig_s00b99070::FindPlaceholder)(placeholderID)->mLocator.GetPosition();
+                    pos = ((cPlanetModel*)::SP::PlanetModel())->DirectionToSurfacePosition(pos);
+                    Quaternion_s00b9d820 orient;
+                    ((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation2((rw::math::fpu::QuaternionTemplate<float, 0>*)&orient, (const ::Vec3*)&pos, (const ::Vec3*)&(const Vec3_b137d0&)((Vec3_b137d0 (__cdecl*)(const Vec3_b137d0&))&::FUN_00bd8750)(pos));
                     if (info.mbNearWater == 1)
-                        FUN_00b932a0(&pos, &orient, FUN_00b93dc0(typeID, kind));
+                        ((void (__cdecl*)(Vec3_b137d0*, Quaternion_s00b9d820*, float))&::FUN_00b932a0)(&pos, &orient, ::FUN_00b93dc0((void*)typeID, kind));
                     transform.SetTranslation(pos);
                     transform.SetRotation(orient);
 
                     PropertyListPtr footprint;
-                    if (GetPropList(PropertyManager(), ((u32 (__cdecl*)(int))&::FUN_00bebd00)(kind), key.groupID, footprint)) {
-                        capitalCity->mModelID = PlanetModel()->mpRenderer->CreateModel(transform, footprint.get());
-                        if (capitalCity->FUN_00bd81f0()) {
-                            int id = capitalCity->mModelID;
-                            CityObject::Sub* sub = capitalCity->FUN_00bd81f0();
-                            sub->mBC = id;
-                            sub->mC0 = 0;
+                    if (((IPropManager* (__cdecl*)())&::SP::PropertyManager)()->GetPropertyList(((u32 (__cdecl*)(int))&::FUN_00bebd00)(kind), key.groupID, footprint.Cleared())) {
+                        capitalCity->mModelID = ((cPlanetModel*)::SP::PlanetModel())->GetRenderer()->CreateModel(transform, footprint.get());
+                        if (((CityObject::Sub*)((::Any_s00bd_81f0*)capitalCity)->Bd81f0())) {
+                            ((CityObject::Sub*)((::Any_s00bd_81f0*)capitalCity)->Bd81f0())->SetModel(capitalCity->mModelID);
                         }
                     }
                     float innerRadius = 66.0f;
                     float outerRadius = 48.0f;
                     if (modelList) GetPropertyFloat(modelList.get(), 0x04408ed7, innerRadius);
                     if (modelList) GetPropertyFloat(modelList.get(), 0x05d52e51, outerRadius);
-                    TerraformingManager()->FUN_00bbf730(&pos, outerRadius + innerRadius);
+                    ((::SimSelf_s00bb_f630*)::SP::TerraformingManager())->FUN_00bbf730((const int*)&pos, outerRadius + innerRadius);
                     info.mPosition = Vec3_b137d0(pos);
                     info.mOrientation = Quaternion_s00b9d820(orient);
                 }
@@ -9290,12 +9343,12 @@ void FUN_00b9d820(void)
 
     FUN_00b99760();
     u32 siteEffect = 0x05f4af23;
-    for (Vec3_b137d0* p = sitePositions.mpBegin; p != sitePositions.mpEnd; ++p)
+    for (Vec3_b137d0 *p = sitePositions.mpBegin, *const end = sitePositions.mpEnd; p != end; ++p)
         ((void (__cdecl*)(const Vec3_b137d0*, const u32*, int, int, int))&::mig_s00b9b090::FUN_00b9b090)(p, &siteEffect, 1, 0, 1);
 
     const GameDataPtrVector& sites = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)Fn_00d3d420,
                                          (void*)FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e)->mData;
-    for (cGameData** it = sites.mpBegin; it != sites.mpEnd; ++it) {
+    for (cGameData **it = sites.mpBegin, **const end = sites.mpEnd; it != end; ++it) {
         cGameData* site = *it;
         if (site->mDefinitionID == 0x57f09e5e)
             ((void (__cdecl*)(const Vec3_b137d0*, u32, u8, int))&::FUN_00b94150)(site->mLocator.GetPosition(), (*(RandomLCG*)&SP::sMathRandom).RandomUint32Uniform(3), 0, 0);
@@ -9315,16 +9368,16 @@ void FUN_00b9d820(void)
     }
 
     u32 cityNoun = 0x01be418e;
-    FUN_00b99530(1, &cityNoun, 1);
-    const GameDataPtrVector& cityNouns = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)Fn_00d3d420,
+    ((void (__cdecl*)(u8, const u32*, int))&::mig_s00b99070::FUN_00b99530)(1, &cityNoun, 1);
+    const GameDataPtrVector& cityNouns = nm->GetGameDataVector((void*)&::CreateGameDataVector, (void*)Fn_00d3d420,
                                              (void*)&::FUN_00accc30, (void*)FUN_00b1e500, 0x01be418e)->mData;
-    for (cGameData** it = cityNouns.mpBegin; it != cityNouns.mpEnd; ++it) {
+    for (cGameData **it = cityNouns.mpBegin, **const end = cityNouns.mpEnd; it != end; ++it) {
         cGameData* c = *it;
-        c->SetEnabled(1);
-        c->SpawnAnimalsIfUnderfilled();
+        ((::SP::cHerd_s00c6_a550*)c)->SetEnabled((unsigned char)1);
+        ((::SP::cHerd_s00c6_a550*)c)->SpawnAnimalsIfUnderfilled();
     }
-    if (ActiveGameCamera())
-        ((::cTerrainCameraController_b137d0*)ActiveGameCamera())->FUN_00b13bb0((::Quat_b137d0*)&capitalPos, 0);
+    if (((cTerrainCameraController_b137d0* (__cdecl*)())&::SP::ActiveGameCamera)())
+        ((::cTerrainCameraController_b137d0*)((cTerrainCameraController_b137d0* (__cdecl*)())&::SP::ActiveGameCamera)())->FUN_00b13bb0((::Quat_b137d0*)&capitalPos, 0);
 }
 
 } // namespace mig_s00b9d820
