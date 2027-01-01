@@ -58,8 +58,6 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??0?$EastlFixedVector@U?$RefPtr@UPropList@@@@$03$00@@QAE@ABU0@@Z  007cb3e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  _LowerBoundPair_007c8160  007c8160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  _UninitCopyRefPair  007c7d70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  ??1cConfigManagerDtor@SP@@QAE@XZ  007cc260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  ??1cConfigScriptStateDtor@@QAE@XZ  007cc190  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?GetConfigString@cConfigManager@@QAE_NIPAUStr16@@@Z  007c9760  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?GetScreenResolutionInfo@cConfigManager@@QAE_NHPAI00@Z  007c7cd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?GetOptionIDs@cConfigManager@@QAEXPAUUIntVec@@@Z  007ca150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

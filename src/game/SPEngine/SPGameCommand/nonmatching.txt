@@ -1,2 +1,5 @@
 # va  diff-bytes  reason
 0068a7a0  0  other: restored from match/slices/s00689ee0/s00689ee0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
+00689d40 ~0 other: the function's own bytes match, but not its exception cleanup at 0x0120c930 (the fragment is 81 bytes, retail has 70): an object's type, destructor or order of construction is not the original's
+0068b5b0 ~0 other: the function's own bytes match, but not its exception cleanup at 0x0120cae0 (the fragment is 21 bytes, retail has 36): an object's type, destructor or order of construction is not the original's
+0068b760 ~0 other: the function's own bytes match, but not its exception cleanup at 0x0120cb10 (the fragment is 32 bytes, retail has 62): an object's type, destructor or order of construction is not the original's

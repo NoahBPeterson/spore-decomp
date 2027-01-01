@@ -3,3 +3,4 @@
 0067f470 182 complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)  ; difftest PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0067f790 248 complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0067f9b0 190 complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences); difftest PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+0067ed00 ~0 other: the function's own bytes match, but not its exception cleanup at 0x0120c080 (the fragment is 46 bytes, retail has 62): an object's type, destructor or order of construction is not the original's

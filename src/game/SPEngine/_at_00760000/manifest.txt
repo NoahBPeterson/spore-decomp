@@ -42,7 +42,6 @@
 ../src/game/SPEngine/_at_00760000.cpp  ?SetSize@CameraOps@@QAEXGGGG@Z  0076d7d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?QuatFromBasis@@YAPAXPAX0M@Z  0076b930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?push_back@SnapshotWrap@@QAEXHHMMMMHDDHH@Z  0076d5c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ??0Resource_0076b660@@QAE@XZ  0076b660  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??0Resource_0076b350@@QAE@XZ  0076b350  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?WriteResourceGameModel@cGraphicsResourceFactory_s0076_89a0@SP@@QAE_NPAUModel@@PAUStream@@@Z  007689a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?SetLayer@BObjFns@@QAEXPAURefCountedAt8_s760ea0@@II@Z  00760fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

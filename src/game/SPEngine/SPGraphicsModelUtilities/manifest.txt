@@ -15,7 +15,6 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0SpriteGrid_s004328d0@@QAE@HH@Z  00432960  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0PropertyList_s004328d0@@QAE@XZ  004329e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?OnKDTreeReady@ModelPreloadState@@QAE_NPAVcJob@SP@@@Z  007545b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0JobObj@@QAE@XZ  00755070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?LoadAsArenaJob@CreateModelInstanceJob@@QAEXPAVcJob@SP@@@Z  00755240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?ApplyModelFlags@@YAXHE@Z  00753dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?PrepareFallback@ModelSlotHelper@@QAE_NH@Z  00754110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
@@ -34,7 +33,6 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?InitBoundingBox@Variant3D@@QAEPAU1@H@Z  00754250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?RegisterModelResource@@YA_NPAXII@Z  00754310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildAbility@@YAXPAXIIIIIII@Z  00430900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildKDTreeResource@@YAXPAPAXPAX@Z  00753fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildKDTree@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z  00756c70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildGameModel@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z  00756d80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildAndRegisterGameModel@@YADHIIPAXHH@Z  00755810  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
