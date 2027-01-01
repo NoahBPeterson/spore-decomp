@@ -63,9 +63,9 @@ struct Vector3T {
 };
 
 inline Vector3T operator+(const Vector3T& a, const Vector3T& b) { return Vector3T(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline Vector3T operator-(const Vector3T& a, const Vector3T& b) { return Vector3T(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline Vector3T operator*(const Vector3T& a, const float& s) { return Vector3T(a.x * s, a.y * s, a.z * s); }
-inline float SquaredLength(const Vector3T& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline Vector3T operator*(Vector3T v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+inline void Set(Vector3T& r, Vector3T v) { r.x = v.x; r.y = v.y; r.z = v.z; }
+inline float SquaredLength(Vector3T v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
 // The game's vector: copied as three words, but takes SDK results as floats.
 struct Vector3 : Vector3T {
@@ -256,9 +256,10 @@ void cUFOLocomotion::UpdateLocomotion(cLocomotionContext* context)
     context->mVelocity = Vector3::ZERO;
     if (context->mDeltaSeconds > 1.5258789e-05f) {
         Vector3 position = ship->mSolarPosition + ship->mSolarTangential;
-        Vector3 delta = position - ship->GetPosition();
+        const Vector3& current = ship->GetPosition();
+        const Vector3T delta(position.x - current.x, position.y - current.y, position.z - current.z);
         if (SquaredLength(delta) > 1.5258789e-05f)
-            context->mVelocity = delta * (1.0f / context->mDeltaSeconds);
+            Set(context->mVelocity, delta * (1.0f / context->mDeltaSeconds));
     }
     ship->SetOrientation(ship->mSolarHeading);
 }
