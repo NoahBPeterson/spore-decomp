@@ -45,6 +45,7 @@ extern "C" char g_146f688[];
 #include "SP/LoadSaveHelp.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "eastl/string.h"
+#include "SP/cPlanetRecord.h"
 int GetUniverseContext();                           // 0x01021080
 namespace SP { class cGameData; class cStarManager { public: cGameData* GetBannerByID(unsigned int); }; }
 namespace EA { class PropertyValue { public: bool* GetBool(); }; }
@@ -76,12 +77,6 @@ struct cSimulatorUniverse_s0101_46c0 {  // defined in SPGonzago/SPSimulatorUnive
 };
 }
 extern "C" bool __cdecl c8b920(void* view, int id) throw(...);  // 0x00c8b920
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
-struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
-    void EraseRule(int);  // 0x00b8e7d0
-};
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
@@ -242,10 +237,6 @@ struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
 };
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
-};
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    bool FUN_00b8e040(unsigned int);  // 0x00b8e040
-    int getItems(int);  // 0x00b8dec0
 };
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3dae0(float*);  // 0x00c3dae0
@@ -455,11 +446,9 @@ void ShutdownMissionStepState();
 void FUN_00c485e0();                                 // 0x00c485e0
 void UpdateStepUI(cSPMission* pMission);
 cCivData* GetPlanetEmpire(uint32_t planetId);
-struct cPlaceListRaid {
-};
 struct cPlanetRaid {
     uint8_t mPad000[0x13c];
-    cPlaceListRaid* p13c;               // 0x13c
+    SP::cPlanetRecord* mpRecord;        // 0x13c
 };
 double RoundValue(double fValue);
 // ---- items of slice s00c5a580 end
@@ -749,15 +738,6 @@ struct cCityGroup {
 };
 }
 namespace SP {
-struct BuildingRec {
-    uint32_t id;                    // +0x00
-    uint8_t  pad04[0x10];
-    float    health;                // +0x14
-    uint8_t  pad18[0x10];
-    uint32_t flags;                 // +0x28
-};
-}
-namespace SP {
 struct ForceElem {
     uint32_t pad00;
     int      type;                  // +4
@@ -765,14 +745,8 @@ struct ForceElem {
 };
 }
 namespace SP {
-class cPlanetRecord_s00c5_c860 { public:
-    uint8_t  pad00[0x134];
-    RaidVector<BuildingRec> mBuildings;        // +0x134
-    uint8_t  pad140[0x148 - 0x140];
-    RaidVector<uint32_t> mDestroyedKeys;       // +0x148
-    uint8_t  pad154[0x15c - 0x154];
-    RaidVector<cCityGroup*> mGroups;           // +0x15c
-    void AddDestroyedKey(uint32_t key) { mDestroyedKeys.push_back(key); }
+class cPlanetRecord_s00c5_c860 : public SP::cPlanetRecord { public:
+    void AddTerrainStampToRemove(uint32_t key) { ((RaidVector<uint32_t>&)mTerrainStampsToRemove).push_back(key); }
 };
 }
 namespace SP {
@@ -1611,8 +1585,8 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
         return;
 
     cPlanetRecord_s00c5_c860* planet = pBattle->mpPlanet;
-    int avatarID = ((int)((SP::cGameNounManager*)((::cBioElemSort*)planet)->SortBanners())->GetAvatar());
-    cCivData_s00c5_c860* civ = (cCivData_s00c5_c860*)((::cBioElemSort*)planet)->SortBanners();
+    int avatarID = (int)((SP::cGameNounManager*)planet->GetStarRecord())->GetAvatar();
+    cCivData_s00c5_c860* civ = (cCivData_s00c5_c860*)planet->GetStarRecord();
     if (avatarID == attackerID)
         return;
     if (planet == GetPlayerHomePlanet() && SimCivObject_CountBuildings((SimCivObject_c7*)planet) < ((cGameDataStub_s0096_7e70*)FUN_0107bcb0())->GetGameDataOwner())
@@ -1669,14 +1643,14 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
     bool bPlayerSide = FUN_01029a10(attackerID, planet);
 
     if (*pbHaveRec && targetsLeft > 0) {
-        int nRec = planet->mBuildings.size();
+        int nRec = planet->toolObjects.size();
         for (int i = 0; i < nRec; ++i) {
-            BuildingRec* rec = &planet->mBuildings[i];
-            if ((rec->flags & 1) != 0 && rec->id != kPlaceUberTurretID) {
-                float health = rec->health - damage;
-                rec->health = health;
+            SP::cToolObjectData* tool = &planet->toolObjects[i];
+            if ((tool->mFlags & 1) != 0 && tool->mObjectType != kPlaceUberTurretID) {
+                float health = tool->mHealth - damage;
+                tool->mHealth = health;
                 if (health <= 0.0f) {
-                    ((::cPropertyList*)planet)->EraseRule(rec->id);
+                    planet->RemoveToolObject(tool->mObjectType);
                     *pbHaveRec = false;
                 }
                 --targetsLeft;
@@ -1686,8 +1660,8 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
     }
 
     int iGroup = 0;
-    while (iGroup < planet->mGroups.size() && targetsLeft > 0) {
-        cCityGroup* group = ((cCityGroup*)((::cPlanetModel_s00b8_d190*)planet)->getItems(iGroup));
+    while (iGroup < (int)planet->civs.size() && targetsLeft > 0) {
+        cCityGroup* group = (cCityGroup*)planet->GetCiv(iGroup);
         bool emptied = false;
         int groupOwner = group->GetOwnerID();
         int iCity = 0;
@@ -1719,9 +1693,9 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
                         }
                         else {
                             if (city->mTurretKeyA)
-                                planet->AddDestroyedKey(city->mTurretKeyA);
+                                planet->AddTerrainStampToRemove(city->mTurretKeyA);
                             if (city->mTurretKeyB)
-                                planet->AddDestroyedKey(city->mTurretKeyB);
+                                planet->AddTerrainStampToRemove(city->mTurretKeyB);
                             if (group->mCities.size() == 1)
                                 emptied = true;
                             pBattle->FUN_00c711e0(city);
@@ -1748,7 +1722,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
 
     cPlanetRecord_s00c5_c860* target = pBattle->mpPlanet;
     int uberTurrets = 0;
-    if (target && ((cPlanetModel_s00b8_d190*)target)->FUN_00b8e040(kPlaceUberTurretID))
+    if (target && target->HasToolObject(kPlaceUberTurretID))
         uberTurrets = 1;
     turretDamage += dtSec * (uberTurrets * uberDPS);
     float forceDamage = turretDamage + *pForceLeft;
@@ -1930,7 +1904,7 @@ void cSPRaidEvent::Shutdown()
         uint8_t mPad38[0x1e8];
         uint32_t mEventId;
     };
-    n00bb9950::cStarRecord* pSpawner = ((n00bb9950::cStarRecord*)((::cBioElemSort*)((cPlanetRaid*)(intptr_t)((uint32_t)((SP::cSPMission*)this)->GetTargetPlanet()))->p13c)->SortBanners());
+    n00bb9950::cStarRecord* pSpawner = ((n00bb9950::cStarRecord*)((cPlanetRaid*)((SP::cSPMission*)this)->GetTargetPlanet())->mpRecord->GetStarRecord());
     _ReadWriteBarrier();
     pSpawner->SetFlags(0x200, false);
 
@@ -1989,7 +1963,7 @@ bool cRaidEvent::CheckDistanceCondition()
     const float speed = warpSpeed * ((cUFOKinestheticsTuning_s00c3_ae70*)GetUFOKinestheticsTuning())->GetGalaxyWarpMultiplier(1, 4);
 
     cCivObject* target = f1f4 ? (cCivObject*)((::SP::cStarManager*)SP::StarManager())->GetBannerByID(f1f4) : 0;
-    cCivObject* star = (cCivObject*)((::cBioElemSort*)((cPlanet*)AsMission()->GetTargetPlanet())->p13c)->SortBanners();
+    cCivObject* star = (cCivObject*)((cPlanetRaid*)AsMission()->GetTargetPlanet())->mpRecord->GetStarRecord();
     const Vec3_s00c5_b9c0* from = star->GetCitiesPos();
     const Vec3_s00c5_b9c0* to = target->GetCitiesPos();
     const float dx = to->x - from->x;
@@ -2017,7 +1991,7 @@ float cRaidEvent::GetTravelProgress()
     const float speed = warpSpeed * ((cUFOKinestheticsTuning_s00c3_ae70*)GetUFOKinestheticsTuning())->GetGalaxyWarpMultiplier(1, 4);
 
     cCivObject* target = f1f4 ? (cCivObject*)((::SP::cStarManager*)SP::StarManager())->GetBannerByID(f1f4) : 0;
-    cCivObject* star = (cCivObject*)((::cBioElemSort*)((cPlanet*)AsMission()->GetTargetPlanet())->p13c)->SortBanners();
+    cCivObject* star = (cCivObject*)((cPlanetRaid*)AsMission()->GetTargetPlanet())->mpRecord->GetStarRecord();
     const Vec3_s00c5_b9c0* from = star->GetCitiesPos();
     const Vec3_s00c5_b9c0* to = target->GetCitiesPos();
     const float dx = to->x - from->x;
@@ -2252,8 +2226,8 @@ void __cdecl FUN_00c5c0f0(ElemVec* vec, cPlanet* planet, s32* count, u32 unused,
   if (FUN_00fe3b10((cGalaxyPlanet*)planet) != 0)
     return;
   cPlaceList* places = planet->p13c;
-  cPlaceList* city = (cPlaceList*)((::cBioElemSort*)places)->SortBanners();
-  if (places == 0 || ((cPlanetModel_s00b8_d190*)planet->p13c)->FUN_00b8e040(SP::kPlaceUberTurretID) == 0)
+  cPlaceList* city = (cPlaceList*)((SP::cPlanetRecord*)places)->GetStarRecord();
+  if (places == 0 || ((SP::cPlanetRecord*)planet->p13c)->HasToolObject(SP::kPlaceUberTurretID) == 0)
     return;
   cSpaceCombatTuning* tuning = GetSpaceCombatTuning();
   s32 level = ((RaidCombatTuning*)tuning)->GetWeaponLevel(*(const RaidPosition*)city->GetCitiesPos());
@@ -2433,10 +2407,10 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
     void* player = SP::GetPlayerEmpire();
     if (owner != 0 && (owner == player || ((char(__thiscall*)(void*, void*))&::FUN_00c31bc0)(owner, player))) {
       cPlaceList* contextStar = TargetStar(self);
-      cPlaceList* bannerStar = TargetStar(self);
+      SP::cPlanetRecord* bannerRecord = ((cPlanetRaid*)self->AsMission()->GetTargetPlanet())->mpRecord;
       u32 empireID = ((cEntity*)owner)->empireID;
       void* commEvent = ((SP::CommMgr*)SP::GetCommManager())->FUN_00aeb3e0(
-          empireID, (void*)((::cBioElemSort*)bannerStar)->SortBanners(), ((cStarRecordRef_s00ce_6950*)contextStar)->GetCommContext(),
+          empireID, bannerRecord->GetStarRecord(), ((cStarRecordRef_s00ce_6950*)contextStar)->GetCommContext(),
           ((cMissionVt*)self)->GetCommContext(), 0x8b756f4b, 2, self, owner == player);
       *(EA::AutoRefCount<ICommEvent>*)&self->p1e4 = (ICommEvent*)commEvent;
     }
@@ -2456,7 +2430,7 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
 
   self->b21d = 1;
 
-  void* target = (void*)((::cBioElemSort*)TargetStar(self))->SortBanners();
+  void* target = ((cPlanetRaid*)self->AsMission()->GetTargetPlanet())->mpRecord->GetStarRecord();
   ((n00bb9950::cStarRecord*)target)->SetFlags(0x200, true);
   self->targetEmpireID = (u32)((SP::cGameNounManager*)target)->GetAvatar();
   cCivObject* empire = (cCivObject*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(self->f230);
@@ -2861,12 +2835,12 @@ int RaidPlunderEvent::Update(int dt)
             void* owner  = ((SP::cSPMission*)mi)->GetOwnerEmpire();
             void* player = SP::GetPlayerEmpire();
             if (owner != 0 && (owner == player || ((char(__thiscall*)(void*, void*))&::FUN_00c31bc0)(owner, player))) {
-                ::cBioElemSort* contextRecord = *(::cBioElemSort**)((char*)((SP::cSPMission*)mi)->GetTargetPlanet() + 0x13c);
-                ::cBioElemSort* bannerRecord = *(::cBioElemSort**)((char*)((SP::cSPMission*)mi)->GetTargetPlanet() + 0x13c);
+                SP::cPlanetRecord* contextRecord = ((cPlanetRaid*)((SP::cSPMission*)mi)->GetTargetPlanet())->mpRecord;
+                SP::cPlanetRecord* bannerRecord = ((cPlanetRaid*)((SP::cSPMission*)mi)->GetTargetPlanet())->mpRecord;
                 uint32_t empireID = *(uint32_t*)((char*)owner + 0x84);
                 void* commEvent = ((CommMgr*)SP::GetCommManager())->FUN_00aeb3e0(
                     empireID,
-                    (void*)bannerRecord->SortBanners(),
+                    bannerRecord->GetStarRecord(),
                     ((cStarRecordRef_s00ce_6950*)contextRecord)->GetCommContext(),
                     ((::cMissionVt*)this)->GetCommContext(),
                     0x8b756f4b, 2, this, owner == player);
@@ -3035,7 +3009,7 @@ int cRaidEvent::Update(int dtMS)
     void* const star = ((cPlanet*)AsMission()->GetTargetPlanet())->p13c;
     if (c8b920(star, f230))
         return 6;
-    if ((uint32_t)((SP::cGameNounManager*)((cBioElemSort*)star)->SortBanners())->GetAvatar() != targetEmpireID)
+    if ((uint32_t)((SP::cGameNounManager*)((SP::cPlanetRecord*)star)->GetStarRecord())->GetAvatar() != targetEmpireID)
         return 6;
     if (AsMission()->mElapsedTimeMS >= arrivalMS - (uint32_t)(GetPlunderSeconds() * -1000.0f)) {
         ReleaseCreaturePosse(AsMission()->GetTargetPlanet());

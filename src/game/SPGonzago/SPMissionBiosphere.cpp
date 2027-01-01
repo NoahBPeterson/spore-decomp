@@ -63,9 +63,6 @@ struct cBiosphereValueSource_s00c0_6330 {  // defined in SPGonzago/MoreSmallFunc
 struct cBiosphereValueSource_s00fd_9440 {  // defined in SPMovie/MoreSmallFunctions.cpp
     float FUN_00fd9440();  // 0x00fd9440
 };
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    bool FUN_00b8e040(unsigned int);  // 0x00b8e040
-};
 struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
     void FUN_00bbf2b0(PlanetRecord*);  // 0x00bbf2b0
     int FUN_00bbe740(PlanetRecord*);  // 0x00bbe740
@@ -803,7 +800,7 @@ extern "C" float __cdecl FUN_00c4bea0(void* pProp, void* pEco)
         if (((cProperty_s00c4_cb90*)pProp)->mType == 0xd)
             value = *((EA::Variant*)pProp)->GetFloat();
     }
-    if (((::cPlanetModel_s00b8_d190*)pEco)->FUN_00b8e040((unsigned int)(gPlaceBiostabilizerKey)))
+    if (((SP::cPlanetRecord*)pEco)->HasToolObject((unsigned int)(gPlaceBiostabilizerKey)))
         value = ((::cBiosphereValueSource_s00c0_6330*)FUN_0107bcb0())->FUN_00c06330() * value;
     return value;
 }
@@ -816,7 +813,7 @@ extern "C" float __cdecl FUN_00c4bf10(void* pProp, void* pEco)
         if (((cProperty_s00c4_cb90*)pProp)->mType == 0xd)
             value = *((EA::Variant*)pProp)->GetFloat();
     }
-    if (((::cPlanetModel_s00b8_d190*)pEco)->FUN_00b8e040((unsigned int)(gPlaceBiostabilizerKey)))
+    if (((SP::cPlanetRecord*)pEco)->HasToolObject((unsigned int)(gPlaceBiostabilizerKey)))
         value = ((::cBiosphereValueSource_s00fd_9440*)FUN_0107bcb0())->FUN_00fd9440() * value;
     return value;
 }
@@ -1065,7 +1062,6 @@ char __fastcall FUN_00c4c850(cSPMissionBiosphere_s00c4_cb90* this_, int unused,
 struct CPlanet { void* FUN_00c71e70(); };                               // 0x00c71e70, starts the planet simulation
 struct cPlanet_s00c7_0c00 { bool FUN_00c70c00(); };                     // 0x00c70c00, true while it runs
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };           // 0x00ce6950
-struct cBioElemSort { uint32_t SortBanners(); };                        // 0x00b8de30, the record's star
 namespace n00bb4f30 { struct cStarItem; class cStarManager { public: void UpdateStarItemTarget(cStarItem* item, void* arg); }; }   // 0x00bb5990
 namespace SP { cEmpire* GetPlayerEmpire(); }                             // 0x01021300
 extern "C" bool __fastcall FUN_00c31bc0(void* self, void* dummy, void* target) throw(...);   // 0x00c31bc0, is target an ally
@@ -1144,7 +1140,7 @@ void __fastcall FUN_00c4c910(cSPMissionBase_s00c4_bc00* this_, int unused)
         cPlanetRecord* const starRecord = self->Record();
         const unsigned empireID = owner->mPoliticalID;
         self->SetCommEvent((struct ICommEvent*)((Ns00aeb3e0::SpaceTool*)GetCommManager())->FUN_00aeb3e0(empireID,
-            ((cBioElemSort*)starRecord)->SortBanners(), (int)((cStarRecordRef_s00ce_6950*)contextRecord)->GetCommContext(),
+            (int)starRecord->GetStarRecord(), (int)((cStarRecordRef_s00ce_6950*)contextRecord)->GetCommContext(),
             (int)((IMissionConversation*)this_)->GetConversationFileID(), 0x8b756f4b, 2, (int)this_, owner == player));
     }
     if ((void*)self->Planet() == GetActivePlanet() && ::GetUniverseContext() == 0)
@@ -1344,7 +1340,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
     const int state = cSPMission_s00c4_cb90::Update(delta);
     SP::cPlanet* const target = mission->GetTargetPlanet();
     cPlanetEco* const eco = ((cPlanet_s00c4_cb90*)target)->mpEco_13c;
-    ((::cPlanetModel_s00b8_d190*)eco)->FUN_00b8e040((unsigned int)gPlaceBiostabilizerKey);
+    ((SP::cPlanetRecord*)eco)->HasToolObject((unsigned int)gPlaceBiostabilizerKey);
     if (state == 3) {
         if (GetTargetPlanet()->FUN_00c70fb0() < (int)mEventID_1f4) {
             UpdateEventLog(1, (void*)mission->GetTargetPlanet() == (void*)SP::GetActivePlanet() ? 0x274a455f : 0xadb4682c);
@@ -1695,7 +1691,6 @@ void cSPMission_s00c4_cb90::UpdateEventLog(int a4, int a8)
 
 struct cRelationshipManager; struct cEmpire;
 unsigned char __fastcall FUN_00d01ff0(cRelationshipManager* self, void* dummy, cEmpire* a, cEmpire* b);   // 0x00d01ff0
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };          // 0x00b8dab0
 namespace SP {
 class cStarManager; class cRelationshipManager; class cSPLivingUniverse;
 cStarManager* StarManager();                  // 0x00b3d2a0
@@ -1725,7 +1720,7 @@ extern "C" bool __cdecl FUN_00c4bc00(int a4)
     bool t1047;
     if ((int)*(int*)((char*)((int)(a4)) + 40) != (int)2) {
         t1002 = (int)((int)(a4));
-        t1003 = (int)((SimCivObject_c7_s00b8_dab0*)t1002)->GetRecordType();
+        t1003 = (int)((SP::cPlanetRecord*)t1002)->GetTechLevel();
         if (t1003 == (int)5) {
             SP::LivingUniverse();
             t1009 = (int)GetPlayerHomePlanet();
@@ -1737,7 +1732,7 @@ extern "C" bool __cdecl FUN_00c4bc00(int a4)
                         t1013 = (int)GetTerraformableLevel((void*)a4);
                         if (t1013 > (int)0) {
                             t1016 = (int)((int)(a4));
-                            t1017 = (int)((cBioElemSort*)t1016)->SortBanners();
+                            t1017 = (int)((SP::cPlanetRecord*)t1016)->GetStarRecord();
                             t1020 = (int)(t1017);
                             t1021 = (int)((SP::cGameNounManager*)t1020)->GetAvatar();
                             t1024 = (int)(t1021);

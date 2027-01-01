@@ -42,14 +42,12 @@ extern "C" char g_13f09b4[];
 #include "EA/ResourceMan/Manager.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/Variant.h"
+#include "SP/cPlanetRecord.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cTribe;
 struct cEapdMessage_s00fc_c210 {  // defined in SPMovie/SmallFunctions.cpp
     int GetType();  // 0x00fcc210
-};
-struct cCityData_s00b8_d9a0 {  // defined in SPGonzago/SmallFunctions.cpp
-    bool IsAlerted();  // 0x00b8d9a0
 };
 struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetVehicleSpecialty();  // 0x00bd81d0
@@ -92,9 +90,6 @@ struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
 };
 void operator delete[](void*);  // 0x00f47380
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    void FUN_00b8d980(bool);  // 0x00b8d980
-};
 struct Vertex3D;
 extern "C" Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*) throw(...);  // 0x00720200
 struct AssetRef;
@@ -3150,10 +3145,10 @@ void cCityData_s00fe_ff80::SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pC
     if (pCity == 0)
         return;
     if (fLevel <= 20.0f) {
-        ((cPlanetModel_s00b8_d190*)pCity)->FUN_00b8d980(true);
+        ((SP::cPlanetRecord*)pCity)->SetUnhappy(true);
         return;
     }
-    if (!((cCityData_s00b8_d9a0*)pCity)->IsAlerted())
+    if (!((SP::cPlanetRecord*)pCity)->IsUnHappy())
         return;
     uint32_t nBlocks = (uint32_t)(pCity->mpBlocksEnd - pCity->mpBlocksBegin);
     if (nBlocks > 0) {
@@ -3167,7 +3162,7 @@ void cCityData_s00fe_ff80::SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pC
             ++ppThing;
         }
     }
-    ((cPlanetModel_s00b8_d190*)pCity)->FUN_00b8d980(false);
+    ((SP::cPlanetRecord*)pCity)->SetUnhappy(false);
 }
 }  // namespace SP
 

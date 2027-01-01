@@ -51,7 +51,7 @@
 ../src/game/SPBake/_at_004b0000.cpp  ?AsInterface@cEditorResource2_9960@s004b9960@@QAEPAUcResourceBase_9960@2@H@Z  004ba120  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ??0PartObj@@QAE@PAH@Z  004bab30  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?CalculateValidity@PartObj@@QAEPAXPAXUBits128@@_N@Z  004bac30  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004b0000.cpp  ?AsInterface@cRuntimeCreatureResource_ba150@@QAEPAUcResourceBase_s006a_be20@@H@Z  004bac80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ?AsInterface@cRuntimeCreatureResource_ba150@@QAEPAVcResourceBase@SP@@H@Z  004bac80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?FUN_004bacc0@D_004bacc0@@QAEHXZ  004bacc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?FUN_004bad50@D_004bad50@@QAEXXZ  004bad50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?FUN_004b8900@s004b7b80@@YANAAVRandomLinearCongruential@Random@EA@@NN@Z  004b8900  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

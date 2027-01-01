@@ -66,12 +66,6 @@ struct PAggC_s00a1_6a90 {  // defined in SPAudio/SmallFunctions.cpp
 struct cBuilding_s00b7_e0a0 {  // defined in SPGonzago/SmallFunctions.cpp
     float GetValue();  // 0x00b7e0a0
 };
-struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
-    bool FUN_00b8d970();  // 0x00b8d970
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
 struct cSim_s00bb_9ad0 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00bb9ad0(int);  // 0x00bb9ad0
 };
@@ -101,15 +95,8 @@ struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
 };
 #include "EA/Random/RandomLinearCongruential.h"
 #include "sse_helpers.h"
+#include "SP/cPlanetRecord.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    void SetGenerated(bool);  // 0x00b8d920
-    void FUN_00b8df80(int);  // 0x00b8df80
-    int getItems(int);  // 0x00b8dec0
-};
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
 struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
     void DestroyAgent(cNoun*);  // 0x00be33e0
 };
@@ -1101,8 +1088,8 @@ extern "C" void FUN_00c8c2a0(cSim* sim) throw(...)
     if (t33 > 0) {
         do {
             int t1027 = *(int*)((char*)(((int)(*(int*)t32))) + t34*4);
-            ((cPlanetModel_s00b8_d190*)t1027)->SetGenerated(false);
-            t1018 = (int)((SimCivObject_c7_s00b8_dab0*)t1027)->GetRecordType();
+            ((SP::cPlanetRecord*)t1027)->SetScenarioDirty(false);
+            t1018 = (int)((SP::cPlanetRecord*)t1027)->GetTechLevel();
             if (t1018 > 1) {
                 *(int*)((char*)t1027 + 404) = 1;
                 _ReadWriteBarrier();
@@ -1202,8 +1189,8 @@ cNoun* FUN_00c8c420(cSim* sim)
         for (;;) {
             int t1014 = *(int*)((char*)(((int)(*(int*)t1005))) + t1012*4);
             int t1015 = *(int*)((char*)(((int)(*(int*)t1005))) + t1012*4);
-            if (((int)((SimCivObject_c7_s00b8_dab0*)((C_00b8dab0_s00c8c420*)t1015))->GetRecordType()) == 5) {
-                if ((unsigned char)((int)((cNoun_s00b8_d970*)t1014)->FUN_00b8d970()) == (unsigned char)0) {
+            if (((int)((SP::cPlanetRecord*)((C_00b8dab0_s00c8c420*)t1015))->GetTechLevel()) == 5) {
+                if ((unsigned char)((int)((SP::cPlanetRecord*)t1014)->IsBlownUp()) == (unsigned char)0) {
                     (v_l28[0]) = t1014;
                     if (t1014 != 0) {
                         ((il2c_vc0_s00c8c420*)t1014)->s0();
@@ -1311,8 +1298,8 @@ template <class T> struct PtrVector { T** mpBegin; T** mpEnd; T** mpCapacity; in
 struct cDistrict { char pad[0x3c]; PtrVector<cBuilding> mBuildings; };
 struct cCity {
     char pad[0x28]; int mKind; char pad2c[0x15c - 0x2c]; PtrVector<cDistrict> mDistricts;
-    bool IsRuined() { return ((cNoun_s00b8_d970*)this)->FUN_00b8d970(); }
-    cDistrict* GetDistrict(int index) { return (cDistrict*)((::cPlanetModel_s00b8_d190*)this)->getItems(index); }
+    bool IsRuined() { return ((SP::cPlanetRecord*)this)->IsBlownUp(); }
+    cDistrict* GetDistrict(int index) { return (cDistrict*)((SP::cPlanetRecord*)this)->GetCiv(index); }
 };
 }  // namespace building_share
 
@@ -1400,13 +1387,13 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
                 for (int32_t j = 0; j < nNouns; ++j)
                     ((::Sim*)pNouns->mpBegin[j])->FUN00bd7d10(-1, 0.0f);
             }
-            else if (pCur->mn28 != 1 && pCur->mn28 != 0 && !((cNoun_s00b8_d970*)pCur)->FUN_00b8d970())
+            else if (pCur->mn28 != 1 && pCur->mn28 != 0 && !((SP::cPlanetRecord*)pCur)->IsBlownUp())
             {
                 int32_t c = 0;
                 int32_t nCivs = (int32_t)(pCur->mpCivEnd - pCur->mpCivBegin);
                 for (; c < nCivs; ++c)
                 {
-                    cCivData* pCiv = ((cCivData*)((::cPlanetModel_s00b8_d190*)pCur)->getItems(c));
+                    cCivData* pCiv = ((cCivData*)((SP::cPlanetRecord*)pCur)->GetCiv(c));
                     int32_t nCities = (int32_t)(pCiv->mpCityEnd - pCiv->mpCityBegin);
                     for (int32_t k = 0; k < nCities; ++k)
                     {
@@ -1492,7 +1479,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
     {
         for (int32_t c = 0, nCivs = (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin); c < nCivs; ++c)
         {
-            cCivData* pCiv = ((cCivData*)((::cPlanetModel_s00b8_d190*)pPlanet)->getItems(c));
+            cCivData* pCiv = ((cCivData*)((SP::cPlanetRecord*)pPlanet)->GetCiv(c));
             for (int32_t k = 0; k < pCiv->GetCities().size();)
             {
                 if (nRemaining != 0)
@@ -1516,7 +1503,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
         for (int32_t c = 0; c < (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin); )
         {
             if (pPlanet->mpCivBegin[c]->GetCities().size() == 0)
-                ((cPlanetModel_s00b8_d190*)pPlanet)->FUN_00b8df80(c);
+                ((SP::cPlanetRecord*)pPlanet)->DeleteCiv(c);
             else
                 ++c;
         }
@@ -1534,7 +1521,7 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
     {
         cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
         tPtrVector* pCivs = (tPtrVector*)&pCur->mpCivBegin;
-        if (((SimCivObject_c7_s00b8_dab0*)pCur)->GetRecordType() == 5 && pCivs->mpBegin != pCivs->mpEnd)
+        if (((SP::cPlanetRecord*)pCur)->GetTechLevel() == 5 && pCivs->mpBegin != pCivs->mpEnd)
         {
             pRef = pCur;
             if (pCur != 0)
@@ -1615,7 +1602,7 @@ extern "C" void FUN_00c8d060(cPlanet* pPlanet) throw(...)
         do
         {
             cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
-            if (((SimCivObject_c7_s00b8_dab0*)pCur)->GetRecordType() == 5 && pCur->mn28 != 1 && pCur->mn28 != 0 && !((cNoun_s00b8_d970*)pCur)->FUN_00b8d970())
+            if (((SP::cPlanetRecord*)pCur)->GetTechLevel() == 5 && pCur->mn28 != 1 && pCur->mn28 != 0 && !((SP::cPlanetRecord*)pCur)->IsBlownUp())
             {
                 int32_t nCivs = (int32_t)(pCur->mpCivEnd - pCur->mpCivBegin);
                 if (nCivs == 0)
@@ -1648,7 +1635,7 @@ extern "C" void FUN_00c8d060(cPlanet* pPlanet) throw(...)
     {
     FUN_00c8d000(pPlanet, nEmpire);
     cPlanet* pActive = ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)();
-    if (GetUniverseContext() == 0 && (((SimCivObject_c7_s00b8_dab0*)pActive)->GetRecordType() == 5) && ((cBioElemSort*)pActive)->SortBanners() == (int32_t)pPlanet)
+    if (GetUniverseContext() == 0 && (((SP::cPlanetRecord*)pActive)->GetTechLevel() == 5) && (int32_t)((SP::cPlanetRecord*)pActive)->GetStarRecord() == (int32_t)pPlanet)
     {
         int32_t nResult = (int32_t)(intptr_t)FUN_00ff5930(((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)());
         if (nResult > 0)

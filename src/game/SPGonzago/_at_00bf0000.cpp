@@ -93,6 +93,7 @@ struct CVec {                                                           // SPBak
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
 #include "SP/cSpatialObject.h"
+#include "SP/cPlanetRecord.h"
 struct S_00bd9b60 { int Count() const; };
 struct IObj;
 unsigned int __fastcall FUN_00bd84e0(IObj* self, void* edx);
@@ -4064,7 +4065,6 @@ public:
 };
 int __cdecl FUN_00bef640(int type);                 // 0x00bef640 the NPC music of a vehicle specialty
 class cSPPlanetNoun { public: void SetLog(void* r); };   // 0x00be1150, SPGonzago/SPCity.cpp
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };   // 0x00b8dab0
 class cCivilization_s00e0_6220;
 class cSPUIGlobalUICiv_s00e0_6220 {                 // SPGonzago/SPUIGlobalUICiv.cpp
 public:
@@ -4124,7 +4124,7 @@ void cCommunityEditor::ReduceCitiesOnPlanet(cCity_s00bf_4170* pNewCity)
 
     pSelf->mTargetMinerals = true;
 
-    if (SP::GetCurrentGameMode() == SP::kCivMode || ((SimCivObject_c7_s00b8_dab0*)SP::GetActivePlanetRecord())->GetRecordType() == 4)
+    if (SP::GetCurrentGameMode() == SP::kCivMode || ((SP::cPlanetRecord*)SP::GetActivePlanetRecord())->GetTechLevel() == 4)
         ((SP::cCivilization*)this)->UpdateSuperweaponCapability();
 
     if ((int)pSelf->mCities.size() > mMaxCityCount)

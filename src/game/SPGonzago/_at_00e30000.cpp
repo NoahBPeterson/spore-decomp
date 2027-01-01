@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char const kEastlAllocFile[];
 
+#include "SP/cPlanetRecord.h"
 #include "SP/cRenderTargetRectID.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -2719,7 +2720,6 @@ namespace SP { namespace Pollen { struct PropChangeNotifier { bool Notify(SP::cP
 #define STANDIN_STARS_00e34bd0
 #include "SPGonzago/StandInCallees.h"
 struct cVec3;
-struct cModelObj { cVec3* GetPos(); };
 struct cPlanetRef { int GetCommContext(); };
 struct SimPlanet { void* GetNameRow(bool wantCol0) const; };
 struct IPlanet_s00b7daf0;
@@ -2796,7 +2796,7 @@ bool SwatchView_s00e34bd0::Show(int nMode, Asset_s00e34bd0* pAsset)
         if (obj6 != obj2) {
             int x4;
             int obj7 = obj6->GetRecord();
-            *(ResKey_s00e34bd0*)((char*)this + 0x34) = *(ResKey_s00e34bd0*)((cModelObj*)obj7)->GetPos();
+            *(ResKey_s00e34bd0*)((char*)this + 0x34) = (const ResKey_s00e34bd0&)((SP::cPlanetRecord*)obj7)->GetGeneratedTerrainKey();
             int n1 = (int)this + 52;
             PlanetRef_s00e34bd0* obj8 = 0;
             if (((SP::cStarMap_s0104_4360*)FUN_01046fc0())->FindEntryByLongId(((cPlanetRef*)obj7)->GetCommContext(), 1484749511, (unsigned int)obj8) != 0) {

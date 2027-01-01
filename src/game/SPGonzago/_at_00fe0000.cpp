@@ -81,7 +81,6 @@ struct Owner { void Reset(); };                                            // 0x
 struct PartHolder { void Cleanup(); };                                     // 0x00f16260
 class cScenarioPaletteOwner { public: void Shutdown(); };                  // 0x00f16fd0
 struct cSPUISpace_s0106_78e0 { void FUN_01067f60(unsigned int a); };       // 0x01067f60
-struct cPlanetModel_s00b8_d190 { int FUN_00b8d9b0(); };                    // 0x00b8d9b0
 namespace SP { namespace Editor { class cEditorLaunchData_s005a_8d20 { public: cEditorLaunchData_s005a_8d20(); }; } }   // 0x005a9080
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode* n);                                        // 0x00921580
@@ -1308,7 +1307,7 @@ char CBr::f7e60(unsigned p2, void** msg)
             void* planet = SP::GetActivePlanetRecord();
             if (planet == 0)
                 break;
-            void* x = (void*)((cPlanetModel_s00b8_d190*)planet)->FUN_00b8d9b0();
+            void* x = (void*)((SP::cPlanetRecord*)planet)->GetAdventureAsset();
             if (x == 0)
                 break;
             SP::GameTimeManager()->IncPauseGate(0x7e9e4b7);

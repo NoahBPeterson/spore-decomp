@@ -57,6 +57,7 @@ struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
 };
 #include "EA/ArgScript/cCommandBase.h"
+#include "SP/cPlanetRecord.h"
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
 };
@@ -734,12 +735,6 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
 // their own namespace so they cannot collide with the canonical classes used by the functions above, and the
 // stand-ins that a generated header defines carry a _s<address> suffix so the copy check does not see a COPY.
 #include "SP/cSPMission.h"
-class cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-public:
-    void SetGenerated(bool flag);   // 0x00b8d920
-    bool IsColonizable();           // 0x00b8d9f0
-    void UpdateTerrain();           // 0x00b8de60
-};
 extern "C" void FUN_00b96f40(int planet, int level) throw(...);   // 0x00b96f40
 extern "C" bool c8b920(void* planet, int empireID) throw(...);    // 0x00c8b920
 extern "C" int FUN_01021240() throw(...);                         // 0x01021240
@@ -853,15 +848,15 @@ public:
     int GetPlanetTechLevel();               // 0x00b8dab0
     bool IsColonizable()                   // 0x00b8d9f0
     {
-        return ((::cPlanetModel_s00b8_d190*)this)->IsColonizable();
+        return ((SP::cPlanetRecord*)this)->IsColonizable();
     }
     void UpdateTerrain()                   // 0x00b8de60
     {
-        ((::cPlanetModel_s00b8_d190*)this)->UpdateTerrain();
+        ((SP::cPlanetRecord*)this)->DeleteCivs();
     }
     void SetGenerated(bool value)                // 0x00b8d920
     {
-        ((::cPlanetModel_s00b8_d190*)this)->SetGenerated(value);
+        ((SP::cPlanetRecord*)this)->SetScenarioDirty(value);
     }
     cStarRecord* GetStar();                 // 0x00b8de30
 };

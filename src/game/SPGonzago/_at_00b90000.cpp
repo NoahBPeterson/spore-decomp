@@ -427,7 +427,6 @@ struct NounManagerStub {
 struct StarManagerStub { int FUN_00ba6d80(u32 id); };                    // 0x00ba6d80
 struct BannerStub      { __forceinline char FUN_00bb9af0(int flag) { return ((cStarRecord_s00bb_9af0*)this)->TestFlag(flag); } };   // 0x00bb9af0
 struct TerraformStub   { };                       // 0x00bbe5f0
-struct cPlanetModel_s00b8_d190          { unsigned int FUN_00b8d8f0(); void SetGenerated(bool generated); };                          // 0x00b8d8f0
 struct PlayerObj       { int GetItemType(); };                          // 0x00ff35d0
 struct ArrayStub       { void FUN_00ff2d50(int index, int array); };      // 0x00ff2d50
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* pos); };   // 0x00b7e3e0, SPPlanetModel.cpp
@@ -822,6 +821,7 @@ struct S97240 { undefined4* fn(undefined4* param_2); };
 
 // ---- items of slice s00b981a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "eastl/sort.h"
+#include "SP/cPlanetRecord.h"
 struct cRegion {               // size 0x18
     u8    mbDone;              // +0x00 (0 = dead / not a region any more)
     char  mFace;               // +0x01
@@ -3412,7 +3412,7 @@ void FUN_00b932a0(n00b932a0::Vector& position, n00b932a0::Orientation& orientati
 // @ 0x00b93550
 int FUN_00b93550(void* arg0, char* self)
 {
-    int id = ((cPlanetModel_s00b8_d190*)(void*)*(int*)(self + 0x13c))->FUN_00b8d8f0();
+    int id = ((SP::cPlanetRecord*)(void*)*(int*)(self + 0x13c))->GetStarKey();
     int banner = ((StarManagerStub*)(void*)::SP::StarManager())->FUN_00ba6d80((u32)id);
     char have = ((BannerStub*)(void*)banner)->FUN_00bb9af0(0x100) != 0;
     int pop = ((PlayerObj*)arg0)->GetItemType();
@@ -5192,7 +5192,6 @@ void FUN_00b96b80(int param_1)
     }
 }
 
-struct cBioElemSort { unsigned int SortBanners(); };                                    // 0x00b8de30, the planet record's star
 struct Obj_s0088_5c90 { int m_885c90(); };                                              // 0x00885c90, the player's empire id
 struct Obj_s00ba_9370 { int GetEmpireByID(unsigned int id); };                          // 0x00ba9370, the star manager
 struct Obj_s00c3_52f0 { void* FUN_00c352f0(void* out); };                               // 0x00c352f0, copies the empire's model key map
@@ -5210,9 +5209,9 @@ void FUN_00b96d40(undefined4 param_1)
         __forceinline unsigned int GetEmpireID() { return (unsigned int)((SP::cGameNounManager*)this)->GetAvatar(); }
     };
     struct Planet {
-        __forceinline Star* GetStar() { return (Star*)((cBioElemSort*)this)->SortBanners(); }
+        __forceinline Star* GetStar() { return (Star*)((SP::cPlanetRecord*)this)->GetStarRecord(); }
         // Whether the star has flag 0x100.
-        __forceinline bool HasStarFlag() { return ((cStarRecord_s00bb_9af0*)((StarManagerStub*)SP::StarManager())->FUN_00ba6d80(((cPlanetModel_s00b8_d190*)this)->FUN_00b8d8f0()))->TestFlag(0x100); }
+        __forceinline bool HasStarFlag() { return ((cStarRecord_s00bb_9af0*)((StarManagerStub*)SP::StarManager())->FUN_00ba6d80(((SP::cPlanetRecord*)this)->GetStarKey()))->TestFlag(0x100); }
     };
     struct ModelKeyMap : WorldMapStorage {
         unsigned int mAllocator;   // +0x18
@@ -5250,7 +5249,7 @@ void FUN_00b96d40(undefined4 param_1)
             city->SetSize(4);
             city->mFinalIncome = 150;
         }
-        if ((unsigned int)((SP::cGameNounManager*)((cBioElemSort*)planet)->SortBanners())->GetAvatar() == (unsigned int)((Obj_s0088_5c90*)SP::StarManager())->m_885c90())
+        if ((unsigned int)((SP::cGameNounManager*)((SP::cPlanetRecord*)planet)->GetStarRecord())->GetAvatar() == (unsigned int)((Obj_s0088_5c90*)SP::StarManager())->m_885c90())
             city->SetWallStyle(0x280852f1);
         else
             city->SetWallStyle(0xfd701f6f);
@@ -5274,7 +5273,7 @@ extern "C" void FUN_00b96f40(int param_1, int param_2) throw(...)
             FUN_00b96d40(param_1);
             break;
         }
-        ((cPlanetModel_s00b8_d190*)param_1)->SetGenerated(true);
+        ((SP::cPlanetRecord*)param_1)->SetScenarioDirty(true);
     }
 }
 

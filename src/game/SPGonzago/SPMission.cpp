@@ -113,8 +113,6 @@ cIPropertyManager* PropertyManager();
 unsigned int GetPlayerEmpireID();
 }
 struct cStarRecordVector_s00ae_6970 { void Destroy(); };
-struct cNoun_s00b8_d970 { bool FUN_00b8d970(); };
-struct cPlanetModel_s00b8_d190 { int FUN_00b8d9b0(); };
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };
 struct cMissionManager_s00fe_baa0 { void* GetVec(); };
 struct cMissionManager_s0089_7670 { void* GetOtherVec(); };
@@ -137,11 +135,11 @@ __forceinline void* cSPMission_s00c4_7a10::GetOwnerEmpire()
 __forceinline void cStarRecordVector::Destroy()
 { reinterpret_cast<cStarRecordVector_s00ae_6970*>(this)->Destroy(); }
 __forceinline bool MissionThing::FUN_00b8d970()
-{ return reinterpret_cast<cNoun_s00b8_d970*>(this)->FUN_00b8d970(); }
+{ return reinterpret_cast<SP::cPlanetRecord*>(this)->IsBlownUp(); }
 __forceinline bool cStarRecord_s00c4_7a10::FUN_00b8d970()
-{ return reinterpret_cast<cNoun_s00b8_d970*>(this)->FUN_00b8d970(); }
+{ return reinterpret_cast<SP::cPlanetRecord*>(this)->IsBlownUp(); }
 __forceinline int MissionThing::FUN_00b8d9b0()
-{ return reinterpret_cast<cPlanetModel_s00b8_d190*>(this)->FUN_00b8d9b0(); }
+{ return reinterpret_cast<SP::cPlanetRecord*>(this)->GetAdventureAsset(); }
 __forceinline cGameTimeManager* __cdecl GameTimeManager()
 { return reinterpret_cast<cGameTimeManager*>(SP::GameTimeManager()); }
 __forceinline void* __cdecl PropertyManager()
@@ -184,6 +182,7 @@ __forceinline MissionWideStringAlloc& MissionWideStringAlloc::assign(const wchar
 #include "SP/PropertyHelpers.h"
 #include "SP/EastlStandIns.h"
 #include "SP/SpeciesManagerTypes.h"
+#include "SP/cPlanetRecord.h"
 struct T12;
 struct Vec12 { T12* erase(T12* first, T12* last); };                          // 0x0050f740
 extern "C" void GetPropertyAsString16();                                      // 0x006a1400
@@ -193,8 +192,6 @@ struct C_00ae9670 { void FUN_00ae9670(); };
 struct E12Vec { void FUN_00aeb5b0(void* value); };
 struct Service_s00ae_d4d0;
 Service_s00ae_d4d0* GetService_s00ae_d4d0();
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };
-struct cBioElemSort { unsigned int SortBanners(); };
 struct BannerList { int FUN_00ba6dc0(unsigned int id); };                    // 0x00ba6dc0
 struct cStarRecord_s00bb_9af0 { bool TestFlag(unsigned int mask); };
 struct cSelf_s00bb_9bd0 { bool FUN_00bb9bd0(); };
@@ -237,13 +234,13 @@ __forceinline void __cdecl FUN_00aeb5b0(void* a, void* b)
 __forceinline void* FUN_00aed4d0()
 { return ::GetService_s00ae_d4d0(); }
 __forceinline int32_t __fastcall FUN_00b8dab0(void* pThis)
-{ return reinterpret_cast<SimCivObject_c7_s00b8_dab0*>(pThis)->GetRecordType(); }
+{ return reinterpret_cast<SP::cPlanetRecord*>(pThis)->GetTechLevel(); }
 __forceinline void* MissionThing::FUN_00b8de30()
-{ return reinterpret_cast<void*>(reinterpret_cast<cBioElemSort*>(this)->SortBanners()); }
+{ return reinterpret_cast<void*>(reinterpret_cast<SP::cPlanetRecord*>(this)->GetStarRecord()); }
 __forceinline PlanetNameHolder* cStarRecord_s00c4_7a10::FUN_00b8de30()
-{ return reinterpret_cast<PlanetNameHolder*>(reinterpret_cast<cBioElemSort*>(this)->SortBanners()); }
+{ return reinterpret_cast<PlanetNameHolder*>(reinterpret_cast<SP::cPlanetRecord*>(this)->GetStarRecord()); }
 __forceinline void* __cdecl FUN_00b8de30(void* a)
-{ return reinterpret_cast<void*>(reinterpret_cast<cBioElemSort*>(a)->SortBanners()); }
+{ return reinterpret_cast<void*>(reinterpret_cast<SP::cPlanetRecord*>(a)->GetStarRecord()); }
 __forceinline char __fastcall FUN_00bb9bd0(void* pThis)
 { return reinterpret_cast<cSelf_s00bb_9bd0*>(pThis)->FUN_00bb9bd0(); }
 __forceinline bool __fastcall FUN_00bb9c30(void* pThis)
@@ -3652,7 +3649,7 @@ extern "C" bool __fastcall FUN_00c491c0(char* self, int edx_unused, int tag, Mis
         t1002 = (int)(*(int*)((char*)((int)(self)) + 488));
         if (t1002 != (int)0) {
             t1003 = (int)(*(int*)((char*)(t1002) + 316));
-            t1004 = (int)((cBioElemSort*)t1003)->SortBanners();
+            t1004 = (int)((SP::cPlanetRecord*)t1003)->GetStarRecord();
             if (t1004 != (int)0) {
                 t1007 = (int)(t1004);
                 t1008 = (int)&((SP::cStarRecord*)t1007)->GetName();
@@ -4101,8 +4098,8 @@ struct MissionSlots {                            // the slots the retail class h
     virtual bool IsHiddenOnStarMap();                  // +0x158
 };
 struct RouteRecordRef {                          // EA::AutoRefCount<cPlanetRecord>
-    ::cBioElemSort* mpObject;
-    __forceinline ::cBioElemSort* operator->() const { return mpObject; }
+    SP::cPlanetRecord* mpObject;
+    __forceinline SP::cPlanetRecord* operator->() const { return mpObject; }
 };
 struct RoutePlanet {
     char mPad000[0x13c];
@@ -4150,10 +4147,10 @@ bool SP::cSPMission::ShowStarMapDestinationIndicator(bool fetched)
     const RoutePlanetRef& target = (const RoutePlanetRef&)mpTargetPlanet;
     if (source == 0 || target == 0)
         return false;
-    ::cStarRecord* from = (::cStarRecord*)source->mpRecord->SortBanners();
+    ::cStarRecord* from = (::cStarRecord*)source->mpRecord->GetStarRecord();
     if (from == 0)
         return false;
-    ::cStarRecord* to = (::cStarRecord*)target->mpRecord->SortBanners();
+    ::cStarRecord* to = (::cStarRecord*)target->mpRecord->GetStarRecord();
     if (to == 0 || to == from)
         return false;
 
@@ -4455,7 +4452,7 @@ struct Clue {   // SP::cStarClue
     LandmarkTypes mLandmarkTypes;
     Stars         mLandmarkStars;
 };
-struct Planet { char mPad000[0x13c]; cBioElemSort* mpPlanetRecord; };
+struct Planet { char mPad000[0x13c]; SP::cPlanetRecord* mpPlanetRecord; };
 struct Property { char mPad00[0x12]; unsigned short mType; };
 template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
 template <> struct Slots<0> {};
@@ -4478,7 +4475,7 @@ __forceinline float FloatProperty(PropertyList* properties, unsigned id, float d
         value = *((EA::Variant*)property)->GetFloat();
     return value;
 }
-__forceinline Star* GetStar(const Planet* planet) { return (Star*)planet->mpPlanetRecord->SortBanners(); }
+__forceinline Star* GetStar(const Planet* planet) { return (Star*)planet->mpPlanetRecord->GetStarRecord(); }
 __forceinline int GetType(Star* star) { return ((C_00801920*)star)->Get(); }
 }
 
@@ -4565,7 +4562,7 @@ bool SP::cSPMission::PickStarClue()
             self->mStarClue.mLandmarkStars.push_back(StarClue::StarRef(landmarkStar));
         } else {
             self->mStarClue.mLandmarkTypes.push_back_inline(SP::kLandmarkTypeCurrentStar);
-            self->mStarClue.mLandmarkStars.push_back_inline(StarClue::StarRef((StarClue::Star*)self->mpSourcePlanet->mpPlanetRecord->SortBanners()));
+            self->mStarClue.mLandmarkStars.push_back_inline(StarClue::StarRef((StarClue::Star*)self->mpSourcePlanet->mpPlanetRecord->GetStarRecord()));
         }
     }
     if (self->mStarClue.mType == SP::kStarClueTypeInvalid) {
@@ -4574,7 +4571,7 @@ bool SP::cSPMission::PickStarClue()
             return false;
         self->mStarClue.mDistance = FUN_010434e0((float*)&star->GetPosition(), (float*)&targetStar->GetPosition());
         self->mStarClue.mType = g_fTwo > self->mStarClue.mDistance ? SP::kStarClueTypeDistance : SP::kStarClueTypeDistanceRange;
-        if (star == (StarClue::Star*)self->mpSourcePlanet->mpPlanetRecord->SortBanners())
+        if (star == (StarClue::Star*)self->mpSourcePlanet->mpPlanetRecord->GetStarRecord())
             self->mStarClue.mLandmarkTypes.mpBegin[0] = SP::kLandmarkTypeCurrentStar;
     }
     return true;

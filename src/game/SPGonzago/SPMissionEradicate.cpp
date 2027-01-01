@@ -32,6 +32,7 @@ int __cdecl GetUniverseContext();  // 0x01021080
 #include "cSPVector3.h"
 #include "SPGonzago/StandInCallees.h"
 #include <new>
+#include "SP/cPlanetRecord.h"
 using SP::cPollinator;
 struct MissionWideString;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -66,9 +67,6 @@ struct cCreatureBase_s00c0_3180 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
 };
 struct MC_s00bb_9b80 {  // defined in SPGonzago/SmallFunctions.cpp
     void* f_00bb9b80();  // 0x00bb9b80
@@ -644,7 +642,7 @@ float cSPMissionEradicate_s00c4_ef00::FUN_00c4f0e0(cEradicateTarget* t, void* p2
         return gNegOne;
     }
   } else {
-    int k = ((SimCivObject_c7_s00b8_dab0*)t)->GetRecordType();
+    int k = ((SP::cPlanetRecord*)t)->GetTechLevel();
     if (k != 4 && k != 5)
       return gNegOne;
   }

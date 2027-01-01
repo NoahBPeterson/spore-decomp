@@ -16,13 +16,11 @@
 #include "SP/cSPGenericPressureEvent.h"
 #include "SP/cSPMission.h"
 #include "SP/cTerrainSphere.h"
+#include "SP/cPlanetRecord.h"
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCommContext();  // 0x00ce6950
 };
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c562b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -329,7 +327,7 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnAcceptMission()
         int t1030 = (int)((SP::cSPMission*)t1003)->GetTargetPlanet();
         int t1033 = *(int*)((char*)t1030 + 316);
         int t1051 = *(int*)((char*)t1015 + 132);
-        t1016 = (int)((C_00aeb3e0_s00c56760*)(((int)SP::GetCommManager())))->FUN_00aeb3e0(t1051, (unsigned int)((int)((cBioElemSort*)t1033)->SortBanners()), (unsigned int)((int)((cStarRecordRef_s00ce_6950*)t1028)->GetCommContext()), (unsigned int)(((il2c_vc0_s00c56760*)t1003)->s41()), (unsigned int)((-1955238069)), 2, t1003, (unsigned char)(((unsigned char)(t1015 == t29))));
+        t1016 = (int)((C_00aeb3e0_s00c56760*)(((int)SP::GetCommManager())))->FUN_00aeb3e0(t1051, (unsigned int)((int)((SP::cPlanetRecord*)t1033)->GetStarRecord()), (unsigned int)((int)((cStarRecordRef_s00ce_6950*)t1028)->GetCommContext()), (unsigned int)(((il2c_vc0_s00c56760*)t1003)->s41()), (unsigned int)((-1955238069)), 2, t1003, (unsigned char)(((unsigned char)(t1015 == t29))));
         int t1058 = *(int*)((char*)t1003 + 484);
         int t1059 = t1016;
         if (t1059 != t1058) {

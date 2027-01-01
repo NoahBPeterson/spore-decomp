@@ -10,6 +10,7 @@ extern "C" char g_1667bae[];
 
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "SP/cCivData.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cSPCreatureBase.h"
 #include "cSPUILayout.h"

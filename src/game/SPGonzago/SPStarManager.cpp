@@ -3275,7 +3275,7 @@ bool SP::cStarRecord::HasActivePlanets(bool checkMission) const
     const PlanetRecords& planets = PlanetRecordsOf(this);
     for (const EA::AutoRefCount<SP::cPlanetRecord>* it = planets.mpBegin; it != planets.mpEnd; ++it) {
         SP::cPlanetRecord* const planet = *it;
-        if (((cPlanetModel_s00b8_d190*)planet)->FUN_00b8d9b0()) {
+        if (((SP::cPlanetRecord*)planet)->GetAdventureAsset()) {
             if (checkMission && ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->FindMissionByTargetPlanet(planet))
                 return false;
             return true;
@@ -3290,7 +3290,7 @@ bool SP::cStarRecord::HasUndiscoveredPlanets() const
     if (!EvolutionSimDisabled()) {
         const PlanetRecords& planets = PlanetRecordsOf(this);
         for (const EA::AutoRefCount<SP::cPlanetRecord>* it = planets.mpBegin; it != planets.mpEnd; ++it) {
-            if (((cPlanetModel_s00b8_d190*)it->mpObject)->IsColonizable())
+            if (((SP::cPlanetRecord*)it->mpObject)->IsColonizable())
                 return true;
         }
     }
@@ -3310,7 +3310,7 @@ int SP::cStarRecord::GetStarSystemPurchaseValue()
         SP::cPlanetRecord* const planet = planets[i];
         if (planet->type == SP::kSPGasGiant || planet->type == SP::kSPAsteroidBelt)
             continue;
-        if (((cNoun_s00b8_d970*)planet)->FUN_00b8d970())
+        if (((SP::cPlanetRecord*)planet)->IsBlownUp())
             continue;
         const int tScore = ((::TerraformingManager*)SP::TerraformingManager())->PlanetTerraformDist(planet);
         value += SP::GetSpaceEconomyTuning()->GetTradeCaptureCostForPlanet(tScore);

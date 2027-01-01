@@ -39,6 +39,7 @@
 #include "EA/Trace/LogReporterVector.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/GonzagoAccessor.h"
+#include "SP/cPlanetRecord.h"
 int GetUniverseContext();                           // 0x01021080
 namespace s00b2a8d0 { struct AutoRef_s00b2a8d0; }
 namespace s00b2a8d0 { void SwapRefs(s00b2a8d0::AutoRef_s00b2a8d0 *, s00b2a8d0::AutoRef_s00b2a8d0 *); }
@@ -75,9 +76,6 @@ struct MC_s00ba_7280 {  // defined in SPGonzago/MoreSmallFunctions.cpp
 struct cStarManager {  // defined in SPGonzago/_at_00bb4f30.cpp
     void FindStarItem(int);  // 0x00bb5b50
 };
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
@@ -89,9 +87,6 @@ struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
 };
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
 };
 struct MC_s00bb_9b80 {  // defined in SPGonzago/SmallFunctions.cpp
     void* f_00bb9b80();  // 0x00bb9b80
@@ -1526,14 +1521,14 @@ void cEmpire::SetHomePlanet(cRewardTierOwner* p)
     else
         v = -1;
     this->mEmpireMoney = v;
-    cRewardTierOwner* q = (p != 0) ? ((cRewardTierOwner*)((::cBioElemSort*)p)->SortBanners()) : 0;
+    SP::cStarRecord* q = (p != 0) ? ((SP::cPlanetRecord*)p)->GetStarRecord() : 0;
     int v2;
     if (p != 0 && q != 0)
-        v2 = *(int*)((char*)q + 0x70);
+        v2 = q->mKey;
     else
         v2 = -1;
     this->mUFOKey = v2;
-    ((migrated_baf630::C_00baf630*)SP::StarManager())->FUN_00baf630(*(int*)&this->mEmpireID, (void*)(int)q);
+    ((migrated_baf630::C_00baf630*)SP::StarManager())->FUN_00baf630(*(int*)&this->mEmpireID, q);
     MsgObj* msg = (MsgObj*)SP::MessageServer();
     msg->send(0x43f2586, 0, 0, 0);
 }
@@ -2747,7 +2742,7 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
     const int planetCount = (int)planets->Size();
     for (int i = 0; i < planetCount; ++i) {
         void* planet = ((void**)planets->mBegin)[i];
-        if (((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType() == 5) {
+        if (((SP::cPlanetRecord*)planet)->GetTechLevel() == 5) {
             SP::SetPoliticalIDForPlanetRecord(planet, mPoliticalID);
             if (mPoliticalID == (uint32_t)SP::GetPlayerEmpireID())
                 ((cSPBackgroundSimManager*)g_16dda8c)->ActivatePlanet(planet);
@@ -3176,7 +3171,7 @@ void cEmpire_s00c3_49e0::AddPlanet(Obj_s00c3_49e0* p)
         return;
     if (this->mEmpireID == (u32)SP::GetPlayerEmpireID())
         ((cSPBackgroundSimManager*)DAT_016dda8c)->ActivatePlanet(p);
-    ((SP::cEmpire_s00c3_3ab0*)this)->AddStar((void*)(u32)((::cBioElemSort*)p)->SortBanners());
+    ((SP::cEmpire_s00c3_3ab0*)this)->AddStar(((SP::cPlanetRecord*)p)->GetStarRecord());
     if (((char(__thiscall*)(void*, u32))::FUN_00c31bf0)(this, (u32)SP::GetPlayerEmpireID()) != 0) {
         MsgObj_s00c3_49e0* msg = (MsgObj_s00c3_49e0*)SP::MessageServer();
         msg->slot18(0x43f2585, 0, 0, 0);
@@ -3208,7 +3203,7 @@ bool SP::cEmpire::RemoveStar(SP::cStarRecord* star, bool bImmediate)
                 const int planetCount = planets.size();
                 for (int j = 0; j < planetCount; ++j) {
                     void* const planet = planets[j];
-                    if (((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType() == 5)
+                    if (((SP::cPlanetRecord*)planet)->GetTechLevel() == 5)
                         ((BgSimMgr*)DAT_016dda8c)->RemovePlayerColony(planet);
                 }
             }

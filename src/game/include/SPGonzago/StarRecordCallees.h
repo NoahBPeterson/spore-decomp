@@ -29,13 +29,7 @@ class cStarRecord { public: void OnBan(); };                           // 0x00bb
 extern "C" int __cdecl FUN_01021240();                                 // the active star record, SPSpaceBackgroundSim.cpp
 extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);    // cStarRecord::GetPlanetRecords, _at_00bba790.cpp
 struct S_00c8b770 { int Get(); };                                      // cStar::GetSolarSystem, SPLinkMissingB.cpp
-struct cNoun_s00b8_d970 { bool FUN_00b8d970(); };                      // cPlanetRecord::IsBlownUp, SmallFunctions.cpp
 struct cKey3 { unsigned int mInstance, mType, mGroup; };                // EA::ResourceMan::Key without its constructor
-struct cPlanetModel_s00b8_d190 {                                       // cPlanetRecord, _at_00b80000.cpp
-    int  FUN_00b8d9b0();
-    bool IsColonizable();
-    cKey3* FUN_00b8dd60(cKey3* out);
-};
 struct cSPMission_s00fe_d430;
 struct cSPMissionManager_s00fe_d430 {                                  // SPMissionManager.cpp
     cSPMission_s00fe_d430* FindMissionByTargetPlanet(void* planetRecord);
@@ -95,7 +89,7 @@ struct PlanetRecordCache : PlanetRecords {
 // 0x00b8dd60: the key of the terrain the planet is made from.
 static __forceinline void GetTerrainKey(SP::cPlanetRecord* planet, cKey3* key)
 {
-    ((cPlanetModel_s00b8_d190*)planet)->FUN_00b8dd60(key);
+    new (key) EA::ResourceMan::Key(planet->GetPlanetTerrainScriptSource());
 }
 
 static __forceinline unsigned int StarterWorldOf(const SP::cStarRecord* star) { return star->mStarterWorldID; }

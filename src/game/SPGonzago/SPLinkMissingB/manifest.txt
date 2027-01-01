@@ -4,10 +4,6 @@
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b25ca0  00b25ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b26930  00b26930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  @FUN_00b5ca60@4  00b5ca60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetPos@cModelObj@@QAEPAUcVec3@@XZ  00b8d8e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPLinkMissingB.cpp  ?IsHidden@cPlanetInfo@@QAE_NXZ  00b8d970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetMode@cNoun@@QAEHXZ  00b8dab0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetCommodityKey@cPlanetEco@@QAEPAUKey@@XZ  00b8dad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?init@V_00b93c60@@QAEPAU1@IH@Z  00b93c60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _Instance  00bc30b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetCommunity@cCreatureLike@@QAEPAUcCommunity_s00fe_2ec0@@XZ  00bce5c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

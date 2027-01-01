@@ -169,9 +169,6 @@ struct SpaceToolData_s0104_cd50 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
     void* GetShipList();  // 0x0108db30
 };
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
 struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
     void FUN_00bbec40(int, float);  // 0x00bbec40
 };
@@ -6247,13 +6244,13 @@ __declspec(noinline) bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105
     }
 
     if (KeyMatches(pTool->GetToolID(), kToolCashInfusion)) {
-        cPlanetRecord_s0105_93e0* pRecord = ::GetActivePlanetRecord();
+        SP::cPlanetRecord* pRecord = (SP::cPlanetRecord*)::GetActivePlanetRecord();
         if (pRecord) {
-            uint32_t ownerID = ((uint32_t)((SP::cGameNounManager*)((::cBioElemSort*)pRecord)->SortBanners())->GetAvatar());
+            uint32_t ownerID = (uint32_t)((SP::cGameNounManager*)pRecord->GetStarRecord())->GetAvatar();
             if (ownerID != (uint32_t)-1 && ownerID != SP::GetPlayerEmpireID()) {
                 SP::cSpaceTradeRouteManager* pTradeRoutes = ((cStarManager_s0105_93e0*)::SP::StarManager())->GetTradeInfo();
-                if (pTradeRoutes->SystemHasTradeRouteWithPlayer(pRecord->FUN_00b8d8f0(), ownerID))
-                    pTradeRoutes->SetPlayerProgressOnTradeRoute(pRecord->FUN_00b8d8f0(), ownerID, 100.0f);
+                if (pTradeRoutes->SystemHasTradeRouteWithPlayer(pRecord->GetStarKey(), ownerID))
+                    pTradeRoutes->SetPlayerProgressOnTradeRoute(pRecord->GetStarKey(), ownerID, 100.0f);
             }
         }
     } else if (KeyMatches(pTool->GetToolID(), kToolPlanetConversion)) {
@@ -7443,13 +7440,13 @@ __declspec(noinline) bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160*
 
     if (tool->GetKey() == kToolPlanetConversion) {
         if (record) {
-            if (((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 5)
+            if (((SP::cPlanetRecord*)record)->GetTechLevel() != 5)
                 REFUSE_TOOL(0xbf808149, 4)
-            if ((int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar() == SP::GetPlayerEmpireID())
+            if ((int)((SP::cGameNounManager*)((SP::cPlanetRecord*)record)->GetStarRecord())->GetAvatar() == SP::GetPlayerEmpireID())
                 REFUSE_TOOL(0x15589a01, 5)
         }
     } else if (tool->GetKey() == kToolRaiderRally) {
-        if (record && ((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 5)
+        if (record && ((SP::cPlanetRecord*)record)->GetTechLevel() != 5)
             REFUSE_TOOL(0xbf808149, 4)
     } else if (tool->GetKey() == kToolCallForBackup) {
         cShip* const ships = (cShip*)((cEmpire_s0108_db30*)PlayerUFO())->GetShipList();
@@ -7464,12 +7461,12 @@ __declspec(noinline) bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160*
                 REFUSE_TOOL(0x2e775482, 9)
     } else if (tool->GetKey() == kToolCashInfusion) {
         if (record) {
-            if (((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 5)
+            if (((SP::cPlanetRecord*)record)->GetTechLevel() != 5)
                 REFUSE_TOOL(0xbf808149, 4)
-            if ((int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar() == SP::GetPlayerEmpireID())
+            if ((int)((SP::cGameNounManager*)((SP::cPlanetRecord*)record)->GetStarRecord())->GetAvatar() == SP::GetPlayerEmpireID())
                 REFUSE_TOOL(0x15589a01, 5)
             SP::cSpaceTradeRouteManager* const routes = ((cStarManager_s00ba_6490*)SP::StarManager())->GetTradeInfo();
-            if (!routes->SystemHasTradeRouteWithPlayer(((cPlanetModel_s00b8_d190*)record)->FUN_00b8d8f0(), (int)((SP::cGameNounManager*)((cBioElemSort*)record)->SortBanners())->GetAvatar()))
+            if (!routes->SystemHasTradeRouteWithPlayer(((SP::cPlanetRecord*)record)->GetStarKey(), (int)((SP::cGameNounManager*)((SP::cPlanetRecord*)record)->GetStarRecord())->GetAvatar()))
                 REFUSE_TOOL(0xccbe06f7, 10)
         }
     }
@@ -7493,7 +7490,7 @@ __declspec(noinline) bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160*
         if (record && (record->mFlags & 0x800))
             REFUSE_TOOL(0x4ea7991c, 15)
     } else if (tool->GetKey() == gToolKeyZoo) {
-        if (record && ((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() != 1)
+        if (record && ((SP::cPlanetRecord*)record)->GetTechLevel() != 1)
             REFUSE_TOOL(0x194e7038, 16)
         if (((TerraformingManager*)SP::TerraformingManager())->PlanetTerraformDist(record) <= 0)
             REFUSE_TOOL(0x7b980ba9, 17)

@@ -54,9 +54,6 @@ struct Entry_s00bf_e220 {  // defined in SPGonzago/SmallFunctions.cpp
 struct PlanetRecord_s00c7_1020 {  // defined in SPGonzago/SmallFunctions.cpp
     char* FUN_00c71020();  // 0x00c71020
 };
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
 struct CommodityNode {  // defined in SPGonzago/_at_00bf0000.cpp
     void FUN_00bff6e0(int);  // 0x00bff6e0
 };
@@ -191,15 +188,6 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode* n);
 struct Gm_s00b7daf0 { void __thiscall FUN_00b7dec0(); };
 struct cKey3;
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    unsigned int FUN_00b8d8f0();
-    int FUN_00b8d9b0();
-    bool IsColonizable();
-    int FUN_00b8da70();
-    cKey3* FUN_00b8dd60(cKey3* out);
-    void FUN_00b8dde0(cKey3* key, int unused);
-};
-struct Slot_s00b8_dac0 { bool FUN_b8dac0(); };
 struct BasicString8;
 BasicString8* StrSprintf(BasicString8* self, const char* fmt, ...);
 namespace s00b29820 { struct StageManagerCe0 { void Apply(unsigned int flags); }; }
@@ -302,7 +290,7 @@ struct TerraObj {
     void ZeroField(PlanetRecord* key, float v);   // 0x00bbc370
 };
 struct CityHolder {
-    int  fn_b8de30() { return ((::cBioElemSort*)this)->SortBanners(); }              // 0xb8de30
+    int  fn_b8de30() { return (int)((SP::cPlanetRecord*)this)->GetStarRecord(); }              // 0xb8de30
     float* GetCities();            // 0x5c65e0
 };
 struct AvatarObj {
@@ -2388,7 +2376,7 @@ public:
 
     cPlanetRecord_s00bb2a50();                                              // 0x00b8e180
     void SetID(PlanetID id);                                      // 0x00b8da80
-    void SetModelKey(const ResourceKey& key, int arg) { ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8dde0((::cKey3*)&key, arg); }           // 0x00b8dde0
+    void SetModelKey(const ResourceKey& key, int arg) { ((::SP::cPlanetRecord*)this)->SetGeneratedTerrainKey((const ::EA::ResourceMan::Key&)key, arg != 0); }           // 0x00b8dde0
     int GetSomething();                     // 0x00b8d8e0
 
     /* 04h */ uint32_t pad_04;
@@ -3398,7 +3386,7 @@ void cStarManager::GeneratePlanets(cStarRecord* pStar, const PlanetSpec* pSpec, 
             techLevel = kTechCreature;
         }
         pPlanet->mTechLevel = techLevel;
-        ((::SimCivObject_c7_s00b8_dab0*)pPlanet)->GetRecordType();
+        ((::SP::cPlanetRecord*)pPlanet)->GetTechLevel();
 
         float moonChance = 0.0f;
         float ringChance = 0.0f;
@@ -3437,8 +3425,8 @@ void cStarManager::GeneratePlanets(cStarRecord* pStar, const PlanetSpec* pSpec, 
             ++i;
             pMoon->Release();
         }
-        if (((::SimCivObject_c7_s00b8_dab0*)pPlanet)->GetRecordType() > 1)
-            ::FUN_00b96f40((int)pPlanet, ((::SimCivObject_c7_s00b8_dab0*)pPlanet)->GetRecordType());
+        if (((::SP::cPlanetRecord*)pPlanet)->GetTechLevel() > 1)
+            ::FUN_00b96f40((int)pPlanet, ((::SP::cPlanetRecord*)pPlanet)->GetTechLevel());
         pPlanet->Release();
     }
 
@@ -3970,7 +3958,7 @@ struct cStarItemList {
 struct cStarItem {
     uint8_t    pad00[0x13c];
     cStarItem* mpTarget;                        // +0x13c
-    uint32_t GetId() { return ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8d8f0(); }                           // 0x00b8d8f0 (thiscall)
+    uint32_t GetId() { return (unsigned int)((SP::cPlanetRecord*)this)->GetStarKey(); }                           // 0x00b8d8f0 (thiscall)
     uint32_t GetItemId();                       // 0x00b8dab0 (thiscall)
     uint32_t GetSelectedId();                   // 0x00bb9ae0 (thiscall)
     __forceinline cStarItemList* GetItems();                  // 0x00bba790 (thiscall)
@@ -4193,7 +4181,7 @@ struct Member {
     unsigned char mVariantB; // +0xad
 
     bool __fastcall IsLinked() const { return (mFlags >> 2) & 1; }   // 0x00b8dac0
-    unsigned FUN_00b8da70() { return ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8da70(); }                                          // linked handle, or -1
+    unsigned FUN_00b8da70() { return ((SP::cPlanetRecord*)this)->GetParentKey(); }                                          // linked handle, or -1
 };
 
 struct Group_s00bb57b0 {
@@ -4244,7 +4232,7 @@ void __fastcall UpdateGroupMembers(Manager* mgr, int, Group_s00bb57b0* group, in
         if (m->mKind == 1)
             m->mVariantB = (unsigned char)FUN_00a68fb0(&::SP::sMathRandom, 0, 0xc);
 
-        Member* src = ((::Slot_s00b8_dac0*)m)->FUN_b8dac0() ? GetMemberByHandle(mgr, m->FUN_00b8da70()) : m;
+        Member* src = ((SP::cPlanetRecord*)m)->IsMoon() ? GetMemberByHandle(mgr, m->FUN_00b8da70()) : m;
         float len = VelocityLength(src->mVel);
         if (lowThreshold > len && !(m->mFlags & 1))
             m->mFlags |= 0x1000;
@@ -4271,9 +4259,9 @@ struct cPlanet {
     struct cPlanetRecord_s00bb59b0* mpRecord;           // +0x13c
 };
 struct cPlanetRecord_s00bb59b0 {
-    unsigned int GetId() { return ((::cBioElemSort*)this)->SortBanners(); }                     // 0x00b8de30
-    bool HasParent() { return ((::Slot_s00b8_dac0*)this)->FUN_b8dac0(); }                         // 0x00b8dac0
-    int GetParentKey() { return ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8da70(); }                       // 0x00b8da70
+    unsigned int GetId() { return (unsigned int)((SP::cPlanetRecord*)this)->GetStarRecord(); }                     // 0x00b8de30
+    bool HasParent() { return ((SP::cPlanetRecord*)this)->IsMoon(); }                         // 0x00b8dac0
+    int GetParentKey() { return ((SP::cPlanetRecord*)this)->GetParentKey(); }                       // 0x00b8da70
 };
 // a planet object seen through its interface: the +0xbc slot activates it, +0xc0 releases a reference
 struct cPlanetRef {
@@ -6351,7 +6339,6 @@ struct IMission { void SetValue(void* value); };
 class cStarManager {
 public:
     void* GetCachedInventoryItem();
-    void* PickBannerForStar(cStarRecordRef* ref);
     uint32_t GetStarKeyForMapNode(uint32_t key);
     void PickRandomAsset(void** pAsset, int a);
     void FUN_00bb8b20();
@@ -6388,15 +6375,18 @@ void* cStarManager::GetCachedInventoryItem()
     return result;
 }
 
+} // namespace n00bb9950
+
 struct C_00e5c780_s00bb99e0 { void FUN_00e5c780(unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_00feb9f0(...);
 struct il2c_vc_s00bb99e0 {};
+// The asset of the adventure chosen for a planet, 0 if it has none.
 // @ 0x00bb99e0
-void* cStarManager::PickBannerForStar(cStarRecordRef* ref)
+unsigned int SP::cStarManager::GetAdventureAsset(cPlanetRecord* planet)
 {
     int v_l4;
-    *(int*)&(ref) = ((int)((cStarRecordRef_s00ce_6950*)ref)->GetCommContext());
-    ((C_00e5c780_s00bb99e0*)((int)this + 388))->FUN_00e5c780((unsigned int)&v_l4, (unsigned int)&ref);
+    *(int*)&planet = ((int)((cStarRecordRef_s00ce_6950*)planet)->GetCommContext());
+    ((C_00e5c780_s00bb99e0*)((int)this + 388))->FUN_00e5c780((unsigned int)&v_l4, (unsigned int)&planet);
     int t1014 = *(volatile int*)&v_l4;
     if (t1014 != ((int)this + 392)) {
         int t1017 = *(int*)((char*)t1014 + 20);
@@ -6412,10 +6402,12 @@ void* cStarManager::PickBannerForStar(cStarRecordRef* ref)
                 ((cMissionHelper_s00c4_b240*)t1033)->FUN_00c4b240((int)((unsigned int)*(int*)t1019));
             }
         }
-        return (void*)*(int*)t1019;
+        return *(unsigned int*)t1019;
     }
-    return (void*)0;
+    return 0;
 }
+
+namespace n00bb9950 {
 
 // 0x00bb9b00 cStarRecord::SetFlags is in SmallFunctions.cpp: retail's 0x00bb6040 does not see its body
 

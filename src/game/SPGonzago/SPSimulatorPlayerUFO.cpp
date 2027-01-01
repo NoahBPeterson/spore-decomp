@@ -3607,7 +3607,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
         return;
 
     SpiceCargo::Inventory* const inventory = (SpiceCargo::Inventory*)((SP::cSPSimulatorSpaceGame*)SP_SpaceGameGet())->GetPlayerInventory();
-    const CommodityKey spice = *(const CommodityKey*)((cPlanetEco*)record)->GetCommodityKey();
+    const CommodityKey spice = (const CommodityKey&)((SP::cPlanetRecord*)record)->GetSpiceGenerated();
     int amount = ((cPlanet_s00c8_30f0*)planet)->SpiceToPickup(0);
     const int index = inventory->FindItem(4, &spice);
     if (index != -1) {
@@ -3652,7 +3652,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
             inventory->AddItem(item.mpObject, 0, 1);
     }
 
-    const uint32_t own = ((const CommodityKey*)((cPlanetEco*)record)->GetCommodityKey())->mInstance;
+    const uint32_t own = ((const CommodityKey&)((SP::cPlanetRecord*)record)->GetSpiceGenerated()).mInstance;
     for (int i = record->mArtifacts.size() - 1; i >= 0; --i) {
         const Artifact& artifact = record->mArtifacts.mpBegin[i];
         if ((artifact.mFlags & 8) && artifact.mKind == 4 && artifact.mInstance != own) {
@@ -4368,7 +4368,6 @@ struct StarManager_s01001360 {
     uint8_t              mPad00[0xf0];
     StarVector_s01001360 mStars;                          // +0xf0
 };
-struct cBioElemSort { uint32_t SortBanners(); };          // 0x00b8de30, the star record of a planet
 namespace n00bb0ca0 {
     struct EAVec;
     struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); };   // 0x00bb1080, cStarManager::GetStarRecords
@@ -4409,7 +4408,7 @@ extern "C" void __fastcall FUN_01001360_s01001360(cSPSimulatorPlayerUFO_s0100136
     const int starCount = stars.size();
     for (int i = 0; i < starCount; ++i) {
         StarRecord_s01001360* const star = stars[i];
-        if (star != (StarRecord_s01001360*)((cBioElemSort*)GetPlayerHomePlanet())->SortBanners())
+        if (star != (StarRecord_s01001360*)((SP::cPlanetRecord*)GetPlayerHomePlanet())->GetStarRecord())
             self->PlaceHitSphere(used, star);
     }
 

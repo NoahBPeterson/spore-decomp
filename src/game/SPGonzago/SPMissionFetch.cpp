@@ -46,21 +46,9 @@ namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
 class Key;
 struct cKey3;
 struct cSPPlayerInventory;
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
-struct cPlanetEco_s00b8_dad0 {  // defined in SPGonzago/SmallFunctions.cpp
-    Key* GetCommodityKey();  // 0x00b8dad0
-};
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    cKey3* FUN_00b8e090();  // 0x00b8e090
-};
 struct S {  // defined in SPGonzago/_at_00b90000.cpp
     void* FUN_00b90410(void*);  // 0x00b90410
 };
@@ -896,18 +884,18 @@ float cSPMissionFetch::GetRewardFactor(SimCivObject_c7* pObject, bool const* pFl
     if (factor <= 0.0f)
         return factor;
 
-    if (((SP::cGameNounManager*)((::cBioElemSort*)pObject)->SortBanners())->GetAvatar() == mpField8c)
+    if (((SP::cGameNounManager*)((SP::cPlanetRecord*)pObject)->GetStarRecord())->GetAvatar() == mpField8c)
         return -1.0f;
 
     switch ((int)mTag1f4) {
     case 0xfb3b1635:
-        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 2 ? 1.0f : -1.0f;
+        return ((SP::cPlanetRecord*)pObject)->GetTechLevel() == 2 ? 1.0f : -1.0f;
     case 0xbfb44ccc:
         return SimCivObject_AnyCityHasBuildings(pObject) ? 1.0f : -1.0f;
     case 0x6d5c48c:
         if (pObject->mpPlantKeysBegin == pObject->mpPlantKeysEnd)
             return -1.0f;
-        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.2f : 1.0f;
+        return ((SP::cPlanetRecord*)pObject)->GetTechLevel() == 5 ? 1.2f : 1.0f;
     case 0x23da98ff:
     case 0x736c417f: {
         int nTerraformLevel = ((cTerraformMgr_c7* (__stdcall *)(SimCivObject_c7* pObject))&SP::TerraformingManager)(pObject)->GetTerraformLevel();
@@ -917,21 +905,21 @@ float cSPMissionFetch::GetRewardFactor(SimCivObject_c7* pObject, bool const* pFl
             return -1.0f;
         if (nTerraformLevel != 1)
             return -1.0f;
-        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.2f : 1.0f;
+        return ((SP::cPlanetRecord*)pObject)->GetTechLevel() == 5 ? 1.2f : 1.0f;
     }
     case 0x2dc69129:
         if (pObject->mpAnimalKeysBegin == pObject->mpAnimalKeysEnd)
             return -1.0f;
         if (pObject->mFlags2c & 0x800)
             return -1.0f;
-        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.2f : 1.0f;
+        return ((SP::cPlanetRecord*)pObject)->GetTechLevel() == 5 ? 1.2f : 1.0f;
     case 0x3e994b2b:
-        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 4 ? 1.0f : -1.0f;
+        return ((SP::cPlanetRecord*)pObject)->GetTechLevel() == 4 ? 1.0f : -1.0f;
     case 0x69412983:
-        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.0f : -1.0f;
+        return ((SP::cPlanetRecord*)pObject)->GetTechLevel() == 5 ? 1.0f : -1.0f;
     case 0x19ec2c8b:
     case 0x7ecbe6f5:
-        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.2f : 1.0f;
+        return ((SP::cPlanetRecord*)pObject)->GetTechLevel() == 5 ? 1.2f : 1.0f;
     default:
         return -1.0f;
     }
@@ -1484,7 +1472,7 @@ bool SP::cSPMissionFetch::PickFetchItem()
 {
     switch (mTypeOfFetch) {
     case kFetchCommodity:
-        mFetchCommodityKey = *(const EA::ResourceMan::Key*)((cPlanetEco_s00b8_dad0*)PlanetRecord(GetTargetPlanet()))->GetCommodityKey();
+        mFetchCommodityKey = ((SP::cPlanetRecord*)PlanetRecord(GetTargetPlanet()))->GetSpiceGenerated();
         return true;
     case kFetchSample: {
         mSamplerPlate.clear();
@@ -1534,7 +1522,7 @@ bool SP::cSPMissionFetch::PickFetchItem()
     case kFetchEmpireCitizen: {
         const cPlanet* pPlanet = GetTargetPlanet();
         if (pPlanet && PlanetRecord(pPlanet))
-            mFetchAnimalSpeciesKey = *(const EA::ResourceMan::Key*)((cPlanetModel_s00b8_d190*)PlanetRecord(pPlanet))->FUN_00b8e090();
+            mFetchAnimalSpeciesKey = ((SP::cPlanetRecord*)PlanetRecord(pPlanet))->GetDominantSpeciesKey();
         return true;
     }
     case kFetchPlantOrAnimal: {

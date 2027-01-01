@@ -16,6 +16,7 @@ extern "C" double __cdecl pow(double x, double y);
 #include "cSPVector3.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/Accessor.h"
+#include "SP/cResourceBase.h"
 #include "EA/Variant.h"
 #include "eastl/map.h"
 typedef EA::Variant EAVariant;   // "Variant" is redefined below
@@ -32,7 +33,6 @@ namespace eastl {
 rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);
 }
 extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pNodeParent, eastl::rbtree_node_base* pNodeAnchor, int insertionSide);
-struct cResourceBase_s006a_be20 { void* AsInterface(unsigned int type) const; };
 namespace SP {
 bool GetFloatProperty(cPropertyList const* list, unsigned int propertyID, float& result);
 bool GetPropertyAsKeyInstance(cPropertyList const* list, unsigned int key, unsigned int* out);
@@ -2997,7 +2997,7 @@ public:
 cResourceBase_9960* cEditorResource2_9960::AsInterface(int type)
 {
     if (type == 0x3c609f8) return (cResourceBase_9960*)this;
-    return (cResourceBase_9960*)((cResourceBase_s006a_be20*)this)->AsInterface(type);
+    return (cResourceBase_9960*)((SP::cResourceBase*)this)->SP::cResourceBase::AsInterface((EA::COM::InterfaceId)type);
 }
 
 }  // namespace s004b9960
@@ -3126,7 +3126,7 @@ public:
 };
 class cRuntimeCreatureResource_ba150 {
 public:
-    cResourceBase_s006a_be20* AsInterface(int type);
+    SP::cResourceBase* AsInterface(int type);
     void* zero();
 };
 template <int N> inline void ScratchSlots_ba150() { uint32_t s[N]; }
@@ -3156,11 +3156,11 @@ void* PartObj::CalculateValidity(void* sret, Bits128 tests, bool stop)
 }
 
 // @ 0x4bac80
-cResourceBase_s006a_be20* cRuntimeCreatureResource_ba150::AsInterface(int type)
+SP::cResourceBase* cRuntimeCreatureResource_ba150::AsInterface(int type)
 {
     return type == 0x3e1c247
-               ? (cResourceBase_s006a_be20*)this
-               : (cResourceBase_s006a_be20*)((cResourceBase_s006a_be20*)this)->AsInterface(type);
+               ? (SP::cResourceBase*)this
+               : (SP::cResourceBase*)((SP::cResourceBase*)this)->SP::cResourceBase::AsInterface((EA::COM::InterfaceId)type);
 }
 
 #pragma pack(push, 1)

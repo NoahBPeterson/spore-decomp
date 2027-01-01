@@ -438,6 +438,7 @@ struct CopyImpl {
 #include "SP/cGonzagoPhysics.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
+#include "SP/cPlanetRecord.h"
 namespace SP { cGonzagoPhysics* GonzagoPhysics(); class cObstacleManager; cObstacleManager* ObstacleManager(); cGameTimeManager* GameTimeManager(); }
 struct Citizen_s00c2_32c0 { bool IsValidTarget_c232c0(); };
 struct cPool { void Advance(); };
@@ -3160,7 +3161,6 @@ extern SimSingleton* g_SimSingleton;  // 0x0167a60c
 #include "SP/eVehiclePurpose.h"
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cGonzagoTimer.h"
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };
 namespace ns00be2070 { struct C2X { void FUN_00be2110(); }; }
 struct ILaneObject { void UpdateZone(bool force); };
 struct C_s00c0_bd70 { bool Flag388(); };
@@ -3276,7 +3276,7 @@ void SimSingleton_s00ae4fd0::SetIsEnabled(OpaqueObj_s00ae4fd0* p1, void* p2, voi
     p1->F_00bd8bd0();
     p1->F_00beb5c0();
     if (SP_GetCurrentGameMode_s00ae4fd0() == (void*)0x01654c04 /* game mode id */ ||
-        ((::SimCivObject_c7_s00b8_dab0*)SP_GetActivePlanetRecord_s00ae4fd0())->GetRecordType() != 5)
+        ((SP::cPlanetRecord*)SP_GetActivePlanetRecord_s00ae4fd0())->GetTechLevel() != 5)
         UpdateTurretTargets(p1);
     ((::ILaneObject*)p1)->UpdateZone(false);
     p1->F_00bdc8a0(p2, p3);

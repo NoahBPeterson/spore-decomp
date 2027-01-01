@@ -12,6 +12,7 @@
 #include "SP/cStarManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cPlanetRecord.h"
 using SP::cStarManager;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -247,12 +248,6 @@ struct cTerraformingManager {
     ResourceKey* GetKeyC(ResourceKey* pOut, int32_t nLevel, void* pPlanet);                  // 0x00bbca30
     int32_t      GetLevel(void* pPlanet);                   // 0x00bbce40
 };
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
 struct MissionThing;  // defined in SPGonzago/SPMission.cpp
 float __stdcall GetFactor_c44d00(MissionThing* pTarget, bool const* pMode);  // 0x00c44d00
 // ---- items of slice s00c4a850 end
@@ -263,11 +258,11 @@ long double Simulator::cMissionBalance::GetBalanceFactor(void* pA, void* pB)
     long double fResult = GetFactor_c44d00((MissionThing*)pA, (bool const*)pB);
     if (fResult <= 0.0)
         return fResult;
-    void* pObject = (void*)((cBioElemSort*)pA)->SortBanners();
+    void* pObject = (void*)((SP::cPlanetRecord*)pA)->GetStarRecord();
     void* pAvatar = ((SP::cGameNounManager*)pObject)->GetAvatar();
     if (((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)(pAvatar)))
         return -1.0f;
-    if (((SimCivObject_c7_s00b8_dab0*)pA)->GetRecordType() != 1)
+    if (((SP::cPlanetRecord*)pA)->GetTechLevel() != 1)
         return -1.0f;
     float fFactor = 1.0f;
     if (mThreshold > ((cTerraformingManager*)SP::TerraformingManager())->GetLevel(pA))

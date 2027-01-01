@@ -1,0 +1,4 @@
+0156b758 gPlanetRecordSerializerList
+0156b730 gDefaultRotationAxis
+016882ac gDefaultSpiceKey
+013ebb38 gVectorFile

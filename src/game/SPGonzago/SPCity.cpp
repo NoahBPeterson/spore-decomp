@@ -345,9 +345,6 @@ class cGameTimeManager { public:  // defined in SPGonzago/SPGameTimeManager.cpp
 struct cBuilding_s00b7_e0a0 {  // defined in SPGonzago/SmallFunctions.cpp
     float GetValue();  // 0x00b7e0a0
 };
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
 struct Host_s00bc_c6c0 {  // defined in SPGonzago/SmallFunctions.cpp
     PointVec* GetPoints();  // 0x00bcc6c0
 };
@@ -920,7 +917,6 @@ struct cVec {
 };
 // ---- definitions the stand-ins below forward to (each in the file named)
 class cEapdMessage_s00fc_c210 { public: int GetType(); };                    // SPMovie/SmallFunctions.cpp
-class cBioElemSort { public: unsigned int SortBanners(); };                   // SPGonzago/SPSimulatorUniverse.cpp
 class TerraformingManager { public: bool has_unlocks(int); };                 // SPGonzago/_at_00bb0000.cpp
 class cSPMissionManager_s00fe_d430 { public: bool DoMissionsPreventHostility(void*, void*); };  // SPGonzago/SPMissionManager.cpp
 struct cTerrainSphere_s00c7_5420 { int GetIndex(); };                         // SPGonzago/SmallFunctions.cpp
@@ -5429,7 +5425,7 @@ struct Obj {
     void* f184;                             // +0x184
     char  pad2[0x194 - 0x188];
     int   f194;                             // +0x194
-    __forceinline void* FUN00b8de30() { return (void*)((cBioElemSort*)this)->SortBanners(); }                    // 0x00b8de30
+    __forceinline void* FUN00b8de30() { return (void*)((SP::cPlanetRecord*)this)->GetStarRecord(); }                    // 0x00b8de30
 };
 float __cdecl GetForeignCityMood(void* pObject);  // 0x00bd9a80 (cdecl, returns float)
 extern "C" void  FUN_00c8d060(void* p) throw(...);                // 0x00c8d060 (cdecl)
@@ -7997,7 +7993,7 @@ int __fastcall FUN_00bd8a00(cCity* ecx_this, void* edx)
     int lo = v;
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         void* lu = FUN_010212a0();
-        if (((SimCivObject_c7_s00b8_dab0*)lu)->GetRecordType() == 5) {
+        if (((SP::cPlanetRecord*)lu)->GetTechLevel() == 5) {
 
             int b = ((SimSelf*)SP::TerraformingManager())->FUN_00bbe5f0(0);
             b -= (int)(((char*)ecx_this->mEnd358 - (char*)ecx_this->mBeg354) >> 2);
@@ -8023,7 +8019,7 @@ int __fastcall FUN_00bd8aa0(cCity* ecx_this, void* edx)
         result = ecx_this->b519 ? 3 : 4;
         break;
     default:
-        if (((SimCivObject_c7_s00b8_dab0*)FUN_010212a0())->GetRecordType() == 5)
+        if (((SP::cPlanetRecord*)FUN_010212a0())->GetTechLevel() == 5)
             result = 8;
     }
     return result;
@@ -8037,7 +8033,7 @@ int __fastcall FUN_00bd8b10(cCity* ecx_this, void* edx)
     int lo = v;
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         void* lu = FUN_010212a0();
-        if (((SimCivObject_c7_s00b8_dab0*)lu)->GetRecordType() == 5) {
+        if (((SP::cPlanetRecord*)lu)->GetTechLevel() == 5) {
 
             int b = ((SimSelf*)SP::TerraformingManager())->FUN_00bbe5f0(0);
             b -= (int)(((char*)ecx_this->mEnd344 - (char*)ecx_this->mBeg340) >> 2);
@@ -8729,7 +8725,7 @@ float __cdecl GetForeignCityMood(void* pObject)
     float fValue;
     cGameNounManager_s00bd_91e0* pNouns = ((cProtectorSource*)pObject)->GetNounManager();
     fValue = 0.0f;
-    if (((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5) {
+    if (((SP::cPlanetRecord*)pObject)->GetTechLevel() == 5) {
         if (pNouns->GetAvatar() != SP::GetPlayerEmpireID()) {
             cStarEmpire* pEmpire = (cStarEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(pNouns->GetAvatar());
             cGameData* pEmpireData = ((cStarManager*)SP::StarManager())->GetEmpireData(pEmpire);
@@ -17792,7 +17788,7 @@ extern "C" void FUN_00be9b20(Obj* a1, Sim* sim, Obj* alt, int a4, float a5, int 
                 ((ItemObj_s00ff_03c0*)alt)->SetValue(t42);
             }
             if ((int)SP::GetCurrentGameMode() == (int)g_01654c05) {
-                t1013 = (int)((SimCivObject_c7_s00b8_dab0*)a1)->GetRecordType();
+                t1013 = (int)((SP::cPlanetRecord*)a1)->GetTechLevel();
                 if (t1013 != 4 || (t1013 = (int)SP::GetPlayerEmpireID(), (int)a6 == t1013)) {
                     if (!(t42 >= 100.0f)) {
                         return;

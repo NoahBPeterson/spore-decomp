@@ -7,99 +7,124 @@
 #include "EA/COM/ClassId.h"
 #include "EA/COM/InterfaceId.h"
 #include "EA/ResourceMan/Key.h"
-#include "SP/cCivData.h"
 #include "SP/cCommodityNodeData.h"
 #include "SP/cEllipticalOrbit.h"
 #include "SP/cResourceBase.h"
 #include "SP/cToolObjectData.h"
-#include "SP/cTribeData.h"
 #include "SP/ePlanetType.h"
 #include "SP/eTechLevel.h"
 #include "cSPVector3.h"
 #include "eastl/allocator.h"
-#include "eastl/string.h"
-#include "eastl/vector.h"
+#include "eastl/cleared_string.h"
+#include "eastl/cleared_vector.h"
 
 namespace SP { class cCivData; class cCommodityNodeData; class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; class cStarRecord; class cToolObjectData; class cTribeData; }
 
 namespace SP {
 
-// dev size 0x14c -> retail size 0x164 (re-laid from the PDB, unverified in retail)
+// dev size 0x14c -> retail size 0x1b0 (override: member order and offsets; see overrides/SP/cPlanetRecord.json)
 #pragma pack(push, 4)
 class cPlanetRecord : public SP::cResourceBase /* +0x0 */ {
  public:
-  // vtable retail address unknown ((retail vtable not located)): 7 retail slots, 7 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot)
-  virtual int Release();                                                 // slot 1, (no retail slot)
-  virtual ~cPlanetRecord();                                              // slot 2, (no retail slot), dtor body dev only
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot)
-  virtual int GetRefCount();                                             // slot 4, (no retail slot), inherited from SP::cResourceBase
-  virtual bool WriteSerializableObjectCheck();                           // slot 5, (no retail slot)
-  virtual EA::COM::ClassId GetClassId() const;                           // slot 6, (no retail slot)
+  enum eFlags {                 // the bits of `flags`; the names follow the accessors
+    kNameIsFixed = 0x1,         // SetName 0x00b8e3f0 does nothing
+    kMoon = 0x4,                // IsMoon 0x00b8dac0
+    kScenarioDirty = 0x40,      // ScenarioIsDirty 0x00b8d940
+    kBlownUp = 0x100,           // IsBlownUp 0x00b8d970
+    kUnhappy = 0x200,           // IsUnHappy 0x00b8d9a0
+    kPlanetInstantiated = 0x400,  // SetPlanetInstantiated 0x00b8d910
+    kNotColonizable = 0x800,    // IsColonizable 0x00b8d9f0 is false
+  };
+
+  // vtable 0x014655a0 (stored by the constructor 0x00b8e180): 7 retail slots, 7 dev slots
+  virtual int AddRef();                                                  // slot 0, 0x00683f10
+  virtual int Release();                                                 // slot 1, 0x00683f30
+  virtual ~cPlanetRecord();                                              // slot 2, 0x00b8f010, dtor body 0x00b8e860
+  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, 0x00b8da90
+  virtual int GetRefCount();                                             // slot 4, 0x00432940, inherited from SP::cResourceBase
+  virtual bool WriteSerializableObjectCheck();                           // slot 5, 0x00b1fbf0
+  virtual EA::COM::ClassId GetClassId() const;                           // slot 6, 0x00b8e350
 
   unsigned int GetKey() const;                                           // dev only
-  unsigned int GetStarKey() const;                                       // dev only
-  eastl::basic_string<wchar_t, eastl::allocator> const & GetName() const; // dev only
-  void SetName(eastl::basic_string<wchar_t, eastl::allocator> const &);  // dev only
-  SP::eTechLevel GetTechLevel() const;                                   // dev only
-  void SetScenarioDirty(bool);                                           // dev only
-  bool CTMGActive();                                                     // dev only
-  bool IsBlownUp() const;                                                // dev only
-  unsigned int GetParentKey() const;                                     // dev only
-  void SetKey(unsigned int);                                             // dev only
-  void SetCTMGActive(bool);                                              // dev only
-  bool IsMoon();                                                         // dev only
-  EA::ResourceMan::Key const & GetGeneratedTerrainKey() const;           // dev only
-  EA::ResourceMan::Key GetPlanetTerrainScriptSource();                   // dev only
-  void SetGeneratedTerrainKey(EA::ResourceMan::Key const &, bool);       // dev only
-  bool HasToolObject(unsigned int) const;                                // dev only
-  bool Write(SP::cIObjectDatabaseOStream &) const;                       // dev only
-  bool HasRare() const;                                                  // dev only
-  SP::cStarRecord * GetStarRecord() const;                               // dev only
-  EA::ResourceMan::Key const & GetDominantSpeciesKey() const;            // dev only
-  void UpdateSETI();                                                     // dev only
-  cPlanetRecord();                                                       // dev only
+  eastl::basic_string<wchar_t, eastl::allocator> const & GetName() const; // 0x00ecdba0, folded
+  EA::ResourceMan::Key const & GetGeneratedTerrainKey() const;           // 0x00b8d8e0
+  unsigned int GetStarKey() const;                                       // 0x00b8d8f0
+  void SetPlanetInstantiated();                                          // 0x00b8d910
+  void SetScenarioDirty(bool);                                           // 0x00b8d920
+  bool ScenarioIsDirty() const;                                          // 0x00b8d940
+  void SetIsBlownUp(bool);                                               // 0x00b8d950
+  bool IsBlownUp() const;                                                // 0x00b8d970
+  void SetUnhappy(bool);                                                 // 0x00b8d980
+  bool IsUnHappy() const;                                                // 0x00b8d9a0
+  unsigned int GetAdventureAsset();                                      // 0x00b8d9b0, retail only
+  bool IsColonizable();                                                  // 0x00b8d9f0, retail only
+  void SetPropertyListKey(EA::ResourceMan::Key const &);                 // 0x00b8da30, retail only
+  EA::ResourceMan::Key const & GetPropertyListKey() const;               // 0x00b8da60, retail only
+  unsigned int GetParentKey() const;                                     // 0x00b8da70
+  void SetKey(unsigned int);                                             // 0x00b8da80
+  SP::eTechLevel GetTechLevel() const;                                   // 0x00b8dab0
+  bool IsMoon();                                                         // 0x00b8dac0
+  EA::ResourceMan::Key const & GetSpiceGenerated() const;                // 0x00b8dad0
+  void SetSpiceGenerated(EA::ResourceMan::Key const &);                  // 0x00b8dae0
+  bool Write(SP::cIObjectDatabaseOStream &) const;                       // 0x00b8db70
+  EA::ResourceMan::Key GetPlanetTerrainScriptSource();                   // 0x00b8dd60
+  void SetGeneratedTerrainKey(EA::ResourceMan::Key const &, bool);       // 0x00b8dde0
+  SP::cStarRecord * GetStarRecord() const;                               // 0x00b8de30
+  void DeleteCivs();                                                     // 0x00b8de60, retail only
+  SP::cCivData * GetCiv(int) const;                                      // 0x00b8dec0, retail only
+  SP::cTribeData * GetTribe(int) const;                                  // 0x00b8def0, retail only
+  void DeleteTribes();                                                   // 0x00b8df20, retail only
+  void DeleteCiv(int);                                                   // 0x00b8df80, retail only
+  void DeleteTribe(int);                                                 // 0x00b8dfe0, retail only
+  bool HasToolObject(unsigned int) const;                                // 0x00b8e040
+  EA::ResourceMan::Key const & GetDominantSpeciesKey() const;            // 0x00b8e090
+  cPlanetRecord();                                                       // 0x00b8e180
+  void SetName(eastl::basic_string<wchar_t, eastl::allocator> const &);  // 0x00b8e3f0
+  void DeleteCivsWithoutCities();                                        // 0x00b8e760, retail only
+  void RemoveToolObject(unsigned int);                                   // 0x00b8e7d0
+  bool Read(SP::cIObjectDatabaseIStream &);                              // 0x00b8eaa0
+  void CopyFrom(cPlanetRecord const &);                                  // 0x00b8f030, retail only
   void Rename(eastl::basic_string<wchar_t, eastl::allocator> const &);   // dev only
-  void RemoveToolObject(unsigned int);                                   // dev only
-  bool Read(SP::cIObjectDatabaseIStream &);                              // dev only
-  EA::ResourceMan::Key const & GetSpiceGenerated() const;                // dev only
-  bool ScenarioIsDirty() const;                                          // dev only
-  void SetPlanetInstantiated();                                          // dev only
-  void SetUnhappy(bool);                                                 // dev only
-  bool IsUnHappy() const;                                                // dev only
-  void SetIsBlownUp(bool);                                               // dev only
-  void SetSpiceGenerated(EA::ResourceMan::Key const &);                  // dev only
+  bool HasRare() const;                                                  // dev only
+  void UpdateSETI();                                                     // dev only
+  bool CTMGActive();                                                     // dev only
+  void SetCTMGActive(bool);                                              // dev only
 
  public:  // data (retail offsets)
-  eastl::basic_string<wchar_t,eastl::allocator> name;          // 0x018 relaid
-  SP::ePlanetType type;                                        // 0x028 relaid
-  unsigned int flags;                                          // 0x02c relaid
-  SP::cEllipticalOrbit orbit;                                  // 0x030 relaid
-  bool rotationIsNull;                                         // 0x098 relaid
-  cSPVector3 rotationAxis;                                     // 0x09c relaid
-  float rotationPeriod;                                        // 0x0a8 relaid
-  char ringType;                                               // 0x0ac relaid
-  char gasGiantType;                                           // 0x0ad relaid
-  float atmosphereScore;                                       // 0x0b0 relaid
-  float temperatureScore;                                      // 0x0b4 relaid
-  float waterScore;                                            // 0x0b8 relaid
-  eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> plantSpecies; // 0x0bc relaid
-  eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> animalSpecies; // 0x0d0 (dev 0x0cc) relaid
-  eastl::vector<SP::cCivData *,eastl::sp_vector_allocator> civs; // 0x0e4 (dev 0x0dc) relaid
-  eastl::vector<SP::cTribeData *,eastl::sp_vector_allocator> tribes; // 0x0f8 (dev 0x0ec) relaid
-  eastl::vector<SP::cCommodityNodeData *,eastl::sp_vector_allocator> commodityNodes; // 0x10c (dev 0x0fc) relaid
-  int numDefenderUFOs;                                         // 0x120 (dev 0x10c) relaid
-  float timeLastBuiltUFOs;                                     // 0x124 (dev 0x110) relaid
-  float timeCalledReinforcements;                              // 0x128 (dev 0x114) relaid
-  bool homeWorld;                                              // 0x12c (dev 0x118) relaid
-  eastl::vector<SP::cToolObjectData,eastl::sp_vector_allocator> toolObjects; // 0x130 (dev 0x11c) relaid
-  unsigned int mKey;                                           // 0x144 (dev 0x12c) relaid
-  SP::eTechLevel techLevel;                                    // 0x148 (dev 0x130) relaid
-  EA::ResourceMan::Key mSpiceGen;                              // 0x14c (dev 0x134) relaid
-  EA::ResourceMan::Key mGeneratedTerrainKey;                   // 0x158 (dev 0x140) relaid
+  eastl::cleared_string16 name;                                // 0x018 override
+  SP::ePlanetType type;                                        // 0x028 override
+  unsigned int flags;                                          // 0x02c override
+  SP::cEllipticalOrbit orbit;                                  // 0x030 override
+  bool rotationIsNull;                                         // 0x098 override
+  cSPVector3 rotationAxis;                                     // 0x09c override
+  float rotationPeriod;                                        // 0x0a8 override
+  char ringType;                                               // 0x0ac override
+  char gasGiantType;                                           // 0x0ad override
+  float atmosphereScore;                                       // 0x0b0 override
+  float temperatureScore;                                      // 0x0b4 override
+  float waterScore;                                            // 0x0b8 override
+  eastl::cleared_vector<EA::ResourceMan::Key> plantSpecies;    // 0x0bc override
+  eastl::cleared_vector<EA::ResourceMan::Key> animalSpecies;   // 0x0d0 override
+  eastl::cleared_vector<SP::cCommodityNodeData *> commodityNodes;// 0x0e4 override
+  eastl::cleared_vector<unsigned int> mUnknownF8;              // 0x0f8 override, retail only
+  float mUnknown10C;                                           // 0x10c override, retail only
+  eastl::cleared_vector<unsigned int> mUnknown110;             // 0x110 override, retail only
+  int numDefenderUFOs;                                         // 0x124 override
+  float timeLastBuiltUFOs;                                     // 0x128 override
+  float timeCalledReinforcements;                              // 0x12c override
+  bool homeWorld;                                              // 0x130 override
+  eastl::cleared_vector<SP::cToolObjectData> toolObjects;      // 0x134 override
+  eastl::cleared_vector<unsigned int> mTerrainStampsToRemove;  // 0x148 override, retail only
+  eastl::cleared_vector<SP::cCivData *> civs;                  // 0x15c override
+  eastl::cleared_vector<SP::cTribeData *> tribes;              // 0x170 override
+  unsigned int mKey;                                           // 0x184 override
+  EA::ResourceMan::Key mPropertyListKey;                       // 0x188 override, retail only
+  SP::eTechLevel techLevel;                                    // 0x194 override
+  EA::ResourceMan::Key mSpiceGen;                              // 0x198 override
+  EA::ResourceMan::Key mGeneratedTerrainKey;                   // 0x1a4 override
 };
 #pragma pack(pop)
-// sizeof(cPlanetRecord) expected 0x164 (unverified)
+// sizeof(cPlanetRecord) expected 0x1b0
 
 }  // namespace SP
 

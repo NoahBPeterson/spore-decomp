@@ -21,6 +21,7 @@ extern "C" char g_1465d78[];
 extern "C" char g_1465dc8[];
 
 #include "game/types.h"
+#include "SP/cCityData.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
 #include "SP/cPlanetModel.h"
@@ -167,8 +168,6 @@ namespace ba6750 { int FUN_00ba6b40(int*, int, void*, float); }
 namespace mig_s00b97280 { struct Rec18_s00b97280; Rec18_s00b97280* CopyConstruct18(Rec18_s00b97280*, Rec18_s00b97280*, Rec18_s00b97280*); }
 // definitions (here and in other files) that stand-in declarations below forward to
 struct cVec3; struct cQuat; struct cKey3; struct C_00801920 { int Get(); };
-struct cModelObj_s00b8_d8e0 { cVec3* GetPos(); };
-struct cPlanetModel_s00b8_d190 { void FUN_00b8dde0(cKey3*, int); };
 struct PAggC_s00a1_6a30 { void SetMessageServer(int); };
 struct PAggC_s00a1_6a90 { void SetMethod(int); };
 namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3&, const cQuat&); } }
@@ -500,7 +499,6 @@ struct VPlanet {
 };
 struct SimPlanet { bool IsRotationNull() const; void* GetRotationAxis() const; };   // 0x00c708f0, 0x00c70930
 struct CPlanet { void* FUN_00c71e30(); void FUN_00c72a10(void* v, uint32_t tail); };   // 0x00c71e30, 0x00c72a10
-struct cBioElemSort { uint32_t SortBanners(); };                                    // 0x00b8de30
 struct Noun_s00c8_7040 { int GetItemInstanceID(); };                                // 0x00c87040
 struct S96600 { __declspec(noalias) void fn(unsigned int* position, unsigned int* value); };   // 0x00b96600
 namespace SP { cSPQuaternion QuaternionFromDirections(const RwVector3& from, const RwVector3& to); }   // 0x00698180
@@ -5435,7 +5433,7 @@ void __cdecl FUN_00ba6120(int obj)
     void* gen = SP_IDGenerator();
     ((void (__thiscall*)(void*, int*, int, int, int, int, int))((void**)*(void**)gen)[1])(
         gen, local, 0xb1b104, 0x84, 0, off, 0);
-    ((::cPlanetModel_s00b8_d190*)obj)->FUN_00b8dde0((::cKey3*)local, 0);
+    ((SP::cPlanetRecord*)obj)->SetGeneratedTerrainKey(*(const EA::ResourceMan::Key*)local, false);
     void* g = PlanetGenerator();
     float tmp[5];
     void** slot = *(void***)g + 2;
@@ -5465,23 +5463,22 @@ int __stdcall FUN_00ba6230(int obj)
 // @ 0x00ba6310
 void __stdcall FUN_00ba6310(int a, int planetID, uint flags)
 {
-    int key[3];
-    key[0] = 0; key[1] = 0; key[2] = 0;
+    EA::ResourceMan::Key key;
     int out[5];
     void* gen = SP_IDGenerator();
     ((void (__thiscall*)(void*, int*, int, int, int, int, int))((void**)*(void**)gen)[1])(
-        gen, key, 0xb1b104, 0x84, 0, flags, 0);
-    ((::cPlanetModel_s00b8_d190*)a)->FUN_00b8dde0((::cKey3*)key, 0);
+        gen, (int*)&key, 0xb1b104, 0x84, 0, flags, 0);
+    ((SP::cPlanetRecord*)a)->SetGeneratedTerrainKey(key, false);
     void* g = PlanetGenerator();
     void** vt = (void**)*(void**)g;
     unsigned char f = (unsigned char)flags;
-    ((void (__thiscall*)(void*, void*, int, int))vt[4])(
-        g, ((::cModelObj_s00b8_d8e0*)a)->GetPos(), planetID,
+    ((void (__thiscall*)(void*, const EA::ResourceMan::Key*, int, int))vt[4])(
+        g, &((SP::cPlanetRecord*)a)->GetGeneratedTerrainKey(), planetID,
         (int)(f | 0x418400u) << 8);
     void* g2 = PlanetGenerator();
     void** vt2 = (void**)*(void**)g2 + 2;
-    ((void (__thiscall*)(void*, void*, int*))vt2[0])(
-        g2, ((::cModelObj_s00b8_d8e0*)a)->GetPos(), out);
+    ((void (__thiscall*)(void*, const EA::ResourceMan::Key*, int*))vt2[0])(
+        g2, &((SP::cPlanetRecord*)a)->GetGeneratedTerrainKey(), out);
     *(float*)(a + 0xb0) = ((float*)out)[3];
     *(float*)(a + 0xb4) = ((float*)out)[2];
 }
@@ -5532,16 +5529,16 @@ void cStarManager::InitTerraforming(int obj, int star, int parent)
     case 3:
     case 4:
     case 5:
-        if (*(int*)((::cModelObj_s00b8_d8e0*)obj)->GetPos() == 0)
+        if (*(int*)&((SP::cPlanetRecord*)obj)->GetGeneratedTerrainKey() == 0)
             FUN_00ba6120(obj);
         return;
     case 6:
-        if (*(int*)((::cModelObj_s00b8_d8e0*)obj)->GetPos() == 0) {
+        if (*(int*)&((SP::cPlanetRecord*)obj)->GetGeneratedTerrainKey() == 0) {
             int local[3] = { 0, 0, 0 };
             void* gen = SP_IDGenerator();
             ((void (__thiscall*)(void*, int*, int, int, int, int, int))((void**)*(void**)gen)[1])(
                 gen, local, 0xb1b104, 0x84, 0, 0xa2, 0);
-            ((::cPlanetModel_s00b8_d190*)obj)->FUN_00b8dde0((::cKey3*)local, 0);
+            ((SP::cPlanetRecord*)obj)->SetGeneratedTerrainKey(*(const EA::ResourceMan::Key*)local, false);
         }
         FUN_00ba5f80(obj);
         *(int*)(obj + 0x28) = (int)::TerraDistClass(*(float*)(obj + 0xb0), *(float*)(obj + 0xb4)) + 2;
@@ -7148,8 +7145,8 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
     planet->mFlags = 2;
     planet->mType = SP::kSPTerrestrial3;
     planet->mTechLevel = 1;
-    ((cPlanetModel_s00b8_d190*)planet)->FUN_00b8dde0(
-        (cKey3*)&((ModelLibrary_s00ba8830*)this)->GetModelKey(((SP::cStarRecord*)star)->GetStarterWorldID()), 0);
+    ((SP::cPlanetRecord*)planet)->SetGeneratedTerrainKey(
+        (const EA::ResourceMan::Key&)((ModelLibrary_s00ba8830*)this)->GetModelKey(((SP::cStarRecord*)star)->GetStarterWorldID()), false);
     planet->mbHomeWorld = true;
     ba5650::FUN_00ba5f80((int)planet);
     ((SP::cSPSpaceTrading_s0103_c3a0*)SP::SpaceTrading())->ChooseNPCSpices((SP::cPlanetRef_s00b8_dae0*)planet, true);
@@ -8777,8 +8774,8 @@ struct CreateStr_baf130 : cWString {
 struct CreateState_baf130 {
     char pad0[0x28]; int state; int flags; char pad1[0x14]; cSPVector3 pos;
     char pad2[0x48]; char byte98; char pad3[0x14]; char indexAD; char pad4[2]; float fB0; float fB4;
-    __forceinline unsigned SortBanners() { return ((cBioElemSort*)this)->SortBanners(); }
-    __forceinline int* GetStateWord() { return (int*)((cModelObj_s00b8_d8e0*)this)->GetPos(); }
+    __forceinline unsigned SortBanners() { return (unsigned)((SP::cPlanetRecord*)this)->GetStarRecord(); }
+    __forceinline int* GetStateWord() { return (int*)&((SP::cPlanetRecord*)this)->GetGeneratedTerrainKey(); }
 };
 struct CreateObj_baf130 {
     virtual void Slot00();

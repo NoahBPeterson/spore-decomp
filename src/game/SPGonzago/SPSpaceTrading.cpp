@@ -111,7 +111,6 @@ struct D_004548d0 { void FUN_004548d0(int); };                                  
 class KeyVector { public: void DoInsertValue(EA::ResourceMan::Key*, const EA::ResourceMan::Key&); };  // SPGonzago/SPStarManager.cpp
 struct cVectorBase { void DtorSharedLibVec(); };                                     // SPEditors/SmallFunctions.cpp
 class Key;
-struct cPlanetEco_s00b8_dad0 { Key* GetCommodityKey(); };                            // SPGonzago/SmallFunctions.cpp
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };                        // SPGonzago/SmallFunctions.cpp
 struct Any;
 struct Any_s00bd_81f0 { Any* Bd81f0(); };                                            // SPGonzago/SmallFunctions.cpp
@@ -159,9 +158,6 @@ struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
 };
-struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
-    bool FUN_00b8d970();  // 0x00b8d970
-};
 struct BannerList {  // defined in SPGonzago/_at_00ba6750_b.cpp
     int FUN_00ba6dc0(unsigned int);  // 0x00ba6dc0
 };
@@ -175,9 +171,6 @@ struct cSpaceEconomyTuning_s0102_ff00 {  // defined in SPGonzago/SmallFunctions.
     int GetMaxCargo();  // 0x0102ff00
  public:                                                       // 0x0102ff00
     int GetTradingMaxSpiceToBuy();
-};
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
 };
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
@@ -1014,9 +1007,9 @@ struct cAvatarHolder {
 struct cPlanetRef {
     uint32_t GetCommContext() { return (uint32_t)((cStarRecordRef_s00ce_6950*)this)->GetCommContext(); }                                               // 0x00ce6950
     cAvatarHolder* GetAvatarHolder();                                        // 0x00b8de30
-    ResourceKey* GetSpiceKey() { return (ResourceKey*)((cPlanetEco_s00b8_dad0*)this)->GetCommodityKey(); }                                              // 0x00b8dad0 (this+0x198)
+    ResourceKey* GetSpiceKey() { return (ResourceKey*)&((SP::cPlanetRecord*)this)->GetSpiceGenerated(); }                                              // 0x00b8dad0 (this+0x198)
 };
-inline uint32_t GetPlanetEmpireID(void* planet) { return (uint32_t)((SP::cGameNounManager*)((::cBioElemSort*)planet)->SortBanners())->GetAvatar(); }
+inline uint32_t GetPlanetEmpireID(void* planet) { return (uint32_t)((SP::cGameNounManager*)((SP::cPlanetRecord*)planet)->GetStarRecord())->GetAvatar(); }
 typedef bool (__cdecl *ItemCompare)(const ItemPtr&, const ItemPtr&);
 int FUN_0103bf70(cSpaceInventoryItem* a, cSpaceInventoryItem* b);            // 0x0103bf70
 template <class T> struct AutoRefCount;
@@ -1483,7 +1476,6 @@ struct TSx {
 __forceinline bool SP::cSPSpaceTrading_s0103_b3e0::ToolConditionA(PropertyList* pList) { return ((TSx*)this)->f_b320((int*)pList); }
 __forceinline bool SP::cSPSpaceTrading_s0103_e8e0::FUN_0103b320(PropertyList_s0103_e8e0* list) { return ((TSx*)this)->f_b320((int*)list); }
 struct ItemVecB { char pad0[0x3c]; void** mBegin; void** mEnd; };  // +0x3c / +0x40
-struct cPlanetModel_s00b8_d190  { int getItems(int kind); };                  // 0x00b8dec0 (thiscall, ret 4)
 struct NounAd {
 virtual void z0();
 virtual void z1();
@@ -1492,7 +1484,7 @@ virtual void z2();
 };
 struct WorldObj {
     Vec3i* pos_00b8dad0();           // returns this+0x198
-    __forceinline void* item_00b8dec0(int idx) { return (void*)((cPlanetModel_s00b8_d190*)this)->getItems(idx); }   // 0x00b8dec0
+    __forceinline void* item_00b8dec0(int idx) { return (void*)((SP::cPlanetRecord*)this)->GetCiv(idx); }   // 0x00b8dec0
 };
 struct ItemVec {                     // container read at +0x3c/+0x40
     char pad0[0x3c];
@@ -1729,9 +1721,8 @@ public:
 };
 class cPlanetRef_s00b8_dae0 {
 public:
-    ResourceKey_s0103_c3a0* GetSpiceKey() { return (ResourceKey_s0103_c3a0*)((cPlanetEco_s00b8_dad0*)this)->GetCommodityKey(); }          // 0x00b8dad0 (this+0x198)
-    void SetSpiceKey(const V3_& key);    // 0x00b8dae0
-    __forceinline void SetSpiceKey(const ResourceKey_s0103_c3a0& key) { SetSpiceKey((const V3_&)key); }
+    ResourceKey_s0103_c3a0* GetSpiceKey() { return (ResourceKey_s0103_c3a0*)&((SP::cPlanetRecord*)this)->GetSpiceGenerated(); }          // 0x00b8dad0 (this+0x198)
+    __forceinline void SetSpiceKey(const ResourceKey_s0103_c3a0& key) { ((SP::cPlanetRecord*)this)->SetSpiceGenerated((const EA::ResourceMan::Key&)key); }
     C_00801920* GetRecord();          // 0x00b8de30
     uint32_t mPad00[(0x2c) / 4];         // +0x00
     uint32_t mFlags;                     // +0x2c (0x3000 = planet has a trade post?)
@@ -2381,9 +2372,9 @@ void SP::cSPSpaceTrading::MarkNPCStores(bool bAll)
 {
     int count = mNPCStore.size();
     for (int i = 0; i < count; ++i) {
-        cPlanetRecord_s0103_93a0* pPlanet = ((cPlanetRecord_s0103_93a0*)((::BannerList*)SP::StarManager())->FUN_00ba6dc0(mNPCStore.mpBegin[i]->mPlanetKey));
+        SP::cPlanetRecord* pPlanet = (SP::cPlanetRecord*)((::BannerList*)SP::StarManager())->FUN_00ba6dc0(mNPCStore.mpBegin[i]->mPlanetKey);
         if (bAll || (pPlanet != 0 &&
-                     ((uint32_t)((SP::cGameNounManager*)((::cBioElemSort*)pPlanet)->SortBanners())->GetAvatar()) != SP::GetPlayerEmpireID()))
+                     (uint32_t)((SP::cGameNounManager*)pPlanet->GetStarRecord())->GetAvatar() != SP::GetPlayerEmpireID()))
             mNPCStore.mpBegin[i]->mMarked = true;
     }
 }
@@ -2845,12 +2836,13 @@ inline bool ReadFloatProperty(const SP::cPropertyList* list, uint32_t id, float&
 // @ 0x0103aa00
 void Trading34::addRareCommodity(void* planet)
 {
+    SP::cPlanetRecord* const record = (SP::cPlanetRecord*)planet;
     const int count = mKeys.size();
     AutoRefCount<SP::cPropertyList> props;
     ResourceKey_s0103_c3a0 key = {0, 0, 0};
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode && (int)((SP::cPlanetRecord*)planet)->type > 1 &&
-        !((::cNoun_s00b8_d970*)planet)->FUN_00b8d970() && SP::GetPlayerEmpire() != 0 &&
-        ((::cBioElemSort*)planet)->SortBanners() != cEmpireFUN_00c30c60((cEmpire*)SP::GetPlayerEmpire())) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && record->type > SP::kSPGasGiant &&
+        !record->IsBlownUp() && SP::GetPlayerEmpire() != 0 &&
+        (int)record->GetStarRecord() != cEmpireFUN_00c30c60((cEmpire*)SP::GetPlayerEmpire())) {
         if (!FUN_0103a930(&mKeys)) return;
         bool found = false;
         do {
@@ -2932,7 +2924,7 @@ void SP::cSPSpaceTrading::AddCitySpicePile(SP::cPlanetRecord* planet, const Reso
 {
     PlanetSpiceView* view = (PlanetSpiceView*)planet;
     if (view->mCivs.size() == 0) return;
-    ItemVecB* civ = (ItemVecB*)((cPlanetModel_s00b8_d190*)planet)->getItems(0);
+    ItemVecB* civ = (ItemVecB*)((SP::cPlanetRecord*)planet)->GetCiv(0);
     const uint cityCount = (uint)(civ->mEnd - civ->mBegin);
     if (cityCount == 0) return;
     const uint spiceInstance = spice.instance;

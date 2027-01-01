@@ -357,7 +357,6 @@ bool   __cdecl FUN_00d01f20(void* a, void* b, void* c);               // 0x00d01
 bool   __cdecl FUN_00c75d70(void* a, void* b, void* c);               // 0x00c75d70 (SP::cPersonalityUnlockTable::TryGet: no symbols name yet)
 struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int empireID); };   // 0x00ba9370
 extern "C" int __fastcall FUN_00bba790(char* self, int unused);       // 0x00bba790
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };          // 0x00b8dab0
 bool   __cdecl FUN_00fee3d0(void* a, void* b, void* c);               // 0x00fee3d0
 long double FUN_010434c0(float* a, float* b);                         // 0x010434c0
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
@@ -2504,7 +2503,7 @@ void cPropView::Pump_010468f0(uint32_t filter)
                             Pointers_010468f0<void>& planets = *(Pointers_010468f0<void>*)((int (__thiscall*)(void*))&FUN_00bba790)(star);
                             for (void** p = planets.mpBegin; p != planets.mpEnd; ++p) {
                                 void* planet = *p;
-                                if (((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType() == 5 && missions->FUN_00fee3d0(empire, planet)) {
+                                if (((SP::cPlanetRecord*)planet)->GetTechLevel() == 5 && missions->FUN_00fee3d0(empire, planet)) {
                                     const float distance = (float)FUN_010434c0((float*)((C_005c65e0*)star)->Get(), (float*)position);
                                     if (distance < nearest) {
                                         nearest = distance;

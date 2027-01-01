@@ -30,6 +30,7 @@
 #include "Spui/cSPUILayerManager.h"
 #include "SP/cViewer.h"
 #include "EA/Allocator/ZoneObject.h"
+#include "SP/cPlanetRecord.h"
 void * SP_GetSaveArea(unsigned int);
 namespace SP { unsigned __int64 MakeItemId(unsigned int, unsigned int); }
 void operator delete[](void*);  // 0x00f47380
@@ -65,9 +66,6 @@ public:
 struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
     void Ctor();  // 0x00b8e180
 };
-namespace port_00b8f030 { struct PropertyList {  // defined in SPGonzago/_at_00b80000.cpp
-    void AssignCopy(PropertyList const& src);  // 0x00b8f030
-}; }
 void FUN_00ddc8d0();                             // 0x00ddc8d0  final teardown
 bool IsKeyDown(unsigned int, unsigned int);      // 0x008d3200
 struct cKey3;
@@ -161,9 +159,6 @@ struct RbTree_00a21dc0 {  // defined in SPAudio/AudioSystem.cpp
 };
 struct cPlanetModel_s00b8_c330 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void UpdateMinimap(int, int, int);  // 0x00b8c330
-};
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    void FUN_00b8dde0(cKey3*, int);  // 0x00b8dde0
 };
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
@@ -1583,9 +1578,9 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
         } else {
             t1031 = 0;
         }
-        ((port_00b8f030::PropertyList*)t1031)->AssignCopy(*(port_00b8f030::PropertyList const*)t1023);
-        ((cPlanetModel_s00b8_d190*)t1031)->FUN_00b8dde0((cKey3 *)pKey, 0);
-        ((CPropertyList*)t1031)->SetId(*(V3_ const*)pId);
+        ((SP::cPlanetRecord*)t1031)->CopyFrom(*(SP::cPlanetRecord const*)t1023);
+        ((SP::cPlanetRecord*)t1031)->SetGeneratedTerrainKey(*(const EA::ResourceMan::Key*)pKey, false);
+        ((SP::cPlanetRecord*)t1031)->SetPropertyListKey(*(const EA::ResourceMan::Key*)pId);
         *(unsigned char*)&(x8) = 0;
         ((C_00a17a70_s00de6f20*)((int)this + 28))->FUN_00a17a70((unsigned int)(((int)((int)&v_l8))), (unsigned int)pKey, (unsigned int)x8);
         t1051 = (int)operator new[](456, (char const *)g_0147e100, 0, 0, (char const *)0, 0);
