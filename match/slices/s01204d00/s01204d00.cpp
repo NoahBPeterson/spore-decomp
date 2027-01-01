@@ -27,6 +27,7 @@ typedef unsigned int uint;
 typedef unsigned char uint8;
 
 #include <string.h>
+#include <new>
 #include <xmmintrin.h>
 
 #pragma intrinsic(memset)
@@ -144,7 +145,7 @@ struct SweepAABB {
     SweepAABB() {}
     SweepAABB(const SweepAABB& o) { mn = o.mn; mx = o.mx; }
     SweepAABB& operator=(const SweepAABB& o) { mn = o.mn; mx = o.mx; return *this; }
-    SweepAABB Transform(const SweepXf& xf);                 // 0x01204780
+    SweepAABB* Transform(SweepAABB* result, const SweepXf& xf);                 // 0x01204780
 };
 
 // The tree-traversal work object: its methods are thiscalls and the sub-query it hands out is
@@ -244,22 +245,23 @@ static __forceinline SweepXf SweepInvert(const SweepXf& m)
     return inv;
 }
 
-// The full bounds record: the box, its reciprocal extent and the reference point. Only the box is filled here.
-struct SweepBounds : SweepAABB {
-    __m128 rcp, ref;
-};
 
 int SweepCtx2::GeneratePre(int workArg, float* xfArg)
 {
     SweepWork* work = (SweepWork*)workArg;
     const SweepXf* xf = (const SweepXf*)xfArg;
     SweepWork* sub = work->mpSub;
+    // The query uses the point buffer for its temporary box. Once transformed,
+    // the box replaces the inverse matrix and the buffer is free for triangles.
+    struct Triangle { __m128 points[3]; };
+    __declspec(align(16)) unsigned char pointStorage[sizeof(Triangle)];
     if (sub == 0) {
         const SweepAABB* box;
-        SweepBounds mapped;
+        __declspec(align(16)) unsigned char storage[sizeof(SweepXf)];
         if (xf != 0) {
-            (SweepAABB&)mapped = work->box.Transform(SweepInvert(*xf));
-            box = &mapped;
+            SweepXf* inverse = new (storage) SweepXf(SweepInvert(*xf));
+            const SweepAABB& bounds = *work->box.Transform(new (pointStorage) SweepAABB, *inverse);
+            box = new (storage) SweepAABB(bounds);
         } else {
             box = &work->box;
         }
@@ -284,7 +286,7 @@ int SweepCtx2::GeneratePre(int workArg, float* xfArg)
             idx = next;
         }
         const uint* rec = mRecords + idx * 4;
-        __m128 pts[3];
+        __m128* pts = (new (pointStorage) Triangle)->points;
         pts[0] = *(const __m128*)(mVertices + rec[0] * 16);
         pts[1] = *(const __m128*)(mVertices + rec[1] * 16);
         pts[2] = *(const __m128*)(mVertices + rec[2] * 16);
@@ -302,7 +304,7 @@ int SweepCtx2::GeneratePre(int workArg, float* xfArg)
         } else {
             use = pts;
         }
-        SweepBounds tri;
+        SweepAABB tri;
         tri.mn = _mm_min_ps(use[0], _mm_min_ps(use[1], use[2]));
         tri.mx = _mm_max_ps(use[0], _mm_max_ps(use[1], use[2]));
 
