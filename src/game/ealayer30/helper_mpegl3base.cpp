@@ -275,6 +275,9 @@ static const int16_t KS_DctMatrix[512] = {
 struct cSynthWindow;
 void SetWindow(cSynthWindow* p, int type);                             // 0x01173460
 void Interpolate(int n, const float* in, float* out, int* pos, unsigned* frac, int hi, int lo); // 0x01173770
+void InterpolateCubicSse(int n, const float* in, float* out, int* pos, unsigned* frac, int stepWhole, int stepFrac); // 0x01173c10
+void InterpolateLinear(int n, const float* in, float* out, int* pos, unsigned* frac, int stepWhole, int stepFrac); // 0x01173eb0
+void InterpolateLinearSse(int n, const float* in, float* out, int* pos, unsigned* frac, int stepWhole, int stepFrac); // 0x01173fa0
 namespace Snd {
 static __forceinline __m64 ReverseWords(__m64 q)
 {
@@ -303,8 +306,8 @@ struct SndSource {
 };
 }
 namespace Snd {
-typedef int (*SndResampleFn)(int count, float* dst, float* src, int* num, int* frac,
-                             int stepHi, int stepLo);
+typedef void (*SndResampleFn)(int n, const float* in, float* out, int* pos, unsigned* frac,
+                              int stepWhole, int stepFrac);
 }
 namespace Snd {
 union Fixed16 {
@@ -343,15 +346,6 @@ namespace Snd {
 namespace Snd {
 }
 namespace Snd {
-}
-namespace Snd {
-int  FUN_01173c10(int count, float* dst, float* src, int* num, int* frac, int hi, int lo); // 0x01173c10
-}
-namespace Snd {
-int  FUN_01173eb0(int count, float* dst, float* src, int* num, int* frac, int hi, int lo); // 0x01173eb0
-}
-namespace Snd {
-int  FUN_01173fa0(int count, float* dst, float* src, int* num, int* frac, int hi, int lo); // 0x01173fa0
 }
 namespace Snd {
 struct SndPitchState {
@@ -1313,12 +1307,12 @@ int FUN_01168740(Resampler* self, int count, float* out0, float* out1)
                 dst += self->nOffset - 4;
             else
                 self->flag_28 = 1;
-            int frac;
+            unsigned frac;
             int num;
             num = 0;
             frac = self->acc.value << 16;
             self->resample(n, dst, out1, &num, &frac, (unsigned)self->step >> 16, self->step << 16);
-            int acc = (num << 16) | ((unsigned)frac >> 16);
+            int acc = (num << 16) | (frac >> 16);
             self->acc.value = acc;
             dst += (int)((unsigned)acc >> 16) - self->nOffset;
             self->hist[0] = dst[0];
@@ -1350,15 +1344,15 @@ void FUN_01168960(Resampler* self, unsigned char flags, int half)
     self->nOffset = 0;
     if (half == 0) {
         if ((flags & 2) != 0)
-            self->resample = FUN_01173fa0;
+            self->resample = &::InterpolateLinearSse;
         else
-            self->resample = FUN_01173eb0;
+            self->resample = &::InterpolateLinear;
     } else {
         self->nOffset = 1;
         if ((flags & 2) != 0)
-            self->resample = FUN_01173c10;
+            self->resample = &::InterpolateCubicSse;
         else
-            self->resample = (SndResampleFn)&::Interpolate;
+            self->resample = &::Interpolate;
     }
     self->hist[0] = 0.0f;
     self->hist[1] = 0.0f;
@@ -3100,4 +3094,191 @@ void* CMpegBase::ScalarDeletingDtor2(uint8_t flags)
     if ((flags & 1) != 0)
         operator delete[](this);
     return this;
+}
+
+// The three functions below resample like Interpolate, with the position kept as a whole part and a 32-bit fraction.
+// The original is hand-written assembly: it keeps its work values in static memory, and adds the fraction's carry to
+// the whole part (add / adc).
+static __forceinline void StepPosition(int& whole, unsigned& frac, int stepWhole, unsigned stepFrac)
+{
+    const unsigned next = frac + stepFrac;
+    whole += stepWhole + (next < frac);
+    frac = next;
+}
+
+__declspec(align(16)) float gCubicFracScale[4] = {1.0f / 2147483648.0f, 1.0f / 2147483648.0f, 1.0f / 2147483648.0f, 1.0f / 2147483648.0f};
+__declspec(align(16)) float gCubicIn[4][4] = {0.0f};       // [sample before .. two after][output]
+__declspec(align(16)) int   gCubicFrac[4] = {0};           // the fractions, halved to fit a signed int
+__declspec(align(16)) float gCubicHalf[4] = {0.5f, 0.5f, 0.5f, 0.5f};
+__declspec(align(16)) float gCubicTwo[4] = {2.0f, 2.0f, 2.0f, 2.0f};
+__declspec(align(16)) float gCubicThree[4] = {3.0f, 3.0f, 3.0f, 3.0f};
+__declspec(align(16)) float gCubicFive[4] = {5.0f, 5.0f, 5.0f, 5.0f};
+
+// The fraction halved to fit a signed int. The original doubles it back afterwards, so its lowest bit is lost.
+static __forceinline int HalveFraction(unsigned& frac)
+{
+    const int half = frac >> 1;
+    frac = half * 2;
+    return half;
+}
+
+// Four fractions to floats. The original converts them in pairs (cvtpi2ps from memory); cl would load the pairs into MMX
+// registers first, and x87 code after that would need an emms.
+static __forceinline __m128 FractionsToFloat(const int* frac)
+{
+    const __m128 zero = _mm_setzero_ps();
+    return _mm_movelh_ps(_mm_unpacklo_ps(_mm_cvtsi32_ss(zero, frac[0]), _mm_cvtsi32_ss(zero, frac[1])),
+                         _mm_unpacklo_ps(_mm_cvtsi32_ss(zero, frac[2]), _mm_cvtsi32_ss(zero, frac[3])));
+}
+
+// =============================================================== 0x01173c10
+// Interpolate, four outputs at a time. The cubic term is scaled by t^4 where Interpolate uses t^3, as in the original.
+// @ 0x01173c10
+void InterpolateCubicSse(int n, const float* in, float* out, int* pos, unsigned* frac, int stepWhole, int stepFrac)
+{
+    unsigned f = *frac;
+    int idx = *pos;
+    if (n >= 4) {
+        n -= 4;
+        do {
+            for (int i = 0; i < 4; ++i) {
+                gCubicFrac[i] = HalveFraction(f);
+                gCubicIn[0][i] = in[idx - 1];
+                gCubicIn[1][i] = in[idx];
+                gCubicIn[2][i] = in[idx + 1];
+                gCubicIn[3][i] = in[idx + 2];
+                StepPosition(idx, f, stepWhole, stepFrac);
+            }
+            const __m128 half = _mm_load_ps(gCubicHalf);
+            const __m128 y0 = _mm_load_ps(gCubicIn[0]);
+            const __m128 y1 = _mm_load_ps(gCubicIn[1]);
+            const __m128 y2 = _mm_load_ps(gCubicIn[2]);
+            const __m128 y3 = _mm_load_ps(gCubicIn[3]);
+            const __m128 t = _mm_mul_ps(FractionsToFloat(gCubicFrac), _mm_load_ps(gCubicFracScale));
+            const __m128 c3 = _mm_mul_ps(
+                _mm_add_ps(_mm_sub_ps(_mm_mul_ps(_mm_sub_ps(y1, y2), _mm_load_ps(gCubicThree)), y0), y3), half);
+            const __m128 c2 = _mm_sub_ps(_mm_add_ps(_mm_mul_ps(_mm_load_ps(gCubicTwo), y2), y0),
+                                         _mm_mul_ps(_mm_add_ps(_mm_mul_ps(_mm_load_ps(gCubicFive), y1), y3), half));
+            const __m128 c1 = _mm_mul_ps(_mm_sub_ps(y2, y0), half);
+            const __m128 t2 = _mm_mul_ps(t, t);
+            const __m128 t4 = _mm_mul_ps(t2, t2);
+            _mm_store_ps(out, _mm_add_ps(_mm_add_ps(y1, _mm_mul_ps(c3, t4)),
+                                         _mm_add_ps(_mm_mul_ps(c1, t), _mm_mul_ps(c2, t2))));
+            out += 4;
+            n -= 4;
+        } while (n >= 0);
+        n += 4;
+    }
+    for (; n & 3; --n) {
+        gCubicFrac[0] = HalveFraction(f);
+        // one output with the same steps in the same order, so that it rounds like the four above
+        const __m128 half = _mm_load_ss(gCubicHalf);
+        const __m128 y0 = _mm_load_ss(&in[idx - 1]);
+        const __m128 y1 = _mm_load_ss(&in[idx]);
+        const __m128 y2 = _mm_load_ss(&in[idx + 1]);
+        const __m128 y3 = _mm_load_ss(&in[idx + 2]);
+        StepPosition(idx, f, stepWhole, stepFrac);
+        const __m128 t = _mm_mul_ss(_mm_cvtsi32_ss(_mm_setzero_ps(), gCubicFrac[0]), _mm_load_ss(gCubicFracScale));
+        const __m128 c3 = _mm_mul_ss(
+            _mm_add_ss(_mm_sub_ss(_mm_mul_ss(_mm_sub_ss(y1, y2), _mm_load_ss(gCubicThree)), y0), y3), half);
+        const __m128 c2 = _mm_sub_ss(_mm_add_ss(_mm_mul_ss(_mm_load_ss(gCubicTwo), y2), y0),
+                                     _mm_mul_ss(_mm_add_ss(_mm_mul_ss(_mm_load_ss(gCubicFive), y1), y3), half));
+        const __m128 c1 = _mm_mul_ss(_mm_sub_ss(y2, y0), half);
+        const __m128 t2 = _mm_mul_ss(t, t);
+        const __m128 t4 = _mm_mul_ss(t2, t2);
+        _mm_store_ss(out++, _mm_add_ss(_mm_add_ss(y1, _mm_mul_ss(c3, t4)),
+                                       _mm_add_ss(_mm_mul_ss(c1, t), _mm_mul_ss(c2, t2))));
+    }
+    *frac = f;
+    *pos = idx;
+}
+
+// =============================================================== 0x01173eb0
+// The fraction as a 64-bit integer, which the x87 converts without a sign.
+union WideFraction {
+    struct { unsigned mFrac, mZero; };
+    __int64 mValue;
+};
+struct LinearFraction {
+    WideFraction mFrac;
+    float mScale;       // 2^-32
+};
+__declspec(align(16)) LinearFraction gLinear = {{{0, 0}}, 1.0f / 4294967296.0f};
+
+static __forceinline void LinearSample(const float* in, float*& out, int& idx, unsigned& f, int stepWhole, int stepFrac)
+{
+    const double y0 = in[idx];
+    const double y = (in[idx + 1] - y0) * (double)gLinear.mFrac.mValue * gLinear.mScale + y0;
+    StepPosition(idx, f, stepWhole, stepFrac);
+    gLinear.mFrac.mFrac = f;
+    *out++ = (float)y;
+}
+
+// Linear interpolation with the x87.
+// @ 0x01173eb0
+void InterpolateLinear(int n, const float* in, float* out, int* pos, unsigned* frac, int stepWhole, int stepFrac)
+{
+    unsigned f = *frac;
+    gLinear.mFrac.mFrac = f;
+    int idx = *pos;
+    if (n >= 2) {
+        n -= 2;
+        do {
+            LinearSample(in, out, idx, f, stepWhole, stepFrac);
+            LinearSample(in, out, idx, f, stepWhole, stepFrac);
+            n -= 2;
+        } while (n >= 0);
+        n += 2;
+    }
+    for (; n & 1; --n)
+        LinearSample(in, out, idx, f, stepWhole, stepFrac);
+    *frac = f;
+    *pos = idx;
+}
+
+// =============================================================== 0x01173fa0
+__declspec(align(16)) float gLinearFracScale[4] = {1.0f / 2147483648.0f, 1.0f / 2147483648.0f, 1.0f / 2147483648.0f, 1.0f / 2147483648.0f};
+__declspec(align(16)) float gLinearIn[2][4] = {0.0f};      // the sample before each of eight outputs
+__declspec(align(16)) float gLinearNext[4] = {0.0f};       // the one after it, four outputs at a time
+__declspec(align(16)) int   gLinearFrac[8] = {0};          // the fractions, halved to fit a signed int
+
+// Linear interpolation, eight outputs at a time.
+// @ 0x01173fa0
+void InterpolateLinearSse(int n, const float* in, float* out, int* pos, unsigned* frac, int stepWhole, int stepFrac)
+{
+    unsigned f = *frac;
+    int idx = *pos;
+    const __m128 scale = _mm_load_ps(gLinearFracScale);
+    if (n >= 8) {
+        n -= 8;
+        do {
+            __m128 next[2];
+            for (int half = 0; half < 2; ++half) {
+                for (int i = 0; i < 4; ++i) {
+                    gLinearFrac[half * 4 + i] = HalveFraction(f);
+                    gLinearNext[i] = in[idx + 1];
+                    gLinearIn[half][i] = in[idx];
+                    StepPosition(idx, f, stepWhole, stepFrac);
+                }
+                next[half] = _mm_load_ps(gLinearNext);
+            }
+            const __m128 y0 = _mm_load_ps(gLinearIn[0]);
+            const __m128 y4 = _mm_load_ps(gLinearIn[1]);
+            const __m128 t0 = _mm_mul_ps(FractionsToFloat(gLinearFrac), scale);
+            const __m128 t4 = _mm_mul_ps(FractionsToFloat(gLinearFrac + 4), scale);
+            _mm_store_ps(out, _mm_add_ps(_mm_mul_ps(_mm_sub_ps(next[0], y0), t0), y0));
+            _mm_store_ps(out + 4, _mm_add_ps(_mm_mul_ps(_mm_sub_ps(next[1], y4), t4), y4));
+            out += 8;
+            n -= 8;
+        } while (n >= 0);
+        n += 8;
+    }
+    for (; n & 7; --n) {
+        const __m128 y0 = _mm_load_ss(&in[idx]);
+        const __m128 t = _mm_mul_ss(_mm_cvtsi32_ss(_mm_setzero_ps(), HalveFraction(f)), scale);
+        _mm_store_ss(out++, _mm_add_ss(y0, _mm_mul_ss(_mm_sub_ss(_mm_load_ss(&in[idx + 1]), y0), t)));
+        StepPosition(idx, f, stepWhole, stepFrac);
+    }
+    *frac = f;
+    *pos = idx;
 }

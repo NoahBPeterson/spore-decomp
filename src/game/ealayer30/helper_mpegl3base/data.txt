@@ -1,1 +1,13 @@
 014da570 rw::audio::core::kSfbBounds
+015c4a50 gCubicFracScale
+015c4a60 gCubicIn
+015c4aa0 gCubicFrac
+015c4ab0 gCubicHalf
+015c4ac0 gCubicTwo
+015c4ad0 gCubicThree
+015c4ae0 gCubicFive
+015c4b00 gLinear
+015c4b10 gLinearFracScale
+015c4b20 gLinearIn
+015c4b40 gLinearNext
+015c4b50 gLinearFrac
