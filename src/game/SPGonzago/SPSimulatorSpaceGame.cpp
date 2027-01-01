@@ -100,9 +100,6 @@ struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetPanel();  // 0x01067e60
 };
 
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCommContext();  // 0x00ce6950
 };
@@ -284,8 +281,6 @@ struct cEmpire;
 void NoOp();
 struct HavokSystem { void FUN_00b5a390(); };
 struct Gm_s00b7daf0 { void FUN_00b7dec0(); };
-struct cPlanetModel_s00b8_d190 { void FUN_00b8d950(bool); int getItems(int); };
-struct cBioElemSort;
 struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int); };
 namespace SP { class cSpaceTradeRouteManager; }
 struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };
@@ -591,7 +586,6 @@ struct H00b3d230 { void FUN_00b5cde0(); };                // 0x00b5cde0
 struct H00b3d380 { };            // 0x00b316c0
 struct H00b3d240 { float FUN_00b35fa0(); };               // 0x00b35fa0
 struct H00b3d300 { };    // 0x00f67d90 (cTerrainEditor)
-struct H00b8de30  { __forceinline cCivData* SortBanners() { return (cCivData*)((::cBioElemSort*)this)->SortBanners(); } };           // 0x00b8de30
 void  FUN_00cfea20();                                     // 0x00cfea20
 namespace SP { extern "C" void* EffectsRenderer() throw(...); } // 0x0067de00
 extern "C" void* TextureManager_0067ddc0() throw(...);                                     // 0x0067ddc0
@@ -674,7 +668,7 @@ unsigned __int64 __cdecl FUN_00b316c0();             // returns u64
 struct Ext {
     void* FUN_00a1ad60();                    // GetPlayerInventory
     void* FUN_00b22960();                    // 0x00b22960
-    __forceinline void FUN_00b8d950(int v) { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8d950(v != 0); }                 // 0x00b8d950
+    __forceinline void FUN_00b8d950(int v) { ((SP::cPlanetRecord*)this)->SetIsBlownUp(v != 0); }                 // 0x00b8d950
     __forceinline void FUN_00e0fb50() { ((cSPUIMinimapWin_s00e0_f050*)this)->RemoveAllIcons(); }                    // RemoveAllIcons
     __forceinline void FUN_00e0ad00(int a) { ((void(__thiscall*)(void*, int))&::FUN_00e0ad00)(this, a); }                 // 0x00e0ad00
     __forceinline void FUN_00e0e1a0() { ((MinimapWin*)this)->Update(); }                    // 0x00e0e1a0
@@ -1193,7 +1187,7 @@ struct SimSingleton_s0100_a7c0 {
     __forceinline void Rebuild() { ((void(__thiscall*)(void*))&::NoOp)(this); }                   // 0x00c2e4e0
 };
 struct SortObj {
-    __forceinline void* SortGroups() { return (void*)((::cBioElemSort*)this)->SortBanners(); }                          // 0x00b8de30
+    __forceinline void* SortGroups() { return (void*)((SP::cPlanetRecord*)this)->GetStarRecord(); }                          // 0x00b8de30
     void  SortBanners(int32_t a, int32_t b);     // 0x00bb9b00
 };
 struct BannerList { int FUN_00ba6dc0(unsigned id); };  // defined in SPGonzago/_at_00ba6750_b.cpp
@@ -1207,7 +1201,7 @@ struct SpaceToolData {
     bool IsValid();                    // 0x0104cc90
 };
 struct Raw {
-    __forceinline void* FB8DEC0(int32_t i) { return (void*)((cPlanetModel_s00b8_d190*)this)->getItems(i); }          // 0x00b8dec0
+    __forceinline void* FB8DEC0(int32_t i) { return (void*)((SP::cPlanetRecord*)this)->GetCiv(i); }          // 0x00b8dec0
     void  F1034840();                  // 0x01034840
     __forceinline void Fb5a390() { ((HavokSystem*)this)->FUN_00b5a390(); }                   // 0x00b5a390
     void  Fbbf860();                   // 0x00bbf860
@@ -2057,22 +2051,13 @@ class cPlanetRecord_s00bb9950;
 }
 
 namespace n00bb9950 {
-class cPlanetRecord_s00bb9950 {
+class cPlanetRecord_s00bb9950 : public SP::cPlanetRecord {
 public:
     bool HasPlanetObjectFlag_10();
     void SetFlagA();
     bool HasPlanetObjectFlag_09Tech2();
     bool ProtectFromBio();
     int NeedsBioProtect();
-    uint32_t pad_000[0x28 / 4];
-    int32_t mType;
-    uint32_t mFlags;
-    uint32_t pad_030[0x134 / 4 - 0x30 / 4];
-    Vec mPlanetObjects;
-    uint32_t pad_148[0x184 / 4 - 0x148 / 4];
-    uint32_t mKey;
-    Key field_188;
-    int32_t mTechLevel;
 };
 }
 
@@ -2081,12 +2066,12 @@ namespace n00bb9950 {
 bool cPlanetRecord_s00bb9950::HasPlanetObjectFlag_09Tech2()
 {
     bool found = false;
-    int count = (int)((char*)mPlanetObjects.mpEnd - (char*)mPlanetObjects.mpBegin)
+    int count = (int)((char*)toolObjects.mpEnd - (char*)toolObjects.mpBegin)
               / (int)sizeof(PlanetObjectData);
     int i = 0;
     if (i < count) {
         _ReadWriteBarrier();
-        uint8_t* pFlags = &((PlanetObjectData*)mPlanetObjects.mpBegin)->mFlags;
+        uint8_t* pFlags = &((PlanetObjectData*)toolObjects.mpBegin)->mFlags;
         do {
             if ((*pFlags & 9) != 0 && *(pFlags - (offsetof(PlanetObjectData, mFlags) - offsetof(PlanetObjectData, mArtifactType))) == 2) {
                 found = true;
@@ -2198,9 +2183,9 @@ inline PlanetObjectData& PlanetObjectAt(const Vec& objects, int index)
 // 0x00bb9d40, matched in _at_00bb0000.cpp; retail's compiler saw its body here.
 __declspec(noinline) inline bool cPlanetRecord_s00bb9950::HasPlanetObjectFlag_10()
 {
-    const int count = PlanetObjectCount(mPlanetObjects);
+    const int count = PlanetObjectCount((const Vec&)toolObjects);
     for (int i = 0; i < count; i++) {
-        if (PlanetObjectAt(mPlanetObjects, i).mFlags & 0x10)
+        if (PlanetObjectAt((const Vec&)toolObjects, i).mFlags & 0x10)
             return true;
     }
     return false;
@@ -2209,7 +2194,7 @@ __declspec(noinline) inline bool cPlanetRecord_s00bb9950::HasPlanetObjectFlag_10
 // @ 0x00bb9ff0
 bool cPlanetRecord_s00bb9950::ProtectFromBio()
 {
-    if ((mFlags & 0xc000) == 0) {
+    if ((flags & 0xc000) == 0) {
         EA::AutoRefCount<SP::cPropertyList> propList;
         SP::PropertyManager()->GetPropertyList(k_seti_01689fe0, 0x30608f0b, propList.AsPPTypeParam());
         bool isProtected = false;
@@ -2219,24 +2204,24 @@ bool cPlanetRecord_s00bb9950::ProtectFromBio()
                 SP::GetFloatProperty(propList, 0x5b07982, chance);
                 const double roll = SP::sMathRandom.RandomDoubleUniform();
                 if (chance > roll) {
-                    mFlags |= 0x8000;
+                    flags |= 0x8000;
                     isProtected = true;
                 }
-            } else if (((::cStarRecord*)((::cBioElemSort*)this)->SortBanners())->mTechLevel != 5
-                       && mTechLevel == 1 && PlayerHasTool(0x4ac800c)) {
+            } else if (GetStarRecord()->techLevel != SP::kTechLevelSpace
+                       && techLevel == SP::kTechLevelCreature && PlayerHasTool(0x4ac800c)) {
                 float chance = 0.0f;
                 SP::GetFloatProperty(propList, 0x5b0797f, chance);
                 const double roll = SP::sMathRandom.RandomDoubleUniform();
                 if (chance > roll) {
-                    mFlags |= 0x8000;
+                    flags |= 0x8000;
                     isProtected = true;
                 }
             }
         }
         if (!isProtected)
-            mFlags |= 0x4000;
+            flags |= 0x4000;
     }
-    return (mFlags >> 14) & 1;
+    return (flags >> 14) & 1;
 }
 }
 
@@ -2745,7 +2730,7 @@ void cSPSimulatorSpaceGame::FUN_01003620()
 void cSPSimulatorSpaceGame::FUN_01003690()
 {
     ::cPlanet* planet = (::cPlanet*)SP::GetActivePlanet();              // 0x01021260
-    H00b8de30* civOwner = (H00b8de30*)planet->mpCiv13c;      // +0x13c
+    SP::cPlanetRecord* record = (SP::cPlanetRecord*)planet->mpCiv13c;      // +0x13c
 
     ((Gm_s00b7daf0*)SP::PlanetImpostorManager())->FUN_00b7dec0();             // 0x00b7dec0
     (((H00b3d2a0* (__stdcall*)(void*, int))&SP::StarManager)(planet, 0))->FUN_00bb5990(); // 0x00b3d2a0 / 0x00bb5990
@@ -2793,7 +2778,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     ((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();                                  // 0x008414c0
     ((::cSPSpaceGfx*)sim)->PlanetGfxActivate(planet);                               // 0x01036590
 
-    ::cCivData* civ = (::cCivData*)((::cBioElemSort*)civOwner)->SortBanners();                 // 0x00b8de30
+    ::cCivData* civ = (::cCivData*)record->GetStarRecord();                 // 0x00b8de30
     ::SpVectorF* p = civ->GetCities();                         // 0x005c65e0
     SP::SpaceGfx()->FUN_01036940(*p);                        // 0x01036940
 
@@ -3388,7 +3373,6 @@ void SimGame::f4c80(float* dir)
 }
 
 struct PlanetList_1004e50 { char pad_00[0x10]; ::cPlanet** mpBegin; ::cPlanet** mpEnd; };
-struct CivRecord_1004e50 { void FUN_00b8d950(int); H00b8de30* pad; };
 struct StarManager_1004e50 { void* FUN_00ba70a0(); };                                  // 0x00ba70a0
 // @ 0x01004e50
 namespace SP {
@@ -3399,8 +3383,8 @@ void BlowUpPlanet()
         return;
     void* record = SP::GetActivePlanetRecord();
     void* planet = SP::GetActivePlanet();
-    void* star = (void*)((::cBioElemSort*)record)->SortBanners();
-    ((cPlanetModel_s00b8_d190*)record)->FUN_00b8d950(true);
+    void* star = (void*)((SP::cPlanetRecord*)record)->GetStarRecord();
+    ((SP::cPlanetRecord*)record)->SetIsBlownUp(true);
     SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)record, 0);
     ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AutoTest(0x5c54d48f, 1);
     if (star == (void*)((::SP::cSPEditorVerbIcon*)SP::StarManager())->GetIconData() && record == ((SP::cStarRecord*)star)->GetPlanetRecord(0))
@@ -3412,7 +3396,7 @@ void BlowUpPlanet()
             ::cPlanet* other = solar->mpBegin[i];
             if ((void*)((C_00c71530*)other)->Get() == planet) {
                 void* moon = other->mpCiv13c;
-                ((cPlanetModel_s00b8_d190*)moon)->FUN_00b8d950(true);
+                ((SP::cPlanetRecord*)moon)->SetIsBlownUp(true);
                 SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)moon, 0);
             }
         }
@@ -5967,7 +5951,6 @@ void cSPSimulatorSpaceGame_s0100_8910::StartSetiAmbush()
 }
 
 extern "C" void* __fastcall FUN_00bba790(void* star, void*) throw(...);              // the star's planets
-struct cPlanetInfo { bool IsHidden(); };                                              // 0x00b8d970, defined in SPLinkMissingB.cpp
 struct IRefCountPtr { EA::COM::IRefCount* mp; IRefCountPtr(EA::COM::IRefCount* p); }; // 0x00572660, defined in SPTribeDisplayStrategy.cpp
 
 // A counted reference to a new UFO, as the simulator's list takes it.
@@ -6023,12 +6006,12 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::SolarSystemSpawnNPC_UFOs(float second
     int tries = 9;
     do {
         record = (G91Data*)planets.mpBegin[::SP::sMathRandom.RandomUint32Uniform(planetCount)].mpObject;
-        if (record->mnField28 != 0 && !((cPlanetInfo*)record)->IsHidden())
+        if (record->mnField28 != 0 && !((SP::cPlanetRecord*)record)->IsBlownUp())
             break;
         --tries;
     } while (tries > 0);
 
-    if (record->mnField28 != 0 && !((cPlanetInfo*)record)->IsHidden()) {
+    if (record->mnField28 != 0 && !((SP::cPlanetRecord*)record)->IsBlownUp()) {
         Planet91* planet = 0;
         ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet(
             (n00bb59b0::cPlanetRecord_s00bb59b0*)record, (n00bb59b0::cPlanet**)&planet);
@@ -6810,11 +6793,11 @@ void CSporeSim::SyncEmbassy(void* mission)
             return;
     }
 
-    SortObj* star = (SortObj*)((BannerList*)SP::StarManager())->FUN_00ba6dc0(entry.m0C);
-    if (star) {
-        SortObj* record = (SortObj*)((::cBioElemSort*)star)->SortBanners();
-        if (record)
-            record->SortBanners(8, 1);
+    SP::cPlanetRecord* record = (SP::cPlanetRecord*)((BannerList*)SP::StarManager())->FUN_00ba6dc0(entry.m0C);
+    if (record) {
+        SortObj* star = (SortObj*)record->GetStarRecord();
+        if (star)
+            star->SortBanners(8, 1);
     }
     ((ElementVector*)&mpDC)->push_back(entry);
 }
@@ -6831,7 +6814,7 @@ struct cRaidMission : cRaidEvent {
 };
 struct cRaidPlanet {
     char mPad000[0x13c];
-    cBioElemSort* mpRecord;                             // +0x13c
+    SP::cPlanetRecord* mpRecord;                        // +0x13c
 };
 __forceinline A91Ref* FindUFO(A91Ref* first, A91Ref* last, cSPGameDataUFO_s0100_77e0* const& ufo)
 {
@@ -6869,7 +6852,7 @@ void CSporeSim::UpdateMissions()
         if (raid->CheckDistanceCondition()) {
             cCivData_s0100_77e0* target = (cCivData_s0100_77e0*)raid->GetTargetStarRecord();
             cRaidPlanet* planet = (cRaidPlanet*)raid->AsMission()->GetTargetPlanet();
-            cCivData_s0100_77e0* source = (cCivData_s0100_77e0*)planet->mpRecord->SortBanners();
+            cCivData_s0100_77e0* source = (cCivData_s0100_77e0*)planet->mpRecord->GetStarRecord();
             if (!raid->mpUFO) {
                 cSPGameDataUFO_s0100_77e0* ufo =
                     (cSPGameDataUFO_s0100_77e0*)SP_CreateUFOForSolarOrGalaxy(4, (int)raid->AsMission()->GetOwnerEmpire());

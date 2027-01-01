@@ -2137,58 +2137,6 @@ struct PlanetModel_s00b7_ec40 { char pad[0x20]; int field; bool GetIsPlanetLoade
 #pragma pack(pop)
 bool PlanetModel_s00b7_ec40::GetIsPlanetLoaded() { return field != 0; }
 
-// @ 0x00b8d8e0
-struct cVec3;
-#pragma pack(push, 1)
-struct cModelObj_s00b8_d8e0 { char pad[0x1a4]; int field; cVec3* GetPos(); };
-#pragma pack(pop)
-cVec3* cModelObj_s00b8_d8e0::GetPos() { return (cVec3*)&field; }
-
-// @ 0x00b8d970
-#pragma pack(push, 1)
-struct cNoun_s00b8_d970 { char pad[0x2c]; unsigned int field; bool FUN_00b8d970(); };
-#pragma pack(pop)
-bool cNoun_s00b8_d970::FUN_00b8d970() { unsigned char r = (field >> 8) & 1; return r; }
-
-// @ 0x00b8d9a0
-#pragma pack(push, 1)
-struct cCityData_s00b8_d9a0 { char pad[0x2c]; unsigned int field; bool IsAlerted(); };
-#pragma pack(pop)
-bool cCityData_s00b8_d9a0::IsAlerted() { unsigned char r = (field >> 9) & 1; return r; }
-
-// @ 0x00b8da30
-struct CPropertyList { char pad[392]; V3_ m; void SetId(const V3_& v); };
-void CPropertyList::SetId(const V3_& v) { m = v; }
-
-// @ 0x00b8da60
-#pragma pack(push, 1)
-struct C_00b8da60 { char pad[0x188]; int field; int* Get(); };
-#pragma pack(pop)
-int* C_00b8da60::Get() { return &field; }
-
-// @ 0x00b8dab0
-#pragma pack(push, 1)
-struct SimCivObject_c7_s00b8_dab0 { char pad[0x194]; int field; int GetRecordType(); };
-#pragma pack(pop)
-int SimCivObject_c7_s00b8_dab0::GetRecordType() { return field; }
-
-// @ 0x00b8dac0
-#pragma pack(push, 1)
-struct Slot_s00b8_dac0 { char pad[0x2c]; unsigned int field; bool FUN_b8dac0(); };
-#pragma pack(pop)
-bool Slot_s00b8_dac0::FUN_b8dac0() { unsigned char r = (field >> 2) & 1; return r; }
-
-// @ 0x00b8dad0
-class Key;
-#pragma pack(push, 1)
-struct cPlanetEco_s00b8_dad0 { char pad[0x198]; int field; Key* GetCommodityKey(); };
-#pragma pack(pop)
-Key* cPlanetEco_s00b8_dad0::GetCommodityKey() { return (Key*)&field; }
-
-// @ 0x00b8dae0
-struct cPlanetRef_s00b8_dae0 { char pad[408]; V3_ m; void SetSpiceKey(const V3_& v); };
-void cPlanetRef_s00b8_dae0::SetSpiceKey(const V3_& v) { m = v; }
-
 // @ 0x00b8eec0
 struct S96600 { void fn(unsigned int* pos, unsigned int* value); };   // 0x00b96600, _at_00b90000.cpp
 struct V_00b8eec0 { unsigned* b; unsigned* e; unsigned* c;

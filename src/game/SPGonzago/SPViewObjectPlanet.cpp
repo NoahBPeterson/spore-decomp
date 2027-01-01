@@ -27,15 +27,13 @@
 #include "SPGonzago/ViewObjectPlanetCallees.h"
 #include "cSPVector4.h"
 #include <new>
+#include "SP/cPlanetRecord.h"
 namespace SP { class cGameViewManager; cGameViewManager* GameViewManager(); }  // 0x00b3d240
 int GetUniverseContext();                           // 0x01021080
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cModelInstance;
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
-};
-struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
-    bool FUN_00b8d970();  // 0x00b8d970
 };
 struct cCreature_s00c7_1460 {  // defined in SPGonzago/SmallFunctions.cpp
     cModelInstance* GetSecondaryModel();  // 0x00c71460
@@ -732,7 +730,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     if (mpCreature->mpExtra)
         mpCreature->mpExtra->Scale(pos, mode == 2 ? scale * 1.5f : scale * 5.0f);
 
-    if (((cNoun_s00b8_d970*)mpCreature->mpOwner)->FUN_00b8d970())
+    if (((SP::cPlanetRecord*)mpCreature->mpOwner)->IsBlownUp())
     {
         if (modelA && IsShown(modelA))
             Hide(modelA);
@@ -988,7 +986,7 @@ cEffectsViewBase* cCreatureCameraEffects::MakeView(SP::cGameData* data)
                     effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
                 }
             }
-            if (((cPlanetModel_s00b8_d190*)record)->FUN_00b8d9b0()) {
+            if (((SP::cPlanetRecord*)record)->GetAdventureAsset()) {
                 VisualEffectRef effect;
                 if (((SpaceGfx_s00e98500*)SP::SpaceGfx())->mpGalaxyEffects->CreateVisualEffect((unsigned __int64)0xd33456e7, effect.AsPPTypeParam())) {
                     AddEffect(&view->mEffectsA, effect);

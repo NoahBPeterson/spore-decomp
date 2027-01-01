@@ -40,7 +40,6 @@ extern "C" bool __fastcall cEmpireIsPlayerCurrentStar(SP::cEmpire* self);  // 0x
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint32_t __cdecl FUN_01041c50(int a, void* obj, int flag);  // 0x01041c50 (defined in SPGonzago/_at_010414c0_b.cpp)
 typedef unsigned int u32;
-struct cBioElemSort { unsigned SortBanners(); };   // 0x00b8de30
 // ---- items of slice s00c4dbf0 end
 
 // ---- items of slice s00c54f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -171,7 +170,7 @@ void __fastcall FUN_00c4e1a0(void* ecx_this, void* edx, int which)
         if (((SP::cSPMission*)ecx_this)->IsActive()) {
             if (((SP::cSPMission*)ecx_this)->GetTargetPlanet()) {
                 int x = *(int*)((char*)SP::GetActiveStarID() + 0x48);
-                if (x == (int)(*(cBioElemSort**)((char*)((SP::cSPMission*)ecx_this)->GetTargetPlanet() + 0x13c))->SortBanners())
+                if (x == (int)(*(SP::cPlanetRecord**)((char*)((SP::cSPMission*)ecx_this)->GetTargetPlanet() + 0x13c))->GetStarRecord())
                     FUN_01041c50((int)"SPG_ColonizeMissionSolar", (void*)0x45a6efc2, 1);
             }
         }

@@ -86,6 +86,7 @@ extern float g_f168df30;         // 0x0168df30
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/string.h"
 #include "SP/cInteractionAgent.h"
+#include "SP/cPlanetRecord.h"
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x0059c190
 namespace ba5650 { struct cEmpire; void* FUN_00ba5bc0(cEmpire* empire, int n); }  // 0x00ba5bc0
 struct cCombatant { ~cCombatant(); };                             // 0x00bfcd00
@@ -159,9 +160,6 @@ struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
 struct FeedbackMgr {  // defined in SPGonzago/SPGameNounManager.cpp
     void* GetFeedback(unsigned int);  // 0x00b20750
     int ClassifyById(unsigned int);  // 0x00b20790
-};
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
 };
 struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
     void PickRandomPersonality();  // 0x00c35320
@@ -761,7 +759,7 @@ bool cEmpire::Remove(void* planet)
     if (mEmpireId == SP::GetPlayerEmpireID())
         ((BgSimMgr*)DAT_016dda8c)->RemovePlayerColony(planet);
 
-    void* const star = (void*)((cBioElemSort*)planet)->SortBanners();
+    void* const star = (void*)((SP::cPlanetRecord*)planet)->GetStarRecord();
     void* otherPlanet = 0;
     const RecordVector_s00c35810<void*>& planets = *((RecordVector_s00c35810<void*>* (__thiscall*)(void*))FUN_00bba790)(star);
     const int planetCount = planets.size();

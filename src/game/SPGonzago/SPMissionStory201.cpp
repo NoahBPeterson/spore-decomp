@@ -42,6 +42,7 @@ extern "C" char g_1470128[];
 #include "SP/GonzagoSystems.h"
 #include "SPGonzago/MissionCallees.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "SP/cPlanetRecord.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 using SP::cStar;
 struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
@@ -279,7 +280,7 @@ virtual void v0bc();
     virtual void v0c0();   // +0xc0
 
     char    pad_04[0x13c - 0x04];
-    void*   m13c;          // +0x13c
+    SP::cPlanetRecord* m13c;  // +0x13c
 
     wstring* GetName();        // 0x00c707e0
     int      FUN_00c70fb0();   // 0x00c70fb0
@@ -288,9 +289,6 @@ struct cSolarSystem {
     char      pad_00[0x10];
     cPlanet** m10;   // +0x10  begin
     cPlanet** m14;   // +0x14  end
-};
-struct cBioElemSort {
-    unsigned int SortBanners();       // 0x00b8de30
 };
 class cSPMission_s00c6_02b0;
 struct cMissionMgr {
@@ -789,28 +787,29 @@ void Mission::FUN_00c5eed0(int arg)
   if (!((SP::cSPMission*)this)->IsActive())
     return;
 
+  cSPMission_s00c4_7a10* const mission = (cSPMission_s00c4_7a10*)this;
   switch (mField1f0) {
   case 0:
-    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xb98c20c5, arg);
+    mission->GetText((MissionWideString*)0xb98c20c5, arg);
     return;
   case 1:
-    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0x2f8f74df, arg);
+    mission->GetText((MissionWideString*)0x2f8f74df, arg);
     return;
   case 2: {
-    void* p = FUN_01021370();
-    int a = ((int)((::cBioElemSort*)p)->SortBanners());
+    SP::cPlanetRecord* p = (SP::cPlanetRecord*)FUN_01021370();
+    int a = (int)p->GetStarRecord();
     int b = FUN_01021240();
     if (a == b && GetUniverseContext() != 2)
-      ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xed4b67a7, arg);
+      mission->GetText((MissionWideString*)0xed4b67a7, arg);
     else
-      ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xd0fbdf85, arg);
+      mission->GetText((MissionWideString*)0xd0fbdf85, arg);
     return;
   }
   case 3:
-    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xa29d2048, arg);
+    mission->GetText((MissionWideString*)0xa29d2048, arg);
     return;
   case 4:
-    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0x81128ae1, arg);
+    mission->GetText((MissionWideString*)0x81128ae1, arg);
     return;
   }
 }
@@ -821,28 +820,29 @@ void Mission::FUN_00c5efb0(int arg)
   if (!((SP::cSPMission*)this)->IsActive())
     return;
 
+  cSPMission_s00c4_7a10* const mission = (cSPMission_s00c4_7a10*)this;
   switch (mField1f0) {
   case 0:
-    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xda9e8dc6, arg);
+    mission->GetText((MissionWideString*)0xda9e8dc6, arg);
     return;
   case 1:
-    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xc28f4e24, arg);
+    mission->GetText((MissionWideString*)0xc28f4e24, arg);
     return;
   case 2: {
-    void* p = FUN_01021370();
-    int a = ((int)((::cBioElemSort*)p)->SortBanners());
+    SP::cPlanetRecord* p = (SP::cPlanetRecord*)FUN_01021370();
+    int a = (int)p->GetStarRecord();
     int b = FUN_01021240();
     if (a == b && GetUniverseContext() != 2)
-      ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xc404af28, arg);
+      mission->GetText((MissionWideString*)0xc404af28, arg);
     else
-      ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0x48cc6b76, arg);
+      mission->GetText((MissionWideString*)0x48cc6b76, arg);
     return;
   }
   case 3:
-    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0x2dc5caa7, arg);
+    mission->GetText((MissionWideString*)0x2dc5caa7, arg);
     return;
   case 4:
-    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xba93258e, arg);
+    mission->GetText((MissionWideString*)0xba93258e, arg);
     return;
   }
 }
@@ -1045,11 +1045,11 @@ bool cSPMissionStory201::PickUFOWreckPlanet()
 void cSPMissionStory201::FUN_00c5f5f0()
 {
     ((SP::cSPMission_s00c4_6ab0*)this)->OnComplete();
-    cBioElemSort* s;
+    SP::cStarRecord* s;
     if (((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet()))
-        s = (cBioElemSort*)((cBioElemSort*)((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet())->m13c)->SortBanners();
+        s = ((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet())->m13c->GetStarRecord();
     else
-        s = (cBioElemSort*)((cBioElemSort*)0)->SortBanners();
+        s = ((SP::cPlanetRecord*)0)->GetStarRecord();
     ((n00bb9950::cStarRecord*)s)->SetFlags(0x40000, false);
     ((cBioElemSort_s00bb_9c30*)s)->FUN_00bb9c30();
     ((cMissionMgr_s00fe_ba80*)SP::GetMissionManager())->FUN_00feba80(1);
@@ -1154,7 +1154,7 @@ template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
 template <> struct Slots<0> {};
 struct Scorer : Slots<97> { virtual float ScorePlanet(SP::cPlanetRecord* planet, ScoreFlags* flags); };   // +0x184
 __forceinline const cSPVector3& GetPosition(Star* star) { return *(const cSPVector3*)((GameStar_00df7ce0*)star)->GetPosition(); }
-__forceinline n00bb9950::cStarRecord* GetStarRecord(void* planet) { return (n00bb9950::cStarRecord*)((::cBioElemSort*)planet)->SortBanners(); }
+__forceinline n00bb9950::cStarRecord* StarOf(const SP::cPlanetRecord* planet) { return (n00bb9950::cStarRecord*)planet->GetStarRecord(); }
 __forceinline void Clear(void* keys) { SpeciesKeys& v = *(SpeciesKeys*)keys; ((Vec12*)&v)->erase(v.mpBegin, v.mpEnd); }
 }
 
@@ -1170,7 +1170,7 @@ bool cSPMissionStory201::FUN_00c5f770()
     preferences.mPlanetTypes = 0x38;
     preferences.mSolarTech = 2;
 
-    Star* const origin = (Star*)GetStarRecord((*(cPlanet**)((char*)this + 0x9c))->m13c);
+    Star* const origin = (Star*)StarOf((*(cPlanet**)((char*)this + 0x9c))->m13c);
     const cSPVector3 position = GetPosition(origin);
     Stars stars;
     const float minRange = ((::cSPMissionMultiDelivery_s00c4_5b80*)this)->ReadMinRange();
@@ -1226,7 +1226,7 @@ bool cSPMissionStory201::FUN_00c5f770()
                 continue;
             if (!preferences.mPlanetTypes[planet->type])
                 continue;
-            if (!preferences.mPlanetTech[((::SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType()])
+            if (!preferences.mPlanetTech[((SP::cPlanetRecord*)planet)->GetTechLevel()])
                 continue;
             if (((Scorer*)this)->ScorePlanet(planet, &flags) <= 0.0f)
                 continue;
@@ -1242,8 +1242,8 @@ bool cSPMissionStory201::FUN_00c5f770()
         Clear(&picked->animalSpecies);
         Clear(&picked->plantSpecies);
         ((::cStarManager*)SP::StarManager())->UpdateItem(picked, 0);
-        GetStarRecord(picked)->SetFlags(8, true);
-        GetStarRecord(picked)->SetFlags(0x40000, true);
+        StarOf(picked)->SetFlags(8, true);
+        StarOf(picked)->SetFlags(0x40000, true);
         return true;
     }
     return false;

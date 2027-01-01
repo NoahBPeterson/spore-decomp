@@ -13,6 +13,7 @@
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
 #include "SPGonzago/StandInCallees.h"
+#include "SP/cPlanetRecord.h"
 int GetUniverseContext();                           // 0x01021080
 namespace SP { void* GetActivePlanet(); }
 namespace SP {
@@ -89,7 +90,6 @@ struct RelBook {
 struct TerraformingManager { bool has_unlocks(int planet); };             // 0x00bbe5c0
 struct cEmpire;
 struct cSPMission { cEmpire* GetEmpire(); };                              // 0x00c452a0
-struct cBioElemSort { unsigned int SortBanners(); };                      // 0x00b8de30, the record's star
 struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int empireID); };   // 0x00ba9370
 struct SimCivObject_c7;
 struct WorldObject_c7;
@@ -116,7 +116,7 @@ struct Planet {
     __forceinline int GetNumItemGroups() { return ((cPlanet_s00c8_30f0*)this)->FUN_00c710c0(); }
     __forceinline List<CityGroup*>* GetItems() { return (List<CityGroup*>*)((cPlanet_s00c7_1000*)this)->GetItems(); }
 };
-struct StarRecord { __forceinline void* GetStar() { return (void*)((cBioElemSort*)this)->SortBanners(); } };
+struct StarRecord { __forceinline void* GetStar() { return (void*)((SP::cPlanetRecord*)this)->GetStarRecord(); } };
 struct Star {
     __forceinline int   GetAvatar() { return (int)((SP::cGameNounManager*)this)->GetAvatar(); }   // the star's empire: retail shares the body
     __forceinline void* GetPlanets() { return ((void*(__fastcall*)(void*))FUN_00bba790)(this); }

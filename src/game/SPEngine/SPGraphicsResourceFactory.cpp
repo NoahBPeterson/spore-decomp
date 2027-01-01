@@ -75,9 +75,6 @@ struct CopyTarget {  // defined in SPGonzago/_at_00420000.cpp
 struct CellAccessor {  // defined in SPEngine/_at_00700000.cpp
     int Get(int*);  // 0x00700360
 };
-struct cResourceBase_s006a_be20 {  // defined in SPEngine/SmallFunctions.cpp
-    void* AsInterface(unsigned int) const;  // 0x006abe20
-};
 void operator delete[](void*);  // 0x00f47380
 int FUN_763df0(void*, void*);  // 0x00763df0
 struct EmbeddedStateView;
@@ -3012,7 +3009,7 @@ void* __fastcall AsInterfaceArena(void* self, int, int type)
     }
     if (type == 0x2f4e681b)
         return self;
-    return ((cResourceBase_s006a_be20*)self)->AsInterface(type);
+    return ((SP::cResourceBase*)self)->cResourceBase::AsInterface((EA::COM::InterfaceId)type);
 }
 
 // @ 0x00766070

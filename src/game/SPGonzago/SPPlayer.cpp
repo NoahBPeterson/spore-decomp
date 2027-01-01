@@ -47,6 +47,7 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Variant.h"
+#include "SP/cPlanetRecord.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct GoalVec {  // defined in SPGonzago/_at_00ba0000.cpp
@@ -1346,8 +1347,7 @@ __forceinline float GetBackgroundFighterDPS(void* pEmpire) { return cEmpireGetBa
 uint32_t __cdecl GetPlayerEmpireID(uint32_t nA, uint32_t nB);                   // 0x01021090
 extern "C" void* __cdecl GetSpaceRelationshipTuning() throw(...);               // 0x010407c0
 uint32_t __cdecl GetEmbassyTuningValue(void* pTuning);                          // 0x01040870
-struct cPlanetModel_s00b8_d190 { bool FUN_00b8e040(uint32_t id); };  // 0x00b8e040
-__forceinline bool StarHasEmbassyFlag(void* pStarRecord, uint32_t nFlag) { return ((cPlanetModel_s00b8_d190*)pStarRecord)->FUN_00b8e040(nFlag); }
+__forceinline bool StarHasEmbassyFlag(void* pStarRecord, uint32_t nFlag) { return ((SP::cPlanetRecord*)pStarRecord)->HasToolObject(nFlag); }
 void    __cdecl StarClearEmbassyFlag(void* pStarRecord, uint32_t nFlag);        // 0x00b8e7d0
 __forceinline void* RelationshipManager(uint32_t nA, uint32_t nB)                   // 0x00b3d2c0
 { return ((void* (__cdecl*)(uint32_t, uint32_t))&::SP::RelationshipManager)(nA, nB); }
@@ -1391,18 +1391,6 @@ struct cEmbassyNode_s00c7_7380 {
     cTreeNode  mNode;                               // +0x00
     void*      mStarRecord;                         // +0x10
     int32_t    mnEmbassyTimer;                      // +0x18 int accumulator
-};
-struct cEmbassyEntry {
-    uint32_t mFlag;                                 // +0x00
-    uint8_t  mPad04[0x10];                          // +0x04
-    float    mfTimer;                               // +0x14
-    uint8_t  mPad18[0x14];                          // +0x18
-};
-class cStarRecordView {
-public:
-    uint8_t        mPad00[0x134];                   // +0x000
-    cEmbassyEntry* mpEmbassyBegin;                  // +0x134
-    cEmbassyEntry* mpEmbassyEnd;                    // +0x138
 };
 struct cPtrVecEntry {
     void** mpBegin;                                 // +0x00
@@ -3866,10 +3854,6 @@ void SP::cPlayer_s00c7_7380::RemoveEmbassyFromPlanet(void* pStarRecordRef)
 }
 
 // The callees of UpdateEmbassyEffects under the types it uses them with.
-struct cEmbassyRecord : cStarRecordView {           // the planet record an embassy stands on
-    SP::cGameNounManager* SortBanners();            // 0x00b8de30
-    void EraseRule(uint32_t nFlag);                 // 0x00b8e7d0
-};
 struct BannerList { int FUN_00ba6dc0(unsigned int id); };                           // 0x00ba6dc0
 class cSpaceTuning { public: uint32_t FUN_01040870(); };                            // 0x01040870
 struct cEmbassyTimerNode { cTreeNode mNode; uint32_t mKey; uint32_t mPad14; uint32_t mnElapsedMs; };        // key +0x10, timer +0x18
@@ -3893,8 +3877,8 @@ void SP::cPlayer_s00c7_7380::UpdateEmbassyEffects(int32_t nElapsedMs)
         const uint32_t nKey = pEmbassy->mKey;
         pEmbassy->mnElapsedMs += nElapsedMs;
 
-        cEmbassyRecord* const pRecord = (cEmbassyRecord*)((BannerList*)SP::StarManager())->FUN_00ba6dc0(nKey);
-        const uint32_t nOwner = (uint32_t)pRecord->SortBanners()->GetAvatar();
+        cPlanetRecord* const pRecord = (cPlanetRecord*)((BannerList*)SP::StarManager())->FUN_00ba6dc0(nKey);
+        const uint32_t nOwner = (uint32_t)((cGameNounManager*)pRecord->GetStarRecord())->GetAvatar();
         ::cEmpire* const pEmpire = (::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(nOwner);
 
         bool bGone = false;
@@ -3902,13 +3886,13 @@ void SP::cPlayer_s00c7_7380::UpdateEmbassyEffects(int32_t nElapsedMs)
             // the empire's fighters wear the embassy down, unless the player is there to see it
             if (GetUniverseContext() != 0 || GetActivePlanetRecord() != pRecord) {
                 const float fDamage = cEmpireGetBackgroundFighterDPS(pEmpire) * ((float)(uint32_t)nElapsedMs * kSecondsPerMs);
-                const int32_t nCount = (int32_t)(pRecord->mpEmbassyEnd - pRecord->mpEmbassyBegin);
+                const int32_t nCount = pRecord->toolObjects.size();
                 for (int32_t i = 0; i < nCount; ++i) {
-                    cEmbassyEntry& entry = pRecord->mpEmbassyBegin[i];
-                    if (entry.mFlag == g_nEmbassyEvent) {
-                        entry.mfTimer -= fDamage;
-                        if (entry.mfTimer <= 0.0f) {
-                            pRecord->EraseRule(entry.mFlag);
+                    cToolObjectData& tool = pRecord->toolObjects[i];
+                    if (tool.mObjectType == g_nEmbassyEvent) {
+                        tool.mHealth -= fDamage;
+                        if (tool.mHealth <= 0.0f) {
+                            pRecord->RemoveToolObject(tool.mObjectType);
                             bGone = true;
                             break;
                         }

@@ -221,12 +221,6 @@ struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
 struct RefHolder {  // defined in SPGonzago/_at_00b1d870.cpp
     void Reset();  // 0x00b1dfc0
 };
-struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
-    bool FUN_00b8d970();  // 0x00b8d970
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
 namespace SP {
 struct cSPEditorVerbIcon {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPEditorVerbIconData* GetIconData();  // 0x00ba70a0
@@ -321,10 +315,7 @@ struct cPlanetModel_s00b8_7dc0 {  // defined in SPGonzago/SPPlanetModel.cpp
 }; }
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8d8a0(unsigned int a, bool refresh, unsigned int c);  // 0x00b8d8a0
-    cKey3* FUN_00b8e090();
     bool FUN_00b8d750(unsigned int, unsigned int);
-    int FUN_00b8d9b0();
-    int getItems(int);  // 0x00b8e090
 };
 struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
     int FUN_00bbe740(PlanetRecord*);  // 0x00bbe740
@@ -2242,16 +2233,11 @@ virtual void v28();
     virtual const Vector3* GetPosition();                  // +0x2c
     virtual const Quaternion* GetOrientation();            // +0x30
 };
-class cPlanetInfo
-{
-public:
-    bool IsHidden();                                       // 0x00b8d970 ((flags >> 8) & 1)
-};
 class cPlanet : public cSpatialObject
 {
 public:
     uint32_t pad04[(0x13c - 0x04) / 4];
-    cPlanetInfo* mpInfo;                                   // +0x13c
+    SP::cPlanetRecord* mpRecord;                                 // +0x13c
 };
 class cSolarSystem
 {
@@ -2502,10 +2488,9 @@ public:
     virtual void Unregister(void* entry);                                  // +0x60 (ret 4)
 };
 extern "C" void* ObjectTemplateDB_0067cb40();                                // 0x0067cb40
-class cBioElemSort
+class cBioElemSort : public MC_s00bb_9b80
 {
 public:
-    unsigned int SortBanners();                                           // 0x00b8de30
     int   Func_bb9ae0();                                                   // 0x00bb9ae0
     int GetAvatar() { return (int)((SP::cGameNounManager*)this)->GetAvatar(); }                                                     // 0x00b1fdb0
 };
@@ -2538,15 +2523,6 @@ struct PlanetTemplateVecList
             operator delete[](mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
-};
-struct cPlanetRecord
-{
-    char pad00[0xd0];
-    PlanetTemplateRef* mTemplatesBegin;                                    // +0xd0
-    PlanetTemplateRef* mTemplatesEnd;                                      // +0xd4
-    char padD8[0x15c - 0xd8];
-    PlanetTemplateVecList mExtra;                                          // +0x15c
-    cBioElemSort* SortBanners();                                           // 0x00b8de30
 };
 // ---- items of slice s00fddba0 end
 
@@ -2893,7 +2869,7 @@ struct ResourceKeyVector {
 struct cPlanetRecord_s00fd_eac0 {
     uint32_t pad00[0xbc / 4];
     ResourceKeyVector mPlants;                  // +0xbc
-    void* GetTransitionData() { return (void*)((cPlanetModel_s00b8_d190*)this)->FUN_00b8d9b0(); }                  // 0x00b8d9b0
+    void* GetTransitionData() { return (void*)((SP::cPlanetRecord*)this)->GetAdventureAsset(); }                  // 0x00b8d9b0
     cCivData_s00fd_eac0* GetOwnerCiv();                    // 0x00b8de30
 };
 struct ITransitionTarget {
@@ -3284,7 +3260,7 @@ struct cPlanetRecord_s00fe_0570 {
     eastl::vector<cModelEntity*> mEntities;                      // +0x15c
     uint32_t GetCommContext();                                // 0x00ce6950
     const eastl::vector<cModelEntity*>& GetEntities() const { return mEntities; }
-    cModelEntity* GetEntity(int index) { return (cModelEntity*)((cPlanetModel_s00b8_d190*)this)->getItems(index); }                       // 0x00b8dec0
+    cModelEntity* GetEntity(int index) { return (cModelEntity*)((SP::cPlanetRecord*)this)->GetCiv(index); }                       // 0x00b8dec0
 };
 cPlanetRecord_s00fe_0570* GetPlayerHomePlanet_s00fe_0570();                         // 0x01021370
 extern "C" void FUN_00b96f40(cPlanetRecord_s00fe_0570* home, int entry) throw(...);      // 0x00b96f40 (cdecl)
@@ -4646,7 +4622,7 @@ void __thiscall cAppModeSpace::FUN_00fdabf0()
                     do {
                         SP::cSPMission* mission = *(SP::cSPMission**)(list[0] + i * 4);
                         if (mission->GetMissionID() == 2077997437) {
-                            unsigned int civ = ((cBioElemSort*)*(int*)((char*)mission->GetTargetPlanet() + 316))->SortBanners();
+                            unsigned int civ = (unsigned int)((::cPlanet*)mission->GetTargetPlanet())->mpRecord->GetStarRecord();
                             if (civ != 0) {
                                 int rotation[4];
                                 int message[12];
@@ -6525,7 +6501,7 @@ void* FUN_00fdd200()
         FUN_01022510(&planets);
         for (uint32_t* it = planets.mpBegin; it != planets.mpEnd; ++it) {
             cCandidate* planet = (cCandidate*)*it;
-            if (((SimPlanet*)planet)->GetPlanetType() != 0 && !((cNoun_s00b8_d970*)planet->p13c)->FUN_00b8d970()) {
+            if (((SimPlanet*)planet)->GetPlanetType() != 0 && !((SP::cPlanetRecord*)planet->p13c)->IsBlownUp()) {
                 if (((cSelf_s00fd_cd40*)planet)->FUN_00c70e00() == 5 || ((cSelf_s00fd_cd40*)planet)->FUN_00c70e00() == 4 ||
                     ((cSelf_s00fd_cd40*)planet)->FUN_00c70e00() == 2)
                     {
@@ -6828,20 +6804,20 @@ bool cAppModeSpace_s00fd_dba0::Shutdown()
 // @ 0x00fde230
 void NotifyActivePlanetRecord(void* record_)
 {
-    cPlanetRecord* record = (cPlanetRecord*)record_;
+    SP::cPlanetRecord* record = (SP::cPlanetRecord*)record_;
 
-    int count = (int)(record->mTemplatesEnd - record->mTemplatesBegin);
+    int count = record->animalSpecies.size();
     for (int i = 0; i < count; i++)
-        ((cObjectTemplateDB*)ObjectTemplateDB_0067cb40())->Unregister(&record->mTemplatesBegin[i]);
+        ((cObjectTemplateDB*)ObjectTemplateDB_0067cb40())->Unregister(&record->animalSpecies[i]);
 
-    cBioElemSort* sort = record->SortBanners();
-    if (*(int*)((MC_s00bb_9b80*)sort)->f_00bb9b80() != 0)
+    cBioElemSort* sort = (cBioElemSort*)record->GetStarRecord();
+    if (*(int*)sort->f_00bb9b80() != 0)
     {
         cObjectTemplateDB* __restrict db = (cObjectTemplateDB*)ObjectTemplateDB_0067cb40();
-        db->Unregister(((MC_s00bb_9b80*)sort)->f_00bb9b80());
+        db->Unregister(sort->f_00bb9b80());
     }
 
-    sort = record->SortBanners();
+    sort = (cBioElemSort*)record->GetStarRecord();
     if (sort->Func_bb9ae0() == 5)
     {
         cEmpire* empire = ((cStarManager*)SP::StarManager())->GetEmpireByID(sort->GetAvatar());
@@ -6852,7 +6828,7 @@ void NotifyActivePlanetRecord(void* record_)
         }
     }
 
-    PlanetTemplateVecList civs(record->mExtra);
+    PlanetTemplateVecList civs((const PlanetTemplateVecList&)record->civs);
     for (int i = 0; i < civs.size(); i++)
     {
         PlanetTemplateVec* v = civs.mpBegin[i];
@@ -6975,7 +6951,7 @@ void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
         {
             cPlanet* p = ss->mPlanetsBegin[i];
             int kind = ((SimPlanet*)p)->GetPlanetType();
-            if (kind != 0 && kind != 1 && p != GetActivePlanet_s00fd_dba0() && !p->mpInfo->IsHidden())
+            if (kind != 0 && kind != 1 && p != GetActivePlanet_s00fd_dba0() && !p->mpRecord->IsBlownUp())
                 ((cPlanetRegistry*)SP::PlanetImpostorManager())->Show(p);
         }
     }
@@ -7274,7 +7250,7 @@ void cAppModeSpace_s00fd_eac0::EnterPlanetTransition()
             if (empire) {
                 cHomePlanet* home = empire->GetHomePlanet();
                 if (home)
-                    params->mKeys.AppendInPlace(*((const ResourceKey*)((cPlanetModel_s00b8_d190*)home)->FUN_00b8e090()));
+                    params->mKeys.AppendInPlace(*((const ResourceKey*)&((SP::cPlanetRecord*)home)->GetDominantSpeciesKey()));
             }
         }
 
@@ -7828,7 +7804,7 @@ void cAppModeSpace_s00fe_0570::InitSpaceMode()
     mElapsedBakeTimeForTransitionMS = 0;
     uint32_t context = home->GetCommContext();
     mCommContext = context;
-    FUN_00b96f40(home, ((SimCivObject_c7_s00b8_dab0*)home)->GetRecordType());
+    FUN_00b96f40(home, ((SP::cPlanetRecord*)home)->GetTechLevel());
 
     KeyMap keys;
     keys.Set(0x99e92f05, ((cTerrainSphere_s00fe_0570*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->mKey1150);

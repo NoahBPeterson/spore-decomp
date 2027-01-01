@@ -15,6 +15,7 @@ extern "C" char g_149c590[];
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWindow.h"
+#include "SP/cCivData.h"
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cSPCreatureBase.h"

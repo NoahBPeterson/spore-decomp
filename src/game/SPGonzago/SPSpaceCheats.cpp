@@ -31,6 +31,7 @@ extern "C" char g_1495c6c[];
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SP/cCivData.h"
 #include "SP/cCivilization.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
@@ -1733,11 +1734,7 @@ struct cCommandCheat {
 // ---- forwarders: the stand-in members above, as the definitions in src/game name them ----
 class ByteRange { public: void make_lower(); };                                            // 0x008d4aa0
 struct C_00b1f9b0 { int* Get(); };
-struct cNoun_s00b8_d970 { bool FUN_00b8d970(); };
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };
 struct Key;
-struct cPlanetEco { Key* GetCommodityKey(); };
-struct cBioElemSort { unsigned int SortBanners(); };
 struct S { void* FUN_00b90410(void* key); };
 struct cStarManagerList;
 struct cStarManager_s00ba_6300 { cStarManagerList* QueryList(); };
@@ -1826,11 +1823,11 @@ __forceinline cDispatchObject* cSPSimulatorUFO::GetPlayerInventory()
 __forceinline float cInventoryT::GetReach() { return ((cSpaceShip_s00c3_7120*)this)->GetReach(); }
 __forceinline SP::cCivilization_s0102_5840* SP::cGameNounManager_s0102_5840::GetPlayerCivilization()
 { return (SP::cCivilization_s0102_5840*)((SP::cGameNounManager*)this)->GetPlayerCivilization(); }
-__forceinline bool SP::cPlanetRecordView::IsDestroyed() { return ((::cNoun_s00b8_d970*)this)->FUN_00b8d970(); }
+__forceinline bool SP::cPlanetRecordView::IsDestroyed() { return ((SP::cPlanetRecord*)this)->IsBlownUp(); }
 __forceinline const ResourceKey& SP::cPlanetRecordView::GetSpiceKey()
-{ return *(const ResourceKey*)((::cPlanetEco*)this)->GetCommodityKey(); }
-__forceinline u32 cPlanetRecT::FUN_00b8dab0() { return ((SimCivObject_c7_s00b8_dab0*)this)->GetRecordType(); }
-__forceinline cSpaceGameT* cPlanetRecT::SortBanners() { return (cSpaceGameT*)((cBioElemSort*)this)->SortBanners(); }
+{ return (const ResourceKey&)((SP::cPlanetRecord*)this)->GetSpiceGenerated(); }
+__forceinline u32 cPlanetRecT::FUN_00b8dab0() { return ((SP::cPlanetRecord*)this)->GetTechLevel(); }
+__forceinline cSpaceGameT* cPlanetRecT::SortBanners() { return (cSpaceGameT*)((SP::cPlanetRecord*)this)->GetStarRecord(); }
 __forceinline SP::cPlantSpecies* SP::cPlantSpeciesManager::GetSpeciesFromID(const ResourceKey& key)
 { return (SP::cPlantSpecies*)((::S*)this)->FUN_00b90410((void*)&key); }
 __forceinline eastl::sim_vector<SP::cStarRecordView*>& SP::HashOwner::GetStarRecordList()

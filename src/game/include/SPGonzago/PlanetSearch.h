@@ -17,7 +17,6 @@ struct tGenerationPreferences;
 struct cPlanet;
 struct cSPMission { cPlanet* PickPlanet(tGenerationPreferences* prefs); };   // 0x00c47e20
 }
-struct cBioElemSort { unsigned int SortBanners(); };                  // 0x00b8de30, the star record of a planet record
 extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);   // 0x00bba790, cStarRecord::GetPlanetRecords
 
 namespace PlanetSearch {
@@ -72,11 +71,11 @@ template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
 template <> struct Slots<0> {};
 struct Scorer : Slots<97> { virtual float ScorePlanet(SP::cPlanetRecord* planet, ScoreFlags* flags); };   // +0x184
 
-__forceinline Star* GetStar(SP::cPlanetRecord* planet) { return (Star*)((cBioElemSort*)planet)->SortBanners(); }
+__forceinline Star* GetStar(SP::cPlanetRecord* planet) { return (Star*)((SP::cPlanetRecord*)planet)->GetStarRecord(); }
 __forceinline const cSPVector3& GetPosition(Star* star) { return *(const cSPVector3*)((GameStar_00df7ce0*)star)->GetPosition(); }
 __forceinline int GetSolarTech(Star* star) { return ((StarState_00df7f60*)star)->GetState(); }
 __forceinline bool TestFlag(Star* star, unsigned mask) { return ((cStarRecord_s00bb_9af0*)star)->TestFlag(mask); }
-__forceinline int GetPlanetTech(SP::cPlanetRecord* planet) { return ((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType(); }
+__forceinline int GetPlanetTech(SP::cPlanetRecord* planet) { return ((SP::cPlanetRecord*)planet)->GetTechLevel(); }
 __forceinline const Planets& GetPlanets(Star* star) { return *(const Planets*)((int (__thiscall*)(Star*))FUN_00bba790)(star); }
 __forceinline void GetStarRecords(const cSPVector3& position, SP::cStarManager::tStarSearchCriteria& criteria, Stars& stars)
 {

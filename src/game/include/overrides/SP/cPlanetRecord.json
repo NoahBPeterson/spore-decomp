@@ -1,0 +1,261 @@
+{
+  "SP::cPlanetRecord": {
+    "size": 432,
+    "align": 4,
+    "members": [
+      [
+        "name",
+        24,
+        16,
+        "struct:eastl::cleared_string16"
+      ],
+      [
+        "type",
+        40,
+        4,
+        "enum:SP::ePlanetType"
+      ],
+      [
+        "flags",
+        44,
+        4,
+        "prim:uint"
+      ],
+      [
+        "orbit",
+        48,
+        104,
+        "struct:SP::cEllipticalOrbit"
+      ],
+      [
+        "rotationIsNull",
+        152,
+        1,
+        "prim:bool"
+      ],
+      [
+        "rotationAxis",
+        156,
+        12,
+        "struct:cSPVector3"
+      ],
+      [
+        "rotationPeriod",
+        168,
+        4,
+        "prim:float"
+      ],
+      [
+        "ringType",
+        172,
+        1,
+        "prim:char"
+      ],
+      [
+        "gasGiantType",
+        173,
+        1,
+        "prim:char"
+      ],
+      [
+        "atmosphereScore",
+        176,
+        4,
+        "prim:float"
+      ],
+      [
+        "temperatureScore",
+        180,
+        4,
+        "prim:float"
+      ],
+      [
+        "waterScore",
+        184,
+        4,
+        "prim:float"
+      ],
+      [
+        "plantSpecies",
+        188,
+        20,
+        "struct:eastl::cleared_vector<EA::ResourceMan::Key>"
+      ],
+      [
+        "animalSpecies",
+        208,
+        20,
+        "struct:eastl::cleared_vector<EA::ResourceMan::Key>"
+      ],
+      [
+        "commodityNodes",
+        228,
+        20,
+        "struct:eastl::cleared_vector<SP::cCommodityNodeData *>"
+      ],
+      [
+        "mUnknownF8",
+        248,
+        20,
+        "struct:eastl::cleared_vector<unsigned int>"
+      ],
+      [
+        "mUnknown10C",
+        268,
+        4,
+        "prim:float"
+      ],
+      [
+        "mUnknown110",
+        272,
+        20,
+        "struct:eastl::cleared_vector<unsigned int>"
+      ],
+      [
+        "numDefenderUFOs",
+        292,
+        4,
+        "prim:int"
+      ],
+      [
+        "timeLastBuiltUFOs",
+        296,
+        4,
+        "prim:float"
+      ],
+      [
+        "timeCalledReinforcements",
+        300,
+        4,
+        "prim:float"
+      ],
+      [
+        "homeWorld",
+        304,
+        1,
+        "prim:bool"
+      ],
+      [
+        "toolObjects",
+        308,
+        20,
+        "struct:eastl::cleared_vector<SP::cToolObjectData>"
+      ],
+      [
+        "mTerrainStampsToRemove",
+        328,
+        20,
+        "struct:eastl::cleared_vector<unsigned int>"
+      ],
+      [
+        "civs",
+        348,
+        20,
+        "struct:eastl::cleared_vector<SP::cCivData *>"
+      ],
+      [
+        "tribes",
+        368,
+        20,
+        "struct:eastl::cleared_vector<SP::cTribeData *>"
+      ],
+      [
+        "mKey",
+        388,
+        4,
+        "prim:uint"
+      ],
+      [
+        "mPropertyListKey",
+        392,
+        12,
+        "struct:EA::ResourceMan::Key"
+      ],
+      [
+        "techLevel",
+        404,
+        4,
+        "enum:SP::eTechLevel"
+      ],
+      [
+        "mSpiceGen",
+        408,
+        12,
+        "struct:EA::ResourceMan::Key"
+      ],
+      [
+        "mGeneratedTerrainKey",
+        420,
+        12,
+        "struct:EA::ResourceMan::Key"
+      ]
+    ],
+    "evidence": "The constructor 0x00b8e180 and the allocation in 0x00ba61b0 (0x1b0 bytes) give the size. The start-up function 0x01322a30 (Simulator::InitPlanetAttributes) fills the serializer list 0x0156b758 with each saved field's name and offset: mKey +0x184, name +0x18, type +0x28, techLevel +0x194, flags +0x2c, orbit +0x30, rotationIsNull +0x98, rotationAxis +0x9c, rotationPeriod +0xa8, ringType +0xac, gasGiantType +0xad, mGeneratedTerrainKey +0x1a4, mSpiceGen +0x198, atmosphereScore +0xb0, temperatureScore +0xb4, waterScore +0xb8, numDefenderUFOs +0x124, timeLastBuiltUFOs +0x128, timeCalledReinforcements +0x12c, homeWorld +0x130, plantSpecies +0xbc, animalSpecies +0xd0, mTerrainStampsToRemove +0x148. Write 0x00b8db70 and Read 0x00b8eaa0 save civs +0x15c, tribes +0x170, toolObjects +0x134 and commodityNodes +0xe4 by hand. The constructor writes the members with no name in the list: the vectors at +0xf8 and +0x110 and the key at +0x188 (mPropertyListKey: 0x00f355b0 reads the planet's terrain settings from the property list with that key); it leaves +0x10c alone, which CopyFrom 0x00b8f030 copies as a float. The constructor zeroes three words of every vector and leaves the allocator word alone, and points name at the shared empty string: eastl::cleared_vector and eastl::cleared_string16. Set by hand in the header, because no key here expresses them: the eFlags enum (the bits the accessors test) and the addresses of the methods.",
+    "extra_methods": [
+      {
+        "decl": "unsigned int GetAdventureAsset()",
+        "va": "00b8d9b0",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; the name follows what its callers do with the result"
+      },
+      {
+        "decl": "bool IsColonizable()",
+        "va": "00b8d9f0",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; the name is the one upstream used"
+      },
+      {
+        "decl": "void SetPropertyListKey(EA::ResourceMan::Key const &)",
+        "va": "00b8da30",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; writes the key at 0x188"
+      },
+      {
+        "decl": "EA::ResourceMan::Key const & GetPropertyListKey() const",
+        "va": "00b8da60",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; returns the key at 0x188, which 0x00f355b0 looks up as a property list"
+      },
+      {
+        "decl": "void DeleteCivs()",
+        "va": "00b8de60",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; deletes every element of civs and empties it"
+      },
+      {
+        "decl": "SP::cCivData * GetCiv(int) const",
+        "va": "00b8dec0",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; element of civs"
+      },
+      {
+        "decl": "SP::cTribeData * GetTribe(int) const",
+        "va": "00b8def0",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; element of tribes"
+      },
+      {
+        "decl": "void DeleteTribes()",
+        "va": "00b8df20",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; deletes every element of tribes and empties it"
+      },
+      {
+        "decl": "void DeleteCiv(int)",
+        "va": "00b8df80",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; deletes one element of civs"
+      },
+      {
+        "decl": "void DeleteTribe(int)",
+        "va": "00b8dfe0",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; deletes one element of tribes"
+      },
+      {
+        "decl": "void DeleteCivsWithoutCities()",
+        "va": "00b8e760",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; deletes the elements of civs whose city vector is empty"
+      },
+      {
+        "decl": "void CopyFrom(cPlanetRecord const &)",
+        "va": "00b8f030",
+        "evidence": "a method of the planet record in retail with no dev build counterpart; copies every member except mPropertyListKey and returns nothing, so it is not operator="
+      }
+    ],
+    "retail_vtable": {
+      "va": "014655a0",
+      "evidence": "stored by the constructor 0x00b8e180"
+    }
+  }
+}

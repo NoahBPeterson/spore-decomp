@@ -161,6 +161,7 @@ class cStarManager : public SP::cGonzagoSubsystem /* +0x0 */, public EA::Messagi
   void FlushPlanetRecordsToDisc();                                       // dev only
   void CommitPlanetRecords();                                            // dev only
   cStarManager();                                                        // dev only
+  unsigned int GetAdventureAsset(SP::cPlanetRecord *);                   // 0x00bb99e0, retail only
   SP::cStar * CreateStar();                                              // dev only, private
   void PickPlantSpecies(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> const &, int, int, int, bool, eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> &); // dev only, private
   void PickAnimalSpecies(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> const &, int, int, int, int, eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> &); // dev only, private

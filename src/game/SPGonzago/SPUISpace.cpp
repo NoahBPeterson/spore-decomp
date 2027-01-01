@@ -145,8 +145,6 @@ extern "C" void __fastcall FUN_00e0a5c0(cPaletteGrid* grid, void* edx) throw(...
 bool __fastcall FUN_00e0a4c0(cPaletteGrid* grid, void* edx, IWin* win, const EA::ResourceMan::Key* key);   // 0x00e0a4c0
 bool __fastcall FUN_00e0a780(cPaletteGrid* grid, void* edx, const EA::ResourceMan::Key* key, unsigned int count);   // 0x00e0a780
 int __stdcall FUN_00fe3df0(unsigned int id);                                   // 0x00fe3df0
-class cBioElemSort { public: uint32_t SortBanners(); };
-class cPlanetModel_s00b8_d190 { public: cKey3* FUN_00b8e090(); int32_t FUN_00b8d9b0(); cKey3* FUN_00b8dd60(cKey3* out); };
 struct S { int FUN_00b8f860(); };
 namespace SP { class cSpaceTradeRouteManager; }
 struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };
@@ -533,9 +531,6 @@ struct UIWindowInterface;
 unsigned char SetWindowIconFromResource(UIWindowInterface* w, const EA::ResourceMan::Key* res, int idx);  // 0x00807cb0
 char SetWindowIconStyles(UIWindowInterface* w, int style, int state);   // 0x00806b20
 extern "C" void UpdateRolloverFrameDefaultSize(UIWindowInterface* w, float a, float b, int c, float d) throw(...);  // 0x00809370
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };            // 0x00b8dab0
-typedef SimCivObject_c7_s00b8_dab0 TechLevelView;
-struct Slot_s00b8_dac0 { bool FUN_b8dac0(); };                          // 0x00b8dac0
 namespace EA { namespace ResourceMan { bool operator!=(const Key& a, const Key& b); } }  // 0x005f78f0
 extern "C" void*     FUN_005ca960(void* w) throw(...);                      // 0x005ca960  interface_cast
 __forceinline void* FUN_01021260() { return ::SP::GetActivePlanet(); }   // 0x01021260
@@ -604,7 +599,7 @@ struct CommManager_6a40 {
     char IsActive() { return (char)((::Ns00ae8390::Host*)this)->FUN_00ae9390(); }                   // 0x00ae9390
 };
 struct GameObject {                    // a game object, passed by pointer as the `int param`
-    int GetKind() { return ((::TechLevelView*)this)->GetRecordType(); }                     // 0x00b8dab0
+    int GetKind() { return ((SP::cPlanetRecord*)this)->GetTechLevel(); }                     // 0x00b8dab0
     void* FUN_00b8de30();              // 0x00b8de30
 };
 struct StarManager {
@@ -749,7 +744,7 @@ struct cPlanet {
     u8 pad13c[0x13c];
     void* m13c;           // +0x13c
 };
-struct cPlanetInfo   { u8 pad84[0x84]; void* m84; bool IsHidden(); };      // +0x84; IsHidden 0x00b8d970 (planet records)
+struct cPlanetInfo   { u8 pad84[0x84]; void* m84;};      // +0x84; IsHidden 0x00b8d970 (planet records)
 struct cPlanetRecord { u8 pad2c[0x2c]; u32 mFlags; };     // +0x2c
 struct cStarRecordRef { void* GetCommContext() { return ((::cStarRecordRef_s00ce_6950*)this)->GetCommContext(); } };
 struct cPosse {
@@ -966,10 +961,10 @@ struct Slot {
     u8  mPad2C[0x88];   // +0x2c
     f32 mfB4;           // +0xb4
     bool FUN_b8d970();          // 0x00b8d970
-    bool FUN_b8dac0() { return ((::Slot_s00b8_dac0*)this)->FUN_b8dac0(); }          // 0x00b8dac0
-    int  FUN_b8dab0() { return ((::TechLevelView*)this)->GetRecordType(); }          // 0x00b8dab0
-    u32  FUN_b8e090() { return (u32)((::cPlanetModel_s00b8_d190*)this)->FUN_00b8e090(); }          // 0x00b8e090
-    void FUN_b8dd60(u32* out) { ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8dd60((::cKey3*)out); }  // 0x00b8dd60
+    bool FUN_b8dac0() { return ((SP::cPlanetRecord*)this)->IsMoon(); }          // 0x00b8dac0
+    int  FUN_b8dab0() { return ((SP::cPlanetRecord*)this)->GetTechLevel(); }          // 0x00b8dab0
+    u32  FUN_b8e090() { return (u32)&((SP::cPlanetRecord*)this)->GetDominantSpeciesKey(); }          // 0x00b8e090
+    void FUN_b8dd60(u32* out) { new (out) EA::ResourceMan::Key(((SP::cPlanetRecord*)this)->GetPlanetTerrainScriptSource()); }  // 0x00b8dd60
     void* FUN_b8dad0();         // 0x00b8dad0
     void* FUN_ecdba0();         // 0x00ecdba0
 };
@@ -1080,7 +1075,7 @@ struct cMission {
 struct cMissionList_s0106_a0a0 { cMission** mpBegin; cMission** mpEnd; };
 void __stdcall FUN_01068800(EA::UTFWin::IWindow* layout, u32 index, void* obj, u32 unused);
 struct cMissionManager { void** GetMissionList() { return (void**)((::cSPMissionManager_s00fe_d430*)this)->GetMissionList(); } };  // 0xfedd50
-struct cBannerSort { void* SortBanners() { return (void*)((::cBioElemSort*)this)->SortBanners(); } };           // 0xb8de30
+struct cBannerSort { void* SortBanners() { return (void*)((SP::cPlanetRecord*)this)->GetStarRecord(); } };           // 0xb8de30
 struct cCivData { void** GetCities(void* a, void* b); void** GetCities() { return (void**)&((const ::SP::cCivData*)this)->GetCities(); } };
 struct cPlanet_s0106_a0a0 {
     void* GetName();  // 0x00c707e0 (cPlanet::GetName)
@@ -2033,11 +2028,8 @@ virtual void s4c();
 virtual void s50();
 virtual void s54();
     virtual bool IsSomething();                                   // 0x58
-    char pad[0x13c - 4]; struct PlanetMode* mpMode;               // +0x13c
+    char pad[0x13c - 4]; SP::cPlanetRecord* mpRecord;             // +0x13c
     struct Hlp00c71* GetHelper() { return (struct Hlp00c71*)((::CPlanet*)this)->FUN_00c71e30(); }                                 // 0x00c71e30
-};
-struct PlanetMode {
-    int GetKind() { return ((::TechLevelView*)this)->GetRecordType(); }                                                 // 0x00b8dab0
 };
 struct Star {                                                     // star record
 virtual void s00();
@@ -2956,9 +2948,6 @@ extern "C" char __fastcall FUN_00c37300(void* inv, void* edx) throw(...);       
 void  EA_SetNumberString(int lo, int hi, void* buf, int n);  // 0x00881ae0
 void* FUN_01046fc0();                                    // 0x01046fc0
 struct cPlanet_s0106_5c30 {
-    int   GetKind() { return ((::TechLevelView*)this)->GetRecordType(); }          // 0x00b8dab0
-    void* Project();          // 0x00b8de30
-    void* GetSpeciesKey() { return ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8e090(); }    // 0x00b8e090
     int   GetToolMode();      // 0x00c70e00
 };
 struct cSpaceGame_s0106_5c30 {
@@ -3387,30 +3376,6 @@ namespace SP {
 class cCivData_s0106_91e0;                                                      // size 0x44
 }
 namespace SP {
-class cCityRuntime {
-public:
-    uint32_t pad00[0x28 / 4];
-    int mState;                                 // +0x28
-    bool FUN_00b8d970();                         // 0x00B8D970
-    int  FUN_00b8dab0() { return ((::TechLevelView*)this)->GetRecordType(); }                         // 0x00B8DAB0 (city type)
-};
-}
-namespace SP {
-class cCityList {
-public:
-    uint32_t pad00[0x3c / 4];
-    cCityRuntime** mpBegin;                      // +0x3c
-    cCityRuntime** mpEnd;                        // +0x40
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-};
-}
-namespace SP {
-class cCivData_s0106_91e0 {
-public:
-    cCityList* GetCities() { return (cCityList*)&((const ::SP::cCivData*)this)->GetCities(); }                                          // 0x005C65E0 (retail stub name)
-};
-}
-namespace SP {
 class cStarRecord_s0106_91e0 {
 public:
     cString_s0106_91e0* GetName();                                              // 0x00C707E0
@@ -3568,7 +3533,7 @@ namespace SP {
 class cSpaceTokenTranslator_s0106_91e0 {
 public:
     uint32_t pad00[3];
-    cCityRuntime* mpCity;                        // +0xc
+    cPlanetRecord* mpPlanet;                     // +0xc
 };
 }
 namespace SP {
@@ -3626,7 +3591,6 @@ namespace SP {
 __forceinline void Matrix3_Assign(void* m, const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)m)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); }
 }
 namespace SP {
-float FUN_00c8c7f0(cCityRuntime* p, int* pOut);                      // 0x00C8C7F0
 }
 namespace SP {
 __forceinline void* FUN_00bba790(cCivData_s0106_91e0* pCiv) { return ((void* (__thiscall*)(void*))&::FUN_00bba790)(pCiv); }   // 0x00BBA790 (city/civ list)
@@ -3822,7 +3786,7 @@ struct StarManager_s0107_0290 {
 };
 __forceinline StarManager_s0107_0290* StarManager_s0107_0290() { return (struct StarManager_s0107_0290*)::SP::StarManager(); }                             // 0x00b3d2a0
 struct cPlanet_s0107_0290 {
-    void* SortBanners() { return (void*)((::cBioElemSort*)this)->SortBanners(); }   // 0x00b8de30
+    void* SortBanners() { return (void*)((SP::cPlanetRecord*)this)->GetStarRecord(); }   // 0x00b8de30
 };
 
 struct cCivData_s0107_0290 {
@@ -5680,7 +5644,7 @@ __forceinline void* TerraformingManager_s0107_27e0() { return (void*)::SP::Terra
 }
 namespace SP {
 struct cStarAccess {
-    uint32_t GetState() { return ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8d9b0(); }                                   // 0x00b8d9b0, thiscall, no args
+    uint32_t GetState() { return ((SP::cPlanetRecord*)this)->GetAdventureAsset(); }                                   // 0x00b8d9b0, thiscall, no args
 };
 }
 namespace SP {
@@ -7438,17 +7402,17 @@ struct cProfileKeys_s0106_5f00 { char mPad000[0x504]; EA::ResourceMan::Key mKey;
 __declspec(noinline) EA::ResourceMan::Key FUN_01065f00(void* planet)
 {
     EA::ResourceMan::Key key;
-    switch (((::TechLevelView*)planet)->GetRecordType()) {
+    switch (((SP::cPlanetRecord*)planet)->GetTechLevel()) {
     case 5: {
         ::SP::cEmpire* const pEmpire = (::SP::cEmpire*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(
-            (uint)((::SP::cGameNounManager*)((cPlanet_s0106_5c30*)planet)->Project())->GetAvatar());
+            (uint)((::SP::cGameNounManager*)((SP::cPlanetRecord*)planet)->GetStarRecord())->GetAvatar());
         if (!((::cEmpire*)pEmpire)->FUN_00c30910() && pEmpire != ::SP::GetPlayerEmpire())
             return *(const EA::ResourceMan::Key*)&kUnscannableSpeciesKey;
     }
     case 2:
     case 4: {
         const cProfileKeys_s0106_5f00* const pProfile = (const cProfileKeys_s0106_5f00*)
-            ((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile(*(const Key*)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8e090());
+            ((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile(*(const Key*)&((SP::cPlanetRecord*)planet)->GetDominantSpeciesKey());
         if (pProfile) {
             key = pProfile->mKey;
             key.mType = 0x2f7d0004;
@@ -9111,16 +9075,11 @@ void __stdcall FUN_01068800(EA::UTFWin::IWindow* layout, u32 index, void* obj, u
 
 struct SimCivObject_c7; struct WorldObject_c7;
 bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag);   // 0x00c70150
-struct cPlanetEco { Key* GetCommodityKey(); };                   // 0x00b8dad0
 struct AvatarNameObj_s00ec_dba0 { unsigned int* GetName(); };    // 0x00ecdba0
 namespace {
 // What the star panel asks a planet's record.
 struct StarPanelPlanet : SP::cPlanetRecord {
-    bool IsHidden() { return ((::cPlanetInfo*)this)->IsHidden(); }
-    bool HasSpice() { return ((::Slot_s00b8_dac0*)this)->FUN_b8dac0(); }
-    int  GetTechLevel() { return ((::TechLevelView*)this)->GetRecordType(); }
-    const Key& GetSpeciesKey() { return *(const Key*)((::cPlanetModel_s00b8_d190*)this)->FUN_00b8e090(); }
-    void GetSpiceKey(KeyData* pKey) { ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8dd60((cKey3*)pKey); }
+    void GetTerrainKey(KeyData* pKey) { new (pKey) EA::ResourceMan::Key(GetPlanetTerrainScriptSource()); }
     const wchar_t* GetNameText() { return ((const eastl::wide_string*)((::AvatarNameObj_s00ec_dba0*)this)->GetName())->c_str(); }
 };
 }
@@ -9135,7 +9094,7 @@ bool cSPUISpace::DisplayStarPlanet(const cSPUILayout* pLayout, uint32_t index, S
     if (index >= 5)
         return false;
     StarPanelPlanet* const pPlanet = (StarPanelPlanet*)pRecord;
-    if (pPlanet->IsHidden())
+    if (pPlanet->IsBlownUp())
         return false;
 
     int kind;
@@ -9154,7 +9113,7 @@ bool cSPUISpace::DisplayStarPlanet(const cSPUILayout* pLayout, uint32_t index, S
             color = 0xff21a5e7;
         else
             color = 0xffffffff;
-        if (pPlanet->HasSpice())
+        if (pPlanet->IsMoon())
             kind = 2;
         break;
     case SP::kSPAsteroidBelt:
@@ -9199,7 +9158,7 @@ bool cSPUISpace::DisplayStarPlanet(const cSPUILayout* pLayout, uint32_t index, S
         SetImageFromKey(pTech, ::FUN_00e2eba0((cSimNoun*)pPlanet));
 
     void* const pProfile = pPlanet->GetTechLevel() > 1
-        ? ((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile(pPlanet->GetSpeciesKey()) : 0;
+        ? ((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile((const Key&)pPlanet->GetDominantSpeciesKey()) : 0;
     IWindow* const pThumbnail = pLayout->FindWindowByID(base + 0x684bc04, true);
     IWindow* const pName = pLayout->FindWindowByID(base + 0x684bc06, true);
     if (!pProfile) {
@@ -9214,11 +9173,11 @@ bool cSPUISpace::DisplayStarPlanet(const cSPUILayout* pLayout, uint32_t index, S
     const bool& bInhabited = pPlanet->GetTechLevel() > 0;
     if (bInhabited) {
         KeyData spice;
-        pPlanet->GetSpiceKey(&spice);
+        pPlanet->GetTerrainKey(&spice);
         if (spice.mInstance != 0x6334d0ad && spice.mInstance != 0x4f3d572f) {
             EA::AutoRefCount<SP::cPropertyList> pProperties;
             u32 spiceColor = 0;
-            SP::PropertyManager()->GetPropertyList(*(const u32*)((::cPlanetEco*)pPlanet)->GetCommodityKey(), 0x34d97fa,
+            SP::PropertyManager()->GetPropertyList(pPlanet->GetSpiceGenerated().mInstance, 0x34d97fa,
                 (SP::cPropertyList**)((::AutoRefCount*)&pProperties)->AsPPTypeParam());
             if (SP::GetPropertyAsUint32(pProperties, 0x58cbb75, &spiceColor)) {
                 const u32& opaqueColor = spiceColor | 0xff000000;
@@ -9868,16 +9827,16 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
                 pBar->SetLocation(ba.x1, fY);
                 fY = fY + 25.0f;
             }
-            eastl::vector<SP::cCityRuntime*>& cities = *(eastl::vector<SP::cCityRuntime*>*)SP::FUN_00bba790(SP::FUN_01021240());
-            int nCities = (int)cities.size();
+            eastl::vector<SP::cPlanetRecord*>& planets = *(eastl::vector<SP::cPlanetRecord*>*)SP::FUN_00bba790(SP::FUN_01021240());
+            int nPlanets = (int)planets.size();
             bSeti = true;
-            for (int i = 0; i < nCities; i++) {
-                SP::cCityRuntime* pCity = cities[i];
-                if (pCity->mState == 1 || pCity->mState == 0)
+            for (int i = 0; i < nPlanets; i++) {
+                SP::cPlanetRecord* pPlanet = planets[i];
+                if (pPlanet->type == SP::kSPGasGiant || pPlanet->type == SP::kSPAsteroidBelt)
                     continue;
-                if (pCity->FUN_00b8d970())
+                if (pPlanet->IsBlownUp())
                     continue;
-                if (pCity->FUN_00b8dab0() != 5)
+                if (pPlanet->GetTechLevel() != SP::kTechLevelSpace)
                     continue;
                 if (nRows < 5) {
                     IWindow_s0106_91e0* pMeter = (IWindow_s0106_91e0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)SP::gStarMeterIDs[nRows]);
@@ -9887,16 +9846,16 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
                         pMeter->SetFlag(1, true);
 
                     int empireID = -1;
-                    float fDist = SP::FUN_00c8c7f0(pCity, &empireID);
+                    float fDist = ::FUN_00c8c7f0(pPlanet, &empireID);
                     if (fDist >= 100.0f && empireID == SP::FUN_01021090()) {
                         if (pHolder->mMeter.GetState() != 1 || !bVisible) {
-                            ((SP::cSpaceTokenTranslator_s0106_91e0*)g_pTokenTranslator)->mpCity = pCity;
+                            ((SP::cSpaceTokenTranslator_s0106_91e0*)g_pTokenTranslator)->mpPlanet = pPlanet;
                             ::SetTooltipText((UIWindowInterface*)pMeter, mStarTooltipA.GetText(), (void*)-1, 1);
                             pHolder->mMeter.SetValue(1);
                         }
                     } else {
                         if (pHolder->mMeter.GetState() != 0 || !bVisible) {
-                            ((SP::cSpaceTokenTranslator_s0106_91e0*)g_pTokenTranslator)->mpCity = pCity;
+                            ((SP::cSpaceTokenTranslator_s0106_91e0*)g_pTokenTranslator)->mpPlanet = pPlanet;
                             ::SetTooltipText((UIWindowInterface*)pMeter, mStarTooltipB.GetText(), (void*)-1, 1);
                             pHolder->mMeter.SetValue(0);
                         }
@@ -9960,7 +9919,7 @@ EA::UTFWin::IWindow* cSPUISpace_s0106_a0a0::UpdateMissionRollover(u32 starID, vo
                 void* pSource = pMission->GetModel();
                 if (pSource != 0) {
                     if ((pPlanet != 0 && pPlanet == pSource) ||
-                        (starID != 0 && starID == (*(cBioElemSort**)((char*)pSource + 0x13c))->SortBanners())) {
+                        (starID != 0 && starID == (u32)((Planet*)pSource)->mpRecord->GetStarRecord())) {
                         if (count < 3) {
                             bAny = true;
                             ((void (__thiscall*)(void*, EA::UTFWin::IWindow*, u32, void*, u32))&::FUN_01068800)(this, mGlowInfoList, count, pMission, 1);
@@ -10988,11 +10947,11 @@ __declspec(noinline) void cSPUISpace_s0106_da70::FUN_0106dd10(uint32_t index, ui
     void* const empire = (void*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(value);
     if (!empire)
         return;
-    ::cPlanetModel_s00b8_d190* const planet = (::cPlanetModel_s00b8_d190*)cEmpireGetHomePlanet(empire);
+    SP::cPlanetRecord* const planet = (SP::cPlanetRecord*)cEmpireGetHomePlanet(empire);
     if (!planet)
         return;
 
-    EA::ResourceMan::Key icon = *(const EA::ResourceMan::Key*)planet->FUN_00b8e090();
+    EA::ResourceMan::Key icon = planet->GetDominantSpeciesKey();
     icon.mType = 0x2f7d0004;
     Window* window = (Window*)layout->FindWindowByID(0x771ea68, true);
     if (!window)
@@ -11001,7 +10960,7 @@ __declspec(noinline) void cSPUISpace_s0106_da70::FUN_0106dd10(uint32_t index, ui
     window->Invalidate();
 
     const ToolEmpireProfile* const profile =
-        (const ToolEmpireProfile*)((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile(*(const Key*)planet->FUN_00b8e090());
+        (const ToolEmpireProfile*)((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile((const Key&)planet->GetDominantSpeciesKey());
     wchar_t number[64];
     Window* text = (Window*)layout->FindWindowByID(0x7ce1c3e, true);
     EA::Locale::SetNumberString(profile->m660 + profile->m664 + profile->m668 + profile->m648, number, 64);
@@ -12422,7 +12381,7 @@ int cSPUISpace_s0107_0290::ShowSavedGames()
         do {
             fr0.v_l100 = (int)obj1;
             S2_01070890* obj4 = (S2_01070890*)*(int*)((char*)*(int*)((char*)(int)::SP::StarManager() + 0xf0) + t1008 * 4);
-            obj2 = (S2_01070890*)((::cBioElemSort*)::GetPlayerHomePlanet())->SortBanners();
+            obj2 = (S2_01070890*)((SP::cPlanetRecord*)::GetPlayerHomePlanet())->GetStarRecord();
             if (obj4 != obj2) {
                 il2c_vc1_s01070890* obj5 = (il2c_vc1_s01070890*)::SP::EffectsManager();
                 S2_01070890* obj6 = (S2_01070890*)fr0.v_l100;
@@ -13540,7 +13499,7 @@ void SP::cSPUISpace_s0107_27e0::ShowCreatureTooltip(bool tabClicked, uint32_t co
     int planet = 0;
     cInvSub* const visited = ((cInventory*)((::SP::cSPSimulatorSpaceGame*)::SP::GetUFOSimulator())->GetPlayerInventory())->mp75c;
     if (visited)
-        planet = ((::cPlanetModel_s00b8_d190*)visited->mpStar)->FUN_00b8d9b0();
+        planet = ((SP::cPlanetRecord*)visited->mpStar)->GetAdventureAsset();
     const EA::ResourceMan::Key foodWebKey((unsigned int)planet, 0x366a930d, DAT_015b9108_s0107_27e0);
     ((SP::cSPUISpace_s0107_1a00*)this)->SetupFoodwebWindows(planet);
 
@@ -13682,12 +13641,11 @@ struct cToolSlot {                                       // one slot of the tool
     int            m14;
     int            mKind;                                // +0x18
 };
-struct cPlanetEntry { char pad00[0x28]; int mType; };
 struct cPlanetEntries {
-    cPlanetEntry** mpBegin;
-    cPlanetEntry** mpEnd;
+    SP::cPlanetRecord** mpBegin;
+    SP::cPlanetRecord** mpEnd;
     int size() const { return mpEnd - mpBegin; }
-    cPlanetEntry* operator[](int i) const { return mpBegin[i]; }
+    SP::cPlanetRecord* operator[](int i) const { return mpBegin[i]; }
 };
 struct WindowRef : IRefCountPtr {
     __forceinline WindowRef(MessageWindow* window) : IRefCountPtr((EA::COM::IRefCount*)window) {}
@@ -13778,8 +13736,8 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
             cPlanetEntries& planets = PlanetsOfStar();
             const int count = planets.size();
             for (int i = 0; i < count; ++i) {
-                cPlanetEntry* const planet = planets[i];
-                if (planet->mType != 1 && planet->mType != 0 && !((::cPlanetInfo*)planet)->IsHidden() && ((::TechLevelView*)planet)->GetRecordType() == 5) {
+                SP::cPlanetRecord* const planet = planets[i];
+                if (planet->type != SP::kSPGasGiant && planet->type != SP::kSPAsteroidBelt && !planet->IsBlownUp() && planet->GetTechLevel() == SP::kTechLevelSpace) {
                     const int empire = EmpireOfStar()->mId;
                     ((::SpaceTool*)::SP::GetCommManager())->FUN_00aeb720(empire, (int)((::cStarRecordRef_s00ce_6950*)::SP::GetActivePlanetRecord())->GetCommContext(), 0xc8fbf7d7, 0x934c7dd1, 0, 0);
                     return true;
@@ -13799,8 +13757,8 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
             cPlanetEntries& planets = PlanetsOfStar();
             const int count = planets.size();
             for (int i = 0; i < count; ++i) {
-                cPlanetEntry* const planet = planets[i];
-                if (planet->mType != 1 && planet->mType != 0 && !((::cPlanetInfo*)planet)->IsHidden() && ((::TechLevelView*)planet)->GetRecordType() == 5) {
+                SP::cPlanetRecord* const planet = planets[i];
+                if (planet->type != SP::kSPGasGiant && planet->type != SP::kSPAsteroidBelt && !planet->IsBlownUp() && planet->GetTechLevel() == SP::kTechLevelSpace) {
                     cEmpire_s0107_27e0* const empire = EmpireOfStar();
                     const int talking = empire->mId;
                     ((int (__thiscall*)(void*, int, int, int, int))&::FUN_00aeaa80)(::SP::GetCommManager(), talking, (int)((::cStarRecordRef_s00ce_6950*)::SP::GetActivePlanetRecord())->GetCommContext(), 0x95bbbbfc, 0xdd33319c);
@@ -13990,9 +13948,9 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
     if (GetUniverseContext() != 2) {
         Planet* planet = GetActivePlanet_s0107_43a0();
         if (planet) {
-            PlanetMode* mode = planet->mpMode;
+            SP::cPlanetRecord* record = planet->mpRecord;
             IWindow_s0107_43a0* w = mpGlobalUI->FindWindowByID(0x3fea475);
-            if (mode->GetKind() == 5 && !planet->IsSomething()) {
+            if (record->GetTechLevel() == SP::kTechLevelSpace && !planet->IsSomething()) {
                 ApplyToWindow(planet->GetHelper()->mField84, w);
                 w->SetVisible(1, true);
             } else {

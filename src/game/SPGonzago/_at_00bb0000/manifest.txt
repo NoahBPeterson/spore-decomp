@@ -7,7 +7,7 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?InitEffects@StarSystem@n00bb6a30@@QAEXXZ  00bb7820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GetOrInsertEntry@cGalaxyGameEntryUIStateMachine@SP@n00bb7940@@QAEPAVCGalaxyEntry@23@PBVKey@ResourceMan@EA@3@@Z  00bb8010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GetCachedInventoryItem@cStarManager@n00bb9950@@QAEPAXXZ  00bb9950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bb0000.cpp  ?PickBannerForStar@cStarManager@n00bb9950@@QAEPAXPAUcStarRecordRef@2@@Z  00bb99e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?GetAdventureAsset@cStarManager@SP@@QAEIPAVcPlanetRecord@2@@Z  00bb99e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?SetFlagA@cPlanetRecord_s00bb9950@n00bb9950@@QAEXXZ  00bb9b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarRecord_IsOwnedByPlayer@n00bb9950@@YA_NXZ  00bb9b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?HasPlanetObjectFlag_10@cPlanetRecord_s00bb9950@n00bb9950@@QAE_NXZ  00bb9d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

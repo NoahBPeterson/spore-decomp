@@ -18,6 +18,7 @@
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cHerd.h"
+#include "SP/cPlanetRecord.h"
 struct RefObj4;
 struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
@@ -27,9 +28,6 @@ struct O_00c48e50 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cSPMission_s00c4_98e0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c49f90();  // 0x00c49f90
-};
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    bool FUN_00b8e040(unsigned int);  // 0x00b8e040
 };
 // Stand-ins matching the definitions of the functions called below (file-local definitions):
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
@@ -499,7 +497,7 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
 
     cStarRecordRef* star = mpActivePlanet->mpStarRecord;
     uint32_t required = mPressureTarget;
-    if (((cPlanetModel_s00b8_d190*)star)->FUN_00b8e040(g_placeloyaltyBooster)) {
+    if (((SP::cPlanetRecord*)star)->HasToolObject(g_placeloyaltyBooster)) {
         float scale = ((::cCivData_s00fd_9410*)FUN_0107bcb0())->GetWealth();
         required = (uint32_t)(required * scale);
     }

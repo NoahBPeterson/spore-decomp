@@ -2,6 +2,7 @@
 #include "game/types.h"
 #include "SP/cPropertyList.h"
 #include <new>
+#include "SP/cPlanetRecord.h"
 
 struct S3_00f37f20;
 namespace EA { namespace Messaging { class Server; } namespace ResourceMan { class Manager; } }
@@ -22,7 +23,6 @@ extern "C" unsigned char g_0148d088[];
 struct cEditorInner { void fn26330(); };            // 0x00f26330
 struct SimPlanet { void SetRotationNull(bool); };    // 0x00c70910
 struct cVec3;
-struct cModelObj_s00b8_d8e0 { cVec3* GetPos(); };   // SPGonzago/SmallFunctions.cpp, 0x00b8d8e0
 struct cSelectionServer_s00ecfb40;
 struct cSmallRef_s00ecfb40 {                // SPEditors/_at_00ec0000.cpp, 0x00ecff90
     cSmallRef_s00ecfb40(cSelectionServer_s00ecfb40* server);
@@ -105,7 +105,7 @@ void SPObj::f37f20(int arg)
     this->f_1b9 = 1;
     this->f_1ba = 1;
     if (*(int*)((char*)gpGlobalUI + 0xd0) == 2) {
-        S1_00f37f20* obj2 = (S1_00f37f20*)((cModelObj_s00b8_d8e0*)SP::GetActivePlanetRecord())->GetPos();
+        S1_00f37f20* obj2 = (S1_00f37f20*)&((SP::cPlanetRecord*)SP::GetActivePlanetRecord())->GetGeneratedTerrainKey();
         il2c_vc1* obj3 = (il2c_vc1*)SP::PropertyManager();
         S4_00f37f20* obj4 = (S4_00f37f20*)this->f_c;
         S6_00f37f20* obj5 = (S6_00f37f20*)&this->f_c;

@@ -5,14 +5,7 @@
 #include "SP/cPlanet.h"
 #include <math.h>
 #include <intrin.h>
-struct cKey3;
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    void FUN_00b8dfe0(int);  // 0x00b8dfe0
-    void FUN_00b8dde0(cKey3*, int);  // 0x00b8dde0
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
+#include "SP/cPlanetRecord.h"
 
 #define SqrtF(x) ((float)sqrt((double)(x)))
 
@@ -227,7 +220,7 @@ bool cPlanetContext_1057bd0::IsUnlockedFor(cEmpire_1057bd0* empire, int b) {
 
 int cPlanetRecordType(cPlanet_s00c8_30f0* self) {
     PlanetData* pd = self->mpPlanet;
-    if (pd != 0) return ((::SimCivObject_c7_s00b8_dab0*)pd)->GetRecordType();
+    if (pd != 0) return ((SP::cPlanetRecord*)pd)->GetTechLevel();
     return 1;
 }
 int cPlanetContext_1057bd0::GetTechLevel() {
@@ -286,7 +279,7 @@ int cSpawner::CountSpawns() {
 struct ResourceKey;
 struct cPlanet_s00fd_eac0 { void SetPlanetKey(const ResourceKey*); };  // 0x00c713c0
 void cPlanet_s00fd_eac0::SetPlanetKey(const ResourceKey* a) {
-    ((::cPlanetModel_s00b8_d190*)((cPlanet_s00c8_30f0*)this)->mpPlanet)->FUN_00b8dde0((cKey3*)a, 0);
+    ((SP::cPlanetRecord*)((cPlanet_s00c8_30f0*)this)->mpPlanet)->SetGeneratedTerrainKey(*(const EA::ResourceMan::Key*)a, 0);
 }
 struct cPlanet_s00fe_2ec0 { void Fn430(int, int); };  // 0x00c71430
 void cPlanet_s00fe_2ec0::Fn430(int i, int on) {

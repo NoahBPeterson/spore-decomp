@@ -22,6 +22,7 @@ extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cPlanetRecord.h"
 int GetUniverseContext();                           // 0x01021080
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -500,7 +501,6 @@ float cSPMissionObj1f5::ScoreTerraformStep(cPlanet* pPlanet, void* arg)
 int GetUniverseContext();
 namespace SP { class cPlanetRecord; }
 namespace SP { SP::cPlanetRecord * GetActivePlanetRecord(); }
-struct cBioElemSort { unsigned int SortBanners(); };
 
 // unnamed retail callees used by the terraform title lookup (address in the comment)
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); void* GetActivePlanet(); }                  // 0x010212a0
@@ -542,7 +542,7 @@ void cSPMissionObj1f5::GetUITitle(wstring* pOut)
                     }
                     t1047 = (int)((int(__cdecl*)(...))&FUN_01021240)();
                     if (((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) != 0) {
-                        t1060 = (int)((cBioElemSort*)*(int*)((char*)((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) + 316))->SortBanners();
+                        t1060 = (int)((SP::cPlanetRecord*)*(int*)((char*)((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) + 316))->GetStarRecord();
                     } else {
                         t1060 = 0;
                     }

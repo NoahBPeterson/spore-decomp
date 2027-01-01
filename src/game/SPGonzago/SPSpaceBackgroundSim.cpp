@@ -34,6 +34,7 @@
 #include "SP/cEmpireViews.h"
 #include "SP/cPlayerViews.h"
 #include "SP/SpeciesManagerTypes.h"
+#include "SP/cPlanetRecord.h"
 extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
 namespace SP { namespace Achievements { extern "C" void* GetController_00675250() throw(...); } }
 namespace SP { class cAchievementsController { public: void AutoTest(unsigned int, int); }; }  // 0x00676e90
@@ -163,7 +164,6 @@ struct cPlanetRecord_s00bb59b0;
 struct cPlanet;
 class cStarManager { public: void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* record, cPlanet** out); };  // 0x00bb59b0
 }
-class cBioElemSort { public: unsigned int SortBanners(); };                 // 0x00b8de30
 struct cPlanet_s00c7_0c00 { bool FUN_00c70c00(); };
 struct ObjVec_s00ad_92d0 { void Destroy(); };                                // 0x00ad92d0
 struct PlanetData_s00c709d0;
@@ -856,18 +856,18 @@ void FUN_01021960(int param)
 }
 
 // @ 0x010219b0
-void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
-    if (param_2) {
-        if (((cBioElemSort*)param_2)->SortBanners() != param_1)
-            param_2 = 0;
+void FUN_010219b0(int starKey, BioElemSort_010219b0* record) {
+    if (record) {
+        if ((int)((SP::cPlanetRecord*)record)->GetStarRecord() != starKey)
+            record = 0;
     }
     StarHandle star;
-    ((::StarMgr*)SP::StarManager())->FindStar(param_1, &star.mpObject);
+    ((::StarMgr*)SP::StarManager())->FindStar(starKey, &star.mpObject);
     if (ActiveStarSlot()->mpObject != star.mpObject)
         *ActiveStarSlot() = star.mpObject;
     PlanetHandle planet;
-    if (param_2)
-        ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)param_2, (n00bb59b0::cPlanet**)&planet.mpObject);
+    if (record)
+        ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)record, (n00bb59b0::cPlanet**)&planet.mpObject);
     if (ActivePlanetSlot()->mpObject != planet.mpObject)
         *ActivePlanetSlot() = planet.mpObject;
 }
