@@ -21,7 +21,7 @@ functions also need their real file (the object file they came from), which is e
                                          offsets, names, locals, at)
   task.py --phase2 src/game/X/Y.cpp      one file: its stand-in types and each function's counts
 """
-import collections, hashlib, os, re, sys
+import collections, hashlib, json, multiprocessing, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -86,44 +86,90 @@ def band(n):
     return b
 
 
-def listing(focus=None, seed="", limit=40, claimed=None, show_claimed=False):
-    real = real_classes()
+# what a count is called in the list: (one, more than one)
+WORDS = {"copies": ("copied class", "copied classes"), "address": ("stand-in type", "stand-in types"),
+         "partial": ("type with unnamed fields", "types with unnamed fields"),
+         "vcasts": ("cast to a stand-in", "casts to stand-ins"), "offsets": ("raw byte offset", "raw byte offsets"),
+         "names": ("placeholder name", "placeholder names"), "locals": ("machine variable name", "machine variable names")}
+
+
+def words(c):
+    return ", ".join("%s %s" % (format(c[k], ","), WORDS[k][c[k] != 1]) for k in SCORED if c[k])
+
+
+def _count(args):
+    path, real = args
+    c, b, _t = file_counts(path, real)
+    return path, dict(c), sorted(b["marks"])
+
+
+def all_counts(real):
+    """[(path, counts, markers)] of every file, in parallel; kept in work/ by file content, so only changed files are
+    counted again"""
+    tools = [open(m.__file__, "rb").read() for m in (BD, RD)] + [open(os.path.abspath(__file__), "rb").read()]
+    key = hashlib.sha1(b"".join(tools) + "|".join(sorted(real)).encode()).hexdigest()
+    store = os.path.join(ROOT, "work", "phase2_counts.json")
+    try:
+        old = json.load(open(store))
+        old = old["files"] if old["key"] == key else {}
+    except (OSError, ValueError, KeyError):
+        old = {}
+    # ltcg/: stub callees a build links with, not game source
+    paths = [p for p in files() if "/ltcg/" not in p.replace(os.sep, "/")]
+    sha = {p: hashlib.sha1(open(os.path.join(ROOT, p), "rb").read()).hexdigest() for p in paths}
+    todo = [p for p in paths if p not in old or old[p][0] != sha[p]]
+    if len(todo) > 50:
+        print("counting %d files (only changed ones next time) ..." % len(todo), file=sys.stderr, flush=True)
+        with multiprocessing.Pool(min(8, os.cpu_count() or 1)) as pool:
+            new = pool.map(_count, [(p, real) for p in todo], chunksize=8)
+    else:
+        new = [_count((p, real)) for p in todo]
+    now = {p: old[p] for p in paths if p in old and old[p][0] == sha[p]}
+    now.update({p: [sha[p], c, m] for p, c, m in new})
+    if todo:
+        os.makedirs(os.path.dirname(store), exist_ok=True)
+        with open(store + ".tmp", "w") as f:
+            json.dump({"key": key, "files": now}, f)
+        os.replace(store + ".tmp", store)
+    return [(p, collections.Counter(now[p][1]), now[p][2]) for p in paths]
+
+
+def listing(focus=None, seed="", limit=15, claimed=None, show_claimed=False):
     rows = []
-    for p in files():
-        c, b, _t = file_counts(p, real)
+    for p, c, marks in all_counts(real_classes()):
         if (c[focus] if focus else c["score"]) == 0:
             continue
-        vas = {int(v, 16) for v in b["marks"]}
-        who = sorted({x for v in vas for x in (claimed or {}).get(v, [])})
+        who = sorted({x for v in marks for x in (claimed or {}).get(int(v, 16), [])})
         rows.append((p, c, who))
     hidden = 0
     if not show_claimed:
         hidden = sum(1 for r in rows if r[2])
         rows = [r for r in rows if not r[2]]
     mine = lambda p: hashlib.sha1(("%s|%s" % (seed, p)).encode()).hexdigest()
-    if focus:
-        rows.sort(key=lambda r: (band(r[1][focus]) if focus != "at" else band(r[1]["functions"]), mine(r[0])))
-    else:
-        rows.sort(key=lambda r: (band(r[1]["score"]), mine(r[0])))
+    n = (lambda c: c[focus] if focus != "at" else c["functions"]) if focus else lambda c: c["score"]
+    rows.sort(key=lambda r: (band(n(r[1])), mine(r[0])))
     tot = collections.Counter()
     for _p, c, _w in rows:
-        tot.update({k: c[k] for k in SCORED + ("casts",)})
-    print("%d files in src/game with phase 2 work%s, %s:" % (
-        len(rows), " (%s)" % focus if focus else "",
-        "fewest first, in your own order within a band" if focus else "least work first, in your own order within a band"))
-    print("  totals: " + ", ".join("%s %s" % (k, format(tot[k], ",")) for k in SCORED + ("casts",)))
+        tot.update({k: c[k] for k in SCORED})
+    print("%s files where most functions match already, but the source still reads like machine code%s." % (
+        format(len(rows), ","), " (only those with: %s)" % (WORDS[focus][1] if focus in WORDS else "a placeholder file name")
+        if focus else ""))
+    print("The ones with the least to fix come first, in your own order:\n")
+    for p, c, who in rows[:limit]:
+        fn = "%d function%s" % (c["functions"], "" if c["functions"] == 1 else "s") if c["functions"] else "data only"
+        print("  %s  (%s)%s\n      %s%s" % (
+            p, fn, "  in " + ", ".join("#%d (%s)" % (x[0], x[1]) for x in who) if who else "", words(c) or "nothing else to fix",
+            "; also needs its real file name" if c["at"] else ""))
+    if len(rows) > limit:
+        print("  ... and %s more (--limit N)" % format(len(rows) - limit, ","))
     if hidden:
         print("  (%d more hold a function an open pull request claims; --show-claimed lists them)" % hidden)
-    print("  %-6s %5s %6s %7s %7s %6s %7s %6s %6s %6s  %s" % ("score", "funcs", "copies", "address", "partial", "vcasts",
-                                                              "offsets", "names", "locals", "casts", "file"))
-    for p, c, who in rows[:limit]:
-        print("  %-6d %5d %6d %7d %7d %6d %7d %6d %6d %6d  %s%s%s" % (
-            c["score"], c["functions"], c["copies"], c["address"], c["partial"], c["vcasts"], c["offsets"], c["names"],
-            c["locals"], c["casts"], p, "  _at_" if c["at"] else "",
-            "  in " + ", ".join("#%d (%s)" % (x[0], x[1]) for x in who) if who else ""))
-    if len(rows) > limit:
-        print("  ... %d more (--limit N)" % (len(rows) - limit))
-    print("next: .venv/bin/python tools/contrib/task.py --phase2 <file>  (its stand-in types and each function's counts)")
+    print("\nIn all of them: %s." % words(tot))
+    print("\ncopied class         a second definition of a class that has a header: include the header instead"
+          "\nstand-in type        a made-up type such as cWidget_s00a7_a580: use the real class"
+          "\nplaceholder name     FUN_00abcdef, g_1483f74: give it the name symbols/ or its use suggests"
+          "\nreal file name       _at_<address>.cpp files: we do not know yet which file the functions came from")
+    print("\nnext: .venv/bin/python tools/contrib/task.py --phase2 <file>   what to fix in it, and how to check it")
 
 
 def one(path):

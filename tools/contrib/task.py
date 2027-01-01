@@ -36,7 +36,8 @@ and the closed, unmerged pull requests titled with its address (one public GitHu
 
 --category WORD (with --list): only functions whose note starts with that word and a colon (regalloc, schedule, frame,
 inline, layout, data, other: why the function still differs, see AGENTS.md step 6). "cleanup" is the functions whose own
-bytes match already and only their exception cleanup differs; --list shows a few of them first, in your own order.
+bytes match already and only their exception cleanup differs, "equivalent" the ones proven equivalent or c2force-equivalent
+(an exact match still counts as a new one); --list shows a few of each first, in your own order.
 
 Levels (--level): easy = source exists, at most 128 bytes, at most 8 differing bytes (or none recorded), at most 1 try;
 moderate = at most 512 bytes and 32 differing bytes, at most 3 tries (a function with no source yet: at most 128 bytes);
@@ -145,6 +146,22 @@ def equivalent():
                     out[va] = (d.get("level", "?"), d.get("layer", "?"))
                 except (OSError, ValueError):
                     out[va] = ("?", "no bundle")
+    return out
+
+
+def equivalent_kind(e):
+    return "c2force: a few compiler choices are forced" if e[1] == "c2force" else "proven"
+
+
+def equivalent_dirs():
+    """{va: directory of the equivalent.txt that lists it}"""
+    out = {}
+    for f in glob.glob(os.path.join(ROOT, "match", "slices", "*", "equivalent.txt")) + \
+            glob.glob(os.path.join(ROOT, "src", "game", "**", "equivalent.txt"), recursive=True):
+        for line in open(f):
+            p = line.split("#", 1)[0].split()
+            if len(p) >= 3:
+                out[int(p[2], 16)] = os.path.relpath(os.path.dirname(f), ROOT)
     return out
 
 
@@ -311,7 +328,7 @@ def tries():
 NOTE_PATHS = ("match/slices/*/nonmatching.txt", "match/slices/*/partial.txt",
               "src/game/**/nonmatching.txt", "src/game/**/partial.txt")
 # The first word of a note, when it is one of these followed by a colon, says why the function still differs (AGENTS.md).
-CATEGORIES = ("regalloc", "schedule", "frame", "inline", "layout", "data", "other", "cleanup")
+CATEGORIES = ("regalloc", "schedule", "frame", "inline", "layout", "data", "other", "cleanup", "equivalent")
 CLEANUP_NOTE = "the function's own bytes match, but not its exception cleanup"   # the notes of #2653
 
 
@@ -576,8 +593,7 @@ def main():
     ap.add_argument("--seed", help="your own shuffle (default: your git name and email)")
     ap.add_argument("--show-claimed", action="store_true", help="also list functions in open pull requests")
     ap.add_argument("--category", choices=CATEGORIES, help="with --list: only notes that start with this word")
-    ap.add_argument("--show-equivalent", action="store_true",
-                    help="with --list: also list functions already proven equivalent (tools/contrib/prove.py)")
+    ap.add_argument("--show-equivalent", action="store_true", help=argparse.SUPPRESS)   # they are always shown now
     ap.add_argument("--slice-only", action="store_true",
                     help="functions byte-exact in match/slices but with no source in src/game yet (migration)")
     ap.add_argument("--phase2", nargs="?", const="", metavar="FILE",
@@ -585,8 +601,10 @@ def main():
                          "placeholder names (tools/contrib/phase2.py); with FILE, that file's details")
     ap.add_argument("--focus", help="with --phase2: only files with this count (copies, address, partial, vcasts, "
                                     "offsets, names, locals, at)")
-    ap.add_argument("--limit", type=int, default=40, help="with --list/--phase2/--slice-only: rows shown (default 40)")
+    ap.add_argument("--limit", type=int, help="rows shown (default 40, with --phase2 15)")
     a = ap.parse_args()
+    if a.limit is None:
+        a.limit = 15 if a.phase2 is not None else 40
     if a.slice_only:
         slice_only_listing(a.limit, a.seed if a.seed is not None else my_seed(), a.show_claimed, a.max_size)
         return 0
@@ -609,12 +627,11 @@ def main():
         work = open_work(lim)
         seen = {r[1] for r in work}
         rows = [r for r in work + [r for r in never_tried(lim) if r[1] not in seen] if r[1] not in skip]
+        eqv, eqd = equivalent(), equivalent_dirs()
+        rows = [(s, v, d, eqd.get(v, w) if not w else w, n) for s, v, d, w, n in rows]
         if a.category:
-            rows = [r for r in rows if category(r[4]) == a.category]
-        eqv = equivalent()
-        neq = sum(1 for r in rows if r[1] in eqv)
-        if not a.show_equivalent:
-            rows = [r for r in rows if r[1] not in eqv]
+            rows = [r for r in rows if (r[1] in eqv if a.category == "equivalent" else
+                                        category(r[4]) == a.category)]
         big = 1 << 30
         nd = lambda r: ndiff(r[2]) if ndiff(r[2]) is not None else big
         tr = tries()
@@ -642,15 +659,15 @@ def main():
                  "tries": "fewest tries first, then by size band, in your own order within a band",
                  "diff": "fewest differing bytes first", "size": "smallest first"}[a.by]
         what = "every level" if a.level == "any" else a.level
-        print("%d functions to work on, %s, %s, %s (source not byte-exact yet, or no source yet):"
+        print("%d functions to work on, %s, %s, %s (not byte-exact yet):"
               % (len(rows), what, "any size" if lim >= 1 << 30 else "up to %d bytes" % lim, order))
         if cl is None:
             print("(claims.txt could not be read: functions in open pull requests are not hidden)")
         elif hidden and not a.show_claimed:
             print("(%d more are in open pull requests and hidden; --show-claimed lists them)" % hidden)
-        if neq and not a.show_equivalent:
-            print("(%d more are proven equivalent already and hidden; --show-equivalent lists them)" % neq)
-        near = [r for r in rows if category(r[4]) == "cleanup"] if a.by == "own" and a.category is None else []
+        grouped = a.by == "own" and a.category is None
+        near = [r for r in rows if category(r[4]) == "cleanup"] if grouped else []
+        same = [r for r in rows if r[1] in eqv and category(r[4]) != "cleanup"] if grouped else []
         if near:
             rows = [r for r in rows if category(r[4]) != "cleanup"]
             print("\nNearly done: %d of them already have the original's code. Only their exception cleanup differs (what cl"
@@ -661,6 +678,15 @@ def main():
                 m = re.search(r"\(([^)]*)\)", reason)
                 c = cl.get(va) if cl else None
                 print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, m.group(1) if m else "", "  in #%d (%s)" % c[0][:2] if c else ""))
+        if same:
+            rows = [r for r in rows if r[1] not in eqv]
+            print("\nEquivalent: %d of them do exactly what the original does, but not in the same bytes. An exact match still"
+                  "\ncounts as a new one. %s" % (len(same), "All of them:" if len(same) <= 5 else
+                                                "Five of yours (--category equivalent lists all):"))
+            for size, va, _d, where, _r in same[:5]:
+                c = cl.get(va) if cl else None
+                print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, equivalent_kind(eqv[va]), "  in #%d (%s)" % c[0][:2] if c else ""))
+        if near or same:
             print("\nThe other %d:" % len(rows))
         print("  %-10s  %-8s  %5s  %6s  %6s  %s" % ("function", "level", "tries", "differ", "size", "where / last note"))
         shp = shape_only()
@@ -673,10 +699,15 @@ def main():
             c = cl.get(va) if cl else None
             if c:
                 where = "%s %s  %s" % ("stale claim" if stale(c) else "in", ", ".join("#%d (%s)" % (x[0], x[1]) for x in c), where)
+            if va in eqv:
+                reason = "[%s] %s" % (equivalent_kind(eqv[va]), reason or "")
             print("  0x%08x  %-8s  %5s  %6s  %6d  %s  %s" % (va, lv[va], tr.get(va, 0) if tr else "?", n if n is not None else "-", size, where,
                                                       (reason or "")[:70]))
         if len(rows) > a.limit:
             print("  ... and %d more (--limit %d shows all)" % (len(rows) - a.limit, len(rows)))
+        if grouped:
+            print("\nAlso open: source that matches already but still reads like machine code. Many of those files are small:"
+                  "\n  .venv/bin/python tools/contrib/task.py --phase2")
         return 0
     if not a.va:
         ap.error("give a function address, or --list")

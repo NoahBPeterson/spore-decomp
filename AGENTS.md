@@ -183,8 +183,8 @@ can run the same check locally (below) before you open the pull request.
    `frame:` stack slots or frame size differ; `inline:` something is inlined (or not) differently;
    `layout:` a class, member offset or type in the headers looks wrong; `data:` the size, flags or fingerprint
    the check uses look wrong (open an issue too); `other:` none of these. `task.py --list --category regalloc`
-   lists one group. `task.py --list` hides functions that are already proven equivalent (`--show-equivalent` shows
-   them), so the list starts with the ones that are neither.
+   lists one group. `task.py --list` shows functions
+   that are already equivalent as a group of their own (`--category equivalent` lists them all): an exact match still counts.
 
 Keep experiments (test files, notes, listings) in `work/scratch/`: `work/` is ignored by git, so nothing there ends
 up in your pull request by accident.

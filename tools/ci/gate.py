@@ -245,7 +245,9 @@ def main():
             print("dropped %08x: allowed, its only matching source on the base branch has a goto" % v)
         for v in [v for v in lost if v in frag_known and v not in ok_drop]:
             print("dropped %08x: allowed, its exception cleanup never matched (known_fragments.txt)" % v)
-        lost = [v for v in lost if v not in ok_drop and v not in frag_known]
+        for v in [v for v in lost if v in known and v not in ok_drop and v not in frag_known]:
+            print("dropped %08x: allowed, its row never passed this check (known_failures.txt)" % v)
+        lost = [v for v in lost if v not in ok_drop and v not in frag_known and v not in known]
         for v in lost:
             print("DROPPED %08x: byte-exact on the base branch, no manifest lists it now" % v)
     if a.json:
