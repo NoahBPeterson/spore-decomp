@@ -116,3 +116,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?BuildKDTree@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z$0  012139c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?WriteGameModel@@YA_NPAVcGameModelResource@SP@@PAVDatabase@ResourceMan@EA@@_N@Z  007559a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BakeImpostorSprites@@YAXPAUPropertyOwner@impostor@@PAUModelWorld@2@PAX@Z  00430e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_00756a20@CModelRegion@@QAE_NPAVcJob@SP@@@Z  00756a20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

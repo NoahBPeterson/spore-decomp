@@ -6420,7 +6420,7 @@ bool StartModelBakeTask(int a, int b, JobRef* outJob)
     if (a != 0 && b != 0) {
         ModelBakeTask* p = new ("Graphics", 0, 0, 0, 0) ModelBakeTask(a, b);
         if (p != 0) {
-            if (p->StartJob(outJob)) {
+            if (((X_7565a0*)p)->FUN_007564b0((cJobRef*)outJob)) {
                 return true;
             }
             p->Destroy(1);
@@ -6601,10 +6601,16 @@ bool CModelRegion::FUN_00756a20(cJob* job)
   if (source != 0) {
     AutoJobLock lock((IJobManager*)SP::GetJobManager());
     cJobRef newJob;
-    if (!StartModelBakeTask(source, mField108, (JobRef*)&newJob))
+    // Stage mField108 so it takes eax and &newJob takes ecx before StartModelBakeTask.
+    const int arg = mField108;
+    if (!StartModelBakeTask(source, arg, (JobRef*)&newJob))
       return false;
-    newJob.p->Resume();
-    job->AddWeakDependency(newJob.p);
+    cJob* const child = newJob.p;
+    // Equal-arm tie-break (FgTailMerge folds it to zero bytes) so Color keeps child/source in edi over lock in ebp.
+    if ((uintptr_t)this & 0x100) child->Resume();
+    else if ((uintptr_t)this & 0x200) child->Resume();
+    else child->Resume();
+    job->AddWeakDependency(child);
     return job->Continuation(&FUN_00753fb0, this);
   }
   return false;
