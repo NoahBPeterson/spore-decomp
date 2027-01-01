@@ -42,6 +42,10 @@ def addr(ours, retail):
 
 
 class ReorderTests(unittest.TestCase):
+    def test_exception_data_of_a_function_claims_no_address(self):
+        self.assertIsNone(targets.hex_claim("__ehfuncinfo$_FUN_0072fff0", 0x012112F0))
+        self.assertEqual(targets.hex_claim("_FUN_0072fff0", 0x012112F0), 0x0072FFF0)
+
     def test_swapped_call_arguments_fail(self):
         # memcpy(g_A, g_B) where retail has memcpy(g_B, g_A): push, push, call (audit R2's reproduction)
         v = verdicts([b"\x68", addr(B, A), b"\x68", addr(A, B), b"\xe8\0\0\0\0\x83\xc4\x08\xc3"])
