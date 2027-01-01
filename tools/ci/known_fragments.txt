@@ -16,14 +16,10 @@
 006b3240  0120e440  bytes differ
 006bf370  0120eb30  size 18, retail 29
 006c24b0  0120ec70  size 50, retail 58
-00711010  01212a10  builds no cleanup fragment
-00726900  01212a10  builds no cleanup fragment
-0072c180  01212a10  builds no cleanup fragment
 007453d0  01211ba0  size 26, retail 44
 00747270  01211cc0  size 65, retail 62
 0074a490  01211d90  size 18, retail 36
 00753580  01212140  bytes differ
-007535d0  01212a10  builds no cleanup fragment
 00753fe0  01212280  bytes differ
 00755070  01212410  bytes differ
 007571a0  01212720  bytes differ
@@ -34,11 +30,6 @@
 0075a550  01212960  size 54, retail 51
 0075f030  01212a30  bytes differ
 0076b660  012147c0  size 40, retail 29
-00774d30  01212a10  builds no cleanup fragment
-00774d90  01212a10  builds no cleanup fragment
-00774df0  01212a10  builds no cleanup fragment
-00774e50  01212a10  builds no cleanup fragment
-00774eb0  01212a10  builds no cleanup fragment
 00776730  01213850  size 29, retail 43
 00776920  01213850  size 29, retail 43
 00782660  01213ae0  size 29, retail 44
@@ -49,7 +40,6 @@
 007b8b30  01214be0  size 93, retail 43
 007cc190  012157d0  size 40, retail 43
 007cc260  01215800  bytes differ
-007cfae0  01212a10  builds no cleanup fragment
 007e5220  01216810  size 51, retail 118
 0083cb70  01217500  size 23, retail 26
 0083ff30  01217550  size 23, retail 26
