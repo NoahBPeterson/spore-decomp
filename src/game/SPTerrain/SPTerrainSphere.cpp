@@ -1411,8 +1411,10 @@ struct FVec {   // eastl::vector<float, allocator_128>
     uint32_t mAllocator[2];
     static __forceinline void* Allocate(size_t size, size_t align)
     {
-        if (align <= 8) return ::operator new[](size, 0, 0, "Simulator", 0, 0, "allocator.h", 0xe5);
-        return ::operator new[](size, 0x80, 0, "Simulator", 0, 0, "allocator.h", 0xe5);
+        if (align <= 8) return ::operator new[](size, 0, 0, "Simulator", 0, 0,
+                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5);
+        return ::operator new[](size, 0x80, 0, "Simulator", 0, 0,
+                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5);
     }
     static __forceinline float* DoAllocate(size_t n) { return n ? (float*)Allocate(n * sizeof(float), 0x80) : 0; }
     static __forceinline void DoFree(float* p)
@@ -13326,13 +13328,14 @@ void Cls::BuildTerrain(const float* rects)
 {
     Img* out = ctx->out;
     if (!out) return;
-    _ReadWriteBarrier();
-    Img* A = ctx->A;
-    Img* B = ctx->B;
-    Img* C = ctx->C;
-    Img* D = ctx->D;
-    Img* E = ctx->E;
-    Img* F = ctx->F;
+
+    Ctx* const& context = ctx;
+    Img* A = context->A;
+    Img* B = context->B;
+    Img* C = context->C;
+    Img* D = context->D;
+    Img* E = context->E;
+    Img* F = context->F;
 
     int y;
     const uint8_t* bytes;
@@ -13595,14 +13598,12 @@ void Cls::BuildTerrain(const float* rects)
                 centre = _mm_add_ps(centre, _mm_mul_ps(t0_, mid0));
                 centre = _mm_add_ps(centre, _mm_mul_ps(r2, mid2));
                 __m128 n0 = _mm_load_ps(s - 0x100);
-                __m128 n1 = _mm_load_ps(s);
-                __m128 n2 = _mm_load_ps(s + 0x100);
-                __m128 nxt = _mm_mul_ps(n1, side1);
-                nxt = _mm_add_ps(nxt, _mm_mul_ps(n0, side0));
-                nxt = _mm_add_ps(nxt, _mm_mul_ps(n2, side2));
                 t0_ = n0;
-                r1 = n1;
-                r2 = n2;
+                r1 = *(const __m128*)s;
+                r2 = *(const __m128*)(s + 0x100);
+                __m128 nxt = _mm_mul_ps(*(const __m128*)s, side1);
+                nxt = _mm_add_ps(nxt, _mm_mul_ps(n0, side0));
+                nxt = _mm_add_ps(nxt, _mm_mul_ps(*(const __m128*)(s + 0x100), side2));
                 __m128 right = _mm_shuffle_ps(now, nxt, 0x0d);
                 right = _mm_shuffle_ps(now, right, 0xd9);
                 __m128 left = _mm_shuffle_ps(before, now, 0x8f);
@@ -13639,13 +13640,13 @@ void Cls::BuildTerrain(const float* rects)
                     __m128 t0 = _mm_shuffle_ps(c0, c1, 0x44), t2 = _mm_shuffle_ps(c0, c1, 0xee), t1 = _mm_shuffle_ps(c2, c3, 0x44),
                            t3 = _mm_shuffle_ps(c2, c3, 0xee);
                     __m128 p1 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(t0, t1, 0xdd), kByte1Scale_0148ff70.v), one),
-                                           *(const __m128*)&kByte1Mask_0148ff80);
+                                           kByte1Mask_0148ff80.v);
                     __m128 p0 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(t0, t1, 0x88), kByte0Scale_01490000.v), one),
-                                           *(const __m128*)&kByte0Mask_0148ffe0);
+                                           kByte0Mask_0148ffe0.v);
                     __m128 p3 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(t2, t3, 0xdd), kByte1Scale_0148ff70.v), one),
-                                           *(const __m128*)&kByte1Mask_0148ff80);
+                                           kByte1Mask_0148ff80.v);
                     __m128 p2 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(t2, t3, 0x88), kByte0Scale_01490000.v), one),
-                                           *(const __m128*)&kByte0Mask_0148ffe0);
+                                           kByte0Mask_0148ffe0.v);
                     __m128 lo = _mm_or_ps(p0, p1);
                     _mm_store_ps(target, _mm_or_ps(p2, p3));
                     _mm_store_ps(target, _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)((const uint16_t*)target - 1)),
