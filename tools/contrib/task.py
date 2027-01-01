@@ -83,18 +83,22 @@ def sources():
     return out
 
 
+def ident_of(f):
+    """the object a source file belongs to: its slice's directory, or the module's name in src/game"""
+    rel = os.path.relpath(f, ROOT).split(os.sep)
+    if rel[0] == "src":
+        stem = os.path.splitext(rel[-1])[0]
+        return stem if S.module_dir(stem) else "%s/%s" % (rel[-2], stem)
+    return rel[2]
+
+
 def locate(va):
     """(source file, ident) carrying the line-start marker `// @ 0x<va>`; src/game first. A pointer comment
     `// @ 0x<va>  (source in <file>)` names where the definition is, so it is skipped (#518)."""
     pat = re.compile(r"(?mi)^//\s*@\s*0x0*%x\b(?![^\n]*\(source in )" % va)
     for f in sources():
         if pat.search(open(f, errors="replace").read()):
-            rel = os.path.relpath(f, ROOT)
-            if rel.startswith("src" + os.sep):
-                stem = os.path.splitext(os.path.basename(f))[0]
-                d = os.path.basename(os.path.dirname(f))
-                return f, (stem if S.module_dir(stem) else "%s/%s" % (d, stem))
-            return f, rel.split(os.sep)[2]
+            return f, ident_of(f)
     # no marker: a manifest row still names the function's source (0x00475c60 has a row but no marker)
     import run_all as R
     for m in R.manifests() + sorted(glob.glob(os.path.join(ROOT, "src", "game", "**", "manifest.txt"), recursive=True)):
