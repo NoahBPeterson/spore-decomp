@@ -11060,7 +11060,7 @@ void FUN_00cde2f0()
     SP::FUN_00cd98e0(0);
     ((cMode*)gpTribeModeObject)->v48();
 
-    int frame = (int)FUN_00cdd9c0(1);
+    uint32_t limit = (uint32_t)FUN_00cdd9c0(1);
 
     cSphereView* sphere = (cSphereView*)((cSelf*)FUN_00b3d300())->FUN_00f67d90();
     sphere->m10f0 = 0.0f;
@@ -11070,7 +11070,7 @@ void FUN_00cde2f0()
     cSelf* nounManager = (cSelf*)SP::NounManager();
     NounVector_s00cde2f0& nouns = ((NounList_s00cde2f0*)nounManager->FUN_00b21340(
         (void*)&FUN_00cd7d10, (void*)&Fn_00d3d420, (void*)&FUN_00accbb0, (void*)&FUN_00b1e500, (void*)0x18c6d19))->mVector;
-    uint32_t limit = frame + nouns.size() - 1;
+    limit += nouns.size() - 1;
     sel = Min_s00cde2f0(sel, limit);
 
     ((cSelf*)&((cMode*)gpTribeModeObject)->mSub.mpVec2Begin)->FUN_00cd7c70((int)sel);

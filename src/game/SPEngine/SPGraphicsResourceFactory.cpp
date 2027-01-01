@@ -4055,10 +4055,12 @@ struct MaterialInfoCount {                                 // the EA::RefCountTe
     virtual void* Destroy(unsigned int flags);             // the deleting destructor
     volatile long mRefCount;
     void Release() {
-        const long n = _InterlockedDecrement(&mRefCount);
+        volatile long* const count = &mRefCount;
+        MaterialInfoCount* const self = this;
+        const long n = _InterlockedDecrement(count);
         if (n == 0) {
-            _InterlockedExchange(&mRefCount, 1);
-            Destroy(1);
+            _InterlockedExchange(count, 1);
+            self->Destroy(1);
         }
     }
 };

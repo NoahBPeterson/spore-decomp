@@ -2026,7 +2026,12 @@ void cJobManagerExt::WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job)
                 lock->Unlock();
             node->mpNext = 0;
             node->mpPrev = 0;
-            AppendTail(&mJobReadyOrSyncCondition.mWaitList.mAnchor, node);
+            intrusive_list_node* const last = mJobReadyOrSyncCondition.mWaitList.mAnchor.mpPrev;
+            intrusive_list_node* const anchor = &mJobReadyOrSyncCondition.mWaitList.mAnchor;
+            node->mpPrev = last;
+            node->mpNext = anchor;
+            anchor->mpPrev = node;
+            node->mpPrev->mpNext = node;
             lock->Unlock();
             node->mSemaphore.Wait(g_MutexFlags);
             lock->Lock();

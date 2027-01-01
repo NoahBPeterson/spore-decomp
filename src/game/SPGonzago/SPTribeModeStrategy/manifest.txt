@@ -143,3 +143,4 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?StartCvgTransitionCinematic@cTribeModeStrategy_s00cd_cf70@SP@@QAEXXZ  00cdcf70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd9760@SP@@YAXXZ  00cd9760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?DoMessage@cTribeModeStrategy_s00cd_bb10@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  00cdbd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cde2f0@@YAXXZ  00cde2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
