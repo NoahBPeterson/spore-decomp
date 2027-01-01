@@ -9682,31 +9682,38 @@ struct Stream_00737ef0 {            // 0x10 bytes
     }
 };
 // eastl::fixed_vector<int, 256>
+struct ScratchAllocator_00737ef0 {  // eastl::fixed_vector_allocator: remembers the vector's own buffer
+    int  mName;
+    int* mpPoolBegin;
+    explicit ScratchAllocator_00737ef0(void* buffer) : mpPoolBegin((int*)buffer) {}
+    ScratchAllocator_00737ef0(const ScratchAllocator_00737ef0& x) : mpPoolBegin(x.mpPoolBegin) {}
+};
 struct ScratchVectorBase_00737ef0 {
     int* mpBegin;
     int* mpEnd;
     int* mpCapacity;
-    int  mAllocator;
-    int* mpPoolBegin;
+    ScratchAllocator_00737ef0 mAllocator;
     int  mPad14;
+    ScratchVectorBase_00737ef0(const ScratchAllocator_00737ef0& allocator)
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator)
+    {
+    }
     __forceinline ~ScratchVectorBase_00737ef0()
     {
-        if (mpBegin && mpBegin != mpPoolBegin)
+        if (mpBegin && mpBegin != mAllocator.mpPoolBegin)
             operator delete[](mpBegin);
     }
 };
 struct ScratchVector_00737ef0 : ScratchVectorBase_00737ef0 {
     int  mBuffer[256];
-    ScratchVector_00737ef0()
+    ScratchVector_00737ef0() : ScratchVectorBase_00737ef0(ScratchAllocator_00737ef0(mBuffer))
     {
-        mpPoolBegin = mBuffer;
-        mpBegin = mpEnd = mpPoolBegin;
+        mpBegin = mpEnd = mBuffer;
         mpCapacity = mpBegin + 256;
     }
-    ScratchVector_00737ef0(int n, int value)
+    ScratchVector_00737ef0(int n, int value) : ScratchVectorBase_00737ef0(ScratchAllocator_00737ef0(mBuffer))
     {
-        mpPoolBegin = mBuffer;
-        mpBegin = mpEnd = mpPoolBegin;
+        mpBegin = mpEnd = mBuffer;
         mpCapacity = mpBegin + 256;
         Assign(n, value + 0);
     }
