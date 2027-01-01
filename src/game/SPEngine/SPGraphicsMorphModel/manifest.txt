@@ -32,3 +32,4 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Rebuild@Elem50@@QAEXPAX@Z  0075a140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?UpdateMorphVector@@YA_NPBUMorphWeights@@AAUWeightVector@@PAXPAUGroupIn_s38e90@@@Z  00758fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  __unwindfunclet$?Build@MorphBuilder@@QAE_NPAXPAPAX@Z$0  01212820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0MorphObj70@@QAE@ABUMeshVector@MorphedModel@@@Z  00759c80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

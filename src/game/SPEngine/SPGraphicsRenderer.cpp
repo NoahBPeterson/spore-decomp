@@ -1507,8 +1507,13 @@ void __cdecl FUN_00d77e9b(...);
 void __cdecl FUN_00d77e9c(...);
 void __cdecl FUN_00d77e9d(...);
 void __cdecl FUN_00d77e9e(...);
-void il2c_release_0075f030();
-struct EhState_0075f030 { __forceinline ~EhState_0075f030() { int x = 0; if (x) il2c_release_0075f030(); } };
+struct BoolVariant_0075f030 {   // an EA::Variant built from a bool; only kfAllocated (4) leaves something to destroy
+    uint32_t mData[4];
+    unsigned short mFlags;
+    unsigned short mTypeId;
+    BoolVariant_0075f030(const bool& value) : mFlags(0), mTypeId(0) { *(EA::Variant*)this = value; }
+    ~BoolVariant_0075f030() { if (mFlags & 4) ((VariantAccess_0075f030*)this)->Destruct(false); }
+};
 // @ 0x0075f030
 bool RendererImpl::RegisterRenderProperties(int width, int height, int fullScreen, int unused)
 {
@@ -1531,12 +1536,6 @@ bool RendererImpl::RegisterRenderProperties(int width, int height, int fullScree
     int t1053;
     int t1057;
     unsigned char t1060;
-    int t1062;
-    int t1064;
-    int v_l152[5];
-    int t1070;
-    unsigned char t31;
-    int t1075;
     int t1082;
     int t1086;
     int t1090;
@@ -1610,21 +1609,8 @@ bool RendererImpl::RegisterRenderProperties(int width, int height, int fullScree
     } else {
         t1060 = (unsigned char)((unsigned char)(fullScreen));
         v_l165 = (unsigned char)(t1060);
-        t1062 = (int)((int)&v_l165);
-        (*(unsigned short*)&v_l152[4]) = (unsigned short)((unsigned short)((int)(0)));
-        t1064 = (int)((int)&v_l152);
-        (*(unsigned short*)((char*)&v_l152[0] + 18)) = (unsigned short)((unsigned short)((int)(0)));
-        ((EA::Variant*)t1064)->operator=<bool>(*(const bool*)t1062);
-        {
-            EhState_0075f030 e0_0;
-            t1070 = (int)((int)&v_l152);
-            ((PropertiesView_0075f030*)(t1004))->SetProperty((int)((int)&FUN_00d77e97), (int)(t1070));
-        }
-        t31 = (unsigned char)((unsigned char)((*(unsigned short*)&v_l152[4])) & (unsigned char)4);
-        if (t31 != (unsigned char)0) {
-            t1075 = (int)((int)&v_l152);
-            ((VariantAccess_0075f030*)t1075)->Destruct(false);
-        }
+        BoolVariant_0075f030 value(*(const bool*)&v_l165);
+        ((PropertiesView_0075f030*)(t1004))->SetProperty((int)((int)&FUN_00d77e97), (int)&value);
     }
     t1082 = (int)((PropertiesView_0075f030*)(t1004))->HasProperty((int)((int)&FUN_00d77e99));
     if ((unsigned char)(t1082) != (unsigned char)0) {

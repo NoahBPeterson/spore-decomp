@@ -5785,21 +5785,17 @@ struct JobBase4 : JobVt4 {
     AtomicLong rc;  // +8
     ~JobBase4();
 };
-// three-pointer containers whose destructors give the original its EH states 3 and 4
-struct Vec3a {
+// a vector of counted pointers and a single counted pointer, as the constructor's cleanup destroys them
+struct JobRefVector {
     uint32_t b, e, c;
-    Vec3a() : b(0), e(0), c(0) {}
-    ~Vec3a();
+    uint32_t mAllocator[2];
+    JobRefVector() : b(0), e(0), c(0) {}
+    ~JobRefVector();   // 0x0041eb80
 };
-struct Vec4a {
-    uint32_t b, e, c, d;
-    Vec4a() : b(0), e(0), c(0), d(0) {}
-    ~Vec4a();
-};
-struct Opaque8 {
-    uint32_t a, b;
-    Opaque8() {}
-    ~Opaque8();
+struct JobResourceRef {
+    uint32_t p;
+    JobResourceRef() : p(0) {}
+    ~JobResourceRef();   // 0x00472520
 };
 struct JobObj : JobBase0, JobBase4 {
     uint32_t m0c, m10, m14, m18, m1c, m20;
@@ -5807,10 +5803,9 @@ struct JobObj : JobBase0, JobBase4 {
     uint32_t m34, m38, m3c, m40;
     E4a arr44[4];  // +0x44
     Slot8 slots[6];  // +0x54..0x84
-    Vec3a v84;  // +0x84
-    Opaque8 o90;  // +0x90
-    Vec4a v98;  // +0x98
-    uint32_t pada8[2];
+    JobRefVector v84;  // +0x84
+    JobResourceRef m98;  // +0x98
+    JobRefVector v9c;  // +0x9c
     bool mb0;
     char padb1[3];
     E4b arrb4[4];  // +0xb4
