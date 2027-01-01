@@ -462,10 +462,10 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
     # makes the function byte-exact (which also earns that merge its byte-exact credit, and deletes the now stale
     # equivalent row); only removing the row while the function is not byte-exact, a revert, takes it back.
     # A merge on credit_fixes.json's "suspended" took functions off the lists because a new check found something in them
-    # (#2653: the exception cleanup). A contributor gets the credit back when somebody lists the function again;
-    # one of ours goes to whoever repairs it.
+    # (#2653: the exception cleanup). Their authors followed the rules of the time and keep the credit; whoever lists
+    # such a function again gets full credit too (decision 2027-01-01). Repairing one's own counts once.
     suspended = {int(n) for n in fixes_file().get("suspended", ())}
-    held, held_named, ours = {}, {}, set()
+    kept, kept_named = {}, {}
     owner, named, eowner, gen, rows = {}, {}, {}, {}, []
     for p in merged_prs(prs_path):
         sha = p["mergeCommit"]["oid"]
@@ -480,24 +480,15 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
             continue
         added, removed = f["added"], f["removed"]
         for v in removed - added - f["moved"]:
-            was, was_named = owner.pop(v, None), named.pop(v, None)
-            if p["number"] in suspended:
-                if was is not None and was not in ours:
-                    held[v] = was
-                if was_named is not None and was_named not in ours:
-                    held_named[v] = was_named
+            for now, keep in ((owner, kept), (named, kept_named)):
+                was = now.pop(v, None)
+                if was is not None and p["number"] in suspended:
+                    keep[v] = was
         for v in f["eremoved"] - f["eadded"] - f["added"] - f["ebx"]:
             eowner.pop(v, None)
         # a function that was already byte-exact somewhere before the merge (a migration moving it from its slice's
         # manifest into its module's, rows pushed before contributions opened) is not new work
         new = ((added - removed) & (set(fps) | oss)) - f["pb"]
-        back = new & (set(held) | set(held_named))
-        for v in back:
-            if v in held:
-                owner[v] = held.pop(v)
-            if v in held_named:
-                named[v] = held_named.pop(v)
-        new -= back
         shaped = f["shaped"] & new
         for v in shaped:
             named.setdefault(v, p["number"])
@@ -507,31 +498,36 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
             eowner.setdefault(v, p["number"])
         if author(p) == MAINTAINER:
             gen[p["number"]] = f["gen"]
-            ours.add(p["number"])
         rows.append(p)
     save_facts(cache, key, facts)
-    closed = credit_fixes(owner, named)
+    closed = credit_fixes(owner, named, kept, kept_named)
     # The maintainer's own pull requests earn nothing for a function a tool had already generated on main: scripts moved
     # thousands of those into src/game (decision 2026-12-25). A contributor who writes one by hand is credited.
-    owner = {v: n for v, n in owner.items() if v not in gen.get(n, ())}
+    owner, kept = ({v: n for v, n in d.items() if v not in gen.get(n, ())} for d in (owner, kept))
+    logins = {**{p["number"]: author(p) for p in rows}, **{n: p["who"] for n, p in closed.items()}}
+
+    def both(now, keep):
+        """[(address, pull request)]: each credit, and those kept from before by somebody else"""
+        return list(now.items()) + [(v, n) for v, n in keep.items() if v not in now or logins.get(now[v]) != logins.get(n)]
+
+    owners, renamers = both(owner, kept), both(named, kept_named)
     if credited is not None:             # {address: every login with a credit for it}, for credit_audit.py
-        logins = {**{p["number"]: author(p) for p in rows}, **{n: p["who"] for n, p in closed.items()}}
-        for source in (named, eowner, owner):
-            for v, n in source.items():
+        for source in (renamers, eowner.items(), owners):
+            for v, n in source:
                 if n in logins:
                     credited.setdefault(v, set()).add(logins[n])
     out = []
     for p in rows:
-        mine = [v for v, n in owner.items() if n == p["number"]]
+        mine = [v for v, n in owners if n == p["number"]]
         new = [v for v in mine if v not in oss]
         eq = [v for v, n in eowner.items() if n == p["number"]]
         out.append({"n": p["number"], "who": author(p), "when": (p.get("mergedAt") or "")[:10],
-                    "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": sum(n == p["number"] for n in named.values()),
+                    "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": sum(n == p["number"] for _v, n in renamers),
                     "ef": len(eq), "eb": sum(fps[v] for v in eq), "model": model_field(p.get("body"))[:48]})
     for n, p in closed.items():
-        mine = [v for v, k in owner.items() if k == n and v in fps]
+        mine = [v for v, k in owners if k == n and v in fps]
         out.append({"n": n, "who": p["who"], "when": p["when"], "f": len(mine), "b": sum(fps[v] for v in mine), "o": 0,
-                    "r": sum(k == n for k in named.values()), "ef": 0, "eb": 0, "model": p.get("model", "")})
+                    "r": sum(k == n for _v, k in renamers), "ef": 0, "eb": 0, "model": p.get("model", "")})
     return sorted(out, key=lambda r: -r["n"])
 
 
