@@ -491,7 +491,7 @@ extern void FUN_009055d0(void* parser);   // XML_ParserFree, 0x9055d0
 static const float HK_REAL_ONE = 1.0f;   // 0x1485720  (_HK_REAL_ONE, Havok's 1.0f)
 extern int FUN_00903400(void* parser, int param);                       // 0x903400
 extern int FUN_00905740(void* parser, int a, int b, int c);             // 0x905740
-namespace mig_0092d3e0 { long double FUN_0092ddc0_s0092d3e0(const wchar_t*, const wchar_t**); }   // 0x92ddc0
+namespace mig_0092d3e0 { long double ParseWideFloat(const wchar_t*, const wchar_t**); }   // 0x92ddc0
 extern "C" int FUN_00903b40(void* parser) throw(...);   // 0x903b40
 #pragma intrinsic(wcscmp)
 struct cEditorModelParser;
@@ -2281,13 +2281,13 @@ extern "C" void FUN_004be100(void* userData, const wchar_t* name) throw(...)
 // @ 0x004be2e0
 bool cEditorModelParser::ReadFloat(float* out)
 {
-    wchar_t* local_4 = (wchar_t*)((char*)mBuffer + mCursor * 2);
-    *out = (float)mig_0092d3e0::FUN_0092ddc0_s0092d3e0((wchar_t*)((char*)mBuffer + mCursor * 2), (const wchar_t**)&local_4);
-    if (local_4 == (wchar_t*)((char*)mBuffer + mCursor * 2))
+    const wchar_t* end = reinterpret_cast<const wchar_t*>(mBuffer + mCursor);
+    *out = static_cast<float>(mig_0092d3e0::ParseWideFloat(reinterpret_cast<const wchar_t*>(mBuffer + mCursor), &end));
+    if (end == reinterpret_cast<const wchar_t*>(mBuffer + mCursor))
         return false;
-    if (*local_4 == L',')
-        local_4++;
-    mCursor = (int)((char*)local_4 - (char*)mBuffer) >> 1;
+    if (*end == L',')
+        ++end;
+    mCursor = end - reinterpret_cast<const wchar_t*>(mBuffer);
     return true;
 }
 

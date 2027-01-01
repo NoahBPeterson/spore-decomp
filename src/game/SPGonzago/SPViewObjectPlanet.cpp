@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "rw/math/vpu/Matrix44Affine.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
@@ -179,7 +180,7 @@ struct cTransform                   // 0x38
 };
 struct XformMsg
 {
-    __declspec(align(16)) uint16_t mFlags;
+    uint16_t mFlags;
     uint16_t mModCount;
     Vector3  mTranslation;
     char     mPad[0x34 - 0x10];
@@ -203,20 +204,7 @@ struct RefPtr_s00e9_7bf0
     ~RefPtr_s00e9_7bf0() { if (mp) mp->Release(); }
     void Reset() { cIVisualEffect_s00e9_7bf0* old = mp; if (old) { mp = 0; old->Release(); } }
 };
-struct cEffectsWorld
-{
-virtual void v0();
-virtual void v1();
-    virtual bool CreateEffect(uint32_t id, int flags, cIVisualEffect_s00e9_7bf0** out);    // +0x08
-};
-struct cEffectsHolder_s00e9_7bf0
-{
-    char           mPad[0x94];
-    cEffectsWorld* mpWorld94;                        // +0x94 (name guessed)
-    char           mPad98[4];
-    cEffectsWorld* mpWorld9c;                        // +0x9c (name guessed)
-};
-struct cModelBasis { char mPad[8]; void* mpBasis; };
+struct cModelBasis { char mPad[8]; float* mpBasis; };
 struct cModelBasisRef { cModelBasis* mpBasis; };
 struct cModelEntry { char mPad[8]; cModelBasisRef* mpRef; };
 struct cModelWorld
@@ -267,7 +255,7 @@ virtual void v40();
 };
 struct cLookTransform
 {
-    __declspec(align(16)) char mData[0x38];
+    char mData[0x38];
     cLookTransform();                                // 0x00409930
     void Orient(const Vector3* dir, const Vector3* up);   // 0x006bac90 (name guessed)
 };
@@ -295,7 +283,7 @@ struct W00a7f430                                    // eastl::vector<AutoRefCoun
     cIVisualEffect_s00e9_7bf0** mpBegin;
     cIVisualEffect_s00e9_7bf0** mpEnd;
     cIVisualEffect_s00e9_7bf0** mpCapacity;
-    uint32_t         mAllocator;
+    uint32_t         mAllocator[2];
     void push_back(RefPtr_s00e9_7bf0 const &ref) { ((RefVecObj*)this)->push_back(*(const P*)&ref); }
 };
 struct cCreatureExtra { void Scale(const Vector3* pos, float s); };   // 0x00c3f160 (name guessed)
@@ -322,7 +310,6 @@ virtual void v9();
     cPlanetRecord_s00bb9950*         mpOwner;                                                      // +0x13c
     char            mPad140[0x170 - 0x140];
     W00a7f430      mEffects;                                                     // +0x170
-    char            mPad180[0x184 - 0x180];
     float           mScale;                                                       // +0x184
     cCreatureExtra* mpExtra;                                                      // +0x188
 
@@ -332,7 +319,10 @@ namespace SP {
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
                                                                  const rw::math::fpu::QuaternionTemplate<float, 0>& q);   // 0x0059c190
 }
-extern "C" void  __cdecl ScaleMat(cTransform* t, const Matrix33* m) throw(...);        // 0x0073a850 (name guessed)
+struct Mat43In;
+struct Mat44Out;
+extern "C" int ScaleMat(const Mat43In* src, Mat44Out* dst) throw(...);   // 0x0073a850, defined in SPEngine/SPGraphicsModelInstance.cpp
+extern "C" float g_015a8ab4;                                   // 0x015a8ab4 (15.0f), scale of a planet in mode 2
 extern "C" void  __cdecl CopyPtrs_0042f530(cIVisualEffect_s00e9_7bf0** first, cIVisualEffect_s00e9_7bf0** last, cIVisualEffect_s00e9_7bf0** dest) throw(...);   // 0x0042f530 (name guessed)
 struct cAvatarHolder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
 virtual void v5();
@@ -361,6 +351,7 @@ virtual void v18();
 virtual void v19();
     virtual cViewerHolder* GetViewerHolder(); };                       // +0x50
 Matrix33 gIdentityMatrix;                                      // 0x016c6320
+// Stand-in for the view class: only the members and virtual functions that Update (0x00e97bf0) uses.
 class cCreatureCameraEffects_s00e9_7bf0
 {
 public:
@@ -381,42 +372,84 @@ virtual void v9();
     cCreature_s00e9_7bf0*      mpCreature;                                                   // +0x34
     W00a7f430      mEffectsA;                                                    // +0x38
     W00a7f430      mEffectsB;                                                    // +0x4c
-    char            mPad5c[4];
     RefPtr_s00e9_7bf0          mSelectedEffect;                                              // +0x60
     RefPtr_s00e9_7bf0          mHiddenEffect;                                                // +0x64
 
     void ClearEffects(W00a7f430* list) { ((cCreatureCameraEffects*)this)->ClearEffects((PtrVec*)list); }
     void Update(int, int);                                                        // 0x00e97bf0 (name guessed)
 };
-static __forceinline void SetModelTransform(cModelInstance* m, const Vector3* pos, const Matrix33& rot, float scale)
+typedef EA::AutoRefCount<EA::Swarm::cIVisualEffect> EffectRef;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33T;
+
+static __forceinline bool IsReady(cModelInstance* model) { return (model->mFlags & 0x8000) != 0; }   // (name guessed)
+static __forceinline bool IsShown(cModelInstance* model) { return model->mFlags & 1; }               // (name guessed)
+static __forceinline void Hide(cModelInstance* model) { model->mFlags &= ~1u; }
+static __forceinline float Length(const Vector3& v) { return sqrtf((v.x * v.x + v.z * v.z) + v.y * v.y); }
+
+static __forceinline void SetTranslation(cTransform& t, const Vector3& translation)
 {
-    cTransform* t = &m->mTransform;
-    t->mTranslation = *pos;
-    t->mFlags |= 4;
-    ++t->mModCount;
-    t->mFlags |= 2;
-    ++t->mModCount;
-    t->mRotation = rot;
-    ++t->mModCount;
-    t->mScale = scale;
+    t.mTranslation = translation;
+    t.mFlags |= 4;
+    t.mModCount++;
 }
-static __forceinline void FaceModelOutward(cCreature_s00e9_7bf0* creature, cModelInstance* model)
+static __forceinline void SetRotation(cTransform& t, const Matrix33& rotation)
 {
-    cModelEntry* entry = ((cModelWorld*)SP::GonzagoModelWorld())->FindModel(model, -1);
-    if (entry)
+    (Matrix33T&)t.mRotation = (const Matrix33T&)rotation;
+    t.mFlags |= 2;
+    t.mModCount++;
+}
+static __forceinline void SetScale(cTransform& t, float scale)
+{
+    t.mScale = scale;
+    t.mModCount++;
+}
+
+struct MatrixRow
+{
+    float x, y, z;
+    __forceinline float& operator[](int i) { return (&x)[i]; }
+    __forceinline const float& operator[](int i) const { return (&x)[i]; }
+};
+struct MatrixRows
+{
+    MatrixRow mRows[3];
+    __forceinline MatrixRow& operator[](int i) { return mRows[i]; }
+    __forceinline const MatrixRow& operator[](int i) const { return mRows[i]; }
+};
+static __forceinline MatrixRows Multiply(const MatrixRows& a, const MatrixRows& b)
+{
+    MatrixRows product;
+    int i = 0;
+    do
     {
-        void* basis = entry->mpRef->mpBasis->mpBasis;
-        cSPVector3 dir;
-        Vector3_Normalize(&dir, creature->GetPosition());
-        cLookTransform xf;
-        Vector3 up;
-        up.x = 0.0f;
-        up.y = 0.0f;
-        up.z = 1.0f;
-        xf.Orient(&dir, &up);
-        ((BasisM*)&xf)->Build((float*)basis);
-    }
+        const float a0 = a[i][0];
+        const float a1 = a[i][1];
+        const float a2 = a[i][2];
+        float x = a1 * b[1][0];
+        x += a2 * b[2][0];
+        x += a0 * b[0][0];
+        product[i][0] = x;
+        product[i][1] = a1 * b[1][1] + (a0 * b[0][1] + a2 * b[2][1]);
+        product[i][2] = a1 * b[1][2] + (a0 * b[0][2] + a2 * b[2][2]);
+    } while (++i < 3);
+    return product;
 }
+
+struct DefaultTransform : cTransform
+{
+    __forceinline DefaultTransform()
+    {
+        mFlags = 0;
+        mModCount = 0;
+        mTranslation.x = gXformDefaultTranslation[0];
+        mTranslation.y = gXformDefaultTranslation[1];
+        mTranslation.z = gXformDefaultTranslation[2];
+        mScale = 1.0f;
+        ((Matrix33T&)mRotation).Assign((const Matrix33T&)gIdentityMatrix);
+    }
+};
+
+
 struct CreatureOps { };                   // 0x00c723d0 (thiscall, this=creature)
 struct ViewEffectList
 {
@@ -615,6 +648,13 @@ struct cEffectsHolder
     EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpWorld;           // +0x9c
 };
 
+struct SpaceGfx_s00e98500 {
+    char                                        mPad00[0x94];
+    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpGalaxyEffects;        // +0x94
+    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpPlanetEffects;        // +0x98
+    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpSystemEffects;        // +0x9c
+};
+
 // @ 0x00e978e0
 void cCreatureCameraEffects::UpdateSelectionEffect()
 {
@@ -673,70 +713,41 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     Vector3 camPos;
     cViewer* viewer = ((cApp*)SP::App())->GetViewerHolder()->GetViewer();
     ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
-    const Vector3* cp = mpCreature->GetPosition();
-    Vector3 delta;
-    delta.x = camPos.x - cp->x;
-    delta.y = camPos.y - cp->y;
-    delta.z = camPos.z - cp->z;
+    const Vector3& cp = *mpCreature->GetPosition();
+    cSPVector3 delta(camPos.x - cp.x, camPos.y - cp.y, camPos.z - cp.z);
     int mode = FUN_01034680(mpCreature);
-    float distScale = FUN_01034630(mode, sqrtf((delta.x * delta.x + delta.z * delta.z) + delta.y * delta.y),
-                                           GetUniverseContext() == 0);
+    float distScale = FUN_01034630(mode, Length(delta), GetUniverseContext() == 0);
     const Vector3* pos = mpCreature->GetPosition();
+    Matrix33 rot;
+    {
     Matrix33 quatMatrix;
     SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&quatMatrix,
                               *(const rw::math::fpu::QuaternionTemplate<float, 0>*)mpCreature->GetOrientation());
-
-    Matrix33 rot;
-    {
-        const float* c = &mpCreature->mMatrix.m[0];
-        const float* M = quatMatrix.m;
-        float* out = rot.m;
-        int n = 3;
-        do
-        {
-            out[0] = (M[3] * c[1] + M[6] * c[2]) + M[0] * c[0];
-            out[1] = (M[7] * c[2] + M[1] * c[0]) + M[4] * c[1];
-            out[2] = (M[8] * c[2] + M[2] * c[0]) + M[5] * c[1];
-            c += 3;
-            out += 3;
-        } while (--n);
+    (MatrixRows&)rot = Multiply((const MatrixRows&)mpCreature->mMatrix, (const MatrixRows&)quatMatrix);
     }
 
     float scale = mpCreature->mScale * distScale;
     if (mode == 2)
-        scale = 15.0f * scale;
+        scale = g_015a8ab4 * scale;
     if (mpCreature->mpExtra)
-        mpCreature->mpExtra->Scale(pos, scale * (mode == 2 ? 1.5f : 5.0f));
+        mpCreature->mpExtra->Scale(pos, mode == 2 ? scale * 1.5f : scale * 5.0f);
 
     if (((cNoun_s00b8_d970*)mpCreature->mpOwner)->FUN_00b8d970())
     {
-        if (modelA && (modelA->mFlags & 1))
-            modelA->mFlags &= ~1u;
-        if (modelB && (modelB->mFlags & 1))
-            modelB->mFlags &= ~1u;
-
+        if (modelA && IsShown(modelA))
+            Hide(modelA);
+        if (modelB && IsShown(modelB))
+            Hide(modelB);
         if (!mHiddenEffect.mp)
         {
-            cEffectsWorld* world = ((cEffectsHolder_s00e9_7bf0*)SP::SpaceGfx())->mpWorld9c;
-            mHiddenEffect.Reset();
-            if (world->CreateEffect(0x77f5813c, 0, &mHiddenEffect.mp))
+            if (((SpaceGfx_s00e98500*)SP::SpaceGfx())->mpSystemEffects->CreateVisualEffect(0x77f5813c, ((EffectRef&)mHiddenEffect).AsPPTypeParam()))
                 mHiddenEffect.mp->Start(0);
         }
         if (mHiddenEffect.mp)
         {
-            cTransform xf;
-            xf.mTranslation.x = gXformDefaultTranslation[0];
-            xf.mTranslation.y = gXformDefaultTranslation[1];
-            xf.mFlags = 0;
-            xf.mTranslation.z = gXformDefaultTranslation[2];
-            xf.mModCount = 0;
-            xf.mScale = 1.0f;
-            xf.mRotation = Matrix33(gIdentityMatrix);
-            xf.mTranslation = *pos;
-            xf.mFlags |= 4;
-            ++xf.mModCount;
-            ++xf.mModCount;
-            xf.mScale = scale;
+            DefaultTransform xf;
+            SetTranslation(xf, *pos);
+            SetScale(xf, scale);
             mHiddenEffect.mp->Move((XformMsg*)&xf);
         }
         ClearEffects(&mpCreature->mEffects);
@@ -745,58 +756,81 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
         return;
     }
 
-    if (mHiddenEffect.mp)
+    if (cIVisualEffect_s00e9_7bf0* e = mHiddenEffect.mp)
     {
-        mHiddenEffect.mp->Stop(0);
+        e->Stop(0);
         mHiddenEffect.Reset();
     }
 
-    if (!(modelA && ((modelA->mFlags >> 15) & 1)))
-    {
-        if (!modelB || !((modelB->mFlags >> 15) & 1))
-            return;
-    }
+    if (!((modelA && IsReady(modelA)) || (modelB && IsReady(modelB))))
+        return;
 
-    if (modelA && ((modelA->mFlags >> 15) & 1))
+    if (modelA && IsReady(modelA))
     {
-        SetModelTransform(modelA, pos, rot, scale);
+        SetTranslation(modelA->mTransform, *pos);
+        SetRotation(modelA->mTransform, rot);
+        SetScale(modelA->mTransform, scale);
         if (universeContext == 0)
-            ScaleMat(&modelA->mTransform, &quatMatrix);
+            { __declspec(align(16)) char matrix[0x40]; ScaleMat((const Mat43In*)&modelA->mTransform, (Mat44Out*)matrix); }
     }
-    if (modelB && ((modelB->mFlags >> 15) & 1))
-        SetModelTransform(modelB, pos, rot, scale);
-
-    if (c8b920(mpCreature->mpOwner, SP::GetPlayerEmpireID()) && GetUniverseContext() == 1)
+    if (modelB && IsReady(modelB))
     {
-        bool have = mSelectedEffect.mp != 0;
-        if (!have)
+        SetTranslation(modelB->mTransform, *pos);
+        SetRotation(modelB->mTransform, rot);
+        SetScale(modelB->mTransform, scale);
+    }
+
+    cPlanetRecord_s00bb9950* const owner = mpCreature->mpOwner;
+    if (c8b920(owner, SP::GetPlayerEmpireID()) && GetUniverseContext() == 1)
+    {
+        if (!mSelectedEffect.mp)
         {
-            EA::Swarm::cIEffectsManager* em = SP::EffectsManager();
-            if (em->CreateVisualEffect(0x69244d69, 0, (EA::Swarm::cIVisualEffect **)(((cIVisualEffect_s00e9_7bf0**)((AutoRefCount*)&mSelectedEffect)->AsPPTypeParam()))))
+            if (SP::EffectsManager()->CreateVisualEffect(0x69244d69, 0, (EA::Swarm::cIVisualEffect**)((AutoRefCount*)&mSelectedEffect)->AsPPTypeParam()))
                 mSelectedEffect.mp->Start(0);
-            have = mSelectedEffect.mp != 0;
         }
-        if (have)
+        if (mSelectedEffect.mp)
         {
             XformMsg msg;
             msg.SetPosition(mpCreature->GetPosition());
             mSelectedEffect.mp->SetTransform(&msg);
         }
     }
-    else if (mSelectedEffect.mp)
+    else if (cIVisualEffect_s00e9_7bf0* e = mSelectedEffect.mp)
     {
-        mSelectedEffect.mp->Stop(0);
+        e->Stop(0);
         mSelectedEffect.Reset();
     }
 
     if (modelA)
-        FaceModelOutward(mpCreature, modelA);
+    {
+        cModelEntry* entry = ((cModelWorld*)SP::GonzagoModelWorld())->FindModel(modelA, -1);
+        if (entry)
+        {
+            float* basis = entry->mpRef->mpBasis->mpBasis;
+            cSPVector3 dir;
+            Vector3_Normalize(&dir, mpCreature->GetPosition());
+            cLookTransform xf;
+            cSPVector3 up(0.0f, 0.0f, 1.0f);
+            xf.Orient(&dir, &up);
+            ((BasisM*)&xf)->Build(basis);
+        }
+    }
     if (modelB)
-        FaceModelOutward(mpCreature, modelB);
-
-    void* avatarSub = mpCreature ? (void*)&mpCreature->mSub : 0;
+    {
+        cModelEntry* entry = ((cModelWorld*)SP::GonzagoModelWorld())->FindModel(modelB, -1);
+        if (entry)
+        {
+            float* basis = entry->mpRef->mpBasis->mpBasis;
+            cSPVector3 dir;
+            Vector3_Normalize(&dir, mpCreature->GetPosition());
+            cLookTransform xf;
+            cSPVector3 up(0.0f, 0.0f, 1.0f);
+            xf.Orient(&dir, &up);
+            ((BasisM*)&xf)->Build(basis);
+        }
+    }
     W00a7f430* active;
-    if (((cAvatarHolder*)SP::GameViewManager())->GetAvatar() == avatarSub)
+    if (((cAvatarHolder*)SP::GameViewManager())->GetAvatar() == (mpCreature ? (void*)&mpCreature->mSub : 0))
     {
         ClearEffects(&mEffectsA);
         if (mEffectsB.mpBegin == mEffectsB.mpEnd)
@@ -804,10 +838,9 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
             if (mpCreature->mpOwner->NeedsBioProtect() || mpCreature->mpOwner->HasPlanetObjectFlag_09Tech2())
             {
                 RefPtr_s00e9_7bf0 ref;
-                cEffectsWorld* world = ((cEffectsHolder_s00e9_7bf0*)SP::SpaceGfx())->mpWorld94;
-                if (world->CreateEffect(0xc22c8057, 0, ((cIVisualEffect_s00e9_7bf0**)((AutoRefCount*)&ref)->AsPPTypeParam())))
+                if (((SpaceGfx_s00e98500*)SP::SpaceGfx())->mpGalaxyEffects->CreateVisualEffect(0xc22c8057, (EA::Swarm::cIVisualEffect**)((AutoRefCount*)&ref)->AsPPTypeParam()))
                 {
-                    mEffectsB.push_back(*(const RefPtr_s00e9_7bf0*)&ref);
+                    mEffectsB.push_back(ref);
                     ref.mp->Start(0);
                 }
             }
@@ -824,34 +857,24 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     {
         XformMsg msg;
         const Vector3* p = mpCreature->GetPosition();
-        msg.mTranslation.x = p->x;
-        msg.mTranslation.y = p->y;
-        msg.mTranslation.z = p->z;
-        msg.mFlags |= 4;
-        ++msg.mModCount;
-        cIVisualEffect_s00e9_7bf0** it = active->mpBegin;
-        if (it != active->mpEnd)
+        SetTranslation((cTransform&)msg, *p);
+        for (cIVisualEffect_s00e9_7bf0** it = active->mpBegin; it != active->mpEnd;)
         {
-            cIVisualEffect_s00e9_7bf0** next = it + 1;
-            do
+            cIVisualEffect_s00e9_7bf0* e = *it;
+            if (e->IsActive())
             {
-                cIVisualEffect_s00e9_7bf0* e = *it;
-                if (e->IsActive())
-                {
-                    e->Move(&msg);
-                    ++it;
-                    ++next;
-                }
-                else
-                {
-                    if (next < active->mpEnd)
-                        CopyPtrs_0042f530(next, active->mpEnd, it);
-                    active->mpEnd -= 1;
-                    cIVisualEffect_s00e9_7bf0* last = *active->mpEnd;
-                    if (last)
-                        last->Release();
-                }
-            } while (it != active->mpEnd);
+                e->Move(&msg);
+                ++it;
+            }
+            else
+            {
+                if (it + 1 < active->mpEnd)
+                    CopyPtrs_0042f530(it + 1, active->mpEnd, it);
+                active->mpEnd -= 1;
+                cIVisualEffect_s00e9_7bf0* last = *active->mpEnd;
+                if (last)
+                    last->Release();
+            }
         }
     }
 }
@@ -878,12 +901,6 @@ extern "C" Matrix33 RotationMatrix(const Vector3& axis, float angle) throw(...);
 extern "C" const Vector3 g_015a8ab8;                                    // 0x015a8ab8, the axis planets turn about
 extern "C" const Matrix33 g_016c62fc;                                   // 0x016c62fc, the identity rotation
 extern "C" unsigned int g_016c62c8;                                     // 0x016c62c8, the type of a planet model
-struct SpaceGfx_s00e98500 {
-    char                                        mPad00[0x94];
-    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpGalaxyEffects;        // +0x94
-    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpPlanetEffects;        // +0x98
-    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpSystemEffects;        // +0x9c
-};
 static __forceinline void AddEffect(void* effects, const VisualEffectRef& effect) { ((RefVecObj*)effects)->push_back((const P&)effect); }
 struct PlanetNoun_s00e98500 { char mPad00[0x108]; cCreature* mpPlanet; };   // the visible planet's game data
 

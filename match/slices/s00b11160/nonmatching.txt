@@ -1,1 +1,0 @@
-00b11160 878 HermiteEval: cubic Hermite quaternion interpolation reconstructed faithfully from the decompile but approximate; retail precomputes all tangent terms into stack slots (sub esp,0x54) and uses SSE scheduler differently; equiv FAIL

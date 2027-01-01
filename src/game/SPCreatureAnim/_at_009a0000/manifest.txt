@@ -74,3 +74,4 @@
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?PackBones@BoneFrameCacheOps@@QAEXPAUBoneFrame@@PAUBonePose@@IPAI@Z  009ae240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009aa440@@YA_NPBUObj@@PBUBody_s009aa440@@@Z  009aa440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a9c00@@YAXPAUCreatureAnim@@PAUAnimState@@M@Z  009a9c00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?QuatFromVectors@@YAPAUV4@@PAU1@ABUV3@@1PBU2@@Z  009ac7a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

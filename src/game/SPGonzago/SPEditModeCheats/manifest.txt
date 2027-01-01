@@ -8,3 +8,4 @@
 ../src/game/SPGonzago/SPEditModeCheats.cpp  ?SetFromArguments@cCommandGameplayMarker@@QAEXPAUcArguments@@@Z  00d144d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEditModeCheats.cpp  ?Parse@cCommandGameplayMarkerTemplate@@QAE_NPAPB_W@Z  00d14690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEditModeCheats.cpp  ?SpawnMarker@cCommandGameplayMarker@@QAEXPAUcArguments@@@Z  00d14830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEditModeCheats.cpp  ?UpdateMarker@cCommandGameplayMarkerTemplate@@QAEXPAUcArguments@@@Z  00d14a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

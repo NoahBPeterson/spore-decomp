@@ -137,65 +137,6 @@ namespace core {
 }
 // ---- items of slice s01148fd0 end
 
-// @ 0x01149760
-namespace rw { namespace audio { namespace core {
-int __stdcall ConvertSamples(int* param_1, unsigned char* param_2, int param_3, unsigned int param_4)
-{
-    unsigned int uVar4 = param_4;
-    if (param_3 == 2) {
-        float* pf3 = (float*)param_1[0];
-        float* pf6 = (float*)param_1[1];
-        unsigned int n = param_4 >> 2;
-        unsigned char* p = param_2;
-        if (n != 0) {
-            unsigned char* q = param_2 + 9;
-            do {
-                pf3[0] = (float)(short)((p[0] << 8) | p[1]);
-                pf3[1] = (float)(short)((p[4] << 8) | p[5]);
-                pf3[2] = (float)(short)((p[8] << 8) | p[9]);
-                pf3[3] = (float)(short)((p[12] << 8) | p[13]);
-                pf6[0] = (float)(short)((p[2] << 8) | p[3]);
-                pf6[1] = (float)(short)((p[6] << 8) | p[7]);
-                pf6[2] = (float)(short)((p[10] << 8) | p[11]);
-                pf6[3] = (float)(short)((p[14] << 8) | p[15]);
-                pf3 += 4; pf6 += 4; p += 0x10; q += 0x10; --n;
-            } while (n != 0);
-        }
-        unsigned int r = param_4 - (param_4 & 0xfffffffc);
-        if (r != 0) {
-            do {
-                *pf3 = (float)(short)((p[0] << 8) | p[1]);
-                *pf6 = (float)(short)((p[2] << 8) | p[3]);
-                ++pf3; ++pf6; p += 4; --r;
-            } while (r != 0);
-        }
-    } else {
-        float* pf3 = (float*)param_1[0];
-        unsigned int uVar5 = param_4 & 0xfffffffc;
-        unsigned int uVar8 = param_4 >> 2;
-        unsigned char* p = param_2;
-        if (uVar8 != 0) {
-            unsigned char* q = param_2 + 5;
-            do {
-                pf3[0] = (float)(short)((p[0] << 8) | p[1]);
-                pf3[1] = (float)(short)((p[2] << 8) | p[3]);
-                pf3[2] = (float)(short)((p[4] << 8) | p[5]);
-                pf3[3] = (float)(short)((p[6] << 8) | p[7]);
-                pf3 += 4;
-                p += 8;
-                q += 8;
-                --uVar8;
-            } while (uVar8 != 0);
-        }
-        for (unsigned int k = uVar4 - uVar5; k != 0; --k) {
-            *pf3 = (float)(short)((p[0] << 8) | p[1]);
-            ++pf3; p += 2;
-        }
-    }
-    return 0;
-}
-}}}  // namespace rw::audio::core
-
 namespace rw { namespace audio { namespace core {
 static inline int ReadBigEndian_01149a00(const unsigned char* data)
 {
@@ -216,6 +157,81 @@ static inline short ReadBigEndianShort_01149a00(const unsigned char* data)
     ((unsigned char*)&value)[1] = data[0];
     return value.mnValue;
 }
+static inline short ReadSample_01149760(const unsigned char* data)
+{
+    union {
+        short mnValue;
+        int mnWide;
+    } value;
+    ((unsigned char*)&value)[0] = data[1];
+    ((unsigned char*)&value)[1] = data[0];
+    return value.mnValue;
+}
+}}}
+// @ 0x01149760
+namespace rw { namespace audio { namespace core {
+void __stdcall ConvertSamples(float** outputs, const unsigned char* data, int channels, unsigned int samples)
+{
+    if (channels == 2) {
+        float* left = outputs[0];
+        float* right = outputs[1];
+        unsigned int unrolled = samples & ~3u;
+        for (unsigned int i = unrolled >> 2; i != 0; --i) {
+            short left0 = ReadSample_01149760(data);
+            short left1 = ReadSample_01149760(data + 4);
+            short left2 = ReadSample_01149760(data + 8);
+            short left3 = ReadSample_01149760(data + 12);
+            short right0 = ReadSample_01149760(data + 2);
+            short right1 = ReadSample_01149760(data + 6);
+            short right2 = ReadSample_01149760(data + 10);
+            short right3 = ReadSample_01149760(data + 14);
+            left[0] = (float)left0;
+            left[1] = (float)left1;
+            left[2] = (float)left2;
+            left[3] = (float)left3;
+            right[0] = (float)right0;
+            right[1] = (float)right1;
+            right[2] = (float)right2;
+            right[3] = (float)right3;
+            left += 4;
+            right += 4;
+            data += 16;
+        }
+        for (unsigned int i = samples - unrolled; i != 0; --i) {
+            short leftSample = ReadBigEndianShort_01149a00(data);
+            short rightSample = ReadBigEndianShort_01149a00(data + 2);
+            *left = (float)leftSample;
+            *right = (float)rightSample;
+            ++left;
+            ++right;
+            data += 4;
+        }
+    } else {
+        unsigned int unrolled = samples & ~3u;
+        const unsigned char* source = data;
+        float* output = outputs[0];
+        for (unsigned int i = unrolled >> 2; i != 0; --i) {
+            short sample0 = ReadSample_01149760(source);
+            short sample1 = ReadSample_01149760(source + 2);
+            short sample2 = ReadSample_01149760(source + 4);
+            short sample3 = ReadSample_01149760(source + 6);
+            output[0] = (float)sample0;
+            output[1] = (float)sample1;
+            output[2] = (float)sample2;
+            output[3] = (float)sample3;
+            output += 4;
+            source += 8;
+        }
+        for (unsigned int i = samples - unrolled; i != 0; --i) {
+            *output = (float)ReadBigEndianShort_01149a00(source);
+            ++output;
+            source += 2;
+        }
+    }
+}
+}}}  // namespace rw::audio::core
+
+namespace rw { namespace audio { namespace core {
 struct DecodeInfo_01149a00 {
     char mPad00[0x18];
     unsigned char mnChannels;        // +0x18

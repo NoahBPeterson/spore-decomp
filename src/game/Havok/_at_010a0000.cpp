@@ -1678,23 +1678,6 @@ extern const float _HK_REAL_EPSILON;   // 0x014a23a4
 extern const float _HK_REAL_ONE;       // 0x01485720
 // ---- items of slice s010aa5f0 end
 
-// ---- items of slice s010ab2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct hkVector4_s010a_b2d0 { hkReal x, y, z, w; };
-static inline hkVector4_s010a_b2d0 hkCross(const hkVector4_s010a_b2d0& a, const hkVector4_s010a_b2d0& b)
-{
-    hkVector4_s010a_b2d0 r;
-    r.x = a.y * b.z - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    r.z = a.x * b.y - a.y * b.x;
-    r.w = 0.0f;
-    return r;
-}
-static inline hkReal hkLen3(const hkVector4_s010a_b2d0& v)
-{
-    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-}
-// ---- items of slice s010ab2d0 end
-
 // ---- items of slice s010abb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float _HK_REAL_EPSILON;   // 0x014a23a4
 extern const float _HK_REAL_ONE;       // 0x01485720
@@ -6756,58 +6739,199 @@ extern "C" void hk3dLinearConstraintBuildJacobian(const JacobianVector& pivotA, 
     out->m_typeCursor = schema;
 }
 
-// @ 0x010ab5d0
-void _hkPulleyConstraintBuildJacobian(const unsigned char* atoms, const unsigned char* bodyA, const unsigned char* bodyB, const unsigned char* out)
+static __forceinline float LengthSquaredOf(const JacobianVector& v)
 {
-    hkVector4_s010a_b2d0 sepA;
-    sepA.x = *(const hkReal*)(atoms + 0x20) - *(const hkReal*)(atoms + 0x00);
-    sepA.y = *(const hkReal*)(atoms + 0x24) - *(const hkReal*)(atoms + 0x04);
-    sepA.z = *(const hkReal*)(atoms + 0x28) - *(const hkReal*)(atoms + 0x08);
-    sepA.w = *(const hkReal*)(atoms + 0x2c) - *(const hkReal*)(atoms + 0x0c);
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+static __forceinline float InverseLengthOf(const JacobianVector& v)
+{
+    const float length2 = LengthSquaredOf(v);
+    return length2 != 0.0f ? 1.0f / (float)sqrt(length2) : 0.0f;
+}
+// Scales v to unit length, or takes the x axis when it is too short.
+static __forceinline void NormalizeOrAxis(JacobianVector& v)
+{
+    if (LengthSquaredOf(v) > _HK_REAL_EPSILON) {
+        const float inverse = InverseLengthOf(v);
+        v.x *= inverse;
+        v.y *= inverse;
+        v.z *= inverse;
+        v.w *= inverse;
+    } else {
+        v.x = g_015b9b20[0].x;
+        v.y = g_015b9b20[0].y;
+        v.z = g_015b9b20[0].z;
+        v.w = g_015b9b20[0].w;
+    }
+}
+static __forceinline void NormalizeOrNegatedAxis(JacobianVector& v)
+{
+    if (LengthSquaredOf(v) > _HK_REAL_EPSILON) {
+        const float inverse = InverseLengthOf(v);
+        v.x *= inverse;
+        v.y *= inverse;
+        v.z *= inverse;
+        v.w *= inverse;
+    } else {
+        v.x = -g_015b9b20[0].x;
+        v.y = -g_015b9b20[0].y;
+        v.z = -g_015b9b20[0].z;
+        v.w = -g_015b9b20[0].w;
+    }
+}
+static __forceinline void CopyXyz(JacobianVector& out, const JacobianVector& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+static __forceinline void ScaleInto(JacobianVector& out, const JacobianVector& v, float s)
+{
+    out.x = v.x * s;
+    out.y = v.y * s;
+    out.z = v.z * s;
+    out.w = v.w * s;
+}
+static __forceinline float RopeLengthOf(const JacobianVector& v)
+{
+    return (float)sqrt((v.x * v.x) + (v.y * v.y) + (v.z * v.z));
+}
+static __forceinline void CopyAll(JacobianVector& out, const JacobianVector& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+    out.w = v.w;
+}
+struct hkPulleyConstraintInfo {
+    JacobianVector m_pivotA;                    // +0x00
+    JacobianVector m_pivotB;                    // +0x10
+    JacobianVector m_fixedPivotA;               // +0x20
+    JacobianVector m_fixedPivotB;               // +0x30
+    hkReal m_ropeLength;                        // +0x40
+    hkReal m_leverageOnBodyB;                   // +0x44
+};
+struct hkPulleySchema { u32 m_header; hkReal m_reserved[2]; };                             // 0xc0715
 
-    hkVector4_s010a_b2d0 sepB;
-    sepB.x = *(const hkReal*)(atoms + 0x10) - *(const hkReal*)(atoms + 0x30);
-    sepB.y = *(const hkReal*)(atoms + 0x14) - *(const hkReal*)(atoms + 0x34);
-    sepB.z = *(const hkReal*)(atoms + 0x18) - *(const hkReal*)(atoms + 0x38);
-    sepB.w = *(const hkReal*)(atoms + 0x1c) - *(const hkReal*)(atoms + 0x3c);
+static __forceinline void SubtractAll(JacobianVector& out, const JacobianVector& a, const JacobianVector& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w - b.w;
+}
+// The constraint in the form the row is built from.
+struct hkPulleyWorkInfo {
+    JacobianVector m_reserved;                  // never read or written here, but it is in the frame
+    JacobianVector m_pivotA;
+    JacobianVector m_pivotB;
+    JacobianVector m_directionA;
+    JacobianVector m_directionB;
+    JacobianVector m_fixedPivotA;
+    JacobianVector m_fixedPivotB;
+    hkReal m_ropeLength;
+    hkReal m_leverageOnBodyB;
+    hkReal m_rhsFactor;
+    hkReal m_virtualMassFactor;
+};
 
-    const hkReal lenA = hkLen3(sepA);
-    const hkReal lenB = hkLen3(sepB);
-    const hkReal leverage = *(const hkReal*)(atoms + 0x40);
+// out = columns * v, summed in the order the stabilized ball-and-socket rows use. The caller sets w.
+static __forceinline void RotateArm(JacobianVector& out, const JacobianVector* columns, const JacobianVector& v)
+{
+    float sum;
+    sum = v.z * columns[2].x;
+    sum += v.y * columns[1].x;
+    sum += v.x * columns[0].x;
+    out.x = sum;
+    sum = v.x * columns[0].y;
+    sum += v.z * columns[2].y;
+    sum += v.y * columns[1].y;
+    out.y = sum;
+    sum = v.x * columns[0].z;
+    sum += v.z * columns[2].z;
+    sum += v.y * columns[1].z;
+    out.z = sum;
+}
+// One row for both bodies: row[0] and row[1] hold the linear parts, row[2] and row[3] the angular ones.
+// row[0].w is the right-hand side and row[2].w the virtual mass.
+static __forceinline void BuildPulleyRow(const hkPulleyConstraintInfo* info, const hkConstraintCore* in, hkJacobian* out)
+{
+    JacobianVector* const row = (JacobianVector*)out->m_cursor;
+    hkPulleySchema* const schema = (hkPulleySchema*)out->m_typeCursor;
+    const hkMassAndVelocity* const bodyA = in->m_bodyA;
+    const hkMassAndVelocity* const bodyB = in->m_bodyB;
 
-    hkVector4_s010a_b2d0 nA, nB;
-    const hkReal invA = (lenA != 0.0f) ? 1.0f / lenA : 0.0f;
-    const hkReal invB = (lenB != 0.0f) ? 1.0f / lenB : 0.0f;
-    nA.x = sepA.x * invA; nA.y = sepA.y * invA; nA.z = sepA.z * invA; nA.w = 0.0f;
-    nB.x = sepB.x * invB * leverage;
-    nB.y = sepB.y * invB * leverage;
-    nB.z = sepB.z * invB * leverage;
-    nB.w = 0.0f;
+    hkPulleyWorkInfo pulley;
+    SubtractAll(pulley.m_directionA, info->m_fixedPivotA, info->m_pivotA);
+    SubtractAll(pulley.m_directionB, info->m_pivotB, info->m_fixedPivotB);
+    NormalizeOrAxis(pulley.m_directionA);
+    NormalizeOrNegatedAxis(pulley.m_directionB);
+    CopyXyz(pulley.m_pivotA, info->m_pivotA);
+    CopyXyz(pulley.m_pivotB, info->m_pivotB);
+    CopyXyz(pulley.m_fixedPivotA, info->m_fixedPivotA);
+    CopyXyz(pulley.m_fixedPivotB, info->m_fixedPivotB);
+    pulley.m_ropeLength = info->m_ropeLength;
+    pulley.m_leverageOnBodyB = info->m_leverageOnBodyB;
+    pulley.m_rhsFactor = in->m_substepInvDeltaTime;
+    pulley.m_virtualMassFactor = in->m_f18;
 
-    const unsigned char* ra = *(const unsigned char* const*)(bodyA + 0x28);
-    const unsigned char* rb = *(const unsigned char* const*)(bodyB + 0x28);
+    JacobianVector linearB;
+    ScaleInto(linearB, pulley.m_directionB, pulley.m_leverageOnBodyB);
+    CopyAll(row[0], pulley.m_directionA);
+    CopyAll(row[1], linearB);
 
-    hkVector4_s010a_b2d0 rA;
-    rA.x = *(const hkReal*)(ra + 0x20);
-    rA.y = *(const hkReal*)(ra + 0x24);
-    rA.z = *(const hkReal*)(ra + 0x28);
-    rA.w = 0.0f;
+    JacobianVector armA;
+    JacobianVector armB;
+    SubtractInto(armA, pulley.m_pivotA, *(const JacobianVector*)bodyA->m_centerOfMass);
+    SubtractInto(armB, pulley.m_pivotB, *(const JacobianVector*)bodyB->m_centerOfMass);
+    {
+        JacobianVector arm;
+        CrossInto(arm, armA, pulley.m_directionA);
+        if (bodyA->m_useInvInertia) {
+            CopyInto(row[2], arm);
+        } else {
+            RotateArm(row[2], (const JacobianVector*)bodyA->m_invInertia, arm);
+            row[2].w = 0.0f;
+        }
+    }
+    {
+        JacobianVector arm;
+        CrossInto(arm, linearB, armB);
+        if (bodyB->m_useInvInertia) {
+            CopyInto(row[3], arm);
+        } else {
+            RotateArm(row[3], (const JacobianVector*)bodyB->m_invInertia, arm);
+            row[3].w = 0.0f;
+        }
+    }
 
-    hkVector4_s010a_b2d0 rB;
-    rB.x = *(const hkReal*)(rb + 0x20);
-    rB.y = *(const hkReal*)(rb + 0x24);
-    rB.z = *(const hkReal*)(rb + 0x28);
-    rB.w = 0.0f;
+    JacobianVector squaresA;
+    MultiplyInto(squaresA, row[2], row[2]);
+    JacobianVector squaresB;
+    MultiplyInto(squaresB, row[3], row[3]);
+    MultiplyInto(squaresA, squaresA, *(const JacobianVector*)&bodyA->m_diagX);
+    MultiplyInto(squaresB, squaresB, *(const JacobianVector*)&bodyB->m_diagX);
+    AddInto(squaresA, squaresB, squaresA);
+    const float leverageSquared = pulley.m_leverageOnBodyB * pulley.m_leverageOnBodyB;
+    const float mass = leverageSquared * bodyB->m_cfmScalar + bodyA->m_cfmScalar + _HK_REAL_EPSILON;
+    const float angular = SumOf(squaresA);
+    row[2].w = pulley.m_virtualMassFactor / (angular + mass);
 
-    hkVector4_s010a_b2d0* o = (hkVector4_s010a_b2d0*)out;
-    o[0] = nA;
-    o[1] = hkCross(rA, nA);
-    o[2] = nB;
-    o[3] = hkCross(rB, nB);
-    o[4].x = lenA + lenB * leverage;   // rope length
-    o[4].y = o[4].z = o[4].w = 0.0f;
-    (void)bodyA;
-    (void)bodyB;
+    JacobianVector ropeA;
+    SubtractInto(ropeA, pulley.m_fixedPivotA, pulley.m_pivotA);
+    JacobianVector& ropeB = linearB;            // retail reuses the vector
+    SubtractInto(ropeB, pulley.m_pivotB, pulley.m_fixedPivotB);
+    row[0].w = (RopeLengthOf(ropeA) + RopeLengthOf(ropeB) * pulley.m_leverageOnBodyB - pulley.m_ropeLength) * pulley.m_rhsFactor;
+
+    schema->m_header = 0xc0715;
+    out->m_cursor = row + 4;
+    out->m_typeCursor = schema + 1;
+}
+
+// @ 0x010ab5d0
+extern "C" void hkPulleyConstraintBuildJacobian(const hkPulleyConstraintInfo* info, const hkConstraintCore* in, hkJacobian* out)
+{
+    BuildPulleyRow(info, in, out);
 }
 
 // @ 0x010abb90
@@ -7032,23 +7156,6 @@ extern "C" void hkAddVelocityBuildJacobian(const hkReal* a, int /*unused*/, hkJa
     jac->m_cursor = jac->m_cursor + 4;
 }
 
-// out = columns * v, summed in the order the stabilized ball-and-socket rows use. The caller sets w.
-static __forceinline void RotateArm(JacobianVector& out, const JacobianVector* columns, const JacobianVector& v)
-{
-    float sum;
-    sum = v.z * columns[2].x;
-    sum += v.y * columns[1].x;
-    sum += v.x * columns[0].x;
-    out.x = sum;
-    sum = v.x * columns[0].y;
-    sum += v.z * columns[2].y;
-    sum += v.y * columns[1].y;
-    out.y = sum;
-    sum = v.x * columns[0].z;
-    sum += v.z * columns[2].z;
-    sum += v.y * columns[1].z;
-    out.z = sum;
-}
 
 // BuildLinearRow with that sum.
 static __forceinline void BuildStabilizedRow(JacobianVector* row, const JacobianVector& pivotA, const JacobianVector& pivotB,

@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
 006a3430 162 Euler-from-matrix: original uses x87 fpatan/fsqrt chains; C atan2f/sqrtf cannot reproduce the exact fpu sequence; equiv: UNSUPPORTED (unresolved ref _atan2f_) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 006a5e10 67 frame: R49 (2026-11-17): retail EH has this-vector dtor (0x554b10) + string16 tmp (0x530670) with no normal-path dtor; tried scoped tmp, guard dismissed, const-ref temporary | Earlier note: vector<basic_string> ctor: helper call/frame schedule differs; equiv PASS (887 valid inputs, 100% coverage)
-006aa130 465 regalloc: (2026-12-19) 24 lines left with string classes that have real destructors: only register choice and string slots differ. || cPropertyManager Factory::WriteResource complete; register allocation / string-slot layout differ
+006aa130 465 regalloc: (2026-12-19) 24 lines left with string classes that have real destructors: only register choice and string slots differ. || cPropertyManager Factory::WriteResource complete; register allocation / string-slot layout differ || (2027-01-01) a local draft reached 95.9% in place (690 bytes, retail 689; 246 instructions, retail 245); left: the begin pointer of the stream description gets another register where the result flag is set.
 006a8340  0  other: restored from match/slices/s006a7e40/s006a7e40.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

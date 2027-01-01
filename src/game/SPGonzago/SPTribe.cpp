@@ -300,34 +300,9 @@ public:
     uint8_t mPad000[0x34];                                  // 0x000
     cTransformNode mNode;                                   // 0x034
 };
-class cCombatantNode {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3c();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-virtual void v4c();
-virtual void v50();
-virtual void v54();
-    virtual float GetValue58();                             // 0x058
-
-    void SetValue(float fValue);                            // 0x00f924e0
-};
+namespace Simulator {
+struct cCreatureBase { void ClampHunger(float value); };  // SPCreatureBase.cpp
+}
 class cTreeStimuli {
 public:
     void* Play(int32_t nA, void* pB, float fC, void* pD);   // 0x00bc97f0
@@ -353,11 +328,9 @@ public:
     uint8_t mPad000[0xc0];                                  // 0x000
     cTransformNode mNode;                                   // 0x0c0
     uint8_t mPad0C4[0x4e4];                                 // 0x0c4
-    cCombatantNode mCombatant;                              // 0x5a8
-    uint8_t mPad5AC[0x5a0];                                 // 0x5ac
+    SP::cCombatant mCombatant;                              // 0x5a8
+    uint8_t mPad670[0xb4c - 0x670];                         // 0x670
     cBehaviorTree* mpBehaviorTree;                          // 0xb4c
-
-    void FUN_00c0b9d0(float fValue);                        // 0x00c0b9d0
 };
 class cValueNode {
 public:
@@ -594,10 +567,7 @@ void* FUN_00bc8400(uint32_t nId, void* pValue);                     // 0x00bc840
 namespace ba5650 { void FUN_00ba5df0(int* keys, int* key); }        // 0x00ba5df0
 void* PlanetModel(void* pOut, const void* pElement, const void* pExtra);   // 0x00b3d350
 struct CitizenCall { bool FUN_00c24560(); };                        // 0x00c24560
-float g_fHotSpotValue = 1.0f;
-const char g_szSimulator[] = "Simulator";
-const char g_szAllocatorFile[] =
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+extern const float kPosseHungerClamp;  // Shared with SPPosseSimulator.cpp
 // ---- items of slice s00c8ec60 end
 
 // ---- items of slice s00c8fbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5128,18 +5098,16 @@ port_00c8ecb0::DequeIter_s00c8ecb0<port_00c8ecb0::Tribe_s00c8ecb0*> FUN_00c8ecb0
 // @ 0x00c8ed30
 cPointerVector* cPointerVector::Init(int32_t nCount, int32_t nUnused)
 {
-    int32_t* pData;
+    void** data;
     if (nCount != 0) {
-        pData = (int32_t*)operator_new(nCount * 0x1c, g_szSimulator, 0, 0,
-                                       g_szAllocatorFile, 0xd1);
+        data = static_cast<void**>(operator new[](nCount * 0x1c, g_SimulatorName, 0, 0,
+                                                  kEastlAllocFile, 0xd1));
+    } else {
+        data = nullptr;
     }
-    else {
-        pData = nullptr;
-    }
-
-    mpBegin = (void**)pData;
-    mpEnd = (void**)pData;
-    mpCapEnd = (void**)(pData + nCount * 7);
+    mpBegin = data;
+    mpEnd = data;
+    mpCapEnd = data + nCount * 7;
     return this;
 }
 
@@ -5911,10 +5879,8 @@ void cTribe::CheatMotives()
 
     for (cCreature** ppIt = mppPeonBegin; ppIt != pPeonEnd; ++ppIt) {
         cCreature* pPeon = *ppIt;
-        pPeon->FUN_00c0b9d0(g_fHotSpotValue);
-
-        float fValue = pPeon->mCombatant.GetValue58();
-        pPeon->mCombatant.SetValue(fValue);
+        reinterpret_cast<Simulator::cCreatureBase*>(pPeon)->ClampHunger(kPosseHungerClamp);
+        pPeon->mCombatant.SetHealthPoints(pPeon->mCombatant.GetMaxHealthPoints());
     }
 
     mfField2C8 = 0.0f;

@@ -1,1 +1,0 @@
-009ac7a0  410  complete; QuatFromVectors: x87 evaluation order and sret/local frame differ

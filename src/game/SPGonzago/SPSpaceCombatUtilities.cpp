@@ -242,8 +242,6 @@ extern Obj DAT_015b7510;
 float g_100 = 100.0f;        // 0x013ec4d0
 extern float g_15b7504;    // 0x015b7504
 extern float g_v0, g_v1, g_v2;     // 0x015b74d0, 0x015b74d4, 0x015b74d8
-extern float g_13eb1bc;              // 0x013eb1bc
-float g_140f7ac = 5000.0f;              // 0x0140f7ac
 typedef unsigned int uint;
 using SP::cPropertyList;
 struct Obj4c {   // vtable slot +0x4c returns int
@@ -420,12 +418,16 @@ struct IconSource {
     char pad[0x31c];
     void* mpMinimapParam;                                       // +0x31c
 };
+#include "SPGonzago/SPToolManager.h"
 struct DistObj {
     char pad[0x148];
     float f148;
     char pad2[0x1cc - 0x14c];
     float f1cc;
-    float Dist();   // 0x0104be30
+    float GetMaxRange()
+    {
+        return reinterpret_cast<SP::cSPSpaceToolData_s0104_bcc0*>(this)->GetMaxRange();
+    }
 };
 // ---- items of slice s010297e0 end
 
@@ -918,16 +920,16 @@ bool FUN_0102ae60(Obj4c* planet)
     return false;
 }
 
-extern const Vec3 gInvalidPosition;   // 0x016de114
+extern const Vec3 gInvalidCombatPosition;   // 0x016de114
 static inline bool SameVec(const Vec3& a, const Vec3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 static inline Vec3 Sub(const Vec3& a, const Vec3& b) { Vec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 static inline float Len(const Vec3& v) { return (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z)); }
 
 // @ 0x0102aec0
-bool FUN_0102aec0(DistObj* self, Vec3* a, Vec3* b)
+bool FUN_0102aec0(DistObj* tool, Vec3* from, Vec3* target)
 {
-    float range = self->Dist() == g_13eb1bc ? g_140f7ac : self->Dist();
-    if (SameVec(gInvalidPosition, *b) || Len(Sub(*b, *a)) > range)
+    const float range = tool->GetMaxRange() == -1.0f ? 5000.0f : tool->GetMaxRange();
+    if (SameVec(gInvalidCombatPosition, *target) || Len(Sub(*target, *from)) > range)
         return true;
     return false;
 }
@@ -1673,9 +1675,6 @@ struct il2c_gm2_s0102c340 { int m(); };
 typedef int (il2c_gm2_s0102c340::*il2c_gp2_s0102c340)();
 extern "C" unsigned char g_01654c05[];
 struct C_00b21340_s0102c340 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-#define STANDIN_ONLY
-#define STANDIN_TOOL_IN_USE
-#include "SPGonzago/StandInCallees.h"
 struct Owner; struct Src;
 void FUN_00ad48b0(Owner* o, Src* s);  // 0x00ad48b0
 // @ 0x0102c340

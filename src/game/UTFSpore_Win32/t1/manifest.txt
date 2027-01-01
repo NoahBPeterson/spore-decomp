@@ -50,3 +50,4 @@
 ../src/game/UTFSpore_Win32/t1.cpp  ?New_T1kernSubTable0Data@@YAPAUkernSubTable0Data@@PAUT1Class@@PAUtsiMemObject@@PAEH@Z  008b9400  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  ?T2_CharCodeToGlyphIndex@@YAGPAUCFFClass_s008bb550@@G@Z  008bdfe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  ?_tsi_NewCFFClass@@YAPAUCFFClass_s008bb550@@PAUInputStream_s008bb550@@PAUtsiMemObject@@HEI@Z  008beca0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  ?DecryptData@@YAHPAEH@Z  008b6bb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

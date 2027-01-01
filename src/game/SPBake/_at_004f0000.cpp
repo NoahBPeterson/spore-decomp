@@ -2703,7 +2703,7 @@ int D_004fe2a0::FUN_004fe2a0(int a4)
 // Transform frame, moved from match/slices/s004fd9a0/s004fd9a0.cpp.
 // ---------------------------------------------------------------------------
 extern const float kRealOne;        // 0x01485720  _HK_REAL_ONE
-extern const float kDegToRad;       // 0x013f1258
+extern const float kFrameRadiansPerDegree;
 
 // The matrix and vector results of the out-of-line math functions, and the locals they are copied into.
 struct Matrix33Value : rw::math::fpu::Matrix33Template<float, 0> {
@@ -2785,7 +2785,7 @@ void TransformDesc_s004fe510::ComputeFrame(const Vector3_s00503c50* axis, const 
     }
     switch (mMode) {  // no mode changes anything here
     }
-    FrameMatrix<9> rotation(AxisAngle<9>(*axis, kDegToRad * angle));
+    FrameMatrix<9> rotation(AxisAngle<9>(*axis, kFrameRadiansPerDegree * angle));
     FrameVector turnedB(Rotated(*refB, rotation));
     *outB = turnedB;
     FrameVector turnedA(Rotated(*refA, rotation));

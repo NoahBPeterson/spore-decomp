@@ -1473,7 +1473,7 @@ struct cSPEditorBlock_s0043_f3a0 {
     void  SetBooleanAttribute(int index, bool value);           // 0x00435a10
     __forceinline bool Paint();                                              // 0x0044c030
     BoundsBox GetBBox(int mode, bool a, bool b);   // 0x0044ae00
-    bool  F3fc20(const BoundsVec3* pPos);   // 0043FC20
+    bool  CanStayAtPosition(const BoundsVec3* pPos);   // 0043FC20
 
     float F3a0();                              // 0043F3A0
     float F3f0();                              // 0043F3F0
@@ -3002,7 +3002,7 @@ struct Blk_s0044_9ed0 {
     void UpdateAfterClone();  // 0x0044a070 (cSPEditorBlockPart::UpdateAfterClone)
     void A4a0e0(M3 orient, bool updatePhysics);
     BBox A4aaa0(int mode);
-    bool A4a9a0(Blk_s0044_9ed0* other);
+    bool IsAncestorOrSelf(Blk_s0044_9ed0* other);
     int FUN_0044aa10(int i);
     void SetBooleanAttribute(int a, int b);    // 0x00435a10
     __forceinline void RebuildPhysics();                      // 0x00452040
@@ -7575,7 +7575,7 @@ inline Model_s0043_fc20* GetEditorModel_s0043_fc20(const cSPEditorBlock_s0043_f3
 // the first two reasons.
 // The local names give retail's stack slots (the unoptimized build orders locals by a hash of their names).
 namespace SP {
-bool cSPEditorBlock_s0043_f3a0::F3fc20(const BoundsVec3* pPos)
+bool cSPEditorBlock_s0043_f3a0::CanStayAtPosition(const BoundsVec3* pPos)
 {
     AutoRefCount_s0043_fc20<Model_s0043_fc20> editorModel(GetEditorModel_s0043_fc20(this));
     bool blocked = false;
@@ -9752,7 +9752,7 @@ void hkRot::Assign(const hkRot& o)
 }
 
 // @ 0x0044a9a0
-bool Blk_s0044_9ed0::A4a9a0(Blk_s0044_9ed0* other)
+bool Blk_s0044_9ed0::IsAncestorOrSelf(Blk_s0044_9ed0* other)
 {
     int count = 0;
     while (other != 0 && other != this && count < 100) {

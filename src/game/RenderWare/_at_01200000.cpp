@@ -5130,24 +5130,7 @@ void FUN_0120c550(Frame fp)
 
 // @ 0x0120c690 (source in src/game/SPEngine/SPDataHelpers.cpp)
 
-// @ 0x0120c700  (FuncInfo 0x014f9dac)
-void FUN_0120c700(Frame fp)
-{
-    Clean<WideStr>(fp, -0x78);
-    Clean<WideStr>(fp, -0x68);
-    Clean<WideStr>(fp, -0x58);
-    Clean<T_553e00>(fp, -0x20);
-    Clean<T_553e00>(fp, -0x8c);
-    Clean<T_553e00>(fp, -0x48);
-    Clean<WideStr>(fp, -0xb4);
-    Clean<WideStr>(fp, -0xb4);
-    Clean<WideStr>(fp, -0xb4);
-    Clean<WideStr>(fp, -0xb4);
-    Clean<WideStr>(fp, -0xb4);
-    Clean<WideStr>(fp, -0xb4);
-    Clean<WideStr>(fp, -0xb4);
-    Clean<WideStr>(fp, -0x30);
-}
+// @ 0x0120c700 (source in src/game/SPEngine/SPProfileInternal.cpp)
 
 // @ 0x0120c7c0 (source in src/game/UTFSpore_Win32/FTPClient.cpp)
 

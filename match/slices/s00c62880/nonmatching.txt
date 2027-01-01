@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00c637b0  533  event handler: complete 0x2489766/0x248975f/0x2489760/0x3337cbb paths, progress cache, city-destroyed/failure/reward calls and base HandleMessage. difftest WEAK (395 valid, 27.6% coverage; event helpers opaque)

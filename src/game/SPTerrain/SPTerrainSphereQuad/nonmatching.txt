@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00fb0100 855 cTerrainSphereQuad::BufferDrawRibbonGeometry: complete reconstruction (per-vertex lerp of the 0x30-byte ribbon source into a 0x24-byte destination, batched through the caller's lock/flush helpers). Not byte-exact: the original fully unrolls the 4-vertex body and rounds every interpolated component through a stack scratch (movss to [esp+0x24] then reload) with a different register assignment, so ours is 899 vs 1193 bytes. flags /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast; difftest WEAK (326 valid, 8.0% coverage)

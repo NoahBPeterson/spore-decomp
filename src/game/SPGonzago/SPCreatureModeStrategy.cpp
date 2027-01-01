@@ -2226,7 +2226,7 @@ extern "C" float kOffsetBase;  // 0x01582e04
 float g_01582e08 = 10.0f;
 float g_01582e0c = 50.0f;
 float g_01582e10 = 1.0f;
-float g_01582e14 = 0.3f;
+float gCombatHealthThreshold = 0.3f;
 float g_01582e18 = 5.0f;
 float g_01582e1c = 0.5f;
 uint32_t g_01582e20 = 1500;
@@ -2767,11 +2767,6 @@ extern "C" void Fn_00d3d420(class cLogHolder* p) throw(...);  // 0x00d3d420
 extern void* __cdecl FUN_00bbf9b0();
 extern "C" void* __cdecl FUN_00b1e500() throw(...);
 __forceinline uint32_t PackARGB(int a, int r, int g, int b) { return mig_0067a590::PackColor_67ac80(a, r, g, b); }
-bool g_flag = false;                                                  // 0x01583344
-uint8_t g_flag2 = 0;                                               // 0x01583345
-float g_t1 = 75.0f;                                                    // 0x01583348
-float g_t2 = 50.0f;                                                    // 0x0158334c
-float g_t3 = 75.0f;                                                    // 0x01583350
 static inline int RoundToInt(float v)
 {
     return SseRoundToInt(v);
@@ -2930,7 +2925,6 @@ struct PtrVec {
     void Reserve(uint32_t n);                                         // 0x00d01790
     __forceinline void DoInsert(void** pos, void* const* value) { ((::S96600*)this)->fn((unsigned int*)pos, (unsigned int*)value); }                    // 0x00b96600
 };
-extern PtrVec g_list;                                                 // 0x01583354
 struct FixedPtrVec {                  // eastl::fixed_vector<void*, 8> on the stack
     void** mpBegin;
     void** mpEnd;
@@ -7639,34 +7633,31 @@ void cCreatureModeStrategy_s00d3_b920::Deactivate()
     FUN_00d3bea0();
 }
 
-struct MinimapIconState {            // 0x01583344
-    u8   mbDirtyA;                   // +0x00
-    u8   mbDirtyB;                   // +0x01
-    u8   mPad02[2];
-    float mField04;                  // +0x04 (0x01583348)
-    float mField08;                  // +0x08 (0x0158334c)
-    float mField0c;                  // +0x0c (0x01583350)
-    u32* mpBegin;                    // +0x10 (0x01583354)
-    u32* mpEnd;                      // +0x14 (0x01583358)
-    // eastl::vector<uint32_t>::erase(first, last), inlined; clear() is erase(begin, end).
-    u32* EraseIcons(u32* first, u32* last)
+struct MinimapIconState {
+    bool mbDirty;
+    u8 mbIconsDirty;
+    float mCenterTimer;
+    float mRefreshTimer;
+    float mIconTimer;
+    PtrVec mIcons;
+
+    void EraseIcons(void** first, void** last)
     {
-        memmove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
-        mpEnd -= (last - first);
-        return first;
+        memmove(first, last, (unsigned int)((char*)mIcons.mpEnd - (char*)last));
+        mIcons.mpEnd -= last - first;
     }
-    void ClearIcons() { EraseIcons(mpBegin, mpEnd); }
+    void ClearIcons() { EraseIcons(mIcons.mpBegin, mIcons.mpEnd); }
 };
 extern MinimapIconState gMinimapIconState;           // 0x01583344
 
 // @ 0x00d3c3b0
 void FUN_00d3c3b0()
 {
-    gMinimapIconState.mbDirtyA = 1;
-    gMinimapIconState.mbDirtyB = 1;
-    gMinimapIconState.mField04 = 0.0f;
-    gMinimapIconState.mField08 = 0.0f;
-    gMinimapIconState.mField0c = 0.0f;
+    gMinimapIconState.mbDirty = 1;
+    gMinimapIconState.mbIconsDirty = 1;
+    gMinimapIconState.mCenterTimer = 0.0f;
+    gMinimapIconState.mRefreshTimer = 0.0f;
+    gMinimapIconState.mIconTimer = 0.0f;
     gMinimapIconState.ClearIcons();
     if (g_minimap != 0) {
         g_minimap->RemoveAllIcons();
@@ -8107,7 +8098,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0xd02942aau, g_01582e08);
         GetFloat(pl, 0x2beb6558u, g_01582e0c);
         GetFloat(pl, 0x2acbad8u, g_01582e10);
-        GetFloat(pl, 0x9a4955ddu, g_01582e14);
+        GetFloat(pl, 0x9a4955ddu, gCombatHealthThreshold);
         GetFloat(pl, 0xffca7ffu, g_01582e18);
         GetFloat(pl, 0x511b50d8u, g_01582e1c);
         GetUInt(pl, 0x31d51f1du, g_01582e20);
@@ -11920,10 +11911,11 @@ void __cdecl sUpdateMinimap(float dt)
     const Vec3* pos = avatar->mSub.GetPosition();
     float aggro = GetPropertyT_float(g_strategy->mpProps, 0xf7dc67f7, 100.0f);
 
-    g_t1 = g_t1 - dt;
-    bool flag = g_flag;
-    if (g_t1 <= 0.0f) {
-        g_t1 = 5.0f;
+    MinimapIconState& state = gMinimapIconState;
+    state.mCenterTimer -= dt;
+    bool flag = state.mbDirty;
+    if (state.mCenterTimer <= 0.0f) {
+        state.mCenterTimer = 5.0f;
         float inv = 0.0f;
         float pz = pos->z;
         float py = pos->y;
@@ -11948,9 +11940,9 @@ void __cdecl sUpdateMinimap(float dt)
         }
     }
 
-    g_t2 = g_t2 - dt;
-    if (g_t2 <= 0.0f || flag) {
-        g_t2 = 2.5f;
+    state.mRefreshTimer -= dt;
+    if (state.mRefreshTimer <= 0.0f || flag) {
+        state.mRefreshTimer = 2.5f;
         cProfile* profile = ((cSpeciesManager*)::SP::GetSpeciesManagerInstance())->GetAvatarProfile();
         cOwner* herd = (cOwner*)GetDesiredAvatarHerd(0);
         float ratio = aggro / PlanetModel()->GetRadius();
@@ -12028,8 +12020,8 @@ void __cdecl sUpdateMinimap(float dt)
         cMinimapWin* mm = g_minimap;
         mm->SetIconColor(pos, avatar->mSub.GetV5c(&tmp));
     }
-    if (g_flag2 || flag) {
-        g_flag2 = 0;
+    if (state.mbIconsDirty || flag) {
+        state.mbIconsDirty = 0;
         g_minimap->Clear(0x8000);
         cPlanetModel* pm = PlanetModel();
         int cont = pm->GetContinent(((cInfoB*)avatar->GetInfo())->GetKey());
@@ -12046,36 +12038,36 @@ void __cdecl sUpdateMinimap(float dt)
         found.mpEnd = found.mpBegin;
         found.mpCap = (void**)(found.mBuf + 32);
         FUN_00b3d440_s00d4_25f0()->Run(pos, aggro * 1.5f, &found, 1, 0);
-        Minimap::Erase(g_list, g_list.mpBegin, g_list.mpEnd);
-        g_list.Reserve((uint32_t)(found.mpEnd - found.mpBegin));
+        Minimap::Erase(state.mIcons, state.mIcons.mpBegin, state.mIcons.mpEnd);
+        state.mIcons.Reserve((uint32_t)(found.mpEnd - found.mpBegin));
         void** qEnd = found.mpEnd;
         for (void** q = found.mpBegin; q != qEnd; ++q) {
             if (pm->GetContinent((uint32_t)*q) == cont) {
-                if (g_list.mpEnd < g_list.mpCap) {
-                    void** slot = g_list.mpEnd;
-                    ++g_list.mpEnd;
+                if (state.mIcons.mpEnd < state.mIcons.mpCap) {
+                    void** slot = state.mIcons.mpEnd;
+                    ++state.mIcons.mpEnd;
                     if (slot) {
                         *slot = *q;
                     }
                 } else {
-                    g_list.DoInsert(g_list.mpEnd, q);
+                    state.mIcons.DoInsert(state.mIcons.mpEnd, q);
                 }
             }
         }
-        Minimap::Reverse(g_list.mpBegin, g_list.mpEnd);
+        Minimap::Reverse(state.mIcons.mpBegin, state.mIcons.mpEnd);
         if (found.mpBegin && found.mpBegin[-1]) {
             operator delete[](found.mpBegin);
         }
     }
 
-    g_t3 = g_t3 - dt;
-    if (g_t3 <= 0.0f) {
-        g_t3 = 1.0f;
+    state.mIconTimer -= dt;
+    if (state.mIconTimer <= 0.0f) {
+        state.mIconTimer = 1.0f;
         for (unsigned int i = 0; i < 1; ++i) {
-            if (g_list.mpBegin == g_list.mpEnd) {
+            if (state.mIcons.mpBegin == state.mIcons.mpEnd) {
                 break;
             }
-            float* item = (float*)g_list.mpEnd[-1];
+            float* item = (float*)state.mIcons.mpEnd[-1];
             void* kind = *(void**)(item + 4);
             if (!g_minimap->UpdateIcon(kind, (const Vec3*)item, 0)) {
                 cIconInfo info;
@@ -12083,11 +12075,11 @@ void __cdecl sUpdateMinimap(float dt)
                 info.mPos = *(const Vec3*)item;
                 g_minimap->AddIcon(kind, &info, 0, 0);
             }
-            g_list.mpEnd = g_list.mpEnd - 1;
+            state.mIcons.mpEnd = state.mIcons.mpEnd - 1;
         }
     }
     if (flag) {
-        g_flag = 0;
+        state.mbDirty = 0;
         g_minimap->SetMode(4);
         g_minimap->UpdateMapTexture();
         return;

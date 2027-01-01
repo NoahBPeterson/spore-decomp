@@ -3,6 +3,5 @@
 00ac8d80 162 complete; SSE sphere-list point test, unrolled/hoist schedule differs (171 vs 111 bytes); flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (100% cov)
 00ad0590  302  Complete vector insert/relocate with 0x20-byte record copies and growth path; difftest UNSUPPORTED (0/400 valid, fault read/write/pool-limit), residual is register allocation and compare/operand ordering (375 vs 369 bytes). flags /O2 /MD /Gy /EHsc /TP.
 00d5a260 1765 locomotion steering update: complete; branch layout, register allocation and x87/SSE mix differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00d5c620 214 frame: Capturing the copy range and passing the position by value recovered the size but left the local stack offsets and floating-point loads different. Earlier: cCityVisualizer::FUN_00d5c620 (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-): complete reconstruction (VecBuilder stack object, the FUN_00829110/FUN_00d5bb50 pair, per-citizen stimulus emission at the 0.25f rate and the Release/delete[] cleanup); differs in local frame layout and register allocation -- 12 bytes over size. equiv PASS (231 valid, 62.9% coverage)
 00d59750  0  other: restored from match/slices/s00d58a80/s00d58a80.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00d5c580  0  other: restored from match/slices/s00d5bfa0/s00d5bfa0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

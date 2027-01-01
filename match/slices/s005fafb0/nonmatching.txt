@@ -1,1 +1,1 @@
-005fafb0  16  other: lifted by a tool, never hand-edited: complete, shares 97% of its instructions with the original (908 bytes, original 924); flags /O2 /MD /Gy /TP
+005fafb0  16  other: lifted by a tool, never hand-edited: complete, shares 97% of its instructions with the original (908 bytes, original 924); flags /O2 /MD /Gy /TP; 2026-12-31 rewritten by hand (not merged): same 299 of 300 instructions, 281 exact; only the title pointer (name.mpBegin) is coloured eax where retail has ecx, and the scratch registers after it rotate

@@ -3936,7 +3936,7 @@ struct __declspec(align(16)) RadialRay {
 };
 
 struct __declspec(align(16)) RayHitResult {
-    RayHitResult(hkVector4* normal) : m_normalOut(normal), m_distOut(0), m_userData(0), m_entity(0) {}
+    RayHitResult(hkVector4* normal) : m_distOut(0), m_userData(0), m_entity(0) { m_normalOut = normal; }
     int m_status;
     __declspec(align(16)) hkVector4 m_pos;
     hkVector4* m_normalOut;
@@ -4022,15 +4022,27 @@ struct PlacementHost {
     int mObjects;             // +0x11c
 };
 
-__forceinline float Length3Ref(const float& x, const float& y, const float& z) { return sqrtf(x * x + (y * y + z * z)); }
-__forceinline float LengthFrom(const cSPVector3& offset, const cSPVector3& origin)
+__forceinline float GetX(const cSPVector3& v) { return v.x; }
+__forceinline float GetY(const cSPVector3& v) { return v.y; }
+__forceinline float GetZ(const cSPVector3& v) { return v.z; }
+
+// Distance of origin + offset from the planet's centre. Read through value getters, the y and z sums stay in memory as in retail.
+__forceinline float DistanceOf(const cSPVector3& origin, const cSPVector3& offset)
 {
-    return Length3Ref(offset.x + origin.x, origin.y + offset.y, origin.z + offset.z);
+    const cSPVector3 p(origin.x + offset.x, origin.y + offset.y, origin.z + offset.z);
+    return sqrtf(GetX(p) * GetX(p) + GetY(p) * GetY(p) + GetZ(p) * GetZ(p));
 }
 
 __forceinline void Flatten(cSPVector3& out, const cSPVector3& local) { out.x = local.x; out.y = local.y; out.z = 0.0f; }
 
-__forceinline float Length3(float x, float y, float z) { return sqrtf(x * x + (y * y + z * z)); }
+// Distance of the surface that was hit from the planet's centre; passes on its normal when the caller wants it.
+__forceinline float HitDistance(const RayHitResult& hit, cSPVector3* normalOut)
+{
+    if (normalOut)
+        *normalOut = *(cSPVector3*)hit.m_normalOut;
+    const hkVector4& p = hit.m_pos;
+    return sqrtf(p.x * p.x + (p.y * p.y + p.z * p.z));
+}
 
 }
 
@@ -4089,17 +4101,16 @@ float Planet_PlaceDistance(void* entry, PlacementModel* model, const float* pos,
             v.z = ray.m_pos.z - body->mPosition.z;
             Flatten(v, nSPCreatureAnim::QuatRotateInverse(body->mOrientation, v));
             body = model->mpBody;
-            return LengthFrom(nSPCreatureAnim::QuatRotate(body->mOrientation, v), body->mPosition);
+            return DistanceOf(body->mPosition, nSPCreatureAnim::QuatRotate(body->mOrientation, v));
         }
-    } else if (host) {
+        return HitDistance(hit, normalOut);
+    }
+    if (host) {
         FUN_00b669b0(&ray, (cPlanetModel*)planet, (hkWorld_s00b6_5b10*)g_167ecd0, (RayObjList*)&host->mObjects, useWorld, &hit, !surfaceOnly);
     } else {
         FUN_00b668c0(&ray, (cPlanetModel*)planet, (hkWorld_s00b6_5b10*)g_167ecd0, 0, useWorld, &hit, false);
     }
-
-    if (normalOut)
-        *normalOut = *(cSPVector3*)hit.m_normalOut;
-    return Length3(hit.m_pos.x, hit.m_pos.y, hit.m_pos.z);
+    return HitDistance(hit, normalOut);
 }
 
 // @ 0x00b36bb0

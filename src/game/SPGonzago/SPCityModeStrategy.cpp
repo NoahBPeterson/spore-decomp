@@ -46,6 +46,7 @@ extern "C" void Fn_00d3d420() throw(...);
 #include "Spui/cUIHints.h"
 #include "SP/MissionMgr.h"
 #include "SP/SlotMessage.h"
+#define CIVMODESTRATEGY_CITY_EVENTS
 #include "Simulator/cCivModeStrategy.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/cCultureSet.h"
@@ -1644,6 +1645,10 @@ extern "C" unsigned char g_01581bc8[];
 extern "C" unsigned char g_01581bcc[];
 extern "C" unsigned char g_01581bd0[];
 struct C_0067aaf0_s00cf7520 { int FUN_0067aaf0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float, float, float, unsigned int, unsigned int); int FUN_0067aaf0(il2c_k3_s00cf7520, unsigned int, unsigned int, float, float, float, unsigned int, unsigned int); };
+// @ 0x00cf7510
+struct M_00cf7510_00cf0eb0 { void FUN_00cf0eb0(SP::cSpatialObject* pObject); };   // 0x00cf0eb0
+void Simulator::cCivModeStrategy::FUN_00cf7510(SP::cSpatialObject* pObject) { ((M_00cf7510_00cf0eb0*)mpInputStrategy)->FUN_00cf0eb0(pObject); }
+
 // @ 0x00cf7520
 void FUN_00cf7520()
 {
@@ -1803,7 +1808,7 @@ __declspec(noinline) bool IsCityVehicleSpecialtyMismatch()
 
 
 // @ 0x00cf7920
-extern "C" void FUN_00cf7920() throw(...)
+void Simulator::cCivModeStrategy::FUN_00cf7920()
 {    CivEventReq req;
     req.m_id = 0x6307841;
     req.m_pad04 = 0;

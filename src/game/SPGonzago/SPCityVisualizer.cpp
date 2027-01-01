@@ -1557,7 +1557,7 @@ extern const float kOne;              // 0x01485720
 static const float kTwo = 2.0f;              // 0x01470f1c (a pooled literal in retail)
 extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
-extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
+extern wchar_t gEmptyString16[];      // 0x01667bac  eastl empty string
 struct Sphere { float x, y, z, r2a, r2b; };   // 0x14 bytes
 #define VSLOT(n) virtual void s##n();
 struct Ref {   // refcounted noun handle
@@ -4168,7 +4168,7 @@ struct Text_00acf230 {                            // +0x104: 16-bit string
     const wchar_t* mpEnd;
     const wchar_t* mpCapacity;
     int            mAllocator;
-    Text_00acf230() : mpBegin(kEmptyString16), mpEnd(kEmptyString16), mpCapacity(kEmptyString16 + 1) {}
+    Text_00acf230() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
 };
 struct Pointers_00acf230 {                        // +0x118
     void* mpBegin;
@@ -9990,14 +9990,25 @@ void cCityVisualizer::FUN_00d5c620(void* vec, int count)
     VecBuilder tmp((int)(mCitizenEnd - mCitizenBegin), &mAllocA70);
     void* out;
     FalseType tag;
+    CopyIterator cEnd(mCitizenEnd);
+    CopyIterator cBegin(mCitizenBegin);
     void** const first = (void**)tmp.mBegin;
-    ((UninitCopyFn)&UninitCopyRefs_00829110)(&out, CopyIterator(mCitizenBegin), CopyIterator(mCitizenEnd), CopyIterator(first), tag);
+    ((UninitCopyFn)&UninitCopyRefs_00829110)(&out, cBegin, cEnd, CopyIterator(first), tag);
     const PositionArg position(((float*)vec)[0], ((float*)vec)[1], ((float*)vec)[2]);
-    void** const last = (void**)out;
+    void** last = (void**)out;
     FUN_00d5bb50(first, last, position);
-    for (int i = 0; i < (int)(last - first) && count > 0; ++i, --count)
-        ((Stimuli*)((char*)((Entity**)first)[i]->mB4c + 8))->Add(0x2000, 0, 0.25f, 0);
-    for (void **it = first, **end = (void**)out; it < end; ++it) {
+    int n = (int)(last - first);
+    int i = 0;
+    if (n > 0) {
+        do {
+            if (count <= 0) break;
+            ((Stimuli*)((char*)((Entity**)first)[i]->mB4c + 8))->Add(0x2000, 0, 0.25f, 0);
+            ++i;
+            --count;
+        } while (i < n);
+        last = (void**)out;
+    }
+    for (void **it = first; it < last; ++it) {
         if (*it) ((RefCount*)*it)->Release();
     }
     if (first && ((ArrayHeader*)first)[-1].mAlloc != 0) EASTL_allocator_deallocate(first);

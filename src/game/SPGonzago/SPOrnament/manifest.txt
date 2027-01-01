@@ -24,3 +24,4 @@
 ../src/game/SPGonzago/SPOrnament.cpp  ?AddSegment@TotemPole@@QAEXIABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00c8dc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?SetLocalExtents@cTotemPoleExtents@@QAEXABUcSPBoundingBox@@M@Z  00c8d460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?InitFromDefinition_00c40ab0@cInteractiveOrnament_s00c4_04c0@@QAE_NPAXHI@Z  00c40ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  ?SetModelWorld@cTotemPoleModels@@UAE_NPAX@Z  00c8e000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

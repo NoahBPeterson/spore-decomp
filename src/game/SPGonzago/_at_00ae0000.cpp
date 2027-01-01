@@ -419,7 +419,7 @@ struct SpaceTool { void ReleaseSelected(void* p);     bool CheckEntry(void *);
 };
 namespace s00ad79d0 { struct CamInfo { void* getLocation(void* pout); }; }
 namespace s00adbca0 { struct IRef; struct NameTbl { void Insert(unsigned int key, IRef* p, unsigned int slot); }; }
-namespace s00adf840 { struct Sim { int enterMode(int mode, unsigned char a2, unsigned char a3, unsigned char a4, int a5); void resetAll(); }; }
+namespace s00adf840 { struct Sim { int updateEffects(); int enterMode(int mode, unsigned char a2, unsigned char a3, unsigned char a4, int a5); void resetAll(); }; }
 namespace ns00b318d0 { struct cGameTimeManager_s00b318d0 { bool TogglePauseGate(unsigned int id); }; }
 class cSpaceInventoryItem_s0103_c3a0;
 template<class T> class AutoRefCount;
@@ -514,7 +514,6 @@ struct Ops {
     char  op5C0DD0();
     void  setVisible(int);
     void  setupB10(int, int);
-    int   fnD1A0();
     int   fnC490();
     void  fnDC60();
     void  fnDB50();
@@ -883,7 +882,6 @@ struct CinematicManager : CinematicMessageHandler, CinematicSubsystem {
         }
     }
     __forceinline bool LookupTarget(const int& id, CinematicTarget& target) { return (char)((TC_LookupTarget)&::s00adaad0::FUN_00adb2a0)(this, id, &target) != 0; }
-    int FUN_00add1a0();           // the state of the dialog: 1 = finished
     void Update(unsigned realTime, unsigned gameTime);
 };
 
@@ -917,7 +915,7 @@ void CinematicManager::Update(unsigned realTime, unsigned gameTime)
     }
 
     UpdateWaiting(dt);
-    const int first = FUN_00add1a0();
+    const int first = ((::s00adf840::Sim*)this)->updateEffects();   // 1 = no effect left
     const int second = ((::s00adbca0::Placer*)this)->UpdateTarget();
 
     for (unsigned i = 0, n = mActionDataList.size(); i < n; ++i) {

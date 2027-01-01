@@ -1,5 +1,0 @@
-# 0x00717ce0: c2's choices that make cl 15.00 build retail's bytes from _at_00710000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?FUN_00717ce0@@YIXPAUSelEditor@@@Z k0#1 ecx
-scratch ?FUN_00717ce0@@YIXPAUSelEditor@@@Z t1263 eax
-scratch ?FUN_00717ce0@@YIXPAUSelEditor@@@Z t1214 edx

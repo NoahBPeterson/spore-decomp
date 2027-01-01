@@ -1,0 +1,11 @@
+{
+  "SP::Audio::cICityMusic": {
+    "decl_overrides": [
+      {
+        "decl": "virtual void Start(cSPVector3 const &)",
+        "replace": "virtual void slot_8();\n  virtual void Start(cSPVector3 const &)",
+        "evidence": "one retail-only slot before Start: 0x00bf4370 starts the first city's music through +0x24 (slot 9) with the city's position; 0x00bf0f90 calls Pause at +0x2c (slot 11) and SetPosition at +0x30 (slot 12)"
+      }
+    ]
+  }
+}

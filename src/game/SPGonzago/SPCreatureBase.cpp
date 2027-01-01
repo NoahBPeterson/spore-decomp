@@ -2200,7 +2200,7 @@ struct CAnim {
     virtual void  Slot40(int a, int v);         // 0x40
     PV                                          // 0x44
     virtual void  Slot48(int a, void* cb);      // 0x48
-    virtual void  Slot4c(int a, int flags, int b);  // 0x4c
+    virtual void  Slot4c(int a, unsigned __int64 slots);  // 0x4c, callback data: two packed slot sets
     uint8_t  pad4[0x160];    // +0x04 .. +0x164
     cSPVector3  mLocalOffset;   // +0x164
     uint8_t  pad170[0xc];
@@ -12367,31 +12367,31 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
 }
 
 // @ 0x00c14070
-void __fastcall FUN_00c14070(CCreature* self, void* edx, uint32_t* prop)
+void __fastcall FUN_00c14070(CCreature* self, void* edx, AnimBinding* binding)
 {
     (void)edx;
-    if (!self->mpAnimating || !prop)
+    if (!self->mpAnimating || !binding)
         return;
 
-    if (prop[7]) {
-        ((anim_qb*)((CAnim*)self->mpAnimating)->mpP184)->Foo((int)prop[7], 0);
-        prop[7] = 0;
+    if (binding->handle) {
+        ((anim_qb*)((CAnim*)self->mpAnimating)->mpP184)->Foo(binding->handle, 0);
+        binding->handle = 0;
     }
 
-    int key = (int)prop[2];
-    C5b0_00c0c5b0((int)self, key, &key);
+    int animID = (int)binding->f08;
+    C5b0_00c0c5b0((int)self, animID, &animID);
 
-    prop[7] = (uint32_t)((CAnim*)self->mpAnimating)->Slot08(key, 0);
-    ((CAnim*)self->mpAnimating)->Slot0c((int)prop[7], 2);
-    ((CAnim*)self->mpAnimating)->Slot18((int)prop[7]);
-    ((CAnim*)self->mpAnimating)->Slot1c((int)prop[7], 3.0f);
-    ((CAnim*)self->mpAnimating)->Slot20((int)prop[7], 1);
-    ((CAnim*)self->mpAnimating)->Slot24((int)prop[7], -1.0f);
-    ((CAnim*)self->mpAnimating)->Slot3c((int)prop[7], (uint8_t)prop[6] == 0);
-    ((CAnim*)self->mpAnimating)->Slot40((int)prop[7], (int)prop[2]);
-    uint32_t flags = *prop | 0xffffff00;
-    ((CAnim*)self->mpAnimating)->Slot48((int)prop[7], (void*)&FUN_00c10210);
-    ((CAnim*)self->mpAnimating)->Slot4c((int)prop[7], (int)flags, 0);
+    binding->handle = (int)((CAnim*)self->mpAnimating)->Slot08(animID, 0);
+    ((CAnim*)self->mpAnimating)->Slot0c(binding->handle, 2);
+    ((CAnim*)self->mpAnimating)->Slot18(binding->handle);
+    ((CAnim*)self->mpAnimating)->Slot1c(binding->handle, 3.0f);
+    ((CAnim*)self->mpAnimating)->Slot20(binding->handle, 1);
+    ((CAnim*)self->mpAnimating)->Slot24(binding->handle, -1.0f);
+    ((CAnim*)self->mpAnimating)->Slot3c(binding->handle, binding->flags == 0);
+    ((CAnim*)self->mpAnimating)->Slot40(binding->handle, (int)binding->f08);
+    unsigned __int64 slots = binding->id | 0xffffff00;
+    ((CAnim*)self->mpAnimating)->Slot48(binding->handle, (void*)&FUN_00c10210);
+    ((CAnim*)self->mpAnimating)->Slot4c(binding->handle, slots);
 }
 
 // @ 0x00c141b0

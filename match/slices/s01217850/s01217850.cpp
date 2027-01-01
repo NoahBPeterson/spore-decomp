@@ -57,8 +57,6 @@ void __cdecl FUN_012189c0() {}
 void __cdecl FUN_012189f0() {}
 // @ 0x01218a20
 void __cdecl FUN_01218a20() {}
-// @ 0x01218b60
-void __cdecl FUN_01218b60() {}
 // @ 0x01218c10
 void __cdecl FUN_01218c10() {}
 // @ 0x01218c40 (source in match/slices/s01213b70/s01213b70.cpp)

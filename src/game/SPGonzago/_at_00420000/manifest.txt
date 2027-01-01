@@ -150,12 +150,12 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ?Insert@WStr6@@QAEXPA_WPB_W1@Z  00428b90  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorSetup@@YAXPAUFunctorA@@PAUEditorResource@@@Z  00428ec0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorNotifyA@@YAXPAUFunctorA@@PAUEditorResource@@@Z  00428f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorHandler419000@@YAXPAUFinisher@@PAULoadTask@@@Z  00428f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorHandler419690@@YAXHPAUEditorResource@@@Z  00428f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?RunEditorLoadTask@@YAXPAUFinisher@@PAULoadTask@@@Z  00428f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?PrepareEditorResource@@YAXHPAUEditorResource@@@Z  00428f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorNotifyB@@YAXPAUFunctorA@@PAUEditorResource@@@Z  00428fc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterUpdateModels@@YAXPAURequestState@@PAUUpdater@@@Z  00429000  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterDispatch@@YAXPAXPAUUpdater@@@Z  00429040  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterHandler41A0C0@@YAXHPAUUpdater@@@Z  00429080  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?RunUpdaterBake@@YAXHPAUUpdater@@@Z  00429080  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertValue@KeySet@@QAE?AUPairIB_s0042_90c0@@ABUKey_s0107_1a00@@Utrue_type@@@Z  004290c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?ReleaseHeap@WideFixedBuf@@QAEXXZ  004292a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?ClearBuckets@HashTable@@QAEXPAPAUHNode@@I@Z  0042a7b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -178,8 +178,8 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedFillFloat@mig_s0042e860@@YAPAPAMPAPAMPAMI1@Z  0042efc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedCopyElem48@mig_s0042e860@@YAPAPAUElem48_s0042e860@1@PAPAU21@PAU21@11@Z  0042f020  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedFillElem48@mig_s0042e860@@YAXPAUElem48_s0042e860@1@I0@Z  0042f0a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedFillHeapRec@mig_s0042e860@@YAXPAUHeapRec_s0042e860@1@00@Z  0042f100  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?MergeRanges@mig_s0042f160@@YAPAUMergeElem_s0042f160@1@PBU21@000PAU21@@Z  0042f160  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedFillHeapRec@mig_s0042e860@@YAXPAUElem3_s0042b9e0@mig_s0042b9e0@@0ABU23@UEmpty_s0042b9e0@@@Z  0042f100  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?MergeRanges@mig_s0042f160@@YAPAUElem3_s0042b9e0@mig_s0042b9e0@@PBU23@000PAU23@UEmpty_s0042b9e0@@@Z  0042f160  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ??0UIntVector_s0042f160@mig_s0042f160@@QAE@ABU01@@Z  0042f280  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ??0UIntVectorBase_s0042f160@mig_s0042f160@@QAE@IABUAlloc_s0042f160@1@@Z  0042f2e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DequeCopy@mig_s0042f160@@YA?AUDequeIter_s0042f160@1@U21@00@Z  0042f490  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

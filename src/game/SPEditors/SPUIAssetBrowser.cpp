@@ -11,6 +11,8 @@ extern "C" char g_13ff800[];
 #include <intrin.h>
 #include "game/types.h"
 #include "EA/Stopwatch.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Point2DT.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cString.h"
 #include "SP/cPropertyList.h"
@@ -1327,7 +1329,7 @@ struct IRefCounted2 {
     virtual int Release();
 };
 struct cISPLargeAssetView : IRefCounted2 {      // secondary interface living at +0xc of the concrete view
-    virtual void Show(int a, int b, int c, int d, int e);   // slot 2
+    virtual void Show(int server, int asset, int callerID, bool ready, bool flag);   // slot 2
     virtual void Hide();                                    // slot 3
 };
 struct LargeViewBase0 { virtual void Reserved(); int pad; };
@@ -1340,8 +1342,16 @@ struct LargeViewMap {
         return *(cISPLargeAssetView**)((MapFindInsert*)this)->FindOrInsert((unsigned int*)&key);
     }
 };
-struct LargeViewRef {                           // AutoRefCount<cISPLargeAssetView>
-    cISPLargeAssetView* p;
+struct WindowRect_s0064_78c0 {                  // EA::RectT<float> with a member-wise copy constructor
+    float mLeft, mTop, mRight, mBottom;
+    WindowRect_s0064_78c0(const WindowRect_s0064_78c0& other)
+        : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
+    float Width() const { return mRight - mLeft; }
+    float Height() const { return mBottom - mTop; }
+    EA::Point2DT<float> Center() const {
+        const float y = (mBottom + mTop) * 0.5f;
+        return EA::Point2DT<float>((mRight + mLeft) * 0.5f, y);
+    }
 };
 struct IWindowS {
     virtual int AddRef();
@@ -1358,7 +1368,7 @@ struct IWindowS {
     virtual void vpad11();
     virtual void vpad12();
     virtual void vpad13();
-    virtual const float* GetArea();
+    virtual const WindowRect_s0064_78c0& GetArea();
     virtual void vpad15();
     virtual void vpad16();
     virtual void vpad17();
@@ -1393,7 +1403,7 @@ struct IWindowS {
     virtual void vpad46();
     virtual void vpad47();
     virtual void vpad48();
-    virtual float* ToLocal(float* out, float x, float y);
+    virtual EA::Point2DT<float> ToLocal(EA::Point2DT<float> point);
 };
 struct IAssetViewS {   // selected-asset object returned by FUN_00645300
     virtual void vpad0();
@@ -1427,6 +1437,7 @@ struct AnimTarget {    // temporary animation target; its inlined dtor resets tw
     int pad;
     void* vtbl2;
     IWindowS* pWin;
+    char mState[0x70];   // timer, start and target values
     ~AnimTarget() { vtbl = g_animTargetVtbl; vtbl2 = g_animTargetVtbl2; if (pWin) pWin->Release(); }
 };
 struct cSPUIAnimator_s0064_70b0 {
@@ -1458,14 +1469,14 @@ struct cSPUIAssetBrowser_s0064_70b0 {
     char pad2[0x3c - 0x25];
     float mLargeCardHideTime;                      // +0x3c
     char pad3[0x84 - 0x40];
-    IWindowS* mWinLargeCardInputBlocker;           // +0x84
+    EA::AutoRefCount<IWindowS> mWinLargeCardInputBlocker;           // +0x84
     char pad4[0x9c - 0x88];
-    IWindowS* mWinLargeCard;                       // +0x9c
+    EA::AutoRefCount<IWindowS> mWinLargeCard;                       // +0x9c
     void* mpMsgServerHandle;                       // +0xa0
     char pad5[0x138 - 0xa4];
     LargeViewMap mLargeAssetViews;                 // +0x138 (retail layout)
     char pad6[0x158 - 0x13c];
-    LargeViewRef mCurrentLargeAssetView;           // +0x158
+    EA::AutoRefCount<cISPLargeAssetView> mCurrentLargeAssetView;           // +0x158
     char pad7[0x1a8 - 0x15c];
     int mCallerID;                                 // +0x1a8
     char pad8[0x23d - 0x1ac];
@@ -1475,10 +1486,10 @@ struct cSPUIAssetBrowser_s0064_70b0 {
     __forceinline IAssetViewS* GetSelectedAsset() { return (IAssetViewS*)((SP::cSPUIAssetBrowser*)this)->Get_10(); }    // 0x645300
 };
 extern "C" IAudioSystem* __cdecl GetSystemAT() throw(...);               // EA::Audio::GetSystemAT (0xa206f0)
-float __stdcall GetElapsedSeconds(float duration, int zero);                     // SPUIHelpers::GetElapsedSeconds (0x805080)
-AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindowS* win, float x, float y, float dur);   // 0x7f80d0
-AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindowS* win, int alpha, float dur);        // 0x7f8290
-AnimTarget* __cdecl CreateScaleTarget(AnimTarget* out, IWindowS* win, float scale, float dur);           // 0x7f81d0
+namespace SPUIHelpers { float GetElapsedSeconds(); }                     // 0x00805080
+AnimTarget __cdecl CreatePositionTarget(IWindowS* win, EA::Point2DT<float> position, float start, float duration, int type);   // 0x007f80d0
+AnimTarget __cdecl CreateShadeAlphaTarget(IWindowS* win, int alpha, float start, float duration, int type);                    // 0x007f8290
+AnimTarget __cdecl CreateScaleTarget(IWindowS* win, float scale, float start, float duration, int type);                       // 0x007f81d0
 void SetWindowScaleXY(UIWindowInterface* w, float sx, float sy);                                         // 0x808190
 __forceinline void SetScale(IWindowS* win, float sx, float sy) { SetWindowScaleXY((UIWindowInterface*)win, sx, sy); }
 #define ASSIGN(k) { \
@@ -1488,11 +1499,7 @@ __forceinline void SetScale(IWindowS* win, float sx, float sy) { SetWindowScaleX
         if (p != old) { if (p) p->AddRef(); slot = p; if (old) old->Release(); } }
 #define NEXT_P() { LargeAssetView* t = view; p = t ? static_cast<cISPLargeAssetView*>(t) : 0; }
     void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
-extern "C" const float g_13eb8c8;   // 0.3f
-extern "C" const float g_13ef74c;   // 0.15f
-extern "C" const float g_1471064;   // 0.5f
 extern "C" const float g_13f9428;   // 0.001f
-extern "C" const float g_1488874;   // 0.1f
 // ---- items of slice s006470b0 end
 
 // ---- items of slice s00643b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3559,6 +3566,25 @@ bool Owner::Insert15C(uint32_t a, IRef* b)
     return r.inserted;
 }
 
+// eastl::hashtable<uint32_t, ...>::find (retail 0x00645ed0).  Its body stays visible here because FindOrInsert's
+// callers depend on the compiler seeing that the key is only read.
+__declspec(noinline) void MapFindInsert::find(InsertResult* out, const uint32_t* key)
+{
+    struct MapNode { uint32_t mKey; void* mpValue; MapNode* mpNext; };
+    const uint32_t k = *key;
+    const uint32_t bucket = k % mBucketCount;
+    MapNode** const buckets = (MapNode**)mpBuckets;
+    for (MapNode* node = buckets[bucket]; node; node = node->mpNext) {
+        if (k == node->mKey) {
+            out->node = node;
+            out->bucket = buckets + bucket;
+            return;
+        }
+    }
+    out->node = buckets[mBucketCount];
+    out->bucket = buckets + mBucketCount;
+}
+
 // @ 0x00646f40
 __declspec(noinline) uint32_t* MapFindInsert::FindOrInsert(uint32_t* key)
 {
@@ -3678,93 +3704,74 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::CreateLargeAssetViews()
     { LargeAssetView* t = view; if (t) ((IRefCounted*)t)->Release(); }
 }
 
+static __forceinline void AnimateAlpha(cSPUIAnimator_s0064_70b0* anim, IWindowS* window, int alpha, float duration)
+{
+    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&CreateShadeAlphaTarget(window, alpha, SPUIHelpers::GetElapsedSeconds(), duration, 0), (EA::COM::IRefCount*)window, 2);
+}
+
+static __forceinline void AnimateScale(cSPUIAnimator_s0064_70b0* anim, IWindowS* window, float scale, float duration)
+{
+    ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&CreateScaleTarget(window, scale, SPUIHelpers::GetElapsedSeconds(), duration, 0), (EA::COM::IRefCount*)window, 0);
+}
+
 // @ 0x006478c0
 void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visible, const float* rect, bool immediate)
 {
     cSPUIAnimator_s0064_70b0* anim = (cSPUIAssetBrowser_s0064_70b0*)SP::AssetBrowser() ? ((cSPUIAssetBrowser_s0064_70b0*)SP::AssetBrowser())->mAnimator : 0;
-    if (mWinLargeCard == 0) return;
+    if (!mWinLargeCard) return;
     if (anim) {
-        ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)mWinLargeCard, -1);
-        ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)mWinLargeCardInputBlocker, -1);
+        ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)mWinLargeCard.get(), -1);
+        ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)mWinLargeCardInputBlocker.get(), -1);
     }
     if (visible) {
         if (mWinLargeCardInputBlocker) mWinLargeCardInputBlocker->SetFlag(1, visible);
         if (anim) {
             if (rect) {
-                const float* area = mWinLargeCard->GetArea();
-                float ch = area[3] - area[1];
-                float sy = (rect[3] - rect[1]) / ch;
-                float cw = area[2] - area[0];
-                float sx = (rect[2] - rect[0]) / cw;
-                SetScale(mWinLargeCard, sx, sy);
-                const float* pt;
-                float tmp[2];
-                float centre[2];
-                IWindowS* parent = mWinLargeCard->GetParent();
-                if (parent) {
-                    pt = mWinLargeCard->GetParent()->ToLocal(tmp, (rect[2] + rect[0]) * g_1471064, (rect[3] + rect[1]) * g_1471064);
-                } else {
-                    centre[0] = (rect[2] + rect[0]) * g_1471064;
-                    centre[1] = (rect[3] + rect[1]) * g_1471064;
-                    pt = centre;
-                }
-                float px = pt[0] - cw * g_1471064;
-                float py = pt[1] - ch * g_1471064;
-                mWinLargeCard->SetLocation(px, py);
-                AnimTarget t;
-                ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreatePositionTarget(&t, mWinLargeCard, 0.0f, 0.0f, GetElapsedSeconds(g_13eb8c8, 0))), (EA::COM::IRefCount*)mWinLargeCard, 1);
+                // grow the card out of the given rectangle
+                WindowRect_s0064_78c0 area = mWinLargeCard->GetArea();
+                WindowRect_s0064_78c0 from = *(const WindowRect_s0064_78c0*)rect;
+                const float width = area.Width();
+                const float height = area.Height();
+                SetScale(mWinLargeCard, from.Width() / width, from.Height() / height);
+                const EA::Point2DT<float>& center = mWinLargeCard->GetParent() ? mWinLargeCard->GetParent()->ToLocal(from.Center()) : from.Center();
+                const float x = center.x - width * 0.5f;
+                const float y = center.y - height * 0.5f;
+                mWinLargeCard->SetLocation(x, y);
+                ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&CreatePositionTarget(mWinLargeCard, EA::Point2DT<float>(0.0f, 0.0f), SPUIHelpers::GetElapsedSeconds(), 0.3f, 0), (EA::COM::IRefCount*)(IWindowS*)mWinLargeCard, 1);
             }
         }
         if (anim) {
             mWinLargeCard->SetLocation(0.0f, 0.0f);
-            { AnimTarget t;
-              ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateShadeAlphaTarget(&t, mWinLargeCard, 0xff, GetElapsedSeconds(g_13eb8c8, 0))), (EA::COM::IRefCount*)mWinLargeCard, 2); }
-            { AnimTarget t;
-              ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateScaleTarget(&t, mWinLargeCard, 1.0f, GetElapsedSeconds(g_13eb8c8, 0))), (EA::COM::IRefCount*)mWinLargeCard, 0); }
-            SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)mWinLargeCardInputBlocker, 0.0f);
-            { AnimTarget t;
-              ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0xff, GetElapsedSeconds(g_13ef74c, 0) + g_13eb8c8)), (EA::COM::IRefCount*)mWinLargeCardInputBlocker, 2); }
+            AnimateAlpha(anim, mWinLargeCard, 0xff, 0.3f);
+            AnimateScale(anim, mWinLargeCard, 1.0f, 0.3f);
+            SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)(IWindowS*)mWinLargeCardInputBlocker, 0.0f);
+            IWindowS* const blocker = mWinLargeCardInputBlocker;
+            ((SPUIAnimatorImpl*)anim)->AddAnimation((const AnimationStorage*)&CreateShadeAlphaTarget(blocker, 0xff, SPUIHelpers::GetElapsedSeconds() + 0.3f, 0.15f, 0), (EA::COM::IRefCount*)blocker, 2);
         }
-        IAssetViewS* cur = GetSelectedAsset();
-        unsigned id = cur->GetID();
-        cISPLargeAssetView*& slot = mLargeAssetViews[id];
-        cISPLargeAssetView* old = mCurrentLargeAssetView.p;
-        cISPLargeAssetView* nu = slot;
-        if (nu != old) {
-            if (nu) nu->AddRef();
-            mCurrentLargeAssetView.p = nu;
-            if (old) old->Release();
-        }
-        if (mCurrentLargeAssetView.p == 0) {
+        IAssetViewS* asset = GetSelectedAsset();
+        mCurrentLargeAssetView = mLargeAssetViews[asset->GetID()];
+        if (!mCurrentLargeAssetView) {
             unsigned defKey = 0xffffffff;
-            ((RefPtr_s00ac_8d00*)&mCurrentLargeAssetView)->assign((RefPtr_s00ac_8d00*)((RefPtr_s00ac_8d00*)&mLargeAssetViews[defKey]));
+            ((RefPtr_s00ac_8d00*)&mCurrentLargeAssetView)->assign((RefPtr_s00ac_8d00*)&mLargeAssetViews[defKey]);
         }
-        bool flag = false;
-        if (mFlag24) flag = cur->IsReady() ? true : false;
-        mCurrentLargeAssetView.p->Show((int)mpMsgServerHandle, (int)cur, mCallerID, flag, mFlag23d);
+        const bool ready = mFlag24 && asset->IsReady();
+        mCurrentLargeAssetView->Show((int)mpMsgServerHandle, (int)asset, mCallerID, ready, mFlag23d);
         IAudioSystem* audio = GetSystemAT();
         RecordEvent2(0x6c329b06, audio ? audio->GetSetiHandle() : 0);
         SP::MessageServer()->MessageSend(0x5c81b19, 0, 0);
         return;
     }
     if (anim && !immediate) {
-        { AnimTarget t;
-          ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateScaleTarget(&t, mWinLargeCard, g_13f9428, GetElapsedSeconds(g_1488874, 0))), (EA::COM::IRefCount*)mWinLargeCard, 0); }
-        { AnimTarget t;
-          ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateShadeAlphaTarget(&t, mWinLargeCard, 0, GetElapsedSeconds(g_1488874, 0))), (EA::COM::IRefCount*)mWinLargeCard, 2); }
-        { AnimTarget t;
-          ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0, GetElapsedSeconds(g_1488874, 0))), (EA::COM::IRefCount*)mWinLargeCardInputBlocker, 2); }
-        mLargeCardHideTime = g_1488874;
+        AnimateScale(anim, mWinLargeCard, 0.001f, 0.1f);
+        AnimateAlpha(anim, mWinLargeCard, 0, 0.1f);
+        AnimateAlpha(anim, mWinLargeCardInputBlocker, 0, 0.1f);
+        mLargeCardHideTime = 0.1f;
     } else {
-        if (mWinLargeCardInputBlocker) mWinLargeCardInputBlocker->SetFlag(1, 0);
+        if (mWinLargeCardInputBlocker) mWinLargeCardInputBlocker->SetFlag(1, false);
     }
-    if (mCurrentLargeAssetView.p == 0) return;
-    mCurrentLargeAssetView.p->Hide();
-    cISPLargeAssetView* v = mCurrentLargeAssetView.p;
-    if (v) {
-        mCurrentLargeAssetView.p = 0;
-        v->Release();
-    }
+    if (!mCurrentLargeAssetView) return;
+    mCurrentLargeAssetView->Hide();
+    mCurrentLargeAssetView.Reset();
     SP::MessageServer()->MessageSend(0x5c81b25, 0, 0);
 }
 

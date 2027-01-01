@@ -236,6 +236,20 @@ HELPER_CEALayer3DecF_s0114_8fd0::~HELPER_CEALayer3DecF_s0114_8fd0()
 }
 }}}  // namespace rw::audio::core
 
+// One 16-bit sample while its two bytes are swapped. The size (6 bytes) decides which
+// stack slots DecodeGranules' locals share.
+#pragma pack(push, 2)
+struct RawSample16 {
+    union {
+        short value;
+        unsigned short raw;
+        int word;
+        struct { char low; char high; };
+    };
+    short unused;
+};
+#pragma pack(pop)
+
 // Reads a big-endian 32-bit number.
 static __forceinline void ReadBig32(int& to, const unsigned char* from)
 {
@@ -294,23 +308,22 @@ int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int left, int right, int pai
             pDecoderInstanceArray[pair].mRawSamplesConsumed = 0;
             const char* from16 = (const char*)(head + 4);
             float* to = pDecoderInstanceArray[pair].mpRawIntData;
+            RawSample16 sample;
             for (int i = 0; i < pDecoderInstanceArray[pair].mRawSamples; ++i) {
-                short sample;
                 int v = *(const unsigned short*)from16;
-                ((char*)&sample)[0] = (char)(v >> 8);
-                ((char*)&sample)[1] = (char)v;
+                sample.low = (char)(v >> 8);
+                sample.high = (char)v;
                 from16 += 2;
-                *to++ = (float)sample;
+                *to++ = (float)sample.value;
             }
             if (pDecoderInstanceArray[pair].mDecoder.mChannels > 1) {
                 for (int i = 0; i < pDecoderInstanceArray[pair].mRawSamples; ++i) {
-                    int sample;
-                    int v;
-                    *(unsigned short*)&v = *(const unsigned short*)from16;
-                    ((char*)&sample)[0] = (char)(v >> 8);
-                    ((char*)&sample)[1] = (char)v;
+                    RawSample16 v;   // 16 bits written, 32 read, as in retail; the casts drop the upper half
+                    v.raw = *(const unsigned short*)from16;
+                    sample.low = (char)(v.word >> 8);
+                    sample.high = (char)v.word;
                     from16 += 2;
-                    *to++ = (float)*(short*)&sample;
+                    *to++ = (float)sample.value;
                 }
             }
             const int rawSize = pDecoderInstanceArray[pair].mDecoder.mChannels * pDecoderInstanceArray[pair].mRawSamples * 2 + 8;
