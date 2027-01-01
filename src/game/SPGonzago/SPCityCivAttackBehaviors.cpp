@@ -815,14 +815,10 @@ typedef unsigned char u8;
 struct Vec3f {
     float x, y, z;
 
-    Vec3f operator-(const Vec3f& other) const
-    {
-        Vec3f r;
-        r.x = x - other.x;
-        r.y = y - other.y;
-        r.z = z - other.z;
-        return r;
-    }
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3f(const Vec3f& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3f operator-(const Vec3f& other) const { return Vec3f(x - other.x, y - other.y, z - other.z); }
 };
 struct Matrix3Rows {
     float mRows[9];
@@ -841,17 +837,14 @@ struct cSlotIterator_s00d5_6c30__action {
     u8* mpBase;                                        // +0x00 address of the owning vector
     u32 mnIndex;                                       // +0x04
 
-    __forceinline void Increment() { ((::SlotIter*)this)->increment(); }
-
-    bool operator!=(const cSlotIterator_s00d5_6c30__action& other) const
+    __forceinline cSlotIterator_s00d5_6c30__action& Increment() { return (cSlotIterator_s00d5_6c30__action&)((::SlotIter*)this)->increment(); }
+    __forceinline cSlotEntry_s00d5_6c30__action& operator*() const
     {
-        return mpBase + mnIndex != other.mpBase + other.mnIndex;
+        return (*(cSlotBlock_s00d5_6c30__action***)mpBase)[mnIndex >> 7]->mEntries[mnIndex & 0x7f];
     }
 
-    bool operator==(const cSlotIterator_s00d5_6c30__action& other) const
-    {
-        return mpBase + mnIndex == other.mpBase + other.mnIndex;
-    }
+    friend __forceinline bool operator!=(cSlotIterator_s00d5_6c30__action a, cSlotIterator_s00d5_6c30__action b) { return a.mpBase + a.mnIndex != b.mpBase + b.mnIndex; }
+    friend __forceinline bool operator==(cSlotIterator_s00d5_6c30__action a, cSlotIterator_s00d5_6c30__action b) { return a.mpBase + a.mnIndex == b.mpBase + b.mnIndex; }
 };
 struct cSlotVector {
     cSlotBlock_s00d5_6c30__action** mpBlocks;                             // +0x00
@@ -866,6 +859,8 @@ struct cSlotVector {
     __forceinline int Size() { return ((::SlotVector*)this)->size(); }
     cSlotIterator_s00d5_6c30__action* Begin(cSlotIterator_s00d5_6c30__action* pOut);         // 0x00abeaf0
 
+    __forceinline cSlotIterator_s00d5_6c30__action& First(cSlotIterator_s00d5_6c30__action* pOut) { return *Begin(pOut); }
+
     u32 EndIndex() const
     {
         return ((int)((char*)mpEnd - (char*)mpBlocks) >> 2) * 0x80 - 0x7f
@@ -875,10 +870,12 @@ struct cSlotVector {
     cSlotIterator_s00d5_6c30__action End() const
     {
         cSlotIterator_s00d5_6c30__action it;
-        it.mpBase = (u8*)this;
         it.mnIndex = EndIndex();
+        it.mpBase = (u8*)this;
         return it;
     }
+
+    cSlotEntry_s00d5_6c30__action& Front() { return mpBlocks[mnIndex >> 7]->mEntries[mnIndex & 0x7f]; }
 
     cSlotEntry_s00d5_6c30__action& At(const cSlotIterator_s00d5_6c30__action& it)
     {
@@ -1033,11 +1030,11 @@ public:
     int GetToolMode();                                             // 0x00c70e00
 };
 class cCivilization_s00d5_6c30__action;
+struct cSPToolManager_s0105_0070 {       // defined in SPGonzago/SPToolManager.cpp
+    char UseToolStart(cSPToolManager_s0105_0070* pTool, int pActor, int pPosition, int nMode, int nFlags, int pOwner, int nCount);  // 0x01050070
+};
 class cSPToolManager {
 public:
-    void UseToolStart(cSpaceToolData* pTool, cCombatant_s00d5_6c30__action* pActor,
-                      const Vec3f* pPosition, int nMode, int nFlags,
-                      cSpatialObject_s00d5_6c30__action* pOwner, int nCount);          // 0x01050070
     void UseToolStop(cSpaceToolData* pTool);                        // 0x0104fa90
 };
 namespace SP {
@@ -1061,7 +1058,7 @@ public:
     {
         return (cTurretState*)&((StateMap*)this)->GetOrInsert(*(const int*)ppAgent);
     }
-    char mPad00[0x24];
+    char mPad00[0x1c];
 };
 struct cFireSlot {
     float x, y, z;
@@ -1070,6 +1067,8 @@ struct cFirePattern {
     cFireSlot* mpBegin;
     cFireSlot* mpEnd;
     cFireSlot* mpCapacity;
+    const char* mpAllocatorName;
+    int mnAllocatorFlags;
 
     void DestroyFirePattern();                                  // 0x00540520
 };
@@ -1279,8 +1278,11 @@ struct TurretSlotIterator {
     uint32_t                mnIndex;
     TurretSlotIterator(const TurretSlotVector* v, uint32_t i) { mnIndex = i; mpVector = v; }
     TurretSlotIterator() {}
-    TurretSlotIterator& operator++() { ((::SlotIter*)this)->increment(); return *this; }
-    bool operator!=(const TurretSlotIterator& other) const { return (const char*)mpVector + mnIndex != (const char*)other.mpVector + other.mnIndex; }
+    TurretSlotIterator& operator++() { return (TurretSlotIterator&)((::SlotIter*)this)->increment(); }
+    bool operator!=(TurretSlotIterator other) const { return Position() != other.Position(); }
+    friend bool operator==(TurretSlotIterator a, const TurretSlotIterator& b) { const char* p = a.Position(); return p == b.Position(); }
+    const char* Position() const { return (const char*)mpVector + mnIndex; }
+    friend bool SameSlot(TurretSlotIterator a, const TurretSlotIterator& b) { const char* p = a.Position(); return b.Position() == p; }
     const TurretAgentPtr& operator*() const;
 };
 struct TurretSlotVector {
@@ -1879,6 +1881,35 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
     }
 }
 
+namespace SP {
+// eastl slot vector's begin(), called out of line.
+#define FirstSlot(slots) (*(TurretSlotIterator*)((cSlotVector&)slots).Begin((cSlotIterator_s00d5_6c30__action*)&TurretSlotIterator()))
+static __forceinline float FacingDot(const Vec3f& toCreature, const Vec3f& center)
+{
+    Vec3f nToCreature;
+    Vec3f nCenter;
+    return ::Dot3_s00455cc0((const Vec3_s00cb2770*)::Vector3_Normalize((::cSPVector3*)&nToCreature, (const ::cSPVector3*)&toCreature),
+                            (const Vec3_s00cb2770*)::Vector3_Normalize((::cSPVector3*)&nCenter, (const ::cSPVector3*)&center));
+}
+static __forceinline float CreatureFacing(cTurret_s00d5_6c30__action* pCreature, cSpaceToolData* pWeapon, const Vec3f& center)
+{
+    Vec3f creaturePos = *pCreature->mSpatial.GetPosition();
+    Vec3f toCreature = creaturePos - center;
+    pWeapon->GetField1e8();
+    pWeapon->GetMaxRange();
+    return FacingDot(toCreature, center);
+}
+static __forceinline cTurret_s00d5_6c30__action* TurretOf(cSlotEntry_s00d5_6c30__action& slot)
+{
+    cInteractionAgent_s00d5_6c30__action* pAgent = (cInteractionAgent_s00d5_6c30__action*)slot.mpObject;
+    return pAgent ? pAgent->GetTurretInterface((void*)0x436f315) : 0;
+}
+static __forceinline cTurret_s00d5_6c30__action* TargetOf(cSlotEntry_s00d5_6c30__action& slot)
+{
+    cInteractionAgent_s00d5_6c30__action* pAgent = (cInteractionAgent_s00d5_6c30__action*)slot.mpObject;
+    return pAgent ? pAgent->GetTargetInterface((void*)0xee9b2232) : 0;
+}
+}
 // @ 0x00d56c30
 namespace SP {
 int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
@@ -1887,33 +1918,26 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
         if (cSPLivingUniverse::GetActivePlanet()->GetToolMode() == 4)
             return 1;
     }
-    if (mAgentList.mnIndex == 0x3fffffff) {
-        ClearAllTargets(&mAgentList);
+    const TurretSlotVector& agents = (const TurretSlotVector&)mAgentList;
+    if (agents.empty()) {
+        ClearAllTargets((cSlotVector*)&agents);
         return 0;
     }
     if (GetActiveTurretCount() == 0) {
-        ClearAllTargets(&mAgentList);
+        ClearAllTargets((cSlotVector*)&agents);
         return 0;
     }
     if (mTargetList.Size() == 0) {
-        ClearAllTargets(&mAgentList);
+        ClearAllTargets((cSlotVector*)&agents);
         return 0;
     }
 
     cCivilization_s00d5_6c30__action* pCiv = (cCivilization_s00d5_6c30__action*)NounManager()->GetPlayerCivilization();
 
     // The turret this behaviour currently watches is the head of the target list.
-    cTurret_s00d5_6c30__action* pTarget = 0;
-    {
-        cInteractionAgent_s00d5_6c30__action* pAgent0 =
-            (cInteractionAgent_s00d5_6c30__action*)mTargetList.mpBlocks[mTargetList.mnIndex >> 7]
-                ->mEntries[mTargetList.mnIndex & 0x7f].mpObject;
-        if (pAgent0 != 0) {
-            pTarget = pAgent0->GetTargetInterface((void*)0xee9b2232);
-            if (pTarget != 0)
-                pTarget->OnTargetSelected();
-        }
-    }
+    cTurret_s00d5_6c30__action* pTarget = TargetOf(mTargetList.Front());
+    if (pTarget != 0)
+        pTarget->OnTargetSelected();
 
     bool bAttack = false;
     if (IsPlanetAttackableByPlayer((Planet_s0102_97e0_fp *)pTarget))
@@ -1925,33 +1949,30 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
         bMission = false;
     bAttack = bAttack || FUN_01041cf0();
 
-    if (!mbAirRaidOn) {
-        if (bAttack)
-            bAttack = SP::UpdateAirRaidSiren((SP::cCivilization*)pCiv, (SP::cCity*)pTarget);
-        else
-            StopAirRaidEffect();
-    } else if (!bAttack) {
+    if (!mbAirRaidOn && bAttack)
+        bAttack = SP::UpdateAirRaidSiren((SP::cCivilization*)pCiv, (SP::cCity*)pTarget);
+    else if (!bAttack)
         StopAirRaidEffect();
-    }
     bool bRaid = bAttack || bMission || FUN_01041cf0();
 
     if (!mbAirRaidOn && bRaid)
         FUN_00d56630();
     mbAirRaidOn = bRaid;
 
+    TurretSlotIterator it;
     if (!bRaid) {
         // Raid over: drop the effect on every turret that still owns one.
         ((::cBehaviorSpaceTurret_s00d5_6630*)this)->StopDefense();
-        cSlotIterator_s00d5_6c30__action it;
-        mAgentList.Begin(&it);
-        while (it != mAgentList.End()) {
-            cInteractionAgent_s00d5_6c30__action* pAgent = (cInteractionAgent_s00d5_6c30__action*)mAgentList.At(it).mpObject;
-            if (pAgent != 0) {
-                cTurret_s00d5_6c30__action* pTurret = pAgent->GetTurretInterface((void*)0x436f315);
-                if (pTurret != 0 && pTurret->mAirRaidEffect.mpObject != 0)
-                    pTurret->mAirRaidEffect.mpObject->e0c(0);
+        const TurretSlotIterator& first = FirstSlot(agents);
+        it = first;
+        for (bool more = agents.end() != first; more; more = agents.end() != it) {
+            cTurret_s00d5_6c30__action* pTurret = TurretOf((cSlotEntry_s00d5_6c30__action&)*it);
+            if (pTurret != 0) {
+                cVisualEffect* pEffect = pTurret->mAirRaidEffect.mpObject;
+                if (pEffect != 0)
+                    pEffect->e0c(0);
             }
-            it.Increment();
+            ++it;
         }
         return 1;
     }
@@ -1959,70 +1980,55 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
     UpdateWeaponData();
     const uint64_t tNow = mLifeTimer.GetElapsedTime();
     if (tNow > mLifeTimer.mNextEventTime) {
-        cSlotIterator_s00d5_6c30__action fireIt;
-        mAgentList.Begin(&fireIt);
-        cTurret_s00d5_6c30__action* pShooter = ResolveSlotTurret(&mAgentList.At(fireIt));
+        cTurret_s00d5_6c30__action* pShooter = ResolveSlotTurret((cSlotEntry_s00d5_6c30__action*)&*FirstSlot(agents));
         cSpaceToolData* pWeapon = pShooter->GetToolData69c();
         mLifeTimer.mNextEventTime = tNow + pWeapon->GetCooldown();
 
         cTurret_s00d5_6c30__action* pCreature = FindNearestCreature(
             *pTarget->mBody.GetPosition(), bAttack, bMission);
         if (pCreature != 0 && !pCreature->AcceptTarget(1)) {
-            Vec3f creaturePos = *pCreature->mSpatial.GetPosition();
-            Vec3f toCreature = creaturePos - mCityCenter;
-            pWeapon->GetField1e8();
-            pWeapon->GetMaxRange();
-            Vec3f nToCreature;
-            Vec3f nCenter;
-            if (Dot3_s00455cc0(Vec3_Normalize(&nToCreature, &toCreature),
-                     Vec3_Normalize(&nCenter, &mCityCenter)) > 0.0f) {
-                int nShots = (GetActiveTurretCount() - CountAttackableTurrets())
-                             * mnSdrBeamLifetime;
+            if (CreatureFacing(pCreature, pWeapon, mCityCenter) > 0.0f) {
+                int nStunned = CountAttackableTurrets();
+                int nShots = (GetActiveTurretCount() - nStunned) * mnSdrBeamLifetime;
                 cFirePattern pattern;
                 pattern.mpBegin = 0;
                 pattern.mpEnd = 0;
                 pattern.mpCapacity = 0;
                 UpdateFirePattern(&pattern, nShots, pCreature);
                 int nSlots = (int)(pattern.mpEnd - pattern.mpBegin);
-                cSlotIterator_s00d5_6c30__action it2;
-                mAgentList.Begin(&it2);
-                cFireSlot* pSlot = &pattern.mpBegin[nSlots - 1];
-                for (; nSlots > 0; --nSlots, --pSlot) {
-                    cInteractionAgent_s00d5_6c30__action* pAgent = (cInteractionAgent_s00d5_6c30__action*)mAgentList.At(it2).mpObject;
+                it = FirstSlot(agents);
+                cFireSlot* pSlots = pattern.mpBegin;
+                while (nSlots > 0) {
+                    cInteractionAgent_s00d5_6c30__action* pAgent = (cInteractionAgent_s00d5_6c30__action*)(*it).mpObject;
                     cTurret_s00d5_6c30__action* pTurret = ResolveTurret(pAgent);
                     if (((SP::cCombatant*)&pTurret->mCombatant)->GetDamageState() != 2
-                        && !(((SP::cCombatant*)(&pTurret->mCombatant))->IsStunned())) {
-                        Vec3f position;
-                        position.x = pSlot->x;
-                        position.y = pSlot->y;
-                        position.z = pSlot->z;
+                        && !(char)(((SP::cCombatant*)(&pTurret->mCombatant))->IsStunned())) {
+                        Vec3f position(((const Vec3f*)pSlots)[nSlots - 1]);
                         cSpaceToolData* pTool = pTurret->GetToolData69c();
-                        ToolManager()->UseToolStart(
-                            pTool, pTurret != 0 ? &pTurret->mCombatant : (cCombatant_s00d5_6c30__action*)0,
-                            &position, -1, 0, &pCreature->mSpatial, 1);
+                        ((cSPToolManager_s0105_0070*)ToolManager())->UseToolStart(
+                            (cSPToolManager_s0105_0070*)pTool,
+                            (int)(pTurret != 0 ? &pTurret->mSpatial : (cSpatialObject_s00d5_6c30__action*)0),
+                            (int)&position, -1, 0, (int)&pCreature->mSpatial, 1);
                         ToolManager()->UseToolStop(pTool);
+                        --nSlots;
                     }
-                    it2.Increment();
-                    if (it2 == mAgentList.End())
-                        mAgentList.Begin(&it2);
+                    if (++it == agents.end())
+                        it = FirstSlot(agents);
                 }
                 pattern.DestroyFirePattern();
             }
         }
     }
 
-    cSlotIterator_s00d5_6c30__action it;
-    mAgentList.Begin(&it);
-    while (it != mAgentList.End()) {
-        cInteractionAgent_s00d5_6c30__action* pAgent = (cInteractionAgent_s00d5_6c30__action*)mAgentList.At(it).mpObject;
-        cTurret_s00d5_6c30__action* pTurret = 0;
-        if (pAgent != 0)
-            pTurret = pAgent->GetTurretInterface((void*)0x436f315);
+    const TurretSlotIterator& first = FirstSlot(agents);
+    it = first;
+    if (!SameSlot(first, agents.end())) do {
+        cInteractionAgent_s00d5_6c30__action* pAgent = (cInteractionAgent_s00d5_6c30__action*)(*it).mpObject;
+        cTurret_s00d5_6c30__action* pTurret = pAgent != 0 ? pAgent->GetTurretInterface((void*)0x436f315) : 0;
         cTurretState* pState = mStateTree.Find(&pAgent);
         cCombatant_s00d5_6c30__action* pCombatant = &pTurret->mCombatant;
 
-        const Vec3f* pAim = 0;
-        if (((SP::cCombatant*)pCombatant)->GetDamageState() != 2 && !(((SP::cCombatant*)pCombatant)->IsStunned())) {
+        if (!(((SP::cCombatant*)pCombatant)->GetDamageState() == 2 || (char)((SP::cCombatant*)pCombatant)->IsStunned())) {
             cSpaceToolData* pPrimary = pTurret->GetToolData698();
             cSpaceToolData* pSecondary = pTurret->GetToolData694();
             bool bFired = false;
@@ -2054,9 +2060,8 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                     }
                 }
             } else if (tNow > pState->mNextEffectTime) {
-                cVisualEffect* pEffect = pTurret->mAirRaidEffect.mpObject;
-                if (pEffect != 0 && pEffect->IsActive())
-                    pEffect->e0c(0);
+                if (pTurret->mAirRaidEffect.mpObject != 0 && pTurret->mAirRaidEffect.mpObject->IsActive())
+                    pTurret->mAirRaidEffect.mpObject->e0c(0);
                 cVisualEffect* pOld = pTurret->mAirRaidEffect.mpObject;
                 if (pOld != 0) {
                     pTurret->mAirRaidEffect.mpObject = 0;
@@ -2078,8 +2083,8 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                 Vec3f nToCreature;
                 Vec3f nCenter;
                 bool bFacing =
-                    Dot3_s00455cc0(Vec3_Normalize(&nToCreature, &toCreature),
-                         Vec3_Normalize(&nCenter, &mCityCenter)) > 0.0f;
+                    ::Dot3_s00455cc0((const Vec3_s00cb2770*)::Vector3_Normalize((::cSPVector3*)&nToCreature, (const ::cSPVector3*)&toCreature),
+                         (const Vec3_s00cb2770*)::Vector3_Normalize((::cSPVector3*)&nCenter, (const ::cSPVector3*)&mCityCenter)) > 0.0f;
                 pTurret->FaceAtTarget(&pCreature->mTargetPos);
 
                 Vec3f* pTurretPos = pCombatant->GetSpatial()->GetPosition();
@@ -2088,22 +2093,23 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                 float dz = creaturePos.z - pTurretPos->z;
                 float fDist = sqrtf(dz * dz + dy * dy + dx * dx);
 
-                bool bAim;
-                if (fDist <= pPrimary->GetMinRange()
-                    || fDist >= pPrimary->GetMaxRange()) {
-                    bAim = fDist < pSecondary->GetMaxRange()
-                           && tNow < pState->mNextEffectTime && bFacing
-                           && pState->mnFlag == 0;
+                if (fDist > pPrimary->GetMinRange() && fDist < pPrimary->GetMaxRange()) {
+                    if (bFired && bFacing) {
+                        pCombatant->SetTarget(&pCreature->mTargetPos);
+                        continue;
+                    }
                 } else {
-                    bAim = bFired && bFacing;
+                    const bool bAim = fDist < pSecondary->GetMaxRange() && tNow < pState->mNextEffectTime && bFacing
+                                                  && pState->mnFlag == 0;
+                    if (bAim) {
+                        pCombatant->SetTarget(&pCreature->mTargetPos);
+                        continue;
+                    }
                 }
-                if (bAim)
-                    pAim = &pCreature->mTargetPos;
             }
         }
-        pCombatant->SetTarget(pAim);
-        it.Increment();
-    }
+        pCombatant->SetTarget(0);
+    } while (++it, agents.end() != it);
     return 1;
 }
 }  // namespace SP
