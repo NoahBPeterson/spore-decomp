@@ -117,14 +117,19 @@ def ret64(symbol):
     return bool(symbol) and re.search(r"@@(?:Y[A-Z]|[A-Z][A-D][A-Z])_[JK]", symbol) is not None
 
 
-def our_func(va, flags=None):
-    """Build our function the way the byte-match check does (an /LTCG build when it has a stub file)."""
+def our_func(va, flags=None, src=None):
+    """Build our function the way the byte-match check does (an /LTCG build when it has a stub file), from `src` (an
+    equivalent.txt row's source, relative to match/) or else from the first source with its marker."""
     import task as T
     import slice as S
     import ltcg
     from coff import Coff
     fp = T.fingerprint(va)
-    src, ident = T.locate(va)
+    if src:
+        src = os.path.normpath(os.path.join(ROOT, "match", src))
+        ident = T.ident_of(src)
+    else:
+        src, ident = T.locate(va)
     if not src:
         raise SystemExit("0x%08x: no source file has its // @ marker" % va)
     fl, _ = S.choose_flags(ident, va, flags)
