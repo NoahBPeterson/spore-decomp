@@ -2536,14 +2536,6 @@ struct Cfg_s00a7f470 {
     float f14;  // +0x14
     float mat[9];  // +0x18
 };
-struct RandomLCG_s00a7f5a0 { double FUN_009360d0(); };
-struct IObjB_s00a7f5a0 {
-    virtual void b00(); virtual void b04();
-    virtual char v08(float, void*, void*, float*, int, int);
-    virtual float v0c(void*, int, int);
-    virtual char v10(void*, void*, float*, int, int, int);
-    virtual void v14(void*, void*, float*, int, int, int);
-};
 struct IObjC_s00a7fc10 {
     virtual void Release(); virtual void AddRef(); virtual void c08(); virtual void c0c();
     virtual void c10(); virtual void c14(); virtual void c18(); virtual int v1c();
@@ -2790,63 +2782,43 @@ char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int
                           float* param_9, int param_10, bool param_11, int param_12,
                           int param_13, int param_14)
 {
-    Elem6_s00a7f2e0* p = pvec->begin;
-    if (p != pvec->end) {
-        do {
-            int iVar5 = (p->a == 0) ? 0 : p->b + param_4;
-            int iVar3 = (p->c == 0) ? 0 : p->d + param_5;
-            unsigned int uVar1 = *(unsigned int*)p->par;
-            float vec[3];
-            char auStack_c[12];
-
-            if ((uVar1 >> 1 & 1) == 0) {
-                if ((uVar1 >> 2 & 1) == 0) {
-                    if ((uVar1 & 1) == 0) {
-                        if ((uVar1 >> 4 & 1) == 0 && (uVar1 >> 5 & 1) != 0)
-                            ((IObjB_s00a7f5a0*)p->obj)->v10(param_8, auStack_c, vec, param_10, iVar5, iVar3);
-                    } else {
-                        char cVar2 = ((IObjB_s00a7f5a0*)p->obj)->v08(
-                            (float)(*(unsigned int*)(p->par + 0x18)) * param_6,
-                            param_7, param_8, vec, iVar5, iVar3);
-                        if (cVar2 != 0) {
-                            float fVar8 = *(float*)(p->par + 0x1c);
-                            if (fVar8 != 0.0f &&
-                                (fVar8 == 1.0f ||
-                                 ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() <= fVar8)) {
-                                if (-1 < *(int*)(p->par + 0x3c))
-                                    FUN_00a7f470(param_1, *(int*)(p->par + 0x3c), (IFactory_s00a7f470*)param_2,
-                                                 param_8, param_11, (EffectRefVector*)param_12, param_13, param_14);
-                                return 0;
-                            }
-                            if (-1 < *(int*)(p->par + 0x38))
-                                FUN_00a7f470(param_1, *(int*)(p->par + 0x38), (IFactory_s00a7f470*)param_2,
-                                             param_8, param_11, (EffectRefVector*)param_12, param_13, param_14);
-
-                            float fSlide = param_9[2] * vec[2] + param_9[1] * vec[1] + *param_9 * vec[0];
-                            float fStack_10 = vec[2] * fSlide;
-                            float fVar10 = *(float*)(p->par + 0x10) + 1.0f;
-                            float fVar9 = 1.0f - *(float*)(p->par + 0x14);
-                            param_9[0] = param_9[0] - ((vec[0] * fSlide) * fVar10 + (*param_9 - vec[0] * fSlide) * fVar9);
-                            param_9[1] = param_9[1] - ((vec[1] * fSlide) * fVar10 + (param_9[1] - vec[1] * fSlide) * fVar9);
-                            param_9[2] = param_9[2] - (fStack_10 * fVar10 + (param_9[2] - fStack_10) * fVar9);
-                        }
-                    }
-                } else {
-                    ((IObjB_s00a7f5a0*)p->obj)->v14(param_7, param_8, param_9, param_10, iVar5, iVar3);
-                }
-            } else {
-                char cVar2 = ((IObjB_s00a7f5a0*)p->obj)->v10(param_8, param_8, vec, param_10, iVar5, iVar3);
-                if (cVar2 != 0) {
-                    float fVar8 = -((param_9[2] * vec[2] + param_9[1] * vec[1]) + *param_9 * vec[0]);
-                    if (0.0f < fVar8) {
-                        param_9[0] = param_9[0] + vec[0] * fVar8;
-                        param_9[1] = param_9[1] + vec[1] * fVar8;
-                        param_9[2] = param_9[2] + vec[2] * fVar8;
-                    }
+    for (const SurfaceEntry_00a7f5a0* entry = (const SurfaceEntry_00a7f5a0*)pvec->begin; entry != (const SurfaceEntry_00a7f5a0*)pvec->end; ++entry) {
+        void* const state = entry->mStateBytes ? (void*)(entry->mStateOffset + param_4) : 0;
+        const int particle = entry->mParticleBytes ? entry->mParticleOffset + param_5 : 0;
+        const unsigned int flags = entry->mpSpec->mFlags;
+        cSPVector3 normal;
+        if (HasSurfaceFlag(flags, 1)) {
+            if (entry->mpSurface->Project((Vector3*)param_8, (Vector3*)param_8, &normal, param_10, state, particle)) {
+                const float speed = -DotOf(*(cSPVector3*)param_9, normal);
+                if (speed > 0.0f) {
+                    *(cSPVector3*)param_9 += Scaled(normal, speed);
                 }
             }
-            p = p + 1;
-        } while (p != pvec->end);
+        } else if (HasSurfaceFlag(flags, 2)) {
+            entry->mpSurface->Move((const Vector3*)param_7, (Vector3*)param_8, (cSPVector3*)param_9, param_10, state, particle);
+        } else if (HasSurfaceFlag(flags, 0)) {
+            if (entry->mpSurface->Collide(entry->mpSpec->mRadius * param_6, (const Vector3*)param_7, (Vector3*)param_8, &normal, state, particle)) {
+                const float death = entry->mpSpec->mDeathProbability;
+                if (death != 0.0f && (death == 1.0f || ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() <= death)) {
+                    if (entry->mpSpec->mDeathEffect >= 0)
+                        FUN_00a7f470(param_1, entry->mpSpec->mDeathEffect, (IFactory_s00a7f470*)param_2, (Vector3*)param_8, param_11, (EffectRefVector*)param_12, param_13, param_14);
+                    return 0;
+                }
+                if (entry->mpSpec->mCollideEffect >= 0)
+                    FUN_00a7f470(param_1, entry->mpSpec->mCollideEffect, (IFactory_s00a7f470*)param_2, (Vector3*)param_8, param_11, (EffectRefVector*)param_12, param_13, param_14);
+                // split the velocity along the surface normal: that part bounces, the rest is slowed by friction
+                const cSPVector3 along = Scaled(normal, DotOf(*(cSPVector3*)param_9, normal));
+                const cSPVector3 slide = Difference(*(cSPVector3*)param_9, along);
+                const float friction = 1.0f - entry->mpSpec->mFriction;
+                const float bounce = entry->mpSpec->mBounce + 1.0f;
+                const cSPVector3 slowed = Scaled(slide, friction);
+                const cSPVector3 bounced = Scaled(along, bounce);
+                SetDifference(*(cSPVector3*)param_9, *(cSPVector3*)param_9, Sum(bounced, slowed));
+            }
+        } else if (!HasSurfaceFlag(flags, 4) && HasSurfaceFlag(flags, 5)) {
+            Vector3 projected;
+            entry->mpSurface->Project((Vector3*)param_8, &projected, &normal, param_10, state, particle);
+        }
     }
     return 1;
 }
