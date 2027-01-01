@@ -23,6 +23,7 @@
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cTerrainSphereDecal.h"
+#include <float.h>
 #include <intrin.h>
 #include "SP/cFrustumCull.h"
 #include <new>
@@ -1373,38 +1374,109 @@ virtual void vfn2();
 // ---- items of slice s00fa5610 end
 
 // ---- items of slice s00fa75f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct VecFAssign { VecFAssign* Assign(VecFAssign* other); }; struct GmeListF { void DtorF(); };
+struct GmeListF { void DtorF(); };
 void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 __forceinline void* __cdecl AllocEA(unsigned int size, int flags, int a, const char* name, int b, int c, const char* file, int line) { return operator new[](size, (size_t)flags, (size_t)a, name, b, (unsigned)c, file, line); } // 0xf473d0
 void __cdecl FreeArray(void* p);                                                                                         // 0xf47380
-struct FVec {            // eastl::vector<float> body (begin/end/capacity)
-    float* b;
-    float* e;
-    float* c;
-    __forceinline void Swap(FVec* other) { ((::VecFAssign*)this)->Assign((::VecFAssign*)other); }   // 0xf8f8a0
+struct VecFAssign {
+    float* mpBegin;   // +0x00
+    float* mpEnd;     // +0x04
+    float* mpCap;     // +0x08
+    void* Grow(int n, const void* srcBegin, const void* srcEnd);   // 0x00f8eef0
+    // 0x00f8f8a0. A template in the original (eastl::vector's operator=): callers only match when the compiler sees this body.
+    __declspec(noinline) VecFAssign* Assign(VecFAssign* other)
+    {
+        if (other != this) {
+            const unsigned int n = (unsigned int)(other->mpEnd - other->mpBegin);
+            if (n > (unsigned int)(mpCap - mpBegin)) {
+                float* const pNew = (float*)Grow((int)n, other->mpBegin, other->mpEnd);
+                if (mpBegin) ::operator delete[](mpBegin);
+                mpBegin = pNew;
+                mpCap = mpBegin + n;
+            } else if (n > (unsigned int)(mpEnd - mpBegin)) {
+                memcpy(mpBegin, other->mpBegin, (char*)(other->mpBegin + (mpEnd - mpBegin)) - (char*)other->mpBegin);
+                memcpy(mpEnd, other->mpBegin + (mpEnd - mpBegin), (char*)other->mpEnd - (char*)(other->mpBegin + (mpEnd - mpBegin)));
+            } else {
+                memcpy(mpBegin, other->mpBegin, (char*)other->mpEnd - (char*)other->mpBegin);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return this;
+    }
+};
+struct FVec {   // eastl::vector<float, allocator_128>
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    uint32_t mAllocator[2];
+    static __forceinline void* Allocate(size_t size, size_t align)
+    {
+        if (align <= 8) return ::operator new[](size, 0, 0, "Simulator", 0, 0, "allocator.h", 0xe5);
+        return ::operator new[](size, 0x80, 0, "Simulator", 0, 0, "allocator.h", 0xe5);
+    }
+    static __forceinline float* DoAllocate(size_t n) { return n ? (float*)Allocate(n * sizeof(float), 0x80) : 0; }
+    static __forceinline void DoFree(float* p)
+    {
+        if (p) ::operator delete[](p);
+    }
+    static __forceinline float* DoCopy(const float* first, const float* last, float* dest)
+    {
+        return (float*)memcpy(dest, first, (size_t)((char*)last - (char*)first)) + (last - first);
+    }
+    __forceinline FVec& operator=(FVec& x) { return *(FVec*)((VecFAssign*)this)->Assign((VecFAssign*)&x); }
+    __forceinline FVec() {}
+    __forceinline FVec(const FVec& x)
+    {
+        Init(x.size());
+        mpEnd = DoCopy(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    __forceinline void Init(size_t n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    __forceinline size_t size() const { return (size_t)(mpEnd - mpBegin); }
+    __forceinline void Swap(FVec& x)
+    {
+        FVec temp(*this);
+        *this = x;
+        x = temp;
+    }
+    __forceinline ~FVec() { DoFree(mpBegin); }
+};
+struct FVecData {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    uint32_t mAllocator[2];
+    __forceinline FVec& vec() { return *(FVec*)this; }
 };
 struct ImgBase {
-    virtual void Dtor(int del);   // slot 0: scalar deleting destructor
+    virtual ~ImgBase();   // slot 0
     uint32_t pad[3];
-    FVec v;                       // +0x10
-    uint32_t pad2[2];
+    FVecData v;                   // +0x10
     ImgBase();                    // 0xf8ee70
     void Init(int n);             // 0xf92250
     __forceinline void Assign(ImgBase* src) { ((SP::cTerrainMap<float>*)this)->CopyMap(*(const SP::cTerrainMap<float>*)src); }    // 0xf88360
     __forceinline void Finish() { ((CubeMapBuffer_s00f918d0*)this)->SmoothEdges(); }                // 0xf918d0
     __forceinline void Fini() { ((::GmeListF*)this)->DtorF(); }                  // 0xf8f970 (stack-image destructor)
-    __forceinline void CubeEdge(int face, int x, int y, float* data, const float* w, float scale) { ((SP::cTerrainMap<float>*)this)->Convolve(face, x, y, data, w, *(const int*)&scale); }   // 0xf87d20
+    __forceinline void CubeEdge(int face, int x, int y, float* data, const float* w, float scale)
+    {
+        typedef void (SP::cTerrainMap<float>::*ConvolveFn)(int, int, int, float*, const float*, float);
+        (((SP::cTerrainMap<float>*)this)->*(ConvolveFn)&SP::cTerrainMap<float>::Convolve)(face, x, y, data, w, scale);
+    }   // 0xf87d20
 };
 struct Img : ImgBase {
     Img() {}
-    virtual void Dtor(int del);
+    virtual ~Img();   // 0x00f8f970
 };
 struct Ctx {                      // object at Cls+0x2c
     uint32_t pad0[2];
     Img* A;                       // +0x08  packed u16 source
     Img* B;                       // +0x0c  packed byte source
     Img* out;                     // +0x10  packed output
-    uint32_t pad1[7];
+    uint32_t pad1[4];
     Img* C;                       // +0x24
     Img* D;                       // +0x28
     Img* E;                       // +0x2c
@@ -1433,11 +1505,6 @@ struct Cls {
 
     void BuildTerrain(const float* rects);              // @ 0xfa75f0
 };
-static inline int FloorI(float x) {
-    int i = _mm_cvt_ss2si(_mm_set_ss(x));
-    if (x < (float)i) --i;
-    return i;
-}
 // ---- items of slice s00fa75f0 end
 
 // ---- items of slice s00fa9d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -13221,339 +13288,376 @@ void cTerrainSphere_s00fa_7450::DrawLayer(void* p0, int p1, void* p2, void* p3) 
 }
 // ---- items of slice s00fa7450 end
 
+union HeightMask4 {
+    uint32_t u[4];
+    __m128 v;
+};
+union HeightFloat4 {
+    float f[4];
+    __m128 v;
+};
+static const HeightMask4 kLow16Mask_01490640 = {0xffff, 0xffff, 0xffff, 0xffff};
+static const HeightMask4 kHigh16Mask_0148ff60 = {0xffff0000, 0xffff0000, 0xffff0000, 0xffff0000};
+static const HeightMask4 kByte0Mask_0148ffe0 = {0xff, 0xff, 0xff, 0xff};
+static const HeightMask4 kByte1Mask_0148ff80 = {0xff00, 0xff00, 0xff00, 0xff00};
+static const HeightFloat4 kOne_0148fff0 = {1.0f, 1.0f, 1.0f, 1.0f};
+static const HeightFloat4 kHalf_0148ffa0 = {0.5f, 0.5f, 0.5f, 0.5f};
+static const HeightFloat4 kFour_01490630 = {4.0f, 4.0f, 4.0f, 4.0f};
+static const HeightFloat4 kTwo_01490690 = {2.0f, 2.0f, 2.0f, 2.0f};
+static const HeightFloat4 kSum4Scale_01490650 = {32.00048828125f, 32.00048828125f, 32.00048828125f, 32.00048828125f};
+static const HeightFloat4 kSum4Signed_01490620 = {64.0009765625f, 64.0009765625f, 64.0009765625f, 64.0009765625f};
+static const HeightFloat4 kSixteenth_01490660 = {0.0625f, 0.0625f, 0.0625f, 0.0625f};
+static const HeightFloat4 kQuarter_01490670 = {0.25f, 0.25f, 0.25f, 0.25f};
+static const HeightFloat4 kByteToUnit_01490680 = {65793.0078125f, 65793.0078125f, 65793.0078125f, 65793.0078125f};
+static const HeightFloat4 kByte0Scale_01490000 = {255.0f / 8388608.0f, 255.0f / 8388608.0f, 255.0f / 8388608.0f, 255.0f / 8388608.0f};
+static const HeightFloat4 kByte1Scale_0148ff70 = {255.0f / 32768.0f, 255.0f / 32768.0f, 255.0f / 32768.0f, 255.0f / 32768.0f};
+static const float kBlurKernel_01490efc[9] = {0.0625f, 0.125f, 0.0625f, 0.125f, 0.25f, 0.125f, 0.0625f, 0.125f, 0.0625f};
+static __forceinline __m128 SplatHeight(const float& f) { return _mm_load1_ps(&f); }
+static __forceinline int HeightRow(int face, int y) { return face * 0x100 + y; }
+static __forceinline int DetailIndex(short x, short y)
+{
+    const int u = x & 0xff;
+    const int v = y & 0xff;
+    return u + v * 0x100;
+}
+
 // @ 0x00fa75f0
 void Cls::BuildTerrain(const float* rects)
 {
-    Ctx* x = ctx;
-    Img* outImg = x->out;
-    if (!outImg) return;
-    Img* A = x->A; Img* B = x->B; Img* C = x->C; Img* D = x->D; Img* E = x->E; Img* F = x->F;
-    const __m128 zero = _mm_setzero_ps();
-    const uint32_t k16 = 0xffff, kone = 0x3f800000;
-    const __m128 m16 = _mm_set1_ps(*(const float*)&k16);
-    const __m128 one = _mm_set1_ps(1.0f);
-    const __m128 four = _mm_set1_ps(4.0f);
-    const __m128 half = _mm_set1_ps(0.5f);
-    const __m128 two = _mm_set1_ps(2.0f);
+    Img* out = ctx->out;
+    if (!out) return;
+    _ReadWriteBarrier();
+    Img* A = ctx->A;
+    Img* B = ctx->B;
+    Img* C = ctx->C;
+    Img* D = ctx->D;
+    Img* E = ctx->E;
+    Img* F = ctx->F;
 
-    if (!o210 || !Query(4)) {
-        // plain path: 2x2 box of the u16 map into C, rescaled and clamped at 0
-        const float* r = rects;
-        for (int fo = 0; fo < 0x600; fo += 0x100, r += 4) {
-            int a = FloorI(r[0] * 256.0f);
-            int b = FloorI(r[2] * 256.0f);
-            int c = FloorI(r[1] * 256.0f);
-            int d = FloorI(r[3] * 256.0f);
-            int k0 = a >> 2, k1 = b >> 2;
-            char* src = (char*)A->v.b + (fo + c) * 0x800;
-            char* dst = (char*)C->v.b + (fo + c) * 0x400;
-            if (c < d) {
-                for (int n = d - c; n; --n) {
-                    if (k0 < k1) {
-                        const char* q = src + 0x402 + k0 * 16;
-                        float* o = (float*)(dst + k0 * 16);
-                        for (int m = k1 - k0; m; --m) {
-                            __m128 p0 = _mm_or_ps(_mm_and_ps(_mm_load_ps((const float*)(q - 0x402)), m16), one);
-                            __m128 p1 = _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(q - 0x400)), m16), one);
-                            __m128 p3 = _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)q), m16), one);
-                            __m128 p2 = _mm_or_ps(_mm_and_ps(_mm_load_ps((const float*)(q - 2)), m16), one);
-                            __m128 s = _mm_add_ps(_mm_add_ps(p0, p1), _mm_add_ps(p2, p3));
-                            s = _mm_mul_ps(_mm_sub_ps(s, four), _mm_set1_ps(64.0009765625f));
-                            _mm_store_ps(o, _mm_max_ps(_mm_sub_ps(s, one), zero));
-                            q += 16; o += 4;
-                        }
-                    }
-                    dst += 0x400; src += 0x800;
+    int y;
+    const uint8_t* bytes;
+    if (o210 && Query(4)) {
+        for (int face = 0; face < 6; ++face) {
+            bytes = (const uint8_t*)A->v.mpBegin + face * 0x80000;
+            float* target = C->v.mpBegin + face * 0x10000;
+            for (y = 0; y < 0x100; ++y) {
+                const uint16_t* s = (const uint16_t*)bytes;
+                for (int x = 0; x < 0x40; ++x) {
+                    const __m128 mask = _mm_load_ps((const float*)kLow16Mask_01490640.u);
+                    const __m128 one = _mm_load_ps(kOne_0148fff0.f);
+                    __m128 p0 = _mm_or_ps(_mm_and_ps(_mm_load_ps((const float*)s), mask), one);
+                    __m128 p1 = _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(s + 1)), mask), one);
+                    __m128 p2 = _mm_or_ps(_mm_and_ps(_mm_load_ps((const float*)(s + 0x200)), mask), one);
+                    __m128 p3 = _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(s + 0x201)), mask), one);
+                    __m128 sum = _mm_add_ps(_mm_add_ps(p0, p1), _mm_add_ps(p2, p3));
+                    _mm_store_ps(target, _mm_mul_ps(_mm_sub_ps(sum, _mm_load_ps(kFour_01490630.f)), *(const __m128*)&kSum4Scale_01490650));
+                    s += 8;
+                    target += 4;
                 }
-            }
-        }
-    } else {
-        // detailed path: build 6x256x256 from A, downsample to 64x64 (H64), add lat map, normalise
-        for (int fb = 0, ob = 0; fb < 0x300000; fb += 0x80000, ob += 0x40000) {
-            const char* src = (const char*)A->v.b + fb + 0x402;
-            float* o = (float*)((char*)C->v.b + ob);
-            for (int row = 0x100; row; --row) {
-                const char* q = src;
-                for (int n = 0x40; n; --n) {
-                    __m128 p0 = _mm_or_ps(_mm_and_ps(_mm_load_ps((const float*)(q - 0x402)), m16), one);
-                    __m128 p1 = _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(q - 0x400)), m16), one);
-                    __m128 p3 = _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)q), m16), one);
-                    __m128 p2 = _mm_or_ps(_mm_and_ps(_mm_load_ps((const float*)(q - 2)), m16), one);
-                    __m128 s = _mm_add_ps(_mm_add_ps(p0, p1), _mm_add_ps(p2, p3));
-                    _mm_store_ps(o, _mm_mul_ps(_mm_sub_ps(s, four), _mm_set1_ps(32.00048828125f)));
-                    q += 16; o += 4;
-                }
-                src += 0x800;
+                bytes += 0x800;
             }
         }
 
         Img* H = new ("Terrain/Sphere/Height64", 0, 0, 0, 0) Img();
         H->Init(0x40);
         {
-            const float* cp = (const float*)((char*)C->v.b + 0x800);
-            float* o = H->v.b;
-            for (int row = 0x180; row; --row) {
-                const float* p = cp;
-                for (int n = 0x10; n; --n) {
-                    for (int i = 0; i < 4; ++i) {
-                        const float* e = p + 4 * i;
-                        o[i] = ((((e[-0x200 + 3] + e[-0x100 + 3]) + (e[0x100 + 3] + e[3])) +
-                                 ((e[-0x200 + 2] + e[-0x100 + 2]) + (e[0x100 + 2] + e[2]))) +
-                                (((e[-0x200 + 1] + e[-0x100 + 1]) + (e[0x100 + 1] + e[1])) +
-                                 ((e[-0x200] + e[-0x100]) + (e[0x100] + e[0])))) * 0.0625f;
-                    }
-                    o += 4; p += 0x10;
+            const float* source = C->v.mpBegin;
+            float* target = H->v.mpBegin;
+            for (int y = 0; y < 0x180; ++y) {
+                const float* s = source;
+                for (int x = 0; x < 0x10; ++x) {
+                    __m128 c0 = _mm_add_ps(_mm_add_ps(_mm_load_ps(s), _mm_load_ps(s + 0x100)),
+                                           _mm_add_ps(_mm_load_ps(s + 0x200), _mm_load_ps(s + 0x300)));
+                    __m128 c1 = _mm_add_ps(_mm_add_ps(_mm_load_ps(s + 4), _mm_load_ps(s + 0x104)),
+                                           _mm_add_ps(_mm_load_ps(s + 0x204), _mm_load_ps(s + 0x304)));
+                    __m128 c2 = _mm_add_ps(_mm_add_ps(_mm_load_ps(s + 8), _mm_load_ps(s + 0x108)),
+                                           _mm_add_ps(_mm_load_ps(s + 0x208), _mm_load_ps(s + 0x308)));
+                    __m128 c3 = _mm_add_ps(_mm_add_ps(_mm_load_ps(s + 12), _mm_load_ps(s + 0x10c)),
+                                           _mm_add_ps(_mm_load_ps(s + 0x20c), _mm_load_ps(s + 0x30c)));
+                    _MM_TRANSPOSE4_PS(c0, c1, c2, c3);
+                    _mm_store_ps(target,
+                                 _mm_mul_ps(_mm_add_ps(_mm_add_ps(c0, c1), _mm_add_ps(c2, c3)), _mm_load_ps(kSixteenth_01490660.f)));
+                    s += 16;
+                    target += 4;
                 }
-                cp += 0x400;
+                source += 0x400;
             }
         }
 
         Img* L = new ("Terrain/Sphere/LatMap", 0, 0, 0, 0) Img();
         L->Init(0x40);
         {
-            static const uint8_t axes[3][4] = { {0, 1, 2, 0}, {1, 2, 0, 0}, {2, 0, 1, 0} };
-            float* lf = L->v.b;
-            float v[4];
+            float* target = L->v.mpBegin;
+            uint8_t axes[3][4] = {{0, 1, 2}, {1, 2, 0}, {2, 0, 1}};
             for (int face = 0; face < 6; ++face) {
-                const uint8_t* t = axes[face >> 1];
-                int odd = face & 1;
-                float* col = lf;
-                for (unsigned u = 0; u < 0x40; ++u) {
-                    float fx = (((float)(int)u + 0.5f) * 0.015625f) * 2.0f - 1.0f;
-                    float* o = col;
-                    for (unsigned w = 0; w < 0x40; ++w) {
-                        float fy = (((float)(int)w + 0.5f) * 0.015625f) * 2.0f - 1.0f;
-                        float inv = 1.0f / sqrtf((fy * fy + fx * fx) + 1.0f);
-                        float sinv = odd ? -inv : inv;
-                        v[t[0]] = sinv * fx;
-                        v[t[1]] = inv * fy;
-                        v[t[2]] = sinv;
+                for (unsigned x = 0; x < 0x40; ++x) {
+                    unsigned y = 0;
+                    float fx = (((float)x + 0.5f) * 0.015625f) * 2.0f - 1.0f;
+                    for (; y < 0x40; ++y) {
+                        const uint8_t* axis = axes[face >> 1];
+                        float fy = (((float)y + 0.5f) * 0.015625f) * 2.0f - 1.0f;
+                        float inv = 1.0f / sqrtf(fx * fx + fy * fy + 1.0f);
+                        const float sinv = (face & 1) ? -inv : inv;
+                        HeightFloat4 v_;
+                        float* v = v_.f;
+                        v[axis[0]] = sinv * fx;
+                        v[axis[1]] = inv * fy;
+                        v[axis[2]] = sinv;
                         float z = v[2] * v[2];
                         if (z < 0.0f) z = 0.0f;
                         else if (z > 1.0f) z = 1.0f;
-                        *o = z;
-                        o += 0x40;
+                        target[y * 0x40 + x] = z;
                     }
-                    col += 1;
                 }
-                lf += 0x1000;
+                target += 0x1000;
             }
         }
 
         {
-            __m128* h = (__m128*)H->v.b;
-            __m128* l = (__m128*)L->v.b;
-            __m128 mx = _mm_set1_ps(-3.402823466e+38f);
-            __m128 mn = _mm_set1_ps(3.402823466e+38f);
-            for (int i = 0; i < 0x180 * 0x10; ++i) {
-                __m128 s = _mm_add_ps(l[i], h[i]);
-                h[i] = s;
-                mx = _mm_max_ps(s, mx);
-                mn = _mm_min_ps(s, mn);
+            float* h = H->v.mpBegin;
+            const float* l = L->v.mpBegin;
+            HeightFloat4 hi = {FLT_MAX, FLT_MAX, FLT_MAX, FLT_MAX};
+            HeightFloat4 lo = {-FLT_MAX, -FLT_MAX, -FLT_MAX, -FLT_MAX};
+            __m128 mx = _mm_load_ps(lo.f);
+            __m128 bottom_ = _mm_load_ps(hi.f);
+            for (int y = 0; y < 0x180; ++y) {
+                for (int x = 0; x < 0x10; ++x) {
+                    __m128 s = _mm_add_ps(_mm_load_ps(l + y * 64 + x * 4), _mm_load_ps(h + y * 64 + x * 4));
+                    _mm_store_ps(h + y * 64 + x * 4, s);
+                    mx = _mm_max_ps(s, mx);
+                    bottom_ = _mm_min_ps(s, bottom_);
+                }
             }
-            mx = _mm_max_ps(_mm_shuffle_ps(mx, mx, 0xb1), mx);
-            mx = _mm_max_ps(_mm_shuffle_ps(mx, mx, 0x1b), mx);
-            mn = _mm_min_ps(_mm_shuffle_ps(mn, mn, 0xb1), mn);
-            mn = _mm_min_ps(_mm_shuffle_ps(mn, mn, 0x1b), mn);
-            __m128 rc = _mm_rcp_ps(_mm_sub_ps(mx, mn));
-            for (int i = 0; i < 0x180 * 0x10; ++i)
-                h[i] = _mm_mul_ps(_mm_sub_ps(h[i], mn), rc);
+            __m128 t;
+            {
+                t = _mm_shuffle_ps(mx, mx, 0xb1);
+                t = _mm_max_ps(t, mx);
+                mx = _mm_shuffle_ps(t, t, 0x1b);
+                mx = _mm_max_ps(mx, t);
+            }
+            {
+                t = _mm_shuffle_ps(bottom_, bottom_, 0xb1);
+                t = _mm_min_ps(t, bottom_);
+                bottom_ = _mm_shuffle_ps(t, t, 0x1b);
+                bottom_ = _mm_min_ps(bottom_, t);
+            }
+            mx = _mm_sub_ps(mx, bottom_);
+            const __m128 strength = _mm_rcp_ps(mx);
+            for (int y = 0; y < 0x180; ++y) {
+                for (int x = 0; x < 0x10; ++x) {
+                    _mm_store_ps(h + y * 64 + x * 4, _mm_mul_ps(_mm_sub_ps(_mm_load_ps(h + y * 64 + x * 4), bottom_), strength));
+                }
+            }
         }
-        L->Dtor(1);
+        delete L;
         {
-            __m128* c = (__m128*)C->v.b;
-            for (int i = 0; i < 6 * 0x100 * 0x40; ++i)
-                c[i] = _mm_max_ps(_mm_mul_ps(_mm_sub_ps(c[i], half), two), zero);
-        }
-        o210->Use(H);
-        H->Dtor(1);
-    }
-
-    // B (bytes) -> D: mean of squared normalised samples, scaled by f350
-    {
-        const float* r = rects;
-        for (int fo = 0; fo < 0x600; fo += 0x100, r += 4) {
-            int a = FloorI(r[0] * 256.0f);
-            int b = FloorI(r[2] * 256.0f);
-            int c = FloorI(r[1] * 256.0f);
-            int d = FloorI(r[3] * 256.0f);
-            char* src = (char*)B->v.b + ((fo + c) << 12);
-            char* dst = (char*)D->v.b + ((fo + c) << 10);
-            int k0 = a >> 2, k1 = b >> 2;
-            const __m128 sc = _mm_set1_ps(f350);
-            if (c < d) {
-                for (int n = d - c; n; --n) {
-                    if (k0 < k1) {
-                        const char* q = src + (k0 << 5) + 0x12;
-                        float* o = (float*)(dst + (k0 << 4));
-                        for (int m = k1 - k0; m; --m) {
-                            const uint32_t k8 = 0xff;
-                            const __m128 mm = _mm_set1_ps(*(const float*)&k8);
-                            const __m128 cc = _mm_set1_ps(65793.0078125f);
-                            __m128 s0 = _mm_sub_ps(_mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(q - 0x10)), mm), one), one);
-                            s0 = _mm_sub_ps(_mm_mul_ps(s0, cc), one); s0 = _mm_mul_ps(s0, s0);
-                            __m128 t0 = _mm_add_ps(_mm_shuffle_ps(s0, s0, 0xb1), s0);
-                            __m128 s1 = _mm_sub_ps(_mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)q), mm), one), one);
-                            s1 = _mm_sub_ps(_mm_mul_ps(s1, cc), one); s1 = _mm_mul_ps(s1, s1);
-                            __m128 t1 = _mm_add_ps(_mm_shuffle_ps(s1, s1, 0xb1), s1);
-                            __m128 s2 = _mm_sub_ps(_mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(q + 0x7f0)), mm), one), one);
-                            s2 = _mm_sub_ps(_mm_mul_ps(s2, cc), one); s2 = _mm_mul_ps(s2, s2);
-                            __m128 t2 = _mm_add_ps(_mm_shuffle_ps(s2, s2, 0xb1), s2);
-                            __m128 s3 = _mm_sub_ps(_mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(q + 0x800)), mm), one), one);
-                            s3 = _mm_sub_ps(_mm_mul_ps(s3, cc), one); s3 = _mm_mul_ps(s3, s3);
-                            __m128 t3 = _mm_add_ps(_mm_shuffle_ps(s3, s3, 0xb1), s3);
-                            __m128 hi = _mm_shuffle_ps(t2, t3, 0xdd);
-                            __m128 lo = _mm_shuffle_ps(t0, t1, 0xdd);
-                            __m128 res = _mm_mul_ps(_mm_add_ps(hi, lo), _mm_set1_ps(0.25f));
-                            _mm_store_ps(o, _mm_mul_ps(res, sc));
-                            q += 0x20; o += 4;
-                        }
+            float* c = C->v.mpBegin;
+            const __m128 zero = _mm_setzero_ps();
+            for (int face = 0; face < 6; ++face)
+                for (int y = 0; y < 0x100; ++y)
+                    for (int x = 0; x < 0x40; ++x) {
+                        _mm_store_ps(c, _mm_max_ps(_mm_mul_ps(_mm_sub_ps(_mm_load_ps(c), _mm_load_ps(kHalf_0148ffa0.f)),
+                                                              _mm_load_ps(kTwo_01490690.f)),
+                                                   zero));
+                        c += 4;
                     }
-                    dst += 0x400; src += 0x1000;
+        }
+        o210->RebuildControlMaps(H);
+        delete H;
+    } else {
+        for (int face = 0; face < 6; ++face) {
+            const float* r = rects + face * 4;
+            int x0 = SseFloorToInt(r[0] * 256.0f);
+            int x1 = SseFloorToInt(r[2] * 256.0f);
+            y = SseFloorToInt(r[1] * 256.0f);
+            int yb = SseFloorToInt(r[3] * 256.0f);
+            int b0 = x0 >> 2, b1 = x1 >> 2;
+            const int row = HeightRow(face, y);
+            const uint16_t* source = (const uint16_t*)A->v.mpBegin + row * 0x400;
+            float* target = C->v.mpBegin + row * 0x100;
+            for (int rowY = y; rowY < yb; ++rowY) {
+                for (int x = b0; x < b1; ++x) {
+                    const __m128 mask = _mm_load_ps((const float*)kLow16Mask_01490640.u);
+                    const __m128 one = _mm_load_ps(kOne_0148fff0.f);
+                    const uint16_t* s = source + x * 8;
+                    __m128 p0 = _mm_or_ps(_mm_and_ps(_mm_load_ps((const float*)s), mask), one);
+                    __m128 p1 = _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(s + 1)), mask), one);
+                    __m128 p2 = _mm_or_ps(_mm_and_ps(_mm_load_ps((const float*)(s + 0x200)), mask), one);
+                    __m128 p3 = _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(s + 0x201)), mask), one);
+                    __m128 sum = _mm_add_ps(_mm_add_ps(p0, p1), _mm_add_ps(p2, p3));
+                    _mm_store_ps(&target[x * 4], _mm_max_ps(_mm_sub_ps(_mm_mul_ps(_mm_sub_ps(sum, _mm_load_ps(kFour_01490630.f)),
+                                                                                  _mm_load_ps(kSum4Signed_01490620.f)),
+                                                                       one),
+                                                            _mm_setzero_ps()));
                 }
+                target += 0x100;
+                source += 0x400;
             }
         }
     }
 
-    // E = D * f354 + C * f34c
-    {
-        const float* r = rects;
-        for (int fo = 0; fo < 0x600; fo += 0x100, r += 4) {
-            int a = FloorI(r[0] * 256.0f);
-            int b = FloorI(r[2] * 256.0f);
-            int c = FloorI(r[1] * 256.0f);
-            int d = FloorI(r[3] * 256.0f);
-            int off = (fo + c) << 10;
-            char* eP = (char*)E->v.b + off;
-            char* dP = (char*)D->v.b + off;
-            char* cP = (char*)C->v.b + off;
-            int k0 = a >> 2, k1 = b >> 2;
-            const __m128 w0 = _mm_set1_ps(f34c);
-            const __m128 w1 = _mm_set1_ps(f354);
-            if (c < d) {
-                for (int n = d - c; n; --n) {
-                    for (int k = k0; k < k1; ++k) {
-                        __m128 dv = _mm_load_ps((const float*)(dP + k * 16));
-                        __m128 cv = _mm_load_ps((const float*)(cP + k * 16));
-                        _mm_store_ps((float*)(eP + k * 16), _mm_add_ps(_mm_mul_ps(dv, w1), _mm_mul_ps(w0, cv)));
-                    }
-                    eP += 0x400; dP += 0x400; cP += 0x400;
-                }
+    for (int face = 0; face < 6; ++face) {
+        const float* r = rects + face * 4;
+        int x0 = SseFloorToInt(r[0] * 256.0f);
+        int x1 = SseFloorToInt(r[2] * 256.0f);
+        int firstRow = SseFloorToInt(r[1] * 256.0f);
+        int yb = SseFloorToInt(r[3] * 256.0f);
+        int b0 = x0 >> 2, b1 = x1 >> 2;
+        const uint8_t* source = (const uint8_t*)B->v.mpBegin + (face * 0x100 + firstRow) * 0x1000;
+        float* target = D->v.mpBegin + (face * 0x100 + firstRow) * 0x100;
+        const __m128 strength = SplatHeight(f350);
+        for (int y = firstRow; y < yb; ++y) {
+            for (int x = b0; x < b1; ++x) {
+                __m128 n, a, b, c, slopes;
+                const __m128 one = _mm_load_ps(kOne_0148fff0.f);
+                const __m128 mask = *(const __m128*)&kByte0Mask_0148ffe0;
+                const uint8_t* s = source + x * 32;
+
+                n = _mm_sub_ps(_mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(s + 2)), mask), one), one);
+                n = _mm_sub_ps(_mm_mul_ps(n, *(const __m128*)&kByteToUnit_01490680), one);
+                n = _mm_mul_ps(n, n);
+                a = _mm_add_ps(_mm_shuffle_ps(n, n, 0xb1), n);
+                n = _mm_sub_ps(_mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(s + 0x12)), mask), one), one);
+                n = _mm_sub_ps(_mm_mul_ps(n, *(const __m128*)&kByteToUnit_01490680), one);
+                n = _mm_mul_ps(n, n);
+                b = _mm_add_ps(_mm_shuffle_ps(n, n, 0xb1), n);
+                n = _mm_sub_ps(_mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(s + 0x802)), mask), one), one);
+                n = _mm_sub_ps(_mm_mul_ps(n, *(const __m128*)&kByteToUnit_01490680), one);
+                n = _mm_mul_ps(n, n);
+                c = _mm_add_ps(_mm_shuffle_ps(n, n, 0xb1), n);
+                n = _mm_sub_ps(_mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)(s + 0x812)), mask), one), one);
+                n = _mm_sub_ps(_mm_mul_ps(n, *(const __m128*)&kByteToUnit_01490680), one);
+                n = _mm_mul_ps(n, n);
+                slopes = _mm_add_ps(_mm_shuffle_ps(n, n, 0xb1), n);
+                __m128 sum = _mm_add_ps(_mm_shuffle_ps(c, slopes, 0xdd), _mm_shuffle_ps(a, b, 0xdd));
+                _mm_store_ps(target + x * 4, _mm_mul_ps(_mm_mul_ps(sum, _mm_load_ps(kQuarter_01490670.f)), strength));
             }
+            target += 0x100;
+            source += 0x1000;
+        }
+    }
+
+    for (int face = 0; face < 6; ++face) {
+        const float* r = rects + face * 4;
+        int x0 = SseFloorToInt(r[0] * 256.0f);
+        int x1 = SseFloorToInt(r[2] * 256.0f);
+        int firstRow = SseFloorToInt(r[1] * 256.0f);
+        int yb = SseFloorToInt(r[3] * 256.0f);
+
+        int block = (face * 0x100 + firstRow) * 0x40;
+        __m128* target = (__m128*)E->v.mpBegin + block;
+        const __m128* c = (const __m128*)C->v.mpBegin + block;
+        const __m128* slopes = (const __m128*)D->v.mpBegin + block;
+        int b0 = x0 >> 2, b1 = x1 >> 2;
+        const __m128 cScale = SplatHeight(f34c);
+        const __m128 slopeScale = SplatHeight(f354);
+        for (int y = firstRow; y < yb; ++y) {
+            for (int x = b0; x < b1; ++x) {
+                target[x] = _mm_add_ps(_mm_mul_ps(slopes[x], slopeScale), _mm_mul_ps(cScale, c[x]));
+            }
+            target += 0x40;
+            c += 0x40;
+            slopes += 0x40;
         }
     }
 
     F->Assign(E);
 
-    // add 256x256 byte detail table to every face of F
     {
-        const uint8_t* tbl = o1->o2->tbl;
+        bytes = o1->o2->tbl;
         float scale = f35c;
-        float* p = F->v.b;
-        for (int face = 6; face; --face) {
-            for (unsigned y = 0; (int)y < 0x100; ++y) {
-                for (unsigned xx = 0; (int)xx < 0x100; ++xx) {
-                    *p = ((float)tbl[(xx & 0xff) + (y & 0xff) * 0x100] * 0.007843137718737125f - 1.0f) * scale + *p;
+        float* p = F->v.mpBegin;
+        for (int side = 0; side < 6; ++side)
+            for (int y = 0; y < 0x100; ++y)
+                for (int x = 0; x < 0x100; ++x) {
+                    *p += ((float)bytes[DetailIndex(x, y)] * 0.007843137718737125f - 1.0f) * scale;
                     ++p;
                 }
-            }
-        }
     }
 
-    // 3x3 blur of F into scratch image S, then fix the cube-face edges
-    Img S;
-    S.Init(0x100);
+    Img blurred;
+    blurred.Init(0x100);
+    for (int face = 0; face < 6; ++face) {
+        const float* source = F->v.mpBegin + face * 0x10000;
+        const __m128 mid0 = SplatHeight(kBlurKernel_01490efc[1]), mid1 = SplatHeight(kBlurKernel_01490efc[4]),
+                     mid2 = SplatHeight(kBlurKernel_01490efc[7]), side0 = SplatHeight(kBlurKernel_01490efc[0]),
+                     side1 = SplatHeight(kBlurKernel_01490efc[3]), side2 = SplatHeight(kBlurKernel_01490efc[6]);
+        float* target = blurred.v.mpBegin + face * 0x10000 + 0x100;
+        for (int y = 1; y < 0xff; ++y) {
+            __m128 before = _mm_setzero_ps();
+            __m128 t0_ = _mm_load_ps(source), r1 = _mm_load_ps(source + 0x100), r2 = _mm_load_ps(source + 0x200);
+            __m128 now = _mm_mul_ps(side0, t0_);
+            now = _mm_add_ps(now, _mm_mul_ps(side1, r1));
+            now = _mm_add_ps(now, _mm_mul_ps(side2, r2));
+            const float* s = source + 0x104;
+            for (int x = 0x40; x; --x) {
+                __m128 centre = _mm_mul_ps(r1, mid1);
+                centre = _mm_add_ps(centre, _mm_mul_ps(t0_, mid0));
+                centre = _mm_add_ps(centre, _mm_mul_ps(r2, mid2));
+                __m128 n0 = _mm_load_ps(s - 0x100);
+                __m128 n1 = _mm_load_ps(s);
+                __m128 n2 = _mm_load_ps(s + 0x100);
+                __m128 nxt = _mm_mul_ps(n1, side1);
+                nxt = _mm_add_ps(nxt, _mm_mul_ps(n0, side0));
+                nxt = _mm_add_ps(nxt, _mm_mul_ps(n2, side2));
+                t0_ = n0;
+                r1 = n1;
+                r2 = n2;
+                __m128 right = _mm_shuffle_ps(now, nxt, 0x0d);
+                right = _mm_shuffle_ps(now, right, 0xd9);
+                __m128 left = _mm_shuffle_ps(before, now, 0x8f);
+                left = _mm_shuffle_ps(left, now, 0x98);
+                _mm_store_ps(target, _mm_add_ps(_mm_add_ps(right, left), centre));
+                s += 4;
+                target += 4;
+                before = now;
+                now = nxt;
+            }
+            source += 0x100;
+        }
+        for (int i = 0; i < 0x100; ++i) {
+            F->CubeEdge(face, i, 0, blurred.v.mpBegin, kBlurKernel_01490efc, 1.0f);
+            F->CubeEdge(face, i, 0xff, blurred.v.mpBegin, kBlurKernel_01490efc, 1.0f);
+            F->CubeEdge(face, 0, i, blurred.v.mpBegin, kBlurKernel_01490efc, 1.0f);
+            F->CubeEdge(face, 0xff, i, blurred.v.mpBegin, kBlurKernel_01490efc, 1.0f);
+        }
+    }
+    F->v.vec().Swap(blurred.v.vec());
+
     {
-        const __m128 wr0 = _mm_set1_ps(0.125f), wmid = _mm_set1_ps(0.25f), wr2 = _mm_set1_ps(0.125f);
-        const __m128 sr0 = _mm_set1_ps(0.0625f), smid = _mm_set1_ps(0.125f), sr2 = _mm_set1_ps(0.0625f);
-        static const float edgeW[4] = { 0.0625f, 0.125f, 0.0625f, 0.125f };
-        for (int face = 0, fo = 0; fo < 0x180000; fo += 0x40000, ++face) {
-            char* src = (char*)F->v.b + fo;
-            char* dst = (char*)S.v.b + fo + 0x400;
-            for (int row = 0xfe; row; --row) {
-                __m128 prev = zero;
-                __m128 r0 = _mm_load_ps((const float*)src);
-                __m128 rm = _mm_load_ps((const float*)(src + 0x400));
-                __m128 r2 = _mm_load_ps((const float*)(src + 0x800));
-                __m128 cur = _mm_add_ps(_mm_add_ps(_mm_mul_ps(rm, smid), _mm_mul_ps(r0, sr0)), _mm_mul_ps(r2, sr2));
-                const char* nx = src + 0x410;
-                for (int n = 0x40; n; --n) {
-                    __m128 c2 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(rm, wmid), _mm_mul_ps(r0, wr0)), _mm_mul_ps(r2, wr2));
-                    __m128 nm = _mm_load_ps((const float*)nx);
-                    __m128 n0 = _mm_load_ps((const float*)(nx - 0x400));
-                    __m128 n2 = _mm_load_ps((const float*)(nx + 0x400));
-                    __m128 next = _mm_add_ps(_mm_add_ps(_mm_mul_ps(nm, smid), _mm_mul_ps(n0, sr0)), _mm_mul_ps(n2, sr2));
-                    __m128 t = _mm_shuffle_ps(cur, next, 0x0d);
-                    __m128 right = _mm_shuffle_ps(cur, t, 0xd9);
-                    __m128 left = _mm_shuffle_ps(prev, cur, 0x8f);
-                    left = _mm_shuffle_ps(left, cur, 0x98);
-                    _mm_store_ps((float*)dst, _mm_add_ps(_mm_add_ps(right, left), c2));
-                    r0 = n0; rm = nm; r2 = n2;
-                    nx += 16; dst += 16;
-                    prev = cur; cur = next;
+        float* target = out->v.mpBegin;
+        const float* source = F->v.mpBegin;
+        for (int face = 0; face < 6; ++face)
+            for (int y = 0; y < 0x100; ++y) {
+                const float* s = source;
+                for (int x = 0; x < 0x10; ++x) {
+                    const __m128 one = _mm_load_ps(kOne_0148fff0.f);
+                    __m128 c0 = _mm_min_ps(_mm_max_ps(_mm_load_ps(s), _mm_setzero_ps()), one);
+                    __m128 c1 = _mm_min_ps(_mm_max_ps(_mm_load_ps(s + 4), _mm_setzero_ps()), one);
+                    __m128 c2 = _mm_min_ps(_mm_max_ps(_mm_load_ps(s + 8), _mm_setzero_ps()), one);
+                    __m128 c3 = _mm_min_ps(_mm_max_ps(_mm_load_ps(s + 12), _mm_setzero_ps()), one);
+                    __m128 t0 = _mm_shuffle_ps(c0, c1, 0x44), t2 = _mm_shuffle_ps(c0, c1, 0xee), t1 = _mm_shuffle_ps(c2, c3, 0x44),
+                           t3 = _mm_shuffle_ps(c2, c3, 0xee);
+                    __m128 p1 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(t0, t1, 0xdd), kByte1Scale_0148ff70.v), one),
+                                           *(const __m128*)&kByte1Mask_0148ff80);
+                    __m128 p0 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(t0, t1, 0x88), kByte0Scale_01490000.v), one),
+                                           *(const __m128*)&kByte0Mask_0148ffe0);
+                    __m128 p3 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(t2, t3, 0xdd), kByte1Scale_0148ff70.v), one),
+                                           *(const __m128*)&kByte1Mask_0148ff80);
+                    __m128 p2 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(t2, t3, 0x88), kByte0Scale_01490000.v), one),
+                                           *(const __m128*)&kByte0Mask_0148ffe0);
+                    __m128 lo = _mm_or_ps(p0, p1);
+                    _mm_store_ps(target, _mm_or_ps(p2, p3));
+                    _mm_store_ps(target, _mm_or_ps(_mm_and_ps(_mm_loadu_ps((const float*)((const uint16_t*)target - 1)),
+                                                              *(const __m128*)&kHigh16Mask_0148ff60),
+                                                   lo));
+                    s += 16;
+                    target += 4;
                 }
-                src += 0x400;
+                source += 0x100;
             }
-            for (int i = 0; i < 0x100; ++i) {
-                F->CubeEdge(face, i, 0, S.v.b, edgeW, 1.0f);
-                F->CubeEdge(face, i, 0xff, S.v.b, edgeW, 1.0f);
-                F->CubeEdge(face, 0, i, S.v.b, edgeW, 1.0f);
-                F->CubeEdge(face, 0xff, i, S.v.b, edgeW, 1.0f);
-            }
-        }
     }
-
-    // F.data <- blurred data (via a temporary copy of F's old buffer)
-    {
-        int n = (int)(F->v.e - F->v.b);
-        FVec t;
-        void* mem = n ? AllocEA(n * 4, 0x80, 0, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5) : 0;
-        t.b = (float*)mem;
-        t.c = (float*)((char*)mem + n * 4);
-        int bytes = (int)((char*)F->v.e - (char*)F->v.b);
-        void* endp = memcpy(mem, F->v.b, bytes);
-        t.e = (float*)((char*)endp + (bytes >> 2) * 4);
-        F->v.Swap(&S.v);
-        S.v.Swap(&t);
-        if (mem) FreeArray(mem);
-    }
-
-    // pack F (6 x 256 x 256 floats) into the 8-bit output image
-    {
-        const __m128 k0 = _mm_set1_ps(3.039836883544922e-05f);
-        const __m128 k1 = _mm_set1_ps(0.007781982421875f);
-        const uint32_t u_ff = 0xff, u_ff00 = 0xff00, u_hi = 0xffff0000;
-        const __m128 mask_lo = _mm_set1_ps(*(const float*)&u_ff);
-        const __m128 mask_mid = _mm_set1_ps(*(const float*)&u_ff00);
-        const __m128 mask_hi = _mm_set1_ps(*(const float*)&u_hi);
-        float* o = outImg->v.b;
-        const char* f = (const char*)F->v.b;
-        for (int face = 6; face; --face) {
-            for (int row = 0x100; row; --row) {
-                const float* p = (const float*)f;
-                for (int n = 0x10; n; --n) {
-                    __m128 c0 = _mm_min_ps(_mm_max_ps(_mm_load_ps(p), zero), one);
-                    __m128 c1 = _mm_min_ps(_mm_max_ps(_mm_load_ps(p + 4), zero), one);
-                    __m128 c2 = _mm_min_ps(_mm_max_ps(_mm_load_ps(p + 8), zero), one);
-                    __m128 c3 = _mm_min_ps(_mm_max_ps(_mm_load_ps(p + 12), zero), one);
-                    __m128 pa = _mm_shuffle_ps(c0, c1, 0x44), pc = _mm_shuffle_ps(c0, c1, 0xee);
-                    __m128 pb = _mm_shuffle_ps(c2, c3, 0x44), pd = _mm_shuffle_ps(c2, c3, 0xee);
-                    __m128 l0 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(pa, pb, 0x88), k0), one), mask_lo);
-                    __m128 l1 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(pa, pb, 0xdd), k1), one), mask_mid);
-                    __m128 l3 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(pc, pd, 0xdd), k1), one), mask_mid);
-                    __m128 l2 = _mm_and_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(pc, pd, 0x88), k0), one), mask_lo);
-                    _mm_store_ps(o, _mm_or_ps(l3, l2));
-                    __m128 m = _mm_loadu_ps((const float*)((char*)o - 2));
-                    _mm_store_ps(o, _mm_or_ps(_mm_and_ps(m, mask_hi), _mm_or_ps(l1, l0)));
-                    p += 16; o += 4;
-                }
-                f += 0x400;
-            }
-        }
-    }
-    outImg->Finish();
-    S.Fini();
+    out->Finish();
 }
 
 // @ 0x00fa86c0
