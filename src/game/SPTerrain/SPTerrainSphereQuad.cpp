@@ -37,8 +37,59 @@ struct QuadDrawState {
     float ComputeBias();
 };
 typedef cSPVector3 Vector3;
-struct RibbonSrc { Vector3 posA, posB, normal, tangent; };
-struct RibbonDst { Vector3 pos, normal, tangent; };
+struct RibbonVec3 { float x, y, z; };
+struct RibbonVec2 { float x, y; };
+struct RibbonUnmorphedVertex {                 // SP::cRibbonUnmorphedVert, 0x30
+    RibbonVec3 mPos[2];                        // +0x00, at morph value 0 and 1
+    RibbonVec3 mNorm;                          // +0x18
+    uint32     mColor;                         // +0x24
+    RibbonVec2 mTex;                           // +0x28
+};
+struct RibbonVertex {                          // the drawn vertex, 0x24
+    RibbonVec3 mPos;                           // +0x00
+    RibbonVec3 mNorm;                          // +0x0c
+    uint32     mColor;                         // +0x18
+    RibbonVec2 mTex;                           // +0x1c
+};
+struct RibbonVertexVector {
+    RibbonUnmorphedVertex* mpBegin;
+    RibbonUnmorphedVertex* mpEnd;
+    __forceinline RibbonUnmorphedVertex* begin() { return mpBegin; }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct RibbonQuadView {                        // the members the ribbon drawing reads, at retail's offsets
+    char  mPad00[0x64];
+    float mMorphValue;                         // +0x64
+    char  mPad68[0x138];
+    RibbonVertexVector mRibbonVerts;           // +0x1a0
+    __forceinline RibbonUnmorphedVertex* FirstVertex() { return mRibbonVerts.begin(); }
+    __forceinline int CountVertices() const { return mRibbonVerts.size(); }
+};
+static __forceinline RibbonVec3 operator-(const RibbonVec3& a, const RibbonVec3& b)
+{
+    RibbonVec3 r = { a.x - b.x, a.y - b.y, a.z - b.z };
+    return r;
+}
+static __forceinline RibbonVec3 operator*(const RibbonVec3& v, float s)
+{
+    RibbonVec3 r = { v.x * s, v.y * s, v.z * s };
+    return r;
+}
+static __forceinline RibbonVec3 operator+(const RibbonVec3& a, const RibbonVec3& b)
+{
+    const float x = a.x + b.x;
+    const float y = a.y + b.y;
+    const float z = a.z + b.z;
+    RibbonVec3 r;
+    r.z = z;
+    r.y = y;
+    r.x = x;
+    return r;
+}
+static __forceinline RibbonVec3 Lerp(const RibbonVec3& from, const RibbonVec3& to, float t)
+{
+    return from + (to - from) * t;
+}
 extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, SP::cRenderStats* param);
 void FUN_006ddee0();
 // ---- items of slice s00fb0100 end
@@ -118,52 +169,26 @@ struct cTerrainSphereQuad_s00fb_39b0 {
 }
 // ---- items of slice s00fb39b0 end
 
+// Copies the ribbon vertices into the shared vertex buffer in batches, blended to this quad's morph value.
 // @ 0x00fb0100
-void SP::cTerrainSphereQuad::BufferDrawRibbonGeometry(SP::cRenderStats* param)
+void SP::cTerrainSphereQuad::BufferDrawRibbonGeometry(SP::cRenderStats* stats)
 {
-    const RibbonSrc* first = (const RibbonSrc*)mRibbonVerts.mpBegin;
-    int count = (int)mRibbonVerts.size();
-    void* buffer = 0;
-    int   offset = 0;
-
-    for (int remaining = count; remaining > 0; ) {
-        int got = FUN_006dde90(remaining, &buffer, &offset, param);
-        int done = 0;
-        float t = mBounds.mMin.x;  // PLACEHOLDER
-
-        if (got > 3) {
-            int groups = ((uint32)(got - 4) >> 2) + 1;
-            done = groups * 4;
-            const RibbonSrc* s = first;
-            RibbonDst* d = (RibbonDst*)((char*)buffer + offset);
-            for (; groups != 0; --groups) {
-                for (int k = 0; k < 4; ++k) {
-                    d[k].pos.x    = s[k].posA.x + (s[k].posB.x - s[k].posA.x) * t;
-                    d[k].pos.y    = s[k].posA.y + (s[k].posB.y - s[k].posA.y) * t;
-                    d[k].pos.z    = s[k].posA.z + (s[k].posB.z - s[k].posA.z) * t;
-                    d[k].normal   = s[k].normal;
-                    d[k].tangent  = s[k].tangent;
-                }
-                s += 4;
-                d += 4;
-            }
+    RibbonQuadView* const quad = (RibbonQuadView*)this;
+    const RibbonUnmorphedVertex* src = quad->FirstVertex();
+    int remaining = quad->CountVertices();
+    RibbonVertex* buffer = 0;
+    int offset = 0;
+    while (remaining > 0) {
+        const int count = FUN_006dde90(remaining, (void**)&buffer, &offset, stats);
+        for (int i = 0; i < count; ++i) {
+            buffer[i].mPos = Lerp(src[i].mPos[0], src[i].mPos[1], quad->mMorphValue);
+            buffer[i].mNorm = src[i].mNorm;
+            buffer[i].mColor = src[i].mColor;
+            buffer[i].mTex = src[i].mTex;
         }
-
-        if (done < got) {
-            const RibbonSrc* s = first + done;
-            RibbonDst* d = (RibbonDst*)((char*)buffer + offset + done * 0x24);
-            for (int left = got - done; left != 0; --left, ++s, ++d) {
-                d->pos.x   = s->posA.x + (s->posB.x - s->posA.x) * t;
-                d->pos.y   = s->posA.y + (s->posB.y - s->posA.y) * t;
-                d->pos.z   = s->posA.z + (s->posB.z - s->posA.z) * t;
-                d->normal  = s->normal;
-                d->tangent = s->tangent;
-            }
-        }
-
         FUN_006ddee0();
-        first += got;
-        remaining -= got;
+        src += count;
+        remaining -= count;
     }
 }
 
