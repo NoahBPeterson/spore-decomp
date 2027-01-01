@@ -50,7 +50,6 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077cad0@GfxConst@@QAEHF@Z  0077cad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d170@@YIPAMPAM@Z  0077d170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?uninit_fill_n30@@YAXPAUElem30@@IABU1@@Z  007700e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ??0cShaderPreviewA@@QAE@XZ  00776730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077c8b0@@YAXIIH@Z  0077c8b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  _FUN_0077d710  0077d710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ??$uninitialized_copy@UJobRecordF@@@eastl@@YA?AU?$generic_iterator@UJobRecordF@@@0@U10@00@Z  00770140  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
@@ -69,7 +68,6 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?InsertN@Vec30@@QAEXPAUBlob30@@IABU2@@Z  007743b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077c970@GfxConst@@QAEXMMMM@Z  0077c970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077ca20@GfxConst@@QAEXGMMMM@Z  0077ca20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ??0cShaderPreviewB@@QAE@XZ  00776920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?Push@ShaderDataVec@@QAEXXZ  007789d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FocusDistance@@YAXIIH@Z  007795a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?LoadTexture@cShaderBase@@QAE_NUResKey@@@Z  00777290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include /GS-

@@ -15,4 +15,3 @@
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?CalculateAggregate@PrimitiveAggregate_s00a3_5d20@Audio@EA@@QAEMXZ  00a367a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ??0PAggC@@QAE@H@Z  00a16d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?UpdatePrimitives@PAggX_s00a3_6d60@@QAE_NXZ  00a36e10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPAudio/AudioPrimitiveAggregate.cpp  ?PushBack@AggSub_s00a36e80@@QAE_NPAUIPrimitive@@@Z  00a36e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

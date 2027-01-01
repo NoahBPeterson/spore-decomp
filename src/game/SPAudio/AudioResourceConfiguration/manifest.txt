@@ -33,5 +33,4 @@
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?UpdateAggregatedProperties@ResourceConfiguration@Audio@EA@@QAEXXZ  00a18910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ??0FactoryConfiguration@Audio@EA@@QAE@XZ  00a19d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?ReadVariant@ResourceConfiguration@Audio@EA@@QAE_NPAVIStream@IO@3@AAUVariant@3@@Z  00a196f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioResourceConfiguration.cpp  ?WriteResource@FactoryConfiguration@Audio@EA@@QAE_NPAVResourceConfiguration@23@PAVRecord@ResourceMan@3@PAXI@Z  00a17da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  __unwindfunclet$?UpdateAggregatedProperties@ResourceConfiguration@Audio@EA@@QAEXXZ$0  01218100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

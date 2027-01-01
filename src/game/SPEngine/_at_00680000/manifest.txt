@@ -53,7 +53,6 @@
 ../src/game/SPEngine/_at_00680000.cpp  ??1RefObj@@UAE@XZ  0068f050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Attach@CJobHolder2@@QAE_NPAX@Z  0068f180  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ??0JobLockView_68f1d0@@QAE@PAUJlRecord_68f1d0@@PAX1@Z  0068f1d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ?SetJob@CJobHolder@@QAE_NPAX0@Z  0068f0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?WriteData@Coder_s0068_e670@@QAEDPBEI@Z  0068eca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Drain@FreeQueue@@QAEXXZ  0068c460  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?LoadMap1@SerCtx@@QAEXPAUMap1@@PAUIRd@@@Z  00682e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
@@ -92,7 +91,6 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?GetElemWStr@@YA_NHPAUWStr@@@Z  00686250  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?FillElems@@YAXPAUElem@@0ABU1@@Z  00686290  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ??0PairUW@@QAE@ABU0@@Z  00688700  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ?CloneBigPair@@YGPAUBigPair@@ABUPairUW@@@Z  006887c0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?GetExecutableDir@SP@@YAPB_WXZ  00688cd0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?GetBasePath@@YAPB_WXZ  00688cf0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Release@RefObj688d20@@UAEIXZ  00688d20  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include

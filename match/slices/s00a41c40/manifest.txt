@@ -2,8 +2,6 @@ slices/s00a41c40/s00a41c40.cpp  ?ComputeGainAttenuation@cSound@Audio@SP@@QAEMMMM
 slices/s00a41c40/s00a41c40.cpp  ?CommitAllProperties@cSound@Audio@SP@@QAEXXZ  00a41d30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a41c40/s00a41c40.cpp  ??1cSound@Audio@SP@@UAE@XZ  00a41e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a41c40/s00a41c40.cpp  ??0cSound@Audio@SP@@QAE@XZ  00a41ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-slices/s00a41c40/s00a41c40.cpp  ?ConstructcEmitterSndPlayer@@YAPAVcEmitterSndPlayer@Audio@SP@@XZ  00a420d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-slices/s00a41c40/s00a41c40.cpp  ?ConstructcEmitterEAPD@@YAPAVcEmitterEAPD@Audio@SP@@XZ  00a42130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a41c40/s00a41c40.cpp  ?StaticConvertSymbolToId@Audio@SP@@YAIPBD@Z  00a42200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a41c40/s00a41c40.cpp  ?PreInit@cAudioSystem@Audio@SP@@QAE_NPAX@Z  00a42220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a41c40/s00a41c40.cpp  ?SetupContext@cSystem@Audio@SP@@QAEXXZ  00a422c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
