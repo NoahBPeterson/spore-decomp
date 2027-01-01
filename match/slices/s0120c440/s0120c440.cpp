@@ -168,25 +168,6 @@ void FUN_0120c690(Frame fp)
     Clean<T_615bb0>(fp, -0x148);
 }
 
-// @ 0x0120c700  (FuncInfo 0x014f9dac)
-void FUN_0120c700(Frame fp)
-{
-    Clean<T_933960>(fp, -0x78);
-    Clean<T_933960>(fp, -0x68);
-    Clean<T_933960>(fp, -0x58);
-    Clean<T_553e00>(fp, -0x20);
-    Clean<T_553e00>(fp, -0x8c);
-    Clean<T_553e00>(fp, -0x48);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0x30);
-}
-
 // @ 0x0120c7c0  (FuncInfo 0x014f9e74)
 void FUN_0120c7c0(Frame fp)
 {

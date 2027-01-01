@@ -38,8 +38,6 @@ void __cdecl FUN_01210270() {}
 void __cdecl FUN_01210380() {}
 // @ 0x01210580 (source in src/game/SPEngine/_at_00710000.cpp)
 void __cdecl FUN_01210580() {}
-// @ 0x01210630
-void __cdecl FUN_01210630() {}
 // @ 0x01210960 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210960() {}
 // @ 0x01210980
