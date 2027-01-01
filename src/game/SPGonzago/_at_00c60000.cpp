@@ -2190,7 +2190,25 @@ void* __fastcall cMissionWar_ctor(void* self, int _e)
 
 // What cSPMissionWar asks of the mission base, the empire's cities and the space game.
 struct cString8_s00c637b0 { char* mpBegin; char* mpEnd; char* mpCapacity; };
-struct cUnkEd80 { void* Init(void* pText, void* pAllocator); };           // 0x0057ed80, SPEditors/SPAppModeEditorBase.cpp
+namespace eastl {
+class allocator_s0057_bfb0;
+template <class C, class A> class basic_string_s0057_bfb0 { public: void RangeInitialize(const C* pText); };   // 0x0057cc10
+}
+// The string constructor: a template instantiation, so every file that builds a string from a literal sees its body and
+// knows that it leaves the allocator alone.
+struct cUnkEd80 {                                                         // 0x0057ed80, SPEditors/SPAppModeEditorBase.cpp
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    __declspec(noinline) void* Init(void* pText, void* /*pAllocator*/)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        ((eastl::basic_string_s0057_bfb0<char, eastl::allocator_s0057_bfb0>*)this)->RangeInitialize((const char*)pText);
+        return this;
+    }
+};
 struct StringAllocator_s00c637b0 { StringAllocator_s00c637b0() {} };
 struct Str3 : cString8_s00c637b0 {
     void* mpAllocator;                                                    // +0x0c
