@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/CellFacing.cpp  ?sCellGetFacing@@YA?AUcSPVector3@@PBUCellPose@@@Z  00e5eb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
