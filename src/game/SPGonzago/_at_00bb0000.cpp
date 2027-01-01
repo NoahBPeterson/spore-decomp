@@ -867,7 +867,7 @@ struct Criteria {
 };
 
 // The search radius: the one asked for, or 1.1 times the default.
-static inline float GetMaxRadius(const Criteria* criteria) { return criteria->m10 > 0.0f ? criteria->m10 : g_156c638 * g_13ef54c; }
+static inline float GetMaxRadius(const Criteria* criteria) { return criteria->m10 > 0.0f ? criteria->m10 : g_156c638 * 1.1f; }
 
 
 // ---------------------------------------------------------------------------
@@ -928,15 +928,15 @@ int StarGrid::FUN_00bb0e90(float* pos, void* crit) {
   const float limit = GetMaxRadius((const Criteria*)crit);
   const bool canGrow = ((const Criteria*)crit)->m10 != 0.0f;
   bool first = true;
-  const float step = g_156c638 * g_140e968;
-  float radius = g_156c638 * g_1466178;
-  float best = g_1465eb8;
+  const float step = g_156c638 * (1.5f / 64.0f);
+  float radius = g_156c638 * (1.0f / 64.0f);
+  float best = 3.402823466e+38f;
   void* result = 0;
   for (;;) {
     void** const last = (void**)found.mpEnd;
     for (void** it = (void**)found.mpBegin; it != last; ++it) {
       void* const star = *it;
-      float score = g_1465eb8;
+      float score = 3.402823466e+38f;
       if (FUN_00ba6bb0(pos, star, crit, &score) && score < best) {
         best = score;
         result = star;
