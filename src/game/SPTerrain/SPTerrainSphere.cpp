@@ -3124,10 +3124,10 @@ virtual void v19();
     virtual AppIface2* Get();  // slot 20 (+0x50)
 };
 __forceinline AppIface* GetApp() { return (AppIface*)SP::App(); }   // 0x0067dd10
-struct ShConst {
+struct ShConst : GfxConst {
     float v[64];
     __forceinline void Zero() { FUN_0077d170((float*)this); }   // 0x0077d170
-    __forceinline void Set(int idx, float x, float y, float z, float w) { ((GfxConst*)this)->FUN_0077ca20((unsigned short)idx, x, y, z, w); }   // 0x0077ca20
+    __forceinline void Set(int idx, float x, float y, float z, float w) { FUN_0077ca20((unsigned short)idx, x, y, z, w); }   // 0x0077ca20
 };
 struct CfgBlock {          // terrain state + 0x2f4
     uint32_t pad0;
@@ -3153,7 +3153,7 @@ struct StateObj {
 };
 struct TerrainParams {
     char pad[0x42c];
-    float a, b, c;         // +0x42c
+    Vec3f range;           // +0x42c
     void Setup(uint32_t h, float f, int n);   // 0x00fbf570
 };
 struct Terrain {
@@ -9485,11 +9485,11 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     int i0 = ax[0], i1 = ax[1], i2 = ax[2];
     TerrainParams* tp = terrain->params;
     const Vec3f p = MkV(sv[i0], sv[i1], sv[i2]);
-    const Vec3f& range = *(const Vec3f*)&tp->a;
+    const Vec3f& range = tp->range;
     ScatterVec4 q;
-    q.z = tp->c;
     q.x = range.x;
     q.y = range.y;
+    q.z = range.z;
     ScatterVertex* verts;
     float out4[4];
     uint32_t lockInfo;
@@ -9498,7 +9498,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     sh.Zero();
     CamObj* cam = terrain->GetCam();
     const float cz = cam->z, cy = cam->y, cx = cam->x;
-    sh.Set(0, cx, cy, cz, terrain->GetState()->GetG());
+    sh.FUN_0077ca20(0, cx, cy, cz, terrain->GetState()->GetG());
     sh.Set(1, q.x, q.y, q.z, 0.0f);
     sh.Set(2, (float)i0, (float)i1, (float)i2, 0.0f);
     sh.Set(3, p.x, p.y, p.z, 0.0f);
