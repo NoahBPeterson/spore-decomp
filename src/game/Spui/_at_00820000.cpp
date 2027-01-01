@@ -50,11 +50,7 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void End2D();  // 0x0095bb20
     Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
-namespace EA { namespace IO {
-struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    MemoryStreamOps(void*, void*, int);  // 0x0093c270
-    void SetResize(int, float);  // 0x0093bb40
-}; } }
+#include "EA/IO/MemoryStream.h"
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::Variant;
 
@@ -1005,9 +1001,9 @@ extern "C" bool __cdecl LayerProc1(char* p) throw(...)
 {
   if (*(void**)(p + 0x1c)) {
     void* m = operator new[](0x24, (char const*)kAllocNameUI, 0, 0, 0, 0);
-    Stream* s = (Stream*)new (m) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream");
+    Stream* s = (Stream*)new (m) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream");
     if (s) s->AddRef();
-    ((EA::IO::MemoryStreamOps*)s)->SetResize(1, 1.0f);
+    ((EA::IO::MemoryStream*)s)->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
     LayoutMgr mgr;
     ((cSPUISerializeHelper*)&mgr)->cSPUISerializeHelper::cSPUISerializeHelper((EA::IO::IStream*)s, *(EA::XML::Token**)(p + 0x1c));
     if (!((cSPUISerializeHelper*)&mgr)->ProcessTokens()) {
@@ -1015,7 +1011,7 @@ extern "C" bool __cdecl LayerProc1(char* p) throw(...)
       if (s) s->Release();
       return false;
     }
-    ((EA::IO::MemoryStreamOps*)s)->SetResize(1, 0.0f);
+    ((EA::IO::MemoryStream*)s)->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 0.0f);
     mgr.Dtor();
     Stream* old = *(Stream**)(p + 0x18);
     if (s != old) {

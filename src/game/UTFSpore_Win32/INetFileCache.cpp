@@ -44,10 +44,6 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct WStr6;
-namespace EA { namespace IO {
-struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetResize(int, float);  // 0x0093bb40
-}; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct WStr6;
 bool EnsureTrailingBackslash(WStr6*);  // 0x00931770
@@ -730,8 +726,8 @@ bool INetFileCache_s0094_7d50::CreateMemoryStream(MemoryStream** out)
     MemoryStream* p = new("UTFInternet/INetFileCache/MemoryStream", 0, 0, 0, 0) MemoryStream("UTFInternet/INetFileCache/MemoryStream");
     if (p) {
         p->AddRef();
-        ((EA::IO::MemoryStreamOps*)p)->SetResize(1, 1.0f);
-        ((EA::IO::MemoryStreamOps*)p)->SetResize(2, kMemStreamOpt2);
+        ((EA::IO::MemoryStream*)p)->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+        ((EA::IO::MemoryStream*)p)->SetOption(EA::IO::MemoryStream::kOptionResizeFactor, kMemStreamOpt2);
         p->Open(0, 0);
         *out = p;
         p->AddRef();

@@ -18,17 +18,15 @@ namespace IO {
 #pragma pack(push, 4)
 class SharedPointer : public EA::Allocator::ZoneObject /* +0x0 */, public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > /* +0x4 */ {
  public:
-  // vtable retail address unknown ((retail vtable not located)): 1 retail slots, 1 dev slots
-  virtual ~SharedPointer();                                              // slot 0, (no retail slot)
+  // vtables 0x0143eb74 {for `EA::Allocator::ZoneObject'} and 0x0143eb70 {for the reference count}: 1 retail slot, 1 dev slot
+  virtual ~SharedPointer();                                              // slot 0, 0x0093bd90
 
-  int Release();                                                         // 0x0093bc40
   void * GetPointer();                                                   // dev only
-  int AddRef();                                                          // dev only
   EA::Allocator::ICoreAllocator * GetAllocator() const;                  // dev only
   SharedPointer(unsigned int, char const *);                             // 0x0093bca0
   SharedPointer(unsigned int);                                           // dev only
-  SharedPointer(unsigned int, EA::Allocator::ICoreAllocator *);          // dev only
-  SharedPointer(void *, bool, EA::Allocator::ICoreAllocator *);          // dev only
+  SharedPointer(unsigned int, EA::Allocator::ICoreAllocator *, char const *);// 0x0093bcf0
+  SharedPointer(void *, bool, EA::Allocator::ICoreAllocator *);          // 0x0093bc40
 
  public:  // data (retail offsets)
   EA::Allocator::ICoreAllocator* mpAllocator;                  // 0x00c relaid

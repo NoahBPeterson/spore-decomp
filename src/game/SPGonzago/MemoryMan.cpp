@@ -599,7 +599,7 @@ bool ReleaseOSGlobal(OSGlobalNode *);
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 extern "C" unsigned char g_0143a094[];
-struct C_0093bd50_s00900990 { void FUN_0093bd50(unsigned int); };
+#include "EA/IO/MemoryStream.h"
 // @ 0x00900990
 XmlReader::XmlReader(void* pAllocator)
 {
@@ -620,7 +620,7 @@ XmlReader::XmlReader(void* pAllocator)
     *(int*)((char*)t1003 + 60) = t1005;
     *(int*)((char*)t1003 + 64) = t1005;
     *(int*)((char*)t1003 + 68) = t1005;
-    ((C_0093bd50_s00900990*)(((int)(t1003 + 72))))->FUN_0093bd50(t1005);
+    ((EA::IO::MemoryStream*)(t1003 + 72))->EA::IO::MemoryStream::MemoryStream((const char*)t1005);
     int t1017 = t1003;
 }
 

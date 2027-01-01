@@ -66,10 +66,7 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 struct ScriptQueueVec {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
-namespace EA { namespace IO {
-struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetResize(int, float);  // 0x0093bb40
-}; } }
+#include "EA/IO/MemoryStream.h"
 struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp
     bool FindHeaderByField(int, void*, int);  // 0x009420e0
 };
@@ -909,8 +906,8 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
             MemStream("XHTML/Resource/HTTPHandler/MemoryStream");
         if (ms)
             ms->AddRef();
-        ((EA::IO::MemoryStreamOps*)ms)->SetResize(1, 1.0f);
-        ((EA::IO::MemoryStreamOps*)ms)->SetResize(2, 2.0f);
+        ((EA::IO::MemoryStream*)ms)->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+        ((EA::IO::MemoryStream*)ms)->SetOption(EA::IO::MemoryStream::kOptionResizeFactor, 2.0f);
         ms->Open(0, 0);
         if ((IUnk*)ms != stream.p) {
             IUnk* old = stream.p;

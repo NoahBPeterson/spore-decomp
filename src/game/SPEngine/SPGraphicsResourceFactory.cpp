@@ -3795,11 +3795,6 @@ bool FactoryReaders::ReadMaterialList(IStream* stream, char* obj, uint32_t* key3
 }
 
 
-namespace EA { namespace IO {
-struct MemoryStreamOps { float GetProperty(int index); };                              // 0x0093bab0
-struct MemoryStream_s0093_b9e0 { bool SetSizeEx(unsigned int size); };                 // 0x0093c130
-} }
-
 namespace eastl {
 template <class T> struct vector_s004c_10e0 {
     T* mpBegin;
@@ -3875,11 +3870,11 @@ bool cGraphicsResourceFactory::WriteResourceRaster(EA::ResourceMan::Resource* re
     EA::IO::MemoryStream* memoryStream = 0;
     if (stream->GetType() == EA::IO::MemoryStream::kTypeMemoryStream) {
         memoryStream = (EA::IO::MemoryStream*)stream;
-        if (((EA::IO::MemoryStreamOps*)memoryStream)->GetProperty(EA::IO::MemoryStream::kOptionResizeEnabled) == 1.0f) {
+        if (memoryStream->GetOption(EA::IO::MemoryStream::kOptionResizeEnabled) == 1.0f) {
             int size = 400;   // room for the header
             for (int level = 0, numLevels = raster->m_numMipLevels; level < numLevels; ++level)
                 size += ((rw::graphics::RasterReceiver*)raster)->D3D9GetMipLevelSize((unsigned char)level);
-            ((EA::IO::MemoryStream_s0093_b9e0*)memoryStream)->SetSizeEx(size + stream->GetSize());
+            memoryStream->SetCapacity(size + stream->GetSize());
         } else {
             memoryStream = 0;
         }

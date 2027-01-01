@@ -71,7 +71,6 @@ namespace EA { namespace IO {
 bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian); // 0x0093aa70
 bool WriteUint64(IStream* pStream, const uint64_t* pData, uint32_t count, int endian); // 0x0093ab10
 }}  // namespace EA::IO
-namespace EA { namespace IO { class MemoryStreamOps { public: void SetResize(int option, float value); }; } }   // 0x0093bb40
 
 unsigned __int64 __fastcall AtomicExchange64(volatile unsigned __int64* p, unsigned __int64 v) throw();   // 0x0068c1b0
 
@@ -1461,7 +1460,7 @@ void ResourceCache::Init()
       old->Release();
     }
   }
-  ((EA::IO::MemoryStreamOps*)stream)->SetResize(MemoryStream::kOptionResizeEnabled, 1.0f);
+  ((EA::IO::MemoryStream*)stream)->SetOption(MemoryStream::kOptionResizeEnabled, 1.0f);
   Load();
   Refresh();
   StartJob();

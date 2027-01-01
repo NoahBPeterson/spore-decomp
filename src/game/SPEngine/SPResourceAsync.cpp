@@ -12,6 +12,7 @@
 #include "SP/cJobManager.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "EA/IO/SharedPointer.h"
+#include "EA/IO/MemoryStream.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/Thread/Mutex.h"
 #include <intrin.h>
@@ -584,25 +585,14 @@ AsyncResourceManager::AsyncResourceManager()
 inline void* operator new(unsigned int, void* p) { return p; }
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);     // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);       // 0x00f47410
-namespace EA { namespace IO {
-class MemoryStreamOps {
-public:
-    virtual void v0();
-    virtual int AddRef();
-    virtual int Release();
-    MemoryStreamOps(void* pData, void* nSize, int unused);             // 0x0093c270
-    void SetResize(int option, float value);                           // 0x0093bb40
-    int mData[8];
-};
-} }
 
 inline void EA::Allocator::ZoneObject::operator delete(void* p, const char*, int, int, const char*, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
 struct AsyncStreamRef {
-    EA::IO::MemoryStreamOps* mpObject;
-    AsyncStreamRef& operator=(EA::IO::MemoryStreamOps* p)
+    EA::IO::MemoryStream* mpObject;
+    AsyncStreamRef& operator=(EA::IO::MemoryStream* p)
     {
         if (p != mpObject) {
-            EA::IO::MemoryStreamOps* const pOld = mpObject;
+            EA::IO::MemoryStream* const pOld = mpObject;
             if (p)
                 p->AddRef();
             mpObject = p;
@@ -611,7 +601,7 @@ struct AsyncStreamRef {
         }
         return *this;
     }
-    EA::IO::MemoryStreamOps* operator->() const { return mpObject; }
+    EA::IO::MemoryStream* operator->() const { return mpObject; }
 };
 struct AsyncRecordStream {             // the stream of an opened record
     virtual void v0(); virtual void v1(); virtual void v2();
@@ -635,8 +625,8 @@ struct AsyncReadData {
     AsyncRecord* mpRecord;             // +0x08
     AsyncStreamRef mpStream;           // +0x0c
     AsyncRecordStream* GetRecordStream() const { return mpRecord->GetStream(); }
-    void SetStream(EA::IO::MemoryStreamOps* p) { mpStream = p; }
-    void SetStreamOption(int option, float value) { mpStream->SetResize(option, value); }
+    void SetStream(EA::IO::MemoryStream* p) { mpStream = p; }
+    void SetStreamOption(EA::IO::MemoryStream::Options option, float value) { mpStream->SetOption(option, value); }
 };
 struct AsyncReadRequest {
     int mUnk00[4];
@@ -665,9 +655,9 @@ bool AsyncReadRequest::OnRead(SP::cJob* pJob)
         }
     }
     if (memory.mpObj) {
-        mpData->SetStream(new ("App/AsyncRequest/MemoryStream", 0, 0, 0, 0) EA::IO::MemoryStreamOps(memory.mpObj, (void*)nSize, (int)"App/SimpleAsync/StreamToMemory"));
-        mpData->SetStreamOption(1, 0.0f);
-        mpData->SetStreamOption(4, 1.0f);
+        mpData->SetStream(new ("App/AsyncRequest/MemoryStream", 0, 0, 0, 0) EA::IO::MemoryStream((EA::IO::SharedPointer*)memory.mpObj, nSize, "App/SimpleAsync/StreamToMemory"));
+        mpData->SetStreamOption(EA::IO::MemoryStream::kOptionResizeEnabled, 0.0f);
+        mpData->SetStreamOption(EA::IO::MemoryStream::kOptionLocked, 1.0f);
     }
     pJob->mThreadAffinity = 1;
     return pJob->Continuation(F_6aec50, this);

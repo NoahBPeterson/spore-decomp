@@ -45,11 +45,6 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
     void resize(unsigned int);  // 0x00478930
 };
-namespace EA { namespace IO {
-struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    MemoryStreamOps(void*, void*, int);  // 0x0093c270
-    void SetResize(int, float);  // 0x0093bb40
-}; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
@@ -847,8 +842,8 @@ bool cDataURI::GetStream(EA::IO::IStream** out)
 
     void* const memory = operator new[](sizeof(EA::IO::MemoryStream), "UI/cDataURI-MemoryStream", 0, 0, 0, 0);
     EA::AutoRefCount<EA::IO::MemoryStream> stream(
-        (EA::IO::MemoryStream*)new (memory) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream"));
-    ((EA::IO::MemoryStreamOps*)stream.get())->SetResize(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+        new (memory) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream"));
+    stream->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
 
     char chunk[0x41];
     if (!mbBase64) {

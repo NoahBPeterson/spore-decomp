@@ -342,11 +342,8 @@ extern "C" char g_140a278[];
 extern "C" char g_140a364[];
 extern "C" char g_140a328[];
 
-// MemoryStream stand-in (size 0x24)
-namespace EA { namespace IO { struct MemoryStream_s0093_b9e0 {
-    bool SetData(void* p, unsigned int size, unsigned char copy, unsigned char freeData, void* alloc); // 0x93be30
-}; }}
-namespace EA { namespace IO { class MemoryStreamOps { public:
+// An EA::IO::MemoryStream (0x24 bytes) without its constructor and destructor, for the records below that run them by hand.
+struct MemoryStreamStorage {
     void* vtbl;                // +0x00
     void* mpSharedPointer;     // +0x04
     int   mnRefCount;          // +0x08
@@ -357,15 +354,9 @@ namespace EA { namespace IO { class MemoryStreamOps { public:
     u8    pad19[3];
     float mfResizeFactor;      // +0x1c
     int   mnResizeIncrement;   // +0x20
-    bool  SetData(const void* p, u32 size, int a, int b, void* alloc) {
-        return ((MemoryStream_s0093_b9e0*)this)->SetData((void*)p, size, (unsigned char)a, (unsigned char)b, alloc);
-    }
-    void  Init(const char* name);                 // 0x93bd50 ret 4
-    void Destroy() { reinterpret_cast<MemoryStream*>(this)->MemoryStream::~MemoryStream(); }
-    void* GetPtr() { return (void*)((::EA::IO::MemoryStream*)this)->GetData(); }
-    bool Attach(void *key, unsigned int pos);       // 0x93bf70 ret 8
-    void  SetResize(int mode, float factor);      // 0x93bb40 ret 8
-}; }} using ::EA::IO::MemoryStreamOps;
+    EA::IO::MemoryStream* get() { return (EA::IO::MemoryStream*)this; }
+    bool  SetData(void* p, u32 size, bool copy, bool freeData, void* alloc) { return get()->SetData(p, size, copy, freeData, (EA::Allocator::ICoreAllocator*)alloc); }
+};
 
 
 struct ICoreAllocator_s006c0220 {
@@ -390,7 +381,7 @@ struct StreamSub_s006c0220 {
     void* vtbl;                // +0x00
     void* mpReadBuffer;        // +0x04
     int   mnBufferOffset;      // +0x08
-    MemoryStreamOps mStreamMemory; // +0x0c
+    MemoryStreamStorage mStreamMemory; // +0x0c
     union {
         struct {
             u32   mnChunkOffsetLo;     // +0x30
@@ -465,7 +456,7 @@ struct PFRecordWrite_s006c0220 {
     DatabasePackedFile_s006c0220* mpParent; // +0x18
     int   mnAccessFlags;       // +0x1c
     void* vtblIStream;         // +0x20
-    MemoryStreamOps mStreamMemory; // +0x24
+    MemoryStreamStorage mStreamMemory; // +0x24
     char  mStreamFile[0x228];  // +0x48
     u8    mbTriedToCreateFile; // +0x270
     u8    pad271[3];
@@ -798,14 +789,9 @@ struct BackgroundLoadingDtorView_s006c0710 : RecordLifetime_s006c0710::PFRecordB
 
 typedef char BackgroundLoadingViewSize[(sizeof(BackgroundLoadingDtorView_s006c0710) == 0x78) ? 1 : -1];
 
-struct InitializedMemoryStream_s006c0c40 {
-    MemoryStreamOps stream;
-    InitializedMemoryStream_s006c0c40(const char* name) { stream.Init(name); }
-    __forceinline ~InitializedMemoryStream_s006c0c40() { stream.Destroy(); }
-};
 struct PFRecordWriteCtorView_s006c0c40 : RecordLifetime_s006c0710::PFRecordBase_s006c0710,
                                           RecordLifetime_s006c0710::IStream_s006c0710 {
-    InitializedMemoryStream_s006c0c40 mem;             // +0x24
+    EA::IO::MemoryStream mem;                     // +0x24
     EA::IO::FileStream file;                      // +0x48
     u8  mbTriedToCreateFile;      // +0x274
     u8  pad275[3];
@@ -1011,9 +997,9 @@ struct RecMemoryStream_006c0b20 {
     virtual u32 GetSize();     // +0x1c
     virtual void m8(); virtual void m9();
     virtual void SetPosition(int position, int origin); // +0x28
-    void* mpData;
+    EA::IO::SharedPointer* mpSharedPointer;
     char mRest[0x1c];
-    void* GetData() const { return mpData; }
+    EA::IO::SharedPointer* GetSharedPointer() const { return mpSharedPointer; }
     RecMemoryStream_006c0b20(const char* name);   // 0x0093bd50
     ~RecMemoryStream_006c0b20();                  // 0x0093bde0
 };
@@ -1071,8 +1057,8 @@ PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(PFRecordReadC_006c0b20* source, u
     mStreamMemory.m1();
     if ((mStreamFlags & 2) != 0) {
         RecMemoryStream_006c0b20& other = source->mStreamMemory;
-        void* volatile data = other.GetData();
-        ((MemoryStreamOps&)mStreamMemory).Attach(data, other.GetSize());
+        EA::IO::SharedPointer* volatile data = other.GetSharedPointer();
+        ((EA::IO::MemoryStream&)mStreamMemory).SetData(data, other.GetSize());
         mStreamMemory.SetPosition(0, 0);
     }
 }
@@ -1084,16 +1070,16 @@ PFRecordWriteCtorView_s006c0c40::PFRecordWriteCtorView_s006c0c40(u32 a, u32 b, u
 {
     mbTriedToCreateFile = 0;
     _InterlockedExchange((volatile long*)&mnOpenCount, 1);
-    ((void(__thiscall*)(void*))(*(void***)&mem.stream)[4 / 4])(&mem.stream);
+    ((void(__thiscall*)(void*))(*(void***)&mem)[4 / 4])(&mem);
     ((void(__thiscall*)(void*))(*(void***)&file)[4 / 4])(&file);
-    mem.stream.SetResize(1, 1.0f);
-    mem.stream.SetResize(2, 1.5f);
-    mem.stream.SetResize(3, 1024.0f);
+    mem.SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    mem.SetOption(EA::IO::MemoryStream::kOptionResizeFactor, 1.5f);
+    mem.SetOption(EA::IO::MemoryStream::kOptionResizeIncrement, 1024.0f);
     if (size != 0) {
         ICoreAllocator_s006c0220* alloc =
             ((ICoreAllocator_s006c0220*(__thiscall*)(void*))(*(void***)parent)[0x48 / 4])(parent);
-        if (mem.stream.SetData(0, size, 0, 1, alloc)) {
-            p->ReadFileSpan((u32)mem.stream.GetPtr(), a, b, size);
+        if (mem.SetData(0, size, false, true, (EA::Allocator::ICoreAllocator*)alloc)) {
+            p->ReadFileSpan((u32)mem.GetData(), a, b, size);
         }
     }
 }
@@ -1224,8 +1210,7 @@ struct RecWMemoryStream_006c0db0 {
     void* GetData() const { return mpData; }
     RecWMemoryStream_006c0db0(const char* name);  // 0x0093bd50
     ~RecWMemoryStream_006c0db0();                 // 0x0093bde0
-    void SetResize(int mode, float factor) { ((MemoryStreamOps*)this)->SetResize(mode, factor); }
-    bool SetData(const void* p, u32 size, int a, int b, void* alloc) { return ((MemoryStreamOps*)this)->SetData(p, size, a, b, alloc); }
+    EA::IO::MemoryStream& get() { return (EA::IO::MemoryStream&)*this; }
 };
 struct RecParent_006c0db0 {
     virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
@@ -1233,18 +1218,18 @@ struct RecParent_006c0db0 {
     virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
     virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
     virtual void p40(); virtual void p44();
-    virtual void* GetAllocator();                 // +0x48
+    virtual EA::Allocator::ICoreAllocator* GetAllocator();   // +0x48
 };
 struct PFRecordWriteC_006c0db0 : RecBase_006c0b20, RecIStream_006c0b20 {
     RecWMemoryStream_006c0db0 mStreamMemory;      // +0x24
     EA::IO::FileStream mFileStream;               // +0x48
     u8    mbTriedCreate;                          // +0x274
     RecAtomic_006c0b20 mnOpenCount;               // +0x278
-    PFRecordWriteC_006c0db0(const void* data, u32 size, int flags, u32* key, DatabasePackedFile_s006c0220* parent);
+    PFRecordWriteC_006c0db0(void* data, u32 size, bool useData, u32* key, DatabasePackedFile_s006c0220* parent);
 };
 
 // @ 0x006c0db0  PFRecordWrite constructor from an in-memory blob
-PFRecordWriteC_006c0db0::PFRecordWriteC_006c0db0(const void* data, u32 size, int flags, u32* key, DatabasePackedFile_s006c0220* parent)
+PFRecordWriteC_006c0db0::PFRecordWriteC_006c0db0(void* data, u32 size, bool useData, u32* key, DatabasePackedFile_s006c0220* parent)
     : RecBase_006c0b20(0x6492fe5, key, parent, 3),
       mStreamMemory("ResourceMan/PFRecordWrite"),
       mFileStream((const char*)0),
@@ -1253,8 +1238,8 @@ PFRecordWriteC_006c0db0::PFRecordWriteC_006c0db0(const void* data, u32 size, int
 {
     mStreamMemory.m1();
     ((EA::IO::IStream*)&mFileStream)->AddRef();
-    mStreamMemory.SetResize(1, 1.0f);
-    mStreamMemory.SetData(data, size, flags, 1, ((RecParent_006c0db0*)mpParent)->GetAllocator());
+    mStreamMemory.get().SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    mStreamMemory.get().SetData(data, size, useData, true, ((RecParent_006c0db0*)mpParent)->GetAllocator());
 }
 
 // @ 0x006c0ed0  PFRecordWrite destructor

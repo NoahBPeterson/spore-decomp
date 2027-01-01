@@ -24,18 +24,6 @@ extern "C" int __fastcall FUN_0067da30(char*, int);  // SPEngine/EACompressionSt
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
     int Get();  // 0x007f54d0
 };
-namespace EA { namespace IO {
-class MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
-public:
-    MemoryStreamOps(void*, void*, int);  // 0x0093c270
-    void SetResize(int, float);  // 0x0093bb40
-    bool Attach(void*, unsigned int);  // 0x0093bf70
-};
-class MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-public:
-    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
-};
-} }
 extern "C" long _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
 
@@ -94,7 +82,7 @@ struct ProvPtr6 {
 struct __declspec(novtable) Stream6 {
   ~Stream6() { reinterpret_cast<EA::IO::MemoryStream*>(this)->MemoryStream::~MemoryStream(); }
   void SetData(uint32_t p, uint32_t n, int a, int b, uint32_t c) {
-    ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData((void*)p, n, a, b, (void*)c);   // 0x0093be30
+    ((EA::IO::MemoryStream*)this)->SetData((void*)p, n, a != 0, b != 0, (EA::Allocator::ICoreAllocator*)c);   // 0x0093be30
   }
 virtual void v0();
 virtual void v1();
@@ -290,7 +278,7 @@ virtual void q8();
 virtual void q9();
     virtual bool Run(void* pA, void* pB, int c, uint32_t d);   // slot 0xa / +0x28
 };
-struct __declspec(novtable) GfarStream {            // EA::IO::MemoryStreamOps at +0x20 (size 0x24)
+struct __declspec(novtable) GfarStream {            // EA::IO::MemoryStream at +0x20 (size 0x24)
 virtual void s0();
 virtual void s1();
 virtual void s2();
@@ -299,8 +287,8 @@ virtual void s4();
 virtual void s5();
     virtual void Flush();      // slot 6 / +0x18
     virtual int  Size();       // slot 7 / +0x1c
-    GfarStream(void* pData, void* pUnused, const char* pName) {
-        ((EA::IO::MemoryStreamOps*)this)->MemoryStreamOps::MemoryStreamOps(pData, pUnused, (int)pName);  // 0x0093c270
+    GfarStream(EA::IO::SharedPointer* pData, unsigned int nSize, const char* pName) {
+        ((EA::IO::MemoryStream*)this)->MemoryStream::MemoryStream(pData, nSize, pName);  // 0x0093c270
     }
     ~GfarStream() { reinterpret_cast<EA::IO::MemoryStream*>(this)->MemoryStream::~MemoryStream(); }
     char mData[0x20];
@@ -418,7 +406,7 @@ static __forceinline bool TryPack(Job6B& job, unsigned char* data)
   const uint32_t allocator = svc->Detach();
   if (!ok)
     return false;
-  ((EA::IO::MemoryStreamOps*)&job.strm)->Attach(0, 0);
+  ((EA::IO::MemoryStream*)&job.strm)->SetData(0, 0);
   job.strm.SetData(job.m48, job.m4c, 1, 1, allocator);
   return true;
 }
@@ -519,9 +507,9 @@ AsyncSave::AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey)
     m4c = 0;
     m50 = 0;
     mStrm.s1();
-    ((EA::IO::MemoryStreamOps*)&mStrm)->SetResize(1, 1.0f);
-    ((EA::IO::MemoryStreamOps*)&mStrm)->SetResize(2, 2.0f);
-    ((EA::IO::MemoryStreamOps*)&mStrm)->SetResize(3, 15000.0f);
+    ((EA::IO::MemoryStream*)&mStrm)->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    ((EA::IO::MemoryStream*)&mStrm)->SetOption(EA::IO::MemoryStream::kOptionResizeFactor, 2.0f);
+    ((EA::IO::MemoryStream*)&mStrm)->SetOption(EA::IO::MemoryStream::kOptionResizeIncrement, 15000.0f);
 }
 
 struct LocalHold {

@@ -33,11 +33,6 @@ extern "C" void* const kRefCountBaseVtbl[];
 struct List {  // defined in SPEditors/SmallFunctions.cpp
     void clear_0060c4a0();  // 0x0060c4a0
 };
-namespace EA {
-namespace IO {
-struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetProperty(int, float);  // 0x0093bb40
-}; } }
 void operator delete[](void*);  // 0x00f47380
 void EncodeFormURL(char const*, void*);  // 0x00941e80
 using eastl::ListNodeBase;
@@ -941,20 +936,12 @@ struct cString8 {
         *mpEnd = 0;
     }
 };
-namespace EA { namespace IO { struct MemoryStreamOps {
-    virtual void Slot0();
-    virtual int AddRef();
-    virtual int Release();
-    char mData[0x20];
-    MemoryStreamOps(const char* name);   // 0x0093bd50
-    void SetResize(int option, float value);   // 0x0093bb40
-}; }} using ::EA::IO::MemoryStreamOps;
 struct MemoryStreamRef_00946dc0 {
-    MemoryStreamOps* mpObject;
+    EA::IO::MemoryStream* mpObject;
     MemoryStreamRef_00946dc0() : mpObject(0) {}
-    MemoryStreamRef_00946dc0& operator=(MemoryStreamOps* object)
+    MemoryStreamRef_00946dc0& operator=(EA::IO::MemoryStream* object)
     {
-        MemoryStreamOps* const old = mpObject;
+        EA::IO::MemoryStream* const old = mpObject;
         if (object != old) {
             if (object)
                 object->AddRef();
@@ -964,7 +951,7 @@ struct MemoryStreamRef_00946dc0 {
         }
         return *this;
     }
-    MemoryStreamOps* operator->() const { return mpObject; }
+    EA::IO::MemoryStream* operator->() const { return mpObject; }
 };
 struct MultipartBody : BodyStreamBase_00946dc0, RefCounted_00946dc0 {
     PartList_00946dc0 mParts;   // +0x0c
@@ -980,17 +967,17 @@ struct MultipartBody : BodyStreamBase_00946dc0, RefCounted_00946dc0 {
     virtual void Slot0() = 0;
     MultipartBody();
 };
-inline void* operator new(size_t, MemoryStreamOps* where) { return where; }
+inline void* operator new(size_t, EA::IO::MemoryStream* where) { return where; }
 // @ 0x00946dc0
 MultipartBody::MultipartBody()
     : mBoundary("EA_HTTP_REQUEST_SIMPLE_BOUNDARY", 0x1f), mnPosition(-1), mnSize(0), mnState(0), mbFinal(false), mLastDataType(1), mnTextStart(0)
 {
     mpReadPart = &mParts.mNode;
-    void* const memory = operator new(sizeof(MemoryStreamOps), "UTFInternet/MemoryStream", 0, 0, 0, 0);
-    mStream = memory ? new ((MemoryStreamOps*)memory) MemoryStreamOps("UTFInternet/MemoryStream") : 0;
-    mStream->SetResize(1, 1.0f);
-    mStream->SetResize(2, 0.0f);
-    mStream->SetResize(3, 1024.0f);
+    void* const memory = operator new(sizeof(EA::IO::MemoryStream), "UTFInternet/MemoryStream", 0, 0, 0, 0);
+    mStream = memory ? new ((EA::IO::MemoryStream*)memory) EA::IO::MemoryStream("UTFInternet/MemoryStream") : 0;
+    mStream->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    mStream->SetOption(EA::IO::MemoryStream::kOptionResizeFactor, 0.0f);
+    mStream->SetOption(EA::IO::MemoryStream::kOptionResizeIncrement, 1024.0f);
 }
 
 // @ 0x00946f10
