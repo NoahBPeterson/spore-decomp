@@ -1,0 +1,2 @@
+0154c464 gKeyFromName
+0154c468 gNameFromKey

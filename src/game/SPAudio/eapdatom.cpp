@@ -1,155 +1,137 @@
-// src/game/SPAudio/eapdatom.cpp
-//
-// Eapd's atom accessors: pull a float, an int or a symbol out of a t_atom.
+// src/game/SPAudio/eapdatom.cpp -- Eapd's atom accessors: a float, an int, a symbol or the text of a t_atom.
+// Object file: SPAudio/eapdatom.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Audio/Eapd/SymbolManager.h"
+#include "EA/Audio/Eapd/t_atom.h"
+#include "EA/Audio/Eapd/t_symbol.h"
 #include "game/types.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdarg.h>
-#include "EA/Audio/Eapd/t_atom.h"
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 
-// Atom kinds stored in t_atom::mType.
-enum {
-    kAtomFloat  = 1,
-    kAtomSymbol = 2,
-};
-
-struct Atom {
-    int   type;
-    union {
-        float f;
-        const char* s;
-        const char* v[2];
-    };
-};
-
-// A symbol is a (hash, name) pair; 0x16758c4 is gFloatSymbol, 0x167589c gEmptySymbol.
-struct Sym2 {
-    const char* a;
-    const char* b;
+// t_atom and t_symbol under the names that the callers of atom_getfloat, atom_getint, atom_getfloat_at and atom_gensym use.
+// Sym2 has the constructor that makes retail return a symbol through memory.
+struct Atom : EA::Audio::Eapd::t_atom {};
+struct Sym2 : EA::Audio::Eapd::t_symbol {
     Sym2() {}
-    Sym2(const Sym2& o) { a = o.a; b = o.b; }
+    Sym2(const Sym2& symbol) { mHash = symbol.mHash; mpName = symbol.mpName; }
+    Sym2(const EA::Audio::Eapd::t_symbol& symbol) { mHash = symbol.mHash; mpName = symbol.mpName; }
 };
+
 namespace EA { namespace Audio { namespace Eapd {
-struct PgSymbol : ::Sym2 {};
-extern PgSymbol gEmptySymbol;   // 0x167589c
-extern t_symbol s_float;        // 0x16758c4 ("float")
+extern t_symbol gEmptySymbol;   // 0x0167589c
+extern t_symbol s_float;        // 0x016758c4 ("float")
 }}}
+using namespace EA::Audio::Eapd;
 
-extern "C" int  __cdecl hk_snprintf(char* buf, unsigned int n, const char* fmt, ...);   // 0x0107f390 (equiv t2)
+struct hkString { static void snprintf(char* buffer, int size, const char* format, ...); };   // 0x0107f390
 
-// ---- items of slice s00a469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-// ---- items of slice s00a469b0 end
+// The kinds of atom, in t_atom::a_type.
+enum {
+    kAtomFloat = 1,
+    kAtomSymbol = 2,
+    kAtomSemicolon = 3,
+    kAtomComma = 4,
+    kAtomDollar = 7,
+    kAtomDollarSymbol = 8,
+};
 
 // @ 0x00a46760
-inline float atom_getfloat(Atom* a)
+inline float atom_getfloat(Atom* atom)
 {
-    if (a->type == kAtomFloat)
-        return a->f;
+    if (atom->a_type == kAtomFloat)
+        return atom->a_w.w_float;
     return 0.0f;
 }
 
 // @ 0x00a46770
-int atom_getint(Atom* a)
+int atom_getint(Atom* atom)
 {
-    return (int)atom_getfloat(a);
+    return (int)atom_getfloat(atom);
 }
 
 // @ 0x00a46790
-extern "C" Sym2 atom_getsymbol(Atom* in) throw(...)
+extern "C" Sym2 atom_getsymbol(const t_atom* atom) throw(...)
 {
-    if (in->type == 2)
-        return *(Sym2*)in->v;
-    return *(const Sym2*)&EA::Audio::Eapd::s_float;
+    if (atom->a_type == kAtomSymbol)
+        return atom->a_w.w_symbol;
+    return s_float;
 }
 
+// The atom's symbol, or its text as a new one.
 // @ 0x00a467c0
-Sym2* atom_gensym(Sym2* out, Atom* in)
+Sym2* atom_gensym(Sym2* out, Atom* atom)
 {
-    char buf[32];
-    if (in->type == 2) {
-        *out = *(Sym2*)in->v;
+    char text[32];
+    if (atom->a_type == kAtomSymbol) {
+        *(t_symbol*)out = atom->a_w.w_symbol;
         return out;
     }
-    if (in->type == 1)
-        sprintf(buf, "%g", (double)in->f);
+    if (atom->a_type == kAtomFloat)
+        sprintf(text, "%g", atom->a_w.w_float);
     else
-        strcpy(buf, "???");
-    EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)out, (char const*)buf);
+        strcpy(text, "???");
+    gensym(out, text);
     return out;
 }
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol * gensym(EA::Audio::Eapd::t_symbol *, char const *); } } }
 
-extern "C" unsigned char g_0140d4f4[];
-extern "C" unsigned char g_01454374[];
-extern "C" unsigned char g_01454378[];
-int __cdecl FUN_0107f390(unsigned int, unsigned int, unsigned int);
-int __cdecl FUN_0107f390(unsigned int, unsigned int, unsigned int, double);
-int __cdecl FUN_0107f390(unsigned int, unsigned int, unsigned int, unsigned int);
+// A symbol of the texts of all the atoms, each followed by a space.
 // @ 0x00a46830
-extern "C" Sym2* atom_vectorgensym(Sym2* out, int count, Atom* atoms) throw(...)
+extern "C" t_symbol* atom_vectorgensym(t_symbol* out, int count, const t_atom* atoms) throw(...)
 {
-    int v_l1012[252];
-    int t1015;
-    int t1018;
-    int t1006 = 0;
-    int t1007 = 1000;
-    if ((int)count > 0) {
-        int t1009 = (int)atoms + 4;
-        int v_l1016 = (int)count;
-        do {
-            switch ((unsigned int)(*(int*)((char*)t1009 - 4))) {
-              default:
-                t1015 = (int)FUN_0107f390((unsigned int)(((int)&v_l1012) + t1006), (unsigned int)t1007, (unsigned int)g_01454378);
-                do {
-                    break;
-                  case 2:
-                    t1018 = *(int*)((char*)t1009 + 4);
-                    t1015 = (int)FUN_0107f390((unsigned int)(((int)&v_l1012) + t1006), (unsigned int)t1007, (unsigned int)g_01454374, (unsigned int)t1018);
-                    break;
-                  case 1:
-                    t1015 = (int)FUN_0107f390((unsigned int)(((int)&v_l1012) + t1006), (unsigned int)t1007, (unsigned int)g_0140d4f4, (double)((*(float*)t1009)));
-                } while (0);
-                if (t1015 > 0) {
-                    t1006 = t1006 + t1015;
-                    t1007 = t1007 - t1015;
-                }
-                t1009 = t1009 + 12;
-                v_l1016 = (int)(v_l1016 - 1);
-            }
-        } while (v_l1016 != 0);
+    // It returns the length written, though its definition does not say so.
+    int (*const snprintf)(char* buffer, int size, const char* format, ...) =
+        (int (*)(char* buffer, int size, const char* format, ...))&hkString::snprintf;
+    char text[1001];
+    int used = 0;
+    int left = 1000;
+    for (int i = 0; i < count; ++i) {
+        int length;
+        switch (atoms[i].a_type) {
+        case kAtomFloat:
+            length = snprintf(text + used, left, "%g ", atoms[i].a_w.w_float);
+            break;
+        case kAtomSymbol: {
+            const char* const name = atoms[i].a_w.w_symbol.mpName;
+            length = snprintf(text + used, left, "%s ", name);
+            break;
+        }
+        default:
+            length = snprintf(text + used, left, "??? ");
+            break;
+        }
+        if (length > 0) {
+            used += length;
+            left -= length;
+        }
     }
-    (*(unsigned char*)&v_l1012[250]) = 0;
-    EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol *)out, (char const *)((unsigned int)&v_l1012));
-    return (Sym2*)out;
+    text[1000] = 0;
+    gensym(out, text);
+    return out;
 }
 
 // @ 0x00a468f0
-inline float atom_getfloat_at(int i, int n, Atom* arr)
+inline float atom_getfloat_at(int index, int count, Atom* atoms)
 {
-    if (n > i && arr[i].type == kAtomFloat)
-        return arr[i].f;
+    if (count > index && atoms[index].a_type == kAtomFloat)
+        return atoms[index].a_w.w_float;
     return 0.0f;
 }
 
 // @ 0x00a46920
-extern "C" int atom_getint_at(int i, int n, Atom* arr) throw(...)
+extern "C" int atom_getint_at(int index, int count, Atom* atoms) throw(...)
 {
-    return (int)atom_getfloat_at(i, n, arr);
+    return (int)atom_getfloat_at(index, count, atoms);
 }
 
 // @ 0x00a46950
-extern "C" Sym2 atom_getsymbol_at(int i, int n, Atom* arr) throw(...)
+extern "C" Sym2 atom_getsymbol_at(int index, int count, const t_atom* atoms) throw(...)
 {
-    if (n <= i)
-        return EA::Audio::Eapd::gEmptySymbol;
-    if (arr[i].type == 2)
-        return *(Sym2*)arr[i].v;
-    return EA::Audio::Eapd::gEmptySymbol;
+    if (count <= index)
+        return gEmptySymbol;
+    if (atoms[index].a_type == kAtomSymbol)
+        return atoms[index].a_w.w_symbol;
+    return gEmptySymbol;
 }
 
 // @ 0x00a469b0
@@ -158,13 +140,13 @@ void atom_string(const t_atom* a, char* buf, int bufsize)
 {
     char tbuf[30];
     switch (a->a_type) {
-    case 3:      // A_SEMI
+    case kAtomSemicolon:
         strcpy(buf, ";");
         break;
-    case 4:      // A_COMMA
+    case kAtomComma:
         strcpy(buf, ",");
         break;
-    case 1:      // A_FLOAT
+    case kAtomFloat:
         sprintf(tbuf, "%g", a->a_w.w_float);
         if (strlen(tbuf) < bufsize - 1)
             strcpy(buf, tbuf);
@@ -173,7 +155,7 @@ void atom_string(const t_atom* a, char* buf, int bufsize)
         else
             strcat(buf, "+");
         break;
-    case 2: {    // A_SYMBOL
+    case kAtomSymbol: {
         const char* sp;
         unsigned int len;
         int quote;
@@ -203,10 +185,10 @@ void atom_string(const t_atom* a, char* buf, int bufsize)
         }
         break;
     }
-    case 7:      // A_DOLLAR
+    case kAtomDollar:
         sprintf(buf, "$%d", a->a_w.w_index);
         break;
-    case 8:      // A_DOLLSYM
+    case kAtomDollarSymbol:
         sprintf(buf, "$%s", a->a_w.w_symbol.mpName);
         break;
     }

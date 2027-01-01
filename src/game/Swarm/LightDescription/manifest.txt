@@ -1,16 +1,18 @@
 # source  symbol  va  flags
-../src/game/Swarm/LightDescription.cpp  ?Destroy@EffectObjB@@QAEXXZ  00a98520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?FUN_00a985c0@@YAXPAXPAUEffectObjB2@@@Z  00a985c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?ExecuteLife@ArgCommand@@QAEXPAX@Z  00a98bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?ExecuteColor@ArgCommand@@QAEXPAX@Z  00a98c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?ExecuteSpotWidth@ArgCommand@@QAEXPAX@Z  00a98d60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ??4LightEffectSub@@QAEAAU0@ABU0@@Z  00a98e40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?InstallA@LightEffect_s00a9_87c0@@QAEXD@Z  00a98fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?ExecuteEffect@ArgCommand@@QAEXPAX@Z  00a98f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?Execute@cCameraLifeCommand@@QAEXPAX@Z  00a98700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?copy_construct@LightEffectSub@@QAEAAU1@ABU1@@Z  00a98ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?AddToScript@@YAXPAUIVtScript@@0@Z  00a98990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ?ExecuteType@ArgCommand@@QAEXPAX@Z  00a98a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  ??0LightEffect_00a98670@ArgScript@@QAE@XZ  00a98670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  @FUN_00a987c0@16  00a987c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/LightDescription.cpp  @FUN_00a98b00@12  00a98b00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ??1cLightDescription@Swarm@EA@@UAE@XZ  00a98520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?WriteLightDescription@@YAXPAVIStream@IO@EA@@PBVcLightDescription@Swarm@3@@Z  00a985c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ??0cLightEffectCommand@@QAE@XZ  00a98670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?Execute@cLightLifeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a98700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?OnRegister@cLightEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  00a987c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?RegisterLightCommands@@YAXPAVcIParser@ArgScript@EA@@0@Z  00a98990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?Execute@cLightTypeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a98a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?Execute@cLightColorCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a98b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?Execute@cLightStrengthCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a98bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?Execute@cLightSizeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a98c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?Execute@cLightSpotWidthCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a98d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ??4cLightDescription@Swarm@EA@@QAEAAV012@ABV012@@Z  00a98e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ??0cLightDescription@Swarm@EA@@QAE@ABV012@@Z  00a98ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?Execute@cLightEffectCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a98f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?OnEndBlock@cLightEffectCommand@@UAEX_N@Z  00a98fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?ReadLightDescription@@YAXPAVIStream@IO@EA@@HPAVcLightDescription@Swarm@3@@Z  00a99040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?CreateLightDescription@@YAPAVcLightDescription@Swarm@EA@@PAVIStream@IO@3@H@Z  00a990d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
