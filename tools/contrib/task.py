@@ -192,11 +192,18 @@ def library_functions():
     return out
 
 
+def cleanup_fragments():
+    """Exception cleanup fragments (tools/ci/eh_fragments.py): cl writes them for the function they belong to, so there
+    is no source to write for one; the function's own row checks it."""
+    import eh_fragments as EH
+    return {va for va in fingerprints() if EH.LO <= va < EH.HI}
+
+
 def open_work(max_size):
     import run_all as R
     done = {r[2] for r in R.read_rows(R.manifests() + sorted(glob.glob(os.path.join(ROOT, "src", "game", "**", "manifest.txt"),
                                                                   recursive=True)), "")}
-    lib = library_functions()
+    lib = library_functions() | cleanup_fragments()
     rows = []
     # partial.txt rows too (an incomplete or placeholder body: it needs real source first), marked as such; they
     # used to be in neither queue, so incomplete functions were invisible to --list
@@ -229,7 +236,7 @@ def never_tried(max_size):
             glob.glob(os.path.join(ROOT, "src", "game", "**", "*.txt"), recursive=True):
         if f.endswith(("nonmatching.txt", "partial.txt")):
             noted |= {r[0] for r in S.read_rows(f)}
-    lib = library_functions()
+    lib = library_functions() | cleanup_fragments()
     return [(fp["size"], va, "", "", "") for va, fp in fingerprints().items()
             if fp["size"] <= max_size and va not in done and va not in noted and va not in lib]
 
