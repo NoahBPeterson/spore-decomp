@@ -1,1 +1,0 @@
-00fd1f40 16 /O2 /MD /Gy /EHsc /TP: other: a catch-block funclet of an enclosing function (uses the parent's ebp frame, [ebp-0x14]); has no standalone C++ source; 2027-01-01 analysis: loads a pointer from the parent frame, dereferences it twice, stores the resulting value in a local and returns 1; source reconstruction in progress
