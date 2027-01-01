@@ -14,8 +14,84 @@
 #include "SP/MeshDataFunctions.h"
 #include "rw/graphics/EmbeddedState.h"
 struct P8;
-struct V8 {  // defined in SPGonzago/InteractionAgent.cpp
-    void Insert8(P8*, unsigned int, P8 const&);  // 0x00479830
+void* EASTL_Allocate(void* alloc, unsigned int n, unsigned int align, unsigned int flags);  // 0x0042dee0
+void operator delete[](void* p);
+struct V8 {
+    // the same template instance as InteractionAgent.cpp's: eastl::vector<two floats>::DoInsertValues
+    struct Pair
+    {
+        float x, y;
+        Pair(const Pair& o) : x(o.x), y(o.y) {}
+    };
+    Pair* mpBegin; Pair* mpEnd; Pair* mpCapacity; unsigned int mAllocator;
+
+    static Pair* FillNew(Pair* first, unsigned int n, const Pair& value)
+    {
+        for (; n > 0; --n, ++first)
+            new ((void*)first) Pair(value);
+        return first + n;
+    }
+    static Pair* CopyNew(Pair* first, Pair* last, Pair* dest)
+    {
+        for (; first != last; ++first, ++dest)
+            new ((void*)dest) Pair(*first);
+        return dest;
+    }
+    static void Fill(Pair* first, Pair* last, const Pair& value)
+    {
+        for (; first != last; ++first)
+            *first = value;
+    }
+    static void CopyBackward(Pair* first, Pair* last, Pair* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+    }
+    // 0x00479830 (SPGonzago/InteractionAgent.cpp holds the matched copy)
+    __declspec(noinline) void Insert8(P8* position_, unsigned int n, P8 const& value_)
+    {
+        Pair* const position = (Pair*)position_;
+        const Pair value = *(const Pair*)&value_;
+        if (n <= (unsigned int)(mpCapacity - mpEnd))
+        {
+            if (n > 0)
+            {
+                const Pair temp = value;
+                const unsigned int nExtra = (unsigned int)(mpEnd - position);
+                Pair* const pEnd = mpEnd;
+                if (n < nExtra)
+                {
+                    CopyNew(mpEnd - n, mpEnd, mpEnd);
+                    mpEnd += n;
+                    CopyBackward(position, pEnd - n, pEnd);
+                    Fill(position, position + n, temp);
+                }
+                else
+                {
+                    FillNew(mpEnd, n - nExtra, temp);
+                    mpEnd += n - nExtra;
+                    CopyNew(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    Fill(position, pEnd, temp);
+                }
+            }
+        }
+        else
+        {
+            const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+            const unsigned int nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            Pair* const pNewData = nNewSize ? (Pair*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(Pair), 4, 0) : 0;
+            Pair* pNewEnd = CopyNew(mpBegin, position, pNewData);
+            FillNew(pNewEnd, n, value);
+            pNewEnd = CopyNew(position, mpEnd, pNewEnd + n);
+            if (mpBegin && ((unsigned int*)mpBegin)[-1])
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
 };
 namespace eastl { struct rbtree_node_base; }
 struct DrawStats;
@@ -117,13 +193,35 @@ struct HandleVec
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile* addend, long value);
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
 extern "C" const uint32_t kElementMask[];   // 0x140a644
-#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
+extern "C" const uint32_t kSizeMask[];   // 0x0140a648: value mask by element size, from size 1 (the word before it, kElementMask[0], is FLT_EPSILON)
+extern "C" long __cdecl _InterlockedIncrement(long volatile* addend);
+extern "C" long __cdecl _InterlockedDecrement(long volatile* addend);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void* p);
 struct IRefObject
 {
     virtual void AddRef();     // slot 0
     virtual void Release();    // slot 1
+};
+// the counted owner of a Descriptor, assigned as a smart pointer
+struct OwnerRef
+{
+    IRefObject* mpObject;
+    OwnerRef& operator=(const OwnerRef& x)
+    {
+        IRefObject* const pNew = x.mpObject;
+        IRefObject* const pOld = mpObject;
+        if (pNew != pOld)
+        {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
 };
 struct Descriptor
 {
@@ -144,6 +242,15 @@ struct Descriptor
 
     Descriptor(const Descriptor& x);   // 0x006c2ad0
 
+    // the same copy constructor where retail expands it
+    enum InlineCopy { kInlineCopy };
+    Descriptor(const Descriptor& x, InlineCopy)
+        : mCount(x.mCount), mpData(x.mpData), mSize(x.mSize), mStride(x.mStride), mpOwner(x.mpOwner)
+    {
+        if (mpOwner)
+            mpOwner->AddRef();
+    }
+
     ~Descriptor()
     {
         if (mpOwner)
@@ -156,21 +263,24 @@ struct Descriptor
         mpData  = x.mpData;
         mSize   = x.mSize;
         mStride = x.mStride;
-        if (mpOwner != x.mpOwner)
-        {
-            if (x.mpOwner)
-                x.mpOwner->AddRef();
-            IRefObject* const pOld = mpOwner;
-            mpOwner = x.mpOwner;
-            if (pOld)
-                pOld->Release();
-        }
+        (OwnerRef&)mpOwner = (const OwnerRef&)x.mpOwner;
         return *this;
     }
 
+    // steps through the elements by the stride
+    struct StridedIterator
+    {
+        char* mpData;
+        int   mStride;
+        StridedIterator(const Descriptor& x) : mpData(x.mpData), mStride(x.mStride) {}
+        const uint32_t& operator[](int i) const { return *(const uint32_t*)(mpData + i * mStride); }
+    };
+    StridedIterator begin() const { return StridedIterator(*this); }
+
+
     uint32_t Get(uint32_t i) const
     {
-        return *(const uint32_t*)(mpData + mStride * i) & kElementMask[mSize];
+        return *(const uint32_t*)(mpData + mStride * i) & kSizeMask[mSize - 1];
     }
 };
 struct cEltArrayRef_s0047c400
@@ -186,7 +296,7 @@ struct cEltArrayRef_s0047c400
 
     cEltArrayRef_s0047c400(uint32_t type, uint32_t usage, uint32_t count, uint32_t index, const Descriptor& h)
         : mType(type), mUsage(usage), mCount(count), mIndex(index),
-          mHandle(h.mCount, h.mpData, h.mSize, h.mStride, h.mpOwner) {}
+          mHandle(h, Descriptor::kInlineCopy) {}
 };
 struct StreamRef
 {
@@ -199,16 +309,25 @@ struct Vector2
 
     Vector2() {}
     Vector2(float x_, float y_) : x(x_), y(y_) {}
+    Vector2(const Vector2& o) : x(o.x), y(o.y) {}
 };
 struct BakeVertex
 {
-    int32_t  mPos;      // +0
-    int32_t  mAttrA;    // +4
-    int32_t  mAttrB;    // +8
-    int32_t  mAttrC;    // +c
+    union
+    {
+        struct { int32_t mPos, mAttrA, mAttrB, mAttrC; };
+        struct { unsigned __int64 mKey0, mKey1; };      // what QuickSort compares
+    };
     uint16_t mVertex;   // +10
     uint16_t mPad;      // +12
     int32_t  mUnused;   // +14
+
+    BakeVertex() {}
+
+    bool operator==(const BakeVertex& x) const
+    {
+        return mKey0 == x.mKey0 && mKey1 == x.mKey1;
+    }
 };
 struct PrefixAllocator
 {
@@ -226,6 +345,8 @@ struct SimpleVector
     T* mpCapacity;
 
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    T& operator[](unsigned i) { return mpBegin[i]; }
+    const T& operator[](unsigned i) const { return mpBegin[i]; }
 };
 struct StreamRefVector : SimpleVector<StreamRef>
 {
@@ -262,30 +383,41 @@ struct Vector2Vector : SimpleVector<Vector2>
             DoInsertValue(mpEnd, value);
     }
 
+    static Vector2* copy(const Vector2* first, const Vector2* last, Vector2* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+
     void erase(Vector2* first, Vector2* last)
     {
-        Vector2* d = first;
-        for (Vector2* s = last; s != mpEnd; ++s, ++d)
-            *d = *s;
-        mpEnd = mpEnd - (last - first);
+        for (Vector2* q = copy(last, mpEnd, first); q != mpEnd; ++q)
+            q->~Vector2();
+        mpEnd -= (last - first);
+    }
+
+    void insert(Vector2* position, unsigned n, const Vector2& value)
+    {
+        ((::V8*)this)->Insert8((P8*)position, n, *(P8 const*)&value);
     }
 
     void resize(unsigned n)
     {
         if (n > size())
-            ((::V8*)this)->Insert8((P8*)(mpEnd), n - size(), (*(P8 const*)&(Vector2())));
+            insert(mpEnd, n - size(), Vector2());
         else
             erase(mpBegin + n, mpEnd);
     }
 };
 struct BakeVertexVector : SimpleVector<BakeVertex>
 {
-    PrefixAllocator mAllocator;
+    uint32_t mAllocator[2];
 
     BakeVertexVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    ~BakeVertexVector() { mAllocator.deallocate(mpBegin); }
+    ~BakeVertexVector() { PrefixAllocator().deallocate(mpBegin); }
 
-    void DoInsertValue(BakeVertex* position, const BakeVertex& value);   // 0x007a44b0
+    __declspec(noalias) void DoInsertValue(BakeVertex* position, const BakeVertex& value);   // 0x007a44b0
 
     void push_back(const BakeVertex& value)
     {
@@ -311,7 +443,6 @@ struct PrimIndexVector : SimpleVector<int>
     uint32_t        mPoolInfo[2];
     int             mBufferHeader;  // count word (0) in front of the buffer
     int             mBuffer[24];
-    PrefixAllocator mAllocator;
 
     PrimIndexVector()
     {
@@ -320,7 +451,7 @@ struct PrimIndexVector : SimpleVector<int>
         mpEnd      = mBuffer;
         mpCapacity = mBuffer + 24;
     }
-    ~PrimIndexVector() { mAllocator.deallocate(mpBegin); }
+    ~PrimIndexVector() { PrefixAllocator().deallocate(mpBegin); }
 
     void erase(int* first, int* last)
     {
@@ -352,12 +483,8 @@ struct IntMap
     IntMapAnchor mAnchor;   // +4
     unsigned     mnSize;    // +14
 
-    IntMap()
+    IntMap() : mAnchor()
     {
-        mAnchor.mpNodeRight  = 0;
-        mAnchor.mpNodeLeft   = 0;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mColor       = 0;
         mAnchor.mpNodeRight  = (IntMapNode*)&mAnchor;
         mAnchor.mpNodeLeft   = (IntMapNode*)&mAnchor;
         mAnchor.mpNodeParent = 0;
@@ -385,13 +512,13 @@ struct IntMap
         const IntMapNode* pCurrent  = mAnchor.mpNodeParent;
         while (pCurrent)
         {
-            if (pCurrent->mKey < key)
-                pCurrent = pCurrent->mpNodeRight;
-            else
+            if (!(pCurrent->mKey < key))
             {
                 pRangeEnd = pCurrent;
                 pCurrent  = pCurrent->mpNodeLeft;
             }
+            else
+                pCurrent = pCurrent->mpNodeRight;
         }
         return (pRangeEnd != (const IntMapNode*)&mAnchor) && !(key < pRangeEnd->mKey);
     }
@@ -424,11 +551,12 @@ struct Mesh_s006d_bed0
     Primitive*             mpPrimBegin; // +30
     Primitive*             mpPrimEnd;   // +34
 
-    void AddRef() { _InterlockedExchangeAdd(&mRefCount, 1); }
+    void AddRef() { _InterlockedIncrement(&mRefCount); }
 
     void Release()
     {
-        if (_InterlockedExchangeAdd(&mRefCount, -1) - 1 == 0)
+        const long n = _InterlockedDecrement(&mRefCount);
+        if (n == 0)
         {
             _InterlockedExchange(&mRefCount, 1);
             DeleteThis(1);
@@ -1504,9 +1632,12 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
         pMesh->mGeometries.mpBegin == pMesh->mGeometries.mpEnd)
         return;
 
-    Descriptor hMaterials(pMesh->mElements.mpBegin[iMaterialElement].mHandle);
-    Descriptor hElement14(pMesh->mElements.mpBegin[iElement14].mHandle);
-    Descriptor hPositions(pMesh->mElements.mpBegin[iPosElement].mHandle);
+    const Descriptor& hMaterialsSource = pMesh->mElements[iMaterialElement].mHandle;
+    Descriptor hMaterials(hMaterialsSource);
+    const Descriptor& hElement14Source = pMesh->mElements[iElement14].mHandle;
+    Descriptor hElement14(hElement14Source);
+    const Descriptor& hPositionsSource = pMesh->mElements[iPosElement].mHandle;
+    Descriptor hPositions(hPositionsSource);
 
     AutoRefCount<UVBuffer> pBuffer(new("Graphics", 0, 0, 0, 0) UVBuffer());
     UVBuffer* const buffer = pBuffer;
@@ -1518,17 +1649,19 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
     pMesh->mElements.push_back(cEltArrayRef_s0047c400(8, usage, 2, 0));
 
     // give every geometry that uses the position element a zeroed 16-bit uv index stream
-    const int nGeometries = (int)pMesh->mGeometries.size();
-    for (int g = 0; g < nGeometries; ++g)
+    for (int g = 0, nGeometries = (int)pMesh->mGeometries.size(); g < nGeometries; ++g)
     {
-        Geometry* const geometry = &pMesh->mGeometries.mpBegin[g];
+        Geometry* const geometry = &pMesh->mGeometries[g];
         const int iRef = FindMeshStreamIndex((Model const*)pMesh, g, 1, -1, 0);
 
-        if (iRef >= 0 && geometry->mStreamRefs.mpBegin[iRef].mElement == iPosElement)
+        if (iRef < 0 || geometry->mStreamRefs[iRef].mElement != iPosElement)
+            continue;
+
         {
             PrepareGeometry(geometry);
 
-            const int count = (int)geometry->mStreams.mpBegin[geometry->mStreamRefs.mpBegin[iRef].mStream].mCount;
+            const Descriptor& positions = geometry->mStreams[geometry->mStreamRefs[iRef].mStream];
+            const int count = (int)positions.mCount;
             Descriptor stream(count, 0, 2, 2, 0);
             Obj15_20070(&stream);
 
@@ -1552,6 +1685,8 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
 
     for (int iMaterial = 0; iMaterial < (int)hMaterials.mCount; ++iMaterial)
     {
+        BakeVertex vertex;
+
         prims.clear();
         vertices.clear();
 
@@ -1564,13 +1699,14 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
         const int iIndexRef = FindMeshStreamIndex((Model const*)pMesh, 0, 8, (int)usage, 0);
 
         // build the bake records
-        const int nPrims = (int)prims.size();
-        for (int p = 0; p < nPrims; ++p)
+        for (int p = 0, nPrims = (int)prims.size(); p < nPrims; ++p)
         {
-            const Primitive* const prim = &pMesh->mpPrimBegin[prims.mpBegin[p]];
-            const Geometry* const geometry = &pMesh->mGeometries.mpBegin[prim->mGeometry];
+            const Primitive* const prim = &pMesh->mpPrimBegin[prims[p]];
+            const Geometry* const geometry = &pMesh->mGeometries[prim->mGeometry];
 
-            if (prim->mGeometry == 0)
+            if (prim->mGeometry != 0)
+                continue;
+
             {
                 Descriptor hPos;
                 Descriptor hA;
@@ -1578,48 +1714,50 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
                 Descriptor hC;
 
                 if (iPosRef >= 0)
-                    hPos = geometry->mStreams.mpBegin[geometry->mStreamRefs.mpBegin[iPosRef].mStream];
+                    hPos = geometry->mStreams[geometry->mStreamRefs[iPosRef].mStream];
                 if (iRefA >= 0)
-                    hA = geometry->mStreams.mpBegin[geometry->mStreamRefs.mpBegin[iRefA].mStream];
+                    hA = geometry->mStreams[geometry->mStreamRefs[iRefA].mStream];
                 if (iRefB >= 0)
-                    hB = geometry->mStreams.mpBegin[geometry->mStreamRefs.mpBegin[iRefB].mStream];
+                    hB = geometry->mStreams[geometry->mStreamRefs[iRefB].mStream];
                 if (iRefC >= 0)
-                    hC = geometry->mStreams.mpBegin[geometry->mStreamRefs.mpBegin[iRefC].mStream];
+                    hC = geometry->mStreams[geometry->mStreamRefs[iRefC].mStream];
 
-                for (int k = prim->mStart; k < prim->mEnd; ++k)
+                int k = prim->mStart;
+                const int end = prim->mEnd;
+                for (; k < end; ++k)
                 {
-                    uint32_t v = (uint32_t)k;
+                    int v = k;
                     if (geometry->mIndices.mpData)
-                        v = geometry->mIndices.Get(k);
+                        v = geometry->mIndices.Get(v);
 
-                    uint16_t a = 0xffff;
-                    uint16_t b = 0xffff;
-                    uint16_t c = 0xffff;
+                    int a = -1;
+                    int b = -1;
+                    int c = -1;
+                    const int pos = hPos.Get(v);
                     if (hA.mpData)
-                        a = (uint16_t)hA.Get(v);
+                        a = hA.Get(v);
                     if (hB.mpData)
-                        b = (uint16_t)hB.Get(v);
+                        b = hB.Get(v);
                     if (hC.mpData)
-                        c = (uint16_t)hC.Get(v);
+                        c = hC.Get(v);
 
-                    BakeVertex bv;
-                    bv.mPos    = (int16_t)hPos.Get(v);
-                    bv.mAttrA  = (int16_t)a;
-                    bv.mAttrB  = (int16_t)b;
-                    bv.mAttrC  = (int16_t)c;
-                    bv.mVertex = (uint16_t)v;
-                    vertices.push_back(bv);
+                    vertex.mVertex = (uint16_t)v;
+                    vertex.mPos    = (int16_t)pos;
+                    vertex.mAttrA  = (int16_t)a;
+                    vertex.mAttrB  = (int16_t)b;
+                    vertex.mAttrC  = (int16_t)c;
+                    vertices.push_back(vertex);
                 }
             }
         }
 
         // shader data of this material
         Material* const material =
-            ((IMaterialManager*)SP::MaterialManager())->GetMaterial(*(uint32_t*)(hMaterials.mpData + iMaterial * hMaterials.mStride));
+            ((IMaterialManager*)SP::MaterialManager())->GetMaterial(hMaterials.begin()[iMaterial]);
         rw::graphics::EmbeddedState* const state = material->mpState;
-        const char* shaderData;
+        const uint8_t* shaderData;
         if (state && (state->m_softStateDirty & 8))
-            shaderData = (const char *)(state->D3D9GetShaderData(0x211));
+            shaderData = (const uint8_t *)(state->D3D9GetShaderData(0x211));
         else
             shaderData = 0;
 
@@ -1630,74 +1768,66 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
             if (*shaderData != 3)
             {
                 for (int n = (int)vertices.size(), i = 0; i < n; ++i)
-                    vertices.mpBegin[i].mAttrA = -1;
+                    vertices[i].mAttrA = -1;
             }
 
             QuickSort((Rec24_s006c_4a70*)vertices.mpBegin, (Rec24_s006c_4a70*)vertices.mpEnd);
 
-            const unsigned base = buffer->mVertices.size();
+            Vector2Vector& uvs = buffer->mVertices;
+            const unsigned base = uvs.size();
 
             Geometry* const geometry0 = pMesh->mGeometries.mpBegin;
-            const Descriptor& src = geometry0->mStreams.mpBegin[geometry0->mStreamRefs.mpBegin[iIndexRef].mStream];
-            Descriptor hIndex(src.mCount, src.mpData, src.mSize, src.mStride, src.mpOwner);
+            const int iIndexStream = geometry0->mStreamRefs[iIndexRef].mStream;
+            Descriptor hIndex(geometry0->mStreams[iIndexStream], Descriptor::kInlineCopy);
 
             // collapse identical records, writing the new vertex index for every source vertex
-            BakeVertex last;
-            last.mPos   = -1;
-            last.mAttrA = -1;
-            last.mAttrB = -1;
-            last.mAttrC = -1;
+            vertex.mPos   = -1;
+            vertex.mAttrA = -1;
+            vertex.mAttrB = -1;
+            vertex.mAttrC = -1;
 
-            int         nUnique = 0;
-            uint32_t    index   = base - 1;
-            BakeVertex* out     = vertices.mpBegin;
-            BakeVertex* it      = vertices.mpBegin;
+            int nUnique = 0;
 
-            for (int n = (int)vertices.size(); n > 0; --n, ++it)
+            for (int n = (int)vertices.size(), i = 0; i < n; ++i)
             {
-                if (it->mPos != last.mPos || it->mAttrA != last.mAttrA ||
-                    it->mAttrB != last.mAttrB || it->mAttrC != last.mAttrC)
+                if (!(vertices[i] == vertex))
                 {
-                    last = *it;
-                    *out = last;
+                    vertex = vertices[i];
+                    vertices[nUnique] = vertex;
                     ++nUnique;
-                    ++out;
-                    ++index;
                 }
-                StoreIndex(hIndex, it->mVertex, index);
+                StoreIndex(hIndex, vertices[i].mVertex, base + nUnique - 1);
             }
 
             vertices.EraseToEnd(vertices.mpBegin + nUnique);
-            buffer->mVertices.resize(base + nUnique);
+            uvs.resize(base + nUnique);
 
-            Vector2* const pOut = buffer->mVertices.mpBegin + base;
             switch (*shaderData)
             {
-                case 3: bBaked = VertexProjection::ProjectBox((VertexProjection::Vector2*)pOut, nUnique, (const VertexProjection::Mesh*)pMesh,
+                case 3: bBaked = VertexProjection::ProjectBox((VertexProjection::Vector2*)&uvs[base], nUnique, (const VertexProjection::Mesh*)pMesh,
                             (const VertexProjection::VertexIndices*)vertices.mpBegin, (const VertexProjection::Stream*)&hPositions,
                             (const VertexProjection::Vector2*)(shaderData + 4), (const VertexProjection::TextureInfo*)param); break;
-                case 6: bBaked = BakeType6(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
-                case 7: bBaked = BakeType7(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
-                case 4: bBaked = BakeType4(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
-                case 0: bBaked = BakeType0(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
-                case 1: bBaked = BakeType1(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
-                case 2: bBaked = BakeType2(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
-                case 5: bBaked = BakeType5(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
+                case 6: bBaked = BakeType6(&uvs[base], nUnique, pMesh, vertices.mpBegin, &hPositions, (const char*)(shaderData + 4), param); break;
+                case 7: bBaked = BakeType7(&uvs[base], nUnique, pMesh, vertices.mpBegin, &hPositions, (const char*)(shaderData + 4), param); break;
+                case 4: bBaked = BakeType4(&uvs[base], nUnique, pMesh, vertices.mpBegin, &hPositions, (const char*)(shaderData + 4), param); break;
+                case 0: bBaked = BakeType0(&uvs[base], nUnique, pMesh, vertices.mpBegin, &hPositions, (const char*)(shaderData + 4), param); break;
+                case 1: bBaked = BakeType1(&uvs[base], nUnique, pMesh, vertices.mpBegin, &hPositions, (const char*)(shaderData + 4), param); break;
+                case 2: bBaked = BakeType2(&uvs[base], nUnique, pMesh, vertices.mpBegin, &hPositions, (const char*)(shaderData + 4), param); break;
+                case 5: bBaked = BakeType5(&uvs[base], nUnique, pMesh, vertices.mpBegin, &hPositions, (const char*)(shaderData + 4), param); break;
             }
 
             if (!bBaked)
-                buffer->mVertices.resize(base);
+                uvs.resize(base);
         }
 
         if (bBaked)
             continue;
 
         // fallback: copy the source uvs, de-duplicated through a remap table
-        const int nPrims2 = (int)prims.size();
-        for (int p = 0; p < nPrims2; ++p)
+        for (int p = 0, nPrims = (int)prims.size(); p < nPrims; ++p)
         {
-            const Primitive* const prim = &pMesh->mpPrimBegin[prims.mpBegin[p]];
-            Geometry* const geometry = &pMesh->mGeometries.mpBegin[prim->mGeometry];
+            const Primitive* const prim = &pMesh->mpPrimBegin[prims[p]];
+            Geometry* const geometry = &pMesh->mGeometries[prim->mGeometry];
 
             const int iSrcRef = FindMeshStreamIndex((Model const*)pMesh, prim->mGeometry, 8, 0, 2);
             const int iDstRef = FindMeshStreamIndex((Model const*)pMesh, prim->mGeometry, 8, 2, 2);
@@ -1706,15 +1836,19 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
             {
                 IntMap remap;
 
-                if (geometry->mStreams.mpBegin != geometry->mStreams.mpEnd)
+                if (geometry->mStreams.mpBegin == geometry->mStreams.mpEnd)
+                    continue;
+
                 {
                     const StreamRef* const refs = geometry->mStreamRefs.mpBegin;
-                    const Descriptor* const srcIndex = &geometry->mStreams.mpBegin[refs[iSrcRef].mStream];
-                    const Descriptor* const dstIndex = &geometry->mStreams.mpBegin[refs[iDstRef].mStream];
+                    const Descriptor* const srcIndex = &geometry->mStreams[refs[iSrcRef].mStream];
+                    const Descriptor* const dstIndex = &geometry->mStreams[refs[iDstRef].mStream];
                     const Descriptor& srcUV = pMesh->mElements.mpBegin[refs[iSrcRef].mElement].mHandle;
-                    Descriptor hUV(srcUV.mCount, srcUV.mpData, srcUV.mSize, srcUV.mStride, srcUV.mpOwner);
+                    Descriptor hUV(srcUV, Descriptor::kInlineCopy);
 
-                    for (int k = prim->mStart; k < prim->mEnd; ++k)
+                    int k = prim->mStart;
+                    const int end = prim->mEnd;
+                    for (; k < end; ++k)
                     {
                         uint32_t v = (uint32_t)k;
                         if (geometry->mIndices.mpData)
@@ -1726,12 +1860,13 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
 
                         if (!remap.contains(key))
                         {
-                            const int n = (int)buffer->mVertices.size();
-                            buffer->mVertices.PushBack(*(const Vector2*)(hUV.mpData + hUV.mStride * key));
-                            remap[key] = n;
+                            Vector2Vector& uvs = buffer->mVertices;
+                            const int n = (int)uvs.size();
+                            uvs.PushBack(*(const Vector2*)(hUV.mpData + hUV.mStride * key));
+                            (*(MapIndex::Map<int, int>*)&remap)[key] = n;
                         }
 
-                        StoreIndex(*dstIndex, v, (uint32_t)remap[key]);
+                        StoreIndex(*dstIndex, v, (uint32_t)(*(MapIndex::Map<int, int>*)&remap)[key]);
                     }
                 }
             }
@@ -1739,11 +1874,7 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
     }
 
     // point the new element at the vertex buffer
-    {
-        Descriptor hBuffer = buffer->MakeDescriptor();
-        cEltArrayRef_s0047c400 element(8, usage, 2, 0, hBuffer);
-        pMesh->mElements.mpBegin[iNewElement] = element;
-    }
+    pMesh->mElements.mpBegin[iNewElement] = cEltArrayRef_s0047c400(8, usage, 2, 0, buffer->MakeDescriptor());
 
     FinishMesh(pMesh);
 }
