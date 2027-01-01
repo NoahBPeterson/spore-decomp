@@ -2897,6 +2897,7 @@ struct Vector3_s00f7_9bb0
         r.Set(v.x * s, v.y * s, v.z * s);
         return r;
     }
+    Vector3_s00f7_9bb0 operator/(const float& s) const { return *this * (1.0f / s); }
     // By value: the original evaluates these dot products in SSE.
     friend float Dot(Vector3_s00f7_9bb0 a, Vector3_s00f7_9bb0 b) { return a.y * b.y + a.z * b.z + a.x * b.x; }
     friend Vector3_s00f7_9bb0 operator*(const Vector3_s00f7_9bb0& a, const Vector3_s00f7_9bb0& b)
@@ -5020,8 +5021,7 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
         if (mEmitColorMap->PointInMap(p))
         {
             ColorRGBA c = mEmitColorMap->ColorAlpha(p);
-            float& alpha = particle->mAlpha;
-            alpha *= c.a;
+            particle->mAlpha *= c.a;
             particle->mColor = Vector3_s00f7_9bb0(c.r, c.g, c.b) * particle->mColor;
         }
     }
@@ -5045,7 +5045,7 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
         float right = Dot(cameraRight, particle->mBase.mVelocity);
         float screen = Hypot(right, up) / mDesc->mStretchScale;
         particle->mBase.mPosition +=
-            particle->mBase.mVelocity * 0.5f * screen * *mDesc->mSizeCurve * (1.0f / speed);
+            particle->mBase.mVelocity * 0.5f * screen * *mDesc->mSizeCurve / speed;
     }
 
     if (mHaveSurfacePin)
