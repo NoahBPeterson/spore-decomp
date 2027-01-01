@@ -102,8 +102,7 @@ struct Vector2 {
 };
 
 struct cSPVector3;
-// noalias: writes only *out, and 0x0105eeb0 keeps values it read before the call.
-__declspec(noalias) cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
+cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
 namespace SP {
 rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out,
                                                         const rw::math::fpu::Vector3Template<float, 0>* v);  // 0x00449c20
@@ -892,6 +891,17 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
 }
 
 inline float LengthNeverZero(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+// Inline here with its body visible: 0x0105eeb0 and 0x0105fbc0 keep values they read before the call, which cl does only
+// when it can see that the callee writes just *out. The matched definition is in SPEditorManipulationUtilities.cpp.
+inline __declspec(noinline) cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v)  // 0x00436ce0
+{
+    const float length = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
+    out->x = v->x / length;
+    out->y = v->y / length;
+    out->z = v->z / length;
+    return out;
+}
+
 // Inline here with its body visible: 0x0105eeb0 shares stack slots across the call, which cl does only when it can see
 // what the callee writes. The matched definition is in SPCastingManager.cpp; precise, so that these stay plain divisions.
 #pragma float_control(precise, on, push)
@@ -1224,10 +1234,11 @@ static __forceinline float LengthSquared3(const RwVector3& v)
 }
 static __forceinline float Length3(const RwVector3& v) { return sqrtf(LengthSquared3(v)); }
 static __forceinline float LengthOfCopy3(const cSPVector3 v) { return sqrtf(LengthSquared3(v)); }
+static __forceinline float LengthNeverZero3(const RwVector3& v) { return sqrtf(LengthSquared3(v) + 1e-8f); }
+static __forceinline cSPVector3 Over3(const RwVector3& v, float d) { return Scale3(v, 1.0f / d); }
 static __forceinline cSPVector3 UnitNeverZero3(const RwVector3& v)
 {
-    const float inverse = 1.0f / sqrtf(LengthSquared3(v) + 1e-8f);
-    return cSPVector3(inverse * v.x, v.y * inverse, v.z * inverse);
+    return Over3(v, LengthNeverZero3(v));
 }
 
 // @ 0x0105fbc0
@@ -1242,7 +1253,8 @@ cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s
     const RwVector3& dest = result;
 
     if (pShip->mnSolarTarget != 0 && !pShip->mbSolarActive) {
-        const float distance = Length3(Sub3(dest, pShip->mSolarPosition));
+        const cSPVector3 toTarget = Sub3(dest, pShip->mSolarPosition);
+        const float distance = sqrtf(toTarget.x * toTarget.x + toTarget.z * toTarget.z + toTarget.y * toTarget.y);
         if (distance > 1.0f) {
             SP::GameDataMgrLocal* pMgr = (SP::GameDataMgrLocal*)SP::NounManager();
             SP::tGameDataVector_s0106_0df0* pList = pMgr->GetGameDataVector(
@@ -1262,18 +1274,19 @@ cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s
                                                                       (const Vector3&)pShip->mSolarPosition,
                                                                       *(const Vector3*)&result);
                     const RwVector3& position = pShip->mSolarPosition;
-                    const float positionX = position.x;
-                    const float orbitRadius = sqrtf(position.z * position.z + position.y * position.y + positionX * positionX);
-                    const cSPVector3 otherPos = *pOtherPos;
+                    const float squareYZ = position.z * position.z + position.y * position.y;
+                    const float orbitRadius = sqrtf(squareYZ + position.x * position.x);
+                    const float otherX = pOtherPos->x;
+                    const float otherY = pOtherPos->y;
+                    const float otherZ = pOtherPos->z;
                     const cSPVector3 onOrbit = Scale3(UnitNeverZero3(closest), orbitRadius);
-                    if (Length3(Sub3(onOrbit, otherPos)) < g_fSolarBodyRadius) {
-                        cSPVector3 delta = Sub3(dest, otherPos);
-                        const cSPVector3 goal = result;
+                    if (Length3(Sub3(onOrbit, cSPVector3(otherX, otherY, otherZ))) < g_fSolarBodyRadius) {
+                        cSPVector3 delta = Sub3(dest, cSPVector3(otherX, otherY, otherZ));
                         if (LengthSquared3(delta) < kMinTargetLength)
                         {
-                            Assign(delta, cSPVector3(goal.x - positionX, goal.y - position.y, goal.z - position.z));
+                            Assign(delta, Sub3(dest, position));
                         }
-                        const cSPVector3 radial = Sub3(onOrbit, otherPos);
+                        const cSPVector3 radial(onOrbit.x - otherX, onOrbit.y - otherY, onOrbit.z - otherZ);
                         cSPVector3 unit;
                         const cSPVector3& away = *(const cSPVector3*)SP::normalized_safe(&unit, &delta);
                         const cSPVector3 tangent = Sub3(radial, Scale3(away, Dot3(radial, away)));
@@ -1285,19 +1298,17 @@ cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s
                         SP::normalized_safe(&flatUnit, &flat);
                         cSPVector3 around;
                         {
-                            const cSPVector3 offset = Add3(Scale3(flatUnit, g_fSolarBodyRadius), otherPos);
-                            Assign(around, cSPVector3(offset.x - positionX, offset.y - position.y, offset.z - position.z));
+                            const cSPVector3 offset(flatUnit.x * g_fSolarBodyRadius + otherX,
+                                                    flatUnit.y * g_fSolarBodyRadius + otherY,
+                                                    flatUnit.z * g_fSolarBodyRadius + otherZ);
+                            Assign(around, Sub3(offset, position));
                         }
                         cSPVector3 aroundUnit;
                         const cSPVector3& heading = *(const cSPVector3*)SP::normalized_safe(&aroundUnit, &around);
                         cSPVector3 target;
-                        Assign(target, cSPVector3(heading.x * distance + positionX,
-                                                  heading.y * distance + position.y,
-                                                  heading.z * distance + position.z));
-                        const float length = Length3(goal);
+                        Assign(target, Add3(Scale3(heading, distance), position));
                         cSPVector3 targetUnit;
-                        const cSPVector3* direction = Vector3_Normalize(&targetUnit, &target);
-                        Assign(result, Scale3(*direction, length));
+                        Assign(result, Scale3(*Vector3_Normalize(&targetUnit, &target), Length3(dest)));
                     }
                 }
             }
