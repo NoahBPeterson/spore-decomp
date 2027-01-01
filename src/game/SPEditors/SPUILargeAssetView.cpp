@@ -257,6 +257,7 @@ namespace SP {
 struct Point {
     float x, y;
     Point(float ax, float ay) : x(ax), y(ay) {}
+    Point(const Point& p) : x(p.x), y(p.y) {}
 };
 }
 namespace SP {
@@ -517,6 +518,7 @@ struct cSPSporepediaVerbTray : cVerbTrayBase {
 namespace SP {
 struct cSwatchModel {
     int GetModel();                                         // 005F2770
+    void* mpModel;
 };
 }
 namespace SP {
@@ -545,9 +547,13 @@ class cSPSwatchManager { public:
 };
 }
 namespace SP {
-struct cCardRollover {
+struct RefCountedObject {
+    virtual ~RefCountedObject() {}
+    int mnRefCount;     // +0x04
+    RefCountedObject() : mnRefCount(0) {}
+};
+struct cCardRollover : RefCountedObject {
     virtual ~cCardRollover();
-    int   mnRefCount;   // +0x04
     int   field_08;
     int   field_0c;
     int   field_10;
@@ -555,11 +561,12 @@ struct cCardRollover {
     float mSpeedIn;     // +0x18
     float mSpeedOut;    // +0x1C
 
-    cCardRollover() : mnRefCount(0), field_08(0), field_0c(0), field_10(0), field_14(0),
-                      mSpeedIn(0.01f), mSpeedOut(0.02f) {}
+    cCardRollover() : field_08(0), field_0c(0), field_10(0), field_14(0),
+                      mSpeedIn(0.01f), mSpeedOut(gF13ef580) {}
     int AddRef() { return ++mnRefCount; }
     int Release() {
-        if (--mnRefCount == 0) {
+        const int count = mnRefCount-- - 1;
+        if (count == 0) {
             mnRefCount = 1;
             delete this;
             return 0;
@@ -2620,6 +2627,14 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 
 // @ 0x0066daf0
 namespace SP {
+static inline void* CastToWindow(IWindow_s0066_daf0* window)
+{
+    return window ? window->Cast(0xf15f4bd) : 0;
+}
+static inline bool IsSameAuthor(uint64_t userID, Pollen::PollinatorAssetMetadata* metadata)
+{
+    return metadata->GetAuthorServerID() == userID;
+}
 void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
 {
     if (mIsLoaded)
@@ -2655,12 +2670,14 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             bool downloaded = false;
             if (mpMetadata) {
                 cDownloadList* list = &Pollinator_0067cb30()->mList;
-                unsigned count = list->size();
-                for (unsigned i = 0; i < count; ++i) {
+                for (unsigned i = 0, count = list->size(); i < count; ++i) {
                     cDownloadEntry* entry = &list->mpBegin[i];
-                    if (entry->mState == 2 && entry->mAssetKey == mpMetadata->GetAuthorServerID()) {
-                        downloaded = true;
-                        break;
+                    if (entry->mState == 2) {
+                        Pollen::PollinatorAssetMetadata* metadata = mpMetadata;
+                        if (entry->mAssetKey == metadata->GetAuthorServerID()) {
+                            downloaded = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -2668,8 +2685,8 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             if (mWinDownloaded)
                 mWinDownloaded->SetFlag(1, downloaded);
             mWinShare->SetFlag(1, mpMetadata != 0 && !downloaded &&
-                                  mpMetadata->GetAuthorServerID() != ((IAuthManager*)Pollen::AuthManager())->GetUserID() &&
-                                  mpMetadata->GetAuthorServerID() != 0xfffffffffffffffeULL);
+                !IsSameAuthor(((IAuthManager*)Pollen::AuthManager())->GetUserID(), mpMetadata) &&
+                mpMetadata->GetAuthorServerID() != 0xfffffffffffffffeULL);
         } else if (mWinShare) {
             mWinShare->SetFlag(1, false);
         }
@@ -2696,7 +2713,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
     if (mWinName && mAssetData) {
         mWinName->SetCaption(mAssetData->GetName() ? mAssetData->GetName() : L"<Missing>");
         mTextZoom = new("UI/cSPUITextZoom", 0, 0, 0, 0) ::TextZoomName();
-        ((TextZoomName_s00834a00*)mTextZoom.mpObject)->SetTargetWindow((EA::UTFWin::IWindow*)(mWinName ? mWinName->Cast(0xf15f4bd) : 0), 0, 0, 0, Key3(0, 0, 0));
+        ((TextZoomName_s00834a00*)mTextZoom.mpObject)->SetTargetWindow((EA::UTFWin::IWindow*)CastToWindow(mWinName), 0, 0, 0, Key3(0, 0, 0));
     }
 
     mWinAuthor = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x53d6fe2a, true));
@@ -2704,22 +2721,21 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         mWinAuthor->SetCaption(mAssetData->GetAuthor() ? mAssetData->GetAuthor() : L"<Missing>");
         SPUIHelpers::AutoSizeWindowForText(mWinAuthor, 0, 0);
         if (mWinAuthor->GetParent()) {
-            const Rect& parentArea = mWinAuthor->GetParent()->GetRealArea();
-            float left = parentArea.x1;
-            float right = parentArea.x2;
-            const Rect& area = mWinAuthor->GetRealArea();
-            mWinAuthor->SetLocation((right + left) * 0.5f - (area.x2 - area.x1) * 0.5f, area.y1);
+            const Rect parentArea = mWinAuthor->GetParent()->GetRealArea();
+            const Rect area = mWinAuthor->GetRealArea();
+            mWinAuthor->SetLocation((parentArea.x1 + parentArea.x2) * 0.5f - (area.x2 - area.x1) * 0.5f, area.y1);
         }
         if (mWinShare) {
-            float authorRight = mWinAuthor->GetRealArea().x2;
-            mWinShare->SetLocation(authorRight, mWinShare->GetRealArea().y1);
-            Rect shareArea = mWinShare->GetRealArea();
+            const Rect authorArea = mWinAuthor->GetRealArea();
+            const Rect oldArea = mWinShare->GetRealArea();
+            mWinShare->SetLocation(authorArea.x2, oldArea.y1);
+            const Rect shareArea = mWinShare->GetRealArea();
             if (mWinShareIcon)
-                SPUIHelpers::CenterWindow(mWinShareIcon, Point((shareArea.x2 + shareArea.x1) * 0.5f,
-                                                               (shareArea.y2 + shareArea.y1) * 0.5f));
+                SPUIHelpers::CenterWindow(mWinShareIcon, Point((shareArea.x1 + shareArea.x2) * 0.5f,
+                                                               (shareArea.y1 + shareArea.y2) * 0.5f));
             if (mWinDownloaded)
-                SPUIHelpers::CenterWindow(mWinDownloaded, Point((shareArea.x2 + shareArea.x1) * 0.5f,
-                                                                (shareArea.y2 + shareArea.y1) * 0.5f));
+                SPUIHelpers::CenterWindow(mWinDownloaded, Point((shareArea.x1 + shareArea.x2) * 0.5f,
+                                                                (shareArea.y1 + shareArea.y2) * 0.5f));
         }
         cPlayableAsset* playable;
         if (mAssetData && (playable = (cPlayableAsset*)mAssetData->mObject.Cast(0x13d55dc8)) != 0 &&
@@ -2760,9 +2776,9 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
 
     AutoRefCount<ResourceObject> resource;
     if (mHasResource) {
-        IAssetData* assetData = mAssetData;
-        IResourceManager* resourceManager = (IResourceManager*)ResourceManager();
-        if (!resourceManager->GetResource(*assetData->GetKey(), resource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        const bool loaded = ((IResourceManager*)ResourceManager())->GetResource(*mAssetData->GetKey(),
+                                                                               resource.AsPPTypeParam(), 0, 0, 0, 0);
+        if (!loaded) {
             resource.Reset();
             mHasResource = false;
             mIsPlayable = false;
@@ -2787,11 +2803,16 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                     modelType = filterType;
             }
             GetVerbIconKeysForLargeCard(modelType, mAssetData->GetSize(), &verbKey, &layoutKey);
-            if (verbKey.instanceID != 0 && mAssetData->HasVerbs()) {
+            const bool noVerbs = verbKey.instanceID == 0 || !mAssetData->HasVerbs();
+            if (noVerbs) {
+                if (mVerbIcons)
+                    mVerbIcons->Clear();
+                mVerbIcons.Reset();
+            } else {
                 AutoRefCountOOL<cPropertyList_s0066_daf0> verbProps;
                 ((IPropertyManager*)PropertyManager())->GetPropertyList(verbKey.instanceID, verbKey.groupID, verbProps.AsPPTypeParam());
-                int keyCount = 0;
                 int keys = 0;
+                int keyCount = 0;
                 GetPropertyArrayKeys(verbProps, 0x4aa3838, &keyCount, &keys);
                 if (verbKey.instanceID != 0 && layoutKey.instanceID != 0) {
                     if (mVerbIcons)
@@ -2810,10 +2831,6 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                     }
                     mVerbIcons->Load(mWinVerbContainer, layoutKey, keys, keyCount, 0);
                 }
-            } else {
-                if (mVerbIcons)
-                    mVerbIcons->Clear();
-                mVerbIcons.Reset();
             }
 
             if (mVerbIcons) {
@@ -2826,18 +2843,22 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                         FillCreatureVerbTray(creatureRes, mVerbIcons, caps, mAssetData->GetSize());
                     }
                 } else if (mAssetData->GetModelType() == 0xdfad9f51) {
-                    FillBuildingVerbTray(interface_cast_EditorResource(resource), mVerbIcons);
+                    cEditorResource_s0066_daf0* building = interface_cast_EditorResource(resource);
+                    FillBuildingVerbTray(building, mVerbIcons);
                 } else if (mAssetData->GetKey()->typeID != 0x24682294 &&
                            mAssetData->GetKey()->typeID != 0x476a98c7) {
-                    FillVehicleVerbTray(interface_cast_EditorResource(resource), mVerbIcons);
+                    cEditorResource_s0066_daf0* vehicle = interface_cast_EditorResource(resource);
+                    FillVehicleVerbTray(vehicle, mVerbIcons);
                 } else {
-                    FillUFOVerbTray(interface_cast_EditorResource(resource), mVerbIcons);
+                    cEditorResource_s0066_daf0* ufo = interface_cast_EditorResource(resource);
+                    FillUFOVerbTray(ufo, mVerbIcons);
                 }
                 IWindow_s0066_daf0* trayWindow = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x630c829, true));
                 if (trayWindow) {
                     if (mVerbIcons && mVerbIcons->GetIconCount() > 0) {
                         Rect trayArea = trayWindow->GetRealArea();
-                        trayArea.y2 = trayArea.y1 + mVerbIcons->GetHeight() + 15.0f;
+                        const float height = mVerbIcons->GetHeight();
+                        trayArea.y2 = trayArea.y1 + height + 15.0f;
                         trayWindow->SetLayoutArea(trayArea);
                     } else {
                         trayWindow->SetFlag(1, false);
@@ -2880,8 +2901,9 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         if (mSwatch) {
             ResourceKey key = *mAssetData->GetKey();
             bool isAdventure = false;
-            if (key.typeID == 0x3d97a8e4 || key.typeID == 0x2b978c46 || key.typeID == 0x438f6347) {
+            if (key.typeID == 0x3d97a8e4 || key.typeID == 0x2b978c46 || key.typeID == 0x438f6347)
                 isAdventure = true;
+            if (isAdventure) {
                 mSwatch->Init(key, mWinRenderWindow, 1, 0, 2, 1, mAssetData->GetModelType());
             } else {
                 mSwatch->Init(key, mWinRenderWindow, 0, 0, 1, 1, mAssetData->GetModelType());
@@ -2904,7 +2926,9 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             }
             if (isAdventure)
                 PlayRandomAnimation();
-            ((IModelManager*)ModelManager())->SetPreviewModel(mSwatch->mModel.GetModel());
+            IModelManager* const models = (IModelManager*)ModelManager();
+            const int model = mSwatch->mModel.GetModel();
+            models->SetPreviewModel(model);
         }
     }
 
