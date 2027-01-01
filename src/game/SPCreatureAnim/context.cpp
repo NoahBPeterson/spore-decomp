@@ -24,6 +24,7 @@ void MirrorSagittalContextTarget(uint32_t* src, uint32_t* dst);
 // cl 15 does only in a file with a 16-byte aligned local; the one function near it that has one is 0x009b2340 below.
 struct cSPQuaternion;
 struct V3;
+struct V4;
 namespace checkerlib { class vector_4; vector_4 __cdecl Normalize(const vector_4&, float*); }
 namespace nSPCreatureAnim {
 void UnpackColor(uint32_t color, float* out);             // 0x009ac300
@@ -33,7 +34,7 @@ cSPVector3 QuatRotateInverse(const cSPQuaternion&, const cSPVector3&);   // 0x00
 }
 float* FUN_0099c0b0(float*, const float*, const float*);
 float* NormalizeVec3(float*, const float*, float*);
-void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback);   // 0x009AC7A0
+V4* QuatFromVectors(V4* out, const V3& from, const V3& to, const V3* axis);   // 0x009AC7A0
 struct Pack4b0 { void Pack(int index, int offset); };   // 0x009ae4b0
 namespace CA { struct Vec3; }
 extern int g_15509f0;
