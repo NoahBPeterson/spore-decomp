@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Assign@cSocialBandEntry@@QAEPAU1@ABU1@@Z  00da5550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?assign@IntV@@QAEXPBH0H@Z  00da1e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

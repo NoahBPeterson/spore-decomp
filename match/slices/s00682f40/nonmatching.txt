@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00683e90  97   complete (SP::cPropertyList ctor): vtbl 0x13ebcdc then 0x1402ce8, interlocked zero at +0x04, ordered zero stores at +0x08/0c/10/14, +0x20/24/28(dword)+24/28(byte)/2c, self-linked list heads at +0x1c, +0x38, +0x54 (each {next=self,prev=self}) plus the dword-then-byte zero at +0x44 and +0x60, and zeros at +0x3c/40/44, +0x48, +0x58/5c, +0x64, +0x6c/70/74; fields +0x18/0x30/0x34/0x4c/0x50/0x68 are NOT written. difftest PASS 400 valid / 100% coverage
