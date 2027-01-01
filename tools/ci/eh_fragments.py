@@ -3,14 +3,19 @@
 
 A function with objects to destroy when an exception passes through it gets, besides its own code, a cleanup fragment:
 one `__unwindfunclet$<function>$N` per object and the `__ehhandler$<function>` stub after them, in a .text$x section of
-their own.  Retail has them apart from the code, at 0x0120c000..0x0121c000, and the fingerprints list each group as a
+their own.  Retail has them apart from the code, at 0x0120bfc0..0x0121a720, and the fingerprints list each group as a
 function.  Nobody writes one: the function's own source makes it.
 
 Pairing needs no game: a function with a fragment starts with `push offset __ehhandler$<function>`, so the address is
 in the "masked" field of its fingerprint, and it points into the fragment.  The linker folds identical fragments, so one
 fragment can belong to several functions.
 
+gate.py compares the fragment of every row it checks, and fails one that differs: the cleanup is part of what the
+function's source says, so a function whose fragment differs is not byte-exact.  known_fragments.txt lists the ones
+that counted before this check existed.
+
 usage: eh_fragments.py --pairs                       fragment, its size, and the functions that use it
+       eh_fragments.py --starts                      starts the fingerprints miss or have wrongly (extra_starts.txt)
        eh_fragments.py [VA..] [--jobs N] [--shard I/N] [--json F]  build the matched functions that have a fragment (or only VA..: a
                                                      function or a fragment) and compare the fragment each one builds
 prints, per function: SAME (the fragment matches retail too), DIFFERS with the reason, or why it could not be compared
@@ -24,13 +29,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_all as R             # noqa: E402
 import fingerprint as F         # noqa: E402
 
-LO, HI = 0x0120c000, 0x0121c000     # retail's .text$x
-HANDLER = 10                        # mov eax, offset __ehfuncinfo$f ; jmp ___CxxFrameHandler3
+LO, HI = 0x0120bfc0, 0x0121a720     # retail's .text$x
 
 
 def fingerprints():
     out = {}
-    for line in open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl")):
+    with open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl")) as f:
+        lines = f.read().splitlines()
+    for line in lines:
         if line.strip():
             d = json.loads(line)
             out[int(d["va"], 16)] = d
@@ -61,39 +67,58 @@ def pairs(fps):
 
 
 def fragment_symbol(syms, name):
-    """the first symbol of the fragment that the object has for function `name`, or None"""
+    """the first symbol of the cleanup fragment that the object has for function `name`, or None"""
     h = syms.get("__ehhandler$" + name)
     if h is None:
         return None
-    first = [(o, n) for n, (s, o) in syms.items() if s == h[0] and n.startswith(("__unwindfunclet$", "__ehhandler$"))]
-    return min(first)[1]
+    own = re.compile(r"__(unwindfunclet\$%s\$\d+|ehhandler\$%s)$" % ((re.escape(name),) * 2))
+    return min((o, n) for n, (s, o) in syms.items() if s == h[0] and own.match(n))[1]
 
 
-def compare(fps, frag, at, coff, sym):
-    """(result, fragment symbol) for the function `sym` of an object"""
-    secs, syms = coff
-    name = R.resolve(syms, sym)
-    if name is None:
-        return "symbol not found", None
+def compare(fps, frag, at, secs, syms, name):
+    """(result, fragment symbol) for function `name` of an object"""
     fs = fragment_symbol(syms, name)
     if fs is None:
         return "DIFFERS: builds no cleanup fragment", None
-    if at + HANDLER != fps[frag]["size"]:
-        return "several fragments under one address (handler at +%d of %d)" % (at, fps[frag]["size"]), fs
+    if at + F.EH_STUB != fps[frag]["size"]:
+        return "start list wrong: the handler at +%d does not end the fragment (%d bytes)" % (at, fps[frag]["size"]), fs
     st = F.check(fps[frag], *F.extract(secs, syms, fs))
     return "SAME" if st == "PASS" else "DIFFERS: " + st, fs
+
+
+def known(path=None):
+    """functions counted as byte-exact before their cleanup fragment was compared, whose fragment differs"""
+    path = path or os.path.join(ROOT, "tools", "ci", "known_fragments.txt")
+    if not os.path.exists(path):
+        return set()
+    return {int(line.split()[0], 16) for line in open(path) if line.strip() and not line.startswith("#")}
+
+
+def wrong_starts(fps, pr):
+    """fragments the start list gets wrong: [(address, why)]. A fragment ends with its handler stub, so bytes after it
+    are another function's fragment; and one starts at a multiple of 16, so an unaligned start is inside another."""
+    out = {f + at + F.EH_STUB for f, at in pr.values() if at + F.EH_STUB < fps[f]["size"]}
+    return sorted([((e + 15) & ~15, "missing: a fragment starts here") for e in out] +
+                  [(v, "not a start: inside the fragment before it") for v in fps if LO <= v < HI and v % 16])
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("va", nargs="*")
     ap.add_argument("--pairs", action="store_true")
+    ap.add_argument("--starts", action="store_true")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--shard", metavar="I/N", help="only every N-th object, starting at I (parallel jobs)")
     ap.add_argument("--json")
     a = ap.parse_args()
     fps = fingerprints()
     pr = pairs(fps)
+    if a.starts:
+        bad = wrong_starts(fps, pr)
+        for v, why in bad:
+            print("%08x  %s" % (v, why))
+        print("%d wrong starts among the cleanup fragments" % len(bad))
+        return 1 if bad else 0
     if a.pairs:
         users = collections.defaultdict(list)
         for va, (f, _at) in pr.items():
@@ -130,7 +155,9 @@ def main():
         else:
             if obj not in coffs:
                 coffs = {obj: F.parse_coff(obj)}
-            st, fs = compare(fps, frag, at, coffs[obj], sym)
+            secs, syms = coffs[obj]
+            name = R.resolve(syms, sym)
+            st, fs = compare(fps, frag, at, secs, syms, name) if name else ("symbol not found", None)
         out.append({"va": "%08x" % va, "fragment": "%08x" % frag, "src": src, "sym": sym, "flags": " ".join(flags),
                     "fragment_sym": fs, "result": st})
         if st != "SAME" or want:
