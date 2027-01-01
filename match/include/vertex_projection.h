@@ -326,8 +326,8 @@ struct BoneBinding {
     typedef Stream Type;
 };
 
-template <>
-struct BoneBinding<Planar<PlaneXY>, ByteBones4, FloatWeights<3> > {
+template <class T>
+struct BoneBinding<Planar<PlaneXY>, Bones4<T>, FloatWeights<3> > {
     typedef BoneStream Type;
 };
 
