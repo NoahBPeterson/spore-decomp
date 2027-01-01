@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-009fb130 749 complete 009fb130 (body integrator: m158 += m164*dt, clamp |w| to g_01551648, quaternion q += 0.5*dt*(0,omega) x q, normalize, snap to the g_01551678 reference quaternion when |w|~1 and the angular velocity is ~0, with the g_01550afc F_009fa170 hook); retail is scalar SSE with x87 islands for the sqrt normalizations, cl15 emits a different (x87-heavy) schedule; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv PASS (400 valid, 100.0% coverage)
 009fc050  -  data: was proven equivalent, but the proof was made against the fingerprint before the row was split to the function's real size, so it was removed 2026-11-22; re-prove with tools/contrib/prove.py

@@ -950,64 +950,91 @@ void f_009fb090(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body)
 	out[2] = 0.0f;
 }
 
+namespace body_motion
+{
+// A body's angular velocity and its orientation, with the constructors this function needs.
+struct Spin
+{
+	float x, y, z;
+	Spin() {}
+	Spin(const float& a, const float& b, const float& c) : x(a), y(b), z(c) {}
+};
+struct Orientation
+{
+	float x, y, z, w;
+	Orientation() {}
+	Orientation(const float& a, const float& b, const float& c, const float& d) : x(a), y(b), z(c), w(d) {}
+	Orientation(const Orientation& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+	Orientation& operator=(const Orientation& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+};
+
+inline void Scale(Spin& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+inline float LengthSquared(const Spin& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline Orientation Scaled(const Orientation& q, const float& s) { return Orientation(q.x * s, q.y * s, q.z * s, q.w * s); }
+inline void Accumulate(Orientation& q, Orientation step) { q.x += step.x; q.y += step.y; q.z += step.z; q.w += step.w; }
+
+// The rotation a followed by the rotation b.
+__forceinline Orientation Product(const Orientation& a, const Orientation& b)
+{
+	return Orientation(b.x * a.w + b.w * a.x - b.y * a.z + b.z * a.y,
+	                   b.w * a.y + b.y * a.w + b.x * a.z - b.z * a.x,
+	                   b.w * a.z - b.x * a.y + b.z * a.w + b.y * a.x,
+	                   a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z);
+}
+
+inline float Length(float x, float y, float z, float w) { return (float)sqrt((double)(((x * x + y * y) + z * z) + w * w)); }
+
+// Normalizes in place; a zero quaternion stays as it is.
+__forceinline void NormalizeInPlace(Orientation& q)
+{
+	const float one = 1.0f;
+	const float w = q.w, z = q.z, y = q.y, x = q.x;
+	const float length = Length(x, y, z, w);
+	if (length != 0.0f)
+	{
+		const float inverse = one / length;
+		q.x = x * inverse;
+		q.y = y * inverse;
+		q.z = z * inverse;
+		q.w = w * inverse;
+	}
+}
+} // namespace body_motion
+
+// Moves a body by one time step: the torque changes the angular velocity, which is limited to gVelocityClampLength and
+// then turns the orientation. A body that is almost at rest in its rest pose snaps to it.
 // @ 0x009fb130
 void f_009fb130(B_s009fa9a0* body, float dt)
 {
-	body->m158.y = body->m158.y + body->m164.y * dt;
-	body->m158.z = body->m158.z + body->m164.z * dt;
-	body->m158.x = body->m158.x + body->m164.x * dt;
+	using namespace body_motion;
 
-	float n2 = (body->m158.x * body->m158.x + body->m158.y * body->m158.y) +
-	           body->m158.z * body->m158.z;
-	if (gVelocityClampThresholdSq < n2)
-	{
-		float f = gVelocityClampLength / sqrtf(n2);
-		body->m158.x = f * body->m158.x;
-		body->m158.y = f * body->m158.y;
-		body->m158.z = f * body->m158.z;
-	}
+	Spin& velocity = (Spin&)body->m158;
+	Orientation& rotation = (Orientation&)body->m148;
+	Spin& moved = (Spin&)body->m158;     // the same vector: y and the speed go through this name
+	const Spin& torque = (const Spin&)body->m164;
+	const float stepY = torque.y * dt, stepX = torque.x * dt, stepZ = torque.z * dt;
+	Vec3_s009fa9a0 step = { stepX, stepY, stepZ };
+	const float oldX = velocity.x;
+	step.y += body->m158.y;
+	moved.y = step.y;
+	((Spin&)body->m158).z += step.z;
+	((Spin&)body->m158).x = oldX + step.x;
 
-	float h = dt * 0.5f;
-	float wx = body->m158.x * h;
-	float wy = body->m158.y * h;
-	float wz = body->m158.z * h;
-	float zero = h * 0.0f;
+	const float speedSq = moved.x * moved.x + moved.y * moved.y + moved.z * moved.z;
+	if (speedSq > gVelocityClampThresholdSq)
+		Scale(((Spin&)body->m158), gVelocityClampLength / (float)sqrt(speedSq));
 
-	float qx = body->m148.x, qy = body->m148.y, qz = body->m148.z, qw = body->m148.w;
-	float dx = ((qx * zero + qw * wx) - qy * wz) + qz * wy;
-	float dy = ((qy * zero + qx * wz) + qw * wy) - qz * wx;
-	float dz = ((qw * wz - qx * wy) + qz * zero) + qy * wx;
-	float dw = ((qw * zero - qx * wx) - qy * wy) - qz * wz;
-	body->m148.x = dx + body->m148.x;
-	body->m148.y = dy + body->m148.y;
-	body->m148.z = dz + body->m148.z;
-	body->m148.w = dw + body->m148.w;
-
-	float len = sqrtf(((body->m148.x * body->m148.x + body->m148.y * body->m148.y) +
-	                   body->m148.z * body->m148.z) + body->m148.w * body->m148.w);
-	if (len != 0.0f)
-	{
-		float inv = 1.0f / len;
-		body->m148.x = body->m148.x * inv;
-		body->m148.y = body->m148.y * inv;
-		body->m148.z = body->m148.z * inv;
-		body->m148.w = body->m148.w * inv;
-	}
-
+	Accumulate(((Orientation&)body->m148),
+	           Product(Scaled(Orientation(((Spin&)body->m158).x, ((Spin&)body->m158).y, ((Spin&)body->m158).z, 0.0f), dt * 0.5f),
+	                   ((Orientation&)body->m148)));
+	NormalizeInPlace(((Orientation&)body->m148));
 	if (gNormalizeQuatEnabled != 0)
 		fn_009fa170((AnimLayout*)body);
 
-	if ((1.0f - fabsf(body->m148.w) < 1e-6f) &&
-	    ((body->m158.x * body->m158.x + body->m158.y * body->m158.y) +
-	     body->m158.z * body->m158.z < 1e-6f))
+	if (g_013f11c8 > 1.0f - fabsf(((Orientation&)body->m148).w) && g_013f11c8 > LengthSquared(((Spin&)body->m158)))
 	{
-		body->m148.x = gIdentityQuat[0];
-		body->m148.y = gIdentityQuat[1];
-		body->m148.z = gIdentityQuat[2];
-		body->m148.w = gIdentityQuat[3];
-		body->m158.x = 0.0f;
-		body->m158.y = 0.0f;
-		body->m158.z = 0.0f;
+		rotation = *reinterpret_cast<const Orientation*>(gIdentityQuat);
+		velocity.z = velocity.y = velocity.x = 0.0f;
 	}
 }
 
