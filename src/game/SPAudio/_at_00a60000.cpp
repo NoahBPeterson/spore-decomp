@@ -7,6 +7,7 @@ extern "C" char g_1403934[];
 extern "C" char g_13f5b98[];
 
 #include <intrin.h>
+#include "EA/Audio/Eapd/atom.h"
 #include <math.h>
 #include <string.h>
 #include "game/types.h"
@@ -44,8 +45,6 @@ namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 namespace EA { namespace Audio { namespace Eapd { void outlet_setempty(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d10
 namespace EA { namespace Audio { namespace Eapd { void outlet_symbol(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49df0
-struct Atom;
-float atom_getfloat(Atom*);  // 0x00a46760
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd {  } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
@@ -137,13 +136,11 @@ extern "C" t_inlet*  canvas_addinlet(t_glist* g, void* owner, t_symbol s) throw(
 namespace Eapd {
 }
 namespace Eapd {
-extern "C" void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv) throw(...);   // 0x00a46830
 }
 namespace Eapd {
-extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv) throw(...);            // 0x00a46920
 }
 namespace Eapd {
-extern "C" void      inlet_setempty(t_inlet* i, t_symbol s) throw(...);                     // 0x00a49720
+extern "C" void      inlet_setempty(t_inlet* i, EA::Audio::Eapd::t_symbol s) throw(...);                     // 0x00a49720
 }
 namespace Eapd {
 }
@@ -168,7 +165,7 @@ namespace Eapd {
 uint      GetRandomSeed();                                            // 0x00a5eca0
 }
 namespace Eapd {
-extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(...);          // 0x00a613c0
+extern "C" void* vinlet_new(void* a1, void* a2, int argc, EA::Audio::Eapd::t_atom* argv) throw(...);          // 0x00a613c0
 }
 namespace Eapd {
 struct t_menuatom { int a_type; float a_float; const char* a_name; };      // 12 bytes: a float, or a symbol's hash and name
@@ -693,13 +690,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*   atom_getsymbol(void* out, void* atom) throw(...);                    // 0x00a46790
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 }
 }
 }
@@ -944,7 +934,7 @@ void function_outrange(char* x, float a, float b)
 
 // @ 0x00a613c0
 namespace Eapd {
-extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(...)
+extern "C" void* vinlet_new(void* a1, void* a2, int argc, EA::Audio::Eapd::t_atom* argv) throw(...)
 {
     (void)a1; (void)a2;
     TX* x = (TX*)EA::Audio::Eapd::pd_new(gpInletClass);
@@ -954,10 +944,10 @@ extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(..
         *(void**)((char*)x + 0x2c) = canvas_addinlet((t_glist*)cur, x, gEmptySymbol);
         void* out = outlet_new(x, gEmptySymbol);
         if (argc != 0) {
-            t_symbol s;
-            atom_vectorgensym(&s, argc, argv);
+            EA::Audio::Eapd::t_symbol s;
+            EA::Audio::Eapd::atom_vectorgensym(&s, argc, argv);
             inlet_setempty((t_inlet*)*(void**)((char*)x + 0x2c), s);
-            EA::Audio::Eapd::outlet_setempty((EA::Audio::Eapd::t_outlet*)out, *(EA::Audio::Eapd::t_symbol*)&s);
+            EA::Audio::Eapd::outlet_setempty((EA::Audio::Eapd::t_outlet*)out, s);
         }
     }
     return x;
@@ -985,7 +975,7 @@ namespace Eapd {
 // Reads the optional "size" option (a symbol atom, then a number) and skips it
 static __forceinline bool ParseMenuSize(int& argc, t_menuatom*& argv, int& maxsize)
 {
-    if (atom_getint_at(0, argc, (t_atom*)argv) != 1)
+    if (EA::Audio::Eapd::atom_getintarg(0, argc, (EA::Audio::Eapd::t_atom*)argv) != 1)
         return false;
     argv += 2;
     argc -= 2;
@@ -1763,12 +1753,12 @@ int SendSymbolToAll(void* atom)
 {
     char* a = (char*)atom;
     char* base = *(char**)(a + 0xc);
-    PgSymbol sym;
-    atom_getsymbol(&sym, a + 0x10);
+    t_symbol sym;
+    atom_getsymbol(&sym, (t_atom*)(a + 0x10));
     void* n = *(void**)(base + 4);
     while (n) {
-        void* c = *(void**)((char*)n + 0x28);
-        outlet_symbol((EA::Audio::Eapd::t_outlet*)c, *(EA::Audio::Eapd::t_symbol*)&sym);
+        EA::Audio::Eapd::t_outlet* const outlet = *(EA::Audio::Eapd::t_outlet**)((char*)n + 0x28);
+        outlet_symbol(outlet, sym);
         n = *(void**)((char*)n + 0x40);
     }
     return 0;

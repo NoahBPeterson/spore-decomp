@@ -1,4 +1,5 @@
 #include "EA/Allocator/ZoneObject.h"
+#include "EA/Audio/Eapd/atom.h"
 #include "EA/Audio/Eapd/t_atom.h"
 // src/game/SPAudio/_at_00a40000.cpp -- migrated from slice(s) s00a4d340, s00a49670, s00a488d0, s00a478b0, s00a469b0, s00a459d0, s00a41c40, s00a40cd0 by tools/migrate/rewrite.py
 // Object file: SPAudio/_at_00a40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -257,7 +258,6 @@ struct ErrObj : EA::Audio::FactoryConfiguration {
 // ---- items of slice s00a469b0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-namespace EA { namespace Audio { namespace Eapd { void atom_string(const t_atom* a, char* buf, int bufsize); }}}  // 0x00a469b0 (stays in the slice: not this object's)
 
 // ---- items of slice s00a478b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {

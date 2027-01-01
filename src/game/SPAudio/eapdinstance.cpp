@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Audio/Eapd/atom.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include "game/types.h"
@@ -2359,10 +2360,6 @@ namespace Eapd {
 struct t_outlet;
 }}}
 
-struct Atom;
-
-float atom_getfloat(Atom*);
-
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -2397,7 +2394,7 @@ int SendFloatToAll(void* atom)
 {
     char* a = (char*)atom;
     char* base = *(char**)(a + 0xc);
-    float f = atom_getfloat((Atom*)(a + 0x10));
+    float f = atom_getfloat((t_atom*)(a + 0x10));
     void* n = *(void**)(base + 4);
     while (n) {
         void* c = *(void**)((char*)n + 0x28);

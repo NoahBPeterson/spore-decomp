@@ -1,6 +1,7 @@
 // src/game/SPAudio/eapdcanvas.cpp -- PureData canvas implementation (SPAudio/eapdcanvas.obj)
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/atom.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -18,14 +19,10 @@ namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_text; } } }
 namespace EA { namespace Audio { namespace Eapd { void canvas_objfor(EA::Audio::Eapd::t_glist*, EA::Audio::Eapd::t_text*, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a4f590
-struct Atom;
-float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
 // Slice-spelled inlined string helpers (the slice calls these; retail's bytes match the calls, not CRT intrinsics).
 int   strlen_i(const char* s);
 char* strcpy_i(char* d, const char* s);
 char* strcat_i(char* d, const char* s);
-struct Atom;
-float atom_getfloat_at(int, int, Atom *);
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { void canvas_setgraph(EA::Audio::Eapd::t_glist *, int); } } }
 
@@ -236,7 +233,6 @@ void     canvas_setgraph(t_glist* g, int n);                                // 0
 void*    guiconnect_new(t_glist* target, t_symbol sym);                       // 0x00a4e6c0
 t_binbuf* binbuf_new();                                                    // 0x00a46c20
 extern "C" void*    getbytes(int n, const char* tag) throw(...);                       // 0x00a49610
-extern "C" int      atom_getint_at(int i, int n, t_atom* a) throw(...);                           // 0x00a46920
 extern "C" int      obj_noutlets(t_gobj* o) throw(...);                                           // 0x00a4a0b0
 int      obj_ninlets(t_object* x);                                                      // 0x00a4a0d0
 void*    FUN_00a4a100(t_object* x, t_outlet** out, int which);                           // 0x00a4a100
@@ -306,7 +302,6 @@ struct AssetSlot { void Free(void* key); };                      // 0x00a644e0
 extern "C" char g_014544bc[];                                   // 0x014544bc " ("
 extern "C" char g_013ed024[];                                   // 0x013ed024 " "
 extern "C" char g_0141c5ac[];                                   // 0x0141c5ac ")"
-void     atom_string(const t_atom* a, char* buf, int n);        // 0x00a469b0
 extern "C" void FUN_00a4c650(t_gobj* x, t_glist* parent, int dx, int dy); // 0x00a4c650 (gobj_displace)
 extern "C" void FUN_00a4c6d0(t_gobj* x, t_glist* parent, int flag);       // 0x00a4c6d0 (gobj_vis)
 extern "C" void FUN_00a4c670(t_gobj* x, t_glist* parent, int flag);       // 0x00a4c670
@@ -314,7 +309,6 @@ extern "C" const float g_01485378;                                        // 0x0
 t_class** pd_findbyclass(t_symbol s, t_class* c);                          // 0x00a671f0
 extern "C" float g_0145464c;                                             // 0x0145464c
 extern "C" void* pd_new(t_class* cls) throw(...);                           // 0x00a49390
-extern "C" t_symret atom_getsymbol_at(int idx, int argc, t_atom* argv) throw(...); // 0x00a46950
 PgSymbol* GetGroupSymbol(PgSymbol* out);                                    // 0x00a635d0
 int       sys_nearestfontsize(int font);                                 // 0x00a4d280
 class Instance;
@@ -523,19 +517,19 @@ void canvas_pause(t_glist* g, float v)
 // @ 0x00a4a750
 void canvas_coords(t_glist* g, int a2, int a3, int argc, t_atom* argv)
 {
-    *(float*)((char*)g + 56) = (float)(float)atom_getfloat_at(0, (int)argc, (Atom *)argv);
-    *(float*)((char*)g + 60) = (float)(float)atom_getfloat_at(1, (int)argc, (Atom *)argv);
-    *(float*)((char*)g + 64) = (float)(float)atom_getfloat_at(2, (int)argc, (Atom *)argv);
-    *(float*)((char*)g + 68) = (float)(float)atom_getfloat_at(3, (int)argc, (Atom *)argv);
-    *(int*)((char*)g + 48) = (int)atom_getint_at(4, (int)argc, (t_atom*)argv);
-    *(int*)((char*)g + 52) = (int)atom_getint_at(5, (int)argc, (t_atom*)argv);
+    *(float*)((char*)g + 56) = atom_getfloatarg(0, argc, argv);
+    *(float*)((char*)g + 60) = atom_getfloatarg(1, argc, argv);
+    *(float*)((char*)g + 64) = atom_getfloatarg(2, argc, argv);
+    *(float*)((char*)g + 68) = atom_getfloatarg(3, argc, argv);
+    *(int*)((char*)g + 48) = atom_getintarg(4, argc, argv);
+    *(int*)((char*)g + 52) = atom_getintarg(5, argc, argv);
     if ((int)argc <= 7) {
-        EA::Audio::Eapd::canvas_setgraph((EA::Audio::Eapd::t_glist *)g, (int)((unsigned int)atom_getint_at(6, (int)argc, (t_atom*)argv)));
+        EA::Audio::Eapd::canvas_setgraph((EA::Audio::Eapd::t_glist *)g, atom_getintarg(6, argc, argv));
         return;
     }
-    *(int*)((char*)g + 88) = (int)atom_getint_at(7, (int)argc, (t_atom*)argv);
-    *(int*)((char*)g + 92) = (int)atom_getint_at(8, (int)argc, (t_atom*)argv);
-    EA::Audio::Eapd::canvas_setgraph((EA::Audio::Eapd::t_glist *)g, (int)((unsigned int)atom_getint_at(6, (int)argc, (t_atom*)argv)));
+    *(int*)((char*)g + 88) = atom_getintarg(7, argc, argv);
+    *(int*)((char*)g + 92) = atom_getintarg(8, argc, argv);
+    EA::Audio::Eapd::canvas_setgraph((EA::Audio::Eapd::t_glist *)g, atom_getintarg(6, argc, argv));
 }
 
 // @ 0x00a4a800
@@ -1104,18 +1098,19 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
         bool bNamed = false;
 
         if (argc == 5) {             // a window: x, y, width, height, font
-            xloc = atom_getint_at(0, argc, argv);
-            yloc = atom_getint_at(1, 5, argv);
-            width = atom_getint_at(2, 5, argv);
-            height = atom_getint_at(3, 5, argv);
-            font = atom_getint_at(4, 5, argv);
+            xloc = atom_getintarg(0, argc, argv);
+            yloc = atom_getintarg(1, 5, argv);
+            width = atom_getintarg(2, 5, argv);
+            height = atom_getintarg(3, 5, argv);
+            font = atom_getintarg(4, 5, argv);
         } else if (argc == 6) {      // a subwindow: x, y, width, height, name, visible
-            xloc = atom_getint_at(0, argc, argv);
-            yloc = atom_getint_at(1, 6, argv);
-            width = atom_getint_at(2, 6, argv);
-            height = atom_getint_at(3, 6, argv);
-            s = atom_getsymbol_at(4, 6, argv);
-            vis = atom_getint_at(5, 6, argv);
+            xloc = atom_getintarg(0, argc, argv);
+            yloc = atom_getintarg(1, 6, argv);
+            width = atom_getintarg(2, 6, argv);
+            height = atom_getintarg(3, 6, argv);
+            t_symbol name;
+            s = *atom_getsymbolarg(&name, 4, 6, argv);
+            vis = atom_getintarg(5, 6, argv);
             bNamed = true;
         }
         ((t_objtype*)((char*)x + 0x1c))->te_type = 1;      // T_OBJECT
