@@ -20,6 +20,7 @@ extern "C" char g_1499570[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/GameMode.h"
+#include "SP/PlanetRecords.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "EA/Variant.h"
@@ -1597,7 +1598,6 @@ extern "C" void ReleaseCreaturePosse(void* pPlanet) throw(...)
 }
 
 namespace ba5650 { struct PlanetObj; int __stdcall FUN_00ba6460(PlanetObj* obj); }   // 0x00ba6460, a member of cStarManager that does not use it
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);   // 0x00bba790, GetPlanetRecords
 namespace n00bb59b0 { struct cPlanetRecord_s00bb59b0; struct cPlanet; struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* rec, cPlanet** out); }; }   // 0x00bb59b0
 struct cPlanet_s00c8_30f0 {                                           // SP::cPlanet
     int GetTechLevel();                                               // 0x00c70e00
@@ -1615,7 +1615,6 @@ struct cPlanetHolder {
     cPlanetHolder() : mpObject(0) {}
     ~cPlanetHolder() { if (mpObject) mpObject->Release(); }
 };
-struct cPlanetRecordVector { n00bb59b0::cPlanetRecord_s00bb59b0** mpBegin; n00bb59b0::cPlanetRecord_s00bb59b0** mpEnd; };
 
 // @ 0x0102c1a0
 // Sends the passive UFOs away from every planet of the star and clears the planets' defenders.
@@ -1625,12 +1624,12 @@ void UpdatePosseMembers(void* pStar)
         return;
 
     SP::cGameNounManager* nouns = SP::NounManager();
-    const cPlanetRecordVector& records = *((cPlanetRecordVector* (__fastcall*)(void*))FUN_00bba790)(pStar);
-    int recordCount = records.mpEnd - records.mpBegin;
+    const SP::PlanetRecords& records = ((SP::cStarRecord*)pStar)->GetPlanetRecords();
+    int recordCount = records.size();
     for (int r = 0; r < recordCount; ++r) {
-        n00bb59b0::cPlanetRecord_s00bb59b0* record = records.mpBegin[r];
+        SP::cPlanetRecord* record = records[r];
         cPlanetHolder planet;
-        ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet(record, (n00bb59b0::cPlanet**)&planet.mpObject);
+        ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)record, (n00bb59b0::cPlanet**)&planet.mpObject);
         if (FUN_00fe3b10((cGalaxyPlanet*)planet.mpObject)) {
             cUFOVector ufos(GetGameData(nouns, (void*)FUN_00ad48b0, 0x18ebadc)->mObjects);
             int count = ufos.size();

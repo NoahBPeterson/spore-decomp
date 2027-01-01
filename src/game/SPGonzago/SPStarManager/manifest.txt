@@ -66,6 +66,7 @@
 ../src/game/SPGonzago/SPStarManager.cpp  ?GetCitizenSpecies@cStarRecord@SP@@QBEPBUcSpeciesProfile@2@XZ  00bba500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?Read@cStarRecord@SP@@UAE_NAAVcIObjectDatabaseIStream@2@@Z  00bba570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?CachePlanetRecords@cStarRecord@SP@@QBEXXZ  00bba640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?GetPlanetRecords@cStarRecord@SP@@QBEABV?$vector@V?$AutoRefCount@VcPlanetRecord@SP@@@EA@@Usp_vector_allocator@eastl@@@eastl@@XZ  00bba790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?HasActivePlanets@cStarRecord@SP@@QBE_N_N@Z  00bba870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?HasUndiscoveredPlanets@cStarRecord@SP@@QBE_NXZ  00bba8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?GetStarSystemPurchaseValue@cStarRecord@SP@@QAEHXZ  00bba990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

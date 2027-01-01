@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "game/types.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cStarManager.h"
 #include <stddef.h>
@@ -5515,8 +5516,6 @@ struct cTriggerMgr_s0100_8910 { void PostAction(uint32_t id, void* info, int32_t
 struct cSpaceStageUniverse_s0100_8910 {
     uint8_t mPad00[0x68]; SPVector_s0100_8910 mVisibleCivs; uint8_t mPad74[0x7c - 0x74]; SPVector_s0100_8910 mCivs;
 };
-struct cStarRecordHolder_s0100_8910 { SPVector_s0100_8910* GetStarRecords(); };  // 0x00bba790
-struct cLocalCivContext_s0100_8910 { uint8_t mPad00[0x48]; cStarRecordHolder_s0100_8910 mRecords; };
 struct cUFOSim_s0100_8910 { __forceinline cPlayerInventory_s0100_8910* GetPlayerInventory() { return (cPlayerInventory_s0100_8910*)((SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); } };  // 0x00a1ad60
 
 __forceinline cNounManager_s0100_8910* NounManager_s0100_8910() { return (cNounManager_s0100_8910*)SP::NounManager(); }  // 0x00b3d300
@@ -5528,7 +5527,6 @@ __forceinline cUFOFactory_s0100_8910* UFOFactory_s0100_8910() { return (cUFOFact
 cUFOSim_s0100_8910* __cdecl GetUFOSimulator_s0100_8910();                           // 0x00ffbe50
 __forceinline cSPLivingUniverse_s0100_8910* GetLivingUniverse_s0100_8910() { return (cSPLivingUniverse_s0100_8910*)::SP::GetPlayerEmpire(); }
 __forceinline cGameData_s0100_8910* GetLocalCiv_s0100_8910() { return (cGameData_s0100_8910*)::FUN_01021240(); }
-__forceinline cLocalCivContext_s0100_8910* GetLocalCivContext_s0100_8910() { return (cLocalCivContext_s0100_8910*)::SP::GetActiveStarID(); }
 __forceinline void ShowTutorialText_s0100_8910(const char* name, uint32_t id, int32_t value) { ::FUN_01041c50((int)name, (void*)id, value); }
 cStarMap_s0100_8910* __cdecl GetStarMap_s0100_8910();                               // 0x01046fc0
 __forceinline cSPGameDataUFO_s0100_8910* CreateUFOForSolarOrGalaxy_s0100_8910(int32_t state, cEmpire_s0100_8910* empire) { return (cSPGameDataUFO_s0100_8910*)::SP_CreateUFOForSolarOrGalaxy(state, (int)empire); }
@@ -5950,7 +5948,6 @@ void cSPSimulatorSpaceGame_s0100_8910::StartSetiAmbush()
     ((cSPSimulatorSpaceGame_s0100_77e0*)this)->ChaseFromGalaxyToSolar();
 }
 
-extern "C" void* __fastcall FUN_00bba790(void* star, void*) throw(...);              // the star's planets
 struct IRefCountPtr { EA::COM::IRefCount* mp; IRefCountPtr(EA::COM::IRefCount* p); }; // 0x00572660, defined in SPTribeDisplayStrategy.cpp
 
 // A counted reference to a new UFO, as the simulator's list takes it.
@@ -5985,8 +5982,8 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::SolarSystemSpawnNPC_UFOs(float second
             return;
     }
 
-    V91& planets = *(V91*)((void*(__fastcall*)(void*))&::FUN_00bba790)(GetLocalCivContext91()->mpStar);
-    if (planets.mpBegin == planets.mpEnd)
+    const ::SP::PlanetRecords& planets = ((::SP::cStarRecord*)GetLocalCivContext91()->mpStar)->GetPlanetRecords();
+    if (planets.empty())
         return;
 
     const double roll = ::SP::sMathRandom.RandomDoubleUniform();
@@ -6001,17 +5998,17 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::SolarSystemSpawnNPC_UFOs(float second
     if ((uint32_t)((SP::cGameNounManager*)star)->GetAvatar() == SP::GetPlayerEmpireID())
         return;
 
-    const int planetCount = VectorCount91(planets);
-    G91Data* record;
+    const int planetCount = planets.size();
+    ::SP::cPlanetRecord* record;
     int tries = 9;
     do {
-        record = (G91Data*)planets.mpBegin[::SP::sMathRandom.RandomUint32Uniform(planetCount)].mpObject;
-        if (record->mnField28 != 0 && !((SP::cPlanetRecord*)record)->IsBlownUp())
+        record = planets[::SP::sMathRandom.RandomUint32Uniform(planetCount)];
+        if (record->type != ::SP::kSPAsteroidBelt && !record->IsBlownUp())
             break;
         --tries;
     } while (tries > 0);
 
-    if (record->mnField28 != 0 && !((SP::cPlanetRecord*)record)->IsBlownUp()) {
+    if (record->type != ::SP::kSPAsteroidBelt && !record->IsBlownUp()) {
         Planet91* planet = 0;
         ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet(
             (n00bb59b0::cPlanetRecord_s00bb59b0*)record, (n00bb59b0::cPlanet**)&planet);

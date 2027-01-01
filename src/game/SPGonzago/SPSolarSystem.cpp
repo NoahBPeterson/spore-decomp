@@ -30,6 +30,7 @@ extern "C" char g_1579e2c[];
 #include "SP/cGameNounManager.h"
 #include "SP/cHitSphere.h"
 #include "SP/cPlanet.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cPropertyList.h"
 #include "SP/cRelationshipManager.h"
@@ -881,18 +882,6 @@ virtual void v0b8();
     float   GetValue(int index) { return (this->*(float (CPlanet::*)(int))&CPlanet::m)(index); }
     void    FUN_00c72770(float f);               // 0x00c72770
 };
-struct cPlanetRecordFlags {
-    char    pad00[0x2c];
-    int32_t mFlags;                              // +0x2c
-};
-struct cStarPlanet { cPlanetRecordFlags* mpRecord; };
-struct cPlanetVector
-{
-    cStarPlanet* mpBegin;
-    cStarPlanet* mpEnd;
-    cStarPlanet* mpCapacity;
-};
-extern "C" int __fastcall FUN_00bba790(char* self, int unused);                  // 0x00bba790
 float __cdecl GetStarRotationRate(int type);     // 0x00c842a0
 class PropertyObject
 {
@@ -2651,11 +2640,7 @@ static __forceinline void PushPlanet(vector<CheckedRef<CPlanet> >& planets, cons
     else
         ((V_00bab900*)&planets)->f((IP_00bab900*)planets.mpEnd, (const IP_00bab900&)planet);
 }
-static __forceinline const cPlanetVector& GetPlanetRecords(cStar_s00c8_5a30* pStar)
-{
-    return *(const cPlanetVector*)((int (__thiscall*)(void*))&FUN_00bba790)(pStar->mpPlanetManager);
-}
-static __forceinline void ActivatePlanetRecord(cPlanetRecordFlags* pRecord, CPlanet*& pPlanet)
+static __forceinline void ActivatePlanetRecord(SP::cPlanetRecord* pRecord, CPlanet*& pPlanet)
 {
     ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)pRecord, (n00bb59b0::cPlanet**)&pPlanet);
 }
@@ -2684,20 +2669,20 @@ void cStar_s0100_77e0::InitStar(cStar_s00c8_5a30* pStar)
     const float fGreenBoundary = FUN_00c84d40(1);
     const float fBlueBoundary = FUN_00c84d40(2);
 
-    const cPlanetVector& planets = GetPlanetRecords(pStar);
-    const int nPlanets = (int)(planets.mpEnd - planets.mpBegin);
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)pStar->mpPlanetManager)->GetPlanetRecords();
+    const int nPlanets = planets.size();
     for (int i = 0; i < nPlanets; ++i) {
-        cPlanetRecordFlags* const pRecord = planets.mpBegin[i].mpRecord;
+        SP::cPlanetRecord* const pRecord = planets[i];
         CheckedRef<CPlanet> planet(0);
-        ActivatePlanetRecord(planets.mpBegin[i].mpRecord, planet.mpObject);
+        ActivatePlanetRecord(planets[i], planet.mpObject);
         if (planet.mpObject)
             PushPlanet((vector<CheckedRef<CPlanet> >&)mPlanets, CheckedRef<CPlanet>(planet.mpObject));
 
         const float fDistance = planet.mpObject->GetValue(1);
-        if (fDistance < fGreenBoundary && !(pRecord->mFlags & 1))
-            pRecord->mFlags |= 0x1000;
-        if (fDistance > fBlueBoundary && !(pRecord->mFlags & 1))
-            pRecord->mFlags |= 0x2000;
+        if (fDistance < fGreenBoundary && !(pRecord->flags & 1))
+            pRecord->flags |= 0x1000;
+        if (fDistance > fBlueBoundary && !(pRecord->flags & 1))
+            pRecord->flags |= 0x2000;
     }
 }
 

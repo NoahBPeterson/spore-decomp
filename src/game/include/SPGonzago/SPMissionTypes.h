@@ -656,7 +656,6 @@ extern RandomLinearCongruential g_Random;               // 0x01601760
 struct cPlanetList;                                     // raw planet record range
 struct PlanetNameHolder {                               // *(*cPlanet+0x13c)
     MissionWideString* FUN_00bb9de0();                            // 0x00bb9de0
-    cPlanetList* FUN_00bba790();                        // 0x00bba790
     void     FUN_00bb9c10(int a);                       // 0x00bb9c10
 };
 struct cStarRecord_s00c4_7a10 {                                    // *(*cPlanet+0x13c)

@@ -9,8 +9,8 @@ struct Trading34 { void addRareCommodity(void* planet); };                      
 struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int count, int allocator); };                         // 0x00b93c60
 extern "C" void FUN_00b96f40(int planet, int techLevel) throw(...);                                 // 0x00b96f40
 extern "C" int __fastcall FUN_00ba6fc0(char* self, int edx_unused, float techLevel, int pLevels);   // 0x00ba6fc0
+struct StarState_00df7f60 { int GetState(); };                                                      // 0x00bb9ae0, a star record's tech level
 void FUN_00ba6a40(unsigned which, unsigned* bits);                                                  // 0x00ba6a40
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);                                 // 0x00bba790
 struct cEmpire;
 extern "C" bool __fastcall cEmpireIsPlayerCurrentStar(cEmpire* self) throw(...);                    // 0x00c308b0
 extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self) throw(...);                            // 0x00c30c60

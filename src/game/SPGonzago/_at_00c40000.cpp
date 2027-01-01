@@ -511,7 +511,6 @@ extern "C" void  __cdecl FUN_00b3d2a0x(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00bb1080x(void* a, void* b, void* c);
 extern "C" char  __cdecl FUN_00bb9af0x(int a);
 extern "C" char  __cdecl FUN_00bb9c90x(void* p);
-extern "C" void* __cdecl FUN_00bba790x(int p);
 extern "C" void  __cdecl FUN_00bb4af0x(void* a, void* b);
 extern "C" void  __cdecl FUN_00b3d2a0y(void* a, void* b);
 struct FnC70b20 {

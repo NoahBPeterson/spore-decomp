@@ -3,6 +3,7 @@
 #ifndef GAME_SPGONZAGO_PLANETSEARCH_H
 #define GAME_SPGONZAGO_PLANETSEARCH_H
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cStarManager.h"
 #include "SP/cStarRecord.h"
@@ -17,7 +18,6 @@ struct tGenerationPreferences;
 struct cPlanet;
 struct cSPMission { cPlanet* PickPlanet(tGenerationPreferences* prefs); };   // 0x00c47e20
 }
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);   // 0x00bba790, cStarRecord::GetPlanetRecords
 
 namespace PlanetSearch {
 struct TypeSet {   // eastl::bitset of planet types or tech levels
@@ -53,11 +53,6 @@ struct Stars {   // eastl::vector<EA::AutoRefCount<SP::cStarRecord> >
     }
     __forceinline int size() const { return (int)(mpEnd - mpBegin); }
 };
-struct Planets {
-    SP::cPlanetRecord** mpBegin;
-    SP::cPlanetRecord** mpEnd;
-    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
-};
 struct ScoreFlags {
     bool mFlagA;
     bool mFlagB;
@@ -76,7 +71,7 @@ __forceinline const cSPVector3& GetPosition(Star* star) { return *(const cSPVect
 __forceinline int GetSolarTech(Star* star) { return ((StarState_00df7f60*)star)->GetState(); }
 __forceinline bool TestFlag(Star* star, unsigned mask) { return ((cStarRecord_s00bb_9af0*)star)->TestFlag(mask); }
 __forceinline int GetPlanetTech(SP::cPlanetRecord* planet) { return ((SP::cPlanetRecord*)planet)->GetTechLevel(); }
-__forceinline const Planets& GetPlanets(Star* star) { return *(const Planets*)((int (__thiscall*)(Star*))FUN_00bba790)(star); }
+__forceinline const SP::PlanetRecords& GetPlanets(Star* star) { return ((SP::cStarRecord*)star)->GetPlanetRecords(); }
 __forceinline void GetStarRecords(const cSPVector3& position, SP::cStarManager::tStarSearchCriteria& criteria, Stars& stars)
 {
     ((n00bb0ca0::StarGrid*)SP::StarManager())->FUN_00bb1080((float*)&position, &criteria, (n00bb0ca0::EAVec*)&stars);
