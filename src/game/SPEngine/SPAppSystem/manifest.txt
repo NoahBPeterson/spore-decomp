@@ -55,3 +55,4 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?Execute@QuitCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e72d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?LoadPlugins@cAppSystem@@QAE_NXZ  007e8760  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  __unwindfunclet$?Configure@cAppSystem@@UAE_NPAVCommandLine@EA@@@Z$0  01216a90  /Ob2 /Oi /Oy /MD /EHsc /TP /GS- /arch:SSE /Isrc/game/include /DSP_APP_SYSTEM_UNWIND
+../src/game/SPEngine/SPAppSystem.cpp  __unwindfunclet$??0cAppSystem@@QAE@XZ$0  01216ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

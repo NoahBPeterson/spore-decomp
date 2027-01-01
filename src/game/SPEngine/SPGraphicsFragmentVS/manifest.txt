@@ -26,3 +26,4 @@
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?FUN_006ff170@@YAXPAVIStream@IO@EA@@@Z  006ff170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ReadVSFragments@@YAXPAX@Z  006ff3f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  __unwindfunclet$??1cFragmentShader@@QAE@XZ$0  0120f790  /Ob2 /Oi /Oy /MD /EHsc /TP /arch:SSE /GS- /Isrc/game/include /DSP_FRAGMENT_UNWIND /fp:fast
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  __unwindfunclet$?ClearVertexFragmentInfo@@YAXH@Z$0  0120f7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

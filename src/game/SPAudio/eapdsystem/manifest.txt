@@ -59,3 +59,5 @@
 ../src/game/SPAudio/eapdsystem.cpp  ??0EapdSystemImpl@@QAE@AAVAllocA@@PAVVoiceManager@@@Z  00a68cb0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?Init@EapdSystemImpl@@QAE_NPAUEapdInitArgs@@@Z  00a68890  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?Init@Group@Eapd@Audio@EA@@QAE_NUPgSymbol@234@HPAUt_atom@234@@Z  00a52ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  __unwindfunclet$??1EapdSystemFull@@UAE@XZ$0  0121a680  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  __unwindfunclet$_CreateEapdSystem$0  0121a6f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

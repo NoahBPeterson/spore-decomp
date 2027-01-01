@@ -5,4 +5,3 @@
 ../src/game/SPEngine/_at_01210000.cpp  __unwindfunclet$?s01211ba0_cleanup@@YAPAXPAX@Z$0  01211ba0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_01210000.cpp  __unwindfunclet$?run@Owner_01211d60@@QAEPAUElem_01211d60@@PAU2@@Z$0  01211d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_01210000.cpp  __unwindfunclet$?s01212350_cleanup@@YAPAXPAX@Z$0  01212350  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_01210000.cpp  ?ClearFlagBit0@@YAXXZ  012138a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -141,3 +141,5 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?ReadHeader@Coder_s0068_e670@@QAEDPAH@Z  0068e670  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Flush@FreeQueue@@QAEXXZ  0068c590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?FUN_00680300@@YAPAURec48@@PAU1@00@Z  00680300  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  __unwindfunclet$??0NameMapCtor@@QAE@XZ$0  0120cc30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  __unwindfunclet$??1CoderObj@@QAE@XZ$0  0120cc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
