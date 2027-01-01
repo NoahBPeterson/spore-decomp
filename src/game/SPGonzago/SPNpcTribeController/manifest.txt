@@ -22,3 +22,4 @@
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?CollectResourceKeys_00cc5bc0@@YIXPADHH@Z  00cc5bc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?FUN_00cc5fe0@cNpcTribeControllerW@@QAEXXZ  00cc5fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPNpcTribeController.cpp  ?OnTick@cNpcTribeControllerW@@QAEX_K@Z  00cc6910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNpcTribeController.cpp  ?DoTribeGrowthSim@cNpcTribeController_s00cc_5fe0@@QAEXH@Z  00cc62c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

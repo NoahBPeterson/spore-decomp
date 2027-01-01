@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-007a1400  657  complete; register allocation and local layout differ; difftest WEAK (200 valid, 27% coverage) after giving each FixedIdVec6/StreamIdVec/ElemVec method its own // 0x annotation line flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+007a1400  657  complete; register allocation and local layout differ; difftest WEAK (200 valid, 27% coverage) after giving each FixedIdVec6/StreamIdVec/ElemVec method its own // 0x annotation line flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- || (2027-01-01) a local draft reached 83.2% in place; retail keeps the address of the vector data as a pointer of its own in ebp and spills the count.
 0079fa70  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 007a0110  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 007a07b0  0  other: restored from match/slices/s007a07b0/s007a07b0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
