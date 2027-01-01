@@ -5,9 +5,11 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
+#include "EA/Allocator/ZoneObject.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/DirectoryFilesCallees.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Thread/Mutex.h"
@@ -128,6 +130,7 @@ unsigned ReadLine(BufferedFileStream* pBuf, char* pLine, unsigned int nSize);   
 namespace ResourceMan {
 
 class DatabaseDirectoryFiles;
+struct RecordInfo;
 
 struct ListAnchor {
     ListAnchor* mpNext; // +0x00
@@ -243,6 +246,13 @@ struct RBTree {
         mnCount = 0;
     }
 
+    // the node with this key, or &mAnchor
+    __forceinline RBNode* FindNode(const Key& key)
+    {
+        RBNode* pNode;
+        reinterpret_cast<RbTree_00a21dc0*>(this)->Find((void**)&pNode, (void*)&key);
+        return pNode;
+    }
     void HoleFind(void** ppOut, const void* pKey);                         // 0x00e5c780
     void ExtTreeDoNukeSubtree(RBNode* pNode);                              // 0x008d6be0
     void InsertValue(RBNode** ppOut, const void* pValue, const void* pKey);// 0x008d7220
@@ -382,7 +392,9 @@ public:
     int  AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pKeys);      // 0x008d77a0
     int  UpdateAllRecordData(int pKeys);                                             // 0x008d7960
     int  UpdateRecordData(const wchar_t* pFileName, KeyVector_008d7a70* pKeys, int nFlags);          // 0x008d7a70
-    bool OpenRecord(const Key& key, int nArg2, uint32_t nArg3, int nArg4, void** ppFileRef, int nArg6); // 0x008d7cb0
+    bool OpenRecord(const Key& key, DDFRecord** ppRecord, int nAccessFlags, int nCreateDisposition, int nUnused,
+                    RecordInfo* pInfo);                                                             // 0x008d7cb0
+    unsigned int GetRecordListAccessFlags(DDFRecordListData* pRecordData);                           // 0x008d61a0
 
     struct RecordMapOps {
         static RBNode* DoInsertValue(RBTree* pTree, RBNode** ppOutNode, const Key* pKey);            // 0x008d7220
@@ -569,7 +581,7 @@ void* BackgroundRecordLoad::Destroy(unsigned int nFlags)
 }
 
 // @ 0x008d61a0
-unsigned int __stdcall GetRecordListAccessFlags(EA::ResourceMan::DDFRecordListData* pRecordData)
+unsigned int EA::ResourceMan::DatabaseDirectoryFiles::GetRecordListAccessFlags(EA::ResourceMan::DDFRecordListData* pRecordData)
 {
     unsigned int nFlags = 0;
     EA::ResourceMan::ListAnchor* pEnd = &pRecordData->mRecords;
@@ -763,8 +775,7 @@ bool DatabaseDirectoryFiles::RemoveRecord(DDFRecord* pRecord)
     mMutex.Lock(kTimeoutNone);
 
     {
-    RBNode* pNode;
-    ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&pNode), (void*)(pRecord->GetKey()));
+    RBNode* const pNode = mRecordDataMap.FindNode(*pRecord->GetKey());
 
     if (pNode != &mRecordDataMap.mAnchor)
     {
@@ -1383,10 +1394,10 @@ struct ExtensionMap_008d6ed0 : RBTree {
 struct String16_008d6ed0 : String16Init {
     ~String16_008d6ed0() { FreeString16(this); }
 };
-struct AutoMutex_008d6ed0 {
+struct ScopedMutexLock {
     EA::Thread::Mutex& mMutex;
-    AutoMutex_008d6ed0(EA::Thread::Mutex& mutex) : mMutex(mutex) { mMutex.Lock(kTimeoutNone); }
-    ~AutoMutex_008d6ed0() { mMutex.Unlock(); }
+    ScopedMutexLock(EA::Thread::Mutex& mutex) : mMutex(mutex) { mMutex.Lock(kTimeoutNone); }
+    ~ScopedMutexLock() { mMutex.Unlock(); }
 };
 }}  // namespace EA::ResourceMan
 
@@ -1411,7 +1422,7 @@ bool DatabaseDirectoryFiles::ReadExtensionToTypeMapFile()
                 EA::IO::FileStream stream(path);
                 if (stream.Open(1, 6, 1, 0))
                 {
-                    AutoMutex_008d6ed0 lock(mMutex);
+                    ScopedMutexLock lock(mMutex);
                     bool bMapCleared = false;
                     stream.AddRef();
                     EA::IO::BufferedFileStream buffer(0x400, 0, &stream);
@@ -1958,59 +1969,187 @@ int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector
 
 // @ 0x008d7cb0
 namespace EA { namespace ResourceMan {
-bool DatabaseDirectoryFiles::OpenRecord(const Key& key, int nArg2, uint32_t nArg3, int nArg4, void** ppFileRef, int nArg6)
+
+struct RecordInfo {
+    uint32_t mnChunkOffset;     // +0x00
+    uint32_t mnCompressedSize;  // +0x04
+    uint32_t mnMemorySize;      // +0x08
+    uint32_t mnFlags;           // +0x0c
+};
+
+struct GeneratedName : String16Init {
+    ~GeneratedName() { reinterpret_cast<WideStr*>(this)->DeallocateSelf(); }
+};
+
+static __forceinline void CopyName(wchar_t* pDst, const wchar_t* pSrc)
 {
-    if (!mbInitialized)
-        return false;
-
-    if (nArg2 == 0)
+    wchar_t c;
+    do
     {
-        uint32_t v = key.mType;
-        uint32_t nBit = 1u << (v & 0x1f);
-        uint32_t nIdx = (v >> 5) & 0x1f;
-        if ((mKnownTypesBits[nIdx] & nBit) == 0)
+        c = *pSrc;
+        *pDst = c;
+        ++pSrc;
+        ++pDst;
+    } while (c != 0);
+}
+
+// Takes its own reference; the caller releases it when the record cannot be opened.
+struct NewRecordPtr : SP::Pollen::RefObject {
+    NewRecordPtr(BackgroundRecordLoad* pRecord) : SP::Pollen::RefObject(reinterpret_cast<SP::Pollen::IRefObject*>(pRecord)) {}
+    DDFRecord* get() const { return static_cast<DDFRecord*>(mpObject); }
+};
+
+struct RecordRef {
+    DDFRecord* mpRecord;
+    RecordRef(DDFRecord* pRecord) : mpRecord(pRecord) { pRecord->AddRef(); }
+};
+
+struct RecordRefNode : ListAnchor {
+    RecordRef mValue;  // +0x08
+};
+
+struct RecordRefList : ListAnchor {
+    __forceinline void push_front(DDFRecord* pRecord)
+    {
+        ListAnchor* const pPosition = mpNext;
+        RecordRefNode* const pNode = (RecordRefNode*)operator new[](sizeof(RecordRefNode), "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        new (&pNode->mValue) RecordRef(pRecord);
+        pNode->mpNext = pPosition;
+        pNode->mpPrev = pPosition->mpPrev;
+        pPosition->mpPrev->mpNext = pNode;
+        pPosition->mpPrev = pNode;
+    }
+};
+
+bool DatabaseDirectoryFiles::OpenRecord(const Key& key, DDFRecord** ppRecord, int nAccessFlags, int nCreateDisposition,
+                                        int, RecordInfo* pInfo)
+{
+    if (mbInitialized)
+    {
+        // a caller that only asks whether the record exists is answered from the set of known types first
+        if (ppRecord == 0 && (mKnownTypesBits[(key.mType >> 5) & 0x1f] & (1u << (key.mType & 0x1f))) == 0)
             return false;
-    }
 
-    mMutex.Lock(kTimeoutNone);
-    RBNode* pNode = RBTreeFindNode(&mRecordDataMap, key);
-    bool bFound = (pNode != &mRecordDataMap.mAnchor);
-
-    if (nArg2 == 0 && ppFileRef == 0)
-    {
-        mMutex.Unlock();
-        return bFound;
-    }
-
-    wchar_t name[0x100];
-    name[0] = 0;
-    if (bFound)
-    {
-        DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pNode)->mValue.mValue;
-        const wchar_t* pName = pValue->mName.mpBegin;
-        wchar_t* pDst = name;
-        if (pName)
+        wchar_t path[260];
+        wchar_t name[256];
+        bool bCreated = false;
+        unsigned int nListFlags = 0;
+        name[0] = 0;
+        path[0] = 0;
+        bool bFound;
         {
-            while ((*pDst++ = *pName++) != 0)
-                ;
+            ScopedMutexLock lock(mMutex);
+            RBNode* const found = mRecordDataMap.FindNode(key);
+            bFound = found != &mRecordDataMap.mAnchor;
+            if (ppRecord == 0 && pInfo == 0)
+                return bFound;
+            if (bFound)
+            {
+                DDFRecordListData* const pData = &static_cast<KeyRBNode*>(found)->mValue.mValue;
+                nListFlags = GetRecordListAccessFlags(pData);
+                CopyName(name, pData->mName.mpBegin);
+            }
+        }
+
+        if (bFound && pInfo != 0)
+        {
+            EA::IO::ConcatenatePathComponents(path, msDirectory.mpBegin, name);
+            pInfo->mnFlags = 0;
+            pInfo->mnChunkOffset = 0;
+            const unsigned int nSize = EA::IO::File::GetSize(path);
+            pInfo->mnCompressedSize = nSize;
+            pInfo->mnMemorySize = nSize;
+        }
+
+        if (ppRecord == 0)
+            return bFound;
+
+        if (nAccessFlags != 0 && (mnAccessFlags & nAccessFlags) == nAccessFlags)
+        {
+            if (name[0] == 0)
+            {
+                GeneratedName generated;
+                if (mpManager != 0)
+                    mpManager->GetNameFromKey(key, generated);
+                else
+                    gNameFromKey(key, generated, 0, reinterpret_cast<const Database*>(this), 0);
+                CopyName(name, generated.mpBegin);
+            }
+            if (path[0] == 0)
+                EA::IO::ConcatenatePathComponents(path, msDirectory.mpBegin, name);
+
+            if (!bFound && EA::IO::File::Exists(path))
+            {
+                if (mpManager != 0)
+                    mpManager->SetKeyName(key, name);
+                bCreated = true;
+                bFound = true;
+            }
+
+            if (nCreateDisposition == 6)
+                nCreateDisposition = (nAccessFlags & 2) != 0 ? 4 : 3;
+
+            if (bFound)
+            {
+                if (nCreateDisposition == 1)
+                    return false;
+            }
+            else
+            {
+                if (nCreateDisposition == 3 || nCreateDisposition == 5)
+                    return false;
+                if (nCreateDisposition == 1 || nCreateDisposition == 2 || nCreateDisposition == 4)
+                {
+                    if (!::File::Create(path, nCreateDisposition == 2))
+                        return false;
+                    if (mpManager != 0)
+                        mpManager->SetKeyName(key, name);
+                    bCreated = true;
+                }
+            }
+
+            if (nListFlags == 0 || ((nListFlags | nAccessFlags) & 2) == 0)
+            {
+                NewRecordPtr record(::new (EA::Allocator::ZoneObject::operator new(sizeof(BackgroundRecordLoad), mpAllocator,
+                                                                                   "Resource/DDFRecord"))
+                                        BackgroundRecordLoad(this, &key));
+                DDFRecord* const pRecord = record.get();
+                EA::IO::FileStream& stream = pRecord->mStream;
+                stream.SetPath(path);
+                bFound = false;
+                if (stream.Open(nAccessFlags, 3, 1, 0))
+                {
+                    if (nCreateDisposition == 2 || nCreateDisposition == 5)
+                        stream.SetSize(0);
+                    _InterlockedExchange(&pRecord->mnOpenFlag, 1);
+                    if (bCreated)
+                    {
+                        const int64_t nTime = EA::IO::File::GetTime(path, EA::IO::kFileTimeTypeLastModification);
+                        SP::MutexLock lock(&mMutex);
+                        AddFile(key, name, nTime, pRecord);
+                        bFound = true;
+                    }
+                    else
+                    {
+                        SP::MutexLock lock(&mMutex);
+                        RBNode* const found = mRecordDataMap.FindNode(key);
+                        if (found != &mRecordDataMap.mAnchor)
+                        {
+                            static_cast<RecordRefList*>(&static_cast<KeyRBNode*>(found)->mValue.mValue.mRecords)->push_front(pRecord);
+                            bFound = true;
+                        }
+                    }
+                    if (bFound)
+                    {
+                        *ppRecord = pRecord;
+                        return true;
+                    }
+                }
+                pRecord->Release();
+            }
         }
     }
-    mMutex.Unlock();
-
-    if (bFound && ppFileRef != 0)
-    {
-        wchar_t full[0x200];
-        EA::IO::ConcatenatePathComponents(full, msDirectory.mpBegin, name);
-        ppFileRef[3] = 0;
-        ppFileRef[0] = 0;
-        unsigned nSize = EA::IO::File::GetSize(full);
-        ppFileRef[1] = reinterpret_cast<void*>(static_cast<size_t>(nSize));
-        ppFileRef[2] = reinterpret_cast<void*>(static_cast<size_t>(nSize));
-    }
-
-    (void)nArg3;
-    (void)nArg4;
-    (void)nArg6;
-    return bFound;
+    return false;
 }
 }}  // namespace EA::ResourceMan
