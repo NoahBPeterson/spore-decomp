@@ -23,7 +23,7 @@ that were on `main` when this landed are in `tools/ci/known_literals.txt`; fixin
 A function that has objects to destroy when an exception passes through it also has a **cleanup fragment**: a small
 piece of code that the compiler puts elsewhere in the game. It must match retail too (`tools/ci/eh_fragments.py`): when
 it differs, an object's type, destructor or order of construction is not the original's, even though the function's own
-bytes match. Functions that counted before this check are in `tools/ci/known_fragments.txt`; fixing them is welcome.
+bytes match. 53 functions that counted before this check have a `nonmatching.txt` note that says so; fixing them is welcome.
 
 `symbols/` maps retail addresses to names. The addresses come from functions that matched retail's bytes, but the
 names, and the types and signatures inside them, are our reconstruction: our tools wrote them from our own source at
