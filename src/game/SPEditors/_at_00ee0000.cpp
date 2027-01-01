@@ -8657,7 +8657,17 @@ __declspec(noinline) ColorRGB_s00ee_9840 View::SampleColor(float x)
 struct Point_s00eeacc0 { float x, y; Point_s00eeacc0() {} Point_s00eeacc0(float px, float py) : x(px), y(py) {} };
 struct BakeTarget_s00eeacc0 { virtual void v0(); virtual void SetColor(uint32_t c); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
   virtual void FillQuad(const Point_s00eeacc0& a, const Point_s00eeacc0& b, const Point_s00eeacc0& c, const Point_s00eeacc0& d); };
-static inline void Offset(EA::RectT<float>& r, float dx, float dy) { r.mLeft += dx; r.mTop += dy; r.mRight += dx; r.mBottom += dy; }
+// The area the gradient is painted into: a copy of a window's area that can be moved.
+struct GradientArea : EA::RectT<float> {
+    GradientArea(const EA::RectT<float>& area)
+    {
+        mLeft = area.mLeft;
+        mTop = area.mTop;
+        mRight = area.mRight;
+        mBottom = area.mBottom;
+    }
+    void Offset(float dx, float dy) { mLeft += dx; mTop += dy; mRight += dx; mBottom += dy; }
+};
 
 static __forceinline uint32_t ColorToU32(const ColorRGB_s00ee_9840& color) { return ColorRGBToU32(&color.r); }
 
@@ -8665,14 +8675,11 @@ static __forceinline uint32_t ColorToU32(const ColorRGB_s00ee_9840& color) { ret
 __declspec(noinline) void View::Bake(void* pTarget)
 {
     if (EA::UTFWin::IWindow* const window = this->mWinB) {
-        const EA::RectT<float>& a = window->GetPhysicalArea();
-        EA::RectT<float> r;
-        r.mLeft = a.mLeft;
-        r.mTop = a.mTop;
-        r.mRight = a.mRight;
-        r.mBottom = a.mBottom;
+        GradientArea r(window->GetPhysicalArea());
         const int count = (int)(r.mBottom - r.mTop);
-        Offset(r, -r.mLeft, -r.mTop);
+        const float left = r.mLeft, topEdge = r.mTop;
+        const float dx = -left, dy = -topEdge;
+        r.Offset(dx, dy);
         for (int i = 0; i < count; ++i) {
             const ColorRGB_s00ee_9840 color = SampleColor((float)i / (float)(count - 1));
             ((BakeTarget_s00eeacc0*)pTarget)->SetColor(ColorRGBToU32(&color.r));

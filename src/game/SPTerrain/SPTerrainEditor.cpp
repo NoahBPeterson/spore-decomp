@@ -53,7 +53,7 @@ struct F7;
 F7 * CopyF7(F7 *, F7 *, F7 *);
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 void TerraSmooth(float *, int *, float *);
-unsigned int ColorRGBToU32(float const *);
+__declspec(noalias) unsigned int ColorRGBToU32(float const *);
 void GlobalState_D3D9Sync();
 void DestroyVertexBufferEntry(void *);
 namespace SP { void * TerrainEditor(); }
@@ -1099,10 +1099,12 @@ struct Binding_s00f6_7e70 {
     void Init(u32 shader, int index, u32 value) { ((RasterState*)this)->Construct((rw::graphics::EmbeddedState_s00fc_2080*)shader, index, value); }   // 0x00fc2c10
     void Done() { ((RasterState*)this)->Clear(); }            // 0x00fc2830
 };
-struct FaceVertex { float f0, y, z, f0c, f10, f14, f18; };   // 0x1c
-struct FaceOrIdx { int count; int* data; };                  // the original keeps a raw union here
-struct Face { int count; FaceVertex v[16]; };                // 0x1c4
-struct FaceVec { Face* mpBegin; Face* mpEnd; };
+struct FaceVec {                                             // eastl::vector<SP::cRibbonBrushPoly>
+    SP::cRibbonBrushPoly* mpBegin;
+    SP::cRibbonBrushPoly* mpEnd;
+    __forceinline u32 size() const { return (u32)(mpEnd - mpBegin); }
+    __forceinline SP::cRibbonBrushPoly& operator[](u32 i) { return mpBegin[i]; }
+};
 void __cdecl FUN_00777ae0(unsigned short slot, void *data, char zero);      // 0x00777ae0
 struct TerrainPassState; struct TerrainPassInfo;
 int  __stdcall FUN_00f67770(TerrainPassState* state, TerrainPassInfo* info);  // 0x00f67770
@@ -3290,113 +3292,101 @@ void cTerrainEditor_s00fc1d0::Enable(int unused)
 }
 }
 
+struct BrushMeshVec4 { float x, y, z, w; };
+struct BrushMeshVec3 { float x, y, z; };
+struct BrushAxisVec3 {                          // read through the face's axis table
+    float x, y, z;
+    float operator[](u8 axis) const { return (&x)[axis]; }
+};
+struct BrushMeshVertex {                        // 0x2c
+    BrushMeshVec4 mPosition;                        // +0x00
+    BrushMeshVec4 mNormal;                          // +0x10, x is the vertex intensity, the rest comes from B0
+    u32       mColor;                           // +0x20, direction on the sphere packed as a colour
+    float     mU, mV;                           // +0x24
+};
+
+// Turns the brush polygons of one cube face into a triangle-fan mesh in the batch's buffers.
 // @ 0x00f68070
 namespace SP {
-bool cTerrainEditor_s00fc1d0::BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, u32 a4)
+bool cTerrainEditor_s00fc1d0::BuildBrush(FaceVec* pFaces, u32 flipIdx, u32 a3, u32 a4)
 {
-    union { int* idx; int count; } nVertexIdx;
-    nVertexIdx.idx = 0;
-    int n0 = 0, n2 = 0, total = 0;
-    int idxData = 0;
-    int* unused26 = 0;
-    const int n = (int)(((char*)faces->mpEnd - (char*)faces->mpBegin) / 0x1c4);
-    int rest[2];
-    rest[0] = 0;
-    rest[1] = 0;
-    if (n >= 2) {
-        Face* f = faces->mpBegin;
-        int iters = ((n - 2) >> 1) + 1;
-        nVertexIdx.count = iters * 2;
-        do {
-            rest[0] += f->count;
-            n0 += f->count * 3 - 6;
-            rest[1] += f[1].count;
-            n2 += f[1].count * 3 - 6;
-            f += 2;
-        } while (--iters);
+    FaceVec& faces = *pFaces;
+    int vertexCount = 0;
+    int indexCount = 0;
+    for (u32 i = 0; i < faces.size(); ++i) {
+        vertexCount += faces[i].mNumVertices;
+        indexCount += (faces[i].mNumVertices - 2) * 3;
     }
-    const u32 nVi = (u32)nVertexIdx.count;
-    if (nVi < (u32)n) {
-        idxData = ((FaceOrIdx*)faces->mpBegin)[nVi].count;
-        total = idxData * 3 - 6;
-    }
-    n0 += n2;
-    n0 += total;
-    void* out = 0;
-    if (!mBatch2->BigAlloc(&out, 0x2c, rest[0] + rest[1] + idxData, (const int*)&nVertexIdx, n0, 1))
+
+    BrushMeshVertex* vertices = 0;
+    u16* indices = 0;
+    if (!mBatch2->BigAlloc((void**)&vertices, sizeof(BrushMeshVertex), vertexCount, (const int*)&indices, indexCount, 1))
         return false;
 
-    const float one = C_1485720;
-    const float eps = C_148f6cc;
-    const float two = C_1470f1c;
-    const float half = C_1471064;
-    const u8* te = T_148f608[flipIdx >> 1];
-    float arr[3];
-    arr[0] = (flipIdx & 1) ? C_13eb1bc : one;
-    arr[2] = arr[0];
-    arr[1] = 1.0f;
-    float t0 = arr[te[0]];
-    float t1 = arr[te[1]];
-    float t2 = arr[te[2]];
+    const u8* const axes = T_148f608[(int)flipIdx >> 1];
+    const float sign = (flipIdx & 1) ? -1.0f : 1.0f;
+    BrushAxisVec3 signs;
+    signs.x = sign;
+    signs.y = 1.0f;
+    signs.z = sign;
+    BrushMeshVec3 scale;
+    const int axisX = axes[0];
+    scale.x = signs[axisX];
+    const int axisY = axes[1];
+    scale.y = signs[axisY];
+    const int axisZ = axes[2];
+    scale.z = signs[axisZ];
 
-    float tb[4];
-    B0(a3, a4, tb);
+    BrushMeshVec4 normal;
+    B0(a3, a4, &normal.x);
 
-    u32 written = 0;
-    u32 fi = 0;
-    for (; fi < (u32)(((char*)faces->mpEnd - (char*)faces->mpBegin) / 0x1c4); ++fi) {
-        int vi = 0;
-        if (faces->mpBegin[fi].count > 0) {
-            char* vo = (char*)out + written * 0x2c;
-            do {
-                FaceVertex* fv = &faces->mpBegin[fi].v[vi];
-                float px = fv->y * eps;
-                float py = 1.0f - fv->z * eps;
-                *(float*)(vo + 0x00) = px;
-                *(float*)(vo + 0x04) = py;
-                *(float*)(vo + 0x08) = 1.0f;
-                *(float*)(vo + 0x0c) = 1.0f;
-                arr[0] = *(float*)(vo + 0x00);
-                arr[1] = 1.0f - *(float*)(vo + 0x04);
-                float r1 = arr[te[1]];
-                float r0 = arr[te[0]];
-                *(float*)(vo + 0x24) = fv->f10;
-                float r2 = arr[te[2]];
-                *(float*)(vo + 0x28) = fv->f14;
-                tb[0] = fv->f18;
-                *(float*)(vo + 0x10) = tb[0];
-                *(float*)(vo + 0x14) = tb[1];
-                *(float*)(vo + 0x18) = tb[2];
-                *(float*)(vo + 0x1c) = tb[3];
-                float rgb[3];
-                rgb[0] = ((r0 * two - one) * t0) * half + half;
-                rgb[1] = ((r1 * two - one) * t1) * half + half;
-                rgb[2] = ((r2 * two - one) * t2) * half + half;
-                *(u32*)(vo + 0x20) = ColorRGBToU32(rgb);
-                ++written;
-                vo += 0x2c;
-                arr[2] = 1.0f;
-            } while (++vi < faces->mpBegin[fi].count);
+    u32 vertex = 0;
+    for (u32 i = 0; i < faces.size(); ++i) {
+        for (int j = 0; j < faces[i].mNumVertices; ++j) {
+            BrushMeshVec4 position;
+            position.x = faces[i].mVertices[j].mPosition.x * 0.001953125f;
+            position.y = 1.0f - faces[i].mVertices[j].mPosition.y * 0.001953125f;
+            position.z = 1.0f;
+            position.w = 1.0f;
+            vertices[vertex].mPosition = position;
+
+            BrushAxisVec3 onFace = { vertices[vertex].mPosition.x, 1.0f - vertices[vertex].mPosition.y, 1.0f };
+            BrushMeshVec3 onCube;
+            onCube.x = onFace[axisX];
+            onCube.y = onFace[axisY];
+            onCube.z = onFace[axisZ];
+            vertices[vertex].mU = faces[i].mVertices[j].mUV.x;
+            vertices[vertex].mV = faces[i].mVertices[j].mUV.y;
+
+            BrushMeshVec3 direction;
+            direction.x = (onCube.x * 2.0f - 1.0f) * scale.x;
+            direction.y = (onCube.y * 2.0f - 1.0f) * scale.y;
+            direction.z = (onCube.z * 2.0f - 1.0f) * scale.z;
+            normal.x = faces[i].mVertices[j].mIntensity;
+            vertices[vertex].mNormal = normal;
+
+            BrushMeshVec3 halved;
+            halved.x = direction.x * 0.5f;
+            halved.y = direction.y * 0.5f;
+            halved.z = direction.z * 0.5f;
+            BrushMeshVec3 color;
+            color.x = halved.x + 0.5f;
+            color.y = halved.y + 0.5f;
+            color.z = halved.z + 0.5f;
+            vertices[vertex].mColor = ColorRGBToU32(&color.x);
+            ++vertex;
         }
     }
 
-    u16* pidx = (u16*)idxData;
-    u32 cursor = 0;
-    u32 base = 0;
-    u32 fc = 0;
-    for (; fc < (u32)(((char*)faces->mpEnd - (char*)faces->mpBegin) / 0x1c4); ++fc) {
-        int k = 0;
-        int n3 = faces->mpBegin[fc].count - 2;
-        if (n3 > 0) {
-            do {
-                pidx[cursor] = (u16)base;
-                pidx[cursor + 1] = (u16)(base + k + 1);
-                pidx[cursor + 2] = (u16)(base + k + 2);
-                ++k;
-                cursor += 3;
-            } while (k < n3);
+    int base = 0;
+    int index = 0;
+    for (u32 i = 0; i < faces.size(); ++i) {
+        for (int k = 0; k < faces[i].mNumVertices - 2; ++k) {
+            indices[index++] = (u16)base;
+            indices[index++] = (u16)(base + (u16)k + 1);
+            indices[index++] = (u16)(base + (u16)k + 2);
         }
-        base += faces->mpBegin[fc].count;
+        base += faces[i].mNumVertices;
     }
     return true;
 }

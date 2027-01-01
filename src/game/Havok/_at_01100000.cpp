@@ -919,10 +919,7 @@ public:
 };
 class hkBoxBoxManifold_s0110_b3a0 {
 public:
-    __forceinline int addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, hkFeatureContactPoint_s0110_b3a0& fcp)   // 0x010ec540
-    {
-        return ((hkBoxBoxManifold_s010ec0a0*)this)->addPoint(bodyA, bodyB, *(hkFeatureContactPoint*)&fcp);
-    }
+    int addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, hkFeatureContactPoint_s0110_b3a0& fcp);
     __forceinline void removePoint(int index)   // 0x010ec4a0
     {
         ((ns_010ec0a0::hkBoxBoxManifold_s010ec0a0*)this)->removePoint(index);
@@ -962,6 +959,8 @@ __forceinline void setAbs4(hkVector4_s00b6_5b10& r, const hkVector4_s00b6_5b10& 
     r.z = hkFabs(v.z);
     r.w = hkFabs(v.w);
 }
+// the element of a rotation in the given row and column
+__forceinline const hkReal& getElement(const hkRotation_s010a6b50& m, int r, int c) { return (&m.c0)[c](r); }
 __forceinline void setRotatedDirInl(hkVector4_s00b6_5b10& r, const hkRotation_s010a6b50& m, const hkVector4_s00b6_5b10& v)
 {
     const hkReal v0 = v.x;
@@ -980,18 +979,24 @@ __forceinline void setRotatedInverseDir(hkVector4_s00b6_5b10& r, const hkRotatio
     r.y = m.c1.x * v0 + m.c1.y * v1 + m.c1.z * v2;
     r.z = m.c2.x * v0 + m.c2.y * v1 + m.c2.z * v2;
 }
+// the same through getElement: the two rotations in calcManifold only get their operand order from this form
+__forceinline void setRotatedInverseDirByElement(hkVector4_s00b6_5b10& r, const hkRotation_s010a6b50& m, const hkVector4_s00b6_5b10& v)
+{
+    const hkReal v0 = v.x, v1 = v.y, v2 = v.z;
+    r.x = getElement(m, 0, 0) * v0 + getElement(m, 1, 0) * v1 + getElement(m, 2, 0) * v2;
+    r.y = getElement(m, 0, 1) * v0 + getElement(m, 1, 1) * v1 + getElement(m, 2, 1) * v2;
+    r.z = getElement(m, 0, 2) * v0 + getElement(m, 1, 2) * v1 + getElement(m, 2, 2) * v2;
+}
 __forceinline void setTransformedPos(hkVector4_s00b6_5b10& r, const hkTransform_s0110_b3a0& t, const hkVector4_s00b6_5b10& v)
 {
-    const hkReal v0 = v.x;
-    const hkReal v1 = v.y;
-    const hkReal v2 = v.z;
-    r.x = t.m_rotation.c0.x * v0 + t.m_rotation.c1.x * v1 + t.m_rotation.c2.x * v2 + t.m_translation.x;
-    r.y = t.m_rotation.c0.y * v0 + t.m_rotation.c1.y * v1 + t.m_rotation.c2.y * v2 + t.m_translation.y;
-    r.z = t.m_rotation.c0.z * v0 + t.m_rotation.c1.z * v1 + t.m_rotation.c2.z * v2 + t.m_translation.z;
+    const hkRotation_s010a6b50& m = t.m_rotation;
+    r(0) = (m.c0(0) * v(0)) + (m.c1(0) * v(1)) + (m.c2(0) * v(2)) + t.m_translation(0);
+    r(1) = (m.c0(1) * v(0)) + (m.c1(1) * v(1)) + (m.c2(1) * v(2)) + t.m_translation(1);
+    r(2) = (m.c0(2) * v(0)) + (m.c1(2) * v(1)) + (m.c2(2) * v(2)) + t.m_translation(2);
 }
 __forceinline hkReal dot3_s0110_b3a0(const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b)
 {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
+    return (a.x * b.x) + (a.y * b.y) + (a.z * b.z);
 }
 // The feature id of the box vertex a normal points away from: the signs of x, y and z, and that of the plane distance.
 // @ 0x011088b0
@@ -3775,9 +3780,29 @@ hkBool_s010d_9470 hkBoxBoxCollisionDetection::calculateClosestPoint(hkContactPoi
     return found;
 }
 
+// Forwards to 0x010ec540, kept out of line: calcManifold needs a body in this file for the call that takes &fcp.
+#pragma auto_inline(off)
+int hkBoxBoxManifold_s0110_b3a0::addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, hkFeatureContactPoint_s0110_b3a0& fcp)
+{
+    return ((hkBoxBoxManifold_s010ec0a0*)this)->addPoint(bodyA, bodyB, *(hkFeatureContactPoint*)&fcp);
+}
+#pragma auto_inline(on)
 // @ 0x0110b3a0
 void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_b3a0& manifold) const
 {
+    // feature ids: 0 to 2 are faces of A, 4 to 6 faces of B, the rest are edge pairs
+    const int lastFaceOfA = 2;
+    const int lastFaceOfB = 6;
+    const int maxPoints = 8;
+    const int minFacePoints = 4;
+    const int insideXYZ = 0xe;                 // compareLessThan4: x, y and z are all below the limit
+    const int invalidContactPoint = 0xffff;
+    const hkReal minCosSameNormal = 0.95f;
+    const hkReal minCosAlignedFace = 0.98f;
+    const int vertexBitX = 0x80;
+    const int vertexBitY = 0x40;
+    const int vertexBitZ = 0x20;
+
     ((hkBoxBoxOriginCache*)this)->update();
 
     hkProcessCdPoint_s0110_b3a0* firstPoint = m_result->m_firstFreeContactPoint;
@@ -3785,59 +3810,65 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_
     // 1. Revalidate the existing points.
     {
         int i = 0;
-        if (manifold.m_numPoints > 0) {
-            hkFeatureContactPoint_s0110_b3a0* fcp = &manifold.m_contactPoints[0];
-            do {
-                int featureA = fcp->m_featureIdA;
-                bool keep;
-                if (featureA <= 2) {
-                    hkFeaturePointCache fpp;
-                    faceAVertexBValidationDataFromFeatureId(fpp, *fcp);
-                    hkVector4_s00b6_5b10 absV;
-                    setAbs4(absV, fpp.m_vA);
-                    keep = (compareLessThan4(absV, m_boundaryToleranceA) & 0xe) == 0xe;
-                    if (keep) {
-                        fpp.m_distance = fpp.m_nscale * fpp.m_vA(fpp.m_featureIndexA) - m_radiusA(fpp.m_featureIndexA);
-                        hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
-                        m_result->m_firstFreeContactPoint = cp + 1;
-                        faceAVertexBContactPointFromFeaturePointCache(*cp, *fcp, fpp);
-                    }
-                } else if (featureA <= 6) {
-                    hkFeaturePointCache fpp;
-                    faceBVertexAValidationDataFromFeatureId(fpp, *fcp);
-                    hkVector4_s00b6_5b10 absV;
-                    setAbs4(absV, fpp.m_vB);
-                    keep = (compareLessThan4(absV, m_boundaryToleranceB) & 0xe) == 0xe;
-                    if (keep) {
-                        fpp.m_distance = -(fpp.m_nscale * fpp.m_vB(fpp.m_featureIndexA - 4)) - m_radiusB(fpp.m_featureIndexA - 4);
-                        hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
-                        m_result->m_firstFreeContactPoint = cp + 1;
-                        faceBVertexAContactPointFromFeaturePointCache(*cp, *fcp, fpp);
-                    }
-                } else {
-                    hkFeaturePointCache fpp;
-                    fpp.m_featureIndexA = featureA;
-                    fpp.m_featureIndexB = fcp->m_featureIdB;
-                    {
-                        const hkBool_s010d_9470 hit = ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(*(hkFeaturePointCache_s0110_a0d0*)&fpp);
-                        keep = (const hkBool_s0110_b3a0&)hit;
-                    }
-                    if (keep) {
-                        hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
-                        m_result->m_firstFreeContactPoint = cp + 1;
-                        edgeEdgeContactPointFromFeaturePointCache(*cp, *fcp, fpp);
-                    }
-                }
-                if (keep) {
+        while (i < manifold.m_numPoints)
+        {
+            hkFeatureContactPoint_s0110_b3a0& fcp = manifold.m_contactPoints[i];
+            const int featureA = fcp.m_featureIdA;
+            if (featureA <= lastFaceOfA)
+            {
+                hkFeaturePointCache fpp;
+                faceAVertexBValidationDataFromFeatureId(fpp, fcp);
+                hkVector4_s00b6_5b10 absV;
+                absV = fpp.m_vA;
+                setAbs4(absV, absV);
+                if ((compareLessThan4(absV, m_boundaryToleranceA) & insideXYZ) == insideXYZ)
+                {
+                    fpp.m_distance = fpp.m_nscale * fpp.m_vA(fpp.m_featureIndexA) - m_radiusA(fpp.m_featureIndexA);
+                    hkProcessCdPoint_s0110_b3a0& cp = *m_result->m_firstFreeContactPoint;
+                    m_result->m_firstFreeContactPoint = &cp;
+                    m_result->m_firstFreeContactPoint++;
+                    faceAVertexBContactPointFromFeaturePointCache(cp, fcp, fpp);
                     i++;
-                    fcp++;
-                } else {
-                    if (fcp->m_featureIdA <= 6)
-                        manifold.m_faceVertexFeatureCount--;
-                    m_contactMgr->removeContactPoint(fcp->m_contactPointId);
-                    manifold.removePoint(i);
+                    continue;
                 }
-            } while (i < manifold.m_numPoints);
+            }
+            else if (featureA <= lastFaceOfB)
+            {
+                hkFeaturePointCache fpp;
+                faceBVertexAValidationDataFromFeatureId(fpp, fcp);
+                hkVector4_s00b6_5b10 absV;
+                absV = fpp.m_vB;
+                setAbs4(absV, absV);
+                if ((compareLessThan4(absV, m_boundaryToleranceB) & insideXYZ) == insideXYZ)
+                {
+                    fpp.m_distance = -(fpp.m_nscale * fpp.m_vB(fpp.m_featureIndexA - 4)) - m_radiusB(fpp.m_featureIndexA - 4);
+                    hkProcessCdPoint_s0110_b3a0& cp = *m_result->m_firstFreeContactPoint;
+                    m_result->m_firstFreeContactPoint = &cp;
+                    m_result->m_firstFreeContactPoint++;
+                    faceBVertexAContactPointFromFeaturePointCache(cp, fcp, fpp);
+                    i++;
+                    continue;
+                }
+            }
+            else
+            {
+                hkFeaturePointCache fpp;
+                fpp.m_featureIndexA = featureA;
+                fpp.m_featureIndexB = fcp.m_featureIdB;
+                if (((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(*(hkFeaturePointCache_s0110_a0d0*)&fpp))
+                {
+                    hkProcessCdPoint_s0110_b3a0& cp = *m_result->m_firstFreeContactPoint;
+                    m_result->m_firstFreeContactPoint = &cp;
+                    m_result->m_firstFreeContactPoint++;
+                    edgeEdgeContactPointFromFeaturePointCache(cp, fcp, fpp);
+                    i++;
+                    continue;
+                }
+            }
+            if (fcp.m_featureIdA <= lastFaceOfB)
+                manifold.m_faceVertexFeatureCount--;
+            m_contactMgr->removeContactPoint(fcp.m_contactPointId);
+            manifold.removePoint(i);
         }
     }
 
@@ -3851,16 +3882,14 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_
             calcManifoldNormalB(manifold, m_aRb);
         hkVector4_s00b6_5b10 nA;
         setRotatedDirInl(nA, m_aRb, manifold.m_manifoldNormalB);
-        normalChanged.m_bool = dot3_s0110_b3a0(nA, manifold.m_manifoldNormalA) < 0.95f;
+        normalChanged = hkBool_s0110_b3a0(dot3_s0110_b3a0(nA, manifold.m_manifoldNormalA) < minCosSameNormal);
         if (!normalChanged && manifold.m_isComplete)
             return;
     }
 
     // 3. Separating-axis test, with a tolerance just below the closest current point.
     int separated;
-    if (manifold.m_numPoints == 0) {
-        separated = checkIntersection(m_tolerance4);
-    } else {
+    if (manifold.m_numPoints != 0) {
         hkReal minDist = firstPoint[0].m_contact.m_separatingNormal.w;
         for (int k = manifold.m_numPoints - 1; k > 0; k--)
             minDist = hkMin2(minDist, firstPoint[k].m_contact.m_separatingNormal.w);
@@ -3871,216 +3900,215 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_
         tol4.z = minDist;
         tol4.w = minDist;
         separated = checkIntersection(tol4);
+    } else {
+        separated = checkIntersection(m_tolerance4);
     }
     if (separated)
         return;
 
-    // 4. Closest feature pair.
-    hkFeatureContactPoint_s0110_b3a0 fcp;
-    hkFeaturePointCache fpp;
-    int closest = findClosestPoint(manifold, fcp, fpp);
+    // The new point lives in its own block: as a function-wide local, fcp would keep its stack slot in the loop above.
+    {
+        // 4. Closest feature pair.
+        hkFeatureContactPoint_s0110_b3a0 fcp;
+        hkFeaturePointCache fpp;
+        int closest = findClosestPoint(manifold, fcp, fpp);
 
-    if (normalChanged && closest) {
-        hkVector4_s00b6_5b10& normal = manifold.m_manifoldNormalA;
-        if (fpp.m_featureIndexA <= 2) {
-            hkReal s = -fpp.m_nscale;
-            normal.x = 0.0f;
-            normal.y = 0.0f;
-            normal.z = 0.0f;
-            normal.w = 0.0f;
-            normal(fcp.m_featureIdA) = s;
-        } else if (fpp.m_featureIndexA <= 6) {
-            hkReal s = -fpp.m_nscale;
-            const hkVector4_s00b6_5b10& col = m_aRb.getColumn(fcp.m_featureIdA - 4);
-            normal.x = s * col.x;
-            normal.y = s * col.y;
-            normal.z = s * col.z;
-            normal.w = s * col.w;
-        } else {
-            normal = fpp.m_normal;
-        }
+        if (normalChanged && closest) {
+            hkVector4_s00b6_5b10& normal = manifold.m_manifoldNormalA;
+            if (fpp.m_featureIndexA <= lastFaceOfA) {
+                hkReal s = -fpp.m_nscale;
+                normal.x = normal.y = normal.z = normal.w = 0.0f;
+                normal(fcp.m_featureIdA) = s;
+            } else if (fpp.m_featureIndexA <= lastFaceOfB) {
+                hkReal s = -fpp.m_nscale;
+                const hkVector4_s00b6_5b10& col = m_aRb.getColumn(fcp.m_featureIdA - 4);
+                normal.x = s * col.x;
+                normal.y = s * col.y;
+                normal.z = s * col.z;
+                normal.w = s * col.w;
+            } else {
+                normal.x = fpp.m_normal.x;
+                normal.y = fpp.m_normal.y;
+                normal.z = fpp.m_normal.z;
+                normal.w = fpp.m_normal.w;
+            }
 
-        if (manifold.m_manifoldNormalInitialized) {
-            hkVector4_s00b6_5b10 worldNormal;
-            worldNormal.setRotatedDir(m_wTa->m_rotation, manifold.m_manifoldNormalA);
+            if (manifold.m_manifoldNormalInitialized) {
+                hkVector4_s00b6_5b10 worldNormal;
+                worldNormal.setRotatedDir(m_wTa->m_rotation, manifold.m_manifoldNormalA);
 
-            int base = m_result->getNumContactPoints() - manifold.m_numPoints;
-            int k = 0;
-            if (manifold.m_numPoints > 0) {
-                do {
-                    hkProcessCdPoint_s0110_b3a0& cp = m_result->m_contactPoints[base + k];
-                    if (dot3_s0110_b3a0(worldNormal, cp.m_contact.m_separatingNormal) < 0.95f) {
-                        cp = *(m_result->m_firstFreeContactPoint - 1);
-                        if (manifold.m_contactPoints[k].m_featureIdA <= 6)
+                const int numPoints = manifold.m_numPoints;
+                const int base = m_result->getNumContactPoints() - numPoints;
+                for (int k = 0; k < manifold.m_numPoints;)
+                {
+                    if (dot3_s0110_b3a0(worldNormal, m_result->m_contactPoints[base + k].m_contact.m_separatingNormal) < minCosSameNormal)
+                    {
+                        m_result->m_contactPoints[base + k] = *(m_result->m_firstFreeContactPoint - 1);
+                        if (manifold.m_contactPoints[k].m_featureIdA <= lastFaceOfB)
                             manifold.m_faceVertexFeatureCount--;
                         m_contactMgr->removeContactPoint(manifold.m_contactPoints[k].m_contactPointId);
                         manifold.removePoint(k);
                         m_result->m_firstFreeContactPoint--;
-                    } else {
+                    }
+                    else
+                    {
                         k++;
                     }
-                } while (k < manifold.m_numPoints);
-            }
+                }
 
-            if (manifold.m_numPoints < 2)
-                manifold.m_manifoldNormalInitialized.m_bool = false;
+                if (manifold.m_numPoints < 2)
+                    manifold.m_manifoldNormalInitialized.m_bool = false;
+                else
+                    calcManifoldNormalB(manifold, m_aRb);
+            }
+        }
+
+        if (closest != 2)
+            return;
+
+        // 4b. A new vertex point must not duplicate an existing vertex point.
+        if (fcp.m_featureIdA <= lastFaceOfB) {
+            hkVector4_s00b6_5b10 pos;
+            if (fcp.m_featureIdA <= lastFaceOfA)
+                setTransformedPos(pos, *m_wTb, fpp.m_vB);
             else
-                calcManifoldNormalB(manifold, m_aRb);
+                setTransformedPos(pos, *m_wTa, fpp.m_vA);
+            for (int k = 0; k < manifold.m_numPoints; k++) {
+                if (manifold.m_contactPoints[k].m_featureIdA <= lastFaceOfB) {
+                    const hkVector4_s00b6_5b10& p = m_result->m_contactPoints[k].m_contact.m_position;
+                    hkVector4_s00b6_5b10 d;
+                    hkFpu::setSub4((hkVector4_s0110_8460&)d, (const hkVector4_s0110_8460&)pos, (const hkVector4_s0110_8460&)p);
+                    if (hkFpu::lengthSquared3((const hkVector4_s0110_8460&)d) <= m_tolerance * m_tolerance + 1.1920929e-07f)
+                        return;
+                }
+            }
         }
-    }
 
-    if (closest != 2)
-        return;
+        if (manifold.m_numPoints >= maxPoints)
+            return;
 
-    // 4b. A new vertex point must not duplicate an existing vertex point.
-    if (fcp.m_featureIdA <= 6) {
-        hkVector4_s00b6_5b10 pos;
-        if (fcp.m_featureIdA <= 2)
-            setTransformedPos(pos, *m_wTb, fpp.m_vB);
-        else
-            setTransformedPos(pos, *m_wTa, fpp.m_vA);
-        for (int k = 0; k < manifold.m_numPoints; k++) {
-            if (manifold.m_contactPoints[k].m_featureIdA <= 6) {
-                const hkVector4_s00b6_5b10& p = m_result->m_contactPoints[k].m_contact.m_position;
-                hkReal dx = pos.x - p.x;
-                hkReal dy = pos.y - p.y;
-                hkReal dz = pos.z - p.z;
-                hkReal t = m_tolerance;
-                if (dx * dx + dz * dz + dy * dy <= t * t + 1.1920929e-07f)
+        int index = manifold.addPoint(*m_bodyA, *m_bodyB, fcp);
+        if (index >= 0) {
+            hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
+            if (fpp.m_featureIndexA <= lastFaceOfA)
+                faceAVertexBContactPointFromFeaturePointCache(*cp, fcp, fpp);
+            else if (fpp.m_featureIndexA <= lastFaceOfB)
+                faceBVertexAContactPointFromFeaturePointCache(*cp, fcp, fpp);
+            else
+                edgeEdgeContactPointFromFeaturePointCache(*cp, fcp, fpp);
+
+            if (manifold.m_numPoints > 1) {
+                const hkVector4_s00b6_5b10& prev = (m_result->m_firstFreeContactPoint - 1)->m_contact.m_separatingNormal;
+                if (dotNormals_s0110((const hkVector4_s0110_8460&)cp->m_contact.m_separatingNormal, (const hkVector4_s0110_8460&)prev) <= 0.0f) {
+                    manifold.removePoint(index);
                     return;
+                }
             }
-        }
-    }
 
-    if (manifold.m_numPoints >= 8)
-        return;
-
-    int index = manifold.addPoint(*m_bodyA, *m_bodyB, fcp);
-    if (index >= 0) {
-        hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
-        if (fpp.m_featureIndexA <= 2)
-            faceAVertexBContactPointFromFeaturePointCache(*cp, fcp, fpp);
-        else if (fpp.m_featureIndexA <= 6)
-            faceBVertexAContactPointFromFeaturePointCache(*cp, fcp, fpp);
-        else
-            edgeEdgeContactPointFromFeaturePointCache(*cp, fcp, fpp);
-
-        if (manifold.m_numPoints > 1) {
-            const hkVector4_s00b6_5b10& prev = (m_result->m_firstFreeContactPoint - 1)->m_contact.m_separatingNormal;
-            if (dot3_s0110_b3a0(prev, cp->m_contact.m_separatingNormal) <= 0.0f) {
+            hkContactPointId id = m_contactMgr->addContactPoint(*m_bodyA, *m_bodyB, *m_env, *cp);
+            manifold.m_contactPoints[index].m_contactPointId = id;
+            if (id == invalidContactPoint) {
                 manifold.removePoint(index);
-                return;
+            } else {
+                m_result->m_firstFreeContactPoint++;
+                fcp.m_contactPointId = manifold.m_contactPoints[index].m_contactPointId;
+                cp->m_contactPointId = manifold.m_contactPoints[index].m_contactPointId;
+                if (fcp.m_featureIdA <= lastFaceOfB)
+                    manifold.m_faceVertexFeatureCount++;
             }
         }
 
-        hkContactPointId id = m_contactMgr->addContactPoint(*m_bodyA, *m_bodyB, *m_env, *cp);
-        manifold.m_contactPoints[index].m_contactPointId = id;
-        if (id == 0xffff) {
-            manifold.removePoint(index);
-        } else {
-            m_result->m_firstFreeContactPoint++;
-            fcp.m_contactPointId = manifold.m_contactPoints[index].m_contactPointId;
-            cp->m_contactPointId = manifold.m_contactPoints[index].m_contactPointId;
-            if (fcp.m_featureIdA <= 6)
-                manifold.m_faceVertexFeatureCount++;
-        }
-    }
+        // 5. Faces nearly aligned with the normal: add the face points.
+        hkFeatureContactPoint_s0110_b3a0 fcpA = fcp;
+        if (manifold.m_numPoints < 1)
+            return;
 
-    // 5. Faces nearly aligned with the normal: add the face points.
-    hkFeatureContactPoint_s0110_b3a0 fcpA = fcp;
-    if (manifold.m_numPoints < 1)
-        return;
+        int numPoints = manifold.m_numPoints;
+        int base = m_result->getNumContactPoints() - numPoints;
+        const hkVector4_s00b6_5b10& normal = m_result->m_contactPoints[base].m_contact.m_separatingNormal;
 
-    int numPoints = manifold.m_numPoints;
-    int base = m_result->getNumContactPoints() - numPoints;
-    const hkVector4_s00b6_5b10& normal = m_result->m_contactPoints[base].m_contact.m_separatingNormal;
-
-    hkVector4_s00b6_5b10 normalInA;
-    setRotatedInverseDir(normalInA, m_wTa->m_rotation, normal);
-    hkVector4_s00b6_5b10 normalInB;
-    setRotatedInverseDir(normalInB, m_wTb->m_rotation, normal);
-    normalInB.w = 0.0f;
-    normalInA.x = -normalInA.x;
-    normalInA.y = -normalInA.y;
-    normalInA.z = -normalInA.z;
-    normalInA.w = 0.0f;
-
-    hkVector4_s00b6_5b10 absA;
-    setAbs4(absA, normalInA);
-    hkVector4_s00b6_5b10 absB;
-    setAbs4(absB, normalInB);
-
-    int axisA;
-    int maskA;
-    if (absA.x > absA.y) {
-        axisA = 0;
-        maskA = 0x80;
-    } else {
-        axisA = 1;
-        maskA = 0x40;
-    }
-    if (absA.z > absA(axisA)) {
-        axisA = 2;
-        maskA = 0x20;
-    }
-    int axisB;
-    int maskB;
-    if (absB.x > absB.y) {
-        axisB = 0;
-        maskB = 0x80;
-    } else {
-        axisB = 1;
-        maskB = 0x40;
-    }
-    if (absB.z > absB(axisB)) {
-        axisB = 2;
-        maskB = 0x20;
-    }
-
-    if (absA(axisA) < 0.98f)
-        return;
-    if (absB(axisB) < 0.98f)
-        return;
-
-    hkFeatureContactPoint_s0110_b3a0 fcpB;
-    fcpA.m_featureIdB = vertexIdFromNormal(normalInB, m_dinA(axisA));
-    fcpB.m_featureIdB = vertexIdFromNormal(normalInA, m_dinB(axisB));
-    fcpA.m_featureIdA = (uint8_t)axisA;
-    fcpB.m_featureIdA = (uint8_t)(axisB + 4);
-
-    hkReal minDist = 1.0f;
-    if (numPoints > 0) {
-        const hkProcessCdPoint_s0110_b3a0* p = &m_result->m_contactPoints[base];
-        for (int k = manifold.m_numPoints; k != 0; k--, p++) {
-            if (p->m_contact.m_separatingNormal.w < minDist)
-                minDist = p->m_contact.m_separatingNormal.w;
-        }
-    }
-
-    tryToAddPointFaceA(manifold, fcpA, (uint16_t)maskB, minDist);
-    tryToAddPointFaceB(manifold, fcpB, (uint16_t)maskA, minDist);
-
-    if (manifold.m_faceVertexFeatureCount >= 4) {
-        manifold.m_isComplete.m_bool = true;
-        return;
-    }
-
-    if (g_hkBoxBoxAddAdditionalEdges) {
-        int b0 = g_hkBoxBoxNextAxis[axisB];
-        int a0 = g_hkBoxBoxNextAxis[axisA];
-        int a1 = g_hkBoxBoxNextAxis[axisA + 1];
-        normalInB.x = -normalInB.x;
-        normalInB.y = -normalInB.y;
-        normalInB.z = -normalInB.z;
-        int b1 = g_hkBoxBoxNextAxis[axisB + 1];
+        hkVector4_s00b6_5b10 normalInA;
+        setRotatedInverseDirByElement(normalInA, m_wTa->m_rotation, normal);
+        hkVector4_s00b6_5b10 normalInB;
+        setRotatedInverseDirByElement(normalInB, m_wTb->m_rotation, normal);
         normalInB.w = 0.0f;
-        addAdditionalEdges(manifold, a0, b0, a1, b1, normalInA, normalInB, minDist);
-        addAdditionalEdges(manifold, a0, b1, a1, b0, normalInA, normalInB, minDist);
-        addAdditionalEdges(manifold, a1, b0, a0, b1, normalInA, normalInB, minDist);
-        addAdditionalEdges(manifold, a1, b1, a0, b0, normalInA, normalInB, minDist);
-    }
+        normalInA.x = -normalInA.x;
+        normalInA.y = -normalInA.y;
+        normalInA.z = -normalInA.z;
+        normalInA.w = 0.0f;
 
-    checkCompleteness(manifold, maskA, maskB);
+        hkVector4_s00b6_5b10 absA;
+        setAbs4(absA, normalInA);
+        hkVector4_s00b6_5b10 absB;
+        setAbs4(absB, normalInB);
+
+        int axisA;
+        int maskA;
+        if (absA.x > absA.y) {
+            axisA = 0;
+            maskA = vertexBitX;
+        } else {
+            axisA = 1;
+            maskA = vertexBitY;
+        }
+        if (absA.z > absA(axisA)) {
+            axisA = 2;
+            maskA = vertexBitZ;
+        }
+        int axisB;
+        int maskB;
+        if (absB.x > absB.y) {
+            axisB = 0;
+            maskB = vertexBitX;
+        } else {
+            axisB = 1;
+            maskB = vertexBitY;
+        }
+        if (absB.z > absB(axisB)) {
+            axisB = 2;
+            maskB = vertexBitZ;
+        }
+
+        if (absA(axisA) < minCosAlignedFace)
+            return;
+        if (absB(axisB) < minCosAlignedFace)
+            return;
+
+        hkFeatureContactPoint_s0110_b3a0 fcpB;
+        fcpA.m_featureIdB = vertexIdFromNormal(normalInB, m_dinA(axisA));
+        fcpB.m_featureIdB = vertexIdFromNormal(normalInA, m_dinB(axisB));
+        fcpA.m_featureIdA = (uint8_t)axisA;
+        fcpB.m_featureIdA = (uint8_t)(axisB + 4);
+
+        hkReal minDist = 1.0f;
+        for (int k = 0; k < manifold.m_numPoints; k++)
+            minDist = hkMin2(m_result->m_contactPoints[base + k].m_contact.m_separatingNormal.w, minDist);
+
+        tryToAddPointFaceA(manifold, fcpA, (uint16_t)maskB, minDist);
+        tryToAddPointFaceB(manifold, fcpB, (uint16_t)maskA, minDist);
+
+        if (manifold.m_faceVertexFeatureCount >= minFacePoints) {
+            manifold.m_isComplete.m_bool = true;
+            return;
+        }
+
+        if (g_hkBoxBoxAddAdditionalEdges) {
+            normalInB.x = -normalInB.x;
+            normalInB.y = -normalInB.y;
+            normalInB.z = -normalInB.z;
+            int a0 = g_hkBoxBoxNextAxis[axisA];
+            int a1 = g_hkBoxBoxNextAxis[axisA + 1];
+            int b0 = g_hkBoxBoxNextAxis[axisB];
+            int b1 = g_hkBoxBoxNextAxis[axisB + 1];
+            normalInB.w = 0.0f;
+            addAdditionalEdges(manifold, a0, b0, a1, b1, normalInA, normalInB, minDist);
+            addAdditionalEdges(manifold, a0, b1, a1, b0, normalInA, normalInB, minDist);
+            addAdditionalEdges(manifold, a1, b0, a0, b1, normalInA, normalInB, minDist);
+            addAdditionalEdges(manifold, a1, b1, a0, b0, normalInA, normalInB, minDist);
+        }
+
+        checkCompleteness(manifold, maskA, maskB);
+    }
 }
 
 // ---- support object for hkGsk::checkTriangleBoundaries (migrated from slice s0110c160) ----

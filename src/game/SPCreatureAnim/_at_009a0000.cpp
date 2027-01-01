@@ -2814,7 +2814,25 @@ CacheIter3 CacheTree3::find(const CacheKey3& key)
 #pragma inline_depth(8)
 #include <math.h>
 
-struct V3 { float x, y, z; };
+struct V3
+{
+    float x, y, z;
+
+    V3() {}
+    V3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    V3(const V3& o) : x(o.x), y(o.y), z(o.z) {}
+    V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+};
+struct V4
+{
+    float x, y, z, w;
+
+    V4() {}
+    V4(const V3& v, float pw) : x(v.x), y(v.y), z(v.z), w(pw) {}
+};
 extern "C" void __cdecl PackColor(const float*, uint32_t*);
 #define FUN_0099cae0 ((void*(__cdecl*)(void*, const void*, int))&checkerlib::Normalize)
 
@@ -2886,46 +2904,53 @@ __declspec(noinline) void baked_animation_s009ac530::Create(uint32_t numFrames, 
 
 // 0x009AC690 baked_animation_s009ac530::GetFrameRange: context.cpp (its caller 0x009AFE90 is compiled knowing its registers)
 
-// @ 0x009AC7A0
-__declspec(noinline) void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback) {
-    float qx = b->z * a->y - b->y * a->z;
-    float qy = b->x * a->z - a->x * b->z;
-    float qz = a->x * b->y - b->x * a->y;
-    float alen = a->x * a->x + a->y * a->y + a->z * a->z;
-    float blen = b->x * b->x + b->y * b->y + b->z * b->z;
-    float w = a->x * b->x + a->y * b->y + a->z * b->z + sqrtf(alen * blen);
-    float q[4];
-    q[0] = qx;
-    q[1] = qy;
-    q[2] = qz;
-    q[3] = w;
+inline V3 Cross(const V3& a, const V3& b)
+{
+    return V3(a.GetY() * b.GetZ() - a.GetZ() * b.GetY(),
+              a.GetZ() * b.GetX() - a.GetX() * b.GetZ(),
+              a.GetX() * b.GetY() - a.GetY() * b.GetX());
+}
+inline float LengthSquared(const V3& v) { return v.GetX() * v.GetX() + v.GetY() * v.GetY() + v.GetZ() * v.GetZ(); }
+inline float Dot(const V3& a, const V3& b) { return a.GetX() * b.GetX() + a.GetY() * b.GetY() + a.GetZ() * b.GetZ(); }
+inline V4* SetIdentity(V4* out)
+{
+    out->x = out->y = out->z = 0.0f;
+    out->w = 1.0f;
+    return out;
+}
+// Half a turn about `axis`.
+inline V4* SetAxis(V4* out, const V3& axis)
+{
+    out->x = axis.x;
+    out->y = axis.y;
+    out->z = axis.z;
+    out->w = 0.0f;
+    return out;
+}
 
-    if (w >= 1e-6f) {
-        FUN_0099cae0((float*)out, q, 0);
-        return;
+// The shortest rotation that takes the direction `from` to `to`.  Opposite directions leave the axis open: `axis` when the
+// caller gives one, else any axis perpendicular to `from`.
+// @ 0x009AC7A0
+__declspec(noinline) V4* QuatFromVectors(V4* out, const V3& from, const V3& to, const V3* axis)
+{
+    const V3 cross = Cross(from, to);
+    const float w = sqrtf(LengthSquared(from) * LengthSquared(to)) + Dot(from, to);
+    if (w < 1e-6f)
+    {
+        if (1e-12f > LengthSquared(from) || 1e-12f > LengthSquared(to))
+            return SetIdentity(out);
+        if (axis)
+            return SetAxis(out, *axis);
+
+        V3 perpendicular;
+        perpendicular.x = perpendicular.y = perpendicular.z = 0.0f;
+        V3 other;
+        V3 direction;
+        PerpPair(NormalizeVec3(&direction.x, &from.x, 0), &perpendicular.x, &other.x);
+        return SetAxis(out, perpendicular);
     }
-    if (alen >= 1e-12f && blen >= 1e-12f) {
-        if (fallback) {
-            out->x = fallback->x;
-            out->y = fallback->y;
-            out->z = fallback->z;
-            ((float*)out)[3] = 0.0f;
-            return;
-        }
-        float tmp[3] = { 0.0f, 0.0f, 0.0f };
-        float scratch[3];
-        int r = ((int(__cdecl*)(const float*, const V3*, int, float*, void*))&NormalizeVec3)(q, a, 0, tmp, scratch);
-        ((void(__cdecl*)(int))&PerpPair)(r);
-        out->x = tmp[0];
-        out->y = tmp[1];
-        out->z = tmp[2];
-        ((float*)out)[3] = 0.0f;
-        return;
-    }
-    out->x = 0.0f;
-    out->y = 0.0f;
-    out->z = 0.0f;
-    ((float*)out)[3] = 1.0f;
+    ((V4* (__cdecl*)(V4*, const V4&, float*))&checkerlib::Normalize)(out, V4(cross, w), 0);
+    return out;
 }
 
 // ===========================================================================

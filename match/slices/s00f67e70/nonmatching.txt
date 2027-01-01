@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00f68070  968  complete, behaviourally equivalent (difftest WEAK: 291 valid inputs, no mismatch); BuildBrush - control flow, the BigAlloc descriptor, the per-face vertex walk, the texture-flip table selects and the index-buffer loop all reproduce the original shape, but register allocation, spill slots and the exact x87/SSE split of the colour math differ; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

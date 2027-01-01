@@ -1,6 +1,5 @@
 # <va> <diff-bytes> <reason>
 0057af00 3825 complete; same calls/vslots/constants in the same order, size 0.98x; stack-slot layout, register allocation and block order differ
-00582250 2048 complete; /O2 register allocation and frame size (0xa0 vs 0xc0) differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00583900 150 schedule: complete; 21 bytes smaller: the box shrink and midpoint float expressions are scheduled differently (same arithmetic), the box copy lands 4 bytes lower in the frame
 0058a950 0 migrate: byte-exact in match/slices/s00589ce0/s00589ce0.cpp, not yet in src/game: renamed stand-ins (NameProvider_s0058_9ce0/EditorUI_s0058_9ce0/RcRelease_s0058_9ce0) and operator new[] spelling change the codegen; bytes differ
 00577e10  5045  complete (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast); x87/SSE scheduling, stack layout and rotation-matrix helper inlining differ

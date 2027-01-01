@@ -525,22 +525,25 @@ struct AppEditor {
     AppEditor& operator=(const AppEditor& x);
     void  insertRange(int count, char* first, int index);
 };
-struct SelRec28 {                   // 0x28-byte group
-    int*   idxBegin;    // +0x00
-    int*   idxEnd;      // +0x04
-    char   pad08[0x0c]; // +0x08
-    float* weights;     // +0x14 weight/visibility flags per index
+struct MorphWeights {               // 0x28 bytes: the vertices one channel moves, with their weights
+    int*   mpIndices;       // +0x00
+    int*   mpIndicesEnd;    // +0x04
+    int    mPad08[3];
+    float* mpWeights;       // +0x14
+    int    mPad18[4];
+    int size() const { return (int)(mpIndicesEnd - mpIndices); }
 };
-struct SelRec50 {                   // 0x50-byte group, two 0x28 sub-records
-    int*   idxBegin;    // +0x00
-    int*   idxEnd;      // +0x04
-    char   pad08[0x0c]; // +0x08
-    float* pos;         // +0x14 xyz triples
-    char   pad18[0x10]; // +0x18
-    int*   idx2Begin;   // +0x28
-    int*   idx2End;     // +0x2c
-    char   pad30[0x0c]; // +0x30
-    float* pos2;        // +0x3c xyz triples
+struct MorphDeltas {                // 0x28 bytes: the vertices one shape moves, with their offsets
+    int*   mpIndices;       // +0x00
+    int*   mpIndicesEnd;    // +0x04
+    int    mPad08[3];
+    Vec3*  mpDeltas;        // +0x14
+    int    mPad18[4];
+    int size() const { return (int)(mpIndicesEnd - mpIndices); }
+};
+struct MorphShape {                 // 0x50 bytes
+    MorphDeltas mPositions;
+    MorphDeltas mNormals;
 };
 struct Empty_s0042b9e0 {};
 namespace mig_s0042b9e0 {
@@ -571,6 +574,8 @@ struct SelRecD0 {                   // 0xd0-byte usage record
     char     padB4[0x08];// +0xb4
     IntVecF  remap;     // +0xbc index remap
     int      remapAllocator[2];
+    bool HasNormals() const { return view1Begin != view1End; }
+    bool TestFlag(int bit) const { return ((flags >> bit) & 1) != 0; }
 };
 inline SP::cMDPrimitive::cMDPrimitive()
     : mPrimType(SP::kMDTriangleList), mSection(0), mStart(0), mEnd(0), mSubset(0)
@@ -578,11 +583,11 @@ inline SP::cMDPrimitive::cMDPrimitive()
 }
 struct SelEditor {
     char       pad00[0x08];  // +0x00
-    float*     sizeBegin;    // +0x08 vertex-size triples
-    float*     sizeEnd;      // +0x0c
+    Vec3*      mpPositions;    // +0x08
+    Vec3*      mpPositionsEnd; // +0x0c
     char       pad10[0x0c];  // +0x10
-    float*     size2Begin;   // +0x1c
-    float*     size2End;     // +0x20
+    Vec3*      mpNormals;      // +0x1c
+    Vec3*      mpNormalsEnd;   // +0x20
     char       pad24[0xac];  // +0x24
     SelRecD0*  recBegin;     // +0xd0
     SelRecD0*  recEnd;       // +0xd4
@@ -593,48 +598,16 @@ struct SelEditor {
     char*      keyBegin;     // +0xf8 8-byte inner keys
     char*      keyEnd;       // +0xfc
     char       pad100[0x20]; // +0x100
-    SelRec28*  r28Begin;     // +0x120
-    SelRec28*  r28End;       // +0x124
+    MorphWeights* mpWeights;   // +0x120
+    MorphWeights* mpWeightsEnd; // +0x124
     char       pad128[0x0c]; // +0x128
-    SelRec50*  r50Begin;     // +0x134
-    SelRec50*  r50End;       // +0x138
+    MorphShape* mpShapes;      // +0x134
+    MorphShape* mpShapesEnd;   // +0x138
 };
-static unsigned* gfxCountArray(int count)
-{
-    unsigned* a = 0;
-    if (count != 0) {
-        a = (unsigned*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
-        for (int k = 0; k < count; ++k)
-            a[k] = 0;
-    }
-    return a;
-}
 struct IntVec { int* begin; int* end; int* cap; };
 void __fastcall FUN_0052c730(IntVec* self, int unused, IntVec* other); // 0x0052c730 eastl vector swap (this in ecx)
 extern "C" int  __cdecl FUN_00921240(int* vec) throw(...);                               // 0x00921240 sort key for a group vector
 void __cdecl FUN_00715e50(int* first, int* last, int key);         // 0x00715e50 stable sort by that key
-static void PushU32(IntVec* v, int value)
-{
-    if (v->end < v->cap) {
-        *v->end = value;
-        v->end = v->end + 1;
-        return;
-    }
-    int cur = (int)(v->end - v->begin);
-    int cap = (int)(v->cap - v->begin);
-    int ncap = cap * 2;
-    if (ncap < cur + 1)
-        ncap = cur + 1;
-    int* p = (int*)operator new[]((unsigned)(ncap * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
-    for (int k = 0; k < cur; ++k)
-        p[k] = v->begin[k];
-    p[cur] = value;
-    if (v->begin != 0 && ((int*)v->begin)[-1] != 0)
-        operator delete[](v->begin);
-    v->begin = p;
-    v->end = p + cur + 1;
-    v->cap = p + ncap;
-}
 struct Rec20;
 struct Rec20Vec { __declspec(noalias) void DoInsertValue(Rec20* position, const Rec20& value); };
 // 0x004aa350: SP::evector<SP::cSPEditorPart*>::evector(unsigned, unsigned const&) — declared here
@@ -2461,77 +2434,6 @@ void MeshBuilder::addDiff134_hi1(int slot, int index, const Vec3* pt)
     p134[slot].v3c.push_back(delta);
 }
 
-// @ 0x007173e0
-void __fastcall FUN_007173e0(SelEditor* self)
-{
-    int n1 = (int)(self->sizeEnd - self->sizeBegin) / 3;
-    unsigned* c1 = gfxCountArray(n1);
-    int n2 = (int)(self->sizeEnd - self->sizeBegin) / 3;
-    unsigned* c2 = gfxCountArray(n2);
-    int n3 = (int)(self->size2End - self->size2Begin) / 3;
-    unsigned* c3 = gfxCountArray(n3);
-    int groups = (int)(self->r28End - self->r28Begin);
-    if (groups > 0) {
-        for (int i = 0; i < groups; ++i) {
-            SelRec28* r = self->r28Begin + i;
-            int cnt = (int)(r->idxEnd - r->idxBegin);
-            for (int j = 0; j < cnt; ++j) {
-                if (r->weights[j] > 0.0001f)
-                    ++c1[r->idxBegin[j]];
-            }
-        }
-    }
-    int groups50 = (int)(self->r50End - self->r50Begin);
-    if (groups50 > 0) {
-        for (int i = 0; i < groups50; ++i) {
-            SelRec50* r = self->r50Begin + i;
-            int cnt = (int)(r->idxEnd - r->idxBegin);
-            for (int j = 0; j < cnt; ++j) {
-                const float* p = r->pos + j * 3;
-                if (p[0] * p[0] + p[1] * p[1] + p[2] * p[2] > 9.999999e-09f)
-                    ++c2[r->idxBegin[j]];
-            }
-            int cnt2 = (int)(r->idx2End - r->idx2Begin);
-            for (int j = 0; j < cnt2; ++j) {
-                const float* p = r->pos2 + j * 3;
-                if (p[0] * p[0] + p[1] * p[1] + p[2] * p[2] > 9.999999e-09f)
-                    ++c3[r->idx2Begin[j]];
-            }
-        }
-    }
-    int recs = (int)(self->recEnd - self->recBegin);
-    if (recs > 0) {
-        for (int i = 0; i < recs; ++i) {
-            SelRecD0* r = self->recBegin + i;
-            if (r->idxBegin != r->idxEnd) {
-                for (int j = 0; j < r->count; ++j) {
-                    int idx = r->idxBegin[j];
-                    if ((int)c1[idx] > 0)
-                        r->flags |= 0x100;
-                    if ((int)c2[idx] > 0)
-                        r->flags |= 0x200;
-                    if ((r->flags & 0x100) != 0 && (r->flags & 0x200) != 0)
-                        break;
-                }
-            }
-            if (r->view1Begin != r->view1End) {
-                for (int j = 0; j < r->count; ++j) {
-                    if ((int)c3[r->view1Begin[j]] > 0) {
-                        r->flags |= 0x400;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    if (c3 != 0 && ((int*)c3)[-1] != 0)
-        operator delete[](c3);
-    if (c2 != 0 && ((int*)c2)[-1] != 0)
-        operator delete[](c2);
-    if (c1 != 0 && ((int*)c1)[-1] != 0)
-        operator delete[](c1);
-}
-
 // @ 0x00717820
 void Vec30::resize(unsigned n, const void* value)
 {
@@ -2607,7 +2509,12 @@ struct IndexVectorBase {
     int* mpEnd;
     int* mpCapacity;
     int  mAllocator[2];
-    static int* DoAllocate(unsigned n) { return (int*)(n ? operator new[](n * sizeof(int), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1) : 0); }
+    static void* AllocateBytes(unsigned n)
+    {
+        const unsigned& bytes = n;
+        return operator new[](bytes, "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
+    }
+    static int* DoAllocate(unsigned n) { return (int*)(n ? AllocateBytes(n * sizeof(int)) : 0); }
     __forceinline explicit IndexVectorBase(unsigned n)
     {
         int*& begin = mpBegin;
@@ -2683,6 +2590,83 @@ void __cdecl FUN_00717bd0(const IndexVector& order, IndexVector& values)
     for (unsigned i = 0; i < order.size(); ++i)
         remapped[i] = values[order[i]];
     values.swap(remapped);
+}
+
+static inline float LengthSquared(const Vec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// @ 0x007173e0
+// Marks every usage record (section) that uses a vertex some morph moves: 0x100 when a weight list names one of its
+// positions, 0x200 when a shape moves one of its positions, 0x400 when a shape turns one of its normals.
+// The counting loops test at the bottom: retail does not unroll them, and cl 15 unrolls a `for` loop over floats.
+void __fastcall FUN_007173e0(SelEditor* self)
+{
+    IndexVector weighted((int)(self->mpPositionsEnd - self->mpPositions));
+    IndexVector moved((int)(self->mpPositionsEnd - self->mpPositions));
+    IndexVector turned((int)(self->mpNormalsEnd - self->mpNormals));
+
+    const int numWeights = (int)(self->mpWeightsEnd - self->mpWeights);
+    for (int i = 0; i < numWeights; ++i) {
+        {
+            int j = 0;
+            const int count = self->mpWeights[i].size();
+            if (count > 0) {
+                do {
+                    if (self->mpWeights[i].mpWeights[j] > 0.0001f)
+                        ++weighted[self->mpWeights[i].mpIndices[j]];
+                } while (++j < count);
+            }
+        }
+    }
+
+    const int numShapes = (int)(self->mpShapesEnd - self->mpShapes);
+    for (int i = 0; i < numShapes; ++i) {
+        {
+            int j = 0;
+            const int count = self->mpShapes[i].mPositions.size();
+            if (count > 0) {
+                do {
+                    if (LengthSquared(self->mpShapes[i].mPositions.mpDeltas[j]) > 9.999999e-09f)
+                        ++moved[self->mpShapes[i].mPositions.mpIndices[j]];
+                } while (++j < count);
+            }
+        }
+        {
+            int j = 0;
+            const int count = self->mpShapes[i].mNormals.size();
+            if (count > 0) {
+                do {
+                    if (LengthSquared(self->mpShapes[i].mNormals.mpDeltas[j]) > 9.999999e-09f)
+                        ++turned[self->mpShapes[i].mNormals.mpIndices[j]];
+                } while (++j < count);
+            }
+        }
+    }
+
+    const int numRecords = (int)(self->recEnd - self->recBegin);
+    for (int i = 0; i < numRecords; ++i) {
+        SelRecD0& record = self->recBegin[i];
+        if (record.idxBegin != record.idxEnd) {
+            for (int j = 0; j < record.count; ++j) {
+                const int index = record.idxBegin[j];
+                if (weighted[index] > 0)
+                    record.flags |= 0x100;
+                if (moved[index] > 0)
+                    record.flags |= 0x200;
+                if (record.TestFlag(8) && record.TestFlag(9))
+                    break;
+            }
+        }
+        if (self->recBegin[i].HasNormals()) {
+            SelRecD0& normalRecord = self->recBegin[i];
+            const int count = normalRecord.count;
+            for (int j = 0; j < count; ++j) {
+                if (turned[normalRecord.view1Begin[j]] > 0) {
+                    normalRecord.flags |= 0x400;
+                    break;
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00717cb0

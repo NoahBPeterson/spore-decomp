@@ -54,3 +54,4 @@
 ../src/game/Havok/_at_01100000.cpp  ?queryObb@hkMoppObbVirtualMachine@@QAEXPBUhkMoppCode_s0110_1c00@@ABUhkTransform_s0110_1c00@@ABUhkVector4_s0110_1c00@@MPAU?$hkArray@UhkMoppPrimitiveInfo@@@@@Z  01101c00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?hkPackSigns2@@YAXABUhkVector4_s0110_8460@@0PAUhkSignBytes@@HH@Z  01108750  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  _hkCollideCapsuleUtilManifoldCapsVsCaps  01106490  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?calcManifold@hkBoxBoxCollisionDetection_s0110_b3a0@@QBEXAAVhkBoxBoxManifold_s0110_b3a0@@@Z  0110b3a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

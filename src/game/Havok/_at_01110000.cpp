@@ -769,9 +769,10 @@ public:
 	int m_capacityAndFlags;
 
 	__forceinline hkArray(int size, const T& fill)
-		: m_data((T*)((hkThreadMemory*)&hkThreadMemory_s0111_7840::getInstance())->allocateChunk(size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY)),
-		  m_size(size), m_capacityAndFlags(size)
+		: m_size(size), m_capacityAndFlags(size)
 	{
+		hkThreadMemory& memory = *(hkThreadMemory*)&hkThreadMemory_s0111_7840::getInstance();
+		m_data = (T*)memory.allocateChunk(size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 		for (int i = 0; i < size; i++)
 			m_data[i] = fill;
 	}
@@ -789,7 +790,8 @@ public:
 	{
 		if (m_size == getCapacity())
 			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
-		m_data[m_size++] = e;
+		T& slot = m_data[m_size++];
+		slot = e;
 	}
 	T& expandOne()
 	{
@@ -799,12 +801,15 @@ public:
 	}
 };
 #define HK_REAL_MAX 3.40282e+38f
-__forceinline float hkMath_sqrt(float r) { return (float)sqrt((double)r); }       // hkMath::sqrt (inline fsqrt)
-__forceinline float hkMath_sqrtInverse(float r) { return DAT_01485720 / hkMath_sqrt(r); }  // hkMath::sqrtInverse
+__forceinline float hkMath_sqrt(float r) { return (float)sqrt(r); }       // hkMath::sqrt (inline fsqrt)
+__forceinline float hkMath_sqrtInverse(float r) { return 1.0f / hkMath_sqrt(r); }  // hkMath::sqrtInverse
 __forceinline float hkMath_fabs(float r) { return (float)fabs((double)r); }        // hkMath::fabs
 struct __declspec(align(16)) hkVector4_s0111_7840
 {
 	float x, y, z, w;
+
+	__forceinline hkVector4_s0111_7840() {}
+	__forceinline void operator=(const hkVector4_s0111_7840& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
 
 	__forceinline float& operator()(int i) { return (&x)[i]; }
 	__forceinline const float& operator()(int i) const { return (&x)[i]; }
@@ -812,8 +817,16 @@ struct __declspec(align(16)) hkVector4_s0111_7840
 	__forceinline void setSub4(const hkVector4_s0111_7840& a, const hkVector4_s0111_7840& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
 	__forceinline void setNeg4(const hkVector4_s0111_7840& a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
 	__forceinline void add4(const hkVector4_s0111_7840& a) { x += a.x; y += a.y; z += a.z; w += a.w; }
-	__forceinline void add3clobberW(const hkVector4_s0111_7840& a) { x += a.x; y += a.y; z += a.z; }
+	__forceinline void add3clobberW(const hkVector4_s0111_7840& a) { const float ax = a.x; const float ay = a.y; const float az = a.z; const float nx = x + ax; const float ny = y + ay; const float nz = z + az; x = nx; y = ny; z = nz; }
 	__forceinline void setCross(const hkVector4_s0111_7840& a, const hkVector4_s0111_7840& b)
+	{
+		const float nx = a(1) * b(2) - a(2) * b(1);
+		const float ny = a(2) * b(0) - a(0) * b(2);
+		const float nz = a(0) * b(1) - a(1) * b(0);
+		set(nx, ny, nz, 0.0f);
+	}
+	// The same three written without the accessor and brackets, as removeCollinearVertices needs them for its operand order.
+	__forceinline void setCrossClearWFirst(const hkVector4_s0111_7840& a, const hkVector4_s0111_7840& b)
 	{
 		const float nx = a.y * b.z - a.z * b.y;
 		const float ny = a.z * b.x - a.x * b.z;
@@ -823,26 +836,31 @@ struct __declspec(align(16)) hkVector4_s0111_7840
 		y = ny;
 		z = nz;
 	}
+	__forceinline float dot3Flat(const hkVector4_s0111_7840& a) const { return x * a.x + y * a.y + z * a.z; }
+	__forceinline float lengthSquared3Flat() const { return x * x + y * y + z * z; }
 	__forceinline void mul4(float s) { x = x * s; y = y * s; z = z * s; w = w * s; }
-	__forceinline float dot3(const hkVector4_s0111_7840& a) const { return x * a.x + y * a.y + z * a.z; }
-	__forceinline float lengthSquared3() const { return x * x + y * y + z * z; }
+	__forceinline float dot3(const hkVector4_s0111_7840& a) const { return (x * a(0)) + (y * a(1)) + (z * a(2)); }
+	__forceinline float lengthSquared3() const { return (x * x) + (y * y) + (z * z); }
 	__forceinline float length3() const { return hkMath_sqrt(lengthSquared3()); }
 	__forceinline void normalize3()
 	{
+		mul4(lengthInverse3());
+	}
+	__forceinline float lengthInverse3() const
+	{
 		const float len2 = lengthSquared3();
-		const float inv = (len2 != kZero) ? DAT_01485720 / hkMath_sqrt(len2) : kZero;
-		mul4(inv);
+		return (len2 != 0.0f) ? 1.0f / hkMath_sqrt(len2) : 0.0f;
 	}
 	__forceinline void normalize3IfNotZero()
 	{
-		const float len2 = lengthSquared3();
-		const float inv = (len2 != kZero) ? hkMath_sqrtInverse(len2) : kZero;
+		const float len2 = lengthSquared3Flat();
+		const float inv = (len2 != 0.0f) ? hkMath_sqrtInverse(len2) : 0.0f;
 		(*this)(0) *= inv;
 		(*this)(1) *= inv;
 		(*this)(2) *= inv;
 	}
 	// Plane through p with this (unit) normal: w = -n.p
-	__forceinline void setPlaneDistance(const hkVector4_s0111_7840& p) { w = -dot3(p); }
+	__forceinline void setPlaneDistance(const hkVector4_s0111_7840& p) { (*this)(3) = -dot3(p); }
 };
 class hkGeomConvexHullBuilder_s0111_7840
 {
@@ -854,7 +872,7 @@ public:
 };
 static __forceinline void makeSidePlane(hkVector4_s0111_7840& plane, const hkVector4_s0111_7840& outside, const hkVector4_s0111_7840& p)
 {
-	const float sign = (plane.dot3(outside) < 1e-6f) ? -1.0f : DAT_01485720;
+	const float sign = (plane.dot3(outside) < 1e-6f) ? -1.0f : 1.0f;
 	plane.mul4(sign);
 	plane.normalize3();
 	plane.setPlaneDistance(p);
@@ -3389,6 +3407,8 @@ void hkGeomConvexHullBuilder_s0111_17140::addWrappingLines(const hkGeomConvexHul
 // @ 0x01117840
 void hkGeomConvexHullBuilder_s0111_7840::generateHullFromPlanarPoints(const hkVector4_s0111_7840& normal, const hkVector4_s0111_7840* points, int numPoints, hkArray<hkVector4_s0111_7840>& usedPoints, hkArray<hkVector4_s0111_7840>& planeEquations)
 {
+	const int noIndex = -1;
+
 	planeEquations.clear();
 	hkVector4_s0111_7840 negNormal;
 	negNormal.setNeg4(normal);
@@ -3399,21 +3419,21 @@ void hkGeomConvexHullBuilder_s0111_7840::generateHullFromPlanarPoints(const hkVe
 
 	// A direction inside the plane.
 	hkVector4_s0111_7840 perp;
-	if (hkMath_fabs(DAT_01485720 - hkMath_fabs(normal.z)) < 1e-6f)
+	int startIndex = noIndex;
+	if (hkMath_fabs(1.0f - hkMath_fabs(normal.z)) < 1e-6f)
 	{
 		hkVector4_s0111_7840 xAxis;
-		xAxis.set(1.0f, kZero, kZero, kZero);
+		xAxis.set(1.0f, 0.0f, 0.0f, 0.0f);
 		perp.setCross(xAxis, normal);
 	}
 	else
 	{
 		hkVector4_s0111_7840 zAxis;
-		zAxis.set(kZero, kZero, 1.0f, kZero);
+		zAxis.set(0.0f, 0.0f, 1.0f, 0.0f);
 		perp.setCross(normal, zAxis);
 	}
 
 	// Start with the point furthest along it: it is on the hull.
-	int startIndex = -1;
 	{
 		float maxDist = -HK_REAL_MAX;
 		for (int i = 0; i < numPoints; i++)
@@ -3429,14 +3449,14 @@ void hkGeomConvexHullBuilder_s0111_7840::generateHullFromPlanarPoints(const hkVe
 	used[startIndex] = true;
 	usedPoints.pushBack(points[startIndex]);
 
-	int prevIndex = startIndex;
-	int currentIndex = startIndex;
-	int nextIndex = -1;
-	int secondIndex = -1;
 
 	hkVector4_s0111_7840 direction;
 	direction.setCross(perp, normal);
 	direction.add3clobberW(perp);
+	int prevIndex = startIndex;
+	int currentIndex = startIndex;
+	int nextIndex = noIndex;
+	int secondIndex = noIndex;
 
 	for (;;)
 	{
@@ -3453,15 +3473,15 @@ void hkGeomConvexHullBuilder_s0111_7840::generateHullFromPlanarPoints(const hkVe
 			edge.setSub4(points[i], points[currentIndex]);
 			hkVector4_s0111_7840 cross;
 			cross.setCross(direction, edge);
-			const float invLen = hkMath_sqrtInverse(edge.lengthSquared3());
-			float sinAngle = cross.length3() * invLen;
-			const float cosAngle = edge.dot3(direction) * invLen;
-			if (cross.dot3(normal) > kZero)
+			const float len = edge.length3();
+			float sinAngle = hkMath_sqrt((cross(0) * cross(0)) + (cross(1) * cross(1)) + (cross(2) * cross(2))) / len;
+			const float cosAngle = edge.dot3(direction) / len;
+			if (cross.dot3(normal) > 0.0f)
 				sinAngle *= -1.0f;
 			float angle;
-			if (cosAngle < kZero)
+			if (cosAngle < 0.0f)
 				angle = 2.0f - sinAngle;
-			else if (sinAngle > kZero)
+			else if (sinAngle > 0.0f)
 				angle = sinAngle;
 			else
 				angle = 4.0f - sinAngle;
@@ -3476,17 +3496,17 @@ void hkGeomConvexHullBuilder_s0111_7840::generateHullFromPlanarPoints(const hkVe
 		if (currentIndex != startIndex)
 		{
 			// Side plane through the edge (prev -> current).
-			const hkVector4_s0111_7840& current = points[currentIndex];
 			hkVector4_s0111_7840 edgeIn;
-			edgeIn.setSub4(current, points[prevIndex]);
+			edgeIn.setSub4(points[currentIndex], points[prevIndex]);
 			hkVector4_s0111_7840 edgeOut;
-			edgeOut.setSub4(current, points[nextIndex]);
+			edgeOut.setSub4(points[currentIndex], points[nextIndex]);
+			const hkVector4_s0111_7840& current = points[currentIndex];
 			hkVector4_s0111_7840& plane = planeEquations.expandOne();
 			hkVector4_s0111_7840 inPlaneNormal;
-			if (prevIndex == nextIndex)
-				inPlaneNormal = normal;
-			else
+			if (prevIndex != nextIndex)
 				inPlaneNormal.setCross(edgeIn, edgeOut);
+			else
+				inPlaneNormal = normal;
 			plane.setCross(edgeIn, inPlaneNormal);
 			makeSidePlane(plane, edgeOut, current);
 		}
@@ -3515,11 +3535,12 @@ void hkGeomConvexHullBuilder_s0111_7840::generateHullFromPlanarPoints(const hkVe
 	{
 		const hkVector4_s0111_7840& next = points[nextIndex];
 		hkVector4_s0111_7840 edgeIn;
-		edgeIn.setSub4(next, points[currentIndex]);
+		edgeIn.setSub4(points[nextIndex], points[currentIndex]);
 		hkVector4_s0111_7840 edgeOut;
-		edgeOut.setSub4(next, points[secondIndex]);
+		edgeOut.setSub4(points[nextIndex], points[secondIndex]);
 		hkVector4_s0111_7840& plane = planeEquations.expandOne();
-		plane.setCross(edgeIn, planeEquations[0]);
+		const hkVector4_s0111_7840& hullNormal = planeEquations[0];
+		plane.setCross(edgeIn, hullNormal);
 		makeSidePlane(plane, edgeOut, next);
 	}
 }
@@ -3546,27 +3567,27 @@ void hkGeomConvexHullBuilder_s0111_7840::removeCollinearVertices(hkArray<hkVecto
 				hkVector4_s0111_7840 c;  c.setSub4(verts[k], verts[j]);  c.normalize3IfNotZero();
 				hkVector4_s0111_7840 nc; nc.setNeg4(c);
 
-				hkVector4_s0111_7840 cross1; cross1.setCross(a, b);
-				const float len1 = cross1.lengthSquared3();
-				const float dot1 = a.dot3(b);
+				hkVector4_s0111_7840 cross1; cross1.setCrossClearWFirst(a, b);
+				const float len1 = cross1.lengthSquared3Flat();
+				const float dot1 = a.dot3Flat(b);
 				if (len1 < tolerance && dot1 < 0.0f)
 				{
 					verts[i](3) = 1.0f;
 				}
 				else
 				{
-					hkVector4_s0111_7840 cross2; cross2.setCross(c, nb);
-					const float len2 = cross2.lengthSquared3();
-					const float dot2 = c.dot3(nb);
+					hkVector4_s0111_7840 cross2; cross2.setCrossClearWFirst(c, nb);
+					const float len2 = cross2.lengthSquared3Flat();
+					const float dot2 = c.dot3Flat(nb);
 					if (len2 < tolerance && dot2 < 0.0f)
 					{
 						verts[k](3) = 1.0f;
 					}
 					else
 					{
-						hkVector4_s0111_7840 cross3; cross3.setCross(na, nc);
-						const float len3 = cross3.lengthSquared3();
-						const float dot3 = nc.dot3(na);
+						hkVector4_s0111_7840 cross3; cross3.setCrossClearWFirst(na, nc);
+						const float len3 = cross3.lengthSquared3Flat();
+						const float dot3 = nc.dot3Flat(na);
 						if (len3 < tolerance && dot3 < 0.0f)
 							verts[j](3) = 1.0f;
 					}

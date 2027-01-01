@@ -422,6 +422,13 @@ class vector_3_s009b_a4c0 { public:
         r.z = z + o.z;
         return r;
     }
+    vector_3_s009b_a4c0 operator-(const vector_3_s009b_a4c0& o) const {
+        vector_3_s009b_a4c0 r;
+        r.x = x - o.x;
+        r.y = y - o.y;
+        r.z = z - o.z;
+        return r;
+    }
     vector_3_s009b_a4c0 operator*(float s) const { return vector_3_s009b_a4c0(x * s, y * s, z * s); }
     vector_3_s009b_a4c0& operator+=(const vector_3_s009b_a4c0& o) { x += o.x; y += o.y; z += o.z; return *this; }
     float Length() const { return (float)sqrt((double)x * x + (double)y * y + (double)z * z); }
@@ -558,11 +565,76 @@ namespace nSPCreatureAnim {
 char g_GoalUseAltFlags = 1;          // 0x01550c2c (use flags_150 instead of flags_154)
 }
 namespace nSPCreatureAnim {
+// creature_part_caps lives at +8 of this holder; GetCap looks a FOURCC up in NameFOURCCs[32]
+// (0-terminated) and returns Values[i], or the default if absent.  Retail 0x009b3050 (thiscall).
+unsigned long CapFlagCreature(unsigned long fourcc);               // 0x009b2f90
+struct creature_part_caps_holder {
+  unsigned long mFlags;                        // +0x00: OR of flags for all listed caps
+  unsigned long mFlagsOn;                      // +0x04: OR of flags for enabled caps
+  unsigned long mNames[32];                    // +0x08: FOURCC list (0-terminated)
+  bool mValues[32];                            // +0x88: per-slot enabled byte
+
+  bool GetCapCreature(unsigned long fourcc, bool bDefault) const;  // 0x009b3050
+  bool HasCapCreature(unsigned long fourcc) const;                 // 0x009b30e0
+  void SetCap(unsigned long fourcc, bool bValue);                  // 0x009b3090
+  unsigned long GetFreeSlot() const;                               // 0x009b3110
+  __declspec(noinline) void RecomputeCreature();                   // 0x009b3010
+
+  __forceinline void RecomputeInline() {
+    mFlagsOn = 0;
+    mFlags = 0;
+    for (unsigned long i = 0; i < 32; ++i) {
+      unsigned long name = mNames[i];
+      if (name == 0)
+        return;
+      unsigned long flag = CapFlagCreature(name);
+      mFlags |= flag;
+      if (mValues[i])
+        mFlagsOn |= flag;
+    }
+  }
+  __forceinline void SetCapInline(unsigned long fourcc, bool bValue) {
+    for (unsigned long i = 0; i < 32; ++i) {
+      unsigned long name = mNames[i];
+      if (fourcc == name) {
+        mValues[i] = bValue;
+        break;
+      }
+      if (name == 0) {
+        mNames[i] = fourcc;
+        mValues[i] = bValue;
+        break;
+      }
+    }
+    RecomputeInline();
+  }
+};
+}
+namespace nSPCreatureAnim {
+// Tests one bit of a set of capability flags.
+inline bool CapFlagBit(uint32_t flags, int bit) { return (flags >> bit) & 1; }
 struct anim_body_data {                    // stride 0x468
     uint32_t pad_000[0x10c / 4];
     checkerlib::vector_3_s009b_a4c0 rest_center__SCALABLE;        // +0x10c
     Vector4 rest_orientation_q;           // +0x118
-    uint32_t pad_128[(0x468 - 0x128) / 4];
+    uint32_t pad_128[(0x138 - 0x128) / 4];
+    checkerlib::vector_3 local_half_extents;           // +0x138
+    uint32_t pad_144[(0x150 - 0x144) / 4];
+    creature_part_caps_holder caps;       // +0x150
+    unsigned long bidx;                   // +0x1f8
+    unsigned long parent_bidx;            // +0x1fc (-1: root)
+    unsigned long symmetric_bidx;         // +0x200
+    unsigned long first_child_bidx;       // +0x204
+    unsigned long num_children;           // +0x208
+    unsigned long num_all_children;       // +0x20c
+    uint32_t pad_210;
+    anim_body_data* parent;               // +0x214
+    uint32_t pad_218[(0x344 - 0x218) / 4];
+    checkerlib::vector_3 local_joint_r;                // +0x344
+    checkerlib::vector_3 parent_local_joint_r;         // +0x350
+    uint32_t pad_35c[(0x468 - 0x35c) / 4];
+
+
 };
 }
 namespace nSPCreatureAnim {
@@ -588,10 +660,6 @@ struct wiggle_data {                       // size 0x39 (padded to 0x3c)
     uint8_t  flag_038;                     // +0x38
     void CopyFrom(const wiggle_data* w);   // 0x009b3ab0 (0x39-byte copy)
 };
-}
-namespace nSPCreatureAnim {
-bool CalcWiggle(creature_anim* anim, anim_body_data* body, wiggle_data* w,
-                int a4, int a5, int a6, int a7, int a8, int a9);   // 0x009ba180
 }
 // ---- items of slice s009ba4c0 end
 
@@ -3119,50 +3187,6 @@ struct creature_anim_state_s009b_2e50 {              // retail size 0xf4
   float       m0f0;                                   // +0x0f0
 
   creature_anim_state_s009b_2e50* Init();             // 0x009b2e50
-};
-// creature_part_caps lives at +8 of this holder; GetCap looks a FOURCC up in NameFOURCCs[32]
-// (0-terminated) and returns Values[i], or the default if absent.  Retail 0x009b3050 (thiscall).
-unsigned long CapFlagCreature(unsigned long fourcc);               // 0x009b2f90
-struct creature_part_caps_holder {
-  unsigned long mFlags;                        // +0x00: OR of flags for all listed caps
-  unsigned long mFlagsOn;                      // +0x04: OR of flags for enabled caps
-  unsigned long mNames[32];                    // +0x08: FOURCC list (0-terminated)
-  bool mValues[32];                            // +0x88: per-slot enabled byte
-
-  bool GetCapCreature(unsigned long fourcc, bool bDefault) const;  // 0x009b3050
-  bool HasCapCreature(unsigned long fourcc) const;                 // 0x009b30e0
-  void SetCap(unsigned long fourcc, bool bValue);                  // 0x009b3090
-  unsigned long GetFreeSlot() const;                               // 0x009b3110
-  __declspec(noinline) void RecomputeCreature();                   // 0x009b3010
-
-  __forceinline void RecomputeInline() {
-    mFlagsOn = 0;
-    mFlags = 0;
-    for (unsigned long i = 0; i < 32; ++i) {
-      unsigned long name = mNames[i];
-      if (name == 0)
-        return;
-      unsigned long flag = CapFlagCreature(name);
-      mFlags |= flag;
-      if (mValues[i])
-        mFlagsOn |= flag;
-    }
-  }
-  __forceinline void SetCapInline(unsigned long fourcc, bool bValue) {
-    for (unsigned long i = 0; i < 32; ++i) {
-      unsigned long name = mNames[i];
-      if (fourcc == name) {
-        mValues[i] = bValue;
-        break;
-      }
-      if (name == 0) {
-        mNames[i] = fourcc;
-        mValues[i] = bValue;
-        break;
-      }
-    }
-    RecomputeInline();
-  }
 };
 unsigned long CapFlagCreature(unsigned long fourcc);               // 0x009b2f90
 bool SameCaps(const creature_part_caps_holder* a,
@@ -5963,49 +5987,112 @@ void __fastcall UpdateRoots(creature_instance_data_s009b_8720* self, void* unuse
     }
 }
 
-// @ 0x009ba180
-int __fastcall FindRootChain(int* self, int* out, int a, int b, int node, char dbg, char hasParent, char checkKids, char a9, char a10, char a11)
+namespace nSPCreatureAnim {
+// Tests one bit of a body's capability flags: of all the listed ones, or of the enabled ones only.
+inline bool HasCapBit(const creature_part_caps_holder& caps, int bit)
 {
-    if (a10 == 0 && (*(unsigned char*)(node + 0x154) & 4) != 0)
-        return 0;
-    if (a11 == 0) {
-        for (int n = *(int*)(node + 0x214); n != 0; n = *(int*)(n + 0x214)) {
-            if ((*(unsigned char*)(n + 0x154) & 4) != 0)
-                return 0;
-        }
-    }
-    if (checkKids != 0) {
-        unsigned int cnt = *(unsigned int*)(node + 0x208);
-        unsigned int i = 0;
-        if (cnt != 0) {
-            int k = *(int*)(node + 0x204) * 0x468 + 0x150 + *(int*)((char*)self + 900);
-            do {
-                if (*(int*)(k + 0xb8) > 0)
-                    return 0;
-                if (((nSPCreatureAnim::creature_part_caps_holder*)k)->GetFreeSlot() != 0)
-                    return 0;
-                ++i;
-                k += 0x468;
-            } while (i < cnt);
-        }
-    }
-    unsigned int nflags = 0;
-    int* walk = (int*)(node + 0x158);
-    while (nflags < 0x20) {
-        if (*walk == 0)
-            break;
-        ++nflags;
-        ++walk;
-    }
-    if (checkKids == 0 && 0 < nflags)
-        return 0;
-    if (dbg != 0) {
-        out[0] = *(int*)(node + 0x1f8);
-        out[1] = -1;
-        return 1;
-    }
-    return 0;
+    if (g_GoalUseAltFlags)
+        return CapFlagBit(caps.mFlags, bit);
+    return CapFlagBit(caps.mFlagsOn, bit);
 }
+
+// Three spellings of a length: the order in which the squares are added decides the x87 code.
+inline float LengthXZY(const checkerlib::vector_3& v)
+{
+    const float sum = v.GetX() * v.GetX() + v.GetZ() * v.GetZ() + v.GetY() * v.GetY();
+    return sqrtf(sum);
+}
+inline float LengthXYZ(const checkerlib::vector_3& v)
+{
+    return sqrtf(v.GetX() * v.GetX() + (v.GetY() * v.GetY() + v.GetZ() * v.GetZ()));
+}
+inline float LengthSummed(const checkerlib::vector_3& v)
+{
+    float sum = v.GetX() * v.GetX();
+    sum += v.GetZ() * v.GetZ();
+    sum += v.GetY() * v.GetY();
+    return sqrtf(sum);
+}
+inline float ProductXYZ(checkerlib::vector_3 v) { return v.GetX() * v.GetY() * v.GetZ(); }
+}
+
+// @ 0x009ba180
+// Follows the parents of `body` to the body its wiggle hangs from; false when the body gets no wiggle.
+namespace nSPCreatureAnim {
+bool FindRootChain(creature_anim* anim, anim_body_data* body, wiggle_data* out, bool alone, bool noBranches, bool needCaps,
+                   bool throughFlagged, bool allowRigid, bool allowRigidParents)
+{
+    if (!allowRigid && (body->caps.mFlagsOn & 4))
+        return false;
+    if (!allowRigidParents) {
+        for (const anim_body_data* p = body->parent; p; p = p->parent) {
+            if (p->caps.mFlagsOn & 4)
+                return false;
+        }
+    }
+    if (noBranches) {
+        const unsigned long count = body->num_children;
+        for (unsigned long i = 0; i < count; ++i) {
+            const anim_body_data& child = anim->anim_bodies_begin[body->first_child_bidx + i];
+            if (child.num_children > 0 || child.caps.GetFreeSlot() != 0)
+                return false;
+        }
+    }
+
+    unsigned long numCaps = 0;
+    const creature_part_caps_holder& caps = body->caps;
+    do {
+        if (caps.mNames[numCaps] == 0)
+            break;
+        ++numCaps;
+    } while (numCaps < 32);
+    if (needCaps && numCaps == 0)
+        return false;
+
+    if (alone) {
+        out->body_a = body->bidx;
+        out->body_b = -1;
+        return true;
+    }
+
+    unsigned long depth = 0;
+    for (const anim_body_data* p = body; p->parent_bidx != -1 && !HasCapBit(p->caps, 3);
+         p = &anim->anim_bodies_begin[p->parent_bidx])
+        ++depth;
+    const bool isShort = depth <= 1;
+
+    unsigned long rootChild = -1;
+    unsigned long root = body->bidx;
+    unsigned long numBones = 0;
+    const anim_body_data* p = body;
+    float length = 0.0f;
+    while (p->parent_bidx != -1) {
+        if (CapFlagBit(p->caps.mFlagsOn, 3) && !(isShort && throughFlagged && numBones < 2))
+            break;
+        if (!isShort && HasCapBit(p->caps, 3))
+            break;
+        ++numBones;
+        length += LengthXZY(p->local_joint_r) + LengthXYZ(p->parent_local_joint_r);
+        rootChild = root;
+        root = p->parent_bidx;
+        p = &anim->anim_bodies_begin[root];
+    }
+    if (length >= 0.1f && numBones >= 2) {
+        out->body_a = body->bidx;
+        out->body_b = root;
+        out->body_c = rootChild;
+        out->flag_038 = 0;
+        out->body_d = numBones;
+        out->weight = length;
+        const checkerlib::vector_3 delta = (const checkerlib::vector_3&)(anim->anim_bodies_begin[out->body_a].rest_center__SCALABLE
+                                                                         - anim->anim_bodies_begin[out->body_b].rest_center__SCALABLE);
+        out->length = LengthSummed(delta);
+        out->angle = ProductXYZ(body->local_half_extents);
+        return true;
+    }
+    return false;
+}
+}  // namespace nSPCreatureAnim
 
 struct il2c_vr_s009ba4c0 { __forceinline int d4_s009ba4c0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s009ba4c0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x009ba4c0
@@ -6023,7 +6110,7 @@ __declspec(noinline) inline bool CreateWiggle(creature_anim* anim, unsigned inde
         (*(float*)&v_l60[11]) = (float)0;
         (*(float*)&v_l60[10]) = (float)0;
         (*(float*)&v_l60[13]) = 1.0f;
-        int t1024 = (int)((int(__cdecl*)(...))&::FindRootChain)(anim, t1017, (unsigned int)(((int)((int)&v_l60))), a4, a5, a6, a7, a8, a9);
+        int t1024 = (int)((int(__cdecl*)(...))&FindRootChain)(anim, t1017, (unsigned int)(((int)((int)&v_l60))), a4, a5, a6, a7, a8, a9);
         if ((unsigned char)t1024 != (unsigned char)0) {
             ((nSPCreatureAnim::CopyBlock*)out)->operator=(*(nSPCreatureAnim::CopyBlock const*)(((int)((int)&v_l60))));
             return true;

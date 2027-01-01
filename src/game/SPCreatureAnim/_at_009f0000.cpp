@@ -43,7 +43,8 @@ __declspec(noalias) cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVecto
 cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c310
 }
 struct V3;
-__declspec(noalias) void QuatFromVectors(V3 *, V3 const *, V3 const *, V3 const *);  // 0x009ac7a0
+struct V4;
+__declspec(noalias) V4* QuatFromVectors(V4*, V3 const&, V3 const&, V3 const*);  // 0x009ac7a0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x0099c970
