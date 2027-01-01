@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-0092d120  222  regalloc: full body, same calls and branches (99.0% close, 231/233 in place, /O2 /MD /Gy /EHsc /TP /GS-); only difference: c2 keeps `end` in esi over the tail (mov esi,[end]; test esi,esi) where retail re-reads it from its stack slot; no effect: tail shapes, inline helpers, const/restrict/type casts, /arch /Oa /Ow, _ReadWriteBarrier; the dead EastlInsert(&end) of StrtoU64Common16 spills p here (218/233); a volatile read of end in the tail gives 232/233 (not kept); c2force not tried (Rust engine missing on the laptop)

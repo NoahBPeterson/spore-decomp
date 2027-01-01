@@ -1,2 +1,1 @@
 # VA        diff  reason
-01122680 559 regalloc: (2026-12-19) 135 diff lines left. Earlier: hkGeomConvexHullTester::isValidNonPlanarHull: complete (build the per-triangle planes, reject degenerate/duplicate triples, checkPlaneEquations per hull triple, edge matching); not byte-exact - the hkGeomHull views / hkArray<hkVector4> scratch addressing and frame size differ substantially (ours 508 B vs 616 B). difftest PASS (313/400 valid, 61.5% coverage) (flags /vc71 /O2 /MD /Gy /TP)

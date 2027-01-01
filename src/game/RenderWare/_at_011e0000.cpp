@@ -5,6 +5,9 @@
 #include <stddef.h>
 #include "types.h"
 #include "rw/core/debug/Channel.h"
+#include "rw/core/arena/Arena.h"
+#include "rw/core/arena/ArenaIterator.h"
+#include "rw/graphics/EmbeddedState.h"
 void operator delete[](void*);
 extern unsigned int g_softStateUpdated;
 extern "C" char g_13ec47c[];
@@ -1556,100 +1559,21 @@ uint* rw::core::stdc::Memset32(uint* dst, uint value, uint size)
     return dst;
 }
 
-ushort MapShaderHandle(void* arena, ushort h);                        // 0x011f42c0
+ushort __cdecl MapShaderHandle(ushort h, void* self);                // 0x011f42c0
 struct VertexDescriptor_s011f21a0;
 bool VertexDescriptor_CreateWrapper(VertexDescriptor_s011f21a0* desc);   // 0x011f2e10
 
-// rw::core::arena::Arena::IdToObject is __thiscall (ecx = the arena's id table owner, one stack argument).
-struct ArenaSelf {
-    void* idToObject(uint id);                                       // 0x011e2300
-};
-// The arena object the fixup receives keeps that owner at +0x78.
-struct EmbeddedArena {
-    char       pad[0x78];
-    ArenaSelf* mpIds;                                                // +0x78
-};
+struct EmbeddedStateView : rw::graphics::EmbeddedState {};
+// The arena iterator of the resource factory; its own members follow the iterator's.
+struct RasterThing : rw::core::arena::ArenaIterator {};
 
-// @ 0x011ed690
-void EmbeddedStateFixup(char* state, void* arena)
-{
-    if (*(void**)(state + 0x18) != 0) {
-        *(void**)(state + 0x18) = BuildStateLookupShader((unsigned int)(*(char**)(state + 0x18)));
-    }
-    uint flags = *(uint*)(state + 8);
-    char* p = (char*)(((uint)(state + 0x2b)) & 0xfffffff0u);
-    if (flags != 0) {
-        if (flags & 1) {
-            if (flags & 2)
-                p += 4;
-            else
-                p += 0x40;
-        }
-        if (flags & 0x100000) {
-            ((bool(__cdecl*)(void*, char*))VertexDescriptor_CreateWrapper)(p, (char*)arena);
-            p += (*(ushort*)(p + 0xc) + 2) * 0xc;
-        }
-        if (flags & 8) {
-            for (;;) {
-                char* e = p;
-                uint h = *(ushort*)e;
-                p += 8;
-                if (h == 0)
-                    break;
-                if (*(ushort*)(e + 4) != 0) {
-                    uint n = *(ushort*)(e + 2);
-                    uint sz = *(ushort*)(e + 4);
-                    void** slot = (void**)((char*)0x16fa600 + h * 32);
-                    if (*slot != 0)
-                        ((void(*)(void*, char*))*slot)(arena, p + n);
-                    p += n + sz;
-                } else {
-                    *((ushort*)e) = MapShaderHandle(arena, (ushort)h);
-                    void* o = ((EmbeddedArena*)arena)->mpIds->idToObject(*(uint*)p);
-                    if (o == 0)
-                        o = *(void**)((char*)0x16fa5f4 + h * 32);
-                    *(void**)p = o;
-                    p += 4;
-                }
-            }
-        }
-        flags = *(uint*)(state + 8);
-        if (flags & 0x10)
-            p += 0x10;
-        if (flags & 0x20)
-            p += 0xc;
-        if ((flags & 0x3fc0) != 0) {
-            int i = 6;
-            do {
-                uint bit = 1u << i;
-                if (bit > (flags & 0x3fc0))
-                    break;
-                if (flags & bit) {
-                    void* o = ((EmbeddedArena*)arena)->mpIds->idToObject(*(uint*)p);
-                    if (o != 0) {
-                        *(void**)p = o;
-                        p += 4;
-                    }
-                }
-                i++;
-            } while ((uint)(i - 6) < 8);
-        }
-        if (flags & 0x8000)
-            p += 0x11;
-        if (flags & 0xf0000) {
-            if (flags & 0x10000)
-                p += 4;
-            if (flags & 0xe0000) {
-                if (flags & 0x20000)
-                    p += 0xc;
-                if (flags & 0x40000)
-                    p += 4;
-                if (flags & 0x80000)
-                    p += 4;
-            }
-        }
-    }
-}
+// The embedded vertex descriptor: a header, then one 12-byte entry per element.
+struct EmbeddedVertexDescriptor_s011ecf70 {
+    char   m_pad00[0xc];
+    ushort m_numElements;     // +0x0c
+    char   m_pad0e[0xa];
+    struct Element { uint m_words[3]; } m_elements[1];   // +0x18
+};
 
 // Header of one shader constant block in the state data. The values follow it.
 struct ShaderBlock
@@ -1659,6 +1583,164 @@ struct ShaderBlock
     ushort m_size;        // +0x4  0: a pointer to the values follows instead
     ushort m_pad6;
 };
+
+// One entry of the shader constant table (0x20 bytes per handle).
+struct ShaderDef_s011f3f20 {
+    ushort m_id;          // +0x00
+    ushort m_pad02;
+    uint   m_04;          // +0x04
+    byte   m_08;          // +0x08
+    byte   m_09;          // +0x09
+    ushort m_pad0a;
+    uint   m_default;     // +0x0c  value when the arena has no object for the id
+    uint   m_10;          // +0x10
+    uint   m_14;          // +0x14
+    void   (__cdecl* m_fixup)(void* data, rw::core::arena::ArenaIterator* iterator);   // +0x18
+    uint   m_1c;          // +0x1c
+};
+extern ShaderDef_s011f3f20 g_shaderDefs[];   // 0x016fa5e8
+
+// Replaces an object id in the state data by the object the arena has for it.
+static __forceinline void FixupObject(rw::core::arena::ArenaIterator* iterator, uint* object)
+{
+    rw::core::arena::Arena* const arena = iterator->m_arena;
+    *object = (uint)arena->IdToObject(*object);
+}
+
+// rw::graphics::CompiledState::Fixup: resolves the object ids in a state read from an arena.
+// @ 0x011ed690
+unsigned int __cdecl EmbeddedStateFixup(EmbeddedStateView* state, RasterThing* iterator)
+{
+    if (state->m_shader != 0)
+        state->m_shader = (rw::graphics::Shader*)BuildStateLookupShader((uint)state->m_shader);
+
+    uint* p = (uint*)(((uint)state + 0x2b) & 0xfffffff0u);
+    if (state->m_softStateDirty != 0) {
+        if (state->m_softStateDirty & 1) {
+            if (state->m_softStateDirty & 2) {
+                FixupObject(iterator, p);
+                ++p;
+            } else
+                p += 16;
+        }
+        if (state->m_softStateDirty & 0x100000) {
+            EmbeddedVertexDescriptor_s011ecf70* const descriptor = (EmbeddedVertexDescriptor_s011ecf70*)p;
+            ((bool(__cdecl*)(VertexDescriptor_s011f21a0*, rw::core::arena::ArenaIterator*))VertexDescriptor_CreateWrapper)(
+                (VertexDescriptor_s011f21a0*)descriptor, iterator);
+            p += (descriptor->m_numElements + 2) * 3;
+        }
+        if (state->m_softStateDirty & 8) {
+            ShaderBlock* block = (ShaderBlock*)p;
+            p += 2;
+            ushort handle = block->m_handle = MapShaderHandle(block->m_handle, iterator);
+            while (handle != 0) {
+                if (block->m_size > 0) {
+                    p = (uint*)((byte*)p + block->m_offset);
+                    if (g_shaderDefs[handle].m_fixup != 0)
+                        g_shaderDefs[handle].m_fixup(p, iterator);
+                    p = (uint*)((byte*)p + block->m_size);
+                } else {
+                    const uint id = *p;
+                    *p = (uint)iterator->m_arena->IdToObject(id);
+                    if (*p == 0)
+                        *p = g_shaderDefs[handle].m_default;
+                    ++p;
+                }
+                block = (ShaderBlock*)p;
+                p += 2;
+                handle = block->m_handle = MapShaderHandle(block->m_handle, iterator);
+            }
+        }
+        if (state->m_softStateDirty & 0x10)
+            p += 4;
+        if (state->m_softStateDirty & 0x20)
+            p += 3;
+        const uint lights = state->m_softStateDirty & 0x3fc0;
+        if (lights != 0) {
+            for (uint i = 6; i - 6 < 8; ++i) {
+                const uint bit = 1 << i;
+                if (bit > lights)
+                    break;
+                if (state->m_softStateDirty & bit) {
+                    FixupObject(iterator, p);
+                    if (*p != 0)
+                        ++p;
+                }
+            }
+        }
+        if (state->m_softStateDirty & 0x8000)
+            p = (uint*)((byte*)p + 17);
+        if (state->m_softStateDirty & 0xf0000) {
+            if (state->m_softStateDirty & 0x10000)
+                p += 1;
+            if (state->m_softStateDirty & 0xe0000) {
+                if (state->m_softStateDirty & 0x20000)
+                    p += 3;
+                if (state->m_softStateDirty & 0x40000)
+                    p += 1;
+                if (state->m_softStateDirty & 0x80000)
+                    p += 1;
+            }
+        }
+    }
+
+    // The masks of changed render, texture stage and sampler states.
+    if (state->m_hardStateDelta != 0) {
+        if (state->m_hardStateDelta & 0x20000)
+            p += 7;
+        if (state->m_hardStateDelta & 0x40000)
+            p += 17;
+        if (state->m_hardStateDelta & 0x80000)
+            p += 17;
+    }
+
+    // The render states, in groups.
+    if (state->m_hardStateDirty & 0x20000) {
+        uint next;
+        ++p;
+        do {
+            ++p;
+            do {
+                ++p;
+                next = *p++;
+            } while (next != 0xffffffff);
+            next = *p++;
+        } while (next != 0xffffffff);
+    }
+
+    // The palette, then per stage a raster and its texture stage and sampler states.
+    if (state->m_hardStateDirty & 0x100000) {
+        if (*p != 0xffffffff)
+            FixupObject(iterator, p);
+    }
+    if (state->m_hardStateDirty & 0xdffff) {
+        uint next;
+        p += 2;
+        do {
+            if (*p != 0xffffffff)
+                FixupObject(iterator, p);
+            ++p;
+            const uint textureStates = *p++;
+            if (textureStates != 0) {
+                ++p;
+                do {
+                    ++p;
+                    next = *p++;
+                } while (next != 0xffffffff);
+            }
+            const uint samplerStates = *p++;
+            if (samplerStates != 0) {
+                ++p;
+                do {
+                    ++p;
+                    next = *p++;
+                } while (next != 0xffffffff);
+            }
+            next = *p++;
+        } while (next != 0xffffffff);
+    }
+    return 1;
+}
 
 void __fastcall FUN_011f3130(void* desc);                          // 0x011f3130
 __forceinline void EmbeddedState_DestroyShader(void* p) { FUN_011f3130(p); }

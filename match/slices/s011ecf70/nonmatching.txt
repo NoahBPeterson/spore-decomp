@@ -20,7 +20,6 @@
 
 
 
-011ed690  EmbeddedStateFixup        size 309 vs 625, 573 diff. Large fixup walker; the transcription covers the main dispatch but omits several tail branches, so the empty with no relocation. Not attempted for equivalence (size gap).
 
 
 

@@ -2,6 +2,11 @@
 // Object file: SPEngine/SPAppSystem.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+// 0x01216a90 is the unwind code of two functions in one section: built without /Gy, with the speed options of /O2.
+#ifdef SP_APP_SYSTEM_UNWIND
+#pragma optimize("gt", on)
+#endif
+
 #include <string.h>
 #include "game/types.h"
 #include "EA/CommandLine.h"
@@ -1868,7 +1873,7 @@ bool cAppSystem::HandleMessage(uint32_t msg, void* data)
 }
 
 // @ 0x007e7260
-PropWatcher32Obj::PropWatcher32Obj(void* list, void* owner, uint32_t value)
+__declspec(noinline) PropWatcher32Obj::PropWatcher32Obj(void* list, void* owner, uint32_t value)
   : f0(value), f4(list), f8(owner), fc(0)
 {
   if (list)
@@ -1922,6 +1927,9 @@ namespace rw { namespace graphics { class Raster; } }
 extern rw::graphics::Raster* g_defaultCameraRaster;                    // 0x015d0838
 extern "C" __declspec(dllimport) int __cdecl swscanf(const wchar_t* s, const wchar_t* fmt, ...); // 0x013cc4e0
 
+#ifdef SP_APP_SYSTEM_UNWIND
+#pragma code_seg(push, ".text$appsystem")
+#endif
 // @ 0x007e7380
 bool cAppSystem::Configure(CommandLine* cmd)
 {
@@ -2003,6 +2011,10 @@ cAppSystem::cAppSystem()
       mDemo(false), mDev(true)
 {
 }
+
+#ifdef SP_APP_SYSTEM_UNWIND
+#pragma code_seg(pop)
+#endif
 
 // @ 0x007e78d0
 cAppSystem::~cAppSystem()
@@ -4917,6 +4929,9 @@ int __cdecl BN_nist_mod_256(BIGNUM* r, const BIGNUM* a, const BIGNUM* field, BN_
 
 // @ 0x01216960 __unwindfunclet$?Init@cAppSystem@@UAE_NPAVCommandLine@EA@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007e67a0)
+
+// @ 0x01216a90 __unwindfunclet$?Configure@cAppSystem@@UAE_NPAVCommandLine@EA@@@Z$0
+// (the unwind funclets the compiler emits for Configure at 0x007e7380 and the constructor at 0x007e7630)
 
 // @ 0x01216c00 __unwindfunclet$?InitLogging@cAppSystem@@QAEXXZ$0
 // (the unwind funclet the compiler emits for the function at 0x007e7b50)

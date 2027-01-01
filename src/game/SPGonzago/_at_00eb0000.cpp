@@ -3873,20 +3873,25 @@ static __forceinline ViewRotation operator*(const ViewRotation& a, const ViewRot
 }
 
 static __forceinline cSPVector3& AsVector(Vec3_s00b82470& v) { return *(cSPVector3*)&v; }
+static __forceinline void Subtract(cSPVector3& v, const cSPVector3& amount) { v.x -= amount.x; v.y -= amount.y; v.z -= amount.z; }
+static __forceinline cSPVector3 Divided(const cSPVector3& v, const float& divisor)
+{
+    const float inverse = 1.0f / divisor;
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
 struct FacingPlane {
     float x, y, z, d;
-    FacingPlane(const cSPVector3& normal, const cSPVector3& point) : x(normal.x), y(normal.y), z(normal.z), d(-Dot(normal, point)) {}
+    FacingPlane(const cSPVector3& point, const cSPVector3& normal) : x(normal.x), y(normal.y), z(normal.z), d(-Dot(normal, point)) {}
 };
 static __forceinline bool IntersectPlane(const cSPVector3& origin, const cSPVector3& direction, const FacingPlane& plane, float& t)
 {
-    float denominator = direction.z * plane.z;
-    denominator += direction.y * plane.y;
-    denominator += direction.x * plane.x;
+    const float denominator = direction.x * plane.x + direction.y * plane.y + direction.z * plane.z;
     if (denominator == 0.0f)
         return false;
-    const float distance = origin.x * plane.x + origin.z * plane.z + origin.y * plane.y + plane.d;
-    t = -(distance / denominator);
-    return t >= 0.0f;
+    const float distance = origin.x * plane.x + origin.y * plane.y + origin.z * plane.z + plane.d;
+    const float hit = -(distance / denominator);
+    t = hit;
+    return hit >= 0.0f;
 }
 
 // @ 0x00ebacb0
@@ -3903,17 +3908,14 @@ static __declspec(noinline) void __cdecl advance_to_surface(Tracked* self)
 
     // the part of up that is perpendicular to the facing
     const float along = Dot(facing, up);
-    const cSPVector3 parallel = Scaled(facing, along);
-    up.x -= parallel.x;
-    up.y -= parallel.y;
-    up.z -= parallel.z;
-    const float lengthSquared = up.x * up.x + up.y * up.y + up.z * up.z;
+    Subtract(up, Scaled(facing, along));
+    const float lengthSquared = Dot(up, up);
     if (lengthSquared < 1.5258789e-05f)
         return;
     const float length = sqrtf(lengthSquared);
-    const cSPVector3 normal = Scaled(up, 1.0f / length);
+    const cSPVector3 normal = Divided(up, length);
 
-    const FacingPlane plane(normal, AsVector(self->dir));
+    const FacingPlane plane(AsVector(self->dir), normal);
     float t;
     const cSPVector3 local(Difference(origin, AsVector(self->offset)));
     if (!IntersectPlane(local, direction, plane, t))
@@ -3925,7 +3927,8 @@ static __declspec(noinline) void __cdecl advance_to_surface(Tracked* self)
     target.y += step.y;
     target.z += step.z;
     const cSPVector3 toTarget = Difference(target, AsVector(self->dir2));
-    const float distance = Dot(toTarget, facing) + self->speed;
+    float distance = Dot(toTarget, facing);
+    distance += self->speed;
     SetVector(AsVector(self->dir), Scaled(UnitVector(AsVector(self->dir2)), distance));
     ProjectOffset(self);
 }

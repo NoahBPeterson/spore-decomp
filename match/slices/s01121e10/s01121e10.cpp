@@ -93,6 +93,10 @@ public:
 	int m_size;              // +0x04
 	int m_capacityAndFlags;  // +0x08
 
+	__forceinline int getSize() const { return m_size; }
+	__forceinline T& operator[](int i) { return m_data[i]; }
+	__forceinline const T& operator[](int i) const { return m_data[i]; }
+
 	void pushBack(const T& t)
 	{
 		if (m_size == (m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
@@ -189,7 +193,8 @@ class hkBool
 {
 public:
 	hkBool() {}
-	hkBool(bool b) : m_bool(b ? 1 : 0) {}
+	hkBool(bool b) { m_bool = b; }
+	hkBool& operator=(bool b) { m_bool = b; return *this; }
 	operator bool() const { return m_bool != 0; }
 	char m_bool;
 };
@@ -516,7 +521,12 @@ struct hkGeomConvexHullTolerances
 
 // A convex hull is an hkArray<hkVector4> of vertices; the tester passes it straight to
 // checkPlaneEquations, whose parameters are hkArray<hkVector4>&.
-struct hkGeomHull : public hkArray<hkVector4> {};
+// The hull under test (the first hkGeomHull argument) is laid out differently: a vertex pointer, then the array of
+// its directed edges, so the word at +0x08 is the size of that array.
+struct hkGeomHull : public hkArray<hkVector4>
+{
+	__forceinline int getNumDirectedEdges() const { return m_capacityAndFlags; }
+};
 
 // PlaneAndPoints: the plane plus pointers to the three vertex indices it was built from.
 struct PlaneAndPoints
@@ -643,75 +653,75 @@ hkBool hkGeomConvexHullTester::checkPlaneEquations(hkArray<hkVector4>& a, hkArra
 	return r;
 }
 
+// Vector helpers of the plane comparison below.
+static __forceinline void setSub4(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x - b.x;
+	out.y = a.y - b.y;
+	out.z = a.z - b.z;
+	out.w = a.w - b.w;
+}
+
+static __forceinline void setAbs4(hkVector4& out, const hkVector4& v)
+{
+	out.x = hkFabs(v.x);
+	out.y = hkFabs(v.y);
+	out.z = hkFabs(v.z);
+	out.w = hkFabs(v.w);
+}
+
+// One bit per component of v that is greater than limit: x is bit 3, w is bit 0.
+static __forceinline int compareGreaterThan4(const hkVector4& v, hkReal limit)
+{
+	const bool x = limit < v.x, y = limit < v.y, z = limit < v.z, w = limit < v.w;
+	return (x * 8) | (y * 4) | (z * 2) | (int)w;
+}
+
+static __forceinline bool equals4(const hkVector4& a, const hkVector4& b, hkReal epsilon)
+{
+	hkVector4 difference;
+	setSub4(difference, a, b);
+	setAbs4(difference, difference);
+	return compareGreaterThan4(difference, epsilon) == 0;
+}
+
+static __forceinline bool samePlaneAndPoints(const PlaneAndPoints& a, const PlaneAndPoints& b)
+{
+	return *a.m_v0 == *b.m_v0 && *a.m_v1 == *b.m_v1 && *a.m_v2 == *b.m_v2 &&
+	       equals4(a.m_plane, b.m_plane, 1e-3f);
+}
+
+// Checks every plane of a closed hull: no triangle may use a vertex twice or appear twice, each triangle
+// has to share each of its three edges with one other triangle, and the counts have to satisfy Euler's formula.
 // @ 0x01122680 hkGeomConvexHullTester::isValidNonPlanarHull
 hkBool hkGeomConvexHullTester::isValidNonPlanarHull(hkArray<hkVector4>& verts, hkGeomHull& hullA,
                                                     hkGeomHull& hullB, hkGeomHull& hullC,
                                                     hkArray<PlaneAndPoints>& planes,
                                                     hkReal tolerance)
 {
-	bool result = checkPlaneEquations(verts, hullB, hullC, tolerance);
+	hkBool result((bool)checkPlaneEquations(verts, hullB, hullC, tolerance));
 
-	int planeCount = planes.m_size;
-	int i = 0;
-	if (planeCount > 0)
+	for (int i = 0; i < planes.getSize(); ++i)
 	{
-		do
+		hkBool valid = result && *planes[i].m_v0 != *planes[i].m_v1 &&
+		               *planes[i].m_v1 != *planes[i].m_v2;
+
+		hkBool e0(false), e1(false), e2(false);
+
+		for (int j = 0; j < planes.getSize(); ++j)
 		{
-			bool distinct = false;
-			if (result)
-			{
-				PlaneAndPoints& pi = planes.m_data[i];
-				unsigned short v = *pi.m_v1;
-				if (*pi.m_v0 == v || v == *pi.m_v2)
-					distinct = false;
-				else
-					distinct = true;
-			}
+			if (j != i)
+				valid = valid && !samePlaneAndPoints(planes[i], planes[j]) &&
+				        findSameEdges(planes[i], planes[j], e0, e1, e2);
+		}
 
-			hkBool e0(false), e1(false), e2(false);
-
-			for (int j = 0; j < planeCount; ++j)
-			{
-				if (j == i)
-					continue;
-
-				PlaneAndPoints& pj = planes.m_data[j];
-
-				if (distinct &&
-				    *planes.m_data[i].m_v0 == *pj.m_v0 &&
-				    *planes.m_data[i].m_v1 == *pj.m_v1 &&
-				    *planes.m_data[i].m_v2 == *pj.m_v2)
-				{
-					hkReal dx = planes.m_data[i].m_plane.x - pj.m_plane.x;
-					hkReal dy = planes.m_data[i].m_plane.y - pj.m_plane.y;
-					hkReal dz = planes.m_data[i].m_plane.z - pj.m_plane.z;
-					hkReal dw = planes.m_data[i].m_plane.w - pj.m_plane.w;
-					if (hkFabs(dy) <= 1e-3f && hkFabs(dx) <= 1e-3f &&
-					    hkFabs(dz) <= 1e-3f && hkFabs(dw) <= 1e-3f)
-					{
-						distinct = false;
-						continue;
-					}
-				}
-
-				if (distinct)
-				{
-					if (!findSameEdges(planes.m_data[i], pj, e0, e1, e2))
-						distinct = false;
-				}
-			}
-
-			result = distinct && e0.m_bool && e1.m_bool && e2.m_bool;
-			++i;
-		} while (i < planeCount);
+		result = valid && e0 && e1 && e2;
 	}
 
-	if (hullB.m_size > 2)
-	{
-		if (result && (planeCount - hullA.m_capacityAndFlags / 2) + (hullB.m_size - 2) == 0)
-			return hkBool(true);
-		result = false;
-	}
+	// Euler: V - E + F = 2
+	const int vertexCount = hullB.getSize();
+	if (vertexCount > 2)
+		result = result && vertexCount - hullA.getNumDirectedEdges() / 2 + planes.getSize() - 2 == 0;
 
 	return result;
 }

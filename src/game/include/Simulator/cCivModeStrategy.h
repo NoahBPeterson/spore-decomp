@@ -77,6 +77,11 @@ class cCivModeStrategy : public SP::cIAppMode /* +0x00 */, public cModeSubsystem
   void UpdateCivDistances();                 // 0x00cf88e0
   void FinishMaxLoad();                      // 0x00cfb660
   void ContinueLoading(unsigned int milliseconds);  // 0x00cfbc10
+#ifdef CIVMODESTRATEGY_CITY_EVENTS          // opt-in: declared for everyone they move cl symbol numbering and break the c2force row 0x00b54c40
+  cCityDisplayStrategy* FUN_00cf7500();      // 0x00cf7500 returns mpDisplayStrategy
+  void FUN_00cf7510(SP::cSpatialObject* pObject);   // 0x00cf7510 hands the object to mpInputStrategy
+  void FUN_00cf7920();                       // 0x00cf7920
+#endif
 
   int mPreModeTransitionState;               // +0x10
   int mPostModeTransitionState;              // +0x14
