@@ -1,0 +1,6 @@
+# 0x00f79bf0: c2's choices that make cl 15.00 build retail's bytes from SPTerrainMap.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?InitParticle@cParticlesEffectOld_s00f7_9bb0@Swarm@EA@@QAE_NPAUcParticle_s00f7_9bb0@23@@Z local2307 xmm6
+reg ?InitParticle@cParticlesEffectOld_s00f7_9bb0@Swarm@EA@@QAE_NPAUcParticle_s00f7_9bb0@23@@Z local2306 xmm5
+scratch ?InitParticle@cParticlesEffectOld_s00f7_9bb0@Swarm@EA@@QAE_NPAUcParticle_s00f7_9bb0@23@@Z t508 eax
+swap ?InitParticle@cParticlesEffectOld_s00f7_9bb0@Swarm@EA@@QAE_NPAUcParticle_s00f7_9bb0@23@@Z 686

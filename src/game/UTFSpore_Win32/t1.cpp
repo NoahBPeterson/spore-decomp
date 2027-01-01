@@ -547,10 +547,12 @@ static int DecryptData(uint8* data, int len)
         int out = 0;
         while (i < len) {
             uint8 hi, lo;
-            while ((hi = data[i++]) == ' ' || hi == '\n' || hi == '\r' || hi == '\t')
-                ;
-            while ((lo = data[i++]) == ' ' || lo == '\n' || lo == '\r' || lo == '\t')
-                ;
+            do {
+                hi = data[i++];
+            } while (hi == ' ' || hi == '\n' || hi == '\r' || hi == '\t');
+            do {
+                lo = data[i++];
+            } while (lo == ' ' || lo == '\n' || lo == '\r' || lo == '\t');
             uint8 cipher = (uint8)(ff_nib(hi) << 4);
             cipher |= ff_nib(lo);
             c0 = c1;
@@ -582,18 +584,21 @@ static int DecryptData(uint8* data, int len)
             c0 = c1;
             c1 = c2;
             c2 = c3;
-            uint8 cipher = data[i];
-            uint8 plain = (uint8)(cipher ^ (r >> 8));
-            r = (uint16)((cipher + r) * 52845 + 22719);
             if (count != 0) {
+                uint8 cipher = data[i];
+                uint8 plain = (uint8)(cipher ^ (r >> 8));
+                r = (uint16)((cipher + r) * 52845 + 22719);
                 uint8 second = (uint8)(plain ^ (r2 >> 8));
                 r2 = (uint16)((plain + r2) * 52845 + 22719);
                 count--;
                 c3 = second;
-                data[i] = c3;
+                data[i] = second;
             } else {
+                uint8 cipher = data[i];
+                uint8 plain = (uint8)(cipher ^ (r >> 8));
+                r = (uint16)((cipher + r) * 52845 + 22719);
                 c3 = plain;
-                data[i] = c3;
+                data[i] = plain;
                 if (c0 == ' ' && c3 == ' ' && ((c1 == 'R' && c2 == 'D') || (c1 == '-' && c2 == '|'))) {
                     count = (uint16)backwardsATOI(data + i - 4);
                     r2 = 4330;

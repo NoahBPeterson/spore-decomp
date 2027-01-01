@@ -3815,7 +3815,13 @@ struct Place {
     float x, y, z;
     __forceinline Place(float px, float py, float pz) : x(px), y(py), z(pz) {}
     __forceinline Place operator-(const Place& b) const { return Place(x - b.x, y - b.y, z - b.z); }
-    __forceinline float Length() const { return sqrtf(x * x + y * y + z * z); }
+    __forceinline float Length() const
+    {
+        float sum = y * y;
+        sum += z * z;
+        sum += x * x;
+        return sqrtf(sum);
+    }
 };
 struct Star {                                                      // SP::cStarRecord
     virtual void AddRef();
@@ -3938,6 +3944,7 @@ __declspec(noinline) void FUN_00ff8ad0(void)
 
     StarFilter filter;
     filter.mMaxDistance = distance;
+    filter.mTechLevels = 0x1f;
     filter.mStarTypes = 0x1ffd;
     Stars stars;
     ((StarGrid*)SP::StarManager())->FUN_00bb1080((float*)&here->GetCities(), &filter, (EAVec*)&stars);

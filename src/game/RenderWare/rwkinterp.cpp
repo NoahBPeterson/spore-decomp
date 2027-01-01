@@ -792,6 +792,10 @@ public:
 
 
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+// The barriers emit no code: they make cl read m_ctrl again after KeyOf, as retail does.
 // 011fe3f0 -- emit every track for the current frame (once per frame).
 // @ 0x011fe3f0
 void Interpolator_s011fe2c0::EmitCurrent()
@@ -799,16 +803,21 @@ void Interpolator_s011fe2c0::EmitCurrent()
     if (m_done == 0)
     {
         u32 tracks = m_tracks;
-        u32 flags = (ControllerFlagBit((cMultiBlender*)m_ctrl) << 3) | 4;
-        u8* dest = (u8*)m_dest;
         u32 i = 0;
+        u32 flags;
+        if (m_ctrl->m_flags & 1)
+            flags = 12;
+        else
+            flags = 4;
+        u8* dest = (u8*)m_dest;
         if (m_map != NULL && m_map->m_count != 0)
         {
             for (; i < tracks; ++i)
             {
                 u32 key = m_map->m_keys[i];
-                u8* k = (u8*)m_ctrl->KeyOf(key);
-                ((KeyEmitter)m_emit)(dest, m_keys + key * 2, *(u32*)(k + 4) - flags, m_cur,
+                TrackShape* k = (TrackShape*)m_ctrl->KeyOf(key);
+                _ReadWriteBarrier();
+                ((KeyEmitter)m_emit)(dest, m_keys + key * 2, k->m_size - flags, m_cur,
                                      m_ctrl->m_id, k);
                 dest += m_stride;
             }
@@ -818,8 +827,9 @@ void Interpolator_s011fe2c0::EmitCurrent()
             KeySlot* slot = (KeySlot*)m_keys;
             for (; i < tracks; ++i)
             {
-                u8* k = (u8*)m_ctrl->KeyOf(i);
-                ((KeyEmitter)m_emit)(dest, slot, *(u32*)(k + 4) - flags, m_cur, m_ctrl->m_id, k);
+                TrackShape* k = (TrackShape*)m_ctrl->KeyOf(i);
+                _ReadWriteBarrier();
+                ((KeyEmitter)m_emit)(dest, slot, k->m_size - flags, m_cur, m_ctrl->m_id, k);
                 dest += m_stride;
                 ++slot;
             }

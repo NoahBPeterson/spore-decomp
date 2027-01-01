@@ -9990,14 +9990,25 @@ void cCityVisualizer::FUN_00d5c620(void* vec, int count)
     VecBuilder tmp((int)(mCitizenEnd - mCitizenBegin), &mAllocA70);
     void* out;
     FalseType tag;
+    CopyIterator cEnd(mCitizenEnd);
+    CopyIterator cBegin(mCitizenBegin);
     void** const first = (void**)tmp.mBegin;
-    ((UninitCopyFn)&UninitCopyRefs_00829110)(&out, CopyIterator(mCitizenBegin), CopyIterator(mCitizenEnd), CopyIterator(first), tag);
+    ((UninitCopyFn)&UninitCopyRefs_00829110)(&out, cBegin, cEnd, CopyIterator(first), tag);
     const PositionArg position(((float*)vec)[0], ((float*)vec)[1], ((float*)vec)[2]);
-    void** const last = (void**)out;
+    void** last = (void**)out;
     FUN_00d5bb50(first, last, position);
-    for (int i = 0; i < (int)(last - first) && count > 0; ++i, --count)
-        ((Stimuli*)((char*)((Entity**)first)[i]->mB4c + 8))->Add(0x2000, 0, 0.25f, 0);
-    for (void **it = first, **end = (void**)out; it < end; ++it) {
+    int n = (int)(last - first);
+    int i = 0;
+    if (n > 0) {
+        do {
+            if (count <= 0) break;
+            ((Stimuli*)((char*)((Entity**)first)[i]->mB4c + 8))->Add(0x2000, 0, 0.25f, 0);
+            ++i;
+            --count;
+        } while (i < n);
+        last = (void**)out;
+    }
+    for (void **it = first; it < last; ++it) {
         if (*it) ((RefCount*)*it)->Release();
     }
     if (first && ((ArrayHeader*)first)[-1].mAlloc != 0) EASTL_allocator_deallocate(first);

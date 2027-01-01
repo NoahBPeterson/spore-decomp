@@ -120,3 +120,4 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?AddObject@cEditorLayer@@QAEXPAX@Z  00b37b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?GetHoveredObject@cGameViewManager@port_00b38e50@@UAEPAUObject@2@XZ  00b38e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?EditorConsoleCommand@@YGXPAVcArguments@ArgScript@EA@@@Z  00b37210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?Planet_PlaceDistance@@YAMPAXPAUPlacementModel@?A0xc9d61fb6@@PBMPAUcSPVector3@@H_N@Z  00b36820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
