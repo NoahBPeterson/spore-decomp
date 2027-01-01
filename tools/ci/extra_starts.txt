@@ -424,3 +424,4 @@
 !012138ae  # inside the fragment before it: no padding between them
 !0121577b  # inside the fragment before it: no padding between them
 !0120be3a  # inside the fragment before it: no padding between them
+!0129dec0  # the last two floats of the vector copy at 0x0129deb0: one 49-byte function
