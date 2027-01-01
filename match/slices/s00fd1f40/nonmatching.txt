@@ -1,0 +1,1 @@
+00fd1f40 16 /O2 /MD /Gy /EHsc /TP: other: a catch-block funclet of an enclosing function (uses the parent's ebp frame, [ebp-0x14]); naked asm transcription matches the 16-byte block but is not decompiled C++; needs a source-level caller-frame reconstruction
