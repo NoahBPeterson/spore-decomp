@@ -596,7 +596,7 @@ public:
     Vec3* GetActiveToolColor();
     void* GetToolById(int nToolId);
     void* GetActiveTool();
-    void SetToolTarget(float fX, float fY, float fZ);
+    void SetToolTarget(cSPVector3 target);
     void SetCasted(bool bCasted);
     float CalculateScale(int nUnused);
     char ApplyAttack(void* pTarget, void* pAttack, void* pContext);
@@ -2339,25 +2339,32 @@ void cSPCreatureBase_s00c2_2fc0::PerformSocialAction(int nMode, uint32_t nAnimat
 }
 
 // @ 0x00c234a0
-void cCreatureBase::SetToolTarget(float fX, float fY, float fZ)
+void cCreatureBase::SetToolTarget(cSPVector3 target)
 {
-    float fScale = *(float*)((uint8_t*)mpIdentityColorSource + 0x74) + 0.2f;
-    mfToolTargetX = fX * fScale;
-    mfToolTargetY = fY * fScale;
+    struct SpatialRadiusVtbl {
+        void* slots[29];
+        float (__thiscall* GetRadius)(void* self);
+    };
+    void* pSpatial = (char*)this + 0xc0;
+    float fScale = (*(SpatialRadiusVtbl**)pSpatial)->GetRadius(pSpatial) + 0.2f;
+
+    cSPVector3 v;
+    v.x = target.x * fScale;
+    v.y = target.y * fScale;
+    v.z = target.z * fScale;
+    cSPVector3 scaled;
+    scaled.x = v.x;
+    scaled.y = v.y;
+    scaled.z = v.z;
     mbIsCastTarget = 0;
-    mfToolTargetZ = fZ * fScale;
+    *(cSPVector3*)&mfToolTargetX = scaled;
 
-    void* pCreature = GetCreatureChain(this);
-    if (pCreature != nullptr) {
-        void* pTarget = GetCreatureRoot();
-        if (pTarget == nullptr)
-            PlayToolEffect(0, nullptr, nullptr);
-        else
-            PlayToolEffect((int)(intptr_t)pTarget, nullptr, nullptr);
-
-        void* pSpatial = mpSpatialObject;
-        void* pOwner = GetCreatureChain(this);
-        (**(void (__stdcall***)(void*))(*(uint8_t**)pSpatial + 0x30))(pOwner);
+    cInteractionAgent* pAgent = (cInteractionAgent*)((char*)this + 0x34);
+    if (FUN_00cee330(pAgent) != 0) {
+        cInteractionTarget* e = (cInteractionTarget*)FUN_00cee330(pAgent);
+        void* p = (e != 0) ? e->mSub34 : 0;
+        ((cSPCreatureBase*)this)->FUN_00c15d50(p, 0, 0);
+        pAgent->ia30(FUN_00cee330(pAgent));
     }
 }
 
