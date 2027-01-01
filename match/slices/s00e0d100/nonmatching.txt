@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00e0d2e0  400  complete; cSPUIMinimapWin camera arrow draw; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; second RemapX call tail-merged, x87 order differs
+00e0d2e0  400  complete; cSPUIMinimapWin camera arrow draw; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; second RemapX call tail-merged, x87 order differs b71 lead: 84% of retail's instruction order, 419 of 419 instructions; next is the value types, temporaries and order of locals.

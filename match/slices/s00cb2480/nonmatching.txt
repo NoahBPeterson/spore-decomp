@@ -1,1 +1,1 @@
-00cb2770  1554  complete: creature path-ahead update (trace + waypoint reconcile); /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; register allocation/frame differ
+00cb2770  1554  complete: creature path-ahead update (trace + waypoint reconcile); /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; register allocation/frame differ b71 lead: 80% of retail's instruction order, 539 of 525 instructions; next is the value types, temporaries and order of locals.

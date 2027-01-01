@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-006442e0 421 Hub::Want(Key3*): complete; same list/vector erase inlines, regalloc differs
+006442e0 421 Hub::Want(Key3*): complete; same list/vector erase inlines, regalloc differs b71 lead: 87% of retail's instruction order, 174 of 217 instructions; next is the value types, temporaries and order of locals.

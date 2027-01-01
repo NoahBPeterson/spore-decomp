@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00be0020  1305  complete; register allocation (this/n/i), stack-slot layout and x87/SSE op scheduling in the normalize steps differ
+00be0020  1305  complete; register allocation (this/n/i), stack-slot layout and x87/SSE op scheduling in the normalize steps differ b71 lead: 98% of retail's instruction order, 406 of 405 instructions; next is the value types, temporaries and order of locals.

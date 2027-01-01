@@ -1,1 +1,1 @@
-00775760 2045 complete model-instance mesh bake (EH frame, stub-class form); inline RefVec dtor/DestroyRange sites and register schedule differ
+00775760 2045 complete model-instance mesh bake (EH frame, stub-class form); inline RefVec dtor/DestroyRange sites and register schedule differ b71 lead: 88% of retail's instruction order, 650 of 728 instructions; next is the value types, temporaries and order of locals.

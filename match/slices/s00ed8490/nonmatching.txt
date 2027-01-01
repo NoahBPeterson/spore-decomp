@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00ed8a30 1280  regalloc: noun-effect loop rewritten from retail, same calls and branches (94% to 97% close); registers, stack slots, the second owner-marker compare and the final remove loop differ. flags: /O2 /MD /Gy /TP /arch:SSE /GS-
+00ed8a30 1280  regalloc: noun-effect loop rewritten from retail, same calls and branches (94% to 97% close); registers, stack slots, the second owner-marker compare and the final remove loop differ. flags: /O2 /MD /Gy /TP /arch:SSE /GS- b71 lead: 88% of retail's instruction order, 493 of 500 instructions; next is the value types, temporaries and order of locals.
