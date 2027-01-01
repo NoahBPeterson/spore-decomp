@@ -27,3 +27,4 @@
 ../src/game/SPAudio/SPAudioObjectTrixie.cpp  ?trixie_use@@YAXPAUTrixieObject@@HH@Z  00a40cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
 ../src/game/SPAudio/SPAudioObjectTrixie.cpp  ?ReadTrack@Trixie@@QAE_NPAUXmlReader@@@Z  00a404d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectTrixie.cpp  __unwindfunclet$?ReadTrack@Trixie@@QAE_NPAUXmlReader@@@Z$2  01219cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectTrixie.cpp  ?Read@Trixie@@QAE_NXZ  00a40a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

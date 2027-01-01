@@ -757,6 +757,12 @@ class cMeshGroupObj { public: cMeshGroupObj(); };                   // 0x0040d16
 // @ 0x007581a0
 C0755::~C0755() {}
 
+struct MeshRef_007571a0
+{
+    Mesh_00756b50* mpObject;
+    __forceinline MeshRef_007571a0(Mesh_00756b50* object) : mpObject(object) { if (object) object->AddRef(); }
+    __forceinline ~MeshRef_007571a0() { if (mpObject) mpObject->Release(); }
+};
 // @ 0x007571a0
 bool C0755::EnsureFront(void* arg) {
     (void)arg;
@@ -778,12 +784,6 @@ bool C0755::EnsureFront(void* arg) {
             m44 = 0; m48 = 0; m4c = 0;
         }
     };
-    struct Ref
-    {
-        Mesh_00756b50* mpObject;
-        __forceinline Ref(Mesh_00756b50* object) : mpObject(object) { if (object) object->AddRef(); }
-        __forceinline ~Ref() { if (mpObject) mpObject->Release(); }
-    };
 
     RCArray* const v = &mVec;
     FUN_00756fc0(*(MeshVector_00756fc0*)v, *(MeshVector_00756fc0*)v);
@@ -792,7 +792,7 @@ bool C0755::EnsureFront(void* arg) {
     if ((unsigned)(range->mEnd - range->mBegin) > 1)
     {
         Mesh_00756b50* const mesh = (Mesh_00756b50*)::new ("Graphics", 0, 0, 0, 0) MeshData;
-        Ref hold(mesh);
+        MeshRef_007571a0 hold(mesh);
         FUN_007391f0(v, mesh);
         ((RefVector*)v)->resize(1);
         RefPtr* const front = (RefPtr*)v->mBegin;
@@ -803,7 +803,7 @@ bool C0755::EnsureFront(void* arg) {
     {
         void* const mem = operator new[](0x58, "Graphics", 0, 0, 0, 0);
         Mesh_00756b50* const mesh = mem ? (Mesh_00756b50*)&((cMeshGroupObj*)mem)->cMeshGroupObj::cMeshGroupObj() : 0;
-        Ref hold(mesh);
+        MeshRef_007571a0 hold(mesh);
         if (v->mEnd < v->mCap)
         {
             RCObj** const slot = v->mEnd++;

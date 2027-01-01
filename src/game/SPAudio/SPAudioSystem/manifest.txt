@@ -59,3 +59,5 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  __unwindfunclet$?InitAT@AudioEngineAT_00a45130@@QAE_NXZ$0  01219f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?HandleMessage@AudioSystemDispatcher@@UAE_NIPAH@Z  00a44bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  __unwindfunclet$?ConstructcEmitterModelSound@@YAPAVIEmitter@Audio@EA@@XZ$0  01219de0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?Initialise@AudioEngine_00a43d30@@UAE_NPAVCommandLine@EA@@@Z  00a43d30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ??0AudioSystem_00a459d0@@QAE@XZ  00a459d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
