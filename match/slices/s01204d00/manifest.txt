@@ -1,2 +1,3 @@
 slices/s01204d00/s01204d00.cpp  ?FUN_012058e0@@YAXPAMHH0@Z  012058e0  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s01204d00/s01204d00.cpp  ?Generate@SweepCtx2@@QAEHPAUSweepRay@@ABUSweepXf@@@Z  01204d00  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s01204d00/s01204d00.cpp  ?GeneratePre@SweepCtx2@@QAEHHPAM@Z  012051f0  /vc71 /O2 /MD /Gy /TP /arch:SSE

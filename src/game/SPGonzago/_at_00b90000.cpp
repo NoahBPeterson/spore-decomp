@@ -3128,12 +3128,13 @@ void cCubeGrid::GrowRegion(const CellCoord* seed, Region* r)
   int y1 = y0, x0 = left + halfWidth, x1 = left + halfWidth;
   bool growY0 = true, growY1 = true, growX0 = true, growX1 = true;
   do {
+    const int beforeX = x0 - 1, afterX = x1 + 1;
     for (int y = y0; (growX0 || growX1) && y <= y1; ++y) {
-      growX0 &= growX0 && !Owned(start.face, x0 - 1, y) && CheckCell(start.face, x0 - 1, y);
-      growX1 &= growX1 && !Owned(start.face, x1 + 1, y) && CheckCell(start.face, x1 + 1, y);
+      growX0 &= growX0 && !Owned(start.face, beforeX, y) && CheckCell(start.face, beforeX, y);
+      growX1 &= growX1 && !Owned(start.face, afterX, y) && CheckCell(start.face, afterX, y);
     }
-    if (growX0) --x0;
-    if (growX1) ++x1;
+    if (growX0) x0 = beforeX;
+    if (growX1) x1 = afterX;
     const int above = y0 - 1, below = y1 + 1;
     for (int x = x0; (growY0 || growY1) && x <= x1; ++x) {
       growY0 &= growY0 && !Owned(start.face, x, above) && Open(start.face, x, above);
@@ -3143,12 +3144,12 @@ void cCubeGrid::GrowRegion(const CellCoord* seed, Region* r)
     if (growY1) y1 = below;
   } while ((growY0 && (growX0 || growX1)) || (growY1 && (growX0 || growX1)));
 
+  r->valid = 1;
   r->face = (char)start.face;
-  r->y1 = (short)y1;
   r->y0 = (short)y0;
+  r->y1 = (short)y1;
   r->x0 = (short)x0;
   r->x1 = (short)x1;
-  r->valid = 1;
   for (int y = y0; y <= y1; ++y) {
     for (int x = x0; x <= x1; ++x) {
       CellAt(start.face, x, y);     // the original wraps the coordinates twice per cell
