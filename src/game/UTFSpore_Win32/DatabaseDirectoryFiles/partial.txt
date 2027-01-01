@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008d7cb0  278  partial reconstruction (DatabaseDirectoryFiles::OpenRecord); flags as above; the 1254-byte body is only reproduced down to the found-record/GetSize path (open-mode handling omitted); difftest FAIL (ours faults at 00a21dd6 = retail rbtree::find; reconstructed guard path diverges) -- not proven equivalent  Closer version, lifted by a tool (95% of its instructions): match/slices/s008d7cb0/s008d7cb0.cpp
