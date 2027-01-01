@@ -294,14 +294,13 @@ void BuildT2CMAP(CFFClass* t)
                 t->charCodeToSID[ch] = t->T2_CMAPTable[i + 1].sid;
             }
         } else if ((format & 0x7f) == 1) {
-            count = ReadUnsignedByteMacro(t->in);
             k = 0;
+            count = ReadUnsignedByteMacro(t->in);
             for (i = 0; i < count && k < 255; i++) {
                 first = ReadUnsignedByteMacro(t->in);
                 nLeft = ReadUnsignedByteMacro(t->in);
                 for (j = 0; j <= nLeft && k < 255; j++) {
-                    t->charCodeToSID[(uint8)(first + j)] = t->T2_CMAPTable[k + 1].sid;
-                    k++;
+                    t->charCodeToSID[(uint8)(first + j)] = t->T2_CMAPTable[++k].sid;
                 }
             }
         }
