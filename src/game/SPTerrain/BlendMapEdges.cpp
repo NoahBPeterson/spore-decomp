@@ -12,6 +12,12 @@ namespace SP {
 // The blended copy of the map; its allocator is two words long.
 struct BlendedTexels : cTerrainMap<uint32_t>::MapData {
     int mnAllocatorFlags;
+
+    void erase(uint32_t* first, uint32_t* last)
+    {
+        memcpy(first, last, static_cast<size_t>(mpEnd - last) * sizeof(uint32_t));
+        mpEnd -= (last - first);
+    }
 };
 
 // A blended texel between the steps of BlendEdgeTexels.
