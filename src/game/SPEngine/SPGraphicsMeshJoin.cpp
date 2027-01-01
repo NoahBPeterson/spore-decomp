@@ -7855,6 +7855,14 @@ static __forceinline cMeshData_s0071f8f0* NewMeshData()
     return p ? ((cMeshData_s0071f8f0*)p)->Ctor_0040d160() : 0;
 }
 
+// Reads `size` raw bytes into `data`.
+static __forceinline bool ReadBlock(::EA::IO::IStream* stream, void* data, unsigned size)
+{
+    void* const& target = data;
+    const unsigned& numBytes = size;
+    return ::EA::IO::ReadBytes(stream, target, numBytes);
+}
+
 // @ 0x0071f8f0
 bool MeshDataLoad(::EA::IO::IStream* stream, cMeshData_s0071f8f0** out)
 {
@@ -7936,10 +7944,10 @@ bool MeshDataLoad(::EA::IO::IStream* stream, cMeshData_s0071f8f0** out)
     if (!::EA::IO::HasRoom(stream, 0x14, nPrims))
         return false;
     ((::VecFC*)&md->mPrimitives)->resize((unsigned)nPrims);
-    if (!::EA::IO::ReadBytes(stream, md->mPrimitives.mpBegin, nPrims * 0x14))
+    if (!ReadBlock(stream, md->mPrimitives.mpBegin, nPrims * sizeof(cMDPrimitive_s0071f8f0)))
         return false;
     *out = md;
-    IncrementRefCount((*out)->mRefCount);
+    IncrementRefCount(md->mRefCount);
     return true;
 }
 }  // namespace s0071f8f0
