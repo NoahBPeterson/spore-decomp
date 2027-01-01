@@ -13578,7 +13578,8 @@ void Cls::BuildTerrain(const float* rects)
                 }
     }
 
-    Img blurred;
+    uint32_t storage[sizeof(Img) / sizeof(uint32_t)];
+    Img& blurred = *new (storage) Img();
     blurred.Init(0x100);
     for (int face = 0; face < 6; ++face) {
         const float* source = F->v.mpBegin + face * 0x10000;
@@ -13659,6 +13660,7 @@ void Cls::BuildTerrain(const float* rects)
             }
     }
     out->Finish();
+    blurred.Fini();
 }
 
 // @ 0x00fa86c0
