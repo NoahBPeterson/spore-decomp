@@ -6292,17 +6292,24 @@ static __forceinline bool StepLiveParticle(cParticle* p, const float dt, cPartic
     p->mAge = age;
     if (p->mAge >= p->mLife)
         return false;
+    // The old velocity and the position are read through one pointer and the new velocity is written through another:
+    // the order the compiler issues the loads in depends on it.
     ForceVector* const motion = (ForceVector*)&p->mPosition;     // mPosition, then mVelocity
-    ForceVector& position = motion[0];
-    ForceVector& velocity = motion[1];
-    const ForceVector old(p->mVelocity.x, p->mVelocity.y, p->mVelocity.z);
+    ForceVector& velocity = (ForceVector&)p->mVelocity;
+    const ForceVector old(motion[1].x, motion[1].y, motion[1].z);
     const ForceVector next((const ForceVector&)force * dt + velocity);
     velocity.Set(next.x, next.y, next.z);
     const float drag = d->mDrag * dt;
-    velocity *= 1.0f - drag;
+    const float keep = 1.0f - drag;
+    velocity.x = next.x * keep;
+    velocity.y = next.y * keep;
+    velocity.z = next.z * keep;
     const float half = 0.5f * dt;
     const ForceVector move((velocity + old) * half);
-    position = move + position;
+    const ForceVector moved(move.x + motion[0].x, move.y + motion[0].y, move.z + motion[0].z);
+    motion[0].x = moved.x;
+    motion[0].y = moved.y;
+    motion[0].z = moved.z;
     return true;
 }
 
