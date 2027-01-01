@@ -6386,18 +6386,8 @@ struct IJobManager {
 namespace SP {
 }
 
-class X_7565a0 {
- public:
-  virtual void a0();
-  virtual void a1();
-  virtual void a2(int);
-  char pad_0[0x6c - 4];
-  X_7565a0(int, int);
-  bool FUN_007564b0(cJobRef* out);
-};
-
 // @ 0x007564b0
-bool X_7565a0::FUN_007564b0(cJobRef* out)
+bool ModelBakeTask::StartJob(JobRef* out)
 {
   cJobRef job;
   IJobManager* mgr = (IJobManager*)SP::GetJobManager();
@@ -6420,7 +6410,7 @@ bool StartModelBakeTask(int a, int b, JobRef* outJob)
     if (a != 0 && b != 0) {
         ModelBakeTask* p = new ("Graphics", 0, 0, 0, 0) ModelBakeTask(a, b);
         if (p != 0) {
-            if (((X_7565a0*)p)->FUN_007564b0((cJobRef*)outJob)) {
+            if (p->StartJob(outJob)) {
                 return true;
             }
             p->Destroy(1);

@@ -102,7 +102,8 @@ struct Vector2 {
 };
 
 struct cSPVector3;
-cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
+// noalias: writes only *out, and 0x0105eeb0 keeps values it read before the call.
+__declspec(noalias) cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
 namespace SP {
 rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out,
                                                         const rw::math::fpu::Vector3Template<float, 0>* v);  // 0x00449c20
@@ -891,17 +892,6 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
 }
 
 inline float LengthNeverZero(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
-// Inline here with its body visible: 0x0105eeb0 and 0x0105fbc0 keep values they read before the call, which cl does only
-// when it can see that the callee writes just *out. The matched definition is in SPEditorManipulationUtilities.cpp.
-inline __declspec(noinline) cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v)  // 0x00436ce0
-{
-    const float length = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
-    out->x = v->x / length;
-    out->y = v->y / length;
-    out->z = v->z / length;
-    return out;
-}
-
 // Inline here with its body visible: 0x0105eeb0 shares stack slots across the call, which cl does only when it can see
 // what the callee writes. The matched definition is in SPCastingManager.cpp; precise, so that these stay plain divisions.
 #pragma float_control(precise, on, push)
@@ -1241,6 +1231,18 @@ static __forceinline cSPVector3 UnitNeverZero3(const RwVector3& v)
     return Over3(v, LengthNeverZero3(v));
 }
 
+// Vector3_Normalize with its body visible, for 0x0105fbc0: cl keeps the ship's position across the call only when it can see
+// that the callee writes just *out (noalias is not enough there). A copy, not verified against retail: the matched function
+// is in SPEditorManipulationUtilities.cpp, and a second definition under its name would break the link.
+inline __declspec(noinline) cSPVector3* Vector3_Normalize_00436ce0(cSPVector3* out, const cSPVector3* v)  // 0x00436ce0
+{
+    const float length = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
+    out->x = v->x / length;
+    out->y = v->y / length;
+    out->z = v->z / length;
+    return out;
+}
+
 // A UFO closer to its destination than this flies straight to it. A named constant, not a literal: cl numbers it apart
 // from the 1.0f in Over3, and that decides the order of the two reloads at the end of the loop below.
 static const float kMinTargetDistance = 1.0f;
@@ -1295,7 +1297,7 @@ cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s
                         const cSPVector3& away = *(const cSPVector3*)SP::normalized_safe(&unit, &delta);
                         const cSPVector3 tangent = Sub3(radial, Scale3(away, Dot3(radial, away)));
                         cSPVector3 up;
-                        const cSPVector3& axis = *Vector3_Normalize(&up, pOtherPos);
+                        const cSPVector3& axis = *Vector3_Normalize_00436ce0(&up, pOtherPos);
                         cSPVector3 flat;
                         Assign(flat, Sub3(tangent, Scale3(axis, Dot3(tangent, axis))));
                         cSPVector3 flatUnit;
@@ -1312,7 +1314,7 @@ cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s
                         cSPVector3 target;
                         Assign(target, Add3(Scale3(heading, distance), position));
                         cSPVector3 targetUnit;
-                        Assign(result, Scale3(*Vector3_Normalize(&targetUnit, &target), Length3(dest)));
+                        Assign(result, Scale3(*Vector3_Normalize_00436ce0(&targetUnit, &target), Length3(dest)));
                     }
                 }
             }

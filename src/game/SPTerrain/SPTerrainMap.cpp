@@ -8257,6 +8257,7 @@ public:
     int mModelParticlesID;                                        // +0x220
     int mTextureParticlesID;                                      // +0x224
 
+    // 0x00f7a6a0 is named Spawn, but it puts the particle on the free list, or starts it again for a chained effect.
     __forceinline void DestroyParticle(cParticle_s00f7_caf0* p) { ((SwarmSystem*)this)->Spawn((cParticle_s00f7_9bb0*)p); }   // 0x00f7a6a0
     void RemoveParticle(cParticle_s00f7_caf0* p)
     {

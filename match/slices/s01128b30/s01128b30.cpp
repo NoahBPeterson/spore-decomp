@@ -119,7 +119,7 @@ struct hkVec : public hkVector4
 };
 
 // hkQuaternion is only forward-declared by hk31_base.h; the motion state needs it complete.
-class hkQuaternion : public hkVec {};
+class hkQuaternion { public: hkVec m_vec; };
 
 class hkMotion;
 
@@ -302,15 +302,15 @@ __forceinline void hkVec::normalize3()
 
 __forceinline void hkVec::setRotatedDir(const hkQuaternion& q, const hkVec& dir)
 {
-    const float qreal = q.w;
-    const hkVec& imag = q;
+    const float qreal = q.m_vec.w;
+    const hkVec& imag = q.m_vec;
     hkVec ret;
     const hkVec minusHalf = g_hkQuadRealMinusHalf;
     hkVec scale;
     scale.setAddSquare(minusHalf, qreal);
     ret.setMul4(scale, dir);
     const float& imagDotDir = dotXYZ(imag, dir);
-    ret.addMul4(imagDotDir, q);
+    ret.addMul4(imagDotDir, q.m_vec);
     hkVec imagCrossDir;
     imagCrossDir.setCross(imag, dir);
     ret.addMul4Cross(qreal, imagCrossDir);

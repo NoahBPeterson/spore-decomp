@@ -2992,8 +2992,9 @@ struct IndexMap {                                         // eastl::vector<unsig
     ~IndexMap() { SpFree(mpBegin); }
     uint32_t& operator[](int i) { return mpBegin[i]; }
 };
-// eastl::vector's fill insert for an eight-byte element, called out of line as in retail. The body has to be visible
-// here: the compiler sees that `value` is only read, so AssignCharts' fill value can share the stack slot of `bmin`.
+// eastl::vector's fill insert for an eight-byte element, called out of line as in retail (0x00479830). The body has to be
+// visible here: the compiler sees that `value` is only read, so AssignCharts' fill value can share the stack slot of `bmin`.
+// A copy that does the same work but is not retail's code: the matched one is in SPGonzago/InteractionAgent.cpp.
 __declspec(noinline) void BoundaryVector::DoInsertValues(cSPVector2* position, uint32_t n, const cSPVector2& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
@@ -3632,6 +3633,7 @@ static __forceinline cSPVector3 NormalizedNormal(const cSPVector3& v)
 }
 // The growing insert of eastl::vector for int, called out of line as in retail (0x006c1570). Its body has to be visible
 // here: the compiler sees that `value` is only read, so CreateClusterInfo's `face` can stay in a register.
+// A copy that does the same work but is not retail's code: the matched one is in SPGraphicsAnimationBaker.cpp.
 template <> __declspec(noinline) void SpFixedVector<int, 32>::DoInsertValue(int* position, const int& value)
 {
     if (mpEnd != mpCapacity) {
