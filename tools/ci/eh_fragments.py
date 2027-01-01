@@ -3,7 +3,7 @@
 
 A function with objects to destroy when an exception passes through it gets, besides its own code, a cleanup fragment:
 one `__unwindfunclet$<function>$N` per object and the `__ehhandler$<function>` stub after them, in a .text$x section of
-their own.  Retail has them apart from the code, at 0x0120bfc0..0x0121a720, and the fingerprints list each group as a
+their own.  Retail has them apart from the code, at 0x0120bc70..0x0121a720, and the fingerprints list each group as a
 function.  Nobody writes one: the function's own source makes it.
 
 Pairing needs no game: a function with a fragment starts with `push offset __ehhandler$<function>`, so the address is
@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_all as R             # noqa: E402
 import fingerprint as F         # noqa: E402
 
-LO, HI = 0x0120bfc0, 0x0121a720     # retail's .text$x
+LO, HI = 0x0120bc70, 0x0121a720     # retail's .text$x
 
 
 def fingerprints():

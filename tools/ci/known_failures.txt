@@ -375,3 +375,12 @@
 
 # no retail fingerprint for the address (1)
 013cbf20
+
+# Not functions: each is part of the exception cleanup fragment before it, which the start list split in two until
+# 2027-01-01 (extra_starts.txt), or a hand-written function at a fragment's address (012138a0). Their rows go next.
+0120be3a
+0120c0f8
+0120e653
+012138a0
+012138ae
+0121577b

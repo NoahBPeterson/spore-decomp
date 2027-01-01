@@ -370,7 +370,7 @@
 013c0320  # 0x013c0300 (size 32): gap after it, after ret; referenced by ptr@012f6d61
 !011ecba5  # the exception filter of 0x011ecb20 (`or eax, -1; ret`), inside its 243 bytes: VC71 emits one function (#2478)
 !011ecba9  # the rest of 0x011ecb20 after its filter, reached through the exception handler, not called (#2478)
-# Exception cleanup fragments (.text$x, 0x0120c000..0x0121c000) that were listed as one with the fragment before them:
+# Exception cleanup fragments (.text$x, 0x0120bc70..0x0121a720) that were listed as one with the fragment before them:
 # each ends 10 bytes after the handler its function pushes, and the next starts at the following multiple of 16
 # (tools/ci/eh_fragments.py --starts)
 0120c020  # fragment after another function's
@@ -423,3 +423,4 @@
 !0120e653  # inside the fragment before it: no padding between them
 !012138ae  # inside the fragment before it: no padding between them
 !0121577b  # inside the fragment before it: no padding between them
+!0120be3a  # inside the fragment before it: no padding between them
