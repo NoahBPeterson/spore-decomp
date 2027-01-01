@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-01128b30 12 schedule: hkReorientAction::applyAction (/vc71) 1407/1407 bytes, 99.00% closeness, 414/418 in place. Inline vector helpers, a double inverse length and a named dir.y reference leave two differences: the second rotation adds x before y in the dot, and the first rotation loads imag.y before dir.x in the z cross term. Reordering the dot source does not swap the products. Hoisting the squared real part changes the size.

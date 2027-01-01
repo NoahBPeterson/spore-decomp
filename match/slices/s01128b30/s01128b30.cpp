@@ -14,8 +14,112 @@ extern "C" float __cdecl sqrtf(float x);          // the binary inlines fsqrt; s
 
 // hkThreadMemory::s_threadMemoryTls (0x016e4174): the TLS slot holding the current thread's block.
 
+// hkVector4 with the inline vector operations hkReorientAction uses. The brackets, and whether an operation names or
+// indexes its components, decide how cl 13.10 numbers its temporaries and cuts its scheduling regions.
+struct hkVec : public hkVector4
+{
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
+
+    __forceinline void set3(const hkVec& a)
+    {
+        x = a.x;
+        y = a.y;
+        z = a.z;
+    }
+
+    __forceinline void setMul4(const hkVec& a, const hkVec& b)
+    {
+        x = a.x * b.x;
+        y = a.y * b.y;
+        z = a.z * b.z;
+        w = a.w * b.w;
+    }
+
+    __forceinline void setMul4(float r, const hkVec& a)
+    {
+        x = r * a.x;
+        y = r * a.y;
+        z = r * a.z;
+        w = r * a.w;
+    }
+
+    __forceinline void addMul4(float r, const hkVec& a)
+    {
+        (*this)(0) += r * a(0);
+        (*this)(1) += r * a(1);
+        (*this)(2) += r * a(2);
+        (*this)(3) += (r * a(3));
+    }
+
+    // addMul4 with the y product bracketed too; setRotatedDir needs both.
+    __forceinline void addMul4Cross(float r, const hkVec& a)
+    {
+        (*this)(0) += r * a(0);
+        (*this)(1) += (r * a(1));
+        (*this)(2) += r * a(2);
+        (*this)(3) += (r * a(3));
+    }
+
+    __forceinline void subMul3(float r, const hkVec& a)
+    {
+        const float neg = -r;
+        x += neg * a.x;
+        y += neg * a.y;
+        z += neg * a.z;
+    }
+
+    __forceinline void setAddSquare(const hkVec& a, float r)
+    {
+        x = (r * r) + a.x;
+        y = r * r + a.y;
+        z = r * r + a.z;
+        w = r * r + a.w;
+    }
+
+    __forceinline void sub4(const hkVec& a)
+    {
+        x -= a.x;
+        y -= a.y;
+        z -= a.z;
+        w -= a.w;
+    }
+
+    __forceinline void setCross(const hkVec& a, const hkVec& b)
+    {
+        x = a.y * b.z - a.z * b.y;
+        y = a.z * b.x - a.x * b.z;
+        z = a.x * b.y - a.y * b.x;
+        w = 0.0f;
+    }
+
+    static __forceinline float dotXYZ(const hkVec& q, const hkVec& a)
+    {
+        const float zz = q.z * a.z;
+        return (q.x * a.x + q.y * a.y) + zz;
+    }
+
+    __forceinline float dot3(const hkVec& a) const
+    {
+        float d = x * a.x;
+        d += z * a.z;
+        d += y * a.y;
+        return d;
+    }
+
+    __forceinline void mul3(double r)
+    {
+        x = (float)(x * r);
+        y = (float)(y * r);
+        z = (float)(z * r);
+    }
+
+    __forceinline void setRotatedDir(const hkQuaternion& q, const hkVec& dir);
+    __forceinline void normalize3();
+};
+
 // hkQuaternion is only forward-declared by hk31_base.h; the motion state needs it complete.
-class hkQuaternion : public hkVector4 {};
+class hkQuaternion : public hkVec {};
 
 class hkMotion;
 
@@ -56,7 +160,7 @@ public:
     hkQuaternion m_rotation;                         // +0x80
     char pad90[0x40];
     hkVector4 m_linearVelocity;                      // +0xd0
-    hkVector4 m_angularVelocity;                     // +0xe0
+    hkVec m_angularVelocity;                         // +0xe0
 };
 
 // hkpRigidBody shares hkEntity's leading layout (motion pointer at +0x58) and its activate().
@@ -178,8 +282,8 @@ struct hkReorientAction {
     char pad00[0x18];
     hkpRigidBody* m_entity;    // +0x18
     char pad1c[0x04];
-    hkVector4 m_rotationAxis;  // +0x20
-    hkVector4 m_upAxis;        // +0x30
+    hkVec     m_rotationAxis;  // +0x20
+    hkVec     m_upAxis;        // +0x30
     float     m_strength;      // +0x40
     float     m_damping;       // +0x44
     void applyAction(const void* stepInfo);
@@ -187,100 +291,7 @@ struct hkReorientAction {
 };
 
 // -0.5 in all four lanes (0x0149d620).
-extern const hkVector4 g_hkQuadRealMinusHalf;
-
-// Inline vector operations used by hkReorientAction.
-struct hkVec : public hkVector4
-{
-    __forceinline void set3(const hkVector4& a)
-    {
-        x = a.x;
-        y = a.y;
-        z = a.z;
-    }
-
-    __forceinline void setMul4(const hkVector4& a, const hkVector4& b)
-    {
-        x = a.x * b.x;
-        y = a.y * b.y;
-        z = a.z * b.z;
-        w = a.w * b.w;
-    }
-
-    __forceinline void setMul4(float r, const hkVector4& a)
-    {
-        x = r * a.x;
-        y = r * a.y;
-        z = r * a.z;
-        w = r * a.w;
-    }
-
-    __forceinline void addMul4(float r, const hkVector4& a)
-    {
-        x += r * a.x;
-        y += r * a.y;
-        z += r * a.z;
-        w += r * a.w;
-    }
-
-    __forceinline void subMul3(float r, const hkVector4& a)
-    {
-        const float neg = -r;
-        x += neg * a.x;
-        y += neg * a.y;
-        z += neg * a.z;
-    }
-
-    __forceinline void setAddSquare(const hkVector4& a, float r)
-    {
-        x = r * r + a.x;
-        y = r * r + a.y;
-        z = r * r + a.z;
-        w = r * r + a.w;
-    }
-
-    __forceinline void sub4(const hkVector4& a)
-    {
-        x -= a.x;
-        y -= a.y;
-        z -= a.z;
-        w -= a.w;
-    }
-
-    __forceinline void setCross(const hkVector4& a, const hkVector4& b)
-    {
-        x = a.y * b.z - a.z * b.y;
-        y = a.z * b.x - a.x * b.z;
-        z = a.x * b.y - a.y * b.x;
-        w = 0.0f;
-    }
-
-    static __forceinline float dotXYZ(const hkVector4& q, const hkVector4& a)
-    {
-        float d = q.x * a.x;
-        d += q.y * a.y;
-        d += (q.z * a.z);
-        return d;
-    }
-
-    __forceinline float dot3(const hkVector4& a) const
-    {
-        float d = x * a.x;
-        d += z * a.z;
-        d += y * a.y;
-        return d;
-    }
-
-    __forceinline void mul3(double r)
-    {
-        x = (float)(x * r);
-        y = (float)(y * r);
-        z = (float)(z * r);
-    }
-
-    __forceinline void setRotatedDir(const hkQuaternion& q, const hkVector4& dir);
-    __forceinline void normalize3();
-};
+extern "C" const hkVec g_hkQuadRealMinusHalf;
 
 __forceinline void hkVec::normalize3()
 {
@@ -289,25 +300,20 @@ __forceinline void hkVec::normalize3()
     mul3(inv);
 }
 
-__forceinline void hkVec::setRotatedDir(const hkQuaternion& q, const hkVector4& dir)
+__forceinline void hkVec::setRotatedDir(const hkQuaternion& q, const hkVec& dir)
 {
     const float qreal = q.w;
-    const hkVector4& imag = q;
+    const hkVec& imag = q;
     hkVec ret;
-    const hkVector4 minusHalf = g_hkQuadRealMinusHalf;
+    const hkVec minusHalf = g_hkQuadRealMinusHalf;
     hkVec scale;
     scale.setAddSquare(minusHalf, qreal);
     ret.setMul4(scale, dir);
     const float& imagDotDir = dotXYZ(imag, dir);
-    ret.addMul4(imagDotDir, imag);
-    // Naming this lane keeps the x87 operand order closer to the VC7.1 build.
-    const float& dirY = dir.y;
+    ret.addMul4(imagDotDir, q);
     hkVec imagCrossDir;
-    imagCrossDir.x = imag.y * dir.z - imag.z * dirY;
-    imagCrossDir.y = imag.z * dir.x - imag.x * dir.z;
-    imagCrossDir.z = imag.x * dirY - imag.y * dir.x;
-    imagCrossDir.w = 0.0f;
-    ret.addMul4(qreal, imagCrossDir);
+    imagCrossDir.setCross(imag, dir);
+    ret.addMul4Cross(qreal, imagCrossDir);
     x = ret.x + ret.x;
     y = ret.y + ret.y;
     z = ret.z + ret.z;
@@ -333,7 +339,6 @@ static __forceinline int getMajorAxis(const hkVector4& v)
 
 static __forceinline int signBit(float r) { return r < 0.0f ? 8 : 0; }
 
-// hkMath::acos: acos with the argument clamped to its domain.
 // hkMath::acos: acos with the argument clamped to its domain.
 static __forceinline float clampedAcos(float r)
 {
