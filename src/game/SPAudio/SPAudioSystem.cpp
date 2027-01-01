@@ -2474,8 +2474,6 @@ struct AudioCache_00a43d30 : AudioObject_00a43d30 {
     uint8_t mData[0x72c];
     AudioCache_00a43d30();   // 0x00a3c970
     void Initialise();   // 0x00a3c710
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct AudioPreferences_00a43d30 {
     virtual void Slot0();
@@ -2484,8 +2482,6 @@ struct AudioPreferences_00a43d30 {
     int m04;
     AudioPreferences_00a43d30();   // 0x00a41000
     void Initialise();   // 0x00a41010
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 template <typename T>
 static inline void SetReference_00a43d30(T*& reference, T* object)
@@ -2704,13 +2700,13 @@ bool AudioEngine_00a43d30::Initialise(EA::CommandLine* pCommandLine)
 
     mListener.Set(EA::Messaging::GetServer(), this, kanAudioMessageIDs, 15, 0);
 
-    SetReference_00a43d30(mpCache, new ("Audio") AudioCache_00a43d30());
+    SetReference_00a43d30(mpCache, new ("Audio", 0, 0, 0, 0) AudioCache_00a43d30());
     mpCache->Initialise();
 
     if (pCommandLine->FindSwitch(L"nodefaultvox", false, 0, 0) != -1)
         SetGlobalProperty(0x5ac702f0, 0.0f);
 
-    SetReference_00a43d30(mpPreferences, new ("Audio") AudioPreferences_00a43d30());
+    SetReference_00a43d30(mpPreferences, new ("Audio", 0, 0, 0, 0) AudioPreferences_00a43d30());
     mpPreferences->Initialise();
 
     AudioEngineModel_00a43d30* const model = this;
@@ -3647,7 +3643,16 @@ struct PlayingMap_00a459d0 {
     unsigned int mnElementCount;              // +0x0c
     RehashPolicy_00a459d0 mRehashPolicy;             // +0x10
     unsigned int mAllocator;                  // +0x1c
-    PlayingMap_00a459d0() : mpBucketArray(0), mnBucketCount(0), mnElementCount(0) { Reset(); }
+    PlayingMap_00a459d0(unsigned int nBucketCount = 0) : mpBucketArray(0), mnBucketCount(0), mnElementCount(0)
+    {
+        if (nBucketCount < 2) {
+            Reset();
+        } else {
+            mnBucketCount = nBucketCount;
+            mpBucketArray = DoAllocateBuckets(mnBucketCount);
+        }
+    }
+    void** DoAllocateBuckets(unsigned int nBucketCount);
     void Reset()
     {
         mnBucketCount = 1;

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a43d30  869  cSystem::Init complete (command-line switches, preference queries, message registration, cache/preferences creation, listener hook-up); remaining diff is the SEH frame shape, the x87/switch sequences and callee-saved allocation over the 0x620-byte frame. equiv UNSUPPORTED (import iswctype).

@@ -515,7 +515,8 @@ void f_00a10780(void** node)
 }
 
 struct Object_00a107a0 {
-    virtual ~Object_00a107a0();
+    virtual int AddRef();
+    virtual int Release();
 };
 struct Counted_00a107a0 {
     int mnRefCount;   // +0x08

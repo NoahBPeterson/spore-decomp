@@ -2,4 +2,3 @@
 007583e0 ~0 other: the function's own bytes match, but not its exception cleanup at 0x01212850 (the fragment is 21 bytes, retail has 18): an object's type, destructor or order of construction is not the original's
 00758540 ~0 other: the function's own bytes match, but not its exception cleanup at 0x01212850 (the fragment is 21 bytes, retail has 18): an object's type, destructor or order of construction is not the original's
 00759280 ~0 other: the function's own bytes match, but not its exception cleanup at 0x01212870 (the fragment is 53 bytes, retail has 61): an object's type, destructor or order of construction is not the original's
-0075a550 ~0 other: the function's own bytes match, but not its exception cleanup at 0x01212960 (the fragment is 54 bytes, retail has 51): an object's type, destructor or order of construction is not the original's

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a3fde0  0  other: restored from match/slices/s00a3fde0/s00a3fde0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
-00a40a00 ~0 other: the function's own bytes match, but not its exception cleanup at 0x01219bf0 (same size, other bytes): an object's type, destructor or order of construction is not the original's

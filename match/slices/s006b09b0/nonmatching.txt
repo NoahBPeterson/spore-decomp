@@ -1,2 +1,1 @@
 # Complete (all paths present) but not byte-exact. diff is chk.py's best-symbol delta.
-006b10a0  324  callback filter; Call38 returns full 32-bit (not bool); local 16-entry 12-byte key vector growth helper not reproduced
