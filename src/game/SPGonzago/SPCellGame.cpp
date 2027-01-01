@@ -17380,6 +17380,26 @@ struct ActiveBlock {
 };
 typedef eastl::map_value_compare<int, ActiveBlock, eastl::less<int> > ActiveBlockCompare;
 
+// eastl::lower_bound over sorted pairs; the linker merged this copy with LowerBoundPair (0x00b41ea0). The body has to
+// be visible here: cl then sees that it writes nothing.
+template <typename T>
+__declspec(noinline) T* LowerBoundByBlockKey(T* first, T* last, const int& key, KeyPairCompare)
+{
+    int count = (int)(last - first);
+    while (count > 0) {
+        T* it = first;
+        const int half = count >> 1;
+        it += half;
+        if (it->first < key) {
+            first = ++it;
+            count -= half + 1;
+        } else {
+            count = half;
+        }
+    }
+    return first;
+}
+
 // spstl::fixed_vector_map<int, int, 512>: the pool handles of the blocks in play, by block key.
 struct ActiveBlockMap {
     ActiveBlock* mpBegin;
@@ -17393,11 +17413,22 @@ struct ActiveBlockMap {
 
     __forceinline ActiveBlock* lower_bound(ActiveBlock* first, ActiveBlock* last, const int& key)
     {
-        return (ActiveBlock*)LowerBoundPair((KeyPair*)first, (KeyPair*)last, &key, mCompare);
+        return LowerBoundByBlockKey(first, last, key, mCompare);
     }
     __forceinline ActiveBlock* find(const int& key)
     {
-        return eastl::find_sorted(mpBegin, mpEnd, key, ActiveBlockCompare());
+        // equal_range and find, inlined; each reads the end of the map again.
+        eastl::pair<ActiveBlock*, ActiveBlock*> range;
+        ActiveBlock* const itLower(eastl::lower_bound(mpBegin, mpEnd, key, ActiveBlockCompare()));
+        if (itLower == mpEnd || key < itLower->first) {
+            range.first = itLower;
+            range.second = itLower;
+        } else {
+            ActiveBlock* itUpper(itLower);
+            range.first = itLower;
+            range.second = ++itUpper;
+        }
+        return (range.first != range.second) ? range.first : mpEnd;
     }
     __forceinline ActiveBlock* erase(ActiveBlock* position)
     {
@@ -17430,8 +17461,7 @@ struct ActiveBlockMap {
     __forceinline int& operator[](int key)
     {
         ActiveBlock* const last = mpEnd;
-        const int wanted = key;
-        ActiveBlock* it = lower_bound(mpBegin, last, wanted);
+        ActiveBlock* it = lower_bound(mpBegin, last, key);
         if (it == last || key < it->first)
             it = insert(it, last, key);
         return it->second;
@@ -17450,15 +17480,10 @@ void FUN_00e7d370(int region, int* vec, char force)
         if (SP::sBlockIsInRange(key)) {
             ++it;
         } else {
-            char* blk = gspCellGame->mGridSquares.Get(handle);
-            void* sub = P(blk, 0x300);
-            if (sub != 0) {
-                ((void(__thiscall*)(void*, int))(*(void***)sub)[3])(sub, 1);
-                sub = P(blk, 0x300);
-                if (sub != 0) {
-                    P(blk, 0x300) = 0;
-                    ((void(__thiscall*)(void*))(*(void***)sub)[1])(sub);
-                }
+            SP::cLevelGrid* grid = (SP::cLevelGrid*)gspCellGame->mGridSquares.Get(handle);
+            if (grid->tilingEffect) {
+                grid->tilingEffect->Stop((EA::Swarm::cIVisualEffect::tTransitionType)1);
+                grid->tilingEffect = 0;
             }
             gspCellGame->mGridSquares.Free(handle);
             it = ((ActiveBlockMap*)(gCellGame + 0x4128))->erase(it);
@@ -17473,10 +17498,10 @@ void FUN_00e7d370(int region, int* vec, char force)
         const u32 key = (((((ref.mFlags << 8) | (u8)ref.mIdx) << 8) | (u8)ref.mX) << 8) | (u8)ref.mY;
         if (blocks.find((int)key) == blocks.mpEnd) {
             *(bool*)&ref.mPad10 = force != 0 && ref.mFlags == 0;
-            char* block = gspCellGame->mGridSquares.Get(gspCellGame->mGridSquares.Alloc());
-            *(cBlockRef*)(block + 4) = ref;
-            ((void (*)(void*, char))SP::GridPopulate)(block, force);
-            const int handle = *(int*)block;
+            SP::cLevelGrid* grid = (SP::cLevelGrid*)gspCellGame->mGridSquares.Get(gspCellGame->mGridSquares.Alloc());
+            *(cBlockRef*)&grid->block = ref;
+            ((void (*)(const SP::cLevelGrid*, char))SP::GridPopulate)(grid, force);
+            const int handle = grid->id;
             blocks[(int)key] = handle;
             ++added;
             if (added > 50 && !force)
