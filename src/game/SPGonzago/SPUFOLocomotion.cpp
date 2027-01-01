@@ -1234,12 +1234,16 @@ static __forceinline float LengthSquared3(const RwVector3& v)
 }
 static __forceinline float Length3(const RwVector3& v) { return sqrtf(LengthSquared3(v)); }
 static __forceinline float LengthOfCopy3(const cSPVector3 v) { return sqrtf(LengthSquared3(v)); }
-static __forceinline float LengthNeverZero3(const RwVector3& v) { return sqrtf(LengthSquared3(v) + 1e-8f); }
+static __forceinline float LengthNeverZero3(const RwVector3& v) { return sqrtf(LengthSquared3(v) + kVectorEpsilon); }
 static __forceinline cSPVector3 Over3(const RwVector3& v, float d) { return Scale3(v, 1.0f / d); }
 static __forceinline cSPVector3 UnitNeverZero3(const RwVector3& v)
 {
     return Over3(v, LengthNeverZero3(v));
 }
+
+// A UFO closer to its destination than this flies straight to it. A named constant, not a literal: cl numbers it apart
+// from the 1.0f in Over3, and that decides the order of the two reloads at the end of the loop below.
+static const float kMinTargetDistance = 1.0f;
 
 // @ 0x0105fbc0
 // Where a UFO heading for a point in a solar system should steer: the destination, bent around any other UFO in the way.
@@ -1255,7 +1259,7 @@ cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s
     if (pShip->mnSolarTarget != 0 && !pShip->mbSolarActive) {
         const cSPVector3 toTarget = Sub3(dest, pShip->mSolarPosition);
         const float distance = sqrtf(toTarget.x * toTarget.x + toTarget.z * toTarget.z + toTarget.y * toTarget.y);
-        if (distance > 1.0f) {
+        if (distance > kMinTargetDistance) {
             SP::GameDataMgrLocal* pMgr = (SP::GameDataMgrLocal*)SP::NounManager();
             SP::tGameDataVector_s0106_0df0* pList = pMgr->GetGameDataVector(
                 (void*)CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)&FUN_00ad48b0,
