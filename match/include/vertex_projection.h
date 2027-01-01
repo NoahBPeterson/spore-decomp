@@ -331,6 +331,11 @@ struct BoneBinding<Planar<PlaneXY>, Bones4<T>, FloatWeights<3> > {
     typedef BoneStream Type;
 };
 
+template <>
+struct BoneBinding<Planar<PlaneXZ>, ByteBones4, FloatWeights<3> > {
+    typedef BoneStream Type;
+};
+
 template <class Mapping, class BoneFormat, class WeightFormat>
 bool Project(Vector2* out, unsigned count, const Mesh* mesh, const VertexIndices* indices, const Stream* positions,
              const Mapping* mapping, const TextureInfo* texture, int boneElement, int weightElement, const Stream* matrices)
