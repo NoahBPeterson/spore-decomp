@@ -751,7 +751,7 @@ struct cCamView {
 // ---- items of slice s00d26790 end
 
 // ---- items of slice s00d27a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float kEpsilon = 1.5258789e-05f;        // 0x0147a31c  (1.5258789e-05)
+static const float kEpsilon = 1.5258789e-05f;        // 0x0147a31c  (1.5258789e-05)
 float gRotAxisX = 0.0f;       // 0x0169df5c
 float gRotAxisY = 0.0f;       // 0x0169df60
 float gRotAxisZ = 0.0f;       // 0x0169df64
@@ -821,7 +821,9 @@ struct HitVec {
     HitVec() { mCookie = 0; mpBegin = mBuf; mpEnd = mBuf; mpCap = mBuf + 256; }
     ~HitVec() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
 };
+#pragma pack(push, 1)
 struct RayFilter { int a, b, c, d, e; char kind; char flag; };
+#pragma pack(pop)
 namespace SP {
 class cCreatureCamera_s00d2_7a70 {
 public:
@@ -3387,30 +3389,40 @@ void cCamView::AimTowardsTarget(bool smooth)
     }
 }
 
+// r = a - b, leaving the copy of b that was subtracted in kept.
+static __forceinline Vector3 MinusKeepingCopy(const Vector3& a, const Vector3& b, Vector3& kept)
+{
+    Vector3 r;
+    kept.x = b.x;
+    r.x = a.x - kept.x;
+    kept.y = b.y;
+    kept.z = b.z;
+    r.y = a.y - kept.y;
+    r.z = a.z - kept.z;
+    return r;
+}
+
+static __forceinline cSPVector3 CameraCross(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
 // @ 0x00d27a70
 namespace SP {
 void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
 {
     if (mb2b0) {
-        cSPVector3 d = mP1 - mA0;
-        float dxz = d.x * d.x + d.z * d.z;
-        float lenSq = dxz + d.y * d.y;
+        cSPVector3 dir = mP1 - mA0;
+        const float len = LengthOf(dir);
+        dir = UnitVector(dir);
         HitVec hits;
-        float len = (float)sqrt((double)lenSq);
-        float inv = (float)(1.0 / sqrt((double)lenSq + 1e-8f));
-        cSPVector3 dir;
-        dir.x = d.x * inv;
-        dir.y = d.y * inv;
-        dir.z = d.z * inv;
         if (gRayCastCollision) {
             IRayWorld* world = ((IModelManager*)SP::ModelManager())->GetWorld(0x3fbae24);
             RayFilter filter = { 0, 0, 0, 0, 0, 4, 0 };
             float t;
             if (world->RayCast(&mA0, &mP1, &t, &filter) && t > kEpsilon) {
                 float k = t * len - 1.0f;
-                mP1.x = mA0.x + dir.x * k;
-                mP1.y = mA0.y + dir.y * k;
-                mP1.z = mA0.z + dir.z * k;
+                SetVector(mP1, Plus(mA0, Times(dir, k)));
             } else {
                 cSPVector3 tmp;
                 ((cPlanetModel_s00d2_7a70*)SP::PlanetModel())->DirectionToSurfacePosition(&tmp, &mP1);
@@ -3420,40 +3432,36 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
             SpatialQuery()->QueryNear(&mP1, 1.0f, 0x18, &hits);
         }
         int n = (int)(hits.mpEnd - hits.mpBegin);
-        if (n <= 0) {
+        if (n > 0) {
+            if (gRayCastCollision) {
+                float minT = len;
+                for (int i = 0; i < n; ++i) {
+                    HitObject* o = hits.mpBegin[i];
+                    // The constant on the left keeps the 32-bit test (on the right cl narrows it to a byte).
+                    if (0 != ((1 << o->mType) & 8)) {
+                        cSPVector3 cu = UnitVector(o->mCenter);
+                        float t, out2;
+                        if (RayHitsObject(&mA0, &dir, &o->mCenter, &cu, o->m44, o->m4c, &t, &out2) &&
+                            t > 0.0f && minT > t)
+                            minT = t;
+                    }
+                }
+                cAvatar_s00d2_7a70* avatar = (cAvatar_s00d2_7a70*)SP::NounManager()->GetAvatar();
+                if (avatar) {
+                    float v = minT;
+                    v = SseClamp(v, avatar->mBody.GetMinDistance(), m17c);
+                    SetVector(mP1, Plus(mA0, Scaled(dir, v)));
+                }
+            } else {
+                mP1 = mCamPos;
+                m174 = gLastClearCameraParams.x; mF8 = gLastClearCameraParams.x;
+                m178 = gLastClearCameraParams.z; mFC = gLastClearCameraParams.z;
+                m17c = gLastClearCameraParams.y; m100 = gLastClearCameraParams.y;
+            }
+        } else {
             gLastClearCameraParams.x = mF8;
             gLastClearCameraParams.z = mFC;
             gLastClearCameraParams.y = m100;
-        } else if (!gRayCastCollision) {
-            mP1 = mCamPos;
-            m174 = gLastClearCameraParams.x; mF8 = gLastClearCameraParams.x;
-            m178 = gLastClearCameraParams.z; mFC = gLastClearCameraParams.z;
-            m17c = gLastClearCameraParams.y; m100 = gLastClearCameraParams.y;
-        } else {
-            float minT = len;
-            for (int i = 0; i < n; ++i) {
-                HitObject* o = hits.mpBegin[i];
-                if ((1 << (o->mType & 31)) & 8) {
-                    const cSPVector3& c = o->mCenter;
-                    float cinv = 1.0f / (float)sqrt((double)(c.x * c.x + c.y * c.y + c.z * c.z + 1e-8f));
-                    cSPVector3 cu;
-                    cu.x = c.x * cinv; cu.y = c.y * cinv; cu.z = c.z * cinv;
-                    float t, out2;
-                    if (RayHitsObject(&mA0, &dir, &o->mCenter, &cu, o->m44, o->m4c, &t, &out2) &&
-                        t > 0.0f && minT > t)
-                        minT = t;
-                }
-            }
-            cAvatar_s00d2_7a70* avatar = (cAvatar_s00d2_7a70*)SP::NounManager()->GetAvatar();
-            if (avatar) {
-                float v = minT;
-                float lo = avatar->mBody.GetMinDistance();
-                float hi = m17c;
-                v = SseClamp(v, lo, hi);
-                mP1.x = mA0.x + dir.x * v;
-                mP1.y = mA0.y + dir.y * v;
-                mP1.z = mA0.z + dir.z * v;
-            }
         }
         m48 = mP1;
         mCamPos = mP1;
@@ -3461,56 +3469,35 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
     }
 
     if (fabs(mEC) > kEpsilon) {
-        float inv = 1.0f / (float)sqrt((double)(mAnchor.x * mAnchor.x + mAnchor.y * mAnchor.y + mAnchor.z * mAnchor.z + 1e-8f));
+        const float inv = 1.0f / (float)sqrt((double)(mAnchor.x * mAnchor.x + mAnchor.y * mAnchor.y + mAnchor.z * mAnchor.z + 1e-8f));
         cSPVector3 n;
         n.x = mAnchor.x * inv; n.y = mAnchor.y * inv; n.z = mAnchor.z * inv;
-        cSPVector3 d;
-        d.x = mAnchor.x - mCamPos.x;
-        d.y = mAnchor.y - mCamPos.y;
-        d.z = mAnchor.z - mCamPos.z;
+        cSPVector3 d = Minus(mAnchor, mCamPos);
         cSPVector3 r;
-        RotateAroundAxis((Vector3*)&r, (const Vector3*)&d, (const Vector3*)&n, mEC);
-        mCamPos.x = mAnchor.x - r.x;
-        mCamPos.y = mAnchor.y - r.y;
-        mCamPos.z = mAnchor.z - r.z;
+        RotateAroundAxis(&r, &d, &n, mEC);
+        SetVector(mCamPos, CameraDifference(mAnchor, r));
     }
     if (fabs(mF0) > kEpsilon) {
-        float p = mF0 + mFC;
-        // The original keeps the anchor-minus-campos differences and their squares on the
-        // x87 stack (fsub/fmul/faddp, no float rounding), squared in the order
-        // (dx*dx + dz*dz) + dy*dy before fsqrt.
-        float len = VecDistance(mAnchor, mCamPos);
-        cSPVector3 d;
-        d.x = mAnchor.x - mCamPos.x;
-        d.y = mAnchor.y - mCamPos.y;
-        d.z = mAnchor.z - mCamPos.z;
+        const float p = mF0 + mFC;
+        const float len = DistanceBetween(mAnchor, mCamPos);
         if (fabs(p - GetPitch(p, len)) < kEpsilon) {
-            cSPVector3 c;
-            c.x = d.y * mCamPos.z - d.z * mCamPos.y;
-            c.y = d.z * mCamPos.x - mCamPos.z * d.x;
-            c.z = mCamPos.y * d.x - d.y * mCamPos.x;
+            cSPVector3 at;
+            const cSPVector3 d = MinusKeepingCopy(mAnchor, mCamPos, at);
             cSPVector3 nrm;
-            SP::normalized_safe(&nrm, &c);
+            SP::normalized_safe(&nrm, &(const cSPVector3&)CameraCross(d, at));
             cSPVector3 r;
-            RotateAroundAxis((Vector3*)&r, (const Vector3*)&d, (const Vector3*)&nrm, -mF0);
-            mCamPos.x = mAnchor.x - r.x;
-            mCamPos.y = mAnchor.y - r.y;
-            mCamPos.z = mAnchor.z - r.z;
+            RotateAroundAxis(&r, &d, &nrm, -mF0);
+            SetVector(mCamPos, CameraDifference(mAnchor, r));
         }
     }
     if (flag) {
-        float zoom = mF4;
+        const float& zoom = mF4;
         if (fabs(zoom) > kEpsilon) {
-            cSPVector3 d;
-            d.x = mAnchor.x - mCamPos.x;
-            d.y = mAnchor.y - mCamPos.y;
-            d.z = mAnchor.z - mCamPos.z;
-            float len = (float)sqrt((double)(d.z * d.z + (d.y * d.y + d.x * d.x)));
+            cSPVector3 d = CameraDifference(mAnchor, mCamPos);
+            const float len = sqrtf(DotProduct(d, d));
             if (len > kEpsilon) {
                 float scale = (zoom + len) / len;
-                mCamPos.x = mAnchor.x - d.x * scale;
-                mCamPos.y = mAnchor.y - d.y * scale;
-                mCamPos.z = mAnchor.z - d.z * scale;
+                SetVector(mCamPos, CameraDifference(mAnchor, CameraScaled(d, scale)));
             }
         }
     }
