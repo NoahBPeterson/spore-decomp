@@ -1,3 +1,0 @@
-# 0x008ecfa0: c2's choices that make cl 15.00 build retail's bytes from Page.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?CreateLayoutItems@Page_s008ecfa0@ns008ecfa0@@QAEPAVContainerItem_s008ecfa0@2@PAVElement_s008ecfa0@DOM_s008ecfa0@2@ABVStyleState@Style@XHTML@EA@@_N@Z 67 2 < 4 < 3 < 5
