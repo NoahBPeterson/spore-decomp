@@ -243,7 +243,9 @@ def main():
         ok_drop = {int(l.split()[0], 16) for l in open(a.may_drop) if l.strip()} if a.may_drop else set()
         for v in [v for v in lost if v in ok_drop]:
             print("dropped %08x: allowed, its only matching source on the base branch has a goto" % v)
-        lost = [v for v in lost if v not in ok_drop]
+        for v in [v for v in lost if v in frag_known and v not in ok_drop]:
+            print("dropped %08x: allowed, its exception cleanup never matched (known_fragments.txt)" % v)
+        lost = [v for v in lost if v not in ok_drop and v not in frag_known]
         for v in lost:
             print("DROPPED %08x: byte-exact on the base branch, no manifest lists it now" % v)
     if a.json:
