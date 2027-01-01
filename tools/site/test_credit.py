@@ -76,7 +76,7 @@ class FunctionCredit(unittest.TestCase):
         self.addCleanup(root.stop)
         build._ROWS.clear()
         build.git("init", "-q")
-        self.prs, self.rebased = [], {}
+        self.prs, self.rebased, self.suspended = [], {}, []
         self.base = self.commit("Maintainer", "base", {})
 
     def commit(self, who, subject, files, *parents):
@@ -103,7 +103,8 @@ class FunctionCredit(unittest.TestCase):
         prs, fixes = self.root / "prs.json", self.root / "tools/site/credit_fixes.json"
         prs.write_text(json.dumps(self.prs))
         fixes.parent.mkdir(parents=True, exist_ok=True)
-        fixes.write_text(json.dumps({"closed": {}, "fixes": [], "rebased": self.rebased}))
+        fixes.write_text(json.dumps({"closed": {}, "fixes": [], "rebased": self.rebased,
+                                     "suspended": self.suspended}))
         vas, credited = {1, 2, 3}, {}
         build.pr_credits(prs, {v: 1 for v in vas}, cache=cache, credited=credited)
         return credited, [(v, who) for v, who, _got, _sha in credit_audit.findings(prs, credited, vas)]
@@ -125,6 +126,40 @@ class FunctionCredit(unittest.TestCase):
         self.merged(1, "ann", ann)
         self.merged(2, "maintainer", drop)
         self.assertEqual(self.credit(drop)[0], {1: {"ann"}})
+
+    def suspend(self, repairer="bob"):
+        """ann wrote 1; the maintainer takes it off the list for a new check; somebody repairs it and adds 2"""
+        ann = self.commit("Ann", "one (#1)", {self.MODULE: [1]}, self.base)
+        off = self.commit("Maintainer", "two (#2)", {self.MODULE: []}, ann)
+        fixed = self.commit(repairer.title(), "three (#3)", {self.MODULE: [1, 2]}, off)
+        self.merged(1, "ann", ann)
+        self.merged(2, "maintainer", off)
+        self.merged(3, repairer, fixed)
+        return fixed
+
+    def functions(self, head):
+        """{pull request: functions it is credited with}"""
+        self.credit(head)
+        return {r["n"]: r["f"] for r in build.pr_credits(self.root / "prs.json", {v: 1 for v in (1, 2, 3)})}
+
+    def test_suspended_function_is_credited_to_its_author_and_its_repairer(self):
+        self.suspended = [2]
+        head = self.suspend()
+        self.assertEqual(self.credit(head), ({1: {"ann", "bob"}, 2: {"bob"}}, []))
+        self.assertEqual(self.functions(head), {1: 1, 2: 0, 3: 2})
+
+    def test_suspended_function_nobody_repaired_stays_credited(self):
+        self.suspended = [2]
+        self.suspend()
+        del self.prs[2]
+        self.assertEqual(self.functions(self.prs[1]["mergeCommit"]["oid"]), {1: 1, 2: 0})
+
+    def test_repairing_ones_own_function_counts_once(self):
+        self.suspended = [2]
+        self.assertEqual(self.functions(self.suspend("ann")), {1: 0, 2: 0, 3: 2})
+
+    def test_removed_work_done_again_is_credited_to_who_did_it(self):
+        self.assertEqual(self.credit(self.suspend())[0], {1: {"bob"}, 2: {"bob"}})
 
     def test_rebased_commits_all_count(self):
         self.rebased = {"1": self.base}
