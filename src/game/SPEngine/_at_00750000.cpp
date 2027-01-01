@@ -263,15 +263,6 @@ struct IJobManager {
   virtual void Unlock();                // +0x24
 };
 namespace SP { IJobManager* GetJobManager(); }            // 0x0068f4d0
-class X_7565a0 {
- public:
-  virtual void a0();
-  virtual void a1();
-  virtual void a2(int);
-  char pad_0[0x6c - 4];
-  X_7565a0(int, int);
-  bool FUN_007564b0(cJobRef* out);
-};
 struct CModelRegion {
   char pad_00[0x0c];
   int  mField0c;          // +0x0c

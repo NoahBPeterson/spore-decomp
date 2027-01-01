@@ -9937,6 +9937,7 @@ void cScenarioTutorials_s00ef_9e40::Reset()
 
     for (int i = 0; i < 2; ++i) {
         g_16c7b50[i] = counts[i] != 0;
+        // A guarded do/while, not a for loop, and the count by reference: retail copies it to a second register here.
         int k = 0;
         if (counts[i] > 0) {
             const int& count = counts[i];

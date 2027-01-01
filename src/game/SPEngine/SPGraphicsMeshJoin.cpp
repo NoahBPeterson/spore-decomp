@@ -170,12 +170,12 @@ public:
     }
 };
 
-extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);            // 0x011e0744
-// Moves elements that copy as bytes, overlapping or not.
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* d, const void* s, unsigned n);   // 0x013cc480
+// eastl's copy of elements that copy as bytes: memcpy in retail (0x011e0744), also where erase() moves a tail down.
 template <typename T>
 inline T* CopyTrivial(const T* first, const T* last, T* result)
 {
-    return (T*)memmove(result, first, (last - first) * sizeof(T)) + (last - first);
+    return (T*)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
 }
 template <typename T>
 inline void DestroyRange(T* first, T* last)
@@ -3633,7 +3633,7 @@ static __forceinline cSPVector3 NormalizedNormal(const cSPVector3& v)
 }
 // The growing insert of eastl::vector for int, called out of line as in retail (0x006c1570). Its body has to be visible
 // here: the compiler sees that `value` is only read, so CreateClusterInfo's `face` can stay in a register.
-// A copy that does the same work but is not retail's code: the matched one is in SPGraphicsAnimationBaker.cpp.
+// It compiles to retail's code; the manifest row is with SPGraphicsAnimationBaker.cpp.
 template <> __declspec(noinline) void SpFixedVector<int, 32>::DoInsertValue(int* position, const int& value)
 {
     if (mpEnd != mpCapacity) {
@@ -3650,10 +3650,10 @@ template <> __declspec(noinline) void SpFixedVector<int, 32>::DoInsertValue(int*
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         int* const pNewData = nNewSize ? (int*)SP::SpAllocate(nNewSize * sizeof(int)) : 0;
-        int* pNewEnd = (int*)memmove(pNewData, mpBegin, (char*)position - (char*)mpBegin) + (position - mpBegin);
+        int* pNewEnd = CopyTrivial(mpBegin, position, pNewData);
         if (pNewEnd)
             ::new (pNewEnd) int(value);
-        pNewEnd = (int*)memmove(pNewEnd + 1, position, (char*)mpEnd - (char*)position) + (mpEnd - position);
+        pNewEnd = CopyTrivial(position, mpEnd, pNewEnd + 1);
         if (mpBegin && mpBegin != (int*)mpPoolBegin)
             EASTL_allocator_deallocate(mpBegin);
         mpBegin = pNewData;
@@ -4175,7 +4175,7 @@ struct PtrVector {
     {
         void** first = mpBegin;
         void** last = mpEnd;
-        memmove(first, last, (unsigned)((mpEnd - last) * sizeof(void*)));
+        memcpy(first, last, (unsigned)((mpEnd - last) * sizeof(void*)));
         mpEnd = mpEnd - (last - first);
     }
 };
@@ -8591,8 +8591,8 @@ static __forceinline void* EAAllocate(unsigned size, const char* area, int a, in
     return ::operator new[](size, area, a, (unsigned)b, (const char*)file, line);
 }
 static __forceinline void EAFree(void* p) { ::operator delete[](p); }
-extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);
-static __forceinline void* FUN_011e0744(void* dst, void* src, unsigned n) { return memmove(dst, src, n); }  // 0x011E0744
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+static __forceinline void* FUN_011e0744(void* dst, void* src, unsigned n) { return memcpy(dst, src, n); }  // 0x011E0744
 unsigned char g_eastlAllocator;                              // 0x13ebb38
 
 // 0x8c-byte record in the container at param_1+0x1c.
@@ -8840,7 +8840,7 @@ __declspec(noinline) void Vec::fill(uint32_t n, int* pValue)
         FillCount(mBegin, n, value);
         int* const first = mBegin + n;
         int* const last = mEnd;
-        memmove(first, last, (char*)mEnd - (char*)last);
+        memcpy(first, last, (char*)mEnd - (char*)last);
         mEnd -= last - first;
     }
 }
@@ -9493,7 +9493,7 @@ static void DescMake(Desc* out, int count, int cls)
     DescAllocate(out);
 }
 
-extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);      // 0x011e0744
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);      // 0x011e0744
 
 // eastl::copy and eastl::destruct for int, with the type tags they choose an implementation by.
 struct FalseType {};
@@ -9501,7 +9501,7 @@ struct IsGenericIterator : FalseType {};
 struct HasTrivialDestructor : FalseType {};
 static __forceinline int* DoCopy(const int* first, const int* last, int* result)          // copy_impl: elements that move as bytes
 {
-    return (int*)memmove(result, first, (char*)last - (char*)first) + (last - first);
+    return (int*)memcpy(result, first, (char*)last - (char*)first) + (last - first);
 }
 static __forceinline int* CopyChooser(const int* first, const int* last, int* result) { return DoCopy(first, last, result); }
 static __forceinline int* CopyGenericIterator(const int* first, const int* last, int* result, FalseType, FalseType) { return CopyChooser(first, last, result); }

@@ -6088,12 +6088,12 @@ bool BannerList::Match(void* arg)
 
 struct C_005c65e0_s00ba6e80 { int FUN_005c65e0(); };
 // The star manager; GetStarRecords (0x00bb1080) in _at_00bb0000.cpp calls this on it.
-namespace n00bb0ca0 { struct StarGrid { int FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups); }; }
+namespace n00bb0ca0 { struct StarGrid { int FUN_00ba6e80(int* stars, void* pos, float maxDistanceSquared, int maxGroups); }; }
 // @ 0x00ba6e80
-int n00bb0ca0::StarGrid::FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups)
+int n00bb0ca0::StarGrid::FUN_00ba6e80(int* stars, void* pos, float maxDistanceSquared, int maxGroups)
 {
-    int t1008 = (*(int*)((char*)vec + 4) - *(int*)(char*)vec) >> 2;
-    int t1009 = (int)((int(__cdecl*)(unsigned int, unsigned int, unsigned int, float))&FUN_00ba6b40)((unsigned int)vec, 0, (unsigned int)civ, (float)((float)threshold));
+    int t1008 = (*(int*)((char*)stars + 4) - *(int*)(char*)stars) >> 2;
+    int t1009 = (int)((int(__cdecl*)(unsigned int, unsigned int, unsigned int, float))&FUN_00ba6b40)((unsigned int)stars, 0, (unsigned int)pos, (float)((float)maxDistanceSquared));
     int t1012 = t1009;
     int t19 = t1012;
     int t18 = 1;
@@ -6116,9 +6116,9 @@ int n00bb0ca0::StarGrid::FUN_00ba6e80(int* vec, void* civ, float threshold, int 
                         }
                         t19 = t1012;
                     }
-                    int t1017 = *(int*)((char*)*(int*)(char*)vec + t1015*4);
+                    int t1017 = *(int*)((char*)*(int*)(char*)stars + t1015*4);
                     int t1018 = (int)((C_005c65e0_s00ba6e80*)t1017)->FUN_005c65e0();
-                    int t1021 = (int)((int(__cdecl*)(unsigned int, unsigned int, unsigned int, float))&FUN_00ba6b40)((unsigned int)vec, (unsigned int)t1012, (unsigned int)t1018, (float)((float)threshold));
+                    int t1021 = (int)((int(__cdecl*)(unsigned int, unsigned int, unsigned int, float))&FUN_00ba6b40)((unsigned int)stars, (unsigned int)t1012, (unsigned int)t1018, (float)((float)maxDistanceSquared));
                     t1012 = t1021;
                     t1015 = t1015 + 1;
                     if (t1015 < t1008) {

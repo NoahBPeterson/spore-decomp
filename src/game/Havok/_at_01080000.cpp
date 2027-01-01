@@ -1897,7 +1897,7 @@ void hkBufferedStreamReader::prepareBufferForRefill()
         int rem = size % 512;
         if (rem != 0)
         {
-            // VC7.1 merges these arms after assigning shift to edi and size to ebx.
+            // Equal-arm steering (docs/codegen.md 20.8): puts shift in edi and size in ebx; cl merges the two arms.
             if (size < 512)
                 shift = 512 - rem;
             else
