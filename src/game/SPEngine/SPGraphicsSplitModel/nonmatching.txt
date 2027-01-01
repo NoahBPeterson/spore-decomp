@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-007a1400  657  complete; register allocation and local layout differ; difftest WEAK (200 valid, 27% coverage) after giving each FixedIdVec6/StreamIdVec/ElemVec method its own // 0x annotation line flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- || (2027-01-01) a local draft reached 83.2% in place; retail keeps the address of the vector data as a pointer of its own in ebp and spills the count.
+007a1400  193  regalloc: exact size 831/831 and 52-byte frame (98.39% close, 98.0% in place) via CompiledStreamObj member in CompiledStreamElem and for-init cnt; stock cl gives dst esi instead of ebx (spilling src across entry/loop1) and rotates scratch t682; c2force-equivalent (2 directives). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0079fa70  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 007a0110  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 007a07b0  0  other: restored from match/slices/s007a07b0/s007a07b0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
