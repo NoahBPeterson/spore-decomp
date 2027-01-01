@@ -105,6 +105,12 @@ static __forceinline float SourceMaximum(SphereB* source)
     float range[2];
     return source->Get(range)[1];
 }
+static __forceinline void ClearCounts(int& even, int& odd)
+{
+    even = 0;
+    odd = 0;
+}
+
 // @ 0x00fb43b0
 void Quad::RebuildIndices()
 {
@@ -155,12 +161,31 @@ void Quad::RebuildIndices()
     const int stride = n + 1;
     int cnt1 = 0, cnt2 = 0, cntAny = 0;
     for (int r = 0; r < n; r++) {
-        for (int c = 0; c < n; c++) {
+        int oddAny, evenAny, odd2, even2, odd1, even1;
+        ClearCounts(evenAny, oddAny);
+        ClearCounts(even2, odd2);
+        ClearCounts(even1, odd1);
+        int c = 0;
+        if (n >= 2) do {
+            const int even = VertexCode(c, r);
+            even1 += even & 1;
+            even2 += even & 2;
+            evenAny += even != 0;
+            const int odd = VertexCode(c + 1, r);
+            odd1 += odd & 1;
+            odd2 += odd & 2;
+            oddAny += odd != 0;
+            c += 2;
+        } while (c < n - 1);
+        if (c < n) {
             const int code = VertexCode(c, r);
             cnt1 += code & 1;
             cnt2 += code & 2;
             cntAny += code != 0;
         }
+        cntAny += evenAny + oddAny;
+        cnt2 += even2 + odd2;
+        cnt1 += even1 + odd1;
     }
     mNumAbove = cntAny * 6;
     mNumTotal = cnt1 * 6;
