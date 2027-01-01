@@ -1,1 +1,0 @@
-0105fbc0  1179  complete; 1304-byte reconstruction (retail 1414) of UpdateSolarBody.  equiv: UNSUPPORTED (2 unresolved references: g_ufoBodyFilter, ?GetCollisionPosition@cGameDataObject@@QAEPAVcSPVector3@@XZ; annotation-implausible 018ebadc).

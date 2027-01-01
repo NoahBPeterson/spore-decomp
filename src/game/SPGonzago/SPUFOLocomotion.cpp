@@ -1261,16 +1261,17 @@ cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s
                     const cSPVector3 closest = SP::ClosestPointOnLine((const Vector3&)*pOtherPos,
                                                                       (const Vector3&)pShip->mSolarPosition,
                                                                       *(const Vector3*)&result);
-                    const cSPVector3 position = pShip->mSolarPosition;
-                    const float orbitRadius = Length3(position);
+                    const RwVector3& position = pShip->mSolarPosition;
+                    const float positionX = position.x;
+                    const float orbitRadius = sqrtf(position.z * position.z + position.y * position.y + positionX * positionX);
                     const cSPVector3 otherPos = *pOtherPos;
                     const cSPVector3 onOrbit = Scale3(UnitNeverZero3(closest), orbitRadius);
                     if (Length3(Sub3(onOrbit, otherPos)) < g_fSolarBodyRadius) {
+                        cSPVector3 delta = Sub3(dest, otherPos);
                         const cSPVector3 goal = result;
-                        cSPVector3 delta = Sub3(goal, otherPos);
                         if (LengthSquared3(delta) < kMinTargetLength)
                         {
-                            Assign(delta, Sub3(goal, position));
+                            Assign(delta, cSPVector3(goal.x - positionX, goal.y - position.y, goal.z - position.z));
                         }
                         const cSPVector3 radial = Sub3(onOrbit, otherPos);
                         cSPVector3 unit;
@@ -1282,12 +1283,17 @@ cSPVector3 SP::cUFOLocomotion_s0106_0df0::GetTargetPosition(SP::cSPGameDataUFO_s
                         Assign(flat, Sub3(tangent, Scale3(axis, Dot3(tangent, axis))));
                         cSPVector3 flatUnit;
                         SP::normalized_safe(&flatUnit, &flat);
-                                                cSPVector3 around;
-                        Assign(around, Sub3(Add3(Scale3(flatUnit, g_fSolarBodyRadius), otherPos), position));
+                        cSPVector3 around;
+                        {
+                            const cSPVector3 offset = Add3(Scale3(flatUnit, g_fSolarBodyRadius), otherPos);
+                            Assign(around, cSPVector3(offset.x - positionX, offset.y - position.y, offset.z - position.z));
+                        }
                         cSPVector3 aroundUnit;
                         const cSPVector3& heading = *(const cSPVector3*)SP::normalized_safe(&aroundUnit, &around);
                         cSPVector3 target;
-                        Assign(target, Add3(Scale3(heading, distance), position));
+                        Assign(target, cSPVector3(heading.x * distance + positionX,
+                                                  heading.y * distance + position.y,
+                                                  heading.z * distance + position.z));
                         const float length = Length3(goal);
                         cSPVector3 targetUnit;
                         const cSPVector3* direction = Vector3_Normalize(&targetUnit, &target);
