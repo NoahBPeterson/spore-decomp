@@ -751,7 +751,7 @@ struct cCamView {
 // ---- items of slice s00d26790 end
 
 // ---- items of slice s00d27a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kEpsilon = 1.5258789e-05f;        // 0x0147a31c  (1.5258789e-05)
+float kEpsilon = 1.5258789e-05f;        // 0x0147a31c  (1.5258789e-05)
 float gRotAxisX = 0.0f;       // 0x0169df5c
 float gRotAxisY = 0.0f;       // 0x0169df60
 float gRotAxisZ = 0.0f;       // 0x0169df64
@@ -3407,6 +3407,9 @@ static __forceinline cSPVector3 CameraCross(const Vector3& a, const Vector3& b)
     return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
 
+// The same value as kEpsilon; const, so that cl may read it ahead of stores through this.
+static const float kMinPlayerDelta = 1.5258789e-05f;
+
 // @ 0x00d27a70
 namespace SP {
 void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
@@ -3420,7 +3423,7 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
             IRayWorld* world = ((IModelManager*)SP::ModelManager())->GetWorld(0x3fbae24);
             RayFilter filter = { 0, 0, 0, 0, 0, 4, 0 };
             float t;
-            if (world->RayCast(&mA0, &mP1, &t, &filter) && t > kEpsilon) {
+            if (world->RayCast(&mA0, &mP1, &t, &filter) && t > kMinPlayerDelta) {
                 float k = t * len - 1.0f;
                 SetVector(mP1, Plus(mA0, Times(dir, k)));
             } else {
@@ -3468,7 +3471,7 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
         return;
     }
 
-    if (fabs(mEC) > kEpsilon) {
+    if (fabs(mEC) > kMinPlayerDelta) {
         const float inv = 1.0f / (float)sqrt((double)(mAnchor.x * mAnchor.x + mAnchor.y * mAnchor.y + mAnchor.z * mAnchor.z + 1e-8f));
         cSPVector3 n;
         n.x = mAnchor.x * inv; n.y = mAnchor.y * inv; n.z = mAnchor.z * inv;
@@ -3477,10 +3480,10 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
         RotateAroundAxis(&r, &d, &n, mEC);
         SetVector(mCamPos, CameraDifference(mAnchor, r));
     }
-    if (fabs(mF0) > kEpsilon) {
+    if (fabs(mF0) > kMinPlayerDelta) {
         const float p = mF0 + mFC;
         const float len = DistanceBetween(mAnchor, mCamPos);
-        if (fabs(p - GetPitch(p, len)) < kEpsilon) {
+        if (fabs(p - GetPitch(p, len)) < kMinPlayerDelta) {
             cSPVector3 at;
             const cSPVector3 d = MinusKeepingCopy(mAnchor, mCamPos, at);
             cSPVector3 nrm;
@@ -3492,10 +3495,10 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
     }
     if (flag) {
         const float& zoom = mF4;
-        if (fabs(zoom) > kEpsilon) {
+        if (fabs(zoom) > kMinPlayerDelta) {
             cSPVector3 d = CameraDifference(mAnchor, mCamPos);
             const float len = sqrtf(DotProduct(d, d));
-            if (len > kEpsilon) {
+            if (len > kMinPlayerDelta) {
                 float scale = (zoom + len) / len;
                 SetVector(mCamPos, CameraDifference(mAnchor, CameraScaled(d, scale)));
             }
