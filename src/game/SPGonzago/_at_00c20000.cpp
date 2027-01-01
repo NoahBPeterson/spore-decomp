@@ -45,9 +45,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 extern Vector3 g_0168dd78;                                                // 0x0168dd78
 namespace rw { namespace math { namespace fpu { bool operator!=(const Vector3&, const Vector3&); } } }  // 0x0041dd30
 struct Vec3f;
-struct cSPCreatureBase_s00c0_b750 {  // defined in SPGonzago/SmallFunctions.cpp
-    int FUN_00c0b750();  // 0x00c0b750
-};
+#include "LocomotiveStandIns.h"
 struct S96360 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(int, int, int, int);  // 0x00b96360
 };
@@ -87,9 +85,6 @@ struct Vector003c {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeedPathPlan(void*, Vec3f*, float, float, bool);  // 0x00c1c310
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
-};
-struct cLocomotiveObject_s00d8_a2a0 {  // defined in SPGonzago/SPLocomotiveObject.cpp
-    void UpdateSteeringForMovementStyle();  // 0x00c44610
 };
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0

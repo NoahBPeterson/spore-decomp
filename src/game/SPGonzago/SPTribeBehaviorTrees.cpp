@@ -34,6 +34,7 @@ extern "C" char g_147c2c4[];
 #include "SP/cSPUIEventLog.h"
 #include "SPGonzago/LayoutTables.h"
 #define STANDIN_CTRIBEHUT
+#define STANDIN_ANIMCREATURE_00A027A0
 #define STANDIN_SELF_GUARDED_ONLY
 #include "SPGonzago/StandInCallees.h"
 #include "SP/cSPSimulatorSpaceGame.h"
@@ -260,6 +261,7 @@ struct cSPCreatureCitizen_s00c2_5a50 {  // defined in SPGonzago/SPCreatureCitize
     void FUN_00c25f80();  // 0x00c25f80
     void ForceOrdersUpdate();  // 0x00c26450
     int FUN_00c26120();  // 0x00c26120
+    int FUN_00c26170();  // 0x00c26170
     void SetCurrentToolEffectFromSpecializedTool(void*);  // 0x00c26310
     bool IsWaitingForTool(int);  // 0x00c26380
 };
@@ -380,6 +382,7 @@ extern "C" unsigned int g_1590b30[32];  // defined in SPGonzago/GlobalConstants.
 bool FUN_00d9a9c0(void* a1, void* a2);  // 0x00d9a9c0, defined in SPGonzago/SPCommonBehaviorTreeUtil.cpp
 struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
     void SetListObject(VarSource* item);  // 0x00bcb660
+    int SelectByName(const char* name, int a, const char* c);  // 0x00bcb510
     void ClearSelection();  // 0x00bcb430
     void SetSelection(struct SelItem*, int, int, void*);  // 0x00bcb480
 };
@@ -408,6 +411,7 @@ struct Stimuli
 struct IRefCount_s00bc_a040;
 struct cAgentOrderManager {
     unsigned int FindSlot(int, int, int, int);                    // 0x00bca0c0
+    int IsSourceEmpty();                                          // 0x00bca2a0
     cAgentOrder* FirstPending();  // 0x00bca2c0
     void PopFront();  // 0x00bcaf40
     unsigned int Activate(int, int, IRefCount_s00bc_a040*, float, void*, IRefCount_s00bc_a040*);  // 0x00bca810
@@ -5661,8 +5665,11 @@ struct Formation {
     char pad0[0x14];
     Vector3 mPosition;     // 0x14
     char pad20[0x2c - 0x20];
-    Quaternion mOrientation;  // 0x2c
-    char pad3c[0x64 - 0x3c];
+    RwQuaternion mOrientation;  // 0x2c (4-byte aligned: mFormation is at 0x1d4)
+    char pad3c[0x50 - 0x3c];
+    FormationSlot* mpSlotsBegin;   // 0x50
+    FormationSlot* mpSlotsEnd;     // 0x54
+    char pad58[0x64 - 0x58];
     void Place(const Vector3* pos, const Quaternion* q, float spacing);   // 0x00af9d60
     void Layout(int a, float spacing);                                    // 0x00afef10
     void Reset();                                                         // 0x00afafd0
@@ -5674,7 +5681,31 @@ struct MemberInfo {
     int mSlot;            // 0x8
 };
 struct MemberMap {   // eastl::hash_map<Object*, MemberInfo>
-    char pad[0x20];
+    struct Node {
+        uint32_t mKey;       // 0x00
+        MemberInfo mValue;   // 0x04
+        Node* mpNext;        // 0x10
+    };
+    struct iterator {
+        Node* mpNode;
+        Node** mpBucket;
+        iterator(Node* node, Node** bucket) : mpNode(node), mpBucket(bucket) {}
+        iterator(Node** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        bool operator==(const iterator& o) const { return mpNode == o.mpNode; }
+        iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    };
+    struct Value {           // value_type: the key and its info
+        uint32_t mKey;
+        MemberInfo mInfo;
+        Value(const uint32_t& key, const MemberInfo& info) : mKey(key), mInfo(info) {}
+    };
+    struct InsertResult { Node* mpNode; Node** mpBucket; bool mbInserted; };
+    struct UniqueKeys {};
+    int mUnk00;                 // 0x00
+    Node** mpBucketArray;       // 0x04
+    uint32_t mnBucketCount;     // 0x08
+    char pad0c[0x20 - 0x0c];
+    InsertResult FUN_00db47e0(const Value* value, UniqueKeys tag);   // 0x00db47e0 (DoInsertValue)
     MemberInfo& operator[](Object_s00db_86a0* const& key);   // 0x00db5cf0
 };
 typedef void (*FollowCallback)(cGroupFollower* self, Formation* f, int b);
@@ -5714,6 +5745,136 @@ struct cGroupFollower {
     void ApplyFormation(Matrix3* m);           // 0x00db80c0
     void Update(float dt);
 };
+struct cHexPointGenerator_s00af_c640 {   // the formation's point generator; defined in SPGonzago/_at_00af0000.cpp
+    void GenerateRing(int ringCount);    // 0x00afcc80
+};
+extern float g_169f3b8[3];  // 0x0169f3b8 (the zero vector)
+
+// eastl::hash_map<Object*, MemberInfo>::find and operator[] as retail inlines them here.
+__forceinline MemberMap::Node* FindNode_s00db_80c0(MemberMap::Node* node, const uint32_t& key)
+{
+    for (; node; node = node->mpNext) {
+        if (key == node->mKey)
+            return node;
+    }
+    return 0;
+}
+__forceinline MemberMap::iterator FindMember_s00db_80c0(MemberMap& map, const uint32_t& key)
+{
+    const uint32_t n = key % map.mnBucketCount;
+    MemberMap::Node* const node = FindNode_s00db_80c0(map.mpBucketArray[n], key);
+    return node ? MemberMap::iterator(node, map.mpBucketArray + n) : MemberMap::iterator(map.mpBucketArray + map.mnBucketCount);
+}
+__forceinline MemberInfo& MemberAt_s00db_80c0(MemberMap& map, Object_s00db_86a0* const& key)
+{
+    MemberMap::Node* const found = FindMember_s00db_80c0(map, (const uint32_t&)key).mpNode;
+    if (found == map.mpBucketArray[map.mnBucketCount]) {
+        MemberInfo info; info.mTimeNear = 0.0f; info.mDistSq = 0.0f; info.mSlot = -1; MemberMap::Value value((const uint32_t&)key, info);
+        return map.FUN_00db47e0(&value, MemberMap::UniqueKeys()).mpNode->mValue;
+    }
+    return found->mValue;
+}
+// A Vector3 with the constructors retail's has: copies go through floats (movss), not integers.
+struct FVec3_s00db_80c0 {
+    float x, y, z;
+    FVec3_s00db_80c0() {}
+    FVec3_s00db_80c0(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    FVec3_s00db_80c0(const FVec3_s00db_80c0& v) : x(v.x), y(v.y), z(v.z) {}
+    FVec3_s00db_80c0& operator=(const FVec3_s00db_80c0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+// Sort functor for 0x00c7dac0: nearest to mPosition first.
+struct SpatialObjectDistanceLess {
+    FVec3_s00db_80c0 mPosition;
+    SpatialObjectDistanceLess(const FVec3_s00db_80c0& p) : mPosition(p) {}
+};
+void sort(Object_s00db_86a0** first, Object_s00db_86a0** last, SpatialObjectDistanceLess compare);   // 0x00c7dac0
+__forceinline FVec3_s00db_80c0 Add_s00db_80c0(const FVec3_s00db_80c0& a, const Vector3& b) { return FVec3_s00db_80c0(a.x + b.x, b.y + a.y, b.z + a.z); }
+__forceinline FVec3_s00db_80c0 Sub_s00db_80c0(const Vector3& a, const Vector3& b) { return FVec3_s00db_80c0(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline FVec3_s00db_80c0 Sub_s00db_80c0(const Vector3& a, const FVec3_s00db_80c0& b) { return FVec3_s00db_80c0(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline FVec3_s00db_80c0 Scale_s00db_80c0(const FVec3_s00db_80c0& a, float s) { return FVec3_s00db_80c0(a.x * s, a.y * s, a.z * s); }
+__forceinline FVec3_s00db_80c0 Normalized_s00db_80c0(const FVec3_s00db_80c0& v)
+{
+    float inv = 1.0f / sqrtf_s00db_86a0(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return Scale_s00db_80c0(v, inv);
+}
+
+// @ 0x00db80c0
+// Releases every member's formation slot, sorts the members around their centre, and gives each the free slot whose
+// direction from the formation's origin best matches its own (adding rings to the formation until one is free).
+void cGroupFollower::ApplyFormation(Matrix3* m)
+{
+    FVec3_s00db_80c0 center(g_169f3b8[0], g_169f3b8[1], g_169f3b8[2]);
+    uint32_t count = mMembersEnd - mMembersBegin;
+    for (Object_s00db_86a0 **it = mMembersBegin; it != mMembersEnd; ++it) {
+        Object_s00db_86a0* obj = *it;
+        MemberInfo& info = mInfo[obj];
+        if (info.mSlot != -1) {
+            FormationSlot* slot = mFormation.GetSlot(info.mSlot);
+            if (slot && slot->mbTaken && slot->mOwnerRef == 0)
+                ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->Clear();
+        }
+        info.mSlot = -1;
+        const Vector3* p = obj->GetPosition();
+        center = Add_s00db_80c0(center, *p);
+    }
+    float inv = 1.0f / (float)count;
+    center = Scale_s00db_80c0(center, inv);
+
+    sort(mMembersBegin, mMembersEnd, SpatialObjectDistanceLess(center));
+
+    for (Object_s00db_86a0 **it2 = mMembersBegin, **it2End = mMembersEnd; it2 != it2End; ++it2) {
+        Object_s00db_86a0* obj = *it2;
+        const Vector3* pos = obj->GetPosition();
+        const FVec3_s00db_80c0 delta = Sub_s00db_80c0(*pos, center);
+        const float dx = delta.x, dy = delta.y, dz = delta.z;
+        FVec3_s00db_80c0 local;
+        const FVec3_s00db_80c0 right(m->m[0][0], m->m[0][1], m->m[0][2]);
+        local.x = dx * right.x + dz * right.z + dy * right.y;
+        local.y = m->m[1][2] * dz + m->m[1][1] * dy + m->m[1][0] * dx;
+        local.z = 0.0f;
+        FVec3_s00db_80c0 dir = Normalized_s00db_80c0(local);
+        if (dir.x == g_169f3b8[0] && dir.y == g_169f3b8[1] && dir.z == g_169f3b8[2]) {
+            FVec3_s00db_80c0 n = Normalized_s00db_80c0(Sub_s00db_80c0(*pos, mTargetPos));
+            dir.x = m->m[1][0] * n.y + n.z * m->m[2][0] + right.x * n.x;
+            dir.y = m->m[2][1] * n.z + m->m[1][1] * n.y + right.y * n.x;
+            dir.z = m->m[2][2] * n.z + m->m[1][2] * n.y + right.z * n.x;
+        }
+
+        float best = 0.0f;
+        int bestIndex = -1;
+        uint32_t i = 0;
+        for (;;) {
+            uint32_t numSlots = (uint32_t)(mFormation.mpSlotsEnd - mFormation.mpSlotsBegin);
+            if (i < numSlots) {
+                for (; i < numSlots; ++i) {
+                    FormationSlot* slot = &mFormation.mpSlotsBegin[i];
+                    if (!slot->mbTaken) {
+                        const Vector3& o = slot->mOffset;
+                        if (o.x == g_169f3b8[0] && o.y == g_169f3b8[1] && o.z == g_169f3b8[2]) {
+                            bestIndex = i;
+                            break;
+                        }
+                        float invLen = 1.0f / sqrtf_s00db_86a0(o.x * o.x + o.y * o.y + o.z * o.z);
+                        const FVec3_s00db_80c0 u(o.x * invLen, invLen * o.y, o.z * invLen);
+                        float score = (u.x * dir.x + u.z * dir.z + u.y * dir.y + 1.0f) * invLen;
+                        if (score > best) {
+                            best = score;
+                            bestIndex = i;
+                        }
+                    }
+                }
+                if (bestIndex != -1)
+                    break;
+            }
+            mRepathTimer = 0.0f;
+            ((cHexPointGenerator_s00af_c640*)&mFormation)->GenerateRing(1);
+        }
+
+        MemberAt_s00db_80c0(mInfo, obj).mSlot = bestIndex;
+        ((SP::cActionCircle_s00af_9aa0::tSlot*)&mFormation.mpSlotsBegin[bestIndex])
+            ->Reserve((SP::cGameData_s00af_9aa0*)obj->Cast(0x017f243b));
+    }
+}
 // ---- items of slice s00db86a0 end
 
 // ---- items of slice s00dba2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -16658,6 +16819,297 @@ void FUN_00db7050(cSPCreatureBase_s00db_6e60* creature, uint32_t a2, int32_t a3,
     }
 }
 
+// ---- SP::MOVE_Tick and the local views it needs
+#include "SP/cSpeciesProfile.h"
+struct TuningRange;
+#include <float.h>
+namespace SP { float RandomInRange(const TuningRange& range); }            // 0x004df2d0
+extern float g_01581230;                                                    // 0x01581230
+extern float g_0158122c;                                                    // 0x0158122c
+extern float g_01581264;                                                    // 0x01581264
+struct cMoveOrder_s00db_7190 {                                              // what the movement tick queues
+    void* mpCreature;                                                       // +0x00
+    void* mpEffect;                                                         // +0x04
+    Vector3_s00db_6e60 mGoal;                                               // +0x08
+};
+struct cMoveMemory_s00db_7190 {                                             // the tick's behaviour-tree memory
+    float mPathTimer;                                                       // +0x00
+    float mJumpTimer;                                                       // +0x04
+    float mSprintTimer;                                                     // +0x08
+    float mAirTime;                                                         // +0x0c
+    bool mbUnused10;                                                        // +0x10
+    bool mbSprinting;                                                       // +0x11
+    uint32_t mUnused14;                                                     // +0x14
+    uint32_t mOrderType;                                                    // +0x18
+};
+#pragma pack(push, 4)
+struct cMoverTree_s00db_7190 {                                              // the behaviour-tree data (retail offsets)
+    void* mpBehaviorTree;                                                   // +0x000
+    uint32_t mPad004;
+    Stimuli mStimuli;                                                       // +0x008
+    uint8_t mPad024[0x1cc - 0x008 - sizeof(Stimuli)];
+    unsigned __int64 mFlags1cc;                                             // +0x1cc
+    uint8_t mPad1d4[0x600 - 0x1d4];
+    cEntryState* mpEntry;                                                   // +0x600
+};
+#pragma pack(pop)
+struct cMoverView_s00db_7190 {                                              // creature fields the headers place elsewhere
+    uint8_t mPad000[0x110];
+    uint32_t mLocoFlags;                                                    // +0x110
+    uint8_t mPad114[0x137 - 0x114];
+    bool mbLocoActive;                                                      // +0x137
+    uint8_t mPad138[0x5a8 - 0x138];
+    uint32_t mCombatant;                                                    // +0x5a8
+};
+struct IMoverVirtuals_s00db_7190 {                                          // primary-vtable slots used here
+    virtual void v000(); virtual void v004(); virtual void v008();
+    virtual void* AsInterface(uint32_t typeId);                             // +0x0c
+    virtual void v010(); virtual void v014(); virtual void v018(); virtual void v01c();
+    virtual uint32_t GetNounType();                                         // +0x20
+    virtual void v024(); virtual void v028(); virtual void v02c(); virtual void v030();
+    virtual void v034(); virtual void v038(); virtual void v03c(); virtual void v040();
+    virtual void v044(); virtual void v048(); virtual void v04c(); virtual void v050();
+    virtual void v054(); virtual void v058(); virtual void v05c(); virtual void v060();
+    virtual void v064(); virtual void v068(); virtual void v06c(); virtual void v070();
+    virtual void v074(); virtual void v078(); virtual void v07c(); virtual void v080();
+    virtual void v084(); virtual void v088(); virtual void v08c(); virtual void v090();
+    virtual void v094(); virtual void v098(); virtual void v09c(); virtual void v0a0();
+    virtual void v0a4(); virtual void v0a8(); virtual void v0ac(); virtual void v0b0();
+    virtual void v0b4(); virtual void v0b8(); virtual void v0bc(); virtual void v0c0();
+    virtual void v0c4(); virtual void v0c8(); virtual void v0cc(); virtual void v0d0();
+    virtual void v0d4(); virtual void v0d8(); virtual void v0dc(); virtual void v0e0();
+    virtual void v0e4(); virtual void v0e8(); virtual void v0ec();
+    virtual void OnDisplaced(uint32_t stimulusId);                          // +0xf0
+};
+struct cMoveSounds_s00db_7190 {                                             // the tribe mode's looping sounds
+    uint32_t Start(uint32_t tool, cSPVector3 position);                     // 0x00bc2240
+    void Move(uint32_t handle, cSPVector3 position);                        // 0x00bc23d0
+};
+struct CCM_s00c0_ddb0 {                                                     // defined in SPGonzago/SPCreatureBase.cpp
+    char e120(int animId);                                                  // 0x00c0e120
+};
+struct cSoundOwner_s00db_7190 {                                             // the tribe mode strategy's sound slots
+    uint8_t mPad000[0x1c8];
+    EA::AutoRefCount<cMoveSounds_s00db_7190> mSounds;                       // +0x1c8
+};
+static __forceinline cSoundOwner_s00db_7190* TribeSounds_s00db_7190() { return (cSoundOwner_s00db_7190*)SP::TribeModeStrategy(); }
+static __forceinline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline float Dot_s00db_7190(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+static __forceinline const float& MinRef_s00db_7190(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline cGroupMovement_s00db_6e60* PeekGroup_s00db_7190(uint32_t ref)
+{
+    cResizableObjectPoolT* const pool = (cResizableObjectPoolT*)&gGroupMovementPool_s00db_6e60;
+    const uint32_t i = ref & 0xbfffffff;
+    const int32_t count = (int32_t)(pool->mpEnd_04 - pool->mpBegin_00) / kPoolSlotStride;
+    if (i < (uint32_t)count) {
+        const bool free = ((cPoolSlot*)(pool->mpBegin_00 + i * kPoolSlotStride))->mBits.mFree;
+        if (!free)
+            return (cGroupMovement_s00db_6e60*)&((cPoolSlot*)(pool->mpBegin_00 + i * kPoolSlotStride))->mObject;
+    }
+    return 0;
+}
+
+namespace SP {
+
+// @ 0x00db7190
+bool MOVE_Tick(cSPCreatureCitizen* creature, int, int, int, uint32_t flags, cMoveMemory_s00db_7190* memory, int, float dt)
+{
+    cSPCreatureCitizen* const citizen =
+        (creature && ((IMoverVirtuals_s00db_7190*)creature)->GetNounType() == 0x18eb4b7) ? creature : 0;
+    cMoverView_s00db_7190* const view = (cMoverView_s00db_7190*)creature;
+
+    cMoverTree_s00db_7190* tree = (cMoverTree_s00db_7190*)creature->mpBehaviorTreeData;
+    cEntryState* entry = tree->mpEntry;
+    const uint32_t slotRef = entry->mGroupSlotRef;
+    cGroupMovement_s00db_6e60* group = PeekGroup_s00db_7190(slotRef);
+
+    memory->mPathTimer -= dt;
+    if (memory->mPathTimer < 0.0f) {
+        memory->mPathTimer = 1.0f;
+        cMoveOrder_s00db_7190 order;
+        order.mGoal = group->mGoal;
+        order.mpCreature = creature;
+        order.mpEffect = group->mpObject.mpObject;
+        if (!(char)((::cAgentOrderManager*)creature->mpBehaviorTreeData)->IsSourceEmpty() &&
+            (char)((::cVarListEditor*)creature->mpBehaviorTreeData)
+                ->SelectByName((const char*)creature, (int)memory, (const char*)&order)) {
+            cGroupMovement_s00db_6e60* const old = (cGroupMovement_s00db_6e60*)((cResizableObjectPoolT*)&gGroupMovementPool_s00db_6e60)->GetObject(slotRef);
+            if (old)
+                old->RemoveEntity(&((cSPCreatureBase_s00db_6e60*)creature)->mLocomotive);
+            entry = ((cMoverTree_s00db_7190*)creature->mpBehaviorTreeData)->mpEntry;
+            group = (cGroupMovement_s00db_6e60*)((cResizableObjectPoolT*)&gGroupMovementPool_s00db_6e60)->GetObject(entry->mGroupSlotRef);
+            group->AddEntity(&((cSPCreatureBase_s00db_6e60*)creature)->mLocomotive);
+        }
+    }
+
+    memory->mJumpTimer -= dt;
+    memory->mSprintTimer -= dt;
+    if (!view->mbLocoActive || (view->mLocoFlags & 0x1000))
+        memory->mAirTime += dt;
+
+    const bool bRun = (flags >> 2) & 1;
+    cSpatialObject* const loco = (cSpatialObject*)&((cSPCreatureBase_s00db_6e60*)creature)->mLocomotive;
+    const bool bNearGoal = ((::CLocoObject*)loco)->IsNearGoal();
+
+    if (((IMoverVirtuals_s00db_7190*)creature)->GetNounType() == 0x18eb4b7) {
+        void* const current = entry->CurrentId();
+        if (creature == current) {
+            cAgentOrder* const pending = (cAgentOrder*)((::cAgentOrderManager*)creature->mpBehaviorTreeData)->FirstPending();
+            if (pending && pending->mType == memory->mOrderType && *(uint16_t*)((char*)pending + 0x4b) == 0x31) {
+                const cSPVector3 position(*((Vec3Holder*)((char*)pending + 0x39))->FUN_00cce910());
+                rwVec3& goal = *(rwVec3*)&group->mGoal;
+                if (*(const rwVec3*)&position != goal) {
+                    goal = position;
+                    group->mbFlag1d1 = true;
+                    IEffect* const effect = group->mpObject.mpObject;
+                    if (effect) {
+                        group->mpObject.mpObject = 0;
+                        effect->Release();
+                    }
+                }
+            }
+            if (loco->GetIsPlayerOwned()) {
+                const cSPVector3& where = loco->GetPosition();
+                if (group->mSoundId248 == 0) {
+                    const uint32_t tool = ((::Citizen_s00db_10d0*)current)->GetCreatureToolInteraction();
+                    if (tool)
+                        group->mSoundId248 = TribeSounds_s00db_7190()->mSounds->Start(tool, where);
+                } else {
+                    TribeSounds_s00db_7190()->mSounds->Move(group->mSoundId248, where);
+                }
+            }
+        }
+    }
+
+    bool bNoOrder = false;
+    if (((IMoverVirtuals_s00db_7190*)creature)->GetNounType() == 0x18eb4b7) {
+        const int order = ((cSPCreatureCitizen_s00c2_5a50*)citizen)->FUN_00c26170();
+        if (citizen->ApplyOrder((unsigned int)order, true)) {
+            const unsigned int current = (unsigned int)((::CCM*)creature)->e040();
+            const bool bRest = (flags >> 3) & 1;
+            const bool bArrived = ((::CLocoObject*)loco)->IsNearGoal();
+            const bool bBusy = current == 0x25b3bc0 || current == 0x5261d56 || current == 0x5261d78 ||
+                               current == 0x772ff58 || current == 0x77300f2 || current == 0x77300fb ||
+                               current == 0x7995fdc || current == 0x7982fb2;
+            if (creature->mGeneralFlags & 0x1000) {
+                if (bArrived)
+                    creature->Hover(false);
+            } else if (!bBusy && (view->mbLocoActive || (view->mLocoFlags & 0x1000))) {
+                int anim = -1;
+                if (!bArrived) {
+                    if (bRun) {
+                        anim = 0x591b056;
+                        if (citizen->IsLeader()) {
+                            anim = 0x62ff867;
+                        } else if (((::cSPCreatureBase*)citizen)->FUN_00c22dd0() == 1) {
+                            const uint32_t* const info = (const uint32_t*)FUN_00c9cec0(citizen->GetSpecializedTool());
+                            const int replacement = (int)info[0x34 / 4];
+                            if (replacement)
+                                anim = replacement;
+                        }
+                    } else if (bRest) {
+                        anim = 0x62eed44;
+                        if (((::cSPCreatureBase*)citizen)->FUN_00c22dd0() == 2) {
+                            const uint32_t* const info = (const uint32_t*)FUN_00c9cec0(citizen->GetSpecializedTool());
+                            const int replacement = (int)info[0x34 / 4];
+                            if (replacement)
+                                anim = replacement;
+                        }
+                    } else {
+                        void* const stimulus = ((cMoverTree_s00db_7190*)creature->mpBehaviorTreeData)->mStimuli.Find(0, 0x80);
+                        if (ExtinguishTarget(WatchMemoryBlock((cStimulusContext*)stimulus)) &&
+                            ((SP::cCombatant*)&view->mCombatant)->GetHealthPointPercent() * 100.0f < g_01687a10)
+                            anim = 0x2c38d92;
+                    }
+                }
+                if (anim != -1) {
+                    if (!((::CCM*)creature)->e0c0(anim)) {
+                        ((cSPCreatureBase_s00c1_2310*)creature)->InterruptAnimation(anim, -1, 0);
+                        ((cAnimatingCreature_s00a0_27a0*)creature->mAnimCreature.mpObject)->Attach(*(int*)((char*)creature->mAnimCreature.mpObject + 0x18c));
+                        *(int*)((char*)creature->mAnimCreature.mpObject + 0x18c) = 0;
+                    } else if (!((CCM_s00c0_ddb0*)creature)->e120(anim)) {
+                        ((::CreatureBase*)creature)->PlayAnimation(anim, true, -1);
+                    }
+                } else {
+                    ((CreatureBase_s00c1_4350*)creature)->UpdateLocomotion(0);
+                }
+            }
+        } else {
+            bNoOrder = true;
+        }
+    }
+
+    if (!bNearGoal && !bRun && !bNoOrder) {
+        if (creature->mProfile->glide_level && (memory->mJumpTimer < 0.0f || memory->mAirTime > g_01581230)) {
+            if (!(creature->mGeneralFlags & 0x1000)) {
+                memory->mJumpTimer = RandomInRange(*(const TuningRange*)kStrA);
+                memory->mAirTime = 0.0f;
+                creature->Hover(true);
+            } else if (memory->mAirTime > g_01581230) {
+                memory->mJumpTimer = RandomInRange(*(const TuningRange*)kStrA);
+                memory->mAirTime = 0.0f;
+                creature->Hover(false);
+            }
+        } else if (view->mbLocoActive && creature->mProfile->jump_level > 0 && memory->mJumpTimer < 0.0f &&
+                   !((C_s00c0_bd70*)creature)->Flag388()) {
+            cSPVector3 target(*(const cSPVector3*)((char*)((::Spatial*)loco)->GetContext() + 0x14));
+            const cSPVector3& position = loco->GetPosition();
+            cSPVector3 direction = target - position;
+            float length = sqrtf(direction.z * direction.z + direction.y * direction.y + direction.x * direction.x);
+            const float inverse = 1.0f / length;
+            direction = direction * inverse;
+            const cSPVector3 facing = loco->GetFacing();
+            if (Dot_s00db_7190(facing, direction) > 0.8f) {
+                const float fastest = g_0158122c;
+                direction = direction * MinRef_s00db_7190(fastest, length);
+                const cSPVector3& from = loco->GetPosition();
+                const cSPVector3 point = direction + from;
+                target = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(point);
+                memory->mJumpTimer = RandomInRange(*(const TuningRange*)kStrB);
+                ((cSPCreatureBase_s00c1_8b40*)creature)->TryJumpToTarget(0, (const Vec3f*)&target, (const Vec3f*)g_169f3b8, 0.0f, false);
+            } else {
+                memory->mJumpTimer = *(const float*)kStrB * 0.5f;
+            }
+        } else if (group->mbFlag244 && memory->mSprintTimer < 0.0f) {
+            memory->mSprintTimer = 1.0f;
+            cLocomotiveObject_s00db_6e60* const key = &((cSPCreatureBase_s00db_6e60*)creature)->mLocomotive;
+            const float distance = group->mInfoMap.FindOrAdd(key)->mDistanceFromSlot2;
+            const float limit = group->mf1c8;
+            if (distance > limit && sqrtf(distance) - sqrtf(limit) > g_01581264)
+                creature->SetSprinting(memory->mbSprinting = true);
+            else
+                creature->SetSprinting(memory->mbSprinting = false);
+        }
+    }
+
+    cLocomotiveObject_s00db_6e60* const self = &((cSPCreatureBase_s00db_6e60*)creature)->mLocomotive;
+    cEntityInfoMap& infoMap = group->mInfoMap;
+    cInfoNode* const node = infoMap.find(self).mpNode;
+    if (node != infoMap.mppBucketArray[infoMap.mnBucket] && node->mInfo.mDoneTime > 0.0f) {
+        if (citizen) {
+            if (((cSpatialObject*)&((cSPCreatureBase_s00db_6e60*)citizen)->mLocomotive)->GetIsPlayerOwned())
+                ((IMoverVirtuals_s00db_7190*)citizen)->OnDisplaced(0x29c);
+            ((cMoverTree_s00db_7190*)citizen->mpBehaviorTreeData)->mStimuli.Add(0, 0x20, FLT_MAX, 0);
+            return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)citizen, memory->mOrderType);
+        }
+        return false;
+    }
+    if (citizen) {
+        if (((cSpatialObject*)&((cSPCreatureBase_s00db_6e60*)citizen)->mLocomotive)->GetIsPlayerOwned() &&
+            (((cMoverTree_s00db_7190*)citizen->mpBehaviorTreeData)->mFlags1cc & 0x80)) {
+            citizen->SetSprinting(true);
+            return true;
+        }
+    } else if (((IMoverVirtuals_s00db_7190*)creature)->GetNounType() == 0x18eb45e) {
+        void* const object = ((IMoverVirtuals_s00db_7190*)creature)->AsInterface(0xd0036e08);
+        if (object && *(float*)((char*)object + 0x169c) > 0.0f)
+            creature->SetSprinting(true);
+    }
+    return true;
+}
+
+}  // namespace SP
+
 // @ 0x00db7b60
 void FUN_00db7b60(Player* self, int a2, int a3, int a4, int a5, Message* msg)
 {
@@ -16899,7 +17351,7 @@ void cGroupFollower::Update(float dt)
     if (((SP::cActionCircle_s00af_9aa0*)&mFormation)->IsNonDefault() && !grew) {
         Vector3 p = wp;
         mFormation.mPosition = p;
-        mFormation.mOrientation = orient;
+        mFormation.mOrientation = *(const RwQuaternion*)&orient;
     } else {
         ((SP::cActionCircle_s00af_9aa0*)&mFormation)->SetRelative((SP::cSPVector3_s00af_9aa0 const*)&wp, (const rwQuat*)&orient, spacing);
         ((cSurfaceDecal*)&mFormation)->Emit(0, mSpacing);

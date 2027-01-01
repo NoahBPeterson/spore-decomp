@@ -100,6 +100,16 @@ public:
 }}}
 #endif
 // STANDIN_SELF_GUARDED_ONLY: a file with its own stand-ins of the classes below takes only the blocks above
+#if defined(STANDIN_ANIMCREATURE_00A027A0) && !defined(GAME_SPGONZAGO_STANDIN_ANIMCREATURE_00A027A0)
+#define GAME_SPGONZAGO_STANDIN_ANIMCREATURE_00A027A0
+struct cAnimatingCreature_s00a0_27a0 {   // SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool Attach(int v);                  // 0x00a02ab0
+    bool Detach(int v);                  // 0x00a02b00
+    bool QueryA(int id);                 // 0x00a02b40
+    void SetMode(const int* mode, unsigned char flag);   // 0x00a02bf0
+};
+#endif
+
 #ifndef STANDIN_SELF_GUARDED_ONLY
 // STANDIN_ONLY: nothing but the classes the other STANDIN_ macros below ask for, for files whose own declarations clash
 // with the rest of this header.
@@ -247,11 +257,13 @@ struct cTribe_s00c9_47d0 {               // SPGonzago/SPTribe.cpp
     void SquirtFishingSplash(float radius);   // 0x00c94b50
 #endif
 };
+#ifndef GAME_SPGONZAGO_STANDIN_ANIMCREATURE_00A027A0
 struct cAnimatingCreature_s00a0_27a0 {   // SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Detach(int v);                  // 0x00a02b00
     bool QueryA(int id);                 // 0x00a02b40
     void SetMode(const int* mode, unsigned char flag);   // 0x00a02bf0
 };
+#endif
 struct cSPEditorVerbIcon_s00599c40 {     // SPGonzago/SPCinematicManager.cpp
     void SetupTooltip(int verbID, unsigned int propertyID);   // 0x00599c40
 };
