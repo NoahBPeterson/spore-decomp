@@ -35,7 +35,8 @@ For a function that is not byte-exact yet, task.py <va> also prints every earlie
 and the closed, unmerged pull requests titled with its address (one public GitHub search, cached a day in work/).
 
 --category WORD (with --list): only functions whose note starts with that word and a colon (regalloc, schedule, frame,
-inline, layout, data, other: why the function still differs, see AGENTS.md step 6).
+inline, layout, data, other: why the function still differs, see AGENTS.md step 6). "cleanup" is the functions whose own
+bytes match already and only their exception cleanup differs; --list shows a few of them first, in your own order.
 
 Levels (--level): easy = source exists, at most 128 bytes, at most 8 differing bytes (or none recorded), at most 1 try;
 moderate = at most 512 bytes and 32 differing bytes, at most 3 tries (a function with no source yet: at most 128 bytes);
@@ -310,7 +311,8 @@ def tries():
 NOTE_PATHS = ("match/slices/*/nonmatching.txt", "match/slices/*/partial.txt",
               "src/game/**/nonmatching.txt", "src/game/**/partial.txt")
 # The first word of a note, when it is one of these followed by a colon, says why the function still differs (AGENTS.md).
-CATEGORIES = ("regalloc", "schedule", "frame", "inline", "layout", "data", "other")
+CATEGORIES = ("regalloc", "schedule", "frame", "inline", "layout", "data", "other", "cleanup")
+CLEANUP_NOTE = "the function's own bytes match, but not its exception cleanup"   # the notes of #2653
 
 
 def history(va):
@@ -363,6 +365,8 @@ def closed_attempts(va):
 
 
 def category(reason):
+    if CLEANUP_NOTE in (reason or ""):
+        return "cleanup"
     m = re.match(r"\s*([a-z]+):", reason or "")
     return m.group(1) if m and m.group(1) in CATEGORIES else None
 
@@ -623,7 +627,9 @@ def main():
                "size": lambda r: (r[0], r[1])}[a.by]
         rows.sort(key=key)
         # a partial.txt row (a placeholder body) needs real source first: it counts like one with no source
-        lv = {r[1]: level(r[0], r[2], t(r), r[1] in have and not str(r[4] or "").startswith("PARTIAL"))
+        # only the cleanup is left: size and tries say little about that
+        lv = {r[1]: "moderate" if category(r[4]) == "cleanup" else
+              level(r[0], r[2], t(r), r[1] in have and not str(r[4] or "").startswith("PARTIAL"))
               for r in rows}
         if a.level in LEVELS:
             rows = [r for r in rows if lv[r[1]] == a.level]
@@ -644,6 +650,18 @@ def main():
             print("(%d more are in open pull requests and hidden; --show-claimed lists them)" % hidden)
         if neq and not a.show_equivalent:
             print("(%d more are proven equivalent already and hidden; --show-equivalent lists them)" % neq)
+        near = [r for r in rows if category(r[4]) == "cleanup"] if a.by == "own" and a.category is None else []
+        if near:
+            rows = [r for r in rows if category(r[4]) != "cleanup"]
+            print("\nNearly done: %d of them already have the original's code. Only their exception cleanup differs (what cl"
+                  "\nwrites to destroy objects when an exception passes through): the type, destructor or order of an object is"
+                  "\nnot the original's yet. %s" % (len(near), "All of them:" if len(near) <= 5 else
+                                                  "Five of yours (--category cleanup lists all):"))
+            for size, va, _d, where, reason in near[:5]:
+                m = re.search(r"\(([^)]*)\)", reason)
+                c = cl.get(va) if cl else None
+                print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, m.group(1) if m else "", "  in #%d (%s)" % c[0][:2] if c else ""))
+            print("\nThe other %d:" % len(rows))
         print("  %-10s  %-8s  %5s  %6s  %6s  %s" % ("function", "level", "tries", "differ", "size", "where / last note"))
         shp = shape_only()
         for size, va, diff, where, reason in rows[:a.limit]:
@@ -652,7 +670,7 @@ def main():
                 where, reason = shape_hint(va, shp[va])
             elif va not in have:
                 where, reason = "no source yet", "write it in " + new_source_path(va) + (" (" + reason + ")" if reason else "")
-            c = cl.get(va)
+            c = cl.get(va) if cl else None
             if c:
                 where = "%s %s  %s" % ("stale claim" if stale(c) else "in", ", ".join("#%d (%s)" % (x[0], x[1]) for x in c), where)
             print("  0x%08x  %-8s  %5s  %6s  %6d  %s  %s" % (va, lv[va], tr.get(va, 0) if tr else "?", n if n is not None else "-", size, where,
