@@ -6628,11 +6628,16 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
 }
 
 // ---- lifted decompilation from match/slices/s0105aa50/s0105aa50.cpp (nonmatching) ----
-struct Vec3_s0105_aa50 { float x, y, z; };
+struct Vec3_s0105_aa50 {
+    float x, y, z;
+    Vec3_s0105_aa50() {}
+    Vec3_s0105_aa50(const Vec3_s0105_aa50& rhs) : x(rhs.x), y(rhs.y), z(rhs.z) {}
+    Vec3_s0105_aa50(float a, float b, float c) : x(a), y(b), z(c) {}
+};
 
 struct ActionTarget_s0105_aa50 {
     uint32_t b[12];
-    ActionTarget_s0105_aa50* Init(const Vec3_s0105_aa50* pos, const Vec3_s0105_aa50* dir);  // 0x00ad79d0
+    ActionTarget_s0105_aa50* Init(const Vec3_s0105_aa50* pos, const ToolEffectA* orientation);  // 0x00ad79d0
     void Destroy() { ((::CActTarget_s00ad_7ad0*)this)->Dtor(); }                                        // 0x00ad7ad0
 };
 
@@ -6728,7 +6733,7 @@ struct M3_s0105_aa50 {
     void Finish(Plant_s0105_aa50* p, int one);                // 0x00b2c980
 };
 
-struct PlantX_s0105_aa50 { P8(a) P8(b) P8(c) P8(d) P8(e) P4(f) P(g0) P(g1) P(g2) P(g3) P(g4) virtual void Set(int n); };  // slot 45
+struct PlantX_s0105_aa50 { P8(a) P8(b) P8(c) P8(d) P8(e) P(g0) P(g1) P(g2) P(g3) P(g4) virtual void Set(int n); };  // slot 45
 struct PlantSub_s0105_aa50 {
     P8(a) P8(b) P8(c) P8(d) P8(e) P(f0) P(f1) P(f2)
     virtual int Dummy43(int a);                               // +0xac (slot 43)
@@ -6762,6 +6767,7 @@ struct Empire_s0105_aa50;
 struct Planet_s0105_aa50 {
     char pad[0x13c];
     int f13c;
+    int GetID() const { return f13c; }
     bool Fb7e3e0(Vec3_s0105_aa50* p) { return ((::cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)p); }                        // 0x00b7e3e0
     Empire_s0105_aa50* F00c71e30();                          // 0x00c71e30
 };
@@ -6794,9 +6800,9 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
 {
     if (!Base(self, a2, a3)) return true;
     ActionTarget_s0105_aa50 at;
-    Vec3_s0105_aa50 dummy;
-    at.Init(a2, &dummy);
-    ((M1_s0105_aa50*)::SP::TribeRelationshipManager())->Start(0x5dce504a, &at, 0);
+    ToolEffectA orientation;
+    at.Init(a2, &orientation);
+    ((::Ns00ae08b0::cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(0x5dce504a, (int)&at, 0);
     Inv_s0105_aa50* inv = ((Game_s0105_aa50*)SpaceGameGet())->GetPlayerInventory();
     if (!inv) {
         at.Destroy();
@@ -6812,33 +6818,23 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
             at.Destroy();
             return true;
         }
-        int handle = inv->Find(item->type, item->GetN());
+        int index = inv->Find(item->type, item->GetN());
         int t = item->type;
-        bool bPlant = t == 0, bAnimal = t == 1, bAbd = t == 6, b4 = t == 4, b5 = t == 5;
         Unk* held = 0;
-        int count;
-        if (bPlant || bAnimal || bAbd) {
-            if (!b4) count = 1; else count = item->f10;
-        } else if (b4) {
-            count = item->f10;
-        } else if (b5) {
-            count = 1;
-        } else {
+        bool bPlant = t == 0, bAnimal = t == 1, bAbd = t == 6, b4 = t == 4, b5 = t == 5;
+        if (!(bPlant || bAnimal || bAbd || b4 || b5)) {
             at.Destroy();
             return true;
         }
+        int count = b4 ? item->f10 : 1;
+        int handle = index;
         inv->Take(handle, (void**)&held, count);
         if (self->beam) {
-            Vec3_s0105_aa50 start, end, d, dir;
+            Vec3_s0105_aa50 start, end, dir;
             self->beam->GetEndPoints(&start, &end);
-            d.x = end.x - start.x;
-            d.y = end.y - start.y;
-            d.z = end.z - start.z;
+            Vec3_s0105_aa50 d(end.x - start.x, end.y - start.y, end.z - start.z);
             Vec3_s0105_aa50* n = (Vec3_s0105_aa50*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)&dir, (const ::rw::math::fpu::Vector3Template<float, 0>*)&d);
-            Vec3_s0105_aa50 pos;
-            pos.x = n->x + start.x;
-            pos.y = n->y + start.y;
-            pos.z = n->z + start.z;
+            Vec3_s0105_aa50 pos(n->x + start.x, n->y + start.y, n->z + start.z);
             if (bAbd) {
                 M2_s0105_aa50* m2 = ((M2_s0105_aa50*)::SP::CastingManager());
                 if (m2) {
@@ -6854,12 +6850,13 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                         YSub_s0105_aa50* sub = &y->sub;
                         sub->SetValue(sub->Value());
                         self->held.Assign(y);
-                        ((Beh_s0105_aa50*)::SP::BehaviorManager())->Register((char*)y + 0x58);
+                        void* behavior = (char*)y + 0x58;
+                        ((Beh_s0105_aa50*)::SP::BehaviorManager())->Register(behavior);
                         void* tgt = TargetOf_s0105_aa50(self->beam);
                         Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(((Beh_s0105_aa50*)::SP::BehaviorManager())->Find(gAbductBehaviorId, 0, tgt, 0));
                         if (ab) {
                             ab->SetFlag(1);
-                            ab->Attach((char*)y + 0x58);
+                            ab->Attach(behavior);
                         }
                     }
                 }
@@ -6873,7 +6870,12 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                             Y_s0105_aa50* w = m2->Make(pr, &pos);
                             if (w) {
                                 YSub_s0105_aa50* sub = &w->sub;
-                                sub->SetValue(sub->Value());
+                                // Both arms are the same on purpose, here and at the artifact's Attach: the extra block
+                                // decides which value gets which register (docs/codegen.md 20.8). No code is left of it.
+                                if (!self->beam)
+                                    sub->SetValue(sub->Value());
+                                else
+                                    sub->SetValue(sub->Value());
                                 self->held.Assign(w);
                                 *(uint32_t*)(w->extra + 0x5fc) |= 0x800000;
                                 void* tgt = TargetOf_s0105_aa50(self->beam);
@@ -6892,16 +6894,16 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                     Profile_s0105_aa50* pr = ((ProfSrc_s0105_aa50*)::SP::GetSpeciesManagerInstance())->GetPlantProfile(((CargoA_s0105_aa50*)pc)->GetN());
                     if (pr) {
                         Plant_s0105_aa50* pl = ((M3_s0105_aa50*)::SP::GamePlantManager())->MakePlant(pos, 100, pr, ((CargoA_s0105_aa50*)pc)->GetN(), 0);
-                        PlantX_s0105_aa50* x = pl->sub.GetX();
-                        x->Set(pl->sub.Dummy43(1));
+                        pl->sub.GetX()->Set(pl->sub.Dummy43(1));
                         ((M3_s0105_aa50*)::SP::GamePlantManager())->Finish(pl, 1);
                         self->held.Assign(CastPlantUnk_s0105_aa50((::VObj*)pl));
-                        ((Beh_s0105_aa50*)::SP::BehaviorManager())->Register((char*)pl + 0x5e8);
+                        void* behavior = (char*)pl + 0x5e8;
+                        ((Beh_s0105_aa50*)::SP::BehaviorManager())->Register(behavior);
                         void* tgt = TargetOf_s0105_aa50(self->beam);
                         Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(((Beh_s0105_aa50*)::SP::BehaviorManager())->Find(gAbductBehaviorId, 0, tgt, 0));
                         if (ab) {
                             ab->SetFlag(1);
-                            ab->Attach((char*)pl + 0x5e8);
+                            ab->Attach(behavior);
                         }
                     }
                 }
@@ -6912,15 +6914,19 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                     art->sub.SetPos(&pos);
                     art->Set(item->type, item->GetN(), item->f10, 1);
                     self->held.Assign(art);
-                    ((Beh_s0105_aa50*)::SP::BehaviorManager())->Register((char*)art + 0x5d0);
+                    void* behavior = (char*)art + 0x5d0;
+                    ((Beh_s0105_aa50*)::SP::BehaviorManager())->Register(behavior);
                     void* tgt = TargetOf_s0105_aa50(self->beam);
                     Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(((Beh_s0105_aa50*)::SP::BehaviorManager())->Find(gAbductBehaviorId, 0, tgt, 0));
                     if (ab) {
                         ab->SetFlag(1);
-                        ab->Attach((char*)art + 0x5d0);
+                        if (!self->beam)
+                            ab->Attach((char*)art + 0x5d0);
+                        else
+                            ab->Attach((char*)art + 0x5d0);
                     }
-                    Planet_s0105_aa50* pl = (Planet_s0105_aa50*)SP::GetActivePlanet();
-                    Spawn_s0105_aa50(pl->f13c, item->type, art->Dir(&dir), art->f638, 1, pos, 0);
+                    Planet_s0105_aa50* __restrict planet = (Planet_s0105_aa50*)SP::GetActivePlanet();
+                    Spawn_s0105_aa50(planet->GetID(), item->type, art->Dir(&dir), art->f638, 1, pos, 0);
                 }
             }
         }
