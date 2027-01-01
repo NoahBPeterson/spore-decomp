@@ -7696,6 +7696,7 @@ struct Vector3_s00f7_caf0
     Vector3_s00f7_caf0 operator+(const Vector3_s00f7_caf0& v) const { return Vector3_s00f7_caf0(x + v.x, y + v.y, z + v.z); }
     Vector3_s00f7_caf0 operator-(const Vector3_s00f7_caf0& v) const { Vector3_s00f7_caf0 r; r.x = x - v.x; r.y = y - v.y; r.z = z - v.z; return r; }
     void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    void Set(Vector3_s00f7_caf0 v) { x = v.x; y = v.y; z = v.z; }
     Vector3_s00f7_caf0& operator+=(const Vector3_s00f7_caf0& v) { Set(x + v.x, y + v.y, z + v.z); return *this; }
     Vector3_s00f7_caf0& operator*=(float s) { Set(x * s, y * s, z * s); return *this; }
     float SquaredLength() const
@@ -8366,20 +8367,21 @@ namespace EA {
 namespace Swarm {
 inline bool IsBitSet(uint32_t word, int bit) { return ((word >> bit) & 1) != 0; }
 
+// Moves one particle by dt: acceleration, drag, then position by the mean of the old and the new velocity.
+// Returns false when the particle has expired.
 __forceinline bool UpdatePhysicsSimple(cParticle_s00f7_caf0* p, float dt, cParticlesDescription_s00f7_caf0* desc, cParticlesEffect_s00f7_caf0* effect)
 {
-    p->mAge += dt;
-    if (p->mAge >= p->mLifeTime)
+    const float age = p->mAge + dt;
+    p->mAge = age;
+    if (age >= p->mLifeTime)
         return false;
     Vector3_s00f7_caf0& velocity = p->mVelocity;
-    Vector3_s00f7_caf0 oldVelocity;
-    oldVelocity.x = velocity.x;
-    oldVelocity.y = velocity.y;
-    oldVelocity.z = velocity.z;
+    const Vector3_s00f7_caf0 oldVelocity(p->mVelocity);
     velocity += effect->mDirectionalForcesSum * dt;
-    const float drag = 1.0f - desc->mDrag * dt;
-    velocity.Set(velocity.x * drag, velocity.y * drag, velocity.z * drag);
-    p->mPosition += (oldVelocity + velocity) * (dt * 0.5f);
+    velocity.Set(Vector3_s00f7_caf0(velocity.x * (1.0f - desc->mDrag * dt), velocity.y * (1.0f - desc->mDrag * dt),
+                                    velocity.z * (1.0f - desc->mDrag * dt)));
+    const float halfDt = dt * 0.5f;
+    p->mPosition += (oldVelocity + velocity) * halfDt;
     return true;
 }
 }
