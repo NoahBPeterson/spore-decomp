@@ -2097,9 +2097,15 @@ __forceinline float Normalize_s00d7f790(Vec3& v)          // -> the old length
     v.z *= f;
     return length;
 }
-__forceinline bool Attackable_s00d7f790(AnimTarget* attack, SpatialObj* object)
+__forceinline bool Attackable_s00d7f790(AnimTarget* attack, const AutoRefCount<SpatialObj>& object)
 {
-    return attack && attack->mWeight > 0.0f && object != attack->GetTarget();
+    SpatialObj* held = 0;
+    SpatialObj* victim = 0;
+    if (attack && attack->mWeight > 0.0f) {
+        held = object.mpObject;
+        victim = attack->GetTarget();
+    }
+    return held != victim;
 }
 inline uint32_t ThrowAnimID(const ThrowState* st)
 {
@@ -11298,7 +11304,7 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
     }
     else if (c->IsCreature()
              && (context = (AnimTarget*)((::Stimuli*)&c->mpAnimOwner->mgr)->Find(0x400, 0)) != 0
-             && Attackable_s00d7f790(attack = (AnimTarget*)::GetStimulusCreature((::cStimulusContext*)context), target.mpObject)) {
+             && Attackable_s00d7f790(attack = (AnimTarget*)::GetStimulusCreature((::cStimulusContext*)context), target)) {
         pos = *attack->GetTarget()->GetPosition();
     }
     else {
@@ -11323,8 +11329,10 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
             const Vec3 d(difference);
             Vec3 facing;
             normalized_safe(&facing, &d);
-            Vec3 destination(facing.x + point.x, facing.y + point.y, facing.z + point.z);
-            ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&destination, (::Vec3f*)&facing, 1.0f, 2.0f);
+            point.x = facing.x + point.x;
+            point.y = facing.y + point.y;
+            point.z = facing.z + point.z;
+            ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&point, (::Vec3f*)&facing, 1.0f, 2.0f);
             st->mState = 1;
         }
         break;
@@ -11365,8 +11373,7 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
 
             Box box2;
             const Vec3 center(BoxCenter_s00d7f790(*target.mpObject->GetBoundingBox(&box2)));
-            Vec3 normal;
-            const Vec3 impulse(Sum_s00d7f790(Scaled_s00d7f790(direction, forward), Scaled_s00d7f790(*normalized_safe(&normal, &center), up)));
+            const Vec3 impulse(Sum_s00d7f790(Scaled_s00d7f790(direction, forward), Scaled_s00d7f790(*normalized_safe(&Vec3(), &center), up)));
             ((::SP::cGonzagoPhysics*)::SP::GonzagoPhysics())->ApplyImpulse((::SP::cSpatialObject*)target.mpObject, *(const ::cSPVector3*)&impulse, true);
             SpatialObj* thrown = target.mpObject;
             ((::SP::cGonzagoPhysics*)::SP::GonzagoPhysics())->IgnoreCollisions((::SP::cSpatialObject*)&c->mLoco, (::SP::cSpatialObject*)thrown, 0.5f);

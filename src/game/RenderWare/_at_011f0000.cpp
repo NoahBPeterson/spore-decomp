@@ -3271,40 +3271,34 @@ extern "C" { u32 g_171b938[256]; }
 // whose parallel dword at param_1+0x34 differs from the candidate's dword at param_2+0x34+index*4.
 u32 __cdecl FUN_011fcd10(u8* param_1, u8* param_2) {
     u8* pbVar3 = param_2 + 0x11;
-    u8 bVar4 = param_1[0x11];
+    u8* pbVar7 = param_1 + 0x11;
+    u32 bVar4 = *pbVar7++;
     u32 uVar8 = 0;
-    u8* pbVar7 = param_1 + 0x12;
     if (param_2[0x11] != 0) {
-        int* pl = (int*)(param_1 + 0x34);
+        u32* pl = (u32*)(param_1 + 0x34);
         u32 local_4 = 0;
         do {
             u32 uVar5 = g_171a108[bVar4];
             if (uVar5 != 0) {
-                uVar8 = uVar8 | uVar5;
-                int iVar6 = 0;
-                u8 bVar2 = *pbVar3;
-                while (bVar4 != bVar2 && bVar2 != 0) {
-                    int iVar1 = iVar6 + 1;
-                    iVar6 = iVar6 + 1;
-                    bVar2 = pbVar3[iVar1];
+                uVar8 |= uVar5;
+                u32 i = 0;
+                while (bVar4 != pbVar3[i] && pbVar3[i] != 0) {
+                    ++i;
                 }
-                if (pbVar3[iVar6] == 0 ||
-                    *pl != *(int*)(param_2 + iVar6 * 4 + 0x34)) {
-                    local_4 = local_4 | uVar5;
+                if (pbVar3[i] == 0 ||
+                    *pl != *(u32*)(param_2 + i * 4 + 0x34)) {
+                    local_4 |= uVar5;
                 }
             }
-            bVar4 = *pbVar7;
-            pl = pl + 1;
-            pbVar7 = pbVar7 + 1;
+            ++pl;
+            bVar4 = *pbVar7++;
         } while (bVar4 != 0);
         *(u32*)(param_1 + 0xb4) = uVar8;
         return local_4;
     }
     do {
-        u32 uVar5 = (u32)bVar4;
-        bVar4 = *pbVar7;
-        uVar8 = uVar8 | g_171a108[uVar5];
-        pbVar7 = pbVar7 + 1;
+        uVar8 |= g_171a108[bVar4];
+        bVar4 = *pbVar7++;
     } while (bVar4 != 0);
     *(u32*)(param_1 + 0xb4) = uVar8;
     return uVar8;

@@ -37,8 +37,6 @@
 struct TuningRange;
 struct Vec3;
 Vec3* CopyVec3Range(Vec3* first, Vec3* last, Vec3* result);   // 0x007ec550
-namespace s00aae8c0b_ns { struct Particle; struct ParticleEffectB { void KillParticle(Particle* p); }; }   // 0x00aaf670
-namespace EA { namespace Swarm { struct cParticlesEffect_s00ab1400 { void GenerateNewParticles(float deltaTime); }; } }   // 0x00ab1840
 extern EA::Random::RandomLinearCongruential sRandom;    // 0x016778dc
 namespace SP { float RandomInRange(const TuningRange& range); }   // 0x004df2d0
 namespace eastl {
@@ -2923,6 +2921,7 @@ public:
     uint32_t               mPad1f0[4];              // +0x1f0
     uint8_t                mHaveSurfacePin;         // +0x200 (name guessed)
     uint8_t                mPad201[3];
+    void AdvanceParticles(float deltaTime);         // 0x00f7ca60
 };
 extern "C" Vector3 FUN_007cdbe0(const cBoundingBox& box);                  // random point in a box
 extern "C" Vector3 FUN_00a816d0(const cBoundingBox& box);                  // random point in an ellipsoid
@@ -9468,6 +9467,7 @@ struct Vector3_s00f7_caf0
     Vector3_s00f7_caf0 operator+(const Vector3_s00f7_caf0& v) const { return Vector3_s00f7_caf0(x + v.x, y + v.y, z + v.z); }
     Vector3_s00f7_caf0 operator-(const Vector3_s00f7_caf0& v) const { Vector3_s00f7_caf0 r; r.x = x - v.x; r.y = y - v.y; r.z = z - v.z; return r; }
     void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    void Set(Vector3_s00f7_caf0 v) { x = v.x; y = v.y; z = v.z; }
     Vector3_s00f7_caf0& operator+=(const Vector3_s00f7_caf0& v) { Set(x + v.x, y + v.y, z + v.z); return *this; }
     Vector3_s00f7_caf0& operator*=(float s) { Set(x * s, y * s, z * s); return *this; }
     float SquaredLength() const
@@ -10029,13 +10029,14 @@ public:
     int mModelParticlesID;                                        // +0x220
     int mTextureParticlesID;                                      // +0x224
 
-    __forceinline void DestroyParticle(cParticle_s00f7_caf0* p) { ((s00aae8c0b_ns::ParticleEffectB*)this)->KillParticle((s00aae8c0b_ns::Particle*)p); }   // 0x00AAF670
+    // 0x00f7a6a0 is named Spawn, but it puts the particle on the free list, or starts it again for a chained effect.
+    __forceinline void DestroyParticle(cParticle_s00f7_caf0* p) { ((SwarmSystem*)this)->Spawn((cParticle_s00f7_9bb0*)p); }   // 0x00f7a6a0
     void RemoveParticle(cParticle_s00f7_caf0* p)
     {
         --mParticleCount;
         DestroyParticle(p);
     }
-    __forceinline void GenerateNewParticles(float deltaTime) { ((cParticlesEffect_s00ab1400*)this)->GenerateNewParticles(deltaTime); }   // 0x00AB1840
+    __forceinline void GenerateNewParticles(float deltaTime) { ((::cParticlesEffectOld*)this)->AdvanceParticles(deltaTime); }   // 0x00f7ca60
     virtual void ApplyEffect(float deltaTime, float lodFactor, cStats* stats);
 };
 }
@@ -10138,20 +10139,20 @@ namespace EA {
 namespace Swarm {
 inline bool IsBitSet(uint32_t word, int bit) { return ((word >> bit) & 1) != 0; }
 
+// Moves one particle by dt: acceleration, drag, then position by the mean of the old and the new velocity.
+// Returns false when the particle has expired.
 __forceinline bool UpdatePhysicsSimple(cParticle_s00f7_caf0* p, float dt, cParticlesDescription_s00f7_caf0* desc, cParticlesEffect_s00f7_caf0* effect)
 {
     p->mAge += dt;
     if (p->mAge >= p->mLifeTime)
         return false;
     Vector3_s00f7_caf0& velocity = p->mVelocity;
-    Vector3_s00f7_caf0 oldVelocity;
-    oldVelocity.x = velocity.x;
-    oldVelocity.y = velocity.y;
-    oldVelocity.z = velocity.z;
-    velocity += effect->mDirectionalForcesSum * dt;
-    const float drag = 1.0f - desc->mDrag * dt;
-    velocity.Set(velocity.x * drag, velocity.y * drag, velocity.z * drag);
-    p->mPosition += (oldVelocity + velocity) * (dt * 0.5f);
+    const Vector3_s00f7_caf0 oldVelocity = velocity;
+    velocity += Vector3_s00f7_caf0::Scaled(dt, effect->mDirectionalForcesSum);
+    velocity.Set(Vector3_s00f7_caf0(velocity.x * (1.0f - desc->mDrag * dt), velocity.y * (1.0f - desc->mDrag * dt),
+                                    velocity.z * (1.0f - desc->mDrag * dt)));
+    const float halfDt = dt * 0.5f;
+    p->mPosition += (oldVelocity + velocity) * halfDt;
     return true;
 }
 }
@@ -10198,7 +10199,8 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
     }
 
     if (mDesc->mFlags.test(kParticleFlagSingleCycle) && !mDelayedStopActive) {
-        float timeLeft = (float)(1.0 - mParticleSystemTime) * mDesc->mRateCurveTime - 0.01f;
+        float timeLeft = (float)(1.0 - mParticleSystemTime) * mDesc->mRateCurveTime;
+        timeLeft -= 0.01f;
         if (timeLeft <= 0.0f)
             deltaTime = 0.0f;
         else if (deltaTime > timeLeft)
@@ -10249,7 +10251,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
     ((EA::Swarm::cTransform*)&mRigidTransform)->BackTransformDirection((*(rw::math::fpu::Vector3Template<float, 0>*)&(mDirectionalForcesSum)));
     mDirectionalForcesSum += mDesc->mDirectionalForcesSum;
 
-    if (!mSurfaceStateData.empty() && !mSurfaceStateDataValid) {
+    if (!(mSurfaceStateData.empty() || mSurfaceStateDataValid)) {
         for (cSurfaceRec_s00f7_caf0* rec = mSurfaceRecs.begin(); rec != mSurfaceRecs.end(); ++rec)
             rec->mpSurface->InitState(rec->mpInfo, mSourceTransform, mRigidTransform,
                                       &mSurfaceStateData[rec->mStateOffset]);
@@ -10264,7 +10266,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
             cParticle_s00f7_caf0* p = it;
             if (sPhysicsUpdate[mDesc->mPhysicsType](p, deltaTime, mDesc, this)) {
                 mBoundingBox.AddPoint(p->mPosition);
-                it = it->mpNext;
+                it = p->mpNext;
             } else {
                 it = mParticles.erase(it);
                 RemoveParticle(p);
