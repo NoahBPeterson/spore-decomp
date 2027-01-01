@@ -2925,13 +2925,6 @@ struct BoundaryVector : eastl::vector<cSPVector2, eastl::sp_vector_allocator> {
         return first;
     }
     void Append(uint32_t n, const cSPVector2& value) { DoInsertValues(mpEnd, n, value); }
-    void resize(uint32_t n, const cSPVector2& value)
-    {
-        if (n > size())
-            Append(n - size(), value);
-        else
-            erase(mpBegin + n, mpEnd);
-    }
     void resize(uint32_t n)
     {
         if (n > size())
@@ -2968,13 +2961,49 @@ struct IndexMap {                                         // eastl::vector<unsig
         *begin = DoAllocate(n);
         mpCapacity = mpBegin + n;
         uint32_t* current = mpBegin;
-        for (uint32_t k = n; k > 0; --k)
+        for (; n > 0; --n)
             *current++ = 0;
-        mpEnd = mpBegin + n;
+        mpEnd = mpCapacity;
     }
     ~IndexMap() { SpFree(mpBegin); }
     uint32_t& operator[](int i) { return mpBegin[i]; }
 };
+// eastl::vector's fill insert for an eight-byte element, called out of line as in retail. The body has to be visible
+// here: the compiler sees that `value` is only read, so AssignCharts' fill value can share the stack slot of `bmin`.
+__declspec(noinline) void BoundaryVector::DoInsertValues(cSPVector2* position, uint32_t n, const cSPVector2& value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const cSPVector2 temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            cSPVector2* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyDown(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                for (cSPVector2* d = pEnd, *s = pEnd - n; s != position;) *--d = *--s;
+                for (cSPVector2* p = position; p != position + n; ++p) *p = temp;
+            } else {
+                for (uint32_t i = 0; i < n - nExtra; ++i) mpEnd[i] = temp;
+                mpEnd += n - nExtra;
+                CopyDown(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                for (cSPVector2* p = position; p != pEnd; ++p) *p = temp;
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        cSPVector2* const pNewData = nNewSize ? (cSPVector2*)SpAllocate(nNewSize * sizeof(cSPVector2)) : 0;
+        cSPVector2* pNewEnd = CopyDown(mpBegin, position, pNewData);
+        for (uint32_t i = 0; i < n; ++i) pNewEnd[i] = value;
+        pNewEnd = CopyDown(position, mpEnd, pNewEnd + n);
+        SpFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
 // Texture coordinates as points; z stays unset, as in retail.
 static __forceinline BoundaryVector& Boundary(cClusterInfo& ci) { return (BoundaryVector&)ci.mBoundaryCoords; }
 // Frame vectors: the three components are all worked out before the first is stored.
@@ -3070,7 +3099,7 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
 
         if (alignToBoundary && numBorder > 4) {
             cSPVector2 bmin, bmax, axis;
-            Boundary(ci).resize(numBorder, bmin);
+            Boundary(ci).resize(numBorder);
             for (int k = ci.mBorderIndicesStart; k < ci.mBorderIndicesEnd; ++k) {
                 cSPVector3 d = Offset(EltAt<cSPVector3>(positions, vertIndex[k]), ci.mCentre);
                 const float x = Dot(d, u);

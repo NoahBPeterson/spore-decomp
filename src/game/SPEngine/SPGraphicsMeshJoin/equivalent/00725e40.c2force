@@ -1,0 +1,8 @@
+# 0x00725e40: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsMeshJoin.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?AssignCharts@cMeshClusterer@SP@@QAEXH_N0@Z t919 ebx
+scratch ?AssignCharts@cMeshClusterer@SP@@QAEXH_N0@Z t2393 edi
+scratch ?AssignCharts@cMeshClusterer@SP@@QAEXH_N0@Z t3901 ebx
+swap ?AssignCharts@cMeshClusterer@SP@@QAEXH_N0@Z 490
+swap ?AssignCharts@cMeshClusterer@SP@@QAEXH_N0@Z 502
+swap ?AssignCharts@cMeshClusterer@SP@@QAEXH_N0@Z 650
