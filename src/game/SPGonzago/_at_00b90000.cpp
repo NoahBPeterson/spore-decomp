@@ -3233,78 +3233,88 @@ template <class T> class vector { public:
 };
 }
 
-__forceinline cQuat QuaternionFromFacingAndUp(const Vector3_s0059aed0& facing, const Vector3_s0059aed0& up) { return ((cQuat (__cdecl*)(const Vector3_s0059aed0&, const Vector3_s0059aed0&))&::QuaternionFromFacingAndUp_0069b600)(facing, up); }   // 0x0069b600
+__forceinline void QuaternionFromFacingAndUp(cQuat* result, const Vector3_s0059aed0& facing, const Vector3_s0059aed0& up) { ((void (__cdecl*)(cQuat*, const Vector3_s0059aed0&, const Vector3_s0059aed0&))&::QuaternionFromFacingAndUp_0069b600)(result, facing, up); }   // 0x0069b600
 __forceinline Vector3_s0059aed0 QuatRotate(const Vector3_s0059aed0& v, const cQuat& q) { return ((Vector3_s0059aed0 (__cdecl*)(const Vector3_s0059aed0&, const cQuat&))&::mig59acb0::port59aed0::Rotate)(v, q); }                         // 0x0059aed0
 extern const Vector3_s0059aed0 kPlanetSideAxis;   // 0x01688900
 
-struct cGridCell {          // 12 bytes
-    unsigned int pad0;
-    unsigned int mFlags;    // +0x04
-    unsigned int pad8;
-};
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Orientation;
 extern float g_PlanetGridScale;         // 0x0156c0ac
+typedef Vector3_s0059aed0 Vector;
 
-__forceinline cGridCell* GetGridCell(const Vector3_s0059aed0& p)
+static __forceinline Vector& SubtractInPlace(Vector& a, const Vector& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+static __forceinline Vector Difference(const Vector& a, const Vector& b) { return Vector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vector Sum(const Vector& a, const Vector& b) { return Vector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline Vector Scaled(const Vector& v, float s) { return Vector(v) *= s; }
+static __forceinline float LengthOf(const Vector v)
 {
-    float ax = (float)fabs(p.x);
-    float ay = (float)fabs(p.y);
-    float half = (float)::gPlanetGrid.mN * 0.5f;
-    float az = (float)fabs(p.z);
-    int u, v, face;
-    if (az >= ax && az >= ay) {
-        u = SseTruncToInt((p.x / p.z + 1.0f) * half);
-        v = SseTruncToInt((p.y / az + 1.0f) * half);
-        face = (p.z < 0.0f) ? 1 : 0;
-    } else if (ay >= ax) {
-        u = SseTruncToInt((p.z / p.y + 1.0f) * half);
-        v = SseTruncToInt((p.x / ay + 1.0f) * half);
-        face = (p.y < 0.0f) ? 5 : 4;
-    } else {
-        u = SseTruncToInt((p.y / p.x + 1.0f) * half);
-        v = SseTruncToInt((p.z / ax + 1.0f) * half);
-        face = (p.x < 0.0f) ? 3 : 2;
+    double sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sqrt(sum);
+}
+static __forceinline Vector& ScaleInPlace(Vector& v, float s) { v.x = s * v.x; v.y = s * v.y; v.z = s * v.z; return v; }
+static __forceinline Vector ScaleOf(float x, float y, float z, Vector r) { r.x *= x; r.y *= y; r.z *= z; return r; }
+static __forceinline Vector UnitUp(const Vector& v, float x, float y, float z) { double sum = z * z; sum += y * y; sum += x * x; const float scale = 1.0f / (float)sqrt(sum + 1e-08f); return ScaleOf(x, y, z, Vector(scale, scale, scale)); }
+static __forceinline double SquareOfSide(const Vector v) { double sum = v.x * v.x; sum += v.z * v.z; sum += v.y * v.y; return sum; }
+static __forceinline Vector ScaleXZY(float x, float y, float z, Vector r) { r.x *= x; r.z *= z; r.y *= y; return r; }
+static __forceinline Vector UnitSide(const Vector& v, float x, float y, float z) { double sum = x * x; sum += z * z; sum += y * y; const float scale = 1.0f / (float)sqrt(sum + 1e-08f); return ScaleOf(x, y, z, Vector(scale, scale, scale)); }
+static __forceinline int CellIndex(const Vector& p, int size)
+{
+    CubeCell cell;
+    DirectionToCell(*(const Vec3*)&p, size, cell);
+    return (cell.face * ::gPlanetGrid.mN + cell.y) * ::gPlanetGrid.mN + cell.x;
+}
+// Flags the cell a direction points at.
+static __forceinline void MarkCell(const Vector& p) { ::gPlanetGrid.mCells[CellIndex(p, ::gPlanetGrid.mN)].flags |= 0xf0; }
+
+// Flags the cells on both sides of a point, out to the given half width.
+static __forceinline void MarkAcross(const Vector& side, const Vector& center, float step, float width)
+{
+    for (float w = step; w < width; w += step) {
+        MarkCell(Sum(Scaled(side, w), center));
+        MarkCell(Difference(center, Scaled(side, w)));
     }
-    if (u == ::gPlanetGrid.mN) u--;
-    if (v == ::gPlanetGrid.mN) v--;
-    return &((cGridCell*)::gPlanetGrid.mCells)[(face * ::gPlanetGrid.mN + v) * ::gPlanetGrid.mN + u];
 }
 
-__forceinline void MarkCell(const Vector3_s0059aed0& p) { GetGridCell(p)->mFlags |= 0xf0; }
-
+// Stamps a path of the given half width into the planet grid.
 // @ 0x00b922c0
 void FUN_00b922c0(eastl::vector<Vector3_s0059aed0>* path, float width)
 {
-    Vector3_s0059aed0* it = path->mpBegin;
-    Vector3_s0059aed0* end = path->mpEnd;
-    if (it == end) return;
-    float step = g_PlanetGridScale / (float)::gPlanetGrid.mN;
-    for (Vector3_s0059aed0* next = it + 1; next != end; it = next, ++next) {
-        Vector3_s0059aed0 a(*it);
-        Vector3_s0059aed0 diff = *next - a;
-        float len = diff.Length();
-        Vector3_s0059aed0 dir(diff);
-        if (len > 1.5258789e-05f) {
-            dir *= 1.0f / len;
-            cQuat q = QuaternionFromFacingAndUp(dir, a.Normalized());
-            Vector3_s0059aed0 side = QuatRotate(kPlanetSideAxis, q).Normalized();
-
-            for (float t = 0.0f; t < len; t += step) {
-                Vector3_s0059aed0 c = *it + dir * t;
-                MarkCell(c);
+    if (path->mpBegin == path->mpEnd)
+        return;
+    const float step = g_PlanetGridScale / (float)::gPlanetGrid.mN;
+    Vector* next = path->mpBegin;
+    Vector* end = path->mpEnd;
+    Vector* it = next;
+    next++;
+    while (next != end) {
+        const Vector& a = *it;
+        const Vector& diff = Difference(*next, a);
+        const float ax = a.x, ay = a.y, az = a.z;
+        const float length = LengthOf(diff);
+        Vector dir(diff);
+        if (length > 1.5258789e-05f) {
+            dir *= 1.0f / length;
+            const Vector up(UnitUp(a, ax, ay, az));
+            cQuat turn;
+            QuaternionFromFacingAndUp(&turn, dir, up);
+            const Vector rotated(QuatRotate(kPlanetSideAxis, turn));
+            const float sx = rotated.x, sy = rotated.y, sz = rotated.z;
+            Vector side(rotated);
+            side = UnitSide(rotated, sx, sy, sz);
+            for (float t = 0.0f; t < length; t += step) {
+                const Vector center = Sum(Scaled(dir, t), *it);
+                MarkCell(center);
                 for (float w = step; w < width; w += step) {
-                    Vector3_s0059aed0 off = side * w;
-                    MarkCell(off + c);
-                    MarkCell(c - off);
+                    MarkCell(Sum(Scaled(side, w), center));
+                    MarkCell(Difference(center, Scaled(side, w)));
                 }
             }
-
             MarkCell(*next);
-            for (float w = step; w < width; w += step) {
-                Vector3_s0059aed0 off = side * w;
-                MarkCell(off + *next);
-                MarkCell(*next - off);
-            }
+            MarkAcross(side, *next, step, width);
         }
+        it = next;
+        ++next;
     }
 }
 __forceinline void FUN_00b922c0(TribePath* path, float halfWidth) { FUN_00b922c0((eastl::vector<Vector3_s0059aed0>*)path, halfWidth); }

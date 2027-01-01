@@ -1,0 +1,6 @@
+# 0x00b922c0: c2's choices that make cl 15.00 build retail's bytes from _at_00b90000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?FUN_00b922c0@mig_s00b922c0@@YAXPAV?$vector@UVector3_s0059aed0@mig_s00b922c0@@@eastl@1@M@Z 419
+swap ?FUN_00b922c0@mig_s00b922c0@@YAXPAV?$vector@UVector3_s0059aed0@mig_s00b922c0@@@eastl@1@M@Z 422
+swap ?FUN_00b922c0@mig_s00b922c0@@YAXPAV?$vector@UVector3_s0059aed0@mig_s00b922c0@@@eastl@1@M@Z 424
+order ?FUN_00b922c0@mig_s00b922c0@@YAXPAV?$vector@UVector3_s0059aed0@mig_s00b922c0@@@eastl@1@M@Z 3 7 < 17 < 3 < 19 < 14 < 20 < 15 < 21 < 26 < 22
