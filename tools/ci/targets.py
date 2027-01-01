@@ -70,6 +70,8 @@ def hex_claim(name, own):
     """the address an identifier claims for itself: only a hex run that ENDS it (FUN_00abcdef, g_15b7458). One followed
     by more text is a placeholder naming something else's address (H_572810_4: helper 4 of function 0x572810;
     vt_4610c0_a: a vtable used by 0x4610c0), not the object's own."""
+    if name.startswith(("__ehfuncinfo$", "__ehhandler$", "__unwindfunclet$")):
+        return None                     # cl's exception data and code for the function named, not that function
     i = ident(name)
     if i.lower().startswith("thunk_"):  # thunk_FUN_00e823a0 jumps TO 0x00e823a0; the thunk lives elsewhere
         return None
