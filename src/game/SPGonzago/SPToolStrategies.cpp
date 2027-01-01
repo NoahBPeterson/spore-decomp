@@ -6438,7 +6438,14 @@ static __forceinline bool StoreArtifact(cArtifact* artifact)
 // The beam grabs the creature, plant or artifact it hits. Things from another planet also need a place in the ship's cargo.
 bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vector3& position, int a3, int a4)
 {
-    if (!((SP::cSPDefaultBeamTool_s0105_93e0*)this)->DoToolAction((cSpaceToolData_s0105_93e0*)pTool, (const Vector3_s0105_93e0&)position, a3, 0))
+    // Both arms are the same on purpose: the extra block decides which of position and a3 gets edi (docs/codegen.md 20.8).
+    // No code is left of it.
+    bool active;
+    if (pTool->mpOwnerObject == 0)
+        active = ((SP::cSPDefaultBeamTool_s0105_93e0*)this)->DoToolAction((cSpaceToolData_s0105_93e0*)pTool, (const Vector3_s0105_93e0&)position, a3, 0);
+    else
+        active = ((SP::cSPDefaultBeamTool_s0105_93e0*)this)->DoToolAction((cSpaceToolData_s0105_93e0*)pTool, (const Vector3_s0105_93e0&)position, a3, 0);
+    if (!active)
         return true;
 
     if (pTool->mpOwnerObject && ((cOwnerObject_s006e_87e0*)pTool->mpOwnerObject)->FUN_006e87e0()
