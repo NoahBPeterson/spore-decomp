@@ -1,6 +1,0 @@
-# 0x00b8aea0: c2's choices that make cl 15.00 build retail's bytes from SPPlanetModel.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?BuildPoliticalZoneMap@cPlanetModel_s00b8_aea0@SP@@QAEXXZ 8
-swap ?BuildPoliticalZoneMap@cPlanetModel_s00b8_aea0@SP@@QAEXXZ 415
-swap ?BuildPoliticalZoneMap@cPlanetModel_s00b8_aea0@SP@@QAEXXZ 546
-order ?BuildPoliticalZoneMap@cPlanetModel_s00b8_aea0@SP@@QAEXXZ 1 33 < 34 < 15
