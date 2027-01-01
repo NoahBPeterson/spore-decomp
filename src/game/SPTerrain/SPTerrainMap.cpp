@@ -6204,6 +6204,169 @@ template <> void cTerrainMap<cSPVector3>::SetCell(const cCubeMapIndex& c, cSPVec
     mMapData.mpBegin[(c.mFace * static_cast<int>(mFaceSize) + c.mRow) * static_cast<int>(mFaceSize) + c.mCol] = v;
 }
 
+// @ 0x00f8fe60
+namespace eastl {
+// Retail keeps its constants loaded across this call.
+template <> __declspec(noalias) void vector_s004c_d1b0<void*>::resize(unsigned int n);   // 0x004cd3c0
+}  // namespace eastl
+
+namespace SP {
+// A blended texel between the steps of BlendEdgeTexels.
+struct EdgeDirection {
+    float x, y, z, w;
+    __forceinline EdgeDirection(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+
+static __forceinline EdgeDirection ScaleDirection(const Vec4f& v, float s)
+{
+    return EdgeDirection(v.x * s, v.y * s, v.z * s, v.w * s);
+}
+
+static __forceinline EdgeDirection AddDirection(const EdgeDirection& a, const Vec4f& b)
+{
+    return EdgeDirection(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+}
+
+// Each step is a statement of its own: retail multiplies by 1/255 and by 2 separately.
+static __forceinline void UnpackDirection(uint32_t c, Vec4f& v)
+{
+    v.x = static_cast<float>(c & 0xff);
+    v.y = static_cast<float>((c >> 8) & 0xff);
+    v.z = static_cast<float>((c >> 16) & 0xff);
+    v.w = static_cast<float>(c >> 24);
+    v.x = v.x * (1.0f / 255.0f);
+    v.y = v.y * (1.0f / 255.0f);
+    v.z = v.z * (1.0f / 255.0f);
+    v.x = v.x * 2.0f;
+    v.y = v.y * 2.0f;
+    v.z = v.z * 2.0f;
+    v.x = v.x - kVector4One.x;
+    v.y = v.y - kVector4One.y;
+    v.z = v.z - kVector4One.z;
+    v.w = v.w * (1.0f / 255.0f);
+}
+
+// (2 * inner + across) / 3, packed.  blend is the caller's: retail has one slot for all eight blends.
+static __forceinline uint32_t BlendEdgeTexels(const Vec4f& inner, const Vec4f& across, Vec4f& blend)
+{
+    EdgeDirection sum = AddDirection(ScaleDirection(inner, 2.0f), across);
+    blend.x = sum.x * (1.0f / 3.0f);
+    blend.y = sum.y * (1.0f / 3.0f);
+    blend.z = sum.z * (1.0f / 3.0f);
+    blend.w = sum.w * (1.0f / 3.0f);
+    return Direction4fToDirection4c(&blend.x);
+}
+
+// The texel at (x, y) of a face; coordinates past an edge are wrapped onto the neighbouring face.
+static __forceinline uint32_t TexelInColumn(cTerrainMap<uint32_t>& map, int x, int face, int y)
+{
+    int size = map.mFaceSize;
+    if ((x | y) & ~(size - 1))
+        SP_WrapCubeFace(size, (unsigned int*)&face, (unsigned int*)&x, &y, 0, 0);
+    return map.mMapData[(size * face + y) * size + x];
+}
+
+static __forceinline uint32_t TexelInRow(cTerrainMap<uint32_t>& map, int y, int face, int x)
+{
+    int size = map.mFaceSize;
+    if ((x | y) & ~(size - 1))
+        SP_WrapCubeFace(size, (unsigned int*)&face, (unsigned int*)&x, &y, 0, 0);
+    return map.mMapData[(size * face + y) * size + x];
+}
+
+static __forceinline uint32_t TexelAtCorner(cTerrainMap<uint32_t>& map, int y, int x, int face)
+{
+    int size = map.mFaceSize;
+    if ((x | y) & ~(size - 1))
+        SP_WrapCubeFace(size, (unsigned int*)&face, (unsigned int*)&x, &y, 0, 0);
+    return map.mMapData[(size * face + y) * size + x];
+}
+
+template <> void cTerrainMap<unsigned int>::BlendMapEdges()
+{
+    const int size = mFaceSize;
+    MapData blended;
+    const int faceArea = size * size;
+    blended.resize(faceArea * 6);
+    const int last = size - 1;
+    Vec4f blend;    // one slot for all eight blends
+
+    for (int face = 0; face < 6; ++face) {
+        const int faceBase = face * faceArea;
+        // left and right columns
+        for (int y = 1; y < last; ++y) {
+            {
+                Vec4f inner, across;
+                UnpackDirection(TexelInColumn(*this, 1, face, y), inner);
+                UnpackDirection(TexelInColumn(*this, -2, face, y), across);
+                blended[faceBase + y * size] = BlendEdgeTexels(inner, across, blend);
+            }
+            {
+                Vec4f inner, across;
+                UnpackDirection(TexelInColumn(*this, size - 2, face, y), inner);
+                UnpackDirection(TexelInColumn(*this, size + 1, face, y), across);
+                blended[faceBase + y * size + (size - 1)] = BlendEdgeTexels(inner, across, blend);
+            }
+        }
+        // top and bottom rows
+        for (int x = 1; x < last; ++x) {
+            {
+                Vec4f inner, across;
+                UnpackDirection(TexelInRow(*this, 1, face, x), inner);
+                UnpackDirection(TexelInRow(*this, -2, face, x), across);
+                blended[faceBase + x] = BlendEdgeTexels(inner, across, blend);
+            }
+            {
+                Vec4f inner, across;
+                UnpackDirection(TexelInRow(*this, size - 2, face, x), inner);
+                UnpackDirection(TexelInRow(*this, size + 1, face, x), across);
+                blended[faceBase + (size - 1) * size + x] = BlendEdgeTexels(inner, across, blend);
+            }
+        }
+        // corners (diagonal neighbours)
+        {
+            Vec4f inner, across;
+            UnpackDirection(TexelAtCorner(*this, 1, 1, face), inner);
+            UnpackDirection(TexelAtCorner(*this, -2, -2, face), across);
+            blended[faceBase] = BlendEdgeTexels(inner, across, blend);
+        }
+        {
+            Vec4f inner, across;
+            UnpackDirection(TexelAtCorner(*this, 1, size - 2, face), inner);
+            UnpackDirection(TexelAtCorner(*this, -2, size + 1, face), across);
+            blended[faceBase + (size - 1)] = BlendEdgeTexels(inner, across, blend);
+        }
+        {
+            Vec4f inner, across;
+            UnpackDirection(TexelAtCorner(*this, size - 2, 1, face), inner);
+            UnpackDirection(TexelAtCorner(*this, size + 1, -2, face), across);
+            blended[faceBase + (size - 1) * size] = BlendEdgeTexels(inner, across, blend);
+        }
+        {
+            Vec4f inner, across;
+            UnpackDirection(TexelAtCorner(*this, size - 2, size - 2, face), inner);
+            UnpackDirection(TexelAtCorner(*this, size + 1, size + 1, face), across);
+            blended[faceBase + faceArea - 1] = BlendEdgeTexels(inner, across, blend);
+        }
+    }
+
+    // Copy only the border texels back.
+    for (int face = 0; face < 6; ++face) {
+        const int faceBase = face * faceArea;
+        for (int y = 0; y < size; ++y) {
+            mMapData[faceBase + y * size] = blended[faceBase + y * size];
+            mMapData[faceBase + y * size + (size - 1)] = blended[faceBase + y * size + (size - 1)];
+        }
+        for (unsigned x = 1; x < static_cast<unsigned>(size) - 1; ++x) {
+            mMapData[faceBase + x] = blended[faceBase + x];
+            mMapData[faceBase + (size - 1) * size + x] = blended[faceBase + (size - 1) * size + x];
+        }
+    }
+
+    blended.erase(blended.begin(), blended.end());
+}
+}  // namespace SP
+
 // Three floats by value, as the direction is handled before it is packed.
 struct Dir3_f87c10 {
     float x, y, z;
@@ -7358,63 +7521,6 @@ void VecF::Resize4F(unsigned int n)
     eastl_fill(dst, endp, ByteDiff(mpEnd, endp));
     mpEnd -= (endp - dst);
 }
-
-// @ 0x00f8fe60
-namespace SP {
-template <> void cTerrainMap<unsigned int>::BlendMapEdges()
-{
-    const int size = mFaceSize;
-    const int faceArea = size * size;
-    MapData blended;
-    blended.resize(faceArea * 6);
-    const int lastRow = (size - 1) * size;
-    Vec4f blend;    // one slot for all eight blends
-
-    int faceBase = 0;
-    for (int face = 0; face < 6; ++face) {
-        // left and right columns
-        for (int y = 1; y < size - 1; ++y) {
-            blended[faceBase + y * size] =
-                BlendTexels(face, 1, y, -2, y, blend);
-            blended[faceBase + y * size + size - 1] =
-                BlendTexels(face, size - 2, y, size + 1, y, blend);
-        }
-        // top and bottom rows
-        for (int x = 1; x < size - 1; ++x) {
-            blended[faceBase + x] =
-                BlendTexels(face, x, 1, x, -2, blend);
-            blended[faceBase + lastRow + x] =
-                BlendTexels(face, x, size - 2, x, size + 1, blend);
-        }
-        // corners (diagonal neighbours)
-        blended[faceBase] =
-            BlendTexels(face, 1, 1, -2, -2, blend);
-        blended[faceBase + size - 1] =
-            BlendTexels(face, size - 2, 1, size + 1, -2, blend);
-        blended[faceBase + lastRow] =
-            BlendTexels(face, 1, size - 2, -2, size + 1, blend);
-        blended[faceBase + faceArea - 1] =
-            BlendTexels(face, size - 2, size - 2, size + 1, size + 1, blend);
-        faceBase += faceArea;
-    }
-
-    // Copy only the border texels back.
-    faceBase = 0;
-    for (int face = 0; face < 6; ++face) {
-        for (int y = 0; y < size; ++y) {
-            mMapData[faceBase + y * size] = blended[faceBase + y * size];
-            mMapData[faceBase + y * size + size - 1] = blended[faceBase + y * size + size - 1];
-        }
-        for (int x = 1; x < size - 1; ++x) {
-            mMapData[faceBase + x] = blended[faceBase + x];
-            mMapData[faceBase + lastRow + x] = blended[faceBase + lastRow + x];
-        }
-        faceBase += faceArea;
-    }
-
-    blended.erase(blended.begin(), blended.end());
-}
-}  // namespace SP
 
 // ---- items moved from _at_00f90000.cpp (slice s00f918d0) ----
 // CubeMapBuffer is already declared above for SetSize; this renamed stand-in keeps SmoothEdges' own layout and helpers.

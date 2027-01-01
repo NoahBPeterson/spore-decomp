@@ -1,0 +1,4 @@
+# 0x00faf220: c2's choices that make cl 15.00 build retail's bytes from _at_00fa0000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?BuildAtmosphereVertices@cTerrainSphereQuad_s00fa_a5c0@SP@@QAE_NXZ 5 15 < 14
+corder ?BuildAtmosphereVertices@cTerrainSphereQuad_s00fa_a5c0@SP@@QAE_NXZ _step$ < _start$

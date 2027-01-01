@@ -302,86 +302,114 @@ extern "C" uint16_t* UInt64ToStrW2(unsigned long long v, uint16_t* out, int base
     return out;
 }
 
-// The 8-bit form of StrtoU64Common16 below (EASTL's string-to-64-bit-integer core).
+// The 8-bit form of StrtoU64Common16 below (EASTL string-to-64-bit-integer core).
 // @ 0x0092d120
-__declspec(noinline) unsigned long long ParseInt64(uint8_t* s, uint8_t** end, unsigned base, char clamp)
+// strtoull and strtoll in one: bUnsigned picks the range that counts as an overflow.  Only StrtoI64 and StrtoU64 below
+// call it, and it is static as in the original: cl keeps ppEnd in its stack slot only then.
+static uint64_t StrtoU64Common(const char* pValue, char** ppEnd, int nBase, bool bUnsigned)
 {
-    uint64_t number = 0;
-    const char* p = (const char*)s;
-    char c;
-    char sign = '+';
-    bool bDigits = false;
-    bool bOver = false;
+    uint64_t    nValue(0);
+    const char* p = pValue;
+    char        c;
+    char        chSign('+');
+    bool        bDigitWasRead(false);
+    bool        bOverflowOccurred(false);
 
     c = *p++;
-    while (isspace((unsigned char)c))
+    while (isspace((uint8_t)c))
         c = *p++;
+
     if (c == '-' || c == '+') {
-        sign = c;
+        chSign = c;
         c = *p++;
     }
-    if ((int)base < 0 || base == 1 || (int)base > 36) {
-        if (end)
-            *end = s;
+
+    if (nBase < 0 || nBase == 1 || nBase > 36) {
+        if (ppEnd)
+            *ppEnd = (char*)pValue;
         return 0;
-    } else if (base == 0) {
-        if (c != '0')
-            base = 10;
-        else if (*p == 'x' || *p == 'X')
-            base = 16;
-        else
-            base = 8;
     }
-    if (base == 16) {
+    else if (nBase == 0) {
+        if (c != '0')
+            nBase = 10;
+        else if (*p == 'x' || *p == 'X')
+            nBase = 16;
+        else
+            nBase = 8;
+    }
+    if (nBase == 16) {
         if (c == '0' && (*p == 'x' || *p == 'X')) {
             ++p;
             c = *p++;
         }
     }
 
-    const uint64_t maxQuot = ~(uint64_t)0 / (int)base;
-    const uint64_t maxRem  = ~(uint64_t)0 % (int)base;
+    const uint64_t nMaxValue(0xffffffffffffffffull / nBase);
+    const uint64_t nModulus(0xffffffffffffffffull % nBase);
 
-    for (;;) {
-        unsigned int digit;
-        if (isdigit((unsigned char)c))
-            digit = (unsigned int)(c - '0');
-        else if (isalpha((unsigned char)c))
-            digit = (unsigned int)(toupper((unsigned char)c) - 'A' + 10);
+    for (unsigned nCurrentDigit; ;) {
+        if (isdigit((uint8_t)c))
+            nCurrentDigit = (unsigned)(c - '0');
+        else if (isalpha((uint8_t)c))
+            nCurrentDigit = (unsigned)(toupper((uint8_t)c) - 'A' + 10);
         else
             break;
-        if (digit >= base)
+
+        if (nCurrentDigit >= (unsigned)nBase)
             break;
-        bDigits = true;
-        if (number < maxQuot || (number == maxQuot && (uint64_t)digit <= maxRem))
-            number = number * (int)base + digit;
+
+        bDigitWasRead = true;
+        if (nValue < nMaxValue || (nValue == nMaxValue && (uint64_t)nCurrentDigit <= nModulus))
+            nValue = (nValue * nBase) + nCurrentDigit;
         else
-            bOver = true;
+            bOverflowOccurred = true;
+
         c = *p++;
     }
+
     --p;
 
-    if (!bDigits) {
-        if (end)
-            p = (const char*)s;
-    } else if (bOver
-               || (clamp == 0
-                   && ((sign == '-' && number > (uint64_t)0x8000000000000000ull)
-                       || (sign == '+' && number > (uint64_t)0x7fffffffffffffffull)))) {
-        if (clamp != 0)
-            number = ~(uint64_t)0;
-        else if (sign == '-')
-            number = (uint64_t)0x8000000000000000ull;
-        else
-            number = (uint64_t)0x7fffffffffffffffull;
-        *_errno() = 0x22;               // ERANGE
+    if (!bDigitWasRead) {
+        if (ppEnd)
+            p = pValue;
     }
-    if (end)
-        *end = (uint8_t*)p;
-    if (sign == '-')
-        number = (uint64_t)(-(int64_t)number);
-    return number;
+    else if (bOverflowOccurred ||
+             (!bUnsigned && ((chSign == '-' && nValue > (uint64_t)0x7fffffffffffffffll + 1) ||
+                             (chSign == '+' && nValue > (uint64_t)0x7fffffffffffffffll)))) {
+        if (bUnsigned)
+            nValue = 0xffffffffffffffffull;
+        else if (chSign == '-')
+            nValue = (uint64_t)0x7fffffffffffffffll + 1;
+        else
+            nValue = 0x7fffffffffffffffll;
+        *_errno() = 34;     // ERANGE
+    }
+
+    if (ppEnd)
+        *ppEnd = (char*)p;
+
+    if (chSign == '-')
+        nValue = (uint64_t)-(int64_t)nValue;
+    return nValue;
 }
+
+namespace EA {
+namespace StdC {
+
+// @ 0x0092d6b0
+int64_t StrtoI64(const char* pValue, char** ppEnd, int nBase)
+{
+    return (int64_t)StrtoU64Common(pValue, ppEnd, nBase, false);
+}
+
+// @ 0x0092d6f0
+uint64_t StrtoU64(const char* pValue, char** ppEnd, int nBase)
+{
+    return StrtoU64Common(pValue, ppEnd, nBase, true);
+}
+
+}  // namespace StdC
+}  // namespace EA
 
 // @ 0x0092d3e0
 extern "C" uint64_t __cdecl StrtoU64Common16(const wchar_t* nptr, const wchar_t** endptr, unsigned int base, char group) throw(...)

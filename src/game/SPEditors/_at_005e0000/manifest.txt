@@ -19,3 +19,4 @@
 ../src/game/SPEditors/_at_005e0000.cpp  ?GetIconName@cSPEditorVerbIconData_s005e_4db0@SP@@QAE?AVwstring@eastl@@_N@Z  005e5c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 
 ../src/game/SPEditors/_at_005e0000.cpp  ??_GSPSpineCollisionFilter@SP@@UAEPAXI@Z  005f00f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005e0000.cpp  ?Show@cSPPaletteItemRollover_s005e_d750@SP@@QAEXABUResourceKey_s005e_d750@@PAVIAbilityProvider@@PAVIItemStatusProvider@@_W_N4@Z  005ed750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

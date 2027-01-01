@@ -4499,6 +4499,8 @@ typedef VectorCopy::CopyIterator<Elem20> Elem20Iter;
 namespace EA { namespace XHTML { namespace Layout {
 struct TableColumn;
 struct FalseType {};
+struct IsGenericIterator : FalseType {};
+struct HasTrivialDestructor : FalseType {};
 template <typename T> struct GenericIterator { T* mIterator; };
 GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first, GenericIterator<const TableColumn> last,
                                               GenericIterator<TableColumn> dst, FalseType);   // 0x008f05f0
@@ -9248,6 +9250,15 @@ bool __cdecl GenerateMeshTangents(Mesh* mesh) {
 
 namespace mig_s0042bfa0 { struct D_0042bfa0 { void FUN_0042bfa0(int a4, int a8); }; }                         // 0x0042bfa0
 void* AllocEltBuffer(int n);                                                // 0x00720010
+// eastl/fixed_vector.h declares empty() without a body.
+namespace eastl {
+template <typename T, uint32_t N, bool bOverflow, typename OA>
+__forceinline bool fixed_vector<T, N, bOverflow, OA>::empty() const { return mpBegin == mpEnd; }
+}
+
+// The fixed vectors share one DoInsertValues in retail; SPGraphicsMeshRenderware.cpp defines it.
+namespace SP { template <typename T, int N> struct KDLocalFixedVector { void DoInsertValues(T* position, unsigned int n, const T& value); }; }   // 0x00766950
+
 namespace s00737b40 {
 // Small shared types
 // ---------------------------------------------------------------------------
@@ -9413,57 +9424,77 @@ static void DescMake(Desc* out, int count, int cls)
     DescAllocate(out);
 }
 
-// Int vector with a 16-element inline buffer (the scratch index map used by the remap passes).
-struct IntMap {
-    int* begin;
-    int* end;
-    int* cap;
-    char pad0c[0xc];            // eastl allocator state
-    int  inlineBuf[16];
+extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);      // 0x011e0744
 
-    void Init() { begin = end = inlineBuf; cap = inlineBuf + 16; }
-    unsigned Size() const { return (unsigned)(end - begin); }
+// eastl::copy and eastl::destruct for int, with the type tags they choose an implementation by.
+struct FalseType {};
+struct IsGenericIterator : FalseType {};
+struct HasTrivialDestructor : FalseType {};
+static __forceinline int* DoCopy(const int* first, const int* last, int* result)          // copy_impl: elements that move as bytes
+{
+    return (int*)memmove(result, first, (char*)last - (char*)first) + (last - first);
+}
+static __forceinline int* CopyChooser(const int* first, const int* last, int* result) { return DoCopy(first, last, result); }
+static __forceinline int* CopyGenericIterator(const int* first, const int* last, int* result, FalseType, FalseType) { return CopyChooser(first, last, result); }
+static __forceinline int* Copy(const int* first, const int* last, int* result) { return CopyGenericIterator(first, last, result, IsGenericIterator(), IsGenericIterator()); }
+static __forceinline void DestructImpl(int* first, int* last, FalseType) { DestroyTail(first, last); }
+static __forceinline void Destruct(int* first, int* last) { DestructImpl(first, last, HasTrivialDestructor()); }
 
-    void Reserve(unsigned n)
+// eastl::fixed_vector<int, 16>: the scratch map from an old index to its new one.
+struct OverflowAllocator {                       // eastl::allocator
+    int mName;
+    OverflowAllocator() {}
+    OverflowAllocator(const OverflowAllocator&) {}
+    void deallocate(void* p, unsigned) { EASTL_allocator_deallocate(p); }
+};
+struct IndexMapAllocator {                       // eastl::fixed_vector_allocator
+    OverflowAllocator mOverflowAllocator;
+    void* mpPoolBegin;
+    IndexMapAllocator(void* pool) : mpPoolBegin(pool) {}
+    void deallocate(void* p, unsigned n) { if (p != mpPoolBegin) mOverflowAllocator.deallocate(p, n); }
+};
+static __forceinline void EASTLFree(IndexMapAllocator& allocator, void* p, unsigned n) { allocator.deallocate(p, n); }
+struct IndexMapBase {                            // eastl::VectorBase
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    IndexMapAllocator mAllocator;
+    IndexMapBase(const IndexMapAllocator& allocator) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) {}
+    ~IndexMapBase() { DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin)); }
+    void DoFree(int* p, unsigned n) { if (p) EASTLFree(mAllocator, p, n * sizeof(int)); }
+};
+struct IndexMapVector : IndexMapBase {           // eastl::vector
+    IndexMapVector(const IndexMapAllocator& allocator) : IndexMapBase(allocator) {}
+    ~IndexMapVector() { Destruct(begin(), end()); }
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    int& operator[](unsigned i) { return *(begin() + i); }
+    void insert(int* position, unsigned n, const unsigned& value) { ((SP::KDLocalFixedVector<unsigned int, 512>*)this)->DoInsertValues((unsigned int*)position, n, value); }
+    int* erase(int* first, int* last)
     {
-        if (n <= (unsigned)(cap - begin))
-            return;
-        unsigned old = Size();
-        int* nb = (int*)EA_alloc(n * 4, "Graphics", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-        for (unsigned i = 0; i < old; ++i)
-            nb[i] = begin[i];
-        if (begin != inlineBuf)
-            EA_dealloc(begin);
-        begin = nb;
-        end   = nb + old;
-        cap   = nb + n;
+        int* const position = Copy(last, end(), first);
+        Destruct(position, end());
+        mpEnd -= (last - first);
+        return first;
     }
-
-    void Resize(unsigned n)
+    void clear() { erase(begin(), end()); }
+    void resize(unsigned n, const unsigned& value)
     {
-        unsigned sz = Size();
-        if (n > sz) {
-            Reserve(n);
-            while (sz < n) {
-                begin[sz++] = 0;
-                end = begin + sz;
-            }
-        } else {
-            end = begin + n;
-        }
+        if (n > size())
+            insert(end(), n - size(), value);
+        else
+            erase(begin() + n, end());
     }
-
-    void Clear() { end = begin; }
-
-    int& operator[](unsigned i) { return begin[i]; }
-
-    void Destroy()
+    void resize(unsigned n) { resize(n, unsigned()); }
+};
+struct IndexMap : IndexMapVector {
+    int mPad14;
+    int mBuffer[16];
+    IndexMap() : IndexMapVector(IndexMapAllocator(mBuffer))
     {
-        if (begin != inlineBuf)
-            EA_dealloc(begin);
-        begin = end = cap = 0;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 16;
     }
 };
 
@@ -9523,66 +9554,49 @@ struct IntMapCtor {
     void Construct(unsigned count, int value);  // 0x00737E80
 };
 
-// ---------------------------------------------------------------------------
-// @ 0x00737B40 — walk groups, build/compact an index map, then rebuild group data.
-// ---------------------------------------------------------------------------
-// (Large optimized routine. Reconstructed behaviour below; not byte-exact.)
-//
-// For every group with materials: build a map over the material slots, mark the slots referenced
-// by the group's index list, compact the live materials to the front (renumbering them in the map)
-// and finally rewrite each index to the compacted slot number.
-void GroupRemapA(ModelOuter* self)
+// cIndexArrayRef's own operator= only calls its base's, which copies member by member.
+static __forceinline SP::cEltArrayRef& AssignEltArray(SP::cEltArrayRef& to, const SP::cEltArrayRef& from)
 {
-    IntMap map;
-    map.Init();
+    to.mNumElts = from.mNumElts;
+    to.mData = from.mData;
+    to.mEltSize = from.mEltSize;
+    to.mEltStride = from.mEltStride;
+    to.mDataRC = from.mDataRC;
+    return to;
+}
+static __forceinline SP::cIndexArrayRef& AssignIndexArray(SP::cIndexArrayRef& to, const SP::cIndexArrayRef& from)
+{
+    AssignEltArray(to, from);
+    return to;
+}
 
-    int nGroups = (int)(self->grpEnd - self->grpBegin);
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        if (g->matBegin == g->matEnd)
+// Drops the index arrays that no format entry of their section uses, and renumbers the format entries to match.
+// @ 0x00737b40
+void GroupRemapA(SP::cMeshData* pMesh)
+{
+    SP::cMeshData* mesh = pMesh;   // steering: a second name for the argument, it only moves the operand order of the array copy
+    IndexMap newIndices;
+    for (int s = 0, numSections = mesh->mSections.size(); s < numSections; ++s) {
+        SP::cMDSection& section = mesh->Section(s);
+        if (!mesh->HasEltIndices(s))
             continue;
+        newIndices.resize(section.mEltIndices.size());
+        for (int f = 0, count = section.mFormat.size(); f < count; ++f)
+            newIndices[section.FormatEntry(f).mIndices] = 1;
 
-        unsigned nMat = (unsigned)(g->matEnd - g->matBegin);
-        map.Resize(nMat);
-
-        unsigned nIdx = (unsigned)(g->idxEnd - g->idxBegin);
-        for (unsigned i = 0; i < nIdx; ++i)
-            map[(unsigned)(unsigned short)g->idxBegin[i].b] = 1;
-
-        unsigned w = 0;
-        for (unsigned j = 0; j < nMat; ++j) {
-            if (map[j] == 0)
-                continue;
-
-            map[j] = (int)w;
-            GroupMat* dst = g->matBegin + w;
-            GroupMat* src = g->matBegin + j;
-            dst->f0 = src->f0;
-            dst->f4 = src->f4;
-            dst->f8 = src->f8;
-            dst->fA = src->fA;
-            RefCounted_s00737b40* nw  = src->pC;
-            RefCounted_s00737b40* old = dst->pC;
-            if (nw != old) {
-                if (nw) nw->AddRef();
-                dst->pC = nw;
-                if (old) old->Release();
+        int numUsed = 0;
+        for (int i = 0, count = section.mEltIndices.size(); i < count; ++i) {
+            if (newIndices[i]) {
+                newIndices[i] = numUsed;
+                AssignIndexArray(section.EltIndices(numUsed), section.EltIndices(i));
+                ++numUsed;
             }
-            ++w;
         }
-
-        MatVecOps* mops = (MatVecOps*)&g->matBegin;
-        mops->Resize((int)w);
-
-        for (unsigned i = 0; i < nIdx; ++i) {
-            unsigned short slot = (unsigned short)g->idxBegin[i].b;
-            g->idxBegin[i].b = (int16_t)map[slot];
-        }
-
-        map.Clear();
+        ((Vec16&)section.mEltIndices).resize(numUsed);
+        for (int f = 0, count = section.mFormat.size(); f < count; ++f)
+            section.FormatEntry(f).mIndices = (short)newIndices[section.FormatEntry(f).mIndices];
+        newIndices.clear();
     }
-
-    map.Destroy();
 }
 
 struct PoolAllocator_737dc0 {
@@ -9880,7 +9894,7 @@ __declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
     }
     ::RemoveUnusedEltArrays((::EltMesh*)self);
     if (changed)
-        GroupRemapA(self);
+        GroupRemapA((SP::cMeshData*)self);
 }
 
 // ---------------------------------------------------------------------------

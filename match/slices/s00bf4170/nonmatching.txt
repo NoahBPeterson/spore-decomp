@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00bf4370  461  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) city reduction; music-editor creation, density selection and the badge chain are modelled with unresolved helpers so several branches collapse; equiv UNSUPPORTED (unresolved city/music helpers)
 00bf45f0  841  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) city detach; the feedback-event rbtree erase and the message post are modelled through unresolved helpers; equiv UNSUPPORTED (unresolved game-mode and city helpers)

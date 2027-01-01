@@ -16,6 +16,9 @@ class cCivilization_s00be_eb70 {          // SPGonzago/SPCivilization.cpp
 public:
     void* GetSpeciesProfile();            // 0x00bef950
     void SpendMoney(float amount);        // 0x00bef710
+#ifdef CIVILIZATIONVIEWS_RAISELEVEL       // opt-in: declared for everyone it moves cl symbol numbering and breaks the c2force row 0x010537e0
+    void RaiseLevel(int level);           // 0x00bef770
+#endif
 };
 }
 

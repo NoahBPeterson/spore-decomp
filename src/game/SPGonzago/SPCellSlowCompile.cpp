@@ -28,6 +28,9 @@
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 #include "eastl/string.h"
 #include "SP/cPollinator.h"
+#include "SP/cResourceBase.h"
+#include "SP/cRuntimeCreatureBlock.h"
+#include "SPGonzago/CellCollisionParts.h"
 // 0x00423650: SPCinematicManager.cpp carries the byte-exact body of this wchar_t
 // specialization.  Emit it here as a COMDAT copy too so this file's call links.
 template <> __declspec(noinline) inline eastl::basic_string<wchar_t>&
@@ -1451,75 +1454,81 @@ extern "C" void FUN_00e83910(const ResourceKey_e83910& rKey, u32 nKeyA, u32 nKey
     }
 }
 
-// @ 0x00e83e30
-void FUN_00e83e30(i32* param_1, u8* param_2, u32* param_3)
+// What retail keeps past the development build's layout: a block has one vector more and a resource a longer model record.
+struct cCellCreatureBlock : public SP::cRuntimeCreatureBlock {
+    u32 mRetailTail[3];                                      // +0x80, sizeof 0x8c
+};
+struct cCellCreatureResource : public SP::cResourceBase {
+    u32 mRetailModel[0x20];                                  // +0x18
+    eastl::vector<cCellCreatureBlock, eastl::sp_vector_allocator> mBlocks;   // +0x98
+};
+template <class T> inline const T& MinOf(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> inline const T& MaxOf(const T& a, const T& b) { return a < b ? b : a; }
+static inline cSPVector3& Assign(cSPVector3& to, const cSPVector3& from)
 {
-    if (param_3[1] == 0x476a98c7)
-    {
-        *param_1 = 1;
-        param_2[0] = 1;
-        *(u32*)(param_2 + 4) = 0xb;
-        *(u32*)(param_2 + 8) = gEditorVecA;
-        *(u32*)(param_2 + 0xc) = gEditorVecB;
-        *(u32*)(param_2 + 0x10) = gEditorVecC;
-        for (int i = 0; i < 9; i++)
-            ((u32*)(param_2 + 0x14))[i] = gEditorMat[i];
-        *(f32*)(param_2 + 0x38) = gOne;
-        *(u32*)(param_2 + 0x3c) = gEditorVecA;
-        *(u32*)(param_2 + 0x40) = gEditorVecB;
-        *(u32*)(param_2 + 0x44) = gEditorVecC;
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+    return to;
+}
+static inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 Scaled(const cSPVector3& v, const f32& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Scaled(const f32& s, const cSPVector3& v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static inline cSPVector3 Rotated(const cSPVector3& v, const cSPMatrix3& m)
+{
+    return cSPVector3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                      v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                      v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
+}
+// @ 0x00e83e30
+// Lists the collision parts of a cell creature (at most 64), flattened into the plane z = 0.
+void FUN_00e83e30(i32& count, cCollPart* parts, const ResourceKey_e83910& key)
+{
+    if (key.mnType == 0x476a98c7) {
+        count = 1;
+        cCollPart& part = parts[0];
+        part.unpaired = true;
+        part.kind = 0xb;
+        part.position = *(const cSPVector3*)&gEditorVecA;
+        part.rotation = *(const cSPMatrix3*)gEditorMat;
+        part.radius = 1.0f;
+        part.offset = *(const cSPVector3*)&gEditorVecA;
         return;
     }
 
-    void* local_2c = 0;
-    FUN_004bafc0(param_3, &local_2c);
-    i32 cnt = (*(i32*)((u8*)local_2c + 0x9c) - *(i32*)((u8*)local_2c + 0x98)) / 0x8c;
-    i32 n = cnt > 0x40 ? 0x40 : cnt;
-    *param_1 = 0;
-    for (i32 i = 0; i < n; i++)
-    {
-        u8* p = (u8*)(*(i32*)((u8*)local_2c + 0x98) + i * 0x8c);
-        i32 r = FUN_00e82770((int)p);
-        i32 idx = *param_1;
-        *param_1 = idx + 1;
-        u8* rec = param_2 + idx * 0x48;
-        *(i32*)(rec + 4) = r;
-        rec[0] = (*(u16*)(p + 6) == 0xffff) ? 1 : 0;
+    EA::AutoRefCount<cCellCreatureResource> creature;
+    FUN_004bafc0((void*)&key, creature.AsPPTypeParam());
+    const i32 blocks = MinOf((i32)creature->mBlocks.size(), 0x40);
+    count = 0;
+    for (i32 i = 0; i < blocks; ++i) {
+        const SP::cRuntimeCreatureBlock& block = creature->mBlocks[i];
+        const i32 kind = FUN_00e82770((int)&block);
+        cCollPart& part = parts[count++];
+        part.kind = kind;
+        part.unpaired = block.mSymmetricIndex == -1;
 
-        f32 s = *(f32*)(p + 0x2c);
-        f32 m14 = s * (*(f32*)(p + 0x14) * gVerbScale);
-        f32 m18 = s * (*(f32*)(p + 0x18) * gVerbScale);
-        f32 m1c = s * (*(f32*)(p + 0x1c) * gVerbScale);
-        f32 m20 = s * (*(f32*)(p + 0x20) * gVerbScale);
-        f32 m24 = s * (*(f32*)(p + 0x24) * gVerbScale);
-        f32 m28 = s * (*(f32*)(p + 0x28) * gVerbScale);
-
-        f32 t14 = (m28 + m1c) * gk_1471064;
-        f32 t18 = (m20 - m14) * gk_1471064;
-        f32 t1c = (m20 + m14) * gk_1471064;
-        f32 t20 = (m24 + m18) * gk_1471064;
-        f32 t24 = (m28 - m1c) * gk_1471064;
-
-        *(f32*)(rec + 8) = *(f32*)(p + 0x54) * gVerbScale +
-            (*(f32*)(p + 0x48) * t14 + *(f32*)(p + 0x3c) * t20 + *(f32*)(p + 0x30) * t1c);
-        *(f32*)(rec + 0xc) = *(f32*)(p + 0x58) * gVerbScale +
-            (*(f32*)(p + 0x4c) * t14 + *(f32*)(p + 0x40) * t20 + *(f32*)(p + 0x34) * t1c);
-        *(u32*)(rec + 0x10) = 0;
-
-        f32 a1 = fabsf(t24);
-        f32 a2 = fabsf(t18);
-        f32 mx = a1 > a2 ? a1 : a2;
-        *(f32*)(rec + 0x38) = mx;
-        f32 sc = (r == 2 && *param_3 == 0xd9007204) ? gk_1471064 : gOne;
-        *(f32*)(rec + 0x38) = mx * sc;
-
-        for (int k = 0; k < 9; k++)
-            ((u32*)(rec + 0x14))[k] = ((u32*)(p + 0x30))[k];
-        *(u32*)(rec + 0x3c) = *(u32*)(p + 0x60);
-        *(u32*)(rec + 0x40) = *(u32*)(p + 0x64);
-        *(u32*)(rec + 0x44) = *(u32*)(p + 0x68);
+        const cSPVector3 boundsMin = Scaled(block.mScale, Scaled(block.mBoundsMin, gVerbScale));
+        const cSPVector3 boundsMax = Scaled(block.mScale, Scaled(block.mBoundsMax, gVerbScale));
+        const cSPVector3 extent = Scaled(Difference(boundsMax, boundsMin), 0.5f);
+        const cSPVector3 center = Scaled(Sum(boundsMax, boundsMin), 0.5f);
+        Assign(part.position, Sum(Scaled(block.mTranslation, gVerbScale), Rotated(center, block.mRotation)));
+        part.position.z = 0.0f;
+        part.radius = MaxOf(fabsf(extent.x), MaxOf(fabsf(extent.z), fabsf(extent.z)));
+        f32 radiusScale;
+        switch (kind) {
+        case 2:
+            if (key.mnInstance != 0xd9007204) {
+                radiusScale = 0.5f;
+                break;
+            }
+        default:
+            radiusScale = 1.0f;
+        }
+        part.radius *= radiusScale;
+        part.rotation = block.mRotation;
+        part.offset = *(const cSPVector3*)&block.mScaleFactor;
     }
-    if (local_2c) Release(local_2c);
 }
 
 struct PartVector { f32 x, y, z; };

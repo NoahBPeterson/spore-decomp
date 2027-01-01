@@ -1020,6 +1020,9 @@ class cSPPaletteItemRollover_s005e_cf80 {
 namespace Math {
 struct Rectangle_s005e_d750 {
     float x1, y1, x2, y2;
+    Rectangle_s005e_d750() {}
+    Rectangle_s005e_d750(const Rectangle_s005e_d750& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    Rectangle_s005e_d750& operator=(const Rectangle_s005e_d750& o) { x1 = o.x1; y1 = o.y1; x2 = o.x2; y2 = o.y2; return *this; }
 };  // namespace Math
 }
 namespace eastl {
@@ -1624,216 +1627,224 @@ int* cSPPaletteItemRollover_s005e_cf80::GetAreaPair(int* __restrict out)
 }
 }  // namespace SP
 
+// Defined here so that Show sees that the getter does not keep the address of its out parameter.
+extern "C" inline __declspec(noinline) bool TryGetUIntProperty(void* list, uint32_t id, int* out) throw(...)
+{
+    const EA::Variant* value;
+    if (list && ((const SP::cPropertyList*)list)->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeInt32) {
+        *out = *value->GetInt();
+        return true;
+    }
+    return false;
+}
+
 // @ 0x005ed750
 namespace SP {
 void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, IAbilityProvider* abilities, IItemStatusProvider* statusProvider, wchar_t currencySymbol, bool locked, bool queryStatus)
 {
     PropertyListPtr propList;
     SP::PropertyManager()->GetPropertyList(key.instance, key.group, propList.AsPPTypeParam());
-    if (!propList.mpObject)
-        return;
-    if (!mWinRoot || !mWinBackgroundNoFunds || !mWinBackgroundLocked || !mWinBackgroundStandard ||
-        !mWinPrice || !mWinAbilityLines || !mWinName || !mWinHeader || !mWinErrorGroup ||
-        !mWinErrorIcon || !mWinErrorReason)
-        return;
+    if (propList.mpObject && mWinRoot && mWinBackgroundNoFunds && mWinBackgroundLocked && mWinBackgroundStandard &&
+        mWinPrice && mWinAbilityLines && mWinName && mWinHeader && mWinErrorGroup &&
+        mWinErrorIcon && mWinErrorReason) {
+        int price = 0;
+        TryGetUIntProperty(propList.mpObject, 0x2166464, &price);
 
-    int price = 0;
-    TryGetUIntProperty(propList.mpObject, 0x2166464, &price);
+        ItemStatus status;
+        int state = 1;
+        if (statusProvider && queryStatus)
+            state = statusProvider->GetStatus(key, &status);
+        bool bAvailable = (state == 1);
+        if (status.mColor != 0xffff0000)
+            bAvailable = true;
+        bool bLocked = locked || state == 7;
 
-    ItemStatus status;
-    int state = 1;
-    if (statusProvider && queryStatus)
-        state = statusProvider->GetStatus(key, &status);
-    bool bAvailable = (state == 1);
-    if (status.mColor != 0xffff0000)
-        bAvailable = true;
-    bool bLocked = locked || state == 7;
+        eastl::WideStr unused;
+        const wchar_t* name = L"";
+        SP::cString nameText;
+        if (GetPropertyAsText(propList.mpObject, 0x8f6fc401, &nameText))
+            name = nameText.c_str();
+        mWinName->SetCaption(name);
 
-    eastl::WideStr unused;
-    const wchar_t* name = L"";
-    SP::cString nameText;
-    if (GetPropertyAsText(propList.mpObject, 0x8f6fc401, &nameText))
-        name = nameText.c_str();
-    mWinName->SetCaption(name);
-
-    uint32_t iconId = 0;
-    SP::GetPropertyAsKeyInstance(propList.mpObject, 0x666b54e, &iconId);
-    if (iconId == 0 || mWinIcon) {
-        ImageInfo* image = 0;
-        if (iconId != 0)
-            image = SPUIHelpers::GetImageFromId(iconId);
-        if (image) {
-            mWinIcon->SetFlag(kWinFlagVisible, true);
-            SetWindowDrawableImage((UIWindowInterface *)mWinIcon, image, -1);
-            if (mWinName)
-                mWinName->SetLayoutLocation(mWinIcon->GetRealArea().x2 + 4.0f, mWinName->GetRealArea().y1);
-        } else if (mWinIcon) {
-            mWinIcon->SetFlag(kWinFlagVisible, false);
-            if (mWinName) {
-                const Math::Rectangle_s005e_d750& iconArea = mWinIcon->GetRealArea();
-                mWinName->SetLayoutLocation(iconArea.x1, mWinName->GetRealArea().y1);
+        uint32_t iconId = 0;
+        SP::GetPropertyAsKeyInstance(propList.mpObject, 0x666b54e, &iconId);
+        if (iconId == 0 || mWinIcon) {
+            ImageInfo* image = 0;
+            if (iconId != 0)
+                image = SPUIHelpers::GetImageFromId(iconId);
+            if (image) {
+                mWinIcon->SetFlag(kWinFlagVisible, true);
+                SetWindowDrawableImage((UIWindowInterface *)mWinIcon, image, -1);
+                if (mWinName)
+                    mWinName->SetLayoutLocation(mWinIcon->GetRealArea().x2 + 4.0f, mWinName->GetRealArea().y1);
+            } else if (mWinIcon) {
+                mWinIcon->SetFlag(kWinFlagVisible, false);
+                if (mWinName) {
+                    mWinName->SetLayoutLocation(mWinIcon->GetRealArea().x1, mWinName->GetRealArea().y1);
+                }
             }
         }
-    }
 
-    wchar_t priceText[0x28];
-    priceText[0] = 0;
-    if (price != 0) {
-        wchar_t symbol[2];
-        symbol[0] = currencySymbol;
-        symbol[1] = 0;
-        EA::Locale::SetMoneyString_008822e0((double)price, (int)priceText, 0x28, (int)L"%-F%-p", (int)symbol);
-    }
-    bool bShowPrice = !bLocked && state != 6 && price > 0;
-    mWinPrice->SetCaption(priceText);
-    mWinPrice->SetFlag(kWinFlagVisible, bShowPrice);
-    mWinPrice->SetShadeColor(bAvailable ? 0xffffffff : 0xffff0000);
-    mWinBackgroundStandard->SetFlag(kWinFlagVisible, bAvailable && !bLocked);
-    mWinBackgroundNoFunds->SetFlag(kWinFlagVisible, !bAvailable && !bLocked);
-    mWinBackgroundLocked->SetFlag(kWinFlagVisible, bLocked);
-    mWinPrice->Invalidate();
-
-    float errorWidth = 0.0f;
-    if (state == 1 || state == 7) {
-        mWinErrorGroup->SetFlag(kWinFlagVisible, false);
-    } else {
-        mWinErrorGroup->SetFlag(kWinFlagVisible, true);
-        mWinErrorReason->SetCaption(status.mReason.c_str());
-        mWinErrorReason->SetShadeColor(status.mColor);
-        mWinErrorIcon->SetShadeColor(status.mColor);
-        mWinErrorSymbol->SetShadeColor(status.mColor);
-        float left;
-        float right;
-        bool showSymbol;
-        if (status.mbUseSymbol) {
+        wchar_t priceText[0x28];
+        priceText[0] = 0;
+        if (price != 0) {
             wchar_t symbol[2];
             symbol[0] = currencySymbol;
             symbol[1] = 0;
-            mWinErrorSymbol->SetCaption(symbol);
-            FUN_005994b0(mWinErrorSymbol)->SetAutoSize(0);
-            left = mWinErrorSymbol->GetRealArea().x1;
-            right = mWinErrorSymbol->GetRealArea().x2 + 5.0f;
-            mWinErrorIcon->SetFlag(kWinFlagVisible, false);
-            showSymbol = true;
+            EA::Locale::SetMoneyString_008822e0((double)price, (int)priceText, 0x28, (int)L"%-F%-p", (int)symbol);
+        }
+        bool bShowPrice = !bLocked && state != 6 && price > 0;
+        mWinPrice->SetCaption(priceText);
+        mWinPrice->SetFlag(kWinFlagVisible, bShowPrice);
+        mWinPrice->SetShadeColor(bAvailable ? 0xffffffff : 0xffff0000);
+        mWinBackgroundStandard->SetFlag(kWinFlagVisible, bAvailable && !bLocked);
+        mWinBackgroundNoFunds->SetFlag(kWinFlagVisible, !bAvailable && !bLocked);
+        mWinBackgroundLocked->SetFlag(kWinFlagVisible, bLocked);
+        mWinPrice->Invalidate();
+
+        float nameWidth = 0.0f;
+        Math::Rectangle_s005e_d750 area;
+        float errorWidth = 0.0f;
+        if (state == 1 || state == 7) {
+            mWinErrorGroup->SetFlag(kWinFlagVisible, false);
         } else {
-            ImageInfo* image = SPUIHelpers::GetImageFromLayout_008061c0(&mLayout, status.mImageKey);
-            if (image) {
-                mWinErrorIcon->SetLayoutSize((float)image->mWidth, (float)image->mHeight);
-                SetWindowDrawableImage((UIWindowInterface *)mWinErrorIcon, image, -1);
-                left = mWinErrorIcon->GetRealArea().x1;
-                right = mWinErrorIcon->GetRealArea().x2 + 5.0f;
+            mWinErrorGroup->SetFlag(kWinFlagVisible, true);
+            mWinErrorReason->SetCaption(status.mReason.c_str());
+            mWinErrorReason->SetShadeColor(status.mColor);
+            mWinErrorIcon->SetShadeColor(status.mColor);
+            mWinErrorSymbol->SetShadeColor(status.mColor);
+            float left;
+            float right;
+            if (status.mbUseSymbol) {
+                wchar_t symbol[2];
+                symbol[0] = currencySymbol;
+                symbol[1] = 0;
+                mWinErrorSymbol->SetCaption(symbol);
+                FUN_005994b0(mWinErrorSymbol)->SetAutoSize(0);
+                left = mWinErrorSymbol->GetRealArea().x1;
+                right = mWinErrorSymbol->GetRealArea().x2 + 5.0f;
+                mWinErrorIcon->SetFlag(kWinFlagVisible, false);
+                mWinErrorSymbol->SetFlag(kWinFlagVisible, true);
             } else {
-                left = 0.0f;
-                right = 0.0f;
+                ImageInfo* image = SPUIHelpers::GetImageFromLayout_008061c0(&mLayout, status.mImageKey);
+                if (image) {
+                    mWinErrorIcon->SetLayoutSize((float)image->mWidth, (float)image->mHeight);
+                    SetWindowDrawableImage((UIWindowInterface *)mWinErrorIcon, image, -1);
+                    left = mWinErrorIcon->GetRealArea().x1;
+                    right = mWinErrorIcon->GetRealArea().x2 + 5.0f;
+                    mWinErrorIcon->SetFlag(kWinFlagVisible, true);
+                } else {
+                    left = 0.0f;
+                    right = 0.0f;
+                    mWinErrorIcon->SetFlag(kWinFlagVisible, false);
+                }
+                mWinErrorSymbol->SetFlag(kWinFlagVisible, false);
             }
-            mWinErrorIcon->SetFlag(kWinFlagVisible, image != 0);
-            showSymbol = false;
+            errorWidth = right - left;
+            area = mWinErrorReason->GetRealArea();
+            area.x1 = right;
+            mWinErrorReason->SetLayoutArea(area);
+            if (FUN_005994b0(mWinErrorReason)->FitArea(&area, 0, 1))
+                errorWidth = area.x2 - left;
         }
-        mWinErrorSymbol->SetFlag(kWinFlagVisible, showSymbol);
-        errorWidth = right - left;
-        Math::Rectangle_s005e_d750 area = mWinErrorReason->GetRealArea();
-        area.x1 = right;
-        mWinErrorReason->SetLayoutArea(area);
-        if (FUN_005994b0(mWinErrorReason)->FitArea(&area, 0, 1))
-            errorWidth = area.x2 - left;
-    }
 
-    float headerTop = mWinHeader->GetRealArea().y1;
-    FUN_005994b0(mWinName)->SetAutoSize(0);
-    Math::Rectangle_s005e_d750 nameArea = mWinName->GetRealArea();
-    float nameWidth = nameArea.x2 - nameArea.x1;
-    float nameHeight = nameArea.y2 - nameArea.y1;
-    if (bShowPrice)
-        SPUIHelpers::AutoSizeWindowForText_00806e40(mWinPrice, true, false);
-    Math::Rectangle_s005e_d750 priceArea = mWinPrice->GetRealArea();
-    float priceHeight = priceArea.y2 - priceArea.y1;
-    float rowHeight = eastl::max(eastl::max(priceHeight, nameHeight), 24.0f) + 4.0f;
-    nameArea.y1 = (rowHeight - nameHeight) * 0.5f;
-    nameArea.y2 = nameArea.y1 + nameHeight;
-    priceArea.y1 = (rowHeight - priceHeight) * 0.5f;
-    priceArea.y2 = priceArea.y1 + priceHeight;
-    mWinPrice->SetLayoutArea(priceArea);
-    Math::Rectangle_s005e_d750 headerArea = mWinHeader->GetRealArea();
-    headerArea.y1 = headerTop;
-    headerArea.y2 = rowHeight + headerTop;
-    mWinHeader->SetLayoutArea(headerArea);
-    nameArea.x2 = nameArea.x1 + nameWidth;
-    mWinName->SetLayoutArea(nameArea);
+        float headerTop = mWinHeader->GetRealArea().y1;
+        FUN_005994b0(mWinName)->SetAutoSize(0);
+        area = mWinName->GetRealArea();
+        nameWidth = area.x2 - area.x1;
+        float nameHeight = area.y2 - area.y1;
+        if (bShowPrice)
+            SPUIHelpers::AutoSizeWindowForText_00806e40(mWinPrice, true, false);
+        Math::Rectangle_s005e_d750 priceArea = mWinPrice->GetRealArea();
+        float priceHeight = priceArea.y2 - priceArea.y1;
+        const float textHeight = eastl::max(priceHeight, nameHeight);
+        const float innerHeight = eastl::max(24.0f, textHeight);
+        area.y1 = ((innerHeight + 4.0f) - nameHeight) * 0.5f;
+        area.y2 = area.y1 + nameHeight;
+        priceArea.y1 = ((innerHeight + 4.0f) - priceHeight) * 0.5f;
+        priceArea.y2 = priceArea.y1 + priceHeight;
+        mWinPrice->SetLayoutArea(priceArea);
+        Math::Rectangle_s005e_d750 headerArea = mWinHeader->GetRealArea();
+        headerArea.y1 = headerTop;
+        headerArea.y2 = (innerHeight + 4.0f) + headerTop;
+        mWinHeader->SetLayoutArea(headerArea);
+        area.x2 = area.x1 + nameWidth;
+        mWinName->SetLayoutArea(area);
 
-    float width = nameWidth;
-    if (mWinIcon && (mWinIcon->GetFlags() & kWinFlagVisible)) {
-        const Math::Rectangle_s005e_d750& iconArea = mWinIcon->GetRealArea();
-        width = (iconArea.x2 - iconArea.x1) + nameWidth + 4.0f;
-    }
-    const Math::Rectangle_s005e_d750& hdr = mWinHeader->GetRealArea();
-    float bottom = (hdr.y2 - hdr.y1) + headerTop;
-    mWinRoot->SetLayoutSize(width, nameArea.y2 - nameArea.y1);
-    if (bShowPrice)
-        SPUIHelpers::AnchorWindowToWindow_00807340(mWinName, mWinPrice, 0x600, mWinPrice);
-
-    const Math::Rectangle_s005e_d750& hdr2 = mWinHeader->GetRealArea();
-    float headerWidth = hdr2.x2 - hdr2.x1;
-    float total = width + 20.0f;
-    if (bShowPrice) {
-        const Math::Rectangle_s005e_d750& pa = mWinPrice->GetRealArea();
-        total = (pa.x2 - pa.x1) + total + 20.0f;
-    }
-    if (errorWidth + 20.0f > total)
-        total = errorWidth + 20.0f;
-    if (180.0f > total) {
-        float d = 180.0f - total;
-        total = 180.0f;
-        if (20.0f > d)
-            total = (20.0f - d) + 180.0f;
-    }
-    const Math::Rectangle_s005e_d750& ra = mWinRoot->GetRealArea();
-    total = (ra.x2 - ra.x1) + (total - headerWidth);
-    if (1.0f > total)
-        total = 1.0f;
-    mWinRoot->SetLayoutSize(total, nameArea.y2 - nameArea.y1);
-
-    const Math::Rectangle_s005e_d750& hdr3 = mWinHeader->GetRealArea();
-    headerWidth = hdr3.x2 - hdr3.x1;
-    float finalWidth = total;
-    if (mWinErrorGroup->GetFlags() & kWinFlagVisible) {
-        mWinErrorGroup->SetLayoutLocation(mWinErrorGroup->GetRealArea().x1, bottom);
-        const Math::Rectangle_s005e_d750& er = mWinErrorReason->GetRealArea();
-        bottom = (er.y2 - er.y1) + (bottom + 4.0f);
-    }
-
-    mAbilities.reset();
-    if (mShowAbilities && mWinAbilityLines) {
-        const Math::Rectangle_s005e_d750& al = mWinAbilityLines->GetRealArea();
-        mWinAbilityLines->SetLayoutSize(headerWidth, al.y2 - al.y1);
-        mAbilities = abilities;
-        mAbilities.mpObject->SetupWindow(mWinAbilityLines, bLocked);
-    }
-    bool showAbilities;
-    if (mAbilities.mpObject && mAbilities.mpObject->GetCount() > 0) {
-        bottom += 4.0f;
-        Math::Rectangle_s005e_d750 area = mWinAbilityLines->GetRealArea();
-        float y2 = (area.y2 - area.y1) + bottom;
-        area.y1 = bottom;
-        area.y2 = y2;
-        mWinAbilityLines->SetLayoutArea(area);
-        bottom = y2;
-        float linesWidth = (area.x2 - area.x1) + 20.0f;
-        const Math::Rectangle_s005e_d750& hdr4 = mWinHeader->GetRealArea();
-        if (linesWidth > hdr4.x2 - hdr4.x1) {
-            const Math::Rectangle_s005e_d750& hdr5 = mWinHeader->GetRealArea();
-            finalWidth = (linesWidth - (hdr5.x2 - hdr5.x1)) + total;
+        float width = nameWidth;
+        if (mWinIcon && (mWinIcon->GetFlags() & kWinFlagVisible)) {
+            const Math::Rectangle_s005e_d750& iconArea = mWinIcon->GetRealArea();
+            width = (iconArea.x2 - iconArea.x1) + nameWidth + 4.0f;
         }
-        showAbilities = true;
-    } else {
-        showAbilities = false;
+        const Math::Rectangle_s005e_d750& hdr = mWinHeader->GetRealArea();
+        float bottom = (hdr.y2 - hdr.y1) + headerTop;
+        mWinRoot->SetLayoutSize(width, area.y2 - area.y1);
+        if (bShowPrice)
+            SPUIHelpers::AnchorWindowToWindow_00807340(mWinName, mWinPrice, 0x600, mWinPrice);
+
+        const Math::Rectangle_s005e_d750& hdr2 = mWinHeader->GetRealArea();
+        float headerWidth = hdr2.x2 - hdr2.x1;
+        float total = width + 20.0f;
+        if (bShowPrice) {
+            const Math::Rectangle_s005e_d750& pa = mWinPrice->GetRealArea();
+            total = (pa.x2 - pa.x1) + total + 20.0f;
+        }
+        if (errorWidth + 20.0f > total)
+            total = errorWidth + 20.0f;
+        if (180.0f > total) {
+            float d = 180.0f - total;
+            total = 180.0f;
+            if (20.0f > d)
+                total = (20.0f - d) + 180.0f;
+        }
+        const Math::Rectangle_s005e_d750& ra = mWinRoot->GetRealArea();
+        float rootWidth = (ra.x2 - ra.x1) + (total - headerWidth);
+        if (1.0f > rootWidth)
+            rootWidth = 1.0f;
+        mWinRoot->SetLayoutSize(rootWidth, area.y2 - area.y1);
+
+        const Math::Rectangle_s005e_d750& hdr3 = mWinHeader->GetRealArea();
+        headerWidth = hdr3.x2 - hdr3.x1;
+        float finalWidth = rootWidth;
+        if (mWinErrorGroup->GetFlags() & kWinFlagVisible) {
+            mWinErrorGroup->SetLayoutLocation(mWinErrorGroup->GetRealArea().x1, bottom);
+            const Math::Rectangle_s005e_d750 er = mWinErrorReason->GetRealArea();
+            bottom = (er.y2 - er.y1) + (bottom + 4.0f);
+        }
+
+        mAbilities.reset();
+        if (mShowAbilities && mWinAbilityLines) {
+            const Math::Rectangle_s005e_d750& al = mWinAbilityLines->GetRealArea();
+            mWinAbilityLines->SetLayoutSize(headerWidth, al.y2 - al.y1);
+            mAbilities = abilities;
+            mAbilities.mpObject->SetupWindow(mWinAbilityLines, bLocked);
+        }
+        IAbilityProvider* const shown = mAbilities.mpObject;
+        if (shown && shown->GetCount() > 0) {
+            bottom += 4.0f;
+            area = mWinAbilityLines->GetRealArea();
+            float y2 = (area.y2 - area.y1) + bottom;
+            area.y1 = bottom;
+            area.y2 = y2;
+            mWinAbilityLines->SetLayoutArea(area);
+            bottom = y2;
+            float linesWidth = (area.x2 - area.x1) + 20.0f;
+            const Math::Rectangle_s005e_d750& hdr4 = mWinHeader->GetRealArea();
+            if (linesWidth > hdr4.x2 - hdr4.x1) {
+                const Math::Rectangle_s005e_d750& hdr5 = mWinHeader->GetRealArea();
+                finalWidth = (linesWidth - (hdr5.x2 - hdr5.x1)) + rootWidth;
+            }
+            mWinAbilityLines->SetFlag(kWinFlagVisible, true);
+        } else {
+            mWinAbilityLines->SetFlag(kWinFlagVisible, false);
+        }
+        mWinRoot->SetLayoutSize(finalWidth, ((bottom - headerTop) - 2.0f) - 2.0f);
+        SetFlag(1);
+        IWindow_s005e_d750* parent = mWinRoot->GetParent();
+        if (parent)
+            parent->BringToFront(mWinRoot);
+        ForceVisibleLocation();
     }
-    mWinAbilityLines->SetFlag(kWinFlagVisible, showAbilities);
-    mWinRoot->SetLayoutSize(finalWidth, ((bottom - headerTop) - 2.0f) - 2.0f);
-    SetFlag(1);
-    IWindow_s005e_d750* parent = mWinRoot->GetParent();
-    if (parent)
-        parent->BringToFront(mWinRoot);
-    ForceVisibleLocation();
 }
 }  // namespace SP
 

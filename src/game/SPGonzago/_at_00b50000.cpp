@@ -7739,20 +7739,17 @@ extern int g_16870fc, g_1687100, g_1687104;
 namespace EA { namespace Swarm { class cIEffectsManager; } namespace Messaging { class Server; } }
 namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }   // 0x0067ddd0
 namespace SP { EA::Messaging::Server* MessageServer(); }           // 0x0067dcc0
-extern "C" void* FUN_67cab0();
 namespace SP { extern "C" void* OnlineSystem(); }                  // 0x0067de90
 extern "C" void* SP_GetGameTerrainCursor();
 extern "C" void* FUN_bc8000();
 extern "C" void  FUN_b335d0(unsigned, unsigned);
-extern "C" void* FUN_91ba90(void*, void*, const char*);
+// noalias on the two string functions: in retail they are EASTL templates compiled with their callers, so cl knows that
+// they do not keep the address of a string.
+extern "C" __declspec(noalias) void* FUN_91ba90(void* out, void* text, const char* suffix);   // 0x0091ba90 eastl operator+(string8, const char*)
+struct BasicString { __declspec(noalias) BasicString* assign(const char* first, const char* last); };   // 0x00454cb0, SPGonzago/InteractionAgent.cpp
 namespace EA { eastl::string8* ConvertToString8(eastl::string8* out, const eastl::string16& s); }   // 0x0093c570
-struct BasicString { BasicString* assign(const char* first, const char* last); };   // 0x00454cb0
 extern "C" bool  IsMouseButtonDown(unsigned code) throw(...);
 extern "C" float g_1686b00, g_1686b04, g_1686b08;
-bool  __fastcall GetEditorName_5805e0(void*, void*, void*);
-void  __fastcall SetAvatarSpecies_4df310(void*, void*, void*);
-void* __fastcall FlushTelemetry_7ebce0(void*, void*, unsigned);
-bool  __fastcall FindLocal_801bb0(void*, void*, unsigned);
 void* __fastcall HashtableFind_645ed0(void*, void*, void*, const int*);
 void  __fastcall FUN_c15fd0(void*, void*, void*, void*, void*);
 
@@ -7772,8 +7769,8 @@ struct cGonzagoMode
     char   pad_2d[3];
     int    m30, m34, m38, m3c, m40, m44, m48, m4c;
     int    m50, m54, m58;
-    union { int m5c; void** vecBegin; };
-    union { int m60; void** vecEnd;   };
+    union { int m5c; void** vecBegin; Simulator::cModeSubsystem** mpSubsystems; };
+    union { int m60; void** vecEnd;   Simulator::cModeSubsystem** mpSubsystemsEnd; };
     int    m64;                          // +0x64
 
     cGonzagoMode();                         // @ 0x00b5df90
@@ -7786,7 +7783,7 @@ struct cGonzagoMode
     void  FUN_00b5da50(void*, char);        // @ 0x00b5da50
     bool  FUN_00b5db40(int);                // @ 0x00b5db40
     void  FUN_00b5db90();                   // @ 0x00b5db90
-    void  FUN_00b5dbb0(unsigned, unsigned); // @ 0x00b5dbb0
+    void  FUN_00b5dbb0(SP::eGameMode previousMode, SP::eGameMode mode); // @ 0x00b5dbb0
 };
 
 // ---- 0x00b5cfe0: machine-shaped lifted source (byte-exact) ----
@@ -8028,9 +8025,6 @@ void cGonzagoMode::FUN_00b5db90()
     *(void**)(l + 4) = l;
 }
 
-struct EastlString8_b5d2c0  { char* begin; char* end; char* cap; };
-struct EastlString16_b5dbb0 { unsigned short* begin; unsigned short* end; unsigned short* cap; };
-
 // @ 0x00b5d130
 struct cPlanetModel_b5d130 { void UpdateMinimap(unsigned t, int a, int b); };   // 0x00b8c330
 struct WERef { void FUN_00bc7ac0(unsigned ticks); };                     // 0x00bc7ac0
@@ -8040,6 +8034,9 @@ struct IMode_b5d130 {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30();
     virtual void Update(unsigned t);                          // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual bool CheckSubsystemsInitState();                  // +0x58, 0x00b5d540
 };
 struct ILayer_b5d130 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -8462,124 +8459,121 @@ bool cGonzagoMode::FUN_00b5d540()
 }
 
 
+// ---- 0x00b5dbb0: what a change of game mode calls ----
+#include "EA/Messaging/Server.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "SP/cTelemetry.h"
+#include "SP/cAppModeEditorBase.h"
+namespace SP { class cSPUICursorManager; cSPUICursorManager* CursorManager(); }   // 0x0067cab0
+
+// SP::cIApp in retail slot order
+struct IApp_b5dbb0 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~IApp_b5dbb0();
+    virtual bool Init();
+    virtual bool Shutdown();
+    virtual bool PreInitAppModes();
+    virtual bool InitAppModes();
+    virtual bool SwitchMode();
+    virtual void AddAppMode(SP::cIAppMode* mode, unsigned id, const char* name);
+    virtual bool RemoveAppMode(unsigned id);
+    virtual bool SetAppMode(unsigned id);
+    virtual SP::cIAppMode* AppMode() const;       // +0x2c
+};
+
+// The bases of a mode strategy: the application mode with its reference count, then the Gonzago subsystem at +0x08.
+struct cCountedAppMode_b5dbb0 : public SP::cIAppMode {
+    int mRefCount;                                // +0x04
+};
+struct cModeStrategy_b5dbb0 : public cCountedAppMode_b5dbb0, public Simulator::cModeSubsystem {};
+// The tribe stage's strategy has its message handler in between, so its subsystem is at +0x0c.
+struct cMessageHandler_b5dbb0 { virtual bool HandleMessage(unsigned id, void* message); };
+struct cTribeModeStrategy_b5dbb0 : public cCountedAppMode_b5dbb0, public cMessageHandler_b5dbb0, public Simulator::cModeSubsystem {};
+
+// eastl::string8 / string16 with the members retail expands here
+struct ModeName_b5dbb0 : eastl::string8 {
+    ModeName_b5dbb0() { mpBegin = (char*)gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    ~ModeName_b5dbb0() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    ModeName_b5dbb0& operator=(const char* text) { ((BasicString*)this)->assign(text, text + strlen(text)); return *this; }
+    ModeName_b5dbb0& operator=(const eastl::string8& other)
+    {
+        if (&other != this)
+            ((BasicString*)this)->assign(other.mpBegin, other.mpEnd);
+        return *this;
+    }
+};
+struct ConvertedText_b5dbb0 : eastl::string8 {    // filled by the function it is passed to
+    ~ConvertedText_b5dbb0() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+struct EditorName_b5dbb0 : eastl::string16 {
+    EditorName_b5dbb0() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    ~EditorName_b5dbb0() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+
 // @ 0x00b5dbb0
-void cGonzagoMode::FUN_00b5dbb0(unsigned a1, unsigned a2)
+void cGonzagoMode::FUN_00b5dbb0(SP::eGameMode previousMode, SP::eGameMode mode)
 {
-    void* em = SP::EffectsManager();
-    ((void (__thiscall*)(void*))g_vfn(em, 0x48))(em);
+    SP::EffectsManager()->ResetState();
+    SP::MessageServer()->MessageSend(0x685f4af, 0, 0);
 
-    void* ms = SP::MessageServer();
-    ((void (__thiscall*)(void*, unsigned, void*, void*))g_vfn(ms, 0x14))(ms, 0x685f4af, 0, 0);
+    // a played stage ends when the game goes back to the main menu or on to a later stage
+    if ((mode == SP::kMainMenuMode &&
+         (previousMode == SP::kEditorMode || previousMode == SP::kCellMode || previousMode == SP::kCreatureMode ||
+          previousMode == SP::kTribeMode || previousMode == SP::kCivMode || previousMode == SP::kSpaceMode)) ||
+        ((mode == SP::kCreatureMode || mode == SP::kTribeMode || mode == SP::kCivMode || mode == SP::kSpaceMode) &&
+         (previousMode == SP::kCellMode || previousMode == SP::kCreatureMode || previousMode == SP::kTribeMode ||
+          previousMode == SP::kCivMode)))
+        ((SP::cTelemetry*)SP::OnlineSystem())->Flush((unsigned int)-1);
 
-    bool flush = false;
-    if (a2 == 0x2ccd1d2)
-    {
-        if (a1 == 0xdbdba1 || a1 == 0x1654c00 || a1 == 0x1654c01 ||
-            a1 == 0x1654c02 || a1 == 0x1654c04 || a1 == 0x1654c05)
-            flush = true;
-    }
-    else if (a2 == 0x1654c01 || a2 == 0x1654c02 || a2 == 0x1654c04 || a2 == 0x1654c05)
-    {
-        if (a1 == 0x1654c00 || a1 == 0x1654c01 || a1 == 0x1654c02 || a1 == 0x1654c04)
-            flush = true;
-    }
-    if (flush)
-        FlushTelemetry_7ebce0(SP::OnlineSystem(), 0, 0xffffffffu);
+    ::cSPUICursorManager* cursors = (::cSPUICursorManager*)SP::CursorManager();
+    cursors->SetLocalCursor(0x1002);
+    cursors->SetCursorAttachment(0);
 
-    void* cm = FUN_67cab0();
-    FindLocal_801bb0(cm, 0, 0x1002);
-    ((cSPUICursorManager*)cm)->SetCursorAttachment(0);
+    ((cModeStrategy_b5dbb0*)SP::CreatureModeStrategy())->PostGameModeTransition(previousMode, mode);
+    ((cTribeModeStrategy_b5dbb0*)SP::TribeModeStrategy())->PostGameModeTransition(previousMode, mode);
+    ((Simulator::cCivModeStrategy*)SP::CivModeStrategy())->PostGameModeTransition(previousMode, mode);
+    ((cModeStrategy_b5dbb0*)AppModeSpace())->PostGameModeTransition(previousMode, mode);
+    ((cModeStrategy_b5dbb0*)SP::GetEditMode())->PostGameModeTransition(previousMode, mode);
 
-    {
-        void* o = (char*)SP::CreatureModeStrategy() + 8;
-        ((void (__thiscall*)(void*, unsigned, unsigned))g_vfn(o, 0x18))(o, a1, a2);
-    }
-    {
-        void* o = (char*)SP::TribeModeStrategy() + 0xc;
-        ((void (__thiscall*)(void*, unsigned, unsigned))g_vfn(o, 0x18))(o, a1, a2);
-    }
-    {
-        void* o = (char*)SP::CivModeStrategy() + 4;
-        ((void (__thiscall*)(void*, unsigned, unsigned))g_vfn(o, 0x18))(o, a1, a2);
-    }
-    {
-        void* o = (char*)AppModeSpace() + 8;
-        ((void (__thiscall*)(void*, unsigned, unsigned))g_vfn(o, 0x18))(o, a1, a2);
-    }
-    {
-        void* o = (char*)SP::GetEditMode() + 8;
-        ((void (__thiscall*)(void*, unsigned, unsigned))g_vfn(o, 0x18))(o, a1, a2);
-    }
+    FUN_b335d0(previousMode, mode);
 
-    FUN_b335d0(a1, a2);
+    for (unsigned i = 0; i < (unsigned)(mpSubsystemsEnd - mpSubsystems); ++i)
+        mpSubsystems[i]->PostGameModeTransition(previousMode, mode);
 
-    int n = (*(int*)((char*)this + 0x60) - *(int*)((char*)this + 0x5c)) >> 2;
-    for (int i = 0; i < n; ++i)
-    {
-        void* e = (*(void***)((char*)this + 0x5c))[i];
-        ((void (__thiscall*)(void*, unsigned, unsigned))g_vfn(e, 0x18))(e, a1, a2);
-    }
-
-    EastlString8_b5d2c0 str;
-    str.begin = str.end = (char*)0x1667bac;                  // eastl::gEmptyString
-    str.cap = (char*)0x1667bad;
-
-    if ((a1 == 0x2ccd1d2 || a1 == 0xdbdba1) && a2 - 0x1654c00 <= 0x10)
-    {
-        switch (a2 - 0x1654c00)
-        {
-        case 0x0: ((BasicString*)&str)->assign((const char*)0x145d940, (const char*)0x145d948); break;
-        case 0x1: ((BasicString*)&str)->assign((const char*)0x145d930, (const char*)0x145d93c); break;
-        case 0x2: ((BasicString*)&str)->assign((const char*)0x145d924, (const char*)0x145d92d); break;
-        case 0x4: ((BasicString*)&str)->assign((const char*)0x145d910, (const char*)0x145d920); break;
-        case 0x5: ((BasicString*)&str)->assign((const char*)0x145d904, (const char*)0x145d90d); break;
-        case 0xd: ((BasicString*)&str)->assign((const char*)0x146289c, (const char*)0x14628a8); break;
-        case 0x10: ((BasicString*)&str)->assign((const char*)0x146289c, (const char*)0x14628a8); break;
-        default: break;
+    ModeName_b5dbb0 name;
+    if (previousMode == SP::kMainMenuMode || previousMode == SP::kEditorMode) {
+        switch (mode) {
+        case SP::kCellMode:     name = "CellGame"; break;
+        case SP::kCreatureMode: name = "CreatureGame"; break;
+        case SP::kTribeMode:    name = "TribeGame"; break;
+        case SP::kCivMode:      name = "CivilisationGame"; break;
+        case SP::kSpaceMode:    name = "SpaceGame"; break;
+        case 0x1654c10:         name = "ScenarioMode"; break;
         }
     }
 
-    if (a2 == 0x2ccd1d2)
-    {
-        ((BasicString*)&str)->assign((const char*)0x146288c, (const char*)0x146289b);
-        unsigned local[3];
-        local[0] = local[1] = local[2] = 0;
-        SetAvatarSpecies_4df310(SP::GetSpeciesManagerInstance(), 0, local);
-    }
-    else if (a2 == 0xdbdba1)
-    {
-        void* app = SP::App();
-        void* ed = ((void* (__thiscall*)(void*))g_vfn(app, 0x2c))(app);
-        if (ed)
-        {
-            EastlString16_b5dbb0 ws;
-            ws.begin = ws.end = (unsigned short*)0x1667bac;  // gEmptyString16
-            ws.cap = (unsigned short*)0x1667bae;
-
-            if (GetEditorName_5805e0(ed, 0, &ws))
-            {
-                EastlString8_b5d2c0 out;
-                void* p = EA::ConvertToString8((eastl::string8*)&out, *(const eastl::string16*)&ws);
-                if (p != (void*)&str)
-                    ((BasicString*)&str)->assign(((char**)p)[0], ((char**)p)[1]);
-                if (out.end - out.begin > 1 && out.begin)
-                    operator delete[](out.begin);
-
-                void* p2 = FUN_91ba90(&out, &str, (const char*)0x13eb430);
-                if (p2 != (void*)&str)
-                    ((BasicString*)&str)->assign(((char**)p2)[0], ((char**)p2)[1]);
-                if (out.end - out.begin > 1 && out.begin)
-                    operator delete[](out.begin);
+    if (mode == SP::kMainMenuMode) {
+        name = "GalaxyGameEntry";
+        ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->SetAvatarSpecies(EA::ResourceMan::Key());
+    } else if (mode == SP::kEditorMode) {
+        SP::cIAppMode* editor = ((IApp_b5dbb0*)SP::App())->AppMode();
+        if (editor) {
+            EditorName_b5dbb0 editorName;
+            if (((SP::cAppModeEditorBase*)editor)->GetEditorName(editorName)) {
+                {
+                    ConvertedText_b5dbb0 text;
+                    name = *EA::ConvertToString8(&text, editorName);
+                }
+                {
+                    ConvertedText_b5dbb0 text;
+                    name = *(eastl::string8*)FUN_91ba90(&text, &name, "Editor");
+                }
             }
-            if ((((char*)ws.end - (char*)ws.begin) & ~1) > 2 && ws.begin)
-                operator delete[](ws.begin);
         }
     }
 
-    ((void (__thiscall*)(void*))g_vfn(this, 0x58))(this);
-
-    if (str.end - str.begin > 1 && str.begin)
-        operator delete[](str.begin);
+    ((IMode_b5d130*)this)->CheckSubsystemsInitState();
 }
 
 // ---- migrated s00b5df40 declarations ----
@@ -10164,7 +10158,7 @@ bool cSimulatorMessages_s00b6_3510::HandleMessage(unsigned id, void* data)
                 if (id == 0x212d3e7)
                     ((void (__thiscall*)(void*, int, int))&FUN_00b5f040)(this, from, to);
                 else
-                    ((cGonzagoMode*)this)->FUN_00b5dbb0(from, to);
+                    ((cGonzagoMode*)this)->FUN_00b5dbb0((SP::eGameMode)from, (SP::eGameMode)to);
             }
         }
         return true;

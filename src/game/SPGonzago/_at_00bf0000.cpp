@@ -27,6 +27,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <math.h>
 #include "sse_helpers.h"
 #include "SP/cGameNounManager.h"
+#define CIVILIZATIONVIEWS_RAISELEVEL
 #include "SP/cCivilizationViews.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cPlayerViews.h"
@@ -39,6 +40,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <float.h>
 #include <new>
 #include "SP/cCivilization.h"
+#include "SP/Audio/cICityMusic.h"
 #include "SP/cCommunity.h"
 #include "CommunityInternal.h"
 #include "SP/cGonzagoTimer.h"
@@ -707,7 +709,6 @@ class cCommunityEditor;
 class cTerrainSphere;
 class cPlayerCityMusic;
 void operator_delete__(void* pMemory);
-cPlayerCityMusic* CreateMusicForSpecialty(int nSpecialty);
 void MapInsertNode(int* pParent, uint32_t key, const void* pValue);
 struct Vec3_s00bf_4170 {
     float mX;
@@ -852,7 +853,6 @@ public:
 void __stdcall CityAddRef(cCity_s00bf_4170* pCity);
 void CityRelease(cCity_s00bf_4170* pCity);
 void CompanionReleaseContents(void* pObject);
-void CityListAppend(cCommunityEditor* pEditor, cCity_s00bf_4170** pPosition, cCity_s00bf_4170* pCity);
 void CityVectorShift(cCity_s00bf_4170** pSource, cCity_s00bf_4170** pDest, cCity_s00bf_4170** pEnd);
 void CityVectorCopyFill(cCity_s00bf_4170** pDest, cCity_s00bf_4170** pSource, cCity_s00bf_4170** pEnd);
 void CityVectorShiftDown(cCity_s00bf_4170** pDest, cCity_s00bf_4170** pSource, cCity_s00bf_4170** pEnd, cCity_s00bf_4170** pSlot);
@@ -863,14 +863,7 @@ void RefreshCityCount();                                      // 0x00bf23d0
 void RefreshCityStatistics(cCommunityEditor* pEditor);        // 0x00bf3b50
 void RecomputeCommunityScore(cCommunityEditor* pEditor);      // 0x00be45b0
 __forceinline uint32_t GetCityCountTarget() { return (uint32_t)SimSingletonAccessor_00befd30(); }  // 0x00befd30
-void SetCityDensity(int nDensity);                            // 0x00bef770
 struct C_00cf7510 { void FUN_00cf7510(); };                  // 0x00cf7510
-void ShowCityLimitToastLong();                                // 0x00cf7500
-extern "C" void FUN_00cf7920();
-__forceinline void ShowOneCityBadge() { FUN_00cf7920(); }     // 0x00cf7920
-void UpdateCityInfoPanel(cCommunityEditor* pEditor);          // 0x00e06630
-void UpdateCityBoundaries(uint32_t id);                       // 0x00c77bf0
-int GetActivePlanetTier();                                    // 0x00b8dab0
 int GetCityHallIcon();                                        // 0x00c710c0
 void* GetCityHallEntry(int nIndex);                           // 0x00c71030
 void* GetNodeParent(void* pNode);                             // 0x00c710c0
@@ -4103,90 +4096,120 @@ Map6C* Map6C::FUN_00bf4350(void* p)
     return this;
 }
 
+struct IP_00bab900;
+struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    __declspec(noalias) void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
+};
+// The vectors of counted pointers that cCivilization holds: push_back inlined, the slow path out of line.
+template <class T> struct RefVector_00bf5630 {
+    typedef EA::AutoRefCount<T> Ref;
+    Ref* mpBegin;
+    Ref* mpEnd;
+    Ref* mpCapacity;
+    void DoInsertValue(Ref* position, const Ref& value) { FUN_00aea5d0(position, value); }
+    __declspec(noalias) void FUN_00aea5d0(Ref* position, const Ref& value);  // 0x00aea5d0
+    void push_back(const Ref& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) Ref(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+template <> inline void RefVector_00bf5630<SP::cSpatialObject>::DoInsertValue(Ref* position, const Ref& value)
+{ ((V_00bab900*)this)->f((IP_00bab900*)position, (const IP_00bab900&)value); }
+
+#define CIVMODESTRATEGY_CITY_EVENTS
+#include "Simulator/cCivModeStrategy.h"
+// callees of 0x00bf4370
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+namespace SP {
+namespace Audio {
+class cPlayerCityMusic : public cICityMusic {
+public:
+    void PlayMelody(uint32_t nMelody);              // 0x00eaceb0
+    uint8_t mPad004[0x220 - 0x04];
+};
+class cCityMusicChannel : public cICityMusic {      // SPGonzago/SPAudioNPCCityMusic.cpp
+public:
+    explicit cCityMusicChannel(uint32_t nPersonality);   // 0x00eab410
+    uint8_t mPad004[0x28 - 0x04];
+};
+}  // namespace Audio
+class cPlanetRecord;
+cPlanetRecord* __cdecl GetActivePlanetRecord();     // 0x010212a0
+}  // namespace SP
+class cPlayerCityMusic_s00eb_0ea0 {                 // the constructor, as SPGonzago/SPAudioPlayerCityMusic.cpp defines it
+public:
+    cPlayerCityMusic_s00eb_0ea0* Construct();       // 0x00eb0ea0
+};
+int __cdecl FUN_00bef640(int type);                 // 0x00bef640 the NPC music of a vehicle specialty
+class cSPPlanetNoun { public: void SetLog(void* r); };   // 0x00be1150, SPGonzago/SPCity.cpp
+struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };   // 0x00b8dab0
+class cCivilization_s00e0_6220;
+class cSPUIGlobalUICiv_s00e0_6220 {                 // SPGonzago/SPUIGlobalUICiv.cpp
+public:
+    void AssignFreeCommRelPanel(cCivilization_s00e0_6220* pCiv);   // 0x00e06630
+};
+
+// A city joins this civilization: the first one starts the civilization's music, and the count decides its level.
 // @ 0x00bf4370
-void cCommunityEditor::ReduceCitiesOnPlanet(cCity_s00bf_4170* pCity)
+void cCommunityEditor::ReduceCitiesOnPlanet(cCity_s00bf_4170* pNewCity)
 {
-    if (pCity == nullptr)
+    SP::cCivilization* const pSelf = (SP::cCivilization*)this;
+    SP::cCity* const pCity = (SP::cCity*)pNewCity;
+    if (!pCity)
         return;
 
-    if (mpCityMusicEditor == nullptr) {
-        if (mBadgeToasterShown == 0) {
-            cPlayerCityMusic* pMusic = new cPlayerCityMusic();
-            mpCityMusicEditor = pMusic;
-        } else {
-            int nSpecialty = pCity->GetVehicleSpecialty();
-            mpCityMusicEditor = (cPlayerCityMusic*)CreateMusicForSpecialty(nSpecialty);
+    if (!pSelf->mCityMusic) {
+        if (pSelf->mIsPlayerOwned) {
+            void* const pMemory = operator new(sizeof(SP::Audio::cPlayerCityMusic), "Simulator", 0, 0, 0, 0);
+            pSelf->mCityMusic = pMemory ? (SP::Audio::cICityMusic*)((cPlayerCityMusic_s00eb_0ea0*)pMemory)->Construct() : 0;
+        } else
+            pSelf->mCityMusic = new ("Simulator", 0, 0, 0, 0) SP::Audio::cCityMusicChannel(FUN_00bef640(pNewCity->GetVehicleSpecialty()));
+    }
+
+    if (pSelf->mCities.empty())
+        pSelf->mCityMusic->Start(pCity->GetPosition());
+
+    ((RefVector_00bf5630<SP::cCity>&)pSelf->mCities).push_back(pCity);
+    ((cSPPlanetNoun*)pCity)->SetLog(this);
+    UpdateCityMusicPosition(this);
+
+    SP::Audio::cICityMusic* const pMusic = pSelf->mCityMusic;
+    SP::Audio::cPlayerCityMusic* const pPlayerMusic = pMusic ? (SP::Audio::cPlayerCityMusic*)pMusic->AsInterface((EA::COM::InterfaceId)0x4223298) : 0;
+    if (pPlayerMusic)
+        pPlayerMusic->PlayMelody(0);
+
+    const uint32_t nCities = pSelf->mCities.size();
+    if (nCities >= GetCityCountTarget())
+        ((SP::cCivilization_s00be_eb70*)this)->RaiseLevel(4);
+    else if (nCities >= 4)
+        ((SP::cCivilization_s00be_eb70*)this)->RaiseLevel(3);
+    else if (nCities >= 1)
+        ((SP::cCivilization_s00be_eb70*)this)->RaiseLevel(2);
+
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
+        SP::cGameData* const pCityHall = (SP::cGameData*)pNewCity->GetCityHall();
+        ((Simulator::cCivModeStrategy*)SP::CivModeStrategy())->FUN_00cf7510(pCityHall ? (SP::cSpatialObject*)pCityHall->AsInterface((EA::COM::InterfaceId)0x1186577) : 0);
+
+        if (pSelf != SP::NounManager()->GetPlayerCivilization() && !pSelf->mCommNotifiedFirstCityCapture && pSelf->mCities.size() == 2) {
+            pSelf->mCommNotifiedFirstCityCapture = true;
+            Simulator::cCityDisplayStrategy* const pDisplay = ((Simulator::cCivModeStrategy*)SP::CivModeStrategy())->FUN_00cf7500();
+            ((EA::AutoRefCount<cSPUIGlobalUICiv_s00e0_6220>&)pDisplay->mpGlobalCivUI)->AssignFreeCommRelPanel((cCivilization_s00e0_6220*)this);
+            ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x52da1f9);
+            if (!SP::NounManager()->GetPlayerCivilization()->mCities.empty())
+                ((Simulator::cCivModeStrategy*)SP::CivModeStrategy())->FUN_00cf7920();
         }
     }
 
-    if (mpCitiesBegin == mpCitiesEnd) {
-        if (mpCityMusicEditor != nullptr)
-            mpCityMusicEditor->PlayMelody(0);
-    }
+    pSelf->mTargetMinerals = true;
 
-    CityAddRef(pCity);
+    if (SP::GetCurrentGameMode() == SP::kCivMode || ((SimCivObject_c7_s00b8_dab0*)SP::GetActivePlanetRecord())->GetRecordType() == 4)
+        ((cGameData*)this)->func40h();
 
-    if (mpCitiesEnd < mpCitiesCap) {
-        *mpCitiesEnd++ = pCity;
-    } else {
-        CityListAppend(this, mpCitiesEnd, pCity);
-    }
-
-    CityRelease(pCity);
-
-    ReduceCitiesForPlanet(this);
-    RefreshCityBadges();
-
-    if (mpCityMusicEditor != nullptr && mpCityMusicEditor->Query((void*)0x4223298) != nullptr)
-        mpCityMusicEditor->PlayMelody(0);
-
-    uint32_t nCount = (uint32_t)(mpCitiesEnd - mpCitiesBegin);
-    uint32_t nTarget = GetCityCountTarget();
-    if (nCount < nTarget) {
-        if (nCount > 3)
-            SetCityDensity(3);
-        else if (nCount != 0)
-            SetCityDensity(2);
-    } else {
-        SetCityDensity(4);
-    }
-
-    if (GetCurrentGameMode_s00bf_4170() == &gGameModeCivilization) {
-        void* pCityHall = pCity->GetCityHall();
-        IRefCounted* pIcon = nullptr;
-        if (pCityHall != nullptr)
-            pIcon = (IRefCounted*)GetCityHallIcon();
-        SP::CivModeStrategy();
-        ShowCityLimitToastLong();
-
-        cGameNounManager* pNouns = NounManager_s00bf_4170();
-        cCommunityEditor* pPlayer = pNouns->GetPlayerCivilization();
-        if (pPlayer != this && mOneCityBadgeShown == 0 && (mpCitiesEnd - mpCitiesBegin) == 2) {
-            mOneCityBadgeShown = 1;
-            ((C_00cf7510*)SP::CivModeStrategy())->FUN_00cf7510();
-            UpdateCityInfoPanel(this);
-            uint32_t nSphere = (uint32_t)GetTerrainEditorObject(pNouns);
-            UpdateCityBoundaries(nSphere);
-            pNouns = NounManager_s00bf_4170();
-            pPlayer = pNouns->GetPlayerCivilization();
-            if (pPlayer->mpCitiesBegin != pPlayer->mpCitiesEnd) {
-                SP::CivModeStrategy();
-                ShowOneCityBadge();
-            }
-        }
-    }
-
-    mCitiesInitialized = 1;
-
-    if (GetCurrentGameMode_s00bf_4170() != &gGameModeCivilization) {
-        if (GetActivePlanetTier() != 4)
-            goto done;
-    }
-    RefreshCityCount();
-
-done:
-    if (mMaxCityCount < (mpCitiesEnd - mpCitiesBegin))
-        mMaxCityCount = (int)(mpCitiesEnd - mpCitiesBegin);
+    if ((int)pSelf->mCities.size() > mMaxCityCount)
+        mMaxCityCount = (int)pSelf->mCities.size();
 }
 
 // @ 0x00bf45f0
@@ -4854,29 +4877,6 @@ void FUN_00bf55d0()
     for (int i = 0; i < 2; ++i)
         trees[i].clear();
 }
-
-struct IP_00bab900;
-struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
-    __declspec(noalias) void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
-};
-// The vectors of counted pointers that cCivilization holds: push_back inlined, the slow path out of line.
-template <class T> struct RefVector_00bf5630 {
-    typedef EA::AutoRefCount<T> Ref;
-    Ref* mpBegin;
-    Ref* mpEnd;
-    Ref* mpCapacity;
-    void DoInsertValue(Ref* position, const Ref& value) { FUN_00aea5d0(position, value); }
-    __declspec(noalias) void FUN_00aea5d0(Ref* position, const Ref& value);  // 0x00aea5d0
-    void push_back(const Ref& value)
-    {
-        if (mpEnd < mpCapacity)
-            ::new ((void*)mpEnd++) Ref(value);
-        else
-            DoInsertValue(mpEnd, value);
-    }
-};
-template <> inline void RefVector_00bf5630<SP::cSpatialObject>::DoInsertValue(Ref* position, const Ref& value)
-{ ((V_00bab900*)this)->f((IP_00bab900*)position, (const IP_00bab900&)value); }
 
 // @ 0x00bf5630
 void FeedbackSink::AddPair(void* obj)

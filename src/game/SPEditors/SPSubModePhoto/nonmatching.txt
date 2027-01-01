@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-006404f0 1506 HandleButton complete (all 33 cases, same call/vslot sequence); layout differs: cl places the shared return block last and tail-merges callout epilogues, original puts it after pose case 0
+006404f0 1506 HandleButton complete (all 33 cases, same call/vslot sequence); layout differs: cl places the shared return block last and tail-merges callout epilogues, original puts it after pose case 0; 2026-12-31 (experiments not merged): one _ReadWriteBarrier() after the switch plus break from the last-visited cases gives the block layout, every original instruction then matches but 10 extra ones remain (781 against 771): callout epilogues that retail tail-merges and ours duplicates

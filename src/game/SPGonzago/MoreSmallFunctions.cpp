@@ -2110,11 +2110,6 @@ extern "C" void FUN_00cf74d0() throw(...) {
     GameInputManager()->v25(((char*)0x0406d0d8), 0);
 }
 
-// @ 0x00cf7510
-struct M_00cf7510_00cf0eb0 { void FUN_00cf0eb0(); };
-struct C_00cf7510 { char pad[232]; M_00cf7510_00cf0eb0* p; void FUN_00cf7510(); };
-void C_00cf7510::FUN_00cf7510() { p->FUN_00cf0eb0(); }
-
 // @ 0x00cf8d60
 struct M_00cf8d60_00ce9b70 { void FUN_00ce9b70(); };
 struct CivMgrStub_s00cf_8d60 { char pad[236]; M_00cf8d60_00ce9b70* p; void FUN_00cf8d60(); };

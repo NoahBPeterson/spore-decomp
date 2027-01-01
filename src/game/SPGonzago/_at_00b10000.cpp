@@ -98,7 +98,6 @@ struct HermiteFloatScratch
 
     void FUN_00b10de0(float);                            // @ 0x00b10de0
 };
-void FUN_00b10e50(float* out, float* p2, float* p3, float* p4, float* p5, float t, float s);
 // ---- items of slice s00b10200 end ----
 
 // ---- items of slice s00b11160 begin ----
@@ -967,46 +966,7 @@ void HermiteFloatScratch::FUN_00b10de0(float v)
     m38 = m48;
     m00 = false;}
 
-// @ 0x00b10e50
-void FUN_00b10e50(float* out, float* p2, float* p3, float* p4, float* p5, float t, float s)
-{
-    float p1x = p3[0], p1y = p3[1], p1z = p3[2];
-    float p5y = p5[1], p5z = p5[2];
-    float m1x = p2[0], m1y = p2[1], m1z = p2[2];
-    float t2 = t * t;
-    float inv = 1.0f / (t2 * t);
-    float a = ((m1x * 2.0f - p4[0] * 2.0f) + (p5[0] + p1x) * t) * inv;
-    float b = ((m1y * 2.0f - p4[1] * 2.0f) + (p5y + p1y) * t) * inv;
-    float c = ((m1z * 2.0f - p4[2] * 2.0f) + (p5z + p1z) * t) * inv;
-    float inv2 = 1.0f / (t * 2.0f);
-    out[0] = m1x + (p1x + (a * s + (p5[0] + (-p1x - (a * 3.0f) * t2)) * inv2) * s) * s;
-    out[1] = m1y + (p1y + (b * s + (p5y + (-p1y - (b * 3.0f) * t2)) * inv2) * s) * s;
-    out[2] = m1z + (p1z + (c * s + (p5z + (-p1z - (c * 3.0f) * t2)) * inv2) * s) * s;
-}
-
-// @ 0x00b11160
-Quat_b12890 FUN_00b11160_s00b11160(const Quat_b12890* a, const Quat_b12890* b,
-                                    const Quat_b12890* c, const Quat_b12890* d,
-                                    float t, float s)
-{
-    float t2 = t * t;
-    float inv = DAT_01485720 / (t2 * t);
-    float half = DAT_01485720 / (t * 2.0f);
-
-    float e0 = ((a->x * 2.0f - c->x * 2.0f) + (d->x + b->x) * t) * inv;
-    float e1 = ((a->y * 2.0f - c->y * 2.0f) + (d->y + b->y) * t) * inv;
-    float e2 = ((a->z * 2.0f - c->z * 2.0f) + (d->z + b->z) * t) * inv;
-    float e3 = ((a->w * 2.0f - c->w * 2.0f) + (d->w + b->w) * t) * inv;
-
-    Quat_b12890 r;
-    float fz = b->z, fw = b->w;
-
-    r.x = a->x + (b->x + (e0 * s + (d->x + (-b->x - (e0 * 3.0f) * t2) * half) * s) * s) * s;
-    r.y = a->y + (b->y + (e1 * s + (d->y + (-b->y - (e1 * 3.0f) * t2) * half) * s) * s) * s;
-    r.z = a->z + ((e2 * s + (d->z + (-b->z - (e2 * 3.0f) * t2) * half) * s) * s + fz) * s;
-    r.w = a->w + ((e3 * s + (d->w + (-b->w - (e3 * 3.0f) * t2) * half) * s) * s + fw) * s;
-    return r;
-}
+// SplineInterpolation.cpp has the two functions that stood here, the spline interpolation of positions and of rotations.
 
 // @ 0x00b11530
 Iter_00b11530 FUN_00b11530(Iter_00b11530 from, Iter_00b11530 to, Iter_00b11530 dest)
