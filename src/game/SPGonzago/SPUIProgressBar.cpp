@@ -107,9 +107,7 @@ AnimationInstance<ObjectAnimData>* SPUICreateObjectAnimation(
     ObjectAnimEventFn eventFunc);                                                                        // 0x007f7740
 typedef AnimationStorage (*ObjectAnimFn)(SP::cPropertyList* obj, const Variant& a, AnimSetterFn setter, AnimGetterFn getter,
                                    const cAnimationTimer& timer, const Variant& b, const Variant& c, AnimEventFn event);
-struct Factory_007f9340;
-struct Seq_007f9340;
-void* SPUICreateAnimationSequence(Factory_007f9340* out, Seq_007f9340** ppSequence);                     // 0x007f9340
+AnimationStorage SPUICreateAnimationSequence(AnimationSequence** sequence);   // 0x007f9340
 typedef AlignedAnimationStorage (*SequenceFn)(cSPUIAnimationSequence_s00e2_8f40** ppSequence);
 void ProgressBar_SetColorParam(SP::cPropertyList*, Variant&, const Variant&, const Variant&, float);   // 0x00e28c40
 void ProgressBar_GetColorParam(SP::cPropertyList*, Variant&, Variant&);                               // 0x00e28d60
@@ -762,9 +760,6 @@ void SP::cSPUINewProgressBar_s00e2_9c80::Init()
         }
     }
 }
-
-// The sequence factory as its callers see it: the animation comes back by value.
-AnimationStorage SPUICreateAnimationSequence(AnimationSequence** sequence);   // 0x007f9340
 
 static inline void PlayProgressSound(SoundSet sound)
 {
