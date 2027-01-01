@@ -424,12 +424,36 @@ static __forceinline void PushBackSlowSlot78(VecBase* v) {
     ((Tc*)v)->m_0079f8d0((int)v->mpEnd, (int)&tmp);
 }
 
-struct V20 {
-    int* b; int* e; int* c; int x; int y;
-    V20() : b(0), e(0), c(0) {}
-    V20(const V20&);               // 0x0079a4a0
+struct SplitVectorAllocator { int data[2]; };
+
+template <typename Element>
+struct SplitVectorStorage {
+    Element* mpBegin;
+    Element* mpEnd;
+    Element* mpCapacity;
+    SplitVectorAllocator mAllocator;
+
+    SplitVectorStorage() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    SplitVectorStorage(unsigned count, const SplitVectorAllocator& allocator);  // 0x00799d00
+};
+
+struct V20 : SplitVectorStorage<RefElem> {
+    V20() {}
+    V20(const V20& source);
     ~V20();                        // 0x00432e80
 };
+
+// @ 0x0079a4a0
+V20::V20(const V20& source)
+    : SplitVectorStorage<RefElem>(source.mpEnd - source.mpBegin, source.mAllocator)
+{
+    false_type_a9d0 tag;
+    Iter00799290 dest(reinterpret_cast<int*>(mpBegin));
+    Iter00799290 last(reinterpret_cast<int*>(source.mpEnd));
+    Iter00799290 first(reinterpret_cast<int*>(source.mpBegin));
+    const Iter00799290 end = FUN_00799290(first, last, dest, tag);
+    mpEnd = reinterpret_cast<RefElem*>(end.mp);
+}
 
 V20* UninitMove(V20** out, V20* first, V20* last, V20* dest, V20* pos);  // 0x0079a710
 V20* MoveBackward(V20* first, V20* last, V20* destEnd);                   // 0x0079f770
