@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/IPrimitive.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Audio/PrimitiveAggregate.h"
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/Trace/LogReporterVector.h"
@@ -744,12 +745,8 @@ bool PAggX_s00a3_6d60::UpdatePrimitives()
 bool AggSub_s00a36e80::PushBack(IPrimitive* p)
 {
     {
-        struct PrimRef {
-            IPrimitive* mp;
-            __forceinline PrimRef(IPrimitive* x) : mp(x) { if (mp) mp->v00(); }
-            __forceinline ~PrimRef() { IPrimitive* x = mp; if (x) x->v04(); }
-        } ref(p);
-        mVec.push_back((const void*)&ref.mp);
+        EA::AutoRefCount<EA::Audio::IPrimitive> ref((EA::Audio::IPrimitive*)p);
+        mVec.push_back(&ref.mpObject);
     }
     --mModify;
     mbDirty = true;
