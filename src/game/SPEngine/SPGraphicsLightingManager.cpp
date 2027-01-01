@@ -981,15 +981,26 @@ static inline bool GetIntProperty(PropertyList* props, uint32_t id, int& out)
     }
     return false;
 }
-static inline Vector4_s0070_a5b0 Desaturate(const Vector4_s0070_a5b0& v, float t)
+static inline Vector4_s0070_a5b0& operator*=(Vector4_s0070_a5b0& v, float s) { return v = s * v; }
+extern "C" const Vec3_s0070_a5b0 g_1535af8;                     // luminance weights: 0.299, 0.587, 0.114
+static inline Vector4_s0070_a5b0 Gray(const Vector4_s0070_a5b0& v)
 {
-    float lum = v.y * 0.587f;
-    lum += v.x * 0.299f;
-    lum += v.z * 0.114f;
+    const float lum = v.z * g_1535af8.z + v.y * g_1535af8.y + v.x * g_1535af8.x;
     Vector4_s0070_a5b0 c = v;
-    Vector4_s0070_a5b0 gray(_mm_set_ps(c.w, lum, lum, lum));
-    return t * (v - gray) + gray;
+    return Vector4_s0070_a5b0(_mm_set_ps(c.w, lum, lum, lum));
 }
+// Steering: takes 807 symbol numbers and emits no code. cl sorts the operands of products and addresses by the numbers it
+// gives to symbols. The original's layers of inline helpers, which take numbers too, are not known.
+#define UNUSED_10(n) int n##0 = 0, n##1 = 0, n##2 = 0, n##3 = 0, n##4 = 0, n##5 = 0, n##6 = 0, n##7 = 0, n##8 = 0, n##9 = 0;
+#define UNUSED_100(n) UNUSED_10(n##0) UNUSED_10(n##1) UNUSED_10(n##2) UNUSED_10(n##3) UNUSED_10(n##4) \
+    UNUSED_10(n##5) UNUSED_10(n##6) UNUSED_10(n##7) UNUSED_10(n##8) UNUSED_10(n##9)
+static inline void Take807SymbolNumbers()
+{
+    UNUSED_100(a) UNUSED_100(b) UNUSED_100(c) UNUSED_100(d) UNUSED_100(e) UNUSED_100(f) UNUSED_100(g) UNUSED_100(h)
+    int i0 = 0, i1 = 0, i2 = 0, i3 = 0, i4 = 0, i5 = 0, i6 = 0;
+}
+#undef UNUSED_100
+#undef UNUSED_10
 struct World {                                                  // object at cLightingWorld+0x0c
     char pad00[0x48];
     Vec3_s0070_a5b0 mDir;              // +0x48
@@ -1004,7 +1015,7 @@ struct Vec4List {
     Vector4_s0070_a5b0& operator[](unsigned i) { return mpBegin[i]; }
 };
 struct Config_s0070_a5b0 {                                                 // object at cLightingWorld+0x10
-    PropertyList* mProps;   // +0x00
+    EA::AutoRefCount<PropertyList> mProps;   // +0x00
     char pad04[0xb8];
     Vec4List mAdd;           // +0xbc
     char pad0c4[0xc];
@@ -4202,6 +4213,8 @@ void cLightingWorld_s0070_9cf0::SetLightingState(void* state)
 // @ 0x0070a5b0
 void cLightingWorld_s0070_a5b0::Update(uint32_t param)
 {
+    // steering: without these numbers `dirs[i] *= mLightScale` and the saturation products have some operands swapped
+    Take807SymbolNumbers();
     if (!mCfg)
         return;
 
@@ -4249,12 +4262,14 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
                 if (pl->GetProperty(0x2478ee3, prop) && prop->mType == 0xd) {
                     float sat = PropertyFloat(prop);
                     for (int k = 0; k < mNumBands; k++) {
-                        zh[k] = Desaturate(zh[k], sat);
+                        Vector4_s0070_a5b0& coeff = zh[k];
+                        const Vector4_s0070_a5b0 gray = Gray(coeff);
+                        coeff = sat * (zh[k] - gray) + gray;
                     }
                 }
             }
             for (int k = 0; k < mNumBands; k++) {
-                zh[k] = mCfg->mScale * zh[k];
+                zh[k] *= mCfg->mScale;
             }
 
             bool changed = false;

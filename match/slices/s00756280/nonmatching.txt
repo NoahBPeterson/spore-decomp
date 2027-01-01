@@ -1,3 +1,2 @@
 00756650  316  CB24::FUN_00756650 job ctor; complete, not byte-exact (EH frame); harness cannot run either side (both fault at the same null-job-manager deref)  [equiv: UNSUPPORTED 0/400 valid, both sides fault identically]
-00756a20  284  CModelRegion::FUN_00756a20 lock/job-step; complete, not byte-exact (EH frame + mSlot in ebp vs local)  [equiv: PASS 269 valid, 67.0% cov]
 00756b50  288  CModelRegion::FUN_00756b50 refcount swap + part update; complete, not byte-exact (EH frame); harness cannot run either side (orig and ours fault at the identical eip 0x009289f4)  [equiv: UNSUPPORTED 0/400 valid, both sides fault at the same instruction]

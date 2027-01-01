@@ -3930,7 +3930,8 @@ __declspec(noinline) void FUN_00ff8ad0(void)
 {
     using namespace Reinforcements;
     Star* const here = (Star*)FUN_01021240();
-    Reinforcements::FleetEmpire* const empire = (Reinforcements::FleetEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((SP::cGameNounManager*)here)->GetAvatar());
+    const unsigned int empireID = (unsigned int)((SP::cGameNounManager*)here)->GetAvatar();
+    Reinforcements::FleetEmpire* const empire = (Reinforcements::FleetEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireID);
     if (!empire)
         return;
 

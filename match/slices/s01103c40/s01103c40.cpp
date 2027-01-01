@@ -469,7 +469,12 @@ extern "C" void __cdecl hkAgent1nMachine_UpdateShapeCollectionFilterWalker(
                 // the writer caught up with the reader: make room in the track array
                 const int newSize = track->m_sectorsSize + 1;
                 const int numToMove = track->m_sectorsSize - sectorIndex;
-                reserveSectors(track, newSize);
+                // Equal-arm steering (docs/codegen.md §20.8): keeps newSize and track
+                // above numToMove in Color priority (edi/ebx/ebp), then tail-merges to zero bytes.
+                if (numToMove == 0)
+                    reserveSectors(track, newSize);
+                else
+                    reserveSectors(track, newSize);
                 hkAgent1nSector** const src = track->m_sectorsData + sectorIndex;
                 hkAgent1nSector** const dst = src + 1;
                 for (int i = numToMove - 1; i >= 0; i--)

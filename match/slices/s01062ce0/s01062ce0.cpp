@@ -9,24 +9,10 @@ extern "C" char g_149c070[];
 
 #include <intrin.h>
 #include "types.h"
-
-// EA FloatToInt64: a 1-instruction inline-asm helper. 0x01062ce0's original converts its
-// float delta-time to integer milliseconds with an x87 `fld [slot]; fistp qword [slot]`
-// (no fldcw), which neither a plain (int) cast (/arch:SSE -> call __ftol2_sse) nor an
-// `__int64` cast (/arch:SSE -> call __ftol2) reproduces; see the s01062ce0 papercut.
-__forceinline __int64 FloatToInt64(float f)
-{
-    __declspec(align(8)) __int64 result;
-    __asm {
-        fld f
-        fistp result
-    }
-    return result;
-}
+#include "sse_helpers.h"
 
 extern uint8_t* g_1440aec;      // 0x01440aec  noun table base pointer
 extern uint8_t  g_149c008[];    // 0x0149c008  badge id table (10 dwords)
-extern float    g_16e2114[3];   // 0x016e2114  zero velocity vector
 extern char     g_1654c10;      // 0x01654c10  space game mode singleton
 extern uint16_t g_1667bac[];    // 0x01667bac  eastl::gEmptyString16
 extern char g_15b8f88[];        // 0x015b8f88
@@ -67,46 +53,68 @@ struct UFCmd {
     UFCmd* f01062ee0();
 };
 
-struct UfoSub {
-    virtual void   v00();
-    virtual void   v04();
-    virtual void   v08();
-    virtual void   v0c();
-    virtual void   v10();
-    virtual void   v14();
-    virtual void   v18();
-    virtual void   v1c();
-    virtual void   v20();
-    virtual void   v24();
-    virtual void   v28();
-    virtual float* v2c();
-    virtual void   v30();
-    virtual void   v34();
-    virtual void   v38();
-    virtual void   v3c(void*);
+// The SDK's vector value type: copied component by component, as floats.
+struct Vector3T {
+    float x, y, z;
+
+    Vector3T() {}
+    Vector3T(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3T(const Vector3T& v) : x(v.x), y(v.y), z(v.z) {}
 };
 
-struct UfoCraft {
-    char    pad0[0x34];
-    UfoSub  sub;            // +0x34
-    char    pad38[0x718 - 0x38];
-    float   ax, ay, az;     // +0x718
-    char    pad724[0x0c];
-    char    obj730[0x10];   // +0x730
-    float   bx, by, bz;     // +0x740
+inline Vector3T operator+(const Vector3T& a, const Vector3T& b) { return Vector3T(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3T operator*(Vector3T v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+inline void Set(Vector3T& r, Vector3T v) { r.x = v.x; r.y = v.y; r.z = v.z; }
+inline float SquaredLength(Vector3T v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// The game's vector: copied as three words, but takes SDK results as floats.
+struct Vector3 : Vector3T {
+    Vector3() {}
+    Vector3(const Vector3T& v) : Vector3T(v) {}
+    Vector3& operator=(const Vector3T& v) { x = v.x; y = v.y; z = v.z; return *this; }
+
+    static const Vector3 ZERO;      // 0x016e2114
 };
 
-struct UfoMove {
-    float x, y, z;          // +0x00
-    float pad0c;
-    float dt;               // +0x10
-    void* link;             // +0x14  points at craft+0x34
+struct Quaternion { float x, y, z, w; };
+
+class cSpatialObject {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual const Vector3& GetPosition();                       // slot 11 (+0x2c)
+    virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void SetOrientation(const Quaternion& q);           // slot 15 (+0x3c)
 };
 
-struct UF {
-    void f01062ce0(UfoMove*);
-    void f01060df0(UfoMove*, int);      // 0x01060df0
-    void f0105f2d0(UfoMove*, int);      // 0x0105f2d0
+class cGameData {
+public:
+    virtual void g00();
+    uint32_t pad04[(0x34 - 4) / 4];
+};
+
+class cUFOShipState : public cGameData, public cSpatialObject { // cSpatialObject at +0x34
+public:
+    uint32_t    pad038[(0x718 - 0x38) / 4];
+    Vector3     mSolarPosition;     // +0x718
+    Vector3     mSolarVelocity;     // +0x724
+    Quaternion  mSolarHeading;      // +0x730
+    Vector3     mSolarTangential;   // +0x740
+};
+
+struct cLocomotionContext {
+    Vector3         mVelocity;      // +0x00
+    float           pad0c;
+    float           mDeltaSeconds;  // +0x10
+    cSpatialObject* mpObject;       // +0x14
+};
+
+class cUFOLocomotion {
+public:
+    void UpdateLocomotion(cLocomotionContext*);                     // 0x01062ce0
+    void UpdatePlanetLocomotion(cLocomotionContext*, unsigned);     // 0x01060df0
+    void UpdateSolarGalaxyLocomotion(cLocomotionContext*, int);     // 0x0105f2d0
 };
 
 // ---------------------------------------------------------------- badge UI
@@ -235,45 +243,25 @@ struct UB {
 
 // ---------------------------------------------------------------- UF bodies
 // @ 0x01062ce0
-void UF::f01062ce0(UfoMove* m)
+void cUFOLocomotion::UpdateLocomotion(cLocomotionContext* context)
 {
-    UfoCraft* c;
-    if (m->link) c = (UfoCraft*)((char*)m->link - 0x34); else c = 0;
-    float dt = m->dt * 1000.0f;
-    int ms = (int)FloatToInt64(dt);
+    cUFOShipState* ship = static_cast<cUFOShipState*>(context->mpObject);
+    int deltaTime = (int)X87RoundToInt64(context->mDeltaSeconds * 1000.0f);
     if (GetCurrentGameMode() != &g_1654c10) {
-        if (GetUniverseContext() == 0) {
-            f01060df0(m, ms);
-        } else {
-            f0105f2d0(m, ms);
-        }
+        if (GetUniverseContext() == 0)
+            UpdatePlanetLocomotion(context, deltaTime);
+        else
+            UpdateSolarGalaxyLocomotion(context, deltaTime);
     }
-    if (!(dt > 1.5258789e-05f)) {                 // comiss; jbe (the stores are scheduled above it)
-        m->x = g_16e2114[0];
-        m->y = g_16e2114[1];
-        m->z = g_16e2114[2];
-        c->sub.v3c(c->obj730);
-        return;
+    context->mVelocity = Vector3::ZERO;
+    if (context->mDeltaSeconds > 1.5258789e-05f) {
+        Vector3 position = ship->mSolarPosition + ship->mSolarTangential;
+        const Vector3& current = ship->GetPosition();
+        const Vector3T delta(position.x - current.x, position.y - current.y, position.z - current.z);
+        if (SquaredLength(delta) > 1.5258789e-05f)
+            Set(context->mVelocity, delta * (1.0f / context->mDeltaSeconds));
     }
-    m->x = g_16e2114[0];
-    m->y = g_16e2114[1];
-    m->z = g_16e2114[2];
-    {
-        float ax = c->ax + c->bx;
-        float ay = c->ay + c->by;
-        float az = c->az + c->bz;
-        float* p = c->sub.v2c();
-        float dx = ax - p[0];
-        float dy = ay - p[1];
-        float dz = az - p[2];
-        if (dz * dz + dy * dy + dx * dx > 1.5258789e-05f) {
-            float inv = 1.0f / dt;                // fld1; fdivrp
-            m->x = dx * inv;
-            m->y = dy * inv;
-            m->z = dz * inv;
-        }
-    }
-    c->sub.v3c(c->obj730);
+    ship->SetOrientation(ship->mSolarHeading);
 }
 
 // ---------------------------------------------------------------- UF command helpers
