@@ -57,6 +57,7 @@ extern "C" char g_1452970[];
 #include "rw/audio/core/StreamPool.h"
 #include "rw/audio/core/System.h"
 #include "EA/Messaging/AutoHandler.h"
+#include "EA/AutoRefCount.h"
 #include "rw/core/debug/Channel.h"
 #include "EA/Audio/Allocator.h"
 #include "EA/Messaging/IHandler.h"
@@ -12473,24 +12474,10 @@ struct G2_00a2de20 {
         }
     }
 };
-struct G0_00a2de20 {
-    int v_l17;
-    __forceinline ~G0_00a2de20() {
-        int t1073;
-        t1073 = (int)((int)(*(int*)g_016e61a8));
-        if (t1073 != (int)0) {
-            ((s0112be40::System*)(t1073))->Unlock();
-        }
-    }
-};
 // @ 0x00a2de20
 bool EA::Audio::System::DestroySubmixes()
 {
-    int t1007 = *(int*)g_016e61a8;
-    if (t1007 != 0) {
-        ((s0112be40::System*)t1007)->Lock();
-    }
-    G0_00a2de20 o0;
+    AutoAudioLock lock;
     int t1011 = *(int*)((char*)this + 1153956);
     int t1012 = *(int*)((char*)this + 1153960);
     if (t1011 != t1012) {
@@ -12875,13 +12862,8 @@ void* AudioSystem::FUN_00a2e4c0(void* p)
             return elem;
         }
     }
-    struct AutoRef {
-        void* p;
-        AutoRef(void* q) : p(q) { if (p) ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
-        ~AutoRef() { if (p) ((void (__thiscall*)(void*))(*(void***)p)[2])(p); }
-    };
-    AutoRef tmp(p);
-    ((AudioSystem*)((char*)this + 0x14))->FUN_00a2dfe0(&tmp.p);
+    EA::AutoRefCount<ArgObj_a2ac20> tmp((ArgObj_a2ac20*)p);
+    ((AudioSystem*)((char*)this + 0x14))->FUN_00a2dfe0(&tmp.mpObject);
     return p;
 }
 
@@ -13604,7 +13586,6 @@ void NodeAllocator::DoFreeNodes(HashNode0** pNodeArray, u32 n) throw()
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Record.h"
-#include "EA/AutoRefCount.h"
 
 // @ 0x00a2f730
 u32 Submix_s00a2_f660::LoadFromResman(const char* resName, u32 flags, u32 extra)

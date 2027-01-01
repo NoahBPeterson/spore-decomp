@@ -298,3 +298,5 @@
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?InitAT@cSystem@@QAE_NXZ$3  01218ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$??0?$FixedHashMap@$0GE@$0CI@$0GF@U?$HashTable@$0GE@$0CI@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z$0  01218f30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$??1SystemDtor@@QAE@XZ$0  01218f90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a2e4c0@AudioSystem@@QAEPAXPAX@Z  00a2e4c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?DestroySubmixes@System@Audio@EA@@UAE_NXZ  00a2de20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

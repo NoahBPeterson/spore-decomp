@@ -3,7 +3,7 @@
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?OpenRecordFromPath@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NPB_WPAX@Z  008d5ea0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ??0BackgroundRecordLoad@@QAE@PAXPBVKey@ResourceMan@EA@@@Z  008d60d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?Destroy@BackgroundRecordLoad@@QAEPAXI@Z  008d6140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?GetRecordListAccessFlags@@YGIPAUDDFRecordListData@ResourceMan@EA@@@Z  008d61a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?GetRecordListAccessFlags@DatabaseDirectoryFiles@ResourceMan@EA@@QAEIPAUDDFRecordListData@23@@Z  008d61a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?GetTypeByExtension@DatabaseDirectoryFiles@ResourceMan@EA@@QAEHPB_W@Z  008d61e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?CloseOpenRecords@DatabaseDirectoryFiles@ResourceMan@EA@@QAEXXZ  008d6770  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?SetListed@ObjectOwner@port_008d68c0@@QAE_NPAUObject@2@_N@Z  008d68c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
@@ -31,3 +31,4 @@
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?KeyTreeDoNukeSubtree@RBTree@ResourceMan@EA@@QAEXPAURBNode@23@@Z  008d6d90  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?Construct@DDFRecordListData@ResourceMan@EA@@QAEPAU123@PBU123@@Z  008d6970  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?ReadExtensionToTypeMapFile@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NXZ  008d6ed0  /O2 /MD /Gy /TP /GS- /GR- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?OpenRecord@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NABVKey@23@PAPAVDDFRecord@23@HHHPAURecordInfo@23@@Z  008d7cb0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

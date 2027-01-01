@@ -202,6 +202,7 @@ class cEmitterSndPlayer
 {
 public:
     static void* operator new(unsigned int size);   // 0x00a38f30
+    static void operator delete(void* ptr, unsigned int size);   // 0x00a38f70
     cEmitterSndPlayer();                            // 0x00a38d90
     char mData[0xe08];
 };
@@ -213,6 +214,7 @@ namespace Audio {
 {
 public:
     static void* operator new(unsigned int size);   // 0x00a37a70
+    static void operator delete(void* ptr, unsigned int size);   // 0x00a37ab0
     cEmitterEAPD();                                 // 0x00a37b10
     char mData[0x38];
 }; namespace SP { namespace Audio { using ::cEmitterEAPD;
