@@ -1,0 +1,2 @@
+# va  size  reason
+00fd1f50 29 other: verified 29-byte SEH funclet epilogue; naked asm matches exactly and the scope-table pointer at 0x01508be8 corroborates the funclet boundary, but no standalone C++ source exists

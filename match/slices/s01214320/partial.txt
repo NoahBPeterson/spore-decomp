@@ -1,0 +1,2 @@
+# va  size  reason
+01215770 21 frame: verified 11-byte caller-frame funclet (mov ecx,[ebp+4]; add ecx,0xc; jmp 0x7c8490); naked asm matches the funclet exactly, but the current 21-byte retail extent also contains compiler-generated record bytes and standalone C++ cannot reproduce the caller EBP frame
