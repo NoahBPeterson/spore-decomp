@@ -17,6 +17,9 @@
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
+#include "EA/ResourceMan/KeyFixedVector.h"
+#include "EA/ResourceMan/Manager.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "atomic_helpers.h"
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
@@ -1364,6 +1367,26 @@ struct AutoRecord_s006b14f0 {
   AutoRecord_s006b14f0() : mpRecord(0) {}
   ~AutoRecord_s006b14f0() { if (mpRecord != 0) mpRecord->Release(); }
 };
+
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
+// @ 0x006b10a0  true while anything in the area is still in use, so that the area has to stay
+bool AreaRec::CanRelease(void* owner)
+{
+    EA::ResourceMan::KeyFixedVector propertyLists;
+    port_006b1000::KeyVector& entries = ((port_006b1000::CacheArea*)this)->mKeys;
+    for (port_006b1000::Key *it = entries.begin(), *end = entries.end(); it != end; ++it) {
+        const EA::ResourceMan::Key& key = (const EA::ResourceMan::Key&)*it;
+        if (((EA::ResourceMan::Database*)owner)->GetOpenCount(key) > 0)
+            return true;
+        if (key.mType == 0xb1b104)
+            propertyLists.push_back(key);
+        else if (SP::ResourceManager()->GetLoadedResource(key, 0))
+            return true;
+    }
+    if (!propertyLists.IsEmpty() && SP::PropertyManager()->slot_17(propertyLists.size(), propertyLists.GetKeys()))
+        return true;
+    return false;
+}
 
 // @ 0x006b14f0
 void ResourceCache::Load()
