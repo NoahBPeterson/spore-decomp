@@ -2880,6 +2880,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
 
 struct VecU32D20 : VecU32 {
     uint32_t mAlloc[2];
+    uint32_t& operator[](int i) { return mpBegin[i]; }
     VecU32D20() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~VecU32D20() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
@@ -3190,13 +3191,13 @@ bool cPropertyFactory::WriteResource(PropList* list, IResEntry* entry, int a3, i
     bool ok;
     AutoRef<IStream32> stream(entry->GetStream());
     char* owner = entry->GetOwner();
-    if (owner && ((IQueryable*)(owner + 4))->Query(0x226a1de)) {
+    void* text = owner ? ((IQueryable*)(owner + 4))->Query(0x226a1de) : 0;
+    if (text) {
         String8TmpInl line;
         VecU32D20 ids;
         list->GetPropertyIDs(&ids);
         String8TmpInl desc;
-        int n = (int)(ids.mpEnd - ids.mpBegin);
-        for (int i = 0; i < n; i++) {
+        for (int i = 0, n = (int)(ids.mpEnd - ids.mpBegin); i < n; i++) {
             cPropertyManager* mgr = (cPropertyManager*)((char*)this - 4);
             unsigned id = ids.mpBegin[i];
             if (IsKnownProperty(mgr, id)) {
@@ -3204,7 +3205,7 @@ bool cPropertyFactory::WriteResource(PropList* list, IResEntry* entry, int a3, i
                 GetVariantValueDescription(prop, (String8Local*)&desc);
                 if (prop->mnFlags & 0x80)
                     stream.p->Write("array ", 6);
-                const char* name = ((IPropertyManager*)mgr)->GetPropertyName(ids.mpBegin[i]);
+                const char* name = ((IPropertyManager*)mgr)->GetPropertyName(ids[i]);
                 if (name) {
                     stream.p->Write(name, (int)strlen(name));
                     stream.p->Write(" ", 1);
