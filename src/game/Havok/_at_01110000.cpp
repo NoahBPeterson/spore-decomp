@@ -1093,7 +1093,7 @@ struct __declspec(align(16)) hkVector4_s0111_8f50
 	__forceinline void mul4(float s) { x *= s; y *= s; z *= s; w *= s; }
 	__forceinline float lengthSquared3() const
 	{ return ((x * x) + (y * y) + (z * z)); }
-	static __forceinline float invSqrtOrZero(float len2) { return len2 != 0.0f ? 1.0f / (float)sqrt(len2) : 0.0f; }
+	static __forceinline float invSqrtOrZero(float len2) { return len2 != kZero ? DAT_01485720 / (float)sqrt(len2) : kZero; }
 	__forceinline void setNeg4(const hkVector4_s0111_8f50& a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
 	__forceinline void setNeg3(const hkVector4_s0111_8f50& a) { x = -a(0); y = -a(1); z = -a(2); }
 	__forceinline float dot3(const hkVector4_s0111_8f50& a) const { return (x * a(0)) + (y * a(1)) + (z * a(2)); }
