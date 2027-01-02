@@ -66,21 +66,28 @@ struct SpVector {
 	T& operator[](int i) { return mpBegin[i]; }
 };
 
-// fixed_vector<T, 5> on the stack (buffer of 0x14 bytes preceded by a zero block header).
-struct FixedVector5 {
-	uint32_t* mpBegin;
-	uint32_t* mpEnd;
-	uint32_t* mpCapacity;
+// A 20-byte record with a destructor that has nothing to do.
+struct SeedCandidate {
+	uint32_t mData[5];
+	~SeedCandidate() {}
+};
+
+// fixed_vector<T, 1> on the stack: room for one record, preceded by a zero block header. The storage is
+// an array of T, so the compiler destroys it with a loop of one pass after the destructor's body.
+struct FixedVector1 {
+	SeedCandidate* mpBegin;
+	SeedCandidate* mpEnd;
+	SeedCandidate* mpCapacity;
 	uint32_t mPad[2];
 	int mHeader;
-	uint32_t mBuffer[5];
-	FixedVector5()
+	SeedCandidate mBuffer[1];
+	FixedVector1()
 	{
 		mHeader = 0;
 		mpEnd = mpBegin = mBuffer;
-		mpCapacity = mBuffer + 5;
+		mpCapacity = mBuffer + 1;
 	}
-	~FixedVector5()
+	~FixedVector1()
 	{
 		if (mpBegin && ((int*)mpBegin)[-1])
 			operator delete[](mpBegin);
@@ -375,7 +382,7 @@ void cSPSimPlanetHighLOD::UpdateGenesisDevice(uint64_t deltaTime)
 					ResourceKey pick = kNullKey;
 					if (NounManager()->GetCurrentTerrainSphere())
 						NounManager()->GetCurrentTerrainSphere()->Refresh0xc75570();
-					FixedVector5 scratch;
+					FixedVector1 candidates;   // never filled: only its construction and destruction are left
 					char* creature = CreatureLookup()->FindByID(top ? 0x5029da65 : 0xef2601ca);
 					if (creature)
 					{
@@ -386,9 +393,6 @@ void cSPSimPlanetHighLOD::UpdateGenesisDevice(uint64_t deltaTime)
 					if (pick != kNullKey)
 						lowLOD->SetSimAnimalAt(&pick, &mGenesisDevicePos, 0);
 				}
-				// Retail aligns the step of this loop as a loop head of its own (a two-byte pad in front of it):
-				// a loop stood here whose single pass compiled to nothing.
-				for (int pass = 0; pass < 1; ++pass) {}
 			}
 		}
 	}
