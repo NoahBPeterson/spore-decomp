@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Swarm/ClipSegmentToQuad.cpp  ?ClipSegmentToQuad@@YG_NMPBMPAM10H@Z  00a7cb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
