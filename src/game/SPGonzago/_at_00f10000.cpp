@@ -4196,9 +4196,10 @@ __declspec(noinline) void MinimapOwner::FUN_00f114a0()
         }
         if (info.mFlags != 0x80000) {
             info.mPosition = spatial->GetPosition();
+            mpMinimap->AddIcon(icon, (const cIconInfo_s00f1_14a0*)&info, 0, 0);
+            const IconTarget_s00f1_14a0 target(object->mKey, -1);
             const u32 current = icon;
-            mpMinimap->AddIcon(current, (const cIconInfo_s00f1_14a0*)&info, 0, 0);
-            *(IconTarget_s00f1_14a0*)mIcons.FUN_00f0fe60(&icon) = IconTarget_s00f1_14a0(object->mKey, -1);
+            *(IconTarget_s00f1_14a0*)mIcons.FUN_00f0fe60(&icon) = target;
             icon = current + 100;
         }
     }
