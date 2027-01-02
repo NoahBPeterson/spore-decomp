@@ -13850,6 +13850,8 @@ extern "C" void FUN_00b1e500();                                   // 0x00b1e500
 void FUN_00ff9520();                                              // 0x00ff9520
 int GetUniverseContext();                                         // 0x01021080
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); class cEmpire; cEmpire* GetPlayerEmpire(); void* CastingManager(); void __cdecl SetPoliticalIDForPlanetRecord(void* planet, uint32_t id); }   // 0x010212a0, 0x01021300, 0x00b3d480
+#include "SP/GameDataListOf.h"
+namespace SP { class cCity; class cVehicle; }
 namespace NewOwner {
 template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
 template <> struct Slots<0> {};
@@ -13904,10 +13906,11 @@ struct TurretVector {                                             // eastl::fixe
 };
 struct RecordData { char mPad000[0x15c]; void** mpCitiesBegin; void** mpCitiesEnd; };   // +0x15c, SP::cPlanetRecord
 typedef NounList* (__thiscall* GetNounsCall)(void* manager, void* create, void* clear, void* add, void* isType, uint32_t type);
-__forceinline const OwnedNouns& GetNouns(void* add, uint32_t type)
+// every noun type has its own pair of callbacks, which retail's linker merged
+template <class T> __forceinline const OwnedNouns& GetNouns(void* add, uint32_t type)
 {
     void* const manager = SP::NounManager();
-    return ((GetNounsCall)&FUN_00b21340)(manager, (void*)CreateGameDataVector, (void*)Fn_00d3d420, add, &FUN_00b1e500, type)->mNouns;
+    return ((GetNounsCall)&FUN_00b21340)(manager, (void*)&SP::GameDataListOf<T>::Create, (void*)&SP::GameDataListOf<T>::Clear, add, &FUN_00b1e500, type)->mNouns;
 }
 }
 
@@ -13947,7 +13950,7 @@ void __cdecl SP::SetPoliticalIDForPlanetRecord(void* planet, uint32_t id)
             }
         }
 
-        const OwnedNouns& cities = GetNouns(&FUN_00acdff0, 0x18c43e8);
+        const OwnedNouns& cities = GetNouns<SP::cCity>(&FUN_00acdff0, 0x18c43e8);
         int j = 0;
         const int cityCount = cities.size();
         for (; j < cityCount; ++j) {
@@ -13973,7 +13976,7 @@ void __cdecl SP::SetPoliticalIDForPlanetRecord(void* planet, uint32_t id)
             ((ICivilization_s00be_bdd0*)city->mpWalls)->Fn_00bebdd0((const V3_&)civilization->mColor);
         }
 
-        const OwnedNouns& others = GetNouns(&FUN_00ae72d0, 0x18c6de8);
+        const OwnedNouns& others = GetNouns<SP::cVehicle>(&FUN_00ae72d0, 0x18c6de8);
         const int otherCount = others.size();
         for (int o = 0; o < otherCount; ++o)
             others.mpBegin[o]->SetPoliticalID(id);
@@ -14210,7 +14213,7 @@ void PlanetCls::FUN_00c74280()
     ScanNode* node = (ScanNode*)planet->mScanned.find(&context);
     EaMap& scanned = node->mMaps[2];
 
-    const NewOwner::OwnedNouns& artifacts = NewOwner::GetNouns(&FUN_00ae72d0, 0x18c6de8);
+    const NewOwner::OwnedNouns& artifacts = NewOwner::GetNouns<SP::cVehicle>(&FUN_00ae72d0, 0x18c6de8);
     const int count = artifacts.size();
     for (int i = 0; i < count; ++i) {
         Key12* key = static_cast<ArtifactNoun*>(artifacts.mpBegin[i])->mResource.GetKey();
