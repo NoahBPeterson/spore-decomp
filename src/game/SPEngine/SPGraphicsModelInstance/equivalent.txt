@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0cModelInstanceRetail@SP@@QAE@XZ  00740e90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Process@cModelAnimData@SP@@QAEXPAUcNotifyOther@2@@Z  0073bb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?AddAnimationsFromArena@cModelInstance_s741b10@SP@@QAEXPAUArenaOwner_s741b10@2@HPAG1@Z  00741b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

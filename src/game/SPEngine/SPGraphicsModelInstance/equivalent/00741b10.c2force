@@ -1,0 +1,4 @@
+# 0x00741b10: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsModelInstance.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?AddAnimationsFromArena@cModelInstance_s741b10@SP@@QAEXPAUArenaOwner_s741b10@2@HPAG1@Z 755
+swap ?AddAnimationsFromArena@cModelInstance_s741b10@SP@@QAEXPAUArenaOwner_s741b10@2@HPAG1@Z 779
