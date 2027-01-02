@@ -1,1 +1,2 @@
 01536d48 kDefaultClusterNormal
+0140d4e4 kVertexIndexMasks

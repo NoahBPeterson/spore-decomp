@@ -5414,7 +5414,8 @@ __declspec(noinline) SectionRecord* CopySections(const SectionRecord* first, con
 
 namespace port_00720070 { struct Stream; void CreateData(Stream* stream); }                     // 0x00720070
 struct Vec16 { void resize(unsigned int n); };                                                 // 0x004751a0
-extern const uint32_t g_d4e0[];                                                               // 0x0140d4e0
+extern const uint32_t g_d4e0[];                                                               // 0x0140d4e0, by element size
+extern const uint32_t kVertexIndexMasks[];                                                    // 0x0140d4e4, by element size - 1
 struct IndexArray_007368a0 {                                                                  // SP::cIndexArrayRef
     int        mNumElts;
     char*      mData;
@@ -5426,7 +5427,7 @@ struct IndexArray_007368a0 {                                                    
     } mBuffer;
     __forceinline explicit IndexArray_007368a0(int n) : mNumElts(n), mData(0), mEltSize(4), mEltStride(4) {}
     __forceinline uint32_t Get(int i) const { return *(const uint32_t*)(mData + i * mEltStride) & g_d4e0[mEltSize]; }
-    __forceinline uint32_t GetMasked(int i) const { const int at = i * mEltStride; return g_d4e0[mEltSize] & *(const uint32_t*)(mData + at); }
+    __forceinline uint32_t GetMasked(int i) const { return *(const uint32_t*)(mData + i * mEltStride) & kVertexIndexMasks[mEltSize - 1]; }
     __forceinline void Set(int i, uint32_t value) { *(uint32_t*)(mData + i * mEltStride) = value; }
     __forceinline IndexArray_007368a0& operator=(const IndexArray_007368a0& x)
     {
