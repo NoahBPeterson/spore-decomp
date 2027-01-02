@@ -15973,3 +15973,14 @@ __forceinline unsigned int __cdecl ReadLine(void* s, char* b, int n) { return EA
 __forceinline void* __cdecl ObjectError() { return EA::ResourceMan::GetManager(); }
 __forceinline void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, uint len)
     { return EA::ConvertToString8((eastl::string8*)out, s, len); }
+
+// eastl's find in the 12-byte-node tables (0x00645ed0, port_a301f0::HashMap_a301f0::find above), under the names the code
+// above declares for it.
+__forceinline void*__cdecl operator new(unsigned int, port_a301f0::Iter_a301f0* p, int) { return p; }
+#define FIND_645ED0(out, key) new ((port_a301f0::Iter_a301f0*)(out), 0) port_a301f0::Iter_a301f0(((port_a301f0::HashMap_a301f0*)this)->find(key))
+__forceinline GIter* FHT::find(GIter* out, const unsigned& key) { FIND_645ED0(out, key); return out; }
+__forceinline HIter* HT4::findInto(HIter* out, const unsigned& key) { FIND_645ED0(out, key); return out; }
+__forceinline HIter HT4::find(const unsigned& key) { HIter r; FIND_645ED0(&r, key); return r; }
+__forceinline void HTable::find(void* out, const uint* key) { FIND_645ED0(out, *key); }
+__forceinline void HTable_s00a2_90b0::find(HIter_s00a2_90b0* out, const unsigned* key) { FIND_645ED0(out, *key); }
+__forceinline void U32Table::find(HIter_s00a2_8120* out, const void* key) { FIND_645ED0(out, *(const unsigned*)key); }
