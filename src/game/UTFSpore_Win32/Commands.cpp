@@ -17,6 +17,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cOptionsSpec.h"
 #include "EA/ArgScript/cCommandStateT.h"
+#include "EA/ArgScript/cMetaCommandBase.h"
 #include "EA/ArgScript/cState.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Swarm/cEffectsParser.h"
@@ -28,20 +29,11 @@ namespace EA { namespace ArgScript { inline cICommand::cICommand() {} inline cIB
 // unnamed retail callees and globals (address in the comment)
 #include <string.h>
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern void* vtbl_SPSkinPaintClear[];
-extern void* vtbl_SPSkinPaintDistributeParticles[];
 #pragma intrinsic(strlen)
 
 // ---- items of slice s0083b810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];
 static __forceinline char* EmptyText() { return (char*)gEmptyString16; }
-extern void* vtbl_SPSkinPaintClear[];
-extern void* vtbl_SPSkinPaintDistributeParticles[];
-struct cMetaCommandBase {
-    void** vtbl; void* mParser; int mRefCount;
-    cMetaCommandBase(); // 0x0083c840
-    int Release();      // 0x0083c7d0
-};
 // ---- items of slice s0083b810 end
 
 // ---- items of slice s0083c900 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -254,11 +246,11 @@ int EA::ArgScript::cBlockCommandBase::Release()
 }
 
 // @ 0x0083c7d0
-int cMetaCommandBase::Release()
+int EA::ArgScript::cMetaCommandBase::Release()
 {
     int n = --mRefCount;
     if (mRefCount == 0) {
-        ((void(__thiscall*)(void*, int))vtbl[0x1c / 4])(this, 1);
+        delete this;
         n = 0;
     }
     return n;
@@ -274,11 +266,15 @@ cCommandBase::cCommandBase()
 } }
 
 // @ 0x0083c840
-cMetaCommandBase::cMetaCommandBase()
+EA::ArgScript::cMetaCommandBase::cMetaCommandBase()
 {
-    vtbl = vtbl_SPSkinPaintDistributeParticles;
     mParser = 0;
     mRefCount = 0;
+}
+
+// @ 0x0083c7c0
+EA::ArgScript::cMetaCommandBase::~cMetaCommandBase()
+{
 }
 
 extern "C" void _ReadWriteBarrier();
@@ -588,6 +584,21 @@ int EA::ArgScript::cCommandBase::AddRef()
 }
 
 const char* EA::ArgScript::cCommandBase::Description(EA::ArgScript::tHelpType) const
+{
+    return 0;
+}
+
+void EA::ArgScript::cMetaCommandBase::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState*)
+{
+    mParser = parser;
+}
+
+int EA::ArgScript::cMetaCommandBase::AddRef()
+{
+    return ++mRefCount;
+}
+
+const char* EA::ArgScript::cMetaCommandBase::Description(EA::ArgScript::tHelpType) const
 {
     return 0;
 }

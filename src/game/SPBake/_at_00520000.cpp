@@ -11,6 +11,7 @@ extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 #pragma intrinsic(_InterlockedIncrement)
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "SP/EditorUtils/ExportContainers.h"
 #include "SP/cIndexArrayRef.h"
 #include "SP/tMDSemantic.h"
@@ -2438,7 +2439,6 @@ class cComponentBase_s0052_e1f0 : public cIComponent_s0052_e1f0, public RefCount
 class cDescription_s0052_e1f0 : public RefCountTemplate_s0052_e1f0<int> { public:
     cDescription_s0052_e1f0() {}
 };
-class cEffectsParser_s0052_e1f0;
 }  // namespace Swarm
 }  // namespace EA
 
@@ -2519,10 +2519,10 @@ template <typename T, typename Base> struct cCommandStateT_s0052_e520 : Base {
     T* mState;
     void OnRegister(cIParser* parser, cState* state);
 };
-template <> void cCommandStateT_s0052_e520<Swarm::cEffectsParser_s0052_e1f0, cCommandBase>::OnRegister(
+template <> void cCommandStateT_s0052_e520<Swarm::cEffectsParser, cCommandBase>::OnRegister(
     cIParser* parser, cState* state)
 {
-    mState = state ? (Swarm::cEffectsParser_s0052_e1f0*)((char*)state - 0xc) : 0;
+    mState = static_cast<Swarm::cEffectsParser*>(state);
     cCommandBase::OnRegister(parser, state);
 }
 }}  // namespace EA::ArgScript

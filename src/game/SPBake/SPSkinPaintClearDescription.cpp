@@ -7,6 +7,7 @@
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/AutoRefCount.h"
 #include "sse_helpers.h"
@@ -14,6 +15,7 @@
 #include "rw/math/vpu/Vector3.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/IO/IStream.h"
+#include "EA/Swarm/cEffectsParser.h"
 extern wchar_t gEmptyString16[];
 int Vsnprintf8(char *, unsigned int, char const *, char *);
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
@@ -198,22 +200,8 @@ public:
 };
 }
 }
-namespace EA {
-namespace Swarm {
-class cEffectsParser {
+class cSPSkinPaintClearCommand_s0052d460 : public EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cCommandBase> {
 public:
-    __int64 LookupRes(int kind, const char* name);                                             // 0x00a6ec40
-};
-}
-}
-
-struct cEffectsParser_s00a6_f110__g7 {  // EA::Swarm::cEffectsParser, defined in Swarm/EffectsParser.cpp
-    void AddAnonDescription(EA::ArgScript::cArguments* args, int type, int desc, bool flags);  // 0x00a6fd40
-};
-
-class cSPSkinPaintClearCommand_s0052d460 : public EA::ArgScript::cCommandBase {
-public:
-    EA::Swarm::cEffectsParser* mState;   // +0xc
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
 // ---- items of slice s0052d460 end
@@ -339,18 +327,18 @@ void cSPSkinPaintClearCommand_s0052d460::Execute(EA::ArgScript::cArguments& args
     if ((optArgs = args.OptionArguments("hairTexture", 1)) != 0)
     {
         desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagHairTex;
-        desc->mHairTextureInstance = mState->LookupRes(0, optArgs[0]);
+        desc->mHairTextureInstance = mState->ResourceIDFromName(kFXTextureResource, optArgs[0]);
     }
     if ((optArgs = args.OptionArguments("hairPrintGeom", 1)) != 0)
     {
         desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagHairPrintGeom;
-        desc->mHairPrintGeomInstance = mState->LookupRes(2, optArgs[0]);
+        desc->mHairPrintGeomInstance = mState->ResourceIDFromName(kFXModelResource, optArgs[0]);
     }
     if (desc->mBitFlags == 0)
         throw EA::ArgScript::cError_s0052d460("must specify at least one option");
     if (hasBump != hasSpec)
         throw EA::ArgScript::cError_s0052d460("must clear bump and spec channels simultaneously");
-    ((cEffectsParser_s00a6_f110__g7*)mState)->AddAnonDescription(&args, 0x22, (int)(cSPSkinPaintClearDescription*)desc, false);
+    mState->AddAnonDescription(&args, kSPCmptSkinPaintClear, &reinterpret_cast<EA::Swarm::cDescription&>(*desc.mpObject), false);
 }
 
 // @ 0x0052df30

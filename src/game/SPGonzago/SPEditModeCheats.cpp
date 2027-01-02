@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cMetaCommandBase.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Hash/HashString.h"
 #include "SP/cGameData.h"
@@ -65,13 +66,6 @@ struct cArguments {
     void  Done();                                           // 0x00837fa0
     ~cArguments();                                          // 0x00837fa0
     void  SplitIntoArguments(const wchar_t* pText);         // 0x008383c0
-};
-struct cMetaCommandBase {
-    cMetaCommandBase();                                     // 0x0083c840
-    void* mpVTable;                                         // +0x00
-    uint8_t mPad004[0x0c];                                  // +0x04 .. +0x0f
-
-    void Done();                                            // 0x0083c7c0
 };
 struct cParser {
     virtual void  v000();                                   // +0x00
@@ -427,7 +421,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 // @ 0x00d14e50
 void* cCommandGameplayMarker::Init()
 {
-    ((cMetaCommandBase*)this)->cMetaCommandBase::cMetaCommandBase();
+    ((EA::ArgScript::cMetaCommandBase*)this)->EA::ArgScript::cMetaCommandBase::cMetaCommandBase();
     mpVTable = g_14799b0;
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->EA::ArgScript::cArgumentSpec::cArgumentSpec(true);
     ((EA::ArgScript::cArguments*)&mArguments)->EA::ArgScript::cArguments::cArguments();
@@ -447,7 +441,6 @@ struct il2c_vc0_s00d14f00 {
     virtual void s0(); virtual void s1();
 };
 extern "C" unsigned char g_014799b0[];
-struct C_0083c7c0_s00d14f00 { void FUN_0083c7c0(); };
 // @ 0x00d14f00
 void* cCommandGameplayMarker::Destroy(uint8_t nFlags)
 {
@@ -460,7 +453,7 @@ void* cCommandGameplayMarker::Destroy(uint8_t nFlags)
     }
     ((cArguments*)(t1002 + 216))->~cArguments();
     ((ArgSpecDtor*)(t1002 + 16))->FUN_00405050();
-    ((C_0083c7c0_s00d14f00*)t1002)->FUN_0083c7c0();
+    ((EA::ArgScript::cMetaCommandBase*)t1002)->EA::ArgScript::cMetaCommandBase::~cMetaCommandBase();
     if ((unsigned char)((unsigned char)nFlags & 1) != 0) {
         operator delete[]((void *)t1002);
     }
