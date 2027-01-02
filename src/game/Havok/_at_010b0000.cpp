@@ -1690,8 +1690,8 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 					hkJacobianMotorSchema_s010b8b30* s = (hkJacobianMotorSchema_s010b8b30*)schema;
 					float rhs = s->m_velocityDelta + j->getRhs();
 					j->getRhs() = rhs;
-					float vel = getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
-					float impulse = clampMotorImpulse(*s, (rhs * s->m_tau - vel) * j->getInvJacDiag());
+					float error = getMotorError(*j, a, b, rhs, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
+					float impulse = clampMotorImpulse(*s, error * j->getInvJacDiag());
 					schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianMotorSchema_s010b8b30));
 					applyImpulse(*j, a, b, impulse);
 					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
@@ -1737,8 +1737,8 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 				{
 					hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 					const hkJacobianUserTauSchema_s010b8b30* s = static_cast<const hkJacobianUserTauSchema_s010b8b30*>(schema);
-					float vel = getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
-					float impulse = (s->m_tau * j->getRhs() - vel) * j->getInvJacDiag();
+					float error = getStabilizedError(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
+					float impulse = error * j->getInvJacDiag();
 					applyImpulse(*j, a, b, impulse);
 					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
 					jac = j->next(1);
