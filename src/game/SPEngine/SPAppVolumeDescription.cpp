@@ -17,14 +17,10 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Hash/HashString.h"
+#include "EA/Swarm/cEffectsParser.h"
 extern wchar_t gEmptyString16[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 inline void SetVectorXY(float* v, float x, float y) { *v++ = x; *v = y; }
-namespace EA {
-namespace Swarm {
-struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedA(int, int, void*);  // 0x00a6f090
-}; } }
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -58,7 +54,6 @@ struct cVolumeDescription : public EA::Swarm::cDescription {
   cVolumeDescription* CopyFields(const cVolumeDescription& source); // 0x007ee7f0
 };  // namespace SP
 }
-struct DescInstaller { void AddComponentDescription(void*, int, void*); };  // 0x00a6f9c0
     void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007ee060 end
 
@@ -79,9 +74,6 @@ struct EString {
     if (mpCap - mpBegin > 1 && mpBegin != 0) operator delete[](mpBegin);
   }
 };
-namespace EA { namespace Swarm { class cEffectsParser; } }
-namespace EA { namespace Swarm { struct cEffectsParser_s535880 { int GetInheritedDescription(int, int, void*); }; }}
-using ::EA::Swarm::cEffectsParser_s535880;  // 0x00a6f090
 
 // What the "volume" block's commands fill in.
 struct cVolumeState : EA::ArgScript::cState {
@@ -272,7 +264,7 @@ extern const char* g_VolumeCommandNames[5];  // 0x01540390
 // @ 0x007eea90
 void cVolumeEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-  mState = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
+  mState = static_cast<EA::Swarm::cEffectsParser*>(state);
   EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
   SetChildState(&mVolumeState);
   RegisterCommand(g_VolumeCommandNames[0], new ("ArgScript/VolumeAlpha", 0, 0, 0, 0) cVolumeAlphaCommand);
@@ -287,7 +279,7 @@ void cVolumeEffectCommand::OnEndBlock(bool failed)
 {
   if (!failed) {
     SP::cVolumeDescription* v = new ("Swarm", 0, 0, 0, 0) SP::cVolumeDescription(mVolumeState.mDesc);
-    ((DescInstaller*)mState)->AddComponentDescription(mDescName.mpBegin, 0x28, v);
+    mState->AddComponentDescription(mDescName.mpBegin, kSPCmptVolume, v);
   }
 }
 
@@ -377,9 +369,9 @@ void cVolumeEffectCommand::Execute(EA::ArgScript::cArguments* args)
   mDescName.assign(name, name + strlen(name));
   mVolumeState.mDesc.CopyFields(SP::cVolumeDescription());
   if (count > 1) {
-    const SP::cVolumeDescription* inherited = (const SP::cVolumeDescription*)((cEffectsParser_s535880*)mState)->GetInheritedDescription((int)names, count, (void*)0x28);
+    const EA::Swarm::cDescription* inherited = mState->GetInheritedDescription(names, count, kSPCmptVolume);
     if (inherited)
-      mVolumeState.mDesc.CopyFields(*inherited);
+      mVolumeState.mDesc.CopyFields(static_cast<const SP::cVolumeDescription&>(*inherited));
   }
   mParser->StartBlock(this);
 }
@@ -388,6 +380,13 @@ void cVolumeEffectCommand::Execute(EA::ArgScript::cArguments* args)
 struct cGroupVolumeCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cCommandBase> {   // vtable 0x0141472c
   virtual void Execute(EA::ArgScript::cArguments* args);
 };
+
+// @ 0x007ee510
+void cGroupVolumeCommand::Execute(EA::ArgScript::cArguments* args)
+{
+  const char* const* main = args->MainArguments(1);
+  mState->AddDescription(args, main[0], kSPCmptVolume, false);
+}
 
 // @ 0x007ef120
 void RegisterVolumeCommands(EA::ArgScript::cIBlockCommand* groupRegistry, EA::ArgScript::cIParser* commandRegistry)
