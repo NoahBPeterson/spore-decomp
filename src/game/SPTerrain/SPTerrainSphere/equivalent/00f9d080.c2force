@@ -1,3 +1,0 @@
-# 0x00f9d080: c2's choices that make cl 15.00 build retail's bytes from SPTerrainSphere.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?BuildSurfaceNormalOrientation@cTerrainSphere_s00f9_d080@SP@@QBE?AUcSurfaceOrientation@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@ABUQuaternion@2@M@Z 158
