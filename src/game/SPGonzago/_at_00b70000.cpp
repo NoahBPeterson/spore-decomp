@@ -4066,8 +4066,7 @@ void cObstacle::SetFlag(bool b)
         return;
     }
     typedef void (__thiscall* Notify)(void*, void*, unsigned);
-    if (!m70) return;
-    {
+    if (m70) {
         if (!b) {
             ((Rc*)m70)->f4 |= 1;
             Rc* o = (Rc*)m70;
@@ -4076,8 +4075,10 @@ void cObstacle::SetFlag(bool b)
             ((Rc*)m70)->f4 &= ~1;
             Rc* o = (Rc*)m70;
             ((Notify)o->vt->tbl->fn[0x16c / 4])((void*)o->vt, m70, 0);
+            return;
         }
     }
+    _ReadWriteBarrier();  // Share the return after setting the flag with the no-listener path.
 }
 
 // @ 0x00b73e70

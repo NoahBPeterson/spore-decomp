@@ -1,0 +1,5 @@
+# 0x00b677e0: c2's choices that make cl 15.00 build retail's bytes from _at_00b60000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?FUN_00b677e0@@YA?AUcSPColorRGB@@PAUObj@@@Z t813 edx
+tailmerge ?FUN_00b677e0@@YA?AUcSPColorRGB@@PAUObj@@@Z L91,L103 off
+tailmerge ?FUN_00b677e0@@YA?AUcSPColorRGB@@PAUObj@@@Z L46,L103 off

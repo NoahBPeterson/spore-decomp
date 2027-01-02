@@ -2705,22 +2705,27 @@ void AllPassFilterFunc(s32 count, f32 g1, f32 g2, f32* base, f32* work, f32* fee
             f32& w = work[n];
             w += 1.0e-18f;
             w -= 1.0e-18f;
-            feedforwardA[n] = base[n] - g1 * work[n];
+            const f32& in = base[n];
+            const f32 back = g1 * work[n];
+            feedforwardA[n] = in - back;
             f32& f = feedforwardA[n];
             f += 1.0e-18f;
             f -= 1.0e-18f;
-            feedforwardB[n] = (f * g1 + work[n]) * g2;
+            const f32 fed = f * g1;
+            feedforwardB[n] = (fed + work[n]) * g2;
         }
     } else {
         for (s32 n = 0; n < count; ++n) {
             f32& w = work[n];
-            f32 biased = w + 1.0e-18f;
+            const f32 biased = w + 1.0e-18f;
             w = biased - 1.0e-18f;
-            feedforwardA[n] = base[n] - g1 * work[n];
+            const f32 back = g1 * work[n];
+            feedforwardA[n] = base[n] - back;
             f32& f = feedforwardA[n];
-            f += 1.0e-18f;
-            f -= 1.0e-18f;
-            feedforwardB[n] += (f * g1 + work[n]) * g2;
+            const f32 biasedF = f + 1.0e-18f;
+            f = biasedF - 1.0e-18f;
+            const f32 fed = f * g1;
+            feedforwardB[n] += (fed + work[n]) * g2;
         }
     }
 }

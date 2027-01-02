@@ -178,3 +178,4 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?DoMessage@ViewWinProc@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00eeba40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?DoMessage@cScenarioEditModeBehaviorUI@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  00ee4390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Bake@View@@QAEXPAX@Z  00eeacc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?Rebuild@View@@QAEXE@Z  00eeaf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

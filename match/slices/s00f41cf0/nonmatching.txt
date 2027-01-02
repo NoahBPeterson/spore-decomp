@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00f420d0  1097  complete two-pass per-tutorial action cost evaluator (1196 bytes): pass 0 handles type 3, pass 1 handles types 6/7/9/10, fixed-action special case, map-accumulated costs and out-index; replaced the initial std::map with a self-contained ordered CostEntry array to clear the UNSUPPORTED unresolved std/CRT imports; difftest default WEAK 41 valid/22.2% cov (100 inputs); residual is the vector_map helper calls, register allocation and the 1121-vs-1196 size gap

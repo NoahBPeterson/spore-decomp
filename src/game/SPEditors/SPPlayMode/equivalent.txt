@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/SPPlayMode.cpp  ?CollisionUpdate@cSPPlayMode@SP@@QAEXXZ  00629de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

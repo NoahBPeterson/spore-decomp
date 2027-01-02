@@ -5,4 +5,3 @@
 #   (default inputs; --time-limit is a runtime bound only -- the default 600s/function is
 #    ~2h for this slice and gets the harness interrupted)
 00b73cd0  189  Simulator::cObstacle reset variant. Complete: the same reset sequence as 0xb73bc0 but leading with the m2c virtual-slot release. Spill/register layout differs. | difftest: PASS - 354 valid inputs, 100% coverage (90/90), 0 mismatches
-00b73de0  111  Simulator::cObstacle set-flag + notify. Complete: m34 bit update, then either the thiscall member at 0xa887b0 (reads [ecx+0xbc]/[ecx+0xc0], takes (int,float) on the stack, called on m54) when m54, or the m70 refcount-flag update + virtual slot 0x16c call. Branch/register layout differs. | difftest: PASS - 299 valid inputs, 100% coverage (46/46), 0 mismatches [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]

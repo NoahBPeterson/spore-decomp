@@ -5621,13 +5621,14 @@ static inline cStarRecordVisual_s0100_8910* FindRecordVisual_s0100_8910(int32_t 
 {
     return GetStarMap_s0100_8910()->GetRecordVisual(star, kind, index);
 }
-static inline bool HasShipFrom_s0100_8910(const Ambush::ShipRef* first, const Ambush::ShipRef* last, const Ambush::Star* star)
+static inline const Ambush::Ship* FindShipFrom_s0100_8910(const Ambush::ShipRef* first, const Ambush::ShipRef* last, const Ambush::Star* star)
 {
     for (; first != last; ++first) {
-        if (first->mpObject->mpHome == star)
-            return true;
+        const Ambush::Ship* ship = first->mpObject;
+        if (ship->mpHome == star)
+            return ship;
     }
-    return false;
+    return 0;
 }
 
 // @ 0x01008910
@@ -5675,7 +5676,7 @@ void cSPSimulatorSpaceGame_s0100_8910::GalaxyTestForIntercept()
             continue;
         if (DistanceSq_s0100_8910((Vec3_s0100_8910*)pCiv->GetCities(), pPlayerPos) < fRadiusSq) {
             if (((cEmpire_s0100_8910*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(nEmpire))->IsAtWarWithPlayer()) {
-                if (!HasShipFrom_s0100_8910(((Ambush::Ships&)mNPC_UFOs).mpBegin, ((Ambush::Ships&)mNPC_UFOs).mpEnd, (Ambush::Star*)pCiv)) {
+                if (!FindShipFrom_s0100_8910(((Ambush::Ships&)mNPC_UFOs).mpBegin, ((Ambush::Ships&)mNPC_UFOs).mpEnd, (Ambush::Star*)pCiv)) {
                     cEmpire_s0100_8910* pEmpire = (cEmpire_s0100_8910*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(nEmpire);
                     if (!UFOFactory_s0100_8910()->HasUFOTypeA(((uint32_t(__thiscall*)(void*))&::FUN_00c326b0)(pEmpire), 0)) {
                         if (!UFOFactory_s0100_8910()->HasUFOTypeB(((uint32_t(__thiscall*)(void*))&::FUN_00c326b0)(pEmpire))) {

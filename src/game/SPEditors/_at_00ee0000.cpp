@@ -3,7 +3,6 @@ extern "C" char g_13eb394[];
 extern "C" char vtbl_SlotMessage[];  // 0x013eb844
 extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 extern "C" char g_13ec458[];
-extern "C" char g_140b5a0[];
 extern "C" char g_14426a0[];
 extern "C" char g_148aba8[];
 extern "C" char g_148abb8[];
@@ -2110,7 +2109,6 @@ struct Entry {
     void  TrackPoint(void* pWin, RectF* pPoint);         // 0xee9f10
     void  SetColor(ColorRGB_s00ee_9840 color);                     // 0xeea190
     void  NotifyChanged();                               // 0xeea260
-    ColorRGB_s00ee_9840 GetColor() const { return mColor; }
     void  OnClick(int a, int b);                         // 0xeea2f0
     uint8_t Init(EA::UTFWin::IWindow* pOwner, float pos, float r, float g, float b,
                  IRefObj* pPoints);                      // 0xeea3c0
@@ -2187,7 +2185,6 @@ struct View {
     void     GetEntryColor(float* pOut, void* id);       // 0xeeaa90
     View();                                             // 0xeeab00
     eastl::vector<Entry*>& Entries() { return *(eastl::vector<Entry*>*)&mEntriesBegin; }
-    struct EntryHolderVector& EntryHolders() { return *(EntryHolderVector*)&mEntriesBegin; }
     ColorRGB_s00ee_9840 SampleColor(float x);            // 0xeeab90
     void     Bake(void* pTarget);                        // 0xeeacc0
     void     ShutdownView();                             // 0xeeae70
@@ -8727,7 +8724,8 @@ void View::ShutdownView()
     }
 }
 
-// What an entry looks like to the view: calls through its table.
+// @ 0x00eeaf00
+// The entry as View reaches it through its vtable.
 struct EntryCalls {
     virtual void AddRef();
     virtual void Release();
@@ -8736,119 +8734,89 @@ struct EntryCalls {
     virtual void V20(); virtual void V24();
     virtual void ShowChildren(int visible);                            // +0x28
 };
-extern "C" const float g_zero;                                             // 0x01485378, 0.0f
-static __forceinline ColorRGB_s00ee_9840 ColorDifference(const ColorRGB_s00ee_9840& a, const ColorRGB_s00ee_9840& b) { return ColorRGB_s00ee_9840(a.r - b.r, a.g - b.g, a.b - b.b); }
-static __forceinline ColorRGB_s00ee_9840 ColorScaled(const ColorRGB_s00ee_9840& a, float f) { return ColorRGB_s00ee_9840(a.r * f, a.g * f, a.b * f); }
-static __forceinline ColorRGB_s00ee_9840 ColorSum(const ColorRGB_s00ee_9840& a, const ColorRGB_s00ee_9840& b) { return ColorRGB_s00ee_9840(a.r + b.r, a.g + b.g, a.b + b.b); }
-static __forceinline EA::UTFWin::IWindow* AssetWindow(const View* pView) { return pView->mAssetView; }
-
-// The view's entries, each held by a counted reference.
-struct EntryHolder {
-    Entry* mpObject;
-    Entry* operator->() const { return mpObject; }
-};
-struct EntryHolderVector {
-    EntryHolder* mpBegin;
-    EntryHolder* mpEnd;
-    EntryHolder* mpCapacity;
-    int size() const { return (int)(mpEnd - mpBegin); }
-    EntryHolder& operator[](int i) { return mpBegin[i]; }
-};
-// Appends the entry to the view's list, holding a reference to it meanwhile.
-static __forceinline void AppendEntry(View* pView, Entry* pEntry)
-{
-    EntryHolderVector& entries = *(EntryHolderVector*)&pView->mEntriesBegin;
-    Entry* pKept = pEntry;
-    EntryHolder holder = { pKept };
-    ((EntryCalls*)pKept)->AddRef();
-    if (entries.mpEnd < entries.mpCapacity) {
-        EntryHolder* const pSlot = entries.mpEnd;
-        entries.mpEnd = pSlot + 1;
-        if (pSlot != 0) {
-            pSlot->mpObject = pEntry;
-            ((EntryCalls*)pEntry)->AddRef();
-        }
-    } else {
-        ((void (__thiscall*)(EntryHolderVector*, EntryHolder*, const EntryHolder*))FUN_00aea5d0)(&entries, entries.mpEnd, &holder);
-        pKept = holder.mpObject;
+typedef EA::AutoRefCount<EntryCalls> CountedEntry;
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int, int a, int b);   // 0xaea5d0
+// The entries as the vector of counted references they are.  push_back is eastl's; the insert is the out-of-line one all
+// vectors of counted pointers share, and it keeps no pointer to the vector or the value (retail holds the new reference
+// in a register across the store), hence noalias.
+struct CountedEntries : eastl::vector<CountedEntry> {
+    void push_back(const CountedEntry& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) CountedEntry(value);
+        else
+            ((void (__thiscall*)(CountedEntries*, CountedEntry*, const CountedEntry*))FUN_00aea5d0)(this, mpEnd, &value);
     }
-    if (pKept != 0) ((EntryCalls*)pKept)->Release();
-}
-struct EntryMessageServer {
-    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10();
-    virtual void MessagePost(uint32_t id, void* pMessage, void* pHandler);
 };
+static inline CountedEntries& EntriesOf(View* view) { return *(CountedEntries*)&view->mEntriesBegin; }
+static inline EA::AutoRefCount<EA::UTFWin::IWindow>& AssetViewOf(View* view) { return *(EA::AutoRefCount<EA::UTFWin::IWindow>*)&view->mAssetView; }
+typedef ColorRGB_s00ee_9840 (__cdecl* ColorFromU32)(uint32_t);
+static inline float PositionOf(const Entry* e) { return e->mPos; }
+static inline ColorRGB_s00ee_9840 ColorOf(const Entry* e) { return e->mColor; }
+static inline void AssignColor(ColorRGB_s00ee_9840& out, const ColorRGB_s00ee_9840& v) { out.r = v.r; out.g = v.g; out.b = v.b; }
+static inline void MixColors(ColorRGB_s00ee_9840& out, ColorRGB_s00ee_9840 a, ColorRGB_s00ee_9840 b, float t)
+{
+    AssignColor(out, Lerp(a, b, t));
+}
+static inline Entry* AsEntry(EntryCalls* p) { return (Entry*)p; }
 
-// Adds an entry in the middle of the widest gap between the entries there are.
-// @ 0x00eeaf00
+// Adds an entry to the gradient: in the middle of the widest gap between the entries (the ends count as entries at 0
+// and 1), with the colour between its neighbours; next to the only entry, on the far side of the middle; or at 0 with
+// the default colour when there is none.
 __declspec(noinline) void View::Rebuild(uint8_t notify)
 {
-    typedef ColorRGB_s00ee_9840 Color;
     bool added = false;
-    float position;
-    Color color;
+    float x;
+    ColorRGB_s00ee_9840 color;
 
-    if (EntryHolders().size() == 0) {
-        position = 0.0f;
-        color = Color(kDefR, kDefG, kDefB);
-    } else {
-        if (EntryHolders().size() == 1) {
-            const float only = EntryHolders()[0]->mPos;
-            position = only < kHalf ? kOne : 0.0f;
-            if (notify) {
-                color = EntryHolders()[0]->GetColor();
-                added = true;
-            } else {
-                Color standard;
-                color = *(const Color*)ColorToVector3((cSPVector3*)&standard, 0xffebd870);
-            }
-        } else {
-            float widest = 0.0f;
-            int index = 0;
-            for (int i = 0; i < EntryHolders().size() + 1; ++i) {
-                const float high = i < EntryHolders().size() ? EntryHolders()[i]->mPos : kOne;
-                const float low = i > 0 ? EntryHolders()[i - 1]->mPos : 0.0f;
-                const float gap = high - low;
-                if (gap > widest) {
-                    widest = gap;
-                    index = i;
-                }
-            }
-            if (index == 0) {
-                position = 0.0f;
-                color = EntryHolders()[1]->GetColor();
-            } else if (index == EntryHolders().size()) {
-                position = kOne;
-                color = EntryHolders()[index - 1]->GetColor();
-            } else {
-                const float below = EntryHolders()[index - 1]->mPos;
-                position = widest * kHalf + below;
-                const Color high = EntryHolders()[index]->GetColor();
-                const Color low = (&EntryHolders()[index])[-1]->GetColor();
-                const Color mixed = ColorSum(low, ColorScaled(ColorDifference(high, low), kHalf));
-                color.r = mixed.r;
-                color.g = mixed.g;
-                color.b = mixed.b;
-            }
+    if (EntriesOf(this).size() == 0) {
+        x = 0.0f;
+        color = ColorRGB_s00ee_9840(kDefR, kDefG, kDefB);
+    } else if (EntriesOf(this).size() == 1) {
+        Entry* const e = AsEntry(EntriesOf(this)[0]);
+        x = (kHalf > PositionOf(e)) ? kOne : 0.0f;
+        if (notify) {
+            color = ColorOf(AsEntry(EntriesOf(this)[0]));
             added = true;
+        } else {
+            color = ((ColorFromU32)ColorToVector3)(0xffebd870);
         }
-        if (!(position >= g_zero && position <= kOne)) return;
-    }
-
-    Entry* pEntry;
-    void* p = operator new[](0x54, "UI", 0, 0, 0, 0);
-    if (p != 0) {
-        pEntry = ((Entry*)p)->Ctor_00ee9be0();
     } else {
-        pEntry = 0;
+        float best = 0.0f;
+        int bestIdx = 0;
+        for (int i = 0; i < (int)EntriesOf(this).size() + 1; ++i) {
+            const float hi = (i < (int)EntriesOf(this).size()) ? AsEntry(EntriesOf(this)[i])->mPos : kOne;
+            const float lo = (i > 0) ? AsEntry(EntriesOf(this)[i - 1])->mPos : 0.0f;
+            const float d = hi - lo;
+            if (d > best) { best = d; bestIdx = i; }
+        }
+        if (bestIdx == 0) {
+            x = 0.0f;
+            color = ColorOf(AsEntry(EntriesOf(this)[1]));
+        } else if (bestIdx == (int)EntriesOf(this).size()) {
+            x = kOne;
+            color = ColorOf(AsEntry(EntriesOf(this)[bestIdx - 1]));
+        } else {
+            x = best * kHalf + PositionOf(AsEntry(EntriesOf(this)[bestIdx - 1]));
+            MixColors(color, AsEntry(EntriesOf(this)[bestIdx - 1])->mColor, AsEntry(EntriesOf(this)[bestIdx])->mColor, kHalf);
+        }
+        added = true;
     }
-    ((EntryCalls*)pEntry)->Init(AssetWindow(this), position, color, this);
-    ((EntryCalls*)pEntry)->ShowChildren(1);
 
-    AppendEntry(this, pEntry);
-
-    if (added) pEntry->NotifyChanged();
-    if (notify) ((EntryMessageServer*)SP::MessageServer())->MessagePost(0xd69290d7, 0, 0);
+    if (x >= kZero && x <= kOne) {
+        void* const p = operator new[](0x54, g_allocName_13f6b3c, 0, 0, 0, 0);
+        Entry* const pEntry = p ? ((Entry*)p)->Ctor_00ee9be0() : 0;
+        EntryCalls* const entry = (EntryCalls*)pEntry;
+        entry->Init(AssetViewOf(this), x, color, this);
+        entry->ShowChildren(1);
+        EntriesOf(this).push_back(CountedEntry(entry));
+        if (added)
+            pEntry->NotifyChanged();
+        if (notify) {
+            void* ms = SP::MessageServer();
+            ((void (__thiscall *)(void*, uint32_t, void*, void*))(((void**)*(void***)ms)[0x14 / 4]))(ms, 0xd69290d7, 0, 0);
+        }
+    }
 }
 
 struct il2c_gm0_s00eeb280 { void m(); };
@@ -9310,7 +9278,6 @@ struct RenderCtx {
 struct IRefCountPtr { IRefCountPtr(EA::COM::IRefCount* p); };         // 0x00572660
 struct ScenarioTerrain { void FUN_00f31ec0(); };                      // 0x00f31ec0
 
-// The virtual functions of a gradient entry that the view calls.
 // A reference to an entry: the constructor is the shared one at 0x00572660, the release is inlined.
 struct EntryPtr {
     Entry* mpObject;
@@ -9336,6 +9303,7 @@ typedef void (__thiscall* CollectEntriesFn)(View* pView, FloatVec* pPositions, V
 struct ScenarioFloatVector { float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAllocator[2]; ScenarioFloatVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {} __forceinline ~ScenarioFloatVector() { FUN_004e1bf0((Vec3Vec*)this); } };
 struct ScenarioColorVector { float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAllocator[2]; ScenarioColorVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {} __forceinline ~ScenarioColorVector() { FUN_00540520((FloatVec*)this); } };
 
+static __forceinline EA::UTFWin::IWindow* AssetWindow(const View* pView) { return pView->mAssetView; }
 static __forceinline void AddEntry(View* pView, Entry* pEntry) { ((EntryPtrVector*)&pView->mEntriesBegin)->PushBack(EntryPtr(pEntry)); }
 // Starts dragging the entry; its SetRect is declared with plain integers.
 static __forceinline void BeginDrag(Entry* pEntry, EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& message, bool select)

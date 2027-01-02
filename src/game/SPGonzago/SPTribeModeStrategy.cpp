@@ -4283,13 +4283,6 @@ static __forceinline cSPVector3 ScaledVector(const cSPVector3& v, float scale)
     scaled.z = v.z * scale;
     return scaled;
 }
-static __forceinline cSPVector3 NormalizedVector(const cSPVector3& v)
-{
-    float square = v.z * v.z;
-    square += v.y * v.y;
-    square += v.x * v.x;
-    return ScaledVector(v, 1.0f / sqrtf(square + 1.0e-8f));
-}
 
 // Shows the effect `id` at the point of the planet's surface under `cursor`, standing on the terrain's normal or on the
 // planet's radius.
@@ -4310,7 +4303,13 @@ extern "C" void ShowSelection(const cSPVector3& cursor, u32 id, u32 group, float
             up = *(const cSPVector3*)((cPlanetModel*)SP::PlanetModel())->GetNormalAt((Vec3*)&normal, (const Vec3*)&position);
         }
         else
-            up = NormalizedVector(position);
+        {
+            const float& z = position.z;
+            float square = z * z;
+            square += position.y * position.y;
+            square += position.x * position.x;
+            up = ScaledVector(position, 1.0f / sqrtf(square + 1.0e-8f));
+        }
         cSPVector3 facing;
         SP::FindOrthoVector(&facing, up);
         cSPMatrix3 rotation;

@@ -12118,6 +12118,12 @@ static __forceinline PathSlot* Trace_00cb2f70(SimWorld* vehicle) { return ((Path
 static __forceinline Point_00cb2f70 Minus_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return Point_00cb2f70(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline Point_00cb2f70 Scaled_00cb2f70(const Point_00cb2f70& v, float s) { return Point_00cb2f70(v.x * s, v.y * s, v.z * s); }
 static __forceinline float Dot_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct Gap_00cb2f70 {                       // the way to a point, with its squared length
+    float mLengthSquared;
+    Point_00cb2f70 mOffset;
+    __forceinline Gap_00cb2f70() {}
+};
+static __forceinline void SetDifference_00cb2f70(Point_00cb2f70& out, const Point_00cb2f70& a, const Point_00cb2f70& b) { out.x = a.x - b.x; out.y = a.y - b.y; out.z = a.z - b.z; }
 static __forceinline const float& Larger_00cb2f70(const float& a, const float& b) { return a < b ? b : a; }
 
 // @ 0x00cb2f70
@@ -12137,10 +12143,11 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
 
     const Point_00cb2f70& goal = *(const Point_00cb2f70*)path->mCurrent.mPoint;
     const Point_00cb2f70 here = position;
-    const Point_00cb2f70 offset = Minus_00cb2f70(goal, here);
-    const float distanceSquared = Dot_00cb2f70(offset, offset);
+    Gap_00cb2f70 gap;
+    SetDifference_00cb2f70(gap.mOffset, goal, here);
+    gap.mLengthSquared = Dot_00cb2f70(gap.mOffset, gap.mOffset);
     const float timeBlocked = mover->mTimeBlocked;
-    float distance = sqrtf(distanceSquared);
+    float distance = sqrtf(gap.mLengthSquared);
 
     const bool isNew = timeBlocked == 0.0f;
     bool checks = isNew;
@@ -12169,7 +12176,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
             tolerance = slowness * 2.0f;
         const bool hasArrived = ((Mover_00cb2f70*)obj->mp14)->HasArrived(distance, tolerance);
         SimPathUpdate((SimStepProvider*)obj, (SimObjA*)vehicle, (SimObjB*)path, hasArrived, distance);
-        if ((slowness > distance && 0.9f > Dot_00cb2f70(heading, Scaled_00cb2f70(offset, 1.0f / sqrtf(distanceSquared + 1e-08f)))) || hasArrived) {
+        if ((slowness > distance && 0.9f > Dot_00cb2f70(heading, Scaled_00cb2f70(gap.mOffset, 1.0f / sqrtf(gap.mLengthSquared + 1e-08f)))) || hasArrived) {
             if (path->mpBegin == path->mpEnd) {
                 Mover_00cb2f70* const self = MoverOf_00cb2f70(vehicle);
                 self->Move(Request_00cb2f70());

@@ -2,14 +2,21 @@
 // (spacing mfRingStep) around a centre point, projected onto the planet surface.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- (no /EHsc)
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 #include <new.h>
 
-struct Vector3 {
+struct Vector3Base {
     float x, y, z;
+    Vector3Base() {}
+    Vector3Base(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3Base(const Vector3Base& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Vector3 : Vector3Base {
     Vector3() {}
-    Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3(float ax, float ay, float az) : Vector3Base(ax, ay, az) {}
+    Vector3(const Vector3Base& v) : Vector3Base(v) {}
+    __forceinline void Set(const Vector3Base& v) { x = v.x; y = v.y; z = v.z; }
 };
 
 // eastl::vector<Vector3> (begin, end, capacity end, allocator)
@@ -23,15 +30,14 @@ struct Vector3Vec {
     void push_back(const Vector3& v)
     {
         if (mpEnd < mpCapacity) {
-            ::new ((void*)mpEnd) Vector3(v);
-            ++mpEnd;
+            ::new ((void*)mpEnd++) Vector3(v);
         } else {
             DoInsertValue(mpEnd, v);
         }
     }
 };
 
-Vector3 normalized_safe(const Vector3& v);                       // 0x00449c20 (cdecl, sret)
+Vector3Base normalized_safe(const Vector3& v);                       // 0x00449c20 (cdecl, sret)
 
 class cPlanetModel {
 public:
@@ -75,64 +81,47 @@ struct SamplePoints {
     void Rebuild();
 };
 
-static const float kEps = 1e-8f;
-
-// Retail adds the squares in a different order in each of the three normalisations.
-static __forceinline Vector3 Scale(const Vector3& v, const float& k)
+__forceinline Vector3Base operator*(const Vector3Base& v, float s) { return Vector3Base(v.x * s, v.y * s, v.z * s); }
+__forceinline Vector3Base operator+(const Vector3Base& a, const Vector3Base& b) { Vector3Base r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+__forceinline Vector3Base Cross(const Vector3Base& a, const Vector3Base& b) { return Vector3Base(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+__forceinline float Length(const Vector3Base& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+__forceinline Vector3 Normalized(const Vector3Base& v)
 {
-    return Vector3(v.x * k, v.y * k, v.z * k);
+    Vector3 r(v * (1.0f / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f)));
+    return r;
 }
-static __forceinline Vector3 NormalizedYZX(const Vector3& v)
+__forceinline Vector3 NormalizedXFirst(const Vector3Base& v)
 {
-    float sum = v.y * v.y;
-    sum += v.z * v.z;
-    sum += v.x * v.x;
-    float inv = 1.0f / sqrtf(sum + kEps);
-    return Vector3(v.x * inv, v.y * inv, v.z * inv);
+    Vector3 r(v * (1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)));
+    return r;
 }
-static __forceinline Vector3 NormalizedZYX(const Vector3& v)
-{
-    float sum = v.z * v.z;
-    sum += v.y * v.y;
-    sum += v.x * v.x;
-    float inv = 1.0f / sqrtf(sum + kEps);
-    return Vector3(v.x * inv, v.y * inv, v.z * inv);
-}
-static __forceinline Vector3 NormalizedXZY(const Vector3& v)
-{
-    float sum = v.x * v.x;
-    sum += v.z * v.z;
-    sum += v.y * v.y;
-    float inv = 1.0f / sqrtf(sum + kEps);
-    return Vector3(v.x * inv, v.y * inv, v.z * inv);
-}
-static __forceinline Vector3 Cross(const Vector3& a, const Vector3& b)
-{
-    return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-}
-
 struct Quaternion {
     float x, y, z, w;
+    Quaternion(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
 };
-static __forceinline Quaternion AxisAngle(const Vector3& axis, float angle)
+// The rotation by `angle` about `axis`.
+__forceinline Quaternion AxisAngle(const Vector3Base& axis, float angle)
 {
-    float half = angle * 0.5f;
-    float s = sinf(half);
-    Quaternion q;
-    q.x = axis.x * s;
-    q.y = axis.y * s;
-    q.z = axis.z * s;
-    q.w = cosf(half);
-    return q;
+    float s = sinf(angle * 0.5f);
+    float c = cosf(angle * 0.5f);
+    return Quaternion(axis.x * s, axis.y * s, axis.z * s, c);
 }
-static __forceinline Vector3 Rotate(const Quaternion& q, const Vector3& v)
+__forceinline Vector3 Scaled(const Vector3Base& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
+// `v` rotated by `q`.
+__forceinline Vector3 Rotate(const Vector3Base& v, Quaternion q)
 {
-    float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
-    float zy = q.z * q.y, yx = q.y * q.x, zx = q.z * q.x;
-    float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
-    return Vector3(((wy + zx) * v.z + (yx - wz) * v.y) * 2.0f + (1.0f - (zz + yy) * 2.0f) * v.x,
-                   ((wz + yx) * v.x + (zy - wx) * v.z) * 2.0f + (1.0f - (zz + xx) * 2.0f) * v.y,
-                   ((zx - wy) * v.x + (wx + zy) * v.y) * 2.0f + (1.0f - (xx + yy) * 2.0f) * v.z);
+    float yy = q.y * q.y;
+    float xx = q.x * q.x;
+    float xy = q.x * q.y;
+    float zz = q.z * q.z;
+    float xz = q.z * q.x;
+    float yz = q.y * q.z;
+    float wx = q.w * q.x;
+    float wy = q.y * q.w;
+    float wz = q.z * q.w;
+    return Vector3(2.0f * ((xy - wz) * v.y + (xz + wy) * v.z) + (1.0f - 2.0f * (yy + zz)) * v.x,
+        (1.0f - 2.0f * (xx + zz)) * v.y + 2.0f * ((xy + wz) * v.x + (yz - wx) * v.z),
+        2.0f * ((yz + wx) * v.y + (xz - wy) * v.x) + (1.0f - 2.0f * (yy + xx)) * v.z);
 }
 
 // @ 0x00e9ed80
@@ -151,41 +140,33 @@ void SamplePoints::Rebuild()
 
     Vector3 dir, up, right;
     viewer->GetCameraLocationInfo(0, &dir, &up, &right);
-    dir = NormalizedYZX(dir);
-    right = NormalizedZYX(right);
+    dir = NormalizedXFirst(dir);
+    right = Normalized(right);
+    Vector3 side(right);
+    float len = Length(mCentre);
+    up.Set(len > 0.01f ? Scaled(mCentre, 1.0f / len) : Vector3(normalized_safe(up)));
+    side = Normalized(Cross(up, side));
 
-    // Rotation axis: the direction from the planet centre to the sample centre.
-    Vector3 axis;
-    float len = sqrtf(mCentre.x * mCentre.x + mCentre.y * mCentre.y + mCentre.z * mCentre.z);
-    if (len > 0.01f) {
-        float k = 1.0f / len;
-        axis.x = mCentre.x * k;
-        axis.y = mCentre.y * k;
-        axis.z = mCentre.z * k;
-    } else {
-        axis = normalized_safe(up);
-    }
-
-    const Vector3 start = NormalizedXZY(Cross(axis, right));
-
-    float ringsF = (float)ceil((double)(mfRadius / mfRingStep));
-    float step = mfRadius / ringsF;
+    float rings = (float)ceil(mfRadius / mfRingStep);
+    float step = mfRadius / rings;
     float radius = step;
-    for (int nRings = (int)ringsF; nRings > 0; --nRings) {
+    int ringCount = SseTruncToInt(rings);
+    for (int ring = 0; ring < ringCount; ++ring) {
         float angle = 0.0f;
         int n = (int)((1.0f / step) * kTwoPi * radius);
         float da = kTwoPi / (float)n;
-        if (n > 0) {
-            const Vector3 v = Scale(start, radius);
-            do {
-                const Vector3 r = Rotate(AxisAngle(axis, angle), v);
-                Vector3 p(mCentre.x + r.x, mCentre.y + r.y, mCentre.z + r.z);
-                Vector3 out;
-                pm->ProjectToSurface(&out, &p);
-                mPoints.push_back(out);
-                ++mnPoints;
-                angle += da;
-            } while (--n);
+        for (int i = 0; i < n; ++i) {
+            Vector3 v;
+            v.x = side.x * radius;
+            v.y = side.y * radius;
+            v.z = side.z * radius;
+            Vector3 r(Rotate(v, AxisAngle(up, angle)));
+            Vector3 p(mCentre + r);
+            Vector3 out;
+            pm->ProjectToSurface(&out, &p);
+            mPoints.push_back(out);
+            ++mnPoints;
+            angle += da;
         }
         radius += step;
     }

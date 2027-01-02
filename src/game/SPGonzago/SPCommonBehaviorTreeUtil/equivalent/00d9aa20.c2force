@@ -1,7 +1,0 @@
-# 0x00d9aa20: c2's choices that make cl 15.00 build retail's bytes from SPCommonBehaviorTreeUtil.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?FUN_00d9aa20@@YAXPAVcActionCircle@SP@@@Z local658 xmm4
-reg ?FUN_00d9aa20@@YAXPAVcActionCircle@SP@@@Z local659 xmm3
-reg ?FUN_00d9aa20@@YAXPAVcActionCircle@SP@@@Z local657 xmm5
-reg ?FUN_00d9aa20@@YAXPAVcActionCircle@SP@@@Z local1063 xmm6
-reg ?FUN_00d9aa20@@YAXPAVcActionCircle@SP@@@Z t1024 xmm6

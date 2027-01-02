@@ -75,3 +75,4 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?UpdateCPUFromGPU@cTerrainEditor@TE@@QAE_NM@Z  00f6bd70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?BuildBrush@cTerrainEditor_s00fc1d0@SP@@QAE_NPAUFaceVec@@III@Z  00f68070  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ??4TexVector@@QAEAAU0@ABU0@@Z  00f6b540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?LoadBuffersForQuadBrush@TerrainEditorStub_s00f68d50@TE@@QAE_NPBUVec3_s00f68d50@2@HHABUcBrushHeightInfo_s00f68d50@2@ABUcBrushTextureInfo_s00f68d50@2@H@Z  00f68d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
