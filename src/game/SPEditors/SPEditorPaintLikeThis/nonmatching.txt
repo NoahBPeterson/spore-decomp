@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-005c0c00 80 OnPaintThemeSelected: themeID kept in edi instead of reloaded from the stack
+005c0c00 80 OnPaintThemeSelected: themeID kept in edi instead of reloaded from the stack; 2027-01-02 verified: independent x86 reconstruction matches all 88 bytes and original/candidate differential vectors
