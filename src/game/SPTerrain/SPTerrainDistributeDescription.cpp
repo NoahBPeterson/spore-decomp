@@ -5,11 +5,14 @@
 #include "SP/cTerrainDistributeInfo.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cIBlockCommand.h"
+#include "EA/ArgScript/cIParser.h"
 #include "EA/Variant.h"
-#include "EA/Text/Font.h"
+#include "eastl/cleared_string8.h"
 #include <intrin.h>
 #include <math.h>
 #include <new>
@@ -18,9 +21,6 @@ struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
     void InstallA(char const*, int, int);  // 0x00a6f9c0
 };
 void operator delete[](void*);  // 0x00f47380
-struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
-    BasicString* assign(char const*, char const*);  // 0x00454cb0
-};
 namespace EA { namespace Swarm {
 struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
     int MapFindA(char const*);  // 0x00a6eaf0
@@ -28,6 +28,7 @@ struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
 struct Quad16;
 extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -40,15 +41,8 @@ using SP::cPropertyList;
 // The largest float, one copy per file; cl reads it before the stores in 0x00f62d80 only when it is file-static.
 static float kMaxFloat = 3.402823466e+38f;                    // 0x015b0cb0
 extern wchar_t gEmptyString16[];                  // 0x01667bac eastl::gEmptyString16
-extern "C" wchar_t g_1667bad;                 // 0x01667bad
-extern const char* PTR_s_terrainDistribute = "terrainDistribute";  // 0x015b0c74
+extern const char* kTerrainDistributeCommandName = "terrainDistribute";  // 0x015b0c74
 extern int g_vtblTerrainDistributeDesc;           // 0x0148f288 cTerrainDistributeDescription vtable
-extern int g_vtblTerrainDistributeEffectCmd;      // 0x0148f28c ArgScript::TerrainDistributeEffect vtable
-extern int g_vtblTDDebugCommand;                  // 0x0148f2b0 cTDDebugCommand vtable
-extern int g_vtblTDLevelCommand;                  // 0x0148f2dc cTDLevelCommand vtable
-extern int g_vtblTDEffectCommand;                 // 0x0148f300 cTDEffectCommand vtable
-extern int g_vtblTDDistanceCommand;               // 0x0148f318 cTDDistanceCommand vtable
-extern int g_vtblTDFacingCommand;                 // 0x0148f340 cTDFacingCommand vtable
 extern unsigned int g_terrainDistributePropKeys[5]; // 0x0148f1d4 property keys
 extern const char* g_keyTDDebug;                  // 0x015b0c78
 extern const char* g_keyTDLevel;                  // 0x015b0c7c
@@ -63,20 +57,16 @@ extern "C" char ParseEnum(const char* text, const void* enumTable);  // 0x00840b
 namespace EA { namespace ResourceMan { struct Key; } }
 extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...);
 
-struct AppPropsFields { AppPropsFields(); };  // 0x0083cdd0, defined in UTFSpore_Win32/instantiate.cpp
 namespace EA { namespace Swarm {
 class cEffectsParser_s535880 {   // defined in Swarm/EffectsParser.cpp
 public:
     int GetInheritedDescription(int a, int depth, void* c);   // 0x00a6f090
 };
 } }
-struct cBlockCommandBaseHelper { void BaseOnRegister(void* parser, void* state); }; // 0x0083c780
 struct cEffectsParser {
     void* GetInheritedDescription(const char* const* args, int count, int typeId) {   // 0x00a6f090
         return (void*)((EA::Swarm::cEffectsParser_s535880*)this)->GetInheritedDescription((int)args, count, (void*)typeId);
     }
-};
-struct cDescInstaller {
 };
 
 // Local view of SP::cTerrainDistributeInfo with a constructor for the entries that the functions here inline.
@@ -132,12 +122,14 @@ namespace SP {
         : mEffectIndex(-1),
           mMinHeight(0.0f),
           mMaxHeight(kMaxFloat),
-          mDistributeType((char)0xff),
-          mResourceType((char)0xff),
+          mDistributeType(-1),
+          mResourceType(-1),
           mOverrideSet(0)
     {}
 }; } namespace SP { using ::nSPCreatureAnim::RunInfo;
 
+
+extern void* const kTerrainDistributeDescriptionVtbl[];  // 0x0148f288
 
 struct RunInfoVector {
     RunInfo* mpBegin;       // +0x00
@@ -145,8 +137,30 @@ struct RunInfoVector {
     RunInfo* mpCapacity;    // +0x08
     int mAllocator[2];              // +0x0c
 
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    unsigned size() const { return mpEnd - mpBegin; }
 
+    RunInfoVector() {}
+    RunInfoVector(const RunInfoVector& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        mpBegin = Allocate(count);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
+        mpEnd = CopyRange(other.mpBegin, other.mpEnd, mpBegin);
+    }
+    static RunInfo* Allocate(unsigned count)
+    {
+        return count ? (RunInfo*)operator new[](count * sizeof(RunInfo), "EASTL", 0, 0,
+                                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
+                     : 0;
+    }
+    static RunInfo* CopyRange(const RunInfo* first, const RunInfo* last, RunInfo* result)
+    {
+        RunInfo* current = result;
+        for (; first != last; ++first, ++current)
+            ::new (current) RunInfo(*first);
+        return current;
+    }
     RunInfoVector& operator=(const RunInfoVector& rhs);                           // 0x00f63570
     void DoInsertValues(RunInfo* pos, unsigned n, const RunInfo& v); // 0x0088fe00
     __declspec(noalias) void DoInsertValue(RunInfo* pos, const RunInfo& v);         // 0x0092a100
@@ -187,9 +201,15 @@ struct cLevelInfo {                 // 0x28 (retail)
     }
 };
 
-struct cTerrainDistributeDescription { // 0xd4
-    void* mpVtbl;                   // +0x00
+// The reference count every effect description starts with; a copy starts its own count.
+struct cCountedDescription {
+    const void* mpVtbl;             // +0x00
     int mRefCount;                  // +0x04
+    cCountedDescription() {}
+    cCountedDescription(const cCountedDescription&) { mRefCount = 0; mpVtbl = kTerrainDistributeDescriptionVtbl; }
+};
+
+struct cTerrainDistributeDescription : cCountedDescription { // 0xd4
     unsigned int mFlags;            // +0x08  eastl::bitset<3>
     cLevelInfo mLevelInfo[5];       // +0x0c .. +0xd3
 
@@ -200,91 +220,50 @@ struct cTerrainDistributeDescription { // 0xd4
 
 } // namespace SP
 
-struct cTerrainArgumentParser {
-    virtual void slot00();
-    virtual void slot01();
-    virtual void slot02();
-    virtual void slot03();
-    virtual void slot04();
-    virtual void slot05();
-    virtual void slot06();
-    virtual void slot07();
-    virtual void slot08();
-    virtual void slot09();
-    virtual void slot0a();
-    virtual void slot0b();
-    virtual void slot0c();
-    virtual void slot0d();
-    virtual void slot0e();
-    virtual void slot0f();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot1a();
-    virtual void slot1b();
-    virtual void slot1c();
-    virtual void slot1d();
-    virtual void slot1e();
-    virtual void slot1f();
-    virtual void slot20();
-    virtual void slot21();
-    virtual void slot22();
-    virtual void StartBlock(void* command);           // retail +0x8c
-    virtual void slot90();
-    virtual void slot94();
-    virtual float ParseFloat(const char* text);       // retail +0x98
-    virtual int ParseInt(const char* text);           // retail +0x9c
-};
-
-struct cTerrainDistributeUserData {
-    int mHash;                                        // +0x00 (0x33109bb)
+// What the commands of a "terrainDistribute" block fill in.
+struct cTerrainDistributeState : EA::ArgScript::cState {
+    enum { kStateID = 0x33109bb };
+    cTerrainDistributeState() : EA::ArgScript::cState(kStateID), mpEffectsParser(0) {}
     SP::cTerrainDistributeDescription mDesc;          // +0x04
     int mLevelIndex;                                  // +0xd8
     cEffectsParser* mpEffectsParser;                  // +0xdc
 };
 
-struct cTerrainSubCommand {                           // 0x10
-    void* mpVtbl;                                     // +0x00
-    cTerrainArgumentParser* mpParser;                 // +0x04
-    int mRefCount;                                    // +0x08
-    cTerrainDistributeUserData* mpData;               // +0x0c
+// "terrainDistribute ... end"
+struct cTerrainDistributeCommand : EA::ArgScript::cCommandStateT<cEffectsParser, EA::ArgScript::cBlockCommandBase> {  // vtable 0x0148f28c
+    cTerrainDistributeState mDistributeState;         // +0x34 .. +0x113
+    eastl::cleared_string8 mDescName;                 // +0x114
 
-    void ExecuteEffect(cArguments* args);             // 0x00f636f0
+    cTerrainDistributeCommand();                                                             // 0x00f63190
+    virtual void Execute(cArguments* args);                                                  // 0x00f63b40
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x00f633a0
+    virtual void OnEndBlock(bool failed);                                                    // 0x00f63850
 };
 
-struct cTerrainLevelCommand {                         // 0x34
-    void* mpVtbl;                                     // +0x00
-    cTerrainArgumentParser* mpParser;                 // +0x04
-    int mBlockFields[10];                             // +0x08 .. +0x2f
-    cTerrainDistributeUserData* mpData;               // +0x30
+// "terrainDistribute" inside an effect
+struct cGroupTerrainDistributeCommand : EA::ArgScript::cCommandStateT<cEffectsParser, EA::ArgScript::cCommandBase> {  // vtable 0x0148f270
+    virtual void Execute(cArguments* args);                                                  // 0x00f62d50
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x0052e520
 };
 
-struct cEffectString {                                // eastl::string16 at +0x114
-    const wchar_t* mpBegin;                           // +0x00
-    const wchar_t* mpEnd;                             // +0x04
-    const wchar_t* mpCapacity;                        // +0x08
+// The commands of the block.
+struct cTDCommand : EA::ArgScript::cCommandStateT<cTerrainDistributeState, EA::ArgScript::cCommandBase> {
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)   // 0x00f49250
+    {
+        mState = static_cast<cTerrainDistributeState*>(state);
+        EA::ArgScript::cCommandBase::OnRegister(parser, state);
+    }
 };
+struct cTDDebugCommand : cTDCommand { virtual void Execute(cArguments* args); };             // vtable 0x0148f2b0
+struct cTDEffectCommand : cTDCommand { virtual void Execute(cArguments* args); };            // vtable 0x0148f300
+struct cTDDistanceCommand : cTDCommand { virtual void Execute(cArguments* args); };          // vtable 0x0148f318
+struct cTDFacingCommand : cTDCommand { virtual void Execute(cArguments* args); };            // vtable 0x0148f340
 
-struct cTerrainDistributeCommand {                    // 0x124
-    void* mpVtbl;                                     // +0x00
-    cTerrainArgumentParser* mpParser;                 // +0x04
-    int mRefCount;                                    // +0x08
-    int mBlockFields[9];                              // +0x0c .. +0x2f
-    cEffectsParser* mState;                           // +0x30
-    cTerrainDistributeUserData mUserData;             // +0x34 .. +0x113
-    cEffectString mString;                            // +0x114
-    int mAllocator;                                   // +0x120
-
-    void OnRegister(void* parser, char* state);       // 0x00f633a0
-    void OnEndBlock(char end);                        // 0x00f63850
-    void Execute(cArguments* args);                   // 0x00f63b40
+// "level ... end" inside the block
+struct cTDLevelCommand : EA::ArgScript::cCommandStateT<cTerrainDistributeState, EA::ArgScript::cBlockCommandBase> {  // vtable 0x0148f2dc
+    virtual void Execute(cArguments* args);                                                  // 0x00f63280
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x00f631e0
+    virtual void OnEndBlock(bool) {}
 };
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
@@ -349,7 +328,7 @@ __declspec(noinline) SP::cTerrainDistributeDescription::~cTerrainDistributeDescr
         if (begin != 0 && ((int*)begin)[-1] != 0)
             operator delete[](begin);
     }
-    mpVtbl = &(*(int*)&kRefCountBaseVtbl);
+    mpVtbl = kRefCountBaseVtbl;
 }
 
 // @ 0x00f62ea0
@@ -389,12 +368,11 @@ void SP::cTerrainDistributeInfo::SetInfoFromProps(SP::tTerrainDistributeType typ
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-extern "C" unsigned char g_0148f288[];
 // @ 0x00f63000
 __declspec(noinline) SP::cTerrainDistributeDescription::cTerrainDistributeDescription()
 {
     int self = (int)this;
-    *(int*)self = (int)g_0148f288;
+    *(int*)self = (int)kTerrainDistributeDescriptionVtbl;
     _ReadWriteBarrier();
     float zeroFloat = (float)0;
     float oneFloat = (float)(1.0f);
@@ -456,47 +434,35 @@ void __cdecl SP_WriteDescription(void* writer, const SP::cTerrainDistributeDescr
 }
 
 // @ 0x00f63190
-cTerrainDistributeCommand* __fastcall cTerrainDistributeCommand_ctor(cTerrainDistributeCommand* self)
-{
-    reinterpret_cast<AppPropsFields*>(self)->AppPropsFields::AppPropsFields();
-    self->mpVtbl = &g_vtblTerrainDistributeEffectCmd;
-    cTerrainDistributeCommand*& selfRef = self;
-    selfRef->mUserData.mHash = 0x33109bb;
-    selfRef->mUserData.mDesc.SP::cTerrainDistributeDescription::cTerrainDistributeDescription();
-    selfRef->mUserData.mpEffectsParser = 0;
-    selfRef->mString.mpBegin = gEmptyString16;
-    selfRef->mString.mpEnd = gEmptyString16;
-    selfRef->mString.mpCapacity = &g_1667bad;
-    return selfRef;
-}
+cTerrainDistributeCommand::cTerrainDistributeCommand() {}
 
 // @ 0x00f631e0
-void __fastcall cTDLevelCommand_OnRegister(cTerrainLevelCommand* self, int, void* parser, void* state)
+void cTDLevelCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    self->mpData = (cTerrainDistributeUserData*)state;
-    ((cBlockCommandBaseHelper*)self)->BaseOnRegister(parser, state);
+    mState = static_cast<cTerrainDistributeState*>(state);
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
 }
 
 // @ 0x00f631f0
-void __fastcall cTDDebugCommand_Execute(cTerrainSubCommand* command, int, cArguments* args)
+void cTDDebugCommand::Execute(cArguments* args)
 {
     args->MainArguments(0);
     int count;
     args->OptionArguments("showLevels", &count, 0, 2);
     bool hasFlag = args->HasFlag("heights");
-    unsigned int* flags = &command->mpData->mDesc.mFlags;
+    unsigned int* flags = &mState->mDesc.mFlags;
     if (hasFlag)
         *flags |= 1;
     else
         *flags &= ~1u;
     hasFlag = args->HasFlag("types");
-    flags = &command->mpData->mDesc.mFlags;
+    flags = &mState->mDesc.mFlags;
     if (hasFlag)
         *flags |= 2;
     else
         *flags &= ~2u;
     hasFlag = args->HasFlag("active");
-    flags = &command->mpData->mDesc.mFlags;
+    flags = &mState->mDesc.mFlags;
     if (hasFlag) {
         *flags |= 4;
         return;
@@ -505,133 +471,66 @@ void __fastcall cTDDebugCommand_Execute(cTerrainSubCommand* command, int, cArgum
 }
 
 // @ 0x00f63280
-void __fastcall cTDLevelCommand_Execute(cTerrainLevelCommand* command, int, cArguments* args)
+void cTDLevelCommand::Execute(cArguments* args)
 {
     int count;
     const char* const* arguments = args->MainArguments(&count, 0, 1);
     if (count > 0)
-        command->mpData->mLevelIndex = command->mpParser->ParseInt(arguments[0]);
+        mState->mLevelIndex = mParser->ParseInt(arguments[0]);
     else
-        ++command->mpData->mLevelIndex;
-    int level = command->mpData->mLevelIndex;
+        ++mState->mLevelIndex;
+    int level = mState->mLevelIndex;
     if (level >= 0) {
         _ReadWriteBarrier();
         if (level < 5)
-            command->mpParser->StartBlock(command);
+            mParser->StartBlock(this);
     }
 }
 
 // @ 0x00f632f0
-void __fastcall cTDDistanceCommand_Execute(cTerrainSubCommand* command, int, cArguments* args)
+void cTDDistanceCommand::Execute(cArguments* args)
 {
     const char* const* arguments = args->MainArguments(1);
-    cTerrainDistributeUserData* data = command->mpData;
+    cTerrainDistributeState* data = mState;
     data->mDesc.mLevelInfo[data->mLevelIndex].mActiveDist =
-        command->mpParser->ParseFloat(arguments[0]);
+        mParser->ParseFloat(arguments[0]);
     const char* const* opt = args->OptionArguments("verticalWeight", 1);
     if (opt != 0) {
-        cTerrainArgumentParser* parser = command->mpParser;
-        cTerrainDistributeUserData* verticalData = command->mpData;
+        EA::ArgScript::cIParser* parser = mParser;
+        cTerrainDistributeState* verticalData = mState;
         verticalData->mDesc.mLevelInfo[verticalData->mLevelIndex].mActiveFacing =
             parser->ParseFloat(opt[0]);
     }
 }
 
 // @ 0x00f63360
-void __fastcall cTDFacingCommand_Execute(cTerrainSubCommand* command, int, cArguments* args)
+void cTDFacingCommand::Execute(cArguments* args)
 {
     const char* const* arguments = args->MainArguments(1);
-    cTerrainArgumentParser* parser = command->mpParser;
-    cTerrainDistributeUserData* data = command->mpData;
+    EA::ArgScript::cIParser* parser = mParser;
+    cTerrainDistributeState* data = mState;
     data->mDesc.mLevelInfo[data->mLevelIndex].mChildActiveFacing = parser->ParseFloat(arguments[0]);
 }
 
 // @ 0x00f633a0
-void cTerrainDistributeCommand::OnRegister(void* parser, char* state)
+void cTerrainDistributeCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = (state != 0) ? (cEffectsParser*)(state - 0xc) : 0;
-    ((cBlockCommandBaseHelper*)this)->BaseOnRegister(parser, state);
-    mUserData.mpEffectsParser = mState;
-    ((EA::Text::Font*)this)->EA::Text::Font::SetUserData(&mUserData);
-
-    EA::ArgScript::cIBlockCommand* self = (EA::ArgScript::cIBlockCommand*)this;
-    void* o;
-    o = operator new[](0x10, "ArgScript/TDDebug", 0, 0, 0, 0);
-    if (o != 0) {
-        static_cast<EA::ArgScript::cCommandBase*>(o)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(void**)o = &g_vtblTDDebugCommand;
-    } else {
-        o = 0;
-    }
-    self->RegisterCommand(g_keyTDDebug, (EA::ArgScript::cICommand*)o);
-
-    o = operator new[](0x34, "ArgScript/TDLevel", 0, 0, 0, 0);
-    if (o != 0) {
-        static_cast<AppPropsFields*>(o)->AppPropsFields::AppPropsFields();
-        *(void**)o = &g_vtblTDLevelCommand;
-    } else {
-        o = 0;
-    }
-    self->RegisterCommand(g_keyTDLevel, (EA::ArgScript::cICommand*)o);
-
-    o = operator new[](0x10, "ArgScript/TDEffect", 0, 0, 0, 0);
-    if (o != 0) {
-        static_cast<EA::ArgScript::cCommandBase*>(o)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(void**)o = &g_vtblTDEffectCommand;
-    } else {
-        o = 0;
-    }
-    self->RegisterCommand(g_keyTDEffect, (EA::ArgScript::cICommand*)o);
-
-    o = operator new[](0x10, "ArgScript/TDDistance", 0, 0, 0, 0);
-    if (o != 0) {
-        static_cast<EA::ArgScript::cCommandBase*>(o)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(void**)o = &g_vtblTDDistanceCommand;
-    } else {
-        o = 0;
-    }
-    self->RegisterCommand(g_keyTDDistance, (EA::ArgScript::cICommand*)o);
-
-    o = operator new[](0x10, "ArgScript/TDFacing", 0, 0, 0, 0);
-    if (o != 0) {
-        static_cast<EA::ArgScript::cCommandBase*>(o)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(void**)o = &g_vtblTDFacingCommand;
-    } else {
-        o = 0;
-    }
-    self->RegisterCommand(g_keyTDFacing, (EA::ArgScript::cICommand*)o);
+    mState = state ? (cEffectsParser*)((char*)state - 0xc) : 0;
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
+    mDistributeState.mpEffectsParser = mState;
+    SetChildState(&mDistributeState);
+    RegisterCommand(g_keyTDDebug, new ("ArgScript/TDDebug", 0, 0, 0, 0) cTDDebugCommand);
+    RegisterCommand(g_keyTDLevel, new ("ArgScript/TDLevel", 0, 0, 0, 0) cTDLevelCommand);
+    RegisterCommand(g_keyTDEffect, new ("ArgScript/TDEffect", 0, 0, 0, 0) cTDEffectCommand);
+    RegisterCommand(g_keyTDDistance, new ("ArgScript/TDDistance", 0, 0, 0, 0) cTDDistanceCommand);
+    RegisterCommand(g_keyTDFacing, new ("ArgScript/TDFacing", 0, 0, 0, 0) cTDFacingCommand);
 }
 
-extern int g_vtblTerrainDistributeGroup;          // 0x0148f270
-
-struct cTerrainRegistrar {
-    virtual void slot00();
-    virtual void slot01();
-    virtual void slot02();
-    virtual void slot03();
-    virtual void slot04();
-    virtual void AddCommand(const char* name, void* obj); // +0x14
-    virtual void AddGroup(const char* name, void* obj);   // +0x18
-};
-
 // @ 0x00f63650
-extern "C" void __cdecl SWARM_TerrainDistributeAddCommands(cTerrainRegistrar* groupReg, cTerrainRegistrar* cmdReg) throw(...)
+void SWARM_TerrainDistributeAddCommands(EA::ArgScript::cIBlockCommand* groupCommands, EA::ArgScript::cIParser* parser)
 {
-    void* obj = operator new[](0x124, "ArgScript/TerrainDistributeEffect", 0, 0, 0, 0);
-    if (obj != 0)
-        obj = cTerrainDistributeCommand_ctor((cTerrainDistributeCommand*)obj);
-    else
-        obj = 0;
-    cmdReg->AddCommand(PTR_s_terrainDistribute, obj);
-
-    void* grp = operator new[](0x10, "ArgScript/GroupTerrainDistribute", 0, 0, 0, 0);
-    if (grp != 0) {
-        static_cast<EA::ArgScript::cCommandBase*>(grp)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(void**)grp = &g_vtblTerrainDistributeGroup;
-    } else {
-        grp = 0;
-    }
-    groupReg->AddGroup(PTR_s_terrainDistribute, grp);
+    parser->RegisterCommand(kTerrainDistributeCommandName, new ("ArgScript/TerrainDistributeEffect", 0, 0, 0, 0) cTerrainDistributeCommand);
+    groupCommands->RegisterCommand(kTerrainDistributeCommandName, new ("ArgScript/GroupTerrainDistribute", 0, 0, 0, 0) cGroupTerrainDistributeCommand);
 }
 
 struct EnumEntry {
@@ -649,16 +548,16 @@ extern const EnumEntry kDistributeResourceNames[] = {  // 0x0148f240
 };
 
 // @ 0x00f636f0
-void cTerrainSubCommand::ExecuteEffect(cArguments* args)
+void cTDEffectCommand::Execute(cArguments* args)
 {
     const char* const* arguments = args->MainArguments(1);
     SP::RunInfo info;
-    info.mEffectIndex = ((EA::Swarm::cEffectsParser*)mpData->mpEffectsParser)->MapFindA(arguments[0]);
+    info.mEffectIndex = ((EA::Swarm::cEffectsParser*)mState->mpEffectsParser)->MapFindA(arguments[0]);
 
     const char* const* option = args->OptionArguments("heightRange", 2);
     if (option != 0) {
-        info.mMinHeight = mpParser->ParseFloat(option[0]);
-        info.mMaxHeight = mpParser->ParseFloat(option[1]);
+        info.mMinHeight = mParser->ParseFloat(option[0]);
+        info.mMaxHeight = mParser->ParseFloat(option[1]);
     }
     option = args->OptionArguments("type", 1);
     if (option != 0)
@@ -668,93 +567,35 @@ void cTerrainSubCommand::ExecuteEffect(cArguments* args)
         info.mResourceType = ParseEnum(option[0], kDistributeResourceNames);
     option = args->OptionArguments("overrideSet", 1);
     if (option != 0)
-        info.mOverrideSet = (unsigned char)mpParser->ParseInt(option[0]);
+        info.mOverrideSet = (unsigned char)mParser->ParseInt(option[0]);
 
-    mpData->mDesc.mLevelInfo[mpData->mLevelIndex].mEffectInfo.push_back(info);
+    mState->mDesc.mLevelInfo[mState->mLevelIndex].mEffectInfo.push_back(info);
 }
 
-void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-struct CellEffect_00f63850 {
-    unsigned int mData[4];
-};
-struct CellSlot_00f63850 {
-    CellEffect_00f63850 mEffect;
-    explicit CellSlot_00f63850(const CellEffect_00f63850& effect) : mEffect(effect) {}
-};
-inline void* operator new(size_t, CellSlot_00f63850* where) throw() { return where; }
-struct CellVector_00f63850 {
-    CellEffect_00f63850* mpBegin;
-    CellEffect_00f63850* mpEnd;
-    CellEffect_00f63850* mpCapacity;
-    int mAllocator[2];
-    static CellEffect_00f63850* Allocate(unsigned int count)
-    {
-        return count ? (CellEffect_00f63850*)operator new[](count * sizeof(CellEffect_00f63850), "EASTL", 0, 0,
-                                                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
-                     : 0;
-    }
-    static CellEffect_00f63850* CopyRange(const CellEffect_00f63850* first, const CellEffect_00f63850* last, CellEffect_00f63850* result)
-    {
-        CellEffect_00f63850* current = result;
-        for (; first != last; ++first, ++current)
-            ::new ((CellSlot_00f63850*)current) CellSlot_00f63850(*first);
-        return current;
-    }
-    CellVector_00f63850(const CellVector_00f63850& other)
-    {
-        const int count = (int)(other.mpEnd - other.mpBegin);
-        mpBegin = Allocate(count);
-        mpEnd = mpBegin;
-        mpCapacity = mpBegin + count;
-        mpEnd = CopyRange(other.mpBegin, other.mpEnd, mpBegin);
-    }
-};
-struct Level_00f63850 {
-    float mfActiveDistance;
-    float mfChildActiveDistance;
-    float mfActiveFacing;
-    float mfChildActiveFacing;
-    float mfScale;
-    CellVector_00f63850 mEffects;               // +0x14
-};
-struct DistributeCounted_00f63850 {
-    virtual void AddRef() = 0;
-    int mnRefCount;
-    DistributeCounted_00f63850() : mnRefCount(0) {}
-    DistributeCounted_00f63850(const DistributeCounted_00f63850&) : mnRefCount(0) {}
-};
-struct Description_00f63850 : DistributeCounted_00f63850 {
-    unsigned int mnFlags;
-    Level_00f63850 mLevels[5];                  // +0x0c
-    virtual void AddRef();
-};
-static inline const float& Largest_00f63850(const float& first, const float& second) { return first < second ? second : first; }
+static inline const float& Largest(const float& first, const float& second) { return first < second ? second : first; }
 // @ 0x00f63850
-void cTerrainDistributeCommand::OnEndBlock(char end)
+void cTerrainDistributeCommand::OnEndBlock(bool failed)
 {
-    if (!end) {
-        Description_00f63850& description = (Description_00f63850&)mUserData.mDesc;
+    if (!failed) {
+        SP::cTerrainDistributeDescription& description = mDistributeState.mDesc;
         for (int i = 3; i >= 0; --i) {
-            const float distance = Largest_00f63850(description.mLevels[i + 1].mfActiveDistance, description.mLevels[i + 1].mfChildActiveDistance);
+            const float distance = Largest(description.mLevelInfo[i + 1].mActiveDist, description.mLevelInfo[i + 1].mChildActiveDist);
             if (distance > 0.0f)
-                description.mLevels[i].mfChildActiveDistance = distance + 100.0f;
+                description.mLevelInfo[i].mChildActiveDist = distance + 100.0f;
             else
-                description.mLevels[i].mfChildActiveDistance = 0.0f;
-            if (description.mLevels[i].mfActiveDistance > 0.0f && description.mLevels[i].mfChildActiveFacing == 0.0f)
-                description.mLevels[i].mfChildActiveFacing = 1.0f;
-            const float scale = Largest_00f63850(description.mLevels[i + 1].mfChildActiveFacing, description.mLevels[i + 1].mfScale);
+                description.mLevelInfo[i].mChildActiveDist = 0.0f;
+            if (description.mLevelInfo[i].mActiveDist > 0.0f && description.mLevelInfo[i].mChildActiveFacing == 0.0f)
+                description.mLevelInfo[i].mChildActiveFacing = 1.0f;
+            const float scale = Largest(description.mLevelInfo[i + 1].mChildActiveFacing, description.mLevelInfo[i + 1].mScale);
             if (scale > 0.0f)
-                description.mLevels[i].mfScale = scale + 0.1f;
+                description.mLevelInfo[i].mScale = scale + 0.1f;
             else
-                description.mLevels[i].mfScale = 0.0f;
+                description.mLevelInfo[i].mScale = 0.0f;
         }
-        Description_00f63850* const copy = new ("Swarm", 0, 0, 0, 0) Description_00f63850(description);
-        ((::DescInstaller*)mState)->InstallA((const char*)mString.mpBegin, 0x2a, (int)copy);
+        SP::cTerrainDistributeDescription* const copy = new ("Swarm", 0, 0, 0, 0) SP::cTerrainDistributeDescription(description);
+        ((::DescInstaller*)mState)->InstallA(mDescName.mpBegin, 0x2a, (int)copy);
     }
-    if (mString.mpBegin != mString.mpEnd) {
-        *(char*)mString.mpBegin = 0;
-        mString.mpEnd = mString.mpBegin;
-    }
+    mDescName.clear();
 }
 
 // @ 0x00f63a50
@@ -782,17 +623,17 @@ void cTerrainDistributeCommand::Execute(cArguments* args)
     int count;
     const char* const* argv = args->MainArguments(&count, 1, 3);
 
-    const char* p = argv[0];
-    ((BasicString*)&mString)->assign(p, p + strlen(p));
+    const char* name = argv[0];
+    mDescName.assign(name, name + strlen(name));
 
-    mUserData.mDesc = SP::cTerrainDistributeDescription();
+    mDistributeState.mDesc = SP::cTerrainDistributeDescription();
     if (count > 1) {
         void* inherited = mState->GetInheritedDescription(argv, count, 0x2a);
         if (inherited)
-            mUserData.mDesc = *(SP::cTerrainDistributeDescription*)inherited;
+            mDistributeState.mDesc = *(SP::cTerrainDistributeDescription*)inherited;
     }
-    mUserData.mLevelIndex = 0;
-    mpParser->StartBlock(this);
+    mDistributeState.mLevelIndex = 0;
+    mParser->StartBlock(this);
 }
 
 // @ 0x00f63bf0
