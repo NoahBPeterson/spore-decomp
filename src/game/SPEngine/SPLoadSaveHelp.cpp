@@ -47,7 +47,6 @@ typedef unsigned int u32;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_1403934[];                                                     // 0x01403934
-extern "C" char g_1667bae[];                                                         // 0x01667bae
 extern "C" char g_bTextFlag = 0;                                                  // 0x01600c5c
 extern "C" void* g_vtbl_1403970[];                                            // 0x01403970
 
@@ -428,16 +427,16 @@ extern "C" __declspec(noinline) bool IO_Fwd_B(EA::IO::IStream* a, unsigned __int
 // One reader for each EA::Variant type. The linker folded those of one width into 0x00593840, 0x00692720, 0x00692740 and
 // 0x00692760.
 namespace SP {
-bool ReadUint8(EA::IO::IStream* stream, uint8_t* value) { return EA::IO::ReadBytes(stream, value, 1); }
-bool ReadInt8(EA::IO::IStream* stream, int8_t* value) { return EA::IO::ReadBytes(stream, value, 1); }
-bool ReadUint16(EA::IO::IStream* stream, uint16_t* value, int endian) { return EA::IO::ReadUint16(stream, value, 1, endian); }
-bool ReadInt16(EA::IO::IStream* stream, int16_t* value, int endian) { return EA::IO::ReadUint16(stream, (uint16_t*)value, 1, endian); }
-bool ReadInt32(EA::IO::IStream* stream, int32_t* value, int endian) { return EA::IO::ReadInt32(stream, value, 1, endian); }
-bool ReadUint32(EA::IO::IStream* stream, uint32_t* value, int endian) { return EA::IO::ReadInt32(stream, (int32_t*)value, 1, endian); }
-bool ReadFloat(EA::IO::IStream* stream, float* value, int endian) { return EA::IO::ReadInt32(stream, (int32_t*)value, 1, endian); }
-bool ReadInt64(EA::IO::IStream* stream, int64_t* value, int endian) { return EA::IO::ReadUint64(stream, (uint64_t*)value, 1, endian); }
-bool ReadUint64(EA::IO::IStream* stream, uint64_t* value, int endian) { return EA::IO::ReadUint64(stream, value, 1, endian); }
-bool ReadDouble(EA::IO::IStream* stream, double* value, int endian) { return EA::IO::ReadUint64(stream, (uint64_t*)value, 1, endian); }
+__declspec(noinline) bool ReadUint8(EA::IO::IStream* stream, uint8_t* value) { return EA::IO::ReadBytes(stream, value, 1); }
+__declspec(noinline) bool ReadInt8(EA::IO::IStream* stream, int8_t* value) { return EA::IO::ReadBytes(stream, value, 1); }
+__declspec(noinline) bool ReadUint16(EA::IO::IStream* stream, uint16_t* value, int endian) { return EA::IO::ReadUint16(stream, value, 1, endian); }
+__declspec(noinline) bool ReadInt16(EA::IO::IStream* stream, int16_t* value, int endian) { return EA::IO::ReadUint16(stream, (uint16_t*)value, 1, endian); }
+__declspec(noinline) bool ReadInt32(EA::IO::IStream* stream, int32_t* value, int endian) { return EA::IO::ReadInt32(stream, value, 1, endian); }
+__declspec(noinline) bool ReadUint32(EA::IO::IStream* stream, uint32_t* value, int endian) { return EA::IO::ReadInt32(stream, (int32_t*)value, 1, endian); }
+__declspec(noinline) bool ReadFloat(EA::IO::IStream* stream, float* value, int endian) { return EA::IO::ReadInt32(stream, (int32_t*)value, 1, endian); }
+__declspec(noinline) bool ReadInt64(EA::IO::IStream* stream, int64_t* value, int endian) { return EA::IO::ReadUint64(stream, (uint64_t*)value, 1, endian); }
+__declspec(noinline) bool ReadUint64(EA::IO::IStream* stream, uint64_t* value, int endian) { return EA::IO::ReadUint64(stream, value, 1, endian); }
+__declspec(noinline) bool ReadDouble(EA::IO::IStream* stream, double* value, int endian) { return EA::IO::ReadUint64(stream, (uint64_t*)value, 1, endian); }
 }
 
 // @ 0x00692780
@@ -1283,6 +1282,14 @@ extern "C" Obj60* CopyBackwardObj60(Obj60* first, Obj60* last, Obj60* out)
   return out;
 }
 
+// Reads one EA::Variant: type id and flags, then either the value itself or, for the pointer flags, an element count,
+// an element size and that many elements into a new block. Every value type has its own reader (SP::Read* above); the
+// linker folded the readers of one width, so the cases call the same address without sharing a block.
+// c2force-equivalent: stock cl multiplies count by size for the block, retail size by count.
+// Reads one EA::Variant: type id and flags, then either the value itself or, for the pointer flags, an element count,
+// an element size and that many elements into a new block. Every value type has its own reader (SP::Read* above); the
+// linker folded the readers of one width, so the cases call the same address without sharing a block.
+// c2force-equivalent: stock cl multiplies count by size for the block, retail size by count.
 // @ 0x00694440
 bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
 {
@@ -1290,33 +1297,28 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
     EA::Variant tmp;
     *v = tmp;
   }
-  bool ok = EA::IO::ReadUint16((EA::IO::IStream*)io, (unsigned short*)&v->mTypeId, 1, endian) && EA::IO::ReadUint16((EA::IO::IStream*)io, (unsigned short*)&v->mFlags, 1, endian);
-  bool bResult;
+  bool bResult = EA::IO::ReadUint16(io, &v->mTypeId, 1, endian) && EA::IO::ReadUint16(io, &v->mFlags, 1, endian);
 
   if ((v->mFlags & 0x30) == 0) {
     switch (v->mTypeId) {
-    case 1: bResult = ok && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)v); break;
-    case 2: case 6: bResult = ok && ReadUint8IO(io, v); break;
-    case 3: case 8: bResult = ok && ReadUint16Val(io, v, endian); break;
-    case 5: bResult = ok && ReadUint8IO(io, v); break;
-    case 7: bResult = ok && ReadUint16Val(io, v, endian); break;
-    case 9: bResult = ok && ReadUint32Val(io, v, endian); break;
-    case 10: bResult = ok && ReadUint32Val(io, v, endian); break;
-    case 11: bResult = ok && ReadUint64Val(io, v, endian); break;
-    case 12: bResult = ok && ReadUint64Val(io, v, endian); break;
-    case 13: bResult = ok && ReadUint32Val(io, v, endian); break;
-    case 14: bResult = ok && ReadUint64Val(io, v, endian); break;
+    case 1: bResult = bResult && EA::IO::ReadBool8(io, (bool*)v); break;
+    case 2: case 6: bResult = bResult && SP::ReadUint8(io, (uint8_t*)v); break;
+    case 3: case 8: bResult = bResult && SP::ReadUint16(io, (uint16_t*)v, endian); break;
+    case 5: bResult = bResult && SP::ReadInt8(io, (int8_t*)v); break;
+    case 7: bResult = bResult && SP::ReadInt16(io, (int16_t*)v, endian); break;
+    case 9: bResult = bResult && SP::ReadInt32(io, (int32_t*)v, endian); break;
+    case 10: bResult = bResult && SP::ReadUint32(io, (uint32_t*)v, endian); break;
+    case 11: bResult = bResult && SP::ReadInt64(io, (int64_t*)v, endian); break;
+    case 12: bResult = bResult && SP::ReadUint64(io, (uint64_t*)v, endian); break;
+    case 13: bResult = bResult && SP::ReadFloat(io, (float*)v, endian); break;
+    case 14: bResult = bResult && SP::ReadDouble(io, (double*)v, endian); break;
     case 18:
-      ((void**)v)[0] = ((char*)gEmptyString16);
-      ((void**)v)[1] = ((char*)gEmptyString16);
-      ((void**)v)[2] = ((char*)gEmptyString16) + 1;
-      bResult = ok && ReadString8IO(io, v);
+      new (v) CharStringBuf;
+      bResult = bResult && ReadString8IO(io, v);
       break;
     case 19:
-      ((void**)v)[0] = ((char*)gEmptyString16);
-      ((void**)v)[1] = ((char*)gEmptyString16);
-      ((void**)v)[2] = g_1667bae;
-      bResult = ok && ReadString16IO(io, v);
+      new (v) WStr;
+      bResult = bResult && ReadString16IO(io, v);
       break;
     case 17:
       v->mFlags = 0;
@@ -1324,49 +1326,38 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
       bResult = false;
       break;
     default:
-      bResult = ok && io->Read(v, 0x10) != 0;
+      bResult = bResult && io->Read(v, 0x10) != 0;
       v->mFlags &= 0xfff2;
       break;
     }
-    return bResult;
-  }
-
-  if ((v->mFlags & 0x40) == 0) {
-    bResult = ok && EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&v->mPointer.mElementCount, 1, endian) &&
-              EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&v->mPointer.mElementSize, 1, endian);
-    char* p = (char*)operator new(v->mPointer.mElementSize * v->mPointer.mElementCount,
+  } else if ((v->mFlags & 0x40) == 0) {
+    bResult = bResult && EA::IO::ReadInt32(io, (int*)&v->mPointer.mElementCount, 1, endian) &&
+              EA::IO::ReadInt32(io, (int*)&v->mPointer.mElementSize, 1, endian);
+    v->mPointer.mpData = operator new(v->mPointer.mElementCount * v->mPointer.mElementSize,
                                   "App/PropertyList/Variant/PointerPtr", 0, 0, 0, 0);
-    char* end = p + v->mPointer.mElementCount * v->mPointer.mElementSize;
-    v->mPointer.mpData = p;
+    char* end = (char*)v->mPointer.mpData + v->mPointer.mElementSize * v->mPointer.mElementCount;
+    char* p = (char*)v->mPointer.mpData;
     if (p < end) {
       do {
         switch (v->mTypeId) {
-        case 1: bResult = bResult && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)p); break;
-        case 2: case 6: bResult = bResult && ReadUint8IO(io, p); break;
-        case 3: bResult = bResult && ReadUint16Val(io, p, endian); break;
-        case 5: bResult = bResult && ReadUint8IO(io, p); break;
-        case 7: bResult = bResult && ReadUint16Val(io, p, endian); break;
-        case 8: bResult = bResult && ReadUint16Val(io, p, endian); break;
-        case 9: bResult = bResult && ReadUint32Val(io, p, endian); break;
-        case 10: bResult = bResult && ReadUint32Val(io, p, endian); break;
-        case 11: bResult = bResult && ReadUint64Val(io, p, endian); break;
-        case 12: bResult = bResult && ReadUint64Val(io, p, endian); break;
-        case 13: bResult = bResult && ReadUint32Val(io, p, endian); break;
-        case 14: bResult = bResult && ReadUint64Val(io, p, endian); break;
+        case 1: bResult = bResult && EA::IO::ReadBool8(io, (bool*)p); break;
+        case 2: case 6: bResult = bResult && SP::ReadUint8(io, (uint8_t*)p); break;
+        case 3: bResult = bResult && SP::ReadUint16(io, (uint16_t*)p, endian); break;
+        case 5: bResult = bResult && SP::ReadInt8(io, (int8_t*)p); break;
+        case 7: bResult = bResult && SP::ReadInt16(io, (int16_t*)p, endian); break;
+        case 8: bResult = bResult && SP::ReadUint16(io, (uint16_t*)p, endian); break;
+        case 9: bResult = bResult && SP::ReadInt32(io, (int32_t*)p, endian); break;
+        case 10: bResult = bResult && SP::ReadUint32(io, (uint32_t*)p, endian); break;
+        case 11: bResult = bResult && SP::ReadInt64(io, (int64_t*)p, endian); break;
+        case 12: bResult = bResult && SP::ReadUint64(io, (uint64_t*)p, endian); break;
+        case 13: bResult = bResult && SP::ReadFloat(io, (float*)p, endian); break;
+        case 14: bResult = bResult && SP::ReadDouble(io, (double*)p, endian); break;
         case 18:
-          if (p) {
-            ((void**)p)[0] = ((char*)gEmptyString16);
-            ((void**)p)[1] = ((char*)gEmptyString16);
-            ((void**)p)[2] = ((char*)gEmptyString16) + 1;
-          }
+          new (p) CharStringBuf;
           bResult = bResult && ReadString8IO(io, p);
           break;
         case 19:
-          if (p) {
-            ((void**)p)[0] = ((char*)gEmptyString16);
-            ((void**)p)[1] = ((char*)gEmptyString16);
-            ((void**)p)[2] = g_1667bae;
-          }
+          new (p) WStr;
           bResult = bResult && ReadString16IO(io, p);
           break;
         case 17:
@@ -1386,12 +1377,12 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
         p += v->mPointer.mElementSize;
       } while (p < end);
     }
-    return bResult;
+  } else {
+    v->mFlags = 0;
+    v->mTypeId = 0;
+    bResult = false;
   }
-
-  v->mFlags = 0;
-  v->mTypeId = 0;
-  return false;
+  return bResult;
 }
 
 // @ 0x00694bf0

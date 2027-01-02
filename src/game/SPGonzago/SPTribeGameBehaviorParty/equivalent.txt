@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPTribeGameBehaviorParty.cpp  ?Action@cTribeGameBehaviorParty_s00d7_9470@SP@@UAEHXZ  00d79470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,0 +1,4 @@
+# 0x00d79470: c2's choices that make cl 15.00 build retail's bytes from SPTribeGameBehaviorParty.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+spill ?Action@cTribeGameBehaviorParty_s00d7_9470@SP@@UAEHXZ local22#2
+scratch ?Action@cTribeGameBehaviorParty_s00d7_9470@SP@@UAEHXZ t1944 eax
