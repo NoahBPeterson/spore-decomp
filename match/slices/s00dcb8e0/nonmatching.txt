@@ -1,1 +1,0 @@
-00dcc0a0 2 regalloc: patrol tick with eight arguments, size exact, c2force-equivalent (one register directive): retail keeps the vehicle in esi and the state in edi, ours the reverse
