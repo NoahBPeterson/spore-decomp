@@ -4913,13 +4913,13 @@ extern "C" int __stdcall FUN_00a21230(int a4)
     int t1001;
     int t1002;
     t1000 = (int)((int)(a4));
-    if ((int)*(int*)((char*)(t1000) + 8) == (int)34867182) {
-        if ((int)*(int*)((char*)(t1000) + 4) == (int)45741666) {
-            t1001 = (int)((int)1);
+    if (*(int*)((char*)(t1000) + 8) == 34867182) {
+        if (*(int*)((char*)(t1000) + 4) == 45741666) {
+            t1001 = 1;
             return (int)(t1001);
         }
     }
-    t1002 = (int)((int)0);
+    t1002 = 0;
     return (int)(t1002);
 }
 
@@ -7655,7 +7655,7 @@ struct il2c_m1_00a26450 {
     __forceinline int f_s00a26450() {
         int t1015;
         ((ElemList*)((int)this))->Assign((void *)((int)&Less2));
-        t1015 = (int)(*(int*)((char*)((int)this)));
+        t1015 = (*(int*)((char*)((int)this)));
         return t1015;
     }
 };
@@ -7706,10 +7706,10 @@ struct il2c_m1_00a26530 {
         int t1004;
         int t1005;
         int t1011;
-        t1004 = (int)(*(int*)((char*)this + 8));
-        t1005 = (int)(*(int*)((char*)this + 4));
+        t1004 = (*(int*)((char*)this + 8));
+        t1005 = (*(int*)((char*)this + 4));
         ((HashBase*)((int)this))->DoFreeNodes((void *)t1005, (unsigned int)t1004);
-        t1011 = (int)((int)0);
+        t1011 = 0;
         *(int*)((char*)((int)this) + 12) = (int)(t1011);
         return t1011;
     }
@@ -8110,45 +8110,45 @@ void* AudioSystem_s00a2_5c40::Insert_26be0(void* ret, const uint* key, uint hash
     int t1044;
     int t1045;
     int il2c_f1;
-    t1002 = (int)(*(int*)((char*)((int)(a8))));
-    t1006 = (int)((int)(self));
-    t1009 = (int)(*(int*)((char*)(t1006) + 8));
+    t1002 = (*(int*)((char*)((int)(a8))));
+    t1006 = (int)(int)(self);
+    t1009 = (*(int*)((char*)(t1006) + 8));
     t1010 = (int)(t1002);
     t1012 = (unsigned int)((unsigned int)(t1010) % (unsigned int)(t1009));
-    t1013 = (int)(*(int*)((char*)(t1006) + 4));
+    t1013 = (*(int*)((char*)(t1006) + 4));
     t1014 = (int)((int)(t1012));
-    t1 = (int)(t1014 * (int)4);
+    t1 = (int)(t1014 * 4);
     t1015 = (int)(t1013 + t1);
-    t1016 = (int)(*(int*)((char*)(t1015)));
+    t1016 = (*(int*)((char*)(t1015)));
     il2c_f1 = 0;
-    if (t1016 != (int)0) {
+    if (t1016 != 0) {
         do {
-            if (t1002 == (int)*(int*)((char*)(t1016))) {
+            if (t1002 == *(int*)((char*)(t1016))) {
                 il2c_f1 = 1;
                 break;
             }
-            t1016 = (int)(*(int*)((char*)(t1016) + 4));
-        } while (t1016 != (int)0);
+            t1016 = (*(int*)((char*)(t1016) + 4));
+        } while (t1016 != 0);
     }
     if (il2c_f1 == 0) {
-        t1017 = (int)(*(int*)((char*)(t1006) + 12));
+        t1017 = (*(int*)((char*)(t1006) + 12));
         t1018 = (int)((int)&v_l8);
-        t1019 = (int)(t1006 + (int)16);
+        t1019 = (int)(t1006 + 16);
         ((PoolRehashPolicy*)t1019)->GetRehashRequired((unsigned char*)t1018, t1009, t1017, 1);
-        t1023 = (int)(*(int*)((char*)(t1006) + 28));
-        if (t1023 != (int)0) {
-            t1024 = (int)(*(int*)((char*)(t1023)));
+        t1023 = (*(int*)((char*)(t1006) + 28));
+        if (t1023 != 0) {
+            t1024 = (*(int*)((char*)(t1023)));
             *(int*)((char*)(t1006) + 28) = (int)(t1024);
         } else {
-            t1025 = (int)(*(int*)((char*)(t1006) + 44));
+            t1025 = (*(int*)((char*)(t1006) + 44));
             t1026 = (int)operator new[](t1025, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
             t1023 = (int)(t1026);
         }
-        if (t1023 != (int)0) {
-            t1030 = (int)(*(int*)((char*)((int)(a8))));
+        if (t1023 != 0) {
+            t1030 = (*(int*)((char*)((int)(a8))));
             *(int*)((char*)(t1023)) = (int)(t1030);
         }
-        *(int*)((char*)(t1023) + 4) = (int)((int)0);
+        *(int*)((char*)(t1023) + 4) = 0;
         if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
             t1031 = (int)((*(int*)&v_l8[1]));
             t1033 = (int)(t1002);
@@ -8157,24 +8157,24 @@ void* AudioSystem_s00a2_5c40::Insert_26be0(void* ret, const uint* key, uint hash
             t1014 = (int)((int)(t1035));
             ((HTable20*)t1036)->Rehash(t1031);
         }
-        t1040 = (int)(*(int*)((char*)(t1006) + 4));
-        t21 = (int)(t1014 * (int)4);
+        t1040 = (*(int*)((char*)(t1006) + 4));
+        t21 = (int)(t1014 * 4);
         t1041 = (int)(t21);
-        t1042 = (int)(*(int*)((char*)(t1041) + t1040));
+        t1042 = (*(int*)((char*)(t1041) + t1040));
         *(int*)((char*)(t1023) + 4) = (int)(t1042);
-        t1043 = (int)(*(int*)((char*)(t1006) + 4));
+        t1043 = (*(int*)((char*)(t1006) + 4));
         *(int*)((char*)(t1041) + t1043) = (int)(t1023);
-        *(int*)((char*)(t1006) + 12) += (int)1;
-        t1044 = (int)(*(int*)((char*)(t1006) + 4));
+        *(int*)((char*)(t1006) + 12) += 1;
+        t1044 = (*(int*)((char*)(t1006) + 4));
         t1045 = (int)(t1044 + t1041);
         *(int*)((char*)((int)(a4))) = (int)(t1023);
         *(int*)((char*)((int)(a4)) + 4) = (int)(t1045);
-        *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)((int)1);
+        *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)(1);
         return (void*)a4;
     }
     *(int*)((char*)((int)(a4))) = (int)(t1016);
     *(int*)((char*)((int)(a4)) + 4) = (int)(t1015);
-    *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)((int)0);
+    *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)(0);
     return (void*)a4;
 }
 
@@ -9564,39 +9564,39 @@ extern "C" void __fastcall FUN_00a291b0(char* self, int edx_unused)
     int t1017;
     int t1018;
     int t1019;
-    t1005 = (int)(*(int*)((char*)((int)(self)) + 5112));
-    t1006 = (int)(*(int*)((char*)(t1005)));
-    if (t1006 == (int)0) {
-        t1005 = (int)(t1005 + (int)4);
-        if ((int)*(int*)((char*)(t1005)) == t1006) {
+    t1005 = (*(int*)((char*)(int)(self) + 5112));
+    t1006 = (*(int*)((char*)(t1005)));
+    if (t1006 == 0) {
+        t1005 = (int)(t1005 + 4);
+        if (*(int*)((char*)(t1005)) == t1006) {
             do {
-                t1005 = (int)(t1005 + (int)4);
-            } while ((int)*(int*)((char*)(t1005)) == (int)0);
+                t1005 = (int)(t1005 + 4);
+            } while (*(int*)((char*)(t1005)) == 0);
         }
-        t1006 = (int)(*(int*)((char*)(t1005)));
+        t1006 = (*(int*)((char*)(t1005)));
     }
-    t1007 = (int)(*(int*)((char*)((int)(self)) + 5116));
-    t1008 = (int)((int)(self) + (int)5108);
-    t1009 = (int)(*(int*)((char*)(t1008) + 4));
-    t1010 = (int)(*(int*)((char*)(t1009) + (t1007)*4));
+    t1007 = (*(int*)((char*)(int)(self) + 5116));
+    t1008 = (int)((int)(self) + 5108);
+    t1009 = (*(int*)((char*)(t1008) + 4));
+    t1010 = (*(int*)((char*)(t1009) + (t1007)*4));
     if (t1006 != t1010) {
         do {
-            t1011 = (int)(*(int*)((char*)(t1006) + 4));
+            t1011 = (*(int*)((char*)(t1006) + 4));
             ((il2c_vc0*)(t1011))->s5();
-            t1006 = (int)(*(int*)((char*)(t1006) + 8));
-            if (t1006 == (int)0) {
+            t1006 = (*(int*)((char*)(t1006) + 8));
+            if (t1006 == 0) {
                 do {
-                    t1006 = (int)(*(int*)((char*)(t1005) + 4));
-                    t1005 = (int)(t1005 + (int)4);
-                } while (t1006 == (int)0);
+                    t1006 = (*(int*)((char*)(t1005) + 4));
+                    t1005 = (int)(t1005 + 4);
+                } while (t1006 == 0);
             }
         } while (t1006 != t1010);
     }
-    t1017 = (int)(*(int*)((char*)(t1008) + 8));
-    t1018 = (int)(*(int*)((char*)(t1008) + 4));
+    t1017 = (*(int*)((char*)(t1008) + 8));
+    t1018 = (*(int*)((char*)(t1008) + 4));
     t1019 = (int)(t1008);
     ((C_00a24480*)(t1019))->FUN_00a24480((unsigned int)(t1018), (unsigned int)(t1017));
-    *(int*)((char*)(t1008) + 12) = (int)((int)0);
+    *(int*)((char*)(t1008) + 12) = 0;
     return;
 }
 
@@ -12450,12 +12450,12 @@ struct G1_00a2de20 {
     int v_l16;
     __forceinline G1_00a2de20(int t1013) {
         v_l16 = (int)(t1013);
-        if (t1013 != (int)0) {
+        if (t1013 != 0) {
             ((il2c_vc0_s00a2de20*)(t1013))->s0();
         }
     }
     __forceinline ~G1_00a2de20() {
-        if ((v_l16) != (int)0) {
+        if ((v_l16) != 0) {
             ((il2c_vc2_s00a2de20*)((v_l16)))->s1();
         }
     }
@@ -12464,12 +12464,12 @@ struct G2_00a2de20 {
     int v_l16;
     __forceinline G2_00a2de20(int t1038) {
         v_l16 = (int)(t1038);
-        if (t1038 != (int)0) {
+        if (t1038 != 0) {
             ((il2c_vc3_s00a2de20*)(t1038))->s0();
         }
     }
     __forceinline ~G2_00a2de20() {
-        if ((v_l16) != (int)0) {
+        if ((v_l16) != 0) {
             ((il2c_vc4_s00a2de20*)((v_l16)))->s1();
         }
     }
@@ -14067,14 +14067,14 @@ extern "C" unsigned char g_013ef094[];
 struct S0_00a30280 { char pad[8]; __forceinline ~S0_00a30280() {
         char* self = (char*)this - 8;
 
-        *(int*)((char*)((int)(self)) + 8) = (int)((int)g_013ef094);
+        *(int*)((char*)(int)(self) + 8) = (int)((int)g_013ef094);
     } };
 struct S1_00a30280 { char pad[2408]; ~S1_00a30280(); };
 struct il2c_m4_00a30280 {
     __forceinline void f() {
         int t1052;
-        t1052 = (int)(*(int*)((char*)this));
-        if (((int)(((int)(*(int*)((char*)this + 8))) - t1052)) > (int)1) {
+        t1052 = (*(int*)((char*)this));
+        if (((int)(((int)(*(int*)((char*)this + 8))) - t1052)) > 1) {
             if (t1052 != (int)(0)) {
                 operator delete[]((void*)t1052);
             }
@@ -14083,13 +14083,13 @@ struct il2c_m4_00a30280 {
 };
 struct S2_00a30280 { char pad[16]; __forceinline ~S2_00a30280() {
         char* self = (char*)this - 2424;
-        ((il2c_m4_00a30280*)((int)((int)(self) + (int)2424)))->f();
+        ((il2c_m4_00a30280*)((int)((int)(self) + 2424)))->f();
     } };
 struct il2c_m5_00a30280 {
     __forceinline void f() {
         int t1046;
-        t1046 = (int)(*(int*)((char*)this));
-        if (((int)(((int)(*(int*)((char*)this + 8))) - t1046)) > (int)1) {
+        t1046 = (*(int*)((char*)this));
+        if (((int)(((int)(*(int*)((char*)this + 8))) - t1046)) > 1) {
             if (t1046 != (int)(0)) {
                 operator delete[]((void*)t1046);
             }
@@ -14098,7 +14098,7 @@ struct il2c_m5_00a30280 {
 };
 struct S3_00a30280 { char pad[4]; __forceinline ~S3_00a30280() {
         char* self = (char*)this - 2440;
-        ((il2c_m5_00a30280*)((int)((int)(self) + (int)2440)))->f();
+        ((il2c_m5_00a30280*)((int)((int)(self) + 2440)))->f();
     } };
 struct MixerTeardown_s00a30280 { char p0[8]; S0_00a30280 m0; S1_00a30280 m1; S2_00a30280 m2; S3_00a30280 m3; ~MixerTeardown_s00a30280(); };
 
@@ -14107,12 +14107,12 @@ struct il2c_m1_00a30280 {
         int t1013;
         int t1014;
         ((EaTable*)this)->FreeProfBuckets((void*)*(int*)((char*)this + 4), *(int*)((char*)this + 8));
-        t1013 = (int)(*(int*)((char*)((int)this) + 8));
-        t1014 = (int)(*(int*)((char*)((int)this) + 4));
+        t1013 = (*(int*)((char*)((int)this) + 8));
+        t1014 = (*(int*)((char*)((int)this) + 4));
         *(int*)((char*)((int)this) + 12) = (int)((int)(0));
         do {
             if ((unsigned int)(t1013) > (unsigned int)1) {
-                if (t1014 != (int)*(int*)((char*)((int)this) + 48)) {
+                if (t1014 != *(int*)((char*)((int)this) + 48)) {
                     if ((unsigned int)(t1014) >= (unsigned int)*(int*)((char*)((int)this) + 36)) {
                         if ((unsigned int)(t1014) < (unsigned int)*(int*)((char*)((int)this) + 40)) {
                             *(int*)((char*)(t1014)) = (int)(((int)(*(int*)((char*)((int)this) + 28))));
@@ -14131,12 +14131,12 @@ struct il2c_m2_00a30280 {
         int t1027;
         int t1028;
         ((HashBase*)this)->DoFreeNodes((void*)*(int*)((char*)this + 4), *(int*)((char*)this + 8));
-        t1027 = (int)(*(int*)((char*)((int)this) + 8));
-        t1028 = (int)(*(int*)((char*)((int)this) + 4));
+        t1027 = (*(int*)((char*)((int)this) + 8));
+        t1028 = (*(int*)((char*)((int)this) + 4));
         *(int*)((char*)((int)this) + 12) = (int)((int)(0));
         do {
             if ((unsigned int)(t1027) > (unsigned int)1) {
-                if (t1028 != (int)*(int*)((char*)((int)this) + 48)) {
+                if (t1028 != *(int*)((char*)((int)this) + 48)) {
                     if ((unsigned int)(t1028) >= (unsigned int)*(int*)((char*)((int)this) + 36)) {
                         if ((unsigned int)(t1028) < (unsigned int)*(int*)((char*)((int)this) + 40)) {
                             *(int*)((char*)(t1028)) = (int)(((int)(*(int*)((char*)((int)this) + 28))));
@@ -14155,12 +14155,12 @@ struct il2c_m3_00a30280 {
         int t1040;
         int t1041;
         ((PHTable*)this)->FreeBuckets((PHNode**)*(int*)((char*)this + 4), *(int*)((char*)this + 8));
-        t1040 = (int)(*(int*)((char*)((int)this) + 8));
-        t1041 = (int)(*(int*)((char*)((int)this) + 4));
+        t1040 = (*(int*)((char*)((int)this) + 8));
+        t1041 = (*(int*)((char*)((int)this) + 4));
         *(int*)((char*)((int)this) + 12) = (int)((int)(0));
         do {
             if ((unsigned int)(t1040) > (unsigned int)1) {
-                if (t1041 != (int)*(int*)((char*)((int)this) + 48)) {
+                if (t1041 != *(int*)((char*)((int)this) + 48)) {
                     if ((unsigned int)(t1041) >= (unsigned int)*(int*)((char*)((int)this) + 36)) {
                         if ((unsigned int)(t1041) < (unsigned int)*(int*)((char*)((int)this) + 40)) {
                             *(int*)((char*)(t1041)) = (int)(((int)(*(int*)((char*)((int)this) + 28))));
@@ -14179,9 +14179,9 @@ struct il2c_m3_00a30280 {
 MixerTeardown_s00a30280::~MixerTeardown_s00a30280()
 {
     char* self = (char*)this;
-    ((il2c_m1_00a30280*)((int)((int)(self) + (int)5644)))->f();
-    ((il2c_m2_00a30280*)((int)((int)(self) + (int)3540)))->f();
-    ((il2c_m3_00a30280*)((int)((int)(self) + (int)2460)))->f();
+    ((il2c_m1_00a30280*)((int)((int)(self) + 5644)))->f();
+    ((il2c_m2_00a30280*)((int)((int)(self) + 3540)))->f();
+    ((il2c_m3_00a30280*)((int)((int)(self) + 2460)))->f();
 }
 
 // The system's property values: a hash table of floats by property id (eastl's hash_map).

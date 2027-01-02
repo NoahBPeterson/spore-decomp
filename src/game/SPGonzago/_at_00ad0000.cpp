@@ -7662,40 +7662,40 @@ extern "C" void __fastcall FUN_00addd90(char* self, int edx_unused)
     int t1018;
     int t1019;
     int t1020;
-    t1005 = (int)(*(int*)((char*)((int)(self)) + 96));
-    t1006 = (int)(*(int*)((char*)(t1005)));
-    if (t1006 == (int)0) {
-        t1005 = (int)(t1005 + (int)4);
-        if ((int)*(int*)((char*)(t1005)) == t1006) {
+    t1005 = (*(int*)((char*)(int)(self) + 96));
+    t1006 = (*(int*)((char*)(t1005)));
+    if (t1006 == 0) {
+        t1005 = (int)(t1005 + 4);
+        if (*(int*)((char*)(t1005)) == t1006) {
             do {
-                t1005 = (int)(t1005 + (int)4);
-            } while ((int)*(int*)((char*)(t1005)) == (int)0);
+                t1005 = (int)(t1005 + 4);
+            } while (*(int*)((char*)(t1005)) == 0);
         }
-        t1006 = (int)(*(int*)((char*)(t1005)));
+        t1006 = (*(int*)((char*)(t1005)));
     }
-    t1007 = (int)(*(int*)((char*)((int)(self)) + 100));
-    t1008 = (int)((int)(self) + (int)92);
-    t1009 = (int)(*(int*)((char*)(t1008) + 4));
-    t1010 = (int)(*(int*)((char*)(t1009) + (t1007)*4));
+    t1007 = (*(int*)((char*)(int)(self) + 100));
+    t1008 = (int)((int)(self) + 92);
+    t1009 = (*(int*)((char*)(t1008) + 4));
+    t1010 = (*(int*)((char*)(t1009) + (t1007)*4));
     if (t1006 != t1010) {
         t1011 = (int)(t1005);
         do {
-            t1012 = (int)(*(int*)((char*)(t1006) + 4));
+            t1012 = (*(int*)((char*)(t1006) + 4));
             ((il2c_vc0*)(t1012))->s4();
-            t1006 = (int)(*(int*)((char*)(t1006) + 8));
-            if (t1006 == (int)0) {
+            t1006 = (*(int*)((char*)(t1006) + 8));
+            if (t1006 == 0) {
                 do {
-                    t1006 = (int)(*(int*)((char*)(t1011) + 4));
-                    t1011 = (int)(t1011 + (int)4);
-                } while (t1006 == (int)0);
+                    t1006 = (*(int*)((char*)(t1011) + 4));
+                    t1011 = (int)(t1011 + 4);
+                } while (t1006 == 0);
             }
         } while (t1006 != t1010);
     }
-    t1018 = (int)(*(int*)((char*)(t1008) + 8));
-    t1019 = (int)(*(int*)((char*)(t1008) + 4));
+    t1018 = (*(int*)((char*)(t1008) + 8));
+    t1019 = (*(int*)((char*)(t1008) + 4));
     t1020 = (int)(t1008);
     ((C_00961d60*)(t1020))->FUN_00961d60((unsigned int)(t1019), (unsigned int)(t1018));
-    *(int*)((char*)(t1008) + 12) = (int)((int)0);
+    *(int*)((char*)(t1008) + 12) = 0;
     return;
 }
 } // namespace lift_addd90
@@ -8019,13 +8019,13 @@ struct il2c_m1_00ade680 {
         int t1051;
         int t1058;
         int t1057;
-        t1050 = (int)(*(int*)((char*)this + 8));
-        t1051 = (int)(*(int*)((char*)this + 4));
+        t1050 = (*(int*)((char*)this + 8));
+        t1051 = (*(int*)((char*)this + 4));
         ((C_0093dc70_s00ade680*)((int)this))->FUN_0093dc70((unsigned int)(t1051), (unsigned int)(t1050));
-        t1057 = (int)((int)1);
+        t1057 = 1;
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1058 = (int)(*(int*)((char*)((int)this) + 4));
+            t1058 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1058);
         }
         return t1057;
@@ -8036,12 +8036,12 @@ struct il2c_m2_00ade680 {
         int t1062;
         int t1063;
         int t1069;
-        t1062 = (int)(*(int*)((char*)this + 8));
-        t1063 = (int)(*(int*)((char*)this + 4));
+        t1062 = (*(int*)((char*)this + 8));
+        t1063 = (*(int*)((char*)this + 4));
         ((void(__thiscall*)(void*, void*, unsigned int))&::s00adaad0::FUN_00adb680)(this, (void*)(t1063), (unsigned int)(t1062));
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1069 = (int)(*(int*)((char*)((int)this) + 4));
+            t1069 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1069);
         }
     }
@@ -8051,12 +8051,12 @@ struct il2c_m3_00ade680 {
         int t1073;
         int t1074;
         int t1080;
-        t1073 = (int)(*(int*)((char*)this + 8));
-        t1074 = (int)(*(int*)((char*)this + 4));
+        t1073 = (*(int*)((char*)this + 8));
+        t1074 = (*(int*)((char*)this + 4));
         ((void(__thiscall*)(void*, void*, unsigned int))&::s00adaad0::FUN_00adb680)(this, (void*)(t1074), (unsigned int)(t1073));
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1080 = (int)(*(int*)((char*)((int)this) + 4));
+            t1080 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1080);
         }
     }
@@ -8066,12 +8066,12 @@ struct il2c_m4_00ade680 {
         int t1084;
         int t1085;
         int t1091;
-        t1084 = (int)(*(int*)((char*)this + 8));
-        t1085 = (int)(*(int*)((char*)this + 4));
+        t1084 = (*(int*)((char*)this + 8));
+        t1085 = (*(int*)((char*)this + 4));
         ((void(__thiscall*)(void*, void*, unsigned int))&::s00adaad0::FUN_00adb680)(this, (void*)(t1085), (unsigned int)(t1084));
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1091 = (int)(*(int*)((char*)((int)this) + 4));
+            t1091 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1091);
         }
     }
@@ -8081,12 +8081,12 @@ struct il2c_m5_00ade680 {
         int t1099;
         int t1100;
         int t1106;
-        t1099 = (int)(*(int*)((char*)this + 8));
-        t1100 = (int)(*(int*)((char*)this + 4));
+        t1099 = (*(int*)((char*)this + 8));
+        t1100 = (*(int*)((char*)this + 4));
         ((C_00961d60_s00ade680*)((int)this))->FUN_00961d60((unsigned int)(t1100), (unsigned int)(t1099));
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1106 = (int)(*(int*)((char*)((int)this) + 4));
+            t1106 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1106);
         }
     }
@@ -8095,10 +8095,10 @@ struct il2c_m6_00ade680 {
     __forceinline int f_s00ade680() {
         int t1008;
         int t1009;
-        t1008 = (int)(*(int*)((char*)this));
-        t1009 = (int)((int)0);
+        t1008 = (*(int*)((char*)this));
+        t1009 = 0;
         if (t1008 != t1009) {
-            if (t1008 != (int)*(int*)((char*)this + 16)) {
+            if (t1008 != *(int*)((char*)this + 16)) {
                 operator delete[]((void *)t1008);
             }
         }
