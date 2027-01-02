@@ -170,3 +170,4 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?ComputeLength@PathSection@@QAEMPAUWaypointList@@PAUWaypoint@@1@Z  009d2b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?FUN_009d3f70@GaitState@@QAEXPAUObj2@@@Z  009d3f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateOrbit@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@@Z  009d46d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?Init@cSPEditorManipulationLimb@SP@@QAEXPAVcSPEditorHandle@2@PAVEditorBlock@2@PAVcSPEditorSkinManager@2@UEditorVec3@@H@Z  005ae870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

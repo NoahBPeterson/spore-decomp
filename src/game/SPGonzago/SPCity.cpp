@@ -12105,163 +12105,130 @@ void __cdecl CopyConstructRange80(CElement_s00bd_ee20* first, unsigned count, co
     }
 }
 
-// ---- item of slice s00bdca30 begin (stand-ins renamed to avoid header-class collisions)
-struct Vec3_s00bdca30 { float x, y, z; };
-struct cCityWalls_s00bdca30 {
-    char pad[0x25c];
-    float mRadius;                                                  // +0x25c
-    Vec3_s00bdca30* __thiscall GetCenter(Vec3_s00bdca30* out);          // 0xbec190
-    __forceinline Vec3_s00bdca30* GetGatePosition(Vec3_s00bdca30* out, int gate) { return (((cCityWalls*)this)->*(Vec3_s00bdca30* (cCityWalls::*)(Vec3_s00bdca30*, int))(cSPVector3 (cCityWalls::*)(int))&cCityWalls::GetGatePosition)(out, gate); } // 0xbec2d0
-    Vec3_s00bdca30* __thiscall GetEntryPosition(Vec3_s00bdca30* out);   // 0xbec760
-};
-struct cActionCircle_s00bdca30 {
-    float mFacing[3];      // +0x00
-    float mRadius;         // +0x0c
-    float mSlotRadius;     // +0x10
-    Vec3_s00bdca30 mCenter;          // +0x14
-    char pad20[0x30];
-    struct tSlot { int a, b, c; Vec3_s00bdca30 pos; };
-    tSlot* mSlotsBegin;    // +0x50
-    tSlot* mSlotsEnd;      // +0x54
-    int mSlotsRest[3];
-    void __thiscall Construct();                                     // 0xafba10
-    __forceinline void SetAtCenter(const Vec3_s00bdca30* center, float radius,
-                                const Vec3_s00bdca30* facing, float altitude) { LayoutSetAtCenter(this, center, radius, facing, altitude); } // 0xaf9cf0
-    __forceinline void Destroy() { CircleOf(this)->~cActionCircle_s00af_ab70(); }                                       // 0xafbad0
-};
-struct cGameObj_s00bdca30 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v0a();
-    virtual const Vec3_s00bdca30* GetPosition();   // +0x2c
-    virtual void v2d(); virtual void v2e(); virtual void v2f(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v3a(); virtual void v3b(); virtual void v3c(); virtual void v3d(); virtual void v3e(); virtual void v3f(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v4a(); virtual void v4b(); virtual void v4c(); virtual void v4d(); virtual void v4e(); virtual void v4f(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59(); virtual void v5a(); virtual void v5b(); virtual void v5c(); virtual void v5d(); virtual void v5e(); virtual void v5f(); virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67(); virtual void v68(); virtual void v69(); virtual void v6a(); virtual void v6b(); virtual void v6c(); virtual void v6d(); virtual void v6e(); virtual void v6f(); virtual void v70(); virtual void v71(); virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77(); virtual void v78(); virtual void v79(); virtual void v7a(); virtual void v7b(); virtual void v7c(); virtual void v7d(); virtual void v7e(); virtual void v7f(); virtual void v80(); virtual void v81(); virtual void v82(); virtual void v83(); virtual void v84(); virtual void v85(); virtual void v86(); virtual void v87(); virtual void v88(); virtual void v89(); virtual void v8a(); virtual void v8b(); virtual void v8c(); virtual void v8d(); virtual void v8e(); virtual void v8f(); virtual void v90(); virtual void v91(); virtual void v92(); virtual void v93(); virtual void v94(); virtual void v95(); virtual void v96(); virtual void v97(); virtual void v98(); virtual void v99(); virtual void v9a(); virtual void v9b(); virtual void v9c(); virtual void v9d(); virtual void v9e(); virtual void v9f(); virtual void va0(); virtual void va1(); virtual void va2(); virtual void va3(); virtual void va4(); virtual void va5(); virtual void va6(); virtual void va7(); virtual void va8(); virtual void va9(); virtual void vaa(); virtual void vab(); virtual void vac(); virtual void vad(); virtual void vae(); virtual void vaf(); virtual void vb0(); virtual void vb1(); virtual void vb2(); virtual void vb3(); virtual void vb4(); virtual void vb5(); virtual void vb6(); virtual void vb7(); virtual void vb8(); virtual void vb9(); virtual void vba(); virtual void vbb(); virtual void vbc(); virtual void vbd(); virtual void vbe(); virtual void vbf();
-    virtual void Release();   // +0xc0
-};
-struct cObjMgr_s00bdca30 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
-    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
-    virtual void v10(); virtual void v11();
-    virtual void Query(const Vec3_s00bdca30* center, float radius, cGameObj_s00bdca30*** out, int, int, int);
-};
-struct cPlanetModel_s00bdca30 {
-    __forceinline void __thiscall Refresh() { ((SP::cPlanetModel_s00b8_7dc0*)this)->Refresh(); }                                       // 0xb88420
-    Vec3_s00bdca30* __thiscall ClampToSurface(Vec3_s00bdca30* out, const Vec3_s00bdca30* pos); // 0xb81630
-};
-__forceinline float FUN_00c9eb60_s00bdca30() { return ModeRadiusScale(); }
-__forceinline char FUN_00c9e8e0_s00bdca30(int kind, const Vec3_s00bdca30* pos) { return (char)TerrainFlagForType(kind, (const Vector3*)pos); }
-__forceinline void FUN_00f47380_s00bdca30(void* p) { ::operator delete[](p); }
-
-
-
+// ---- item of slice s00bdca30 begin
 float kSpawnCircleRadius = 136.0f;           // 0x014686d0
 float kSpawnBlockDistanceSq = 255.999985f;   // 0x014686cc
-struct cCity_s00bdca30 {
-    char pad[0x324];
-    cCityWalls_s00bdca30* mpWalls;             // +0x324
-    char pad328[4];
-    Vec3_s00bdca30 mSpawn;                     // +0x32c
+struct cSpawnObstacles {                                     // eastl::vector<EA::AutoRefCount<SP::cSpatialObject> >
+    SP::cSpatialObject** mpBegin;
+    SP::cSpatialObject** mpEnd;
+    SP::cSpatialObject** mpCapacity;
+    int                  mAllocator[2];
+    cSpawnObstacles() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cSpawnObstacles()
+    {
+        SP::cSpatialObject** const pEnd = mpEnd;
+        for (SP::cSpatialObject** p = mpBegin; p < pEnd; ++p) {
+            if (*p)
+                (*p)->Release();
+        }
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    SP::cSpatialObject* operator[](int i) const { return mpBegin[i]; }
 };
-static inline void Nrm_s00bdca30(Vec3_s00bdca30& v, float dx, float dy, float dz)
+struct cSpawnGameView {                                      // the game view manager
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual bool FindObjects(const cSPVector3& center, float radius, cSpawnObstacles* pResult, int, void* pFilter, int);   // +0x48
+};
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3_spawn;
+struct W3 { float x, y, z; };
+struct C_00bec760 { W3 Get(); };                             // 0x00bec760, the city walls' harbour position
+static inline cSPVector3 SpawnDifference(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 SpawnSum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 SpawnScaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline float SpawnLengthSquared(const cSPVector3& v) { float sum = v.x * v.x; sum += v.z * v.z; sum += v.y * v.y; return sum; }
+static inline cSPVector3 SpawnUnit(const cSPVector3& v, float squared) { return SpawnScaled(v, 1.0f / sqrtf(squared + kVectorEpsilon)); }
+static inline cSPVector3 SpawnDirection(const cSPVector3& v)
 {
-    Vec3_s00bdca30 d = { dx, dy, dz };
-    float inv = 1.0f / (float)sqrt((double)(d.x * d.x + d.y * d.y + d.z * d.z + kVectorEpsilon));
-    v.x = d.x * inv; v.y = d.y * inv; v.z = d.z * inv;
+    float squared = v.z * v.z;
+    squared += v.y * v.y;
+    squared += v.x * v.x;
+    return SpawnUnit(v, squared);
+}
+static inline bool IsInsideWalls(cCityWalls*& pWalls, const cSPVector3& position, float radius)
+{
+    if (!pWalls)
+        return false;
+    const RwVector3_spawn center = pWalls->GetCenter();
+    const float distance = sqrtf(SpawnLengthSquared(SpawnDifference(position, center)));
+    return distance < pWalls->mRadius + radius;
 }
 
+// An action circle of the spawn search. Its destructor is called by the name SPFormationUtilities.cpp defines it by.
+struct cSpawnCircle {
+    int mStorage[sizeof(SP::cActionCircle) / sizeof(int)];
+    cSpawnCircle() { Circle().SP::cActionCircle::cActionCircle(); }
+    ~cSpawnCircle() { CircleOf(this)->~cActionCircle_s00af_ab70(); }
+    SP::cActionCircle& Circle() { return *(SP::cActionCircle*)this; }
+};
+
+// Where a new vehicle of the city appears: outside the gate, or at the harbour for a ship.
 // @ 0x00bdca30
 cSPVector3 SP::cCity::GetVehicleSpawnPoint(SP::eVehicleLocomotion kind)
 {
-    cCity_s00bdca30* const self = (cCity_s00bdca30*)this;
-    cCityWalls_s00bdca30*& mpWalls = self->mpWalls;
-    Vec3_s00bdca30& mSpawn = self->mSpawn;
-    Vec3_s00bdca30 def = { gOriginPosition.x, gOriginPosition.y, gOriginPosition.z };
-    float limit2;
-    Vec3_s00bdca30 c, t;
+    cCity_s00bd_91e0* const self = (cCity_s00bd_91e0*)this;
+    cSPVector3 spawn(gOriginPosition);
+    float harbourDistanceSq;
     switch (kind) {
     case SP::kVehicleLand:
     case SP::kVehicleAir: {
-        Vec3_s00bdca30 gate;
-        mpWalls->GetGatePosition(&gate, 0);
-        mpWalls->GetCenter(&c);
-        Vec3_s00bdca30 n;
-        Nrm_s00bdca30(n, gate.x - c.x, gate.y - c.y, gate.z - c.z);
-        def.x = n.x * g_f1470f1c + gate.x;
-        def.y = n.y * g_f1470f1c + gate.y;
-        def.z = n.z * g_f1470f1c + gate.z;
+        const cSPVector3 gate = self->mpCityWalls->GetGatePosition(0);
+        const RwVector3_spawn center = self->mpCityWalls->GetCenter();
+        AssignVector(spawn, SpawnSum(SpawnScaled(SpawnDirection(SpawnDifference(gate, center)), g_f1470f1c), gate));
         break;
     }
     case SP::kVehicleWater: {
-        if (mSpawn.x == def.x && mSpawn.y == def.y && mSpawn.z == def.z) {
-            return cSPVector3(def.x, def.y, def.z);
-        }
-        Vec3_s00bdca30 e;
-        def = *mpWalls->GetEntryPosition(&e);
-        mpWalls->GetCenter(&c);
-        float dx = def.x - c.x, dy = def.y - c.y, dz = def.z - c.z;
-        limit2 = dz * dz + dx * dx + dy * dy;
+        if (self->mCityPosition.x == spawn.x && self->mCityPosition.y == spawn.y && self->mCityPosition.z == spawn.z)
+            return spawn;
+        spawn = (const cSPVector3&)((C_00bec760*)self->mpCityWalls)->Get();
+        const RwVector3_spawn center = self->mpCityWalls->GetCenter();
+        const cSPVector3 offset = SpawnDifference(spawn, center);
+        harbourDistanceSq = offset.y * offset.y;
+        harbourDistanceSq += offset.z * offset.z;
+        harbourDistanceSq += offset.x * offset.x;
         break;
     }
     }
-    mpWalls->GetCenter(&c);
-    Vec3_s00bdca30 dir;
-    Nrm_s00bdca30(dir, def.x - c.x, def.y - c.y, def.z - c.z);
-    cActionCircle_s00bdca30 circle;
-    circle.Construct();
-    Vec3_s00bdca30 at = { dir.x * kEmitScale + c.x, dir.y * kEmitScale + c.y, dir.z * kEmitScale + c.z };
-    circle.SetAtCenter(&at, kSpawnCircleRadius, &dir, 0.0f);
+    cSPVector3 facing;
+    {
+        const RwVector3_spawn center = self->mpCityWalls->GetCenter();
+        AssignVector(facing, SpawnDirection(SpawnDifference(spawn, center)));
+    }
+    cSpawnCircle spawnCircle;
+    SP::cActionCircle& circle = spawnCircle.Circle();
+    ((SetAtCenterFn)FUN_00af9cf0)(&circle, &SpawnSum(SpawnScaled(facing, kEmitScale), spawn), kSpawnCircleRadius, &facing, 0.0f);
     ((cSurfaceDecal*)&circle)->Emit(0, kEmitScale);
-    cGameObj_s00bdca30** objs[3] = { 0, 0, 0 };
-    ((cObjMgr_s00bdca30*)SP::GameViewManager())->Query(&circle.mCenter, circle.mRadius, (cGameObj_s00bdca30***)objs, 0, 0, 0);
-    int nSlots = (int)(circle.mSlotsEnd - circle.mSlotsBegin);
-    int nObjs = (int)(objs[1] - objs[0]);
-    ((cPlanetModel_s00bdca30*)SP::PlanetModel())->Refresh();
-    for (int i = 0; i < nSlots; ++i) {
-        Vec3_s00bdca30 pos = circle.mSlotsBegin[i].pos;
-        pos = *((cPlanetModel_s00bdca30*)SP::PlanetModel())->ClampToSurface(&t, &pos);
+    cSpawnObstacles objects;
+    ((cSpawnGameView*)SP::GameViewManager())->FindObjects(circle.mCenter, circle.mRadius, &objects, 0, 0, 0);
+    const int slotCount = (int)circle.mSlots.size();
+    const int objectCount = objects.size();
+    ((SP::cPlanetModel_s00b8_7dc0*)SP::PlanetModel())->Refresh();
+    for (int i = 0; i < slotCount; ++i) {
+        cSPVector3 position = circle.mSlots[i].mPos;
+        position = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(position);
         if (kind == SP::kVehicleWater) {
-            mpWalls->GetCenter(&c);
-            float dx = pos.x - c.x, dy = pos.y - c.y, dz = pos.z - c.z;
-            if (limit2 > dx * dx + dz * dz + dy * dy)
+            const RwVector3_spawn center = self->mpCityWalls->GetCenter();
+            if (harbourDistanceSq > SpawnLengthSquared(SpawnDifference(position, center)))
                 continue;
         } else if (kind == SP::kVehicleAir) {
-            float s = FUN_00c9eb60_s00bdca30();
-            Vec3_s00bdca30 n;
-            Nrm_s00bdca30(n, pos.x, pos.y, pos.z);
-            pos.x = n.x * s + pos.x;
-            pos.y = n.y * s + pos.y;
-            pos.z = n.z * s + pos.z;
+            const float altitude = ModeRadiusScale();
+            AssignVector(position, SpawnSum(SpawnScaled(SpawnUnit(position, SpawnLengthSquared(position)), altitude), position));
         }
-        float slotR = circle.mSlotRadius;
-        if (mpWalls) {
-            mpWalls->GetCenter(&c);
-            float dx = pos.x - c.x, dy = pos.y - c.y, dz = pos.z - c.z;
-            float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-            if (mpWalls->mRadius + slotR > dist)
-                continue;
-        }
-        if (!FUN_00c9e8e0_s00bdca30(kind, &pos))
+        if (IsInsideWalls(self->mpCityWalls, position, circle.mSlotRadius))
+            continue;
+        if (!TerrainFlagForType(kind, &position))
             continue;
         bool blocked = false;
-        for (int j = 0; j < nObjs && !blocked; ++j) {
-            const Vec3_s00bdca30* p = objs[0][j]->GetPosition();
-            float dx = p->x - pos.x, dz = p->z - pos.z, dy = p->y - pos.y;
-            if (kSpawnBlockDistanceSq > dx * dx + dz * dz + dy * dy)
+        for (int j = 0; j < objectCount && !blocked; ++j) {
+            if (kSpawnBlockDistanceSq > SpawnLengthSquared(SpawnDifference(objects[j]->GetPosition(), position)))
                 blocked = true;
         }
-        if (!blocked) {
-            def = pos;
-            break;
-        }
+        if (!blocked)
+            return position;
     }
-    cSPVector3 spawn(def.x, def.y, def.z);
-    for (cGameObj_s00bdca30** it = objs[0]; it < objs[1]; ++it)
-        if (*it)
-            (*it)->Release();
-    if (objs[0] && ((int*)objs[0])[-1])
-        FUN_00f47380_s00bdca30(objs[0]);
-    CircleOf(&circle)->~cActionCircle_s00af_ab70();
     return spawn;
 }
 // ---- item of slice s00bdca30 end

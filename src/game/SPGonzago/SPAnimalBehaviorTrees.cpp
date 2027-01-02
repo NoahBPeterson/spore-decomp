@@ -1972,14 +1972,13 @@ struct AnimOwner {
 };
 }
 namespace SP {
-struct InteractableSub {
-    void Notify(void* timer);                               // 0xae6690 (ret 4)
-};
 }
+struct O_00ae6690;
+struct P_00ae6690 { P_00ae6690& assign(O_00ae6690*); };     // 0x00ae6690, defined in SPGonzago/SmallFunctions.cpp
 namespace SP {
 class cInteractableObject_s00d7_f790 { public:
     uint8_t pad00[0x10c];
-    InteractableSub mSub;                                   // +0x10c
+    ::P_00ae6690 mpUser;                                    // +0x10c, counted pointer to the combatant that used it last
 };
 }
 namespace SP {
@@ -1997,14 +1996,16 @@ struct cImpulseSystem {                                             // singleton
 };
 }
 namespace SP {
-class cSPCreatureBase_s00d7_f790 { public:
-    uint8_t     pad00[0xc0];
+struct CreatureNoun_s00d7f790 {                             // the creature's bases up to its combatant
+    virtual void v00();
+    uint8_t     pad04[0xc0 - 4];
     Loco        mLoco;                                      // +0xc0
     uint8_t     pad_c4[0x137 - 0xc4];
     bool        mbCanMove;                                  // +0x137
     uint8_t     pad_138[0x5a8 - 0x138];
-    uint32_t    mNoAttackTimer[4];                          // +0x5a8
-    uint8_t     pad_5b8[0xb4c - 0x5b8];
+};
+class cSPCreatureBase_s00d7_f790 : public CreatureNoun_s00d7f790, public cCombatant /* +0x5a8 */ { public:
+    uint8_t     pad_670[0xb4c - 0x670];
     AnimOwner*  mpAnimOwner;                                // +0xb4c
     __forceinline bool IsCreature() { return ((::C_s00c0_bd70*)this)->Flag388(); }                                               // 0xc0c0e0
     __forceinline bool WaitForAnimEventOrEnd(uint32_t ev, float* t, uint32_t anim, int a, int b) { return ((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(ev, (unsigned int*)t, anim, a, b) != 0; }   // 0x00c14ef0
@@ -2017,6 +2018,7 @@ class cSPCreatureBase_s00d7_f790 { public:
 namespace SP {
 template <class T> struct AutoRefCount {
     T* mpObject;
+    T* get() const { return mpObject; }
 };
 }
 namespace SP {
@@ -11300,7 +11302,6 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
         if (c->mLoco.IsNearGoal()) {
             ((::CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(ThrowAnimID(st), (void*)&pos, st->mArg);
             st->mState = 2;
-            return true;
         }
         break;
     case 2: {
@@ -11311,7 +11312,7 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
             ((::cSPCreatureBase_s00c1_5310*)c)->FUN_00c15d50((unsigned int)target.mpObject, 0, 0);
             cInteractableObject_s00d7_f790* io = (cInteractableObject_s00d7_f790*)::FUN_00d7cf90(*(::VObj* const*)&target);
             if (io)
-                io->mSub.Notify(&c->mNoAttackTimer);
+                io->mpUser.assign((::O_00ae6690*)static_cast<cCombatant*>(c));
             ::cPlanetModel* planet = (::cPlanetModel*)::SP::PlanetModel();
             float radius = planet->GetScale();
             float speed = c->mLoco.GetSpeed() * 0.05f;
@@ -11334,7 +11335,7 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
             Box box2;
             const Vec3 center(BoxCenter_s00d7f790(*target.mpObject->GetBoundingBox(&box2)));
             const Vec3 impulse(Sum_s00d7f790(Scaled_s00d7f790(direction, forward), Scaled_s00d7f790(*normalized_safe(&Vec3(), &center), up)));
-            ((::SP::cGonzagoPhysics*)::SP::GonzagoPhysics())->ApplyImpulse((::SP::cSpatialObject*)target.mpObject, *(const ::cSPVector3*)&impulse, true);
+            ((::SP::cGonzagoPhysics*)::SP::GonzagoPhysics())->ApplyImpulse((::SP::cSpatialObject*)target.get(), *(const ::cSPVector3*)&impulse, true);
             SpatialObj* thrown = target.mpObject;
             ((::SP::cGonzagoPhysics*)::SP::GonzagoPhysics())->IgnoreCollisions((::SP::cSpatialObject*)&c->mLoco, (::SP::cSpatialObject*)thrown, 0.5f);
             st->mbDone = true;
@@ -11344,7 +11345,7 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
             if (iface)
                 ManageInteractiveOrnamentEventSFX((int*)iface, (uint8_t*)c);
         }
-        if (c->AnimationFinished(ThrowAnimID(st)))
+        if (c->AnimationFinished(st->mbAlt ? 0x4f3ded6 : 0x3ab8894))
             return false;
         break;
     }
