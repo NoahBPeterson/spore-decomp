@@ -53,8 +53,8 @@
       },
       {
         "decl": "virtual EA::ResourceMan::Key & GetModelKey()",
-        "replace": "virtual EA::ResourceMan::Key & GetModelKey();\n  virtual void SpatialSlot39()",
-        "evidence": "retail vtable 0x01473758, slots 38-39"
+        "replace": "virtual EA::ResourceMan::Key & GetModelKey();\n  virtual bool SpatialSlot39()",
+        "evidence": "retail vtable 0x01473758, slots 38-39; slot 39 (0x00c893b0) returns a bool: 0x00e92ca0 tests its result in al"
       },
       {
         "decl": "virtual SP::cMWModel * GetModel() const",
