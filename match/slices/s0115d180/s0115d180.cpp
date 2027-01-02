@@ -518,12 +518,18 @@ void D::FUN_0115dc10(float* param_2, short* param_3, float* param_4)
 // @ 0x0115ddd0
 extern "C" void __cdecl FUN_0115ddd0(__m64* param_1, int param_2)
 {
-    __m64* puVar1 = (__m64*)((int)param_1 + param_2 * 2);
+    volatile __m64* puVar1 = (__m64*)((int)param_1 + param_2 * 2);
     do {
         __m64 uVar2 = param_1[0];
         __m64 uVar3 = param_1[1];
-        param_1[0] = _mm_or_si64(_mm_srli_pi16(uVar2, 8), _mm_slli_pi16(uVar2, 8));
-        param_1[1] = _mm_or_si64(_mm_srli_pi16(uVar3, 8), _mm_slli_pi16(uVar3, 8));
+        __m64 uVar4 = uVar2;
+        __m64 uVar5 = uVar3;
+        uVar2 = _mm_srli_pi16(uVar2, 8);
+        uVar4 = _mm_slli_pi16(uVar4, 8);
+        uVar3 = _mm_srli_pi16(uVar3, 8);
+        uVar5 = _mm_slli_pi16(uVar5, 8);
+        param_1[0] = _mm_or_si64(uVar2, uVar4);
+        param_1[1] = _mm_or_si64(uVar3, uVar5);
         param_1 = param_1 + 2;
     } while (param_1 != puVar1);
     _mm_empty();
