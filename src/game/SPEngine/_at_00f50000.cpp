@@ -1868,22 +1868,10 @@ static __forceinline CopyT_s00f585b0 SampleColor(const Vec3* const& begin, const
 
 // Helpers of the warp by a box: small steps that each work on whole vectors.
 static __forceinline float FloorOf(const float& x) { float y = x; return (float)SseFloorToInt(y); }
+static __forceinline void Assign(Vec3& a, const Vec3& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
 static __forceinline void AddTo(Vec3& a, const Vec3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
-static __forceinline void MulBy(Vec3& a, const Vec3& b) { const VecT_s00f585b0 r(a.x * b.x, a.y * b.y, a.z * b.z); a = r; }
 static __forceinline Vec3 MinusLocal(const Vec3& a, const Vec3& b) { Vec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
-static __forceinline Vec3 MinusCopy(const Vec3& a, CopyT_s00f585b0 b) { Vec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
-static __forceinline Vec3 DivideBySize(const Vec3& a, const Vec3& lo, const Vec3& hi)
-{
-    Vec3 r = a;
-    r.x /= hi.x - lo.x;
-    r.y /= hi.y - lo.y;
-    r.z /= hi.z - lo.z;
-    return r;
-}
 static __forceinline VecT_s00f585b0 Minus(const Vec3& a, const Vec3& b) { return VecT_s00f585b0(a.x - b.x, a.y - b.y, a.z - b.z); }
-static __forceinline VecT_s00f585b0 Plus(const Vec3& a, const Vec3& b) { return VecT_s00f585b0(a.x + b.x, a.y + b.y, a.z + b.z); }
-static __forceinline VecT_s00f585b0 Times(const Vec3& a, const Vec3& b) { return VecT_s00f585b0(a.x * b.x, a.y * b.y, a.z * b.z); }
-static __forceinline VecT_s00f585b0 Scaled(const Vec3& a, float b) { return VecT_s00f585b0(a.x * b, a.y * b, a.z * b); }
 static __forceinline float FractionOf(float x) { return x - FloorOf(x); }
 static __forceinline Vec3 MinusEach(const Vec3& a, float s) { Vec3 r; r.x = a.x - s; r.y = a.y - s; r.z = a.z - s; return r; }
 static __forceinline float DotOf(const Vec3& a, const Vec3& b) { float r = a.z * b.z; r += a.y * b.y; r += a.x * b.x; return r; }
@@ -1895,17 +1883,29 @@ template <class T> struct CurveView {
     const T& operator[](int i) const { return mBegin[i]; }
 };
 struct CurvesView { char mPad000[0x180]; CurveView<Vec3> mColor; char mPad188[0x194 - 0x188]; CurveView<float> mSize; };
-static __forceinline CopyT_s00f585b0 SampleAt(const CurveView<Vec3>& curve, CurveTime t)
+static __forceinline Vec3 SampleAt(const CurveView<Vec3>& curve, CurveTime t)
 {
+    Vec3 value;
     const unsigned int last = curve.size() - 1;
-    if (last == 0)
-        return CopyT_s00f585b0(curve.mBegin[0]);
-    const float place = (float)last * t.v;
-    const int index = SseTruncToInt(place);
-    const float fraction = place - (float)index;
-    if (fraction > 0.0f)
-        return CopyT_s00f585b0(Plus(curve[index], Scaled(Minus(curve[index + 1], curve[index]), fraction)));
-    return CopyT_s00f585b0(curve[index]);
+    if (last == 0) {
+        Assign(value, curve[0]);
+    } else {
+        const float place = (float)last * t.v;
+        const int index = SseTruncToInt(place);
+        const float fraction = place - (float)index;
+        if (fraction > 0.0f) {
+            CopyT_s00f585b0 step(Minus(curve[index + 1], curve[index]));
+            step.x *= fraction;
+            step.y *= fraction;
+            step.z *= fraction;
+            value.x = curve[index].x + step.x;
+            value.y = curve[index].y + step.y;
+            value.z = curve[index].z + step.z;
+        } else {
+            Assign(value, curve[index]);
+        }
+    }
+    return value;
 }
 static __forceinline float SampleAt(const CurveView<float>& curve, CurveTime t)
 {
@@ -1928,38 +1928,42 @@ void __cdecl FUN_00f58ed0(void* warpState, float* curveData, Vec3* pt, Vec3* col
     const CurvesView* curves = (const CurvesView*)curveData;
 
     const CopyT_s00f585b0 at(*pt);
-    const Vec3 w = MinusLocal(at, state->mOrigin);
+    const Vec3 local = MinusLocal(at, state->mOrigin);
     Vec3 v;
-    const float lx = state->mBoxMin.x;
-    v.x = w.x - lx;
-    const float ly = state->mBoxMin.y;
-    v.y = w.y - ly;
-    const float lz = state->mBoxMin.z;
-    v.z = w.z - lz;
+    const float minX = state->mBoxMin.x;
+    v.x = local.x - minX;
+    const float minY = state->mBoxMin.y;
+    v.y = local.y - minY;
+    const float minZ = state->mBoxMin.z;
+    v.z = local.z - minZ;
     {
-        Vec3 r = v;
-        r.x /= state->mBoxMax.x - lx;
-        r.y /= state->mBoxMax.y - ly;
-        r.z /= state->mBoxMax.z - lz;
-        v = r;
+        Vec3 unit = v;
+        unit.x /= state->mBoxMax.x - minX;
+        unit.y /= state->mBoxMax.y - minY;
+        unit.z /= state->mBoxMax.z - minZ;
+        v = unit;
     }
     v.x = FractionOf(v.x);
     v.y = FractionOf(v.y);
     v.z = FractionOf(v.z);
 
-    const float u = DotOf(MinusEach(v, 0.5f), state->mAxis) + 0.5f;
-    const float t = SseSaturate(u, 1.0f);
+    const float t = SseSaturate(DotOf(MinusEach(v, 0.5f), state->mAxis) + 0.5f, 1.0f);
 
-    if (!curves->mColor.empty())
-        MulBy(*color, SampleAt(curves->mColor, t));
+    if (!curves->mColor.empty()) {
+        const Vec3 c = SampleAt(curves->mColor, t);
+        *color = VecT_s00f585b0(color->x * c.x, color->y * c.y, color->z * c.z);
+    }
     if (!curves->mSize.empty())
         *alpha = SampleAt(curves->mSize, t) * *alpha;
 
     {
-        CopyT_s00f585b0 lo(state->mBoxMin);
-        const Vec3 way = Times(Minus(state->mBoxMax, lo), v);
-        AddTo(lo, way);
-        v = lo;
+        CopyT_s00f585b0 corner(state->mBoxMin);
+        CopyT_s00f585b0 way(Minus(state->mBoxMax, corner));
+        way.x *= v.x;
+        way.y *= v.y;
+        way.z *= v.z;
+        AddTo(corner, way);
+        v = corner;
     }
     AddTo(v, state->mOrigin);
     *pt = v;
