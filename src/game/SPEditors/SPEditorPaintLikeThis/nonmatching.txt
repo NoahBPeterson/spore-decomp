@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005c0c00 80 OnPaintThemeSelected: themeID kept in edi instead of reloaded from the stack

@@ -32,8 +32,6 @@ namespace rw { namespace audio { namespace core { class System; extern System* g
 extern "C" void* g_mixvoices;     // 0x016e8174
 extern "C" char g_strLowpass[] = "Mixer Lowpass Filter State";   // 0x014ce7f4
 
-extern "C" void __cdecl _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x01156960
 namespace {
 struct LowpassState_01156960 {
@@ -58,6 +56,7 @@ struct LowpassParams_01156960 {
 void MIX_setlowpass(int voice, float cutoff)
 {
     MixVoice_01156960* const mixVoice = &((MixVoice_01156960*)g_mixvoices)[voice];
+    LowpassParams_01156960 params;   // declared here, not in the branch: the state is then read after the parameters are stored
     if (cutoff < 1.0f) {
         if (!mixVoice->mpLowpass) {
             mixVoice->mpLowpass = (LowpassState_01156960*)rw::audio::core::gSystem->Alloc(sizeof(LowpassState_01156960), g_strLowpass, 0x10, 0);
@@ -67,12 +66,10 @@ void MIX_setlowpass(int voice, float cutoff)
             Snd::FUN_01168640((Snd::Resampler*)mixVoice->mpLowpass);
             rw::audio::core::MpegList_Insert(mixVoice->mFilters, (rw::audio::core::MpegListNode*)mixVoice->mpLowpass);
         }
-        LowpassParams_01156960 params;
         const float rate = rw::audio::core::gSystem->mSampleRate;
         params.mnSampleRate = SseRoundToInt(rate) << 8;
         params.mnCutoff = SseRoundToInt(rate * cutoff) << 7;
         params.mnGain = 0x100;
-        _ReadWriteBarrier();   // the parameters are stored before the state is read
         Snd::FUN_01168670((Snd::SndPitchState*)mixVoice->mpLowpass, &params.mnCutoff);
     } else if (mixVoice->mpLowpass) {
         MpegList_Unlink(mixVoice->mFilters, (MpegListNode_s01159630*)mixVoice->mpLowpass);

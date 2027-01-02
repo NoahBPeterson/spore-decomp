@@ -30,7 +30,7 @@ extern "C" char g_15661a8[];
 #include "SP/cInteractionAgent.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
-#include "vector_copy.h"
+#include "construct_vector_copy.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "eastl/string.h"
 #include "SP/GameMode.h"
@@ -834,7 +834,6 @@ struct Archive {
 bool  __cdecl FUN_00ac8050(Archive* ar, int unused, const void* name);
 bool  __cdecl FUN_0057c770(Archive* ar, int unused, const void* value, const wchar_t* type);
 struct XC {
-    void  FUN_00aca9d0(void*);
     void  FUN_00b93c60(uint, void*);
     __forceinline void FUN_00a05270() { ((cAnimatingCreature_s00a0_4d20*)this)->Release(); }
     void  FUN_00a02c30();
@@ -6620,49 +6619,6 @@ void VO::FUN_00acb930(int a2, int a3, int a4)
     ((fix_acb930::AgentPointerVector*)this)->Insert(position, (unsigned)a3, *value);
 }
 
-// @ 0x00acbaf0
-void* VO::FUN_00acbaf0(int* src)
-{
-    uchar* d = (uchar*)this;
-    *(int*)d = *src;
-    *(void**)(d + 4) = (void*)g_145a164;
-    *(d + 8) = *(uchar*)((uchar*)src + 8);
-    *(d + 9) = *(uchar*)((uchar*)src + 9);
-    ((XC*)(d + 0xc))->FUN_00aca9d0((uchar*)src + 0xc);
-    return d;
-}
-
-extern "C" unsigned char g_0145a164[];
-struct C_00aca9d0_s00acbb20 { void FUN_00aca9d0(unsigned int); };
-// @ 0x00acbb20
-void* FUN_00acbb20(uchar* p, uchar* end, uchar* out)
-{
-    if ((*(int*)&p) != (int)end) {
-        int t1006 = (*(int*)&out) + 9;
-        int t1007 = (*(int*)&p) + 9;
-        do {
-            if ((*(int*)&out) != 0) {
-                *(int*)((char*)((*(int*)&out))) = *(int*)((char*)((*(int*)&p)));
-                *(int*)((char*)t1006 - 5) = (int)g_0145a164;
-                *(unsigned char*)((char*)t1006 - 1) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)t1007 - 1));
-                *(unsigned char*)t1006 = (unsigned char)(unsigned char)(*(unsigned char*)t1007);
-                ((C_00aca9d0_s00acbb20*)(t1006 + 3))->FUN_00aca9d0((unsigned int)(t1007 + 3));
-            }
-            (*(int*)&p) = (int)((*(int*)&p) + 32);
-            t1007 = t1007 + 32;
-            (*(int*)&out) = (int)((*(int*)&out) + 32);
-            t1006 = t1006 + 32;
-        } while ((*(int*)&p) != (int)end);
-        return (void*)(*(int*)&out);
-    }
-    return (void*)((int)((*(int*)&out)));
-}
-
-// @ 0x00acbc10 ??$WriteContents@U?$Map@IU?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@IH@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@IH@ContainerWriter@@@0@@Z
-namespace ContainerWriter {
-template bool WriteContents<Map<unsigned, TypedValue<Int32Type> >, HashTable<Map<unsigned, TypedValue<Int32Type> >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, TypedValue<Int32Type> >::Element>*);
-}  // namespace ContainerWriter
-
 // eastl::vector<E12V> view of the object (0xc-byte elements) for its operator=.
 struct E12V { int a, b, c; };
 __forceinline E12V* E12VCopy(const E12V* first, const E12V* last, E12V* dest)   // 0x00ac9740
@@ -6686,6 +6642,7 @@ struct E12VVec {
     E12V* mpCapacity;
     E12V* DoRealloc(unsigned n, const E12V* first, const E12V* last);   // 0x00acaa50
     void DoDestroyValues(E12V* first, E12V* last);                     // 0x00ac8930
+    E12VVec* CopyConstruct(const E12VVec& x);                          // 0x00aca9d0, the copy constructor
     __forceinline E12VVec& operator=(const E12VVec& x)
     {
         if (&x != this) {
@@ -6709,8 +6666,58 @@ struct E12VVec {
     }
 };
 
+// @ 0x00acbaf0
+void* VO::FUN_00acbaf0(int* src)
+{
+    uchar* d = (uchar*)this;
+    *(int*)d = *src;
+    *(void**)(d + 4) = (void*)g_145a164;
+    *(d + 8) = *(uchar*)((uchar*)src + 8);
+    *(d + 9) = *(uchar*)((uchar*)src + 9);
+    ((E12VVec*)(d + 0xc))->CopyConstruct(*(const E12VVec*)((uchar*)src + 0xc));
+    return d;
+}
+
+extern "C" unsigned char g_0145a164[];
+// @ 0x00acbb20
+void* FUN_00acbb20(uchar* p, uchar* end, uchar* out)
+{
+    if ((*(int*)&p) != (int)end) {
+        int t1006 = (*(int*)&out) + 9;
+        int t1007 = (*(int*)&p) + 9;
+        do {
+            if ((*(int*)&out) != 0) {
+                *(int*)((char*)((*(int*)&out))) = *(int*)((char*)((*(int*)&p)));
+                *(int*)((char*)t1006 - 5) = (int)g_0145a164;
+                *(unsigned char*)((char*)t1006 - 1) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)t1007 - 1));
+                *(unsigned char*)t1006 = (unsigned char)(unsigned char)(*(unsigned char*)t1007);
+                ((E12VVec*)(t1006 + 3))->CopyConstruct(*(const E12VVec*)(t1007 + 3));
+            }
+            (*(int*)&p) = (int)((*(int*)&p) + 32);
+            t1007 = t1007 + 32;
+            (*(int*)&out) = (int)((*(int*)&out) + 32);
+            t1006 = t1006 + 32;
+        } while ((*(int*)&p) != (int)end);
+        return (void*)(*(int*)&out);
+    }
+    return (void*)((int)((*(int*)&out)));
+}
+
+// @ 0x00acbc10 ??$WriteContents@U?$Map@IU?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@IH@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@IH@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<unsigned, TypedValue<Int32Type> >, HashTable<Map<unsigned, TypedValue<Int32Type> >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, TypedValue<Int32Type> >::Element>*);
+}  // namespace ContainerWriter
+
 extern const char kAllocTagSimulator[];
 extern "C" char const kEastlAllocFile[];
+
+// @ 0x00aca9d0
+E12VVec* E12VVec::CopyConstruct(const E12VVec& x)
+{
+    VectorCopy::allocateForCopy(*this, x, "Simulator");
+    mpEnd = E12VUCP(x.mpBegin, x.mpEnd, mpBegin);
+    return this;
+}
 
 // @ 0x00acaa50
 __declspec(noinline) E12V* E12VVec::DoRealloc(unsigned n, const E12V* first, const E12V* last)

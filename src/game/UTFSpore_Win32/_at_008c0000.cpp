@@ -129,6 +129,15 @@ enum { T2K_LCD_RGB = 0x1000, T2K_LCD_BGR = 0x2000 };
 extern "C" const uint8 g_1435764[];
 extern "C" const uint8 g_143579c[];   // the same for the subpixel that ends a triple
 
+// A subpixel's level, at most the 12 steps the colour table has.
+static inline int ClampLevel(uint8 subpixel)
+{
+	int value = subpixel;
+	if (value > 12)
+		value = 12;
+	return value;
+}
+
 // @ 0x008c3580
 void T2K_WriteToExtHorLCDPixels(T2KScaler* t, uint16_t cmd)
 {
@@ -142,10 +151,12 @@ void T2K_WriteToExtHorLCDPixels(T2KScaler* t, uint16_t cmd)
 	int    lineWidth = newWidth * 3;
 	int    newRowBytes = newWidth;
 
-	t->fLeft26Dot6 = (t->fLeft26Dot6 - 127) / 3;
-	t->vertLeft26Dot6 = (t->vertLeft26Dot6 - 127) / 3;
-	t->rowBytes = newWidth;
-	t->width = newWidth;
+	int left = t->fLeft26Dot6 - 127;
+	t->fLeft26Dot6 = left / 3;
+	int vertLeft = t->vertLeft26Dot6 - 127;
+	t->vertLeft26Dot6 = vertLeft / 3;
+	t->rowBytes = newRowBytes;
+	t->width = newRowBytes;
 
 	int size = t->baseAddr == 0 ? 0 : newWidth * height;
 	int ownsNewBase = 0;
@@ -191,10 +202,10 @@ void T2K_WriteToExtHorLCDPixels(T2KScaler* t, uint16_t cmd)
 					line[i + 2] = (uint8)level;
 					line[i + 3] = (uint8)level;
 					line[i + 4] = (uint8)level;
-					level = level * 10 + (level >> 1);
-					src[i] -= (uint8)level;
-					src[i + 1] -= (uint8)level;
-					src[i + 2] -= (uint8)level;
+					int part = level * 10 + (level >> 1);
+					src[i] -= (uint8)part;
+					src[i + 1] -= (uint8)part;
+					src[i + 2] -= (uint8)part;
 				}
 				else
 				{
@@ -250,31 +261,20 @@ void T2K_WriteToExtHorLCDPixels(T2KScaler* t, uint16_t cmd)
 				uint16_t r = 0;
 				if ((cmd & T2K_LCD_RGB) == T2K_LCD_RGB)
 				{
-					int red = line[i];
-					if (red > 12)
-						red = 12;
-					g = line[i + 1];
-					if (g > 12)
-						g = 12;
-					b = line[i + 2];
-					if (b > 12)
-						b = 12;
+					int red = ClampLevel(line[i]);
+					g = ClampLevel(line[i + 1]);
+					b = ClampLevel(line[i + 2]);
 					r = (uint16_t)red;
 				}
 				else if (cmd & T2K_LCD_BGR)
 				{
-					b = line[i];
-					if (b > 12)
-						b = 12;
-					g = line[i + 1];
-					if (g > 12)
-						g = 12;
-					int red = line[i + 2];
-					if (red > 12)
-						red = 12;
+					b = ClampLevel(line[i]);
+					g = ClampLevel(line[i + 1]);
+					int red = ClampLevel(line[i + 2]);
 					r = (uint16_t)red;
 				}
-				*dst++ = t->lcdColorIndex[(uint16_t)((r * 13 + g) * 13 + b)];
+				uint16_t index = (uint16_t)((r * 13 + g) * 13 + b);
+				*dst++ = t->lcdColorIndex[index];
 			}
 			src += rowBytes;
 			dst += newRowBytes - newWidth;   // no padding: the rows are packed

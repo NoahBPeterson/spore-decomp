@@ -2843,3 +2843,23 @@ namespace SP {
 namespace Feed {
 XML_Memory_Handling_Suite_s00545220 gXMLMemorySuite_s00545220;   // 0x015e2d90
 }}}
+
+// ---------------------------------------------------------------------------
+// vectors of NamedValue, AtomEntry and FeedDescription: copy and relocate into raw memory
+// ---------------------------------------------------------------------------
+#include "uninitialized_ranges.h"
+namespace s00546f80 { namespace s00546f80_lift {
+struct FeedEntry { ~FeedEntry(); };            // 0x00546f80, the 0x118-byte entry as its destructor sees it
+} }
+typedef uninitialized_ranges::range<SP::Feed::FeedDescription, 4, SP::Feed::FeedDescription, 0, FeedRecordView_s00549500> FeedDescriptionRange;
+
+// @ 0x00549ec0
+template FeedEntryView_s00548ee0* uninitialized_ranges::range<FeedEntryView_s00548ee0, 2, s00546f80::s00546f80_lift::FeedEntry, 10>::Move(FeedEntryView_s00548ee0* first, FeedEntryView_s00548ee0* last, FeedEntryView_s00548ee0* dest);
+
+// @ 0x0054a3c0
+SP::Feed::FeedDescription* SP::Feed::RelocateFeedDescriptions(FeedDescription* first, FeedDescription* last, FeedDescription* dst)
+{
+    FeedDescription* result = FeedDescriptionRange::MoveStart(first, last, dst);
+    FeedDescriptionRange::MoveCommit(first, last, dst);
+    return result;
+}

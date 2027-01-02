@@ -2,3 +2,5 @@
 ../src/game/UTFSpore_Win32/EAGimexTga.cpp  ?TGA_free@@YGHPAX@Z  0084fa40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAGimexTga.cpp  ?CheckUniformRun@@YAHHPAE0@Z  0084feb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAGimexTga.cpp  ?TGA_write@@YGHPAUTgaOutput@@PAUTgaImageInfo@@PAEH@Z  0084ff00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexTga.cpp  ?TGA_display_check@@YAHPBEHH@Z  0084fa60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexTga.cpp  ?EmitSamples@@YAHPAEHHPBEHH1@Z  0084faf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

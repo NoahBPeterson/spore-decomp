@@ -7,8 +7,8 @@
 struct Obj_s00c3_49e0;
 struct cRewardTierOwner;
 
-class cEmpire {                                       // SPGonzago/SPEmpire.cpp
-public:
+struct cEmpire {                                      // SPGonzago/SPEmpire.cpp
+    void FUN_00c309b0(unsigned int on);               // 0x00c309b0
     void SetHomePlanet(cRewardTierOwner* planet);     // 0x00c316c0
 };
 struct cEmpire_s00c3_49e0 {                           // SPGonzago/SPEmpire.cpp

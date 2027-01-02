@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e558c0 94 complete; same instructions up to the last step, where the original copies the change of velocity into other registers before the turn boost and ours keeps it. Same helpers as 0x00e55c40, which is exact. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

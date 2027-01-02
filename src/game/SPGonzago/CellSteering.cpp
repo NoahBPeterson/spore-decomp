@@ -96,11 +96,13 @@ bool FUN_00e558c0(const Vector3& heading, const Vector3& position, const Vector3
         Vector3 thrust = (Vector3(direction) * strength * speed) * scale;
         desired = thrust + FluidParticlesSampleVelocity(gCellGame->mpFluidParticles, &position.x);
     }
-    VectorValue change = desired - velocity;
+    float responsiveness = 1.0f;        // has no effect on the result, but the original copies the product
+    VectorValue change = responsiveness * (desired - velocity);
     float turnBoost = 1.0f;
     if (!facesTarget && mustFace)
         turnBoost = 10.0f;
-    out = turnBoost * (gain * change);
+    Scale(change, gain);
+    out = turnBoost * change;
     return facesTarget;
 }
 

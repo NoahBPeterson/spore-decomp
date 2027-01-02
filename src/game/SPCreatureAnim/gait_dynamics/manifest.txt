@@ -168,3 +168,4 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?AlignLines@Layout@@QAEXXZ  009d1c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?DistanceBetween@PathSection@@QAEMPAUWaypointList@@PAUWaypoint@@_N@Z  009d29b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?ComputeLength@PathSection@@QAEMPAUWaypointList@@PAUWaypoint@@1@Z  009d2b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?FUN_009d3f70@GaitState@@QAEXPAUObj2@@@Z  009d3f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

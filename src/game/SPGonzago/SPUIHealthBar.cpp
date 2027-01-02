@@ -20,6 +20,8 @@
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "Spui/SPUIHelpers.h"
+#include "Spui/cVec2.h"
+#include "EA/AutoRefCount.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 int GetUniverseContext();                           // 0x01021080
 extern const wchar_t kEmptyString16[];
@@ -147,11 +149,6 @@ public:
     uint32_t m_nLayoutFlags;                            // +0x1c
     uint32_t m_nStart;                                  // +0x20
     uint32_t m_nNext;                                   // +0x24
-    int32_t m_nModel;                                   // +0x28
-    int32_t m_nModelExtra;                              // +0x2c
-    ILink* m_pTracked;                                  // +0x30
-    ILink* m_pLinkA;                                    // +0x34
-    ILink* m_pLinkB;                                    // +0x38
 };
 class cCivModeState {
 public:
@@ -179,7 +176,13 @@ public:
     bool IsBlocking();                           // 0x00ac80f0
 };
 namespace SP { void* TribeRelationshipManager(); }        // 0x00b3d4d0
-class cSPUILoyaltyMeter : public cSPUIMeter {
+// The model the loyalty meter shows.  A base, not a member: retail sets it before the meter's vtables.
+struct cLoyaltyMeterModel {
+    cLoyaltyMeterModel() : m_nModel(-1) {}
+
+    int32_t m_nModel;                            // +0x28 in the meter
+};
+class cSPUILoyaltyMeter : public cSPUIMeter, public cLoyaltyMeterModel {
 public:
     cSPUILoyaltyMeter* AsInterface(uint32_t nIID);              // 0x00e066a0
     cSPUILoyaltyMeter(uint32_t nDelay, int32_t nRootID, uint32_t nFlags,
@@ -190,11 +193,14 @@ public:
     void Update(int32_t nDelta, void* pMessage);                // 0x00e06b20
     void PullToFront();                                         // 0x00e06d50
 
+    int32_t m_nModelExtra;                       // +0x2c
+    ILink* m_pTracked;                           // +0x30
+    EA::AutoRefCount<ILink> m_pLinkA;            // +0x34
+    EA::AutoRefCount<ILink> m_pLinkB;            // +0x38
     uint32_t m_nDelay;                           // +0x3c
     bool m_bRangeSet;                            // +0x40
     uint8_t m_pad041[3];                         // +0x41
-    float m_fLow;                                // +0x44
-    float m_fHigh;                               // +0x48
+    cVec2 m_vRange;                              // +0x44
     int32_t m_nModelExtra2;                      // +0x4c
 };
 static const uint32_t kLoyaltyInterfaceIDs[4] = { 0x0404fb83, 0xee3f516e, 0x034c6eec, 0x2f009dd0 };
@@ -524,16 +530,17 @@ cSPUILoyaltyMeter* cSPUILoyaltyMeter::AsInterface(uint32_t nIID)
 // @ 0x00e066d0
 void cSPUIMeter::SetStart(uint32_t nStart)
 {
-    m_nModelExtra = nStart;
+    static_cast<cSPUILoyaltyMeter*>(this)->m_nModelExtra = nStart;
     m_nNext = m_nStart;
 }
 
 // @ 0x00e066e0
 void cSPUIMeter::SetTrackedObject(ILink* pObject)
 {
-    m_pTracked = pObject;
+    cSPUILoyaltyMeter* const pMeter = static_cast<cSPUILoyaltyMeter*>(this);
+    pMeter->m_pTracked = pObject;
     if (pObject != nullptr) {
-        m_nModelExtra = pObject->GetValue();
+        pMeter->m_nModelExtra = pObject->GetValue();
         m_nNext = m_nStart;
         return;
     }
@@ -552,8 +559,8 @@ void cSPUILoyaltyMeter::SetValue(int32_t nModel, int32_t nExtra)
 void cSPUILoyaltyMeter::SetPos(float fLow, float fHigh)
 {
     // Preserve the parameter representations, including NaN payloads.
-    memcpy(&m_fLow, &fLow, sizeof(fLow));
-    memcpy(&m_fHigh, &fHigh, sizeof(fHigh));
+    memcpy(&m_vRange.x, &fLow, sizeof(fLow));
+    memcpy(&m_vRange.y, &fHigh, sizeof(fHigh));
     m_bRangeSet = true;
     OnValueChanged();
 }
@@ -660,17 +667,9 @@ void cSPUIMeter::UpdateFromSource()
 
 // @ 0x00e06a10
 cSPUILoyaltyMeter::cSPUILoyaltyMeter(uint32_t nDelay, int32_t nRootID, uint32_t nFlags, const wchar_t* pName, uint32_t nLayoutFlags)
-: cSPUIMeter(nRootID, nFlags, pName, nLayoutFlags)
+: cSPUIMeter(nRootID, nFlags, pName, nLayoutFlags), m_nModelExtra(0), m_pTracked(nullptr), m_bRangeSet(true),
+  m_vRange(0.0f, 0.0f)
 {
-    m_nModel = -1;
-    m_nModelExtra = 0;
-    m_pTracked = nullptr;
-    m_pLinkA = nullptr;
-    m_pLinkB = nullptr;
-    m_bRangeSet = true;
-    m_fLow = 0.0f;
-    m_fHigh = 0.0f;
-    _ReadWriteBarrier();
     m_nModelExtra2 = -1;
     m_bRangeType = true;
     m_nDelay = nDelay;
@@ -686,21 +685,8 @@ cSPUILoyaltyMeter::cSPUILoyaltyMeter(uint32_t nDelay, int32_t nRootID, uint32_t 
 // @ 0x00e06ac0
 cSPUILoyaltyMeter::~cSPUILoyaltyMeter()
 {
-    _ReadWriteBarrier();    // keep the vtable stores ahead of the first member load
-    ILink* pLinkA = m_pLinkA;
-    if (pLinkA != nullptr) {
-        m_pLinkA = nullptr;
-        pLinkA->Release();
-    }
-    ILink* pLinkB = m_pLinkB;
-    if (pLinkB != nullptr) {
-        m_pLinkB = nullptr;
-        pLinkB->Release();
-    }
-    if (m_pLinkB != nullptr)
-        m_pLinkB->Release();
-    if (m_pLinkA != nullptr)
-        m_pLinkA->Release();
+    m_pLinkA = nullptr;
+    m_pLinkB = nullptr;
 }
 
 // @ 0x00e06b20
@@ -742,28 +728,14 @@ void cSPUILoyaltyMeter::Update(int32_t nDelta, void* pMessage)
 // @ 0x00e06c50
 void cSPUIMeter::SetLink(ILink* pLink)
 {
-    ILink* pOld = m_pLinkA;
-    if (pLink != pOld) {
-        if (pLink != nullptr)
-            pLink->AddRef();
-        m_pLinkA = pLink;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
+    static_cast<cSPUILoyaltyMeter*>(this)->m_pLinkA = pLink;
     m_nNext = m_nStart;
 }
 
 // @ 0x00e06ca0
 void cSPUIMeter::SetLinkB(ILink* pLink)
 {
-    ILink* pOld = m_pLinkB;
-    if (pLink != pOld) {
-        if (pLink != nullptr)
-            pLink->AddRef();
-        m_pLinkB = pLink;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
+    static_cast<cSPUILoyaltyMeter*>(this)->m_pLinkB = pLink;
     m_nNext = m_nStart;
 }
 

@@ -455,6 +455,12 @@ virtual void s21();
     virtual void Commit();                                                               // +0x58
 };
 extern "C" IAudioSystemAT* GetSystemAT() throw(...);   // 0x00A206F0
+// The same body as in SPUISpace.cpp: retail inlines it in some cases of HandleButton and calls it in the others.
+inline int GetRecorderState()                           // 0x00435e90
+{
+    IAudioSystemAT* recorder = GetSystemAT();
+    return recorder ? recorder->GetValue() : 0;
+}
 namespace eastl {
 template <typename ForwardIterator, typename T>
 void replace(ForwardIterator first, ForwardIterator last, const T& old_value, const T& new_value)
@@ -1502,12 +1508,12 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
     switch (id) {
     case 0x3a8ede4:     // BtnTakePicture
         if (mbF30)
-            break;
+            return true;
         if (!((cSPPlayModeSubModePhoto_s0063_e880*)this)->DefaultPathA() && !((cSPPlayModeSubModePhoto_s0063_e880*)this)->DefaultPathB())
-            break;
+            return true;
         if (((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ResetPhotoMap())
             mPhotoBrowser.ClearPhotoList();
-        if (((S_00cee370*)&mPhotoBrowser)->Count() < 0x63) {
+        if ((uint32_t)((S_00cee370*)&mPhotoBrowser)->Count() < 0x63) {
             if (mUI) {
                 ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableTakePictureButton(false);
                 ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableNewCreatureButton(false);
@@ -1528,7 +1534,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             mDialogInProgress = 8;
             return true;
         }
-        break;
+        return true;
 
     case 0x3eab260:
         RecordEvent2(0xceaee5e8, GetRecorderState());
@@ -1565,7 +1571,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         return true;
     case 0x3f692bc:
         RecordEvent2(0xa03e74b2, GetRecorderState());
-        break;
+        return true;
 
     case 0x3f67720:
         RecordEvent2(0xe00ad270, GetRecorderState());
@@ -1580,28 +1586,28 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
                 mDialogInProgress = 7;
                 FUN_00809db0(g_CalloutConfig, g_CalloutLogin);
                 ((cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(false);
-            } else if (auth->IsRegistrationNeeded()) {
+                return true;
+            }
+            if (auth->IsRegistrationNeeded()) {
                 mDialogInProgress = 6;
                 FUN_00809db0(g_CalloutConfig, g_CalloutRegister);
                 ((cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(false);
-            } else {
-                SendPhoto();
+                return true;
             }
+            SendPhoto();
+            return true;
         }
-        return true;
 
     case 0x3fc4334:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
             uint32_t babyEvent = mBabyEventIDs[0];
-            volatile float pose = mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[0], 0, 1, 0);
+            mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[0], 0, 1, 0);
             mEditorBaseMode->FUN_00b267f0(2, 0);
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        break;
-    default:
-        break;
+        return true;
     case 0x3fc433c:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1611,7 +1617,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        break;
+        return true;
     case 0x3fc4344:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1621,7 +1627,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        break;
+        return true;
     case 0x3fc4350:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1631,7 +1637,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        break;
+        return true;
     case 0x3fc4358:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1641,7 +1647,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        break;
+        return true;
     case 0x3fc435c:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1651,7 +1657,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        break;
+        return true;
 
     case 0x410cf00: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->EnterMoveMode(); return true;
     case 0x410d340: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->DeleteSelected(); return true;
@@ -1719,7 +1725,8 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
     case 0x5adbea8:
         ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
         return true;
-
+    default:
+        break;
     }
     return true;
 }

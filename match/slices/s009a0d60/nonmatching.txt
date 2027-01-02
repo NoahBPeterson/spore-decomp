@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-009a0df0  39  Reset: scheduling of float stores vs the clear() memcpy args

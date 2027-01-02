@@ -28,3 +28,4 @@
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?SetVerbIconList@cSPEditorVerbIconTray_s005e_8470@SP@@QAEXABV?$vector@PAVcSPEditorVerbIconData_s005e_8470@SP@@Vallocator@eastl@@@eastl@@@Z  005e8470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?FUN_005e8130@cSPEditorVerbIconTray_s005e_7830@SP@@QAEPAVcSPEditorVerbIcon_s005e_7830@2@HPAVcSPVerbIconLayout@2@@Z  005e8130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?DoMessage@cSPEditorVerbIconTray_s005e_6b40@SP@@QAEXPAVIWindow_s005e_6b40@UTFWin@EA@@@Z  005e6b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIconTray.cpp  ?SetLayoutID@cSPEditorVerbIconTray_s005e_5d40@SP@@QAEXI@Z  005e5e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

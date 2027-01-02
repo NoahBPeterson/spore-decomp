@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-009d3f70  253  GaitState::FUN_009d3f70: complete, equiv PASS (98.2% cov). Same instruction stream and same switch jump table; differs only in scheduling/register choice (original hoists both constants to entry and keeps t in xmm1, mine computes the count block first and keeps v in xmm3). Removing the named t local killed the extra push ecx frame (size 332 vs 336).
 009d42b0  990  AnimDyn::FUN_009d42b0: complete, equiv PASS (74.1% cov). Mixed SSE/x87 pose-blend with vector_3 out and several call results spilled to stack; instruction stream and block order differ (size 1136 vs 1054).

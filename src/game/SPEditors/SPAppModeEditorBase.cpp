@@ -11802,7 +11802,6 @@ int SP::LaunchModeOps::ScoreCreatureForZCorp()
     BoundingBox_s0057_44b0 box;
     mEditorSaveModel->GetBoundingBox(&box, 0);
     float dx = box.upper.x - box.lower.x;
-    _ReadWriteBarrier();
     float dy = box.upper.y - box.lower.y;
     float dz = box.upper.z - box.lower.z;
     float size = dx;
@@ -11811,7 +11810,7 @@ int SP::LaunchModeOps::ScoreCreatureForZCorp()
     if (dz > size)
         size = dz;
     float sizeScale = 2.0f / size;
-    float scaledSize = sizeScale / scale;
+    float scaledSize = 2.0f / size / scale;
     for (int i = 0; i < count; i++) {
         float score;
         if (mEditorSaveModel->GetBlock(i)->IsFlagSet(7)) {

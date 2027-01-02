@@ -76,3 +76,5 @@
 ../src/game/SPBake/SPFeedXml.cpp  ??4FeedRecordView_s00549500@@QAEAAU0@ABU0@@Z  005496a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??1FeedDescription@Feed@SP@@QAE@XZ  00547840  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??0FeedEntryView_s00548ee0@@QAE@ABU0@@Z  00548ee0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?RelocateFeedDescriptions@Feed@SP@@YAPAUFeedDescription@12@PAU312@00@Z  0054a3c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?Move@?$range@UFeedEntryView_s00548ee0@@$01UFeedEntry@s00546f80_lift@s00546f80@@$09U1@@uninitialized_ranges@@SAPAUFeedEntryView_s00548ee0@@PAU3@00@Z  00549ec0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

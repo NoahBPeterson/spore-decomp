@@ -81,3 +81,4 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01006ef0@@YIXPAX0PAUSpaceGameStart@@@Z  01006ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?OnPreTick@cSPSimulatorSpaceGame@SP@@QAEXXZ  01006370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?PlanetContextDeactivate@cSPSimulatorSpaceGame@SP@@QAEXXZ  0100a960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?UpdateEvolvingPlanets@CSporeSim@@QAEXHH@Z  0100a160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

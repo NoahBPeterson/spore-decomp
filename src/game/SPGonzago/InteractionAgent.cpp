@@ -430,7 +430,7 @@ struct Elem29c {
 };
 void MoveElem29(Elem29c* dst, Elem29c* src);                   // @ 0x0047cf00
 Elem29c* Copy29Range(Elem29c* first, Elem29c* last, Elem29c* dest); // @ 0x0047c140
-void Construct29Range(Elem29c* dst, uint n, const Elem29c& v);      // @ 0x0047c920
+void Construct29Range(Elem29c* dst, uint n, const Elem29c& v);      // 0x0047c920
 void Shift29(Elem29c* first, Elem29c* last);                        // @ 0x0047c8a0
 void Fill29(Elem29c* dst, uint n, const Elem29c& v);                // @ 0x0047bbf0
 struct Vec29c {
@@ -3573,3 +3573,11 @@ void CmdStateBlock::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::c
     mState = state ? (void*)((char*)state - 0xc) : 0;
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
 }
+
+// ---------------------------------------------------------------------------
+// vectors of Obj8C, Obj29C, Big and Elem32: copy, fill and relocate into raw memory
+// ---------------------------------------------------------------------------
+#include "uninitialized_ranges.h"
+
+// @ 0x0047c920
+template void uninitialized_ranges::range<Obj29C, 15>::FillN(uninitialized_ranges::element_iterator<Obj29C> first, unsigned int n, const Obj29C& value, uninitialized_ranges::false_type);

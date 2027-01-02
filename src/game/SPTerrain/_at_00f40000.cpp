@@ -860,31 +860,27 @@ int C::AddPosseMember(void* species)
     return result;
 }
 
-struct Node4e0_00f40bb0 { uint8_t flag; char pad[0x4df]; };
-struct Obj_00f40bb0 {
-    char pad[0x70];
-    Node4e0_00f40bb0* mpBegin;
-    Node4e0_00f40bb0* mpEnd;
-    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    __forceinline Node4e0_00f40bb0& at(uint32_t i) { return mpBegin[i]; }
-};
+// one act of a scenario character; the list is indexed by the active act
+struct ActState_s00f4_0bb0 { bool mbHidden; char pad001[0x4df]; };
+struct ScenarioCharacter_s00f4_0bb0 { char pad000[0x70]; eastl::vector<ActState_s00f4_0bb0> mActs; };
 struct Castable_00f40bb0 {
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void* Cast(uint32_t typeId);
 };
+struct SpatialObject_s00f4_0bb0 { char pad000[0x78]; bool mbVisible; };
 // @ 0x00f40bb0
-void C::FUN_00f40bb0(int* a, void* b)
+// Shows or hides the object of a scenario character as the active act asks.
+void C::FUN_00f40bb0(int* characterId, void* object)
 {
-    if (!a) return;
-    Obj_00f40bb0* obj = (Obj_00f40bb0*)FUN_00f3e8a0(*a);
-    if (!obj) return;
-    uint32_t u = ScenarioTutorials_GetActive();
-    if (u >= obj->size()) return;
-    _ReadWriteBarrier();
-    Node4e0_00f40bb0* node = &obj->at(u);
-    if (!b) return;
-    void* r = ((Castable_00f40bb0*)b)->Cast(0x01186577);
-    if (!r) return;
-    *(uint8_t*)((char*)r + 0x78) = (node->flag == 0);
+    if (!characterId) return;
+    ScenarioCharacter_s00f4_0bb0* character = (ScenarioCharacter_s00f4_0bb0*)((::s00f3de30::cX*)this)->FUN_00f3e8a0(*characterId);
+    if (!character) return;
+    const uint32_t act = ScenarioTutorials_GetActive();
+    if (act >= (uint32_t)character->mActs.size()) return;
+    const ActState_s00f4_0bb0& state = character->mActs[act];
+    if (!object) return;
+    SpatialObject_s00f4_0bb0* spatial = (SpatialObject_s00f4_0bb0*)((Castable_00f40bb0*)object)->Cast(0x01186577);
+    if (!spatial) return;
+    spatial->mbVisible = !state.mbHidden;
 }
 
 struct SlotHeader_s00f4_0c20 { uint32_t mIndex : 30; uint32_t mLast : 1; uint32_t mFree : 1; bool IsLast() const { return mLast; } bool IsFree() const { return mFree; } };

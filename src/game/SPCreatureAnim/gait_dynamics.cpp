@@ -4540,7 +4540,7 @@ extern float g_RampLowOut;             // 0x166c68c  runtime tuning
 extern float g_RampScale;              // 0x1550b70  0.1
 extern int g_RoundRatios;              // 0x166c048
 extern float DAT_01551500;             // 0x01551500
-extern float DAT_01551504;             // 0x01551504
+static float sIdleSpeedFraction = 0.15f;  // 0x01551504
 extern float sInvSqrtScale;            // 0x0166c69c
 extern uint32 sInvSqrtScaleGuard;      // 0x0166c6a0
 static __forceinline float Fabs(float x) { return (float)fabs((double)x); }
@@ -4650,14 +4650,19 @@ struct Rec {
 
     void   Update(float speed);
 };
+struct R30Vector {
+    R30*   mpBegin;
+    R30*   mpEnd;
+
+    int    size() const { return (int)(mpEnd - mpBegin); }
+};
 struct GaitState {
     int    state;                                   // 0x00
     int    prev;                                    // 0x04
     float  f08;                                     // 0x08
     float  f0c;                                     // 0x0c
     uint8  _10[0x38 - 0x10];
-    void*  p38;                                     // 0x38  begin of the 0x30-byte record vector
-    void*  p3c;                                     // 0x3c  end
+    R30Vector mRecords;                             // 0x38
 
     void   FUN_009d3f70(Obj2* p);                   // 0x009d3f70
 };
@@ -5142,20 +5147,20 @@ void GaitState::FUN_009d3f70(Obj2* p)
 {
     float v = *(float*)((char*)p->p00 + 0x3ec);
     int oldState = state;
-    float t = DAT_01551504;
     prev = oldState;
-    int diff = (int)((char*)Reload(p3c) - (char*)p38);
+    float t = sIdleSpeedFraction;
+    const int numRecords = mRecords.size();
     float u = 1.0f - t;
     float uv = u * v;
     float h = u * 0.2f;
     float tv = t * v;
-    if (diff / 0x30 != 0) {
+    if (numRecords != 0) {
         state = 3;
         return;
     }
 
     float pf70 = p->f70;
-    bool b3 = (f08 * pf70 <= tv) && (fabsf(f0c) <= DAT_01551504 * 0.2f);
+    bool b3 = (f08 * pf70 <= tv) && (fabsf(f0c) <= sIdleSpeedFraction * 0.2f);
     bool b5 = (uv < f08 * pf70) || (h < fabsf(f0c));
     bool b4 = (p->i1684 == 0) && (fabsf(f0c) <= h);
 

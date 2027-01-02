@@ -52,3 +52,4 @@
 ../src/game/SPEditors/_at_00640000.cpp  ?Update@cBrowserConfig@@QAEXPAU?$VecT@UKey3@@@@@Z  00644040  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00640000.cpp  ?Want@cBrowserConfig@@QAE_NPBUKey3@@@Z  006442e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00640000.cpp  ??0VecE_00643b50@@QAE@ABU0@@Z  00642d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00640000.cpp  ??4?$VecT@UQueryKey@@@@QAEAAU0@ABU0@@Z  00642de0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

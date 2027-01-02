@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0084fa60  162 TGA_display_check: original uses a non-C register convention (array in EBX, elem size in EDI, count on stack); complete faithful C rewrite, ABI not reproducible from C; difftest FAIL-KEPT (LTCG reg ABI: array EBX, elem size EDI); fixed compare-against-element-0 and early return

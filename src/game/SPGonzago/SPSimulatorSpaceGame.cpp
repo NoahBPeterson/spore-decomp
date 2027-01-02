@@ -1286,6 +1286,8 @@ struct CSporeSim {
     char*   mpE0;                       // +0xe0  vector<EmbElem> end
     char*   mpE4;                       // +0xe4  vector<EmbElem> capacity
 
+    struct ElementVector& Evolving();                                // the list at +0xdc
+    void UpdateEvolvingPlanets(int32_t elapsed, int32_t unused);    // 0x0100a160
     bool AddMission(Str3 str, int32_t a5, int32_t a6);   // 0x0100a7c0
     void SyncEmbassy(void* mission);                                // 0x0100aec0
     void UpdateMissions();                                          // 0x0100b0a0
@@ -6461,6 +6463,161 @@ void UpdateUFOStatusEffects()
                 noun->mState508.Set(0);
                 ((SP::cSPTimer*)&noun->mTimer6d0)->Stop();
             }
+        }
+    }
+}
+
+#include "SPGonzago/EmpireCallees.h"
+#define SPECIESMANAGERTYPES_NO_GLOBALS   // this file has its own global Key
+#include "SP/SpeciesManagerTypes.h"
+// Callees of UpdateEvolvingPlanets, declared as their definitions write them.
+struct ListArg;
+void __cdecl FUN_00c8b5e0_c7(ListArg* star);                                   // 0x00c8b5e0
+extern "C" void FUN_00c6feb0(SP::cPlanetRecord* planet) throw(...);            // deletes the planet's tribes
+extern "C" void FUN_00c6fea0(SP::cPlanetRecord* planet) throw(...);            // deletes the planet's civilizations
+extern "C" void FUN_00b96f40(int planet, int techLevel) throw(...);            // 0x00b96f40
+extern "C" int __fastcall FUN_00bb1340(char* self, int edx_unused, int a4);    // 0x00bb1340
+struct cCitySummary;
+void __fastcall FUN_00ff2d50(cCitySummary* civ, void*, int index, cCitySummary* target);   // 0x00ff2d50
+namespace ba5650 { struct PlanetObj { uint AllocID(char b); }; }               // 0x00ba6630
+namespace SP {
+void __cdecl SetPoliticalIDForPlanetRecord(void* planet, uint32_t id);         // 0x00c737a0
+extern "C" bool TryGetUIntProperty(cPropertyList* list, uint32_t propID, uint32_t* pValue) throw(...);   // 0x00410370
+struct cSPBadgeManager { void FUN_00fe5430(unsigned int event, int count); };  // 0x00fe5430
+struct cPlanetTokens { uint8_t mPad00[0xc]; cPlanetRecord* mpPlanet; cStarRecord* mpStar; };   // what the text tokens name
+}
+struct cSpaceGameBadges { uint8_t mPad00[0x70]; SP::cSPBadgeManager* mpBadgeManager; };
+
+__forceinline ElementVector& CSporeSim::Evolving() { return *(ElementVector*)&mpDC; }
+
+// Takes one entry out of the list of evolving planets; the second writes out the copy loop, as retail's first erase does.
+static __forceinline Element* EraseEvolution(ElementVector& list, Element* position)
+{
+    if (position + 1 < list.mpEnd)
+        TCopyForward((UFOElem*)(position + 1), (UFOElem*)list.mpEnd, (UFOElem*)position);
+    --list.mpEnd;
+    ((UFOElem*)list.mpEnd)->Destroy(0);
+    return position;
+}
+static __forceinline Element* EraseEvolutionInline(ElementVector& list, Element* position)
+{
+    if (position + 1 < list.mpEnd) {
+        Element* to = position;
+        Element* const last = list.mpEnd;
+        for (Element* from = position + 1; from != last; ++from, ++to) {
+            to->m0C = from->m0C;
+            to->m10 = from->m10;
+        }
+    }
+    --list.mpEnd;
+    ((UFOElem*)list.mpEnd)->Destroy(0);
+    return position;
+}
+static __forceinline void PostPlanetEvent(uint32_t event, SP::cPlanetRecord* planet)
+{
+    ((SP::cPlanetTokens*)g_pTokenTranslator)->mpPlanet = planet;
+    ((SP::cPlanetTokens*)g_pTokenTranslator)->mpStar = planet->GetStarRecord();
+    SP::EventLog()->PostFeedbackEvent(event, 0x131a9f54, 0, 0, 1, 0);
+}
+
+// @ 0x0100a160
+// Counts down the planets whose life evolves (SyncEmbassy adds them). When the time is up the planet's tech level
+// rises by one stage, and a civilized planet becomes the home of a new space empire.
+void CSporeSim::UpdateEvolvingPlanets(int32_t elapsed, int32_t)
+{
+    Element* it = Evolving().mpBegin;
+    while (it != Evolving().mpEnd) {
+        (int32_t&)it->m10 -= elapsed;
+        if ((int32_t)it->m10 <= 0) {
+            SP::cPlanetRecord* planet = (SP::cPlanetRecord*)((BannerList*)SP::StarManager())->FUN_00ba6dc0(it->m0C);
+            if (!planet) {
+                EraseEvolutionInline(Evolving(), it);
+                continue;
+            }
+            if ((int)((SP::cSPEditorVerbIcon*)planet->GetStarRecord())->GetState() != (int)planet->GetTechLevel()) {
+                EraseEvolution(Evolving(), it);
+                continue;
+            }
+            if (planet->IsBlownUp()) {
+                EraseEvolution(Evolving(), it);
+                continue;
+            }
+            if (planet->animalSpecies.empty()) {
+                it = (Element*)((cObjectList*)&Evolving())->EraseFront((u8*)it);
+                continue;
+            }
+
+            EA::AutoRefCount<SP::cPropertyList> tuning;
+            SP::PropertyManager()->GetPropertyList(0x249e8357, 0x2ae0c7e, tuning.AsPPTypeParam());
+
+            switch (planet->GetTechLevel()) {
+            case SP::kTechLevelCiv: {
+                SP::SetPoliticalIDForPlanetRecord(planet, ((ba5650::PlanetObj*)SP::StarManager())->AllocID(1));
+                SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, SP::kTechLevelSpace);
+                FUN_00c8b5e0_c7((ListArg*)planet->GetStarRecord());
+                cEmpire* empire = ((cEmpire* (__thiscall*)(void*, void*))&FUN_00bb1340)(SP::StarManager(), planet->GetStarRecord());
+                if (empire) {
+                    empire->FUN_00c309b0(1);
+                    ((SP::cEmpire_s00c3_2980*)empire)->SetSpecies(((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(planet->GetDominantSpeciesKey()));
+                    ((cEmpire_s00c3_49e0*)empire)->AddPlanet((Obj_s00c3_49e0*)planet);
+                    empire->SetHomePlanet((cRewardTierOwner*)planet);
+                    const uint32_t empireID = ((SP::cEmpire*)empire)->mPoliticalID;
+                    SP::RelationshipManager()->RecordEvent(empireID, SP::GetPlayerEmpireID(), (SP::eRelationshipEvents)0x55165f5, 1.0f);
+
+                    // the new empire is one civilization: the first that has cities takes the others' cities
+                    SP::cCivData* united = 0;
+                    int count = planet->civs.size();
+                    for (int i = 0; i < count && !united; ++i) {
+                        SP::cCivData* civ = planet->GetCiv(i);
+                        if (civ->mCities.size() != 0)
+                            united = civ;
+                    }
+                    if (united) {
+                        int count = planet->civs.size();
+                        for (int i = 0; i < count; ++i) {
+                            SP::cCivData* civ = planet->GetCiv(i);
+                            if (civ != united) {
+                                while (civ->mCities.size() != 0)
+                                    ((void (__thiscall*)(void*, int, void*))&FUN_00ff2d50)(civ, 0, united);
+                            }
+                        }
+                        planet->DeleteCivsWithoutCities();
+                    }
+                    PostPlanetEvent(0x3e2c6d13, planet);
+                }
+                break;
+            }
+            case SP::kTechLevelTribe:
+                FUN_00c6feb0(planet);
+                FUN_00c6fea0(planet);
+                SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, SP::kTechLevelCiv);
+                planet->SetScenarioDirty(true);
+                FUN_00b96f40((int)planet, SP::kTechLevelCiv);
+                SP::TryGetUIntProperty(tuning, 0xcf99dc04, &it->m10);
+                it->m10 *= 1000;
+                PostPlanetEvent(0x381a2313, planet);
+                break;
+            case SP::kTechLevelCreature:
+                FUN_00c6feb0(planet);
+                FUN_00c6fea0(planet);
+                SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, SP::kTechLevelTribe);
+                planet->SetScenarioDirty(true);
+                FUN_00b96f40((int)planet, SP::kTechLevelTribe);
+                SP::TryGetUIntProperty(tuning, 0x897907de, &it->m10);
+                it->m10 *= 1000;
+                PostPlanetEvent(0xfe7023e5, planet);
+                ((cSpaceGameBadges*)gSimulatorSpaceGameInstance)->mpBadgeManager->FUN_00fe5430(0x14, 1);
+                break;
+            }
+
+            if (planet->GetTechLevel() == SP::kTechLevelSpace) {
+                ((SortObj*)planet->GetStarRecord())->SortBanners(8, 0);
+                EraseEvolution(Evolving(), it);
+            } else {
+                ++it;
+            }
+        } else {
+            ++it;
         }
     }
 }
