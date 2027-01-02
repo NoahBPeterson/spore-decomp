@@ -137,3 +137,4 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c79b60@cPlayer@@QAEXXZ  00c79b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?ProcessCommand@cPlayerCommand@SP@@QAE_NIPAH@Z  00c77d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  @FUN_00c7a1f0@12  00c7a1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ??0cBanModeEntry_s00c7_c0c0@@QAE@ABU0@@Z  00c76fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

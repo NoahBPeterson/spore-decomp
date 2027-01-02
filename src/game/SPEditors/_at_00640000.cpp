@@ -995,15 +995,21 @@ void FillRange(QueryKey* first, QueryKey* last, const QueryKey* v);
 void FillN(QueryKey* dest, uint32_t n, const QueryKey* v, QueryKey* extra);
 QueryKey* UCopy(QueryKey* first, QueryKey* last, QueryKey* dest);
 QueryKey* CopyRange(QueryKey* first, QueryKey* last, QueryKey* dest);
-struct InsertIter16 { QueryKey* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+struct InsertIter16 {
+    QueryKey* mpCurrent;
+    InsertIter16(QueryKey* entry) : mpCurrent(entry) {}
+};
 struct InsertTag16 {};
-extern "C" void UninitCopy16();   // 0x007f1890
-typedef InsertIter16 (__cdecl* FnUninitCopy16)(const QueryKey*, const QueryKey*, QueryKey*, InsertTag16);
+extern "C" InsertIter16 UninitCopy16(InsertIter16 first, InsertIter16 last,
+                                    InsertIter16 dest, InsertTag16);  // 0x007f1890
 void InsertUninitFillN(QueryKey* dest, unsigned n, const QueryKey* value, InsertTag16);
 static __forceinline QueryKey* UninitCopyTail(QueryKey* first, QueryKey* last, QueryKey* dest)
 {
     InsertTag16 tag;
-    const InsertIter16 i(((FnUninitCopy16)UninitCopy16)(first, last, dest, tag));
+    InsertIter16 output(dest);
+    InsertIter16 finish(last);
+    InsertIter16 begin(first);
+    const InsertIter16 i(UninitCopy16(begin, finish, output, tag));
     return i.mpCurrent;
 }
 static __forceinline QueryKey* CopyTail(QueryKey* first, QueryKey* last, QueryKey* dest) { return (QueryKey*)UCopy(first, last, dest); }
@@ -1399,10 +1405,11 @@ static inline QueryKey* DoUninitCopy_00643b50(QueryKey* first, QueryKey* last, Q
 }
 struct VecBase_00643b50 {
     QueryKey* mpBegin; QueryKey* mpEnd; QueryKey* mpCap; uint32_t mAlloc[2];
-    VecBase_00643b50(uint32_t n, void* alloc);
+    VecBase_00643b50(uint32_t n, void* alloc);  // 0x00642970
     ~VecBase_00643b50() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct VecE_00643b50 : VecBase_00643b50 {
+    VecE_00643b50(const VecE_00643b50& source);
     VecE_00643b50(const VecT<QueryKey>& x)
         : VecBase_00643b50((uint32_t)(x.mpEnd - x.mpBegin), (char*)&x + 0xc)
     {
@@ -1413,6 +1420,13 @@ struct VecE_00643b50 : VecBase_00643b50 {
         mpEnd = DoUninitCopy_00643b50(first, last, mpBegin, tv);
     }
 };
+
+// @ 0x00642d50 ??0VecE_00643b50@@QAE@ABU0@@Z
+VecE_00643b50::VecE_00643b50(const VecE_00643b50& source)
+    : VecBase_00643b50(source.mpEnd - source.mpBegin, const_cast<uint32_t*>(source.mAlloc))
+{
+    mpEnd = UninitCopyTail(source.mpBegin, source.mpEnd, mpBegin);
+}
 
 // @ 0x00643b50
 template <>

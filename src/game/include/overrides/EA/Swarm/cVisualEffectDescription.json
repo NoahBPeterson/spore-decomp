@@ -1,0 +1,15 @@
+{
+  "EA::Swarm::cVisualEffectDescription": {
+    "evidence": "the layout is the PDB layout; only the nested cDescriptionRec changes (the next entry)"
+  },
+  "EA::Swarm::cVisualEffectDescription::cDescriptionRec": {
+    "evidence": "mFlags is an eastl::bitset<8>, one 32-bit word: cEffectsParser::ParseDescRecOptions 0x00a6f110 and AddDescription 0x00a6fc30 / AddAnonDescription 0x00a6fd40 (byte-exact in Swarm/EffectsParser.cpp) set and clear the tDRFlags bits with dword operations at +0x4, and the record's constructor 0x00a6e4b0 clears it with one dword store.",
+    "retype": [
+      {
+        "name": "mFlags",
+        "type": "prim:uint",
+        "size": 4
+      }
+    ]
+  }
+}

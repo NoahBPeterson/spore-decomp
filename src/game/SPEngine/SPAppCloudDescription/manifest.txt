@@ -10,47 +10,51 @@
 ../src/game/SPEngine/SPAppCloudDescription.cpp  @FUN_007ed740@12  007ed740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  _ReadVec3Vec  007ed920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  _ReadEffect  007edaf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?EffectsMapID@cEffectsParser@Swarm@EA@@QAE_JPBD@Z  00a6e600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?EffectsMapID@cEffectsParser@Swarm@EA@@QAE_KPBD@Z  00a6e600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ??$uninitialized_copy_ptr@URec84@@@eastl@@YAPAURec84@@PAU1@00@Z  00a6e9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?MapFindA@cEffectsParser@Swarm@EA@@QAEHPBD@Z  00a6eaf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?FindComponent@cEffectsParser@Swarm@EA@@QAEHPBDH@Z  00a6eb60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?MapFindC@cEffectsParser@Swarm@EA@@QAEHPBDH@Z  00a6ebd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseEffectLifetimeOptions@@YAXPAVcArguments@ArgScript@EA@@AAUEffectParams@@AAUcArgParser@@@Z  00f52b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?GetEffectDescriptionIndex@cEffectsParser@Swarm@EA@@QAEHPBD@Z  00a6eaf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?GetComponentDescriptionIndex@cEffectsParser@Swarm@EA@@QAEHPBDW4tFXComponentType@@@Z  00a6eb60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?GetAuxDescriptionIndex@cEffectsParser@Swarm@EA@@QAEHPBDW4tFXAuxiliaryType@@@Z  00a6ebd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseEffectLifetimeOptions@@YAXPAVcArguments@ArgScript@EA@@AAUcCloudDescription@@AAVcIParser@23@@Z  00f52b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?WriteSettings@s00f52df0@@YAXPAUIStream_s00f52df0@1@PBUSettings@1@@Z  00f52df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ??1cCloudDescription@@QAE@XZ  00f53420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Delay@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f54290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Duration@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f544d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?SetCount@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f545c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Tile@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f54670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Material@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f547a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Count@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f54880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?HeightRange@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f54980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?SetHeightRange@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f54ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseLine@cPinCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f54af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseLine@cStrengthCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f54d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseLine@cStrengthExCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f54e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?OnRegister@cCloudEffect@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  00f54ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudAlphaCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f558b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@SizeCommand@Mig559e0@@QAEXAAUArguments@2@@Z  00f559e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@AspectCommand@Mig559e0@@QAEXAAUArguments@2@@Z  00f55b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@RotateCommand@Mig559e0@@QAEXAAUArguments@2@@Z  00f55c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@ColorCommand@Mig559e0@@QAEXAAUArguments@2@@Z  00f55d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@WarpCommand@Mig559e0@@QAEXAAUArguments@2@@Z  00f56260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@WalkCommand@Mig559e0@@QAEXAAUArguments@2@@Z  00f56660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@LoopCommand@Mig569e0@@QAEXAAUArguments569e0@2@@Z  00f56950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@BoxColorCommand@Mig569e0@@QAEXAAUArguments569e0@2@@Z  00f56a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@CurveCommand@Mig569e0@@QAEXAAUArguments569e0@2@@Z  00f56b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@SpeedCommand@Mig569e0@@QAEXAAUArguments569e0@2@@Z  00f57280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?OnEndBlock@cCloudEffect@@UAEX_N@Z  00f57410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?SWARM_CloudAddCommands@@YAXPAURegistrar@@0@Z  00f574c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  @FUN_00f57590@12  00f57590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudEffect@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f57ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudRandomWalkCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudLifeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f544d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudMaterialCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f545c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudTextureCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudModelCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f547a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudFramesCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudMapEmitCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudMapEmitColorCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudMapCollideCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudMapAdvectCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudMapForceCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?OnRegister@cCloudEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  00f54ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudColorCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f558b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudAlphaCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f559e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudSizeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f55b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudAspectCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f55c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudRotateCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f55d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudWarpCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f56260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudDirectedWalkCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f56660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudRateCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f56950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudLoopBoxColorCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f56a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudLoopBoxAlphaCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f56b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudInjectCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f57280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?OnEndBlock@cCloudEffectCommand@@UAEX_N@Z  00f57410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?SWARM_CloudAddCommands@@YAXPAVcIBlockCommand@ArgScript@EA@@PAVcIParser@23@@Z  00f574c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ??4cCloudDescription@@QAEAAU0@ABU0@@Z  00f57590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudEffectCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f57ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?ReadDescription@@YAXPAUArchive@@HPAUcCloudDescription_s00f5_7590@@@Z  00f57c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudSurfaceCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  00f57a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@ForceCommand@Mig559e0@@QAEXAAUArguments@2@@Z  00f55e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Speed@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f54040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@DelayCommand@Mig569e0@@QAEXAAUArguments569e0@2@@Z  00f57300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?LookupRes@cEffectsParser@Swarm@EA@@QAE_JHPBD@Z  00a6ec40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseLine@cScoutCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f54c00  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudSurfaceCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f57a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudForceCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f55e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudEmitCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudMaintainCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f57300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?ResourceIDFromName@cEffectsParser@Swarm@EA@@QAE_KW4tFXResourceType@@PBD@Z  00a6ec40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudMapRepelCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54c00  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ??0cCloudDescription@@QAE@XZ  00f53590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ??0CloudEffectCommand@Mig569e0@@QAE@ABU01@@Z  00f56cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ??0cCloudDescription@@QAE@ABU0@@Z  00f56cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudStretchCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f544a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudAlignCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudPhysicsCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cGroupCloudCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f52dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

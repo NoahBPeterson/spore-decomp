@@ -18,16 +18,13 @@
 #include "EA/AutoRefCount.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/Swarm/SerializeHelpers.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "eastl/string.h"
 #include <xmmintrin.h>
 extern "C" const char kAppZoneName[];
 extern "C" void* const kRefCountBaseVtbl[];
 extern wchar_t gEmptyString16[];
 namespace EA { namespace ArgScript { class cArguments; } }
-struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
-    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
-public: void AddAnonDescription(EA::ArgScript::cArguments* args, int a, int b, bool c);
-};
 struct Vec3;
 Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
 void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
@@ -120,7 +117,7 @@ void Vec3Copy(Vec3* dst, Vec3* src) {
 }
 class GroupModelCommand : public EA::ArgScript::cCommandBase {
  public:
-  cEffectsParser_s00a6_f110__g7* mEffectsParser;  // +0xc
+  EA::Swarm::cEffectsParser* mEffectsParser;  // +0xc
   virtual void Execute(EA::ArgScript::cArguments* args);
 };
     void operator delete(void*); // 0x00f47380
@@ -353,12 +350,12 @@ void GroupModelCommand::Execute(EA::ArgScript::cArguments* args)
         effect->f28 = mParser->ParseFloat(*option);
       if (args->HasFlag("parentScale"))
         effect->f08 |= 1;
-      mEffectsParser->AddAnonDescription(args, 0x2f, (int)effect.get(), false);
+      mEffectsParser->AddAnonDescription(args, kSPCmptText, &reinterpret_cast<EA::Swarm::cDescription&>(*effect.get()), false);
       return;
     }
     throw EA::ArgScript::cError("Need at least -string for anonymous text effect");
   }
-  mEffectsParser->AddDescription(args, argv[0], 0x2f, 0);
+  mEffectsParser->AddDescription(args, argv[0], kSPCmptText, false);
 }
 
 // globals this file uses, with the values the game starts with

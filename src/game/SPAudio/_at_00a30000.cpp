@@ -29,6 +29,7 @@ extern "C" char kMapDescriptionVtable[];
 #include "EA/IO/StreamAdapter.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "EA/Swarm/cTransform.h"
 struct PoolRehashPolicy {
 public:
@@ -793,11 +794,6 @@ namespace EA {
 namespace Hash {
 }
 }
-namespace EA {
-namespace Swarm {
-class cEffectsParser;
-}
-}
 struct AudioMapDescription {
     virtual void Dtor();     // slot 0 (scalar-deleting at vtable[0])
     int mRefCount;           // +0x04
@@ -807,13 +803,6 @@ struct AudioMapDescription {
     AudioMapDescription();
 };
 AudioMapDescription::AudioMapDescription() : mRefCount(0), mHash(0), mGain(kMapGain), mField(0.0f) {}
-namespace EA {
-namespace Swarm {
-class cEffectsParser { public:
-    void AddAnonDescription(ArgScript::cArguments_s00a3_cbb0* args, int id, AudioMapDescription* d, int flags);   // 0x00a6fd40
-};
-}
-}
 typedef void (__thiscall *DelDtorFn)(void*, int);
 inline char* VT(int obj) { return *(char**)obj; }
 struct cMixEventInlineCommand {
@@ -1898,7 +1887,7 @@ void cMixEventInlineCommand::Execute(EA::ArgScript::cArguments_s00a3_cbb0* args)
             description->mGain = (float)mpValueProvider->Slot38(values[1]);
         if (count > 2)
             description->mField = (float)mpValueProvider->Slot38(values[2]);
-        mpParser->AddAnonDescription(args, 0x2d, (AudioMapDescription*)description.mpObject, 0);
+        mpParser->AddAnonDescription(args, kSPCmptAudioMap, &reinterpret_cast<EA::Swarm::cDescription&>(*description.mpObject), false);
     }
 }
 

@@ -141,3 +141,4 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  __ehhandler$?ParseCommandNoThrow@cParser@ArgScript@EA@@UAE_NPBD@Z  01217650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  __ehhandler$?InstantiateMacroNoThrow@cParser@ArgScript@EA@@UAE_NPBDPAVcArguments@23@@Z  01217660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  __unwindfunclet$?ExecuteRef@cDefineCommand@?A0x47d6d855@@QAEXAAVcArguments@ArgScript@EA@@@Z$1  012177c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?InstantiateMacro@cParser@ArgScript@EA@@UAEXPBDPAVcArguments@23@@Z  00844fb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

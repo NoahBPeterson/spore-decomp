@@ -15,6 +15,7 @@
 #include "cSPTransform.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "SP/cString.h"
 struct BasicString;
 struct Vertex3D;
@@ -605,10 +606,6 @@ struct CommandBaseB_s007ed1b0 : EA::ArgScript::cCommandBase {
   uint32_t f0c;
   virtual void Execute(EA::ArgScript::cArguments* args);
 };
-namespace EA { namespace Swarm { class cEffectsParser_s535880 { public: int GetInheritedDescription(int args, int count, void* flag); }; } }   // 0x00A6F090
-struct DescInstaller {
-  void InstallA(const char* name, int index, int arg);   // 0x00A6F9C0
-};
 extern void* g_vtTextEffect;     // 0x014143C8
 extern void* g_vtGroupText;      // 0x01414370
 extern wchar_t gEmptyString16[];             // 0x01667BAC  shared empty string
@@ -620,12 +617,12 @@ struct U32Init {
 };
 struct TextEffectCommand : CommandBaseA_s007ed1b0 {
   uint32_t f2c;          // +0x2c
-  void* mParser;         // +0x30
+  EA::Swarm::cEffectsParser* mParser;      // +0x30
   uint32_t f34;          // +0x34
   U32Init f38;           // +0x38
   uint32_t f3c;          // +0x3c
   EffectDesc mDesc;      // +0x40
-  void* mParserCopy;     // +0xc0
+  EA::Swarm::cEffectsParser* mParserCopy;  // +0xc0
   uint32_t fC4;          // +0xc4
   BasicString mString;   // +0xc8
   __forceinline TextEffectCommand() : f38(0x6254f2e) {
@@ -670,10 +667,9 @@ void TextEffectCommand::EffectCommand(EA::ArgScript::cArguments* args) {
   mDesc.CopyFrom(EffectDesc());
   mParserCopy = mParser;
   if (count > 1) {
-    EffectDesc* inherited =
-        (EffectDesc*)((EA::Swarm::cEffectsParser_s535880*)mParser)->GetInheritedDescription((int)list, count, (void*)0x2f);
+    EA::Swarm::cDescription* inherited = mParser->GetInheritedDescription(list, count, kSPCmptText);
     if (inherited != 0)
-      mDesc.CopyFrom(*inherited);
+      mDesc.CopyFrom(reinterpret_cast<EffectDesc&>(*inherited));
   }
   typedef void(__thiscall * F0)(void*, void*);
   ((F0)VSLOT(mIface, 0x8c))(mIface, this);
@@ -683,7 +679,7 @@ void TextEffectCommand::EffectCommand(EA::ArgScript::cArguments* args) {
 void TextEffectCommand::SyncInherited(char flag) {
   if (flag == 0) {
     EffectDesc* cloned = new ("Swarm", 0, 0, 0, 0) EffectDesc(mDesc);
-    ((DescInstaller*)mParser)->InstallA(mString.mpBegin, 0x2f, (int)cloned);
+    mParser->AddComponentDescription(mString.mpBegin, kSPCmptText, &reinterpret_cast<EA::Swarm::cDescription&>(*cloned));
   }
 }
 

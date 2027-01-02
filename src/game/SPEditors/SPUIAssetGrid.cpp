@@ -942,6 +942,7 @@ static inline bool KeyLess(const Key& x, const Key& y)   // EA::ResourceMan::Key
     if (x.c != y.c) return (unsigned)x.c < (unsigned)y.c;
     return (unsigned)x.b < (unsigned)y.b;
 }
+static inline Key ZeroKey() { const Key k = { 0, 0, 0 }; return k; }
 struct Rect_s0065_53b0 { float l, t, r, b; };
 template <typename T>
 struct AutoRefCount_s0065_53b0 {
@@ -1115,6 +1116,7 @@ struct GridEntry_s0065_53b0 {
     GridEntry_s0065_53b0(const Key* key, AssetData* data, AssetView_s0065_53b0* view, bool a, bool b);   // 0x0064e6e0
     __forceinline GridEntry_s0065_53b0(const Key& key, AssetData* data, AssetView_s0065_53b0* view)
         : mKey(key), mData(data), mView(view), mEnabled(false), mHasData(false) {}
+    GridEntry_s0065_53b0() : mKey(ZeroKey()), mEnabled(false), mHasData(false) {}
     GridEntry_s0065_53b0(const GridEntry_s0065_53b0& x);                                                  // 0x0064f3b0
 };
 struct GridVec_s0065_53b0 {
@@ -1122,6 +1124,8 @@ struct GridVec_s0065_53b0 {
     GridEntry_s0065_53b0* mpEnd;
     GridEntry_s0065_53b0* mpCapacity;
     int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    GridEntry_s0065_53b0& front() { return *mpBegin; }
     GridEntry_s0065_53b0& operator[](int i) { return mpBegin[i]; }
     void reserve(int n);                                                 // 0x00652b00
     void DoInsertValue(GridEntry_s0065_53b0* pos, const GridEntry_s0065_53b0& v);              // 0x006535b0
@@ -1183,6 +1187,7 @@ struct FeedListItem {                          // SP::cSPUIFeedListItem (what th
     KeyMap mMap;                               // +0x48
     char   pad4c[0x5c - 0x4c];
     int    mTotal;                             // +0x5c
+    int    GetTotal() const { return mTotal; }
     bool   FUN_642910();                       // 0x00642910
     int    FUN_642900();                       // 0x00642900
     void   FUN_644040(KeyVec* out);            // 0x00644040
@@ -1221,13 +1226,20 @@ struct AssetMapNode {                          // a node of the feed item's asse
 struct AssetEntryCompare { AssetEntryCompare() {} };                   // compares two grid entries by value (0x0064ff90)
 void SortGridEntries(GridEntry_s0065_53b0* first, GridEntry_s0065_53b0* last, AssetEntryCompare compare);   // 0x006545d0
 struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
+    typedef AutoRefCount_s0065_53b0<IWindow_s0065_53b0> WindowPtr;
     bool mIsVisible;                              // +0x14
-    char pad18[0x2c - 0x18];
-    AutoRefCount_s0065_53b0<IWindow_s0065_53b0> mWinFeedHeader;         // +0x2c
-    AutoRefCount_s0065_53b0<IWindow_s0065_53b0> mWinFeedFilter;         // +0x30
-    char pad34[0x60 - 0x34];
-    AutoRefCount_s0065_53b0<IWindow_s0065_53b0> mWinMessagePrimary;     // +0x60
-    AutoRefCount_s0065_53b0<IWindow_s0065_53b0> mWinMessageSecondary;   // +0x64
+    char pad18[0x28 - 0x18];
+    WindowPtr mWin28;                 // +0x28
+    WindowPtr mWinFeedHeader;         // +0x2c
+    WindowPtr mWinFeedFilter;         // +0x30
+    char pad34[0x48 - 0x34];
+    WindowPtr mWin48;                 // +0x48
+    WindowPtr mWin4c;                 // +0x4c
+    WindowPtr mWinFeedText;           // +0x50
+    char pad54[0x5c - 0x54];
+    WindowPtr mWinExtraEntry;         // +0x5c
+    WindowPtr mWinMessagePrimary;     // +0x60
+    WindowPtr mWinMessageSecondary;   // +0x64
     char pad68[0xe0 - 0x68];
     AutoRefCount_s0065_53b0<FeedFilter> mFeedFilter;                    // +0xe0
     AutoRefCount_s0065_53b0<SearchBox>  mSearchBox;                     // +0xe4
@@ -1247,7 +1259,12 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     char pad190[0x194 - 0x190];
     int         m194;                             // +0x194
     int         m198;                             // +0x198
-    struct ViewState { char pad[0x16]; bool f16; };
+    struct ViewState {
+        virtual int AddRef();
+        virtual int Release();
+        char pad[0x16 - 4];
+        bool f16;
+    };
     AutoRefCount_s0065_53b0<ViewState> mpViewState;                     // +0x19c
     char pad1a0[0x1a8 - 0x1a0];
     int         mNumTotal;                        // +0x1a8
@@ -1277,6 +1294,8 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     void RefreshAssetStates();                                   // 0x006553b0
     bool SelectKey(const Key* key, bool a, bool b, const Rect_s0065_53b0* rc);   // 0x00655840
     void AddEntries(KeyVec* keys);                               // 0x00655b00
+    void UpdateAssets(FeedListItem* feed, ViewState* state);     // 0x00654730
+    __forceinline void ShowAsset(const Key& key, AssetData* data, AssetView_s0065_53b0* view);
     void Update(int arg);                                        // 0x00655ed0
     void UpdateAll();                                            // 0x0064ecc0
     __declspec(noinline) void FUN_654d00();                      // 0x00654d00
@@ -1619,56 +1638,11 @@ extern "C" void  FUN_00653ee0(void*, void*, void*);    // 0x00653ee0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode* node);          // 0x00921580
 void* operator new(unsigned int size);   // 0x00f47380
-struct FeedItemHeader {
-};
-struct AssetGridTail {
-    void UpdateScrolling(int flag);   // 0x0064fa20
-    void UpdateAll();                 // 0x0064ecc0
-    void UpdateScrollRegion();        // 0x006524a0
-};
 struct U8Vec;
 struct GridHelper {
-    void Reset0x644040(void* arg);   // 0x00644040
-    bool IsEmpty(void);              // 0x00642910
     int  PendingCount();             // 0x00643060
-    void Clear();                    // 0x006543a0
-    void MergeEntries(void* begin, void* end, void* src);  // 0x006545d0 (cdecl)
-    void Collect0x659340();          // 0x00659340
-    void* FeedItems(void* flag);     // 0x0065f810
-};
-struct EntryVec {
-    void* mpBegin;                   // +0
-    void* mpEnd;                     // +4
-    void  InsertAt(void* pos, void* value, void* out);   // 0x00653de0 (thiscall)
-    void* Erase(void* it);                                // 0x006534c0 (thiscall)
-};
-struct GridLocalEntry {          // the stack copy retail builds before inserting an entry (0x20 bytes)
-    float    x, y, z;
-    void*    pSub;           // +0x0c  object whose +0x10 interface is reference counted
-    void*    pView;          // +0x10  reference counted
-    uint32_t pad14[2];
-    uint8_t  mFlag1c;        // +0x1c
-    uint8_t  mFlag1d;        // +0x1d
-    uint8_t  pad1e[2];
-    void Release()
-    {
-        if (pView) (*(void(__thiscall**)(void*))((char*)*(void**)pView + 4))(pView);
-        if (pSub) (*(void(__thiscall**)(void*))((char*)*(void**)((char*)pSub + 0x10) + 4))((char*)pSub + 0x10);
-    }
 };
 extern "C" wchar_t g_1667bac[];   // eastl empty string storage (begin, end; capacity is one past)
-struct GridEntries {
-    void* mpBegin;                   // +0
-    void* mpEnd;                     // +4
-    void* mpCapacity;                // +8
-    void* ConstructInto(void* slot, void* src);   // 0x0064f3b0
-    void* DoInsertValue(void* slot, void* src);   // 0x006535b0
-    void  InsertEntry(unsigned count);            // 0x00652b00
-    void  Reserve(int n);                         // 0x00654490
-};
-struct StopwatchHelper {
-    long long GetElapsedTime();      // 0x0093a5e0
-};
 struct SpUIntVector {   // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned* pos, const unsigned& val);
 };
@@ -1680,7 +1654,6 @@ struct U8Vec {
     void DoInsertValue(unsigned* pos, const unsigned& val); // 0x004558a0
 };
 struct AssetGrid {
-    void UpdateAssets(void* filter, void* feedItem);  // 0x00654730
     void OnSelectCommit(void* item, void* filter);  // 0x00654f50
 };
 struct GridEntry_s0065_4730 {
@@ -3151,11 +3124,13 @@ void InsertionSortSimpleEntries(SP::cSPAssetGridEntry_s0064_eb60* first, SP::cSP
 
 struct GridEntryIter_0064f730 {
     SP::cSPAssetGridEntry_s0064_eb60* mp;
-    GridEntryIter_0064f730(const GridEntryIter_0064f730& o) : mp(o.mp) {}
+    explicit GridEntryIter_0064f730(SP::cSPAssetGridEntry_s0064_eb60* entry) : mp(entry) {}
 };
 
 // @ 0x0064f730
-extern "C" GridEntryIter_0064f730 UninitCopyOut_0064f730(GridEntryIter_0064f730 first, GridEntryIter_0064f730 last, GridEntryIter_0064f730 initial) throw(...)
+extern "C" __declspec(noinline) GridEntryIter_0064f730 UninitCopyOut_0064f730(
+    GridEntryIter_0064f730 first, GridEntryIter_0064f730 last,
+    GridEntryIter_0064f730 initial, VectorCopy::Tag) throw(...)
 {
     GridEntryIter_0064f730 result(initial);
     for (; first.mp != last.mp; ++first.mp, ++result.mp) {
@@ -3176,6 +3151,31 @@ extern "C" GridEntryIter_0064f730 UninitCopyOut_0064f730(GridEntryIter_0064f730 
         }
     }
     return result;
+}
+
+struct AssetGridEntryStorage {
+    SP::cSPAssetGridEntry_s0064_eb60* mpBegin;
+    SP::cSPAssetGridEntry_s0064_eb60* mpEnd;
+    SP::cSPAssetGridEntry_s0064_eb60* mpCapacity;
+    unsigned mAllocator[2];
+
+    AssetGridEntryStorage(unsigned count, const unsigned* allocator);  // 0x0064f4e0
+};
+
+struct AssetGridEntryVector : AssetGridEntryStorage {
+    AssetGridEntryVector(const AssetGridEntryVector& source);
+};
+
+// @ 0x00652580
+AssetGridEntryVector::AssetGridEntryVector(const AssetGridEntryVector& source)
+    : AssetGridEntryStorage(source.mpEnd - source.mpBegin, source.mAllocator)
+{
+    VectorCopy::Tag tag;
+    GridEntryIter_0064f730 dest(mpBegin);
+    GridEntryIter_0064f730 last(source.mpEnd);
+    GridEntryIter_0064f730 first(source.mpBegin);
+    const GridEntryIter_0064f730 end = UninitCopyOut_0064f730(first, last, dest, tag);
+    mpEnd = end.mp;
 }
 
 // @ 0x0064f7c0
@@ -5229,241 +5229,101 @@ void cSPUIAssetGrid_s0065_35b0::GridShutdown()
 }
 
 // @ 0x00654730
-void AssetGrid::UpdateAssets(void* filter, void* feedItem)
+// Shows the assets of a feed item under the given view: clears the grid, adds the two fixed entries, then every
+// asset that is loaded. Assets still to come are counted, and the feed is remembered until it is complete.
+void cSPUIAssetGrid_s0065_53b0::UpdateAssets(FeedListItem* feed, ViewState* state)
 {
-    void* self = this;
-    char* s = (char*)self;
-
-    // 0x1b4 = load counter
-    *(int*)(s + 0x1b4) = 0;
-
-    // --- swap the active filter (+0x19c) with AddRef/Release ---
-    void* old = *(void**)(s + 0x19c);
-    if (filter != old) {
-        if (filter)
-            (*(void(__thiscall**)(void*))((char*)*(void**)filter))(filter);
-        *(void**)(s + 0x19c) = filter;
-        if (old)
-            (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
-    }
-
-    // --- clear pending-selection state ---
-    s[0x1e4] = 0;
-    s[0x1e5] = 0;
-    void* pend = *(void**)(s + 0x1c0);
-    if (pend) {
-        *(void**)(s + 0x1c0) = 0;
-        (*(void(__thiscall**)(void*))((char*)*(void**)pend + 4))(pend);
-    }
-    *(int*)(s + 0x1c4) = 0;
-    *(int*)(s + 0x1c8) = 0;
-    *(int*)(s + 0x1cc) = 0;
-
-    // --- primary widget (+0x28) and secondary (+0x48) visibility; header bar (+0x4c) ---
-    void* curFilter = *(void**)(s + 0x19c);
-    bool known = curFilter != 0 && ((::CFeed*)curFilter)->IsKnownID();
-    if (known) {
-        void* w0 = *(void**)(s + 0x28);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w0 + 0x7c))(w0, 1, 1);
-        void* w1 = *(void**)(s + 0x48);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w1 + 0x7c))(w1, 1, 1);
+    mNumPending = 0;
+    mpViewState.Set(state);
+    mLoadingFeed = false;
+    m1e5 = false;
+    mpFeed.Reset();
+    mPendingKey.Clear();
+    if (state && ((::CFeed*)state)->IsKnownID()) {
+        mWin28->SetVisible(true, true);
+        mWin48->SetVisible(true, true);
+        mWin4c->SetVisible(true, true);
     } else {
-        void* w0 = *(void**)(s + 0x28);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w0 + 0x7c))(w0, 1, 0);
-        void* w1 = *(void**)(s + 0x48);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w1 + 0x7c))(w1, 1, 0);
+        mWin28->SetVisible(true, false);
+        mWin48->SetVisible(true, false);
+        mWin4c->SetVisible(true, false);
     }
-    {
-        void* w2 = *(void**)(s + 0x4c);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w2 + 0x7c))(w2, 1, known ? 1 : 0);
+    if (mWinExtraEntry)
+        mWinExtraEntry->SetVisible(true, HasExtraEntry());
+    if (mpFc) {
+        if (mpFc->mpView)
+            mpFc->mpView->Destroy();
+        mpFc = 0;
     }
-
-    // --- feed-header widget (+0x5c): visible only when the stored filter + item are both live ---
-    {
-        void* w3 = *(void**)(s + 0x5c);
-        if (w3) {
-            int vis;
-            if (curFilter == 0)
-                vis = s[0x1b8];
-            else
-                vis = (s[0x1b8] && *((char*)curFilter + 0x16)) ? 1 : 0;
-            (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w3 + 0x7c))(w3, 1, vis);
+    m100 = false;
+    if (mWinFeedHeader && feed) {
+        ((cSPUIAssetGrid_s0065_35b0*)this)->GridClear();
+        if (HasExtraEntry()) {
+            GridEntry_s0065_53b0 extra;
+            extra.mEnabled = true;
+            mGridEntries.push_back(extra);
         }
-    }
-
-    // --- release the previous feed item (+0xfc) and its sub-object at +0x10 ---
-    {
-        void* it = *(void**)(s + 0xfc);
-        if (it) {
-            void* sub = *(void**)((char*)it + 0x10);
-            if (sub)
-                ((GridHelper*)sub)->Collect0x659340();
-            *(void**)(s + 0xfc) = 0;
-        }
-    }
-    s[0x100] = 0;
-
-    // --- if the header widget (+0x2c) and feedItem are both live, rebuild the entry vector ---
-    if (*(void**)(s + 0x2c) != 0 && feedItem != 0) {
-        ((GridHelper*)self)->Clear();
-        void* f2 = *(void**)(s + 0x19c);
-        bool want = (f2 == 0) ? (s[0x1b8] != 0)
-                              : (s[0x1b8] != 0 && *((char*)f2 + 0x16) != 0);
-        if (want) {
-            GridEntries* vec = (GridEntries*)(s + 0xe8);
-            GridLocalEntry le;
-            le.x = 0; le.y = 0; le.z = 0; le.pSub = 0; le.pView = 0;
-            le.mFlag1c = 1; le.mFlag1d = 0;
-            if (vec->mpEnd < vec->mpCapacity) {
-                void* slot = vec->mpEnd;
-                vec->mpEnd = (char*)slot + 0x20;
-                vec->ConstructInto(slot, &le);
+        GridEntry_s0065_53b0 placeholder;
+        placeholder.mHasData = true;
+        mGridEntries.push_back(placeholder);
+        const int& total = feed->GetTotal();
+        const KeyMapIterator& end = feed->mMap.end();
+        mGridEntries.reserve(total + mGridEntries.size());
+        KeyMapIterator it = feed->mMap.begin();
+        if (!(it == end)) for (; !(it == feed->mMap.end()); it.mpNode = RBTreeIncrement((RBNode*)it.mpNode)) {
+            const Key key = ((AssetMapNode*)it.mpNode)->mKey;
+            AssetData* const data = ((AssetMapNode*)it.mpNode)->mpData;
+            if (data->IsReady()) {
+                AutoRefCount_s0065_53b0<AssetView_s0065_53b0> view(((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->GetViewFor(data));
+                ShowAsset(key, data, view);
             } else {
-                vec->DoInsertValue(vec->mpEnd, &le);
+                mNumPending++;
             }
-            le.Release();
         }
-        // second (empty) placeholder entry
-        {
-            GridEntries* vec = (GridEntries*)(s + 0xe8);
-            GridLocalEntry le;
-            le.x = 0; le.y = 0; le.z = 0; le.pSub = 0; le.pView = 0;
-            le.mFlag1c = 0; le.mFlag1d = 1;
-            if (vec->mpEnd < vec->mpCapacity) {
-                void* slot = vec->mpEnd;
-                vec->mpEnd = (char*)slot + 0x20;
-                vec->ConstructInto(slot, &le);
-            } else {
-                vec->DoInsertValue(vec->mpEnd, &le);
-            }
-            le.Release();
-        }
-        {
-            GridEntries* vec = (GridEntries*)(s + 0xe8);
-            int count = (int)(((char*)vec->mpEnd - (char*)vec->mpBegin) >> 5);
-            vec->InsertEntry(*(int*)((char*)feedItem + 0x5c) + count);
-        }
-
-        // --- merge the feed item's sorted sub-item list (+0x4c) into the entry vector ---
-        char* subEnd = (char*)feedItem + 0x4c;
-        char* node = *(char**)((char*)feedItem + 0x50);
-        if (node != subEnd) {
-            do {
-                char* sub = *(char**)(node + 0x1c);   // the sub-object
-                if ((*(char(__thiscall**)(char*))((char*)*(void**)sub + 0x2c))(sub)) {
-                    void* browser = ((void*)SP::AssetBrowser());
-                    void* entry = ((AssetBrowser_s0065_53b0*)browser)->GetViewFor((AssetData*)sub);
-                    (*(void(__thiscall**)(void*))((char*)*(void**)entry))(entry);   // AddRef
-                    {
-                        // build a grid entry from {node keys, sub, entry}, place the view, then insert
-                        GridLocalEntry le;
-                        le.x = *(float*)(node + 0x10); le.y = *(float*)(node + 0x14); le.z = *(float*)(node + 0x18);
-                        (*(void(__thiscall**)(void*))((char*)*(void**)(sub + 0x10)))(sub + 0x10);   // AddRef
-                        le.pSub = sub;
-                        (*(void(__thiscall**)(void*))((char*)*(void**)entry))(entry);   // AddRef
-                        le.pView = entry;
-                        (*(void(__thiscall**)(void*, void*, char*, int, int))((char*)*(void**)entry + 0x1c))(
-                            entry, *(void**)(s + 0x2c), sub, 0, 1);
-                        le.mFlag1c = 0; le.mFlag1d = 0;
-                        GridEntries* vec = (GridEntries*)(s + 0xe8);
-                        if (vec->mpEnd < vec->mpCapacity) {
-                            void* slot = vec->mpEnd;
-                            vec->mpEnd = (char*)slot + 0x20;
-                            vec->ConstructInto(slot, &le);
-                        } else {
-                            vec->DoInsertValue(vec->mpEnd, &le);
-                        }
-                        le.Release();
-                        (*(void(__thiscall**)(void*))((char*)*(void**)entry + 4))(entry);   // drop our reference
-                    }
-                } else {
-                    *(int*)(s + 0x1b4) += 1;
-                }
-                {
-                    char* next = (char*)RBTreeIncrement((RBNode*)node);
-                    char* stop = (char*)feedItem + 0x4c;
-                    node = next;
-                    if (node == stop) break;
-                }
-            } while (true);
-        }
-
-        // --- after the walk: reserve or arm the pending selection ---
-        if (((GridHelper*)feedItem)->IsEmpty()) {
-            ((GridEntries*)(s + 0xe8))->Reserve(-1);
+        if (feed->FUN_642910()) {
+            mGridEntries.FUN_654490(-1);
         } else {
-            s[0x1e4] = 1;
-            void* oldPend = *(void**)(s + 0x1c0);
-            if (feedItem != oldPend) {
-                (*(void(__thiscall**)(void*))((char*)*(void**)feedItem))(feedItem);
-                *(void**)(s + 0x1c0) = feedItem;
-                if (oldPend)
-                    (*(void(__thiscall**)(void*))((char*)*(void**)oldPend + 4))(oldPend);
-            }
+            mLoadingFeed = true;
+            mpFeed.Set(feed);
         }
     }
-
-    // --- header message string (eastl::gEmptyString16 ...) then show on the feed-header sub-widget
-    {
-        void* headerWidget = *(void**)(s + 0x50);
-        if (headerWidget && *(void**)(s + 0x19c) != 0) {
-            wchar_t* hdrText[3] = { g_1667bac, g_1667bac, g_1667bac + 1 };   // an empty eastl string
-            if (((::FeedItem*)*(void**)(s + 0x19c))->FUN_00668be0((wchar_t*)hdrText)) {
-                void* w = *(void**)(s + 0x50);
-                (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, 0);
-            }
+    struct EmptyText {               // an eastl::wstring that starts empty
+        wchar_t* mpBegin;
+        wchar_t* mpEnd;
+        wchar_t* mpCapacity;
+        int mAllocator;              // never written
+        EmptyText() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
+        ~EmptyText() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    } text;
+    if (mWinFeedText && mpViewState && ((::FeedItem*)mpViewState.mpObject)->FUN_00668be0((wchar_t*)&text))
+        mWinFeedText->SetText(text.mpBegin);
+    mNeedsRefresh = true;
+    mNeedsFocus = true;
+    UpdateScrolling(0);
+    UpdateAll();
+    ((b09::GridView*)this)->FUN_650470();
+    UpdateScrollRegion();
+    m194 = 1;
+    if (HasExtraEntry() && !mGridEntries.empty() && mGridEntries.front().mEnabled) {
+        int margin = 5;
+        if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool) {
+            void* const tool = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool;
+            margin = GetTutorialToolPrice(tool, 0x86cf5fc5, margin);
+        }
+        if (mWinExtraEntry) {
+            mWinExtraEntry->SetPos(mGridEntries[0].mPos.x + margin, mGridEntries[0].mPos.y + margin);
+            mWinExtraEntry->SetSize(mCardWidth - margin * 2, mCardHeight - margin * 2);
         }
     }
+    mTimerA.Start();
+}
 
-    // --- tail updates ---
-    s[0x1e6] = 1;
-    s[0x1e7] = 1;
-    ((AssetGridTail*)self)->UpdateScrolling(0);
-    ((AssetGridTail*)self)->UpdateAll();
-    ((b09::GridView*)self)->FUN_650470();
-    ((AssetGridTail*)self)->UpdateScrollRegion();
-
-    *(int*)(s + 0x194) = 1;
-    void* f = *(void**)(s + 0x19c);
-    bool render;
-    if (f == 0)
-        render = (s[0x1b8] != 0) && (*(void**)(s + 0xe8) != *(void**)(s + 0xec));
-    else
-        render = (s[0x1b8] != 0) && (*((char*)f + 0x16) != 0);
-    if (render && *(void**)(s + 0xe8) != *(void**)(s + 0xec) &&
-        *(char*)(*(char**)(s + 0xe8) + 0x1c) != 0) {
-        int pad = 5;
-        void* ab = ((void*)SP::AssetBrowser());
-        if (ab && ((int*)((void*)SP::AssetBrowser()))[6] != 0) {
-            void* ab2 = ((void*)SP::AssetBrowser());
-            pad = GetTutorialToolPrice((void*)((int*)ab2)[6], 0x86cf5fc5, 5);
-        }
-        void* w = *(void**)(s + 0x5c);
-        if (w) {
-            char* e0 = *(char**)(s + 0xe8);
-            (*(void(__thiscall**)(void*, float, float))((char*)*(void**)w + 0x64))(
-                w, *(float*)(e0 + 0x14) + (float)pad, *(float*)(e0 + 0x18) + (float)pad);
-            (*(void(__thiscall**)(void*, float, float))((char*)*(void**)w + 0x68))(
-                w, *(float*)(s + 0x104) - (float)(pad * 2),
-                   *(float*)(s + 0x108) - (float)(pad * 2));
-        }
-    }
-
-    // --- frame timer stamp (+0x160 gate) ---
-    {
-        unsigned long long stamp;
-        if (*(int*)(s + 0x160) == 1) {
-            stamp = __rdtsc();
-        } else {
-            long long pc = 0;
-            QueryPerformanceCounter(&pc);
-            stamp = (unsigned long long)pc;
-        }
-        *(int*)(s + 0x150) = (int)(stamp & 0xffffffffu);
-        *(int*)(s + 0x154) = (int)(stamp >> 32);
-    }
-    *(int*)(s + 0x158) = 0;
-    *(int*)(s + 0x15c) = 0;
+// Puts the card of a loaded asset in the window and adds its entry.
+__forceinline void cSPUIAssetGrid_s0065_53b0::ShowAsset(const Key& key, AssetData* data, AssetView_s0065_53b0* view)
+{
+    GridEntry_s0065_53b0 entry(key, data, view);
+    view->Attach(mWinFeedHeader.Get().mpObject, data, 0, 1);
+    mGridEntries.push_back(entry);
 }
 
 // @ 0x00654d00
@@ -6010,15 +5870,9 @@ __forceinline void cSPUIAssetGrid_s0065_53b0::UpdateAll() { ((SP::cSPUIAssetGrid
 __forceinline void cSPUIAssetGrid_s0065_53b0::UpdateScrollRegion() { ((cSPUIAssetGrid_s0065_15a0*)this)->UpdateScrollRegion(); }
 __forceinline void cSPUIAssetGrid_s0065_53b0::UpdateStatsText() { ((StatsGrid*)this)->UpdateStatsText(); }
 __forceinline int cSPUIAssetGrid_s0065_53b0::FindFirstVisibleEntry() { return ((cSPUIAssetGrid_s0065_35b0*)this)->GridScanFwd(); }
-__forceinline void AssetGridTail::UpdateScrolling(int flag) { ((cSPUIAssetGrid_fa20*)this)->UpdateScrolling(flag); }
-__forceinline void AssetGridTail::UpdateAll() { ((SP::cSPUIAssetGrid_s0064_eb60*)this)->UpdateAll(); }
-__forceinline void AssetGridTail::UpdateScrollRegion() { ((cSPUIAssetGrid_s0065_15a0*)this)->UpdateScrollRegion(); }
-__forceinline void GridHelper::Clear() { ((cSPUIAssetGrid_s0065_35b0*)this)->GridClear(); }
 __forceinline void cSPUIAssetGrid_s0065_4730::Refresh() { ((cSPUIAssetGrid_s0065_53b0*)this)->FUN_654d00(); }
 __forceinline void cSPUIAssetGrid_s0065_4730::Rebuild() { ((cSPUIAssetGrid_s0065_53b0*)this)->RefreshAssetStates(); }
 __forceinline void* cSPUIAssetGrid_s0065_4730::Find(unsigned int id) { return ((Grid*)this)->Find(id); }
-__forceinline void GridEntries::Reserve(int n) { ((GridVec_s0065_35b0*)this)->reserve(n); }
-__forceinline void* EntryVec::Erase(void* it) { return ((GridVec_s0065_25d0*)this)->erase((GridEntry_s0065_25d0*)it); }
 __forceinline void GridVec_s0065_35b0::f_00652c90(GridEntry_s0065_35b0* position, unsigned n, const GridEntry_s0065_35b0& value) {
     ((GridVec_s0065_25d0*)this)->DoInsertValues((GridEntry_s0065_25d0*)position, n, *(const GridEntry_s0065_25d0*)&value);
 }
@@ -6029,7 +5883,6 @@ __forceinline void AssetView_s0065_53b0::SelectAsset(bool a, bool b, const Rect_
 __forceinline void LayoutStub::f_00811ad0(unsigned flags) { ((cSPUILayout*)this)->Shutdown(flags != 0); }
 __forceinline void Stopwatch_s0065_53b0::Restart() { ((EA::Stopwatch*)this)->Restart(); }
 __forceinline unsigned long long Stopwatch_s0065_53b0::GetElapsedTime() { return ((EA::Stopwatch*)this)->GetElapsedTime(); }
-__forceinline long long StopwatchHelper::GetElapsedTime() { return ((EA::Stopwatch*)this)->GetElapsedTime(); }
 __forceinline void U8Vec::DoInsertValue(unsigned* pos, const unsigned& val) { ((SpUIntVector*)this)->DoInsertValue(pos, val); }
 __forceinline void FixedPtrVec::DoInsertValue(int* pos, const uint32_t* value) {
     ((FixedCookieVector*)this)->DoInsertValue((SP::Pollen::cCookie_s0060_a720**)pos, *(SP::Pollen::cCookie_s0060_a720* const*)value);

@@ -16,3 +16,4 @@
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?OnRegister@cVolumeEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  007eea90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  __unwindfunclet$?OnRegister@cVolumeEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0  01217240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?Execute@cVolumeSetCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007eed10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppVolumeDescription.cpp  ?Execute@cGroupVolumeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007ee510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

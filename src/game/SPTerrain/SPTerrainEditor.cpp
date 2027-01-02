@@ -233,7 +233,12 @@ struct TexVector {
     TexDesc* mpCur;
     TexDesc* mpEnd;
     TexVector(const TexVector& o);      // 0x00f6b4b0
+    TexVector& operator=(const TexVector& o);  // 0x00f6b540
+
+private:
+    TexDesc* DoAllocateAndCopy(uint32_t n, const TexDesc* first, const TexDesc* last);  // 0x00f6b410
 };
+TexDesc* CopyTexDescs(const TexDesc* first, const TexDesc* last, TexDesc* dest);  // 0x00f6b470, eastl::copy
 struct QuadSource {
     uint32_t _raw000[0x7c / 4];
     uint32_t m7c;                    // +0x7c
@@ -4459,31 +4464,31 @@ ImgDesc& ImgDesc::Assign(const char* rec)
     return *this;
 }
 
-struct TexFalseType_00f6b4b0 { TexFalseType_00f6b4b0() {} };
+struct TexFalseType { TexFalseType() {} };
 template <typename T>
-struct TexGenIter_00f6b4b0 {
+struct TexGenIter {
     T* mIterator;
-    explicit TexGenIter_00f6b4b0(T* x) : mIterator(x) {}
+    explicit TexGenIter(T* x) : mIterator(x) {}
     T* base() const { return mIterator; }
-    TexGenIter_00f6b4b0& operator++() { ++mIterator; return *this; }
+    TexGenIter& operator++() { ++mIterator; return *this; }
     T& operator*() const { return *mIterator; }
 };
-TexGenIter_00f6b4b0<TexDesc> CopyTexRange_00f6b4b0(
-    TexGenIter_00f6b4b0<const TexDesc> first,
-    TexGenIter_00f6b4b0<const TexDesc> last,
-    TexGenIter_00f6b4b0<TexDesc> dst,
-    TexFalseType_00f6b4b0 tag); // 0x00f6b0e0
+TexGenIter<TexDesc> CopyTexRange(
+    TexGenIter<const TexDesc> first,
+    TexGenIter<const TexDesc> last,
+    TexGenIter<TexDesc> dst,
+    TexFalseType tag); // 0x00f6b0e0
 
 template <typename T>
-inline bool operator!=(const TexGenIter_00f6b4b0<T>& a, const TexGenIter_00f6b4b0<T>& b) { return a.mIterator != b.mIterator; }
+inline bool operator!=(const TexGenIter<T>& a, const TexGenIter<T>& b) { return a.mIterator != b.mIterator; }
 // @ 0x00f6b0e0
-TexGenIter_00f6b4b0<TexDesc> CopyTexRange_00f6b4b0(
-    TexGenIter_00f6b4b0<const TexDesc> first,
-    TexGenIter_00f6b4b0<const TexDesc> last,
-    TexGenIter_00f6b4b0<TexDesc> dst,
-    TexFalseType_00f6b4b0 tag)
+TexGenIter<TexDesc> CopyTexRange(
+    TexGenIter<const TexDesc> first,
+    TexGenIter<const TexDesc> last,
+    TexGenIter<TexDesc> dst,
+    TexFalseType tag)
 {
-    TexGenIter_00f6b4b0<TexDesc> cur(dst);
+    TexGenIter<TexDesc> cur(dst);
     for (; first != last; ++first, ++cur)
         ::new((void*)&*cur) TexDesc(*first);
     return cur;
@@ -4491,11 +4496,11 @@ TexGenIter_00f6b4b0<TexDesc> CopyTexRange_00f6b4b0(
 
 static inline TexDesc* uninitialized_copy_ptr_00f6b4b0(const TexDesc* first, const TexDesc* last, TexDesc* result)
 {
-    const TexGenIter_00f6b4b0<TexDesc> i(CopyTexRange_00f6b4b0(
-        TexGenIter_00f6b4b0<const TexDesc>(first),
-        TexGenIter_00f6b4b0<const TexDesc>(last),
-        TexGenIter_00f6b4b0<TexDesc>(result),
-        TexFalseType_00f6b4b0()));
+    const TexGenIter<TexDesc> i(CopyTexRange(
+        TexGenIter<const TexDesc>(first),
+        TexGenIter<const TexDesc>(last),
+        TexGenIter<TexDesc>(result),
+        TexFalseType()));
     return i.base();
 }
 
@@ -4512,6 +4517,28 @@ TexVector::TexVector(const TexVector& o)
     mpCur = mpBegin;
     mpEnd = mpBegin + count;
     mpCur = uninitialized_copy_ptr_00f6b4b0(o.mpBegin, o.mpCur, mpBegin);
+}
+
+// @ 0x00f6b540
+TexVector& TexVector::operator=(const TexVector& o)
+{
+    if (&o != this) {
+        const uint32_t n = o.mpCur - o.mpBegin;
+        if (n > (uint32_t)(mpEnd - mpBegin)) {
+            TexDesc* const newData = DoAllocateAndCopy(n, o.mpBegin, o.mpCur);
+            if (mpBegin && ((int*)mpBegin)[-1])   // the heap's word in front of the block: 0 is not to be freed
+                ::operator delete[](mpBegin);
+            mpBegin = newData;
+            mpEnd = mpBegin + n;
+        } else if (n > (uint32_t)(mpCur - mpBegin)) {
+            CopyTexDescs(o.mpBegin, o.mpBegin + (mpCur - mpBegin), mpBegin);
+            uninitialized_copy_ptr_00f6b4b0(o.mpBegin + (mpCur - mpBegin), o.mpCur, mpCur);
+        } else {
+            CopyTexDescs(o.mpBegin, o.mpCur, mpBegin);
+        }
+        mpCur = mpBegin + n;
+    }
+    return *this;
 }
 
 // 0x00f6b670: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f6b670/s00f6b670.cpp

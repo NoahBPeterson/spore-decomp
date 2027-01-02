@@ -2243,6 +2243,11 @@ void __cdecl FUN_010232f0(int** begin, int** end, int** src, LayoutRefCmp cmp)
 }}
 
 // ---- collaborators of the cheat-command Execute functions of slice s01022fd0 ----
+// SPLinkMissingB.cpp, storage for vectors of four-byte references.
+struct V_00b93c60 {
+    __declspec(noalias) V_00b93c60* init(size_t count, int allocator);
+};
+
 namespace SP { namespace nSpaceCheats {
 }} struct Behavior { void FUN_01034b90(void* p); }; namespace SP { namespace nSpaceCheats { using ::Behavior;      // 0x01034B90
 static __forceinline Behavior* SpaceGfx() { return (Behavior*)::SP::SpaceGfx(); }
@@ -2283,31 +2288,22 @@ typedef EA::AutoRefCount<cSPMission_s01023fc0> MissionRef;
 struct MissionRefIterator {                                          // eastl::generic_iterator
     MissionRef* mpRef;
     MissionRefIterator(MissionRef* p) : mpRef(p) {}
-    MissionRefIterator(const MissionRefIterator& x) : mpRef(x.mpRef) {}
 };
 struct MissionRefCopyTag {};                                         // eastl::false_type
-extern "C" MissionRefIterator __cdecl UninitCopyRefs_00829110(const MissionRef* first, const MissionRef* last,
-                                                              MissionRef* dest, MissionRefCopyTag);   // Spui/SPUIHelpers.cpp
+extern "C" MissionRefIterator __cdecl UninitCopyRefs_00829110(MissionRefIterator first, MissionRefIterator last,
+                                                              MissionRefIterator dest, MissionRefCopyTag);   // Spui/SPUIHelpers.cpp
 struct MissionVectorBase {
     MissionRef* mpBegin;
     MissionRef* mpEnd;
     MissionRef* mpCapacity;
     uint32_t mAllocator[2];
-    MissionVectorBase(size_t n, const uint32_t* /*allocator*/)      // 0x00B93C60
+    MissionVectorBase(size_t n, const uint32_t* allocator)
     {
-        mpBegin = n ? (MissionRef*)operator new[](n * sizeof(MissionRef), "Simulator", 0, 0, EASTL_SIM_FILE, 0xd1) : 0;
-        mpEnd = mpBegin;
-        mpCapacity = mpBegin + n;
+        reinterpret_cast<V_00b93c60*>(this)->init(n, reinterpret_cast<int>(allocator));
     }
 };
 struct MissionVector : public MissionVectorBase {
-    MissionVector(const MissionVector& x)                            // 0x00BA95A0
-        : MissionVectorBase(x.size(), x.mAllocator)
-    {
-        MissionRefCopyTag tag;
-        const MissionRefIterator end(UninitCopyRefs_00829110(x.mpBegin, x.mpEnd, mpBegin, tag));
-        mpEnd = end.mpRef;
-    }
+    MissionVector(const MissionVector& source);
     ~MissionVector()                                                 // 0x00AE6970
     {
         MissionRef* const last = mpEnd;
@@ -2318,6 +2314,19 @@ struct MissionVector : public MissionVectorBase {
     }
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
 };
+
+// @ 0x00ba95a0
+__declspec(noinline) MissionVector::MissionVector(const MissionVector& source)
+    : MissionVectorBase(source.size(), source.mAllocator)
+{
+    MissionRefCopyTag tag;
+    MissionRefIterator dest(mpBegin);
+    MissionRefIterator last(source.mpEnd);
+    MissionRefIterator first(source.mpBegin);
+    const MissionRefIterator copied = UninitCopyRefs_00829110(first, last, dest, tag);
+    mpEnd = copied.mpRef;
+}
+
 struct cSPMissionManager_s01023fc0 {
     bool ToggleDebugDraw();                                           // 0x00FEBA50
     void SetNextMissionID(uint32_t id);                               // 0x007CD950
@@ -2390,6 +2399,26 @@ struct ToolItemRef_s0102_34a0 {                                      // EA::Auto
     cInvItem* operator->() const { return mpObject; }
     operator cInvItem*() const { return mpObject; }
 };
+struct ToolItemIterator {
+    cInvItem** current;
+    explicit ToolItemIterator(cInvItem** p) : current(p) {}
+};
+struct ToolItemCopyTag {};
+extern "C" ToolItemIterator __cdecl FUN_01022c60(ToolItemIterator first, ToolItemIterator last,
+                                                ToolItemIterator dest, ToolItemCopyTag) throw(...);
+
+// @ 0x01023100
+__declspec(noinline) ToolItemVector_s0102_34a0::ToolItemVector_s0102_34a0(const ToolItemVector_s0102_34a0& source)
+{
+    reinterpret_cast<V_00b93c60*>(this)->init(source.mpEnd - source.mpBegin, reinterpret_cast<int>(source.mAllocator));
+    ToolItemCopyTag tag;
+    ToolItemIterator dest(mpBegin);
+    ToolItemIterator last(source.mpEnd);
+    ToolItemIterator first(source.mpBegin);
+    const ToolItemIterator copied = FUN_01022c60(first, last, dest, tag);
+    mpEnd = copied.current;
+}
+
 struct ToolName16_s0102_34a0 : public eastl::basic_string<wchar_t> {
     __forceinline ToolName16_s0102_34a0(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((::cWString*)this)->RangeInitialize(text); }
     __forceinline ~ToolName16_s0102_34a0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }

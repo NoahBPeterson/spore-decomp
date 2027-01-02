@@ -1,0 +1,4 @@
+# 0x0095ca40: c2's choices that make cl 15.00 build retail's bytes from RenderUtils.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order _FUN_0095ca40 7 53 < 56 < 57 < 58 < 55 < 54
+order _FUN_0095ca40 10 1 < 2 < 3 < 4 < 7 < 5 < 6 < 8
