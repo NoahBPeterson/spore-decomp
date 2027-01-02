@@ -13,6 +13,7 @@ int GetUniverseContext();                                                  // SP
 extern "C" cSPMatrix3 Matrix33FromAxisAngle(const rw::math::fpu::Vector3Template<float, 0>& axis, float angle);
                                                                            // SPBake/_at_00453250_b.cpp, 0x00453b20
 float __stdcall FUN_010175b0(int context, float distance);                 // SPSolarSystemCameraController.cpp
+struct cSPGameDataUFO_s00c3_ae70 { void SetHeading(const cSPVector3* pDir); };   // SPGameDataUFO.cpp, 0x00c3be70
 
 namespace SP {
 class cViewer;

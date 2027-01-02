@@ -468,9 +468,13 @@ struct Transform {
     __forceinline Transform() : mnFlags(0), mnTransformCount(0), mOffset(Vector3_s00cc_4270::ZERO), mfScale(1.0f),
                                 mRotation(Matrix3::IDENTITY) {}
     // offset-only transform with an identity rotation assigned in the body
-    __forceinline explicit Transform(const Vector3_s00cc_4270& offset) : mnFlags(4), mnTransformCount(1), mOffset(offset), mfScale(1.0f)
+    __forceinline explicit Transform(const Vector3_s00cc_4270& offset)
     {
         mRotation = Matrix3::IDENTITY;
+        mOffset = offset;
+        mfScale = 1.0f;
+        mnFlags = 4;
+        mnTransformCount = 1;
     }
     Transform& SetOffset(const Vector3_s00cc_4270& v) { mOffset = v; mnFlags |= 4; mnTransformCount++; return *this; }
     Transform& SetRotation(const Matrix3& r) { mRotation = r; mnFlags |= 2; mnTransformCount++; return *this; }
@@ -547,8 +551,8 @@ class fixed_vector_s00cc_4270 { public:
     fixed_vector_s00cc_4270()
     {
         mpPoolBegin = mBuffer;
-        mpBegin = mBuffer;
         mpEnd = mBuffer;
+        mpBegin = mBuffer;
         mpCapacity = mBuffer + nodeCount;
     }
     ~fixed_vector_s00cc_4270()
@@ -574,7 +578,6 @@ namespace SP {
 struct cGameMode;
 }
 namespace SP {
-extern cGameMode kCivGameMode;   // 0x01654c04
 }
 namespace SP {
 }
@@ -697,7 +700,7 @@ enum {
 };
 }
 namespace SP {
-static __forceinline void UpdateEffectRunning(cSpatialObject_s00cc_4270* obj, uint32_t id, bool want, bool was)
+static __forceinline void UpdateEffectRunning(cSpatialObject_s00cc_4270* const& obj, uint32_t id, bool want, const bool& was)
 {
     if (want) {
         if (!was)
@@ -1691,6 +1694,34 @@ void cc4160_vec::insert(float* pos, const float* value)
 namespace SP {
 void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int deltaTime)
 {
+    typedef Vector3_s00cc_4270 Vec;
+    struct BeamMath {
+        static __forceinline Vec Mul(float s, const Vec& v) { return Vec(s * v.x, s * v.y, s * v.z); }
+        static __forceinline float Len(const Vec& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+        static __forceinline void Sub(Vec& d, const Vec& a, const Vec& b) { d.x = a.x - b.x; d.y = a.y - b.y; d.z = a.z - b.z; }
+        static __forceinline void SubFrom(Vec& d, const Vec& a, const Vec& b) { d.x = a.x; d.x -= b.x; d.y = a.y - b.y; d.z = a.z - b.z; }
+        static __forceinline Vec& Normalize(Vec& v) { Vec t(Mul(1.0f / Len(v), v)); v.x = t.x; v.y = t.y; v.z = t.z; return v; }
+        static __forceinline float SafeLen(const Vec& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f); }
+        static __forceinline Vec SafeNormalized(const Vec& v) { Vec t(Mul(1.0f / SafeLen(v), v)); Vec r(t); return r; }
+        static __forceinline Vec Normalized(const Vec& v) { Vec t(Mul(1.0f / Len(v), v)); Vec r(t); return r; }
+    };
+    // These locals emit no code; they only set the operand order.
+    struct SymbolNumbers {
+        static __forceinline void Reserve2() { int n0 = 0, n1 = 0; }
+        static __forceinline void Reserve10() { int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0, n8 = 0, n9 = 0; }
+        static __forceinline void Reserve32()
+        {
+            int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0;
+            int n8 = 0, n9 = 0, n10 = 0, n11 = 0, n12 = 0, n13 = 0, n14 = 0, n15 = 0;
+            int n16 = 0, n17 = 0, n18 = 0, n19 = 0, n20 = 0, n21 = 0, n22 = 0, n23 = 0;
+            int n24 = 0, n25 = 0, n26 = 0, n27 = 0, n28 = 0, n29 = 0, n30 = 0, n31 = 0;
+        }
+        static __forceinline void Reserve256()
+        {
+            Reserve32(); Reserve32(); Reserve32(); Reserve32();
+            Reserve32(); Reserve32(); Reserve32(); Reserve32();
+        }
+    };
     cSpatialObjectView_s00cc_4270::HandleSimulationUpdate(unk, deltaTime);
 
     {
@@ -1701,10 +1732,14 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
             hidden = false;
         if (hidden != mbHidden) {
             mbHidden = hidden;
-            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(kBeamEffect))
-                ((Swarm::IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(kBeamEffect))->SetIsHidden(hidden);
-            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(kBeamStartEffect))
-                ((Swarm::IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(kBeamStartEffect))->SetIsHidden(hidden);
+            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(kBeamEffect)) {
+                Swarm::IVisualEffect* effect = (Swarm::IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(kBeamEffect);
+                effect->SetIsHidden(hidden);
+            }
+            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(kBeamStartEffect)) {
+                Swarm::IVisualEffect* effect = (Swarm::IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(kBeamStartEffect);
+                effect->SetIsHidden(hidden);
+            }
             if (mpObject->IsEffectRunning(kBeamEndEffectB))
                 ((Swarm::IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(kBeamEndEffectB))->SetIsHidden(hidden);
             if (mpObject->IsEffectRunning(kBeamEndEffectC))
@@ -1714,6 +1749,7 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
         }
     }
     mnTime += deltaTime;
+    _ReadWriteBarrier();
 
     if (!mpObject)
         return;
@@ -1722,16 +1758,19 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
         return;
 
     const eastl::vector_s00cc_4270<Vector3_s00cc_4270>& points = beam->GetPoints();
-    int n = (int)points.size();
-    n = eastl::min(n, 0x80);
+    int n = eastl::min((int)points.size(), 0x80);
     eastl::fixed_vector_s00cc_4270<float, 384> vertices;
     for (int i = 0; i < n; i++) {
         vertices.push_back(points[i].x);
         vertices.push_back(points[i].y);
         vertices.push_back(points[i].z);
     }
-    Vector3_s00cc_4270 start = points.front();
-    Vector3_s00cc_4270 end = points.back();
+    SymbolNumbers::Reserve256(); SymbolNumbers::Reserve256();
+    SymbolNumbers::Reserve256(); SymbolNumbers::Reserve256();
+    SymbolNumbers::Reserve10();
+    Vector3_s00cc_4270 start, end;
+    start = points.front();
+    end = points.back();
 
     Matrix3 rot;
     Swarm::IVisualEffect* beamEffect = ((Swarm::IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(kBeamEffect));
@@ -1739,7 +1778,10 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
         beamEffect->SetFloatParams(Swarm::kFloatParamBeamPoints, vertices.data(), n * 3);
         Transform t;
         t.SetOffset(start);
-        t.SetRotation(::Matrix3FromFacingAndUp(rot, (end - start).Normalized(), start.Normalized()));
+        Vec dir;
+        BeamMath::SubFrom(dir, end, start);
+        ::Matrix3FromFacingAndUp(rot, BeamMath::Normalize(dir), BeamMath::Normalized(start));
+        t.SetRotation(rot);
         beamEffect->SetSourceTransform(t);
         float scale = 1.0f;
         beamEffect->SetVectorParams(Swarm::kVectorParamBeamEnd, &end, 1);
@@ -1756,23 +1798,23 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
     if (startEffect) {
         Transform t;
         t.SetOffset(start);
-        t.SetRotation(::Matrix3FromFacingAndUp(rot, (points[1] - points[0]).Normalized(), start.Normalized()));
+        Vec dir;
+        BeamMath::Sub(dir, points[1], points[0]);
+        ::Matrix3FromFacingAndUp(rot, BeamMath::Normalize(dir), BeamMath::Normalized(start));
+        t.SetRotation(rot);
         startEffect->SetSourceTransform(t);
     }
 
     // transform at the beam's end
     Transform endTransform(end);
-    Vector3_s00cc_4270 dir;
-    if (points.size() > 1)
-        dir = points.back() - points[points.size() - 2];
-    else
-        dir = start - end;
-    Vector3_s00cc_4270 endFacing = dir.SafeNormalized();
-    if (((cDefaultBeamProjectile_s00cb_3d10*)beam)->UseOrientation())
+    Vec endFacing = points.size() > 1 ? BeamMath::SafeNormalized(points.back() - *(points.mpEnd - 2)) : BeamMath::SafeNormalized(start - end);
+    if (((cDefaultBeamProjectile_s00cb_3d10*)beam)->UseOrientation()) {
         ::Matrix3FromQuaternion(rot, beam->mOrientation);
-    else
-        ::Matrix3FromFacingAndUp(rot, endFacing, start.Normalized());
-    endTransform.SetRotation(rot);
+        endTransform.SetRotation(rot);
+    } else {
+        ::Matrix3FromFacingAndUp(rot, endFacing, BeamMath::Normalized(start));
+        endTransform.SetRotation(rot);
+    }
 
     Swarm::IVisualEffect* effectB = ((Swarm::IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(kBeamEndEffectB));
     Swarm::IVisualEffect* effectC = ((Swarm::IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(kBeamEndEffectC));
@@ -1794,25 +1836,36 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
         if (mpObject->IsEffectRunning(kBeamHitPlayerEffect)) {
             Transform t;
             t.SetOffset(end);
-            t.SetRotation(::Matrix3FromFacingAndUp(rot, endFacing, end.Normalized()));
+            ::Matrix3FromFacingAndUp(rot, endFacing, BeamMath::Normalized(end));
+            t.SetRotation(rot);
             hitEffect->SetSourceTransform(t);
         }
     }
     if (effectD) {
-        UpdateEffectRunning(mpObject, kBeamEndEffectD, has1e0 && !hittingPlayer, mbHas1e0);
+        if (has1e0 && !hittingPlayer) {
+            if (!mbHas1e0)
+                ((Simulator::cSpatialObject*)mpObject)->StartEffect(kBeamEndEffectD, 0);
+        } else if (mbHas1e0) {
+            ((Effects*)mpObject)->StopEffect(kBeamEndEffectD, 0);
+        }
         if (mpObject->IsEffectRunning(kBeamEndEffectD)) {
             Transform t;
             t.SetOffset(end);
-            t.SetRotation(::Matrix3FromFacingAndUp(rot, endFacing, end.Normalized()));
+            ::Matrix3FromFacingAndUp(rot, endFacing, BeamMath::Normalized(end));
+            t.SetRotation(rot);
             effectD->SetSourceTransform(t);
         }
     }
 
     mbAnyActive = anyActive;
     mb16c = b16c;
-    mbHas1e0 = has1e0;
     mb16d = b16d;
+    mbHas1e0 = has1e0;
     mbHittingPlayer = hittingPlayer;
+    SymbolNumbers::Reserve32(); SymbolNumbers::Reserve32(); SymbolNumbers::Reserve32();
+    SymbolNumbers::Reserve32(); SymbolNumbers::Reserve32(); SymbolNumbers::Reserve32();
+    SymbolNumbers::Reserve10(); SymbolNumbers::Reserve10();
+    SymbolNumbers::Reserve2(); SymbolNumbers::Reserve2(); SymbolNumbers::Reserve2();
 }
 }  // namespace SP
 

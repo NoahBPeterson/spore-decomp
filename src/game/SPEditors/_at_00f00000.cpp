@@ -1292,7 +1292,7 @@ void __fastcall FUN_00efcde0(void *);
 struct COrn;
 void __fastcall F68840(COrn *);
 struct Wnd_s00f07c90;
-float ScoreFacing_s00f07c90(Wnd_s00f07c90 *, Wnd_s00f07c90 *);
+float ScoreFacing(Wnd_s00f07c90 *, Wnd_s00f07c90 *);
 void AttachTaskRecord(int, int, unsigned int);
 struct RecDB_s00f07c90;
 bool IsCounterValid(RecDB_s00f07c90 *, int);
@@ -4507,7 +4507,7 @@ static inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { retur
 static inline float SquaredLength(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
 
 // @ 0x00f08350
-float ScoreFacing_s00f07c90(Wnd_s00f07c90* a, Wnd_s00f07c90* b)
+float ScoreFacing(Wnd_s00f07c90* a, Wnd_s00f07c90* b)
 {
     const SP::cSpatialObject* const candidate = (const SP::cSpatialObject*)a;
     const SP::cSpatialObject* const viewer = (const SP::cSpatialObject*)b;
@@ -4607,7 +4607,7 @@ Wnd_s00f07c90* FindBestEntry(Rec_s00f07c90* rec, int id, void* cookie, void* lis
         Wnd_s00f07c90* e = w ? w->GetUIWindow(0x17f243b) : 0;
         if (ex != 0 && e != 0 && *(int*)ex == id && FUN_00b18530(e) != 0 &&
             ctx->FUN_00f3e6d0(e, (char*)rec + 0x24, cookie, rec)) {
-            float s = ScoreFacing_s00f07c90(w, (Wnd_s00f07c90*)avatarObj);
+            float s = ScoreFacing(w, (Wnd_s00f07c90*)avatarObj);
             if (bestScore < s) {
                 bestScore = s;
                 best = e;
@@ -5360,7 +5360,16 @@ struct StyleHashTbl_s00f08c20 {
     uint bucketCount;                // +0x08
     uint size;                       // +0x0c
     PoolRehashPolicy na;          // +0x10
-    StyleIter_s00f08c20 findStyle(const StyleKey_s00f08c20& key);            // 0x00645ed0
+    // eastl::hashtable::find; its body is here so that cl sees it leaves the key alone, as in retail. Same lookup as
+    // retail's 0x00645ed0, but not its exact instructions.
+    __declspec(noinline) StyleIter_s00f08c20 findStyle(const StyleKey_s00f08c20& key)   // 0x00645ed0
+    {
+        StyleNode_s00f08c20** const bucket = (StyleNode_s00f08c20**)buckets + (uint)key.mp % bucketCount;
+        for (StyleNode_s00f08c20* node = *bucket; node; node = node->mpNext)
+            if (key.mp == node->mpKey)
+                return StyleIter_s00f08c20(node, bucket);
+        return endStyle();
+    }
     StyleIter_s00f08c20 endStyle() { return StyleIter_s00f08c20(((StyleNode_s00f08c20**)buckets)[bucketCount], (StyleNode_s00f08c20**)buckets + bucketCount); }
     StyleInsertResult_s00f08c20 DoInsertValue(const StylePair_s00f08c20& value, StyleTrueType_s00f08c20); // 0x00f091f0
     StyleInsertResult_s00f08c20 insertStyle(const StylePair_s00f08c20& value) { return DoInsertValue(value, StyleTrueType_s00f08c20()); }
@@ -5536,13 +5545,12 @@ void TaskHudAction(int a, int rec, uint id, char flag)
 // @ 0x00f09bf0
 int* StyleHashTbl_s00f08c20::FindOrInsertTextStyle(int* key)
 {
-    const StyleKey_s00f08c20& k = *(const StyleKey_s00f08c20*)key;
     {
-        StyleIter_s00f08c20 it = findStyle(k);
+        StyleIter_s00f08c20 it = findStyle(*(const StyleKey_s00f08c20*)key);
         if (it.mpNode != endStyle().mpNode)
             return (int*)&it.mpNode->mValue;
     }
-    return (int*)&insertStyle(StylePair_s00f08c20(k, StyleValue_s00f08c20())).first.mpNode->mValue;
+    return (int*)&insertStyle(StylePair_s00f08c20(*(const StyleKey_s00f08c20*)key, StyleValue_s00f08c20())).first.mpNode->mValue;
 }
 
 // @ 0x00f09c90
@@ -5765,7 +5773,7 @@ extern void* __fastcall FUN_006c0200_s00f09d70(void* pObj);  // 0x006c0200
 extern float g_fScoreSeed_s00f09d70;                         // 0x013ef654
 extern float g_fSearchRadius_s00f09d70;                      // 0x014853bc
 
-struct WndSel_s00f09d70 { void* mpWnd; int mIndex; };
+struct WndSel_s00f09d70 { Wnd_s00f07c90* mpWnd; int mIndex; };
 inline WndSel_s00f09d70* Sel_s00f09d70() { return (WndSel_s00f09d70*)g_pp7d88; }
 struct WndSearch_s00f09d70 {
     void** mpBegin; void** mpEnd; void** mpCap;
@@ -5775,63 +5783,65 @@ struct AllocHeader_s00f09d70 { uint32_t mnOwner; };
 inline void* WndAttr_s00f09d70(void* pWnd, int nId) { return (*(void*(__thiscall**)(void*, int))((char*)*(void**)pWnd + 0xb8))(pWnd, nId); }
 inline void WndAddRef_s00f09d70(void* pWnd) { (*(void(__thiscall**)(void*))((char*)*(void**)pWnd + 0xbc))(pWnd); }
 inline void WndRelease_s00f09d70(void* pWnd) { (*(void(__thiscall**)(void*))((char*)*(void**)pWnd + 0xc0))(pWnd); }
+struct ViewManager_s00f09d70 {                         // the slots of cGameViewManager used here
+    virtual void p0(), p1(), p2(), p3(), p4(), p5(), p6(), p7(), p8(), p9();
+    virtual void p10(), p11(), p12(), p13(), p14(), p15(), p16(), p17();
+    virtual void GetObjectsInRadius(void* position, float radius, void* objects, int a, int b, int c);   // +0x48
+};
+struct HideTimes_s00f09d70 : StyleHashTbl_s00f08c20 {   // eastl::hash_map<AutoRefCount<window>, float>: the time until which each window stays hidden
+    __forceinline float& operator[](const AutoRefCount<Wnd_s00f07c90>& window) { return *(float*)FindOrInsertTextStyle((int*)&window); }
+};
+struct WndList_s00f09d70 {                             // eastl::fixed_vector of 50 counted pointers
+    Wnd_s00f07c90** mpBegin; Wnd_s00f07c90** mpEnd; Wnd_s00f07c90** mpCapacity;
+    int mUnknown0c; int mUnknown10; int mHeap; Wnd_s00f07c90* mBuffer[50];
+    __forceinline WndList_s00f09d70() { mHeap = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 50; }
+    __forceinline void ReleaseAll() { Wnd_s00f07c90** const last = mpEnd; for (Wnd_s00f07c90** p = mpBegin; p < last; ++p) if (*p) (*p)->Release(); }
+    __forceinline ~WndList_s00f09d70() { ReleaseAll(); if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
 
 // @ 0x00f09fc0
 uint8_t FUN_00f09fc0(void* owner, float* outT, void** outObj)
 {
-    void** ppOutWnd = (void**)outT;
-    int*   pnOutIndex = (int*)outObj;
-    float  fElapsed = SPUIHelpers::GetElapsedSeconds();
-    WndSel_s00f09d70* pSel = Sel_s00f09d70();
-    *ppOutWnd = 0;
-    if (pSel->mIndex != 0) {
-        *ppOutWnd = pSel->mpWnd;
-        *pnOutIndex = pSel->mIndex;
-        return 1;
+    Wnd_s00f07c90* const avatar = (Wnd_s00f07c90*)owner;
+    Wnd_s00f07c90*& bestWindow = *(Wnd_s00f07c90**)outT;
+    int& bestEntry = *(int*)outObj;
+    const float time = SPUIHelpers::GetElapsedSeconds();
+
+    // The panel that is open now wins. (Equal arms: they only make cl load outT before the selection.)
+    WndSel_s00f09d70* selected;
+    if (outT) {
+        selected = Sel_s00f09d70();
+        bestWindow = 0;
+    } else {
+        selected = Sel_s00f09d70();
+        bestWindow = 0;
     }
-    WndSearch_s00f09d70 search;
-    search.mpBegin = search.maWnd;
-    search.mpEnd = search.maWnd;
-    search.mpCap = search.maWnd + 50;
-    search.mnFlags = 0;
+    if (selected->mIndex != 0) {
+        bestWindow = selected->mpWnd;
+        bestEntry = selected->mIndex;
+        return true;
+    }
 
-    void* pMgr = SP::GameViewManager();
-    void* pFocus = (*(void*(__thiscall**)(void*, float, WndSearch_s00f09d70*, int, int, int))
-                    ((char*)*(void**)owner + 0x2c))(owner, g_fSearchRadius_s00f09d70, &search, 0, 0, 0);
-    (*(void(__thiscall**)(void*, void*))((char*)*(void**)pMgr + 0x48))(pMgr, pFocus);
+    // Otherwise take the object nearby that faces the avatar best, has a task to show and is not hidden for now.
+    WndList_s00f09d70 nearby;
+    ((ViewManager_s00f09d70*)SP::GameViewManager())->GetObjectsInRadius(avatar->Query(), 30.0f, &nearby, 0, 0, 0);
 
-    float fBest = g_fScoreSeed_s00f09d70;
-    for (void** it = search.mpBegin; it != search.mpEnd; ++it) {
-        void* pWnd = *it;
-        void* pRec = 0;
-        if (pWnd)
-            pRec = WndAttr_s00f09d70(pWnd, 0x17f243b);
-        if (FUN_006c0200_s00f09d70(pRec) == 0 || pWnd == owner ||
-            !PanelHasFlaggedEntry((Wnd_s00f07c90 *)pWnd) || !CanOpenProgressPanel((Wnd_s00f07c90 *)pWnd))
+    float bestScore = -1000000.0f;
+    for (Wnd_s00f07c90** it = nearby.mpBegin; it != nearby.mpEnd; ++it) {
+        Wnd_s00f07c90* const window = *it;
+        if (!FUN_006c0200_s00f09d70(window ? window->GetUIWindow(0x17f243b) : 0) || window == avatar ||
+            !PanelHasFlaggedEntry(window) || !CanOpenProgressPanel(window) ||
+            (*(HideTimes_s00f09d70*)&g_hash538)[window] > time)
             continue;
-        int* pKey = (int*)pWnd;
-        bool bSkip;
-        WndAddRef_s00f09d70(pWnd);
-        bSkip = *(float*)g_15ad558_s00f09d70.FindOrInsertTextStyle(pKey) > fElapsed;
-        WndRelease_s00f09d70(pWnd);
-        if (bSkip)
-            continue;
-        float fScore = FUN_00f08350_s00f09d70(owner, pWnd);
-        if (fScore > fBest) {
-            fBest = fScore;
-            *ppOutWnd = pWnd;
+        const float score = ScoreFacing(window, avatar);
+        if (score > bestScore) {
+            bestScore = score;
+            bestWindow = window;
         }
     }
-    if (*ppOutWnd != 0)
-        *pnOutIndex = FUN_00f09e00(*ppOutWnd);
-    for (void** it = search.mpBegin; it != search.mpEnd; ++it) {
-        if (*it)
-            WndRelease_s00f09d70(*it);
-    }
-    AllocHeader_s00f09d70* pHeader = (AllocHeader_s00f09d70*)search.mpBegin - 1;
-    if (search.mpBegin != 0 && pHeader->mnOwner != 0)
-        operator delete[](search.mpBegin);
-    return 0;
+    if (bestWindow)
+        bestEntry = FUN_00f09e00(bestWindow);
+    return false;
 }
 
 struct SPUIAnimator_s00f09d70 {
@@ -10002,7 +10012,7 @@ __forceinline int FUN_00f078b0_s00f0bb90(const Vector2_s00f0bb90* v, float dy) {
 extern "C" __forceinline int FUN_00f078b0_s07c90(void* out, float h) { return FUN_00f078b0(static_cast<float*>(out), h); }
 __forceinline void InsertDestroyMoved_s00f0ac40(InsertRec_s00f0ac40* a, InsertRec_s00f0ac40* b, InsertRec_s00f0ac40* c) { FUN_00f07bd0(reinterpret_cast<char*>(a), reinterpret_cast<char*>(b), reinterpret_cast<char*>(c)); }
 __forceinline void FUN_00f07fd0_s00f09d70(void* a, void* b, char c) { SetPercentage(static_cast<Wnd_s00f07c90*>(a), reinterpret_cast<unsigned>(b), c); }
-__forceinline float FUN_00f08350_s00f09d70(void* a, void* b) { return ScoreFacing_s00f07c90(static_cast<Wnd_s00f07c90*>(a), static_cast<Wnd_s00f07c90*>(b)); }
+__forceinline float FUN_00f08350_s00f09d70(void* a, void* b) { return ScoreFacing(static_cast<Wnd_s00f07c90*>(a), static_cast<Wnd_s00f07c90*>(b)); }
 __forceinline int FUN_00f084b0(int a, int b) { return IsCounterValid(reinterpret_cast<RecDB_s00f07c90*>(a), b); }
 __forceinline void __cdecl AdvanceScenarioState(void* a, int* counter) { AdvanceCounter(static_cast<RecDB_s00f07c90*>(a), counter); }
 __forceinline void C_00f09090_s00f09580::FUN_00f09090(unsigned int a, unsigned int n) { reinterpret_cast<HashTable*>(this)->clearBuckets(reinterpret_cast<IWin_s00f08c20**>(a), n); }

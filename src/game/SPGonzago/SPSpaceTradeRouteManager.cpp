@@ -89,10 +89,14 @@ struct Vector3_s01038410 {
     Vector3_s01038410(const Vector3_s01038410& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3_s01038410 operator-(const Vector3_s01038410& v) const { return Vector3_s01038410(x - v.x, y - v.y, z - v.z); }
     Vector3_s01038410 operator*(float s) const { return Vector3_s01038410(x * s, y * s, z * s); }
-    Vector3_s01038410 Normalized() const
+    __forceinline Vector3_s01038410 Normalized() const
     {
         float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-        return Vector3_s01038410(inv * x, y * inv, z * inv);
+        float n[3];
+        n[0] = inv * x;
+        n[1] = y * inv;
+        n[2] = z * inv;
+        return Vector3_s01038410(n[0], n[1], n[2]);
     }
 };
 struct cStarRecord_s01038410 {
@@ -633,6 +637,7 @@ struct Mission {
     uint32_t mFlags;                                  // +0x50
     uint32_t pad54[12];
     uint32_t mPoliticalID;                            // +0x84
+    uint32_t GetPoliticalID() const { return mPoliticalID; }
     bool IsAIControlled() const { return (mFlags >> 6) & 1; }
     bool HasRelationshipWarning();                    // 0xc30890
     void SetRelationshipWarning(int b);              // 0xc30860
@@ -685,8 +690,9 @@ struct cLocomotion_s01038410 {
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void SetSpeedScale(float s);              // +0x40
 };
-struct cGameDataBase_s01038410 { uint32_t pad00[0x34 / 4]; };
-struct cSPGameDataUFO_s01038410 : cGameDataBase_s01038410, cLocomotion_s01038410 {
+struct cSPGameDataUFO_s01038410 {
+    uint32_t pad00[0x34 / 4];
+    cLocomotion_s01038410 mLocomotion;                          // +0x34
     uint32_t pad38[(0x718 - 0x38) / 4];
     Vector3_s01038410 mPosition;                                // +0x718
     uint32_t pad724[3];
@@ -694,6 +700,7 @@ struct cSPGameDataUFO_s01038410 : cGameDataBase_s01038410, cLocomotion_s01038410
     uint32_t pad740[4];
     Vector3_s01038410 mDestination;                             // +0x750
     void SetDestinationStar(cStarRecord_s01038410* star);           // 0xc3c360
+    void SetSpeedScale(float s) { mLocomotion.SetSpeedScale(s); }
     void SetDestinationPlanet(cPlanet_s01038410* planet);             // 0xc3c190
     void SetDestinationPos(const Vector3_s01038410& pos);          // 0xc3bfe0
     void PopToDestination();                                  // 0xc37e60
@@ -737,6 +744,7 @@ struct TSx { void Exchange(void *a, void *b); };     // 0x103af90
 struct cCommManager_s01038410 { void ShowCommEvent(uint32_t polID, cStarRecord_s01038410* star, int ctx, uint32_t id, uint32_t group, int a, int b, int c); };   // 0xaeb3e0
 
 extern const int kMerchantSchedule_s01038410[10];                                          // 0x14999e0
+extern float gOffscreenDistance;                                                           // 0x15b8058, 3000.0
 
 struct cSpaceTradeRouteManager_s01038410 {
     virtual ~cSpaceTradeRouteManager_s01038410()
@@ -763,8 +771,8 @@ static __forceinline void OrientTowardDestination(cSPGameDataUFO_s01038410* ufo)
 // @ 0x01038410
 void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
 {
-    bool starChanged = false;
     uint32_t starID = ((cStarRecord_s01038410*)::SP::GetActiveStarRecord())->mKey;
+    bool starChanged = false;
     if (mLastStarID != starID) {
         mLastStarID = starID;
         starChanged = true;
@@ -783,16 +791,16 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
         SP::cTradeRouteData& route = it->second;
         route.mTimeSinceLastSimMS += deltaMS;
         route.mTimeSinceLastUFOMS += deltaMS;
-        cStarRecord_s01038410* starA = starMgr->GetStarRecord(route.mStarID1);
-        cStarRecord_s01038410* starB = starMgr->GetStarRecord(route.mStarID2);
+        cStarRecord_s01038410* starA = ((cStarRecord_s01038410* (__thiscall*)(cStarManager_s01038410*, uint32_t))&FUN_00ba6d80)(starMgr, route.mStarID1);
+        cStarRecord_s01038410* starB = ((cStarRecord_s01038410* (__thiscall*)(cStarManager_s01038410*, uint32_t))&FUN_00ba6d80)(starMgr, route.mStarID2);
         bool removeRoute = starA->GetPoliticalID() != route.mPoliticalID1 || starB->GetPoliticalID() != route.mPoliticalID2;
 
         Mission* empireA = 0;
         Mission* empireB = 0;
         bool involvesPlayer = false;
         if (!removeRoute) {
-            empireA = starMgr->GetEmpire(route.mPoliticalID1);
-            empireB = starMgr->GetEmpire(route.mPoliticalID2);
+            empireA = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID1);
+            empireB = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID2);
             if (empireA == GetPlayerEmpireOps() || empireB == GetPlayerEmpireOps())
                 involvesPlayer = true;
             else
@@ -839,38 +847,44 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
         }
 
         if (starChanged)
-            UpdateRouteLength(&route, activePos);
+            ((SP::cSpaceTradeRouteManager*)this)->MarkRouteInDetectableRange(route, *(const cSPVector3*)&activePos);
 
         // Galaxy view: merchant ships fly between the two stars.
         if (inGalaxy && route.mInDetectableRange && route.mTimeSinceLastUFOMS > shipInterval) {
-            route.mLastMerchantVoyage++;
             route.mTimeSinceLastUFOMS = 0;
+            route.mLastMerchantVoyage++;
             if (route.mLastMerchantVoyage == 10)
                 route.mLastMerchantVoyage = 0;
             Mission* owner;
-            cStarRecord_s01038410* from = starA;
-            cStarRecord_s01038410* to = starB;
+            cStarRecord_s01038410* from;
+            cStarRecord_s01038410* to;
             bool haveGalaxyUFO = true;
             switch (kMerchantSchedule_s01038410[route.mLastMerchantVoyage]) {
             case 1:
-                owner = starMgr->GetEmpire(route.mPoliticalID1);
+                owner = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID1);
+                from = starA;
+                to = starB;
                 break;
             case 2:
-                owner = starMgr->GetEmpire(route.mPoliticalID1);
+                owner = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID1);
                 from = starB;
                 to = starA;
                 break;
             case 3:
-                owner = starMgr->GetEmpire(route.mPoliticalID2);
+                owner = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID2);
+                from = starA;
+                to = starB;
                 break;
             case 4:
-                owner = starMgr->GetEmpire(route.mPoliticalID2);
+                owner = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID2);
                 from = starB;
                 to = starA;
                 break;
             default:
                 haveGalaxyUFO = false;
                 owner = 0;
+                from = 0;
+                to = 0;
                 break;
             }
             if (haveGalaxyUFO && owner) {
@@ -879,7 +893,10 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                 ufo->PopToDestination();
                 ufo->SetSpeedScale(1.0f / 65536.0f);
                 ufo->SetDestinationStar(to);
-                OrientTowardDestination(ufo);
+                Vector3_s01038410 facing = (ufo->mDestination - ufo->mPosition).Normalized();
+                Quaternion_s01038410 rotation;
+                QuaternionFromFacingAndUp_0069b600((RwQuaternion*)&rotation, (const RwVector3&)facing, (const RwVector3&)kZAxis);
+                ufo->mOrientation = rotation;
                 SP::SpaceGameGet()->AddNPC_UFO((SP::cSPGameDataUFO *)ufo);
             }
         }
@@ -900,19 +917,19 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                 bool haveSolarUFO = true;
                 switch (kMerchantSchedule_s01038410[route.mLastMerchantVoyage]) {
                 case 1:
-                    owner = starMgr->GetEmpire(route.mPoliticalID1);
+                    owner = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID1);
                     fromPlanet = planet.mpObject;
                     break;
                 case 2:
-                    owner = starMgr->GetEmpire(route.mPoliticalID1);
+                    owner = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID1);
                     toPlanet = planet.mpObject;
                     break;
                 case 3:
-                    owner = starMgr->GetEmpire(route.mPoliticalID2);
+                    owner = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID2);
                     fromPlanet = planet.mpObject;
                     break;
                 case 4:
-                    owner = starMgr->GetEmpire(route.mPoliticalID2);
+                    owner = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(route.mPoliticalID2);
                     toPlanet = planet.mpObject;
                     break;
                 default:
@@ -921,12 +938,40 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                     break;
                 }
                 if (haveSolarUFO && owner) {
-                    Vector3_s01038410 dir;
-                    if (activeStar == starA)
-                        dir = Vector3_Normalize(starB->GetPosition() - starA->GetPosition());
-                    else
-                        dir = Vector3_Normalize(starA->GetPosition() - starB->GetPosition());
-                    Vector3_s01038410 offscreen = dir * 3000.0f;
+                    Vector3_s01038410 offscreen;
+                    const Vector3_s01038410* n;
+                    if (activeStar == starA) {
+                        const Vector3_s01038410& here = starA->GetPosition();
+                        const Vector3_s01038410& there = starB->GetPosition();
+                        Vector3_s01038410 unit;
+                        float d[3];
+                        d[0] = there.x - here.x;
+                        d[1] = there.y - here.y;
+                        d[2] = there.z - here.z;
+                        Vector3_s01038410 away(d[0], d[1], d[2]);
+                        n = (const Vector3_s01038410*)Vector3_Normalize((cSPVector3*)&unit, (const cSPVector3*)&away);
+                    } else {
+                        const Vector3_s01038410& here = starB->GetPosition();
+                        const Vector3_s01038410& there = starA->GetPosition();
+                        Vector3_s01038410 unit;
+                        float d[3];
+                        d[0] = there.x - here.x;
+                        d[1] = there.y - here.y;
+                        d[2] = there.z - here.z;
+                        Vector3_s01038410 away(d[0], d[1], d[2]);
+                        n = (const Vector3_s01038410*)Vector3_Normalize((cSPVector3*)&unit, (const cSPVector3*)&away);
+                    }
+                    // Float arrays here and above keep the x, y, z order of the arithmetic.
+                    float u[3];
+                    u[0] = n->x;
+                    u[1] = n->y;
+                    u[2] = n->z;
+                    u[0] *= gOffscreenDistance;
+                    u[1] *= gOffscreenDistance;
+                    u[2] *= gOffscreenDistance;
+                    offscreen.x = u[0];
+                    offscreen.y = u[1];
+                    offscreen.z = u[2];
                     cSPGameDataUFO_s01038410* ufo = CreateUFOForSolarOrGalaxy(9, owner);
                     if (fromPlanet)
                         ufo->SetDestinationPlanet(fromPlanet);
@@ -938,7 +983,10 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                         ufo->SetDestinationPlanet(toPlanet);
                     else
                         ufo->SetDestinationPos(offscreen);
-                    OrientTowardDestination(ufo);
+                    Vector3_s01038410 facing = (ufo->mDestination - ufo->mPosition).Normalized();
+                    Quaternion_s01038410 rotation;
+                    QuaternionFromFacingAndUp_0069b600((RwQuaternion*)&rotation, (const RwVector3&)facing, (const RwVector3&)kZAxis);
+                    ufo->mOrientation = rotation;
                     SP::SpaceGameGet()->AddNPC_UFO((SP::cSPGameDataUFO *)ufo);
                 }
             }
@@ -963,10 +1011,9 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
         if (involvesPlayer) {
             float scale = route.mRouteLength / SpaceEconomyTuning_s01038410()->GetTradeCaptureDistanceBase();
             scale = SpaceEconomyTuning_s01038410()->GetTradeCaptureDistanceFactor() * scale + 1.0f;
-            float rate = SpaceEconomyTuning_s01038410()->GetTradeCapturePerMS() / scale;
-            float minRate = SpaceEconomyTuning_s01038410()->GetTradeCaptureMinRate();
-            float maxRate = SpaceEconomyTuning_s01038410()->GetTradeCaptureMaxRate();
-            rate = SseClamp(rate, minRate, maxRate);
+            const float rate = SseClamp(((cSPSpaceEconomyTuning_s01038410*)GetSpaceEconomyTuning())->GetTradeCapturePerMS() / scale,
+                                        ((cSPSpaceEconomyTuning_s01038410*)GetSpaceEconomyTuning())->GetTradeCaptureMinRate(),
+                                        ((cSPSpaceEconomyTuning_s01038410*)GetSpaceEconomyTuning())->GetTradeCaptureMaxRate());
             float prevProgress = route.mTradeRouteProgress;
             bool wasCaptured = prevProgress >= 100.0f;
             route.mTradeRouteProgress = (float)deltaMS * rate + prevProgress;
@@ -982,7 +1029,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                     other = starA;
                 if (other) {
                     ((cSpaceTokenTranslator_s01038410*)g_pTokenTranslator)->mpStar = other;
-                    Mission* empire = starMgr->GetEmpire(other->GetPoliticalID());
+                    Mission* empire = (Mission*)((cStarManager_s00ba_8830*)starMgr)->GetEmpireByID(other->GetPoliticalID());
                     ((cSpaceTokenTranslator_s01038410*)g_pTokenTranslator)->mpEmpire = empire;
                     int commContext = -1;
                     const SP::PlanetRecords& planets = other->GetPlanetRecords();
@@ -991,7 +1038,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                         if (planets[i]->GetTechLevel() == SP::kTechLevelSpace)
                             commContext = PlanetCommContext(planets[i]);
                     }
-                    ((cCommManager_s01038410*)::SP::GetCommManager())->ShowCommEvent(empire->mPoliticalID, other, commContext, 0x95bbbbfc, 0xdd33319c, 1, 0, 0);
+                    ((cCommManager_s01038410*)::SP::GetCommManager())->ShowCommEvent(empire->GetPoliticalID(), other, commContext, 0x95bbbbfc, 0xdd33319c, 1, 0, 0);
                 }
             }
         }
@@ -1228,5 +1275,6 @@ void InitTradeRouteSerializerList()
 }
 
 float gDetectableRange = 30.0f;  // 0x015b7d08
+float gOffscreenDistance = 3000.0f;  // 0x015b8058
 SP::cDataSerializerGeneric gTradeRouteSerializerList[8];  // 0x015b7dc0
 SP::cDataSerializerGeneric gTradeRouteManagerSerializerList[1];  // 0x015b7fe0

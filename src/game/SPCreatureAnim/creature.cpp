@@ -976,7 +976,7 @@ namespace checkerlib {
 vector_3_s009b_d340* QuaternionVectorTransform(vector_3_s009b_d340* out, const vector_4_s009b_d340* q, const vector_3_s009b_d340* v);         // 0x0099c1a0
 }
 namespace checkerlib {
-vector_3_s009b_d340* QuaternionVectorTransformInverse(vector_3_s009b_d340* out, const vector_4_s009b_d340* q, const vector_3_s009b_d340* v);  // 0x0099c310
+__declspec(noalias) vector_3_s009b_d340* QuaternionVectorTransformInverse(vector_3_s009b_d340* out, const vector_4_s009b_d340* q, const vector_3_s009b_d340* v);  // 0x0099c310
 }
 namespace checkerlib {
 vector_4_s009b_d340* QuaternionProduct(vector_4_s009b_d340* out, const vector_4_s009b_d340* a, const vector_4_s009b_d340* b);                // 0x0099c0b0
@@ -984,7 +984,7 @@ vector_4_s009b_d340* QuaternionProduct(vector_4_s009b_d340* out, const vector_4_
 namespace checkerlib {
 vector_4_s009b_d340 Normalize(const vector_4_s009b_d340& q, float* pLength);                                            // 0x0099cae0
 }
-checkerlib::vector_4_s009b_d340* QuaternionFromTwoVectors(checkerlib::vector_4_s009b_d340* out, const checkerlib::vector_3_s009b_d340* a, const checkerlib::vector_3_s009b_d340* b, int flag);  // 0x009ac7a0
+__declspec(noalias) checkerlib::vector_4_s009b_d340* QuaternionFromTwoVectors(checkerlib::vector_4_s009b_d340* out, const checkerlib::vector_3_s009b_d340* a, const checkerlib::vector_3_s009b_d340* b, int flag);  // 0x009ac7a0
 namespace eastl {
 template <typename T>
 inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
@@ -6905,43 +6905,68 @@ void BlendBodyPoses(float dt, float blend, creature_instance_data* c, bool keep_
 namespace nSPCreatureAnim {
 void FloorBodies(creature_instance_data_s009b_d340* c)
 {
+    typedef checkerlib::vector_3_s009b_d340 Vec3;
+    typedef checkerlib::vector_4_s009b_d340 Quat;
+    struct Math {
+        static __forceinline void Multiply(Quat& out, const Quat& b, const ::Vector4& a) {
+            ::Vector4 r;
+            r.x = ((b.w * a.x + a.w * b.x) - a.z * b.y) + a.y * b.z;
+            r.y = ((b.x * a.z + b.y * a.w) + b.w * a.y) - b.z * a.x;
+            r.z = ((b.w * a.z - b.x * a.y) + b.z * a.w) + b.y * a.x;
+            r.w = ((b.w * a.w - b.x * a.x) - b.y * a.y) - b.z * a.z;
+            out.x = r.x;
+            out.y = r.y;
+            out.z = r.z;
+            out.w = r.w;
+        }
+        static __forceinline void Number2() { int n0 = 0, n1 = 0; }
+        static __forceinline bool HasCap(unsigned long caps, unsigned int bit) { return ((caps >> bit) & 1) != 0; }
+        static __forceinline float Dot(const Vec3& a, const Vec3& b) { return a.GetX() * b.GetX() + a.GetY() * b.GetY() + a.GetZ() * b.GetZ(); }
+        static __forceinline float LengthSquared(const Vec3& a) { return (a.GetY() * a.GetY() + a.GetZ() * a.GetZ()) + a.GetX() * a.GetX(); }
+        static __forceinline float LengthXYZ(const Vec3& a) { const float s = a.GetX() * a.GetX(); return (s + a.GetY() * a.GetY()) + a.GetZ() * a.GetZ(); }
+        static __forceinline Vec3 Negate(const Vec3& a) { return Vec3(-a.GetX(), -a.GetY(), -a.GetZ()); }
+    };
     if (!c->floor_enabled)
         return;
 
     // creature ground plane in creature space
-    checkerlib::vector_3_s009b_d340 normal;
+    Vec3 normal;
     checkerlib::QuaternionVectorTransformInverse(&normal, &c->orientation, &c->ground_normal);
-    checkerlib::vector_3_s009b_d340 rel;
-    rel.x = c->ground_pos.x - c->position.x;
-    rel.y = c->ground_pos.y - c->position.y;
-    rel.z = c->ground_pos.z - c->position.z;
-    checkerlib::vector_3_s009b_d340 lground;
-    checkerlib::QuaternionVectorTransformInverse(&lground, &c->orientation, &rel);
+    Vec3 lground;
+    {
+        const Vec3 rel = c->ground_pos - c->position;
+        checkerlib::QuaternionVectorTransformInverse(&lground, &c->orientation, &rel);
+    }
 
-    const float scale = c->requested_scale;
     const unsigned int count = c->Bodies.size();
-    const float planeDist = (lground.z * normal.z + normal.y * lground.y) + normal.x * lground.x;
+    const float planeDist = lground.x * normal.x + lground.y * normal.y + normal.z * lground.z;
+    const float scale = c->requested_scale;
 
     for (unsigned int i = 0; i < count; ++i) {
-        creature_body_instance_data_s009b_d340& b = c->Bodies[i];
-        creature_body_static_data_s009b_d340* sd = b.static_data;
-        b.floored_weight = 0.0f;
-        if (sd->floor_height < 0.0f)
+        creature_body_instance_data_s009b_d340& body = c->Bodies[i];
+        creature_body_instance_data_s009b_d340* const b = &body;
+        b->floored_weight = 0.0f;
+        if (b->static_data->floor_height < 0.0f)
             continue;
+        const creature_body_static_data_s009b_d340* sd = b->static_data;
 
-        const bool raised = sd->HasCap(2);
+        const unsigned long caps = sd->caps_flags;
+        const bool raised = Math::HasCap(caps, 2);
         if (c->static_data->floor_check_caps) {
-            if (sd->HasCap(4))
+            if (Math::HasCap(caps, 4))
                 continue;
-            if (sd->HasCap(3))
+            if (Math::HasCap(caps, 3))
                 continue;
         }
 
-        checkerlib::vector_3_s009b_d340 dir;
+        float along;
+        Vec3 dir;
         float plane;
-        if (b.known_ground_pos) {
-            dir = b.ground_normal;
-            plane = (b.ground_pos.z * dir.z + b.ground_pos.y * dir.y) + b.ground_pos.x * dir.x;
+        if (b->known_ground_pos) {
+            dir = b->ground_normal;
+            Vec3 pos;
+            pos = b->ground_pos;
+            plane = Math::Dot(pos, dir);
         } else {
             dir = normal;
             plane = planeDist;
@@ -6949,126 +6974,72 @@ void FloorBodies(creature_instance_data_s009b_d340* c)
                 plane = sd->floor_height * scale + planeDist;
         }
 
-        float depth = (b.center.z * dir.z + b.center.y * dir.y) + b.center.x * dir.x;
+        const float depth = Math::Dot(b->center, dir);
         if (!(plane > depth))
             continue;
 
-        float one = 1.0f;
-        float w = (plane - depth) * g_IKFloorWeightRate;
-        const float weight = eastl::min(w, one);
-        b.floored_weight = weight;
+        const float weight = eastl::min((plane - depth) * g_IKFloorWeightRate, 1.0f);
+        b->floored_weight = weight;
 
-        creature_body_instance_data_s009b_d340* parent = b.parent;
-        if (parent != 0 && b.first_child == 0 && !raised && !sd->HasCap(5)) {
+        creature_body_instance_data_s009b_d340* parent = b->parent;
+        if (parent != 0 && b->first_child == 0 && !raised && !Math::HasCap(caps, 5)) {
             // keep the joint on the parent's joint, put the center on the plane
-            checkerlib::vector_3_s009b_d340 v, r;
-            v.x = sd->parent_local_joint_r__SCALABLE.x * scale;
-            v.y = sd->parent_local_joint_r__SCALABLE.y * scale;
-            v.z = sd->parent_local_joint_r__SCALABLE.z * scale;
-            const checkerlib::vector_3_s009b_d340* pr = checkerlib::QuaternionVectorTransform(&r, &parent->orientation, &v);
-            checkerlib::vector_3_s009b_d340 joint;
-            joint.x = pr->x + parent->center.x;
-            joint.y = pr->y + parent->center.y;
-            joint.z = pr->z + parent->center.z;
+            Vec3 r;
+            const Vec3 v = sd->parent_local_joint_r__SCALABLE * scale;
+            Vec3 joint = *checkerlib::QuaternionVectorTransform(&r, &parent->orientation, &v) + parent->center;
 
+            Math::Number2();
             if (parent->floored_weight > 0.0f) {
-                checkerlib::vector_3_s009b_d340 v2, r2;
-                v2.x = sd->ik_joint_r__SCALABLE.x * scale;
-                v2.y = sd->ik_joint_r__SCALABLE.y * scale;
-                v2.z = sd->ik_joint_r__SCALABLE.z * scale;
-                const checkerlib::vector_3_s009b_d340* pr2 = checkerlib::QuaternionVectorTransform(&r2, &b.orientation, &v2);
-                const float inv = 1.0f - weight;
-                joint.x = (b.center.x + pr2->x) * inv + joint.x * weight;
-                joint.y = (b.center.y + pr2->y) * inv + joint.y * weight;
-                joint.z = (b.center.z + pr2->z) * inv + joint.z * weight;
+                Vec3 r2;
+                const Vec3 v2 = sd->ik_joint_r__SCALABLE * scale;
+                const Vec3 bodyJoint = b->center + *checkerlib::QuaternionVectorTransform(&r2, &b->orientation, &v2);
+                const float rest = 1.0f - weight;
+                joint = bodyJoint * rest + joint * weight;
             }
 
-            checkerlib::vector_3_s009b_d340 v3, r3;
-            v3.x = sd->ik_joint_r__SCALABLE.x * scale;
-            v3.y = sd->ik_joint_r__SCALABLE.y * scale;
-            v3.z = sd->ik_joint_r__SCALABLE.z * scale;
-            const checkerlib::vector_3_s009b_d340* pr3 = checkerlib::QuaternionVectorTransform(&r3, &b.orientation, &v3);
-            checkerlib::vector_3_s009b_d340 arm;   // joint -> center
-            arm.x = -pr3->x;
-            arm.y = -pr3->y;
-            arm.z = -pr3->z;
-            const float armLen2 = (arm.y * arm.y + arm.z * arm.z) + arm.x * arm.x;
+            Vec3 r3;
+            const Vec3 v3 = sd->ik_joint_r__SCALABLE * scale;
+            const Vec3 arm = Math::Negate(*checkerlib::QuaternionVectorTransform(&r3, &b->orientation, &v3));   // joint -> center
+            const float armLen2 = Math::LengthSquared(arm);
             if (armLen2 > 0.0f) {
-                const float k = ((arm.z + joint.z) * dir.z + (arm.y + joint.y) * dir.y) + (arm.x + joint.x) * dir.x;
-                checkerlib::vector_3_s009b_d340 proj;
-                proj.x = dir.x * k;
-                proj.y = dir.y * k;
-                proj.z = dir.z * k;
-                checkerlib::vector_3_s009b_d340 a;
-                a.x = (dir.x * plane + arm.x) - proj.x;
-                float ay = dir.y * plane + arm.y;
-                a.y = ay - proj.y;
-                a.z = (dir.z * plane + arm.z) - proj.z;
-                const float m = (arm.z * dir.z + arm.y * dir.y) + arm.x * dir.x;
-                checkerlib::vector_3_s009b_d340 bv;
-                bv.x = arm.x - dir.x * m;
-                bv.y = arm.y - dir.y * m;
-                bv.z = arm.z - dir.z * m;
-                const float bb = (bv.x * bv.x + bv.y * bv.y) + bv.z * bv.z;
-                const float ab = (bv.z * a.z + bv.y * a.y) + bv.x * a.x;
-                const float aa = (a.y * a.y + a.z * a.z) + a.x * a.x;
-                const float disc = ab * ab - (aa - armLen2) * bb;
-                float root;
-                if (disc > 0.0f)
-                    root = sqrtf(disc);
-                else
-                    root = 0.0f;
-                const float t = (float)(((double)root - ab) / (bb + 1e-08));
-                checkerlib::vector_3_s009b_d340 newArm;
-                newArm.x = bv.x * t + a.x;
-                newArm.y = bv.y * t + a.y;
-                newArm.z = bv.z * t + a.z;
-                b.center.x = newArm.x + joint.x;
-                b.center.y = newArm.y + joint.y;
-                b.center.z = newArm.z + joint.z;
-                checkerlib::vector_4_s009b_d340 q, qr;
-                b.orientation = *checkerlib::QuaternionProduct(&qr, QuaternionFromTwoVectors(&q, &arm, &newArm, 0),
-                                                   &b.orientation);
+                along = Math::Dot(arm + joint, dir);
+                Vec3 proj;
+                proj.x = dir.x * along;
+                proj.y = dir.y * along;
+                proj.z = dir.z * along;
+                const Vec3 a = arm + dir * plane - proj;
+                along = Math::Dot(arm, dir);
+                const Vec3 bv = arm - dir * along;
+                const float bb = Math::LengthXYZ(bv);
+                const float ab = Math::Dot(bv, a);
+                const float disc = ab * ab - (Math::LengthSquared(a) - armLen2) * bb;
+                const float t = (float)(((disc > 0.0f ? sqrtf(disc) : 0.0f) - ab) / (bb + 1e-08));
+                const Vec3 newArm = bv * t + a;
+                b->center = newArm + joint;
+                Quat q, qr;
+                b->orientation = *checkerlib::QuaternionProduct(&qr, QuaternionFromTwoVectors(&q, &arm, &newArm, 0),
+                                                   &b->orientation);
             }
         } else {
             // tilt the body's up axis towards the plane normal, then put it on the plane
-            const checkerlib::vector_4_s009b_d340& o = b.orientation;
-            checkerlib::vector_3_s009b_d340 up;
-            up.x = (o.x * o.z + o.y * o.w) * 2.0f;
-            up.y = (o.z * o.y - o.x * o.w) * 2.0f;
-            up.z = 1.0f - (o.x * o.x + o.y * o.y) * 2.0f;
-            if ((up.x * dir.x + up.z * dir.z) + up.y * dir.y < 0.0f) {
-                up.x = -up.x;
-                up.y = -up.y;
-                up.z = -up.z;
-            }
-            checkerlib::vector_4_s009b_d340 arc;
-            const checkerlib::vector_4_s009b_d340* pa = QuaternionFromTwoVectors(&arc, &up, &dir, 0);
-            checkerlib::vector_4_s009b_d340 s;
+            const Quat& o = b->orientation;
+            Vec3 up((o.x * o.z + o.y * o.w) * 2.0f, (o.z * o.y - o.x * o.w) * 2.0f, 1.0f - (o.x * o.x + o.y * o.y) * 2.0f);
+            if ((up.GetX() * dir.x + up.z * dir.z) + up.GetY() * dir.y < 0.0f)
+                up = Math::Negate(up);
+            Quat arc;
+            const Quat* pa = QuaternionFromTwoVectors(&arc, &up, &dir, 0);
+            ::Vector4 s;
+            const float sw = pa->w * weight;
             s.x = pa->x * weight;
             s.y = pa->y * weight;
             s.z = pa->z * weight;
-            const float sw = pa->w * weight;
-            s.w = (sw < 0.0f ? weight - 1.0f : 1.0f - weight) + sw;
-            const checkerlib::vector_4_s009b_d340 r = checkerlib::Normalize(s, 0);
-
-            const float qx = b.orientation.x, qy = b.orientation.y;
-            const float qz = b.orientation.z, qw = b.orientation.w;
-            const float nx = ((qx * r.w + r.x * qw) - qy * r.z) + qz * r.y;
-            const float ny = ((r.z * qx + qy * r.w) + r.y * qw) - qz * r.x;
-            const float nz = ((r.z * qw - r.y * qx) + qz * r.w) + qy * r.x;
-            const float nw = ((r.w * qw - qx * r.x) - r.y * qy) - qz * r.z;
-            b.orientation.w = nw;
-            b.orientation.x = nx;
-            b.orientation.y = ny;
-            b.orientation.z = nz;
-
-            const float d = depth - plane;
-            b.center.x = b.center.x - dir.x * d;
-            b.center.y = b.center.y - dir.y * d;
-            b.center.z = b.center.z - dir.z * d;
+            s.w = (sw >= 0.0f ? 1.0f - weight : weight - 1.0f) + sw;
+            ::Vector4 unit;
+            Math::Multiply(b->orientation, b->orientation, *checkerlib::Normalize(&unit, &s, 0));
+            along = depth - plane;
+            b->center = b->center - dir * along;
         }
-        b.floored = true;
+        b->floored = true;
     }
 }
 }  // namespace nSPCreatureAnim

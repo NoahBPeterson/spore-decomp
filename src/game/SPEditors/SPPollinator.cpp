@@ -920,9 +920,9 @@ struct CVec {
     const char* mpName;
     uint32_t mFlags;
     CVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    CVec(const CVec& x);                                          // 0x004e38d0
-    void DoDestroyValues(Constraint_s0061_2270* first, Constraint_s0061_2270* last);    // 0x004e39a0
-    void DoInsertValue(Constraint_s0061_2270* pos, const Constraint_s0061_2270& v);     // 0x004e39d0
+    __declspec(noalias) CVec(const CVec& x);                                          // 0x004e38d0
+    __declspec(noinline) void DoDestroyValues(Constraint_s0061_2270* first, Constraint_s0061_2270* last);    // 0x004e39a0
+    __declspec(noalias) void DoInsertValue(Constraint_s0061_2270* pos, const Constraint_s0061_2270& v);     // 0x004e39d0
     ~CVec() {
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
@@ -949,6 +949,10 @@ struct Constraint_s0061_2270 {
 }
 namespace SP {
 namespace FunctionalMatch {
+inline void CVec::DoDestroyValues(Constraint_s0061_2270* first, Constraint_s0061_2270* last) {
+    for (; first < last; ++first)
+        first->~Constraint_s0061_2270();
+}
 inline void CVec::push_back(const Constraint_s0061_2270& v) {
     if (mpEnd < mpCapacity) {
         ::new (mpEnd++) Constraint_s0061_2270(v);
@@ -963,9 +967,12 @@ struct KeyVec {
     EA::ResourceMan::Key* mpBegin;
     EA::ResourceMan::Key* mpEnd;
     EA::ResourceMan::Key* mpCapacity;
+    const char* mpName;  // +0xc, allocator name
+    uint32_t mFlags;     // +0x10
     KeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
+    EA::ResourceMan::Key& operator[](size_t n) { return *(mpBegin + n); }
 };
 }
 namespace SP {
@@ -975,7 +982,7 @@ struct U64Vec {
     u64* mpCapacity;
     U64Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~U64Vec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-    void DoInsertValue(u64* pos, const u64& v);  // 0x004786e0 (ret 8)
+    __declspec(noalias) void DoInsertValue(u64* pos, const u64& v);  // 0x004786e0 (ret 8)
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
     void push_back(const u64& v) {
         if (mpEnd < mpCapacity) {
@@ -1004,7 +1011,7 @@ virtual void v09();
 virtual void v0a();
 virtual void v0b();
     virtual void v0c();
-    virtual bool __cdecl Query(KeyVec* pResults, ConstraintRaw first, ConstraintRaw second);
+    virtual bool __cdecl Query(KeyVec* pResults, ...);
 };
 }
 namespace SP {
@@ -1071,11 +1078,15 @@ struct U64FixedVec20 {
     uint32_t mAllocFlags;
     uint32_t mCookie;
     u64 mBuffer[20];
-    U64FixedVec20() : mCookie(0) {
-        mpBegin = mpEnd = mBuffer;
+    U64FixedVec20() {
+        mCookie = 0;
+        mpEnd = mpBegin = mBuffer;
         mpCapacity = mBuffer + 20;
     }
-    ~U64FixedVec20() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    ~U64FixedVec20() {
+        for (u64 *first = mpBegin, *last = mpEnd; first < last; ++first) first->~u64();
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+    }
     void DoInsertValue(u64* pos, const u64& v);  // 0x004786e0 (ret 8)
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
     void push_back(const u64& v) {
@@ -1086,7 +1097,7 @@ struct U64FixedVec20 {
         }
     }
     void erase(u64* first, u64* last) {
-        memmove(first, last, (char*)mpEnd - (char*)last);
+        memcpy(first, last, (char*)mpEnd - (char*)last);  // 0x011e0744
         mpEnd -= (last - first);
     }
     void clear() { erase(mpBegin, mpEnd); }
@@ -4439,6 +4450,27 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
 // @ 0x00612270
 void SP::cPollinator_s0061_2270::ProcessTransactionTick()
 {
+    struct Local {
+        static __forceinline void Post(TxQueue* q, ITx* p)
+        {
+            if (p) {
+                ITx* tx = p;
+                p->AddRef();
+                AutoTx* const pSlot = q->mpCurrent;
+                if (pSlot + 1 != q->mpEnd) {
+                    q->mpCurrent = pSlot + 1;
+                    if (pSlot) {
+                        pSlot->mpObject = p;
+                        p->AddRef();
+                    }
+                } else {
+                    q->PushBackSlow((const AutoTx*)&tx);
+                }
+                p->Release();
+            }
+        }
+        static __forceinline uint32_t Begin(const JobRecord* r) { return r->mPendingBegin; }
+    };
     if (!mbEnabled) return;
     if (gpAppProps->mpState->mBlocked != 0) return;
 
@@ -4447,28 +4479,27 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     dt.FUN_0092e470(9, -mRefreshInterval);
     const u64 now = dt.mnSeconds;
 
-    JobRecord* const pEndB = (JobRecord*)mpRecordsBEnd;
-    for (JobRecord* r = (JobRecord*)mpRecordsB; r != pEndB; ++r) {
+    JobRecord* r;
+    JobRecord* pEnd;
+    for (r = (JobRecord*)mpRecordsB, pEnd = (JobRecord*)mpRecordsBEnd; r != pEnd; ++r) {
         if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
             void* const pMem = FUN_006158b0(0xf0);
-            cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
+            cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, Local::Begin(r), r->mKey) : 0;
             mQueue.Push(pTx, r->mState == 0xb);
         }
     }
-    JobRecord* const pEndA = (JobRecord*)mpRecordsAEnd;
-    for (JobRecord* r = (JobRecord*)mpRecordsA; r != pEndA; ++r) {
+    for (r = (JobRecord*)mpRecordsA, pEnd = (JobRecord*)mpRecordsAEnd; r != pEnd; ++r) {
         if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
             void* const pMem = FUN_006158b0(0xf0);
-            cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
-            if (pTx) { AutoTx tx(pTx); mQueue.push_back(tx); }
+            cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, Local::Begin(r), r->mKey) : 0;
+            Local::Post(&mQueue, pTx);
         }
     }
-    JobRecord* const pEndC = (JobRecord*)mpRecordsCEnd;
-    for (JobRecord* r = (JobRecord*)mpRecordsC; r != pEndC; ++r) {
+    for (r = (JobRecord*)mpRecordsC, pEnd = (JobRecord*)mpRecordsCEnd; r != pEnd; ++r) {
         if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
             void* const pMem = FUN_006158b0(0xf0);
-            cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
-            if (pTx) { AutoTx tx(pTx); mQueue.push_back(tx); }
+            cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, Local::Begin(r), r->mKey) : 0;
+            Local::Post(&mQueue, pTx);
         }
     }
 
@@ -4476,33 +4507,28 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
         using namespace FunctionalMatch;
         CVec filters;
         U32Range* const pList = mpFilters->GetList();
-        for (uint32_t* p = pList->mpBegin; p != pList->mpEnd; ++p)
-            filters.push_back(Constraint_s0061_2270(0x2dd90af, 0, *p));
+        for (uint32_t* p = pList->mpBegin; p != pList->mpEnd; ++p) {
+            const uint32_t id = *p;
+            filters.push_back(Constraint_s0061_2270(0x2dd90af, 0, id));
+        }
 
         KeyVec results;
         IObjectTemplateDB* const pDb = ObjectTemplateDB_0067cb40();
-        bool bFound;
-        {
-            Constraint_s0061_2270 sentinel(0);
-            Constraint_s0061_2270 anyOf(0, filters);
-            bFound = pDb->Query(&results, *(ConstraintRaw*)&anyOf, *(ConstraintRaw*)&sentinel);
-        }
-        if (bFound) {
-            U64Vec ids;
-            ((VecBits*)&ids)->reserve(results.size());
+        if (pDb->Query(&results, Constraint_s0061_2270(0, filters), Constraint_s0061_2270(0))) {
+            ServerIdVector ids;
+            ids.reserve(results.size());
             for (uint32_t i = 0; i < results.size(); ++i) {
                 u64 id;
-                if (mpAsssetDirectory->GetServerId(results.mpBegin[i], &id, false)) ids.push_back(id);
+                if (mpAsssetDirectory->GetServerId(results[i], &id, false)) ids.U64Vec::push_back(id);
             }
             U64FixedVec20 batch;
-            const uint32_t n = (uint32_t)ids.size();
             const u64* pId = ids.mpBegin;
-            for (uint32_t i = 0; i < n; ++i, ++pId) {
+            for (uint32_t i = 0, n = (uint32_t)ids.size(); i < n; ++i, ++pId) {
                 batch.push_back(*pId);
                 if (batch.size() == 20 || i == n - 1) {
                     void* const pMem = PoolAllocFeedGet(0xf0);
                     cTxFeedGet* const pTx = pMem ? ((cTxFeedGet*)pMem)->Construct(&batch) : 0;
-                    if (pTx) { AutoTx tx(pTx); mQueue.push_back(tx); }
+                    Local::Post(&mQueue, pTx);
                     batch.clear();
                 }
             }

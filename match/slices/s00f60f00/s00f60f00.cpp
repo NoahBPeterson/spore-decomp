@@ -16,6 +16,7 @@
 // Claude-coined (dev PDB names where the field clearly corresponds).
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"
 
 namespace rw { namespace math { namespace fpu {
 struct Vector3
@@ -24,23 +25,29 @@ struct Vector3
     Vector3() {}
     Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3 operator*(const float& s) const { return Vector3(x * s, y * s, z * s); }
+    Vector3& operator-=(Vector3 v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+    float Length() const                                     // summed y, z, x, as retail does
+    {
+        float r = y * y;
+        r += z * z;
+        r += x * x;
+        r = sqrtf(r);
+        return r;
+    }
 };
 }}}
 typedef rw::math::fpu::Vector3 Vector3;
 
-// round-down float -> int: the module's asm helper (cvtss2si + cmovb), result in eax.
-__forceinline int FloorToInt(float f)
-{
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        sub      ecx, 1
-        ucomiss  xmm0, xmm1
-        cmovb    eax, ecx
-    }
-}
+// The effect's other methods, under the names their definitions in src/game have.
+namespace EA { namespace Swarm { struct cParticle; struct cParticlesDescription; struct cParticleUpdateParams; }}
+bool UpdateParticleMotion(EA::Swarm::cParticle* particle, float dt, EA::Swarm::cParticlesDescription* desc,
+                          EA::Swarm::cParticleUpdateParams* params);                                 // 0x00f5e910
+namespace s00f5e910_swarm { namespace EA { namespace Swarm {
+struct cParticle;
+struct cParticlesEffect { bool InitParticle(cParticle* p); void Kill(cParticle* p); };              // 0x00f5ebf0 / 0x00f5f6a0
+}}}
+struct Swarm_s00f60630 { void __fastcall FUN_00f60810(); };                                          // 0x00f60810
 
 namespace EA {
 
@@ -54,16 +61,15 @@ class RandomLinearCongruential
 namespace SP { extern Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 
 namespace Allocator {
-class FixedAllocatorBase { public: bool AddCore(int pCore, int nSize); };      // 0x00926650
+class FixedAllocatorBase { public: bool AddCore(void* pCore, unsigned int nSize); };      // 0x00926650
 }
 
 namespace Swarm {
 
-extern Allocator::FixedAllocatorBase sParticlePool;       // 0x016c9468 (name guessed)
+extern Allocator::FixedAllocatorBase sParticlePool;       // 0x016c9468
 struct cParticle;
-extern cParticle* sFreeParticles;                          // 0x016c9478 (name guessed)
+extern cParticle* sFreeParticles;                          // 0x016c9478
 
-// Random in [lo, hi], clamped (inlined everywhere in the original)
 static __forceinline double RandomRange(double lo, double hi)
 {
     double v = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
@@ -74,9 +80,9 @@ static __forceinline double RandomRange(double lo, double hi)
     return v;
 }
 
-struct cParticle                    // 0x88 (retail)
+struct cParticle                    // 0x88
 {
-    cParticle* mpNext;              // +0x00 intrusive_list_node
+    cParticle* mpNext;              // +0x00
     cParticle* mpPrev;              // +0x04
     float      mAge;                // +0x08
     float      mLife;               // +0x0c
@@ -91,20 +97,29 @@ struct FloatVector                  // eastl::vector<float> (begin/end only)
     float* mpBegin;
     float* mpEnd;
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    float& operator[](unsigned i) { return mpBegin[i]; }
+    const float& operator[](unsigned i) const { return mpBegin[i]; }
 };
 
-struct cParticlesDescription        // retail offsets
+struct Range                        // a {min, max} float pair (names ours), copied member by member in retail
+{
+    float mMin, mMax;
+
+    Range(const Range& r) : mMin(r.mMin), mMax(r.mMax) {}
+};
+
+struct cParticlesDescription
 {
     uint32_t mPad0[2];
     uint32_t mFlags;                // +0x08
-    uint32_t mPad0c[5];
-    float    mRetriggerMin;         // +0x20 (name guessed)
-    float    mRetriggerMax;         // +0x24 (name guessed)
+    uint32_t mPad0c;
+    float    mSpawnTimeLimit;       // +0x10 (name guessed)
+    float    mMaxTimeSlice;         // +0x14 (name guessed)
+    uint32_t mPad18[2];
+    Range    mRetrigger;            // +0x20
     uint32_t mPad28[15];
     FloatVector mRate;              // +0x64 eastl::vector<float> (begin, end)
     uint32_t mPad6c[3];
-    float    mRateLoop;             // +0x78 (name guessed)
+    float    mRateLoop;             // +0x78
     uint16_t mRateCurveCycles;      // +0x7c
     uint16_t mPad7e;
     float    mRateSpeedScale;       // +0x80
@@ -113,15 +128,16 @@ struct cParticlesDescription        // retail offsets
     uint8_t  mPad129[3];
     uint32_t mPad12c[0x158 / 4 - 0x4b];
     float    mDrag;                 // +0x158
+
+    float Drag() const { return mDrag; }
+    bool Flag(int bit) const { return ((mFlags >> bit) & 1) != 0; }
 };
 
 typedef bool (__cdecl *tUpdateParticleFn)(cParticle* particle, float dt, cParticlesDescription* desc,
                                           cParticlesEffect* effect);
-extern tUpdateParticleFn kUpdateFns[];                      // 0x015b0c00 (name guessed)
-extern const float kMaxStep;                                // 0x0148f074 (1/15)
-extern const float kHalf;                                   // 0x01471064
-extern const float kOne;                                    // 0x01485720
+extern tUpdateParticleFn kUpdateFns[];                      // 0x015b0c00
 extern const float kPoolStepThreshold;                      // 0x013ec478 (0.05)
+extern const float kMaxStep;                                // 0x0148f074 (1/15)
 extern const float kRateEpsilon;                            // 0x013f11c8 (1e-6)
 
 struct IStoppable
@@ -145,10 +161,10 @@ class cParticlesEffect
     int                    mParticleCount;                  // +0x20
     cParticlesDescription* mDesc;                           // +0x24
     uint32_t               mPad28[10];
-    double                 mTime;                           // +0x50 rate-curve time (name guessed)
+    double                 mTime;                           // +0x50 rate-curve time
     int                    mFrame;                          // +0x58
     uint32_t               mPad5c;
-    double                 mRate;                           // +0x60 (name guessed)
+    double                 mRate;                           // +0x60
     float                  mParticlesToGenerate;            // +0x68
     Vector3                mDirectionalForcesSum;           // +0x6c
     uint32_t               mPad78[11];
@@ -156,7 +172,7 @@ class cParticlesEffect
     Vector3                mBoundsMin;                      // +0xa8
     Vector3                mBoundsMax;                      // +0xb4
     uint32_t               mPadc0[5];
-    Vector3                mLocation;                       // +0xd4 (source transform translation)
+    Vector3                mLocation;                       // +0xd4
     float                  mScale;                          // +0xe0
     uint32_t               mPade4[0x140 / 4 - 0x39];
     Vector3                mLastEmitLocation;               // +0x140
@@ -165,16 +181,123 @@ class cParticlesEffect
     uint32_t               mPad198[0x230 / 4 - 0x66];
     cParticlesEffect*      mChainSystem;                    // +0x230
 
-    void Update(float dt);
-    void StepFrame();                                       // 0x00f60810 (name guessed)
-    bool InitParticle(cParticle* p);                        // 0x00f5ebf0
-    void ReleaseParticle(cParticle* p);                     // 0x00f5f6a0 (name guessed)
+    void Update(float dt);                                  // 0x00f60f00
 };
-bool __cdecl DefaultUpdateParticle(cParticle* particle, float dt, cParticlesDescription* desc,
-                                   cParticlesEffect* effect);   // 0x00f5e910
 
 template <class T> static inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline float Square(float x) { return x * x; }
+static inline float SampleCurve(const FloatVector& curve, float t)
+{
+    unsigned n = curve.size() - 1;
+    if (n == 0)
+        return curve[0];
+    t *= n;
+    const int i = SseTruncToInt(t);
+    const float whole = (float)i;
+    const float frac = t - whole;
+    if (frac > 0.0f)
+        return curve[i] + (curve[i + 1] - curve[i]) * frac;
+    return curve[i];
+}
 static inline bool TestBit(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
+
+typedef ::s00f5e910_swarm::EA::Swarm::cParticlesEffect cParticlesEffectView;   // this class, as its other methods name it
+typedef ::s00f5e910_swarm::EA::Swarm::cParticle cParticleView;
+
+// The particle helpers below are those of UpdateByFrames (0x00f61600, effect.cpp); SampleCurve follows the later build's copy
+// for 0x00ab0d90 (src/game/SPGonzago/_at_00ab0000.cpp).
+static inline cParticle* ResetLinks(cParticle* p)
+{
+    p->mpPrev = 0;
+    p->mpNext = 0;
+    return p;
+}
+static inline cParticle* MallocParticle()
+{
+    for (;;) {
+        cParticle* const pLink = sFreeParticles;
+        if (pLink) {
+            sFreeParticles = pLink->mpNext;
+            return pLink;
+        }
+        if (sParticlePool.AddCore(0, 0))
+            continue;
+        return 0;
+    }
+}
+static inline cParticle* AllocateParticle()
+{
+    cParticle* const p = MallocParticle();
+    return p ? ResetLinks(p) : 0;
+}
+static inline void LinkParticle(cParticle* pAnchor, cParticle* p)
+{
+    p->mpPrev = pAnchor->mpPrev;
+    p->mpNext = pAnchor;
+    pAnchor->mpPrev = p;
+    p->mpPrev->mpNext = p;
+}
+// Vector arithmetic of the ballistic step: a Vector3 built through the base constructor, as cSPVector3 is.
+// It views the particle's own Vector3 fields and adds no members.
+struct ParticleVector : public Vector3
+{
+    __forceinline ParticleVector(const float& ax, const float& ay, const float& az) : Vector3(ax, ay, az) {}
+    __forceinline ParticleVector(const ParticleVector& v) { x = v.x; y = v.y; z = v.z; }
+    __forceinline float X() const { return x; }
+    __forceinline float Y() const { return y; }
+    __forceinline float Z() const { return z; }
+    __forceinline void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    __forceinline ParticleVector operator*(const float& s) const { return ParticleVector(x * s, y * s, z * s); }
+    __forceinline ParticleVector operator+(const ParticleVector& v) const { return ParticleVector(X() + v.X(), Y() + v.Y(), Z() + v.Z()); }
+    __forceinline ParticleVector& operator+=(const ParticleVector& v) { Set(x + v.x, y + v.y, z + v.z); return *this; }
+    __forceinline ParticleVector& operator*=(const float& s) { Set(x * s, y * s, z * s); return *this; }
+};
+static __forceinline bool StepBallistic(cParticle* p, float dt, cParticlesDescription* d, const Vector3& force)
+{
+    p->mAge += dt;
+    if (p->mAge >= p->mLife)
+        return false;
+    ParticleVector& position = (ParticleVector&)p->mPosition;
+    ParticleVector& velocity = (ParticleVector&)p->mVelocity;
+    const ParticleVector old(velocity.x, velocity.y, velocity.z);
+    const ParticleVector accel((const ParticleVector&)force * dt);
+    velocity += accel;
+    velocity *= 1.0f - d->Drag() * dt;
+    const ParticleVector move((old + velocity) * (dt * 0.5f));
+    position += move;
+    return true;
+}
+static __forceinline bool StepNewParticle(cParticlesEffect* e, cParticle* p, float dt)
+{
+    cParticlesDescription* const d = e->mDesc;
+    if (kUpdateFns[d->mPhysicsType])
+        return kUpdateFns[d->mPhysicsType](p, dt, d, e);
+    const float drag = d->Drag() * dt;
+    if (drag > kPoolStepThreshold)
+        return ::UpdateParticleMotion(p, dt, d, (cParticleUpdateParams*)e);
+    return StepBallistic(p, dt, d, e->mDirectionalForcesSum);
+}
+static __forceinline void ExpandBounds(cParticlesEffect* e, const Vector3& p)
+{
+    if (p.x < e->mBoundsMin.x) e->mBoundsMin.x = p.x;
+    if (p.x > e->mBoundsMax.x) e->mBoundsMax.x = p.x;
+    if (p.y < e->mBoundsMin.y) e->mBoundsMin.y = p.y;
+    if (p.y > e->mBoundsMax.y) e->mBoundsMax.y = p.y;
+    if (p.z < e->mBoundsMin.z) e->mBoundsMin.z = p.z;
+    if (p.z > e->mBoundsMax.z) e->mBoundsMax.z = p.z;
+}
+// A particle that ran its life goes on to the chained system; any other one back to the free list.
+static __forceinline void DestroyParticle(cParticlesEffect* e, cParticle* p)
+{
+    if (e->mChainSystem && (p->mAge >= p->mLife || TestBit(e->mDesc->mFlags, 27))) {
+        ((cParticlesEffectView*)e)->Kill((cParticleView*)p);
+        if (e->mChainSystem && e->mParticleCount == 0 && e->mDelayedStopActive)
+            e->mChainSystem->mComponent.Stop(false);
+    } else {
+        p->mpNext = sFreeParticles;
+        sFreeParticles = p;
+    }
+}
 
 // @ 0x00f60f00
 void cParticlesEffect::Update(float dt)
@@ -183,158 +306,70 @@ void cParticlesEffect::Update(float dt)
         return;
 
     float emitRate = mCurrentEmitRateScale;
-    if (TestBit(mDesc->mFlags, 8))
+    if (mDesc->Flag(8))
         emitRate = mScale * emitRate;
-    else if (TestBit(mDesc->mFlags, 9))
-        emitRate = (mScale * mScale) * emitRate;
-    else if (TestBit(mDesc->mFlags, 10))
-        emitRate = (mScale * mScale * mScale) * emitRate;
+    else if (mDesc->Flag(9))
+        emitRate = Square(mScale) * emitRate;
+    else if (mDesc->Flag(10))
+        emitRate = Square(mScale) * mScale * emitRate;
 
-    float dx = mLocation.x - mLastEmitLocation.x;
-    float dy = mLocation.y - mLastEmitLocation.y;
-    float dz = mLocation.z - mLastEmitLocation.z;
-    float speedScale = mDesc->mRateSpeedScale;
-    if (speedScale > 0.0f)
-        emitRate = ((sqrtf(dx * dx + (dy * dy + dz * dz)) / dt) * speedScale + 1.0f) * emitRate;
+    Vector3 delta(mLocation.x - mLastEmitLocation.x, mLocation.y - mLastEmitLocation.y, mLocation.z - mLastEmitLocation.z);
+    if (mDesc->mRateSpeedScale > 0.0f)
+        emitRate *= 1.0f + delta.Length() / dt * mDesc->mRateSpeedScale;
 
-    bool emitted = false;
+    bool retriggered = false;
     const float totalDt = dt;
     do {
         float step = Min(dt, kMaxStep);
-
-        int nextFrame = mFrame + 1;
-        mTime = step * mRate + mTime;
-        if (mTime > (double)nextFrame) {
-            mFrame = nextFrame;
-            if (TestBit(mDesc->mFlags, 27))
-                StepFrame();
-            cParticlesDescription* desc = mDesc;
-            if (desc->mRateCurveCycles > 0 && mFrame == desc->mRateCurveCycles) {
-                if (TestBit(desc->mFlags, 2)) {
-                    mFrame = desc->mRateCurveCycles - 1;
-                    mTime = (double)desc->mRateCurveCycles - kRateEpsilon;
+        mTime += step * mRate;
+        if (mTime > mFrame + 1) {
+            ++mFrame;
+            if (mDesc->Flag(27))
+                ((Swarm_s00f60630*)this)->FUN_00f60810();
+            if (mDesc->mRateCurveCycles > 0 && mFrame == mDesc->mRateCurveCycles) {
+                if (mDesc->Flag(2)) {
+                    mFrame = mDesc->mRateCurveCycles - 1;
+                    mTime = mDesc->mRateCurveCycles - kRateEpsilon;
                 } else {
-                    if (TestBit(mDesc->mFlags, 28))
-                        return;
-                    mComponent.Stop(false);
+                    if (!mDesc->Flag(28))
+                        mComponent.Stop(false);
                     return;
                 }
-            } else if (desc->mRetriggerMin >= 0.0f) {
-                emitted = true;
-                step = (float)((double)step - (mTime - (double)mFrame) * desc->mRateLoop);
-                mTime = (double)mFrame;
+            } else if (mDesc->mRetrigger.mMin >= 0.0f) {
+                retriggered = true;
+                step -= (mTime - mFrame) * mDesc->mRateLoop;
+                mTime = mFrame;
             }
         }
 
-        // sample the emission rate curve
-        FloatVector& curve = mDesc->mRate;
-        unsigned count = curve.size() - 1;
-        double curveTime = mTime - (double)mFrame;
-        float rate;
-        if (count == 0) {
-            rate = curve[0];
-        } else {
-            float t = (float)count * curveTime;
-            int idx = (int)t;
-            float frac = t - (float)idx;
-            if (frac > 0.0f) {
-                float* pa = &curve[idx];
-                float a = pa[0];
-                rate = (pa[1] - a) * frac + a;
-            } else {
-                rate = curve[idx];
-            }
-        }
-
-        mParticlesToGenerate = rate * step * emitRate + mParticlesToGenerate;
-        int n = FloorToInt(mParticlesToGenerate);
-        mParticlesToGenerate = mParticlesToGenerate - (float)n;
-        float stepPer = step / (float)n;
+        mParticlesToGenerate += SampleCurve(mDesc->mRate, mTime - mFrame) * step * emitRate;
+        int n = SseFloorToInt(mParticlesToGenerate);
+        mParticlesToGenerate -= n;
 
         float spawnTime = dt;
-        for (int i = 0; i < n; i++) {
-            cParticle* p;
-            for (;;) {
-                p = sFreeParticles;
-                if (!p) {
-                    if (sParticlePool.AddCore(0, 0))
-                        continue;
-                    p = 0;
+        float spawnStep = step / n;
+        for (int i = 0; i < n; ++i) {
+            cParticle* const p = AllocateParticle();
+            if (((cParticlesEffectView*)this)->InitParticle((cParticleView*)p)) {
+                p->mPosition -= delta * (spawnTime / totalDt);
+                if (StepNewParticle(this, p, spawnTime)) {
+                    LinkParticle((cParticle*)&mParticlesNext, p);
+                    ++mParticleCount;
+                    ExpandBounds(this, p->mPosition);
                 } else {
-                    sFreeParticles = p->mpNext;
-                    p->mpPrev = 0;
-                    p->mpNext = 0;
+                    DestroyParticle(this, p);
                 }
-                break;
-            }
-
-            bool alive;
-            if (!InitParticle(p)) {
-                alive = false;
             } else {
-                float f = spawnTime / totalDt;
-                p->mPosition.x = p->mPosition.x - dx * f;
-                p->mPosition.y = p->mPosition.y - dy * f;
-                p->mPosition.z = p->mPosition.z - dz * f;
-
-                cParticlesDescription* pd = mDesc;
-                tUpdateParticleFn fn = kUpdateFns[pd->mPhysicsType];
-                if (fn) {
-                    alive = fn(p, spawnTime, pd, this);
-                } else if (pd->mDrag * spawnTime > kPoolStepThreshold) {
-                    alive = DefaultUpdateParticle(p, spawnTime, pd, this);
-                } else {
-                    float age = p->mAge;
-                    p->mAge = age + spawnTime;
-                    if (age + spawnTime < p->mLife) {
-                        Vector3 v0 = p->mVelocity;
-                        p->mVelocity.z = mDirectionalForcesSum.z * spawnTime + p->mVelocity.z;
-                        p->mVelocity.y = mDirectionalForcesSum.y * spawnTime + p->mVelocity.y;
-                        p->mVelocity.x = v0.x + mDirectionalForcesSum.x * spawnTime;
-                        float damp = kOne - pd->mDrag * spawnTime;
-                        p->mVelocity.x = p->mVelocity.x * damp;
-                        p->mVelocity.y = p->mVelocity.y * damp;
-                        p->mVelocity.z = p->mVelocity.z * damp;
-                        float half = spawnTime * kHalf;
-                        p->mPosition.x = (p->mVelocity.x + v0.x) * half + p->mPosition.x;
-                        p->mPosition.y = p->mPosition.y + (p->mVelocity.y + v0.y) * half;
-                        p->mPosition.z = p->mPosition.z + (p->mVelocity.z + v0.z) * half;
-                        alive = true;
-                    } else {
-                        alive = false;
-                    }
-                }
+                DestroyParticle(this, p);
             }
-
-            if (alive) {
-                p->mpPrev = mParticlesPrev;
-                p->mpNext = (cParticle*)&mParticlesNext;
-                ((cParticle*)((char*)&mParticlesNext))->mpPrev = p;
-                p->mpPrev->mpNext = p;
-                mParticleCount++;
-                if (p->mPosition.x < mBoundsMin.x) mBoundsMin.x = p->mPosition.x;
-                if (p->mPosition.x > mBoundsMax.x) mBoundsMax.x = p->mPosition.x;
-                if (p->mPosition.y < mBoundsMin.y) mBoundsMin.y = p->mPosition.y;
-                if (p->mPosition.y > mBoundsMax.y) mBoundsMax.y = p->mPosition.y;
-                if (p->mPosition.z < mBoundsMin.z) mBoundsMin.z = p->mPosition.z;
-                if (p->mPosition.z > mBoundsMax.z) mBoundsMax.z = p->mPosition.z;
-            } else if (mChainSystem && (p->mLife <= p->mAge || TestBit(mDesc->mFlags, 27))) {
-                ReleaseParticle(p);
-                if (mChainSystem && mParticleCount == 0 && mDelayedStopActive)
-                    mChainSystem->mComponent.Stop(false);
-            } else {
-                p->mpNext = sFreeParticles;
-                sFreeParticles = p;
-            }
-            spawnTime = spawnTime - stepPer;
+            spawnTime -= spawnStep;
         }
 
-        dt = dt - step;
-        if (emitted) {
-            double r = RandomRange(mDesc->mRetriggerMin, mDesc->mRetriggerMax);
-            double nd = (double)dt - r;
-            dt = (float)nd;
-            if (nd < 0.0) {
+        dt -= step;
+        if (retriggered) {
+            const Range range(mDesc->mRetrigger);
+            dt -= RandomRange(range.mMin, range.mMax);
+            if (dt < 0.0f) {
                 mRetriggerTime = -dt;
                 return;
             }

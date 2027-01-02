@@ -21,6 +21,7 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cTerrainEditor.h"
+#include "cSPVector3.h"
 #include "SP/cPollinator.h"
 #include "SP/cSPCreatureBase.h"
 #include "eastl/string.h"
@@ -230,16 +231,19 @@ struct Noun {
     NounSub mSub;                                    // +0xc0
 };
 struct Entry {
-    Noun* mpNoun;                                    // +0 (AutoRefCount<Noun>)
+    EA::AutoRefCount<Noun> mpNoun;                   // +0
     float mAngle;                                    // +4
     float mScore;                                    // +8
 };
-struct PlanetModelT { Vector3* Project(Vector3* out, const Vector3* in); };   // 0x00b816f0 (ret 8)
+struct PlanetModelT {
+    Vector3* Project(Vector3* out, const Vector3* in);   // 0x00b816f0 (ret 8)
+    Vector3 Project(const Vector3& in);                  // 0x00b816f0: the same function, returning by value
+};
 struct cCreatureHungerView {
 };
 extern const float kPosseHungerClamp;                // 0x01687a00
 typedef char (__cdecl* Cmp_s00d5_3b50)(Entry*, Entry*);
-extern "C" int __cdecl F52c90(int, int);                        // 0x00d52c90
+extern "C" int __cdecl FUN_00d52c90(int, int);                        // 0x00d52c90
 void introsort(void** first, void** last, int depth, char (__cdecl* pred)(int, int));    // 0x00d53940 (cdecl)
 static __forceinline void insertion_sort(Entry** first, Entry** last, Cmp_s00d5_3b50 pred)
 {
@@ -253,18 +257,13 @@ static __forceinline void SortEntries(Entry** first, Entry** last, Cmp_s00d5_3b5
         introsort((void**)first, (void**)last, lg * 2 - 2, (char (__cdecl*)(int, int))cmp);
         if (last - first > 28) {
             insertion_sort(first, first + 28, cmp);
-            for (Entry** p = first + 28; p != last; ++p) {       // unguarded insertion sort
-                Entry* val = *p;
-                float key = val->mScore;
-                Entry** q = p;
-                Entry** r = p;
-                while (true) {
-                    --r;
-                    if ((*r)->mScore <= key) break;
-                    *q = *r;
-                    --q;
-                }
-                *q = val;
+            for (Entry** current = first + 28; current != last; ++current) {       // unguarded insertion sort
+                Entry* const value = *current;
+                Entry** hole = current;
+                Entry** previous = current;
+                for (--previous; ((int (__cdecl*)(int, int))cmp)((int)value, (int)*previous); --hole, --previous)
+                    *hole = *previous;
+                *hole = value;
             }
         } else {
             insertion_sort(first, last, cmp);
@@ -284,6 +283,70 @@ static inline void RotateAxis(Vector3* u, const Vector3& n, float angle, const V
            + (1.0f - (qz * qz + qx * qx) * 2.0f) * v.y;
     u->z = (((qz * qx) - (c * qy)) * v.x + ((c * qx) + (qz * qy)) * v.y) * 2.0f
            + (1.0f - (qy * qy + qx * qx) * 2.0f) * v.z;
+}
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3 Sum(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline cSPVector3 Scaled(const Vector3& v, float s)
+{
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline float SquaredLength(const Vector3& v)
+{
+    return (v.z * v.z + v.y * v.y) + v.x * v.x;
+}
+static __forceinline Vector3 Normalized(const Vector3& v)
+{
+    return Scaled(v, 1.0f / (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)));
+}
+static __forceinline Vector3 Normalized(const Vector3& v, float squaredLength)
+{
+    return Scaled(v, 1.0f / (float)sqrt((double)(squaredLength + 1e-8f)));
+}
+struct RotationQuaternion {
+    float x, y, z, w;
+    RotationQuaternion(const Vector3& v, float scalar) { y = v.y; z = v.z; x = v.x; w = scalar; }
+};
+static __forceinline RotationQuaternion QuaternionFromAxisAngle(const Vector3& axis, const float& angle)
+{
+    const float s = (float)sin(angle * 0.5);
+    const float c = (float)cos(angle * 0.5);
+    return RotationQuaternion(Scaled(axis, s), c);
+}
+static __forceinline Vector3 Rotate(const RotationQuaternion& q, const Vector3& v)
+{
+    const float xx = q.x * q.x;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    float zz = q.z;                                  // named before yy, finished after it: orders yy + zz as retail's
+    const float yy = q.y * q.y;
+    zz *= q.z;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    Vector3 r;
+    r.x = ((xy - wz) * v.y + (wy + xz) * v.z) * 2.0f + (1.0f - (yy + zz) * 2.0f) * v.x;
+    r.y = ((yz - wx) * v.z + (wz + xy) * v.x) * 2.0f + (1.0f - (zz + xx) * 2.0f) * v.y;
+    r.z = ((xz - wy) * v.x + (wx + yz) * v.y) * 2.0f + (1.0f - (yy + xx) * 2.0f) * v.z;
+    return r;
+}
+static __forceinline Vector3 RotateAxis(const Vector3& n, const float& angle, const Vector3& v)
+{
+    return Rotate(QuaternionFromAxisAngle(n, angle), v);
 }
 class cRingPlacer {
 public:
@@ -356,7 +419,7 @@ const char* __stdcall FUN_00d52c80(int)
 }
 
 // @ 0x00d52c90
-extern "C" int __cdecl F52c90(int a, int b)
+extern "C" int __cdecl FUN_00d52c90(int a, int b)
 {
     return *(float*)(b + 8) > *(float*)(a + 8);
 }
@@ -1022,94 +1085,65 @@ void PosseSim::InitPosse()
 // @ 0x00d53b50
 Entry* cRingPlacer::Place(Noun* target, Vector3* outPos)
 {
-    NounSub* av = (NounSub*)((char*)SP::NounManager()->GetAvatar() + 0xc0);
-    const Vector3* p = av->GetPosition();
-    float px = p->x;
-    float invLen = 1.0f / sqrtf((px * px + p->y * p->y) + p->z * p->z + 1e-8f);
-    Vector3 n;
-    n.x = px * invLen;
-    n.y = p->y * invLen;
-    n.z = p->z * invLen;
-    Vector3 v;
-    av->GetDirection(&v);
+    Noun* const avatar = (Noun*)SP::NounManager()->GetAvatar();
+    const Vector3 up(Normalized(*avatar->mSub.GetPosition()));
+    Vector3 facing;
+    avatar->mSub.GetDirection(&facing);
+    // Naming the components here, y, z, x, orders the products of both rotations; no code comes from it.
+    (void)facing.y;
+    (void)facing.z;
+    const float facingX = facing.x;
+    (void)facingX;
 
-    const Vector3* ap = av->GetPosition();
-    NounSub* tsub = &target->mSub;
-    const Vector3* tp = tsub->GetPosition();
-    float dy = tp->y - ap->y;
-    float dz = tp->z - ap->z;
-    float dx = tp->x - ap->x;
-    float distSq = (dz * dz + dy * dy) + dx * dx;
-    float invD = 1.0f / sqrtf(distSq + 1e-8f);
-    Vector3 t;
-    t.x = invD * dx;
-    t.y = dy * invD;
-    t.z = dz * invD;
-    float dnx = t.x, dny = t.y, dnz = t.z;
+    const Vector3 delta(Difference(*target->mSub.GetPosition(), *avatar->mSub.GetPosition()));
+    const float distSq = SquaredLength(delta);
+    const Vector3 toTarget(Normalized(delta, distSq));
 
+    // Score every ring slot by how far its direction is from the target's, and find the slot the target has now.
     Entry* found = 0;
     Entry** end = mpEnd;
     for (Entry** it = mpBegin; it != end; ++it) {
         Entry* e = *it;
-        RotateAxis(&t, n, e->mAngle, v);
-        e->mScore = fabsf(1.0f - ((t.x * dnx + t.z * dnz) + t.y * dny));
-        if (e->mpNoun == target) found = e;
+        const Vector3 dir(RotateAxis(up, e->mAngle, facing));
+        e->mScore = (float)fabs(1.0f - ((toTarget.x * dir.x + toTarget.z * dir.z) + toTarget.y * dir.y));
+        if (e->mpNoun.mpObject == target) found = e;
     }
 
-    SortEntries(mpBegin, mpEnd, (Cmp_s00d5_3b50)F52c90);
+    SortEntries(mpBegin, mpEnd, (Cmp_s00d5_3b50)FUN_00d52c90);
 
-    bool planet = (SP::GetCurrentGameMode() == 0x1654c10);
-    Entry** cursor = mpBegin;
-    Entry* chosen = 0;
-    float ring = kRingRadius;
-    for (; cursor != end; ++cursor) {
-        chosen = *cursor;
+    const bool planet = ((char*)SP::GetCurrentGameMode() == &gPlanetMode);
+    Entry* result = 0;
+    for (Entry** cursor = mpBegin; cursor != end; ++cursor) {
+        Entry* const entry = *cursor;
         if (planet) {
-            float a = chosen->mAngle;
-            if (ring * 0.5f > a) continue;
-            if (a > ring * 1.5f) continue;
+            const float angle = entry->mAngle;
+            if (kRingRadius * 0.5f > angle || angle > kRingRadius * 1.5f) continue;
         }
-        Noun* cur = chosen->mpNoun;
-        if (cur && cur != target) {
-            const Vector3* a1 = av->GetPosition();
-            const Vector3* t1 = cur->mSub.GetPosition();
-            float ey = t1->y - a1->y;
-            float ez = t1->z - a1->z;
-            float ex = t1->x - a1->x;
-            float thr = distSq + 1.0f;
-            if (!(((ez * ez + ey * ey) + ex * ex) > thr)) continue;
+
+        // Another noun keeps its slot unless it is farther from the avatar than the target is.
+        // Both arms end with the same assignment: retail's compiler merged the two copies.
+        Noun* const occupant = entry->mpNoun.mpObject;
+        if (occupant && occupant != target) {
+            NounSub* const body = &occupant->mSub;
+            if (!(distSq + 1.0f < SquaredLength(Difference(*body->GetPosition(), *avatar->mSub.GetPosition())))) continue;
+            if (found) found->mpNoun = (Noun*)0;
+            entry->mpNoun = target;
+        } else {
+            if (found) found->mpNoun = (Noun*)0;
+            entry->mpNoun = target;
         }
-        if (found) {
-            Noun* t = found->mpNoun;
-            if (t) { found->mpNoun = 0; t->Release(); }
-        }
+
+        const Vector3 dir(RotateAxis(up, entry->mAngle, facing));
+        const float margin = kOffsetBase + 1.0f;
+        const float targetRadius = target->mSub.GetRadius();
+        const float distance = (avatar->mSub.GetRadius() + targetRadius) + margin;
+        const Vector3 offset(Scaled(dir, distance));
+        *outPos = ((PlanetModelT*)SP::PlanetModel())->Project(cSPVector3(Sum(offset, *avatar->mSub.GetPosition())));
+        ProjectToSurface(target->mSub.GetPosition(), outPos);
+        result = entry;
         break;
     }
-    if (cursor == end) return 0;
-
-    Noun* old = chosen->mpNoun;
-    if (old != target) {
-        target->AddRef();
-        chosen->mpNoun = target;
-        if (old) old->Release();
-    }
-    RotateAxis(&t, n, chosen->mAngle, v);
-    float k1 = kOffsetBase + 1.0f;
-    float rt = tsub->GetRadius();
-    float ra = av->GetRadius();
-    float r = (ra + rt) + k1;
-    Vector3 off;
-    off.x = t.x * r;
-    off.y = t.y * r;
-    off.z = t.z * r;
-    const Vector3* pa = av->GetPosition();
-    t.x = off.x + pa->x;
-    t.z = pa->z + off.z;
-    t.y = pa->y + off.y;
-    Vector3* proj = ((PlanetModelT*)SP::PlanetModel())->Project(&off, &t);
-    *outPos = *proj;
-    ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)(tsub->GetPosition()), (rw::math::fpu::Vector3Template<float, 0>*)outPos);
-    return chosen;
+    return result;
 }
 
 // @ 0x00d54330
