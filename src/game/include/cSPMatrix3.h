@@ -15,10 +15,18 @@ struct cSPMatrix3 : public rw::math::fpu::Matrix33Template<float,0> /* +0x0 */ {
  public:
   cSPMatrix3(rw::math::fpu::Matrix33Template<float, 0> const &);         // dev only
   cSPVector3 const & operator[](int) const;                              // dev only
+#ifdef SP_MATRIX3_COPY_BY_ASSIGN  // files where retail copies a matrix with a call of Matrix33Template::Assign (0x0041cb40) define this
+  cSPMatrix3(cSPMatrix3 const & o) { Assign(o); }
+#else
   cSPMatrix3(cSPMatrix3 const & o) : rw::math::fpu::Matrix33Template<float, 0>(o) {} // dev only; 0x0041cb40 is Matrix33Template::Assign/operator=, not a cSPMatrix3 constructor
+#endif
   cSPMatrix3(float, float, float, float, float, float, float, float, float); // dev only
   cSPMatrix3 & operator=(rw::math::fpu::Matrix33Template<float, 0> const &); // dev only
+#ifdef SP_MATRIX3_COPY_BY_ASSIGN  // the same files leave a new matrix unset, with no call
+  cSPMatrix3() {}
+#else
   cSPMatrix3();                                                          // 0x00402ab0
+#endif
   cSPVector3 & operator[](int);                                          // dev only
 
  public:  // data (retail offsets)

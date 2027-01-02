@@ -3,8 +3,13 @@
     "decl_overrides": [
       {
         "decl": "cSPMatrix3(cSPMatrix3 const &)",
-        "replace": "cSPMatrix3(cSPMatrix3 const & o) : rw::math::fpu::Matrix33Template<float, 0>(o) {}",
-        "evidence": "retail inlines trivial copy constructor in SPEditorExportUtilities (0x00471ec0)"
+        "replace": "#ifdef SP_MATRIX3_COPY_BY_ASSIGN\n  cSPMatrix3(cSPMatrix3 const & o) { Assign(o); }\n#else\n  cSPMatrix3(cSPMatrix3 const & o) : rw::math::fpu::Matrix33Template<float, 0>(o) {}\n#endif",
+        "evidence": "retail inlines trivial copy constructor in SPEditorExportUtilities (0x00471ec0); with SP_MATRIX3_COPY_BY_ASSIGN the copy is a call of Matrix33Template::Assign, as 0x00ccece0 (SPTribeModeStrategy ShowSelection) copies its identity rotation"
+      },
+      {
+        "decl": "cSPMatrix3()",
+        "replace": "#ifdef SP_MATRIX3_COPY_BY_ASSIGN\n  cSPMatrix3() {}\n#else\n  cSPMatrix3();\n#endif",
+        "evidence": "0x00ccece0 (SPTribeModeStrategy ShowSelection) makes a stack cSPMatrix3 with no constructor call and no stores before Matrix3FromFacingAndUp fills it"
       }
     ],
     "evidence": "declaration overrides only (plus cSPMatrix3() address 0x00402ab0); layout is the PDB layout (0x24: three cSPVector3 rows xAxis, yAxis, zAxis; no vtable), confirmed by 134 'Matrix3' and 57 'cSPMatrix3' stand-in copies, all 0x24 bytes of nine floats. 0x0041cb40 is Matrix33Template::Assign/operator= (other files and the removed SPEditorLauncher stand-in call it Matrix3::Assign or SetRotation(Quaternion)), not a constructor of cSPMatrix3, so the header names no address for the copy constructor; the inline definition is from SPEditorExportUtilities (0x00471ec0). Copy counts are survey tallies, not independently shown; comments only, not byte-verified. operator*(cSPVector3, cSPMatrix3) is 0x0041daf0 and operator*(cSPMatrix3, cSPMatrix3) 0x0041de20, free functions."

@@ -45,7 +45,11 @@ struct cSPTransform {
   cSPMatrix3 const & Rotation() const;                                   // dev only
   float Scale() const;                                                   // dev only
   cSPVector3 const & Translation() const;                                // dev only
+#ifdef SP_TRANSFORM_INLINE_ORIGIN  // files where retail inlines the constructor define this and SP_TRANSFORM_INLINE_IDENTITY as their object's own zero vector and identity matrix
+  cSPTransform() : mFlags(0), mModificationCount(0), mTranslation(SP_TRANSFORM_INLINE_ORIGIN), mScale(1.0f), mRotation(SP_TRANSFORM_INLINE_IDENTITY) {}
+#else
   cSPTransform();                                                        // 0x00409930
+#endif
   cSPTransform(cSPTransform const &);                                    // dev only (emitted per object at differing addresses, see the override evidence)
   void SetRotation(cSPMatrix3 const & r) { mRotation = r; mFlags |= kHasRotation; mModificationCount++; } // dev only
   void SetTranslation(cSPVector3 const & p) { mTranslation = p; mFlags |= kHasTranslation; mModificationCount++; } // dev only
