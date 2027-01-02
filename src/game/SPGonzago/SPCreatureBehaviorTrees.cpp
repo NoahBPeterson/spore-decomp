@@ -3318,94 +3318,205 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* owner, int, int, int, int, SOC
 }
 
 // @ 0x00d9e570
-char RunTargetBehavior(cSimCreature* pCreature, void* pA, void* pB, void* pC, void* pD, cBehaviorTask* pTask)
+// A tribe member fishes for the creature it targets: it takes food out of the tribe's store as a bundle, carries the
+// bundle to the target, puts it on the ground there and tells the target where the food is. Views of the classes
+// involved, with only what this function reads.
+#include "SP/MathHelpers.h"
+#include "SP/PropertyHelpers.h"
+#include "SPGonzago/TribeFishCallees.h"
+extern "C" SP::cPropertyList* g_158128c;      // 0x0158128c, the tuning property list
+extern "C" float g_1581338;                    // 0x01581338
+namespace SP {
+struct EngSub34 {  // defined in SPGonzago/_at_00ce0000.cpp; here the tribe's food store, a base of the tribe at +0x20c
+    float GetTotalAmount() const;  // 0x00cee380
+    int   mField_00;
+};
+}
+struct cGroundEditorRes_00ac79d0 {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void* getContainer();  // 0x00ac79d0
+};
+struct cFishTribeHead {
+    u8 pad000[0x20c];
+};
+struct cFishTribe : cFishTribeHead, SP::EngSub34 {};
+struct IFishBundleSpatial : VPad<14, IEmpty> {
+    virtual void SetPosition(const cSPVector3& position);           // +0x38
+    virtual void SetOrientation(const cSPQuaternion& orientation);  // +0x3c
+    virtual void SetScale(float scale);                             // +0x40
+};
+struct SpatialA : IFishBundleSpatial {  // defined in SPGonzago/_at_00c80000.cpp
+    void SetValue(float);  // 0x00c88530
+};
+struct cFishBundleHead {
+    virtual void v00();
+    u8 pad04[0x30];
+};
+struct cFishBundle : cFishBundleHead, SpatialA {};   // a food bundle; its spatial object is the base at +0x34
+struct cFishBundleHolder {                     // what carries bundles, a base of the creature at +0x34
+    int mField_00;
+};
+namespace SP { class cBundleManager {}; }
+struct IFishLoco : VPad<11, IEmpty> {
+    virtual const cSPVector3& GetPosition();   // +0x2c
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual cSPVector3 GetUpDirection();       // +0x5c
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual float GetRadius();                 // +0x74
+};
+struct cFishLoco : IFishLoco {
+    bool IsNearGoal() { return ((CLocoObject*)this)->IsNearGoal(); }
+};
+struct cFishStimulus {
+    u8          pad00[0x0c];
+    cFishTribe* mpTribe;                       // +0x0c
+};
+struct cFishMemoryBlock {
+    u8  pad000[0x1b0];
+    int mField_1b0;                            // +0x1b0
+};
+struct cFishTree {
+    u8                pad000[0x08];
+    ::Stimuli         mStimuli_08;             // +0x08
+    u8                pad009[0x1c8 - 0x09];
+    unsigned __int64  mActive_1c8;             // +0x1c8, one bit per stimulus kind
+    u8                pad1d0[0x600 - 0x1d0];
+    cFishMemoryBlock* mpBlock_600;             // +0x600
+};
+struct cFishCreatureHead {
+    virtual void v00();
+    u8 pad04[0x30];
+};
+struct cFishCreature : cFishCreatureHead, cFishBundleHolder {
+    u8         pad38[0xc0 - 0x38];
+    cFishLoco  mLoco_c0;                       // +0xc0
+    u8         padc4[0xb4c - 0xc4];
+    cFishTree* mpTree_b4c;                     // +0xb4c
+
+    bool        AnimationFinished(void* handle);                                                            // 0x00c12400
+    void        MoveToPointAndFacingAtSpeed(int speed, const cSPVector3& point, const cSPVector3& facing, float, float);   // 0x00c1c5c0
+};
+struct TribeFish_memory_block {
+    int          mState;                       // +0x00
+    void*        mAnimHandle;                  // +0x04
+    cFishBundle* mpBundle;                     // +0x08
+};
+typedef rw::math::fpu::Vector3Template<float, 0> FishVector;
+static inline FishVector FishSub(const FishVector& a, const FishVector& b)
 {
-    uint8_t mEventData[0x44];
-    void* pTarget = pCreature->GetTargetCreature();
-    if (!IsValidBehaviorTarget(pTarget)) {
-        SetBehaviorState(pCreature, 0x15);
-        return 0;
-    }
+    FishVector r = { a.x - b.x, a.y - b.y, a.z - b.z };
+    return r;
+}
+static inline FishVector FishAdd(const FishVector& a, const FishVector& b)
+{
+    FishVector r = { a.x + b.x, a.y + b.y, a.z + b.z };
+    return r;
+}
+static inline FishVector FishScale(const FishVector& a, float s)
+{
+    FishVector r = { a.x * s, a.y * s, a.z * s };
+    return r;
+}
 
-    switch (pTask->mnState) {
-    case 0:
-        if (pCreature->WaitForAnimEvent(0xbfa50b5a, mEventData, 0,
-                                        pTask->mnAnimId, 0)) {
-            void* pLocation = pCreature->mLocation.GetObject();
-            if (pLocation != nullptr)
-                AttachTargetInfo(pCreature, pTarget, pLocation);
+bool __cdecl TribeFish_Tick(cFishCreature* creature, int, int, int, int, TribeFish_memory_block* pMemory)
+{
+    TribeFish_memory_block* const memory = pMemory;
+    cFishMemoryBlock* const block = creature->mpTree_b4c->mpBlock_600;
+    cFishCreature* const target = (cFishCreature*)FireTarget((cSPCreatureBase*)((Simulator_cCreatureBase*)creature)->GetTargetAsCreature());
+    if (!target)
+        return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x15);
+    switch (memory->mState) {
+    case 0: {   // the cast: drop what it still carries
+        unsigned int event;
+        if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0xbfa50b5a, &event, 0, (int)memory->mAnimHandle, 0)) {
+            cFishBundle* const held = (cFishBundle*)((SP::cGameBundleContainer*)(cFishBundleHolder*)creature)->GetBundle();
+            if (held)
+                ((void (__thiscall*)(SP::cBundleManager*, cFishBundle*, void*))FUN_00ac7de0)(SP::BundleManager(), held, ((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer());
         }
-        if (pCreature->AnimationFinished(pTask->mnAnimId))
-            pTask->mnState = 1;
-        break;
-
-    case 1:
-        if (pCreature->WaitForAnimEvent(0xbfa50b5a, mEventData, 0,
-                                        pTask->mnAnimId, 0)) {
-            pCreature->StopLocomotion(0, -1);
-            int32_t nCount = 5;
-            void* pData = pCreature->GetTargetRecord();
-            if (pData != nullptr)
-                nCount = GetWorldConstant(((cTargetData*)pData)->mnCount,
-                                          0xeb69140e, 5);
-            void* pLocation = pCreature->mLocation.GetObject();
-            uint32_t* pLink = GetActionLink(pCreature);
-            float fDistance = ((cNounManager_s00d9_dce0*)NounManager_s00d9_dce0())->GetDistance(
-                (float)nCount, pLink, 0);
-            if (fDistance < 0.0f) {
-                ((cActionObject*)pCreature->GetActionObject())->SetTarget(
-                    fDistance);
-                ((cNounManager_s00d9_dce0*)NounManager_s00d9_dce0())->MoveTo(-fDistance, &pCreature->mLocation, 5);
-                SetBehaviorState(pCreature, 0x15);
-                return 0;
-            }
-            ((cActionObject*)pCreature->GetActionObject())->MoveTowards(
-                fDistance);
-            ((cNounManager_s00d9_dce0*)NounManager_s00d9_dce0())->MoveTo(fDistance, &pCreature->mLocation, 5);
-        }
-        if (pCreature->AnimationFinished(pTask->mnAnimId))
-            pTask->mnState = 2;
-        break;
-
-    case 2:
-        pCreature->NotifyTargetLost();
-        pCreature->ResetPose();
-        break;
-
-    case 3:
-        if (pCreature->WaitForAnimEvent(0xbfa50b5a, mEventData, 0,
-                                        pTask->mnAnimId, 0)) {
-            void* pLocation = pCreature->mLocation.GetObject();
-            if (pLocation != nullptr)
-                AttachTargetInfo(pCreature, pTarget, pLocation);
-            void* pRecord = ((cWorldManager*)WorldManager())->FindObject(
-                pLocation);
-            if (pRecord != nullptr) {
-                void* pEpisode = ((cWorldManager*)WorldManager())
-                                     ->GetObjectData(pRecord);
-                if (pEpisode != nullptr)
-                    ((cEpisodeObject*)pEpisode)->GetRecord();
-            }
-        }
-        if (pCreature->AnimationFinished(pTask->mnAnimId)) {
-            void* pNewTarget = pCreature->GetTargetCreature();
-            if (IsValidBehaviorTarget(pNewTarget))
-                pCreature->mMovement.CallVoid(0x2c);
-        }
-        break;
-
-    case 4:
-        pCreature->UpdateTargetPose();
-        pCreature->UpdateWorldTarget();
-        SetBehaviorState(pCreature, 0x15);
-        pCreature->GetActionObject();
-        SetBehaviorState(pCreature, 0x15);
-        break;
-
-    default:
+        if (creature->AnimationFinished(memory->mAnimHandle))
+            memory->mState = 1;
         break;
     }
-    return 1;
+    case 1: {   // the catch: food leaves the tribe's store as a bundle, then the walk to the target starts
+        unsigned int event;
+        if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0xbfa50b5a, &event, 0, (int)memory->mAnimHandle, 0)) {
+            ((cSPCreatureCitizen_s00c2_5a50*)creature)->SetCurrentToolEffect(0, (unsigned int)-1);
+            float amount = SP::GetPropertyFloat(g_158128c, 0xfd444753, 10.0f);
+            if (!((cFishTribe*)((SP::cSPCreatureCitizen*)creature)->GetTribe()) || amount > ((cFishTribe*)((SP::cSPCreatureCitizen*)creature)->GetTribe())->GetTotalAmount())
+                return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x15);
+            amount = ((COrder*)SP::BundleManager())->FUN_00ac7d10(amount, (int)(SP::EngSub34*)((cFishTribe*)((SP::cSPCreatureCitizen*)creature)->GetTribe()), 0);
+            memory->mpBundle = (cFishBundle*)((COrder*)SP::BundleManager())->FUN_00ac7ab0(amount, (COrder*)(cFishBundleHolder*)creature, 5);
+            ((cTribe_s00c9_47d0*)((SP::cSPCreatureCitizen*)creature)->GetTribe())->SquirtFishingSplash(-amount);
+            memory->mpBundle->SetScale(0.4f);
+            memory->mpBundle->SetValue(g_1581338);
+            block->mField_1b0 = 1;
+        }
+        if (creature->AnimationFinished(memory->mAnimHandle)) {
+            const cSPVector3& targetPos = ((cFishCreature*)((Simulator_cCreatureBase*)creature)->GetTargetAsCreature())->mLoco_c0.GetPosition();
+            const cSPVector3& pos = creature->mLoco_c0.GetPosition();
+            const cSPVector3 toTarget = FishSub(targetPos, pos);
+            cSPVector3 facing;
+            SP::normalized_safe(&facing, &toTarget);
+            cFishLoco& other = ((cFishCreature*)((Simulator_cCreatureBase*)creature)->GetTargetAsCreature())->mLoco_c0;
+            const float mine = creature->mLoco_c0.GetRadius();
+            const float range = mine + other.GetRadius() + 1.0f;
+            creature->MoveToPointAndFacingAtSpeed(2, targetPos, facing, range, range);
+            memory->mState = 2;
+        }
+        break;
+    }
+    case 2:   // walking
+        if (creature->mLoco_c0.IsNearGoal()) {
+            memory->mAnimHandle = (void*)((CreatureBase*)creature)->PlayAnimation(0x5654df5, true, -1);
+            memory->mState = 3;
+        }
+        break;
+    case 3: {   // putting the bundle down beside the target
+        unsigned int event;
+        if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0xbfa50b5a, &event, 0, (int)memory->mAnimHandle, 0)) {
+            cFishBundle* const held = (cFishBundle*)((SP::cGameBundleContainer*)(cFishBundleHolder*)creature)->GetBundle();
+            if (held) {
+                ((void (__thiscall*)(SP::cBundleManager*, cFishBundle*, void*))FUN_00ac7de0)(SP::BundleManager(), held, ((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer());
+                cFishLoco& loco = creature->mLoco_c0;
+                const float height = loco.GetRadius() + 0.5f;
+                const cSPVector3 above = FishScale(loco.GetUpDirection(), height);
+                const cSPVector3 from = FishAdd(loco.GetPosition(), above);
+                const cSPVector3 surface = SP::PlanetModel()->DirectionToSurfacePosition(from);
+                held->SetPosition(surface);
+                Quaternion orientation;
+                held->SetOrientation(*(const cSPQuaternion*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vec3*)&surface));
+                memory->mpBundle = held;
+            }
+        }
+        if (creature->AnimationFinished(memory->mAnimHandle)) {
+            cFishCreature* const other = (cFishCreature*)FireTarget((cSPCreatureBase*)((Simulator_cCreatureBase*)creature)->GetTargetAsCreature());
+            if (!other)
+                return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x15);
+            cFishStimulus* const stimulus = (cFishStimulus*)other->mpTree_b4c->mStimuli_08.Add(0x100000, 0, 3.402823466e+38f, (StimulusTarget*)memory->mpBundle);
+            stimulus->mpTribe = (cFishTribe*)((SP::cSPCreatureCitizen*)other)->GetTribe();
+            memory->mState = 4;
+        }
+        break;
+    }
+    case 4:   // done once the target no longer has the food stimulus
+        if (!(target->mpTree_b4c->mActive_1c8 & 0x100000))
+            return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x15);
+        break;
+    }
+    return true;
 }
 
 // @ 0x00d9eb70
