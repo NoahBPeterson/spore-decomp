@@ -111,6 +111,9 @@ Vector3_s0041ddb0* __cdecl Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041
 typedef Vector3_s0041ddb0* (*Vec3ScaleFn)(Vector3_s0041ddb0*, const float*, const Vector3_s0041ddb0*);
 typedef Vector3_s0041ddb0* (*Vec3AddAssignFn)(Vector3_s0041ddb0*, const Vector3_s0041ddb0*);
 typedef rw::math::fpu::Vector3Value (*Vec3NegFn)(const rw::math::fpu::Vector3Template<float, 0>&);
+typedef float (*Vec3LengthFn)(const void*);
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);              // 0x00455cc0
+typedef float (*Vec3DotFn)(const Vec3_s00cb2770*, const Vec3_s00cb2770*);
 typedef bool (*Vec3NeFn)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&);
 typedef uint8_t (*Vec3EqFn)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&);
 namespace mig_s00425240 { struct ObjectVector { void Free(); }; }                         // SPGonzago/_at_00420000.cpp
@@ -937,7 +940,7 @@ __forceinline rw::math::fpu::Vector3Template<float, 0>* Vector3_Sub_s0049_6300(r
 __forceinline rw::math::fpu::Vector3Template<float, 0>* Vector3_Add(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* a, const rw::math::fpu::Vector3Template<float, 0>* b) { return SameFunction<rw::math::fpu::Vector3Template<float, 0>* (*)(rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*)>(static_cast<Vec3BinaryFn>(&rw::math::fpu::operator+))(out, a, b); }   // 0x0041dc10
 rw::math::fpu::Vector3Template<float, 0>* Vector3_Mul(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v, const float* s);     // 0x0041dca0
 __forceinline rw::math::fpu::Vector3Template<float, 0>* Vector3_Normalize_s0049_6300(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v) { return SameFunction<rw::math::fpu::Vector3Template<float, 0>* (*)(rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*)>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(out, v); }               // 0x00436ce0
-float    VectorLength(const rw::math::fpu::Vector3Template<float, 0>* v);                                  // 0x0040ae50
+__forceinline float VectorLength(const rw::math::fpu::Vector3Template<float, 0>* v) { return SameFunction<float (*)(const rw::math::fpu::Vector3Template<float, 0>*)>(static_cast<Vec3LengthFn>(&::VectorLength))(v); }  // 0x0040ae50
 void* GetBoneForHandle(void* h);                                          // 0x004aa030
 void     FUN_004a02b0(void* blk, rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b);                   // 0x004a02b0
 struct Bone {
@@ -947,8 +950,6 @@ struct Bone {
     virtual void v3();
     virtual int v4();
     void* Get();                          // 0x0047e6c0
-    int GetSomething();                   // 0x0047e680
-    int Call();                          // 0x0044f220
 };
 struct LimbStructure {
     uint32_t pad[0x54 / 4]; // Three 0x14-byte vectors, with the last at +0x40.
@@ -1027,7 +1028,7 @@ W operator-(const W& a, const W& b);               // 0x0041db10
 W operator+(const W& a, const W& b);               // 0x0041dc10
 W operator*(const W& a, const float& s);           // 0x0041dca0
 W operator-(const W& v);                           // 0x00422020
-float Dot3(const W* a, const W* b);                // 0x00455cc0
+__forceinline float Dot3(const W* a, const W* b) { return SameFunction<float (*)(const W*, const W*)>(static_cast<Vec3DotFn>(&::Dot3_s00455cc0))(a, b); }  // 0x00455cc0
 __forceinline float VectorLength(const V3_s0049_6d30& v) { return VectorLength((const void*)&v); }                   // 0x0040ae50
 inline float Abs(float v) { return (float)fabs(v); }
 struct RayQuery {                                  // 0x2c bytes
@@ -1315,6 +1316,7 @@ struct HandleData {
     struct { int a; cSPVector3 pos; } sub;            // Vec3 at +0xc
 };
 struct HandleStub {                                 // gizmo / handle object with a vtable
+    unsigned int GetModel();                        // 0x0047e680
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual int GetTypeId();                    // slot 4 (+0x10)
     virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
@@ -4564,7 +4566,7 @@ struct cSPVector3_s0048_6910 : Vector3T_s0048_6910 {
 Vector3T_s0048_6910 operator-(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b);    // @ 0x41db10
 Vector3T_s0048_6910 operator+(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b);    // @ 0x41dc10
 Vector3T_s0048_6910 operator*(const Vector3T_s0048_6910& v, const float& s);       // @ 0x41dca0
-bool operator!=(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b);       // @ 0x41dd30
+__forceinline bool operator!=(const Vector3T_s0048_6910& a, const Vector3T_s0048_6910& b) { return SameFunction<bool (*)(const Vector3T_s0048_6910&, const Vector3T_s0048_6910&)>(static_cast<Vec3NeFn>(&rw::math::fpu::operator!=))(a, b); }  // 0x0041dd30
 __forceinline float VectorLength(const cSPVector3_s0048_6910& v) { return VectorLength((const void*)&v); }                       // @ 0x40ae50
 __forceinline void NormalizedSafe(cSPVector3_s0048_6910* out, const cSPVector3_s0048_6910& v) { ::SP::normalized_safe(SamePointer<rw::math::fpu::Vector3Template<float, 0> >(out), SamePointer<const rw::math::fpu::Vector3Template<float, 0> >(&v)); }  // @ 0x449c20
 template<class T> struct vector_s0048_6910 {
@@ -10779,15 +10781,15 @@ struct EditBox {
 Vec3Base operator+(const Vec3Base& a, const Vec3Base& b);          // 0x0041dc10
 Vec3Base operator-(const Vec3Base& a, const Vec3Base& b);          // 0x0041db10
 Vec3Base operator*(const Vec3Base& a, const float& s);               // 0x0041dca0
-Vec3Base& operator*=(Vec3Base& a, const float& s);                   // 0x0041dba0
+__forceinline Vec3Base& operator*=(Vec3Base& a, const float& s) { return SameFunction<Vec3Base& (*)(Vec3Base&, const float&)>(&::ScaleInPlace)(a, s); }  // 0x0041dba0
 Vec3Base& operator+=(Vec3Base& a, const Vec3Base& b);              // 0x0041ddb0
 Vec3Base operator*(const Vec3Base& v, const Mat3Base& m);          // 0x0041daf0
 Vec3Base Cross(const Vec3Base& a, const Vec3Base& b);              // 0x00454c00
-float Dot(const Vec3Base& a, const Vec3Base& b);                      // 0x00455cc0
+__forceinline float Dot(const Vec3Base& a, const Vec3Base& b) { return SameFunction<float (*)(const Vec3Base&, const Vec3Base&)>(static_cast<Vec3DotFn>(&::Dot3_s00455cc0))(a, b); }  // 0x00455cc0
 struct Vec3Copy : Vec3Base {
     Vec3Copy(const Vec3Base&);                                      // 0x004098a0
 };
-float Length(const Vec3Copy& v);                                   // 0x0040ae50
+__forceinline float Length(const Vec3Copy& v) { return SameFunction<float (*)(const Vec3Copy&)>(static_cast<Vec3LengthFn>(&::VectorLength))(v); }  // 0x0040ae50
 inline float Abs(float v) { return (float)fabs(v); }
 EditVec3 Normalize(const EditVec3& v);                                // 0x00436ce0
 
@@ -11402,7 +11404,7 @@ int FindBlockForModel(char* p, float f)
     if (bone != 0)
         c = (int)bone->Get();
     if (bone != 0 && bone->v4() == 0x50e8e23 && c != 0 && H::Get3e0(c) != 0) {
-        int t = ((Bone*)H::Get3ec(H::Get3e0(c)))->GetSomething();
+        int t = ((HandleStub*)H::Get3ec(H::Get3e0(c)))->GetModel();
         if (t != 0 && p != 0) {
             float len;
             float val;
@@ -11414,7 +11416,7 @@ int FindBlockForModel(char* p, float f)
             }
             if (len < 0.01f) {
                 val = f;
-                if (((val < 0.0f) ? -1.0f : 1.0f) == (float)((Bone*)c)->Call())
+                if (((val < 0.0f) ? -1.0f : 1.0f) == (float)((SP::cSPEditorBlock*)c)->GetSymmetrySign())
                     return c;
                 else {
                     ScratchSlots<1>();
@@ -13313,7 +13315,7 @@ struct C_00449420_s0049ecf0 { void FUN_00449420(unsigned int, unsigned int); };
 int __cdecl FUN_0041daf0(unsigned int, unsigned int, unsigned int);
 int __cdecl FUN_0041db10(unsigned int, unsigned int, unsigned int);
 int __cdecl FUN_0041dc10(unsigned int, unsigned int, unsigned int);
-int __cdecl FUN_0041ded0(unsigned int, unsigned int);
+__forceinline int FUN_0041ded0(unsigned int a0, unsigned int a1) { return SameFunction<int (*)(unsigned int, unsigned int)>(&::Matrix3_Transposed)(a0, a1); }  // 0x0041ded0
 // ---- items of slice s0049ecf0 end
 
 // @ 0x0049ecf0
