@@ -1,0 +1,10 @@
+# 0x00f89e50: c2's choices that make cl 15.00 build retail's bytes from CubeMapSampling.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?GetVector4@cVectorMap@@QAE?AUcSPVector4@@PBUcCubeMapCoord@SP@@@Z 831
+swap ?GetVector4@cVectorMap@@QAE?AUcSPVector4@@PBUcCubeMapCoord@SP@@@Z 859
+swap ?GetVector4@cVectorMap@@QAE?AUcSPVector4@@PBUcCubeMapCoord@SP@@@Z 887
+swap ?GetVector4@cVectorMap@@QAE?AUcSPVector4@@PBUcCubeMapCoord@SP@@@Z 915
+swap ?GetVector4@cVectorMap@@QAE?AUcSPVector4@@PBUcCubeMapCoord@SP@@@Z 983
+swap ?GetVector4@cVectorMap@@QAE?AUcSPVector4@@PBUcCubeMapCoord@SP@@@Z 1017
+swap ?GetVector4@cVectorMap@@QAE?AUcSPVector4@@PBUcCubeMapCoord@SP@@@Z 1033
+swap ?GetVector4@cVectorMap@@QAE?AUcSPVector4@@PBUcCubeMapCoord@SP@@@Z 1067

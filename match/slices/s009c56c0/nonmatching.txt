@@ -1,1 +1,0 @@
-009c5e90  845  complete  pose-offset lean rotation (4 cdecl stack args); 1444 vs 1730 bytes, x87 vs SSE scheduling of the rotation build differs, but the up-vector is now read from its real address (0x0166c350) and the |n|^2 branch reproduces comiss/jb unordered semantics, so equivalence passes over 2000 inputs [equiv: PASS]

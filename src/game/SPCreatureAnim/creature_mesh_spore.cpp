@@ -11,6 +11,10 @@
 #include "cSPTransform.h"
 #include "SP/Accessor.h"
 #include "EA/AutoRefCount.h"
+#include "cSPVector3.h"
+#include "cSPQuaternion.h"
+#include "rw/math/vpu/VecFloat.h"
+#include "rw/math/vpu/Vector3.h"
 struct cIModelWorld;
 struct cMWModel;
 cMWModel * CloneMeshInstance(cMWModel *, cIModelWorld *, unsigned int *);
@@ -406,16 +410,8 @@ void creature_mesh_instance_data::UpdateBodyShapes(InstBody* body, cMWModel* mod
     }
 }
 
-static __forceinline __m128 VecSin(__m128 angle) { return _mm_set1_ps(sinf(angle.m128_f32[0])); }
-static __forceinline __m128 VecCos(__m128 angle) { return _mm_set1_ps(cosf(angle.m128_f32[0])); }
-
 // The vpu vector operations UpdateBodyShapes2 is built from: a vector is (x, y, z, x) and a scalar result is
 // copied into all four lanes.
-static __forceinline __m128 MakeVector3(float x, float y, float z)
-{
-    return _mm_setr_ps(x, y, z, x);
-}
-
 static __forceinline __m128 SplatX(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(0, 0, 0, 0)); }
 static __forceinline __m128 SplatY(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(1, 1, 1, 1)); }
 static __forceinline __m128 SplatZ(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 2, 2, 2)); }
@@ -452,11 +448,99 @@ static __forceinline __m128 Cross3(__m128 a, __m128 b)
                                  _mm_shuffle_ps(b, b, _MM_SHUFFLE(0, 0, 2, 1))));
 }
 
-// row.x * r0 + row.y * r1 + row.z * r2
-static __forceinline __m128 TransformRow(__m128 row, const __m128& r0, const __m128& r1, const __m128& r2)
+using rw::math::vpu::VecFloat;
+using rw::math::vpu::Matrix44Affine;
+typedef rw::math::vpu::Vector3 VpuVector3;
+
+// The inline members of the vpu classes UpdateBodyShapes2 uses: a scalar fills all four lanes, a vector is (x, y, z, x).
+__forceinline VecFloat::VecFloat() {}
+__forceinline VecFloat::VecFloat(const __m128& v) : mV(v) {}
+__forceinline VecFloat::VecFloat(const VecFloat& v) : mV(v.mV) {}
+__forceinline VecFloat::VecFloat(float f) : mV(_mm_set1_ps(f)) {}
+__forceinline VecFloat& VecFloat::operator=(const VecFloat& v) { mV = v.mV; return *this; }
+__forceinline VecFloat::operator float() const { return mV.m128_f32[0]; }
+
+__forceinline VpuVector3::Vector3(const __m128& v) : mV(v) {}
+__forceinline VpuVector3::Vector3(const VpuVector3& v) : mV(v.mV) {}
+__forceinline VpuVector3& VpuVector3::operator=(const VpuVector3& v) { mV = v.mV; return *this; }
+__forceinline VpuVector3::operator const __m128&() const { return mV; }
+__forceinline void VpuVector3::Set(float x, float y, float z) { mV = _mm_set_ps(x, z, y, x); }
+
+__forceinline Matrix44Affine::Matrix44Affine() {}
+__forceinline Matrix44Affine::Matrix44Affine(float xx, float xy, float xz, float yx, float yy, float yz,
+                                             float zx, float zy, float zz, float wx, float wy, float wz)
 {
-    return _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatY(row), r1), _mm_mul_ps(SplatX(row), r0)),
-                      _mm_mul_ps(SplatZ(row), r2));
+    xAxis.Set(xx, xy, xz);
+    yAxis.Set(yx, yy, yz);
+    zAxis.Set(zx, zy, zz);
+    wAxis.Set(wx, wy, wz);
+}
+__forceinline Matrix44Affine& Matrix44Affine::operator=(const Matrix44Affine& m)
+{
+    xAxis = m.xAxis;
+    yAxis = m.yAxis;
+    zAxis = m.zAxis;
+    wAxis = m.wAxis;
+    return *this;
+}
+__forceinline void Matrix44Affine::SetIdentity()
+{
+    xAxis.Set(1.0f, 0.0f, 0.0f);
+    yAxis.Set(0.0f, 1.0f, 0.0f);
+    zAxis.Set(0.0f, 0.0f, 1.0f);
+    wAxis.Set(0.0f, 0.0f, 0.0f);
+}
+
+static __forceinline cSPVector3 Subtract(const cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return cSPVector3(x, y, z);
+}
+
+// nSPCreatureAnim::QuatRotateInverse (0x0099c310), inline: the products with w and the squares are negated.
+static __forceinline cSPVector3 RotateInverse(const cSPQuaternion& q, const cSPVector3& vector)
+{
+    const cSPVector3 v(vector);
+    const float wx = -(q.w * q.x);
+    const float wy = -(q.w * q.y);
+    const float wz = -(q.w * q.z);
+    const float xx = -(q.x * q.x);
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -(q.y * q.y);
+    const float yz = q.y * q.z;
+    const float zz = -(q.z * q.z);
+    const float ny = 2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y;
+    const float nx = 2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x;
+    const float nz = 2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z;
+    return cSPVector3(nx, ny, nz);
+}
+
+static __forceinline VecFloat operator*(const VecFloat& a, const VecFloat& b) { return VecFloat(_mm_mul_ps(a.mV, b.mV)); }
+static __forceinline VecFloat operator+(const VecFloat& a, const VecFloat& b) { return VecFloat(_mm_add_ps(a.mV, b.mV)); }
+static __forceinline VecFloat operator-(const VecFloat& a, const VecFloat& b) { return VecFloat(_mm_sub_ps(a.mV, b.mV)); }
+
+static __forceinline VecFloat GetX(const VpuVector3& v) { const __m128* const p = &v.mV; return VecFloat(SplatX(*p)); }
+static __forceinline VecFloat GetY(const VpuVector3& v) { const __m128* const p = &v.mV; return VecFloat(SplatY(*p)); }
+static __forceinline VecFloat GetZ(const VpuVector3& v) { const __m128* const p = &v.mV; return VecFloat(SplatZ(*p)); }
+
+static __forceinline VecFloat Dot(const VpuVector3& a, const VpuVector3& b)
+{
+    const __m128 p = _mm_mul_ps(a.mV, b.mV);
+    VecFloat r;
+    r.mV = _mm_add_ps(_mm_add_ps(_mm_shuffle_ps(p, p, 2), _mm_shuffle_ps(p, p, 1)), p);
+    r.mV = _mm_shuffle_ps(r.mV, r.mV, 0);
+    return r;
+}
+
+static __forceinline VecFloat Sin(const VecFloat& a) { VecFloat r(a); r.mV = _mm_set1_ps(sinf(r.mV.m128_f32[0])); return r; }
+static __forceinline VecFloat Cos(const VecFloat& a) { VecFloat r(a); r.mV = _mm_set1_ps(cosf(r.mV.m128_f32[0])); return r; }
+
+static __forceinline VpuVector3 TransformVector(const __m128& v, const Matrix44Affine& m)
+{
+    return VpuVector3(_mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(v, v, _MM_SHUFFLE(1, 1, 1, 1)), m.yAxis.mV),
+                                            _mm_mul_ps(_mm_shuffle_ps(v, v, _MM_SHUFFLE(0, 0, 0, 0)), m.xAxis.mV)),
+                                 _mm_mul_ps(_mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 2, 2, 2)), m.zAxis.mV)));
 }
 
 // @ 0x009c5e90
@@ -466,86 +550,58 @@ void UpdateBodyShapes2(int, float* m, int, void* state)
 {
     creature_instance_data* s = (creature_instance_data*)state;
 
-    float bone[3];
-    bone[0] = bone[1] = bone[2] = 0.0f;
-    GetBonePos(state, bone, 0, 0);
+    cSPVector3 bone;
+    bone.x = bone.y = bone.z = 0.0f;
+    GetBonePos(state, &bone.x, 0, 0);
 
-    const float vx = bone[0] - s->pos[0];
-    const float vy = bone[1] - s->pos[1];
-    const float vz = bone[2] - s->pos[2];
+    const cSPQuaternion& orientation = *(const cSPQuaternion*)s->quat;
+    const cSPVector3 local = RotateInverse(orientation, Subtract(bone, *(const cSPVector3*)s->pos));
+    const float z = local.z, y = local.y, x = local.x;
+    const __m128 offset(_mm_set_ps(x, z, y, x));
 
-    const float* const q = s->quat;
-
-    // The products of the rotation by the quaternion, with the w terms and the squares negated.
-    const float xw = -(q[0] * q[3]);
-    const float yw = -(q[1] * q[3]);
-    const float zw = -(q[2] * q[3]);
-    const float xx = -(q[0] * q[0]);
-    const float xy = q[1] * q[0];
-    const float xz = q[2] * q[0];
-    const float yy = -(q[1] * q[1]);
-    const float yz = q[2] * q[1];
-    const float zz = -(q[2] * q[2]);
-
-    const float nx = 2.0f * ((zz + yy) * vx + (xy - zw) * vy + (xz + yw) * vz) + vx;
-    const float ny = 2.0f * ((xy + zw) * vx + (zz + xx) * vy + (yz - xw) * vz) + vy;
-    const float nz = 2.0f * ((xz - yw) * vx + (yz + xw) * vy + (yy + xx) * vz) + vz;
-
-    const __m128 offset = MakeVector3(nx, ny, nz);
-
-    rw::math::vpu::Matrix44Affine& matrix = *(rw::math::vpu::Matrix44Affine*)m;
-    const __m128 row0 = matrix.xAxis.mV;
+    Matrix44Affine& matrix = *(Matrix44Affine*)m;
+    const VpuVector3 row0 = matrix.xAxis;
     const __m128 row1 = matrix.yAxis.mV;
-    const __m128 row2 = matrix.zAxis.mV;
+    const __m128& row2 = matrix.zAxis.mV;
 
-    const __m128 up = Normalize3(_mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(g_upVector[0]), row0),
-                                                       _mm_mul_ps(_mm_set1_ps(g_upVector[1]), row1)),
-                                            _mm_mul_ps(_mm_set1_ps(g_upVector[2]), row2)));
+    const __m128 worldUp = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(g_upVector[0]), row0),
+                                                 _mm_mul_ps(_mm_set1_ps(g_upVector[1]), row1)),
+                                      _mm_mul_ps(_mm_set1_ps(g_upVector[2]), row2));
+    const __m128 up = Normalize3(worldUp);
 
-    __m128 r0, r1, r2;
-    if (Dot3(offset, offset).m128_f32[0] >= 1.0e-8f) {
-        const __m128 axis = Normalize3(Cross3(up, offset));
-        const __m128 angle = _mm_set1_ps(gCreatureLeanAngle);
-        const __m128 sn = VecSin(angle);
-        const __m128 cs = VecCos(angle);
-        const __m128 om = _mm_sub_ps(_mm_set1_ps(1.0f), cs);
+    Matrix44Affine rot;
+    if (float(Dot(offset, offset)) >= 1.0e-8f) {
+        const __m128 cross = Cross3(up, offset);
+        const VpuVector3 axis(Normalize3(cross));
 
-        const __m128 ax = SplatX(axis);
-        const __m128 ay = SplatY(axis);
-        const __m128 az = SplatZ(axis);
-        const __m128 ty = _mm_mul_ps(ay, om);
-        const __m128 tx = _mm_mul_ps(ax, om);
-        const __m128 tz = _mm_mul_ps(az, om);
-        const __m128 xs = _mm_mul_ps(ax, sn);
-        const __m128 ys = _mm_mul_ps(ay, sn);
-        const __m128 zs = _mm_mul_ps(az, sn);
+        VecFloat angle;
+        angle = VecFloat(gCreatureLeanAngle);
+        const VecFloat sn = Sin(angle);
+        const VecFloat cs = Cos(angle);
+        const VecFloat oneMinusCos(_mm_sub_ps(_mm_set1_ps(1.0f), cs.mV));
 
-        const __m128 e22 = _mm_add_ps(_mm_mul_ps(az, tz), cs);
-        const __m128 e21 = _mm_sub_ps(_mm_mul_ps(ay, tz), xs);
-        const __m128 e20 = _mm_add_ps(_mm_mul_ps(ax, tz), ys);
-        const __m128 e12 = _mm_add_ps(_mm_mul_ps(az, ty), xs);
-        const __m128 e11 = _mm_add_ps(_mm_mul_ps(ay, ty), cs);
-        const __m128 e02 = _mm_sub_ps(_mm_mul_ps(az, tx), ys);
-        const __m128 e01 = _mm_add_ps(_mm_mul_ps(ay, tx), zs);
-        const __m128 e10 = _mm_sub_ps(_mm_mul_ps(ax, ty), zs);
-        const __m128 e00 = _mm_add_ps(_mm_mul_ps(ax, tx), cs);
+        const VecFloat tx = GetX(axis) * oneMinusCos;
+        const VecFloat ty = GetY(axis) * oneMinusCos;
+        const VecFloat tz = GetZ(axis) * oneMinusCos;
+        const VecFloat xs = GetX(axis) * sn;
+        const VecFloat ys = GetY(axis) * sn;
+        const VecFloat zs = GetZ(axis) * sn;
 
-        r0 = MakeVector3(e00.m128_f32[0], e01.m128_f32[0], e02.m128_f32[0]);
-        r1 = MakeVector3(e10.m128_f32[0], e11.m128_f32[0], e12.m128_f32[0]);
-        r2 = MakeVector3(e20.m128_f32[0], e21.m128_f32[0], e22.m128_f32[0]);
-    }
-    else {
-        r0 = MakeVector3(1.0f, 0.0f, 0.0f);
-        r1 = MakeVector3(0.0f, 1.0f, 0.0f);
-        r2 = MakeVector3(0.0f, 0.0f, 1.0f);
+        rot = Matrix44Affine(tx * GetX(axis) + cs, zs + GetY(axis) * tx, GetZ(axis) * tx - ys,
+                             GetX(axis) * ty - zs, ty * GetY(axis) + cs, ty * GetZ(axis) + xs,
+                             GetX(axis) * (GetZ(axis) * oneMinusCos) + ys, tz * GetY(axis) - xs, GetZ(axis) * tz + cs,
+                             0.0f, 0.0f, 0.0f);
+    } else {
+        rot.SetIdentity();
     }
 
-    const __m128 newRow0 = TransformRow(row0, r0, r1, r2);
-    const __m128 newRow1 = TransformRow(row1, r0, r1, r2);
-    const __m128 newRow2 = TransformRow(row2, r0, r1, r2);
-    matrix.xAxis.mV = newRow0;
-    matrix.yAxis.mV = newRow1;
-    matrix.zAxis.mV = newRow2;
+    Matrix44Affine result;
+    result.xAxis = TransformVector(row0, rot);
+    result.yAxis = TransformVector(row1, rot);
+    result.zAxis = TransformVector(row2, rot);
+    matrix.xAxis = result.xAxis;
+    matrix.yAxis = result.yAxis;
+    matrix.zAxis = result.zAxis;
 }
 
 // @ 0x009c6440
