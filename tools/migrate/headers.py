@@ -150,7 +150,7 @@ class Types:
         if d.startswith("arr:"):
             _, n, es, inner = d.split(":", 3)
             s, a = self.size_align(inner, mode)
-            if s == 0:
+            if not s:        # an empty type, or one nothing describes (an override's stand-in): the descriptor has the size
                 s = int(es)
             return s * int(n), a
         if d.startswith("enum:"):
@@ -330,7 +330,7 @@ class Types:
             for i, m in enumerate(mem):
                 if m[0] == rt["name"]:
                     delta = rt["size"] - (m[5] or 0)
-                    mem[i] = [m[0], m[1], rt["type"], m[3], m[4], rt["size"]]
+                    mem[i] = [m[0], m[1], rt.get("type") or rt.get("desc") or m[2], m[3], m[4], rt["size"]]
                     for m2 in mem[i + 1:]:
                         m2[1] += delta
                     break
@@ -671,10 +671,11 @@ class Data:
             # retail vtable is known (its constructor stores the address) but tables.json cut it into pieces
             # ("extend" lists the contiguous tables that continue it); the slots are the concatenation
             # (a list of such entries, each with "for": "EA::COM::IUnknown32", names the vtable of one base: the dev
-            # vtable whose qualifier is {for `EA::COM::IUnknown32'} - DatabasePackedFile's secondary vtable 0x143679c)
+            # vtable whose qualifier is {for `EA::COM::IUnknown32'} - DatabasePackedFile's secondary vtable 0x143679c;
+            # a plain string in the list is a note about the slots, and locates nothing)
             ov = self.overrides.get(cls, {}).get("retail_vtable")
             if isinstance(ov, list):
-                ov = next((o for o in ov if o.get("for") and ("{for `%s'}" % o["for"]) in dm), None)
+                ov = next((o for o in ov if isinstance(o, dict) and o.get("for") and ("{for `%s'}" % o["for"]) in dm), None)
             if ov:
                 rv = ov["va"]
                 if not hasattr(self, "_vt_merged"):
