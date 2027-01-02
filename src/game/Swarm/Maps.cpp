@@ -232,7 +232,7 @@ struct cMapInfo {
     void   InitA(const float* rect, int p2, int p3, uint8_t a, IcOwner* b, uint8_t d); // 0x00a75810
     void   InitB(const float* rect, int p2, int p3, uint8_t a, IcOwner* b, int e, uint8_t d); // 0x00a758b0
     float  SampleBilinear(const float* p);                   // 0x00a75960
-    void   SampleBicubic(float* out, const float* p);        // 0x00a75a30
+    cSPVector3 SampleNormal(const float* p);                 // 0x00a75a30
     void   NormalizeVec(float* out, uint32_t a);             // 0x00a75d00
 };
 }
@@ -662,36 +662,6 @@ extern float g_HalfPi;
 
 namespace EA {
 namespace Swarm {
-// @ 0x00a75a30
-void cMapInfo::SampleBicubic(float* out, const float* p)
-{
-    int cx, cy;
-    float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
-
-    int stride = m44;
-    uint8_t* px = (uint8_t*)mpPixels40;
-    int sh = m48;
-
-    int c0 = cx - 1; if (c0 <= 0) c0 = 0;
-    int c1 = cx + 1; if (c1 >= (int)m20 - 1) c1 = (int)m20 - 1;
-    int c2 = cx + 2; if (c2 >= (int)m20 - 1) c2 = (int)m20 - 1;
-    int r0 = cy - 1; if (r0 <= 0) r0 = 0;
-    int r1 = cy + 1; if (r1 >= (int)m24 - 1) r1 = (int)m24 - 1;
-    int r2 = cy + 2; if (r2 >= (int)m24 - 1) r2 = (int)m24 - 1;
-
-    // 4x4 neighbourhood (row-major, rows r0..r2 and cy, cols c0..c2 and cx).
-    float s[4][4];
-    int rows[4] = { r0, cy, r1, r2 };
-    int cols[4] = { c0, cx, c1, c2 };
-    for (int r = 0; r < 4; ++r)
-        for (int c = 0; c < 4; ++c)
-            s[r][c] = (float)px[(uint32_t)rows[r] * stride + ((uint32_t)cols[c] << sh)];
-    (void)fy; (void)fx;
-    out[0] = 0.0f;
-    out[1] = 0.0f;
-    out[2] = 0.0f;
-}
 }}
 
 // Declarations the functions below use (from _at_00a70000.cpp).
@@ -708,15 +678,20 @@ namespace Swarm {
 // @ 0x00a75d00
 void cMapInfo::NormalizeVec(float* out, uint32_t a)
 {
-    float v[4];
-    ((void (__thiscall*)(cMapInfo*, float*, uint32_t))(*(void***)this)[0x2c / 4])(this, v, a);
-    float x = v[0] * 2.0f - 1.0f;
-    float y = v[1] * 2.0f - 1.0f;
-    float z = v[2] * 2.0f - 1.0f;
-    float len = 1.0f / sqrtf(x * x + y * y + z * z + 1e-9f);
-    out[0] = v[3] * x * len;
-    out[1] = v[3] * y * len;
-    out[2] = v[3] * z * len;
+    float sample[4];
+    ((void (__thiscall*)(cMapInfo*, float*, uint32_t))(*(void***)this)[0x2c / 4])(this, sample, a);
+    cSPVector3 v;
+    v.x = sample[0] * 2.0f - 1.0f;
+    v.y = sample[1] * 2.0f - 1.0f;
+    v.z = sample[2] * 2.0f - 1.0f;
+    // The order of the sum is the original's.
+    const float inv = 1.0f / sqrtf(v[1] * v[1] + (v[2] * v[2] + v[0] * v[0]) + 1e-8f);
+    v.x *= inv;
+    v.y *= inv;
+    v.z *= inv;
+    out[0] = v.x * sample[3];
+    out[1] = v.y * sample[3];
+    out[2] = v.z * sample[3];
 }
 }}
 
@@ -998,6 +973,52 @@ cSPVector3 cMapInfo_s00a7_5dd0::SampleNormal(const float* p)
     const float dx1 = Lerp_a75960(s22 - s02, s32 - s12, fx);
 
     cSPVector3 normal(Lerp_a75960(dx0, dx1, fy) * mScaleX * -0.5f, Lerp_a75960(dy0, dy1, fx) * mScaleY * -0.5f, 1.0f);
+    Normalize_a765f0(normal);
+    return normal;
+}
+
+// @ 0x00a75a30
+static inline uint8_t GetMapByte(const cMapInfo& map, int x, int y)
+{
+    return ((const uint8_t*)map.mpPixels40)[map.m44 * y + (x << map.m48)];
+}
+cSPVector3 cMapInfo::SampleNormal(const float* p)
+{
+    int cx, cy;
+    float fx, fy;
+    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
+
+    const int x0 = MaxInt(cx - 1, 0);
+    const int x1 = MinInt(cx + 1, m20 - 1);
+    const int x2 = MinInt(cx + 2, m20 - 1);
+    const int above = cy - 1;
+    const int y0 = MaxInt(above, 0);
+    const int y1 = MinInt(cy + 1, m24 - 1);
+    const int y2 = MinInt(cy + 2, m24 - 1);
+    const int y = cy;
+    const int x = cx;
+
+    const float s11 = GetMapByte(*this, x, y);
+    const float s12 = GetMapByte(*this, x, y1);
+    const float s10 = GetMapByte(*this, x, y0);
+    const float s13 = GetMapByte(*this, x, y2);
+    const float dy0 = Lerp_a75960(s12 - s10, s13 - s11, fy);
+
+    const float s21 = GetMapByte(*this, x1, y);
+    const float s22 = GetMapByte(*this, x1, y1);
+    const float s20 = GetMapByte(*this, x1, y0);
+    const float s23 = GetMapByte(*this, x1, y2);
+    const float dy1 = Lerp_a75960(s22 - s20, s23 - s21, fy);
+
+    const float s01 = GetMapByte(*this, x0, y);
+    const float s31 = GetMapByte(*this, x2, y);
+    const float dx0 = Lerp_a75960(s21 - s01, s31 - s11, fx);
+
+    const float s02 = GetMapByte(*this, x0, y1);
+    const float s32 = GetMapByte(*this, x2, y1);
+    const float dx1 = Lerp_a75960(s22 - s02, s32 - s12, fx);
+
+    cSPVector3 normal(Lerp_a75960(dx0, dx1, fy) * mScaleX * -0.5f, Lerp_a75960(dy0, dy1, fx) * mScaleY * -0.5f, 255.0f);
     Normalize_a765f0(normal);
     return normal;
 }
