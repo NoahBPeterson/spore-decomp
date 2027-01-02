@@ -2736,7 +2736,6 @@ struct cTribe_s00c9_9140 : public cTribeVirtuals_s00c9_9140 {
 
     bool __thiscall SetupTotemPole();  // 0x00c99140 (cTribe::SetupTotemPole)
     void __thiscall UpdateGridAndHutArea(float distance);  // 0x00c99550 (cTribe::UpdateGridAndHutArea)
-    void __thiscall ReserveToolsSlots(bool active);  // 0x00c998c0 (cTribe::ReserveToolsSlots)
     const SP::cPropertyList* GetLayout() const { return mpTool2d4; }
     cSpeciesProfile_s00c9_9140* GetSpecies(int type) const { return mpSpecies[type]; }
     void SetSpecies(cSpeciesProfile_s00c9_9140* p, int type) { mpSpecies[type] = p; }
@@ -9795,14 +9794,15 @@ static __forceinline bool IsSamePoint(const cSPVector3& a, const cSPVector3& b) 
 // @ 0x00c998c0
 // Moves the tribe's tools to the free spots of the circle around its hut, turned the way they already face. With
 // `placeHut` the totem (tool 10) and the hut choose their spots first.
-void __thiscall cTribe_s00c9_9140::ReserveToolsSlots(bool placeHut)
+void SP::cTribe::ReserveToolsSlots(bool placeHut)
 {
-    ActionCircle_s00c9_9140& circle = mCircle3b4;
+    cTribe_s00c9_9140* const self = reinterpret_cast<cTribe_s00c9_9140*>(this);
+    ActionCircle_s00c9_9140& circle = self->mCircle3b4;
     if (!IsSamePoint(circle.mCenter, kInvalidPos) || circle.mbMoved) {
         ((SP::cActionCircle_s00af_ab70*)&circle)->ProjectSlotsOntoPlanet();
-        const int count = (int)(mpSlotsEnd - mpSlotsBegin);
+        const int count = (int)(self->mpSlotsEnd - self->mpSlotsBegin);
         for (int i = 0; i < count; ++i)
-            mpSlotsBegin[i].Clear();
+            self->mpSlotsBegin[i].Clear();
 
         if (placeHut) {
             TribeTool* const tool = (TribeTool*)((::cTribe*)this)->GetToolOfType(10);
@@ -9819,23 +9819,23 @@ void __thiscall cTribe_s00c9_9140::ReserveToolsSlots(bool placeHut)
                 spatial->SetOrientation(orientation);
             }
 
-            if (mpHut260) {
-                cSPVector3 hutPosition((const RwVector3&)mpHut260->AsSpatial()->GetPosition());
+            if (self->mpHut260) {
+                cSPVector3 hutPosition((const RwVector3&)self->mpHut260->AsSpatial()->GetPosition());
                 ActionSlot* const hutSlot = circle.FindSlot(&hutPosition);
                 if (hutSlot) {
                     hutPosition = hutSlot->mPosition;
                     circle.AssignSlot(hutSlot);
                 }
                 const cSPQuaternion hutOrientation =
-                    ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->BuildSurfaceOrientation(hutPosition, Negated(mpHut368->AsSpatial()->GetFacing()));
-                mpHut260->AsSpatial()->SetPosition(hutPosition);
-                mpHut260->AsSpatial()->SetOrientation(hutOrientation);
-                FinishTask(0xd);
-                (cSPVector3&)mVec2e8 = hutPosition;
+                    ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->BuildSurfaceOrientation(hutPosition, Negated(self->mpHut368->AsSpatial()->GetFacing()));
+                self->mpHut260->AsSpatial()->SetPosition(hutPosition);
+                self->mpHut260->AsSpatial()->SetOrientation(hutOrientation);
+                self->FinishTask(0xd);
+                (cSPVector3&)self->mVec2e8 = hutPosition;
             }
         }
 
-        const PtrList* const tools = (const PtrList*)&GetToolVector();
+        const PtrList* const tools = (const PtrList*)&self->GetToolVector();
         for (void** it = tools->mpBegin, ** end = tools->mpEnd; it != end; ++it) {
             TribeTool* const tool = (TribeTool*)*it;
             if (tool && tool->GetToolType() != 10) {
@@ -10079,7 +10079,7 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
         FUN_00ff03b0(FUN_00c00aa0(population));
     }
     ((SP::cTribe*)this)->ChooseNewHutModel();
-    ((cTribe_s00c9_9140*)this)->ReserveToolsSlots(true);
+    ((SP::cTribe*)this)->ReserveToolsSlots(true);
     if (!sp->IsEditor()) {
         const int population = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
         FUN_00ff03b0(FUN_00c00aa0(population));
@@ -10162,7 +10162,7 @@ void cTribeSpawnPart_s00c9_a8b0::Activate()
 
     cTribe_s9a8b0* tribe = (cTribe_s9a8b0*)((char*)this - 0x120);
     ((SP::cTribe_s00c9_5980*)tribe)->SetupChatAreas();
-    ((cTribe_s00c9_9140*)tribe)->ReserveToolsSlots(false);
+    ((SP::cTribe*)tribe)->ReserveToolsSlots(false);
 
     mDirection = ((cPlanetModel_s9a8b0*)SP::PlanetModel())->FUN_00b815a0(mDirection);
     ((SP::cTribe*)tribe)->UpdateToolPosition(SP::kMaxTribeTools);
@@ -10182,7 +10182,7 @@ bool cTribe_s00c9_a080::CheckToolsTimeout()
     {
         if (mToolsTimer.GetElapsedTime() > 1000)
         {
-            ((cTribe_s00c9_9140*)this)->ReserveToolsSlots(false);
+            ((SP::cTribe*)this)->ReserveToolsSlots(false);
             mToolsTimer.Reset();
             return true;
         }

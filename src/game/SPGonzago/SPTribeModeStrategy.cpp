@@ -97,8 +97,6 @@ bool __fastcall FUN_00c8e850(Tribe* pSelf);
 bool __fastcall FUN_00c8e870(Tribe* pSelf);
 bool __fastcall FUN_00c8eb90(Tribe* pSelf);
 void FUN_00c9b6d0(SP::cTribe_s00c9_afb0* pSelf);
-struct cTribe_s00c9_9140 { void UpdateGridAndHutArea(float fDistance); void ReserveToolsSlots(bool active); void NotifyToolSelection(); };
-struct cTribe_s00c9_0b40 { void UpgradeHut(); };
 class cTribeToolView { public: void CreateHutEffect(); };
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cVec3;
@@ -1620,9 +1618,9 @@ struct cTribe_s00cd_d500 {
     cTribeDisplayStrategy_s00cd_d500* mpDisplayStrategy_234;
     ToolTree mToolTree_238;
 
-    void UpdateGridAndHutArea(float fDistance) { ((cTribe_s00c9_9140*)this)->UpdateGridAndHutArea(fDistance); }                  // 0x00c99550
+    void UpdateGridAndHutArea(float fDistance);                  // 0x00c99550
     void ResetToolLayout();                                      // 0x00c951d0
-    void ReserveToolsSlots(bool bReserve) { ((cTribe_s00c9_9140*)this)->ReserveToolsSlots(bReserve); }                       // 0x00c998c0
+    void ReserveToolsSlots(bool bReserve) { ((::SP::cTribe*)this)->ReserveToolsSlots(bReserve); }                       // 0x00c998c0
 };
 void cTribe_SetupHotSpot(const Vec3* pPoint, s32 nKind);         // 0x00c9afb0
 struct cPlanetTree {
@@ -7644,9 +7642,9 @@ struct cTribe_s00cd8070 {
     void FUN_00c8e730(int);
     void FUN_00c8eb50(ResourceKey_s00cd8070*);
     void FUN_00c93000() { ((cTribeToolView*)this)->CreateHutEffect(); }
-    void UpgradeHut() { ((cTribe_s00c9_0b40*)this)->UpgradeHut(); }
+    void UpgradeHut();
     void UpdateModel();
-    void FUN_00c99840() { ((cTribe_s00c9_9140*)this)->NotifyToolSelection(); }
+    void FUN_00c99840();
     cCreature_s00cd8070* GetChieftain() { return (cCreature_s00cd8070*)((SP::cTribe_s00c8_fbb0*)this)->GetChieftain(); }
     struct cTribeTools_s00cd8070* FUN_00c90460();
 };
@@ -10035,7 +10033,7 @@ struct C_00b21340 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, u
 struct C_00ba95a0 { __declspec(noalias) void FUN_00ba95a0(unsigned int); };
 struct C_00c14070 { void FUN_00c14070(unsigned int); };
 struct C_00c21bf0 { void FUN_00c21bf0(unsigned int, unsigned int); };
-struct C_00c99550 { void FUN_00c99550(float distance) { ((cTribe_s00c9_9140*)this)->UpdateGridAndHutArea(distance); } };
+struct C_00c99550 { void FUN_00c99550(float); };
 
 struct Position_00cdcb10 { float x, y, z; float Length() const { return sqrtf(x * x + y * y + z * z); } };
 struct Spatial_00cdcb10 {
