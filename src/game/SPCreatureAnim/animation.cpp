@@ -51,7 +51,7 @@ struct Vector3 {
     float x, y, z;
     Vector3() {}
     Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-    void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    __forceinline void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
     void Set(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
 };
 struct Quaternion {
@@ -59,6 +59,7 @@ struct Quaternion {
     Quaternion() {}
     Quaternion(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
     Quaternion& operator=(const Quaternion& o);     // @ 0x00572600
+    __forceinline void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
     void Set(const Quaternion& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
 };
 struct BlendAccum {
@@ -2639,16 +2640,21 @@ struct SlotObj_s009a1530 {
 // Declarations the functions below use (from _at_009a0000.cpp).
 extern const float g_one;
 
+// Copies [first, last) down to result and returns the end of the copy.
+__forceinline int* CopyInts(const int* first, const int* last, int* result) {
+  return (int*)memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
+}
+
 struct IntVec {                                      // eastl::vector<int>-like (begin,end,cap)
   int* mpBegin;
   int* mpEnd;
   int* mpCap;
-  void clear() {
-    int* last = mpEnd;
-    int* first = mpBegin;
-    memcpy(first, last, (char*)mpEnd - (char*)last);
-    mpEnd = mpEnd - (last - first);
+  __forceinline int* erase(int* first, int* last) {
+    CopyInts(last, mpEnd, first);
+    mpEnd -= (last - first);
+    return first;
   }
+  __forceinline void clear() { erase(mpBegin, mpEnd); }
 };
 
 // ===========================================================================
@@ -2657,23 +2663,20 @@ struct IntVec {                                      // eastl::vector<int>-like 
 
 
 struct SlotReset {
-  uint mState;         // +0x000
+  void* mpState;           // +0x000
   char pad0[0x1bc];
-  float mV0, mV1, mV2, mV3, mV4, mV5, mV6;   // +0x1c0..+0x1d8
-  IntVec mList;        // +0x1dc
+  Vector3 mPosition;       // +0x1c0
+  Quaternion mRotation;    // +0x1cc
+  IntVec mList;            // +0x1dc
   void Reset();
 };
 
 // @ 0x009a0df0
 __declspec(noinline) void SlotReset::Reset() {
-  mState = 0;
-  mV0 = 0.0f; mV1 = 0.0f; mV2 = 0.0f;
-  mV3 = 0.0f; mV4 = 0.0f; mV5 = 0.0f;
-  mV6 = g_one;
-  int* last = mList.mpEnd;
-  int* first = mList.mpBegin;
-  memcpy(first, last, (char*)mList.mpEnd - (char*)last);
-  mList.mpEnd = mList.mpEnd - (last - first);
+  mpState = 0;
+  mPosition.Set(0.0f, 0.0f, 0.0f);
+  mRotation.Set(0.0f, 0.0f, 0.0f, 1.0f);
+  mList.clear();
 }
 
 // Declarations the functions below use (from _at_009a0000.cpp).
